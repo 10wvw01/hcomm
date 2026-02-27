@@ -44,6 +44,12 @@ __attribute__((visibility("default"))) uint32_t RunAicpuKfcResInitV2(void *args)
 
 __attribute__((visibility("default"))) uint32_t RunAicpuRpcSrvLaunchV2(void *args)
 {
+    // TODOSSY: 整网性能打点
+    const uint64_t startNs = HcclTimer::GetCurAicpuTimestamp();
+
+    // TODOSSY: 性能打点
+    // FUNCTION_TRACE;
+
     if (args == nullptr) {
         HCCL_ERROR("RunAicpuRpcSrvLaunchV2 args is null.");
         return HCCL_E_PARA;
@@ -119,6 +125,12 @@ __attribute__((visibility("default"))) uint32_t RunAicpuRpcSrvLaunchV2(void *arg
         }
     }
     HCCL_INFO("end RunAicpuRpcSrvLaunchV2");
+
+    // TODOSSY: 整网性能打点
+    const uint64_t endNs = HcclTimer::GetCurAicpuTimestamp();
+    HCCL_ERROR("TIMER: Timer[RunAicpuRpcSrvLaunchV2] Start[%llu] End[%llu] Duration[%llu] ns",
+        startNs, endNs, endNs - startNs);
+
     return 0;
 }
 
