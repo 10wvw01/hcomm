@@ -23,6 +23,7 @@ set(src_list
     dlprof_func.cc
     dltrace_function.cc
     dlhns_function.cc
+    aicpu_cache_utils.cc
 )
 
 if(TARGET hccl_plf)
@@ -66,3 +67,4 @@ add_subdirectory(adapter)
 add_subdirectory(misc)
 add_subdirectory(p2p_mgmt)
 add_subdirectory(unfold_cache)
+add_subdirectory(async_unfold_cache)
