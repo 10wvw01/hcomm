@@ -181,17 +181,17 @@ struct UdmaVaInfo {
     uint64_t len;
 };
 
-STATIC inline uint32_t RsGenerateUeInfo(uint32_t dieId, uint32_t funcId)
+static inline uint32_t RsGenerateUeInfo(uint32_t dieId, uint32_t funcId)
 {
     return (dieId << DEV_INDEX_DIEID_OFFSET) | funcId;
 }
 
-STATIC inline uint32_t RsGenerateDevIndex(uint32_t devCnt, uint32_t dieId, uint32_t funcId)
+static inline uint32_t RsGenerateDevIndex(uint32_t devCnt, uint32_t dieId, uint32_t funcId)
 {
     return (devCnt << DEV_INDEX_CNT_OFFSET) | RsGenerateUeInfo(dieId, funcId);
 }
 
-STATIC inline uint32_t RsGenerateMmapResId(uint32_t id, uint32_t dieId, uint32_t funcId)
+static inline uint32_t RsGenerateMmapResId(uint32_t id, uint32_t dieId, uint32_t funcId)
 {
     return (id << UB_ID_OFFSET) | RsGenerateUeInfo(dieId, funcId);
 }
