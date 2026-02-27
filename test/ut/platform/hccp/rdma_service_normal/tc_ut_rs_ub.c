@@ -41,6 +41,7 @@
 #include "rs_epoll.h"
 #include "rs_socket.h"
 #include "ra_rs_err.h"
+#include "rs_ub_jetty_ops.h"
 
 extern uint32_t RsGenerateUeInfo(uint32_t dieId, uint32_t funcId);
 extern uint32_t RsGenerateDevIndex(uint32_t devCnt, uint32_t dieId, uint32_t funcId);
@@ -61,8 +62,7 @@ extern urma_eid_info_t *RsUrmaGetEidList(urma_device_t *dev, uint32_t *cnt);
 extern void RsUrmaFreeDeviceList(urma_device_t **deviceList);
 extern void RsUrmaFreeEidList(urma_eid_info_t *eidList);
 extern int RsUrmaGetEidByIp(const urma_context_t *ctx, const urma_net_addr_t *netAddr, urma_eid_t *eid);
-extern void RsUbCtxExtJettyCreate(struct RsCtxJettyCb *jettyCb, urma_jetty_cfg_t *jettyCfg);
-extern void RsUbCtxExtJettyDelete(struct RsCtxJettyCb *jettyCb);
+extern int RsUbCtxExtJettyCreate(struct RsCtxJettyCb *jettyCb, urma_jetty_cfg_t *jettyCfg);
 extern int RsUbCtxRegJettyDb(struct RsCtxJettyCb *jettyCb, struct udma_u_jetty_info *jettyInfo);
 extern int RsInitRscbCfg(struct rs_cb *rscb, struct RsInitConfig *cfg);
 extern int RsUbCreateCtx(urma_device_t *urmaDev, unsigned int eidIndex, urma_context_t **urmaCtx);
@@ -79,7 +79,6 @@ extern void RsUbFreeTokenIdCbList(struct RsUbDevCb *devCb, struct RsListHead *to
 extern int RsUbGetTokenIdCb(struct RsUbDevCb *devCb, unsigned long long addr,
     struct RsTokenIdCb **tokenIdCb);
 extern int RsUbInitSegCb(struct MemRegAttrT *memAttr, struct RsUbDevCb *devCb, struct RsSegCb *segCb);
-extern int RsUbCtxJfcCreateExt(struct RsCtxJfcCb *ctxJfcCb, urma_jfc_cfg_t jfcCfg, urma_jfc_t **jfc);
 extern int RsUbCtxInitJettyCb(struct RsUbDevCb *devCb, struct CtxQpAttr *attr,
     struct RsCtxJettyCb **jettyCb);
 extern int RsUbQueryJfcCb(struct RsUbDevCb *devCb, unsigned long long scqIndex, unsigned long long rcqIndex,
@@ -1315,6 +1314,9 @@ void TcRsUbCtxJettyDestroyBatch()
     unsigned int num = 0;
     int ret = 0;
 
+    mocker(RsGetProductType, 1, PRODUCT_TYPE_910_96);
+    RsUbJettyApiInit();
+
     ret = RsUbCtxJettyDestroyBatch(&devCb, jettyIds, &num);
     EXPECT_INT_EQ(-EINVAL, ret);
 
@@ -1378,7 +1380,7 @@ void TcRsUbCtxJettyDestroyBatch()
     mocker(RsUrmaDeleteJettyBatch, 1, -1);
     mocker(RsUbGetJettyCb, 1, 0);
     ret = RsUbCtxJettyDestroyBatch(&devCb, jettyIds, &num);
-    EXPECT_INT_EQ(-1, ret);
+    EXPECT_INT_EQ(-22, ret);
     mocker_clean();
 
     num = 1;
@@ -1391,7 +1393,7 @@ void TcRsUbCtxJettyDestroyBatch()
     mocker(RsUrmaDeleteJfrBatch, 1, -1);
     mocker(RsUbGetJettyCb, 1, 0);
     ret = RsUbCtxJettyDestroyBatch(&devCb, jettyIds, &num);
-    EXPECT_INT_EQ(-1, ret);
+    EXPECT_INT_EQ(-22, ret);
     mocker_clean();
 
     pthread_mutex_destroy(&devCb.mutex);
