@@ -8,22 +8,14 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include <unistd.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include "user_log.h"
-#include "ra_rs_err.h"
+#ifndef RS_UB_JFC_950_H
+#define RS_UB_JFC_950_H
+
+#include "urma_types.h"
+#include "udma_u_ctl.h"
 #include "rs_ctx_inner.h"
-#include "rs_ub_jfc.h"
 
-int RsUbDeleteJfcExt(struct RsUbDevCb *devCb, struct RsCtxJfcCb *jfcCb)
-{
-    hccp_err("product type do not support");
-    return -EOPENSRC;
-}
+int RsUbDeleteJfcExt950(struct RsUbDevCb *devCb, struct RsCtxJfcCb *jfcCb);
+int RsUbCtxJfcCreateExt950(struct RsCtxJfcCb *ctxJfcCb, urma_jfc_cfg_t *jfcCfg, urma_jfc_t **jfc);
 
-int RsUbCtxJfcCreateExt(struct RsCtxJfcCb *ctxJfcCb, urma_jfc_cfg_t *jfcCfg, urma_jfc_t **jfc)
-{
-    hccp_err("product type do not support");
-    return -EOPENSRC;
-}
+#endif // RS_UB_JFC_H
