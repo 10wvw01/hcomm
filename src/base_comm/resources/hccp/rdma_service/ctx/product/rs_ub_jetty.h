@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef RS_UB_JETTY_H
-#define RS_UB_JETTY_H
+#ifndef RS_UB_JETTY_950_H
+#define RS_UB_JETTY_950_H
 
 #include "urma_types.h"
 #include "udma_u_ctl.h"
@@ -19,8 +19,8 @@
 #define WQEBB_NUM_PER_SQE 4ULL
 #define ALIGN_DOWN(x, a) ((x) & (~((a) - 1)))
 
-void RsUbCtxExtJettyCreate(struct RsCtxJettyCb *jettyCb, urma_jetty_cfg_t *jettyCfg);
-void RsUbCtxExtJettyDelete(struct RsCtxJettyCb *jettyCb);
-void RsUbVaMunmapBatch(struct RsCtxJettyCb **jettyCbArr, unsigned int num);
-void RsUbFreeJettyIdBatch(struct RsCtxJettyCb **jettyCbArr, unsigned int num);
+void RsUbCtxExtJettyCreate950(struct RsCtxJettyCb *jettyCb, urma_jetty_cfg_t *jettyCfg);
+void RsUbCtxExtJettyDelete950(struct RsCtxJettyCb *jettyCb);
+void RsUbVaMunmapBatch950(struct RsCtxJettyCb **jettyCbArr, unsigned int num);
+void RsUbFreeJettyIdBatch950(struct RsCtxJettyCb **jettyCbArr, unsigned int num);
 #endif // RS_UB_JETTY_H
