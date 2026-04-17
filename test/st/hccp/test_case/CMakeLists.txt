@@ -47,6 +47,10 @@ target_link_libraries(hccp_test.bin PRIVATE
     -lrt
 )
 
+target_compile_definitions(hccp_test.bin PRIVATE
+    MOCK_LIB_PATH="$<TARGET_FILE:mock>"
+)
+
 install(
     TARGETS hccp_test.bin
     RUNTIME DESTINATION ${HCCP_TEST_DIR}/host
