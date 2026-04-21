@@ -40,6 +40,10 @@ HcclResult Channel::CreateChannel(
                 EXCEPTION_CATCH(uniqueChannelPtr = std::make_unique<HostCpuRoceChannel>(endpointHandle, channelDesc),
                     return HCCL_E_PARA);
                 break;
+            } else (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBOE) {
+                EXECEPTION_CATCH(channelPtr = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc),
+                    return HCCL_E_PARA);
+                break;
             }
             if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBC_CTP ||
                 channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBC_TP) {
