@@ -26,6 +26,16 @@ UbRegedMemMgr::UbRegedMemMgr()
     localUbRmaBufferMgr_ = std::make_unique<LocalUbRmaBufferMgr>();
 }
 
+UbRegedMemMgr::UbRegedMemMgr(CommProtocol protocol)
+{
+    localUbRmaBufferMgr_ = std::make_unique<LocalUbRmaBufferMgr>();
+    if (protocol == COMM_PROTOCOL_UBOE) {
+        bufferMode_ = UbBufferMode::NORMAL;
+    } else {
+        bufferMode_ = UbBufferMode::AGGREGATED;
+    }
+}
+
 HcclResult UbRegedMemMgr::RegisterMemory(HcommMem mem, const char *memTag, void **memHandle)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
@@ -51,7 +61,7 @@ HcclResult UbRegedMemMgr::UnregisterMemory(void* memHandle)
         });
 }
 
-HcclResult UbRegedMemMgr::GetMemDesc(const EndpointDesc endpointDesc, Hccl::LocalUbRmaBufferBase *localUbRmaBuffer) 
+HcclResult UbRegedMemMgr::GetMemDesc(const EndpointDesc endpointDesc, Hccl::LocalUbRmaBufferBase *localUbRmaBuffer)
 {
     auto                      dto = localUbRmaBuffer->GetExchangeDto();
     Hccl::BinaryStream        localUbRmaBufferStream;
