@@ -55,6 +55,7 @@ public:
     }
 
     RdmaHandle rdmaHandle_{nullptr};
+    std::vector<RdmaHandle> rdmaHandleList_{};
 
 protected:
     template <typename RmaBuffer>
