@@ -52,6 +52,7 @@ public:
     }
 
     RdmaHandle rdmaHandle_{nullptr};
+    std::vector<RdmaHandle> rdmaHandleList_{};
 
 protected:
     static HcclResult ValidateMemParams(HcommMem mem, void **memHandle)
