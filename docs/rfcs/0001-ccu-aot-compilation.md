@@ -101,7 +101,10 @@ CCU 编程模型集中在 `src/framework/next/comms/ccu/`：
 |   version     : uint32   /* 见 §2.1 版本策略 */            |
 |   abiRev      : uint32   /* 微码指令格式修订号，与         |
 |                              CcuInstr 内部 layout 绑定 */  |
-|   flags       : uint64   /* bit0 = signed, bit1 = aot */   |
+|   flags       : uint64   /* 保留，全 0 */                   |
+|   headerChecksum : uint64 /* CRC64-XZ，覆盖除本字段外的     |
+|                             整个文件；仅用于检测分发 /     |
+|                             磁盘损坏，非密码学签名 */       |
 |   moduleNameOff: uint64                                    |
 |   moduleNameLen: uint64                                    |
 |   sectionTableOff : uint64                                 |
@@ -287,7 +290,7 @@ test/ut/framework/ccu_aot/
 
 ## 开放问题
 
-- `.ccuobj` 是否需要数字签名（与 `aicpu_hcomm.tar.gz` 现有签名流程对齐）？初版 `flags.bit0 = signed` 占位但不强制。
+- `.ccuobj` 是否需要密码学签名？**v1 不签名**。依据：当前 CCU 路径下，微码（`CcuInstr[]`）就是 host 在 `CcuKernelMgr::Translate` 后构造、未签名直接送 `rtCCULaunch`；`rtCCULaunch` 不做签名校验（参见 `rt_external_kernel.h:267` 与 stub `test/ut/stub/llt_hccl_stub_rts.cc:47`）；现有签名（`cann-hcomm-compat.tar.gz` / `cann-hccd-compat.tar.gz` / `aicpu_hcomm.tar.gz`）只覆盖**设备 / host 端的库与服务二进制**，不覆盖任何具体算法微码。`.ccuobj` 的信任级别等同于今天的"host 内存中临时构造的 `CcuInstr[]`"，无需密码学签名。仅以 `headerChecksum` (CRC64-XZ) 检测分发损坏。若未来设备固件升级要求微码必须签名，按 `abiRev` bump 处理。
 - module 是否支持同名 kernel 多版本（如 fp16 / bf16 不同特化）？初版每个 kernel 名唯一；后续可扩 `KERNEL_TABLE` 加 `variantSelector`。
 - 是否需要在 `.ccuobj` 中携带反向链回源码 hash，供 profiling/调试关联？放 `DEBUG_INFO` section，optional。
 - 旧 `HcclCcuKernelRegisterFinish` 阶段做的资源全局编排（多个 kernel 共享资源池）在新路径下如何对应？倾向于在 `HcclCcuModuleLoad` 内一次性完成 module 内所有 kernel 的资源编排；跨 module 共享留为 future work。
