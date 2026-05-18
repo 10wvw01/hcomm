@@ -15,7 +15,11 @@
 #include "urma_endpoint.h"
 #include "ub_mem_endpoint.h"
 #include "uboe_endpoint.h"
+<<<<<<< HEAD
 #include "ubg_endpoint.h"
+=======
+#include "cpu_uboe_endpoint.h"
+>>>>>>> 1aa6d623 (Uboe 控制面 Endpoint 适配)
 #include "cpu_urma_endpoint.h"
 #include "aicputs_hccs_endpoint.h"
 #include "hccp_nda.h"
@@ -57,6 +61,30 @@ Endpoint::Endpoint(const EndpointDesc &endpointDesc)
     endpointDesc_ = endpointDesc;
 }
 
+uint8_t Endpoint::GetPortNum() const
+{
+    return portNum_;
+}
+
+void *Endpoint::GetRdmaHandleByPortId(uint8_t portId)
+{
+    if (portId >= portNum_) {
+        HCCL_ERROR("[%s] invalid port id[%u], portNum[%u].", __func__, portId, portNum_);
+        return nullptr;
+    }
+
+    if (portNum_ == 1) {
+        return ctxHandle_;
+    }
+
+    if (portId >= ctxHandleList_.size()) {
+        HCCL_ERROR("[%s] invalid ctxHandleList size[%zu], port id[%u].",
+            __func__, ctxHandleList_.size(), portId);
+        return nullptr;
+    }
+    return ctxHandleList_[portId];
+}
+
 HcclResult Endpoint::CreateEndpoint(const EndpointDesc &endpointDesc, std::unique_ptr<Endpoint> &endpointPtr)
 {
     if (!IsSupported(endpointDesc)) {
@@ -79,6 +107,7 @@ HcclResult Endpoint::CreateEndpointBase(const EndpointDesc &endpointDesc, std::u
     };
     static const Entry table[] = {
         {COMM_PROTOCOL_ROCE,    ENDPOINT_LOC_TYPE_HOST,   [](const EndpointDesc &d) { return std::make_unique<CpuRoceEndpoint>(d); }},
+        {COMM_PROTOCOL_UBOE,    ENDPOINT_LOC_TYPE_HOST,   [](const EndpointDesc &d) { return std::make_unique<CpuUboeEndpoint>(d); }},
         {COMM_PROTOCOL_UBC_TP,  ENDPOINT_LOC_TYPE_HOST,   [](const EndpointDesc &d) { return std::make_unique<CpuUrmaEndpoint>(d); }},
         {COMM_PROTOCOL_UBC_CTP, ENDPOINT_LOC_TYPE_HOST,   [](const EndpointDesc &d) { return std::make_unique<CpuUrmaEndpoint>(d); }},
         {COMM_PROTOCOL_UBC_TP,  ENDPOINT_LOC_TYPE_DEVICE, [](const EndpointDesc &d) { return std::make_unique<UrmaEndpoint>(d); }},
