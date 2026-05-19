@@ -30,7 +30,7 @@ public:
 
     };
     MAKE_ENUM(RdmaConnStatus, CLOSED, INIT, QP_CREATED, QP_MODIFIED, SOCKET_TIMEOUT)
-    HostUrmaConnection(Hccl::Socket *socket, UrmaHandle urmaHandle);
+    HostUrmaConnection(Hccl::Socket *socket, RdmaHandle rdmaHandle);
 
     HcclResult Init();
     HcclResult CreateJetty();

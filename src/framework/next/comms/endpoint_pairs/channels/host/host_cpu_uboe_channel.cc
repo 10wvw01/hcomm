@@ -8,6 +8,10 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "host_cpu_uboe_channel.h"
+#include "endpoint.h"
+#include "exception_handler.h"
+#include "exchange_ub_buffer_dto.h"
+#include "local_ub_rma_buffer.h"
 
 namespace hcomm {
 HostCpuUboeChannel::HostCpuUboeChannel(EndpointHandle endpointHandle, HcommChannelDesc channelDesc)
@@ -27,7 +31,7 @@ HcclResult HostCpuUboeChannel::ParseInputParam()
     HCCL_INFO("[HostCpuUboeChannel][%s] Start. endpointHandle[0x%llx]", __func__,
         reinterpret_cast<uint64_t>(endpointHandle_));
     Endpoint *localEpPtr = reinterpret_cast<Endpoint *>(endpointHandle_);
-    portNum = localEpPtr->GetPortNum();
+    uint8_t portNum = localEpPtr->GetPortNum();
     portCtxs_.resize(portNum);
     for (uint8_t i = 0; i < portNum; i++) {
         portCtxs_[i].rdmaHandle_ = localEpPtr->GetRdmaHandleByPortId(i);
@@ -43,39 +47,39 @@ HcclResult HostCpuUboeChannel::ParseInputParam()
     return HCCL_SUCCESS;
 }
 
-HcclResult HostCpuRoceChannel::StartListen()
+HcclResult HostCpuUboeChannel::StartListen()
 {
     uint16_t port = channelDesc_.port;
-    HCCL_INFO("[HostCpuRoceChannel::%s] Start. EndpointHandle[0x%llx], port[%u]", __func__,
+    HCCL_INFO("[HostCpuUboeChannel::%s] Start. EndpointHandle[0x%llx], port[%u]", __func__,
         reinterpret_cast<uint64_t>(endpointHandle_), port);
     if (port == 0) {
-        port = DEFAULT_LISTENING_PORT;
-        HCCL_INFO("[HostCpuRoceChannel::%s] channelDesc port is 0, use default port [%u]", __func__, port);
+        port = Hccl::DEFAULT_LISTENING_PORT;
+        HCCL_INFO("[HostCpuUboeChannel::%s] channelDesc port is 0, use default port [%u]", __func__, port);
     }
     CHK_RET(static_cast<HcclResult>(HcommEndpointStartListen(endpointHandle_, port, nullptr)));
-    HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. port[%u].", __func__, port);
+    HCCL_INFO("[HostCpuUboeChannel::%s] SUCCESS. port[%u].", __func__, port);
     return HCCL_SUCCESS;
 }
 
-HcclResult HostCpuRoceChannel::BuildSocket() // 需要解决ip和eid的转换问题
+HcclResult HostCpuUboeChannel::BuildSocket() // 需要解决ip和eid的转换问题
 {
     if (socket_ != nullptr) {
         return HCCL_SUCCESS;
     }
-    HCCL_INFO("[HostCpuRoceChannel::%s] socket ptr is NULL, rebuild Socket", __func__);
+    HCCL_INFO("[HostCpuUboeChannel::%s] socket ptr is NULL, rebuild Socket", __func__);
 
     Hccl::LinkData linkData = BuildDefaultLinkData();
-    CHK_RET(EndpointDescPairToLinkData(localEp_, remoteEp_, linkData));
-    HCCL_INFO("[HostCpuRoceChannel::%s] built linkData: %s", __func__, linkData.Describe().c_str());
+    CHK_RET(EndpointDescPairToLinkData(localEpDesc_, remoteEpDesc_, linkData));
+    HCCL_INFO("[HostCpuUboeChannel::%s] built linkData: %s", __func__, linkData.Describe().c_str());
     uint16_t port = channelDesc_.port;
     if (port == 0) {
-        port = DEFAULT_LISTENING_PORT;
-        HCCL_INFO("[HostCpuRoceChannel::%s] channelDesc port is 0, use default port [%u]", __func__, port);
+        port = Hccl::DEFAULT_LISTENING_PORT;
+        HCCL_INFO("[HostCpuUboeChannel::%s] channelDesc port is 0, use default port [%u]", __func__, port);
     }
     std::string socketTag = "AUTOMATIC_SOCKET_TAG";
     Hccl::SocketConfig socketConfig = Hccl::SocketConfig(linkData, port, socketTag);
     CHK_RET(socketMgr_->GetSocket(socketConfig, socket_));
-    HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. port[%u].", __func__, port);
+    HCCL_INFO("[HostCpuUboeChannel::%s] SUCCESS. port[%u].", __func__, port);
     return HCCL_SUCCESS;
 }
 
@@ -83,15 +87,16 @@ HcclResult HostCpuUboeChannel::BuildConnection()
 {
     for (auto &portCtx : portCtxs_) {
         // 需要为每个端口创建一个连接
-        std::unique_ptr<HostUboeConnection> conn;
-        EXECEPTION_CATCH(conn = std::make_unique<HostUboeConnection>(socket_, rdmaHandle_), return HCCL_E_INTERNAL);
+        std::unique_ptr<HostUrmaConnection> conn;
+        EXECEPTION_CATCH(
+            conn = std::make_unique<HostUrmaConnection>(socket_, portCtx.rdmaHandle_), return HCCL_E_INTERNAL);
         CHK_RET(conn->Init());
-        portCtx.connection = std::move(conn);
+        portCtx.connection_ = std::move(conn);
     }
     return HCCL_SUCCESS;
 }
 
-HcclResult HostCpuUrmaChannel::BuildBuffer()
+HcclResult HostCpuUboeChannel::BuildBuffer()
 {
     if (!channelDesc_.exchangeAllMems) { // true for HIXL, false for HCCL
         // 3. 从 channelDesc 的 memHandle，UBOE暂不支持HCCL
@@ -108,7 +113,7 @@ HcclResult HostCpuUrmaChannel::BuildBuffer()
     for (uint32_t i = 0; i < memHandleNum; ++i) {
         std::shared_ptr<Hccl::LocalUbAggregatedRmaBuffer> &localRdmaBuffer = memHandles[i];
         HCCL_INFO("[HostCpuUboeChannel][BuildBuffer] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memTag[%s].", i,
-            localRdmaBuffer->GetAddr(), localRdmaBuffer->GetSize(), localRdmaBuffer->GetBuf()->GetMemTag());
+            localRdmaBuffer->GetAddr(), localRdmaBuffer->GetSize(), localRdmaBuffer->GetBuf()->GetMemTag().c_str());
         localRmaBuffers_.emplace_back(localRdmaBuffer.get());
     }
 
@@ -129,7 +134,7 @@ HcclResult HostCpuUboeChannel::Init()
 HcclResult HostCpuUboeChannel::GetNotifyNum(uint32_t *notifyNum) const
 {
     if (notifyNum == nullptr) {
-        return HCCL_INVALID_PARAM;
+        return HCCL_E_PTR;
     }
     *notifyNum = 0;
     return HCCL_SUCCESS;
@@ -240,8 +245,8 @@ HcclResult HostCpuUboeChannel::CreateJetty()
 
 HcclResult HostCpuUboeChannel::ExchangeData()
 {
-    HCCL_INFO(
-        "[HostCpuUboeChannel::%s] Start to SendExchangeData, bufferNum=%u, connNum=%u", __func__, bufferNum_, connNum_);
+    HCCL_INFO("[HostCpuUboeChannel::%s] Start to SendExchangeData, bufferNum=%u, portNum=%u", __func__,
+        localRmaBuffers_.size(), portCtxs_.size());
 
     // 同步数据打包
     Hccl::BinaryStream binaryStream;
@@ -305,7 +310,7 @@ HcclResult HostCpuUboeChannel::BufferVecPack(Hccl::BinaryStream &binaryStream)
             dto->Serialize(binaryStream);
             HCCL_INFO("pack buffer pos=%u dto %s", pos, dto->Describe().c_str());
         } else { // 空的buffer，dto所有字段为0(size=0)
-            Hccl::ExchangeRdmaBufferDto exchangeDto;
+            Hccl::ExchangeUbBufferDto exchangeDto;
             exchangeDto.Serialize(binaryStream);
             HCCL_INFO("pack buffer pos=%u, dto is null %s", pos, exchangeDto.Describe().c_str());
         }
@@ -340,6 +345,12 @@ HcclResult HostCpuUboeChannel::RmtBufferVecUnpackProc(Hccl::BinaryStream &binary
 
     HCCL_INFO("[HostCpuUboeChannel::%s] bufferNum=%u, rmtNum=%u", __func__, localRmaBuffers_.size(), rmtNum);
 
+    std::vector<RdmaHandle> rdmaHandles;
+    rdmaHandles.reserve(portCtxs_.size());
+    for (auto &portCtx : portCtxs_) {
+        rdmaHandles.push_back(portCtx.rdmaHandle_);
+    }
+
     remoteRmaBuffers_.resize(rmtNum);
     for (u32 i = 0; i < rmtNum; i++) {
         u32 pos;
@@ -348,11 +359,11 @@ HcclResult HostCpuUboeChannel::RmtBufferVecUnpackProc(Hccl::BinaryStream &binary
             HCCL_ERROR("[HostCpuUboeChannel::%s] pos=%u out of range (rmtNum=%u)", __func__, pos, rmtNum);
             return HCCL_E_INTERNAL;
         }
-        Hccl::ExchangeRdmaBufferDto dto;
+        Hccl::ExchangeUbBufferDto dto;
         dto.Deserialize(binaryStream);
 
         HCCL_INFO("[HostCpuUboeChannel::%s] pos=%u, dto %s", __func__, pos, dto.Describe().c_str());
-        EXECEPTION_CATCH(remoteRmaBuffers_[pos] = std::make_unique<Hccl::RemoteUbAggregatedRmaBuffer>(rdmaHandle_, dto),
+        EXECEPTION_CATCH(remoteRmaBuffers_[pos] = std::make_unique<Hccl::RemoteUbAggregatedRmaBuffer>(rdmaHandles, dto),
             HCCL_ERROR("[HostCpuUboeChannel::%s] make_unique<Hccl::RemoteUbAggregatedRmaBuffer> throws an exception!",
                 __func__);
             return HCCL_E_INTERNAL);
@@ -365,20 +376,21 @@ HcclResult HostCpuUboeChannel::RmtBufferVecUnpackProc(Hccl::BinaryStream &binary
 
 HcclResult HostCpuUboeChannel::ConnVecUnpackProc(Hccl::BinaryStream &binaryStream)
 {
+    u8 portNum = portCtxs_.size();
     u8 rmtPortNum;
     binaryStream >> rmtPortNum;
-    HCCL_INFO("start unpack port num, portNum=%u, rmtPortNum=%u", portNum_, rmtPortNum);
-    if (portNum_ != rmtPortNum) {
-        HCCL_ERROR("portNum=%u is not equal to rmtPortNum=%u", portNum_, rmtPortNum);
-        return HCCL_E_ROCE_CONNECT;
+    HCCL_INFO("start unpack port num, portNum=%u, rmtPortNum=%u", portNum, rmtPortNum);
+    if (portNum != rmtPortNum) {
+        HCCL_ERROR("portNum=%u is not equal to rmtPortNum=%u", portNum, rmtPortNum);
+        return HCCL_E_INTERNAL;
     }
 
     u32 pos;
-    for (uint8_t i = 0; i < rmtConnNum; i++) {
+    for (uint8_t i = 0; i < rmtPortNum; i++) {
         binaryStream >> pos;
         if (pos != i) {
             HCCL_ERROR(
-                "[HostCpuUboeChannel::%s] pos=%u is not equal to i=%u (rmtNum=%u)", __func__, pos, i, rmtConnNum);
+                "[HostCpuUboeChannel::%s] pos=%u is not equal to i=%u (rmtPortNum=%u)", __func__, pos, i, rmtPortNum);
             return HCCL_E_INTERNAL;
         }
         portCtxs_[i].rmtConnDto_.Deserialize(binaryStream);
@@ -400,12 +412,12 @@ HcclResult HostCpuUboeChannel::ImportJetty()
 std::string HostCpuUboeChannel::Describe() const
 {
     std::string msg = "HostCpuUboeChannel{";
-    msg += Hccl::StringFormat("bufferNum:%u, localRmaBuffers: [", bufferNum_);
+    msg += Hccl::StringFormat("bufferNum:%u, localRmaBuffers: [", localRmaBuffers_.size());
     for (auto &buf : localRmaBuffers_) {
         msg += buf->Describe();
         msg += ", ";
     }
-    msg += Hccl::StringFormat("], portNum:%u, portCtxs:[", portNum_);
+    msg += Hccl::StringFormat("], portNum:%u, portCtxs:[", portCtxs_.size());
     for (auto &portCtx : portCtxs_) {
         msg += portCtx.connection_->Describe();
         msg += Hccl::StringFormat("], rmdaHandle: %p", portCtx.rdmaHandle_);

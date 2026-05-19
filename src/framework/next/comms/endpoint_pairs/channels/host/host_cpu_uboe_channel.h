@@ -17,11 +17,9 @@
 #include "hccl_common.h"
 #include "../../sockets/socket_mgr.h"
 
-// Orion
-// #include "../../../../../../legacy/unified_platform/resource/socket/socket.h"
-// #include "../../../../../../legacy/unified_platform/resource/buffer/local_rdma_rma_buffer.h"
-// #include "remote_rma_buffer.h"
 #include "host_urma_connection.h"
+#include "local_ub_rma_buffer.h"
+#include "remote_rma_buffer.h"
 
 
 namespace hcomm {
@@ -43,12 +41,12 @@ public:
     std::string Describe() const;
 
     // 数据面接口
-    HcclResult NotifyRecord(const uint32_t remoteNotifyIdx);
-    HcclResult NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout);
-    HcclResult WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx);
-    HcclResult Write(void *dst, const void *src, uint64_t len);
-    HcclResult Read(void *dst, const void *src, uint64_t len);
-    HcclResult ChannelFence();
+    HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override;
+    HcclResult NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout) override;
+    HcclResult WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx) override;
+    HcclResult Write(void *dst, const void *src, uint64_t len) override;
+    HcclResult Read(void *dst, const void *src, uint64_t len) override;
+    HcclResult ChannelFence() override;
 
     HcclResult Clean() override 
     {
