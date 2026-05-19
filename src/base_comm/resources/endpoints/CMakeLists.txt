@@ -10,6 +10,7 @@
 set(src_list
     cpu_roce_endpoint.cc
     cpu_urma_endpoint.cc
+    cpu_uboe_endpoint.cc
     urma_endpoint.cc
     ub_mem_endpoint.cc
     aicpu_ts_roce_endpoint.cc
