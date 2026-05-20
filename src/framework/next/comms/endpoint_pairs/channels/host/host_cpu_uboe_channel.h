@@ -108,8 +108,6 @@ private:
     std::vector<PortAggregationCtx> portCtxs_;
     std::vector<Hccl::LocalUbAggregatedRmaBuffer *> localRmaBuffers_;
     std::vector<std::unique_ptr<Hccl::RemoteUbAggregatedRmaBuffer>> remoteRmaBuffers_;
-
-    std::vector<std::unique_ptr<HcclMem>> remoteMems{}; // 接口设计不合理，不该保存在这里
 };
 
 } // namespace hcomm

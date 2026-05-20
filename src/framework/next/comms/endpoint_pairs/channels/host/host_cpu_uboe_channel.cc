@@ -131,6 +131,7 @@ HcclResult HostCpuUboeChannel::Init()
     CHK_RET(BuildBuffer());
     return HCCL_SUCCESS;
 }
+
 HcclResult HostCpuUboeChannel::GetNotifyNum(uint32_t *notifyNum) const
 {
     if (notifyNum == nullptr) {
@@ -139,37 +140,13 @@ HcclResult HostCpuUboeChannel::GetNotifyNum(uint32_t *notifyNum) const
     *notifyNum = 0;
     return HCCL_SUCCESS;
 }
+
 HcclResult HostCpuUboeChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
 {
-    // remoteMem 和 memTags 内存大小不确定，应memNum提供最大值
-    CHK_PRT_RET(remoteMem == nullptr, HCCL_ERROR("[GetRemoteMem] remoteMem is nullptr"), HCCL_E_PTR);
-    CHK_PRT_RET(memNum == nullptr, HCCL_ERROR("[GetRemoteMem] memNum is nullptr"), HCCL_E_PTR);
-    *memNum = 0;
-
-    uint32_t totalCount = remoteRmaBuffers_.size();
-    if (totalCount == 0) {
-        HCCL_INFO("[GetRemoteMem] No remote memory regions available");
-        return HCCL_SUCCESS;
-    }
-
-    for (uint32_t i = 0; i < totalCount; i++) {
-        auto &rmtRmaBuffer = remoteRmaBuffers_[i];
-        std::unique_ptr<HcclMem> hcclMem{};
-        EXECEPTION_CATCH(hcclMem = std::make_unique<HcclMem>(), return HCCL_E_PARA);
-
-        hcclMem->type = rmtRmaBuffer->GetMemType();
-        hcclMem->addr = reinterpret_cast<void *>(rmtRmaBuffer->GetAddr());
-        hcclMem->size = rmtRmaBuffer->GetSize();
-        memTags[i] = const_cast<char *>(rmtRmaBuffer->GetMemTag().c_str());
-        remoteMem[i] = hcclMem.get();
-        HCCL_INFO(
-            "[HostCpuUboeChannel::%s] rmtBuf[addr[%p], size[%llu]]", __func__, remoteMem[i]->addr, remoteMem[i]->size);
-        remoteMems.emplace_back(std::move(hcclMem));
-    }
-
-    *memNum = totalCount;
-    return HCCL_SUCCESS;
+    HCCL_ERROR("[HostCpuUboeChannel][GetRemoteMem] not supported.");
+    return HCCL_E_NOT_SUPPORT;
 }
+
 ChannelStatus HostCpuUboeChannel::GetStatus()
 {
     ChannelStatus status;
@@ -180,6 +157,7 @@ ChannelStatus HostCpuUboeChannel::GetStatus()
     }
     return status;
 }
+
 HcclResult HostCpuUboeChannel::GetStatus(ChannelStatus &status)
 {
     switch (rdmaStatus_) {
