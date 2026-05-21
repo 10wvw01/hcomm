@@ -131,4 +131,47 @@ HcclResult HcclCcuKernelGetResourceManifest(HcclCcuKernel kernel,
     return HCCL_SUCCESS;
 }
 
+HcclResult HcclCcuKernelLaunch(HcclCcuKernel kernel,
+                               const uint64_t *channels,
+                               uint32_t channelCount,
+                               const uint64_t *taskArgs,
+                               uint32_t taskArgCount)
+{
+    uint64_t moduleId;
+    uint32_t kernelIdx;
+    if (!decodeKernelHandle(kernel, moduleId, kernelIdx)) return HCCL_E_PARA;
+
+    std::lock_guard<std::mutex> lock(g_moduleMutex);
+    auto it = g_modules.find(moduleId);
+    if (it == g_modules.end()) return HCCL_E_PARA;
+
+    LoadedModule *mod = it->second;
+    if (kernelIdx >= mod->kernels.size()) return HCCL_E_PARA;
+
+    const LoadedKernel &lk = mod->kernels[kernelIdx];
+
+    // Validate argument counts against kernel signature.
+    if (channelCount != lk.channelArgCount) {
+        fprintf(stderr, "[CCU AOT] Launch: channelCount=%u != expected=%u\n",
+                channelCount, lk.channelArgCount);
+        return HCCL_E_PARA;
+    }
+    if (taskArgCount != lk.taskArgCount) {
+        fprintf(stderr, "[CCU AOT] Launch: taskArgCount=%u != expected=%u\n",
+                taskArgCount, lk.taskArgCount);
+        return HCCL_E_PARA;
+    }
+
+    // v0.1 dry-run: validate parameters only, do not submit to hardware.
+    // Real implementation would:
+    //   1. Copy microcode to mutable buffer
+    //   2. Patch channelId fields in SyncCKE/Trans* instrs
+    //   3. Set Xn initial values from taskArgs[]
+    //   4. Submit to CCU hardware via device driver
+    (void)channels;
+    (void)taskArgs;
+
+    return HCCL_SUCCESS;
+}
+
 } // extern "C"

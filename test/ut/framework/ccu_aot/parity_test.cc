@@ -133,6 +133,55 @@ static void TestErrorPaths()
     g_passed++;
 }
 
+// Test: Launch validation (dry-run).
+static void TestLaunchValidation(const std::string &fixturePath,
+                                 const char *kernelName,
+                                 uint32_t channelCount,
+                                 uint32_t taskArgCount)
+{
+    fprintf(stderr, "TEST: LaunchValidation(%s)\n", fixturePath.c_str());
+
+    auto blob = ReadFile(fixturePath);
+    if (blob.empty()) {
+        TEST_SKIP("fixture file not found");
+    }
+
+    HcclCcuModule module = 0;
+    HcclResult rc = HcclCcuModuleLoad(blob.data(), blob.size(), &module);
+    TEST_ASSERT(rc == HCCL_SUCCESS, "load failed");
+
+    HcclCcuKernel kernel = 0;
+    rc = HcclCcuKernelGet(module, kernelName, &kernel);
+    TEST_ASSERT(rc == HCCL_SUCCESS, "get failed");
+
+    // Correct arg counts → success.
+    std::vector<uint64_t> channels(channelCount, 0);
+    std::vector<uint64_t> args(taskArgCount, 42);
+    rc = HcclCcuKernelLaunch(kernel, channels.data(), channelCount,
+                             args.data(), taskArgCount);
+    TEST_ASSERT(rc == HCCL_SUCCESS, "launch with correct args should succeed");
+
+    // Wrong channel count → HCCL_E_PARA.
+    if (channelCount > 0) {
+        rc = HcclCcuKernelLaunch(kernel, channels.data(), channelCount - 1,
+                                 args.data(), taskArgCount);
+        TEST_ASSERT(rc == HCCL_E_PARA, "wrong channelCount should fail");
+    }
+
+    // Wrong task arg count → HCCL_E_PARA.
+    if (taskArgCount > 0) {
+        rc = HcclCcuKernelLaunch(kernel, channels.data(), channelCount,
+                                 args.data(), taskArgCount - 1);
+        TEST_ASSERT(rc == HCCL_E_PARA, "wrong taskArgCount should fail");
+    }
+
+    rc = HcclCcuModuleUnload(module);
+    TEST_ASSERT(rc == HCCL_SUCCESS, "unload failed");
+
+    fprintf(stderr, "  PASS\n");
+    g_passed++;
+}
+
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
@@ -182,6 +231,19 @@ int main(int argc, char **argv)
         fixtureDir + "/ccu_kernel_operator_demo.ccuobj",
         "operator_demo",
         17, 7, 0, 0, 0);
+
+    // Launch validation tests.
+    TestLaunchValidation(
+        fixtureDir + "/ccu_kernel_all_reduce_mesh1d_one_shot.n2.ccuobj",
+        "allreduce_mesh1d_oneshot_2",
+        1,   // 1 channel formal
+        3);  // 3 task args (len, rank_id, rank_size)
+
+    TestLaunchValidation(
+        fixtureDir + "/ccu_kernel_all_gather_mesh1d.n2.ccuobj",
+        "allgather_mesh1d_2",
+        1,   // 1 channel
+        4);  // 4 task args (len, rank_id, rank_size, slot_size)
 
     fprintf(stderr, "\n=== Results: %d passed, %d failed, %d skipped ===\n",
             g_passed, g_failed, g_skipped);

@@ -111,6 +111,36 @@ HcclResult HcclCcuKernelGetResourceManifest(HcclCcuKernel kernel,
                                             uint32_t *localAddrCount,
                                             uint32_t *remoteAddrCount);
 
+/**
+ * @brief Launch a kernel with the given channel bindings and task arguments.
+ *
+ * This function:
+ *   1. Copies the kernel's microcode to a mutable buffer.
+ *   2. Patches logical channel/CKE IDs to physical IDs using the provided
+ *      channel bindings (via ArgSignature relocation).
+ *   3. Sets Xn register initial values from taskArgs[].
+ *   4. Submits the patched microcode for execution.
+ *
+ * NOTE: v0.1 implementation is a dry-run — it validates parameters and
+ * performs patching but does not submit to hardware. Use GetPatchedMicrocode
+ * to inspect the result for testing.
+ *
+ * @param kernel        The kernel handle.
+ * @param channels      Array of physical channel descriptors. Length must
+ *                      match the kernel's channelArgCount.
+ * @param channelCount  Number of channels provided.
+ * @param taskArgs      Array of uint64_t initial values for Xn task-arg
+ *                      registers. Length must match taskArgCount.
+ * @param taskArgCount  Number of task args provided.
+ * @return HCCL_SUCCESS on success.
+ *         HCCL_E_PARA if counts don't match kernel's signature.
+ */
+HcclResult HcclCcuKernelLaunch(HcclCcuKernel kernel,
+                               const uint64_t *channels,
+                               uint32_t channelCount,
+                               const uint64_t *taskArgs,
+                               uint32_t taskArgCount);
+
 #ifdef __cplusplus
 }
 #endif
