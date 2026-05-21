@@ -1,0 +1,189 @@
+/*
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * Licensed under CANN Open Software License v2.0. See LICENSE for details.
+ */
+
+/**
+ * @file parity_test.cc
+ * @brief CCU AOT parity test — verifies .ccuobj fixtures load correctly
+ *        and their microcode/manifest match expected values.
+ *
+ * This test exercises the HcclCcuModule* API against pre-compiled .ccuobj
+ * fixtures from the ccu_translator repo. If fixtures are missing (no CI
+ * injection), tests are SKIPPED (not failed).
+ *
+ * Usage:
+ *   HCOMM_CCU_AOT_FIXTURES_DIR=/path/to/fixtures ./parity_test
+ *
+ * Or place .ccuobj files in test/ut/framework/ccu_aot/fixtures/.
+ */
+
+#include <cstdio>
+#include <cstring>
+#include <cstdlib>
+
+#include "hccl/hccl_ccu.h"
+#include "parity_test_util.h"
+
+using namespace hcomm::ccu::test;
+
+// Simple test framework (no GTest dependency for now).
+static int g_passed = 0;
+static int g_failed = 0;
+static int g_skipped = 0;
+
+#define TEST_ASSERT(cond, msg) do { \
+    if (!(cond)) { \
+        fprintf(stderr, "  FAIL: %s (line %d)\n", msg, __LINE__); \
+        g_failed++; \
+        return; \
+    } \
+} while (0)
+
+#define TEST_SKIP(msg) do { \
+    fprintf(stderr, "  SKIP: %s\n", msg); \
+    g_skipped++; \
+    return; \
+} while (0)
+
+// Test: load a .ccuobj fixture and verify basic properties.
+static void TestLoadFixture(const std::string &fixturePath,
+                            const char *expectedKernelName,
+                            uint32_t expectedInstrCount,
+                            uint32_t expectedVarCount,
+                            uint32_t expectedEventCount,
+                            uint32_t expectedLocalAddrCount,
+                            uint32_t expectedRemoteAddrCount)
+{
+    fprintf(stderr, "TEST: LoadFixture(%s)\n", fixturePath.c_str());
+
+    auto blob = ReadFile(fixturePath);
+    if (blob.empty()) {
+        TEST_SKIP("fixture file not found (CI injection required)");
+    }
+
+    // Load module.
+    HcclCcuModule module = 0;
+    HcclResult rc = HcclCcuModuleLoad(blob.data(), blob.size(), &module);
+    TEST_ASSERT(rc == HCCL_SUCCESS, "HcclCcuModuleLoad failed");
+    TEST_ASSERT(module != 0, "module handle is zero");
+
+    // Get kernel.
+    HcclCcuKernel kernel = 0;
+    rc = HcclCcuKernelGet(module, expectedKernelName, &kernel);
+    TEST_ASSERT(rc == HCCL_SUCCESS, "HcclCcuKernelGet failed");
+    TEST_ASSERT(kernel != 0, "kernel handle is zero");
+
+    // Verify microcode.
+    const void *instrs = nullptr;
+    uint32_t instrCount = 0;
+    rc = HcclCcuKernelGetMicrocode(kernel, &instrs, &instrCount);
+    TEST_ASSERT(rc == HCCL_SUCCESS, "HcclCcuKernelGetMicrocode failed");
+    TEST_ASSERT(instrs != nullptr, "microcode pointer is null");
+    TEST_ASSERT(instrCount == expectedInstrCount,
+                "instrCount mismatch");
+
+    // Verify resource manifest.
+    uint32_t varCount = 0, eventCount = 0, localAddrCount = 0, remoteAddrCount = 0;
+    rc = HcclCcuKernelGetResourceManifest(kernel, &varCount, &eventCount,
+                                          &localAddrCount, &remoteAddrCount);
+    TEST_ASSERT(rc == HCCL_SUCCESS, "HcclCcuKernelGetResourceManifest failed");
+    TEST_ASSERT(varCount == expectedVarCount, "varCount mismatch");
+    TEST_ASSERT(eventCount == expectedEventCount, "eventCount mismatch");
+    TEST_ASSERT(localAddrCount == expectedLocalAddrCount, "localAddrCount mismatch");
+    TEST_ASSERT(remoteAddrCount == expectedRemoteAddrCount, "remoteAddrCount mismatch");
+
+    // Unload.
+    rc = HcclCcuModuleUnload(module);
+    TEST_ASSERT(rc == HCCL_SUCCESS, "HcclCcuModuleUnload failed");
+
+    fprintf(stderr, "  PASS\n");
+    g_passed++;
+}
+
+// Test: error paths.
+static void TestErrorPaths()
+{
+    fprintf(stderr, "TEST: ErrorPaths\n");
+
+    HcclCcuModule module = 0;
+
+    // NULL blob.
+    HcclResult rc = HcclCcuModuleLoad(nullptr, 100, &module);
+    TEST_ASSERT(rc == HCCL_E_PARA, "NULL blob should return HCCL_E_PARA");
+
+    // Too small.
+    uint8_t tiny[32] = {};
+    rc = HcclCcuModuleLoad(tiny, sizeof(tiny), &module);
+    TEST_ASSERT(rc == HCCL_E_PARA, "tiny blob should return HCCL_E_PARA");
+
+    // Bad magic.
+    uint8_t bad[64] = {};
+    rc = HcclCcuModuleLoad(bad, sizeof(bad), &module);
+    TEST_ASSERT(rc == HCCL_E_NOT_SUPPORT, "bad magic should return HCCL_E_NOT_SUPPORT");
+
+    // Invalid module handle.
+    rc = HcclCcuModuleUnload(99999);
+    TEST_ASSERT(rc == HCCL_E_PARA, "invalid module should return HCCL_E_PARA");
+
+    // Kernel not found.
+    // (need a valid module first — skip if no fixture available)
+
+    fprintf(stderr, "  PASS\n");
+    g_passed++;
+}
+
+int main(int argc, char **argv)
+{
+    (void)argc; (void)argv;
+
+    std::string fixtureDir = FindFixtureDir();
+    fprintf(stderr, "Fixture directory: %s\n", fixtureDir.c_str());
+
+    // Error path tests (always run, no fixtures needed).
+    TestErrorPaths();
+
+    // Fixture-based tests.
+    // AllReduce mesh1d one-shot.
+    TestLoadFixture(
+        fixtureDir + "/ccu_kernel_all_reduce_mesh1d_one_shot.n2.ccuobj",
+        "allreduce_mesh1d_oneshot_2",
+        12, 1, 1, 3, 1);
+
+    TestLoadFixture(
+        fixtureDir + "/ccu_kernel_all_reduce_mesh1d_one_shot.n4.ccuobj",
+        "allreduce_mesh1d_oneshot_4",
+        32, 1, 3, 5, 3);
+
+    // AllGather mesh1d.
+    TestLoadFixture(
+        fixtureDir + "/ccu_kernel_all_gather_mesh1d.n2.ccuobj",
+        "allgather_mesh1d_2",
+        8, 1, 2, 2, 1);
+
+    TestLoadFixture(
+        fixtureDir + "/ccu_kernel_all_gather_mesh1d.n4.ccuobj",
+        "allgather_mesh1d_4",
+        20, 1, 4, 2, 3);
+
+    // ReduceScatter mesh1d.
+    TestLoadFixture(
+        fixtureDir + "/ccu_kernel_reduce_scatter_mesh1d.n2.ccuobj",
+        "reducescatter_mesh1d_2",
+        12, 1, 2, 3, 1);
+
+    TestLoadFixture(
+        fixtureDir + "/ccu_kernel_reduce_scatter_mesh1d.n4.ccuobj",
+        "reducescatter_mesh1d_4",
+        32, 1, 4, 5, 3);
+
+    // Operator demo (RFC 0003).
+    TestLoadFixture(
+        fixtureDir + "/ccu_kernel_operator_demo.ccuobj",
+        "operator_demo",
+        17, 7, 0, 0, 0);
+
+    fprintf(stderr, "\n=== Results: %d passed, %d failed, %d skipped ===\n",
+            g_passed, g_failed, g_skipped);
+    return g_failed > 0 ? 1 : 0;
+}
