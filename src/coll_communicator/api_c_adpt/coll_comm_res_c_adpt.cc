@@ -26,6 +26,8 @@
 #include "channel_process.h"
 #include "aicpu_ts_roce_channel_v2.h"
 #include "aiv_urma_channel.h"
+#include "rank_consistency_checker_v2.h"
+#include "rank_table_crc_bridge.h"
 
 using namespace hccl;
 /**
@@ -366,6 +368,15 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         const std::string &commTag = hcclComm->GetIdentifier();
         hccl::MyRank* myRank = collComm->GetMyRank();
         CHK_PTR_NULL(myRank);
+
+        s32 deviceLogicId = 0;
+        (void)hrtGetDeviceRefresh(&deviceLogicId);
+        u32 rankTableCrc = HcomConsumeRankTableJsonCrc(deviceLogicId);
+        RankConsistencyCheckerV2::GetInstance().RecordRankTableCrcV2(rankTableCrc);
+        u64 buffSize = Hccl::EnvConfig::GetInstance().GetAlgoConfig().GetBuffSize();
+        CHK_RET(RankConsistencyCheckerV2::GetInstance().RecordEnvVarCrcV2(buffSize));
+        std::string curVersion = Hccl::EnvConfig::GetInstance().GetLogConfig().GetCannVersion();
+        RankConsistencyCheckerV2::GetInstance().RecordCannVersionV2(curVersion);
  
         const uint32_t opExpansionMode = myRank->GetOpExpansionMode();
         if (!CheckCommEngine(engine, opExpansionMode)) {
