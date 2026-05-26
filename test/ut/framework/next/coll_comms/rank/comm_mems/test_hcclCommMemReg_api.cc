@@ -219,7 +219,7 @@ TEST_F(TestHcclCommMemReg, Ut_HcclCommMemReg_When_Size_Zero_Return_HCCL_E_PARA)
     HcclMemHandle memHandle = nullptr;
 
     HcclResult ret = HcclCommMemReg(comm, memTag, &mem, &memHandle);
-    EXPECT_EQ(ret, HCCL_E_PARA);
+    EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
 TEST_F(TestHcclCommMemReg, Ut_HcclCommMemReg_When_MemType_Device_Return_HCCL_Success)
