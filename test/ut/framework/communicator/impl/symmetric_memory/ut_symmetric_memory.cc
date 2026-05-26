@@ -1125,6 +1125,14 @@ HcclResult stub_hrtMalloc(void **devPtr, u64 size, bool Level2Address)
     return HCCL_SUCCESS;
 }
 
+HcclResult stub_hrtMallocUrma(void **devPtr, u64 size, bool Level2Address)
+{
+    static uintptr_t devAddr = 0x5000000;
+    *devPtr = reinterpret_cast<void*>(devAddr);
+    devAddr += 0x1000;
+    return HCCL_SUCCESS;
+}
+
 TEST_F(SymmetricMemoryTest, ut_DeRegisterSymmetricMem_When_Normal_Expect_ReturnHCCL_SUCCESS)
 {  
     MOCKER_CPP(&SymmetricMemoryAgent::Init)
@@ -1242,4 +1250,116 @@ TEST_F(SymmetricMemoryTest, ut_DeRegisterSymmetricMem_When_FreePhysical_Is_Faile
         .will(returnValue(1));
     ret = symmetricMemory.DeregisterSymmetricMem(win);
     EXPECT_EQ(ret, HCCL_E_DRV);
+}
+
+TEST_F(SymmetricMemoryTest, ut_RegisterUrmaSymmetricMem_When_RepeatRegister_Expect_ReuseSameWin)
+{
+    MOCKER_CPP(hrtMalloc)
+        .stubs()
+        .will(invoke(stub_hrtMallocUrma));
+    MOCKER_CPP(hrtMemSyncCopy)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(hrtFree)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    SymmetricMemory symmetricMemory(0, 2, 0, SymmetricMemoryMode::URMA);
+    void* ptr = reinterpret_cast<void*>(0x1000000);
+    void* firstWin = nullptr;
+    void* secondWin = nullptr;
+
+    HcclResult ret = symmetricMemory.RegisterUrmaSymmetricMem(ptr, 0x2000, &firstWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(firstWin, nullptr);
+    EXPECT_EQ(symmetricMemory.sortedWindows_.size(), 1U);
+
+    ret = symmetricMemory.RegisterUrmaSymmetricMem(ptr, 0x2000, &secondWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(secondWin, firstWin);
+    EXPECT_EQ(symmetricMemory.sortedWindows_.size(), 1U);
+    EXPECT_EQ(symmetricMemory.windowMap_.size(), 1U);
+    EXPECT_EQ(symmetricMemory.remoteMemMap_.size(), 1U);
+
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(firstWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(firstWin);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+}
+
+TEST_F(SymmetricMemoryTest, ut_RegisterUrmaSymmetricMem_When_SubsetRegister_Expect_ReuseParentWin)
+{
+    MOCKER_CPP(hrtMalloc)
+        .stubs()
+        .will(invoke(stub_hrtMallocUrma));
+    MOCKER_CPP(hrtMemSyncCopy)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(hrtFree)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    SymmetricMemory symmetricMemory(0, 2, 0, SymmetricMemoryMode::URMA);
+    void* parentPtr = reinterpret_cast<void*>(0x2000000);
+    void* subsetPtr = reinterpret_cast<void*>(0x2000800);
+    void* parentWin = nullptr;
+    void* subsetWin = nullptr;
+
+    HcclResult ret = symmetricMemory.RegisterUrmaSymmetricMem(parentPtr, 0x4000, &parentWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    ret = symmetricMemory.RegisterUrmaSymmetricMem(subsetPtr, 0x1000, &subsetWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(subsetWin, parentWin);
+    EXPECT_EQ(symmetricMemory.sortedWindows_.size(), 1U);
+    EXPECT_EQ(symmetricMemory.windowMap_.size(), 1U);
+    EXPECT_EQ(symmetricMemory.remoteMemMap_.size(), 1U);
+
+    void* foundWin = nullptr;
+    u64 offset = 0;
+    ret = symmetricMemory.FindUrmaSymmetricWindow(subsetPtr, 0x1000, &foundWin, &offset);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(foundWin, parentWin);
+    EXPECT_EQ(offset, 0x800U);
+
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(parentWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(SymmetricMemoryTest, ut_RegisterUrmaSymmetricMem_When_PartialOverlap_Expect_RegisterIndependently)
+{
+    MOCKER_CPP(hrtMalloc)
+        .stubs()
+        .will(invoke(stub_hrtMallocUrma));
+    MOCKER_CPP(hrtMemSyncCopy)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(hrtFree)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    SymmetricMemory symmetricMemory(0, 2, 0, SymmetricMemoryMode::URMA);
+    void* firstPtr = reinterpret_cast<void*>(0x3000000);
+    void* overlapPtr = reinterpret_cast<void*>(0x3001000);
+    void* firstWin = nullptr;
+    void* overlapWin = nullptr;
+
+    HcclResult ret = symmetricMemory.RegisterUrmaSymmetricMem(firstPtr, 0x3000, &firstWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ret = symmetricMemory.RegisterUrmaSymmetricMem(overlapPtr, 0x3000, &overlapWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(overlapWin, nullptr);
+    EXPECT_NE(overlapWin, firstWin);
+    EXPECT_EQ(symmetricMemory.sortedWindows_.size(), 2U);
+    EXPECT_EQ(symmetricMemory.windowMap_.size(), 2U);
+    EXPECT_EQ(symmetricMemory.remoteMemMap_.size(), 2U);
+    EXPECT_EQ(symmetricMemory.sortedWindows_[0]->userVa, firstPtr);
+    EXPECT_EQ(symmetricMemory.sortedWindows_[0]->userSize, 0x3000U);
+    EXPECT_EQ(symmetricMemory.sortedWindows_[1]->userVa, overlapPtr);
+    EXPECT_EQ(symmetricMemory.sortedWindows_[1]->userSize, 0x3000U);
+
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(firstWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(overlapWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
 }
