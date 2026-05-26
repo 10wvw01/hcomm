@@ -22,6 +22,56 @@ using namespace hcomm;
 HcclResult ProcessUbChannelDesc(const HcclChannelDesc &channelDesc, HcclChannelDesc &channelDescFinal,
     hcclComm *hcclComm);
 
+static HcclMemHandle g_userMemHandle = reinterpret_cast<HcclMemHandle>(0x1111);
+static HcclMemHandle g_symMemHandle = reinterpret_cast<HcclMemHandle>(0x2222);
+static ChannelHandle g_testChannel = static_cast<ChannelHandle>(0x3333);
+static HcclChannelDesc g_capturedChannelDesc {};
+static std::vector<HcclMemHandle> g_capturedMemHandles;
+
+HcclResult StubRegisterPendingSymmetricMemHandles(std::vector<HcclMemHandle> &memHandles)
+{
+    memHandles.clear();
+    memHandles.emplace_back(g_symMemHandle);
+    return HCCL_SUCCESS;
+}
+
+HcclResult StubRegisterPendingSymmetricMemHandlesEmpty(std::vector<HcclMemHandle> &memHandles)
+{
+    memHandles.clear();
+    return HCCL_SUCCESS;
+}
+
+HcclResult StubCreateChannelsCapture(CommEngine engine, const std::string &commTag,
+    const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle *channels)
+{
+    (void)engine;
+    (void)commTag;
+    if (channelNum > 0) {
+        g_capturedChannelDesc = channelDescs[0];
+        g_capturedMemHandles.clear();
+        for (uint32_t idx = 0; idx < channelDescs[0].memHandleNum; ++idx) {
+            g_capturedMemHandles.emplace_back(channelDescs[0].memHandles[idx]);
+        }
+        channels[0] = g_testChannel;
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult StubChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMems, char ***memTags)
+{
+    static CommMem remoteMem {};
+    static char memTag[] = "__hccl_sym_win__ut";
+    static char *tagList[] = {memTag};
+    remoteMem.type = COMM_MEM_TYPE_DEVICE;
+    remoteMem.addr = reinterpret_cast<void*>(0x4444);
+    remoteMem.size = 0x1000;
+    EXPECT_EQ(channel, g_testChannel);
+    *memNum = 1;
+    *remoteMems = &remoteMem;
+    *memTags = tagList;
+    return HCCL_SUCCESS;
+}
+
 class HcclChannelDescTest : public testing::Test {
 public:
     void SetUp() override
@@ -267,4 +317,128 @@ TEST_F(HcclChannelDescTest, Ut_ProcessUbChannelDesc_When_Uboe_QosUnset_UsesCommH
     in.channelProtocol = COMM_PROTOCOL_UBOE;
     ret = ProcessUbChannelDesc(in, out, hcclCommPtr.get());
     EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcclChannelDescTest, Ut_HcclChannelAcquire_When_UbUrmaHasSymmetricMem_Expect_AppendAndUpdateRemoteMem)
+{
+    std::vector<HcclChannelDesc> channelDesc(1);
+    std::vector<ChannelHandle> channels(1);
+    ASSERT_EQ(HcclChannelDescInit(channelDesc.data(), 1), HCCL_SUCCESS);
+    channelDesc[0].remoteRank = 0;
+    channelDesc[0].channelProtocol = COMM_PROTOCOL_UBC_CTP;
+    channelDesc[0].memHandles = &g_userMemHandle;
+    channelDesc[0].memHandleNum = 1;
+
+    g_capturedChannelDesc = {};
+    g_capturedMemHandles.clear();
+    MOCKER(&CollComm::RegisterPendingSymmetricMemHandles)
+        .expects(once())
+        .will(invoke(StubRegisterPendingSymmetricMemHandles));
+    MOCKER(&MyRank::CreateChannels)
+        .expects(once())
+        .will(invoke(StubCreateChannelsCapture));
+    MOCKER(&MyRank::ChannelGetRemoteMems)
+        .expects(once())
+        .will(invoke(StubChannelGetRemoteMems));
+    MOCKER(&CollComm::UpdateSymmetricRemoteMem)
+        .expects(once())
+        .with(eq(0U), mockcpp::any(), mockcpp::any(), eq(1U))
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcommDpuChannelRegisterDfx).stubs().will(returnValue(0));
+
+    ret = HcclChannelAcquire(comm, CommEngine::COMM_ENGINE_CPU, channelDesc.data(), 1, channels.data());
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(channels[0], g_testChannel);
+    EXPECT_EQ(g_capturedChannelDesc.channelProtocol, COMM_PROTOCOL_UBC_CTP);
+    EXPECT_EQ(g_capturedChannelDesc.memHandleNum, 2U);
+    ASSERT_EQ(g_capturedMemHandles.size(), 2U);
+    EXPECT_EQ(g_capturedMemHandles[0], g_userMemHandle);
+    EXPECT_EQ(g_capturedMemHandles[1], g_symMemHandle);
+}
+
+TEST_F(HcclChannelDescTest, Ut_HcclChannelAcquire_When_UbUrmaSymmetricMemDuplicate_Expect_AppendUnique)
+{
+    std::vector<HcclChannelDesc> channelDesc(1);
+    std::vector<ChannelHandle> channels(1);
+    ASSERT_EQ(HcclChannelDescInit(channelDesc.data(), 1), HCCL_SUCCESS);
+    channelDesc[0].remoteRank = 0;
+    channelDesc[0].channelProtocol = COMM_PROTOCOL_UBC_TP;
+    channelDesc[0].memHandles = &g_symMemHandle;
+    channelDesc[0].memHandleNum = 1;
+
+    g_capturedChannelDesc = {};
+    g_capturedMemHandles.clear();
+    MOCKER(&CollComm::RegisterPendingSymmetricMemHandles)
+        .expects(once())
+        .will(invoke(StubRegisterPendingSymmetricMemHandles));
+    MOCKER(&MyRank::CreateChannels)
+        .expects(once())
+        .will(invoke(StubCreateChannelsCapture));
+    MOCKER(&MyRank::ChannelGetRemoteMems)
+        .expects(once())
+        .will(invoke(StubChannelGetRemoteMems));
+    MOCKER(&CollComm::UpdateSymmetricRemoteMem)
+        .expects(once())
+        .with(eq(0U), mockcpp::any(), mockcpp::any(), eq(1U))
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcommDpuChannelRegisterDfx).stubs().will(returnValue(0));
+
+    ret = HcclChannelAcquire(comm, CommEngine::COMM_ENGINE_CPU, channelDesc.data(), 1, channels.data());
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(g_capturedChannelDesc.memHandleNum, 1U);
+    ASSERT_EQ(g_capturedMemHandles.size(), 1U);
+    EXPECT_EQ(g_capturedMemHandles[0], g_symMemHandle);
+}
+
+TEST_F(HcclChannelDescTest, Ut_HcclChannelAcquire_When_UbUrmaNoSymmetricMem_Expect_NoRemoteMemUpdate)
+{
+    std::vector<HcclChannelDesc> channelDesc(1);
+    std::vector<ChannelHandle> channels(1);
+    ASSERT_EQ(HcclChannelDescInit(channelDesc.data(), 1), HCCL_SUCCESS);
+    channelDesc[0].remoteRank = 0;
+    channelDesc[0].channelProtocol = COMM_PROTOCOL_UBOE;
+
+    g_capturedChannelDesc = {};
+    g_capturedMemHandles.clear();
+    MOCKER(&CollComm::RegisterPendingSymmetricMemHandles)
+        .expects(once())
+        .will(invoke(StubRegisterPendingSymmetricMemHandlesEmpty));
+    MOCKER(&MyRank::CreateChannels)
+        .expects(once())
+        .will(invoke(StubCreateChannelsCapture));
+    MOCKER(&MyRank::ChannelGetRemoteMems)
+        .expects(never());
+    MOCKER(&CollComm::UpdateSymmetricRemoteMem)
+        .expects(never());
+    MOCKER(HcommDpuChannelRegisterDfx).stubs().will(returnValue(0));
+
+    ret = HcclChannelAcquire(comm, CommEngine::COMM_ENGINE_CPU, channelDesc.data(), 1, channels.data());
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(g_capturedChannelDesc.channelProtocol, COMM_PROTOCOL_UBOE);
+    EXPECT_EQ(g_capturedChannelDesc.memHandleNum, 0U);
+    EXPECT_TRUE(g_capturedMemHandles.empty());
+}
+
+TEST_F(HcclChannelDescTest, Ut_HcclChannelAcquire_When_NonUbUrma_Expect_NoSymmetricMemRegister)
+{
+    std::vector<HcclChannelDesc> channelDesc(1);
+    std::vector<ChannelHandle> channels(1);
+    GetChannelDesc(channelDesc);
+
+    g_capturedChannelDesc = {};
+    g_capturedMemHandles.clear();
+    MOCKER(&CollComm::RegisterPendingSymmetricMemHandles)
+        .expects(never());
+    MOCKER(&MyRank::CreateChannels)
+        .expects(once())
+        .will(invoke(StubCreateChannelsCapture));
+    MOCKER(&MyRank::ChannelGetRemoteMems)
+        .expects(never());
+    MOCKER(&CollComm::UpdateSymmetricRemoteMem)
+        .expects(never());
+    MOCKER(HcommDpuChannelRegisterDfx).stubs().will(returnValue(0));
+
+    ret = HcclChannelAcquire(comm, CommEngine::COMM_ENGINE_CPU, channelDesc.data(), 1, channels.data());
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(g_capturedChannelDesc.channelProtocol, COMM_PROTOCOL_ROCE);
 }
