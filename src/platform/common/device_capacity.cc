@@ -197,7 +197,8 @@ bool IsOverFlowInfNanMode()
 
 bool Is310PDevice()
 {
-    return g_is310PDevice;
+    HCCL_WARNING("[impl][Is310PDevice] always true!  xxxxxxxxxxxxxxxxxxxx");
+    return true;
 }
 
 bool IsUseSdidForDeviceId(const u32 superDeviceId)

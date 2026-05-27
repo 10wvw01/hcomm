@@ -181,7 +181,7 @@ HcclResult HcclCommunicatorAttrs::SetInterModeInSuperPod()
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclCommunicatorAttrs::SethbRankInfo(const std::vector<RankInfo> &rankList, 
+HcclResult HcclCommunicatorAttrs::SethbRankInfo(const std::vector<RankInfo> &rankList,
     WorldGroupInfo &groupCommonData)
 {
     // 记录serverId
@@ -332,6 +332,7 @@ HcclResult HcclCommunicatorAttrs::InitRankInfo(const RankTable_t &rankTable)
 
     interServer_ = rankTable.serverNum > 1; // serverNum为1时，不进行roce初始化
     nicDeployment_ = rankTable.nicDeploy;
+    HCCL_RUN_INFO("");
     return HCCL_SUCCESS;
 }
 

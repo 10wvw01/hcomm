@@ -33,10 +33,11 @@ namespace hccl {
         // 获取host侧还是device侧
         u32 info = 0;
         CHK_RET(hrtDrvGetPlatformInfo(&info));
-        bool isDeviceSide = info == 0 ? true : false;
-        HCCL_INFO("[DispatcherCtx][Init] isDeviceSide[%d]", isDeviceSide);
+        // bool isDeviceSide = info == 0 ? true : false;
+        bool isDeviceSide = false;
+        HCCL_RUN_INFO("[DispatcherCtx][Init] isDeviceSide[%d]", isDeviceSide);
         CtxDispatcherType type = CtxDispatcherType::DISPATCHER_NORMAL;
-        // 如果是host侧  
+        // 如果是host侧
         if (!isDeviceSide) {
             CHK_RET(hrtGetDeviceType(deviceType_));
             if ((deviceType_ == DevType::DEV_TYPE_910B) && GetExternalInputHcclEnableFfts()) {
@@ -88,6 +89,7 @@ namespace hccl {
         CHK_PTR_NULL(dispatcher);
         dispatcherType_ = type;
         DispatcherPub *pDispatcher = nullptr;
+        HCCL_RUN_INFO("DispatcherInit type = %d, devicePhyId =  %d", type, devicePhyId);
         switch (type) {
             case CtxDispatcherType::DISPATCHER_FFTS:
             {
@@ -114,7 +116,9 @@ namespace hccl {
             }
             case CtxDispatcherType::DISPATCHER_AICPU:
             {
+                HCCL_RUN_INFO("DispatcherInit DispatcherAiCpu");
                 #ifdef CCL_KERNEL
+                HCCL_RUN_INFO("DispatcherInit DispatcherAiCpu 111");
                 pDispatcher = new (std::nothrow) DispatcherAiCpu(devicePhyId);
                 #endif
                 break;

@@ -817,9 +817,9 @@ HcclResult TopoInfoDetect::StartNetwork(HcclIpAddress &hostIP, bool bInitDevNic)
     CHK_PTR_NULL(agentPortCtx_);
 
     if (bInitDevNic) {
-        CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhysicID_, deviceLogicID_, false));
+        CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, deviceLogicID_, false));
         CHK_RET(
-            HcclNetOpenDev(&devNicCtx_, NicType::DEVICE_NIC_TYPE, devicePhysicID_, deviceLogicID_, HcclIpAddress(0)));
+            HcclNetOpenDev(&devNicCtx_, NicType::HOST_NIC_TYPE, devicePhysicID_, deviceLogicID_, HcclIpAddress(0)));
         CHK_PTR_NULL(devNicCtx_);
     }
 
@@ -840,7 +840,7 @@ HcclResult TopoInfoDetect::StopNetwork(HcclIpAddress &hostIP, bool bInitDevNic)
         if (devNicCtx_) {
             HcclNetCloseDev(devNicCtx_);
             devNicCtx_ = nullptr;
-            CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhysicID_, deviceLogicID_));
+            CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, deviceLogicID_));
         }
     }
 
@@ -1002,7 +1002,7 @@ HcclResult TopoInfoDetect::GenerateLocalRankInfo(u32 rankSize, u32 rankID, HcclB
     localRankInfo.hostIP = GetBootstrapHostIP();
     localRankInfo.rank = rankID;
     localRankInfo.rankSize = rankSize;
-    localRankInfo.nicDeploy = NICDeployment::NIC_DEPLOYMENT_DEVICE;
+    localRankInfo.nicDeploy = NICDeployment::NIC_DEPLOYMENT_HOST;
 
     if (devNicCtx_ != nullptr) {
         HcclResult ret = HcclNetDevGetTlsStatus(devNicCtx_, &localRankInfo.tlsStatus);

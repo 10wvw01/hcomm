@@ -153,11 +153,21 @@ HcclResult TransportP2p::Init()
     SetUseSdmaToSignalRecord();
     CHK_RET(CreateNotifyValueBuffer());
 
+    /* HCCL DEBUG LOG: cross-process diagnostic */
+    s32 localPid = 0;
+    CHK_RET(SalGetBareTgid(&localPid));
+    HCCL_INFO("HCCL ----> TRANSPORT P2P INIT DONE: localPid=%d, recvPid=%d, sameProcess=%d, "
+              "remoteInputPtr_=%p, remoteOutputPtr_=%p, isMemInclude_=%d, isSioToHccs_=%d, "
+              "linkType=%d, relationship=0x%x",
+              localPid, recvPid_, (localPid == recvPid_) ? 1 : 0,
+              remoteInputPtr_, remoteOutputPtr_, isMemInclude_, isSioToHccs_,
+              transportAttr_.linkType, transportAttr_.relationship);
+
     HcclUs endut = TIME_NOW();
     HCCL_INFO("Time:%lld us", DURATION_US(endut - startut));
-    
+
     HCCL_USER_CRITICAL_LOG("create hccl transport:communicator[%s], local rank[%u], remote rank[%u], "\
-        "transporttype[%s]", machinePara_.tag.c_str(), machinePara_.localUserrank, 
+        "transporttype[%s]", machinePara_.tag.c_str(), machinePara_.localUserrank,
         machinePara_.remoteUserrank, GetLinkTypeEnumStr(GetLinkType()).c_str());
 
     return HCCL_SUCCESS;
@@ -1128,6 +1138,8 @@ HcclResult TransportP2p::RecvIpcMemMesg(void **memPtr, u8 *memName, u64 &offset)
 HcclResult TransportP2p::TxAsync(UserMemType dstMemType, u64 dstOffset, const void *src, u64 len, Stream &stream)
 {
     HcclResult ret;
+    HCCL_INFO("HCCL ----> TransportP2p::TxAsync: peerDevId=%d, linkType=%d, srcMem=%p, len=%llu",
+              machinePara_.remoteWorldRank, transportAttr_.linkType, src, len);
     /* 源端发起数据传输 */
     if (((machinePara_.linkAttribute & 0x2) == 0) && (src != nullptr)) {  // 不支持目的端发起
         void *dstMemPtr = nullptr;
@@ -1143,10 +1155,12 @@ HcclResult TransportP2p::TxAsync(UserMemType dstMemType, u64 dstOffset, const vo
     }
 
     /* 发起send_ready_signal事件 */
+    HCCL_INFO("HCCL ----> TransportP2p::TxAsync: about to SignalRecord, notify=%p, addr=%p, offset=%llu",
+              remoteSendReadyNotify_, remoteSendReadyAddress_, remoteSendReadyOffset_);
     ret = SignalRecord(remoteSendReadyNotify_, remoteSendReadyAddress_, remoteSendReadyOffset_, stream);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[TransportP2p][TxAsync]errNo[0x%016llx]In tx async, signal record failed.",
-            HCCL_ERROR_CODE(ret)), ret);
+        HCCL_ERROR("[TransportP2p][TxAsync]errNo[0x%016llx]In tx async, signal record failed, notify=%p, addr=%p, offset=%llu",
+            HCCL_ERROR_CODE(ret), remoteSendReadyNotify_, remoteSendReadyAddress_, remoteSendReadyOffset_), ret);
 
     return HCCL_SUCCESS;
 }
@@ -1208,10 +1222,12 @@ HcclResult TransportP2p::TxAsync(std::vector<TxMemoryInfo>& txMems, Stream &stre
     }
 
     /* 发起send_ready_signal事件 */
+    HCCL_INFO("HCCL ----> TransportP2p::TxAsync: about to SignalRecord, notify=%p, addr=%p, offset=%llu",
+              remoteSendReadyNotify_, remoteSendReadyAddress_, remoteSendReadyOffset_);
     ret = SignalRecord(remoteSendReadyNotify_, remoteSendReadyAddress_, remoteSendReadyOffset_, stream);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[TransportP2p][TxAsync]errNo[0x%016llx]In tx async, signal record failed.",
-            HCCL_ERROR_CODE(ret)), ret);
+        HCCL_ERROR("[TransportP2p][TxAsync]errNo[0x%016llx]In tx async, signal record failed, notify=%p, addr=%p, offset=%llu",
+            HCCL_ERROR_CODE(ret), remoteSendReadyNotify_, remoteSendReadyAddress_, remoteSendReadyOffset_), ret);
 
     return HCCL_SUCCESS;
 }
