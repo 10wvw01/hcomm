@@ -2474,13 +2474,13 @@ namespace hccl
     HcclResult HcclCommunicator::MrManagerInit()
     {
         // 拉远、下沉、推理场景(ps、worker)支持使用mrManager
-        if (!GetExternalInputHcclIsTcpMode() && (Is310PDevice())) {
-            mrManager_.reset(new (std::nothrow) MrManager(netDevCtxMap_[devIpAddr_[0]]));
-            CHK_SMART_PTR_NULL(mrManager_);
+        // if (!GetExternalInputHcclIsTcpMode() && (Is310PDevice())) {
+        //     mrManager_.reset(new (std::nothrow) MrManager(netDevCtxMap_[devIpAddr_[0]]));
+        //     CHK_SMART_PTR_NULL(mrManager_);
 
-            CHK_RET(mrManager_->Init());
-            mrManagerInit_ = true;
-        }
+        //     CHK_RET(mrManager_->Init());
+        //     mrManagerInit_ = true;
+        // }
         return HCCL_SUCCESS;
     }
 
