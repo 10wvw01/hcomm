@@ -47,6 +47,7 @@ set(src_to_test_list
     host/ut_cpu_urma_endpoint.cc
     host/ut_host_cpu_urma_channel.cc
     host/ut_host_ub_connection.cc
+    host/ut_device_reset_callback.cc
     comms/endpoints/ut_ub_mem_endpoint.cc
     comms/endpoints/reged_mems/ut_roce_mem_test.cc
     comms/endpoints/reged_mems/ut_urma_mem_test.cc
@@ -81,6 +82,7 @@ add_executable(hccl_utest_test_next_resource ${src_to_test_list})
 target_include_directories(hccl_utest_test_next_resource PRIVATE
     ${UT_COMMON_INCLUDE_LIST}
     ${HCCL_CODE_ROOT}/src/framework/next/comms/endpoint_pairs/channels/
+    ${HCCL_CODE_ROOT}/src/framework/next/comms/
 )
  
 target_compile_definitions(hccl_utest_test_next_resource PRIVATE
