@@ -12,6 +12,7 @@
 #define HCOMM_C_ADPT_H
 
 #include "hcomm_res.h"
+#include "hcomm_nic_plugin.h"
 #include "mem_host_pub.h"
 #include "hccl_diag.h"
 
@@ -40,11 +41,6 @@ typedef struct {
 typedef CommMem HcommMem;
 
 typedef HcommMemHandle MemHandle;
-
-typedef struct {
-    uint32_t sdid;
-    int32_t pid;
-} HcommMemGrantInfo;
 
 struct CommMemInfo {
     CommMem mem {};
