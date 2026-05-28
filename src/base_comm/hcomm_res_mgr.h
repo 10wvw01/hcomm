@@ -12,8 +12,11 @@
 #define HCOMM_RES_MGR_H
 
 #include <cstdint>
+#include "hccl/hccl_types.h"
 
 namespace hcomm {
+
+HcclResult ResolveRuntimeDevicePhyId(uint32_t &devicePhyId, bool &noDevice);
 
 class HcommResMgr {
 public:
