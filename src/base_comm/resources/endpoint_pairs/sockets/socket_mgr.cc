@@ -12,6 +12,7 @@
 #include <algorithm>
 
 #include "socket_mgr.h"
+#include "hcomm_res_mgr.h"
 #include "../channels/channel.h"
 #include "orion_adpt_utils.h"
 #include "host_socket_handle_manager.h"
@@ -22,6 +23,7 @@
 namespace hcomm {
 
 constexpr uint32_t TempServerListenPort = 60001;    // 临时固定监听端口，用于功能验证
+constexpr uint32_t kHostResourceId = 0U;
 
 s32 g_linkTimeout = 0;
 inline s32 EnvLinkTimeoutGet()
@@ -42,16 +44,31 @@ SocketMgr& SocketMgr::GetInstance(s32 phyId)
     return instances[phyId];
 }
 
-HcclResult SocketMgr::Init()
+HcclResult SocketMgr::Init(const Hccl::SocketConfig &socketConfig)
 {
-    if (isLoaded_) {
+    const auto localPort = socketConfig.link.GetLocalPort();
+    if (localPort.GetType() != Hccl::PortDeploymentType::HOST_NET &&
+        localPort.GetType() != Hccl::PortDeploymentType::DEV_NET) {
+        HCCL_ERROR("[SocketMgr][%s] PortDeploymentType[%s] is not supported.",
+            __func__, localPort.GetType().Describe().c_str());
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    uint32_t runtimeDevicePhyId = 0;
+    bool noDevice = false;
+    CHK_RET(ResolveRuntimeDevicePhyId(runtimeDevicePhyId, noDevice));
+    if (isLoaded_ && isHostOnlyInit_ == noDevice) {
         return HCCL_SUCCESS;
     }
+    // deviceCount > 0 时保留 GetInstance(phyId) 传入的 devicePhyId_，避免公共 Init 覆盖调用方的真实物理 ID。
+    if (noDevice) {
+        devicePhyId_ = kHostResourceId;
+    }
     isLoaded_ = true;
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
+    isHostOnlyInit_ = noDevice;
     serverListenPort_ = TempServerListenPort;
+    HCCL_INFO("[SocketMgr][%s] init socket mgr, noDevice[%d], runtimeDevicePhyId[%u], devicePhyId[%u], "
+        "localPort[%s].", __func__, noDevice, runtimeDevicePhyId, devicePhyId_, localPort.Describe().c_str());
     return HCCL_SUCCESS;
 }
 
@@ -183,7 +200,7 @@ HcclResult SocketMgr::MakeSocketInUse(Hccl::Socket*& socket)
 HcclResult SocketMgr::GetSocket(const Hccl::SocketConfig &socketConfig, Hccl::Socket*& socket)
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    CHK_RET(Init());
+    CHK_RET(Init(socketConfig));
     // 1. 先查找
     std::unordered_map<Hccl::SocketConfig,
                     std::unique_ptr<Hccl::Socket>>::iterator it =
