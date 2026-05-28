@@ -12,6 +12,7 @@
 #include "channel.h"
 #include "orion_adpt_utils.h"
 #include "exception_handler.h"
+#include "exception_util.h"
 #include "adapter_rts.h"
 
 namespace hcomm {
@@ -189,7 +190,7 @@ void ServerSocketManager::DeInitDeviceSockets(u32 devPhyId)
         if (static_cast<uint32_t>(it->first.GetRankId()) == devPhyId) {
             for (auto &portEntry : it->second) {
                 if (portEntry.second.first != nullptr) {
-                    portEntry.second.first->Destroy();
+                    DECTOR_TRY_CATCH("ServerSocketManager", portEntry.second.first->Destroy());
                     portEntry.second.first.reset();
                 }
             }
@@ -207,7 +208,7 @@ void ServerSocketManager::DeInitHostSockets(u32 devPhyId)
         if (static_cast<uint32_t>(it->first.GetRankId()) == devPhyId) {
             for (auto &portEntry : it->second) {
                 if (portEntry.second.first != nullptr) {
-                    portEntry.second.first->Destroy();
+                    DECTOR_TRY_CATCH("ServerSocketManager", portEntry.second.first->Destroy());
                     portEntry.second.first.reset();
                 }
             }

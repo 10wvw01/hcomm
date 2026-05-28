@@ -16,6 +16,7 @@
 #include "orion_adpt_utils.h"
 #include "host_socket_handle_manager.h"
 #include "exception_handler.h"
+#include "exception_util.h"
 #include "adapter_rts.h"
 #include "env_config/env_config.h"
 
@@ -329,7 +330,7 @@ void SocketMgr::DeInit(u32 devPhyId)
     std::lock_guard<std::mutex> lock(inst.mutex_);
     for (auto &it : inst.socketMap_) {
         if (it.second != nullptr) {
-            it.second->Destroy();
+            DECTOR_TRY_CATCH("SocketMgr", it.second->Destroy());
             it.second.reset();
         }
     }

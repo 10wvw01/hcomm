@@ -12,6 +12,7 @@
 #include "server_socket_mgr.h"
 #include "hccl_common.h"
 #include "exception_handler.h"
+#include "exception_util.h"
 #include "orion_adpt_utils.h"
 #include "socket_handle_manager.h"
 
@@ -108,7 +109,7 @@ void ServerSocketMgr::DeInit(u32 devPhyId)
     std::lock_guard<std::mutex> lock(inst.innerMutex_);
     for (auto &it : inst.deviceServerSocketMap_) {
         if (it.second != nullptr) {
-            it.second->Destroy();
+            DECTOR_TRY_CATCH("ServerSocketMgr", it.second->Destroy());
             it.second.reset();
         }
     }
@@ -116,7 +117,7 @@ void ServerSocketMgr::DeInit(u32 devPhyId)
 
     for (auto &it : inst.hostServerSocketMap_) {
         if (it.second != nullptr) {
-            it.second->Destroy();
+            DECTOR_TRY_CATCH("ServerSocketMgr", it.second->Destroy());
             it.second.reset();
         }
     }
