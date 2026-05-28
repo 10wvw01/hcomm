@@ -19,6 +19,8 @@ if(TARGET hcomm)
     )
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
+        ${PROJECT_SOURCE_DIR}/src/base_comm/primitives/api_c_adpt/nic_plugin
+        ${PROJECT_SOURCE_DIR}/include
     )
 endif()
 

@@ -10,6 +10,7 @@
 
 #include "hcomm_res_mgr.h"
 
+#include "adapter_rts_common.h"
 #include "hccl_common.h"
 
 // orion 通用平台层单例
@@ -36,6 +37,35 @@
 #include "../endpoint_pairs/sockets/socket_process.h"
 
 namespace hcomm {
+
+constexpr uint32_t kDefaultResourceId = 0U;
+
+HcclResult ResolveRuntimeDevicePhyId(uint32_t &devicePhyId, bool &noDevice)
+{
+    uint32_t deviceCount = 0;
+    HcclResult ret = hrtGetDeviceCount(&deviceCount);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_WARNING("[HcommResMgr][%s] get device count failed, ret[%d], use resource id[%u].",
+            __func__, ret, kDefaultResourceId);
+        devicePhyId = kDefaultResourceId;
+        noDevice = true;
+        return HCCL_SUCCESS;
+    }
+
+    if (deviceCount == 0) {
+        devicePhyId = kDefaultResourceId;
+        noDevice = true;
+        return HCCL_SUCCESS;
+    }
+
+    int32_t devLogicId = 0;
+    CHK_RET(hrtGetDevice(&devLogicId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devLogicId), devicePhyId));
+    noDevice = false;
+    HCCL_INFO("[HcommResMgr][%s] deviceCount[%u], devLogicId[%d], devicePhyId[%u].",
+        __func__, deviceCount, devLogicId, devicePhyId);
+    return HCCL_SUCCESS;
+}
 
 HcommResMgr& HcommResMgr::GetInstance(const uint32_t devicePhyId)
 {
