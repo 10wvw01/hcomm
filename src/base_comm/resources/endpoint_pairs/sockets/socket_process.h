@@ -20,7 +20,7 @@
 namespace hcomm {
 class SocketProcess {
 public:
-    static SocketProcess &GetInstance(s32 deviceLogicId);
+    static SocketProcess &GetInstance(s32 resourceId);
     ~SocketProcess();
 
     HcclResult DestroySocketHandle(SocketHandle socketHandle);
