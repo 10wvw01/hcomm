@@ -20,7 +20,7 @@
 #include "host_cpu_uboe_connection.h"
 #include "local_ub_rma_buffer.h"
 #include "remote_rma_buffer.h"
-
+#include "urma_types.h"
 namespace hcomm {
 
 class HostCpuUboeChannel final : public Channel {
@@ -74,8 +74,13 @@ private:
     HcclResult RmtBufferVecUnpackProc(Hccl::BinaryStream &binaryStream);
     HcclResult ConnVecUnpackProc(Hccl::BinaryStream &binaryStream);
 
-    HcclResult FindLocalBuffer(const uint64_t addr, const uint64_t len, size_t &targetIdx) const;
-    HcclResult FindRemoteBuffer(const uint64_t addr, const uint64_t len, size_t &targetIdx) const;
+   // 数据面write
+    HcclResult UrmaPostJettySendWr(urma_opcode_t opcode, void *dst, const void *src, uint64_t len);
+    HcclResult GetRemoteSeg(const void *addr, const size_t size, std::vector<u64> &segs) const;
+    HcclResult GetLocSeg(const void *addr, const size_t size, std::vector<u64> &segs) const;
+    HcclResult GetSplitNum(uint64_t len, uint64_t maxJettyWrDataLen, uint64_t &splitNum);
+    HcclResult GetLocalAndRemoteSeg(urma_opcode_t opcode, void *dst, const void *src, uint64_t len,
+        std::vector<u64> &localSegs, std::vector<u64> &remoteSegs);
 
     // 入参
     EndpointHandle endpointHandle_;
@@ -105,6 +110,9 @@ private:
     std::vector<std::shared_ptr<Hccl::LocalUbAggregatedRmaBuffer>> localRmaBuffers_;
     std::vector<std::unique_ptr<Hccl::RemoteUbAggregatedRmaBuffer>> remoteRmaBuffers_;
     uint32_t devicePhyId_{0};
+    // 数据面
+    uint64_t maxWriteSize_{1 * 1024 * 1024};
+    uint64_t maxReadSize_{1 * 1024 * 1024};
 };
 
 } // namespace hcomm
