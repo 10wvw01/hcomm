@@ -25,6 +25,11 @@
 #include "channel_process.h"
 #include "aicpu_ts_roce_channel_v2.h"
 #include "aiv_urma_channel.h"
+#include "rank_consistency_checker_v2.h"
+#include "rank_table_crc_bridge.h"
+#include "hccl_group.h"
+#include "../resource_mgr/local/my_rank/group/coll_comm_group.h"
+#include "param_check_basic_v2.h"
 
 using namespace hccl;
 /**
@@ -436,4 +441,25 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
     HCCL_RUN_INFO("[%s] acquire channel success, group[%s], engine[%d], channelNum[%llu], take time [%lld]us.", __func__, hcclComm->GetIdentifier().c_str(), engine, channelNum, DURATION_US(TIME_NOW() - startut));
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
+}
+
+HcclResult HcclGroupStart()
+{
+    return HcclLegacyGroupStart();
+}
+
+HcclResult HcclGroupEnd()
+{
+    if (hcclGroupDepth == 0) {
+        HCCL_ERROR("HcclGroupEnd: not in a group call. Didn't call HcclGroupStart before.");
+        return HCCL_E_NOT_SUPPORT;
+    }
+    if (--hcclGroupDepth > 0) {
+        return HCCL_SUCCESS;
+    }
+    HCCL_INFO("[HcclGroupEnd] hcclGroupDepth=[%d]", hcclGroupDepth);
+    /*遇到最后一个HcclGroupEnd才处理group内的所有任务*/
+    CHK_RET(asyncJobLaunch());
+    HCCLV2_FUNC_RUN(HcclGroupEndV2());
+    return HcclLegacyGroupEnd();
 }
