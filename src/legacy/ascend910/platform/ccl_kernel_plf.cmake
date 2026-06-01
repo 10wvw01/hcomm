@@ -230,6 +230,7 @@ if(BUILD_OPEN_PROJECT)
 
     # 链接库
     set(CCL_KERNEL_PLF_LINK_LIBS
+        $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:ascend_hal_headers>
         $<BUILD_INTERFACE:atrace_headers>
         $<BUILD_INTERFACE:mmpa_headers>
@@ -294,7 +295,7 @@ else()
 
     # 链接库
     set(CCL_KERNEL_PLF_LINK_LIBS
-        $<BUILD_INTERFACE:intf_pub_cxx14>
+        $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:mmpa_headers>
         $<BUILD_INTERFACE:msprof_headers>
         $<BUILD_INTERFACE:slog_headers>
