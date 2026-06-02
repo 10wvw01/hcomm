@@ -192,4 +192,9 @@ JettyHandle HostCpuUboeConnection::GetTJettyVa()
     return remoteJettyVa_;
 }
 
+uint64_t HostCpuUboeConnection::GetCqVa()
+{
+    return cqInfo_.va;
+}
+
 } // namespace hcomm

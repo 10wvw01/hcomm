@@ -18,6 +18,7 @@
 using namespace Hccl;
 
 namespace hcomm {
+constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒 
 HostCpuUboeChannel::HostCpuUboeChannel(EndpointHandle endpointHandle, HcommChannelDesc channelDesc)
     : endpointHandle_(endpointHandle),
       channelDesc_(channelDesc)
@@ -606,6 +607,80 @@ HcclResult HostCpuUboeChannel::UrmaPostJettySendWr(urma_opcode_t opcode,
 HcclResult HostCpuUboeChannel::Write(void *dst, const void *src, uint64_t len)
 {
     CHK_RET(UrmaPostJettySendWr(URMA_OPC_WRITE, dst, src, len));
+    return HCCL_SUCCESS;
+}
+
+HcclResult HostCpuUboeChannel::ChannelFence()
+{
+    std::lock_guard<std::mutex> lock(fenceMutex_);
+    size_t portNum = portCtxs_.size();
+    if (portNum == 0) {
+        HCCL_ERROR("[HostCpuUrmaChannel::%s] portCtxs_ is empty", __func__);
+        return HCCL_E_INTERNAL;
+    }
+ 
+    // 遍历所有 die 上的端口（双 die 实现）
+    for (size_t portIdx = 0; portIdx < portNum; ++portIdx) {
+        uint32_t wqeNum = portCtxs_[portIdx].wqeNum;
+        if (wqeNum == 0) {
+            HCCL_INFO("[HostCpuUrmaChannel::%s] port %zu has no outstanding WQEs, skip.",
+                __func__, portIdx);
+            continue;
+        }
+ 
+        HCCL_INFO("[HostCpuUrmaChannel::%s] port %zu fence start: wqeNum=%u, CQ va=%llu",
+            __func__, portIdx, wqeNum,
+            (unsigned long long)portCtxs_[portIdx].connection_->GetCqVa());
+ 
+        std::vector<urma_cr_t> wc(wqeNum);
+        auto timeout = std::chrono::milliseconds(FENCE_TIMEOUT_MS);
+        auto startTime = std::chrono::steady_clock::now();
+ 
+        while (true) {
+            auto actualNum = HrtUrmaPollJfc(
+                reinterpret_cast<urma_jfc_t*>(portCtxs_[portIdx].connection_->GetCqVa()),
+                wqeNum, wc.data());
+ 
+            if (actualNum < 0) {
+                HCCL_ERROR("[HostCpuUrmaChannel::%s] port %zu urma_poll_jfc failed, actualNum=%d",
+                    __func__, portIdx, actualNum);
+                return HCCL_E_NETWORK;
+            }
+ 
+            uint32_t actualNum32 = static_cast<uint32_t>(actualNum);
+            if (actualNum32 > wqeNum) {
+                HCCL_ERROR("[HostCpuUrmaChannel::%s] port %zu polled more completions (%u) "
+                           "than expected (%u).",
+                    __func__, portIdx, actualNum32, wqeNum);
+                return HCCL_E_INTERNAL;
+            } else if (actualNum32 > 0) {
+                for (uint32_t i = 0; i < actualNum32; i++) {
+                    if (wc[i].status != URMA_CR_SUCCESS) {
+                        HCCL_ERROR("[HostCpuUrmaChannel::%s] port %zu urma_poll_jfc error, "
+                                   "wc[%u] status:%d",
+                            __func__, portIdx, i, wc[i].status);
+                        return HCCL_E_NETWORK;
+                    }
+                }
+                wqeNum -= actualNum32;
+                if (wqeNum == 0) {
+                    break;  // 该端口所有 WQE 已完成
+                }
+            }
+ 
+            if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
+                HCCL_ERROR("[HostCpuUrmaChannel::%s] port %zu poll timeout.", __func__, portIdx);
+                return HCCL_E_TIMEOUT;
+            }
+        }
+ 
+        // 该端口 fence 完成，重置计数并置位 fence 标志
+        portCtxs_[portIdx].wqeNum = 0;
+        portCtxs_[portIdx].fenceFlag = true;
+        HCCL_INFO("[HostCpuUrmaChannel::%s] port %zu fence completed.", __func__, portIdx);
+    }
+ 
+    HCCL_INFO("[HostCpuUrmaChannel::%s] all ports fence completed.", __func__);
     return HCCL_SUCCESS;
 }
 
