@@ -39,6 +39,7 @@ public:
     std::string Describe() const;
     u64 GetJettyVa();
     u64 GetTJettyVa();
+    uint64_t GetCqVa();
 
 protected:
     Hccl::TpProtocol     tpProtocol_{Hccl::TpProtocol::INVALID};
