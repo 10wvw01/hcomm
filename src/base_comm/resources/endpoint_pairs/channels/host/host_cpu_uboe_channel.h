@@ -113,6 +113,7 @@ private:
     // 数据面
     uint64_t maxWriteSize_{1 * 1024 * 1024};
     uint64_t maxReadSize_{1 * 1024 * 1024};
+    std::mutex fenceMutex_;
 };
 
 } // namespace hcomm
