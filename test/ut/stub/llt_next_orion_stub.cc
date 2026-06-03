@@ -2791,3 +2791,93 @@ int32_t HcommChannelRegisterDfx(ChannelHandle channel, std::function<HcclResult(
 {
     return 0;
 }
+<<<<<<< HEAD
+=======
+
+RankTableCrcBridge& RankTableCrcBridge::GetInstance()
+{
+    static RankTableCrcBridge instance;
+    return instance;
+}
+
+u32 RankTableCrcBridge::ConsumeRankTableJsonCrc(s32 deviceLogicId)
+{
+    return 0;
+}
+
+RankTableCrcBridge& RankTableCrcBridge::GetInstance()
+{
+    static RankTableCrcBridge instance;
+    return instance;
+}
+
+u32 RankTableCrcBridge::ConsumeRankTableJsonCrc(s32 deviceLogicId)
+{
+    return 0;
+}
+
+namespace Hccl {
+    using namespace std;
+
+    RdmaHandle HrtRaUbCtxInit(const HrtRaUbCtxInitParamDef &in) 
+    {
+        return reinterpret_cast<RdmaHandle>(0x1);
+    }
+
+    u64 HrtRaUbCreateJfc(RdmaHandle handle, CqCreateInfo &cqInfo, HrtUbJfcMode jfcMode)
+    {
+        return 0x2;
+    }
+
+    u64 HrtRaUbCreateJfcUserCtl(RdmaHandle handle, CqCreateInfo &cqInfo)
+    {
+        return 0x3;
+    }
+
+    SocketHandle HrtRaSocketInit(HrtNetworkMode netMode, RaInterface &in)
+    {
+        return reinterpret_cast<SocketHandle>(0x04);
+    }
+
+    vector<HrtDevEidInfo> HrtRaGetDevEidInfoList(const HRaInfo &raInfo)
+    {
+        return {};
+    }
+
+    HcclResult HrtRaGetEidByIp(RdmaHandle handle, const vector<IpAddress> &ipV4Address, vector<IpAddress> &eidAddrList)
+    {
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult HrtGetUboeFlagEnable(u32 devPhyId)
+    {
+        return HCCL_E_NOT_FOUND;
+    }
+
+    bool HraGetRtpEnable(RdmaHandle handle)
+    {
+        return false;
+    }
+
+    pair<uint32_t, uint32_t> HraGetDieAndFuncId(RdmaHandle handle)
+    {
+        return make_pair(static_cast<uint32_t>(0), static_cast<uint32_t>(0));
+    }
+
+    pair<u64, uint32_t> RaUbAllocTokenIdHandle(RdmaHandle handle)
+    {
+        return make_pair(static_cast<u64>(0), static_cast<uint32_t>(0));
+    }
+
+    void HrtRaInit(HRaInitConfig &cfg)
+    {
+  
+    }
+
+    HcclResult HrtOpenTsdProcess(u32 deviceLogicId)
+    {
+        return HCCL_SUCCESS;
+    }
+
+} // namespace Hccl
+>>>>>>> b6596950 (hcomm参数一致性校验)
