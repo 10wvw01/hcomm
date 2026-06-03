@@ -198,15 +198,15 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/legacy/ascend950/framework/resource_manager/socket/
     ${HCOMM_DIR}/src/legacy/ascend950/unified_platform/external_system/
     ${HCOMM_DIR}/src/legacy/ascend950/unified_platform/common/
-
-    ${HCOMM_DIR}/test/stub/depends/include
-    ${HCOMM_DIR}/test/stub/depends/include/base
 )
 target_include_directories(ccl_kernel_plf PRIVATE
     ${CCL_KERNEL_PLF_INCLUDE_LIST}
+    ${HCOMM_DIR}/src/legacy/ascend910/common
+    ${HCOMM_DIR}/externel_depends/tsch/hcomm_task_struct.h
 )
 target_include_directories(ccl_kernel_plf_a PRIVATE
     ${CCL_KERNEL_PLF_INCLUDE_LIST}
+    ${HCOMM_DIR}/src/legacy/ascend910/common
 )
 
 if(BUILD_OPEN_PROJECT)
