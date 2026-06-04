@@ -1,0 +1,62 @@
+# HcommCcuKernelRegisterEnd
+
+## 产品支持情况
+
+<!-- npu="950" id1 -->
+- Ascend 950PR/Ascend 950DT：支持
+<!-- end id1 -->
+<!-- npu="A3" id2 -->
+- Atlas A3 训练系列产品/Atlas A3 推理系列产品：不支持
+<!-- end id2 -->
+<!-- npu="910b" id3 -->
+- Atlas A2 训练系列产品/Atlas A2 推理系列产品：不支持
+<!-- end id3 -->
+
+## 功能说明
+
+结束一轮Kernel注册，将本轮注册过程中产生的所有Kernel一次性翻译为CCU硬件微码（microcode）并拷贝到设备内存。翻译完成后，本轮注册的所有Kernel均可通过[HcommCcuKernelLaunch](HcommCcuKernelLaunch.md)启动执行。
+
+## 函数原型
+
+```c
+CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle);
+```
+
+## 参数说明
+
+| 参数名 | 输入/输出 | 描述 |
+| --- | --- | --- |
+| insHandle | 输入 | CCU实例句柄，须是通过[HcommCcuInsCreate](HcommCcuInsCreate.md)获取的有效句柄。有效句柄从1开始；传入0或未注册的句柄将返回`CCU_E_PTR`。 |
+
+## 返回值
+
+`CcuResult`：接口成功返回`CCU_SUCCESS`，其他值表示失败。
+
+| 返回值 | 说明 |
+| --- | --- |
+| `CCU_SUCCESS` | 操作成功。 |
+| `CCU_E_PTR` | `insHandle`为0或无效，未找到对应实例。 |
+| `CCU_E_INTERNAL` | 内部错误，翻译失败或设备内存拷贝失败。 |
+| `CCU_E_UNAVAIL` | 硬件资源不足，无法完成本轮Kernel的资源分配与翻译。 |
+
+## 约束说明
+
+- 必须在[HcommCcuKernelRegisterStart](HcommCcuKernelRegisterStart.md)和至少一次[HcommCcuKernelRegister](HcommCcuKernelRegister.md)之后调用，且必须先于[HcommCcuKernelLaunch](HcommCcuKernelLaunch.md)。
+- 本接口调用成功后，本轮注册的Kernel即可独立启动。若需注册新一轮Kernel，须重新调用[HcommCcuKernelRegisterStart](HcommCcuKernelRegisterStart.md)开始新一轮流程。
+- 本接口只能在主机侧调用，不能在Kernel函数体内调用。
+
+## 调用示例
+
+```c
+// insHandle 由 HcommCcuInsCreate 返回，且已完成 RegisterStart 与 Register
+CcuInsHandle insHandle = 0;
+// ... 此处省略 HcommCcuInsCreate、HcommCcuKernelRegisterStart、HcommCcuKernelRegister 调用 ...
+
+// 结束注册，翻译为微码并下发设备
+CcuResult ret = HcommCcuKernelRegisterEnd(insHandle);
+if (ret != CCU_SUCCESS) {
+    printf("HcommCcuKernelRegisterEnd failed, ret = %d\n", ret);
+    return ret;
+}
+// 本轮注册的所有 Kernel 均已就绪，可调用 HcommCcuKernelLaunch 启动
+```

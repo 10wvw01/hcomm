@@ -1,0 +1,111 @@
+# Loop
+
+## 产品支持情况
+
+<!-- npu="950" id1 -->
+- Ascend 950PR/Ascend 950DT：支持
+<!-- end id1 -->
+<!-- npu="A3" id2 -->
+- Atlas A3 训练系列产品/Atlas A3 推理系列产品：不支持
+<!-- end id2 -->
+<!-- npu="910b" id3 -->
+- Atlas A2 训练系列产品/Atlas A2 推理系列产品：不支持
+<!-- end id3 -->
+
+## 功能说明
+
+CCU kernel内的硬件Loop类，将循环body交由CCU LoopEngine硬件单元自动迭代。构造`ccu::Loop`对象时立即记录body（构造时body lambda执行一次），并将地址偏移、迭代次数等参数交给LoopEngine，运行期由硬件自动推进迭代，无需在body内手写地址自增或计数器更新逻辑。
+
+与软件循环（[CCU_WHILE](CCU_WHILE.md)）相比，硬件Loop**每轮迭代不重新执行**body指令，而是由LoopEngine硬件单元按offset自动递进地址/buffer/event——适用于大量同结构迭代、body内只有本地搬运类操作的场景，指令开销极小。
+
+## 类定义
+
+```cpp
+namespace AscendC {
+namespace ccu {
+
+class Loop {
+public:
+    // 构造方式1：config-based（迭代参数在注册期已知）
+    Loop(const CcuLoopConfig &loopCfg, const Func &func);
+
+    // 构造方式2：var-based（迭代参数在运行期由 Variable 决定）
+    Loop(Variable &loopCfg, const Func &func);
+};
+
+} // namespace ccu
+} // namespace AscendC
+```
+
+## 参数说明
+
+### 构造方式1：config-based
+
+| 参数名 | 输入/输出 | 描述 |
+| --- | --- | --- |
+| loopCfg | 输入 | Loop配置，类型为`CcuLoopConfig`，字段含义见下表。迭代次数和地址偏移在kernel注册期确定。 |
+| func | 输入 | Loop的body，类型为`ccu::Func`，要求为无入参的`Func`（lambda无参数）。构造时body lambda立即执行一次。 |
+
+### 构造方式2：var-based
+
+| 参数名 | 输入/输出 | 描述 |
+| --- | --- | --- |
+| loopCfg | 输入 | Loop配置，类型为`ccu::Variable`，迭代次数等参数在运行期由Variable值决定。 |
+| func | 输入 | 同构造方式1。 |
+
+### CcuLoopConfig
+
+config-based构造使用的参数结构，字段如下：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `addrOffset` | `uint64_t` | 每轮迭代，body内`Address`自动偏移的字节数。 |
+| `iterNum` | `uint64_t` | 迭代总次数。 |
+
+## 异常
+
+`ccu::Loop`构造失败时抛出`ccu::CcuException`（包含`CcuResult`错误码）。常见原因：
+
+| 原因 | 错误码 |
+| --- | --- |
+| `func`的lambda有入参（Loop要求无参lambda） | `CCU_E_PARA` |
+| 底层资源不足等 | `CCU_E_UNAVAIL`等 |
+
+## 约束说明
+
+- `ccu::Loop`构造时body**立即记录**，构造完成后不可再向该Loop追加内容。
+- body的`Func`lambda**必须无入参**，有入参时构造抛出异常。
+- Loop body内有以下禁忌：
+  - **会被拒绝（返回`CCU_E_NOT_SUPPORT`）**：[EventRecord](../synchronization/EventRecord.md)和[LocalNotifyRecord](../synchronization/LocalNotifyRecord.md)（`EventRecord(const char*)`重载）。
+  - **会抛异常（`ccu::CcuException`，错误码`CCU_E_INTERNAL`）**：在body内调用[Func](Func.md)（`ccu::CallFunc<F>`）。
+  - **禁止**在body内嵌套[CCU_IF](CCU_IF.md)、[CCU_WHILE](CCU_WHILE.md)、[CCU_DO](CCU_DO.md)等软件控制流宏。
+  - **建议避免**在body内调用[NotifyRecord](../synchronization/NotifyRecord.md)、[WriteVariableWithNotify](../synchronization/WriteVariableWithNotify.md)：这两个接口在body内不会报错，但Loop body会被并行展开，远端notify语义在并行环境中不唯一，应谨慎使用。
+- 独立的每个`ccu::Loop`对象独占一个LoopEngine实例，LoopEngine资源有限。需要多个Loop共享LoopEngine资源池时，应将其组织为`ccu::LoopGroup`，参见[LoopGroup](LoopGroup.md)。
+- `ccu::Loop`对象不可在`ccu::LoopGroup`中被重复添加。
+
+## 调用示例
+
+```cpp
+using namespace AscendC::ccu;
+
+// 场景：将4个连续4KB数据块依次从HBM搬到MS Buffer
+// 硬件Loop自动按addrOffset递进地址，无需手写地址自增
+CcuResult MyKernel(CcuKernelArg arg) {
+    Variable r1, numA, numB;
+    numA = 10;
+    numB = 20;
+
+    // 定义body：无入参lambda
+    Func body([&] {
+        r1 = numA + numB;   // 每轮执行加法
+    });
+
+    // config-based：固定迭代4次，地址每轮偏移4096字节
+    CcuLoopConfig cfg;
+    cfg.addrOffset = 4096;
+    cfg.iterNum = 4;
+    Loop l(cfg, body);   // 构造时body立即记录
+
+    return CCU_SUCCESS;
+}
+```

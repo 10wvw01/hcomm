@@ -1,0 +1,110 @@
+# Array
+
+## 产品支持情况
+
+<!-- npu="950" id1 -->
+- Ascend 950PR/Ascend 950DT：支持
+<!-- end id1 -->
+<!-- npu="A3" id2 -->
+- Atlas A3 训练系列产品/Atlas A3 推理系列产品：不支持
+<!-- end id2 -->
+<!-- npu="910b" id3 -->
+- Atlas A2 训练系列产品/Atlas A2 推理系列产品：不支持
+<!-- end id3 -->
+
+## 功能说明
+
+`ccu::Array<T>`是CCU kernel内批量申请**物理连续**资源的C++模板类。
+
+- **构造即批量分配**：构造时调用对应的块分配C API（`CcuBlock*Alloc`），一次性申请`count`个物理连续的虚拟句柄。
+- **析构不释放**：析构函数不释放硬件资源，资源在`HcommCcuKernelRegisterEnd`阶段统一回收。
+- **Move-only**：禁止拷贝，允许移动。
+
+物理连续是某些接口的前置条件：`Load(addr, vArr, num)`/`Store`批量加载/存储、`LocalReduce(buffers*, count, ...)`多Buffer归约都要求参数物理连续，必须通过`Array<T>`申请，单独声明多个对象不保证物理连续。
+
+当前仅支持以下三种特化类型：
+
+| 特化类型 | 底层C API | 对应硬件资源 |
+| --- | --- | --- |
+| `Array<Variable>` | `CcuBlockVariableAlloc` | N个物理连续XN寄存器 |
+| `Array<Event>` | `CcuBlockEventAlloc` | N个物理连续CKE完成事件位 |
+| `Array<CcuBuffer>` | `CcuBlockBufferAlloc` | N个物理连续MS切片 |
+
+对其他类型实例化`Array<T>`将在编译期报错（仅支持上述三种特化类型）。
+
+## 类声明
+
+```cpp
+namespace AscendC {
+namespace ccu {
+template <typename T>  // T 仅支持 Variable / Event / CcuBuffer
+class Array final {
+public:
+    explicit Array(uint32_t count);       // 构造即BlockAlloc，count可为0
+    T& operator[](uint32_t i);            // 下标访问（无边界检查）
+    const T& operator[](uint32_t i) const;
+    T* data();                             // 获取首元素指针（用于传给C API）
+    const T* data() const;
+    uint32_t size() const;                 // 返回元素个数
+    // 禁止拷贝；允许移动
+    Array(const Array&) = delete;
+    Array& operator=(const Array&) = delete;
+    Array(Array&& other) noexcept;
+    Array& operator=(Array&& other) noexcept;
+};
+} // namespace ccu
+} // namespace AscendC
+```
+
+## 构造函数说明
+
+| 构造形式 | 底层C API | 说明 |
+| --- | --- | --- |
+| `Array<Variable> vars(n);` | `CcuBlockVariableAlloc(handles, n)` | 申请`n`个物理连续XN句柄。 |
+| `Array<Event> evts(n);` | `CcuBlockEventAlloc(handles, n)` | 申请`n`个物理连续CKE句柄。 |
+| `Array<CcuBuffer> bufs(n);` | `CcuBlockBufferAlloc(handles, n)` | 申请`n`个物理连续MS句柄。 |
+
+`count`可以为0（`size() == 0`），此时不调用底层API。构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
+
+## 成员函数说明
+
+| 函数 | 说明 |
+| --- | --- |
+| `arr[i]` | 返回第`i`个元素的引用（从0起，无边界检查）。 |
+| `arr.data()` | 返回首元素指针，用于传给需要`T*`参数的C++ API（如`LocalReduce(bufs.data(), count, ...)`）。 |
+| `arr.size()` | 返回申请时的`count`值。 |
+
+## 约束说明
+
+- 只能在kernel注册阶段构造Array。
+- 析构不释放硬件资源，**不应**在kernel之外保存元素的`handle`值，翻译完成后句柄即失效。
+- `Array<T>`仅特化`Variable / Event / CcuBuffer`三种类型，对其他类型实例化将在编译期失败。
+- 多个单独声明的`Variable`/`Event`/`CcuBuffer`对象**不保证物理连续**，不可用于需要物理连续资源的接口（如批量`Load`/`Store`、多Buffer`LocalReduce`）。
+- 资源池无法凑出N个连续物理资源时，构造抛出`CcuException(CCU_E_UNAVAIL)`。
+
+## 调用示例
+
+```cpp
+using namespace AscendC::ccu;
+
+CcuResult MyKernel(CcuKernelArg arg) {
+    // 批量申请4个物理连续Variable，用于Load批量加载
+    Array<Variable> vArr(4);
+    Load(0x80000000ULL, vArr, 4);    // 一次加载4个uint64_t
+
+    // 批量申请4个物理连续CcuBuffer，用于多Buffer归约
+    Array<CcuBuffer> bufs(4);
+    Variable len;
+    Event evt;
+    len = 4096;
+    LocalReduce(bufs.data(), 4,
+                HCCL_DATA_TYPE_FP16, HCCL_DATA_TYPE_FP32,
+                HCCL_REDUCE_SUM, len, evt);
+    EventWait(evt);
+
+    // 下标访问单个元素
+    vArr[0] = 1024;    // 对第0个Variable赋立即数
+
+    return CCU_SUCCESS;
+}
+```

@@ -1,0 +1,23 @@
+# 同步
+
+本节提供CCU kernel内通过Event和Notify协调异步操作完成顺序的同步接口。
+
+CCU kernel中所有数据搬运操作均为异步执行，同步接口用于在依赖数据就绪后才继续执行的位置插入等待点。按生产方与消费方的位置关系，同步分为以下三类：
+
+| 类型 | 适用场景 | 生产侧接口 | 消费侧接口 |
+| --- | --- | --- | --- |
+| 本地Event | 同core：等待本core发起的异步搬运完成 | [EventRecord](EventRecord.md) | [EventWait](EventWait.md) |
+| 本地Notify | 同die内跨core：core间顺序协调，以字符串tag配对 | [LocalNotifyRecord](LocalNotifyRecord.md) | [LocalNotifyWait](LocalNotifyWait.md) |
+| 远端Notify | 跨die（含跨device、跨节点）：通过channel传递信号 | [NotifyRecord](NotifyRecord.md) | [NotifyWait](NotifyWait.md) |
+
+[WriteVariableWithNotify](WriteVariableWithNotify.md)是远端Notify的扩展接口，将"写远端Variable值"与"触发远端Notify"合并为原子操作，用于需要将标量值连同完成信号一起发送给对端的场景。
+
+## 接口列表
+
+- [EventRecord](EventRecord.md)
+- [EventWait](EventWait.md)
+- [LocalNotifyRecord](LocalNotifyRecord.md)
+- [LocalNotifyWait](LocalNotifyWait.md)
+- [NotifyRecord](NotifyRecord.md)
+- [NotifyWait](NotifyWait.md)
+- [WriteVariableWithNotify](WriteVariableWithNotify.md)
