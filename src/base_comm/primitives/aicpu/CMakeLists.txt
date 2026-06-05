@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
     aicpu_primitives_c_adpt.cc
+    aicpu_task_cache_c_adpt.cc
 )
 
 if(TARGET hcomm)
@@ -19,3 +20,5 @@ if(TARGET hcomm)
         ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()
+
+add_subdirectory(task_cache)
