@@ -77,7 +77,7 @@ config-based构造使用的参数结构，字段如下：
 | 原因 | 错误码 |
 | --- | --- |
 | var-based Loop的运行期配置Variable为空 | `CCU_E_PARA` |
-| 底层资源不足等 | `CCU_E_UNAVAIL`等 |
+| 硬件资源不足等 | `CCU_E_UNAVAIL`等 |
 
 ## 约束说明
 

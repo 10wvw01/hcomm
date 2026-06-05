@@ -16,10 +16,10 @@
 
 在CCU kernel内发起本地归约操作（异步），将源数据与目标内存或多个MS Buffer按指定算子合并，硬件完成时自动将`event`的第`mask`位置1。支持以下两种通路：
 
-| 重载 | 数据通路 | 归约方式 | 底层C API |
-| --- | --- | --- | --- |
-| 重载1 | 本端HBM（`src`）→本端HBM（`dst`） | `dst = reduce(dst, src, opType)`，输入输出类型相同 | `CcuLocalMemReduce` |
-| 重载2 | N个本端MS Buffer→`buffers[0]` | 树形归约，支持输入与输出使用不同数据类型 | `CcuLocalBufferReduce` |
+| 重载 | 数据通路 | 归约方式 |
+| --- | --- | --- |
+| 重载1 | 本端HBM（`src`）→本端HBM（`dst`） | `dst = reduce(dst, src, opType)`，输入输出类型相同 |
+| 重载2 | N个本端MS Buffer→`buffers[0]` | 树形归约，支持输入与输出使用不同数据类型 |
 
 > [!NOTE]说明
 > 本接口为异步接口，调用后须通过`EventWait(event, mask)`等待归约完成，否则目标内存数据不确定。归约为原地操作，调用前`dst`（重载1）或`buffers[0]`（重载2）须已写入有效初值（如0或负无穷）。

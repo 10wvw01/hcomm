@@ -16,10 +16,10 @@
 
 在CCU kernel内发起跨rank读操作（异步），通过已建链的`ChannelHandle`从对端HBM读取数据到本端，硬件完成时自动将`event`的第`mask`位置1。支持以下两种目标类型：
 
-| 重载 | 目标 | 源 | 底层C API |
-| --- | --- | --- | --- |
-| 重载1 | 本端HBM（`LocalAddr`） | 对端HBM（`RemoteAddr`） | `CcuReadMemToMem` |
-| 重载2 | 本端MS Buffer（`CcuBuffer`） | 对端HBM（`RemoteAddr`） | `CcuReadMemToBuffer` |
+| 重载 | 目标 | 源 |
+| --- | --- | --- |
+| 重载1 | 本端HBM（`LocalAddr`） | 对端HBM（`RemoteAddr`） |
+| 重载2 | 本端MS Buffer（`CcuBuffer`） | 对端HBM（`RemoteAddr`） |
 
 > [!NOTE]说明
 > 参数顺序遵循"目的端在前，源端在后"约定：`Read(ch, local, remote, ...)`，即`local`（目的）在第二位，`remote`（源）在第三位。与`Write`中`remote`在前的顺序相反，请勿混淆。C++类型系统通过`LocalAddr`与`RemoteAddr`的不同类型在编译期阻止参数顺序错误。

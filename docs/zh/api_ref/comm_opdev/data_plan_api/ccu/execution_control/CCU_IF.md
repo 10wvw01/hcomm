@@ -16,10 +16,7 @@
 
 在CCU kernel内开始一个软件条件分支块。条件在运行期由CCU硬件计算，条件不满足时跳转至`CCU_ELSE`分支或if块出口。
 
-`CCU_IF`是一个预处理器宏，可单独使用，也可紧跟一个可选的`CCU_ELSE`分支。
-
-> [!NOTE]说明
-> 必须通过`CCU_IF`宏使用软件条件分支，不要直接调用底层C接口，否则if/else结构无法正确配对，导致kernel注册失败。
+`CCU_IF`是一个预处理器宏，可单独使用，也可紧跟一个可选的`CCU_ELSE`分支。`CCU_IF`与`CCU_ELSE`通过宏内部的状态管理自动配对，用户只需按宏语法书写。
 
 ## 宏语法
 
@@ -72,7 +69,6 @@ v != 10;  // 产生 CondExpr{&v, 10, CCU_CONDITION_NE}
 
 ## 约束说明
 
-- 必须通过`CCU_IF`宏使用，不要直接调用底层C接口。
 - `CCU_IF`可以单独使用（无`CCU_ELSE`），也可以配合`CCU_ELSE`使用，两种写法均合法。
 - 支持嵌套：`CCU_IF`内部可以再嵌套`CCU_IF`。
 - `CCU_IF`可以在硬件Loop（`ccu::Loop`）的body lambda**外部**使用，但**不可在**`ccu::Loop`的body lambda**内部**使用（LoopBlock内不支持软件分支）。

@@ -16,10 +16,10 @@
 
 在CCU kernel内发起跨rank写操作（异步），通过已建链的`ChannelHandle`将本端数据写入对端HBM，硬件完成时自动将`event`的第`mask`位置1。支持以下两种源类型：
 
-| 重载 | 源 | 目标 | 底层C API |
-| --- | --- | --- | --- |
-| 重载1 | 本端HBM（`LocalAddr`） | 对端HBM（`RemoteAddr`） | `CcuWriteMemToMem` |
-| 重载2 | 本端MS Buffer（`CcuBuffer`） | 对端HBM（`RemoteAddr`） | `CcuWriteBufferToMem` |
+| 重载 | 源 | 目标 |
+| --- | --- | --- |
+| 重载1 | 本端HBM（`LocalAddr`） | 对端HBM（`RemoteAddr`） |
+| 重载2 | 本端MS Buffer（`CcuBuffer`） | 对端HBM（`RemoteAddr`） |
 
 > [!NOTE]说明
 > 参数顺序遵循"目的端在前，源端在后"约定：`Write(ch, remote, local, ...)`，即`remote`（目的，对端）在第二位，`local`（源，本端）在第三位。与`Read`中`local`在前的顺序相反，请勿混淆。C++类型系统通过`RemoteAddr`与`LocalAddr`的不同类型在编译期阻止参数顺序错误。

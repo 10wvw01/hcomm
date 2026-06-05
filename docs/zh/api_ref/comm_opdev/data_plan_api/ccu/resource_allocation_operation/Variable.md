@@ -16,7 +16,7 @@
 
 `ccu::Variable`是CCU kernel内标量寄存器（XN）的C++包装类。
 
-- **构造即分配**：默认构造函数自动调用`CcuVariableAlloc`，申请1个XN虚拟句柄。
+- **构造即分配**：默认构造函数自动申请1个XN虚拟句柄。
 - **析构不释放**：析构函数不释放硬件资源，资源在`HcommCcuKernelRegisterEnd`阶段统一回收。
 - **运算符即device操作**：Variable上的赋值与算术运算符描述的是device端（硬件）执行的操作，运行期操作对应的XN寄存器，而非在host端立即计算。
 
@@ -46,9 +46,9 @@ public:
 
 ## 构造函数说明
 
-| 构造形式 | 底层C API | 说明 |
-| --- | --- | --- |
-| `Variable v;` | `CcuVariableAlloc` | 申请1个XN虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
+| 构造形式 | 说明 |
+| --- | --- |
+| `Variable v;` | 申请1个XN虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
 
 构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
 
@@ -56,17 +56,17 @@ public:
 
 ### 赋值运算符
 
-| 表达式写法 | 调用的C API | 硬件语义 |
-| --- | --- | --- |
-| `v = imm;`（`imm`为`uint64_t`） | `CcuVariableAssignImm(v, imm)` | `XN_v ← imm`。立即数在注册阶段确定，运行期不可变。 |
-| `d = s;`（`s`为`Variable`） | `CcuVariableAssignVar(d, s)` | `XN_d ← XN_s`。device端寄存器赋值，而非host端handle拷贝。 |
+| 表达式写法 | 硬件语义 |
+| --- | --- |
+| `v = imm;`（`imm`为`uint64_t`） | `XN_v ← imm`。立即数在注册阶段确定，运行期不可变。 |
+| `d = s;`（`s`为`Variable`） | `XN_d ← XN_s`。device端寄存器赋值，而非host端handle拷贝。 |
 
 ### 算术运算符
 
-| 表达式写法 | 调用的C API | 硬件语义 |
-| --- | --- | --- |
-| `r = a + b;` | `CcuVariableAddVarToVar(r, a, b)` | `XN_r ← XN_a + XN_b`（单条双源加法指令）。`operator+`返回表达式模板对象，被`operator=`消费时生成一条device加法，不产生临时Variable。 |
-| `r += b;` | `CcuVariableAddVarToVar(r, r, b)` | `XN_r ← XN_r + XN_b`。直接派发，与`r = r + b`语义相同，无临时对象。 |
+| 表达式写法 | 硬件语义 |
+| --- | --- |
+| `r = a + b;` | `XN_r ← XN_a + XN_b`（单条双源加法指令）。`operator+`返回表达式模板对象，被`operator=`消费时生成一条device加法，不产生临时Variable。 |
+| `r += b;` | `XN_r ← XN_r + XN_b`。与`r = r + b`语义相同，无临时对象。 |
 
 > [!CAUTION]注意
 > `r = a + b`使用表达式模板（内部类型）以避免产生临时Variable占用额外XN寄存器。不要把`a + b`的结果存入普通C++变量，否则不会生成对应的device操作。

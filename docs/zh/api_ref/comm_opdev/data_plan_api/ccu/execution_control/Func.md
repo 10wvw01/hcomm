@@ -68,12 +68,12 @@ CcuResult CallFunc(Args... args);
 
 ## 异常（CallFunc）
 
-`CallFunc`在底层调用失败时会抛出`ccu::CcuException`（包含`CcuResult`错误码），常见情形：
+`CallFunc`调用失败时会抛出`ccu::CcuException`（包含`CcuResult`错误码），常见情形：
 
 | 情形 | 异常携带的错误码 |
 | --- | --- |
 | 在LoopBlock内调用`CallFunc`，或在`Func`的lambda body内嵌套调用`CallFunc`（仅允许在顶层调用） | `CCU_E_INTERNAL` |
-| 底层FuncBlock合成失败 | 对应底层错误码 |
+| FuncBlock合成失败 | 对应错误码 |
 
 ## 约束说明
 

@@ -16,7 +16,7 @@
 
 `ccu::Array<T>`是CCU kernel内批量申请**物理连续**资源的C++模板类。
 
-- **构造即批量分配**：构造时调用对应的块分配C API（`CcuBlock*Alloc`），一次性申请`count`个物理连续的虚拟句柄。
+- **构造即批量分配**：构造时一次性申请`count`个物理连续的虚拟句柄。
 - **析构不释放**：析构函数不释放硬件资源，资源在`HcommCcuKernelRegisterEnd`阶段统一回收。
 - **Move-only**：禁止拷贝，允许移动。
 
@@ -24,11 +24,11 @@
 
 当前仅支持以下三种特化类型：
 
-| 特化类型 | 底层C API | 对应硬件资源 |
-| --- | --- | --- |
-| `Array<Variable>` | `CcuBlockVariableAlloc` | N个物理连续XN寄存器 |
-| `Array<Event>` | `CcuBlockEventAlloc` | N个物理连续CKE完成事件位 |
-| `Array<CcuBuffer>` | `CcuBlockBufferAlloc` | N个物理连续MS切片 |
+| 特化类型 | 对应硬件资源 |
+| --- | --- |
+| `Array<Variable>` | N个物理连续XN寄存器 |
+| `Array<Event>` | N个物理连续CKE完成事件位 |
+| `Array<CcuBuffer>` | N个物理连续MS切片 |
 
 对其他类型实例化`Array<T>`将在编译期报错（仅支持上述三种特化类型）。
 
@@ -43,7 +43,7 @@ public:
     explicit Array(uint32_t count);       // 构造即BlockAlloc，count可为0
     T& operator[](uint32_t i);            // 下标访问（无边界检查）
     const T& operator[](uint32_t i) const;
-    T* data();                             // 获取首元素指针（用于传给C API）
+    T* data();                             // 获取首元素指针（用于传给需要指针参数的批量接口）
     const T* data() const;
     uint32_t size() const;                 // 返回元素个数
     // 禁止拷贝；允许移动
@@ -58,20 +58,20 @@ public:
 
 ## 构造函数说明
 
-| 构造形式 | 底层C API | 说明 |
-| --- | --- | --- |
-| `Array<Variable> vars(n);` | `CcuBlockVariableAlloc(handles, n)` | 申请`n`个物理连续XN句柄。 |
-| `Array<Event> evts(n);` | `CcuBlockEventAlloc(handles, n)` | 申请`n`个物理连续CKE句柄。 |
-| `Array<CcuBuffer> bufs(n);` | `CcuBlockBufferAlloc(handles, n)` | 申请`n`个物理连续MS句柄。 |
+| 构造形式 | 说明 |
+| --- | --- |
+| `Array<Variable> vars(n);` | 申请`n`个物理连续XN句柄。 |
+| `Array<Event> evts(n);` | 申请`n`个物理连续CKE句柄。 |
+| `Array<CcuBuffer> bufs(n);` | 申请`n`个物理连续MS句柄。 |
 
-`count`可以为0（`size() == 0`），此时不调用底层API。构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
+`count`可以为0（`size() == 0`），此时不分配硬件资源。构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
 
 ## 成员函数说明
 
 | 函数 | 说明 |
 | --- | --- |
 | `arr[i]` | 返回第`i`个元素的引用（从0起，无边界检查）。 |
-| `arr.data()` | 返回首元素指针，用于传给需要`T*`参数的C++ API（如`LocalReduce(bufs.data(), count, ...)`）。 |
+| `arr.data()` | 返回首元素指针，用于传给需要`T*`参数的批量接口（如`LocalReduce(bufs.data(), count, ...)`）。 |
 | `arr.size()` | 返回申请时的`count`值。 |
 
 ## 约束说明

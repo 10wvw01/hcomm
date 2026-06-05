@@ -16,7 +16,7 @@
 
 `ccu::RemoteAddr`是CCU kernel内对端HBM地址的C++包装类，是"地址（`Address`）+ token（`Variable`）"的复合对象，结构与[LocalAddr](LocalAddr.md)镜像。
 
-- **构造即分配**：默认构造函数自动调用`CcuRemoteAddrAlloc`，一次性申请1个GSA（用于`addr`）和1个XN（用于`token`）。
+- **构造即分配**：默认构造函数一次性申请1个GSA（用于`addr`）和1个XN（用于`token`）。
 - **析构不释放**：析构函数不释放硬件资源，资源在`HcommCcuKernelRegisterEnd`阶段统一回收。
 
 `RemoteAddr`专供跨rank读写（`Read`/`Write`/`ReadReduce`/`WriteReduce`）使用，承载**对端rank**目标内存的物理地址与安全token。`addr`和`token`必须来自对端rank，不可与本端的`LocalAddr`字段混用。
@@ -39,9 +39,9 @@ public:
 
 ## 构造函数说明
 
-| 构造形式 | 底层C API | 说明 |
-| --- | --- | --- |
-| `RemoteAddr ra;` | `CcuRemoteAddrAlloc` | 一次性申请1个GSA和1个XN，回填`ra.handle`/`ra.addr.handle`/`ra.token.handle`三个句柄。 |
+| 构造形式 | 说明 |
+| --- | --- |
+| `RemoteAddr ra;` | 一次性申请1个GSA和1个XN，回填`ra.handle`/`ra.addr.handle`/`ra.token.handle`三个句柄。 |
 
 构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
 

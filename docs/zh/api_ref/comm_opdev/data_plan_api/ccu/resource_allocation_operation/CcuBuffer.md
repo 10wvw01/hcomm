@@ -16,7 +16,7 @@
 
 `ccu::CcuBuffer`是CCU kernel内片上Memory Slice（MS）的C++包装类，每个MS切片固定大小为4096字节。
 
-- **构造即分配**：默认构造函数自动调用`CcuBufferAlloc`，申请1块MS虚拟句柄。
+- **构造即分配**：默认构造函数自动申请1块MS虚拟句柄。
 - **析构不释放**：析构函数不释放硬件资源，资源在`HcommCcuKernelRegisterEnd`阶段统一回收。
 
 MS切片是CCU die内的片上高速暂存区，用于在HBM与对端之间中转数据，或作为多Buffer树形归约的操作数。
@@ -40,9 +40,9 @@ public:
 
 ## 构造函数说明
 
-| 构造形式 | 底层C API | 说明 |
-| --- | --- | --- |
-| `CcuBuffer buf;` | `CcuBufferAlloc` | 申请1块4KB MS虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
+| 构造形式 | 说明 |
+| --- | --- |
+| `CcuBuffer buf;` | 申请1块4KB MS虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
 
 构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
 

@@ -16,7 +16,7 @@
 
 `ccu::Address`是CCU kernel内地址寄存器（GSA）的C++包装类。
 
-- **构造即分配**：默认构造函数自动调用`CcuAddressAlloc`，申请1个GSA虚拟句柄。
+- **构造即分配**：默认构造函数自动申请1个GSA虚拟句柄。
 - **析构不释放**：析构函数不释放硬件资源，资源在`HcommCcuKernelRegisterEnd`阶段统一回收。
 - **运算符即device操作**：Address上的赋值与算术运算符描述的是device端（硬件）执行的操作，而非host端立即计算，运行期操作对应的GSA寄存器。
 
@@ -53,9 +53,9 @@ detail::CcuArithmeticOperator<Variable, Address>
 
 ## 构造函数说明
 
-| 构造形式 | 底层C API | 说明 |
-| --- | --- | --- |
-| `Address a;` | `CcuAddressAlloc` | 申请1个GSA虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
+| 构造形式 | 说明 |
+| --- | --- |
+| `Address a;` | 申请1个GSA虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
 
 构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
 
@@ -63,23 +63,23 @@ detail::CcuArithmeticOperator<Variable, Address>
 
 ### 赋值运算符
 
-| 表达式写法 | 调用的C API | 硬件语义 |
-| --- | --- | --- |
-| `addr = imm;`（`imm`为`uint64_t`） | `CcuAddressAssignImm(addr, imm)` | `GSA_addr ← imm`。地址立即数在注册阶段确定，运行期不可变。 |
-| `addr = var;`（`var`为`Variable`） | `CcuAddressAssignVar(addr, var)` | `GSA_addr ← XN_var`。将Variable的运行期值写入地址寄存器，适用于运行期动态地址。 |
-| `dst = src;`（`src`为`Address`） | `CcuAddressAssignAddr(dst, src)` | `GSA_dst ← GSA_src`。Address间寄存器赋值。 |
+| 表达式写法 | 硬件语义 |
+| --- | --- |
+| `addr = imm;`（`imm`为`uint64_t`） | `GSA_addr ← imm`。地址立即数在注册阶段确定，运行期不可变。 |
+| `addr = var;`（`var`为`Variable`） | `GSA_addr ← XN_var`。将Variable的运行期值写入地址寄存器，适用于运行期动态地址。 |
+| `dst = src;`（`src`为`Address`） | `GSA_dst ← GSA_src`。Address间寄存器赋值。 |
 
 ### 算术运算符
 
-| 表达式写法 | 调用的C API | 硬件语义 |
-| --- | --- | --- |
-| `r = a + b;`（`a/b`均为`Address`） | `CcuAddressAddAddrToAddr(r, a, b)` | `GSA_r ← GSA_a + GSA_b`。 |
-| `r = addr + var;` / `r = var + addr;` | `CcuAddressAddVarToAddr(r, addr, var)` | `GSA_r ← GSA_addr + XN_var`。两种写法语义相同（交换律），均调用同一C API。 |
-| `addr += var;`（`var`为`Variable`） | `CcuAddressAddAssignVar(addr, var)` | `GSA_addr ← GSA_addr + XN_var`（就地操作，比`addr = addr + var`节省一条指令）。 |
-| `addr += other;`（`other`为`Address`） | `CcuAddressAddAddrToAddr(addr, addr, other)` | `GSA_addr ← GSA_addr + GSA_other`。 |
+| 表达式写法 | 硬件语义 |
+| --- | --- |
+| `r = a + b;`（`a/b`均为`Address`） | `GSA_r ← GSA_a + GSA_b`。 |
+| `r = addr + var;` / `r = var + addr;` | `GSA_r ← GSA_addr + XN_var`。两种写法语义相同（交换律）。 |
+| `addr += var;`（`var`为`Variable`） | `GSA_addr ← GSA_addr + XN_var`（就地操作，比`addr = addr + var`节省一条指令）。 |
+| `addr += other;`（`other`为`Address`） | `GSA_addr ← GSA_addr + GSA_other`。 |
 
 > [!NOTE]说明
-> `r = addr + var`与`r = var + addr`均合法（后者使用全局`operator+(Variable, Address)`友元函数），底层均调用`CcuAddressAddVarToAddr`，参数顺序由wrapper内部调整。
+> `r = addr + var`与`r = var + addr`均合法（后者使用全局`operator+(Variable, Address)`友元函数），两种写法语义相同（交换律），参数顺序由运算符重载内部统一处理。
 
 ## 约束说明
 

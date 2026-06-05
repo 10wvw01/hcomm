@@ -16,7 +16,7 @@
 
 `ccu::LocalAddr`是CCU kernel内本端HBM地址的C++包装类，是"地址（`Address`）+ token（`Variable`）"的复合对象。
 
-- **构造即分配**：默认构造函数自动调用`CcuLocalAddrAlloc`，一次性申请1个GSA（用于`addr`）和1个XN（用于`token`）。
+- **构造即分配**：默认构造函数一次性申请1个GSA（用于`addr`）和1个XN（用于`token`）。
 - **析构不释放**：析构函数不释放硬件资源，资源在`HcommCcuKernelRegisterEnd`阶段统一回收。
 
 CCU硬件**不接受**进程虚拟地址，访问HBM必须使用由`HcommCcuGetMemToken`（host端调用）换算后的token。`LocalAddr`的`addr`字段存储物理地址（或token化后的VA），`token`字段存储配套的安全token值。
@@ -39,9 +39,9 @@ public:
 
 ## 构造函数说明
 
-| 构造形式 | 底层C API | 说明 |
-| --- | --- | --- |
-| `LocalAddr la;` | `CcuLocalAddrAlloc` | 一次性申请1个GSA和1个XN，回填`la.handle`/`la.addr.handle`/`la.token.handle`三个句柄。 |
+| 构造形式 | 说明 |
+| --- | --- |
+| `LocalAddr la;` | 一次性申请1个GSA和1个XN，回填`la.handle`/`la.addr.handle`/`la.token.handle`三个句柄。 |
 
 构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
 

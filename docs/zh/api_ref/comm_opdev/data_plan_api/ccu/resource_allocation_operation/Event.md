@@ -16,7 +16,7 @@
 
 `ccu::Event`是CCU kernel内完成事件位（CKE）的C++包装类。
 
-- **构造即分配**：默认构造函数自动调用`CcuEventAlloc`，申请1个CKE虚拟句柄。
+- **构造即分配**：默认构造函数自动申请1个CKE虚拟句柄。
 - **析构不释放**：析构函数不释放硬件资源，资源在`HcommCcuKernelRegisterEnd`阶段统一回收。
 
 Event用于标记异步操作（如数据搬运）的完成状态。数据搬运接口的末位参数`(event, mask)`由硬件在搬运完成时自动置位`event[mask]`，下游通过`EventWait(event, mask)`等待该位被置位。Event本身不持有`mask`字段，mask在每次`EventRecord`/`EventWait`调用时独立传入。
@@ -37,9 +37,9 @@ public:
 
 ## 构造函数说明
 
-| 构造形式 | 底层C API | 说明 |
-| --- | --- | --- |
-| `Event e;` | `CcuEventAlloc` | 申请1个CKE虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
+| 构造形式 | 说明 |
+| --- | --- |
+| `Event e;` | 申请1个CKE虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
 
 构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
 

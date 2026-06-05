@@ -16,11 +16,11 @@
 
 在CCU kernel内发起本地内存拷贝操作（异步），硬件完成搬运时自动将`event`的第`mask`位置1。支持以下三种数据通路：
 
-| 重载 | 源 | 目标 | 底层C API |
-| --- | --- | --- | --- |
-| 重载1 | 本端HBM（`LocalAddr`） | 本端HBM（`LocalAddr`） | `CcuLocalCopyMemToMem` |
-| 重载2 | 本端HBM（`LocalAddr`） | 本端MS Buffer（`CcuBuffer`） | `CcuLocalCopyMemToBuffer` |
-| 重载3 | 本端MS Buffer（`CcuBuffer`） | 本端HBM（`LocalAddr`） | `CcuLocalCopyBufferToMem` |
+| 重载 | 源 | 目标 |
+| --- | --- | --- |
+| 重载1 | 本端HBM（`LocalAddr`） | 本端HBM（`LocalAddr`） |
+| 重载2 | 本端HBM（`LocalAddr`） | 本端MS Buffer（`CcuBuffer`） |
+| 重载3 | 本端MS Buffer（`CcuBuffer`） | 本端HBM（`LocalAddr`） |
 
 > [!NOTE]说明
 > 本接口为异步接口，调用后须通过`EventWait(event, mask)`等待搬运完成，否则目标内存数据不确定。与`EventRecord`不同，硬件搬运完成时自动置位`event[mask]`，无需显式调用`EventRecord`。

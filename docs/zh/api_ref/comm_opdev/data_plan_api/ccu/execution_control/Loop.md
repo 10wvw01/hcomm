@@ -69,7 +69,7 @@ config-based构造使用的参数结构，字段如下：
 | 原因 | 错误码 |
 | --- | --- |
 | `func`的lambda有入参（Loop要求无参lambda） | `CCU_E_PARA` |
-| 底层资源不足等 | `CCU_E_UNAVAIL`等 |
+| 硬件资源不足等 | `CCU_E_UNAVAIL`等 |
 
 ## 约束说明
 
