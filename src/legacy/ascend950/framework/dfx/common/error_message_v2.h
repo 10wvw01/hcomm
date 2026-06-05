@@ -49,6 +49,23 @@ struct ErrorMessageReport {
     uint8_t opType = 0;
 };
 
+// AICPU → Host RoCE CQE 错误上报结构体
+struct RoceCqeErrReport {
+    u32             qpn;
+    u32             cqn;
+    uint32_t        wrOpcode;
+    uint32_t        wcStatus;
+    uint32_t        vendorErr;
+    uint32_t        length;
+    uint32_t        wcFlags;
+    uint8_t         sl;
+    u64             timestamp_sec;
+    u64             timestamp_usec;
+    u32             localRank;
+    u32             remoteRank;
+    char            identifier[GROUP_NAME_MAX_LENTH + 1];
+};
+
 } // namespace Hccl
 
 #endif

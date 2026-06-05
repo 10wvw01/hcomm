@@ -97,6 +97,7 @@ public:
         HDCommunicateParams &kfcControlTransferH2DParams, HDCommunicateParams &kfcStatusTransferD2HParams);
     void RegisterAicpuTaskExceptionCallback(u32 streamId);
     Hccl::ErrorMessageReport GetAicpuTaskException();
+    HcclResult GetAicpuRoceCqeErr(Hccl::RoceCqeErrReport &report);
     HcclResult GetParentRankId(u32& parentRankId);
     uint32_t UpdateIndex();
     
