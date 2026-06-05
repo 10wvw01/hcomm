@@ -17,9 +17,9 @@
 #include "comm_config_pub.h"
 #include "manager_common.h"
 #include "common.h"
-#include "comm_mems/comm_mems.h"
+#include "comm_mem/comm_mems.h"
 #include "engine_ctxs.h"
-#include "../../../dfx/ns_recovery/ns_recovery.h"
+#include "../../../comm_dfx/ns_recovery/ns_recovery.h"
 #include "hdc_pub.h"
 #include "rank_graph.h"
 #include "orion_adapter_hccp.h"
@@ -27,6 +27,7 @@
 #include "exchange_info_mgr.h"
 
 #include "ccu_types.h"
+#include "../../../../base_comm/resource/comm_engine/ccu/ccu_res_container.h"
 
 namespace hccl {
 
