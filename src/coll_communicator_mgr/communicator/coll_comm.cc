@@ -359,6 +359,24 @@ Hccl::ErrorMessageReport CollComm::GetAicpuTaskException()
    return errorMessage;
 }
 
+HcclResult CollComm::GetAicpuRoceCqeErr(Hccl::RoceCqeErrReport &report)
+{
+    CHK_PRT_RET(kfcStatusTransferD2H_ == nullptr,
+        HCCL_ERROR("[%s] fail, d2h is nullptr", __func__), HCCL_E_PARA);
+
+    HcclResult ret = kfcStatusTransferD2H_->Get(
+        offsetof(Hccl::KfcExecStatus, roceCqeErrReport),
+        sizeof(report),
+        reinterpret_cast<uint8_t *>(&report));
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] fail, group [%s], ret[%u]", __func__, commId_.c_str(), ret), ret);
+
+    if (report.wcStatus == 0 || strlen(report.identifier) == 0) {
+        return HCCL_E_NOT_FOUND;
+    }
+    return HCCL_SUCCESS;
+}
+
 uint32_t CollComm::UpdateIndex()
 {
     return index_ += 1;

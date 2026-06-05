@@ -90,6 +90,7 @@ public:
         HDCommunicateParams &kfcControlTransferH2DParams, HDCommunicateParams &kfcStatusTransferD2HParams);
     void RegisterAicpuTaskExceptionCallback(u32 streamId);
     Hccl::ErrorMessageReport GetAicpuTaskException();
+    HcclResult GetAicpuRoceCqeErr(Hccl::RoceCqeErrReport &report);
     HcclResult GetParentRankId(u32& parentRankId) {
         Hccl::HcclCommunicator* comV2 = static_cast<Hccl::HcclCommunicator*>(comm_);
         CHK_PTR_NULL(comV2);

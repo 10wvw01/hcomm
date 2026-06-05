@@ -574,7 +574,8 @@ void ClusterMonitor::MonitorThread()
             }
         }
         DelErrorSocket(); // 处理socket错误的句柄
-        ProcessExceptionEvent(); // 处理error cqe
+        ProcessRoceCqeErr(); // 处理RoCE CQE错误
+        ProcessExceptionEvent(); // 广播error cqe
         threadLock_.unlock();
 
         std::this_thread::sleep_for(std::chrono::milliseconds(hccl::BROADCAST_INTERVAL));
@@ -789,6 +790,39 @@ void ClusterMonitor::ProcessExceptionEvent()
         errRankQueue_.pop();
     }
     return;
+}
+
+void ClusterMonitor::ProcessRoceCqeErr()
+{
+    auto collCommMap = hccl::CollCommMgr::GetInstance()->GetAllCollComms();
+    for (auto &kv : collCommMap) {
+        hccl::CollComm *collComm = kv.second;
+        if (collComm == nullptr) {
+            continue;
+        }
+        Hccl::RoceCqeErrReport report{};
+        HcclResult ret = collComm->GetAicpuRoceCqeErr(report);
+        if (ret != HCCL_SUCCESS) {
+            continue;
+        }
+        if (report.wcStatus == 0) {
+            continue;
+        }
+
+        // 设置 CLUSTER_MONITOR_CQE_ERR 状态，由 ProcessExceptionEvent 统一广播
+        ClusterUIDType localUID = myRankUID_;
+        SetStatus(localUID, localUID, ClusterMonitorStatus::CLUSTER_MONITOR_CQE_ERR, true);
+
+        HCCL_ERROR("[RoCE][CQE_ERR] group[%s], qpn[%u], cqn[%u], "
+            "wcStatus[%u], wrOpcode[%u], vendorErr[%u], length[%u], wcFlags[0x%x], sl[%u], "
+            "localRank[%u], remoteRank[%u]",
+            report.identifier,
+            report.qpn, report.cqn,
+            report.wcStatus, report.wrOpcode,
+            report.vendorErr, report.length,
+            report.wcFlags, report.sl,
+            report.localRank, report.remoteRank);
+    }
 }
 
 
