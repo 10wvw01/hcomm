@@ -21,6 +21,7 @@
 #include "profiling_command_handle_lite.h"
 #include "aicpu_daemon_service.h"
 #include "hcclCommTaskExceptionLite.h"
+#include "roce_cqe_err_handler_lite.h"
 #include "coll_comm_aicpu_destroy_func.h"
 #include "aicpu_indop_env.h"
 
@@ -387,6 +388,8 @@ void CollCommAicpu::InitBackGroundThread()
     // 注册守护进程函数
     hcomm::HcclCommTaskExceptionLite::GetInstance().Init(devId_);
     Hccl::AicpuDaemonService::GetInstance().Register(&hcomm::HcclCommTaskExceptionLite::GetInstance());
+    hcomm::RoceCqeErrHandlerLite::GetInstance().Init(devId_);
+    Hccl::AicpuDaemonService::GetInstance().Register(&hcomm::RoceCqeErrHandlerLite::GetInstance());
     Hccl::AicpuDaemonService::GetInstance().Register(&hccl::CollCommAicpuDestroyFunc::GetInstance());
     Hccl::AicpuDaemonService::GetInstance().Register(&NsRecoveryFuncLite::GetInstance());
 
@@ -422,6 +425,16 @@ HcclResult CollCommAicpu::SendErrorMessageReportToHost(Hccl::ErrorMessageReport&
     CHK_SMART_PTR_NULL(kfcStatusTransferD2H_);
     CHK_RET(kfcStatusTransferD2H_->Put(sizeof(Hccl::KfcStatus) + sizeof(Hccl::KfcErrType), sizeof(errMsgInfo),
         reinterpret_cast<uint8_t *>(&errMsgInfo)));
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollCommAicpu::SendRoceCqeErrReportToHost(Hccl::RoceCqeErrReport &report)
+{
+    CHK_SMART_PTR_NULL(kfcStatusTransferD2H_);
+    CHK_RET(kfcStatusTransferD2H_->Put(
+        offsetof(Hccl::KfcExecStatus, roceCqeErrReport),
+        sizeof(report),
+        reinterpret_cast<uint8_t *>(&report)));
     return HCCL_SUCCESS;
 }
 

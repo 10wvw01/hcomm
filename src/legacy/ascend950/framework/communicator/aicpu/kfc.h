@@ -27,7 +27,8 @@ MAKE_ENUM(KfcErrType,
 struct KfcExecStatus {
     KfcStatus  kfcStatus;       // KFC状态
     KfcErrType kfcError;        // KFC错误码
-    ErrorMessageReport errorMessageReport;
+    ErrorMessageReport errorMessageReport;  // task exception error
+    RoceCqeErrReport   roceCqeErrReport;    // RoCE CQE error
 };
 #pragma pack(pop)
 }

@@ -173,6 +173,7 @@ public:
     void DelErrorSocket();
     void ProcessExceptionEvent();
     HcclResult RecvFrame(ClusterUIDType rem);
+    void ProcessRoceCqeErr();
     HcclResult ParseFrame(ClusterMonitorFrame &cmFrame, ClusterUIDType &src);
     HcclResult DeInit();
     static ClusterMonitor& GetInstance(u32 deviceId);

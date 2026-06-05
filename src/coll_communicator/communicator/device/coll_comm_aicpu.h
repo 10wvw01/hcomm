@@ -51,9 +51,12 @@ public:
     bool IsErrorReported() { return isErrorReported_; }
     void SetErrorReported(bool isErrorReported) { isErrorReported_ = isErrorReported; }
     HcclResult SendErrorMessageReportToHost(Hccl::ErrorMessageReport& errMsgInfo);
+    HcclResult SendRoceCqeErrReportToHost(Hccl::RoceCqeErrReport &report);
     HcclResult RegisterProfCallBack();
     HcclCommDfxLite* GetHcclCommDfxLite() { return &dfx_; };
     ReadWriteLockBase& GetThreadMutex() { return threadMutex_; }
+    const std::unordered_map<ChannelHandle, std::unique_ptr<Hccl::RoceTransportLiteImpl>>&
+        GetRoceTransportMap() { return roceTransportMap_; }
 
     // h2d - d2h通道信息交互
     HcclResult BackGroundGetCmd(Hccl::KfcCommand &cmd);
