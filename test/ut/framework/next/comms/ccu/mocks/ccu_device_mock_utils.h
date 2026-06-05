@@ -13,6 +13,10 @@
 
 #include "hccl_types.h"
 #include "ccu_dev_mgr_imp.h"
+#include "../../../../../src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_res_batch_allocator.h"
+#include "ccu_pfe_cfg_mgr.h"
+#include "ccu_device/ccu_res_specs.h"
+#include "ccu_comp.h"
 
 HcclResult MockCcuResourcesDefault(int32_t devLogicId, hcomm::CcuVersion ccuVersion);
 
