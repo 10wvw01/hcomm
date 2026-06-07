@@ -33,6 +33,14 @@ protected:
         MOCKER(RaDestroyCompChannel).stubs().with(any(), any()).will(returnValue(0));
     }
 
+    void SetupFakeQpForCreateQp(hcomm::HostRdmaConnection &conn, QpHandle qpHandle)
+    {
+        static ibv_qp fakeQp;
+        fakeQp.qp_num = 12345;
+        fakeQp.state = IBV_QPS_INIT;
+        conn.qpInfo_.qp = &fakeQp;
+        conn.qpInfo_.qpHandle = qpHandle;
+    }
     virtual void TearDown()
     {
         GlobalMockObject::verify();
@@ -64,10 +72,7 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Normal_Call_Expect_Status_Consisitent)
         .with(outBoundP(&targetChipVer[0], sizeof(targetChipVer)), any())
         .will(returnValue(RT_ERROR_NONE));
     QpHandle fakeQpHandle = (void *)0x1000000;
-    MOCKER(Hccl::HrtRaQpCreate, QpHandle(*)(RdmaHandle, int, int)).stubs().with(any(), any(), any()).will(returnValue(fakeQpHandle));
-
-    RdmaHandle   rdmaHandle = (void *)0x1000000;
-    std::string  tag = "test";
+    RdmaHandle rdmaHandle = (void *)0x1000000;
 
     // construct HostRdmaConnection
     std::cout << "construct" << std::endl;
@@ -88,6 +93,7 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Normal_Call_Expect_Status_Consisitent)
     EXPECT_EQ(hcomm::HostRdmaConnection::RdmaConnStatus::INIT, hostRdmaConnection.rdmaConnStatus_);
     // create qp
     std::cout << "create qp" << std::endl;
+    SetupFakeQpForCreateQp(hostRdmaConnection, fakeQpHandle);
     ret = hostRdmaConnection.CreateQp();
     EXPECT_EQ(ret, HCCL_SUCCESS);
     std::cout << hostRdmaConnection.rdmaConnStatus_.Describe() << std::endl;
@@ -122,7 +128,6 @@ TEST_F(HostRdmaConnectionTest, Ut_When_DevType_NotExpected_Expect_ERROR)
     std::cout << "start" << std::endl;
 
     RdmaHandle   rdmaHandle = (void *)0x1000000;
-    std::string  tag = "test";
 
     // construct HostRdmaConnection
     std::cout << "construct" << std::endl;
@@ -154,7 +159,6 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Socket_TIMEOUT_Expect_ERROR)
         .will(returnValue(RT_ERROR_NONE));
 
     RdmaHandle   rdmaHandle = (void *)0x1000000;
-    std::string  tag = "test";
 
     // construct HostRdmaConnection
     std::cout << "construct" << std::endl;
@@ -195,7 +199,6 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Call_GetStatus_Expect_Return_Ready)
                                 .will(returnValue(HCCL_E_INTERNAL));
 
     RdmaHandle   rdmaHandle = (void *)0x1000000;
-    std::string  tag = "test";
 
     // construct HostRdmaConnection
     std::cout << "construct" << std::endl;
@@ -238,6 +241,7 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttr_Qos_TimeOut_RetryCnt_Success)
     conn.qpInfo_.serviceLevel = 2;
     conn.qpInfo_.retryInterval = 10;
     conn.qpInfo_.retryCnt = 3;
+    SetupFakeQpForCreateQp(conn, rdmaHandle);
     HcclResult ret = conn.CreateQp();
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
@@ -258,12 +262,14 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrQos_Fail)
                                      .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
     RdmaHandle rdmaHandle = (void *)0x1000000;
+    QpHandle fakeQpHandle = (void *)0x2000000;
     hcomm::HostRdmaConnection conn(fakeSocket, rdmaHandle);
     conn.Init();
     conn.qpInfo_.trafficClass = 1;
     conn.qpInfo_.serviceLevel = 2;
     conn.qpInfo_.retryInterval = 10;
     conn.qpInfo_.retryCnt = 3;
+    SetupFakeQpForCreateQp(conn, fakeQpHandle);
     HcclResult ret = conn.CreateQp();
     EXPECT_EQ(ret, HCCL_E_NETWORK);
 }
@@ -284,12 +290,14 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrTimeout_Fail)
                                      .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
     RdmaHandle rdmaHandle = (void *)0x1000000;
+    QpHandle fakeQpHandle = (void *)0x2000000;
     hcomm::HostRdmaConnection conn(fakeSocket, rdmaHandle);
     conn.Init();
     conn.qpInfo_.trafficClass = 1;
     conn.qpInfo_.serviceLevel = 2;
     conn.qpInfo_.retryInterval = 10;
     conn.qpInfo_.retryCnt = 3;
+    SetupFakeQpForCreateQp(conn, fakeQpHandle);
     HcclResult ret = conn.CreateQp();
     EXPECT_EQ(ret, HCCL_E_NETWORK);
 }
@@ -310,12 +318,14 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrRetryCnt_Fail)
                                      .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
     RdmaHandle rdmaHandle = (void *)0x1000000;
+    QpHandle fakeQpHandle = (void *)0x2000000;
     hcomm::HostRdmaConnection conn(fakeSocket, rdmaHandle);
     conn.Init();
     conn.qpInfo_.trafficClass = 1;
     conn.qpInfo_.serviceLevel = 2;
     conn.qpInfo_.retryInterval = 10;
     conn.qpInfo_.retryCnt = 3;
+    SetupFakeQpForCreateQp(conn, fakeQpHandle);
     HcclResult ret = conn.CreateQp();
     EXPECT_EQ(ret, HCCL_E_NETWORK);
 }
