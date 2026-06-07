@@ -26,7 +26,6 @@
 #include "coll_comm_config_consistency.h"
 #include "exchange_info_mgr.h"
 #include "ccu_types.h"
-#include "../../../../base_comm/resources/comm_engine_res/ccu/ccu_res_container.h"
 
 
 namespace hccl {
