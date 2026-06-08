@@ -656,7 +656,7 @@ HcclResult HcclCommDestroyV2(HcclComm comm)
         HCCL_WARNING("[HcclCommDestroy] comm is in use, please try again later");
         return HCCL_E_AGAIN;
     }
-    std::unique_lock<std::mutex> lock(opbasedCommInfoV2.groupParamsLock);
+    std::unique_lock<std::mutex> lock(opbasedCommInfoV2.groupParamsLock)
     if (commId == opbasedCommInfoV2.commParams.commId && opbasedCommInfoV2.pComm != nullptr) {
         // 通信域销毁，更新子通信域ccu使用情况
         opbasedCommInfoV2.ccuStatus.RemoveCommId(opbasedCommInfoV2.pComm->GetId());
@@ -670,7 +670,7 @@ HcclResult HcclCommDestroyV2(HcclComm comm)
     opbasedCommInfoV2.ccuStatus.RemoveCommId(commId);
     auto iter = opbasedCommInfoV2.hcclGroupMap.find(commId);
     if (iter != opbasedCommInfoV2.hcclGroupMap.end()) {
-        // 这里做的其实是兜底销毁，增加channel与engineCtx部分的销毁，解除依赖，搬家到hcomm中实现，同时优先级降低。
+        CHK_RET(communicator->LaunchAicpuKernelToDestroy()); // communicatorImpl类析构前先将device侧的taskexception共享内存置空
         opbasedCommInfoV2.hcclGroupMap.erase(commId); // 删除通信域实例，在communicatorImpl类的析构函数中有dpu与npu之间共享内存的销毁
         // 通信域销毁，更新ccu使用情况
         opbasedCommInfoV2.ccuStatus.RemoveCommId(commId);
