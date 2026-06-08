@@ -3580,7 +3580,7 @@ TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_PciePath_Expect_Success)
     EXPECT_NE(addr, nullptr);
     EXPECT_TRUE(newCreated);
     EXPECT_TRUE(fakeComm.tagWorkspaceVAMap_.find(tag) != fakeComm.tagWorkspaceVAMap_.end());
-    EXPECT_EQ(fakeComm.va_, reinterpret_cast<void *>(0x2000));
+    EXPECT_EQ(fakeComm.tagDpuShmemArgsMap_[tag].va_, reinterpret_cast<void *>(0x2000));
 }
 
 TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_PcieHalHostRegisterFail_Expect_DrvError)
@@ -3631,11 +3631,11 @@ TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_UbPath_Expect_Success)
     EXPECT_NE(addr, nullptr);
     EXPECT_TRUE(newCreated);
     EXPECT_TRUE(fakeComm.tagWorkspaceVAMap_.find(tag) != fakeComm.tagWorkspaceVAMap_.end());
-    EXPECT_NE(fakeComm.va_, nullptr);
+    EXPECT_NE(fakeComm.tagDpuShmemArgsMap_[tag].va_, nullptr);
     // free the malloc'd memory allocated by GetKFCWorkSpaceVA in UB path
-    free(fakeComm.originVa_);
-    fakeComm.originVa_ = nullptr;
-    fakeComm.va_ = nullptr;
+    free(fakeComm.tagDpuShmemArgsMap_[tag].originVa_);
+    fakeComm.tagDpuShmemArgsMap_[tag].originVa_ = nullptr;
+    fakeComm.tagDpuShmemArgsMap_[tag].va_ = nullptr;
 }
 
 TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_UnsupportedConnectType_Expect_NotSupport)
