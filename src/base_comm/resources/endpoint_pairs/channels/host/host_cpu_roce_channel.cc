@@ -821,6 +821,8 @@ HcclResult HostCpuRoceChannel::NotifyWait(const uint32_t localNotifyIdx, const u
             if (actualNum > 0 && wc.imm_data == dpuNotifyId) {
                 if (wc.status != IBV_WC_SUCCESS) {
                     HCCL_ERROR("[HostCpuRoceChannel][%s] ibv_poll_cq return wc.status[%d].", __func__, wc.status);
+                    HCCL_ERROR("[HostCpuRoceChannel][%s] ibv_poll_cq wc.opcode[%d], wc.vendorErr[%u], wc.byteLen[%u], wc.wcFlags[%u], wc.sl[%u].",
+                        __func__, wc.opcode, wc.vendor_err, wc.byte_len, wc.wc_flags, wc.sl);
                     return ReportWcStatusError(wc.status);
                 }
                 HCCL_INFO("[HostCpuRoceChannel::NotifyWait] poll cq success");
@@ -1224,6 +1226,8 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
                 for (int j = 0; j < actualNum; j++) {
                     if (wc[j].status != IBV_WC_SUCCESS) {
                         HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%d] status: %d.", __func__, j, wc[j].status);
+                        HCCL_ERROR("[HostCpuRoceChannel][%s] ibv_poll_cq wc.opcode[%d], wc.vendorErr[%u], wc.byteLen[%u], wc.wcFlags[%u], wc.sl[%u].",
+                        __func__, wc[j].opcode, wc[j].vendor_err, wc[j].byte_len, wc[j].wc_flags, wc[j].sl);
                         return HCCL_E_NETWORK;
                     }
                 }
