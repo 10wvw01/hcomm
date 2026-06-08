@@ -1846,6 +1846,8 @@ STATIC void *RaPthread(void *arg)
 
     (void)prctl(PR_SET_NAME, (unsigned long)"hccp_ra");
 
+    hccp_info("RaPthread start, chipId(%u)", chipId);
+
     RA_PTHREAD_MUTEX_LOCK(&gHdcInitPara.mutex);
     gHdcInitPara.threadStatus = THREAD_RUNNING;
     RA_PTHREAD_MUTEX_UNLOCK(&gHdcInitPara.mutex);
@@ -1890,6 +1892,8 @@ STATIC int RaHdcServerInit(unsigned int chipId, int hdcType)
 
     ret = RA_HDC_OPS.serverCreate(chipId, hdcType, &gHdcServer[chipId].hdcServer);
     CHK_PRT_RETURN(ret, hccp_err("Create Server failed, ret(%d) ", ret), -EINVAL);
+
+    hccp_info("Create HDC Server success, chipId(%u), hdcType(%d)", chipId, hdcType);
 
     return 0;
 }
@@ -2022,6 +2026,8 @@ STATIC void RaHwHdcInit(void *arg)
     pthread_t tidp;
     int ret;
 
+    hccp_info("RaHwHdcInit start, chipId(%u)", chipId);
+
     ret = pthread_detach(pthread_self());
     if (ret) {
         hccp_err("pthread detach failed ret %d", ret);
@@ -2132,6 +2138,8 @@ STATIC int RaHwInit(unsigned int chipId, pid_t pid)
 
     gHdcInitPara.chipId = chipId;
     gHdcInitPara.hostTgid = pid;
+
+    hccp_info("RaHwInit, chip_id(%u) pid(%d)", chipId, pid);
 
     ret = pthread_create(&tidp, NULL, (void *)RaHwHdcInit, NULL);
     CHK_PRT_RETURN(ret, hccp_err("Create pthread failed, ret(%d) ", ret), -ESYSFUNC);
