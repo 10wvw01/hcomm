@@ -28,19 +28,20 @@ const u32 SOCKET_ACCEPT_TIMEOUT = 60;  // Server调用Accept等待的最大超�
 const u32 SOCKET_PRINT_COUNT = 3;      // 未建链打印的数量
 const u32 MAX_AGENT_BUF_SIZE = 256;
 
-void RankInfoDetectService::Setup()
+HcclResult RankInfoDetectService::Setup()
 {
     // 1. 连接所有rank
-    GetConnections();
-    
+    CHK_RET(GetConnections());
+
     // 2. 接收所有rank发来的localRankTable并整合为全局RankTable
-    GetRankTable();
-    
+    CHK_RET(GetRankTable());
+
     // 3. 将完整RankTable广播给所有rank
-    BroadcastRankTable();
+    CHK_RET(BroadcastRankTable());
+    return HCCL_SUCCESS;
 }
 
-void RankInfoDetectService::GetConnections()
+HcclResult RankInfoDetectService::GetConnections()
 {
     HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
 
@@ -58,9 +59,8 @@ void RankInfoDetectService::GetConnections()
     // 获取server端socket信息
     u32 hostPort = serverSocket_->GetListenPort();
     auto hccpHostSocketHandle = HostSocketHandleManager::GetInstance().Get(devPhyId_, hostIp_);
-    CHK_PRT_THROW(hccpHostSocketHandle == nullptr,
-        HCCL_ERROR("[RankInfoDetectService::%s] Get hccpHostSocketHandle fail.", __func__), 
-        InternalException, "get socket handle error");
+    CHK_PRT_RET(hccpHostSocketHandle == nullptr,
+        HCCL_ERROR("[RankInfoDetectService::%s] Get hccpHostSocketHandle fail.", __func__), HCCL_E_INTERNAL);
     std::string connSocketTag = RANK_INFO_DETECT_TAG + "_" + identifier_ + "_" + std::to_string(hostPort);
     SocketStatus status = SocketStatus::INVALID;
 
@@ -74,14 +74,16 @@ void RankInfoDetectService::GetConnections()
                     static_cast<long long>(timeout.count()),
                     expectedSocketNum + previousRankNum, previousRankNum)}));
             HCCL_ERROR("[RankInfoDetectService::%s] server get sockets timeout[%lld s]", __func__, timeout);
+            sleep(20);
             break;
         }
         std::shared_ptr<Socket> connSocket = std::make_shared<Socket>(
             hccpHostSocketHandle, hostIp_, hostPort, hostIp_, connSocketTag, SocketRole::SERVER, NicType::HOST_NIC_TYPE);
-        EXCEPTION_CATCH(status = connSocket->GetStatus(), 
+        SocketStatus prevStatus = status;
+        EXCEPTION_CATCH(status = connSocket->GetStatus(),
             {
                 // 非本端client首次连接异常，直接重试
-                if(status == SocketStatus::OK) {
+                if (prevStatus == SocketStatus::OK) {
                     status = SocketStatus::CONNECTING;
                 }
                 HCCL_ERROR("[RankInfoDetectService::%s] server get socket fail", __func__);
@@ -110,21 +112,22 @@ void RankInfoDetectService::GetConnections()
     }
 
     // 如果没有连接成功的rank则退出
-    CHK_PRT_THROW(connSockets_.size() == 0, HCCL_ERROR("[RankInfoDetectService::%s] no rank connection success.", __func__),
-        InternalException, "no rank connection success");
+    CHK_PRT_RET(connSockets_.size() == 0,
+        HCCL_ERROR("[RankInfoDetectService::%s] no rank connection success.", __func__), HCCL_E_INTERNAL);
 
     // 处理异常流程
     if (expectedSocketNum > 0) {
         // 将建立连接超时的client信息添加到failedAgentIdList_
-        FailedConnectionAgentIdString(expectedSocketNum);
+        CHK_RET(FailedConnectionAgentIdString(expectedSocketNum));
         DisplayConnectedRanks();
         HCCL_INFO("[RankInfoDetectService::%s] end, there exist non-connected ranks.", __func__);
     } else {
         HCCL_INFO("[RankInfoDetectService::%s] end, all agentId get connection socket success.", __func__);
     }
+    return HCCL_SUCCESS;
 }
 
-void RankInfoDetectService::GetRankTable()
+HcclResult RankInfoDetectService::GetRankTable()
 {
     HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
 
@@ -133,8 +136,8 @@ void RankInfoDetectService::GetRankTable()
     for (auto &iter : connSockets_) {
         vector<char> rankInfoMsg{};
         SocketAgent socketAgent(iter.second.get());
-        RecvRankInfoMsg(socketAgent, rankInfoMsg);
-        ParseRankTable(rankInfoMsg);
+        CHK_RET(RecvRankInfoMsg(socketAgent, rankInfoMsg));
+        CHK_RET(ParseRankTable(rankInfoMsg));
     }
 
     // 按照rankid排序
@@ -144,25 +147,28 @@ void RankInfoDetectService::GetRankTable()
     currentStep_++;
 
     HCCL_INFO("[RankInfoDetectService::%s] end.", __func__);
+    return HCCL_SUCCESS;
 }
 
-void RankInfoDetectService::BroadcastRankTable()
+HcclResult RankInfoDetectService::BroadcastRankTable()
 {
     HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
 
     // 广播全局ranktable
     std::shared_ptr<RankInfoDispather> dispatcher = std::make_shared<RankInfoDispather>(this);
-    dispatcher->BroadcastRankTable(connSockets_, rankTable_, failedAgentIdList_, currentStep_);
+    CHK_RET(dispatcher->BroadcastRankTable(connSockets_, rankTable_, failedAgentIdList_, currentStep_));
 
     HCCL_INFO("[RankInfoDetectService::%s] end.", __func__);
+    return HCCL_SUCCESS;
 }
 
-void RankInfoDetectService::Disconnect()
+HcclResult RankInfoDetectService::Disconnect()
 {
     for (auto iter = connSockets_.begin(); iter != connSockets_.end();) {
         iter->second.get()->Close();
         iter = connSockets_.erase(iter);
     }
+    return HCCL_SUCCESS;
 }
 
 bool RankInfoDetectService::RecvRemoteAgentId(SocketAgent &connSocketAgent, std::string &agentId)
@@ -198,26 +204,26 @@ bool RankInfoDetectService::RecvRemoteRankSize(SocketAgent &connSocketAgent, u32
 }
 
 // 接收客户端发送的字节流形式的rankinfo消息
-void RankInfoDetectService::RecvRankInfoMsg(SocketAgent &connSocketAgent, vector<char> &rankInfoMsg)
+HcclResult RankInfoDetectService::RecvRankInfoMsg(SocketAgent &connSocketAgent, vector<char> &rankInfoMsg)
 {
     HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
 
     u64 revMsgLen = 0;
     std::unique_ptr<HostBuffer> msg = std::make_unique<HostBuffer>(MAX_BUFFER_LEN);
     char *msgAddr = reinterpret_cast<char *>(msg->GetAddr());
-    CHK_PRT_THROW(!connSocketAgent.RecvMsg(msgAddr, revMsgLen), 
-        HCCL_ERROR("[RankInfoDetectService::%s] RecvMsg fail, revMsgLen[%llu]", __func__, revMsgLen), 
-        InvalidParamsException, "RecvMsg fail");
-    
+    CHK_PRT_RET(!connSocketAgent.RecvMsg(msgAddr, revMsgLen),
+        HCCL_ERROR("[RankInfoDetectService::%s] RecvMsg fail, revMsgLen[%llu]", __func__, revMsgLen), HCCL_E_TCP_TRANSFER);
+
     // 以vector<char>格式保存
     rankInfoMsg.resize(revMsgLen);
     rankInfoMsg.assign(msgAddr, msgAddr + revMsgLen);
 
     HCCL_INFO("[RankInfoDetectService::%s] end.", __func__);
+    return HCCL_SUCCESS;
 }
 
 // 解析接收到的rank table信息
-void RankInfoDetectService::ParseRankTable(vector<char> &rankInfoMsg)
+HcclResult RankInfoDetectService::ParseRankTable(vector<char> &rankInfoMsg)
 {
     HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
 
@@ -233,14 +239,15 @@ void RankInfoDetectService::ParseRankTable(vector<char> &rankInfoMsg)
     binStream >> receivedStep;
 
     // 校验step是否匹配
-    CHK_PRT_THROW(receivedStep != currentStep_,
+    CHK_PRT_RET(receivedStep != currentStep_,
         HCCL_ERROR("[RankInfoDetectService::%s] Step mismatch: received %u, expected %u", __func__, receivedStep, currentStep_),
-        InvalidParamsException, "Step mismatch");
+        HCCL_E_PARA);
 
     // 添加到rankTable_
     rankTable_.UpdateRankTable(localRankInfo);
 
     HCCL_INFO("[RankInfoDetectService::%s] end.", __func__);
+    return HCCL_SUCCESS;
 }
 
 bool RankIdCompare(const NewRankInfo &i, const NewRankInfo &j)
@@ -253,17 +260,17 @@ void RankInfoDetectService::SortRankTable()
     std::sort(rankTable_.ranks.begin(), rankTable_.ranks.end(), RankIdCompare);
 }
 
-void RankInfoDetectService::FailedConnectionAgentIdString(u32 rankSize)
+HcclResult RankInfoDetectService::FailedConnectionAgentIdString(u32 rankSize)
 {
     HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
 
     std::vector<bool> connectedRank(rankSize, false);
     for (auto it : connSockets_) {
         u32 rankid = 0;
-        CHK_PRT_RET_NULL(SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid),
-            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str()));
-        CHK_PRT_RET_NULL(rankid >= rankSize,
-            HCCL_ERROR("[RankInfoDetectService::%s] invalid rank id[%u], rankSize[%u].", __func__, rankid, rankSize));
+        CHK_PRT_RET(SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid),
+            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str()), HCCL_E_PARA);
+        CHK_PRT_RET(rankid >= rankSize,
+            HCCL_ERROR("[RankInfoDetectService::%s] invalid rank id[%u], rankSize[%u].", __func__, rankid, rankSize), HCCL_E_PARA);
         connectedRank[rankid] = true;
     }
 
@@ -274,6 +281,7 @@ void RankInfoDetectService::FailedConnectionAgentIdString(u32 rankSize)
     }
 
     HCCL_INFO("[RankInfoDetectService::%s] end.", __func__);
+    return HCCL_SUCCESS;
 }
 
 // 校验相关方法
@@ -364,10 +372,14 @@ void RankInfoDetectService::DisplayConnectingStatus(u32 totalSockets, u32 waitSo
     std::vector<bool> rankinfos(totalSockets, false);
     for (auto it : connSockets_) {  // 建立映射
         u32 rankid = 0;
-        CHK_PRT_RET_NULL(SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid),
-            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str()));
-        CHK_PRT_RET_NULL(rankid >= totalSockets,
-            HCCL_ERROR("[RankInfoDetectService::%s] invalid rankid[%u], rankSize[%u].", __func__, rankid, totalSockets));
+        if (SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid)) {
+            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str());
+            return;
+        }
+        if (rankid >= totalSockets) {
+            HCCL_ERROR("[RankInfoDetectService::%s] invalid rankid[%u], rankSize[%u].", __func__, rankid, totalSockets);
+            return;
+        }
         rankinfos[rankid] = true;
     }
 
@@ -398,15 +410,18 @@ void RankInfoDetectService::DisplayConnectingStatus(u32 totalSockets, u32 waitSo
     HCCL_INFO("[RankInfoDetectService::%s] %s", __func__, infoStr.c_str());
 }
 
-void RankInfoDetectService::TearDown()
+HcclResult RankInfoDetectService::TearDown()
 {
     HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
 
-    CHK_PRT_RET_NULL(!serverSocket_,
-        HCCL_INFO("[RankInfoDetectService::%s] serverSocket is null", __func__));
+    if (!serverSocket_) {
+        HCCL_INFO("[RankInfoDetectService::%s] serverSocket is null", __func__);
+        return HCCL_SUCCESS;
+    }
 
     // close socket
-    Disconnect();
+    CHK_PRT_CONT(Disconnect() != HCCL_SUCCESS,
+        HCCL_WARNING("[RankInfoDetectService::%s] Disconnect fail.", __func__));
 
     // 如果白名单使能则删除白名单
     if (!EnvConfig::GetInstance().GetHostNicConfig().GetWhitelistDisable()) {
@@ -432,11 +447,12 @@ void RankInfoDetectService::TearDown()
     HccpPeerManager::GetInstance().DeInit(deviceLogicId);
 
     HCCL_INFO("[RankInfoDetectService::%s] end.", __func__);
+    return HCCL_SUCCESS;
 }
 
 RankInfoDetectService::~RankInfoDetectService()
 {
-    DECTOR_TRY_CATCH("RankInfoDetectService", TearDown());
+    (void)TearDown();
 }
 
 }  // namespace Hccl
