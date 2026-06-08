@@ -10,10 +10,11 @@
 
 #include "task_service.h"
 #include <algorithm>
-#include "acl/acl_rt.h"
-#include "log.h"
 #include <thread>
 #include <chrono>
+#include "acl/acl_rt.h"
+#include "log.h"
+#include "dpu_kernel_entrance.h"
 
 namespace Hccl {
 constexpr uint32_t CTRL_HDR_FLAG_LENGTH    = 1;
@@ -28,8 +29,8 @@ constexpr uint8_t  TASK_TERMINATE          = 2;
 constexpr uint8_t  TASK_TERMINATE_RESPONSE = 3;
 constexpr uint8_t  MEMORY_DEVIDE           = 2;
 
-TaskService::TaskService(void *deviceMem, int32_t deviceMemSize, void *hostMem, int32_t hostMemSize)
-    : npu2dpuMem_(deviceMem), shmemSize_(deviceMemSize / MEMORY_DEVIDE), hostMem_(hostMem), hostMemSize_(hostMemSize)
+TaskService::TaskService(void *deviceMem, int32_t deviceMemSize, void *hostMem, int32_t hostMemSize, std::string commId)
+    : npu2dpuMem_(deviceMem), shmemSize_(deviceMemSize / MEMORY_DEVIDE), hostMem_(hostMem), hostMemSize_(hostMemSize), commId_(commId)
 {
     int32_t controlSize = sizeof(uint8_t) + sizeof(char) * TASKTYPE_ADDR_LENGTH + sizeof(uint32_t) + CTRL_HDR_DATA_SIZE_LEN;
     if (shmemSize_ < controlSize) {
@@ -136,6 +137,7 @@ HcclResult TaskService::ExecuteTask(uint8_t *ctrlHdr, uint64_t hdrLen, uint8_t *
 
     // copy data
     uint64_t dataLen = *(size_t *)(ctrlHdr + CTRL_HDR_FLAG_LENGTH + TASKTYPE_ADDR_LENGTH + CTRL_HDR_MSG_ID_LEN);
+    HCCL_INFO("TaskService::ExecuteTask dataLen[%llu].", dataLen); // test
     if (dataLen > static_cast<uint64_t>(leftSize_) || dataLen > static_cast<uint64_t>(hostMemSize_)) {
         HCCL_ERROR("[TaskService::%s] dataLen[%llu] larger than leftSize[%d] or hostMemSize[%d]", __func__, dataLen,
             leftSize_, hostMemSize_);
@@ -143,21 +145,22 @@ HcclResult TaskService::ExecuteTask(uint8_t *ctrlHdr, uint64_t hdrLen, uint8_t *
     }
     uint32_t ctrlHdrLen = CTRL_HDR_FLAG_LENGTH + TASKTYPE_ADDR_LENGTH + CTRL_HDR_MSG_ID_LEN + CTRL_HDR_DATA_SIZE_LEN;
     /* ctrlHdr提前从deviceMem copy一定长度，如果长度够，直接从ctrlHdr copy，减少一次aclmemcpy耗时 */
+    uint8_t *dataPtr = nullptr;
     if (hdrLen < ctrlHdrLen + dataLen) {
-        uint8_t *dataPtr = srcPtr + ctrlHdrLen;
-        errno_t ret     = memcpy_s(hostMem_, leftSize_, dataPtr, dataLen);
-        if (ret != EOK) {
-            HCCL_ERROR("control data memcpy failed: %d", ret);
-            return HCCL_E_INTERNAL;
-        }
+        dataPtr = srcPtr + ctrlHdrLen;
     } else {
-        uint8_t *dataPtr = ctrlHdr + ctrlHdrLen;
-        int ret = memcpy_s(hostMem_, leftSize_, dataPtr, dataLen);
-        if (ret != EOK) {
-            HCCL_ERROR("control data memcpy failed: %d", ret);
-            return HCCL_E_INTERNAL;
-        }
+        dataPtr = ctrlHdr + ctrlHdrLen;
     }
+    errno_t ret     = memcpy_s(hostMem_, leftSize_, dataPtr, dataLen);
+    if (ret != EOK) {
+        HCCL_ERROR("control data memcpy failed: %d", ret);
+        return HCCL_E_MEMORY;
+    }
+    // 把taskexception共享内存加到hostMem_后面
+    auto taskexpShmem = g_taskExpMemMap[commId_];
+    HCCL_INFO("TaskService::ExecuteTask taskexpShmem[0x%llx]", taskexpShmem); // test
+    memcpy_s(reinterpret_cast<uint8_t *>(hostMem_) + dataLen - sizeof(uint8_t *), sizeof(uint8_t *), &taskexpShmem, sizeof(uint8_t *));
+    HCCL_INFO("after cpy, hostMem_ + dataLen - sizeof(uint8_t *) is 0x%llx", *(reinterpret_cast<uint8_t *>(hostMem_) + dataLen - sizeof(uint8_t *)));
     if (itFunc->second(reinterpret_cast<uint64_t>(hostMem_), dataLen) != 0) {
         return HCCL_E_INTERNAL;
     }
