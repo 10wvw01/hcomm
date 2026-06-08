@@ -157,59 +157,6 @@ __attribute__((visibility("default"))) uint32_t RunAicpuNotifyWait(void *args)
     return HCCL_SUCCESS;
 }
 
-__attribute__((visibility("default"))) uint32_t HcclP2pLaunchNonGroupSynAicpuKernel(void *args)
-{
-    if (args == nullptr) {
-        HCCL_ERROR("HcclP2pLaunchNonGroupSynAicpuKernel args is null.");
-        return HCCL_E_PARA;
-    }
-
-    P2pAicpuKernelParam *param = reinterpret_cast<P2pAicpuKernelParam *>(args);
-    HCCL_INFO("[HcclP2pLaunchNonGroupSynAicpuKernel] waitThread[0x%llx], notifyIdx[%u], timeOut[%u]",
-        param->waitParam.thread, param->waitParam.notifyIdx, param->waitParam.timeOut);
-
-    int32_t ret = HcommThreadNotifyWaitOnThread(param->waitParam.thread, param->waitParam.notifyIdx,
-        param->waitParam.timeOut);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclP2pLaunchNonGroupSynAicpuKernel NotifyWait failed. ret[%d]", ret);
-        return ret;
-    }
-    HCCL_INFO("HcclP2pLaunchNonGroupSynAicpuKernel NotifyWait success.");
-
-    void *handle = HcclDlopen(param->funcInfo.kernelSo, RTLD_NOW);
-    if (handle == nullptr) {
-        HCCL_ERROR("HcclP2pLaunchNonGroupSynAicpuKernel dlopen %s failed.", param->funcInfo.kernelSo);
-        return HCCL_E_INTERNAL;
-    }
-
-    typedef unsigned int (*P2pKernelFunc)(void*, ThreadHandle);
-    P2pKernelFunc func = reinterpret_cast<P2pKernelFunc>(HcclDlsym(handle, param->funcInfo.kernelFuncName));
-    if (func == nullptr) {
-        HCCL_ERROR("HcclP2pLaunchNonGroupSynAicpuKernel dlsym %s failed.", param->funcInfo.kernelFuncName);
-        HcclDlclose(handle);
-        return HCCL_E_INTERNAL;
-    }
-
-    unsigned int funcRet = func(param->funcArgs, param->sendRecvStream);
-    HcclDlclose(handle);
-
-    if (funcRet != 0) {
-        HCCL_ERROR("HcclP2pLaunchNonGroupSynAicpuKernel func execute failed. ret[%u]", funcRet);
-        return HCCL_E_INTERNAL;
-    }
-    HCCL_INFO("HcclP2pLaunchNonGroupSynAicpuKernel func execute success.");
-
-    ret = HcommThreadNotifyRecordOnThread(param->recordParam.thread, param->recordParam.dstThread,
-        param->recordParam.dstNotifyIdx);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclP2pLaunchNonGroupSynAicpuKernel NotifyRecord failed. ret[%d]", ret);
-        return ret;
-    }
-    HCCL_INFO("HcclP2pLaunchNonGroupSynAicpuKernel NotifyRecord success.");
-
-    return HCCL_SUCCESS;
-}
-
 __attribute__((visibility("default"))) uint32_t HcclP2pLaunchGroupAicpuKernel(void *args)
 {
     if (args == nullptr) {
