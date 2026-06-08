@@ -2229,9 +2229,9 @@ RequestHandle RaUbGetTpInfoAsync(const RdmaHandle rdmaHandle, const RaUbGetTpInf
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
-    cfg.flag.bs.rtp = tpProtocol == TpProtocol::TP ? 1 : 0;
+    cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
-    cfg.flag.bs.uboe = tpProtocol == TpProtocol::UBOE ? 1 : 0;
+    cfg.flag.bs.uboe = (tpProtocol == TpProtocol::UBOE || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.transMode = TransportModeT::CONN_RM; // 当前只使用RM Jetty
     cfg.localEid = IpAddressToHccpEid(locAddr);
     HCCL_INFO("RaUbGetTpInfoAsync cfg.localEid=%s", HccpEidDesc(cfg.localEid).c_str());
@@ -2265,7 +2265,7 @@ void RaUbGetTpInfo(const RdmaHandle rdmaHandle, const RaUbGetTpInfoParam &param,
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
-    cfg.flag.bs.rtp = tpProtocol == TpProtocol::TP ? 1 : 0;
+    cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
     cfg.transMode = TransportModeT::CONN_RM; // 当前只使用RM Jetty
     cfg.localEid = IpAddressToHccpEid(locAddr);
