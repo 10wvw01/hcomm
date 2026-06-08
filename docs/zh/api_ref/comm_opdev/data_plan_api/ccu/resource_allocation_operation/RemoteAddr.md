@@ -17,7 +17,7 @@
 `ccu::RemoteAddr`是CCU kernel内对端HBM地址的C++包装类，是"地址（`Address`）+ token（`Variable`）"的复合对象，结构与[LocalAddr](LocalAddr.md)镜像。
 
 - **构造即分配**：默认构造函数一次性申请1个GSA（用于`addr`）和1个XN（用于`token`）。
-- **析构不释放**：析构函数不释放硬件资源，资源在`HcommCcuKernelRegisterEnd`阶段统一回收。
+- **析构不释放**：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源由 CCU 实例资源包（`CcuResPack`）统一管理，随实例生命周期回收。
 
 `RemoteAddr`专供跨rank读写（`Read`/`Write`/`ReadReduce`/`WriteReduce`）使用，承载**对端rank**目标内存的物理地址与安全token。`addr`和`token`必须来自对端rank，不可与本端的`LocalAddr`字段混用。
 
@@ -41,9 +41,12 @@ public:
 
 | 构造形式 | 说明 |
 | --- | --- |
-| `RemoteAddr ra;` | 一次性申请1个GSA和1个XN，回填`ra.handle`/`ra.addr.handle`/`ra.token.handle`三个句柄。 |
+| `RemoteAddr ra;` | 一次性申请1个GSA和1个XN**虚拟句柄**，回填`ra.handle`/`ra.addr.handle`/`ra.token.handle`三个句柄。 |
 
-构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
+C++ 构造只申请虚拟句柄、恒成功；若 kernel 不在注册中（`GetCurrentKernel() == nullptr`），底层 C API 返回 `CCU_E_PTR`，`CCU_THROW_IF_FAILED` 抛出`AscendC::ccu::detail::CcuException`。GSA/XN 物理资源不足时，由 `HcommCcuKernelRegister` 阶段的 `AllocRes` 返回 `CCU_E_UNAVAIL`，**不是**在构造时抛出。
+
+> [!CAUTION]注意
+> `RemoteAddr` 类**有 copy / move 构造函数**，它们**只拷贝 `handle` / `addr.handle` / `token.handle` 三个字段、不申请新 GSA/XN**——`RemoteAddr r2 = r1;` 后 `r1` 和 `r2` 指向**同一组**寄存器。`operator=(const RemoteAddr&)` 则会执行 device 端寄存器赋值指令（语义与 `LocalAddr` 同），两者不对称，使用时需特别留意。
 
 ## 字段说明
 

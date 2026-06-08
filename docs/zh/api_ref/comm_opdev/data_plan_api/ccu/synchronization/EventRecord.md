@@ -33,7 +33,7 @@ CcuResult EventRecord(Event e, uint16_t mask = 1);
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| e | 输入 | 本地Event对象。`Event`类构造时自动申请CKE硬件资源，无需手动分配。 |
+| e | 输入 | 本地Event对象。`Event`类构造时申请 CKE 虚拟句柄（物理资源在 `HcommCcuKernelRegister` 阶段分配），无需手动分配。 |
 | mask | 输入 | 16位事件掩码，指定要置位的bit。默认值为`1`（即bit0）。同一个`Event`对象的不同bit相互独立，可承载多组配对。 |
 
 ## 返回值
@@ -43,12 +43,16 @@ CcuResult EventRecord(Event e, uint16_t mask = 1);
 | 返回值 | 说明 |
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
-| `CCU_E_PARA` | 参数错误。 |
+| `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
+| `CCU_E_NOT_FOUND` | 传入的`e`句柄未在当前kernel注册。 |
 | `CCU_E_NOT_SUPPORT` | 在LoopBlock内调用，不支持。 |
+
+> [!NOTE]说明
+> 本接口**不会**返回 `CCU_E_PARA`。
 
 ## 约束说明
 
-- 不可在LoopBlock内调用，将返回`CCU_E_NOT_SUPPORT`。LoopBlock会被硬件并行展开为N份，`EventRecord`语义在并行环境中不唯一。
+- 不可在LoopBlock内调用，否则将返回`CCU_E_NOT_SUPPORT`。LoopBlock会被硬件并行展开为N份，`EventRecord`语义在并行环境中不唯一。
 - 每次`EventRecord`必须有对应的`EventWait`在其之后出现，否则等待侧将永久阻塞，导致硬件级死锁。
 - `mask`指定的bit与`EventWait`的`mask`必须一致，否则`EventWait`永远等不到信号。
 

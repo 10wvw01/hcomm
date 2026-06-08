@@ -40,7 +40,11 @@ CcuResult EventWait(Event e, uint16_t mask = 1);
 | 返回值 | 说明 |
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
-| `CCU_E_PARA` | 参数错误。 |
+| `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
+| `CCU_E_NOT_FOUND` | 传入的`e`句柄未在当前kernel注册。 |
+
+> [!NOTE]说明
+> 本接口**不会**返回 `CCU_E_PARA`，且可在 LoopBlock 内调用。
 
 ## 约束说明
 

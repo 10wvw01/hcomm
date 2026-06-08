@@ -44,7 +44,11 @@ CCU_IF(condExpr) {
 ## 约束说明
 
 - `CCU_ELSE`必须紧跟在`CCU_IF { body }`之后，不可独立出现，不可出现在其他位置。
-- `CCU_IF { body } CCU_ELSE { else-body }`之间不允许插入其他CCU API调用，否则`CCU_ELSE`无法与`CCU_IF`配对，导致kernel注册失败。
+- `CCU_IF { body } CCU_ELSE { else-body }`之间不允许插入其他CCU API调用。
+
+> [!CAUTION]注意
+> 中间一旦有任意 `Append` 行为（如插入数据搬运、同步等任何 CCU API），框架会自动调用 `FlushClosablePendingIfs` 提前闭合该 `CCU_IF`；随后到达的 `CCU_ELSE` 由 `_CcuIfStackPopForElse` 返回 `nullptr`，**其 body 会被静默跳过、注册仍然成功**，属于**静默失败**，运行期不会有任何错误返回值，**极难调试**。务必保持 `CCU_IF { ... } CCU_ELSE { ... }` 之间无任何 CCU API 调用。
+
 - 不支持`else if`写法，如需多分支可嵌套`CCU_IF`：
 
 ```cpp

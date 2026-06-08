@@ -17,7 +17,7 @@
 `ccu::LocalAddr`是CCU kernel内本端HBM地址的C++包装类，是"地址（`Address`）+ token（`Variable`）"的复合对象。
 
 - **构造即分配**：默认构造函数一次性申请1个GSA（用于`addr`）和1个XN（用于`token`）。
-- **析构不释放**：析构函数不释放硬件资源，资源在`HcommCcuKernelRegisterEnd`阶段统一回收。
+- **析构不释放**：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源由 CCU 实例资源包（`CcuResPack`）统一管理，随实例生命周期回收。
 
 CCU硬件**不接受**进程虚拟地址，访问HBM必须使用由`HcommCcuGetMemToken`（host端调用）换算后的token。`LocalAddr`的`addr`字段存储物理地址（或token化后的VA），`token`字段存储配套的安全token值。
 
@@ -41,9 +41,12 @@ public:
 
 | 构造形式 | 说明 |
 | --- | --- |
-| `LocalAddr la;` | 一次性申请1个GSA和1个XN，回填`la.handle`/`la.addr.handle`/`la.token.handle`三个句柄。 |
+| `LocalAddr la;` | 一次性申请1个GSA和1个XN**虚拟句柄**，回填`la.handle`/`la.addr.handle`/`la.token.handle`三个句柄。 |
 
-构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
+C++ 构造只申请虚拟句柄、恒成功；若 kernel 不在注册中（`GetCurrentKernel() == nullptr`），底层 C API 返回 `CCU_E_PTR`，`CCU_THROW_IF_FAILED` 抛出`AscendC::ccu::detail::CcuException`。GSA/XN 物理资源不足时，由 `HcommCcuKernelRegister` 阶段的 `AllocRes` 返回 `CCU_E_UNAVAIL`，**不是**在构造时抛出。
+
+> [!CAUTION]注意
+> `LocalAddr` 类**有 copy / move 构造函数**，它们**只拷贝 `handle` / `addr.handle` / `token.handle` 三个字段、不申请新 GSA/XN**——`LocalAddr l2 = l1;` 后 `l1` 和 `l2` 指向**同一组**寄存器。但 `operator=(const LocalAddr& other)`（赋值，不是构造）**不是** handle 拷贝：它会执行 `this->addr = other.addr; this->token = other.token;`，即发出**两条 device 端寄存器赋值指令**（参见 `Address::operator=` / `Variable::operator=`），操作的是两组独立寄存器之间的值搬移。两者语义不对称，使用时需特别留意。
 
 ## 字段说明
 

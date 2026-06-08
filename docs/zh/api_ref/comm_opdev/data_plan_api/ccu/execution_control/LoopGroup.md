@@ -47,7 +47,7 @@ public:
 | --- | --- | --- |
 | loopGroupCfg | 输入 | LoopGroup配置，类型为`CcuLoopGroupConfig`，字段含义见下表。 |
 | maxLoopNum | 输入 | 本Group最多容纳的Loop数量，框架据此预留LoopEngine资源池容量。 |
-| loops | 输入 | 要加入本Group的`ccu::Loop`对象列表。列表中每个Loop会在ctor内自动被注册到Group。 |
+| loops | 输入 | 要加入本Group的`ccu::Loop`对象列表。列表中每个Loop会在`LoopGroup`构造函数内自动被注册到Group。 |
 
 ### 构造方式2：var-based
 
@@ -72,12 +72,14 @@ config-based构造使用的参数结构，字段如下：
 
 ## 异常
 
-`ccu::LoopGroup`构造失败时抛出`ccu::CcuException`（包含`CcuResult`错误码）。常见原因：
+`ccu::LoopGroup`构造失败时抛出`AscendC::ccu::detail::CcuException`（包含`CcuResult`错误码）。常见原因：
 
 | 原因 | 错误码 |
 | --- | --- |
-| var-based Loop的运行期配置Variable为空 | `CCU_E_PARA` |
-| 硬件资源不足等 | `CCU_E_UNAVAIL`等 |
+| `maxLoopNum == 0`（`EnsureLoopEnginePool` 拒绝） | `CCU_E_PARA` |
+| var-based Loop 的运行期配置 Variable 为空 | `CCU_E_PARA` |
+| **LoopEngine 池容量耗尽**（`loopIdx >= loopEnginePool.size()`，即 `loops.size()` 实际超过 `maxLoopNum`） | `CCU_E_PARA`（注意**不是** `CCU_E_UNAVAIL`） |
+| 物理资源（XN/GSA/CKE/MS 等）不足 | `CCU_E_UNAVAIL` 等 |
 
 ## 约束说明
 
@@ -85,7 +87,8 @@ config-based构造使用的参数结构，字段如下：
 - `loops`列表中的`ccu::Loop`对象必须已在`ccu::LoopGroup`构造前完成构造（即body已记录）。
 - 同一个`ccu::Loop`对象不应被加入多个`ccu::LoopGroup`。
 - Group内各Loop的body约束与独立`ccu::Loop`相同（参见[Loop](Loop.md)的约束说明）。
-- `maxLoopNum`声明的容量应与`loops`列表实际大小匹配；声明偏小可能导致资源不足。
+- `maxLoopNum` 必须 **大于 0**（为 0 时 `EnsureLoopEnginePool` 返回 `CCU_E_PARA`，构造直接失败）。
+- `maxLoopNum` 应 ≥ `loops` 列表实际大小（即真正会 AddLoop 的次数，含展开复用）；偏小会让后续 `AddLoop` 触发 "loopEngine pool exhausted" 错误，返回 `CCU_E_PARA`。
 
 ## 调用示例
 

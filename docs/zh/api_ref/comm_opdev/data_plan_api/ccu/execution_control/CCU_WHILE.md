@@ -45,7 +45,7 @@ CCU_DO {
 
 ## 返回值
 
-`CCU_WHILE`为预处理器宏，本身不返回`CcuResult`；`condExpr`由合法的`ccu::Variable`产生时不会失败。
+`CCU_WHILE`为预处理器宏，本身不返回`CcuResult`。底层 `CcuWhileBegin`/`CcuDoWhileEnd` 可能因内部错误（如 label 重复、句柄无效）返回 `CCU_E_PARA`/`CCU_E_NOT_FOUND`，**宏不抛异常、不阻断注册**：宏内部用 `uid##_rc == CCU_SUCCESS` 控住 body，失败时 body **静默跳过**，注册仍然成功，属**静默失败**，调试时需留意。
 
 ## 约束说明
 

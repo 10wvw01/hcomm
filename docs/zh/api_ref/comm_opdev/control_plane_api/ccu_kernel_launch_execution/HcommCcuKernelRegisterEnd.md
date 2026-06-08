@@ -41,7 +41,11 @@ CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle);
 
 ## 约束说明
 
-- 必须在[HcommCcuKernelRegisterStart](HcommCcuKernelRegisterStart.md)和至少一次[HcommCcuKernelRegister](HcommCcuKernelRegister.md)之后调用，且必须先于[HcommCcuKernelLaunch](HcommCcuKernelLaunch.md)。
+- 应在[HcommCcuKernelRegisterStart](HcommCcuKernelRegisterStart.md)和至少一次[HcommCcuKernelRegister](HcommCcuKernelRegister.md)之后调用，且应先于[HcommCcuKernelLaunch](HcommCcuKernelLaunch.md)。
+
+> [!NOTE]说明
+> 当前实现**不强制校验**调用顺序：未先调用`HcommCcuKernelRegisterStart`/`HcommCcuKernelRegister`就调用本接口，不会返回错误，而是对"空的待翻译Kernel集合"执行翻译并返回`CCU_SUCCESS`（**静默成功**，但本轮不会产生任何可启动的Kernel）。请调用方自行保证上述顺序。
+
 - 本接口调用成功后，本轮注册的Kernel即可独立启动。若需注册新一轮Kernel，须重新调用[HcommCcuKernelRegisterStart](HcommCcuKernelRegisterStart.md)开始新一轮流程。
 - 本接口只能在主机侧调用，不能在Kernel函数体内调用。
 

@@ -44,7 +44,7 @@ CcuResult LocalCopy(LocalAddr dst, CcuBuffer src, Variable len, Event event, uin
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| dst | 输入 | 目标地址。重载1/3为`LocalAddr`（本端HBM地址与token的复合对象）；重载2为`CcuBuffer`（本端MS Buffer切片对象，单片最大4096字节）。 |
+| dst | 输入/输出 | 目标地址（硬件搬运结果写入此处）。重载1/3为`LocalAddr`（本端HBM地址与token的复合对象）；重载2为`CcuBuffer`（本端MS Buffer切片对象，单片最大4096字节）。 |
 | src | 输入 | 源地址。重载1/2为`LocalAddr`；重载3为`CcuBuffer`。 |
 | len | 输入 | 拷贝字节数，类型为`Variable`（运行期可变长度）。涉及`CcuBuffer`时不可超过4096字节。 |
 | event | 输入 | 完成事件对象。硬件搬运完成时自动置位`event[mask]`，下游调用`EventWait(event, mask)`等待。 |
@@ -57,12 +57,16 @@ CcuResult LocalCopy(LocalAddr dst, CcuBuffer src, Variable len, Event event, uin
 | 返回值 | 说明 |
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
-| `CCU_E_PARA` | 参数错误。 |
+| `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
+| `CCU_E_NOT_FOUND` | 传入的`dst`/`src`/`len`/`event`句柄未在当前kernel注册。 |
+
+> [!NOTE]说明
+> 本接口**不会**返回 `CCU_E_PARA`。`len` 超过 `CcuBuffer` 单片 4096 字节时，调用现场不拦截（详见"约束说明"），但运行期行为未定义。
 
 ## 约束说明
 
 - `dst`与`src`的内存区间不可重叠，重叠时行为未定义。
-- 涉及`CcuBuffer`时（重载2/3），`len`不可超过`CcuBuffer`单片大小（4096字节）。
+- 涉及`CcuBuffer`时（重载2/3），`len`不可超过`CcuBuffer`单片大小（4096字节）；**API 层不强制校验**该上限，由调用方自行保证，超出会导致运行期硬件行为未定义。
 - 本接口为异步操作，须通过`EventWait(event, mask)`等待搬运完成后再访问目标内存。
 
 ## 调用示例

@@ -44,18 +44,20 @@ CcuResult EventRecord(const char *notifyTag, uint16_t mask = 1);
 | 返回值 | 说明 |
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
-| `CCU_E_PTR` | `notifyTag`为空指针。 |
+| `CCU_E_PTR` | `notifyTag`为空指针，或当前不存在处于注册中的kernel。 |
 | `CCU_E_NOT_SUPPORT` | 在LoopBlock内调用，不支持。 |
 
 ## 约束说明
 
-- 不可在LoopBlock内调用，将返回`CCU_E_NOT_SUPPORT`。LoopBlock会被硬件并行展开为N份，notify记录语义在并行环境中不唯一。
+- 不可在LoopBlock内调用，否则将返回`CCU_E_NOT_SUPPORT`。LoopBlock会被硬件并行展开为N份，notify记录语义在并行环境中不唯一。
 - `notifyTag`必须在kernel注册期间保持有效，应使用字符串字面量（如`"phase1_done"`）或kernel内的`static char[]`，禁止使用栈上临时`char[]`。
 - 生产侧`LocalNotifyRecord`与消费侧`LocalNotifyWait`必须使用完全相同的`notifyTag`字符串内容进行配对。
 - 同一tag可承载多组配对，由`mask`的不同bit区分；等待侧`mask`必须与此处一致。
-- `LocalNotifyRecord`调用前必须有对应的`LocalNotifyWait`在其之后出现，否则等待侧将永久阻塞，导致硬件级死锁。
+- `LocalNotifyRecord`与对应的`LocalNotifyWait`必须成对出现，且`LocalNotifyWait`位于`LocalNotifyRecord`的后序位置。任何无配对的`LocalNotifyWait`将永久阻塞，导致硬件级死锁。
 
 ## 调用示例
+
+> 下面示例中调用的`EventRecord("phase1_done", 0x1)`即本文档所述的`LocalNotifyRecord`——在C++层它与[EventRecord](EventRecord.md)（`Event`对象重载）共用同一函数名，通过入参类型（`const char *` vs `Event`）区分。
 
 ```cpp
 using namespace AscendC::ccu;
@@ -65,7 +67,7 @@ using namespace AscendC::ccu;
 CcuResult PhaseProducerKernel(CcuKernelArg arg) {
     // ... 执行阶段1操作 ...
 
-    // 通知同die内的core 1，阶段1已完成
+    // 通知同die内的core 1，阶段1已完成（即LocalNotifyRecord语义）
     EventRecord("phase1_done", 0x1);
     return CCU_SUCCESS;
 }

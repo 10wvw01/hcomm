@@ -69,13 +69,16 @@ CcuResult Store(Variable addrVar, Array<Variable>& vArr, uint32_t num);
 | 返回值 | 说明 |
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
-| `CCU_E_PARA` | 参数错误，包括`num`为0。 |
+| `CCU_E_PARA` | 参数错误：`num` 为 0；或 `num>1` 时 `vArr` 元素物理不连续（`CheckContinuousVariables` 调用现场即返回该错误）。 |
+| `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
+| `CCU_E_NOT_FOUND` | 传入的 `v`/`vArr` 句柄（或 `vArr[1..num-1]` 的相邻句柄）未在当前 kernel 注册；或 `num` 大于 `vArr` 实际长度时访问到不存在的相邻句柄。 |
 
 ## 约束说明
 
 - `addr`须为CCU可访问的物理地址或经token化的VA，直接传入未经token化的进程虚拟地址将触发驱动错误。
 - `num`须大于0，传入0返回`CCU_E_PARA`。
-- `num>1`时（重载2/4），`vArr`须指向物理连续的Variable数组，必须通过`ccu::Array<Variable>`申请。单独声明多个`Variable`对象不保证物理连续，传入`num>1`将导致kernel注册失败。
+- `num>1`时（重载2/4），`vArr`须指向物理连续的 Variable 数组，必须通过`ccu::Array<Variable>`申请。单独声明多个 `Variable` 对象不保证物理连续，违反时 `CheckContinuousVariables` 在 `Store(...)` **调用现场**即返回 `CCU_E_PARA`（不是"注册失败"那个时机）。
+- `num` 必须 ≤ `vArr` 实际长度。**调用现场不校验 `num <= vArr.size()`**：内部按 `vArr[0].handle + i`（i 从 1 到 num-1）递增查找相邻句柄，`num` 越界会查到不在 `vArr` 中的句柄或返回 `CCU_E_NOT_FOUND`。
 - `addrVar`（重载3/4）在调用本接口前须已被赋予有效地址值（通过`LoadArg`、立即数赋值或算术运算）。
 - 立即数地址（重载1/2）在注册阶段确定，运行期不可变；需运行期动态地址时使用重载3/4。
 
@@ -84,7 +87,7 @@ CcuResult Store(Variable addrVar, Array<Variable>& vArr, uint32_t num);
 ```cpp
 using namespace AscendC::ccu;
 
-// 场景1：将1个Variable存储到立即数地址（通路②）
+// 场景1：将1个Variable存储到立即数地址（重载1）
 CcuResult MyKernel(CcuKernelArg arg) {
     Variable result;
     // ... 对result进行计算 ...
@@ -92,7 +95,7 @@ CcuResult MyKernel(CcuKernelArg arg) {
     return CCU_SUCCESS;
 }
 
-// 场景2：将4个Variable批量存储到立即数地址（通路②，num>1）
+// 场景2：将4个Variable批量存储到立即数地址（重载2，num>1）
 CcuResult MyKernel2(CcuKernelArg arg) {
     Array<Variable> vArr(4);    // 4个物理连续Variable
     // ... 对vArr进行计算 ...
@@ -100,7 +103,7 @@ CcuResult MyKernel2(CcuKernelArg arg) {
     return CCU_SUCCESS;
 }
 
-// 场景3：将Variable存储到由Variable指定的地址（通路③）
+// 场景3：将Variable存储到由Variable指定的地址（重载3）
 CcuResult MyKernel3(CcuKernelArg arg) {
     Variable dstAddr, result;
     LoadArg(dstAddr, 0);    // host传入目标地址

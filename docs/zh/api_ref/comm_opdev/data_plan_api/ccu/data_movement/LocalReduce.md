@@ -19,7 +19,7 @@
 | 重载 | 数据通路 | 归约方式 |
 | --- | --- | --- |
 | 重载1 | 本端HBM（`src`）→本端HBM（`dst`） | `dst = reduce(dst, src, opType)`，输入输出类型相同 |
-| 重载2 | N个本端MS Buffer→`buffers[0]` | 树形归约，支持输入与输出使用不同数据类型 |
+| 重载2 | N 个本端 MS Buffer → `buffers[0]`（**单条硬件 reduce 微码**，2 ≤ N ≤ 8） | `buffers[0] = reduce(buffers[0..N-1], opType)`，硬件一次性归约 N 路 MS 到 `buffers[0]`（**不是软件多步两两归约**）。**仅当低精度输入（`INT8`/`HIF8`/`FP8E4M3`/`FP8E5M2`）+ `SUM` 算子时**允许升精度输出（`FP16`/`BFP16`/`FP32`），此时 `buffers` 数组须按膨胀比例额外预留容纳输出的 MS（详见 `buffers` / `outputDataType` 参数说明）；其余场景输入输出类型必须相同 |
 
 > [!NOTE]说明
 > 本接口为异步接口，调用后须通过`EventWait(event, mask)`等待归约完成，否则目标内存数据不确定。归约为原地操作，调用前`dst`（重载1）或`buffers[0]`（重载2）须已写入有效初值（如0或负无穷）。
@@ -33,7 +33,7 @@ namespace ccu {
 CcuResult LocalReduce(LocalAddr dst, LocalAddr src, Variable len,
                       HcclDataType dataType, HcclReduceOp opType,
                       Event event, uint16_t mask = 1);
-// 重载2：N个本端MS Buffer树形归约到buffers[0]
+// 重载2：N 个本端 MS Buffer 归约到 buffers[0]（单条硬件 reduce 微码，2 ≤ count ≤ 8）
 CcuResult LocalReduce(CcuBuffer* buffers, uint32_t count,
                       HcclDataType dataType, HcclDataType outputDataType,
                       HcclReduceOp opType,
@@ -51,8 +51,8 @@ CcuResult LocalReduce(CcuBuffer* buffers, uint32_t count,
 | dst | 输入/输出 | 目标HBM地址（`LocalAddr`）。调用前须写入有效初值；硬件完成后更新为归约结果。 |
 | src | 输入 | 源HBM地址（`LocalAddr`）。 |
 | len | 输入 | 操作字节数，类型为`Variable`（运行期可变长度）。 |
-| dataType | 输入 | 数据类型，取值见`HcclDataType`枚举。支持`HCCL_DATA_TYPE_INT8/INT16/INT32/INT64/UINT8/UINT16/UINT32/UINT64/FP16/FP32/FP64/BFP16`等。 |
-| opType | 输入 | 归约算子，取值见`HcclReduceOp`枚举：`HCCL_REDUCE_SUM`（求和）、`HCCL_REDUCE_PROD`（乘积）、`HCCL_REDUCE_MAX`（最大值）、`HCCL_REDUCE_MIN`（最小值）。 |
+| dataType | 输入 | 数据类型，取值见`HcclDataType`枚举。**仅支持以下 9 种**：`HCCL_DATA_TYPE_INT8`、`INT16`、`INT32`、`UINT8`、`UINT16`、`UINT32`、`FP16`、`FP32`、`BFP16`；其他取值（如`INT64`/`UINT64`/`FP64`/`INT128`/`HIF8`/`FP8E4M3`/`FP8E5M2`/`FP8E8M0`等）会被运行时拒绝并抛出`CcuApiException`。 |
+| opType | 输入 | 归约算子，取值见`HcclReduceOp`枚举。**仅支持**`HCCL_REDUCE_SUM`（求和）、`HCCL_REDUCE_MAX`（最大值）、`HCCL_REDUCE_MIN`（最小值）；`HCCL_REDUCE_PROD`**不支持**，传入会被运行时拒绝并抛出`CcuApiException`。 |
 | event | 输入 | 完成事件对象。硬件归约完成时自动置位`event[mask]`。 |
 | mask | 输入 | 16位事件掩码。默认值为`1`（即bit0）。 |
 
@@ -60,11 +60,11 @@ CcuResult LocalReduce(CcuBuffer* buffers, uint32_t count,
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| buffers | 输入/输出 | MS Buffer数组首地址（`CcuBuffer*`），不可为`nullptr`。推荐通过`ccu::Array<CcuBuffer>`申请以保证物理连续。`buffers[0]`为归约结果的输出位置，调用前须写入有效初值。 |
-| count | 输入 | Buffer数量，须大于0。 |
-| dataType | 输入 | 输入数据类型，取值同重载1`dataType`。 |
-| outputDataType | 输入 | 输出数据类型，取值同`dataType`。可与`dataType`不同（例如输入为`FP16`，输出为`FP32`）。 |
-| opType | 输入 | 归约算子，取值同重载1`opType`。 |
+| buffers | 输入/输出 | MS Buffer数组首地址（`CcuBuffer*`），不可为`nullptr`。推荐通过`ccu::Array<CcuBuffer>`申请以保证物理连续。`buffers[0]`为归约结果的输出位置，调用前须写入有效初值。**精度膨胀场景**（低精度输入 + SUM 升精度输出，如 INT8→FP32 时输出元素 4× 于输入）下，传入的 MS 数组须同时覆盖输入与膨胀后的输出占用（例如 2 路 INT8 输入升 FP32 输出时须预留 4 个 MS，而非 2 个）；预留不足会导致硬件读写越界、行为未定义。 |
+| count | 输入 | Buffer 数量。**硬件单条 reduce 指令支持的取值范围为 `[2, 8]`**（IR 层强制 `count ≤ 8`，超过抛 `CcuApiException`；微码 count 字段编码为「实际数 - 2」，故下限隐含为 2）。`count == 0` 会被 C API 直接拒绝并返回 `CCU_E_PARA`；`count == 1` 不会被 C API 拒绝但硬件行为未定义，单 Buffer 场景请用重载 1。`count` 须等于 `buffers` 数组实际长度。 |
+| dataType | 输入 | 输入数据类型，取值见`HcclDataType`枚举。**支持范围与`opType`相关**（不同于重载1）：<br/>- `opType=HCCL_REDUCE_SUM`：支持`INT8`/`UINT8`/`INT16`/`INT32`/`FP16`/`FP32`/`BFP16`/`HIF8`/`FP8E4M3`/`FP8E5M2`共10种；<br/>- `opType=HCCL_REDUCE_MAX`/`MIN`：支持`INT8`/`UINT8`/`INT16`/`INT32`/`FP16`/`FP32`/`BFP16`共7种（不含`HIF8`/`FP8*`）。<br/>其他取值会被运行时拒绝并抛出`CcuApiException`。 |
+| outputDataType | 输入 | 输出数据类型，取值见`HcclDataType`枚举。**与`dataType`必须满足下列约束**，否则接口返回`CCU_E_NOT_SUPPORT`：<br/>- `opType≠HCCL_REDUCE_SUM`时：必须等于`dataType`；<br/>- `opType=HCCL_REDUCE_SUM`且`dataType∈{INT8, HIF8, FP8E4M3, FP8E5M2}`（低精度输入）时：必须为`FP16`/`BFP16`/`FP32`之一（强制升精度）；<br/>- 其余`SUM`场景：必须等于`dataType`。 |
+| opType | 输入 | 归约算子，取值见`HcclReduceOp`枚举。**仅支持**`HCCL_REDUCE_SUM`、`HCCL_REDUCE_MAX`、`HCCL_REDUCE_MIN`；`HCCL_REDUCE_PROD`**不支持**，传入会被运行时拒绝并抛出`CcuApiException`。 |
 | len | 输入 | 每个Buffer参与归约的字节数，类型为`Variable`，不可超过单片大小（4096字节）。 |
 | event | 输入 | 完成事件对象。 |
 | mask | 输入 | 16位事件掩码。默认值为`1`（即bit0）。 |
@@ -77,12 +77,18 @@ CcuResult LocalReduce(CcuBuffer* buffers, uint32_t count,
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
 | `CCU_E_PARA` | 参数错误，包括`buffers`为`nullptr`或`count`为0。 |
+| `CCU_E_NOT_SUPPORT` | 仅重载2：`dataType`/`outputDataType`组合不满足升精度/同精度约束（详见`outputDataType`说明）。 |
+
+> [!NOTE]说明
+> 若`dataType`/`opType`取值不在白名单内（详见参数说明），运行时将抛出`CcuApiException`，**不会**通过返回值反馈。
 
 ## 约束说明
 
 - 归约为原地操作，调用前`dst`（重载1）或`buffers[0]`（重载2）须已写入有效初值，否则归约结果未定义。
 - 重载2的`buffers`须指向物理连续的`CcuBuffer`数组，推荐使用`ccu::Array<CcuBuffer>`申请。
-- 涉及`CcuBuffer`时（重载2），`len`不可超过`CcuBuffer`单片大小（4096字节）。
+- 重载2的`count`受**硬件单条 reduce 微码**约束：取值范围 `[2, 8]`；`count > 8` 时 IR 层抛 `CcuApiException`，`count == 0` 直接返回 `CCU_E_PARA`，`count == 1` 不被拒但硬件行为未定义（请改用重载 1）。
+- 重载2在**精度膨胀场景**（低精度输入 + SUM 升精度输出）下，`buffers` 须按膨胀比例额外预留 MS 以容纳膨胀后的输出，否则硬件读写越界、行为未定义。
+- 涉及`CcuBuffer`时（重载2），`len`不可超过`CcuBuffer`单片大小（4096字节）；**API 层不强制校验**该上限，由调用方自行保证，超出会导致运行期硬件行为未定义。
 - 本接口为异步操作，须通过`EventWait(event, mask)`等待归约完成后再读取结果。
 
 ## 调用示例
@@ -102,7 +108,8 @@ CcuResult MyKernel(CcuKernelArg arg) {
     return CCU_SUCCESS;
 }
 
-// 场景2：4个MS Buffer树形归约到buffers[0]，输入FP16输出FP32
+// 场景2：4 个 MS Buffer 归约到 buffers[0]，输入 INT8 升精度输出 FP32（合法的"输入≠输出"组合；
+//        INT8→FP32 = 4× 膨胀，故 buffers 数组按膨胀比例预留 MS 以容纳膨胀后的输出）
 CcuResult MyKernel2(CcuKernelArg arg) {
     Array<CcuBuffer> bufs(4);    // 4个物理连续Buffer
     Variable len;
@@ -110,7 +117,20 @@ CcuResult MyKernel2(CcuKernelArg arg) {
 
     // bufs[0]须预先写入初值
     LocalReduce(bufs.data(), 4,
-                HCCL_DATA_TYPE_FP16, HCCL_DATA_TYPE_FP32,
+                HCCL_DATA_TYPE_INT8, HCCL_DATA_TYPE_FP32,
+                HCCL_REDUCE_SUM, len, evt);
+    EventWait(evt);
+    return CCU_SUCCESS;
+}
+
+// 场景3：输入输出同类型的常规归约（FP16 SUM）
+CcuResult MyKernel3(CcuKernelArg arg) {
+    Array<CcuBuffer> bufs(4);
+    Variable len;
+    Event evt;
+
+    LocalReduce(bufs.data(), 4,
+                HCCL_DATA_TYPE_FP16, HCCL_DATA_TYPE_FP16,
                 HCCL_REDUCE_SUM, len, evt);
     EventWait(evt);
     return CCU_SUCCESS;

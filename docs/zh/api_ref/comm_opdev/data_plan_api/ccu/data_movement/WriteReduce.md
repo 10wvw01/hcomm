@@ -22,7 +22,7 @@
 <!-- -->
 
 > [!CAUTION]注意
-> 同一kernel内使用的所有`ChannelHandle`必须属于同一die。调用本接口时，框架会校验channel绑定的die与kernel当前die是否一致，不一致则返回`CCU_E_PARA`。
+> 同一kernel内使用的所有`ChannelHandle`必须属于同一die。**本接口调用现场不做 die 校验，因此不会因 die 不一致而失败**（调用现场仍可能因无注册中kernel返回 `CCU_E_PTR`、或句柄无效返回 `CCU_E_NOT_FOUND`，详见返回值表）；die 一致性在 `HcommCcuKernelRegister` 内 kernel 函数执行完后由 `SelectDie()` 统一校验（依据本 kernel 期间所有调用累积的 channel 集合），不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`，而**非**本接口的返回值。
 
 ## 函数原型
 
@@ -40,12 +40,12 @@ CcuResult WriteReduce(ChannelHandle ch, RemoteAddr remote, LocalAddr local,
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| ch | 输入 | 跨rank通道句柄（`ChannelHandle`）。channel绑定的die须与当前kernel die一致。 |
+| ch | 输入 | 跨rank通道句柄（`ChannelHandle`）。channel绑定的die须与本kernel内所有channel属于同一die（在`HcommCcuKernelRegister`内统一校验，详见上文 CAUTION）。 |
 | remote | 输入 | 对端HBM目标地址（`RemoteAddr`）。对端内存在调用前须已写入有效初值（由对端kernel负责写入）；硬件完成后该地址内容更新为归约结果。 |
 | local | 输入 | 本端HBM源地址（`LocalAddr`）。 |
 | len | 输入 | 操作字节数，类型为`Variable`（运行期可变长度）。 |
-| dataType | 输入 | 数据类型，取值见`HcclDataType`枚举。支持`HCCL_DATA_TYPE_INT8/INT16/INT32/INT64/UINT8/UINT16/UINT32/UINT64/FP16/FP32/FP64/BFP16`等。 |
-| opType | 输入 | 归约算子，取值见`HcclReduceOp`枚举：`HCCL_REDUCE_SUM`（求和）、`HCCL_REDUCE_PROD`（乘积）、`HCCL_REDUCE_MAX`（最大值）、`HCCL_REDUCE_MIN`（最小值）。 |
+| dataType | 输入 | 数据类型，取值见`HcclDataType`枚举。**仅支持以下 9 种**：`HCCL_DATA_TYPE_INT8`、`INT16`、`INT32`、`UINT8`、`UINT16`、`UINT32`、`FP16`、`FP32`、`BFP16`；其他取值（如`INT64`/`UINT64`/`FP64`/`INT128`/`HIF8`/`FP8E4M3`/`FP8E5M2`/`FP8E8M0`等）会被运行时拒绝并抛出`CcuApiException`。 |
+| opType | 输入 | 归约算子，取值见`HcclReduceOp`枚举。**仅支持**`HCCL_REDUCE_SUM`（求和）、`HCCL_REDUCE_MAX`（最大值）、`HCCL_REDUCE_MIN`（最小值）；`HCCL_REDUCE_PROD`**不支持**，传入会被运行时拒绝并抛出`CcuApiException`。 |
 | event | 输入 | 完成事件对象。硬件归约写完成时自动置位`event[mask]`，下游调用`EventWait(event, mask)`等待。 |
 | mask | 输入 | 16位事件掩码。默认值为`1`（即bit0）。 |
 
@@ -56,7 +56,11 @@ CcuResult WriteReduce(ChannelHandle ch, RemoteAddr remote, LocalAddr local,
 | 返回值 | 说明 |
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
-| `CCU_E_PARA` | 参数错误，包括channel的die与当前kernel die不一致。 |
+| `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
+| `CCU_E_NOT_FOUND` | 传入的`remote`/`local`/`len`/`event`句柄未在当前kernel注册。 |
+
+> [!NOTE]说明
+> 本接口**不会**返回 `CCU_E_PARA`；channel die 不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`。若 `dataType`/`opType` 不在白名单内（见参数说明），运行时将抛出 `CcuApiException`。
 
 ## 约束说明
 

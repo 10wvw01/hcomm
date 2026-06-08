@@ -45,17 +45,21 @@ CcuResult LoadArg(Variable v, uint32_t argId);
 | 返回值 | 说明 |
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
-| `CCU_E_PARA` | 参数错误。 |
+| `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
+| `CCU_E_NOT_FOUND` | 传入的`v`句柄未在当前kernel注册。 |
+
+> [!NOTE]说明
+> 本接口**不会**返回 `CCU_E_PARA`。argId 相关的所有约束错误（重复、跳号、与 `argSize` 不匹配）都不在调用现场拦截，而是在 `HcommCcuKernelLaunch` 阶段由 `ValidateTaskArgs` 检查后返回 `CCU_E_INTERNAL`，详见下节"约束说明"。
 
 ## 约束说明
 
 > [!CAUTION]注意
-> 同一kernel内所有`LoadArg`调用使用的不同`argId`总数，必须与`HcommCcuKernelLaunch`的`argSize`参数严格相等，否则Launch时返回`CCU_E_INTERNAL`。
+> 同一kernel内所有 `LoadArg` 调用使用的不同 `argId` 总数，必须与 `HcommCcuKernelLaunch` 的 `argSize` 参数严格相等；且 `argId` 必须覆盖 `0..argSize-1` 全部值。两条都由 `ValidateTaskArgs` 在 Launch 阶段统一校验，违反时返回 `CCU_E_INTERNAL`。
 
-- 同一kernel内不同`LoadArg`调用的`argId`不可重复。
-- `argId`须从0连续编号（0、1、2、…），不可跳过或乱序。
-- `argSize`的单位是`uint64_t`元素个数，而非字节数。例如有3个`LoadArg`调用（argId为0、1、2），则`HcommCcuKernelLaunch`的`argSize`须传`3`，`taskArgs`须有至少3个元素。
-- 注册期通过立即数（`v = 1024;`）或HBM地址（`Load`接口）赋值的Variable，不可再对其调用`LoadArg`。同一Variable的值只由最后一次赋值决定。
+- `argId` 须从 0 连续编号（0、1、2、…），不可跳过或乱序——Launch 阶段强校验。
+- 同一 kernel 内不同 `LoadArg` 调用的 `argId` **不可重复**——**LoadArg 调用现场不拦截**（`loadArgUsedSet_.insert` 静默吞重复），但重复会导致 `loadArgUsedSet_.size() < argSize`，Launch 阶段间接报 `CCU_E_INTERNAL`。两个 Variable 绑同一 `argId` 是危险错误，请自行避免。
+- `argSize` 的单位是 `uint64_t` 元素个数，而非字节数。例如有 3 个 `LoadArg` 调用（argId 为 0、1、2），则 `HcommCcuKernelLaunch` 的 `argSize` 须传 `3`，`taskArgs` 须有至少 3 个元素。
+- 注册期通过立即数（`v = 1024;`）或 HBM 地址（`Load` 接口）赋值的 Variable，**不应**再对其调用 `LoadArg`——**当前代码不检测此冲突**（`LoadArg` 不查 Variable 是否已有赋值 rep），但混用会让同一 Variable 的硬件寄存器值在 device 端被覆盖，行为依赖 rep 顺序，请自行避免。
 
 ## 调用示例
 

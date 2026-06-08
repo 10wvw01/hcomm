@@ -65,10 +65,14 @@ CcuResult CallFunc(Args... args);
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
 | `CCU_E_PARA` | 实参个数与`Obj.NumIn()`不一致（该校验在最前，直接返回）。 |
+| `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
+
+> [!NOTE]说明
+> 其余底层失败（`CcuFuncBlockLookup` / `Begin` / `End` / `CcuFuncDefineInArg` / `CcuVariableAlloc` 等失败、LoopBlock 内调用或嵌套 CallFunc 等）由 `CCU_THROW_IF_FAILED` 抛出 `AscendC::ccu::detail::CcuException`，**不通过返回值反馈**（见下节"异常"）。
 
 ## 异常（CallFunc）
 
-`CallFunc`调用失败时会抛出`ccu::CcuException`（包含`CcuResult`错误码），常见情形：
+`CallFunc`调用失败时会抛出`AscendC::ccu::detail::CcuException`（包含`CcuResult`错误码），常见情形：
 
 | 情形 | 异常携带的错误码 |
 | --- | --- |
@@ -77,13 +81,13 @@ CcuResult CallFunc(Args... args);
 
 ## 约束说明
 
-- **`ccu::Func`对象必须为`global`或`static`存储**，不可为局部变量。`CallFunc<Obj>`以`Obj`的地址作为FuncBlock的唯一标识（Key），局部变量地址每次运行可能变化，导致Key错乱、FuncBlock被重复合成或错误复用。
+- **`ccu::Func`对象必须具有"链接性"**：只能定义在namespace作用域（含`static`）或作为类的静态数据成员，**不能是函数局部变量（即使加`static`也不行）**。这是`template <Func& Obj, ...>`引用类型NTTP的C++语言要求，违反时**编译期**直接报错，与运行时无关。`CallFunc`额外用`&Obj`作为`funcInstanceMap_`的Key来复用FuncBlock，这是该约束的副作用收益，不是约束的成因。
 - **`ccu::Func`不可复制**（拷贝构造和赋值运算符已`= delete`），每个Func对象有唯一身份。
-- **`ccu::Func`lambda形参类型必须全部为`ccu::Variable`**，否则编译期报错。
-- **`ccu::Func`lambda必须返回`void`**，否则编译期报错。
-- `CallFunc<F>`**不可在LoopBlock内调用**，否则抛出`ccu::CcuException`（错误码`CCU_E_INTERNAL`）。
-- `CallFunc<F>`**不可嵌套**：lambda内不可再调用其他`CallFunc`，否则抛出`ccu::CcuException`（错误码`CCU_E_INTERNAL`）。
-- 首次`CallFunc`时合成FuncBlock，对同一`Obj`的后续`CallFunc`仅追加`Call`指令，复用已有FuncBlock。不同的`ccu::Func`对象即使lambda内容相同，也各自合成独立的FuncBlock。
+- **`ccu::Func`lambda形参类型必须能从`ccu::Variable&`传入**，实际可写为`ccu::Variable` / `ccu::Variable&` / `const ccu::Variable&`三者之一，其他类型（如`int`、`ccu::Address`）会因模板替换失败而编译报错（注：当前未对形参类型加`static_assert`，错误信息以深层模板诊断形式出现，可读性不如返回值类型那条）。
+- **`ccu::Func`lambda必须返回`void`**，否则编译期报错（由实现内显式`static_assert`给出可读诊断）。
+- `CallFunc<F>`**不可在LoopBlock内调用**，否则抛出`AscendC::ccu::detail::CcuException`（错误码`CCU_E_INTERNAL`）。
+- `CallFunc<F>`**不可嵌套**：lambda内不可再调用其他`CallFunc`，否则抛出`AscendC::ccu::detail::CcuException`（错误码`CCU_E_INTERNAL`）；`FuncBlockEnd`阶段还会再做一次`funcBodyError_`兜底检查，对应上文《异常》表中的"FuncBlock合成失败"行。
+- 首次`CallFunc`时合成FuncBlock，对同一`Obj`的后续`CallFunc`仅追加`Call`指令，复用已有FuncBlock。不同的`ccu::Func`对象即使lambda内容相同，也各自合成独立的FuncBlock（Key是`&Obj`，不是lambda内容的hash）。
 
 ## 调用示例
 

@@ -65,14 +65,26 @@ v != 10;  // 产生 CondExpr{&v, 10, CCU_CONDITION_NE}
 
 ## 返回值
 
-`CCU_IF`为预处理器宏，本身不返回`CcuResult`；`condExpr`由合法的`ccu::Variable`产生时不会失败。
+`CCU_IF`为预处理器宏，本身不返回`CcuResult`。底层 `CcuIfBegin` 可能因内部错误（如 label 重复、句柄无效）返回 `CCU_E_PARA`/`CCU_E_NOT_FOUND`，**宏不抛异常、不阻断注册**：宏内部用 `uid##_rc == CCU_SUCCESS` 控住 body，失败时 body **静默跳过**，注册仍然成功。这与"`CCU_ELSE` 无法配对时 body 静默跳过"是同一类**静默失败**，调试时需留意。
 
 ## 约束说明
 
 - `CCU_IF`可以单独使用（无`CCU_ELSE`），也可以配合`CCU_ELSE`使用，两种写法均合法。
 - 支持嵌套：`CCU_IF`内部可以再嵌套`CCU_IF`。
-- `CCU_IF`可以在硬件Loop（`ccu::Loop`）的body lambda**外部**使用，但**不可在**`ccu::Loop`的body lambda**内部**使用（LoopBlock内不支持软件分支）。
+- `CCU_IF`不建议在硬件Loop（`ccu::Loop`）的body lambda**内部**使用——LoopBlock 内不支持软件分支；**当前代码不强制校验**（`IfBegin` 不检查 `loopBodyDepth_`），但行为未定义。
 - `condExpr`中比较的立即数（`imm`）必须为`uint64_t`类型，Variable与Variable之间的比较不支持直接用于`CCU_IF`。
+
+### 延迟闭合机制（实现细节，理解静默失败必读）
+
+`CCU_IF` 的关闭（`CcuIfEnd`）**不在 `CCU_IF { body }` 闭合花括号时立即触发**，而是采用"延迟闭合"策略：
+
+1. `CCU_IF(cond) { ... }` 展开时只压栈 `IfBegin` + 标记 `BodyDone`；
+2. 真正的 `CcuIfEnd` 由以下三者之一触发：
+   - 紧跟的 `CCU_ELSE` 调用 `_CcuIfStackPopForElse` 时主动 flush；
+   - 后续任何 CCU API 的 `Append` 触发 `FlushClosablePendingIfs` 自动 flush；
+   - `HcommCcuKernelRegister` 结束时 `FlushClosablePendingIfs` 兜底 flush。
+
+> **副作用**：在 `CCU_IF { body }` 之后、`CCU_ELSE` 之前如果插入任何 CCU API 调用，IF 会被提前关闭，随后到达的 `CCU_ELSE` 拿不到配对的 IF，其 body 会被**静默跳过**（注册仍然成功）。详见 [CCU_ELSE](CCU_ELSE.md) 的约束说明。
 
 ## 调用示例
 

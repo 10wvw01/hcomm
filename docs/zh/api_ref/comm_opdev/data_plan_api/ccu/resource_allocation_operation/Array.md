@@ -17,10 +17,10 @@
 `ccu::Array<T>`是CCU kernel内批量申请**物理连续**资源的C++模板类。
 
 - **构造即批量分配**：构造时一次性申请`count`个物理连续的虚拟句柄。
-- **析构不释放**：析构函数不释放硬件资源，资源在`HcommCcuKernelRegisterEnd`阶段统一回收。
-- **Move-only**：禁止拷贝，允许移动。
+- **析构不释放**：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源由 CCU 实例资源包（`CcuResPack`）统一管理，随实例生命周期回收。
+- **仅可移动**：禁止拷贝，允许移动。
 
-物理连续是某些接口的前置条件：`Load(addr, vArr, num)`/`Store`批量加载/存储、`LocalReduce(buffers*, count, ...)`多Buffer归约都要求参数物理连续，必须通过`Array<T>`申请，单独声明多个对象不保证物理连续。
+物理连续是某些接口的前置条件：`Load(addr, vArr, num)`/`Store`批量加载/存储、`LocalReduce(buffers*, count, ...)`（单条硬件 reduce 微码，2 ≤ count ≤ 8，详见 [LocalReduce](../data_movement/LocalReduce.md)）都要求参数物理连续，必须通过`Array<T>`申请，单独声明多个对象不保证物理连续。
 
 当前仅支持以下三种特化类型：
 
@@ -40,7 +40,7 @@ namespace ccu {
 template <typename T>  // T 仅支持 Variable / Event / CcuBuffer
 class Array final {
 public:
-    explicit Array(uint32_t count);       // 构造即BlockAlloc，count可为0
+    explicit Array(uint32_t count);       // 构造即批量虚拟分配，count可为0
     T& operator[](uint32_t i);            // 下标访问（无边界检查）
     const T& operator[](uint32_t i) const;
     T* data();                             // 获取首元素指针（用于传给需要指针参数的批量接口）
@@ -80,7 +80,11 @@ public:
 - 析构不释放硬件资源，**不应**在kernel之外保存元素的`handle`值，翻译完成后句柄即失效。
 - `Array<T>`仅特化`Variable / Event / CcuBuffer`三种类型，对其他类型实例化将在编译期失败。
 - 多个单独声明的`Variable`/`Event`/`CcuBuffer`对象**不保证物理连续**，不可用于需要物理连续资源的接口（如批量`Load`/`Store`、多Buffer`LocalReduce`）。
-- 资源池无法凑出N个连续物理资源时，构造抛出`CcuException(CCU_E_UNAVAIL)`。
+
+> [!NOTE]说明
+> 当前 **只有 `Load`/`Store` 对 Variable 数组做了连续性校验**（`CheckContinuousVariables` 在调用现场返 `CCU_E_PARA`）；`LocalReduce` 的多 Buffer 重载（`LocalBufferReduce`/`LocalReduceNb`）**不校验 CcuBuffer 是否物理连续**，由调用方自行保证。混用非 Array 多 Buffer 时不会立即报错，但运行期行为未定义。
+
+- C++ 构造只申请**虚拟句柄**，恒成功；资源池无法凑出 N 个连续物理资源时，由 `HcommCcuKernelRegister` 阶段的 `AllocRes` 返回 `CCU_E_UNAVAIL`，**不是**在构造时抛出。
 
 ## 调用示例
 
@@ -98,7 +102,7 @@ CcuResult MyKernel(CcuKernelArg arg) {
     Event evt;
     len = 4096;
     LocalReduce(bufs.data(), 4,
-                HCCL_DATA_TYPE_FP16, HCCL_DATA_TYPE_FP32,
+                HCCL_DATA_TYPE_FP16, HCCL_DATA_TYPE_FP16,
                 HCCL_REDUCE_SUM, len, evt);
     EventWait(evt);
 

@@ -26,7 +26,7 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| resDesc | 输入 | 指向`CcuResDesc`结构体的指针，描述CCU实例的die配置与实例类型。`CcuResDesc`的定义如下：<br>`struct CcuResDesc { uint32_t dieId; CcuInstanceType insType; };`<br>其中`dieId`当前**必须**设置为`CCU_MAX_IODIE_NUM`（由框架自动选择die），传入其他值将返回`CCU_E_PARA`；`insType`为实例类型，取值参见[CcuInstanceType](#ccuinstancetype)。<br>该参数不能为空指针。 |
+| resDesc | 输入 | 指向`CcuResDesc`结构体的指针，描述CCU实例的die配置与实例类型。`CcuResDesc`的定义如下：<br>`struct CcuResDesc { uint32_t dieId; CcuInstanceType insType; };`<br>其中`dieId`当前**必须**设置为`hcomm::CCU_MAX_IODIE_NUM`（该常量值为`2`，语义为"由框架自动选择die"，当前暂不支持指定具体die编号），传入其他值将返回`CCU_E_PARA`；`insType`为实例类型，取值参见[CcuInstanceType](#ccuinstancetype)。<br>该参数不能为空指针。<br>**说明**：`hcomm::CCU_MAX_IODIE_NUM`是定义在C++命名空间`hcomm`中的常量（非C宏），C语言场景无法直接引用，需以其字面值`2`传入；`CcuResDesc`当前在平台头文件中标注为"内部使用、暂未对外"，且公开接口形参类型为`const void *`（而非`const CcuResDesc *`）。 |
 | descNum | 输入 | `CcuResDesc`数组的元素个数，当前仅支持取值为1。 |
 | insHandle | 输出 | 出参，成功时回填新建CCU实例的句柄。不能为空指针。 |
 
@@ -47,7 +47,7 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
 | 返回值 | 说明 |
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
-| `CCU_E_PARA` | 参数错误，`descNum`不等于1，或`resDesc->dieId`不等于`CCU_MAX_IODIE_NUM`。 |
+| `CCU_E_PARA` | 参数错误，`descNum`不等于1，或`resDesc->dieId`不等于`hcomm::CCU_MAX_IODIE_NUM`（值为`2`）。 |
 | `CCU_E_PTR` | 空指针错误，`resDesc`或`insHandle`为空指针。 |
 | `CCU_E_UNAVAIL` | 硬件资源不足。 |
 | `CCU_E_DRV_*` | 驱动层错误，错误码范围为[4097, 4224]。 |
@@ -55,16 +55,17 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
 ## 约束说明
 
 - `descNum`当前仅支持取值为1，预留为后续多`CcuResDesc`扩展。
-- `resDesc->dieId`当前必须为`CCU_MAX_IODIE_NUM`，暂不支持指定具体die编号创建实例，传入其他值返回`CCU_E_PARA`。
+- `resDesc->dieId`当前必须为`hcomm::CCU_MAX_IODIE_NUM`（值为`2`，表示由框架自动选择die），暂不支持指定具体die编号创建实例，传入其他值返回`CCU_E_PARA`。
 - 每个CCU实例对应独立的硬件资源池，创建后须在全部Kernel执行完成后方可销毁。
 - 本接口只能在主机侧调用，不能在Kernel函数体内调用。
 
 ## 调用示例
 
-```c
+```cpp
 // 创建CCU实例，使用内存切片模式，由框架自动选择die
+// 注：dieId 须取 hcomm::CCU_MAX_IODIE_NUM（C++ 常量，值为 2）；纯 C 场景请直接传字面值 2
 CcuResDesc desc;
-desc.dieId = CCU_MAX_IODIE_NUM;  // 框架自动选择die
+desc.dieId = hcomm::CCU_MAX_IODIE_NUM;  // 框架自动选择die
 desc.insType = CCU_MS;
 
 CcuInsHandle insHandle = 0;

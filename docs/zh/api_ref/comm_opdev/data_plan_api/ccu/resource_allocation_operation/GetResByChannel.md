@@ -49,7 +49,12 @@ Variable GetResByChannel<Variable>(ChannelHandle channel, uint32_t varIndex);
 
 返回一个`Variable`对象，其`handle`指向`channel.vars[varIndex]`槽位。该Variable**不消耗新的XN**，其释放权归channel所有，不随返回的Variable析构。
 
-若channel不存在或varIndex越界，抛出`AscendC::ccu::detail::CcuException`。
+底层 `CcuVariableCreateByChannel` 失败时由 `CCU_THROW_IF_FAILED` 抛出 `AscendC::ccu::detail::CcuException`，常见错误码：
+
+| 情形 | 错误码 |
+| --- | --- |
+| `channel == nullptr`、channel 类型非法、当前不存在处于注册中的 kernel | `CCU_E_PTR` |
+| `varIndex` 越界（超过 channel 预分配 Variable 池大小） | `CCU_E_PARA` |
 
 ## 约束说明
 
