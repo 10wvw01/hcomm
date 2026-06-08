@@ -10,6 +10,7 @@
 #include "coll_comm_aicpu_destroy_func.h"
 #include "aicpu_indop_process.h"
 #include "read_write_lock.h"
+#include "kernel_entrance.h"
 
 namespace hccl {
 CollCommAicpuDestroyFunc &CollCommAicpuDestroyFunc::GetInstance()
@@ -47,6 +48,11 @@ HcclResult CollCommAicpuDestroyFunc::Process()
 
         if (aicpuComm->GetCommmStatus() == HcclCommStatus::HCCL_COMM_STATUS_INVALID) {
             continue;
+        }
+
+        auto it = g_taskExpDevMemMap.find(aicpuComm->GetIdentifier());
+        if (it != g_taskExpDevMemMap.end()) {
+            g_taskExpDevMemMap.erase(aicpuComm->GetIdentifier()); // 清理dpu taskexception共享内存
         }
 
         Hccl::KfcCommand cmd = Hccl::KfcCommand::NONE;
