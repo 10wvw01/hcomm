@@ -22,6 +22,8 @@
 #include "profiling_command_handle_lite.h"
 #include "aicpu_indop_process.h"
 #endif
+
+std::unordered_map<std::string, void*> g_taskExpDevMemMap;
 extern "C" {
 using namespace Hccl;
 
@@ -114,4 +116,46 @@ uint32_t HcclUpdateCommKernelEntrance(void *args)
     HCCL_INFO("[NsRecovery] HcclUpdateCommKernelEntrance success.");
     return 0;
 }
+
+uint32_t HcclDpuTaskexpShmemRestore(void *args)
+{   
+    HCCL_INFO("HcclDpuTaskexpShmemRestore begin."); // test
+    struct AicpuKernelLaunchParam {
+        char commId[COMM_NAME_MAX_LENGTH];
+        void       *taskexceptionVa;
+        u64         memorySize;
+        int32_t     deviceId;
+    };
+    auto *kernelParam = reinterpret_cast<AicpuKernelLaunchParam *>(args);
+    std::string commId = kernelParam->commId;
+    HCCL_INFO("HcclDpuTaskexpShmemRestore kernelParam commId[%s], taskexceptionVa[0x%llx], memorySize[%llu], deviceId[%d].", // test
+                kernelParam->commId, kernelParam->taskexceptionVa, kernelParam->memorySize, kernelParam->deviceId);
+    auto it = g_taskExpDevMemMap.find(commId);
+    if (it == g_taskExpDevMemMap.end()) {
+        g_taskExpDevMemMap.insert({commId, kernelParam->taskexceptionVa});
+        HCCL_INFO("commId[%s] taskexceptionVa[0x%llx] insert success", commId.c_str(), kernelParam->taskexceptionVa);// test
+    }
+    HCCL_INFO("HcclDpuTaskexpShmemRestore success.");
+    return 0;
+}
+
+uint32_t HcclDpuTaskexpShmemDestroy(void *args)
+{   
+    HCCL_INFO("HcclDpuTaskexpShmemDestroy begin."); // test
+    struct DestroyParam {
+        char commId[COMM_NAME_MAX_LENGTH];
+    };
+    auto *kernelParam = reinterpret_cast<DestroyParam *>(args);
+    std::string commId = kernelParam->commId;
+    HCCL_INFO("HcclDpuTaskexpShmemDestroy kernelParam commId[%s].", // test
+                kernelParam->commId);
+    auto it = g_taskExpDevMemMap.find(commId);
+    if (it != g_taskExpDevMemMap.end()) {
+        it->second = nullptr;
+        HCCL_INFO("commId[%s] taskexceptionVa[0x%llx] destroy success", commId.c_str(), it->second);// test
+    }
+    HCCL_INFO("HcclDpuTaskexpShmemDestroy success.");
+    return 0;
+}
+
 }
