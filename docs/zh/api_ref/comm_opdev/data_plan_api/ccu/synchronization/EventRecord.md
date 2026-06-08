@@ -45,14 +45,14 @@ CcuResult EventRecord(Event e, uint16_t mask = 1);
 | `CCU_SUCCESS` | 操作成功。 |
 | `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
 | `CCU_E_NOT_FOUND` | 传入的`e`句柄未在当前kernel注册。 |
-| `CCU_E_NOT_SUPPORT` | 在LoopBlock内调用，不支持。 |
+| `CCU_E_NOT_SUPPORT` | 在硬件 Loop body 内调用，不支持。 |
 
 > [!NOTE]说明
-> 本接口**不会**返回 `CCU_E_PARA`。
+> 本接口不会返回 `CCU_E_PARA`。
 
 ## 约束说明
 
-- 不可在LoopBlock内调用，否则将返回`CCU_E_NOT_SUPPORT`。LoopBlock会被硬件并行展开为N份，`EventRecord`语义在并行环境中不唯一。
+- 不可在硬件 Loop body 内调用，否则将返回`CCU_E_NOT_SUPPORT`。Loop body 会被硬件并行展开为 N 份，`EventRecord`语义在并行环境中不唯一。
 - 每次`EventRecord`必须有对应的`EventWait`在其之后出现，否则等待侧将永久阻塞，导致硬件级死锁。
 - `mask`指定的bit与`EventWait`的`mask`必须一致，否则`EventWait`永远等不到信号。
 

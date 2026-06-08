@@ -14,13 +14,13 @@
 
 ## 功能说明
 
-`ccu::Array<T>`是CCU kernel内批量申请**物理连续**资源的C++模板类。
+`ccu::Array<T>`是CCU kernel内批量申请物理连续资源的C++模板类。
 
-- **构造即批量分配**：构造时一次性申请`count`个物理连续的虚拟句柄。
-- **析构不释放**：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源由 CCU 实例资源包（`CcuResPack`）统一管理，随实例生命周期回收。
-- **仅可移动**：禁止拷贝，允许移动。
+- 构造即批量分配：构造时一次性申请`count`个物理连续的虚拟句柄。
+- 析构不释放：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源随 CCU 实例生命周期统一管理、回收。
+- 仅可移动：禁止拷贝，允许移动。
 
-物理连续是某些接口的前置条件：`Load(addr, vArr, num)`/`Store`批量加载/存储、`LocalReduce(buffers*, count, ...)`（单条硬件 reduce 微码，2 ≤ count ≤ 8，详见 [LocalReduce](../data_movement/LocalReduce.md)）都要求参数物理连续，必须通过`Array<T>`申请，单独声明多个对象不保证物理连续。
+物理连续是某些接口的前置条件：`Load(addr, vArr, num)`/`Store`批量加载/存储、`LocalReduce(buffers*, count, ...)`（2 ≤ count ≤ 8，详见 [LocalReduce](../data_movement/LocalReduce.md)）都要求参数物理连续，必须通过`Array<T>`申请，单独声明多个对象不保证物理连续。
 
 当前仅支持以下三种特化类型：
 
@@ -64,7 +64,7 @@ public:
 | `Array<Event> evts(n);` | 申请`n`个物理连续CKE句柄。 |
 | `Array<CcuBuffer> bufs(n);` | 申请`n`个物理连续MS句柄。 |
 
-`count`可以为0（`size() == 0`），此时不分配硬件资源。构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
+`count`可以为0（`size() == 0`），此时不分配硬件资源。构造失败时抛出异常（携带`CcuResult`错误码）。
 
 ## 成员函数说明
 
@@ -77,14 +77,14 @@ public:
 ## 约束说明
 
 - 只能在kernel注册阶段构造Array。
-- 析构不释放硬件资源，**不应**在kernel之外保存元素的`handle`值，翻译完成后句柄即失效。
+- 析构不释放硬件资源，不应在kernel之外保存元素的`handle`值，翻译完成后句柄即失效。
 - `Array<T>`仅特化`Variable / Event / CcuBuffer`三种类型，对其他类型实例化将在编译期失败。
-- 多个单独声明的`Variable`/`Event`/`CcuBuffer`对象**不保证物理连续**，不可用于需要物理连续资源的接口（如批量`Load`/`Store`、多Buffer`LocalReduce`）。
+- 多个单独声明的`Variable`/`Event`/`CcuBuffer`对象不保证物理连续，不可用于需要物理连续资源的接口（如批量`Load`/`Store`、多Buffer`LocalReduce`）。
 
 > [!NOTE]说明
-> 当前 **只有 `Load`/`Store` 对 Variable 数组做了连续性校验**（`CheckContinuousVariables` 在调用现场返 `CCU_E_PARA`）；`LocalReduce` 的多 Buffer 重载（`LocalBufferReduce`/`LocalReduceNb`）**不校验 CcuBuffer 是否物理连续**，由调用方自行保证。混用非 Array 多 Buffer 时不会立即报错，但运行期行为未定义。
+> `Load`/`Store` 会对 Variable 数组做连续性校验（不连续返回 `CCU_E_PARA`）；而 `LocalReduce` 的多 Buffer 重载不校验 CcuBuffer 是否物理连续，须由调用方自行保证。用非 `Array` 申请的多个 Buffer 时不会立即报错，但运行期行为未定义。
 
-- C++ 构造只申请**虚拟句柄**，恒成功；资源池无法凑出 N 个连续物理资源时，由 `HcommCcuKernelRegister` 阶段的 `AllocRes` 返回 `CCU_E_UNAVAIL`，**不是**在构造时抛出。
+- C++ 构造只申请虚拟句柄，恒成功；资源池无法凑出 N 个连续物理资源时，在 `HcommCcuKernelRegister` 阶段返回 `CCU_E_UNAVAIL`，不是在构造时抛出。
 
 ## 调用示例
 

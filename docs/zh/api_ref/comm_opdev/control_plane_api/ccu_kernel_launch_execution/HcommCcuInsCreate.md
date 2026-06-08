@@ -26,7 +26,7 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| resDesc | 输入 | 指向`CcuResDesc`结构体的指针，描述CCU实例的die配置与实例类型。`CcuResDesc`的定义如下：<br>`struct CcuResDesc { uint32_t dieId; CcuInstanceType insType; };`<br>其中`dieId`当前**必须**设置为`hcomm::CCU_MAX_IODIE_NUM`（该常量值为`2`，语义为"由框架自动选择die"，当前暂不支持指定具体die编号），传入其他值将返回`CCU_E_PARA`；`insType`为实例类型，取值参见[CcuInstanceType](#ccuinstancetype)。<br>该参数不能为空指针。<br>**说明**：`hcomm::CCU_MAX_IODIE_NUM`是定义在C++命名空间`hcomm`中的常量（非C宏），C语言场景无法直接引用，需以其字面值`2`传入；`CcuResDesc`当前在平台头文件中标注为"内部使用、暂未对外"，且公开接口形参类型为`const void *`（而非`const CcuResDesc *`）。 |
+| resDesc | 输入 | 指向`CcuResDesc`结构体的指针，描述CCU实例的die配置与实例类型。`CcuResDesc`的定义如下：<br>`struct CcuResDesc { uint32_t dieId; CcuInstanceType insType; };`<br>其中`dieId`当前必须设置为`hcomm::CCU_MAX_IODIE_NUM`（该常量值为`2`，语义为"由框架自动选择die"，当前暂不支持指定具体die编号），传入其他值将返回`CCU_E_PARA`；`insType`为实例类型，取值参见[CcuInstanceType](#ccuinstancetype)。<br>该参数不能为空指针。<br>说明：`hcomm::CCU_MAX_IODIE_NUM`是定义在C++命名空间`hcomm`中的常量（非C宏），C语言场景无法直接引用，需以其字面值`2`传入。 |
 | descNum | 输入 | `CcuResDesc`数组的元素个数，当前仅支持取值为1。 |
 | insHandle | 输出 | 出参，成功时回填新建CCU实例的句柄。不能为空指针。 |
 

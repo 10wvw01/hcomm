@@ -22,7 +22,7 @@
 <!-- -->
 
 > [!CAUTION]注意
-> 同一kernel内使用的所有`ChannelHandle`必须属于同一die。**本接口调用现场不做 die 校验，因此不会因 die 不一致而失败**（调用现场仍可能因无注册中kernel返回 `CCU_E_PTR`、或句柄无效返回 `CCU_E_NOT_FOUND`，详见返回值表）；die 一致性在 `HcommCcuKernelRegister` 内 kernel 函数执行完后由 `SelectDie()` 统一校验（依据本 kernel 期间所有调用累积的 channel 集合），不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`，而**非**本接口的返回值。
+> 同一kernel内使用的所有`ChannelHandle`必须属于同一die。本接口在调用处不做 die 校验，因此不会因 die 不一致而失败（调用处仍可能因无注册中kernel返回 `CCU_E_PTR`、或句柄无效返回 `CCU_E_NOT_FOUND`，详见返回值表）；die 一致性由 `HcommCcuKernelRegister` 统一校验（依据本 kernel 期间用到的全部 channel），不一致时由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`，而非本接口的返回值。
 
 ## 函数原型
 
@@ -44,8 +44,8 @@ CcuResult ReadReduce(ChannelHandle ch, LocalAddr local, RemoteAddr remote,
 | local | 输入/输出 | 本端HBM目标地址（`LocalAddr`）。调用前须写入有效初值；硬件完成后更新为归约结果。 |
 | remote | 输入 | 对端HBM源地址（`RemoteAddr`）。 |
 | len | 输入 | 操作字节数，类型为`Variable`（运行期可变长度）。 |
-| dataType | 输入 | 数据类型，取值见`HcclDataType`枚举。**仅支持以下 9 种**：`HCCL_DATA_TYPE_INT8`、`INT16`、`INT32`、`UINT8`、`UINT16`、`UINT32`、`FP16`、`FP32`、`BFP16`；其他取值（如`INT64`/`UINT64`/`FP64`/`INT128`/`HIF8`/`FP8E4M3`/`FP8E5M2`/`FP8E8M0`等）会被运行时拒绝并抛出`CcuApiException`。 |
-| opType | 输入 | 归约算子，取值见`HcclReduceOp`枚举。**仅支持**`HCCL_REDUCE_SUM`（求和）、`HCCL_REDUCE_MAX`（最大值）、`HCCL_REDUCE_MIN`（最小值）；`HCCL_REDUCE_PROD`**不支持**，传入会被运行时拒绝并抛出`CcuApiException`。 |
+| dataType | 输入 | 数据类型，取值见`HcclDataType`枚举。仅支持以下 9 种：`HCCL_DATA_TYPE_INT8`、`INT16`、`INT32`、`UINT8`、`UINT16`、`UINT32`、`FP16`、`FP32`、`BFP16`；其他取值（如`INT64`/`UINT64`/`FP64`/`INT128`/`HIF8`/`FP8E4M3`/`FP8E5M2`/`FP8E8M0`等）会被拒绝并抛出异常（携带错误码）。 |
+| opType | 输入 | 归约算子，取值见`HcclReduceOp`枚举。仅支持`HCCL_REDUCE_SUM`（求和）、`HCCL_REDUCE_MAX`（最大值）、`HCCL_REDUCE_MIN`（最小值）；`HCCL_REDUCE_PROD`不支持，传入会被拒绝并抛出异常（携带错误码）。 |
 | event | 输入 | 完成事件对象。硬件归约读完成时自动置位`event[mask]`，下游调用`EventWait(event, mask)`等待。 |
 | mask | 输入 | 16位事件掩码。默认值为`1`（即bit0）。 |
 
@@ -60,7 +60,7 @@ CcuResult ReadReduce(ChannelHandle ch, LocalAddr local, RemoteAddr remote,
 | `CCU_E_NOT_FOUND` | 传入的`local`/`remote`/`len`/`event`句柄未在当前kernel注册。 |
 
 > [!NOTE]说明
-> 本接口**不会**返回 `CCU_E_PARA`；channel die 不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`。若 `dataType`/`opType` 不在白名单内（见参数说明），运行时将抛出 `CcuApiException`。
+> 本接口不会返回 `CCU_E_PARA`；channel die 不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`。若 `dataType`/`opType` 不在支持范围内（见参数说明），运行时将抛出异常（携带错误码）。
 
 ## 约束说明
 

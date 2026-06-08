@@ -16,10 +16,10 @@
 
 `ccu::LocalAddr`是CCU kernel内本端HBM地址的C++包装类，是"地址（`Address`）+ token（`Variable`）"的复合对象。
 
-- **构造即分配**：默认构造函数一次性申请1个GSA（用于`addr`）和1个XN（用于`token`）。
-- **析构不释放**：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源由 CCU 实例资源包（`CcuResPack`）统一管理，随实例生命周期回收。
+- 构造即分配：默认构造函数一次性申请1个GSA（用于`addr`）和1个XN（用于`token`）。
+- 析构不释放：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源随 CCU 实例生命周期统一管理、回收。
 
-CCU硬件**不接受**进程虚拟地址，访问HBM必须使用由`HcommCcuGetMemToken`（host端调用）换算后的token。`LocalAddr`的`addr`字段存储物理地址（或token化后的VA），`token`字段存储配套的安全token值。
+CCU硬件不接受进程虚拟地址，访问HBM必须使用由`HcommCcuGetMemToken`（host端调用）换算后的token。`LocalAddr`的`addr`字段存储物理地址（或token化后的VA），`token`字段存储配套的安全token值。
 
 ## 类声明
 
@@ -41,12 +41,12 @@ public:
 
 | 构造形式 | 说明 |
 | --- | --- |
-| `LocalAddr la;` | 一次性申请1个GSA和1个XN**虚拟句柄**，回填`la.handle`/`la.addr.handle`/`la.token.handle`三个句柄。 |
+| `LocalAddr la;` | 一次性申请1个GSA和1个XN虚拟句柄，回填`la.handle`/`la.addr.handle`/`la.token.handle`三个句柄。 |
 
-C++ 构造只申请虚拟句柄、恒成功；若 kernel 不在注册中（`GetCurrentKernel() == nullptr`），底层 C API 返回 `CCU_E_PTR`，`CCU_THROW_IF_FAILED` 抛出`AscendC::ccu::detail::CcuException`。GSA/XN 物理资源不足时，由 `HcommCcuKernelRegister` 阶段的 `AllocRes` 返回 `CCU_E_UNAVAIL`，**不是**在构造时抛出。
+C++ 构造只申请虚拟句柄：在 kernel 注册阶段内调用时恒成功；若不在 kernel 注册阶段调用，则构造时抛出异常（携带错误码 `CCU_E_PTR`）。GSA/XN 物理资源不足时，在 `HcommCcuKernelRegister` 阶段返回 `CCU_E_UNAVAIL`，不是在构造时抛出。
 
 > [!CAUTION]注意
-> `LocalAddr` 类**有 copy / move 构造函数**，它们**只拷贝 `handle` / `addr.handle` / `token.handle` 三个字段、不申请新 GSA/XN**——`LocalAddr l2 = l1;` 后 `l1` 和 `l2` 指向**同一组**寄存器。但 `operator=(const LocalAddr& other)`（赋值，不是构造）**不是** handle 拷贝：它会执行 `this->addr = other.addr; this->token = other.token;`，即发出**两条 device 端寄存器赋值指令**（参见 `Address::operator=` / `Variable::operator=`），操作的是两组独立寄存器之间的值搬移。两者语义不对称，使用时需特别留意。
+> `LocalAddr` 类有 copy / move 构造函数，它们只拷贝 `handle` / `addr.handle` / `token.handle` 三个字段、不申请新 GSA/XN——`LocalAddr l2 = l1;` 后 `l1` 和 `l2` 指向同一组寄存器。但 `operator=(const LocalAddr& other)`（赋值，不是构造）不是 handle 拷贝：它会执行 `this->addr = other.addr; this->token = other.token;`，即发出两条 device 端寄存器赋值指令（参见 `Address::operator=` / `Variable::operator=`），操作的是两组独立寄存器之间的值搬移。两者语义不对称，使用时需特别留意。
 
 ## 字段说明
 
@@ -61,8 +61,8 @@ C++ 构造只申请虚拟句柄、恒成功；若 kernel 不在注册中（`GetC
 > `token`属于安全信息，host/device日志均不允许打印，禁止以明文形式跨rank透传。
 
 - 只能在kernel注册阶段构造LocalAddr。
-- 析构不释放硬件资源，**不应**在kernel之外保存或比较`handle`值，翻译完成后句柄即失效。
-- **不可**对内嵌的`addr`/`token`字段再单独调用`Address()`/`Variable()`构造新对象——`LocalAddr()`已一次性完成所有子字段的分配。
+- 析构不释放硬件资源，不应在kernel之外保存或比较`handle`值，翻译完成后句柄即失效。
+- 不可对内嵌的`addr`/`token`字段再单独调用`Address()`/`Variable()`构造新对象——`LocalAddr()`已一次性完成所有子字段的分配。
 - `addr`字段须赋值为CCU可访问的物理地址或经token化的VA，直接传入未经token化的进程虚拟地址将触发驱动错误。
 - `token`通常来自host端`HcommCcuGetMemToken`调用，须与`addr`配对，不可与对端token混用。
 

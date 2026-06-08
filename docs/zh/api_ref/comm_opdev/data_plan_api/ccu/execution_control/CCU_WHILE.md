@@ -16,8 +16,8 @@
 
 `CCU_WHILE`是一个预处理器宏，承担两种语义，由其前面是否有`CCU_DO`自动区分：
 
-1. **独立while循环**：`CCU_WHILE(condExpr) { body }`——当`CCU_WHILE`前没有`CCU_DO`时，作为普通while循环：每轮先判断条件，条件满足才执行body。
-2. **do-while收尾**：`CCU_DO { body } CCU_WHILE(condExpr);`——当`CCU_WHILE`前有`CCU_DO`时，作为do-while循环的收尾：执行完body后判断条件，条件满足则回到循环开头。
+1. 独立while循环：`CCU_WHILE(condExpr) { body }`——当`CCU_WHILE`前没有`CCU_DO`时，作为普通while循环：每轮先判断条件，条件满足才执行body。
+2. do-while收尾：`CCU_DO { body } CCU_WHILE(condExpr);`——当`CCU_WHILE`前有`CCU_DO`时，作为do-while循环的收尾：执行完body后判断条件，条件满足则回到循环开头。
 
 两种语义对用户完全透明，写法与C++标准while/do-while一致。do-while用法请参见[CCU_DO](CCU_DO.md)。
 
@@ -45,14 +45,14 @@ CCU_DO {
 
 ## 返回值
 
-`CCU_WHILE`为预处理器宏，本身不返回`CcuResult`。底层 `CcuWhileBegin`/`CcuDoWhileEnd` 可能因内部错误（如 label 重复、句柄无效）返回 `CCU_E_PARA`/`CCU_E_NOT_FOUND`，**宏不抛异常、不阻断注册**：宏内部用 `uid##_rc == CCU_SUCCESS` 控住 body，失败时 body **静默跳过**，注册仍然成功，属**静默失败**，调试时需留意。
+`CCU_WHILE`为预处理器宏，本身不返回`CcuResult`。宏展开后若发生内部错误（如 label 重复、句柄无效），可能产生 `CCU_E_PARA`/`CCU_E_NOT_FOUND`，此时宏不抛异常、也不阻断注册：失败时 body 会被跳过，但注册仍然成功，错误不通过返回值反馈，调试时需留意。
 
 ## 约束说明
 
 - `condExpr`中比较的立即数（`imm`）必须为`uint64_t`类型。
 - 作为独立while循环使用时，`CCU_WHILE`可以嵌套，内层`CCU_WHILE`可在外层`CCU_WHILE`的body内使用。
 - `CCU_WHILE`（独立while）可以与`CCU_IF`组合嵌套。
-- `CCU_WHILE`（无论哪种语义）**不可**在`ccu::Loop`的body lambda内部使用，LoopBlock内不支持软件分支/循环。
+- `CCU_WHILE`（无论哪种语义）不可在`ccu::Loop`的body lambda内部使用，硬件 Loop body 内不支持软件分支/循环。
 
 ## 调用示例
 

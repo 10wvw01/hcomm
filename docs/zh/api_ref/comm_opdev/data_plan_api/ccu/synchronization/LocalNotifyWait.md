@@ -48,7 +48,7 @@ CcuResult EventWait(const char *notifyTag, uint16_t mask = 1);
 
 ## 约束说明
 
-- `LocalNotifyWait`可在LoopBlock内调用。
+- `LocalNotifyWait`可在硬件 Loop body 内调用。
 - `notifyTag`必须在kernel注册期间保持有效，约束与`LocalNotifyRecord`一致。
 - 调用前必须已存在对应的`LocalNotifyRecord`在某个先序位置，否则将永久阻塞导致硬件级死锁。
 - 等待的`mask`必须与生产侧`LocalNotifyRecord`传入的`mask`一致。

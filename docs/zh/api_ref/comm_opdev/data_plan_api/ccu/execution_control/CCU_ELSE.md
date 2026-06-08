@@ -47,7 +47,7 @@ CCU_IF(condExpr) {
 - `CCU_IF { body } CCU_ELSE { else-body }`之间不允许插入其他CCU API调用。
 
 > [!CAUTION]注意
-> 中间一旦有任意 `Append` 行为（如插入数据搬运、同步等任何 CCU API），框架会自动调用 `FlushClosablePendingIfs` 提前闭合该 `CCU_IF`；随后到达的 `CCU_ELSE` 由 `_CcuIfStackPopForElse` 返回 `nullptr`，**其 body 会被静默跳过、注册仍然成功**，属于**静默失败**，运行期不会有任何错误返回值，**极难调试**。务必保持 `CCU_IF { ... } CCU_ELSE { ... }` 之间无任何 CCU API 调用。
+> 中间一旦插入任何 CCU API 调用（如数据搬运、同步等），框架会自动提前闭合该 `CCU_IF`；随后到达的 `CCU_ELSE` 找不到可配对的 `CCU_IF`，其 body 会被跳过、注册仍然成功，运行期不会有任何错误返回值，极难调试。务必保持 `CCU_IF { ... } CCU_ELSE { ... }` 之间无任何 CCU API 调用。
 
 - 不支持`else if`写法，如需多分支可嵌套`CCU_IF`：
 

@@ -16,10 +16,10 @@
 
 CCU kernel内的硬件Loop类，将循环body交由CCU LoopEngine硬件单元自动迭代。构造`ccu::Loop`对象时立即记录body（构造时body lambda执行一次），运行期由硬件自动推进迭代，无需在body内手写地址自增或计数器更新逻辑。
 
-与软件循环（[CCU_WHILE](CCU_WHILE.md)）相比，硬件Loop**每轮迭代不重新执行**body指令，而是由LoopEngine硬件单元按offset自动递进地址/buffer/event——适用于大量同结构迭代、body内只有本地搬运类操作的场景，指令开销极小。
+与软件循环（[CCU_WHILE](CCU_WHILE.md)）相比，硬件Loop每轮迭代不重新执行body指令，而是由LoopEngine硬件单元按offset自动递进地址/buffer/event——适用于大量同结构迭代、body内只有本地搬运类操作的场景，指令开销极小。
 
 > [!CAUTION]注意
-> **`ccu::Loop` 单独构造只完成 body 录制（生成 `LoopBlock` IR），并不会真正下发硬件循环指令。** 必须把 `Loop` 加入 [`ccu::LoopGroup`](LoopGroup.md)，由 `LoopGroup` 在注册阶段通过 `CcuLoopGroupAddLoop*` 将 `iterNum / addrOffset` 等参数写入 bundle 并合成 `LoopInstr`，硬件才真正按配置迭代。直接 `Loop l(cfg, body);` 然后不加入任何 LoopGroup 的写法，body 只会被执行一次（注册期录制时），运行期不产生循环效果。
+> `ccu::Loop` 单独构造只完成 body 录制，并不会真正下发硬件循环指令。 必须把 `Loop` 加入 [`ccu::LoopGroup`](LoopGroup.md)，由 `LoopGroup` 在注册阶段将 `iterNum / addrOffset` 等参数写入并合成硬件循环指令，硬件才真正按配置迭代。直接 `Loop l(cfg, body);` 然后不加入任何 LoopGroup 的写法，body 只会被执行一次（注册期录制时），运行期不产生循环效果。
 
 ## 类定义
 
@@ -67,7 +67,7 @@ config-based构造使用的参数结构，字段如下：
 
 ## 异常
 
-`ccu::Loop`构造失败时抛出`AscendC::ccu::detail::CcuException`（包含`CcuResult`错误码）。常见原因：
+`ccu::Loop`构造失败时抛出异常（携带`CcuResult`错误码）。常见原因：
 
 | 原因 | 错误码 |
 | --- | --- |
@@ -76,14 +76,14 @@ config-based构造使用的参数结构，字段如下：
 
 ## 约束说明
 
-- `ccu::Loop`构造时body**立即记录**，构造完成后不可再向该Loop追加内容。
-- body的`Func`lambda**必须无入参**，有入参时构造抛出异常。
+- `ccu::Loop`构造时body立即记录，构造完成后不可再向该Loop追加内容。
+- body的`Func`lambda必须无入参，有入参时构造抛出异常。
 - Loop body内有以下禁忌：
-  - **会被拒绝（返回`CCU_E_NOT_SUPPORT`）**：[EventRecord](../synchronization/EventRecord.md) 的两个重载——`EventRecord(Event)` 与 `EventRecord(const char*)`（即 [LocalNotifyRecord](../synchronization/LocalNotifyRecord.md)），二者在 body 内都不可用。
-  - **会抛异常（`AscendC::ccu::detail::CcuException`，错误码`CCU_E_INTERNAL`）**：在body内调用[Func](Func.md)（`ccu::CallFunc<F>`）。
-  - **不建议**在body内嵌套[CCU_IF](CCU_IF.md)、[CCU_WHILE](CCU_WHILE.md)、[CCU_DO](CCU_DO.md)等软件控制流宏——**当前代码不强制校验**（`IfBegin/WhileBegin/DoWhileBegin` 不检查 `loopBodyDepth_`），但行为未定义，请勿使用。
-  - **建议避免**在body内调用[NotifyRecord](../synchronization/NotifyRecord.md)、[WriteVariableWithNotify](../synchronization/WriteVariableWithNotify.md)：这两个接口在body内不会报错，但Loop body会被并行展开，远端notify语义在并行环境中不唯一，应谨慎使用。
-- `ccu::Loop` **必须加入 `ccu::LoopGroup` 才能下发硬件循环指令**（详见文首 CAUTION 说明），不要单独使用。
+  - 会被拒绝（返回`CCU_E_NOT_SUPPORT`）：[EventRecord](../synchronization/EventRecord.md) 的两个重载——`EventRecord(Event)` 与 `EventRecord(const char*)`（即 [LocalNotifyRecord](../synchronization/LocalNotifyRecord.md)），二者在 body 内都不可用。
+  - 会抛异常（错误码`CCU_E_INTERNAL`）：在body内调用[Func](Func.md)（`ccu::CallFunc<F>`）。
+  - 不允许在body内嵌套[CCU_IF](CCU_IF.md)、[CCU_WHILE](CCU_WHILE.md)、[CCU_DO](CCU_DO.md)等软件控制流宏。
+  - 建议避免在body内调用[NotifyRecord](../synchronization/NotifyRecord.md)、[WriteVariableWithNotify](../synchronization/WriteVariableWithNotify.md)：这两个接口在body内不会报错，但Loop body会被并行展开，远端notify语义在并行环境中不唯一，应谨慎使用。
+- `ccu::Loop` 必须加入 `ccu::LoopGroup` 才能下发硬件循环指令（详见文首 CAUTION 说明），不要单独使用。
 - `ccu::Loop`对象不可在`ccu::LoopGroup`中被重复添加。
 
 ## 调用示例

@@ -16,11 +16,11 @@
 
 `ccu::Address`是CCU kernel内地址寄存器（GSA）的C++包装类。
 
-- **构造即分配**：默认构造函数自动申请1个GSA虚拟句柄。
-- **析构不释放**：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源由 CCU 实例资源包（`CcuResPack`）统一管理，随实例生命周期回收。
-- **运算符即device操作**：Address上的赋值与算术运算符描述的是device端（硬件）执行的操作，而非host端立即计算，运行期操作对应的GSA寄存器。
+- 构造即分配：默认构造函数自动申请1个GSA虚拟句柄。
+- 析构不释放：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源随 CCU 实例生命周期统一管理、回收。
+- 运算符即device操作：Address上的赋值与算术运算符描述的是device端（硬件）执行的操作，而非host端立即计算，运行期操作对应的GSA寄存器。
 
-与`Variable`（标量值）不同，`Address`专门承载**地址值**（HBM物理地址）。典型用法是将基地址与偏移量相加得到目标地址，供数据搬运接口使用。
+与`Variable`（标量值）不同，`Address`专门承载地址值（HBM物理地址）。典型用法是将基地址与偏移量相加得到目标地址，供数据搬运接口使用。
 
 > [!NOTE]说明
 > `Address`承载device端地址值，不能在host端直接解引用。Address不能被赋值到Variable（不提供反向赋值API），但Variable可以赋值到Address（`addr = var;`）。
@@ -38,15 +38,12 @@ public:
     void operator=(const Address& other) const;                 // Address间赋值
     void operator+=(const Variable& var) const;                 // Address就地加Variable
     void operator+=(const Address& other) const;               // Address就地加Address
-    detail::CcuArithmeticOperator<Address, Address>
-        operator+(const Address& that) const;                   // Address+Address
-    detail::CcuArithmeticOperator<Address, Variable>
-        operator+(const Variable& var) const;                   // Address+Variable
+    /*内部表达式对象*/ operator+(const Address& that) const;    // Address+Address
+    /*内部表达式对象*/ operator+(const Variable& var) const;    // Address+Variable
     CcuAddressHandle handle{0};                                 // 虚拟句柄
 };
 // Variable + Address（交换律，全局函数）
-detail::CcuArithmeticOperator<Variable, Address>
-    operator+(const Variable& var, const Address& addr);
+/*内部表达式对象*/ operator+(const Variable& var, const Address& addr);
 } // namespace ccu
 } // namespace AscendC
 ```
@@ -58,9 +55,9 @@ detail::CcuArithmeticOperator<Variable, Address>
 | `Address a;` | 申请1个GSA虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
 
 > [!CAUTION]注意
-> `Address` 类**有 copy / move 构造函数**，它们**只拷贝 `handle` 字段、不申请新的 GSA**——`Address a2 = a1;` 后 `a1` 和 `a2` 指向**同一个**地址寄存器。如需独立的 Address，必须显式 `Address a2;` 默认构造。`operator=(const Address&)` 则会发出 `CcuAddressAssignAddr` device 端指令，操作的是两个独立寄存器之间的值搬移。
+> `Address` 类有 copy / move 构造函数，它们只拷贝 `handle` 字段、不申请新的 GSA——`Address a2 = a1;` 后 `a1` 和 `a2` 指向同一个地址寄存器。如需独立的 Address，必须显式 `Address a2;` 默认构造。`operator=(const Address&)` 则会发出 device 端寄存器赋值指令，操作的是两个独立寄存器之间的值搬移。
 
-构造失败时抛出`AscendC::ccu::detail::CcuException`（继承自`std::exception`，包含`CcuResult`错误码）。
+构造失败时抛出异常（携带`CcuResult`错误码）。
 
 ## 运算符说明
 
@@ -87,11 +84,11 @@ detail::CcuArithmeticOperator<Variable, Address>
 ## 约束说明
 
 - 只能在kernel注册阶段构造Address。
-- 析构不释放硬件资源，**不应**在kernel之外保存或比较`handle`值，翻译完成后句柄即失效。
+- 析构不释放硬件资源，不应在kernel之外保存或比较`handle`值，翻译完成后句柄即失效。
 - `Address`不可被赋值到`Variable`，即不提供`Variable = Address`操作。
 - 当前仅支持加法运算，不支持减法、乘法、除法。
 - 立即数不可直接参与算术（`addr + 0x100`不合法），须先将偏移量赋给一个Variable后再参与运算。
-- C++ 构造只申请**虚拟句柄**，恒成功不抛异常；`GSA` 物理资源不足时，由 `HcommCcuKernelRegister` 阶段的 `AllocRes` 返回 `CCU_E_UNAVAIL`，**不是**在构造时抛出。
+- C++ 构造只申请虚拟句柄，恒成功不抛异常；`GSA` 物理资源不足时，由 `HcommCcuKernelRegister` 阶段返回 `CCU_E_UNAVAIL`，不是在构造时抛出。
 
 ## 调用示例
 

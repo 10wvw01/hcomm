@@ -46,12 +46,12 @@ CcuResult NotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, uint16_t ma
 | `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
 
 > [!NOTE]说明
-> 本接口在调用现场不校验channel/`localNotifyIdx`；channel绑定die的一致性在`HcommCcuKernelRegister`内 kernel 函数执行完后由 `SelectDie()` 统一校验（依据本 kernel 期间所有调用累积的 channel 集合），不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`。
+> 本接口在调用处不校验channel/`localNotifyIdx`；channel绑定die的一致性由`HcommCcuKernelRegister`统一校验（依据本 kernel 期间用到的全部 channel），不一致时返回 `CCU_E_PARA`。
 
 ## 约束说明
 
-- `NotifyWait`可在LoopBlock内调用。
-- 本kernel内所有channel必须属于同一die；该一致性在`HcommCcuKernelRegister`内由 `SelectDie()` 统一校验，不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`。
+- `NotifyWait`可在硬件 Loop body 内调用。
+- 本kernel内所有channel必须属于同一die；该一致性由 `HcommCcuKernelRegister` 统一校验，不一致返回 `CCU_E_PARA`。
 - `localNotifyIdx`必须与生产侧`NotifyRecord`的`remoteNotifyIdx`使用相同数值，由通信双方在协议层约定，框架不自动配对。
 - 调用前必须已存在对应的`NotifyRecord`在生产侧的先序位置，否则将永久阻塞导致硬件级死锁。
 

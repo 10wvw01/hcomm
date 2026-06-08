@@ -44,11 +44,11 @@ CcuResult EventWait(Event e, uint16_t mask = 1);
 | `CCU_E_NOT_FOUND` | 传入的`e`句柄未在当前kernel注册。 |
 
 > [!NOTE]说明
-> 本接口**不会**返回 `CCU_E_PARA`，且可在 LoopBlock 内调用。
+> 本接口不会返回 `CCU_E_PARA`，且可在硬件 Loop body 内调用。
 
 ## 约束说明
 
-- `EventWait`可在LoopBlock内调用。
+- `EventWait`可在硬件 Loop body 内调用。
 - 调用前必须已存在对应的`EventRecord`或以`(event, mask)`为末位参数的数据搬运调用，否则将永久阻塞导致硬件级死锁。
 - 等待的`mask`必须与生产侧`EventRecord`或搬运接口传入的`mask`一致。
 - 同一个`Event`对象可通过不同`mask`承载多组独立的生产-消费配对，各组互不影响。

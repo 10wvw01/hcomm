@@ -27,7 +27,7 @@
 <!-- -->
 
 > [!CAUTION]注意
-> 同一kernel内使用的所有`ChannelHandle`必须属于同一die。**本接口调用现场不做 die 校验，因此不会因 die 不一致而失败**（调用现场仍可能因无注册中kernel返回 `CCU_E_PTR`、或句柄无效返回 `CCU_E_NOT_FOUND`，详见返回值表）；die 一致性在 `HcommCcuKernelRegister` 内 kernel 函数执行完后由 `SelectDie()` 统一校验（依据本 kernel 期间所有调用累积的 channel 集合），不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`，而**非**本接口的返回值。
+> 同一kernel内使用的所有`ChannelHandle`必须属于同一die。本接口在调用处不做 die 校验，因此不会因 die 不一致而失败（调用处仍可能因无注册中kernel返回 `CCU_E_PTR`、或句柄无效返回 `CCU_E_NOT_FOUND`，详见返回值表）；die 一致性由 `HcommCcuKernelRegister` 统一校验（依据本 kernel 期间用到的全部 channel），不一致时由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`，而非本接口的返回值。
 
 ## 函数原型
 
@@ -66,13 +66,13 @@ CcuResult Write(ChannelHandle ch, RemoteAddr remote, CcuBuffer local,
 | `CCU_E_NOT_FOUND` | 传入的`remote`/`local`/`len`/`event`句柄未在当前kernel注册。 |
 
 > [!NOTE]说明
-> 本接口**不会**返回 `CCU_E_PARA`；channel die 不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`（详见 CAUTION）。
+> 本接口不会返回 `CCU_E_PARA`；channel die 不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`（详见 CAUTION）。
 
 ## 约束说明
 
 - 参数顺序为对端（目的）在前、本端（源）在后：`Write(ch, remote, local, ...)`。
 - 同一kernel内所有`ChannelHandle`须属于同一die，不同die的channel不可混入同一kernel。
-- 重载2时，`len`不可超过`CcuBuffer`单片大小（4096字节）；**API 层不强制校验**该上限，由调用方自行保证，超出会导致运行期硬件行为未定义。
+- 重载2时，`len`不可超过`CcuBuffer`单片大小（4096字节）；该上限须由调用方自行保证，超出会导致运行期硬件行为未定义。
 - 本接口为异步操作，须通过`EventWait(event, mask)`等待写入完成，方可保证对端数据可见。
 
 ## 调用示例

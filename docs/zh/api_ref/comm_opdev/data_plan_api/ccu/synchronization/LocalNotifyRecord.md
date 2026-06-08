@@ -45,11 +45,11 @@ CcuResult EventRecord(const char *notifyTag, uint16_t mask = 1);
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
 | `CCU_E_PTR` | `notifyTag`为空指针，或当前不存在处于注册中的kernel。 |
-| `CCU_E_NOT_SUPPORT` | 在LoopBlock内调用，不支持。 |
+| `CCU_E_NOT_SUPPORT` | 在硬件 Loop body 内调用，不支持。 |
 
 ## 约束说明
 
-- 不可在LoopBlock内调用，否则将返回`CCU_E_NOT_SUPPORT`。LoopBlock会被硬件并行展开为N份，notify记录语义在并行环境中不唯一。
+- 不可在硬件 Loop body 内调用，否则将返回`CCU_E_NOT_SUPPORT`。Loop body 会被硬件并行展开为 N 份，notify记录语义在并行环境中不唯一。
 - `notifyTag`必须在kernel注册期间保持有效，应使用字符串字面量（如`"phase1_done"`）或kernel内的`static char[]`，禁止使用栈上临时`char[]`。
 - 生产侧`LocalNotifyRecord`与消费侧`LocalNotifyWait`必须使用完全相同的`notifyTag`字符串内容进行配对。
 - 同一tag可承载多组配对，由`mask`的不同bit区分；等待侧`mask`必须与此处一致。

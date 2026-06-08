@@ -16,7 +16,7 @@
 
 在CCU kernel注册阶段，声明"在运行期将`HcommCcuKernelLaunch`的`taskArgs[argId]`加载到指定Variable"。注册时仅记录该声明，运行期由硬件完成实际加载。
 
-本接口是让同一份已注册kernel**运行期可配置**的核心机制：注册时只写入模板逻辑，由`LoadArg`声明哪些Variable的值在每次Launch时由host注入，从而避免重复注册。
+本接口是让同一份已注册kernel运行期可配置的核心机制：注册时只写入模板逻辑，由`LoadArg`声明哪些Variable的值在每次Launch时由host注入，从而避免重复注册。
 
 > [!NOTE]说明
 > `LoadArg`在注册阶段并不执行实际加载。实际加载发生在`HcommCcuKernelLaunch`后、CCU kernel开始执行前，由硬件自动从`taskArgs[argId]`取值写入Variable对应的硬件寄存器。
@@ -49,17 +49,17 @@ CcuResult LoadArg(Variable v, uint32_t argId);
 | `CCU_E_NOT_FOUND` | 传入的`v`句柄未在当前kernel注册。 |
 
 > [!NOTE]说明
-> 本接口**不会**返回 `CCU_E_PARA`。argId 相关的所有约束错误（重复、跳号、与 `argSize` 不匹配）都不在调用现场拦截，而是在 `HcommCcuKernelLaunch` 阶段由 `ValidateTaskArgs` 检查后返回 `CCU_E_INTERNAL`，详见下节"约束说明"。
+> 本接口不会返回 `CCU_E_PARA`。argId 相关的所有约束错误（重复、跳号、与 `argSize` 不匹配）不在本接口处返回，而是在 `HcommCcuKernelLaunch` 阶段统一校验后返回 `CCU_E_INTERNAL`，详见下节"约束说明"。
 
 ## 约束说明
 
 > [!CAUTION]注意
-> 同一kernel内所有 `LoadArg` 调用使用的不同 `argId` 总数，必须与 `HcommCcuKernelLaunch` 的 `argSize` 参数严格相等；且 `argId` 必须覆盖 `0..argSize-1` 全部值。两条都由 `ValidateTaskArgs` 在 Launch 阶段统一校验，违反时返回 `CCU_E_INTERNAL`。
+> 同一kernel内所有 `LoadArg` 调用使用的不同 `argId` 总数，必须与 `HcommCcuKernelLaunch` 的 `argSize` 参数严格相等；且 `argId` 必须覆盖 `0..argSize-1` 全部值。两条都在 `HcommCcuKernelLaunch` 阶段统一校验，违反时返回 `CCU_E_INTERNAL`。
 
 - `argId` 须从 0 连续编号（0、1、2、…），不可跳过或乱序——Launch 阶段强校验。
-- 同一 kernel 内不同 `LoadArg` 调用的 `argId` **不可重复**——**LoadArg 调用现场不拦截**（`loadArgUsedSet_.insert` 静默吞重复），但重复会导致 `loadArgUsedSet_.size() < argSize`，Launch 阶段间接报 `CCU_E_INTERNAL`。两个 Variable 绑同一 `argId` 是危险错误，请自行避免。
+- 同一 kernel 内不同 `LoadArg` 调用的 `argId` 不可重复——本接口处不会拦截重复，但重复会使有效 `argId` 总数小于 `argSize`，在 `HcommCcuKernelLaunch` 阶段报 `CCU_E_INTERNAL`。两个 Variable 绑同一 `argId` 是危险错误，请自行避免。
 - `argSize` 的单位是 `uint64_t` 元素个数，而非字节数。例如有 3 个 `LoadArg` 调用（argId 为 0、1、2），则 `HcommCcuKernelLaunch` 的 `argSize` 须传 `3`，`taskArgs` 须有至少 3 个元素。
-- 注册期通过立即数（`v = 1024;`）或 HBM 地址（`Load` 接口）赋值的 Variable，**不应**再对其调用 `LoadArg`——**当前代码不检测此冲突**（`LoadArg` 不查 Variable 是否已有赋值 rep），但混用会让同一 Variable 的硬件寄存器值在 device 端被覆盖，行为依赖 rep 顺序，请自行避免。
+- 注册期通过立即数（`v = 1024;`）或 HBM 地址（`Load` 接口）赋值的 Variable，不应再对其调用 `LoadArg`——框架不会拦截此冲突，但混用会让同一 Variable 的硬件寄存器值在 device 端被覆盖，结果依赖调用顺序，请自行避免。
 
 ## 调用示例
 
