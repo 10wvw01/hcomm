@@ -15,6 +15,7 @@
 #include "dlhal_function_v2.h"
 #include "read_write_lock.h"
 #include "aicpu_indop_env.h"
+#include "kernel_entrance.h"
 
 namespace hcomm {
 constexpr u32 RT_SDMA_COMPERR = 0x9; // A3 sdma error类型为0x9时，表示写拷贝发生超时代答，或者数据搬移时地址译码错误
@@ -55,8 +56,73 @@ void HcclCommTaskExceptionLite::Call()
     }
 }
 
+
+HcclResult HcclCommTaskExceptionLite::HandleDpuTaskexception(CollCommAicpu *aicpuComm)
+{
+    // 轮询taskexception共享内存
+    auto commId = aicpuComm->GetIdentifier();
+    auto it = g_taskExpDevMemMap.find(commId);
+    if (it == g_taskExpDevMemMap.end()) {
+        HCCL_ERROR("commId[%s] dpu taskexception va not in current map, please check", commId.c_str());
+        return HCCL_E_NOT_FOUND;
+    }
+
+    auto taskexceptionVa = reinterpret_cast<uint8_t *>(it->second);
+    HCCL_INFO("HandleDpuTaskexception commId[%s], taskexceptionVa[0x%llx]", commId.c_str(), taskexceptionVa); // test
+    if (taskexceptionVa == nullptr) {
+        HCCL_INFO("HandleDpuTaskexception taskexceptionVa is destroy"); // test
+        return HCCL_SUCCESS;
+    }
+    // 查是否要停止
+    uint8_t stop = 0;
+    errno_t ret = memcpy_s(&stop, sizeof(stop), taskexceptionVa, sizeof(stop)); // 读标志位,第1字节，存放host侧发送是否停止的信号。
+    if (ret != EOK) {
+        HCCL_ERROR("[HcclCommTaskExceptionLite::%s] memcpy_s failed on flag, return[%d].", __func__, ret);
+        return HCCL_E_MEMORY;
+    }
+    if (stop == 1) {
+        stop = 0;
+        ret = memcpy_s(taskexceptionVa, sizeof(stop), &stop, sizeof(stop)); // 读标志位,第1字节，存放host侧发送是否停止的信号。
+        if (ret != EOK) {
+            HCCL_ERROR("[HcclCommTaskExceptionLite::%s] memcpy_s failed on flag, return[%d].", __func__, ret);
+            return HCCL_E_MEMORY;
+        }
+        it->second = nullptr;
+        return HCCL_SUCCESS;
+    }
+    // 查是否有错误
+    uint16_t flag = 0;
+    ret = memcpy_s(&flag, sizeof(flag), taskexceptionVa + sizeof(uint8_t), sizeof(flag)); // 读标志位,第2-3字节，存放HcclResult。
+    if (ret != EOK) {
+        HCCL_ERROR("[HcclCommTaskExceptionLite::%s] memcpy_s failed on flag, return[%d].", __func__, ret);
+        return HCCL_E_MEMORY;
+    }
+    HCCL_INFO("HandleDpuTaskexception get info success, flag[%d]", flag); // test
+    if (flag != 0) {
+        // 触发taskexception
+        // 1、取notify，并构造rtLogicCqReport_t
+        CHK_PTR_NULL(aicpuComm->GetHcclCommDfxLite());
+        CHK_PTR_NULL(aicpuComm->GetHcclCommDfxLite()->GetMirrorTaskManagerLite());
+        CHK_PTR_NULL(aicpuComm->GetHcclCommDfxLite()->GetMirrorTaskManagerLite()->GetCurrDfxOpInfo());
+        auto curDfxOpInfo = aicpuComm->GetHcclCommDfxLite()->GetMirrorTaskManagerLite()->GetCurrDfxOpInfo();
+        u32 notifyId = curDfxOpInfo->cpuWaitAicpuNotifyId_;
+        rtLogicCqReport_t exceptionInfo{};
+        // 2、调用SendTaskExceptionByMBox触发taskexception回调
+        CHK_RET(SendTaskExceptionByMBox(notifyId, 0, exceptionInfo));
+        // 3、标志位置0
+        ret = memset_s(taskexceptionVa, sizeof(uint16_t), 0, sizeof(uint16_t)); // 标志位置0
+        if (ret != EOK) {
+            HCCL_ERROR("[HcclCommTaskExceptionLite::%s] memset_s failed on flag, return[%d].", __func__, ret);
+            return HCCL_E_MEMORY;
+        }
+        HCCL_INFO("[HcclCommTaskExceptionLite::%s] end dpu taskexception in aicpu.", __func__); //test
+    }
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
 {
+    HCCL_INFO("HcclCommTaskExceptionLite::HandleExceptionCqe start"); // test
     ReadWriteLockBase &commAicpuMapMutex = AicpuIndopProcess::AicpuGetCommMutex();
     ReadWriteLock rwlock(commAicpuMapMutex);
     rwlock.readLock();
@@ -71,6 +137,8 @@ HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
         if (aicpuComm->GetCommmStatus() == HcclCommStatus::HCCL_COMM_STATUS_INVALID) {
             continue;
         }
+        HCCL_INFO("HcclCommTaskExceptionLite::HandleExceptionCqe commId[%s]", aicpuComm->GetIdentifier().c_str()); // test
+        CHK_RET(HandleDpuTaskexception(aicpuComm)); // dpu taskexception
 
         ReadWriteLockBase &commThreadMutex = aicpuComm->GetThreadMutex();
         ReadWriteLock threadRwlock(commThreadMutex);
@@ -93,6 +161,7 @@ HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
         threadRwlock.readUnlock();
     }
     rwlock.readUnlock();
+    HCCL_INFO("HcclCommTaskExceptionLite::HandleExceptionCqe end"); // test
     return HCCL_SUCCESS;
 }
 
