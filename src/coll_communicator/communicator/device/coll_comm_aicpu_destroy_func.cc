@@ -49,6 +49,11 @@ HcclResult CollCommAicpuDestroyFunc::Process()
             continue;
         }
 
+        auto it = g_taskExpDevMemMap.find(aicpuComm->GetIdentifier());
+        if (it != g_taskExpDevMemMap.end()) {
+            g_taskExpDevMemMap.erase(aicpuComm->GetIdentifier()); // 清理dpu taskexception共享内存
+        }
+
         Hccl::KfcCommand cmd = Hccl::KfcCommand::NONE;
         CHK_RET(aicpuComm->BackGroundGetCmd(cmd));
         if (cmd != Hccl::KfcCommand::DESTROY_AICPU_COMM) {
