@@ -20,6 +20,7 @@
 #include "orion_adapter_hccp.h"
 #include "rdma_handle_manager.h"
 #include "coll_comm.h"
+#include "binary_stream.h"
 
 namespace hcomm {
 using RdmaHandle = void*;
@@ -29,6 +30,35 @@ void RegisterGetAicpuCqeErrInfoCallBackHcomm(GetAicpuCqeErrInfoCallBackHcomm p1)
 
 using AicpuGetErrStatusVecCallBack = std::vector<std::string> (*)(s32 deviceLogicID);
 void RegisterAicpuGetErrStatusVecCallBack(AicpuGetErrStatusVecCallBack);
+
+struct DpuTaskexceptionParams {
+        HcclResult ret;
+        ChannelHandle channelHandle;
+        CommProtocol protocol = CommProtocol::COMM_PROTOCOL_RESERVED;
+        EndpointLocType locationType = EndpointLocType::ENDPOINT_LOC_TYPE_RESERVED;
+
+        std::vector<char> Serialize() const
+        {
+            Hccl::BinaryStream binaryStream;
+            binaryStream << ret;
+            binaryStream << channelHandle;
+            binaryStream << protocol;
+            binaryStream << locationType;
+
+            std::vector<char> result;
+            binaryStream.Dump(result);
+            return result;
+        }
+
+        void DeSerialize(std::vector<char> &data)
+        {
+            Hccl::BinaryStream binaryStream(data);
+            binaryStream >> ret;
+            binaryStream >> channelHandle;
+            binaryStream >> protocol;
+            binaryStream >> locationType;
+        }
+    };
 
 class TaskExceptionHost {
 public:
@@ -57,6 +87,7 @@ private:
     void GetAicpuCqeErrInfo(rtExceptionInfo_t* exceptionInfo, const Hccl::ErrorMessageReport &errorMessage, const Hccl::TaskInfo& taskInfo);
     void GetAicpuCqeErrRemoteLocalIdByRankId(hccl::CollComm* collComm, uint32_t rankid, u32 &remoteLocalId);
     void GetAicpuCqeErrNetInstanceByRankId(hccl::CollComm* collComm, uint32_t rankid, std::string &netInstanceId);
+    bool ProcessDpuException(rtExceptionInfo_t* exceptionInfo);
 
 private:
     std::mutex taskExceptionMutex_;
