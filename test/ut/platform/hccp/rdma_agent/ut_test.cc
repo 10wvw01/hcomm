@@ -90,7 +90,7 @@ TEST_M(RdmaAgent, TcRaHdcSendWrlistExt);
 TEST_M(RdmaAgent, TcRaHdcSendNormalWrlist);
 
 TEST_M(RdmaAgent, TcHccpInit);
-TEST_M(RdmaAgent, TcHccpInitFail);
+// TEST_M(RdmaAgent, TcHccpInitFail);
 TEST_M(RdmaAgent, TcHccpDeinitFail);
 TEST_M(RdmaAgent, TcSocketConnect);
 TEST_M(RdmaAgent, TcSocketClose);

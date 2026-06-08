@@ -1846,6 +1846,8 @@ STATIC void *RaPthread(void *arg)
 
     (void)prctl(PR_SET_NAME, (unsigned long)"hccp_ra");
 
+    hccp_info("RaPthread start, chipId(%u)", chipId);
+
     RA_PTHREAD_MUTEX_LOCK(&gHdcInitPara.mutex);
     gHdcInitPara.threadStatus = THREAD_RUNNING;
     RA_PTHREAD_MUTEX_UNLOCK(&gHdcInitPara.mutex);
@@ -1870,10 +1872,14 @@ STATIC void *RaPthread(void *arg)
     }
 
     hccp_info("thread [%d] is out", getpid());
+    hccp_err("[DBG] RaPthread: about to RaHwHdcCloseSession, session=%p\n",
+             (void *)gHdcServer[chipId].hdcSession);
     RaHwHdcCloseSession(&gHdcServer[chipId].hdcSession);
+    hccp_err("[DBG] RaPthread: RaHwHdcCloseSession done, about to set THREAD_HALT\n");
     RA_PTHREAD_MUTEX_LOCK(&gHdcInitPara.mutex);
     gHdcInitPara.threadStatus = THREAD_HALT;
     RA_PTHREAD_MUTEX_UNLOCK(&gHdcInitPara.mutex);
+    hccp_err("[DBG] RaPthread: THREAD_HALT set, exiting\n");
     return NULL;
 }
 
@@ -1890,6 +1896,8 @@ STATIC int RaHdcServerInit(unsigned int chipId, int hdcType)
 
     ret = RA_HDC_OPS.serverCreate(chipId, hdcType, &gHdcServer[chipId].hdcServer);
     CHK_PRT_RETURN(ret, hccp_err("Create Server failed, ret(%d) ", ret), -EINVAL);
+
+    hccp_info("Create HDC Server success, chipId(%u), hdcType(%d)", chipId, hdcType);
 
     return 0;
 }
@@ -2022,6 +2030,8 @@ STATIC void RaHwHdcInit(void *arg)
     pthread_t tidp;
     int ret;
 
+    hccp_info("RaHwHdcInit start, chipId(%u)", chipId);
+
     ret = pthread_detach(pthread_self());
     if (ret) {
         hccp_err("pthread detach failed ret %d", ret);
@@ -2048,6 +2058,7 @@ STATIC void RaHwHdcInit(void *arg)
         ret = RaHdcSessionAccept(chipId, &gHdcServer[chipId].hdcSession, (int)gHdcInitPara.hostTgid);
         if (ret != 0) {
             hccp_warn("Session Accept unsuccessful, chipId(%u), ret(%d) ", chipId, ret);
+            hccp_err("[DBG] RaHwHdcInit: accept failed, setting hdcFlag=0 and returning\n");
             gHdcInitPara.hdcFlag = 0;
             return;
         }
@@ -2066,6 +2077,9 @@ STATIC void RaHwHdcDeinit(void)
     unsigned int chipId = gHdcInitPara.chipId;
     int ret, tryAgain;
 
+    hccp_err("[DBG] RaHwHdcDeinit enter. threadStatus=%u, hdcFlag=%u\n",
+             gHdcInitPara.threadStatus, gHdcInitPara.hdcFlag);
+
     RA_PTHREAD_MUTEX_LOCK(&gHdcInitPara.mutex);
     gHdcInitPara.threadStatus = THREAD_DESTROYING;
     RA_PTHREAD_MUTEX_UNLOCK(&gHdcInitPara.mutex);
@@ -2075,11 +2089,15 @@ STATIC void RaHwHdcDeinit(void)
         usleep(HDC_USLEEP_TIME);
         tryAgain--;
     }
+
+    hccp_err("[DBG] RaHwHdcDeinit: thread wait done. threadStatus=%u, tryAgain=%d\n",
+             gHdcInitPara.threadStatus, tryAgain);
     if (tryAgain == 0) {
         hccp_warn("hdc message thread quit timeout, chipId:%u", chipId);
     }
 
     if (gHdcServer[chipId].hdcServer != NULL) {
+        hccp_err("[DBG] RaHwHdcDeinit: destroying server=%p\n", gHdcServer[chipId].hdcServer);
         ret = RA_HDC_OPS.serverDestroy(gHdcServer[chipId].hdcServer);
         if (ret != 0) {
             hccp_warn("RA_HDC_OPS.server_destroy unsuccessful, ret:%d, chipId:%u", ret, chipId);
@@ -2088,7 +2106,9 @@ STATIC void RaHwHdcDeinit(void)
     } else {
         hccp_warn("hdc_server is NULL, chipId:%u", chipId);
     }
+    hccp_err("[DBG] RaHwHdcDeinit: destroying mutex\n");
     pthread_mutex_destroy(&gHdcInitPara.mutex);
+    hccp_err("[DBG] RaHwHdcDeinit done\n");
 }
 
 STATIC int HccpSetAffinity(unsigned int chipId)
@@ -2132,6 +2152,8 @@ STATIC int RaHwInit(unsigned int chipId, pid_t pid)
 
     gHdcInitPara.chipId = chipId;
     gHdcInitPara.hostTgid = pid;
+
+    hccp_info("RaHwInit, chip_id(%u) pid(%d)", chipId, pid);
 
     ret = pthread_create(&tidp, NULL, (void *)RaHwHdcInit, NULL);
     CHK_PRT_RETURN(ret, hccp_err("Create pthread failed, ret(%d) ", ret), -ESYSFUNC);
