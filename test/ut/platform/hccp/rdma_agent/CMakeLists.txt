@@ -75,7 +75,8 @@ set(rdma_agent_utest_list
 add_executable(rdma_agent_utest ${rdma_agent_utest_list})
 
 set_property(TARGET rdma_agent_utest PROPERTY C_STANDARD 11)
-target_include_directories(rdma_agent_utest PRIVATE
+target_include_directories(rdma_agent_utest BEFORE PRIVATE
+    ${SHADOW_OUT_DIR}
     ${SRC_DIR}/test/ut/platform/hccp/rdma_service_normal/include
     ${SRC_DIR}/test/ut/platform/hccp/rdma_agent/stub
     ${SRC_DIR}/test/ut/platform/hccp/ut_include
@@ -106,7 +107,7 @@ target_include_directories(rdma_agent_utest PRIVATE
 
 target_compile_options(rdma_agent_utest PRIVATE
     -U_FORTIFY_SOURCE -O0 -g
-    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fno-omit-frame-pointer -static-libasan -fsanitize=undefined -static-libubsan -fsanitize=leak -static-libtsan>
+    -fsanitize=address -fno-omit-frame-pointer -static-libasan -fsanitize=undefined -static-libubsan -fsanitize=leak -static-libtsan>
 )
 
 target_compile_definitions(rdma_agent_utest PRIVATE
