@@ -2075,6 +2075,7 @@ STATIC void RaHwHdcDeinit(void)
         usleep(HDC_USLEEP_TIME);
         tryAgain--;
     }
+
     if (tryAgain == 0) {
         hccp_warn("hdc message thread quit timeout, chipId:%u", chipId);
     }
