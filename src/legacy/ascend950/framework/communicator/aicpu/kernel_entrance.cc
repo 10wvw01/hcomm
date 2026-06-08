@@ -22,6 +22,8 @@
 #include "profiling_command_handle_lite.h"
 #include "aicpu_indop_process.h"
 #endif
+
+std::unordered_map<std::string, void*> g_taskExpDevMemMap;
 extern "C" {
 using namespace Hccl;
 
@@ -115,4 +117,29 @@ uint32_t HcclUpdateCommKernelEntrance(void *args)
     HCCL_INFO("[NsRecovery] HcclUpdateCommKernelEntrance success.");
     return 0;
 }
+
+uint32_t HcclDpuTaskexpShmemRestore(void *args)
+{   
+    if (args == nullptr) {
+        HCCL_ERROR("HcclDpuTaskexpShmemRestore Args is null.");
+        return 1;
+    }
+    struct AicpuKernelLaunchParam {
+        char commId[COMM_NAME_MAX_LENGTH];
+        void       *taskexceptionVa;
+        u64         memorySize;
+        int32_t     deviceId;
+    };
+    auto *kernelParam = reinterpret_cast<AicpuKernelLaunchParam *>(args);
+    std::string commId = kernelParam->commId;
+    auto it = g_taskExpDevMemMap.find(commId);
+    if (it == g_taskExpDevMemMap.end()) { // 无则新建
+        g_taskExpDevMemMap.insert({commId, kernelParam->taskexceptionVa});
+    } else { // 有则更新
+        it->second = kernelParam->taskexceptionVa; 
+    }
+    HCCL_INFO("HcclDpuTaskexpShmemRestore success.");
+    return 0;
+}
+
 }
