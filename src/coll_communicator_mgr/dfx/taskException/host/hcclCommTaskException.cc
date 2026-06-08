@@ -18,6 +18,7 @@
 #include "task_exception_handler.h"
 #include "ccuTaskException.h"
 #include "hccl_types.h"
+#include "dpu_kernel_entrance.h"
 
 namespace hcomm {
 
@@ -199,6 +200,32 @@ bool IsMC2Exception(rtExceptionInfo_t* exceptionInfo)
            exceptionInfo->expandInfo.u.fusionInfo.type == RT_FUSION_AICORE_CCU;
 }
 
+bool TaskExceptionHost::ProcessDpuException(rtExceptionInfo_t* exceptionInfo)
+{
+    HCCL_RUN_INFO("[TaskExceptionHost][%s]begin to execute hccl task exception callback function.", __func__);
+    bool isExce = false;
+    void *tempPtr = malloc(sizeof(DpuTaskexceptionParams));
+    auto taskexpShmem = reinterpret_cast<char *>(tempPtr);
+    for (auto pair : g_taskExpMemMap) {
+        std::string commId = pair.first;
+        // 读取共享内存内容并打印
+        memcpy_s(taskexpShmem, sizeof(DpuTaskexceptionParams), reinterpret_cast<uint8_t *>(pair.second) + sizeof(uint16_t), sizeof(DpuTaskexceptionParams));
+        std::vector<char> sequenceData(taskexpShmem, taskexpShmem + sizeof(DpuTaskexceptionParams));
+        DpuTaskexceptionParams dpuTaskexception;
+        dpuTaskexception.DeSerialize(sequenceData);
+        if (dpuTaskexception.ret != 0) { // 有dpu任务出错
+            HCCL_ERROR("[TaskExceptionHost][ProcessDpuException] Task from HCCL run failed.");
+            HCCL_ERROR("[TaskExceptionHost][ProcessDpuException] channel information: channelHandle[%llu], commProtocol[%d], endpointLocType[%d].",
+                    dpuTaskexception.channelHandle, dpuTaskexception.protocol, dpuTaskexception.locationType);
+            memset_s(reinterpret_cast<uint8_t *>(pair.second) + sizeof(uint16_t), sizeof(DpuTaskexceptionParams), 0, sizeof(DpuTaskexceptionParams)); // 清空 dpu taskexception共享内存内容
+            isExce = true;
+            break;
+        }
+    }
+    free(tempPtr);
+    return isExce;
+}
+
 void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
 {
     if (exceptionInfo == nullptr) {
@@ -213,6 +240,12 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
         Hccl::TaskExceptionHandler::Process(exceptionInfo);
         return;
     }
+
+    // dpu taskexception
+    if (ProcessDpuException(exceptionInfo)) {
+        HCCL_ERROR("[TaskExceptionHost][ProcessDpuException] end.");
+        return;
+    };
 
     std::shared_ptr<Hccl::TaskInfo> curTask = nullptr;
     HcclResult ret = Hccl::GlobalMirrorTasks::Instance().FindTaskInfo(exceptionInfo->deviceid, exceptionInfo->streamid,
