@@ -27,6 +27,8 @@ int RaHwAsyncInit(unsigned int chipId, pid_t pid)
 {
     int ret;
 
+    hccp_info("RaHwAsyncInit, chip_id(%u) pid(%d)", chipId, pid);
+
     ret = pthread_mutex_init(&gHdcAsyncInitPara.mutex, NULL);
     CHK_PRT_RETURN(ret != 0, hccp_err("g_hdc_async_init_para mutex_init failed ret %d", ret), -ESYSFUNC);
 
