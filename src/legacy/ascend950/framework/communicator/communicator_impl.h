@@ -232,7 +232,7 @@ public:
     HcclResult GetLocalCclBuffer(void **addr, uint64_t *size);
     HcclResult GetDevMemWorkSpace(const std::string &memTag, uint64_t *size, void **addr, bool *newCreated);
     HcclResult CreateWorkspaceBuf(const char *memTag, uint64_t *size, bool *newCreated);
-    HcclResult AllocAndRegKFCWorkSpace(uint64_t size);
+    HcclResult AllocAndRegKFCWorkSpace(uint64_t size, const std::string &memTag);
     HcclResult GetKFCWorkSpaceVA(const std::string &memTag, uint64_t *size, void **addr, bool *newCreated);
     HcclResult DestroyKFCWorkSpaceVA();
 
@@ -398,6 +398,9 @@ public:
     HcclResult GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap);
     HcclResult SetRankIpPortMap(const RankIpPortMapPtr& rankIpPortMap);
 
+    // dpu相关
+    HcclResult LaunchAicpuKernelToDestroy(); // 下kernel将aicpu侧的dpu taskexception共享内存置空
+
 private:
     std::string                                id;
     static std::atomic<u32>                    globalIndex; // 全局通信域唯一一个index, 对应锁保护
@@ -484,6 +487,17 @@ private:
     std::unordered_map<std::string, std::shared_ptr<DevBuffer>> tagWorkspaceMap_;
     bool isFirstBarrier = true;
     // Dpu Kernel Launch 申请的共享内存
+    struct DpuShmem{
+        void* hostShareBuf{nullptr};
+        void* va_{nullptr};       // 申请的内存地址，只有申请侧可以使用
+        void* accessVA_{nullptr}; // 注册后映射的地址，都可以使用
+        int64_t connectType_{0};
+    };
+    
+    DpuShmem dpuTaskexception;
+    DpuShmem dpuIns;
+    std::unordered_map<std::string, DpuShmem> tagDpuShmemArgsMap_ = {{"DPUTAG", dpuIns},
+                                                                    {"DPUTASKEXCEPTION", dpuTaskexception}}; // 浅拷贝，需要注意资源释放
     void* hostShareBuf{nullptr};
     void* va_{nullptr};
     void* accessVA_{nullptr};
@@ -492,6 +506,7 @@ private:
     aclrtStream dpuStream;
     aclrtContext dpuContext;
     aclrtContext npuContext;
+    aclrtContext npuTaskexpContext; // 用于下发[dpu taskexception共享内存保存到aicpu进程全局map] [将aicpu全局map的dpu taskexception共享内存置空]的两个kernel
 
     std::unordered_map<std::string, std::shared_ptr<Buffer>> offloadScrachBufferMap;
     BinaryStream                                             staticBinaryInfo; // 静态信息序列化流
@@ -564,6 +579,7 @@ private:
     HcclResult DestroyDpuKernelResource();
     HcclResult WaitDpuKernelThreadTerminate();
     HcclResult InitAndLaunchDpuKernel();
+    HcclResult InitAndLaunchAicpuKernel(); // 保存dpu taskexception共享内存到aicpu全局map中
 
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph, DevId inputDevLogicId);
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph,
