@@ -59,7 +59,7 @@ CcuResult LoadArg(Variable v, uint32_t argId);
 - `argId` 须从 0 连续编号（0、1、2、…），不可跳过或乱序——Launch 阶段强校验。
 - 同一 kernel 内不同 `LoadArg` 调用的 `argId` 不可重复——本接口处不会拦截重复，但重复会使有效 `argId` 总数小于 `argSize`，在 `HcommCcuKernelLaunch` 阶段报 `CCU_E_INTERNAL`。两个 Variable 绑同一 `argId` 是危险错误，请自行避免。
 - `argSize` 的单位是 `uint64_t` 元素个数，而非字节数。例如有 3 个 `LoadArg` 调用（argId 为 0、1、2），则 `HcommCcuKernelLaunch` 的 `argSize` 须传 `3`，`taskArgs` 须有至少 3 个元素。
-- 注册期通过立即数（`v = 1024;`）或 HBM 地址（`Load` 接口）赋值的 Variable，不应再对其调用 `LoadArg`——框架不会拦截此冲突，但混用会让同一 Variable 的硬件寄存器值在 device 端被覆盖，结果依赖调用顺序，请自行避免。
+- `LoadArg` 不在调用处生效：翻译时所有 `LoadArg` 会被提到 kernel 最前面执行，只负责给 `v` 设"进入 body 时的初值"。因此若 body 里又对同一个 `v` 用立即数（`v = 1024;`）或 `Load` 赋值，这些赋值都排在 `LoadArg` 之后，会覆盖掉注入的初值。混用同一个 `v` 时须先把注入值读走、再重新赋值，否则注入值还没用上就被覆盖，`LoadArg` 等于没生效（作用在不同 Variable 上，如 `LoadArg(addrVar, 0); Load(addrVar, v);`，不受此影响）。
 
 ## 调用示例
 
