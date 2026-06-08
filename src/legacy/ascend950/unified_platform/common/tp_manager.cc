@@ -401,11 +401,11 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
             __func__, devPhyId, param.tpProtocol.Describe().c_str(), tpHandle, param.Describe().c_str());
         return HcclResult::HCCL_SUCCESS;
     }
-    // TP / UBOE：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
-    if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE) {
+    // TP / UBOE / UBG：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
+    if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE || param.tpProtocol == TpProtocol::UBG) {
         CHK_RET(CommitMappedSlToTpAttr(devPhyId, param.locAddr, tpHandle, mappedSl));
     }
-    if (param.tpProtocol == TpProtocol::UBOE && tpAttr.dscpConfigMode == 0) {
+    if ((param.tpProtocol == TpProtocol::UBOE || param.tpProtocol == TpProtocol::UBG) && tpAttr.dscpConfigMode == 0) {
         const uint8_t dscpBefore = static_cast<uint8_t>(tpAttr.dscp & 0x3FU);
         const uint8_t requestQos = static_cast<uint8_t>(param.qos & 0xFFU);
         const uint8_t dscpLookupQos = ResolveUboeDscpLookupQos(param, nTp, slMask);
@@ -473,7 +473,7 @@ bool TpManager::CheckRequestResult(RequestHandle &reqHandle) const
 }
 
 HcclResult CheckTpProtocol(const TpProtocol tpProtocol) {
-    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE) {
+    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE && tpProtocol != TpProtocol::UBG) {
         HCCL_WARNING("[TpManager][%s] failed, tpProtocol[%d] is not supported.",
             __func__, tpProtocol);
         return HcclResult::HCCL_E_NOT_SUPPORT;
@@ -833,7 +833,7 @@ void TpManager::StartGetTpAttrForFirstTpDevice(const RaUbGetTpInfoParam &param, 
 {
     (void)memset_s(&reqCtx.tpAttr, sizeof(reqCtx.tpAttr), 0, sizeof(reqCtx.tpAttr));
     reqCtx.tpAttrBitmap = (1U << kTpAttrSlAvailableBit) | kTpAttrBitmapSl;
-    if (param.tpProtocol == TpProtocol::UBOE) {
+    if (param.tpProtocol == TpProtocol::UBOE || param.tpProtocol == TpProtocol::UBG) {
         reqCtx.tpAttrBitmap |= kTpAttrBitmapDscp | (1U << kTpAttrDscpConfigModeBit);
     }
     const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
