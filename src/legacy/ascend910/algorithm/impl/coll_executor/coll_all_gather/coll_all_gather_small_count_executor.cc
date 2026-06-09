@@ -37,6 +37,7 @@ HcclResult CollAllGatherSmallCountExecutor::CalcStreamNum(u32 &streamNum)
 
 bool CollAllGatherSmallCountExecutor::IsSmallData(const u64 size)
 {
+    (void)size;
     return true;
 }
 

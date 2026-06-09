@@ -199,6 +199,7 @@ static void SaveDfxTaskInfo(const CommunicatorImpl &comm, const TaskParam &taskP
 void Interpret(const InsPostReady &insPostReady, CommunicatorImpl &comm, const Stream &stream,
                const OpTaskConfig &taskConfig)
 {
+    (void)taskConfig;
     GetTransport(insPostReady, comm)->Post(NOTIFY_INDEX_READY, stream);
 }
 
@@ -211,6 +212,7 @@ void Interpret(const InsWaitReady &insWaitReady, CommunicatorImpl &comm, const S
 void Interpret(const InsPostFin &insPostFin, CommunicatorImpl &comm, const Stream &stream,
                const OpTaskConfig &taskConfig)
 {
+    (void)taskConfig;
     GetTransport(insPostFin, comm)->Post(NOTIFY_INDEX_FIN, stream);
 }
 
@@ -223,6 +225,7 @@ void Interpret(const InsWaitFin &insWaitFin, CommunicatorImpl &comm, const Strea
 void Interpret(const InsPostFinAck &insPostFinAck, CommunicatorImpl &comm, const Stream &stream,
                const OpTaskConfig &taskConfig)
 {
+    (void)taskConfig;
     GetTransport(insPostFinAck, comm)->Post(NOTIFY_INDEX_FIN_ACK, stream);
 }
 
@@ -283,6 +286,7 @@ void Interpret(const InsWrite &insWrite, CommunicatorImpl &comm, const Stream &s
 void Interpret(const InsReadReduce &insReadReduce, CommunicatorImpl &comm, const Stream &stream,
                const OpTaskConfig &taskConfig)
 {
+    (void)taskConfig;
     VerifyDataSliceIsEqual(insReadReduce);
     RmaBufferSlice locSlice;
     if (insReadReduce.GetLink()->GetType() == PortDeploymentType::P2P) {
@@ -298,6 +302,7 @@ void Interpret(const InsReadReduce &insReadReduce, CommunicatorImpl &comm, const
 void Interpret(const InsWriteReduce &insWriteReduce, CommunicatorImpl &comm, const Stream &stream,
                const OpTaskConfig &taskConfig)
 {
+    (void)taskConfig;
     VerifyDataSliceIsEqual(insWriteReduce);
     RmaBufferSlice locSlice;
     if (insWriteReduce.GetLink()->GetType() == PortDeploymentType::P2P) {
@@ -313,6 +318,7 @@ void Interpret(const InsWriteReduce &insWriteReduce, CommunicatorImpl &comm, con
 void Interpret(const InsWriteWithFin &insWriteWithFin, CommunicatorImpl &comm, const Stream &stream,
                const OpTaskConfig &taskConfig)
 {
+    (void)taskConfig;
     VerifyDataSliceIsEqual(insWriteWithFin);
     RmaBufferSlice    locSlice  = PrepareRmaBufferSlice(insWriteWithFin, comm); // InsWriteWithFin当前不支持P2P
     auto              transport = GetTransport(insWriteWithFin, comm);
@@ -323,6 +329,7 @@ void Interpret(const InsWriteWithFin &insWriteWithFin, CommunicatorImpl &comm, c
 void Interpret(const InsWriteReduceWithFin &insWriteReduceWithFin, CommunicatorImpl &comm, const Stream &stream,
                const OpTaskConfig &taskConfig)
 {
+    (void)taskConfig;
     VerifyDataSliceIsEqual(insWriteReduceWithFin);
     RmaBufferSlice    locSlice  = PrepareRmaBufferSlice(insWriteReduceWithFin, comm); // InsWriteReduceWithFin当前不支持P2P
     auto              transport = GetTransport(insWriteReduceWithFin, comm);
@@ -334,6 +341,7 @@ void Interpret(const InsWriteReduceWithFin &insWriteReduceWithFin, CommunicatorI
 void Interpret(const InsLocalPostTo &insLocalPostTo, CommunicatorImpl &comm, const Stream &stream,
                const OpTaskConfig &taskConfig)
 {
+    (void)taskConfig;
     TaskParam taskParam {};
     taskParam.beginTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     u32 bitValue = BASE_BIT;
@@ -428,6 +436,7 @@ void Interpret(const InsLocalWaitGroup &insLocalWaitGroup, CommunicatorImpl &com
 void Interpret(const InsLocalBcastPost &insLocalBcastPost, CommunicatorImpl &comm, const Stream &stream,
                const OpTaskConfig &taskConfig)
 {
+    (void)taskConfig;
     TaskParam taskParam {};
     taskParam.beginTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
 
@@ -451,6 +460,7 @@ void Interpret(const InsLocalBcastPost &insLocalBcastPost, CommunicatorImpl &com
 void Interpret(const InsLocalCopy &insLocalCopy, CommunicatorImpl &comm, const Stream &stream,
                const OpTaskConfig &taskConfig)
 {
+    (void)taskConfig;
     if (insLocalCopy.GetSrcSlice().GetSize() == 0) {
         return;
     }
@@ -496,6 +506,7 @@ inline void CheckLocalReduceIns(const InsLocalReduce &ins)
 void Interpret(const InsLocalReduce &insLocalReduce, CommunicatorImpl &comm, const Stream &stream,
                const OpTaskConfig &taskConfig)
 {
+    (void)taskConfig;
     HCCL_INFO("%s Instruction %s", __func__, insLocalReduce.Describe().c_str());
     // SDMA支持的Reduce，则使用 sdmaReduce
     // SDMA不支持的Reduce，则使用 TBE算子(Asend C算子）
@@ -624,6 +635,7 @@ static void FastLoadSaveParams(const CcuInstruction &ccuInstruction, Communicato
                             const Stream &stream, std::vector<std::vector<CcuTaskParam>> &ccuParams,
                             std::vector<std::vector<CcuProfilingInfo>> &ccuProfilingInfo)
 {
+    (void)taskConfig;
     std::size_t totalSize = 0;
     for (const auto &ccuParam : ccuParams) {
         totalSize += ccuParam.size();

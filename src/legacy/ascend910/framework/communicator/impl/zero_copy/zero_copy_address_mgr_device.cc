@@ -19,6 +19,7 @@ HcclResult ZeroCopyAddressMgr::InitRingBuffer()
  
 HcclResult ZeroCopyAddressMgr::PushOne(ZeroCopyRingBufferItem &item)
 {
+    (void)item;
     HCCL_DEBUG("[ZeroCopyAddressMgr][PushOne] device");
     return HCCL_SUCCESS;
 }

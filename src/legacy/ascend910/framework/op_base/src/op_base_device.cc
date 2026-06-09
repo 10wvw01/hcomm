@@ -43,6 +43,10 @@ using namespace hccl;
 
 HcclResult GetCaptureInfo(aclrtStream stream, aclmdlRICaptureStatus &captureStatus, uint64_t &modelId, bool &isCapture)
 {
+   (void)captureStatus;
+   (void)isCapture;
+   (void)modelId;
+   (void)stream;
    HCCL_WARNING("[%s]Stream capture does not support!", __func__);
    return HCCL_SUCCESS;
 }
@@ -50,6 +54,13 @@ HcclResult GetCaptureInfo(aclrtStream stream, aclmdlRICaptureStatus &captureStat
 HcclResult HcclAllReduceInner(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType dataType,
                          HcclReduceOp op, HcclComm comm, aclrtStream stream)
 {
+   (void)comm;
+   (void)count;
+   (void)dataType;
+   (void)op;
+   (void)recvBuf;
+   (void)sendBuf;
+   (void)stream;
    HCCL_WARNING("[%s]HcclAllReduceInner does not support!", __func__);
    return HCCL_SUCCESS;
 }

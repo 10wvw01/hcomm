@@ -57,6 +57,7 @@ HcclResult CollAllReduceAivDeterExecutor::CalcLevel0CommInfo(TransportMemType in
 
 HcclResult CollAllReduceAivDeterExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
 {
+    (void)cmdType;
     numBlocks = rankSize; // 默认情况使用rankSize个AIV
 
     numBlocks = NUM_BLOCKS_FACTOR_TWO * rankSize; // 小数据量使用2倍rankSize的AIV core
@@ -95,6 +96,9 @@ HcclResult CollAllReduceAivDeterExecutor::Orchestrate(OpParam& param, AlgResourc
 
 HcclResult CollAllReduceAivDeterExecutor::GetAivExecParam(const OpParam& param, AlgResourceResponse& algRes, AivSuperKernelArgs &args)
 {
+    (void)algRes;
+    (void)args;
+    (void)param;
     return HCCL_SUCCESS;
 }
 

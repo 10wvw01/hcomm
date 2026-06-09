@@ -200,7 +200,7 @@ HcclResult TransportRoceMem::FillRmaBufferSlice(const HcclBuf &localMem, const H
     remoteRmaBufferSlice.addr =
         static_cast<void *>(static_cast<u8 *>(remoteBuffer->GetDevAddr()) + remoteDataOffSet);
     remoteRmaBufferSlice.len = byteSize;
-    std::shared_ptr<RmaBuffer> temp(remoteBuffer, [](RmaBuffer* p){}); // 在外部进行删除操作，内部不能用智能指针进行生命周期管理
+    std::shared_ptr<RmaBuffer> temp(remoteBuffer, [](RmaBuffer* p){ (void)p; }); // 在外部进行删除操作，内部不能用智能指针进行生命周期管理
     remoteRmaBufferSlice.rmaBuffer = temp;
     remoteRmaBufferSlice.memType = remoteBuffer->GetMemType();
     HCCL_INFO("[TransportRoceMem][FillRmaBufferSlice] Local address before mapping is [%p], after mapping is [%p]."
@@ -595,6 +595,9 @@ HcclResult TransportRoceMem::WaitOpFence(const rtStream_t &stream)
 HcclResult TransportRoceMem::BatchWrite(const std::vector<MemDetails> &remoteMems,
     const std::vector<MemDetails> &localMems, Stream &stream)
 {
+    (void)localMems;
+    (void)remoteMems;
+    (void)stream;
     HCCL_ERROR("TransportRoceMem doesn't support BatchWrite");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -602,6 +605,9 @@ HcclResult TransportRoceMem::BatchWrite(const std::vector<MemDetails> &remoteMem
 HcclResult TransportRoceMem::BatchRead(const std::vector<MemDetails> &localMems,
     const std::vector<MemDetails> &remoteMems, Stream &stream)
 {
+    (void)localMems;
+    (void)remoteMems;
+    (void)stream;
     HCCL_ERROR("TransportRoceMem doesn't support BatchRead");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -609,6 +615,9 @@ HcclResult TransportRoceMem::BatchRead(const std::vector<MemDetails> &localMems,
 HcclResult TransportRoceMem::AddOpFence(const MemDetails &localFenceMem, const MemDetails &remoteFenceMem,
     Stream &stream)
 {
+    (void)localFenceMem;
+    (void)remoteFenceMem;
+    (void)stream;
     HCCL_ERROR("TransportRoceMem doesn't support AICPU AddOpFence");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -762,6 +771,7 @@ HcclResult TransportRoceMem::CreateNotifyValueBuffer()
 HcclResult TransportRoceMem::DoorBellSend(
     const s32 qpMode,  WrInfo &sendWrInfo, const SendWrRsp &opRsp, rtStream_t stream)
 {
+    (void)qpMode;
     struct SendWr sendwr = {};
     sendwr.bufList = &sendWrInfo.memList;
     sendwr.bufNum = 1; /* 此处list只有一个，设置为1 */
