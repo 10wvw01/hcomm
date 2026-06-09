@@ -92,6 +92,8 @@ HcclResult CollAllReduceSmallCountAivRdmaExecutor::CalcLevel1CommInfo(TransportM
 
 HcclResult CollAllReduceSmallCountAivRdmaExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
 {
+    (void)cmdType;
+    (void)dataSize;
     numBlocks = rankSize; // 默认情况使用rankSize个AIV
     u32 bestNumBlocks = numBlocks;
 
@@ -133,6 +135,8 @@ HcclResult CollAllReduceSmallCountAivRdmaExecutor::Orchestrate(OpParam& param, A
 
 HcclResult CollAllReduceSmallCountAivRdmaExecutor::GetAdjInfo(AlgResourceResponse& algRes, AdjInfo& adjInfo)
 {
+    (void)adjInfo;
+    (void)algRes;
     return HCCL_SUCCESS;
 }
 

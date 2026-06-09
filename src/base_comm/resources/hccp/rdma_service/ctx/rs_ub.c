@@ -32,6 +32,7 @@
 
 int RsUbGetDevEidInfoNum(unsigned int phyId, unsigned int *num)
 {
+    (void)phyId;
     urma_eid_info_t *eidList = NULL;
     urma_device_t **devList = NULL;
     unsigned int totalNum = 0;
@@ -97,6 +98,9 @@ int RsUbGetUeInfo(urma_context_t *urmaCtx, struct DevBaseAttr *devAttr)
     devAttr->ub.chipId = ueInfo.chip_id;
     devAttr->ub.funcId = ueInfo.ue_id;
     hccp_info("func_id:%u, chipId:%u, dieId:%u", devAttr->ub.funcId, devAttr->ub.chipId, devAttr->ub.dieId);
+#else
+    (void)urmaCtx;
+    (void)devAttr;
 #endif
     return 0;
 }

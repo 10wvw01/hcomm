@@ -242,6 +242,7 @@ STATIC int RsPthreadMutexInit(struct rs_cb *rscb, struct RsInitConfig *cfg)
 
 STATIC int RsGetChipLogicId(unsigned int chipId, enum NetworkMode hccpMode, unsigned int *logicId)
 {
+    (void)hccpMode;
     int ret = 0;
 
     ret = DlDrvDeviceGetIndexByPhyId(chipId, logicId);
@@ -729,6 +730,10 @@ STATIC int RsGetDevRdevIndex(struct RsRdevCb *rdevCb, unsigned int *rdevIndex, i
         rdevCb->rdevIndex = *rdevIndex;
         RS_PTHREAD_MUTEX_ULOCK(&rdevCb->rsCb->mutex);
     }
+#else
+    (void)rdevCb;
+    (void)rdevIndex;
+    (void)index;
 #endif
     return 0;
 }
@@ -851,6 +856,9 @@ STATIC int RsGetSqDepthAndQpMaxNum(struct RsRdevCb *rdevCb, unsigned int rdevInd
         rdevCb->qpMaxNum = qpMaxNum;
         hccp_run_info("qp_max_num:%u, sqDepth:%u", qpMaxNum, sqDepth);
     }
+#else
+    (void)rdevCb;
+    (void)rdevIndex;
 #endif
     return 0;
 }
@@ -1136,6 +1144,7 @@ STATIC void RsFreeTypicalMrCb(struct RsRdevCb *devCb)
 
 RS_ATTRI_VISI_DEF int RsRdevDeinit(unsigned int phyId, unsigned int notifyType, unsigned int rdevIndex)
 {
+    (void)notifyType;
     struct RsRdevCb *rdevCb = NULL;
     struct RsQpCb *qpCb2 = NULL;
     struct RsQpCb *qpCb = NULL;

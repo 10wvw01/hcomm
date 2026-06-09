@@ -100,6 +100,7 @@ void UpdaterFor64Plus1::AddPeer2BackupLinks(shared_ptr<NetInstance::Peer> peer,
                                             shared_ptr<NetInstance::Peer> backupPeer, LocalId replacedLocalId,
                                             NetInstance* netInstance, const RankTableInfo* rankTable) const
 {
+    (void)rankTable;
     auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph(0);
 
     std::unordered_map<u64, u64> fabricIds;

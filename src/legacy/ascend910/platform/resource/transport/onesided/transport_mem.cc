@@ -62,6 +62,11 @@ std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const std::uni
             break;
     }
 #else
+    (void)aicpuUnfoldMode;
+    (void)attrInfo;
+    (void)dispatcher;
+    (void)netDevCtx;
+    (void)notifyPool;
     HCCL_ERROR("[TransportMem] The Create interface with qpInfo should be used on the AICPU, tpType[%u]", tpType);
 #endif
     return transportMemPtr;
@@ -79,8 +84,9 @@ std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const HcclQpIn
         case TpType::ROCE_DEVICE:
 #ifdef CCL_KERNEL
             transportMemPtr = std::make_unique<TransportDeviceRoceMem>(notifyPool, netDevCtx, dispatcher, attrInfo,
-                false, qpInfo); // aicpuUnfoldMode is set by host
+                false, qpInfo);
 #else
+            (void)qpInfo;
             HCCL_ERROR("[TransportMem] ROCE_DEVICE Only running on the AICPU");
 #endif
             break;

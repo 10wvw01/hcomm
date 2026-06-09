@@ -288,6 +288,7 @@ HcclResult GetSuperPodNum(const std::vector<RankInfo> &rankList, u32 &superPodNu
 
 HcclResult CheckGroupRankList(const std::vector<RankInfo_t> &rankList, u32 deviceNum, u32 serverNum)
 {
+    (void)deviceNum;
     u32 realDevNum = 0;
     CHK_RET(GetDevNum(rankList, realDevNum));
     CHK_RET(CheckAverageDev(realDevNum, serverNum));

@@ -270,6 +270,11 @@ HcclResult GetDeviceCollComm(const s32 rank, HcclCommConfig *config, const s32 l
         return ret;
     }
     comm = newComm;
+#else
+    (void)comm;
+    (void)config;
+    (void)logicDeviceId;
+    (void)rank;
 #endif
     return HCCL_SUCCESS;
 }
@@ -357,6 +362,10 @@ HcclResult HcclCollCommInitAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
     s32 deviceLogicId = HcclGetThreadDeviceId();
     HCCL_RUN_INFO("HcclCollCommInitAll success, take time [%lld]us, deviceLogicId[%d].", DURATION_US(TIME_NOW() - startut),
                   deviceLogicId);
+#else
+    (void)comms;
+    (void)devices;
+    (void)ndev;
 #endif
     return HCCL_SUCCESS;
 }
@@ -561,6 +570,10 @@ HcclResult HcclCommInitCollComm(uint32_t rank, void **commV2, HcclCommConfig *co
     lock.unlock();
     CHK_RET(HcomSetGroupTopoInfo(commName, rankNum));
     HCCL_RUN_INFO("[%s] success, take time [%lld]us.", __func__, DURATION_US(TIME_NOW() - startut));
+#else
+    (void)comm;
+    (void)config;
+    (void)rank;
 #endif
     return HCCL_SUCCESS;
 }
@@ -3482,10 +3495,15 @@ HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType,
     auto *modeInfo = static_cast<HcclConfigTypeOpExpansionMode *>(info);
     *modeInfo = opExpansionMode;
     return HcclResult::HCCL_SUCCESS;
-#endif
+#else
+    (void)cfgType;
+    (void)comm;
+    (void)info;
+    (void)infoLen;
 
     HCCL_ERROR("[%s] is not support for hccd or kernel.", __func__);
     return HcclResult::HCCL_E_NOT_SUPPORT;
+#endif
 }
 
 HcclResult HcclGenerateCommId(hccl::HcclCommParams &params)
@@ -4891,6 +4909,10 @@ int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb)
         HCCL_ERROR_CODE(ret)), ret);
     return ret;
 
+#else
+    (void)cb;
+    (void)comm;
+    (void)msgTag;
 #endif
     return HCCL_E_NOT_SUPPORT;
 }
@@ -4911,6 +4933,9 @@ int32_t HcclTaskUnRegister(HcclComm comm,  const char *msgTag)
         }
         return g_taskServiceMap[commId]->TaskUnRegister(msgTag);
     }
+#else
+    (void)comm;
+    (void)msgTag;
 #endif
     return HCCL_E_NOT_SUPPORT;
 }
@@ -5125,6 +5150,7 @@ HcclResult HcclCommWorkingDevNicSet(HcclComm comm, uint32_t *ranks, bool *useBac
 
 HcclResult HcclCommRegister(HcclComm comm, void* addr, uint64_t size, void **handle, uint32_t flag)
 {
+    (void)flag;
     // 入参校验
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(addr);

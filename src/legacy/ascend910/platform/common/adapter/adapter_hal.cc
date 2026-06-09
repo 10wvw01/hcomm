@@ -126,18 +126,31 @@ HcclResult hrtHalEschedCreateGrp(unsigned int devId, unsigned int grpId, GROUP_T
 
 HcclResult hrtHalEschedCreateGrpEx(unsigned int devId, unsigned int *grpId, unsigned int threadNum, GROUP_TYPE type)
 {
+    (void)devId;
+    (void)grpId;
+    (void)threadNum;
+    (void)type;
     return HCCL_SUCCESS;
 }
 
 HcclResult hrtHalEschedSubscribeEvent(unsigned int devId, unsigned int grpId, unsigned int threadId,
     unsigned long long eventBitmap)
 {
+    (void)devId;
+    (void)eventBitmap;
+    (void)grpId;
+    (void)threadId;
     return HCCL_SUCCESS;
 }
 
 HcclResult hrtHalEschedWaitEvent(unsigned int devId, unsigned int grpId, unsigned int threadId, int timeout,
     struct event_info *event)
 {
+    (void)devId;
+    (void)event;
+    (void)grpId;
+    (void)threadId;
+    (void)timeout;
     return HCCL_SUCCESS;
 }
 
@@ -163,16 +176,21 @@ HcclResult hrtHalEschedRegisterAckFuncWithGrpid(unsigned int grpid, unsigned int
 
 HcclResult hrtHalDrvOpenIpcNotify(const char *name, struct drvIpcNotifyInfo *notify)
 {
+    (void)name;
+    (void)notify;
     return HCCL_SUCCESS;
 }
 
 HcclResult hrtHalDrvCloseIpcNotify(const char *name, struct drvIpcNotifyInfo *notify)
 {
+    (void)name;
+    (void)notify;
     return HCCL_SUCCESS;
 }
 
 HcclResult hrtHalDrvIpcNotifyRecord(const char *name)
 {
+    (void)name;
     return HCCL_SUCCESS;
 }
 
@@ -257,6 +275,10 @@ HcclResult hrtHalGrpQuery(GroupQueryCmdType cmd, void *inBuff, unsigned int inLe
 HcclResult hrtEschedQueryInfo(unsigned int devId, ESCHED_QUERY_TYPE type, struct esched_input_info *inPut,
     struct esched_output_info *outPut)
 {
+    (void)devId;
+    (void)inPut;
+    (void)outPut;
+    (void)type;
     return HCCL_SUCCESS;
 }
 
@@ -300,6 +322,8 @@ HcclResult hrtHalBindCgroup(BIND_CGROUP_TYPE bindType)
 
 HcclResult hrtDrvDeviceGetPhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId)
 {
+    (void)deviceLogicId;
+    (void)devicePhyId;
     return HCCL_SUCCESS;
 }
 
@@ -439,6 +463,8 @@ HcclResult hrtHalSensorNodeRegister(uint32_t devId, uint64_t *handle)
 
     return HCCL_SUCCESS;
 #else
+    (void)devId;
+    (void)handle;
     HCCL_ERROR("[halSensorNodeRegister]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -459,6 +485,8 @@ HcclResult hrtHalSensorNodeUnregister(uint32_t devId, uint64_t handle)
 
     return HCCL_SUCCESS;
 #else
+    (void)devId;
+    (void)handle;
     HCCL_ERROR("[halSensorNodeUnregister]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -501,6 +529,10 @@ HcclResult hrtHalSensorNodeUpdateState(uint32_t devId, uint64_t handle, int val,
 
     return HCCL_SUCCESS;
 #else
+    (void)assertion;
+    (void)devId;
+    (void)handle;
+    (void)val;
     HCCL_ERROR("[halSensorNodeUpdateState]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif

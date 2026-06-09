@@ -68,6 +68,9 @@ STATIC int RsPingCbGetDevRdevIndex(struct RsPingCtxCb *pingCb, int index)
         pingCb->devIndex = rdevData.rdev_index; // rdev_index is same to port_id
         RS_PTHREAD_MUTEX_ULOCK(&pingCb->pingMutex);
     }
+#else
+    (void)pingCb;
+    (void)index;
 #endif
     return 0;
 }
@@ -423,6 +426,7 @@ STATIC void RsPingCommonDeinitLocalBuffer(struct RsPingCtxCb *pingCb)
 STATIC void RsPingCommonDeinitLocalQp(struct rs_cb *rscb, struct RsPingCtxCb *pingCb,
     struct RsPingLocalQpCb *qpCb)
 {
+    (void)pingCb;
     if (qpCb == NULL || qpCb->channel == NULL) {
         hccp_err("qp_cb is NULL or qp_cb->channel is NULL");
         return;

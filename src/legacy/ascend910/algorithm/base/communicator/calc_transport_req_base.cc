@@ -26,6 +26,12 @@ HcclResult CalcTransportReqBase::CalcTransportRequest(const std::string &tag, Tr
     TransportMemType outputMemType, const CommParaInfo &commParaInfo,
     std::vector<SingleSubCommTransport> &commTransport, u32 subUserRankRoot)
 {
+    (void)commParaInfo;
+    (void)commTransport;
+    (void)inputMemType;
+    (void)outputMemType;
+    (void)subUserRankRoot;
+    (void)tag;
     return HCCL_SUCCESS;
 }
 

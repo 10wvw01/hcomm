@@ -1466,6 +1466,11 @@ RS_ATTRI_VISI_DEF int RsSetTsqpDepth(unsigned int phyId, unsigned int rdevIndex,
     rdevCb->txDepth = sqDepth;
     rdevCb->rxDepth = sqDepth;
     rdevCb->qpMaxNum = *qpNum;
+#else
+    (void)phyId;
+    (void)rdevIndex;
+    (void)tempDepth;
+    (void)qpNum;
 #endif
     return 0;
 }
@@ -1496,6 +1501,11 @@ RS_ATTRI_VISI_DEF int RsGetTsqpDepth(unsigned int phyId, unsigned int rdevIndex,
 
     ret = RsRoceGetTsqpDepth(rdevCb->devName, rdevIndex, tempDepth, qpNum, &sqDepth);
     CHK_PRT_RETURN(ret, hccp_err("rs_roce_get_tsqp_depth failed, ret %d, devName[%s]", ret, rdevCb->devName), ret);
+#else
+    (void)phyId;
+    (void)rdevIndex;
+    (void)tempDepth;
+    (void)qpNum;
 #endif
     return 0;
 }

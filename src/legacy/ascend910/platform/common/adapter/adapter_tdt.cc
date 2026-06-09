@@ -48,6 +48,7 @@ HcclResult __hrtOpenNetService(rtNetServiceOpenArgs *openArgs)
 
     return HCCL_SUCCESS;
 #else
+    (void)openArgs;
     HCCL_ERROR("[hrtOpenNetService]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -84,6 +85,9 @@ HcclResult hrtTsdCapabilityGet(uint32_t deviceLogicId, int32_t type, uint64_t pt
     HCCL_INFO("Get TsdCapability success. deviceLogicId[%u]", deviceLogicId);
     return HCCL_SUCCESS;
 #else
+    (void)deviceLogicId;
+    (void)ptr;
+    (void)type;
     HCCL_ERROR("[hrtTsdCapabilityGet]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif

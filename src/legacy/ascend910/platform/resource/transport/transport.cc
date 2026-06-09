@@ -49,6 +49,7 @@ Transport::Transport(TransportType type, TransportPara& para,
             new (std::nothrow) TransportDeviceP2p(dispatcher, notifyPool, machinePara, para.timeout, transDevP2pData);
             // 创建设备间P2P传输
 #else
+        (void)transDevP2pData;
         HCCL_ERROR("TRANS_TYPE_DEVICE_P2P Only running on the AICPU");
 #endif
     } else if (type == TransportType::TRANS_TYPE_DEVICE_IBVERBS) {
@@ -56,6 +57,7 @@ Transport::Transport(TransportType type, TransportPara& para,
         pimpl_ = new (std::nothrow) TransportDeviceIbverbs(dispatcher, notifyPool,
                 machinePara, para.timeout, transDevIbverbsData);
 #else
+        (void)transDevIbverbsData;
         HCCL_ERROR("TRANS_TYPE_DEVICE_IBVERBS Only running on the AICPU");
 #endif
     } else if (para.virtualFlag) {
@@ -669,6 +671,11 @@ HcclResult Transport::HcclBatchRead(const TransportDeviceNormalData &ibvData, st
     return TransportDeviceIbverbs::HnsPostSend(ibvData, localMems, remoteMems, memNum, HcclWrOpCode::HCCL_WR_RDMA_READ,
         dbInfo);
 #else
+    (void)dbInfo;
+    (void)ibvData;
+    (void)localMems;
+    (void)memNum;
+    (void)remoteMems;
     HCCL_ERROR("[Transport][HcclBatchRead]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -686,6 +693,11 @@ HcclResult Transport::HcclBatchWrite(const TransportDeviceNormalData &ibvData,
     return TransportDeviceIbverbs::HnsPostSend(ibvData, localMems, remoteMems, memNum,
         HcclWrOpCode::HCCL_WR_RDMA_WRITE, dbInfo);
 #else
+    (void)dbInfo;
+    (void)ibvData;
+    (void)localMems;
+    (void)memNum;
+    (void)remoteMems;
     HCCL_ERROR("[Transport][HcclBatchWrite]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif

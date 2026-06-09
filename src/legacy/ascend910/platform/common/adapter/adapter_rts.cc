@@ -133,9 +133,11 @@ HcclResult hrtGetHcclV2Support(bool *isSupport)
     *isSupport = false;
     return HcclResult::HCCL_SUCCESS;
 
-#endif
+#else
+    (void)isSupport;
     HCCL_WARNING("[%s] Does does not support this interface.", __func__);
     return HCCL_E_NOT_SUPPORT;
+#endif
 }
 
 #if T_DESC("Device管理", true)
@@ -162,6 +164,7 @@ HcclResult hrtGetDeviceCount(u32 *count)
 
     return HCCL_SUCCESS;
 #else
+    (void)count;
     HCCL_ERROR("[hrtGetDeviceCount]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -234,6 +237,7 @@ HcclResult hrtGetDeviceRefresh(s32 *deviceLogicId)
     HCCL_INFO("[hrtGetDeviceRefresh]deviceLogicId[%d]", *deviceLogicId);
     return HCCL_SUCCESS;
 #else
+    (void)deviceLogicId;
     HCCL_WARNING("[hrtGetDeviceRefresh]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -243,6 +247,8 @@ HcclResult hrtSetlocalDevice(s32 deviceLogicId)
 {
 #ifdef HCCD
     g_localDeviceLogicId = deviceLogicId;
+#else
+    (void)deviceLogicId;
 #endif
     return HCCL_SUCCESS;
 }
@@ -391,6 +397,9 @@ HcclResult __hrtGetDevicePhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId, bool 
     g_devicePhyId = devicePhyId;
     return HCCL_SUCCESS;
 #else
+    (void)deviceLogicId;
+    (void)devicePhyId;
+    (void)isRefresh;
     HCCL_ERROR("[hrtGetDevicePhyIdByIndex]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -438,6 +447,10 @@ HcclResult hrtGetPhyDeviceInfo(u32 devicePhysicId, s32 moduleType, s32 infoType,
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), rtRet, devicePhysicId, moduleType, infoType, value), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)devicePhysicId;
+    (void)infoType;
+    (void)moduleType;
+    (void)value;
     HCCL_ERROR("[hrtGetPhyDeviceInfo]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -453,6 +466,7 @@ HcclResult hrtGetSocVer(std::string &socName)
     socName = socNamePtr;
     return HCCL_SUCCESS;
 #else
+    (void)socName;
     HCCL_ERROR("[hrtGetSocVer]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -485,6 +499,8 @@ HcclResult hrtSetWorkModeAicpu(bool workModeAicpu)
 {
 #ifdef HCCD
     g_workModeAicpu = workModeAicpu;
+#else
+    (void)workModeAicpu;
 #endif
     HCCL_INFO("[Set][hrtSetWorkModeAicpu]work mode aicpu[%u]", g_workModeAicpu);
     return HCCL_SUCCESS;
@@ -494,6 +510,8 @@ HcclResult hrtSetlocalDeviceType(DevType devType)
 {
 #ifdef HCCD
     g_localDeviceType = devType;
+#else
+    (void)devType;
 #endif
     return HCCL_SUCCESS;
 }
@@ -661,6 +679,7 @@ HcclResult hrtMalloc(void **devPtr, u64 size, bool level2Address)
         "level2Address[%u]", deviceId, *devPtr, size, level2Address);
     return HCCL_SUCCESS;
 #else
+    (void)level2Address;
     // 参数有效性检查
     CHK_PTR_NULL(devPtr);
 
@@ -698,6 +717,11 @@ HcclResult hrtMemSyncCopy(void *dst, uint64_t destMax, const void *src, uint64_t
         HCCL_ERROR("[hrtMemSyncCopy] hrtThreadExchangeCaptureMode return [%d]", hcclRet));
     return HCCL_SUCCESS;
 #else
+    (void)count;
+    (void)destMax;
+    (void)dst;
+    (void)kind;
+    (void)src;
     HCCL_ERROR("[hrtMemSyncCopy]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -723,6 +747,11 @@ HcclResult hrtMemSyncCopyEx(void *dst, uint64_t destMax, const void *src, uint64
 
     return HCCL_SUCCESS;
 #else
+    (void)count;
+    (void)destMax;
+    (void)dst;
+    (void)kind;
+    (void)src;
     HCCL_ERROR("[hrtMemSyncCopyEx]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -784,6 +813,13 @@ HcclResult hrtMemcpyAddrAsync(void *dst, uint64_t destMax, uint64_t destOffset, 
 
     return HCCL_SUCCESS;
 #else
+    (void)count;
+    (void)destMax;
+    (void)destOffset;
+    (void)dst;
+    (void)src;
+    (void)srcOffset;
+    (void)stream;
     HCCL_ERROR("[hrtMemcpyAddrAsync]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -842,6 +878,12 @@ HcclResult hrtMemAsyncCopy(void *dst, uint64_t destMax, const void *src, uint64_
 
     return HCCL_SUCCESS;
 #else
+    (void)count;
+    (void)destMax;
+    (void)dst;
+    (void)kind;
+    (void)src;
+    (void)stream;
     HCCL_ERROR("[hrtMemAsyncCopy]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -869,6 +911,12 @@ HcclResult hrtMemAsyncCopyWithoutCheckKind(void *dst, uint64_t destMax, const vo
 
     return HCCL_SUCCESS;
 #else
+    (void)count;
+    (void)destMax;
+    (void)dst;
+    (void)kind;
+    (void)src;
+    (void)stream;
     HCCL_ERROR("[hrtMemAsyncCopyWithoutCheckKind]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -886,6 +934,7 @@ HcclResult hrtGetPairDeviceLinkTypeRaw(u32 phyDevId, u32 otherPhyDevId, s32 info
 
 HcclResult hrtGetPairDevicesInfo(u32 phyDevId, u32 otherPhyDevId, s32 infoType, s64 *pValue)
 {
+    (void)infoType;
 #ifndef HCCD
     CHK_PTR_NULL(pValue);
     u32 logicIdLocal = 0;
@@ -927,6 +976,9 @@ HcclResult hrtGetPairDevicesInfo(u32 phyDevId, u32 otherPhyDevId, s32 infoType, 
     }
     return HCCL_SUCCESS;
 #else
+    (void)otherPhyDevId;
+    (void)pValue;
+    (void)phyDevId;
     HCCL_ERROR("[hrtGetPairDevicesInfo]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -945,6 +997,11 @@ HcclResult hrtGetPairPhyDevicesInfo(u32 phyDevId, u32 otherPhyDevId, s32 infoTyp
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, phyDevId, otherPhyDevId, infoType, *pValue), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)funcPtr;
+    (void)infoType;
+    (void)otherPhyDevId;
+    (void)pValue;
+    (void)phyDevId;
     HCCL_ERROR("[hrtGetPairPhyDevicesInfo]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1018,6 +1075,8 @@ HcclResult hrtGetPairDevicePhyId(u32 localDevPhyId, u32 &pairDevPhyId)
         localDevPhyId, pairDevPhyId);
     return HCCL_SUCCESS;
 #else
+    (void)localDevPhyId;
+    (void)pairDevPhyId;
     HCCL_ERROR("[hrtGetPairDevicePhyId]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1101,6 +1160,9 @@ HcclResult hrtIpcSetMemoryAttr(const u8 *name, aclrtIpcMemAttrType type, u64 att
         __func__, HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, name, type, attr), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)attr;
+    (void)name;
+    (void)type;
     HCCL_ERROR("Call aclrtIpcMemSetAttr not support");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1178,6 +1240,10 @@ HcclResult hrtSetIpcMemorySuperPodPid(const u8 *name, s32 peerSdid, s32 peerPid[
         "peerPid[%d], pidNum[%d].", ret, name, peerSdid, *peerPid, pidNum);
     return HCCL_SUCCESS;
 #else
+    (void)name;
+    (void)peerPid;
+    (void)peerSdid;
+    (void)pidNum;
     HCCL_ERROR("[hrtSetIpcMemorySuperPodPid]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1301,6 +1367,8 @@ HcclResult hrtStreamActive(HcclRtStream activeStream, HcclRtStream stream)
 
     return HCCL_SUCCESS;
 #else
+    (void)activeStream;
+    (void)stream;
     HCCL_ERROR("[hrtStreamActive]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1321,6 +1389,8 @@ HcclResult hrtGetStreamId(HcclRtStream stream, s32 &streamId)
 
     return HCCL_SUCCESS;
 #else
+    (void)stream;
+    (void)streamId;
     HCCL_ERROR("[hrtGetStreamId]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1337,6 +1407,8 @@ HcclResult hrtGetTaskIdAndStreamID(u32 &taskId, u32 &streamId)
 
     return HCCL_SUCCESS;
 #else
+    (void)streamId;
+    (void)taskId;
     HCCL_ERROR("[hrtGetTaskIdAndStreamID]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1359,6 +1431,7 @@ HcclResult hrtEventCreate(aclrtEvent *event)
         ret, event), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)event;
     HCCL_ERROR("[hrtEventCreate]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1374,6 +1447,7 @@ HcclResult hrtEventDestroy(HcclRtEvent event)
         "event[%p]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, event), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)event;
     HCCL_ERROR("[hrtEventDestroy]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1390,6 +1464,8 @@ HcclResult hrtEventRecord(aclrtEvent event, aclrtStream stream)
         "event[%p]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, event), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)event;
+    (void)stream;
     HCCL_ERROR("[hrtEventRecord]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1406,6 +1482,8 @@ HcclResult hrtStreamWaitEvent(aclrtStream stream, aclrtEvent event)
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, event), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)event;
+    (void)stream;
     HCCL_ERROR("[hrtStreamWaitEvent]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1423,6 +1501,7 @@ HcclResult hrtEventQuery(aclrtEvent event)
         event, ret, status), HCCL_E_RUNTIME);
     return (status == ACL_EVENT_RECORDED_STATUS_COMPLETE) ? HCCL_SUCCESS : HCCL_E_RUNTIME;
 #else
+    (void)event;
     HCCL_ERROR("[hrtEventQuery]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1451,6 +1530,7 @@ HcclResult hrtGetNotifySize(u32 &notifySize)
     }
     return HCCL_SUCCESS;
 #else
+    (void)notifySize;
     HCCL_ERROR("[hrtGetNotifySize]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1475,6 +1555,8 @@ HcclResult hrtNotifyGetOffset(HcclRtNotify notify, u64 &offset)
                                   getEventOffsetFuncPtr(notify, offset));
     return HCCL_SUCCESS;
 #else
+    (void)notify;
+    (void)offset;
     HCCL_ERROR("[hrtNotifyGetOffset]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1534,6 +1616,8 @@ HcclResult hrtNotifyCreate(s32 deviceId, aclrtNotify *notify)
     PLF_CONFIG_INFO(PLF_RES, "Create Notify para: deviceId[%d] notifyId[%u]", deviceId, notifyId);
     return HCCL_SUCCESS;
 #else
+    (void)deviceId;
+    (void)notify;
     HCCL_ERROR("[hrtNotifyCreate]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1552,6 +1636,7 @@ HcclResult hrtNotifyDestroy(rtNotify_t notify)
     REPLACE_NOTIFY_WITH_EVENT(aclrtDestroyNotify(notify), aclrtDestroyEvent(notify));
     return HCCL_SUCCESS;
 #else
+    (void)notify;
     HCCL_ERROR("[hrtNotifyDestroy]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1569,6 +1654,8 @@ HcclResult hrtNotifyRecord(rtNotify_t notify, rtStream_t stream)
     HCCL_INFO("hrtNotifyRecord notify[%p] taskId[%u] streamId[%u]", notify, taskId, streamId);
     return HCCL_SUCCESS;
 #else
+    (void)notify;
+    (void)stream;
     HCCL_ERROR("[hrtNotifyRecord]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1592,6 +1679,9 @@ HcclResult hrtNotifyWaitWithTimeOut(rtNotify_t notify, rtStream_t stream, uint32
     HCCL_INFO("hrtNotifyWaitWithTimeOut notify[%p] taskId[%u] streamId[%u]", notify, taskId, streamId);
     return HCCL_SUCCESS;
 #else
+    (void)notify;
+    (void)stream;
+    (void)timeOut;
     HCCL_ERROR("[hrtNotifyWaitWithTimeOut]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1605,6 +1695,7 @@ HcclResult hrtNotifyReset(aclrtNotify notify)
     CHK_RT_RET(aclrtNotifyBatchReset(&notify, 1));
     return HCCL_SUCCESS;
 #else
+    (void)notify;
     HCCL_ERROR("[hrtNotifyRecord]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1625,6 +1716,8 @@ HcclResult hrtEnableP2P(u32 deviceLogicId, u32 devicePhyId)
 
     return HCCL_SUCCESS;
 #else
+    (void)deviceLogicId;
+    (void)devicePhyId;
     HCCL_ERROR("[hrtEnableP2P]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1641,6 +1734,8 @@ HcclResult hrtDisableP2P(u32 deviceLogicId, u32 devicePhyId)
         "devicePhyId[%u] fail[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), deviceLogicId, devicePhyId, ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)deviceLogicId;
+    (void)devicePhyId;
     HCCL_ERROR("[hrtDisableP2P]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1658,6 +1753,9 @@ HcclResult hrtGetP2PStatus(u32 deviceLogicId, u32 devicePhyId, uint32_t *status)
             HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, deviceLogicId, devicePhyId), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)deviceLogicId;
+    (void)devicePhyId;
+    (void)status;
     HCCL_ERROR("[hrtGetP2PStatus]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1681,6 +1779,8 @@ HcclResult hcclStreamSynchronize(HcclRtStream stream, s32 execTimeOut)
         "streamsynchronizewithtimeout fail. return[%d].", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)execTimeOut;
+    (void)stream;
     HCCL_ERROR("[hcclStreamSynchronize]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1694,6 +1794,8 @@ HcclResult hrtTaskAbortHandleCallback(aclrtDeviceTaskAbortCallback callback, voi
         "fail. return[%d], para: callback[%p].", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, callback), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)args;
+    (void)callback;
     HCCL_ERROR("[hrtTaskAbortHandleCallback]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1719,6 +1821,7 @@ HcclResult PrintMemoryAttr(const void *memAddr)
     HCCL_INFO("memory attributes: address[%p], page size[%u]", memAddr, memAttr.pageSize);
     return HCCL_SUCCESS;
 #else
+    (void)memAddr;
     HCCL_ERROR("[PrintMemoryAttr]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1731,6 +1834,7 @@ HcclResult hrtRegTaskFailCallbackByModule(rtTaskFailCallback callback)
         "fail. return[%d], para: callback[%p].", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, callback), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)callback;
     HCCL_ERROR("[hrtRegTaskFailCallbackByModule]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1744,6 +1848,7 @@ HcclResult hrtGetStreamAvailableNum(u32 &maxStrCount)
         "fail. return[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)maxStrCount;
     HCCL_ERROR("[hrtGetStreamAvailableNum]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1757,6 +1862,8 @@ HcclResult hrtSubscribeReport(u64 threadId, rtStream_t &stream)
         "return[%d], para: threadId[%llu].", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, threadId), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)stream;
+    (void)threadId;
     HCCL_ERROR("[hrtSubscribeReport]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1769,6 +1876,8 @@ HcclResult hrtUnSubscribeReport(uint64_t threadId, aclrtStream &stream)
         "return[%d], para: threadId[%llu].", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, threadId), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)stream;
+    (void)threadId;
     HCCL_ERROR("[hrtUnSubscribeReport]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1783,6 +1892,7 @@ HcclResult hrtProcessReport(s32 timeout)
     }
     return HCCL_SUCCESS;
 #else
+    (void)timeout;
     HCCL_ERROR("[hrtProcessReport]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1821,6 +1931,8 @@ HcclResult hrtIpcOpenNotify(aclrtNotify* notify, const u8 *name)
         HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)name;
+    (void)notify;
     HCCL_ERROR("[hrtIpcOpenNotify]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1838,6 +1950,9 @@ HcclResult hrtSetIpcNotifyPid(aclrtNotify notify, int32_t pid[], int num)
         "rtSet ipc Notify pid fail. return[%d], num[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, num), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)notify;
+    (void)num;
+    (void)pid;
     HCCL_ERROR("[hrtSetIpcNotifyPid]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1869,6 +1984,10 @@ HcclResult hrtSetIpcNotifySuperPodPid(rtNotify_t notify, s32 peerSdid, s32 peerP
         "Params: notify[%p], peerSdid[%016llx], peerPid[%d], pidNum[%d].", ret, notify, peerSdid, *peerPid, pidNum);
     return HCCL_SUCCESS;
 #else
+    (void)notify;
+    (void)peerPid;
+    (void)peerSdid;
+    (void)pidNum;
     HCCL_ERROR("[hrtSetIpcNotifySuperPodPid]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1885,6 +2004,7 @@ HcclResult hrtCtxGetOverflowAddr(void **overflowAddr)
         "rtCtx get overflow addr fail. return[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)overflowAddr;
     HCCL_ERROR("[hrtCtxGetOverflowAddr]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1906,6 +2026,13 @@ HcclResult hrtReduceAsync(void* dst, uint64_t destMax, const void* src, uint64_t
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, dst, destMax, src, count, kind, type), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)count;
+    (void)destMax;
+    (void)dst;
+    (void)kind;
+    (void)src;
+    (void)stream;
+    (void)type;
     HCCL_ERROR("[hrtReduceAsync]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1923,6 +2050,10 @@ HcclResult hrtCallbackLaunch(aclrtCallback callBackFunc, void *fnData, aclrtStre
         HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)callBackFunc;
+    (void)fnData;
+    (void)isBlock;
+    (void)stream;
     HCCL_ERROR("[hrtCallbackLaunch]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1938,6 +2069,9 @@ HcclResult hrtRDMASend(u32 qpn, u32 wqe_index, rtStream_t stream)
         HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)qpn;
+    (void)stream;
+    (void)wqe_index;
     HCCL_ERROR("[hrtRDMASend]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1955,6 +2089,9 @@ HcclResult hrtIpcSetNotifyName(aclrtNotify notify, u8* name, uint32_t len)
         "return[%d].", HCCL_ERROR_CODE(HCCL_E_RUNTIME), name, ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)len;
+    (void)name;
+    (void)notify;
     HCCL_ERROR("[hrtIpcSetNotifyName]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -1975,6 +2112,7 @@ HcclResult hrtStreamDestroy(rtStream_t stream)
         "return[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)stream;
     HCCL_ERROR("[hrtStreamDestroy]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2001,6 +2139,7 @@ HcclResult hrtStreamCreate(aclrtStream *stream)
     PLF_CONFIG_DEBUG(PLF_RES, "Create Stream para: deviceId[%d] streamId[%d]", deviceId, streamId);
     return HCCL_SUCCESS;
 #else
+    (void)stream;
     HCCL_ERROR("[hrtStreamCreate]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2027,6 +2166,9 @@ HcclResult hrtStreamCreateWithFlags(aclrtStream *stream, int32_t priority, uint3
         deviceId, streamId, priority, flags);
     return HCCL_SUCCESS;
 #else
+    (void)flags;
+    (void)priority;
+    (void)stream;
     HCCL_ERROR("[hrtStreamCreateWithFlags]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2048,6 +2190,8 @@ HcclResult hrtStreamSetMode(HcclRtStream stream, const uint64_t stmMode)
         "nothing changed. rtRet[%d], stmMode[%llu]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, stmMode), HCCL_SUCCESS);
     return HCCL_SUCCESS;
 #else
+    (void)stmMode;
+    (void)stream;
     HCCL_ERROR("[hrtStreamSetMode]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2070,6 +2214,8 @@ HcclResult hrtStreamGetMode(HcclRtStream const stream, uint64_t *const stmMode)
     HCCL_DEBUG("Call aclrtGetStreamAttribute return value[%d]. stmMode[%llu], streamId[%d].", ret, *stmMode, streamId);
     return HCCL_SUCCESS;
 #else
+    (void)stmMode;
+    (void)stream;
     HCCL_ERROR("[hrtStreamGetMode]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2132,6 +2278,8 @@ HcclResult hrtSetLocalDeviceSatMode(aclrtFloatOverflowMode floatOverflowMode)
 {
 #ifdef HCCD
     g_deviceSatMode = floatOverflowMode;
+#else
+    (void)floatOverflowMode;
 #endif
     return HCCL_SUCCESS;
 }
@@ -2163,6 +2311,8 @@ HcclResult hrtNotifyGetAddr(HcclRtNotify signal, u64 *notifyAddr)
     CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[rtGetNotifyAddress]rt get notify address failed."), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)notifyAddr;
+    (void)signal;
     HCCL_ERROR("[hrtNotifyGetAddr]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2178,6 +2328,8 @@ HcclResult hrtGetNotifyID(HcclRtNotify signal, u32 *notifyID)
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[hrtGetNotifyID]rt get notify id failed."), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)notifyID;
+    (void)signal;
     HCCL_ERROR("[hrtGetNotifyID]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2211,6 +2363,10 @@ HcclResult hrtGetDeviceInfo(u32 deviceId, HcclRtDeviceModuleType hcclModuleType,
     HCCL_DEBUG("Call aclrtGetDeviceInfo, ret[%d], attr[%d], val[%ld]", ret, attr, val);
     return HCCL_SUCCESS;
 #else
+    (void)deviceId;
+    (void)hcclInfoType;
+    (void)hcclModuleType;
+    (void)val;
     HCCL_ERROR("[hrtGetDeviceInfo]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2270,6 +2426,8 @@ HcclResult hrtGetRdmaDoorbellAddr(u32 dbIndex, u64 &dbAddr)
         dieAddrOffset * ((dbIndex & dbDieIdMask) >> dbDieIdShift);
     return HCCL_SUCCESS;
 #else
+    (void)dbAddr;
+    (void)dbIndex;
     HCCL_ERROR("[hrtGetRdmaDoorbellAddr]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2282,6 +2440,10 @@ HcclResult hrtGetDevArgsAddr(rtStream_t stm, rtArgsEx_t *argsInfo, void **devArg
     CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[rtGetDevArgsAddr]rtKernel Get Addr failed."), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)argsHandle;
+    (void)argsInfo;
+    (void)devArgsAddr;
+    (void)stm;
     HCCL_ERROR("[hrtGetDevArgsAddr]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2307,6 +2469,9 @@ HcclResult hrtMemSet(void *dst, uint64_t destMax, uint64_t count)
         HCCL_ERROR("[hrtMemSet] hrtThreadExchangeCaptureMode return [%d]", hcclRet));
     return HCCL_SUCCESS;
 #else
+    (void)count;
+    (void)destMax;
+    (void)dst;
     HCCL_ERROR("[hrtMemSet]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2323,6 +2488,7 @@ HcclResult hrtEventCreateWithFlag(aclrtEvent *evt)
         "value[%d] evt[%p].", ret, evt), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)evt;
     HCCL_ERROR("[aclrtCreateEventWithFlag]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2343,6 +2509,8 @@ HcclResult hrtNotifyCreateWithFlag(int32_t deviceId, aclrtNotify *notify)
     PLF_CONFIG_INFO(PLF_RES, "Create Notify para: deviceId[%d] notifyId[%u]", deviceId, notifyId);
     return HCCL_SUCCESS;
 #else
+    (void)deviceId;
+    (void)notify;
     HCCL_ERROR("[aclrtCreateNotify]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2361,6 +2529,9 @@ HcclResult hrtIpcOpenNotifyWithFlag(rtNotify_t *notify, const u8 *name, uint32_t
         "notify:%p, name:%s, flags[%u], return value[%d].", notify, name, flags, ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)flags;
+    (void)name;
+    (void)notify;
     HCCL_ERROR("[aclrtNotifyImportByKey]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2381,6 +2552,8 @@ HcclResult hrtNotifyImportByKey(rtNotify_t *notify, const u8 *name)
         "notify:%p, name:%s, return value[%d].", notify, name, ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)name;
+    (void)notify;
     HCCL_ERROR("[hrtNotifyImportByKey]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2400,6 +2573,9 @@ HcclResult hrtNotifyGetPhyInfo(rtNotify_t notify, uint32_t *phyDevId, uint32_t *
         "tsId:%u, return value[%d].", notify, *phyDevId, *tsId, ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)notify;
+    (void)phyDevId;
+    (void)tsId;
     HCCL_ERROR("[rtNotifyGetPhyInfo]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2420,6 +2596,8 @@ HcclResult hrtNotifyGetPhyInfoExt(rtNotify_t notify, rtNotifyPhyInfo *notifyInfo
         notifyInfo->idType, notifyInfo->shrId, notifyInfo->flag, ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)notify;
+    (void)notifyInfo;
     HCCL_ERROR("[rtNotifyGetPhyInfoExt]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2437,6 +2615,8 @@ HcclResult hrtGetEventID(rtEvent_t event, uint32_t *eventId)
         "return value[%d].", event, *eventId, ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)event;
+    (void)eventId;
     HCCL_ERROR("[hrtGetEventID]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2454,6 +2634,8 @@ HcclResult hrtStreamGetSqid(const rtStream_t stm, uint32_t *sqId)
         "sqId:%u value[%d].", stm, *sqId, ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)sqId;
+    (void)stm;
     HCCL_ERROR("[rtStreamGetSqid]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2472,6 +2654,9 @@ HcclResult hrtStreamGetCqid(const rtStream_t stm, uint32_t *cqId, uint32_t *logi
         "cqId:%u logicCqId:%u value[%d].", stm, *cqId, *logicCqId, ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+    (void)cqId;
+    (void)logicCqId;
+    (void)stm;
     HCCL_ERROR("[rtStreamGetCqid]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2530,6 +2715,8 @@ HcclResult hrtGetHccsPortNum(u32 deviceLogicId, s32 &num)
     }
     return HCCL_SUCCESS;
 #else
+    (void)deviceLogicId;
+    (void)num;
     HCCL_ERROR("[hrtGetHccsPortNum]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2550,6 +2737,7 @@ HcclResult hrtThreadExchangeCaptureMode(aclmdlRICaptureMode *mode)
     }
     return HCCL_SUCCESS;
 #else
+    (void)mode;
     HCCL_ERROR("[hrtThreadExchangeCaptureMode]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -2569,6 +2757,8 @@ HcclResult hrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)
         HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
+        (void)tag;
+        (void)tagLen;
         HCCL_ERROR("[hrtCacheLastTaskExtendInfo]Does not support this interface.");
         return HCCL_E_NOT_SUPPORT;
 #endif

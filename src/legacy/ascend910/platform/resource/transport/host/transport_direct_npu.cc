@@ -155,6 +155,10 @@ HcclResult TransportDirectNpu::LoadBinaryFromFile(const char *binPath, aclrtBina
         HCCL_ERROR("[LoadBinaryFromFile]errNo[0x%016llx] load binary from file error.", aclRet),
         HCCL_E_OPEN_FILE_FAILURE);
 #else
+    (void)binHandle;
+    (void)binPath;
+    (void)cpuKernelMode;
+    (void)optionType;
     HCCL_ERROR("[AicpuAclKernelLaunch]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -709,28 +713,33 @@ HcclResult TransportDirectNpu::DataReceivedAck(Stream &stream)
 
 HcclResult TransportDirectNpu::TxWaitDone(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 /* 发送ack消息(同步模式) */
 HcclResult TransportDirectNpu::TxAck(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 /* 接收ack消息(同步模式) */
 HcclResult TransportDirectNpu::RxAck(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::TxDataSignal(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::RxDataSignal(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
@@ -830,12 +839,14 @@ HcclResult TransportDirectNpu::GetRemoteAddr(MemType memType, u8*& exchangeDataP
 /* 发送ack消息(同步模式) */
 HcclResult TransportDirectNpu::TxPrepare(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 /* 接收ack消息(同步模式) */
 HcclResult TransportDirectNpu::RxPrepare(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
@@ -903,6 +914,7 @@ HcclResult TransportDirectNpu::TxData(UserMemType dstMemType, u64 dstOffset, con
     CHK_PRT(AicpuAclKernelLaunch(stream.ptr(), reinterpret_cast<void *>(&apiParam), sizeof(apiParam),
             binHandle_, kernelName, true, timeOut));
 #else
+    (void)stream;
     HCCL_ERROR("[AicpuAclKernelLaunch]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -974,6 +986,7 @@ HcclResult TransportDirectNpu::RxData(UserMemType srcMemType, u64 srcOffset, voi
     CHK_PRT(AicpuAclKernelLaunch(stream.ptr(), reinterpret_cast<void *>(&apiParam), sizeof(apiParam),
             binHandle_, kernelName, true, timeOut));
 #else
+    (void)stream;
     HCCL_ERROR("[AicpuAclKernelLaunch]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -982,31 +995,37 @@ HcclResult TransportDirectNpu::RxData(UserMemType srcMemType, u64 srcOffset, voi
 
 HcclResult TransportDirectNpu::TxDone(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::RxDone(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::PostFin(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::WaitFin(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::PostFinAck(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::WaitFinAck(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
