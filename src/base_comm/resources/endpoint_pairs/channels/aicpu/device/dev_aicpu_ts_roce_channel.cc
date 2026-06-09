@@ -102,6 +102,7 @@ HcclResult FillIbverbsDataFromRes(const HcommRoceChannelRes *res, TransportDevic
 HcclResult OpenDispatcherForTsRoce(const HcommDeviceInfo &deviceInfo, char *commId, size_t commIdLen,
     u32 &outDevId, DispatcherCtxPtr &outDctx, HcclDispatcher &outDispatcher)
 {
+    (void)commIdLen;
     outDevId = INVALID_UINT;
     CHK_RET(hrtDrvGetLocalDevIDByHostDevID(deviceInfo.devicePhyId, &outDevId));
     CHK_PRT_RET(outDevId == INVALID_UINT,

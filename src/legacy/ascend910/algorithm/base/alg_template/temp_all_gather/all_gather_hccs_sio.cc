@@ -137,6 +137,7 @@ HcclResult AllGatherHccsSio::RunInterDieOpBase(
 // allgather的入口函数
 HcclResult AllGatherHccsSio::RunAsync(const u32 rank, const u32 rankSize, const std::vector<LINK> &links)
 {
+    (void)links;
     /*rank0:
     从userin拷贝到userout上半部分
     userout下半部分的上半部分通过sio读取rank1的userin上半部分

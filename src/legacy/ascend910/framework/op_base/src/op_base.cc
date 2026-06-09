@@ -251,6 +251,10 @@ HcclResult HcclGetCommAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
 HcclResult GetDeviceCollComm(const s32 rank, HcclCommConfig *config, const s32 logicDeviceId,
     HcclComm &comm)
 {
+    (void)comm;
+    (void)config;
+    (void)logicDeviceId;
+    (void)rank;
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU)) 
     //给当前线程添加名字
     SetThreadName("Hccl_GetDeviceCollComm");
@@ -324,6 +328,9 @@ HcclResult HcclGetCollCommAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
 
 HcclResult HcclCollCommInitAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
 {
+    (void)comms;
+    (void)devices;
+    (void)ndev;
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU)) 
     HcclUs startut = TIME_NOW();
     std::string devicesStr;
@@ -524,6 +531,9 @@ void CheckCcuMc2CompatMode()
 
 HcclResult HcclCommInitCollComm(uint32_t rank, void **commV2, HcclCommConfig *config, HcclComm *comm)
 {
+    (void)comm;
+    (void)config;
+    (void)rank;
     CHK_PTR_NULL(*commV2);
     HCCL_INFO("[HcclCommInitCollComm] CollComm init start.");
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
@@ -3451,6 +3461,10 @@ static HcclConfigTypeOpExpansionMode OpExpansionModeValueToModeEnum(const uint32
 HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType,
     uint32_t infoLen, void *info)
 {
+    (void)cfgType;
+    (void)comm;
+    (void)info;
+    (void)infoLen;
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(info);
@@ -4856,6 +4870,9 @@ extern "C" {
 #endif // __cplusplus
 int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb)
 {
+    (void)cb;
+    (void)comm;
+    (void)msgTag;
     HCCL_INFO("[HcclTaskRegister] start to register task");
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     CHK_PTR_NULL(comm);
@@ -4897,6 +4914,8 @@ int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb)
 
 int32_t HcclTaskUnRegister(HcclComm comm,  const char *msgTag)
 {
+    (void)comm;
+    (void)msgTag;
     HCCL_INFO("[HcclTaskUnRegister] start to register task");
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     CHK_PTR_NULL(comm);
@@ -5125,6 +5144,7 @@ HcclResult HcclCommWorkingDevNicSet(HcclComm comm, uint32_t *ranks, bool *useBac
 
 HcclResult HcclCommRegister(HcclComm comm, void* addr, uint64_t size, void **handle, uint32_t flag)
 {
+    (void)flag;
     // 入参校验
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(addr);

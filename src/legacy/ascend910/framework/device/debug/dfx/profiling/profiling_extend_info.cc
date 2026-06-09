@@ -69,6 +69,7 @@ void ParseSdmaSqeInfo(const SqeInfo &sqeInfo, MsprofAicpuHcclTaskInfo &msprofAic
 
 void ParseCommonSqeInfo(const SqeInfo &sqeInfo, MsprofAicpuHcclTaskInfo &msprofAicpuMC2HcclInfo)
 {
+    (void)sqeInfo;
     HCCL_WARNING("Unsupported SQE type");
     msprofAicpuMC2HcclInfo.itemId = g_taskHashIds[static_cast<uint64_t>(hccl::ProfTaskType::TASK_HCCL_INFO)];
 };
@@ -90,6 +91,7 @@ void ParseWriteValueSqeInfo(const SqeInfo &sqeInfo, MsprofAicpuHcclTaskInfo &msp
 
 void ParseCondSqeInfo(const SqeInfo &sqeInfo, MsprofAicpuHcclTaskInfo &msprofAicpuMC2HcclInfo)
 {
+    (void)sqeInfo;
     msprofAicpuMC2HcclInfo.itemId = g_taskHashIds[static_cast<uint64_t>(hccl::ProfTaskType::TASK_INTER_PROCESSOR_SYNC)];
 };
 }  // namespace
