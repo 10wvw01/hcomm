@@ -684,4 +684,24 @@ HcclResult HostCpuUboeChannel::ChannelFence()
     return HCCL_SUCCESS;
 }
 
+HcclResult HostCpuUboeChannel::NotifyRecord(const uint32_t remoteNotifyIdx)
+{
+    return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult HostCpuUboeChannel::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
+{
+    return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult HostCpuUboeChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx)
+{
+    return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult HostCpuUboeChannel::Read(void *dst, const void *src, uint64_t len)    
+{
+     return HCCL_E_NOT_SUPPORT;
+}
+
 } // namespace hcomm
