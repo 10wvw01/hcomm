@@ -1,0 +1,20 @@
+{
+    "version": "2.0",
+    "peer_count": 1,
+    "peer_list": [
+        { "local_id": 0 }
+    ],
+    "edge_count": 1,
+    "edge_list": [
+        {
+            "net_layer": 0,
+            "link_type": "PEER2NET",
+            "protocols": ["PCIE"],
+            "topo_type": "CLOS",
+            "topo_instance_id": 0,
+            "local_a": 0,
+            "local_a_ports": ["1/0"],
+            "position": "HOST"
+        }
+    ]
+}
