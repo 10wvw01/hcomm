@@ -129,6 +129,7 @@ HcclResult Heartbeat::InitHostNic(const RankInfo &locRank, bool isNeedNic, u32 p
 HcclResult Heartbeat::Init(const RankInfo &locRank, const bool useSuperPodMode, const bool isNeedNic, const u32 port,
     const std::string &group)
 {
+    (void)useSuperPodMode;
     HCCL_INFO("[%s] heartbeat Init begin.", __func__);
     devicePhyId_ = locRank.devicePhyId;
     if (IsEnableBackupLink()) {
@@ -230,6 +231,7 @@ HcclResult Heartbeat::PrepareConnect(ConnInfo &info)
 HcclResult Heartbeat::RegisterRanks(DevType devType, const RankInfo &locRank, std::vector<RankInfo> &rankInfos,
     const u32 port, const bool isNeedNic, const std::string &group, bool useSuperPodMode, bool isUsedRdma)
 {
+    (void)devType;
     HCCL_INFO("[%s] group[%s] isUsedRdma[%d], isNeedNic[%d], RegisterRanks Start.", __func__, group.c_str(), isUsedRdma,
         isNeedNic);
     // 线程锁，防止多线程同时Init
@@ -2030,6 +2032,7 @@ void Heartbeat::SetOpretryErr()
 
 u32 Heartbeat::GetPort(HcclSocketType type, u32 remoteUserRank, u32 remoteDeviceId)
 {
+    (void)remoteDeviceId;
     u32 port = HCCL_INVALID_PORT;
     if (isUseRankPort_) {
         if (devPortSwitchOn_ && type == HcclSocketType::SOCKET_VNIC && remoteUserRank < vnicRanksPorts_.size() &&

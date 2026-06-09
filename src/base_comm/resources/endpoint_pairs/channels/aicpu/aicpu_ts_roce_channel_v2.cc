@@ -679,11 +679,13 @@ HcclResult AicpuTsRoceChannelV2::ModifyQp() {
 
 HcclResult AicpuTsRoceChannelV2::BuildAndGetLocNotifyInfo(RegedNotifyEntity** notify)
 {
+    (void)notify;
     return HCCL_SUCCESS;
 }
 
 HcclResult AicpuTsRoceChannelV2::BuildAndGetRmtNotifyInfo(RegedNotifyEntity** notify)
 {
+    (void)notify;
     // 目前仅用于aiv模式，无notify
     return HCCL_SUCCESS;
 }

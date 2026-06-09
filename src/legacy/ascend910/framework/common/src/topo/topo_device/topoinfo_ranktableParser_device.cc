@@ -33,6 +33,8 @@ using namespace hccl;
 
 HcclResult CheckAverageDev(u32 uDeviceNum, u32 uServerNum)
 {
+    (void)uDeviceNum;
+    (void)uServerNum;
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -48,36 +50,44 @@ TopoInfoRanktableParser::~TopoInfoRanktableParser()
 
 HcclResult TopoInfoRanktableParser::ReadFile(const std::string &readFile)
 {
+    (void)readFile;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::LoadFile(const std::string &file)
 {
+    (void)file;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::LoadRankTableString(const std::string &string)
 {
+    (void)string;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::LoadConfigString(const std::string &string)
 {
+    (void)string;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::LoadString(const std::string &string)
 {
+    (void)string;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::GetClusterInfo(RankTable_t &clusterInfo)
 {
+    (void)clusterInfo;
     return HCCL_E_NOT_SUPPORT;
 }
 HcclResult TopoInfoRanktableParser::GetClusterInfo(hccl::HcclCommParams &params,
     hccl::RankTable_t &rankTable)
 {
+    (void)params;
+    (void)rankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -88,16 +98,19 @@ HcclResult TopoInfoRanktableParser::Init()
 
 HcclResult TopoInfoRanktableParser::LoadFileInit(std::string &rankTableM)
 {
+    (void)rankTableM;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::SetIsInterSuperPodRetryEnable(bool isRetryEnable)
 {
+    (void)isRetryEnable;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::GetRanktableVersion(std::string &version)
 {
+    (void)version;
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -114,30 +127,53 @@ bool TopoInfoRanktableParser::IsReady() const
 HcclResult TopoInfoRanktableParser::GetJsonProperty(const nlohmann::json &obj, const char *propName,
     std::string &propValue, bool optionalProp) const
 {
+    (void)obj;
+    (void)optionalProp;
+    (void)propName;
+    (void)propValue;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::GetJsonProperty(const nlohmann::json &obj, const char *propName,
     nlohmann::json &propValue, bool optionalProp) const
 {
+    (void)obj;
+    (void)optionalProp;
+    (void)propName;
+    (void)propValue;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::GetJsonArrayMemberProperty(const nlohmann::json &obj, const u32 index,
     const char *propName, std::string &propValue, bool optionalProp) const
 {
+    (void)index;
+    (void)obj;
+    (void)optionalProp;
+    (void)propName;
+    (void)propValue;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::GetJsonArrayMemberProperty(const nlohmann::json &obj, const u32 index,
     const char *propName, u32 &propValue, bool optionalProp)
 {
+    (void)index;
+    (void)obj;
+    (void)optionalProp;
+    (void)propName;
+    (void)propValue;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::GetJsonArrayMemberProperty(const nlohmann::json &obj, const u32 index,
     const char *propName, nlohmann::json &propValue, bool optionalProp) const
 {
+    (void)index;
+    (void)obj;
+    (void)optionalProp;
+    (void)propName;
+    (void)propValue;
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -145,26 +181,38 @@ HcclResult TopoInfoRanktableParser::GetJsonArrayMemberProperty(const nlohmann::j
 HcclResult TopoInfoRanktableParser::CheckUniquePara(const JsonUniqueInfoType &type, const std::string &value,
     string &strType) const
 {
+    (void)strType;
+    (void)type;
+    (void)value;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoRanktableParser::CheckUniqueAndInsertPool(const JsonUniqueInfoType &type,
     const std::string &value, const JsonCheckOpType &opType)
 {
+    (void)opType;
+    (void)type;
+    (void)value;
     return HCCL_E_NOT_SUPPORT;
 }
 
 void TopoInfoRanktableParser::GenerateServerIdx(const std::string &serverId, u32 &serverIdx)
 {
+    (void)serverId;
+    (void)serverIdx;
     return;
 }
 
 void TopoInfoRanktableParser::GenerateSuperPodIdx(const std::string &superPodId, u32 &superPodIdx)
 {
+    (void)superPodId;
+    (void)superPodIdx;
     return;
 }
 
 HcclResult TopoInfoRanktableParser::ConvertIpAddress(const std::string &ipStr, HcclIpAddress &ipAddr)
 {
+    (void)ipAddr;
+    (void)ipStr;
     return HCCL_E_NOT_SUPPORT;
 }

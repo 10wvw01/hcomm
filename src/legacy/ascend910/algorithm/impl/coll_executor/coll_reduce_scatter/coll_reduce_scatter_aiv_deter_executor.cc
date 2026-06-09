@@ -57,6 +57,7 @@ HcclResult CollReduceScatterAivDeterExecutor::CalcLevel0CommInfo(TransportMemTyp
  
 HcclResult CollReduceScatterAivDeterExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
 {
+    (void)cmdType;
     numBlocks = rankSize; // 默认情况使用rankSize个AIV
  
     numBlocks = NUM_BLOCKS_FACTOR_TWO * rankSize; // 小数据量使用2倍rankSize的AIV core

@@ -158,6 +158,9 @@ HcclResult ReduceScatterGraphPipeline::Prepare(HcomCollOpInfo *opInfo, DeviceMem
     Stream &mainStream, std::vector<Stream> &subStream, std::vector<std::shared_ptr<LocalNotify>> &notifyMain,
     std::vector<std::shared_ptr<LocalNotify>> &notifySub, u64 reduceAttrBitMap)
 {
+    (void)bufferSize;
+    (void)cclBuffer;
+    (void)count;
     reduceAttr_ = reduceAttrBitMap;
     opInfo_ = opInfo;
 

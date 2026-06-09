@@ -23,6 +23,7 @@ ReduceNHROneshot::~ReduceNHROneshot()
 
 HcclResult ReduceNHROneshot::Prepare(u64 reduceAttrBitMap, HcomCollOpInfo *opInfo)
 {
+    (void)opInfo;
     reduceAttr_ = reduceAttrBitMap;
     return HCCL_SUCCESS;
 }
@@ -80,6 +81,8 @@ HcclResult ReduceNHROneshot::SimpleCheck(const u32 rank, const u32 rankSize, con
 HcclResult ReduceNHROneshot::SdmaRx(LINK &linkLeft, LINK &linkRight, InterServerAlgoStep &stepInfo, 
     const std::vector<LINK> &links)
 {
+    (void)links;
+    (void)stepInfo;
     HcclResult ret = HCCL_SUCCESS;
     u64 totalSize = count_ * SIZE_TABLE[dataType_];
     DeviceMem srcMem = inputMem_.range(0, totalSize);
@@ -116,6 +119,8 @@ HcclResult ReduceNHROneshot::SdmaRx(LINK &linkLeft, LINK &linkRight, InterServer
 HcclResult ReduceNHROneshot::RdmaTxRx(LINK &linkLeft, LINK &linkRight, InterServerAlgoStep &stepInfo, 
     const std::vector<LINK> &links)
 {
+    (void)links;
+    (void)stepInfo;
     HcclResult ret = HCCL_SUCCESS;
     u64 totalSize = count_ * SIZE_TABLE[dataType_];
     DeviceMem srcMem = inputMem_.range(0, totalSize);

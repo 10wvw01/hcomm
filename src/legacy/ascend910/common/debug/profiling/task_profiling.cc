@@ -216,6 +216,7 @@ void TaskProfiling::GetNotifyTaskData(TaskType taskType, const TaskData &taskDat
 
 HcclResult TaskProfiling::Run(const StepData &stepData)
 {
+    (void)stepData;
     return HCCL_SUCCESS;
 }
 
@@ -271,11 +272,14 @@ HcclResult TaskProfiling::Run(const TaskData &taskData, bool isCapture)
 
 HcclResult TaskProfiling::Run(const std::string &opName, const std::string &tag) const
 {
+    (void)opName;
+    (void)tag;
     return HCCL_SUCCESS;
 }
 
 HcclResult TaskProfiling::Save(u32 captureStreamID, u32 streamID, u32 taskID, TaskType &taskType, const TaskParaReduce &paraReduce)
 {
+    (void)streamID;
     TaskData taskData(captureStreamID, taskID, taskType, paraReduce);
     Run(taskData, true);
     return HCCL_SUCCESS;
@@ -290,6 +294,7 @@ HcclResult TaskProfiling::Save(u32 &streamID, u32 &taskID, TaskType &taskType, c
 
 HcclResult TaskProfiling::Save(u32 captureStreamID, u32 streamID, u32 taskID, TaskType &taskType, const TaskParaDMA &paraDMA)
 {
+    (void)streamID;
     TaskData taskData(captureStreamID, taskID, taskType, paraDMA);
     Run(taskData, true);
     return HCCL_SUCCESS;
@@ -304,6 +309,7 @@ HcclResult TaskProfiling::Save(u32 &streamID, u32 &taskID, TaskType &taskType, c
 
 HcclResult TaskProfiling::Save(u32 captureStreamID, u32 streamID, u32 taskID, TaskType &taskType, const TaskParaNotify &paraNotify)
 {
+    (void)streamID;
     TaskData taskData(captureStreamID, taskID, taskType, paraNotify);
     Run(taskData, true);
     return HCCL_SUCCESS;
@@ -318,11 +324,17 @@ HcclResult TaskProfiling::Save(u32 &streamID, u32 &taskID, TaskType &taskType, c
 
 HcclResult TaskProfiling::Save(u32 captureStreamID, u32 streamID, u32 taskID, const void *descBuf, size_t descBufLen)
 {
+    (void)captureStreamID;
+    (void)descBuf;
+    (void)descBufLen;
+    (void)streamID;
+    (void)taskID;
     return HCCL_SUCCESS;
 }
 
 HcclResult TaskProfiling::Save(u32 captureStreamID, u32 streamID, u32 taskID, const TaskParaAiv &paraAiv) 
 {   
+    (void)taskID;
     HCCLReportData hcclReportData{};
     auto &profilingManager = hccl::ProfilingManager::Instance();
     bool isSubscribed = profilingManager.GetAdditionInfoState();
@@ -381,6 +393,10 @@ HcclResult TaskProfiling::Save(u32 streamID, u32 taskID, const TaskParaAiv &para
 
 HcclResult TaskProfiling::Save(u32 &streamID, u32 &taskID, const void *descBuf, size_t descBufLen)
 {
+    (void)descBuf;
+    (void)descBufLen;
+    (void)streamID;
+    (void)taskID;
     return HCCL_SUCCESS;
 }
 

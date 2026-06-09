@@ -455,6 +455,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::InitRankInfoSubGroup(WorldGroupInfo &groupCommonData)
     {
+        (void)rankList;
         SetAttrs();
         // inline reduce 开关
         inlineReduceSwitchOn_ = attrCollector_.GetInlineReduceSwitchOn();
@@ -926,6 +927,8 @@ bool HcclCommunicator::IsEnableRoce()
     HcclResult HcclCommunicator::SetInfoToDevice(const std::unique_ptr<PreProcessMetaInfo> &preMetaInfo,
                                                  Stream &stream)
     {
+        (void)mode;
+        (void)opParam;
         auto inAlltoAllvParaBuffer = cclBufferManager_.GetInAlltoAllvParaBuffer();
         auto outAlltoAllvParaBuffer = cclBufferManager_.GetOutAlltoAllvParaBuffer();
         if ((inAlltoAllvParaBuffer.ptr() == nullptr) || (outAlltoAllvParaBuffer.ptr() == nullptr))
@@ -957,6 +960,8 @@ bool HcclCommunicator::IsEnableRoce()
     HcclResult HcclCommunicator::GetInfoFromDevice(const std::unique_ptr<PreProcessMetaInfo> &preMetaInfo,
                                                    const HcclWorkflowMode &mode, HostMem &hostCollectBuffer)
     {
+        (void)opParam;
+        (void)stream;
         CHK_RET(hrtMemSyncCopy(hostCollectBuffer.ptr(), preMetaInfo->outputSize,
                                cclBufferManager_.GetOutAlltoAllvParaBuffer().ptr(), preMetaInfo->outputSize,
                                HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST));
@@ -1068,6 +1073,8 @@ bool HcclCommunicator::IsEnableRoce()
 
     HcclResult HcclCommunicator::updateList() const
     {
+        (void)buffer;
+        (void)size;
         return HCCL_SUCCESS;
     }
 
@@ -1413,6 +1420,7 @@ bool HcclCommunicator::IsEnableRoce()
 
     HcclResult HcclCommunicator::AddGroupTagInfo(const std::string &tag, bool isAiv)
     {
+        (void)tag;
         HCCL_PROFILER_ADD_GROUPRANK(identifier_, userRankSize_, userRank_);
         if (isAiv)
         {
@@ -3057,6 +3065,7 @@ bool HcclCommunicator::IsEnableRoce()
     
     HcclResult HcclCommunicator::GetAivQPInfoV2(std::vector<LINK>& links, const std::string &tag)
     {
+        (void)localRankSize;
         HCCL_DEBUG("[HcclCommunicator][%s] Start prepare.", __func__);
         // 获取 Transport QP 数量
         CHK_PTR_NULL(aiRMAInfoMem_);

@@ -169,6 +169,9 @@ HcclResult DispatcherAiCpu::WriteValue(hccl::Stream &stream, u64 writeAddr, u64 
 HcclResult DispatcherAiCpu::SignalRecord(HcclRtNotify signal, hccl::Stream &stream, u32 userRank, u64 offset, s32 stage,
     bool inchip, u64 signalAddr, u32 notifyId)
 {
+    (void)offset;
+    (void)signal;
+    (void)stage;
     const HcclComStreamInfo &streamInfo = stream.GetHcclStreamInfo();
     uint8_t *sqeBuffer = nullptr;
     uint8_t *sqeTypeAddr = nullptr;
@@ -258,6 +261,8 @@ HcclResult DispatcherAiCpu::SignalRecord(hccl::DeviceMem &dst, hccl::DeviceMem &
 HcclResult DispatcherAiCpu::SignalWait(HcclRtNotify signal, Stream &stream, u32 userRank, u32 remoteUserRank, s32 stage,
     bool inchip, u32 notifyId, u32 timeOut)
 {
+    (void)signal;
+    (void)stage;
     const HcclComStreamInfo &streamInfo = stream.GetHcclStreamInfo();
     uint8_t *sqeBuffer = nullptr;
     uint8_t *sqeTypeAddr = nullptr;
@@ -929,6 +934,13 @@ HcclResult DispatcherAiCpu::InlineReduceAsync(const void *src, u64 dataCount, co
 HcclResult DispatcherAiCpu::TbeReduceAsync(const void *src1, const void *src2, u64 count, const HcclDataType datatype,
     HcclReduceOp redOp, Stream &stream, const void *dst)
 {
+    (void)count;
+    (void)datatype;
+    (void)dst;
+    (void)redOp;
+    (void)src1;
+    (void)src2;
+    (void)stream;
     HCCL_ERROR("[DispatcherAiCpu][TbeReduceAsync] aicpu do not support the tbe reduce");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -968,6 +980,14 @@ HcclResult DispatcherAiCpu::RdmaSend(u32 dbindex, u64 dbinfo, hccl::Stream &stre
 HcclResult DispatcherAiCpu::RdmaRecord(u32 dbindex, u64 dbinfo, const struct SendWr &wr, hccl::Stream &stream,
     RdmaType rdmaType, u32 userRank, u64 offset, u32 notifyId)
 {
+    (void)dbindex;
+    (void)dbinfo;
+    (void)notifyId;
+    (void)offset;
+    (void)rdmaType;
+    (void)stream;
+    (void)userRank;
+    (void)wr;
     return HCCL_SUCCESS;
 }
 
