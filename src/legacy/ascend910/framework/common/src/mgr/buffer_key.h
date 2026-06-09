@@ -13,7 +13,7 @@
 #include <string>
 #include <stdint.h>
 
-namespace hccl {
+namespace hcomm {
 template<typename A, typename S>
 class BufferKey {
 public:
@@ -84,5 +84,17 @@ public:
         return std::string("addr:") + std::to_string(addr_) + std::string(", size:") + std::to_string(size_);
     }
 };
+}
+
+//兼容旧 hccl namespace 引用
+namespace Hccl {
+    template<typename A, typename S>
+    using BufferKey = hcomm::BufferKey<A, S>;
+}
+
+//兼容旧 Hccl namespace 引用
+namespace hccl {
+    template<typename A, typename S>
+    using BufferKey = hcomm::BufferKey<A, S>;
 }
 #endif
