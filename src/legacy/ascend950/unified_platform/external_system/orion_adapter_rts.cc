@@ -871,11 +871,15 @@ void HrtGetTaskIdAndStreamID(u32 &taskId, u32 &streamId)
 
 void HrtUbDbSend(const HrtUbDbInfo &info, aclrtStream streamPtr)
 {
+    (void)info;
+    (void)streamPtr;
     THROW<NotSupportException>(StringFormat("Unsupported rtUbDbSend"));
 }
 
 void HrtUbDirectSend(const HrtUbWqeInfo &info, aclrtStream streamPtr)
 {
+    (void)info;
+    (void)streamPtr;
     THROW<NotSupportException>(StringFormat("Unsupported rtUbDirectSend"));
 }
 
@@ -1188,6 +1192,9 @@ HrtEventStatus HrtEventQueryStatus(RtEvent_t eventPtr)
 
 void HrtWriteValue(u64 addr, u32 piVal, const aclrtStream streamPtr)
 {
+    (void)addr;
+    (void)piVal;
+    (void)streamPtr;
     THROW<NotSupportException>(StringFormat("Unsupported rtWriteValue"));
 }
 

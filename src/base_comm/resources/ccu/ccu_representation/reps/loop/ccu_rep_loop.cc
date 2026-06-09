@@ -37,6 +37,7 @@ std::shared_ptr<CcuRepBase> CcuRepLoop::SetLoopParam(Executor executor, Variable
 
 bool CcuRepLoop::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 
