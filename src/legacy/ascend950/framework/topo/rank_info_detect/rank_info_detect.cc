@@ -116,7 +116,8 @@ HcclResult RankInfoDetect::ServerInit(std::shared_ptr<Socket> &serverSocketPtr)
             SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15};
             portRange.push_back(defaultRange);
         }
-        PreemptPortManager::GetInstance(devLogicId_).ListenPreempt(serverSocket, portRange, hostPort_);
+        TRY_CATCH_RETURN(
+            PreemptPortManager::GetInstance(devLogicId_).ListenPreempt(serverSocket, portRange, hostPort_));
     } else {
         serverSocket->Listen();
     }
@@ -188,7 +189,8 @@ HcclResult RankInfoDetect::SetupAgent(u32 rankSize, u32 rankId, const HcclRootHa
         hostPortSocket_ = std::make_shared<Socket>(
             hostSocketHandle, hostIp_, HCCL_INVALID_PORT, hostIp_,
             "hostport_preempt", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
-        PreemptPortManager::GetInstance(devLogicId_).ListenPreempt(hostPortSocket_, portRange, hostPort_);
+        TRY_CATCH_RETURN(
+            PreemptPortManager::GetInstance(devLogicId_).ListenPreempt(hostPortSocket_, portRange, hostPort_));
         HCCL_INFO("[RankInfoDetect::%s] preempt hostPort[%u] success.", __func__, hostPort_);
     }
 
