@@ -458,6 +458,8 @@ HcclResult AllGatherHDStage::RunAllGatherLastOne(u32 rank, u32 rankSize, const s
 
 HcclResult AllGatherHDStage::RunAllGatherLast(u32 rank, u32 rankSize, const std::vector<LINK> &links)
 {
+    (void)links;
+    (void)rank;
     if (outputMem_.ptr() != opInfo_->outputAddr) {
         DeviceMem userMemOut = DeviceMem::create(opInfo_->outputAddr, totalSize_ * rankSize);
         DeviceMem src = outputMem_.range(0, totalSize_ * rankSize);

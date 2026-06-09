@@ -216,6 +216,7 @@ HcclResult TopoInfoExchangeDispather::CloseEpollFd()
 
 HcclResult TopoInfoExchangeDispather::ProcessOneSendEvent(s32 epollFd, FdHandle &fdHandle)
 {
+    (void)epollFd;
     std::unique_lock <std::mutex> lckForMap(fdHandleMapMutex_);
     if (fdHandleToFdContextMap_.find(fdHandle) == fdHandleToFdContextMap_.end()) {
         HCCL_ERROR("[TopoInfoExchangeDispather][ProcessOneSendEvent]no fdhandle[%p]", fdHandle);

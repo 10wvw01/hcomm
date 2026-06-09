@@ -22,5 +22,6 @@
 using namespace hccl;
 HcclResult SetHcclAlgoConfig(const std::string &hcclAlgo)
 {
+    (void)hcclAlgo;
     return HCCL_SUCCESS;
 }

@@ -50,6 +50,7 @@ ChannelStatus AivUbMemChannel::GetStatus()
 
 HcclResult AivUbMemChannel::GetNotifyNum(uint32_t *notifyNum) const
 {
+    (void)notifyNum;
     HCCL_INFO("AivUbMemChannel GetNotifyNum is not supported.");
     return HCCL_SUCCESS;
 }
@@ -84,30 +85,43 @@ HcclResult AivUbMemChannel::Resume()
 
 HcclResult AivUbMemChannel::NotifyRecord(const uint32_t remoteNotifyIdx)
 {
+    (void)remoteNotifyIdx;
     HCCL_INFO("[AivUbMemChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AivUbMemChannel::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
 {
+    (void)localNotifyIdx;
+    (void)timeout;
     HCCL_INFO("[AivUbMemChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AivUbMemChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx)
 {
+    (void)dst;
+    (void)len;
+    (void)remoteNotifyIdx;
+    (void)src;
     HCCL_INFO("[AivUbMemChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AivUbMemChannel::Write(void *dst, const void *src, uint64_t len)
 {
+    (void)dst;
+    (void)len;
+    (void)src;
     HCCL_INFO("[AivUbMemChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AivUbMemChannel::Read(void *dst, const void *src, uint64_t len)
 {
+    (void)dst;
+    (void)len;
+    (void)src;
     HCCL_INFO("[AivUbMemChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }

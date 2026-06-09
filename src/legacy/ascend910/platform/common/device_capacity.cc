@@ -332,6 +332,8 @@ HcclResult IsSupportHccsAndSio(bool &flag)
 #ifndef OPEN_HCCL_TEST
 HcclResult GetMemBlockNum(const u32 devicePhyId, u32& memBlockNum)
 {
+    (void)devicePhyId;
+    (void)memBlockNum;
 #ifndef CCL_KERNEL_AICPU
     u32 info = 0;
     CHK_RET(DlHalFunction::GetInstance().DlHalFunctionInit());

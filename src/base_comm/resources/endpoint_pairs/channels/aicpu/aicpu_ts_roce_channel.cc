@@ -541,30 +541,43 @@ HcclResult AicpuTsRoceChannel::Serialize(std::shared_ptr<hccl::DeviceMem> &out)
 
 HcclResult AicpuTsRoceChannel::NotifyRecord(const uint32_t remoteNotifyIdx)
 {
+    (void)remoteNotifyIdx;
     HCCL_INFO("[AicpuTsRoceChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsRoceChannel::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
 {
+    (void)localNotifyIdx;
+    (void)timeout;
     HCCL_INFO("[AicpuTsRoceChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsRoceChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx)
 {
+    (void)dst;
+    (void)len;
+    (void)remoteNotifyIdx;
+    (void)src;
     HCCL_INFO("[AicpuTsRoceChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsRoceChannel::Write(void *dst, const void *src, uint64_t len)
 {
+    (void)dst;
+    (void)len;
+    (void)src;
     HCCL_INFO("[AicpuTsRoceChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsRoceChannel::Read(void *dst, const void *src, uint64_t len)
 {
+    (void)dst;
+    (void)len;
+    (void)src;
     HCCL_INFO("[AicpuTsRoceChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }

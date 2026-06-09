@@ -87,6 +87,7 @@ HcclResult TaskService::ReadFlag(uint8_t *ctrlHdr, uint64_t hdrLen, uint8_t &fla
 
 HcclResult TaskService::ReadTaskType(uint8_t *ctrlHdr, uint64_t hdrLen, uint8_t *srcTaskTypePtr, std::string &taskTypeStr) const
 {
+    (void)hdrLen;
     CHK_PTR_NULL(srcTaskTypePtr);
     // 读 taskType
     char    *taskType = new char[TASKTYPE_ADDR_LENGTH];
@@ -174,6 +175,8 @@ HcclResult TaskService::ExecuteTask(uint8_t *ctrlHdr, uint64_t hdrLen, uint8_t *
 
 HcclResult TaskService::SynchronizeControlInfo(uint8_t *ctrlHdr, uint64_t hdrLen)
 {
+    (void)ctrlHdr;
+    (void)hdrLen;
     CHK_PTR_NULL(npu2dpuMem_);
     CHK_PTR_NULL(dpu2npuMem_);
     // npu2dpu -> dpu2npu

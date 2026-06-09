@@ -97,10 +97,12 @@ HcclResult CollNativeExecutorBase::CalcAivBufferRequest(u64 &aivBufferRequest)
 
 HcclResult CollNativeExecutorBase::CalcCommInfo(std::vector<LevelNSubCommTransport>& opTransport)
 {
+    (void)opTransport;
     return HCCL_SUCCESS;
 }
 
 HcclResult CollNativeExecutorBase::CalcOptimalIntraRing(const OpParam& param) {
+    (void)param;
     return HCCL_SUCCESS;
 }
 
@@ -258,6 +260,9 @@ HcclResult CollNativeExecutorBase::CalcLevel0CommInfo(TransportMemType inputType
     TransportMemType outputType,
     std::vector<LevelNSubCommTransport>& opTransport)
 {
+    (void)inputType;
+    (void)opTransport;
+    (void)outputType;
     return HCCL_SUCCESS;
 }
 
@@ -314,6 +319,8 @@ HcclResult CollNativeExecutorBase::PrintTransportRequest(AlgResourceRequest& res
 // ----------------------算法编排接口----------------------
 HcclResult CollNativeExecutorBase::KernelRun(const OpParam &param, ExecMem &execMem)
 {
+    (void)execMem;
+    (void)param;
     HCCL_WARNING("[CollNativeExecutorBase][KernelRun]Using the default kernel run, nothing is done.");
     return HCCL_SUCCESS;
 }

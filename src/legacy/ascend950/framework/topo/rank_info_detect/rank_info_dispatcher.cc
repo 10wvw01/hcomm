@@ -150,6 +150,7 @@ void RankInfoDispather::CleanResource()
 
 void RankInfoDispather::ProcessOneSendEvent(s32 epollFd, FdHandle &fdHanlde)
 {
+    (void)epollFd;
     std::unique_lock<std::mutex> lckForMap(fdHandleMapMutex_);
     CHK_PRT_RET_NULL(fdHandleToFdContextMap_.find(fdHanlde) == fdHandleToFdContextMap_.end(),
         stop_ = true;HCCL_ERROR("[RankInfoDispather::%s]no fdhandle[%p]", __func__, fdHanlde));

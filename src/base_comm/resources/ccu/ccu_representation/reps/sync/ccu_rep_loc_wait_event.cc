@@ -28,6 +28,7 @@ CcuRepLocWaitEvent::CcuRepLocWaitEvent(const CompletedEvent &event, bool isProfi
 
 bool CcuRepLocWaitEvent::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 
