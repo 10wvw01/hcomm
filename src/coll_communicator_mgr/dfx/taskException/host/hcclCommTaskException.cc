@@ -440,6 +440,7 @@ inline void PrintGroupErrorLog(const std::string &stageErrInfo, const std::strin
 void TaskExceptionHost::PrintGroupErrorMessage(Hccl::ErrorMessageReport &errorMessage, Hccl::TaskInfo &exceptionTaskInfo,
     std::string &groupRankContent, std::string &stageErrInfo)
 {
+    (void)exceptionTaskInfo;
     groupRankContent += "group:[";
     groupRankContent += std::string(errorMessage.group);
     groupRankContent += "], rankSize[";
@@ -548,6 +549,7 @@ void TaskExceptionHost::PrintOpDataErrorMessage(u32 deviceId, Hccl::ErrorMessage
 void TaskExceptionHost::ReportErrorMsg(const Hccl::TaskInfo &exceptionTaskInfo, const std::string &groupRankContent,
     const Hccl::ErrorMessageReport &errorMessage, rtExceptionInfo_t *exceptionInfo)
 {
+    (void)groupRankContent;
     HCCL_RUN_INFO("[ReportErrorMsg] start, taskType[%d]", exceptionTaskInfo.taskParam_.taskType);
 
     std::string clusterMonitorErrMsg = AicpuGetAndPrintClusterMonitorErr(exceptionInfo);

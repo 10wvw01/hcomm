@@ -81,6 +81,8 @@ HcclResult BroadcastNHROneshot::SimpleCheck(const u32 rank, const u32 rankSize, 
 HcclResult BroadcastNHROneshot::SdmaRx(LINK &linkLeft, LINK &linkRight, InterServerAlgoStep &stepInfo, 
     const std::vector<LINK> &links)
 {
+    (void)links;
+    (void)stepInfo;
     u64 totalSize = count_ * SIZE_TABLE[dataType_];
     DeviceMem srcMem = outputMem_.range(localBaseOffset_, totalSize);
 
@@ -105,6 +107,8 @@ HcclResult BroadcastNHROneshot::SdmaRx(LINK &linkLeft, LINK &linkRight, InterSer
 HcclResult BroadcastNHROneshot::RdmaTxRx(LINK &linkLeft, LINK &linkRight, InterServerAlgoStep &stepInfo, 
     const std::vector<LINK> &links)
 {
+    (void)links;
+    (void)stepInfo;
     u64 totalSize = count_ * SIZE_TABLE[dataType_];
     DeviceMem srcMem = outputMem_.range(localBaseOffset_, totalSize);
 

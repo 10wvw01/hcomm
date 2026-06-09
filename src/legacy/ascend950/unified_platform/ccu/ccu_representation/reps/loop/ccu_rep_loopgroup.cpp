@@ -23,6 +23,7 @@ CcuRepLoopGroup::CcuRepLoopGroup(const Variable& parallelParam, const Variable& 
 
 bool CcuRepLoopGroup::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 

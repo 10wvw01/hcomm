@@ -479,6 +479,7 @@ HcclResult AlltoAllOperator::SetExcutorExtraInfo(const std::string& algName, con
 
 HcclResult AlltoAllOperator::SetExecutorAttr(const OpParam& param)
 {
+    (void)param;
     CollAlltoAllExecutor* alltoAllExecutor = dynamic_cast<CollAlltoAllExecutor *>(executor_.get());
     CHK_RET(alltoAllExecutor->SetAlgType(algType_));
     CHK_RET(alltoAllExecutor->SetVirtualDispatcher(vDispatcher_));
