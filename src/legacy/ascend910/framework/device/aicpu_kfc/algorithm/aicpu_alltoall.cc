@@ -13,6 +13,8 @@
 HcclResult AicpuAllToAll::RunAlgorithm(HcclReduceOp opType, void *sendBuffer, void *recvBuffer, u64 dataCount,
                                        HcclDataType dataType, u64 strideLen, AivAicpuOpParam *nextTask)
 {
+    (void)nextTask;
+    (void)opType;
     CHK_PTR_NULL(ctx_);
     if (ctx_->useBufferType == MC2_BUFFER_TYPE_WINDOW_IN) {
         return RunAllToAllWinIn(recvBuffer, dataCount, dataType, strideLen);

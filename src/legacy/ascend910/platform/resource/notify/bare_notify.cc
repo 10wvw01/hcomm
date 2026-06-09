@@ -38,32 +38,45 @@ HcclResult BareNotify::Close()
 
 HcclResult BareNotify::Wait(Stream& stream, HcclDispatcher dispatcher, s32 stage, u32 timeOut)
 {
+    (void)dispatcher;
+    (void)stage;
+    (void)stream;
+    (void)timeOut;
     return HCCL_SUCCESS;
 }
 
 HcclResult BareNotify::Post(Stream& stream, HcclDispatcher dispatcher, s32 stage)
 {
+    (void)dispatcher;
+    (void)stage;
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult BareNotify::Wait(Stream& stream, HcclDispatcher dispatcher, s32 stage, u32 timeOut,
     u32 userRank, u32 remoteUserRank)
 {
+    (void)remoteUserRank;
+    (void)userRank;
     return Wait(stream, dispatcher, stage, timeOut);
 }
 
 HcclResult BareNotify::Wait(Stream& stream, u32 timeOut)
 {
+    (void)stream;
+    (void)timeOut;
     return HCCL_SUCCESS;
 }
 
 HcclResult BareNotify::Post(Stream& stream, HcclDispatcher dispatcher, s32 stage, u32 remoteUserRank)
 {
+    (void)remoteUserRank;
     return Post(stream, dispatcher, stage);
 }
 
 HcclResult BareNotify::Post(Stream& stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
@@ -74,6 +87,7 @@ HcclResult BareNotify::SetIpc()
 
 HcclResult BareNotify::Grant(s64 recvId)
 {
+    (void)recvId;
     return HCCL_SUCCESS;
 }
 

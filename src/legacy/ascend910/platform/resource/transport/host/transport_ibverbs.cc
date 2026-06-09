@@ -1268,6 +1268,7 @@ std::vector<u32> TransportIbverbs::RdmaLengthSplit(u32 length, u32 splitNum)
 HcclResult TransportIbverbs::TxSendDataAndNotifyWithMultiQP(std::vector<WqeInfo>& wqeInfoVec, u32 actualMultiQpNum,
     Stream &stream, bool useOneDoorbell)
 {
+    (void)useOneDoorbell;
     // vector<WqeInfo> 是一个vector的原因是 单个wqe只能发2GB数据，如果超过2GB，就拆分到多个WqeInfo中了
     // 多QP下，对每个WqeInfo都进行多QP切分，然后在收发每一个QP的数据
     std::vector<std::vector<WqeInfo>> multiQpWqeInfoVct(actualMultiQpNum, wqeInfoVec);
@@ -1504,6 +1505,7 @@ HcclResult TransportIbverbs::RdmaSendAsyncHostNIC(std::vector<WqeInfo> &wqeInfoV
 HcclResult TransportIbverbs::RdmaSendAsync(struct SendWr &wr, Stream &stream, WqeType wqeType, u64 notifyOffset,
     u32 notifyId)
 {
+    (void)notifyId;
     HcclResult ret;
     struct SendWrRsp opRsp = {0};
     if (!IsTemplateMode()) {
@@ -1702,6 +1704,7 @@ HcclResult TransportIbverbs::TxSendNotifyWqe(MemMsg& memMsg, const void *srcMemP
 
 HcclResult TransportIbverbs::RxAsync(UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, Stream &stream)
 {
+    (void)srcMemType;
     u32 actualMultiQpNum = 1;
     const u32 KByteToByte = 1024;  // 1024 多QP阈值单位是KB
     if (len / qpsPerConnection_ > GetExternalInputMultiQpThreshold() * KByteToByte) {
@@ -1752,6 +1755,7 @@ HcclResult TransportIbverbs::DataReceivedAck(Stream &stream)
 
 HcclResult TransportIbverbs::TxWaitDone(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
@@ -2234,6 +2238,11 @@ HcclResult TransportIbverbs::TxData(UserMemType dstMemType, u64 dstOffset, const
 
 HcclResult TransportIbverbs::RxData(UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, Stream &stream)
 {
+    (void)dst;
+    (void)len;
+    (void)srcMemType;
+    (void)srcOffset;
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
@@ -2605,6 +2614,9 @@ HcclResult TransportIbverbs::WriteReduceAsync(struct Transport::Buffer &remoteBu
 HcclResult TransportIbverbs::WriteSync(
     struct Transport::Buffer &remoteBuf, struct Transport::Buffer &localBuf, Stream &stream)
 {
+    (void)localBuf;
+    (void)remoteBuf;
+    (void)stream;
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -2618,6 +2630,9 @@ HcclResult TransportIbverbs::ReadAsync(
 HcclResult TransportIbverbs::ReadSync(
     struct Transport::Buffer &localBuf, struct Transport::Buffer &remoteBuf, Stream &stream)
 {
+    (void)localBuf;
+    (void)remoteBuf;
+    (void)stream;
     return HCCL_E_NOT_SUPPORT;
 }
 

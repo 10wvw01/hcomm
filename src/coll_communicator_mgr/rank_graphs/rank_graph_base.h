@@ -30,17 +30,19 @@ public:
     virtual ~RankGraph() = default;
     virtual HcclResult Init(const RankTable_t &rankTable, const HcclTopoAttr &topoAttr)
     {
+        (void)rankTable;
+        (void)topoAttr;
         return HCCL_SUCCESS;
     };
-    virtual HcclResult GetRankId(uint32_t *rank){return HCCL_E_NOT_SUPPORT;};
-    virtual HcclResult GetRankSize(uint32_t *rankSize){return HCCL_E_NOT_SUPPORT;};
-    virtual HcclResult GetDevicePort(const uint32_t rank, uint32_t *devPort){return HCCL_E_NOT_SUPPORT;};
-    virtual HcclResult GetListenPort(const uint32_t rank, uint32_t *listenPort, EndpointLocType locType){return HCCL_E_NOT_SUPPORT;};
+    virtual HcclResult GetRankId(uint32_t *rank){(void)rank; return HCCL_E_NOT_SUPPORT;};
+    virtual HcclResult GetRankSize(uint32_t *rankSize){(void)rankSize; return HCCL_E_NOT_SUPPORT;};
+    virtual HcclResult GetDevicePort(const uint32_t rank, uint32_t *devPort){(void)devPort; (void)rank; return HCCL_E_NOT_SUPPORT;};
+    virtual HcclResult GetListenPort(const uint32_t rank, uint32_t *listenPort, EndpointLocType locType){(void)listenPort; (void)locType; (void)rank; return HCCL_E_NOT_SUPPORT;};
     virtual HcclResult GetRankGraphInfo(GraphType type, void **graph, uint32_t *len) = 0;
     virtual HcclResult GetLinks(uint32_t netLayer, uint32_t srcRank, uint32_t dstRank, CommLink **linkList,
                                 uint32_t *listSize) = 0;
     virtual HcclResult GetNetLayers(uint32_t **netLayers, uint32_t *netLayerNum) = 0;
-    virtual HcclResult GetHeterogMode(HcclHeterogMode *mode) const { return HCCL_SUCCESS; }
+    virtual HcclResult GetHeterogMode(HcclHeterogMode *mode) const { (void)mode; return HCCL_SUCCESS; }
     virtual HcclResult GetInstTopoTypeByNetLayer(uint32_t netLayer, CommTopo *topoType) = 0;
     virtual HcclResult GetInstSizeByNetLayer(uint32_t netLayer, uint32_t *rankNum) = 0;
     virtual HcclResult GetInstRanksByNetLayer(uint32_t netLayer, uint32_t **rankList, uint32_t *rankNum) = 0;

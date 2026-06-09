@@ -137,6 +137,7 @@ void PreemptPortManager::PreemptPortInRange(const std::shared_ptr<Socket> &liste
 void PreemptPortManager::ReleasePreempt(IpPortRef& portRef, const std::shared_ptr<Socket> &listenSocket,
     HrtNetworkMode netMode)
 {
+    (void)netMode;
     std::string ipAddr(listenSocket->GetLocalIp().GetIpStr());
     u32 port = listenSocket->GetListenPort();
     HCCL_INFO("[PreemptPortManager::%s] releasing socket, ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
