@@ -25,6 +25,7 @@ CcuRepRemMem::CcuRepRemMem(const CcuTransport &transport, Memory rem)
 
 bool CcuRepRemMem::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 

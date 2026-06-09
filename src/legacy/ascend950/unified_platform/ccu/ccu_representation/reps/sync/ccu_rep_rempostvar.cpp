@@ -25,6 +25,7 @@ CcuRepRemPostVar::CcuRepRemPostVar(Variable param, const CcuTransport &transport
 
 bool CcuRepRemPostVar::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 

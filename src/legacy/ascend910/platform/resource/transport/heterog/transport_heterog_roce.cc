@@ -175,6 +175,8 @@ HcclResult TransportHeterogRoce::Isend(const TransData &sendData, const Transpor
 
 HcclResult TransportHeterogRoce::Send(const TransData &sendData, const TransportEndPointParam &epParam)
 {
+    (void)epParam;
+    (void)sendData;
     HCCL_ERROR("TransportHeterogRoce::Send is not supported.");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -182,12 +184,14 @@ HcclResult TransportHeterogRoce::Send(const TransData &sendData, const Transport
 HcclResult TransportHeterogRoce::Improbe(const TransportEndPointParam &epParam, s32 &matched, HcclMessageInfo *&msg,
     HcclStatus &status, bool &flag)
 {
+    (void)flag;
     return Improbe(epParam, matched, msg, status);
 }
 
 HcclResult TransportHeterogRoce::Improbe(const TransportEndPointParam &epParam, s32 &matched, HcclMessageInfo *&msg,
     HcclStatus &status)
 {
+    (void)epParam;
     // 建链未完成时，返回未匹配到
     if (GetState() != ConnState::CONN_STATE_COMPLETE) {
         CHK_RET(ConnectAsync());
@@ -293,6 +297,8 @@ HcclResult TransportHeterogRoce::Iwrite(const TransData &sendData, const HcclEnv
 HcclResult TransportHeterogRoce::Imrecv(const TransData &recvData, HcclMessageInfo &msg, HcclRequestInfo *&request,
     bool flag, bool needRecordFlag)
 {
+    (void)flag;
+    (void)needRecordFlag;
     HcclResult ret = Imrecv(recvData, msg, request);
     return ret;
 }
@@ -1474,6 +1480,7 @@ HcclResult TransportHeterogRoce::RecordNotifyWithReq(Stream &stream, RdmaNotifyO
 
 HcclResult TransportHeterogRoce::RecordNotify(Stream &stream, RdmaNotifyOp type, u64 wrId)
 {
+    (void)stream;
     HCCL_INFO("RecordNotify notifyType[%u], wrId[%llu] isHdcMode_[%d] qpMode[%d]",
         type, wrId, isHdcMode_, dataQpInfo_.qpMode);
     MemType opType = MemType::MEM_TYPE_RESERVED;

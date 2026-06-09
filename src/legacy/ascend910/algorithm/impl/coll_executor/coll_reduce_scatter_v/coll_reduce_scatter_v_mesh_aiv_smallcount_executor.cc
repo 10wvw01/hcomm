@@ -49,6 +49,8 @@ HcclResult CollReduceScatterVMeshAivSmallCountExecutor::CalcLevel0CommInfo(Trans
 
 HcclResult CollReduceScatterVMeshAivSmallCountExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
 {
+    (void)cmdType;
+    (void)dataSize;
     numBlocks = rankSize; // 默认情况使用rankSize个AIV
     u32 bestNumBlocks = numBlocks;
 

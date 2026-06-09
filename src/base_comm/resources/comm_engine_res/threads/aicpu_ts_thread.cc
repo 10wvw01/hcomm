@@ -121,6 +121,7 @@ HcclResult AicpuTsThread::BuildComStreamInfo(const HcclStreamInfo &streamInfo, H
 
 HcclResult AicpuTsThread::InitStream(HcclStreamParam &streamParam)
 {
+    (void)streamParam;
 #ifdef CCL_KERNEL_AICPU
     HcclStreamInfo &streamInfo = streamParam.streamInfo;
 
@@ -220,6 +221,7 @@ void AicpuTsThread::TryLaunchTask() const
 // Local Data Plane Functions
 HcclResult AicpuTsThread::LocalNotifyWait(uint32_t notifyId) const
 {
+    (void)notifyId;
     HCCL_ERROR("[AicpuTsThread][%s] without timeout not support", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
@@ -240,6 +242,8 @@ HcclResult AicpuTsThread::LocalNotifyRecord(uint32_t notifyId) const
 
 HcclResult AicpuTsThread::LocalNotifyRecord(ThreadHandle dstThread, uint32_t dstNotifyIdx) const
 {
+    (void)dstNotifyIdx;
+    (void)dstThread;
     HCCL_ERROR("[AicpuTsThread][%s]not support", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
@@ -405,6 +409,8 @@ HcclResult AicpuTsThread::DeviceInit()
 
 HcclResult AicpuTsThread::GetSqHeadAndTail(uint32_t &sqHead, uint32_t &sqTail)
 {
+    (void)sqHead;
+    (void)sqTail;
 #ifdef CCL_KERNEL_AICPU
 
     uint32_t sqIds = pImpl_->GetSqId();

@@ -221,11 +221,15 @@ HcclResult TransportBase::Wait(u32 notifyIdx, Stream &stream, const u32 timeOut)
 
 HcclResult TransportBase::TxEnv(const void *ptr, const u64 len, Stream &stream)
 {
+    (void)len;
+    (void)ptr;
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportBase::RxEnv(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
@@ -289,6 +293,7 @@ bool TransportBase::IsSupportTransportWithReduce()
 
 HcclResult TransportBase::GetIndOpRemoteMemDetails(MemDetails** remoteMem, uint32_t *memNum, HcclMemType memType)
 {
+    (void)memType;
     static_cast<void>(remoteMem);
     static_cast<void>(memNum);
     return HCCL_E_PARA;
