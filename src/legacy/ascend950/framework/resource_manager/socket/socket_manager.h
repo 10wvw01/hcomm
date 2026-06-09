@@ -57,6 +57,9 @@ public:
     void ServerInit(PortData &localPort);
 
     static void ServerInitAll(NewRankInfo &rankInfo);
+    static void HostListenPortDetect(NewRankInfo &rankInfo);
+    static void SetupHostListenPort(u32 devLogicId, const IpAddress &hostIp, NewRankInfo &rankInfo);
+    static void TearDown();
 
     bool ServerDeInit(PortData &localPort) const;
 
