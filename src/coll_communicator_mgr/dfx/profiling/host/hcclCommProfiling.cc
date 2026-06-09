@@ -24,6 +24,7 @@ HcclResult HcclCommProfiling::ReportKernel(uint64_t beginTime, const std::string
 }
 
 HcclCommProfiling::HcclCommProfiling(u32 deviceId, Hccl::MirrorTaskManager* mirrorTaskManager) {
+    (void)deviceId;
     mirrorTaskManager_ = mirrorTaskManager;
     profilingReporter_ = std::make_unique<Hccl::ProfilingReporter>(mirrorTaskManager_, &Hccl::ProfilingHandler::GetInstance());
 }

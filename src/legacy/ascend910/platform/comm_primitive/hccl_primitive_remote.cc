@@ -192,6 +192,7 @@ HcclResult HcclRemoteBatchRead(
 HcclResult HcclRemoteBatchTransfer(
     StreamHandle streamHandle, HcclMemTransport memTransport, const HcclBatchTransferInfo *transferInfo, uint32_t bufPairNum)
 {
+    (void)bufPairNum;
     CHK_PTR_NULL(streamHandle);
     CHK_PTR_NULL(memTransport);
     CHK_PTR_NULL(transferInfo);

@@ -178,6 +178,7 @@ HcclResult ProfilerBase::DelOpData(const std::string &tag)
 HcclResult ProfilerBase::AddGroupRankInfo(const std::string &group, u32 rankSize, u32 rankId, bool isSendRecv,
     u32 remoteRankId)
 {
+    (void)isSendRecv;
     s32 deviceLogicId = -1;
     HcclResult ret = hrtGetDevice(&deviceLogicId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("rts get device error"), ret);

@@ -76,6 +76,7 @@ void TopoInfoDetect::SetupTopoGroupLeader(s32 devicePhysicID, s32 deviceLogicID,
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx, std::shared_ptr<HcclSocket> listenSocket,
     std::shared_ptr<HcclSocket> grpLeaderToRoot, bool isMasterInfo)
 {
+    (void)devicePhysicID;
     //给当前线程添加名字
     SetThreadName("Hccl_TopoDetect_GroupLeader");
  
@@ -122,6 +123,7 @@ void TopoInfoDetect::SetupTopoExchangeServer(s32 devicePhysicID, s32 deviceLogic
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx,
     std::shared_ptr<HcclSocket> listenSocket, bool isMasterInfo)
 {
+    (void)devicePhysicID;
     //给当前线程添加名字
     SetThreadName("Hccl_TopoDetect");
 
