@@ -569,6 +569,7 @@ HcclResult SaveDfxTaskInfo(const HcclComm comm, const Hccl::TaskParam &taskParam
 HcclResult HcclReportCcuProfilingInfo(const ThreadHandle threadHandle, uint64_t execId, void *streamProfilingInfos, size_t infoNum,
                                         const HcclComm comm, Hccl::TaskParam &taskParam, bool isMaster)
 {
+    (void)threadHandle;
     if (infoNum == 0) {
         HCCL_INFO("There is no ccu profiling info.");
         return HCCL_SUCCESS;

@@ -55,6 +55,8 @@ HcclResult CollReduceScatterCommExecutor::CalcScratchMemSize(u64& scratchMemSize
 
 bool CollReduceScatterCommExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
 {
+    (void)curSize;
+    (void)totalSize;
     return topoAttr_.deviceType == DevType::DEV_TYPE_910_93;
 }
 
@@ -124,6 +126,7 @@ u64 CollReduceScatterCommExecutor::CalcLoopMaxCount(const u32 unitSize)
 
 bool CollReduceScatterCommExecutor::IsHugeData(const u64 curSize, OpParam *param)
 {
+    (void)param;
     bool hugeData = (curSize * topoAttr_.userRankSize / HCCL_INTERNODE_MAX_DATA_RATE > RDMA_SEND_MAX_SIZE) ||
                     (curSize > SDMA_SEND_MAX_SIZE);
     return hugeData;

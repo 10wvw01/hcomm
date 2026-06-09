@@ -124,6 +124,7 @@ HcclResult BroadCastOperator::SelectAlgfor310P3(const OpParam& param, std::strin
 
 HcclResult BroadCastOperator::SelectAlgfor310P(const OpParam& param, std::string& algName)
 {
+    (void)param;
     algName = "BroadcastPlusBroadcast";
     HCCL_INFO("[SelectAlgfor310P] broadcast SelectAlgfor310P is algName [%s]", algName.c_str());
     return HCCL_SUCCESS;

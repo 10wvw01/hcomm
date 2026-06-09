@@ -43,6 +43,11 @@ std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const std::uni
 std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const std::unique_ptr<NotifyPool> &notifyPool,
     const HcclNetDevCtx &netDevCtx, const HcclDispatcher &dispatcher, AttrInfo &attrInfo, bool aicpuUnfoldMode)
 {
+    (void)aicpuUnfoldMode;
+    (void)attrInfo;
+    (void)dispatcher;
+    (void)netDevCtx;
+    (void)notifyPool;
     std::shared_ptr<TransportMem> transportMemPtr;
 #if !defined(CCL_KERNEL) || defined(CCL_LLT)
     CHK_PRT_RET((netDevCtx == nullptr), HCCL_ERROR("[TransportMem][Create]netDevCtx is null"), nullptr);
