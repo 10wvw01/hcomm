@@ -21,9 +21,9 @@
 ## 函数原型
 
 ```c
-CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle,
+CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
     const char *kernelFuncName, const void *kernelFunc,
-    const void *kernelArg, CcuKernelHandle *kernelHandle);
+    const void **kernelArgs, uint32_t argNum, CcuKernelHandle *kernelHandle);
 ```
 
 ## 参数说明
@@ -31,20 +31,23 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle,
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
 | insHandle | 输入 | CCU实例句柄，须是通过[HcommCcuInsCreate](HcommCcuInsCreate.md)获取的有效句柄。有效句柄从1开始；传入0或未注册的句柄将返回`CCU_E_PTR`。 |
-| kernelFuncName | 输入 | Kernel名称字符串，用于性能分析与调试标识，不能为空指针。该字符串可与Kernel函数的符号名不一致。 |
-| kernelFunc | 输入 | 指向Kernel函数的指针，函数签名须符合`CcuResult (*)(CcuKernelArg)`。不能为空指针。 |
-| kernelArg | 输入 | Kernel函数的入参指针，注册阶段原样传入Kernel函数体，不能为空指针。Kernel函数体内通过该参数读取的标量值会在注册阶段固化为立即数；运行期需要变化的标量须通过`taskArgs`与`CcuLoadArg`传入。 |
+| dieId | 输入 | 预留参数，当前实现未使用（内部直接丢弃）。后续版本用于指定Kernel运行的die，当前传入任意值（示例传`0`）均不影响行为。 |
+| kernelFuncName | 输入 | Kernel名称字符串，用于性能分析与调试标识。允许为空指针或空字符串，此时使用默认名称`"CCU_KERNEL"`；长度超过128字符时会被截断为前128字符。该字符串可与Kernel函数的符号名不一致。 |
+| kernelFunc | 输入 | 指向Kernel函数的指针，不能为空指针。当`argNum`为`0`时须符合`CcuKernelFuncNoArg`（`CcuResult (*)()`）；当`argNum`为`1`时须符合`CcuKernelFuncOneArg`（`CcuResult (*)(CcuKernelArg)`）。 |
+| kernelArgs | 输入 | Kernel函数入参指针数组。当`argNum`不为`0`时不能为空指针，且实际使用的首元素`kernelArgs[0]`也不能为空；当`argNum`为`0`时该参数被忽略，可传`nullptr`。注册阶段`kernelArgs[0]`原样传入Kernel函数体，Kernel函数体内通过该参数读取的标量值会固化为立即数；运行期需要变化的标量须通过`taskArgs`与`CcuLoadArg`传入。 |
+| argNum | 输入 | Kernel函数入参个数。当前仅支持`0`或`1`：`0`表示无入参Kernel，`1`表示单入参Kernel。传入大于`1`的值返回`CCU_E_PARA`。 |
 | kernelHandle | 输出 | 出参，注册成功时回填Kernel句柄。不能为空指针。 |
 
 ### CcuKernelFunc
 
-Kernel函数签名定义如下：
+Kernel函数签名按入参个数分为两类，注册时由`argNum`决定使用哪一类：
 
 ```c
-typedef CcuResult (*CcuKernelFunc)(CcuKernelArg arg);
+typedef CcuResult (*CcuKernelFuncNoArg)();           // argNum == 0
+typedef CcuResult (*CcuKernelFuncOneArg)(CcuKernelArg arg);  // argNum == 1
 ```
 
-其中`CcuKernelArg`定义为`typedef void *CcuKernelArg`，即`kernelArg`参数透传到Kernel函数体内后，由用户自行转型为实际结构体指针。
+其中`CcuKernelArg`定义为`typedef void *CcuKernelArg`，即`kernelArgs[0]`透传到Kernel函数体内后，由用户自行转型为实际结构体指针。
 
 ## 返回值
 
@@ -53,7 +56,8 @@ typedef CcuResult (*CcuKernelFunc)(CcuKernelArg arg);
 | 返回值 | 说明 |
 | --- | --- |
 | `CCU_SUCCESS` | 操作成功。 |
-| `CCU_E_PTR` | `insHandle`为0或无效，或`kernelFuncName`/`kernelFunc`/`kernelArg`/`kernelHandle`中任一为空指针。 |
+| `CCU_E_PTR` | `insHandle`为0或无效，或`kernelFunc`/`kernelHandle`为空指针，或`argNum`不为`0`时`kernelArgs`（含`kernelArgs[0]`）为空指针。 |
+| `CCU_E_PARA` | `argNum`大于`1`（当前仅支持`0`或`1`）。 |
 | `CCU_E_UNAVAIL` | 硬件资源不足，本Kernel申请的资源超出CCU实例的可用配额。 |
 | `CCU_E_INTERNAL` | 内部错误，或Kernel函数抛出未捕获异常。 |
 
@@ -61,7 +65,9 @@ typedef CcuResult (*CcuKernelFunc)(CcuKernelArg arg);
 
 - 必须在[HcommCcuKernelRegisterStart](HcommCcuKernelRegisterStart.md)之后、[HcommCcuKernelRegisterEnd](HcommCcuKernelRegisterEnd.md)之前调用。
 - 同一实例的同一轮注册内可多次调用本接口，每次调用注册一个独立的Kernel。
-- `kernelArg`指向的标量在注册阶段即被读取，并固化为立即数。若某个标量的值需在每次启动时动态指定，须通过`taskArgs`数组与Kernel内的`CcuLoadArg`接口传入，而不是通过`kernelArg`。
+- `argNum`当前仅支持`0`或`1`；为`1`时仅`kernelArgs[0]`生效，其余元素被忽略。
+- `kernelArgs[0]`指向的标量在注册阶段即被读取，并固化为立即数。若某个标量的值需在每次启动时动态指定，须通过`taskArgs`数组与Kernel内的`CcuLoadArg`接口传入，而不是通过`kernelArgs`。
+- `dieId`为预留参数，当前实现未使用；CCU实例不能绑定具体die创建（见[HcommCcuInsCreate](HcommCcuInsCreate.md)）。
 - 本接口只能在主机侧调用，不能嵌套调用（即Kernel函数体内不能再次调用本接口）。
 
 ## 调用示例
@@ -72,7 +78,7 @@ typedef struct {
     uint32_t loopCount;
 } MyKernelArg;
 
-// 用户自定义 Kernel 函数，函数体内调用 Ccu* 系列接口
+// 用户自定义单入参 Kernel 函数（CcuKernelFuncOneArg），函数体内调用 Ccu* 系列接口
 CcuResult MyKernel(CcuKernelArg arg)
 {
     MyKernelArg *myArg = (MyKernelArg *)arg;
@@ -83,14 +89,19 @@ CcuResult MyKernel(CcuKernelArg arg)
 
 // insHandle 由 HcommCcuInsCreate 返回，且已调用 HcommCcuKernelRegisterStart
 CcuInsHandle insHandle = 0;
+uint32_t dieId = 0;                     // 预留参数，当前实现未使用
 MyKernelArg arg = { .loopCount = 10 };
+const void *kernelArgs[] = { &arg };    // 入参指针数组
+uint32_t argNum = 1;                    // 当前仅支持 0 或 1
 CcuKernelHandle kernelHandle = 0;
 
 CcuResult ret = HcommCcuKernelRegister(
     insHandle,
-    "MyKernel",                     // Kernel 名称，用于调试
+    dieId,                          // 预留 die id，传 0 即可
+    "MyKernel",                     // Kernel 名称，用于调试，可为空
     (const void *)MyKernel,         // Kernel 函数指针
-    (const void *)&arg,             // Kernel 入参
+    kernelArgs,                     // Kernel 入参指针数组
+    argNum,                         // 入参个数
     &kernelHandle);
 if (ret != CCU_SUCCESS) {
     printf("HcommCcuKernelRegister failed, ret = %d\n", ret);
