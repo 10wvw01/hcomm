@@ -46,60 +46,81 @@ HcclResult TopoinfoRanktableHeterog::Init()
 
 HcclResult TopoinfoRanktableHeterog::GetSelfClusterInfo(HcclCommParams &params)
 {
+    (void)params;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableHeterog::GetClusterInfo(hccl::HcclCommParams &params,
     hccl::RankTable_t &rankTable)
 {
+    (void)params;
+    (void)rankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableHeterog::GetClusterInfo(RankTable_t &clusterInfo)
 {
+    (void)clusterInfo;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableHeterog::ParserClusterInfo(hccl::HcclCommParams &params,
     hccl::RankTable_t &rankTable)
 {
+    (void)params;
+    (void)rankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableHeterog::GetRanktableInfo(RankTable_t &clusterInfo)
 {
+    (void)clusterInfo;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableHeterog::CheckNicDeployConsistence(RankTable_t &clusterInfo) const
 {
+    (void)clusterInfo;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableHeterog::CheckMode(std::string &mode) const
 {
+    (void)mode;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableHeterog::CheckHeterogSubVersion(std::string &subVersion) const
 {
+    (void)subVersion;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableHeterog::GetHostPort(const u32 &localRank, u32 &hostPort)
 {
+    (void)hostPort;
+    (void)localRank;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableHeterog::GetRanks(const nlohmann::json &NodeListObj, u32 objIndex,
     RankTable_t &clusterInfo, std::string &serverId, u32 &serverIdx, HcclIpAddress &nodeIp)
 {
+    (void)NodeListObj;
+    (void)clusterInfo;
+    (void)nodeIp;
+    (void)objIndex;
+    (void)serverId;
+    (void)serverIdx;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableHeterog::GetSingleNode(const nlohmann::json &NodeListObj, u32 objIndex,
     RankTable_t &clusterInfo)
 {
+    (void)NodeListObj;
+    (void)clusterInfo;
+    (void)objIndex;
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -107,11 +128,23 @@ HcclResult TopoinfoRanktableHeterog::GetSingleNode(const nlohmann::json &NodeLis
 HcclResult TopoinfoRanktableHeterog::GetSingleRank91093(const nlohmann::json &ranksObj, u32 objIndex,
     RankTable_t &clusterInfo, std::string &serverId, u32 &serverIdx, HcclIpAddress &nodeIp)
 {
+    (void)clusterInfo;
+    (void)nodeIp;
+    (void)objIndex;
+    (void)ranksObj;
+    (void)serverId;
+    (void)serverIdx;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableHeterog::GetSingleRank(const nlohmann::json &ranksObj, u32 objIndex,
     RankTable_t &clusterInfo, std::string &serverId, u32 &serverIdx, HcclIpAddress &nodeIp)
 {
+    (void)clusterInfo;
+    (void)nodeIp;
+    (void)objIndex;
+    (void)ranksObj;
+    (void)serverId;
+    (void)serverIdx;
     return HCCL_E_NOT_SUPPORT;
 }

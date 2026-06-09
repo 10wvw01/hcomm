@@ -456,6 +456,9 @@ HcommResult HcommMemGrant(EndpointHandle endpointHandle, const HcommMemGrantInfo
 /* 暂未实现 */
 HcommResult HcommMemRemap(const EndpointHandle endpointHandle, const CommMem *memArray, uint64_t arraySize)
 {
+    (void)arraySize;
+    (void)endpointHandle;
+    (void)memArray;
     return HCCL_E_NOT_SUPPORT;
 }
 

@@ -31,60 +31,81 @@ TransportDeviceRoceMem::~TransportDeviceRoceMem()
 HcclResult TransportDeviceRoceMem::ExchangeMemDesc(const RmaMemDescs &localMemDescs, RmaMemDescs &remoteMemDescs,
     u32 &actualNumOfRemote)
 {
+    (void)actualNumOfRemote;
+    (void)localMemDescs;
+    (void)remoteMemDescs;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support ExchangeMemDesc");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TransportDeviceRoceMem::EnableMemAccess(const RmaMemDesc &remoteMemDesc, RmaMem &remoteMem)
 {
+    (void)remoteMem;
+    (void)remoteMemDesc;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support EnableMemAccess");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TransportDeviceRoceMem::DisableMemAccess(const RmaMemDesc &remoteMemDesc)
 {
+    (void)remoteMemDesc;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support DisableMemAccess");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TransportDeviceRoceMem::SetSocket(const std::shared_ptr<HcclSocket> &socket)
 {
+    (void)socket;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support SetSocket");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TransportDeviceRoceMem::Connect(s32 timeoutSec)
 {
+    (void)timeoutSec;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support Connect");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TransportDeviceRoceMem::Write(const HcclBuf &remoteMem, const HcclBuf &localMem, const rtStream_t &stream)
 {
+    (void)localMem;
+    (void)remoteMem;
+    (void)stream;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support HcclBuf Write");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TransportDeviceRoceMem::Read(const HcclBuf &localMem, const HcclBuf &remoteMem, const rtStream_t &stream)
 {
+    (void)localMem;
+    (void)remoteMem;
+    (void)stream;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support HcclBuf Read");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TransportDeviceRoceMem::Write(const RmaOpMem &remoteMem, const RmaOpMem &localMem, const rtStream_t &stream)
 {
+    (void)localMem;
+    (void)remoteMem;
+    (void)stream;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support RmaOpMem Write");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TransportDeviceRoceMem::Read(const RmaOpMem &localMem, const RmaOpMem &remoteMem, const rtStream_t &stream)
 {
+    (void)localMem;
+    (void)remoteMem;
+    (void)stream;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support RmaOpMem Read");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TransportDeviceRoceMem::AddOpFence(const rtStream_t &stream)
 {
+    (void)stream;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support HOST AddOpFence");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -92,12 +113,19 @@ HcclResult TransportDeviceRoceMem::AddOpFence(const rtStream_t &stream)
 HcclResult TransportDeviceRoceMem::GetTransInfo(HcclQpInfoV2 &qpInfo, u32 *lkey, u32 *rkey, HcclBuf *localMem,
     HcclBuf *remoteMem, u32 num)
 {
+    (void)lkey;
+    (void)localMem;
+    (void)num;
+    (void)qpInfo;
+    (void)remoteMem;
+    (void)rkey;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support GetTransInfo");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TransportDeviceRoceMem::WaitOpFence(const rtStream_t &stream)
 {
+    (void)stream;
     HCCL_ERROR("TransportDeviceRoceMem doesn't support WaitOpFence");
     return HCCL_E_NOT_SUPPORT;
 }

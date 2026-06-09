@@ -24,6 +24,7 @@ HcclResult IndependentOp::SetIndependentOpConfig(const CommConfig &commConfig, c
     const HcclTopoAttr &topoAttr, const aclrtBinHandle binHandle, HDCommunicateParams &kfcControlTransferH2DParams,
     HDCommunicateParams &kfcStatusTransferD2HParams, CCLBufferManager &bufferManager)
 {
+    (void)rankTable;
     commEngine_ = HCCL_COMM_ENGINE_CONFIG_NOT_SET;
     threadNum_ = HCCL_COMM_THREADNUM_CONFIG_NOT_SET;
     notifyNumPerThread_ = HCCL_COMM_NOTIFY_NUM_PER_THREAD_CONFIG_NOT_SET;

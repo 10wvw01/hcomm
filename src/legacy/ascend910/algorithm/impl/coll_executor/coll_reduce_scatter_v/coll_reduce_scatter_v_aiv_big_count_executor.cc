@@ -54,6 +54,8 @@ HcclResult CollReduceScatterVAIVBigCountExecutor::CalcLevel0CommInfo(TransportMe
 
 HcclResult CollReduceScatterVAIVBigCountExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
 {
+    (void)cmdType;
+    (void)dataSize;
     numBlocks = NUM_BLOCKS_FACTOR_TWO * rankSize; // 单机场景，单算子ReduceScatter大数据使用2倍 rankSize个aiv
     u32 bestNumBlocks = numBlocks;
 
