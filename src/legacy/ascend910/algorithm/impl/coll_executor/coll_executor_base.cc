@@ -73,6 +73,9 @@ HcclResult CollExecutorBase::RunTemplate(const std::unique_ptr<AlgTemplateBase> 
 
 HcclResult CollExecutorBase::GetAivExecParam(const OpParam& param, AlgResourceResponse& algRes, AivSuperKernelArgs &args)
 {
+    (void)algRes;
+    (void)args;
+    (void)param;
     return HCCL_SUCCESS;
 }
 
@@ -92,6 +95,8 @@ HcclResult CollExecutorBase::SetRmaInfo(void* rmaInfo)
 HcclResult CollExecutorBase::CalcIncreLinkRequest(const OpParam& param, std::set<u32>& ranksLinked, 
     AlgResourceRequest &resourceRequest, bool& needIncreLink)
 {
+    (void)param;
+    (void)resourceRequest;
     (void) ranksLinked;
     (void) needIncreLink;
     return HCCL_SUCCESS;
@@ -99,11 +104,14 @@ HcclResult CollExecutorBase::CalcIncreLinkRequest(const OpParam& param, std::set
 
 HcclResult CollExecutorBase::CreatePairWiseList(HcclSendRecvItem *sendRecvInfo, u32 itemNum)
 {
+    (void)itemNum;
+    (void)sendRecvInfo;
     return HCCL_SUCCESS;
 }
 
 HcclResult CollExecutorBase::GetPairWiseList(std::vector<std::vector<HcclSendRecvItem*>> &sendRecvPairList)
 {
+    (void)sendRecvPairList;
     return HCCL_SUCCESS;
 }
 
@@ -121,6 +129,8 @@ HcclResult CollExecutorBase::SetAivClearEnable(bool aivClearEnable)
 
 HcclResult CollExecutorBase::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
 {
+    (void)cmdType;
+    (void)dataSize;
     numBlocks = rankSize;
     return HCCL_SUCCESS;
 }
@@ -149,6 +159,7 @@ HcclResult CollExecutorBase::SetOpCounter(const OpCounterInfo& opCounter)
 }
 HcclResult CollExecutorBase::GetAdjInfo(AlgResourceResponse& algRes, AdjInfo& adjInfo)
 {
+    (void)algRes;
     (void) adjInfo;
     return HCCL_SUCCESS;
 }

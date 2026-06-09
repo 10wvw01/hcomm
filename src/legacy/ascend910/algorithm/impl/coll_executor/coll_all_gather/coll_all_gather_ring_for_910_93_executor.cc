@@ -124,6 +124,8 @@ HcclResult CollAllGatherRingFor91093Executor::RunIntraSeverAllGather(
 
 u64 CollAllGatherRingFor91093Executor::CalcDstMemOffset(const OpParam &param, u32 perDataSize, u64 inputMemSize) const
 {
+    (void)param;
+    (void)perDataSize;
     return topoAttr_.userRank * inputMemSize;
 }
 
@@ -144,6 +146,7 @@ HcclResult CollAllGatherRingFor91093Executor::PrepareSlicesL0(std::vector<std::v
     const OpParam &param, const SubCommInfo &level2CommInfo, const SubCommInfo &level1CommInfo,
     const SubCommInfo &level0CommInfo, u32 perDataSize, u64 inputMemSize)
 {
+    (void)perDataSize;
     const u32 level0RankSize = level0CommInfo.localRankSize;
     const u32 level1RankSize = level1CommInfo.localRankSize;
     const u32 level2RankSize = level2CommInfo.localRankSize;
@@ -183,6 +186,8 @@ std::vector<Slice> CollAllGatherRingFor91093Executor::PrepareSlicesL1(const OpPa
     const SubCommInfo &level2CommInfo, const SubCommInfo &level1CommInfo, const SubCommInfo &level0CommInfo,
     u32 perDataSize, u64 inputMemSize) const
 {
+    (void)param;
+    (void)perDataSize;
     const u32 level0RankSize = level0CommInfo.localRankSize;
     const u32 level0ServerIndex = level0CommInfo.localRank;
     const u32 level1RankSize = level1CommInfo.localRankSize;
@@ -208,6 +213,8 @@ std::vector<Slice> CollAllGatherRingFor91093Executor::PrepareSlicesL2(const OpPa
     const SubCommInfo &level2CommInfo, const SubCommInfo &level1CommInfo, const SubCommInfo &level0CommInfo,
     u32 perDataSize, u64 inputMemSize) const
 {
+    (void)param;
+    (void)perDataSize;
     const u32 level0RankSize = level0CommInfo.localRankSize;
     const u32 level0ServerIndex = level0CommInfo.localRank;
     const u32 level1RankSize = level1CommInfo.localRankSize;
@@ -228,6 +235,9 @@ HcclResult CollAllGatherRingFor91093Executor::PrepareUserMemSlices(std::vector<s
     const std::vector<std::vector<Slice>> &multRingsSlice, const OpParam &param, const SubCommInfo &level2CommInfo,
     const SubCommInfo &level1CommInfo, const SubCommInfo &level0CommInfo, u32 perDataSize, u64 inputMemSize)
 {
+    (void)level0CommInfo;
+    (void)level1CommInfo;
+    (void)level2CommInfo;
     CHK_PRT_RET(0 < param.DataDes.strideCount && param.DataDes.strideCount < param.DataDes.count,
         HCCL_ERROR("[CollAllGatherRingFor91093Executor][KernelRun]strideCount[%llu] is smaller than opCount[%llu]",
         param.DataDes.strideCount, param.DataDes.count),

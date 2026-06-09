@@ -196,6 +196,7 @@ RmaBufSliceLite RoceTransportLiteImpl::GetRmaBufSlicelite(const RmaBufferLite &l
 
 RmaBufSliceLite RoceTransportLiteImpl::GetNotifySlicelite(u32 index) const
 {
+    (void)index;
     return RmaBufSliceLite(
         notifyValueBuffer_->GetAddr(), 
         notifyValueBuffer_->GetSize(), 

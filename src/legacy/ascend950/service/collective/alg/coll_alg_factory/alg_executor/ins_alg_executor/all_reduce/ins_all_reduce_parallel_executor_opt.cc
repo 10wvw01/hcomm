@@ -40,6 +40,7 @@ template <typename AlgTopoMatch, typename InsAlgTemplate0, typename InsAlgTempla
 HcclResult InsAllReduceParallelExecutorV2<AlgTopoMatch, InsAlgTemplate0, InsAlgTemplate1, InsAlgTemplate2, InsAlgTemplate3>::CalcResOffload(const RankGraph *rankGraph, const u64 &dataSize,
                               CollOffloadOpResReq &resReq)
 {
+    (void)dataSize;
     HCCL_INFO("[InsAllReduceParallelExecutorV2] CalcResOffload begins.");
     resReq.requiredScratchMemSize = MAX_OFFLOAD_SCRATCH_SIZE; // 200MB
     // Topo Match
