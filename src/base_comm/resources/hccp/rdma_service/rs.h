@@ -15,7 +15,6 @@
 #include <stdbool.h>
 #include <sys/time.h>
 #include <infiniband/verbs.h>
-#include <infiniband/driver.h>
 #include "hccp_common.h"
 #include "user_log.h"
 #include "ra_rs_comm.h"
