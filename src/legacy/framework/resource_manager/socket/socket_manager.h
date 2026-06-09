@@ -57,6 +57,9 @@ public:
     void ServerInit(PortData &localPort);
 
     static void ServerInitAll(NewRankInfo &rankInfo);
+    static void HostListenPortDetect(NewRankInfo &rankInfo);
+    static void SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, NewRankInfo &rankInfo);
+    static void TearDown(u32 devPhyId);
 
     bool ServerDeInit(PortData &localPort) const;
 
@@ -109,6 +112,8 @@ private:
     std::set<LinkData>      availableLinks;
 
     std::string socketTag_{};
+    static shared_ptr<Socket> hostSocket_;
+    static std::mutex hostSocketLock_;
 };
 
 } // namespace Hccl
