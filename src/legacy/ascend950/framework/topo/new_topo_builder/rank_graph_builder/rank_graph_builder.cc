@@ -145,8 +145,13 @@ void RankGraphBuilder::AddFabricInfo(u32 netLayer)
         THROW<NullPtrException>(StringFormat("[RankGraphBuilder][AddFabricInfo] rankGraph->GetNetInstanceByRankId is nullptr"));
     } 
 
-    if (netInst->GetNetType() != NetType::CLOS) {
-        THROW<NotSupportException>(StringFormat("[RankGraphBuilder][AddFabricInfo] NetInstance is not CLOS, not support add fabric."));
+    switch (netInst->GetNetType()) {
+        case NetType::CLOS:
+            break;
+        case NetType::OCS_MESH:
+            break;
+        default:
+            THROW<NotSupportException>(StringFormat("[RankGraphBuilder][AddFabricInfo] NetInstance is not CLOS/OCS_MESH, not support add fabric."));
     }
     set<RankId> inRanks = netInst->GetRankIds();
     string      netInstId = netInst->GetNetInstId();
@@ -403,6 +408,8 @@ std::shared_ptr<NetInstance> RankGraphBuilder::CreateNetInstance(const RankLevel
         netInst = std::make_shared<InnerNetInstance>(levelInfo.netLayer, levelInfo.netInstId);
     } else if (levelInfo.netType == NetType::CLOS) {
         netInst = std::make_shared<ClosNetInstance>(levelInfo.netLayer, levelInfo.netInstId);
+    } else if (levelInfo.netType == NetType::OCS_MESH) {
+        netInst = std::make_shared<OcsMeshNetInstance>(levelInfo.netLayer, levelInfo.netInstId);
     } else {
         THROW<NotSupportException>(StringFormat("[RankGraphBuilder][CreateNetInstance] netType: %s is not support", levelInfo.netType));
     }
