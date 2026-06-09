@@ -33,36 +33,51 @@ DlProfFunction::~DlProfFunction()
 
 int32_t MsprofRegisterCallbackStub(uint32_t moduleId, ProfCommandHandle handle)
 {
+    (void)handle;
+    (void)moduleId;
     HCCL_WARNING("Entry MsprofRegisterCallbackStub");
     return 0;
 }
 
 int32_t MsprofRegTypeInfoStub(uint16_t level, uint32_t typeId, const char *typeName)
 {
+    (void)level;
+    (void)typeId;
+    (void)typeName;
     HCCL_WARNING("Entry MsprofRegTypeInfoStub");
     return 0;
 }
 
 int32_t MsprofReportApiStub(uint32_t agingFlag, const MsprofApi *api)
 {
+    (void)agingFlag;
+    (void)api;
     HCCL_WARNING("Entry MsprofReportApiStub");
     return 0;
 }
 
 int32_t MsprofReportCompactInfoStub(uint32_t agingFlag, const VOID_PTR data, uint32_t length)
 {
+    (void)agingFlag;
+    (void)data;
+    (void)length;
     HCCL_WARNING("Entry MsprofReportCompactInfoStub");
     return 0;
 }
 
 int32_t MsprofReportAdditionalInfoStub(uint32_t agingFlag, const VOID_PTR data, uint32_t length)
 {
+    (void)agingFlag;
+    (void)data;
+    (void)length;
     HCCL_WARNING("Entry MsprofReportAdditionalInfoStub");
     return 0;
 }
 
 uint64_t MsprofStr2IdStub(const char *hashInfo, uint32_t length)
 {
+    (void)hashInfo;
+    (void)length;
     HCCL_WARNING("Entry MsprofStr2IdStub");
     return 0;
 }

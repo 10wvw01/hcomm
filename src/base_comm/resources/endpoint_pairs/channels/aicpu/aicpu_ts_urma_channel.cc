@@ -381,30 +381,43 @@ HcommChannelKind AicpuTsUrmaChannel::GetChannelKind() const
 
 HcclResult AicpuTsUrmaChannel::NotifyRecord(const uint32_t remoteNotifyIdx)
 {
+    (void)remoteNotifyIdx;
     HCCL_INFO("[AicpuTsUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUrmaChannel::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
 {
+    (void)localNotifyIdx;
+    (void)timeout;
     HCCL_INFO("[AicpuTsUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUrmaChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx)
 {
+    (void)dst;
+    (void)len;
+    (void)remoteNotifyIdx;
+    (void)src;
     HCCL_INFO("[AicpuTsUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUrmaChannel::Write(void *dst, const void *src, uint64_t len)
 {
+    (void)dst;
+    (void)len;
+    (void)src;
     HCCL_INFO("[AicpuTsUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUrmaChannel::Read(void *dst, const void *src, uint64_t len)
 {
+    (void)dst;
+    (void)len;
+    (void)src;
     HCCL_INFO("[AicpuTsUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }

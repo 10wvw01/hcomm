@@ -545,6 +545,9 @@ HcclResult DispatcherPub::MemcpyAsyncWithoutCheckKind(void *dst, uint64_t destMa
 
 HcclResult DispatcherPub::DevMemMalloc(void *stream, void *&devMem1, void *&devMem2)
 {
+    (void)devMem1;
+    (void)devMem2;
+    (void)stream;
 #ifndef HCCD
     int32_t streamId;
     u32 blockSize;
@@ -570,6 +573,16 @@ HcclResult DispatcherPub::DevMemMalloc(void *stream, void *&devMem1, void *&devM
 HcclResult DispatcherPub::JudgeIsTail(const void *src1, const void *src2, const void *dst, u64 count,
     const HcclDataType dataType, u64 &headCount, u64 &tailCount, void *&tailSrc1, void *&tailSrc2, void *&tailDst)
 {
+    (void)count;
+    (void)dataType;
+    (void)dst;
+    (void)headCount;
+    (void)src1;
+    (void)src2;
+    (void)tailCount;
+    (void)tailDst;
+    (void)tailSrc1;
+    (void)tailSrc2;
 #ifndef HCCD
     CHK_PRT_RET(dataType >= HCCL_DATA_TYPE_RESERVED, HCCL_ERROR("dataType is failed."), HCCL_E_PARA);
     u32 blockSize = 0;
@@ -591,6 +604,13 @@ HcclResult DispatcherPub::JudgeIsTail(const void *src1, const void *src2, const 
 HcclResult DispatcherPub::DealTbeReduce(const void *src1, const void *src2, u64 count,
     const HcclDataType datatype, HcclReduceOp redOp, Stream& stream, const void *dst)
 {
+    (void)count;
+    (void)datatype;
+    (void)dst;
+    (void)redOp;
+    (void)src1;
+    (void)src2;
+    (void)stream;
 #ifndef HCCD
     HcclResult ret = HCCL_SUCCESS;
     void *tailSrc1 = nullptr;
@@ -679,6 +699,7 @@ HcclResult DispatcherPub::TbeReduceAsync(const void *src1, const void *src2, u64
 
 HcclResult DispatcherPub::SetGlobalWorkSpace(std::vector<void *> &globalWorkSpaceAddr)
 {
+    (void)globalWorkSpaceAddr;
 #ifndef HCCD
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
@@ -777,6 +798,12 @@ HcclResult DispatcherPub::ReduceAsync(const void *src, void *dst, u64 dataCount,
 HcclResult DispatcherPub::SignalRecord(hccl::DeviceMem &dst, hccl::DeviceMem &src, hccl::Stream &stream,
     u32 remoteUserRank, hccl::LinkType inLinkType, u32 notifyId)
 {
+    (void)dst;
+    (void)inLinkType;
+    (void)notifyId;
+    (void)remoteUserRank;
+    (void)src;
+    (void)stream;
     HCCL_ERROR("does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -784,6 +811,14 @@ HcclResult DispatcherPub::SignalRecord(hccl::DeviceMem &dst, hccl::DeviceMem &sr
 HcclResult DispatcherPub::RdmaRecord(u32 dbindex, u64 dbinfo, const struct SendWr &wr, hccl::Stream &stream,
     RdmaType rdmaType, u32 userRank, u64 offset, u32 notifyId)
 {
+    (void)dbindex;
+    (void)dbinfo;
+    (void)notifyId;
+    (void)offset;
+    (void)rdmaType;
+    (void)stream;
+    (void)userRank;
+    (void)wr;
     HCCL_ERROR("does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -1241,6 +1276,7 @@ HcclResult DispatcherPub::RdmaSend(u32 dbindex, u64 dbinfo, const struct SendWr 
 HcclResult DispatcherPub::RdmaSend(u32 dbindex, u64 dbinfo, const struct SendWr &wr, hccl::Stream &stream,
     u32 userRank, u64 offset, bool isCapture)
 {
+    (void)isCapture;
     CHK_RET(RdmaSend(dbindex, dbinfo, wr, stream.ptr(), RdmaType::RDMA_SEND_NOTIFY, userRank, offset,
         stream.IsMainStream()));
 
@@ -1251,6 +1287,7 @@ HcclResult DispatcherPub::RdmaSend(u32 dbindex, u64 dbinfo, const struct SendWr 
 HcclResult DispatcherPub::RdmaSend(u32 dbindex, u64 dbinfo, const struct SendWr &wr, hccl::Stream &stream,
     u32 remoteUserRank, bool isCapture)
 {
+    (void)isCapture;
     u64 offset = 0;
     CHK_RET(RdmaSend(dbindex, dbinfo, wr, stream.ptr(), RdmaType::RDMA_SEND_PAYLOAD, remoteUserRank, offset,
         stream.IsMainStream()));
@@ -1260,6 +1297,10 @@ HcclResult DispatcherPub::RdmaSend(u32 dbindex, u64 dbinfo, const struct SendWr 
 
 HcclResult DispatcherPub::RdmaSend(u32 dbindex, u64 dbinfo, hccl::Stream &stream, RdmaTaskInfo &taskInfo)
 {
+    (void)dbindex;
+    (void)dbinfo;
+    (void)stream;
+    (void)taskInfo;
     HCCL_ERROR("does not support this interface."); // host暂不使用此接口，待后续归一
     return HCCL_E_NOT_SUPPORT;
 }
@@ -1267,6 +1308,9 @@ HcclResult DispatcherPub::RdmaSend(u32 dbindex, u64 dbinfo, hccl::Stream &stream
 HcclResult DispatcherPub::SignalRecord(HcclRtNotify signal, Stream &stream, u32 userRank, u64 offset, s32 stage,
     bool inchip, u64 signalAddr, u32 notifyId)
 {
+    (void)inchip;
+    (void)notifyId;
+    (void)signalAddr;
     CHK_RET(SignalRecord(signal, stream.ptr(), userRank, offset, stage, stream.IsMainStream()));
 
     return HCCL_SUCCESS;
@@ -1275,6 +1319,7 @@ HcclResult DispatcherPub::SignalRecord(HcclRtNotify signal, Stream &stream, u32 
 HcclResult DispatcherPub::SignalWait(HcclRtNotify signal, Stream &stream, u32 userRank, u32 remoteUserRank, s32 stage,
     bool inchip, u32 notifyId, u32 timeOut)
 {
+    (void)inchip;
     (void) notifyId;
     CHK_RET(SignalWait(signal, stream.ptr(), userRank, remoteUserRank, stage, timeOut, stream.IsMainStream()));
 
@@ -1283,15 +1328,23 @@ HcclResult DispatcherPub::SignalWait(HcclRtNotify signal, Stream &stream, u32 us
 
 HcclResult DispatcherPub::AddRetryPreamble(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult DispatcherPub::WaitValue(hccl::Stream &stream, u64 waitAddr, u64 valueAddr, bool reset)
 {
+    (void)reset;
+    (void)stream;
+    (void)valueAddr;
+    (void)waitAddr;
     return HCCL_SUCCESS;
 }
 HcclResult DispatcherPub::WriteValue(hccl::Stream &stream, u64 writeAddr, u64 valueAddr)
 {
+    (void)stream;
+    (void)valueAddr;
+    (void)writeAddr;
     return HCCL_SUCCESS;
 }
 
@@ -1305,6 +1358,7 @@ bool DispatcherPub::IsProfSubscribeAdditionInfo() {
 
 HcclResult DispatcherPub::StreamSync(Stream &stream)
 {
+    (void)stream;
     HCCL_INFO("StreamSync is not supported");
     return HCCL_SUCCESS;
 }

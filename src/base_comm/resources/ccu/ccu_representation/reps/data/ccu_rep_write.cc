@@ -36,6 +36,7 @@ CcuRepWrite::CcuRepWrite(const ChannelHandle channel, RemoteAddr rem, LocalAddr 
 
 bool CcuRepWrite::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
     void *channelPtr{nullptr};

@@ -678,6 +678,8 @@ void Interpret(const InsStreamSync &insStreamSync, const StreamLite &stream, Res
 
 void Interpret(const InsPreStreamSync &insPreStreamSync, const StreamLite &stream, ResMgrFetcher *resMgrFetcher)
 {
+    (void)insPreStreamSync;
+    (void)resMgrFetcher;
     HcclResult ret = stream.GetRtsq()->SetPreStreamSyncReady();
     stream.GetRtsq()->LaunchTask();
     if (UNLIKELY(ret != HCCL_SUCCESS)) {

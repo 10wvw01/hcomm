@@ -27,6 +27,7 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
     CollCommConfigConsistency &collCommConfigConsistency,
     const std::string &commTag)
 {
+    (void)commTag;
     std::vector<Hccl::Socket*> sockets;
     std::vector<u32> remoteRanks;
     std::vector<HcommSocketRole> roles;
