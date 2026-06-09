@@ -63,6 +63,8 @@ HcclResult CollAllGatherMeshAivExecutor::CalcLevel0CommInfo(TransportMemType inp
 
 HcclResult CollAllGatherMeshAivExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
 {
+    (void)cmdType;
+    (void)dataSize;
     numBlocks = rankSize; // 默认情况使用rankSize个AIV
 
     bool isOpBase = (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);

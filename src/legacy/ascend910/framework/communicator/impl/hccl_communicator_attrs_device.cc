@@ -20,18 +20,26 @@ namespace hccl
 {
     HcclResult HcclCommunicatorAttrs::Init(HcclCommParams &params, const RankTable_t &rankTable)
     {
+        (void)params;
+        (void)rankTable;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::Init(HcclCommParams &params, const RankTable_t &rankTable,
                                            const std::map<HcclCMDType, std::vector<HcclAlgoType>>& algoConfigMap)
     {
+        (void)algoConfigMap;
+        (void)params;
+        (void)rankTable;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::Init(HcclCommParams &params, const std::vector<RankInfo> &rankList,
                                            WorldGroupInfo &groupCommonData)
     {
+        (void)groupCommonData;
+        (void)params;
+        (void)rankList;
         return HCCL_SUCCESS;
     }
 
@@ -39,6 +47,10 @@ namespace hccl
                                            WorldGroupInfo &groupCommonData,
                                            const std::map<HcclCMDType, std::vector<HcclAlgoType>>& algoConfigMap)
     {
+        (void)algoConfigMap;
+        (void)groupCommonData;
+        (void)params;
+        (void)rankList;
         return HCCL_SUCCESS;
     }
 
@@ -54,70 +66,89 @@ namespace hccl
 
     bool HcclCommunicatorAttrs::IsCommon310P3DUO(const std::vector<RankInfo_t> &rankList)
     {
+        (void)rankList;
         return false;
     }
 
     bool HcclCommunicatorAttrs::CompareWithUserRank(const RankInfo &left, const RankInfo &right)
     {
+        (void)left;
+        (void)right;
         return false;
     }
 
     HcclResult HcclCommunicatorAttrs::CheckDeviceType(const DevType deviceType) const
     {
+        (void)deviceType;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::GetNicInfo(const NICDeployment &nicDeploy, const u32 curRankIndex,
                                                  const std::vector<RankInfo_t> &servRankList, RankInfo &rankInfo) const
     {
+        (void)curRankIndex;
+        (void)nicDeploy;
+        (void)rankInfo;
+        (void)servRankList;
         return HCCL_SUCCESS;
     }
 
     // private
     HcclResult HcclCommunicatorAttrs::InitCommParams(HcclCommParams &params)
     {
+        (void)params;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::SetServerId(const RankTable_t &rankTable)
     {
+        (void)rankTable;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::SetServerNum(const std::vector<RankInfo_t> &ranks)
     {
+        (void)ranks;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::SetInnerServerAverageDevice(const RankTable_t &rankTable)
     {
+        (void)rankTable;
         return HCCL_SUCCESS;
     }
 
     // sub group适配获取server内设配数
     HcclResult HcclCommunicatorAttrs::SetInnerServerAverageDevice(const std::vector<RankInfo> &rankList)
     {
+        (void)rankList;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::TransformRankInfoByServerId(
         const std::vector<RankInfo_t> &rankList, ServRankInfo &servRankInfo) const
     {
+        (void)rankList;
+        (void)servRankInfo;
         return HCCL_SUCCESS;
     }
 
     bool HcclCommunicatorAttrs::CompareWithDevicePhyId(const RankInfo_t &left, const RankInfo_t &right)
     {
+        (void)left;
+        (void)right;
         return false;
     }
 
     HcclResult HcclCommunicatorAttrs::SetModuleInfo(const std::vector<RankInfo_t> &rankList)
     {
+        (void)rankList;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::SetSuperPodInfo(const std::vector<RankInfo_t> &rankList)
     {
+        (void)rankList;
         return HCCL_SUCCESS;
     }
 
@@ -125,12 +156,15 @@ namespace hccl
     // 集群中不存在910B A+X时，moduleIdx = serverIdx
     HcclResult HcclCommunicatorAttrs::GetModuleIdx(const RankInfo_t &rankInfo, u32 &moduleIdx)
     {
+        (void)moduleIdx;
+        (void)rankInfo;
         return HCCL_SUCCESS;
     }
 
     // 用于标识集群中是否存在 910B A+X形态
     bool HcclCommunicatorAttrs::IsDiffDeviceModule(const std::vector<RankInfo_t> &rankList) const
     {
+        (void)rankList;
         return false;
     }
 
@@ -141,16 +175,20 @@ namespace hccl
 
     HcclResult HcclCommunicatorAttrs::SetRankInfoList(const RankTable_t &rankTable)
     {
+        (void)rankTable;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::CheckRankTable(const RankTable_t &rankTable, const ServRankInfo &servRankInfo)
     {
+        (void)rankTable;
+        (void)servRankInfo;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::CheckDevPhyId(const s32 &devicePhyId) const
     {
+        (void)devicePhyId;
         return HCCL_SUCCESS;
     }
 
@@ -161,16 +199,20 @@ namespace hccl
 
     HcclResult HcclCommunicatorAttrs::CheckNicDeploy(NICDeployment nicDeploy, DevType deviceType) const
     {
+        (void)deviceType;
+        (void)nicDeploy;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::CheckDevCount(const u32 devNum)
     {
+        (void)devNum;
         return HCCL_SUCCESS;
     }
 
     bool HcclCommunicatorAttrs::Check2N(u32 num) const
     {
+        (void)num;
         return false;
     }
 
@@ -181,6 +223,7 @@ namespace hccl
 
     HcclResult HcclCommunicatorAttrs::SetLocalRankInfoSubGroup(const std::vector<RankInfo> &rankList)
     {
+        (void)rankList;
         return HCCL_SUCCESS;
     }
 
@@ -191,11 +234,13 @@ namespace hccl
 
     u32 HcclCommunicatorAttrs::CalMeshAggRankSize(int halfDevNum) const
     {
+        (void)halfDevNum;
         return 0;
     }
 
     HcclResult HcclCommunicatorAttrs::SetMeshAggregationRankSize(u32 size)
     {
+        (void)size;
         return HCCL_SUCCESS;
     }
 
@@ -208,12 +253,18 @@ namespace hccl
         std::unordered_map<std::string, std::map<u32, HcclIpAddress>> &phyIdNicInfoMap,
         std::vector<RankInfo> &worldRankInfoList, std::vector<u32> &nicRanksPort, std::vector<u32> &vnicRanksPort)
     {
+        (void)nicRanksPort;
+        (void)phyIdNicInfoMap;
+        (void)vnicRanksPort;
+        (void)worldRankInfoList;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicatorAttrs::TransformRankList(
         const std::vector<RankInfo> &rankListIn, std::vector<RankInfo_t> &rankListOut)
     {
+        (void)rankListIn;
+        (void)rankListOut;
         return HCCL_SUCCESS;
     }
 
@@ -235,14 +286,17 @@ namespace hccl
 
     void HcclCommunicatorAttrs::GetTopoAttr(HcclTopoAttr &topoAttr)
     {
+    (void)topoAttr;
     }
 
     void HcclCommunicatorAttrs::GetAlgoAttr(HcclAlgoAttr &algoAttr)
     {
+    (void)algoAttr;
     }
 
     u32 HcclCommunicatorAttrs::GetLocalNicPort(NicType nicType)
     {
+        (void)nicType;
         return 0;
     }
 }

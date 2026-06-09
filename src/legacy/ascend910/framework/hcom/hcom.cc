@@ -363,6 +363,7 @@ HcclResult HcomSetProfilingMode(HcomProfilingMode profilingMode, const char *pro
 
 HcclResult HcomDestroyOneDeviceHeterog(HcomInfo &hcomInfo)
 {
+    (void)hcomInfo;
     return HCCL_SUCCESS;
 }
 
@@ -1692,6 +1693,7 @@ HcclResult HcomDestroyGroupImplHeterog(const std::string &group)
 
 bool HcomCallBackGroupIsInitHeterog(HcomInfo &hcomInfo)
 {
+    (void)hcomInfo;
     return false;
 }
 
@@ -2765,6 +2767,12 @@ HcclResult HcomAllToAll(const void *sendBuf, u64 sendCount, HcclDataType sendTyp
 HcclResult HcclIgetLookupRequest(HcclComm comm, s32* tag, ServiceHandle* handle, uint64_t* keys, uint64_t keyMaxNum,
     HcclRequest* request)
 {
+    (void)comm;
+    (void)handle;
+    (void)keyMaxNum;
+    (void)keys;
+    (void)request;
+    (void)tag;
     HCCL_ERROR("[Iget][LookupRequest] is not support HcclIgetLookupRequest interface");
     return HCCL_E_PARA;
 }
@@ -2877,6 +2885,7 @@ HcclResult HcomGetCommCCLBufferSize(const char *group, uint64_t &size)
 
 bool HcomIsNormalComm(const char *group)
 {
+    (void)group;
     HcomInfo &hcomInfo = HcomGetCtxHomInfo();
     return (hcomInfo.pComm != nullptr);
 }
@@ -3880,6 +3889,7 @@ HcclResult GetCombineComTaskNum(const std::string &sCollectiveType, s32 serverNu
 HcclResult GetIntraComTaskNum(const std::string &sCollectiveType, s32 deviceNumPerServer,
     u64 streamNum, const AlgType &algType, u32 &taskNum, u64 totalSize)
 {
+    (void)streamNum;
     taskNum = 0;
     u32 commStep = 0;
     u32 commStepDeter = 0;

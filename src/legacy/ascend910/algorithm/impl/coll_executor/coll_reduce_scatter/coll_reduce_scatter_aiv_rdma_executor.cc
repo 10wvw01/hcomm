@@ -81,6 +81,8 @@ HcclResult CollReduceScatterAivRdmaExecutor::CalcLevel0CommInfo(TransportMemType
 
 HcclResult CollReduceScatterAivRdmaExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
 {
+    (void)cmdType;
+    (void)dataSize;
     numBlocks = rankSize; // 多机场景，单算子ReduceScatter使用rankSize个aiv
     u32 bestNumBlocks = numBlocks;
 

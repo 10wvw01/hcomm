@@ -39,6 +39,7 @@ HcclResult hrtOpenTsd()
 
 HcclResult __hrtOpenNetService(rtNetServiceOpenArgs *openArgs)
 {
+    (void)openArgs;
 #if !defined(CCL_KERNEL) && !defined(HCCD)
     aclError aclret = rtOpenNetService(openArgs);
     if (aclret != ACL_RT_SUCCESS) {
@@ -73,6 +74,9 @@ weak_alias(__hrtCloseNetService, hrtCloseNetService);
 
 HcclResult hrtTsdCapabilityGet(uint32_t deviceLogicId, int32_t type, uint64_t ptr)
 {
+    (void)deviceLogicId;
+    (void)ptr;
+    (void)type;
 #ifndef HCCD
     uint32_t tdtStatus = DlTdtFunction::GetInstance().\
         dlTsdCapabilityGet(deviceLogicId, type, ptr);

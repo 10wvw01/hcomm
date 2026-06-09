@@ -44,6 +44,9 @@ HcclResult DispatcherVirtural::Init()
 HcclResult DispatcherVirtural::SignalRecord(HcclRtNotify signal, Stream &stream, u32 userRank, u64 offset, s32 stage,
     bool inchip, u64 signalAddr, u32 notifyId)
 {
+    (void)inchip;
+    (void)notifyId;
+    (void)signalAddr;
     TaskLogicInfo info(0, TaskLogicType::DISPATCHER_TYPE, TaskLogicFuncType::DISPATCHER_SIGNALRECORD_TYPE,
         signal, userRank, offset, stage);
     stream.PushTaskLogicInfo(info);
@@ -54,6 +57,9 @@ HcclResult DispatcherVirtural::SignalRecord(HcclRtNotify signal, Stream &stream,
 HcclResult DispatcherVirtural::SignalWait(HcclRtNotify signal, Stream &stream, u32 userRank, u32 remoteUserRank,
     s32 stage, bool inchip, u32 notifyId, u32 timeOut)
 {
+    (void)inchip;
+    (void)notifyId;
+    (void)timeOut;
     TaskLogicInfo info(0, TaskLogicType::DISPATCHER_TYPE, TaskLogicFuncType::DISPATCHER_SIGNALWAIT_TYPE, signal,
         userRank, remoteUserRank, stage);
     stream.PushTaskLogicInfo(info);
@@ -63,6 +69,8 @@ HcclResult DispatcherVirtural::SignalWait(HcclRtNotify signal, Stream &stream, u
 HcclResult DispatcherVirtural::MemcpyAsync(hccl::DeviceMem &dst, const hccl::DeviceMem &src, hccl::Stream &stream,
     u32 remoteUserRank, hccl::LinkType inLinkType)
 {
+    (void)inLinkType;
+    (void)remoteUserRank;
     if (dst.size() < src.size()) {
         HCCL_ERROR(
             "The size of dst is smaller than that of src. dst addr[%p], dst size[%llu], src addr[%p], src size[%llu]",

@@ -76,6 +76,7 @@ HcclResult DispatcherGraph::ResetGraphCtx(bool enableCache, const std::string &k
 
 HcclResult DispatcherGraph::LaunchTasksEx(Stream &stream, std::vector<Stream> &subStreams)
 {
+    (void)subStreams;
     if (UNLIKELY(disableFfts_)) {
         return HCCL_SUCCESS;
     }
@@ -538,6 +539,8 @@ HcclResult DispatcherGraph::VectorReduceLoop(const void *src1, const void *src2,
 HcclResult DispatcherGraph::SetGraphTailVectorReduceDescSdma(void *devMem, const void *tailSrc, u64 count,
     const HcclDataType dataType, HcclReduceOp redOp, Stream &stream)
 {
+    (void)dataType;
+    (void)redOp;
     uint64_t beginTime = GetMsprofSysCycleTime();
     u32 ctxIdx = 0;
     CHK_RET(GraphAddTailVectorReduceTask(fftsPubInfo_, fftsCtxsPtr, stream.id(), devMem, tailSrc, count, &ctxIdx));

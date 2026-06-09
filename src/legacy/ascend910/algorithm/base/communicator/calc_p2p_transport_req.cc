@@ -26,6 +26,7 @@ HcclResult CalcP2PTransportReq::CalcTransportRequest(const std::string &tag, Tra
     TransportMemType outputMemType, const CommParaInfo &commParaInfo,
     std::vector<SingleSubCommTransport> &commTransport, u32 subUserRankRoot)
 {
+    (void)subUserRankRoot;
     u32 planeSize = subCommPlaneVector_.size();
     commTransport.resize(planeSize);
 

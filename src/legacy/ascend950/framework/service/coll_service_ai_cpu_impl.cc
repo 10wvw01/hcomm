@@ -588,6 +588,7 @@ u64 CollServiceAiCpuImpl::CalcOpDynamicDataSize(const CollOperator &op, const Op
 // 输入说明：vector<LinkData> &links：linkData数据
 void CollServiceAiCpuImpl::RecoverTransport(vector<LinkData> &links, vector<std::pair<LinkGroup, u32>> linkGroupPair) // communicatorLinkData
 {
+    (void)linkGroupPair;
     HCCL_INFO("[CollServiceAiCpuImpl][RecoverTransport] start");
     RegisterCclBuffer(links);
     // 创建TransPort所需的Socket
@@ -807,6 +808,7 @@ void CollServiceAiCpuImpl::ReLoadWithOffloadMode(CollOperator &op)
 
 void CollServiceAiCpuImpl::AllocQueueNotify(const InsQueue &insQueue)
 {
+    (void)insQueue;
     // 重写基类接口，AICPU下不支持InsQueue传参
     THROW<InternalException>(
         "Should never use this method in AiCpu, use AllocQueueNotify(std::vector<std::tuple<QId, QId, "
@@ -815,6 +817,7 @@ void CollServiceAiCpuImpl::AllocQueueNotify(const InsQueue &insQueue)
 
 void CollServiceAiCpuImpl::AllocQNotifyForSingleQ(const InsQueue &insQueue) const
 {
+    (void)insQueue;
     THROW<InternalException>("AllocQNotifyForSingleQ is not support in AiCpu mode");
 }
 

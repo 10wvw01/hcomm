@@ -74,28 +74,42 @@ HcclResult TransportVirtural::RxDataSignal(Stream &stream)
 
 HcclResult TransportVirtural::TxPrepare(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 HcclResult TransportVirtural::RxPrepare(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportVirtural::TxData(UserMemType dstMemType, u64 dstOffset, const void *src, u64 len, Stream &stream)
 {
+    (void)dstMemType;
+    (void)dstOffset;
+    (void)len;
+    (void)src;
+    (void)stream;
     return HCCL_SUCCESS;
 }
 HcclResult TransportVirtural::RxData(UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, Stream &stream)
 {
+    (void)dst;
+    (void)len;
+    (void)srcMemType;
+    (void)srcOffset;
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportVirtural::TxDone(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 HcclResult TransportVirtural::RxDone(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 }  // namespace hccl

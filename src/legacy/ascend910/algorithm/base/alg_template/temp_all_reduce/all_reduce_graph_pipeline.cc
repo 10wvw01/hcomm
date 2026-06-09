@@ -23,6 +23,7 @@ AllReduceGraphPipeline::~AllReduceGraphPipeline()
 
 HcclResult AllReduceGraphPipeline::Prepare(u64 reduceAttrBitMap, HcomCollOpInfo *opInfo)
 {
+    (void)opInfo;
     reduceAttr_ = reduceAttrBitMap;
     return HCCL_SUCCESS;
 }
@@ -241,6 +242,8 @@ HcclResult AllReduceGraphPipeline::Prepare(const HcomCollOpInfo *opInfo, DeviceM
     Stream &mainStream, std::vector<Stream> &subStream,
     std::vector<std::shared_ptr<LocalNotify>> &notifyMain, std::vector<std::shared_ptr<LocalNotify>> &notifySub)
 {
+    (void)cclBufferA;
+    (void)cclBufferB;
     unitSize_ = SIZE_TABLE[opInfo->dataType];
     sliceCount_ = count / (level0CommInfo.localRankSize * level1CommInfo.localRankSize);
     memSliceSize_ = sliceCount_ * unitSize_;
