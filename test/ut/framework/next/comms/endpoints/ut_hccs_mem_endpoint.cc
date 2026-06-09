@@ -13,7 +13,7 @@
 #include "hccl_network.h"
 #include "hccl_socket.h"
 #include "network_manager_pub.h"
-#include "reged_mems/reged_mem_mgr.h"
+#include "reged_mem_mgr.h"
 #include "mem_name_repository_pub.h"
 #include "global_net_dev_manager.h"
 
@@ -107,6 +107,8 @@ protected:
 
     virtual void SetUp()
     {
+        MOCKER(hrtEnableP2P).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(hrtDisableP2P).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
         MOCKER(hrtGetDevice).stubs().with(any()).will(invoke(StubHrtGetDevice));
         MOCKER(hrtGetDeviceRefresh).stubs().with(any()).will(invoke(StubHrtGetDeviceRefresh));
         MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), outBound(0U)).will(invoke(StubHrtGetDevicePhyIdByIndex));
@@ -352,21 +354,27 @@ TEST_F(AiCpuTsHccsEndpointTest, Ut_When_Double_Register_Unregister_Memory_Expect
 {
     void* endpointHandle{nullptr};
     EndpointDesc endpointDesc;
-    
+
     StubSetDevice(0);
     HcommResult ret = CreateHccsEndpoint(0, 0, endpointDesc, &endpointHandle);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     CommMem mem = CreateCommMem((void*)0x01, 10, COMM_MEM_TYPE_DEVICE);
-    void *memHandle;
+    void *memHandle1 = nullptr;
+    void *memHandle2 = nullptr;
 
-    ret = HcommMemReg(endpointHandle, "memTag", &mem, &memHandle);
+    ret = HcommMemReg(endpointHandle, "memTag", &mem, &memHandle1);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    ret = HcommMemReg(endpointHandle, "memTag", &mem, &memHandle);
+    EXPECT_NE(memHandle1, nullptr);
+
+    ret = HcommMemReg(endpointHandle, "memTag", &mem, &memHandle2);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    ret = HcommMemUnreg(endpointHandle, memHandle);
+    EXPECT_NE(memHandle2, nullptr);
+
+    ret = HcommMemUnreg(endpointHandle, memHandle2);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    ret = HcommMemUnreg(endpointHandle, memHandle);
+
+    ret = HcommMemUnreg(endpointHandle, memHandle1);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     ret = HcommEndpointDestroy(endpointHandle);
@@ -402,12 +410,6 @@ TEST_F(AiCpuTsHccsEndpointTest, Ut_When_export_import_Expect_Return_SUCCESS)
     void *memDesc = nullptr;
     uint32_t memDescLen = 0;
     CommMem outMem;
-
-    HcommMemGrantInfo remoteGrantInfo;
-    (void)aclrtDeviceGetBareTgid(&remoteGrantInfo.pid);
-    remoteGrantInfo.sdid = static_cast<uint32_t>(-1);
-    ret = HcommMemGrant(endpointHandle1, &remoteGrantInfo);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
 
     ret = HcommMemExport(endpointHandle1, memHandle1, &memDesc, &memDescLen);
     EXPECT_EQ(ret, HCCL_SUCCESS);

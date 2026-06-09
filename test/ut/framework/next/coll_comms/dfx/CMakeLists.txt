@@ -41,12 +41,10 @@ target_compile_options(hccl_utest_test_dfx_resource PRIVATE
     -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
- 
-target_link_directories(hccl_utest_test_dfx_resource PRIVATE
-    ${ASCEND_CANN_PACKAGE_PATH}/lib64
-)
+
 target_link_libraries(hccl_utest_test_dfx_resource PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
     hccl_llt

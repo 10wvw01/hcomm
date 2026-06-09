@@ -72,7 +72,7 @@ target_include_directories(hccl_v2_stest PUBLIC
 
 
 target_compile_options(hccl_v2_stest PRIVATE
-        -std=c++14
+        -std=c++17
         -Werror
         -fno-common
         -fno-strict-aliasing
@@ -99,21 +99,11 @@ IF (DEFINED ENV{HCCL_LOCAL_BUILD})
         ${TOP_DIR}/inc/external/
     )
 
-    target_link_directories(hccl_v2_stest PRIVATE
-        ${TOP_DIR}/llt/third_party/googletest/lib/4.9
-        ${TOP_DIR}/llt/third_party/mockcpp/4.9/lib
-        ${TOP_DIR}/ace/comop/inc/
-        ${TOP_DIR}/ace/comop/inc/hccl/
-        ${TOP_DIR}/ace/comop/inc/external/
-        ${TOP_DIR}/ace/comop/inc/external/hccl
-        ${TOP_DIR}/inc/external/
-    )
-
     target_link_libraries(hccl_v2_stest PRIVATE
+            $<BUILD_INTERFACE:intf_pub>
             $<BUILD_INTERFACE:hccl_headers>
             hccl_st_fwk
             hccl_headers
-            -lgtest
             -lpthread
     )
 else ()

@@ -21,14 +21,11 @@ target_include_directories(executor_pipeline_hccl_test PRIVATE
     ${HCOMM_FRAMEWORK_INCLUDE_LIST}
     ${HCOMM_LEGACY_INCLUDE_LIST}
 
-    ${THIRD_PARTY_PATH}/json/include
-    ${THIRD_PARTY_PATH}/gtest/include
-    ${THIRD_PARTY_PATH}/mockcpp/include
-
     ${ASCEND_CANN_INCLUDE_LIST}
 )
 
 target_compile_definitions(executor_pipeline_hccl_test PRIVATE
+    google=ascend_private
     _GLIBCXX_USE_CXX11_ABI=0
     -DOPEN_HCCL_TEST
 )
@@ -42,12 +39,13 @@ target_compile_options(executor_pipeline_hccl_test PRIVATE
 
 target_link_libraries(executor_pipeline_hccl_test PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:rdma_core_headers>
     hccl_alg_analyzer
     hccl_alg_adaption
     hccl_alg_test
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
-    protobuf
+    ascend_protobuf
     -lrt
     -ldl
 )

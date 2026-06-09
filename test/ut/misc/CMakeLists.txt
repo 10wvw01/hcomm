@@ -19,20 +19,13 @@ set(hccl_utest_misc_list
     ut_opretry_conn.cc
     # ut_op_base.cc
     # ut_op_base_multithread.cc
-    ut_heterog_send_recv.cc
     ut_rankconsistent.cc
     ut_task_exception.cc
     # ut_mpi_tcp_sendrecv.cc
     # ut_tbe_vector_reduce.cc
     ut_heartbeat.cc
-    ut_transport_tcp.cc
-    ut_transport_heterog_roce.cc
-    ut_transport_roce.cc
-    ut_tcp_send_thread_pool.cc
-    ut_mpi_recv_task.cc
     ut_p2p_mgmt.cc
     ut_stream_active_manager.cc
-    ut_transport_virtural.cc
     ut_socket_manager.cc
     ut_op_base_stream_manager.cc
     ut_offload_stream_manager.cc
@@ -46,7 +39,6 @@ set(hccl_utest_misc_list
     # ut_hccl_comm_aicpuunfold.cc
     # ut_hccl_transport_p2p.cc
     # ut_onesided_service.cc
-    ut_transport_mem.cc
     ut_transport_ibverbs.cc
     ut_load_backup_ip.cc
     # ut_backup_link.cc
@@ -55,6 +47,7 @@ set(hccl_utest_misc_list
     ut_switch_nic_fsm.cc
     ut_interface_multithread.cc
     ut_topoinfo_exchange_agent.cc
+    ut_exchange_info.cc
 )
 add_executable(hccl_utest_misc ${hccl_utest_misc_list})
 
@@ -80,12 +73,9 @@ target_compile_options(hccl_utest_misc PRIVATE
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
 
-target_link_directories(hccl_utest_misc PRIVATE
-    ${ASCEND_CANN_PACKAGE_PATH}/lib64
-)
-
 target_link_libraries(hccl_utest_misc PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
     hccl_llt

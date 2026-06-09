@@ -43,6 +43,7 @@ set(src_to_test_list
     # ut_HcclTopoInfoDetect_API_test.cc
     ut_hccl_comm_host.cc
     ut_ind_op_transport_alloc.cc
+    ut_aclgraph_communicator.cc
 )
 
 add_executable(hccl_utest_framework_communicator ${src_to_test_list})
@@ -67,11 +68,9 @@ target_compile_options(hccl_utest_framework_communicator PRIVATE
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
 
-target_link_directories(hccl_utest_framework_communicator PRIVATE
-    ${ASCEND_CANN_PACKAGE_PATH}/lib64
-)
 target_link_libraries(hccl_utest_framework_communicator PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
     hccl_llt

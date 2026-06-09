@@ -8,11 +8,14 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <cstring>
+
 #include "hccp.h"
 #include "hccp_async.h"
 #include "hccp_ctx.h"
 #include "hccp_async_ctx.h"
 #include "hccp_tlv.h"
+#include "hccp_nda.h"
 
 /**
  * @ingroup libsocket
@@ -733,18 +736,85 @@ int RaGetEidByIp(void *ctxHandle, struct IpInfo ip[], union HccpEid eid[], unsig
     return 0;
 }
 
+int RaGetHccnCfg(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned int *valueLen)
+{
+    (void)info;
+    (void)key;
+    if (value != nullptr && valueLen != nullptr && *valueLen > 0U) {
+        value[0] = '\0';
+    }
+    if (valueLen != nullptr) {
+        *valueLen = 0U;
+    }
+    return -1;
+}
+
 int RaSetTpAttrAsync(void *ctxHandle, uint64_t tpHandle, uint32_t attrBitmap, struct TpAttr *attr, void **reqHandle)
 {
+    static char kStubRaSetTpAttrReq{};
+    (void)ctxHandle;
+    (void)tpHandle;
+    (void)attrBitmap;
+    (void)attr;
+    if (reqHandle != nullptr) {
+        *reqHandle = &kStubRaSetTpAttrReq;
+    }
     return 0;
 }
 
 int RaGetTpAttrAsync(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, struct TpAttr *attr, void **reqHandle)
 {
+    static char kStubRaTpAttrReq{};
+    (void)ctxHandle;
+    (void)tpHandle;
+    (void)attrBitmap;
+    if (attr != nullptr) {
+        (void)std::memset(attr, 0, sizeof(struct TpAttr));
+        attr->slBitmap = 0x7U;
+        attr->dscpConfigMode = 1U;
+    }
+    if (reqHandle != nullptr) {
+        *reqHandle = &kStubRaTpAttrReq;
+    }
     return 0;
 }
 
 int RaCtxGetTpInfoList(void *ctxHandle, struct GetTpCfg *cfg, struct HccpTpInfo infoList[],
     unsigned int *num)
 {
+    return 0;
+}
+
+
+int RaNdaGetDirectFlag(void *rdmaHandle, int *directFlag)
+{
+    if (directFlag != nullptr) {
+        *directFlag = 1;
+    }
+    return 0;
+}
+
+int RaNdaCqCreate(void *rdmaHandle, struct NdaCqInitAttr *attr, struct NdaCqInfo *info, void **cqHandle)
+{
+    return 0;
+}
+
+int RaNdaCqDestroy(void *rdmaHandle, void *cqHandle)
+{
+    return 0;
+}
+
+int RaNdaQpCreate(void *rdmaHandle, struct NdaQpInitAttr *attr, struct NdaQpInfo *info, void **qpHandle)
+{
+    return 0;
+}
+
+int RaGetQpAttr(void *qpHandle, struct QpAttr *attr)
+{
+    if (attr != nullptr) {
+        attr->qpn = 1;
+        attr->psn = 1;
+        attr->gidIdx = 0;
+    }
     return 0;
 }

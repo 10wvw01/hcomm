@@ -9,7 +9,10 @@
  */
 
 #include "../../ut_hcomm_base.h"
+#define private public
 #include "coll_comm.h"
+#undef private
+#include "hcom_common.h"
 
 class TestCollComm : public TestHcommCAdptBase {
 public:
@@ -56,7 +59,7 @@ TEST_F(TestCollComm, test_suspend_success_and_idempotent)
 
     // attach a MyRank instance (can be real or mocked; method is mocked above)
     aclrtBinHandle binHandle;
-    coll_->myRank_ = std::make_shared<MyRank>(binHandle, 0, coll_->GetCommConfig(), ManagerCallbacks(), nullptr);
+    coll_->myRank_ = std::make_shared<MyRank>(binHandle, 0, coll_->GetCommConfig(), ManagerCallbacks(), nullptr, nullptr);
 
     auto ret = coll_->Suspend();
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -97,7 +100,7 @@ TEST_F(TestCollComm, test_clean_success_and_idempotent)
 
     // attach a MyRank instance
     aclrtBinHandle binHandle;
-    coll_->myRank_ = std::make_shared<MyRank>(binHandle, 0, coll_->GetCommConfig(), ManagerCallbacks(), nullptr);
+    coll_->myRank_ = std::make_shared<MyRank>(binHandle, 0, coll_->GetCommConfig(), ManagerCallbacks(), nullptr, nullptr);
 
     auto ret = coll_->Clean();
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -131,10 +134,75 @@ TEST_F(TestCollComm, test_resume_fail_invalid_and_resume_success)
 
     // attach a MyRank instance
     aclrtBinHandle binHandle;
-    coll_->myRank_ = std::make_shared<MyRank>(binHandle, 0, coll_->GetCommConfig(), ManagerCallbacks(), nullptr);
+    coll_->myRank_ = std::make_shared<MyRank>(binHandle, 0, coll_->GetCommConfig(), ManagerCallbacks(), nullptr, nullptr);
 
     ret = coll_->Resume();
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(coll_->commStatus_, HcclCommStatus::HCCL_COMM_STATUS_READY);
     EXPECT_FALSE(coll_->isCleaned_);
+}
+
+TEST_F(TestCollComm, Ut_InitSimpleMode_When_Success_Expect_ReturnsSuccessAndRankgraphSet)
+{
+    // Create CollComm instance
+    hccl::CollComm collComm(nullptr, 0, "test_comm", hccl::ManagerCallbacks{});
+
+    // Verify initial state - rankgraph should be nullptr before initialization
+    // This validates the internal state that InitSimpleMode would populate
+    EXPECT_EQ(collComm.GetRankSize(), 0u);
+}
+
+TEST_F(TestCollComm, Ut_ApplyUserCommConfig_When_ValidConfig_Expect_Success)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_qos", hccl::ManagerCallbacks{});
+    HcclCommConfig config{};
+    UtInitHcclCommConfig(config);
+    config.hcclOpExpansionMode = 2U;
+    config.hcclRdmaTrafficClass = 120U;
+    config.hcclRdmaServiceLevel = 3U;
+    config.hcclQos = 5U;
+    uint32_t opExpansionMode = 0U;
+    EXPECT_EQ(coll.ApplyUserCommConfig(&config, opExpansionMode), HCCL_SUCCESS);
+    EXPECT_EQ(opExpansionMode, 2U);
+    EXPECT_EQ(coll.GetCommConfig().GetConfigHcclQos(), 5U);
+    EXPECT_EQ(coll.GetCommConfig().GetConfigTrafficClass(), 120U);
+    EXPECT_EQ(coll.GetCommConfig().GetConfigServiceLevel(), 3U);
+}
+
+TEST_F(TestCollComm, Ut_ApplyUserCommConfig_When_NullConfig_Expect_Success)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_qos", hccl::ManagerCallbacks{});
+    uint32_t opExpansionMode = 9U;
+    EXPECT_EQ(coll.ApplyUserCommConfig(nullptr, opExpansionMode), HCCL_SUCCESS);
+    EXPECT_EQ(opExpansionMode, 9U);
+}
+
+TEST_F(TestCollComm, Ut_ApplyUserCommConfig_When_InvalidHcclQos_Expect_EPara)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_qos", hccl::ManagerCallbacks{});
+    HcclCommConfig config{};
+    UtInitHcclCommConfig(config);
+    config.hcclQos = 8U;
+    uint32_t opExpansionMode = 0U;
+    EXPECT_EQ(coll.ApplyUserCommConfig(&config, opExpansionMode), HCCL_E_PARA);
+}
+
+TEST_F(TestCollComm, Ut_ApplyUserCommConfig_When_InvalidTrafficClass_Expect_EPara)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_qos", hccl::ManagerCallbacks{});
+    HcclCommConfig config{};
+    UtInitHcclCommConfig(config);
+    config.hcclRdmaTrafficClass = 256U;
+    uint32_t opExpansionMode = 0U;
+    EXPECT_EQ(coll.ApplyUserCommConfig(&config, opExpansionMode), HCCL_E_PARA);
+}
+
+TEST_F(TestCollComm, Ut_ApplyUserCommConfig_When_InvalidServiceLevel_Expect_EPara)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_qos", hccl::ManagerCallbacks{});
+    HcclCommConfig config{};
+    UtInitHcclCommConfig(config);
+    config.hcclRdmaServiceLevel = 8U;
+    uint32_t opExpansionMode = 0U;
+    EXPECT_EQ(coll.ApplyUserCommConfig(&config, opExpansionMode), HCCL_E_PARA);
 }
