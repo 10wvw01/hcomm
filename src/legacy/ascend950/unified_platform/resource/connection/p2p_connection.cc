@@ -62,6 +62,7 @@ void P2PConnection::EnableP2p() const
 unique_ptr<BaseTask> P2PConnection::PrepareRead(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
                                                 const SqeConfig &config)
 {
+    (void)config;
     VerifySizeIsEqual(remoteMemBuf, localMemBuf, "P2PConnection PrepareRead");
     if (localMemBuf.size == 0) {
         return nullptr;
@@ -72,6 +73,7 @@ unique_ptr<BaseTask> P2PConnection::PrepareRead(const MemoryBuffer &remoteMemBuf
 unique_ptr<BaseTask> P2PConnection::PrepareReadReduce(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
                                                       DataType datatype, ReduceOp reduceOp, const SqeConfig &config)
 {
+    (void)config;
     VerifySizeIsEqual(remoteMemBuf, localMemBuf, "P2PConnection PrepareReadReduce");
     if (localMemBuf.size == 0) {
         return nullptr;
@@ -82,6 +84,7 @@ unique_ptr<BaseTask> P2PConnection::PrepareReadReduce(const MemoryBuffer &remote
 unique_ptr<BaseTask> P2PConnection::PrepareWrite(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
                                                  const SqeConfig &config)
 {
+    (void)config;
     VerifySizeIsEqual(remoteMemBuf, localMemBuf, "P2PConnection PrepareWrite");
     if (localMemBuf.size == 0) {
         return nullptr;
@@ -93,6 +96,7 @@ unique_ptr<BaseTask> P2PConnection::PrepareWriteReduce(const MemoryBuffer &remot
                                                        const MemoryBuffer &localMemBuf, DataType datatype,
                                                        ReduceOp reduceOp, const SqeConfig &config)
 {
+    (void)config;
     VerifySizeIsEqual(remoteMemBuf, localMemBuf, "P2PConnection PrepareWriteReduce");
     if (localMemBuf.size == 0) {
         return nullptr;

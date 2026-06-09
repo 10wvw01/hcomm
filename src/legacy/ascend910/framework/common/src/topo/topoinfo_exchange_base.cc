@@ -42,6 +42,7 @@ HcclResult TopoInfoExchangeBase::DisconnectSocket(std::shared_ptr<HcclSocket> so
 HcclResult TopoInfoExchangeBase::SendClusterInfoMsg(std::shared_ptr<HcclSocket> socket, const RankTable_t &clusterInfo,
                                                     const std::string buffer, const u32 msgLen)
 {
+    (void)clusterInfo;
     HcclResult ret = socket->Send(&msgLen, sizeof(msgLen));
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Send][ClusterInfoMsg]errNo[0x%016llx] ra send msg length failed! "\
         "msgLen[%u], ret[%u]", HCCL_ERROR_CODE(HCCL_E_TCP_TRANSFER), msgLen, ret), ret);

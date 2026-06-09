@@ -224,6 +224,7 @@ HcclResult HcclCcuTaskKillPostProcess(u32 deviceLogicId)
 
 HcclResult HcclCcuResumePfeTableProcess(u32 deviceLogicId)
 {
+    (void)deviceLogicId;
     // 待修改
     return HcclResult::HCCL_SUCCESS;
 }

@@ -63,6 +63,8 @@ HcclResult CollAllReduceMeshAivExecutor::CalcLevel0CommInfo(TransportMemType inp
 
 HcclResult CollAllReduceMeshAivExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
 {
+    (void)cmdType;
+    (void)dataSize;
     numBlocks = rankSize; // 默认情况使用rankSize个AIV
 
     bool isOpBase = (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
@@ -120,6 +122,8 @@ HcclResult CollAllReduceMeshAivExecutor::Orchestrate(OpParam& param, AlgResource
 
 HcclResult CollAllReduceMeshAivExecutor::GetAdjInfo(AlgResourceResponse& algRes, AdjInfo& adjInfo)
 {
+    (void)adjInfo;
+    (void)algRes;
     return HCCL_SUCCESS;
 }
 

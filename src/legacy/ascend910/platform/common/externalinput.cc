@@ -1704,6 +1704,8 @@ HcclResult ParseOpExpansion()
 
 HcclResult SplitHcclRetryEnable(const std::string &retryConfig, std::vector<std::string> &retryEnables)
 {
+    (void)retryConfig;
+    (void)retryEnables;
 #ifndef CCL_KERNEL_AICPU
     std::string remainRetryConfig;
     std::size_t found = retryConfig.find(",");
@@ -1731,6 +1733,7 @@ HcclResult SplitHcclRetryEnable(const std::string &retryConfig, std::vector<std:
 
 HcclResult CollectRetryEnableFromConfig(const std::vector<std::string> &retryEnables)
 {
+    (void)retryEnables;
 #ifndef CCL_KERNEL_AICPU
     const std::map<std::string, u32> hcclRetryLevelMap = {
         {"L0", HCCL_RETRY_ENABLE_LEVEL_0}, {"L1", HCCL_RETRY_ENABLE_LEVEL_1}, {"L2", HCCL_RETRY_ENABLE_LEVEL_2}};

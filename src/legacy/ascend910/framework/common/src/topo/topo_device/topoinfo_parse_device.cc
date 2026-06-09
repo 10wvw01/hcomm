@@ -28,29 +28,39 @@ TopoInfoParse::~TopoInfoParse()
 
 HcclResult TopoInfoParse::Init(const RankTable_t &rankTable, const std::string &serverId, const u32 deviceNumPerServer)
 {
+    (void)deviceNumPerServer;
+    (void)rankTable;
+    (void)serverId;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoParse::Init(const std::vector<RankInfo> &rankList, const std::string &serverId,
     const u32 deviceNumPerServer)
 {
+    (void)deviceNumPerServer;
+    (void)rankList;
+    (void)serverId;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoParse::GetServerInnerLinkInfo(std::unordered_map<u32, u32> &pairLinkCounter,
     std::unordered_map<u32, std::unordered_map<int, std::vector<int>>> &pairLinkInfo)
 {
+    (void)pairLinkCounter;
+    (void)pairLinkInfo;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoParse::TransformRankInfoByServerId(std::vector<hccl::RankInfo> &serverInnerInfo)
 {
+    (void)serverInnerInfo;
     return HCCL_E_NOT_SUPPORT;
 }
 
 // nicIdx不只是校验，还有修改
 HcclResult TopoInfoParse::ParseAndCheck(std::vector<u32> &nicIdx)
 {
+    (void)nicIdx;
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -67,12 +77,14 @@ HcclResult TopoInfoParse::CheckInterServerDeviceId()
 
 HcclResult TopoInfoParse::CheckAndAssignNicInfo(std::vector<u32> &nicIdx)
 {
+    (void)nicIdx;
     return HCCL_E_NOT_SUPPORT;
 }
 
 // nicIdx做填充，nicIdx也是deviceId，deviceId做过的校验这里不再重复
 HcclResult TopoInfoParse::CheckRankTableNicInfo(std::vector<u32> &nicIdx)
 {
+    (void)nicIdx;
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -84,21 +96,26 @@ HcclResult TopoInfoParse::CheckServerInnerRankInfo()
 
 HcclResult TopoInfoParse::IsAllRankSamePlane(bool &isAllRankSamePlane)
 {
+    (void)isAllRankSamePlane;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoParse::IsSingleMeshAggregation(bool &isSingleMeshAggregation)
 {
+    (void)isSingleMeshAggregation;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoParse::IsAllRankConnectedWithHCCS(bool &isAllRankConnectedWithHCCS)
 {
+    (void)isAllRankConnectedWithHCCS;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoInfoParse::GetDeviceNumInPerMeshAggregation(u32 devicePhyId, u32 &perAggregationNum)
 {
+    (void)devicePhyId;
+    (void)perAggregationNum;
     return HCCL_E_NOT_SUPPORT;
 }
 }

@@ -964,6 +964,7 @@ HcclResult TransportDeviceIbverbs::TxSendWqe(void *dstMemPtr, u32 dstKey, const 
 
 HcclResult TransportDeviceIbverbs::RxAsync(UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, Stream &stream)
 {
+    (void)srcMemType;
     CHK_SMART_PTR_NULL(stream);
     // 等待TS把任务处理完成
     HCCL_DEBUG("RX dst[%p] len[%llu] srcOffset[%llu]", dst, len, srcOffset);
@@ -1026,6 +1027,7 @@ HcclResult TransportDeviceIbverbs::DataReceivedAck(Stream &stream)
 
 HcclResult TransportDeviceIbverbs::TxWaitDone(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
@@ -1111,6 +1113,11 @@ HcclResult TransportDeviceIbverbs::TxData(UserMemType dstMemType, u64 dstOffset,
 
 HcclResult TransportDeviceIbverbs::RxData(UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, Stream &stream)
 {
+    (void)dst;
+    (void)len;
+    (void)srcMemType;
+    (void)srcOffset;
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
@@ -1365,6 +1372,7 @@ HcclResult TransportDeviceIbverbs::ResolveTransferDesc(
     const HcommBatchTransferDesc &desc, const void *&remoteAddr,
     const void *&localAddr, u64 &length, WqeType &wqeType, struct WrAuxInfo &aux)
 {
+    (void)aux;
     if (desc.transType == HCOMM_TRANSFER_TYPE_WRITE) {
         CHK_PTR_NULL(desc.transferInfo.write.dst);
         CHK_PTR_NULL(desc.transferInfo.write.src);
@@ -1531,6 +1539,7 @@ u32 TransportDeviceIbverbs::GetActualQpNum(u32 maxLength)
 HcclResult TransportDeviceIbverbs::TxSendDataAndNotifyWithMultiQP(std::vector<WrInformation> &wqeInfoVec,
     u32 actualMultiQpNum, Stream &stream, bool useOneDoorbell)
 {
+    (void)useOneDoorbell;
     // vector<WrInformation> 是一个vector的原因是 单个wqe只能发2GB数据，如果超过2GB，就拆分到多个WqeInfo中了
     // 多QP下，对每个WqeInfo都进行多QP切分，然后在收发每一个QP的数据
     std::vector<std::vector<WrInformation>> multiQpWqeInfoVct(actualMultiQpNum, wqeInfoVec);

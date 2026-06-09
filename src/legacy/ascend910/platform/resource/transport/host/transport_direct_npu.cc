@@ -133,6 +133,10 @@ HcclResult TransportDirectNpu::GetRemoteMemSize(UserMemType memType, u64 &size)
 HcclResult TransportDirectNpu::LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType optionType, uint32_t cpuKernelMode,
                                                 aclrtBinHandle &binHandle)
 {
+    (void)binHandle;
+    (void)binPath;
+    (void)cpuKernelMode;
+    (void)optionType;
 #ifndef CCL_KERNEL
     CHK_PRT_RET(binPath == nullptr,
         HCCL_ERROR("[LoadBinaryFromFile] binary path is nullptr"),
@@ -709,28 +713,33 @@ HcclResult TransportDirectNpu::DataReceivedAck(Stream &stream)
 
 HcclResult TransportDirectNpu::TxWaitDone(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 /* 发送ack消息(同步模式) */
 HcclResult TransportDirectNpu::TxAck(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 /* 接收ack消息(同步模式) */
 HcclResult TransportDirectNpu::RxAck(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::TxDataSignal(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::RxDataSignal(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
@@ -830,17 +839,20 @@ HcclResult TransportDirectNpu::GetRemoteAddr(MemType memType, u8*& exchangeDataP
 /* 发送ack消息(同步模式) */
 HcclResult TransportDirectNpu::TxPrepare(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 /* 接收ack消息(同步模式) */
 HcclResult TransportDirectNpu::RxPrepare(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::TxData(UserMemType dstMemType, u64 dstOffset, const void *src, u64 len, Stream &stream)
 {
+    (void)stream;
     CHK_PTR_NULL(src);
     struct ApiParamDef
     {
@@ -912,6 +924,7 @@ HcclResult TransportDirectNpu::TxData(UserMemType dstMemType, u64 dstOffset, con
 
 HcclResult TransportDirectNpu::RxData(UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, Stream &stream)
 {
+    (void)stream;
     CHK_PTR_NULL(dst);
     struct ApiParamDef
     {
@@ -982,31 +995,37 @@ HcclResult TransportDirectNpu::RxData(UserMemType srcMemType, u64 srcOffset, voi
 
 HcclResult TransportDirectNpu::TxDone(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::RxDone(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::PostFin(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::WaitFin(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::PostFinAck(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportDirectNpu::WaitFinAck(Stream &stream)
 {
+    (void)stream;
     return HCCL_SUCCESS;
 }
 
