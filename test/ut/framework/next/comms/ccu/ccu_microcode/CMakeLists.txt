@@ -13,6 +13,7 @@ set(src_to_test_list
     ut_ccu_microcode_v1_test.cc
     ut_ccu_microcode_v2_test.cc
     ut_ccu_assist_test.cc
+    ut_ccu_offline_translate_v1_test.cc
 )
 
 add_executable(hccl_utest_comms_ccu_microcode ${src_to_test_list})

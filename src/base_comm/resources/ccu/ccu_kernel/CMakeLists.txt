@@ -11,6 +11,7 @@
 set(src_list
     ccu_kernel.cc
     ccu_kernel_mgr.cc
+    ccu_offline_translate.cc
 )
 
 if(TARGET hcomm)
