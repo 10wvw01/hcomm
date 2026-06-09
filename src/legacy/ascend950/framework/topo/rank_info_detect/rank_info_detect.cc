@@ -116,7 +116,8 @@ HcclResult RankInfoDetect::ServerInit(std::shared_ptr<Socket> &serverSocketPtr)
             SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15};
             portRange.push_back(defaultRange);
         }
-        PreemptPortManager::GetInstance(devLogicId_).ListenPreempt(serverSocket, portRange, hostPort_);
+        TRY_CATCH_RETURN(
+            PreemptPortManager::GetInstance(devLogicId_).ListenPreempt(serverSocket, portRange, hostPort_));
     } else {
         serverSocket->Listen();
     }
