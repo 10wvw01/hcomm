@@ -288,6 +288,7 @@ HcclResult GetSuperPodNum(const std::vector<RankInfo> &rankList, u32 &superPodNu
 
 HcclResult CheckGroupRankList(const std::vector<RankInfo_t> &rankList, u32 deviceNum, u32 serverNum)
 {
+    (void)deviceNum;
     u32 realDevNum = 0;
     CHK_RET(GetDevNum(rankList, realDevNum));
     CHK_RET(CheckAverageDev(realDevNum, serverNum));
@@ -520,6 +521,7 @@ HcclResult CheckPortValid(u32 port)
 HcclResult CheckRoleAndRankConsistent(const hccl::RoleTableInfo &roleTableInfo,
     const hccl::RankTable_t &rankTable)
 {
+    (void)params;
     u32 roleTableSize = roleTableInfo.servers.size() + roleTableInfo.clients.size();
     if (rankTable.rankNum < roleTableSize) {
         HCCL_ERROR("[CheckRoleAndRankConsistent]errNo[0x%016llx] rank list size(%u): less than role size(%u)",

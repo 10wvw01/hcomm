@@ -46,29 +46,50 @@ TransportHeterog::~TransportHeterog() {}
 
 HcclResult TransportHeterog::Init(u32 localUserRank, u32 remoteUserRank)
 {
+    (void)localUserRank;
+    (void)remoteUserRank;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportHeterog::Init(SocketInfoT &socketInfo, RdmaHandle rdmaHandle, MrHandle mrHandle)
 {
+    (void)mrHandle;
+    (void)rdmaHandle;
+    (void)socketInfo;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportHeterog::Improbe(const TransportEndPointParam &epParam, s32 &matched, HcclMessageInfo *&msg,
     HcclStatus &status, bool &flag)
 {
+    (void)epParam;
+    (void)flag;
+    (void)matched;
+    (void)msg;
+    (void)status;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportHeterog::Imrecv(const TransData &recvData, HcclMessageInfo &msg, HcclRequestInfo *&request,
     bool flag, bool needRecordFlag)
 {
+    (void)flag;
+    (void)msg;
+    (void)needRecordFlag;
+    (void)recvData;
+    (void)request;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportHeterog::ImrecvScatter(void *buf[], int count[], int bufCount, HcclDataType datatype,
     HcclMessageInfo &msg, HcclRequestInfo *&request)
 {
+    (void)buf;
+    (void)bufCount;
+    (void)count;
+    (void)datatype;
+    (void)msg;
+    (void)request;
     return HCCL_SUCCESS;
 }
 
@@ -573,12 +594,21 @@ u32 TransportHeterog::GetRecvEnvelopNum()
 HcclResult TransportHeterog::BlockSend(const TransData &sendData, const TransportEndPointParam &epParam,
     HcclRequestInfo *&request, s32 waitTimeOut)
 {
+    (void)epParam;
+    (void)request;
+    (void)sendData;
+    (void)waitTimeOut;
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportHeterog::BlockRecv(const TransData &recvData, bool matched,
     TransportHeterog *&transport, s32 waitTimeOut, s32 waitPayloadTimeOut)
 {
+    (void)matched;
+    (void)recvData;
+    (void)transport;
+    (void)waitPayloadTimeOut;
+    (void)waitTimeOut;
     return HCCL_SUCCESS;
 }
 
@@ -626,24 +656,30 @@ HcclResult TransportHeterog::WaitBuildLinkComplete()
 
 HcclResult TransportHeterog::Iwrite(const TransData &sendData, const HcclEnvelope &envelope, HcclRequestInfo *&request)
 {
+    (void)envelope;
+    (void)request;
+    (void)sendData;
     HCCL_WARNING("Empty TransportHeterog::Iwrite is called.");
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportHeterog::GetRemoteIsendDoneSignal(std::shared_ptr<LocalIpcNotify> &signal)
 {
+    (void)signal;
     HCCL_WARNING("Empty TransportHeterog::GetRemoteIsendDoneSignal is called.");
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportHeterog::GetRemoteImrecvDoneSignal(std::shared_ptr<LocalIpcNotify> &signal)
 {
+    (void)signal;
     HCCL_WARNING("Empty TransportHeterog::GetRemoteImrecvDoneSignal is called.");
     return HCCL_SUCCESS;
 }
 
 void TransportHeterog::GetLinkTag(std::string &tag)
 {
+    (void)tag;
     HCCL_WARNING("Empty TransportHeterog::GetLinkTag is called.");
     return;
 }

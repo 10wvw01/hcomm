@@ -26,6 +26,7 @@ HcclResult ScatterRingConcurrentDirect::Prepare(HcomCollOpInfo *opInfo, const u3
     const std::vector<std::shared_ptr<LocalNotify>> &subSignals, const std::vector<u32> &ringsOrder,
     const std::vector<Slice> &userMemSlices, bool isSdma)
 {
+    (void)isSdma;
     opInfo_ = opInfo;
     userRank_ = userRank;
     subStreams_ = subStreams;

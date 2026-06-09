@@ -349,6 +349,7 @@ HcclResult TopoinfoRanktableConcise::GetDeviceList(const nlohmann::json &serverL
 HcclResult TopoinfoRanktableConcise::GetSingleNicInfo(const nlohmann::json &serverListObj, u32 objIndex,
     RankInfo_t &rankinfo)
 {
+    (void)clusterInfo;
     std::string netPosition;
     rankinfo.deviceInfo.nicDeploy = NICDeployment::NIC_DEPLOYMENT_DEVICE;
     HcclResult ret = GetJsonArrayMemberProperty(serverListObj, objIndex, "net_position", netPosition, true);
@@ -745,6 +746,7 @@ HcclResult TopoinfoRanktableConcise::VerifyBackupDeviceIpAndPort(std::vector<Ran
 HcclResult TopoinfoRanktableConcise::GetSingleSuperDeviceId(const nlohmann::json &deviceListObj, u32 objIndex,
     RankTable_t &clusterInfo, RankInfo_t &rankinfo)
 {
+    (void)clusterInfo;
     // 获取super_device_id
     HcclResult ret;
     std::string strSuperDeviceId;

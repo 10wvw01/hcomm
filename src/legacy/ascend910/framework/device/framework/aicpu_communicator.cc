@@ -1166,6 +1166,7 @@ HcclResult HcclCommAicpu::SetTransportRoceQP(TransportDeviceIbverbsData &transDe
 HcclResult HcclCommAicpu::SetTransportRoceNotify(TransportDeviceIbverbsData &transDevIbverbsData,
     u64 &roceNotifyNum, HcclLinkRoceV2 *linkRoce, u32 notifyNum)
 {
+    (void)notifyNum;
     u64 actualNotifyNum = 0;
     if (linkRoce->localNotifyList == 0 || linkRoce->remoteNotifyList == 0)
     {
@@ -1543,6 +1544,8 @@ HcclResult HcclCommAicpu::GetSdmaLinksByRankAndTag(const HcclOpResParam *commPar
 HcclResult HcclCommAicpu::CleanRoceResource(const std::string &newTag, AlgResourceResponse &algResResponse,
     const std::map<u32, bool> &remoteRankPortMap, const OpParam &param)
 {
+    (void)param;
+    (void)remoteRankPortMap;
     HCCL_INFO("[%s] Entry alloc transport group[%s], tag[%s]", __func__, identifier_.c_str(), newTag.c_str());
 
     for (auto &levelNSubCommTransport : algResResponse.opTransportResponse) {

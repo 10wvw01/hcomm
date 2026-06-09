@@ -30,40 +30,57 @@ TopoinfoRanktablePartition::~TopoinfoRanktablePartition()
 HcclResult TopoinfoRanktablePartition::GenerateSubRankTable(const uint32_t rankNum, const uint32_t *rankIds,
     hccl::RankTable_t &subRankTable)
 {
+    (void)rankIds;
+    (void)rankNum;
+    (void)subRankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktablePartition::GenerateSubSuperPodId(hccl::RankTable_t &subRankTable)
 {
+    (void)subRankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktablePartition::GenerateSubParams(const hccl::RankTable_t &subRankTable,
     const uint32_t subCommRankId, hccl::HcclCommParams &subParams)
 {
+    (void)subCommRankId;
+    (void)subParams;
+    (void)subRankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktablePartition::GetRankTableStr(const hccl::RankTable_t &subRankTable, std::string &rankTableStr)
 {
+    (void)rankTableStr;
+    (void)subRankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktablePartition::TransformRankInfo(const RankTable_t &clusterInfo,
     nlohmann::json &perRankJson, u32 rankIndex)
 {
+    (void)clusterInfo;
+    (void)perRankJson;
+    (void)rankIndex;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktablePartition::TransformServerList(const RankTable_t &clusterInfo,
     nlohmann::json &rankListJson)
 {
+    (void)clusterInfo;
+    (void)rankListJson;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktablePartition::Struct2JsonRankTable(const RankTable_t &clusterInfo, const DevType deviceType,
     nlohmann::json& ClusterJson)
 {
+    (void)ClusterJson;
+    (void)clusterInfo;
+    (void)deviceType;
     return HCCL_E_NOT_SUPPORT;
 }
 }  // namespace hccl

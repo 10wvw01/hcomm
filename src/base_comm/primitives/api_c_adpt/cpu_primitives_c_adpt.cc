@@ -281,6 +281,10 @@ int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst
 int32_t HcommBatchTransferOnThread(ThreadHandle thread, ChannelHandle channel,
     const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum)
 {
+    (void)channel;
+    (void)thread;
+    (void)transferDescNum;
+    (void)transferDescs;
     HCCL_ERROR(" [HcommBatchTransferOnThread] not support in cpu");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -746,6 +750,8 @@ int32_t HcommChannelFence(ChannelHandle channel)
 
 HcclResult HcclDfxRegOpInfo(HcclComm comm, void* hcclDfxOpInfo) // 兼容性接口，后续删除
 {
+    (void)comm;
+    (void)hcclDfxOpInfo;
     HCCL_WARNING("%s not support", __func__);
     return HCCL_SUCCESS;
 }

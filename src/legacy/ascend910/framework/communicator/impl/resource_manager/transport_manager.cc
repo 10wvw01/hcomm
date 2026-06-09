@@ -832,6 +832,7 @@ HcclResult TransportManager::Alloc(const std::string &tag, const TransportIOMem 
 HcclResult TransportManager::GetIncreRemoteRankList(OpCommTransport &opTransportReq,
     std::vector<u32> &rankList, TransportType transportType)
 {
+    (void)opTransportResponse;
     for (u32 levelIndex = 0; levelIndex < opTransportReq.size(); levelIndex++) {
         for (u32 ringIndex = 0; ringIndex < opTransportReq[levelIndex].size(); ringIndex++) {
             SingleSubCommTransport &reqSingleSubComm = opTransportReq[levelIndex][ringIndex];
@@ -1532,6 +1533,7 @@ HcclResult TransportManager::GetTransportType(const u32 dstRank, bool isUsedRdma
 
 void TransportManager::SetTransportParam(TransportPara &para)
 {
+    (void)machinePara;
     std::chrono::milliseconds kdefaultTimeout = std::chrono::seconds(
         GetExternalInputHcclLinkTimeOut());
     para.timeout = kdefaultTimeout;
@@ -1541,6 +1543,8 @@ void TransportManager::SetTransportParam(TransportPara &para)
 HcclResult TransportManager::TransportInit(MachinePara &machinePara,
     std::shared_ptr<Transport> &link, bool useOneDoorbell, TransportType type)
 {
+    (void)dstRank;
+    (void)isUsedRdma;
     // 实例化TransportBase
     TransportPara para{};
     SetTransportParam(para);
@@ -1694,6 +1698,8 @@ std::map<u32, TransportType> TransportManager::GetRemoteTransportMap()
 
 HcclResult TransportManager::IsInterServer(const u32 dstRank, bool& isInterServer)
 {
+    (void)dstRank;
+    (void)isInterServer;
 #if !defined(CCL_KERNEL_AICPU) && !defined(HCCD)
     if (rankInfoList_[userRank_].deviceType == DevType::DEV_TYPE_910_93) {
         uint32_t userRankServerId = 0;

@@ -527,6 +527,7 @@ HcclResult RankGraphV1::GetTopoInstsByLayer(uint32_t netLayer, uint32_t **topoIn
 
 HcclResult RankGraphV1::GetTopoType(uint32_t netLayer, CommTopo *topoType)
 {
+    (void)topoInstId;
     if (netLayer >= netLayer_.size()) {
         return HCCL_E_PARA;
     }
@@ -889,6 +890,8 @@ HcclResult RankGraphV1::GetRankGraphInfo(GraphType type, void **graph, uint32_t 
 
 HcclResult RankGraphV1::GetDeviceId(uint32_t rankId, uint32_t *deviceId)
 {
+    (void)deviceId;
+    (void)rankId;
     return HCCL_SUCCESS;
 }
 

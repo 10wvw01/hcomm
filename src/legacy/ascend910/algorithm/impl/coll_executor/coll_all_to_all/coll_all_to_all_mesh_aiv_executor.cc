@@ -138,6 +138,8 @@ HcclResult CollAlltoAllMeshAivExecutor::Orchestrate(OpParam& param, AlgResourceR
 
 HcclResult CollAlltoAllMeshAivExecutor::GetAdjInfo(AlgResourceResponse& algRes, AdjInfo& adjInfo)
 {
+    (void)adjInfo;
+    (void)algRes;
     return HCCL_SUCCESS;
 }
 

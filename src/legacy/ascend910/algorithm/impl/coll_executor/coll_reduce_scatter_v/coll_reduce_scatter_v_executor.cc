@@ -75,6 +75,12 @@ bool CollReduceScatterVExecutor::IsHugeData(const u64 curSize, const OpParam &pa
 HcclResult CollReduceScatterVExecutor::CalcCurCountsAndCurDispls(const u64 maxTotalCount, std::vector<u64> &countsLeft,
         std::vector<u64> &displs, std::vector<u64> &curCounts, std::vector<u64> &curDispls, bool &finished)
 {
+    (void)countsLeft;
+    (void)curCounts;
+    (void)curDispls;
+    (void)displs;
+    (void)finished;
+    (void)maxTotalCount;
     HCCL_DEBUG("[CollReduceScatterVExecutor][CalcCurCountsAndCurDispls]default func called.");
     return HCCL_SUCCESS;
 }

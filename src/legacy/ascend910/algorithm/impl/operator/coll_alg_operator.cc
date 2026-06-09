@@ -53,12 +53,17 @@ CollAlgOperator::CollAlgOperator(AlgConfigurator* algConfigurator, CCLBufferMana
 HcclResult CollAlgOperator::SelectAlg(const std::string& tag,
     const OpParam& param, std::string& algName, std::string& newTag)
 {
+    (void)algName;
+    (void)newTag;
+    (void)param;
+    (void)tag;
     return HCCL_SUCCESS;
 }
 
 HcclResult CollAlgOperator::SelectAlg(const std::string& tag,
     const OpParam& param, std::string& algName, std::string& newTag, const ResourceLimit &limit)
 {
+    (void)limit;
     return SelectAlg(tag, param, algName, newTag);
 }
 
