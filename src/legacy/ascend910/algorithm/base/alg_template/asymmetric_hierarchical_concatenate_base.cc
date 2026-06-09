@@ -98,6 +98,7 @@ CommAHCBaseInfo::~CommAHCBaseInfo()
 
 HcclResult CommAHCBaseInfo::Init(AHCOpType opType, std::map<AHCConcOpType, TemplateType> &ahcAlgOption)
 {
+    (void)ahcAlgOption;
     (void) opType;
     return HCCL_SUCCESS;
 }
@@ -620,6 +621,8 @@ HcclResult CommBrokeAlignInfo::CalcIntraSlicesAndLinks(const u32 rank, const u32
         const std::vector<LINK> &links, std::vector<std::vector<LINK>> &intraLinksVector, 
         std::vector<std::vector<Slice>> &intraSlicesVector)
 {
+    (void)count;
+    (void)dataUnitSize;
     HCCL_DEBUG("[CommBrokeAlignInfo][CalcIntraSlicesAndLinks] begin calc intra slices and links rank[%u]", rank);
  
     u64 sliceSizeAligned = totalSize_ / rankSize_;

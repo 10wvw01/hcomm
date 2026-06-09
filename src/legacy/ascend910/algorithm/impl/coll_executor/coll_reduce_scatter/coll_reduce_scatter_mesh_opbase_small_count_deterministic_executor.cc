@@ -114,6 +114,7 @@ u64 CollReduceScatterMeshOpbaseSmallCountDeterministicExecutor::CalcLoopMaxCount
 
 bool CollReduceScatterMeshOpbaseSmallCountDeterministicExecutor::IsHugeData(const u64 curSize, OpParam *param)
 {
+    (void)param;
     bool hugeData = (curSize * topoAttr_.userRankSize / HCCL_INTERNODE_MAX_DATA_RATE > RDMA_SEND_MAX_SIZE) ||
                     (curSize > SDMA_SEND_MAX_SIZE);
     return hugeData;
@@ -121,6 +122,8 @@ bool CollReduceScatterMeshOpbaseSmallCountDeterministicExecutor::IsHugeData(cons
 
 bool CollReduceScatterMeshOpbaseSmallCountDeterministicExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
 {
+    (void)curSize;
+    (void)totalSize;
     // 小数据量才选到该执行器，默认为true
     return true;
 }

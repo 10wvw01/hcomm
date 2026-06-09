@@ -26,6 +26,17 @@ HcclResult MultiDeterPipeline::Prepare(HcomCollOpInfo *opInfo, DeviceMem &buffer
         const SubCommInfo &level1CommInfo, Stream &mainStream, std::vector<Stream> &subStream,
         std::vector<std::shared_ptr<LocalNotify>> &notifyMain, std::vector<std::shared_ptr<LocalNotify>> &notifySub)
 {
+    (void)buffer;
+    (void)count;
+    (void)level0CommInfo;
+    (void)level1CommInfo;
+    (void)mainStream;
+    (void)notifyMain;
+    (void)notifySub;
+    (void)offset;
+    (void)opInfo;
+    (void)slices;
+    (void)subStream;
     return HCCL_SUCCESS;
 }
 
@@ -35,6 +46,17 @@ HcclResult MultiDeterPipeline::Prepare(HcomCollOpInfo *opInfo, DeviceMem &inBuff
         const SubCommInfo &level1CommInfo, Stream &mainStream, std::vector<Stream> &subStream,
         std::vector<std::shared_ptr<LocalNotify>> &notifyMain, std::vector<std::shared_ptr<LocalNotify>> &notifySub)
 {
+    (void)count;
+    (void)inBuffer;
+    (void)level0CommInfo;
+    (void)level1CommInfo;
+    (void)mainStream;
+    (void)notifyMain;
+    (void)notifySub;
+    (void)opInfo;
+    (void)outBuffer;
+    (void)slices;
+    (void)subStream;
     return HCCL_SUCCESS;
 }
 
@@ -75,26 +97,40 @@ HcclResult MultiDeterPipeline::SubWaitMain(u32 begin, u32 end)
 HcclResult MultiDeterPipeline::GetRemoteCclbufferDeviceMem(u32 inputSliceIndex, LINK link,
         u32 outputSliceIndex, DeviceMem &remoteMem)
 {
+    (void)inputSliceIndex;
+    (void)link;
+    (void)outputSliceIndex;
+    (void)remoteMem;
     return HCCL_SUCCESS;
 }
 
 HcclResult MultiDeterPipeline::GetLocalUserInDeviceMem(u32 rankIdInAllRanks, DeviceMem &locaMem)
 {
+    (void)locaMem;
+    (void)rankIdInAllRanks;
     return HCCL_SUCCESS;
 }
 
 HcclResult MultiDeterPipeline::GetLocalUserOutDeviceMem(u32 rankIdInAllRanks, DeviceMem &localMem)
 {
+    (void)localMem;
+    (void)rankIdInAllRanks;
     return HCCL_SUCCESS;
 }
 
 HcclResult MultiDeterPipeline::GetLocalInCclbufferDeviceMem(u32 rankIdInAllRanks, DeviceMem &localMem, bool ifUseLastSize)
 {
+    (void)ifUseLastSize;
+    (void)localMem;
+    (void)rankIdInAllRanks;
     return HCCL_SUCCESS;
 }
 
 HcclResult MultiDeterPipeline::GetLocalOutCclbufferDeviceMem(u32 rankIdInAllRanks, DeviceMem &localMem, bool ifUseLastSize)
 {
+    (void)ifUseLastSize;
+    (void)localMem;
+    (void)rankIdInAllRanks;
     return HCCL_SUCCESS;
 }
 
@@ -105,6 +141,7 @@ HcclResult MultiDeterPipeline::RunLocalCopy()
 
 HcclResult MultiDeterPipeline::RunIntraAlltoallPreSync(u32 step)
 {
+    (void)step;
     return HCCL_SUCCESS;
 }
 
@@ -216,6 +253,9 @@ HcclResult MultiDeterPipeline::GroupTasksByStream(u32 activeCount, const std::ve
 HcclResult MultiDeterPipeline::BatchPostNotifyForStreams(
     const std::vector<std::vector<std::pair<u32, u32>>>& streamTasks, bool isStartPhase, bool useMainStream)
 {
+    (void)isStartPhase;
+    (void)streamTasks;
+    (void)useMainStream;
     return HCCL_SUCCESS;
 }
 
@@ -345,11 +385,13 @@ HcclResult MultiDeterPipeline::LocalReduce(std::vector<DeviceMem> &reduceMem,
 
 HcclResult MultiDeterPipeline::RunIntraLocalReduce(u32 step)
 {
+    (void)step;
     return HCCL_SUCCESS;
 }
 
 HcclResult MultiDeterPipeline::RunInterSend(u32 step)
 {
+    (void)step;
     return HCCL_SUCCESS;
 }
 
@@ -360,11 +402,15 @@ HcclResult MultiDeterPipeline::RunFinalReduce()
 
 HcclResult MultiDeterPipeline::AlltoallSync(u32 step, bool isStartPhase)
 {
+    (void)isStartPhase;
+    (void)step;
     return HCCL_SUCCESS;
 }
 
 HcclResult MultiDeterPipeline::LocalReduceSync(u32 step, bool isStartPhase)
 {
+    (void)isStartPhase;
+    (void)step;
     return HCCL_SUCCESS;
 }
 
