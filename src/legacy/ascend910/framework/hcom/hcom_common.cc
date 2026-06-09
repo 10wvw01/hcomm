@@ -192,6 +192,8 @@ HcclResult HcomSetGroupTopoInfo(const char *group, uint32_t rankSize)
 
 HcclResult HcomInitCollComm(uint32_t rank, void **commV2, HcclCommPtr &comm)
 {
+    (void)comm;
+    (void)rank;
     CHK_PTR_NULL(commV2);
     HCCL_INFO("[HcomInitCollComm] CollComm init start.");
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))

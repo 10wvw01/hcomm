@@ -71,6 +71,7 @@ HcclResult AicpuTsHccsEndpoint::Init()
 
 HcclResult AicpuTsHccsEndpoint::ServerSocketListen(const uint32_t port)
 {
+    (void)port;
     CHK_RET(hccl::GlobalNetDevMgr::GetInstance(endpointDesc_.loc.device.devPhyId).ServerInit(serverPort_));
     serverListened_ = true;
     return HCCL_SUCCESS;

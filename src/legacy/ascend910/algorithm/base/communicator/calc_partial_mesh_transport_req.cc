@@ -27,6 +27,7 @@ HcclResult CalcPartialMeshTransportReq::CalcTransportRequest(const std::string &
     TransportMemType outputMemType, const CommParaInfo &commParaInfo,
     std::vector<SingleSubCommTransport> &commTransport, u32 subUserRankRoot)
 {
+    (void)subUserRankRoot;
     // send/recv分别使用一个comm
     u32 ringSize = 2;
     commTransport.resize(ringSize);

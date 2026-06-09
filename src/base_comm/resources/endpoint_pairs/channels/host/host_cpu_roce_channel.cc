@@ -957,6 +957,7 @@ HcclResult HostCpuRoceChannel::NotifyWait(const uint32_t localNotifyIdx, const u
 
 HcclResult HostCpuRoceChannel::ReportWcStatusError(enum ibv_wc_status status)
 {
+    (void)status;
     Hccl::IpAddress localIp, remoteIp;
     (void)CommAddrToIpAddress(localEp_.commAddr, localIp);
     (void)CommAddrToIpAddress(remoteEp_.commAddr, remoteIp);
@@ -1110,6 +1111,7 @@ HcclResult HostCpuRoceChannel::WriteWithNotify(
 void HostCpuRoceChannel::BuildRdmaWr(const char *caller, ibv_wr_opcode opcode, void *localAddr, const void *remoteAddr, uint64_t len,
                      size_t localIdx, size_t rmtIdx, struct ibv_send_wr &wr, struct ibv_sge &sg) const
 {
+    (void)caller;
     wr.sg_list             = &sg;
     wr.sg_list->addr       = reinterpret_cast<uint64_t>(localAddr);
     wr.sg_list->length     = static_cast<uint32_t>(len);

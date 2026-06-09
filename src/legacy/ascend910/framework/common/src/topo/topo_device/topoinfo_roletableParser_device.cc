@@ -28,20 +28,26 @@ TopoinfoRoletable::~TopoinfoRoletable()
 HcclResult TopoinfoRoletable::GetSingleNode(const nlohmann::json &NodeListObj, u32 objIndex,
     std::vector<RoleTableNodeInfo> &nodes)
 {
+    (void)NodeListObj;
+    (void)nodes;
+    (void)objIndex;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRoletable::GetServersInfo(std::vector<RoleTableNodeInfo> &servers)
 {
+    (void)servers;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRoletable::GetClientsInfo(std::vector<RoleTableNodeInfo> &clients)
 {
+    (void)clients;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRoletable::ParserRoleTable(RoleTableInfo &roleTableInfo)
 {
+    (void)roleTableInfo;
     return HCCL_E_NOT_SUPPORT;
 }

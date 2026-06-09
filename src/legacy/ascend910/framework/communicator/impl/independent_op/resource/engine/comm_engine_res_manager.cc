@@ -65,6 +65,7 @@ HcclResult CommEngineResMgr::HcclThreadAcquireWithStream(CommEngine engine,
 
 HcclResult CommEngineResMgr::HcclGetNotifyNumInThread(ThreadHandle thread, CommEngine engine, uint32_t *notifyNum)
 {
+    (void)engine;
     CHK_SMART_PTR_NULL(threadMgr_);
     return threadMgr_->HcclGetNotifyNumInThread(thread, notifyNum);
 }

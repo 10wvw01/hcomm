@@ -198,6 +198,10 @@ HcclResult AllGatherHalvingDoubling::RunAllGather(u32 rank, u32 stepNum,
 HcclResult AllGatherHalvingDoubling::GetNslbAdjInfo(const u32 rank, const u32 rankSize,
                                          const std::vector<LINK> &links, AdjInfo& nslbAdjInfo)
 {
+    (void)links;
+    (void)nslbAdjInfo;
+    (void)rank;
+    (void)rankSize;
     return HCCL_SUCCESS;
 }
 

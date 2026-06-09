@@ -73,6 +73,10 @@ public:
 
     HcclResult WriteReduce(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, DataType dataType, ReduceOp reduceOp)
     {
+        (void)dataType;
+        (void)loc;
+        (void)reduceOp;
+        (void)rmt;
         HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support WriteReduce Now.", __func__);
         return HCCL_E_NOT_SUPPORT;
     }
@@ -80,6 +84,11 @@ public:
     HcclResult WriteReduceWithNotify(
         const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, DataType dataType, ReduceOp reduceOp, const uint32_t remoteNotifyId)
     {
+        (void)dataType;
+        (void)loc;
+        (void)reduceOp;
+        (void)remoteNotifyId;
+        (void)rmt;
         HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support WriteReduceWithNotify Now.", __func__);
         return HCCL_E_NOT_SUPPORT;
     }
@@ -101,17 +110,25 @@ protected:
     // vendor扩展点: 每个原子op一个虚函数
     // 默认 NOT_SUPPORT, 各个vendor 只重写自己支持的
     virtual HcclResult BuildWriteWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt) {
+        (void)loc;
+        (void)rmt;
         HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support Write Now.", __func__);
         return HCCL_E_NOT_SUPPORT;
     }
 
     virtual HcclResult BuildNotifyWqe(const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify) {
+        (void)locNotify;
+        (void)notify;
         HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support Notify Now.", __func__);
         return HCCL_E_NOT_SUPPORT;
     }
 
     virtual HcclResult BuildWriteReduceWqe(const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify,
                                     DataType dataType, ReduceOp reduceOp) {
+        (void)dataType;
+        (void)locNotify;
+        (void)notify;
+        (void)reduceOp;
         HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support WriteReduce Now.", __func__);
         return HCCL_E_NOT_SUPPORT;
     }
