@@ -71,6 +71,7 @@ bool CollAllReduceMeshOpbaseMidCountDeterministicExecutor::IsHugeData(const u64 
 
 bool CollAllReduceMeshOpbaseMidCountDeterministicExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
 {
+    (void)totalSize;
     bool smallData = IsAllReduceSmallData(curSize);
     return smallData;
 }

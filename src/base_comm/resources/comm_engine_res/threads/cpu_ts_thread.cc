@@ -206,18 +206,22 @@ void CpuTsThread::TryLaunchTask() const
 // Local Data Plane Functions
 HcclResult CpuTsThread::LocalNotifyRecord(uint32_t notifyId) const
 {
+    (void)notifyId;
     HCCL_ERROR("[CpuTsThread][%s]not support", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CpuTsThread::LocalNotifyWait(uint32_t notifyId) const
 {
+    (void)notifyId;
     HCCL_ERROR("[CpuTsThread][%s]not support", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CpuTsThread::LocalNotifyRecord(ThreadHandle dstThread, uint32_t dstNotifyIdx) const
 {
+    (void)dstNotifyIdx;
+    (void)dstThread;
 #ifndef CCL_KERNEL_AICPU
     u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     HCCL_INFO("[%s]dstThread[0x%llu], dstNotifyIdx[%u].", __func__, dstThread, dstNotifyIdx);
@@ -243,6 +247,8 @@ HcclResult CpuTsThread::LocalNotifyRecord(ThreadHandle dstThread, uint32_t dstNo
 
 HcclResult CpuTsThread::LocalNotifyWait(uint32_t notifyIdx, uint32_t timeOut) const
 {
+    (void)notifyIdx;
+    (void)timeOut;
 #ifndef CCL_KERNEL_AICPU
     u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     HCCL_INFO("[%s]notifyIdx[%u], timeOut[%u].", __func__, notifyIdx, timeOut);
@@ -266,6 +272,9 @@ HcclResult CpuTsThread::LocalNotifyWait(uint32_t notifyIdx, uint32_t timeOut) co
 
 HcclResult CpuTsThread::LocalCopy(void *dst, const void *src, uint64_t sizeByte) const
 {
+    (void)dst;
+    (void)sizeByte;
+    (void)src;
 #ifndef CCL_KERNEL_AICPU
     u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     HCCL_INFO("[%s]dst[%p], src[%p], sizeByte[%llu].", __func__, dst, src, sizeByte);
@@ -289,6 +298,11 @@ HcclResult CpuTsThread::LocalCopy(void *dst, const void *src, uint64_t sizeByte)
 HcclResult CpuTsThread::LocalReduce(
     void *dst, const void *src, uint64_t sizeByte, HcommDataType dataType, HcommReduceOp reduceOp) const
 {
+    (void)dataType;
+    (void)dst;
+    (void)reduceOp;
+    (void)sizeByte;
+    (void)src;
 #ifndef CCL_KERNEL_AICPU
     u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     HCCL_INFO("[%s]dst[%p], src[%p], sizeByte[%llu], dataType[%d], reduceOp[%d].",

@@ -120,6 +120,7 @@ bool CollAllGatherExecutor::IsHugeData(const u64 curSize)
 
 bool CollAllGatherExecutor::IsSmallData(const u64 size)
 {
+    (void)size;
     HCCL_INFO("[CollAllGatherExecutor][IsSmallData]opMeta is using the default option: not small data");
     return false;
 }
@@ -194,11 +195,13 @@ std::vector<u64> CollAllGatherExecutor::GetDispls(const OpParam &param) const
 
 u64 CollAllGatherExecutor::GetCurrentCount(const OpParam &param, const std::vector<u64> &curCounts) const
 {
+    (void)param;
     return curCounts[topoAttr_.userRank];
 }
 
 u64 CollAllGatherExecutor::CalcCurrentTotalCount(const OpParam &param, const std::vector<u64> &curCounts) const
 {
+    (void)param;
     return std::accumulate(curCounts.cbegin(), curCounts.cend(), 0ULL);
 }
 

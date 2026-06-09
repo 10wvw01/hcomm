@@ -45,6 +45,8 @@ HcclResult CollBroadcastMeshAivExecutor::CalcCommInfo(std::vector<LevelNSubCommT
 
 HcclResult CollBroadcastMeshAivExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
 {
+    (void)cmdType;
+    (void)dataSize;
     numBlocks = rankSize; // 默认情况使用rankSize个AIV
     CHK_PRT_RET(numBlocks_ < numBlocks,
         HCCL_ERROR("[CollBroadcastMeshAivExecutor][CalNumBlocks]aivCore[%u] is invalid, at least need [%u].",

@@ -26,6 +26,7 @@ HcclResult CalcMeshTransportReq::CalcTransportRequest(const std::string &tag, Tr
     TransportMemType outputMemType, const CommParaInfo &commParaInfo,
     std::vector<SingleSubCommTransport> &commTransport, u32 subUserRankRoot)
 {
+    (void)subUserRankRoot;
     u32 ringSize = subCommPlaneVector_.size();
     // 910B非确定性计算场景，server内MESH组网只需要创建一个commbase平面
     if (commParaInfo.meshSinglePlane == true) {

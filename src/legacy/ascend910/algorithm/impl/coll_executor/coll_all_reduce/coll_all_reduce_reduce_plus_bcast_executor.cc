@@ -73,6 +73,7 @@ bool CollAllReduceReducePlusBcastExecutor::IsHugeData(const u64 curSize)
 
 bool CollAllReduceReducePlusBcastExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
 {
+    (void)totalSize;
     bool smallData = IsAllReduceSmallData(curSize);
     return smallData;
 }

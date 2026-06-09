@@ -127,6 +127,7 @@ HcclResult HcclCommConn::Bind(HcclAddr &bindAddr)
 
 HcclResult HcclCommConn::Listen(int backLog)
 {
+    (void)backLog;
     if (isListen_) {
         HCCL_ERROR("This conn has been listened ip[%s], port[%u]",
             HcclIpAddress(localAddr_.info.tcp.ipv4Addr).GetReadableIP(), localAddr_.info.tcp.port);

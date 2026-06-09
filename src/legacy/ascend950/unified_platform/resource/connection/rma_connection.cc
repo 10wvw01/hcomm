@@ -57,18 +57,29 @@ RemoteRmaBuffer *RmaConnection::GetRemoteRmaBuffer(const BufferType &bufType)
 unique_ptr<BaseTask> RmaConnection::PrepareRead(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
                                                 const SqeConfig &config)
 {
+    (void)config;
+    (void)localMemBuf;
+    (void)remoteMemBuf;
     MACRO_THROW(NotSupportException, StringFormat("RmaConnection not support this function."));
 }
 
 unique_ptr<BaseTask> RmaConnection::PrepareReadReduce(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
                                                       DataType datatype, ReduceOp reduceOp, const SqeConfig &config)
 {
+    (void)config;
+    (void)datatype;
+    (void)localMemBuf;
+    (void)reduceOp;
+    (void)remoteMemBuf;
     MACRO_THROW(NotSupportException, StringFormat("RmaConnection not support this function."));
 }
 
 unique_ptr<BaseTask> RmaConnection::PrepareWrite(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
                                                  const SqeConfig &config)
 {
+    (void)config;
+    (void)localMemBuf;
+    (void)remoteMemBuf;
     MACRO_THROW(NotSupportException, StringFormat("RmaConnection not support this function."));
 }
 
@@ -76,12 +87,20 @@ unique_ptr<BaseTask> RmaConnection::PrepareWriteReduce(const MemoryBuffer &remot
                                                        const MemoryBuffer &localMemBuf, DataType datatype,
                                                        ReduceOp reduceOp, const SqeConfig &config)
 {
+    (void)config;
+    (void)datatype;
+    (void)localMemBuf;
+    (void)reduceOp;
+    (void)remoteMemBuf;
     MACRO_THROW(NotSupportException, StringFormat("RmaConnection not support this function."));
 }
 
 unique_ptr<BaseTask> RmaConnection::PrepareInlineWrite(const MemoryBuffer &remoteMemBuf, u64 data,
                                                        const SqeConfig &config)
 {
+    (void)config;
+    (void)data;
+    (void)remoteMemBuf;
     MACRO_THROW(NotSupportException, StringFormat("RmaConnection not support this function."));
 }
 
@@ -90,6 +109,11 @@ unique_ptr<BaseTask> RmaConnection::PrepareWriteWithNotify(const MemoryBuffer &r
                                                            const MemoryBuffer &remoteNotifyMemBuf,
                                                            const SqeConfig    &config)
 {
+    (void)config;
+    (void)data;
+    (void)localMemBuf;
+    (void)remoteMemBuf;
+    (void)remoteNotifyMemBuf;
     MACRO_THROW(NotSupportException, StringFormat("RmaConnection not support this function."));
 }
 
@@ -99,6 +123,13 @@ unique_ptr<BaseTask> RmaConnection::PrepareWriteReduceWithNotify(const MemoryBuf
                                                                  const MemoryBuffer &remoteNotifyMemBuf,
                                                                  const SqeConfig    &config)
 {
+    (void)config;
+    (void)data;
+    (void)datatype;
+    (void)localMemBuf;
+    (void)reduceOp;
+    (void)remoteMemBuf;
+    (void)remoteNotifyMemBuf;
     MACRO_THROW(NotSupportException, StringFormat("RmaConnection not support this function."));
 }
 

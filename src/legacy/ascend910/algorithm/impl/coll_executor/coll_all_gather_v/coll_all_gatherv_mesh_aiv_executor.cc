@@ -49,6 +49,8 @@ HcclResult AllGatherVMeshAivExecutor::CalcLevel0CommInfo(TransportMemType inputT
 
 HcclResult AllGatherVMeshAivExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
 {
+    (void)cmdType;
+    (void)dataSize;
     numBlocks = rankSize + 1; // 单机场景，单算子AllGather大数据使用(rankSize + 1)个aiv
     u32 bestNumBlocks = numBlocks;
 

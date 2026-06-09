@@ -24,6 +24,7 @@ CcuRepWaitGroup::CcuRepWaitGroup(const CcuTransportGroup &transportGroup, uint16
 
 bool CcuRepWaitGroup::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 

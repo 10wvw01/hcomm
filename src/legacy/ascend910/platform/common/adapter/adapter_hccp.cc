@@ -1786,6 +1786,8 @@ HcclResult hrtRaSocketWhiteListDel(SocketHandle socketHandle, struct SocketWlist
 
 HcclResult hrtGetIfNum(struct RaGetIfattr &config, u32 &num)
 {
+    (void)config;
+    (void)num;
 #ifndef HCCD
     if (DlRaFunction::GetInstance().dlRaGetIfNum == nullptr) {
         HCCL_WARNING("this package does not support hrtGetIfNum, please change new package");
@@ -1806,6 +1808,9 @@ HcclResult hrtGetIfNum(struct RaGetIfattr &config, u32 &num)
 
 HcclResult hrtGetIfAddress(struct RaGetIfattr &config, struct InterfaceInfo ifaddrInfos[], u32 &num)
 {
+    (void)config;
+    (void)ifaddrInfos;
+    (void)num;
 #ifndef HCCD
     CHK_PRT_RET(num == 0, HCCL_ERROR("[Get][IfAddress]errNo[0x%016llx] ra get if address fail. input param num[%u] "\
         "is invalid.", HCCL_ERROR_CODE(HCCL_E_INTERNAL), num), HCCL_E_INTERNAL);

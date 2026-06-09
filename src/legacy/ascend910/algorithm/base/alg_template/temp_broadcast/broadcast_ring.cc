@@ -161,6 +161,10 @@ HcclResult BroadcastRing::RunAsync(const u32 rank, const u32 rankSize,
 HcclResult BroadcastRing::GetNslbAdjInfo(const u32 rank, const u32 rankSize,
                                          const std::vector<LINK> &links, AdjInfo& nslbAdjInfo)
 {
+    (void)links;
+    (void)nslbAdjInfo;
+    (void)rank;
+    (void)rankSize;
     return HCCL_SUCCESS;
 }
 REGISTER_TEMPLATE(TemplateType::TEMPLATE_BROADCAST_RING, BroadcastRing);
