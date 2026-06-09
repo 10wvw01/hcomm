@@ -1508,10 +1508,8 @@ TEST_F(CommunicatorImplTest, should_fail_when_AllocCommResource_not_ccu)
     EXPECT_EQ(comm.AllocCommResource(tilingData, &commContext), HCCL_E_NOT_SUPPORT);
 }
 
-TEST_F(CommunicatorImplTest, should_success_when_AllocCommResource_ccu)
+TEST_F(CommunicatorImplTest, Ut_AllocCommResource_When_CcuModeValidEngine_Expect_SuccessOrNotSupport)
 {
-    LocalRmaBuffer *rmaBuf = nullptr;
-
     CommunicatorImpl comm;
     comm.rankSize = 2;
     comm.myRank = 0;
@@ -1523,7 +1521,6 @@ TEST_F(CommunicatorImplTest, should_success_when_AllocCommResource_ccu)
     comm.localRmaBufManager = std::make_unique<LocalRmaBufManager>(comm);
     comm.streamManager = std::make_unique<StreamManager>(&comm);
     comm.socketManager = std::make_unique<SocketManager>(comm, 0, 0, 6000);
-
     comm.connLocalNotifyManager = std::make_unique<ConnLocalNotifyManager>(&comm);
     comm.connLocalCntNotifyManager = std::make_unique<ConnLocalCntNotifyManager>(&comm);
 
@@ -1533,7 +1530,6 @@ TEST_F(CommunicatorImplTest, should_success_when_AllocCommResource_ccu)
     IpAddress inputAddr(0);
     std::set<string> ports = {"0/1"};
     std::set<LinkProtocol> protocols = {LinkProtocol::UB_CTP};
-
     shared_ptr<NetInstance::ConnInterface> sourceIface = std::make_shared<NetInstance::ConnInterface>(
         inputAddr, ports, AddrPosition::HOST, LinkType::PEER2PEER, protocols);
     shared_ptr<NetInstance::ConnInterface> targetIface = std::make_shared<NetInstance::ConnInterface>(
@@ -1549,15 +1545,15 @@ TEST_F(CommunicatorImplTest, should_success_when_AllocCommResource_ccu)
     MOCKER_CPP(&Mc2Compont::AllocCommResource).stubs().with().will(ignoreReturnValue());
     std::vector<CcuTaskParam> vec;
     MOCKER_CPP(&Mc2Compont::GetCcuTaskInfo).stubs().with(any()).will(returnValue(vec));
-
     MOCKER_CPP(&SocketManager::BatchCreateSockets, void(SocketManager::*)(const std::vector<LinkData>&))
         .stubs();
-
     MOCKER_CPP(&ConnectionsBuilder::BatchBuild).stubs();
-    std::vector<Hccl::LinkData> linkVec;
     char *buf = new char[16 * 1024 * 1024];
     MOCKER(HrtMallocHost).stubs().with(any()).will(returnValue(static_cast<void *>(buf)));
     MOCKER(HrtMalloc).stubs().with(any(),any()).will(returnValue((void *)0x100000));
+
+    // Key fix: mock WaitReady to avoid 10s spin-wait per call (6 calls x 10s = 60s+)
+    MOCKER_CPP(&CommunicatorImpl::WaitReady).stubs();
 
 #define FUSION_SUB_TASK_MAX_CPU_NUM (1U)
 typedef struct rtHostInputInfo {
@@ -1566,21 +1562,20 @@ typedef struct rtHostInputInfo {
 } rtHostInputInfo_t;
 
 typedef struct tagRtAicpuArgs {
-    uint16_t kfcArgsFmtOffset;      // default value is 0xffff
-    uint16_t soNameAddrOffset;      // just for CCE Kernel, default value is 0xffff for FWK kernel
-    uint16_t kernelNameAddrOffset;  // just for CCE Kernel, default value is 0xffff for FWK kernel
+    uint16_t kfcArgsFmtOffset;
+    uint16_t soNameAddrOffset;
+    uint16_t kernelNameAddrOffset;
     uint16_t rev;
 } rtAicpuArgs_t;
 
 typedef struct tagRtFusionArgsEx {
-    void *args;                     // args host mem addr
-    rtHostInputInfo_t *hostInputInfoPtr;     // nullptr means no host mem input
-    uint32_t argsSize;              // input + output + host mem
-    uint16_t hostInputInfoNum;      // hostInputInfo num
-    uint8_t aicpuNum;               // aicpu task num
-    uint8_t isNoNeedH2DCopy;        // is no need host to device copy: 0 means need H2D copy,
-                                    // others means doesn't need H2D copy.
-    rtAicpuArgs_t aicpuArgs[FUSION_SUB_TASK_MAX_CPU_NUM]; // aicpuArgsInfo
+    void *args;
+    rtHostInputInfo_t *hostInputInfoPtr;
+    uint32_t argsSize;
+    uint16_t hostInputInfoNum;
+    uint8_t aicpuNum;
+    uint8_t isNoNeedH2DCopy;
+    rtAicpuArgs_t aicpuArgs[FUSION_SUB_TASK_MAX_CPU_NUM];
 } rtFusionArgsEx_t;
 
     rtFusionArgsEx_t fusionArgs;
@@ -1601,29 +1596,37 @@ typedef struct tagRtFusionArgsEx {
     tilingData->version = 3;
     tilingData->commConfigNum = 1;
     tilingData->serverCfg = {0};
-    tilingData->commConfig.opType = 6;  // Allgahter
+    tilingData->commConfig.opType = 6;
     tilingData->commConfig.reduceType = 0;
-    tilingData->commConfig.dataType = 3;  // FP16
+    tilingData->commConfig.dataType = 3;
     tilingData->commConfig.outputDataType = 3;
     void *commContext = nullptr;
 
     CollServiceDeviceMode service(&comm);
     MOCKER_CPP(&CommunicatorImpl::SelectCollService).stubs().will(ignoreReturnValue());
+
+    // Set COMM_READY before each call to prevent WaitReady spin-wait as safety net
+    comm.SetCommStatus(CommStatus::COMM_READY);
     EXPECT_NO_THROW(comm.AllocCommResource(tilingData, &commContext));
 
     tilingData->commConfig.communicationEngine = 0;
+    comm.SetCommStatus(CommStatus::COMM_READY);
     EXPECT_NO_THROW(comm.AllocCommResource(tilingData, &commContext));
 
     tilingData->commConfig.communicationEngine = 3;
+    comm.SetCommStatus(CommStatus::COMM_READY);
     EXPECT_NO_THROW(comm.AllocCommResource(tilingData, &commContext));
 
     tilingData->commConfig.communicationEngine = 5;
+    comm.SetCommStatus(CommStatus::COMM_READY);
     EXPECT_NO_THROW(comm.AllocCommResource(tilingData, &commContext));
 
     tilingData->commConfig.communicationEngine = 6;
+    comm.SetCommStatus(CommStatus::COMM_READY);
     EXPECT_NO_THROW(comm.AllocCommResource(tilingData, &commContext));
 
     tilingData->commConfig.communicationEngine = 7;
+    comm.SetCommStatus(CommStatus::COMM_READY);
     EXPECT_EQ(comm.AllocCommResource(tilingData, &commContext), HCCL_E_NOT_SUPPORT);
 
     free(fusionArgs.args);
