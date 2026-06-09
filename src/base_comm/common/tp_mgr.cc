@@ -775,6 +775,7 @@ HcclResult TpMgr::HandleCompletedTpAttrRequest(const TpMgr::TpAttrRequestCtx req
 
 HcclResult TpMgr::ReleaseTpAttr(const TpHandle tpHandle, const TpAttrInfo &tpAttrInfo)
 {
+    (void)tpAttrInfo;
     std::lock_guard<std::mutex> lock(tpAttrCtxMutex_);
     auto attrIter = tpAttrCtxMap_.find(tpHandle);
     if (attrIter == tpAttrCtxMap_.end()) {

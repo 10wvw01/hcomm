@@ -125,12 +125,15 @@ u64 CollAllReduceExecutor::CalcLoopMaxCount(const u64 cclBuffSize, const u32 uni
 
 bool CollAllReduceExecutor::IsHugeData(const u64 curSize)
 {
+    (void)curSize;
     HCCL_WARNING("[CollAllReduceExecutor][IsHugeData]opMeta is using the default option: not huge data.");
     return false;
 }
 
 bool CollAllReduceExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
 {
+    (void)curSize;
+    (void)totalSize;
     HCCL_WARNING("[CollAllReduceExecutor][IsSmallData]opMeta is using the default option: not small data.");
     return false;
 }

@@ -221,6 +221,7 @@ CcuInstrInfo CcuRepTranslator::Translate(const std::vector<std::shared_ptr<CcuRe
 
     // 翻译主体
     Translate(repVec, instr, curInstrId, [](std::shared_ptr<CcuRepBase> rep) -> bool {
+        (void)rep;
         return true;
     });
 

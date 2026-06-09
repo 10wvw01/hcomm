@@ -120,11 +120,16 @@ ChannelStatus Channel::TransportStatusToChannelStatus(Hccl::TransportStatus ts)
 
 HcclResult Channel::GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum)
 {
+    (void)memNum;
+    (void)memTag;
+    (void)remoteMem;
     return HCCL_SUCCESS;
 }
 
 HcclResult Channel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum)
 {
+    (void)memHandleNum;
+    (void)memHandles;
     HCCL_WARNING("[UpdateMemInfo] not support.");
     return HCCL_SUCCESS;
 }
