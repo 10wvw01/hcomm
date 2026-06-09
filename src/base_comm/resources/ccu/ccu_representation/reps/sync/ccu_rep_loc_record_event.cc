@@ -28,6 +28,7 @@ CcuRepLocRecordEvent::CcuRepLocRecordEvent(const CompletedEvent &event, uint32_t
 
 bool CcuRepLocRecordEvent::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 

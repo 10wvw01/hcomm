@@ -70,6 +70,7 @@ void RdmaLocalNotify::Wait(const Stream &stream, u32 timeout) const
 
 void RdmaLocalNotify::Post(const Stream &stream) const
 {
+    (void)stream;
     HCCL_ERROR("RdmaLocalNotify does not support submit record task");
     throw NotSupportException("RdmaLocalNotify does not support submit record task");
 }

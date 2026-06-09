@@ -592,6 +592,10 @@ HcclResult HcomAlltoAllV2(const void *sendBuf, u64 sendCount, HcclDataType sendT
 HcclResult HcomGetAlltoAllStagedWorkSpaceMemSizeV2(const char *group, u64 *sendCounts, u64 *sdispls,
     HcclDataType sendType, u64 *recvCounts, u64 *rdispls, HcclDataType recvType, u64 &memSize)
 {
+    (void)rdispls;
+    (void)recvCounts;
+    (void)sdispls;
+    (void)sendCounts;
     HCCL_INFO("[%s] start.", __func__);
 
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;

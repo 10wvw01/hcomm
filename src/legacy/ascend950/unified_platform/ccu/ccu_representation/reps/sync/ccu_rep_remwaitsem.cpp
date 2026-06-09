@@ -24,6 +24,7 @@ CcuRepRemWaitSem::CcuRepRemWaitSem(const CcuTransport &transport, uint16_t semIn
 
 bool CcuRepRemWaitSem::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 

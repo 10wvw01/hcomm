@@ -120,6 +120,7 @@ u64 CollReduceScatterRingExecutor::CalcLoopMaxCount(const u32 unitSize)
 
 bool CollReduceScatterRingExecutor::IsHugeData(const u64 curSize, OpParam *param)
 {
+    (void)param;
     bool hugeData;
     if (DMAReduceFlag_) {
         hugeData = curSize > SDMA_SEND_MAX_SIZE;

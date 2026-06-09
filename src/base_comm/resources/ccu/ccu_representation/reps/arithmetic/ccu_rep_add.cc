@@ -53,6 +53,7 @@ CcuRepAdd::CcuRepAdd(const Variable &varA, const Variable &offset)
 
 bool CcuRepAdd::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     Hccl::CHECK_NULLPTR(instr, "[CcuRepAdd::Translate] instr is nullptr!");
     this->instrId = instrId;
     translated    = true;
