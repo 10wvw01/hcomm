@@ -28,6 +28,7 @@ HcclResult CalcRingTransportReq::CalcTransportRequest(const std::string &tag, Tr
     TransportMemType outputMemType, const CommParaInfo &commParaInfo,
     std::vector<SingleSubCommTransport> &commTransport, u32 subUserRankRoot)
 {
+    (void)subUserRankRoot;
     u32 ringSize = subCommPlaneVector_.size();
     commTransport.resize(ringSize);
 

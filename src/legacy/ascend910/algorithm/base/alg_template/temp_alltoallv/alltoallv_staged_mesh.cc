@@ -45,6 +45,10 @@ HcclResult AlltoAllVStagedMesh::Prepare(DeviceMem &sendMem, DeviceMem &recvMem, 
     std::vector<std::shared_ptr<LocalNotify>> &meshSignalMainToSub,
     std::vector<std::shared_ptr<LocalNotify>> &meshSignalSubToMain)
 {
+    (void)meshSignalMainToSub;
+    (void)meshSignalSubToMain;
+    (void)subStreams;
+    (void)userRank;
     (void)userRank_;
     (void)subStreamsPtr_;
     (void)meshSignalMainToSubPtr_;

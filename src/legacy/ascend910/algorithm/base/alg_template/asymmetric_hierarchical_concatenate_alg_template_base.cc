@@ -26,6 +26,7 @@ AHCAlgTemplateBase::~AHCAlgTemplateBase()
 
 HcclResult AHCAlgTemplateBase::Prepare(u64 reduceAttrBitMap, HcomCollOpInfo *opInfo)
 {
+    (void)opInfo;
     reduceAttr_ = reduceAttrBitMap;
     return HCCL_SUCCESS;
 }
@@ -43,6 +44,7 @@ HcclResult AHCAlgTemplateBase::Prepare(u64 totalCount, const std::vector<std::ve
 
 HcclResult AHCAlgTemplateBase::DisposeSubGroups(const u32 rank)
 {
+    (void)rank;
     return HCCL_SUCCESS;
 }
  

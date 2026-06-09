@@ -44,6 +44,7 @@ uint32_t TaskOverflow::GetTaskName(TaskType taskType) const
 
 HcclResult TaskOverflow::Save(u32 captureStreamID, u32 streamID, u32 taskID, TaskType &taskType, const TaskParaReduce &paraReduce)
 {
+    (void)captureStreamID;
     if (GetExternalInputHcclDumpDebug()) {
         HCCL_DEBUG("HcclDumpInfo save start");
         HcclDumpInfo hcclDumpInfo {};
@@ -72,41 +73,75 @@ HcclResult TaskOverflow::Save(u32 &streamID, u32 &taskID, TaskType &taskType, co
 
 HcclResult TaskOverflow::Save(u32 captureStreamID, u32 streamID, u32 taskID, TaskType &taskType, const TaskParaDMA &paraDMA)
 {
+    (void)captureStreamID;
+    (void)paraDMA;
+    (void)streamID;
+    (void)taskID;
+    (void)taskType;
     return HCCL_SUCCESS;
 }
 
 HcclResult TaskOverflow::Save(u32 &streamID, u32 &taskID, TaskType &taskType, const TaskParaDMA &paraDMA)
 {
+    (void)paraDMA;
+    (void)streamID;
+    (void)taskID;
+    (void)taskType;
     return HCCL_SUCCESS;
 }
 
 HcclResult TaskOverflow::Save(u32 captureStreamID, u32 streamID, u32 taskID, TaskType &taskType, const TaskParaNotify &paraNotify)
 {
+    (void)captureStreamID;
+    (void)paraNotify;
+    (void)streamID;
+    (void)taskID;
+    (void)taskType;
     return HCCL_SUCCESS;
 }
 
 HcclResult TaskOverflow::Save(u32 &streamID, u32 &taskID, TaskType &taskType, const TaskParaNotify &paraNotify)
 {
+    (void)paraNotify;
+    (void)streamID;
+    (void)taskID;
+    (void)taskType;
     return HCCL_SUCCESS;
 }
 
 HcclResult TaskOverflow::Save(u32 captureStreamID, u32 streamID, u32 taskID, const void *descBuf, size_t descBufLen)
 {
+    (void)captureStreamID;
+    (void)descBuf;
+    (void)descBufLen;
+    (void)streamID;
+    (void)taskID;
     return HCCL_SUCCESS;
 }
 
 HcclResult TaskOverflow::Save(u32 captureStreamID, u32 streamID, u32 taskID, const TaskParaAiv &paraAiv)
 {
+    (void)captureStreamID;
+    (void)paraAiv;
+    (void)streamID;
+    (void)taskID;
     return HCCL_SUCCESS;
 }
 
 HcclResult TaskOverflow::Save(u32 streamID, u32 taskID, const TaskParaAiv &paraAiv)
 {
+    (void)paraAiv;
+    (void)streamID;
+    (void)taskID;
     return HCCL_SUCCESS;
 }
 
 HcclResult TaskOverflow::Save(u32 &streamID, u32 &taskID, const void *descBuf, size_t descBufLen)
 {
+    (void)descBuf;
+    (void)descBufLen;
+    (void)streamID;
+    (void)taskID;
     return HCCL_SUCCESS;
 }
 
@@ -125,11 +160,13 @@ HcclResult TaskOverflow::Flush()
 
 HcclResult TaskOverflow::Run(const StepData &stepData)
 {
+    (void)stepData;
     return HCCL_SUCCESS;
 }
 
 HcclResult TaskOverflow::SaveToLog(const TaskParaHost &paraHost)
 {
+    (void)paraHost;
     return HCCL_SUCCESS;
 }
 } // namespace hccl

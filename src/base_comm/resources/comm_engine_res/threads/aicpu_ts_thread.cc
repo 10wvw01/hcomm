@@ -220,6 +220,7 @@ void AicpuTsThread::TryLaunchTask() const
 // Local Data Plane Functions
 HcclResult AicpuTsThread::LocalNotifyWait(uint32_t notifyId) const
 {
+    (void)notifyId;
     HCCL_ERROR("[AicpuTsThread][%s] without timeout not support", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
@@ -240,6 +241,8 @@ HcclResult AicpuTsThread::LocalNotifyRecord(uint32_t notifyId) const
 
 HcclResult AicpuTsThread::LocalNotifyRecord(ThreadHandle dstThread, uint32_t dstNotifyIdx) const
 {
+    (void)dstNotifyIdx;
+    (void)dstThread;
     HCCL_ERROR("[AicpuTsThread][%s]not support", __func__);
     return HCCL_E_NOT_SUPPORT;
 }

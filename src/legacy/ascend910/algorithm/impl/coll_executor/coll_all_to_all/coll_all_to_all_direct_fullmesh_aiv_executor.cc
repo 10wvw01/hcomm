@@ -100,6 +100,9 @@ HcclResult CollAlltoAllDirectFullmeshAIVExecutor::CopyAivCommInfoToDevice(const 
 HcclResult CollAlltoAllDirectFullmeshAIVExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize,
     HcclCMDType cmdType)
 {
+    (void)cmdType;
+    (void)dataSize;
+    (void)rankSize;
     numBlocks = 2 * topoAttr_.moduleNum; // 默认情况使用serverNum*2个AIV
     CHK_PRT_RET(numBlocks_ < numBlocks,
         HCCL_ERROR("[CollAlltoAllDirectFullmeshAIVExecutor][%s]aivCore[%u] is invalid, at least need[%u].", __func__,
