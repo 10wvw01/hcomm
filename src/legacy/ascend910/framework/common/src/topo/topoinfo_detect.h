@@ -76,7 +76,7 @@ private:
     void SetupTopoExchangeServer(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
         std::vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx,
        std::shared_ptr<HcclSocket> listenSocket, bool isMasterInfo = false);
-    void SetupTopoGroupLeader(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+    void SetupTopoGroupLeader(s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
         std::vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx, std::shared_ptr<HcclSocket> listenSocket,
         std::shared_ptr<HcclSocket> grpLeaderToRoot, bool isMasterInfo = false);
     HcclResult WaitTopoExchangeServerCompelte(u32 idx) const;
