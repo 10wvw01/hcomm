@@ -835,7 +835,7 @@ bool HcclCommunicator::IsEnableRoce()
     {
         HCCL_INFO("[HcclCommunicator][%s]start to destroy the aicpu comm, group[%s].", __func__, identifier_.c_str());
         if (deviceType_ != DevType::DEV_TYPE_910_93 &&
-            !(deviceType_ == DevType::DEV_TYPE_910B && GetAicpuUnfoldFlag()) && !myRankConnectMode_)
+            !(deviceType_ == DevType::DEV_TYPE_910B && GetAicpuUnfoldFlag()) && (myRankConnectMode_ == 0))
         {
             HCCL_INFO("[HcclCommunicator][%s]Device type[%d] no needs to destroy the aicpu comm.", __func__,
                       deviceType_);
