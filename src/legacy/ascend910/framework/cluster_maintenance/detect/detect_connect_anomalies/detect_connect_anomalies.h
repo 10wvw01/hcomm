@@ -88,21 +88,21 @@ private:
     void DetectMonitor();
     HcclResult GetIpQueue();
     HcclResult CreateServers(struct ErrInfo errInfo);
-    std::string GetTag(HcclIpAddress &Ip, int i = 0);
+    std::string GetTag(HcclIpAddress &Ip, int i = 0) const;
     HcclResult AddWhiteList(std::shared_ptr<HcclSocket> socket, NicType nicType, std::string& tag);
     HcclResult DelWhiteList(HcclIpAddress &localIpAddr, 
-        std::vector<struct SocketWlistInfo> whiteListInfos, std::shared_ptr<HcclSocket> socket);
+        std::vector<struct SocketWlistInfo> whiteListInfos, std::shared_ptr<HcclSocket> socket) const;
     HcclResult GetStatus(struct ErrInfo errInfo, std::shared_ptr<HcclSocket> &clientSocket);
     HcclResult Connect(struct ErrInfo errInfo, std::shared_ptr<HcclSocket> &clientSocket);
     HcclResult CreateDetectVnicLinks(struct ErrInfo errInfo);
     HcclResult CreateDetectNicLinks(struct ErrInfo errInfo);
-    HcclResult CreateClients(struct ErrInfo errInfo, std::vector<std::unique_ptr<std::thread>> &linkClientThreads);
+    HcclResult CreateClients(struct ErrInfo errInfo, std::vector<std::unique_ptr<std::thread>> &linkClientThreads) const;
     HcclResult ConstructErrorInfo(std::shared_ptr<HcclSocket> &clientSocket, RankInfo &localRankInfo, RankInfo &remoteRankInfo);
     HcclResult CreateClient(struct ErrInfo errInfo);
     HcclResult processWhiteList(const HcclIpAddress &ipAddr, HcclIpAddress &localIpAddr, std::shared_ptr<HcclSocket> socket, NicType nicType);
     HcclResult WaitForDectect();
     HcclResult ProcessDetectionResults();
-    std::string FormatDetectMessage(const std::string &localServerId, s32 localDeviceId, const DetectInfo &detectInfo);
+    std::string FormatDetectMessage(const std::string &localServerId, s32 localDeviceId, const DetectInfo &detectInfo) const;
     void ThreadDestroy();
     ~DetectConnectionAnomalies() = default;
     DetectConnectionAnomalies() = default;
