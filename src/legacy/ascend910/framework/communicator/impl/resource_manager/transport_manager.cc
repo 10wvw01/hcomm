@@ -1085,7 +1085,7 @@ uint32_t TransportManager::GetConnectMode(RankId remoteRank)
 HcclResult TransportManager::GetTransNewTag(const std::string &tag, std::string &newTag, RankId remoteRank,
     bool &isInterRdma, u32 subCommIndex, TransportLinkType linkType, HcclRankLinkInfo remoteLink, uint32_t mode)
 {
-    if (mode) {
+    if (mode != 0) {
         if (userRank_ < remoteRank) {
             newTag = commName_ + "_" + std::to_string(userRank_) + "_" + std::to_string(remoteRank) + "_" +
                 devIpAddr_[0].GetReadableIP() + "_" + remoteLink.ip.GetReadableIP();
