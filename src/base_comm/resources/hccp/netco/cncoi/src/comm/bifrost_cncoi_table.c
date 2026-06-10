@@ -47,7 +47,7 @@ char* BifrostCncoiComminfoKeyGetStr(const BifrostCncoiComminfoKeyT *key, uint8_t
     }
     strTotalLen += strLen;
 
-    uint8_t tempBuf[40] = {0};
+    uint8_t tempBuf[40] = {};
     tempLen = BKF_GET_MIN(sizeof(key->commDesc), 20);
     tempStr = BKF_GET_MEM_STD_STR(&key->commDesc, tempLen, tempBuf, sizeof(tempBuf));
     strLen = snprintf_truncated_s((char *)buf + strTotalLen, bufLen - strTotalLen, "%s|", tempStr);
@@ -110,7 +110,7 @@ char *BifrostCncoiOperatorKeyGetStr(const BifrostCncoiOperatorKeyT *key, uint8_t
     }
     strTotalLen += strLen;
 
-    uint8_t tempBuf[40] = {0};
+    uint8_t tempBuf[40] = {};
     int32_t tempLen = BKF_GET_MIN(sizeof(key->commDesc), 20);
     char *tempStr = BKF_GET_MEM_STD_STR(&key->commDesc, tempLen, tempBuf, sizeof(tempBuf));
     strLen = snprintf_truncated_s((char *)buf + strTotalLen, bufLen - strTotalLen, "%s|", tempStr);
@@ -189,7 +189,7 @@ char *BifrostCncoiAdjacencyKeyGetStr(const BifrostCncoiAdjacencyKeyT *key, uint8
     }
     strTotalLen += strLen;
 
-    uint8_t tempBuf[40] = {0};
+    uint8_t tempBuf[40] = {};
     tempLen = BKF_GET_MIN(sizeof(key->commDesc), 20);
     tempStr = BKF_GET_MEM_STD_STR(&key->commDesc, tempLen, tempBuf, sizeof(tempBuf));
     strLen = snprintf_truncated_s((char *)buf + strTotalLen, bufLen - strTotalLen, "%s|", tempStr);
@@ -273,7 +273,7 @@ char *BifrostCncoiRankKeyGetStr(const BifrostCncoiRankKeyT *key, uint8_t *buf, i
     }
     strTotalLen += strLen;
 
-    uint8_t tempBuf[40] = {0};
+    uint8_t tempBuf[40] = {};
     tempLen = BKF_GET_MIN(sizeof(key->commDesc), 20);
     tempStr = BKF_GET_MEM_STD_STR(&key->commDesc, tempLen, tempBuf, sizeof(tempBuf));
     strLen = snprintf_truncated_s((char *)buf + strTotalLen, bufLen - strTotalLen, "%s|", tempStr);
@@ -389,7 +389,7 @@ char *BifrostCncoiRootRankKeyGetStr(const BifrostCncoiRootRankKeyT *key, uint8_t
     }
     strTotalLen += strLen;
 
-    uint8_t tempBuf[40] = {0};
+    uint8_t tempBuf[40] = {};
     tempLen = BKF_GET_MIN(sizeof(key->commDesc), 20);
     tempStr = BKF_GET_MEM_STD_STR(&key->commDesc, tempLen, tempBuf, sizeof(tempBuf));
     strLen = snprintf_truncated_s((char *)buf + strTotalLen, bufLen - strTotalLen, "%s|", tempStr);

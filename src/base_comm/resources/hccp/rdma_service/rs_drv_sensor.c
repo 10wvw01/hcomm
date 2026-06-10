@@ -15,7 +15,7 @@
 
 int RsSensorNodeRegister(unsigned int phyId, struct rs_cb *rsCb)
 {
-    struct halSensorNodeCfg cfg = { 0 };
+    struct halSensorNodeCfg cfg = {};
     int ret;
 
     if (rsCb->sensorNode.sensorHandle != 0) {

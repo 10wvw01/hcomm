@@ -30,7 +30,7 @@
 
 STATIC int RsResAddrMunmap(struct RsCtxJettyCb *jettyCb, struct UdmaVaInfo *vaInfo)
 {
-    struct res_map_info_in resInfoIn = {0};
+    struct res_map_info_in resInfoIn = {};
     int ret = 0;
 
     resInfoIn.res_id = RsGenerateMmapResId(jettyCb->jetty->jetty_id.id, jettyCb->devCb->devAttr.ub.dieId,
@@ -49,7 +49,7 @@ STATIC int RsResAddrMunmap(struct RsCtxJettyCb *jettyCb, struct UdmaVaInfo *vaIn
 STATIC int RsResAddrMmap(struct RsCtxJettyCb *jettyCb, struct UdmaVaInfo *vaInfo,
     struct res_map_info_out *resInfoOut)
 {
-    struct res_map_info_in resInfoIn = {0};
+    struct res_map_info_in resInfoIn = {};
     int ret = 0;
 
     resInfoIn.res_id = RsGenerateMmapResId(jettyCb->jetty->jetty_id.id, jettyCb->devCb->devAttr.ub.dieId,
@@ -67,7 +67,7 @@ STATIC int RsResAddrMmap(struct RsCtxJettyCb *jettyCb, struct UdmaVaInfo *vaInfo
 
 STATIC void RsMunmapJettyVa(struct RsCtxJettyCb *jettyCb)
 {
-    struct UdmaVaInfo vaInfo = {0};
+    struct UdmaVaInfo vaInfo = {};
 
     if ((jettyCb->jettyMode != JETTY_MODE_CACHE_LOCK_DWQE) && (jettyCb->jettyMode != JETTY_MODE_USER_CTL_NORMAL)) {
         return;
@@ -88,10 +88,10 @@ STATIC void RsMunmapJettyVa(struct RsCtxJettyCb *jettyCb)
 
 STATIC int RsMmapJettyVa(struct RsCtxJettyCb *jettyCb)
 {
-    struct res_map_info_out jettyVaInfoOut = {0};
-    struct res_map_info_out dbVaInfoOut = {0};
-    struct UdmaVaInfo jettyVaInfo = {0};
-    struct UdmaVaInfo dbVaInfo = {0};
+    struct res_map_info_out jettyVaInfoOut = {};
+    struct res_map_info_out dbVaInfoOut = {};
+    struct UdmaVaInfo jettyVaInfo = {};
+    struct UdmaVaInfo dbVaInfo = {};
     uint64_t dbOffset = 0;
     int ret = 0;
 
@@ -241,7 +241,7 @@ STATIC int RsJettyAttrInit(struct RsCtxJettyCb *jettyCb, urma_jetty_cfg_t *jetty
 
 STATIC int RsCcuJettyDbReg(struct RsCtxJettyCb *jettyCb)
 {
-    struct udma_u_jetty_info jettyInfo = {0};
+    struct udma_u_jetty_info jettyInfo = {};
     int ret = 0;
 
     if (jettyCb->jettyMode != JETTY_MODE_CCU) {

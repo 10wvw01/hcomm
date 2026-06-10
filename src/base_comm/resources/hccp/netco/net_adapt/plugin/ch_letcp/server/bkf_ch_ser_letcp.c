@@ -480,7 +480,7 @@ uint32_t BkfChSerLetcpProcReListenCallback(void *cookie, void *paramTmrLibUnknow
     }
     int32_t ret;
     if (lsn->lsnBindOk == VOS_FALSE) {
-        struct sockaddr_in stAddr = { 0 };
+        struct sockaddr_in stAddr = {};
         stAddr.sin_family = AF_INET;
         stAddr.sin_addr.s_addr = VOS_HTONL(lsn->keyUrlSelf.ip.addrH);
         stAddr.sin_port = VOS_HTONS(lsn->keyUrlSelf.ip.port);
@@ -510,7 +510,7 @@ uint32_t BkfChSerLetcpProcReListenCallback(void *cookie, void *paramTmrLibUnknow
 STATIC uint32_t BkfChSerLetcpStartLsnFd(BkfChSer *ch, BkfChSerLetcpLsn *lsn)
 {
     int32_t ret;
-    struct sockaddr_in stAddr = { 0 };
+    struct sockaddr_in stAddr = {};
     stAddr.sin_family = AF_INET;
     stAddr.sin_addr.s_addr = VOS_HTONL(lsn->keyUrlSelf.ip.addrH);
     stAddr.sin_port = VOS_HTONS(lsn->keyUrlSelf.ip.port);
@@ -594,7 +594,7 @@ int32_t BkfChSerLetcpAccept(BkfChSer *ch, BkfChSerLetcpLsn *lsn, BkfUrl *cliUrl)
 {
     int32_t connFd = -1;
     uint8_t buf[BKF_1K / 8];
-    struct sockaddr_in stAddr = { 0 };
+    struct sockaddr_in stAddr = {};
     stAddr.sin_family = AF_INET;
     stAddr.sin_addr.s_addr = VOS_HTONL(cliUrl->ip.addrH);
     stAddr.sin_port = VOS_HTONS(cliUrl->ip.port);

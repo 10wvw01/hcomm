@@ -22,7 +22,7 @@ extern "C" {
 STATIC uint32_t BkfPuberConnLimitOnSysLogCode(BkfPuberConnMng *connMng, BkfUrl *urlCli, int32_t *logTimeConnCnt,
                                               F_BKF_SYS_LOG_PRINTF logPrintf, uint32_t logPrintfParam1)
 {
-    uint8_t buf[BKF_LOG_LEN] = { 0 };
+    uint8_t buf[BKF_LOG_LEN] = {};
     (void)logPrintf(logPrintfParam1, DIAG_ID_FMT_PUBER_CONN_EXCEED, BkfUrlGetStr(urlCli, buf, sizeof(buf)),
                     *logTimeConnCnt, connMng->argInit->connCntMax);
     return BKF_OK;
@@ -30,7 +30,7 @@ STATIC uint32_t BkfPuberConnLimitOnSysLogCode(BkfPuberConnMng *connMng, BkfUrl *
 
 uint32_t BkfPuberConnSysLogInit(BkfPuberConnMng *connMng)
 {
-    BkfSysLogTypeVTbl vTbl = { 0 };
+    BkfSysLogTypeVTbl vTbl = {};
     vTbl.name = "LOG_ID_PUBER_CONN_EXCEED";
     vTbl.cookie = connMng;
     vTbl.typeId = LOG_ID_PUBER_CONN_EXCEED;

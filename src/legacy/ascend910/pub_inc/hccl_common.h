@@ -404,11 +404,11 @@ struct HcclAicpuDispatcherInfo {
 };
 
 struct HcclComStreamInfo {
-    int32_t actualStreamId; // 实际streamid
-    int32_t sqId;
-    uint32_t sqDepth;
-    void *sqBaseAddr;
-    u32 logicCqId; // 记录逻辑cqId
+    int32_t actualStreamId{0}; // 实际streamid
+    int32_t sqId{0};
+    uint32_t sqDepth{0};
+    void *sqBaseAddr{nullptr};
+    u32 logicCqId{0}; // 记录逻辑cqId
 };
 
 // offload P2P建链状态

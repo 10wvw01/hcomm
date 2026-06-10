@@ -125,7 +125,7 @@ HcclResult CollBroadCastRingZerocopyExecutor::KernelRunIntraServerPre(const OpPa
 
     HcomCollOpInfo scatterOpInfo = {
         "", execMem.inputPtr, nullptr, level0Datalices[0].size / perDataSize,
-        param.DataDes.dataType, param.root};
+        param.DataDes.dataType, param.root, HCCL_REDUCE_RESERVED, 0};
 
     if (topoType_ == TopoType::TOPO_TYPE_NP_SINGLE_RING) {
         // 构造slice数据
@@ -433,7 +433,7 @@ HcclResult CollBroadCastRingZerocopyExecutor::DoubleRingAllGather(
 HcclResult CollBroadCastRingZerocopyExecutor::KernelRunIntraServerPost(const OpParam &param, ExecMem &execMem)
 {
     HcomCollOpInfo allgatherOpInfo = {
-        "", nullptr, execMem.outputMem.ptr(), execMem.count, param.DataDes.dataType, param.root, param.reduceType
+        "", nullptr, execMem.outputMem.ptr(), execMem.count, param.DataDes.dataType, param.root, param.reduceType, 0
     };
  
     if (topoType_ == TopoType::TOPO_TYPE_NP_SINGLE_RING) {

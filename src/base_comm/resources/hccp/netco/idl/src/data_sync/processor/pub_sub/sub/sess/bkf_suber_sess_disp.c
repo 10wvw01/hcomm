@@ -42,8 +42,8 @@ uint32_t BkfSuberSessDispOneSessFsm(BkfSuberSessMng *sessMng, BkfDisp *disp,
     BkfSuberSessDispSessCtx *curCtx;
     BkfSuberSess *sess = BkfSuberSessDispGetSesByCtx(sessMng, lastTempCtxOrNull, curTempCtx, &curCtx);
     if (sess != VOS_NULL) {
-        uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
-        uint8_t fsmStr[BKF_1K / 2] = {0};
+        uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {};
+        uint8_t fsmStr[BKF_1K / 2] = {};
         curCtx->sessCnt++;
         BKF_DISP_PRINTF(disp, "==========\n");
         BKF_DISP_PRINTF(disp, "++sess[%d], slice(%s)/tableTypeId(%u), fsm\n%s\n", curCtx->sessCnt,
@@ -63,7 +63,7 @@ uint32_t BkfSuberSessDispOneSessSummary(BkfSuberSessMng *sessMng, BkfDisp *disp,
     BkfSuberSessDispSessCtx *curCtx;
     BkfSuberSess *sess = BkfSuberSessDispGetSesByCtx(sessMng, lastTempCtxOrNull, curTempCtx, &curCtx);
     if (sess != VOS_NULL) {
-        uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
+        uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {};
         curCtx->sessCnt++;
         BKF_DISP_PRINTF(disp, "==========\n");
         BKF_DISP_PRINTF(disp, "++sess[%d], slice(%s)/tableTypeId(%u), state(%u, %s), "

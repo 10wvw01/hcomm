@@ -141,50 +141,50 @@ struct HcclCombinOpParam {
 };
 
 struct HcclKFCTilingData {
-    u32 preparePosition;  // 任务准备位置：0表示在host完成所有通信任务的准备，1表示在kernel侧完成
-    u64 sendOff;        // 发送数据地址偏移，count * dataTypeSize
-    u64 recvOff;        // 接收数据地址偏移, count * dataTypeSize
-    u64 tailSendOff;    // 尾块发送数据地址偏移，count * dataTypeSize
-    u64 tailRecvOff;    // 尾块发送数据地址偏移，count * dataTypeSize
-    u64 sendCnt;        // 整块发送数据个数
-    u64 recvCnt;        // 整块接收数据个数
-    u64 tailSendCnt;    // 尾块发送数据个数
-    u64 tailRecvCnt;    // 尾块接收数据个数
-    u64 totalCnt;       // 总数据个数
-    u32 turnNum;         // 总轮次
-    u32 tailNum;         // 尾块的轮次
-    u32 stride;          // 跳写间隔
-    u32 workspaceOff;    // 使用workspace作为recvbuf时的workspace偏移
-    u32 notifyOff;       // device notify write/read value偏移
-    u16 notifyBeginCnt;  // notify write value的使用个数
-    u16 notifyEndCnt;    // notify read value的使用个数
-    u8 useBufferType;    // 是否使用workspace作为recvbuf
-    u8 funID;            // function ID
-    u8 dataType;         // hccl 数据类型
-    u8 groupNum;         // groupNum
-    u8 reuseMode;        // tiling，填msgCnt，内存优化选择复用的内存块个数
-    u8 commType;         // 通信类型
-    u8 reduceOp;         // reduce op type
-    u8 commOrder;        // 通信顺序，0表示通信在前，1表示通信在后
-    u8 waitPolicy;       // 等待任务启动的阻塞策略
+    u32 preparePosition{0};  // 任务准备位置：0表示在host完成所有通信任务的准备，1表示在kernel侧完成
+    u64 sendOff{0};        // 发送数据地址偏移，count * dataTypeSize
+    u64 recvOff{0};        // 接收数据地址偏移, count * dataTypeSize
+    u64 tailSendOff{0};    // 尾块发送数据地址偏移，count * dataTypeSize
+    u64 tailRecvOff{0};    // 尾块发送数据地址偏移，count * dataTypeSize
+    u64 sendCnt{0};        // 整块发送数据个数
+    u64 recvCnt{0};        // 整块接收数据个数
+    u64 tailSendCnt{0};    // 尾块发送数据个数
+    u64 tailRecvCnt{0};    // 尾块接收数据个数
+    u64 totalCnt{0};       // 总数据个数
+    u32 turnNum{0};         // 总轮次
+    u32 tailNum{0};         // 尾块的轮次
+    u32 stride{0};          // 跳写间隔
+    u32 workspaceOff{0};    // 使用workspace作为recvbuf时的workspace偏移
+    u32 notifyOff{0};       // device notify write/read value偏移
+    u16 notifyBeginCnt{0};  // notify write value的使用个数
+    u16 notifyEndCnt{0};    // notify read value的使用个数
+    u8 useBufferType{0};    // 是否使用workspace作为recvbuf
+    u8 funID{0};            // function ID
+    u8 dataType{0};         // hccl 数据类型
+    u8 groupNum{0};         // groupNum
+    u8 reuseMode{0};        // tiling，填msgCnt，内存优化选择复用的内存块个数
+    u8 commType{0};         // 通信类型
+    u8 reduceOp{0};         // reduce op type
+    u8 commOrder{0};        // 通信顺序，0表示通信在前，1表示通信在后
+    u8 waitPolicy{0};       // 等待任务启动的阻塞策略
     // 2、首轮等待，1、每轮等待。KFC根据此标记在主流任务前面加wait，AIC需要按策略发对应record才能触发执行
-    u8 rspPolicy;  // 任务执行结束时的响应策略， 2、最后通知一次，
+    u8 rspPolicy{0};  // 任务执行结束时的响应策略， 2、最后通知一次，
     // 1、每轮通知一次。KFC根据此标记在主流任务后面加record
-    u8 exitPolicy;  // 退出策略，0，一次通信任务下发完成直接退出；1. 通信任务执行完成退出；2.
+    u8 exitPolicy{0};  // 退出策略，0，一次通信任务下发完成直接退出；1. 通信任务执行完成退出；2.
     // 等待AIC通知退出(可以多次执行任务)。
-    u8 commAlg;    // 用于指定具体通信算法。
-    u8 taskType;   // 用于识别不同任务。参考KfcTaskType定义
-    u8 debugMode;  // 调测模式
+    u8 commAlg{0};    // 用于指定具体通信算法。
+    u8 taskType{0};   // 用于识别不同任务。参考KfcTaskType定义
+    u8 debugMode{0};  // 调测模式
     // 1:单独执行CUBE
     // 2:单独执行Vector
     // 4:单独执行AICPU KFC算子
     // 8:KFC等待通信结束
     // 16:KFC统计各阶段耗时
-    u8 stepSize;         // 用于指定通算频率步长
-    u8 sendArgIndex;     // 发送数据参数索引，对应算子原型的参数顺序
-    u8 recvArgIndex;     // 接收数据参数索引，对应算子原型的参数顺序
-    u8 commOutArgIndex;  // 通信输出参数索引，对应算子原型的参数顺序
-    u8 hasCommOut;       // 是否有通信输出
+    u8 stepSize{0};         // 用于指定通算频率步长
+    u8 sendArgIndex{0};     // 发送数据参数索引，对应算子原型的参数顺序
+    u8 recvArgIndex{0};     // 接收数据参数索引，对应算子原型的参数顺序
+    u8 commOutArgIndex{0};  // 通信输出参数索引，对应算子原型的参数顺序
+    u8 hasCommOut{0};       // 是否有通信输出
 };
 
 enum HcclKfcTaskType {
@@ -263,10 +263,10 @@ struct HcclStreamInfoV2 {
 };
 
 struct ListCommon {
-    u64 nextHost;
-    u64 preHost;
-    u64 nextDevice;
-    u64 preDevice;
+    u64 nextHost{0};
+    u64 preHost{0};
+    u64 nextDevice{0};
+    u64 preDevice{0};
 };
 
 static inline void ListCommonInit(struct ListCommon *deviceList, struct ListCommon *hostList)
@@ -516,7 +516,7 @@ struct HcclRankRelationResV2 {
     u64 windowsIn = 0;
     u64 windowsOut = 0;
     u64 windowsExp = 0;
-    ListCommon nextTagRes = { 0 }; // HccltagRemoteResV2(根据tag区分)
+    ListCommon nextTagRes{}; // HccltagRemoteResV2(根据tag区分)
 };
 
 struct HccltagLocalResV2 {     // TAG专用,scratchmem，

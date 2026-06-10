@@ -23,7 +23,7 @@
 
 STATIC int RsGetNetcoCfg(unsigned int phyId, NetCoIpPortArg *netcoArg)
 {
-    char cfgVal[CFG_VAL_LEN] = {0};
+    char cfgVal[CFG_VAL_LEN] = {};
     bool nslbSupport = false;
     int ret = 0;
 
@@ -50,7 +50,7 @@ STATIC int RsGetNetcoCfg(unsigned int phyId, NetCoIpPortArg *netcoArg)
 
 STATIC int RsNetcoInitArg(unsigned int phyId, NetCoIpPortArg *netcoArg)
 {
-    struct IfaddrInfo ifaddrInfos = {0};
+    struct IfaddrInfo ifaddrInfos = {};
     unsigned int gwAddr = 0;
     unsigned int num = 1;
     int ret = 0;
@@ -74,7 +74,7 @@ STATIC int RsNetcoInitArg(unsigned int phyId, NetCoIpPortArg *netcoArg)
 
 STATIC int RsNslbNetcoInit(unsigned int phyId, struct RsNslbCb *nslbCb)
 {
-    NetCoIpPortArg netcoArg = {0};
+    NetCoIpPortArg netcoArg = {};
     struct rs_cb *rsCb = NULL;
     void *netcoCb = NULL;
     int ret = 0;

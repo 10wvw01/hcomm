@@ -90,7 +90,7 @@ void BkfSuberDispAppSub(BkfSuber *suber)
 {
     BkfDisp *disp = suber->env.disp;
     BkfSuberDispAppSubCtx *lastCtx = VOS_NULL;
-    BkfSuberDispAppSubCtx curCtx = {0};
+    BkfSuberDispAppSubCtx curCtx = {};
     BkfSuberAppSub *appSub = VOS_NULL;
 
     lastCtx = BKF_DISP_GET_LAST_CTX(disp, VOS_NULL);
@@ -104,7 +104,7 @@ void BkfSuberDispAppSub(BkfSuber *suber)
 
     if (appSub != VOS_NULL) {
         curCtx.appSubCnt++;
-        uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
+        uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {};
         BKF_DISP_PRINTF(disp, "==========\n");
         BKF_DISP_PRINTF(disp, "No.%u\n", curCtx.appSubCnt);
         BKF_DISP_PRINTF(disp, "SliceKey: %s\n",

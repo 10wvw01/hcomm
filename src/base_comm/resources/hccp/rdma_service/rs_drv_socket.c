@@ -62,7 +62,7 @@ bool RsCompareIpAddr(struct RsIpAddrInfo *a, struct RsIpAddrInfo *b)
 
 int RsGetIpv6ScopeId(struct in6_addr localIp)
 {
-    struct in6_addr ipv6Addr = {0};
+    struct in6_addr ipv6Addr = {};
     struct ifaddrs *ifaddr = NULL;
     struct ifaddrs *ifa = NULL;
     int scopeId = 0;
@@ -143,8 +143,8 @@ enum RsHardwareType RsGetDeviceType(unsigned int phyId)
 
 int RsCheckDstInterface(unsigned int phyId, const char *ifaName, enum RsHardwareType type, bool isAll)
 {
-    char dstIfaBondName[RS_INTERFACE_BOND_LEN + 1] = {0};
-    char dstIfaName[RS_INTERFACE_LEN + 1] = {0};
+    char dstIfaBondName[RS_INTERFACE_BOND_LEN + 1] = {};
+    char dstIfaName[RS_INTERFACE_LEN + 1] = {};
     int ret, bondRet;
 
     if (isAll) {
@@ -294,7 +294,7 @@ out:
 
 int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *clientIp, uint16_t port)
 {
-    union RsSocketaddr clientAddr = { 0 };
+    union RsSocketaddr clientAddr = {};
     socklen_t clientAddrLen = 0;
     uint16_t clientPort = 0;
     int errNo;
@@ -302,13 +302,13 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
 
     hccp_info("IP(%s) port %d family %d fd:%d begin", serverIp->readAddr, port, clientIp->family, fd);
     if (clientIp->family == AF_INET) {
-        struct sockaddr_in addr = {0};
+        struct sockaddr_in addr = {};
         addr.sin_family = clientIp->family;
         addr.sin_port = htons(port);
         addr.sin_addr = serverIp->binAddr.addr;
         ret = connect(fd, &addr, sizeof(addr));
     } else {
-        struct sockaddr_in6 addr = {0};
+        struct sockaddr_in6 addr = {};
         addr.sin6_family = clientIp->family;
         addr.sin6_port = htons(port);
         addr.sin6_addr = serverIp->binAddr.addr6;
@@ -734,7 +734,7 @@ int RsFindWhiteList(struct RsConnCb *connCb, struct RsIpAddrInfo *serverIp,
 void RsSocketGetBindByChip(unsigned int chipId, bool *bindIp)
 {
 #define CHIP_NAME_910_93 "910_93"
-    halChipInfo chipInfo = { 0 };
+    halChipInfo chipInfo = {};
     int64_t deviceInfo = 0;
     unsigned int logicId;
     int ret;

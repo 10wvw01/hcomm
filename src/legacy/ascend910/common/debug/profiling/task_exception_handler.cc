@@ -685,7 +685,7 @@ void TaskExceptionHandler::TimeStruct2Str(struct timeval &tv, std::string &opDat
     char timeStr[length] = { 0 };
     std::string timeStamp;
     const time_t sec =  tv.tv_sec;
-    struct tm nowTime = {0};
+    struct tm nowTime = {};
     const struct tm *tmp = localtime_r(&sec, &nowTime);
     if (tmp == nullptr) {
         return;

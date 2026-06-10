@@ -245,7 +245,7 @@ STATIC uint32_t BkfDcTupleLimitOnSysLogCode(BkfDc *dc, uint16_t *tableTypeId, in
 }
 uint32_t BkfDcTupleLimitInit(BkfDc *dc)
 {
-    BkfSysLogTypeVTbl vTbl = { 0 };
+    BkfSysLogTypeVTbl vTbl = {};
 
     vTbl.name = dc->name;
     vTbl.cookie = dc;

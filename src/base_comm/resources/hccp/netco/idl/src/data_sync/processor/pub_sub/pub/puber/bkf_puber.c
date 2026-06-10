@@ -203,7 +203,7 @@ STATIC uint32_t BkfPuberSetUnsetUrlChkArg(BkfPuber *puber, BkfUrl *url, BOOL isS
         return BKF_ERR;
     }
 
-    uint8_t buf[BKF_LOG_LEN] = { 0 };
+    uint8_t buf[BKF_LOG_LEN] = {};
     BKF_LOG_DEBUG(BKF_LOG_HND, "puber(%#x, %s), url(%s), isSet(%u)\n", BKF_MASK_ADDR(puber), puber->name,
                   BkfUrlGetStr(url, buf, sizeof(buf)), isSet);
     return BKF_OK;
