@@ -357,7 +357,7 @@ void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     // 展开下发WQE前, 按需设置cache context
     UbConnLite* ubConnLitePtr = nullptr;
     bool needCacheTask = false;
-    CHK_RET(PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn));
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
 
     // 展开下发WQE
     auto rmtBuffSliceLite = GetRmtNotifySliceLite(index);
@@ -365,7 +365,7 @@ void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
                             cfg, stream, connOut);
 
     // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    CHK_RET(PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream));
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
 
     // 构建rts 的 sqe
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
@@ -498,7 +498,7 @@ void UbTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, cons
     // 展开下发WQE前, 按需设置cache context
     UbConnLite* ubConnLitePtr = nullptr;
     bool needCacheTask = false;
-    CHK_RET(PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn));
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
 
     // 展开下发WQE
     auto locRmaBufSlicelite = GetRmaBufSlicelite(loc);
@@ -506,8 +506,8 @@ void UbTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, cons
     conn->Read(locRmaBufSlicelite, rmtRmaBufSlicelite, cfg, stream, connOut);
 
     // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    CHK_RET(PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream));
-
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
+    
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
     ProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
@@ -527,7 +527,7 @@ void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, con
     // 展开下发WQE前, 按需设置cache context
     UbConnLite* ubConnLitePtr = nullptr;
     bool needCacheTask = false;
-    CHK_RET(PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn));
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
 
     // 展开下发WQE
     auto locRmaBufSlicelite = GetRmaBufSlicelite(loc);
@@ -535,7 +535,7 @@ void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, con
     conn->Write(locRmaBufSlicelite, rmtRmaBufSlicelite, cfg, stream, connOut);
 
     // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    CHK_RET(PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream));
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
 
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
@@ -557,7 +557,7 @@ void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt
     // 展开下发WQE前, 按需设置cache context
     UbConnLite* ubConnLitePtr = nullptr;
     bool needCacheTask = false;
-    CHK_RET(PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn));
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
 
     // 展开下发WQE
     auto locRmaBufSlicelite = GetRmaBufSlicelite(loc);
@@ -565,7 +565,7 @@ void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt
     conn->ReadReduce(reduceIn, locRmaBufSlicelite, rmtRmaBufSlicelite, stream, cfg, connOut);
 
     // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    CHK_RET(PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream));
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
 
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
@@ -587,7 +587,7 @@ void UbTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rm
     // 展开下发WQE前, 按需设置cache context
     UbConnLite* ubConnLitePtr = nullptr;
     bool needCacheTask = false;
-    CHK_RET(PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn));
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
 
     // 展开下发WQE
     auto locRmaBufSlicelite = GetRmaBufSlicelite(loc);
@@ -596,7 +596,7 @@ void UbTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rm
                             rmtRmaBufSlicelite, cfg, connOut);
 
     // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    CHK_RET(PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream));
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
 
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
@@ -848,7 +848,7 @@ void UbTransportLiteImpl::BatchTransferAll(const std::vector<RmaBufferLite> &loc
     // 展开下发WQE前, 按需设置cache context
     UbConnLite* ubConnLitePtr = nullptr;
     bool needCacheTask = false;
-    CHK_RET(PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn));
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
 
     // 批量展开下发WQE
     u32 insNum = loc.size();
@@ -889,7 +889,7 @@ void UbTransportLiteImpl::BatchTransferAll(const std::vector<RmaBufferLite> &loc
     }
 
     // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    CHK_RET(PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream));
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
 
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi); // 约束使用一批wqe的个数不会导致反压
 
@@ -910,7 +910,7 @@ void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer
     // 展开下发WQE前, 按需设置cache context
     UbConnLite* ubConnLitePtr = nullptr;
     bool needCacheTask = false;
-    CHK_RET(PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn));
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
 
     // 展开下发WQE
     auto locRmaBufSlicelite = GetRmaBufSlicelite(loc);
@@ -920,7 +920,7 @@ void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer
                                 rmtNotifySliceLite, stream, notifyData);
 
     // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    CHK_RET(PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream));
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
 
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
@@ -963,7 +963,7 @@ void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const 
     // 展开下发WQE前, 按需设置cache context
     UbConnLite* ubConnLitePtr = nullptr;
     bool needCacheTask = false;
-    CHK_RET(PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn));
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
 
     // 展开下发WQE
     auto locRmaBufSlicelite = GetRmaBufSlicelite(loc);
@@ -974,7 +974,7 @@ void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const 
                                       notifyData);
 
     // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    CHK_RET(PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream));
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
 
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
@@ -1016,13 +1016,13 @@ void UbTransportLiteImpl::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, 
     // 展开下发WQE前, 按需设置cache context
     UbConnLite* ubConnLitePtr = nullptr;
     bool needCacheTask = false;
-    CHK_RET(PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn));
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
 
     // 展开下发WQE
     conn->BatchOneSidedRead(loc, rmt, cfg, stream, connOut);
 
     // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    CHK_RET(PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream));
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
 
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 }
@@ -1039,13 +1039,13 @@ void UbTransportLiteImpl::BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc,
     // 展开下发WQE前, 按需设置cache context
     UbConnLite* ubConnLitePtr = nullptr;
     bool needCacheTask = false;
-    CHK_RET(PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn));
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
 
     // 展开下发WQE
     conn->BatchOneSidedWrite(loc, rmt, cfg, stream, connOut);
 
     // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    CHK_RET(PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream));
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
 
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 }
