@@ -208,6 +208,9 @@ private:
     void SyncCommitTpAttr(const RaUbGetTpInfoParam &param, const RequestCtx &reqCtx) const;
     HcclResult SelectTpAndContinueAsync(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
         ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
+    /// Mapping 完成后：RTP/UBOE/CTP 均不 SetTpAttr；TP/UBOE 先 GetTpAttr 取 timeout。
+    HcclResult FinishGetTpInfoAfterTpSelected(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
+        ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
     /// WAIT_LIST 完成：拉 linkAttr 或走缓存，再 Mapping/Commit。
     HcclResult AdvanceFromWaitList(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
         ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);

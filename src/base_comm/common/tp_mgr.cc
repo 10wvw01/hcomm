@@ -27,6 +27,8 @@
 #include "exception_util.h"
 #include "orion_adapter_hccp.h"
 #include "rdma_handle_manager.h"
+#include "adapter_rts.h"
+#include "ccu_res_specs.h"
 #include "env_config/env_config.h"
 
 namespace hcomm {
@@ -67,10 +69,39 @@ static uint32_t BuildBootstrapAttrBitmap(TpProtocol tpProtocol)
     return bitmap;
 }
 
-/// RTP/UBOE 需在 selectedTp 上 SetTpAttr；CTP 跳过 Commit。
+/// GetTpInfo 不 SetTpAttr；RTP/UBOE/CTP 均跳过 Commit。
 static bool NeedsCommitPhase(TpProtocol tpProtocol)
 {
+    (void)tpProtocol;
+    return false;
+}
+
+static bool NeedsBootstrapGetTpAttr(TpProtocol tpProtocol)
+{
     return tpProtocol == TpProtocol::RTP || tpProtocol == TpProtocol::UBOE;
+}
+
+static constexpr uint32_t kFixedMappedSl = 2U;
+
+static void LogMainboardIdForGetTpInfo(uint32_t devPhyId, const char *stage, const std::string &paramDesc)
+{
+    u32 devLogicId = 0U;
+    HcclMainboardId mainboardId = HcclMainboardId::MAINBOARD_OTHERS;
+    HcclResult logicRet = hrtGetDeviceIndexByPhyId(devPhyId, devLogicId);
+    HcclResult boardRet = HcclResult::HCCL_SUCCESS;
+    if (logicRet == HcclResult::HCCL_SUCCESS) {
+        boardRet = CcuGetMainboardId(devLogicId, mainboardId);
+    }
+    HCCL_INFO("[TpMgr][GetTpInfo][%s] devPhyId[%u] devLogicId[%u] CcuGetMainboardId ret[%d] mainboardId[%s] "
+              "param[%s].",
+        stage, devPhyId, devLogicId, static_cast<int>(boardRet), mainboardId.Describe().c_str(), paramDesc.c_str());
+}
+
+static void ApplyFixedTpMapping(const struct HccpTpInfo *baseInfoPtr, TpMgr::RequestCtx &reqCtx)
+{
+    reqCtx.tpListIndex = 0U;
+    reqCtx.mappedSl = kFixedMappedSl;
+    reqCtx.selectedTpHandle = baseInfoPtr[0].tpHandle;
 }
 
 /// 由本端 CommAddr 解析 RDMA ctx，供 Ra*Async 使用。
@@ -347,9 +378,16 @@ HcclResult TpMgr::AdvanceFromWaitList(const GetTpInfoParam &param, RequestCtx &r
     HCCL_INFO("[TpMgr][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
         devPhyId_, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
 
+    if (!NeedsBootstrapGetTpAttr(param.tpProtocol)) {
+        ApplyFixedTpMapping(list, reqCtx);
+        HCCL_INFO("[TpMgr][GetTpInfo] CTP skip GetTpAttr, use first tp SL%u tpHandle[%llu] param[%s].",
+            kFixedMappedSl, static_cast<unsigned long long>(reqCtx.selectedTpHandle), param.Describe().c_str());
+        return FinishGetTpInfoAfterTpSelected(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
+    }
+
     if (TryGetLinkAttrCache(param, reqCtx.linkTpAttr)) {
         HCCL_INFO("[TpMgr][GetTpInfo] linkAttr cache hit, skip bootstrap get, param[%s].", param.Describe().c_str());
-        return RunMappingAndContinue(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
+        return AdvanceFromWaitAttr(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
     }
 
     CHK_RET(StartBootstrapLinkAttr(param, reqCtx));
@@ -364,10 +402,15 @@ HcclResult TpMgr::AdvanceFromWaitAttr(const GetTpInfoParam &param, RequestCtx &r
     const ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo)
 {
     PutLinkAttrCache(param, reqCtx.linkTpAttr);
-    const uint16_t slMask = TpQos::ReadSlMask(reqCtx.linkTpAttr);
-    HCCL_INFO("[TpMgr][GetTpInfo] bootstrap attr ok, slMask[0x%04x] slBitmap[0x%x] param[%s].",
-        static_cast<unsigned>(slMask), static_cast<unsigned>(reqCtx.linkTpAttr.slBitmap), param.Describe().c_str());
-    return RunMappingAndContinue(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
+    HCCL_INFO("[TpMgr][GetTpInfo] bootstrap attr ok, at[%u] retryTimesInit[%u] slBitmap[0x%x] param[%s].",
+        static_cast<unsigned>(reqCtx.linkTpAttr.at), static_cast<unsigned>(reqCtx.linkTpAttr.retryTimesInit),
+        static_cast<unsigned>(reqCtx.linkTpAttr.slBitmap), param.Describe().c_str());
+
+    const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+    ApplyFixedTpMapping(list, reqCtx);
+    HCCL_INFO("[TpMgr][GetTpInfo] use first tp SL%u tpHandle[%llu] param[%s].",
+        kFixedMappedSl, static_cast<unsigned long long>(reqCtx.selectedTpHandle), param.Describe().c_str());
+    return FinishGetTpInfoAfterTpSelected(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
 }
 
 /// WAIT_COMMIT 阶段收尾：SetTpAttr 完成后 Finalize。
@@ -377,7 +420,24 @@ HcclResult TpMgr::AdvanceFromWaitCommit(const GetTpInfoParam &param, RequestCtx 
     return FinalizeGetTpInfo(std::move(reqCtx), param, qosMap, it, reqCtxLock, tpInfo);
 }
 
-/// TpQos::Map 选 selectedTp；CTP 结束，RTP/UBOE 进入 Commit。
+/// Mapping 完成后 Commit 或 Finalize。
+HcclResult TpMgr::FinishGetTpInfoAfterTpSelected(const GetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
+    const ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo)
+{
+    if (!NeedsCommitPhase(param.tpProtocol)) {
+        return FinalizeGetTpInfo(std::move(reqCtx), param, qosMap, it, reqCtxLock, tpInfo);
+    }
+
+    CHK_RET(StartCommitTpAttr(param, reqCtx));
+    reqCtx.phase = ReqPhase::WAIT_COMMIT;
+    HCCL_INFO("[TpMgr][GetTpInfo] RaSetTpAttrAsync commit submitted, reqHandle[%llu] tpHandle[%llu] sl[%u] "
+              "protocol[%d] param[%s].",
+        static_cast<unsigned long long>(reqCtx.handle), reqCtx.selectedTpHandle,
+        static_cast<unsigned>(reqCtx.mappedSl & 0xFU), static_cast<int>(param.tpProtocol), param.Describe().c_str());
+    return HcclResult::HCCL_E_AGAIN;
+}
+
+/// TpQos::Map 选 selectedTp；CTP/标卡 结束，其余 RTP/UBOE 进入 Commit。
 HcclResult TpMgr::RunMappingAndContinue(const GetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
     const ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo)
 {
@@ -416,17 +476,7 @@ HcclResult TpMgr::RunMappingAndContinue(const GetTpInfoParam &param, RequestCtx 
         tpListIndex, reqCtx.selectedTpHandle, static_cast<unsigned>(mappedSl & 0xFU), param.qos & 0xFFU,
         param.Describe().c_str());
 
-    if (!NeedsCommitPhase(param.tpProtocol)) {
-        return FinalizeGetTpInfo(std::move(reqCtx), param, qosMap, it, reqCtxLock, tpInfo);
-    }
-
-    CHK_RET(StartCommitTpAttr(param, reqCtx));
-    reqCtx.phase = ReqPhase::WAIT_COMMIT;
-    HCCL_INFO("[TpMgr][GetTpInfo] RaSetTpAttrAsync commit submitted, reqHandle[%llu] tpHandle[%llu] sl[%u] "
-              "protocol[%d] param[%s].",
-        static_cast<unsigned long long>(reqCtx.handle), reqCtx.selectedTpHandle,
-        static_cast<unsigned>(mappedSl & 0xFU), static_cast<int>(param.tpProtocol), param.Describe().c_str());
-    return HcclResult::HCCL_E_AGAIN;
+    return FinishGetTpInfoAfterTpSelected(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
 }
 
 /// 全部异步阶段完成：写缓存、填充 tpInfo，返回 SUCCESS。
@@ -437,7 +487,7 @@ HcclResult TpMgr::FinalizeGetTpInfo(RequestCtx reqCtx, const GetTpInfoParam &par
     tmpTpInfo.tpHandle = reqCtx.selectedTpHandle;
     tmpTpInfo.mappedJettyPriority = reqCtx.mappedSl & 0xFU;
     tmpTpInfo.hasMappedJettyPriority = true;
-    if (param.tpProtocol != TpProtocol::CTP) {
+    if (NeedsBootstrapGetTpAttr(param.tpProtocol)) {
         tmpTpInfo.at = reqCtx.linkTpAttr.at;
         tmpTpInfo.retryTimesInit = reqCtx.linkTpAttr.retryTimesInit;
         tmpTpInfo.hasLinkAtRetry = true;
@@ -462,7 +512,7 @@ HcclResult TpMgr::FinalizeGetTpInfo(RequestCtx reqCtx, const GetTpInfoParam &par
         tpInfo = rmtMap[qosKey].tpInfo;
     }
 
-    {
+    if (reqCtx.linkTpAttr.slBitmap != 0U) {
         std::lock_guard<std::mutex> attrLock(tpAttrCtxMutex_);
         tpAttrCtxMap_[reqCtx.selectedTpHandle] = TpAttrCtx{TpAttrInfo(reqCtx.linkTpAttr), 1U};
     }
@@ -523,6 +573,7 @@ HcclResult TpMgr::RunAsyncGetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo)
 HcclResult TpMgr::GetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo)
 {
     CHK_RET(CheckTpProtocol(param.tpProtocol));
+    LogMainboardIdForGetTpInfo(devPhyId_, "async", param.Describe());
     if (FindAndGetTpInfo(param, tpInfo) == HcclResult::HCCL_SUCCESS) {
         return HcclResult::HCCL_SUCCESS;
     }

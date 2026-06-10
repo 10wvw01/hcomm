@@ -223,7 +223,10 @@ private:
     /// WAIT_COMMIT 完成：Finalize。
     HcclResult AdvanceFromWaitCommit(const GetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
         ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
-    /// 同步 QoS Mapping，CTP 直接完成，RTP/UBOE 提交 SetTpAttr Commit。
+    /// Mapping 完成后 Commit 或 Finalize（GetTpInfo 固定 TP/SL，不 SetTpAttr）。
+    HcclResult FinishGetTpInfoAfterTpSelected(const GetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
+        ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
+    /// 同步 QoS Mapping 后 Commit 或 Finalize。
     HcclResult RunMappingAndContinue(const GetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
         ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
     /// 写入 tpInfoCache/tpAttrCache，清理 reqCtx，返回 SUCCESS。
