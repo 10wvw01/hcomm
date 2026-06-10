@@ -45,6 +45,8 @@ static constexpr QosKey QosMapKey(uint32_t qos) noexcept
     return static_cast<QosKey>(qos & 0xFFU);
 }
 
+// MAINBOARD_PCIE_STD（PCIE 标卡）：跳过 GetTpAttr/SL 策略，固定使用 TP 列表首个 TP；
+// jetty priority（SL）取 2，为标卡 UB 互通方案约定档位，与现网标卡环境对齐。
 static constexpr uint32_t kPcieStdMappedSl = 2U;
 
 static bool IsPcieStdMainboard(uint32_t devLogicId)

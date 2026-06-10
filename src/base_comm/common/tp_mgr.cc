@@ -41,19 +41,19 @@ static constexpr QosKey QosMapKey(uint32_t qos) noexcept
     return static_cast<QosKey>(qos & 0xFFU);
 }
 
+// MAINBOARD_PCIE_STD（PCIE 标卡）：跳过 GetTpAttr/SL 策略，固定使用 TP 列表首个 TP；
+// jetty priority（SL）取 2，为标卡 UB 互通方案约定档位，与现网标卡环境对齐。
 static constexpr uint32_t kPcieStdMappedSl = 2U;
 
-static bool IsPcieStdMainboardByPhyId(uint32_t devPhyId)
+static HcclResult IsPcieStdMainboardByPhyId(uint32_t devPhyId, bool &isPcieStd)
 {
+    isPcieStd = false;
     u32 devLogicId = 0U;
-    if (hrtGetDeviceIndexByPhyId(devPhyId, devLogicId) != HcclResult::HCCL_SUCCESS) {
-        return false;
-    }
+    CHK_RET(hrtGetDeviceIndexByPhyId(devPhyId, devLogicId));
     Hccl::HcclMainboardId mainboardId = Hccl::HcclMainboardId::MAINBOARD_OTHERS;
-    if (Hccl::HrtGetMainboardId(devLogicId, mainboardId) != HcclResult::HCCL_SUCCESS) {
-        return false;
-    }
-    return mainboardId == Hccl::HcclMainboardId::MAINBOARD_PCIE_STD;
+    CHK_RET(Hccl::HrtGetMainboardId(devLogicId, mainboardId));
+    isPcieStd = (mainboardId == Hccl::HcclMainboardId::MAINBOARD_PCIE_STD);
+    return HcclResult::HCCL_SUCCESS;
 }
 
 struct TpInfoAddrKey {
@@ -495,7 +495,9 @@ HcclResult TpMgr::AdvanceGetTpInfoWaitList(const GetTpInfoParam &param, RequestC
         HCCL_WARNING("[TpMgr][%s] failed to find tp info, tpInfoNum is 0, param[%s].", __func__, param.Describe().c_str());
         return HcclResult::HCCL_E_NOT_FOUND;
     }
-    if (IsPcieStdMainboardByPhyId(devPhyId_)) {
+    bool isPcieStd = false;
+    CHK_RET(IsPcieStdMainboardByPhyId(devPhyId_, isPcieStd));
+    if (isPcieStd) {
         const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
         HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip GetTpAttr, devPhyId[%u] tpInfoNum[%u] mappedSl[%u] "
                   "tpHandle[%llu] param[%s].",
@@ -869,14 +871,16 @@ HcclResult TpMgr::BuildTpInfoAndCommitQosAttr(const GetTpInfoParam &param, const
     tmpTpInfo.mappedJettyPriority = mappedSl & 0xFU;
     tmpTpInfo.hasMappedJettyPriority = true;
 
-    if (IsPcieStdMainboardByPhyId(devPhyId_)) {
+    bool isPcieStd = false;
+    CHK_RET(IsPcieStdMainboardByPhyId(devPhyId_, isPcieStd));
+    if (isPcieStd) {
         HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu] "
                   "param[%s].",
             __func__, devPhyId_, param.tpProtocol.Describe().c_str(), tmpTpInfo.tpHandle, param.Describe().c_str());
     } else if (param.tpProtocol == TpProtocol::RTP || param.tpProtocol == TpProtocol::UBOE) {
         CHK_RET(CommitMappedSlToTpAttr(devPhyId_, param.locAddr, tmpTpInfo.tpHandle, mappedSl));
     }
-    if (!IsPcieStdMainboardByPhyId(devPhyId_) && param.tpProtocol == TpProtocol::UBOE &&
+    if (!isPcieStd && param.tpProtocol == TpProtocol::UBOE &&
         reqCtx.tpAttr.dscpConfigMode == 0) {
         const uint8_t dscpBefore = static_cast<uint8_t>(reqCtx.tpAttr.dscp & 0x3FU);
         const uint8_t requestQos = static_cast<uint8_t>(param.qos & 0xFFU);
@@ -922,7 +926,9 @@ HcclResult TpMgr::HandleCompletedRequest(RequestCtx reqCtx, const GetTpInfoParam
     }
 
     const struct HccpTpInfo *baseInfoPtr = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
-    if (IsPcieStdMainboardByPhyId(devPhyId_)) {
+    bool isPcieStd = false;
+    CHK_RET(IsPcieStdMainboardByPhyId(devPhyId_, isPcieStd));
+    if (isPcieStd) {
         TpInfo tmpTpInfo{};
         tmpTpInfo.tpHandle = baseInfoPtr[0].tpHandle;
         tmpTpInfo.mappedJettyPriority = kPcieStdMappedSl;
