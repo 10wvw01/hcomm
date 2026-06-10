@@ -48,20 +48,6 @@ struct CommMemInfo {
     char memTag[HCOMM_RES_TAG_MAX_LEN] = {0};
 };
 
-/**
- * @brief 通信设备Endpoint监听配置结构体
- */
-#ifndef HCOMM_ENDPOINT_LISTEN_CONFIG_DEFINED
-#define HCOMM_ENDPOINT_LISTEN_CONFIG_DEFINED
-typedef struct {
-    union {
-        uint8_t raws[24]; ///< 通用数据区，用于未来扩展，如backlog, timeout等
-        struct {
-        };
-    };
-} HcommEndpointListenConfig;
-#endif
-
 HcommResult HcommResMgrInit();
 
 HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint);
