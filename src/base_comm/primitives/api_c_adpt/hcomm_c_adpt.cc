@@ -768,6 +768,8 @@ HcommResult HcommChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *noti
 HcommResult HcommChannelDestroy(const ChannelHandle *channels, uint32_t channelNum)
 {
     CHK_PTR_NULL(channels);
+    CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]",
+        __func__, channelNum), HCCL_E_PARA);
     std::vector<ChannelHandle> builtinChannels;
     builtinChannels.reserve(channelNum);
     for (uint32_t idx = 0; idx < channelNum; ++idx) {
