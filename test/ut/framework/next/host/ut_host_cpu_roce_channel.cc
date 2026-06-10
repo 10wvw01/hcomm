@@ -3,6 +3,8 @@
 #include <mockcpp/mockcpp.hpp>
 #include <vector>
 #include <iostream>
+#include <cstdio>
+#include "adapter_error_manager_pub.h"
 #include "host_socket_handle_manager.h"
 #include "cpu_roce_endpoint.h"
 #include "buffer/local_rdma_rma_buffer.h"
@@ -22,6 +24,22 @@
 
 #define private public
 using namespace hcomm;
+
+void stub_RptInputErr_print(std::string error_code, std::vector<std::string> key,
+    std::vector<std::string> value)
+{
+    if (error_code == "EI0013") {
+        fprintf(stderr, "Execution_Error_ROCE_CQE(EI0013): An error CQE occurred during operator execution. "
+            "Local information: server %s, device ID %s, device IP %s. "
+            "Peer information: server %s, device ID %s, device IP %s.\n",
+            "0", "0", "1.0.0.0",
+            "1", "1", "2.0.0.0");
+        fprintf(stderr, "        Possible cause: The RDMA data transfer fails due to a hardware fault or link error.\n"
+            "        Solution: 1. Check whether the network devices between the two ends are abnormal.\n"
+            "2. Check whether the peer process exits first. If yes, check the cause of the process exit.\n");
+    }
+    fflush(stderr);
+}
 
 // ==================== Hybrid Mode Stub Functions ====================
 static bool RecvWithWrongMagicStub(Hccl::Socket *socket, void *buf, uint32_t size)
@@ -159,22 +177,15 @@ protected:
         MOCKER_CPP(&HostRdmaConnection::ParseRmtExchangeDto).stubs().will(returnValue(HCCL_SUCCESS));
     }
     std::vector<Hccl::QpInfo> SetupValidQpInfos(uint32_t count = 1) {
-        static std::vector<std::unique_ptr<ibv_qp>> qps;
-        static std::vector<std::unique_ptr<ibv_cq>> cqs;
-        qps.clear();
-        cqs.clear();
-        qps.resize(count);
-        cqs.resize(count);
-
         std::vector<Hccl::QpInfo> qpInfos(count);
         for (uint32_t i = 0; i < count; i++) {
-            qps[i] = std::make_unique<ibv_qp>();
-            cqs[i] = std::make_unique<ibv_cq>();
-            qps[i]->state = IBV_QPS_RTS;
-            qps[i]->qp_num = 12345 + i;
-            qpInfos[i].qp = qps[i].get();
-            qpInfos[i].sendCq = cqs[i].get();
-            qpInfos[i].recvCq = cqs[i].get();
+            static ibv_qp qp;
+            static ibv_cq cqi;
+            qp.state = IBV_QPS_RTS;
+            qp.qp_num = 12345 + i;
+            qpInfos[i].qp = &qp;
+            qpInfos[i].sendCq = &cqi;
+            qpInfos[i].recvCq = &cqi;
             qpInfos[i].context = nullptr;
         }
         return qpInfos;
@@ -514,7 +525,7 @@ TEST_F(HostCpuRoceChannelTest, Ut_When_ModifyQp_Failed_Expect_FAILED)
     EXPECT_EQ(status, ChannelStatus::FAILED);
 }
 
-TEST_F(HostCpuRoceChannelTest, Ut_GetRemoteMem_When_NullParam_Expect_HCCL_E_PTR)
+TEST_F(HostCpuRoceChannelTest, Ut_GetRemoteMems_When_NullParam_Expect_HCCL_E_PARA)
 {
     DevType devType = DevType::DEV_TYPE_950;
     MOCKER(hrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
@@ -525,18 +536,18 @@ TEST_F(HostCpuRoceChannelTest, Ut_GetRemoteMem_When_NullParam_Expect_HCCL_E_PTR)
     auto impl_ = std::make_unique<hcomm::HostCpuRoceChannel>(endpointHandle, channelDesc);
     // Init
     EXPECT_EQ(impl_->Init(), HCCL_SUCCESS);
-    // GetRemoteMem
-    HcclMem *remoteMem;
+    // GetRemoteMems
+    CommMem *remoteMem;
     uint32_t memNum{11119999};
-    char *memTagsArray[10];
-    HcclResult ret = impl_->GetRemoteMem(&remoteMem, &memNum, memTagsArray);
+    char **memInfosArray = nullptr;
+    HcclResult ret = impl_->GetRemoteMems(&memNum, &remoteMem, &memInfosArray);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(memNum, 0);
-    ret = impl_->GetRemoteMem(&remoteMem, (uint32_t *)nullptr, memTagsArray);
-    EXPECT_EQ(ret, HCCL_E_PTR);
+    ret = impl_->GetRemoteMems((uint32_t *)nullptr, &remoteMem, &memInfosArray);
+    EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
-TEST_F(HostCpuRoceChannelTest, Ut_GetRemoteMem_When_RemoteMemExists_Expect_Success)
+TEST_F(HostCpuRoceChannelTest, Ut_GetRemoteMems_When_RemoteMemExists_Expect_Success)
 {
     DevType devType = DevType::DEV_TYPE_950;
     MOCKER(hrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
@@ -554,13 +565,14 @@ TEST_F(HostCpuRoceChannelTest, Ut_GetRemoteMem_When_RemoteMemExists_Expect_Succe
     Hccl::ExchangeRdmaBufferDto rmtBufDto2(0x3000000, 2048, 1000,"tag2");
     auto rmtBuf2 = std::make_unique<Hccl::RemoteRdmaRmaBuffer>(rdmaHandle, rmtBufDto2);
     impl_->rmtRmaBuffers_.emplace_back(std::move(rmtBuf2));
-    // GetRemoteMem
-    uint32_t memNum = 0;  // 接收内存块数量
-    std::vector<HcclMem *> remoteMemList(5);
-    std::vector<char *> memTags(5);
-    HcclResult ret = impl_->GetRemoteMem(remoteMemList.data(), &memNum, memTags.data());
+    // GetRemoteMems
+    uint32_t memNum = 0;
+    CommMem *remoteMem = nullptr;
+    char **memInfos = nullptr;
+    HcclResult ret = impl_->GetRemoteMems(&memNum, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(memNum, 2);
+    ASSERT_NE(remoteMem, nullptr);
 }
 
 TEST_F(HostCpuRoceChannelTest, Ut_When_Rdma_Conn_Failed_Expect_ERROR)
@@ -1993,6 +2005,10 @@ TEST_F(HostCpuRoceChannelTest, Ut_ReportWcStatusError_When_Normal_Expect_HCCL_E_
     impl_->localDpuNotifyIds_ = {0};
     impl_->remoteDpuNotifyIds_ = {0};
 
+    MOCKER(RptInputErr)
+        .stubs()
+        .will(invoke(stub_RptInputErr_print));
+
     HcclResult ret = impl_->ReportWcStatusError(IBV_WC_WR_FLUSH_ERR);
     EXPECT_EQ(ret, HCCL_E_NETWORK);
     GlobalMockObject::verify();
@@ -2004,6 +2020,10 @@ TEST_F(HostCpuRoceChannelTest, Ut_ReportWcStatusError_When_VariousStatuses_Expec
     auto impl_ = CreateInitAndConnect();
     impl_->localDpuNotifyIds_ = {0};
     impl_->remoteDpuNotifyIds_ = {0};
+
+    MOCKER(RptInputErr)
+        .stubs()
+        .will(invoke(stub_RptInputErr_print));
 
     std::vector<enum ibv_wc_status> errorStatuses = {
         IBV_WC_WR_FLUSH_ERR,
@@ -2018,4 +2038,57 @@ TEST_F(HostCpuRoceChannelTest, Ut_ReportWcStatusError_When_VariousStatuses_Expec
         EXPECT_EQ(ret, HCCL_E_NETWORK);
     }
     GlobalMockObject::verify();
+}
+
+TEST_F(HostCpuRoceChannelTest, Ut_GetRemoteMems_When_OnlyCclBuffer_Expect_Success)
+{
+    SetupSuccessfulConnectionMocks();
+    auto impl_ = CreateInitAndConnect();
+
+    // Only cclBuffer at index 0
+    RdmaHandle rdmaHandle = reinterpret_cast<RdmaHandle>(0x1000000);
+    Hccl::ExchangeRdmaBufferDto cclBufDto(0x2000000, 4096, 100, "cclBuffer");
+    impl_->rmtRmaBuffers_.emplace_back(
+        std::make_unique<Hccl::RemoteRdmaRmaBuffer>(rdmaHandle, cclBufDto));
+
+    CommMem *remoteMem = nullptr;
+    char **memInfos = nullptr;
+    uint32_t memNum = 0;
+
+    HcclResult ret = impl_->GetRemoteMems(&memNum, &remoteMem, &memInfos);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(memNum, 1);
+}
+
+TEST_F(HostCpuRoceChannelTest, Ut_GetRemoteMems_When_UserBuffersExist_Expect_Success)
+{
+    SetupSuccessfulConnectionMocks();
+    auto impl_ = CreateInitAndConnect();
+
+    RdmaHandle rdmaHandle = reinterpret_cast<RdmaHandle>(0x1000000);
+    // cclBuffer at index 0
+    Hccl::ExchangeRdmaBufferDto cclBufDto(0x2000000, 4096, 100, "cclTag");
+    impl_->rmtRmaBuffers_.emplace_back(
+        std::make_unique<Hccl::RemoteRdmaRmaBuffer>(rdmaHandle, cclBufDto));
+    // user buffer 1 at index 1
+    Hccl::ExchangeRdmaBufferDto userDto1(0x3000000, 1024, 200, "userTag1");
+    auto userBuf1 = std::make_unique<Hccl::RemoteRdmaRmaBuffer>(rdmaHandle, userDto1);
+    userBuf1->memType = HCCL_MEM_TYPE_DEVICE;
+    impl_->rmtRmaBuffers_.emplace_back(std::move(userBuf1));
+    // user buffer 2 at index 2
+    Hccl::ExchangeRdmaBufferDto userDto2(0x4000000, 2048, 300, "userTag2");
+    auto userBuf2 = std::make_unique<Hccl::RemoteRdmaRmaBuffer>(rdmaHandle, userDto2);
+    userBuf2->memType = HCCL_MEM_TYPE_HOST;
+    impl_->rmtRmaBuffers_.emplace_back(std::move(userBuf2));
+
+    CommMem *remoteMem = nullptr;
+    char **memInfos = nullptr;
+    uint32_t memNum = 0;
+
+    HcclResult ret = impl_->GetRemoteMems(&memNum, &remoteMem, &memInfos);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(memNum, 3);
+
+    ASSERT_NE(remoteMem, nullptr);
+    ASSERT_NE(memInfos, nullptr);
 }

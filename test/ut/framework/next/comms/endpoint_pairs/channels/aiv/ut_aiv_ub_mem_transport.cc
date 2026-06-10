@@ -3,11 +3,25 @@
 #include "mockcpp/mokc.h"
 #include <mockcpp/mockcpp.hpp>
 #define private public
-#include "next/comms/endpoint_pairs/channels/aiv/aiv_ub_mem_transport.h"
+#include "channels/aiv/aiv_ub_mem_transport.h"
 #include "runtime_api_exception.h"
 #include "socket_exception.h"
 
 using namespace hcomm;
+
+static void StubSocketSendAsyncNoop(Hccl::Socket *self, const u8 *sendBuf, u32 size)
+{
+    (void)self;
+    (void)sendBuf;
+    (void)size;
+}
+
+static void StubSocketRecvAsyncNoop(Hccl::Socket *self, u8 *recvBuf, u32 size)
+{
+    (void)self;
+    (void)recvBuf;
+    (void)size;
+}
 
 class AivUbMemTransportTest : public testing::Test {
 protected:
@@ -44,8 +58,12 @@ TEST_F(AivUbMemTransportTest, St_GetStatus_When_SOCKET_OK_Expect_Success)
 
     aivTransport.baseStatus_ = Hccl::TransportStatus::SOCKET_OK;
     aivTransport.aivUbStatus_ = hcomm::AivUbMemTransport::AivUbMemTransportStatus::SOCKET_OK;
-    
+
     MOCKER_CPP(&AivUbMemTransport::RmtBufferUnpackProc).stubs();
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+        .stubs().with(any(), any()).will(invoke(StubSocketSendAsyncNoop));
+    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
+        .stubs().with(any(), any()).will(invoke(StubSocketRecvAsyncNoop));
 
     EXPECT_EQ(aivTransport.GetStatus(), Hccl::TransportStatus::SOCKET_OK);
     EXPECT_EQ(aivTransport.aivUbStatus_, hcomm::AivUbMemTransport::AivUbMemTransportStatus::SEND_DATA_SIZE);

@@ -9,7 +9,7 @@
  */
 
 #include "aiv_ub_mem_channel.h"
-#include "../../../endpoints/endpoint.h"
+#include "endpoint.h"
 #include "orion_adpt_utils.h"
 
 // #include "exception_handler.h"
@@ -29,7 +29,7 @@ HcclResult AivUbMemChannel::ParseInputParam()
 
 HcclResult AivUbMemChannel::BuildTransport()
 {
-    EXECEPTION_CATCH(transport_ = std::make_unique<AivUbMemTransport>(socket_, channelDesc_), return HCCL_E_PTR);
+    EXCEPTION_CATCH(transport_ = std::make_unique<AivUbMemTransport>(socket_, channelDesc_), return HCCL_E_PTR);
     CHK_PTR_NULL(transport_);
     CHK_RET(transport_->Init());
     return HCCL_SUCCESS;
@@ -54,14 +54,9 @@ HcclResult AivUbMemChannel::GetNotifyNum(uint32_t *notifyNum) const
     return HCCL_SUCCESS;
 }
 
-HcclResult AivUbMemChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
+HcclResult AivUbMemChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
-    return transport_->GetRemoteMem(remoteMem, memNum, memTags);
-}
-
-HcclResult AivUbMemChannel::GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum)
-{
-    return transport_->GetUserRemoteMem(remoteMem, memTag, memNum);
+    return transport_->GetRemoteMems(memNum, remoteMem, memInfos);
 }
 
 HcclResult AivUbMemChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum)

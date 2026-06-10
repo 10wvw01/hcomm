@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aicpu_ts_hccs_channel.h"
-#include "../../../endpoints/endpoint.h"
+#include "endpoint.h"
 #include "../../../endpoints/aicputs_hccs_endpoint.h"
 #include "../../../endpoints/net_dev/global_net_dev_manager.h"
 #include "channel_param.h"
@@ -178,8 +178,6 @@ void AicpuTsHccsChannel::SetTransportParam(hccl::TransportPara &para)
 {
     std::chrono::milliseconds kdefaultTimeout = std::chrono::seconds(GetExternalInputHcclLinkTimeOut());
     para.timeout = kdefaultTimeout;
-    para.transportResourceInfoAddr = nullptr;
-    para.transportResourceInfoSize = 0;
     para.virtualFlag = false;
 }
 
@@ -319,7 +317,7 @@ HcclResult AicpuTsHccsChannel::Init()
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsHccsChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
+HcclResult AicpuTsHccsChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
     remoteIpcRmaBufferVec_.clear();
     CHK_RET(localEpPtr_->GetRemoteIpcRmaBuffer(remoteIpcRmaBufferVec_));
@@ -407,7 +405,7 @@ HcclResult AicpuTsHccsChannel::Serialize(std::shared_ptr<hccl::DeviceMem> &out)
     // cal remote buf mem
     size_t remoteBufSize = hostChannelHccsRes.remoteBufSize * sizeof(HcclMemEx);
     outSize += remoteBufSize;
-    EXECEPTION_CATCH((out = std::make_shared<hccl::DeviceMem>(hccl::DeviceMem::alloc(outSize))),
+    EXCEPTION_CATCH((out = std::make_shared<hccl::DeviceMem>(hccl::DeviceMem::alloc(outSize))),
                             return HCCL_E_PTR);
 
     void *dstPtr = nullptr;

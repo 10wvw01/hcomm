@@ -20,7 +20,9 @@
 #include "./host/host_cpu_urma_channel.h"
 #include "./ccu/ccu_urma_channel.h"
 #include "./aiv/aiv_ub_mem_channel.h"
+#include "./aiv/aiv_urma_channel.h"
 #include "./aicpu/aicpu_ts_hccs_channel.h"
+#include "./aicpu/aicpu_ts_roce_channel_v2.h"
 
 namespace hcomm {
 std::unordered_map<ChannelHandle, ChannelHandle> channelD2HHandleMap_;
@@ -29,17 +31,19 @@ HcclResult Channel::CreateChannel(
     EndpointHandle endpointHandle, CommEngine engine, 
     HcommChannelDesc channelDesc, std::shared_ptr<Channel>& channelPtr)
 {
+    DevType deviceType = DevType::DEV_TYPE_COUNT;
+    CHK_RET(hrtGetDeviceType(deviceType));
     std::shared_ptr<Channel> uniqueChannelPtr;
     switch (engine) {
         case COMM_ENGINE_CPU:
             if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_ROCE) {
-                EXECEPTION_CATCH(uniqueChannelPtr = std::make_unique<HostCpuRoceChannel>(endpointHandle, channelDesc),
+                EXCEPTION_CATCH(uniqueChannelPtr = std::make_unique<HostCpuRoceChannel>(endpointHandle, channelDesc),
                     return HCCL_E_PARA);
                 break;
             }
             if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBC_CTP ||
                 channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBC_TP) {
-                EXECEPTION_CATCH(uniqueChannelPtr = std::make_unique<HostCpuUrmaChannel>(endpointHandle, channelDesc),
+                EXCEPTION_CATCH(uniqueChannelPtr = std::make_unique<HostCpuUrmaChannel>(endpointHandle, channelDesc),
                     return HCCL_E_PARA);
                 break;
             }
@@ -56,7 +60,11 @@ HcclResult Channel::CreateChannel(
             } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_PCIE) {
                 uniqueChannelPtr.reset(new (std::nothrow) AicpuTsP2pChannel(endpointHandle, channelDesc));
             } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_ROCE) {
-                uniqueChannelPtr = std::make_unique<AicpuTsRoceChannel>(endpointHandle, channelDesc);
+                if (deviceType == DevType::DEV_TYPE_950) {
+                    uniqueChannelPtr = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, engine);
+                } else {
+                    uniqueChannelPtr = std::make_unique<AicpuTsRoceChannel>(endpointHandle, channelDesc);
+                }
             } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBC_CTP ||
                        channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBC_TP) {
                 uniqueChannelPtr.reset(new (std::nothrow) AicpuTsUrmaChannel(endpointHandle, channelDesc));
@@ -70,9 +78,15 @@ HcclResult Channel::CreateChannel(
             }
             break;
         case COMM_ENGINE_AIV:
-            uniqueChannelPtr.reset(
-                new (std::nothrow) AivUbMemChannel(endpointHandle, channelDesc));
-            break; 
+            if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_ROCE && deviceType == DevType::DEV_TYPE_950) {
+                uniqueChannelPtr = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, engine);
+            } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBC_CTP ||
+                       channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBC_TP) {
+                uniqueChannelPtr.reset(new (std::nothrow) AivUrmaChannel(endpointHandle, channelDesc));
+            } else {
+                uniqueChannelPtr.reset(new (std::nothrow) AivUbMemChannel(endpointHandle, channelDesc));
+            }
+            break;
         case COMM_ENGINE_CCU:
             uniqueChannelPtr.reset(
                 new (std::nothrow) CcuUrmaChannel(endpointHandle, channelDesc));
@@ -104,11 +118,6 @@ ChannelStatus Channel::TransportStatusToChannelStatus(Hccl::TransportStatus ts)
     }
 }
 
-HcclResult Channel::GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum)
-{
-    return HCCL_SUCCESS;
-}
-
 HcclResult Channel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum)
 {
     HCCL_WARNING("[UpdateMemInfo] not support.");
@@ -117,12 +126,26 @@ HcclResult Channel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandle
 
 HcommChannelKind Channel::GetChannelKind() const
 {
-    return HcommChannelKind::INVALID;
+    return channelKind_;
 }
 
 HcclResult Channel::Serialize(std::shared_ptr<hccl::DeviceMem> &out)
 {
     out.reset();
     return HCCL_E_NOT_SUPPORT;
+}
+
+void Channel::AddPtrArrayDevMem(std::shared_ptr<hccl::DeviceMem> ptrArrayMem)
+{
+    if (ptrArrayMem == nullptr || !(*ptrArrayMem)) {
+        HCCL_WARNING("[Channel][%s] invalid ptrArrayMem.", __func__);
+        return;
+    }
+    ptrArrayDevMems_.push_back(std::move(ptrArrayMem));
+}
+
+void Channel::ReleasePtrArrayDevMems()
+{
+    ptrArrayDevMems_.clear();
 }
 } // namespace hcomm

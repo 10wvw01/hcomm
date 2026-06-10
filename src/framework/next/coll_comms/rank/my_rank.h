@@ -18,17 +18,15 @@
 #include "manager_common.h"
 #include "common.h"
 #include "comm_mems/comm_mems.h"
-#include "engine_ctxs/engine_ctxs.h"
-#include "endpoint_mgr.h"
-#include "communicator/ns_recovery/ns_recovery.h"
+#include "engine_ctxs.h"
+#include "../../../dfx/ns_recovery/ns_recovery.h"
 #include "hdc_pub.h"
 #include "rank_graph.h"
 #include "orion_adapter_hccp.h"
 #include "coll_comm_config_consistency.h"
 #include "exchange_info_mgr.h"
 
-#include "../../comms/comm_engine_res/ccu/ccu_res_container.h"
-
+#include "../../../../base_comm/resources/comm_engine_res/ccu/ccu_res_container.h"
 
 namespace hccl {
 
@@ -60,7 +58,7 @@ public:
         const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle *channels);
     
     HcclResult ChannelGetHcclBuffer(ChannelHandle channel, void **buffer, uint64_t *size);
-    HcclResult ChannelGetRemoteMem(ChannelHandle channel, CommMem **remoteMem, char ***memTag, uint32_t *memNum);
+    HcclResult ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMems, char ***memTags);
 
     // Ns recovery
     void SetKfcControlTransfer(std::shared_ptr<HDCommunicate> kfcControlTransferH2D, 
@@ -133,7 +131,7 @@ private:
 
 namespace MyRankUtils {
 
-HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc);
+HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc, const hccl::CommConfig &commConfig);
 
 } // namespace MyRankUtils  
 
