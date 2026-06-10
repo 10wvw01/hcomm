@@ -25,7 +25,7 @@ using namespace std;
 constexpr u32 SOCKET_LISTEN_AUTO_INTERFACE = 4;
 constexpr u32 SOCKET_LISTEN_AUTO_INTERFACE_VERSION = 3;
 
-NetworkManager* NetworkManager::nmInstance[MAX_DEV_NUM] = {nullptr};
+NetworkManager* NetworkManager::nmInstance[MAX_DEV_NUM] = {};
 std::atomic<unsigned> NetworkManager::InitTool::initCount(0);
 
 NetworkManager::InitTool::InitTool()
@@ -1163,7 +1163,7 @@ HcclResult NetworkManager::InitRDMA(u32 devicePhysicID, const HcclIpAddress &ipA
     nicRdevInfo.localIp.addr = ipAddr.GetBinaryAddress().addr;
     nicRdevInfo.localIp.addr6 = ipAddr.GetBinaryAddress().addr6;
 
-    struct RdevInitInfo init_info = { DEFAULT_INIT_RDMA_CONFIG };
+    struct RdevInitInfo init_info{};
     init_info.mode = netMode;
     init_info.notifyType = notifyType;
     init_info.disabledLiteThread = disabledLiteThread;

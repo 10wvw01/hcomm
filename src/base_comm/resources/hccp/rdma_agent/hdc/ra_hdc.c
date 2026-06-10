@@ -26,7 +26,7 @@
 #include "ra_rs_err.h"
 #include "ra_hdc_async.h"
 
-struct HdcInfo gRaHdc[RA_MAX_PHY_ID_NUM] = {0};
+struct HdcInfo gRaHdc[RA_MAX_PHY_ID_NUM] = {};
 
 struct HdcOps gRaHdcOpsHost = {
     .getCapacity = DlDrvHdcGetCapacity,
@@ -658,7 +658,7 @@ int RaHdcGetInterfaceVersion(unsigned int phyId, unsigned int interfaceOpcode, u
 STATIC int RaHdcGetOpcodeVersion(unsigned int phyId, unsigned int interfaceOpcode,
     unsigned int *interfaceVersion)
 {
-    union OpGetVersionData versionInfo = {0};
+    union OpGetVersionData versionInfo = {};
     int ret;
 
     versionInfo.txData.opcode = interfaceOpcode;
@@ -693,7 +693,7 @@ void RaHdcGetAllOpcodeVersion(unsigned int phyId)
 
 STATIC int RaHdcSendPid(unsigned int phyId, struct ProcessRaSign pRaSign)
 {
-    union OpSetPidData setPidData = {0};
+    union OpSetPidData setPidData = {};
     int ret;
 
     setPidData.txData.pid = pRaSign.tgid;
@@ -724,7 +724,7 @@ STATIC int RaHdcInitApart(unsigned int phyId, unsigned int *logicId)
 
 STATIC int RaHdcInitSessionConnectEx(int peerNode, int peerDevid, unsigned int phyId, HDC_SESSION *session)
 {
-    struct halQueryDevpidInfo info = {0};
+    struct halQueryDevpidInfo info = {};
     pid_t devPid;
     int ret;
 
@@ -833,7 +833,7 @@ HDC_ERR:
 
 int RaHdcGetTlsEnable(unsigned int phyId, bool *tlsEnable)
 {
-    union OpGetTlsEnableData opData = {0};
+    union OpGetTlsEnableData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -847,7 +847,7 @@ int RaHdcGetTlsEnable(unsigned int phyId, bool *tlsEnable)
 
 STATIC int RaHdcSessionClose(unsigned int phyId)
 {
-    union OpHdcCloseData hdcCloseData = {0};
+    union OpHdcCloseData hdcCloseData = {};
     int ret;
 
     hdcCloseData.txData.phyId = phyId;
@@ -941,7 +941,7 @@ STATIC int RaHdcGetValidCqeErrInfo(
 int RaHdcGetCqeErrInfo(unsigned int phyId, struct CqeErrInfo *info)
 {
     int ret;
-    struct CqeErrInfo opCqeInfo = { 0 };
+    struct CqeErrInfo opCqeInfo = {};
     union OpGetCqeErrInfoData cqeErrInfoData;
 
     RaHdcLiteGetCqeErrInfo(phyId, &opCqeInfo);
@@ -1015,7 +1015,7 @@ int RaHdcRestoreSnapshot(unsigned int phyId)
 
 int RaHdcGetSecRandom(unsigned int phyId, unsigned int *value)
 {
-    union OpGetSecRandomData opData = {0};
+    union OpGetSecRandomData opData = {};
     int ret;
 
     ret = RaHdcProcessMsg(RA_RS_GET_SEC_RANDOM, phyId, (char *)&opData, sizeof(union OpGetSecRandomData));
@@ -1028,7 +1028,7 @@ int RaHdcGetSecRandom(unsigned int phyId, unsigned int *value)
 
 int RaHdcGetHccnCfg(unsigned int phyId, enum HccnCfgKey key, char *value, unsigned int *valueLen)
 {
-    union OpGetHccnCfgData opData = {0};
+    union OpGetHccnCfgData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;

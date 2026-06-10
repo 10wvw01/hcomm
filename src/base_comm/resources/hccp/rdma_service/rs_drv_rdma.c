@@ -381,7 +381,7 @@ int RsDrvCreateCqWithAttrs(struct RsQpCb *qpCb, int isExt, struct CqExtAttr *cqA
 
 int RsDrvCreateCq(struct RsQpCb *qpCb, int isExt)
 {
-    struct CqExtAttr cqAttr = {0};
+    struct CqExtAttr cqAttr = {};
 
     cqAttr.sendCqDepth = qpCb->sendCqDepth;
     cqAttr.sendCqCompVector = qpCb->eqNum;
@@ -409,8 +409,8 @@ void RsDrvDestroyCq(struct RsQpCb *qpCb)
 
 int RsDrvQpStateModifytoReset(struct RsQpCb *qpCb)
 {
-    struct ibv_qp_init_attr qpInitAttr = {0};
-    struct ibv_qp_attr attr = {0};
+    struct ibv_qp_init_attr qpInitAttr = {};
+    struct ibv_qp_attr attr = {};
     int ret;
 
     attr.qp_state = IBV_QPS_RESET;
@@ -449,7 +449,7 @@ int RsDrvQpStateModifytoInit(struct RsQpCb *qpCb, struct ibv_qp_attr *attr)
 enum ibv_mtu RsDrvSetMtu(struct RsQpCb *qpCb)
 {
     int ret;
-    struct ibv_port_attr portAttr = {0};
+    struct ibv_port_attr portAttr = {};
     enum ibv_mtu currMtu;
 
     ret = RsIbvQueryPort(qpCb->rdevCb->ibCtx, qpCb->rdevCb->ibPort, &portAttr);
@@ -465,7 +465,7 @@ enum ibv_mtu RsDrvSetMtu(struct RsQpCb *qpCb)
 
 int RsDrvQpStateModifytoRtr(struct RsQpCb *qpCb, struct ibv_qp_attr *attr)
 {
-    struct ibv_port_attr portAttr = { 0 };
+    struct ibv_port_attr portAttr = {};
     int ret;
 
     attr->qp_state          = IBV_QPS_RTR;
@@ -555,7 +555,7 @@ int RsDrvMrDereg(struct ibv_mr *ibMr)
 STATIC int RsOpenBackupIbCtx(struct RsRdevCb *rdevCb)
 {
     struct ibv_context *ibCtxTmp = NULL;
-    struct rdev rdevInfo = { 0 };
+    struct rdev rdevInfo = {};
     int gidIndex = -1;
     int ret;
     int i;
@@ -659,7 +659,7 @@ int RsDrvRegNotifyMr(struct RsRdevCb *rdevCb)
         }
         case EVENTID: {
 #ifdef CUSTOM_INTERFACE
-            struct roce_process_sign roceSign = {0};
+            struct roce_process_sign roceSign = {};
             if (RsIsCustomInterfaceSupported()) {
                 rdevCb->notifyMr = RsIbvExpRegMr(rdevCb->ibPd, (void *)(uintptr_t)rdevCb->notifyVaBase,
                     rdevCb->notifySize, access, roceSign);
@@ -754,7 +754,7 @@ int RsDrvSendExp(struct RsQpCb *qpCb, struct RsMrCb *mrCb,
         .send_flags = wr->sendFlag,
     };
     struct ibv_send_wr *badWr = NULL;
-    struct wr_exp_rsp expRsp = {0};
+    struct wr_exp_rsp expRsp = {};
 
     for (i = 0; i < wr->bufNum && i < RS_SGLIST_MAX; i++) {
         list[i].addr = (uintptr_t)wr->bufList[i].addr;

@@ -2328,7 +2328,7 @@ bool HcclCommunicator::IsEnableRoce()
 
         TransportIOMem transMem{algResResponse.cclInputMem, algResResponse.cclOutputMem,
                                 algResResponse.paramInputMem, algResResponse.paramOutputMem, algResResponse.scratchMem,
-                                algResResponse.aivInputMem, algResResponse.aivOutputMem, expMem, DeviceMem()};
+                                algResResponse.aivInputMem, algResResponse.aivOutputMem, expMem, DeviceMem(), IndOpMem{}};
 
         {
             // Transport资源 重建链, 一定是AICPU展开，所以 isAicpuModeEn=true

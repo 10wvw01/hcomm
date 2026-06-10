@@ -21,20 +21,20 @@ namespace Hccl {
 namespace CcuRep {
 
 struct TransDep {
-    int32_t  logicalId;
-    uint16_t dieId;
-    uint16_t reserveXnId;
-    uint16_t reserveGsaId;
-    uint16_t reserveCkeId;
-    uint16_t reserveChannalId[2]; //  0: selfLoopBack; 1: inter die, 0xffff为无效值，rep翻译时检查
-    uint64_t xnBaseAddr;
-    uint64_t ccuResSpaceTokenInfo;
-    uint64_t memTokenInfo;
-    uint16_t commXn[3]; // 3个Xn
-    uint16_t commGsa[2]; // 2个GSA
-    uint16_t commSignal; // 1个CKE
-    uint16_t loadXnId;
-    bool isFuncBlock;
+    int32_t  logicalId{0};
+    uint16_t dieId{0};
+    uint16_t reserveXnId{0};
+    uint16_t reserveGsaId{0};
+    uint16_t reserveCkeId{0};
+    uint16_t reserveChannalId[2]{0, 0}; //  0: selfLoopBack; 1: inter die, 0xffff为无效值，rep翻译时检查
+    uint64_t xnBaseAddr{0};
+    uint64_t ccuResSpaceTokenInfo{0};
+    uint64_t memTokenInfo{0};
+    uint16_t commXn[3]{0, 0, 0}; // 3个Xn
+    uint16_t commGsa[2]{0, 0}; // 2个GSA
+    uint16_t commSignal{0}; // 1个CKE
+    uint16_t loadXnId{0};
+    bool isFuncBlock{false};
 };
 
 class CcuRepBase {

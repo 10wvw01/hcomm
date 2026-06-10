@@ -393,12 +393,12 @@ void HrtRaUbRemoteMemUnimport(RdmaHandle rdmaHandle, RemMemHandle rmemHandle);
 MAKE_ENUM(HrtUbJfcMode, NORMAL, STARS_POLL, CCU_POLL, USER_CTL)
  	 
 struct CqCreateInfo {
-    uint64_t va;
-    uint32_t id;
-    uint64_t bufAddr;
-    uint32_t cqeSize;
-    uint32_t cqDepth;
-    uint64_t swdbAddr;
+    uint64_t va{0};
+    uint32_t id{0};
+    uint64_t bufAddr{0};
+    uint32_t cqeSize{0};
+    uint32_t cqDepth{0};
+    uint64_t swdbAddr{0};
 };
 
 JfcHandle HrtRaUbCreateJfc(RdmaHandle handle, CqCreateInfo& cqInfo, HrtUbJfcMode mode);
