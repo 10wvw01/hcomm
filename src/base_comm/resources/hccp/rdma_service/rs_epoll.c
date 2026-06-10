@@ -43,8 +43,8 @@
 #define TID_LENGTH 20
 #define HOST ((uint32_t)1)
 
-struct RsPthreadInfo gEpollThreadInfo = {0};  //lint !e17
-struct RsPthreadInfo gConnectThreadInfo = {0};
+struct RsPthreadInfo gEpollThreadInfo = {};  //lint !e17
+struct RsPthreadInfo gConnectThreadInfo = {};
 
 /*
  * opcode:
@@ -185,7 +185,7 @@ STATIC int RsSslRecvTagInHandle(struct RsAcceptInfo *acceptInfo, struct RsConnIn
 
 STATIC void RsEpollEventSslRecvTagInHandle(struct rs_cb *rsCb, struct RsAcceptInfo *acceptInfo)
 {
-    struct RsConnInfo connTmp = {0};
+    struct RsConnInfo connTmp = {};
     int retClose;
     int ret;
 

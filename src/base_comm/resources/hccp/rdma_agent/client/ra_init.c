@@ -24,7 +24,7 @@
 #include "ra_init.h"
 
 static unsigned int gSendWrNum = 0;
-static void *gRaRdevHandle[RA_MAX_PHY_ID_NUM] = { 0 };
+static void *gRaRdevHandle[RA_MAX_PHY_ID_NUM] = {};
 static RaInstance gRefInstances[RA_MAX_INSTANCES] = { { 0, PTHREAD_MUTEX_INITIALIZER } };
 
 HCCP_ATTRI_VISI_DEF int RaIsFirstUsed(int insId)
@@ -103,9 +103,9 @@ void RaRdevIncSendWrNum(void)
 
 STATIC int RaInitHdc(struct RaInitConfig *config)
 {
-    struct ProcessRaSign pRaSign = {0};
+    struct ProcessRaSign pRaSign = {};
     unsigned int phyId = config->phyId;
-    struct process_sign psign = {0};
+    struct process_sign psign = {};
     int ret;
 
     ret = DlDrvGetProcessSign(&psign);

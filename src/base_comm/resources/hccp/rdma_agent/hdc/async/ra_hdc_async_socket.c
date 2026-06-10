@@ -207,7 +207,7 @@ int RaHdcSocketListenStartAsync(unsigned int phyId, struct SocketListenInfoT con
 {
     struct RaResponseSocketListen *asyncRsp = NULL;
     struct RaRequestHandle *reqHandleTmp = NULL;
-    union OpSocketListenData asyncData = {0};
+    union OpSocketListenData asyncData = {};
     int ret = 0;
 
     ret = RaGetSocketListenInfo(conn, num, asyncData.txData.conn, MAX_SOCKET_NUM);
@@ -272,7 +272,7 @@ int RaHdcSocketListenStopAsync(unsigned int phyId, struct SocketListenInfoT conn
     void **reqHandle)
 {
     struct RaRequestHandle *reqHandleTmp = NULL;
-    union OpSocketListenData asyncData = {0};
+    union OpSocketListenData asyncData = {};
     int ret = 0;
 
     ret = RaGetSocketListenInfo(conn, num, asyncData.txData.conn, MAX_SOCKET_NUM);
@@ -344,7 +344,7 @@ int RaHdcSocketBatchCloseAsync(unsigned int phyId, struct SocketCloseInfoT conn[
 {
     struct RaResponseSocketBatchClose *asyncRsp = NULL;
     struct RaRequestHandle *reqHandleTmp = NULL;
-    union OpSocketCloseData asyncData = {0};
+    union OpSocketCloseData asyncData = {};
     unsigned int i;
     int ret = 0;
 

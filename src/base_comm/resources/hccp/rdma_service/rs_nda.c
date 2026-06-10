@@ -25,7 +25,7 @@
 
 RS_ATTRI_VISI_DEF int RsNdaGetDirectFlag(unsigned int phyId, unsigned int rdevIndex, int *directFlag)
 {
-    struct ibv_device_attr_extend extDevAttr = {0};
+    struct ibv_device_attr_extend extDevAttr = {};
     struct RsRdevCb *rdevCb = NULL;
     int ret = 0;
 
@@ -136,7 +136,7 @@ STATIC void RsNdaPcieFree(void *ptr)
 STATIC void *RsNdaUbAlloc(size_t size)
 {
     struct RsNdaCb *ndaCb = (struct RsNdaCb *)gRsCb->ndaCb;
-    struct DVattribute attr = {0};
+    struct DVattribute attr = {};
     void *ptr = NULL;
     int ret = 0;
 
@@ -171,7 +171,7 @@ free_ptr:
 STATIC void RsNdaUbFree(void *ptr)
 {
     struct RsNdaCb *ndaCb = (struct RsNdaCb *)gRsCb->ndaCb;
-    struct DVattribute attr = {0};
+    struct DVattribute attr = {};
     int ret = 0;
 
     if (ndaCb == NULL || ndaCb->ndaOps.free == NULL) {
@@ -263,9 +263,9 @@ STATIC void RsNdaMapPrivPrepare(struct doorbell_map_desc *desc, struct NdaUbResM
 
 STATIC void *RsNdaDbMmapUbRes(struct RsNdaCb *ndaCb, struct doorbell_map_desc *desc)
 {
-    struct NdaUbResMapPrivInfo resMapIn = {0};
-    struct res_map_info_out resInfoOut = {0};
-    struct res_map_info_in resInfoIn = {0};
+    struct NdaUbResMapPrivInfo resMapIn = {};
+    struct res_map_info_out resInfoOut = {};
+    struct res_map_info_in resInfoIn = {};
     unsigned int logicId = gRsCb->logicId;
     struct NdaUbDbCb *ndaGuidCb = NULL;
     int ret = 0;
@@ -352,8 +352,8 @@ STATIC int RsNdaDbUnmapHostVa(struct RsNdaCb *ndaCb, void *ptr, struct doorbell_
 STATIC int RsNdaDbUnmapUbRes(struct RsNdaCb *ndaCb, void *ptr, struct doorbell_map_desc *desc)
 {
     (void)ptr;
-    struct NdaUbResMapPrivInfo resMapIn = {0};
-    struct res_map_info_in resInfoIn = {0};
+    struct NdaUbResMapPrivInfo resMapIn = {};
+    struct res_map_info_in resInfoIn = {};
     unsigned int logicId = gRsCb->logicId;
     struct NdaUbDbCb *ndaGuidCb = NULL;
     int ret = 0;
@@ -530,7 +530,7 @@ STATIC int RsNdaCqCreateEx(struct RsRdevCb *rdevCb, struct ibv_cq_init_attr_exte
 RS_ATTRI_VISI_DEF int RsNdaCqCreate(unsigned int phyId, unsigned int rdevIndex, struct NdaCqInitAttr *attr, 
     struct NdaCqInfo *info, void **ibvCqExt)
 {
-    struct ibv_cq_init_attr_extend cqInitAttrEx = {0};
+    struct ibv_cq_init_attr_extend cqInitAttrEx = {};
     struct RsRdevCb *rdevCb = NULL;
     struct RsNdaCb *ndaCb = NULL;
     int ret = 0;
@@ -621,8 +621,8 @@ STATIC void RsNdaQpInitExPrepare(struct RsRdevCb *rdevCb, struct NdaQpInitAttr *
 
 STATIC int RsNdaQpCreateEx(struct RsQpCb *qpCb, struct ibv_qp_init_attr_extend *qpInitAttrEx, struct NdaQpInfo *info)
 {
-    struct ibv_qp_attr qpAttr = {0};
-    struct ibv_port_attr attr = {0};
+    struct ibv_qp_attr qpAttr = {};
+    struct ibv_port_attr attr = {};
     struct RsRdevCb *rdevCb = NULL;
     int ret = 0;
 
@@ -660,7 +660,7 @@ nda_init_qp_err:
 RS_ATTRI_VISI_DEF int RsNdaQpCreate(unsigned int phyId, unsigned int rdevIndex, struct NdaQpInitAttr *attr,
     struct NdaQpInfo *info, struct RsQpResp *qpResp)
 {
-    struct ibv_qp_init_attr_extend qpInitAttrEx = {0};
+    struct ibv_qp_init_attr_extend qpInitAttrEx = {};
     struct RsRdevCb *rdevCb = NULL;
     struct RsNdaCb *ndaCb = NULL;
     struct RsQpCb *qpCb = NULL;

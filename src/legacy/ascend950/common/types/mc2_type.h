@@ -226,50 +226,50 @@ struct KFCTaskV2 {
 };
 
 struct HcclAiRMAWQ {
-    u32 jettyId;
-    u64 sqVA;
-    u32 wqeSize;
-    u32 sqDepth;
-    u64 headAddr; // AIV无依赖
-    u64 tailAddr; // AIV无依赖
-    u64 dbAddr;
-    u32 tp_id;
-    uint8_t rmtEid[16];
-    uint32_t rmtObjId; // rmtTokenID
-    uint32_t rmtTokenValue;
-    uint32_t localTokenId;
+    u32 jettyId{0};
+    u64 sqVA{0};
+    u32 wqeSize{0};
+    u32 sqDepth{0};
+    u64 headAddr{0}; // AIV无依赖
+    u64 tailAddr{0}; // AIV无依赖
+    u64 dbAddr{0};
+    u32 tp_id{0};
+    uint8_t rmtEid[16]{0};
+    uint32_t rmtObjId{0}; // rmtTokenID
+    uint32_t rmtTokenValue{0};
+    uint32_t localTokenId{0};
 };
 
 struct HcclAiRMACQ {
-    u32 jfcId;
-    u64 cqVA;
-    u32 cqeSize;
-    u32 cqDepth;
-    u64 headAddr;
-    u64 tailAddr;
-    u64 dbAddr;
+    u32 jfcId{0};
+    u64 cqVA{0};
+    u32 cqeSize{0};
+    u32 cqDepth{0};
+    u64 headAddr{0};
+    u64 tailAddr{0};
+    u64 dbAddr{0};
 };
 
 struct HcclCombinOpParam {
-    uint64_t workSpace; // client和server之间通信的地址
-    uint64_t workSpaceSize; // client和server之间通信的空间大小
-    uint32_t rankId; // 当前卡rankId
-    uint32_t rankDim; // 总卡数
-    uint64_t winSize; // ccu不使用
-    uint64_t windowsIn[MAX_RANK_NUM]; // ccu不使用
-    uint64_t windowsOut[MAX_RANK_NUM]; // ccu不使用
+    uint64_t workSpace{0}; // client和server之间通信的地址
+    uint64_t workSpaceSize{0}; // client和server之间通信的空间大小
+    uint32_t rankId{0}; // 当前卡rankId
+    uint32_t rankDim{0}; // 总卡数
+    uint64_t winSize{0}; // ccu不使用
+    uint64_t windowsIn[MAX_RANK_NUM]{0}; // ccu不使用
+    uint64_t windowsOut[MAX_RANK_NUM]{0}; // ccu不使用
 
     // for ccu
-    uint64_t xnAddr; // Xn寄存器其实地址
-    uint64_t ckeAddr; // CKE寄存器其实地址
-    uint64_t msAddr; // MS地址，预留
-    uint64_t msSize; // 可写的MS个数，预留
+    uint64_t xnAddr{0}; // Xn寄存器其实地址
+    uint64_t ckeAddr{0}; // CKE寄存器其实地址
+    uint64_t msAddr{0}; // MS地址，预留
+    uint64_t msSize{0}; // 可写的MS个数，预留
 
-    uint32_t opType[MAX_OP_NUM];
-    uint8_t  algorithmType[MAX_OP_NUM];
+    uint32_t opType[MAX_OP_NUM]{0};
+    uint8_t  algorithmType[MAX_OP_NUM]{0};
 
-    HcclAiRMAWQ wq[MAX_RANK_NUM];
-    HcclAiRMACQ cq[MAX_RANK_NUM];
+    HcclAiRMAWQ wq[MAX_RANK_NUM]{};
+    HcclAiRMACQ cq[MAX_RANK_NUM]{};
 };
 
 struct Mc2ServerCfg {

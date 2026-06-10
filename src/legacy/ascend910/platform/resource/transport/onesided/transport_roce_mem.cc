@@ -28,7 +28,7 @@ constexpr u32 WAIT_LINK_BUILD_DELAY_TIME_US = 10;
 constexpr s32 QP_FLAG_RC = 0;          // flag: 0 = RC, 1= UD，其它预留
 constexpr s32 OPBASE_QP_MODE_EXT = 4;  // 单算子模式(910B/910_93)的QP
 constexpr u32 WR_NUM = 1;              // 当前只支持一个WR
-std::atomic<uint64_t> TransportRoceMem::sendWrHandle{0};
+std::atomic<uint64_t> TransportRoceMem::sendWrHandle{};
 TransportRoceMem::TransportRoceMem(const std::unique_ptr<NotifyPool> &notifyPool, const HcclNetDevCtx &netDevCtx,
     const HcclDispatcher &dispatcher, AttrInfo &attrInfo, bool aicpuUnfoldMode)
     : TransportMem(notifyPool, netDevCtx, dispatcher, attrInfo, aicpuUnfoldMode),
@@ -735,7 +735,7 @@ HcclResult TransportRoceMem::CreateRdmaSignal(
     CHK_RET(HrtRaGetNotifyMrInfo(devicePhyId_, nicRdmaHandle_, &mrInfo));
     rdmaSignalInfo.lkey = mrInfo.lkey;
 
-    HcclSignalInfo notifyInfo{INVALID_U64};
+    HcclSignalInfo notifyInfo{};
     CHK_RET(localNotify->GetNotifyData(notifyInfo));
     HCCL_INFO("CreateRdmaSignal localNotify id[%llu]", notifyInfo.resId);
     return HCCL_SUCCESS;
@@ -754,7 +754,7 @@ HcclResult TransportRoceMem::CreateNotifyValueBuffer()
             HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
     }
 
-    struct MrInfoT mrInfo = {nullptr};
+    struct MrInfoT mrInfo = {};
     mrInfo.addr = notifyMem_.ptr();
     mrInfo.size = notifySize_;
     mrInfo.access = access_;

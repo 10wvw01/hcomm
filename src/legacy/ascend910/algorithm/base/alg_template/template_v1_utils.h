@@ -64,23 +64,23 @@ namespace hccl {
 constexpr s64 HCCL_SMALL_COUNT_32_KB = 32 * 1024;  // hccl小数据量标准，暂定512KB
 
 struct SubCommInfo {
-    u32 localRank;
-    u32 localRankSize;
-    std::vector<LINK> links;
-    std::vector<LINK> virtualLinks; // for alltoall 多线程性能提升使用
+    u32 localRank{0};
+    u32 localRankSize{0};
+    std::vector<LINK> links{};
+    std::vector<LINK> virtualLinks{}; // for alltoall 多线程性能提升使用
 };
 
 struct NslbDpAdjInfo {
-    uint16_t dstLocalRankId;
-    uint8_t phaseId;
-    uint8_t rev;
+    uint16_t dstLocalRankId{0};
+    uint8_t phaseId{0};
+    uint8_t rev{0};
 };
 
 // 算法信息表AdjInfo
 struct AdjInfo {
-    uint16_t dstRankNum;
-    uint16_t rev;
-    std::vector<NslbDpAdjInfo> nsAdjInfo;
+    uint16_t dstRankNum{0};
+    uint16_t rev{0};
+    std::vector<NslbDpAdjInfo> nsAdjInfo{};
 };
 
 // broadcast_nb_binary_pub.h

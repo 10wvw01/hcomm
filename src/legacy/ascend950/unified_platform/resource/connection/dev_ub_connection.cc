@@ -174,7 +174,7 @@ HcclResult DevUbConnection::CalcTotalTimeout(uint32_t &outTotalTimeoutMs)
 {
     TpHandle tpHandle = tpInfo.tpHandle;
     uint32_t attrBitmap = 0;
-    struct TpAttr tpAttr = {0};
+    struct TpAttr tpAttr = {};
     u32 devicePhyId = HrtGetDevicePhyIdByIndex(devLogicId);
     CHK_RET(HrtRaGetTpAttrAsync(devicePhyId, rdmaHandle, tpHandle, attrBitmap, tpAttr, reqHandle));
     TpAttrInfo tpAttrInfo = TpAttrInfo(tpAttr);
@@ -361,7 +361,7 @@ void DevUbConnection::ParseRmtExchangeDto(const Serializable &rmtDto)
 
 void DevUbConnection::ImportRmtDto()
 {
-    struct TpAttr tpAttr = {0};
+    struct TpAttr tpAttr = {};
     uint32_t attrBitmap = 0;
 
     if (ubConnStatus == UbConnStatus::READY) {
@@ -975,7 +975,7 @@ HcclResult DevUbConnection::Describe(std::string &dfxMsg)
 {
     uint16_t udpSport = 0xFFFF; // 无法获取实际的udpSport，使用0xFFFF表示未知
     if (tpProtocol == TpProtocol::TP) {
-        struct TpAttr tpAttr {0};
+        struct TpAttr tpAttr {};
         uint32_t attrBitmap = 1 << 13; // 13对应dataUdpSrcport
         TRY_CATCH_PRINT_ERROR(
             u32 devicePhyId = HrtGetDevicePhyIdByIndex(devLogicId);
@@ -1153,7 +1153,7 @@ HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct Tp
         9-at_times: 5 bit           10-sl: 4 bit             11-ttl: 8 bit
     */
     uint32_t attrBitmap = 508;
-    struct TpAttr tpAttr = {0};
+    struct TpAttr tpAttr = {};
 
     // 填充本端IP
     // inet_pton: 将点分十进制IP转为网络字节序的二进制(sip: 128 bit->16字节，IPv4填充前4字节，后12字节留0)
