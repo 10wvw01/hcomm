@@ -351,7 +351,7 @@ uint32_t BkfSubSessSndSub(BkfSuberSess *sess, BkfMsgCoder *coder, void *param)
     ret |= BkfMsgCodeTLV(coder, BKF_TLV_TABLE_TYPE, 0, &sess->key.tableTypeId, VOS_FALSE);
     ret |= BkfMsgCodeTLV(coder, BKF_TLV_TRANS_NUM, 0, &sess->seq, VOS_TRUE);
 
-    uint8_t buf[BKF_SUBER_DISP_SLICELEN] = {0};
+    uint8_t buf[BKF_SUBER_DISP_SLICELEN] = {};
     uint8_t urlStr[BKF_URL_STR_LEN_MAX];
     uint8_t urlStr2[BKF_URL_STR_LEN_MAX];
     BKF_LOG_WARN(sess->sessMng->log, "Snd subSess(%#x) SubMsg tableType:%u, seq:%"VOS_PRIu64", %s, ret:%u.p %s l %s\n",
@@ -451,7 +451,7 @@ STATIC uint32_t BkfSubSessActRcvSubAck(BkfSuberSess *sess, BkfMsgDecoder *decode
     (void)param;
     uint32_t errCode;
 
-    uint8_t buf[BKF_SUBER_DISP_SLICELEN] = {0};
+    uint8_t buf[BKF_SUBER_DISP_SLICELEN] = {};
     uint8_t urlStr[BKF_URL_STR_LEN_MAX];
     uint8_t urlStr2[BKF_URL_STR_LEN_MAX];
     BKF_LOG_WARN(sess->sessMng->log, "RcvAck subSess(%#x) tableType:%u, seq:%"VOS_PRIu64", %s p %s l %s\n",
@@ -649,7 +649,7 @@ uint32_t BkfSubSessDecodeIdlData(BkfSuberTableTypeVTbl *vtbl, BkfSuberSess *sess
             (void)BKF_GET_MEM_STD_STR(idlData->idlData, tl->valLen - sizeof(BkfTL),
                                       suberIdlData, BKF_SUBSESS_PKT_DISP_LEN);
 
-            uint8_t buf[BKF_SUBER_DISP_SLICELEN] = {0};
+            uint8_t buf[BKF_SUBER_DISP_SLICELEN] = {};
             /* 日志数量较多，不记录里程碑 */
             BKF_LOG_DEBUG(sess->sessMng->log,
                 "recvIdlData(sess (%#x) typeId:%u, flag:%u, Key:%s, Len:%u, Addr:%#x, conText:\n%s). p %s l %s\n",
@@ -760,7 +760,7 @@ STATIC uint32_t BkfSubSessActStartVerifySub(BkfSuberSess *sess, BkfMsgCoder *cod
     ret |= BkfMsgCodeTLV(coder, BKF_TLV_TABLE_TYPE, 0, &sess->key.tableTypeId, VOS_FALSE);
     ret |= BkfMsgCodeTLV(coder, BKF_TLV_TRANS_NUM, 0, &sess->seq, VOS_TRUE);
 
-    uint8_t buf[BKF_SUBER_DISP_SLICELEN] = {0};
+    uint8_t buf[BKF_SUBER_DISP_SLICELEN] = {};
     uint8_t urlStr[BKF_URL_STR_LEN_MAX];
     uint8_t urlStr2[BKF_URL_STR_LEN_MAX];
     BKF_LOG_WARN(sess->sessMng->log, "Snd verifysub, Sess(%#x) tableType:%u, seq:%"VOS_PRIu64", %s p %s, l %s\n",
@@ -784,7 +784,7 @@ STATIC uint32_t BkfSubSessActRcvVerifyAck(BkfSuberSess *sess, BkfMsgDecoder *dec
     BKF_RETURNVAL_IF(sess == VOS_NULL, BKF_ERR);
     BKF_RETURNVAL_IF(decoder == VOS_NULL, BKF_ERR);
 
-    uint8_t buf[BKF_1K / 4] = {0};
+    uint8_t buf[BKF_1K / 4] = {};
     uint8_t urlStr[BKF_URL_STR_LEN_MAX];
     uint8_t urlStr2[BKF_URL_STR_LEN_MAX];
     BKF_LOG_WARN(sess->sessMng->log, "Rcv verifyAck, Sess(%#x) tableType:%u, seq:%"VOS_PRIu64", %s p %s l %s\n",

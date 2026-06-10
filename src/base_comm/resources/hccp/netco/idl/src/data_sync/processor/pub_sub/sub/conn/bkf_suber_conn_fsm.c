@@ -280,7 +280,7 @@ uint32_t BkfSubConnParseHelloAck(BkfSuberConn *conn, BkfMsgDecoder *decoder, Bkf
 uint32_t BkfSuberConnSndHello(BkfSuberConn *conn)
 {
     BkfSuberConnMng *connMng = conn->urlTypeMng->connMng;
-    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {0};
+    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {};
     BKF_LOG_DEBUG(connMng->log, "Connect Send Hello.url %s\n", BkfUrlGetStr(&conn->puberUrl, urlStr, sizeof(urlStr)));
 
     uint8_t *sendBuf = VOS_NULL;
@@ -290,7 +290,7 @@ uint32_t BkfSuberConnSndHello(BkfSuberConn *conn)
             BkfUrlGetStr(&conn->puberUrl, urlStr, sizeof(urlStr)));
         return BKF_ERR;
     }
-    BkfMsgCoder coder = { { 0 }, 0 };
+    BkfMsgCoder coder = {};
     BkfSuberEnv *env = connMng->env;
     ret = BkfMsgCodeInit(&coder, env->name, sendBuf, env->msgLenMax, env->sliceVTbl.keyLen, env->sliceVTbl.keyCodec,
         env->sliceVTbl.keyGetStrOrNull, connMng->log);
@@ -357,11 +357,11 @@ uint32_t BkfSubConnChkHelloAck(BkfSuberConn *conn, BkfWrapMsgHelloAck *helloAck)
 uint32_t BkfSubConnActRcvHelloAck(BkfSuberConn *conn, BkfMsgDecoder *decoder, void *param)
 {
     (void)param;
-    BkfWrapMsgHelloAck helloAck = { 0 };
+    BkfWrapMsgHelloAck helloAck = {};
     uint32_t ret = BkfSubConnParseHelloAck(conn, decoder, &helloAck);
     ret |= BkfSubConnChkHelloAck(conn, &helloAck);
     BkfSuberConnMng *connMng = conn->urlTypeMng->connMng;
-    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {0};
+    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {};
     if (ret != BKF_OK) {
         BKF_LOG_ERROR(connMng->log, "rcv hello ack, check fail.url %s\n",
             BkfUrlGetStr(&conn->puberUrl, urlStr, sizeof(urlStr)));
@@ -417,7 +417,7 @@ uint32_t BkfSubConnActSchedSess(BkfSuberConn *conn, BkfMsgDecoder *decoder, void
     }
 
     BkfSuberEnv *env = connMng->env;
-    BkfMsgCoder coder = { { 0 }, 0 };
+    BkfMsgCoder coder = {};
     (void)BkfMsgCodeInit(&coder, env->name, sendBuf, env->msgLenMax, env->sliceVTbl.keyLen, env->sliceVTbl.keyCodec,
         env->sliceVTbl.keyGetStrOrNull, connMng->log);
     /* 驱动处于SUB/UNSUB状态的session进行sub、verify/unsub操作,unsub操作只发送一次 */
@@ -550,7 +550,7 @@ uint32_t BkfSuberConnFsmInitFsmTmp(BkfSuberConnMng *connMng)
         return BKF_ERR;
     }
 
-    BkfFsmTmplInitArg fsmArg = {0};
+    BkfFsmTmplInitArg fsmArg = {};
     fsmArg.evtCnt = BACKFIN_SUB_CONN_INPUT_MAX;
     fsmArg.stateInit = BACKFIN_SUB_CONN_STATE_CRTINGFD;
     fsmArg.stateCnt = BACKFIN_SUB_CONN_STATE_MAX;

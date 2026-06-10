@@ -101,7 +101,7 @@ void BkfChCliLetcpDispConnId(BkfChCli *chCli)
 {
     BkfDisp *disp = VOS_NULL;
     BkfChCliConnId *connId = VOS_NULL;
-    BkfChDispConnIdCtx curConnCtx = { 0 };
+    BkfChDispConnIdCtx curConnCtx = {};
 
     BKF_RETURNvoid_IF(chCli == VOS_NULL);
 
@@ -125,7 +125,7 @@ void BkfChCliLetcpDispSocketStat(BkfChCli *chCli)
 {
     BkfDisp *disp = VOS_NULL;
     BkfChCliConnId *connId = VOS_NULL;
-    BkfChDispConnIdCtx curConnCtx = { 0 };
+    BkfChDispConnIdCtx curConnCtx = {};
 
     BKF_RETURNvoid_IF(chCli == VOS_NULL);
 

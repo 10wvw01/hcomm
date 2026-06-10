@@ -753,8 +753,8 @@ inline RpingLinkState ConvertHcclSocketStatus(HcclSocketStatus socketStatus)
 
 HcclResult PingMesh::HccnRaInit(u32 deviceId)
 {
-    RaInitConfig config = { devicePhyId_, static_cast<u32>(NICDeployment::NIC_DEPLOYMENT_DEVICE),
-        HDC_SERVICE_TYPE_RDMA_V2 };
+    RaInitConfig config{devicePhyId_, static_cast<u32>(NICDeployment::NIC_DEPLOYMENT_DEVICE),
+        HDC_SERVICE_TYPE_RDMA_V2, false};
     u32 rpingInterfaceVersion = 0;
     CHK_RET(NetworkManager::GetInstance(deviceLogicId_).PingMeshRaPingInit(deviceLogicId_, devicePhyId_, &config));
     CHK_RET(hrtRaGetInterfaceVersion(devicePhyId_, RPING_INTERFACE_OPCODE, &rpingInterfaceVersion));
@@ -1054,7 +1054,7 @@ HcclResult PingMesh::HccnRpingAddTarget(u32 deviceId, u32 targetNum, RpingInput 
     }
     HCCL_INFO("[HccnRpingAddTarget]deviceId %u, targetNum %u", deviceId, targetNum);
     HcclResult ret = HCCL_SUCCESS;
-    PingTargetInfo target[1] = { {0} }; // hccp侧只能一个一个处理，因此数组大小固定为1
+    PingTargetInfo target[1] = {}; // hccp侧只能一个一个处理，因此数组大小固定为1
     
     ret = HccnTargetAttrInter(targetNum, input, config, target);
     if ((ret == HCCL_SUCCESS) && (rpingState_ == RpingState::INITED)) { // 从初始化完成的状态切换到ready to start的状态
@@ -1098,7 +1098,7 @@ HcclResult PingMesh::HccnTarRemoveAttrInter(u32 targetNumInter, RpingInput *inpu
             break;
         }
         PingQpInfo *rdmainfo = &rdmaInfoMaps_[std::string(inputInter[i].dip.GetReadableIP())];
-        PingTargetInfo targetInfo { 0 };
+        PingTargetInfo targetInfo{};
         if (addressType == HCCN_RPING_ADDR_TYPE_IP) {
             retInter = RpingTargetAttrInit(targetInfo, inputInter[i], rdmainfo, false);
         }

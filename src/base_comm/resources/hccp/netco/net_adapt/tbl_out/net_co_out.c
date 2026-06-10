@@ -58,7 +58,7 @@ STATIC uint32_t NetCoOutChSerInit(NetCo *co)
         return BKF_ERR;
     }
 
-    BkfChSerTypeVTbl vTbl = { 0 };
+    BkfChSerTypeVTbl vTbl = {};
     uint32_t ret = BkfChSerLetcpBuildVTbl(name, &vTbl, nameLen);
     if (ret != BKF_OK) {
         BKF_LOG_ERROR(BKF_LOG_HND, "ret(%u), ng\n", ret);

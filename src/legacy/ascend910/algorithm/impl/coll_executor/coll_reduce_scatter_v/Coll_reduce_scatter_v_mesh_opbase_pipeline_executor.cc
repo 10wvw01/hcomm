@@ -170,7 +170,7 @@ HcclResult CollReduceScatterVMeshOpbasePipelineExecutor::KernelRun(const OpParam
         CHK_SMART_PTR_NULL(tempAlg);
 
     HcomCollOpInfo opInfo = {"", execMem.inputPtr, execMem.outputPtr, 0, dataType,
-        param.root, param.reduceType};
+        param.root, param.reduceType, 0};
 
     Stream stream = param.stream;
     CHK_RET(tempAlg->Prepare(&opInfo, execMem.inputMem, execMem.inputMem.size(), inputSlices, level0CommInfo,

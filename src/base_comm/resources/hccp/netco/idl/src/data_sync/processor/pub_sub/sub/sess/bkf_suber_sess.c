@@ -63,7 +63,7 @@ void BkfSuberSessMngUnInit(BkfSuberSessMng *sessMng)
 
 BkfSuberSess *BkfSuberSessCreate(BkfSuberSessMng *sessMng, void *sliceKey, uint16_t tableTypeId, BOOL isVerify)
 {
-    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
+    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {};
     uint8_t urlStr[BKF_URL_STR_LEN_MAX];
     uint8_t locUrlStr[BKF_URL_STR_LEN_MAX];
     (void)BkfSuberGetSliceKeyStr(sessMng->env, sliceKey, dispSliceStr, sizeof(dispSliceStr));
@@ -91,7 +91,7 @@ BkfSuberSess *BkfSuberSessCreate(BkfSuberSessMng *sessMng, void *sliceKey, uint1
 
 void BkfSuberSessDel(BkfSuberSess *sess)
 {
-    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
+    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {};
     uint8_t urlStr[BKF_URL_STR_LEN_MAX];
     uint8_t urlStr2[BKF_URL_STR_LEN_MAX];
     BkfSuberSessMng *sessMng = sess->sessMng;
@@ -105,7 +105,7 @@ void BkfSuberSessDel(BkfSuberSess *sess)
 
 void BkfSuberSessUnVerify(BkfSuberSess *sess)
 {
-    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
+    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {};
     uint8_t urlStr[BKF_URL_STR_LEN_MAX];
     uint8_t urlStr2[BKF_URL_STR_LEN_MAX];
     BkfSuberSessMng *sessMng = sess->sessMng;
@@ -137,7 +137,7 @@ BkfSuberSess *BkfSuberSessFind(BkfSuberSessMng *sessMng, void *sliceKey, uint16_
 
 void BkfSuberSessReLoad(BkfSuberSess *sess, BOOL isVerify)
 {
-    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
+    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {};
     BkfSuberSessMng *sessMng = sess->sessMng;
     (void)BkfSuberGetSliceKeyStr(sessMng->env, sess->key.sliceKey, dispSliceStr, sizeof(dispSliceStr));
     BKF_LOG_DEBUG(sessMng->log, "sess reload slice %s, table id %u, isverify %u\n",
