@@ -166,6 +166,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/pub_inc/new
     ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc
     ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc/network
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc/private/network
     ${HCCL_CODE_ROOT}/src/pkg_inc
     ${HCCL_CODE_ROOT}/external_depends
 
@@ -334,7 +335,8 @@ target_include_directories(hccl_llt  PRIVATE
 
     ${HCCL_CODE_ROOT}/src/base_comm/common/
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/channels
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aiv
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host
@@ -360,7 +362,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/service/collective/primitive
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/aicpu
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/aicpu/inc
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/sockets
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/notify/
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/notify/aicpu
@@ -384,18 +386,18 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/threads
     ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/threads/device/
-    ${HCCL_CODE_ROOT}/src/coll_communicator
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/device
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mem/
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs/endpoint_pair
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/common/loggers
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/channels
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_mem
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/
@@ -428,7 +430,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/reps/sync
     ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/reps/translator
 
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/aicpu

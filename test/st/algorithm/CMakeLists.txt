@@ -74,7 +74,6 @@ set(HCOMM_PLATFORM_INCLUDE_LIST
     ${HCOMM_CODE_PLATFORM}/inc/adapter/host
     ${HCOMM_CODE_PLATFORM}/common
     ${HCOMM_CODE_PLATFORM}/task/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp/external_depends/inc/log
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp/inc/network/
 )
 
@@ -146,12 +145,11 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_engine/threads
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_engine/threads/device/
-    ${HCOMM_CODE_ROOT}/src/coll_communicator
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/communicator
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/communicator/device
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs/endpoint_pair
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/aicpu
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/host
@@ -161,9 +159,9 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_FRAMEWORK}/device/framework
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/slaves
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint/channels
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint/sockets/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/sockets/
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint/
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mem
@@ -180,7 +178,6 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
 
     # ccu 头文件
     ${HCOMM_CODE_ROOT}/pkg_inc/hcomm/ccu/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/adpt/
     ${HCOMM_CODE_ROOT}/src/base_comm/common/
  
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/pub_inc/
