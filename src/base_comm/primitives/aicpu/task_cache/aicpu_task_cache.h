@@ -20,7 +20,7 @@ namespace hcomm {
 
 class AicpuTaskCache {
 public:
-    constexpr uint64_t AICPU_TASK_CACHE_CAPACITY = 10 * 1024 * 1024; // 10 MiB by default
+    constexpr static uint64_t AICPU_TASK_CACHE_CAPACITY = 10 * 1024 * 1024; // 10 MiB by default
 
     explicit AicpuTaskCache(const uint64_t maxCacheBytes = AICPU_TASK_CACHE_CAPACITY);
     ~AicpuTaskCache();
@@ -36,7 +36,7 @@ public:
 private:
     using CacheHashMap = std::unordered_map<std::string, AicpuTaskCacheEntry*>;
 
-    mutable std::shared_time_mutex cacheMtx_; // 多个通信域共享的超时读写锁
+    mutable std::shared_timed_mutex cacheMtx_; // 多个通信域共享的超时读写锁
 
     CacheHashMap cacheHashMap_;
     uint64_t cacheBytes_ = 0;

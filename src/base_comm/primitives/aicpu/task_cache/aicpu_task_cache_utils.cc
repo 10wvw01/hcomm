@@ -22,7 +22,9 @@ HcclResult AicpuTaskCacheUtils::DumpSqeContent(const uint8_t* sqePtr)
 
 HcclResult AicpuTaskCacheUtils::DumpWqeContent(const uint8_t* wqePtr)
 {
-    // TODO: AR5 打印task
+    // TODO: AR5 打印task (UdmaSqeRead or UdmaSqeWrite or UdmaSqeWriteWithNotify)
+    // 参考AicpuTaskCacheEntry::UpdateWqeAddrRefreshInfo_, 根据wqeCode解析WQE内容
+    // 注意: UdmaSqOpcode::UDMA_OPC_READ/UDMA_OPC_WRITE均使用UdmaSqeWrite
     return HCCL_SUCCESS;
 }
 

@@ -74,7 +74,7 @@ HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t*
     // 注意: 如果cache miss且容量已满, do nothing
     if (AicpuTaskCacheManager::isCacheMiss && AicpuTaskCacheManager::cacheEntryPtr != nullptr) { // cache miss且容量未满
         // 保存地址信息到cache entry
-        CHK_RET(AicpuTaskCacheManager::cacheEntryPtr->SubmitCacheEntry(addrs, sizes, count));
+        CHK_RET(AicpuTaskCacheManager::cacheEntryPtr->SubmitCacheEntry(reinterpret_cast<const uint64_t*>(addrs), sizes, count));
 
         // 更新cache空间消耗
         const uint64_t entryBytes = AicpuTaskCacheManager::cacheEntryPtr->GetEntryBytes();
@@ -83,7 +83,7 @@ HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t*
         CHK_PTR_NULL(AicpuTaskCacheManager::cacheEntryPtr);
 
         // 刷新并下发task
-        CHK_RET(AicpuTaskCacheManager::cacheEntryPtr->RefreshAndLaunch(addrs, sizes, count));
+        CHK_RET(AicpuTaskCacheManager::cacheEntryPtr->RefreshAndLaunch(reinterpret_cast<const uint64_t*>(addrs), sizes, count));
     }
 
     // 重置cache上下文

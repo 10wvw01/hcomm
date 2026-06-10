@@ -41,9 +41,7 @@ public:
     // GLOBAL_LOG_LEVEL=0或者HCCL_DEBUG_CONFIG="TASK"时, 打印task内容
     // 注意: 作为cache调试的关键DFX能力, 用于打印正常展开与cache刷新的task内容进行比对, 确保刷新数量与内容正确
     static HcclResult DumpSqeContent(const uint8_t *sqePtr);
-
-    static HcclResult DumpWqeReadOrWrite(const uint8_t *wqePtr); // UdmaSqeRead or UdmaSqeWrite
-    static HcclResult DumpWqeWriteWithNotify(const UdmaSqeWriteWithNotify& wqe); // UdmaSqeWriteWithNotify
+    static HcclResult DumpWqeContent(const uint8_t *wqePtr);
 private:
     static HcclResult DumpSqeHeader_(const Rt91095StarsSqeHeader& sqeHeader);
     static HcclResult DumpWqeHeader_(const UdmaSqeCommon& wqeHeader);

@@ -42,7 +42,7 @@ AicpuTaskCache::~AicpuTaskCache()
 
 HcclResult AicpuTaskCache::FindEntry(const std::string& cacheTag, AicpuTaskCacheEntry** entryPtrPtr) const
 {
-    std::shared_lock<std::shared_time_mutex> lock(cacheMtx_); // 读锁
+    std::shared_lock<std::shared_timed_mutex> lock(cacheMtx_); // 读锁
 
     CHK_PTRPTR_NULL(entryPtrPtr);
 
@@ -61,7 +61,7 @@ HcclResult AicpuTaskCache::FindEntry(const std::string& cacheTag, AicpuTaskCache
 
 HcclResult AicpuTaskCache::AddEntry(const std::string& cacheTag, AicpuTaskCacheEntry** entryPtrPtr)
 {
-    std::lock_guard<std::shared_time_mutex> lock(cacheMtx_); // 写锁
+    std::lock_guard<std::shared_timed_mutex> lock(cacheMtx_); // 写锁
 
     CHK_PTRPTR_NULL(entryPtrPtr);
 
@@ -110,7 +110,7 @@ HcclResult AicpuTaskCache::AddEntry(const std::string& cacheTag, AicpuTaskCacheE
 
 HcclResult AicpuTaskCache::IncCacheBytes(const std::string& cacheTag, const uint64_t entryBytes)
 {
-    std::lock_guard<std::shared_time_mutex> lock(cacheMtx_); // 写锁
+    std::lock_guard<std::shared_timed_mutex> lock(cacheMtx_); // 写锁
 
     cacheBytes_ += entryBytes;
     cacheBytes_ += cacheTag.size();
@@ -125,7 +125,7 @@ HcclResult AicpuTaskCache::IncCacheBytes(const std::string& cacheTag, const uint
 
 HcclResult AicpuTaskCache::ClearEntry(const std::string& cacheTag)
 {
-    std::lock_guard<std::shared_time_mutex> lock(cacheMtx_); // 写锁
+    std::lock_guard<std::shared_timed_mutex> lock(cacheMtx_); // 写锁
 
     CacheHashMap::iterator iter = cacheHashMap_.find(cacheTag);
     if (iter != cacheHashMap_.end()) {
@@ -145,7 +145,7 @@ HcclResult AicpuTaskCache::ClearEntry(const std::string& cacheTag)
         } else {
             cacheBytes_ = 0;
         }
-        
+
         HCCL_INFO("[AicpuTaskCache][ClearEntry] dec entryBytes[%llu] + cacheTag[%llu] + AicpuTaskCacheEntry*[%llu] -> "
             "cacheBytes[%llu] (maxCacheBytes[%llu])",
             entryBytes, cacheTag.size(), sizeof(AicpuTaskCacheEntry*), cacheBytes_, maxCacheBytes_);
