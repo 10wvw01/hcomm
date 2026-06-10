@@ -31,6 +31,7 @@ constexpr u32 ONE_HUNDRED_MICROSECOND_OF_USLEEP = 100;
 constexpr u32 ONE_MILLISECOND_OF_USLEEP         = 1000;
 constexpr unsigned int SOCKET_NUM_ONE           = 1;
 constexpr u32 MAX_NUM_OF_WHITE_LIST_NUM         = 16;
+constexpr uint32_t TP_HANDLE_REQUEST_NUM        = 1;
 constexpr u32      AUTO_LISTEN_PORT             = 0;
 constexpr u64 SOCKET_SEND_MAX_SIZE              = 0x7FFFFFFFFFFFFFFF;
 constexpr u32 MAX_WR_NUM = 1024;
@@ -1183,31 +1184,9 @@ RdmaHandle HrtRaUbCtxInit(const HrtRaUbCtxInitParam &in)
     initCfg.mode                 = HRT_NETWORK_MODE_MAP.at(in.mode);
 
     struct CtxInitAttr ctxInfo {};
-    ctxInfo.phyId = in.phyId;
-    // urma_create_context(eidIndex) 决定 ctx 的 local EID，须与 GetTpList/Import 使用的链路 EID 一致
-    ctxInfo.ub.eidIndex = 0U;
-    const Eid linkEid = in.addr.GetEid();
-    try {
-        const vector<HrtDevEidInfo> eidInfoList = HrtRaGetDevEidInfoList(HRaInfo(in.mode, in.phyId));
-        bool matched = false;
-        for (const auto &eidInfo : eidInfoList) {
-            if (eidInfo.ipAddress.GetEid() == linkEid) {
-                ctxInfo.ub.eidIndex = eidInfo.eidIndex;
-                matched = true;
-                HCCL_INFO("[HrtRaUbCtxInit] linkEid[%s] matched eidIndex[%u].",
-                    in.addr.Describe().c_str(), eidInfo.eidIndex);
-                break;
-            }
-        }
-        if (!matched) {
-            HCCL_WARNING("[HrtRaUbCtxInit] linkEid[%s] not found in dev eid list(size[%zu]), "
-                "fallback eidIndex[0].", in.addr.Describe().c_str(), eidInfoList.size());
-        }
-    } catch (const NetworkApiException &) {
-        HCCL_WARNING("[HrtRaUbCtxInit] HrtRaGetDevEidInfoList failed, fallback eidIndex[0], addr[%s].",
-            in.addr.Describe().c_str());
-    }
-    HCCL_INFO("[HrtRaUbCtxInit] use eid[%s] eidIndex[%u]", in.addr.Describe().c_str(), ctxInfo.ub.eidIndex);
+    ctxInfo.phyId       = in.phyId;
+    ctxInfo.ub.eidIndex = 0;
+    HCCL_INFO("[HrtRaUbCtxInit] use eid[%s]", in.addr.Describe().c_str());
     s32 sRet = memcpy_s(ctxInfo.ub.eid.raw, sizeof(ctxInfo.ub.eid.raw), in.addr.GetEid().raw, sizeof(in.addr.GetEid().raw));
     if (sRet != EOK) {
         MACRO_THROW(InternalException, StringFormat("[HrtRaUbCtxInit]memcpy_s failed. sRet[%d]", sRet));
@@ -1377,7 +1356,7 @@ const std::map<HrtUbJfcMode, JfcMode> HRT_UB_JFC_MODE_MAP = {{HrtUbJfcMode::NORM
                                                               {HrtUbJfcMode::CCU_POLL, JfcMode::JFC_MODE_CCU_POLL},
                                                               {HrtUbJfcMode::USER_CTL, JfcMode::JFC_MODE_USER_CTL_NORMAL}};
 
-constexpr u32 CQ_DEPTH     = 2 * 1024 * 1024 / 64;
+constexpr u32 CQ_DEPTH     = 1024 * 1024 / 64;
 constexpr u32 CCU_CQ_DEPTH = 64;
 
 JfcHandle HrtRaUbCreateJfc(RdmaHandle handle, CqCreateInfo& cqInfo, HrtUbJfcMode mode)
@@ -1425,8 +1404,6 @@ void HrtRaUbDestroyJfc(RdmaHandle handle, JfcHandle jfcHandle)
 
 JfcHandle HrtRaUbCreateJfcUserCtl(RdmaHandle handle, CqCreateInfo& cqInfo)
 {
-    CHECK_NULLPTR(handle, "[HrtRaUbCreateJfcUserCtl] handle is nullptr!");
-    HCCL_INFO("[HrtRaUbCreateJfcUserCtl] Input params: handle=%p", handle);
     struct CqInfoT info {};
 
     info.in.chanHandle = nullptr;
@@ -1491,7 +1468,8 @@ static struct QpCreateAttr GetQpCreateAttr(const HrtRaUbCreateJettyParam &in)
         24-31代表芯片配置值b11:32s
     */
     attr.ub.errTimeout       = in.errTimeout;
-    attr.ub.priority         = static_cast<uint8_t>(in.qos & 0xFU);
+    // CTP默认优先级使用2, TP/UBG等模式后续QoS特性统一适配
+    attr.ub.priority         = 2;
     attr.ub.rnrRetry         = RNR_RETRY;
     attr.ub.flag.bs.shareJfr = 1;
     attr.ub.jettyId          = in.jettyId;
@@ -2236,8 +2214,7 @@ RequestHandle RaUbGetTpInfoAsync(const RdmaHandle rdmaHandle, const RaUbGetTpInf
     cfg.peerEid = IpAddressToHccpEid(rmtAddr);
     HCCL_INFO("RaUbGetTpInfoAsync cfg.peerEid=%s", HccpEidDesc(cfg.peerEid).c_str());
 
-    // 须至少容纳 TP_HANDLE_REQUEST_NUM 条 HccpTpInfo，避免 RS 按 num 写多条时越界破坏堆
-    out.resize(static_cast<size_t>(TP_HANDLE_REQUEST_NUM) * sizeof(struct HccpTpInfo));
+    out.resize(sizeof(HccpTpInfo));
     struct HccpTpInfo *info = reinterpret_cast<struct HccpTpInfo *>(out.data());
 
     void *raReqHandle = nullptr;
@@ -2271,7 +2248,7 @@ void RaUbGetTpInfo(const RdmaHandle rdmaHandle, const RaUbGetTpInfoParam &param,
     cfg.peerEid = IpAddressToHccpEid(rmtAddr);
     HCCL_INFO("RaUbGetTpInfo cfg.peerEid=%s", HccpEidDesc(cfg.peerEid).c_str());
 
-    out.resize(static_cast<size_t>(TP_HANDLE_REQUEST_NUM) * sizeof(struct HccpTpInfo));
+    out.resize(sizeof(HccpTpInfo));
     struct HccpTpInfo *info = reinterpret_cast<struct HccpTpInfo *>(out.data());
 
     num = TP_HANDLE_REQUEST_NUM; // 指定需要从管控面申请tp handle的数量, hccp 会返回实际个数

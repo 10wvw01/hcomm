@@ -47,6 +47,12 @@ include(${HCOMM_DIR}/cmake/third_party/ubengine.cmake)
 add_cann_third_party(json)
 add_cann_third_party(openssl)
 add_cann_third_party(rdma-core)
+if(NOT TARGET rdma_core_headers)
+    add_library(rdma_core_headers INTERFACE)
+    target_include_directories(rdma_core_headers INTERFACE
+        ${RDMA_CORE_INCLUDE_DIR}
+    )
+endif()
 
 # 添加子目录
 add_cann_subdirectories_relative(${HCOMM_DIR}
@@ -58,9 +64,8 @@ cann_pack_targets_and_files(
     OUTPUT_TARGET "pack_cann_hcomm_compat"
     OUTPUT "cann-hcomm-compat.tar.gz"
     TARGETS rs_device ra_adp net_co hccp_service.bin tls_adp ascend_kms
+    SIZE_LIMIT 3968 # Align the maximum release package size to 105%(3779 * 105% = 3968)
     MANIFEST "hccp_compat_bin_hash.cfg"
-    SIZE_LIMIT 3968 # 文件大小限制为 3968 KB（即当前发布包 3779 KB 的 105%），超出则会报错
-    GEN_INI         # 生成版本号文件
 )
 sign_file(
     OUTPUT_TARGET sign_cann_hcomm_compat
@@ -71,7 +76,7 @@ sign_file(
 )
 
 # 打包并签名：cann-hccd-compat.tar.gz
-cann_pack_targets_and_files(
+pack_targets_and_files(
     OUTPUT_TARGET "pack_cann_hccd_compat"
     OUTPUT "cann-hccd-compat.tar.gz"
     TARGETS rs ra ra_hdc ra_peer hccd tls_adp ascend_kms
@@ -104,27 +109,43 @@ sign_file(
 
 # 安装 cann-hcomm-compat.tar.gz
 install(FILES ${cann_hcomm_compat_signed_file}
-    DESTINATION ${INSTALL_DEVICE_TAR_DIR} ${INSTALL_OPTIONAL}
+    DESTINATION ${INSTALL_DEVICE_TAR_DIR}
     COMPONENT hcomm
     PERMISSIONS OWNER_READ GROUP_READ
 )
 # 安装 cann-hcomm-compat.ini
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/cann-hcomm-compat.ini
-    DESTINATION ${INSTALL_DEVICE_TAR_DIR} ${INSTALL_OPTIONAL}
+    DESTINATION ${INSTALL_DEVICE_TAR_DIR}
     COMPONENT hcomm
 )
 # 安装 cann-hccd-compat.tar.gz
 install(FILES ${cann_hccd_compat_signed_file}
-    DESTINATION ${INSTALL_DEVICE_TAR_DIR} ${INSTALL_OPTIONAL}
+    DESTINATION ${INSTALL_DEVICE_TAR_DIR}
     COMPONENT hcomm
     PERMISSIONS OWNER_READ GROUP_READ
 )
 # 安装 aicpu_hcomm.tar.gz
 install(FILES ${aicpu_hcomm_signed_file}
-    DESTINATION ${INSTALL_CCL_KERNEL_JSON_DIR}/kernel ${INSTALL_OPTIONAL}
+    DESTINATION ${INSTALL_CCL_KERNEL_JSON_DIR}/kernel
     COMPONENT hcomm
 )
+# Verify compat files were installed correctly (catches race conditions in CI)
+install(CODE "
+    set(compat_files
+        \"\${CMAKE_INSTALL_PREFIX}/compat/cann-hcomm-compat.tar.gz\"
+        \"\${CMAKE_INSTALL_PREFIX}/compat/cann-hccd-compat.tar.gz\"
+        \"\${CMAKE_INSTALL_PREFIX}/compat/cann-hcomm-compat.ini\"
+        \"\${CMAKE_INSTALL_PREFIX}/opp/built-in/op_impl/aicpu/kernel/aicpu_hcomm.tar.gz\"
+    )
+    foreach(f IN LISTS compat_files)
+        if(NOT EXISTS \"\${f}\")
+            message(FATAL_ERROR \"Compat file missing after install: \${f}\")
+        endif()
+    endforeach()
+    message(STATUS \"All compat files verified in install prefix\")
+" COMPONENT hcomm)
+
 
 # 设置子工程打包
 set_cann_subprj_package()

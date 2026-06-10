@@ -677,12 +677,12 @@ bool HcclCommunicator::IsEnableRoce()
         }
     }
 
-    void HcclCommunicator::DestroyAlgResource(AlgResourceResponse &res, bool aclGraphDestroyCbk)
+    void HcclCommunicator::DestroyAlgResource(AlgResourceResponse &res, bool aclGraphDestroyCb)
     {
-        DestroyOpTransportResponse(res.opTransportResponse, aclGraphDestroyCbk);
+        DestroyOpTransportResponse(res.opTransportResponse, aclGraphDestroyCb);
         if (IsEnableBackupLink())
         {
-            DestroyOpTransportResponse(res.opTransportResponseBackUp, aclGraphDestroyCbk);
+            DestroyOpTransportResponse(res.opTransportResponseBackUp, aclGraphDestroyCb);
             HCCL_INFO("[%s]finish DestroyOpTransportResponse", __func__);
         }
     }
