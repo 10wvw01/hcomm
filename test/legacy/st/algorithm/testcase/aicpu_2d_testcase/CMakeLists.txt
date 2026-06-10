@@ -13,9 +13,12 @@ add_executable(legacy_alg_aicpu_2d_testcase ${test_case_list})
 #头文件搜索路径
 target_include_directories(legacy_alg_aicpu_2d_testcase PRIVATE
     ${include_list}
+    ${HCOMM_DIR}/src/legacy/ascend910/common
+    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
 )
  
 target_compile_definitions(legacy_alg_aicpu_2d_testcase PRIVATE
+    google=ascend_private
     -DOPEN_HCCL_TEST
     _GLIBCXX_USE_CXX11_ABI=0
     -DCCL_KERNEL_AICPU
@@ -35,13 +38,14 @@ add_dependencies(legacy_alg_aicpu_2d_testcase
 
 target_link_libraries(legacy_alg_aicpu_2d_testcase PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:rdma_core_headers>
     hccl_alg_analyzer_legacy
     hccl_orion_alg_test
     hccl_alg_adaption_v2
     ${ASCEND_CANN_PACKAGE_PATH}/lib64/libc_sec.so
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
-    ${THIRD_PARTY_PATH}/protobuf/lib64/libprotobuf.so
+    ascend_protobuf
     -lrt
     -ldl
 )

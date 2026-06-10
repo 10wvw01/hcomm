@@ -1,3 +1,13 @@
+# -----------------------------------------------------------------------------------------------------------
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# -----------------------------------------------------------------------------------------------------------
+
 set(include_list
     ${UTILS_DIR}/adapter_v1/aiv
 
@@ -13,11 +23,11 @@ set(include_list
 
     ${ASCEND_CANN_INCLUDE_LIST}
 
-    // 第三方
-    ${RDMA_CORE_INCLUDE_DIR}
-    ${THIRD_PARTY_PATH}/json/include
     ${CMAKE_BINARY_DIR}/proto/alg_analyzer_proto/proto
     ${THIRD_PARTY_PATH}/protobuf/include
+
+    ${HCOMM_DIR}/src/legacy/ascend910/common
+    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
 )
 
 file(GLOB_RECURSE ALG_CCU_CONTEXT_SRC "${HCOMM_LEGACY_SERVICE}/alg/coll_alg_factory/alg_ccu_context/*.cc")
@@ -53,14 +63,16 @@ set(david_to_test_list
 )
 
 add_library(hccl_orion_alg_test SHARED ${david_to_test_list})
-add_dependencies(hccl_orion_alg_test protobuf)  # 依赖 protobuf
 
 #头文件搜索路径
 target_include_directories(hccl_orion_alg_test PRIVATE
     ${include_list}
+    ${HCOMM_DIR}/src/legacy/ascend910/common
+    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
 )
 
 target_compile_definitions(hccl_orion_alg_test PRIVATE
+    google=ascend_private
     -DOPEN_HCCL_TEST
     _GLIBCXX_USE_CXX11_ABI=0
 )
@@ -74,9 +86,10 @@ target_compile_options(hccl_orion_alg_test PRIVATE
 
 target_link_libraries(hccl_orion_alg_test PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
-    ${THIRD_PARTY_PATH}/protobuf/lib64/libprotobuf.so
+    ascend_protobuf
     -lrt
     -ldl
 )

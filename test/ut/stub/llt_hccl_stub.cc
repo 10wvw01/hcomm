@@ -1180,6 +1180,19 @@ aclError aclrtMallocForTaskScheduler(void **devPtr, size_t size, aclrtMemMallocP
     return aclrtMallocWithCfg(devPtr, size, policy, cfg);
 }
 
+aclError aclrtMalloc(void **devPtr, size_t size, aclrtMemMallocPolicy policy)
+{
+    if (devPtr == nullptr) {
+        return ACL_ERROR_RT_PARAM_INVALID;
+    }
+    if (policy > ACL_MEM_ACCESS_USER_SPACE_READONLY) {
+        return ACL_ERROR_RT_PARAM_INVALID;
+    }
+
+    *devPtr = malloc(size);
+    return (*devPtr == nullptr) ? ACL_ERROR_RT_MEMORY_ALLOCATION : ACL_ERROR_NONE;
+}
+
 aclError aclrtMallocWithCfg(void **devPtr, size_t size, aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
 {
     char my_unique_id[SAL_UNIQUE_ID_BYTES];
@@ -4795,6 +4808,13 @@ std::map<std::string, void*> dlRaFuntionPtrMap = {
     {"RaGetTlsEnable", (void*)&RaGetTlsEnable},
     {"RaSaveSnapshot", (void*)&RaSaveSnapshot},
     {"RaRestoreSnapshot", (void*)&RaRestoreSnapshot},
+    {"RaQpDestroyWithoutCQ", (void*)&RaQpDestroyWithoutCQ},
+    {"RaSendWrVerbs", (void*)&RaSendWrVerbs},
+    {"RaRecvWrVerbs", (void*)&RaRecvWrVerbs},
+    {"RaPollTypicalCq", (void*)&RaPollTypicalCq},
+    {"RaTypicalCqCreate", (void*)&RaTypicalCqCreate},
+    {"RaTypicalCqDestroy", (void*)&RaTypicalCqDestroy},
+    {"RaQpCreateWithCQWithAttrs", (void*)&RaQpCreateWithCQWithAttrs},
 };
 
 std::map<std::string, void*> dlTdtFuntionPtrMap = {
@@ -4881,6 +4901,8 @@ std::map<std::string, void*> dlurmaFuntionPtrMap = {
     {"urma_poll_jfc", (void*)&stub_urma_poll_jfc}
 };
 
+std::map<std::string, void*> dlAclFuntionPtrMap;
+
 static int dlRaHandle;
 static int dlTdtHandle;
 static int dlHalHandle;
@@ -4893,6 +4915,7 @@ static int dlHnsRdmav17Handle;
 static int dlHnsRdmav25Handle;
 static int dlHrn0Rdmav17Handle;
 static int dlUrmaHandle;
+static int dlAclHandle;
 void* __HcclDlopenSub(const char *libName, int mode)
 {
     HCCL_INFO("run dlopen(const char*[%s], int[%d])", libName, mode);
@@ -4921,6 +4944,8 @@ void* __HcclDlopenSub(const char *libName, int mode)
         return &dlHrn0Rdmav17Handle;
     } else if (LibName == "liburma.so.0") {
         return &dlUrmaHandle;
+    } else if (LibName == "libascendcl.so") {
+        return &dlAclHandle;
     }
 
     return nullptr;
@@ -4972,6 +4997,8 @@ void* __HcclDlsymSub(void* handle, const char* funcName)
         return dlrdmaFuntionPtrMap[tempName];
     } else if (handle == &dlUrmaHandle) {
         return dlurmaFuntionPtrMap[tempName];
+    } else if (handle == &dlAclHandle) {
+        return dlAclFuntionPtrMap[tempName];
     }
     return nullptr;
 }
@@ -5505,17 +5532,6 @@ aclError aclmdlRIDestroyRegisterCallback(aclmdlRI modelRI, aclrtCallback func, v
     return ACL_SUCCESS;
 }
 
-/**
- * @brief 获取HCCL算子的二进制文件路径
- *
- * @param[out] binaryPath 算子二进制文件路径
- *
- * @return HcclResult HCCL_SUCCESS表示成功，其他值表示失败
- * 
- * GetCustomKernelFilePath定义在 src/framework/common/src/launch_aicpu.cc 文件中
- * 在 test/ut/stub/CMakeLists.txt 中，该文件被显式排除在了 FRAMEWORK_HOST_SOURCES 之外，会导致生成的桩库 libhccl_llt.so 中缺少该符号
- * 所以需要在 UT 的桩代码文件 test/ut/stub/llt_hccl_stub.cc 中添加该函数的桩实现
- */
 namespace hccl {
 HcclResult LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType optionType, uint32_t cpuKernelMode,
     aclrtBinHandle &binHandle)
@@ -5523,9 +5539,16 @@ HcclResult LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType opt
     return HCCL_SUCCESS;
 }
 
+
 HcclResult GetCustomKernelFilePath(std::string &binaryPath)
-{
-    binaryPath = "./";
-    return HCCL_SUCCESS;
+{	 
+    binaryPath = "./";	 
+    return HCCL_SUCCESS; 
 }
+
+}
+
+aclError aclrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)
+{
+    return ACL_SUCCESS;
 }

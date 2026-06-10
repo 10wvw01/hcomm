@@ -12,9 +12,12 @@ add_executable(orion_alg_aiv_1d_testcase ${test_case_list})
 #头文件搜索路径
 target_include_directories(orion_alg_aiv_1d_testcase PRIVATE
     ${include_list}
+    ${HCOMM_DIR}/src/legacy/ascend910/common
+    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
 )
  
 target_compile_definitions(orion_alg_aiv_1d_testcase PRIVATE
+    google=ascend_private
     -DOPEN_HCCL_TEST
     _GLIBCXX_USE_CXX11_ABI=0
     -DCCL_KERNEL_AICPU
@@ -39,7 +42,7 @@ target_link_libraries(orion_alg_aiv_1d_testcase PRIVATE
     hccl_alg_adaption_v2
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
-    protobuf
+    ascend_protobuf
     -lrt
     -ldl
 )

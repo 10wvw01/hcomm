@@ -94,7 +94,7 @@ set(include_list
     ${HCCL_CODE_ROOT}/hccl/platform/inc/adapter
     ${HCCL_CODE_ROOT}/hccl/platform/inc/adapter/host
     ${HCCL_CODE_ROOT}/hccl/platform/common
-
+    
     # framework目录下的头文件
     ${HCCL_OPEN_CODE_FRAMEWORK}/inc
     ${HCCL_OPEN_CODE_FRAMEWORK}/inc/host
@@ -103,6 +103,8 @@ set(include_list
     ${HCCL_OPEN_CODE_FRAMEWORK}/common/src/config
     ${HCCL_OPEN_CODE_FRAMEWORK}/common/src/topo
     ${HCCL_OPEN_CODE_FRAMEWORK}/communicator/impl
+
+    ${HCOMM_DIR}/src/legacy/ascend910/common/launch_aicpu
 
     # libc_sec目录下的头文件
     ${TOP_DIR}/abl/slog/inc/toolchain
@@ -209,19 +211,21 @@ target_compile_options(hccl_alg_adaption PRIVATE
 
 if(HOST_HCCL_LLT STREQUAL "1")
     target_link_libraries(hccl_alg_adaption PRIVATE
-        hccl_alg_test
         $<BUILD_INTERFACE:intf_llt_pub>
         $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:atrace_headers>
+        $<BUILD_INTERFACE:rdma_core_headers>
+        hccl_alg_test
         c_sec_static
         -lrt
         -ldl
     )
 else()
     target_link_libraries(hccl_alg_adaption PRIVATE
-        hccl_alg_test
         $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:atrace_headers>
+        $<BUILD_INTERFACE:rdma_core_headers>
+        hccl_alg_test
         c_sec_static
         -lrt
         -ldl

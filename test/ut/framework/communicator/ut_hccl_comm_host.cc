@@ -1,7 +1,7 @@
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
 
-#include "../../../framework/communicator/hccl_api_base_test.h"
+#include "hccl_api_base_test.h"
 #include "../../stub/llt_hccl_stub_rank_graph.h"
 
 using namespace hccl;
@@ -149,13 +149,28 @@ TEST_F(HcclCommHostTest, Ut_GetCommStatusWhenIsCommunicatorV2ExpectCollStatus)
     EXPECT_EQ(status, HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING);
 }
 
-TEST_F(HcclCommHostTest, Ut_GetCommStatusWhenIsCommunicatorV1ExpectReady)
+TEST_F(HcclCommHostTest, Ut_GetCommStatusWhenIsCommunicatorV1ExpectReturnE_NOT_SUPPORT)
 {
     std::shared_ptr<hccl::hcclComm> hcclCommPtr = std::make_shared<hccl::hcclComm>();
     hcclCommPtr->devType_ = DevType::DEV_TYPE_910_93;
 
     HcclCommStatus status = HcclCommStatus::HCCL_COMM_STATUS_INVALID;
     HcclResult ret = hcclCommPtr->GetCommStatus(status);
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
+}
+
+TEST_F(HcclCommHostTest, Ut_InitCollCommInner_When_Success_Expect_Success)
+{
+    std::shared_ptr<hccl::hcclComm> hcclCommPtr = std::make_shared<hccl::hcclComm>(1, 1, "test_comm");
+
+    MOCKER_CPP(&HcclCommunicator::GetConnectMode).stubs().will(returnValue(1));
+    MOCKER_CPP(&HcclCommunicator::GetRankGraphV1).stubs().will(returnValue(reinterpret_cast<void*>(0x1000)));
+    MOCKER_CPP(&HcclCommunicator::GetInCCLbuffer).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&hcclComm::CreateCommCCLbuffer).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CollComm::Init).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CollComm::GetHDCommunicate).stubs().will(returnValue(HCCL_SUCCESS));
+
+    u32 userRank = 0;
+    HcclResult ret = hcclCommPtr->InitCollCommInner(userRank);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(status, HcclCommStatus::HCCL_COMM_STATUS_READY);
 }
