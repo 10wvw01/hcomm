@@ -88,10 +88,10 @@ private:
     void DetectMonitor();
     HcclResult GetIpQueue();
     HcclResult CreateServers(struct ErrInfo errInfo);
-    std::string GetTag(HcclIpAddress &Ip, int i = 0) const;
+    std::string GetTag(HcclIpAddress &Ip, int i = 0);
     HcclResult AddWhiteList(std::shared_ptr<HcclSocket> socket, NicType nicType, std::string& tag);
     HcclResult DelWhiteList(HcclIpAddress &localIpAddr, 
-        std::vector<struct SocketWlistInfo> whiteListInfos, std::shared_ptr<HcclSocket> socket) const;
+        std::vector<struct SocketWlistInfo> whiteListInfos, std::shared_ptr<HcclSocket> socket);
     HcclResult GetStatus(struct ErrInfo errInfo, std::shared_ptr<HcclSocket> &clientSocket);
     HcclResult Connect(struct ErrInfo errInfo, std::shared_ptr<HcclSocket> &clientSocket);
     HcclResult CreateDetectVnicLinks(struct ErrInfo errInfo);
