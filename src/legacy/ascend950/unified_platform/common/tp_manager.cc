@@ -55,6 +55,12 @@ static bool IsPcieStdMainboard(uint32_t devLogicId)
     return mainboardId == HcclMainboardId::MAINBOARD_PCIE_STD;
 }
 
+/// 标卡 CTP 跳过 bootstrap GetTpAttr；标卡 TP/UBOE 仍需 GetTpAttr 读 at/retry。
+static bool PcieStdSkipsBootstrapGetTpAttr(TpProtocol tpProtocol)
+{
+    return tpProtocol == TpProtocol::CTP;
+}
+
 /// 标卡 TP/UBOE 跳过 SetTpAttr；CTP 始终跳过；非标卡 TP/UBOE 需 Commit。
 static bool ShouldSkipSetTpAttrCommit(TpProtocol tpProtocol, uint32_t devLogicId)
 {
@@ -183,6 +189,31 @@ void TpManager::ApplyPcieStdLegacyMapping(const struct HccpTpInfo *baseInfoPtr, 
     reqCtx.selectedTpHandle = baseInfoPtr[0].tpHandle;
 }
 
+void TpManager::RunHostSyncPcieStdPath(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx,
+    const struct HccpTpInfo *list)
+{
+    if (!PcieStdSkipsBootstrapGetTpAttr(param.tpProtocol)) {
+        if (!TryGetLinkAttrCache(param, reqCtx.linkTpAttr)) {
+            const RdmaHandle rdmaHandle = ResolveUbRdmaHandle(devPhyId, param.locAddr, true);
+            if (!rdmaHandle) {
+                THROW<InternalException>("[TpManager][%s] can not find host rdmaHandle, devPhyId[%u] locAddr[%s].",
+                    __func__, devPhyId, param.locAddr.Describe().c_str());
+            }
+            reqCtx.bootstrapAttrBitmap = BuildBootstrapAttrBitmap(param.tpProtocol);
+            RaUbGetTpAttr(rdmaHandle, list[0].tpHandle, reqCtx.bootstrapAttrBitmap, reqCtx.linkTpAttr);
+            PutLinkAttrCache(param, reqCtx.linkTpAttr);
+        }
+        ApplyPcieStdLegacyMapping(list, reqCtx);
+        HCCL_INFO("[TpManager][%s] pcie std %s: bootstrap GetTpAttr ok, use first tp SL%u tpHandle[%llu] param[%s].",
+            __func__, param.tpProtocol.Describe().c_str(), kPcieStdMappedSl,
+            static_cast<unsigned long long>(reqCtx.selectedTpHandle), param.Describe().c_str());
+        return;
+    }
+    ApplyPcieStdLegacyMapping(list, reqCtx);
+    HCCL_INFO("[TpManager][%s] pcie std mainboard: skip GetTpAttr, use first tp SL%u tpHandle[%llu] param[%s].",
+        __func__, kPcieStdMappedSl, static_cast<unsigned long long>(reqCtx.selectedTpHandle), param.Describe().c_str());
+}
+
 inline TpInfo ParseTpInfo(const struct HccpTpInfo *infoPtr)
 {
     TpInfo tpInfo;
@@ -292,7 +323,7 @@ HcclResult TpManager::StoreGetTpInfoResult(const RaUbGetTpInfoParam &param, cons
     tmpTpInfo.tpHandle = reqCtx.selectedTpHandle;
     tmpTpInfo.mappedJettyPriority = reqCtx.mappedSl & 0xFU;
     tmpTpInfo.hasMappedJettyPriority = true;
-    if (param.tpProtocol != TpProtocol::CTP && !IsPcieStdMainboard(devLogicId)) {
+    if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE) {
         tmpTpInfo.at = reqCtx.linkTpAttr.at;
         tmpTpInfo.retryTimesInit = reqCtx.linkTpAttr.retryTimesInit;
         tmpTpInfo.hasLinkAtRetry = true;
@@ -414,7 +445,7 @@ HcclResult TpManager::AdvanceFromWaitList(const RaUbGetTpInfoParam &param, Reque
     HCCL_INFO("[TpManager][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
         devPhyId, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
 
-    if (IsPcieStdMainboard(devLogicId)) {
+    if (IsPcieStdMainboard(devLogicId) && PcieStdSkipsBootstrapGetTpAttr(param.tpProtocol)) {
         ApplyPcieStdLegacyMapping(list, reqCtx);
         HCCL_INFO("[TpManager][GetTpInfo] pcie std mainboard: skip GetTpAttr, use first tp SL%u tpHandle[%llu] "
                   "param[%s].",
@@ -424,6 +455,14 @@ HcclResult TpManager::AdvanceFromWaitList(const RaUbGetTpInfoParam &param, Reque
 
     if (TryGetLinkAttrCache(param, reqCtx.linkTpAttr)) {
         HCCL_INFO("[TpManager][GetTpInfo] linkAttr cache hit, skip bootstrap get, param[%s].", param.Describe().c_str());
+        if (IsPcieStdMainboard(devLogicId) && !PcieStdSkipsBootstrapGetTpAttr(param.tpProtocol)) {
+            ApplyPcieStdLegacyMapping(list, reqCtx);
+            HCCL_INFO("[TpManager][GetTpInfo] pcie std %s: linkAttr cache hit, use first tp SL%u tpHandle[%llu] "
+                      "param[%s].",
+                param.tpProtocol.Describe().c_str(), kPcieStdMappedSl,
+                static_cast<unsigned long long>(reqCtx.selectedTpHandle), param.Describe().c_str());
+            return FinishGetTpInfoAfterTpSelected(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
+        }
         return SelectTpAndContinueAsync(param, reqCtx, qosMap, it, reqCtxLock, tpInfo); // 缓存命中不需要去getTpAttr
     }
 
@@ -446,6 +485,15 @@ HcclResult TpManager::AdvanceFromWaitAttr(const RaUbGetTpInfoParam &param, Reque
     const uint16_t slMask = hcomm::TpQos::ReadSlMask(reqCtx.linkTpAttr);
     HCCL_INFO("[TpManager][GetTpInfo] bootstrap attr ok, slMask[0x%04x] slBitmap[0x%x] param[%s].",
         static_cast<unsigned>(slMask), static_cast<unsigned>(reqCtx.linkTpAttr.slBitmap), param.Describe().c_str());
+    if (IsPcieStdMainboard(devLogicId) && !PcieStdSkipsBootstrapGetTpAttr(param.tpProtocol)) {
+        const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+        ApplyPcieStdLegacyMapping(list, reqCtx);
+        HCCL_INFO("[TpManager][GetTpInfo] pcie std %s: bootstrap GetTpAttr ok, use first tp SL%u tpHandle[%llu] "
+                  "param[%s].",
+            param.tpProtocol.Describe().c_str(), kPcieStdMappedSl,
+            static_cast<unsigned long long>(reqCtx.selectedTpHandle), param.Describe().c_str());
+        return FinishGetTpInfoAfterTpSelected(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
+    }
     return SelectTpAndContinueAsync(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
 }
 
@@ -473,10 +521,7 @@ HcclResult TpManager::RunHostSyncGetTpInfo(const RaUbGetTpInfoParam &param, TpIn
         devPhyId, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
 
     if (IsPcieStdMainboard(devLogicId)) {
-        ApplyPcieStdLegacyMapping(list, reqCtx);
-        HCCL_INFO("[TpManager][RunHostSyncGetTpInfo] pcie std mainboard: skip GetTpAttr, use first tp SL%u "
-                  "tpHandle[%llu] param[%s].",
-            kPcieStdMappedSl, static_cast<unsigned long long>(reqCtx.selectedTpHandle), param.Describe().c_str());
+        RunHostSyncPcieStdPath(param, reqCtx, list);
     } else {
         if (!TryGetLinkAttrCache(param, reqCtx.linkTpAttr)) {
             const RdmaHandle rdmaHandle = ResolveUbRdmaHandle(devPhyId, param.locAddr, true);

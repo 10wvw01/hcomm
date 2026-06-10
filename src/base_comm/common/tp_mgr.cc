@@ -93,6 +93,12 @@ static bool IsPcieStdMainboardByPhyId(uint32_t devPhyId)
     return mainboardId == HcclMainboardId::MAINBOARD_PCIE_STD;
 }
 
+/// 标卡 CTP 跳过 bootstrap GetTpAttr；标卡 RTP/UBOE 仍需 GetTpAttr 读 at/retry。
+static bool PcieStdSkipsBootstrapGetTpAttr(TpProtocol tpProtocol)
+{
+    return tpProtocol == TpProtocol::CTP;
+}
+
 /// 由本端 CommAddr 解析 RDMA ctx，供 Ra*Async 使用。
 static HcclResult ResolveCtxHandle(const uint32_t devPhyId, const CommAddr &locCommAddr, CtxHandle &ctxHandle)
 {
@@ -374,7 +380,7 @@ HcclResult TpMgr::AdvanceFromWaitList(const GetTpInfoParam &param, RequestCtx &r
     HCCL_INFO("[TpMgr][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
         devPhyId_, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
 
-    if (IsPcieStdMainboardByPhyId(devPhyId_)) {
+    if (IsPcieStdMainboardByPhyId(devPhyId_) && PcieStdSkipsBootstrapGetTpAttr(param.tpProtocol)) {
         ApplyPcieStdLegacyMapping(list, reqCtx);
         HCCL_INFO("[TpMgr][GetTpInfo] pcie std mainboard: skip GetTpAttr, use first tp SL%u tpHandle[%llu] "
                   "param[%s].",
@@ -384,6 +390,14 @@ HcclResult TpMgr::AdvanceFromWaitList(const GetTpInfoParam &param, RequestCtx &r
 
     if (TryGetLinkAttrCache(param, reqCtx.linkTpAttr)) {
         HCCL_INFO("[TpMgr][GetTpInfo] linkAttr cache hit, skip bootstrap get, param[%s].", param.Describe().c_str());
+        if (IsPcieStdMainboardByPhyId(devPhyId_) && !PcieStdSkipsBootstrapGetTpAttr(param.tpProtocol)) {
+            ApplyPcieStdLegacyMapping(list, reqCtx);
+            HCCL_INFO("[TpMgr][GetTpInfo] pcie std %s: linkAttr cache hit, use first tp SL%u tpHandle[%llu] "
+                      "param[%s].",
+                param.tpProtocol.Describe().c_str(), kPcieStdMappedSl,
+                static_cast<unsigned long long>(reqCtx.selectedTpHandle), param.Describe().c_str());
+            return FinishGetTpInfoAfterTpSelected(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
+        }
         return RunMappingAndContinue(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
     }
 
@@ -402,6 +416,15 @@ HcclResult TpMgr::AdvanceFromWaitAttr(const GetTpInfoParam &param, RequestCtx &r
     const uint16_t slMask = TpQos::ReadSlMask(reqCtx.linkTpAttr);
     HCCL_INFO("[TpMgr][GetTpInfo] bootstrap attr ok, slMask[0x%04x] slBitmap[0x%x] param[%s].",
         static_cast<unsigned>(slMask), static_cast<unsigned>(reqCtx.linkTpAttr.slBitmap), param.Describe().c_str());
+    if (IsPcieStdMainboardByPhyId(devPhyId_) && !PcieStdSkipsBootstrapGetTpAttr(param.tpProtocol)) {
+        const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+        ApplyPcieStdLegacyMapping(list, reqCtx);
+        HCCL_INFO("[TpMgr][GetTpInfo] pcie std %s: bootstrap GetTpAttr ok, use first tp SL%u tpHandle[%llu] "
+                  "param[%s].",
+            param.tpProtocol.Describe().c_str(), kPcieStdMappedSl,
+            static_cast<unsigned long long>(reqCtx.selectedTpHandle), param.Describe().c_str());
+        return FinishGetTpInfoAfterTpSelected(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
+    }
     return RunMappingAndContinue(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
 }
 
@@ -480,7 +503,7 @@ HcclResult TpMgr::FinalizeGetTpInfo(RequestCtx reqCtx, const GetTpInfoParam &par
     tmpTpInfo.tpHandle = reqCtx.selectedTpHandle;
     tmpTpInfo.mappedJettyPriority = reqCtx.mappedSl & 0xFU;
     tmpTpInfo.hasMappedJettyPriority = true;
-    if (param.tpProtocol != TpProtocol::CTP && !IsPcieStdMainboardByPhyId(devPhyId_)) {
+    if (param.tpProtocol == TpProtocol::RTP || param.tpProtocol == TpProtocol::UBOE) {
         tmpTpInfo.at = reqCtx.linkTpAttr.at;
         tmpTpInfo.retryTimesInit = reqCtx.linkTpAttr.retryTimesInit;
         tmpTpInfo.hasLinkAtRetry = true;

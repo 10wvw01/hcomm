@@ -202,6 +202,7 @@ private:
 
     HcclResult FindAndGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
     static void ApplyPcieStdLegacyMapping(const struct HccpTpInfo *baseInfoPtr, RequestCtx &reqCtx);
+    void RunHostSyncPcieStdPath(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, const struct HccpTpInfo *list);
     HcclResult RunHostSyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult SelectTpByQosSl(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx);
