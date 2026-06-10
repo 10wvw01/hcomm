@@ -73,7 +73,7 @@ private:
     HcclResult TransformDeviceList(const RankTable_t &clusterInfo, std::vector<RankInfo_t> &tmpRankList,
         nlohmann::json &perServerJson, u32 serverIndex);
     HcclResult TransformSuperPodList(const std::vector<RankInfo_t> &rankInfo, nlohmann::json &superPodListJson) const;
-    void SetupTopoExchangeServer(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+    void SetupTopoExchangeServer(s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
         std::vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx,
        std::shared_ptr<HcclSocket> listenSocket, bool isMasterInfo = false);
     void SetupTopoGroupLeader(s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
