@@ -22,6 +22,7 @@
 #undef private
 
 using namespace Hccl;
+
 class RmtDataBufferMgrTest : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -56,132 +57,46 @@ protected:
     CollAlgInfo *algInfo;
     std::string tag = "tag";
     OpMode mode{OpMode::OPBASE};
-
-    std::vector<char> GetNotifyUniqueId(u32 notifyId, u32 devPhyId)
-    {
-        BinaryStream binaryStream;
-        binaryStream << notifyId;
-        binaryStream << devPhyId;
-        std::vector<char> result;
-        binaryStream.Dump(result);
-        return result;
-    }
-
-    std::vector<char> GetRmtBufferUniqueId(u64 addr, u64 size, u32 tokenId, u32 tokenValue)
-    {
-        BinaryStream binaryStream;
-        binaryStream << addr;
-        binaryStream << size;
-        binaryStream << tokenId;
-        binaryStream << tokenValue;
-        std::vector<char> result;
-        binaryStream.Dump(result);
-        return result;
-    }
-
-    std::vector<char> GetConnUniqueId()
-    {
-        u32  dieId           = 0;
-        u32  funcId          = 0;
-        u32  jettyId         = 0;
-        u32  jfcPollMode     = 0;     // 待修改，0代表STARS POLL，1代表software Poll
-        bool dwqeCacheLocked = false; // 待修改，该jetty是否支持dwqeCachedLocked，默认不支持
-        u64  dbAddr          = 0x100;
-        u64  sqVa            = 0x100;
-        u32  sqDepth         = 100;
-        u32  tpn             = 100;
-        Eid  rmtEid;
-
-        BinaryStream binaryStream;
-        binaryStream << dieId;
-        binaryStream << funcId;
-        binaryStream << jettyId;
-
-
-        binaryStream << jfcPollMode;
-        binaryStream << dwqeCacheLocked;
-        binaryStream << dbAddr;
-        binaryStream << sqVa;
-        binaryStream << sqDepth;
-        binaryStream << tpn;
-        binaryStream << rmtEid.raw;
-
-        std::vector<char> result;
-        binaryStream.Dump(result);
-        return result;
-    }
-
-    std::vector<char> BuildUbTransportLiteUniqueId()
-    {
-        auto locNotify0 = GetNotifyUniqueId(1, 1);
-        auto locNotify1 = GetNotifyUniqueId(2, 2);
-        auto rmtNotify0 = GetRmtBufferUniqueId(1, 1, 1, 1);
-        auto rmtNotify1 = GetRmtBufferUniqueId(2, 2, 2, 2);
-
-        u32 notifyNum = 2;
-
-        auto rmtBuffer0 = GetRmtBufferUniqueId(300, 200, 3, 3);
-        auto rmtBuffer1 = GetRmtBufferUniqueId(300, 200, 4, 4);
-        u32 buffeNum = 2;
-
-        auto conn0 = GetConnUniqueId();
-        u32  connNum = 1;
-            
-        BinaryStream binaryStream;
-
-        u32 type = (u32)TransportType::UB;
-        binaryStream << type;
-        binaryStream << notifyNum;
-        binaryStream << buffeNum;
-        binaryStream << connNum;
-
-        std::vector<char> data0;
-        data0.insert(data0.end(), locNotify0.begin(), locNotify0.end());
-        data0.insert(data0.end(), locNotify1.begin(), locNotify1.end());
-        std::cout << "size0=" << data0.size() << endl;
-        binaryStream << data0;
-
-        std::vector<char> data1;
-        data1.insert(data1.end(), rmtNotify0.begin(), rmtNotify0.end());
-        data1.insert(data1.end(), rmtNotify1.begin(), rmtNotify1.end());
-        std::cout << "size1=" << data1.size() << endl;
-        binaryStream << data1;
-
-        std::vector<char> data2;
-        data2.insert(data2.end(), rmtBuffer0.begin(), rmtBuffer0.end());
-        data2.insert(data2.end(), rmtBuffer1.begin(), rmtBuffer1.end());
-        std::cout << "size2=" << data2.size() << endl;
-        binaryStream << data2;
-
-        std::vector<char> data4;
-        data4.insert(data4.end(), conn0.begin(), conn0.end());
-        binaryStream << data4;
-
-        std::vector<char> liteData;
-        binaryStream.Dump(liteData);
-        return liteData;
-    }
 };
 
+/*
+ * Root cause of 61s timeout:
+ *   Constructing MemTransportLite triggers the full UbTransportLiteImpl chain,
+ *   including UbConnLiteMgr::GetInstance().Get() which creates UbConnLite objects.
+ *   MOCKER_CPP(&UbConnLiteMgr::Get) failed to intercept, likely because mockcpp
+ *   cannot properly mock non-virtual member functions called through singleton references,
+ *   or the real bottleneck is elsewhere in the chain (global singleton init, HAL calls etc).
+ *
+ * Fix strategy:
+ *   Avoid the full MemTransportLite/UbTransportLiteImpl construction chain entirely.
+ *   For success case: mock GetOpbase + mock MemTransportLite::GetRmtBuffer
+ *   For fail case: no transport in map, GetBuffer throws NullPtrException
+ */
 TEST_F(RmtDataBufferMgrTest, get_GetBuffer_opbase_success)
 {
-    std::vector<char> liteData = BuildUbTransportLiteUniqueId();
     LinkData linkData(BasePortType(PortDeploymentType::DEV_NET, ConnectProtoType::UB), 0, 1, 0, 1);
-    MirrorTaskManagerLite mirrorTaskMgrLite;
-    auto transportCallbackLite = MemTransportCallbackLite(linkData, mirrorTaskMgrLite);
-    std::unique_ptr<MemTransportLite> transportLite = std::make_unique<MemTransportLite>(liteData, transportCallbackLite);
-    memTransportLiteMgr->opBaseTranspMap[linkData] = std::move(transportLite);
+
+    // Mock MemTransportLiteMgr::GetOpbase to return a fake transport pointer
+    // without constructing the full UbTransportLiteImpl chain (which causes 61s timeout)
+    MemTransportLite *fakeTransportPtr = reinterpret_cast<MemTransportLite *>(0x1000);
+    MOCKER_CPP(&MemTransportLiteMgr::GetOpbase).stubs().with(any()).will(returnValue(fakeTransportPtr));
+
+    // Mock MemTransportLite::GetRmtBuffer to return expected Buffer
+    Buffer expectedBuffer(0x300, 200);
+    MOCKER_CPP(&MemTransportLite::GetRmtBuffer).stubs().with(any()).will(returnValue(expectedBuffer));
+
     RmtDataBufferMgr rmtDataBufferMgr(memTransportLiteMgr, algInfo);
+    DataBuffer result = rmtDataBufferMgr.GetBuffer(linkData, BufferType::INPUT);
+    EXPECT_EQ(result.GetAddr(), 0x300);
+    EXPECT_EQ(result.GetSize(), static_cast<size_t>(200));
 }
 
 TEST_F(RmtDataBufferMgrTest, get_GetBuffer_opbase_fail)
 {
-    std::vector<char> liteData = BuildUbTransportLiteUniqueId();
     LinkData linkData(BasePortType(PortDeploymentType::DEV_NET, ConnectProtoType::UB), 0, 1, 0, 1);
-    MirrorTaskManagerLite mirrorTaskMgrLite;
-    auto transportCallbackLite = MemTransportCallbackLite(linkData, mirrorTaskMgrLite);
-    std::unique_ptr<MemTransportLite> transportLite = std::make_unique<MemTransportLite>(liteData, transportCallbackLite);
-    
+
+    // No MemTransportLite constructed, opBaseTranspMap is empty.
+    // GetOpbase returns nullptr, GetBuffer throws NullPtrException
     RmtDataBufferMgr rmtDataBufferMgr(memTransportLiteMgr, algInfo);
     EXPECT_THROW(rmtDataBufferMgr.GetBuffer(linkData, BufferType::INPUT), NullPtrException);
 }
