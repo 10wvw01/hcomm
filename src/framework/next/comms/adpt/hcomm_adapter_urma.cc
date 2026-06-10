@@ -13,7 +13,7 @@
  
 namespace hcomm {
  
-HcclResult HrtUrmaPostJettySendWr(urma_jetty_t *jetty, urma_jfs_wr_t *wr, urma_jfs_wr_t **bad_wr)
+HcclResult HrtUrmaPostJettySendWr(urma_jetty_t *jetty, urma_jfs_wr_t *wr, urma_jfs_wr_t * const *bad_wr)
 {
     // 参数有效性检查
     if (jetty == nullptr || wr == nullptr) {
@@ -23,7 +23,7 @@ HcclResult HrtUrmaPostJettySendWr(urma_jetty_t *jetty, urma_jfs_wr_t *wr, urma_j
     if (UNLIKELY(!DlUrmaFunction::GetInstance().DlUrmaFunctionIsInit())) {
         CHK_RET(DlUrmaFunction::GetInstance().DlUrmaFunctionInit());
     }
-    urma_status_t ret = DlUrmaFunction::GetInstance().dlUrmaPostJettySendWr(jetty, wr, bad_wr);
+    urma_status_t ret = DlUrmaFunction::GetInstance().dlUrmaPostJettySendWr(jetty, wr, const_cast<urma_jfs_wr_t **>(bad_wr));
     if (ret != 0) {
         HCCL_ERROR("HrtUrmaPostJettySendWr failed. ret:[%d]", ret);
         return HCCL_E_NETWORK;
