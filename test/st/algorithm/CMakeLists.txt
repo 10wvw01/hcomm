@@ -150,6 +150,7 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs/endpoint_pair
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/aicpu
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/host
