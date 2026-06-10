@@ -306,6 +306,11 @@ HcclResult MyRank::GetEndpointPairFromChannel(const HcclChannelDesc &channelDesc
     return HCCL_SUCCESS;
 }
 
+void MyRank::AddProtocolToSocketTag(std::string &socketTag, const HcclChannelDesc* channelDescs)
+{
+    socketTag = socketTag + "_protocol_" + std::to_string(channelDescs->channelProtocol);
+}
+
 HcclResult MyRank::BatchServerInitForChannels(const HcclChannelDesc* channelDescs, uint32_t channelNum,
     const std::string &socketTag, ReuseSocketIdxMap &reuseSocketIdxMap)
 {
@@ -331,7 +336,10 @@ HcclResult MyRank::BatchServerInitForChannels(const HcclChannelDesc* channelDesc
         rankGraph_->GetDeviceId(rankId_, &devicePhyId);
         rankGraph_->GetDeviceId(remoteRank, &remoteDevicePhyId);
 
-        auto ret = endpointPair->ServerInit(rankId_, remoteRank, socketTag, reuseIdx, devicePhyId, remoteDevicePhyId);
+        // std::string socketTagAddProto = socketTag + "_protocol_" + std::to_string(channelDescs[i].channelProtocol);
+        std::string socketTagAddProto = socketTag;
+        AddProtocolToSocketTag(socketTagAddProto, &channelDescs[i]);
+        auto ret = endpointPair->ServerInit(rankId_, remoteRank, socketTagAddProto, reuseIdx, devicePhyId, remoteDevicePhyId);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] ServerInitFailed, channelIndex[%u], remoteRank[%u], protocol[%d] reuseIdx[%u]",
                 __func__, i, remoteRank, channelDescs[i].localEndpoint.protocol, reuseIdx),
@@ -365,7 +373,10 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
         HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u]", rankId_, devicePhyId);
         HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u]", remoteRank, remoteDevicePhyId);
         Hccl::Socket* socket = nullptr;
-        auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRank, socketTag, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
+        // std::string socketTagAddProto = socketTag + "_protocol_" + std::to_string(channelDescs[i].channelProtocol);
+        std::string socketTagAddProto = socketTag;
+        AddProtocolToSocketTag(socketTagAddProto, &channelDescs[i]);
+        auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRank, socketTagAddProto, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] failed to get socket, channelIndex[%u], remoteRank[%u], protocol[%d], reuseIdx[%u], tag[%s]",
                 __func__, i, remoteRank, channelDescs[i].localEndpoint.protocol, reuseIdx, socketTag.c_str()),

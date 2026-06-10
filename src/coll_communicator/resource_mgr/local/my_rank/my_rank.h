@@ -92,6 +92,7 @@ private:
     HcclResult DestroyNewChannels(CommEngine engine, const HcclChannelDesc* channelDescs);
     // 获取port
     HcclResult GetListenPortInternal(uint32_t rank, uint32_t *devPort, EndpointLocType locType);
+    void AddProtocolToSocketTag(std::string &socketTag, const HcclChannelDesc* channelDescs);
 
     aclrtBinHandle binHandle_{nullptr};
     uint32_t rankId_{};
