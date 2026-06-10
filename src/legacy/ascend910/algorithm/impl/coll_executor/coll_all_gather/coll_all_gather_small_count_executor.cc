@@ -97,7 +97,7 @@ HcclResult CollAllGatherSmallCountExecutor::KernelRun(const OpParam &param, Exec
     HCCL_CONFIG_INFO(HCCL_ALG, "[%s] Run TEMPLATE_ALL_GATHER_HD_STAGE in COMM_COMBINE_ORDER", __func__);
     CHK_RET(ActiveSlaveStreams(param.stream));
     HcomCollOpInfo opInfo = {"", execMem.inputPtr, execMem.outputPtr, param.DataDes.count, param.DataDes.dataType,
-        param.root, param.reduceType};
+        param.root, param.reduceType, 0};
     CHK_SMART_PTR_NULL(algTemplate);
 
     PrepareData prepareData;
