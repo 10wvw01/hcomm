@@ -25,6 +25,7 @@
 #include "orion_adapter_rts.h"
 #include "invalid_params_exception.h"
 #include "host_ip_not_found_exception.h"
+#include "internal_exception.h"
 #include "null_ptr_exception.h"
 #include "env_config.h"
 #include "env_func.h"
@@ -102,7 +103,7 @@ TEST_F(RankInfoDetectTest, St_SetupServer_When_Invalid_Ip_Expect_THROW)
     // check
     shared_ptr<RankInfoDetect> rankInfoDetect = make_shared<RankInfoDetect>();
     HcclRootHandleV2 outRootHandle;
-    EXPECT_THROW(rankInfoDetect->SetupServer(outRootHandle), InternalException);
+    EXPECT_EQ(rankInfoDetect->SetupServer(outRootHandle), HCCL_E_INTERNAL);
 }
 
 TEST_F(RankInfoDetectTest, St_GetHostSocketHandle_When_Whitelist_Expect_AddHost_NO_THROW)
@@ -177,7 +178,7 @@ TEST_F(RankInfoDetectTest, St_SetupRankInfoDetectService_When_InpSt_Expect_NO_TH
 TEST_F(RankInfoDetectTest, St_SetupRankInfoDetectService_When_Setup_Fail_Expect_THROW)
 {
     // when
-    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(throws(InternalException("aaa")));
+    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(returnValue(HCCL_E_INTERNAL));
 
     // check
     RankInfoDetect rankInfoDetect;
@@ -250,8 +251,8 @@ TEST_F(RankInfoDetectTest, St_WaitComplete_When_InpSt_Expect_Right)
     // check
     RankInfoDetect rankInfoDetect;
     HcclRootHandleV2 rootHandle;
-    EXPECT_THROW(rankInfoDetect.WaitComplete(5000), InternalException);
-    EXPECT_NO_THROW(rankInfoDetect.WaitComplete(6000));
+    EXPECT_EQ(rankInfoDetect.WaitComplete(5000, RANKINFO_DETECT_SERVER_STATUS_IDLE), HCCL_E_INTERNAL);
+    EXPECT_EQ(rankInfoDetect.WaitComplete(6000, RANKINFO_DETECT_SERVER_STATUS_IDLE), HCCL_SUCCESS);
 
     // when
     EnvSocketConfig envConfig;
@@ -261,6 +262,6 @@ TEST_F(RankInfoDetectTest, St_WaitComplete_When_InpSt_Expect_Right)
     MOCKER_CPP(&EnvConfig::GetSocketConfig).stubs().will(returnValue(fakeEnvConfig));
 
     // check
-    EXPECT_THROW(rankInfoDetect.WaitComplete(4000), TimeoutException);
+    EXPECT_EQ(rankInfoDetect.WaitComplete(4000, RANKINFO_DETECT_SERVER_STATUS_IDLE), HCCL_E_TIMEOUT);
 }
 
