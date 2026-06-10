@@ -22,6 +22,10 @@
 #include <string>
 #include "rank_info_recorder.h"
 #include "acl/acl_rt.h"
+// Prevent tagRtDevBinary redefinition conflict between rt_external_kernel.h and runtime/kernel.h
+#ifndef __TAG_RT_DEV_BINARY_DEFINED__
+#define __TAG_RT_DEV_BINARY_DEFINED__
+#endif
 #include "rt_external.h"
 #include "device_info_recorder.h"
 
