@@ -28,7 +28,7 @@ void NetCoOutDispSummary(NetCo *co)
     BKF_DISP_PRINTF(disp, "simpoBuilder(%#x)\n", BKF_MASK_ADDR(out->simpoBuilder));
     BKF_DISP_PRINTF(disp, "puber(%#x)\n", BKF_MASK_ADDR(out->puber));
 
-    NetCoOutTblStatCnt cnt = { 0 };
+    NetCoOutTblStatCnt cnt = {};
     NetCoOutGetTblStatCnt(co, &cnt);
     uint8_t buf[BKF_1K];
     BKF_DISP_PRINTF(disp, "statCnt = %s \n", NetCoOutGetTblStatCntStr(&cnt, buf, sizeof(buf)));
@@ -39,11 +39,11 @@ void NetCoOutDispAllTbl(NetCo *co)
     BkfDisp *disp = co->disp;
     uint8_t buf[BKF_1K];
     uint8_t buf2[BKF_1K];
-    NetCoOutGetTblCtx cur = { 0 };
+    NetCoOutGetTblCtx cur = {};
     NetCoOutTblType *tblType;
     NetCoOutGetTblCtx *last = BKF_DISP_GET_LAST_CTX(disp, VOS_NULL);
     if (last == VOS_NULL) {
-        NetCoOutTblStatCnt cnt = { 0 };
+        NetCoOutTblStatCnt cnt = {};
         NetCoOutGetTblStatCnt(co, &cnt);
         BKF_DISP_PRINTF(disp, "statCnt = %s\n", NetCoOutGetTblStatCntStr(&cnt, buf, sizeof(buf)));
 
@@ -55,7 +55,7 @@ void NetCoOutDispAllTbl(NetCo *co)
 
     if (tblType != VOS_NULL) {
         if (cur.tblTypeIsNew) {
-            NetCoOutTblStatCnt cnt = { 0 };
+            NetCoOutTblStatCnt cnt = {};
             NetCoOutGetTblStatCntOfTblType(co, tblType, &cnt);
             BKF_DISP_PRINTF(disp, "======================================\n");
             BKF_DISP_PRINTF(disp, "tblType[%d] = [%s], statCnt = %s\n",

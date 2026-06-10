@@ -27,12 +27,12 @@
 #endif
 #include "rs_ping.h"
 
-struct RsPthreadInfo gPingThreadInfo = {0};
+struct RsPthreadInfo gPingThreadInfo = {};
 
 int RsEpollEventPingHandle(struct rs_cb *rsCb, int fd)
 {
     struct RsPingCtxCb *pingCb = &rsCb->pingCb;
-    struct timeval timestamp2 = {0};
+    struct timeval timestamp2 = {};
     int polledCnt = 0;
     int ret = -ENODEV;
 

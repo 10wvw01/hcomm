@@ -211,7 +211,7 @@ uint32_t BkfSuberConnProcRcvDataEventDo(BkfSuberConn *conn)
     int32_t bufFreeLen = 0;
     int32_t readLen = 0;
     int32_t enqLen = 0;
-    BkfMsgDecoder decoder = { { 0 }, 0 };
+    BkfMsgDecoder decoder = {};
     uint32_t ret = 0;
     int32_t leftLen = 0;
 
@@ -322,7 +322,7 @@ void BkfSuberConnDelSess(BkfSuberConnMng *connMng, BkfSuberConnSessArg *arg)
 
 BkfSuberConn *BkfSuberConnCreateConn(BkfSuberConnMng *connMng, BkfSuberInst *inst)
 {
-    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {0};
+    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {};
     BKF_LOG_DEBUG(connMng->log, "add conn url %s.\n", BkfUrlGetStr(&inst->puberUrl, urlStr, sizeof(urlStr)));
 
     BkfSuberConn *conn = BkfSuberConnDataAdd(connMng, &inst->puberUrl, &inst->localUrl);
@@ -350,7 +350,7 @@ void BkfSuberConnProcConn(BkfSuberConn *conn)
     BkfSuberConnUrlTypeMng *urlTypeMng = conn->urlTypeMng;
     BkfSuberConnMng *connMng = urlTypeMng->connMng;
 
-    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {0};
+    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {};
     BKF_LOG_DEBUG(connMng->log, "connect url %s.\n", BkfUrlGetStr(&conn->puberUrl, urlStr, sizeof(urlStr)));
 
     if (!connMng->isEnable) {
@@ -494,7 +494,7 @@ void BkfSuberConnProcDisConn(BkfSuberConn *conn)
 {
     BkfSuberConnMng *connMng = conn->urlTypeMng->connMng;
 
-    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {0};
+    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {};
     BKF_LOG_DEBUG(connMng->log, "disconn url %s.\n", BkfUrlGetStr(&conn->puberUrl, urlStr, sizeof(urlStr)));
 
     conn->isTrigConn = VOS_FALSE;

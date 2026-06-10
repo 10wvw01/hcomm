@@ -62,7 +62,7 @@ out:
 
 int RaHdcSocketListenStart(unsigned int phyId, struct SocketListenInfoT conn[], unsigned int num)
 {
-    union OpSocketListenData socketListenData = {0};
+    union OpSocketListenData socketListenData = {};
     unsigned int interfaceVersion = 0;
     int ret;
 
@@ -93,7 +93,7 @@ int RaHdcSocketListenStart(unsigned int phyId, struct SocketListenInfoT conn[], 
 
 int RaHdcSocketBatchClose(unsigned int phyId, struct SocketCloseInfoT conn[], unsigned int num)
 {
-    union OpSocketCloseData socketCloseData = {0};
+    union OpSocketCloseData socketCloseData = {};
     unsigned int interfaceVersion = 0;
     unsigned int i;
     int ret;
@@ -164,7 +164,7 @@ out:
 
 int RaHdcSocketListenStop(unsigned int phyId, struct SocketListenInfoT conn[], unsigned int num)
 {
-    union OpSocketListenData socketListenData = {0};
+    union OpSocketListenData socketListenData = {};
     unsigned int interfaceVersion = 0;
     int ret;
 
@@ -384,7 +384,7 @@ STATIC int RaGetRecvSockets(union OpSocketInfoData *socketInfoData, struct Socke
 int RaHdcGetSockets(unsigned int phyId, unsigned int role, struct SocketInfoT conn[], unsigned int num)
 {
     int ret;
-    int sockFd[MAX_SOCKET_NUM] = {0};
+    int sockFd[MAX_SOCKET_NUM] = {};
     union OpSocketInfoData *socketInfoData;
 
     socketInfoData = (union OpSocketInfoData *)calloc(sizeof(union OpSocketInfoData), sizeof(char));
@@ -457,7 +457,7 @@ STATIC int RaHdcGetAllVnic(unsigned int curPhyId, unsigned int *vnicIp, unsigned
 int RaHdcGetVnicIpInfosV1(unsigned int phyId, enum IdType type, unsigned int ids[], unsigned int num,
     struct IpInfo infos[])
 {
-    union OpGetVnicIpInfosDataV1 vnicIpData = {0};
+    union OpGetVnicIpInfosDataV1 vnicIpData = {};
     unsigned int completeCnt = 0;
     unsigned int sendNum = 0;
     int ret;
@@ -488,7 +488,7 @@ int RaHdcGetVnicIpInfosV1(unsigned int phyId, enum IdType type, unsigned int ids
 int RaHdcGetVnicIpInfos(unsigned int phyId, enum IdType type, unsigned int ids[], unsigned int num,
     struct IpInfo infos[])
 {
-    union OpGetVnicIpInfosData vnicIpData = {0};
+    union OpGetVnicIpInfosData vnicIpData = {};
     unsigned int interfaceVersion = 0;
     unsigned int completeCnt = 0;
     unsigned int sendNum = 0;
@@ -525,7 +525,7 @@ int RaHdcGetVnicIpInfos(unsigned int phyId, enum IdType type, unsigned int ids[]
 
 int RaHdcSocketInit(struct rdev rdevInfo)
 {
-    unsigned int vnicIp[RA_MAX_VNIC_NUM] = {0};
+    unsigned int vnicIp[RA_MAX_VNIC_NUM] = {};
     union OpSocketInitData socketInitData;
     unsigned int interfaceVersion = 0;
     int ret;
@@ -584,7 +584,7 @@ int RaHdcSocketDeinit(struct rdev rdevInfo)
 
 int RaHdcGetIfnum(unsigned int phyId, bool isAll, unsigned int *num)
 {
-    union OpIfnumData ifnumData = {0};
+    union OpIfnumData ifnumData = {};
     int ret;
 
     ifnumData.txData.num = isAll ? RA_RS_GET_ALL_IP_BIT_MASK : 0;
@@ -600,7 +600,7 @@ int RaHdcGetIfnum(unsigned int phyId, bool isAll, unsigned int *num)
 
 int RaHdcGetIfaddrs(unsigned int phyId, struct IfaddrInfo ifaddrInfos[], unsigned int *num)
 {
-    union OpIfaddrData ifaddrData = {0};
+    union OpIfaddrData ifaddrData = {};
     int ret;
 
     ifaddrData.txData.num = *num;
@@ -625,7 +625,7 @@ int RaHdcGetIfaddrs(unsigned int phyId, struct IfaddrInfo ifaddrInfos[], unsigne
 
 int RaHdcGetIfaddrsV2(unsigned int phyId, bool isAll, struct InterfaceInfo interfaceInfos[], unsigned int *num)
 {
-    union OpIfaddrDataV2 ifaddrData = {0};
+    union OpIfaddrDataV2 ifaddrData = {};
     int ret;
 
     ifaddrData.txData.num = isAll ? (*num | RA_RS_GET_ALL_IP_BIT_MASK) : *num;
@@ -752,7 +752,7 @@ int RaHdcSocketWhiteListDel(struct rdev rdevInfo, struct SocketWlistInfoT whiteL
 int RaHdcSocketAcceptCreditAdd(unsigned int phyId, struct SocketListenInfoT conn[], unsigned int num,
     unsigned int creditLimit)
 {
-    union OpAcceptCreditData opData = {0};
+    union OpAcceptCreditData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;

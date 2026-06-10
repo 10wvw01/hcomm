@@ -18,7 +18,7 @@
 int RaPeerGetClientSocketErrInfo(unsigned int phyId, struct SocketConnectInfoT conn[],
     struct SocketErrInfo err[], unsigned int num)
 {
-    struct SocketConnectInfo connOut[MAX_SOCKET_NUM] = {0};
+    struct SocketConnectInfo connOut[MAX_SOCKET_NUM] = {};
     int ret;
 
     ret = RaGetSocketConnectInfo(conn, num, connOut, MAX_SOCKET_NUM);
@@ -39,7 +39,7 @@ int RaPeerGetClientSocketErrInfo(unsigned int phyId, struct SocketConnectInfoT c
 int RaPeerGetServerSocketErrInfo(unsigned int phyId, struct SocketListenInfoT conn[],
         struct ServerSocketErrInfo err[], unsigned int num)
 {
-    struct SocketListenInfo connOut[MAX_SOCKET_NUM] = {0};
+    struct SocketListenInfo connOut[MAX_SOCKET_NUM] = {};
     int ret;
 
     ret = RaGetSocketListenInfo(conn, num, connOut, MAX_SOCKET_NUM);
@@ -60,7 +60,7 @@ int RaPeerGetServerSocketErrInfo(unsigned int phyId, struct SocketListenInfoT co
 int RaPeerSocketAcceptCreditAdd(unsigned int phyId, struct SocketListenInfoT conn[], unsigned int num,
     unsigned int creditLimit)
 {
-    struct SocketListenInfo rsConn[MAX_SOCKET_NUM] = {0};
+    struct SocketListenInfo rsConn[MAX_SOCKET_NUM] = {};
     int ret;
 
     ret = RaGetSocketListenInfo(conn, num, rsConn, MAX_SOCKET_NUM);

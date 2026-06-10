@@ -145,8 +145,8 @@ STATIC void *RsNotifyMrListAdd(struct RsQpCb *qpCb, const char *buf)
 
 STATIC int RsQpStateModify(struct RsQpCb *qpCb)
 {
-    struct ibv_qp_init_attr initAttr = { 0 };
-    struct ibv_qp_attr attr = { 0 };
+    struct ibv_qp_init_attr initAttr = {};
+    struct ibv_qp_attr attr = {};
     enum ibv_qp_state state;
     int ret;
 
@@ -639,7 +639,7 @@ RS_ATTRI_VISI_DEF int RsMrDereg(unsigned int phyId, unsigned int rdevIndex, unsi
 
 STATIC int RsRegisterUbSegment(int directFlag, uint64_t addr, uint64_t len)
 {
-    struct DVattribute attr = {0};
+    struct DVattribute attr = {};
     int ret = 0;
 
     if (directFlag != DIRECT_FLAG_UB) {
@@ -662,7 +662,7 @@ STATIC int RsRegisterUbSegment(int directFlag, uint64_t addr, uint64_t len)
 
 STATIC int RsUnRegisterUbSegment(int directFlag, uint64_t addr)
 {
-    struct DVattribute attr = {0};
+    struct DVattribute attr = {};
     int ret = 0;
 
     if (directFlag != DIRECT_FLAG_UB) {
@@ -1197,12 +1197,12 @@ alloc_fail:
 STATIC int RsSendExpWrlist(struct RsQpCb *qpCb, struct WrInfo *wrList, unsigned int sendNum,
     struct SendWrRsp *wrRsp, unsigned int *completeNum, unsigned int keyFlag)
 {
-    struct ibv_post_send_ext_attr extAttr = {0};
-    struct ibv_post_send_ext_resp extRsp = {0};
+    struct ibv_post_send_ext_attr extAttr = {};
+    struct ibv_post_send_ext_resp extRsp = {};
     struct ibv_send_wr *badWr = NULL;
-    struct wr_exp_rsp expRsp = {0};
-    struct ibv_send_wr ibWr = {0};
-    struct ibv_sge list = {0};
+    struct wr_exp_rsp expRsp = {};
+    struct ibv_send_wr ibWr = {};
+    struct ibv_sge list = {};
     unsigned int i;
     int ret = 0;
 
@@ -1331,7 +1331,7 @@ RS_ATTRI_VISI_DEF int RsSetHostPid(uint32_t phyId, pid_t hostPid, const char *pi
 
 RS_ATTRI_VISI_DEF int RsRdevGetPortStatus(unsigned int phyId, unsigned int rdevIndex, enum PortStatus *status)
 {
-    struct ibv_port_attr portAttr = { 0 };
+    struct ibv_port_attr portAttr = {};
     struct RsRdevCb *rdevCb = NULL;
     unsigned int chipId;
     int ret;
@@ -1693,7 +1693,7 @@ STATIC int RsQpQueryInfo(unsigned int phyId, unsigned int rdevIndex, struct RsRd
 
 STATIC int RsInitMemPool(struct RsQpCb *qpCb)
 {
-    struct roce_mem_cq_qp_attr memAttr = {0};
+    struct roce_mem_cq_qp_attr memAttr = {};
     int ret;
 
     if ((qpCb->qpMode != RA_RS_OP_QP_MODE && qpCb->qpMode != RA_RS_OP_QP_MODE_EXT) ||
@@ -1994,7 +1994,7 @@ STATIC int RsQpCheckQpNorm(struct RsQpNormWithAttrs *qpNorm, int *qpMode)
 #ifdef CUSTOM_INTERFACE
 STATIC void RsQpPrepareCqDataPlaneInfo(struct ibv_cq *ibCq, struct AiDataPlaneCq *dataPlaneCq)
 {
-    struct hns_roce_cq_data_plane_info cqInfo = {0};
+    struct hns_roce_cq_data_plane_info cqInfo = {};
 
     (void)RsRoceGetCqDataPlaneInfo(ibCq, &cqInfo);
     dataPlaneCq->cqn = cqInfo.cqn;
@@ -2029,7 +2029,7 @@ STATIC void RsQpPrepareWqDataPlaneInfo(struct hns_roce_wq_data_plane_info *wqInf
 STATIC void RsQpPrepareQpDataPlaneInfo(struct ibv_qp *ibQp, struct AiDataPlaneWq *dataPlaneSq,
     struct AiDataPlaneWq *dataPlaneRq)
 {
-    struct hns_roce_qp_data_plane_info qpInfo = {0};
+    struct hns_roce_qp_data_plane_info qpInfo = {};
 
     (void)RsRoceGetQpDataPlaneInfo(ibQp, &qpInfo);
     RsQpPrepareWqDataPlaneInfo(&qpInfo.sq, dataPlaneSq);
@@ -2306,9 +2306,9 @@ static int RsQpConnectAsyncInitPara(struct RsQpConnPara qpConnPara, int fd,
 STATIC int RsTypicalQpStateModifytoRtr(struct RsQpCb *qpCb, struct TypicalQp *localQpInfo,
     struct TypicalQp *remoteQpInfo)
 {
-    struct ibv_port_attr portAttr = { 0 };
-    union ibv_gid remoteInfoGid = { 0 };
-    struct ibv_qp_attr attr = { 0 };
+    struct ibv_port_attr portAttr = {};
+    union ibv_gid remoteInfoGid = {};
+    struct ibv_qp_attr attr = {};
     int ret;
 
     attr.qp_state                  = IBV_QPS_RTR;
@@ -2358,7 +2358,7 @@ STATIC int RsTypicalQpStateModifytoRtr(struct RsQpCb *qpCb, struct TypicalQp *lo
 
 STATIC int RsTypicalQpStateModifytoRts(struct RsQpCb *qpCb, struct TypicalQp *localQpInfo)
 {
-    struct ibv_qp_attr attr = {0};
+    struct ibv_qp_attr attr = {};
     int ret;
 
     attr.qp_state      = IBV_QPS_RTS;
@@ -2403,8 +2403,8 @@ STATIC void RsTypicalQpModifyInfoRelated(struct RsQpCb *qpCb, struct TypicalQp *
 RS_ATTRI_VISI_DEF int RsTypicalQpModify(unsigned int phyId, unsigned int rdevIndex,
     struct TypicalQp localQpInfo, struct TypicalQp remoteQpInfo, unsigned int *udpSport)
 {
-    struct ibv_qp_init_attr initAttr = { 0 };
-    struct ibv_qp_attr attr = { 0 };
+    struct ibv_qp_init_attr initAttr = {};
+    struct ibv_qp_attr attr = {};
     struct RsQpCb *qpCb = NULL;
     int ret;
 
@@ -2434,7 +2434,7 @@ RS_ATTRI_VISI_DEF int RsTypicalQpModify(unsigned int phyId, unsigned int rdevInd
 #ifdef CUSTOM_INTERFACE
     if (RsIsCustomInterfaceSupported()) {
         unsigned int qpAttrMask = HNS_ROCE_AI_QPC_UDPSPN;
-        struct hns_roce_qpc_attr_val qpAttrVal = { 0 };
+        struct hns_roce_qpc_attr_val qpAttrVal = {};
         ret = RsRoceQueryQpc(qpCb->ibQp, &qpAttrVal, qpAttrMask);
         if (ret != 0) {
             hccp_warn("qpn:%d query qpc unsuccessful, ret %d", localQpInfo.qpn, ret);
@@ -2619,7 +2619,7 @@ update_qp_cb:
 #ifdef CUSTOM_INTERFACE
     if (RsIsCustomInterfaceSupported()) {
         unsigned int qpAttrMask = HNS_ROCE_AI_QPC_UDPSPN;
-        struct hns_roce_qpc_attr_val qpAttrVal = { 0 };
+        struct hns_roce_qpc_attr_val qpAttrVal = {};
         ret = RsRoceQueryQpc(qpCb->ibQp, &qpAttrVal, qpAttrMask);
         if (ret != 0) {
             hccp_warn("qpn:%d query qpc unsuccessful, ret %d", qpCb->qpInfoLo.qpn, ret);
@@ -3287,7 +3287,7 @@ RS_ATTRI_VISI_DEF int RsCreateSrq(unsigned int phyId, unsigned int rdevIndex, st
     cqContext->cqCreateMode = RS_SRQ_CQ_CREATE;
     *attr->context = cqContext;
 
-    struct CqAttr cqAttr = {0};
+    struct CqAttr cqAttr = {};
     cqAttr.recvCqDepth = attr->cqDepth;
     cqAttr.recvCqEventId = attr->srqEventId;
     cqAttr.ibRecvCq = attr->ibRecvCq;
@@ -3332,7 +3332,7 @@ RS_ATTRI_VISI_DEF int RsDestroySrq(unsigned int phyId, unsigned int rdevIndex, s
     CHK_PRT_RETURN(*attr->context == NULL || *attr->ibSrq == NULL|| phyId >= RS_MAX_DEV_NUM,
         hccp_err("param err, NULL pointer or phyId:%u >= [%d]", phyId, RS_MAX_DEV_NUM), -EINVAL);
 
-    struct CqAttr cqAttr = {0};
+    struct CqAttr cqAttr = {};
     struct RsCqContext *cqContext = *attr->context;
     cqAttr.qpContext = attr->context;
     RsIbvAckCqEvents(cqContext->ibSrqCq, cqContext->numRecvCqEvents);

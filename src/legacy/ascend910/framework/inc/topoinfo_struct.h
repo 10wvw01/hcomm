@@ -54,8 +54,8 @@ using DeviceInfo_t = struct tagDeviceInfo {
 };
 
 using TransportInfo_t = struct tagTransportInfo {
-    u32 dstRankId;
-    TransportType transportType;
+    u32 dstRankId{0};
+    TransportType transportType{};
 };
 
 using RankInfo_t = struct tagRankInfo {
