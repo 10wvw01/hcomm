@@ -339,7 +339,7 @@ HcclResult DetectConnectionAnomalies::CreateServers(struct ErrInfo errInfo)
     return HCCL_SUCCESS;
 }
 
-std::string DetectConnectionAnomalies::GetTag(HcclIpAddress &Ip, int i)
+std::string DetectConnectionAnomalies::GetTag(HcclIpAddress &Ip, int i) const
 {
     return std::string(Ip.GetReadableIP()) + "_detect_" + std::to_string(i);
 }
@@ -380,7 +380,7 @@ HcclResult DetectConnectionAnomalies::AddWhiteList(
 }
 
 HcclResult DetectConnectionAnomalies::DelWhiteList(HcclIpAddress &localIpAddr, 
-    std::vector<struct SocketWlistInfo> whiteListInfos, std::shared_ptr<HcclSocket> socket)
+    std::vector<struct SocketWlistInfo> whiteListInfos, std::shared_ptr<HcclSocket> socket) const
 {
     if (!threadExit_ || whiteListInfos.size() == 0) {
         return HCCL_SUCCESS;
@@ -543,7 +543,7 @@ HcclResult DetectConnectionAnomalies::CreateClient(struct ErrInfo errInfo)
     return HCCL_SUCCESS;
 }
 
-HcclResult DetectConnectionAnomalies::CreateClients(struct ErrInfo errInfo, std::vector<std::unique_ptr<std::thread>> &linkClientThreads)
+HcclResult DetectConnectionAnomalies::CreateClients(struct ErrInfo errInfo, std::vector<std::unique_ptr<std::thread>> &linkClientThreads) const
 {
     std::unique_ptr<std::thread> linkClientThread;
     linkClientThread.reset(new (std::nothrow) std::thread(&DetectConnectionAnomalies::CreateClient, this, errInfo));
@@ -552,7 +552,7 @@ HcclResult DetectConnectionAnomalies::CreateClients(struct ErrInfo errInfo, std:
     return HCCL_SUCCESS;
 }
 
-std::string DetectConnectionAnomalies::FormatDetectMessage(const std::string &localServerId, s32 localDeviceId, const DetectInfo &detectInfo)
+std::string DetectConnectionAnomalies::FormatDetectMessage(const std::string &localServerId, s32 localDeviceId, const DetectInfo &detectInfo) const
 {
     return std::string("This node (server ") + 
         localServerId  + ", device ID " + std::to_string(localDeviceId) +
