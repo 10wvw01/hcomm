@@ -182,6 +182,7 @@ HcclResult SocketMgr::MakeSocketInUse(Hccl::Socket*& socket)
 
 HcclResult SocketMgr::GetSocket(const Hccl::SocketConfig &socketConfig, Hccl::Socket*& socket)
 {
+    HCCL_INFO("TESTMXY 1 GetSocket socket [%p]", socket);
     std::unique_lock<std::mutex> lock(mutex_);
     CHK_RET(Init());
     // 1. 先查找
@@ -213,6 +214,7 @@ HcclResult SocketMgr::GetSocket(const Hccl::SocketConfig &socketConfig, Hccl::So
                 }
             }
             CHK_RET(MakeSocketInUse(socket));
+            HCCL_INFO("TESTMXY 2 GetSocket socket [%p]", socket);
             return HCCL_SUCCESS;
         }
     }
@@ -229,6 +231,7 @@ HcclResult SocketMgr::GetSocket(const Hccl::SocketConfig &socketConfig, Hccl::So
     }
     socket = it->second.get();
     CHK_RET(MakeSocketInUse(socket));
+    HCCL_INFO("TESTMXY 3 GetSocket socket [%p]", socket);
     return HCCL_SUCCESS;
 }
 

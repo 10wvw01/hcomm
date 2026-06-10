@@ -97,6 +97,7 @@ HcclResult AicpuTsUrmaChannel::BuildAttr()
 {
     attr_.devicePhyId = localEp_.loc.device.devPhyId;
     attr_.opMode      = Hccl::OpMode::OPBASE;
+    HCCL_INFO("TESTMXY BuildAttr success");
     return HCCL_SUCCESS;
 }
 
@@ -140,7 +141,7 @@ HcclResult AicpuTsUrmaChannel::BuildConnection()
     commonRes_.connVec.emplace_back(ubConn.get());
     connections_.clear();
     connections_.push_back(std::move(ubConn));
-
+    HCCL_INFO("TESTMXY BuildConnection success");
     return HCCL_SUCCESS;
 }
 
@@ -158,6 +159,7 @@ HcclResult AicpuTsUrmaChannel::BuildNotify()
         commonRes_.notifyVec.push_back(notifyPtr.get());
         localNotifies_.push_back(std::move(notifyPtr));
     }
+    HCCL_INFO("TESTMXY BuildNotify success");
     return HCCL_SUCCESS;
 }
 
@@ -175,11 +177,13 @@ HcclResult AicpuTsUrmaChannel::BuildBuffer(std::vector<std::shared_ptr<Hccl::Buf
         commonRes_.bufferVec.push_back(bufferPtr.get());
         localRmaBuffers_.push_back(std::move(bufferPtr));
     }
+    HCCL_INFO("TESTMXY BuildBuffer success");
     return HCCL_SUCCESS;
 }
 
 HcclResult AicpuTsUrmaChannel::BuildUbMemTransport()
 {
+    HCCL_INFO("TESTMXY BuildUbMemTransport start socket_ptr [%p]", socket_);
     Hccl::BaseMemTransport::LocCntNotifyRes locCntNotifyRes{};
     locCntNotifyRes.vec.clear();
     locCntNotifyRes.desc.clear();
@@ -238,6 +242,7 @@ HcclResult AicpuTsUrmaChannel::BuildSocket()
         bool isServer = (channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER);
         Hccl::SocketConfig socketConfig = Hccl::SocketConfig(linkData, port, socketTag, isServer);
         CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(socketConfig, socket_));
+        HCCL_INFO("[AicpuTsUrmaChannel][%s] GetSocket: %p", __func__, socket_);
     }
     return HCCL_SUCCESS;
 }
