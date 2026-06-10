@@ -80,7 +80,7 @@ STATIC uint32_t NetCoInChCliInit(NetCo *co)
         return BKF_ERR;
     }
 
-    BkfChCliTypeVTbl vTbl = { 0 };
+    BkfChCliTypeVTbl vTbl = {};
     uint32_t ret = BkfChCliLetcpBuildVTbl(name, &vTbl, nameLen);
     if (ret != BKF_OK) {
         BKF_LOG_ERROR(BKF_LOG_HND, "ret(%u), ng\n", ret);

@@ -199,14 +199,14 @@ BKF_STATIC_ASSERT(BKF_GET_ARY_COUNT(g_BkfPuberSessFsm) == BKF_PUBER_SESS_STATE_C
 #if BKF_BLOCK("公有函数定义")
 BkfFsmTmpl *BkfPuberSessFsmTmplInit(BkfPuberSessMng *sessMng)
 {
-    char tempName[BKF_NAME_LEN_MAX + 1] = { 0 };
+    char tempName[BKF_NAME_LEN_MAX + 1] = {};
     int32_t err = snprintf_truncated_s(tempName, sizeof(tempName), "%s_sessFsmTmpl_%"VOS_PRIu64"", sessMng->argInit->name,
                                      BKF_GET_NEXT_VAL(sessMng->argInit->xSeed));
     if (err <= 0) {
         return VOS_NULL;
     }
 
-    BkfFsmTmplInitArg arg = { 0 };
+    BkfFsmTmplInitArg arg = {};
     arg.name = tempName;
     arg.dbgOn = sessMng->argInit->dbgOn;
     arg.memMng = sessMng->argInit->memMng;
@@ -348,7 +348,7 @@ STATIC uint32_t BkfPuberSessTry2SendBatchBegin(BkfPuberSess *sess, BkfMsgCoder *
     if (sess->subWithVerify) {
         /* 有实时变化数据，优先调度 */
         BkfPuberSessMng *sessMng = sess->sessMng;
-        BkfDcTupleInfo tupleInfo = { 0 };
+        BkfDcTupleInfo tupleInfo = {};
         BOOL schedReal = (sess->itorRealData != VOS_NULL) &&
                          (BkfDcGetTupleBySeqItor(sessMng->argInit->dc, sess->itorRealData, &tupleInfo) != VOS_FALSE);
         if (schedReal) {
@@ -619,7 +619,7 @@ STATIC uint32_t BkfPuberSessTry2SendBatchData(BkfPuberSess *sess, BkfMsgCoder *c
 {
     BkfPuberSessMng *sessMng = sess->sessMng;
     BOOL msgHeadHasAdd = VOS_FALSE;
-    BkfDcTupleInfo tupleInfo = { 0 };
+    BkfDcTupleInfo tupleInfo = {};
 
     while (BkfDcGetTupleByKeyItorFromDcOrApp(sessMng->argInit->dc, sess->itorBatchData, &tupleInfo)) {
         uint32_t ret = BkfPuberSessPackDataHeadIfNeed(sess, coder, &msgHeadHasAdd);
@@ -649,7 +649,7 @@ STATIC uint32_t BkfPuberSessTry2SendRealData(BkfPuberSess *sess, BkfMsgCoder *co
 {
     BkfPuberSessMng *sessMng = sess->sessMng;
     BOOL msgHeadHasAdd = VOS_FALSE;
-    BkfDcTupleInfo tupleInfo = { 0 };
+    BkfDcTupleInfo tupleInfo = {};
 
     while (BkfDcGetTupleBySeqItor(sessMng->argInit->dc, sess->itorRealData, &tupleInfo)) {
         uint32_t ret = BkfPuberSessPackDataHeadIfNeed(sess, coder, &msgHeadHasAdd);

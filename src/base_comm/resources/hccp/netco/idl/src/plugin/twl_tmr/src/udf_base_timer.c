@@ -98,7 +98,7 @@ void BaseTimerEventProc(BaseTimerInfo *tmrInfo, uint64_t readValue)
 {
     uint64_t startTime = 0;
     uint64_t endTime = 0;
-    char timeOutTime[BASE_TIMER_LAST_PROC_TIME_LEN] = {0};
+    char timeOutTime[BASE_TIMER_LAST_PROC_TIME_LEN] = {};
     uint32_t usrRet = 0;
 
     BaseTimerProc proc = tmrInfo->usrCb.proc;
@@ -116,7 +116,7 @@ void BaseTimerEventProc(BaseTimerInfo *tmrInfo, uint64_t readValue)
     }
 
     if (endTime - startTime >= BASE_TIMER_WARNING_PROC_THRESHOLD) {
-        char funcName[UDF_TASK_PROC_NAME_MAX_LEN] = {0};
+        char funcName[UDF_TASK_PROC_NAME_MAX_LEN] = {};
         DbgGetFuncName(proc, funcName, UDF_TASK_PROC_NAME_MAX_LEN);
         LOG_INNER_WARN("Timer proc threshold warning. (timerfd = %d, startTime = %"PRIu64","
             "procTime =%"PRIu64", func = %s)", tmrInfo->tmrFd, startTime, endTime - startTime, funcName);
@@ -252,7 +252,7 @@ uint32_t BaseTimerSetSch(BaseTimerInfo *tmrInfo)
 uint32_t BaseTimerUpdateTime(BaseTimerInfo *timerInfo, uint32_t timeoutMs)
 {
     int ret;
-    struct itimerspec newValue = {{0}, {0}};
+    struct itimerspec newValue = {{}, {}};
 
     newValue.it_value.tv_sec = (time_t)(timeoutMs / 1000ULL); /* Ms(毫秒) / 1000 取得 s(秒) */
     newValue.it_value.tv_nsec = (int64_t)(timeoutMs % 1000ULL) * 1000000ULL; /* Ms(毫秒) % 1000 后乘 1000000 得到纳秒 */

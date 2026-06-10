@@ -36,11 +36,11 @@ const uint64_t kSqFullWaitTimeOut = 60U;   // 60s, rtsq full等待时间要大�
 const uint64_t kPrintSqInterval = 30U;      // 算子执行阶段打印sqe状态的间隔，单位s
 
 struct DfxTimeOutConfig {
-    uint64_t sqeTimeOutTimeOut; // 软件同步
-    uint64_t sqeCreditTimeOut; // 硬件同步
-    bool useCredit; // 是否使用硬件同步
-    uint64_t sqeWaitTimeOut; // kfc自己的超时
-    uint64_t sqFullWaitTimeOut; // sq满的时候等待的超时
+    uint64_t sqeTimeOutTimeOut{0}; // 软件同步
+    uint64_t sqeCreditTimeOut{0}; // 硬件同步
+    bool useCredit{false}; // 是否使用硬件同步
+    uint64_t sqeWaitTimeOut{0}; // kfc自己的超时
+    uint64_t sqFullWaitTimeOut{0}; // sq满的时候等待的超时
     std::string ToString() const
     {
         std::stringstream ss;

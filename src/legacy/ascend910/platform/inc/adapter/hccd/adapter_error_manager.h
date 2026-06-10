@@ -17,7 +17,7 @@
 
 using ErrContext =  struct Context {
         uint64_t work_stream_id;
-        uint64_t reserved[7] = {0};
+        uint64_t reserved[7] = {};
     };
 
 ErrContext __attribute__((weak)) hrtErrMGetErrorContext(void);
