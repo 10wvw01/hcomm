@@ -39,19 +39,9 @@ constexpr uint32_t kTpAttrDscpConfigModeBit = 18U;
 
 namespace {
 
-constexpr uint32_t kGetTpAttrOpcode = 106U;
-constexpr uint32_t kGetTpAttrVersion = 2U;
-
 static constexpr QosKey QosMapKey(uint32_t qos) noexcept
 {
     return static_cast<QosKey>(qos & 0xFFU);
-}
-
-static bool DeviceSupportsRaGetTpAttrAsync(uint32_t phyId)
-{
-    u32 tpAttrVersion = 0;
-    const s32 ret = RaGetInterfaceVersion(phyId, kGetTpAttrOpcode, &tpAttrVersion);
-    return (ret == 0 && tpAttrVersion >= kGetTpAttrVersion);
 }
 
 static constexpr uint32_t kPcieStdMappedSl = 2U;
@@ -72,13 +62,13 @@ static void ApplyPcieStdLegacyMapping(const struct HccpTpInfo *baseInfoPtr, TpMa
     reqCtx.selectedTpHandle = baseInfoPtr[0].tpHandle;
 }
 
+/// 标卡 TP/UBOE 跳过 SetTpAttr；CTP 始终跳过；非标卡 TP/UBOE 需 Commit。
 static bool ShouldSkipSetTpAttrCommit(TpProtocol tpProtocol, uint32_t devLogicId)
 {
-    if (tpProtocol == TpProtocol::CTP) {
+    if (IsPcieStdMainboard(devLogicId)) {
         return true;
     }
-    return IsPcieStdMainboard(devLogicId) &&
-        (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBOE);
+    return tpProtocol == TpProtocol::CTP;
 }
 
 static uint32_t BuildBootstrapAttrBitmap(TpProtocol tpProtocol)
@@ -420,14 +410,6 @@ HcclResult TpManager::AdvanceFromWaitList(const RaUbGetTpInfoParam &param, Reque
         return HcclResult::HCCL_E_NOT_FOUND;
     }
 
-    if (!IsPcieStdMainboard(devLogicId) && !DeviceSupportsRaGetTpAttrAsync(devPhyId)) {
-        qosMap.erase(it);
-        reqCtxLock.unlock();
-        HCCL_ERROR("[TpManager][%s] device does not support GetTpAttr, devPhyId[%u] param[%s].", __func__, devPhyId,
-            param.Describe().c_str());
-        return HcclResult::HCCL_E_NOT_SUPPORT;
-    }
-
     const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
     HCCL_INFO("[TpManager][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
         devPhyId, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
@@ -476,12 +458,6 @@ HcclResult TpManager::AdvanceFromWaitCommit(const RaUbGetTpInfoParam &param, Req
 HcclResult TpManager::RunHostSyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo)
 {
     std::unique_lock<std::mutex> reqCtxLock(GetReqCtxMutex(param.tpProtocol));
-
-    if (!IsPcieStdMainboard(devLogicId) && !DeviceSupportsRaGetTpAttrAsync(devPhyId)) {
-        HCCL_ERROR("[TpManager][%s] device does not support GetTpAttr, devPhyId[%u] param[%s].", __func__, devPhyId,
-            param.Describe().c_str());
-        return HcclResult::HCCL_E_NOT_SUPPORT;
-    }
 
     RequestCtx reqCtx{};
     StartGetTpInfoListRequest(param, reqCtx, true);
