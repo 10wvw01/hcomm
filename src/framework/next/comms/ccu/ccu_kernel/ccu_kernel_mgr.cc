@@ -84,7 +84,10 @@ HcclResult CcuKernelMgr::Register(std::unique_ptr<CcuKernel> kernel,
 {
     std::unique_lock<std::mutex> lock(kernelMapMutex_);
     
-    CHK_RET(AllocRes(kernel, resPack));
+    HcclResult ret = AllocRes(kernel, resPack);
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        return ret;
+    }
 
     kernelId_++;
     kernelMap_[kernelId_] = std::move(kernel);
