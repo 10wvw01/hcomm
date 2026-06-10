@@ -1395,6 +1395,15 @@ void SocketManager::BatchCreateSockets(const vector<LinkData> &links)
 {
 }
 
+void SocketManager::ServerListen(const SocketConfig &socketConfig)
+{
+}
+
+void SocketManager::ConnectSockets(const SocketConfig &socketConfig)
+{
+}
+
+
 void SocketManager::BatchCreateSockets(const SocketConfig &socketConfig)
 {
 }
@@ -1408,7 +1417,7 @@ Socket *SocketManager::GetConnectedSocket(const SocketConfig &socketConfig) cons
     return nullptr;
 }
 
-bool SocketManager::CheckServerPortListening(const PortData &portData) const
+bool SocketManager::CheckServerPortListening(const PortData &portData, const uint32_t port) const
 {
     return true;
 }
