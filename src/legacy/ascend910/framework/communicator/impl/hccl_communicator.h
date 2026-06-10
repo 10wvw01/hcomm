@@ -809,7 +809,7 @@ private:
     HcclResult BuildZeroCopyParam();
     HcclResult AllocAndClearHostMem(u64 size, std::shared_ptr<HostMem> &bufferPtr) const;
     HcclResult AllocAndClearDeviceMem(u64 size, std::shared_ptr<DeviceMem> &bufferPtr) const;
-    HcclResult updateList(u64 size, void *buffer) const;
+    HcclResult updateList() const;
     HcclResult BuildOpLocalResParam(const AlgResourceResponse &algResource, const std::string &newTag);
     HcclResult BuildOpLocalScratchMemResParam(
         const AlgResourceResponse &algResource, const std::string &newTag, LocalResInfoV2 *localResHostPtr);
