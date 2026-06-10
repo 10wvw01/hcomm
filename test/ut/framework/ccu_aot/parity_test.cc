@@ -154,12 +154,48 @@ static void TestLaunchValidation(const std::string &fixturePath,
     rc = HcclCcuKernelGet(module, kernelName, &kernel);
     TEST_ASSERT(rc == HCCL_SUCCESS, "get failed");
 
-    // Correct arg counts → success.
-    std::vector<uint64_t> channels(channelCount, 0);
+    // Correct arg counts → success. Use a distinctive physical channel id so
+    // we can verify table-driven relocation actually patched it (RFC 0004
+    // Step 5). Writer uses 1-based logical channel numbering; channels[0] is
+    // the physical id for logical channel 1.
+    const uint16_t kPhysCh = 0x2A;
+    std::vector<uint64_t> channels(channelCount, kPhysCh);
     std::vector<uint64_t> args(taskArgCount, 42);
     rc = HcclCcuKernelLaunch(kernel, channels.data(), channelCount,
                              args.data(), taskArgCount);
     TEST_ASSERT(rc == HCCL_SUCCESS, "launch with correct args should succeed");
+
+    // RFC 0004 Step 5: verify the loader replayed the RELOCATION table —
+    // every logical channelId (1-based) should now hold the physical id.
+    // (notify-CKE Physical entries are left logical in this skeleton loader,
+    // so we only check Channel-pool fields, which is what the microcode's
+    // channelId byte holds.)
+    if (channelCount > 0) {
+        const void *patched = nullptr;
+        uint32_t pn = 0;
+        rc = HcclCcuKernelGetPatchedMicrocode(kernel, &patched, &pn);
+        TEST_ASSERT(rc == HCCL_SUCCESS, "GetPatchedMicrocode failed");
+        const uint8_t *pb = static_cast<const uint8_t *>(patched);
+        // Scan SyncCKE (code 0xb, channelId@8) and Trans WriteNb/ReadNb
+        // (code 0x9/0x8, channelId@12) for the physical value. At least one
+        // channel field must have been patched.
+        bool sawPhysical = false;
+        for (uint32_t i = 0; i < pn; ++i) {
+            const uint8_t *instr = pb + i * 32;
+            uint16_t hdr; std::memcpy(&hdr, instr, 2);
+            uint16_t code = hdr & 0x7FF, type = (hdr >> 11) & 0xF;
+            if (type != 2) continue;
+            // channelId byte offset is ABSOLUTE from instruction start (the 2B
+            // header is included), matching the RELOCATION table's byteOff:
+            // SyncCKE channelId @8, Trans WriteNb/ReadNb channelId @12.
+            uint16_t chOff = (code == 0xb) ? 8 : ((code == 0x8 || code == 0x9) ? 12 : 0);
+            if (!chOff) continue;
+            uint16_t ch; std::memcpy(&ch, instr + chOff, 2);
+            if (ch == kPhysCh) sawPhysical = true;
+        }
+        TEST_ASSERT(sawPhysical,
+                    "no channelId patched to physical id (table-driven reloc failed)");
+    }
 
     // Wrong channel count → HCCL_E_PARA.
     if (channelCount > 0) {
@@ -192,45 +228,46 @@ int main(int argc, char **argv)
     // Error path tests (always run, no fixtures needed).
     TestErrorPaths();
 
-    // Fixture-based tests.
+    // Fixture-based tests. Expected values track ccu_translator's current
+    // lowering output (regenerated for abiRev=3 / RFC 0004 Step 5).
     // AllReduce mesh1d one-shot.
     TestLoadFixture(
         fixtureDir + "/ccu_kernel_all_reduce_mesh1d_one_shot.n2.ccuobj",
         "allreduce_mesh1d_oneshot_2",
-        12, 1, 1, 3, 1);
+        17, 1, 2, 3, 1);
 
     TestLoadFixture(
         fixtureDir + "/ccu_kernel_all_reduce_mesh1d_one_shot.n4.ccuobj",
         "allreduce_mesh1d_oneshot_4",
-        32, 1, 3, 5, 3);
+        37, 1, 4, 5, 3);
 
     // AllGather mesh1d.
     TestLoadFixture(
         fixtureDir + "/ccu_kernel_all_gather_mesh1d.n2.ccuobj",
         "allgather_mesh1d_2",
-        8, 1, 2, 2, 1);
+        14, 1, 3, 2, 1);
 
     TestLoadFixture(
         fixtureDir + "/ccu_kernel_all_gather_mesh1d.n4.ccuobj",
         "allgather_mesh1d_4",
-        20, 1, 4, 2, 3);
+        26, 1, 5, 2, 3);
 
     // ReduceScatter mesh1d.
     TestLoadFixture(
         fixtureDir + "/ccu_kernel_reduce_scatter_mesh1d.n2.ccuobj",
         "reducescatter_mesh1d_2",
-        12, 1, 2, 3, 1);
+        18, 1, 3, 3, 1);
 
     TestLoadFixture(
         fixtureDir + "/ccu_kernel_reduce_scatter_mesh1d.n4.ccuobj",
         "reducescatter_mesh1d_4",
-        32, 1, 4, 5, 3);
+        38, 1, 5, 5, 3);
 
     // Operator demo (RFC 0003).
     TestLoadFixture(
         fixtureDir + "/ccu_kernel_operator_demo.ccuobj",
         "operator_demo",
-        17, 7, 0, 0, 0);
+        20, 7, 0, 0, 0);
 
     // Launch validation tests.
     TestLaunchValidation(

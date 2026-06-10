@@ -148,7 +148,7 @@ HcclResult HcclCcuKernelLaunch(HcclCcuKernel kernel,
     LoadedModule *mod = it->second;
     if (kernelIdx >= mod->kernels.size()) return HCCL_E_PARA;
 
-    const LoadedKernel &lk = mod->kernels[kernelIdx];
+    LoadedKernel &lk = mod->kernels[kernelIdx];
 
     // Validate argument counts against kernel signature.
     if (channelCount != lk.channelArgCount) {
@@ -162,50 +162,83 @@ HcclResult HcclCcuKernelLaunch(HcclCcuKernel kernel,
         return HCCL_E_PARA;
     }
 
-    // v0.2: Copy microcode and patch channel IDs.
-    // The AOT compiler stores logical channel formal-arg indices in the
-    // channelId fields of SyncCKE and Trans* instructions. We replace them
-    // with the physical channel IDs provided by the caller.
+    // RFC 0004: table-driven channel/notify relocation. The .ccuobj's
+    // RELOCATION section tells us exactly which 16-bit field of which
+    // instruction holds a logical channel/notify id and how to resolve it —
+    // no hand-maintained opcode/offset knowledge (which silently drifts when
+    // the compiler's field layout changes). We replay the Physical entries:
+    //   Channel:      logical 1-based channel index -> physical channel id
+    //   NotifyCkeRmt/Loc: notify CKE index -> physical CKE (needs CcuUrmaChannel,
+    //                     not available in this v0.2 skeleton -> TODO + warn)
+    //   AddBase/AddBaseTok (resource pools xn/gsa/cke/ms): need physical pool
+    //                     bases from the live resource repository, not wired
+    //                     into this skeleton's Launch API -> skipped here.
     const size_t mcBytes = static_cast<size_t>(lk.instrCount) * 32;
     std::vector<uint8_t> patched(lk.microcodePtr, lk.microcodePtr + mcBytes);
 
-    // Instruction header layout: code(11) | type(4) | reserved(1)
-    // Trans type = 2, SyncCKE code = 0xb
-    // TransLocMemToRmtMem code = 0x9, TransRmtMemToLocMem code = 0x8
-    for (uint32_t i = 0; i < lk.instrCount; ++i) {
-        uint8_t *instr = patched.data() + i * 32;
-        uint16_t hdr;
-        std::memcpy(&hdr, instr, 2);
-        uint16_t code = hdr & 0x7FF;
-        uint16_t type = (hdr >> 11) & 0xF;
-
-        if (type == 2) { // Trans
-            uint16_t channelIdOffset = 0;
-            if (code == 0xb) {
-                // SyncCKE: channelId at byte offset 8 (after header)
-                channelIdOffset = 8;
-            } else if (code == 0x8 || code == 0x9) {
-                // TransRmtMemToLocMem / TransLocMemToRmtMem:
-                // channelId at byte offset 12 (after header)
-                channelIdOffset = 12;
+    bool notifyUnsupported = false;
+    for (const auto &r : lk.relocs) {
+        if (static_cast<ccuobj::RelocKind>(r.kind) != ccuobj::RelocKind::Physical)
+            continue;  // resource-pool AddBase/AddBaseTok handled elsewhere
+        if (r.instrIdx >= lk.instrCount) continue;
+        uint8_t *field = patched.data() + static_cast<size_t>(r.instrIdx) * 32 + r.byteOff;
+        uint16_t logical;
+        std::memcpy(&logical, field, 2);
+        switch (static_cast<ccuobj::RelocPool>(r.pool)) {
+        case ccuobj::RelocPool::Channel: {
+            // Writer uses 1-based channel numbering; 0 = event mode / no channel.
+            if (logical > 0 && static_cast<uint32_t>(logical - 1) < channelCount) {
+                uint16_t physical = static_cast<uint16_t>(channels[logical - 1]);
+                std::memcpy(field, &physical, 2);
             }
-            if (channelIdOffset > 0) {
-                uint16_t logicalChId;
-                std::memcpy(&logicalChId, instr + 2 + channelIdOffset, 2);
-                if (logicalChId < channelCount) {
-                    uint16_t physicalChId =
-                        static_cast<uint16_t>(channels[logicalChId]);
-                    std::memcpy(instr + 2 + channelIdOffset, &physicalChId, 2);
-                }
-            }
+            break;
         }
+        case ccuobj::RelocPool::NotifyCkeRmt:
+        case ccuobj::RelocPool::NotifyCkeLoc:
+            notifyUnsupported = true;  // needs CcuUrmaChannel CKE lookup
+            break;
+        default:
+            break;
+        }
+    }
+    if (notifyUnsupported) {
+        fprintf(stderr, "[CCU AOT] Launch: notify-CKE physical lookup not yet "
+                "wired in this loader (needs CcuUrmaChannel) -- microcode left "
+                "with logical notify indices\n");
     }
 
     // At this point, `patched` contains the hardware-ready microcode.
     // TODO: Submit to CCU hardware via device driver.
-    // For now, store the patched microcode for testing via GetPatchedMicrocode.
+    // For now, cache the patched microcode so tests can verify relocation via
+    // HcclCcuKernelGetPatchedMicrocode.
     (void)taskArgs; // taskArgs are loaded by LoadSqeArgsToXn in microcode
+    lk.patchedMicrocode = std::move(patched);
 
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcclCcuKernelGetPatchedMicrocode(HcclCcuKernel kernel,
+                                            const void **instrs,
+                                            uint32_t *instrCount)
+{
+    if (!instrs || !instrCount) return HCCL_E_PARA;
+
+    uint64_t moduleId;
+    uint32_t kernelIdx;
+    if (!decodeKernelHandle(kernel, moduleId, kernelIdx)) return HCCL_E_PARA;
+
+    std::lock_guard<std::mutex> lock(g_moduleMutex);
+    auto it = g_modules.find(moduleId);
+    if (it == g_modules.end()) return HCCL_E_PARA;
+
+    LoadedModule *mod = it->second;
+    if (kernelIdx >= mod->kernels.size()) return HCCL_E_PARA;
+
+    const LoadedKernel &lk = mod->kernels[kernelIdx];
+    if (lk.patchedMicrocode.empty()) return HCCL_E_NOT_FOUND;  // Launch not called
+
+    *instrs = lk.patchedMicrocode.data();
+    *instrCount = static_cast<uint32_t>(lk.patchedMicrocode.size() / 32);
     return HCCL_SUCCESS;
 }
 

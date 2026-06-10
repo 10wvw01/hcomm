@@ -141,6 +141,26 @@ HcclResult HcclCcuKernelLaunch(HcclCcuKernel kernel,
                                const uint64_t *taskArgs,
                                uint32_t taskArgCount);
 
+/**
+ * @brief Retrieve the microcode patched by the most recent HcclCcuKernelLaunch.
+ *
+ * v0.2 testing aid: HcclCcuKernelLaunch does not yet submit to hardware, so the
+ * relocated (channel-patched) microcode is cached on the kernel. This returns
+ * a pointer to that buffer for byte-level verification (e.g. parity tests
+ * checking that logical channel ids were replaced with physical ones).
+ *
+ * @param kernel     The kernel handle.
+ * @param instrs     [out] Pointer to the patched CcuInstr array (valid until
+ *                   the next Launch on this kernel or module unload).
+ * @param instrCount [out] Number of instructions.
+ * @return HCCL_SUCCESS on success.
+ *         HCCL_E_PARA if kernel/out params are invalid.
+ *         HCCL_E_NOT_FOUND if Launch has not been called on this kernel.
+ */
+HcclResult HcclCcuKernelGetPatchedMicrocode(HcclCcuKernel kernel,
+                                            const void **instrs,
+                                            uint32_t *instrCount);
+
 #ifdef __cplusplus
 }
 #endif

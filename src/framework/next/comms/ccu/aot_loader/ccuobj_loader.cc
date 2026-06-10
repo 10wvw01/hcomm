@@ -73,6 +73,7 @@ LoadedModule *ParseCcuobj(const void *data, size_t size)
     const SectionTableEntry *microSec = nullptr;
     const SectionTableEntry *resSec = nullptr;
     const SectionTableEntry *strSec = nullptr;
+    const SectionTableEntry *relSec = nullptr;  // RFC 0004: optional
 
     for (auto &s : sections) {
         switch (static_cast<SectionType>(s.type)) {
@@ -81,6 +82,7 @@ LoadedModule *ParseCcuobj(const void *data, size_t size)
         case SectionType::Microcode:        microSec = &s; break;
         case SectionType::ResourceManifest: resSec = &s; break;
         case SectionType::StringTable:      strSec = &s; break;
+        case SectionType::Relocation:       relSec = &s; break;  // RFC 0004
         default: break; // tolerate unknown sections
         }
     }
@@ -98,6 +100,14 @@ LoadedModule *ParseCcuobj(const void *data, size_t size)
         !boundsCheck(strSec->off, strSec->size, size)) {
         fprintf(stderr, "[CCU AOT] section body out of bounds\n");
         return nullptr;
+    }
+    // RFC 0004: RELOCATION is optional; validate bounds only if present. A
+    // malformed reloc section disables table-driven relocation (relSec dropped)
+    // rather than failing the whole load — pre-0x08 fixtures have no section at
+    // all and must still load.
+    if (relSec && !boundsCheck(relSec->off, relSec->size, size)) {
+        fprintf(stderr, "[CCU AOT] RELOCATION section out of bounds -> ignoring\n");
+        relSec = nullptr;
     }
 
     // Create module.
@@ -147,6 +157,37 @@ LoadedModule *ParseCcuobj(const void *data, size_t size)
             lk.eventCount = rm.eventCount;
             lk.localAddrCount = rm.localAddrCount;
             lk.remoteAddrCount = rm.remoteAddrCount;
+        }
+
+        // RFC 0004: decode this kernel's RELOCATION slice. Section body =
+        // RelocSectionHeader, RelocKernelHeader[kernelCount], RelocEntry[total].
+        // RelocKernelHeader[i] gives kernel i's entry slice (entryOff/entryCount
+        // are RelocEntry indices, not bytes). Mirrors ccu_translator's adapter
+        // ParseCcuobj. Any inconsistency leaves lk.relocs empty (no relocation).
+        if (relSec && relSec->size >= sizeof(RelocSectionHeader)) {
+            const uint8_t *rs = b + relSec->off;
+            RelocSectionHeader rsh;
+            std::memcpy(&rsh, rs, sizeof(rsh));
+            const size_t hdrsEnd = sizeof(RelocSectionHeader) +
+                                   static_cast<size_t>(rsh.kernelCount) * sizeof(RelocKernelHeader);
+            if (rsh.entrySize == sizeof(RelocEntry) && i < rsh.kernelCount &&
+                hdrsEnd <= relSec->size) {
+                RelocKernelHeader rkh;
+                std::memcpy(&rkh, rs + sizeof(RelocSectionHeader) + i * sizeof(RelocKernelHeader),
+                            sizeof(rkh));
+                const size_t entriesBase = relSec->off + hdrsEnd;
+                const size_t sliceBytes = static_cast<size_t>(rkh.entryCount) * sizeof(RelocEntry);
+                const size_t sliceOff = entriesBase +
+                                        static_cast<size_t>(rkh.entryOff) * sizeof(RelocEntry);
+                if (boundsCheck(sliceOff, sliceBytes, size)) {
+                    lk.relocs.resize(rkh.entryCount);
+                    std::memcpy(lk.relocs.data(), b + sliceOff, sliceBytes);
+                }
+            } else if (rsh.entrySize != sizeof(RelocEntry)) {
+                fprintf(stderr, "[CCU AOT] RELOCATION entrySize=%u (expected %zu) "
+                        "-> ignoring relocation table\n",
+                        rsh.entrySize, sizeof(RelocEntry));
+            }
         }
     }
 

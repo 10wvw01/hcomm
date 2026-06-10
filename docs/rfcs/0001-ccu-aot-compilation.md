@@ -124,7 +124,7 @@ CCU 编程模型集中在 `src/framework/next/comms/ccu/`：
 #### 2.1 版本策略
 
 - `version` 仅在结构变化（新增/修改 section、调整 header 字段）时递增。
-- `abiRev` 与 device 微码指令字节布局（`CcuInstr` struct）绑定，由本仓维护，**任何对 `CcuInstr` 字段、`CCU_SQE_ARGS_LEN` 等的修改都会 bump `abiRev`** 并同步给编译器仓。
+- `abiRev` 与 device 微码指令字节布局（`CcuInstr` struct）绑定，由本仓维护，**任何对 `CcuInstr` 字段、`CCU_SQE_ARGS_LEN` 等的修改都会 bump `abiRev`** 并同步给编译器仓。`abiRev` 也在 relocation 契约变更时 bump：**rev 3（RFC 0004 Step 5）** 起 `RELOCATION`（0x08）section 成为 load-bearing——loader 用它做逻辑→物理 id 重定位，缺表即不能正确 launch；与编译器仓 `kAbiRev` 同窗口从 2 升 3（`CcuInstr` 字节布局本身未变）。
 - runtime 在 load 时强校验 `magic == "CCUOBJ\0\0"`、`version` 在支持区间、`abiRev` 严格等于运行时支持值，否则返回 `HCCL_E_NOT_SUPPORT` 并写日志。
 
 #### 2.2 Section 类型
@@ -138,6 +138,7 @@ CCU 编程模型集中在 `src/framework/next/comms/ccu/`：
 | `0x05` | `RESOURCE_MANIFEST` | 资源需求 = 旧 `CcuResReq` 的序列化：`loopEngineReq` / `msReq` / `ckeReq` / `xnReq` / `gsaReq` / `missionReq` 每 die 计数 |
 | `0x06` | `STRING_TABLE` | 集中存放所有变长字符串（kernel name、参数 name），所有 `*NameOff/Len` 都指向本 section |
 | `0x07` | `DEBUG_INFO`（optional） | 源映射、profiling 名等，runtime 容忍缺失 |
+| `0x08` | `RELOCATION`（RFC 0004） | writer 产出的重定位表：每项记录"哪条指令的哪个字节偏移、属于哪类资源池/通道、如何应用"。loader 读表做逻辑 id→物理 id 的重定位（资源池基址加法 + channel/notify 物理查表），**零 opcode 知识**，取代手抄编译器字段布局的旧做法。结构见编译器仓 `CcuRelocFormat.h` / RFC 0004；loader 实现见 `aot_loader/`。abiRev=3 起 load-bearing |
 | `0x40–0xFF` | 厂商保留 | 编译器侧实验用，runtime 必须容忍 unknown type 而不报错（仅日志 warn） |
 
 #### 2.3 与旧路径数据的对应
