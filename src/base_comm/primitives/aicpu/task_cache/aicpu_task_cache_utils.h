@@ -34,6 +34,9 @@
         CHK_PTR_NOTNULL(*(ptrPtr)); \
     } while (0)
 
+using namespace Hccl::Rt91095StarsSqeHeader;
+using namespace Hccl::UdmaSqeCommon;
+
 namespace hcomm {
 
 class AicpuTaskCacheUtils {
