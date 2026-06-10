@@ -208,6 +208,9 @@ private:
     void SyncCommitTpAttr(const RaUbGetTpInfoParam &param, const RequestCtx &reqCtx) const;
     HcclResult SelectTpAndContinueAsync(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
         ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
+    /// Mapping 完成后：CTP / 标卡 RTP·UBOE 直接 Finalize，其余协议走 SetTpAttr Commit。
+    HcclResult FinishGetTpInfoAfterTpSelected(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
+        ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
     /// WAIT_LIST 完成：拉 linkAttr 或走缓存，再 Mapping/Commit。
     HcclResult AdvanceFromWaitList(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
         ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
