@@ -315,7 +315,7 @@ HcclResult DispatchAllStreams(ThreadHandle *threads, uint32_t threadNum)
     for (uint32_t i = 0; i < threadNum; i++) {
         Thread *threadPtrLoop = reinterpret_cast<Thread *>(threads[i]);
         CHK_PTR_NULL(threadPtrLoop);
-        EXCEPTION_CATCH(threadPtrLoop->TryLaunchTask(), return HCCL_E_INTERNAL);
+        EXECEPTION_CATCH(threadPtrLoop->TryLaunchTask(), return HCCL_E_INTERNAL);
     }
     return HCCL_SUCCESS;
 }
