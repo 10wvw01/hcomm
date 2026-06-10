@@ -369,6 +369,9 @@ HcclResult HcclCcuKernelRegister(HcclComm comm,
     EXCEPTION_HANDLE_BEGIN
     HcclResult ret = kernelMgr.Register(std::move(kernel), *resPack, newHandle);
     if (ret != HcclResult::HCCL_SUCCESS) {
+        // 注册失败可能是资源不足导致，记录警告日志并返回
+        HCCL_WARNING("[%s] kernel Register failed, maybe resource not enough, please check ret[%d]",
+            __func__, ret);
         return ret;
     }
     EXCEPTION_HANDLE_END
