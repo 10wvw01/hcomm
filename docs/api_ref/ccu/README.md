@@ -1,29 +1,26 @@
 # CCU 自定义集合通信接口
 
-本目录是面向**下一代 CCU 集合通信芯片**自定义算法开发的用户接口参考。本接口走 AOT 编译路径：用户用 C/C++ 写 kernel，由独立编译器项目 `ccu-compiler` 静态编译成 CCU 微码对象（`.ccuobj`），hcomm runtime 加载并发射任务。完整设计见 [RFC 0001](../../rfcs/0001-ccu-aot-compilation.md)。
+本目录是面向**下一代 CCU 集合通信芯片**自定义算法开发的用户接口参考。本接口走 AOT 编译路径：用户用 C/C++ 写 kernel，由独立编译器项目 `ccu_translator`（`ccu-compiler`）静态编译成 CCU 微码对象（`.ccuobj`），加载并发射任务。完整设计见 [RFC 0001](../../rfcs/0001-ccu-aot-compilation.md)。
 
 > 状态：**草案 / 设计阶段**。所有符号以 RFC 落地版本与编译器仓首版 release 为准。
 
-## 文档结构
-
-| 文件 | 受众 | 内容 |
-| --- | --- | --- |
-| [`programming_model.md`](./programming_model.md) | 算法开发者 | 源语言子集、`__attribute__((ccu_kernel))`、CCU intrinsic 与资源类型总览；详细规格指向编译器仓 |
-| [`runtime_api.md`](./runtime_api.md) | 框架集成者 | `include/hccl/hccl_ccu.h` 中 loader / launch C API 的逐函数说明 |
+> **文档归属（2026-06-10）**：用户编程模型与 loader/launch C API 的**实体文档与代码均在编译器仓 `ccu_translator`**，本目录只保留 hcomm 侧关心的"两路并存 / runtime 契约"部分，不再重复维护：
+> - 编程模型（源语言子集、`__attribute__((ccu_kernel))`、intrinsic）→ 编译器仓 `docs/api_ref/programming_model.md`。
+> - loader/launch C API 逐函数说明 → 编译器仓 `include/ccu/Loader/ccu_loader.h`（`HcclCcu*` C API；软件 loader `CcuLoader` 库的公共头）。该 API 从前的 `include/hccl/hccl_ccu.h` 已随 loader 迁出本仓（见 RFC 0001 迁移说明）。
 
 ## 两条路径速览
 
 ```
-新 AOT 路径 (本目录)                         旧运行时 EDSL 路径 (保留)
+新 AOT 路径                                  旧运行时 EDSL 路径 (保留)
 +--------------------------------+          +------------------------------+
-| ccu-compiler                   |          | C++ CcuKernel 子类           |
+| ccu_translator                 |          | C++ CcuKernel 子类           |
 |   source.cc → .ccuobj          |          |   写 Algorithm()             |
 +--------------------------------+          +------------------------------+
 | HcclCcuModuleLoad              |          | HcclCcuKernelRegister        |
 | HcclCcuKernelGet               |          | HcclCcuKernelRegisterFinish  |
 | HcclCcuKernelLaunch            |          | HcclCcuKernelLaunch (老)     |
 +--------------------------------+          +------------------------------+
-include/hccl/hccl_ccu.h                     pkg_inc/hcomm/ccu/hccl_ccu_res.h
+ccu_translator: ccu/Loader/ccu_loader.h     pkg_inc/hcomm/ccu/hccl_ccu_res.h
 ```
 
 ## 选择哪条路径
@@ -35,10 +32,10 @@ include/hccl/hccl_ccu.h                     pkg_inc/hcomm/ccu/hccl_ccu_res.h
 | 同进程需要同时跑两类算法 | 默认 `HCCL_CCU_KERNEL_SOURCE=auto`，loader 与 register 共存 |
 | 想强制走某一条 | 设环境变量 `HCCL_CCU_KERNEL_SOURCE=module` 或 `=legacy` |
 
-## 编程模型简介（详见 `programming_model.md`）
+## 编程模型简介（实体见编译器仓 `docs/api_ref/programming_model.md`）
 
 ```c
-// 编译器仓将定义最终语法；以下仅为示意，待 ccu-compiler 仓 RFC 落定
+// 编译器仓定义最终语法；以下仅为示意
 __attribute__((ccu_kernel))
 void allreduce_1d(__ccu_channel_t ch,
                   __ccu_local_addr_t in, __ccu_local_addr_t out,
@@ -52,22 +49,23 @@ void allreduce_1d(__ccu_channel_t ch,
 
 编译产物 `allreduce.ccuobj` 包含 module 内所有 `__ccu_kernel` 标记的函数。
 
-## 运行时使用速览（详见 `runtime_api.md`）
+## 运行时使用速览（实体见编译器仓 `ccu/Loader/ccu_loader.h`）
 
 ```c
-#include "hccl/hccl_ccu.h"
+#include "ccu/Loader/ccu_loader.h"   // 编译器仓 CcuLoader 库公共头
 
 HcclCcuModule mod;
-HcclCcuModuleLoad(comm, blob, blobSize, &mod);
+HcclCcuModuleLoad(blob, blobSize, &mod);
 
 HcclCcuKernel kn;
 HcclCcuKernelGet(mod, "allreduce_1d", &kn);
 
+uint64_t channels[] = { physChannelId };
 uint64_t args[] = { lenValue };
-HcclCcuKernelLaunch(comm, thread, kn, channels, channelNum, args, 1);
+HcclCcuKernelLaunch(kn, channels, 1, args, 1);
 
 // 进程结束前
-HcclCcuModuleUnload(comm, mod);
+HcclCcuModuleUnload(mod);
 ```
 
 ## 与旧接口的关系
@@ -76,14 +74,9 @@ HcclCcuModuleUnload(comm, mod);
 
 ## 等价性看护
 
-为减少新算法上板验证成本，在迁移期内同一算法可同时提供：
-
-- 编译器产出的 `.ccuobj`（fixture），与
-- 本仓内同语义的旧 C++ `CcuKernel` oracle，
-
-由 `test/ut/framework/ccu_aot/` 做 `CcuInstr[]` 字节级 parity 测试。算法 PR 必须通过 parity UT 才能合入。详见 RFC § 5。
+为减少新算法上板验证成本，在迁移期内同一算法可同时提供编译器产出的 `.ccuobj`（fixture）与本仓内同语义的旧 C++ `CcuKernel` oracle 做字节级 parity。**parity 测试已随软件 loader 迁至编译器仓**（`ccu_translator` 的 loader 单测 + lit）；hcomm 侧将来接 live runtime 后，再补"AOT launch vs 旧路径 JIT" 的硬件 parity。详见 RFC § 5。
 
 ## 反馈与变更
 
-- 任何对 `hccl_ccu.h` 中 API、`.ccuobj` 对象格式字段的修改都属于 ABI 变更，必须经 RFC 评审。
-- 变更触达编译器仓时，请在 PR 描述里 cc 对端 maintainer，并同步更新 [RFC 0001](../../rfcs/0001-ccu-aot-compilation.md) § "兼容性考虑"。
+- `.ccuobj` 对象格式字段的修改属于 ABI 变更，必须经 RFC 评审（格式 spec 权威见编译器仓，本仓 runtime 契约同步）。
+- 变更触达编译器仓时，请在 PR 描述里 cc 对端 maintainer，并同步更新 [RFC 0001](../../rfcs/0001-ccu-aot-compilation.md)。

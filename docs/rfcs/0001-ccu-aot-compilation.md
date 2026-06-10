@@ -101,6 +101,14 @@ CCU 编程模型集中在 `src/framework/next/comms/ccu/`：
 
 `.ccuobj` 是 compiler ↔ runtime 之间的**唯一合约**，是 ABI。
 
+> **格式 spec 权威归属（2026-06-10 厘清）**：`.ccuobj` **容器格式由编译器仓
+> `ccu_translator` 定义**（writer 产出，权威真源是其 `include/ccu/Writer/CcuobjFormat.h`
+> + RFC 0004）——格式由"谁产出谁定义"。本节是该格式的**跨仓 ABI 镜像**，供 hcomm 侧
+> 阅读对齐；任何字节级改动以编译器仓为准，本节随后同步。**对称地**：device 微码指令
+> ISA（`CcuInstr` 字节布局、type/code 常量、reduce dtype 编码）**由本仓（hcomm）定义**
+> （硬件/固件权威，见 §2.1、RFC 0002/0003、`pkg_inc/hcomm/ccu/ccu_microcode_*.h`），
+> 编译器仓 vendored 引用。判据：**ISA 归 hcomm（硬件），容器格式归编译器仓（产出方）。**
+
 固定 little-endian 编码，全部偏移与长度都是 `uint64_t`。结构：
 
 ```
@@ -163,7 +171,14 @@ CCU 编程模型集中在 `src/framework/next/comms/ccu/`：
 
 ### 3. 运行时 API
 
-新增公共头 `include/hccl/hccl_ccu.h`（C 链接，含 `extern "C"`；同时 C++ 可调）。旧头 `pkg_inc/hcomm/ccu/hccl_ccu_res.h` 不动。
+> **API 实体已迁出本仓（2026-06-10）**：loader/launch C API（`HcclCcuModule*` /
+> `HcclCcuKernel*`）的权威声明现在编译器仓 `include/ccu/Loader/ccu_loader.h`（软件
+> loader `CcuLoader` 库的公共头），随软件 loader 一并迁出（见篇首"迁移说明"）。下面的
+> 签名是设计期初稿，**最终以编译器仓头为准**（实际实现去掉了 `HcclComm comm` 形参——
+> 软件 loader 不依赖 comm；comm/stream/资源上下文将在 hcomm 接 live runtime 的薄绑定层
+> 引入）。本节保留作设计背景。
+
+旧设计初稿（公共头 `include/hccl/hccl_ccu.h`，**已迁出**；旧 EDSL 头 `pkg_inc/hcomm/ccu/hccl_ccu_res.h` 不动）：
 
 ```c
 typedef uint64_t HcclCcuModule;
@@ -198,8 +213,8 @@ HcclResult HcclCcuKernelLaunch(HcclComm comm,
 #### 4.1 编译期开关
 
 - 新增 CMake 选项 `HCCL_CCU_ENABLE_LEGACY_KERNEL`（默认 `ON`，写入 `cmake/config.cmake`）。
-- `OFF` 时不编译 `src/framework/next/comms/ccu/ccu_representation/`、`ccu_kernel/`、`ccu_microcode/`、旧的 `HcclCcuKernelRegister/RegisterFinish` 路径，只保留 `aot_loader/` 与公共头 `hccl_ccu_res.h` 内的 launch 兼容 stub。
-- 新增的 `src/framework/next/comms/ccu/aot_loader/` 子目录无论开关如何，**永远编译**。
+- `OFF` 时不编译 `src/framework/next/comms/ccu/ccu_representation/`、`ccu_kernel/`、`ccu_microcode/`、旧的 `HcclCcuKernelRegister/RegisterFinish` 路径，只保留公共头 `hccl_ccu_res.h` 内的 launch 兼容 stub。
+- ~~新增的 `src/framework/next/comms/ccu/aot_loader/` 子目录无论开关如何，**永远编译**。~~ **已删（2026-06-10）**：软件 loader 迁至编译器仓 `CcuLoader` 库；hcomm 将来接 live runtime 时新增的薄绑定层另行约定开关。
 - 默认 `ON` 直到所有内部用例完成迁移并 GA。
 
 #### 4.2 运行时开关
@@ -211,6 +226,13 @@ HcclResult HcclCcuKernelLaunch(HcclComm comm,
 - 开关解析在 `EnvConfig` 内集中处理（参考 `env_config.h`），不污染 launch 性能路径。
 
 ### 5. Parity 等价性测试框架
+
+> **位置更新（2026-06-10）**：原计划放在本仓 `test/ut/framework/ccu_aot/` 的
+> `.ccuobj` 加载 + 字节级 parity 测试，已随软件 loader 迁至编译器仓（`ccu_translator`
+> 的 loader 单测 + lit，喂其 `expected/*.ccuobj` fixture，本仓内自洽）。**本仓将来只
+> 保留够不到编译器仓的那半**：hcomm 接 live runtime 后，"AOT 经软件 loader launch
+> 的硬件结果 vs 旧 EDSL/JIT 路径"的**硬件 parity**——那才真正需要 hcomm 的
+> `CcuKernel` oracle + 设备。下面的设计描述其思路，目录路径以届时落地为准。
 
 #### 5.1 思路
 
@@ -266,9 +288,15 @@ test/ut/framework/ccu_aot/
 
 #### 7.1 UT
 
-- `test/ut/framework/ccu_aot/`：parity 测试（§5）。
-- 新增 `test/ut/framework/ccu_aot/loader_test.cc`：覆盖 header 解析、abiRev 校验、section 越界、未知 section warn、kernel name 不存在、args 数量错误、module 重复 load 等错误路径。`fixtures` 用手工构造的最小 blob（不依赖编译器仓 artifact）。
-- 加入 `--ut` 默认套件。`build.sh --ut --cov` 的 `lcov -e` 白名单加入 `src/framework/next/comms/ccu/aot_loader/`。
+> **已迁出（2026-06-10）**：下列 loader 解析 / 错误路径 UT 随软件 loader 迁至编译器仓
+> （`ccu_translator` 的 `test/Unit/ccu_loader_test.cpp` + `ccuobj_reader_test.cpp` + lit，
+> 覆盖 header/abiRev/越界/未知 section/kernel 名/args 数量/module load 等）。本仓不再持有
+> `test/ut/framework/ccu_aot/`。hcomm 侧 UT 待接 live runtime 后新增（薄绑定层 + 硬件 parity）。
+
+- ~~`test/ut/framework/ccu_aot/`：parity 测试（§5）。~~ → 编译器仓 loader 单测。
+- ~~`test/ut/framework/ccu_aot/loader_test.cc`：header/abiRev/越界/... 错误路径。~~ → 编译器仓
+  `ccu_loader_test.cpp`（已覆盖这些 + abiRev=2 拒绝）。
+- ~~`build.sh --ut --cov` 的 `lcov -e` 白名单加入 `aot_loader/`。~~ → 该目录已删，无需白名单。
 
 #### 7.2 ST
 
