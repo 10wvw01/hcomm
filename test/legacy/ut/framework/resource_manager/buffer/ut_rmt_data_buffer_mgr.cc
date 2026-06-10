@@ -18,6 +18,7 @@
 #include "rmt_data_buffer_mgr.h"
 #include "mem_transport_lite.h"
 #include "mem_transport_lite_mgr.h"
+#include "ub_conn_lite_mgr.h"
 #include "port.h"
 #undef private
 
@@ -165,6 +166,10 @@ protected:
 
 TEST_F(RmtDataBufferMgrTest, get_GetBuffer_opbase_success)
 {
+
+    RmaConnLite rmaConnLite;
+    RmaConnLite *connLite = &rmaConnLite;
+    MOCKER_CPP(&UbConnLiteMgr::Get).stubs().will(returnValue(connLite));
     std::vector<char> liteData = BuildUbTransportLiteUniqueId();
     LinkData linkData(BasePortType(PortDeploymentType::DEV_NET, ConnectProtoType::UB), 0, 1, 0, 1);
     MirrorTaskManagerLite mirrorTaskMgrLite;
