@@ -3044,55 +3044,93 @@ HcclResult CommunicatorImpl::GetCacheMap(AivOpCacheArgs& opCacheParam , std::sha
 
 HcclResult CommunicatorImpl::ReLoadOpbasedOp()
 {
-    HCCL_DEBUG("[CommunicatorImpl][%s] status is [%s], isSuspended is [%d]", __func__, GetCommStatus().Describe().c_str(),
-               isSuspended);
-    ExecAlgSelect(curOpParams, OpMode::OPBASE); // 根据配置选择对应的collService
-    if (dynamic_cast<CollServiceDefaultImpl *>(collService) != nullptr) {
-        HCCL_ERROR("ReLoadOpbasedOp is not supported in CollServiceDefaultImpl.");
-        return HcclResult::HCCL_E_NOT_SUPPORT;
-    }
-    bool isAiv = (opExecuteConfig.accState == AcceleratorState::AIV || opExecuteConfig.accState == AcceleratorState::AIV_ONLY);
-    HcclResult dataTypeChkRes = OpParamsChecker::CheckOpDataTypeOpbase(curOpParams, GetOpCcuFeatureFlag(),
-                                                                       GetOpAiCpuTSFeatureFlag(), isAiv); // 算子粒度
-    if (dataTypeChkRes != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("[CommunicatorImpl::ReLoadOpbasedOp] DataType check fail.");
-        SetCommStatus(CommStatus::COMM_READY);
-        return dataTypeChkRes;
-    }
+    try {
+        HCCL_DEBUG("[CommunicatorImpl][%s] status is [%s], isSuspended is [%d]", __func__,
+                   GetCommStatus().Describe().c_str(), isSuspended);
+        ExecAlgSelect(curOpParams, OpMode::OPBASE); // 根据配置选择对应的collService
+        if (dynamic_cast<CollServiceDefaultImpl *>(collService) != nullptr) {
+            HCCL_ERROR("ReLoadOpbasedOp is not supported in CollServiceDefaultImpl.");
+            return HcclResult::HCCL_E_NOT_SUPPORT;
+        }
+        bool isAiv =
+            (opExecuteConfig.accState == AcceleratorState::AIV || opExecuteConfig.accState == AcceleratorState::AIV_ONLY);
+        HcclResult dataTypeChkRes = OpParamsChecker::CheckOpDataTypeOpbase(curOpParams, GetOpCcuFeatureFlag(),
+                                                                           GetOpAiCpuTSFeatureFlag(), isAiv); // 算子粒度
+        if (dataTypeChkRes != HcclResult::HCCL_SUCCESS) {
+            HCCL_ERROR("[CommunicatorImpl::ReLoadOpbasedOp] DataType check fail.");
+            SetCommStatus(CommStatus::COMM_READY);
+            return dataTypeChkRes;
+        }
 
-    if (currentCollOperator == nullptr) {
-        HCCL_ERROR("CurrentCollOperator not initialized.");
-        return HcclResult::HCCL_E_PTR;
+        if (currentCollOperator == nullptr) {
+            HCCL_ERROR("CurrentCollOperator not initialized.");
+            return HcclResult::HCCL_E_PTR;
+        }
+        collService->ReLoadWithOpBasedMode(*currentCollOperator);
+    } catch (HcclException &e) {
+        SetCommStatus(CommStatus::COMM_READY);
+        HCCL_ERROR(e.what());
+        PrintBackTrace(e);
+        HCCL_ERROR("OperatorParams: %s", curOpParams.Describe().c_str());
+        return e.GetErrorCode();
+    } catch (exception &e) {
+        SetCommStatus(CommStatus::COMM_READY);
+        HCCL_ERROR(e.what());
+        HCCL_ERROR("OperatorParams: %s", curOpParams.Describe().c_str());
+        return HcclResult::HCCL_E_INTERNAL;
+    } catch (...) {
+        SetCommStatus(CommStatus::COMM_READY);
+        HCCL_ERROR("OperatorParams: %s", curOpParams.Describe().c_str());
+        HCCL_ERROR("Unknown error occurs!");
+        return HcclResult::HCCL_E_INTERNAL;
     }
-    collService->ReLoadWithOpBasedMode(*currentCollOperator);
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CommunicatorImpl::ReLoadOffloadOp()
 {
-    HCCL_DEBUG("[CommunicatorImpl][%s] status is [%s], isSuspended is [%d]", __func__, GetCommStatus().Describe().c_str(),
-               isSuspended);
+    try {
+        HCCL_DEBUG("[CommunicatorImpl][%s] status is [%s], isSuspended is [%d]", __func__,
+                   GetCommStatus().Describe().c_str(), isSuspended);
 
-    ExecAlgSelect(curOpParams, OpMode::OFFLOAD); // 根据配置选择对应的collService
+        ExecAlgSelect(curOpParams, OpMode::OFFLOAD); // 根据配置选择对应的collService
 
-    if (opExecuteConfig.accState == AcceleratorState::HOSTCPU_TS) { // 950不支持HOST_TS模式
+        if (opExecuteConfig.accState == AcceleratorState::HOSTCPU_TS) { // 950不支持HOST_TS模式
             HCCL_ERROR("[CommunicatorImpl::ReLoadOffloadOp] HOSTCPU_TS is not support.");
             return HcclResult::HCCL_E_NOT_SUPPORT;
-    }
-    bool isAiv = (opExecuteConfig.accState == AcceleratorState::AIV || opExecuteConfig.accState == AcceleratorState::AIV_ONLY);
-    HcclResult dataTypeChkRes = OpParamsChecker::CheckOpDataTypeOffload(curOpParams, GetOpCcuFeatureFlag(),
-                                                                        GetOpAiCpuTSFeatureFlag(), isAiv); // 算子粒度
-    if (dataTypeChkRes != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("[CommunicatorImpl::ReLoadOffloadCollOp] DataType check fail.");
-        SetCommStatus(CommStatus::COMM_READY);
-        return dataTypeChkRes;
-    }
+        }
+        bool isAiv =
+            (opExecuteConfig.accState == AcceleratorState::AIV || opExecuteConfig.accState == AcceleratorState::AIV_ONLY);
+        HcclResult dataTypeChkRes = OpParamsChecker::CheckOpDataTypeOffload(curOpParams, GetOpCcuFeatureFlag(),
+                                                                            GetOpAiCpuTSFeatureFlag(), isAiv); // 算子粒度
+        if (dataTypeChkRes != HcclResult::HCCL_SUCCESS) {
+            HCCL_ERROR("[CommunicatorImpl::ReLoadOffloadCollOp] DataType check fail.");
+            SetCommStatus(CommStatus::COMM_READY);
+            return dataTypeChkRes;
+        }
 
-    if (currentCollOperator == nullptr) {
-        HCCL_ERROR("CurrentCollOperator not initialized.");
-        return HcclResult::HCCL_E_PTR;
+        if (currentCollOperator == nullptr) {
+            HCCL_ERROR("CurrentCollOperator not initialized.");
+            return HcclResult::HCCL_E_PTR;
+        }
+        collService->ReLoadWithOffloadMode(*currentCollOperator);
+    } catch (HcclException &e) {
+        SetCommStatus(CommStatus::COMM_READY);
+        HCCL_ERROR(e.what());
+        PrintBackTrace(e);
+        HCCL_ERROR("OperatorParams: %s", curOpParams.Describe().c_str());
+        return e.GetErrorCode();
+    } catch (exception &e) {
+        SetCommStatus(CommStatus::COMM_READY);
+        HCCL_ERROR(e.what());
+        HCCL_ERROR("OperatorParams: %s", curOpParams.Describe().c_str());
+        return HcclResult::HCCL_E_INTERNAL;
+    } catch (...) {
+        SetCommStatus(CommStatus::COMM_READY);
+        HCCL_ERROR("OperatorParams: %s", curOpParams.Describe().c_str());
+        HCCL_ERROR("Unknown error occurs!");
+        return HcclResult::HCCL_E_INTERNAL;
     }
-    collService->ReLoadWithOffloadMode(*currentCollOperator);
     return HcclResult::HCCL_SUCCESS;
 }
 
