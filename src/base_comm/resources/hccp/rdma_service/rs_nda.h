@@ -73,7 +73,7 @@ struct NdaUbResMapPrivInfo {
 
 static inline unsigned int RsNdaGenerateResId(uint32_t dbIdx, uint16_t guidIdx)
 {
-    union DbUbResInfo resInfo = {0};
+    union DbUbResInfo resInfo = {};
 
     resInfo.dbIdx = dbIdx;
     resInfo.guidIdx = guidIdx;

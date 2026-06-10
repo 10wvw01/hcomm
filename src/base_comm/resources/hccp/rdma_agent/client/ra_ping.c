@@ -43,7 +43,7 @@ STATIC int RaUdevInitCheck(unsigned int phyId, void *pingHandle)
 STATIC int RaPingInitGetHandle(struct PingInitAttr *initAttr, struct PingInitInfo *initInfo,
     struct RaPingHandle *pingHandle)
 {
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     int ret;
 
     CHK_PRT_RETURN(initAttr == NULL || initInfo == NULL,
@@ -348,7 +348,7 @@ HCCP_ATTRI_VISI_DEF int RaPingTaskStop(void *pingHandle)
 
 STATIC int RaPingDeinitParaCheck(struct RaPingHandle *pingHandle)
 {
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     union PingDev devInfo;
     unsigned int phyId;
     int ret;

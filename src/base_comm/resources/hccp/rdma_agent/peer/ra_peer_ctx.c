@@ -70,7 +70,7 @@ int RaPeerCtxInit(struct RaCtxHandle *ctxHandle, struct CtxInitAttr *attr, unsig
 int RaPeerCtxGetAsyncEvents(struct RaCtxHandle *ctxHandle, struct AsyncEvent events[], unsigned int *num)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -90,7 +90,7 @@ int RaPeerCtxGetAsyncEvents(struct RaCtxHandle *ctxHandle, struct AsyncEvent eve
 int RaPeerCtxDeinit(struct RaCtxHandle *ctxHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -110,7 +110,7 @@ int RaPeerGetEidByIp(struct RaCtxHandle *ctxHandle, struct IpInfo ip[], union Hc
     unsigned int *num)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -130,7 +130,7 @@ int RaPeerCtxTokenIdAlloc(struct RaCtxHandle *ctxHandle, struct HccpTokenId *inf
     struct RaTokenIdHandle *tokenIdHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -149,7 +149,7 @@ int RaPeerCtxTokenIdAlloc(struct RaCtxHandle *ctxHandle, struct HccpTokenId *inf
 int RaPeerCtxTokenIdFree(struct RaCtxHandle *ctxHandle, struct RaTokenIdHandle *tokenIdHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -169,9 +169,9 @@ int RaPeerCtxLmemRegister(struct RaCtxHandle *ctxHandle, struct MrRegInfoT *lmem
     struct RaLmemHandle *lmemHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
-    struct MemRegAttrT memAttr = {0};
-    struct MemRegInfoT memInfo = {0};
+    struct RaRsDevInfo devInfo = {};
+    struct MemRegAttrT memAttr = {};
+    struct MemRegInfoT memInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -194,7 +194,7 @@ int RaPeerCtxLmemRegister(struct RaCtxHandle *ctxHandle, struct MrRegInfoT *lmem
 int RaPeerCtxLmemUnregister(struct RaCtxHandle *ctxHandle, struct RaLmemHandle *lmemHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -213,9 +213,9 @@ int RaPeerCtxLmemUnregister(struct RaCtxHandle *ctxHandle, struct RaLmemHandle *
 int RaPeerCtxRmemImport(struct RaCtxHandle *ctxHandle, struct MrImportInfoT *rmemInfo)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct MemImportAttrT memAttr = {0};
-    struct MemImportInfoT memInfo = {0};
-    struct RaRsDevInfo devInfo = {0};
+    struct MemImportAttrT memAttr = {};
+    struct MemImportInfoT memInfo = {};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -236,7 +236,7 @@ int RaPeerCtxRmemImport(struct RaCtxHandle *ctxHandle, struct MrImportInfoT *rme
 int RaPeerCtxRmemUnimport(struct RaCtxHandle *ctxHandle, struct RaRmemHandle *rmemHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -256,7 +256,7 @@ int RaPeerCtxChanCreate(struct RaCtxHandle *ctxHandle, struct ChanInfoT *chanInf
     struct RaChanHandle *chanHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -275,7 +275,7 @@ int RaPeerCtxChanCreate(struct RaCtxHandle *ctxHandle, struct ChanInfoT *chanInf
 int RaPeerCtxChanDestroy(struct RaCtxHandle *ctxHandle, struct RaChanHandle *chanHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -294,9 +294,9 @@ int RaPeerCtxChanDestroy(struct RaCtxHandle *ctxHandle, struct RaChanHandle *cha
 int RaPeerCtxCqCreate(struct RaCtxHandle *ctxHandle, struct CqInfoT *info, struct RaCqHandle *cqHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
-    struct CtxCqAttr cqAttr = {0};
-    struct CtxCqInfo cqInfo = {0};
+    struct RaRsDevInfo devInfo = {};
+    struct CtxCqAttr cqAttr = {};
+    struct CtxCqInfo cqInfo = {};
     int ret = 0;
 
     CHK_PRT_RETURN(info->in.ub.mode != JFC_MODE_NORMAL, hccp_err("[init][ctx_cq]jfc_mode[%d] not support, phyId[%u]",
@@ -319,7 +319,7 @@ int RaPeerCtxCqCreate(struct RaCtxHandle *ctxHandle, struct CqInfoT *info, struc
 int RaPeerCtxCqDestroy(struct RaCtxHandle *ctxHandle, struct RaCqHandle *cqHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -340,8 +340,8 @@ int RaPeerCtxQpCreate(struct RaCtxHandle *ctxHandle, struct QpCreateAttr *qpAttr
 {
     unsigned int devIndex = ctxHandle->devIndex;
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
-    struct CtxQpAttr ctxQpAttr = {0};
+    struct RaRsDevInfo devInfo = {};
+    struct CtxQpAttr ctxQpAttr = {};
     int ret = 0;
 
     CHK_PRT_RETURN(qpAttr->ub.mode != JETTY_MODE_URMA_NORMAL, hccp_err("[init][ctx_cq]jetty_mode[%d] not support,"
@@ -367,7 +367,7 @@ int RaPeerCtxQpCreate(struct RaCtxHandle *ctxHandle, struct QpCreateAttr *qpAttr
 int RaPeerCtxQpDestroy(struct RaCtxQpHandle *qpHandle)
 {
     unsigned int phyId = qpHandle->phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, qpHandle->devIndex);
@@ -387,7 +387,7 @@ int RaPeerCtxGetTpInfoList(struct RaCtxHandle *ctxHandle, struct GetTpCfg *cfg, 
     unsigned int *num)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -407,7 +407,7 @@ int RaPeerCtxGetTpInfoList(struct RaCtxHandle *ctxHandle, struct GetTpCfg *cfg, 
 int RaPeerCtxGetTpAttr(struct RaCtxHandle *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, struct TpAttr *attr)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -427,7 +427,7 @@ int RaPeerCtxGetTpAttr(struct RaCtxHandle *ctxHandle, uint64_t tpHandle, uint32_
 int RaPeerCtxSetTpAttr(struct RaCtxHandle *ctxHandle, uint64_t tpHandle, uint32_t attrBitmap, struct TpAttr *attr)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -467,9 +467,9 @@ int RaPeerCtxQpImport(struct RaCtxHandle *ctxHandle, struct QpImportInfoT *qpInf
     struct RaCtxRemQpHandle *remQpHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    struct RsJettyImportAttr importAttr = {0};
-    struct RsJettyImportInfo importInfo = {0};
-    struct RaRsDevInfo devInfo = {0};
+    struct RsJettyImportAttr importAttr = {};
+    struct RsJettyImportInfo importInfo = {};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, ctxHandle->devIndex);
@@ -489,7 +489,7 @@ int RaPeerCtxQpImport(struct RaCtxHandle *ctxHandle, struct QpImportInfoT *qpInf
 int RaPeerCtxQpUnimport(struct RaCtxRemQpHandle *remQpHandle)
 {
     unsigned int phyId = remQpHandle->phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, remQpHandle->devIndex);
@@ -506,10 +506,10 @@ int RaPeerCtxQpUnimport(struct RaCtxRemQpHandle *remQpHandle)
 
 int RaPeerCtxQpBind(struct RaCtxQpHandle *qpHandle, struct RaCtxRemQpHandle *remQpHandle)
 {
-    struct RsCtxQpInfo remoteQpInfo = {0};
-    struct RsCtxQpInfo localQpInfo = {0};
+    struct RsCtxQpInfo remoteQpInfo = {};
+    struct RsCtxQpInfo localQpInfo = {};
     unsigned int phyId = qpHandle->phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, remQpHandle->devIndex);
@@ -528,7 +528,7 @@ int RaPeerCtxQpBind(struct RaCtxQpHandle *qpHandle, struct RaCtxRemQpHandle *rem
 int RaPeerCtxQpUnbind(struct RaCtxQpHandle *qpHandle)
 {
     unsigned int phyId = qpHandle->phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, qpHandle->devIndex);
@@ -546,7 +546,7 @@ int RaPeerCtxQpUnbind(struct RaCtxQpHandle *qpHandle)
 int RaPeerCtxGetJettyContext(struct RaCtxQpHandle *qpHandle, uint8_t context[], unsigned int *len)
 {
     unsigned int phyId = qpHandle->phyId;
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
     int ret = 0;
 
     RaRsSetDevInfo(&devInfo, phyId, qpHandle->devIndex);

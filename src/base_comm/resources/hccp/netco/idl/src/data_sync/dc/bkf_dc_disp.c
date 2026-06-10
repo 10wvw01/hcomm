@@ -493,8 +493,8 @@ void BkfDcDispData(BkfDc *dc)
 {
     BkfDisp *disp = dc->argInit.disp;
     void *sliceKey = VOS_NULL;
-    BkfDcDispTupleCtx2 ctx2 = { 0 };
-    BkfDcDispTupleTemp temp = { 0 };
+    BkfDcDispTupleCtx2 ctx2 = {};
+    BkfDcDispTupleTemp temp = {};
 
     sliceKey = BKF_DISP_GET_LAST_CTX(disp, &ctx2);
     if (sliceKey == VOS_NULL) {

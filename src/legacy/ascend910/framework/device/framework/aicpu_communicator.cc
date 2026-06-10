@@ -598,7 +598,7 @@ HcclResult HcclCommAicpu::InitStreamObj(const HcclStreamParam& streamParam, Stre
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("%s StreamId[%d] Restore error group[%s]",
         __func__, streamParam.streamInfo.streamIds, identifier_.c_str()), ret);
 
-    HcclComStreamInfo comStreamInfo = {0};
+    HcclComStreamInfo comStreamInfo{};
     ret = GetStreamData(streamParam.streamInfo, comStreamInfo, sqHead, sqTail);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("%s error group[%s]", __func__, identifier_.c_str()), ret);
     stream = Stream(comStreamInfo);
@@ -2254,7 +2254,7 @@ HcclResult HcclCommAicpu::SetAlltoAllInputAndOutPutMem(OpParam &param, AlgResour
 
 HcclResult HcclCommAicpu::CombineReportOpInfo(OpParam &param, bool isRetry, bool isRelay)
 {
-    MsprofAicpuHCCLOPInfo hcclOpInfo{0};
+    MsprofAicpuHCCLOPInfo hcclOpInfo{};
     hcclOpInfo.relay = (isRelay) ? 1 : 0;
     hcclOpInfo.retry = (isRetry) ? 1 : 0;
     hcclOpInfo.dataType = param.DataDes.dataType;

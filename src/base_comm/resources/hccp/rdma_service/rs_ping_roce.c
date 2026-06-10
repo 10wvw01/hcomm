@@ -29,8 +29,8 @@
 
 #define RS_PING_ROCE_RECV_WC_NUM 16
 
-struct ibv_wc gPingQpRecvWc[RS_PING_ROCE_RECV_WC_NUM] = { 0 };
-struct ibv_wc gPongQpRecvWc[RS_PING_ROCE_RECV_WC_NUM] = { 0 };
+struct ibv_wc gPingQpRecvWc[RS_PING_ROCE_RECV_WC_NUM] = {};
+struct ibv_wc gPongQpRecvWc[RS_PING_ROCE_RECV_WC_NUM] = {};
 
 STATIC bool RsPingRoceCheckFd(struct RsPingCtxCb *pingCb, int fd)
 {
@@ -55,7 +55,7 @@ STATIC int RsPingCbGetDevRdevIndex(struct RsPingCtxCb *pingCb, int index)
     (void)index;
     (void)pingCb;
 #ifdef CUSTOM_INTERFACE
-    struct roce_dev_data rdevData = { 0 };
+    struct roce_dev_data rdevData = {};
     int ret;
 
     if (RsIsCustomInterfaceSupported()) {
@@ -116,7 +116,7 @@ STATIC int RsPingCbGetIbCtxAndIndex(struct rdev *rdevInfo, struct RsPingCtxCb *p
 STATIC int RsPingCommonModifyLocalQp(struct RsPingCtxCb *pingCb, struct RsPingLocalQpCb *qpCb)
 {
     struct ibv_qp_init_attr initAttr;
-    struct ibv_qp_attr attr = { 0 };
+    struct ibv_qp_attr attr = {};
     int ret;
 
     ret = RsIbvQueryQp(qpCb->ibQp, &attr, IBV_QP_STATE, &initAttr);
@@ -149,8 +149,8 @@ STATIC int RsPingCommonModifyLocalQp(struct RsPingCtxCb *pingCb, struct RsPingLo
 STATIC int RsPingCommonInitLocalQp(struct rs_cb *rscb, struct RsPingCtxCb *pingCb, union PingQpAttr *attr,
     struct RsPingLocalQpCb *qpCb)
 {
-    struct ibv_exp_qp_init_attr qpInitAttr = { 0 };
-    struct rdma_lite_device_qp_attr qpResp = { 0 };
+    struct ibv_exp_qp_init_attr qpInitAttr = {};
+    struct rdma_lite_device_qp_attr qpResp = {};
     int randNum;
     int ret;
 
@@ -372,8 +372,8 @@ init_ping_qp_recv_mr_fail:
 STATIC int RsPingCommonPostRecv(struct RsPingLocalQpCb *qpCb)
 {
     struct ibv_recv_wr *badWr = NULL;
-    struct ibv_recv_wr wr = { 0 };
-    struct ibv_sge list = { 0 };
+    struct ibv_recv_wr wr = {};
+    struct ibv_sge list = {};
     uint32_t sgeIdx;
     int ret;
 
@@ -594,9 +594,9 @@ STATIC int RsPingRoceFindTargetNode(struct RsPingCtxCb *pingCb, struct PingQpInf
 STATIC int RsPingCommonCreateAh(struct RsPingCtxCb *pingCb, struct PingLocalCommInfo *localInfo,
     struct PingQpInfo *remoteInfo, struct ibv_ah **ah)
 {
-    struct ibv_exp_ah_attr attrx = { 0 };
-    struct ibv_global_route grh = { 0 };
-    struct ibv_ah_attr attr = { 0 };
+    struct ibv_exp_ah_attr attrx = {};
+    struct ibv_global_route grh = {};
+    struct ibv_ah_attr attr = {};
     struct ibv_ah *ahTmp = NULL;
     int ret = 0;
 
@@ -705,9 +705,9 @@ STATIC int RsPingRocePostSend(struct RsPingCtxCb *pingCb, struct RsPingTargetInf
 {
     struct RsPingPayloadHeader *header = NULL;
     struct ibv_send_wr *badWr = NULL;
-    struct timeval timestamp = { 0 };
-    struct ibv_send_wr wr = { 0 };
-    struct ibv_sge list = { 0 };
+    struct timeval timestamp = {};
+    struct ibv_send_wr wr = {};
+    struct ibv_sge list = {};
     uint32_t sgeIdx;
     int ret = 0;
 
@@ -761,7 +761,7 @@ STATIC int RsPingRocePostSend(struct RsPingCtxCb *pingCb, struct RsPingTargetInf
 
 STATIC int RsPingRocePollScq(struct RsPingCtxCb *pingCb, struct RsPingTargetInfo *target)
 {
-    struct ibv_wc wc = { 0 };
+    struct ibv_wc wc = {};
     int polledCnt;
 
     polledCnt = RsIbvPollCq(pingCb->pingQp.sendCq.ibCq, 1, &wc);
@@ -808,7 +808,7 @@ STATIC int RsPingRocePollRcq(struct RsPingCtxCb *pingCb, int *polledCnt, struct 
 
 STATIC int RsPingCommonPollScq(struct RsPingLocalQpCb *qpCb)
 {
-    struct ibv_wc wc = { 0 };
+    struct ibv_wc wc = {};
     int polledCnt;
 
     polledCnt = RsIbvPollCq(qpCb->sendCq.ibCq, 1, &wc);
@@ -899,10 +899,10 @@ STATIC int RsPongPostSend(struct RsPingCtxCb *pingCb, struct ibv_wc *wc, struct 
     struct RsPongTargetInfo *targetInfo = NULL;
     struct RsPingPayloadHeader *header = NULL;
     struct ibv_send_wr *badWr = NULL;
-    struct timeval timestamp3 = { 0 };
-    struct ibv_sge recvList = { 0 };
-    struct ibv_sge sendList = { 0 };
-    struct ibv_send_wr wr = { 0 };
+    struct timeval timestamp3 = {};
+    struct ibv_sge recvList = {};
+    struct ibv_sge sendList = {};
+    struct ibv_send_wr wr = {};
     uint32_t recvSgeIdx;
     uint32_t sendSgeIdx;
     int ret = 0;
@@ -1065,7 +1065,7 @@ STATIC int RsPongResolveResponsePacket(struct RsPingCtxCb *pingCb, uint32_t sgeI
 
 STATIC void RsPongRocePollRcq(struct RsPingCtxCb *pingCb)
 {
-    struct timeval timestamp = { 0 };
+    struct timeval timestamp = {};
     struct ibv_cq *evCq = NULL;
     struct ibv_wc *wc = NULL;
     uint32_t recvSgeIdx;

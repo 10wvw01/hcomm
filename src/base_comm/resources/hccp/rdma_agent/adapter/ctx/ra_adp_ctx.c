@@ -78,7 +78,7 @@ int RaRsGetDevEidInfoList(char *inBuf, char *outBuf, int *outLen, int *opResult,
     (void)outLen;
     union OpGetDevEidInfoListData *opData = (union OpGetDevEidInfoListData *)(inBuf +
         sizeof(struct MsgHead));
-    struct HccpDevEidInfo infoList[MAX_DEV_INFO_TRANS_NUM] = {0};
+    struct HccpDevEidInfo infoList[MAX_DEV_INFO_TRANS_NUM] = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpGetDevEidInfoListData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -118,7 +118,7 @@ int RaRsCtxGetAsyncEvents(char *inBuf, char *outBuf, int *outLen, int *opResult,
         (union OpCtxGetAsyncEventsData *)(outBuf + sizeof(struct MsgHead));
     union OpCtxGetAsyncEventsData *opData =
         (union OpCtxGetAsyncEventsData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxGetAsyncEventsData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -141,7 +141,7 @@ int RaRsCtxDeinit(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcv
     (void)outBuf;
     (void)outLen;
     union OpCtxDeinitData *opData = (union OpCtxDeinitData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxDeinitData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -160,7 +160,7 @@ int RaRsGetEidByIp(char *inBuf, char *outBuf, int *outLen, int *opResult, int rc
     (void)outLen;
     union OpGetEidByIpData *opDataOut = (union OpGetEidByIpData *)(outBuf + sizeof(struct MsgHead));
     union OpGetEidByIpData *opData = (union OpGetEidByIpData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpGetEidByIpData), sizeof(struct MsgHead), rcvBufLen, opResult);
     HCCP_CHECK_PARAM_LEN_RET_HOST(opData->txData.num, 0, GET_EID_BY_IP_MAX_NUM, opResult);
@@ -182,7 +182,7 @@ int RaRsGetTpInfoList(char *inBuf, char *outBuf, int *outLen, int *opResult, int
     (void)outLen;
     union OpGetTpInfoListData *opDataOut = (union OpGetTpInfoListData *)(outBuf + sizeof(struct MsgHead));
     union OpGetTpInfoListData *opData = (union OpGetTpInfoListData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpGetTpInfoListData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -205,7 +205,7 @@ int RaRsGetTpAttr(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcv
     (void)outLen;
     union OpGetTpAttrData *opDataOut = (union OpGetTpAttrData *)(outBuf + sizeof(struct MsgHead));
     union OpGetTpAttrData *opData = (union OpGetTpAttrData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpGetTpAttrData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -226,7 +226,7 @@ int RaRsSetTpAttr(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcv
     (void)outBuf;
     (void)outLen;
     union OpSetTpAttrData *opData = (union OpSetTpAttrData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpSetTpAttrData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -246,7 +246,7 @@ int RaRsCtxTokenIdAlloc(char *inBuf, char *outBuf, int *outLen, int *opResult, i
     (void)outLen;
     union OpTokenIdAllocData *opDataOut = (union OpTokenIdAllocData *)(outBuf + sizeof(struct MsgHead));
     union OpTokenIdAllocData *opData = (union OpTokenIdAllocData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpTokenIdAllocData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -266,7 +266,7 @@ int RaRsCtxTokenIdFree(char *inBuf, char *outBuf, int *outLen, int *opResult, in
     (void)outBuf;
     (void)outLen;
     union OpTokenIdFreeData *opData = (union OpTokenIdFreeData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpTokenIdFreeData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -285,7 +285,7 @@ int RaRsLmemReg(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBu
     (void)outLen;
     union OpLmemRegInfoData *opDataOut = (union OpLmemRegInfoData *)(outBuf + sizeof(struct MsgHead));
     union OpLmemRegInfoData *opData = (union OpLmemRegInfoData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpLmemRegInfoData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -304,7 +304,7 @@ int RaRsLmemUnreg(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcv
     (void)outBuf;
     (void)outLen;
     union OpLmemUnregInfoData *opData = (union OpLmemUnregInfoData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpLmemUnregInfoData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -324,7 +324,7 @@ int RaRsRmemImport(char *inBuf, char *outBuf, int *outLen, int *opResult, int rc
     (void)outLen;
     union OpRmemImportInfoData *opDataOut = (union OpRmemImportInfoData *)(outBuf + sizeof(struct MsgHead));
     union OpRmemImportInfoData *opData = (union OpRmemImportInfoData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpRmemImportInfoData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -344,7 +344,7 @@ int RaRsRmemUnimport(char *inBuf, char *outBuf, int *outLen, int *opResult, int 
     (void)outBuf;
     (void)outLen;
     union OpRmemUnimportInfoData *opData = (union OpRmemUnimportInfoData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpRmemUnimportInfoData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -364,7 +364,7 @@ int RaRsCtxChanCreate(char *inBuf, char *outBuf, int *outLen, int *opResult, int
     (void)outLen;
     union OpCtxChanCreateData *opDataOut = (union OpCtxChanCreateData *)(outBuf + sizeof(struct MsgHead));
     union OpCtxChanCreateData *opData = (union OpCtxChanCreateData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxChanCreateData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -385,7 +385,7 @@ int RaRsCtxChanDestroy(char *inBuf, char *outBuf, int *outLen, int *opResult, in
     (void)outBuf;
     (void)outLen;
     union OpCtxChanDestroyData *opData = (union OpCtxChanDestroyData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxChanDestroyData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -404,7 +404,7 @@ int RaRsCtxCqCreate(char *inBuf, char *outBuf, int *outLen, int *opResult, int r
     (void)outLen;
     union OpCtxCqCreateData *opDataOut = (union OpCtxCqCreateData *)(outBuf + sizeof(struct MsgHead));
     union OpCtxCqCreateData *opData = (union OpCtxCqCreateData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxCqCreateData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -423,7 +423,7 @@ int RaRsCtxCqDestroy(char *inBuf, char *outBuf, int *outLen, int *opResult, int 
     (void)outBuf;
     (void)outLen;
     union OpCtxCqDestroyData *opData = (union OpCtxCqDestroyData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxCqDestroyData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -443,7 +443,7 @@ int RaRsCtxQpCreate(char *inBuf, char *outBuf, int *outLen, int *opResult, int r
     (void)outLen;
     union OpCtxQpCreateData *opDataOut = (union OpCtxQpCreateData *)(outBuf + sizeof(struct MsgHead));
     union OpCtxQpCreateData *opData = (union OpCtxQpCreateData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxQpCreateData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -463,7 +463,7 @@ int RaRsCtxQpQueryBatch(char *inBuf, char *outBuf, int *outLen, int *opResult, i
     union OpCtxQpQueryBatchData *opData = (union OpCtxQpQueryBatchData *)(inBuf + sizeof(struct MsgHead));
     union OpCtxQpQueryBatchData *opDataOut = (union OpCtxQpQueryBatchData *)(outBuf +
         sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxQpQueryBatchData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -485,7 +485,7 @@ int RaRsCtxQpDestroy(char *inBuf, char *outBuf, int *outLen, int *opResult, int 
     (void)outBuf;
     (void)outLen;
     union OpCtxQpDestroyData *opData = (union OpCtxQpDestroyData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxQpDestroyData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -507,7 +507,7 @@ int RaRsCtxQpDestroyBatch(char *inBuf, char *outBuf, int *outLen, int *opResult,
         sizeof(struct MsgHead));
     union OpCtxQpDestroyBatchData *opData = (union OpCtxQpDestroyBatchData *)(inBuf +
         sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxQpDestroyBatchData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -528,9 +528,9 @@ int RaRsCtxQpImport(char *inBuf, char *outBuf, int *outLen, int *opResult, int r
     (void)outLen;
     union OpCtxQpImportData *opDataOut = (union OpCtxQpImportData *)(outBuf + sizeof(struct MsgHead));
     union OpCtxQpImportData *opData = (union OpCtxQpImportData *)(inBuf + sizeof(struct MsgHead));
-    struct RsJettyImportAttr importAttr = {0};
-    struct RsJettyImportInfo importInfo = {0};
-    struct RaRsDevInfo devInfo = {0};
+    struct RsJettyImportAttr importAttr = {};
+    struct RsJettyImportInfo importInfo = {};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxQpImportData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -554,7 +554,7 @@ int RaRsCtxQpUnimport(char *inBuf, char *outBuf, int *outLen, int *opResult, int
     (void)outBuf;
     (void)outLen;
     union OpCtxQpUnimportData *opData = (union OpCtxQpUnimportData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxQpUnimportData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -574,9 +574,9 @@ int RaRsCtxQpBind(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcv
     (void)outBuf;
     (void)outLen;
     union OpCtxQpBindData *opData = (union OpCtxQpBindData *)(inBuf + sizeof(struct MsgHead));
-    struct RsCtxQpInfo remoteQpInfo = {0};
-    struct RsCtxQpInfo localQpInfo = {0};
-    struct RaRsDevInfo devInfo = {0};
+    struct RsCtxQpInfo remoteQpInfo = {};
+    struct RsCtxQpInfo localQpInfo = {};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxQpBindData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -599,7 +599,7 @@ int RaRsCtxQpUnbind(char *inBuf, char *outBuf, int *outLen, int *opResult, int r
     (void)outBuf;
     (void)outLen;
     union OpCtxQpUnbindData *opData = (union OpCtxQpUnbindData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxQpUnbindData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -619,7 +619,7 @@ int RaRsCtxBatchSendWr(char *inBuf, char *outBuf, int *outLen, int *opResult, in
     union OpCtxBatchSendWrData *opData = (union OpCtxBatchSendWrData *)(inBuf + sizeof(struct MsgHead));
     union OpCtxBatchSendWrData *opDataOut = (union OpCtxBatchSendWrData *)(outBuf +
         sizeof(struct MsgHead));
-    struct WrlistSendCompleteNum wrlistNum = {0};
+    struct WrlistSendCompleteNum wrlistNum = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxBatchSendWrData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -641,7 +641,7 @@ int RaRsCtxUpdateCi(char *inBuf, char *outBuf, int *outLen, int *opResult, int r
     (void)outBuf;
     (void)outLen;
     union OpCtxUpdateCiData *opData = (union OpCtxUpdateCiData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxUpdateCiData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -677,7 +677,7 @@ int RaRsCtxGetAuxInfo(char *inBuf, char *outBuf, int *outLen, int *opResult, int
     (void)outLen;
     union OpCtxGetAuxInfoData *opDataOut = (union OpCtxGetAuxInfoData *)(outBuf + sizeof(struct MsgHead));
     union OpCtxGetAuxInfoData *opData = (union OpCtxGetAuxInfoData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxGetAuxInfoData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -699,7 +699,7 @@ int RaRsCtxGetCrErrInfoList(char *inBuf, char *outBuf, int *outLen, int *opResul
         (union OpCtxGetCrErrInfoListData *)(outBuf + sizeof(struct MsgHead));
     union OpCtxGetCrErrInfoListData *opData =
         (union OpCtxGetCrErrInfoListData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxGetCrErrInfoListData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -724,7 +724,7 @@ int RaRsCtxGetUbContext(char *inBuf, char *outBuf, int *outLen, int *opResult, i
         (union OpCtxGetContextData *)(outBuf + sizeof(struct MsgHead));
     union OpCtxGetContextData *opData =
         (union OpCtxGetContextData *)(inBuf + sizeof(struct MsgHead));
-    struct RaRsDevInfo devInfo = {0};
+    struct RaRsDevInfo devInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpCtxGetContextData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
