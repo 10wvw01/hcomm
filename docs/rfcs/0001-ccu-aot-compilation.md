@@ -15,6 +15,15 @@
 
 本 RFC 只覆盖 **hcomm 仓** 的职责面（对象格式合约、loader/launch API、并存机制、parity 测试框架）；编译器本体的 dialect 设计、Clang 集成、codegen 等由 `ccu-compiler` 仓自有 RFC 描述，本文中只标注接口边界与版本依赖。
 
+> **迁移说明（2026-06-10）**：`.ccuobj` 的**软件 loader**（`HcclCcuModule*` / `HcclCcuKernelLaunch`
+> 的解析、relocation 重放、module registry、channel patch）原型曾落在本仓
+> `src/framework/next/comms/ccu/aot_loader/`，但它对 hcomm 零依赖、纯 `.ccuobj` 处理，按编译器仓
+> （`ccu_translator`）的"解析层归位 / 开发优先本仓"原则**已整体迁回编译器仓**
+> （`include/ccu/Loader/ccu_loader.h` + `lib/Loader/`，提供同名 `HcclCcu*` C API + `CcuLoader` 库）。
+> 本仓的 `aot_loader/` + `test/ut/framework/ccu_aot/` + `include/hccl/hccl_ccu.h` 已删除。
+> hcomm 在真正把 loader 接上硬件（`CcuKernelMgr` / `resPack` / `rtCCULaunch`）时，从编译器仓取
+> `CcuLoader` 库，只在本仓新增**薄绑定层**完成物理资源申请 + 微码 device 加载 + 提交。
+
 ## 背景与动机
 
 ### 现状
@@ -138,7 +147,7 @@ CCU 编程模型集中在 `src/framework/next/comms/ccu/`：
 | `0x05` | `RESOURCE_MANIFEST` | 资源需求 = 旧 `CcuResReq` 的序列化：`loopEngineReq` / `msReq` / `ckeReq` / `xnReq` / `gsaReq` / `missionReq` 每 die 计数 |
 | `0x06` | `STRING_TABLE` | 集中存放所有变长字符串（kernel name、参数 name），所有 `*NameOff/Len` 都指向本 section |
 | `0x07` | `DEBUG_INFO`（optional） | 源映射、profiling 名等，runtime 容忍缺失 |
-| `0x08` | `RELOCATION`（RFC 0004） | writer 产出的重定位表：每项记录"哪条指令的哪个字节偏移、属于哪类资源池/通道、如何应用"。loader 读表做逻辑 id→物理 id 的重定位（资源池基址加法 + channel/notify 物理查表），**零 opcode 知识**，取代手抄编译器字段布局的旧做法。结构见编译器仓 `CcuRelocFormat.h` / RFC 0004；loader 实现见 `aot_loader/`。abiRev=3 起 load-bearing |
+| `0x08` | `RELOCATION`（RFC 0004） | writer 产出的重定位表：每项记录"哪条指令的哪个字节偏移、属于哪类资源池/通道、如何应用"。loader 读表做逻辑 id→物理 id 的重定位（资源池基址加法 + channel/notify 物理查表），**零 opcode 知识**，取代手抄编译器字段布局的旧做法。结构见编译器仓 `CcuRelocFormat.h` / RFC 0004；loader 实现亦在编译器仓 `lib/Loader/`（见上"迁移说明"）。abiRev=3 起 load-bearing |
 | `0x40–0xFF` | 厂商保留 | 编译器侧实验用，runtime 必须容忍 unknown type 而不报错（仅日志 warn） |
 
 #### 2.3 与旧路径数据的对应

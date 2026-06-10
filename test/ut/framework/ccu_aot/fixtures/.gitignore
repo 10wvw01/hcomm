@@ -1,3 +1,0 @@
-# Fixture .ccuobj files are CI-injected from the ccu_translator repo's
-# release tarball. Do NOT commit binary fixtures to git.
-*.ccuobj
