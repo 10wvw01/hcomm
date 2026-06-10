@@ -13,7 +13,7 @@
  
 namespace hcomm {
  
-HcclResult HrtUrmaPostJettySendWr(urma_jetty_t *jetty, urma_jfs_wr_t *wr, urma_jfs_wr_t * const *bad_wr)
+HcclResult HrtUrmaPostJettySendWr(urma_jetty_t *jetty, urma_jfs_wr_t *wr, urma_jfs_wr_t **bad_wr)
 {
     // 参数有效性检查
     if (jetty == nullptr || wr == nullptr) {
@@ -23,7 +23,7 @@ HcclResult HrtUrmaPostJettySendWr(urma_jetty_t *jetty, urma_jfs_wr_t *wr, urma_j
     if (UNLIKELY(!DlUrmaFunction::GetInstance().DlUrmaFunctionIsInit())) {
         CHK_RET(DlUrmaFunction::GetInstance().DlUrmaFunctionInit());
     }
-    urma_status_t ret = DlUrmaFunction::GetInstance().dlUrmaPostJettySendWr(jetty, wr, const_cast<urma_jfs_wr_t **>(bad_wr));
+    urma_status_t ret = DlUrmaFunction::GetInstance().dlUrmaPostJettySendWr(jetty, wr, bad_wr);
     if (ret != 0) {
         HCCL_ERROR("HrtUrmaPostJettySendWr failed. ret:[%d]", ret);
         return HCCL_E_NETWORK;
@@ -31,12 +31,12 @@ HcclResult HrtUrmaPostJettySendWr(urma_jetty_t *jetty, urma_jfs_wr_t *wr, urma_j
     return HCCL_SUCCESS;
 }
  
-int HrtUrmaPollJfc(urma_jfc_t *jfc, int cr_cnt, const urma_cr_t *cr)
+int HrtUrmaPollJfc(urma_jfc_t *jfc, int cr_cnt, urma_cr_t *cr)
 {
     if (UNLIKELY(!DlUrmaFunction::GetInstance().DlUrmaFunctionIsInit())) {
         CHK_RET(DlUrmaFunction::GetInstance().DlUrmaFunctionInit());
     }
-    return DlUrmaFunction::GetInstance().dlUrmaPollJfc(jfc, cr_cnt, const_cast<urma_cr_t *>(cr));
+    return DlUrmaFunction::GetInstance().dlUrmaPollJfc(jfc, cr_cnt, cr);
 }
  
 }
