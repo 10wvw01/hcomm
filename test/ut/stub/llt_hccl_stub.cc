@@ -101,7 +101,7 @@ static s32 GetLogLevelFromEnv()
     }
     return DLOG_ERROR;
 }
-static s32 stub_log_level = GetLogLevelFromEnv();
+static s32 stub_log_level = 2;
 static u32 FailureDeviceId = 0xFFFFFFFF;
 static tasktype_e FailureTaskType = TASK_TYPE_RESERVED;
 static std::mutex taskFailCallbackMapMutex;
