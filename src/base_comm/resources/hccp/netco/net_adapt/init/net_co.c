@@ -22,7 +22,7 @@
 
 __attribute__ ((visibility ("default"))) void *NetCoInitFactory(int epollfd, NetCoIpPortArg ipPortArg)
 {
-    NetCoInitArg arg = { 0 };
+    NetCoInitArg arg = {};
     int ret;
     NetCoOpenSlogSo();
     NetCoSlogApiInit();

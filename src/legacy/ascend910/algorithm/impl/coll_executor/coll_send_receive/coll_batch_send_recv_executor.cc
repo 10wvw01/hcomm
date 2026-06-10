@@ -275,8 +275,8 @@ HcclResult CollBatchSendRecvExecutor::RunLoopInHostUnfoldMode(OpParam& param)
 HcclResult CollBatchSendRecvExecutor::GetAdjInfo(AlgResourceResponse& algRes, AdjInfo& adjInfo)
 {
     algResResp_ = &algRes;
-    SubCommInfo level1CommInfo = {0};
-    AdjInfo nslbAdjInfo = {0};
+    SubCommInfo level1CommInfo = {};
+    AdjInfo nslbAdjInfo = {};
     if (Getlevel1CommRank(level1CommInfo) != HCCL_SUCCESS) {
         return HCCL_SUCCESS;
     }
@@ -296,7 +296,7 @@ HcclResult CollBatchSendRecvExecutor::GetAdjInfo(AlgResourceResponse& algRes, Ad
     HCCL_INFO("[nslbdp] adjInfo.dstRankNum[%u].", adjInfo.dstRankNum);
     
     for (size_t i = 0; i < nslbAdjInfo.nsAdjInfo.size(); i++) {
-        NslbDpAdjInfo dpAdjInfo = {0};
+        NslbDpAdjInfo dpAdjInfo = {};
         dpAdjInfo.dstLocalRankId = nslbAdjInfo.nsAdjInfo[i].dstLocalRankId;
         dpAdjInfo.phaseId = nslbAdjInfo.nsAdjInfo[i].phaseId;
         dpAdjInfo.rev = 0;

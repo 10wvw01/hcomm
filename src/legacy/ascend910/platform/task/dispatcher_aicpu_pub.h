@@ -141,7 +141,7 @@ public:
             INVALID_VALUE_STAGE, true, static_cast<u32>(notifyId), timeOut);
     }
 public:
-    dfx::DfxTimeOutConfig dfxTimeOutConfig_ = {0};
+    dfx::DfxTimeOutConfig dfxTimeOutConfig_{};
     uint32_t opRingBufferIdx_ = 0;
 private:
     // 新增接口用于算子展开的动态缓存

@@ -22,9 +22,9 @@ public:
     using RemoteIpcRmaBufferMgr = RmaBufferMgr<BufferKey<uintptr_t, u64>, std::shared_ptr<RemoteIpcRmaBuffer>>;
 
     struct ProcessInfo {
-        u32 pid;
-        u32 sdid;  // super device id
-        u32 serverId;  // server id
+        u32 pid{0};
+        u32 sdid{0};  // super device id
+        u32 serverId{0};  // server id
     };
 
     TransportIpcMem(const std::unique_ptr<NotifyPool> &notifyPool, const HcclNetDevCtx &netDevCtx,

@@ -242,7 +242,7 @@ HcclResult CollReduceScatterMixExecutor::KernelRun(const OpParam &param, ExecMem
         execMem.inputMem.size(), level0RankSize, commIndex, level1RankSize, serverIndex);
 
     HcomCollOpInfo opInfo = {"", execMem.inputPtr, execMem.outputPtr, param.DataDes.count, param.DataDes.dataType,
-        param.root, param.reduceType};
+        param.root, param.reduceType, 0};
     HCCL_DEBUG("[CollReduceScatterMixExecutor][KernelRun] execMem.inputPtr[%p], execMem.outputPtr[%p], "
         "execMem.inputMem[%p], execMem.outputMem[%p]", 
         execMem.inputPtr, execMem.outputPtr, execMem.inputMem.ptr(), execMem.outputMem.ptr());
@@ -307,7 +307,7 @@ HcclResult CollReduceScatterMixExecutor::KernelRun(const OpParam &param, ExecMem
             // 图模式opinfo不为空
             HcomCollOpInfo graphModeOpInfo = {
                 "", execMem.inputMem.ptr(), nullptr, param.DataDes.count, param.DataDes.dataType,
-                param.root, param.reduceType};
+                param.root, param.reduceType, 0};
             CHK_RET(MultiRingReduceScatter(param.tag, execMem.inputMem, execMem.scratchMem, execMem.count,
                 param.DataDes.dataType, param.reduceType, level0DataSegsSlice,
                 param.stream, PROF_STAGE_0, 0, &graphModeOpInfo, multRingsUserMemSlice));

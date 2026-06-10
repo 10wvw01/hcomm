@@ -61,7 +61,7 @@ void BkfSuberConnDispSummary(BkfSuberConnMng *connMng)
     BKF_DISP_PRINTF(disp, "isEnable: %u\n", connMng->isEnable);
     BkfSuberConnUrlTypeMng *urlTypeMng = VOS_NULL;
     uint32_t i;
-    uint8_t urlBuf[BKF_1K / 4] = {0};
+    uint8_t urlBuf[BKF_1K / 4] = {};
     for (i = BKF_URL_TYPE_INVALID + 1; i < BKF_GET_ARY_COUNT(connMng->urlTypeSet); i++) {
         urlTypeMng =  connMng->urlTypeSet[i];
         if (urlTypeMng != VOS_NULL) {
@@ -88,8 +88,8 @@ void BkfSuberConnDispOneConnFsm(BkfSuberConnMng *connMng, BkfSuberConn *conn,
     BkfSuberConnDispConnCtx *curCtx)
 {
     BkfDisp *disp = connMng->env->disp;
-    uint8_t buf[BKF_1K / 4] = {0};
-    uint8_t fsmStrBuf[BKF_1K / 2] = {0};
+    uint8_t buf[BKF_1K / 4] = {};
+    uint8_t fsmStrBuf[BKF_1K / 2] = {};
     BKF_DISP_PRINTF(disp, "============================================\n");
     BKF_DISP_PRINTF(disp, "+conn[%d], puberUrl(%s), fsm:\n%s\n", curCtx->connCnt,
                     BkfUrlGetStr(&conn->puberUrl, buf, sizeof(buf)),
@@ -103,7 +103,7 @@ void BkfSuberConnDispAllConnSched(BkfSuberConnMng *connMng, BKF_SUBER_CONN_DISP_
 {
     BkfDisp *disp = connMng->env->disp;
     BkfSuberConnDispConnCtx *lastCtx = VOS_NULL;
-    BkfSuberConnDispConnCtx curCtx = {0};
+    BkfSuberConnDispConnCtx curCtx = {};
     BkfSuberConn *conn = VOS_NULL;
 
     lastCtx = BKF_DISP_GET_LAST_CTX(disp, VOS_NULL);
@@ -198,7 +198,7 @@ void BkfSuberConnDispAllConnAndSessSched(BkfSuberConnMng *connMng,
                                            BKF_SUBER_CONN_DISP_PROC_SESS sessPrintf)
 {
     BkfDisp *disp = connMng->env->disp;
-    BkfSuberConnDispConnCtx curCtx = {0};
+    BkfSuberConnDispConnCtx curCtx = {};
     BkfSuberConn *conn = VOS_NULL;
     BOOL isNewConn = VOS_FALSE;
 
@@ -233,7 +233,7 @@ void BkfSuberConnDispOneConnSummary(BkfSuberConnMng *connMng, BkfSuberConn *conn
                                       BkfSuberConnDispConnCtx *curCtx)
 {
     BkfDisp *disp = connMng->env->disp;
-    uint8_t buf[BKF_1K / 4] = {0};
+    uint8_t buf[BKF_1K / 4] = {};
     BKF_DISP_PRINTF(disp, "============================================\n");
     BKF_DISP_PRINTF(disp, "+conn[%d], puberUrl(%s), connId(%#x)/state(%u, %s), rcv_sendBuf(%#x, %d/%#x, %d), "
                     "jobId(%#x), instCnt(%u), lockdel(%u), trigConn(%u), sessMng(%#x)\n",
@@ -257,7 +257,7 @@ void BkfSuberConnDispAllConnAndSessSummary(BkfSuberConnMng *connMng)
 void BkfSuberConnDispOneConnUrl(BkfSuberConnMng *connMng, BkfSuberConn *conn, BkfSuberConnDispConnCtx *curCtx)
 {
     BkfDisp *disp = connMng->env->disp;
-    uint8_t buf[BKF_DISP_PRINTF_BUF_LEN_MAX] = {0};
+    uint8_t buf[BKF_DISP_PRINTF_BUF_LEN_MAX] = {};
     BKF_DISP_PRINTF(disp, "============================================\n");
     BKF_DISP_PRINTF(disp, "+conn[%d], puberUrl(%s)\n",
                     curCtx->connCnt, BkfUrlGetStr(&conn->puberUrl, buf, sizeof(buf)));

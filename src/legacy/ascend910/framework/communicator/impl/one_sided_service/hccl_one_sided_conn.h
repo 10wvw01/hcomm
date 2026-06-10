@@ -30,9 +30,9 @@ using RemoteRmaBufferMgr = RmaBufferMgr<BufferKey<uintptr_t, u64>, void*>; // (a
 class HcclOneSidedConn {
 public:
     struct ProcessInfo {
-        s32 pid;
-        u32 sdid;
-        u32 serverId;
+        s32 pid{0};
+        u32 sdid{0};
+        u32 serverId{0};
     };
 
     struct RmaMemDesc {

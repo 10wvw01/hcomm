@@ -17,7 +17,7 @@ int RaHdcPingInit(struct RaPingHandle *pingHandle, struct PingInitAttr *initAttr
     struct PingInitInfo *initInfo)
 {
     unsigned int phyId = pingHandle->phyId;
-    union OpPingInitData pingData = { 0 };
+    union OpPingInitData pingData = {};
     int ret;
 
     ret = memcpy_s(&(pingData.txData.attr), sizeof(struct PingInitAttr), initAttr, sizeof(struct PingInitAttr));
@@ -75,7 +75,7 @@ int RaHdcPingTargetAdd(struct RaPingHandle *pingHandle, struct PingTargetInfo ta
 
 int RaHdcPingTaskStart(struct RaPingHandle *pingHandle, struct PingTaskAttr *attr)
 {
-    union OpPingStartData pingData = { 0 };
+    union OpPingStartData pingData = {};
     unsigned int phyId = pingHandle->phyId;
     int ret;
 
@@ -197,7 +197,7 @@ int RaHdcPingTargetDel(struct RaPingHandle *pingHandle, struct PingTargetCommInf
 
 int RaHdcPingTaskStop(struct RaPingHandle *pingHandle)
 {
-    union OpPingStopData pingData = { 0 };
+    union OpPingStopData pingData = {};
     unsigned int phyId = pingHandle->phyId;
     int ret;
 
@@ -212,7 +212,7 @@ int RaHdcPingTaskStop(struct RaPingHandle *pingHandle)
 
 int RaHdcPingDeinit(struct RaPingHandle *pingHandle)
 {
-    union OpPingDeinitData pingData = { 0 };
+    union OpPingDeinitData pingData = {};
     unsigned int phyId = pingHandle->phyId;
     int ret;
 

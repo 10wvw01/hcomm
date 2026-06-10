@@ -166,8 +166,8 @@ STATIC int RaHdcGetDrvLiteSupport(unsigned int phyId, bool enabled910aLite, unsi
     size_t outLen = 0;
     unsigned int logicId;
     int64_t deviceInfo = 0;
-    struct supportFeaturePara inPara = { 0 };
-    struct supportFeaturePara outPara = { 0 };
+    struct supportFeaturePara inPara = {};
+    struct supportFeaturePara outPara = {};
 
     ret = DlDrvDeviceGetIndexByPhyId(phyId, &logicId);
     CHK_PRT_RETURN(ret, hccp_err("[init][ra_hdc_lite]dl_drv_device_get_index_by_phy_id failed, ret(%d), phyId(%u)",
@@ -310,7 +310,7 @@ STATIC int RaHdcGetLiteSupport(struct RaRdmaHandle *rdmaHandle, unsigned int phy
 
 STATIC int RaSensorNodeRegister(unsigned int phyId, struct RaRdmaHandle *rdmaHandle)
 {
-    struct halSensorNodeCfg cfg = { 0 };
+    struct halSensorNodeCfg cfg = {};
     unsigned int interfaceVersion = 0;
     int ret;
 
@@ -386,7 +386,7 @@ STATIC void RaHdcLiteMutexDeinit(struct RaRdmaHandle *rdmaHandle)
 
 STATIC int RaHdcLiteCtxInit(struct RaRdmaHandle *rdmaHandle, unsigned int phyId, unsigned int rdevIndex)
 {
-    union OpLiteRdevCapData liteRdevCapData = { 0 };
+    union OpLiteRdevCapData liteRdevCapData = {};
     int ret = 0;
 
     if (rdmaHandle->supportLite == 0) {
@@ -512,7 +512,7 @@ disabled_thread_out:
 int RaHdcLiteGetCqAttr(struct RaRdmaHandle *rdmaHandle, unsigned int cqn,
     struct rdma_lite_device_cq_attr *deviceCqAttr)
 {
-    union OpGetLiteCqAttrData getLiteCqAttrData = {0};
+    union OpGetLiteCqAttrData getLiteCqAttrData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     int ret;
 
@@ -536,8 +536,8 @@ int RaHdcLiteGetCqAttr(struct RaRdmaHandle *rdmaHandle, unsigned int cqn,
 int RaHdcLiteCqCreate(struct RaRdmaHandle *rdmaHandle, unsigned int cqDepth,
     union OpTypicalCqCreateData *cqData, struct rdma_lite_cq **liteCq)
 {
-    struct rdma_lite_cq_attr liteCqAttr = {0};
-    struct rdma_lite_device_cq_attr deviceCqAttr = {0};
+    struct rdma_lite_cq_attr liteCqAttr = {};
+    struct rdma_lite_device_cq_attr deviceCqAttr = {};
     int ret;
 
     if (rdmaHandle->supportLite == 0) {
@@ -591,7 +591,7 @@ STATIC int RaHdcLiteInitMemPool(struct RaRdmaHandle *rdmaHandle, struct RaQpHand
     struct rdma_lite_cq_attr *liteSendCqAttr, struct rdma_lite_cq_attr *liteRecvCqAttr,
     struct rdma_lite_qp_attr *liteQpAttr)
 {
-    union OpLiteMemAttrData liteMemAttrData = { 0 };
+    union OpLiteMemAttrData liteMemAttrData = {};
     unsigned int phyId = qpHdc->phyId;
     int ret;
 
@@ -638,7 +638,7 @@ STATIC void RaHdcLiteDeinitMemPool(struct RaRdmaHandle *rdmaHandle, struct RaQpH
 STATIC int RaHdcLiteGetCqQpAttr(struct RaQpHandle *qpHdc, struct rdma_lite_cq_attr *liteSendCqAttr,
     struct rdma_lite_cq_attr *liteRecvCqAttr, struct rdma_lite_qp_attr *liteQpAttr)
 {
-    union OpLiteQpCqAttrData liteQpCqAttrData = { 0 };
+    union OpLiteQpCqAttrData liteQpCqAttrData = {};
     unsigned int phyId = qpHdc->phyId;
     int ret;
 
@@ -663,7 +663,7 @@ STATIC int RaHdcLiteGetCqQpAttr(struct RaQpHandle *qpHdc, struct rdma_lite_cq_at
 
 int RaHdcLiteGetQpAttr(struct RaQpHandle *qpHdc, struct rdma_lite_qp_attr *liteQpAttr)
 {
-    union OpLiteQpAttrData liteQpAttrData = { 0 };
+    union OpLiteQpAttrData liteQpAttrData = {};
     unsigned int phyId = qpHdc->phyId;
     int ret;
 
@@ -688,9 +688,9 @@ int RaHdcLiteQpCreate(struct RaRdmaHandle *rdmaHandle, struct RaQpHandle *qpHdc,
     struct rdma_lite_qp_cap *cap)
 {
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
-    struct rdma_lite_cq_attr liteSendCqAttr = { 0 };
-    struct rdma_lite_cq_attr liteRecvCqAttr = { 0 };
-    struct rdma_lite_qp_attr liteQpAttr = { 0 };
+    struct rdma_lite_cq_attr liteSendCqAttr = {};
+    struct rdma_lite_cq_attr liteRecvCqAttr = {};
+    struct rdma_lite_qp_attr liteQpAttr = {};
     int ret;
 
     // not support rdma lite or not op mode qp
@@ -819,10 +819,10 @@ int RaHdcLiteQpCreateWithCQ(struct RaRdmaHandle *rdmaHandle, struct RaQpHandle *
 {
     struct rdma_lite_device_cq_attr *storedSendCqAttr = NULL;
     struct rdma_lite_device_cq_attr *storedRecvCqAttr = NULL;
-    struct rdma_lite_cq_attr liteSendCqAttr = { 0 };
-    struct rdma_lite_cq_attr liteRecvCqAttr = { 0 };
+    struct rdma_lite_cq_attr liteSendCqAttr = {};
+    struct rdma_lite_cq_attr liteRecvCqAttr = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
-    struct rdma_lite_qp_attr liteQpAttr = { 0 };
+    struct rdma_lite_qp_attr liteQpAttr = {};
     int ret;
 
     if (rdmaHandle->supportLite == 0 || (qpHdc->qpMode != RA_RS_OP_QP_MODE && qpHdc->qpMode != RA_RS_OP_QP_MODE_EXT)) {
@@ -900,7 +900,7 @@ free_mem_pool:
 int RaHdcLiteGetConnectedInfo(struct RaQpHandle *qpHdc)
 {
     int ret;
-    union OpLiteConnectedInfoData liteConnectedInfoData = { {0} };
+    union OpLiteConnectedInfoData liteConnectedInfoData = {};
 
     if ((qpHdc->supportLite != LITE_NOT_SUPPORT) &&
         (qpHdc->qpMode == RA_RS_OP_QP_MODE || qpHdc->qpMode == RA_RS_OP_QP_MODE_EXT)) {
@@ -1213,8 +1213,8 @@ STATIC int RaHdcLitePostSend(struct RaQpHandle *qpHdc, struct LiteMrInfo *localM
         .send_flags = wr->wr.sendFlag,
     };
     struct rdma_lite_send_wr *badWr = NULL;
-    struct rdma_lite_post_send_resp resp = { 0 };
-    struct rdma_lite_post_send_attr attr = { 0 };
+    struct rdma_lite_post_send_resp resp = {};
+    struct rdma_lite_post_send_attr attr = {};
 
     for (i = 0; i < wr->wr.bufNum && i < RA_SGLIST_MAX; i++) {
         list[i].addr = (uintptr_t)wr->wr.bufList[i].addr;
@@ -1317,8 +1317,8 @@ STATIC int RaHdcLiteHandleBp(struct RaQpHandle *qpHdc)
 int RaHdcLiteTypicalSendWr(struct RaQpHandle *qpHdc, struct LiteSendWr *wr, struct SendWrRsp *opRsp,
     unsigned long long wrId)
 {
-    struct rdma_lite_post_send_resp resp = { 0 };
-    struct rdma_lite_post_send_attr attr = { 0 };
+    struct rdma_lite_post_send_resp resp = {};
+    struct rdma_lite_post_send_attr attr = {};
     struct rdma_lite_sge list[RA_SGLIST_MAX];
     struct rdma_lite_send_wr liteWr = {
         .sg_list    = list,
@@ -1429,7 +1429,7 @@ int RaHdcLiteSendWrlist(struct RaQpHandle *qpHdc, struct SendWrlistData wr[], st
 {
     int ret;
     unsigned int i = 0;
-    struct LiteSendWr normalWr = { 0 };
+    struct LiteSendWr normalWr = {};
 
     while (i < wrlistNum.sendNum) {
         normalWr.wr.bufList = &(wr[i].memList);
@@ -1464,7 +1464,7 @@ int RaHdcLiteSendWrlistExt(struct RaQpHandle *qpHdc, struct SendWrlistDataExt wr
 {
     int ret;
     unsigned int i = 0;
-    struct LiteSendWr normalWr = { 0 };
+    struct LiteSendWr normalWr = {};
 
     while (i < wrlistNum.sendNum) {
         normalWr.wr.bufList = &(wr[i].memList);
@@ -1499,7 +1499,7 @@ int RaHdcLiteSendWrlistExt(struct RaQpHandle *qpHdc, struct SendWrlistDataExt wr
 int RaHdcLiteSendNormalWrlist(struct RaQpHandle *qpHdc, struct WrInfo wr[], struct SendWrRsp opRsp[],
     struct WrlistSendCompleteNum wrlistNum)
 {
-    struct LiteSendWr normalWr = { 0 };
+    struct LiteSendWr normalWr = {};
     unsigned int i = 0;
     int ret = 0;
 

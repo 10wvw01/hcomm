@@ -32,7 +32,7 @@ int RsGetChipProtocol(unsigned int chipId, enum NetworkMode hccpMode, enum Proto
 {
 #define CHIP_NAME_950 "950"
 #define CHIP_NAME_910_96 "910_96"
-    halChipInfo chipInfo = {0};
+    halChipInfo chipInfo = {};
     int ret;
 
     // set default protocol to RDMA for compatibility issue
@@ -708,8 +708,8 @@ RS_ATTRI_VISI_DEF int RsCtxUpdateCi(struct RaRsDevInfo *devInfo, unsigned int qp
 
 RS_ATTRI_VISI_DEF int RsCtxCustomChannel(const struct CustomChanInfoIn *in, struct CustomChanInfoOut *out)
 {
-    struct channel_info_out chanOut = {0};
-    struct channel_info_in chanIn = {0};
+    struct channel_info_out chanOut = {};
+    struct channel_info_in chanIn = {};
     int ret;
 
     RS_CHECK_POINTER_NULL_RETURN_INT(in);

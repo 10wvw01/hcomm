@@ -281,7 +281,7 @@ uint32_t BkfSuberConnMngSetSelfUrl(BkfSuberConnMng *connMng, BkfUrl *selfUrl)
     }
     uint32_t ret = BkfChCliSetSelfUrl(connMng->env->chCliMng, selfUrl);
     if (ret != BKF_OK) {
-        uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {0};
+        uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {};
         BKF_LOG_ERROR(connMng->log, "ch set self url fail, ret %u, url %s", ret,
                       BkfUrlGetStr(selfUrl, urlStr, sizeof(urlStr)));
         return ret;

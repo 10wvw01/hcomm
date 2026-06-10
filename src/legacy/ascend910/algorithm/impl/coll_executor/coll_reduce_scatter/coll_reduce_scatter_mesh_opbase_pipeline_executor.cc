@@ -84,8 +84,8 @@ HcclResult CollReduceScatterMeshOpbasePipelineExecutor::RunLoop(OpParam &param, 
             TemplateType::TEMPLATE_REDUCESCATTER_PIPELINE, dispatcher_);
         CHK_SMART_PTR_NULL(tempAlg);
 
-        HcomCollOpInfo opInfo = {"", execMem.inputPtr, execMem.outputPtr, param.DataDes.count, param.DataDes.dataType,
-            param.root, param.reduceType};
+HcomCollOpInfo opInfo = {"", execMem.inputPtr, execMem.outputPtr, param.DataDes.count, param.DataDes.dataType,
+        param.root, param.reduceType, 0};
 
         CHK_RET(tempAlg->Prepare(&opInfo, execMem.inputMem, curCount, bufferSize, curOffset, level0CommInfo,
             level1CommInfo, const_cast<Stream&>(param.stream), algResResp_->slaveStreams, algResResp_->notifiesMain,
