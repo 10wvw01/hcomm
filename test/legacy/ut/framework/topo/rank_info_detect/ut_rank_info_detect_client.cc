@@ -332,5 +332,5 @@ TEST_F(RankInfoDetectClientTest, Ut_CheckStatus_When_Timeout_Expect_Throw)
     MOCKER_CPP(&EnvConfig::GetSocketConfig).stubs().will(returnValue(fakeEnvSocketConfig));
     MOCKER_CPP(&Socket::GetStatus).stubs().then(returnValue((SocketStatus)SocketStatus::CONNECTING));
 
-    EXPECT_THROW(rankInfoDetectClient_->CheckStatus(), TimeoutException);
+    EXPECT_EQ(rankInfoDetectClient_->CheckStatus(), HCCL_E_TIMEOUT);
 }

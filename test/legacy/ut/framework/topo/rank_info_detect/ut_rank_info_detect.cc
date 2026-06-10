@@ -101,7 +101,7 @@ TEST_F(RankInfoDetectTest, Ut_SetupServer_When_Invalid_Ip_Expect_THROW)
     // check
     shared_ptr<RankInfoDetect> rankInfoDetect = make_shared<RankInfoDetect>();
     HcclRootHandleV2 outRootHandle;
-    EXPECT_THROW(rankInfoDetect->SetupServer(outRootHandle), InternalException);
+    EXPECT_EQ(rankInfoDetect->SetupServer(outRootHandle), HCCL_E_INTERNAL);
 }
 
 TEST_F(RankInfoDetectTest, Ut_GetHostSocketHandle_When_Whitelist_Expect_AddHost_NO_THROW)
@@ -145,7 +145,8 @@ TEST_F(RankInfoDetectTest, Ut_ServerInit_When_Invalid_Port_Expect_ListenPreempt)
     // check
     shared_ptr<RankInfoDetect> rankInfoDetect = make_shared<RankInfoDetect>();
     rankInfoDetect->hostPort_ = HCCL_INVALID_PORT;
-    EXPECT_THROW(rankInfoDetect->ServerInit(), std::exception);
+    std::shared_ptr<Socket> serverSocketPtr;
+    EXPECT_EQ(rankInfoDetect->ServerInit(serverSocketPtr), HCCL_E_INTERNAL);
 }
 
 TEST_F(RankInfoDetectTest, Ut_SetupAgent_When_Input_Expect_NO_THROW)
@@ -177,7 +178,7 @@ TEST_F(RankInfoDetectTest, Ut_SetupRankInfoDetectService_When_Input_Expect_NO_TH
 TEST_F(RankInfoDetectTest, Ut_SetupRankInfoDetectService_When_Setup_Fail_Expect_THROW)
 {
     // when
-    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(throws(InternalException("aaa")));
+    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(returnValue(HCCL_E_INTERNAL));
 
     // check
     RankInfoDetect rankInfoDetect;
@@ -217,7 +218,7 @@ TEST_F(RankInfoDetectTest, Ut_ServerInit_When_AutoPort_Expect_Right)
 
     rankInfoDetect.hostPort_ = listenPort;
     shared_ptr<Socket> serverSocket;
-    EXPECT_NO_THROW(serverSocket = rankInfoDetect.ServerInit());
+    EXPECT_EQ(rankInfoDetect.ServerInit(serverSocket), HCCL_SUCCESS);
 
     EXPECT_TRUE(serverSocket != nullptr);
     EXPECT_EQ(rankInfoDetect.hostPort_, 60001);
@@ -234,7 +235,8 @@ TEST_F(RankInfoDetectTest, Ut_ServerInit_When_AllDefaultPortsOccupied_Expect_THR
     u32 listenPort = rankInfoDetect.GetHostListenPort();
     EXPECT_EQ(listenPort, HCCL_INVALID_PORT);
     rankInfoDetect.hostPort_ = listenPort;
-    EXPECT_THROW(rankInfoDetect.ServerInit(), InvalidParamsException);
+    std::shared_ptr<Socket> serverSocketPtr;
+    EXPECT_EQ(rankInfoDetect.ServerInit(serverSocketPtr), HCCL_E_PARA);
 }
 
 TEST_F(RankInfoDetectTest, Ut_GetHostListenPort_When_Config_PORT_RANGE_Expect_Right)
@@ -289,7 +291,7 @@ TEST_F(RankInfoDetectTest, Ut_WaitComplete_When_Input_Expect_Right)
     // check
     RankInfoDetect rankInfoDetect;
     HcclRootHandleV2 rootHandle;
-    EXPECT_THROW(rankInfoDetect.WaitComplete(5000, RANKINFO_DETECT_SERVER_STATUS_IDLE), InternalException);
+    EXPECT_EQ(rankInfoDetect.WaitComplete(5000, RANKINFO_DETECT_SERVER_STATUS_IDLE), HCCL_E_INTERNAL);
     EXPECT_NO_THROW(rankInfoDetect.WaitComplete(6000, RANKINFO_DETECT_SERVER_STATUS_IDLE));
 
     // when
@@ -300,6 +302,6 @@ TEST_F(RankInfoDetectTest, Ut_WaitComplete_When_Input_Expect_Right)
     MOCKER_CPP(&EnvConfig::GetSocketConfig).stubs().will(returnValue(fakeEnvConfig));
 
     // check
-    EXPECT_THROW(rankInfoDetect.WaitComplete(4000, RANKINFO_DETECT_SERVER_STATUS_IDLE), TimeoutException);
+    EXPECT_EQ(rankInfoDetect.WaitComplete(4000, RANKINFO_DETECT_SERVER_STATUS_IDLE), HCCL_E_TIMEOUT);
 }
 
