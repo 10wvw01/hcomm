@@ -543,7 +543,7 @@ HcclResult DetectConnectionAnomalies::CreateClient(struct ErrInfo errInfo)
     return HCCL_SUCCESS;
 }
 
-HcclResult DetectConnectionAnomalies::CreateClients(struct ErrInfo errInfo, std::vector<std::unique_ptr<std::thread>> &linkClientThreads) const
+HcclResult DetectConnectionAnomalies::CreateClients(struct ErrInfo errInfo, std::vector<std::unique_ptr<std::thread>> &linkClientThreads)
 {
     std::unique_ptr<std::thread> linkClientThread;
     linkClientThread.reset(new (std::nothrow) std::thread(&DetectConnectionAnomalies::CreateClient, this, errInfo));
@@ -552,7 +552,7 @@ HcclResult DetectConnectionAnomalies::CreateClients(struct ErrInfo errInfo, std:
     return HCCL_SUCCESS;
 }
 
-std::string DetectConnectionAnomalies::FormatDetectMessage(const std::string &localServerId, s32 localDeviceId, const DetectInfo &detectInfo) const
+std::string DetectConnectionAnomalies::FormatDetectMessage(const std::string &localServerId, s32 localDeviceId, const DetectInfo &detectInfo)
 {
     return std::string("This node (server ") + 
         localServerId  + ", device ID " + std::to_string(localDeviceId) +
