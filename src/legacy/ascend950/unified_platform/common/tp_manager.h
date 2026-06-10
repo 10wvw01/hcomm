@@ -204,6 +204,7 @@ private:
     HcclResult RunHostSyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult SelectTpByQosSl(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx);
+    void ApplyFixedTpMapping(const struct HccpTpInfo *baseInfoPtr, RequestCtx &reqCtx);
     HcclResult StoreGetTpInfoResult(const RaUbGetTpInfoParam &param, const RequestCtx &reqCtx, TpInfo &tpInfo);
     void SyncCommitTpAttr(const RaUbGetTpInfoParam &param, const RequestCtx &reqCtx) const;
     HcclResult SelectTpAndContinueAsync(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,

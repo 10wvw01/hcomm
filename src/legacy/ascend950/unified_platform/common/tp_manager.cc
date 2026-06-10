@@ -66,13 +66,6 @@ static void LogMainboardIdForGetTpInfo(uint32_t devLogicId, uint32_t devPhyId, c
         stage, devLogicId, devPhyId, static_cast<int>(ret), mainboardId.Describe().c_str(), paramDesc.c_str());
 }
 
-static void ApplyFixedTpMapping(const struct HccpTpInfo *baseInfoPtr, TpManager::RequestCtx &reqCtx)
-{
-    reqCtx.tpListIndex = 0U;
-    reqCtx.mappedSl = kFixedMappedSl;
-    reqCtx.selectedTpHandle = baseInfoPtr[0].tpHandle;
-}
-
 static bool ShouldSkipSetTpAttrCommit(TpProtocol tpProtocol)
 {
     return tpProtocol == TpProtocol::CTP || tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBOE;
@@ -351,6 +344,13 @@ HcclResult TpManager::FinalizeGetTpInfo(RequestCtx reqCtx, const RaUbGetTpInfoPa
     qosMap.erase(it);
     reqCtxLock.unlock();
     return ret;
+}
+
+void TpManager::ApplyFixedTpMapping(const struct HccpTpInfo *baseInfoPtr, RequestCtx &reqCtx)
+{
+    reqCtx.tpListIndex = 0U;
+    reqCtx.mappedSl = kFixedMappedSl;
+    reqCtx.selectedTpHandle = baseInfoPtr[0].tpHandle;
 }
 
 HcclResult TpManager::SelectTpByQosSl(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx)

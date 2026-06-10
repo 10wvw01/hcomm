@@ -97,13 +97,6 @@ static void LogMainboardIdForGetTpInfo(uint32_t devPhyId, const char *stage, con
         stage, devPhyId, devLogicId, static_cast<int>(boardRet), mainboardId.Describe().c_str(), paramDesc.c_str());
 }
 
-static void ApplyFixedTpMapping(const struct HccpTpInfo *baseInfoPtr, TpMgr::RequestCtx &reqCtx)
-{
-    reqCtx.tpListIndex = 0U;
-    reqCtx.mappedSl = kFixedMappedSl;
-    reqCtx.selectedTpHandle = baseInfoPtr[0].tpHandle;
-}
-
 /// 由本端 CommAddr 解析 RDMA ctx，供 Ra*Async 使用。
 static HcclResult ResolveCtxHandle(const uint32_t devPhyId, const CommAddr &locCommAddr, CtxHandle &ctxHandle)
 {
@@ -362,6 +355,13 @@ void TpMgr::ClearLinkAttrCacheLocked(const TpProtocol tpProtocol, const Hccl::Ip
     if (lit->second.empty()) {
         linkMap.erase(lit);
     }
+}
+
+void TpMgr::ApplyFixedTpMapping(const struct HccpTpInfo *baseInfoPtr, RequestCtx &reqCtx)
+{
+    reqCtx.tpListIndex = 0U;
+    reqCtx.mappedSl = kFixedMappedSl;
+    reqCtx.selectedTpHandle = baseInfoPtr[0].tpHandle;
 }
 
 /// WAIT_LIST 阶段收尾：校验 tp 列表，触发 bootstrap 或直走 Mapping。

@@ -229,6 +229,7 @@ private:
     /// 同步 QoS Mapping 后 Commit 或 Finalize。
     HcclResult RunMappingAndContinue(const GetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
         ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
+    void ApplyFixedTpMapping(const struct HccpTpInfo *baseInfoPtr, RequestCtx &reqCtx);
     /// 写入 tpInfoCache/tpAttrCache，清理 reqCtx，返回 SUCCESS。
     HcclResult FinalizeGetTpInfo(RequestCtx reqCtx, const GetTpInfoParam &param, ReqQosMap &qosMap,
         ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
