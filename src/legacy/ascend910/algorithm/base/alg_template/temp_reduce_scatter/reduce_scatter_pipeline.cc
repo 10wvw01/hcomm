@@ -262,7 +262,7 @@ HcclResult ReduceScatterPipeline::GetNslbAdjInfo(const u32 rank, const u32 rankS
     HCCL_DEBUG("[ReduceScatterPipeline]GetNslbAdjInfo starts");
 
     // Pipeline 步长合并 等同于 ring
-    NslbDpAdjInfo adjInfoStep = {0};
+    NslbDpAdjInfo adjInfoStep = {};
     nslbAdjInfo.dstRankNum = 1;
     adjInfoStep.dstLocalRankId = nslbNext->GetRemoteRank();
     adjInfoStep.phaseId = 1;
