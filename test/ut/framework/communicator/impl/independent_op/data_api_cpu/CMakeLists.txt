@@ -17,6 +17,7 @@ set(src_to_test_list
     ut_cpu_HcommFenceOnThread.cc
     ut_cpu_HcommChannelFenceOnThread.cc
     ut_cpu_HcommDpuChannelRegisterDfx.cc
+    ut_cpu_HcommPluginChannelOps.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/data_api/hccl_api_data_cpu.cc
 )
 

@@ -44,11 +44,21 @@ struct FakePluginScenario {
     uint32_t destroyEndpointCalls = 0;
     uint32_t registerMemoryCalls = 0;
     uint32_t unregisterMemoryCalls = 0;
+    uint32_t memoryExportCalls = 0;
+    uint32_t memoryImportCalls = 0;
+    uint32_t memoryUnimportCalls = 0;
+    uint32_t grantMemoryCalls = 0;
+    uint32_t getAllMemoryHandlesCalls = 0;
     HcommMemHandle lastMemHandle = nullptr;
+    const void *lastMemDesc = nullptr;
+    uint32_t lastMemDescLen = 0;
+    const HcommMemGrantInfo *lastGrantInfo = nullptr;
 };
 
 FakePluginScenario g_fakePluginScenario;
 constexpr uintptr_t FAKE_PLUGIN_MEM_HANDLE = 0x12345678U;
+constexpr uintptr_t FAKE_PLUGIN_MEM_HANDLE_SECOND = 0x87654321U;
+char g_fakePluginMemDesc[8] = {};
 
 int32_t FakePluginCreateEndpoint(const void *endpointDescRaw, uint32_t epDescLen,
     void **outCtx, HcommNicEndpointOps **outOps);
@@ -56,6 +66,11 @@ int32_t FakePluginEndpointInit(void *ctx);
 void FakePluginEndpointDestroy(void *ctx);
 int32_t FakePluginRegisterMemory(void *ctx, const CommMem *mem, const char *tag, void **handle);
 int32_t FakePluginUnregisterMemory(void *ctx, void *handle);
+int32_t FakePluginMemoryExport(void *ctx, void *handle, void **desc, uint32_t *descLen);
+int32_t FakePluginMemoryImport(void *ctx, const void *desc, uint32_t descLen, CommMem *outMem);
+int32_t FakePluginMemoryUnimport(void *ctx, const void *desc, uint32_t descLen);
+int32_t FakePluginGetAllMemoryHandles(void *ctx, void **memHandles, uint32_t *memHandleNum);
+int32_t FakePluginGrantMemory(void *ctx, const HcommMemGrantInfo *remoteGrantInfo);
 int32_t FakePluginCreateChannel(void *epCtx, const void *channelDescRaw, uint32_t chDescLen,
     void **outCtx, HcommNicChannelOps **outOps);
 int32_t FakePluginGetStatus(void *ctx, int32_t *status);
@@ -65,15 +80,15 @@ HcommNicEndpointOps g_fakeEndpointOps = {
     FakePluginEndpointInit,
     FakePluginRegisterMemory,
     FakePluginUnregisterMemory,
-    nullptr,
-    nullptr,
-    nullptr,
+    FakePluginMemoryExport,
+    FakePluginMemoryImport,
+    FakePluginMemoryUnimport,
     FakePluginEndpointDestroy,
     nullptr,
     nullptr,
     nullptr,
-    nullptr,
-    nullptr
+    FakePluginGetAllMemoryHandles,
+    FakePluginGrantMemory
 };
 
 HcommNicEndpointOps g_fakeUnsupportedEndpointOps = {};
@@ -163,6 +178,55 @@ int32_t FakePluginUnregisterMemory(void *ctx, void *handle)
     (void)ctx;
     g_fakePluginScenario.unregisterMemoryCalls++;
     g_fakePluginScenario.lastMemHandle = handle;
+    return HCCL_SUCCESS;
+}
+
+int32_t FakePluginMemoryExport(void *ctx, void *handle, void **desc, uint32_t *descLen)
+{
+    (void)ctx;
+    g_fakePluginScenario.memoryExportCalls++;
+    g_fakePluginScenario.lastMemHandle = handle;
+    *desc = g_fakePluginMemDesc;
+    *descLen = sizeof(g_fakePluginMemDesc);
+    return HCCL_SUCCESS;
+}
+
+int32_t FakePluginMemoryImport(void *ctx, const void *desc, uint32_t descLen, CommMem *outMem)
+{
+    (void)ctx;
+    g_fakePluginScenario.memoryImportCalls++;
+    g_fakePluginScenario.lastMemDesc = desc;
+    g_fakePluginScenario.lastMemDescLen = descLen;
+    outMem->type = COMM_MEM_TYPE_HOST;
+    outMem->addr = const_cast<void *>(desc);
+    outMem->size = descLen;
+    return HCCL_SUCCESS;
+}
+
+int32_t FakePluginMemoryUnimport(void *ctx, const void *desc, uint32_t descLen)
+{
+    (void)ctx;
+    g_fakePluginScenario.memoryUnimportCalls++;
+    g_fakePluginScenario.lastMemDesc = desc;
+    g_fakePluginScenario.lastMemDescLen = descLen;
+    return HCCL_SUCCESS;
+}
+
+int32_t FakePluginGetAllMemoryHandles(void *ctx, void **memHandles, uint32_t *memHandleNum)
+{
+    (void)ctx;
+    g_fakePluginScenario.getAllMemoryHandlesCalls++;
+    memHandles[0] = reinterpret_cast<void *>(FAKE_PLUGIN_MEM_HANDLE);
+    memHandles[1] = reinterpret_cast<void *>(FAKE_PLUGIN_MEM_HANDLE_SECOND);
+    *memHandleNum = 2;
+    return HCCL_SUCCESS;
+}
+
+int32_t FakePluginGrantMemory(void *ctx, const HcommMemGrantInfo *remoteGrantInfo)
+{
+    (void)ctx;
+    g_fakePluginScenario.grantMemoryCalls++;
+    g_fakePluginScenario.lastGrantInfo = remoteGrantInfo;
     return HCCL_SUCCESS;
 }
 
@@ -557,8 +621,59 @@ TEST_F(HcommCAdptTest, ut_HcommEndpoint_Plugin_When_OpUnsupported_Expect_NotSupp
     uint32_t port = 0;
 
     EXPECT_EQ(HcommEndpointGetListenPort(endpointHandle, &port), HCCL_E_NOT_SUPPORT);
+    void *memDesc = nullptr;
+    uint32_t memDescLen = 0;
+    char desc[8] = {};
+    CommMem outMem{};
+    HcommMemGrantInfo grantInfo{};
+    EXPECT_EQ(HcommMemExport(endpointHandle, reinterpret_cast<HcommMemHandle>(&endpointCtx), &memDesc, &memDescLen),
+        HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(HcommMemImport(endpointHandle, desc, sizeof(desc), &outMem), HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(HcommMemUnimport(endpointHandle, desc, sizeof(desc)), HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(HcommMemGrant(endpointHandle, &grantInfo), HCCL_E_NOT_SUPPORT);
     EXPECT_EQ(HcommMemGetAllMemHandles(endpointHandle, reinterpret_cast<void **>(&endpointCtx), &port),
         HCCL_E_NOT_SUPPORT);
+}
+
+TEST_F(HcommCAdptTest, ut_HcommEndpoint_PluginMemOps_When_Normal_Expect_DispatchToPluginOps)
+{
+    ResetFakePluginScenario();
+    EndpointHandle endpointHandle = MakeFakePluginEndpointHandle();
+    HcommMemHandle memHandle = reinterpret_cast<HcommMemHandle>(FAKE_PLUGIN_MEM_HANDLE);
+    void *memDesc = nullptr;
+    uint32_t memDescLen = 0;
+
+    EXPECT_EQ(HcommMemExport(endpointHandle, memHandle, &memDesc, &memDescLen), HCCL_SUCCESS);
+    EXPECT_EQ(g_fakePluginScenario.memoryExportCalls, 1U);
+    EXPECT_EQ(g_fakePluginScenario.lastMemHandle, memHandle);
+    EXPECT_EQ(memDesc, g_fakePluginMemDesc);
+    EXPECT_EQ(memDescLen, sizeof(g_fakePluginMemDesc));
+
+    CommMem importedMem{};
+    EXPECT_EQ(HcommMemImport(endpointHandle, memDesc, memDescLen, &importedMem), HCCL_SUCCESS);
+    EXPECT_EQ(g_fakePluginScenario.memoryImportCalls, 1U);
+    EXPECT_EQ(g_fakePluginScenario.lastMemDesc, memDesc);
+    EXPECT_EQ(g_fakePluginScenario.lastMemDescLen, memDescLen);
+    EXPECT_EQ(importedMem.addr, memDesc);
+    EXPECT_EQ(importedMem.size, memDescLen);
+
+    EXPECT_EQ(HcommMemUnimport(endpointHandle, memDesc, memDescLen), HCCL_SUCCESS);
+    EXPECT_EQ(g_fakePluginScenario.memoryUnimportCalls, 1U);
+    EXPECT_EQ(g_fakePluginScenario.lastMemDesc, memDesc);
+    EXPECT_EQ(g_fakePluginScenario.lastMemDescLen, memDescLen);
+
+    HcommMemGrantInfo grantInfo{7, 9};
+    EXPECT_EQ(HcommMemGrant(endpointHandle, &grantInfo), HCCL_SUCCESS);
+    EXPECT_EQ(g_fakePluginScenario.grantMemoryCalls, 1U);
+    EXPECT_EQ(g_fakePluginScenario.lastGrantInfo, &grantInfo);
+
+    void *memHandles[2] = {};
+    uint32_t memHandleNum = 0;
+    EXPECT_EQ(HcommMemGetAllMemHandles(endpointHandle, memHandles, &memHandleNum), HCCL_SUCCESS);
+    EXPECT_EQ(g_fakePluginScenario.getAllMemoryHandlesCalls, 1U);
+    EXPECT_EQ(memHandleNum, 2U);
+    EXPECT_EQ(memHandles[0], reinterpret_cast<void *>(FAKE_PLUGIN_MEM_HANDLE));
+    EXPECT_EQ(memHandles[1], reinterpret_cast<void *>(FAKE_PLUGIN_MEM_HANDLE_SECOND));
 }
 
 TEST_F(HcommCAdptTest, ut_HcommEngineCtxCopy_When_CPU_Expect_Success)
