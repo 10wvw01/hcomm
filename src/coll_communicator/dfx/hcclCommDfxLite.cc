@@ -46,7 +46,7 @@ HcclResult HcclCommDfxLite::AddTaskInfoCallback(u32 streamId, u32 taskId, const 
     auto currDfxOpInfo = mirrorTaskManagerLite_->GetCurrDfxOpInfo();
     if (currDfxOpInfo == nullptr) {
         HCCL_WARNING("[%s] currDfxOpInfo is nullptr!", __func__);
-        return HCCL_E_PTR;
+        return HCCL_SUCCESS;
     }
     std::shared_ptr<Hccl::TaskInfo> taskInfo{nullptr};
     EXCEPTION_CATCH(taskInfo = std::make_shared<Hccl::TaskInfo>(streamId, taskId,

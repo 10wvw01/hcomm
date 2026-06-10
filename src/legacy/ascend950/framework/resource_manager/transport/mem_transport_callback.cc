@@ -20,7 +20,6 @@ void MemTransportCallback::operator()(u32 streamId, u32 taskId, const TaskParam 
     auto currDfxOpInfo = mirrorTaskManager_.GetCurrDfxOpInfo();
     if (currDfxOpInfo == nullptr) {
         HCCL_WARNING("[MemTransportCallback::operator] GetCurrDfxOpInfo is nullptr, skip!");
-        return;
     }
     shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(streamId, taskId,
         link_.GetRemoteRankId(), taskParam, currDfxOpInfo);

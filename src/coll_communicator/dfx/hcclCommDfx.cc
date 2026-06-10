@@ -52,7 +52,7 @@ HcclResult HcclCommDfx::IsOpBase(bool &isOpBase) {
     auto currDfxOpInfo = mirrorTaskManager_->GetCurrDfxOpInfo();
     if (currDfxOpInfo == nullptr) {
         HCCL_WARNING("[%s] currDfxOpInfo is nullptr!", __func__);
-        return HCCL_E_PTR;
+        return HCCL_SUCCESS;
     }
     isOpBase = currDfxOpInfo->op_.opMode == Hccl::OpMode::OPBASE;
     HCCL_INFO("[%s] IsOpBase: %d", __func__, isOpBase);
@@ -70,7 +70,7 @@ HcclResult HcclCommDfx::AddTaskInfoCallback(u32 streamId, u32 taskId, const Hccl
     auto currDfxOpInfo = mirrorTaskManager_->GetCurrDfxOpInfo();
     if (currDfxOpInfo == nullptr) {
         HCCL_WARNING("[%s] currDfxOpInfo is nullptr!", __func__);
-        return HCCL_E_PTR;
+        return HCCL_SUCCESS;
     }
     std::shared_ptr<Hccl::TaskInfo> taskInfo{nullptr};
     EXCEPTION_CATCH(taskInfo = std::make_shared<Hccl::TaskInfo>(streamId, taskId,

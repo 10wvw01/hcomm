@@ -480,7 +480,7 @@ HcclResult AicpuUtils::ExecuteOp(CommunicatorImplLite *communicatorImplLite)
     auto currDfxOpInfo = taskMgr->GetCurrDfxOpInfo();
     if (currDfxOpInfo == nullptr) {
         HCCL_WARNING("[%s] currDfxOpInfo is nullptr, skip profiling report!", __func__);
-        return HCCL_E_PTR;
+        return HCCL_SUCCESS;
     }
     ProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*currDfxOpInfo);
     return HCCL_SUCCESS;

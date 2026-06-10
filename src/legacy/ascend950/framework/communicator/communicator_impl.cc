@@ -475,7 +475,6 @@ static void FastCcuLaunchSaveDfxTaskInfo(const CommunicatorImpl &comm, const Tas
     auto currDfxOpInfo = comm.GetMirrorTaskManager().GetCurrDfxOpInfo();
     if (currDfxOpInfo == nullptr) {
         HCCL_WARNING("[%s]GetCurrDfxOpInfo is nullptr, skip SaveDfxTaskInfo!", __func__);
-        return;
     }
     u32 taskId;
     u32 streamId;
