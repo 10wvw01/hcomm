@@ -118,7 +118,7 @@ void TopoInfoDetect::SetupTopoGroupLeader(s32 deviceLogicID, HcclIpAddress hostI
     });
 }
 
-void TopoInfoDetect::SetupTopoExchangeServer(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+void TopoInfoDetect::SetupTopoExchangeServer(s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx,
     std::shared_ptr<HcclSocket> listenSocket, bool isMasterInfo)
 {
