@@ -10,6 +10,7 @@
 
 #include "hccl/hccl_ccu.h"
 #include "ccuobj_loader.h"
+#include "ccu/Writer/RelocApply.h"   // vendored: shared table-driven applier
 
 #include <cstring>
 #include <mutex>
@@ -162,46 +163,47 @@ HcclResult HcclCcuKernelLaunch(HcclCcuKernel kernel,
         return HCCL_E_PARA;
     }
 
-    // RFC 0004: table-driven channel/notify relocation. The .ccuobj's
-    // RELOCATION section tells us exactly which 16-bit field of which
-    // instruction holds a logical channel/notify id and how to resolve it —
-    // no hand-maintained opcode/offset knowledge (which silently drifts when
-    // the compiler's field layout changes). We replay the Physical entries:
-    //   Channel:      logical 1-based channel index -> physical channel id
-    //   NotifyCkeRmt/Loc: notify CKE index -> physical CKE (needs CcuUrmaChannel,
-    //                     not available in this v0.2 skeleton -> TODO + warn)
-    //   AddBase/AddBaseTok (resource pools xn/gsa/cke/ms): need physical pool
-    //                     bases from the live resource repository, not wired
-    //                     into this skeleton's Launch API -> skipped here.
+    // RFC 0004: table-driven channel/notify relocation via the shared, vendored
+    // applier (ccu/Writer/RelocApply.h — same code ccu_translator's adapter
+    // uses). The .ccuobj RELOCATION table names each logical channel/notify
+    // field; the applier replays them with zero opcode/offset knowledge (which
+    // would silently drift if hand-maintained). We supply launch-time lookups:
+    //   Channel:      logical 1-based index -> physical channel id (from channels[])
+    //   NotifyCkeRmt/Loc: needs CcuUrmaChannel CKE lookup, not wired in this
+    //                     v0.2 skeleton -> callbacks no-op + flag a warning.
+    //   AddBase/AddBaseTok (resource pools): need physical pool bases from the
+    //                     live resource repository, not in this skeleton's Launch
+    //                     API -> applyChannelNotifyRelocs ignores them (Physical
+    //                     only); applyResourceRelocs is the loader's future job.
     const size_t mcBytes = static_cast<size_t>(lk.instrCount) * 32;
     std::vector<uint8_t> patched(lk.microcodePtr, lk.microcodePtr + mcBytes);
 
-    bool notifyUnsupported = false;
-    for (const auto &r : lk.relocs) {
-        if (static_cast<ccuobj::RelocKind>(r.kind) != ccuobj::RelocKind::Physical)
-            continue;  // resource-pool AddBase/AddBaseTok handled elsewhere
-        if (r.instrIdx >= lk.instrCount) continue;
-        uint8_t *field = patched.data() + static_cast<size_t>(r.instrIdx) * 32 + r.byteOff;
-        uint16_t logical;
-        std::memcpy(&logical, field, 2);
-        switch (static_cast<ccuobj::RelocPool>(r.pool)) {
-        case ccuobj::RelocPool::Channel: {
-            // Writer uses 1-based channel numbering; 0 = event mode / no channel.
-            if (logical > 0 && static_cast<uint32_t>(logical - 1) < channelCount) {
-                uint16_t physical = static_cast<uint16_t>(channels[logical - 1]);
-                std::memcpy(field, &physical, 2);
-            }
-            break;
-        }
-        case ccuobj::RelocPool::NotifyCkeRmt:
-        case ccuobj::RelocPool::NotifyCkeLoc:
-            notifyUnsupported = true;  // needs CcuUrmaChannel CKE lookup
-            break;
-        default:
-            break;
-        }
-    }
-    if (notifyUnsupported) {
+    struct LookupCtx {
+        const uint64_t *channels;
+        uint32_t channelCount;
+        bool notifyUnsupported;
+    } lc{channels, channelCount, false};
+
+    ::ccu::ccuobj::PhysLookups lk_cb;
+    lk_cb.ctx = &lc;
+    lk_cb.channel = [](void *ctx, uint16_t argIdx1) -> uint16_t {
+        auto *c = static_cast<LookupCtx *>(ctx);
+        // 1-based; 0 = event mode / no channel -> leave unchanged.
+        if (argIdx1 > 0 && static_cast<uint32_t>(argIdx1 - 1) < c->channelCount)
+            return static_cast<uint16_t>(c->channels[argIdx1 - 1]);
+        return argIdx1;
+    };
+    lk_cb.notifyRmtCke = [](void *ctx, uint16_t v) -> uint16_t {
+        static_cast<LookupCtx *>(ctx)->notifyUnsupported = true;
+        return v;  // no-op until CcuUrmaChannel CKE lookup is wired
+    };
+    lk_cb.notifyLocCke = [](void *ctx, uint16_t v) -> uint16_t {
+        static_cast<LookupCtx *>(ctx)->notifyUnsupported = true;
+        return v;
+    };
+    ::ccu::ccuobj::applyChannelNotifyRelocs(patched.data(), lk.relocs.data(),
+                                            lk.relocs.size(), lk_cb);
+    if (lc.notifyUnsupported) {
         fprintf(stderr, "[CCU AOT] Launch: notify-CKE physical lookup not yet "
                 "wired in this loader (needs CcuUrmaChannel) -- microcode left "
                 "with logical notify indices\n");

@@ -12,4 +12,7 @@ add_library(hcomm_ccu_aot_loader STATIC ${AOT_LOADER_SRCS})
 target_include_directories(hcomm_ccu_aot_loader
     PUBLIC ${CMAKE_SOURCE_DIR}/include
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+    # Vendored ccu_translator headers (authoritative .ccuobj reader + relocation;
+    # see vendored/VENDORED.md). Provides ccu/Loader/CcuobjReader.h etc.
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/vendored
 )
