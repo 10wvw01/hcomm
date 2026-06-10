@@ -484,7 +484,7 @@ namespace hccl
             isDiffDeviceType_, isAivMode, serverIp, localIp, retryEnable_,
             commConfig_.GetConfigInterServerRetryEnable(), commConfig_.GetConfigInterSuperPodRetryEnable());
         groupNicRanksPort_.resize(rankInfoList_.size(), HCCL_INVALID_PORT);
-        if (nicRanksPort_.size())
+        if (nicRanksPort_.size() != 0)
         {
             for (auto &rankInfo : rankInfoList_)
             {
@@ -499,7 +499,7 @@ namespace hccl
         if (commPortConfig_.devPortSwitchOn)
         {
             groupVnicRanksPort_.resize(rankInfoList_.size(), HCCL_INVALID_PORT);
-            if (vnicRanksPort_.size())
+            if (vnicRanksPort_.size() != 0)
             {
                 for (auto &rankInfo : rankInfoList_)
                 {
