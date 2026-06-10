@@ -2445,7 +2445,7 @@ HcclResult hrtRaSetQpAttrRetryCnt(QpHandle qpHandle, u32 &retryCnt)
 
 HcclResult SetQpAttrQos(QpHandle qpHandle, u32 tc, u32 sl)
 {
-    struct QosAttr qosAttr = {0};
+    struct QosAttr qosAttr = {};
     if (tc == HCCL_COMM_TRAFFIC_CLASS_CONFIG_NOT_SET && sl == HCCL_COMM_SERVICE_LEVEL_CONFIG_NOT_SET) {
         qosAttr.tc = GetExternalInputRdmaTrafficClass();
         qosAttr.sl = GetExternalInputRdmaServerLevel();

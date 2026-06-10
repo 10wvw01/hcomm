@@ -28,9 +28,9 @@ public:
     };
 
     struct UtraceAttr {
-        bool utraceStatusFlag;
-        u32 pid;
-        u32 deviceid;
+        bool utraceStatusFlag{false};
+        u32 pid{0};
+        u32 deviceid{0};
     };
 
     HcclTraceInfo();
@@ -42,7 +42,7 @@ public:
     HcclResult SaveTraceInfo(std::string &logInfo, AtraceOption op);
     HcclResult SavealgtypeTraceInfo(std::string &algtype, const std::string &tag);
     HcclTraceType hcclTraceType_ = HcclTraceType::HostTraceType;
-    UtraceAttr utraceAttr_{0};
+    UtraceAttr utraceAttr_{};
     uint32_t index{0};
     HcclTraHandle handle{0};
 };

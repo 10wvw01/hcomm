@@ -42,8 +42,8 @@ typedef CommMem HcommMem;
 typedef HcommMemHandle MemHandle;
 
 typedef struct {
-    uint32_t sdid;
-    int32_t pid;
+    uint32_t sdid{0};
+    int32_t pid{0};
 } HcommMemGrantInfo;
 
 struct CommMemInfo {
