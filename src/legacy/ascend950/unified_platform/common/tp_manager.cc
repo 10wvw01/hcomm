@@ -49,13 +49,13 @@ static constexpr QosKey QosMapKey(uint32_t qos) noexcept
 // jetty priority（SL）取 2，为标卡 UB 互通方案约定档位，与现网标卡环境对齐。
 static constexpr uint32_t kPcieStdMappedSl = 2U;
 
-static bool IsPcieStdMainboard(uint32_t devLogicId)
+static HcclResult IsPcieStdMainboard(uint32_t devLogicId, bool &isPcieStd)
 {
+    isPcieStd = false;
     HcclMainboardId mainboardId = HcclMainboardId::MAINBOARD_OTHERS;
-    if (HrtGetMainboardId(devLogicId, mainboardId) != HcclResult::HCCL_SUCCESS) {
-        return false;
-    }
-    return mainboardId == HcclMainboardId::MAINBOARD_PCIE_STD;
+    CHK_RET(HrtGetMainboardId(devLogicId, mainboardId));
+    isPcieStd = (mainboardId == HcclMainboardId::MAINBOARD_PCIE_STD);
+    return HcclResult::HCCL_SUCCESS;
 }
 
 static uint32_t CalSlAvailableCnt(uint32_t mask)
@@ -391,7 +391,9 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
     const RaUbGetTpInfoParam &param, const TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp,
     uint16_t slMask)
 {
-    if (IsPcieStdMainboard(devLogicId)) {
+    bool isPcieStd = false;
+    CHK_RET(IsPcieStdMainboard(devLogicId, isPcieStd));
+    if (isPcieStd) {
         HCCL_INFO("[TpManager][%s] pcie std mainboard: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu] "
                   "param[%s].",
             __func__, devPhyId, param.tpProtocol.Describe().c_str(), tpHandle, param.Describe().c_str());
@@ -498,7 +500,9 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
             param.Describe().c_str());
         return HcclResult::HCCL_E_NOT_FOUND;
     }
-    if (IsPcieStdMainboard(devLogicId)) {
+    bool isPcieStd = false;
+    CHK_RET(IsPcieStdMainboard(devLogicId, isPcieStd));
+    if (isPcieStd) {
         const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
         HCCL_INFO("[TpManager][%s] pcie std mainboard: skip GetTpAttr, devPhyId[%u] tpInfoNum[%u] mappedSl[%u] "
                   "tpHandle[%llu] param[%s].",
@@ -914,7 +918,9 @@ HcclResult TpManager::HandleCompletedRequest(const TpManager::RequestCtx reqCtx,
         __func__, tpInfoNum, static_cast<int>(withSlPolicy), devPhyId, param.Describe().c_str());
 
     TpInfo tmpTpInfo{};
-    if (IsPcieStdMainboard(devLogicId)) {
+    bool isPcieStd = false;
+    CHK_RET(IsPcieStdMainboard(devLogicId, isPcieStd));
+    if (isPcieStd) {
         const struct HccpTpInfo *baseInfoPtr =
             reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
         tmpTpInfo = ParseTpInfo(baseInfoPtr);
