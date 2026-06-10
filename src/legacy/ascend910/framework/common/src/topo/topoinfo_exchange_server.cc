@@ -119,7 +119,7 @@ HcclResult TopoInfoExchangeServer::Setup()
                 error = connectRet);
             HCCL_INFO("cluster topo exchange server connect with all agent success.");
         }
-        ret = StopSocketListen(whitelist_, hostIP_, hostPort_);
+        ret = StopSocketListen(whitelist_, hostPort_);
         CHK_PRT_BREAK(ret != HCCL_SUCCESS,
             HCCL_ERROR("[TopoInfoExchangeServer][Setup]topo exchange server stop socket listen port[%u] failed.",
                  hostPort_), error = ret);
@@ -579,7 +579,7 @@ HcclResult TopoInfoExchangeServer::StopNetwork(const std::vector<HcclIpAddress> 
     HcclIpAddress &hostIP, u32 hostPort)
 {
     std::unique_lock<std::mutex> lock(lock_);
-    CHK_RET(StopSocketListen(whitelist, hostIP, hostPort));
+    CHK_RET(StopSocketListen(whitelist, hostPort));
 
     netDevCtx_ = nullptr;
     return HCCL_SUCCESS;
