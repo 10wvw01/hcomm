@@ -41,6 +41,23 @@ HcclResult RankInfoDetectService::Setup()
     return HCCL_SUCCESS;
 }
 
+std::shared_ptr<Socket> RankInfoDetectService::CreateConnSocket(
+    SocketHandle hccpHostSocketHandle, u32 hostPort, SocketStatus &status)
+{
+    std::string connSocketTag = RANK_INFO_DETECT_TAG + "_" + identifier_ + "_" + std::to_string(hostPort);
+    std::shared_ptr<Socket> connSocket = std::make_shared<Socket>(
+        hccpHostSocketHandle, hostIp_, hostPort, hostIp_, connSocketTag, SocketRole::SERVER, NicType::HOST_NIC_TYPE);
+    EXCEPTION_CATCH(status = connSocket->GetStatus(),
+        {
+            // 非本端client首次连接异常，直接重试
+            if (status == SocketStatus::OK) {
+                status = SocketStatus::CONNECTING;
+            }
+            HCCL_ERROR("[RankInfoDetectService::%s] server get socket fail", __func__);
+        });
+    return connSocket;
+}
+
 HcclResult RankInfoDetectService::GetConnections()
 {
     HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
@@ -61,32 +78,16 @@ HcclResult RankInfoDetectService::GetConnections()
     auto hccpHostSocketHandle = HostSocketHandleManager::GetInstance().Get(devPhyId_, hostIp_);
     CHK_PRT_RET(hccpHostSocketHandle == nullptr,
         HCCL_ERROR("[RankInfoDetectService::%s] Get hccpHostSocketHandle fail.", __func__), HCCL_E_INTERNAL);
-    std::string connSocketTag = RANK_INFO_DETECT_TAG + "_" + identifier_ + "_" + std::to_string(hostPort);
     SocketStatus status = SocketStatus::INVALID;
 
     // 连接rankSize个client
     while (expectedSocketNum > 0) {
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
-            RPT_INPUT_ERR(true, "EI0015", std::vector<std::string>({"error_reason"}),
-                std::vector<std::string>({StringFormat("Receiving message from the root node timed out. "
-                    "Timeout was set to %lld seconds. expected %u nodes, received %u nodes. "
-                    "Check whether worker nodes are reachable and report errors.",
-                    static_cast<long long>(timeout.count()),
-                    expectedSocketNum + previousRankNum, previousRankNum)}));
-            HCCL_ERROR("[RankInfoDetectService::%s] server get sockets timeout[%lld s]", __func__, timeout);
-            // TODO A5
+            // 处理超时场景
+            ProcessTimeoutConnections(expectedSocketNum, previousRankNum, timeout);
             break;
         }
-        std::shared_ptr<Socket> connSocket = std::make_shared<Socket>(
-            hccpHostSocketHandle, hostIp_, hostPort, hostIp_, connSocketTag, SocketRole::SERVER, NicType::HOST_NIC_TYPE);
-        EXCEPTION_CATCH(status = connSocket->GetStatus(),
-            {
-                // 非本端client首次连接异常，直接重试
-                if (status == SocketStatus::OK) {
-                    status = SocketStatus::CONNECTING;
-                }
-                HCCL_ERROR("[RankInfoDetectService::%s] server get socket fail", __func__);
-            });
+        std::shared_ptr<Socket> connSocket = CreateConnSocket(hccpHostSocketHandle, hostPort, status);
         if (status == SocketStatus::OK) {
             if(!RecvAndVerifyRemoteAgentIdAndRankSize(connSocket, expectedSocketNum, previousRankNum)) {
                 break;
@@ -115,6 +116,25 @@ HcclResult RankInfoDetectService::GetConnections()
         HCCL_ERROR("[RankInfoDetectService::%s] no rank connection success.", __func__), HCCL_E_INTERNAL);
 
     // 处理异常流程
+    ProcessFailedConnections(expectedSocketNum, previousRankNum);
+    return HCCL_SUCCESS;
+}
+
+void RankInfoDetectService::ProcessTimeoutConnections(u32 expectedSocketNum, u32 previousRankNum,
+    std::chrono::seconds timeout)
+{
+    // TODO A5
+    RPT_INPUT_ERR(true, "EI0015", std::vector<std::string>({"error_reason"}),
+        std::vector<std::string>({StringFormat("Receiving message from the root node timed out. "
+            "Timeout was set to %lld seconds. expected %u nodes, received %u nodes. "
+            "Check whether worker nodes are reachable and report errors.",
+            static_cast<long long>(timeout.count()),
+            expectedSocketNum + previousRankNum, previousRankNum)}));
+    HCCL_ERROR("[RankInfoDetectService::%s] server get sockets timeout[%lld s]", __func__, timeout);
+}
+
+void RankInfoDetectService::ProcessFailedConnections(u32 expectedSocketNum, u32 previousRankNum)
+{
     if (expectedSocketNum > 0) {
         // 将建立连接超时的client信息添加到failedAgentIdList_
         FailedConnectionAgentIdString(previousRankNum);
@@ -123,7 +143,6 @@ HcclResult RankInfoDetectService::GetConnections()
     } else {
         HCCL_INFO("[RankInfoDetectService::%s] end, all agentId get connection socket success.", __func__);
     }
-    return HCCL_SUCCESS;
 }
 
 HcclResult RankInfoDetectService::GetRankTable()
