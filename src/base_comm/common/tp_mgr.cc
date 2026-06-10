@@ -894,6 +894,22 @@ HcclResult TpMgr::BuildTpInfoAndCommitQosAttr(const GetTpInfoParam &param, const
     return HcclResult::HCCL_SUCCESS;
 }
 
+HcclResult TpMgr::CommitTpInfoToCache(const GetTpInfoParam &param, TpInfo tmpTpInfo, TpInfo &tpInfo)
+{
+    Hccl::IpAddress locAddr{};
+    Hccl::IpAddress rmtAddr{};
+    CHK_RET(CommAddrToIpAddress(param.locAddr, locAddr));
+    CHK_RET(CommAddrToIpAddress(param.rmtAddr, rmtAddr));
+    const QosKey qosKey = QosMapKey(param.qos);
+
+    std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
+    auto &infoMap = GetInfoCtxMap(param.tpProtocol);
+    auto &rmtMap = infoMap[locAddr][rmtAddr];
+    rmtMap[qosKey] = TpInfoCtx{std::move(tmpTpInfo), 1U};
+    tpInfo = rmtMap[qosKey].tpInfo;
+    return HcclResult::HCCL_SUCCESS;
+}
+
 HcclResult TpMgr::HandleCompletedRequest(RequestCtx reqCtx, const GetTpInfoParam &param, TpInfo &tpInfo)
 {
     const uint32_t tpInfoNum = reqCtx.tpInfoNum;
@@ -912,19 +928,7 @@ HcclResult TpMgr::HandleCompletedRequest(RequestCtx reqCtx, const GetTpInfoParam
         HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip GetTpAttr/SetTpAttr, use first tp SL%u tpHandle[%llu] "
                   "param[%s].",
             __func__, kPcieStdMappedSl, tmpTpInfo.tpHandle, param.Describe().c_str());
-
-        Hccl::IpAddress locAddr{};
-        Hccl::IpAddress rmtAddr{};
-        CHK_RET(CommAddrToIpAddress(param.locAddr, locAddr));
-        CHK_RET(CommAddrToIpAddress(param.rmtAddr, rmtAddr));
-        const QosKey qosKey = QosMapKey(param.qos);
-
-        std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
-        auto &infoMap = GetInfoCtxMap(param.tpProtocol);
-        auto &rmtMap = infoMap[locAddr][rmtAddr];
-        rmtMap[qosKey] = TpInfoCtx{std::move(tmpTpInfo), 1U};
-        tpInfo = rmtMap[qosKey].tpInfo;
-        return HcclResult::HCCL_SUCCESS;
+        return CommitTpInfoToCache(param, std::move(tmpTpInfo), tpInfo);
     }
 
     const uint16_t slMask = ReadSlAvailableMask16(reqCtx.tpAttr);
@@ -954,20 +958,7 @@ HcclResult TpMgr::HandleCompletedRequest(RequestCtx reqCtx, const GetTpInfoParam
 
     TpInfo tmpTpInfo{};
     CHK_RET(BuildTpInfoAndCommitQosAttr(param, reqCtx, baseInfoPtr, tpListIndex, mappedSl, tmpTpInfo));
-
-    Hccl::IpAddress locAddr{};
-    Hccl::IpAddress rmtAddr{};
-    CHK_RET(CommAddrToIpAddress(param.locAddr, locAddr));
-    CHK_RET(CommAddrToIpAddress(param.rmtAddr, rmtAddr));
-    const QosKey qosKey = QosMapKey(param.qos);
-
-    std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
-    auto &infoMap = GetInfoCtxMap(param.tpProtocol);
-    auto &rmtMap = infoMap[locAddr][rmtAddr];
-    rmtMap[qosKey] = TpInfoCtx{std::move(tmpTpInfo), 1U};
-
-    tpInfo = rmtMap[qosKey].tpInfo;
-    return HcclResult::HCCL_SUCCESS;
+    return CommitTpInfoToCache(param, std::move(tmpTpInfo), tpInfo);
 }
 
 TpMgr::InfoCtxMap &TpMgr::GetInfoCtxMap(const TpProtocol tpProtocol)
