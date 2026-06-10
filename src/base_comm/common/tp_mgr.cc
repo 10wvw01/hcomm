@@ -23,9 +23,9 @@
 #include "network_api_exception.h"
 #include "orion_adapter_hccp.h"
 #include "rdma_handle_manager.h"
-#include "orion_adapter_hccp.h"
 #include "adapter_rts.h"
-#include "ccu_res_specs.h"
+#include "dev_type.h"
+#include "orion_adapter_rts.h"
 #include "env_config/env_config.h"
 
 namespace hcomm {
@@ -49,11 +49,11 @@ static bool IsPcieStdMainboardByPhyId(uint32_t devPhyId)
     if (hrtGetDeviceIndexByPhyId(devPhyId, devLogicId) != HcclResult::HCCL_SUCCESS) {
         return false;
     }
-    HcclMainboardId mainboardId = HcclMainboardId::MAINBOARD_OTHERS;
-    if (CcuGetMainboardId(devLogicId, mainboardId) != HcclResult::HCCL_SUCCESS) {
+    Hccl::HcclMainboardId mainboardId = Hccl::HcclMainboardId::MAINBOARD_OTHERS;
+    if (Hccl::HrtGetMainboardId(devLogicId, mainboardId) != HcclResult::HCCL_SUCCESS) {
         return false;
     }
-    return mainboardId == HcclMainboardId::MAINBOARD_PCIE_STD;
+    return mainboardId == Hccl::HcclMainboardId::MAINBOARD_PCIE_STD;
 }
 
 struct TpInfoAddrKey {
