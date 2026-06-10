@@ -64,13 +64,13 @@ target_include_directories(hcomm PRIVATE
 
     # src/framework/next 头文件 (已拆分到 base_comm 和 coll_communicator)
     ${HCOMM_DIR}/src/base_comm/common
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/pub_inc
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1
-    ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/channels/host
+    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/pub_inc
+    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/ccu_device
+    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp
+    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel
+    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe
+    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1
+    ${HCOMM_DIR}/src/base_comm/resource/channel/host
 
     # src/common 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/common/debug/profiling/inc
@@ -105,9 +105,9 @@ target_include_directories(hcomm PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/platform/resource/socket
 
     # base_comm/resources 头文件 (原 platform/hccp)
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/inc
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/network
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/external_depends/ubengine
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/inc
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/inc/network
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/external_depends/ubengine
 
     ${HCOMM_DIR}/src/
     ${HCOMM_DIR}
@@ -116,6 +116,7 @@ target_include_directories(hcomm PRIVATE
     ${LEGACY_ASCEND950_INCLUDE_LIST}
 
     # 三方件头文件
+    ${JSON_INCLUDE_DIR}
     ${URMA_INCLUDE_DIR}
 )
 
@@ -123,6 +124,11 @@ if(BUILD_OPEN_PROJECT)
     target_compile_definitions(hcomm PRIVATE
         OPEN_BUILD_PROJECT
         LOG_CPP
+    )
+
+    target_include_directories(hcomm PRIVATE
+        # 三方件头文件
+        ${CANN_3RD_LIB_PATH}/hcomm_utils/${PRODUCT_SIDE}/include/legacy
     )
 
     target_link_libraries(hcomm
@@ -135,8 +141,6 @@ if(BUILD_OPEN_PROJECT)
         $<BUILD_INTERFACE:mmpa_headers>
         $<BUILD_INTERFACE:runtime_headers>
         $<BUILD_INTERFACE:rdma_core_headers>
-        $<BUILD_INTERFACE:hccl_legacy_headers>
-        $<BUILD_INTERFACE:json>
         -Wl,--no-as-needed
         c_sec
         unified_dlog

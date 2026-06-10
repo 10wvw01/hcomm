@@ -148,16 +148,16 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/legacy/ascend910/framework/op_base/src/
 
     # framework/next (拆分到 base_comm 和 coll_communicator)
-    ${HCOMM_DIR}/src/coll_communicator/resource_mgr/local/my_rank
-    ${HCOMM_DIR}/src/coll_communicator/communicator
-    ${HCOMM_DIR}/src/coll_communicator/communicator/device
-    ${HCOMM_DIR}/src/coll_communicator/resource_mgr/remote/rank_pairs
-    ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/threads
-    ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/sockets/
-    ${HCOMM_DIR}/src/base_comm/resources/endpoints/
-    ${HCOMM_DIR}/src/coll_communicator/resource_mgr/local/my_rank/endpoints
-    ${HCOMM_DIR}/src/base_comm/resources/reged_mems
-    ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/
+    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank
+    ${HCOMM_DIR}/src/coll_communicator_mgr/communicator
+    ${HCOMM_DIR}/src/coll_communicator_mgr/communicator/device
+    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs
+    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/threads
+    ${HCOMM_DIR}/src/base_comm/resource/endpoint/sockets/
+    ${HCOMM_DIR}/src/base_comm/resource/endpoint/
+    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
+    ${HCOMM_DIR}/src/base_comm/resource/comm_mem
+    ${HCOMM_DIR}/src/base_comm/resource/endpoint/
 
     # platform (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/platform/
@@ -173,9 +173,9 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/common
 
     # hccp (moved to base_comm/resources)
-    ${HCOMM_DIR}/src/base_comm/resources/hccp
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/inc
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/network
+    ${HCOMM_DIR}/src/base_comm/resource/hccp
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/inc
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/inc/network
     ${HCOMM_DIR}/src/legacy/ascend910/platform/resource/dispatcher_ctx
     ${HCOMM_DIR}/src/legacy/ascend910/platform/resource/transport
     ${HCOMM_DIR}/src/legacy/ascend910/platform/resource/transport/device
@@ -198,6 +198,8 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/legacy/ascend950/framework/resource_manager/socket/
     ${HCOMM_DIR}/src/legacy/ascend950/unified_platform/external_system/
     ${HCOMM_DIR}/src/legacy/ascend950/unified_platform/common/
+
+    ${CANN_3RD_LIB_PATH}/hcomm_utils/${PRODUCT_SIDE}/include/legacy
 )
 target_include_directories(ccl_kernel_plf PRIVATE
     ${CCL_KERNEL_PLF_INCLUDE_LIST}
@@ -219,6 +221,8 @@ if(BUILD_OPEN_PROJECT)
     set(CCL_KERNEL_PLF_OPEN_INCLUDE_LIST
         # 临时依赖头文件，待删除
         ${HCOMM_DIR}/externel_depends/tsch/
+        # 三方件头文件
+        ${JSON_INCLUDE_DIR}
     )
     target_include_directories(ccl_kernel_plf PRIVATE
         ${CCL_KERNEL_PLF_OPEN_INCLUDE_LIST}
@@ -235,8 +239,6 @@ if(BUILD_OPEN_PROJECT)
         $<BUILD_INTERFACE:runtime_headers>
         $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:rdma_core_headers>
-        $<BUILD_INTERFACE:hccl_legacy_headers>
-        $<BUILD_INTERFACE:json>
         -Wl,--no-as-needed
         c_sec
         aicpu_sharder
@@ -328,6 +330,9 @@ else()
         COMPONENT hcomm
     )
 endif()
+
+# 设置依赖
+add_dependencies(ccl_kernel_plf json)
 
 # 设置 ccl_kernel_plf_a 输出文件名
 set_target_properties(ccl_kernel_plf_a
