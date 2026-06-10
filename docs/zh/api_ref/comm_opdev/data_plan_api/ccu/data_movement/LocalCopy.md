@@ -61,7 +61,7 @@ CcuResult LocalCopy(LocalAddr dst, CcuBuffer src, Variable len, Event event, uin
 | `CCU_E_NOT_FOUND` | 传入的`dst`/`src`/`len`/`event`句柄未在当前kernel注册。 |
 
 > [!NOTE]说明
-> 本接口不会返回 `CCU_E_PARA`。`len` 超过 `CcuBuffer` 单片 4096 字节时不会报错（详见"约束说明"），但运行期行为未定义。
+> 本接口不会返回`CCU_E_PARA`。`len`超过`CcuBuffer`单片4096字节时不会报错（详见"约束说明"），但运行期行为未定义。
 
 ## 约束说明
 

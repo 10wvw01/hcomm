@@ -1,4 +1,4 @@
-# 流程控制
+# 简介
 
 本节提供CCU kernel内表达动态控制流的接口，分为三个子类：
 
@@ -14,7 +14,7 @@
 - 大量同结构迭代且body内只有本地搬运操作 → 使用硬件Loop（`ccu::Loop`/`ccu::LoopGroup`）。
 - 同一段逻辑在kernel内被调用两次或以上 → 使用FuncBlock（`ccu::Func`+`ccu::CallFunc`）。
 
-三种子类可以组合：允许在软件循环（`CCU_WHILE`/`CCU_IF`）内嵌套硬件Loop。不要反向嵌套——硬件 Loop body 内不应使用软件控制流（`CCU_IF`/`CCU_WHILE`/`CCU_DO`）。框架不强制校验反向嵌套，但行为未定义，请勿使用；仅 `CallFunc` 在硬件 Loop body 内会直接返回 `CCU_E_INTERNAL`。
+三种子类可以组合：允许在软件循环（`CCU_WHILE`/`CCU_IF`）内嵌套硬件Loop。不要反向嵌套——硬件Loop body内不应使用软件控制流（`CCU_IF`/`CCU_WHILE`/`CCU_DO`）。框架不强制校验反向嵌套，但行为未定义，请勿使用；仅`CallFunc`在硬件Loop body内会直接返回`CCU_E_INTERNAL`。
 
 ## 接口列表
 

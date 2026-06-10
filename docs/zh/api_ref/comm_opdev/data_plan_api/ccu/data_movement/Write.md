@@ -21,13 +21,10 @@
 | 重载1 | 本端HBM（`LocalAddr`） | 对端HBM（`RemoteAddr`） |
 | 重载2 | 本端MS Buffer（`CcuBuffer`） | 对端HBM（`RemoteAddr`） |
 
-> [!NOTE]说明
-> 参数顺序遵循"目的端在前，源端在后"约定：`Write(ch, remote, local, ...)`，即`remote`（目的，对端）在第二位，`local`（源，本端）在第三位。与`Read`中`local`在前的顺序相反，请勿混淆。C++类型系统通过`RemoteAddr`与`LocalAddr`的不同类型在编译期阻止参数顺序错误。
+注意：
 
-<!-- -->
-
-> [!CAUTION]注意
-> 同一kernel内使用的所有`ChannelHandle`必须属于同一die。本接口在调用处不做 die 校验，因此不会因 die 不一致而失败（调用处仍可能因无注册中kernel返回 `CCU_E_PTR`、或句柄无效返回 `CCU_E_NOT_FOUND`，详见返回值表）；die 一致性由 `HcommCcuKernelRegister` 统一校验（依据本 kernel 期间用到的全部 channel），不一致时由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`，而非本接口的返回值。
+- 参数顺序遵循"目的端在前，源端在后"约定：`Write(ch, remote, local, ...)`，即`remote`（目的，对端）在第二位，`local`（源，本端）在第三位。与`Read`中`local`在前的顺序相反，请勿混淆。C++类型系统通过`RemoteAddr`与`LocalAddr`的不同类型在编译期阻止参数顺序错误。
+- 同一kernel内使用的所有`ChannelHandle`必须属于同一die。本接口在调用处不做die校验，因此不会因die不一致而失败（调用处仍可能因无注册中kernel返回`CCU_E_PTR`、或句柄无效返回`CCU_E_NOT_FOUND`，详见返回值表）；die一致性由`HcommCcuKernelRegister`统一校验（依据本kernel期间用到的全部channel），不一致时由`HcommCcuKernelRegister`返回`CCU_E_PARA`，而非本接口的返回值。
 
 ## 函数原型
 
@@ -66,7 +63,7 @@ CcuResult Write(ChannelHandle ch, RemoteAddr remote, CcuBuffer local,
 | `CCU_E_NOT_FOUND` | 传入的`remote`/`local`/`len`/`event`句柄未在当前kernel注册。 |
 
 > [!NOTE]说明
-> 本接口不会返回 `CCU_E_PARA`；channel die 不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`（详见 CAUTION）。
+> 本接口不会返回 `CCU_E_PARA`；channel die不一致由`HcommCcuKernelRegister`返回`CCU_E_PARA`，详见[功能说明](#功能说明)。
 
 ## 约束说明
 

@@ -19,7 +19,7 @@
 | 重载 | 数据通路 | 归约方式 |
 | --- | --- | --- |
 | 重载1 | 本端HBM（`src`）→本端HBM（`dst`） | `dst = reduce(dst, src, opType)`，输入输出类型相同 |
-| 重载2 | N 个本端 MS Buffer → `buffers[0]`（2 ≤ N ≤ 8） | `buffers[0] = reduce(buffers[0..N-1], opType)`，硬件一次性归约 N 路 MS 到 `buffers[0]`。仅当低精度输入（`INT8`/`HIF8`/`FP8E4M3`/`FP8E5M2`）+ `SUM` 算子时允许升精度输出（`FP16`/`BFP16`/`FP32`），此时 `buffers` 数组须按膨胀比例额外预留容纳输出的 MS（详见 `buffers` / `outputDataType` 参数说明）；其余场景输入输出类型必须相同 |
+| 重载2 | N 个本端 MS Buffer → `buffers[0]`（2 ≤ N ≤ 8） | `buffers[0] = reduce(buffers[0..N-1], opType)`，硬件一次性归约 N 路 MS 到 `buffers[0]`。仅当低精度输入（`INT8`/`HIF8`/`FP8E4M3`/`FP8E5M2`）+ `SUM` 算子时允许升精度输出（`FP16`/`BFP16`/`FP32`），此时 `buffers` 数组须按膨胀比例额外预留容纳输出的MS（详见`buffers`/`outputDataType`参数说明）；其余场景输入输出类型必须相同。 |
 
 > [!NOTE]说明
 > 本接口为异步接口，调用后须通过`EventWait(event, mask)`等待归约完成，否则目标内存数据不确定。归约为原地操作，调用前`dst`（重载1）或`buffers[0]`（重载2）须已写入有效初值（如0或负无穷）。
@@ -51,7 +51,7 @@ CcuResult LocalReduce(CcuBuffer* buffers, uint32_t count,
 | dst | 输入/输出 | 目标HBM地址（`LocalAddr`）。调用前须写入有效初值；硬件完成后更新为归约结果。 |
 | src | 输入 | 源HBM地址（`LocalAddr`）。 |
 | len | 输入 | 操作字节数，类型为`Variable`（运行期可变长度）。 |
-| dataType | 输入 | 数据类型，取值见`HcclDataType`枚举。仅支持以下 9 种：`HCCL_DATA_TYPE_INT8`、`INT16`、`INT32`、`UINT8`、`UINT16`、`UINT32`、`FP16`、`FP32`、`BFP16`；其他取值（如`INT64`/`UINT64`/`FP64`/`INT128`/`HIF8`/`FP8E4M3`/`FP8E5M2`/`FP8E8M0`等）会被拒绝并抛出异常（携带错误码）。 |
+| dataType | 输入 | 数据类型，取值见`HcclDataType`枚举。仅支持以下9种：`HCCL_DATA_TYPE_INT8`、`INT16`、`INT32`、`UINT8`、`UINT16`、`UINT32`、`FP16`、`FP32`、`BFP16`；其他取值（如`INT64`/`UINT64`/`FP64`/`INT128`/`HIF8`/`FP8E4M3`/`FP8E5M2`/`FP8E8M0`等）会被拒绝并抛出异常（携带错误码）。 |
 | opType | 输入 | 归约算子，取值见`HcclReduceOp`枚举。仅支持`HCCL_REDUCE_SUM`（求和）、`HCCL_REDUCE_MAX`（最大值）、`HCCL_REDUCE_MIN`（最小值）；`HCCL_REDUCE_PROD`不支持，传入会被拒绝并抛出异常（携带错误码）。 |
 | event | 输入 | 完成事件对象。硬件归约完成时自动置位`event[mask]`。 |
 | mask | 输入 | 16位事件掩码。默认值为`1`（即bit0）。 |
@@ -60,8 +60,8 @@ CcuResult LocalReduce(CcuBuffer* buffers, uint32_t count,
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| buffers | 输入/输出 | MS Buffer数组首地址（`CcuBuffer*`），不可为`nullptr`。推荐通过`ccu::Array<CcuBuffer>`申请以保证物理连续。`buffers[0]`为归约结果的输出位置，调用前须写入有效初值。精度膨胀场景（低精度输入 + SUM 升精度输出，如 INT8→FP32 时输出元素 4× 于输入）下，传入的 MS 数组须同时覆盖输入与膨胀后的输出占用（例如 2 路 INT8 输入升 FP32 输出时须预留 4 个 MS，而非 2 个）；预留不足会导致硬件读写越界、行为未定义。 |
-| count | 输入 | Buffer 数量。取值范围为 `[2, 8]`（超过上限会抛出异常并携带错误码）。`count == 0` 会被直接拒绝并返回 `CCU_E_PARA`；`count == 1` 不会被拒绝但硬件行为未定义，单 Buffer 场景请用重载 1。`count` 须等于 `buffers` 数组实际长度。 |
+| buffers | 输入/输出 | MS Buffer数组首地址（`CcuBuffer*`），不可为`nullptr`。推荐通过`ccu::Array<CcuBuffer>`申请以保证物理连续。`buffers[0]`为归约结果的输出位置，调用前须写入有效初值。精度膨胀场景（低精度输入 + SUM 升精度输出，如INT8→FP32时输出元素4×于输入）下，传入的 MS 数组须同时覆盖输入与膨胀后的输出占用（例如2路INT8输入升FP32输出时须预留4个MS，而非2个）；预留不足会导致硬件读写越界、行为未定义。 |
+| count | 输入 | Buffer数量。取值范围为`[2, 8]`（超过上限会抛出异常并携带错误码）。`count == 0` 会被直接拒绝并返回`CCU_E_PARA`；`count == 1`不会被拒绝但硬件行为未定义，单 Buffer 场景请用重载1。`count`须等于`buffers`数组实际长度。 |
 | dataType | 输入 | 输入数据类型，取值见`HcclDataType`枚举。支持范围与`opType`相关（不同于重载1）：<br/>- `opType=HCCL_REDUCE_SUM`：支持`INT8`/`UINT8`/`INT16`/`INT32`/`FP16`/`FP32`/`BFP16`/`HIF8`/`FP8E4M3`/`FP8E5M2`共10种；<br/>- `opType=HCCL_REDUCE_MAX`/`MIN`：支持`INT8`/`UINT8`/`INT16`/`INT32`/`FP16`/`FP32`/`BFP16`共7种（不含`HIF8`/`FP8*`）。<br/>其他取值会被拒绝并抛出异常（携带错误码）。 |
 | outputDataType | 输入 | 输出数据类型，取值见`HcclDataType`枚举。与`dataType`必须满足下列约束，否则接口返回`CCU_E_NOT_SUPPORT`：<br/>- `opType≠HCCL_REDUCE_SUM`时：必须等于`dataType`；<br/>- `opType=HCCL_REDUCE_SUM`且`dataType∈{INT8, HIF8, FP8E4M3, FP8E5M2}`（低精度输入）时：必须为`FP16`/`BFP16`/`FP32`之一（强制升精度）；<br/>- 其余`SUM`场景：必须等于`dataType`。 |
 | opType | 输入 | 归约算子，取值见`HcclReduceOp`枚举。仅支持`HCCL_REDUCE_SUM`、`HCCL_REDUCE_MAX`、`HCCL_REDUCE_MIN`；`HCCL_REDUCE_PROD`不支持，传入会被拒绝并抛出异常（携带错误码）。 |

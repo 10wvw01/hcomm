@@ -76,9 +76,9 @@ config-based构造使用的参数结构，字段如下：
 
 | 原因 | 错误码 |
 | --- | --- |
-| `maxLoopNum` 为 0，或 var-based 构造的运行期配置 Variable 为空 | `CCU_E_PARA` |
-| 实际加入的 Loop 数超过 `maxLoopNum`（LoopEngine 池容量不足） | `CCU_E_PARA` |
-| 物理资源（XN/GSA/CKE/MS 等）不足 | `CCU_E_UNAVAIL` 等 |
+| `maxLoopNum`为0，或var-based构造的运行期配置Variable为空 | `CCU_E_PARA` |
+| 实际加入的Loop数超过`maxLoopNum`（LoopEngine池容量不足） | `CCU_E_PARA` |
+| 物理资源（XN/GSA/CKE/MS等）不足 | `CCU_E_UNAVAIL` 等 |
 
 ## 约束说明
 
@@ -86,8 +86,8 @@ config-based构造使用的参数结构，字段如下：
 - `loops`列表中的`ccu::Loop`对象必须已在`ccu::LoopGroup`构造前完成构造（即body已记录）。
 - 同一个`ccu::Loop`对象不应被加入多个`ccu::LoopGroup`。
 - Group内各Loop的body约束与独立`ccu::Loop`相同（参见[Loop](Loop.md)的约束说明）。
-- `maxLoopNum` 必须 大于 0，为 0 时构造直接失败（`CCU_E_PARA`）。
-- `maxLoopNum` 应 ≥ `loops` 列表实际大小（即真正会加入 Group 的 Loop 数，含展开复用）；偏小会导致后续加入 Loop 时因 LoopEngine 池容量不足而失败（`CCU_E_PARA`）。
+- `maxLoopNum`必须大于0，为0时构造直接失败（`CCU_E_PARA`）。
+- `maxLoopNum`应 ≥ `loops`列表实际大小（即真正会加入Group的Loop数，含展开复用）；偏小会导致后续加入Loop时因LoopEngine池容量不足而失败（`CCU_E_PARA`）。
 
 ## 调用示例
 

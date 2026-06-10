@@ -77,8 +77,8 @@ CcuResult Load(Variable addrVar, Array<Variable>& vArr, uint32_t num);
 
 - `addr`须为CCU可访问的物理地址或经token化的VA，直接传入未经token化的进程虚拟地址将触发驱动错误。
 - `num`须大于0，传入0返回`CCU_E_PARA`。
-- `num>1`时（重载2/4），`vArr`须指向物理连续的 Variable 数组，必须通过`ccu::Array<Variable>`申请。单独声明多个 `Variable` 对象不保证物理连续，违反时在 `Load(...)` 调用处即返回 `CCU_E_PARA`。
-- `num` 必须 ≤ `vArr` 实际长度。本接口不校验 `num <= vArr.size()`，`num` 越界会访问到不属于 `vArr` 的相邻句柄或返回 `CCU_E_NOT_FOUND`，请自行保证 `num` 不超过申请长度。
+- `num>1`时（重载2/4），`vArr`须指向物理连续的Variable数组，必须通过`ccu::Array<Variable>`申请。单独声明多个 `Variable` 对象不保证物理连续，违反时在 `Load(...)` 调用处即返回`CCU_E_PARA`。
+- `num` 必须 ≤ `vArr` 实际长度。本接口不校验 `num <= vArr.size()`，`num` 越界会访问到不属于 `vArr` 的相邻句柄或返回 `CCU_E_NOT_FOUND`，请自行保证`num`不超过申请长度。
 - `addrVar`（重载3/4）在调用本接口前须已被赋予有效地址值（通过`LoadArg`、立即数赋值或算术运算）。
 - 立即数地址（重载1/2）在注册阶段确定，运行期不可变；需运行期动态地址时使用重载3/4。
 

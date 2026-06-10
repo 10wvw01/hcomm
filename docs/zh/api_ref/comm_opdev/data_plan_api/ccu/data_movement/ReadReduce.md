@@ -22,7 +22,7 @@
 <!-- -->
 
 > [!CAUTION]注意
-> 同一kernel内使用的所有`ChannelHandle`必须属于同一die。本接口在调用处不做 die 校验，因此不会因 die 不一致而失败（调用处仍可能因无注册中kernel返回 `CCU_E_PTR`、或句柄无效返回 `CCU_E_NOT_FOUND`，详见返回值表）；die 一致性由 `HcommCcuKernelRegister` 统一校验（依据本 kernel 期间用到的全部 channel），不一致时由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`，而非本接口的返回值。
+> 同一kernel内使用的所有`ChannelHandle`必须属于同一die。本接口在调用处不做die校验，因此不会因 die 不一致而失败（调用处仍可能因无注册中kernel返回`CCU_E_PTR`、或句柄无效返回`CCU_E_NOT_FOUND`，详见返回值表）；die一致性由`HcommCcuKernelRegister`统一校验（依据本 kernel 期间用到的全部 channel），不一致时由`HcommCcuKernelRegister`返回`CCU_E_PARA`，而非本接口的返回值。
 
 ## 函数原型
 
@@ -60,7 +60,7 @@ CcuResult ReadReduce(ChannelHandle ch, LocalAddr local, RemoteAddr remote,
 | `CCU_E_NOT_FOUND` | 传入的`local`/`remote`/`len`/`event`句柄未在当前kernel注册。 |
 
 > [!NOTE]说明
-> 本接口不会返回 `CCU_E_PARA`；channel die 不一致由 `HcommCcuKernelRegister` 返回 `CCU_E_PARA`。若 `dataType`/`opType` 不在支持范围内（见参数说明），运行时将抛出异常（携带错误码）。
+> 本接口不会返回`CCU_E_PARA`；channel die不一致由`HcommCcuKernelRegister`返回`CCU_E_PARA`。若`dataType`/`opType`不在支持范围内（见参数说明），运行时将抛出异常（携带错误码）。
 
 ## 约束说明
 
