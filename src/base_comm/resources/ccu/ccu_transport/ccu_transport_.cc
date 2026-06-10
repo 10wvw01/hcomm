@@ -459,7 +459,7 @@ HcclResult CcuTransport::BufferInfoUnpack(Hccl::BinaryStream &binaryStream)
             rmtHcclBufferInfo_ = rmtBufferInfo;
         }
         rmtbufferVec_.push_back(std::make_unique<Hccl::RemoteUbRmaBuffer>(reinterpret_cast<uintptr_t>(rmtBufferInfo.addr),
-            rmtBufferInfo.size, rmtBufferInfo.tokenValue, rmtBufferInfo.tokenId,
+            rmtBufferInfo.size, rmtBufferInfo.tokenId, rmtBufferInfo.tokenValue,
             Hccl::CommMemTypeToHcclMemType(rmtBufferInfo.type), memInfo));
     }
     return HcclResult::HCCL_SUCCESS;

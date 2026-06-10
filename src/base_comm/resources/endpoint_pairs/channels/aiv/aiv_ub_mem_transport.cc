@@ -152,7 +152,7 @@ HcclResult AivUbMemTransport::SendDataSize()
 
     Hccl::BinaryStream binaryStream;
     BufferPack(binaryStream, localRmaBufferVec_);
-    
+
     binaryStream.Dump(sendData_);
     u32 sendSize = sendData_.size();
     EXCEPTION_HANDLE_BEGIN

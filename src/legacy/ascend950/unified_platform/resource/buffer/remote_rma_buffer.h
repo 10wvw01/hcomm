@@ -132,7 +132,7 @@ class RemoteUbRmaBuffer : public RemoteRmaBuffer {
 public:
     explicit RemoteUbRmaBuffer(RdmaHandle rdmaHandle);
 
-    RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenValue, u32 tokenId, HcclMemType memType,
+    RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType,
         const std::string &memInfo);
 
     RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable &rmtDto);
@@ -163,8 +163,8 @@ public:
 private:
     RdmaHandle rdmaHandle{nullptr};
     u8         key[HRT_UB_MEM_KEY_MAX_LEN]{0};
-    u32        tokenValue{0};
     u32        tokenId{0};
+    u32        tokenValue{0};
     u32        keySize{0};
     u64        segVa{0};
 };
