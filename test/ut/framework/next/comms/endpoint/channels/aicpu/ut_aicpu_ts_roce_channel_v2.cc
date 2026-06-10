@@ -28,7 +28,7 @@
 #include "mem_device_pub.h"
 #include "aicpu_res_package_helper.h"
 #include "exchange_rdma_buffer_dto.h"
-#include "channels/host/exchange_rdma_conn_dto.h"
+#include "channel/host/exchange_rdma_conn_dto.h"
 
 #define private public
 

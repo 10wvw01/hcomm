@@ -3,7 +3,7 @@
 #include "mockcpp/mokc.h"
 #include <mockcpp/mockcpp.hpp>
 #define private public
-#include "channels/aiv/aiv_ub_mem_transport.h"
+#include "channel/aiv/aiv_ub_mem_transport.h"
 #include "runtime_api_exception.h"
 #include "socket_exception.h"
 
