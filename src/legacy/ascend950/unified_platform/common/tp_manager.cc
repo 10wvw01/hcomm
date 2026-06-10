@@ -390,8 +390,9 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
     uint16_t slMask)
 {
     if (IsPcieStdMainboard(devLogicId)) {
-        HCCL_INFO("[TpManager][%s] pcie std mainboard: skip SetTpAttr, tpProtocol[%s] param[%s].", __func__,
-            param.tpProtocol.Describe().c_str(), param.Describe().c_str());
+        HCCL_INFO("[TpManager][%s] pcie std mainboard: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu] "
+                  "param[%s].",
+            __func__, devPhyId, param.tpProtocol.Describe().c_str(), tpHandle, param.Describe().c_str());
         return HcclResult::HCCL_SUCCESS;
     }
     // TP / UBOE：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
@@ -497,9 +498,10 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
     }
     if (IsPcieStdMainboard(devLogicId)) {
         const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
-        HCCL_INFO("[TpManager][GetTpInfo] pcie std mainboard: skip GetTpAttr, use first tp SL%u tpHandle[%llu] "
-                  "param[%s].",
-            kPcieStdMappedSl, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
+        HCCL_INFO("[TpManager][%s] pcie std mainboard: skip GetTpAttr, devPhyId[%u] tpInfoNum[%u] mappedSl[%u] "
+                  "tpHandle[%llu] param[%s].",
+            __func__, devPhyId, reqCtx.tpInfoNum, kPcieStdMappedSl,
+            static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
         return FinishGetTpInfoFromReq(qosReqMap, it, reqCtxLock, param, tpInfo, false);
     }
     if (DeviceSupportsRaGetTpAttrAsync(devPhyId)) {
@@ -916,9 +918,9 @@ HcclResult TpManager::HandleCompletedRequest(const TpManager::RequestCtx reqCtx,
         tmpTpInfo = ParseTpInfo(baseInfoPtr);
         tmpTpInfo.mappedJettyPriority = kPcieStdMappedSl;
         tmpTpInfo.hasMappedJettyPriority = true;
-        HCCL_INFO("[TpManager][%s] pcie std mainboard: skip GetTpAttr/SetTpAttr, use first tp SL%u tpHandle[%llu] "
-                  "param[%s].",
-            __func__, kPcieStdMappedSl, tmpTpInfo.tpHandle, param.Describe().c_str());
+        HCCL_INFO("[TpManager][%s] pcie std mainboard: skip GetTpAttr/SetTpAttr, devPhyId[%u] tpInfoNum[%u] "
+                  "mappedSl[%u] tpHandle[%llu] param[%s].",
+            __func__, devPhyId, tpInfoNum, kPcieStdMappedSl, tmpTpInfo.tpHandle, param.Describe().c_str());
     } else if (withSlPolicy) {
         CHK_RET(MapTpInfoFromTpAttr(param, reqCtx, tmpTpInfo));
     } else {

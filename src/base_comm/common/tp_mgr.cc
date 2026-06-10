@@ -497,9 +497,10 @@ HcclResult TpMgr::AdvanceGetTpInfoWaitList(const GetTpInfoParam &param, RequestC
     }
     if (IsPcieStdMainboardByPhyId(devPhyId_)) {
         const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
-        HCCL_INFO("[TpMgr][GetTpInfo] pcie std mainboard: skip GetTpAttr, use first tp SL%u tpHandle[%llu] "
-                  "param[%s].",
-            kPcieStdMappedSl, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
+        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip GetTpAttr, devPhyId[%u] tpInfoNum[%u] mappedSl[%u] "
+                  "tpHandle[%llu] param[%s].",
+            __func__, devPhyId_, reqCtx.tpInfoNum, kPcieStdMappedSl,
+            static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
         RequestCtx completedReqCtx = std::move(it->second);
         qosMap.erase(it);
         reqCtxLock.unlock();
@@ -869,8 +870,9 @@ HcclResult TpMgr::BuildTpInfoAndCommitQosAttr(const GetTpInfoParam &param, const
     tmpTpInfo.hasMappedJettyPriority = true;
 
     if (IsPcieStdMainboardByPhyId(devPhyId_)) {
-        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip SetTpAttr, tpProtocol[%s] param[%s].", __func__,
-            param.tpProtocol.Describe().c_str(), param.Describe().c_str());
+        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu] "
+                  "param[%s].",
+            __func__, devPhyId_, param.tpProtocol.Describe().c_str(), tmpTpInfo.tpHandle, param.Describe().c_str());
     } else if (param.tpProtocol == TpProtocol::RTP || param.tpProtocol == TpProtocol::UBOE) {
         CHK_RET(CommitMappedSlToTpAttr(devPhyId_, param.locAddr, tmpTpInfo.tpHandle, mappedSl));
     }
@@ -925,9 +927,9 @@ HcclResult TpMgr::HandleCompletedRequest(RequestCtx reqCtx, const GetTpInfoParam
         tmpTpInfo.tpHandle = baseInfoPtr[0].tpHandle;
         tmpTpInfo.mappedJettyPriority = kPcieStdMappedSl;
         tmpTpInfo.hasMappedJettyPriority = true;
-        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip GetTpAttr/SetTpAttr, use first tp SL%u tpHandle[%llu] "
-                  "param[%s].",
-            __func__, kPcieStdMappedSl, tmpTpInfo.tpHandle, param.Describe().c_str());
+        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip GetTpAttr/SetTpAttr, devPhyId[%u] tpInfoNum[%u] "
+                  "mappedSl[%u] tpHandle[%llu] param[%s].",
+            __func__, devPhyId_, tpInfoNum, kPcieStdMappedSl, tmpTpInfo.tpHandle, param.Describe().c_str());
         return CommitTpInfoToCache(param, std::move(tmpTpInfo), tpInfo);
     }
 
