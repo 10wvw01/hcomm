@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aicpu_ts_hccs_channel.h"
-#include "../../../endpoints/endpoint.h"
+#include "endpoint.h"
 #include "../../../endpoints/aicputs_hccs_endpoint.h"
 #include "../../../endpoints/net_dev/global_net_dev_manager.h"
 #include "channel_param.h"
@@ -42,7 +42,15 @@ AicpuTsHccsChannel::~AicpuTsHccsChannel()
     } catch (...) { }
 
     try {
+        DisableMemAccess();
+    } catch (...) { }
+
+    try {
         DestroyConnection();
+    } catch (...) { }
+
+    try {
+        DisableP2P();
     } catch (...) { }
 }
 
@@ -98,7 +106,7 @@ HcclResult AicpuTsHccsChannel::BuildConnection()
 {
     /* delay start server here, uplayer may not call ServerSocketListen of endpoint,
     and here can get the port from channel desc*/
-    CHK_RET(hccl::GlobalNetDevMgr::GetInstance().ServerInit(serverPort_));
+    CHK_RET(hccl::GlobalNetDevMgr::GetInstance(localEp_.loc.device.devPhyId).ServerInit(serverPort_));
     serverInited_ = true;
 
     std::string localReadableAddress = localIp_.GetReadableAddress();
@@ -110,11 +118,12 @@ HcclResult AicpuTsHccsChannel::BuildConnection()
 
     if (isSocketServer_) {
         GlobalNetDevMgr::MakeSocketTag(localIp_, serverPort_, remoteIp_, socketTag_, socketTagIdx_);
-        CHK_RET(GlobalNetDevMgr::GetInstance().AcceptClient(serverPort_, remoteIp_, socketTag_, socket_));
+        CHK_RET(GlobalNetDevMgr::GetInstance(localEp_.loc.device.devPhyId).AcceptClient(serverPort_,
+            remoteIp_, socketTag_, socket_));
     } else {
         GlobalNetDevMgr::MakeSocketTag(remoteIp_, serverPort_, localIp_, socketTag_, socketTagIdx_);
-        CHK_RET(GlobalNetDevMgr::GetInstance().ConnectToServer(serverPort_, remoteIp_, serverPort_,
-            socketTag_, socket_));
+        CHK_RET(GlobalNetDevMgr::GetInstance(localEp_.loc.device.devPhyId).ConnectToServer(serverPort_,
+            remoteIp_, serverPort_, socketTag_, socket_));
     }
     HCCL_INFO("[AicpuTsHccsChannel][BuildConnection] local devPhyId [%u] ip[%u] "
         "remote devPhyId[%u] ip[%s] socketTag_[%s]",
@@ -126,13 +135,14 @@ HcclResult AicpuTsHccsChannel::BuildConnection()
 void AicpuTsHccsChannel::DestroyConnection()
 {
     if (socket_ != nullptr) {
-        GlobalNetDevMgr::GetInstance().CloseSocket(socket_);
+        GlobalNetDevMgr::GetInstance(localEp_.loc.device.devPhyId).CloseSocket(socket_);
     }
     
     if (serverInited_) {
-        (void)hccl::GlobalNetDevMgr::GetInstance().ServerDeInit(serverPort_);
+        (void)hccl::GlobalNetDevMgr::GetInstance(localEp_.loc.device.devPhyId).ServerDeInit(serverPort_);
         serverInited_ = false;
     }
+    HCCL_INFO("[AicpuTsHccsChannel][%s] finish DestroyConnection", __func__);
 }
 
 HcclResult AicpuTsHccsChannel::SetMachinePara(hccl::MachinePara &machinePara)
@@ -168,8 +178,6 @@ void AicpuTsHccsChannel::SetTransportParam(hccl::TransportPara &para)
 {
     std::chrono::milliseconds kdefaultTimeout = std::chrono::seconds(GetExternalInputHcclLinkTimeOut());
     para.timeout = kdefaultTimeout;
-    para.transportResourceInfoAddr = nullptr;
-    para.transportResourceInfoSize = 0;
     para.virtualFlag = false;
 }
 
@@ -199,6 +207,7 @@ HcclResult AicpuTsHccsChannel::TransportInit()
 
     CHK_RET(transport_->Init());
 
+    HCCL_INFO("[AicpuTsHccsChannel][%s] finish TransportInit", __func__);
     return HCCL_SUCCESS;
 }
 
@@ -218,26 +227,97 @@ void AicpuTsHccsChannel::TransportDeInit()
         (void)HcclDispatcherDestroy(dispatcher_);
         dispatcher_ = nullptr;
     }
+    HCCL_INFO("[AicpuTsHccsChannel][%s] finish TransportDeInit", __func__);
+}
+
+HcclResult AicpuTsHccsChannel::EnableP2P()
+{
+    CHK_PTR_NULL(localEpPtr_);
+    CHK_RET(localEpPtr_->MemoryEnableP2P(remoteEp_));
+    HCCL_INFO("[AicpuTsHccsChannel][%s] finish EnableP2P", __func__);
+    return HCCL_SUCCESS;
+}
+
+void AicpuTsHccsChannel::DisableP2P()
+{
+    if (localEpPtr_ != nullptr) {
+        (void)localEpPtr_->MemoryDisableP2P(remoteEp_);
+    }
+
+    HCCL_INFO("[AicpuTsHccsChannel][%s] finish DisableP2P", __func__);
+}
+
+HcclResult AicpuTsHccsChannel::EnableMemAccess()
+{
+    // Should NOT using SalGetBareTgid
+    s32 pid = SalGetPid();
+    // switch first
+    HcommMemGrantInfo localGrantInfo = {localEp_.loc.device.superDevId, pid};
+    HcommMemGrantInfo remoteGrantInfo = {0};
+    if (isSocketServer_) {
+        CHK_RET(socket_->Recv(&remoteGrantInfo, sizeof(HcommMemGrantInfo)));
+        CHK_RET(socket_->Send(&localGrantInfo, sizeof(HcommMemGrantInfo)));
+    } else {
+        CHK_RET(socket_->Send(&localGrantInfo, sizeof(HcommMemGrantInfo)));
+        CHK_RET(socket_->Recv(&remoteGrantInfo, sizeof(HcommMemGrantInfo)));
+    }
+    CHK_PTR_NULL(localEpPtr_);
+    CHK_RET(localEpPtr_->MemoryGrant(&remoteGrantInfo));
+    // need to wait peer grant for me end, not need to check value, just make sure grant process end
+    u32 localGrantSync = 1;
+    u32 remoteGrantSync = 1;
+    if (isSocketServer_) {
+        CHK_RET(socket_->Recv(&remoteGrantSync, sizeof(u32)));
+        CHK_RET(socket_->Send(&localGrantSync, sizeof(u32)));
+    } else {
+        CHK_RET(socket_->Send(&localGrantSync, sizeof(u32)));
+        CHK_RET(socket_->Recv(&remoteGrantSync, sizeof(u32)));
+    }
+    CHK_RET(localEpPtr_->MemoryOpenRemoteIpc());
+    HCCL_INFO("[AicpuTsHccsChannel][%s] finish EnableMemAccess", __func__);
+    return HCCL_SUCCESS;
+}
+
+void AicpuTsHccsChannel::DisableMemAccess()
+{
+    if (localEpPtr_ != nullptr) {
+        (void)localEpPtr_->MemoryCloseRemoteIpc();
+    }
+    HCCL_INFO("[AicpuTsHccsChannel][%s] finish DisableMemAccess", __func__);
 }
 
 HcclResult AicpuTsHccsChannel::Init()
 {  
     CHK_RET(ParseInputParam());
+    CHK_RET(EnableP2P());
     HcclResult ret = BuildConnection();
     if (ret != HCCL_SUCCESS) {
         DestroyConnection();
+        DisableP2P();
         return ret;
     }
+
+    ret = EnableMemAccess();
+    if (ret != HCCL_SUCCESS) {
+        DisableMemAccess();
+        DestroyConnection();
+        DisableP2P();
+        return ret;
+    }
+
     ret = TransportInit();
     if (ret != HCCL_SUCCESS) {
         TransportDeInit();
+        DisableMemAccess();
         DestroyConnection();
+        DisableP2P();
         return ret;
     }
+    HCCL_INFO("[AicpuTsHccsChannel][%s] finish Init", __func__);
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsHccsChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
+HcclResult AicpuTsHccsChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
     remoteIpcRmaBufferVec_.clear();
     CHK_RET(localEpPtr_->GetRemoteIpcRmaBuffer(remoteIpcRmaBufferVec_));
@@ -325,7 +405,7 @@ HcclResult AicpuTsHccsChannel::Serialize(std::shared_ptr<hccl::DeviceMem> &out)
     // cal remote buf mem
     size_t remoteBufSize = hostChannelHccsRes.remoteBufSize * sizeof(HcclMemEx);
     outSize += remoteBufSize;
-    EXECEPTION_CATCH((out = std::make_shared<hccl::DeviceMem>(hccl::DeviceMem::alloc(outSize))),
+    EXCEPTION_CATCH((out = std::make_shared<hccl::DeviceMem>(hccl::DeviceMem::alloc(outSize))),
                             return HCCL_E_PTR);
 
     void *dstPtr = nullptr;

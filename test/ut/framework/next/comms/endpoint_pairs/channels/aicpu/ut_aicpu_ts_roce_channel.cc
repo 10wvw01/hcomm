@@ -7,17 +7,17 @@
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
 
-#include "next/comms/endpoints/endpoint.h"
+#include "endpoint.h"
 #include "adapter_rts_common.h"
 #include "channel_param.h"
 #include "hcomm_res_defs.h"
 #include "workflow_pub.h"
 #include "transport_pub.h"
 #include "mem_device_pub.h"
-#include "reged_mems/aicpu_ts_roce_mem.h"
+#include "aicpu_ts_roce_mem.h"
 
 #define private public
-#include "next/comms/endpoint_pairs/channels/aicpu/aicpu_ts_roce_channel.h"
+#include "aicpu/aicpu_ts_roce_channel.h"
 #undef private
 
 using namespace hcomm;
@@ -197,15 +197,6 @@ TEST_F(AicpuTsRoceChannelTest, Ut_GetNotifyNum_WhenNullOut_Returns_PTR) {
     EXPECT_EQ(ch.GetNotifyNum(nullptr), HCCL_E_PTR);
 }
 
-TEST_F(AicpuTsRoceChannelTest, Ut_GetUserRemoteMem_Returns_NOT_SUPPORT) {
-    HcommChannelDesc desc{};
-    AicpuTsRoceChannel ch(reinterpret_cast<EndpointHandle>(0x1), desc);
-    CommMem *remoteMem = nullptr;
-    char **memTag = nullptr;
-    uint32_t memNum = 0;
-    EXPECT_EQ(ch.GetUserRemoteMem(&remoteMem, &memTag, &memNum), HCCL_E_NOT_SUPPORT);
-}
-
 TEST_F(AicpuTsRoceChannelTest, Ut_Serialize_WithoutInit_Returns_INTERNAL) {
     HcommChannelDesc desc{};
     AicpuTsRoceChannel ch(reinterpret_cast<EndpointHandle>(0x1), desc);
@@ -220,11 +211,11 @@ TEST_F(AicpuTsRoceChannelTest, Ut_Init_When_EndpointHandleNull_Returns_E_PTR) {
     EXPECT_EQ(ch.Init(), HCCL_E_PTR);
 }
 
-TEST_F(AicpuTsRoceChannelTest, Ut_GetRemoteMem_Returns_E_NOT_SUPPORT) {
+TEST_F(AicpuTsRoceChannelTest, Ut_GetRemoteMems_Returns_E_NOT_SUPPORT) {
     HcommChannelDesc desc{};
     AicpuTsRoceChannel ch(reinterpret_cast<EndpointHandle>(0x1), desc);
     uint32_t n = 0;
-    EXPECT_EQ(ch.GetRemoteMem(nullptr, &n, nullptr), HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(ch.GetRemoteMems(&n, nullptr, nullptr), HCCL_E_NOT_SUPPORT);
 }
 
 TEST_F(AicpuTsRoceChannelTest, Ut_BuildSocketTagName_When_ValidIpv4_Returns_SUCCESS) {

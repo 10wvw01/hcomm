@@ -21,9 +21,9 @@
 #include <securec.h>
 #include "hcomm_c_adpt.h"
 #include "log.h"
-#include "../../../endpoints/endpoint.h"
+#include "endpoint.h"
 #include "../../../endpoints/aicpu_ts_roce_endpoint.h"
-#include "../../../endpoints/reged_mems/aicpu_ts_roce_mem.h"
+#include "aicpu_ts_roce_mem.h"
 #include "adapter_rts_common.h"
 #include "channel_param.h"
 #include "dispatcher_ctx.h"
@@ -223,7 +223,7 @@ HcclResult AicpuTsRoceChannel::BuildClientDataSocket(HcclNetDevCtx netDevCtx, co
     uint32_t port, const std::string &socketTag)
 {
     HCCL_INFO("[AicpuTsRoceChannel][client] BuildDataSocket connect to server");
-    EXECEPTION_CATCH(dataSocket_ = std::make_shared<hccl::HcclSocket>(socketTag, netDevCtx, remoteIp, port,
+    EXCEPTION_CATCH(dataSocket_ = std::make_shared<hccl::HcclSocket>(socketTag, netDevCtx, remoteIp, port,
                          hccl::HcclSocketRole::SOCKET_ROLE_CLIENT),
         return HCCL_E_PTR);
     CHK_SMART_PTR_NULL(dataSocket_);
@@ -242,6 +242,7 @@ HcclResult AicpuTsRoceChannel::BuildServerDataSocket(AicpuTsRoceEndpoint *roceEp
     uint32_t port, const std::string &socketTag)
 {
     HCCL_INFO("[AicpuTsRoceChannel][server] BuildDataSocket listen and accept");
+    CHK_RET(roceEp->ServerSocketListen(port));
     SocketWlistInfo wlistEntry{};
     wlistEntry.connLimit = 1U;
     const auto bin = remoteIp.GetBinaryAddress();
@@ -321,7 +322,7 @@ void AicpuTsRoceChannel::ConfigureTransportParaForRoce()
 
 HcclResult AicpuTsRoceChannel::CreateAndInitTransport(HcclDispatcher dispatcher)
 {
-    EXECEPTION_CATCH(
+    EXCEPTION_CATCH(
         transport_ = std::make_unique<hccl::Transport>(hccl::TransportType::TRANS_TYPE_IBV_EXP, transportPara_, dispatcher,
             notifyPoolHolder_, machinePara_),
         return HCCL_E_PTR);
@@ -377,12 +378,12 @@ HcclResult AicpuTsRoceChannel::GetNotifyNum(uint32_t *notifyNum) const
 }
 
 // 单边通信暂未使用，接口先保留但返回不支持
-HcclResult AicpuTsRoceChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
+HcclResult AicpuTsRoceChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
     (void)remoteMem;
-    (void)memTags;
+    (void)memInfos;
     (void)memNum;
-    HCCL_DEBUG("[AicpuTsRoceChannel][%s] GetRemoteMem not supported for AICPU TS RoCE channel", SocketRoleTag());
+    HCCL_DEBUG("[AicpuTsRoceChannel][%s] GetRemoteMems not supported for AICPU TS RoCE channel", SocketRoleTag());
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -392,16 +393,6 @@ ChannelStatus AicpuTsRoceChannel::GetStatus()
         return ChannelStatus::READY;
     }
     return ChannelStatus::INIT;
-}
-
-// 单边通信暂未使用，接口先保留但返回不支持
-HcclResult AicpuTsRoceChannel::GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum)
-{
-    (void)remoteMem;
-    (void)memTag;
-    (void)memNum;
-    HCCL_DEBUG("[AicpuTsRoceChannel][%s] GetUserRemoteMem not supported for AICPU TS RoCE channel", SocketRoleTag());
-    return HCCL_E_NOT_SUPPORT;
 }
 
 // 单边通信暂未使用，接口先保留但返回不支持
@@ -456,10 +447,10 @@ HcclResult AicpuTsRoceChannel::BuildSerializeChannelMem(AicpuTsRoceChannelMem &b
     const u64 localBytes = static_cast<u64>(nL * sizeof(RoceMemDetails));
     const u64 remoteBytes = static_cast<u64>(nR * sizeof(RoceMemDetails));
 
-    EXECEPTION_CATCH(bundle.resAlloc = hccl::DeviceMem::alloc(sizeof(HcommRoceChannelRes)), return HCCL_E_PTR);
+    EXCEPTION_CATCH(bundle.resAlloc = hccl::DeviceMem::alloc(sizeof(HcommRoceChannelRes)), return HCCL_E_PTR);
     CHK_PTR_NULL(bundle.resAlloc.ptr());
     if (nL > 0U) {
-        EXECEPTION_CATCH(bundle.localAlloc = hccl::DeviceMem::alloc(localBytes), return HCCL_E_PTR);
+        EXCEPTION_CATCH(bundle.localAlloc = hccl::DeviceMem::alloc(localBytes), return HCCL_E_PTR);
         CHK_PTR_NULL(bundle.localAlloc.ptr());
         CHK_RET(hrtMemSyncCopy(bundle.localAlloc.ptr(),
             localBytes,
@@ -468,7 +459,7 @@ HcclResult AicpuTsRoceChannel::BuildSerializeChannelMem(AicpuTsRoceChannelMem &b
             HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
     }
     if (nR > 0U) {
-        EXECEPTION_CATCH(bundle.remoteAlloc = hccl::DeviceMem::alloc(remoteBytes), return HCCL_E_PTR);
+        EXCEPTION_CATCH(bundle.remoteAlloc = hccl::DeviceMem::alloc(remoteBytes), return HCCL_E_PTR);
         CHK_PTR_NULL(bundle.remoteAlloc.ptr());
         CHK_RET(hrtMemSyncCopy(bundle.remoteAlloc.ptr(),
             remoteBytes,
@@ -522,10 +513,10 @@ HcclResult AicpuTsRoceChannel::Serialize(std::shared_ptr<hccl::DeviceMem> &out)
     CHK_RET(BuildSerializeChannelMem(bundle, localMd, remoteMd, aiQpInfos, qpNum));
 
     std::shared_ptr<AicpuTsRoceChannelMem> bundleKeep;
-    EXECEPTION_CATCH(bundleKeep = std::make_shared<AicpuTsRoceChannelMem>(std::move(bundle)), return HCCL_E_PTR);
+    EXCEPTION_CATCH(bundleKeep = std::make_shared<AicpuTsRoceChannelMem>(std::move(bundle)), return HCCL_E_PTR);
 
     hccl::DeviceMem *viewPtr = nullptr;
-    EXECEPTION_CATCH(
+    EXCEPTION_CATCH(
         viewPtr = new hccl::DeviceMem(
             hccl::DeviceMem::create(bundleKeep->resAlloc.ptr(), sizeof(HcommRoceChannelRes))),
         return HCCL_E_PTR);

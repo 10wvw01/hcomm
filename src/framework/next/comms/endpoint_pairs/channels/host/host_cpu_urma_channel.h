@@ -15,8 +15,8 @@
 #include "urma_types.h"
 
 // Orion
-#include "../../../../../../legacy/unified_platform/resource/socket/socket.h"
-#include "../../../../../../legacy/unified_platform/pub_inc/buffer_key.h"
+#include "../../../../../../legacy/ascend950/unified_platform/resource/socket/socket.h"
+#include "../../../../../../legacy/ascend950/unified_platform/pub_inc/buffer_key.h"
 #include "../../sockets/socket_mgr.h"
 #include "rma_connection.h"
 #include "ub_mem_transport.h"
@@ -30,10 +30,11 @@ namespace hcomm {
 class HostCpuUrmaChannel : public Channel {
 public:
     HostCpuUrmaChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc);
+    ~HostCpuUrmaChannel();
 
     HcclResult Init() override;
     HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
-    HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) override;
+    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
     ChannelStatus GetStatus() override;
 
     // 数据面接口
@@ -71,7 +72,7 @@ private:
 
     // --------------------- 具体成员 ---------------------
     Hccl::Socket*                                               socket_{nullptr};
-    std::unique_ptr<SocketMgr>                                  socketMgr_{nullptr};
+    const Hccl::SocketConfig*                                   socketConfig_{nullptr};
     RdmaHandle                                                  rdmaHandle_{nullptr};
     std::unique_ptr<Hccl::UbMemTransport>                       memTransport_{nullptr};
     Hccl::BaseMemTransport::Attribution                         attr_{};
@@ -90,6 +91,7 @@ private:
     std::mutex fenceMutex_;
     bool Onetime_{false};
     DevBaseAttr devBaseAttr_{};
+    uint32_t devicePhyId_{};
 };
 
 } // namespace hcomm

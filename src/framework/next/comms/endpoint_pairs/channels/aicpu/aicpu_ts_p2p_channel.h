@@ -13,10 +13,10 @@
 #include "../channel.h"
 #include "../../sockets/socket_mgr.h"
 
-#include "../../../../../../legacy/unified_platform/resource/socket/socket.h"
-#include "../../../../../../legacy/framework/resource_manager/socket/socket_manager.h"
-#include "../../../../../../legacy/unified_platform/pub_inc/buffer_key.h"
-#include "../../../../../../legacy/unified_platform/resource/buffer/local_ipc_rma_buffer.h"
+#include "../../../../../../legacy/ascend950/unified_platform/resource/socket/socket.h"
+#include "../../../../../../legacy/ascend950/framework/resource_manager/socket/socket_manager.h"
+#include "../../../../../../legacy/ascend950/unified_platform/pub_inc/buffer_key.h"
+#include "../../../../../../legacy/ascend950/unified_platform/resource/buffer/local_ipc_rma_buffer.h"
 #include "rma_connection.h"
 #include "p2p_transport.h"
 #include "p2p_connection.h"
@@ -28,12 +28,12 @@ namespace hcomm {
 class AicpuTsP2pChannel : public Channel {
 public:
     AicpuTsP2pChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc);
+    ~AicpuTsP2pChannel();
 
     HcclResult Init() override;
     HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
-    HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) override;
+    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
     ChannelStatus GetStatus() override;
-    HcclResult GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum) override;
     HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum) override;
 
     HcclResult H2DResPack(std::vector<char>& buffer);
@@ -82,7 +82,8 @@ private:
     std::vector<std::unique_ptr<Hccl::LocalIpcRmaBuffer>>       localRmaBuffers_{};
     std::vector<std::unique_ptr<Hccl::IpcLocalNotify>>          localNotifies_{};
     std::unique_ptr<Hccl::Socket>                               serverSocket_;
-    std::unique_ptr<SocketMgr>                                  socketMgr_{nullptr};
+    const Hccl::SocketConfig*                                   socketConfig_{nullptr};
+    uint32_t                                                    devicePhyId_{};
 };
 
 } // namespace hcomm

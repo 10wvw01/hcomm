@@ -12,7 +12,7 @@
 #include "mockcpp/mokc.h"
 #include <mockcpp/mockcpp.hpp>
 
-#include "next/comms/endpoint_pairs/channels/aicpu/aicpu_ts_uboe_channel.h"
+#include "aicpu/aicpu_ts_uboe_channel.h"
 
 #define private public
 using namespace hcomm;
@@ -251,7 +251,7 @@ TEST_F(AicpuTsUboeChannelTest, Ut_PackingHelpers_NoCrash) {
     ch.NotifyVecPack(bs);
     std::vector<Hccl::LocalRmaBuffer*> emptyBuf;
     std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> tags;
-    ch.BufferVecPack(bs, emptyBuf, tags);
+    ch.BufferVecPack(bs, emptyBuf);
     ch.ConnVecPack(bs);
 
     SUCCEED();
@@ -319,4 +319,163 @@ TEST_F(AicpuTsUboeChannelTest, Ut_GetChannelKind_Returns_AICPU_TS_UBOE) {
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
     AicpuTsUboeChannel ch(ep, desc);
     EXPECT_EQ(ch.GetChannelKind(), HcommChannelKind::AICPU_TS_UBOE);
+}
+
+// 辅助 FakeRemoteUbRmaBuffer，用于模拟远端内存区域
+class FakeRemoteUbRmaBuffer : public Hccl::RemoteUbRmaBuffer {
+public:
+    FakeRemoteUbRmaBuffer(void* rdmaHandle, uint64_t addr, size_t size, HcclMemType type, const std::string& memInfo)
+        : Hccl::RemoteUbRmaBuffer(rdmaHandle) {
+        this->addr = addr;
+        this->size = size;
+        this->memType = type;
+        this->memInfo = memInfo;
+    }
+};
+
+TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMems_NoBuffers_ReturnsSuccess) {
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    // 确保 rmtBufferVec_ 为空
+    ch.rmtBufferVec_.clear();
+
+    CommMem* remoteMem = nullptr;
+    uint32_t memNum = 0;
+    char** memInfos = nullptr;
+
+    HcclResult ret = ch.GetRemoteMems(&memNum, &remoteMem, &memInfos);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(remoteMem, nullptr);
+    EXPECT_EQ(memNum, 0U);
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMems_WithBuffers_ReturnsCorrectData) {
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    // 构造两个远端内存区域
+    void* fakeRdma = reinterpret_cast<void*>(0x1234);
+    auto buf1 = std::make_unique<FakeRemoteUbRmaBuffer>(fakeRdma, 0x1000, 4096, HCCL_MEM_TYPE_DEVICE, "ccl_buffer");
+    auto buf2 = std::make_unique<FakeRemoteUbRmaBuffer>(fakeRdma, 0x2000, 8192, HCCL_MEM_TYPE_HOST, "user_buffer");
+    ch.rmtBufferVec_.push_back(std::move(buf1));
+    ch.rmtBufferVec_.push_back(std::move(buf2));
+
+    CommMem* remoteMem = nullptr;
+    uint32_t memNum = 0;
+    char** memInfos = nullptr;
+    HcclResult ret = ch.GetRemoteMems(&memNum, &remoteMem, &memInfos);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(memNum, 2U);
+    ASSERT_NE(remoteMem, nullptr);
+
+    // 验证第一个内存区域
+    EXPECT_EQ(remoteMem[0].type, COMM_MEM_TYPE_DEVICE);
+    EXPECT_EQ(remoteMem[0].addr, reinterpret_cast<void*>(0x1000));
+    EXPECT_EQ(remoteMem[0].size, 4096U);
+    EXPECT_STREQ(memInfos[0], "ccl_buffer");
+
+    // 验证第二个内存区域
+    EXPECT_EQ(remoteMem[1].type, COMM_MEM_TYPE_HOST);
+    EXPECT_EQ(remoteMem[1].addr, reinterpret_cast<void*>(0x2000));
+    EXPECT_EQ(remoteMem[1].size, 8192U);
+    EXPECT_STREQ(memInfos[1], "user_buffer");
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMems_NullParams_ReturnsError) {
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    // 至少构造一个 buffer，避免提前返回错误
+    void* fakeRdma = reinterpret_cast<void*>(0x1234);
+    auto cclBuf = std::make_unique<FakeRemoteUbRmaBuffer>(fakeRdma, 0x1000, 4096, HCCL_MEM_TYPE_DEVICE, "ccl_buffer");
+    ch.rmtBufferVec_.push_back(std::move(cclBuf));
+
+    CommMem* remoteMem = nullptr;
+    char** memInfos = nullptr;
+    uint32_t memNum = 0;
+
+    // 传入无效参数，期望返回参数错误（具体错误码视实现而定，当前返回 HCCL_E_PARA）
+    EXPECT_EQ(ch.GetRemoteMems(&memNum, nullptr, &memInfos), HCCL_E_PARA);
+    EXPECT_EQ(ch.GetRemoteMems(&memNum, &remoteMem, nullptr), HCCL_E_PARA);
+    EXPECT_EQ(ch.GetRemoteMems(nullptr, &remoteMem, &memInfos), HCCL_E_PARA);
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMems_OnlyCclBuffer_ReturnsSuccess) {
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    void* fakeRdma = reinterpret_cast<void*>(0x1234);
+    auto cclBuf = std::make_unique<FakeRemoteUbRmaBuffer>(fakeRdma, 0x1000, 4096, HCCL_MEM_TYPE_DEVICE, "ccl_buffer");
+    ch.rmtBufferVec_.push_back(std::move(cclBuf));
+
+    // 确保内部 cache 标志初始为 false，以便重新构建
+    ch.cacheValid_ = false;
+
+    CommMem* remoteMem = nullptr;
+    char** memInfos = nullptr;
+    uint32_t memNum = 0;
+
+    HcclResult ret = ch.GetRemoteMems(&memNum, &remoteMem, &memInfos);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(memNum, 1U);
+    ASSERT_NE(remoteMem, nullptr);
+    // memInfos 在数量不为0时也可能为 nullptr，不强制检查
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMems_WithUserBuffers_ReturnsCorrectData) {
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    void* fakeRdma = reinterpret_cast<void*>(0x1234);
+    // 第一个 buffer 为 ccl buffer，与后续用户 buffer 一并返回
+    auto cclBuf = std::make_unique<FakeRemoteUbRmaBuffer>(fakeRdma, 0x1000, 4096, HCCL_MEM_TYPE_DEVICE, "ccl");
+    // 用户 buffer 1
+    auto userBuf1 = std::make_unique<FakeRemoteUbRmaBuffer>(fakeRdma, 0x2000, 8192, HCCL_MEM_TYPE_DEVICE, "user1");
+    // 用户 buffer 2
+    auto userBuf2 = std::make_unique<FakeRemoteUbRmaBuffer>(fakeRdma, 0x3000, 16384, HCCL_MEM_TYPE_DEVICE, "user2");
+    ch.rmtBufferVec_.push_back(std::move(cclBuf));
+    ch.rmtBufferVec_.push_back(std::move(userBuf1));
+    ch.rmtBufferVec_.push_back(std::move(userBuf2));
+
+    ch.cacheValid_ = false; // 强制重新构建缓存
+
+    CommMem* remoteMem = nullptr;
+    char** memInfos = nullptr;
+    uint32_t memNum = 0;
+
+    HcclResult ret = ch.GetRemoteMems(&memNum, &remoteMem, &memInfos);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(memNum, 3U);
+    ASSERT_NE(remoteMem, nullptr);
+    ASSERT_NE(memInfos, nullptr);
+
+    // 验证第一个用户内存（索引1）
+    EXPECT_EQ(remoteMem[1].type, COMM_MEM_TYPE_DEVICE);
+    EXPECT_EQ(remoteMem[1].addr, reinterpret_cast<void*>(0x2000));
+    EXPECT_EQ(remoteMem[1].size, 8192U);
+    EXPECT_STREQ(memInfos[1], "user1");
+
+    // 验证第二个用户内存（索引2）
+    EXPECT_EQ(remoteMem[2].type, COMM_MEM_TYPE_DEVICE);
+    EXPECT_EQ(remoteMem[2].addr, reinterpret_cast<void*>(0x3000));
+    EXPECT_EQ(remoteMem[2].size, 16384U);
+    EXPECT_STREQ(memInfos[2], "user2");
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_GetStatusReady_SocketNotNullptr) {
+    MOCKER_CPP(&SocketMgr::GetSocket).stubs().will(returnValue(HCCL_SUCCESS));
+ 	MOCKER_CPP(&SocketMgr::PutSocket).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsUboeChannel::IsSocketReady).stubs().will(returnValue(true));
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+    ch.uboeStatus = AicpuTsUboeChannel::UboeStatus::SET_READY;
+    ch.GetStatus();
+    GlobalMockObject::verify();
 }

@@ -12,7 +12,6 @@
 #define HCOMM_C_ADPT_H
 
 #include "hcomm_res.h"
-#include "hccl/hccl_res.h"
 #include "mem_host_pub.h"
 #include "hccl_diag.h"
 
@@ -88,17 +87,13 @@ extern HcommResult HcommEndpointStartListen(EndpointHandle endpointHandle, uint3
  */
 extern HcommResult HcommEndpointStopListen(EndpointHandle endpointHandle, uint32_t port);
 
-
 extern HcommResult HcommChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *notifyNum);
-
-extern HcommResult HcommChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMems, char ***memTags);
 
 extern HcommResult HcommMemGrant(EndpointHandle endpointHandle, const HcommMemGrantInfo *remoteGrantInfo);
 
 HcommResult HcommChannelGet(ChannelHandle channelHandle, void **channel);
 
-HcommResult HcommChannelGetRemoteMem(ChannelHandle channelHandle, CommMem **remoteMem, uint32_t *memNum,
-    char **memTags);
+HcommResult HcommChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *memNum, CommMem **remoteMem, char ***memInfos);
 
 HcommResult HcommChannelKernelLaunch(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles, uint32_t listNum,
     const std::string &commTag, aclrtBinHandle binHandle);
@@ -121,6 +116,7 @@ HcommResult HcommChannelUpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHa
 
 HcommResult CheckUbAttr(HcommChannelDesc &channelDesc);
 
+HcommResult CheckRoceAttr(HcommChannelDesc &channelDesc);
 #ifdef __cplusplus
 }
 

@@ -10,6 +10,8 @@
 
 #include "../../../ut_hcomm_base.h"
 #include "channel_process.h"
+#include "aiv_urma_channel.h"
+#include "aicpu_ts_roce_channel_v2.h"
 
 class TestChannelProcess : public TestHcommCAdptBase {
 public:
@@ -17,6 +19,11 @@ public:
         TestHcommCAdptBase::SetUp();
     }
     void TearDown() override {
+        {
+            std::lock_guard<std::mutex> lock(hcomm::ChannelProcess::g_ChannelMapMtx);
+            hcomm::ChannelProcess::g_ChannelMap.clear();
+            hcomm::ChannelProcess::g_ChannelD2HMap.clear();
+        }
         TestHcommCAdptBase::TearDown();
     }
 };
@@ -125,28 +132,28 @@ TEST_F(TestChannelProcess, Ut_TestSaveChannels_When_ChannelNumZero_Return_HCCL_E
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
-// ChannelGetUserRemoteMem 空指针测试
-TEST_F(TestChannelProcess, Ut_TestChannelGetUserRemoteMem_When_RemoteMemNullptr_Return_HCCL_E_PTR)
+// ChannelGetRemoteMems 空指针测试
+TEST_F(TestChannelProcess, Ut_TestChannelGetRemoteMems_When_RemoteMemNullptr_Return_HCCL_E_PTR)
 {
-    char** memTag = nullptr;
+    char** memInfos = nullptr;
     uint32_t memNum = 0;
-    HcclResult ret = hcomm::ChannelProcess::ChannelGetUserRemoteMem(0, nullptr, &memTag, &memNum);
+    HcclResult ret = hcomm::ChannelProcess::ChannelGetRemoteMems(0, &memNum, nullptr, &memInfos);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-TEST_F(TestChannelProcess, Ut_TestChannelGetUserRemoteMem_When_MemTagNullptr_Return_HCCL_E_PTR)
+TEST_F(TestChannelProcess, Ut_TestChannelGetRemoteMems_When_MemInfosNullptr_Return_HCCL_E_PTR)
 {
     CommMem* remoteMem = nullptr;
     uint32_t memNum = 0;
-    HcclResult ret = hcomm::ChannelProcess::ChannelGetUserRemoteMem(0, &remoteMem, nullptr, &memNum);
+    HcclResult ret = hcomm::ChannelProcess::ChannelGetRemoteMems(0, &memNum, &remoteMem, nullptr);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-TEST_F(TestChannelProcess, Ut_TestChannelGetUserRemoteMem_When_MemNumNullptr_Return_HCCL_E_PTR)
+TEST_F(TestChannelProcess, Ut_TestChannelGetRemoteMems_When_MemNumNullptr_Return_HCCL_E_PTR)
 {
     CommMem* remoteMem = nullptr;
-    char** memTag = nullptr;
-    HcclResult ret = hcomm::ChannelProcess::ChannelGetUserRemoteMem(0, &remoteMem, &memTag, nullptr);
+    char** memInfos = nullptr;
+    HcclResult ret = hcomm::ChannelProcess::ChannelGetRemoteMems(0, nullptr, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
@@ -195,7 +202,7 @@ TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsCh
         HcclResult GetNotifyNum(uint32_t *notifyNum) const override {
             return HCCL_SUCCESS;
         }
-        HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) override {
+        HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override {
             return HCCL_SUCCESS;
         }
         hcomm::ChannelStatus GetStatus() override {
@@ -237,5 +244,86 @@ TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsCh
         .will(returnValue(HCCL_SUCCESS));
 
     auto ret = hcomm::ChannelProcess::LaunchChannelKernel(deviceHandles, hostHandles, hcommDescs, 1, nullptr);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+HcclResult StubAivBuildChannelEntityToDevice(hcomm::AivUrmaChannel *channel, void **devPtr)
+{
+    (void)channel;
+    if (devPtr == nullptr) {
+        return HCCL_E_PTR;
+    }
+    *devPtr = reinterpret_cast<void *>(0x5678);
+    return HCCL_SUCCESS;
+}
+
+HcclResult StubRoceBuildAndGetDevChannelEntity(hcomm::AicpuTsRoceChannelV2 *channel, uint64_t* devChannelEntityPtr)
+{
+    (void)channel;
+    if (devChannelEntityPtr == nullptr) {
+        return HCCL_E_PTR;
+    }
+    *devChannelEntityPtr = 0x1234;
+    return HCCL_SUCCESS;
+}
+
+// SaveAivChannels UBC_CTP 协议测试
+TEST_F(TestChannelProcess, Ut_SaveAivChannels_When_UbcCtp_Expect_BuildDevEntity)
+{
+    EndpointHandle endpointHandle = reinterpret_cast<EndpointHandle>(0x12345);
+    HcommChannelDesc channelDesc{};
+    (void)HcommChannelDescInit(&channelDesc, 1);
+    channelDesc.remoteEndpoint.protocol = COMM_PROTOCOL_UBC_CTP;
+    hcomm::AivUrmaChannel aivUrmaChannel(endpointHandle, channelDesc);
+
+    ChannelHandle targetChannels[1] = {reinterpret_cast<ChannelHandle>(&aivUrmaChannel)};
+    ChannelHandle userChannels[1] = {0};
+    HcommChannelDesc channelDescs[1] = {channelDesc};
+
+    MOCKER_CPP(&hcomm::AivUrmaChannel::BuildChannelEntityToDevice, HcclResult(hcomm::AivUrmaChannel::*)(void **))
+        .stubs()
+        .will(invoke(StubAivBuildChannelEntityToDevice));
+    MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = hcomm::ChannelProcess::SaveAivChannels(targetChannels, userChannels, channelDescs, 1);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(userChannels[0], static_cast<ChannelHandle>(0x5678));
+}
+
+// SaveAivChannels ROCE 协议测试
+TEST_F(TestChannelProcess, Ut_SaveAivChannels_When_Roce_Expect_BuildDevEntity)
+{
+    EndpointHandle endpointHandle = reinterpret_cast<EndpointHandle>(0x12345);
+    HcommChannelDesc channelDesc{};
+    (void)HcommChannelDescInit(&channelDesc, 1);
+    channelDesc.remoteEndpoint.protocol = COMM_PROTOCOL_ROCE;
+    hcomm::AicpuTsRoceChannelV2 roceChannel(endpointHandle, channelDesc, COMM_ENGINE_AIV);
+
+    ChannelHandle targetChannels[1] = {reinterpret_cast<ChannelHandle>(&roceChannel)};
+    ChannelHandle userChannels[1] = {0};
+    HcommChannelDesc channelDescs[1] = {channelDesc};
+
+    MOCKER_CPP(&hcomm::AicpuTsRoceChannelV2::BuildAndGetDevChannelEntity, HcclResult(hcomm::AicpuTsRoceChannelV2::*)(uint64_t*))
+        .stubs()
+        .will(invoke(StubRoceBuildAndGetDevChannelEntity));
+    MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = hcomm::ChannelProcess::SaveAivChannels(targetChannels, userChannels, channelDescs, 1);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(userChannels[0], static_cast<ChannelHandle>(0x1234));
+}
+
+// SaveAivChannels 不支持的协议测试
+TEST_F(TestChannelProcess, Ut_SaveAivChannels_When_ProtocolUnsupported_Expect_SUCCESS)
+{
+    HcommChannelDesc channelDesc{};
+    (void)HcommChannelDescInit(&channelDesc, 1);
+    channelDesc.remoteEndpoint.protocol = COMM_PROTOCOL_RESERVED;
+
+    ChannelHandle targetChannels[1] = {0};
+    ChannelHandle userChannels[1] = {0};
+    HcommChannelDesc channelDescs[1] = {channelDesc};
+
+    HcclResult ret = hcomm::ChannelProcess::SaveAivChannels(targetChannels, userChannels, channelDescs, 1);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }

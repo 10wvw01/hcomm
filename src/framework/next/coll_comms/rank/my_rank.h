@@ -18,15 +18,15 @@
 #include "manager_common.h"
 #include "common.h"
 #include "comm_mems/comm_mems.h"
-#include "engine_ctxs/engine_ctxs.h"
-#include "endpoint_mgr.h"
-#include "communicator/ns_recovery/ns_recovery.h"
+#include "engine_ctxs.h"
+#include "../../../dfx/ns_recovery/ns_recovery.h"
 #include "hdc_pub.h"
 #include "rank_graph.h"
 #include "orion_adapter_hccp.h"
+#include "coll_comm_config_consistency.h"
+#include "exchange_info_mgr.h"
 
-#include "../../comms/comm_engine_res/ccu/ccu_res_container.h"
-
+#include "../../../../base_comm/resources/comm_engine_res/ccu/ccu_res_container.h"
 
 namespace hccl {
 
@@ -52,11 +52,13 @@ public:
         return opExpansionMode_;
     }
 
+    CollCommConfigConsistency &GetCollCommConfigConsistency();
+
     HcclResult CreateChannels(CommEngine engine, const std::string &commTag, 
         const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle *channels);
     
     HcclResult ChannelGetHcclBuffer(ChannelHandle channel, void **buffer, uint64_t *size);
-    HcclResult ChannelGetRemoteMem(ChannelHandle channel, CommMem **remoteMem, char ***memTag, uint32_t *memNum);
+    HcclResult ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMems, char ***memTags);
 
     // Ns recovery
     void SetKfcControlTransfer(std::shared_ptr<HDCommunicate> kfcControlTransferH2D, 
@@ -67,6 +69,14 @@ public:
     HcclResult Resume();
 
 private:
+    using ReuseSocketIdxMap = std::unordered_map<RankPair*, std::unordered_map<hcomm::EndpointPair*, u32>>;
+    HcclResult GetEndpointPairFromChannel(const HcclChannelDesc &channelDesc, uint32_t channelIndex, uint32_t channelNum,
+        uint32_t &remoteRank, hcomm::EndpointPair* &endpointPair, RankPair* &rankPair);
+    HcclResult BatchServerInitForChannels(const HcclChannelDesc* channelDescs, uint32_t channelNum,
+        const std::string &socketTag, ReuseSocketIdxMap &reuseSocketIdxMap);
+    HcclResult BatchGetSocketsForChannels(const HcclChannelDesc* channelDescs, uint32_t channelNum,
+        const std::string &socketTag, std::vector<HcommChannelDesc> &hcommDescs,
+        ReuseSocketIdxMap &reuseSocketIdxMap);
     HcclResult BatchCreateSockets(const HcclChannelDesc* channelDescs, uint32_t channelNum,
         const std::string &socketTag, std::vector<HcommChannelDesc> &hcommDescs);
     HcclResult BatchCreateChannels(CommEngine engine, const HcclChannelDesc* channelDescs, uint32_t channelNum,
@@ -80,6 +90,8 @@ private:
     HcclResult TryInitCcuInstance();
     HcclResult ConfigSqDepthByExpansionMode(CommEngine engine, HcommChannelDesc& hcommDesc);
     HcclResult DestroyNewChannels(CommEngine engine, const HcclChannelDesc* channelDescs);
+    // 获取port
+    HcclResult GetListenPortInternal(uint32_t rank, uint32_t *devPort, EndpointLocType locType);
 
     aclrtBinHandle binHandle_{nullptr};
     uint32_t rankId_{};
@@ -107,16 +119,19 @@ private:
     // Ns recovery
     std::unique_ptr<NsRecoveryProcessor> nsRecoveryProcessor_{nullptr};
     // 内部获取 port 的方法，根据 mode_ 区分 v1/v2
-    HcclResult GetDevicePortInternal(uint32_t rank, uint32_t *devPort);
+    HcclResult GetDevicePortInternal(uint32_t rank, uint32_t *devPort, EndpointLocType locType);
 
     Hccl::RankIpPortMapPtr rankIpPortMap_;
+
+    CollCommConfigConsistency collCommConfigConsistency_;
+    ExchangeInfoMgr exchangeInfoMgr_;
 };
 
 } // namespace hccl
 
 namespace MyRankUtils {
 
-HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc);
+HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc, const hccl::CommConfig &commConfig);
 
 } // namespace MyRankUtils  
 
