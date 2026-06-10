@@ -55,13 +55,6 @@ static bool IsPcieStdMainboard(uint32_t devLogicId)
     return mainboardId == HcclMainboardId::MAINBOARD_PCIE_STD;
 }
 
-static void ApplyPcieStdLegacyMapping(const struct HccpTpInfo *baseInfoPtr, TpManager::RequestCtx &reqCtx)
-{
-    reqCtx.tpListIndex = 0U;
-    reqCtx.mappedSl = kPcieStdMappedSl;
-    reqCtx.selectedTpHandle = baseInfoPtr[0].tpHandle;
-}
-
 /// 标卡 TP/UBOE 跳过 SetTpAttr；CTP 始终跳过；非标卡 TP/UBOE 需 Commit。
 static bool ShouldSkipSetTpAttrCommit(TpProtocol tpProtocol, uint32_t devLogicId)
 {
@@ -182,6 +175,13 @@ static void BuildCommitTpAttr(const RaUbGetTpInfoParam &param, uint32_t devPhyId
 }
 
 } // namespace
+
+void TpManager::ApplyPcieStdLegacyMapping(const struct HccpTpInfo *baseInfoPtr, RequestCtx &reqCtx)
+{
+    reqCtx.tpListIndex = 0U;
+    reqCtx.mappedSl = kPcieStdMappedSl;
+    reqCtx.selectedTpHandle = baseInfoPtr[0].tpHandle;
+}
 
 inline TpInfo ParseTpInfo(const struct HccpTpInfo *infoPtr)
 {

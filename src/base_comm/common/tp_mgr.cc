@@ -93,13 +93,6 @@ static bool IsPcieStdMainboardByPhyId(uint32_t devPhyId)
     return mainboardId == HcclMainboardId::MAINBOARD_PCIE_STD;
 }
 
-static void ApplyPcieStdLegacyMapping(const struct HccpTpInfo *baseInfoPtr, TpMgr::RequestCtx &reqCtx)
-{
-    reqCtx.tpListIndex = 0U;
-    reqCtx.mappedSl = kPcieStdMappedSl;
-    reqCtx.selectedTpHandle = baseInfoPtr[0].tpHandle;
-}
-
 /// 由本端 CommAddr 解析 RDMA ctx，供 Ra*Async 使用。
 static HcclResult ResolveCtxHandle(const uint32_t devPhyId, const CommAddr &locCommAddr, CtxHandle &ctxHandle)
 {
@@ -207,6 +200,13 @@ static bool GetDscpByQosFromHccnCfg(const uint32_t devPhyId, uint8_t qos, uint8_
 }
 
 } // namespace
+
+void TpMgr::ApplyPcieStdLegacyMapping(const struct HccpTpInfo *baseInfoPtr, RequestCtx &reqCtx)
+{
+    reqCtx.tpListIndex = 0U;
+    reqCtx.mappedSl = kPcieStdMappedSl;
+    reqCtx.selectedTpHandle = baseInfoPtr[0].tpHandle;
+}
 
 TpMgr &TpMgr::GetInstance(const uint32_t devicePhyId)
 {

@@ -201,6 +201,7 @@ private:
     TpManager &operator=(const TpManager &that) = delete;
 
     HcclResult FindAndGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
+    static void ApplyPcieStdLegacyMapping(const struct HccpTpInfo *baseInfoPtr, RequestCtx &reqCtx);
     HcclResult RunHostSyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult SelectTpByQosSl(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx);

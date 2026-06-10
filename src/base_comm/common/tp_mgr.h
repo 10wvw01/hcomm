@@ -208,6 +208,7 @@ private:
 
     /// GetTpInfo 快路径：查 tpInfoCache[loc×rmt×qos]；命中 useCnt++，未命中返回 NOT_FOUND。
     HcclResult FindAndGetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo);
+    static void ApplyPcieStdLegacyMapping(const struct HccpTpInfo *baseInfoPtr, RequestCtx &reqCtx);
     HcclResult FindAndGetTpAttr(const TpHandle tpHandle, TpAttrInfo &tpAttrInfo);
     /// 在三级 infoMap 中定位 loc/rmt/qos 条目迭代器（供 ReleaseTpInfo 级联删除用）。
     HcclResult LookupInfoCtxEntry(InfoCtxMap &infoMap, const Hccl::IpAddress &locAddr, const Hccl::IpAddress &rmtAddr,
