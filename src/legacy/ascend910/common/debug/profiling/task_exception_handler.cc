@@ -20,6 +20,7 @@
 #include "../../../algorithm/pub_inc/common.h"
 #include "acl/error_codes/rt_error_codes.h"
 #include "task_exception_handler.h"
+#include "heartbeat.h"
 
 using namespace hccl;
 using namespace std;
@@ -1418,6 +1419,8 @@ void TaskExceptionHandler::Callback(rtExceptionInfo *exceptionInfo)
         HCCL_ERROR("[TaskExceptionHandler][Callback] exceptionInfo is nullptr.");
         return;
     }
+    // 通过心跳机制将TaskException状态广播给其他rank
+    hccl::Heartbeat::GetInstance(exceptionInfo->deviceid).BroadcastTaskException();
 
     PrintAicpuErrorMessage(exceptionInfo, isExistAicpuError);
     if (isExistAicpuError) {
@@ -1843,4 +1846,16 @@ HcclResult TaskExceptionHandler::TaskExceptionHandler::Run(const StepData &stepD
 {
     (void)stepData;
     return HCCL_SUCCESS;
+}
+
+// 获取指定device的所有tagOpDataMap快照，用于TaskException诊断打印
+void TaskExceptionHandler::GetAllTagOpData(u32 deviceLogicId,
+    std::map<const std::string, std::shared_ptr<std::queue<OpDataInfo>>> &opDataMap)
+{
+    if (deviceLogicId >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[GetAllTagOpData] invalid deviceLogicId[%u]", deviceLogicId);
+        return;
+    }
+    std::unique_lock<std::mutex> lock(tagOpDataMapMutex[deviceLogicId]);
+    opDataMap = tagOpDataMap[deviceLogicId];
 }

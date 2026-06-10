@@ -62,6 +62,7 @@ struct OpDataInfo {
     u32 index{0};
     u32 rootId{0};
     u32 deviceId{0};
+    u32 globalIndex{0};
     HcclDataType dataType{HcclDataType::HCCL_DATA_TYPE_RESERVED};
     HcclReduceOp reduceType{HcclReduceOp::HCCL_REDUCE_RESERVED};
     struct timeval tv{0};
@@ -143,6 +144,7 @@ protected:
     const u32 deviceLogicId_;
     static bool isSendRecv_[MAX_MODULE_DEVICE_NUM];
     static u32 index_[MAX_MODULE_DEVICE_NUM];
+    static u32 globalIndex_[MAX_MODULE_DEVICE_NUM];
 
 private:
 };

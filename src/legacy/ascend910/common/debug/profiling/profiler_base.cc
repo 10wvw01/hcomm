@@ -28,6 +28,7 @@ std::array<std::map<const std::string, std::string>, MAX_MODULE_DEVICE_NUM> Prof
 std::array<std::mutex, MAX_MODULE_DEVICE_NUM> ProfilerBase::streamMutex_;
 bool ProfilerBase::isSendRecv_[MAX_MODULE_DEVICE_NUM];
 u32 ProfilerBase::index_[MAX_MODULE_DEVICE_NUM];
+u32 ProfilerBase::globalIndex_[MAX_MODULE_DEVICE_NUM];
 
 const std::array<uint32_t, HCCL_REDUCE_RESERVED> ProfilerBase::opString = {static_cast<u32>(OpDict::SUM),
     static_cast<u32>(OpDict::PROD), static_cast<u32>(OpDict::MAX), static_cast<u32>(OpDict::MIN)};
@@ -103,6 +104,7 @@ HcclResult ProfilerBase::AddTag(const std::string &tag, const std::string &group
         auto &it = emplaceResult.first;
         it->second++;
         index_[deviceLogicId] = it->second;
+        globalIndex_[deviceLogicId]++;
         isSendRecv_[deviceLogicId] = isSendRecv;
         HCCL_DEBUG("IndexMap: tag[%s] group[%s] groupIndexMap_[%d]:%u sendRecvGroupIndexMap_[%d]:%u AivGroupIndexMap_[%d] %u", tag.c_str(), group.c_str(),
             deviceLogicId, groupIndexMap_[deviceLogicId][group], deviceLogicId, sendRecvGroupIndexMap_[deviceLogicId][group], deviceLogicId, aivGroupIndexMap_[deviceLogicId][group]);
@@ -150,6 +152,7 @@ HcclResult ProfilerBase::AddOpData(const std::string &tag, u64 count, const void
         opData.dst = dst;
         opData.dataType = dataType;
         opData.index = index_[deviceLogicId];
+        opData.globalIndex = globalIndex_[deviceLogicId];
         opData.rootId = rootId;
         (void)gettimeofday(&opData.tv, nullptr);
         opData.reduceType = reduceType;
