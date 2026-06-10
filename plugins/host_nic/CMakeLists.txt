@@ -61,6 +61,7 @@ function(hcomm_host_nic_common target_name output_name)
         ${CMAKE_CURRENT_LIST_DIR}/ub
         ${CMAKE_CURRENT_LIST_DIR}/ub/reged_mems
         ${HCOMM_SOURCE_DIR}/include
+        ${HCOMM_SOURCE_DIR}/include/ccu
         ${HCOMM_SOURCE_DIR}/include/hccl
         ${HCOMM_SOURCE_DIR}/pkg_inc
         ${HCOMM_SOURCE_DIR}/pkg_inc/hccl
