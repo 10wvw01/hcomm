@@ -101,7 +101,7 @@ TEST_F(RankInfoDetectTest, Ut_SetupServer_When_Invalid_Ip_Expect_THROW)
     // check
     shared_ptr<RankInfoDetect> rankInfoDetect = make_shared<RankInfoDetect>();
     HcclRootHandleV2 outRootHandle;
-    EXPECT_THROW(rankInfoDetect->SetupServer(outRootHandle), InternalException);
+    EXPECT_EQ(rankInfoDetect->SetupServer(outRootHandle), HCCL_E_INTERNAL);
 }
 
 TEST_F(RankInfoDetectTest, Ut_GetHostSocketHandle_When_Whitelist_Expect_AddHost_NO_THROW)
@@ -177,7 +177,7 @@ TEST_F(RankInfoDetectTest, Ut_SetupRankInfoDetectService_When_Input_Expect_NO_TH
 TEST_F(RankInfoDetectTest, Ut_SetupRankInfoDetectService_When_Setup_Fail_Expect_THROW)
 {
     // when
-    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(throws(InternalException("aaa")));
+    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(returnValue(HCCL_E_INTERNAL));
 
     // check
     RankInfoDetect rankInfoDetect;
@@ -289,7 +289,7 @@ TEST_F(RankInfoDetectTest, Ut_WaitComplete_When_Input_Expect_Right)
     // check
     RankInfoDetect rankInfoDetect;
     HcclRootHandleV2 rootHandle;
-    EXPECT_THROW(rankInfoDetect.WaitComplete(5000, RANKINFO_DETECT_SERVER_STATUS_IDLE), InternalException);
+    EXPECT_EQ(rankInfoDetect.WaitComplete(5000, RANKINFO_DETECT_SERVER_STATUS_IDLE), HCCL_E_INTERNAL);
     EXPECT_NO_THROW(rankInfoDetect.WaitComplete(6000, RANKINFO_DETECT_SERVER_STATUS_IDLE));
 
     // when
@@ -300,6 +300,6 @@ TEST_F(RankInfoDetectTest, Ut_WaitComplete_When_Input_Expect_Right)
     MOCKER_CPP(&EnvConfig::GetSocketConfig).stubs().will(returnValue(fakeEnvConfig));
 
     // check
-    EXPECT_THROW(rankInfoDetect.WaitComplete(4000, RANKINFO_DETECT_SERVER_STATUS_IDLE), TimeoutException);
+    EXPECT_EQ(rankInfoDetect.WaitComplete(4000, RANKINFO_DETECT_SERVER_STATUS_IDLE), HCCL_E_TIMEOUT);
 }
 

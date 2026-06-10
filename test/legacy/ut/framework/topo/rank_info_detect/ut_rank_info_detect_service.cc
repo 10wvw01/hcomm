@@ -140,7 +140,7 @@ TEST_F(RankInfoDetectServiceTest, Ut_GetConnections_When_Timeout_Expect_fail)
         .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
         .then(returnValue((SocketStatus)SocketStatus::TIMEOUT));
 
-    EXPECT_THROW(rankInfoDetectService_->GetConnections(), InternalException);
+    EXPECT_EQ(rankInfoDetectService_->GetConnections(), HCCL_E_INTERNAL);
 
     auto res1 = rankInfoDetectService_->connSockets_.size();
     EXPECT_EQ(0, res1);
@@ -237,7 +237,7 @@ TEST_F(RankInfoDetectServiceTest, Ut_BroadcastRankTable_When_Normal_Expect_Succe
     MOCKER_CPP(&RankInfoDispather::BroadcastRankTable)
         .stubs()
         .with(any(), any(), any(), any())
-        .will(returnValue(true));
+        .will(returnValue(HCCL_SUCCESS));
 
     EXPECT_NO_THROW(rankInfoDetectService_->BroadcastRankTable());
 

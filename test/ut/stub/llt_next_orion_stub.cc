@@ -266,7 +266,7 @@ Socket::~Socket()
 {
 }
 
-void Socket::Destroy()
+void Socket::Destroy() noexcept
 {
 }
 
