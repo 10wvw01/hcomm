@@ -162,7 +162,7 @@ void TaskExceptionHostManager::UnregisterGetAicpuTaskExceptionCallBack(s32 strea
     return;
 }
 
-HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHandle)
+HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, const RdmaHandle rdmaHandle)
 {
     HCCL_INFO("[PrintUbRegister] start, devLogicId[%d], rdmaHandle[%p]", devLogicId, rdmaHandle);
     Hccl::AuxInfoIn in;
@@ -193,7 +193,7 @@ HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHa
     return HCCL_SUCCESS;
 }
 
-bool IsMC2Exception(rtExceptionInfo_t* exceptionInfo)
+bool IsMC2Exception(const rtExceptionInfo_t* exceptionInfo)
 {
     return exceptionInfo->expandInfo.type == RT_EXCEPTION_FUSION &&
            exceptionInfo->expandInfo.u.fusionInfo.type == RT_FUSION_AICORE_CCU;

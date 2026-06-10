@@ -339,7 +339,7 @@ static HcclResult LaunchKernel(const HcclChannelUrmaRes &channelParam, aclrtBinH
 }
 
 HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
-    HcommChannelDesc* hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle,
+    const HcommChannelDesc* hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle,
     const std::string &kernelName, bool needProfiling)
 {
     CHK_PTR_NULL(channelHandles);

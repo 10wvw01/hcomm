@@ -17,7 +17,7 @@
 namespace hcomm {
  
 HcclResult HrtUrmaPostJettySendWr(urma_jetty_t *jetty, urma_jfs_wr_t *wr, urma_jfs_wr_t * const *bad_wr);
-int HrtUrmaPollJfc(urma_jfc_t *jfc, int cr_cnt, urma_cr_t *cr);
+int HrtUrmaPollJfc(urma_jfc_t *jfc, int cr_cnt, const urma_cr_t *cr);
  
 }
 #endif
