@@ -67,14 +67,8 @@ HcclResult RankInfoDetectService::GetConnections()
     // 连接rankSize个client
     while (expectedSocketNum > 0) {
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
-            RPT_INPUT_ERR(true, "EI0015", std::vector<std::string>({"error_reason"}),
-                std::vector<std::string>({StringFormat("Receiving message from the root node timed out. "
-                    "Timeout was set to %lld seconds. expected %u nodes, received %u nodes. "
-                    "Check whether worker nodes are reachable and report errors.",
-                    static_cast<long long>(timeout.count()),
-                    expectedSocketNum + previousRankNum, previousRankNum)}));
-            HCCL_ERROR("[RankInfoDetectService::%s] server get sockets timeout[%lld s]", __func__, timeout);
-            // TODO A5
+            // 处理超时场景
+            ProcessTimeoutConnections(expectedSocketNum, previousRankNum, timeout);
             break;
         }
         std::shared_ptr<Socket> connSocket = std::make_shared<Socket>(
@@ -115,6 +109,25 @@ HcclResult RankInfoDetectService::GetConnections()
         HCCL_ERROR("[RankInfoDetectService::%s] no rank connection success.", __func__), HCCL_E_INTERNAL);
 
     // 处理异常流程
+    ProcessFailedConnections(expectedSocketNum, previousRankNum);
+    return HCCL_SUCCESS;
+}
+
+void RankInfoDetectService::ProcessTimeoutConnections(u32 expectedSocketNum, u32 previousRankNum,
+    std::chrono::seconds timeout)
+{
+    // TODO A5
+    RPT_INPUT_ERR(true, "EI0015", std::vector<std::string>({"error_reason"}),
+        std::vector<std::string>({StringFormat("Receiving message from the root node timed out. "
+            "Timeout was set to %lld seconds. expected %u nodes, received %u nodes. "
+            "Check whether worker nodes are reachable and report errors.",
+            static_cast<long long>(timeout.count()),
+            expectedSocketNum + previousRankNum, previousRankNum)}));
+    HCCL_ERROR("[RankInfoDetectService::%s] server get sockets timeout[%lld s]", __func__, timeout);
+}
+
+void RankInfoDetectService::ProcessFailedConnections(u32 expectedSocketNum, u32 previousRankNum)
+{
     if (expectedSocketNum > 0) {
         // 将建立连接超时的client信息添加到failedAgentIdList_
         FailedConnectionAgentIdString(previousRankNum);
@@ -123,7 +136,6 @@ HcclResult RankInfoDetectService::GetConnections()
     } else {
         HCCL_INFO("[RankInfoDetectService::%s] end, all agentId get connection socket success.", __func__);
     }
-    return HCCL_SUCCESS;
 }
 
 HcclResult RankInfoDetectService::GetRankTable()
