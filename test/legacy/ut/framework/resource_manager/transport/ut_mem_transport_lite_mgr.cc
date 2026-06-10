@@ -18,6 +18,7 @@
 #include "mem_transport_lite_mgr.h"
 #include "mem_transport_manager.h"
 #include "ub_mem_transport.h"
+#include "ub_conn_lite_mgr.h"
 #include "p2p_transport.h"
 #include "ub_local_notify.h"
 #include "local_ub_rma_buffer.h"
@@ -177,6 +178,9 @@ TEST_F(MemTransportLiteMgrTest, test_get_and_reset)
 
 TEST_F(MemTransportLiteMgrTest, test_parse_opbase_packed_data)
 {
+    RmaConnLite rmaConnLite;
+    RmaConnLite *connLite = &rmaConnLite;
+    MOCKER_CPP(&UbConnLiteMgr::Get).stubs().will(returnValue(connLite));
     std::vector<char> transportUniqueId = BuildUbTransportLiteUniqueId();
 
     LinkData linkData(BasePortType(PortDeploymentType::DEV_NET, ConnectProtoType::UB), 0, 1, 0, 1);
@@ -199,6 +203,9 @@ TEST_F(MemTransportLiteMgrTest, test_parse_opbase_packed_data)
 
 TEST_F(MemTransportLiteMgrTest, test_parse_offload_packed_data)
 {
+    RmaConnLite rmaConnLite;
+    RmaConnLite *connLite = &rmaConnLite;
+    MOCKER_CPP(&UbConnLiteMgr::Get).stubs().will(returnValue(connLite));
     std::vector<char> transportUniqueId = BuildUbTransportLiteUniqueId();
 
     LinkData linkData(BasePortType(PortDeploymentType::DEV_NET, ConnectProtoType::UB), 0, 1, 0, 1);
@@ -222,6 +229,9 @@ TEST_F(MemTransportLiteMgrTest, test_parse_offload_packed_data)
 
 TEST_F(MemTransportLiteMgrTest, test_parse_all_packed_data)
 {
+    RmaConnLite rmaConnLite;
+    RmaConnLite *connLite = &rmaConnLite;
+    MOCKER_CPP(&UbConnLiteMgr::Get).stubs().will(returnValue(connLite));
     std::vector<char> transportUniqueId = BuildUbTransportLiteUniqueId();
 
     LinkData linkData(BasePortType(PortDeploymentType::DEV_NET, ConnectProtoType::UB), 0, 1, 0, 1);
