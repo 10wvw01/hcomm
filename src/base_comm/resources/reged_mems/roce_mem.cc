@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "endpoint_pair.h"
+#include <algorithm>
 #include "hccl_common.h"
 #include "hccl/hccl_res.h"
 #include "log.h"
@@ -31,24 +32,84 @@ HcclResult RoceRegedMemMgr::RegisterMemory(HcommMem mem, const char *memTag, voi
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     CHK_PTR_NULL(localRdmaRmaBufferMgr_);
-    return RegisterMemoryImpl(mem, memTag, memHandle,
-        localRdmaRmaBufferMgr_, allRegisteredBuffers_, "RoceRegedMemMgr",
-        [&](auto& bufPtr, auto& parent) {
-            return std::make_shared<Hccl::LocalRdmaRmaBuffer>(bufPtr, rdmaHandle_,
-                parent->GetLkey(), parent->GetRkey(), parent->GetMrHandle());
-        },
-        [&](auto& bufPtr) {
-            return std::make_shared<Hccl::LocalRdmaRmaBuffer>(bufPtr, rdmaHandle_);
-        });
+    CHK_RET(ValidateMemParams(mem, memHandle));
+
+    hccl::BufferKey<uintptr_t, u64> tempKey(reinterpret_cast<uintptr_t>(mem.addr), mem.size);
+    auto findPair = localRdmaRmaBufferMgr_->Find(tempKey);
+    if (findPair.first) {
+        std::shared_ptr<Hccl::LocalRdmaRmaBuffer> localBuffer = findPair.second;
+        CHK_SMART_PTR_NULL(localBuffer);
+        auto bufferInfo = localBuffer->GetBufferInfo();
+        if (bufferInfo.first != tempKey.Addr() || bufferInfo.second != tempKey.Size()) {
+            HCCL_ERROR("[RoceRegedMemMgr][RegisterMemory] RoCE does not support alias range, "
+                "request key {%p, %llu}, registered key {%p, %llu}",
+                mem.addr, mem.size, reinterpret_cast<void *>(bufferInfo.first), bufferInfo.second);
+            return HCCL_E_INTERNAL;
+        }
+
+        auto resultPair = localRdmaRmaBufferMgr_->Add(tempKey, localBuffer);
+        if (resultPair.first == localRdmaRmaBufferMgr_->End()) {
+            HCCL_ERROR("[RoceRegedMemMgr][RegisterMemory] exact memory add failed, key {%p, %llu}",
+                mem.addr, mem.size);
+            return HCCL_E_INTERNAL;
+        }
+        *memHandle = static_cast<void *>(resultPair.first->second.buffer.get());
+        HCCL_INFO("[RoceRegedMemMgr][RegisterMemory] exact memory already registered, ref++, key {%p, %llu}",
+            mem.addr, mem.size);
+        return HCCL_SUCCESS;
+    }
+
+    std::shared_ptr<Hccl::Buffer> localBufferPtr = nullptr;
+    EXCEPTION_CATCH((localBufferPtr = std::make_shared<Hccl::Buffer>(reinterpret_cast<uintptr_t>(mem.addr),
+        mem.size, static_cast<HcclMemType>(mem.type), memTag)),
+        return HCCL_E_PTR);
+
+    std::shared_ptr<Hccl::LocalRdmaRmaBuffer> localRdmaRmaBuffer = nullptr;
+    EXCEPTION_CATCH((localRdmaRmaBuffer = std::make_shared<Hccl::LocalRdmaRmaBuffer>(localBufferPtr, rdmaHandle_)),
+        return HCCL_E_PTR);
+
+    auto resultPair = localRdmaRmaBufferMgr_->Add(tempKey, localRdmaRmaBuffer);
+    if (resultPair.first == localRdmaRmaBufferMgr_->End()) {
+        HCCL_ERROR("[RoceRegedMemMgr][RegisterMemory] memory overlaps with registered memory, key {%p, %llu}",
+            mem.addr, mem.size);
+        return HCCL_E_INTERNAL;
+    }
+
+    std::shared_ptr<Hccl::LocalRdmaRmaBuffer> &localBuffer = resultPair.first->second.buffer;
+    CHK_SMART_PTR_NULL(localBuffer);
+    *memHandle = static_cast<void *>(localBuffer.get());
+    if (resultPair.second) {
+        allRegisteredBuffers_.push_back(localBuffer);
+        HCCL_INFO("[RoceRegedMemMgr][RegisterMemory] register memory success, key {%p, %llu}", mem.addr, mem.size);
+    }
+    return HCCL_SUCCESS;
 }
 
 HcclResult RoceRegedMemMgr::UnregisterMemory(void* memHandle)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     CHK_PTR_NULL(localRdmaRmaBufferMgr_);
-    return UnregisterMemoryImpl(memHandle, localRdmaRmaBufferMgr_, allRegisteredBuffers_,
-        [](auto* b) { return b->GetLkey(); },
-        [](auto a, auto b) { return a == b; });
+    CHK_PTR_NULL(memHandle);
+    Hccl::LocalRdmaRmaBuffer *buffer = static_cast<Hccl::LocalRdmaRmaBuffer *>(memHandle);
+    CHK_PTR_NULL(buffer);
+    auto bufferInfo = buffer->GetBufferInfo();
+
+    hccl::BufferKey<uintptr_t, u64> tempKey(bufferInfo.first, bufferInfo.second);
+    bool delOk = false;
+    EXCEPTION_CATCH(delOk = localRdmaRmaBufferMgr_->Del(tempKey), return HCCL_E_NOT_FOUND);
+    if (!delOk) {
+        HCCL_INFO("[RoceRegedMemMgr][UnregisterMemory] memory reference count is larger than 0");
+        return HCCL_SUCCESS;
+    }
+
+    auto it = std::find_if(allRegisteredBuffers_.begin(), allRegisteredBuffers_.end(),
+        [buffer](const std::shared_ptr<Hccl::LocalRdmaRmaBuffer> &ptr) { return ptr.get() == buffer; });
+    if (it == allRegisteredBuffers_.end()) {
+        HCCL_ERROR("[RoceRegedMemMgr][UnregisterMemory] memory not found in vector");
+        return HCCL_E_NOT_FOUND;
+    }
+    allRegisteredBuffers_.erase(it);
+    return HCCL_SUCCESS;
 }
 
 HcclResult RoceRegedMemMgr::GetMemDesc(const EndpointDesc endpointDesc, Hccl::LocalRdmaRmaBuffer *localRdmaRmaBuffer) 

@@ -160,6 +160,7 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_WithNetDev_MockLocalRdmaIni
 
     void *h2 = nullptr;
     EXPECT_EQ(mgr.RegisterMemory(mem, "t", &h2), HCCL_SUCCESS);
+    EXPECT_EQ(h2, h1);
 }
 
 TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_LocalRdmaInitFails_Returns_Error)
@@ -181,7 +182,7 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_LocalRdmaInitFails_Ret
     EXPECT_EQ(handle, nullptr);
 }
 
-TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_AliasRegistered_Expect_UnregisterChildFirstSuccess)
+TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_SameRangeRegistered_Expect_ReusesHandle)
 {
     MOCKER_CPP(&hccl::LocalRdmaRmaBuffer::Init).stubs().will(returnValue(HCCL_SUCCESS));
 
@@ -200,13 +201,40 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_AliasRegistered_Expect
     ASSERT_EQ(mgr.RegisterMemory(mem, "parent", &parentHandle), HCCL_SUCCESS);
     ASSERT_NE(parentHandle, nullptr);
 
-    void *childHandle = nullptr;
-    ASSERT_EQ(mgr.RegisterMemory(mem, "child", &childHandle), HCCL_SUCCESS);
-    ASSERT_NE(childHandle, nullptr);
-    EXPECT_NE(childHandle, parentHandle);
-    auto *childBuffer = static_cast<hccl::LocalRdmaRmaBuffer *>(childHandle);
-    EXPECT_TRUE(childBuffer->IsAlias());
+    void *sameHandle = nullptr;
+    ASSERT_EQ(mgr.RegisterMemory(mem, "same", &sameHandle), HCCL_SUCCESS);
+    EXPECT_EQ(sameHandle, parentHandle);
+    auto *sameBuffer = static_cast<hccl::LocalRdmaRmaBuffer *>(sameHandle);
+    EXPECT_FALSE(sameBuffer->IsAlias());
 
-    EXPECT_EQ(mgr.UnregisterMemory(childHandle), HCCL_SUCCESS);
+    EXPECT_EQ(mgr.UnregisterMemory(sameHandle), HCCL_SUCCESS);
+    EXPECT_EQ(mgr.UnregisterMemory(parentHandle), HCCL_SUCCESS);
+}
+
+TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_ChildRangeRegistered_Expect_ReturnInternal)
+{
+    MOCKER_CPP(&hccl::LocalRdmaRmaBuffer::Init).stubs().will(returnValue(HCCL_SUCCESS));
+
+    hccl::HcclIpAddress localIp;
+    ASSERT_EQ(localIp.SetReadableAddress("127.0.0.1"), HCCL_SUCCESS);
+    hccl::NetDevContext netCtx;
+    ASSERT_EQ(netCtx.Init(NicType::DEVICE_NIC_TYPE, 0, 0, localIp), HCCL_SUCCESS);
+
+    AicpuTsRoceRegedMemMgr mgr(reinterpret_cast<HcclNetDev>(&netCtx), nullptr);
+    HcommMem parent{};
+    parent.addr = reinterpret_cast<void *>(0xC000ULL);
+    parent.size = 4096U;
+    parent.type = COMM_MEM_TYPE_DEVICE;
+    void *parentHandle = nullptr;
+    ASSERT_EQ(mgr.RegisterMemory(parent, "parent", &parentHandle), HCCL_SUCCESS);
+
+    HcommMem child{};
+    child.addr = reinterpret_cast<void *>(0xC800ULL);
+    child.size = 1024U;
+    child.type = COMM_MEM_TYPE_DEVICE;
+    void *childHandle = nullptr;
+    EXPECT_EQ(mgr.RegisterMemory(child, "child", &childHandle), HCCL_E_INTERNAL);
+    EXPECT_EQ(childHandle, nullptr);
+
     EXPECT_EQ(mgr.UnregisterMemory(parentHandle), HCCL_SUCCESS);
 }
