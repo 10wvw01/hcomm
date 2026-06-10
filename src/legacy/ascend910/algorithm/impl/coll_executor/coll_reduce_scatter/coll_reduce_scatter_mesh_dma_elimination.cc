@@ -114,7 +114,7 @@ HcclResult CollReduceScatterMeshDmaEliminationExecutor::KernelRun(const OpParam 
 
     HcomCollOpInfo *opInfoPtr = nullptr;
     HcomCollOpInfo opInfo = {"", execMem.inputPtr, execMem.outputPtr, param.DataDes.count, param.DataDes.dataType,
-        param.root, param.reduceType};
+        param.root, param.reduceType, 0};
     if (DMAReduceFlag_) {
         opInfoPtr = &opInfo;
     }
