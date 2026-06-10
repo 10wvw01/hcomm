@@ -23,7 +23,7 @@ constexpr uint32_t CCU_CLOS_REQUEST_SQ_SIZE = 16;  // CLOS场景的默认SQ大�
 constexpr uint32_t CCU_DEFAULT_REQUEST_CHANNEL_NUM = 1;
 constexpr uint32_t CCU_DEFAULT_REQUEST_JETTY_NUM = 0; // 申请数量为0时，由平台层决定提供数量
 
-CcuJettyMgr::CcuJettyMgr(int32_t devLogicId) : devLogicId_(devLogicId)
+CcuJettyMgr::CcuJettyMgr(int32_t devLogicId): devLogicId_(devLogicId)
 {
 }
 
@@ -86,7 +86,7 @@ HcclResult CcuJettyMgr::GetAvailableBatch(const BatchKey &batchKey, ResourceBatc
     }
     // 已有的资源不足，需要新增资源，获取的channel数量可能超过申请数量
     const CcuChannelPara channelPara{batchKey, CCU_DEFAULT_REQUEST_CHANNEL_NUM,
-        CCU_DEFAULT_REQUEST_JETTY_NUM, sqSize};
+            CCU_DEFAULT_REQUEST_JETTY_NUM, sqSize};  // 使用传入的sqSize参数
     HCCL_INFO("[CcuJettyMgr][%s] try to alloc ccu channels with channelPara[channelNum=%u, jettyNum=%u, sqSize=%u], "
         "locAddr[%s], devLogicId[%d].", __func__, channelPara.channelNum, channelPara.jettyNum,
         channelPara.sqSize, batchKey.Describe().c_str(), devLogicId_);

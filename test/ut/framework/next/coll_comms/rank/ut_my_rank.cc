@@ -4,12 +4,9 @@
 #include <mockcpp/mockcpp.hpp>
 #include "rank_graph_interface.h"
 #include "rank_graph_v2.h"
-#include "hccl/hccl_res.h"
-#include <hccl/hccl_comm.h>
 #include "hcomm_c_adpt.h"
 #include "channel_process.h"
 #include "base_config.h"
-#include "config/env_config.h"
 #define private public
 #include "my_rank.h"
 #undef private
@@ -185,7 +182,7 @@ TEST_F(MyRankTest, Ut_When_BatchCreateChannels_Expect_SUCCESS)
 
     std::vector<HcommChannelDesc> hcommDesc(3);
     for (u32 i = 0; i < 3; ++i) {
-        hcommDesc[i] = MyRankUtils::ChannelDescHccl2Hcomm(channelDesc[i], myRank.config_);
+        hcommDesc[i] = MyRankUtils::ChannelDescHccl2Hcomm(channelDesc[i]);
     }
     EXPECT_EQ(myRank.BatchCreateSockets(channelDesc, 1, "test", hcommDesc), HCCL_SUCCESS);
     std::vector<ChannelHandle> hostChannelHandles(3);
@@ -613,95 +610,4 @@ TEST_F(MyRankTest, ut_SetMemHandles_When_Normal_Expect_ReturnIsHCCL_SUCCESS)
     auto memInfo1 = static_cast<CommMemInfo*>(commMemHandleVec[1]);
     EXPECT_EQ(memInfo0->bufferHandle, (void*)0x100);
     EXPECT_EQ(memInfo1->bufferHandle, (void*)0x101);
-}
-
-TEST_F(MyRankTest, Ut_ChannelDescHccl2Hcomm_When_UbcCtp_Sets_CommDomainQos_FromCommConfig)
-{
-    CommConfig commConfig("ut");
-    ASSERT_EQ(commConfig.SetConfigHcclQos(5u), HCCL_SUCCESS);
-    HcclChannelDesc in{};
-    ASSERT_EQ(HcclChannelDescInit(&in, 1), HCCL_SUCCESS);
-    in.channelProtocol = COMM_PROTOCOL_UBC_CTP;
-    HcommChannelDesc out = MyRankUtils::ChannelDescHccl2Hcomm(in, commConfig);
-    EXPECT_EQ(out.qos, 5u);
-}
-
-TEST_F(MyRankTest, Ut_ChannelDescHccl2Hcomm_When_UbcTp_Sets_CommDomainQos_FromCommConfig)
-{
-    CommConfig commConfig("ut");
-    ASSERT_EQ(commConfig.SetConfigHcclQos(2u), HCCL_SUCCESS);
-    HcclChannelDesc in{};
-    ASSERT_EQ(HcclChannelDescInit(&in, 1), HCCL_SUCCESS);
-    in.channelProtocol = COMM_PROTOCOL_UBC_TP;
-    HcommChannelDesc out = MyRankUtils::ChannelDescHccl2Hcomm(in, commConfig);
-    EXPECT_EQ(out.qos, 2u);
-}
-
-TEST_F(MyRankTest, Ut_ChannelDescHccl2Hcomm_When_Uboe_Sets_CommDomainQos_FromCommConfig)
-{
-    CommConfig commConfig("ut");
-    ASSERT_EQ(commConfig.SetConfigHcclQos(7u), HCCL_SUCCESS);
-    HcclChannelDesc in{};
-    ASSERT_EQ(HcclChannelDescInit(&in, 1), HCCL_SUCCESS);
-    in.channelProtocol = COMM_PROTOCOL_UBOE;
-    HcommChannelDesc out = MyRankUtils::ChannelDescHccl2Hcomm(in, commConfig);
-    EXPECT_EQ(out.qos, 7u);
-}
-
-TEST_F(MyRankTest, Ut_ChannelDescHccl2Hcomm_When_UbcTp_QosUnset_UsesUbQosDefault)
-{
-    CommConfig commConfig("ut");
-    ASSERT_EQ(commConfig.SetConfigHcclQos(HCCL_COMM_QOS_CONFIG_NOT_SET), HCCL_SUCCESS);
-    HcclChannelDesc in{};
-    ASSERT_EQ(HcclChannelDescInit(&in, 1), HCCL_SUCCESS);
-    in.channelProtocol = COMM_PROTOCOL_UBC_TP;
-    HcommChannelDesc out = MyRankUtils::ChannelDescHccl2Hcomm(in, commConfig);
-    EXPECT_EQ(out.qos, 4u); // 与 EnvConfig::UB_QOS_DEFAULT 一致
-}
-
-TEST_F(MyRankTest, Ut_ChannelDescHccl2Hcomm_When_Roce_DoesNotUseUbAttrBranch)
-{
-    CommConfig commConfig("ut");
-    HcclChannelDesc in{};
-    ASSERT_EQ(HcclChannelDescInit(&in, 1), HCCL_SUCCESS);
-    in.channelProtocol = COMM_PROTOCOL_ROCE;
-    in.roceAttr.retryCnt = 3u;
-    in.roceAttr.retryInterval = 20u;
-    in.roceAttr.tc = 8u;
-    in.roceAttr.sl = 4u;
-    HcommChannelDesc out = MyRankUtils::ChannelDescHccl2Hcomm(in, commConfig);
-    EXPECT_EQ(out.roceAttr.retryCnt, 3u);
-    EXPECT_EQ(out.roceAttr.retryInterval, 20u);
-    EXPECT_EQ(out.roceAttr.tc, 8u);
-    EXPECT_EQ(out.roceAttr.sl, 4u);
-}
-
-TEST_F(MyRankTest, Ut_ConfigSqDepthByExpansionMode_When_CCU_MSModel_WithCommConfig)
-{
-    HcommChannelDesc in{};
-    aclrtBinHandle binHandle;
-    CommConfig config;
-    ManagerCallbacks callbacks;
-    void* rankGraphPtr = (void*)0x114514;
-    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
-    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
-    myRank.opExpansionMode_ = CCU_MS_MODE;
-    HcclResult ret = myRank.ConfigSqDepthByExpansionMode(COMM_ENGINE_CCU, in);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(in.ubAttr.sqDepth, 128);
-}
-
-TEST_F(MyRankTest, Ut_ConfigSqDepthByExpansionMode_When_CCU_SCHEDModel_WithCommConfig)
-{
-    HcommChannelDesc in{};
-    aclrtBinHandle binHandle;
-    CommConfig config;
-    ManagerCallbacks callbacks;
-    void* rankGraphPtr = (void*)0x114514;
-    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
-    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
-    myRank.opExpansionMode_ = CCU_SCHED_MODE;
-    HcclResult out = myRank.ConfigSqDepthByExpansionMode(COMM_ENGINE_CCU, in);
-    EXPECT_EQ(out, HCCL_SUCCESS);
-    EXPECT_EQ(in.ubAttr.sqDepth, 16);
 }
