@@ -86,6 +86,8 @@ HcclResult CcuKernelMgr::Register(std::unique_ptr<CcuKernel> kernel,
     
     HcclResult ret = AllocRes(kernel, resPack);
     if (ret != HcclResult::HCCL_SUCCESS) {
+        HCCL_WARNING("[%s] AllocRes failed, maybe resource not enough, please check ret[%d]",
+            __func__, ret);
         return ret;
     }
 
