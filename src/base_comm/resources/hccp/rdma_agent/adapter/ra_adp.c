@@ -39,9 +39,9 @@
 #include "ra_adp_async.h"
 #include "ra_adp.h"
 
-struct RaHdcServer gHdcServer[RA_MAX_PHY_ID_NUM] = {0};
-struct RaHdcInitPara gHdcInitPara = {0};
-struct RsPthreadInfo gRaThreadInfo = {0};
+struct RaHdcServer gHdcServer[RA_MAX_PHY_ID_NUM] = {};
+struct RaHdcInitPara gHdcInitPara = {};
+struct RsPthreadInfo gRaThreadInfo = {};
 
 struct RsOps {
     int (*rdevInit)(struct rdev rdevInfo, unsigned int notifyType, unsigned int *rdevIndex);
@@ -361,7 +361,7 @@ STATIC int RaRsQpCreate(char *inBuf, char *outBuf, int *outLen, int *opResult, i
 {
     (void)outLen;
     struct RsQpNorm qpNorm;
-    struct RsQpResp qpResp = { 0 };
+    struct RsQpResp qpResp = {};
     union OpQpCreateData *createData = (union OpQpCreateData *)(inBuf + sizeof(struct MsgHead));
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpQpCreateData), sizeof(struct MsgHead), rcvBufLen, opResult);
@@ -395,8 +395,8 @@ STATIC int RaRsQpCreateWithAttrs(char *inBuf, char *outBuf, int *outLen, int *op
 {
     (void)outLen;
     union OpQpCreateWithAttrsData *createData = NULL;
-    struct RsQpNormWithAttrs qpNorm = { 0 };
-    struct RsQpRespWithAttrs qpResp = { 0 };
+    struct RsQpNormWithAttrs qpNorm = {};
+    struct RsQpRespWithAttrs qpResp = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpQpCreateWithAttrsData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -426,8 +426,8 @@ STATIC int RaRsQpCreateWithCQWithAttrs(char *inBuf, char *outBuf, int *outLen, i
 {
     (void)outLen;
     union OpQpCreateWithCQWithAttrsData *createData = NULL;
-    struct RsQpNormWithAttrs qpNorm = { 0 };
-    struct RsQpRespWithAttrs qpResp = { 0 };
+    struct RsQpNormWithAttrs qpNorm = {};
+    struct RsQpRespWithAttrs qpResp = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpQpCreateWithCQWithAttrsData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -457,8 +457,8 @@ STATIC int RaRsAiQpCreate(char *inBuf, char *outBuf, int *outLen, int *opResult,
 {
     (void)outLen;
     union OpAiQpCreateData *createData = NULL;
-    struct RsQpNormWithAttrs qpNorm = { 0 };
-    struct RsQpRespWithAttrs qpResp = { 0 };
+    struct RsQpNormWithAttrs qpNorm = {};
+    struct RsQpRespWithAttrs qpResp = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpAiQpCreateData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -491,8 +491,8 @@ STATIC int RaRsAiQpCreateWithData(char *inBuf, char *outBuf, int *outLen, int *o
 {
     (void)outLen;
     union OpAiQpCreateWithAttrsData *createData = NULL;
-    struct RsQpNormWithAttrs qpNorm = { 0 };
-    struct RsQpRespWithAttrs qpResp = { 0 };
+    struct RsQpNormWithAttrs qpNorm = {};
+    struct RsQpRespWithAttrs qpResp = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpAiQpCreateWithAttrsData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -531,7 +531,7 @@ STATIC int RaRsTypicalQpCreate(char *inBuf, char *outBuf, int *outLen, int *opRe
     (void)outLen;
     union OpTypicalQpCreateData *createData = (union OpTypicalQpCreateData *)(inBuf +
         sizeof(struct MsgHead));
-    struct RsQpResp qpResp = {0};
+    struct RsQpResp qpResp = {};
     struct RsQpNorm qpNorm;
     int qpMode;
 
@@ -613,7 +613,7 @@ STATIC int RaRsGetLiteCqAttr(char *inBuf, char *outBuf, int *outLen, int *opResu
     union OpGetLiteCqAttrData *getLiteCqAttrData =
         (union OpGetLiteCqAttrData *)(inBuf + sizeof(struct MsgHead));
     unsigned int cqn = getLiteCqAttrData->txData.cqn;
-    struct rdma_lite_device_cq_attr deviceCqAttr = {0};
+    struct rdma_lite_device_cq_attr deviceCqAttr = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(
         sizeof(union OpGetLiteCqAttrData), sizeof(struct MsgHead), rcvBufLen, opResult);
@@ -731,7 +731,7 @@ STATIC int RaRsGetQpStatus(char *inBuf, char *outBuf, int *outLen, int *opResult
 {
     (void)outLen;
     union OpQpStatusData *qpStatusData = (union OpQpStatusData *)(inBuf + sizeof(struct MsgHead));
-    struct RsQpStatusInfo qpInfo = { 0 };
+    struct RsQpStatusInfo qpInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpQpStatusData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -752,7 +752,7 @@ STATIC int RaRsGetQpInfo(char *inBuf, char *outBuf, int *outLen, int *opResult, 
 {
     (void)outLen;
     union OpQpInfoData *qpInfoData = (union OpQpInfoData *)(inBuf + sizeof(struct MsgHead));
-    struct RsQpStatusInfo qpInfo = { 0 };
+    struct RsQpStatusInfo qpInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpQpInfoData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -774,7 +774,7 @@ STATIC int RaRsMrReg(char *inBuf, char *outBuf, int *outLen, int *opResult, int 
 {
     (void)outLen;
     union OpMrRegData *regMrData = (union OpMrRegData *)(inBuf + sizeof(struct MsgHead));
-    struct RdmaMrRegInfo mrRegInfo = { 0 };
+    struct RdmaMrRegInfo mrRegInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpMrRegData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -816,7 +816,7 @@ STATIC int RaRsTypicalMrRegV1(char *inBuf, char *outBuf, int *outLen, int *opRes
 {
     (void)outLen;
     union OpTypicalMrRegData *regMrData = (union OpTypicalMrRegData *)(inBuf + sizeof(struct MsgHead));
-    struct RdmaMrRegInfo mrRegInfo = { 0 };
+    struct RdmaMrRegInfo mrRegInfo = {};
     struct ibv_mr *raRsMrHandle = NULL;
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpTypicalMrRegData), sizeof(struct MsgHead),
@@ -843,7 +843,7 @@ STATIC int RaRsTypicalMrReg(char *inBuf, char *outBuf, int *outLen, int *opResul
 {
     (void)outLen;
     union OpTypicalMrRegData *regMrData = (union OpTypicalMrRegData *)(inBuf + sizeof(struct MsgHead));
-    struct RdmaMrRegInfo mrRegInfo = { 0 };
+    struct RdmaMrRegInfo mrRegInfo = {};
     struct ibv_mr *raRsMrHandle = NULL;
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpTypicalMrRegData), sizeof(struct MsgHead),
@@ -908,9 +908,9 @@ STATIC int RaRsSendWr(char *inBuf, char *outBuf, int *outLen, int *opResult, int
     (void)outLen;
     int ret;
 
-    struct SendWrRsp wrRsp = { 0 };
+    struct SendWrRsp wrRsp = {};
     union OpSendWrData *sendWrData = (union OpSendWrData *)(inBuf + sizeof(struct MsgHead));
-    struct SendWr sWr = { 0 };
+    struct SendWr sWr = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpSendWrData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -945,7 +945,7 @@ STATIC int RaRsSendWrList(char *inBuf, char *outBuf, int *outLen, int *opResult,
     unsigned int completeNum = 0;
     struct SendWrRsp *wrRsp = NULL;
     struct WrInfo *wrList = NULL;
-    struct RsWrlistBaseInfo baseInfo = {0};
+    struct RsWrlistBaseInfo baseInfo = {};
     union OpSendWrlistData *sendWrlist = (union OpSendWrlistData *)(inBuf + sizeof(struct MsgHead));
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpSendWrlistData), sizeof(struct MsgHead), rcvBufLen, opResult);
@@ -1024,7 +1024,7 @@ STATIC int RaRsSendWrListV2(char *inBuf, char *outBuf, int *outLen, int *opResul
     unsigned int completeNum = 0;
     struct WrInfo *wrList = NULL;
     struct SendWrRsp *wrRsp = NULL;
-    struct RsWrlistBaseInfo baseInfo = {0};
+    struct RsWrlistBaseInfo baseInfo = {};
     union OpSendWrlistDataV2 *sendWrlist = (union OpSendWrlistDataV2 *)(inBuf + sizeof(struct MsgHead));
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpSendWrlistDataV2), sizeof(struct MsgHead), rcvBufLen,
@@ -1101,7 +1101,7 @@ STATIC int RaRsSendWrListExt(char *inBuf, char *outBuf, int *outLen, int *opResu
     unsigned int completeNum = 0;
     struct SendWrRsp *wrRsp = NULL;
     struct WrInfo *wrList = NULL;
-    struct RsWrlistBaseInfo baseInfo = {0};
+    struct RsWrlistBaseInfo baseInfo = {};
     union OpSendWrlistDataExt *sendWrlist = (union OpSendWrlistDataExt *)(inBuf + sizeof(struct MsgHead));
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpSendWrlistDataExt), sizeof(struct MsgHead), rcvBufLen,
@@ -1177,7 +1177,7 @@ STATIC int RaRsSendWrListExtV2(char *inBuf, char *outBuf, int *outLen, int *opRe
     unsigned int completeNum = 0;
     struct WrInfo *wrList = NULL;
     struct SendWrRsp *wrRsp = NULL;
-    struct RsWrlistBaseInfo baseInfo = {0};
+    struct RsWrlistBaseInfo baseInfo = {};
     union OpSendWrlistDataExtV2 *sendWrlist = (union OpSendWrlistDataExtV2 *)(inBuf +
         sizeof(struct MsgHead));
 
@@ -1236,7 +1236,7 @@ STATIC int RaRsSendNormalWrlist(char *inBuf, char *outBuf, int *outLen, int *opR
         sizeof(struct MsgHead));
     union OpSendNormalWrlistData *sendWrlist = (union OpSendNormalWrlistData *)(inBuf +
         sizeof(struct MsgHead));
-    struct RsWrlistBaseInfo baseInfo = {0};
+    struct RsWrlistBaseInfo baseInfo = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpSendNormalWrlistData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -1259,7 +1259,7 @@ STATIC int RaRsGetNotifyBa(char *inBuf, char *outBuf, int *outLen, int *opResult
 {
     (void)outLen;
     union OpGetNotifyBaData *getNotifyBaData = (union OpGetNotifyBaData *)(inBuf + sizeof(struct MsgHead));
-    struct MrInfoT info = { 0 };
+    struct MrInfoT info = {};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpGetNotifyBaData), sizeof(struct MsgHead), rcvBufLen, opResult);
 
@@ -1431,7 +1431,7 @@ STATIC int RaRsGetCqeErrInfo(char *inBuf, char *outBuf, int *outLen, int *opResu
     (void)inBuf;
     (void)outLen;
     int ret;
-    struct CqeErrInfo info = { 0 };
+    struct CqeErrInfo info = {};
     union OpGetCqeErrInfoData *cqeErrInfoRet = NULL;
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpGetCqeErrInfoData), sizeof(struct MsgHead), rcvBufLen,

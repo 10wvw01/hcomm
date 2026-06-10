@@ -227,7 +227,7 @@ HcclResult AllGatherVPipeline::GetNslbAdjInfo(const u32 rank, const u32 rankSize
     LINK nslbNext = links[ringNextRank];
 
     // Pipeline 步长合并 等同于 ring
-    NslbDpAdjInfo adjInfoStep = {0};
+    NslbDpAdjInfo adjInfoStep = {};
     nslbAdjInfo.dstRankNum = 1;
     adjInfoStep.dstLocalRankId = nslbNext->GetRemoteRank();
     adjInfoStep.phaseId = 1;

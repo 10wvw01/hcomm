@@ -25,10 +25,10 @@ urma_cr_t gCrBuf[RS_WC_NUM];
 STATIC int RsUbCtxGetCqeAuxInfo(struct RsUbDevCb *devCb, struct HccpAuxInfoIn *infoIn,
     struct HccpAuxInfoOut *infoOut)
 {
-    struct udma_u_cqe_aux_info_out cqeInfoOut = {0};
-    struct udma_u_cqe_info_in cqeInfoIn = {0};
-    urma_user_ctl_out_t out = {0};
-    urma_user_ctl_in_t in = {0};
+    struct udma_u_cqe_aux_info_out cqeInfoOut = {};
+    struct udma_u_cqe_info_in cqeInfoIn = {};
+    urma_user_ctl_out_t out = {};
+    urma_user_ctl_in_t in = {};
     int ret = 0;
 
     cqeInfoOut.aux_info_num = AUX_INFO_NUM_MAX;
@@ -52,10 +52,10 @@ STATIC int RsUbCtxGetCqeAuxInfo(struct RsUbDevCb *devCb, struct HccpAuxInfoIn *i
 STATIC int RsUbCtxGetAeAuxInfo(struct RsUbDevCb *devCb, struct HccpAuxInfoIn *infoIn,
     struct HccpAuxInfoOut *infoOut)
 {
-    struct udma_u_ae_aux_info_out aeInfoOut = {0};
-    struct udma_u_ae_info_in aeInfoIn = {0};
-    urma_user_ctl_out_t out = {0};
-    urma_user_ctl_in_t in = {0};
+    struct udma_u_ae_aux_info_out aeInfoOut = {};
+    struct udma_u_ae_info_in aeInfoIn = {};
+    urma_user_ctl_out_t out = {};
+    urma_user_ctl_in_t in = {};
     int ret = 0;
 
     aeInfoOut.aux_info_num = AUX_INFO_NUM_MAX;

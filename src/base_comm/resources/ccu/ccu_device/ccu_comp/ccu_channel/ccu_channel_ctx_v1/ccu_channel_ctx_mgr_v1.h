@@ -39,7 +39,7 @@ constexpr uint64_t MASK_VA_HIGHER = 0x0000000000000001;
 
 #pragma pack(push, 1)
 struct ChannelCtxDataV1 {
-    uint8_t eidRaw[URMA_EID_LEN] = {0};
+    uint8_t eidRaw[URMA_EID_LEN] = {};
     /********16 Bytes**********/
 
     uint16_t vtpLow{0};
@@ -81,7 +81,7 @@ struct ChannelCtxDataV1 {
     uint16_t rsv14Bits          : 14;
     /********36 Bytes**********/
 
-    uint16_t rsvs[14] = {0};
+    uint16_t rsvs[14] = {};
     /********64 Bytes**********/
     
     ChannelCtxDataV1()
