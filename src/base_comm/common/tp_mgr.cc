@@ -24,6 +24,8 @@
 #include "orion_adapter_hccp.h"
 #include "rdma_handle_manager.h"
 #include "orion_adapter_hccp.h"
+#include "adapter_rts.h"
+#include "ccu_res_specs.h"
 #include "env_config/env_config.h"
 
 namespace hcomm {
@@ -37,6 +39,21 @@ static constexpr uint32_t kTpAttrDscpConfigModeBit = 18U;
 static constexpr QosKey QosMapKey(uint32_t qos) noexcept
 {
     return static_cast<QosKey>(qos & 0xFFU);
+}
+
+static constexpr uint32_t kPcieStdMappedSl = 2U;
+
+static bool IsPcieStdMainboardByPhyId(uint32_t devPhyId)
+{
+    u32 devLogicId = 0U;
+    if (hrtGetDeviceIndexByPhyId(devPhyId, devLogicId) != HcclResult::HCCL_SUCCESS) {
+        return false;
+    }
+    HcclMainboardId mainboardId = HcclMainboardId::MAINBOARD_OTHERS;
+    if (CcuGetMainboardId(devLogicId, mainboardId) != HcclResult::HCCL_SUCCESS) {
+        return false;
+    }
+    return mainboardId == HcclMainboardId::MAINBOARD_PCIE_STD;
 }
 
 struct TpInfoAddrKey {
@@ -478,6 +495,16 @@ HcclResult TpMgr::AdvanceGetTpInfoWaitList(const GetTpInfoParam &param, RequestC
         HCCL_WARNING("[TpMgr][%s] failed to find tp info, tpInfoNum is 0, param[%s].", __func__, param.Describe().c_str());
         return HcclResult::HCCL_E_NOT_FOUND;
     }
+    if (IsPcieStdMainboardByPhyId(devPhyId_)) {
+        const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+        HCCL_INFO("[TpMgr][GetTpInfo] pcie std mainboard: skip GetTpAttr, use first tp SL%u tpHandle[%llu] "
+                  "param[%s].",
+            kPcieStdMappedSl, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
+        RequestCtx completedReqCtx = std::move(it->second);
+        qosMap.erase(it);
+        reqCtxLock.unlock();
+        return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
+    }
     const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
     HCCL_INFO("[TpMgr][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
         devPhyId_, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
@@ -841,10 +868,14 @@ HcclResult TpMgr::BuildTpInfoAndCommitQosAttr(const GetTpInfoParam &param, const
     tmpTpInfo.mappedJettyPriority = mappedSl & 0xFU;
     tmpTpInfo.hasMappedJettyPriority = true;
 
-    if (param.tpProtocol == TpProtocol::RTP || param.tpProtocol == TpProtocol::UBOE) {
+    if (IsPcieStdMainboardByPhyId(devPhyId_)) {
+        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip SetTpAttr, tpProtocol[%s] param[%s].", __func__,
+            param.tpProtocol.Describe().c_str(), param.Describe().c_str());
+    } else if (param.tpProtocol == TpProtocol::RTP || param.tpProtocol == TpProtocol::UBOE) {
         CHK_RET(CommitMappedSlToTpAttr(devPhyId_, param.locAddr, tmpTpInfo.tpHandle, mappedSl));
     }
-    if (param.tpProtocol == TpProtocol::UBOE && reqCtx.tpAttr.dscpConfigMode == 0) {
+    if (!IsPcieStdMainboardByPhyId(devPhyId_) && param.tpProtocol == TpProtocol::UBOE &&
+        reqCtx.tpAttr.dscpConfigMode == 0) {
         const uint8_t dscpBefore = static_cast<uint8_t>(reqCtx.tpAttr.dscp & 0x3FU);
         const uint8_t requestQos = static_cast<uint8_t>(param.qos & 0xFFU);
         const uint16_t slMask = ReadSlAvailableMask16(reqCtx.tpAttr);
@@ -873,6 +904,29 @@ HcclResult TpMgr::HandleCompletedRequest(RequestCtx reqCtx, const GetTpInfoParam
     }
 
     const struct HccpTpInfo *baseInfoPtr = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+    if (IsPcieStdMainboardByPhyId(devPhyId_)) {
+        TpInfo tmpTpInfo{};
+        tmpTpInfo.tpHandle = baseInfoPtr[0].tpHandle;
+        tmpTpInfo.mappedJettyPriority = kPcieStdMappedSl;
+        tmpTpInfo.hasMappedJettyPriority = true;
+        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip GetTpAttr/SetTpAttr, use first tp SL%u tpHandle[%llu] "
+                  "param[%s].",
+            __func__, kPcieStdMappedSl, tmpTpInfo.tpHandle, param.Describe().c_str());
+
+        Hccl::IpAddress locAddr{};
+        Hccl::IpAddress rmtAddr{};
+        CHK_RET(CommAddrToIpAddress(param.locAddr, locAddr));
+        CHK_RET(CommAddrToIpAddress(param.rmtAddr, rmtAddr));
+        const QosKey qosKey = QosMapKey(param.qos);
+
+        std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
+        auto &infoMap = GetInfoCtxMap(param.tpProtocol);
+        auto &rmtMap = infoMap[locAddr][rmtAddr];
+        rmtMap[qosKey] = TpInfoCtx{std::move(tmpTpInfo), 1U};
+        tpInfo = rmtMap[qosKey].tpInfo;
+        return HcclResult::HCCL_SUCCESS;
+    }
+
     const uint16_t slMask = ReadSlAvailableMask16(reqCtx.tpAttr);
     const uint32_t slAvailableCnt = CalSlAvailableCnt(slMask);
     HCCL_INFO("[TpMgr][%s] after get_tp_attr: slMask[0x%04x] slAvailableCnt[%u] slBitmap[0x%x] dscp[%u] dscpConfigMode[%u] "

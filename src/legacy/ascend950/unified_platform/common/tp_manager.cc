@@ -23,6 +23,7 @@
 #include "hccp.h"
 #include "hccp_async_ctx.h"
 #include "hccp_ctx.h"
+#include "dev_type.h"
 #include "orion_adapter_rts.h"
 #include "rdma_handle_manager.h"
 
@@ -42,6 +43,17 @@ constexpr uint32_t kGetTpAttrVersion = 2U;
 static constexpr QosKey QosMapKey(uint32_t qos) noexcept
 {
     return static_cast<QosKey>(qos & 0xFFU);
+}
+
+static constexpr uint32_t kPcieStdMappedSl = 2U;
+
+static bool IsPcieStdMainboard(uint32_t devLogicId)
+{
+    HcclMainboardId mainboardId = HcclMainboardId::MAINBOARD_OTHERS;
+    if (HrtGetMainboardId(devLogicId, mainboardId) != HcclResult::HCCL_SUCCESS) {
+        return false;
+    }
+    return mainboardId == HcclMainboardId::MAINBOARD_PCIE_STD;
 }
 
 static uint32_t CalSlAvailableCnt(uint32_t mask)
@@ -373,9 +385,15 @@ static HcclResult CommitUboeDscpToTpAttr(const uint32_t devPhyId, const IpAddres
     return HrtRaSetTpAttrAsyncSync(ctxHandle, tpHandle, kTpAttrBitmapDscp, tpDscpAttr, "CommitUboeDscpToTpAttr");
 }
 
-static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devPhyId, const RaUbGetTpInfoParam &param,
-    const TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp, uint16_t slMask)
+static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const uint32_t devPhyId,
+    const RaUbGetTpInfoParam &param, const TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp,
+    uint16_t slMask)
 {
+    if (IsPcieStdMainboard(devLogicId)) {
+        HCCL_INFO("[TpManager][%s] pcie std mainboard: skip SetTpAttr, tpProtocol[%s] param[%s].", __func__,
+            param.tpProtocol.Describe().c_str(), param.Describe().c_str());
+        return HcclResult::HCCL_SUCCESS;
+    }
     // TP / UBOE：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
     if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE) {
         CHK_RET(CommitMappedSlToTpAttr(devPhyId, param.locAddr, tpHandle, mappedSl));
@@ -476,6 +494,13 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
         HCCL_WARNING("[TpManager][%s] failed to find tp info, tpInfoNum is 0, param[%s].", __func__,
             param.Describe().c_str());
         return HcclResult::HCCL_E_NOT_FOUND;
+    }
+    if (IsPcieStdMainboard(devLogicId)) {
+        const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+        HCCL_INFO("[TpManager][GetTpInfo] pcie std mainboard: skip GetTpAttr, use first tp SL%u tpHandle[%llu] "
+                  "param[%s].",
+            kPcieStdMappedSl, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
+        return FinishGetTpInfoFromReq(qosReqMap, it, reqCtxLock, param, tpInfo, false);
     }
     if (DeviceSupportsRaGetTpAttrAsync(devPhyId)) {
         const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
@@ -861,8 +886,8 @@ HcclResult TpManager::MapTpInfoFromTpAttr(const RaUbGetTpInfoParam &param, const
     outTpInfo.mappedJettyPriority = mappedSl & 0xFU;
     outTpInfo.hasMappedJettyPriority = true;
 
-    CHK_RET(CommitTpAttrsAfterSlMapping(devPhyId, param, reqCtx.tpAttr, outTpInfo.tpHandle, mappedSl, tpInfoNum,
-        slMask));
+    CHK_RET(CommitTpAttrsAfterSlMapping(devLogicId, devPhyId, param, reqCtx.tpAttr, outTpInfo.tpHandle, mappedSl,
+        tpInfoNum, slMask));
 
     HCCL_INFO("[TpManager][%s] tp qos mapping ok: tpInfoNum[%u] tpHandle[%llu] tpListIndex[%u] "
               "mappedJettyPriority[%u] qos[%u] param[%s].",
@@ -885,7 +910,16 @@ HcclResult TpManager::HandleCompletedRequest(const TpManager::RequestCtx reqCtx,
         __func__, tpInfoNum, static_cast<int>(withSlPolicy), devPhyId, param.Describe().c_str());
 
     TpInfo tmpTpInfo{};
-    if (withSlPolicy) {
+    if (IsPcieStdMainboard(devLogicId)) {
+        const struct HccpTpInfo *baseInfoPtr =
+            reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+        tmpTpInfo = ParseTpInfo(baseInfoPtr);
+        tmpTpInfo.mappedJettyPriority = kPcieStdMappedSl;
+        tmpTpInfo.hasMappedJettyPriority = true;
+        HCCL_INFO("[TpManager][%s] pcie std mainboard: skip GetTpAttr/SetTpAttr, use first tp SL%u tpHandle[%llu] "
+                  "param[%s].",
+            __func__, kPcieStdMappedSl, tmpTpInfo.tpHandle, param.Describe().c_str());
+    } else if (withSlPolicy) {
         CHK_RET(MapTpInfoFromTpAttr(param, reqCtx, tmpTpInfo));
     } else {
         const struct HccpTpInfo *baseInfoPtr =
