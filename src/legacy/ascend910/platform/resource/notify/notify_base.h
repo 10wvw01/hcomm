@@ -31,7 +31,7 @@ enum class NotifyType {
 constexpr s32 IPC_NOTIFY_PID_ARRAY_SIZE = 1;
 
 using HcclIpcRtsNotify = struct TagHcclIpcRtsNotify {
-    u8 ipcName[HCCL_IPC_MEM_NAME_LEN] = {0};
+    u8 ipcName[HCCL_IPC_MEM_NAME_LEN] = {};
     bool withIpc;
     HcclRtNotify ptr;
     u32 id;

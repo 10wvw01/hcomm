@@ -36,7 +36,7 @@ constexpr uint16_t CCU_HARDWARE_DEFAULT_VALUE = 0x0;
 
 #pragma pack(push, 1)
 struct LocalJettyCtxData {
-    uint16_t doorbellAddr[4] = {0}; // jetty doorbell addr
+    uint16_t doorbellAddr[4] = {}; // jetty doorbell addr
     /********8 Bytes**********/
 
     uint16_t pfeIdx            : 4; // jetty relegation use PFE num.

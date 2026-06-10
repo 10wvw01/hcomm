@@ -348,7 +348,7 @@ uint32_t BkfSuberSetSelfUrl(BkfSuber *suber, BkfUrl *selfUrl)
         return BKF_ERR;
     }
 
-    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {0};
+    uint8_t urlStr[BKF_URL_STR_LEN_MAX] = {};
     BKF_LOG_DEBUG(suber->log, "set self url, name %s, url %s\n", suber->env.name,
         BkfUrlGetStr(selfUrl, urlStr, sizeof(urlStr)));
     return BkfSuberConnMngSetSelfUrl(suber->connMng, selfUrl);
@@ -367,7 +367,7 @@ uint32_t BkfSuberSetSliceInstId(BkfSuber *suber, void *sliceKey, uint32_t instId
         return BKF_ERR;
     }
     uint64_t instIdVal = instId;
-    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
+    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {};
     (void)BkfSuberGetSliceKeyStr(&suber->env, sliceKey, dispSliceStr, sizeof(dispSliceStr));
     BKF_LOG_DEBUG(suber->log, "set slice inst, name %s, slice %s, inst id %llu\n", suber->env.name, dispSliceStr,
         instIdVal);
@@ -385,7 +385,7 @@ uint32_t BkfSuberSetSliceInstIdEx(BkfSuber *suber, void *sliceKey, uint64_t inst
     if (suber == VOS_NULL) {
         return BKF_ERR;
     }
-    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
+    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {};
     (void)BkfSuberGetSliceKeyStr(&suber->env, sliceKey, dispSliceStr, sizeof(dispSliceStr));
     BKF_LOG_DEBUG(suber->log, "set slice inst, name %s, slice %s, inst id %llu\n", suber->env.name, dispSliceStr,
         instId);
@@ -430,7 +430,7 @@ uint32_t BkfSuberSubEx(BkfSuber *suber, BkfSuberSubArgEx *subArg)
     if (suber == VOS_NULL) {
         return BKF_ERR;
     }
-    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
+    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {};
     (void)BkfSuberGetSliceKeyStr(&suber->env, subArg->sliceKey, dispSliceStr, sizeof(dispSliceStr));
     BKF_LOG_DEBUG(suber->log, "suber subEx, name %s, table id %u, slice %s instId %llu\n", suber->env.name,
         subArg->tableTypeId, dispSliceStr, subArg->instId);
@@ -460,7 +460,7 @@ uint32_t BkfSuberSub(BkfSuber *suber, BkfSuberSubArg *subArg)
         return BKF_ERR;
     }
 
-    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
+    uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {};
     (void)BkfSuberGetSliceKeyStr(&suber->env, subArg->sliceKey, dispSliceStr, sizeof(dispSliceStr));
     BKF_LOG_DEBUG(suber->log, "suber sub, name %s, table id %u, slice %s\n", suber->env.name, subArg->tableTypeId,
         dispSliceStr);
