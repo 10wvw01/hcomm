@@ -454,8 +454,7 @@ namespace hccl
         ForceProfOn(dispatcher_, isForce);
     }
 
-    HcclResult HcclCommunicator::InitRankInfoSubGroup(const std::vector<RankInfo> &rankList,
-                                                      WorldGroupInfo &groupCommonData)
+    HcclResult HcclCommunicator::InitRankInfoSubGroup(WorldGroupInfo &groupCommonData)
     {
         SetAttrs();
         // inline reduce 开关
@@ -925,9 +924,8 @@ bool HcclCommunicator::IsEnableRoce()
         return HCCL_SUCCESS;
     }
 
-    HcclResult HcclCommunicator::SetInfoToDevice(const OpParam &opParam,
-                                                 const std::unique_ptr<PreProcessMetaInfo> &preMetaInfo,
-                                                 const HcclWorkflowMode &mode, Stream &stream)
+    HcclResult HcclCommunicator::SetInfoToDevice(const std::unique_ptr<PreProcessMetaInfo> &preMetaInfo,
+                                                 Stream &stream)
     {
         auto inAlltoAllvParaBuffer = cclBufferManager_.GetInAlltoAllvParaBuffer();
         auto outAlltoAllvParaBuffer = cclBufferManager_.GetOutAlltoAllvParaBuffer();
@@ -957,9 +955,8 @@ bool HcclCommunicator::IsEnableRoce()
         return HCCL_SUCCESS;
     }
 
-    HcclResult HcclCommunicator::GetInfoFromDevice(const OpParam &opParam,
-                                                   const std::unique_ptr<PreProcessMetaInfo> &preMetaInfo,
-                                                   const HcclWorkflowMode &mode, Stream &stream, HostMem &hostCollectBuffer)
+    HcclResult HcclCommunicator::GetInfoFromDevice(const std::unique_ptr<PreProcessMetaInfo> &preMetaInfo,
+                                                   const HcclWorkflowMode &mode, HostMem &hostCollectBuffer)
     {
         CHK_RET(hrtMemSyncCopy(hostCollectBuffer.ptr(), preMetaInfo->outputSize,
                                cclBufferManager_.GetOutAlltoAllvParaBuffer().ptr(), preMetaInfo->outputSize,
@@ -1070,7 +1067,7 @@ bool HcclCommunicator::IsEnableRoce()
         return HCCL_SUCCESS;
     }
 
-    HcclResult HcclCommunicator::updateList(u64 size, void *buffer) const
+    HcclResult HcclCommunicator::updateList() const
     {
         return HCCL_SUCCESS;
     }
@@ -3058,7 +3055,7 @@ bool HcclCommunicator::IsEnableRoce()
         return HCCL_SUCCESS;
     }
     
-    HcclResult HcclCommunicator::GetAivQPInfoV2(std::vector<LINK>& links, const std::string &tag, u32 localRankSize)
+    HcclResult HcclCommunicator::GetAivQPInfoV2(std::vector<LINK>& links, const std::string &tag)
     {
         HCCL_DEBUG("[HcclCommunicator][%s] Start prepare.", __func__);
         // 获取 Transport QP 数量
