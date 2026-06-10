@@ -246,7 +246,7 @@ uint32_t BkfUrlIpStr2Val(char *urlStr, BkfUrl *url, uint8_t urlType)
 char *BkfUrlIpVal2Str(BkfUrl *url, uint8_t *buf, int32_t bufLen, uint8_t urlType)
 {
     char *addrStr = VOS_NULL;
-    char addrStrBuf[BKF_URL_IP_STR_BUF_LEN_MIN] = { 0 };
+    char addrStrBuf[BKF_URL_IP_STR_BUF_LEN_MIN] = {};
     int32_t ret;
 
     if (bufLen < g_BkfUrlVTbl[urlType].urlStrBufLenMin) {

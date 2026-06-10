@@ -24,7 +24,7 @@ extern "C" {
 
 void DbgGetFuncName(void *funcAddr, char *funcName, size_t size)
 {
-    void *addrBuffer[2] = {NULL};
+    void *addrBuffer[2] = {};
     char **funcStr = NULL;
 
     if (funcAddr == NULL) {

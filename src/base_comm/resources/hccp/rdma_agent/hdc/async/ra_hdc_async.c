@@ -25,7 +25,7 @@
 #include "ra_hdc_async_ctx.h"
 #include "ra_hdc_async.h"
 
-struct HdcAsyncInfo gRaHdcAsync[RA_MAX_PHY_ID_NUM] = { 0 };
+struct HdcAsyncInfo gRaHdcAsync[RA_MAX_PHY_ID_NUM] = {};
 
 struct RaAsyncOpHandle gRaAsyncOpHandle[] = {
     {RA_RS_GET_EID_BY_IP, RDMA_OP, RaHdcAsyncHandleGetEidByIp, sizeof(union OpGetEidByIpData)},
@@ -269,7 +269,7 @@ out:
 
 STATIC int RaHdcAsyncSessionConnect(struct RaInitConfig *cfg)
 {
-    union OpAsyncHdcConnectData asyncData = {0};
+    union OpAsyncHdcConnectData asyncData = {};
     int ret;
 
     asyncData.txData.phyId = cfg->phyId;
@@ -284,9 +284,9 @@ STATIC int RaHdcAsyncSessionConnect(struct RaInitConfig *cfg)
 
 STATIC int RaHdcAsyncSessionClose(unsigned int phyId)
 {
-    union OpAsyncHdcCloseData asyncData = {0};
+    union OpAsyncHdcCloseData asyncData = {};
     struct RaRequestHandle *reqHandle = NULL;
-    union OpHdcCloseData opData = {0};
+    union OpHdcCloseData opData = {};
     int timeout = RA_THREAD_TRY_TIME;
     int ret;
 
@@ -330,7 +330,7 @@ STATIC int RaHdcAsyncSessionClose(unsigned int phyId)
 
 STATIC void RaHwAsyncHdcServerInit(void *arg)
 {
-    struct RaInitConfig cfg = {0};
+    struct RaInitConfig cfg = {};
     int ret;
 
     if (arg == NULL) {
@@ -358,7 +358,7 @@ STATIC void RaHwAsyncHdcServerInit(void *arg)
 
 STATIC void RaHwAsyncHdcClientInit(void *arg)
 {
-    struct RaInitConfig cfg = {0};
+    struct RaInitConfig cfg = {};
     unsigned int logicId = 0;
     unsigned int phyId = 0;
     int ret;

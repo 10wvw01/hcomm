@@ -60,7 +60,7 @@ inline void *LogicalPtrToDevPtr(const RoceMemDetails &md, const void *logicalPtr
 }
 } // namespace
 
-std::atomic<u64> TransportDeviceIbverbs::wrIdOffset_ = {0};
+std::atomic<u64> TransportDeviceIbverbs::wrIdOffset_ = {};
 
 
 TransportDeviceIbverbs::TransportDeviceIbverbs(DispatcherPub *dispatcher,
@@ -502,7 +502,7 @@ HcclResult TransportDeviceIbverbs::TxAsync(UserMemType dstMemType, u64 dstOffset
 {
     CHK_SMART_PTR_NULL(stream);
     std::vector<WrInformation> wrInfoVec;
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     HCCL_DEBUG("TX src[%p] len[%llu] dstOffset[%llu]", src, len, dstOffset);
 
     if (len > 0) {
@@ -519,7 +519,7 @@ HcclResult TransportDeviceIbverbs::TxWithReduce(UserMemType dstMemType, u64 dstO
 {
     CHK_SMART_PTR_NULL(stream);
     std::vector<WrInformation> wrInfoVec;
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     aux.dataType = RDMA_REDUCE_DATA_TYPE_TABLE[datatype];
     aux.reduceType = RDMA_REDUCE_OP_TYPE_TABLE[redOp];
     if (aux.dataType == static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID) ||
@@ -542,7 +542,7 @@ HcclResult TransportDeviceIbverbs::TxWithReduce(const std::vector<TxMemoryInfo> 
 {
     CHK_SMART_PTR_NULL(stream);
     std::vector<WrInformation> wrInfoVec;
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     aux.dataType = RDMA_REDUCE_DATA_TYPE_TABLE[datatype];
     aux.reduceType = RDMA_REDUCE_OP_TYPE_TABLE[redOp];
     if (aux.dataType == static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID) ||
@@ -569,7 +569,7 @@ HcclResult TransportDeviceIbverbs::TxSendDataAndNotifyWithSingleQP(
     std::vector<WrInformation> &wrInfoVec, Stream &stream, bool useOneDoorbell)
 {
     // 发送data notify同步信息
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     void *remoteNotifyaddr = remoteMemMsg_[static_cast<u32>(MemType::DATA_NOTIFY_MEM)].addr;;
     CHK_RET(AddWrList(remoteNotifyaddr, notifyValueAddr_, notifySize_,
         memMsg_[static_cast<u32>(MemType::NOTIFY_SRC_MEM)].lkey,
@@ -609,7 +609,7 @@ HcclResult TransportDeviceIbverbs::TxAsync(std::vector<TxMemoryInfo>& txMems, St
     CHK_SMART_PTR_NULL(stream);
 
     std::vector<WrInformation> wrInfoVec;
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
 
     for (auto& mem : txMems) {
         HCCL_DEBUG("TX src[%p] len[%llu] dstOffset[%llu]", mem.src, mem.len, mem.dstOffset);
@@ -718,12 +718,12 @@ HcclResult TransportDeviceIbverbs::TxSendWrlistExt(WrInformation wrList[], u32 s
 {
     u32 i = 0;
     s32 ret = 0;
-    struct ibv_send_wr ib_wr = {0};
-    struct ibv_sge list = {0};
+    struct ibv_send_wr ib_wr = {};
+    struct ibv_sge list = {};
     struct ibv_send_wr *bad_wr = nullptr;
-    struct WrExpRsp exp_rsp = {0};
-    struct IbvPostSendExtResp ext_rsp = {0};
-    struct IbvPostSendExtAddt ext_attr = {0};
+    struct WrExpRsp exp_rsp = {};
+    struct IbvPostSendExtResp ext_rsp = {};
+    struct IbvPostSendExtAddt ext_attr = {};
     for (; i < sendNum; i++) {
         if (wrList[i].wrData.memList.len > IBV_SGLIST_LEN_MAX) {
             HCCL_ERROR("sg list len is more than 2G, len[%u]", wrList[i].wrData.memList.len);
@@ -872,8 +872,8 @@ HcclResult TransportDeviceIbverbs::RdmaSendAsync(struct SendWr &wr, Stream &stre
 {
     HcclResult ret;
     WrInformation wrInfoTmp;
-    struct SendWrRsp opRsp = {0};
-    struct WrAuxInfo aux = {0};
+    struct SendWrRsp opRsp = {};
+    struct WrAuxInfo aux = {};
     wrInfoTmp.wrData.memList = wr.bufList[0];
     wrInfoTmp.wrData.dstAddr = wr.dstAddr;
     wrInfoTmp.wrData.op = wr.op;
@@ -937,8 +937,8 @@ HcclResult TransportDeviceIbverbs::GetWrDataAddr(void *dstAddr, WqeType wqeType,
 HcclResult TransportDeviceIbverbs::TxSendWqe(void *dstMemPtr, u32 dstKey, const void *srcMemPtr, u32 srcKey,
     u64 srcMemSize, Stream &stream, WqeType wqeType)
 {
-    struct SgList list = {0};
-    struct SendWr wr = {nullptr};
+    struct SgList list = {};
+    struct SendWr wr = {};
     // 构造wr信息
     list.addr = static_cast<u64>(reinterpret_cast<uintptr_t>(srcMemPtr));
     list.len = srcMemSize;
@@ -1099,7 +1099,7 @@ HcclResult TransportDeviceIbverbs::TxData(UserMemType dstMemType, u64 dstOffset,
 {
     CHK_SMART_PTR_NULL(stream);
     std::vector<WrInformation> wrInfoVec;
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     HCCL_DEBUG("TX src[%p] len[%llu] dstOffset[%llu]", src, len, dstOffset);
 
     if (len > 0) {
@@ -1356,7 +1356,7 @@ HcclResult TransportDeviceIbverbs::WriteCommon(const void *remoteAddr, const voi
 HcclResult TransportDeviceIbverbs::WriteAsync(
     struct Transport::Buffer &remoteBuf, struct Transport::Buffer &localBuf, Stream &stream)
 {
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     return WriteCommon(remoteBuf.addr, localBuf.addr, remoteBuf.size, stream, WqeType::WQE_TYPE_DATA, aux);
 }
 
@@ -1364,7 +1364,7 @@ HcclResult TransportDeviceIbverbs::ReadAsync(
     struct Transport::Buffer &localBuf, struct Transport::Buffer &remoteBuf, Stream &stream)
 {
     HCCL_DEBUG("[TransportDeviceIbverbs][ReadAsync]");
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     return WriteCommon(remoteBuf.addr, localBuf.addr, remoteBuf.size, stream, WqeType::WQE_TYPE_READ_DATA, aux);
 }
 
@@ -1427,7 +1427,7 @@ HcclResult TransportDeviceIbverbs::BatchTransferImpl(
         const void *remoteAddr = nullptr;
         u64 length = 0;
         WqeType wqeType = WqeType::WQE_TYPE_DATA;
-        struct WrAuxInfo aux = {0};
+        struct WrAuxInfo aux = {};
         CHK_RET(ResolveTransferDesc(transferDescs[i], remoteAddr, localAddr, length, wqeType, aux));
 
         HCCL_DEBUG("[BatchTransferImpl] index[%u] localAddr[%p] remoteAddr[%p] len[%llu] wqeType[%d]",
@@ -1462,7 +1462,7 @@ HcclResult TransportDeviceIbverbs::BatchTransferAsync(
 HcclResult TransportDeviceIbverbs::WriteReduceAsync(struct Transport::Buffer &remoteBuf,
     struct Transport::Buffer &localBuf, const HcclDataType datatype, HcclReduceOp redOp, Stream &stream)
 {
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     aux.dataType = RDMA_REDUCE_DATA_TYPE_TABLE[datatype];
     aux.reduceType = RDMA_REDUCE_OP_TYPE_TABLE[redOp];
     if (aux.dataType == static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID) ||
@@ -1559,7 +1559,7 @@ HcclResult TransportDeviceIbverbs::TxSendDataAndNotifyWithMultiQP(std::vector<Wr
     }
     // 给每个QP最后增加一个属于该QP的DataNotify
     for (u32 qpIndex = 0; qpIndex < actualMultiQpNum; qpIndex++) {
-        struct WrAuxInfo aux = {0};
+        struct WrAuxInfo aux = {};
         void *remoteNotifyaddr = multiQpDataNotifyRemoteMemMsg_[qpIndex].addr;
         CHK_RET(AddWrList(remoteNotifyaddr,
             notifyValueAddr_,
@@ -1598,8 +1598,8 @@ HcclResult TransportDeviceIbverbs::HnsPostSend(const TransportDeviceNormalData &
     CHK_PRT_RET(memNum > SEND_WR_LEN,
         HCCL_ERROR("[TransportDeviceIbverbs][HnsPostSend] buffer size is:%u over SEND_WR_LEN: %u", memNum, SEND_WR_LEN),
         HCCL_E_PARA);
-    struct ibv_send_wr sendWr[SEND_WR_LEN] = {0};
-    struct ibv_sge  sge[SEND_WR_LEN] = {0};
+    struct ibv_send_wr sendWr[SEND_WR_LEN] = {};
+    struct ibv_sge  sge[SEND_WR_LEN] = {};
 
     for (uint32_t index = 0; index < memNum; index++) {
         // 设置WR的SGE
@@ -1623,7 +1623,7 @@ HcclResult TransportDeviceIbverbs::HnsPostSend(const TransportDeviceNormalData &
     }
 
     struct ibv_send_wr *badWr = nullptr;
-    struct WrExpRsp exp_rsp = {0};
+    struct WrExpRsp exp_rsp = {};
     struct ibv_qp *qp = reinterpret_cast<struct ibv_qp *>(ibvData.qpInfo.qpPtr);
     CHK_PTR_NULL(qp);
     HCCL_DEBUG("[TransportDeviceIbverbs][HnsPostSend] qp=%p, handle=%u, qp_num=%u, qp_type=%d, qp_stat=%d", qp,
@@ -1646,8 +1646,8 @@ HcclResult TransportDeviceIbverbs::Drain(Stream &stream)
     CHK_PTR_NULL(remoteMemMsg_[MemType::NOTIFY_SRC_MEM].addr);
     CHK_PTR_NULL(memMsg_[MemType::DATA_NOTIFY_MEM].addr);
 
-    struct SgList list = {0};
-    struct SendWr wr = {nullptr};
+    struct SgList list{};
+    struct SendWr wr{};
     list.addr = static_cast<u64>(reinterpret_cast<uintptr_t>(memMsg_[MemType::DATA_NOTIFY_MEM].addr));
     list.len = static_cast<u32>(memMsg_[MemType::DATA_NOTIFY_MEM].len);
     list.lkey = memMsg_[MemType::DATA_NOTIFY_MEM].lkey;

@@ -20,7 +20,7 @@ STATIC void *RaHdcWorkerThread(void *arg)
 {
     struct RaHdcThreadPool *pool = (struct RaHdcThreadPool *)arg;
     pthread_t tidp = pthread_self();
-    struct RaHdcTask task = {0};
+    struct RaHdcTask task = {};
 
     (void)prctl(PR_SET_NAME, (unsigned long)"hccp_rs_work");
 

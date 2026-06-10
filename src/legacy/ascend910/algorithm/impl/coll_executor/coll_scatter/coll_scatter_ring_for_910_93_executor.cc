@@ -253,7 +253,7 @@ HcclResult CollScatterRingFor91093Executor::KernelRunLevel0(const OpParam &param
     HCCL_INFO("scatter ring/scatter ring direct: using multiring algo inner-server.");
     HcomCollOpInfo *scatterOpInfoPtr = nullptr;
     HcomCollOpInfo scatterOpInfo = {"", nullptr, execMem.outputPtr, param.DataDes.count, param.DataDes.dataType,
-        subRoot_};
+        subRoot_, HCCL_REDUCE_RESERVED, 0};
     if (DMAReduceFlag_) {
         scatterOpInfoPtr = &scatterOpInfo;
     }

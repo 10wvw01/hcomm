@@ -16,7 +16,7 @@
 
 void *gRoceNdaApiHandle = NULL;
 #ifndef CA_CONFIG_LLT
-STATIC struct RsNdaOps gNdaOps = {0};
+STATIC struct RsNdaOps gNdaOps = {};
 #else
 struct RsNdaOps gNdaOps = {
     .rsNdaIbvExtendGetVersion = ibv_extend_get_version,

@@ -21,8 +21,8 @@
 int RsUbGetTpInfoList(struct RsUbDevCb *devCb, struct GetTpCfg *cfg, struct HccpTpInfo infoList[],
     unsigned int *num)
 {
-    urma_tp_info_t tpList[HCCP_MAX_TPID_INFO_NUM] = {0};
-    urma_get_tp_cfg_t udmaCfg = {0};
+    urma_tp_info_t tpList[HCCP_MAX_TPID_INFO_NUM] = {};
+    urma_get_tp_cfg_t udmaCfg = {};
     unsigned int tpCnt = *num;
     unsigned int i;
     int ret = 0;
@@ -79,8 +79,8 @@ int RsUbGetTpAttr(struct RsUbDevCb *devCb, unsigned int *attrBitmap, const uint6
 int RsUbSetTpAttr(struct RsUbDevCb *devCb, const unsigned int attrBitmap, const uint64_t tpHandle,
     struct TpAttr *attr)
 {
-    urma_net_addr_t dip = {0};
-    urma_eid_t dEid = {0};
+    urma_net_addr_t dip = {};
+    urma_eid_t dEid = {};
     uint8_t tpAttrCnt = 0;
     int ret;
 
