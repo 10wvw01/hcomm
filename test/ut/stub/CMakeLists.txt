@@ -88,7 +88,7 @@ list(FILTER BASE_COMM EXCLUDE REGEX ".*src/base_comm/resource/comm_engine/notify
 list(FILTER BASE_COMM EXCLUDE REGEX ".*src/base_comm/resource/comm_engine/comm_engine_res.cc")
 list(FILTER BASE_COMM EXCLUDE REGEX ".*src/base_comm/resource/comm_engine/comm_engine_res_mgr.cc")
 list(FILTER BASE_COMM EXCLUDE REGEX ".*src/base_comm/primitives/memory_semantic/.*")
-list(FILTER BASE_COMM EXCLUDE REGEX ".*src/base_comm/resource/api_c_adpt/.*")
+list(FILTER BASE_COMM EXCLUDE REGEX ".*src/base_comm/primitives/network_semantic/.*")
 list(FILTER FRAMEWORK_HOST_SOURCES EXCLUDE REGEX "src/legacy/ascend910/framework/communicator/impl/independent_op/data_api/sync_data_aicpu_ts.cc")
 list(FILTER FRAMEWORK_HOST_SOURCES EXCLUDE REGEX "src/legacy/ascend910/framework/common/src/topo/topo_device/topoinfo_ranktableParser_device.cc")
 list(FILTER FRAMEWORK_HOST_SOURCES EXCLUDE REGEX "src/legacy/ascend910/framework/communicator/impl/independent_op/data_api/hccl_api_data_aicpu_ts.cc")
