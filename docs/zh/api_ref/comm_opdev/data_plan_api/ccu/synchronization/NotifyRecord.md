@@ -46,13 +46,13 @@ CcuResult NotifyRecord(ChannelHandle channel, uint32_t remoteNotifyIdx, uint16_t
 | `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
 
 > [!NOTE]说明
-> 本接口在调用处返回`CCU_SUCCESS`，不校验channel/`remoteNotifyIdx`；channel绑定die的一致性由`HcommCcuKernelRegister`统一校验（依据本 kernel 期间用到的全部 channel），不一致时返回 `CCU_E_PARA`。本接口不拦截硬件 Loop body 内调用，请勿在 Loop body 内使用（参见[Loop](../execution_control/Loop.md)）。
+> 本接口在调用处返回`CCU_SUCCESS`，不校验channel/`remoteNotifyIdx`；channel绑定die的一致性由`HcommCcuKernelRegister`统一校验（依据本kernel期间用到的全部channel），不一致时返回`CCU_E_PARA`。本接口不拦截硬件Loop body内调用，请勿在Loop body内使用（参见[Loop](../execution_control/Loop.md)）。
 
 ## 约束说明
 
-- 本kernel内所有channel必须属于同一die；该一致性由 `HcommCcuKernelRegister` 统一校验，不一致返回 `CCU_E_PARA`。
+- 本kernel内所有channel必须属于同一die；该一致性由`HcommCcuKernelRegister`统一校验，不一致返回`CCU_E_PARA`。
 - `remoteNotifyIdx`与消费侧`NotifyWait`的`localNotifyIdx`必须使用相同数值，由通信双方在协议层约定，框架不自动配对。
-- `NotifyRecord`是生产侧，消费侧`NotifyWait`必须在`NotifyRecord`之后到达（硬件上"先 Record 后 Wait"，生产先于消费）。若消费侧等不到对应的`NotifyRecord`（未发起、`localNotifyIdx`/`mask`不匹配等），将永久阻塞，导致硬件级死锁。
+- `NotifyRecord`是生产侧，消费侧`NotifyWait`必须在`NotifyRecord`之后到达（硬件上"先Record 后 Wait"，生产先于消费）。若消费侧等不到对应的`NotifyRecord`（未发起、`localNotifyIdx`/`mask`不匹配等），将永久阻塞，导致硬件级死锁。
 
 ## 调用示例
 

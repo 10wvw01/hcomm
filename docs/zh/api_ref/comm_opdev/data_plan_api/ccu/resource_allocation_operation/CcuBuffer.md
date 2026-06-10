@@ -17,9 +17,9 @@
 `ccu::CcuBuffer`是CCU kernel内片上Memory Slice（MS）的C++包装类，每个MS切片固定大小为4096字节。
 
 - 构造即分配：默认构造函数自动申请1块MS虚拟句柄。
-- 析构不释放：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源随 CCU 实例生命周期统一管理、回收。
+- 析构不释放：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源随CCU实例生命周期统一管理、回收。
 
-MS切片是CCU die内的片上高速暂存区，用于在HBM与对端之间中转数据，或作为多Buffer归约（一次最多 8 路 MS）的操作数。
+MS切片是CCU die内的片上高速暂存区，用于在HBM与对端之间中转数据，或作为多Buffer归约（一次最多8 路MS）的操作数。
 
 > [!NOTE]说明
 > C++类名保留`Ccu`前缀（类名为`CcuBuffer`而非`Buffer`），与命名空间合写为`ccu::CcuBuffer`。
@@ -54,8 +54,8 @@ public:
 - 只能在kernel注册阶段构造CcuBuffer。
 - 析构不释放硬件资源，不应在kernel之外保存或比较`handle`值，翻译完成后句柄即失效。
 - 每个CcuBuffer固定代表4096字节的片上切片，大小不可配置。
-- 操作 CcuBuffer 的接口（如`LocalCopy`、`LocalReduce`、`Read`、`Write`）传入的`len`不可超过 4096 字节。该上限须由调用方自行保证，超出会导致运行期硬件行为未定义（数据截断/越界等）。
-- C++ 构造只申请虚拟句柄，恒成功不抛异常；`MS` 物理资源不足时，由 `HcommCcuKernelRegister` 阶段返回 `CCU_E_UNAVAIL`，不是在构造时抛出。如需多Buffer归约，可使用[`Array<CcuBuffer>`](Array.md)批量申请物理连续的多个Buffer。
+- 操作CcuBuffer的接口（如`LocalCopy`、`LocalReduce`、`Read`、`Write`）传入的`len`不可超过4096字节。该上限须由调用方自行保证，超出会导致运行期硬件行为未定义（数据截断/越界等）。
+- C++ 构造只申请虚拟句柄，恒成功不抛异常；`MS`物理资源不足时，由`HcommCcuKernelRegister`阶段返回`CCU_E_UNAVAIL`，不是在构造时抛出。如需多Buffer归约，可使用[`Array<CcuBuffer>`](Array.md)批量申请物理连续的多个Buffer。
 
 ## 调用示例
 

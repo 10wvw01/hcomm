@@ -65,24 +65,24 @@ v != 10;  // 产生 CondExpr{&v, 10, CCU_CONDITION_NE}
 
 ## 返回值
 
-`CCU_IF`为预处理器宏，本身不返回`CcuResult`。宏展开后若发生内部错误（如 label 重复、句柄无效），可能产生 `CCU_E_PARA`/`CCU_E_NOT_FOUND`，此时宏不抛异常、也不阻断注册：失败时 body 会被跳过，但注册仍然成功。这与"`CCU_ELSE` 无法配对时 body 被跳过"属于同一类情况——错误不通过返回值反馈，调试时需留意。
+`CCU_IF`为预处理器宏，本身不返回`CcuResult`。宏展开后若发生内部错误（如label重复、句柄无效），可能产生`CCU_E_PARA`/`CCU_E_NOT_FOUND`，此时宏不抛异常、也不阻断注册：失败时body会被跳过，但注册仍然成功。这与"`CCU_ELSE`无法配对时body被跳过"属于同一类情况——错误不通过返回值反馈，调试时需留意。
 
 ## 约束说明
 
 - `CCU_IF`可以单独使用（无`CCU_ELSE`），也可以配合`CCU_ELSE`使用，两种写法均合法。
 - 支持嵌套：`CCU_IF`内部可以再嵌套`CCU_IF`。
-- `CCU_IF`不建议在硬件Loop（`ccu::Loop`）的body lambda内部使用——硬件 Loop body 内不支持软件分支；框架不强制校验，但行为未定义。
+- `CCU_IF`不建议在硬件Loop（`ccu::Loop`）的body lambda内部使用——硬件Loop body内不支持软件分支；框架不强制校验，但行为未定义。
 - `condExpr`中比较的立即数（`imm`）必须为`uint64_t`类型，Variable与Variable之间的比较不支持直接用于`CCU_IF`。
 
-### 为什么 `CCU_IF` 与 `CCU_ELSE` 之间不能插入其他调用
+### 为什么`CCU_IF`与`CCU_ELSE`之间不能插入其他调用
 
-`CCU_IF` 的关闭并不在 `CCU_IF { body }` 的闭合花括号处立即发生，而是延迟到下面三种时机之一：
+`CCU_IF`的关闭并不在`CCU_IF { body }`的闭合花括号处立即发生，而是延迟到下面三种时机之一：
 
-1. 紧跟的 `CCU_ELSE`；
-2. 其后第一个 CCU API 调用；
+1. 紧跟的`CCU_ELSE`；
+2. 其后第一个CCU API调用；
 3. `HcommCcuKernelRegister` 结束时兜底关闭。
 
-> 副作用：在 `CCU_IF { body }` 之后、`CCU_ELSE` 之前如果插入任何 CCU API 调用，`CCU_IF` 会被提前关闭，随后到达的 `CCU_ELSE` 找不到可配对的 `CCU_IF`，其 body 会被跳过（注册仍然成功，不报错）。因此务必保持二者之间没有任何其他 CCU API 调用，详见 [CCU_ELSE](CCU_ELSE.md) 的约束说明。
+> 副作用：在`CCU_IF { body }`之后、`CCU_ELSE`之前如果插入任何CCU API调用，`CCU_IF`会被提前关闭，随后到达的`CCU_ELSE`找不到可配对的`CCU_IF`，其body会被跳过（注册仍然成功，不报错）。因此务必保持二者之间没有任何其他CCU API调用，详见[CCU_ELSE](CCU_ELSE.md)的约束说明。
 
 ## 调用示例
 

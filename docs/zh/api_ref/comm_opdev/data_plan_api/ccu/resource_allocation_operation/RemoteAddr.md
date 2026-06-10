@@ -43,10 +43,10 @@ public:
 | --- | --- |
 | `RemoteAddr ra;` | 一次性申请1个GSA和1个XN虚拟句柄，回填`ra.handle`/`ra.addr.handle`/`ra.token.handle`三个句柄。 |
 
-C++ 构造只申请虚拟句柄：在 kernel 注册阶段内调用时恒成功；若不在 kernel 注册阶段调用，则构造时抛出异常（携带错误码 `CCU_E_PTR`）。GSA/XN 物理资源不足时，在 `HcommCcuKernelRegister` 阶段返回 `CCU_E_UNAVAIL`，不是在构造时抛出。
+C++构造只申请虚拟句柄：在kernel注册阶段内调用时恒成功；若不在kernel注册阶段调用，则构造时抛出异常（携带错误码`CCU_E_PTR`）。GSA/XN物理资源不足时，在`HcommCcuKernelRegister`阶段返回`CCU_E_UNAVAIL`，不是在构造时抛出。
 
 > [!CAUTION]注意
-> `RemoteAddr` 类有 copy / move 构造函数，它们只拷贝 `handle` / `addr.handle` / `token.handle` 三个字段、不申请新 GSA/XN——`RemoteAddr r2 = r1;` 后 `r1` 和 `r2` 指向同一组寄存器。`operator=(const RemoteAddr&)` 则会执行 device 端寄存器赋值指令（语义与 `LocalAddr` 同），两者不对称，使用时需特别留意。
+> `RemoteAddr` 类有copy/move构造函数，它们只拷贝`handle`/`addr.handle`/`token.handle`三个字段、不申请新GSA/XN——`RemoteAddr r2 = r1;` 后`r1`和`r2`指向同一组寄存器。`operator=(const RemoteAddr&)` 则会执行 device 端寄存器赋值指令（语义与`LocalAddr`相同），两者不对称，使用时需特别留意。
 
 ## 字段说明
 

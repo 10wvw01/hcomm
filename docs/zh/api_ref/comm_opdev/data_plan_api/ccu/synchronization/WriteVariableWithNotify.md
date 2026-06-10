@@ -54,11 +54,11 @@ CcuResult WriteVariableWithNotify(ChannelHandle channel, Variable var,
 | `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
 
 > [!NOTE]说明
-> 本接口在调用处不校验channel/`remoteVarIdx`/`remoteNotifyIdx`；channel绑定die的一致性由`HcommCcuKernelRegister`统一校验（依据本 kernel 期间用到的全部 channel），不一致时返回 `CCU_E_PARA`。本接口不拦截硬件 Loop body 内调用，请勿在 Loop body 内使用。
+> 本接口在调用处不校验channel/`remoteVarIdx`/`remoteNotifyIdx`；channel绑定die的一致性由`HcommCcuKernelRegister`统一校验（依据本kernel期间用到的全部channel），不一致时返回 `CCU_E_PARA`。本接口不拦截硬件Loop body内调用，请勿在Loop body内使用。
 
 ## 约束说明
 
-- 本kernel内所有channel必须属于同一die；该一致性由 `HcommCcuKernelRegister` 统一校验，不一致返回 `CCU_E_PARA`。
+- 本kernel内所有channel必须属于同一die；该一致性由`HcommCcuKernelRegister`统一校验，不一致返回`CCU_E_PARA`。
 - `remoteVarIdx`与`remoteNotifyIdx`均为channel级别的槽位编号，由通信双方在协议层约定，框架不自动分配。
 - 禁止将本接口拆分为独立的Variable写操作与`NotifyRecord`调用，否则硬件无法保证值写入与Notify到达的顺序，消费侧可能读到旧值。
 

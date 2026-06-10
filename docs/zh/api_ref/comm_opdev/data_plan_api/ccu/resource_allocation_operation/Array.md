@@ -17,7 +17,7 @@
 `ccu::Array<T>`是CCU kernel内批量申请物理连续资源的C++模板类。
 
 - 构造即批量分配：构造时一次性申请`count`个物理连续的虚拟句柄。
-- 析构不释放：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源随 CCU 实例生命周期统一管理、回收。
+- 析构不释放：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源随CCU实例生命周期统一管理、回收。
 - 仅可移动：禁止拷贝，允许移动。
 
 物理连续是某些接口的前置条件：`Load(addr, vArr, num)`/`Store`批量加载/存储、`LocalReduce(buffers*, count, ...)`（2 ≤ count ≤ 8，详见 [LocalReduce](../data_movement/LocalReduce.md)）都要求参数物理连续，必须通过`Array<T>`申请，单独声明多个对象不保证物理连续。
@@ -78,13 +78,13 @@ public:
 
 - 只能在kernel注册阶段构造Array。
 - 析构不释放硬件资源，不应在kernel之外保存元素的`handle`值，翻译完成后句柄即失效。
-- `Array<T>`仅特化`Variable / Event / CcuBuffer`三种类型，对其他类型实例化将在编译期失败。
+- `Array<T>`仅特化`Variable/Event/CcuBuffer`三种类型，对其他类型实例化将在编译期失败。
 - 多个单独声明的`Variable`/`Event`/`CcuBuffer`对象不保证物理连续，不可用于需要物理连续资源的接口（如批量`Load`/`Store`、多Buffer`LocalReduce`）。
 
 > [!NOTE]说明
-> `Load`/`Store` 会对 Variable 数组做连续性校验（不连续返回 `CCU_E_PARA`）；而 `LocalReduce` 的多 Buffer 重载不校验 CcuBuffer 是否物理连续，须由调用方自行保证。用非 `Array` 申请的多个 Buffer 时不会立即报错，但运行期行为未定义。
+> `Load`/`Store`会对Variable数组做连续性校验（不连续返回`CCU_E_PARA`）；而`LocalReduce`的多Buffer重载不校验CcuBuffer是否物理连续，须由调用方自行保证。用非`Array`申请的多个Buffer时不会立即报错，但运行期行为未定义。
 
-- C++ 构造只申请虚拟句柄，恒成功；资源池无法凑出 N 个连续物理资源时，在 `HcommCcuKernelRegister` 阶段返回 `CCU_E_UNAVAIL`，不是在构造时抛出。
+- C++ 构造只申请虚拟句柄，恒成功；资源池无法凑出N个连续物理资源时，在`HcommCcuKernelRegister`阶段返回`CCU_E_UNAVAIL`，不是在构造时抛出。
 
 ## 调用示例
 

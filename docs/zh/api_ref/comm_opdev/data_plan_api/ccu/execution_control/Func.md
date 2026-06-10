@@ -85,8 +85,8 @@ CcuResult CallFunc(Args... args);
 - `ccu::Func`不可复制（拷贝构造和赋值运算符已`= delete`），每个Func对象有唯一身份。
 - `ccu::Func`lambda形参类型必须能从`ccu::Variable&`传入，实际可写为`ccu::Variable` / `ccu::Variable&` / `const ccu::Variable&`三者之一，其他类型（如`int`、`ccu::Address`）会因模板替换失败而编译报错（注：当前未对形参类型加`static_assert`，错误信息以深层模板诊断形式出现，可读性不如返回值类型那条）。
 - `ccu::Func`lambda必须返回`void`，否则编译期报错（由实现内显式`static_assert`给出可读诊断）。
-- `CallFunc<F>`不可在硬件 Loop body 内调用，否则抛出异常（错误码`CCU_E_INTERNAL`）。
-- `CallFunc<F>`不可嵌套：lambda内不可再调用其他`CallFunc`，否则抛出异常（错误码`CCU_E_INTERNAL`）；框架在 `Func` 结束阶段还会再做一次兜底检查，对应上文《异常》表中的"FuncBlock合成失败"行。
+- `CallFunc<F>`不可在硬件Loop body内调用，否则抛出异常（错误码`CCU_E_INTERNAL`）。
+- `CallFunc<F>`不可嵌套：lambda内不可再调用其他`CallFunc`，否则抛出异常（错误码`CCU_E_INTERNAL`）；框架在`Func`结束阶段还会再做一次兜底检查，对应上文《异常》表中的"FuncBlock合成失败"行。
 - 首次`CallFunc`时合成FuncBlock，对同一`Obj`的后续`CallFunc`仅追加`Call`指令，复用已有FuncBlock。不同的`ccu::Func`对象即使lambda内容相同，也各自合成独立的FuncBlock（Key是`&Obj`，不是lambda内容的hash）。
 
 ## 调用示例
