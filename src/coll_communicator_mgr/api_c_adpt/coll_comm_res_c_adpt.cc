@@ -27,7 +27,6 @@
 #include "aiv_urma_channel.h"
 #include "rank_consistency_checker_v2.h"
 #include "rank_table_crc_bridge.h"
-
 using namespace hccl;
 /**
  * @note 职责：集合通信的通信域资源管理的C接口的C到C++适配
