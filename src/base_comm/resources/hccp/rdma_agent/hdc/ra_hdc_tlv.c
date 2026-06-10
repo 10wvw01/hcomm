@@ -19,7 +19,7 @@ int RaHdcTlvInit(struct RaTlvHandle *tlvHandle)
 {
     unsigned int phyId = tlvHandle->initInfo.phyId;
     unsigned int opCode = RA_RS_TLV_INIT_V1;
-    union OpTlvInitData tlvData = { 0 };
+    union OpTlvInitData tlvData = {};
     unsigned int interfaceVersion = 0;
     int ret = 0;
 
@@ -47,7 +47,7 @@ int RaHdcTlvInit(struct RaTlvHandle *tlvHandle)
 int RaHdcTlvDeinit(struct RaTlvHandle *tlvHandle)
 {
     unsigned int phyId = tlvHandle->initInfo.phyId;
-    union OpTlvDeinitData tlvData = { 0 };
+    union OpTlvDeinitData tlvData = {};
     int ret;
 
     tlvData.txData.phyId = phyId;
@@ -115,8 +115,8 @@ int RaHdcTlvRequest(struct RaTlvHandle *tlvHandle, unsigned int moduleType,
     struct TlvMsg *sendMsg, struct TlvMsg *recvMsg)
 {
     unsigned int phyId = tlvHandle->initInfo.phyId;
-    union OpTlvRequestData tlvData = { 0 };
-    struct TlvRequestMsgHead head = { 0 };
+    union OpTlvRequestData tlvData = {};
+    struct TlvRequestMsgHead head = {};
     int ret = 0;
 
     RaHdcTlvRequestHeadInit(tlvHandle, moduleType, sendMsg, &head);

@@ -15,7 +15,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-const BifrostCncoiSliceKeyT g_NetCoDftSliceKey_ = { 0 };
+const BifrostCncoiSliceKeyT g_NetCoDftSliceKey_ = {};
 BifrostCncoiSliceKeyT *g_NetCoDftSliceKey = (BifrostCncoiSliceKeyT*)&g_NetCoDftSliceKey_;
 
 #ifdef __cplusplus

@@ -43,7 +43,7 @@ STATIC void BkfChSerLetcpDispSelf(BkfChSer *ch)
 {
     BkfDisp *disp = ch->argInit.base->disp;
     BkfChSerInitArg *argInit = &ch->argInit;
-    BkfChSerLetcpDispCnt cnt = { 0 };
+    BkfChSerLetcpDispCnt cnt = {};
 
     BKF_DISP_PRINTF(disp, "%s\n", ch->name);
     BKF_DISP_PRINTF(disp, "====init info====\n");
@@ -70,7 +70,7 @@ STATIC void BkfChSerLetcpDispSelf(BkfChSer *ch)
 STATIC void BkfChSerLetcpDispOneLsn(BkfChSer *ch, BkfChSerLetcpLsn *lsn, int32_t idx)
 {
     BkfDisp *disp = ch->argInit.base->disp;
-    BkfChSerLetcpDispCnt cnt = { 0 };
+    BkfChSerLetcpDispCnt cnt = {};
     uint8_t buf[BKF_1K / 8];
 
     BKF_DISP_PRINTF(disp, "++lsn[%d]============\n", idx);
@@ -168,7 +168,7 @@ void BkfChSerLetcpDispLsn(BkfChSer *ch)
 {
     BkfDisp *disp = ch->argInit.base->disp;
     BkfChSerLetcpDispLsnCtx *lastCtx = VOS_NULL;
-    BkfChSerLetcpDispLsnCtx curCtx = { 0 };
+    BkfChSerLetcpDispLsnCtx curCtx = {};
     BkfChSerLetcpLsn *curLsn = VOS_NULL;
     BOOL curLsnIsNew = VOS_FALSE;
     BkfChSerConnId *curConnId = VOS_NULL;

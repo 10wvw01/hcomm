@@ -79,7 +79,7 @@ char *NetTblCommInfoKeyGetStr(NetTblCommInfoKey *key, uint8_t *buf, int32_t bufL
     }
     strTotalLen += strLen;
 
-    uint8_t tempBuf[40] = {0};
+    uint8_t tempBuf[40] = {};
     tempLen = BKF_GET_MIN((int32_t)sizeof(key->commDesc), NET_TBL_MEM_LEN_MAX);
     tempStr = BKF_GET_MEM_STD_STR(&key->commDesc, tempLen, tempBuf, sizeof(tempBuf));
     strLen = snprintf_truncated_s((char *)buf + strTotalLen, bufLen - strTotalLen, "%s|", tempStr);

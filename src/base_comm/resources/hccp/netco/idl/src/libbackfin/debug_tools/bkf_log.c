@@ -406,7 +406,7 @@ uint8_t BkfLogGetDebugOutputEnable(BkfLog *log)
 void BkfLogTraceRcvDataFlow(BkfLog *log, char *recBuf, int32_t len)
 {
     uint32_t i;
-    char buf[BKF_1K / BKF_4BYTE] = { 0 };
+    char buf[BKF_1K / BKF_4BYTE] = {};
     int32_t writeLen = 0;
     if (BkfLogGetOutputEnable(log) == VOS_FALSE) {
         return;
@@ -817,7 +817,7 @@ void BkfBlackBoxLog(BkfLog *log, uint16_t type, void *key, uint32_t bid, const c
     if (!logNode) {
         return;
     }
-    uint8_t logBuf[BKF_1K] = {0};
+    uint8_t logBuf[BKF_1K] = {};
     VOS_SYSTM_S sysTime;
     (void)VOS_SystimeGet(&sysTime);
     int32_t len = 0;
@@ -876,7 +876,7 @@ void BkfBlackBoxDispOneInstLog(BkfLog *log, uint16_t type, void *key, uint32_t b
 
 void BkfBlackBoxLogDispAll(BkfLog *log)
 {
-    BkfBlackBoxDispCtx currBlackBoxLogCtx = { 0 };
+    BkfBlackBoxDispCtx currBlackBoxLogCtx = {};
     BkfBlackBoxDispCtx *lastBlackBoxLogCtx = NULL;
     BkfDisp *disp = log->argInit.disp;
     lastBlackBoxLogCtx = BKF_DISP_GET_LAST_CTX(disp, NULL);
@@ -924,7 +924,7 @@ void BkfBlackBoxLogDispAll(BkfLog *log)
 
 void BkfBlackBoxLogDispSpecType(BkfLog *log, uintptr_t blackboxType)
 {
-    BkfBlackBoxDispCtx currBlackBoxLogCtx = { 0 };
+    BkfBlackBoxDispCtx currBlackBoxLogCtx = {};
     BkfBlackBoxDispCtx *lastBlackBoxLogCtx = NULL;
     BkfDisp *disp = log->argInit.disp;
     lastBlackBoxLogCtx = BKF_DISP_GET_LAST_CTX(disp, NULL);

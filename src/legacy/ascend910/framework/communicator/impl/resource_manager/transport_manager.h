@@ -181,16 +181,16 @@ struct IndOpMem {
 };
 
 struct TransportIOMem {
-    DeviceMem cclInputMem;
-    DeviceMem cclOutputMem;
-    DeviceMem paramInputMem;
-    DeviceMem paramOutputMem;
-    DeviceMem scratchMem;
-    DeviceMem aivInputMem;
-    DeviceMem aivOutputMem;
-    DeviceMem expMem;
-    DeviceMem userMem;
-    IndOpMem indOpMem;
+    DeviceMem cclInputMem{};
+    DeviceMem cclOutputMem{};
+    DeviceMem paramInputMem{};
+    DeviceMem paramOutputMem{};
+    DeviceMem scratchMem{};
+    DeviceMem aivInputMem{};
+    DeviceMem aivOutputMem{};
+    DeviceMem expMem{};
+    DeviceMem userMem{};
+    IndOpMem indOpMem{};
 };
 
 class TransportManager {
