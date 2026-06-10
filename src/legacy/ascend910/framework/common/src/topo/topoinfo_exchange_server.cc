@@ -557,7 +557,7 @@ HcclResult TopoInfoExchangeServer::DeleteSocketWhiteList(u32 port,
 }
 
 HcclResult TopoInfoExchangeServer::StopSocketListen(const std::vector<HcclIpAddress> &whitelist,
-    HcclIpAddress &hostIP, u32 hostPort)
+    u32 hostPort)
 {
     if (listenSocket_) {
         if (GetExternalInputHcclEnableWhitelist() == HCCL_WHITELIST_ON) {
