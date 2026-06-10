@@ -339,7 +339,7 @@ HcclResult DetectConnectionAnomalies::CreateServers(struct ErrInfo errInfo)
     return HCCL_SUCCESS;
 }
 
-std::string DetectConnectionAnomalies::GetTag(HcclIpAddress &Ip, int i) const
+std::string DetectConnectionAnomalies::GetTag(HcclIpAddress &Ip, int i)
 {
     return std::string(Ip.GetReadableIP()) + "_detect_" + std::to_string(i);
 }
@@ -380,7 +380,7 @@ HcclResult DetectConnectionAnomalies::AddWhiteList(
 }
 
 HcclResult DetectConnectionAnomalies::DelWhiteList(HcclIpAddress &localIpAddr, 
-    std::vector<struct SocketWlistInfo> whiteListInfos, std::shared_ptr<HcclSocket> socket) const
+    std::vector<struct SocketWlistInfo> whiteListInfos, std::shared_ptr<HcclSocket> socket)
 {
     if (!threadExit_ || whiteListInfos.size() == 0) {
         return HCCL_SUCCESS;
