@@ -30,19 +30,53 @@ struct FakePluginChannelState {
     uint32_t getStatusCalls = 0;
 };
 
+struct FakePluginEndpointState {
+    bool inited = false;
+};
+
 struct FakePluginScenario {
     uint32_t readyAfterCalls = 1;
     HcommResult getStatusRet = HCCL_SUCCESS;
-    uint32_t createCalls = 0;
-    uint32_t destroyCalls = 0;
+    uint32_t createChannelCalls = 0;
+    uint32_t destroyChannelCalls = 0;
+    uint32_t createEndpointCalls = 0;
+    uint32_t initEndpointCalls = 0;
+    uint32_t destroyEndpointCalls = 0;
+    uint32_t registerMemoryCalls = 0;
+    uint32_t unregisterMemoryCalls = 0;
+    HcommMemHandle lastMemHandle = nullptr;
 };
 
 FakePluginScenario g_fakePluginScenario;
+constexpr uintptr_t FAKE_PLUGIN_MEM_HANDLE = 0x12345678U;
 
+int32_t FakePluginCreateEndpoint(const void *endpointDescRaw, uint32_t epDescLen,
+    void **outCtx, HcommNicEndpointOps **outOps);
+int32_t FakePluginEndpointInit(void *ctx);
+void FakePluginEndpointDestroy(void *ctx);
+int32_t FakePluginRegisterMemory(void *ctx, const CommMem *mem, const char *tag, void **handle);
+int32_t FakePluginUnregisterMemory(void *ctx, void *handle);
 int32_t FakePluginCreateChannel(void *epCtx, const void *channelDescRaw, uint32_t chDescLen,
     void **outCtx, HcommNicChannelOps **outOps);
 int32_t FakePluginGetStatus(void *ctx, int32_t *status);
 void FakePluginDestroyChannel(void *ctx);
+
+HcommNicEndpointOps g_fakeEndpointOps = {
+    FakePluginEndpointInit,
+    FakePluginRegisterMemory,
+    FakePluginUnregisterMemory,
+    nullptr,
+    nullptr,
+    nullptr,
+    FakePluginEndpointDestroy,
+    nullptr,
+    nullptr,
+    nullptr,
+    nullptr,
+    nullptr
+};
+
+HcommNicEndpointOps g_fakeUnsupportedEndpointOps = {};
 
 HcommNicChannelOps g_fakeChannelOps = {
     nullptr,
@@ -84,11 +118,53 @@ HcommNicPluginInfo g_fakePluginInfo = {
 NicPluginEntry g_fakePluginEntry = {
     nullptr,
     &g_fakePluginInfo,
-    nullptr,
+    FakePluginCreateEndpoint,
     FakePluginCreateChannel
 };
 
-HcommNicEndpointOps g_fakeEndpointOps = {};
+int32_t FakePluginCreateEndpoint(const void *endpointDescRaw, uint32_t epDescLen,
+    void **outCtx, HcommNicEndpointOps **outOps)
+{
+    (void)endpointDescRaw;
+    (void)epDescLen;
+    g_fakePluginScenario.createEndpointCalls++;
+    *outCtx = new FakePluginEndpointState();
+    *outOps = &g_fakeEndpointOps;
+    return HCCL_SUCCESS;
+}
+
+int32_t FakePluginEndpointInit(void *ctx)
+{
+    g_fakePluginScenario.initEndpointCalls++;
+    auto *state = static_cast<FakePluginEndpointState *>(ctx);
+    state->inited = true;
+    return HCCL_SUCCESS;
+}
+
+void FakePluginEndpointDestroy(void *ctx)
+{
+    g_fakePluginScenario.destroyEndpointCalls++;
+    delete static_cast<FakePluginEndpointState *>(ctx);
+}
+
+int32_t FakePluginRegisterMemory(void *ctx, const CommMem *mem, const char *tag, void **handle)
+{
+    (void)ctx;
+    (void)mem;
+    (void)tag;
+    g_fakePluginScenario.registerMemoryCalls++;
+    *handle = reinterpret_cast<void *>(FAKE_PLUGIN_MEM_HANDLE);
+    g_fakePluginScenario.lastMemHandle = *handle;
+    return HCCL_SUCCESS;
+}
+
+int32_t FakePluginUnregisterMemory(void *ctx, void *handle)
+{
+    (void)ctx;
+    g_fakePluginScenario.unregisterMemoryCalls++;
+    g_fakePluginScenario.lastMemHandle = handle;
+    return HCCL_SUCCESS;
+}
 
 int32_t FakePluginCreateChannel(void *epCtx, const void *channelDescRaw, uint32_t chDescLen,
     void **outCtx, HcommNicChannelOps **outOps)
@@ -96,7 +172,7 @@ int32_t FakePluginCreateChannel(void *epCtx, const void *channelDescRaw, uint32_
     (void)epCtx;
     (void)channelDescRaw;
     (void)chDescLen;
-    g_fakePluginScenario.createCalls++;
+    g_fakePluginScenario.createChannelCalls++;
     *outCtx = new FakePluginChannelState();
     *outOps = &g_fakeChannelOps;
     return HCCL_SUCCESS;
@@ -115,7 +191,7 @@ int32_t FakePluginGetStatus(void *ctx, int32_t *status)
 
 void FakePluginDestroyChannel(void *ctx)
 {
-    g_fakePluginScenario.destroyCalls++;
+    g_fakePluginScenario.destroyChannelCalls++;
     delete static_cast<FakePluginChannelState *>(ctx);
 }
 
@@ -366,12 +442,12 @@ TEST_F(HcommCAdptTest, ut_HcommChannelCreate_Plugin_When_StatusReadyLater_Expect
     HcommResult ret = HcommChannelCreate(endpointHandle, COMM_ENGINE_CPU, &channelDesc, 1, channels);
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(g_fakePluginScenario.createCalls, 1);
+    EXPECT_EQ(g_fakePluginScenario.createChannelCalls, 1);
     EXPECT_TRUE(IS_PLUGIN_HANDLE(channels[0]));
     auto *pluginChannel = PLUGIN_CH_CTX(channels[0]);
     auto *state = static_cast<FakePluginChannelState *>(pluginChannel->ctx);
     EXPECT_GE(state->getStatusCalls, 3U);
-    EXPECT_EQ(g_fakePluginScenario.destroyCalls, 0);
+    EXPECT_EQ(g_fakePluginScenario.destroyChannelCalls, 0);
     EXPECT_EQ(HcommChannelDestroy(channels, 1), HCCL_SUCCESS);
 }
 
@@ -387,8 +463,8 @@ TEST_F(HcommCAdptTest, ut_HcommChannelCreate_Plugin_When_GetStatusError_Expect_D
     HcommResult ret = HcommChannelCreate(endpointHandle, COMM_ENGINE_CPU, &channelDesc, 1, channels);
 
     EXPECT_EQ(ret, HCCL_E_PARA);
-    EXPECT_EQ(g_fakePluginScenario.createCalls, 1);
-    EXPECT_EQ(g_fakePluginScenario.destroyCalls, 1);
+    EXPECT_EQ(g_fakePluginScenario.createChannelCalls, 1);
+    EXPECT_EQ(g_fakePluginScenario.destroyChannelCalls, 1);
     EXPECT_EQ(channels[0], 0);
 }
 
@@ -408,8 +484,8 @@ TEST_F(HcommCAdptTest, ut_HcommChannelCreate_Plugin_When_Timeout_Expect_DestroyA
     HcommResult ret = HcommChannelCreate(endpointHandle, COMM_ENGINE_CPU, &channelDesc, 1, channels);
 
     EXPECT_EQ(ret, HCCL_E_TIMEOUT);
-    EXPECT_EQ(g_fakePluginScenario.createCalls, 1);
-    EXPECT_EQ(g_fakePluginScenario.destroyCalls, 1);
+    EXPECT_EQ(g_fakePluginScenario.createChannelCalls, 1);
+    EXPECT_EQ(g_fakePluginScenario.destroyChannelCalls, 1);
     EXPECT_EQ(channels[0], 0);
 }
 
@@ -424,8 +500,65 @@ TEST_F(HcommCAdptTest, ut_HcommChannelCreate_Plugin_When_EngineNotCpu_Expect_Not
     HcommResult ret = HcommChannelCreate(endpointHandle, COMM_ENGINE_AICPU, &channelDesc, 1, channels);
 
     EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
-    EXPECT_EQ(g_fakePluginScenario.createCalls, 0);
-    EXPECT_EQ(g_fakePluginScenario.destroyCalls, 0);
+    EXPECT_EQ(g_fakePluginScenario.createChannelCalls, 0);
+    EXPECT_EQ(g_fakePluginScenario.destroyChannelCalls, 0);
+}
+
+TEST_F(HcommCAdptTest, ut_HcommEndpointCreate_Plugin_When_HostProtocolRegistered_Expect_PluginHandle)
+{
+    ResetFakePluginScenario();
+    const NicPluginEntry *fakePluginEntry = &g_fakePluginEntry;
+    MOCKER(hcomm::FindHostNicPlugin).stubs().will(returnValue(fakePluginEntry));
+    EndpointDesc endpointDesc{};
+    ASSERT_EQ(EndpointDescInit(&endpointDesc, 1), HCCL_SUCCESS);
+    endpointDesc.protocol = COMM_PROTOCOL_ROCE;
+    endpointDesc.loc.locType = ENDPOINT_LOC_TYPE_HOST;
+    endpointDesc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    EndpointHandle endpointHandle = nullptr;
+
+    HcommResult ret = HcommEndpointCreate(&endpointDesc, &endpointHandle);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ASSERT_TRUE(IS_PLUGIN_HANDLE(endpointHandle));
+    EXPECT_EQ(g_fakePluginScenario.createEndpointCalls, 1U);
+    EXPECT_EQ(g_fakePluginScenario.initEndpointCalls, 1U);
+
+    void *endpoint = nullptr;
+    EXPECT_EQ(HcommEndpointGet(endpointHandle, &endpoint), HCCL_SUCCESS);
+    ASSERT_NE(endpoint, nullptr);
+    EXPECT_TRUE(static_cast<FakePluginEndpointState *>(endpoint)->inited);
+
+    CommMem mem{};
+    mem.type = COMM_MEM_TYPE_HOST;
+    mem.addr = endpoint;
+    mem.size = sizeof(FakePluginEndpointState);
+    HcommMemHandle memHandle = nullptr;
+    EXPECT_EQ(HcommMemReg(endpointHandle, "fake_mem", &mem, &memHandle), HCCL_SUCCESS);
+    EXPECT_EQ(memHandle, reinterpret_cast<HcommMemHandle>(FAKE_PLUGIN_MEM_HANDLE));
+    EXPECT_EQ(g_fakePluginScenario.registerMemoryCalls, 1U);
+
+    EXPECT_EQ(HcommMemUnreg(endpointHandle, memHandle), HCCL_SUCCESS);
+    EXPECT_EQ(g_fakePluginScenario.unregisterMemoryCalls, 1U);
+    EXPECT_EQ(g_fakePluginScenario.lastMemHandle, memHandle);
+
+    EXPECT_EQ(HcommEndpointDestroy(endpointHandle), HCCL_SUCCESS);
+    EXPECT_EQ(g_fakePluginScenario.destroyEndpointCalls, 1U);
+}
+
+TEST_F(HcommCAdptTest, ut_HcommEndpoint_Plugin_When_OpUnsupported_Expect_NotSupport)
+{
+    static int endpointCtx = 0;
+    PluginEndpointCtx pluginEndpoint = {
+        &g_fakeUnsupportedEndpointOps,
+        &endpointCtx,
+        &g_fakePluginEntry
+    };
+    EndpointHandle endpointHandle = MAKE_PLUGIN_EP_HANDLE(&pluginEndpoint);
+    uint32_t port = 0;
+
+    EXPECT_EQ(HcommEndpointGetListenPort(endpointHandle, &port), HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(HcommMemGetAllMemHandles(endpointHandle, reinterpret_cast<void **>(&endpointCtx), &port),
+        HCCL_E_NOT_SUPPORT);
 }
 
 TEST_F(HcommCAdptTest, ut_HcommEngineCtxCopy_When_CPU_Expect_Success)
