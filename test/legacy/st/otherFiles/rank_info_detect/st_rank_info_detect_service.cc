@@ -139,7 +139,7 @@ TEST_F(RankInfoDetectServiceTest, St_GetConnections_When_Timeout_Expect_fail)
         .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
         .then(returnValue((SocketStatus)SocketStatus::TIMEOUT));
 
-    EXPECT_THROW(rankInfoDetectService_->GetConnections(), InternalException);
+    EXPECT_EQ(rankInfoDetectService_->GetConnections(), HCCL_E_INTERNAL);
 
     auto res1 = rankInfoDetectService_->connSockets_.size();
     EXPECT_EQ(0, res1);
