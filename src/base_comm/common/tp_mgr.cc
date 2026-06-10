@@ -61,11 +61,9 @@ static HcclResult ResolveTpInfoAddrKey(const GetTpInfoParam &param, TpInfoAddrKe
 /// 组装 list[0] bootstrap 用的 attrBitmap（slBitmap + at/retry；UBOE 含 dscp）。
 static uint32_t BuildBootstrapAttrBitmap(TpProtocol tpProtocol)
 {
-    uint32_t bitmap = (1U << kTpAttrSlAvailableBit) | kTpAttrBitmapSl | 0x3U;
-    if (tpProtocol == TpProtocol::UBOE) {
-        bitmap |= kTpAttrBitmapDscp | (1U << kTpAttrDscpConfigModeBit);
-    }
-    return bitmap;
+    (void)tpProtocol;
+    // DEBUG: only request at/retry (bit0/1); omit bit17 slBitmap probe and bit10 sl
+    return 0x3U;
 }
 
 static bool IsSlBitmapAttrSupported(const uint32_t bootstrapAttrBitmap)
