@@ -28,7 +28,7 @@
 
 int RaHdcGetDevEidInfoNum(struct RaInfo info, unsigned int *num)
 {
-    union OpGetDevEidInfoNumData opData = {0};
+    union OpGetDevEidInfoNumData opData = {};
     int ret;
 
     *num = 0;
@@ -45,7 +45,7 @@ int RaHdcGetDevEidInfoNum(struct RaInfo info, unsigned int *num)
 STATIC int RaHdcGetDevEidSubInfoList(unsigned int phyId, struct HccpDevEidInfo infoList[],
     unsigned int startIndex, unsigned int count)
 {
-    union OpGetDevEidInfoListData opData = {0};
+    union OpGetDevEidInfoListData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -62,7 +62,7 @@ STATIC int RaHdcGetDevEidSubInfoList(unsigned int phyId, struct HccpDevEidInfo i
 
 int RaHdcGetDevEidInfoList(unsigned int phyId, struct HccpDevEidInfo infoList[], unsigned int *num)
 {
-    struct HccpDevEidInfo subInfoList[MAX_DEV_INFO_TRANS_NUM] = {0};
+    struct HccpDevEidInfo subInfoList[MAX_DEV_INFO_TRANS_NUM] = {};
     unsigned int infoSize = *num;
     unsigned int remainCount = 0;
     unsigned int startIndex = 0;
@@ -100,7 +100,7 @@ int RaHdcCtxInit(struct RaCtxHandle *ctxHandle, struct CtxInitAttr *attr, unsign
     struct DevBaseAttr *devAttr)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpCtxInitData opData = {0};
+    union OpCtxInitData opData = {};
     int ret;
 
     (void)memcpy_s(&(opData.txData.attr), sizeof(struct CtxInitAttr), attr, sizeof(struct CtxInitAttr));
@@ -116,7 +116,7 @@ int RaHdcCtxInit(struct RaCtxHandle *ctxHandle, struct CtxInitAttr *attr, unsign
 
 int RaHdcCtxGetAsyncEvents(struct RaCtxHandle *ctxHandle, struct AsyncEvent events[], unsigned int *num)
 {
-    union OpCtxGetAsyncEventsData opData = {0};
+    union OpCtxGetAsyncEventsData opData = {};
     unsigned int phyId = ctxHandle->attr.phyId;
     unsigned int expectedNum = *num;
     unsigned int i;
@@ -145,7 +145,7 @@ int RaHdcCtxGetAsyncEvents(struct RaCtxHandle *ctxHandle, struct AsyncEvent even
 int RaHdcCtxDeinit(struct RaCtxHandle *ctxHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpCtxDeinitData opData = {0};
+    union OpCtxDeinitData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -190,7 +190,7 @@ int RaHdcGetEidResults(union OpGetEidByIpData *opData, unsigned int ipNum, union
 int RaHdcGetEidByIp(struct RaCtxHandle *ctxHandle, struct IpInfo ip[], union HccpEid eid[], unsigned int *num)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpGetEidByIpData opData = {0};
+    union OpGetEidByIpData opData = {};
     unsigned int ipNum = *num;
     int retTmp = 0;
     int ret = 0;
@@ -212,7 +212,7 @@ int RaHdcCtxTokenIdAlloc(struct RaCtxHandle *ctxHandle, struct HccpTokenId *info
     struct RaTokenIdHandle *tokenIdHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpTokenIdAllocData opData = {0};
+    union OpTokenIdAllocData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -231,7 +231,7 @@ int RaHdcCtxTokenIdAlloc(struct RaCtxHandle *ctxHandle, struct HccpTokenId *info
 int RaHdcCtxTokenIdFree(struct RaCtxHandle *ctxHandle, struct RaTokenIdHandle *tokenIdHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpTokenIdFreeData opData = {0};
+    union OpTokenIdFreeData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -264,7 +264,7 @@ int RaHdcCtxLmemRegister(struct RaCtxHandle *ctxHandle, struct MrRegInfoT *lmemI
     struct RaLmemHandle *lmemHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpLmemRegInfoData opData = {0};
+    union OpLmemRegInfoData opData = {};
     int ret;
 
     ret = RaHdcCtxPrepareLmemRegister(ctxHandle, lmemInfo, &opData);
@@ -283,7 +283,7 @@ int RaHdcCtxLmemRegister(struct RaCtxHandle *ctxHandle, struct MrRegInfoT *lmemI
 int RaHdcCtxLmemUnregister(struct RaCtxHandle *ctxHandle, struct RaLmemHandle *lmemHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpLmemUnregInfoData opData = {0};
+    union OpLmemUnregInfoData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -310,7 +310,7 @@ STATIC void RaHdcPrepareRmemImport(struct RaCtxHandle *ctxHandle, union OpRmemIm
 int RaHdcCtxRmemImport(struct RaCtxHandle *ctxHandle, struct MrImportInfoT *rmemInfo)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpRmemImportInfoData opData = {0};
+    union OpRmemImportInfoData opData = {};
     int ret;
 
     RaHdcPrepareRmemImport(ctxHandle, &opData, rmemInfo);
@@ -325,7 +325,7 @@ int RaHdcCtxRmemImport(struct RaCtxHandle *ctxHandle, struct MrImportInfoT *rmem
 
 int RaHdcCtxRmemUnimport(struct RaCtxHandle *ctxHandle, struct RaRmemHandle *rmemHandle)
 {
-    union OpRmemUnimportInfoData opData = {0};
+    union OpRmemUnimportInfoData opData = {};
     unsigned int phyId = ctxHandle->attr.phyId;
     int ret;
 
@@ -343,7 +343,7 @@ int RaHdcCtxChanCreate(struct RaCtxHandle *ctxHandle, struct ChanInfoT *chanInfo
     struct RaChanHandle *chanHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpCtxChanCreateData opData = {0};
+    union OpCtxChanCreateData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -361,7 +361,7 @@ int RaHdcCtxChanCreate(struct RaCtxHandle *ctxHandle, struct ChanInfoT *chanInfo
 int RaHdcCtxChanDestroy(struct RaCtxHandle *ctxHandle, struct RaChanHandle *chanHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpCtxChanDestroyData opData = {0};
+    union OpCtxChanDestroyData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -393,7 +393,7 @@ STATIC void RaHdcPrepareCqCreate(struct RaCtxHandle *ctxHandle, union OpCtxCqCre
 int RaHdcCtxCqCreate(struct RaCtxHandle *ctxHandle, struct CqInfoT *info, struct RaCqHandle *cqHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpCtxCqCreateData opData = {0};
+    union OpCtxCqCreateData opData = {};
     int ret;
 
     RaHdcPrepareCqCreate(ctxHandle, &opData, info);
@@ -410,7 +410,7 @@ int RaHdcCtxCqCreate(struct RaCtxHandle *ctxHandle, struct CqInfoT *info, struct
 int RaHdcCtxCqDestroy(struct RaCtxHandle *ctxHandle, struct RaCqHandle *cqHandle)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpCtxCqDestroyData opData = {0};
+    union OpCtxCqDestroyData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -453,7 +453,7 @@ int RaHdcCtxQpCreate(struct RaCtxHandle *ctxHandle, struct QpCreateAttr *qpAttr,
 {
     unsigned int devIndex = ctxHandle->devIndex;
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpCtxQpCreateData opData = {0};
+    union OpCtxQpCreateData opData = {};
     int ret;
 
     ret = RaHdcCtxPrepareQpCreate(ctxHandle, qpAttr, &opData);
@@ -473,7 +473,7 @@ int RaHdcCtxQpCreate(struct RaCtxHandle *ctxHandle, struct QpCreateAttr *qpAttr,
 int RaHdcCtxQpDestroy(struct RaCtxQpHandle *qpHandle)
 {
     unsigned int phyId = qpHandle->phyId;
-    union OpCtxQpDestroyData opData = {0};
+    union OpCtxQpDestroyData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -507,7 +507,7 @@ int RaHdcCtxQpImport(struct RaCtxHandle *ctxHandle, struct QpImportInfoT *qpInfo
 {
     unsigned int devIndex = ctxHandle->devIndex;
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpCtxQpImportData opData = {0};
+    union OpCtxQpImportData opData = {};
     int ret;
 
     ret = RaHdcCtxPrepareQpImport(ctxHandle, qpInfo, &opData);
@@ -527,7 +527,7 @@ int RaHdcCtxQpImport(struct RaCtxHandle *ctxHandle, struct QpImportInfoT *qpInfo
 int RaHdcCtxQpUnimport(struct RaCtxRemQpHandle *remQpHandle)
 {
     unsigned int phyId = remQpHandle->phyId;
-    union OpCtxQpUnimportData opData = {0};
+    union OpCtxQpUnimportData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -544,7 +544,7 @@ int RaHdcCtxQpBind(struct RaCtxQpHandle *qpHandle, struct RaCtxRemQpHandle *remQ
 {
     unsigned int devIndex = qpHandle->devIndex;
     unsigned int phyId = qpHandle->phyId;
-    union OpCtxQpBindData opData = {0};
+    union OpCtxQpBindData opData = {};
     int ret;
 
     opData.txData.phyId = qpHandle->phyId;
@@ -561,7 +561,7 @@ int RaHdcCtxQpBind(struct RaCtxQpHandle *qpHandle, struct RaCtxRemQpHandle *remQ
 
 int RaHdcCtxQpUnbind(struct RaCtxQpHandle *qpHandle)
 {
-    union OpCtxQpUnbindData opData = {0};
+    union OpCtxQpUnbindData opData = {};
     unsigned int phyId = qpHandle->phyId;
     int ret;
 
@@ -682,7 +682,7 @@ STATIC int RaHdcSendWrDataInit(struct RaCtxQpHandle *qpHandle, struct SendWrData
 int RaHdcCtxBatchSendWr(struct RaCtxQpHandle *qpHandle, struct SendWrData wrList[],
     struct SendWrResp opResp[], unsigned int sendNum, unsigned int *completeNum)
 {
-    union OpCtxBatchSendWrData opData = {0};
+    union OpCtxBatchSendWrData opData = {};
     unsigned int completeCnt = 0;
     unsigned int currSendNum;
     bool isFinished = false;
@@ -733,7 +733,7 @@ int RaHdcCtxBatchSendWr(struct RaCtxQpHandle *qpHandle, struct SendWrData wrList
 int RaHdcCtxUpdateCi(struct RaCtxQpHandle *qpHandle, uint16_t ci)
 {
     unsigned int phyId = qpHandle->phyId;
-    union OpCtxUpdateCiData opData = {0};
+    union OpCtxUpdateCiData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -750,7 +750,7 @@ int RaHdcCtxUpdateCi(struct RaCtxQpHandle *qpHandle, uint16_t ci)
 
 int RaHdcCustomChannel(unsigned int phyId, struct CustomChanInfoIn *in, struct CustomChanInfoOut *out)
 {
-    union OpCustomChannelData opData = {0};
+    union OpCustomChannelData opData = {};
     int ret;
 
     opData.txData.phyId = phyId;
@@ -767,7 +767,7 @@ int RaHdcCustomChannel(unsigned int phyId, struct CustomChanInfoIn *in, struct C
 int RaHdcCtxQpQueryBatch(unsigned int phyId, unsigned int devIndex, unsigned int ids[],
     struct JettyAttr attr[], unsigned int *num)
 {
-    union OpCtxQpQueryBatchData opData = {0};
+    union OpCtxQpQueryBatchData opData = {};
     int ret, retTmp;
 
     opData.txData.phyId = phyId;
@@ -797,7 +797,7 @@ int RaHdcCtxQpQueryBatch(unsigned int phyId, unsigned int devIndex, unsigned int
 int RaHdcCtxGetAuxInfo(struct RaCtxHandle *ctxHandle, struct HccpAuxInfoIn *in, struct HccpAuxInfoOut *out)
 {
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpCtxGetAuxInfoData opData = {0};
+    union OpCtxGetAuxInfoData opData = {};
     int ret = 0;
 
     opData.txData.phyId = phyId;
@@ -818,7 +818,7 @@ int RaHdcCtxGetAuxInfo(struct RaCtxHandle *ctxHandle, struct HccpAuxInfoIn *in, 
 
 int RaHdcCtxGetCrErrInfoList(struct RaCtxHandle *ctxHandle, struct CrErrInfo *infoList, unsigned int *num)
 {
-    union OpCtxGetCrErrInfoListData opData = {0};
+    union OpCtxGetCrErrInfoListData opData = {};
     unsigned int phyId = ctxHandle->attr.phyId;
     unsigned int expectedNum = *num;
     unsigned int i;
@@ -850,7 +850,7 @@ int RaHdcCtxGetCrErrInfoList(struct RaCtxHandle *ctxHandle, struct CrErrInfo *in
 
 int RaHdcCtxGetJettyContext(struct RaCtxQpHandle *qpHandle, uint8_t context[], unsigned int *len)
 {
-    union OpCtxGetContextData opData = {0};
+    union OpCtxGetContextData opData = {};
     unsigned int phyId = qpHandle->phyId;
     int ret = 0;
 

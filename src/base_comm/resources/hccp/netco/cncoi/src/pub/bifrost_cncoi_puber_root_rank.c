@@ -133,8 +133,8 @@ error:
 
 uint32_t BifrostCncoiPuberRootRankReg(BifrostCncoiPuber *bifrostCncoiPuber, BifrostCncoiPuberRootRankVTbl *appVTbl)
 {
-    BkfDcTableTypeVTbl dcVTbl = { 0 };
-    BkfPuberTableTypeVTbl puberVTbl = { 0 };
+    BkfDcTableTypeVTbl dcVTbl = {};
+    BkfPuberTableTypeVTbl puberVTbl = {};
     uint32_t ret;
 
     if (bifrostCncoiPuber == VOS_NULL || appVTbl == VOS_NULL) {

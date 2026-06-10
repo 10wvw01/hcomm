@@ -226,7 +226,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketInit(int mode, struct rdev rdevInfo, void **sock
 {
     struct RaSocketHandle *socketHandleTmp = NULL;
     int ret;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
 
     CHK_PRT_RETURN(rdevInfo.phyId >= RA_MAX_PHY_ID_NUM || socketHandle == NULL,
         hccp_err("[init][ra_socket]phyId(%u) is invalid! it must be [0,%d) or socket is null!",
@@ -284,7 +284,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketInitV1(int mode, struct SocketInitInfoT socketIn
     // 支持IPv4/IPv6 socket初始化
     // IPv6需要输入scope id
     struct RaSocketHandle *socketHandleTmp = NULL;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     int ret;
 
     CHK_PRT_RETURN(socketInit.rdevInfo.phyId >= RA_MAX_PHY_ID_NUM || socketHandle == NULL,
@@ -344,7 +344,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketDeinit(void *socketHandle)
 {
     struct RaSocketHandle *socketHandleTmp = NULL;
     struct rdev rdevInfo;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     int ret;
 
     CHK_PRT_RETURN(socketHandle == NULL, hccp_err("[deinit][ra_socket]socket_handle is NULL"),
@@ -376,8 +376,8 @@ HCCP_ATTRI_VISI_DEF int RaSocketDeinit(void *socketHandle)
 STATIC int RaRdevInitCheckIp(int mode, struct rdev rdevInfo, char localIp[])
 {
     struct InterfaceInfo *interfaceInfos = NULL;
-    char interfaceIp[MAX_IP_LEN] = { 0 };
-    struct RaGetIfattr config = { 0 };
+    char interfaceIp[MAX_IP_LEN] = {};
+    struct RaGetIfattr config = {};
     unsigned int i, interfaceVersion;
     unsigned int num = 0;
     int ret;
@@ -497,7 +497,7 @@ STATIC int RaRdevInitWithBackupInfo(struct RdevInitInfo initInfo, struct rdev rd
     struct RaBackupInfo backupInfo, void **rdmaHandle)
 {
     struct RaRdmaHandle *rdmaHandleTmp = NULL;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     unsigned int rdevIndex;
     int ret;
 
@@ -555,7 +555,7 @@ err:
 HCCP_ATTRI_VISI_DEF int RaRdevInitWithBackup(struct RdevInitInfo *initInfo, struct rdev *rdevInfo,
     struct rdev *backupRdevInfo, void **rdmaHandle)
 {
-    struct RaBackupInfo backupInfo = { 0 };
+    struct RaBackupInfo backupInfo = {};
 
     if (initInfo == NULL || rdevInfo == NULL || backupRdevInfo == NULL || rdmaHandle == NULL) {
         hccp_err("[init][ra_rdev]init_info or rdev_info or backup_rdev_info or rdma_handle is NULL");
@@ -570,14 +570,14 @@ HCCP_ATTRI_VISI_DEF int RaRdevInitWithBackup(struct RdevInitInfo *initInfo, stru
 
 HCCP_ATTRI_VISI_DEF int RaRdevInitV2(struct RdevInitInfo initInfo, struct rdev rdevInfo, void **rdmaHandle)
 {
-    struct RaBackupInfo backupInfo = { 0 };
+    struct RaBackupInfo backupInfo = {};
 
     return RaRdevInitWithBackupInfo(initInfo, rdevInfo, backupInfo, rdmaHandle);
 }
 
 HCCP_ATTRI_VISI_DEF int RaRdevInit(int mode, unsigned int notifyType, struct rdev rdevInfo, void **rdmaHandle)
 {
-    struct RdevInitInfo initInfo = { 0 };
+    struct RdevInitInfo initInfo = {};
     initInfo.mode = mode;
     initInfo.notifyType = notifyType;
     initInfo.disabledLiteThread = false; // will start lite thread by default
@@ -590,7 +590,7 @@ HCCP_ATTRI_VISI_DEF int RaRdevInit(int mode, unsigned int notifyType, struct rde
 STATIC int RaRdevDeinitParaCheck(void *rdmaHandle, struct RaRdmaHandle **rdmaHandleTmp)
 {
     int ret;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     struct rdev rdevInfo;
 
     *rdmaHandleTmp = (struct RaRdmaHandle *)rdmaHandle;
@@ -680,8 +680,8 @@ HCCP_ATTRI_VISI_DEF int RaRdevGetSupportLite(void *rdmaHandle, int *supportLite)
 HCCP_ATTRI_VISI_DEF int RaSocketBatchConnect(struct SocketConnectInfoT conn[], unsigned int num)
 {
     struct RaSocketHandle *socketHandle = NULL;
-    char remoteIp[MAX_IP_LEN] = {0};
-    char localIp[MAX_IP_LEN] = {0};
+    char remoteIp[MAX_IP_LEN] = {};
+    char localIp[MAX_IP_LEN] = {};
     unsigned int i;
     int ret;
 
@@ -726,7 +726,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketBatchConnect(struct SocketConnectInfoT conn[], u
 HCCP_ATTRI_VISI_DEF int RaSocketBatchClose(struct SocketCloseInfoT conn[], unsigned int num)
 {
     struct RaSocketHandle *socketHandle = NULL;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     unsigned int phyId;
     unsigned int i;
     int ret;
@@ -763,8 +763,8 @@ HCCP_ATTRI_VISI_DEF int RaSocketBatchClose(struct SocketCloseInfoT conn[], unsig
 HCCP_ATTRI_VISI_DEF int RaSocketBatchAbort(struct SocketConnectInfoT conn[], unsigned int num)
 {
     struct RaSocketHandle *socketHandle = NULL;
-    char remoteIp[MAX_IP_LEN] = {0};
-    char localIp[MAX_IP_LEN] = {0};
+    char remoteIp[MAX_IP_LEN] = {};
+    char localIp[MAX_IP_LEN] = {};
     unsigned int phyId;
     unsigned int i;
     int ret;
@@ -805,7 +805,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketBatchAbort(struct SocketConnectInfoT conn[], uns
 HCCP_ATTRI_VISI_DEF int RaSocketListenStart(struct SocketListenInfoT conn[], unsigned int num)
 {
     struct RaSocketHandle *socketHandle = NULL;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     unsigned int phyId;
     unsigned int i;
     int ret;
@@ -841,7 +841,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketListenStart(struct SocketListenInfoT conn[], uns
 HCCP_ATTRI_VISI_DEF int RaSocketListenStop(struct SocketListenInfoT conn[], unsigned int num)
 {
     struct RaSocketHandle *socketHandle = NULL;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     unsigned int phyId;
     unsigned int i;
     int ret;
@@ -879,8 +879,8 @@ HCCP_ATTRI_VISI_DEF int RaGetSockets(unsigned int role, struct SocketInfoT conn[
 {
     unsigned int i;
     struct RaSocketHandle *socketHandle = NULL;
-    char localIp[MAX_IP_LEN] = {0};
-    char remoteIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
+    char remoteIp[MAX_IP_LEN] = {};
     int ret;
     unsigned int phyId;
 
@@ -1618,7 +1618,7 @@ HCCP_ATTRI_VISI_DEF int RaSendWrlist(void *qpHandle, struct SendWrlistData wr[],
     int ret;
     unsigned int i;
     struct RaQpHandle *raQpHandle = (struct RaQpHandle *)qpHandle;
-    struct WrlistSendCompleteNum wrlistNum = {0};
+    struct WrlistSendCompleteNum wrlistNum = {};
 
     CHK_PRT_RETURN(qpHandle == NULL || wr == NULL || opRsp == NULL || sendNum == 0 || completeNum == NULL,
         hccp_err("[send][ra_wrlist]qp_handle or wr or op_rsp or complete_num is NULL or send_num is zero, para error!"),
@@ -1645,7 +1645,7 @@ HCCP_ATTRI_VISI_DEF int RaSendWrlistExt(void *qpHandle, struct SendWrlistDataExt
     struct SendWrRsp opRsp[], unsigned int sendNum, unsigned int *completeNum)
 {
     struct RaQpHandle *raQpHandle = (struct RaQpHandle *)qpHandle;
-    struct WrlistSendCompleteNum wrlistNum = {0};
+    struct WrlistSendCompleteNum wrlistNum = {};
     unsigned int i;
     int ret;
 
@@ -1733,7 +1733,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketWhiteListAdd(void *socketHandle, struct SocketWl
     unsigned int num)
 {
     struct RaSocketHandle *socketHandleTmp = NULL;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     unsigned int phyId;
     int ret;
 
@@ -1769,7 +1769,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketWhiteListDel(void *socketHandle, struct SocketWl
     unsigned int num)
 {
     struct RaSocketHandle *socketHandleTmp = NULL;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     unsigned int phyId;
     int ret;
 

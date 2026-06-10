@@ -18,8 +18,8 @@ HCCP_ATTRI_VISI_DEF int RaGetClientSocketErrInfo(struct SocketConnectInfoT conn[
     struct SocketErrInfo err[], unsigned int num)
 {
     struct RaSocketHandle *socketHandle = NULL;
-    char remoteIp[MAX_IP_LEN] = {0};
-    char localIp[MAX_IP_LEN] = {0};
+    char remoteIp[MAX_IP_LEN] = {};
+    char localIp[MAX_IP_LEN] = {};
     unsigned int phyId;
     unsigned int i;
     int ret;
@@ -59,7 +59,7 @@ HCCP_ATTRI_VISI_DEF int RaGetServerSocketErrInfo(struct SocketListenInfoT conn[]
     struct ServerSocketErrInfo err[], unsigned int num)
 {
     struct RaSocketHandle *socketHandle = NULL;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     unsigned int phyId;
     unsigned int i;
     int ret;
@@ -95,7 +95,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketAcceptCreditAdd(struct SocketListenInfoT conn[],
     unsigned int creditLimit)
 {
     struct RaSocketHandle *socketHandle = NULL;
-    char localIp[MAX_IP_LEN] = {0};
+    char localIp[MAX_IP_LEN] = {};
     unsigned int phyId;
     unsigned int i;
     int ret;
