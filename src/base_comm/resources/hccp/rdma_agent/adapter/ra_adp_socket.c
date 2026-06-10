@@ -93,7 +93,7 @@ int RaRsSocketBatchClose(char *inBuf, char *outBuf, int *outLen, int *opResult, 
     socketCloseData->txData.num &= ~(1U << SOCKET_DISUSE_LINGER_BIT);
     HCCP_CHECK_PARAM_NUM(socketCloseData->txData.num, MAX_SOCKET_NUM);
 
-    struct RsSocketCloseInfoT closeConn[MAX_SOCKET_NUM] = {0};
+    struct RsSocketCloseInfoT closeConn[MAX_SOCKET_NUM] = {};
     for (i = 0; i < socketCloseData->txData.num; i++) {
         closeConn[i].fd = ((socketCloseData->txData).conn[i]).closeFd;
     }

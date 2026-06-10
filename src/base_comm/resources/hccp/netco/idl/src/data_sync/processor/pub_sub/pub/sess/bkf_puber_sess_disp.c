@@ -82,7 +82,7 @@ STATIC BkfPuberSess *BkfPuberSessDispSessGetSessAndCtx(BkfPuberSessMng *sessMng,
     BkfPuberDispSessCtx *tempCurSessCtx = BKF_DISP_TMEP_CTX_2X(curCtx, BkfPuberDispSessCtx);
     BkfPuberSess *sess = VOS_NULL;
     if (tempLastSessCtx == VOS_NULL) {
-        BkfPuberSessDispCtx cnt = { 0 };
+        BkfPuberSessDispCtx cnt = {};
         BkfPuberSessDispGetSummaryCtx(sessMng, &cnt);
         BKF_DISP_PRINTF(disp, "totalSessCnt(%d)\n", cnt.totalCnt);
         BKF_DISP_PRINTF(disp, "--------\n");
@@ -99,7 +99,7 @@ STATIC BkfPuberSess *BkfPuberSessDispSessGetSessAndCtx(BkfPuberSessMng *sessMng,
 STATIC int32_t BkfPuberSessDispOneSess(BkfPuberSessMng *sessMng, BkfDisp *disp, BkfPuberSess *sess,
                                        BkfPuberDispSessCtx *curSessCtx)
 {
-    uint8_t buf[BKF_LOG_LEN] = { 0 };
+    uint8_t buf[BKF_LOG_LEN] = {};
     BKF_DISP_PRINTF(disp, "++sess[%d], slice(%s)/tableTypeId(%u, %s), state(%u, %s), "
                     "subTransNum(%"VOS_PRIu64")/verify(%u)/needTblCplt(%u), "
                     "itorB_R(%#x, %#x)\n",

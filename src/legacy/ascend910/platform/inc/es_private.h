@@ -57,7 +57,7 @@ struct HdcsEmbeddingServiceParam {
     void *psSegNum{};
     u64 valueCount = 0;
     HcclDataType valuesType = HCCL_DATA_TYPE_RESERVED;
-    char groupName[GROUP_NAME_MAX_LEN] = {0};
+    char groupName[GROUP_NAME_MAX_LEN] = {};
 
     void *tableIdAddr = nullptr;
     s32 insertFlag{};

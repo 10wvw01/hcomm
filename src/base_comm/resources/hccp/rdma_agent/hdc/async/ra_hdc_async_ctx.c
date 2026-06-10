@@ -24,7 +24,7 @@ int RaHdcGetEidByIpAsync(struct RaCtxHandle *ctxHandle, struct IpInfo ip[], unio
     struct RaRequestHandle *reqHandleTmp = NULL;
     struct RaResponseEidList *asyncRsp = NULL;
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpGetEidByIpData asyncData = {0};
+    union OpGetEidByIpData asyncData = {};
     int ret = 0;
 
     asyncRsp = (struct RaResponseEidList *)calloc(1, sizeof(struct RaResponseEidList));
@@ -92,7 +92,7 @@ int RaHdcCtxLmemRegisterAsync(struct RaCtxHandle *ctxHandle, struct MrRegInfoT *
 {
     struct RaRequestHandle *reqHandleTmp = NULL;
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpLmemRegInfoData asyncData = {0};
+    union OpLmemRegInfoData asyncData = {};
     int ret;
 
     ret = RaHdcCtxPrepareLmemRegister(ctxHandle, lmemInfo, &asyncData);
@@ -147,7 +147,7 @@ int RaHdcCtxLmemUnregisterAsync(struct RaCtxHandle *ctxHandle, struct RaLmemHand
     void **reqHandle)
 {
     struct RaRequestHandle *reqHandleTmp = NULL;
-    union OpLmemUnregInfoData asyncData = {0};
+    union OpLmemUnregInfoData asyncData = {};
     unsigned int phyId = ctxHandle->attr.phyId;
     int ret = 0;
 
@@ -178,7 +178,7 @@ int RaHdcCtxQpCreateAsync(struct RaCtxHandle *ctxHandle, struct QpCreateAttr *at
 {
     struct RaRequestHandle *reqHandleTmp = NULL;
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpCtxQpCreateData asyncData = {0};
+    union OpCtxQpCreateData asyncData = {};
     int ret;
 
     ret = RaHdcCtxPrepareQpCreate(ctxHandle, attr, &asyncData);
@@ -231,7 +231,7 @@ void RaHdcAsyncHandleQpCreate(struct RaRequestHandle *reqHandle)
 int RaHdcCtxQpDestroyAsync(struct RaCtxQpHandle *qpHandle, void **reqHandle)
 {
     struct RaRequestHandle *reqHandleTmp = NULL;
-    union OpCtxQpDestroyData asyncData = {0};
+    union OpCtxQpDestroyData asyncData = {};
     unsigned int phyId = qpHandle->phyId;
     int ret;
 
@@ -263,7 +263,7 @@ int RaHdcCtxQpImportAsync(struct RaCtxHandle *ctxHandle, struct QpImportInfoT *i
 {
     struct RaRequestHandle *reqHandleTmp = NULL;
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpCtxQpImportData asyncData = {0};
+    union OpCtxQpImportData asyncData = {};
     int ret = 0;
 
     ret = RaHdcCtxPrepareQpImport(ctxHandle, info, &asyncData);
@@ -316,7 +316,7 @@ void RaHdcAsyncHandleQpImport(struct RaRequestHandle *reqHandle)
 int RaHdcCtxQpUnimportAsync(struct RaCtxRemQpHandle *remQpHandle, void **reqHandle)
 {
     struct RaRequestHandle *reqHandleTmp = NULL;
-    union OpCtxQpUnimportData asyncData = {0};
+    union OpCtxQpUnimportData asyncData = {};
     unsigned int phyId = remQpHandle->phyId;
     int ret;
 
@@ -348,7 +348,7 @@ int RaHdcGetTpInfoListAsync(struct RaCtxHandle *ctxHandle, struct GetTpCfg *cfg,
 {
     struct RaResponseTpInfoList *asyncRsp = NULL;
     struct RaRequestHandle *reqHandleTmp = NULL;
-    union OpGetTpInfoListData asyncData = {0};
+    union OpGetTpInfoListData asyncData = {};
     unsigned int phyId = ctxHandle->attr.phyId;
     int ret = 0;
 
@@ -430,7 +430,7 @@ int RaHdcGetTpAttrAsync(struct RaCtxHandle *ctxHandle, uint64_t tpHandle, uint32
     struct RaResponseGetTpAttr *asyncRsp = NULL;
     struct RaRequestHandle *reqHandleTmp = NULL;
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpGetTpAttrData asyncData = {0};
+    union OpGetTpAttrData asyncData = {};
     int ret = 0;
 
     asyncRsp = (struct RaResponseGetTpAttr *)calloc(1, sizeof(struct RaResponseGetTpAttr));
@@ -496,7 +496,7 @@ int RaHdcSetTpAttrAsync(struct RaCtxHandle *ctxHandle, uint64_t tpHandle, uint32
 {
     struct RaRequestHandle *reqHandleTmp = NULL;
     unsigned int phyId = ctxHandle->attr.phyId;
-    union OpSetTpAttrData asyncData = {0};
+    union OpSetTpAttrData asyncData = {};
     int ret = 0;
 
     asyncData.txData.devIndex = ctxHandle->devIndex;
@@ -548,7 +548,7 @@ STATIC int QpDestroyBatchParamCheck(struct RaCtxHandle *ctxHandle, void *qpHandl
 int RaHdcCtxQpDestroyBatchAsync(struct RaCtxHandle *ctxHandle, void *qpHandle[],
     unsigned int *num, void **reqHandle)
 {
-    union OpCtxQpDestroyBatchData asyncData = {0};
+    union OpCtxQpDestroyBatchData asyncData = {};
     struct RaRequestHandle *reqHandleTmp = NULL;
     unsigned int phyId = ctxHandle->attr.phyId;
     int ret;
