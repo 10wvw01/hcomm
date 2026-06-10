@@ -728,7 +728,7 @@ HcommResult HcommDfxKernelLaunch(const std::string &commTag, aclrtBinHandle binH
         char commTag[256];
     };
 
-    InitTask customInitTask = {0, ""};
+    InitTask customInitTask{};
     customInitTask.context = reinterpret_cast<u64>(devicePackBuf.ptr());
     s32 sRet = strncpy_s(customInitTask.commTag, TAG_MAX_LENGTH, commTag.c_str(), TAG_MAX_LENGTH - 1);
     CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[%s] str copy fail. return[%d]", __func__, sRet), HCCL_E_INTERNAL);

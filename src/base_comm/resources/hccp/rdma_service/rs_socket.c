@@ -37,7 +37,7 @@
 #include "rs_drv_socket.h"
 #include "rs_socket.h"
 
-static unsigned int gVnics[RS_VNIC_MAX] = {0};
+static unsigned int gVnics[RS_VNIC_MAX] = {};
 
 RS_ATTRI_VISI_DEF int RsSocketInit(const unsigned int *vnicIp, unsigned int num)
 {
@@ -268,7 +268,7 @@ STATIC int RsSetFdNonblock(int connfd)
 
 STATIC int RsSocketSetFdTimeoutUsec(int connfd, unsigned int tvUsec)
 {
-    struct timeval tv = { 0 };
+    struct timeval tv = {};
     int ret = 0;
 
     tv.tv_usec = tvUsec;
@@ -384,8 +384,8 @@ STATIC int RsTcpRecvTagInHandle(struct RsListenInfo *listenInfo, int connfd, str
 STATIC void RsEpollEventTcpListenInHandle(struct rs_cb *rsCb, struct RsListenInfo *listenInfo, int connfd,
     struct RsIpAddrInfo *remoteIp)
 {
-    struct RsListenInfo listenInfoTmp = {0};
-    struct RsConnInfo connTmp = {0};
+    struct RsListenInfo listenInfoTmp = {};
+    struct RsConnInfo connTmp = {};
     int ret;
 
     (void)memcpy_s(&listenInfoTmp, sizeof(struct RsListenInfo), listenInfo, sizeof(struct RsListenInfo));
@@ -577,14 +577,14 @@ STATIC int RsSocketListenBindListen(int listenFd, struct RsConnCb *connCb,
     hccp_run_info("socket bind: family %d, addr %s, port %u", conn->family, listenInfo->serverIpAddr.readAddr,
         serverPort);
     if (conn->family == AF_INET) {
-        struct sockaddr_in addr = {0};
+        struct sockaddr_in addr = {};
         addr.sin_family = conn->family;
         addr.sin_port = htons(serverPort);
         addr.sin_addr.s_addr = listenInfo->serverIpAddr.binAddr.addr.s_addr;
         hccp_info("socket bind: family %d, port %d, addr 0x%08x", addr.sin_family, addr.sin_port, addr.sin_addr.s_addr);
         ret = bind(listenFd, &addr, sizeof(addr));
     } else {
-        struct sockaddr_in6 addr = {0};
+        struct sockaddr_in6 addr = {};
         addr.sin6_family = conn->family;
         addr.sin6_port = htons(serverPort);
         addr.sin6_addr = listenInfo->serverIpAddr.binAddr.addr6;
@@ -652,7 +652,7 @@ static int RsSocketInitListen(struct SocketListenInfo *conn, uint32_t i, struct 
     ret = RsDev2conncb(chipId, connCb);
     CHK_PRT_RETURN(ret, hccp_err("get conncb from dev failed, ret:%d", ret), ret);
 
-    struct RsIpAddrInfo ipInfo = {0};
+    struct RsIpAddrInfo ipInfo = {};
     ret = RsConvertIpAddr(conn[i].family, &conn[i].localIp, &ipInfo);
     CHK_PRT_RETURN(ret, hccp_err("convert(ntop) ip failed, ret:%d", ret), ret);
 
@@ -703,7 +703,7 @@ static void RsSocketHandleListenNodeErr(uint32_t i, struct RsConnCb *connCb,
     struct RsListenInfo *listenInfo = NULL;
 
     for (j = 0; j < i; j++) {
-        struct RsIpAddrInfo ipInfo = {0};
+        struct RsIpAddrInfo ipInfo = {};
         ret = RsConvertIpAddr(conn[j].family, &conn[j].localIp, &ipInfo);
         if (ret) {
             hccp_err("convert(ntop) ip failed");
@@ -727,7 +727,7 @@ static void RsSocketHandleListenNodeErr(uint32_t i, struct RsConnCb *connCb,
 RS_ATTRI_VISI_DEF int RsSocketListenStart(struct SocketListenInfo conn[], uint32_t num)
 {
     struct RsListenInfo *listenInfo = NULL;
-    union RsSocketaddr serverAddr = {0};
+    union RsSocketaddr serverAddr = {};
     struct RsConnCb *connCb = NULL;
     socklen_t serverAddrLen = 0;
     unsigned int serverPort = 0;
@@ -810,7 +810,7 @@ RS_ATTRI_VISI_DEF int RsSocketAcceptCreditAdd(struct SocketListenInfo conn[], ui
     unsigned int creditLimit)
 {
     struct RsListenInfo *listenInfo = NULL;
-    struct RsIpAddrInfo ipInfo = {0};
+    struct RsIpAddrInfo ipInfo = {};
     struct RsConnCb *connCb = NULL;
     unsigned int tmpCreditLimit;
     uint32_t i;
@@ -875,7 +875,7 @@ RS_ATTRI_VISI_DEF int RsSocketListenStop(struct SocketListenInfo conn[], uint32_
         // degrade log level, make it consistent with inner call
         CHK_PRT_RETURN(ret != 0, hccp_warn("get conncb from dev unsuccessful(%d)!", ret), -ENODEV);
 
-        struct RsIpAddrInfo ipInfo = {0};
+        struct RsIpAddrInfo ipInfo = {};
         ret = RsConvertIpAddr(conn[i].family, &conn[i].localIp, &ipInfo);
         CHK_PRT_RETURN(ret, hccp_err("convert(ntop) ip failed, ret:%d", ret), ret);
 
@@ -956,7 +956,7 @@ out:
 
 STATIC void RsSocketClientValidSync(struct RsConnInfo *conn)
 {
-    char isvalid[RS_WLIST_VALID_FLAG_SIZE] = {0};
+    char isvalid[RS_WLIST_VALID_FLAG_SIZE] = {};
     int ret, retClose;
 
     do {
@@ -1130,7 +1130,7 @@ STATIC int RsConnectBindClient(int fd, struct RsConnInfo *conn)
     int ret;
 
     if (conn->clientIp.family == AF_INET) {
-        struct sockaddr_in clientAddr = {0};
+        struct sockaddr_in clientAddr = {};
         clientAddr.sin_family = conn->clientIp.family;
         clientAddr.sin_addr = conn->clientIp.binAddr.addr;
 
@@ -1138,7 +1138,7 @@ STATIC int RsConnectBindClient(int fd, struct RsConnInfo *conn)
             clientAddr.sin_family, clientAddr.sin_port, clientAddr.sin_addr.s_addr);
         ret = bind(fd, &clientAddr, sizeof(clientAddr));
     } else {
-        struct sockaddr_in6 clientAddr = {0};
+        struct sockaddr_in6 clientAddr = {};
         clientAddr.sin6_family = conn->clientIp.family;
         clientAddr.sin6_addr = conn->clientIp.binAddr.addr6;
         clientAddr.sin6_scope_id = (uint32_t)conn->scopeId;
@@ -1156,7 +1156,7 @@ STATIC int RsConnectBindClient(int fd, struct RsConnInfo *conn)
         hccp_err("client bind failed! IP:%s, sock:%d, ret:%d, error:%d", conn->clientIp.readAddr, fd, ret, errNo);
         return -errNo;
     }
-    union RsSocketaddr clientAddr = { 0 };
+    union RsSocketaddr clientAddr = {};
     socklen_t clientAddrLen =
         (conn->clientIp.family == AF_INET) ? sizeof(struct sockaddr_in) : sizeof(struct sockaddr_in6);
     getsockname(fd, (struct sockaddr *)&clientAddr, &clientAddrLen);
@@ -1565,7 +1565,7 @@ RS_ATTRI_VISI_DEF int RsSocketBatchClose(int disuseLinger, struct RsSocketCloseI
 RS_ATTRI_VISI_DEF int RsSocketBatchAbort(struct SocketConnectInfo conn[], uint32_t num)
 {
     struct RsConnInfo *connInfo = NULL;
-    struct linger soLinger = { 0 };
+    struct linger soLinger = {};
     int retVal = 0;
     unsigned int i;
     int ret;
@@ -1764,7 +1764,7 @@ STATIC int RsGetVnicFlag(uint32_t role, uint32_t *localIp, uint32_t *remoteIp)
 RS_ATTRI_VISI_DEF int RsGetSockets(uint32_t role, struct SocketFdData conn[], uint32_t num)
 {
     struct RsListHead *listHead = NULL;
-    struct RsVnicInfo vnicInfo = {0};
+    struct RsVnicInfo vnicInfo = {};
     struct RsConnCb *connCb = NULL;
     unsigned int chipId;
     uint32_t j;
@@ -1940,7 +1940,7 @@ RS_ATTRI_VISI_DEF int RsSocketGetServerSocketErrInfo(struct SocketListenInfo con
     struct ServerSocketErrInfo err[], unsigned int num)
 {
     struct RsListenInfo *listenInfo = NULL;
-    struct RsIpAddrInfo ipInfo = {0};
+    struct RsIpAddrInfo ipInfo = {};
     struct RsConnCb *connCb = NULL;
     unsigned int i, serverPort;
     int ret;

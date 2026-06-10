@@ -32,7 +32,7 @@ STATIC int HccpAddToCgroup(void)
     int ret;
     pid_t hccpPid;
     SighandlerT oldHandler;
-    char cmd[HCCP_CMD_MAX_LEN] = {0};
+    char cmd[HCCP_CMD_MAX_LEN] = {};
 
     hccpPid = getpid();
     CHK_PRT_RETURN(hccpPid < 0, hccp_err("getpid error[%d]", hccpPid), -EINVAL);
@@ -73,7 +73,7 @@ STATIC int HccpSetLogInfo(struct HccpInitParam *param)
     int enableEvent = param->logLevel / HUNDREDS_DIGIT;
     int level = param->logLevel % HUNDREDS_DIGIT;
 #ifndef CONFIG_HCCP_LLT
-    LogAttr logattr = {0};
+    LogAttr logattr = {};
 
     logattr.type = APPLICATION;
     logattr.pid = param->pid;
@@ -95,7 +95,7 @@ int main(int argc, char *argv[])
 int llt_main(int argc, char *argv[])
 #endif
 {
-    struct HccpInitParam param = {0};
+    struct HccpInitParam param = {};
     enum ProductType productType;
     struct timeval start, end;
     float timeCost = 0.0;

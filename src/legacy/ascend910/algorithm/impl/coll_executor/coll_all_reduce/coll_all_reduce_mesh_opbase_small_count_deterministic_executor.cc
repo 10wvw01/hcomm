@@ -157,7 +157,7 @@ HcclResult CollAllReduceMeshOpbaseSmallCountDeterministicExecutor::KernelRun(con
         HCCL_INFO("allreduce small count deterministic: using doubling algo intra-server.");
     } else {
         HcomCollOpInfo opInfo = {
-            "", execMem.inputPtr, execMem.inputMem.ptr(), execMem.count, param.DataDes.dataType, param.root, param.reduceType};
+            "", execMem.inputPtr, execMem.inputMem.ptr(), execMem.count, param.DataDes.dataType, param.root, param.reduceType, 0};
         CHK_RET(RunReduceBcastSingleLevel(param, opInfo, reduceAttr, execMem, level0CommInfo));
         HCCL_INFO("allreduce small count deterministic: using reduce bcast algo intra-server.");
     }

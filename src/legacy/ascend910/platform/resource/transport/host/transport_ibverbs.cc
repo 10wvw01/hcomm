@@ -88,7 +88,7 @@ HcclResult TransportIbverbs::DeInit()
 
 HcclResult TransportIbverbs::DeRegOneMR(QpHandle& qpHandle, MemMsg& memMsg)
 {
-    struct MrInfoT mrInfo = {nullptr};
+    struct MrInfoT mrInfo = {};
     mrInfo.addr = memMsg.addr;
     HcclResult ret = HrtRaMrDereg(qpHandle, &mrInfo);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
@@ -1004,7 +1004,7 @@ HcclResult TransportIbverbs::TxAsync(UserMemType dstMemType, u64 dstOffset,
 {
     std::vector<WqeInfo> wqeInfoVec;
     wqeInfoVec.reserve(WQE_RESERVE_LENGTH);
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     HCCL_DEBUG("TX src[%p] len[%llu] dstOffset[%llu]", src, len, dstOffset);
 
     if (src != nullptr) {
@@ -1020,7 +1020,7 @@ HcclResult TransportIbverbs::TxWithReduce(UserMemType dstMemType, u64 dstOffset,
 {
     std::vector<WqeInfo> wqeInfoVec;
     wqeInfoVec.reserve(WQE_RESERVE_LENGTH);
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     aux.dataType = RDMA_REDUCE_DATA_TYPE_TABLE[datatype];
     aux.reduceType = RDMA_REDUCE_OP_TYPE_TABLE[redOp];
     if (aux.dataType == static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID) ||
@@ -1042,7 +1042,7 @@ HcclResult TransportIbverbs::TxWithReduce(const std::vector<TxMemoryInfo> &txWit
 {
     std::vector<WqeInfo> wqeInfoVec;
     wqeInfoVec.reserve(WQE_RESERVE_LENGTH);
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     aux.dataType = RDMA_REDUCE_DATA_TYPE_TABLE[datatype];
     aux.reduceType = RDMA_REDUCE_OP_TYPE_TABLE[redOp];
     if (aux.dataType == static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID) ||
@@ -1218,7 +1218,7 @@ HcclResult TransportIbverbs::TxSendDataAndNotifyWithSingleQP(
         wqeInfoVec.back().wqeData.aux.notifyOffset = offset;
     } else {
         // 发送data notify同步信息
-        struct WrAuxInfo aux = {0};
+        struct WrAuxInfo aux = {};
         void *remoteNotifyaddr = remoteDataNotifyMsg_.addr;
         CHK_RET(AddWqeList(remoteNotifyaddr, notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_,
             WqeType::WQE_TYPE_DATA_NOTIFY, aux, wqeInfoVec));
@@ -1308,7 +1308,7 @@ HcclResult TransportIbverbs::TxSendDataAndNotifyWithMultiQP(std::vector<WqeInfo>
     }
     // 给每个QP最后增加一个属于该QP的DataNotify
     for (u32 qpIndex = 0; qpIndex < actualMultiQpNum; qpIndex++) {
-        struct WrAuxInfo aux = {0};
+        struct WrAuxInfo aux = {};
         void *remoteNotifyaddr = multiQpDataNotifyRemoteMemMsg_[qpIndex].addr;
         CHK_RET(AddWqeList(remoteNotifyaddr, notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_,
             WqeType::WQE_TYPE_DATA_NOTIFY, aux, multiQpWqeInfoVct[qpIndex]));
@@ -1324,7 +1324,7 @@ HcclResult TransportIbverbs::TxAsync(std::vector<TxMemoryInfo>& txMems, Stream &
 {
     std::vector<WqeInfo> wqeInfoVec;
     wqeInfoVec.reserve(WQE_RESERVE_LENGTH);
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
 
     for (auto& mem : txMems) {
         HCCL_DEBUG("TX src[%p] len[%llu] dstOffset[%llu]", mem.src, mem.len, mem.dstOffset);
@@ -1428,7 +1428,7 @@ HcclResult TransportIbverbs::RdmaSendAsync(std::vector<WqeInfo> &wqeInfoVec, Str
         wqelistVec.push_back(wqeInfoVec[index].wqeData);
     }
 
-    struct SendWr wr = {nullptr};
+    struct SendWr wr = {};
     wr.bufNum = 1;
     wr.op = 0;
     wr.sendFlag = fence_ ? (RA_SEND_SIGNALED | RA_SEND_FENCE) : RA_SEND_SIGNALED;
@@ -1497,8 +1497,8 @@ HcclResult TransportIbverbs::RdmaSendAsyncHostNIC(std::vector<WqeInfo> &wqeInfoV
     for (u32 index = 0; index < wqeInfoVec.size(); index++) {
         wqelistVec.push_back(wqeInfoVec[index].wqeData);
     }
-    struct SendWrRsp opRsp = {0};
-    struct SendWrlistDataExt wr = {0};
+    struct SendWrRsp opRsp = {};
+    struct SendWrlistDataExt wr = {};
     for (u32 i = 0; i < wqeInfoVec.size(); i++) {
         wr.memList.addr = wqelistVec[i].memList.addr;
         wr.memList.len = wqelistVec[i].memList.len;
@@ -1527,7 +1527,7 @@ HcclResult TransportIbverbs::RdmaSendAsync(struct SendWr &wr, Stream &stream, Wq
 {
     (void)notifyId;
     HcclResult ret;
-    struct SendWrRsp opRsp = {0};
+    struct SendWrRsp opRsp = {};
     if (!IsTemplateMode()) {
         currentQP_ = 0;
     } else {
@@ -1585,7 +1585,7 @@ HcclResult TransportIbverbs::RdmaSendAsyncHostNIC(struct SendWrlistDataExt &wr, 
     u64 notifyOffset)
 {
     HcclResult ret;
-    struct SendWrRsp opRsp = {0};
+    struct SendWrRsp opRsp = {};
     if (wqeType == WqeType::WQE_TYPE_DATA) {
             ret = dispatcher_->HostNicRdmaSend(combineQpHandles_[0].qpHandle, wr,
                 opRsp, stream, machinePara_.remoteWorldRank);
@@ -1634,8 +1634,8 @@ HcclResult TransportIbverbs::TxSendWqe(void *dstMemPtr, const void *srcMemPtr, u
                                        Stream &stream, WqeType wqeType)
 {
     if (machinePara_.nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE && !useAtomicWrite_) {
-        struct SgList list = {0};
-        struct SendWr wr = {nullptr};
+        struct SgList list = {};
+        struct SendWr wr = {};
         // 构造wr信息
         list.addr = static_cast<u64>(reinterpret_cast<uintptr_t>(srcMemPtr));
         list.len = srcMemSize;
@@ -1655,13 +1655,13 @@ HcclResult TransportIbverbs::TxSendWqe(void *dstMemPtr, const void *srcMemPtr, u
         // RDMA异步发送
         CHK_RET(RdmaSendAsync(wr, stream, wqeType, wqeDataOffset, notifyId));
     } else if (machinePara_.nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE && useAtomicWrite_) {
-        struct WrAuxInfo aux = {0};
+        struct WrAuxInfo aux = {};
         std::vector<WqeInfo> wqeInfoVec;
         CHK_RET(AddWqeList(dstMemPtr, srcMemPtr, srcMemSize, wqeType, aux, wqeInfoVec));
         CHK_RET(RdmaSendAsync(wqeInfoVec, stream, false));
         HCCL_DEBUG("TxSendWqe useAtomicWrite[%d]", useAtomicWrite_);
     } else {
-        struct SendWrlistDataExt wr = {0};
+        struct SendWrlistDataExt wr = {};
         // 构造wr信息
         wr.memList.addr = static_cast<u64>(reinterpret_cast<uintptr_t>(srcMemPtr));
         wr.memList.len = srcMemSize;
@@ -1686,8 +1686,8 @@ HcclResult TransportIbverbs::TxSendNotifyWqe(MemMsg& memMsg, const void *srcMemP
                                        Stream &stream)
 {
     if (machinePara_.nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE && !useAtomicWrite_) {
-        struct SgList list = {0};
-        struct SendWr wr = {nullptr};
+        struct SgList list = {};
+        struct SendWr wr = {};
         // 构造wr信息
         list.addr = static_cast<u64>(reinterpret_cast<uintptr_t>(srcMemPtr));
         list.len = srcMemSize;
@@ -1701,13 +1701,13 @@ HcclResult TransportIbverbs::TxSendNotifyWqe(MemMsg& memMsg, const void *srcMemP
         // RDMA异步发送
         CHK_RET(RdmaSendAsync(wr, stream, WqeType::WQE_TYPE_ACK_NOTIFY, memMsg.offset, memMsg.notifyId));
     } else if (machinePara_.nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE && useAtomicWrite_) {
-        struct WrAuxInfo aux = {0};
+        struct WrAuxInfo aux = {};
         std::vector<WqeInfo> wqeInfoVec;
         CHK_RET(AddWqeList(memMsg.addr, srcMemPtr, srcMemSize, WqeType::WQE_TYPE_ACK_NOTIFY, aux, wqeInfoVec));
         CHK_RET(RdmaSendAsync(wqeInfoVec, stream, false));
         HCCL_DEBUG("TxSendNotifyWqe useAtomicWrite[%d]", useAtomicWrite_);
     } else {
-        struct SendWrlistDataExt wr = {0};
+        struct SendWrlistDataExt wr = {};
         // 构造wr信息
         wr.memList.addr = static_cast<u64>(reinterpret_cast<uintptr_t>(srcMemPtr));
         wr.memList.len = srcMemSize;
@@ -1847,7 +1847,7 @@ HcclResult TransportIbverbs::CreateNotifyBuffer(std::shared_ptr<LocalIpcNotify> 
     HcclRtNotify notify = nullptr;
 
     /* 获取notify寄存器虚拟基地址、大小, 物理地址回传值为空 */
-    struct MrInfoT mrInfo = {nullptr};
+    struct MrInfoT mrInfo = {};
     if (machinePara_.isAicpuModeEn || (machinePara_.nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE &&
         machinePara_.deviceType != localDeviceType) || isHybridMode_) {
         CHK_RET(HrtRaGetNotifyMrInfo(machinePara_.localDeviceId, nicRdmaHandle_, &mrInfo));
@@ -1952,7 +1952,7 @@ HcclResult TransportIbverbs::RegUserMem(MemType memType, u8*& exchangeDataPtr, u
             return HCCL_E_NOT_SUPPORT;
         }
     }
-    struct MrInfoT mrInfo = {nullptr};
+    struct MrInfoT mrInfo = {};
     mrInfo.addr = memPtr;
     mrInfo.size = memSize;
     mrInfo.access = access_;
@@ -1988,7 +1988,7 @@ HcclResult TransportIbverbs::RegUserMem(MemType memType, u8*& exchangeDataPtr, u
 HcclResult TransportIbverbs::RegCustomUserMemWithMsg(void *addr, u64 size, 
     MemMsg &memMsg, u8 *&exchangeDataPtr, u64 &exchangeDataBlankSize)
 {
-    struct MrInfoT mrInfo = {nullptr};
+    struct MrInfoT mrInfo = {};
     mrInfo.addr = addr;
     mrInfo.size = size;
     mrInfo.access = access_;
@@ -2181,7 +2181,7 @@ HcclResult TransportIbverbs::CreateNotifyValueBuffer()
     }
     lock.unlock();
 
-    struct MrInfoT mrInfo = {nullptr};
+    struct MrInfoT mrInfo = {};
     mrInfo.addr = notifyValueMem_[machinePara_.deviceLogicId].ptr();
     mrInfo.size = notifySize_;
     mrInfo.access = access_;
@@ -2240,7 +2240,7 @@ HcclResult TransportIbverbs::RxPrepare(Stream &stream)
 HcclResult TransportIbverbs::TxData(UserMemType dstMemType, u64 dstOffset, const void *src, u64 len, Stream &stream)
 {
     std::vector<WqeInfo> wqeInfoVec;
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     HCCL_DEBUG("TX src[%p] len[%llu] dstOffset[%llu]", src, len, dstOffset);
 
     if (src != nullptr) {
@@ -2607,14 +2607,14 @@ HcclResult TransportIbverbs::WriteCommon(const void *remoteAddr, const void *loc
 HcclResult TransportIbverbs::WriteAsync(
     struct Transport::Buffer &remoteBuf, struct Transport::Buffer &localBuf, Stream &stream)
 {
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     return WriteCommon(remoteBuf.addr, localBuf.addr, remoteBuf.size, stream, WqeType::WQE_TYPE_DATA, aux);
 }
 
 HcclResult TransportIbverbs::WriteReduceAsync(struct Transport::Buffer &remoteBuf, struct Transport::Buffer &localBuf,
     const HcclDataType datatype, HcclReduceOp redOp, Stream &stream)
 {
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     aux.dataType = RDMA_REDUCE_DATA_TYPE_TABLE[datatype];
     aux.reduceType = RDMA_REDUCE_OP_TYPE_TABLE[redOp];
     if (aux.dataType == static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID) ||
@@ -2639,7 +2639,7 @@ HcclResult TransportIbverbs::WriteSync(
 HcclResult TransportIbverbs::ReadAsync(
     struct Transport::Buffer &localBuf, struct Transport::Buffer &remoteBuf, Stream &stream)
 {
-    struct WrAuxInfo aux = {0};
+    struct WrAuxInfo aux = {};
     return WriteCommon(remoteBuf.addr, localBuf.addr, remoteBuf.size, stream, WqeType::WQE_TYPE_READ_DATA, aux);
 }
 
