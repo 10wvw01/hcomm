@@ -32,7 +32,7 @@ BifrostCncoiSuber* BifrostCncoiSuberInit(BifrostCncoiSuberInitArg *arg)
     }
     (void)memset_s(bifrostCncoiSuber, len, 0, len);
     bifrostCncoiSuber->argInit = *arg;
-    BkfSuberInitArg initArg = {0};
+    BkfSuberInitArg initArg = {};
     initArg.name = arg->name;
     initArg.idlVersionMajor = arg->idlVersionMajor;
     initArg.idlVersionMinor = arg->idlVersionMinor;

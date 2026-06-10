@@ -56,7 +56,7 @@ struct InitInfo {
     s32 protocolType = 0; // 0:ROCE; 1:TCP
     u32 role = 0;
     u32 signal = 0;
-    u8 checkFrame[HETEROG_MAX_FRAME_LEN] = {0};
+    u8 checkFrame[HETEROG_MAX_FRAME_LEN] = {};
     std::vector<SocketInfoT> socketInfo;
     std::vector<SocketConnectInfoT> socketConnInfo;
 };

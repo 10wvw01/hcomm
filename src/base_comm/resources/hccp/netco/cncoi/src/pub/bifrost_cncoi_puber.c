@@ -25,7 +25,7 @@ BifrostCncoiPuber* BifrostCncoiPuberInit(BifrostCncoiPuberInitArg *arg)
 {
     BifrostCncoiPuber *bifrostCncoiPuber = VOS_NULL;
     uint32_t len;
-    BkfPuberInitArg puberArg = { 0 };
+    BkfPuberInitArg puberArg = {};
     if (arg == VOS_NULL) {
         goto error;
     }

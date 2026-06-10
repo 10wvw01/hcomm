@@ -21,7 +21,7 @@
 HCCP_ATTRI_VISI_DEF int RaSendNormalWrlist(void *qpHandle, struct WrInfo wr[], struct SendWrRsp opRsp[],
     unsigned int sendNum, unsigned int *completeNum)
 {
-    struct WrlistSendCompleteNum wrlistNum = { 0 };
+    struct WrlistSendCompleteNum wrlistNum = {};
     struct RaQpHandle *raQpHandle = NULL;
     unsigned int i;
     int ret;

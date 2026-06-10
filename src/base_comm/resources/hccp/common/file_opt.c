@@ -42,7 +42,7 @@ int ReadFileToBuf(const char *path, char *content, unsigned int *contentLen)
     long tempLen;
     int ret, retVal;
     FILE *readFile = NULL;
-    char realConfPath[PATH_MAX + 1] = {0};//lint !e813
+    char realConfPath[PATH_MAX + 1] = {};//lint !e813
 
     ret = ReadFileToBufCheckParam(path, content, contentLen);
     if (ret) {
@@ -180,7 +180,7 @@ void RemoveFile(const char *file)
 int CheckFilePath(const char *path, mode_t mode)
 {
     int ret;
-    char realConfPath[PATH_MAX + 1] = {0};//lint !e813
+    char realConfPath[PATH_MAX + 1] = {};//lint !e813
 
     if (path == NULL) {
         roce_err("path is NULL");
@@ -343,7 +343,7 @@ out:
 
 STATIC int CfgInnerReadConf(const char *confPath, const char *confName, char *confValue, unsigned int len)
 {
-    char realConfPath[PATH_MAX + 1] = {0};//lint !e813
+    char realConfPath[PATH_MAX + 1] = {};//lint !e813
     int ret, retVal;
     FILE *fp = NULL;
 
@@ -384,7 +384,7 @@ out:
 
 int FileReadCfg(const char *filePath, int devId, const char *confName, char *confValue, unsigned int len)
 {
-    char conf[CONLINE_LEN] = {0};
+    char conf[CONLINE_LEN] = {};
     int ret;
 
     FILE_CHECK_PTR_VALID_RETURN_VAL(filePath, -EINVAL);

@@ -107,7 +107,7 @@ STATIC uint32_t NetCoDispOutProcCmdDo(NetCo *co, NetCoDispOutCmd *cmd)
     BKF_LOG_DEBUG(BKF_LOG_HND, "call ==> [%s]\n", callFuncName);
 
     char outStrBuf[NET_CO_DISP_OUT_STR_BUF_LEN_MAX];
-    BkfDispProcCtx ctx = { 0 };
+    BkfDispProcCtx ctx = {};
     for (; ;) {
         outStrBuf[0] = '\0';
         uint32_t dispRet = BkfDispProc(co->disp, cmd->cmdStrToken, cmd->cmdStrTokenCnt,
@@ -135,7 +135,7 @@ void NetCoDispOutCmdFunc(NetCo *co, char *cmdStr)
         return;
     }
 
-    NetCoDispOutCmd cmd = { 0 };
+    NetCoDispOutCmd cmd = {};
     uint32_t ret = NetCoDispOutProcCmdParse(co, cmdStr, &cmd);
     if (ret != BKF_OK) {
         BKF_LOG_ERROR(BKF_LOG_HND, "ret(%u)\n", ret);

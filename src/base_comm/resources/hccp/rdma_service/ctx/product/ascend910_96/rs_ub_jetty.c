@@ -29,8 +29,8 @@
 
 void RsUbCtxExtJettyDelete(struct RsCtxJettyCb *jettyCb)
 {
-    urma_user_ctl_out_t out = {0};
-    urma_user_ctl_in_t in = {0};
+    urma_user_ctl_out_t out = {};
+    urma_user_ctl_in_t in = {};
     unsigned int devIndex;
     int outBuff = 0;
     int ret;
@@ -54,10 +54,10 @@ void RsUbCtxExtJettyDelete(struct RsCtxJettyCb *jettyCb)
 
 void RsUbCtxExtJettyCreate(struct RsCtxJettyCb *jettyCb, urma_jetty_cfg_t *jettyCfg)
 {
-    struct udma_u_jetty_cfg_ex jettyExCfg = {0};
-    struct udma_u_jetty_info jettyInfo = {0};
-    urma_user_ctl_out_t out = {0};
-    urma_user_ctl_in_t in = {0};
+    struct udma_u_jetty_cfg_ex jettyExCfg = {};
+    struct udma_u_jetty_info jettyInfo = {};
+    urma_user_ctl_out_t out = {};
+    urma_user_ctl_in_t in = {};
     int ret;
 
     jettyExCfg.base_cfg = *jettyCfg;

@@ -488,7 +488,7 @@ HcclResult ReduceScatterRing::GetNslbAdjInfo(const u32 rank, const u32 rankSize,
     if (nslbAdjInfo.nsAdjInfo.size() > 0) {
         nslbAdjInfo.nsAdjInfo[0].dstLocalRankId = (rank + 1) % rankSize;
     } else {
-        NslbDpAdjInfo adjInfoStep = {0};
+        NslbDpAdjInfo adjInfoStep = {};
         nslbAdjInfo.dstRankNum = 1;
         adjInfoStep.dstLocalRankId = nslbNext->GetRemoteRank();
         adjInfoStep.phaseId = 1;

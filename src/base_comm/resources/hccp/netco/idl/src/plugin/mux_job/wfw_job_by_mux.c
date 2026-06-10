@@ -538,7 +538,7 @@ STATIC void WfwJobxSchedOneJobType(WfwJobxMng *jobxMng, BkfJobxType *jobxType, B
 STATIC void WfwJobxSched(WfwJobxMng *jobxMng)
 {
     BkfJobxType *jobxType = VOS_NULL;
-    BkfJobxSchedCtx ctx = { 0 };
+    BkfJobxSchedCtx ctx = {};
     if (jobxMng == VOS_NULL) {
         return;
     }

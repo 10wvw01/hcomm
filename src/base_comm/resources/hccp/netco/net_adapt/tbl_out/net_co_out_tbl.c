@@ -629,7 +629,7 @@ STATIC int32_t NetCoOutOnCommInfoTupleUpdCode(NetCo *co, SimpoBuilderT *builder,
     } else {
         (void)BifrostCncoiComminfoEntrySendRankInfoStart(builder);
         for (i = 0; i < val->packetNum; i++) {
-            BifrostCncoiSendRankInfoT input = { 0 };
+            BifrostCncoiSendRankInfoT input = {};
             input.sendRankInfo = val->sendRankInfo[i];
             (void)BifrostCncoiComminfoEntrySendRankInfoPush(builder, &input);
         }
@@ -646,7 +646,7 @@ STATIC int32_t NetCoOutOnCommInfoTupleUpdCode(NetCo *co, SimpoBuilderT *builder,
     } else {
         (void)BifrostCncoiComminfoEntryRankInfoStart(builder);
         for (i = 0; i < val->rankNum ; i++) {
-            BifrostCncoiCommInfoRankInfoT input = { 0 };
+            BifrostCncoiCommInfoRankInfoT input = {};
             input.deviceIp = val->rankInfo[i].deviceIp;
             input.serverIp = val->rankInfo[i].serverIp;
             input.podId = val->rankInfo[i].podId;
@@ -892,7 +892,7 @@ STATIC int32_t NetCoOutOnAdjTupleUpdCode(NetCo *co, void *builder, BifrostCncoiS
     } else {
         (void)BifrostCncoiAdjacencyEntryAdjInfoStart(builder);
         for (i = 0; i < val->dstRankNum; i++) {
-            BifrostCncoiAdjInfoT input = { 0 };
+            BifrostCncoiAdjInfoT input = {};
             input.dstLocalRankId = val->adjinfo[i].dstLocalRankId;
             input.phaseId = val->adjinfo[i].phaseId;
             (void)BifrostCncoiAdjacencyEntryAdjInfoPush(builder, &input);
@@ -1015,7 +1015,7 @@ STATIC int32_t NetCoOutOnRankTupleUpdCode(NetCo *co, void *builder, BifrostCncoi
         (void)BifrostCncoiRankEntrySendRankInfoStart(builder);
 
         for (i = 0; i < val->packetNum; i++) {
-            BifrostCncoiSendRankInfoT input = { 0 };
+            BifrostCncoiSendRankInfoT input = {};
             input.sendRankInfo = val->sendRankInfo[i];
             (void)BifrostCncoiRankEntrySendRankInfoPush(builder, &input);
         }
@@ -1031,7 +1031,7 @@ STATIC int32_t NetCoOutOnRankTupleUpdCode(NetCo *co, void *builder, BifrostCncoi
     } else {
         (void)BifrostCncoiRankEntryRankInfoStart(builder);
         for (i = 0; i < val->rankNum; i++) {
-            BifrostCncoiRankInfoT input = { 0 };
+            BifrostCncoiRankInfoT input = {};
             input.deviceIp = val->rankInfo[i].deviceIp;
             input.serverIp = val->rankInfo[i].serverIp;
             (void)BifrostCncoiRankEntryRankInfoPush(builder, &input);
@@ -1260,7 +1260,7 @@ STATIC int32_t NetCoOutOnRootRankTupleUpdCode(NetCo *co, void *builder, BifrostC
         (void)BifrostCncoiRootRankEntryRootRankInfoStart(builder);
         uint32_t i;
         for (i = 0; i < val->rootRankNum; i++) {
-            BifrostCncoiRootRankInfoT input = { 0 };
+            BifrostCncoiRootRankInfoT input = {};
             input.rootRankInfo = val->rootRankInfo[i];
             (void)BifrostCncoiRootRankEntryRootRankInfoPush(builder, &input);
         }
