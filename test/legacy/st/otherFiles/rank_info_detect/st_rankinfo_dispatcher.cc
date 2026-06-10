@@ -253,7 +253,7 @@ TEST_F(RankInfoDispatherTest, St_ProcessSend_When_Send_Again_Expect_Return_TimeO
 
     // check
     workers.rankNum_ = 1;
-    EXPECT_THROW(workers.ProcessSend(), TimeoutException);
+    EXPECT_EQ(workers.ProcessSend(), HCCL_E_TIMEOUT);
 }
 
 
@@ -280,7 +280,7 @@ TEST_F(RankInfoDispatherTest, St_ProcessSend_When_EventsNum_Error_Expect_Return_
 
     // check
     workers.rankNum_ = 1;
-    EXPECT_THROW(workers.ProcessSend(), InvalidParamsException);
+    EXPECT_EQ(workers.ProcessSend(), HCCL_E_INTERNAL);
 }
 
 TEST_F(RankInfoDispatherTest, St_SendOnce_When_InputValue_Expect_NO_THROW)
@@ -330,7 +330,7 @@ TEST_F(RankInfoDispatherTest, St_SendOnce_When_Input_Error_Expect_THROW)
     fdCtx.socket = socket;
     workers.fdHandleToFdContextMap_.emplace(socket->fdHandle, fdCtx);
 
-    EXPECT_THROW(workers.SendOnce(), InvalidParamsException);
+    EXPECT_EQ(workers.SendOnce(), HCCL_E_TCP_TRANSFER);
     EXPECT_NO_THROW(workers.SendOnce());
     EXPECT_EQ(workers.sendDoneCount_, 0);
 }
@@ -403,7 +403,7 @@ TEST_F(RankInfoDispatherTest, St_PrepareResource_When_Input_Expect_THROW)
     RankInfoDetectClient client(0,1,0,socket);
     client.ConstructSingleRank(clusterInfo);
     std::string failedAgentIdList;
-    EXPECT_THROW(workers.PrepareResource(connectSockets, clusterInfo, failedAgentIdList, 0), InvalidParamsException);
+    EXPECT_EQ(workers.PrepareResource(connectSockets, clusterInfo, failedAgentIdList, 0), HCCL_E_PARA);
     EXPECT_EQ(workers.fdHandleToFdContextMap_.size(), 0);
 }
 
