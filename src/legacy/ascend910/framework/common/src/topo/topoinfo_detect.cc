@@ -72,7 +72,7 @@ HcclResult TopoInfoDetect::SendGroupLeaderPort(std::shared_ptr<HcclSocket> &conn
     return HCCL_SUCCESS;
 }
 
-void TopoInfoDetect::SetupTopoGroupLeader(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+void TopoInfoDetect::SetupTopoGroupLeader(s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx, std::shared_ptr<HcclSocket> listenSocket,
     std::shared_ptr<HcclSocket> grpLeaderToRoot, bool isMasterInfo)
 {
@@ -296,7 +296,7 @@ HcclResult TopoInfoDetect::GroupLeaderAccept(HcclRankHandle &grpLeaderInfo, vect
     std::shared_ptr<HcclSocket> grpLeaderToRoot)
 {
     rootInfo_ = grpLeaderInfo;
-    exchangeServerThreadPtr_.reset(new (nothrow) thread(&TopoInfoDetect::SetupTopoGroupLeader, std::ref(*this), devicePhysicID_,
+    exchangeServerThreadPtr_.reset(new (nothrow) thread(&TopoInfoDetect::SetupTopoGroupLeader, std::ref(*this),
         deviceLogicID_, bootstrapHostIP_, rootInfo_.port, whitelist, serverPortCtx_, listenSocket_,
         grpLeaderToRoot, false));
     CHK_SMART_PTR_NULL(exchangeServerThreadPtr_);
