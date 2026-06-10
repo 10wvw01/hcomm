@@ -263,7 +263,7 @@ HcclResult TopoInfoExchangeServer::SetupGroupLeader()
             HCCL_ERROR("[TopoInfoExchangeServer][Setup]Broadcast Rank Basic Infos failed"), error = ret);
         HCCL_INFO("cluster topo exchange server send rank basic info to all agent success.");
 
-        ret = StopSocketListen(whitelist_, hostIP_, hostPort_);
+        ret = StopSocketListen(whitelist_, hostPort_);
         CHK_PRT_BREAK(ret != HCCL_SUCCESS,
             HCCL_ERROR("[TopoInfoExchangeServer][Setup]topo exchange server stop socket listen failed."), error = ret);
     } while (0);
