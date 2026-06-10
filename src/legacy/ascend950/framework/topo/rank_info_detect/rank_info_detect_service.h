@@ -49,6 +49,10 @@ private:
     HcclResult Disconnect();
     HcclResult TearDown();
 
+    std::shared_ptr<Socket> CreateConnSocket(SocketHandle hccpHostSocketHandle, u32 hostPort, SocketStatus& status);
+    void ProcessTimeoutConnections(u32 expectedSocketNum, u32 previousRankNum, std::chrono::seconds timeout);
+    void ProcessFailedConnections(u32 expectedSocketNum, u32 previousRankNum);
+
     bool RecvRemoteAgentId(SocketAgent &connSocketAgent, std::string &agentId);
     bool RecvRemoteRankSize(SocketAgent &connSocketAgent, u32 &rankSize);
     HcclResult RecvRankInfoMsg(SocketAgent &connSocketAgent, vector<char> &rankInfoMsg);
