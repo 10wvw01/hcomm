@@ -84,7 +84,7 @@ int RaPeerNdaQpCreate(struct RaRdmaHandle *rdmaHandle, struct NdaQpInitAttr *att
 {
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     struct RaQpHandle *qpPeer = NULL;
-    struct RsQpResp qpResp = {0};
+    struct RsQpResp qpResp = {};
     int ret = 0;
 
     qpPeer = (struct RaQpHandle *)calloc(1, sizeof(struct RaQpHandle));

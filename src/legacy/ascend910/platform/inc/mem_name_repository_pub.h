@@ -24,7 +24,7 @@ namespace hccl {
 constexpr u32 HCCL_IPC_MEM_NAME_LEN = 65;
 
 using SecIpcName_t = struct tagSecIpcName {
-    u8 ipcName[HCCL_IPC_MEM_NAME_LEN] = {0};
+    u8 ipcName[HCCL_IPC_MEM_NAME_LEN] = {};
     // 析构时,自动将内存数据清零
     ~tagSecIpcName()
     {

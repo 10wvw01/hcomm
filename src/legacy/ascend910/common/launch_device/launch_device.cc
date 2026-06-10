@@ -32,7 +32,7 @@ HcclResult LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType opt
         HCCL_E_INTERNAL);
     HCCL_INFO("[LoadBinaryFromFile]realPath: %s", realPath);
 
-    aclrtBinaryLoadOptions loadOptions = {0};
+    aclrtBinaryLoadOptions loadOptions = {};
     aclrtBinaryLoadOption option;
     loadOptions.numOpt = 1;
     loadOptions.options = &option;

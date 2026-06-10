@@ -20,16 +20,16 @@
 namespace hcomm {
 
 struct PfeJettyStrategy {
-    uint32_t feId;              // FE index.
-    uint32_t pfeId;             // PFE ctx index.
-    uint32_t startTaJettyId;    // PFE assigned to CCU starting jetty index.
-    uint8_t  size;              // PFE assigned to CCU jetty num.
-    uint32_t startLocalJettyCtxId; // PFE assigned to CCU starting local jetty index.
+    uint32_t feId{0};              // FE index.
+    uint32_t pfeId{0};             // PFE ctx index.
+    uint32_t startTaJettyId{0};    // PFE assigned to CCU starting jetty index.
+    uint8_t  size{0};              // PFE assigned to CCU jetty num.
+    uint32_t startLocalJettyCtxId{0}; // PFE assigned to CCU starting local jetty index.
 };
 
 #pragma pack(push, 1)
 struct PfeCtx {
-    uint16_t startJettyId; // PFE assigned to CCU starting jetty index.
+    uint16_t startJettyId{0}; // PFE assigned to CCU starting jetty index.
     /********2 Bytes**********/
 
     uint16_t jettyNum : 7;             // PFE assigned to CCU total jetty num.
@@ -37,7 +37,7 @@ struct PfeCtx {
     uint16_t rsvBit : 2;
     /********4 Bytes**********/
 
-    uint16_t rsv[2];
+    uint16_t rsv[2]{0, 0};
     /********8 Bytes**********/
 };
 #pragma pack(pop)

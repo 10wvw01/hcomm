@@ -638,7 +638,7 @@ STATIC int QpQueryBatchParamCheck(void *qpHandle[], unsigned int *num, unsigned 
 HCCP_ATTRI_VISI_DEF int RaCtxQpQueryBatch(void *qpHandle[], struct JettyAttr attr[], unsigned int *num)
 {
     struct RaCtxQpHandle *qpHandleTmp = NULL;
-    unsigned int ids[HCCP_MAX_QP_QUERY_NUM] = {0};
+    unsigned int ids[HCCP_MAX_QP_QUERY_NUM] = {};
     unsigned int phyId, devIndex;
     int ret;
 

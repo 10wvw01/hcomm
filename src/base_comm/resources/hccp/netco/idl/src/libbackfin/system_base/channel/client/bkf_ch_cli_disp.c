@@ -91,7 +91,7 @@ void BkfChCliMngDisp(BkfChCliMng *chCliMng)
     BkfChCliType *chCliType = VOS_NULL;
 
     BkfChDispCliTypeCtx *lastCliTypeCtx = VOS_NULL;
-    BkfChDispCliTypeCtx curCliTypeCtx = { 0 };
+    BkfChDispCliTypeCtx curCliTypeCtx = {};
 
     BKF_RETURNvoid_IF(chCliMng == VOS_NULL);
 

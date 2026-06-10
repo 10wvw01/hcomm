@@ -42,14 +42,14 @@ typedef CommMem HcommMem;
 typedef HcommMemHandle MemHandle;
 
 typedef struct {
-    uint32_t sdid;
-    int32_t pid;
+    uint32_t sdid{0};
+    int32_t pid{0};
 } HcommMemGrantInfo;
 
 struct CommMemInfo {
     CommMem mem {};
     void* bufferHandle {nullptr};
-    char memTag[HCOMM_RES_TAG_MAX_LEN] = {0};
+    char memTag[HCOMM_RES_TAG_MAX_LEN] = {};
 };
 
 /**

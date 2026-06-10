@@ -245,7 +245,7 @@ HcclResult GlobalNetDevMgr::UnRefNetDevCtx(NicType nicType, const HcclIpAddress 
 
 HcclResult GlobalNetDevMgr::ServerInit(u32 port)
 {
-    HcclIpAddress localIp{0};
+    HcclIpAddress localIp{};
     CHK_RET(HcclNetDevGetLocalIp(netDevCtx_, localIp));
     HCCL_INFO("[GlobalNetDevMgr][ServerInit]ip[%s] port[%u]", localIp.GetReadableAddress(), port);
     PortInfo portInfo(localIp, port);
@@ -275,7 +275,7 @@ HcclResult GlobalNetDevMgr::ServerInit(u32 port)
 
 HcclResult GlobalNetDevMgr::ServerDeInit(u32 port)
 {
-    HcclIpAddress localIp{0};
+    HcclIpAddress localIp{};
     CHK_RET(HcclNetDevGetLocalIp(netDevCtx_, localIp));
     CHK_RET(ServerDeInit(localIp, port));
 
