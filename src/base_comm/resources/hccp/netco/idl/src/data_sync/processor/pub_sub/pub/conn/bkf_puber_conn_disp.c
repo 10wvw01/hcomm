@@ -86,8 +86,8 @@ void BkfPuberConnDispConnAndSess(BkfPuberConnMng *connMng)
     BkfDisp *disp = connMng->argInit->disp;
     BkfPuberConn *conn = VOS_NULL;
     BOOL isNewConn = VOS_FALSE;
-    BkfDispTempCtx lastSessCtx = {{0}};
-    BkfPuberConnDispConnCtx curConnCtx = { 0 };
+    BkfDispTempCtx lastSessCtx = {{}};
+    BkfPuberConnDispConnCtx curConnCtx = {};
     BkfPuberConnDispConnCtx *lastConnCtx = BkfPuberConnDispGetConnAndCtx(connMng, &conn, &isNewConn, &lastSessCtx);
     if (lastConnCtx == VOS_NULL) {
         BkfPuberConnDispSummary(connMng, disp);
@@ -139,7 +139,7 @@ STATIC void BkfPuberConnDispOneConnFsm(BkfPuberConn *conn, BkfPuberConnDispConnC
 void BkfPuberConnDispConnFsm(BkfPuberConnMng *connMng)
 {
     BkfDisp *disp = connMng->argInit->disp;
-    BkfPuberConnDispConnCtx curConnCtx = { 0 };
+    BkfPuberConnDispConnCtx curConnCtx = {};
     BkfPuberConn *conn = VOS_NULL;
 
     BkfPuberConnDispConnCtx *lastConnCtx = BKF_DISP_GET_LAST_CTX(disp, VOS_NULL);
@@ -184,8 +184,8 @@ void BkfPuberConnDispSessFsm(BkfPuberConnMng *connMng)
     BkfDisp *disp = connMng->argInit->disp;
     BkfPuberConn *conn = VOS_NULL;
     BOOL isNewConn = VOS_FALSE;
-    BkfDispTempCtx lastSessCtx = {{0}};
-    BkfPuberConnDispConnCtx curConnCtx = { 0 };
+    BkfDispTempCtx lastSessCtx = {{}};
+    BkfPuberConnDispConnCtx curConnCtx = {};
     BkfPuberConnDispConnCtx *lastConnCtx = BkfPuberConnDispGetConnAndCtx(connMng, &conn, &isNewConn, &lastSessCtx);
     if (lastConnCtx != VOS_NULL) {
         curConnCtx = *lastConnCtx;

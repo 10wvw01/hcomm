@@ -253,7 +253,7 @@ HcclResult AicpuTsHccsChannel::EnableMemAccess()
     s32 pid = SalGetPid();
     // switch first
     HcommMemGrantInfo localGrantInfo = {localEp_.loc.device.superDevId, pid};
-    HcommMemGrantInfo remoteGrantInfo = {0};
+    HcommMemGrantInfo remoteGrantInfo = {};
     if (isSocketServer_) {
         CHK_RET(socket_->Recv(&remoteGrantInfo, sizeof(HcommMemGrantInfo)));
         CHK_RET(socket_->Send(&localGrantInfo, sizeof(HcommMemGrantInfo)));

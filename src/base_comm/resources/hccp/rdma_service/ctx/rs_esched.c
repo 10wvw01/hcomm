@@ -20,7 +20,7 @@
 #include "rs_ccu.h"
 #include "rs_esched.h"
 
-struct RsEschedInfo gRsEschedInfo = {0};
+struct RsEschedInfo gRsEschedInfo = {};
 
 STATIC void RsEschedJettyDestroy(struct rs_cb *rscb, TsUbTaskReportT *taskInfo)
 {
@@ -142,7 +142,7 @@ STATIC int RsEschedProcessEvent(struct rs_cb *rscb, struct event_info *eventData
 
 STATIC void RsEschedAckEvent(struct rs_cb *rscb, struct event_info *eventData)
 {
-    struct event_summary ackEvent = {0};
+    struct event_summary ackEvent = {};
     int ret = 0;
 
     ackEvent.pid = eventData->comm.pid;
@@ -163,7 +163,7 @@ STATIC void RsEschedAckEvent(struct rs_cb *rscb, struct event_info *eventData)
 
 STATIC void RsEschedHandleEvent(struct rs_cb *rscb)
 {
-    struct event_info event = {0};
+    struct event_info event = {};
     int ret;
 
     ret = DlHalEschedWaitEvent(rscb->logicId, ESCHED_GRP_TS_HCCP, ESCHED_THREAD_ID_TS_HCCP, 0, &event);

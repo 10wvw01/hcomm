@@ -83,9 +83,9 @@ STATIC int RsUbCreateCtx(urma_device_t *urmaDev, unsigned int eidIndex, urma_con
 int RsUbGetUeInfo(urma_context_t *urmaCtx, struct DevBaseAttr *devAttr)
 {
 #ifdef CUSTOM_INTERFACE
-    struct udma_u_ue_info ueInfo = {0};
-    urma_user_ctl_out_t out = {0};
-    urma_user_ctl_in_t in = {0};
+    struct udma_u_ue_info ueInfo = {};
+    urma_user_ctl_out_t out = {};
+    urma_user_ctl_in_t in = {};
     int ret;
 
     in.opcode = UDMA_U_USER_CTL_QUERY_UE_INFO;
@@ -108,7 +108,7 @@ int RsUbGetUeInfo(urma_context_t *urmaCtx, struct DevBaseAttr *devAttr)
 STATIC int RsUbFillDevEidInfoList(struct HccpDevEidInfo *totalList, unsigned int index, urma_device_t *device,
     urma_eid_info_t *eidInfo)
 {
-    struct DevBaseAttr devAttr = {0};
+    struct DevBaseAttr devAttr = {};
     urma_context_t *urmaCtx = NULL;
     int ret = 0;
 
@@ -143,7 +143,7 @@ STATIC int RsUbFillInfoByEidList(urma_device_t *currDev, unsigned int *index, st
     unsigned int totalNum)
 {
     urma_eid_info_t *eidList = NULL;
-    urma_device_attr_t attr = {0};
+    urma_device_attr_t attr = {};
     unsigned int eidNum = 0;
     unsigned int j;
     int ret = 0;
@@ -255,7 +255,7 @@ int RsUbGetDevCb(struct rs_cb *rscb, unsigned int devIndex, struct RsUbDevCb **d
 
 STATIC int RsUbGetDevAttr(struct RsUbDevCb *devCb, struct DevBaseAttr *devAttr, unsigned int *devIndex)
 {
-    urma_device_attr_t attr = {0};
+    urma_device_attr_t attr = {};
     int ret;
     int i;
 
@@ -405,9 +405,9 @@ ub_api_deinit:
 
 int RsUbGetEidByIp(struct RsUbDevCb *devCb, struct IpInfo ip[], union HccpEid eid[], unsigned int *num)
 {
-    urma_net_addr_t netAddr = {0};
+    urma_net_addr_t netAddr = {};
     unsigned int ipNum = *num;
-    urma_eid_t urmaEid = {0};
+    urma_eid_t urmaEid = {};
     unsigned int i;
     int ret = 0;
 
@@ -750,7 +750,7 @@ STATIC int RsUbDestroyJettyCbBatch(struct JettyDestroyBatchInfo *batchInfo, unsi
 
 STATIC void RsUbDestroyJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *jettyList)
 {
-    struct JettyDestroyBatchInfo batchInfo = {0};
+    struct JettyDestroyBatchInfo batchInfo = {};
     struct RsCtxJettyCb *jettyCurr = NULL;
     struct RsCtxJettyCb *jettyNext = NULL;
     unsigned int num = 0, i = 0;
@@ -1153,7 +1153,7 @@ STATIC int RsUbQuerySegCb(struct RsUbDevCb *devCb, uint64_t addr, struct RsSegCb
 STATIC int RsUbInitSegCb(struct MemRegAttrT *memAttr, struct RsUbDevCb *devCb, struct RsSegCb *segCb)
 {
     struct RsTokenIdCb *tokenIdCb = NULL;
-    urma_seg_cfg_t segCfg = {0};
+    urma_seg_cfg_t segCfg = {};
     int ret = 0;
 
     segCfg.flag.value = memAttr->ub.flags.value;
@@ -1274,8 +1274,8 @@ int RsUbCtxRmemImport(struct RsUbDevCb *devCb, struct MemImportAttrT *memAttr,
     struct MemImportInfoT *memInfo)
 {
     struct RsSegCb *remSegCb = NULL;
-    urma_import_seg_flag_t flag = {0};
-    urma_token_t tokenValue = {0};
+    urma_import_seg_flag_t flag = {};
+    urma_token_t tokenValue = {};
     uint64_t mappingAddr = 0;
     int ret;
 
@@ -1381,7 +1381,7 @@ static inline void CcuExtCfgSetValid(unsigned int logicId, struct CtxCqAttr *att
 int RsUbCtxJfcCreate(struct RsUbDevCb *devCb, struct CtxCqAttr *attr, struct CtxCqInfo *info)
 {
     struct RsCtxJfcCb *jfcCb = NULL;
-    urma_jfc_cfg_t jfcCfg = {0};
+    urma_jfc_cfg_t jfcCfg = {};
     urma_jfc_t *outJfc = NULL;
     int ret = 0;
 
@@ -1588,8 +1588,8 @@ STATIC void RsUbCtxFillJfrCfg(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb *r
 
 int RsUbCtxRegJettyDb(struct RsCtxJettyCb *jettyCb, struct udma_u_jetty_info *jettyInfo)
 {
-    struct MemRegAttrT memAttr = { 0 };
-    struct MemRegInfoT memInfo = { 0 };
+    struct MemRegAttrT memAttr = {};
+    struct MemRegInfoT memInfo = {};
     int ret;
 
     // register dwqe_addr with page size 4096, return db_addr to use, specify ub to alloc token id
@@ -1617,10 +1617,10 @@ int RsUbCtxRegJettyDb(struct RsCtxJettyCb *jettyCb, struct udma_u_jetty_info *je
 
 STATIC void RsUbCtxExtJettyCreateTaCache(struct RsCtxJettyCb *jettyCb, urma_jetty_cfg_t *jettyCfg)
 {
-    struct udma_u_lock_jetty_cfg jettyExCfgTa = {0};
-    struct udma_u_jetty_info jettyInfo = {0};
-    urma_user_ctl_out_t out = {0};
-    urma_user_ctl_in_t in = {0};
+    struct udma_u_lock_jetty_cfg jettyExCfgTa = {};
+    struct udma_u_jetty_info jettyInfo = {};
+    urma_user_ctl_out_t out = {};
+    urma_user_ctl_in_t in = {};
     int ret;
 
     jettyExCfgTa.base_cfg = *jettyCfg;
@@ -1654,9 +1654,9 @@ STATIC void RsUbCtxExtJettyCreateTaCache(struct RsCtxJettyCb *jettyCb, urma_jett
 STATIC int RsUbCtxDrvJettyCreate(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb *sendJfcCb,
     struct RsCtxJfcCb *recvJfcCb)
 {
-    urma_jetty_cfg_t jettyInitCfg = {0};
-    urma_jfs_cfg_t jfsCfg = {0};
-    urma_jfr_cfg_t jfrCfg = {0};
+    urma_jetty_cfg_t jettyInitCfg = {};
+    urma_jfs_cfg_t jfsCfg = {};
+    urma_jfr_cfg_t jfrCfg = {};
     int ret = 0;
 
     jettyInitCfg.id = jettyCb->jettyId;
@@ -1699,7 +1699,7 @@ STATIC int RsUbCtxDrvJettyCreate(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb
 
 STATIC int RsUbFillJettyInfo(struct RsCtxJettyCb *jettyCb, struct QpCreateInfo *jettyInfo)
 {
-    struct RsJettyKeyInfo jettyKeyInfo = {0};
+    struct RsJettyKeyInfo jettyKeyInfo = {};
     int ret;
 
     jettyKeyInfo.jettyId = jettyCb->jetty->jetty_id;
@@ -1908,7 +1908,7 @@ STATIC int RsUbCtxInitRjettyCb(struct RsUbDevCb *devCb, struct RsJettyImportAttr
 STATIC void RsUbCtxExpJettyImport(struct RsCtxRemJettyCb *rjettyCb, urma_rjetty_t *rjetty,
     urma_token_t *tokenValue)
 {
-    urma_import_jetty_ex_cfg_t expCfg = {0};
+    urma_import_jetty_ex_cfg_t expCfg = {};
 
     expCfg.tp_handle = rjettyCb->expImportCfg.tpHandle;
     expCfg.peer_tp_handle = rjettyCb->expImportCfg.peerTpHandle;
@@ -1922,8 +1922,8 @@ STATIC void RsUbCtxExpJettyImport(struct RsCtxRemJettyCb *rjettyCb, urma_rjetty_
 STATIC int RsUbCtxDrvJettyImport(struct RsCtxRemJettyCb *rjettyCb)
 {
     struct RsJettyKeyInfo *jettyKeyInfo;
-    urma_token_t tokenValue = {0};
-    urma_rjetty_t rjetty = {0};
+    urma_token_t tokenValue = {};
+    urma_rjetty_t rjetty = {};
 
     tokenValue.token = rjettyCb->tokenValue;
     jettyKeyInfo = (struct RsJettyKeyInfo *)rjettyCb->jettyKey.value;
@@ -2233,13 +2233,13 @@ STATIC int RsUbCtxBatchSendWrExt(struct RsCtxJettyCb *jettyCb, struct BatchSendW
 #define UB_DWQE_BB_SIZE 64U
     unsigned int sendNum = wrlistNum->sendNum;
     struct udma_u_jfs_wr_ex *badWr = NULL;
-    struct udma_u_post_info wrOut = {0};
-    urma_sge_t rsge[MAX_RSGE_NUM] = {0};
-    urma_sge_t lsge[MAX_SGE_NUM] = {0};
-    struct udma_u_jfs_wr_ex ubWr = {0};
-    struct udma_u_wr_ex wrIn = {0};
-    urma_user_ctl_out_t out = {0};
-    urma_user_ctl_in_t in = {0};
+    struct udma_u_post_info wrOut = {};
+    urma_sge_t rsge[MAX_RSGE_NUM] = {};
+    urma_sge_t lsge[MAX_SGE_NUM] = {};
+    struct udma_u_jfs_wr_ex ubWr = {};
+    struct udma_u_wr_ex wrIn = {};
+    urma_user_ctl_out_t out = {};
+    urma_user_ctl_in_t in = {};
     unsigned int i;
     int ret;
 
@@ -2324,9 +2324,9 @@ int RsUbCtxBatchSendWr(struct rs_cb *rsCb, struct WrlistBaseInfo *baseInfo,
 int RsUbCtxJettyUpdateCi(struct RsUbDevCb *devCb, unsigned int jettyId, uint16_t ci)
 {
     struct RsCtxJettyCb *jettyCb = NULL;
-    struct udma_u_update_ci ciData = { 0 };
-    urma_user_ctl_out_t out = { 0 };
-    urma_user_ctl_in_t in = { 0 };
+    struct udma_u_update_ci ciData = {};
+    urma_user_ctl_out_t out = {};
+    urma_user_ctl_in_t in = {};
     int ret;
 
     ret = RsUbGetJettyCb(devCb, jettyId, &jettyCb);
@@ -2373,7 +2373,7 @@ STATIC int RsUbGetJettyDestroyBatchInfo(struct RsUbDevCb *devCb, unsigned int je
 
 int RsUbCtxJettyDestroyBatch(struct RsUbDevCb *devCb, unsigned int jettyIds[], unsigned int *num)
 {
-    struct JettyDestroyBatchInfo batchInfo = {0};
+    struct JettyDestroyBatchInfo batchInfo = {};
     int ret;
 
     CHK_PRT_RETURN(*num == 0, hccp_err("num(%u) = 0, no need to destroy batch", *num), -EINVAL);
@@ -2406,8 +2406,8 @@ int RsUbCtxQueryJettyBatch(struct RsUbDevCb *devCb, unsigned int jettyIds[], str
     unsigned int *num)
 {
     struct RsCtxJettyCb *jettyCb = NULL;
-    urma_jetty_attr_t attrTmp = {0};
-    urma_jetty_cfg_t cfg = {0};
+    urma_jetty_attr_t attrTmp = {};
+    urma_jetty_cfg_t cfg = {};
     unsigned int i = 0;
     int ret = 0;
 

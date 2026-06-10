@@ -52,8 +52,8 @@
 #include "rs_ctx_inner.h"
 
 __thread struct rs_cb *gRsCb = NULL;  //lint !e17
-struct rs_cb *gRsCbList[RS_MAX_DEV_NUM] = {0};  //lint !e17
-int gInitCounter[RS_MAX_DEV_NUM] = {0};
+struct rs_cb *gRsCbList[RS_MAX_DEV_NUM] = {};  //lint !e17
+int gInitCounter[RS_MAX_DEV_NUM] = {};
 
 /* set current phyId g_rs_cb */
 void RsSetCtx(unsigned int phyId)
@@ -549,10 +549,10 @@ RS_ATTRI_VISI_DEF int RsBindHostpid(unsigned int chipId, pid_t pid)
 #ifdef CUSTOM_INTERFACE
 STATIC int RsSetRscbGrpId(struct rs_cb *rsCb, unsigned int devId)
 {
-    GrpQueryGroupIdInfo grpQueryOut = {0};
+    GrpQueryGroupIdInfo grpQueryOut = {};
     unsigned int chipId = rsCb->chipId;
-    GrpQueryGroupId grpQueryIn = {0};
-    struct MemInfo memInfo = {0};
+    GrpQueryGroupId grpQueryIn = {};
+    struct MemInfo memInfo = {};
     unsigned int outLen;
     unsigned int grpId;
     int ret;
@@ -585,7 +585,7 @@ STATIC int RsBindSibling(struct rs_cb *rsCb, int hostPid, unsigned int vfId, uns
 {
 #define QUERY_BIND_SIBLING_TIME_US 10000
 #define QUERY_BIND_SIBLING_CNT 12000
-    struct halQueryDevpidInfo pidInfo = {0};
+    struct halQueryDevpidInfo pidInfo = {};
     pid_t aicpuPid;
     int ret;
     int i;
@@ -675,7 +675,7 @@ STATIC int RsCompareIpGid(struct rdev rdevInfo, union ibv_gid *gid)
 int RsQueryGid(struct rdev rdevInfo, struct ibv_context *ibCtxTmp, uint8_t ibPort, int *gidIdx)
 {
     static const char *portStates[] = {"Nop", "Down", "Init", "Armed", "", "Active Defer"};
-    struct ibv_port_attr attr = {0};
+    struct ibv_port_attr attr = {};
     enum ibv_gid_type_sysfs type;
     union ibv_gid gidTmp;
     int ret;
@@ -712,7 +712,7 @@ int RsQueryGid(struct rdev rdevInfo, struct ibv_context *ibCtxTmp, uint8_t ibPor
 STATIC int RsGetDevRdevIndex(struct RsRdevCb *rdevCb, unsigned int *rdevIndex, int index)
 {
 #ifdef CUSTOM_INTERFACE
-    struct roce_dev_data rdevData = {0};  //lint !e565
+    struct roce_dev_data rdevData = {};  //lint !e565
     int retVal;
 
     if (RsIsCustomInterfaceSupported()) {
@@ -1082,7 +1082,7 @@ get_rs_cb_fail:
 RS_ATTRI_VISI_DEF int RsRdevInitWithBackup(struct rdev rdevInfo, struct rdev backupRdevInfo,
     unsigned int notifyType, unsigned int *rdevIndex)
 {
-    struct RsBackupInfo backupInfo = { 0 };
+    struct RsBackupInfo backupInfo = {};
 
     backupInfo.backupFlag = true;
     (void)memcpy_s(&backupInfo.rdevInfo, sizeof(struct rdev), &backupRdevInfo, sizeof(struct rdev));
@@ -1092,7 +1092,7 @@ RS_ATTRI_VISI_DEF int RsRdevInitWithBackup(struct rdev rdevInfo, struct rdev bac
 
 RS_ATTRI_VISI_DEF int RsRdevInit(struct rdev rdevInfo, unsigned int notifyType, unsigned int *rdevIndex)
 {
-    struct RsBackupInfo backupInfo = { 0 };
+    struct RsBackupInfo backupInfo = {};
 
     return RsRdevInitWithBackupInfo(rdevInfo, backupInfo, notifyType, rdevIndex);
 }
@@ -2142,7 +2142,7 @@ STATIC int RsGetLinuxVersion(struct RsLinuxVersionInfo *verInfo)
 #define LINUX_VERSION_MAX_CHAR 1024
 #define LINUX_VERSION_TYPE_NUM 3
 #define LINUX_VERSION_STR "Linux version "
-    char buffer[LINUX_VERSION_MAX_CHAR] = {0};
+    char buffer[LINUX_VERSION_MAX_CHAR] = {};
     char *versionStr;
     int retClose = 0;
     int ret = 0;
@@ -2184,7 +2184,7 @@ RS_ATTRI_VISI_DEF int RsGetSecRandom(unsigned int *value)
 #define SEC_LINUX_VERSION_MAJOR 5
 #define SEC_LINUX_VERSION_MINOR 18
 #define SEC_LINUX_VERSION_PATCH 0
-    struct RsLinuxVersionInfo verInfo = {0};
+    struct RsLinuxVersionInfo verInfo = {};
     int ret;
 
     ret = RsGetLinuxVersion(&verInfo);
@@ -2209,7 +2209,7 @@ RS_ATTRI_VISI_DEF int RsGetSecRandom(unsigned int *value)
 RS_ATTRI_VISI_DEF enum ProductType RsGetProductType(int devId)
 {
     static enum ProductType type = PRODUCT_TYPE_NO_VALUE;
-    static halChipInfo chipInfo = {0};
+    static halChipInfo chipInfo = {};
     int ret;
 
     if (type != PRODUCT_TYPE_NO_VALUE) { // Cache result after first query

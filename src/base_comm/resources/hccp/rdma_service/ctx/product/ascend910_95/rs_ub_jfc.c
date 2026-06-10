@@ -106,7 +106,7 @@ STATIC int RsSetJfcOpt(struct RsCtxJfcCb *jfcCb, struct ExtJfcAttr *jfcAttr)
 
 STATIC int RsJfcResAddrMunmap(struct RsCtxJfcCb *jfcCb, struct UdmaVaInfo *vaInfo)
 {
-    struct res_map_info_in resInfoIn = {0};
+    struct res_map_info_in resInfoIn = {};
     int ret = 0;
 
     resInfoIn.res_id = RsGenerateMmapResId(jfcCb->jfcId, jfcCb->devCb->devAttr.ub.dieId,
@@ -126,7 +126,7 @@ STATIC int RsJfcResAddrMunmap(struct RsCtxJfcCb *jfcCb, struct UdmaVaInfo *vaInf
 STATIC int RsJfcResAddrMmap(struct RsCtxJfcCb *jfcCb, struct UdmaVaInfo *vaInfo,
     struct res_map_info_out *resInfoOut)
 {
-    struct res_map_info_in resInfoIn = {0};
+    struct res_map_info_in resInfoIn = {};
     int ret = 0;
 
     resInfoIn.res_id = RsGenerateMmapResId(jfcCb->jfcId, jfcCb->devCb->devAttr.ub.dieId,
@@ -145,7 +145,7 @@ STATIC int RsJfcResAddrMmap(struct RsCtxJfcCb *jfcCb, struct UdmaVaInfo *vaInfo,
 
 STATIC void RsMunmapJfcVa(struct RsCtxJfcCb *jfcCb)
 {
-    struct UdmaVaInfo vaInfo = {0};
+    struct UdmaVaInfo vaInfo = {};
 
     if (jfcCb->jfcType != JFC_MODE_USER_CTL_NORMAL) {
         return;
@@ -166,9 +166,9 @@ STATIC void RsMunmapJfcVa(struct RsCtxJfcCb *jfcCb)
 
 STATIC int RsMmapJfcVa(struct RsCtxJfcCb *jfcCb)
 {
-    struct res_map_info_out resInfoOut = {0};
-    struct UdmaVaInfo jfcVaInfo = {0};
-    struct UdmaVaInfo dbVaInfo = {0};
+    struct res_map_info_out resInfoOut = {};
+    struct UdmaVaInfo jfcVaInfo = {};
+    struct UdmaVaInfo dbVaInfo = {};
     int retTmp = 0;
     int ret = 0;
 
@@ -230,7 +230,7 @@ STATIC int RsGetJfcOpt(struct RsCtxJfcCb *jfcCb, urma_jfc_t *jfc)
 
 int RsUbCtxJfcCreateExt(struct RsCtxJfcCb *jfcCb, urma_jfc_cfg_t *jfcCfg, urma_jfc_t **jfc)
 {
-    struct ExtJfcAttr jfcAttr = {0};
+    struct ExtJfcAttr jfcAttr = {};
     int ret = 0;
 
     ret = RsInitJfcAttr(jfcCb, jfcCfg, &jfcAttr);

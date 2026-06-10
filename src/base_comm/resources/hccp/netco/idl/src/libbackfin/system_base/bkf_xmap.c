@@ -186,7 +186,7 @@ STATIC uint32_t BkfXMapRegExProc(BkfXMap *xMap, uintptr_t key, const char *keySt
 
 uint32_t BkfXMapRegEx(BkfXMap *xMap, uintptr_t key, const char *keyStr, F_BKF_XMAP_PROC proc, void *cookie, uint8_t prio)
 {
-    BkfXMapCbKey cbKey = {0};
+    BkfXMapCbKey cbKey = {};
 
     cbKey.type = BKF_XMAP_PROC_TYPE_WITH_COOKIE;
     cbKey.procCookie.proc = proc;
@@ -208,7 +208,7 @@ void BkfXMapUnRegEx(BkfXMap *xMap, uintptr_t key, F_BKF_XMAP_PROC proc, void *co
         return;
     }
 
-    BkfXMapCbKey cbKey = { 0 };
+    BkfXMapCbKey cbKey = {};
     cbKey.type = BKF_XMAP_PROC_TYPE_WITH_COOKIE;
     cbKey.procCookie.proc = proc;
     cbKey.procCookie.cookie = cookie;
@@ -227,7 +227,7 @@ void BkfXMapUnRegEx(BkfXMap *xMap, uintptr_t key, F_BKF_XMAP_PROC proc, void *co
 uint32_t BkfXMapRegExNoCookie(BkfXMap *xMap, uintptr_t key, const char *keyStr, F_BKF_XMAP_PROC_NO_COOKIE proc,
     uint8_t prio)
 {
-    BkfXMapCbKey cbKey = {0};
+    BkfXMapCbKey cbKey = {};
 
     cbKey.type = BKF_XMAP_PROC_TYPE_WITHOUT_COOKIE;
     cbKey.proc = proc;

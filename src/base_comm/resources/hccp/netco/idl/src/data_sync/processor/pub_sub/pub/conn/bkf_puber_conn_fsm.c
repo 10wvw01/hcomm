@@ -91,7 +91,7 @@ BkfFsmTmpl *BkfPuberConnFsmTmplInit(BkfPuberConnMng *connMng)
         return VOS_NULL;
     }
 
-    BkfFsmTmplInitArg arg = { 0 };
+    BkfFsmTmplInitArg arg = {};
     arg.name = tempName;
     arg.dbgOn = connMng->argInit->dbgOn;
     arg.memMng = connMng->argInit->memMng;
@@ -135,7 +135,7 @@ STATIC uint32_t BkfPuberConnProcHello(BkfPuberConn *conn, BkfMsgDecoder *decoder
 {
     (void)unused2;
     BkfPuberConnMng *connMng = conn->connMng;
-    BkfWrapMsgHello hello = { 0 };
+    BkfWrapMsgHello hello = {};
     uint8_t urlStr[BKF_URL_STR_LEN_MAX];
     uint32_t ret = BkfPuberConnParseHello(conn, decoder, &hello);
     ret |= BkfPuberConnChkHello(conn, &hello);
@@ -182,7 +182,7 @@ STATIC uint32_t BkfPuberConnTry2SendHelloAck(BkfPuberConn *conn, void *unused1, 
     (void)unused1;
     (void)unused2;
     uint8_t *sendBuf = VOS_NULL;
-    BkfMsgCoder coder = { { 0 }, 0 };
+    BkfMsgCoder coder = {};
     BkfPuberConnInitSendBufAndCoder(conn, &sendBuf, &coder);
     if (sendBuf == VOS_NULL) {
         return BKF_ERR; /* 等待解阻塞 */
@@ -223,7 +223,7 @@ STATIC uint32_t BkfPuberConnTmrSchedSess(BkfPuberConn *conn, void *unused1, void
     (void)unused1;
     (void)unused2;
     BkfPuberConnMng *connMng = conn->connMng;
-    BkfPuberSessSlowSchedCtx ctx = { 0 };
+    BkfPuberSessSlowSchedCtx ctx = {};
 
     /* 控制发送，直到阻塞、发完、让权或者错误 */
     if (connMng->argInit->verifyMayAccelerate(connMng->argInit->cookie)) {
@@ -418,7 +418,7 @@ STATIC uint32_t BkfPuberConnDoSchedSess(BkfPuberConn *conn, BOOL isSlowSched, vo
 
     BkfPuberConnMng *connMng = conn->connMng;
     uint8_t *sendBuf = VOS_NULL;
-    BkfMsgCoder coder = { { 0 }, 0 };
+    BkfMsgCoder coder = {};
     do {
         BOOL isFastSchedInTest = !isSlowSched && !BkfPuberMaySchedSess(conn);
         if (isFastSchedInTest) {

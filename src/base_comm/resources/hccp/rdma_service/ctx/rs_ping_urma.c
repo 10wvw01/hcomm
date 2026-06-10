@@ -30,8 +30,8 @@
 #include "rs_ping_inner.h"
 #include "rs_ping_urma.h"
 
-urma_cr_t gPingJettyRecvCr[RS_PING_URMA_RECV_WC_NUM] = {0};
-urma_cr_t gPongJettyRecvCr[RS_PING_URMA_RECV_WC_NUM] = {0};
+urma_cr_t gPingJettyRecvCr[RS_PING_URMA_RECV_WC_NUM] = {};
+urma_cr_t gPongJettyRecvCr[RS_PING_URMA_RECV_WC_NUM] = {};
 
 STATIC bool RsPingUrmaCheckFd(struct RsPingCtxCb *pingCb, int fd)
 {
@@ -53,7 +53,7 @@ STATIC bool RsPongUrmaCheckFd(struct RsPingCtxCb *pingCb, int fd)
 
 STATIC void RsGetJettyInfo(struct PingQpInfo *qpInfo, urma_jetty_id_t *jettyId, urma_eid_t *eid)
 {
-    urma_jetty_id_t jettyKeyInfo = {0};
+    urma_jetty_id_t jettyKeyInfo = {};
     int ret = 0;
 
     ret = memcpy_s(&jettyKeyInfo, sizeof(urma_jetty_id_t), qpInfo->ub.key, qpInfo->ub.size);
@@ -83,7 +83,7 @@ STATIC bool RsPingCommonCompareUbInfo(struct PingQpInfo *a, struct PingQpInfo *b
 
 STATIC int RsPingCbGetUrmaContextAndIndex(struct RsPingCtxCb *pingCb, struct PingInitAttr *attr)
 {
-    struct DevBaseAttr devAttr = {0};
+    struct DevBaseAttr devAttr = {};
     int ret;
 
     pingCb->udevCb.urmaCtx = RsUrmaCreateContext(pingCb->udevCb.urmaDev, attr->dev.ub.eidIndex);
@@ -162,9 +162,9 @@ STATIC int RsPingCommonInitRecvJfcWithAttr(struct RsPingCtxCb *pingCb,
 STATIC int RsPingCommonInitJettyWithAttr(struct RsPingCtxCb *pingCb,
     union PingQpAttr *attr, struct RsPingLocalJettyCb *jettyCb)
 {
-    urma_jetty_cfg_t jettyCfg = {0};
-    urma_jfs_cfg_t jfsCfg = {0};
-    urma_jfr_cfg_t jfrCfg = {0};
+    urma_jetty_cfg_t jettyCfg = {};
+    urma_jfs_cfg_t jfsCfg = {};
+    urma_jfr_cfg_t jfrCfg = {};
     int ret;
 
     jfsCfg.depth = attr->ub.qpAttr.cap.maxSendWr;
@@ -458,8 +458,8 @@ STATIC void RsPingCommonDeinitLocalJettyBuffer(struct RsPingCtxCb *pingCb)
 STATIC int RsPingCommonJfrPostRecv(struct RsPingLocalJettyCb *jettyCb)
 {
     urma_jfr_wr_t *jfrBadWr = NULL;
-    urma_jfr_wr_t jfrWr = {0};
-    urma_sge_t list = {0};
+    urma_jfr_wr_t jfrWr = {};
+    urma_sge_t list = {};
     uint32_t sgeIdx;
     int ret;
 
@@ -507,7 +507,7 @@ STATIC int RsPingCommonInitJettyPostRecvAll(struct RsPingLocalJettyCb *jettyCb)
 STATIC int RsPingPongInitLocalUbResources(struct rs_cb *rscb, struct PingInitAttr *attr,
     struct PingInitInfo *info, struct RsPingCtxCb *pingCb)
 {
-    urma_jetty_id_t jettyKey = {0};
+    urma_jetty_id_t jettyKey = {};
     int ret;
 
     ret = RsPingCommonInitLocalJetty(rscb, pingCb, &attr->client, &pingCb->pingJetty);
@@ -615,8 +615,8 @@ STATIC int RsPingUrmaFindTargetNode(struct RsPingCtxCb *pingCb, struct PingQpInf
 {
     struct RsPingTargetInfo *targetNext = NULL;
     struct RsPingTargetInfo *targetCurr = NULL;
-    urma_jetty_id_t targetJettyId = {0};
-    urma_eid_t targetEid = {0};
+    urma_jetty_id_t targetJettyId = {};
+    urma_eid_t targetEid = {};
 
     RsGetJettyInfo(target, &targetJettyId, &targetEid);
 
@@ -640,9 +640,9 @@ STATIC int RsPingUrmaFindTargetNode(struct RsPingCtxCb *pingCb, struct PingQpInf
 STATIC int RsPingCommonImportJetty(urma_context_t *urmaCtx, struct PingQpInfo *target,
     urma_target_jetty_t **importTjetty)
 {
-    urma_token_t tokenValue = {0};
-    urma_eid_t remoteEid = {0};
-    urma_rjetty_t rjetty = {0};
+    urma_token_t tokenValue = {};
+    urma_eid_t remoteEid = {};
+    urma_rjetty_t rjetty = {};
 
     RsGetJettyInfo(target, &rjetty.jetty_id, &remoteEid);
 
@@ -749,14 +749,14 @@ STATIC void RsPingJettyBuildUpWr(struct RsPingCtxCb *pingCb, struct RsPingTarget
 
 STATIC int RsPingUrmaPostSend(struct RsPingCtxCb *pingCb, struct RsPingTargetInfo *target)
 {
-    urma_jetty_id_t serverJettyKey = {0};
+    urma_jetty_id_t serverJettyKey = {};
     struct RsPingPayloadHeader *header = NULL;
-    urma_jetty_id_t targetJettyId = {0};
-    struct timeval timestamp = {0};
+    urma_jetty_id_t targetJettyId = {};
+    struct timeval timestamp = {};
     urma_jfs_wr_t *badWr = NULL;
-    urma_eid_t targetEid = {0};
-    urma_jfs_wr_t wr = {0};
-    urma_sge_t list = {0};
+    urma_eid_t targetEid = {};
+    urma_jfs_wr_t wr = {};
+    urma_sge_t list = {};
     uint32_t sgeIdx;
     int ret = 0;
 
@@ -805,7 +805,7 @@ STATIC int RsPingUrmaPostSend(struct RsPingCtxCb *pingCb, struct RsPingTargetInf
 
 STATIC int RsPingUrmaPollScq(struct RsPingCtxCb *pingCb, struct RsPingTargetInfo *target)
 {
-    urma_cr_t sendCr = {0};
+    urma_cr_t sendCr = {};
     int polledCnt;
 
     polledCnt = RsUrmaPollJfc(pingCb->pingJetty.sendJfc.jfc, 1, &sendCr);
@@ -856,7 +856,7 @@ STATIC int RsPingUrmaPollRcq(struct RsPingCtxCb *pingCb, int *polledCnt, struct 
 
 STATIC int RsPingCommonPollSendJfc(struct RsPingLocalJettyCb *jettyCb)
 {
-    urma_cr_t cr = {0};
+    urma_cr_t cr = {};
     int polledCnt;
 
     polledCnt = RsUrmaPollJfc(jettyCb->sendJfc.jfc, 1, &cr);
@@ -877,8 +877,8 @@ STATIC int RsPongJettyFindTargetNode(struct RsPingCtxCb *pingCb, struct PingQpIn
 {
     struct RsPongTargetInfo *targetNext = NULL;
     struct RsPongTargetInfo *targetCurr = NULL;
-    urma_jetty_id_t targetJettyId = {0};
-    urma_eid_t targetEid = {0};
+    urma_jetty_id_t targetJettyId = {};
+    urma_eid_t targetEid = {};
 
     RsGetJettyInfo(target, &targetJettyId, &targetEid);
 
@@ -952,11 +952,11 @@ STATIC int RsPongJettyPostSend(struct RsPingCtxCb *pingCb, urma_cr_t *cr, struct
 {
     struct RsPongTargetInfo *targetInfo = NULL;
     struct RsPingPayloadHeader *header = NULL;
-    struct timeval timestamp3 = {0};
-    urma_sge_t recvList = {0};
-    urma_sge_t sendList = {0};
+    struct timeval timestamp3 = {};
+    urma_sge_t recvList = {};
+    urma_sge_t sendList = {};
     urma_jfs_wr_t *badWr = NULL;
-    urma_jfs_wr_t wr = {0};
+    urma_jfs_wr_t wr = {};
     uint32_t recvSgeIdx;
     uint32_t sendSgeIdx;
     int ret = 0;
@@ -1058,8 +1058,8 @@ STATIC int RsPongJettyResolveResponsePacket(struct RsPingCtxCb *pingCb, uint32_t
 {
     struct RsPingTargetInfo *targetInfo = NULL;
     struct RsPingPayloadHeader *header = NULL;
-    urma_jetty_id_t targetJettyId = {0};
-    urma_eid_t targetEid = {0};
+    urma_jetty_id_t targetJettyId = {};
+    urma_eid_t targetEid = {};
     urma_sge_t *recvList = NULL;
     uint32_t rtt;
     int ret;
@@ -1112,7 +1112,7 @@ STATIC int RsPongJettyResolveResponsePacket(struct RsPingCtxCb *pingCb, uint32_t
 
 STATIC void RsPongUrmaPollRcq(struct RsPingCtxCb *pingCb)
 {
-    struct timeval timestamp = {0};
+    struct timeval timestamp = {};
     urma_jfc_t *evJfc = NULL;
     uint32_t recvSgeIdx;
     urma_cr_t *cr = NULL;
@@ -1183,8 +1183,8 @@ STATIC int RsPingUrmaGetTargetResult(struct RsPingCtxCb *pingCb, struct PingTarg
     struct PingResultInfo *result)
 {
     struct RsPingTargetInfo *targetInfo = NULL;
-    urma_jetty_id_t targetJettyId = {0};
-    urma_eid_t targetEid = {0};
+    urma_jetty_id_t targetJettyId = {};
+    urma_eid_t targetEid = {};
     int ret;
 
     RsGetJettyInfo(&target->qpInfo, &targetJettyId, &targetEid);
@@ -1297,7 +1297,7 @@ STATIC void RsPingUrmaPingCbDeinit(unsigned int phyId, struct RsPingCtxCb *pingC
 // ping_pong_dfx function
 STATIC void RsPingUrmaAddTargetSuccess(struct PingTargetInfo *target, struct RsPingTargetInfo *targetInfo)
 {
-    urma_jetty_id_t jettyId = {0};
+    urma_jetty_id_t jettyId = {};
     RsGetJettyInfo(&targetInfo->qpInfo, &jettyId, NULL);
     hccp_info("target eid:%016llx:%016llx payload_size:%u add success, jettyId:%u uuid:0x%llx",
         target->remoteInfo.eid.in6.subnetPrefix, target->remoteInfo.eid.in6.interfaceId,
@@ -1313,7 +1313,7 @@ STATIC void RsPingUrmaPingCbInitSuccess(unsigned int phyId, struct PingInitAttr 
 STATIC void RsPingUrmaCannotFindTargetNode(unsigned int i, int ret, struct PingTargetCommInfo target,
     unsigned int phyId)
 {
-    urma_jetty_id_t jettyId = {0};
+    urma_jetty_id_t jettyId = {};
     RsGetJettyInfo(&target.qpInfo, &jettyId, NULL);
 
     hccp_err("rs_ping_urma_find_target_node i:%u failed, ret:%d eid:%016llx:%016llx jettyId:%u phyId:%u",i, ret,

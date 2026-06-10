@@ -205,7 +205,7 @@ HcclResult AllReduceRing::GetNslbAdjInfo(const u32 rank, const u32 rankSize,
     LINK nslbNext = links[ringNextRank];
     CHK_SMART_PTR_NULL(nslbNext);
     // reduce_scatter 的ring
-    NslbDpAdjInfo adjInfoStep = {0};
+    NslbDpAdjInfo adjInfoStep = {};
     nslbAdjInfo.dstRankNum = 1;
     adjInfoStep.dstLocalRankId = nslbNext->GetRemoteRank();
     adjInfoStep.phaseId = 1;
@@ -215,7 +215,7 @@ HcclResult AllReduceRing::GetNslbAdjInfo(const u32 rank, const u32 rankSize,
     LINK right = links[ringNextRank];
     CHK_SMART_PTR_NULL(right);
     // all_gather 的ring
-    NslbDpAdjInfo nextAdjInfo = {0};
+    NslbDpAdjInfo nextAdjInfo = {};
     nslbAdjInfo.dstRankNum = nslbAdjInfo.dstRankNum + 1;
     nextAdjInfo.dstLocalRankId = right->GetRemoteRank();
     nextAdjInfo.phaseId = nslbAdjInfo.nsAdjInfo[0].phaseId + 1;

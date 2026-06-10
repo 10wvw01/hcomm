@@ -313,8 +313,8 @@ HcclResult IsSupportHccsAndSio(bool &flag)
 {
     flag = false;
     size_t outputLen = 0;
-    supportFeaturePara inputPara = { 0 };
-    supportFeaturePara outputPara = { 0 };
+    supportFeaturePara inputPara = {};
+    supportFeaturePara outputPara = {};
     s32 deviceId = 0;
     CHK_RET(hrtGetDevice(&deviceId));
     inputPara.support_feature = CTRL_SUPPORT_SHMEM_MAP_EXBUS_MASK;
