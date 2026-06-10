@@ -18,8 +18,8 @@
 #include "ccu_dev_mgr_imp.h"
 
 #include "ccu_comp.h"
-#include "ccu_res_specs.h"
-#include "ccu_res_batch_allocator.h"
+#include "src/base_comm/resources/ccu/ccu_device/ccu_res_specs.h"
+#include "src/base_comm/resources/ccu/ccu_device/ccu_res_batch_allocator.h"
 
 #include "eid_info_mgr.h"
 
