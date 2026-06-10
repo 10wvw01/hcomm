@@ -263,10 +263,10 @@ struct HcclStreamInfoV2 {
 };
 
 struct ListCommon {
-    u64 nextHost;
-    u64 preHost;
-    u64 nextDevice;
-    u64 preDevice;
+    u64 nextHost{0};
+    u64 preHost{0};
+    u64 nextDevice{0};
+    u64 preDevice{0};
 };
 
 static inline void ListCommonInit(struct ListCommon *deviceList, struct ListCommon *hostList)
@@ -516,7 +516,7 @@ struct HcclRankRelationResV2 {
     u64 windowsIn = 0;
     u64 windowsOut = 0;
     u64 windowsExp = 0;
-    ListCommon nextTagRes = { 0 }; // HccltagRemoteResV2(根据tag区分)
+    ListCommon nextTagRes{}; // HccltagRemoteResV2(根据tag区分)
 };
 
 struct HccltagLocalResV2 {     // TAG专用,scratchmem，
