@@ -18,7 +18,7 @@
 #include "hccl_types.h"
 #include "ccu_kernel.h"
 
-#include "ccu_res_pack.h"
+#include "resources/ccu/pub_inc/ccu_res_pack.h"
 #include "ccu_kernel_mgr.h"
 #include "ccu_res_repo.h"
 #include "ccu_common.h"
@@ -75,7 +75,11 @@ TEST_F(CcuMgrTest, Ut_CcuRegister_When_resourceNotEnough_Expect_Return_false)
     uint32_t devicePhyId = 0;
     auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devicePhyId);
     MockCcuKernelArg kernelArg;
-    std::unique_ptr<hcomm::CcuKernel> kernel = std::make_unique<hcomm::CcuKernel>(kernelArg);
+
+    hcomm::KernelCreator creator = *static_cast<hcomm::KernelCreator*>(kernelCreator);
+    const auto& arg = *static_cast<const hcomm::CcuKernelArg*>(&kernelArg);
+    std::unique_ptr<hcomm::CcuKernel> kernel = creator(arg);
+
     hcomm::CcuResPack *resPack = new hcomm::CcuResPack();
     CcuKernelHandle newHandle{0};
     HcclResult ret = kernelMgr.Register(std::move(kernel), *resPack, newHandle);
