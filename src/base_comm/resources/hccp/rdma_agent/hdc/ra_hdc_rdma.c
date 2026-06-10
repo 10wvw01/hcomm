@@ -78,7 +78,7 @@ static void RaHdcGetQpHdc(struct RaRdmaHandle *rdmaHandle, int flag, int qpMode,
 STATIC int RaHdcCmdQpDestroy(struct RaQpHandle *qpHdc)
 {
     int ret;
-    union OpQpDestroyData qpDestroyData = {0};
+    union OpQpDestroyData qpDestroyData = {};
 
     qpDestroyData.txData.qpn = qpHdc->qpn;
     qpDestroyData.txData.phyId = qpHdc->phyId;
@@ -95,7 +95,7 @@ STATIC int RaHdcCmdQpDestroy(struct RaQpHandle *qpHdc)
 STATIC int RaHdcCmdQpDestroyWithoutCQ(struct RaQpHandle *qpHdc)
 {
     int ret;
-    union OpQpDestroyData qpDestroyData = {0};
+    union OpQpDestroyData qpDestroyData = {};
 
     qpDestroyData.txData.qpn = qpHdc->qpn;
     qpDestroyData.txData.phyId = qpHdc->phyId;
@@ -112,7 +112,7 @@ STATIC int RaHdcCmdQpDestroyWithoutCQ(struct RaQpHandle *qpHdc)
 int RaHdcQpCreate(struct RaRdmaHandle *rdmaHandle, int flag, int qpMode, void **qpHandle)
 {
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
-    union OpQpCreateData qpCreateData = {0};
+    union OpQpCreateData qpCreateData = {};
     struct RaQpHandle *qpHdc = NULL;
     struct rdma_lite_qp_cap cap;
     int ret;
@@ -162,7 +162,7 @@ int RaHdcQpCreate(struct RaRdmaHandle *rdmaHandle, int flag, int qpMode, void **
 int RaHdcQpCreateWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs *extAttrs, void **qpHandle)
 {
     int flag = (extAttrs->qpAttr.qp_type == IBV_QPT_RC) ? 0 : 1;
-    union OpQpCreateWithAttrsData opData = {0};
+    union OpQpCreateWithAttrsData opData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     struct RaQpHandle *qpHdc = NULL;
     struct rdma_lite_qp_cap cap;
@@ -221,7 +221,7 @@ int RaHdcQpCreateWithCQWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAt
     unsigned int sendCqn, unsigned int recvCqn, void **qpHandle)
 {
     int flag = (extAttrs->qpAttr.qp_type == IBV_QPT_RC) ? 0 : 1;
-    union OpQpCreateWithCQWithAttrsData opData = {0};
+    union OpQpCreateWithCQWithAttrsData opData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     struct RaQpHandle *qpHdc = NULL;
     struct rdma_lite_qp_cap cap;
@@ -286,7 +286,7 @@ int RaHdcAiQpCreate(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs *extAttrs
 #define AI_QP_DEFAULT_GID_IDX 3U
     int flag = extAttrs->qpAttr.qp_type == IBV_QPT_RC ? 0 : 1;
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
-    union OpAiQpCreateData qpCreateData = {0};
+    union OpAiQpCreateData qpCreateData = {};
     struct RaQpHandle *qpHdc = NULL;
     int qpMode = extAttrs->qpMode;
     int ret;
@@ -332,7 +332,7 @@ int RaHdcAiQpCreateWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs 
     struct AiQpInfo *info, void **qpHandle)
 {
     int flag = extAttrs->qpAttr.qp_type == IBV_QPT_RC ? 0 : 1;
-    union OpAiQpCreateWithAttrsData qpCreateData = {0};
+    union OpAiQpCreateWithAttrsData qpCreateData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     struct RaQpHandle *qpHdc = NULL;
     int qpMode = extAttrs->qpMode;
@@ -381,7 +381,7 @@ int RaHdcAiQpCreateWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs 
 int RaHdcTypicalQpCreate(struct RaRdmaHandle *rdmaHandle, int flag, int qpMode, struct TypicalQp *qpInfo,
     void **qpHandle)
 {
-    union OpTypicalQpCreateData qpCreateData = {0};
+    union OpTypicalQpCreateData qpCreateData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     struct RaQpHandle *qpHdc = NULL;
     struct rdma_lite_qp_cap cap;
@@ -438,7 +438,7 @@ int RaHdcTypicalQpCreate(struct RaRdmaHandle *rdmaHandle, int flag, int qpMode, 
 int RaHdcTypicalCqCreate(struct RaRdmaHandle *rdmaHandle, unsigned int cqDepth, unsigned int *cqn,
     void **cqHandle)
 {
-    union OpTypicalCqCreateData cqCreateData = {0};
+    union OpTypicalCqCreateData cqCreateData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     struct RaTypicalCqHandle *cqHdc = NULL;
     int ret;
@@ -473,7 +473,7 @@ int RaHdcTypicalCqCreate(struct RaRdmaHandle *rdmaHandle, unsigned int cqDepth, 
         struct rdma_lite_cq *liteCq = NULL;
         ret = RaHdcLiteCqCreate(rdmaHandle, cqDepth, &cqCreateData, &liteCq);
         if (ret) {
-            union OpQpDestroyData destroyData = {0};
+            union OpQpDestroyData destroyData = {};
             hccp_err("[create][ra_hdc_typical_cq]ra_hdc_lite_cq_create failed ret(%d) phyId(%u)", ret, phyId);
             destroyData.txData.qpn = cqHdc->cqn;
             destroyData.txData.phyId = cqHdc->phyId;
@@ -495,7 +495,7 @@ int RaHdcTypicalCqCreate(struct RaRdmaHandle *rdmaHandle, unsigned int cqDepth, 
 int RaHdcTypicalCqDestroy(struct RaRdmaHandle *rdmaHandle, unsigned int cqn, void *cqHandle)
 {
     struct RaTypicalCqHandle *cqHdc = (struct RaTypicalCqHandle *)cqHandle;
-    union OpTypicalCqDestroyData destroyData = {0};
+    union OpTypicalCqDestroyData destroyData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     int ret;
 
@@ -556,8 +556,8 @@ int RaHdcQpDestroyWithoutCQ(struct RaQpHandle *qpHdc)
 
 int RaHdcGetQpStatus(struct RaQpHandle *qpHdc, int *status)
 {
-    union OpQpStatusData qpStatusData = {0};
-    union OpQpInfoData qpInfoData = {0};
+    union OpQpStatusData qpStatusData = {};
+    union OpQpInfoData qpInfoData = {};
     unsigned int interfaceVersion = 0;
     int ret;
 
@@ -594,7 +594,7 @@ int RaHdcGetQpStatus(struct RaQpHandle *qpHdc, int *status)
 int RaHdcTypicalQpModify(struct RaQpHandle *qpHdc, struct TypicalQp *localQpInfo,
     struct TypicalQp *remoteQpInfo)
 {
-    union OpTypicalQpModifyData qpModifyData = {0};
+    union OpTypicalQpModifyData qpModifyData = {};
     unsigned int phyId = qpHdc->phyId;
     int ret;
 
@@ -625,7 +625,7 @@ int RaHdcTypicalQpModify(struct RaQpHandle *qpHdc, struct TypicalQp *localQpInfo
 
 int RaHdcQpConnectAsync(struct RaQpHandle *qpHdc, const void *sockHandle)
 {
-    union OpQpConnectData qpConnectData = {0};
+    union OpQpConnectData qpConnectData = {};
     int ret;
 
     qpConnectData.txData.qpn = qpHdc->qpn;
@@ -653,8 +653,8 @@ static void RaHdcSendDataInit(union OpSendWrData *sendWrData, struct RaQpHandle 
 
 int RaHdcSendWr(struct RaQpHandle *qpHdc, struct SendWr *wr, struct SendWrRsp *opRsp)
 {
-    union OpSendWrData sendWrData = {0};
-    struct LiteSendWr liteWr = { 0 };
+    union OpSendWrData sendWrData = {};
+    struct LiteSendWr liteWr = {};
     int ret;
 
     if (qpHdc->qpMode == RA_RS_OP_QP_MODE ||
@@ -694,7 +694,7 @@ int RaHdcSendWr(struct RaQpHandle *qpHdc, struct SendWr *wr, struct SendWrRsp *o
 
 int RaHdcSendWrV2(struct RaQpHandle *qpHdc, struct SendWrV2 *wr, struct SendWrRsp *opRsp)
 {
-    struct LiteSendWr liteWr = { 0 };
+    struct LiteSendWr liteWr = {};
 
     if (qpHdc->qpMode == RA_RS_OP_QP_MODE ||
         qpHdc->qpMode == RA_RS_OP_QP_MODE_EXT) {
@@ -719,7 +719,7 @@ int RaHdcSendWrV2(struct RaQpHandle *qpHdc, struct SendWrV2 *wr, struct SendWrRs
 
 int RaHdcSendWrVerbs(struct RaQpHandle *qpHdc, struct SendWrVerbs *wr, struct SendWrRsp *opRsp)
 {
-    struct LiteSendWr liteWr = { 0 };
+    struct LiteSendWr liteWr = {};
 
     if (qpHdc->qpMode == RA_RS_OP_QP_MODE ||
         qpHdc->qpMode == RA_RS_OP_QP_MODE_EXT) {
@@ -789,7 +789,7 @@ int RaHdcRecvWrVerbs(struct RaQpHandle *qpHdc, struct RecvWrVerbs *wr)
 
 int RaHdcTypicalSendWr(struct RaQpHandle *qpHdc, struct SendWr *wr, struct SendWrRsp *opRsp)
 {
-    struct LiteSendWr liteWr = { 0 };
+    struct LiteSendWr liteWr = {};
 
     if (qpHdc->qpMode == RA_RS_OP_QP_MODE || qpHdc->qpMode == RA_RS_OP_QP_MODE_EXT) {
         if (qpHdc->supportLite != LITE_NOT_SUPPORT) {
@@ -806,7 +806,7 @@ int RaHdcTypicalSendWr(struct RaQpHandle *qpHdc, struct SendWr *wr, struct SendW
 
 int RaHdcMrDereg(struct RaQpHandle *qpHdc, struct MrInfoT *info)
 {
-    union OpMrDeregData mrDeregData = {0};
+    union OpMrDeregData mrDeregData = {};
     mrDeregData.txData.rdevIndex = qpHdc->rdevIndex;
     mrDeregData.txData.phyId = qpHdc->phyId;
     mrDeregData.txData.qpn = qpHdc->qpn;
@@ -823,7 +823,7 @@ int RaHdcMrDereg(struct RaQpHandle *qpHdc, struct MrInfoT *info)
 
 int RaHdcMrReg(struct RaQpHandle *qpHdc, struct MrInfoT *info)
 {
-    union OpMrRegData mrRegData = {0};
+    union OpMrRegData mrRegData = {};
     int ret;
 
     mrRegData.txData.phyId = qpHdc->phyId;
@@ -847,7 +847,7 @@ int RaHdcMrReg(struct RaQpHandle *qpHdc, struct MrInfoT *info)
 int RaHdcTypicalMrReg(struct RaRdmaHandle *rdmaHandle, struct MrInfoT *info, void **mrHandle)
 {
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
-    union OpTypicalMrRegData mrRegData = {0};
+    union OpTypicalMrRegData mrRegData = {};
     unsigned int opcode = RA_RS_TYPICAL_MR_REG_V1;
     struct RaMrHandle *mrHdc = NULL;
     unsigned int interfaceVersion = 0;
@@ -887,7 +887,7 @@ int RaHdcTypicalMrReg(struct RaRdmaHandle *rdmaHandle, struct MrInfoT *info, voi
 
 int RaHdcRemapMr(struct RaRdmaHandle *rdmaHandle, struct MemRemapInfo info[], unsigned int num)
 {
-    union OpRemapMrData opData = {0};
+    union OpRemapMrData opData = {};
     int ret;
 
     ret = memcpy_s(opData.txData.memList, REMAP_MR_MAX_NUM * sizeof(struct MemRemapInfo),
@@ -906,7 +906,7 @@ int RaHdcRemapMr(struct RaRdmaHandle *rdmaHandle, struct MemRemapInfo info[], un
 
 int RaHdcTypicalMrDereg(struct RaRdmaHandle *rdmaHandle, void *mrHandle)
 {
-    union OpTypicalMrDeregData mrDeregData = {0};
+    union OpTypicalMrDeregData mrDeregData = {};
     int ret;
 
     mrDeregData.txData.phyId = rdmaHandle->rdevInfo.phyId;
@@ -1318,7 +1318,7 @@ int RaHdcSendNormalWrlist(struct RaQpHandle *qpHdc, struct WrInfo wr[], struct S
 int RaHdcGetNotifyBaseAddr(struct RaRdmaHandle *rdmaHandle, unsigned long long *va, unsigned long long *size)
 {
     int ret;
-    union OpGetNotifyBaData getNotifyBaData = {0};
+    union OpGetNotifyBaData getNotifyBaData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
 
     getNotifyBaData.txData.phyId = phyId;
@@ -1336,7 +1336,7 @@ int RaHdcGetNotifyBaseAddr(struct RaRdmaHandle *rdmaHandle, unsigned long long *
 
 int RaHdcGetNotifyMrInfo(struct RaRdmaHandle *rdmaHandle, struct MrInfoT *info)
 {
-    union OpGetNotifyBaData getNotifyBaData = {0};
+    union OpGetNotifyBaData getNotifyBaData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     unsigned int interfaceVersion = 0;
     int ret;
@@ -1414,7 +1414,7 @@ int RaHdcPollTypicalCq(struct RaTypicalCqHandle *cqHdc, unsigned int numEntries,
 
 int RaHdcNotifyCfgSet(unsigned int phyId, unsigned long long va, unsigned long long size)
 {
-    union OpNotifyCfgSetData setNotifyBaData = {0};
+    union OpNotifyCfgSetData setNotifyBaData = {};
     int ret;
 
     setNotifyBaData.txData.phyId = phyId;
@@ -1432,7 +1432,7 @@ int RaHdcNotifyCfgSet(unsigned int phyId, unsigned long long va, unsigned long l
 int RaHdcNotifyCfgGet(unsigned int phyId, unsigned long long *va,
     unsigned long long *size)
 {
-    union OpNotifyCfgGetData getNotifyBaData = {0};
+    union OpNotifyCfgGetData getNotifyBaData = {};
     int ret;
 
     getNotifyBaData.txData.phyId = phyId;
@@ -1448,7 +1448,7 @@ int RaHdcNotifyCfgGet(unsigned int phyId, unsigned long long *va,
 
 STATIC int RaHdcRdevInitWithBackup(struct RaRdmaHandle *rdmaHandle, unsigned int *rdevIndex)
 {
-    union OpRdevInitWithBackupData rdevInitData = { 0 };
+    union OpRdevInitWithBackupData rdevInitData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     unsigned int interfaceVersion = 0;
     int ret;
@@ -1479,7 +1479,7 @@ STATIC int RaHdcRdevInitWithBackup(struct RaRdmaHandle *rdmaHandle, unsigned int
 int RaHdcRdevInit(struct RaRdmaHandle *rdmaHandle, unsigned int notifyType, struct rdev rdevInfo,
     unsigned int *rdevIndex)
 {
-    union OpRdevInitData rdevInitData = { 0 };
+    union OpRdevInitData rdevInitData = {};
     unsigned long long *notifyVa = NULL;
     int ret, drvRet;
 
@@ -1522,7 +1522,7 @@ free_mem:
 
 int RaHdcRdevGetPortStatus(struct RaRdmaHandle *rdmaHandle, enum PortStatus *status)
 {
-    union OpRdevGetPortStatusData statusData = {0};
+    union OpRdevGetPortStatusData statusData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     int ret;
 
@@ -1551,7 +1551,7 @@ int RaHdcRdevRestoreDeinit(struct RaRdmaHandle *rdmaHandle, unsigned int notifyT
 
 int RaHdcRdevDeinit(struct RaRdmaHandle *rdmaHandle, unsigned int notifyType)
 {
-    union OpRdevDeinitData rdevDeinitData = {0};
+    union OpRdevDeinitData rdevDeinitData = {};
     unsigned long long va, size;
     int ret;
 
@@ -1579,7 +1579,7 @@ int RaHdcRdevDeinit(struct RaRdmaHandle *rdmaHandle, unsigned int notifyType)
 
 int RaHdcSetTsqpDepth(struct RaRdmaHandle *rdmaHandle, unsigned int tempDepth, unsigned int *qpNum)
 {
-    union OpSetTsqpDepthData setTsqpDepthData = {0};
+    union OpSetTsqpDepthData setTsqpDepthData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     int ret;
 
@@ -1598,7 +1598,7 @@ int RaHdcSetTsqpDepth(struct RaRdmaHandle *rdmaHandle, unsigned int tempDepth, u
 
 int RaHdcGetTsqpDepth(struct RaRdmaHandle *rdmaHandle, unsigned int *tempDepth, unsigned int *qpNum)
 {
-    union OpGetTsqpDepthData getTsqpDepthData = {0};
+    union OpGetTsqpDepthData getTsqpDepthData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     int ret;
 
@@ -1618,7 +1618,7 @@ int RaHdcGetTsqpDepth(struct RaRdmaHandle *rdmaHandle, unsigned int *tempDepth, 
 
 int RaHdcSetQpAttrQos(struct RaQpHandle *qpHdc, struct QosAttr *attr)
 {
-    union OpSetQpAttrQosData qpAttrQosData = {0};
+    union OpSetQpAttrQosData qpAttrQosData = {};
     int ret;
 
     qpAttrQosData.txData.phyId = qpHdc->phyId;
@@ -1637,7 +1637,7 @@ int RaHdcSetQpAttrQos(struct RaQpHandle *qpHdc, struct QosAttr *attr)
 
 int RaHdcSetQpAttrTimeout(struct RaQpHandle *qpHdc, unsigned int *timeout)
 {
-    union OpSetQpAttrTimeoutData qpAttrTimeoutData = {0};
+    union OpSetQpAttrTimeoutData qpAttrTimeoutData = {};
     int ret;
 
     qpAttrTimeoutData.txData.phyId = qpHdc->phyId;
@@ -1655,7 +1655,7 @@ int RaHdcSetQpAttrTimeout(struct RaQpHandle *qpHdc, unsigned int *timeout)
 
 int RaHdcSetQpAttrRetryCnt(struct RaQpHandle *qpHdc, unsigned int *retryCnt)
 {
-    union OpSetQpAttrRetryCntData qpAttrRetryCntData = {0};
+    union OpSetQpAttrRetryCntData qpAttrRetryCntData = {};
     int ret;
 
     qpAttrRetryCntData.txData.phyId = qpHdc->phyId;
@@ -1673,7 +1673,7 @@ int RaHdcSetQpAttrRetryCnt(struct RaQpHandle *qpHdc, unsigned int *retryCnt)
 
 STATIC int RaHdcGetCqeErrInfoNum(struct RaRdmaHandle *rdmaHandle, unsigned int *num)
 {
-    union OpGetCqeErrInfoNumData cqeErrInfoNumData = { 0 };
+    union OpGetCqeErrInfoNumData cqeErrInfoNumData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     unsigned int interfaceVersion = 0;
     int ret;
@@ -1699,7 +1699,7 @@ STATIC int RaHdcGetCqeErrInfoNum(struct RaRdmaHandle *rdmaHandle, unsigned int *
 
 int RaHdcGetCqeErrInfoList(struct RaRdmaHandle *rdmaHandle, struct CqeErrInfo *infoList, unsigned int *num)
 {
-    union OpGetCqeErrInfoListData cqeErrInfoListData = { 0 };
+    union OpGetCqeErrInfoListData cqeErrInfoListData = {};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     unsigned int liteCqeErrNum = *num;
     unsigned int cqeErrInfoNum = 0;

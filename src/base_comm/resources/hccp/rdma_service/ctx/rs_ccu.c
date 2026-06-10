@@ -20,8 +20,8 @@ int RsCtxCcuCustomChannel(const struct channel_info_in *in, struct channel_info_
 
 STATIC int RsCcuMissionExec(unsigned int udieId, ccu_u_opcode_t ccuOp)
 {
-    struct channel_info_out chanOut = {0};
-    struct channel_info_in chanIn = {0};
+    struct channel_info_out chanOut = {};
+    struct channel_info_in chanIn = {};
     int ret = 0;
 
     chanIn.data.data_info.udie_idx = udieId;

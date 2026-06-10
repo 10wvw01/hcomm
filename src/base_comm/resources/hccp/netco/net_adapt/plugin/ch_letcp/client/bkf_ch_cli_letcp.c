@@ -430,7 +430,7 @@ void BkfChCliLetcpCloseFd(BkfChCliConnId *connId)
 
 static inline uint32_t BkfChCliLetcpBind(BkfChCliConnId *connId, BkfUrl *urlCli)
 {
-    struct sockaddr_in stAddr = { 0 };
+    struct sockaddr_in stAddr = {};
     stAddr.sin_family = AF_INET;
     stAddr.sin_addr.s_addr = VOS_HTONL(urlCli->ip.addrH);
     stAddr.sin_port = VOS_HTONS(urlCli->ip.port);
@@ -568,7 +568,7 @@ STATIC uint32_t BkfChCliLetcpConnect(BkfChCliConnId *connId)
             return BKF_ERR;
         }
     }
-    struct sockaddr_in stAddr = { 0 };
+    struct sockaddr_in stAddr = {};
     stAddr.sin_family = AF_INET;
     stAddr.sin_addr.s_addr = VOS_HTONL(urlSer->ip.addrH);
     stAddr.sin_port = VOS_HTONS(urlSer->ip.port);

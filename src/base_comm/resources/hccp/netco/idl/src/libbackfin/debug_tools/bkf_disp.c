@@ -491,7 +491,7 @@ uint32_t BkfDispRegFunc(BkfDisp *disp, char *funcName, F_BKF_DISP_FUNC funcAddr,
     uint32_t ret;
     va_list va;
     uint32_t i;
-    char *formalParam[BKF_DISP_FUNC_PARAM_CNT] = { VOS_NULL };
+    char *formalParam[BKF_DISP_FUNC_PARAM_CNT] = {};
     BOOL formalParamIsValid = VOS_TRUE;
 
     ret = BkfDispRegFuncChkParam(disp, funcName, funcAddr, funcHelpInfo,
@@ -776,7 +776,7 @@ uint32_t BkfDispProc(BkfDisp *disp, char **inStr, uint8_t inStrCnt, char *outStr
 {
     uint32_t ret;
     BkfDispFunc *dispFunc = VOS_NULL;
-    uintptr_t realParamVal[BKF_DISP_FUNC_PARAM_CNT] = { 0 };
+    uintptr_t realParamVal[BKF_DISP_FUNC_PARAM_CNT] = {};
     BkfDispObj *dispObj = VOS_NULL;
 
     if (disp == VOS_NULL) {
@@ -868,7 +868,7 @@ STATIC void BkfDispWrite2OutBuf(BkfDisp *disp, char *buf, uint32_t len)
 }
 void BkfDispPrintf(BkfDisp *disp, const char *fmt, ...)
 {
-    char buf[BKF_DISP_PRINTF_BUF_LEN_MAX] = { 0 };
+    char buf[BKF_DISP_PRINTF_BUF_LEN_MAX] = {};
     uint32_t ret;
     va_list va;
     errno_t err;
@@ -1043,13 +1043,13 @@ uint32_t BkfDispInitTempCtx(BkfDispTempCtx *tempCtx)
 
 STATIC void BkfDispTestOneNoArgFuncWithObj(BkfDisp *disp, BkfDispFunc *dispFunc, BkfDispObj *dispObj)
 {
-    char inStrFuncName[BKF_1K / 2] = { 0 };
-    char inStrObjName[BKF_1K / 2] = { 0 };
+    char inStrFuncName[BKF_1K / 2] = {};
+    char inStrObjName[BKF_1K / 2] = {};
     char *inStr[2] = { inStrFuncName, inStrObjName };
     int32_t err;
     uint32_t ret;
-    char outStrBuf[BKF_1K * 3] = { 0 };
-    BkfDispProcCtx ctx = { 0 };
+    char outStrBuf[BKF_1K * 3] = {};
+    BkfDispProcCtx ctx = {};
 
     do {
         err = snprintf_truncated_s(inStrFuncName, sizeof(inStrFuncName), "%s", dispFunc->funcName);
@@ -1755,9 +1755,9 @@ typedef struct tagBkfDispMemStatCtx {
 void BkfDispMemMng(BkfDisp *disp)
 {
     BkfDispMemStatCtx *last = VOS_NULL;
-    BkfDispMemStatCtx cur = { 0 };
+    BkfDispMemStatCtx cur = {};
     char *statStr = VOS_NULL;
-    BkfMemStatKey key = { 0 };
+    BkfMemStatKey key = {};
     int32_t cnt = 0;
     errno_t err;
     uint8_t buf[BKF_1K];

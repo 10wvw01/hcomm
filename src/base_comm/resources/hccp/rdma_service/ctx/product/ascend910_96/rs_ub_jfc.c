@@ -29,8 +29,8 @@
 
 int RsUbDeleteJfcExt(struct RsUbDevCb *devCb, struct RsCtxJfcCb *jfcCb)
 {
-    urma_user_ctl_out_t out = {0};
-    urma_user_ctl_in_t in = {0};
+    urma_user_ctl_out_t out = {};
+    urma_user_ctl_in_t in = {};
     int outBuff = 0;
     int ret;
 
@@ -49,9 +49,9 @@ int RsUbDeleteJfcExt(struct RsUbDevCb *devCb, struct RsCtxJfcCb *jfcCb)
 
 int RsUbCtxJfcCreateExt(struct RsCtxJfcCb *ctxJfcCb, urma_jfc_cfg_t *jfcCfg, urma_jfc_t **jfc)
 {
-    union CreateJfcCfg createJfcIn = {0};
-    urma_user_ctl_out_t out = {0};
-    urma_user_ctl_in_t in = {0};
+    union CreateJfcCfg createJfcIn = {};
+    urma_user_ctl_out_t out = {};
+    urma_user_ctl_in_t in = {};
     urma_jfc_t *jfcOut = NULL;
     int ret;
 

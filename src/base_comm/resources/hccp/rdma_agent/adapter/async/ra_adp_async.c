@@ -19,9 +19,9 @@
 #include "ra_adp_pool.h"
 #include "ra_adp_async.h"
 
-struct RaHdcAsyncInfo gHdcAsync[RA_MAX_PHY_ID_NUM] = { 0 };
-struct RaHdcInitPara gHdcAsyncInitPara = { 0 };
-struct RsPthreadInfo gRaAsyncThreadInfo = { 0 };
+struct RaHdcAsyncInfo gHdcAsync[RA_MAX_PHY_ID_NUM] = {};
+struct RaHdcInitPara gHdcAsyncInitPara = {};
+struct RsPthreadInfo gRaAsyncThreadInfo = {};
 
 int RaHwAsyncInit(unsigned int chipId, pid_t pid)
 {

@@ -727,7 +727,7 @@ uint32_t UdfTwlTimerCalcAdjustInterval(UdfTwlTimerInst *timerInst, UdfTwlTimerWh
     uint32_t interval = 0;
     uint32_t basicInterval = UDF_TWL_TIMER_HOUR_INTERVAL;
     uint32_t precisionInterval = UDF_TWL_TIMER_HOUR_INTERVAL;
-    char funcName[UDF_TML_TIMER_PROC_NAME_LEN] = {0};
+    char funcName[UDF_TML_TIMER_PROC_NAME_LEN] = {};
     UdfTwlTimerTypeTransferMap transferMap[] = {
         {UDF_TWL_TIMER_WHEEL_MSEC, UDF_TWL_TIMER_MSEC_INTERVAL},
         {UDF_TWL_TIMER_WHEEL_SEC, UDF_TWL_TIMER_SEC_INTERVAL},
@@ -776,7 +776,7 @@ void UdfTwlTimerExecuteProc(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimerWheel *t
     VOS_LIST_HEAD_S *nextDllNode = NULL;
     uint64_t startTime = 0;
     uint64_t endTime = 0;
-    char timeOutTime[BASE_TIMER_LAST_PROC_TIME_LEN] = {0};
+    char timeOutTime[BASE_TIMER_LAST_PROC_TIME_LEN] = {};
     uint32_t curSlot = timerWheel->cur_slot;
 
     VOS_LIST_FOR_EACH_ITEM_SAFE(dllNode, nextDllNode, &(timerWheel->listHead[curSlot])) {
@@ -1299,7 +1299,7 @@ uint32_t UdfTwlTimerInstDbgDataScan(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimer
 uint32_t UdfTwlTimerInstDbgDataTrav(void *paraIn, UdfTwlTimerInst *timerInst)
 {
     (void)paraIn;
-    char funcName[UDF_TML_TIMER_PROC_NAME_LEN] = {0};
+    char funcName[UDF_TML_TIMER_PROC_NAME_LEN] = {};
 
     if (timerInst == NULL) {
         return BASE_TIMER_ERRNO_INVAL;
@@ -1391,7 +1391,7 @@ uint32_t UdfTwlTimerGetInstInfo(void *paraIn, UdfTwlTimerInst *timerInst)
     tmrMntInfo->maxProcTime = timerInst->dbgInfo.maxProcTime;
     tmrMntInfo->timeoutCnt = timerInst->dbgInfo.timeOutCount;
     tmrMntInfo->mode = timerInst->tmrMode;
-    char funcName[UDF_TIMER_USR_FUNC_NAME_MAX] = {0};
+    char funcName[UDF_TIMER_USR_FUNC_NAME_MAX] = {};
     DbgGetFuncName(timerInst->proc, funcName, UDF_TIMER_USR_FUNC_NAME_MAX);
     errNo = strcpy_s(tmrMntInfo->usrFunc, UDF_TIMER_USR_FUNC_NAME_MAX, funcName);
     if (errNo != EOK) {

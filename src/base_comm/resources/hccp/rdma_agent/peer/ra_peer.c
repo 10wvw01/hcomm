@@ -28,7 +28,7 @@
 int gNotifyFd = -1;
 
 static pthread_mutex_t gRaPeerMutex[RA_MAX_PHY_ID_NUM];
-int gRaInitCounter[RA_MAX_PHY_ID_NUM] = {0};
+int gRaInitCounter[RA_MAX_PHY_ID_NUM] = {};
 
 void RaPeerMutexLock(unsigned int phyId)
 {
@@ -128,7 +128,7 @@ int RaPeerSocketBatchConnect(unsigned int devId, struct SocketConnectInfoT conn[
 
 int RaPeerSocketListenStart(unsigned int devId, struct SocketListenInfoT conn[], unsigned int num)
 {
-    struct SocketListenInfo rsConn[MAX_SOCKET_NUM] = {0};
+    struct SocketListenInfo rsConn[MAX_SOCKET_NUM] = {};
     unsigned int i;
     int ret;
 
@@ -174,7 +174,7 @@ int RaPeerSocketListenStart(unsigned int devId, struct SocketListenInfoT conn[],
 
 int RaPeerSocketListenStop(unsigned int devId, struct SocketListenInfoT conn[], unsigned int num)
 {
-    struct SocketListenInfo rsConn[MAX_SOCKET_NUM] = {0};
+    struct SocketListenInfo rsConn[MAX_SOCKET_NUM] = {};
     unsigned int i;
     int ret;
 
@@ -255,7 +255,7 @@ STATIC int RaPeerSetConnParam(struct SocketInfoT conn[],
 
 int RaPeerGetSockets(unsigned int phyId, unsigned int role, struct SocketInfoT conn[], unsigned int num)
 {
-    struct SocketFdData rsConn[MAX_SOCKET_NUM] = {0};
+    struct SocketFdData rsConn[MAX_SOCKET_NUM] = {};
     unsigned int sslEnable;
     int connectedNum;
     unsigned int i;
@@ -361,7 +361,7 @@ int RaPeerSocketWhiteListAdd(struct rdev rdevInfo,
 {
     int ret;
     unsigned int i;
-    char netAddr[MAX_IP_LEN] = {0};
+    char netAddr[MAX_IP_LEN] = {};
 
     for (i = 0; i < num; i++) {
         CHK_PRT_RETURN(inet_ntop(rdevInfo.family, &whiteList[i].remoteIp, netAddr, sizeof(netAddr)) == NULL,
@@ -427,7 +427,7 @@ int RaPeerSocketWhiteListDel(struct rdev rdevInfo,
 {
     int ret;
     unsigned int i;
-    char netAddr[MAX_IP_LEN] = {0};
+    char netAddr[MAX_IP_LEN] = {};
 
     for (i = 0; i < num; i++) {
         CHK_PRT_RETURN(inet_ntop(rdevInfo.family, &whiteList[i].remoteIp, netAddr, sizeof(netAddr)) == NULL,
@@ -464,8 +464,8 @@ int RaPeerQpCreate(struct RaRdmaHandle *rdmaHandle, int flag, int qpMode, void *
 {
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     struct RaQpHandle *qpPeer = NULL;
-    struct RsQpResp qpResp = { 0 };
-    struct RsQpNorm qpNorm = { 0 };
+    struct RsQpResp qpResp = {};
+    struct RsQpNorm qpNorm = {};
     int ret;
 
     qpPeer = (struct RaQpHandle *)calloc(1, sizeof(struct RaQpHandle));
@@ -508,8 +508,8 @@ int RaPeerQpCreateWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs *
     void **qpHandle)
 {
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
-    struct RsQpNormWithAttrs qpNorm = { 0 };
-    struct RsQpRespWithAttrs qpResp = { 0 };
+    struct RsQpNormWithAttrs qpNorm = {};
+    struct RsQpRespWithAttrs qpResp = {};
     struct RaQpHandle *qpPeer = NULL;
     int ret;
 
@@ -557,7 +557,7 @@ calloc_err:
 int RaPeerMrReg(struct RaQpHandle *qpPeer, struct MrInfoT *info)
 {
     int ret;
-    struct RdmaMrRegInfo mrRegInfo = {0};
+    struct RdmaMrRegInfo mrRegInfo = {};
 
     mrRegInfo.addr = info->addr;
     mrRegInfo.len = info->size;
@@ -591,7 +591,7 @@ int RaPeerMrDereg(struct RaQpHandle *qpPeer, struct MrInfoT *info)
 
 int RaPeerRegisterMr(struct RaRdmaHandle *rdmaPeer, struct MrInfoT *info, void **mrHandle)
 {
-    struct RdmaMrRegInfo mrRegInfo = {0};
+    struct RdmaMrRegInfo mrRegInfo = {};
     int ret;
 
     mrRegInfo.addr = info->addr;
@@ -686,7 +686,7 @@ int RaPeerQpConnectAsync(struct RaQpHandle *qpPeer, const void *sockHandle)
 
 int RaPeerGetQpStatus(struct RaQpHandle *qpPeer, int *status)
 {
-    struct RsQpStatusInfo qpInfo = { 0 };
+    struct RsQpStatusInfo qpInfo = {};
     int ret;
 
     PEER_PTHREAD_MUTEX_LOCK(&gRaPeerMutex[qpPeer->phyId]);
@@ -719,8 +719,8 @@ STATIC int RaPeerLoopbackQpModifyPrepare(struct RaQpHandle *qpHandle, struct Typ
 
 STATIC int RaPeerLoopbackQpModify(struct RaQpHandle *qpHandle0, struct RaQpHandle *qpHandle1)
 {
-    struct TypicalQp qp0Info = {0};
-    struct TypicalQp qp1Info = {0};
+    struct TypicalQp qp0Info = {};
+    struct TypicalQp qp1Info = {};
     int ret = 0;
 
     ret = RaPeerLoopbackQpModifyPrepare(qpHandle0, &qp0Info);
@@ -740,7 +740,7 @@ STATIC void RaPeerLoopbackSingleQpDestroy(struct RaQpHandle *qpHandle)
 {
     struct RaLoopbackInfo *loopbackInfo = qpHandle->loopbackInfo;
     struct RaRdmaHandle *rdmaHandle = qpHandle->rdmaHandle;
-    struct CqAttr attr = {0};
+    struct CqAttr attr = {};
 
     attr.qpContext = &(loopbackInfo->cqContext);
     attr.ibSendCq = &(loopbackInfo->ibSendCq);
@@ -771,8 +771,8 @@ STATIC int RaPeerLoopbackSingleQpCreate(struct RaRdmaHandle *rdmaHandle, struct 
     struct ibv_qp **qp)
 {
     struct RaLoopbackInfo *loopbackInfo = NULL;
-    struct ibv_qp_init_attr qpInitAttr = {0};
-    struct CqAttr cqAttr = {0};
+    struct ibv_qp_init_attr qpInitAttr = {};
+    struct CqAttr cqAttr = {};
     int ret = 0;
 
     loopbackInfo = (struct RaLoopbackInfo *)calloc(1, sizeof(struct RaLoopbackInfo));
@@ -971,7 +971,7 @@ alloc_wr_list_fail:
 
 int RaPeerGetNotifyBaseAddr(struct RaRdmaHandle *handle, unsigned long long *va, unsigned long long *size)
 {
-    struct MrInfoT info = { 0 };
+    struct MrInfoT info = {};
     int ret;
 
     PEER_PTHREAD_MUTEX_LOCK(&gRaPeerMutex[handle->rdevInfo.phyId]);
@@ -1190,7 +1190,7 @@ int HostNotifyBaseAddrUninit(unsigned int phyId)
     int ret;
     unsigned long long va, size;
     unsigned int logicId = 0;
-    struct HostRoceNotifyInfo notifyNode = {0};
+    struct HostRoceNotifyInfo notifyNode = {};
 
     ret = DlDrvDeviceGetIndexByPhyId(phyId, &logicId);
     CHK_PRT_RETURN(ret, hccp_err("[uninit][base_addr]drvDeviceGetIndexByPhyId failed, ret(%d), phyId(%u)",
@@ -1341,7 +1341,7 @@ int RaPeerRecvWrlist(struct RaQpHandle *qpHandle, struct RecvWrlistData *wr, uns
     unsigned int *completeNum)
 {
     int ret;
-    struct RsWrlistBaseInfo baseInfo = {0};
+    struct RsWrlistBaseInfo baseInfo = {};
     unsigned int completeCnt = 0;
     unsigned int recvCnt = 0;
     unsigned int recvNumPer;
@@ -1423,7 +1423,7 @@ int RaPeerNormalQpCreate(struct RaRdmaHandle *rdmaHandle, struct ibv_qp_init_att
 {
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     struct RaQpHandle *qpPeer = NULL;
-    struct RsQpResp qpResp = { 0 };
+    struct RsQpResp qpResp = {};
     int ret;
 
     qpPeer = (struct RaQpHandle *)calloc(1, sizeof(struct RaQpHandle));
