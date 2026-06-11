@@ -234,7 +234,8 @@ typedef struct HcclOpP2pDescDef {
     uint64_t count;
     uint32_t remoteRank;
     void *stream;
-    uint32_t notifyNum;
+
+    uint32_t notifyNum; // 放在此处不合适
     uint32_t hostNotifyWaitTime;
     uint32_t aicpuRecordCpuIdx;
 } HcclOpP2pDesc;
@@ -247,6 +248,7 @@ typedef struct HcclOpDescDef {
     char opName[HCCL_OP_DESC_OP_NAME_MAX_LEN];
     uint8_t reserved[HCCL_OP_DESC_RESERVED_LEN];
     union {
+        // uint8 reserverd;
         HcclOpP2pDesc p2p;
     };
 } HcclOpDesc;
