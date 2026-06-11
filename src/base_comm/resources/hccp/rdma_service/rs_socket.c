@@ -1822,15 +1822,15 @@ RS_ATTRI_VISI_DEF int RsSocketSend(int fd, const void *data, uint64_t size)
 
 RS_ATTRI_VISI_DEF int RsHdcSocketSend(int fd, const void *data, uint64_t size)
 {
+    const void *sendData = data;
     uint64_t sendSize = size;
-    void *sendData = data;
     int ret;
 
     if (gRsCb->sslEnable == RS_SSL_ENABLE) {
         // reuse buf to fix SSL_write retry issue
-        sendData = gRsCb->buf;
         sendSize = (size > RS_BUF_SIZE) ? RS_BUF_SIZE : size;
-        (void)memcpy_s(sendData, sendSize, data, size);
+        (void)memcpy_s(gRsCb->buf, sendSize, data, sendSize);
+        sendData = gRsCb->buf;
     }
 
     ret = RsDrvSocketSend(fd, sendData, sendSize, MSG_DONTWAIT | MSG_NOSIGNAL);
