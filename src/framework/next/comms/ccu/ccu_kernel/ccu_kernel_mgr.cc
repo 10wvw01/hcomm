@@ -85,9 +85,11 @@ HcclResult CcuKernelMgr::Register(std::unique_ptr<CcuKernel> kernel,
     std::unique_lock<std::mutex> lock(kernelMapMutex_);
     
     HcclResult ret = AllocRes(kernel, resPack);
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_WARNING("[%s] AllocRes failed, maybe resource not enough, please check ret[%d]",
-            __func__, ret);
+    if (ret == HcclResult::HCCL_E_UNAVAIL) {
+        HCCL_WARNING("[%s]resource not enough, [%d]", __func__, ret);
+        return ret;
+    } else if (ret != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[%s]call trace: hcclRet -> %d", __func__, ret);
         return ret;
     }
 
