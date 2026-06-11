@@ -12,7 +12,6 @@
 #define HCOM_COMMOM_H
 
 #include "hccl_comm_pub.h"
-#include "hcom_common_v2.h"
 #include "../common/src/topo/topoinfo_detect.h"
 
 #include "topoinfo_struct.h"
