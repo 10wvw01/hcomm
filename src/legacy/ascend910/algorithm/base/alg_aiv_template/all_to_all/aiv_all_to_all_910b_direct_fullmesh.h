@@ -31,6 +31,7 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
     }
     uint32_t rankPerSever = rankSize_ / serverNum;
     uint64_t pingpongOffset = ((tag % AIV_PING_PONG_FACTOR_TWO == 0) ? 0 : 4 * rankSize_ * FLAG_SIZE);
+    pingpongOffset = 0;
     int64_t flagOffsetBase = BASE_FLAG_OFFSET * AIV_ALL_TO_ALL_910B_DIRECT_FULLMESH;
     uint64_t ubDataBaseOffset = 2 * BUFFER_AREA; //数据开始存储的偏移
     __gm__ T *inputGM = (__gm__ T *)input;
