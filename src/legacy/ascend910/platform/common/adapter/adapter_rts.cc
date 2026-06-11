@@ -383,7 +383,12 @@ HcclResult __hrtGetDevicePhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId, bool 
     s32 logicDevId;
     s32 phyDevId;
     aclError ret = aclrtGetLogicDevIdByUserDevId(userDevId, &logicDevId);
-    aclError ret = aclrtGetPhyDevIdByLogicDevId(logicDevId, &phyDevId);
+    if (ret != ACL_SUCCESS) {
+        HCCL_ERROR("[Get][DeviceLogicId]errNo[0x%016llx] rtGet device logicId by userDevId failed, return[%d], "\
+            "para: userDevId[%d], logicDevId[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, userDevId, logicDevId);
+        return HCCL_E_RUNTIME;
+    }
+    ret = aclrtGetPhyDevIdByLogicDevId(logicDevId, &phyDevId);
     if (ret != ACL_SUCCESS) {
         HCCL_ERROR("[Get][DevicePhyId]errNo[0x%016llx] rtGet device PhyId by index failed, return[%d], "\
             "para: devIndex[%d], phyId[%d]", HCCL_ERROR_CODE(HCCL_E_DRV), ret, logicDevId, phyDevId);
