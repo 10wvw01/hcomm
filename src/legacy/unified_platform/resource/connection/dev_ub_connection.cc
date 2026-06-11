@@ -10,7 +10,7 @@
 #include "dev_ub_connection.h"
 
 #include <cstdlib>
-#include <arpa/inet.h> // 鐢ㄤ簬 inet_pton 鍑芥暟(IP 杞崲)
+#include <arpa/inet.h> // 用于 inet_pton 函数(IP 转换)
 
 #include "hccp_ctx.h"
 #include "hccp_async_ctx.h"
@@ -25,8 +25,8 @@ namespace Hccl {
 constexpr u32 OPBASED_UB_SQ_DEPTH_MAX = 8192;
 constexpr u32 UB_SQ_OFFLOAD_DEPTH     = 128;
 constexpr u32 UB_SQ_WQEBB_SIZE        = 64;
-constexpr u32 WQE_NUM_PER_SQE         = 4; // URMA绾︽潫姣忎釜SQE鍖呭惈4涓猈QEBB
-constexpr u32 UB_MAX_TRANS_SIZE       = 256 * 1024 * 1024; // UB鍗曟鏈€澶т紶杈撻噺256*1024*1024 Byte
+constexpr u32 WQE_NUM_PER_SQE         = 4; // URMA约束每个SQE包含4个WQEBB
+constexpr u32 UB_MAX_TRANS_SIZE       = 256 * 1024 * 1024; // UB单次最大传输量256*1024*1024 Byte
 
 DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                                  const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
@@ -38,7 +38,7 @@ DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &l
     HCCL_INFO("[DevUbConnection::DevUbConnection] rmtEid=%s", rmtEid.Describe().c_str());
     devLogicId = HrtGetDevice();
 
-    auto dieIdAndFuncId = RdmaHandleManager::GetInstance().GetDieAndFuncId(rdmaHandle); // 鑾峰彇dieId鍜孎uncId
+    auto dieIdAndFuncId = RdmaHandleManager::GetInstance().GetDieAndFuncId(rdmaHandle); // 获取dieId和FuncId
     dieId               = dieIdAndFuncId.first;
     funcId              = dieIdAndFuncId.second;
 
@@ -89,7 +89,7 @@ DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAd
     : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
     tpProtocol = TpProtocol::UBOE;
-    jettyTimeOut = 16; // UBoE鍦烘櫙鐨勯粯璁A閰嶇疆涓?6
+    jettyTimeOut = 16; // UBoE场景的默认TA配置为16
 }
 
 std::vector<char> DevUbConnection::GetUniqueId() const
@@ -99,9 +99,9 @@ std::vector<char> DevUbConnection::GetUniqueId() const
     binaryStream << funcId;
     binaryStream << jettyId;
 
-    u32  jfcPollMode     = 0;     // 寰呬慨鏀癸紝0浠ｈ〃STARS POLL锛?浠ｈ〃software Poll
-    bool dwqeCacheLocked = false; // 寰呬慨鏀癸紝璇etty鏄惁鏀寔dwqeCachedLocked锛岄粯璁や笉鏀寔
-    u64  sqCiAddr = 0; // 寰呬慨鏀癸紝杞欢poll CQ鎯呭喌涓嬶紝闇€瑕丄ICPU浠庤鍦板潃涓鍙朇I,渚濊禆UB椹卞姩鏀寔
+    u32  jfcPollMode     = 0;     // 待修改，0代表STARS POLL，1代表software Poll
+    bool dwqeCacheLocked = false; // 待修改，该jetty是否支持dwqeCachedLocked，默认不支持
+    u64  sqCiAddr = 0; // 待修改，软件poll CQ情况下，需要AICPU从该地址中读取CI,依赖UB驱动支持
     binaryStream << jfcPollMode;
     binaryStream << dwqeCacheLocked;
     binaryStream << dbAddr;
@@ -182,9 +182,9 @@ HcclResult DevUbConnection::CalcTotalTimeout(uint32_t &outTotalTimeoutMs)
     return HCCL_SUCCESS;
 }
 
-void DevUbConnection::GetTimeOut() // 鐩存帴鍩轰簬鐜鍙橀噺鎺у埗
+void DevUbConnection::GetTimeOut() // 直接基于环境变量控制
 {
-    if (tpProtocol == TpProtocol::INVALID) { // 涓嶆劅鐭p寤洪摼锛屽綋鍓嶉粯璁や笉鏀寔
+    if (tpProtocol == TpProtocol::INVALID) { // 不感知tp建链，当前默认不支持
         HCCL_ERROR(
             "[DevUbConnection][%s] failed, tpProtocol[%s] is not expected.", __func__, tpProtocol.Describe().c_str());
         ThrowAbnormalStatus(std::string(__func__));
@@ -208,13 +208,13 @@ void DevUbConnection::GetTimeOut() // 鐩存帴鍩轰簬鐜鍙橀噺鎺у�
     uint32_t tpTimeOut = 0;
     CalcTotalTimeout(tpTimeOut);
     if (envTimeOut < tpTimeOut) {
-        // 瑙勫垯: 濡傛灉鐜鍙橀噺鏃堕棿 < TP鎬昏秴鏃讹紝閫夋嫨澶т簬TP鎬昏秴鏃剁殑鏈€灏廡A鎸′綅
+        // 规则: 如果环境变量时间 < TP总超时，选择大于TP总超时的最小TA档位
         jettyTimeOut = TpManager::FindMinTaHwValue(tpTimeOut);
         HCCL_WARNING("%s Env timeout [%ums] < TP timeout [%ums]. Auto upgrade TA to hw_val[%u] (%ums).", __func__,
             envTimeOut, tpTimeOut, envValue, tpTimeOut);
     } else {
-        // 瑙勫垯: 鍚﹀垯锛岀洿鎺ヤ娇鐢ㄧ幆澧冨彉閲忓搴旂殑鎸′綅 (瀵归綈鍒?0/8/16/24)
-        // 娉ㄦ剰锛氳繖閲屾垜浠彇鐜鍙橀噺鎵€鍦ㄦ尅浣嶇殑鍩哄噯鍊?(渚嬪 env=10 -> 鍙?8)
+        // 规则: 否则，直接使用环境变量对应的档位 (对齐到0/8/16/24)
+        // 注意：这里我们取环境变量所在档位的基准值 (例如 env=10 -> 取8)
         jettyTimeOut = envValue;
         HCCL_INFO("%s Env timeout [%ums] >= TP timeout [%ums]. Use env gear base hw_val[%u] (%ums).", __func__,
             envTimeOut, tpTimeOut, envValue, envTimeOut);
@@ -376,13 +376,13 @@ void DevUbConnection::ImportRmtDto()
         ThrowAbnormalStatus(std::string(__func__));
     }
 
-    // 鑾峰彇tp attr锛屾鏌ユ槸鍚﹀凡缁忓～杩囩浉鍚岀殑tp attr
+    // 获取tp attr，检查是否已经填过相同的tp attr
     if ((tpProtocol == TpProtocol::UBOE) && GetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
         HCCL_ERROR("[DevUbConnection::%s] GetTpAttrAsync failed, %s", __func__, Describe().c_str());
         ThrowAbnormalStatus(std::string(__func__));
     }
 
-    // 璁剧疆tp attr(sip dip绛?
+    // 设置tp attr(sip dip等)
     if ((tpProtocol == TpProtocol::UBOE) && SetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
         HCCL_ERROR("[DevUbConnection::%s] SetTpAttrAsync failed, %s", __func__, Describe().c_str());
         ThrowAbnormalStatus(std::string(__func__));
@@ -431,13 +431,16 @@ void DevUbConnection::CreateJetty(const bool devUsed)
     HrtRaUbCreateJettyParam req {
         jfcHandle, jfcHandle,
         GetUbToken(), tokenIdHandle,
-        HrtJettyMode::HOST_OPBASE, // 榛樿HOST鍗曠畻瀛愭ā寮?        0, // HOST灞曞紑涓嶢ICPU灞曞紑浼犲叆jetty id涓?锛岀敵璇蜂竴涓柊鐨刯etty
-        0, // va鐢卞簳灞傚垎閰嶏紝姝ゅ濉?鍗冲彲銆?        size, 0, sqDepth, jettyTimeOut}; // 闈濩CUv2涓嶉渶瑕佸～鍐檚qeBufIndex
+        HrtJettyMode::HOST_OPBASE, // 默认HOST单算子模式
+        0, // HOST展开与AICPU展开传入jetty id为0，申请一个新的jetty
+        0, // va由底层分配，此处填0即可。
+        size, 0, sqDepth, jettyTimeOut}; // 非CCUv2不需要填写sqeBufIndex
 
-    if (opMode == OpMode::OFFLOAD) { // HOST灞曞紑鍥炬ā寮忓垏鎹㈡ā寮?        req.jettyMode = HrtJettyMode::HOST_OFFLOAD;
+    if (opMode == OpMode::OFFLOAD) { // HOST展开图模式切换模式
+        req.jettyMode = HrtJettyMode::HOST_OFFLOAD;
     }
 
-    if (devUsed) { // AICPU鍦烘櫙鍒囨崲妯″紡
+    if (devUsed) { // AICPU场景切换模式
         req.jettyMode = HrtJettyMode::DEV_USED;
         HCCL_INFO("[DevUbConnection][%s] HrtJettyMode is DEV_USED.", __func__);
     }
@@ -455,7 +458,7 @@ void DevUbConnection::SetJettyInfo()
     jettyId                     = info->ub.id;
     jettyHandle                 = reinterpret_cast<JettyHandle>(jettyHandlePtr);
     keySize                     = info->key.size;
-    sqBuffVa                    = info->ub.sqBuffVa; // hccp鎻愪緵
+    sqBuffVa                    = info->ub.sqBuffVa; // hccp提供
     HCCL_INFO("[DevUbConnection][%s] Get sqBuffVa is %llx.", __func__, sqBuffVa);
 
     s32 ret = memcpy_s(localQpKey, HRT_UB_QP_KEY_MAX_LEN, info->key.value, info->key.size);
@@ -468,7 +471,7 @@ void DevUbConnection::SetJettyInfo()
 
 bool DevUbConnection::GetTpInfo()
 {
-    if (tpProtocol == TpProtocol::INVALID) { // 涓嶆劅鐭p寤洪摼锛屽綋鍓嶉粯璁や笉鏀寔
+    if (tpProtocol == TpProtocol::INVALID) { // 不感知tp建链，当前默认不支持
          HCCL_ERROR("[DevUbConnection][%s] failed, tpProtocol[%s] is not expected.",
             __func__, tpProtocol.Describe().c_str());
         ThrowAbnormalStatus(std::string(__func__));
@@ -575,7 +578,7 @@ DevUbConnection::~DevUbConnection()
     DECTOR_TRY_CATCH("DevUbConnection", ReleaseResource());
 }
 
-// Suspend鎺ュ彛褰撳墠宸蹭笉浣跨敤锛岀敱妗嗘灦璋冪敤瑙﹀彂鏋愭瀯娴佺▼
+// Suspend接口当前已不使用，由框架调用触发析构流程
 bool DevUbConnection::Suspend()
 {
     HCCL_WARNING("[DevUbConnection][%s] should not be called.", __func__);
@@ -607,7 +610,7 @@ static void PrepareUbSendWrReqParamForWriteOrRead(HrtRaUbSendWrReqParam &sendWrR
     sendWrReq.rmemHandle = remoteMemBuf.memHandle;
     sendWrReq.handle     = remoteJettyHandle;
 
-    // 鎵撳嵃鍏ュ弬
+    // 打印入参
     HCCL_INFO("PrepareOneUbSendForRead params opCode=[%u], size=[%u], localAddr=[0x%llx], "
               "remoteAddr=[0x%llx], lmemHandle=[0x%llx], rmemHandle=[0x%llx], "
               "jettyHandle=[0x%llx], cqeEn=[%u], config=[%d]",
@@ -676,7 +679,8 @@ void DevUbConnection::ProcessSlices(const MemoryBuffer &loc, const MemoryBuffer 
 {
     HCCL_INFO("[DevUbConnection::%s] start", __func__);
 
-    // reduce鎿嶄綔闇€瑕佷繚璇佸垏鐗囧ぇ灏忔槸鏁版嵁绫诲瀷澶у皬鐨勬暣鏁板€?    u32 sliceSize = UB_MAX_TRANS_SIZE;
+    // reduce操作需要保证切片大小是数据类型大小的整数倍
+    u32 sliceSize = UB_MAX_TRANS_SIZE;
     if (dataType != DataType::INVALID) {
         u32 dataTypeSize = DATA_TYPE_SIZE_MAP.at(dataType);
         sliceSize        = UB_MAX_TRANS_SIZE / dataTypeSize * dataTypeSize;
@@ -692,7 +696,7 @@ void DevUbConnection::ProcessSlices(const MemoryBuffer &loc, const MemoryBuffer 
     for (u32 sliceIdx = 0; sliceIdx < sliceNum; sliceIdx++) {
         MemoryBuffer locSlice(loc.addr + sliceIdx * sliceSize, sliceSize, loc.memHandle);
         MemoryBuffer rmtSlice(rmt.addr + sliceIdx * sliceSize, sliceSize, rmt.memHandle);
-        // 褰撳墠鏄渶鍚庝竴鐗囷紝涓旀病鏈塴astSlice鏃讹紝鍚敤cqe
+        // 当前是最后一片，且没有lastSlice时，启用cqe
         u32 cqeEnable = (sliceIdx == sliceNum - 1 && lastSliceSize == 0) ? 1 : 0;
         processOneSlice(locSlice, rmtSlice, cqeEnable);
     }
@@ -715,7 +719,8 @@ void DevUbConnection::ProcessSlicesWithNotify(
 {
     HCCL_INFO("[DevUbConnection::%s] start", __func__);
 
-    // reduce鎿嶄綔闇€瑕佷繚璇佸垏鐗囧ぇ灏忔槸鏁版嵁绫诲瀷澶у皬鐨勬暣鏁板€?    u32 sliceSize = UB_MAX_TRANS_SIZE;
+    // reduce操作需要保证切片大小是数据类型大小的整数倍
+    u32 sliceSize = UB_MAX_TRANS_SIZE;
     if (dataType != DataType::INVALID) {
         u32 dataTypeSize = DATA_TYPE_SIZE_MAP.at(dataType);
         sliceSize        = UB_MAX_TRANS_SIZE / dataTypeSize * dataTypeSize;
@@ -732,7 +737,7 @@ void DevUbConnection::ProcessSlicesWithNotify(
     for (u32 sliceIdx = 0; sliceIdx < sliceNum; sliceIdx++) {
         MemoryBuffer locSlice(loc.addr + sliceIdx * sliceSize, sliceSize, loc.memHandle);
         MemoryBuffer rmtSlice(rmt.addr + sliceIdx * sliceSize, sliceSize, rmt.memHandle);
-        // 鍥哄畾浼氭湁lastSlice锛屽垯鍓嶉潰鐨刢qe閮戒笉鍚敤
+        // 固定会有lastSlice，则前面的cqe都不启用
         processOneSlice(locSlice, rmtSlice, 0);
     }
 
@@ -851,13 +856,15 @@ unique_ptr<BaseTask> DevUbConnection::PrepareInlineWrite(const MemoryBuffer &rem
     sendWrReq.inlineData            = reinterpret_cast<u8 *>(&data);
     sendWrReq.size                  = sizeof(data);
     /*
-     * 褰撳墠鍙湁鍓嶅悗鍚屾浣跨敤writeValue浠诲姟
-     * 鐢变簬writeValue浠诲姟涓嶄娇鑳絚qe锛?     * writeValue鍜宒wqe娣风敤浼氭湁娼滃湪闂锛屾墍浠ュ悗闈㈤渶瑕佸尯鍒嗗紑杩欎袱绉嶄换鍔℃ā寮?     * 涓嶅湪鍚屼竴涓猚onnection閲岄潰鏃娇鐢╳riteValue鍙堜娇鐢╠wqe
+     * 当前只有前后同步使用writeValue任务
+     * 由于writeValue任务不使能cqe，
+     * writeValue和dwqe混用会有潜在问题，所以后面需要区分开这两种任务模式
+     * 不在同一个connection里面既使用writeValue又使用dwqe
      */
     if (config.wqeMode == WqeMode::WRITE_VALUE && opMode == OpMode::OPBASE) {
-        // 褰撳墠鍙湁inlineWrite浣跨敤write value
-        // 鍥炬ā寮忎笉鑳戒娇鐢╳riteValue
-        // writeValue 涓嶉渶瑕佷娇鑳絚qe
+        // 当前只有inlineWrite使用write value
+        // 图模式不能使用writeValue
+        // writeValue 不需要使能cqe
         sendWrReq.cqeEn = false;
     }
 
@@ -966,10 +973,10 @@ string DevUbConnection::Describe() const
 
 HcclResult DevUbConnection::Describe(std::string &dfxMsg)
 {
-    uint16_t udpSport = 0xFFFF; // 鏃犳硶鑾峰彇瀹為檯鐨剈dpSport锛屼娇鐢?xFFFF琛ㄧず鏈煡
+    uint16_t udpSport = 0xFFFF; // 无法获取实际的udpSport，使用0xFFFF表示未知
     if (tpProtocol == TpProtocol::TP) {
         struct TpAttr tpAttr {0};
-        uint32_t attrBitmap = 1 << 13; // 13瀵瑰簲dataUdpSrcport
+        uint32_t attrBitmap = 1 << 13; // 13对应dataUdpSrcport
         TRY_CATCH_PRINT_ERROR(
             u32 devicePhyId = HrtGetDevicePhyIdByIndex(devLogicId);
             HcclResult ret = HrtRaGetTpAttrAsync(devicePhyId, rdmaHandle, tpInfo.tpHandle, attrBitmap, tpAttr, reqHandle);
@@ -1012,7 +1019,8 @@ void DevUbConnection::AddNop(const Stream &stream)
 
     HrtUbDbInfo info;
     info.dbNum = 1;
-    info.wrCqe = 0; // 榛樿鍊兼槸0 涓嶄細cqe  濡傛灉浼?锛岄┍鍔ㄥ垎鍙戯紝浼氱粰hccl cqe锛岀敤浜庣淮鎶i鎸囬拡銆?    info.info[0].functionId = funcId;
+    info.wrCqe = 0; // 默认值是0 不会cqe  如果置1，驱动分发，会给hccl cqe，用于维护ci指针。
+    info.info[0].functionId = funcId;
     info.info[0].dieId      = dieId;
     info.info[0].jettyId    = jettyId;
     info.info[0].piValue    = numNop;
@@ -1080,11 +1088,11 @@ bool IfNeedUpdatingUbCi(const std::vector<DevUbConnection *> &ubConns)
         u32 pi      = ubConn->GetPiVal();
         u32 ci      = ubConn->GetCiVal();
         u32 sqDepth = ubConn->GetSqDepth();
-        // 鑰冭檻pi缈昏浆鍦烘櫙
+        // 考虑pi翻转场景
         u32 extra = pi >= ci ? 0 : sqDepth;
 
         if (static_cast<double>(pi + extra - ci)
-            >= static_cast<double>(sqDepth) / 2) { // 褰損i鍜宑i宸窛澶т簬sqDepth/2鏃讹紝鏇存柊ci
+            >= static_cast<double>(sqDepth) / 2) { // 当pi和ci差距大于sqDepth/2时，更新ci
             return true;
         }
     }
@@ -1098,7 +1106,7 @@ HcclResult DevUbConnection::Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U
         return HCCL_E_PARA;
     }
 
-    // inet_pton: 灏嗙偣鍒嗗崄杩涘埗IP杞负缃戠粶瀛楄妭搴忕殑浜岃繘鍒?sip: 128 bit->16瀛楄妭锛孖Pv4濉厖鍚?瀛楄妭锛屽悗12瀛楄妭鐣?)
+    // inet_pton: 将点分十进制IP转为网络字节序的二进制 sip: 128 bit->16字节，IPv4填充后4字节，后12字节留空
     struct in_addr addr;
     int ret = inet_pton(AF_INET, ipv4Str, &addr);
     if (ret != 1) {
@@ -1106,12 +1114,13 @@ HcclResult DevUbConnection::Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U
         return HCCL_E_PARA;
     }
 
-    // 灏唅pArr娓呴浂
+    // 将ipArr清零
     memset_s(&ipArr[0], 16, 0, 16);
 
-    uint32_t ipNet = addr.s_addr;   // 缃戠粶瀛楄妭搴忕殑 IP 鏁存暟
-    // 鎷嗗垎缃戠粶搴忔暣鏁颁负4涓瓧鑺傦紝鍐欏叆 ipArr 鍓?浣嶏紙澶х搴忥級
-    // ipArr[15] = 鏈€楂樹綅瀛楄妭锛堝 192.168.100.2 鐨?2锛?    ipArr[12] = ipNet & 0xFF;           // 192
+    uint32_t ipNet = addr.s_addr;   // 网络字节序的 IP 整数
+    // 拆分网络序整数为4个字节，写入 ipArr 后4位（大端序）
+    // ipArr[15] = 最高位字节（如 192.168.100.2 的 2）
+    ipArr[12] = ipNet & 0xFF;           // 192
     ipArr[13] = (ipNet >> 8) & 0xFF;    // 168
     ipArr[14] = (ipNet >> 16) & 0xFF;   // 100
     ipArr[15] = (ipNet >> 24) & 0xFF;   // 2
@@ -1131,7 +1140,7 @@ bool DevUbConnection::IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[
 HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct TpAttr& tpAttrCurrent)
 {
     TpHandle tpHandle = tpInfo.tpHandle;
-    /*  bitmap 鑷冲皯閰嶇疆涓?FC锛岃浆2杩涘埗: 0011 1111 1000(鍓嶄袱浣峳etry_times_init+at涓嶇敤閰嶇疆銆佸悗涓変綅at_times+sl+ttl涓嶇敤閰嶇疆)锛岃浆10杩涘埗:508 
+    /*  bitmap 至少配置为508，转2进制: 0011 1111 1000(前两位retry_times_init+at不用配置、后三位at_times+sl+ttl不用配置)，转10进制:508
         0-retry_times_init: 3 bit   1-at: 5 bit             2-sip: 128 bit
         3-dip: 128 bit              4-sma: 48 bit           5-dma: 48 bit
         6-vlan_id: 12 bit           7-vlan_en: 1 bit        8-dscp: 6 bit
@@ -1140,14 +1149,14 @@ HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct Tp
     uint32_t attrBitmap = 508;
     struct TpAttr tpAttr = {0};
 
-    // 濉厖鏈IP
-    // inet_pton: 灏嗙偣鍒嗗崄杩涘埗IP杞负缃戠粶瀛楄妭搴忕殑浜岃繘鍒?sip: 128 bit->16瀛楄妭锛孖Pv4濉厖鍓?瀛楄妭锛屽悗12瀛楄妭鐣?)
+    // 填充本端IP
+    // inet_pton: 将点分十进制IP转为网络字节序的二进制 sip: 128 bit->16字节，IPv4填充前4字节，后12字节留空
     const char* localIp = locIpv4Addr.GetIpStr().c_str();
     CHK_RET(Ipv4ToIpArray(localIp, tpAttr.sip));
     HCCL_INFO("[DevUbConnection::%s] localIpv4Str[%s], sip[%u:%u:%u:%u]",
         __func__, localIp, tpAttr.sip[12], tpAttr.sip[13], tpAttr.sip[14], tpAttr.sip[15]);
 
-    // 濉厖瀵圭IP
+    // 填充对端IP
     const char* rmtIp = rmtIpv4Addr.GetIpStr().c_str();
     CHK_RET(Ipv4ToIpArray(rmtIp, tpAttr.dip));
     HCCL_INFO("[DevUbConnection::%s] rmtIpv4Str[%s], dip[%u:%u:%u:%u]",

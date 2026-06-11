@@ -145,7 +145,8 @@ private:
     u32                 localTpnStart{0};
     u32                 localTpNum{0};
     TpInfo              tpInfo{};
-    /// 涓?`TpManager` 缂撳瓨閿竴鑷达細棣栨鎴愬姛 `GetTpInfo` 鏃剁殑 `p.qos`锛堥』鍦ㄦ敼鍐?`qos_` 涓?mapped priority 涔嬪墠璁板綍锛?    uint32_t            tpMgrReleaseQos_{0};
+    /// 与 `TpManager` 缓存键一致：首次成功 `GetTpInfo` 时的 `p.qos`（须在改写 `qos_` 为 mapped priority 之前记录）
+    uint32_t            tpMgrReleaseQos_{0};
     bool                tpMgrReleaseQosCaptured_{false};
 
     u32 piVal{0};
