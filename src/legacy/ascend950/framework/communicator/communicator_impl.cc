@@ -1352,6 +1352,8 @@ std::string CommunicatorImpl::GetTopoFilePath()
 
 void CommunicatorImpl::InitRankGraph(const RankTableInfo &ranktable)
 {
+    HCCL_INFO("[OCSMesh] InitRankGraph!");
+    HCCL_DEBUG("[OCSMesh] InitRankGraph!");
     string topoPath = GetTopoFilePath();
     RankGraphBuilder rankGraphBuilder;
     rankGraph = rankGraphBuilder.Build(ranktable, topoPath, myRank);
