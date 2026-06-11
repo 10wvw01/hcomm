@@ -202,6 +202,9 @@ TEST_F(CcuConnTest, Ut_UpdateInitStatus_TP_ATTR_GETTING_State_Transitions)
     connection->ctxHandle_ = (hcomm::CtxHandle)0x5678;
     connection->devPhyId_ = 0;
     connection->tpAttrInfo_.tpAttr.at = 2;
+    // Init() 未调用时 jettyNum_ 为 0，CreateJetty 不会进入 CcuJetty::CreateJetty，mock 不生效
+    connection->jettyNum_ = 1U;
+    connection->isJettyCreated_ = false;
 
     MOCKER_CPP(&hcomm::TpMgr::GetTpAttr).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER_CPP(&hcomm::TpMgr::CalcTaTimeout).stubs().will(returnValue(static_cast<uint8_t>(16)));
