@@ -104,7 +104,7 @@ TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_EnvVarMismatch_Expect_INTERN
     CheckFrameV2 localFrame;
     checker_.GenerateCheckFrameV2(localFrame);
     CheckFrameV2 remoteFrame = localFrame;
-    remoteFrame.crcArray[0] = 0xDEADBEEF;
+    remoteFrame.envCrcArray[0] = 0xDEADBEEF;
 
     HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
