@@ -118,6 +118,9 @@ public:
     // 用于aicpu task cache下发刷新后的WQE
     void LaunchOneWqe(UdmaSqeWrite *sqe, UdmaSqOpcode opCode);
     void LaunchOneWqeWithNotify(UdmaSqeWriteWithNotify *sqe, u32 opCode);
+
+    // 用于aicpu task cache更新DbSqe
+    uint16_t GetPi() const { return pi; }
 private:
     u16  pi{0};
     u16  ci{0}; 
