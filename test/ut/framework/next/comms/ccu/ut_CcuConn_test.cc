@@ -41,35 +41,46 @@ class CcuConnTest : public testing::Test {
 protected:    
     static void SetUpTestCase()
     {
-        GlobalMockObject::verify();
-        GlobalMockObject::reset();
         std::cout << "CcuConnTest tests set up." << std::endl;
     }
 
     static void TearDownTestCase()
     {
         GlobalMockObject::verify();
-        GlobalMockObject::reset();
         std::cout << "CcuConnTest tests tear down." << std::endl;
     }
 
     virtual void SetUp()
     {
         GlobalMockObject::verify();
-        GlobalMockObject::reset();
         std::cout << "A Test case in CcuConnTest SetUP" << std::endl;
     }
 
     virtual void TearDown()
     {
         GlobalMockObject::verify();
-        GlobalMockObject::reset();
         std::cout << "A Test case in CcuConnTest TearDown" << std::endl;
     }
 
 };
 
-pair<unique_ptr<hcomm::CcuConnection>, vector<unique_ptr<hcomm::CcuJetty>>> MockMakeCcuConnection(
+// connection 先于 jettys 析构：pair<connection,jettys> 会先析构 jettys，connection 仍持有其裸指针
+struct MockCcuConnectionRes {
+    vector<unique_ptr<hcomm::CcuJetty>> jettys;
+    unique_ptr<hcomm::CcuConnection> connection;
+
+    hcomm::CcuConnection *get() const
+    {
+        return connection.get();
+    }
+
+    hcomm::CcuJetty &frontJetty() const
+    {
+        return *jettys.front();
+    }
+};
+
+MockCcuConnectionRes MockMakeCcuConnection(
     hcomm::TpProtocol tpProtocol, uint32_t qos = Hccl::UB_QOS_DEFAULT)
 {
     constexpr uint64_t fakeMemAddr = 0x12345678;
@@ -113,20 +124,22 @@ pair<unique_ptr<hcomm::CcuConnection>, vector<unique_ptr<hcomm::CcuJetty>>> Mock
         connection = make_unique<hcomm::CcuRtpConnection>(locAddr, rmtAddr, channelInfo, ccuJettyPtrs, qos);
     }
 
-    return {std::move(connection), std::move(ccuJettys)};
+    MockCcuConnectionRes res;
+    res.jettys = std::move(ccuJettys);
+    res.connection = std::move(connection);
+    return res;
 }
 
 TEST_F(CcuConnTest, Ut_GetStatus_When_CreateAndImportJettySuccess_Expect_Return_Connected)
 {
-    auto resPair = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
-    auto connection = resPair.first.get();
+    auto res = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
+    auto connection = res.get();
 
     std::string testDfxMsg = "";
     HcclResult ret = connection->Describe(testDfxMsg);
     MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
     connection->Describe(testDfxMsg);
     GlobalMockObject::verify();
-    GlobalMockObject::reset();
 
     MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HcclResult::HCCL_E_NOT_SUPPORT)).then(returnValue(HcclResult::HCCL_E_INTERNAL));
     ret = connection->Describe(testDfxMsg);
@@ -137,8 +150,8 @@ TEST_F(CcuConnTest, Ut_GetStatus_When_CreateAndImportJettySuccess_Expect_Return_
 
 TEST_F(CcuConnTest, Ut_GetTpAttr_CTP_ReturnsSuccess)
 {
-    auto resPair = MockMakeCcuConnection(hcomm::TpProtocol::CTP);
-    auto connection = resPair.first.get();
+    auto res = MockMakeCcuConnection(hcomm::TpProtocol::CTP);
+    auto connection = res.get();
     connection->tpProtocol_ = hcomm::TpProtocol::CTP;
 
     HcclResult ret = connection->GetTpAttr();
@@ -149,8 +162,8 @@ TEST_F(CcuConnTest, Ut_GetTpAttr_CTP_ReturnsSuccess)
 
 TEST_F(CcuConnTest, Ut_GetTpAttr_RTP_TpMgrReturnsAgain_ReturnsAgain)
 {
-    auto resPair = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
-    auto connection = resPair.first.get();
+    auto res = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
+    auto connection = res.get();
     connection->tpProtocol_ = hcomm::TpProtocol::RTP;
     connection->tpInfo_.tpHandle = 0x1234;
     connection->ctxHandle_ = (hcomm::CtxHandle)0x5678;
@@ -166,8 +179,8 @@ TEST_F(CcuConnTest, Ut_GetTpAttr_RTP_TpMgrReturnsAgain_ReturnsAgain)
 
 TEST_F(CcuConnTest, Ut_GetTpAttr_RTP_TpMgrReturnsSuccess_ReturnsSuccess)
 {
-    auto resPair = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
-    auto connection = resPair.first.get();
+    auto res = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
+    auto connection = res.get();
     connection->tpProtocol_ = hcomm::TpProtocol::RTP;
     connection->tpInfo_.tpHandle = 0x1234;
     connection->ctxHandle_ = (hcomm::CtxHandle)0x5678;
@@ -183,8 +196,8 @@ TEST_F(CcuConnTest, Ut_GetTpAttr_RTP_TpMgrReturnsSuccess_ReturnsSuccess)
 
 TEST_F(CcuConnTest, Ut_GetTaTimeOut_RTP_UsesCalcTaTimeout)
 {
-    auto resPair = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
-    auto connection = resPair.first.get();
+    auto res = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
+    auto connection = res.get();
     connection->tpProtocol_ = hcomm::TpProtocol::RTP;
     connection->tpAttrInfo_.tpAttr.at = 2;
     connection->tpAttrInfo_.tpAttr.retryTimesInit = 1;
@@ -200,8 +213,8 @@ TEST_F(CcuConnTest, Ut_GetTaTimeOut_RTP_UsesCalcTaTimeout)
 
 TEST_F(CcuConnTest, Ut_UpdateInitStatus_TP_ATTR_GETTING_State_Transitions)
 {
-    auto resPair = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
-    auto connection = resPair.first.get();
+    auto res = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
+    auto connection = res.get();
     connection->tpProtocol_ = hcomm::TpProtocol::RTP;
     connection->innerStatus_ = hcomm::CcuConnection::InnerStatus::TP_ATTR_GETTING;
     connection->tpInfo_.tpHandle = 0x1234;
@@ -239,9 +252,9 @@ HcclResult StubTpMgrGetTpInfoWithMappedPriority(hcomm::TpMgr *, const hcomm::Get
 
 TEST_F(CcuConnTest, Ut_UpdateInitStatus_WithMappedPriority_SetsJettyQos)
 {
-    auto resPair = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
-    auto connection = resPair.first.get();
-    auto &jetty = *resPair.second.front();
+    auto res = MockMakeCcuConnection(hcomm::TpProtocol::RTP);
+    auto connection = res.get();
+    auto &jetty = res.frontJetty();
     connection->tpProtocol_ = hcomm::TpProtocol::RTP;
     connection->innerStatus_ = hcomm::CcuConnection::InnerStatus::INIT;
 
@@ -272,8 +285,8 @@ HcclResult StubTpMgrGetTpInfoCaptureParam(hcomm::TpMgr *, const hcomm::GetTpInfo
 TEST_F(CcuConnTest, Ut_GetTpInfoParam_When_QosAboveSeven_Expect_ClampsToDefault)
 {
     gCapturedConnTpParam = hcomm::GetTpInfoParam{};
-    auto resPair = MockMakeCcuConnection(hcomm::TpProtocol::RTP, 9U);
-    auto connection = resPair.first.get();
+    auto res = MockMakeCcuConnection(hcomm::TpProtocol::RTP, 9U);
+    auto connection = res.get();
     connection->InitGetTpInfoParam();
     connection->innerStatus_ = hcomm::CcuConnection::InnerStatus::INIT;
 
