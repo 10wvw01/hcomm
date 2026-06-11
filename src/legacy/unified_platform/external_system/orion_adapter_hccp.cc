@@ -1183,9 +1183,31 @@ RdmaHandle HrtRaUbCtxInit(const HrtRaUbCtxInitParam &in)
     initCfg.mode                 = HRT_NETWORK_MODE_MAP.at(in.mode);
 
     struct CtxInitAttr ctxInfo {};
-    ctxInfo.phyId       = in.phyId;
-    ctxInfo.ub.eidIndex = 0;
-    HCCL_INFO("[HrtRaUbCtxInit] use eid[%s]", in.addr.Describe().c_str());
+    ctxInfo.phyId = in.phyId;
+    // urma_create_context(eidIndex) decides ctx local EID; must match link EID used by GetTpList/Import.
+    ctxInfo.ub.eidIndex = 0U;
+    const Eid linkEid = in.addr.GetEid();
+    try {
+        const vector<HrtDevEidInfo> eidInfoList = HrtRaGetDevEidInfoList(HRaInfo(in.mode, in.phyId));
+        bool matched = false;
+        for (const auto &eidInfo : eidInfoList) {
+            if (eidInfo.ipAddress.GetEid() == linkEid) {
+                ctxInfo.ub.eidIndex = eidInfo.eidIndex;
+                matched = true;
+                HCCL_INFO("[HrtRaUbCtxInit] linkEid[%s] matched eidIndex[%u].",
+                    in.addr.Describe().c_str(), eidInfo.eidIndex);
+                break;
+            }
+        }
+        if (!matched) {
+            HCCL_WARNING("[HrtRaUbCtxInit] linkEid[%s] not found in dev eid list(size[%zu]), "
+                "fallback eidIndex[0].", in.addr.Describe().c_str(), eidInfoList.size());
+        }
+    } catch (const NetworkApiException &) {
+        HCCL_WARNING("[HrtRaUbCtxInit] HrtRaGetDevEidInfoList failed, fallback eidIndex[0], addr[%s].",
+            in.addr.Describe().c_str());
+    }
+    HCCL_INFO("[HrtRaUbCtxInit] use eid[%s] eidIndex[%u]", in.addr.Describe().c_str(), ctxInfo.ub.eidIndex);
     s32 sRet = memcpy_s(ctxInfo.ub.eid.raw, sizeof(ctxInfo.ub.eid.raw), in.addr.GetEid().raw, sizeof(in.addr.GetEid().raw));
     if (sRet != EOK) {
         MACRO_THROW(InternalException, StringFormat("[HrtRaUbCtxInit]memcpy_s failed. sRet[%d]", sRet));
