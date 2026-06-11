@@ -545,8 +545,6 @@ int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *se
         goto msg_err;
     }
 
-    // make sure request has been added to req_list
-    RaListAddTail(&reqHandle->list, &asyncInfo->reqList);
 msg_err:
     RA_HDC_OPS.freeMsg(pMsgSnd);
 alloc_msg_err:
