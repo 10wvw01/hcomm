@@ -116,6 +116,10 @@ target_include_directories(ccl_kernel PRIVATE
 
     # src/legacy 头文件
     ${LEGACY_ASCEND950_INCLUDE_LIST}
+
+    # ascend-comm headers (hccl_msg.h hccl_tiling_msg.h)
+    ${ASC_COMM_SOURCE_PATH}/include/aicore/mc2/internal
+    ${ASC_COMM_SOURCE_PATH}/include/aicore/mc2
 )
 
 if(BUILD_OPEN_PROJECT)
@@ -136,6 +140,7 @@ if(BUILD_OPEN_PROJECT)
         $<BUILD_INTERFACE:runtime_headers>
         $<BUILD_INTERFACE:rdma_core_headers>
         $<BUILD_INTERFACE:json>
+        $<BUILD_INTERFACE:asc_comm_device_headers>
         -Wl,--no-as-needed
         ascend_hal
         c_sec
