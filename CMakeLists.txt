@@ -128,6 +128,13 @@ elseif(BUILD_OPEN_PROJECT)
     pack_built_in()
     # 添加子目录
     add_subdirectory(src)
+    include(cmake/third_party/asc-comm.cmake)
+    if(TARGET package AND TARGET asc_comm_mc2_client)
+        add_dependencies(package asc_comm_mc2_client)
+    endif()
+    if(TARGET package AND TARGET asc_comm_mc2_server)
+        add_dependencies(package asc_comm_mc2_server)
+    endif()
     add_subdirectory(python)
 
     # Device 侧编译构建
