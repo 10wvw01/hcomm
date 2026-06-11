@@ -331,7 +331,7 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aiv/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_kernel/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/arithmetic/
-    ${HCCL_CODE_ROOT}/src/framework/next/coll_comms/common/loggers/
+    ${HCCL_CODE_ROOT}/src/coll_communicator/common/loggers/
 )
 
 add_subdirectory(stub)

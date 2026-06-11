@@ -218,7 +218,7 @@ HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const
 
 u32 HcclCommTaskExceptionLite::GetSqeId(uint16_t taskId, uint16_t streamId)
 {
-    return static_cast<u32>(taskId << 16) | static_cast<u32>(streamId);
+    return (static_cast<u32>(taskId) << 16) | static_cast<u32>(streamId);
 }
  	 
 HcclResult HcclCommTaskExceptionLite::ReportErrMsg(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo)
