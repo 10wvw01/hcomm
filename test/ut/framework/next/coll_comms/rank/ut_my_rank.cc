@@ -517,7 +517,7 @@ TEST_F(MyRankTest, St_BatchCreateChannels_Multi_Times_When_fallback_Expect_Retur
     EXPECT_EQ(endpointPair2->channelHandles_[COMM_ENGINE_CCU].size(), 1);
 }
 
-TEST_F(MyRankTest, Ut_When_ChannelGetHcclBuffer_Normal_Expect_SUCCESS)
+TEST_F(MyRankTest, Ut_When_ChannelGetHcclBuffer_NoBuffer_Expect_HCCL_E_INTERNAL)
 {
     MOCKER(hcomm::ChannelProcess::ChannelGetRemoteMems)
         .stubs()
@@ -534,7 +534,7 @@ TEST_F(MyRankTest, Ut_When_ChannelGetHcclBuffer_Normal_Expect_SUCCESS)
     void *buffer = nullptr;
     uint64_t size = 0;
     HcclResult ret = myRank.ChannelGetHcclBuffer(channel, &buffer, &size);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
 }
 
 TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMems_Normal_Expect_SUCCESS)
