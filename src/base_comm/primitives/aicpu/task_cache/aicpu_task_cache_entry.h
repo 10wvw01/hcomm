@@ -24,9 +24,6 @@ using Hccl::RtsqA5;
 using hccl::AicpuTsThread;
 using Hccl::UbConnLite;
 using Hccl::UbTransportLiteImpl;
-using Hccl::UdmaSqeWriteWithNotify;
-using Hccl::UdmaSqeWrite;
-using Hccl::UdmaSqeRead;
 using Hccl::WqeTask;
 
 namespace hcomm {

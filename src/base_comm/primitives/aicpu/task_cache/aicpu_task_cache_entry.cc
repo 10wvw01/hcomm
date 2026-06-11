@@ -21,6 +21,17 @@
 #include "sqe.h"
 #include "sqe_v82.h"
 
+using Hccl::Rt91095StarsSqeType;
+using Hccl::Rt91095StarsSqeHeader;
+using Hccl::Rt91095StarsMemcpySqe;
+using Hccl::Rt91095StarsWriteValueSqe;
+using Hccl::Rt91095StarsUbdmaDBmodeSqe;
+using Hccl::UdmaSqOpcode;
+using Hccl::UdmaSqeCommon;
+using Hccl::UdmaSqeWriteWithNotify;
+using Hccl::UdmaSqeWrite;
+using Hccl::UdmaSqeRead;
+
 namespace hcomm {
 
 // 注意: 与ub_conn_lite.cc保持一致
@@ -620,16 +631,16 @@ HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(const size_t arrayIdx)
 HcclResult AicpuTaskCacheEntry::RefreshDbSqe_(const size_t arrayIdx)
 {
     // 校验arrayIdx
-    CHK_PRT_RET(arrayIdx >= wqeTaskArrays_.size() || arrayIdx >= dbSqeLocations_.size(),
-        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeTasks_] arrayIdx[%u] >= wqeTaskArrays_.size[%u] / "
-            "dbSqeLocations_.size[%u]",
-            arrayIdx, wqeTaskArrays_.size(), dbSqeLocations_.size()),
+    CHK_PRT_RET(arrayIdx >= dbSqeLocations_.size() || arrayIdx >= ubConnLitePtrs_.size(),
+        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshDbSqe_] arrayIdx[%u] >= dbSqeLocations_.size[%u] / "
+            "ubConnLitePtrs_.size[%u]",
+            arrayIdx, dbSqeLocations_.size(), ubConnLitePtrs_.size()),
         HCCL_E_INVALID_PARAM);
 
     // 获取pi
     UbConnLite* ubConnLitePtr = ubConnLitePtrs_[arrayIdx];
-    uint16_t pi = 0;
-    // pi = ubConnLitePtr->GetPi(); // TODOSSY
+    CHK_PTR_NULL(ubConnLitePtr);
+    const uint16_t pi = ubConnLitePtr->GetPi();
 
     // 校验dbSqeLocation
     const DbSqeLocation& dbSqeLocation = dbSqeLocations_[arrayIdx];
