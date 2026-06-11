@@ -244,6 +244,17 @@ function(check_pkg_build_deps pkg_name)
     endif()
 endfunction()
 
+# 检查系统依赖
+function(check_system_deps)
+    execute_process(
+        COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_system_dependencies.py ${CMAKE_CURRENT_SOURCE_DIR}/externel_depends/system_deps.yaml
+        RESULT_VARIABLE result
+    )
+    if(result)
+        message(FATAL_ERROR "Check system dependencies failed! Please check the error messages above.")
+    endif()
+endfunction()
+
 # 添加生成version.info的目标
 # 目标名格式为：version_${包名}_info
 function(add_version_info_targets)

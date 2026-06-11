@@ -54,6 +54,10 @@ project(hcomm)
 # 初始化 CANN 项目配置
 init_cann_project(PREPEND_MODULE_PATH)
 
+# 检查系统依赖版本
+include(cmake/func.cmake)
+check_system_deps()
+
 # 采用 C++17 标准
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -8,15 +8,18 @@
 
 本项目编译用到的软件依赖如下，注意满足版本号要求。
 
+<!-- SYSTEM_DEPS_START -->
 - python >= 3.7.0
 - pip3 >= 20.3.0
 - setuptools >= 45.0.0
 - wheel >= 0.34.0
-- gcc & g++ : 7.3.0至13.3.x
+- gcc : 7.3.0 ~ 13.3.x
+- g++ : 7.3.0 ~ 13.3.x
 - cmake >= 3.16.0
 - pkg-config >= 0.29.1（用于编译rdma-core）
-- ccache（可选，用于提高二次编译速度）
 - patch >= 2.7.0
+- ccache（可选，用于提高二次编译速度）
+<!-- SYSTEM_DEPS_END -->
 
 ### 安装CANN软件包
 

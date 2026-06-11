@@ -1,0 +1,55 @@
+system_dependencies:
+  python3:
+    display_name: "python"
+    min_version: "3.7.0"
+    version_cmd: "python3 --version"
+    version_pattern: "Python (\\d+\\.\\d+\\.\\d+)"
+  pip3:
+    display_name: "pip3"
+    min_version: "20.3.0"
+    version_cmd: "pip3 --version"
+    version_pattern: "pip (\\d+\\.\\d+(?:\\.\\d+)?) from"
+  setuptools:
+    display_name: "setuptools"
+    min_version: "45.0.0"
+    version_cmd: "pip3 show setuptools"
+    version_pattern: "Version: (\\d+\\.\\d+\\.\\d+)"
+  wheel:
+    display_name: "wheel"
+    min_version: "0.34.0"
+    version_cmd: "pip3 show wheel"
+    version_pattern: "Version: (\\d+\\.\\d+\\.\\d+)"
+  gcc:
+    display_name: "gcc"
+    min_version: "7.3.0"
+    max_version: "13.3.x"
+    version_cmd: "gcc --version"
+    version_pattern: "\\)\\s+(\\d+\\.\\d+\\.\\d+)"
+  g++:
+    display_name: "g++"
+    min_version: "7.3.0"
+    max_version: "13.3.x"
+    version_cmd: "g++ --version"
+    version_pattern: "\\)\\s+(\\d+\\.\\d+\\.\\d+)"
+  cmake:
+    display_name: "cmake"
+    min_version: "3.16.0"
+    version_cmd: "cmake --version"
+    version_pattern: "cmake version (\\d+\\.\\d+\\.\\d+)"
+  pkg-config:
+    display_name: "pkg-config"
+    min_version: "0.29.1"
+    version_cmd: "pkg-config --version"
+    version_pattern: "(\\d+\\.\\d+\\.\\d+)"
+    note: "用于编译rdma-core"
+  patch:
+    display_name: "patch"
+    min_version: "2.7.0"
+    version_cmd: "patch --version"
+    version_pattern: "(\\d+\\.\\d+(?:\\.\\d+)?)"
+  ccache:
+    display_name: "ccache"
+    optional: true
+    version_cmd: "ccache --version"
+    version_pattern: "ccache version (\\d+\\.\\d+\\.\\d+)"
+    note: "可选，用于提高二次编译速度"
