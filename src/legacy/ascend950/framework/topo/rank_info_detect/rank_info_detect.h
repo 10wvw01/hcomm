@@ -52,7 +52,7 @@ private:
     void                    SetupRankInfoDetectService(shared_ptr<Socket> serverSocket, s32 devLogicId, u32 devPhyId,
                                                        std::string identifier, vector<RaSocketWhitelist> wlistInfo);
     HcclResult              ServerInit(std::shared_ptr<Socket> &serverSocketPtr);
-    std::shared_ptr<Socket> ClientInit(const HcclRootHandleV2 &rootHandle);
+    HcclResult              ClientInit(const HcclRootHandleV2 &rootHandle, std::shared_ptr<Socket> &socketHandle);
     void                    AddHostSocketWhitelist(SocketHandle &socketHandle, const std::vector<IpAddress> &hostSocketWlist);
     u32                     GetHostListenPort();
     HcclResult              GetRootHandle(HcclRootHandleV2 &rootHandle);

@@ -446,17 +446,19 @@ HcclResult RankInfoDetectService::TearDown()
     }
 
     s32 deviceLogicId = HrtGetDevice();
-    if (EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange().size() > 0 || 
+    if (EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange().size() > 0 ||
         EnvConfig::GetInstance().GetHostNicConfig().GetIfBasePort() == HCCL_INVALID_PORT) {
         // 若开启抢占监听端口
-        PreemptPortManager::GetInstance(deviceLogicId).Release(serverSocket_);
+        EXCEPTION_CATCH(PreemptPortManager::GetInstance(deviceLogicId).Release(serverSocket_),
+            HCCL_ERROR("[RankInfoDetectService::%s] Release exception", __func__));
     } else {
         // 停止监听
         serverSocket_->StopListen();
     }
 
     // deinit handle
-    HostSocketHandleManager::GetInstance().Destroy(devPhyId_, hostIp_);
+    EXCEPTION_CATCH(HostSocketHandleManager::GetInstance().Destroy(devPhyId_, hostIp_),
+        HCCL_ERROR("[RankInfoDetectService::%s] Destroy exception", __func__));
 
     // deinit ra
     HccpPeerManager::GetInstance().DeInit(deviceLogicId);

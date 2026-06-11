@@ -134,7 +134,8 @@ TEST_F(RankInfoDetectTest, Ut_ClientInit_When_Input_Expect_NO_THROW)
     HcclRootHandleV2 handle{};
     string ip = "1.1.1.1";
     memcpy_s(handle.ip, ip.size(), ip.c_str(), ip.size());
-    EXPECT_NO_THROW(rankInfoDetect.ClientInit(handle));
+    std::shared_ptr<Socket> socketHandle;
+    EXPECT_EQ(rankInfoDetect.ClientInit(handle, socketHandle), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectTest, Ut_ServerInit_When_Invalid_Port_Expect_ListenPreempt)
