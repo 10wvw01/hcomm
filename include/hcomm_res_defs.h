@@ -95,6 +95,8 @@ typedef struct {
     HcommSocket socket;
     // socket 监听指定端口号（源/目的端口号）
     uint16_t port;
+    /// 通信域 QoS（0–7），与协议解耦
+    uint32_t qos;
 } HcommChannelDesc;
  
 #ifdef __cplusplus

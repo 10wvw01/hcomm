@@ -20,6 +20,7 @@
 #include "op_mode.h"
 #include "binary_stream.h"
 #include "ccu_connection.h"
+#include "env_config/env_config.h"
 
 namespace Hccl {
 
@@ -59,14 +60,15 @@ public:
         IpAddress rmtAddr{};
         CcuChannelInfo channelInfo{};
         std::vector<CcuJetty *> ccuJettys;
+        uint32_t qos{UB_QOS_DEFAULT};
 
         explicit CcuConnectionInfo() = default;
         CcuConnectionInfo(const CcuConnectionType type,
             const IpAddress &locAddr, const IpAddress &rmtAddr,
             const CcuChannelInfo &channelInfo,
-            const std::vector<CcuJetty *> &ccuJettys)
+            const std::vector<CcuJetty *> &ccuJettys, const uint32_t qosIn = UB_QOS_DEFAULT)
             : type(type), locAddr(locAddr), rmtAddr(rmtAddr),
-            channelInfo(channelInfo), ccuJettys(ccuJettys) {}
+            channelInfo(channelInfo), ccuJettys(ccuJettys), qos(qosIn) {}
     };
 
     CcuTransport(const CcuTransport &that)             = delete;

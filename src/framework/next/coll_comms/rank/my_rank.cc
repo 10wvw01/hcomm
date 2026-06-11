@@ -14,18 +14,31 @@
 #include "endpoint_pair.h"
 #include "hccl_res.h"
 #include "../common/loggers/channel_logger.h"  // 日志记录器
+#include "../../../../legacy/framework/env_config/env_config.h"
 
 using namespace hcomm;
 
 namespace MyRankUtils {
 
-HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc)
+static uint32_t ResolveUbCommDomainQos(const hccl::CommConfig &commConfig)
 {
-    HcommChannelDesc hcommDesc;
+    if (commConfig.GetConfigHcclQos() == HCCL_COMM_QOS_CONFIG_NOT_SET) {
+        return Hccl::UB_QOS_DEFAULT;
+    }
+    return commConfig.GetConfigHcclQos();
+}
+
+HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc, const hccl::CommConfig &commConfig)
+{
+    HcommChannelDesc hcommDesc{};
     hcommDesc.remoteEndpoint = hcclDesc.remoteEndpoint;
     hcommDesc.notifyNum = hcclDesc.notifyNum;
     hcommDesc.memHandles = hcclDesc.memHandles;
     hcommDesc.memHandleNum = hcclDesc.memHandleNum;
+    if (hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_CTP ||
+        hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_TP) {
+        hcommDesc.qos = ResolveUbCommDomainQos(commConfig);
+    }
     return hcommDesc;
 }
 
@@ -109,7 +122,7 @@ HcclResult MyRank::BatchCreateSockets(const HcclChannelDesc* channelDescs, uint3
             ret);
         CHK_PTR_NULL(socket);
 
-        hcommDescs[i]  = MyRankUtils::ChannelDescHccl2Hcomm(channelDescs[i]);
+        hcommDescs[i]  = MyRankUtils::ChannelDescHccl2Hcomm(channelDescs[i], config_);
         hcommDescs[i].socket = reinterpret_cast<HcommSocket>(socket);
         HCCL_INFO("[%s][%u/%u] socket created successfully, remoteRank[%u], socket[%p]",
             __func__, i + 1, channelNum, remoteRank, socket);

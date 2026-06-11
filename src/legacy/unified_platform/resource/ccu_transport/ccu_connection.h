@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -15,6 +15,7 @@
 #include "tp_manager.h"
 #include "orion_adapter_hccp.h"
 #include "ccu_device_manager.h"
+#include "env_config/env_config.h"
 
 namespace Hccl {
 
@@ -27,7 +28,8 @@ MAKE_ENUM(CcuConnStatus,
 class CcuConnection {
 public:
     CcuConnection(const IpAddress &locAddr, const IpAddress &rmtAddr,
-        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys);
+        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys,
+        uint32_t qos = UB_QOS_DEFAULT);
     CcuConnection(const CcuConnection &that)             = delete;
     CcuConnection &operator=(const CcuConnection &other) = delete;
     ~CcuConnection();
@@ -98,6 +100,7 @@ private:
 
     // 感知tp获取tp handle，import jetty后urma提供tpn
     TpInfo   tpInfo{};
+    uint32_t qos_{UB_QOS_DEFAULT};
 
     // 异步import上下文信息
     vector<RequestHandle>  reqHandles;
@@ -124,13 +127,15 @@ private:
 class CcuTpConnection : public CcuConnection {
 public:
     CcuTpConnection(const IpAddress &locAddr, const IpAddress &rmtAddr,
-        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys);
+        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys,
+        uint32_t qos = UB_QOS_DEFAULT);
 };
 
 class CcuCtpConnection : public CcuConnection {
 public:
     CcuCtpConnection(const IpAddress &locAddr, const IpAddress &rmtAddr,
-        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys);
+        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys,
+        uint32_t qos = UB_QOS_DEFAULT);
 };
 
 } // namespace Hccl

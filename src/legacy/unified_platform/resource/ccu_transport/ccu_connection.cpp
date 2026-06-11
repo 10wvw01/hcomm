@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -21,22 +21,23 @@
 #include "local_ub_rma_buffer.h"
 
 namespace Hccl {
+
 CcuConnection::CcuConnection(const IpAddress &locAddr, const IpAddress &rmtAddr,
-    const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys)
-    : locAddr_(locAddr), rmtAddr_(rmtAddr), channelInfo_(channelInfo), ccuJettys_(ccuJettys)
+    const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys, const uint32_t qos)
+    : locAddr_(locAddr), rmtAddr_(rmtAddr), channelInfo_(channelInfo), ccuJettys_(ccuJettys), qos_(qos)
 {
 }
 
 CcuTpConnection::CcuTpConnection(const IpAddress &locAddr, const IpAddress &rmtAddr,
-    const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys)
-    : CcuConnection(locAddr, rmtAddr, channelInfo, ccuJettys)
+    const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys, const uint32_t qos)
+    : CcuConnection(locAddr, rmtAddr, channelInfo, ccuJettys, qos)
 {
     tpProtocol = TpProtocol::TP;
 }
 
 CcuCtpConnection::CcuCtpConnection(const IpAddress &locAddr, const IpAddress &rmtAddr,
-    const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys)
-    : CcuConnection(locAddr, rmtAddr, channelInfo, ccuJettys)
+    const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys, const uint32_t qos)
+    : CcuConnection(locAddr, rmtAddr, channelInfo, ccuJettys, qos)
 {
     tpProtocol = TpProtocol::CTP;
 }
@@ -187,8 +188,15 @@ bool CcuConnection::GetTpInfo()
         ThrowAbnormalStatus(std::string(__func__));
     }
 
-    HcclResult ret = TpManager::GetInstance(devLogicId)
-        .GetTpInfo({locAddr_, rmtAddr_, tpProtocol}, tpInfo);
+    RaUbGetTpInfoParam param{};
+    param.locAddr = locAddr_;
+    param.rmtAddr = rmtAddr_;
+    param.tpProtocol = tpProtocol;
+    param.qos = (qos_ > 7U) ? UB_QOS_DEFAULT : (qos_ & 7U);
+    param.slLevelCount = 0;
+    param.loopFirstTpLowestSl = false;
+
+    HcclResult ret = TpManager::GetInstance(devLogicId).GetTpInfo(param, tpInfo);
     if (ret == HcclResult::HCCL_E_AGAIN) {
         // 此处可能刷屏，非必要勿加日志
         return false;
@@ -220,9 +228,15 @@ void CcuConnection::Serialize(std::vector<char> &dtoData)
     dtoStream << jettyNum;
     HCCL_INFO("[CcuConnection][%s], jettyNum[%u]", __func__, jettyNum);
     for (const auto &ccuJetty : ccuJettys_) {
-        dtoStream << ccuJetty->GetCreateJettyParam().tokenValue; 
+        dtoStream << ccuJetty->GetCreateJettyParam().tokenValue;
         const auto &outParam = ccuJetty->GetJettyedOutParam();
-        dtoStream << outParam.key; // 此处的qpKey是数组
+        u8 patchedKey[HRT_UB_QP_KEY_MAX_LEN]{0};
+        (void)memcpy_s(patchedKey, sizeof(patchedKey), outParam.key, outParam.keySize);
+        // RsJettyKeyInfo 布局中 jettyId.eid 位于 key 起始，patch 为链路 EID
+        if (outParam.keySize >= URMA_EID_LEN) {
+            (void)memcpy_s(patchedKey, outParam.keySize, locAddr_.GetEid().raw, URMA_EID_LEN);
+        }
+        dtoStream << patchedKey;
         dtoStream << outParam.keySize;
     }
 
@@ -322,7 +336,12 @@ HcclResult CcuConnection::StartImportJettyRequest(uint32_t jettyIndex, RequestHa
         ThrowAbnormalStatus(std::string(__func__));
     }
 
-    auto &importCtxInParam = importJettyCtxs[jettyIndex].inParam;
+    auto &importCtx = importJettyCtxs[jettyIndex];
+    if (importCtx.inParam.keyLen >= URMA_EID_LEN) {
+        (void)memcpy_s(importCtx.remoteQpKey, importCtx.inParam.keyLen, rmtAddr_.GetEid().raw, URMA_EID_LEN);
+    }
+    importCtx.inParam.key = importCtx.remoteQpKey;
+    auto &importCtxInParam = importCtx.inParam;
     importCtxInParam.jettyImportCfg = jettyImportCfg;
     importCtxInParam.jettyImportCfg.protocol = tpProtocol;
     TRY_CATCH_RETURN(

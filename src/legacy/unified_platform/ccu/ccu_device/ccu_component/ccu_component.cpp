@@ -9,6 +9,7 @@
  */
 
 #include <cstdlib>
+
 #include "ccu_component.h"
 
 #include "sal.h"
@@ -18,13 +19,67 @@
 #include "orion_adapter_rts.h"
 #include "internal_exception.h"
 #include "rdma_handle_manager.h"
+#include "env_config/env_config.h"
 
 #include "ccu_eid_info.h"
 #include "ccu_res_specs.h"
 
 #include "ccu_channel_mgr_v1.h"
+#include "env_config.h"
+#include "hccp_tp.h"
 
 namespace Hccl {
+
+namespace {
+constexpr uint32_t kLoopTpAttrSlAvailableBit = 18U;
+constexpr uint32_t kLoopTpAttrBitmapSl = (1U << 10U);
+
+static uint32_t SlValueAtRankInMask16(uint32_t mask, uint32_t rank)
+{
+    uint32_t seen = 0;
+    for (uint32_t bit = 0; bit < 16U; ++bit) {
+        if ((mask & (1U << bit)) != 0U) {
+            if (seen == rank) {
+                return bit;
+            }
+            ++seen;
+        }
+    }
+    return 0;
+}
+
+// 与 Next 侧环回 MakeLoopGetTpInfoParam(loopFirstTpLowestSl=true) 一致：首 TP + slBitmap 中最低档 SL → jetty qos
+static uint8_t ResolveLoopJettyQosFromTpSl(RdmaHandle rdmaHandle, uint64_t tpHandle, uint32_t devPhyId)
+{
+    if (tpHandle == 0U) {
+        return static_cast<uint8_t>(UB_QOS_DEFAULT);
+    }
+
+    struct TpAttr tpAttr {};
+    uint32_t attrBitmap = (1U << kLoopTpAttrSlAvailableBit) | kLoopTpAttrBitmapSl;
+    RequestHandle reqHandle = 0;
+    const HcclResult startRet =
+        HrtRaGetTpAttrAsync(devPhyId, rdmaHandle, tpHandle, attrBitmap, tpAttr, reqHandle);
+    if (startRet == HcclResult::HCCL_E_NOT_SUPPORT) {
+        HCCL_WARNING("[CcuComponent][ResolveLoopJettyQosFromTpSl] HrtRaGetTpAttrAsync not supported, "
+            "use UB_QOS_DEFAULT.");
+        return static_cast<uint8_t>(UB_QOS_DEFAULT);
+    }
+    if (startRet != HcclResult::HCCL_SUCCESS) {
+        HCCL_WARNING("[CcuComponent][ResolveLoopJettyQosFromTpSl] HrtRaGetTpAttrAsync failed ret[%u], "
+            "use UB_QOS_DEFAULT.", static_cast<uint32_t>(startRet));
+        return static_cast<uint8_t>(UB_QOS_DEFAULT);
+    }
+
+    const uint16_t slMask = static_cast<uint16_t>(tpAttr.slBitmap);
+    if (slMask == 0U) {
+        HCCL_WARNING("[CcuComponent][ResolveLoopJettyQosFromTpSl] slBitmap empty, use UB_QOS_DEFAULT.");
+        return static_cast<uint8_t>(UB_QOS_DEFAULT);
+    }
+    const uint32_t mappedSl = SlValueAtRankInMask16(slMask, 0U);
+    return static_cast<uint8_t>(mappedSl & 0xFU);
+}
+} // namespace
 
 constexpr uint16_t INVAILD_LOOP_CHANNEL_ID = 0xFFFF;
 
@@ -44,11 +99,25 @@ constexpr u32 MAX_CKE_DATA_ARRAY_SIZE = 8;
 constexpr uint32_t MSID_CONFIG_AX_MAINBOARD = 7;
 constexpr TpProtocol LOOP_JETTY_PROTOCOL = TpProtocol::TP; // 环回使用TP避免被环境link down阻塞
 
+// 与 TpManager 缓存键一致：须与 RequestNewTpInfo / Deinit::ReleaseTpInfo 使用同一套 qos 与环回标志
+static RaUbGetTpInfoParam MakeCcuLoopRaUbGetTpInfoParam(const IpAddress &locAddr, const IpAddress &rmtAddr)
+{
+    RaUbGetTpInfoParam p{};
+    p.locAddr = locAddr;
+    p.rmtAddr = rmtAddr;
+    p.tpProtocol = LOOP_JETTY_PROTOCOL;
+    p.qos = 0U;
+    p.slLevelCount = 0U;
+    p.loopFirstTpLowestSl = true;
+    p.ccuLoopbackGetTpInfo = true;
+    return p;
+}
+
 CcuComponent &CcuComponent::GetInstance(const int32_t deviceLogicId)
 {
-    static CcuComponent ccuComponent[MAX_MODULE_DEVICE_NUM];
+    static CcuComponent ccuComponent[MAX_MODULE_DEVICE_NUM + 1];
 
-    if (deviceLogicId < 0 || static_cast<uint32_t>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM) {
+    if (deviceLogicId < 0 || static_cast<uint32_t>(deviceLogicId) > MAX_MODULE_DEVICE_NUM) {
         THROW<InvalidParamsException>("[CcuComponent][%s] failed, devLogicId[%d] should be less "
             "than %u.", __func__, deviceLogicId, MAX_MODULE_DEVICE_NUM);
     }
@@ -87,11 +156,21 @@ void CcuComponent::Deinit()
         CleanDieCkes(dieId);
     }
 
+    for (const auto &item : tpAttrInfoMap) {
+        const auto &ipAddr = item.first;
+        const auto &tpAttrInfo = item.second;
+        const auto &tpInfoIter = tpInfoMap.find(ipAddr);
+        if (tpInfoIter != tpInfoMap.end() && tpInfoIter->second.tpHandle != 0) {
+            (void)TpManager::GetInstance(devLogicId)
+                .ReleaseTpAttr(tpInfoIter->second.tpHandle, tpAttrInfo);
+        }
+    }
+    tpAttrInfoMap.clear();
+
     for (const auto &item : tpInfoMap) {
         const auto &ipAddr = item.first;
         const auto &tpInfo = item.second;
-        (void)TpManager::GetInstance(devLogicId)
-            .ReleaseTpInfo({ipAddr, ipAddr, LOOP_JETTY_PROTOCOL}, tpInfo);
+        (void)TpManager::GetInstance(devLogicId).ReleaseTpInfo(MakeCcuLoopRaUbGetTpInfoParam(ipAddr, ipAddr), tpInfo);
     }
 
     createdOutParamMap.clear();
@@ -380,9 +459,10 @@ JettyImportCfg GetJettyImportCfg(const TpInfo &tpInfo, const uint32_t &psn)
 HcclResult CcuComponent::CreateAndImportLoopJettys(const uint8_t dieId, const IpAddress &ipAddr,
     const vector<JettyInfo> &jettyInfos)
 {
+    Hccl::CqCreateInfo cqInfo{0};
     auto &rdmaHandleMgr = RdmaHandleManager::GetInstance();
     const auto rdmaHandle = rdmaHandleMgr.GetByIp(devPhyId, ipAddr);
-    const auto jfcHandle = rdmaHandleMgr.GetJfcHandle(rdmaHandle, HrtUbJfcMode::CCU_POLL);
+    const auto jfcHandle = rdmaHandleMgr.GetJfcHandle(rdmaHandle, cqInfo, HrtUbJfcMode::CCU_POLL);
 
     const auto &rmaBufferIter = localCcuRmaBufferMap.find(dieId);
     CHK_PRT_RET(rmaBufferIter == localCcuRmaBufferMap.end(),
@@ -394,19 +474,27 @@ HcclResult CcuComponent::CreateAndImportLoopJettys(const uint8_t dieId, const Ip
     const auto ccuBufTokenValue = ccuRmaBuffer->GetTokenValue();
     const auto tokenIdHandle = ccuRmaBuffer->GetTokenIdHandle();
     
+    const auto &tpInfo = GetTpInfo(ipAddr);
+    const auto tpAttrInfo = GetLoopTpAttr(ipAddr, tpInfo.tpHandle);
+    const uint8_t errTimeout = TpManager::CalcTaTimeout(tpAttrInfo);
+
     auto &createdVec = createdOutParamMap[dieId];
     auto &importedVec = importedOutParamMap[dieId];
+
+    const TpInfo loopTpInfo = GetTpInfo(ipAddr);
+    const uint8_t loopJettyQos = ResolveLoopJettyQosFromTpSl(rdmaHandle, loopTpInfo.tpHandle, devPhyId);
+
     for (const auto &jettyInfo : jettyInfos) {
         const auto jettyMode = HrtJettyMode::CCU_CCUM_CACHE; // 当前仅支持该模式
-        const HrtRaUbCreateJettyParam req{jfcHandle, jfcHandle, ccuBufTokenValue,
+        HrtRaUbCreateJettyParam req{jfcHandle, jfcHandle, ccuBufTokenValue,
             tokenIdHandle, jettyMode, jettyInfo.taJettyId, jettyInfo.sqBufVa,
-            jettyInfo.sqBufSize, jettyInfo.wqeBBStartId, jettyInfo.sqDepth};
+            jettyInfo.sqBufSize, jettyInfo.wqeBBStartId, jettyInfo.sqDepth, errTimeout};
+        req.qos = loopJettyQos;
         auto createdOutParam = HrtRaUbCreateJetty(rdmaHandle, req);
         createdVec.emplace_back(createdOutParam);
 
-        const auto &tpInfo = GetTpInfo(ipAddr);
         const auto psn = GetPsn(ipAddr);
-        const auto jettyImportCfg = GetJettyImportCfg(tpInfo, psn);
+        const auto jettyImportCfg = GetJettyImportCfg(loopTpInfo, psn);
         const auto importedOutParam = RaUbTpImportJetty(rdmaHandle, createdOutParam.key,
             createdOutParam.keySize, ccuBufTokenValue, jettyImportCfg);
         importedVec.emplace_back(ImportOutParamPair{rdmaHandle, importedOutParam});
@@ -420,11 +508,14 @@ TpInfo CcuComponent::RequestNewTpInfo(const IpAddress &srcIpAddr, const IpAddres
     TpInfo tpInfo{};
 
     auto &tpManager = TpManager::GetInstance(devLogicId);
+    // 与 Next `MakeLoopGetTpInfoParam` 对齐：环回与通信域 hcclQos 解耦；SL 由 GetTpAttr.slBitmap + loopFirstTpLowestSl 决定
+    const RaUbGetTpInfoParam loopParam = MakeCcuLoopRaUbGetTpInfoParam(srcIpAddr, dstIpAddr);
+
     const auto timeout = std::chrono::milliseconds(LOOP_CHANNEL_WAIT_TIMEOUT_MS);
     const auto startTime = std::chrono::steady_clock::now();
-    auto ret = tpManager.GetTpInfo({srcIpAddr, dstIpAddr, LOOP_JETTY_PROTOCOL}, tpInfo);
+    auto ret = tpManager.GetTpInfo(loopParam, tpInfo);
     while (ret == HcclResult::HCCL_E_AGAIN) {
-        ret = tpManager.GetTpInfo({srcIpAddr, dstIpAddr, LOOP_JETTY_PROTOCOL}, tpInfo);
+        ret = tpManager.GetTpInfo(loopParam, tpInfo);
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
             THROW<InternalException>("[CcuComponent][%s] failed, get tp info "
                 "timeout[%d ms], devLogicId[%d].", __func__, timeout, devLogicId);
@@ -432,8 +523,8 @@ TpInfo CcuComponent::RequestNewTpInfo(const IpAddress &srcIpAddr, const IpAddres
     }
 
     if (ret != HcclResult::HCCL_SUCCESS) {
-        THROW<InternalException>("[CcuComponent][%s] failed, ret[%u], "
-            "devLogicId[%d].", __func__, devLogicId, ret);
+        THROW<InternalException>("[CcuComponent][%s] failed, ret[%d], "
+            "devLogicId[%d].", __func__, static_cast<int>(ret), devLogicId);
     }
 
     return tpInfo;
@@ -450,6 +541,42 @@ TpInfo CcuComponent::GetTpInfo(const IpAddress &ipAddr)
     }
 
     return srcIter->second;
+}
+
+TpAttrInfo CcuComponent::GetLoopTpAttr(const IpAddress &ipAddr, const TpHandle tpHandle)
+{
+    const auto &srcIter = tpAttrInfoMap.find(ipAddr);
+    if (srcIter != tpAttrInfoMap.end()) {
+        return srcIter->second;
+    }
+
+    auto &rdmaHandleMgr = RdmaHandleManager::GetInstance();
+    const auto rdmaHandle = rdmaHandleMgr.GetByIp(devPhyId, ipAddr);
+
+    constexpr uint32_t TP_ATTR_BITMAP = 0;
+    const GetTpAttrParam tpAttrParam = {tpHandle, TP_ATTR_BITMAP};
+
+    TpAttrInfo tpAttrInfo{};
+    auto &tpMgr = TpManager::GetInstance(devLogicId);
+    const auto timeout = std::chrono::milliseconds(LOOP_CHANNEL_WAIT_TIMEOUT_MS);
+    const auto startTime = std::chrono::steady_clock::now();
+
+    HcclResult ret = tpMgr.GetTpAttr(tpAttrParam, tpAttrInfo, rdmaHandle);
+    while (ret == HcclResult::HCCL_E_AGAIN) {
+        if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
+            THROW<InternalException>("[CcuComponent][%s] failed, get tp attr "
+                "timeout[%d ms], devLogicId[%d].", __func__, timeout, devLogicId);
+        }
+        ret = tpMgr.GetTpAttr(tpAttrParam, tpAttrInfo, rdmaHandle);
+    }
+
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        THROW<InternalException>("[CcuComponent][%s] failed, ret[%u], "
+            "devLogicId[%d].", __func__, ret, devLogicId);
+    }
+
+    tpAttrInfoMap[ipAddr] = tpAttrInfo;
+    return tpAttrInfo;
 }
 
 inline uint32_t GetRandomNum()
@@ -510,6 +637,7 @@ HcclResult CcuComponent::ConfigLoopChannel(const uint8_t dieId, const IpAddress 
         });
     }
 
+    CHK_PTR_NULL(channelMgrs[dieId]);
     return channelMgrs[dieId]->Config(cfg);
 }
 
@@ -611,6 +739,7 @@ HcclResult CcuComponent::AllocChannels(const uint8_t dieId, const ChannelPara &c
 {
     CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
 
+    CHK_PTR_NULL(channelMgrs[dieId]);
     auto ret = channelMgrs[dieId]->Alloc(channelPara, channelInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuComponent][%s] failed, feId[%u], devLogicId[%d], dieId[%u].",
@@ -630,6 +759,7 @@ HcclResult CcuComponent::ConfigChannel(const uint8_t dieId, const ChannelCfg &cf
             "devLogicId[%d], dieId[%u].", __func__, channelId, devLogicId, dieId),
         HcclResult::HCCL_E_PARA);
 
+    CHK_PTR_NULL(channelMgrs[dieId]);
     auto ret = channelMgrs[dieId]->Config(cfg);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuComponent][%s] failed, channelId[%u], devLogicId[%d], dieId[%u].",
@@ -647,6 +777,7 @@ HcclResult CcuComponent::ReleaseChannel(const uint8_t dieId, const uint32_t chan
             "devLogicId[%d], dieId[%u].", __func__, channelId, devLogicId, dieId),
         HcclResult::HCCL_E_PARA);
 
+    CHK_PTR_NULL(channelMgrs[dieId]);
     auto ret = channelMgrs[dieId]->Release(channelId);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuComponent][%s] failed, channelId[%u], devLogicId[%d], dieId[%u].",
@@ -677,6 +808,7 @@ HcclResult CcuComponent::AllocRes(const uint8_t dieId, const ResType resType, co
 {
     CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
 
+    CHK_PTR_NULL(resAllocators[dieId]);
     auto ret = resAllocators[dieId]->Alloc(resType, num, consecutive, resInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuComponent][%s] failed, resType[%s], num[%u], devLogicId[%d], dieId[%u].",
@@ -691,6 +823,7 @@ HcclResult CcuComponent::ReleaseRes(const uint8_t dieId, const ResType resType, 
 {
     CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
 
+    CHK_PTR_NULL(resAllocators[dieId]);
     auto ret = resAllocators[dieId]->Release(resType, startId, num);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuComponent][%s] failed, resType[%s], startId[%u], num[%u], "
@@ -704,6 +837,7 @@ HcclResult CcuComponent::ReleaseRes(const uint8_t dieId, const ResType resType, 
 HcclResult CcuComponent::AllocIns(const uint8_t dieId, const uint32_t num, ResInfo &insInfo)
 {
     CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_PTR_NULL(resAllocators[dieId]);
 
     vector<ResInfo> resInfos;
     auto ret = resAllocators[dieId]->Alloc(ResType::INS, num, true, resInfos);
@@ -719,6 +853,7 @@ HcclResult CcuComponent::AllocIns(const uint8_t dieId, const uint32_t num, ResIn
 HcclResult CcuComponent::ReleaseIns(const uint8_t dieId, const ResInfo &insInfo)
 {
     CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_PTR_NULL(resAllocators[dieId]);
 
     auto ret = resAllocators[dieId]->Release(ResType::INS, insInfo.startId, insInfo.num);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
@@ -732,6 +867,7 @@ HcclResult CcuComponent::ReleaseIns(const uint8_t dieId, const ResInfo &insInfo)
 HcclResult CcuComponent::AllocCke(const uint8_t dieId, const uint32_t num, vector<ResInfo> &ckeInfos)
 {
     CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_PTR_NULL(resAllocators[dieId]);
 
     auto ret = resAllocators[dieId]->Alloc(ResType::CKE, num, false, ckeInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
@@ -745,6 +881,7 @@ HcclResult CcuComponent::AllocCke(const uint8_t dieId, const uint32_t num, vecto
 HcclResult CcuComponent::ReleaseCke(const uint8_t dieId, const vector<ResInfo> &ckeInfos)
 {
     CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_PTR_NULL(resAllocators[dieId]);
 
     for (auto &ckeInfo : ckeInfos) {
         auto ret = resAllocators[dieId]->Release(ResType::CKE, ckeInfo.startId, ckeInfo.num);
@@ -760,6 +897,7 @@ HcclResult CcuComponent::ReleaseCke(const uint8_t dieId, const vector<ResInfo> &
 HcclResult CcuComponent::AllocXn(const uint8_t dieId, const uint32_t num, vector<ResInfo> &xnInfos)
 {
     CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_PTR_NULL(resAllocators[dieId]);
 
     auto ret = resAllocators[dieId]->Alloc(ResType::XN, num, false, xnInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
@@ -773,6 +911,7 @@ HcclResult CcuComponent::AllocXn(const uint8_t dieId, const uint32_t num, vector
 HcclResult CcuComponent::ReleaseXn(const uint8_t dieId, const vector<ResInfo> &xnInfos)
 {
     CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_PTR_NULL(resAllocators[dieId]);
 
     for (auto &xnInfo : xnInfos) {
         auto ret = resAllocators[dieId]->Release(ResType::XN, xnInfo.startId, xnInfo.num);
@@ -897,7 +1036,7 @@ HcclResult CcuComponent::CleanTaskKillState() const
     return HcclResult::HCCL_SUCCESS;
 }
 
-std::array<bool, MAX_CCU_IODIE_NUM> CcuComponent::GetDieEnableFlags() const
+const std::array<bool, MAX_CCU_IODIE_NUM> &CcuComponent::GetDieEnableFlags() const
 {
     return dieEnableFlags;
 }

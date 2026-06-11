@@ -14,6 +14,9 @@
 
 namespace Hccl {
 
+/// UBC Jetty / TP 默认 QoS（0–7）；与 Next `EnvConfig::UB_QOS_DEFAULT` 数值一致。
+constexpr u32 UB_QOS_DEFAULT = 4U;
+
 class EnvConfig {
 public:
     static EnvConfig &GetInstance();

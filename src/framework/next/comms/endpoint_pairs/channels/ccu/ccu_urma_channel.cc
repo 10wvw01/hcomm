@@ -11,6 +11,7 @@
 #include "ccu_urma_channel.h"
 
 #include "hcomm_adapter_hccp.h"
+#include "../../../../../legacy/framework/env_config/env_config.h"
 
 #include "../../api_c_adpt/hcomm_c_adpt.h"
 
@@ -69,7 +70,8 @@ static HcclResult CreateCcuTransport(UrmaEndpoint *ccuEndpoint,
         CcuTransport::CcuConnectionType::UBC_TP;
 
     CcuTransport::CcuConnectionInfo connectionInfo{type_,
-        locAddr, rmtAddr, channelInfo, ccuJettys};
+        locAddr, rmtAddr, channelInfo, ccuJettys,
+        (channelDesc_.qos > 7U) ? Hccl::UB_QOS_DEFAULT : (channelDesc_.qos & 7U)};
 
     auto *locCclRmaBuffer = reinterpret_cast<Hccl::LocalUbRmaBuffer *>(memHandle);
     HCCL_INFO("[CcuUrmaChannel::CreateTransportByLink] locCclRmaBuffer[%s]", locCclRmaBuffer->Describe().c_str());

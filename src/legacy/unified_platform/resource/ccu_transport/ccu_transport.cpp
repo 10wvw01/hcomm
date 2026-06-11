@@ -30,11 +30,11 @@ HcclResult CcuCreateTransport(Socket *socket, const CcuTransport::CcuConnectionI
         if (ccuConnectionInfo.type == CcuTransport::CcuConnectionType::UBC_CTP) {
             ccuConnection = std::make_unique<CcuCtpConnection>(ccuConnectionInfo.locAddr,
                 ccuConnectionInfo.rmtAddr, ccuConnectionInfo.channelInfo,
-                ccuConnectionInfo.ccuJettys);
+                ccuConnectionInfo.ccuJettys, ccuConnectionInfo.qos);
         } else {
             ccuConnection = std::make_unique<CcuTpConnection>(ccuConnectionInfo.locAddr,
                 ccuConnectionInfo.rmtAddr, ccuConnectionInfo.channelInfo,
-                ccuConnectionInfo.ccuJettys);
+                ccuConnectionInfo.ccuJettys, ccuConnectionInfo.qos);
         }
 
         auto ret = ccuConnection->Init();

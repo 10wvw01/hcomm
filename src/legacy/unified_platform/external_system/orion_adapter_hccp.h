@@ -12,14 +12,25 @@
 #define HCCLV2_ADAPTER_HCCP_H
 #include <vector>
 #include <unordered_set>
+#include "hccp_common.h"
 #include "ip_address.h"
 #include "data_type.h"
 #include "reduce_op.h"
 #include "hccp_tlv.h"
 #include <mutex>
+#include "hccp_async_ctx.h"
+#include "hccp_nda.h"
 
 namespace Hccl {
 using namespace std;
+
+/// 与 `Hccl::UB_QOS_DEFAULT`（legacy/framework/env_config/env_config.h）及 Next `EnvConfig::UB_QOS_DEFAULT` 数值一致；
+/// 本头文件不 include env_config，避免经 base_config.h 拉入 dma_mode.h 导致 platform 等目标缺头编译失败。
+constexpr u32 kRaUbGetTpInfoParamDefaultQos = 4U;
+
+/// 单次向管控面查询 TP 列表条数上限（异步接口传入/返回 num；与 buffer 中 HccpTpInfo 条数一致）。
+constexpr uint32_t TP_HANDLE_REQUEST_NUM = 8U;
+
 constexpr u32 DEFAULT_INIT_PHY_ID  = 0;
 constexpr u32 DEFAULT_INIT_NIC_POS = 0;
 constexpr u32 DEFAULT_HDC_TYPE     = 6;
@@ -52,6 +63,7 @@ constexpr u32 HCCL_INVALID_PORT = 65536;
 
 using RdmaHandle = void *;
 using QpHandle   = void *;
+using CqHandle   = void *;
 
 using SocketHandle = void *;
 using FdHandle     = void *;
@@ -88,6 +100,14 @@ void HrtRaTlvDeInit(void* tlv_handle);
 
 u32 HrtRaGetInterfaceVersion(u32 phyId, u32 interfaceOpcode);
 
+enum class TlsStatus : int{
+    UNKNOWN = -1, // 不支持查询
+    DISABLE = 0, //  未使能
+    ENABLE,      //  使能
+};
+
+HcclResult HrtRaGetTlsStatus(struct RaInfo *info, TlsStatus &tlsStatus);
+
 struct RaInterface {
     uint32_t  phyId;
     IpAddress address;
@@ -99,9 +119,9 @@ void         HrtRaSocketDeInit(SocketHandle socketHandle);
 struct RaSocketListenParam {
     SocketHandle socketHandle; /**< socket handle */
     unsigned int port;         /**< Socket listening port number */
-    RaSocketListenParam(SocketHandle handle, u32 port) : socketHandle(handle), port(port)
-    {
-    }
+    IpAddress localIp;         /**< local IP address */
+    RaSocketListenParam(SocketHandle handle, u32 port, IpAddress ip)
+        : socketHandle(handle), port(port), localIp(ip) {}
 };
 
 using QpConfig = struct QpConfigDef {
@@ -144,16 +164,23 @@ using QpInfo = struct QpInfoDef {
     struct ibv_comp_channel *recvChannel;
     s32 flag = 0;
     s32 qpMode = 0;
+    u32 trafficClass = 0;
+    u32 serviceLevel = 0;
+    u32 retryCnt = 0;
+    u32 retryInterval = 0;
+    s32 lbValue = 0;
     QpInfoDef() : rdmaHandle(nullptr), qpHandle(nullptr), qp(nullptr), context(nullptr), sendCq(nullptr),
         recvCq(nullptr), srq(nullptr), srqCq(nullptr), srqContext(nullptr),
-        sendChannel(nullptr), recvChannel(nullptr) {}
+        sendChannel(nullptr), recvChannel(nullptr), trafficClass(HCCL_COMM_TRAFFIC_CLASS_CONFIG_NOT_SET),
+        serviceLevel(HCCL_COMM_SERVICE_LEVEL_CONFIG_NOT_SET) {}
     QpInfoDef(QpConfig attr, RdmaHandle rdmaHandle, QpHandle qpHandle, struct ibv_qp* qp, void* context,
               struct ibv_cq* sendCq, struct ibv_cq* recvCq, struct ibv_srq *srq, struct ibv_cq* srqCq,
               void *srqContext = nullptr, struct ibv_comp_channel *sendChannel = nullptr,
-              struct ibv_comp_channel *recvChannel = nullptr)
+              struct ibv_comp_channel *recvChannel = nullptr, u32 tc = HCCL_COMM_TRAFFIC_CLASS_CONFIG_NOT_SET,
+              u32 sl = HCCL_COMM_SERVICE_LEVEL_CONFIG_NOT_SET)
         : attr(attr), rdmaHandle(rdmaHandle), qpHandle(qpHandle), qp(qp), context(context), sendCq(sendCq),
         recvCq(recvCq), srq(srq), srqCq(srqCq), srqContext(srqContext),
-        sendChannel(sendChannel), recvChannel(recvChannel) {}
+        sendChannel(sendChannel), recvChannel(recvChannel), trafficClass(tc), serviceLevel(sl) {}
 };
 
 using CqInfo = struct CqInfoDef {
@@ -177,9 +204,9 @@ using CqInfo = struct CqInfoDef {
         rqEvent(rqEvent), srqContext(srqContext), sendChannel(sendChannel), recvChannel(recvChannel) {}
 };
 
-void HrtRaSocketListenOneStart(RaSocketListenParam &in);
+void HrtRaSocketListenOneStart(RaSocketListenParam &in, HrtNetworkMode netMode);
 void HrtRaSocketListenOneStop(RaSocketListenParam &in);
-bool HrtRaSocketTryListenOneStart(RaSocketListenParam &in);
+bool HrtRaSocketTryListenOneStart(RaSocketListenParam &in, HrtNetworkMode netMode);
 
 void HrtRaSocketSetWhiteListStatus(u32 enable);
 u32  HrtRaSocketGetWhiteListStatus();
@@ -239,6 +266,8 @@ RaSocketFdHandleParam HrtRaBlockGetOneSocket(u32 role, RaSocketGetParam &param);
 void HrtRaSocketBlockSend(const FdHandle fdHandle, const void *data, u32 sendSize);
 bool HrtRaSocketNonBlockSend(const FdHandle fdHandle, void *data, u64 size, u64 *sentSize);
 void HrtRaSocketBlockRecv(const FdHandle fdHandle, void *data, u32 size);
+HcclResult HrtRaSocketNonBlockSendHeart(const FdHandle fdHandle, void *data, u64 size, u64 *sentSize);
+HcclResult HrtRaSocketNonBlockRecvHeart(const FdHandle fdHandle, void *data, u64 size, u64 *recvSize);
 
 vector<std::pair<std::string, IpAddress>> HrtGetHostIf(u32 devPhyId);
 vector<IpAddress>                         HrtGetDeviceIp(u32 devicePhyId, NetworkMode netWorkMode = NetworkMode::NETWORK_OFFLINE);
@@ -372,7 +401,7 @@ struct CqCreateInfo {
     uint64_t swdbAddr;
 };
 
-JfcHandle HrtRaUbCreateJfc(RdmaHandle handle, HrtUbJfcMode mode);
+JfcHandle HrtRaUbCreateJfc(RdmaHandle handle, CqCreateInfo& cqInfo, HrtUbJfcMode mode);
 
 JfcHandle HrtRaUbCreateJfcUserCtl(RdmaHandle handle, CqCreateInfo& cqInfo);
 
@@ -412,17 +441,20 @@ using HrtRaUbCreateJettyParam = struct HrtRaUbJettyCreateParamDef {
     // HOST_OFFLOAD / HOST_OPBASE / CACHE_LOCK_DWQE 类型的Jetty ，需要指定WQEBB的数目
     // STADARD 类型Jetty，该参数代表SQ深度
     u32              sqDepth{0};
+    /// UB Jetty priority（低 4bit）；GetQpCreateAttr 写入 attr.ub.priority
+    u8               qos{2};
     u32              rqDepth{64};
     HrtTransportMode transMode{HrtTransportMode::RM}; // 仅能使用RM模式的Jetty
-
+    u8 errTimeout{16};
+    
     HrtRaUbJettyCreateParamDef() {}
 
     HrtRaUbJettyCreateParamDef(JfcHandle sjfcHandle, JfcHandle rjfcHandle,
         u32 tokenValue, TokenIdHandle tokenIdHandle, HrtJettyMode jettyMode,
-        u32 jettyId, u64 sqBufVa, u32 sqBufSize, u32 sqeBufIndex, u32 sqDepth)
+        u32 jettyId, u64 sqBufVa, u32 sqBufSize, u32 sqeBufIndex, u32 sqDepth, u8 errTimeout = 16)
         : sjfcHandle(sjfcHandle), rjfcHandle(rjfcHandle), tokenValue(tokenValue),
           tokenIdHandle(tokenIdHandle), jettyMode(jettyMode), jettyId(jettyId),
-          sqBufVa(sqBufVa), sqBufSize(sqBufSize), sqeBufIndex(sqeBufIndex), sqDepth(sqDepth)
+          sqBufVa(sqBufVa), sqBufSize(sqBufSize), sqeBufIndex(sqeBufIndex), sqDepth(sqDepth), errTimeout(errTimeout)
     {
     }
 };
@@ -543,6 +575,7 @@ struct HrtDevEidInfo {
     uint32_t dieId{0};
     uint32_t chipId{0};
     uint32_t funcId{0};
+    uint32_t devFeature{0};
 };
 std::vector<HrtDevEidInfo> HrtRaGetDevEidInfoList(const HRaInfo &raInfo);
 
@@ -556,7 +589,7 @@ ReqHandleResult HrtRaGetAsyncReqResult(RequestHandle &reqHandle);
 
 RequestHandle RaSocketConnectOneAsync(RaSocketConnectParam &in);
 RequestHandle RaSocketCloseOneAsync(RaSocketCloseParam &in);
-RequestHandle RaSocketListenOneStartAsync(RaSocketListenParam &in);
+RequestHandle RaSocketListenOneStartAsync(SocketListenInfoT* listenInfo);
 RequestHandle RaSocketListenOneStopAsync(RaSocketListenParam &in);
 
 RequestHandle HrtRaSocketSendAsync(const FdHandle fdHandle, const void *data, u32 size, unsigned long long &sentSize);
@@ -574,19 +607,29 @@ using RaUbGetTpInfoParam = struct RaUbGetTpInfoParamDef {
     IpAddress locAddr{};
     IpAddress rmtAddr{};
     TpProtocol tpProtocol{TpProtocol::CTP};
+    /// 与 Next TpMgr 一致：参与 SL→jetty priority 映射（0–7）；默认见 kRaUbGetTpInfoParamDefaultQos
+    uint32_t qos{kRaUbGetTpInfoParamDefaultQos};
+    uint32_t slLevelCount{0U};
+    bool loopFirstTpLowestSl{false};
+    /// 与 Next `GetTpInfoParam::ccuLoopbackGetTpInfo` 对齐：标识 CCU 设备环回 GetTpInfo（便于日志/后续分支）
+    bool ccuLoopbackGetTpInfo{false};
 
     explicit RaUbGetTpInfoParamDef() = default;
     RaUbGetTpInfoParamDef(const IpAddress &locAddr, const IpAddress &rmtAddr, TpProtocol tpProtocol)
-        : locAddr(locAddr), rmtAddr(rmtAddr), tpProtocol(tpProtocol){};
+        : locAddr(locAddr), rmtAddr(rmtAddr), tpProtocol(tpProtocol) {}
 
     std::string Describe() const {
-        return StringFormat("RaUbGetTpInfoParam[locAddr=%s, rmtAddr=%s, tpProtocol=%s]",
-            locAddr.Describe().c_str(), rmtAddr.Describe().c_str(),
-            tpProtocol.Describe().c_str());
+        return StringFormat(
+            "RaUbGetTpInfoParam[locAddr=%s, rmtAddr=%s, tpProtocol=%s, qos=%u, loopFirstTpLowestSl=%d, ccuLoop=%d]",
+            locAddr.Describe().c_str(), rmtAddr.Describe().c_str(), tpProtocol.Describe().c_str(),
+            static_cast<unsigned>(qos & 0xFFU), static_cast<int>(loopFirstTpLowestSl),
+            static_cast<int>(ccuLoopbackGetTpInfo));
     }
 };
 
 RequestHandle RaUbGetTpInfoAsync(const RdmaHandle rdmaHandle, const RaUbGetTpInfoParam &param, vector<char_t> &out, uint32_t &num);
+
+void RaUbGetTpInfo(const RdmaHandle rdmaHandle, const RaUbGetTpInfoParam &param, vector<char_t> &out, uint32_t &num);
 
 RequestHandle RaUbImportJettyAsync(const RdmaHandle rdmaHandle, const HrtRaUbJettyImportedInParam &in,
     vector<char_t> &out, void* &remQpHandle);
@@ -599,7 +642,7 @@ struct SocketEventInfo {
     FdHandle fdHandle;
 };
 
-void HrtRaWaitEventHandle(int event_handle, std::vector<SocketEventInfo> &event_infos, int timeout,
+HcclResult HrtRaWaitEventHandle(int event_handle, std::vector<SocketEventInfo> &event_infos, int timeout,
                           unsigned int maxevents, u32 &events_num);
 void HrtRaGetSecRandom(u32 *value, u32 &devPhyId);
 
@@ -611,6 +654,9 @@ HcclResult HrtRaDestroyCq(RdmaHandle rdmaHandle, CqInfo& cq);
 HcclResult ConstructQpDefaultAttrs(s32 qpMode, struct qp_ext_attrs &attrs, bool isWorkFlowLib);
 HcclResult HrtRaNormalQpCreate(RdmaHandle rdmaHandle, QpInfo& qp);
 HcclResult HrtRaNormalQpDestroy(QpHandle qpHandle);
+HcclResult HrtRaNdaQpCreate(RdmaHandle rdmaHandle, NdaOps *ndaOps, uint32_t dmaMode, NdaCqInfo *cqInfo, NdaQpInfo *qpInfo, QpHandle *qpHandle);
+HcclResult HrtRaNdaCqCreate(RdmaHandle rdmaHandle, NdaOps *ndaOps, uint32_t dmaMode, NdaCqInfo *cqInfo, CqHandle *cqHandle);
+HcclResult HrtRaNdaCqDestroy(RdmaHandle rdmaHandle, CqHandle cqHandle);
   
 MAKE_ENUM(AuxInfoInType, AUX_INFO_IN_TYPE_CQE, AUX_INFO_IN_TYPE_AE, AUX_INFO_IN_TYPE_MAX);
 struct AuxInfoIn {
@@ -684,5 +730,11 @@ struct CcuMemInfo {
 
 void HrtSetMemInfoList(struct CcuMemInfo *memInfoList, uint32_t count, struct ccu_mem_info *recvMemList);
 HcclResult HrtGetCcuMemInfo(void* tlv_handle, uint32_t udieIdx, uint64_t memTypeBitmap, struct CcuMemInfo *memInfoList, uint32_t count);
+
+HcclResult HrtRaGetEidByIp(RdmaHandle handle, const vector<IpAddress>& ipV4AddrList, vector<IpAddress>& eidAddrList);
+
+HcclResult HrtRaSetTpAttrAsync(RdmaHandle handle, uint64_t tpHandle, uint32_t attrBitmap, TpAttr& attr, RequestHandle& reqHandle);
+HcclResult HrtRaGetTpAttrAsync(u32 phyId, RdmaHandle handle, uint64_t tpHandle, uint32_t& attrBitmap, TpAttr& attr, RequestHandle& reqHandle);
+
 } // namespace Hccl
 #endif // HCCLV2_ADAPTER_HCCP_H
