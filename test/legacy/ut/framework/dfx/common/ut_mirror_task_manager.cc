@@ -93,19 +93,18 @@ TEST_F(MirrorTaskManagerTest, MirrorTaskManager_GetQueue_1)
 
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
 
-    TaskInfoQueue *queue = mirrorTaskManager.GetQueue(0);
-    EXPECT_EQ(queue, nullptr);
+    EXPECT_THROW(mirrorTaskManager.GetQueue(0), InternalException);
 }
 
-TEST_F(MirrorTaskManagerTest, Ut_GetQueue_When_CurrDfxOpInfoNullptr_Expect_ReturnNullptr)
+TEST_F(MirrorTaskManagerTest, Ut_GetQueueType_When_CurrDfxOpInfoNullptr_Expect_NoThrowAndReturnDefault)
 {
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
 
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
     ASSERT_EQ(mirrorTaskManager.currDfxOpInfo_, nullptr);
 
-    TaskInfoQueue *queue = mirrorTaskManager.GetQueue(0);
-    EXPECT_EQ(queue, nullptr);
+    QueueType queueType = mirrorTaskManager.GetQueueType();
+    EXPECT_EQ(queueType, QueueType::Vector_Queue);
 }
 
 TEST_F(MirrorTaskManagerTest, Ut_SetCurrDfxOpInfo_When_Nullptr_Expect_NoThrow)
