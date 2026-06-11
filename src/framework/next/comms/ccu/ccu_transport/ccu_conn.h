@@ -15,6 +15,7 @@
 #include "ccu_jetty_.h"
 #include "ccu_dev_mgr_imp.h"
 #include "hcomm_adapter_hccp.h"
+#include "../../../../../legacy/framework/env_config/env_config.h"
 
 namespace hcomm {
 
@@ -27,7 +28,8 @@ MAKE_ENUM(CcuConnStatus,
 class CcuConnection {
 public:
     CcuConnection(const CommAddr &locAddr, const CommAddr &rmtAddr,
-        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys);
+        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys,
+        uint32_t qos = Hccl::UB_QOS_DEFAULT);
     CcuConnection(const CcuConnection &that)             = delete;
     CcuConnection &operator=(const CcuConnection &other) = delete;
     ~CcuConnection();
@@ -110,6 +112,9 @@ private:
 
     // 感知tp获取tp handle，import jetty后urma提供tpn
     TpInfo   tpInfo_{};
+    uint32_t qos_{Hccl::UB_QOS_DEFAULT};
+
+    GetTpInfoParam MakeGetTpInfoParam() const;
 
     // 异步import上下文信息
     std::vector<RequestHandle>  reqHandles_;
@@ -120,13 +125,15 @@ private:
 class CcuRtpConnection : public CcuConnection {
 public:
     CcuRtpConnection(const CommAddr &locAddr, const CommAddr &rmtAddr,
-        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys);
+        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys,
+        uint32_t qos = Hccl::UB_QOS_DEFAULT);
 };
 
 class CcuCtpConnection : public CcuConnection {
 public:
     CcuCtpConnection(const CommAddr &locAddr, const CommAddr &rmtAddr,
-        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys);
+        const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys,
+        uint32_t qos = Hccl::UB_QOS_DEFAULT);
 };
 
 } // namespace hcomm

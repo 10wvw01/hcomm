@@ -32,7 +32,7 @@ CcuUrmaChannel::CcuUrmaChannel(const EndpointHandle locEndpointHandle,
 }
 
 static HcclResult CreateCcuTransport(UrmaEndpoint *ccuEndpoint,
-    const Hccl::LinkData &linkData, Hccl::Socket *socket, void *memHandle,
+    const Hccl::LinkData &linkData, Hccl::Socket *socket, void *memHandle, uint32_t qos,
     std::unique_ptr<CcuTransport> &impl)
 {
     HCCL_INFO("[CcuUrmaChannel][%s] begin", __func__);
@@ -69,9 +69,9 @@ static HcclResult CreateCcuTransport(UrmaEndpoint *ccuEndpoint,
         CcuTransport::CcuConnectionType::UBC_CTP :
         CcuTransport::CcuConnectionType::UBC_TP;
 
+    const uint32_t qosNorm = (qos > 7U) ? Hccl::UB_QOS_DEFAULT : (qos & 7U);
     CcuTransport::CcuConnectionInfo connectionInfo{type_,
-        locAddr, rmtAddr, channelInfo, ccuJettys,
-        (channelDesc_.qos > 7U) ? Hccl::UB_QOS_DEFAULT : (channelDesc_.qos & 7U)};
+        locAddr, rmtAddr, channelInfo, ccuJettys, qosNorm};
 
     auto *locCclRmaBuffer = reinterpret_cast<Hccl::LocalUbRmaBuffer *>(memHandle);
     HCCL_INFO("[CcuUrmaChannel::CreateTransportByLink] locCclRmaBuffer[%s]", locCclRmaBuffer->Describe().c_str());
@@ -146,8 +146,8 @@ HcclResult CcuUrmaChannel::Init()
         __func__);
     HCCL_WARNING("[CcuUrmaChannel][%s] now only support to exchange hccl buffer.",
         __func__);
-    CHK_RET(CreateCcuTransport(ccuEndpoint, linkData,
-        socket, channelDesc_.memHandles[0], impl_));
+    CHK_RET(CreateCcuTransport(ccuEndpoint, linkData, socket, channelDesc_.memHandles[0],
+        channelDesc_.qos, impl_));
 
     hcclBufferInfoPtr_.reset(new (std::nothrow) HcclMem());
     CHK_PTR_NULL(hcclBufferInfoPtr_);
