@@ -3007,10 +3007,11 @@ bool HcclCommunicator::IsEnableRoce()
         for (u32 j = 0; j < aiRMAInfoPtr->qpNum; j++)
         {
             const auto &aiQpInfo = aiQpVec[j];
-            aiSqHost[rankid * aiRMAInfoPtr->qpNum + j] = aiQpInfo.sq;
-            aiScqHost[rankid * aiRMAInfoPtr->qpNum + j] = aiQpInfo.scq;
-            aiRqHost[rankid * aiRMAInfoPtr->qpNum + j] = aiQpInfo.rq;
-            aiRcqHost[rankid * aiRMAInfoPtr->qpNum + j] = aiQpInfo.rcq;
+            u32 qpIndex = rankid * aiRMAInfoPtr->qpNum + j;
+            aiSqHost[qpIndex] = aiQpInfo.sq;
+            aiScqHost[qpIndex] = aiQpInfo.scq;
+            aiRqHost[qpIndex] = aiQpInfo.rq;
+            aiRcqHost[qpIndex] = aiQpInfo.rcq;
         }
         return HCCL_SUCCESS;
     }
