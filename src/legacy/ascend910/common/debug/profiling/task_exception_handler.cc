@@ -20,7 +20,9 @@
 #include "../../../algorithm/pub_inc/common.h"
 #include "acl/error_codes/rt_error_codes.h"
 #include "task_exception_handler.h"
+#ifndef CCL_KERNEL_AICPU
 #include "heartbeat.h"
+#endif
 
 using namespace hccl;
 using namespace std;
@@ -1419,8 +1421,11 @@ void TaskExceptionHandler::Callback(rtExceptionInfo *exceptionInfo)
         HCCL_ERROR("[TaskExceptionHandler][Callback] exceptionInfo is nullptr.");
         return;
     }
+
+#ifndef CCL_KERNEL_AICPU
     // 通过心跳机制将TaskException状态广播给其他rank
     hccl::Heartbeat::GetInstance(exceptionInfo->deviceid).BroadcastTaskException();
+#endif
 
     PrintAicpuErrorMessage(exceptionInfo, isExistAicpuError);
     if (isExistAicpuError) {
