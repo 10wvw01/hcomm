@@ -229,7 +229,7 @@ TEST_F(RankInfoDetectServiceTest, St_GetRankTable_When_Normal_Expect_Success) {
             .with(outBoundP(msg, msgLen), outBound(revMsgLen))
             .will(returnValue(true));
 
-    EXPECT_NO_THROW(rankInfoDetectService_->GetRankTable());
+    EXPECT_EQ(rankInfoDetectService_->GetRankTable(), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectServiceTest, St_BroadcastRankTable_When_Normal_Expect_Success)
@@ -237,16 +237,16 @@ TEST_F(RankInfoDetectServiceTest, St_BroadcastRankTable_When_Normal_Expect_Succe
     MOCKER_CPP(&RankInfoDispather::BroadcastRankTable)
         .stubs()
         .with(any(), any(), any(), any())
-        .will(returnValue(true));
+        .will(returnValue(HCCL_SUCCESS));
 
-    EXPECT_NO_THROW(rankInfoDetectService_->BroadcastRankTable());
+    EXPECT_EQ(rankInfoDetectService_->BroadcastRankTable(), HCCL_SUCCESS);
 
     IpAddress localIp, remoteIp;
     SocketHandle socketHandle;
     std::string tag = "test";
-    rankInfoDetectService_->connSockets_[tag] = std::make_shared<Socket>(socketHandle, 
+    rankInfoDetectService_->connSockets_[tag] = std::make_shared<Socket>(socketHandle,
         localIp, 0, remoteIp, tag, SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
-    EXPECT_NO_THROW(rankInfoDetectService_->BroadcastRankTable());
+    EXPECT_EQ(rankInfoDetectService_->BroadcastRankTable(), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectServiceTest, St_Disconnect_When_Normal_Expect_Success)
@@ -311,5 +311,5 @@ TEST_F(RankInfoDetectServiceTest, St_ParseRankTable_When_Normal_Expect_Success)
         .will(returnValue(true));
     
     // 6. 执行测试
-    EXPECT_NO_THROW(rankInfoDetectService_->ParseRankTable(rankInfoMsg));
+    EXPECT_EQ(rankInfoDetectService_->ParseRankTable(rankInfoMsg), HCCL_SUCCESS);
 }

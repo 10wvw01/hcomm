@@ -95,10 +95,9 @@ TEST_F(RankInfoDetectTest, St_SetupServer_When_Invalid_Ip_Expect_THROW)
     // when
     MOCKER(GetBootstrapIp).stubs().with(any()).will(returnValue(IpAddress()));
     MOCKER_CPP(&RankInfoDetect::GetHostListenPort).stubs().with().will(returnValue(60000));
-    SocketHandle socketHandle;
-    MOCKER_CPP(&RankInfoDetect::GetHostSocketHandle).stubs().with().will(returnValue(socketHandle));
+    MOCKER_CPP(&RankInfoDetect::GetHostSocketHandle).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RankInfoDetect::SetupRankInfoDetectService).stubs().with(any()).will(ignoreReturnValue());
-    MOCKER_CPP(&RankInfoDetect::GetRootHandle).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDetect::GetRootHandle).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
     // check
     shared_ptr<RankInfoDetect> rankInfoDetect = make_shared<RankInfoDetect>();
@@ -125,8 +124,8 @@ TEST_F(RankInfoDetectTest, St_GetHostSocketHandle_When_Whitelist_Expect_AddHost_
     // check
     EXPECT_NO_THROW(GetBootstrapIp(0));
     shared_ptr<RankInfoDetect> rankInfoDetect = make_shared<RankInfoDetect>();
-    HcclRootHandleV2 outRootHandle;
-    EXPECT_NO_THROW(rankInfoDetect->GetHostSocketHandle());
+    SocketHandle socketHandle;
+    EXPECT_EQ(rankInfoDetect->GetHostSocketHandle(socketHandle), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectTest, St_ClientInit_When_InpSt_Expect_NO_THROW)
@@ -147,25 +146,26 @@ TEST_F(RankInfoDetectTest, St_ServerInit_When_Invalid_Port_Expect_ListenPreempt)
     // check
     shared_ptr<RankInfoDetect> rankInfoDetect = make_shared<RankInfoDetect>();
     rankInfoDetect->hostPort_ = HCCL_INVALID_PORT;
-    EXPECT_THROW(rankInfoDetect->ServerInit(), InternalException);
+    std::shared_ptr<Socket> serverSocketPtr;
+    EXPECT_EQ(rankInfoDetect->ServerInit(serverSocketPtr), HCCL_E_INTERNAL);
 }
 
 TEST_F(RankInfoDetectTest, St_SetupAgent_When_InpSt_Expect_NO_THROW)
 {
     // when
-    MOCKER_CPP(&RankInfoDetectClient::Setup).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDetectClient::Setup).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&IpAddress::InitBinaryAddr).stubs().with(any()).will(ignoreReturnValue());
-    
+
     // check
     RankInfoDetect rankInfoDetect;
     HcclRootHandleV2 rootHandle;
-    EXPECT_NO_THROW(rankInfoDetect.SetupAgent(0, 0, rootHandle));
+    EXPECT_EQ(rankInfoDetect.SetupAgent(0, 0, rootHandle), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectTest, St_SetupRankInfoDetectService_When_InpSt_Expect_NO_THROW)
 {
     // when
-    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
     // check
     RankInfoDetect rankInfoDetect;
@@ -235,7 +235,7 @@ TEST_F(RankInfoDetectTest, St_GetRootHandle_When_InpSt_Expect_NO_THROW)
     // check
     RankInfoDetect rankInfoDetect;
     HcclRootHandleV2 rootHandle;
-    EXPECT_NO_THROW(rankInfoDetect.GetRootHandle(rootHandle));
+    EXPECT_EQ(rankInfoDetect.GetRootHandle(rootHandle), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectTest, St_WaitComplete_When_InpSt_Expect_Right)

@@ -73,7 +73,7 @@ TEST_F(RankInfoDispatherTest, St_ProcessOneSendEvent_When_Input_Right_Expect_Sen
     workers.fdHandleToFdContextMap_.emplace(socket->fdHandle, fdCtx);
 
     // check
-    EXPECT_NO_THROW(workers.ProcessOneSendEvent(1, socket->fdHandle));
+    EXPECT_EQ(workers.ProcessOneSendEvent(1, socket->fdHandle), HCCL_SUCCESS);
     EXPECT_EQ(workers.stop_, false);
 }
 
@@ -90,7 +90,7 @@ TEST_F(RankInfoDispatherTest, St_ProcessOneSendEvent_When_Input_Error_Expect_Sto
     RankInfoDispather workers(&topoServer);
 
     // check
-    EXPECT_NO_THROW(workers.ProcessOneSendEvent(1, socket->fdHandle));
+    EXPECT_EQ(workers.ProcessOneSendEvent(1, socket->fdHandle), HCCL_E_INTERNAL);
     EXPECT_EQ(workers.stop_, true);
 
     // when
@@ -102,14 +102,14 @@ TEST_F(RankInfoDispatherTest, St_ProcessOneSendEvent_When_Input_Error_Expect_Sto
     workers.fdHandleToFdContextMap_.emplace(socket->fdHandle, fdCtx);
 
     // check
-    EXPECT_NO_THROW(workers.ProcessOneSendEvent(1, socket->fdHandle));
+    EXPECT_EQ(workers.ProcessOneSendEvent(1, socket->fdHandle), HCCL_E_TCP_TRANSFER);
     EXPECT_EQ(workers.stop_, true);
 
     // when
     MOCKER_CPP(&RankInfoDispather::SendState::IsOk).stubs().with(any()).will(returnValue(false));
 
     // check
-    EXPECT_NO_THROW(workers.ProcessOneSendEvent(1, socket->fdHandle));
+    EXPECT_EQ(workers.ProcessOneSendEvent(1, socket->fdHandle), HCCL_E_TCP_TRANSFER);
     EXPECT_EQ(workers.stop_, true);
 }
 
@@ -228,7 +228,7 @@ TEST_F(RankInfoDispatherTest, St_ProcessSend_When_Send_Again_Expect_Return_TimeO
 {
     // when
     MOCKER(HrtRaSocketNonBlockSend).stubs().with(any(), any(), any()).will(returnValue(false));
-    MOCKER_CPP(&RankInfoDispather::SendOnce).stubs().with().will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDispather::SendOnce).stubs().with().will(returnValue(HCCL_SUCCESS));
     u32 eventsNum1 = 1;
     MOCKER(HrtRaWaitEventHandle)
         .stubs()
@@ -261,7 +261,7 @@ TEST_F(RankInfoDispatherTest, St_ProcessSend_When_EventsNum_Error_Expect_Return_
 {
     // when
     MOCKER(HrtRaSocketNonBlockSend).stubs().with(any(), any(), any()).will(returnValue(false));
-    MOCKER_CPP(&RankInfoDispather::SendOnce).stubs().with().will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDispather::SendOnce).stubs().with().will(returnValue(HCCL_SUCCESS));
     u32 eventsNum = 0;
     MOCKER(HrtRaWaitEventHandle)
         .stubs()
@@ -304,7 +304,7 @@ TEST_F(RankInfoDispatherTest, St_SendOnce_When_InputValue_Expect_NO_THROW)
     fdCtx.socket = socket;
     workers.fdHandleToFdContextMap_.emplace(socket->fdHandle, fdCtx);
 
-    EXPECT_NO_THROW(workers.SendOnce());
+    EXPECT_EQ(workers.SendOnce(), HCCL_SUCCESS);
     EXPECT_EQ(workers.sendDoneCount_, 1);
 }
 
@@ -331,7 +331,7 @@ TEST_F(RankInfoDispatherTest, St_SendOnce_When_Input_Error_Expect_THROW)
     workers.fdHandleToFdContextMap_.emplace(socket->fdHandle, fdCtx);
 
     EXPECT_EQ(workers.SendOnce(), HCCL_E_TCP_TRANSFER);
-    EXPECT_NO_THROW(workers.SendOnce());
+    EXPECT_EQ(workers.SendOnce(), HCCL_SUCCESS);
     EXPECT_EQ(workers.sendDoneCount_, 0);
 }
 
@@ -377,7 +377,7 @@ TEST_F(RankInfoDispatherTest, St_PrepareResource_When_Input_Expect_NO_THROW)
     RankTableInfo clusterInfo;
     RankInfoDetectClient client(0,1,0,socket);
     client.ConstructSingleRank(clusterInfo);
-    EXPECT_NO_THROW(workers.PrepareResource(connectSockets, clusterInfo, failedAgentIdList, 0));
+    EXPECT_EQ(workers.PrepareResource(connectSockets, clusterInfo, failedAgentIdList, 0), HCCL_SUCCESS);
     EXPECT_EQ(workers.fdHandleToFdContextMap_.size(), 1);
 }
 
@@ -461,8 +461,8 @@ TEST_F(RankInfoDispatherTest, St_WorkerWait_When_Input_Expect_Return_NO_THROW)
 TEST_F(RankInfoDispatherTest, St_BroadcastRankTable_When_Input_Expect_NO_THROW)
 {
     // when
-    MOCKER_CPP(&RankInfoDispather::PrepareResource).stubs().with().will(ignoreReturnValue());
-    MOCKER_CPP(&RankInfoDispather::ProcessSend).stubs().with().will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDispather::PrepareResource).stubs().with().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RankInfoDispather::ProcessSend).stubs().with().will(returnValue(HCCL_SUCCESS));
 
     // then
     IpAddress remoteIp;
@@ -481,7 +481,7 @@ TEST_F(RankInfoDispatherTest, St_BroadcastRankTable_When_Input_Expect_NO_THROW)
     RankTableInfo clusterInfo;
     RankInfoDetectClient client(0,1,0,socket);
     client.ConstructSingleRank(clusterInfo);
-    EXPECT_NO_THROW(workers.BroadcastRankTable(connectSockets, clusterInfo, failedAgentIdList, 0));
+    EXPECT_EQ(workers.BroadcastRankTable(connectSockets, clusterInfo, failedAgentIdList, 0), HCCL_SUCCESS);
 }
 
 
