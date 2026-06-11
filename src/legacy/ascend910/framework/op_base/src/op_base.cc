@@ -4957,6 +4957,13 @@ HcclResult HcclCommSuspend(HcclComm comm)
     return HCCL_SUCCESS;
 }
 
+std::unordered_map<void*, HcclCommStateCallback> g_resumeCallback;
+HcclResult HcclResult HcclRegResumeCallback(const char *regName, HcclCommStateCallback cb, void *args) {
+    CHK_PTR_NULL(args);
+    g_resumeCallback[args] = cb;
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclCommResume(HcclComm comm)
 {
     // 入参校验
@@ -4967,6 +4974,10 @@ HcclResult HcclCommResume(HcclComm comm)
         HcclComm commV2 = hcclComm->GetCommunicatorV2();
         CHK_PTR_NULL(commV2);
         CHK_RET(HcclCommResumeV2(commV2));
+
+        for (auto &it : g_resumeCallback) {
+            CHK_RET(it.second(comm, HcclCommStateOp::HCCL_COMM_STATE_RESUME_POST, it.first));
+        }
 
         CHK_RET(hcclComm->Resume());
 
