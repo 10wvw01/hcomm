@@ -324,6 +324,11 @@ HcommResult HcommResMgrInit()
     // 临时方案：触发统一平台层单例触发静态对象声明
     // 内部流程触发各种单例声明，保证时序
     EXCEPTION_HANDLE_BEGIN
+    if (noDevice) {
+        (void)HcommResMgr::GetInstance(devPhyId);
+        return HCCL_SUCCESS;
+    }
+
     HCCLV2_FUNC_RUN([&]() -> HcclResult {
         (void)HcommResMgr::GetInstance(devPhyId);
         return HcclResult::HCCL_SUCCESS;
