@@ -38,3 +38,4 @@ if(TARGET ccl_kernel)
 endif()
 
 add_subdirectory(resource)
+add_subdirectory(CMAKE_CURRENT_SOURCE_DIR\..\resource_mgr\local\my_rank\comm_engine_reses\kernel_launch)

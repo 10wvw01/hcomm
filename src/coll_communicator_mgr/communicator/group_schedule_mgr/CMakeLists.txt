@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
-    coll_comm_group.cc
+    group_schedule_mgr.cc
 )
 
 if(TARGET hcomm)
@@ -17,7 +17,5 @@ if(TARGET hcomm)
     )
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
-        ${CMAKE_CURRENT_SOURCE_DIR}/..
-        ${HCOMM_DIR}/src/legacy/ascend910/framework/device
     )
 endif()
