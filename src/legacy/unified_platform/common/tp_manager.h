@@ -42,12 +42,12 @@ constexpr uint8_t AT_GEAR_MAX = 3;
 constexpr uint8_t AT_GEAR_DEFAULT = 2;
 constexpr uint32_t AT_TIMEOUT_MAP[4] = {16, 128, 1000, 4000};
 
-/// 涓?GetTpInfo / ReleaseTpInfo 涓?info銆乺eq 涓ょ骇 map 鐨?qos 閿竴鑷达紙param.qos 浣?8 浣嶏級
+/// 与 GetTpInfo / ReleaseTpInfo 中 info、req 两级 map 的 qos 键一致（param.qos 低 8 位）
 using QosKey = uint32_t;
 
 /*
- * TP淇℃伅锛屽綋鍓嶇敵璇稵pHandle锛屼笉鎰熺煡鍏蜂綋TP淇℃伅锛屽綋鍓嶄粎鏀寔TP涓嶤TP
- * tpHandle: 瀵瑰簲绠℃帶闈㈢殑TPID涓庣浉鍏宠祫婧愶紝URMA閫氳繃寮曠敤璁℃暟绠＄悊鐢宠鍜岄攢姣乀P
+ * TP 信息：当前仅申请 TpHandle，不感知具体 TP 详情，当前仅支持 TP 与 CTP
+ * tpHandle: 对应管控面的 TPID 与相关资源，URMA 通过引用计数管理申请与销毁 TP
  */
 using TpHandle = uint64_t;
 struct TpInfo {
@@ -86,8 +86,9 @@ class TpManager {
 public:
     static TpManager &GetInstance(const int32_t deviceLogicId);
     void Init();
-    /// `isSync==true`锛氫富浠?HostUb 鍚屾璺緞锛圙etByAddr + `RaUbGetTpInfo`锛夛紱榛樿 `false` 璧板紓姝?+ QoS/SL 閫昏緫銆?    HcclResult GetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo, bool isSync = false);
-    // unimport jetty 浼?URMA 閿€姣?tp 璧勬簮锛宧ccl 閰嶅鍒犻櫎璁板綍
+    /// `isSync==true`：主端 HostUb 同步路径（GetByAddr + `RaUbGetTpInfo`）；默认 `false` 走异步 + QoS/SL 逻辑
+    HcclResult GetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo, bool isSync = false);
+    // unimport jetty 会由 URMA 销毁 tp 资源，hccl 配套删除记录
     HcclResult ReleaseTpInfo(const RaUbGetTpInfoParam &param, const TpInfo &tpInfo);
     HcclResult GetTpAttr(const GetTpAttrParam &param, TpAttrInfo &tpAttrInfo, RdmaHandle rdmaHandle);
     HcclResult ReleaseTpAttr(const TpHandle tpHandle, const TpAttrInfo &tpAttrInfo);
@@ -124,9 +125,12 @@ private:
     };
 
     /*
-    * Request涓婁笅鏂囷紝淇濆瓨鏌ヨTP淇℃伅鐩稿叧璋冪敤寮傛鎺ュ彛鍑哄弬
-    * handle: 寮傛鎺ュ彛璋冪敤handle锛岀敤浜庢煡璇㈠鐞嗙粨鏋?    * tpInfoNum: 鏌ヨ鍒扮殑TP淇℃伅涓暟锛屽綋鍓嶄负澶嶇敤TP锛屽彧浼氱敵璇?涓?    * isSync: 涓庝富浠撲竴鑷达紱true 鏃惰蛋鍚屾 `RaUbGetTpInfo`锛屼笉鍙備笌寮傛 handle 杞銆?    * dataBuffer: 鏌ヨ鍒扮殑TP淇℃伅鏁版嵁锛屽師濮嬫暟鎹繚鐣欑紦鍐插尯
-    */
+     * Request 上下文，保存查询 TP 信息相关异步接口出参
+     * handle: 异步接口调用 handle，用于查询处理结果
+     * tpInfoNum: 查询到的 TP 信息个数，当前为复用 TP，只会申请 1 个
+     * isSync: 与主端一致；true 时走同步 `RaUbGetTpInfo`，不参与异步 handle 轮询
+     * dataBuffer: 查询到的 TP 信息数据，原始数据保留缓冲区
+     */
     struct RequestCtx {
         enum class ReqPhase : uint8_t { WAIT_LIST = 0, WAIT_TP_ATTR = 1 };
         ReqPhase phase{ReqPhase::WAIT_LIST};
@@ -143,7 +147,8 @@ private:
         struct TpAttr tpAttr{0};
     };
 
-    /// 涓夌骇绱㈠紩锛氬厛鎸夋湰绔?IP锛屽啀鎸夊绔?IP锛屾渶鍚庢寜 QoS 閿紙`QosKey`锛歚param.qos & 0xFF`锛屼笌 next `TpMgr` 涓€鑷达級銆?    using InfoQosMap = std::unordered_map<uint32_t, TpInfoCtx>;
+    /// 三级索引：先按本端 IP，再按对端 IP，最后按 QoS 键（`QosKey`：`param.qos & 0xFF`，与 next `TpMgr` 一致）
+    using InfoQosMap = std::unordered_map<uint32_t, TpInfoCtx>;
     using InfoRmtMap = std::unordered_map<IpAddress, InfoQosMap>;
     using InfoCtxMap = std::unordered_map<IpAddress, InfoRmtMap>;
     using ReqQosMap = std::unordered_map<uint32_t, RequestCtx>;
@@ -183,8 +188,7 @@ private:
     TpManager &operator=(const TpManager &that) = delete;
 
     HcclResult FindAndGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
-    HcclResult PollGetTpInfoReqCtx(std::unique_lock<std::mutex> &reqCtxLock, const RaUbGetTpInfoParam &param,
-        TpInfo &tpInfo, bool isSync);
+    HcclResult PollGetTpInfoReqCtx(const RaUbGetTpInfoParam &param, TpInfo &tpInfo, bool isSync);
     HcclResult AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosReqMap,
         ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
     HcclResult FinishGetTpInfoFromReq(ReqQosMap &qosReqMap, ReqQosMap::iterator it,

@@ -1,12 +1,12 @@
 ﻿/**
-聽* Copyright (c) 2025 Huawei Technologies Co., Ltd.
-聽* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-聽* CANN Open Software License Agreement Version 2.0 (the "License").
-聽* Please refer to the License for details. You may not use this file except in compliance with the License.
-聽* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-聽* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-聽* See LICENSE in the root of the software repository for the full text of the License.
-聽*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "tp_mgr.h"
 
@@ -30,8 +30,6 @@
 #include "tp_qos.h"
 
 namespace hcomm {
-
-namespace {
 
 static Hccl::TpQosPolicyInput ToTpQosPolicyInput(const GetTpInfoParam &param)
 {
@@ -73,8 +71,6 @@ static HcclResult ResolveTpInfoAddrKey(const GetTpInfoParam &param, TpInfoAddrKe
     out.qosKey = Hccl::TpQosMapKeyFromQos(param.qos);
     return HcclResult::HCCL_SUCCESS;
 }
-
-} // namespace
 
 TpMgr &TpMgr::GetInstance(const uint32_t devicePhyId)
 {
@@ -206,9 +202,9 @@ HcclResult TpMgr::AdvanceGetTpInfoWaitList(const GetTpInfoParam &param, RequestC
     return HcclResult::HCCL_E_AGAIN;
 }
 
-HcclResult TpMgr::PollGetTpInfoReqCtx(std::unique_lock<std::mutex> &reqCtxLock, const GetTpInfoParam &param,
-    TpInfo &tpInfo)
+HcclResult TpMgr::PollGetTpInfoReqCtx(const GetTpInfoParam &param, TpInfo &tpInfo)
 {
+    std::unique_lock<std::mutex> reqCtxLock(GetReqCtxMutex(param.tpProtocol));
     auto &reqCtxMap = GetReqCtxMap(param.tpProtocol);
     TpInfoAddrKey key{};
     CHK_RET(ResolveTpInfoAddrKey(param, key));
@@ -229,11 +225,10 @@ HcclResult TpMgr::PollGetTpInfoReqCtx(std::unique_lock<std::mutex> &reqCtxLock, 
         return AdvanceGetTpInfoWaitList(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
     }
 
-    // 鍏?move 鍑烘Ы浣嶅啀 erase锛岄伩鍏?erase 鏋愭瀯妲藉唴瀵硅薄鍚庡啀 move锛圲B / double free锛?    RequestCtx completedReqCtx = std::move(it->second);
+    RequestCtx completedReqCtx = std::move(it->second);
     qosMap.erase(it);
-    const HcclResult completeRet = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
     reqCtxLock.unlock();
-    return completeRet;
+    return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
 }
 
 HcclResult TpMgr::GetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo)
@@ -243,8 +238,7 @@ HcclResult TpMgr::GetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo)
         return HcclResult::HCCL_SUCCESS;
     }
 
-    std::unique_lock<std::mutex> reqCtxLock(GetReqCtxMutex(param.tpProtocol));
-    return PollGetTpInfoReqCtx(reqCtxLock, param, tpInfo);
+    return PollGetTpInfoReqCtx(param, tpInfo);
 }
 
 HcclResult TpMgr::ReleaseTpInfo(const GetTpInfoParam &param, const TpInfo &tpInfo)
@@ -311,12 +305,14 @@ static HcclResult GetTpInfoListAsync(const CtxHandle ctxHandle, const GetTpInfoP
     HCCL_INFO("RaUbGetTpInfoAsync cfg.peer_eid[subnetPrefix[%016llx], interfaceId[%016llx]]",
         cfg.peerEid.in6.subnetPrefix, cfg.peerEid.in6.interfaceId);
 
-    // buffer 椤昏嚦灏戝绾虫湰娆¤姹傜殑涓暟锛岄伩鍏?RS 鎸?num 鍐欏鏉?HccpTpInfo 鏃惰秺鐣岀牬鍧忓爢
+    // buffer 须至少容纳本次请求的个数，避免 RS 按 num 写多条 HccpTpInfo 时越界破坏堆
     out.resize(static_cast<size_t>(Hccl::TP_HANDLE_REQUEST_NUM) * sizeof(struct HccpTpInfo));
     struct HccpTpInfo *info = reinterpret_cast<struct HccpTpInfo *>(out.data());
 
     void *raReqHandle = nullptr;
-    num = Hccl::TP_HANDLE_REQUEST_NUM; // 鎸囧畾闇€瑕佷粠绠℃帶闈㈢敵璇?tp handle 鐨勪笂闄愶紱瀹屾垚鍚?num 涓哄疄闄呬釜鏁?    const s32 ret = RaGetTpInfoListAsync(ctxHandle, &cfg, info, &num, &raReqHandle);
+    // 指定需要从管控面申请 tp handle 的上限；完成后 num 为实际个数
+    num = Hccl::TP_HANDLE_REQUEST_NUM;
+    const s32 ret = RaGetTpInfoListAsync(ctxHandle, &cfg, info, &num, &raReqHandle);
     if (ret != 0 || !raReqHandle) {
         HCCL_ERROR("[%s] failed, call interface error[%d] raReqHandle[%p], ctxHandle[%p] locAddr[%s] rmtAddr[%s].",
             __func__, ret, raReqHandle, ctxHandle, locAddr.Describe().c_str(), rmtAddr.Describe().c_str());
@@ -523,7 +519,7 @@ static uint8_t FindMinTaHwValue(uint32_t tpTotalTimeoutMs)
 
 uint8_t TpMgr::CalcTaTimeout(const TpAttrInfo &tpAttrInfo)
 {
-    constexpr uint8_t UB_TIMEOUT_DEFAULT = 8; // 榛樿 UBC_CTP 鍜?UBC_TP 瓒呮椂閰嶇疆涓?
+    constexpr uint8_t UB_TIMEOUT_DEFAULT = 8; // 默认 UBC_CTP 和 UBC_TP 超时配置为 8
     uint8_t envValue = static_cast<uint8_t>(Hccl::EnvConfig::GetInstance().GetRdmaConfig().GetUbTimeOut());
     uint32_t envTimeoutMs = TaHwValueToMs(envValue);
     
