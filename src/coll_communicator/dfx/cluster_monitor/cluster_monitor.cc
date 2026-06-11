@@ -93,7 +93,7 @@ HcclResult ClusterMonitor::GetRemEndpointDescs(HcclComm comm, std::map<uint32_t,
             if (uidCtxs.find(netLayer) == uidCtxs.end()) {
                 uidCtxs.insert(std::make_pair(netLayer, std::vector<UIDContext>()));
             }
-            UIDContext uidCtx(uid, netLayer, rankId, localId);
+            UIDContext uidCtx(uid, netLayer, rankId, localId, netInstanceId);
             uidCtxs[netLayer].emplace_back(uidCtx);
             HCCL_INFO("commId[%s] insert remoteUID[%s]", collComm->GetCommId().c_str(), GetUID(uid).c_str());
         }
@@ -178,8 +178,8 @@ HcclResult ClusterMonitor::InsertClusterMonitorCxt(HcclComm comm, UIDContext rem
     socketDesc.remoteEndpoint = links[0].dstEndpointDesc;
     ClusterMonitorSocketCtx ctx(socketDesc, newConn);
     needConnectRank.insert(std::make_pair(remoteUID, ctx));
-    HCCL_DEBUG("[%s] InsertClusterMonitorCxt for remoteUID[%s], role[%s], localEndpoint[commAddr:0x%llx], "
-        "remoteEndpoint[commAddr:0x%llx], tag[%s], listenPort [%u], newConn[%d]", __func__, GetUID(remoteUID).c_str(),
+    HCCL_INFO("[%s] InsertClusterMonitorCxt for myRankUID_[%s], remoteUID[%s], role[%s], localEndpoint[commAddr:0x%llx], "
+        "remoteEndpoint[commAddr:0x%llx], tag[%s], listenPort [%u], newConn[%d]", __func__, GetUID(myRankUID_).c_str(), GetUID(remoteUID).c_str(),
         (socketDesc.role == HcommSocketRole::HCOMM_SOCKET_ROLE_SERVER) ? "SERVER" : "CLIENT",
         hcomm::logger::CommAddrLogger::ToString(socketDesc.localEndpoint.commAddr).c_str(),
         hcomm::logger::CommAddrLogger::ToString(socketDesc.remoteEndpoint.commAddr).c_str(),
@@ -237,9 +237,6 @@ HcclResult ClusterMonitor::GetConnectRank(HcclComm comm,
     // 从layer=1开始，将commLinks存入vector中，找到所有与当前localId相同的节点
     std::vector<UIDContext> highLayerCommLinks;
     for (uint32_t netLayer : netLayersVector) {
-        if (netLayer == 0) {
-            continue; // netLayer=0的节点已经处理过了
-        }
         for (auto it = uidCtxs[netLayersVector[netLayer]].begin(); it != uidCtxs[netLayersVector[netLayer]].end(); ++it) {
             if (it->localId == this->myRankLocalId_) {
                 // 在跨server、跨pod、跨超节点的场景，统一拿到local，打平处理为同一个平面，类似layer=0的情况
@@ -248,6 +245,9 @@ HcclResult ClusterMonitor::GetConnectRank(HcclComm comm,
             }
         }
     }
+    std::sort(highLayerCommLinks.begin(), highLayerCommLinks.end(), [&](const UIDContext& a, const UIDContext& b) {
+        return a.netInstId < b.netInstId;
+    });
 
     // 每个平面都分别成环
     CHK_RET(GetSamePlaneRank(comm, layer0CommLinks, needConnectRank));
