@@ -61,7 +61,9 @@ HcclResult EndpointPair::GetSocketWithRank(const uint32_t myRank, const uint32_t
     CHK_RET(EndpointDescPairToLinkData(localEndpointDesc_, remoteEndpointDesc_, linkData, reuseIdx));
     std::string linkTag = socketTag;
 
-    if (localEndpointDesc_.loc.locType != remoteEndpointDesc_.loc.locType) {
+    DevType devType;
+    CHK_RET(hrtGetDeviceType(devType));
+    if (devType == DevType::DEV_TYPE_910B && localEndpointDesc_.loc.locType != remoteEndpointDesc_.loc.locType) {
         connectMode = 1;
     } else {
         if (linkData.GetReuseIdx() != "0") {
