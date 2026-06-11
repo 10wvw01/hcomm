@@ -509,8 +509,7 @@ STATIC int RsMrPrepareRoceSign(unsigned int phyId, struct RsRdevCb *devCb, struc
     return 0;
 }
 
-STATIC int RsMrPreReg(unsigned int phyId, struct RsQpCb *qpCb, struct RsMrCb *mrCb,
-    struct RdmaMrRegInfo *mrRegInfo)
+STATIC int RsMrPreReg(unsigned int phyId, struct RsQpCb *qpCb, struct RsMrCb *mrCb, struct RdmaMrRegInfo *mrRegInfo)
 {
     unsigned long long len = mrRegInfo->len;
     struct roce_process_sign roceSign = {0};
@@ -751,7 +750,7 @@ mem_reg_err:
 }
 
 STATIC int RsInitTypicalMrCb(unsigned int phyId, struct RdmaMrRegInfo *mrRegInfo, struct RsRdevCb *devCb,
-                                 struct RsMrCb *mrCb)
+    struct RsMrCb *mrCb)
 {
     unsigned long long len = mrRegInfo->len;
     struct roce_process_sign roceSign = {0};
