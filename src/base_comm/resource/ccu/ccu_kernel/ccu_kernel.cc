@@ -25,7 +25,7 @@
 
 #include "ccu_rep_context_v1.h"
 #include "ccu_rep_funccall_v1.h"
-#include "../../endpoint_pairs/channels/ccu/ccu_urma_channel.h"
+#include "../../channel/ccu/ccu_urma_channel.h"
 
 #include "ccu_log.h"
 

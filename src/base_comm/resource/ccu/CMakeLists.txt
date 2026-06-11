@@ -12,6 +12,7 @@ add_subdirectory(ccu_transport)
 add_subdirectory(ccu_microcode)
 add_subdirectory(ccu_representation)
 add_subdirectory(ccu_kernel)
+add_subdirectory(ccu_instance)
 
 set(src_list
     ccu_res_container.cc

@@ -232,25 +232,25 @@ set(UT_COMMON_INCLUDE_LIST
 
     ${HCCL_CODE_ROOT}/test/ut/stub
     ${HCCL_CODE_ROOT}/test/ut/stub/legacy/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/aicpu/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/aicpu/common/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/runtime/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/profiling/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/base/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/base/context_builder
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/dump/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/trace/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/asc/include/adv_api/hccl/internal
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/aicpu/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/aicpu/common/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/runtime/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/profiling/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/base/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/base/context_builder
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/dump/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/trace/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/asc/include/adv_api/hccl/internal
 
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/
-    ${HCCL_CODE_ROOT}/test/stub/depends/runtime/include/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/mmpa/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/driver/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/acl/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/ascendc/highlevel_api/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/hcomm-legacy/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/urma/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/
+    ${HCCL_CODE_ROOT}/test/ut/depends/runtime/include/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/mmpa/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/driver/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/acl/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/ascendc/highlevel_api/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/hcomm-legacy/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/urma/
 
     # ascendc
     ${ASCEND_CANN_PACKAGE_PATH}/include/ascendc/
@@ -280,7 +280,7 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/threads
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/net_dev
@@ -328,17 +328,17 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/base_comm/common/
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
 
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/pub_inc/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_transport/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/pub_inc/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_transport/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/ccu/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aiv/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_kernel/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/reps/arithmetic/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_kernel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/arithmetic/
 )
 
 add_subdirectory(stub)

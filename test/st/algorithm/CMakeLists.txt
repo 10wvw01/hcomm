@@ -181,13 +181,13 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}/pkg_inc/hcomm/ccu/
     ${HCOMM_CODE_ROOT}/src/base_comm/common/
  
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/pub_inc/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_transport/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/ccu/pub_inc/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/ccu/ccu_transport/
 
     ${HCOMM_DIR}/src/legacy/ascend910/common
 )

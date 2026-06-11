@@ -65,12 +65,12 @@ target_include_directories(hcomm PRIVATE
 
     # src/framework/next 头文件 (已拆分到 base_comm 和 coll_communicator)
     ${HCOMM_DIR}/src/base_comm/common
-    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/pub_inc
-    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/ccu_device
-    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp
-    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel
-    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe
-    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1
+    ${HCOMM_DIR}/src/base_comm/resource/ccu/pub_inc
+    ${HCOMM_DIR}/src/base_comm/resource/ccu/ccu_device
+    ${HCOMM_DIR}/src/base_comm/resource/ccu/ccu_device/ccu_comp
+    ${HCOMM_DIR}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel
+    ${HCOMM_DIR}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe
+    ${HCOMM_DIR}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1
     ${HCOMM_DIR}/src/base_comm/resource/channel/host
 
     # src/common 头文件 (legacy/ascend910)

@@ -16,7 +16,7 @@ set(src_to_test_list
     ut_HcomInitCollComm.cc
     comms/network_semantic/ut_AivUbMemTransport_API_test.cc
     comms/ccu/ut_CcuTransport_API_test.cc
-    comms/comm_engine/ccu/ut_ccu_res_container.cc
+    comms/ccu/ut_ccu_res_container.cc
     comms/common/ut_orion_adpt_utils.cc
     comms/comm_engine/threads/test_aicpu_ts_thread_class.cc
     comms/comm_engine/threads/test_cpu_ts_thread_class.cc

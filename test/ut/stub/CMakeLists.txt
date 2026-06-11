@@ -154,6 +154,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/common/launch_aicpu
     ${HCCL_CODE_ROOT}/include/
     ${HCCL_CODE_ROOT}/include/hccl/
+    ${HCCL_CODE_ROOT}/include/ccu/
     ${HCCL_CODE_ROOT}/pkg_inc
     ${HCCL_CODE_ROOT}/pkg_inc/hccl
     ${HCCL_CODE_ROOT}/pkg_inc/hcomm/ccu
@@ -306,25 +307,25 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/legacy/graph_ctx_mgr/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/legacy/inc/
 
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/aicpu/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/aicpu/common/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/runtime/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/profiling/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/base/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/base/context_builder
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/dump/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/trace/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/asc/include/adv_api/hccl/internal
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/aicpu/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/aicpu/common/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/runtime/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/profiling/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/base/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/base/context_builder
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/dump/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/trace/
+    ${HCCL_CODE_ROOT}/test/ut/depends/pkg_inc/asc/include/adv_api/hccl/internal
 
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/
-    ${HCCL_CODE_ROOT}/test/stub/depends/runtime/include/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/mmpa/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/driver/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/acl/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/ascendc/highlevel_api/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/hcomm-legacy/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/urma/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/
+    ${HCCL_CODE_ROOT}/test/ut/depends/runtime/include/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/mmpa/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/driver/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/acl/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/ascendc/highlevel_api/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/hcomm-legacy/
+    ${HCCL_CODE_ROOT}/test/ut/depends/include/urma/
 
     ${JSON_INCLUDE_DIR}
 
@@ -408,27 +409,27 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/server_socket/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/dfx
     ${HCCL_CODE_ROOT}/src/base_comm/resource/southbound_adpt/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/pub_inc/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_transport/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/pub_inc/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_transport/
  
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_kernel
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_microcode
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/interface
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/context
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/reps
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/reps/arithmetic
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/reps/common
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/reps/control
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/reps/data
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/reps/loop
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/reps/sync
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu/ccu_representation/reps/translator
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_kernel
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_microcode
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/interface
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/context
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/arithmetic
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/common
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/control
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/data
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/loop
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/sync
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/translator
 
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor
