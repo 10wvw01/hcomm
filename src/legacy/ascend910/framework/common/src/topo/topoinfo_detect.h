@@ -17,6 +17,7 @@
 #include "hccl_comm_pub.h"
 #include "topoinfo_exchange_server.h"
 #include "topoinfo_exchange_agent.h"
+#include "env_config.h"
 #include "hccl_socket.h"
 #include "hccl_network_pub.h"
 #include "universal_concurrent_map.h"
