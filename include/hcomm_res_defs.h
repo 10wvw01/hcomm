@@ -224,7 +224,7 @@ typedef struct {
             uint32_t sqDepth;         ///< UB队列深度，0表示使用默认值
         } ubAttr;
     };
-    uint32_t qos;             ///< 通信域QoS 与协议解耦
+    uint32_t qos;             ///< QoS 与协议解耦
 } HcommChannelDesc;
 
 /** v1 描述符在内存中的长度（不含 union 之后的 trailing qos），用于兼容校验 */
