@@ -94,9 +94,9 @@ TEST_F(RankInfoDetectTest, Ut_SetupServer_When_Invalid_Ip_Expect_THROW)
     MOCKER(GetBootstrapIp).stubs().with(any()).will(returnValue(IpAddress()));
     MOCKER_CPP(&RankInfoDetect::GetHostListenPort).stubs().with().will(returnValue(60000));
     SocketHandle socketHandle;
-    MOCKER_CPP(&RankInfoDetect::GetHostSocketHandle).stubs().with().will(returnValue(socketHandle));
+    MOCKER_CPP(&RankInfoDetect::GetHostSocketHandle).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RankInfoDetect::SetupRankInfoDetectService).stubs().with(any()).will(ignoreReturnValue());
-    MOCKER_CPP(&RankInfoDetect::GetRootHandle).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDetect::GetRootHandle).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
     // check
     shared_ptr<RankInfoDetect> rankInfoDetect = make_shared<RankInfoDetect>();
@@ -108,7 +108,7 @@ TEST_F(RankInfoDetectTest, Ut_GetHostSocketHandle_When_Whitelist_Expect_AddHost_
 {
     // when
     MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
-    MOCKER(HrtRaSocketWhiteListAdd).stubs().with(any(), any()).will(ignoreReturnValue());
+    MOCKER(HrtRaSocketWhiteListAdd).stubs().with().will(ignoreReturnValue());
     MOCKER(HrtRaSocketSetWhiteListStatus).stubs().with(any()).will(ignoreReturnValue());
     EnvHostNicConfig envConfig;
     EnvHostNicConfig &fakeEnvConfig = envConfig;
@@ -123,8 +123,8 @@ TEST_F(RankInfoDetectTest, Ut_GetHostSocketHandle_When_Whitelist_Expect_AddHost_
     // check
     EXPECT_NO_THROW(GetBootstrapIp(0));
     shared_ptr<RankInfoDetect> rankInfoDetect = make_shared<RankInfoDetect>();
-    HcclRootHandleV2 outRootHandle;
-    EXPECT_NO_THROW(rankInfoDetect->GetHostSocketHandle());
+    SocketHandle socketHandle;
+    EXPECT_EQ(rankInfoDetect->GetHostSocketHandle(socketHandle), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectTest, Ut_ClientInit_When_Input_Expect_NO_THROW)
@@ -152,20 +152,20 @@ TEST_F(RankInfoDetectTest, Ut_ServerInit_When_Invalid_Port_Expect_ListenPreempt)
 TEST_F(RankInfoDetectTest, Ut_SetupAgent_When_Input_Expect_NO_THROW)
 {
     // when
-    MOCKER_CPP(&RankInfoDetectClient::Setup).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDetectClient::Setup).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&IpAddress::InitBinaryAddr).stubs().with(any()).will(ignoreReturnValue());
-    MOCKER_CPP(&RankInfoDetectClient::TearDown).stubs().with(any()).will(ignoreReturnValue());
-    
+    MOCKER_CPP(&RankInfoDetectClient::TearDown).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+
     // check
     RankInfoDetect rankInfoDetect;
     HcclRootHandleV2 rootHandle;
-    EXPECT_NO_THROW(rankInfoDetect.SetupAgent(0, 0, rootHandle));
+    EXPECT_EQ(rankInfoDetect.SetupAgent(0, 0, rootHandle), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectTest, Ut_SetupRankInfoDetectService_When_Input_Expect_NO_THROW)
 {
     // when
-    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
     // check
     RankInfoDetect rankInfoDetect;
@@ -276,7 +276,7 @@ TEST_F(RankInfoDetectTest, Ut_GetRootHandle_When_Input_Expect_NO_THROW)
     // check
     RankInfoDetect rankInfoDetect;
     HcclRootHandleV2 rootHandle;
-    EXPECT_NO_THROW(rankInfoDetect.GetRootHandle(rootHandle));
+    EXPECT_EQ(rankInfoDetect.GetRootHandle(rootHandle), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectTest, Ut_WaitComplete_When_Input_Expect_Right)
@@ -292,7 +292,7 @@ TEST_F(RankInfoDetectTest, Ut_WaitComplete_When_Input_Expect_Right)
     RankInfoDetect rankInfoDetect;
     HcclRootHandleV2 rootHandle;
     EXPECT_EQ(rankInfoDetect.WaitComplete(5000, RANKINFO_DETECT_SERVER_STATUS_IDLE), HCCL_E_INTERNAL);
-    EXPECT_NO_THROW(rankInfoDetect.WaitComplete(6000, RANKINFO_DETECT_SERVER_STATUS_IDLE));
+    EXPECT_EQ(rankInfoDetect.WaitComplete(6000, RANKINFO_DETECT_SERVER_STATUS_IDLE), HCCL_SUCCESS);
 
     // when
     EnvSocketConfig envConfig;
