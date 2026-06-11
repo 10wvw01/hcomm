@@ -60,7 +60,10 @@ private:
 
     std::mutex mainThreadMutex_;
     std::map<rtStream_t, std::shared_ptr<Thread>> mainThread_;
-
+    // 新建map
+    std::mutex dedicatedThreadMutex_;
+    std::unordered_map<HcclDedThreadType, std::shared_ptr<Thread>> dedicatedThreadMap_;
+    
     std::mutex engineToThreadMutex_;
     std::map<CommEngine, std::vector<std::shared_ptr<Thread>>> engineToThreadsMap_;
 

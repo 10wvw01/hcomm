@@ -446,6 +446,13 @@ HcclResult HcclGroupStart()
     return HcclLegacyGroupStart();
 }
 
+HcclResult HcclGroupEndV2()
+{
+    CHK_RET(groupLaunchA5());
+    HCCL_INFO("[GroupEnd] to the end");
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclGroupEnd()
 {
     if (hcclGroupDepth == 0) {

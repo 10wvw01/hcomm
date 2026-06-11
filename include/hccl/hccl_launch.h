@@ -14,6 +14,7 @@
 #include <stdint.h>
 #include <hccl/hccl_types.h>
 #include <acl/acl_rt.h>
+#include "hcomm_res_defs.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -25,6 +26,44 @@ typedef struct P2pParamDef
     ThreadHandle sendRecvStream;
     uint8_t opParams[MAX_ARG_SIZE];
 }P2pParam;
+
+typedef struct HcclOpP2pDescDef {
+    void *buffer;
+    uint8_t reserved[8];
+    HcclCMDType cmdType;
+    HcclDataType dataType;
+    uint64_t count;
+    uint32_t remoteRank;
+    void *unfoldStream;
+} HcclOpP2pDesc;
+
+const uint32_t HCCL_OP_DESC_OP_NAME_MAX_LEN = 256;
+const uint32_t HCCL_OP_DESC_RESERVED_LEN = 64;
+
+typedef struct {
+    CommAbiHeader header;
+    uint32_t opDescType;
+    char opName[HCCL_OP_DESC_OP_NAME_MAX_LEN];
+    union {
+        uint8 reserverd[256];
+        HcclOpP2pDesc p2p;
+    };
+} HcclOpDesc;
+
+const uint32_t HCCL_KERNEL_SO_NAME_MAX_LEN = 256;
+const uint32_t HCCL_KERNEL_FUNC_NAME_MAX_LEN = 256;
+
+typedef struct {
+    char kernelSoName[HCCL_KERNEL_SO_NAME_MAX_LEN];
+    char kernelFuncName[HCCL_KERNEL_FUNC_NAME_MAX_LEN];
+    void *args;
+    uint32_t argSize;
+} HcclKernelFuncInfo;
+
+HcclResult HcclOpDescInit(HcclOpDesc *desc) // 运行时兼容处理
+{
+
+}
 
 /**
  * @brief Launch AICPU kernel for P2P task
@@ -41,8 +80,9 @@ typedef struct P2pParamDef
  *   HCCL_E_NOT_SUPPORT: HcclGroupStart not called
  *   HCCL_E_INTERNAL: internal error (async task failure, communication task failure)
  */
-extern HcclResult HcclAicpuKernelLaunch(HcclComm comm, HcclOpDesc opInfo, HcclKernelFuncInfo funcInfo,
-    void *args, uint32_t argSize, ThreadHandle aicpuThreadHandle, aclrtStream userStream);
+
+extern HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const HcclKernelFuncInfo *funcInfo,
+    ThreadHandle aicpuThreadHandle, aclrtStream userStream);
 
 #ifdef __cplusplus
 }
