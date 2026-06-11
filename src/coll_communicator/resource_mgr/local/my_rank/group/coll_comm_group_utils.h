@@ -14,6 +14,7 @@
 #include <deque>
 #include <vector>
 #include <hccl/hccl_types.h>
+#include <hccl/hccl_launch.h>
 #include "acl/acl_base_rt.h"
 #include "hcomm_res_defs.h"
 
@@ -32,7 +33,7 @@ struct HcclP2pTask {
     aclrtStream stream;
     aclrtStream usrStream;
     HcclKernelFuncInfo funcInfo;
-    void* args;
+    uint8_t args[MAX_ARG_SIZE];
     uint32_t argSize;
 };
 

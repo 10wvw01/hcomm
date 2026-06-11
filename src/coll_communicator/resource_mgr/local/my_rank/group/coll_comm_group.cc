@@ -21,7 +21,6 @@
 #include "hccl_res_expt.h"
 #include "coll_alg_utils.h"
 #include "acl/acl_rt.h"
-#include "hccl/hccl_launch.h"
 #include "hccl_group.h"
 
 using namespace hccl;
@@ -29,6 +28,30 @@ using namespace hccl;
 thread_local s32 hcclP2pTaskNums = 0;
 thread_local std::vector<HcclComm> hcclGroupCommListV2;
 namespace {
+
+struct HcclP2pTask {
+    HcclOpP2pDesc desc;
+    aclrtStream stream;
+    aclrtStream usrStream;
+    HcclKernelFuncInfo funcInfo;
+    uint8_t args[MAX_ARG_SIZE];
+    uint32_t argSize;
+};
+
+void printP2pTask(const HcclP2pTask &task, const std::string &pattern)
+{
+    HCCL_INFO("HcclP2pTask.HcclOpP2pDesc.cmdType:%d", task.desc.cmdType);
+    HCCL_INFO("HcclP2pTask.HcclOpP2pDesc.remoteRank:%d", task.desc.remoteRank);
+
+    HCCL_INFO("HcclP2pTask.args:%p", task.args);
+    HCCL_INFO("HcclP2pTask.argSize:%p", task.argSize);
+
+    uint8_t *tmp = (uint8_t*)task.args;
+    for (uint32_t i = 0; i < 10; i++) {
+        HCCL_INFO("%s args Byte[%u]:0x%x", pattern.c_str(), i, tmp[i]);
+    }
+}
+
 HcclResult getCurLocalRank(u32 userRank, u32 serverNum, const std::map<u32, std::vector<u32>> &serverToRankList,
  	     const std::map<u32, u32> &serverToRankSize, u32 &localRank)
 {
@@ -416,7 +439,7 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, HcclOpDesc opInfo, HcclKernelFun
         task.desc = opInfo.p2p;
         task.stream = opInfo.p2p.stream;
         task.funcInfo = funcInfo;
-        task.args = args;
+        memcpy_s(task.args, MAX_ARG_SIZE, args, argSize);
         task.argSize = argSize;
         task.usrStream = userStream;
         CHK_RET(HcclGroupAddP2pTaskV2(comm, task, opInfo.p2p));
@@ -532,42 +555,42 @@ static HcclResult LaunchNotifyWaitToThread(
     return HCCL_SUCCESS;
 }
 
-static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream usrStream, HcclKernelFuncInfo funcInfo, void *funcArgs,
-    ThreadHandle sendRecvStream, std::string kernelName)
+static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream usrStream, HcclKernelFuncInfo funcInfo, const void *funcArgs,
+    uint32_t argSize, ThreadHandle sendRecvStream)
 {
     aclrtFuncHandle funcHandle;
     aclrtArgsHandle argsHandle;
     // 1. 获取 function handle
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
     auto binKernelHandle = hcclComm->GetBinHandle();
-    aclError ret = aclrtBinaryGetFunction(binKernelHandle, kernelName.c_str(), &funcHandle);
+    aclError ret = aclrtBinaryGetFunction(binKernelHandle, funcInfo.kernelFuncName, &funcHandle);
     CHK_PRT_RET(ret != ACL_SUCCESS,
         HCCL_ERROR("[aclrtBinaryGetFunction]errNo[0x%016llx] get func handle failed, kernelName:%s",
-            ret, kernelName.c_str()), HCCL_E_RUNTIME);
+            ret, funcInfo.kernelFuncName), HCCL_E_RUNTIME);
 
     // 2. 初始化 args handle
     ret = aclrtKernelArgsInit(funcHandle, &argsHandle);
     CHK_PRT_RET(ret != ACL_SUCCESS,
         HCCL_ERROR("[aclrtKernelArgsInit]errNo[0x%016llx] args init failed, kernelName:%s",
-            ret, kernelName.c_str()), HCCL_E_RUNTIME);
+            ret, funcInfo.kernelFuncName), HCCL_E_RUNTIME);
 
     // 3. 准备参数并 append
-    P2pGroupAicpuKernelParam param;
-    param.funcInfo = funcInfo;
-    param.funcArgs = funcArgs;
-    param.sendRecvStream = sendRecvStream;
+    P2pParam params;
+    params.sendRecvStream = sendRecvStream;
+    memset(params.opParams, 0, MAX_ARG_SIZE);
+    memcpy_s(params.opParams, MAX_ARG_SIZE, funcArgs, argSize);
 
     aclrtParamHandle paraHandle;
-    ret = aclrtKernelArgsAppend(argsHandle, &param, sizeof(P2pGroupAicpuKernelParam), &paraHandle);
+    ret = aclrtKernelArgsAppend(argsHandle, &params, sizeof(P2pParam), &paraHandle);
     CHK_PRT_RET(ret != ACL_SUCCESS,
         HCCL_ERROR("[aclrtKernelArgsAppend]errNo[0x%016llx] args append failed, kernelName:%s",
-            ret, kernelName.c_str()), HCCL_E_RUNTIME);
+            ret, funcInfo.kernelFuncName), HCCL_E_RUNTIME);
 
     // 4. finalize args
     ret = aclrtKernelArgsFinalize(argsHandle);
     CHK_PRT_RET(ret != ACL_SUCCESS,
         HCCL_ERROR("[aclrtKernelArgsFinalize]errNo[0x%016llx] args finalize failed, kernelName:%s",
-            ret, kernelName.c_str()), HCCL_E_RUNTIME);
+            ret, funcInfo.kernelFuncName), HCCL_E_RUNTIME);
 
     // 5. 下发 kernel
     aclrtLaunchKernelCfg cfg;
@@ -580,7 +603,7 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream usrStream, HcclKernel
 
     ret = aclrtLaunchKernelWithConfig(funcHandle, numBlocks, usrStream, &cfg, argsHandle, nullptr);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[aclrtLaunchKernelWithConfig]errNo[0x%016llx] launch kernel failed, "
-            "kernelName:%s", ret, kernelName.c_str()), HCCL_E_RUNTIME);
+            "kernelName:%s", ret, funcInfo.kernelFuncName), HCCL_E_RUNTIME);
 
     return HCCL_SUCCESS;
 }
@@ -601,6 +624,14 @@ static HcclResult groupLaunchA5()
         std::vector<HcclP2pTask> sortedSendQue;
         std::vector<HcclP2pTask> sortedRecvQue;
         CHK_RET(HcclP2pTaskSchedule(comm, sortedSendQue, sortedRecvQue));
+
+        for (auto task: sortedSendQue) {
+            printP2pTask(task, "sortedSend");
+        }
+
+        for (auto task: sortedRecvQue) {
+            printP2pTask(task, "sortedRecv");
+        }
 
         std::string sortSendList = rankQueToString(sortedSendQue);
         HCCL_DEBUG("send dst rank list:[%s]", sortSendList.c_str());
@@ -635,14 +666,30 @@ static HcclResult groupLaunchA5()
         CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuRecvThread, 0, "RunAicpuNotifyWait"));
 
         /*待定，最好还是send/recv交替着发*/
-        for (const auto &task : sortedSendQue) {
-            CHK_RET(LaunchP2pExec(
-                comm, task.stream, task.funcInfo, task.args, aicpuSendThread, "HcclP2pLaunchGroupAicpuKernel"));
-        }
+        // for (const auto &task : sortedSendQue) {
+        //     CHK_RET(LaunchP2pExec(
+        //         comm, task.stream, task.funcInfo, task.args, aicpuSendThread, "HcclP2pLaunchGroupAicpuKernel"));
+        // }
 
-        for (const auto &task : sortedRecvQue) {
-            CHK_RET(LaunchP2pExec(
-                comm, task.stream, task.funcInfo, task.args, aicpuRecvThread, "HcclP2pLaunchGroupAicpuKernel"));
+        // for (const auto &task : sortedRecvQue) {
+        //     CHK_RET(LaunchP2pExec(
+        //         comm, task.stream, task.funcInfo, task.args, aicpuRecvThread, "HcclP2pLaunchGroupAicpuKernel"));
+        // }
+
+        // Send/Recv交替执行以避免死锁
+        size_t sendIdx = 0;
+        size_t recvIdx = 0;
+        while (sendIdx < sortedSendQue.size() || recvIdx < sortedRecvQue.size()) {
+            if (sendIdx < sortedSendQue.size()) {
+                CHK_RET(LaunchP2pExec(comm, sortedSendQue[sendIdx].stream, sortedSendQue[sendIdx].funcInfo,
+                    sortedSendQue[sendIdx].args, aicpuSendThread, "HcclP2pLaunchGroupAicpuKernel"));
+                sendIdx++;
+            }
+            if (recvIdx < sortedRecvQue.size()) {
+                CHK_RET(LaunchP2pExec(comm, sortedRecvQue[recvIdx].stream, sortedRecvQue[recvIdx].funcInfo,
+                    sortedRecvQue[recvIdx].args, aicpuRecvThread, "HcclP2pLaunchGroupAicpuKernel"));
+                recvIdx++;
+            }
         }
 
         // 下发record kernel

@@ -19,6 +19,13 @@
 extern "C" {
 #endif
 
+#define MAX_ARG_SIZE 8192U
+typedef struct P2pParamDef
+{
+    ThreadHandle sendRecvStream;
+    uint8_t opParams[MAX_ARG_SIZE];
+}P2pParam;
+
 /**
  * @brief Launch AICPU kernel for P2P task
  *
