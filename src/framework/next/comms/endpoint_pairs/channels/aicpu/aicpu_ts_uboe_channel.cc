@@ -23,6 +23,7 @@
 #include "aicpu_res_package_helper.h"
 #include "tp_manager.h"
 #include "env_config/env_config.h"
+#include "config/env_config.h"
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
 #include "user_remote_mem_getter.h"

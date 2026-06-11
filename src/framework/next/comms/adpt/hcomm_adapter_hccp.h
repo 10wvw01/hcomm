@@ -20,6 +20,7 @@
 #include "enum_factory.h"
 #include "hccl_rank_graph.h"
 #include "env_config/env_config.h"
+#include "config/env_config.h"
 
 // orion 暂时复用
 #include "ip_address.h"
