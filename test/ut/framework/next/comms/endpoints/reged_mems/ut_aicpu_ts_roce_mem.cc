@@ -10,18 +10,35 @@
 
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <mutex>
 #include <securec.h>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
-#include "hccl_network.h"
-#include "local_rdma_rma_buffer.h"
-
 #define private public
+#define protected public
+#include "hccl_network.h"
+#include "local_rdma_rma_buffer_impl.h"
 #include "aicpu_ts_roce_mem.h"
+#undef protected
 #undef private
 
 using namespace hcomm;
+
+namespace {
+void PrimeAliasParent(hccl::LocalRdmaRmaBuffer *buffer, uintptr_t devAddr)
+{
+    buffer->devAddr = reinterpret_cast<void *>(devAddr);
+    buffer->pimpl_->devAddr = buffer->devAddr;
+    buffer->pimpl_->mrHandle = reinterpret_cast<MrHandle>(0x1234ULL);
+    buffer->pimpl_->lkey = 0x55U;
+    buffer->pimpl_->initialized_ = true;
+}
+}  // namespace
 
 class AicpuTsRoceRegedMemMgrTest : public testing::Test {
 protected:
@@ -157,6 +174,7 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_WithNetDev_MockLocalRdmaIni
     void *h1 = nullptr;
     ASSERT_EQ(mgr.RegisterMemory(mem, "t", &h1), HCCL_SUCCESS);
     ASSERT_NE(h1, nullptr);
+    PrimeAliasParent(static_cast<hccl::LocalRdmaRmaBuffer *>(h1), 0x9000ULL);
 
     void *h2 = nullptr;
     EXPECT_EQ(mgr.RegisterMemory(mem, "t", &h2), HCCL_SUCCESS);
@@ -181,7 +199,7 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_LocalRdmaInitFails_Ret
     EXPECT_EQ(handle, nullptr);
 }
 
-TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_AliasRegistered_Expect_UnregisterChildFirstSuccess)
+TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_SubrangeRegistered_Expect_AliasWithOffsetDevAddr)
 {
     MOCKER_CPP(&hccl::LocalRdmaRmaBuffer::Init).stubs().will(returnValue(HCCL_SUCCESS));
 
@@ -199,13 +217,19 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_AliasRegistered_Expect
     void *parentHandle = nullptr;
     ASSERT_EQ(mgr.RegisterMemory(mem, "parent", &parentHandle), HCCL_SUCCESS);
     ASSERT_NE(parentHandle, nullptr);
+    auto *parentBuffer = static_cast<hccl::LocalRdmaRmaBuffer *>(parentHandle);
+    PrimeAliasParent(parentBuffer, 0xC000ULL);
 
+    mem.addr = reinterpret_cast<void *>(0xB800ULL);
+    mem.size = 1024U;
     void *childHandle = nullptr;
     ASSERT_EQ(mgr.RegisterMemory(mem, "child", &childHandle), HCCL_SUCCESS);
     ASSERT_NE(childHandle, nullptr);
     EXPECT_NE(childHandle, parentHandle);
     auto *childBuffer = static_cast<hccl::LocalRdmaRmaBuffer *>(childHandle);
     EXPECT_TRUE(childBuffer->IsAlias());
+    EXPECT_EQ(childBuffer->GetKey(), parentBuffer->GetKey());
+    EXPECT_EQ(reinterpret_cast<uintptr_t>(childBuffer->GetDevAddr()), 0xC800ULL);
 
     EXPECT_EQ(mgr.UnregisterMemory(childHandle), HCCL_SUCCESS);
     EXPECT_EQ(mgr.UnregisterMemory(parentHandle), HCCL_SUCCESS);

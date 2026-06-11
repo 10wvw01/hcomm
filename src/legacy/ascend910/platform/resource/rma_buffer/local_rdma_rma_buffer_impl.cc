@@ -9,6 +9,7 @@
  */
 
 #include "local_rdma_rma_buffer_impl.h"
+#include <stdexcept>
 #include "private_types.h"
 #include "adapter_hccp.h"
 #include "adapter_rts.h"
