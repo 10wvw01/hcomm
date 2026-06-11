@@ -703,6 +703,7 @@ void CollServiceAiCpuImpl::SaveDfxTaskInfo(const TaskParam &taskParam, const Ran
     auto currDfxOpInfo = comm->GetMirrorTaskManager().GetCurrDfxOpInfo();
     if (currDfxOpInfo == nullptr) {
         HCCL_WARNING("[%s] GetCurrDfxOpInfo is nullptr!", __func__);
+        return;
     }
     u32 taskId;
     u32 streamId;

@@ -112,10 +112,7 @@ HcclResult GenerateErrorMessageReport(const CommunicatorImplLite *aicpuComm, std
         errMsgInfo.reduceType = taskInfo->taskParam_.taskPara.Reduce.reduceOp;
     }
 
-    if (taskInfo->dfxOpInfo_ != nullptr) {
-        CHK_SAFETY_FUNC_RET(memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag),
-            taskInfo->dfxOpInfo_->op_.opTag.c_str(), taskInfo->dfxOpInfo_->op_.opTag.size()));
-    }
+    memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag), taskInfo->dfxOpInfo_->op_.opTag.c_str(), taskInfo->dfxOpInfo_->op_.opTag.size());
     memcpy_s(errMsgInfo.group, sizeof(errMsgInfo.group), aicpuComm->GetId().c_str(), aicpuComm->GetId().size());
 
     GetUbErrMsgInfo(taskInfo, errMsgInfo, exceptionInfo);
@@ -271,10 +268,6 @@ HcclResult SendTaskExceptionByMBox(CommunicatorImplLite *aicpuComm, const rtLogi
 
 string GetOpDataInfo(const TaskInfo& taskInfo)
 {
-    if (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->comm_ == nullptr) {
-        HCCL_WARNING("[%s]TaskInfo dfxOpInfo or communicator is nullptr.", __func__);
-        return "";
-    }
     CommunicatorImplLite* aicpuComm = static_cast<CommunicatorImplLite*>(taskInfo.dfxOpInfo_->comm_);
     u32 localDeviceId = 0;
     u32 devPhyId = aicpuComm->GetDevPhyId();
@@ -311,6 +304,12 @@ void TaskExceptionHandlerLite::Process(CommunicatorImplLite *aicpuComm, rtLogicC
     if (curTask == nullptr) {
         // 未找到异常对应的TaskInfo
         HCCL_ERROR("Exception task not found. streamId(sqId)[%u], taskId(sqeId)[%u].", exceptionInfo->sqId, sqeId);
+        return;
+    }
+
+    if (curTask->dfxOpInfo_ == nullptr || curTask->dfxOpInfo_->comm_ == nullptr) {
+        HCCL_WARNING("[%s]dfxOpInfo or comm_ is nullptr. streamId(sqId)[%u], taskId(sqeId)[%u].",
+            __func__, exceptionInfo->sqId, sqeId);
         return;
     }
 
@@ -360,10 +359,6 @@ void TaskExceptionHandlerLite::Process(CommunicatorImplLite *aicpuComm, rtLogicC
 
 string TaskExceptionHandlerLite::GetGroupRankInfo(const TaskInfo& taskInfo)
 {
-    if (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->comm_ == nullptr) {
-        HCCL_WARNING("[%s]TaskInfo dfxOpInfo or communicator is nullptr.", __func__);
-        return "";
-    }
     const CommunicatorImplLite* commImplLite = static_cast<CommunicatorImplLite*>(taskInfo.dfxOpInfo_->comm_);
     return StringFormat("group:[%s], rankSize[%u], localRank[%d], remoteRank[%u]",
  	    commImplLite->GetId().c_str(), commImplLite->GetRankSize(), commImplLite->GetMyRank(), taskInfo.remoteRank_);

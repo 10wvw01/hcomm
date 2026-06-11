@@ -224,12 +224,14 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
         HCCL_ERROR("[%s]FindTaskInfo fail, curTask[%p], ret[%d], deviceid[%u], streamid[%u], taskid[%u].",
             __func__, curTask.get(), ret, exceptionInfo->deviceid, exceptionInfo->streamid, exceptionInfo->taskid),);
 
-    if (curTask->dfxOpInfo_ == nullptr) {
-        HCCL_WARNING("[%s]dfxOpInfo is nullptr. devId[%u], streamId[%u], taskId[%u].",
+    if (curTask->dfxOpInfo_ == nullptr || curTask->dfxOpInfo_->comm_ == nullptr) {
+        HCCL_WARNING("[%s]dfxOpInfo or comm_ is nullptr. devId[%u], streamId[%u], taskId[%u].",
             __func__, exceptionInfo->deviceid, exceptionInfo->streamid, exceptionInfo->taskid);
+        Hccl::TaskExceptionHandler::Process(exceptionInfo);
+        return;
     }
 
-    bool isIndop_ = curTask->dfxOpInfo_ != nullptr ? curTask->dfxOpInfo_->isIndop_ : false;
+    bool isIndop_ = curTask->dfxOpInfo_->isIndop_;
     HCCL_INFO("[%s]isIndop_[%d], taskType[%s]", __func__, isIndop_, curTask->taskParam_.taskType.Describe().c_str());
     if (!isIndop_) {
         Hccl::TaskExceptionHandler::Process(exceptionInfo);
@@ -245,11 +247,6 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
 
 std::string TaskExceptionHost::GetGroupRankInfo(const Hccl::TaskInfo& taskInfo)
 {
-    if (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->comm_ == nullptr) {
-        HCCL_WARNING("[%s]TaskInfo dfxOpInfo or communicator is nullptr.", __func__);
-        return "";
-    }
-
     hccl::CollComm *communicator = static_cast<hccl::CollComm*>(taskInfo.dfxOpInfo_->comm_);
     return Hccl::StringFormat("group:[%s], rankSize[%u], rankId[%d]",
         communicator->GetCommId().c_str(), communicator->GetRankSize(), communicator->GetMyRankId());
@@ -317,10 +314,6 @@ void TaskExceptionHost::GetAicpuCqeErrNetInstanceByRankId(hccl::CollComm* collCo
 
 void TaskExceptionHost::GetAicpuCqeErrInfo(rtExceptionInfo_t* exceptionInfo, const Hccl::ErrorMessageReport &errorMessage, const Hccl::TaskInfo& taskInfo)
 {
-    if (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->comm_ == nullptr){
-        HCCL_WARNING("[%s] dfxOpInfo_ or comm_ is nullptr!", __func__);
-        return;
-    }
     hccl::CollComm *collComm = static_cast<hccl::CollComm*>(taskInfo.dfxOpInfo_->comm_);
     u32 remoteLocalId = INVALID_VALUE_RANKID;
     GetAicpuCqeErrRemoteLocalIdByRankId(collComm, errorMessage.remoteUserRank, remoteLocalId);
@@ -352,8 +345,7 @@ void TaskExceptionHost::ProcessException(rtExceptionInfo_t* exceptionInfo, const
             std::vector<std::string>({"remote_rankid", "base_information", "task_information", "group_rank_content"}),
             std::vector<std::string>({
                 std::to_string(taskInfo.remoteRank_),
-                taskInfo.dfxOpInfo_ != nullptr ? taskInfo.GetBaseInfo() : taskInfo.GetIndopBaseInfo(),
-                (taskInfo.GetParaInfo()),
+                taskInfo.GetBaseInfo(), (taskInfo.GetParaInfo()),
                 ""})
         );
     }
@@ -572,12 +564,7 @@ void TaskExceptionHost::ReportErrorMsg(const Hccl::TaskInfo &exceptionTaskInfo, 
         || exceptionTaskInfo.taskParam_.taskType == Hccl::TaskParamType::TASK_UB_INLINE_WRITE
         || exceptionTaskInfo.taskParam_.taskType == Hccl::TaskParamType::TASK_UB_REDUCE_INLINE
         || exceptionTaskInfo.taskParam_.taskType == Hccl::TaskParamType::TASK_UB) {
-        hccl::CollComm *collComm = nullptr;
-        if (exceptionTaskInfo.dfxOpInfo_ != nullptr && exceptionTaskInfo.dfxOpInfo_->comm_ != nullptr) {
-            collComm = static_cast<hccl::CollComm*>(exceptionTaskInfo.dfxOpInfo_->comm_);
-        } else {
-            HCCL_WARNING("[%s] dfxOpInfo_ or comm_ is nullptr!", __func__);
-        }
+        hccl::CollComm *collComm = static_cast<hccl::CollComm*>(exceptionTaskInfo.dfxOpInfo_->comm_);
         std::string localServerId = "";
         GetAicpuCqeErrNetInstanceByRankId(collComm, errorMessage.rankId, localServerId);
         u32 localDeviceId = INVALID_VALUE_RANKID;

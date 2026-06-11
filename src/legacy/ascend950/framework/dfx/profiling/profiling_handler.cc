@@ -414,10 +414,6 @@ void ProfilingHandler::ReportCcuInfo(const TaskInfo &taskInfo) const
 void ProfilingHandler::GetCcuTaskInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const
 {
     HCCL_INFO("[ProfilingHandler]GetCcuTaskInfo start.");
-    if (taskInfo.dfxOpInfo_ == nullptr) {
-        HCCL_WARNING("[ProfilingHandler::GetCcuTaskInfo] dfxOpInfo_ is nullptr!");
-        return;
-    }
     MsprofCcuTaskInfo ccuTaskInfo{};
     ccuTaskInfo.version       = 0;
     ccuTaskInfo.workFlowMode  = static_cast<u32>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
@@ -460,10 +456,6 @@ void ProfilingHandler::GetCcuTaskInfo(const TaskInfo &taskInfo, const CcuProfili
 void ProfilingHandler::GetCcuGroupInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const
 {
     HCCL_INFO("[ProfilingHandler]GetCcuGroupInfo start.");
-    if (taskInfo.dfxOpInfo_ == nullptr) {
-        HCCL_WARNING("[ProfilingHandler::GetCcuGroupInfo] dfxOpInfo_ is nullptr!");
-        return;
-    }
     MsprofCcuGroupInfo ccuGroupInfo{};
     ccuGroupInfo.version = 0;
     ccuGroupInfo.itemId  = GetProfHashId(info.name.c_str(), info.name.length());
@@ -533,10 +525,6 @@ void ProfilingHandler::DumpCcuGroupInfo(const MsprofCcuGroupInfo &ccuGroupInfo) 
 void ProfilingHandler::GetCcuWaitSignalInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const
 {
     HCCL_INFO("[ProfilingHandler]GetCcuWaitSignalInfo start.");
-    if (taskInfo.dfxOpInfo_ == nullptr) {
-        HCCL_WARNING("[ProfilingHandler::GetCcuWaitSignalInfo] dfxOpInfo_ is nullptr!");
-        return;
-    }
     MsprofCcuWaitSignalInfo waitSignalInfo{};
     waitSignalInfo.version      = 0;
     waitSignalInfo.itemId       = GetProfHashId(info.name.c_str(), info.name.length());
