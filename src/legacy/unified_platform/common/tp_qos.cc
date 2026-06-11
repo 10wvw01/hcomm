@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-#include "hccl_common.h"
+#include "log.h"
 #include "hccp.h"
 #include "network_api_exception.h"
 #include "orion_adapter_hccp.h"
