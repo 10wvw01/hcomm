@@ -32,6 +32,7 @@
 #include "hccl_trace_info.h"
 #include "hccl_callback_task.h"
 #include "aicpu_operator_pub.h"
+#include "h2d_dto/transport_h2d.h"
 #include "transport_pub.h"
 #include "mr_manager.h"
 #include "transport_heterog_def.h"
