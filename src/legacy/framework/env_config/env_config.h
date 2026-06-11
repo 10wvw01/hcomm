@@ -14,6 +14,8 @@
 
 namespace Hccl {
 
+constexpr u32 UB_QOS_DEFAULT = 4U;
+
 class EnvConfig {
 public:
     static EnvConfig &GetInstance();

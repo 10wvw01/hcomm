@@ -32,7 +32,7 @@ using TpQosMapKey = uint32_t;
 /// hcclQos → TP 列表索引 / SL / jetty priority 的策略输入（与具体 GetTpInfo 参数类型解耦）
 struct TpQosPolicyInput {
     TpProtocol tpProtocol{TpProtocol::CTP};
-    uint32_t qos{4U};
+    uint32_t qos{UB_QOS_DEFAULT};
     uint32_t slLevelCount{0U};
     bool loopFirstTpLowestSl{false};
 };
