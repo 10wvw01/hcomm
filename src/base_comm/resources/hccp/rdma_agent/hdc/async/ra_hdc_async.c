@@ -237,7 +237,7 @@ int RaHdcSendMsgAsync(unsigned int opcode, unsigned int phyId, char *data, unsig
     gRaHdcAsync[phyId].reqId++;
     HdcAsyncSetRequest(reqHandle, asyncReqId, opHandleTmp, phyId, dataSize);
     // make sure request has been added to req_list
-    RaListAddTail(&reqHandle->list, &asyncInfo->reqList);
+    RaListAddTail(&reqHandle->list, &gRaHdcAsync[phyId].reqList);
     RA_PTHREAD_MUTEX_UNLOCK(&gRaHdcAsync[phyId].reqMutex);
 
     MsgHeadBuildUp(sendBuf, opcode, asyncReqId, dataSize, hostTgid);
