@@ -12,6 +12,7 @@
 #include <algorithm>
 
 #include "socket_mgr.h"
+#include "hcomm_res_mgr.h"
 #include "../channels/channel.h"
 #include "orion_adpt_utils.h"
 #include "host_socket_handle_manager.h"
@@ -46,35 +47,28 @@ SocketMgr& SocketMgr::GetInstance(s32 phyId)
 HcclResult SocketMgr::Init(const Hccl::SocketConfig &socketConfig)
 {
     const auto localPort = socketConfig.link.GetLocalPort();
-    if (localPort.GetType() == Hccl::PortDeploymentType::HOST_NET) {
-        if (isLoaded_ && isHostOnlyInit_) {
-            return HCCL_SUCCESS;
-        }
-        isLoaded_ = true;
-        isHostOnlyInit_ = true;
-        devicePhyId_ = kHostResourceId;
-        serverListenPort_ = TempServerListenPort;
-        HCCL_INFO("[SocketMgr][%s] init host socket mgr, hostResourceId[%u], localPort[%s].",
-            __func__, devicePhyId_, localPort.Describe().c_str());
-        return HCCL_SUCCESS;
-    }
-
-    if (localPort.GetType() != Hccl::PortDeploymentType::DEV_NET) {
+    if (localPort.GetType() != Hccl::PortDeploymentType::HOST_NET &&
+        localPort.GetType() != Hccl::PortDeploymentType::DEV_NET) {
         HCCL_ERROR("[SocketMgr][%s] PortDeploymentType[%s] is not supported.",
             __func__, localPort.GetType().Describe().c_str());
         return HCCL_E_NOT_SUPPORT;
     }
 
-    if (isLoaded_ && !isHostOnlyInit_) {
+    uint32_t runtimeDevicePhyId = 0;
+    bool noDevice = false;
+    CHK_RET(ResolveRuntimeDevicePhyId(runtimeDevicePhyId, noDevice));
+    if (isLoaded_ && isHostOnlyInit_ == noDevice) {
         return HCCL_SUCCESS;
     }
-
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
+    // deviceCount > 0 时保留 GetInstance(phyId) 传入的 devicePhyId_，避免公共 Init 覆盖调用方的真实物理 ID。
+    if (noDevice) {
+        devicePhyId_ = kHostResourceId;
+    }
     isLoaded_ = true;
-    isHostOnlyInit_ = false;
+    isHostOnlyInit_ = noDevice;
     serverListenPort_ = TempServerListenPort;
+    HCCL_INFO("[SocketMgr][%s] init socket mgr, noDevice[%d], runtimeDevicePhyId[%u], devicePhyId[%u], "
+        "localPort[%s].", __func__, noDevice, runtimeDevicePhyId, devicePhyId_, localPort.Describe().c_str());
     return HCCL_SUCCESS;
 }
 

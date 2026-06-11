@@ -9,42 +9,51 @@
  */
 
 #include "hccl_comm_socket_c_adpt.h"
+#include "hcomm_res_mgr.h"
 #include "socket_process.h"
-#include "adapter_rts_common.h"
+
+namespace {
+HcclResult GetRuntimeResourceId(uint32_t &resourceId)
+{
+    bool noDevice = false;
+    CHK_RET(hcomm::ResolveRuntimeDevicePhyId(resourceId, noDevice));
+    return HCCL_SUCCESS;
+}
+}
 
 HcclResult SocketCreate(SocketDesc *socketDesc, SocketHandler *socketHandle)
 {
     CHK_PTR_NULL(socketDesc);
     CHK_PTR_NULL(socketHandle);
 
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    return hcomm::SocketProcess::GetInstance(devLogicId).GetSocket(socketDesc, *socketHandle);
+    uint32_t resourceId = 0;
+    CHK_RET(GetRuntimeResourceId(resourceId));
+    return hcomm::SocketProcess::GetInstance(static_cast<s32>(resourceId)).GetSocket(socketDesc, *socketHandle);
 }
 
 HcclResult SocketRelease(SocketHandler *socketHandle)
 {
     CHK_PTR_NULL(socketHandle);
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    return hcomm::SocketProcess::GetInstance(devLogicId).PutSocket(*socketHandle);
+    uint32_t resourceId = 0;
+    CHK_RET(GetRuntimeResourceId(resourceId));
+    return hcomm::SocketProcess::GetInstance(static_cast<s32>(resourceId)).PutSocket(*socketHandle);
 }
 
 HcclResult SocketDestroy(SocketHandler socketHandle)
 {
     CHK_PTR_NULL(socketHandle);
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    return hcomm::SocketProcess::GetInstance(devLogicId).DestroySocketHandle(socketHandle);
+    uint32_t resourceId = 0;
+    CHK_RET(GetRuntimeResourceId(resourceId));
+    return hcomm::SocketProcess::GetInstance(static_cast<s32>(resourceId)).DestroySocketHandle(socketHandle);
 }
 
 HcclResult SocketGetStatus(SocketHandler socketHandle, SocketStates *status)
 {
     CHK_PTR_NULL(socketHandle);
     CHK_PTR_NULL(status);
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    return hcomm::SocketProcess::GetInstance(devLogicId).GetStatus(socketHandle, *status);
+    uint32_t resourceId = 0;
+    CHK_RET(GetRuntimeResourceId(resourceId));
+    return hcomm::SocketProcess::GetInstance(static_cast<s32>(resourceId)).GetStatus(socketHandle, *status);
 }
 
 HcclResult SocketSendNb(
@@ -53,9 +62,9 @@ HcclResult SocketSendNb(
     CHK_PTR_NULL(socketHandle);
     CHK_PTR_NULL(sendbuffer);
     CHK_PTR_NULL(sentSize);
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    return hcomm::SocketProcess::GetInstance(devLogicId)
+    uint32_t resourceId = 0;
+    CHK_RET(GetRuntimeResourceId(resourceId));
+    return hcomm::SocketProcess::GetInstance(static_cast<s32>(resourceId))
         .SendNoBlock(socketHandle, sendbuffer, sendSize, reinterpret_cast<u64 *&>(sentSize));
 }
 
@@ -65,8 +74,8 @@ HcclResult SocketRecvNb(
     CHK_PTR_NULL(socketHandle);
     CHK_PTR_NULL(recvBuffer);
     CHK_PTR_NULL(recvedSize);
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    return hcomm::SocketProcess::GetInstance(devLogicId)
+    uint32_t resourceId = 0;
+    CHK_RET(GetRuntimeResourceId(resourceId));
+    return hcomm::SocketProcess::GetInstance(static_cast<s32>(resourceId))
         .RecvNoBlock(socketHandle, recvBuffer, recvSize, reinterpret_cast<u64 *&>(recvedSize));
 }

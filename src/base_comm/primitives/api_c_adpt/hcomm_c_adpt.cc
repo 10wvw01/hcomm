@@ -318,10 +318,9 @@ HcommResult ConnectPluginChannels(ChannelHandle *channels, uint32_t channelNum)
 
 HcommResult HcommResMgrInit()
 {
-    int32_t devLogicId = 0;
     uint32_t devPhyId = 0;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(devLogicId, devPhyId));
+    bool noDevice = false;
+    CHK_RET(ResolveRuntimeDevicePhyId(devPhyId, noDevice));
     // 临时方案：触发统一平台层单例触发静态对象声明
     // 内部流程触发各种单例声明，保证时序
     EXCEPTION_HANDLE_BEGIN
