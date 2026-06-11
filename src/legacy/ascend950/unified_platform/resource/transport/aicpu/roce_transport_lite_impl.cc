@@ -346,9 +346,8 @@ void RoceTransportLiteImpl::BuildRdmaDbSendTask(const StreamLite &stream, u64 re
 }
 
 // 下发Rtsq sqe, NotifyWait
-void RoceTransportLiteImpl::BuildNotifyWaitTask(u32 notifyId, const StreamLite &stream, u32 timeout)
+void RoceTransportLiteImpl::BuildNotifyWaitTask(u32 notifyId, const StreamLite &stream, u32 timeout) const
 {
     stream.GetRtsq()->NotifyWait(notifyId, timeout);
 }
-
 } // namespace Hccl
