@@ -125,13 +125,6 @@ protected:
         return std::make_shared<Hccl::LocalIpcRmaBuffer>(buf);
     }
 
-    std::array<char, HCCL_RES_TAG_MAX_LEN> BuildMemTagArray(const std::string &tag)
-    {
-        std::array<char, HCCL_RES_TAG_MAX_LEN> memTag{};
-        memcpy_s(memTag.data(), memTag.size(), tag.c_str(), tag.size());
-        return memTag;
-    }
-
     Hccl::Socket *fakeSocket_;
 };
 
