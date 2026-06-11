@@ -67,7 +67,7 @@ void ProfilingHandlerLite::ReportHcclOpInfo(const DfxOpInfo &opInfo) const
     } else {
         CommunicatorImplLite *commImp = static_cast<CommunicatorImplLite *>(opInfo.comm_);
         if (commImp == nullptr) {
-            HCCL_WARNING("[ProfilingHandlerLite::ReportHcclOpInfo] commImp is nullptr!");
+            HCCL_WARNING("[ProfilingHandlerLite][%s]] commImp is nullptr!", __func__);
             hcclOpInfo.groupName = 0;
         } else {
             hcclOpInfo.groupName = GetProfHashId(commImp->GetId().c_str(), commImp->GetId().length());

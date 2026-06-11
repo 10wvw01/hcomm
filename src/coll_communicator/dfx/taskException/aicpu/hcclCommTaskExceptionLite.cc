@@ -399,6 +399,10 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuC
     std::string taskContextInfo = "";
     Hccl::TaskInfo* lastTask = taskContext[0].get();
     for (u32 i = 0; i < taskContext.size(); ++i) {
+        if (taskContext[i] == nullptr) {
+            HCCL_WARNING("[%s]taskContext[%u] is nullptr, skip!", __func__, i);
+            continue;
+        }
         std::string conciseInfo = taskContext[i]->GetConciseBaseInfo();
         conciseInfo += ",";
 
