@@ -27,7 +27,9 @@ namespace {
 constexpr uint32_t kUboeEightTpPolicyCount = 8U;
 constexpr uint8_t kUboeDefaultDscp = 33U;
 
-static HcclResult HrtRaSetTpAttrAsyncSync(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
+// GetTpInfo 写 SL/DSCP 需在返回前完成；HrtRaSetTpAttrAsync 内部会 WaitRequestResult 阻塞轮询，
+// 调用返回时 SetTpAttr 已完成，故此处为同步语义（非可重复 poll 的 RaSetTpAttrAsync）。
+static HcclResult SetTpAttrSync(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
     struct TpAttr &attr, const char *logTag)
 {
     RequestHandle reqHandle = 0;
@@ -360,7 +362,7 @@ HcclResult TpQosCommitMappedSlToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle,
     }
     struct TpAttr tpSlAttr {};
     tpSlAttr.sl = static_cast<uint8_t>(mappedSl & 0xFU);
-    return HrtRaSetTpAttrAsyncSync(rdmaHandle, tpHandle, kTpQosAttrBitmapSl, tpSlAttr, logTag);
+    return SetTpAttrSync(rdmaHandle, tpHandle, kTpQosAttrBitmapSl, tpSlAttr, logTag);
 }
 
 HcclResult TpQosCommitUboeDscpToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, uint8_t dscp, const char *logTag)
@@ -370,7 +372,7 @@ HcclResult TpQosCommitUboeDscpToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle,
     }
     struct TpAttr tpDscpAttr {};
     tpDscpAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
-    return HrtRaSetTpAttrAsyncSync(rdmaHandle, tpHandle, kTpQosAttrBitmapDscp, tpDscpAttr, logTag);
+    return SetTpAttrSync(rdmaHandle, tpHandle, kTpQosAttrBitmapDscp, tpDscpAttr, logTag);
 }
 
 HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd, const TpQosPolicyInput &policy,
