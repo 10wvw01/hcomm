@@ -186,6 +186,8 @@ public:
 private:
     HcclResult GetRemEndpointDescs(HcclComm comm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs,
         std::vector<uint32_t> &netLayersVector);
+    HcclResult ProcessNetLayers(HcclComm comm, std::vector<uint32_t> &netLayersVector,
+        std::set<uint32_t> &rankIdsSet, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs);
     
     HcclResult CreateTransportHandle(ClusterMonitorSocketCtx &info);
 
