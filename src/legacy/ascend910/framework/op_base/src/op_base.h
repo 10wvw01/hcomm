@@ -23,6 +23,12 @@
 #include "../common/src/topo/topoinfo_detect.h"
 #include "op_base_v2.h"
 
+#if defined(HNS_ROCE_LLT) || defined(DEFINE_HNS_LLT)
+#define STATIC
+#else
+#define STATIC static
+#endif
+
 using HcclOpInfoCtx = struct HcclInfoTag {
     HcclCommPtr pComm;
     hccl::HcclCommParams params;
