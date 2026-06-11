@@ -90,6 +90,8 @@ HcclResult CcuJetty::SetMappedJettyPriority(uint32_t priority)
     mappedJettyPriority_ = mapped;
     mappedJettyPrioritySet_ = true;
     inParam_.qos = mapped;
+    HCCL_INFO("[CcuJetty][%s] jettyId[%u] mappedJettyPriority[%u] inParam.qos[%u].",
+        __func__, jettyInfo_.taJettyId, static_cast<unsigned>(mapped), static_cast<unsigned>(inParam_.qos));
     return HcclResult::HCCL_SUCCESS;
 }
 
