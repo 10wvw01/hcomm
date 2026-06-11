@@ -212,7 +212,7 @@ HcclResult HcclDedicatedThreadAcquire(HcclComm comm, uint8_t useType, uint32_t n
     }
 
     CommEngine engine = CommEngine::COMM_ENGINE_CPU;
-    HcclResult ret = HcclThreadAcquire(comm, engine, 1, notifyNumPerThread, thread);
+    HcclResult ret = HcclThreadAcquire(comm, engine, 1, notifyNumPerThread, thread); //可能由于流复用引入问题
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s] Failed to acquire thread for useType[%u], engine[%d], ret[%d]", __func__, useType,
             static_cast<int32_t>(engine), ret),
