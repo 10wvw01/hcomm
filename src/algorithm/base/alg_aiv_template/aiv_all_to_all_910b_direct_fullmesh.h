@@ -78,7 +78,7 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
             }
             uint64_t localFlagOffset = 2 * targetRank * FLAG_SIZE;
             __gm__ int32_t *ctrlPostFlagGM = (__gm__ int32_t *)(GM_OUT_RDMA[rank_] + pingpongOffset + flagOffsetBase + ranksizeOffset + localFlagOffset);
-            // WaitSignalGEValue(ctrlPostFlagGM, localCheckTensor, tag);
+            WaitSignalGEValue(ctrlPostFlagGM, localCheckTensor, tag);
         }
     } else {
         __gm__ T *cclGMOutSelf = (__gm__ T *)(GM_OUT_RDMA[rank_] + ubDataBaseOffset);
@@ -93,15 +93,21 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
             __gm__ int32_t *ctrlFlagGM = (__gm__ int32_t *)(GM_OUT_RDMA[rank_] + pingpongOffset + flagOffsetBase + srcFlagOffset);
             WaitSignalGEValue(ctrlFlagGM, localCheckTensor, tag);
             PipeBarrier<PIPE_ALL>();
+            CpGM2GM(outputGM + dataOffset, cclGMOutSelf + dataOffset, len); // 将数据从cclout搬到自己的output
+        }
+        for (uint32_t i = 0; i < rankPerServer; i++){
+            uint32_t sourceRank = blockIdx_ % serverNum + i * serverNum; // 从哪个卡收数据
+            if(sourceRank == rank_) {
+                continue;
+            }
             // 置flag，告知对端数据已接收
             uint64_t localFlagOffset = 2 * sourceRank * FLAG_SIZE;
             __gm__ int32_t *ctrlPostFlagGM = (__gm__ int32_t *)(GM_OUT_RDMA[rank_] + pingpongOffset + flagOffsetBase + ranksizeOffset + localFlagOffset + FLAG_SIZE); // flag标志位
             SetSignalValue(ctrlPostFlagGM, localSetTensor, tag);
             PipeBarrier<PIPE_ALL>();
-            //AIVRDMAPostSend((GM_ADDR)((uint64_t)ctrlPostFlagGM), (GM_ADDR)((uint64_t)(GM_OUT_RDMA[sourceRank] + pingpongOffset + flagOffsetBase + ranksizeOffset + flagOffset)),
-            //    sourceRank, UB_FLAG_PAD_COUNT, (__gm__ HcclRMAInfo*)rmaInfo, true, true);
+            AIVRDMAPostSend((GM_ADDR)((uint64_t)ctrlPostFlagGM), (GM_ADDR)((uint64_t)(GM_OUT_RDMA[sourceRank] + pingpongOffset + flagOffsetBase + ranksizeOffset + flagOffset)),
+                sourceRank, UB_FLAG_PAD_COUNT, (__gm__ HcclRMAInfo*)rmaInfo, true, true);
 
-            CpGM2GM(outputGM + dataOffset, cclGMOutSelf + dataOffset, len); // 将数据从cclout搬到自己的output
         }
     }
 }
