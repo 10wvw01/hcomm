@@ -517,6 +517,25 @@ TEST_F(MyRankTest, St_BatchCreateChannels_Multi_Times_When_fallback_Expect_Retur
     EXPECT_EQ(endpointPair2->channelHandles_[COMM_ENGINE_CCU].size(), 1);
 }
 
+TEST_F(MyRankTest, Ut_When_ChannelGetHcclBuffer_Normal_Expect_SUCCESS)
+{
+    MOCKER(hcomm::ChannelProcess::ChannelGetRemoteMems)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    ChannelHandle channel = 0x12345;
+    void *buffer = nullptr;
+    uint64_t size = 0;
+    HcclResult ret = myRank.ChannelGetHcclBuffer(channel, &buffer, &size);
+}
+
 TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMems_Normal_Expect_SUCCESS)
 {
     MOCKER(hcomm::ChannelProcess::ChannelGetRemoteMems)

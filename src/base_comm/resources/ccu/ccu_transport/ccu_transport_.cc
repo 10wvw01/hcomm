@@ -657,7 +657,7 @@ HcclResult CcuTransport::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, ch
     std::lock_guard<std::mutex> lock(remoteMemsMutex_);
     Hccl::RemoteMemCtx<std::unique_ptr<Hccl::RemoteUbRmaBuffer>> remoteMemCtx{cacheValid_, rmtBufferVec_,
         remoteUserMems_, memInfoCopies_, memInfoPointers_, remoteMem, memInfos, memNum};
-    CHK_RET(GetRemoteUserMems(remoteMemCtx));
+    CHK_RET(Hccl::GetRemoteUserMems(remoteMemCtx));
     return HCCL_SUCCESS;
 }
 
