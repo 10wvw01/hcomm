@@ -194,7 +194,7 @@ void DevUbConnection::GetTimeOut() // 直接基于环境变量控制
             envTimeOut, tpTimeOut, envValue, envTimeOut);
     }
 
-    HCCL_INFO("%s final TA Timeout [%u] (%ums).", __func__, jettyTimeOut);
+    HCCL_INFO("%s final TA Timeout [%u] (%ums).", __func__, jettyTimeOut, envTimeOut);
 }
 
 RmaConnStatus DevUbConnection::GetStatus()

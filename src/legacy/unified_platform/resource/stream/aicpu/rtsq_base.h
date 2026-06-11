@@ -11,7 +11,6 @@
 #define HCCLV2_RTSQ_BASE_H
 #include <vector>
 #include <functional>
-#include <queue>
 #include "types.h"
 #include "buffer.h"
 #include "notify_lite.h"

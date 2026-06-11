@@ -389,6 +389,8 @@ bool HostUbConnection::Suspend()
 std::unique_ptr<BaseTask> HostUbConnection::ConstructTaskUbSend(const HrtRaUbSendWrRespParam &sendWrResp,
                                                             const SqeConfig              &config)
 {
+    (void)sendWrResp;
+    (void)config;
     unique_ptr<BaseTask> result;
     return result;
 }
@@ -397,11 +399,18 @@ void HostUbConnection::ProcessSlices(const MemoryBuffer &loc, const MemoryBuffer
                                     std::function<void(const MemoryBuffer &, const MemoryBuffer &, u32)> processOneSlice,
                                     DataType                                                             dataType) const
 {
+    (void)loc;
+    (void)rmt;
+    (void)processOneSlice;
+    (void)dataType;
 }
 
 unique_ptr<BaseTask> HostUbConnection::PrepareRead(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
                                                 const SqeConfig &config)
 {
+    (void)remoteMemBuf;
+    (void)localMemBuf;
+    (void)config;
     HCCL_INFO("[HostUbConnection::%s] not supported yet.", __func__);
     return nullptr;
 }
@@ -410,6 +419,11 @@ unique_ptr<BaseTask> HostUbConnection::PrepareReadReduce(const MemoryBuffer &rem
                                                         const MemoryBuffer &localMemBuf, DataType dataType,
                                                         ReduceOp reduceOp, const SqeConfig &config)
 {
+    (void)remoteMemBuf;
+    (void)localMemBuf;
+    (void)dataType;
+    (void)reduceOp;
+    (void)config;
     HCCL_INFO("[HostUbConnection::%s] not supported yet.", __func__);
     return nullptr;
 }
@@ -417,6 +431,9 @@ unique_ptr<BaseTask> HostUbConnection::PrepareReadReduce(const MemoryBuffer &rem
 unique_ptr<BaseTask> HostUbConnection::PrepareWrite(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
                                                 const SqeConfig &config)
 {
+    (void)remoteMemBuf;
+    (void)localMemBuf;
+    (void)config;
     HCCL_INFO("[HostUbConnection::%s] not supported yet.", __func__);
     return nullptr;
 }
@@ -425,6 +442,11 @@ unique_ptr<BaseTask> HostUbConnection::PrepareWriteReduce(const MemoryBuffer &re
                                                         const MemoryBuffer &localMemBuf, DataType dataType,
                                                         ReduceOp reduceOp, const SqeConfig &config)
 {
+    (void)remoteMemBuf;
+    (void)localMemBuf;
+    (void)dataType;
+    (void)reduceOp;
+    (void)config;
     HCCL_INFO("[HostUbConnection::%s] not supported yet.", __func__);
     return nullptr;
 }
@@ -432,6 +454,9 @@ unique_ptr<BaseTask> HostUbConnection::PrepareWriteReduce(const MemoryBuffer &re
 unique_ptr<BaseTask> HostUbConnection::PrepareInlineWrite(const MemoryBuffer &remoteMemBuf, u64 data,
                                                         const SqeConfig &config)
 {
+    (void)remoteMemBuf;
+    (void)data;
+    (void)config;
     HCCL_INFO("[HostUbConnection::%s] not supported yet.", __func__);
     return nullptr;
 }
@@ -446,6 +471,7 @@ string HostUbConnection::Describe() const
 
 void HostUbConnection::AddNop(const Stream &stream)
 {
+    (void)stream;
 }
 
 HrtUbJfcMode HostUbConnection::GetUbJfcMode() const

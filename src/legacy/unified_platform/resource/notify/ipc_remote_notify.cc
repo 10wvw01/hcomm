@@ -9,7 +9,6 @@
  */
 #include "ipc_remote_notify.h"
 #include "not_support_exception.h"
-#include "invalid_params_exception.h"
 #include "exception_util.h"
 #include "exchange_ipc_notify_dto.h"
 #include "dev_capability.h"
@@ -42,7 +41,7 @@ IpcRemoteNotify::IpcRemoteNotify(const Serializable &rmtDto) : BaseRemoteNotify(
     }
     addr = HrtNotifyGetAddr(handle);
     size = DevCapability::GetInstance().GetNotifySize();
-    HCCL_INFO("IpcRemoteNotify[name=%s, handleAddr=0x%llx, id=%u, rmtPid=%u, rmtDevPhyId=%u, devUsed=%d, addr=%d, "
+    HCCL_INFO("IpcRemoteNotify[name=%s, handleAddr=0x%llx, id=%u, rmtPid=%u, rmtDevPhyId=%u, devUsed=%d, addr=%llu, "
                         "handle=%p]", name, handleAddr, id, rmtPid, rmtDevPhyId, devUsed, addr, handle);
 }
 
@@ -54,7 +53,7 @@ void IpcRemoteNotify::Post(const Stream &stream) const
 string IpcRemoteNotify::Describe() const
 {
     return StringFormat("IpcRemoteNotify[name=%s, handleAddr=0x%llx, id=%u, rmtPid=%u, rmtDevPhyId=%u, devUsed=%d, "
-                        "handle=%p, addr=0x%llx, size=%llu]",
+                        "handle=%p, addr=%llu, size=%llu]",
                         name, handleAddr, id, rmtPid, rmtDevPhyId, devUsed, handle, addr, size);
 }
 
