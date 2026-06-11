@@ -204,9 +204,8 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
     errMsgInfo.taskId = taskInfo.taskId_;
     errMsgInfo.rankId = aicpuComm->GetTopoInfo().userRank;
     errMsgInfo.rankSize = aicpuComm->GetTopoInfo().userRankSize;
-    HCCL_PRT_RET(taskInfo.dfxOpInfo_ == nullptr,
-        HCCL_WARNING("[%s]dfxOpinfo_ is nullptr, use default values!", __func__));
-    strcpy_s(errMsgInfo.algType, MAX_NAME_LEN, taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->algType_.c_str() : "MESH");
+    strcpy_s(errMsgInfo.algType, MAX_NAME_LEN, taskInfo.dfxOpInfo_ == nullptr ? "MESH" :
+                                                                                taskInfo.dfxOpInfo_->algType_.c_str());
     errMsgInfo.opIndex = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->opIndex_ : 0;
     errMsgInfo.opType = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->op_.opType : 0;
     errMsgInfo.count = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->op_.dataCount : 0;
