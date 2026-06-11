@@ -534,6 +534,7 @@ TEST_F(MyRankTest, Ut_When_ChannelGetHcclBuffer_Normal_Expect_SUCCESS)
     void *buffer = nullptr;
     uint64_t size = 0;
     HcclResult ret = myRank.ChannelGetHcclBuffer(channel, &buffer, &size);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMems_Normal_Expect_SUCCESS)
