@@ -409,6 +409,13 @@ void HrtGetSocVer(std::string &socName)
     socName = "Ascend958B";
 }
 
+HcclResult HrtGetMainboardId(uint32_t deviceLogicId, HcclMainboardId &hcclMainboardId)
+{
+    (void)deviceLogicId;
+    hcclMainboardId = HcclMainboardId::MAINBOARD_OTHERS;
+    return HcclResult::HCCL_SUCCESS;
+}
+
 QpHandle HrtRaQpCreate(RdmaHandle rdmaHandle, int flag, int qpMode)
 {
     return (QpHandle)0x12345678;
