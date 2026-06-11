@@ -39,7 +39,7 @@ public:
 
     std::unique_ptr<Hccl::Serializable> GetExchangeDto() override {
         std::string memTag = "HcclBuff";
-        return std::make_unique<Hccl::ExchangeIpcBufferDto>(mockAddr_, mockSize_, mockOffset_, mockPid_, memTag.c_str());
+        return std::make_unique<Hccl::ExchangeIpcBufferDto>(mockAddr_, mockSize_, mockOffset_, mockPid_, memTag.c_str(), static_cast<u8>(0xFF));
     }
 
     u64 mockAddr_{0};
