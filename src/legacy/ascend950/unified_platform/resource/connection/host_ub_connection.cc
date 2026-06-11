@@ -511,8 +511,9 @@ bool IfNeedUpdatingUbCi(const std::vector<HostUbConnection *> &ubConns)
         u32 sqDepth = ubConn->GetSqDepth();
         // 考虑pi翻转场景
         u32 extra = pi >= ci ? 0 : sqDepth;
+        constexpr u32 thresholdDivisor = 2;
 
-        if (static_cast<double>(pi + extra - ci) >= static_cast<double>(sqDepth) / 2) { 
+        if (static_cast<double>(pi + extra - ci) >= static_cast<double>(sqDepth) / thresholdDivisor) { 
             // 当pi和ci差距大于sqDepth/2时，更新ci
             return true;
         }

@@ -144,7 +144,7 @@ protected:
 
         HCCL_INFO("[RdmaBaseOps::%s] Operate: sqTail = %u", __func__, sqTail_);
         while (!timeOutFlag) {
-            auto status = memcpy_s(&sqTail_, sizeof(uint32_t), (void *)sqContext_->tailAddr, sizeof(uint32_t));
+            auto status = memcpy_s(&sqTail_, sizeof(uint32_t), reinterpret_cast<void *>(sqContext_->tailAddr), sizeof(uint32_t));
             if (UNLIKELY(status != 0)) {
                 THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] read sq tail failed, ret = %d", __func__, status));
             }
@@ -166,7 +166,7 @@ protected:
     // 将PI更新到硬件可见地址
     HcclResult UpdateSqPI() {
         // 更新Sq PI指针
-        auto status = memcpy_s((void *)sqContext_->headAddr, sizeof(uint32_t), &sqHead_, sizeof(uint32_t));
+        auto status = memcpy_s(reinterpret_cast<void *>(sqContext_->headAddr), sizeof(uint32_t), &sqHead_, sizeof(uint32_t));
         if (UNLIKELY(status != 0)) {
             THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] write head failed, ret = %d", __func__, status));
         }
