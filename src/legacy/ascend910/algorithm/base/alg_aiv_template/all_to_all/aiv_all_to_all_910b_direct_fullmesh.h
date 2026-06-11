@@ -95,7 +95,7 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
             PipeBarrier<PIPE_ALL>();
             CpGM2GM(outputGM + dataOffset, cclGMOutSelf + dataOffset, len); // 将数据从cclout搬到自己的output
         }
-        for (uint32_t i = 0; i < rankPerServer; i++){
+        for (uint32_t i = 0; i < rankPerSever; i++){
             uint32_t sourceRank = blockIdx_ % serverNum + i * serverNum; // 从哪个卡收数据
             if(sourceRank == rank_) {
                 continue;
