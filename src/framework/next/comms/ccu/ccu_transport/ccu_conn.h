@@ -67,6 +67,7 @@ private:
 private:
     HcclResult    StatusMachine();
     HcclResult    UpdateInitStatus();
+    HcclResult    TryCreateJettyAndAdvance();
     HcclResult    UpdateExchangeStatus();
 
     HcclResult    GetLocalCcuRmaBufferInfo();

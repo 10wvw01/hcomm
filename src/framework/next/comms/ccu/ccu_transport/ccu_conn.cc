@@ -137,6 +137,19 @@ HcclResult CcuConnection::GetTaTimeOut()
     return HCCL_SUCCESS;
 }
 
+HcclResult CcuConnection::TryCreateJettyAndAdvance()
+{
+    auto ret = CreateJetty();
+    if (ret == HcclResult::HCCL_E_AGAIN) {
+        innerStatus_ = InnerStatus::JETTY_CREATING;
+        return HcclResult::HCCL_SUCCESS;
+    }
+    CHK_RET(ret);
+    innerStatus_ = InnerStatus::EXCHANGEABLE;
+    status_ = CcuConnStatus::EXCHANGEABLE;
+    return HcclResult::HCCL_SUCCESS;
+}
+
 HcclResult CcuConnection::UpdateInitStatus()
 {
     switch (innerStatus_) {
@@ -164,31 +177,11 @@ HcclResult CcuConnection::UpdateInitStatus()
                 break;
             }
             CHK_RET(ret);
-
             GetTaTimeOut();
-            ret = CreateJetty();
-            if (ret == HcclResult::HCCL_E_AGAIN) {
-                innerStatus_ = InnerStatus::JETTY_CREATING;
-                break;
-            }
-            CHK_RET(ret);
-
-            innerStatus_ = InnerStatus::EXCHANGEABLE;
-            status_ = CcuConnStatus::EXCHANGEABLE;
-            break;
+            return TryCreateJettyAndAdvance();
         }
-        case InnerStatus::JETTY_CREATING: {
-            auto ret = CreateJetty();
-            if (ret == HcclResult::HCCL_E_AGAIN) {
-                innerStatus_ = InnerStatus::JETTY_CREATING;
-                break;
-            }
-            CHK_RET(ret);
-
-            innerStatus_ = InnerStatus::EXCHANGEABLE;
-            status_      = CcuConnStatus::EXCHANGEABLE;
-            break;
-        }
+        case InnerStatus::JETTY_CREATING:
+            return TryCreateJettyAndAdvance();
         default:
             return ReturnErrorStatus(std::string(__func__));
     }
