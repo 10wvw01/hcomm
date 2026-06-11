@@ -26,13 +26,6 @@
 
 namespace hcomm {
 
-namespace {
-u8 ResolveUbChannelQos(const uint32_t qos)
-{
-    const uint32_t v = (qos > 7U) ? EnvConfig::UB_QOS_DEFAULT : (qos & 7U);
-    return static_cast<u8>(v);
-}
-} // namespace
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 
 AicpuTsUrmaChannel::AicpuTsUrmaChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc):
@@ -125,7 +118,8 @@ HcclResult AicpuTsUrmaChannel::BuildConnection()
     CHK_RET(hrtGetDevice(&deviceLogicId));
     Hccl::TpManager::GetInstance(deviceLogicId).Init();
 
-    const u8 ubQos = ResolveUbChannelQos(channelDesc_.qos);
+    const u8 ubQos = static_cast<u8>((channelDesc_.qos > 7U) ? EnvConfig::UB_QOS_DEFAULT
+                                                               : (channelDesc_.qos & 7U));
     std::unique_ptr<Hccl::DevUbConnection> ubConn = nullptr;
     switch (protocol) {
         case Hccl::LinkProtocol::UB_TP:

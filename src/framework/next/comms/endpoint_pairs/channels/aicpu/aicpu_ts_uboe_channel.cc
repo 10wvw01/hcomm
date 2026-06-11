@@ -29,14 +29,6 @@
 
 namespace hcomm {
 
-namespace {
-u8 ResolveUbChannelQos(const uint32_t qos)
-{
-    const uint32_t v = (qos > 7U) ? EnvConfig::UB_QOS_DEFAULT : (qos & 7U);
-    return static_cast<u8>(v);
-}
-} // namespace
-
 AicpuTsUboeChannel::AicpuTsUboeChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc)
     : endpointHandle_(endpointHandle),
       channelDesc_(channelDesc)
@@ -128,7 +120,8 @@ HcclResult AicpuTsUboeChannel::BuildConnection()
     CHK_RET(hrtGetDevice(&deviceLogicId));
     Hccl::TpManager::GetInstance(deviceLogicId).Init();
 
-    const u8 ubQos = ResolveUbChannelQos(channelDesc_.qos);
+    const u8 ubQos = static_cast<u8>((channelDesc_.qos > 7U) ? EnvConfig::UB_QOS_DEFAULT
+                                                               : (channelDesc_.qos & 7U));
     std::unique_ptr<Hccl::DevUbConnection> ubConn = std::make_unique<Hccl::DevUbUboeConnection>(rdmaHandle_, 
         locAddr_, rmtAddr_, opMode, devUsed, Hccl::HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr, ubQos);
     CHK_SMART_PTR_NULL(ubConn);
