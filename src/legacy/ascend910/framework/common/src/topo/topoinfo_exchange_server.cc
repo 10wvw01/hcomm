@@ -124,7 +124,7 @@ HcclResult TopoInfoExchangeServer::Setup()
             HCCL_ERROR("[TopoInfoExchangeServer][Setup]topo exchange server stop socket listen port[%u] failed.",
                  hostPort_), error = ret);
     } while (0);
-    if (error) {
+    if (error != HCCL_SUCCESS) {
         CHK_RET(Disconnect(connectSockets_));
         CHK_RET(StopNetwork(whitelist_, hostIP_, hostPort_));
     }
@@ -268,7 +268,7 @@ HcclResult TopoInfoExchangeServer::SetupGroupLeader()
             HCCL_ERROR("[TopoInfoExchangeServer][Setup]topo exchange server stop socket listen failed."), error = ret);
     } while (0);
 
-    if (error) {
+    if (error != HCCL_SUCCESS) {
         CHK_RET(Disconnect(connectSockets_));
         CHK_RET(StopNetwork(whitelist_, hostIP_, hostPort_));
     }
