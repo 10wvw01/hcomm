@@ -41,9 +41,6 @@ public:
     void SetCqInfo(HcclAiRMACQ &cq);
  	 
  	void SetWqInfo(HcclAiRMAWQ &wq);
-    
-    void SetCqContextInfo(CqContext &cq);
-    void SetSqContextInfo(SqContext &sq);
 
     unique_ptr<BaseTask> PrepareRead(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
                                      const SqeConfig &config) override;
