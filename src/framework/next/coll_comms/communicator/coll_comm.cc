@@ -70,6 +70,30 @@ HcclResult CollComm::Init(void * rankGraph, aclrtBinHandle binHandle, HcclMem cc
     }
 
     uint32_t opExpansionMode = 0;
+    CHK_RET(ApplyUserCommConfig(config, opExpansionMode));
+
+    EXECEPTION_CATCH(
+        myRank_ = std::make_shared<MyRank>(binHandle, rankId_, config_, callbacks_, rankgraph_.get(), rankIpPortMap_),
+        return HCCL_E_PTR);
+    CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
+    CHK_RET(hrtGetDevice(&deviceLogicId_));
+
+    CHK_RET(InitHDCommunicate());
+
+ 	if (!hcclCommDfx_) {
+        EXECEPTION_CATCH(hcclCommDfx_ = std::make_unique<HcclCommDfx>(), return HCCL_E_PTR);
+ 	}
+ 	CHK_RET(hcclCommDfx_->Init(deviceLogicId_, commId_, rankId_));
+    CHK_RET(InitTaskExceptionHandler());
+
+    CHK_RET(InitKfcAndRegisterCollComm());
+
+    EXCEPTION_HANDLE_END
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollComm::ApplyUserCommConfig(HcclCommConfig *config, uint32_t &opExpansionMode)
+{
     if (config) {
         opExpansionMode = config->hcclOpExpansionMode;
         u32 tc = config->hcclRdmaTrafficClass;
@@ -93,24 +117,6 @@ HcclResult CollComm::Init(void * rankGraph, aclrtBinHandle binHandle, HcclMem cc
             HCCL_E_PARA);
         CHK_RET(config_.SetConfigHcclQos(qos));
     }
-
-    EXECEPTION_CATCH(
-        myRank_ = std::make_shared<MyRank>(binHandle, rankId_, config_, callbacks_, rankgraph_.get(), rankIpPortMap_),
-        return HCCL_E_PTR);
-    CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
-    CHK_RET(hrtGetDevice(&deviceLogicId_));
-
-    CHK_RET(InitHDCommunicate());
-
- 	if (!hcclCommDfx_) {
-        EXECEPTION_CATCH(hcclCommDfx_ = std::make_unique<HcclCommDfx>(), return HCCL_E_PTR);
- 	}
- 	CHK_RET(hcclCommDfx_->Init(deviceLogicId_, commId_, rankId_));
-    CHK_RET(InitTaskExceptionHandler());
-
-    CHK_RET(InitKfcAndRegisterCollComm());
-
-    EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
 }
 
