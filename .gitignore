@@ -26,7 +26,13 @@
 /build_out/
 /third_party/
 
+<<<<<<< HEAD
 # Python
+=======
+openssl-device-src/
+openssl-host-src/
+/third_party/
+>>>>>>> 0e06a138 (test asc-comm)
 __pycache__/
 *.pyc
 *.pyo
