@@ -379,8 +379,10 @@ HcclResult __hrtGetDevicePhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId, bool 
         return HCCL_SUCCESS;
     }
 
-    s32 logicDevId = static_cast<s32>(deviceLogicId);
+    s32 userDevId = static_cast<s32>(deviceLogicId);
+    s32 logicDevId;
     s32 phyDevId;
+    aclError ret = aclrtGetLogicDevIdByUserDevId(userDevId, &logicDevId);
     aclError ret = aclrtGetPhyDevIdByLogicDevId(logicDevId, &phyDevId);
     if (ret != ACL_SUCCESS) {
         HCCL_ERROR("[Get][DevicePhyId]errNo[0x%016llx] rtGet device PhyId by index failed, return[%d], "\
