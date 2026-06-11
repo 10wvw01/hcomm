@@ -129,3 +129,24 @@ TEST_F(TaskExceptionHandlerLiteTest, test_process_when_task_more_than_50)
 
     globalMirrorTasks.DestroyQueue(0, 0);   // diveceId 0, streamId 0
 }
+
+TEST_F(TaskExceptionHandlerLiteTest, test_get_group_rank_info_when_dfxOpInfo_is_nullptr)
+{
+    shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
+    taskInfo->dfxOpInfo_ = nullptr;
+    EXPECT_EQ(TaskExceptionHandlerLite::GetGroupRankInfo(*taskInfo), "");
+}
+
+TEST_F(TaskExceptionHandlerLiteTest, test_get_op_data_info_when_dfxOpInfo_is_nullptr)
+{
+    shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
+    taskInfo->dfxOpInfo_ = nullptr;
+    EXPECT_EQ(TaskExceptionHandlerLite::GetOpDataInfo(*taskInfo), "");
+}
+
+TEST_F(TaskExceptionHandlerLiteTest, test_get_op_data_info_when_comm_is_nullptr)
+{
+    shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
+    taskInfo->dfxOpInfo_->comm_ = nullptr;
+    EXPECT_EQ(TaskExceptionHandlerLite::GetOpDataInfo(*taskInfo), "");
+}

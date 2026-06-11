@@ -947,3 +947,26 @@ TEST_F(TaskExceptionHandlerTest, Ut_ProcessAivException_When_MemcpyFailure_Expec
     // 清理
     globalMirrorTasks.DestroyQueue(0, 0);
 }
+
+TEST_F(TaskExceptionHandlerTest, ut_GetAddrPairByChannelId_When_DfxOpInfoIsNullptr_Expect_ReturnDummy)
+{
+    shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
+    taskInfo->taskParam_.taskType = TaskParamType::TASK_CCU;
+    taskInfo->dfxOpInfo_ = nullptr;
+    auto result = TaskExceptionHandler::GetAddrPairByChannelId(1, *taskInfo);
+    IpAddress dummy{};
+    EXPECT_EQ(result.first.GetAddr(), dummy.GetAddr());
+    EXPECT_EQ(result.second.GetAddr(), dummy.GetAddr());
+}
+
+TEST_F(TaskExceptionHandlerTest, ut_GetAddrPairByChannelId_When_CommIsNullptr_Expect_ReturnDummy)
+{
+    shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
+    taskInfo->taskParam_.taskType = TaskParamType::TASK_CCU;
+    taskInfo->dfxOpInfo_ = make_shared<DfxOpInfo>();
+    taskInfo->dfxOpInfo_->comm_ = nullptr;
+    auto result = TaskExceptionHandler::GetAddrPairByChannelId(1, *taskInfo);
+    IpAddress dummy{};
+    EXPECT_EQ(result.first.GetAddr(), dummy.GetAddr());
+    EXPECT_EQ(result.second.GetAddr(), dummy.GetAddr());
+}

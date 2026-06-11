@@ -291,3 +291,35 @@ TEST_F(ProfilingHandlerLiteTest, SetProLevelOn_test)
     EXPECT_EQ(true, handler.enableHcclL0_);
     EXPECT_EQ(true, handler.enableHcclL1_);
 }
+
+TEST_F(ProfilingHandlerLiteTest, ut_ReportHcclOpInfo_When_CommIsNullptr_Expect_NoThrow)
+{
+    ProfilingHandlerLite &handler = Hccl::ProfilingHandlerLite::GetInstance();
+    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
+    dfxOpInfo->comm_ = nullptr;
+    dfxOpInfo->isIndop_ = false;
+    CollOperator op;
+    op.opType = OpType::ALLREDUCE;
+    op.staticAddr = false;
+    dfxOpInfo->op_ = op;
+    dfxOpInfo->tag_ = "testTag";
+    handler.enableHcclL0_ = true;
+    ableNum = 0;
+    EXPECT_NO_THROW(handler.ReportHcclOpInfo(*dfxOpInfo));
+}
+
+TEST_F(ProfilingHandlerLiteTest, ut_GetTaskDetailInfos_When_DfxOpInfoIsNullptr_Expect_DefaultLocalRank)
+{
+    ProfilingHandlerLite &handler = Hccl::ProfilingHandlerLite::GetInstance();
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    TaskParam taskParam = {TaskParamType::TASK_NOTIFY_RECORD,
+        std::chrono::high_resolution_clock::now().time_since_epoch().count(),
+        std::chrono::high_resolution_clock::now().time_since_epoch().count(),
+        0,
+        0};
+    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
+    MsprofAicpuHcclTaskInfo taskDetailsInfos{};
+    handler.enableHcclL1_ = true;
+    EXPECT_NO_THROW(handler.GetTaskDetailInfos(taskInfo, taskDetailsInfos));
+}

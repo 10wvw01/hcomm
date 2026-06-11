@@ -105,3 +105,28 @@ TEST_F(ProfilingReporterTest, Call_profilingReporter_api_test)
     handler.enableHcclL1_ = true;
     profilingReporter.UpdateProfStat();
 }
+
+TEST_F(ProfilingReporterTest, ut_ReportOp_When_OpInfoIsNullptr_Expect_NoThrow)
+{
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    ProfilingReporter profilingReporter(&mirrorTaskManager, &ProfilingHandler::GetInstance());
+    profilingReporter.Init();
+    EXPECT_NO_THROW(profilingReporter.ReportOp(0, true, true));
+}
+
+TEST_F(ProfilingReporterTest, ut_ReportOp_When_CommIsNullptr_Expect_NoThrow)
+{
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
+    dfxOpInfo->comm_ = nullptr;
+    CollOperator op;
+    op.opType = OpType::ALLREDUCE;
+    op.staticAddr = false;
+    dfxOpInfo->op_ = op;
+    mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
+    ProfilingReporter profilingReporter(&mirrorTaskManager, &ProfilingHandler::GetInstance());
+    profilingReporter.Init();
+    EXPECT_NO_THROW(profilingReporter.ReportOp(0, true, true));
+}

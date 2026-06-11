@@ -625,3 +625,104 @@ TEST_F(ProfilingHandlerTest, Ut_ReportCcuInfo_When_ReportAllType)
     fakeTaskInfo.taskParam_.ccuDetailInfo = ccuDetailInfo;
     handler.ReportCcuInfo(fakeTaskInfo);
 }
+
+TEST_F(ProfilingHandlerTest, ut_ReportHcclTaskDetails_When_DfxOpInfoIsNullptr_Expect_ReturnEarly)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    bool cachedReq = true;
+    TaskParam taskParam = {.taskType = TaskParamType::TASK_NOTIFY_RECORD,
+        .beginTime = 0,
+        .endTime = 0,
+        .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
+    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
+    EXPECT_NO_THROW(handler.ReportHcclTaskDetails(taskInfo, cachedReq));
+}
+
+TEST_F(ProfilingHandlerTest, ut_GetProfCommonInfo_When_DfxOpInfoIsNullptr_Expect_ReturnEarly)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    TaskParam taskParam = {.taskType = TaskParamType::TASK_NOTIFY_RECORD,
+        .beginTime = 0,
+        .endTime = 0,
+        .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
+    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
+    HCCLReportData hcclReportData;
+    EXPECT_NO_THROW(handler.GetProfCommonInfo(taskInfo, hcclReportData));
+}
+
+TEST_F(ProfilingHandlerTest, ut_ReportHcclOpInfo_When_CommIsNullptr_Expect_NoThrow)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    uint64_t timeStamp = 0;
+    uint32_t threadId = 0;
+    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
+    CollOperator op;
+    op.opTag = "StubTag";
+    op.opType = OpType::ALLREDUCE;
+    op.staticAddr = false;
+    dfxOpInfo->comm_ = nullptr;
+    dfxOpInfo->op_ = op;
+    handler.enableHcclL0_ = true;
+    EXPECT_NO_THROW(handler.ReportHcclOpInfo(timeStamp, *dfxOpInfo, threadId, false));
+}
+
+TEST_F(ProfilingHandlerTest, ut_GetCcuTaskInfo_When_DfxOpInfoIsNullptr_Expect_ReturnEarly)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    TaskParam taskParam = {.taskType = TaskParamType::TASK_CCU,
+        .beginTime = 0,
+        .endTime = 0,
+        .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
+    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
+    CcuProfilingInfo info;
+    info.name = "test";
+    EXPECT_NO_THROW(handler.GetCcuTaskInfo(taskInfo, info));
+}
+
+TEST_F(ProfilingHandlerTest, ut_GetCcuGroupInfo_When_DfxOpInfoIsNullptr_Expect_ReturnEarly)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    TaskParam taskParam = {.taskType = TaskParamType::TASK_CCU,
+        .beginTime = 0,
+        .endTime = 0,
+        .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
+    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
+    CcuProfilingInfo info;
+    info.name = "test";
+    EXPECT_NO_THROW(handler.GetCcuGroupInfo(taskInfo, info));
+}
+
+TEST_F(ProfilingHandlerTest, ut_GetCcuWaitSignalInfo_When_DfxOpInfoIsNullptr_Expect_ReturnEarly)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    TaskParam taskParam = {.taskType = TaskParamType::TASK_CCU,
+        .beginTime = 0,
+        .endTime = 0,
+        .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
+    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
+    CcuProfilingInfo info;
+    info.name = "test";
+    EXPECT_NO_THROW(handler.GetCcuWaitSignalInfo(taskInfo, info));
+}
+
+TEST_F(ProfilingHandlerTest, ut_GetCcuTaskInfo_When_CommIsNullptr_Expect_DefaultValues)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
+    dfxOpInfo->comm_ = nullptr;
+    CollOperator op;
+    op.opType = OpType::ALLREDUCE;
+    op.staticAddr = false;
+    dfxOpInfo->op_ = op;
+    mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
+    TaskParam taskParam = {.taskType = TaskParamType::TASK_CCU,
+        .beginTime = 0,
+        .endTime = 0,
+        .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
+    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    CcuProfilingInfo info;
+    info.name = "test";
+    EXPECT_NO_THROW(handler.GetCcuTaskInfo(*taskInfo, info));
+}

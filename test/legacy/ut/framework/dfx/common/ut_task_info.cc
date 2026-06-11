@@ -233,3 +233,18 @@ TEST_F(TaskInfoTest, test_GetIndopDataInfo)
     taskInfo.dfxOpInfo_ = nullptr;
     EXPECT_EQ(taskInfo.GetIndopDataInfo(), "");
 }
+
+TEST_F(TaskInfoTest, test_describe_when_dfxOpInfo_is_nullptr)
+{
+    TaskInfo taskInfo = InitTaskInfo();
+    taskInfo.dfxOpInfo_ = nullptr;
+    std::string result = taskInfo.Describe();
+    EXPECT_NE(result.find("dfxOpInfo:[nullptr]"), std::string::npos);
+}
+
+TEST_F(TaskInfoTest, test_get_op_info_when_dfxOpInfo_is_nullptr)
+{
+    TaskInfo taskInfo = InitTaskInfo();
+    taskInfo.dfxOpInfo_ = nullptr;
+    EXPECT_EQ(taskInfo.GetOpInfo(), "");
+}
