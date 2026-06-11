@@ -204,26 +204,17 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
     errMsgInfo.taskId = taskInfo.taskId_;
     errMsgInfo.rankId = aicpuComm->GetTopoInfo().userRank;
     errMsgInfo.rankSize = aicpuComm->GetTopoInfo().userRankSize;
-    if (taskInfo.dfxOpInfo_ == nullptr) {
-        HCCL_WARNING("[%s]dfxOpinfo_ is nullptr, use default values!", __func__);
-        strcpy_s(errMsgInfo.algType, MAX_NAME_LEN, "MESH");
-        errMsgInfo.opIndex = 0;
-        errMsgInfo.opType = 0;
-        errMsgInfo.count = 0;
-        errMsgInfo.dataType = 0;
-        errMsgInfo.srcAddr = 0;
-        errMsgInfo.dstAddr = 0;
-    } else {
-        strcpy_s(errMsgInfo.algType, MAX_NAME_LEN, taskInfo.dfxOpInfo_->algType_.c_str());
-        errMsgInfo.opIndex = taskInfo.dfxOpInfo_->opIndex_;
-        errMsgInfo.opType = taskInfo.dfxOpInfo_->op_.opType;
-        errMsgInfo.count = taskInfo.dfxOpInfo_->op_.dataCount;
-        errMsgInfo.dataType = taskInfo.dfxOpInfo_->op_.dataType;
-        errMsgInfo.srcAddr = taskInfo.dfxOpInfo_->op_.inputMem != nullptr ?
-            static_cast<u64>(taskInfo.dfxOpInfo_->op_.inputMem->GetAddr()) : 0;
-        errMsgInfo.dstAddr = taskInfo.dfxOpInfo_->op_.outputMem != nullptr ?
-            static_cast<u64>(taskInfo.dfxOpInfo_->op_.outputMem->GetAddr()) : 0;
-    }
+    HCCL_PRT_RET(taskInfo.dfxOpInfo_ == nullptr,
+        HCCL_WARNING("[%s]dfxOpinfo_ is nullptr, use default values!", __func__));
+    strcpy_s(errMsgInfo.algType, MAX_NAME_LEN, taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->algType_.c_str() : "MESH");
+    errMsgInfo.opIndex = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->opIndex_ : 0;
+    errMsgInfo.opType = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->op_.opType : 0;
+    errMsgInfo.count = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->op_.dataCount : 0;
+    errMsgInfo.dataType = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->op_.dataType : 0;
+    errMsgInfo.srcAddr = (taskInfo.dfxOpInfo_ != nullptr && taskInfo.dfxOpInfo_->op_.inputMem != nullptr) ?
+        static_cast<u64>(taskInfo.dfxOpInfo_->op_.inputMem->GetAddr()) : 0;
+    errMsgInfo.dstAddr = (taskInfo.dfxOpInfo_ != nullptr && taskInfo.dfxOpInfo_->op_.outputMem != nullptr) ?
+        static_cast<u64>(taskInfo.dfxOpInfo_->op_.outputMem->GetAddr()) : 0;
     errMsgInfo.taskType = taskInfo.taskParam_.taskType;
 
     if (taskInfo.taskParam_.taskType == Hccl::TaskParamType::TASK_NOTIFY_WAIT) {

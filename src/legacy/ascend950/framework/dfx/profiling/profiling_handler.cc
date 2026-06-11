@@ -547,14 +547,8 @@ void ProfilingHandler::GetCcuWaitSignalInfo(const TaskInfo &taskInfo, const CcuP
         waitSignalInfo.ranksize = taskInfo.dfxOpInfo_->rankSize_;
     } else {
         CommunicatorImpl *commImp = static_cast<CommunicatorImpl *>(taskInfo.dfxOpInfo_->comm_);
-        if (commImp == nullptr) {
-            HCCL_WARNING("[ProfilingHandler::GetCcuWaitSignalInfo] commImp is nullptr!");
-            waitSignalInfo.rankId        = 0; 
-            waitSignalInfo.ranksize      = 0;
-        } else {
-            waitSignalInfo.rankId        = commImp->GetIdIndex(); 
-            waitSignalInfo.ranksize      = commImp->GetRankSize();
-        }
+        waitSignalInfo.rankId = commImp == nullptr ? 0 : commImp->GetIdIndex(); 
+        waitSignalInfo.ranksize = commImp == nullptr ? 0 : commImp->GetRankSize();
     }
     waitSignalInfo.workFlowMode = static_cast<u32>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
     waitSignalInfo.streamId  = taskInfo.streamId_;
@@ -698,12 +692,7 @@ void ProfilingHandler::ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opI
         reporterData.data.hcclopInfo.count = opInfo.op_.dataCount;
     } else {
         CommunicatorImpl *commImp = static_cast<CommunicatorImpl *>(opInfo.comm_);
-        if (commImp == nullptr) {
-            HCCL_WARNING("[ProfilingHandler::ReportHcclOpInfo] commImp is nullptr!");
-            ranksize = 0;
-        } else {
-            ranksize = commImp->GetRankSize();
-        }
+        ranksize = commImp == nullptr ? 0 : commImp->GetRankSize();
         if (opInfo.op_.opType == OpType::ALLTOALLV) {
             u64 sendCount = 0;
             for (u64 i = 0; i < ranksize; i++) {
