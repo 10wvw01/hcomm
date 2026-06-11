@@ -79,7 +79,7 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
             }
             uint64_t localFlagOffset = 2 * targetRank * FLAG_SIZE;
             __gm__ int32_t *ctrlPostFlagGM = (__gm__ int32_t *)(GM_OUT_RDMA[rank_] + pingpongOffset + flagOffsetBase + ranksizeOffset + localFlagOffset);
-            WaitSignalGEValue(ctrlPostFlagGM, localCheckTensor, tag);
+            // WaitSignalGEValue(ctrlPostFlagGM, localCheckTensor, tag);
         }
     } else {
         __gm__ T *cclGMOutSelf = (__gm__ T *)(GM_OUT_RDMA[rank_] + ubDataBaseOffset);
