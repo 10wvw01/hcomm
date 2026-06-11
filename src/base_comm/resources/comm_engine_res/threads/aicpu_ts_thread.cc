@@ -529,7 +529,7 @@ HcclResult AicpuTsThread::SupplementNotify(u32 notifyNum, const std::string &not
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsThread::SetCheckExecStatusCallback(std::function<HcclResult(bool &)> callback)
+HcclResult AicpuTsThread::SetCheckExecStatusCallback(std::function<HcclResult(bool)> callback)
 {
     Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>(GetStreamLitePtr());
     CHK_PTR_NULL(streamLite);
