@@ -182,7 +182,8 @@ HcclResult SocketMgr::MakeSocketInUse(Hccl::Socket*& socket)
 
 HcclResult SocketMgr::GetSocket(const Hccl::SocketConfig &socketConfig, Hccl::Socket*& socket)
 {
-    HCCL_INFO("TESTMXY 1 GetSocket socket [%p]", socket);
+    HCCL_INFO("TESTMXY 1 GetSocket socket [%p] hostNic2DeviceNicMode_[%u]",
+        socket, socketConfig.hostNic2DeviceNicMode_);
     std::unique_lock<std::mutex> lock(mutex_);
     CHK_RET(Init());
     // 1. 先查找
