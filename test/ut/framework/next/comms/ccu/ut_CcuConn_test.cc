@@ -41,24 +41,29 @@ class CcuConnTest : public testing::Test {
 protected:    
     static void SetUpTestCase()
     {
+        GlobalMockObject::verify();
+        GlobalMockObject::reset();
         std::cout << "CcuConnTest tests set up." << std::endl;
     }
 
     static void TearDownTestCase()
     {
         GlobalMockObject::verify();
+        GlobalMockObject::reset();
         std::cout << "CcuConnTest tests tear down." << std::endl;
     }
 
     virtual void SetUp()
     {
         GlobalMockObject::verify();
+        GlobalMockObject::reset();
         std::cout << "A Test case in CcuConnTest SetUP" << std::endl;
     }
 
     virtual void TearDown()
     {
         GlobalMockObject::verify();
+        GlobalMockObject::reset();
         std::cout << "A Test case in CcuConnTest TearDown" << std::endl;
     }
 
@@ -121,6 +126,7 @@ TEST_F(CcuConnTest, Ut_GetStatus_When_CreateAndImportJettySuccess_Expect_Return_
     MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
     connection->Describe(testDfxMsg);
     GlobalMockObject::verify();
+    GlobalMockObject::reset();
 
     MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HcclResult::HCCL_E_NOT_SUPPORT)).then(returnValue(HcclResult::HCCL_E_INTERNAL));
     ret = connection->Describe(testDfxMsg);

@@ -24,7 +24,15 @@
 
 class CcuComponentTest : public BaseInit {
 public:
+    static void TearDownTestCase()
+    {
+        GlobalMockObject::verify();
+        GlobalMockObject::reset();
+    }
+
     void SetUp() override {
+        GlobalMockObject::verify();
+        GlobalMockObject::reset();
         BaseInit::SetUp();
         // 将enableEntryLog默认返回为true
         MOCKER(GetExternalInputHcclEnableEntryLog)
@@ -35,6 +43,7 @@ public:
     void TearDown() override {
         BaseInit::TearDown();
         GlobalMockObject::verify();
+        GlobalMockObject::reset();
     }
 protected:
 };

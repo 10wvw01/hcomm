@@ -22,22 +22,29 @@ class CcuMicroCodeTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
+        GlobalMockObject::verify();
+        GlobalMockObject::reset();
         std::cout << "CcuMicroCodeTest tests set up." << std::endl;
     }
 
     static void TearDownTestCase()
     {
+        GlobalMockObject::verify();
+        GlobalMockObject::reset();
         std::cout << "CcuMicroCodeTest tests tear down." << std::endl;
     }
 
     virtual void SetUp()
     {
+        GlobalMockObject::verify();
+        GlobalMockObject::reset();
         std::cout << "A Test case in CcuMicroCodeTest SetUP" << std::endl;
     }
 
     virtual void TearDown()
     {
         GlobalMockObject::verify();
+        GlobalMockObject::reset();
         std::cout << "A Test case in CcuMicroCodeTest TearDown" << std::endl;
     }
 };

@@ -13,11 +13,15 @@
 #include <fstream>
 
 #include "gtest/gtest.h"
+#include <mockcpp/mockcpp.hpp>
 #include "comm.h"
 #include "llt_hccl_stub_pub.h"
 
 GTEST_API_ int main(int argc, char **argv) {
     setTargetPort(27743, 31123);
     testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
+    const int ret = RUN_ALL_TESTS();
+    GlobalMockObject::verify();
+    GlobalMockObject::reset();
+    return ret;
 }
