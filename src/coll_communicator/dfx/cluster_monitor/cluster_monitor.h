@@ -162,6 +162,8 @@ public:
     std::string GetUID(const ClusterUIDType &uid) const;
     std::string FormatConnTag(HcommSocketRole role, std::pair<ClusterUIDType, ClusterUIDType> uidPair);
     HcclResult InsertClusterMonitorCxt(HcclComm comm, UIDContext remoteCtx, std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank);
+    HcclResult GetSocketDescFromRankInfo(HcclComm comm, uint32_t remoteRank,
+        uint32_t netLayer, const ClusterUIDType &remoteUID, SocketDesc &socketDesc);
     HcclResult GetSamePlaneRank(HcclComm comm, std::vector<UIDContext> singlePlaneCtx, std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank);
     HcclResult GetConnectRank(HcclComm comm, std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank, std::map<uint32_t,
         std::vector<UIDContext>> uidctxs, std::vector<uint32_t> &netLayersVector);
@@ -186,8 +188,14 @@ public:
 private:
     HcclResult GetRemEndpointDescs(HcclComm comm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs,
         std::vector<uint32_t> &netLayersVector);
+    HcclResult ProcessNetLayers(HcclComm comm, std::vector<uint32_t> &netLayersVector,
+        std::set<uint32_t> &rankIdsSet, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs);
     
+    HcclResult ProcessConnectRanks(const std::string &commId,
+        std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank);
     HcclResult CreateTransportHandle(ClusterMonitorSocketCtx &info);
+    HcclResult OnConnectionEstablished(const std::string &commId, const ClusterUIDType &rem, ClusterMonitorSocketCtx &needConnectRank);
+    HcclResult SendFrameFromBuffer(ClusterUIDType &dst, ClusterMonitorFrame &cmFrame);
 
     void CreateLinkWithRemotePonit(std::string group, ClusterUIDType rem, ClusterMonitorSocketCtx needConnectRank);
     
