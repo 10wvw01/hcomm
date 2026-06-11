@@ -175,8 +175,7 @@ HcclResult HccpUbCreateJetty(const CtxHandle ctxHandle, const HrtRaUbCreateJetty
        24-31代表芯片配置值b11:32s
     */
     attr.ub.errTimeout       = in.errTimeout;
-    // CTP默认优先级使用2, TP/UBG等模式后续QoS特性统一适配
-    attr.ub.priority          = 2;
+    attr.ub.priority          = static_cast<uint8_t>(in.qos & 0xFU);
     attr.ub.rnrRetry         = RNR_RETRY;
     attr.ub.flag.bs.shareJfr = 1;
     attr.ub.jettyId          = in.jettyId;
@@ -263,8 +262,7 @@ HcclResult HccpUbCreateJettyAsync(const CtxHandle ctxhandle, const HrtRaUbCreate
        24-31代表芯片配置值b11:64s
     */
     attr.ub.errTimeout       = in.errTimeout;
-    // CTP默认优先级使用2, TP/UBG等模式后续QoS特性统一适配
-    attr.ub.priority          = 2;
+    attr.ub.priority          = static_cast<uint8_t>(in.qos & 0xFU);
     attr.ub.rnrRetry         = RNR_RETRY;
     attr.ub.flag.bs.shareJfr = 1;
     attr.ub.jettyId          = in.jettyId;

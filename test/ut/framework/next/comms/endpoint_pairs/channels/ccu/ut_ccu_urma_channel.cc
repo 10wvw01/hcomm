@@ -30,7 +30,7 @@ class TestCcuConnection : public CcuConnection {
 public:
     TestCcuConnection(const CommAddr &locAddr, const CommAddr &rmtAddr,
         const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys)
-        : CcuConnection(locAddr, rmtAddr, channelInfo, ccuJettys) {}
+        : CcuConnection(locAddr, rmtAddr, channelInfo, ccuJettys, 4U) {}
     // Do not call Init(); use default base behavior for Clean()
 };
 

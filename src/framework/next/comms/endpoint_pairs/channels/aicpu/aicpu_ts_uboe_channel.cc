@@ -22,11 +22,20 @@
 #include "virtual_topo.h"
 #include "aicpu_res_package_helper.h"
 #include "tp_manager.h"
+#include "env_config/env_config.h"
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
 #include "user_remote_mem_getter.h"
 
 namespace hcomm {
+
+namespace {
+u8 ResolveUbChannelQos(const uint32_t qos)
+{
+    const uint32_t v = (qos > 7U) ? EnvConfig::UB_QOS_DEFAULT : (qos & 7U);
+    return static_cast<u8>(v);
+}
+} // namespace
 
 AicpuTsUboeChannel::AicpuTsUboeChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc)
     : endpointHandle_(endpointHandle),
@@ -119,8 +128,9 @@ HcclResult AicpuTsUboeChannel::BuildConnection()
     CHK_RET(hrtGetDevice(&deviceLogicId));
     Hccl::TpManager::GetInstance(deviceLogicId).Init();
 
+    const u8 ubQos = ResolveUbChannelQos(channelDesc_.qos);
     std::unique_ptr<Hccl::DevUbConnection> ubConn = std::make_unique<Hccl::DevUbUboeConnection>(rdmaHandle_, 
-        locAddr_, rmtAddr_, opMode, devUsed, Hccl::HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr);
+        locAddr_, rmtAddr_, opMode, devUsed, Hccl::HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr, ubQos);
     CHK_SMART_PTR_NULL(ubConn);
 
     commonRes_.connVec.clear();
