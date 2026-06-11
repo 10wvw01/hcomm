@@ -46,6 +46,9 @@ void ChannelLogger::PrintDescInfo(uint32_t idx, const HcclChannelDesc& channelDe
 
     // ROCE 协议特有属性
     PrintRoceAttributes(idx, channelDesc);
+
+    // UB_MEM 协议特有属性
+    PrintUbMemAttributes(idx, channelDesc);
 }
 
 void ChannelLogger::PrintDescTableHeader()
@@ -214,6 +217,34 @@ void ChannelLogger::FormatEndpointAddresses(
 {
     outLocalAddr = CommAddrLogger::ToString(channelDesc.localEndpoint.commAddr);
     outRemoteAddr = CommAddrLogger::ToString(channelDesc.remoteEndpoint.commAddr);
+}
+
+void ChannelLogger::PrintUbMemAttributes(uint32_t idx, const HcclChannelDesc& channelDesc)
+{
+    if (!IsUbMemProtocol(channelDesc)) {
+        return;
+    }
+    std::string ubMemAttrStr = FormatUbMemAttrDetail(channelDesc);
+    HCCL_INFO("[%s] channelDescs[%u] ubMemAttr: %s", __func__, idx, ubMemAttrStr.c_str());
+}
+
+bool ChannelLogger::IsUbMemProtocol(const HcclChannelDesc& channelDesc)
+{
+    return channelDesc.channelProtocol == COMM_PROTOCOL_UB_MEM;
+}
+
+std::string ChannelLogger::FormatUbMemAttrDetail(const HcclChannelDesc& channelDesc)
+{
+    if (!IsUbMemProtocol(channelDesc)) {
+        return std::string("");
+    }
+
+    char ubMemAttrStr[128] = {0};
+    snprintf_s(ubMemAttrStr, sizeof(ubMemAttrStr), sizeof(ubMemAttrStr) - 1,
+        "pathMode[%u]",
+        channelDesc.ubMemAttr.pathMode);
+
+    return std::string(ubMemAttrStr);
 }
 
 } // namespace logger

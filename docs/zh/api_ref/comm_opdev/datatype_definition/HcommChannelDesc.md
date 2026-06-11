@@ -35,6 +35,9 @@ typedef struct {
         struct {
             uint32_t sqDepth;         /* UB队列深度，0表示使用默认值 */
         } ubAttr;
+        struct {
+            uint8_t pathMode;
+        } ubMemAttr;
     };
 } HcommChannelDesc;
 ```

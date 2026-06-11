@@ -202,7 +202,6 @@ void AivUbMemTransport::BufferPack(Hccl::BinaryStream &binaryStream, std::vector
     HCCL_RUN_INFO("BufferPack vecSize=%u", vecSize);
 
     for (const auto& tag : tagVec) {
-        // 逐个字节传输
         for (uint32_t i = 0; i < HCCL_RES_TAG_MAX_LEN; i++) {
             binaryStream << static_cast<u8>(tag[i]);
         }
@@ -211,6 +210,10 @@ void AivUbMemTransport::BufferPack(Hccl::BinaryStream &binaryStream, std::vector
     for (uint32_t i = 0; i < vecSize; ++i) {
         std::unique_ptr<Hccl::Serializable> dto = bufferVec[i]->GetExchangeDto();
         HCCL_INFO("[%s] dto[%s]", __func__, dto->Describe().c_str());
+        auto *ipcDto = dynamic_cast<Hccl::ExchangeIpcBufferDto *>(dto.get());
+        if (ipcDto != nullptr && channelDesc_.remoteEndpoint.protocol == COMM_PROTOCOL_UB_MEM) {
+            ipcDto->pathMode = channelDesc_.ubMemAttr.pathMode;
+        }
         dto->Serialize(binaryStream);
     }
 }
