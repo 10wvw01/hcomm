@@ -171,7 +171,11 @@ HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const
         CHK_RET(aicpuComm->SendErrorMessageReportToHost(errMsgInfo));
 
         // 2) send mbox to tsfw
-        u32 notifyId = curTask->dfxOpInfo_->cpuWaitAicpuNotifyId_;
+        if (curTask->dfxOpInfo_ == nullptr) {
+            HCCL_ERROR("[%s]dfxOpInfo is nullptr. devId_[%u], streamId(sqId)[%u], taskId(sqeId)[%u].",
+                __func__, devId_, exceptionInfo.sqId, sqeId);
+        } else {
+            u32 notifyId = curTask->dfxOpInfo_->cpuWaitAicpuNotifyId_;
             CHK_RET(SendTaskExceptionByMBox(notifyId, 0, exceptionInfo));
             aicpuComm->SetErrorReported(true);
         }
@@ -204,7 +208,7 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
     errMsgInfo.rankSize = aicpuComm->GetTopoInfo().userRankSize;
     strcpy_s(errMsgInfo.algType, MAX_NAME_LEN, taskInfo.dfxOpInfo_ == nullptr ? "MESH" :
                                                                                 taskInfo.dfxOpInfo_->algType_.c_str());
-    errMsgInfo.opIndex = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->opIndex_ : 0;
+    errMsgInfo.opIndex = taskInfo.dfxOpInfo_ == nullptr ? 0 : taskInfo.dfxOpInfo_->opIndex_;
     errMsgInfo.opType = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->op_.opType : 0;
     errMsgInfo.count = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->op_.dataCount : 0;
     errMsgInfo.dataType = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->op_.dataType : 0;
@@ -233,10 +237,8 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
         errMsgInfo.reduceType = taskInfo.taskParam_.taskPara.Reduce.reduceOp;
     }
 
-    if (taskInfo.dfxOpInfo_ != nullptr) {
-        CHK_SAFETY_FUNC_RET(memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag),
-            taskInfo.dfxOpInfo_->algTag_.c_str(), taskInfo.dfxOpInfo_->algTag_.size()));
-    }
+    CHK_SAFETY_FUNC_RET(memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag),
+        taskInfo.dfxOpInfo_->algTag_.c_str(), taskInfo.dfxOpInfo_->algTag_.size()));
     CHK_SAFETY_FUNC_RET(memcpy_s(errMsgInfo.group, sizeof(errMsgInfo.group),
         aicpuComm->GetIdentifier().c_str(), aicpuComm->GetIdentifier().size()));
 

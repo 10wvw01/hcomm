@@ -426,14 +426,8 @@ void ProfilingHandler::GetCcuTaskInfo(const TaskInfo &taskInfo, const CcuProfili
         ccuTaskInfo.ranksize = taskInfo.dfxOpInfo_->rankSize_;
     } else {
         CommunicatorImpl *commImp = static_cast<CommunicatorImpl *>(taskInfo.dfxOpInfo_->comm_);
-        if (commImp == nullptr) {
-            HCCL_WARNING("[ProfilingHandler::GetCcuTaskInfo] commImp is nullptr!");
-            ccuTaskInfo.rankId        = 0; 
-            ccuTaskInfo.ranksize      = 0;
-        } else {
-            ccuTaskInfo.rankId        = commImp->GetIdIndex(); 
-            ccuTaskInfo.ranksize      = commImp->GetRankSize();
-        }
+        ccuTaskInfo.rankId = commImp == nullptr ? 0 : commImp->GetIdIndex(); 
+        ccuTaskInfo.ranksize = commImp == nullptr ? 0 : commImp->GetRankSize();
     }
 
     ccuTaskInfo.streamId      = taskInfo.streamId_;
@@ -466,14 +460,8 @@ void ProfilingHandler::GetCcuGroupInfo(const TaskInfo &taskInfo, const CcuProfil
         ccuGroupInfo.ranksize = taskInfo.dfxOpInfo_->rankSize_;
     } else {
         CommunicatorImpl *commImp = static_cast<CommunicatorImpl *>(taskInfo.dfxOpInfo_->comm_);
-        if (commImp == nullptr) {
-            HCCL_WARNING("[ProfilingHandler::GetCcuGroupInfo] commImp is nullptr!");
-            ccuGroupInfo.rankId        = 0; 
-            ccuGroupInfo.ranksize      = 0;
-        } else {
-            ccuGroupInfo.rankId        = commImp->GetIdIndex(); 
-            ccuGroupInfo.ranksize      = commImp->GetRankSize();
-        }
+        ccuGroupInfo.rankId = commImp == nullptr ? 0 : commImp->GetIdIndex(); 
+        ccuGroupInfo.ranksize = commImp == nullptr ? 0 : commImp->GetRankSize();
     }
     ccuGroupInfo.workFlowMode   = static_cast<u32>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
     ccuGroupInfo.streamId       = taskInfo.streamId_;
