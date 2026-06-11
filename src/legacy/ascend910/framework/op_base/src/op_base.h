@@ -113,6 +113,7 @@ extern "C" {
 HcclResult HcclCommInitClusterInfoMemConfig(const char *rankTableString, uint32_t rank,
                                             HcclCommConfig *config, HcclComm *comm);
 
+HcclResult HcclCommResumePostCallBack(HcclComm comm);
 #ifdef __cplusplus
 }
 #endif // __cplusplus
