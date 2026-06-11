@@ -14,7 +14,6 @@
 #include "rma_connection.h"
 #include "op_mode.h"
 #include "orion_adapter_hccp.h"
-#include "../../../framework/env_config/env_config.h"
 #include "tp_manager.h"
 #include "local_ub_rma_buffer.h"
 #include "stream.h"
@@ -28,7 +27,7 @@ public:
     DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                     const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
                     const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
-                    u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+                    u8 qos = static_cast<u8>(HCOMM_UB_QOS_DEFAULT));
     void          Connect() override;
     RmaConnStatus GetStatus() override;
     bool          Suspend() override;
@@ -112,7 +111,7 @@ private:
     u32          tokenValue{GetUbToken()};
     Eid          rmtEid{};
     Eid          locEid{};
-    u8           qos_{static_cast<u8>(UB_QOS_DEFAULT)};
+    u8           qos_{static_cast<u8>(HCOMM_UB_QOS_DEFAULT)};
 
     bool         devUsed_{false};
 
@@ -152,8 +151,6 @@ private:
     u32 ciVal{0};
 
     CqCreateInfo cqInfo_{0};
-
-    bool isdevUsed{false};
 
     bool CheckRequestResult();
     void ThrowAbnormalStatus(std::string funcName);
@@ -199,7 +196,7 @@ public:
     DevUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                       const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
                       const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
-                      u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+                      u8 qos = static_cast<u8>(HCOMM_UB_QOS_DEFAULT));
 };
 
 class DevUbCtpConnection : public DevUbConnection {
@@ -207,7 +204,7 @@ public:
     DevUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                        const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
                        const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
-                       u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+                       u8 qos = static_cast<u8>(HCOMM_UB_QOS_DEFAULT));
 };
 
 class DevUbUboeConnection : public DevUbConnection {
@@ -215,7 +212,7 @@ public:
     DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                         const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
                         const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
-                        u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+                        u8 qos = static_cast<u8>(HCOMM_UB_QOS_DEFAULT));
 };
 
 std::vector<DevUbConnection *> GetStarsPollUbConns(const std::vector<RmaConnection *> &rmaConns);

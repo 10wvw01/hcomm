@@ -48,7 +48,6 @@ DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &l
     else {
         jfcHandle = RdmaHandleManager::GetInstance().GetJfcHandle(rdmaHandle, cqInfo_, jfcMode);
     }
-    isdevUsed = devUsed;
 
     sqDepth = OPBASED_UB_SQ_DEPTH_MAX;
     if (opMode == OpMode::OFFLOAD && devUsed == false) {
@@ -232,7 +231,7 @@ void DevUbConnection::AdvanceUbConnAfterTpInfoReady()
         return;
     }
     GetTimeOut();
-    CreateJetty(isdevUsed);
+    CreateJetty(devUsed_);
     if (!CheckRequestResult()) {
         ubConnStatus = UbConnStatus::JETTY_CREATING;
         return;
