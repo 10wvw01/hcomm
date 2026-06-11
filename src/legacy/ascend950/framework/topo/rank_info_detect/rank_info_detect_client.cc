@@ -211,7 +211,7 @@ HcclResult RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTabl
     nlohmann::json parseJson{};
     std::ifstream file(filePath);
     if (file.good()) {
-        jsonParser.ParseFileToJson(filePath, parseJson);
+        TRY_CATCH_RETURN(jsonParser.ParseFileToJson(filePath, parseJson));
     } else {
         size_t bufSize;
         s32 result = TopoAddrInfoGetSize(devPhyId_, &bufSize); // 获取rankInfo大小，用于提前分配内存
@@ -223,7 +223,7 @@ HcclResult RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTabl
                   HCCL_ERROR("[RankInfoDetectClient::%s] Get rankinfo failed.", __func__), HCCL_E_PARA);
         std::string jsonString(buffer.data(), bufSize);
         // 将生成的info信息转换成json文件
-        parseJson = nlohmann::json::parse(jsonString);
+        TRY_CATCH_RETURN(parseJson = nlohmann::json::parse(jsonString));
     }
     CHK_RET(CheckRootInfoJson(parseJson));
 
@@ -387,7 +387,7 @@ HcclResult RankInfoDetectClient::VerifyRankTable()
     }
 
     // 校验rankTable内容
-    rankTable_.Check();
+    TRY_CATCH_RETURN(rankTable_.Check());
     // TLS开关一致性校验
     HcclResult ret = VerifyTlsConsistency();
     CHK_PRT_RET(ret != HCCL_SUCCESS,
@@ -502,7 +502,8 @@ HcclResult RankInfoDetectClient::TearDown()
     TRY_CATCH_RETURN(clientSocket_->Close());
 
     // deinit handle
-    HostSocketHandleManager::GetInstance().Destroy(devPhyId_, clientSocket_->GetLocalIp());
+    EXCEPTION_CATCH(HostSocketHandleManager::GetInstance().Destroy(devPhyId_, clientSocket_->GetLocalIp()),
+        HCCL_ERROR("[RankInfoDetectClient::%s] Destroy exception", __func__));
 
     // deinit ra in detach thread to avoid block main thread
     s32 deviceLogicId = HrtGetDevice();

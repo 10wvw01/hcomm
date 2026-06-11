@@ -83,7 +83,8 @@ HcclResult RankInfoDetect::GetHostSocketHandle(SocketHandle &socketHandle)
     HCCL_DEBUG("[RankInfoDetect::%s] server get host socket handle start.", __func__);
 
     // 获取socket句柄
-    SocketHandle hostSocketHandle = HostSocketHandleManager::GetInstance().Create(devPhyId_, hostIp_);
+    SocketHandle hostSocketHandle;
+    TRY_CATCH_RETURN(hostSocketHandle = HostSocketHandleManager::GetInstance().Create(devPhyId_, hostIp_));
 
     // 如果白名单使能则将ip添加到hostSocketHandle
     if (!EnvConfig::GetInstance().GetHostNicConfig().GetWhitelistDisable()) {
@@ -144,12 +145,13 @@ void RankInfoDetect::AddHostSocketWhitelist(SocketHandle &socketHandle, const st
     HCCL_INFO("[RankInfoDetect::%s] end, add wlistInfo size[%zu] success.", __func__, wlistInfo_.size());
 }
 
-std::shared_ptr<Socket> RankInfoDetect::ClientInit(const HcclRootHandleV2 &rootHandle)
+HcclResult RankInfoDetect::ClientInit(const HcclRootHandleV2 &rootHandle, std::shared_ptr<Socket> &socketHandle)
 {
     HCCL_INFO("[RankInfoDetect::%s] client init start devPhyId_[%u].", __func__, devPhyId_);
 
     // 获取socket句柄
-    SocketHandle hostSocketHandle = HostSocketHandleManager::GetInstance().Create(devPhyId_, hostIp_);
+    SocketHandle hostSocketHandle;
+    TRY_CATCH_RETURN(hostSocketHandle = HostSocketHandleManager::GetInstance().Create(devPhyId_, hostIp_));
 
     // 获取server端ip和port
     IpAddress serverIp   = IpAddress(std::string(rootHandle.ip));
@@ -161,7 +163,8 @@ std::shared_ptr<Socket> RankInfoDetect::ClientInit(const HcclRootHandleV2 &rootH
         hostSocketHandle, hostIp_, serverPort, serverIp, tag, SocketRole::CLIENT, NicType::HOST_NIC_TYPE);
 
     HCCL_INFO("[RankInfoDetect::%s] clientSocket[%s] init end.", __func__, clientSocket->Describe().c_str());
-    return clientSocket;
+    socketHandle = clientSocket;
+    return HCCL_SUCCESS;
 }
 
 HcclResult RankInfoDetect::SetupAgent(u32 rankSize, u32 rankId, const HcclRootHandleV2 &rootHandle)
@@ -185,7 +188,8 @@ HcclResult RankInfoDetect::SetupAgent(u32 rankSize, u32 rankId, const HcclRootHa
             SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15};
             portRange.push_back(defaultRange);
         }
-        SocketHandle hostSocketHandle = HostSocketHandleManager::GetInstance().Create(devPhyId_, hostIp_);
+        SocketHandle hostSocketHandle;
+        TRY_CATCH_RETURN(hostSocketHandle = HostSocketHandleManager::GetInstance().Create(devPhyId_, hostIp_));
         hostPortSocket_ = std::make_shared<Socket>(
             hostSocketHandle, hostIp_, HCCL_INVALID_PORT, hostIp_,
             "hostport_preempt", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
@@ -195,7 +199,8 @@ HcclResult RankInfoDetect::SetupAgent(u32 rankSize, u32 rankId, const HcclRootHa
     }
 
     // 创建clientSocket
-    std::shared_ptr<Socket> clientSocket = ClientInit(rootHandle);
+    std::shared_ptr<Socket> clientSocket;
+    CHK_RET(ClientInit(rootHandle, clientSocket));
 
     // 1. 创建RankInfoDetectClient对象
     rankInfoDetectClient = std::make_shared<RankInfoDetectClient>(devPhyId_, rankSize, rankId, clientSocket);
