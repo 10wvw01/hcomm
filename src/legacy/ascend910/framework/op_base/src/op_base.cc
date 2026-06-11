@@ -4957,6 +4957,21 @@ HcclResult HcclCommSuspend(HcclComm comm)
     return HCCL_SUCCESS;
 }
 
+std::unordered_map<std::string, pair<HcclCommStateCallback, void*>> g_resumeCallBack;
+static std::mutex g_callBackMtx; // 保护 g_resumeCallBack
+HcclResult HcclCommRegCommStateCallBack(const char *regName, HcclCommStateCallback cb, void *args)
+{
+    CHK_PTR_NULL(regName);
+    CHK_PTR_NULL(cb);
+    CHK_PTR_NULL(args);
+    {
+        std::lock_guard<std::mutex> lock(g_callBackMtx);
+        g_resumeCallBack[regName] = std::make_pair(cb, args);
+    }
+    HCCL_RUN_INFO("[%s]Register commStateCallBack success, regName[%s], args[%p].", __func__, regName, args);
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclCommResume(HcclComm comm)
 {
     // 入参校验
@@ -4967,6 +4982,15 @@ HcclResult HcclCommResume(HcclComm comm)
         HcclComm commV2 = hcclComm->GetCommunicatorV2();
         CHK_PTR_NULL(commV2);
         CHK_RET(HcclCommResumeV2(commV2));
+
+        {
+            std::lock_guard<std::mutex> lock(g_callBackMtx);
+            for(const auto& [regName, cbPair] : g_resumeCallBack) {
+                HcclCommStateCallback cb = cbPair.first;
+                void* args = cbPair.second;
+                cb(comm, HcclCommStateOp::HCCL_COMM_STATE_RESUME_POST, args);
+            }
+        }
 
         CHK_RET(hcclComm->Resume());
 
