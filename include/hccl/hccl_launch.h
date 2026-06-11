@@ -14,10 +14,18 @@
 #include <stdint.h>
 #include <hccl/hccl_types.h>
 #include <acl/acl_rt.h>
+#include "hcomm_res_defs.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+#define MAX_ARG_SIZE 8192U
+typedef struct P2pParamDef
+{
+    ThreadHandle sendRecvStream;
+    uint8_t opParams[MAX_ARG_SIZE];
+}P2pParam;
 
 /**
  * @brief Launch AICPU kernel for P2P task
