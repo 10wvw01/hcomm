@@ -120,34 +120,24 @@ HcclResult AicpuTsRoceRegedMemMgr::RegisterMemory(HcommMem mem, const char *memT
 
     hccl::RmaMemType memType = static_cast<hccl::RmaMemType>(mem.type);
     hccl::BufferKey<uintptr_t, u64> tempKey(reinterpret_cast<uintptr_t>(mem.addr), static_cast<u64>(mem.size));
-    auto findPair = localRdmaRmaBufferMgr_->Find(tempKey);
 
-    std::shared_ptr<hccl::LocalRdmaRmaBuffer> localRdmaRmaBuffer;
+    EXCEPTION_CATCH((localRdmaRmaBuffer = std::make_shared<hccl::LocalRdmaRmaBuffer>(
+        netDevCtx, mem.addr, static_cast<u64>(mem.size), memType)),
+        return HCCL_E_PTR);
 
-    if (findPair.first) {
-        auto parentBuffer = findPair.second;
-        EXCEPTION_CATCH((localRdmaRmaBuffer = std::make_shared<hccl::LocalRdmaRmaBuffer>(
-            netDevCtx, mem.addr, static_cast<u64>(mem.size), memType, *parentBuffer)),
-            return HCCL_E_PTR);
-        CHK_RET(AddBuffer(localRdmaRmaBufferMgr_, parentBuffer));
-        HCCL_INFO("[AicpuTsRoceRegedMemMgr][RegisterMemory] alias created, key {%p, %llu}", mem.addr, mem.size);
-    } else {
-        EXCEPTION_CATCH((localRdmaRmaBuffer = std::make_shared<hccl::LocalRdmaRmaBuffer>(
-            netDevCtx, mem.addr, static_cast<u64>(mem.size), memType)),
-            return HCCL_E_PTR);
-
-        HcclResult ret = localRdmaRmaBuffer->Init();
-        if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[AicpuTsRoceRegedMemMgr][RegisterMemory] Init failed, ret[%d]", ret);
-            return ret;
-        }
-
-        CHK_RET(AddBuffer(localRdmaRmaBufferMgr_, localRdmaRmaBuffer));
-        HCCL_INFO("[AicpuTsRoceRegedMemMgr][RegisterMemory] success, key {%p, %llu}", mem.addr, mem.size);
+    HcclResult ret = localRdmaRmaBuffer->Init();
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuTsRoceRegedMemMgr][RegisterMemory] Init failed, ret[%d]", ret);
+        return ret;
     }
 
-    *memHandle = static_cast<void *>(localRdmaRmaBuffer.get());
-    TrackRegisteredBuffer(localRdmaRmaBuffer);
+    auto resultPair = localRdmaRmaBufferMgr_->Add(tempKey, localRdmaRmaBuffer);
+    HCCL_INFO("[AicpuTsRoceRegedMemMgr][RegisterMemory] success, key {%p, %llu}", mem.addr, mem.size);
+
+    std::shared_ptr<hccl::LocalRdmaRmaBuffer> &localBuffer = resultPair.first->second.buffer;
+    CHK_SMART_PTR_NULL(localBuffer); 
+    *memHandle = static_cast<void *>(localBuffer.get());
+    TrackRegisteredBuffer(localBuffer);
     return HCCL_SUCCESS;
 }
 
