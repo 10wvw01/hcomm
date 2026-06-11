@@ -160,6 +160,8 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_WithNetDev_MockLocalRdmaIni
 
     void *h2 = nullptr;
     EXPECT_EQ(mgr.RegisterMemory(mem, "t", &h2), HCCL_SUCCESS);
+    ASSERT_NE(h2, nullptr);
+    EXPECT_EQ(h2, h1);
 }
 
 TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_LocalRdmaInitFails_Returns_Error)
@@ -181,7 +183,7 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_LocalRdmaInitFails_Ret
     EXPECT_EQ(handle, nullptr);
 }
 
-TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_AliasRegistered_Expect_UnregisterChildFirstSuccess)
+TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_ChildRangeRegistered_Expect_ReturnError)
 {
     MOCKER_CPP(&hccl::LocalRdmaRmaBuffer::Init).stubs().will(returnValue(HCCL_SUCCESS));
 
@@ -200,13 +202,12 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_AliasRegistered_Expect
     ASSERT_EQ(mgr.RegisterMemory(mem, "parent", &parentHandle), HCCL_SUCCESS);
     ASSERT_NE(parentHandle, nullptr);
 
+    HcommMem childMem{};
+    childMem.addr = reinterpret_cast<void *>(0xB400ULL);
+    childMem.size = 1024U;
+    childMem.type = COMM_MEM_TYPE_DEVICE;
     void *childHandle = nullptr;
-    ASSERT_EQ(mgr.RegisterMemory(mem, "child", &childHandle), HCCL_SUCCESS);
-    ASSERT_NE(childHandle, nullptr);
-    EXPECT_NE(childHandle, parentHandle);
-    auto *childBuffer = static_cast<hccl::LocalRdmaRmaBuffer *>(childHandle);
-    EXPECT_TRUE(childBuffer->IsAlias());
-
-    EXPECT_EQ(mgr.UnregisterMemory(childHandle), HCCL_SUCCESS);
+    EXPECT_EQ(mgr.RegisterMemory(childMem, "child", &childHandle), HCCL_E_INTERNAL);
+    EXPECT_EQ(childHandle, nullptr);
     EXPECT_EQ(mgr.UnregisterMemory(parentHandle), HCCL_SUCCESS);
 }
