@@ -10,15 +10,20 @@
 
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
+#include <map>
+#include <memory>
+#include <mutex>
 #include <securec.h>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
-#include "hccl_network.h"
-#include "local_rdma_rma_buffer.h"
-
 #define private public
+#define protected public
+#include "hccl_network.h"
+#include "local_rdma_rma_buffer_impl.h"
 #include "aicpu_ts_roce_mem.h"
+#undef protected
 #undef private
 
 using namespace hcomm;
@@ -181,7 +186,7 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_LocalRdmaInitFails_Ret
     EXPECT_EQ(handle, nullptr);
 }
 
-TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_AliasRegistered_Expect_UnregisterChildFirstSuccess)
+TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_SubrangeRegistered_Expect_AliasWithOffsetDevAddr)
 {
     MOCKER_CPP(&hccl::LocalRdmaRmaBuffer::Init).stubs().will(returnValue(HCCL_SUCCESS));
 
@@ -199,13 +204,23 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_AliasRegistered_Expect
     void *parentHandle = nullptr;
     ASSERT_EQ(mgr.RegisterMemory(mem, "parent", &parentHandle), HCCL_SUCCESS);
     ASSERT_NE(parentHandle, nullptr);
+    auto *parentBuffer = static_cast<hccl::LocalRdmaRmaBuffer *>(parentHandle);
+    parentBuffer->devAddr = reinterpret_cast<void *>(0xC000ULL);
+    parentBuffer->pimpl_->devAddr = parentBuffer->devAddr;
+    parentBuffer->pimpl_->mrHandle = reinterpret_cast<MrHandle>(0x1234ULL);
+    parentBuffer->pimpl_->lkey = 0x55U;
+    parentBuffer->pimpl_->initialized_ = true;
 
+    mem.addr = reinterpret_cast<void *>(0xB800ULL);
+    mem.size = 1024U;
     void *childHandle = nullptr;
     ASSERT_EQ(mgr.RegisterMemory(mem, "child", &childHandle), HCCL_SUCCESS);
     ASSERT_NE(childHandle, nullptr);
     EXPECT_NE(childHandle, parentHandle);
     auto *childBuffer = static_cast<hccl::LocalRdmaRmaBuffer *>(childHandle);
     EXPECT_TRUE(childBuffer->IsAlias());
+    EXPECT_EQ(childBuffer->GetKey(), parentBuffer->GetKey());
+    EXPECT_EQ(reinterpret_cast<uintptr_t>(childBuffer->GetDevAddr()), 0xC800ULL);
 
     EXPECT_EQ(mgr.UnregisterMemory(childHandle), HCCL_SUCCESS);
     EXPECT_EQ(mgr.UnregisterMemory(parentHandle), HCCL_SUCCESS);

@@ -86,24 +86,6 @@ void AicpuTsRoceRegedMemMgr::TrackRegisteredBuffer(const std::shared_ptr<hccl::L
     hcclBufRecords_.push_back(rec);
 }
 
-HcclResult AicpuTsRoceRegedMemMgr::GetOrCreateLocalRdmaRmaBuffer(hccl::NetDevContext *netDevCtx, HcommMem mem,
-    hccl::BufferKey<uintptr_t, u64> tempKey, std::shared_ptr<hccl::LocalRdmaRmaBuffer> &localRdmaRmaBuffer)
-{
-    hccl::RmaMemType memType = static_cast<hccl::RmaMemType>(mem.type);
-    auto findPair = localRdmaRmaBufferMgr_->Find(tempKey);
-    if (findPair.first) {
-        localRdmaRmaBuffer = findPair.second;
-        HCCL_INFO("[AicpuTsRoceRegedMemMgr][RegisterMemory] Find hit, reuse buffer mgr entry key {%p, %llu}",
-            mem.addr, mem.size);
-        return HCCL_SUCCESS;
-    }
-    HCCL_INFO("[AicpuTsRoceRegedMemMgr][RegisterMemory] Find miss, construct LocalRdmaRmaBuffer key {%p, %llu} type[%u]",
-        mem.addr, mem.size, static_cast<unsigned int>(mem.type));
-    EXCEPTION_CATCH((localRdmaRmaBuffer = std::make_shared<hccl::LocalRdmaRmaBuffer>(netDevCtx, mem.addr,
-        static_cast<u64>(mem.size), memType)), return HCCL_E_PTR);
-    return HCCL_SUCCESS;
-}
-
 HcclResult AicpuTsRoceRegedMemMgr::RegisterMemory(HcommMem mem, const char *memTag, void **memHandle)
 {
     (void)memTag;
@@ -112,6 +94,7 @@ HcclResult AicpuTsRoceRegedMemMgr::RegisterMemory(HcommMem mem, const char *memT
     CHK_PTR_NULL(memHandle);
     CHK_PTR_NULL(localRdmaRmaBufferMgr_);
 
+    hccl::BufferKey<uintptr_t, u64> tempKey(reinterpret_cast<uintptr_t>(mem.addr), static_cast<u64>(mem.size));
     auto *netDevCtx = static_cast<hccl::NetDevContext *>(netDev_);
 
     std::shared_ptr<LocalBufferMgrCtx> ctx = GetOrCreateLocalBufferMgr(netDevCtx->GetPhyId());
@@ -119,35 +102,63 @@ HcclResult AicpuTsRoceRegedMemMgr::RegisterMemory(HcommMem mem, const char *memT
     std::lock_guard<std::mutex> phyLocalLock(*ctx->mu);
 
     hccl::RmaMemType memType = static_cast<hccl::RmaMemType>(mem.type);
-    hccl::BufferKey<uintptr_t, u64> tempKey(reinterpret_cast<uintptr_t>(mem.addr), static_cast<u64>(mem.size));
     auto findPair = localRdmaRmaBufferMgr_->Find(tempKey);
-
-    std::shared_ptr<hccl::LocalRdmaRmaBuffer> localRdmaRmaBuffer;
-
     if (findPair.first) {
-        auto parentBuffer = findPair.second;
-        EXCEPTION_CATCH((localRdmaRmaBuffer = std::make_shared<hccl::LocalRdmaRmaBuffer>(
+        std::shared_ptr<hccl::LocalRdmaRmaBuffer> parentBuffer = findPair.second;
+        CHK_SMART_PTR_NULL(parentBuffer);
+        const bool exactMatch = parentBuffer->GetAddr() == mem.addr &&
+            parentBuffer->GetSize() == static_cast<u64>(mem.size);
+        if (exactMatch) {
+            auto resultPair = localRdmaRmaBufferMgr_->Add(tempKey, parentBuffer);
+            if (resultPair.first == localRdmaRmaBufferMgr_->End()) {
+                HCCL_ERROR("[AicpuTsRoceRegedMemMgr][RegisterMemory] memory overlaps with registered memory");
+                return HCCL_E_INTERNAL;
+            }
+            std::shared_ptr<hccl::LocalRdmaRmaBuffer> &localBuffer = resultPair.first->second.buffer;
+            CHK_SMART_PTR_NULL(localBuffer);
+            *memHandle = static_cast<void *>(localBuffer.get());
+            TrackRegisteredBuffer(localBuffer);
+            HCCL_INFO("[AicpuTsRoceRegedMemMgr][RegisterMemory] already registered, ref++, key {%p, %llu}",
+                mem.addr, mem.size);
+            return HCCL_SUCCESS;
+        }
+
+        std::shared_ptr<hccl::LocalRdmaRmaBuffer> aliasBuffer;
+        EXCEPTION_CATCH((aliasBuffer = std::make_shared<hccl::LocalRdmaRmaBuffer>(
             netDevCtx, mem.addr, static_cast<u64>(mem.size), memType, *parentBuffer)),
             return HCCL_E_PTR);
         CHK_RET(AddBuffer(localRdmaRmaBufferMgr_, parentBuffer));
-        HCCL_INFO("[AicpuTsRoceRegedMemMgr][RegisterMemory] alias created, key {%p, %llu}", mem.addr, mem.size);
-    } else {
-        EXCEPTION_CATCH((localRdmaRmaBuffer = std::make_shared<hccl::LocalRdmaRmaBuffer>(
-            netDevCtx, mem.addr, static_cast<u64>(mem.size), memType)),
-            return HCCL_E_PTR);
+        *memHandle = static_cast<void *>(aliasBuffer.get());
+        TrackRegisteredBuffer(aliasBuffer);
+        HCCL_INFO("[AicpuTsRoceRegedMemMgr][RegisterMemory] alias registered, key {%p, %llu}, parent key {%p, %llu}",
+            mem.addr, mem.size, parentBuffer->GetAddr(), static_cast<unsigned long long>(parentBuffer->GetSize()));
+        return HCCL_SUCCESS;
+    }
 
-        HcclResult ret = localRdmaRmaBuffer->Init();
+    std::shared_ptr<hccl::LocalRdmaRmaBuffer> localRdmaRmaBuffer;
+    EXCEPTION_CATCH((localRdmaRmaBuffer = std::make_shared<hccl::LocalRdmaRmaBuffer>(
+        netDevCtx, mem.addr, static_cast<u64>(mem.size), memType)), return HCCL_E_PTR);
+    auto resultPair = localRdmaRmaBufferMgr_->Add(tempKey, localRdmaRmaBuffer);
+    if (resultPair.first == localRdmaRmaBufferMgr_->End()) {
+        HCCL_ERROR("[AicpuTsRoceRegedMemMgr][RegisterMemory] memory overlaps with registered memory");
+        return HCCL_E_INTERNAL;
+    }
+
+    std::shared_ptr<hccl::LocalRdmaRmaBuffer> &localBuffer = resultPair.first->second.buffer;
+    CHK_SMART_PTR_NULL(localBuffer);
+    *memHandle = static_cast<void *>(localBuffer.get());
+
+    if (resultPair.second) {
+        HcclResult ret = localBuffer->Init();
         if (ret != HCCL_SUCCESS) {
+            (void)localRdmaRmaBufferMgr_->Del(tempKey);
             HCCL_ERROR("[AicpuTsRoceRegedMemMgr][RegisterMemory] Init failed, ret[%d]", ret);
             return ret;
         }
-
-        CHK_RET(AddBuffer(localRdmaRmaBufferMgr_, localRdmaRmaBuffer));
         HCCL_INFO("[AicpuTsRoceRegedMemMgr][RegisterMemory] success, key {%p, %llu}", mem.addr, mem.size);
     }
 
-    *memHandle = static_cast<void *>(localRdmaRmaBuffer.get());
-    TrackRegisteredBuffer(localRdmaRmaBuffer);
+    TrackRegisteredBuffer(localBuffer);
     return HCCL_SUCCESS;
 }
 
@@ -164,24 +175,19 @@ HcclResult AicpuTsRoceRegedMemMgr::UnregisterMemory(void *memHandle)
     std::lock_guard<std::mutex> phyLocalLock(*ctx->mu);
 
     auto *buffer = static_cast<hccl::LocalRdmaRmaBuffer *>(memHandle);
-
-    // IsAlias() 直接区分父子buffer：
-    //   - 父buffer (IsAlias()=false): 自己的key在tree中 → Del(ownKey)
-    //   - 子buffer (IsAlias()=true):  自己的key不在tree中 → 通过GetKey找父key做Del
     hccl::BufferKey<uintptr_t, u64> ownKey(reinterpret_cast<uintptr_t>(buffer->GetAddr()), buffer->GetSize());
-    hccl::LocalRdmaRmaBuffer* refBuffer = buffer;
+    hccl::LocalRdmaRmaBuffer *refBuffer = buffer;
     if (buffer->IsAlias()) {
         refBuffer = ResolveAliasParent(localRdmaRmaBufferMgr_, ownKey, buffer, allRegisteredBuffers_,
-            [](auto* b) { return b->GetKey(); },
-            [](auto a, auto b) { return a == b; });
+            [](auto *b) { return b->GetKey(); },
+            [](auto lhs, auto rhs) { return lhs == rhs; });
         if (refBuffer == nullptr) {
             HCCL_ERROR("[AicpuTsRoceRegedMemMgr][UnregisterMemory] alias parent not found");
             return HCCL_E_NOT_FOUND;
         }
     }
 
-    hccl::BufferKey<uintptr_t, u64> tempKey(
-        reinterpret_cast<uintptr_t>(refBuffer->GetAddr()), refBuffer->GetSize());
+    hccl::BufferKey<uintptr_t, u64> tempKey(reinterpret_cast<uintptr_t>(refBuffer->GetAddr()), refBuffer->GetSize());
 
     bool delOk = false;
     EXCEPTION_CATCH(delOk = localRdmaRmaBufferMgr_->Del(tempKey), return HCCL_E_NOT_FOUND);

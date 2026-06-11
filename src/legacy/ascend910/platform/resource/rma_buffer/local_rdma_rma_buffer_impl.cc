@@ -9,6 +9,8 @@
  */
 
 #include "local_rdma_rma_buffer_impl.h"
+#include <limits>
+#include <stdexcept>
 #include "private_types.h"
 #include "adapter_hccp.h"
 #include "adapter_rts.h"
@@ -28,9 +30,49 @@ LocalRdmaRmaBufferImpl::LocalRdmaRmaBufferImpl(const HcclNetDevCtx netDevCtx, vo
     : RmaBuffer(netDevCtx, addr, size, memType, RmaType::RDMA_RMA, true),
       deviceLogicId(parent.deviceLogicId), rdmaHandle(parent.rdmaHandle),
       mrHandle(parent.mrHandle), lkey(parent.lkey), devAddrID(parent.devAddrID),
-      initialized_(true)
+      initialized_(parent.initialized_)
 {
-    HCCL_INFO("[LocalRdmaRmaBufferImpl] alias constructor, lkey[%u] mrHandle[%p]", lkey, mrHandle);
+    if (parent.netDevCtx != netDevCtx || parent.memType != memType) {
+        HCCL_ERROR("[LocalRdmaRmaBufferImpl] alias parent context or mem type mismatch.");
+        throw std::invalid_argument("LocalRdmaRmaBufferImpl alias parent mismatch");
+    }
+    if (!parent.initialized_ || parent.devAddr == nullptr || parent.mrHandle == nullptr) {
+        HCCL_ERROR("[LocalRdmaRmaBufferImpl] alias parent is not initialized, devAddr[%p], mrHandle[%p].",
+            parent.devAddr, parent.mrHandle);
+        throw std::logic_error("LocalRdmaRmaBufferImpl alias parent is not initialized");
+    }
+    if (addr == nullptr || size == 0 || parent.addr == nullptr || parent.size == 0) {
+        HCCL_ERROR("[LocalRdmaRmaBufferImpl] alias addr/size invalid, addr[%p], size[%llu], parent addr[%p], "
+            "parent size[%llu].", addr, static_cast<unsigned long long>(size), parent.addr,
+            static_cast<unsigned long long>(parent.size));
+        throw std::invalid_argument("LocalRdmaRmaBufferImpl alias invalid range");
+    }
+
+    const uintptr_t childAddr = reinterpret_cast<uintptr_t>(addr);
+    const uintptr_t parentAddr = reinterpret_cast<uintptr_t>(parent.addr);
+    if (childAddr < parentAddr) {
+        HCCL_ERROR("[LocalRdmaRmaBufferImpl] alias child addr[%p] is before parent addr[%p].", addr, parent.addr);
+        throw std::invalid_argument("LocalRdmaRmaBufferImpl alias child before parent");
+    }
+    const uintptr_t offset = childAddr - parentAddr;
+    const u64 childOffset = static_cast<u64>(offset);
+    if (childOffset > parent.size || size > parent.size - childOffset) {
+        HCCL_ERROR("[LocalRdmaRmaBufferImpl] alias child range addr[%p], size[%llu] exceeds parent addr[%p], "
+            "size[%llu].", addr, static_cast<unsigned long long>(size), parent.addr,
+            static_cast<unsigned long long>(parent.size));
+        throw std::invalid_argument("LocalRdmaRmaBufferImpl alias child exceeds parent");
+    }
+
+    const uintptr_t parentDevAddr = reinterpret_cast<uintptr_t>(parent.devAddr);
+    if (offset > std::numeric_limits<uintptr_t>::max() - parentDevAddr) {
+        HCCL_ERROR("[LocalRdmaRmaBufferImpl] alias devAddr overflow, parent devAddr[%p], offset[%llu].",
+            parent.devAddr, static_cast<unsigned long long>(offset));
+        throw std::invalid_argument("LocalRdmaRmaBufferImpl alias devAddr overflow");
+    }
+    devAddr = reinterpret_cast<void *>(parentDevAddr + offset);
+    HCCL_INFO("[LocalRdmaRmaBufferImpl] alias constructor, lkey[%u] mrHandle[%p], addr[%p], size[%llu], "
+        "devAddr[%p], parent addr[%p], parent devAddr[%p].", lkey, mrHandle, addr,
+        static_cast<unsigned long long>(size), devAddr, parent.addr, parent.devAddr);
 }
 
 LocalRdmaRmaBufferImpl::~LocalRdmaRmaBufferImpl()
