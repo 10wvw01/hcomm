@@ -110,6 +110,8 @@ HcclResult HcclCommTaskExceptionLite::PrintAllCommTaskException()
     for (auto &commInfo : aicpuCommInfo) {
         CollCommAicpu *aicpuComm = commInfo.second->GetCollCommAicpu();
         HcclResult pRet = PrintCommTaskException(aicpuComm);
+        CHK_PRT_CONT(pRet != HCCL_SUCCESS, HCCL_ERROR("PrintCommTaskException fail, comm[%s]",
+            aicpuComm->GetIdentifier().c_str()));
         ret = (pRet != HCCL_SUCCESS) ? pRet : ret;
     }
     HCCL_RUN_INFO("[TaskException][AICPU]%s end, ret[%d]", __func__, ret);
@@ -127,7 +129,9 @@ HcclResult HcclCommTaskExceptionLite::PrintCommTaskException(CollCommAicpu *aicp
     threadRwlock.readLock();
     const std::vector<std::shared_ptr<hccl::Thread>> threads = aicpuComm->GetAllThread();
     for (auto thread : threads) {
+        CHK_SMART_PTR_NULL(thread);
         Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>(thread->GetStreamLitePtr());
+        CHK_PTR_NULL(streamLite);
         u32 sqHead = 0U;
         u32 sqTail = 0U;
         HcclResult ret = QuerySqStatus(devId_, streamLite->GetSqId(), sqHead, sqTail);
@@ -142,6 +146,8 @@ HcclResult HcclCommTaskExceptionLite::PrintCommTaskException(CollCommAicpu *aicp
         streamLite->GetRtsq()->GetStreamIdAndTaskIdBySqIdx(sqHead, streamId, taskId);
         const u32 sqeId = GetSqeId(taskId, streamId);
         HcclResult pRet = PrintTaskExceptionBySqeId(aicpuComm, streamLite->GetSqId(), sqeId);
+        CHK_PRT_CONT(pRet != HCCL_SUCCESS, HCCL_ERROR("PrintTaskExceptionBySqeId fail, comm[%s], sqId[%u], sqeId[%u]",
+            aicpuComm->GetIdentifier().c_str(), streamLite->GetSqId(), sqeId));
         ret = (pRet != HCCL_SUCCESS) ? pRet : ret;
     }
     threadRwlock.readUnlock();
