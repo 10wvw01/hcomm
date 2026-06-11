@@ -19,7 +19,7 @@
 #include "hccp_tlv.h"
 #include <mutex>
 #include "hccp_async_ctx.h"
-#include "../../framework/env_config/env_config.h"
+#include "hcomm_res_defs.h"
 
 namespace Hccl {
 using namespace std;
@@ -35,7 +35,7 @@ constexpr u32 SOCKET_CONNECTING      = 3;
 
 constexpr u32 UB_WQE_SIZE_64  = 64;
 constexpr u32 UB_WQE_SIZE_128 = 128;
-constexpr u32 kRaUbGetTpInfoParamDefaultQos = UB_QOS_DEFAULT;
+constexpr u32 kRaUbGetTpInfoParamDefaultQos = HCOMM_UB_QOS_DEFAULT;
 constexpr uint32_t TP_HANDLE_REQUEST_NUM = 8U;
 
 // QP CQ default attr

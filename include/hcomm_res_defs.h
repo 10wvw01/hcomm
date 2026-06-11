@@ -26,6 +26,8 @@ static const uint32_t HCOMM_CHANNEL_MAGIC_WORD = 0x0fcf0f0fU;
 static const uint32_t HCOMM_CHANNEL_VERSION_ONE = 1U;
 /** ABI v2：在 union 之后增加与协议解耦的通信域 qos（uint32_t）等布局变更 */
 static const uint32_t HCOMM_CHANNEL_VERSION = 2u;
+/** UB 通信域默认 QoS（0–7），legacy / framework / platform 共用 */
+static const uint32_t HCOMM_UB_QOS_DEFAULT = 4U;
 
 typedef int32_t HcommResult;
 
