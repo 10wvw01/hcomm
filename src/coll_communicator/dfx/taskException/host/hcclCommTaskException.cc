@@ -224,8 +224,10 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
         HCCL_ERROR("[%s]FindTaskInfo fail, curTask[%p], ret[%d], deviceid[%u], streamid[%u], taskid[%u].",
             __func__, curTask.get(), ret, exceptionInfo->deviceid, exceptionInfo->streamid, exceptionInfo->taskid),);
 
-    if (curTask->dfxOpInfo_ == nullptr) {
-        HCCL_ERROR("[%s]fail, dfxOpInfo is nullptr", __func__);
+    if (curTask->dfxOpInfo_ == nullptr || curTask->dfxOpInfo_->comm_ == nullptr) {
+        HCCL_WARNING("[%s]dfxOpInfo or comm_ is nullptr. devId[%u], streamId[%u], taskId[%u].",
+            __func__, exceptionInfo->deviceid, exceptionInfo->streamid, exceptionInfo->taskid);
+        Hccl::TaskExceptionHandler::Process(exceptionInfo);
         return;
     }
 
@@ -245,11 +247,6 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
 
 std::string TaskExceptionHost::GetGroupRankInfo(const Hccl::TaskInfo& taskInfo)
 {
-    if (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->comm_ == nullptr) {
-        HCCL_ERROR("[TaskInfo][%s]TaskInfo communicator is nullptr.", __func__);
-        return "";
-    }
-
     hccl::CollComm *communicator = static_cast<hccl::CollComm*>(taskInfo.dfxOpInfo_->comm_);
     return Hccl::StringFormat("group:[%s], rankSize[%u], rankId[%d]",
         communicator->GetCommId().c_str(), communicator->GetRankSize(), communicator->GetMyRankId());
@@ -258,7 +255,7 @@ std::string TaskExceptionHost::GetGroupRankInfo(const Hccl::TaskInfo& taskInfo)
 void TaskExceptionHost::GetAicpuCqeErrRemoteLocalIdByRankId(hccl::CollComm* collComm, uint32_t rankid, u32 &remoteLocalId)
 {
     if (collComm == nullptr || rankid == INVALID_VALUE_RANKID) {
-        HCCL_ERROR("[GetAicpuCqeErrRemoteLocalIdByRankId]collComm is nullptr or rankId is invalid, rankId[%u]", rankid);
+        HCCL_WARNING("[GetAicpuCqeErrRemoteLocalIdByRankId]collComm is nullptr or rankId is invalid, rankId[%u]", rankid);
         remoteLocalId = INVALID_VALUE_RANKID;
         return;
     }
@@ -285,7 +282,7 @@ void TaskExceptionHost::GetAicpuCqeErrRemoteLocalIdByRankId(hccl::CollComm* coll
 void TaskExceptionHost::GetAicpuCqeErrNetInstanceByRankId(hccl::CollComm* collComm, uint32_t rankid, std::string &netInstanceId)
 {
     if (collComm == nullptr || rankid == INVALID_VALUE_RANKID) {
-        HCCL_ERROR("[GetAicpuCqeErrNetInstanceByRankId]collComm is nullptr or rankId is invalid, rankId[%u]", rankid);
+        HCCL_WARNING("[GetAicpuCqeErrNetInstanceByRankId]collComm is nullptr or rankId is invalid, rankId[%u]", rankid);
         netInstanceId = "";
         return;
     }
