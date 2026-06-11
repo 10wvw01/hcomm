@@ -58,6 +58,8 @@ public:
     void                         SetProL1On(bool val);
     inline bool                  GetProfL0State() const { return enableHcclL0_; }
     inline bool                  GetProfL1State() const { return enableHcclL1_; }
+    void                         SetIsOpbase(bool val) { isOpbase_ = val; };
+    inline bool                  GetIsOpbase() const { return isOpbase_; };
 
 private:
     explicit ProfilingHandlerLite();
@@ -75,6 +77,7 @@ private:
     static ProfilingHandlerLite instance_;
     bool                        enableHcclL0_{false};
     bool                        enableHcclL1_{false};
+    bool                        isOpbase_{false};
 };
 } // namespace Hccl
 
