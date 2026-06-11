@@ -273,7 +273,7 @@ STATIC int RaHdcAsyncSessionConnect(struct RaInitConfig *cfg)
     int ret;
 
     asyncData.txData.phyId = cfg->phyId;
-    asyncData.txData.queueSize = 1;
+    asyncData.txData.queueSize = 8;
     asyncData.txData.threadNum = RA_POOL_THREAD_NUM;
     ret = RaHdcProcessMsg(RA_RS_ASYNC_HDC_SESSION_CONNECT, cfg->phyId, (char *)&asyncData,
         sizeof(union OpAsyncHdcConnectData));
