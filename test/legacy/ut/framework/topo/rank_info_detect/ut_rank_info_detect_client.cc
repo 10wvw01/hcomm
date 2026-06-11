@@ -131,7 +131,7 @@ TEST_F(RankInfoDetectClientTest, Ut_CheckStatus_When_Normal_Expect_Success)
         .stubs()
         .then(returnValue((SocketStatus)SocketStatus::OK));
 
-    EXPECT_NO_THROW(rankInfoDetectClient_->CheckStatus());
+    EXPECT_EQ(rankInfoDetectClient_->CheckStatus(), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectClientTest, Ut_SendAgentIdAndRankSize_When_Normal_Expect_Success)
@@ -141,14 +141,14 @@ TEST_F(RankInfoDetectClientTest, Ut_SendAgentIdAndRankSize_When_Normal_Expect_Su
         .with(any(), any())
         .will(returnValue(true));
 
-    EXPECT_NO_THROW(rankInfoDetectClient_->SendAgentIdAndRankSize());
+    EXPECT_EQ(rankInfoDetectClient_->SendAgentIdAndRankSize(), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectClientTest, Ut_ConstructSingleRank_When_Normal_Expect_Success)
 {
     RankTableInfo localRankTable;
 
-    EXPECT_NO_THROW(rankInfoDetectClient_->ConstructSingleRank(localRankTable));
+    EXPECT_EQ(rankInfoDetectClient_->ConstructSingleRank(localRankTable), HCCL_SUCCESS);
 
     EXPECT_EQ(localRankTable.version, "2.0");
     EXPECT_EQ(localRankTable.rankCount, 1U) ;
@@ -234,7 +234,7 @@ TEST_F(RankInfoDetectClientTest, Ut_ConstructRankTable_When_Normal_Expect_Succes
         .with(0, outBoundP(const_cast<char*>(rootInfoCtx), testJsonContent.size()), outBoundP(&expectedSize, sizeof(size_t)))
         .will(returnValue(0));
 
-    EXPECT_NO_THROW(rankInfoDetectClient_->ConstructRankTable(localRankTable));
+    EXPECT_EQ(rankInfoDetectClient_->ConstructRankTable(localRankTable), HCCL_SUCCESS);
 
     EXPECT_EQ(localRankTable.version, "2.0");
     EXPECT_EQ(localRankTable.rankCount, 2);
@@ -274,9 +274,9 @@ TEST_F(RankInfoDetectClientTest, Ut_RecvRankTable_When_Normal_Expect_Success)
             .with(outBoundP(msg, msgLen), outBound(revMsgLen))
             .will(returnValue(true));
 
-    MOCKER_CPP(&RankInfoDetectClient::VerifyRankTable).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDetectClient::VerifyRankTable).stubs().will(returnValue(HCCL_SUCCESS));
 
-    EXPECT_NO_THROW(rankInfoDetectClient_->RecvRankTable());
+    EXPECT_EQ(rankInfoDetectClient_->RecvRankTable(), HCCL_SUCCESS);
 }
 
 TEST_F(RankInfoDetectClientTest, Ut_VerifyTlsConsistency_When_AllRanksEnable_Expect_ReturnSuccess)
