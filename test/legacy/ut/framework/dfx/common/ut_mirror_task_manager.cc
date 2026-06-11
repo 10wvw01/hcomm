@@ -299,3 +299,41 @@ TEST_F(MirrorTaskManagerTest, MirrorTaskManager_RegFullyCallBack_1)
     // 注册回调
     mirrorTaskManager.RegFullyCallBack(testCallBack);
 }
+
+TEST_F(MirrorTaskManagerTest, MirrorTaskManager_GetQueueType_When_CurrDfxOpInfoIsNullptr_Expect_ReturnDefault)
+{
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+
+    EXPECT_EQ(mirrorTaskManager.GetQueueType(), QueueType::Vector_Queue);
+}
+
+TEST_F(MirrorTaskManagerTest, MirrorTaskManager_SetCurrDfxOpInfo_When_Nullptr_Expect_NoThrow)
+{
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    EXPECT_NO_THROW(mirrorTaskManager.SetCurrDfxOpInfo(nullptr));
+}
+
+TEST_F(MirrorTaskManagerTest, MirrorTaskManager_AddTaskInfo_When_BothDfxOpInfoNull_Expect_Return)
+{
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    for (auto &taskMap : globalMirrorTasks.taskMaps_) {
+        taskMap.clear();
+    }
+    TaskParam taskParam{};
+    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(0, 0, 0, taskParam, nullptr);
+    EXPECT_NO_THROW(mirrorTaskManager.AddTaskInfo(taskInfo));
+}
+
+TEST_F(MirrorTaskManagerTest, MirrorTaskManager_GetCurrDfxOpInfo_When_NotSet_Expect_Nullptr)
+{
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    EXPECT_EQ(mirrorTaskManager.GetCurrDfxOpInfo(), nullptr);
+}
