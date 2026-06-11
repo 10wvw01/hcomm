@@ -9,6 +9,7 @@
  */
 
 #include "local_rdma_rma_buffer_impl.h"
+#include <stdexcept>
 #include "private_types.h"
 #include "adapter_hccp.h"
 #include "adapter_rts.h"
@@ -28,9 +29,23 @@ LocalRdmaRmaBufferImpl::LocalRdmaRmaBufferImpl(const HcclNetDevCtx netDevCtx, vo
     : RmaBuffer(netDevCtx, addr, size, memType, RmaType::RDMA_RMA, true),
       deviceLogicId(parent.deviceLogicId), rdmaHandle(parent.rdmaHandle),
       mrHandle(parent.mrHandle), lkey(parent.lkey), devAddrID(parent.devAddrID),
-      initialized_(true)
+      initialized_(parent.initialized_)
 {
-    HCCL_INFO("[LocalRdmaRmaBufferImpl] alias constructor, lkey[%u] mrHandle[%p]", lkey, mrHandle);
+    const uintptr_t childAddr = reinterpret_cast<uintptr_t>(addr);
+    const uintptr_t parentAddr = reinterpret_cast<uintptr_t>(parent.addr);
+    const uintptr_t offset = childAddr - parentAddr;
+    const u64 childOffset = static_cast<u64>(offset);
+    if (!parent.initialized_ || parent.devAddr == nullptr || parent.mrHandle == nullptr || parent.addr == nullptr || addr == nullptr ||
+        size == 0 || childAddr < parentAddr || childOffset > parent.size || size > parent.size - childOffset) {
+        HCCL_ERROR("[LocalRdmaRmaBufferImpl] alias range invalid, addr[%p], size[%llu], parent addr[%p], "
+            "parent size[%llu], parent devAddr[%p], parent mrHandle[%p].", addr, static_cast<unsigned long long>(size),
+            parent.addr, static_cast<unsigned long long>(parent.size), parent.devAddr, parent.mrHandle);
+        throw std::invalid_argument("LocalRdmaRmaBufferImpl alias range invalid");
+    }
+
+    devAddr = reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(parent.devAddr) + offset);
+    HCCL_INFO("[LocalRdmaRmaBufferImpl] alias constructor, lkey[%u] mrHandle[%p], devAddr[%p]", lkey, mrHandle,
+        devAddr);
 }
 
 LocalRdmaRmaBufferImpl::~LocalRdmaRmaBufferImpl()
