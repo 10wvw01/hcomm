@@ -93,7 +93,81 @@ TEST_F(MirrorTaskManagerTest, MirrorTaskManager_GetQueue_1)
 
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
 
-    EXPECT_THROW(mirrorTaskManager.GetQueue(0), InternalException);
+    TaskInfoQueue *queue = mirrorTaskManager.GetQueue(0);
+    EXPECT_EQ(queue, nullptr);
+}
+
+TEST_F(MirrorTaskManagerTest, Ut_GetQueue_When_CurrDfxOpInfoNullptr_Expect_ReturnNullptr)
+{
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    ASSERT_EQ(mirrorTaskManager.currDfxOpInfo_, nullptr);
+
+    TaskInfoQueue *queue = mirrorTaskManager.GetQueue(0);
+    EXPECT_EQ(queue, nullptr);
+}
+
+TEST_F(MirrorTaskManagerTest, Ut_SetCurrDfxOpInfo_When_Nullptr_Expect_NoThrow)
+{
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    mirrorTaskManager.SetCurrDfxOpInfo(nullptr);
+    EXPECT_EQ(mirrorTaskManager.currDfxOpInfo_, nullptr);
+}
+
+TEST_F(MirrorTaskManagerTest, Ut_AddTaskInfo_When_BothDfxOpInfoNullptr_Expect_NoThrow)
+{
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    for (auto &taskMap : globalMirrorTasks.taskMaps_) {
+        taskMap.clear();
+    }
+    ASSERT_EQ(mirrorTaskManager.currDfxOpInfo_, nullptr);
+
+    TaskParam taskParam{};
+    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(0, 0, 0, taskParam, nullptr);
+    ASSERT_EQ(taskInfo->dfxOpInfo_, nullptr);
+
+    mirrorTaskManager.AddTaskInfo(taskInfo);
+}
+
+TEST_F(MirrorTaskManagerTest, Ut_AddTaskInfo_When_TaskDfxOpInfoNullptrCurrValid_Expect_UseCurrFallback)
+{
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    for (auto &taskMap : globalMirrorTasks.taskMaps_) {
+        taskMap.clear();
+    }
+
+    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
+    CollOperator op;
+    op.opType = OpType::ALLREDUCE;
+    op.staticAddr = false;
+    dfxOpInfo->op_ = op;
+    mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
+
+    TaskParam taskParam = {.taskType = TaskParamType::TASK_NOTIFY_RECORD,
+        .beginTime = 0,
+        .endTime = 0,
+        .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
+
+    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(0, 0, 0, taskParam, nullptr);
+    ASSERT_EQ(taskInfo->dfxOpInfo_, nullptr);
+
+    mirrorTaskManager.AddTaskInfo(taskInfo);
+    EXPECT_EQ(taskInfo->dfxOpInfo_, dfxOpInfo);
+}
+
+TEST_F(MirrorTaskManagerTest, Ut_Ctor_Expect_CurrDfxOpInfoNullptr)
+{
+    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
+
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
+    EXPECT_EQ(mirrorTaskManager.currDfxOpInfo_, nullptr);
 }
 
 TEST_F(MirrorTaskManagerTest, MirrorTaskManager_Iterator_1)
