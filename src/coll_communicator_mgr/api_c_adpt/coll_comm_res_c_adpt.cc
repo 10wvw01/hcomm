@@ -26,7 +26,7 @@
 #include "aicpu_ts_roce_channel_v2.h"
 #include "aiv_urma_channel.h"
 #include "hccl_group.h"
-#include "../resource_mgr/local/my_rank/group/coll_comm_group.h"
+#include "hccl_kernel_launch_aicpu.h"
 #include "param_check_basic_v2.h"
 
 using namespace hccl;
@@ -444,6 +444,13 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
 HcclResult HcclGroupStart()
 {
     return HcclLegacyGroupStart();
+}
+
+HcclResult HcclGroupEndV2()
+{
+    CHK_RET(groupLaunchA5());
+    HCCL_INFO("[GroupEnd] to the end");
+    return HCCL_SUCCESS;
 }
 
 HcclResult HcclGroupEnd()
