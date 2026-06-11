@@ -110,8 +110,6 @@ private:
     Eid          locEid{};
     u8           qos_{static_cast<u8>(HCOMM_UB_QOS_DEFAULT)};
 
-    bool         devUsed_{false};
-
     int32_t   devLogicId{0};
     u32       dieId{0};
     u32       funcId{0};
@@ -148,6 +146,8 @@ private:
     u32 ciVal{0};
 
     CqCreateInfo cqInfo_{0};
+
+    bool isdevUsed{false};
 
     bool CheckRequestResult();
     void ThrowAbnormalStatus(std::string funcName);
