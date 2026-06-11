@@ -23,6 +23,12 @@
 #include "../common/src/topo/topoinfo_detect.h"
 #include "op_base_v2.h"
 
+#if defined(HNS_ROCE_LLT) || defined(DEFINE_HNS_LLT)
+#define STATIC
+#else
+#define STATIC static
+#endif
+
 using HcclOpInfoCtx = struct HcclInfoTag {
     HcclCommPtr pComm;
     hccl::HcclCommParams params;
@@ -106,6 +112,7 @@ HcclResult HcclCommInitCollComm(uint32_t rank, void **commV2, HcclCommConfig *co
 HcclResult HcclMc2ComOpResCtx(HcclComm comm, uint8_t opType, HcclDataType srcDataType, HcclDataType dstDataType,
                               HcclReduceOp reduceType, uint64_t count, char *algConfig, uint32_t commEngine, rtStream_t &aicpuStream);
 
+HcclResult HcclCommResumePostCallback(HcclComm comm);
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
