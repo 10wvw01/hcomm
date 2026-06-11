@@ -31,10 +31,6 @@ void MirrorTaskManager::RegFullyCallBack(std::function<void()> callBack)
 
 QueueType MirrorTaskManager::GetQueueType() const
 {
-    if (currDfxOpInfo_ == nullptr) {
-        THROW<InternalException>(
-            StringFormat("MirrorTaskManager::GetQueueType currDfxOpInfo_ is nullptr!"));
-    }
     QueueType queueType = QueueType::Vector_Queue;
 
     if (devUsed_ || isStaticGraphMode_ || (opMode_ == OpMode::OPBASE)) {
@@ -55,15 +51,13 @@ void MirrorTaskManager::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
         taskInfo->dfxOpInfo_ = currDfxOpInfo_;
     }
 
-    auto queueIt = queueMap_.find(taskInfo->streamId_);
-    if (UNLIKELY(queueIt == queueMap_.end())) {
+    auto queueEmplaceResult = queueMap_.emplace(taskInfo->streamId_, nullptr);
+    auto queueIt = queueEmplaceResult.first;
+    if (queueEmplaceResult.second) {
         QueueType queueType = GetQueueType();
-        queueMap_[taskInfo->streamId_] = &(globalMirrorTasks_->CreateQueue(devId_, taskInfo->streamId_, queueType));
-        queueTaskNum[taskInfo->streamId_] = 0;
-        queueIt = queueMap_.find(taskInfo->streamId_);
+        queueIt->second = &(globalMirrorTasks_->CreateQueue(devId_, taskInfo->streamId_, queueType));
     }
-
-    auto taskNumIt = queueTaskNum.find(taskInfo->streamId_);
+    auto taskNumIt = queueTaskNum.emplace(taskInfo->streamId_, 0).first;
     if (UNLIKELY(taskNumIt->second == queueIt->second->Capacity())) {
         needCallback = true;
         taskNumIt->second = 0;
@@ -76,8 +70,6 @@ void MirrorTaskManager::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
         queueIt = queueMap_.find(taskInfo->streamId_);
         taskNumIt = queueTaskNum.find(taskInfo->streamId_);
     }
-    HCCL_INFO("[MirrorTaskManager][AddTaskInfo]add devId[%u] streamId(sqId)[%u] taskId(sqeId)[%u] queueMapsize[%u]",
-        devId_, taskInfo->streamId_, taskInfo->taskId_, queueMap_.size());
     queueIt->second->Append(taskInfo); // Append后，taskInfo被move走，不可访问
     taskNumIt->second++;
     return;
@@ -94,9 +86,9 @@ void MirrorTaskManager::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo)
         HCCL_ERROR("[MirrorTaskManager][SetCurrDfxOpInfo]fail, dfxOpInfo is nullptr");
         return;
     }
-    currDfxOpInfo_     = dfxOpInfo;
     isStaticGraphMode_ = IsStaticGraphMode(dfxOpInfo->op_);
     opMode_            = dfxOpInfo->op_.opMode;
+    currDfxOpInfo_     = std::move(dfxOpInfo);
     HCCL_INFO("[MirrorTaskManager][SetCurrDfxOpInfo] Succeed, currDfxOpInfo_[%p], this[%p] !", currDfxOpInfo_.get(), this);
     return;
 }

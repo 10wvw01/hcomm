@@ -23,7 +23,6 @@ ProfilingHandlerLite ProfilingHandlerLite::instance_;
 
 ProfilingHandlerLite::ProfilingHandlerLite()
 {
-    Init();
 }
 
 ProfilingHandlerLite::~ProfilingHandlerLite()
@@ -38,9 +37,9 @@ ProfilingHandlerLite &ProfilingHandlerLite::GetInstance()
 void ProfilingHandlerLite::SetCachedCclTag()
 {
     for (const auto &item : CMD_OP_TYPE_INFO_MAP) {
-        string tag = item.second.second;
+        const string &tag = item.second.second;
         if (cachedCclTag_.find(tag) == cachedCclTag_.end()) {
-            std::string cclTag = item.second.second;
+            const std::string &cclTag = item.second.second;
             cachedCclTag_[tag] = GetProfHashId(cclTag.c_str(), cclTag.length());
         }
     }
@@ -58,7 +57,7 @@ void ProfilingHandlerLite::SetCachedGroupName(const DfxOpInfo &opInfo)
     }
 }
 
-void ProfilingHandlerLite::Init()
+HcclResult ProfilingHandlerLite::Init()
 {
     cachedTid_ = SalGetTid();
     SetCachedCclTag();
@@ -79,11 +78,20 @@ void ProfilingHandlerLite::Init()
             getProfHashId_ = MsprofStr2Id;
         }
     }
+    if (reportAdditionalInfo_ == nullptr) {
+        HCCL_ERROR("[ProfilingHandlerLite][Init] reportAdditionalInfo_ is nullptr, profiling report will be skipped");
+        return HCCL_E_PROFILING;
+    }
+    if (getProfHashId_ == nullptr) {
+        HCCL_ERROR("[ProfilingHandlerLite][Init] getProfHashId_ is nullptr, profiling hash will be invalid");
+        return HCCL_E_PROFILING;
+    }
     for (auto i = 0; i < static_cast<int>(TaskParamType::__COUNT__); i++) {
         TaskParamType type(static_cast<TaskParamType::Value>(i));
         std::string nameInfo = GetProfTaskOpNameV2(type);
         taskTypeHashCache_[static_cast<uint32_t>(i)] = GetProfHashId(nameInfo.c_str(), nameInfo.length());
     }
+    return HCCL_SUCCESS;
 }
 
 void ProfilingHandlerLite::ReportHcclOpInfo(const DfxOpInfo &opInfo) const
@@ -92,7 +100,6 @@ void ProfilingHandlerLite::ReportHcclOpInfo(const DfxOpInfo &opInfo) const
         HCCL_INFO("[ProfilingHandlerLite][ReportHcclOpInfo] l0 is false.");
         return;
     }
-    MsprofAicpuHCCLOPInfo hcclOpInfo {};
     if (aicpu::GetTaskAndStreamId == nullptr) {
         HCCL_WARNING("[ProfilingHandlerLite][ReportHcclOpInfo] GetTaskAndStreamId is nullptr.");
         return;
@@ -102,29 +109,26 @@ void ProfilingHandlerLite::ReportHcclOpInfo(const DfxOpInfo &opInfo) const
     if (aicpu::GetTaskAndStreamId(taskId, streamId) != aicpu::status_t::AICPU_ERROR_NONE) {
         THROW<InternalException>("[ProfilingHandler] Failed to get task id and stream id.");
     }
-    hcclOpInfo.algType  = GetProfHashId(opInfo.algType_.c_str(), opInfo.algType_.length());
     if (taskId > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
         THROW<InvalidParamsException>("[ProfilingHandler] taskId is larger than u32.");
     }
-    hcclOpInfo.taskId   = static_cast<uint32_t>(taskId);
-    hcclOpInfo.streamId = streamId;
-    hcclOpInfo.count = opInfo.op_.dataCount;
-    hcclOpInfo.dataType = opInfo.op_.dataType;
-    hcclOpInfo.groupName = cachedGroupName_;
-    HCCL_INFO("[ProfilingHandlerLite][ReportHcclOpInfo] relay:%u, retry:%u, dataType:%s, algType:%u, count:%llu, "
-              "groupName:%lu, ranksize:%u, taskId:%u, streamId:%u",
-              hcclOpInfo.relay, hcclOpInfo.retry, DataTypeToSerialString(hcclOpInfo.dataType).c_str(), hcclOpInfo.algType, hcclOpInfo.count,
-              hcclOpInfo.groupName, hcclOpInfo.ranksize, hcclOpInfo.taskId, hcclOpInfo.streamId);
     MsprofAdditionalInfo reporterData{};
     reporterData.level     = MSPROF_REPORT_AICPU_LEVEL;
     reporterData.type      = MSPROF_REPORT_AICPU_HCCL_OP_INFO;
     reporterData.threadId  = cachedTid_;
-    reporterData.dataLen   = sizeof(hcclOpInfo);
+    reporterData.dataLen   = sizeof(MsprofAicpuHCCLOPInfo);
     reporterData.timeStamp = ProfGetCurCpuTimestamp();
-    s32 sret               = memcpy_s(reporterData.data, sizeof(reporterData.data), &hcclOpInfo, sizeof(hcclOpInfo));
-    if (sret != EOK) {
-        THROW<InternalException>("Call memcpy_s failed, errorno[%d]", sret);
-    }
+    auto *hcclOpInfo       = reinterpret_cast<MsprofAicpuHCCLOPInfo *>(reporterData.data);
+    hcclOpInfo->algType    = GetProfHashId(opInfo.algType_.c_str(), opInfo.algType_.length());
+    hcclOpInfo->taskId     = static_cast<uint32_t>(taskId);
+    hcclOpInfo->streamId   = streamId;
+    hcclOpInfo->count      = opInfo.op_.dataCount;
+    hcclOpInfo->dataType   = opInfo.op_.dataType;
+    hcclOpInfo->groupName  = cachedGroupName_;
+    HCCL_INFO("[ProfilingHandlerLite][ReportHcclOpInfo] relay:%u, retry:%u, dataType:%s, algType:%u, count:%llu, "
+              "groupName:%lu, ranksize:%u, taskId:%u, streamId:%u",
+              hcclOpInfo->relay, hcclOpInfo->retry, DataTypeToSerialString(hcclOpInfo->dataType).c_str(), hcclOpInfo->algType, hcclOpInfo->count,
+              hcclOpInfo->groupName, hcclOpInfo->ranksize, hcclOpInfo->taskId, hcclOpInfo->streamId);
     ReportAdditionInfo(reporterData);
 }
 
@@ -172,29 +176,37 @@ void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo &it, MsprofAicpuHcc
     taskDetailsInfos.rankSize  = cachedRankSize_;
     taskDetailsInfos.localRank = it.dfxOpInfo_->op_.myRank;
     taskDetailsInfos.stage        = 0;
-    if (it.taskParam_.taskType == TaskParamType::TASK_SDMA || it.taskParam_.taskType == TaskParamType::TASK_RDMA
-        || it.taskParam_.taskType == TaskParamType::TASK_UB_INLINE_WRITE
-        || it.taskParam_.taskType == TaskParamType::TASK_WRITE_WITH_NOTIFY
-        || it.taskParam_.taskType == TaskParamType::TASK_UB) {
-        taskDetailsInfos.srcAddr  = static_cast<u64>(reinterpret_cast<uintptr_t>(it.taskParam_.taskPara.DMA.src));
-        taskDetailsInfos.dstAddr  = static_cast<u64>(reinterpret_cast<uintptr_t>(it.taskParam_.taskPara.DMA.dst));
-        taskDetailsInfos.dataSize = static_cast<u32>(it.taskParam_.taskPara.DMA.size);
-        taskDetailsInfos.notifyID = it.taskParam_.taskPara.DMA.notifyID;
-        taskDetailsInfos.linkType = static_cast<uint16_t>(it.taskParam_.taskPara.DMA.linkType);
-    } else if (it.taskParam_.taskType == TaskParamType::TASK_REDUCE_INLINE
-               || it.taskParam_.taskType == TaskParamType::TASK_REDUCE_TBE
-               || it.taskParam_.taskType == TaskParamType::TASK_UB_REDUCE_INLINE
-               || it.taskParam_.taskType == TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY) {
-        taskDetailsInfos.srcAddr  = static_cast<u64>(reinterpret_cast<uintptr_t>(it.taskParam_.taskPara.Reduce.src));
-        taskDetailsInfos.dstAddr  = static_cast<u64>(reinterpret_cast<uintptr_t>(it.taskParam_.taskPara.Reduce.dst));
-        taskDetailsInfos.dataSize = static_cast<u32>(it.taskParam_.taskPara.Reduce.size);
-        taskDetailsInfos.notifyID = it.taskParam_.taskPara.Reduce.notifyID;
-        taskDetailsInfos.dataType = static_cast<uint16_t>(it.taskParam_.taskPara.Reduce.dataType);
-        taskDetailsInfos.linkType = static_cast<uint16_t>(it.taskParam_.taskPara.Reduce.linkType);
-        taskDetailsInfos.opType   = it.taskParam_.taskPara.Reduce.reduceOp;
-    } else if (it.taskParam_.taskType == TaskParamType::TASK_NOTIFY_RECORD
-               || it.taskParam_.taskType == TaskParamType::TASK_NOTIFY_WAIT) {
-        taskDetailsInfos.notifyID = it.taskParam_.taskPara.Notify.notifyID;
+    const auto &taskPara = it.taskParam_.taskPara;
+    switch (it.taskParam_.taskType) {
+        case TaskParamType::TASK_SDMA:
+        case TaskParamType::TASK_RDMA:
+        case TaskParamType::TASK_UB_INLINE_WRITE:
+        case TaskParamType::TASK_WRITE_WITH_NOTIFY:
+        case TaskParamType::TASK_UB:
+            taskDetailsInfos.srcAddr  = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.src));
+            taskDetailsInfos.dstAddr  = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.dst));
+            taskDetailsInfos.dataSize = static_cast<u32>(taskPara.DMA.size);
+            taskDetailsInfos.notifyID = taskPara.DMA.notifyID;
+            taskDetailsInfos.linkType = static_cast<uint16_t>(taskPara.DMA.linkType);
+            break;
+        case TaskParamType::TASK_REDUCE_INLINE:
+        case TaskParamType::TASK_REDUCE_TBE:
+        case TaskParamType::TASK_UB_REDUCE_INLINE:
+        case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
+            taskDetailsInfos.srcAddr  = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.Reduce.src));
+            taskDetailsInfos.dstAddr  = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.Reduce.dst));
+            taskDetailsInfos.dataSize = static_cast<u32>(taskPara.Reduce.size);
+            taskDetailsInfos.notifyID = taskPara.Reduce.notifyID;
+            taskDetailsInfos.dataType = static_cast<uint16_t>(taskPara.Reduce.dataType);
+            taskDetailsInfos.linkType = static_cast<uint16_t>(taskPara.Reduce.linkType);
+            taskDetailsInfos.opType   = taskPara.Reduce.reduceOp;
+            break;
+        case TaskParamType::TASK_NOTIFY_RECORD:
+        case TaskParamType::TASK_NOTIFY_WAIT:
+            taskDetailsInfos.notifyID = taskPara.Notify.notifyID;
+            break;
+        default:
+            break;
     }
     taskDetailsInfos.timeStamp         = ProfGetCurCpuTimestamp();
     taskDetailsInfos.durationEstimated = 0;
@@ -220,7 +232,6 @@ void ProfilingHandlerLite::ReportMainStreamTask(const FlagTaskInfo &flagTaskInfo
         HCCL_INFO("[ProfilingHandlerLite][ReportMainStreamTask] l0 is false.");
         return;
     }
-    MsprofAicpuHcclMainStreamTask flagtask {};
     if (aicpu::GetTaskAndStreamId == nullptr) {
         HCCL_WARNING("[ProfilingHandlerLite][ReportMainStreamTask] aicpu::GetTaskAndStreamId is nullptr.");
         return;
@@ -230,32 +241,25 @@ void ProfilingHandlerLite::ReportMainStreamTask(const FlagTaskInfo &flagTaskInfo
     if (aicpu::GetTaskAndStreamId(aicpuKernelTaskId, aicpuKernelStreamId) != aicpu::status_t::AICPU_ERROR_NONE) {
         THROW<InternalException>("[ProfilingHandler] Failed to get task id and stream id.");
     }
-    // flagTaskInfo.taskId的高16位填到flagtask.taskId，低16位填到flagtask.streamId
-    flagtask.taskId = static_cast<uint16_t>(flagTaskInfo.taskId >> 16);
-    flagtask.streamId = static_cast<uint16_t>(flagTaskInfo.taskId);
-    flagtask.type = flagTaskInfo.type;
-
     if (aicpuKernelTaskId > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
         THROW<InvalidParamsException>("[ProfilingHandler] aicpuKernelTaskId is larger than u32.");
     }
-    // aicpuKernelTaskId的高16位填到flagtask.aicpuTaskId，低16位填到flagtask.aicpuStreamId
-    HCCL_INFO("[ProfilingHandlerLite][kernelTask] aicpuKernelTaskId %lu. aicpuKernelStreamId %u", aicpuKernelTaskId, aicpuKernelStreamId);
-    uint32_t aicpuKernelTaskIdLow32 = static_cast<uint32_t>(aicpuKernelTaskId);
-    flagtask.aicpuTaskId = static_cast<uint16_t>(aicpuKernelTaskIdLow32 >> 16);
-    flagtask.aicpuStreamId = static_cast<uint16_t>(aicpuKernelTaskIdLow32);
-    HCCL_INFO("[ProfilingHandlerLite][ReportMainStreamTask] streamId:%u, taskId:%u, type:%u,"
-              "aicpuStreamId:%u, aicpuTaskId:%u",
-              flagtask.streamId, flagtask.taskId, flagtask.type, flagtask.aicpuStreamId, flagtask.aicpuTaskId);
     MsprofAdditionalInfo reporterData{};
     reporterData.level     = MSPROF_REPORT_AICPU_LEVEL;
     reporterData.type      = MSPROF_REPORT_AICPU_HCCL_FLAG_TASK;
     reporterData.threadId  = cachedTid_;
-    reporterData.dataLen   = sizeof(flagtask);
+    reporterData.dataLen   = sizeof(MsprofAicpuHcclMainStreamTask);
     reporterData.timeStamp = ProfGetCurCpuTimestamp();
-    s32 sret               = memcpy_s(reporterData.data, sizeof(reporterData.data), &flagtask, sizeof(flagtask));
-    if (sret != EOK) {
-        THROW<InternalException>("Call memcpy_s failed, errorno[%d]", sret);
-    }
+    auto *flagtask         = reinterpret_cast<MsprofAicpuHcclMainStreamTask *>(reporterData.data);
+    flagtask->taskId       = static_cast<uint16_t>(flagTaskInfo.taskId >> 16);
+    flagtask->streamId     = static_cast<uint16_t>(flagTaskInfo.taskId);
+    flagtask->type         = flagTaskInfo.type;
+    uint32_t aicpuKernelTaskIdLow32 = static_cast<uint32_t>(aicpuKernelTaskId);
+    flagtask->aicpuTaskId   = static_cast<uint16_t>(aicpuKernelTaskIdLow32 >> 16);
+    flagtask->aicpuStreamId = static_cast<uint16_t>(aicpuKernelTaskIdLow32);
+    HCCL_INFO("[ProfilingHandlerLite][ReportMainStreamTask] streamId:%u, taskId:%u, type:%u,"
+              "aicpuStreamId:%u, aicpuTaskId:%u",
+              flagtask->streamId, flagtask->taskId, flagtask->type, flagtask->aicpuStreamId, flagtask->aicpuTaskId);
     ReportAdditionInfo(reporterData);
 }
 

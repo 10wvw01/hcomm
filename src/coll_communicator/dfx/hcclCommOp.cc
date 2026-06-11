@@ -24,7 +24,6 @@ std::shared_ptr<Hccl::DfxOpInfo> ConvertToDfxOpInfo(const HcclDfxOpInfo& dfxOpIn
 
     dfxOpInfoOnce->op_.newInputMem =  dfxOpInfo.inputMemAddr;
     dfxOpInfoOnce->op_.newOutputMem = dfxOpInfo.outputMemAddr;
-    dfxOpInfoOnce->op_.newScratchMem = 0;
 
     dfxOpInfoOnce->algTag_ = dfxOpInfo.algTag;
     dfxOpInfoOnce->algType_ = Hccl::AlgType{Hccl::AlgType::MESH}.Describe();

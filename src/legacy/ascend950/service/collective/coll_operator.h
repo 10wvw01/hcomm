@@ -36,7 +36,6 @@ using BaseCollOperator = struct BaseCollOperatorDef {
     RankId   sendRecvRemoteRank{0};
     u64 newInputMem{0};
     u64 newOutputMem{0};
-    u64 newScratchMem{0};
     std::shared_ptr<Buffer> inputMem{nullptr};
     std::shared_ptr<Buffer> outputMem{nullptr};
     std::shared_ptr<Buffer> scratchMem{nullptr};
@@ -100,8 +99,6 @@ using CollOperator = struct CollOperatorDef : public BaseCollOperator {
     std::string             opTag;
     bool                    staticAddr{false};
     bool                    staticShape{false};
-    bool                    oneSidedComm{false};
-    u32                     debugCase;
     RankId                  myRank;
     std::vector<char>       GetUniqueId() const;
     static CollOperatorDef         GetPackedData(std::vector<char> &byteVector);

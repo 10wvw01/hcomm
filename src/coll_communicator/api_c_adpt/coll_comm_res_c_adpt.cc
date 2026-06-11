@@ -440,6 +440,25 @@ HcclResult HcclCcuKernelRegisterFinish(HcclComm comm)
     return HcclResult::HCCL_SUCCESS;
 }
 
+static void LaunchCcuTasksLog(const std::vector<hcomm::CcuTaskParam> &ccuParams)
+{
+    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+        return;
+    }
+    const uint32_t execTimeOutSec = Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
+    for (u32 idx = 0; idx < ccuParams.size(); idx++) {
+        const auto &param = ccuParams[idx];
+        HCCL_INFO("[LaunchCcuTasks] start ccu task, dieId[%u] missionId[%u] instStartId[%u] instCnt[%u], "
+            "argSize[%u], timeout[%u]s", param.dieId, param.missionId,
+            param.instStartId, param.instCnt, param.argSize, execTimeOutSec);
+        for (std::size_t i = 0; i < param.argSize; i++) {
+            constexpr std::size_t TOKEN_VALUE_INDEX = 2;
+            if (i == TOKEN_VALUE_INDEX) { continue; }
+            HCCL_INFO("[LaunchCcuTasks] arg[%lu] = %lu", i, param.args[i]);
+        }
+    }
+}
+
 static HcclResult LaunchCcuTasks(const hcomm::CcuTaskParam &param, const aclrtStream stream)
 {
     const uint32_t execTimeOutSec = Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
@@ -452,22 +471,11 @@ static HcclResult LaunchCcuTasks(const hcomm::CcuTaskParam &param, const aclrtSt
     taskInfo.argSize     = param.argSize;
     taskInfo.timeout     = execTimeOutSec;
     std::copy(std::begin(param.args), std::end(param.args), std::begin(taskInfo.args));
-    
-    HCCL_INFO("[%s] start ccu task, dieId[%u] missionId[%u] instStartId[%u] instCnt[%u], "
-        "argSize[%u], timeout[%u]s", __func__, taskInfo.dieId, taskInfo.missionId,
-        taskInfo.instStartId, taskInfo.instCnt, taskInfo.argSize, taskInfo.timeout);
-
-    for (std::size_t i = 0; i < taskInfo.argSize; i++) { // args 大小为 13
-        constexpr std::size_t TOKEN_VALUE_INDEX = 2; // 与算法约束token index为 2
-        if (i == TOKEN_VALUE_INDEX) { continue; }
-        HCCL_INFO("[%s] arg[%lu] = %lu", __func__, i, taskInfo.args[i]);
-    }
 
     auto ret = rtCCULaunch(&taskInfo, stream);
-    if (ret != RT_ERROR_NONE) {
-        HCCL_ERROR("[%s] failed to launch ccu, ret[%d]", __func__, ret);
-        return HcclResult::HCCL_E_RUNTIME;
-    }
+    CHK_PRT_RET(ret != RT_ERROR_NONE,
+        HCCL_ERROR("[%s] failed to launch ccu, ret[%d]", __func__, ret),
+        HcclResult::HCCL_E_RUNTIME);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -480,16 +488,14 @@ HcclResult SaveDfxTaskInfo(const HcclComm comm, const Hccl::TaskParam &taskParam
     CHK_PRT_RET(comm == nullptr, HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     auto hcclComm = static_cast<hccl::hcclComm*>(comm);
     hccl::CollComm* collComm = hcclComm->GetCollComm();
-    CHK_PTR_NULL(collComm);
     hccl::HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
-    CHK_PTR_NULL(hcclCommDfx);
 
     CHK_RET(hcclCommDfx->AddTaskInfoCallback(streamId, taskId, taskParam, INVALID_U64));
     return HCCL_SUCCESS;
 }
 
 Hccl::TaskParam ConstructCcuTaskParam(const hcomm::CcuTaskParam &ccuParam, const CcuKernelHandle kernelHandle,
-    std::vector<hcomm::CcuProfilingInfo> &allCcuProfilingInfo, u64 beginTime, u64 endTime, bool isMaster)
+    std::vector<Hccl::CcuProfilingInfo> &allCcuProfilingInfo, u64 beginTime, u64 endTime, bool isMaster)
 {
     Hccl::TaskParam taskParam{};
     taskParam.beginTime = beginTime;
@@ -508,26 +514,7 @@ Hccl::TaskParam ConstructCcuTaskParam(const hcomm::CcuTaskParam &ccuParam, const
     if (isProfilingEnabledL1 == false && isProfilingEnabledL0 == false) {
         return taskParam;
     }
-    std::vector<Hccl::CcuProfilingInfo> converted(allCcuProfilingInfo.size());
-    for (u32 idx = 0; idx < allCcuProfilingInfo.size(); ++idx) {
-        auto &src = allCcuProfilingInfo[idx];
-        auto &dst = converted[idx];
-        dst.name = src.name;
-        dst.type = src.type;
-        dst.dieId = src.dieId;
-        dst.missionId = src.missionId;
-        dst.instrId = src.instrId;
-        dst.reduceOpType = src.reduceOpType;
-        dst.inputDataType = src.inputDataType;
-        dst.outputDataType = src.outputDataType;
-        dst.dataSize = src.dataSize;
-        dst.ckeId = src.ckeId;
-        dst.mask = src.mask;
-        HCCL_INFO("src.name %s, dst.name %s", src.name.c_str(), dst.name.c_str());
-        (void)memcpy_s(dst.channelId, sizeof(dst.channelId), src.channelId, sizeof(src.channelId));
-        (void)memcpy_s(dst.remoteRankId, sizeof(dst.remoteRankId), src.remoteRankId, sizeof(src.remoteRankId));
-    }
-    taskParam.ccuDetailInfo = std::make_shared<std::vector<Hccl::CcuProfilingInfo>>(std::move(converted));
+    taskParam.ccuDetailInfo = std::make_shared<std::vector<Hccl::CcuProfilingInfo>>(allCcuProfilingInfo);
     HCCL_INFO("[%s]dieId[%u], missionId[%u], execMissionId[%u], instrId[%u], executeId[0x%llx], ccuKernelHandle[0x%llx]",
         __func__, taskParam.taskPara.Ccu.dieId, taskParam.taskPara.Ccu.missionId, taskParam.taskPara.Ccu.execMissionId,
         taskParam.taskPara.Ccu.instrId, taskParam.taskPara.Ccu.executeId, taskParam.taskPara.Ccu.ccuKernelHandle);
@@ -535,12 +522,12 @@ Hccl::TaskParam ConstructCcuTaskParam(const hcomm::CcuTaskParam &ccuParam, const
 }
 
 static void ConstructProfilingInfoLog(
-    const std::vector<hcomm::CcuProfilingInfo> &allCcuProfilingInfo)
+    const std::vector<Hccl::CcuProfilingInfo> &allCcuProfilingInfo)
 {
     if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
         return;
     }
-    for (const hcomm::CcuProfilingInfo& profInfo : allCcuProfilingInfo) {
+    for (const Hccl::CcuProfilingInfo& profInfo : allCcuProfilingInfo) {
         for (int idx = 0; idx < hcomm::CCU_MAX_CHANNEL_NUM; idx++) {
             if (profInfo.channelId[idx] == hcomm::INVALID_VALUE_CHANNELID) {
                 break;
@@ -552,7 +539,7 @@ static void ConstructProfilingInfoLog(
 }
 
 HcclResult ConstructProfilingInfo(const hcomm::CcuTaskArg &arg, hcomm::CcuKernel *kernel, const HcclComm comm,
-    std::vector<hcomm::CcuProfilingInfo> &allCcuProfilingInfo)
+    std::vector<Hccl::CcuProfilingInfo> &allCcuProfilingInfo)
 {
     bool isProfilingEnabledL1 = Hccl::ProfilingHandler::GetInstance().GetHcclL1State();
     bool isProfilingEnabledL0 = Hccl::ProfilingHandler::GetInstance().GetHcclL0State();
@@ -560,12 +547,11 @@ HcclResult ConstructProfilingInfo(const hcomm::CcuTaskArg &arg, hcomm::CcuKernel
         return HCCL_SUCCESS;
     }
     CHK_RET(kernel->GetCcuProfilingInfo(arg, allCcuProfilingInfo));
-    CHK_PRT_RET(comm == nullptr, HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     auto hcclComm = static_cast<hccl::hcclComm*>(comm);
     ConstructProfilingInfoLog(allCcuProfilingInfo);
 
     // 处理每个性能信息条目
-    for (hcomm::CcuProfilingInfo& profInfo : allCcuProfilingInfo) {
+    for (Hccl::CcuProfilingInfo& profInfo : allCcuProfilingInfo) {
         for (int idx = 0; idx < hcomm::CCU_MAX_CHANNEL_NUM; idx++) {
             if (profInfo.channelId[idx] == hcomm::INVALID_VALUE_CHANNELID) {
                 break;
@@ -574,11 +560,10 @@ HcclResult ConstructProfilingInfo(const hcomm::CcuTaskArg &arg, hcomm::CcuKernel
             u32 remoteRankId = hcomm::INVALID_RANKID;
             HcclResult ret = hccl::HcclCommDfx::GetChannelRemoteRankId(
                 hcclComm->GetIdentifier(), profInfo.channelHandle[idx], remoteRankId);
-            if (ret != HCCL_SUCCESS) {
+            CHK_PRT_RET(ret != HCCL_SUCCESS,
                 HCCL_ERROR("[%s] Failed to get remote rank for channelHandle[0x%llx], using default 0",
-                    __func__, profInfo.channelHandle[idx]);
-                return HCCL_E_PARA;
-            }
+                    __func__, profInfo.channelHandle[idx]),
+                HCCL_E_PARA);
             profInfo.remoteRankId[idx] = remoteRankId;
         }
     }
@@ -615,8 +600,9 @@ HcclResult HcclCcuKernelLaunch(HcclComm comm, const ThreadHandle threadHandle,
         return HcclResult::HCCL_SUCCESS;
     }
 
+    LaunchCcuTasksLog(ccuParams);
 
-    std::vector<hcomm::CcuProfilingInfo> allCcuProfilingInfo;
+    std::vector<Hccl::CcuProfilingInfo> allCcuProfilingInfo;
     CHK_RET(ConstructProfilingInfo(*ccuTaskArgs, kernel, comm, allCcuProfilingInfo));
     for (u32 idx = 0; idx < ccuParams.size(); idx++) {
         u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();

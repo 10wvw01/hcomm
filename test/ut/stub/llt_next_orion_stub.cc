@@ -2181,8 +2181,9 @@ ProfilingReporterLite::~ProfilingReporterLite()
 {
 }
 
-void ProfilingReporterLite::Init() const
+HcclResult ProfilingReporterLite::Init() const
 {
+    return HCCL_SUCCESS;
 }
 
 void ProfilingReporterLite::ReportAllTasks()

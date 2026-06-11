@@ -20,21 +20,24 @@ ProfilingReporter::ProfilingReporter(MirrorTaskManager *mirrorTaskMgr, Profiling
     profilingHandler_ = profilingHandler;
     mirrorTaskMgr_ = mirrorTaskMgr;
     mirrorTaskMgr_->RegFullyCallBack([this]() { ReportCallBackAllTasks(); });
-    Init();
+    HcclResult ret = Init();
+    if (ret != HCCL_SUCCESS) {
+        THROW<InternalException>(StringFormat("[ProfilingReporter] Init failed, ret[%d]", static_cast<s32>(ret)));
+    }
 }
 
 ProfilingReporter::~ProfilingReporter()
 {
 }
 
-void ProfilingReporter::Init()
+HcclResult ProfilingReporter::Init()
 {
     deviceLogicId_ = HrtGetDevice();
     if (deviceLogicId_ >= static_cast<s32>(MAX_MODULE_DEVICE_NUM) || deviceLogicId_ < 0) {
         HCCL_ERROR("[ProfilingReporter][Init] deviceLogicId_[%d] out of range", deviceLogicId_);
-        return;
+        return HCCL_E_INTERNAL;
     }
-
+    return HCCL_SUCCESS;
 }
 
 
@@ -136,10 +139,6 @@ void ProfilingReporter::ReportAllTasks(bool cachedReq)
     std::lock_guard<std::mutex> lock(mirrorTaskMgr_->GetTaskMutex());
     ReportAllTasksLog();
     auto& curLastPoses = allLastPoses_[deviceLogicId_];
-    if (mirrorTaskMgr_ == nullptr || profilingHandler_ == nullptr) {
-        HCCL_ERROR("[ProfilingReporter][ReportAllTasks] mirrorTaskMgr_[%p] or profilingHandler_[%p] is nullptr", mirrorTaskMgr_, profilingHandler_);
-        return;
-    }
     for (auto it = mirrorTaskMgr_->Begin(); it != mirrorTaskMgr_->End(); ++it) {
         u32  streamId     = it->first;
         Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second;
@@ -180,9 +179,6 @@ void ProfilingReporter::UpdateProfStat(void)
     }
     // 读取L1开关状态，更新reporter中的开关；
     bool newEnableHcclL1 = profilingHandler_->GetHcclL1State();
-    if (mirrorTaskMgr_ == nullptr) {
-        THROW<InternalException>("[ProfilingReporter]UpdateProfStat failed, mirrorTaskMgr_ is nullptr.");
-    }
     if (enableHcclL1_ != newEnableHcclL1) {
         enableHcclL1_ = newEnableHcclL1;
         auto& curLastPoses = allLastPoses_[deviceLogicId_];

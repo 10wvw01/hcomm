@@ -570,7 +570,6 @@ static void LaunchCcuTasks(vector<CcuTaskParam> params, const Stream *stream, Ta
         for (std::size_t i = 0; i < taskInfo.argSize; i++) { // args 大小为 13
             if (i == TOKEN_VALUE_INDEX) { continue; }
             HCCL_INFO("arg[%lu] = %lu", i, taskInfo.args[i]);
-            taskParam.taskPara.Ccu.costumArgs[i] = taskInfo.args[i];
         }
         HrtCcuLaunch(taskInfo, stream->GetPtr());
     }
@@ -766,7 +765,6 @@ static void ReportAivTaskInfo(const CommunicatorImpl &comm, AivOpArgs &aivOpArgs
                     .flagMemSize = AIV_FLAG_AREA_SIZE,
                     .rank        = aivOpArgs.rank,
                     .sendRecvRemoteRank = aivOpArgs.sendRecvRemoteRank,
-                    .isOpbase    = aivOpArgs.isOpBase,
                     .dataType    = DataTypeToHcclDataType(aivOpArgs.dataType),
             }
         },

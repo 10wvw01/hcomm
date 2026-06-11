@@ -29,6 +29,7 @@ HcclResult HcclCommDfxLite::Init(u32 deviceId, const std::string& commTag) {
 
     // 2. 创建Profiling管理类
     EXCEPTION_CATCH(profilingImpl_ = std::make_unique<HcclCommProfilingLite>(deviceId_, mirrorTaskManagerLite_.get()), return HCCL_E_PTR);
+    CHK_RET(profilingImpl_->Init());
 
     // 3. 注册回调到单例
     addTaskCallback_ = [this](u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u64 handle) {
@@ -40,7 +41,6 @@ HcclResult HcclCommDfxLite::Init(u32 deviceId, const std::string& commTag) {
 // HcclCommDfxLite接口实现 - 修改为返回HcclResult类型
 HcclResult HcclCommDfxLite::SetCurrDfxOpInfo(std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfo)
 {
-    CHK_PTR_NULL(dfxOpInfo);
     CHK_RET(mirrorTaskManagerLite_->SetCurrDfxOpInfo(dfxOpInfo));
     if (Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State() 
         || Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State()) {

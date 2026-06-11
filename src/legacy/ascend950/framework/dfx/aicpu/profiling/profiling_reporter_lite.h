@@ -18,7 +18,6 @@ class ProfilingReporterLite {
 public:
     explicit ProfilingReporterLite(MirrorTaskManagerLite *mirrorTaskMgrLite, ProfilingHandlerLite *profilingHandlerLite, bool isIndop = false);
     virtual ~ProfilingReporterLite();
-    void Init() const;
     void ReportAllTasks();
     void UpdateProfStat() const;
 

@@ -64,8 +64,8 @@ public:
     std::function<u32(u64)> getRemoteRankByHandle_{nullptr};
 
 public:
-    TaskInfo(u32 streamId, u32 taskId, u32 remoteRank, TaskParam taskParam,
-              std::shared_ptr<DfxOpInfo> dfxOpInfo = nullptr, bool isMaster = false);
+    TaskInfo(u32 streamId, u32 taskId, u32 remoteRank, const TaskParam& taskParam,
+              const std::shared_ptr<DfxOpInfo>& dfxOpInfo = nullptr, bool isMaster = false);
 
     std::string Describe() const;
 

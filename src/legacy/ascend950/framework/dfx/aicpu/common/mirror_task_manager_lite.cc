@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "mirror_task_manager_lite.h"
 
 namespace Hccl {
@@ -36,22 +36,20 @@ void MirrorTaskManagerLite::RegGetRemoteRankCallBack(std::function<u32(u64)> cal
 
 HcclResult MirrorTaskManagerLite::AddTaskInfo(u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u64 handle)
 {
-    auto queueIt = queueMap_.find(streamId);
-    if (UNLIKELY(queueIt == queueMap_.end())) {
-        queueMap_[streamId] = std::make_unique<CircularQueue<std::unique_ptr<TaskInfo>>>(MAX_CIRCULAR_QUEUE_LENGTH);
-        queueIt = queueMap_.find(streamId);
-        queueTaskNum[streamId] = 0;
+    auto it = streamQueues_.find(streamId);
+    if (UNLIKELY(it == streamQueues_.end())) {
+        auto cq = std::make_unique<CircularQueue<std::unique_ptr<TaskInfo>>>(MAX_CIRCULAR_QUEUE_LENGTH);
+        auto entry = StreamQueueEntry{std::move(cq), MAX_CIRCULAR_QUEUE_LENGTH, 0};
+        it = streamQueues_.emplace(streamId, std::move(entry)).first;
     }
 
-    auto taskNumIt = queueTaskNum.find(streamId);
-    auto &queue = queueIt->second;
-    auto &taskNum = taskNumIt->second;
-    if (UNLIKELY(taskNum == queue->Capacity())) {
+    auto &entry = it->second;
+    if (UNLIKELY(entry.taskNum == entry.capacity)) {
         fullyCallBack_();
-        taskNum = 0;
+        entry.taskNum = 0;
     }
 
-    auto& taskInfo = queue->GetAndUpdate();
+    auto& taskInfo = entry.queue->GetAndUpdate();
     if (taskInfo == nullptr) {
         taskInfo = std::make_unique<Hccl::TaskInfo>(
             streamId, taskId, INVALID_U32, taskParam, currDfxOpInfo_, taskParam.isMaster);
@@ -64,8 +62,7 @@ HcclResult MirrorTaskManagerLite::AddTaskInfo(u32 streamId, u32 taskId, const Hc
 
     taskInfo->channelHandle_ = handle;
     taskInfo->getRemoteRankByHandle_ = getRemoteRankCallback_;
-    taskNum++;
-    HCCL_INFO("[%s]taskInfo:%s", __func__, taskInfo->Describe().c_str());
+    entry.taskNum++;
     return HCCL_SUCCESS;
 }
 
@@ -76,30 +73,28 @@ void MirrorTaskManagerLite::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
             StringFormat("MirrorTaskManagerLite::AddTaskInfo taskInfo is nullptr"));
     }
 
-    auto queueIt = queueMap_.find(taskInfo->streamId_);
-    if (UNLIKELY(queueIt == queueMap_.end())) {
-        queueMap_[taskInfo->streamId_] = std::make_unique<CircularQueue<std::unique_ptr<TaskInfo>>>(MAX_CIRCULAR_QUEUE_LENGTH);
-        queueIt = queueMap_.find(taskInfo->streamId_);
-        queueTaskNum[taskInfo->streamId_] = 0;
+    auto it = streamQueues_.find(taskInfo->streamId_);
+    if (UNLIKELY(it == streamQueues_.end())) {
+        auto cq = std::make_unique<CircularQueue<std::unique_ptr<TaskInfo>>>(MAX_CIRCULAR_QUEUE_LENGTH);
+        auto entry = StreamQueueEntry{std::move(cq), MAX_CIRCULAR_QUEUE_LENGTH, 0};
+        it = streamQueues_.emplace(taskInfo->streamId_, std::move(entry)).first;
     }
 
-    auto taskNumIt = queueTaskNum.find(taskInfo->streamId_);
-    auto &queue = queueIt->second;
-    auto &taskNum = taskNumIt->second;
-    if (UNLIKELY(taskNum == queue->Capacity())) {
+    auto &entry = it->second;
+    if (UNLIKELY(entry.taskNum == entry.capacity)) {
         fullyCallBack_();
-        taskNum = 0;
+        entry.taskNum = 0;
     }
 
-    queue->Append(taskInfo);
-    taskNum++;
+    entry.queue->Append(taskInfo);
+    entry.taskNum++;
     return;
 }
 
 HcclResult MirrorTaskManagerLite::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo)
 {
     CHK_PTR_NULL(dfxOpInfo);
-    currDfxOpInfo_ = dfxOpInfo;
+    currDfxOpInfo_ = std::move(dfxOpInfo);
     return HCCL_SUCCESS;
 }
 
@@ -110,12 +105,12 @@ std::shared_ptr<DfxOpInfo> MirrorTaskManagerLite::GetCurrDfxOpInfo() const
 
 TaskInfoQueue *MirrorTaskManagerLite::GetQueue(u32 streamId) const
 {
-    auto it = queueMap_.find(streamId);
-    if (it == queueMap_.end()) {
+    auto it = streamQueues_.find(streamId);
+    if (it == streamQueues_.end()) {
         HCCL_ERROR("MirrorTaskManagerLite::GetQueue streamId(sqId)[%u] out of range", streamId);
         return nullptr;
     }
-    return it->second.get();
+    return it->second.queue.get();
 }
 
 TaskInfo* MirrorTaskManagerLite::GetTaskInfo(u32 streamId, u32 taskId) const
@@ -142,14 +137,14 @@ TaskInfo* MirrorTaskManagerLite::GetTaskInfo(u32 streamId, u32 taskId) const
     return (*task).get();
 }
 
-TaskInfoQueueMap::iterator MirrorTaskManagerLite::Begin()
+std::unordered_map<u32, StreamQueueEntry>::iterator MirrorTaskManagerLite::Begin()
 {
-    return queueMap_.begin();
+    return streamQueues_.begin();
 }
 
-TaskInfoQueueMap::iterator MirrorTaskManagerLite::End()
+std::unordered_map<u32, StreamQueueEntry>::iterator MirrorTaskManagerLite::End()
 {
-    return queueMap_.end();
+    return streamQueues_.end();
 }
 
 MirrorTaskManagerLite::~MirrorTaskManagerLite()

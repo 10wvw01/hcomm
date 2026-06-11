@@ -20,7 +20,7 @@ class ProfilingReporter {
 public:
     ProfilingReporter(MirrorTaskManager *mirrorTaskMgr, ProfilingHandler *profilingHandler);
     virtual ~ProfilingReporter();
-    void Init();
+    HcclResult Init();
     void ReportOp(uint64_t beginTime, bool cachedReq, bool opbased) const;
     void ReportAllTasks(bool cachedReq);
     void SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo);

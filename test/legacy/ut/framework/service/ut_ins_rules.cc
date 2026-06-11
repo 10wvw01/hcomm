@@ -362,7 +362,7 @@ protected:
         collOpParams.staticAddr     = true;
         collOpParams.staticShape    = true;
         collOpParams.outputDataType = DataType::INT8;
-        collOpParams.debugCase      = 1;
+        
         collOpParams.dstRank        = 0;
         return collOpParams;
     }

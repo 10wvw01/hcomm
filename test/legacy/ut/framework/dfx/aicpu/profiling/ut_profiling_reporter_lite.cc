@@ -72,7 +72,7 @@ TEST_F(ProfilingReporterLiteTest, Call_profilingReporterLite_api_test)
     mirrorTaskManagerLite.AddTaskInfo(taskInfo1);
     mirrorTaskManagerLite.AddTaskInfo(taskInfo2);
     ProfilingReporterLite profilingReporter(&mirrorTaskManagerLite, &ProfilingHandlerLite::GetInstance());
-    profilingReporter.Init();
+    ASSERT_EQ(profilingReporter.Init(), HCCL_SUCCESS);
     profilingReporter.ReportAllTasks();
     profilingReporter.UpdateProfStat();
     delete comm;

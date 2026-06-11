@@ -50,7 +50,7 @@ public:
     ProfilingHandlerLite(const ProfilingHandlerLite &that)                   = delete;
     ProfilingHandlerLite        &operator=(const ProfilingHandlerLite &that) = delete;
     static ProfilingHandlerLite &GetInstance();
-    void                         Init();
+    HcclResult                   Init();
     void                         ReportHcclOpInfo(const DfxOpInfo &opInfo) const;
     void                         ReportHcclTaskDetails(const std::vector<TaskInfo> &taskInfo) const;
     void                         ReportMainStreamTask(const FlagTaskInfo &flagTaskInfo) const;

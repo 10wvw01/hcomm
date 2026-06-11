@@ -14,9 +14,13 @@
 namespace hccl {
 // 构造函数
 HcclCommProfilingLite::HcclCommProfilingLite(Hccl::DevId deviceId, Hccl::MirrorTaskManagerLite* mirrorTaskManagerLite) {
-    // 获取deviceID
     mirrorTaskManagerLite_ = mirrorTaskManagerLite;
     profilingReporterLite_ = std::make_unique<Hccl::ProfilingReporterLite>(mirrorTaskManagerLite_, &Hccl::ProfilingHandlerLite::GetInstance(), true);
+}
+
+HcclResult HcclCommProfilingLite::Init() {
+    CHK_RET(Hccl::ProfilingHandlerLite::GetInstance().Init());
+    return HCCL_SUCCESS;
 }
 
 // HcclCommProfilingLite任务上报

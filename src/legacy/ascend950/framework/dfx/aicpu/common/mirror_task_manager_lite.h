@@ -19,6 +19,13 @@
 #include "task_info.h"
 
 namespace Hccl {
+
+struct StreamQueueEntry {
+    std::unique_ptr<CircularQueue<std::unique_ptr<TaskInfo>>> queue;
+    u32 capacity = 0;
+    u32 taskNum = 0;
+};
+
 class MirrorTaskManagerLite {
 public:
     MirrorTaskManagerLite();
@@ -35,14 +42,13 @@ public:
     TaskInfoQueue             *GetQueue(u32 streamId) const;
 
 public:
-    TaskInfoQueueMap::iterator Begin();
-    TaskInfoQueueMap::iterator End();
+    std::unordered_map<u32, StreamQueueEntry>::iterator Begin();
+    std::unordered_map<u32, StreamQueueEntry>::iterator End();
 
     ~MirrorTaskManagerLite();
 
 private:
-    TaskInfoQueueMap               queueMap_;
-    std::unordered_map<u32, u32>   queueTaskNum;
+    std::unordered_map<u32, StreamQueueEntry> streamQueues_;
     std::shared_ptr<DfxOpInfo>     currDfxOpInfo_;
     std::function<void()>          fullyCallBack_;
     std::function<void(const std::string&, u32)>          fullyNewCallBack_;

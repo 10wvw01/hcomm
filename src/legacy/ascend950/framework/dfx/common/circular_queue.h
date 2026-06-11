@@ -128,8 +128,6 @@ public:
         elems_[tail_] = std::move(value);
         tail_         = (tail_ + 1) % capacity_;
         size_++;
-        HCCL_INFO("[CircularQueue][Append] head_[%u] tail_[%u] size_[%u] capacity_[%u]", head_, tail_, size_,
-                   capacity_);
     }
 
     T& GetAndUpdate() override
@@ -141,8 +139,6 @@ public:
         auto curTail = tail_;
         tail_ = (tail_ + 1) % capacity_;
         size_++;
-        HCCL_INFO("[CircularQueue][GetAndUpdate] head_[%u] tail_[%u] size_[%u] capacity_[%u]", head_, tail_, size_,
-                   capacity_);
         return elems_[curTail];
     }
 
@@ -153,8 +149,6 @@ public:
         }
         head_ = (head_ + 1) % capacity_;
         size_--;
-        HCCL_INFO("[CircularQueue][PopFront] head_[%u] tail_[%u] size_[%u] capacity_[%u]", head_, tail_, size_,
-                   capacity_);
     }
 
     void Traverse(std::function<void(const T &)> action) override

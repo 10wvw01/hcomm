@@ -94,13 +94,11 @@ struct ParaNotify {
     u32 value;
 };
 
-constexpr u32 CCU_COSTOM_ARGS_LEN = 32;
 struct ParaCcu {
     u8  dieId;
     u8  missionId;
     u8  execMissionId;
     u32 instrId;
-    u64 costumArgs[CCU_COSTOM_ARGS_LEN];
     u64 executeId;
     u64 ccuKernelHandle{0};
 };
@@ -115,7 +113,6 @@ struct ParaAiv{
     u64 flagMemSize;
     u32 rank;
     u32 sendRecvRemoteRank;
-    bool isOpbase;
     HcclDataType dataType;
 };
 

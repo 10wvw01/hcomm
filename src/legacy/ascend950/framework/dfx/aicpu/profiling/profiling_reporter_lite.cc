@@ -27,11 +27,6 @@ ProfilingReporterLite::~ProfilingReporterLite()
 {
 }
 
-void ProfilingReporterLite::Init() const
-{
-    ProfilingHandlerLite::GetInstance().Init();
-}
-
 /*
 *  (*currQueue) == Queue<std::unique_ptr<TaskInfo>> = QUEUE
 *  QUEUE.Begin() =std::shared_ptr<Iterator<unique_ptr<taskInfo>>
@@ -48,7 +43,7 @@ void ProfilingReporterLite::ReportAllTasksLog()
     }
     for (auto it = mirrorTaskMgrLite_->Begin(); it != mirrorTaskMgrLite_->End(); ++it) {
         u32 streamId = it->first;
-        Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.get();
+        Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.queue.get();
         if (currQueue == nullptr || currQueue->Begin() == nullptr || currQueue->Tail() == nullptr) {
             continue;
         }
@@ -83,7 +78,7 @@ void ProfilingReporterLite::ReportAllTasks()
     taskInfo.reserve(8192);
     for (auto it = mirrorTaskMgrLite_->Begin(); it != mirrorTaskMgrLite_->End(); ++it) {
         u32                               streamId  = it->first;
-        Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.get();
+        Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.queue.get();
         if (currQueue == nullptr || (*(*(currQueue->Begin()))) == nullptr
             || (*(*(currQueue->Tail()))) == nullptr) {
             HCCL_WARNING("[ProfilingReporterLite][ReportAllTasks] currQueue is nullptr, continue to next task.");
@@ -116,7 +111,7 @@ void ProfilingReporterLite::UpdateAllLastPos()
 {
     for (auto it = mirrorTaskMgrLite_->Begin(); it != mirrorTaskMgrLite_->End(); ++it) {
         u32                               streamId  = it->first;
-        Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.get(); // 一旦有streamid 必有queue 必不为空，只是元素可能会为0
+        Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.queue.get(); // 一旦有streamid 必有queue 必不为空
 
         auto endPos = currQueue->Tail();
         lastPoses_[streamId] = endPos;
