@@ -114,8 +114,12 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
     CcuKernelHandle newHandle{0};
     CCU_EXCEPTION_HANDLE_BEGIN
     auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
-    CCU_CHK_RET(kernelMgr.Register(*resPack, kernelFuncName,
-        kernelFunc, kernelArgs, argNum, newHandle));
+    HcclResult ret = kernelMgr.Register(*resPack, kernelFuncName, kernelFunc, kernelArgs, argNum, newHandle);
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        // ccu资源不足导致的情况下会回退aicpu执行，业务流程不终止不打印error日志，仅打印warning
+        HCCL_WARNING("[%s] kernel Register failed, maybe resource not enough, please check ret[%d]", __func__, ret);
+        return ret;
+    }
     CCU_CHK_RET(ccuIns->SaveKernel(newHandle));
     CCU_EXCEPTION_HANDLE_END
 
