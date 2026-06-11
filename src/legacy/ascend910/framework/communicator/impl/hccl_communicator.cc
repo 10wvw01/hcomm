@@ -15,7 +15,6 @@
 #include <algorithm>
 #include <numeric>
 #include <unordered_set>
-#include <sys/time.h>
 #include <memory>
 #include "externalinput_pub.h"
 #include "env_config.h"
