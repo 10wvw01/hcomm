@@ -305,7 +305,7 @@ STATIC int RsInitRscbCfg(struct rs_cb *rscb)
 
 #endif
 
-    ret = rs_ssl_init(rscb);
+    // ret = rs_ssl_init(rscb);
     if (ret != 0) {
         hccp_err("init ssl failed, ret[%d]", ret);
         goto ssl_init_err;
@@ -1959,7 +1959,7 @@ int rsGetLocalDevIDByHostDevID(unsigned int phyId, unsigned int *chipId)
         *chipId = phyId;
         return 0;
     } else {
-        return DlDrvGetLocalDevIdByHostDevId(phyId, chipId);
+        return DlDrvQueryProcessHostPid(getpid(), chipId, NULL, NULL, NULL);
     }
 }
 
