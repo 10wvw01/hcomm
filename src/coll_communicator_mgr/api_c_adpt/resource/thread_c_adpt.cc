@@ -192,44 +192,35 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclDedicatedThreadAcquire(HcclComm comm, uint8_t useType, uint32_t notifyNumPerThread, ThreadHandle *thread)
+HcclResult HcclDedicatedThreadAcquire(
+    HcclComm comm, HcclDedThreadType dedThreadType, uint32_t notifyNumPerThread, ThreadHandle *thread)
 {
     CHK_PRT_RET(comm == nullptr, HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(thread == nullptr, HCCL_ERROR("[%s] thread is null", __func__), HCCL_E_PTR);
 
+    if (engine == HCCL_DED_THREAD_TYPE_INVALID) {
+        return HCCL_E_PARA;
+    }
+
     auto *hcclComm = static_cast<hccl::hcclComm *>(comm);
     std::string commId = hcclComm->GetIdentifier();
-    HCCL_RUN_INFO(
-        "Entry-%s:comm[%s] useType[%u] notifyNumPerThread[%u]", __func__, commId.c_str(), useType, notifyNumPerThread);
+    HCCL_INFO("Entry-%s:comm[%s] dedThreadType[%u] notifyNumPerThread[%u]", __func__, commId.c_str(), dedThreadType,
+        notifyNumPerThread);
 
-    {
-        std::lock_guard<std::mutex> lock(hcclComm->GetDedicatedThreadMutex());
-        if (hcclComm->HasDedicatedThread(useType)) {
-            *thread = hcclComm->GetDedicatedThread(useType);
-            HCCL_RUN_INFO("[%s] reuse dedicated thread, useType[%u], thread[0x%llx]", __func__, useType, *thread);
-            return HCCL_SUCCESS;
-        }
+    hccl::CollComm *collComm = hcclComm->GetCollComm();
+    CHK_PTR_NULL(collComm);
+    CommEngineResMgr *engineResMgr = collComm->GetCommEngineResMgr();
+    CHK_PTR_NULL(engineResMgr);
+    ret = engineResMgr->HcclDedicatedThreadAcquire(dedThreadType, notifyNumPerThread, thread);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] failed to create threads for dedThreadType[%d], notifyNumperThread[%u]", __func__,
+            dedThreadType, notifyNumPerThread);
+        return ret;
     }
 
-    CommEngine engine = CommEngine::COMM_ENGINE_CPU;
-    HcclResult ret = HcclThreadAcquire(comm, engine, 1, notifyNumPerThread, thread);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[%s] Failed to acquire thread for useType[%u], engine[%d], ret[%d]", __func__, useType,
-            static_cast<int32_t>(engine), ret),
-        ret);
+    HCCL_INFO("[%s] success, dedThreadType[%u], thread[0x%llx], notifyNumPerThread[%u]", __func__, dedThreadType,
+        *thread, notifyNumPerThread);
 
-    {
-        std::lock_guard<std::mutex> lock(hcclComm->GetDedicatedThreadMutex());
-        ret = hcclComm->SetDedicatedThread(useType, *thread);
-        if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[%s] Failed to cache dedicated thread, useType[%u], ret[%d]", __func__, useType, ret);
-            HcommThreadFree(thread, 1);
-            return ret;
-        }
-    }
-
-    HCCL_RUN_INFO("[%s] success, useType[%u], thread[0x%llx], notifyNumPerThread[%u], group[%s]", __func__, useType,
-        *thread, notifyNumPerThread, commId.c_str());
     return HCCL_SUCCESS;
 }
 
