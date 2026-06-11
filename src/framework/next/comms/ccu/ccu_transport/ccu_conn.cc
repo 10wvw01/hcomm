@@ -29,6 +29,19 @@
 
 namespace hcomm {
 
+static GetTpInfoParam BuildGetTpInfoParam(const CommAddr &locAddr, const CommAddr &rmtAddr,
+    TpProtocol tpProtocol, uint32_t qos)
+{
+    GetTpInfoParam param;
+    param.locAddr = locAddr;
+    param.rmtAddr = rmtAddr;
+    param.tpProtocol = tpProtocol;
+    param.qos = (qos > 7U) ? EnvConfig::UB_QOS_DEFAULT : (qos & 7U);
+    param.slLevelCount = 0;
+    param.loopFirstTpLowestSl = false;
+    return param;
+}
+
 CcuConnection::CcuConnection(const CommAddr &locAddr, const CommAddr &rmtAddr,
     const CcuChannelInfo &channelInfo, const std::vector<CcuJetty *> &ccuJettys, uint32_t qos)
     : locAddr_(locAddr), rmtAddr_(rmtAddr), channelInfo_(channelInfo), ccuJettys_(ccuJettys), qos_(qos)
@@ -75,6 +88,7 @@ HcclResult CcuConnection::Init()
         HcclResult::HCCL_E_PARA);
 
     GenerateLocalPsn();
+    InitGetTpInfoParam();
     status_ = CcuConnStatus::INIT;
     innerStatus_ = InnerStatus::INIT;
     return HcclResult::HCCL_SUCCESS;
@@ -226,16 +240,9 @@ void CcuConnection::GenerateLocalPsn()
     jettyImportCfg_.localPsn = GetRandomNum();
 }
 
-GetTpInfoParam CcuConnection::MakeGetTpInfoParam() const
+void CcuConnection::InitGetTpInfoParam()
 {
-    GetTpInfoParam param;
-    param.locAddr = locAddr_;
-    param.rmtAddr = rmtAddr_;
-    param.tpProtocol = tpProtocol_;
-    param.qos = (qos_ > 7U) ? EnvConfig::UB_QOS_DEFAULT : (qos_ & 7U);
-    param.slLevelCount = 0;
-    param.loopFirstTpLowestSl = false;
-    return param;
+    getTpInfoParam_ = BuildGetTpInfoParam(locAddr_, rmtAddr_, tpProtocol_, qos_);
 }
 
 HcclResult CcuConnection::GetTpInfo()
@@ -246,7 +253,7 @@ HcclResult CcuConnection::GetTpInfo()
         return HcclResult::HCCL_E_PARA;
     }
 
-    HcclResult ret = TpMgr::GetInstance(devPhyId_).GetTpInfo(MakeGetTpInfoParam(), tpInfo_);
+    HcclResult ret = TpMgr::GetInstance(devPhyId_).GetTpInfo(getTpInfoParam_, tpInfo_);
     if (ret == HcclResult::HCCL_E_AGAIN) {
         return ret;
     }
@@ -538,7 +545,7 @@ HcclResult CcuConnection::ReleaseConnRes()
     }
 
     if (tpInfo_.tpHandle != 0) { // tp handle 复用，只释放一次
-        (void)TpMgr::GetInstance(devPhyId_).ReleaseTpInfo(MakeGetTpInfoParam(), tpInfo_);
+        (void)TpMgr::GetInstance(devPhyId_).ReleaseTpInfo(getTpInfoParam_, tpInfo_);
         tpInfo_.tpHandle = 0;
         tpInfo_.hasMappedJettyPriority = false;
     }

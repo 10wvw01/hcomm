@@ -46,7 +46,7 @@ static HcclResult IsPcieStdMainboard(uint32_t devLogicId, bool &isPcieStd)
     return HcclResult::HCCL_SUCCESS;
 }
 
-static bool DeviceSupportsRaGetTpAttrAsync(uint32_t phyId)
+static bool DeviceSupportsRaGetTpAttr(uint32_t phyId)
 {
     u32 tpAttrVersion = 0;
     const s32 ret = RaGetInterfaceVersion(phyId, kGetTpAttrOpcode, &tpAttrVersion);
@@ -145,7 +145,7 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
             static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
         return FinishGetTpInfoFromReq(qosReqMap, it, reqCtxLock, param, tpInfo, false);
     }
-    if (DeviceSupportsRaGetTpAttrAsync(devPhyId)) {
+    if (DeviceSupportsRaGetTpAttr(devPhyId)) {
         const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
         HCCL_INFO("[TpManager][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
             devPhyId, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());

@@ -17,7 +17,7 @@
 
 #include "log.h"
 #include "hccp.h"
-#include "network_api_exception.h"
+#include "exception_util.h"
 #include "orion_adapter_hccp.h"
 
 namespace Hccl {
@@ -33,17 +33,13 @@ static HcclResult SetTpAttrSync(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_
     struct TpAttr &attr, const char *logTag)
 {
     RequestHandle reqHandle = 0;
-    try {
-        const HcclResult hret = HrtRaSetTpAttrAsync(ctxHandle, tpHandle, attrBitmap, attr, reqHandle);
-        if (hret != HcclResult::HCCL_SUCCESS) {
-            HCCL_ERROR("[%s] HrtRaSetTpAttrAsync failed hcclRet[%d] tpHandle[%llu].", logTag,
-                static_cast<int>(hret), tpHandle);
-        }
-        return hret;
-    } catch (const NetworkApiException &ex) {
-        HCCL_ERROR("[%s] HrtRaSetTpAttrAsync exception: %s tpHandle[%llu].", logTag, ex.what(), tpHandle);
-        return HcclResult::HCCL_E_NETWORK;
+    HcclResult hret = HcclResult::HCCL_SUCCESS;
+    TRY_CATCH_RETURN(hret = HrtRaSetTpAttrAsync(ctxHandle, tpHandle, attrBitmap, attr, reqHandle));
+    if (hret != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] HrtRaSetTpAttrAsync failed hcclRet[%d] tpHandle[%llu].", logTag,
+            static_cast<int>(hret), tpHandle);
     }
+    return hret;
 }
 
 static uint32_t ResolveSlAvailableCntForPolicy(uint16_t slMask, uint32_t slLevelCount)
@@ -340,6 +336,9 @@ bool TpQosGetDscpByQosFromHccnCfg(uint32_t devPhyId, uint8_t qos, uint8_t &dscpO
     unsigned int valueLen = kCfgBufLen;
     const int ret = RaGetHccnCfg(&info, HCCN_CFG_QOS_DSCP, value.data(), &valueLen);
     if (ret != 0 || valueLen == 0U) {
+        HCCL_WARNING("[TpQos][GetDscpByQosFromHccnCfg] RaGetHccnCfg failed, ret[%d] valueLen[%u] devPhyId[%u] "
+                     "qos[%u].",
+            ret, valueLen, devPhyId, static_cast<unsigned>(qos));
         return false;
     }
     if (valueLen > kCfgBufLen) {
