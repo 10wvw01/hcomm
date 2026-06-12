@@ -733,7 +733,9 @@ HcclResult HrtGetCcuMemInfo(void* tlv_handle, uint32_t udieIdx, uint64_t memType
 
 HcclResult HrtRaGetEidByIp(RdmaHandle handle, const vector<IpAddress>& ipV4AddrList, vector<IpAddress>& eidAddrList);
 
+/// 内部调用 RaSetTpAttrAsync 后 WaitRequestResult 阻塞至完成；名称含 Async，对调用方为同步语义。
 HcclResult HrtRaSetTpAttrAsync(RdmaHandle handle, uint64_t tpHandle, uint32_t attrBitmap, TpAttr& attr, RequestHandle& reqHandle);
+/// 内部调用 RaGetTpAttrAsync 后 WaitRequestResult 阻塞至完成；名称含 Async，对调用方为同步语义。
 HcclResult HrtRaGetTpAttrAsync(u32 phyId, RdmaHandle handle, uint64_t tpHandle, uint32_t& attrBitmap, TpAttr& attr, RequestHandle& reqHandle);
 
 constexpr u32 GET_UBOE_FLAG_ENABLE_OPCODE = 57;
