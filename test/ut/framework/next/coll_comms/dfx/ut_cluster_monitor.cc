@@ -534,12 +534,9 @@ TEST_F(ClusterMonitorTest, Ut_GetConnectRank_When_Normal_Expect_Success)
     ClusterUIDType uid4;
     ret = memcpy_s(uid4.id, sizeof(uid4.id), "remoteInstance0/3", sizeof("remoteInstance0/3") + 1);
     EXPECT_EQ(ret, EOK);
-    g_uidCtxs[0] = {UIDContext(uid1, 0, 0, 0, "remoteInstance0")};
-    g_uidCtxs[1] = {UIDContext(uid2, 0, 1, 1, "remoteInstance1")};
-    g_uidCtxs[2] = {UIDContext(uid3, 1, 2, 0, "remoteInstance2")};
-    g_uidCtxs[3] = {UIDContext(uid4, 1, 3, 1, "remoteInstance3")};
-    g_uidCtxs[4] = {UIDContext(uid3, 2, 2, 0, "remoteInstance4")};
-    g_uidCtxs[5] = {UIDContext(uid4, 2, 3, 1, "remoteInstance5")};
+    g_uidCtxs[0] = {UIDContext(uid1, 0, 0, 0, "remoteInstance0"), UIDContext(uid2, 0, 1, 1, "remoteInstance1")};
+    g_uidCtxs[1] = {UIDContext(uid3, 1, 2, 0, "remoteInstance2"), UIDContext(uid4, 1, 3, 1, "remoteInstance3")};
+    g_uidCtxs[2] = {UIDContext(uid3, 2, 4, 0, "remoteInstance4"), UIDContext(uid4, 2, 5, 1, "remoteInstance5")};
     MOCKER_CPP(&ClusterMonitor::GetSamePlaneRank).stubs().will(returnValue(HCCL_SUCCESS));
     ret = g_monitor.GetConnectRank(nullptr, needConnectRank, g_uidCtxs, netLayersVector);
     EXPECT_EQ(ret, HCCL_SUCCESS);
