@@ -335,12 +335,6 @@ std::unique_ptr<Serializable> DevUbConnection::GetExchangeDto()
     std::unique_ptr<ExchangeUbConnDto> dto
         = make_unique<ExchangeUbConnDto>(tokenValue, keySize, jettyImportCfg.localTpHandle, jettyImportCfg.localPsn);
     (void)memcpy_s(dto->qpKey, HRT_UB_QP_KEY_MAX_LEN, localQpKey, HRT_UB_QP_KEY_MAX_LEN);
-    if (keySize >= URMA_EID_LEN) {
-        (void)memcpy_s(dto->qpKey, keySize, locAddr.GetEid().raw, URMA_EID_LEN);
-    }
-    (void)memcpy_s(dto->eid, sizeof(dto->eid), locAddr.GetEid().raw, URMA_EID_LEN);
-    HCCL_INFO("[DevUbConnection][%s] exchange jetty key eid patched to link locEid[%s].", __func__,
-        locAddr.GetEid().Describe().c_str());
     return std::unique_ptr<Serializable>(dto.release());
 }
 
@@ -515,12 +509,6 @@ void DevUbConnection::GenerateLocalPsn()
 
 void DevUbConnection::ImportJetty()
 {
-    if (keySize >= URMA_EID_LEN) {
-        (void)memcpy_s(remoteQpKey, keySize, rmtAddr.GetEid().raw, URMA_EID_LEN);
-    }
-    HCCL_INFO("[DevUbConnection][%s] import jetty key eid patched to link rmtEid[%s].", __func__,
-        rmtAddr.GetEid().Describe().c_str());
-
     HrtRaUbJettyImportedInParam in{};
     in.key            = remoteQpKey;
     in.keyLen         = keySize;
@@ -1182,6 +1170,7 @@ HcclResult DevUbConnection::GetTpAttrAsync(uint32_t& attrBitmap, struct TpAttr& 
     TpHandle tpHandle = tpInfo.tpHandle;
 
     u32 devicePhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+    // HrtRaGetTpAttrAsync 封装内已同步等待，返回 SUCCESS 时 tpAttr 已填充
     CHK_RET(HrtRaGetTpAttrAsync(devicePhyId, rdmaHandle, tpHandle, attrBitmap, tpAttr, reqHandle));
     HCCL_INFO("[DevUbConnection::%s] locIpv4Addr[%s], rmtIpv4Addr[%s], locAddr[%s], rmtAddr[%s]",
         __func__, locIpv4Addr.Describe().c_str(), rmtIpv4Addr.Describe().c_str(),
