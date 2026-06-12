@@ -17,6 +17,8 @@
 #include <atomic>
 #include "hccl/hccl_res.h"
 #include "hccl_independent_common.h"
+#include "topoinfo_struct.h"
+#include "hccl_impl_pub.h"
 #include "reg_mem_manager.h"
 #include "comm_mem_manager.h"
 #include "comm_engine_res_manager.h"

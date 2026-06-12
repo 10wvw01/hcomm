@@ -17,11 +17,10 @@
 #include "comm_config_pub.h"
 #include "manager_common.h"
 #include "common.h"
-#include "comm_mems/comm_mems.h"
+#include "comm_mem/comm_mems.h"
 #include "engine_ctxs.h"
-#include "../../../dfx/ns_recovery/ns_recovery.h"
+#include "../../../comm_dfx/ns_recovery/ns_recovery.h"
 #include "hdc_pub.h"
-#include "rank_graph.h"
 #include "orion_adapter_hccp.h"
 #include "coll_comm_config_consistency.h"
 #include "exchange_info_mgr.h"
@@ -29,6 +28,7 @@
 #include "ccu_types.h"
 
 namespace hccl {
+class RankGraph;
 
 /**
  * @note 职责：管理当前通信域下本Rank的信息和通信资源
