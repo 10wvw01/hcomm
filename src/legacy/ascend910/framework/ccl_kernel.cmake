@@ -75,7 +75,7 @@ target_include_directories(ccl_kernel PRIVATE
     ${HCOMM_DIR}/src/base_comm/resource/endpoint/sockets
     ${HCOMM_DIR}/src/base_comm/resource/endpoint/channels
     ${HCOMM_DIR}/src/base_comm/common/device
-    ${HCOMM_DIR}/src/base_comm/resource/comm_engine/ccu/ccu_device
+    ${HCOMM_DIR}/src/base_comm/resource/ccu/ccu_device
     ${HCOMM_DIR}/src/base_comm/primitives/api_c_adpt
     ${HCOMM_DIR}/src/coll_communicator_mgr_mgr
     ${HCOMM_DIR}/src/coll_communicator_mgr_mgr/communicator
