@@ -3455,6 +3455,10 @@ HcclResult GetRedcueScatterVScratchMemSize(HcomOpParam *hcomOpParam, u64 &getMem
     const u32 paddingLen = 1024;
     u64 dataTypeSize = SIZE_TABLE[hcomOpParam->dataType];
     u64 ranksize = hcomOpParam->rankSize;
+    if (hcomOpParam->All2AllDataDes.sendCounts == nullptr) {
+        getMemSize = 0;  // 零数据量不需要 scratch 内存
+        return HCCL_SUCCESS;
+    }
     // 910B 确定性 || 910B 多module
     if (devType == DevType::DEV_TYPE_910B && (deterministic != DETERMINISTIC_DISABLE || ranksize > deviceEight )) {
         u64 maxCount = 0;
