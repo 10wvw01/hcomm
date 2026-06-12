@@ -1361,8 +1361,8 @@ HcclResult TransportManager::CreateLink(const std::string &tag, const ErrContext
 
         char errorLogBuffer[LOG_TMPBUF_SIZE];
         s32 stringRet = snprintf_s(errorLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
-                             "createLink para:rank[%u]-localUserrank[%u]-localIpAddr[%s/%u], "
-                             "remoteRank[%u]-remoteUserrank[%u]-remoteIpAddr[%s/%u], "
+                             "createLink para:rank[%u]-localUserrank[%u]-localIpAddr[%s/%d], "
+                             "remoteRank[%u]-remoteUserrank[%u]-remoteIpAddr[%s/%d], "
                              "machineType[%d], linkMode[%d], isUsedRdma[%d], tag[%s]",
                              userRank_, rankInfoList_[userRank_].worldRank, rankInfoList_[userRank_].serverId.c_str(), rankInfoList_[userRank_].devicePhyId,
                              remoteRank, rankInfoList_[remoteRank].worldRank, rankInfoList_[remoteRank].serverId.c_str(), rankInfoList_[remoteRank].devicePhyId,
