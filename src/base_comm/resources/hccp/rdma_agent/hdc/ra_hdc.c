@@ -512,8 +512,7 @@ out:
     return ret;
 }
 
-int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *sendBuf, unsigned int sendLen,
-    struct RaRequestHandle *reqHandle)
+int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *sendBuf, unsigned int sendLen)
 {
     struct drvHdcMsg *pMsgSnd = NULL;
     HDC_SESSION session = NULL;
