@@ -20,7 +20,6 @@
 #include "reduce_in.h"
 #include "not_support_exception.h"
 #include "ub_jetty_lite.h"
-#include "launch_context.h"
 
 #include "ascend_hal.h"
 namespace aicpu {
@@ -30,6 +29,8 @@ void __attribute__((weak)) __attribute__((visibility("default"))) GetSqeId(const
 namespace Hccl {
 constexpr u32 RTSQ_SQE_SIZE = 64;
 constexpr u32 PER_LAUNCH_SQE_CNT = 128;
+
+constexpr uint32_t RTSQ_FULL_TIMEOUT_DEFAULT = 1836 + 20;
 
 class RtsqBase {
 public:

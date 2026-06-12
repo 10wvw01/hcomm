@@ -18,9 +18,9 @@
 #include <algorithm>
 #include "hccl_api_data.h"
 #include "log.h"
+#include "rtsq_base.h"
 
 constexpr uint32_t NOTIFY_WAIT_TIMEOUT_DEFAULT = 1836;
-constexpr uint32_t RTSQ_FULL_TIMEOUT_DEFAULT = NOTIFY_WAIT_TIMEOUT_DEFAULT + 20;
 
 class LaunchContext {
 public:
@@ -71,7 +71,7 @@ private:
     } notifyWaitTimeoutConfig_;
 
     struct SqFullTimeoutConfig {
-        uint32_t sqFullTimeout = RTSQ_FULL_TIMEOUT_DEFAULT;
+        uint32_t sqFullTimeout = Hccl::RTSQ_FULL_TIMEOUT_DEFAULT;
         bool isSet = false;
     } sqFullTimeoutConfig_;
 
