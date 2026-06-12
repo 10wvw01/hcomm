@@ -116,7 +116,7 @@ HcclResult CollBatchSendRecvGroupExecutor::Orchestrate(OpParam& param, AlgResour
 
 HcclResult CollBatchSendRecvGroupExecutor::MainPostSubWait(Stream& mainStream)
 {
-    // 主流通知所有从流开始
+    // 主流通知所有send从流开始
     for (u32 i  = 0; i < sendStreamNum_; i++){
         if (!sendDataSilcesBySendStream_[i].empty()){ // 只对有任务的流进行同步，减少开销
             CHK_RET(LocalNotify::Post(mainStream, dispatcher_, algResResp_->notifiesAux[i], PROF_STAGE_0));
@@ -125,6 +125,26 @@ HcclResult CollBatchSendRecvGroupExecutor::MainPostSubWait(Stream& mainStream)
         }
     }
 
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollBatchSendRecvGroupExecutor::MainWaitSubPost(Stream& mainStream)
+{
+    // 最后主流等待所有send从流结束
+    for (u32 i  = 0; i < sendStreamNum_; i++){
+        if (!sendDataSilcesBySendStream_[i].empty()){ // 只对有任务的流进行同步，减少开销
+            CHK_RET(LocalNotify::Post(algResResp_->slaveStreams[i], dispatcher_, algResResp_->notifiesMain[i], PROF_STAGE_0));
+            CHK_RET(LocalNotify::Wait(mainStream, dispatcher_, algResResp_->notifiesMain[i], PROF_STAGE_0));
+            HCCL_INFO("MainWait, Send[%u] Post", i);
+        }
+    }
+
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollBatchSendRecvGroupExecutor::ControlPostSubWait(Stream& mainStream)
+{
+    // 主流通知所有recv从流开始
     for (u32 i  = 0; i < recvStreamNum_; i++){
         if (!recvDataSilcesByRecvStream_[i].empty()){
             CHK_RET(LocalNotify::Post(mainStream, dispatcher_, algResResp_->notifiesAux[i + sendStreamNum_], PROF_STAGE_0));
@@ -136,22 +156,37 @@ HcclResult CollBatchSendRecvGroupExecutor::MainPostSubWait(Stream& mainStream)
     return HCCL_SUCCESS;
 }
 
-HcclResult CollBatchSendRecvGroupExecutor::MainWaitSubPost(Stream& mainStream)
+HcclResult CollBatchSendRecvGroupExecutor::ControlWaitSubPost(Stream& mainStream)
 {
-    // 最后主流等待所有从流结束
-    for (u32 i  = 0; i < sendStreamNum_; i++){
-        if (!sendDataSilcesBySendStream_[i].empty()){ // 只对有任务的流进行同步，减少开销
-            CHK_RET(LocalNotify::Post(algResResp_->slaveStreams[i], dispatcher_, algResResp_->notifiesMain[i], PROF_STAGE_0));
-            CHK_RET(LocalNotify::Wait(mainStream, dispatcher_, algResResp_->notifiesMain[i], PROF_STAGE_0));
-            HCCL_INFO("MainWait, Send[%u] Post", i);
-        }
-    }
-
+    // 最后主流等待所有recv从流结束
     for (u32 i  = 0; i < recvStreamNum_; i++){
         if (!recvDataSilcesByRecvStream_[i].empty()){
             CHK_RET(LocalNotify::Post(algResResp_->slaveStreams[i + sendStreamNum_], dispatcher_, algResResp_->notifiesMain[i + sendStreamNum_], PROF_STAGE_0));
             CHK_RET(LocalNotify::Wait(mainStream, dispatcher_, algResResp_->notifiesMain[i + sendStreamNum_], PROF_STAGE_0));
             HCCL_INFO("MainWait, Recv[%u] Post", i);
+        }
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollBatchSendRecvGroupExecutor::UpdateDataSlices(u32& nonEmptySendStream, u32& nonEmptyRecvStream)
+{
+    for (u32 i = 0; i < sendStreamNum_; i++){
+        if (!sendDataSilcesBySendStream_[i].empty()) {
+            sendDataSilcesBySendStream_[i].pop_front();
+            if (sendDataSilcesBySendStream_[i].empty()) {
+                --nonEmptySendStream;
+                HCCL_INFO("[RunLoopBig] nonEmptySendStream[%u]", nonEmptySendStream);
+            }
+        }
+    }
+    for (u32 i = 0; i < recvStreamNum_; i++){
+        if (!recvDataSilcesByRecvStream_[i].empty()) {
+            recvDataSilcesByRecvStream_[i].pop_front();
+            if (recvDataSilcesByRecvStream_[i].empty()) {
+                --nonEmptyRecvStream;
+                HCCL_INFO("[RunLoopBig] nonEmptyRecvStream[%u]", nonEmptyRecvStream);
+            }
         }
     }
     return HCCL_SUCCESS;
@@ -178,51 +213,44 @@ HcclResult CollBatchSendRecvGroupExecutor::RunTasksBig(OpParam& param)
 {
     u32 nonEmptySendStream = 0;
     u32 nonEmptyRecvStream = 0;
+    u32 controlStreamIndex = sendStreamNum_ + recvStreamNum_;
     for (u32 i = 0; i < sendStreamNum_; i++) {
         if (!sendDataSilcesBySendStream_[i].empty()) nonEmptySendStream++;
     }
     for (u32 i = 0; i < recvStreamNum_; i++) {
         if (!recvDataSilcesByRecvStream_[i].empty()) nonEmptyRecvStream++;
     }
-
+    // 主流通知控制流启动,控制流为algResResp_->slaveStreams中的最后一条流
+    CHK_RET(LocalNotify::Post(param.stream, dispatcher_, algResResp_->notifiesAux[controlStreamIndex], PROF_STAGE_0));
+    CHK_RET(LocalNotify::Wait(algResResp_->slaveStreams[controlStreamIndex], dispatcher_, algResResp_->notifiesAux[controlStreamIndex], PROF_STAGE_0));
     while (nonEmptySendStream > 0 || nonEmptyRecvStream > 0) {
         CHK_RET(CopyLocalDataForARound(param.stream));
         HCCL_INFO("nonEmptySendStream[%u], nonEmptyRecvStream[%u]", nonEmptySendStream, nonEmptyRecvStream);
+        
         CHK_RET(MainPostSubWait(param.stream));
-
         for (u32 i = 0; i < sendStreamNum_; i++){
             if (!sendDataSilcesBySendStream_[i].empty()) {
                 CHK_RET(ProcessSendStreamDataSlice(algResResp_->slaveStreams[i], false, false, true, i));
             }
         }
+        CHK_RET(MainWaitSubPost(param.stream));
+
+        CHK_RET(ControlPostSubWait(algResResp_->slaveStreams[controlStreamIndex]));
         for (u32 i = 0; i < recvStreamNum_; i++){
             if (!recvDataSilcesByRecvStream_[i].empty()) {
                 CHK_RET(ProcessRecvStreamDataSlice(algResResp_->slaveStreams[i + sendStreamNum_], false, false, true, i));
             }
         }
-        CHK_RET(MainWaitSubPost(param.stream));
+        CHK_RET(ControlWaitSubPost(algResResp_->slaveStreams[controlStreamIndex]));
 
+        CHK_RET(UpdateDataSlices(nonEmptySendStream, nonEmptyRecvStream));
         // 更新DataSlices
-        for (u32 i = 0; i < sendStreamNum_; i++){
-            if (!sendDataSilcesBySendStream_[i].empty()) {
-                sendDataSilcesBySendStream_[i].pop_front();
-                if (sendDataSilcesBySendStream_[i].empty()) {
-                    --nonEmptySendStream;
-                    HCCL_INFO("[RunLoopBig] nonEmptySendStream[%u]", nonEmptySendStream);
-                }
-            }
-        }
-        for (u32 i = 0; i < recvStreamNum_; i++){
-            if (!recvDataSilcesByRecvStream_[i].empty()) {
-                recvDataSilcesByRecvStream_[i].pop_front();
-                if (recvDataSilcesByRecvStream_[i].empty()) {
-                    --nonEmptyRecvStream;
-                    HCCL_INFO("[RunLoopBig] nonEmptyRecvStream[%u]", nonEmptyRecvStream);
-                }
-            }
-        }
+        
         CHK_RET(LaunchTaskExtend(dispatcher_, param.stream, algResResp_->slaveStreams));
     }
+    CHK_RET(LocalNotify::Wait(param.stream, dispatcher_, algResResp_->notifiesMain[controlStreamIndex], PROF_STAGE_0));
+    CHK_RET(LocalNotify::Post(algResResp_->slaveStreams[controlStreamIndex], dispatcher_, algResResp_->notifiesMain[controlStreamIndex], PROF_STAGE_0));
+    CHK_RET(LaunchTaskExtend(dispatcher_, param.stream, algResResp_->slaveStreams));
     return HCCL_SUCCESS;
 }
 
@@ -584,7 +612,7 @@ HcclResult CollBatchSendRecvGroupExecutor::CalcStreamNum(u32& streamNum)
     }
     sendStreamNum_ = GROUP_MAX_CONCURRENT;
     recvStreamNum_ = GROUP_MAX_CONCURRENT;
-    streamNum = sendStreamNum_ + recvStreamNum_; // 有限度并发
+    streamNum = sendStreamNum_ + recvStreamNum_ + 1; // 有限度并发
     HCCL_INFO("[CollBatchSendRecvGroupExecutor][CalcStreamNum] tag_[%s], streamNum[%u].", tag_.c_str(), streamNum);
     return HCCL_SUCCESS;
 }
