@@ -60,5 +60,6 @@ int GetFileLock(const char *path, int *lockFd);
 int ReleaseFileLock(int lockFd, const char *lockFilePath);
 int CheckFilePath(const char *path, mode_t mode);
 int FileReadCfg(const char *filePath, int devId, const char *confName, char *confValue, unsigned int len);
+int FileReadCfgEx(const char *filePath, int devId, const char *confName, char *confValue, unsigned int len, const char *confSuffix);
 
 #endif

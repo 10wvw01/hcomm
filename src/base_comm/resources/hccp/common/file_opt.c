@@ -382,8 +382,9 @@ out:
     return ret;
 }
 
-int FileReadCfg(const char *filePath, int devId, const char *confName, char *confValue, unsigned int len)
+int FileReadCfgEx(const char *filePath, int devId, const char *confName, char *confValue, unsigned int len, const char *confSuffix)
 {
+    const char *confSuffixTmp = NULL;;
     char conf[CONLINE_LEN] = {0};
     int ret;
 
@@ -391,7 +392,8 @@ int FileReadCfg(const char *filePath, int devId, const char *confName, char *con
     FILE_CHECK_PTR_VALID_RETURN_VAL(confName, -EINVAL);
     FILE_CHECK_PTR_VALID_RETURN_VAL(confValue, -EINVAL);
 
-    ret = sprintf_s(conf, CONLINE_LEN, "%s_%d", confName, devId);
+    confSuffixTmp = (confSuffix == NULL) ? "" : confSuffix;
+    ret = sprintf_s(conf, CONLINE_LEN, "%s_%d%s", confName, devId, confSuffixTmp);
     if (ret <= 0) {
         roce_err("conf str op failed! ret[%d] conf_name[%s] dev_id[%d]", ret, confName, devId);
         return -EINVAL;
@@ -412,4 +414,9 @@ int FileReadCfg(const char *filePath, int devId, const char *confName, char *con
     roce_info("read conf[%s] realconf[%s] val[%s]", conf, confName, confValue);
 
     return 0;
+}
+
+int FileReadCfg(const char *filePath, int devId, const char *confName, char *confValue, unsigned int len)
+{
+    return FileReadCfgEx(filePath, devId, confName, confValue, len, NULL);
 }
