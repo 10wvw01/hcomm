@@ -23,7 +23,7 @@
  */
 
 // 区分legacy同名文件
-#include "../../ccu/pub_inc/ccu_res_pack.h"
+#include "../ccu_instance/ccu_res_pack.h"
 
 #include "ccu_drv_handle.h"
 

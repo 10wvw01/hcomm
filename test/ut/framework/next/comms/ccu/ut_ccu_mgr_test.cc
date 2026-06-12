@@ -102,8 +102,8 @@ TEST_F(CcuMgrTest, Ut_CcuRegister_When_resourceNotEnough_Expect_Return_false)
     std::unique_ptr<hcomm::CcuKernel> kernel = creator(arg);
 
     // 构造一个空资源的 resPack（已持有资源为0）
-    // 注意：CcuResPack 是 explicit 构造，需要传入 CcuEngine
-    hcomm::CcuResPack *resPack = new hcomm::CcuResPack(hcomm::CcuEngine::CCU_MS);
+    // 注意：CcuResPack 是 explicit 构造，需要传入 CcuInstanceType
+    hcomm::CcuResPack *resPack = new hcomm::CcuResPack(CCU_MS);
     // 这里 resPack 的 resRepo_ 初始是空的，所以 GetResNumFromResPack 得到的 totalRes 全是0
     // 而 kernel 请求了 msReq[0..N] = 1，所以 CheckResIfAvailable 会返回 false
     

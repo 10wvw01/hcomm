@@ -3,7 +3,7 @@
 #include "mockcpp/mokc.h"
 #include <mockcpp/mockcpp.hpp>
 #include "ccu_res_container.h"
-#include "ccu_dev_mgr_pub.h"
+#include "ccu_device_pub.h"
 #define private public
 using namespace hcomm;
 
