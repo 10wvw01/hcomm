@@ -21,6 +21,6 @@ if(TARGET hcomm)
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/resource
-        ${CMAKE_CURRENT_SOURCE_DIR}/resource/comm_engine/ccu/ccu_device
+        ${CMAKE_CURRENT_SOURCE_DIR}/resource/ccu/ccu_device
     )
 endif()
