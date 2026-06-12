@@ -15,6 +15,8 @@
 #include <chrono>
 namespace Hccl {
 
+class AicpuTsThread;
+
 class RtsqA5 : public RtsqBase {
 public:
     RtsqA5(u32 devPhyId, u32 streamId, u32 sqId);
