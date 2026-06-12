@@ -86,7 +86,8 @@ class TpManager {
 public:
     static TpManager &GetInstance(const int32_t deviceLogicId);
     void Init();
-    /// `isSync==true`：主仓 HostUb 同步路径（GetByAddr + `RaUbGetTpInfo`）；默认 `false` 走异步 + QoS/SL 逻辑。
+    /// `isSync==true`：同步 GetTpList + GetTpAttr + SetTpAttr，一次返回 SUCCESS（Host 建链用 HOST_NET）。
+    /// `isSync==false`：异步三阶段，轮询返回 HCCL_E_AGAIN。
     HcclResult GetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo, bool isSync = false);
     // unimport jetty 会 URMA 销毁 tp 资源，hccl 配套删除记录
     HcclResult ReleaseTpInfo(const RaUbGetTpInfoParam &param, const TpInfo &tpInfo);
@@ -128,7 +129,6 @@ private:
     * Request上下文，保存查询TP信息相关调用异步接口出参
     * handle: 异步接口调用handle，用于查询处理结果
     * tpInfoNum: 查询到的TP信息个数，当前为复用TP，只会申请1个
-    * isSync: 与主仓一致；true 时走同步 `RaUbGetTpInfo`，不参与异步 handle 轮询。
     * dataBuffer: 查询到的TP信息数据，原始数据保留缓冲区
     */
     struct RequestCtx {
@@ -136,7 +136,6 @@ private:
         ReqPhase phase{ReqPhase::WAIT_LIST};
         RequestHandle handle{0};
         uint32_t tpInfoNum{0};
-        bool isSync{false};
         std::vector<char_t> dataBuffer;
         TpAttr tpAttr{};
         uint32_t tpAttrBitmap{0};
@@ -188,8 +187,11 @@ private:
     TpManager &operator=(const TpManager &that) = delete;
 
     HcclResult FindAndGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
-    HcclResult PollGetTpInfoReqCtx(std::unique_lock<std::mutex> &reqCtxLock, const RaUbGetTpInfoParam &param,
-        TpInfo &tpInfo, bool isSync);
+    HcclResult RunSyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
+    HcclResult RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
+    HcclResult StoreTpInfoResult(const RaUbGetTpInfoParam &param, const TpInfo &tmpTpInfo, TpInfo &tpInfo);
+    HcclResult SyncGetBootstrapTpAttr(const RaUbGetTpInfoParam &param, uint64_t firstTpHandle, TpAttr &tpAttr,
+        uint32_t &attrBitmap) const;
     HcclResult AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosReqMap,
         ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
     HcclResult FinishGetTpInfoFromReq(ReqQosMap &qosReqMap, ReqQosMap::iterator it,
@@ -203,7 +205,8 @@ private:
     void StartGetTpAttrForFirstTpDevice(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx);
     HcclResult HandleCompletedRequest(RequestCtx reqCtx, const RaUbGetTpInfoParam &param, TpInfo &tpInfo,
         bool withSlPolicy);
-    HcclResult MapTpInfoFromTpAttr(const RaUbGetTpInfoParam &param, const RequestCtx &reqCtx, TpInfo &outTpInfo);
+    HcclResult MapTpInfoFromTpAttr(const RaUbGetTpInfoParam &param, const RequestCtx &reqCtx, TpInfo &outTpInfo,
+        bool useHostNet);
 
     bool CheckRequestResult(RequestHandle &reqHandle) const;
     InfoCtxMap &GetInfoCtxMap(const TpProtocol tpProtocol);

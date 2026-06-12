@@ -27,9 +27,9 @@ constexpr u32 UB_MAX_TRANS_SIZE       = 256 * 1024 * 1024; // UB单次最大传�
 constexpr u32 WQE_NUM_PER_SQE         = 4; // URMA约束每个SQE包含4个WQEBB
 
 HostUbConnection::HostUbConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
-                                const OpMode opMode, const HrtUbJfcMode jfcMode)
+                                const OpMode opMode, const HrtUbJfcMode jfcMode, const u8 qos)
     : RmaConnection(nullptr, RmaConnType::UB), rdmaHandle(rdmaHandle), locAddr(locAddr), rmtAddr(rmtAddr),
-    opMode(opMode), jfcMode(jfcMode), rmtEid(rmtAddr.GetReverseEid()), locEid(locAddr.GetReverseEid())
+    opMode(opMode), jfcMode(jfcMode), rmtEid(rmtAddr.GetReverseEid()), locEid(locAddr.GetReverseEid()), qos_(qos)
 {
     HCCL_INFO("[HostUbConnection::HostUbConnection] rmtEid=%s", rmtEid.Describe().c_str());
 
@@ -54,15 +54,15 @@ HostUbConnection::HostUbConnection(const RdmaHandle rdmaHandle, const IpAddress 
 }
 
 HostUbTpConnection::HostUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
-                                    const OpMode opMode, const HrtUbJfcMode jfcMode)
-    : HostUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, jfcMode)
+                                    const OpMode opMode, const HrtUbJfcMode jfcMode, const u8 qos)
+    : HostUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, jfcMode, qos)
 {
     tpProtocol = TpProtocol::TP;
 }
 
 HostUbCtpConnection::HostUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
-                                    const OpMode opMode, const HrtUbJfcMode jfcMode)
-    : HostUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, jfcMode)
+                                    const OpMode opMode, const HrtUbJfcMode jfcMode, const u8 qos)
+    : HostUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, jfcMode, qos)
 {
     tpProtocol = TpProtocol::CTP;
 }
@@ -301,13 +301,24 @@ bool HostUbConnection::GetTpInfo()
     }
 
     int32_t devLogicId = HrtGetDevice();
-    auto ret = TpManager::GetInstance(devLogicId).GetTpInfo(
-        {locAddr, rmtAddr, tpProtocol}, tpInfo, true);
+    RaUbGetTpInfoParam p{};
+    p.locAddr = locAddr;
+    p.rmtAddr = rmtAddr;
+    p.tpProtocol = tpProtocol;
+    p.qos = qos_;
+    auto ret = TpManager::GetInstance(devLogicId).GetTpInfo(p, tpInfo, true);
 
     switch (ret) {
         case HcclResult::HCCL_E_AGAIN:
             return false;
         case HcclResult::HCCL_SUCCESS:
+            if (!tpMgrReleaseQosCaptured_) {
+                tpMgrReleaseQos_ = p.qos;
+                tpMgrReleaseQosCaptured_ = true;
+            }
+            if (tpInfo.hasMappedJettyPriority) {
+                qos_ = static_cast<u8>(tpInfo.mappedJettyPriority & 0xFU);
+            }
             GenerateLocalPsn();
             return true;
         case HcclResult::HCCL_E_NOT_FOUND:
@@ -353,9 +364,13 @@ void HostUbConnection::ReleaseTp()
 {
     int32_t devLogicId = HrtGetDevice();
     if (tpInfo.tpHandle != 0) {
-        (void)TpManager::GetInstance(devLogicId)
-            .ReleaseTpInfo({locAddr, rmtAddr, tpProtocol}, tpInfo);
+        RaUbGetTpInfoParam relParam(locAddr, rmtAddr, tpProtocol);
+        if (tpMgrReleaseQosCaptured_) {
+            relParam.qos = tpMgrReleaseQos_;
+        }
+        (void)TpManager::GetInstance(devLogicId).ReleaseTpInfo(relParam, tpInfo);
         tpInfo.tpHandle = 0;
+        tpMgrReleaseQosCaptured_ = false;
     }
 }
 
