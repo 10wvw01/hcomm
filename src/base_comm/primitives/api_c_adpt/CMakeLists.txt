@@ -15,12 +15,12 @@ set(src_list
 )
 
 if(TARGET hcomm)
-        
-        cpu_primitives_c_adpt.cc
     target_sources(hcomm PRIVATE
+        cpu_primitives_c_adpt.cc
     )
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
+        ${PROJECT_SOURCE_DIR}/src/base_comm/primitives
         ${PROJECT_SOURCE_DIR}/src/base_comm/resource/channel/aiv
         ${PROJECT_SOURCE_DIR}/src/base_comm/resource/endpoint/dfx
     )
