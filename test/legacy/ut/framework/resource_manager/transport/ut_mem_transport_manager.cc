@@ -136,17 +136,17 @@ TEST_F(MemTransportManagerTest, MemTransportManager_is_all_transport_ready)
     transportManager.opTagOffloadMap[opTag][linkData] = std::move(transport);
 
     TransportStatus fakeStatus = TransportStatus::READY;
-    MOCKER_CPP_VIRTUAL(*transportPtr, &P2PTransport::GetStatus).stubs().will(returnValue(fakeStatus));
+    MOCKER_CPP_VIRTUAL(*transportPtr, &P2PTransport::GetTransportStatus).stubs().will(returnValue(fakeStatus));
     EXPECT_EQ(transportManager.IsAllTransportReady(), true);
     GlobalMockObject::verify();
 
     fakeStatus = TransportStatus::INIT;
-    MOCKER_CPP_VIRTUAL(*transportPtr, &P2PTransport::GetStatus).stubs().will(returnValue(fakeStatus));
+    MOCKER_CPP_VIRTUAL(*transportPtr, &P2PTransport::GetTransportStatus).stubs().will(returnValue(fakeStatus));
     EXPECT_EQ(transportManager.IsAllTransportReady(), false);
     GlobalMockObject::verify();
 
     fakeStatus = TransportStatus::SOCKET_OK;
-    MOCKER_CPP_VIRTUAL(*transportPtr, &P2PTransport::GetStatus).stubs().will(returnValue(fakeStatus));
+    MOCKER_CPP_VIRTUAL(*transportPtr, &P2PTransport::GetTransportStatus).stubs().will(returnValue(fakeStatus));
     EXPECT_EQ(transportManager.IsAllTransportReady(), false);
 }
 
@@ -476,7 +476,7 @@ TEST_F(MemTransportManagerTest, MemTransportManager_is_all_one_sided_transport_r
     transportManager.newOneSidedTransports[linkData] = 0;
 
     TransportStatus fakeStatus = TransportStatus::INIT;
-    MOCKER_CPP_VIRTUAL(*transportOneSidedPtr, &UbMemTransport::GetStatus).stubs().will(returnValue(fakeStatus));
+    MOCKER_CPP_VIRTUAL(*transportOneSidedPtr, &UbMemTransport::GetTransportStatus).stubs().will(returnValue(fakeStatus));
     transportManager.IsAllOneSidedTransportReady();
 }
 

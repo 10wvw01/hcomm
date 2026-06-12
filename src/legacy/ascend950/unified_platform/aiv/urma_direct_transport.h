@@ -25,7 +25,9 @@ public:
                         const Socket &socket, RdmaHandle rdmaHandle1,
                         std::function<void(u32 streamId, u32 taskId, const TaskParam &taskParam)> callback);
     
-    TransportStatus GetStatus() override;
+    HcclResult GetStatus() override;
+
+    TransportStatus GetTransportStatus() override;
 
     HcclAiRMAWQ GetAiRMAWQ();
     HcclAiRMACQ GetAiRMACQ();
@@ -51,14 +53,14 @@ private:
 
     void BufferVecPack(BinaryStream &binaryStream);
 
-    void RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec);
-    bool ConnVecUnpackProc(BinaryStream &binaryStream);
+    HcclResult RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec);
+    HcclResult ConnVecUnpackProc(BinaryStream &binaryStream, bool &needFinish);
 
     std::vector<char> GetBufferUniqueId(RemoteBufferVec &bufferVec);
 
     bool IsResReady();
     bool IsConnsReady();
-    bool RecvDataProcess();
+    HcclResult RecvDataProcess(bool &needFinish);
 
     vector<char> sendData{};
     vector<char> recvData{};

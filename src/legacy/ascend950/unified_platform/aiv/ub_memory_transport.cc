@@ -150,11 +150,14 @@ void UbMemoryTransport::RecvMemInfo()
 void UbMemoryTransport::RecvMemProcess()
 {
     BinaryStream binaryStream(recvDataMsg);
-    HandshakeMsgUnpack(binaryStream);
+    if (HandshakeMsgUnpack(binaryStream) != HCCL_SUCCESS) {
+        ubStatus = UBTransportStatus::CONNECT_FAILED;
+        return;
+    }
     RmtBufferUnpackProc(binaryStream);
 }
 
-void UbMemoryTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
+HcclResult UbMemoryTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
 {
     u32 rmtAccelerator{0};
     binaryStream >> rmtAccelerator;
@@ -162,25 +165,27 @@ void UbMemoryTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
     rmtOpAcceState = static_cast<AcceleratorState::Value>(rmtAccelerator);
 
     if (rmtOpAcceState != locOpAcceState) {
-        THROW<InvalidParamsException>(
-            StringFormat("[UbMemoryTransport::HandshakeMsgUnpack] Accelerator information check fail. "
-                         "locOpAccelerator[%s], rmtOpAccelerator[%s]",
-                         locOpAcceState.Describe().c_str(), rmtOpAcceState.Describe().c_str()));
+        HCCL_ERROR("[UbMemoryTransport::HandshakeMsgUnpack] Accelerator information check fail. "
+                   "locOpAccelerator[%s], rmtOpAccelerator[%s]",
+                   locOpAcceState.Describe().c_str(), rmtOpAcceState.Describe().c_str());
+        return HCCL_E_INTERNAL;
     }
 
     rmtHandshakeMsg.clear();
     binaryStream >> rmtHandshakeMsg;
 
     if (localHandshakeMsg.size() != rmtHandshakeMsg.size()) {
-        THROW<InvalidParamsException>(StringFormat("handshakeMsg size=%u is not equal to rmt=%u",
-                                                         localHandshakeMsg.size(), rmtHandshakeMsg.size()));
+        HCCL_ERROR("handshakeMsg size=%u is not equal to rmt=%u",
+                   localHandshakeMsg.size(), rmtHandshakeMsg.size());
+        return HCCL_E_INTERNAL;
     }
 
     auto localCollOperator  = CollOperator::GetPackedData(localHandshakeMsg);
     auto remoteCollOperator = CollOperator::GetPackedData(rmtHandshakeMsg);
-    CheckCollOperator(localCollOperator, remoteCollOperator); // 两端算子参数一致性校验
+    CHK_RET(CheckCollOperator(localCollOperator, remoteCollOperator)); // 两端算子参数一致性校验
 
     HCCL_INFO("[UbMemoryTransport][%s] start unpack handshakeMsg", __func__);
+    return HCCL_SUCCESS;
 }
 
 void UbMemoryTransport::BufferPack(BinaryStream &binaryStream)

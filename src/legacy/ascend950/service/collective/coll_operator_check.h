@@ -13,23 +13,24 @@
 
 #include <string>
 #include "coll_operator.h"
+#include "hccl_result.h"
 namespace Hccl {
 
-void ReportOpCheckFailed(const std::string &paraName, const std::string &localPara, const std::string &remotePara);
+HcclResult ReportOpCheckFailed(const std::string &paraName, const std::string &localPara, const std::string &remotePara);
 
-void ReportOpCheckFailed(const std::string &paraName, uint32_t localPara, uint32_t remotePara);
+HcclResult ReportOpCheckFailed(const std::string &paraName, uint32_t localPara, uint32_t remotePara);
 
-void CompareDataDesOp(const CollOperator &localOpData, const CollOperator &remoteOpData);
+HcclResult CompareDataDesOp(const CollOperator &localOpData, const CollOperator &remoteOpData);
 
-void CompareVDataDesOp(const CollOperator &localOpData, const CollOperator &remoteOpData);
+HcclResult CompareVDataDesOp(const CollOperator &localOpData, const CollOperator &remoteOpData);
 
-void CompareAlltoAllOp(const CollOperator &localOpData, const CollOperator &remoteOpData);
+HcclResult CompareAlltoAllOp(const CollOperator &localOpData, const CollOperator &remoteOpData);
 
-void CompareAlltoAllVOp(const CollOperator &localOpData, const CollOperator &remoteOpData);
+HcclResult CompareAlltoAllVOp(const CollOperator &localOpData, const CollOperator &remoteOpData);
 
-void CompareAlltoAllVCOp(const CollOperator &localOpData, const CollOperator &remoteOpData);
+HcclResult CompareAlltoAllVCOp(const CollOperator &localOpData, const CollOperator &remoteOpData);
 
-void CheckCollOperator(const CollOperator &localOpData, const CollOperator &remoteOpData);
+HcclResult CheckCollOperator(const CollOperator &localOpData, const CollOperator &remoteOpData);
 
 } // namespace Hccl
 #endif

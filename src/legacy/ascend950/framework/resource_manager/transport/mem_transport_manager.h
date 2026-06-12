@@ -47,7 +47,7 @@ public:
 
     std::vector<char> GetOpbasedPackedData();
     std::vector<char> GetOffloadPackedData(const std::string &opTag);
-    std::vector<char> GetOneSidedPackedData();
+    HcclResult GetOneSidedPackedData(std::vector<char> &data);
     std::vector<char> GetPackedAllTransportData();
 
     std::vector<HcclAiRMAWQ> GetUrmaWqs();

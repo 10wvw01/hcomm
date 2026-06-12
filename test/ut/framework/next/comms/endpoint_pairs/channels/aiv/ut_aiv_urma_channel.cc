@@ -774,7 +774,7 @@ TEST_F(AivUrmaTransportTest, Ut_RmtBufferVecUnpackProc_WhenZeroSizeDto_AppendsNu
     dto.Serialize(binaryStream);
     AivUrmaTransport::RemoteBufferVec bufferVec;
 
-    transport->RmtBufferVecUnpackProc(1, binaryStream, bufferVec);
+    EXPECT_EQ(transport->RmtBufferVecUnpackProc(1, binaryStream, bufferVec), HCCL_SUCCESS);
 
     ASSERT_EQ(bufferVec.size(), 1);
     EXPECT_EQ(bufferVec[0], nullptr);
@@ -789,7 +789,7 @@ TEST_F(AivUrmaTransportTest, Ut_RmtBufferVecUnpackProc_WhenNumMismatch_Throws)
     binaryStream << static_cast<uint32_t>(2);
     AivUrmaTransport::RemoteBufferVec bufferVec;
 
-    EXPECT_THROW(transport->RmtBufferVecUnpackProc(1, binaryStream, bufferVec), InvalidParamsException);
+    EXPECT_EQ(transport->RmtBufferVecUnpackProc(1, binaryStream, bufferVec), HCCL_E_INTERNAL);
 }
 
 TEST_F(AivUrmaTransportTest, Ut_ConnVecUnpackProc_WhenConnNumZero_ReturnsFalse)
@@ -801,7 +801,9 @@ TEST_F(AivUrmaTransportTest, Ut_ConnVecUnpackProc_WhenConnNumZero_ReturnsFalse)
     BinaryStream binaryStream;
     binaryStream << static_cast<uint32_t>(0);
 
-    EXPECT_FALSE(transport->ConnVecUnpackProc(binaryStream));
+    bool needFinish = true;
+    EXPECT_EQ(transport->ConnVecUnpackProc(binaryStream, needFinish), HCCL_SUCCESS);
+    EXPECT_FALSE(needFinish);
 }
 
 TEST_F(AivUrmaTransportTest, Ut_ConnVecUnpackProc_WhenConnNumMismatch_Throws)
@@ -812,7 +814,8 @@ TEST_F(AivUrmaTransportTest, Ut_ConnVecUnpackProc_WhenConnNumMismatch_Throws)
     BinaryStream binaryStream;
     binaryStream << static_cast<uint32_t>(2);
 
-    EXPECT_THROW(transport->ConnVecUnpackProc(binaryStream), InvalidParamsException);
+    bool needFinish = false;
+    EXPECT_EQ(transport->ConnVecUnpackProc(binaryStream, needFinish), HCCL_E_INTERNAL);
 }
 
 TEST_F(AivUrmaTransportTest, Ut_GetRemoteMem_WhenParamNull_Returns_E_PARA)

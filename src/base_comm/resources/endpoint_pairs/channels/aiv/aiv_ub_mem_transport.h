@@ -29,7 +29,8 @@ public:
     HcclResult FillTagVec(HcommMemHandle *memHandles, uint32_t bufferNum, std::vector<Hccl::LocalIpcRmaBuffer *> &bufferVec,
         std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &tagVec);
     HcclResult Init();
-    Hccl::TransportStatus GetStatus();
+    HcclResult GetStatus();
+    Hccl::TransportStatus GetTransportStatus();
     HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags);
     HcclResult GetMemTag(char **memTag, uint32_t memNum);
     HcclResult GetUserRemoteMem(CommMem **remoteMem, char ***memTags, uint32_t *memNum);
@@ -69,7 +70,7 @@ private:
     HcclResult RecvDataProcess();
     HcclResult BufferPack(Hccl::BinaryStream &binaryStream, std::vector<Hccl::LocalIpcRmaBuffer *> &bufferVec,
         std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &localUserMemTag);
-    void RmtBufferUnpackProc(Hccl::BinaryStream &binaryStream);
+    HcclResult RmtBufferUnpackProc(Hccl::BinaryStream &binaryStream);
     HcclResult StateMachine();
     Hccl::TransportStatus UpdateStatus();
     void CheckStatusFuncResult(std::string funcName, HcclResult ret);

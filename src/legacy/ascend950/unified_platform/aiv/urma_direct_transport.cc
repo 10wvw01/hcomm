@@ -185,17 +185,17 @@ void UrmaDirectTransport::RecvExchangeData()
     HCCL_INFO("recv data %s, size=%llu", GetLinkDescInfo().c_str(), recvData.size());
 }
 
-bool UrmaDirectTransport::ConnVecUnpackProc(BinaryStream &binaryStream)
+HcclResult UrmaDirectTransport::ConnVecUnpackProc(BinaryStream &binaryStream, bool &needFinish)
 {
+    needFinish = false;
     u32 rmtConnNum;
     binaryStream >> rmtConnNum;
     HCCL_INFO("start unpack conn %s connNum=%u, rmtConnNum=%u", GetLinkDescInfo().c_str(), connNum, rmtConnNum);
     if (connNum != rmtConnNum) {
-        MACRO_THROW(InvalidParamsException,
-                    StringFormat("connNum=%u is not equal to rmtConnNum=%u", connNum, rmtConnNum));
+        HCCL_ERROR("connNum=%u is not equal to rmtConnNum=%u", connNum, rmtConnNum);
+        return HCCL_E_INTERNAL;
     }
 
-    bool result = false; // 不需要发送 finish
     for (u32 i = 0; i < rmtConnNum; i++) {
         u32 pos;
         binaryStream >> pos;
@@ -207,21 +207,21 @@ bool UrmaDirectTransport::ConnVecUnpackProc(BinaryStream &binaryStream)
                     commonLocRes.connVec[i]->Describe().c_str());
             commonLocRes.connVec[i]->ParseRmtExchangeDto(rmtDto);
             commonLocRes.connVec[i]->ImportRmtDto();
-            result = true; // connection 建链，需要发送finish
+            needFinish = true;
         }
     }
-    return result;
+    return HCCL_SUCCESS;
 }
 
-void UrmaDirectTransport::RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec)
+HcclResult UrmaDirectTransport::RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec)
 {
     u32 rmtNum;
     binaryStream >> rmtNum;
 
     HCCL_INFO("unpack BUFFER %s, locNum=%u, rmtNum=%u", GetLinkDescInfo().c_str(), locNum, rmtNum);
     if (rmtNum != locNum) {
-        MACRO_THROW(InvalidParamsException,
-                    StringFormat("BUFFER, locNum=%u is not equal to rmtNum=%u", locNum, rmtNum));
+        HCCL_ERROR("BUFFER, locNum=%u is not equal to rmtNum=%u", locNum, rmtNum);
+        return HCCL_E_INTERNAL;
     }
 
     for (u32 i = 0; i < rmtNum; i++) {
@@ -230,31 +230,33 @@ void UrmaDirectTransport::RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binar
         ExchangeUbBufferDto dto;
         dto.Deserialize(binaryStream);
         if (bufferVec.size() > pos) {
-            // 对于之前已经加过的资源，无需追加
             continue;
         }
 
         HCCL_INFO("unpack BUFFER pos=%u, dto %s", pos, dto.Describe().c_str());
-        if (dto.size == 0) { // size为0，则为 remote 空buffer
+        if (dto.size == 0) {
             HCCL_INFO("unpack nullptr, pos=%u", pos);
             bufferVec.push_back(nullptr);
             rmtRmaBufferVec.push_back(nullptr);
-        } else { // size非0，则构造一个remote buffer
+        } else {
             bufferVec.push_back(make_unique<RemoteUbRmaBuffer>(rdmaHandle, dto));
             rmtRmaBufferVec.push_back(bufferVec.back().get());
             HCCL_INFO("unpack buffer pos=%u, rmtRmaBuffer=%s", pos, bufferVec.back()->Describe().c_str());
         }
     }
+    return HCCL_SUCCESS;
 }
 
-bool UrmaDirectTransport::RecvDataProcess()
+HcclResult UrmaDirectTransport::RecvDataProcess(bool &needFinish)
 {
+    needFinish = false;
     HCCL_INFO("RecvDataProcess: link=%s, size=%llu, exchangeDataSize=%u", GetLinkDescInfo().c_str(), recvData.size(),
             exchangeDataSize);
     BinaryStream binaryStream(recvData);
-    HandshakeMsgUnpack(binaryStream);
-    RmtBufferVecUnpackProc(bufferNum, binaryStream, rmtBufferVec);
-    return ConnVecUnpackProc(binaryStream);
+    CHK_RET(HandshakeMsgUnpack(binaryStream));
+    CHK_RET(RmtBufferVecUnpackProc(bufferNum, binaryStream, rmtBufferVec));
+    CHK_RET(ConnVecUnpackProc(binaryStream, needFinish));
+    return HCCL_SUCCESS;
 }
 
 bool UrmaDirectTransport::IsConnsReady()
@@ -284,15 +286,17 @@ void UrmaDirectTransport::RecvFinish()
     HCCL_INFO("end recv Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
 }
 
-TransportStatus UrmaDirectTransport::GetStatus()
+HcclResult UrmaDirectTransport::GetStatus()
 {
     if (baseStatus == TransportStatus::READY) {
-        return baseStatus;
+        return HCCL_SUCCESS;
     } else if (baseStatus == TransportStatus::INIT) {
         urmaStatus = UrmaStatus::INIT;
     }
-    if (!IsSocketReady()) {
-        return baseStatus;
+    bool isSocketReady = false;
+    CHK_RET(IsSocketReady(isSocketReady));
+    if (!isSocketReady) {
+        return HCCL_SUCCESS;
     }
     switch (urmaStatus) {
         case UrmaStatus::INIT:
@@ -310,11 +314,15 @@ TransportStatus UrmaDirectTransport::GetStatus()
             urmaStatus = UrmaStatus::RECV_DATA;
             break;
         case UrmaStatus::RECV_DATA:
-            if (RecvDataProcess()) { // 收消息中，如果设置到connection的建链，则需要发送 finish
-                urmaStatus = UrmaStatus::PROCESS_DATA;
-            } else { // 不需要发送finish，则将transport状态调整为 ready
-                urmaStatus = UrmaStatus::RECV_FIN;
-                SetBaseStatusReady();
+            {
+                bool needFinish = false;
+                CHK_RET(RecvDataProcess(needFinish));
+                if (needFinish) {
+                    urmaStatus = UrmaStatus::PROCESS_DATA;
+                } else {
+                    urmaStatus = UrmaStatus::RECV_FIN;
+                    SetBaseStatusReady();
+                }
             }
             break;
         case UrmaStatus::PROCESS_DATA:
@@ -334,6 +342,11 @@ TransportStatus UrmaDirectTransport::GetStatus()
         default:
             break;
     }
+    return HCCL_SUCCESS;
+}
+
+TransportStatus UrmaDirectTransport::GetTransportStatus()
+{
     return baseStatus;
 }
 

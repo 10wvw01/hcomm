@@ -191,7 +191,8 @@ TEST(P2PTransportTest, P2PTransport_establish)
 
     P2PTransport transport(locRes, attr, link, fakeSocket);
 
-    MOCKER_CPP(&P2PTransport::IsSocketReady).stubs().will(returnValue(true));
+    bool isSocketReady = false;
+    MOCKER_CPP(&P2PTransport::IsSocketReady).stubs().will(assign(isSocketReady, true)).will(returnValue(HCCL_SUCCESS));
     EXPECT_NO_THROW(transport.Establish());
 }
 
@@ -217,15 +218,39 @@ TEST(P2PTransportTest, P2PTransport_is_socket_ready)
         .then(returnValue(socketStatusTimeout))
         .then(returnValue(socketStatusOK));
 
-    EXPECT_FALSE(transport.IsSocketReady());
-    EXPECT_NO_THROW(transport.IsSocketReady());
-    EXPECT_EQ(transport.baseStatus, TransportStatus::SOCKET_TIMEOUT);
+    {
+        bool isReady = false;
+        HcclResult ret = transport.IsSocketReady(isReady);
+        EXPECT_EQ(ret, HCCL_SUCCESS);
+        EXPECT_FALSE(isReady);
+    }
+    {
+        bool isReady = false;
+        HcclResult ret = transport.IsSocketReady(isReady);
+        EXPECT_EQ(ret, HCCL_SUCCESS);
+        EXPECT_FALSE(isReady);
+        EXPECT_EQ(transport.baseStatus, TransportStatus::SOCKET_TIMEOUT);
+    }
 
-    EXPECT_TRUE(transport.IsSocketReady());
-    EXPECT_TRUE(transport.IsSocketReady()); // baseStatus 为 SOCKET_OK 时，直接返回 true
+    {
+        bool isReady = false;
+        HcclResult ret = transport.IsSocketReady(isReady);
+        EXPECT_EQ(ret, HCCL_SUCCESS);
+        EXPECT_TRUE(isReady);
+    }
+    {
+        bool isReady = false;
+        HcclResult ret = transport.IsSocketReady(isReady);
+        EXPECT_EQ(ret, HCCL_SUCCESS);
+        EXPECT_TRUE(isReady);
+    }
 
     transport.socket = nullptr;
-    EXPECT_THROW(transport.IsSocketReady(), InternalException);
+    {
+        bool isReady = false;
+        HcclResult ret = transport.IsSocketReady(isReady);
+        EXPECT_EQ(ret, HCCL_E_INTERNAL);
+    }
 }
 
 TEST(P2PTransportTest, P2PTransport_get_status)

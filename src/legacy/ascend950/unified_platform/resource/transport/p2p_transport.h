@@ -27,7 +27,9 @@ public:
 
     std::string Describe() const override;
 
-    TransportStatus GetStatus() override;
+    HcclResult GetStatus() override;
+
+    TransportStatus GetTransportStatus() override;
 
     std::vector<char> GetUniqueId() override;
 
