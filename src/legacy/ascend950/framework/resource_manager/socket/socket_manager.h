@@ -23,6 +23,7 @@
 #include "socket_config.h"
 #include "env_func.h"
 #include "orion_adapter_hccp.h"
+#include "new_rank_info.h"
 
 namespace Hccl {
 

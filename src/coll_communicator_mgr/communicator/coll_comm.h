@@ -13,7 +13,6 @@
 #include <memory>
 #include <string>
 #include "my_rank.h"
-#include "rank_graph.h"
 #include "comm_config_pub.h"
 #include "comm_engine_res_manager.h"
 #include "independent_op_context_manager.h"
@@ -25,6 +24,7 @@
 #include "include/hccl_communicator.h"
 
 namespace hccl {
+class RankGraph;
 /**
  * @note 职责：集合通信通信域上下文管理，包括RankGraph和本rank信息资源等内容。
  * 当前需包含原有的91092/91093的通信域、原有的91095的通信域void
@@ -67,13 +67,7 @@ public:
             HCCL_ERROR("[CollComm]get ranksize failed");
             return 0;
         }
-        uint32_t rankSize{0};
-        HcclResult ret = rankgraph_->GetRankSize(&rankSize);
-        if (ret != 0) {
-            HCCL_ERROR("[CollComm]get ranksize failed");
-            return 0;
-        }
-        return rankSize;
+        return rankgraph_->GetRankSize();
     }
 
     // 获取HcclCommDfx

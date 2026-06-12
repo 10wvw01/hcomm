@@ -9,6 +9,7 @@
  */
 #include "coll_comm.h"
 #include "exception_handler.h"
+#include "rank_graph.h"
 #include "rank_graph_v2.h"
 #include "coll_comm_mgr.h"
 #include "kfc.h"
