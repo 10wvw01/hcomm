@@ -176,7 +176,6 @@ HcclResult CollCommAicpu::RegisterThreadAddDfxTaskInfo(ThreadHandle thread)
     }
  	return HCCL_SUCCESS;
 }
-<<<<<<< HEAD:src/coll_communicator/communicator/device/coll_comm_aicpu.cc
 
 HcclResult CollCommAicpu::RegisterThreadCacheCallback(ThreadHandle thread) 
 {
@@ -188,8 +187,6 @@ HcclResult CollCommAicpu::RegisterThreadCacheCallback(ThreadHandle thread)
     }
  	return HCCL_SUCCESS;
 }
-=======
->>>>>>> upstream/master:src/coll_communicator_mgr/communicator/device/coll_comm_aicpu.cc
 
 HcclResult CollCommAicpu::AllocChannelResource(HcclChannelUrmaRes *commParam)
 {
