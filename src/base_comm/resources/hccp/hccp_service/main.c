@@ -43,6 +43,7 @@ STATIC int HccpAddToCgroup(int logicId)
     enum ProductType productType;
     int ret;
 
+    // Cache result after first query, skip exception checking for subsequent queries
     productType = RsGetProductType(logicId);
     CHK_PRT_RETURN(productType == PRODUCT_TYPE_INVALID,
         hccp_err("rs get product type failed, logicId:%d", logicId), -EINVAL);
