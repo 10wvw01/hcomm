@@ -25,7 +25,9 @@ public:
                         const Socket &socket, RdmaHandle rdmaHandle1,
                         std::function<void(u32 streamId, u32 taskId, const TaskParam &taskParam)> callback);
     
-    TransportStatus GetStatus() override;
+    HcclResult GetStatus() override;
+
+    TransportStatus GetTransportStatus() override;
 
     HcclAiRMAWQ GetAiRMAWQ();
     HcclAiRMACQ GetAiRMACQ();

@@ -120,9 +120,14 @@ public:
 
     virtual void Establish();
 
-    virtual TransportStatus GetStatus()
+    virtual HcclResult GetStatus()
     {
-        return TransportStatus::READY;
+        return HCCL_SUCCESS;
+    }
+
+    virtual TransportStatus GetTransportStatus()
+    {
+        return baseStatus;
     }
 
     virtual std::vector<char> GetUniqueId()
@@ -246,7 +251,7 @@ protected:
 
     void HandshakeMsgPack(BinaryStream &binaryStream);
 
-    void HandshakeMsgUnpack(BinaryStream &binaryStream);
+    HcclResult HandshakeMsgUnpack(BinaryStream &binaryStream);
 
 private:
     void CheckLocNotify(CommonLocRes &res);

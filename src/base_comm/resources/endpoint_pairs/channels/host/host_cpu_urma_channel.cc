@@ -230,7 +230,8 @@ HcclResult HostCpuUrmaChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNu
 ChannelStatus HostCpuUrmaChannel::GetStatus()
 {
     memTransport_->SetIsHost();
-    ChannelStatus out = Channel::TransportStatusToChannelStatus(memTransport_->GetStatus());
+    (void)memTransport_->GetStatus();
+    ChannelStatus out = Channel::TransportStatusToChannelStatus(memTransport_->GetTransportStatus());
     if (out == ChannelStatus::READY && socket_ != nullptr) {
         SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
     }

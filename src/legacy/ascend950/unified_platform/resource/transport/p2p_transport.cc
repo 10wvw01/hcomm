@@ -171,16 +171,16 @@ void P2PTransport::WriteReduce(const RmaBufferSlice &locSlice, const RmtRmaBuffe
                   stream);
 }
 
-TransportStatus P2PTransport::GetStatus()
+HcclResult P2PTransport::GetStatus()
 {
     if (baseStatus == TransportStatus::READY) {
-        return baseStatus;
+        return HCCL_SUCCESS;
     } else if (baseStatus == TransportStatus::INIT) {
         p2pStatus = P2PStatus::INIT;
     }
 
     if (!IsSocketReady()) {
-        return baseStatus;
+        return HCCL_SUCCESS;
     }
 
     switch (p2pStatus) {
@@ -213,6 +213,11 @@ TransportStatus P2PTransport::GetStatus()
     }
     HCCL_INFO("%s, baseStatus=%s, p2pStatus = %s", GetLinkDescInfo().c_str(), baseStatus.Describe().c_str(),
                p2pStatus.Describe().c_str());
+    return HCCL_SUCCESS;
+}
+
+TransportStatus P2PTransport::GetTransportStatus()
+{
     return baseStatus;
 }
 
@@ -316,7 +321,9 @@ void P2PTransport::ProcessRecvData()
                Bytes2hex(recvData.data(), recvData.size()).c_str());
 
     BinaryStream binaryStream(recvData);
-    HandshakeMsgUnpack(binaryStream);
+    if (HandshakeMsgUnpack(binaryStream) != HCCL_SUCCESS) {
+        return;
+    }
     RmtNotifyVecUnpackProc(binaryStream);
     RmtBufferVecUnpackProc(binaryStream);
 

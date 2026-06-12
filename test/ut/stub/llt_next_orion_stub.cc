@@ -1134,9 +1134,9 @@ bool UbMemTransport::IsConnsReady()
     return true;
 }
 
-TransportStatus UbMemTransport::GetStatus()
+HcclResult UbMemTransport::GetStatus()
 {
-    return TransportStatus::READY;
+    return HCCL_SUCCESS;
 }
 
 void UbMemTransport::SendExchangeData()
@@ -1147,11 +1147,11 @@ void UbMemTransport::RecvExchangeData()
 {
 }
 
-bool UbMemTransport::RecvDataProcess()
+HcclResult UbMemTransport::RecvDataProcess(bool &needFinish)
 {
     BinaryStream binaryStream(recvData);
-
-    return ConnVecUnpackProc(binaryStream);
+    needFinish = ConnVecUnpackProc(binaryStream);
+    return HCCL_SUCCESS;
 }
 
 void UbMemTransport::BufferVecPack(BinaryStream &binaryStream, std::vector<LocalRmaBuffer *> &bufferVec,
@@ -1375,8 +1375,9 @@ void BaseMemTransport::HandshakeMsgPack(BinaryStream &binaryStream)
 {
 }
 
-void BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
+HcclResult BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
 {
+    return HCCL_SUCCESS;
 }
 
 string BaseMemTransport::GetLinkDescInfo()
@@ -2340,10 +2341,11 @@ CollOperatorDef CollOperatorDef::GetPackedData(std::vector<char> &byteVector)
     return {};
 }
 
-void CheckCollOperator(const CollOperator &localOpData, const CollOperator &remoteOpData)
+HcclResult CheckCollOperator(const CollOperator &localOpData, const CollOperator &remoteOpData)
 {
     (void)localOpData;
     (void)remoteOpData;
+    return HCCL_SUCCESS;
 }
 
 HcclResult HcclCommunicator::GetRankGraphV2(void *&rankGraph)
@@ -2581,7 +2583,12 @@ std::string P2PTransport::Describe() const
     return "";
 }
 
-TransportStatus P2PTransport::GetStatus()
+HcclResult P2PTransport::GetStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+TransportStatus P2PTransport::GetTransportStatus()
 {
     return TransportStatus::READY;
 }

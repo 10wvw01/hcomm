@@ -282,7 +282,12 @@ HcclResult AicpuTsUrmaChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNu
 
 ChannelStatus AicpuTsUrmaChannel::GetStatus()
 {
-    ChannelStatus out = Channel::TransportStatusToChannelStatus(memTransport_->GetStatus());
+    HcclResult transportResult = memTransport_->GetStatus();
+    if (transportResult != HCCL_SUCCESS) {
+        return Channel::TransportStatusToChannelStatus(memTransport_->GetTransportStatus());
+    }
+
+    ChannelStatus out = Channel::TransportStatusToChannelStatus(memTransport_->GetTransportStatus());
 
     if (isFirstPrintChannelInfo_ && out == ChannelStatus::READY) {
         std::string channelInfo = "create channel info:channel handle[";

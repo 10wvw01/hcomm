@@ -22,7 +22,8 @@ public:
     AivUrmaTransport(BaseMemTransport::CommonLocRes &commonLocRes, BaseMemTransport::Attribution &attr,
         const LinkData &linkData, const Socket &socket, RdmaHandle rdmaHandle);
 
-    TransportStatus GetStatus();
+    HcclResult GetStatus();
+    TransportStatus GetTransportStatus();
     std::string Describe() const;
     void PrepareHostChannelEntity(ChannelEntity *channelEntitiesHost);
     void SetQueueIndexDeviceMem(void *sqPiMem, void *sqCiMem, void *cqPiMem, void *cqCiMem, size_t memSize);
@@ -52,7 +53,7 @@ private:
     bool ConnVecUnpackProc(BinaryStream &binaryStream);
     bool IsResReady();
     bool IsConnsReady();
-    bool RecvDataProcess();
+    HcclResult RecvDataProcess(bool &needFinish);
     std::string GetLinkDescInfo();
     void CheckLocBuffer(BaseMemTransport::CommonLocRes &res);
     void CheckLocConn(BaseMemTransport::CommonLocRes &res);
@@ -60,10 +61,10 @@ private:
     void HandshakeMsgPack(BinaryStream &binaryStream);
     void BufferVecPack(BinaryStream &binaryStream);
     void ConnVecPack(BinaryStream &binaryStream);
-    void HandshakeMsgUnpack(BinaryStream &binaryStream);
+    HcclResult HandshakeMsgUnpack(BinaryStream &binaryStream);
     bool IsSocketReady();
-    bool PrepareGetStatus();
-    void ProcessUrmaStatus();
+    HcclResult PrepareGetStatus(bool &isSocketReady);
+    HcclResult ProcessUrmaStatus();
 
     BaseMemTransport::CommonLocRes commonLocRes_{};
     BaseMemTransport::Attribution attr_{};

@@ -596,26 +596,12 @@ HcclResult AivUrmaChannel::Init()
 
 ChannelStatus AivUrmaChannel::GetStatus()
 {
-    Hccl::TransportStatus transportStatus = transport_->GetStatus();
-    ChannelStatus out = ChannelStatus::INIT;
-    switch (transportStatus) {
-        case Hccl::TransportStatus::INIT:
-            out = ChannelStatus::INIT;
-            break;
-        case Hccl::TransportStatus::SOCKET_OK:
-            out = ChannelStatus::SOCKET_OK;
-            break;
-        case Hccl::TransportStatus::SOCKET_TIMEOUT:
-            out = ChannelStatus::SOCKET_TIMEOUT;
-            break;
-        case Hccl::TransportStatus::READY:
-            out = ChannelStatus::READY;
-            break;
-        default:
-            HCCL_ERROR("[AivUrmaChannel][%s] Invalid TransportStatus[%d]", __func__, transportStatus);
-            out = ChannelStatus::INVALID;
-            break;
+    HcclResult transportResult = transport_->GetStatus();
+    if (transportResult != HCCL_SUCCESS) {
+        return Channel::TransportStatusToChannelStatus(transport_->GetTransportStatus());
     }
+
+    ChannelStatus out = Channel::TransportStatusToChannelStatus(transport_->GetTransportStatus());
     if (out == ChannelStatus::READY) {
         PutSocketIfNeeded();
     }

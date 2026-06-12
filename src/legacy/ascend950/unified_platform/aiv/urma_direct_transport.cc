@@ -252,7 +252,9 @@ bool UrmaDirectTransport::RecvDataProcess()
     HCCL_INFO("RecvDataProcess: link=%s, size=%llu, exchangeDataSize=%u", GetLinkDescInfo().c_str(), recvData.size(),
             exchangeDataSize);
     BinaryStream binaryStream(recvData);
-    HandshakeMsgUnpack(binaryStream);
+    if (HandshakeMsgUnpack(binaryStream) != HCCL_SUCCESS) {
+        return false;
+    }
     RmtBufferVecUnpackProc(bufferNum, binaryStream, rmtBufferVec);
     return ConnVecUnpackProc(binaryStream);
 }
@@ -284,15 +286,15 @@ void UrmaDirectTransport::RecvFinish()
     HCCL_INFO("end recv Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
 }
 
-TransportStatus UrmaDirectTransport::GetStatus()
+HcclResult UrmaDirectTransport::GetStatus()
 {
     if (baseStatus == TransportStatus::READY) {
-        return baseStatus;
+        return HCCL_SUCCESS;
     } else if (baseStatus == TransportStatus::INIT) {
         urmaStatus = UrmaStatus::INIT;
     }
     if (!IsSocketReady()) {
-        return baseStatus;
+        return HCCL_SUCCESS;
     }
     switch (urmaStatus) {
         case UrmaStatus::INIT:
@@ -334,6 +336,11 @@ TransportStatus UrmaDirectTransport::GetStatus()
         default:
             break;
     }
+    return HCCL_SUCCESS;
+}
+
+TransportStatus UrmaDirectTransport::GetTransportStatus()
+{
     return baseStatus;
 }
 

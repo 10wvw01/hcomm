@@ -235,7 +235,8 @@ void MemTransportManager::DumpNotReadyTransportsUrma()
 {
     HCCL_RUN_INFO("[MemTransportManager][%s] start", __func__);
     for (auto &it : urmaDirectMap_) {
-        auto status = it.second->GetStatus();
+        (void)it.second->GetStatus();
+        TransportStatus status = it.second->GetTransportStatus();
         if (status != TransportStatus::READY) {
             HCCL_INFO("linkData[%s] status[%s]", it.first.Describe().c_str(),
                     status.Describe().c_str());
@@ -248,7 +249,8 @@ bool MemTransportManager::IsAllOpbasedTransportReady()
     bool result = true;
     // 当前只针对新增的transports做资源交换和op校验
     for (auto linkIt = newOpbasedTransports.begin(); linkIt != newOpbasedTransports.end();) {
-        auto status = opTagOpbasedMap[linkIt->first]->GetStatus();
+        (void)opTagOpbasedMap[linkIt->first]->GetStatus();
+        TransportStatus status = opTagOpbasedMap[linkIt->first]->GetTransportStatus();
         if (status != TransportStatus::READY) { // 任意一个没有ready，结果为 false
             if (status == TransportStatus::SOCKET_TIMEOUT) {
                 MACRO_THROW(TimeoutException,
@@ -271,7 +273,8 @@ bool MemTransportManager::IsAllOneSidedTransportReady()
     bool result = true;
     // 当前只针对新增的transports做资源交换和op校验
     for (auto linkIt = newOneSidedTransports.begin(); linkIt != newOneSidedTransports.end();) {
-        auto status = oneSidedMap[linkIt->first]->GetStatus();
+        (void)oneSidedMap[linkIt->first]->GetStatus();
+        TransportStatus status = oneSidedMap[linkIt->first]->GetTransportStatus();
         if (status != TransportStatus::READY) { // 任意一个没有ready，结果为 false
             result = false;
             ++linkIt;
@@ -288,7 +291,8 @@ bool MemTransportManager::IsAllOffloadTransportReady(const std::string &opTag)
     bool result = true;
     // 当前只针对新增的transports做资源交换和op校验
     for (auto linkIt = newOffloadTransports[opTag].begin(); linkIt != newOffloadTransports[opTag].end();) {
-        auto status = opTagOffloadMap[opTag][linkIt->first]->GetStatus();
+        (void)opTagOffloadMap[opTag][linkIt->first]->GetStatus();
+        TransportStatus status = opTagOffloadMap[opTag][linkIt->first]->GetTransportStatus();
         if (status != TransportStatus::READY) { // 任意一个没有ready，结果为 false
             if (status == TransportStatus::SOCKET_TIMEOUT) {
                 MACRO_THROW(TimeoutException,
@@ -312,7 +316,8 @@ bool MemTransportManager::IsAllTransportReady()
     bool result = true;
     for (auto &tagIt : opTagOffloadMap) {
         for (auto &it : tagIt.second) {
-            auto status = it.second->GetStatus();
+            (void)it.second->GetStatus();
+            TransportStatus status = it.second->GetTransportStatus();
             if (status != TransportStatus::READY) { // 任意一个没有ready，结果为 false
                 if (status == TransportStatus::SOCKET_TIMEOUT) {
                     MACRO_THROW(TimeoutException,
@@ -324,7 +329,8 @@ bool MemTransportManager::IsAllTransportReady()
         }
     }
     for (auto &it : opTagOpbasedMap) {
-        auto status = it.second->GetStatus();
+        (void)it.second->GetStatus();
+        TransportStatus status = it.second->GetTransportStatus();
         if (status != TransportStatus::READY) { // 任意一个没有ready，结果为 false
             if (status == TransportStatus::SOCKET_TIMEOUT) {
                 MACRO_THROW(TimeoutException,
@@ -335,7 +341,8 @@ bool MemTransportManager::IsAllTransportReady()
         }
     }
     for (auto &it : urmaDirectMap_) {
-        auto status = it.second->GetStatus();
+        (void)it.second->GetStatus();
+        TransportStatus status = it.second->GetTransportStatus();
         if (status != TransportStatus::READY) { // 任意一个没有ready，结果为 false
             if (status == TransportStatus::SOCKET_TIMEOUT) {
                 MACRO_THROW(TimeoutException,
@@ -769,7 +776,8 @@ bool MemTransportManager::IsAllOpbasedTransportRecoveredReady()
     // 当前只针对新增的transports做资源交换和op校验
     for (auto linkIt = newOpbasedTransports.begin(); linkIt != newOpbasedTransports.end();) {
         // 尝试建链
-        auto status = opTagOpbasedMap[linkIt->first]->GetStatus();
+        (void)opTagOpbasedMap[linkIt->first]->GetStatus();
+        TransportStatus status = opTagOpbasedMap[linkIt->first]->GetTransportStatus();
         if (status != TransportStatus::READY) {
             if (status == TransportStatus::SOCKET_TIMEOUT) {
                 MACRO_THROW(TimeoutException,
@@ -796,7 +804,8 @@ bool MemTransportManager::IsAllOffloadTransportRecoveredReady(const std::string 
     // 当前只针对新增的transports做资源交换和op校验
     for (auto linkIt = newOffloadTransports[opTag].begin(); linkIt != newOffloadTransports[opTag].end();) {
         // 尝试建链
-        auto status = opTagOffloadMap[opTag][linkIt->first]->GetStatus();
+        (void)opTagOffloadMap[opTag][linkIt->first]->GetStatus();
+        TransportStatus status = opTagOffloadMap[opTag][linkIt->first]->GetTransportStatus();
         if (status != TransportStatus::READY) {
             if (status == TransportStatus::SOCKET_TIMEOUT) {
                 MACRO_THROW(TimeoutException,

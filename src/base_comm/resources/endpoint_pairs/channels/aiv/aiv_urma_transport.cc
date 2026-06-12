@@ -231,7 +231,7 @@ void AivUrmaTransport::HandshakeMsgPack(BinaryStream &binaryStream)
     binaryStream << attr_.handshakeMsg;
 }
 
-void AivUrmaTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
+HcclResult AivUrmaTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
 {
     uint32_t rmtAccelerator{0};
     binaryStream >> rmtAccelerator;
@@ -239,27 +239,28 @@ void AivUrmaTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
     HCCL_INFO("[AivUrmaTransport::%s] locOpAccelerator[%s], rmtOpAccelerator[%s]", 
         __func__, attr_.opAcceState.Describe().c_str(), rmtOpAcceState_.Describe().c_str());
     if (rmtOpAcceState_ != attr_.opAcceState) {
-        THROW<InvalidParamsException>(
-            StringFormat("[AivUrmaTransport::HandshakeMsgUnpack] Accelerator information check fail. "
-                         "locOpAccelerator[%s], rmtOpAccelerator[%s]",
-                         attr_.opAcceState.Describe().c_str(), rmtOpAcceState_.Describe().c_str()));
+        HCCL_ERROR("[AivUrmaTransport::HandshakeMsgUnpack] Accelerator information check fail. "
+                    "locOpAccelerator[%s], rmtOpAccelerator[%s]",
+                    attr_.opAcceState.Describe().c_str(), rmtOpAcceState_.Describe().c_str());
+        return HCCL_E_INTERNAL;
     }
 
     rmtHandshakeMsg_.clear();
     binaryStream >> rmtHandshakeMsg_;
-    // 这里怎么确认两边的msg一样
     if (attr_.handshakeMsg.size() != rmtHandshakeMsg_.size()) {
-        MACRO_THROW(InvalidParamsException, StringFormat("handshakeMsg size=%u is not equal to rmt=%u",
-                                                         attr_.handshakeMsg.size(), rmtHandshakeMsg_.size()));
+        HCCL_ERROR("handshakeMsg size=%u is not equal to rmt=%u",
+                    attr_.handshakeMsg.size(), rmtHandshakeMsg_.size());
+        return HCCL_E_INTERNAL;
     }
 
     //单边通信情况下，handshakeMsg的size为0
     if (attr_.handshakeMsg.size() == 0) {
-        return;
+        return HCCL_SUCCESS;
     }
     auto localCollOperator = CollOperator::GetPackedData(attr_.handshakeMsg);
     auto remoteCollOperator = CollOperator::GetPackedData(rmtHandshakeMsg_);
-    CheckCollOperator(localCollOperator, remoteCollOperator); // 两端算子参数一致性校验
+    CHK_RET(CheckCollOperator(localCollOperator, remoteCollOperator)); // 两端算子参数一致性校验
+    return HCCL_SUCCESS;
 }
 
 void AivUrmaTransport::BufferVecPack(BinaryStream &binaryStream)
@@ -316,13 +317,16 @@ void AivUrmaTransport::SendExchangeData()
 bool AivUrmaTransport::IsResReady()
 {
     for (auto &it : commonLocRes_.connVec) {
-        CHECK_NULLPTR(it,
-            StringFormat("[AivUrmaTransport::%s] failed, connection pointer is nullptr", __func__));
+        if (it == nullptr) {
+            HCCL_ERROR("[AivUrmaTransport::%s] failed, connection pointer is nullptr", __func__);
+            return false;
+        }
 
         RmaConnType connType = it->GetRmaConnType();
         if (connType != RmaConnType::UB) {
-            THROW<InternalException>("[AivUrmaTransport::%s] connection type[%s] is not ub",
+            HCCL_ERROR("[AivUrmaTransport::%s] connection type[%s] is not ub",
                 __func__, connType.Describe().c_str());
+            return false;
         }
 
         auto status = it->GetStatus();
@@ -350,8 +354,8 @@ bool AivUrmaTransport::ConnVecUnpackProc(BinaryStream &binaryStream)
     binaryStream >> rmtConnNum;
     HCCL_INFO("start unpack conn %s connNum=%u, rmtConnNum=%u", GetLinkDescInfo().c_str(), connNum_, rmtConnNum);
     if (connNum_ != rmtConnNum) {
-        MACRO_THROW(InvalidParamsException,
-                    StringFormat("connNum=%u is not equal to rmtConnNum=%u", connNum_, rmtConnNum));
+        HCCL_ERROR("connNum=%u is not equal to rmtConnNum=%u", connNum_, rmtConnNum);
+        return false;
     }
 
     bool result = false; // 不需要发送 finish
@@ -379,8 +383,8 @@ void AivUrmaTransport::RmtBufferVecUnpackProc(uint32_t locNum, BinaryStream &bin
 
     HCCL_INFO("unpack BUFFER %s, locNum=%u, rmtNum=%u", GetLinkDescInfo().c_str(), locNum, rmtNum);
     if (rmtNum != locNum) {
-        MACRO_THROW(InvalidParamsException,
-                    StringFormat("BUFFER, locNum=%u is not equal to rmtNum=%u", locNum, rmtNum));
+        HCCL_ERROR("BUFFER, locNum=%u is not equal to rmtNum=%u", locNum, rmtNum);
+        return;
     }
 
     for (uint32_t i = 0; i < rmtNum; i++) {
@@ -404,14 +408,15 @@ void AivUrmaTransport::RmtBufferVecUnpackProc(uint32_t locNum, BinaryStream &bin
     }
 }
 
-bool AivUrmaTransport::RecvDataProcess()
+HcclResult AivUrmaTransport::RecvDataProcess(bool &needFinish)
 {
     HCCL_INFO("RecvDataProcess: link=%s, size=%llu, exchangeDataSize=%u", GetLinkDescInfo().c_str(), recvData_.size(),
             exchangeDataSize_);
     BinaryStream binaryStream(recvData_);
-    HandshakeMsgUnpack(binaryStream); // 这里怎么确认两边的msg一样
+    CHK_RET(HandshakeMsgUnpack(binaryStream));
     RmtBufferVecUnpackProc(commonLocRes_.bufferVec.size(), binaryStream, rmtBufferVec_);
-    return ConnVecUnpackProc(binaryStream);
+    needFinish = ConnVecUnpackProc(binaryStream);
+    return HCCL_SUCCESS;
 }
 
 bool AivUrmaTransport::IsConnsReady()
@@ -444,7 +449,8 @@ void AivUrmaTransport::RecvFinish()
 bool AivUrmaTransport::IsSocketReady()
 {
     if (socket_ == nullptr) {
-        MACRO_THROW(InternalException, StringFormat("%s socket is nullptr, please check", GetLinkDescInfo().c_str()));
+        HCCL_ERROR("%s socket is nullptr, please check", GetLinkDescInfo().c_str());
+        return false;
     }
 
     SocketStatus socketStatus = socket_->GetAsyncStatus();
@@ -547,18 +553,20 @@ HcclResult AivUrmaTransport::GetUserRemoteMem(CommMem **remoteMem, char ***memTa
     return HCCL_SUCCESS;
 }
  
-bool AivUrmaTransport::PrepareGetStatus()
+HcclResult AivUrmaTransport::PrepareGetStatus(bool &isSocketReady)
 {
     if (transportStatus_ == TransportStatus::READY) {
-        return false;
+        isSocketReady = false;
+        return HCCL_SUCCESS;
     } else if (transportStatus_ == TransportStatus::INIT) {
         urmaStatus_ = UrmaStatus::INIT;
     }
 
-    return IsSocketReady();
+    isSocketReady = IsSocketReady();
+    return HCCL_SUCCESS;
 }
 
-void AivUrmaTransport::ProcessUrmaStatus()
+HcclResult AivUrmaTransport::ProcessUrmaStatus()
 {
     switch (urmaStatus_) {
         case UrmaStatus::INIT:
@@ -576,13 +584,18 @@ void AivUrmaTransport::ProcessUrmaStatus()
             urmaStatus_ = UrmaStatus::RECV_DATA;
             break;
         case UrmaStatus::RECV_DATA:
-            if (RecvDataProcess()) { // 收消息中，如果设置到connection的建链，则需要发送 finish
+        {
+            bool needFinish = false;
+            HcclResult ret = RecvDataProcess(needFinish);
+            CHK_RET(ret);
+            if (needFinish) {
                 urmaStatus_ = UrmaStatus::PROCESS_DATA;
-            } else { // 不需要发送finish，则将transport状态调整为 ready
+            } else {
                 urmaStatus_ = UrmaStatus::RECV_FIN;
                 transportStatus_ = TransportStatus::READY;
             }
             break;
+        }
         case UrmaStatus::PROCESS_DATA:
             if (IsConnsReady()) {
                 urmaStatus_ = UrmaStatus::CONN_OK;
@@ -600,13 +613,21 @@ void AivUrmaTransport::ProcessUrmaStatus()
         default:
             break;
     }
+    return HCCL_SUCCESS;
 }
 
-TransportStatus AivUrmaTransport::GetStatus()
+HcclResult AivUrmaTransport::GetStatus()
 {
-    if (PrepareGetStatus()) {
-        ProcessUrmaStatus();
+    bool isSocketReady = false;
+    CHK_RET(PrepareGetStatus(isSocketReady));
+    if (isSocketReady) {
+        CHK_RET(ProcessUrmaStatus());
     }
+    return HCCL_SUCCESS;
+}
+
+TransportStatus AivUrmaTransport::GetTransportStatus()
+{
     return transportStatus_;
 }
 
