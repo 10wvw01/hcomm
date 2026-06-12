@@ -80,7 +80,7 @@ set(src_to_test_list
     coll_comms/communicator/aicpu/ut_coll_comm_aicpu.cc
     coll_comms/communicator/ns_recovery/ut_ns_recovery.cc
     comms/southbound_adpt/ut_hcomm_adapter_hccp_test.cc
-    comms/endpoint_mgr/dfx/ut_endpoint_monitor.cc
+    comms/endpoint_mgr/comm_dfx/ut_endpoint_monitor.cc
     coll_comms/rank/ut_exchange_info_mgr.cc
 )
 

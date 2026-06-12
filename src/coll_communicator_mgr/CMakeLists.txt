@@ -12,6 +12,7 @@ add_subdirectory(common)
 add_subdirectory(resource_mgr)
 add_subdirectory(api_c_adpt)
 add_subdirectory(comm_dfx)
+add_subdirectory(rank_graph)
 add_subdirectory(communicator)
 
 if(TARGET hcomm)
