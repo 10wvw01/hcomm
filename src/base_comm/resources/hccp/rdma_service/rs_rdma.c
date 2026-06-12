@@ -495,16 +495,16 @@ STATIC int RsMrPrepareRoceSign(unsigned int phyId, struct RsRdevCb *devCb, struc
     // reg mr with backup phyId
     if (devCb->backupInfo.backupFlag) {
         tmpPhyId = devCb->backupInfo.rdevInfo.phyId;
-        ret = DlDrvGetLocalDevIdByHostDevId(tmpPhyId, chipId);
+        ret = DlDrvGetLocalDevIdByHostDevId(tmpPhyId, &chipId);
     } else {
         ret = rsGetLocalDevIDByHostDevID(tmpPhyId, &chipId);
     }
     CHK_PRT_RETURN(ret != 0, hccp_err("get chipId failed, ret %d, phyid[%u] backupFlag[%d]",
         ret, tmpPhyId, devCb->backupInfo.backupFlag), -EACCES);
-    roceSign.tgid = devCb->rsCb->pRsSign.tgid;
-    roceSign.devid = chipId;
-    roceSign.vfid = 0;
-    ret = strcpy_s(roceSign.sign, PROCESS_RS_SIGN_LENGTH, devCb->rsCb->pRsSign.sign);
+    roceSign->tgid = devCb->rsCb->pRsSign.tgid;
+    roceSign->devid = chipId;
+    roceSign->vfid = 0;
+    ret = strcpy_s(roceSign->sign, PROCESS_RS_SIGN_LENGTH, devCb->rsCb->pRsSign.sign);
     CHK_PRT_RETURN(ret, hccp_err("Invalid pid sign, ret(%d)", ret), -ESAFEFUNC);
     return 0;
 }
