@@ -81,11 +81,12 @@ private:
     RdmaHandle Create(u32 devPhyId, const LinkProtoType &localProtocolType, const IpAddress &localIp, PortDeploymentType type);
 
     void CollectHandlesToCleanup(u32 devPhyId, std::vector<HandleInfo> &handlesToCleanup);
+    bool IsHandleReferencedByOtherDevices(RdmaHandle handle, u32 devPhyId);
     void CleanupJfcHandles(RdmaHandle handle);
     void CleanupRdmaHandleEntry(RdmaHandle handle);
     void CleanupUbHandleEntry(RdmaHandle handle);
     void CleanupAuxiliaryMaps(RdmaHandle handle);
-    void CleanupSingleHandle(const HandleInfo &info);
+    void CleanupSingleHandle(const HandleInfo &info, u32 devPhyId);
 };
 
 } // namespace Hccl

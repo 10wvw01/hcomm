@@ -427,9 +427,31 @@ void RdmaHandleManager::CleanupAuxiliaryMaps(RdmaHandle handle)
     RtpEnableMap.erase(handle);
 }
 
-void RdmaHandleManager::CleanupSingleHandle(const HandleInfo &info)
+bool RdmaHandleManager::IsHandleReferencedByOtherDevices(RdmaHandle handle, u32 devPhyId)
+{
+    for (u32 i = 0; i < rdmaHandleMap.size(); ++i) {
+        if (i == devPhyId) {
+            continue;
+        }
+        for (u32 j = 0; j < rdmaHandleMap[i].size(); ++j) {
+            for (auto &handleIter : rdmaHandleMap[i][j]) {
+                if (handleIter.second == handle) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+void RdmaHandleManager::CleanupSingleHandle(const HandleInfo &info, u32 devPhyId)
 {
     RdmaHandle handle = info.handle;
+    if (IsHandleReferencedByOtherDevices(handle, devPhyId)) {
+        HCCL_INFO("[RdmaHandleManager::%s] handle[%p] still referenced by other devices, skip global cleanup",
+            __func__, handle);
+        return;
+    }
     CleanupJfcHandles(handle);
     if(info.protoIndex == RDMA_HANDLE_INDEX) {
         CleanupRdmaHandleEntry(handle);
@@ -459,7 +481,7 @@ void RdmaHandleManager::DeInit(u32 devPhyId)
     CollectHandlesToCleanup(devPhyId, handlesToCleanup);
 
     for(auto &info : handlesToCleanup) {
-        CleanupSingleHandle(info);
+        CleanupSingleHandle(info, devPhyId);
     }
 }
 
