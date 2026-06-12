@@ -108,7 +108,7 @@ private:
     std::vector<RemoteRmaBuffer *>                   rmtRmaBufferVec;
 
     void     HandshakeMsgPack(BinaryStream &binaryStream);
-    void     HandshakeMsgUnpack(BinaryStream &binaryStream);
+    HcclResult HandshakeMsgUnpack(BinaryStream &binaryStream);
     UBTransportStatus StateMachine();
     void     ReleaseRes();
     void     SendMemInfo();

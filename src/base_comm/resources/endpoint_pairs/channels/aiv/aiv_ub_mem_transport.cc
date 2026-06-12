@@ -90,27 +90,34 @@ void AivUbMemTransport::CheckStatusFuncResult(std::string funcName, HcclResult r
     }
 }
 
-Hccl::TransportStatus AivUbMemTransport::GetStatus()
+HcclResult AivUbMemTransport::GetStatus()
 {
     if (baseStatus_ == Hccl::TransportStatus::READY || baseStatus_ == Hccl::TransportStatus::INVALID) {
-        return baseStatus_;
+        return HCCL_SUCCESS;
     } else if (baseStatus_ == Hccl::TransportStatus::INIT) {
         aivUbStatus_ = AivUbMemTransportStatus::INIT;
     }
 
     bool isReady = false;
-    if (UNLIKELY(IsSocketReady(isReady) != HCCL_SUCCESS)) {
-        HCCL_ERROR("[%s] IsSocketReady fail, aivUbStatus_[%d], baseStatus_[%d]", __func__, aivUbStatus_, baseStatus_);
+    HcclResult socketRet = IsSocketReady(isReady);
+    if (UNLIKELY(socketRet != HCCL_SUCCESS)) {
+        HCCL_ERROR("[%s] IsSocketReady fail, aivUbStatus_[%d], baseStatus_[%d], ret[%d]",
+            __func__, aivUbStatus_, baseStatus_, socketRet);
         baseStatus_ = Hccl::TransportStatus::INVALID;
-        return baseStatus_;
+        return socketRet;
     }
     if (!isReady) {
-        return baseStatus_;
+        return HCCL_SUCCESS;
     }
     return UpdateStatus();
 }
 
-Hccl::TransportStatus AivUbMemTransport::UpdateStatus()
+Hccl::TransportStatus AivUbMemTransport::GetTransportStatus()
+{
+    return baseStatus_;
+}
+
+HcclResult AivUbMemTransport::UpdateStatus()
 {
     HCCL_INFO("%s aivUbStatus_[%d], baseStatus_[%d] start, aivUbStatus_::SOCKET_OK[%d]",
         __func__, aivUbStatus_, baseStatus_, AivUbMemTransportStatus::SOCKET_OK);
@@ -153,7 +160,7 @@ Hccl::TransportStatus AivUbMemTransport::UpdateStatus()
             break;
     }
     HCCL_INFO("%s aivUbStatus_[%d], baseStatus_[%d]", __func__, aivUbStatus_, baseStatus_);
-    return baseStatus_;
+    return HCCL_SUCCESS;
 }
 
 HcclResult AivUbMemTransport::SendDataSize()
@@ -233,20 +240,19 @@ HcclResult AivUbMemTransport::RecvDataProcess()
     rmtBufferVec_.clear();
     rmtRmaBufferVec_.clear();
     remoteUserMemTag_.clear();
-    EXCEPTION_HANDLE_BEGIN
-    RmtBufferUnpackProc(binaryStream);
-    EXCEPTION_HANDLE_END
+    CHK_RET(RmtBufferUnpackProc(binaryStream));
     return HCCL_SUCCESS;
 }
 
-void AivUbMemTransport::RmtBufferUnpackProc(Hccl::BinaryStream &binaryStream)
+HcclResult AivUbMemTransport::RmtBufferUnpackProc(Hccl::BinaryStream &binaryStream)
 {
     u32 vecSize{0};
     binaryStream >> vecSize;
     HCCL_RUN_INFO("vecSize=%u", vecSize);
     uint32_t totalBufferNum = remoteUserMemTag_.size() + vecSize;
     if (UNLIKELY(totalBufferNum > MAX_BUFFER_NUM)) {
-        EXCEPTION_THROW_IF_ERR(HCCL_E_PARA, "[AivUbMemTransport][RmtBufferUnpackProc] vecSize exceeds limit.");
+        HCCL_ERROR("[AivUbMemTransport][RmtBufferUnpackProc] vecSize exceeds limit.");
+        return HCCL_E_PARA;
     }
 
     rmtTagTemp_.resize(vecSize);
@@ -275,6 +281,7 @@ void AivUbMemTransport::RmtBufferUnpackProc(Hccl::BinaryStream &binaryStream)
             rmtRmaBufferVec_.push_back(rmtBufferVec_.back().get());
         }
     }
+    return HCCL_SUCCESS;
 }
 
 HcclResult AivUbMemTransport::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) 

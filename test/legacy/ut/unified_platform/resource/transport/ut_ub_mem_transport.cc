@@ -410,7 +410,10 @@ TEST_F(UbMemTransportTest, UbMemTransport_send_recv_exchange_data)
         .will(returnValue(fakeParam));
 
     int max_times = 10;
-    while (!transport.IsSocketReady()) {
+    while (true) {
+        bool isSocketReady = false;
+        transport.IsSocketReady(isSocketReady);
+        if (isSocketReady) { break; }
         if (max_times-- <= 0) {
             std::cout << "while loop retry max times." << std::endl;
             break;
@@ -419,7 +422,10 @@ TEST_F(UbMemTransportTest, UbMemTransport_send_recv_exchange_data)
     EXPECT_NO_THROW(transport.SendDataSize());
 
     max_times = 10;
-    while (!transport.IsSocketReady()) {
+    while (true) {
+        bool isSocketReady = false;
+        transport.IsSocketReady(isSocketReady);
+        if (isSocketReady) { break; }
         if (max_times-- <= 0) {
             std::cout << "while loop retry max times." << std::endl;
             break;
@@ -427,7 +433,10 @@ TEST_F(UbMemTransportTest, UbMemTransport_send_recv_exchange_data)
     }
     EXPECT_NO_THROW(transport.RecvDataSize());
     max_times = 10;
-    while (!transport.IsSocketReady()) {
+    while (true) {
+        bool isSocketReady = false;
+        transport.IsSocketReady(isSocketReady);
+        if (isSocketReady) { break; }
         if (max_times-- <= 0) {
             std::cout << "while loop retry max times." << std::endl;
             break;
@@ -466,7 +475,10 @@ TEST_F(UbMemTransportTest, UbMemTransport_send_recv_finish)
         .will(returnValue(fakeParam));
 
     int max_times = 10;
-    while (!transport.IsSocketReady()) {
+    while (true) {
+        bool isSocketReady = false;
+        transport.IsSocketReady(isSocketReady);
+        if (isSocketReady) { break; }
         if (max_times-- <= 0) {
             std::cout << "while loop retry max times." << std::endl;
             break;
@@ -476,7 +488,10 @@ TEST_F(UbMemTransportTest, UbMemTransport_send_recv_finish)
     EXPECT_NO_THROW(transport.SendFinish());
 
     max_times = 10;
-    while (!transport.IsSocketReady()) {
+    while (true) {
+        bool isSocketReady = false;
+        transport.IsSocketReady(isSocketReady);
+        if (isSocketReady) { break; }
         if (max_times-- <= 0) {
             std::cout << "while loop retry max times." << std::endl;
             break;
@@ -683,7 +698,10 @@ TEST_F(UbMemTransportTest, UbMemTransport_ConnVecUnpackProc)
 
     ExchangeUbConnDto dto;
     dto.Serialize(binaryStream);
-    EXPECT_NO_THROW(transport.ConnVecUnpackProc(binaryStream));
+    EXPECT_NO_THROW({
+        bool needFinish = false;
+        transport.ConnVecUnpackProc(binaryStream, needFinish);
+    });
 }
 
 TEST_F(UbMemTransportTest, ut_UbMemTransport_GetUserRemoteMem_When_Normal_Expect_ReturnIsHCCL_SUCCESS)

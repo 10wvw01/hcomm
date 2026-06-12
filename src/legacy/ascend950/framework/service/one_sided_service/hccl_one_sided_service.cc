@@ -305,7 +305,7 @@ std::vector<char> HcclOneSidedService::PackOpData(const CollAlgOpReq &req) const
     auto op = comm_->GetCurrentCollOperator();
     // GetOpbasedPackedData由于单边通信隔离，会找不到Transport
     if (op->opMode == OpMode::OPBASE) { // 单算子模式
-        dataVec[resType].data = comm_->GetMemTransportManager()->GetOneSidedPackedData();
+        CHK_RET(comm_->GetMemTransportManager()->GetOneSidedPackedData(dataVec[resType].data));
     } else {
         THROW<InternalException>(StringFormat("opMode=%s failed", op->opMode.Describe().c_str()));
     }

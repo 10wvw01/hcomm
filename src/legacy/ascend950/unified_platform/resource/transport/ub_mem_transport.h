@@ -32,7 +32,8 @@ public:
     std::string Describe() const override;
     HcclResult Describe(std::string &dfxMsg);
 
-    TransportStatus GetStatus() override;
+    HcclResult GetStatus() override;
+    TransportStatus GetTransportStatus();
 
     std::vector<char> GetUniqueId() override;
 
@@ -139,10 +140,10 @@ private:
     void CntNotifyVecPack(BinaryStream &binaryStream);
 
     void CntNotifyDescPack(BinaryStream &binaryStream);
-    void CntNotifyDescUnpack(BinaryStream &binaryStream);
+    HcclResult CntNotifyDescUnpack(BinaryStream &binaryStream);
 
-    void RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec, UbRmtBufType type);
-    bool ConnVecUnpackProc(BinaryStream &binaryStream);
+    HcclResult RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec, UbRmtBufType type);
+    HcclResult ConnVecUnpackProc(BinaryStream &binaryStream, bool &needFinish);
 
     void FillRmtRmaBufferVec(RemoteRmaBuffer *rmaBuffer, UbRmtBufType type);
 
@@ -164,7 +165,7 @@ private:
 
     bool IsResReady();
     bool IsConnsReady();
-    bool RecvDataProcess();
+    HcclResult RecvDataProcess(bool &needFinish);
     vector<char> recvData{};
     vector<char> recvFinishMsg{};
     vector<char> sendData{};

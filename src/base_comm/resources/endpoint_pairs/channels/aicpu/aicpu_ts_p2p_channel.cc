@@ -214,7 +214,11 @@ HcclResult AicpuTsP2pChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum
 
 ChannelStatus AicpuTsP2pChannel::GetStatus()
 {
-    ChannelStatus out = Channel::TransportStatusToChannelStatus(memTransport_->GetStatus());
+    HcclResult transportResult = memTransport_->GetStatus();
+    if (transportResult != HCCL_SUCCESS) {
+        return Channel::TransportStatusToChannelStatus(memTransport_->GetTransportStatus());
+    }
+    ChannelStatus out = Channel::TransportStatusToChannelStatus(memTransport_->GetTransportStatus());
     if (out == ChannelStatus::READY && socket_ != nullptr) {
         SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
     }

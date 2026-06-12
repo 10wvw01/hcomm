@@ -12,9 +12,7 @@
 #include <mockcpp/mockcpp.hpp>
 #define private public
 #include "coll_operator_check.h"
-#include "exception_util.h"
-#include "not_support_exception.h"
-#include "invalid_params_exception.h"
+#include "hccl_result.h"
 #undef private
 
 using namespace Hccl;
@@ -76,7 +74,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allreduce_ok)
     remoteOpData.dataDes.dataType = DataType::INT8;
     remoteOpData.dataDes.strideCount = 0;
 
-    EXPECT_NO_THROW(CheckCollOperator(localOpData, remoteOpData));
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_SUCCESS);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_sendRecv_ok)
@@ -111,7 +109,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_sendRecv_ok)
     remoteOpData.dataDes.dataType = DataType::INT8;
     remoteOpData.dataDes.strideCount = 0;
 
-    EXPECT_NO_THROW(CheckCollOperator(localOpData, remoteOpData));
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_SUCCESS);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoall_ok)
@@ -130,7 +128,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoall_ok)
     remoteOpData.all2AllDataDes.sendCount = 1;
     remoteOpData.all2AllDataDes.recvCount = 1;
 
-    EXPECT_NO_THROW(CheckCollOperator(localOpData, remoteOpData));
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_SUCCESS);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoallv_ok)
@@ -145,7 +143,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoallv_ok)
     remoteOpData.all2AllVDataDes.sendType = DataType::INT8;
     remoteOpData.all2AllVDataDes.recvType = DataType::INT8;
 
-    EXPECT_NO_THROW(CheckCollOperator(localOpData, remoteOpData));
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_SUCCESS);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgatherv_ok)
@@ -176,7 +174,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgatherv_ok)
     remoteOpData.outputDataType = DataType::INT8;
     remoteOpData.vDataDes.dataType = DataType::INT8;
 
-    EXPECT_NO_THROW(CheckCollOperator(localOpData, remoteOpData));
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_SUCCESS);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_opType_not_ok)
@@ -205,7 +203,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_opType_not_ok)
     remoteOpData.staticShape = false;
     remoteOpData.outputDataType = DataType::INT8;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_reduceOp_not_ok)
@@ -234,7 +232,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_reduceOp_not_ok)
     remoteOpData.staticShape = false;
     remoteOpData.outputDataType = DataType::INT8;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_dataType_not_ok)
@@ -263,7 +261,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_dataType_not_ok)
     remoteOpData.staticShape = false;
     remoteOpData.outputDataType = DataType::INT8;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_dataCount_not_ok)
@@ -292,7 +290,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_dataCount_not_ok)
     remoteOpData.staticShape = false;
     remoteOpData.outputDataType = DataType::INT8;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_root_not_ok)
@@ -321,7 +319,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_root_not_ok)
     remoteOpData.staticShape = false;
     remoteOpData.outputDataType = DataType::INT8;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_sendRecv_sendRecvRemoteRank_not_ok)
@@ -350,7 +348,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_sendRecv_sendRecvRemoteRank
     remoteOpData.staticShape = false;
     remoteOpData.outputDataType = DataType::INT8;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_opTag_not_ok)
@@ -379,7 +377,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_opTag_not_ok)
     remoteOpData.staticShape = false;
     remoteOpData.outputDataType = DataType::INT8;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_staticAddr_not_ok)
@@ -408,7 +406,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_staticAddr_not_ok
     remoteOpData.staticShape = false;
     remoteOpData.outputDataType = DataType::INT8;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_staticShape_not_ok)
@@ -437,7 +435,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_staticShape_not_o
     remoteOpData.staticShape = false;
     remoteOpData.outputDataType = DataType::INT8;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_outputDataType_not_ok)
@@ -466,7 +464,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_outputDataType_no
     remoteOpData.staticShape = false;
     remoteOpData.outputDataType = DataType::INT16;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_dataDes_dataCount_not_ok)
@@ -501,7 +499,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_dataDes_dataCount
     remoteOpData.dataDes.dataType = DataType::INT8;
     remoteOpData.dataDes.strideCount = 1;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_dataDes_dataType_not_ok)
@@ -536,7 +534,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_dataDes_dataType_
     remoteOpData.dataDes.dataType = DataType::INT16;
     remoteOpData.dataDes.strideCount = 1;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_dataDes_strideCount_not_ok)
@@ -571,7 +569,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgather_dataDes_strideCou
     remoteOpData.dataDes.dataType = DataType::INT8;
     remoteOpData.dataDes.strideCount = 2;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgatherv_dataType_not_ok)
@@ -602,7 +600,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_allgatherv_dataType_not_ok)
     remoteOpData.outputDataType = DataType::INT8;
     remoteOpData.vDataDes.dataType = DataType::INT16;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoall_sendType_not_ok)
@@ -621,7 +619,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoall_sendType_not_ok)
     remoteOpData.all2AllDataDes.sendCount = 1;
     remoteOpData.all2AllDataDes.recvCount = 1;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoall_recvType_not_ok)
@@ -640,7 +638,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoall_recvType_not_ok)
     remoteOpData.all2AllDataDes.sendCount = 1;
     remoteOpData.all2AllDataDes.recvCount = 1;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoall_sendCount_not_ok)
@@ -659,7 +657,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoall_sendCount_not_ok)
     remoteOpData.all2AllDataDes.sendCount = 1;
     remoteOpData.all2AllDataDes.recvCount = 10;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoall_recvCount_not_ok)
@@ -678,7 +676,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoall_recvCount_not_ok)
     remoteOpData.all2AllDataDes.sendCount = 10;
     remoteOpData.all2AllDataDes.recvCount = 1;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoallv_sendType_not_ok)
@@ -693,7 +691,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoallv_sendType_not_ok)
     remoteOpData.all2AllVDataDes.sendType = DataType::INT8;
     remoteOpData.all2AllVDataDes.recvType = DataType::INT16;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoallv_recvType_not_ok)
@@ -708,7 +706,7 @@ TEST_F(CollOperatorCheckTest, test_CheckCollOperator_alltoallv_recvType_not_ok)
     remoteOpData.all2AllVDataDes.sendType = DataType::INT8;
     remoteOpData.all2AllVDataDes.recvType = DataType::INT8;
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 void All2AllVCSetSendTypeAndRecvType(CollOperator &opData, DataType sType, DataType rType)
@@ -725,7 +723,7 @@ TEST_F(CollOperatorCheckTest, Ut_CheckCollOperator_When_OpType_Is_ALLTOALLVC_Exp
     All2AllVCSetSendTypeAndRecvType(localOpData, DataType::INT8, DataType::INT8);
     All2AllVCSetSendTypeAndRecvType(remoteOpData, DataType::INT8, DataType::INT8);
 
-    EXPECT_NO_THROW(CheckCollOperator(localOpData, remoteOpData));
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_SUCCESS);
 }
 
 TEST_F(CollOperatorCheckTest, Ut_CheckCollOperator_When_ALLTOALLVC_Loacl_Sendtype_Rmt_Recvtype_Not_Equal_Expect_Fail)
@@ -735,7 +733,7 @@ TEST_F(CollOperatorCheckTest, Ut_CheckCollOperator_When_ALLTOALLVC_Loacl_Sendtyp
     All2AllVCSetSendTypeAndRecvType(localOpData, DataType::INT8, DataType::INT8);
     All2AllVCSetSendTypeAndRecvType(remoteOpData, DataType::INT8, DataType::INT16);
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
 
 TEST_F(CollOperatorCheckTest, Ut_CheckCollOperator_When_ALLTOALLVC_Loacl_Recvtype_Rmt_Sendtype_Not_Equal_Expect_Fail)
@@ -745,5 +743,5 @@ TEST_F(CollOperatorCheckTest, Ut_CheckCollOperator_When_ALLTOALLVC_Loacl_Recvtyp
     All2AllVCSetSendTypeAndRecvType(localOpData, DataType::INT8, DataType::INT16);
     All2AllVCSetSendTypeAndRecvType(remoteOpData, DataType::INT8, DataType::INT8);
 
-    EXPECT_THROW(CheckCollOperator(localOpData, remoteOpData), InvalidParamsException);
+    EXPECT_EQ(CheckCollOperator(localOpData, remoteOpData), HCCL_E_INTERNAL);
 }
