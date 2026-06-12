@@ -23,4 +23,4 @@ endif()
 
 add_subdirectory(comm_mem)
 add_subdirectory(comm_engine)
-add_subdirectory(endpoints)
+add_subdirectory(endpoint)

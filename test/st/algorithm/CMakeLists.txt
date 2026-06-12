@@ -149,14 +149,14 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/communicator/device
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling/aicpu
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling/host
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/aicpu
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/host
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/aicpu
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/host
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException/aicpu
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException/host
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/rank_graph
     ${HCOMM_CODE_FRAMEWORK}/device/framework
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/channels/slaves
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel
@@ -164,10 +164,10 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/channels/aicpu/
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/sockets/
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint/
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoint
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mem
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine/engine_ctxs
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint/dfx
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint/comm_dfx
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/comm_mem/
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/
     ${HCOMM_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/

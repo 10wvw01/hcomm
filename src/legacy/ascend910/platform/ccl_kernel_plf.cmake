@@ -141,7 +141,7 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/zero_copy
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/resource_manager
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op
-    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs
+    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graph
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel/device
@@ -155,7 +155,7 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/base_comm/resource/comm_engine/threads
     ${HCOMM_DIR}/src/base_comm/resource/channel/sockets/
     ${HCOMM_DIR}/src/base_comm/resource/endpoint/
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
+    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoint
     ${HCOMM_DIR}/src/base_comm/resource/comm_mem
     ${HCOMM_DIR}/src/base_comm/resource/channel/
 

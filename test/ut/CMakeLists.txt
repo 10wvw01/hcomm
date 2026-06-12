@@ -67,7 +67,7 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel/device
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/hcom/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/hcom/gradient_segment
@@ -264,11 +264,11 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine/engine_ctxs
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mem
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoint
     ${HCCL_CODE_ROOT}/src/base_comm/common/
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/dfx    
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/comm_dfx    
     ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_mem/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/server_socket/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
@@ -287,13 +287,13 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/ns_recovery/aicpu
 
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/interface/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling/aicpu
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling/host
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/aicpu
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/host
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/aicpu
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/host
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException/aicpu
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException/host
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/framework
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/dfx/task_exception
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/dfx/
@@ -345,7 +345,7 @@ set(UT_COMMON_INCLUDE_LIST
 
 add_subdirectory(stub)
 add_subdirectory(framework/next)
-add_subdirectory(framework/next/coll_comms/dfx)
+add_subdirectory(framework/next/coll_comms/comm_dfx)
 add_subdirectory(framework/next/comms/ccu)
 add_subdirectory(common/prepare_ut_env)
 add_subdirectory(common/binary_package)
