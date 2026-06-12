@@ -3455,12 +3455,19 @@ HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType,
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(info);
 
-    if (cfgType != HcclConfigType::HCCL_CONFIG_TYPE_OP_EXPANSION_MODE) {
-        HCCL_ERROR("[%s] cfgType[%d] is not supported yet.", __func__, cfgType);
-        return HcclResult::HCCL_E_NOT_SUPPORT;
+    size_t infoExpectedLen;
+    switch (cfgType) {
+        case HcclConfigType::HCCL_CONFIG_TYPE_OP_EXPANSION_MODE:
+            infoExpectedLen = sizeof(HcclConfigTypeOpExpansionMode);
+            break;
+        case HcclConfigType::HCCL_CONFIG_TYPE_MULTIPLE_DIMENSION_SPLIT_RATIO:
+            infoExpectedLen = sizeof(double);
+            break;
+        default:
+            HCCL_ERROR("[%s] cfgType[%d] is not supported yet.", __func__, cfgType);
+            return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 
-    constexpr size_t infoExpectedLen = sizeof(HcclConfigTypeOpExpansionMode);
     if (static_cast<size_t>(infoLen) != infoExpectedLen) {
         HCCL_ERROR("[%s] cfgType[%d] infoLen[%u] is less than expected[%zu].",
             __func__, cfgType, infoLen, infoExpectedLen);
@@ -3468,10 +3475,19 @@ HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType,
     }
 
     auto *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    CHK_PTR_NULL(hcclComm);
     auto *collComm = hcclComm->GetCollComm();
     CHK_PTR_NULL(collComm);
+
+    if (cfgType == HcclConfigType::HCCL_CONFIG_TYPE_MULTIPLE_DIMENSION_SPLIT_RATIO) {
+        auto *configInfo = static_cast<double *>(info);
+        *configInfo = collComm->GetCommConfig().GetConfigMultipleDimensionSplitRatio();
+        return HcclResult::HCCL_SUCCESS;
+    }
+
     auto *myRank = collComm->GetMyRank();
     CHK_PTR_NULL(myRank);
+
     const uint32_t opExpansionModeValue = myRank->GetOpExpansionMode();
     const auto opExpansionMode = OpExpansionModeValueToModeEnum(opExpansionModeValue);
     if (opExpansionMode == HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_INVALID) {

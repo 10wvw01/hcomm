@@ -100,6 +100,7 @@ HcclResult CollComm::ApplyUserCommConfig(HcclCommConfig *config, uint32_t &opExp
                 HCCL_ERROR_CODE(HCCL_E_PARA), qos),
             HCCL_E_PARA);
         CHK_RET(config_.SetConfigHcclQos(qos));
+        CHK_RET(config_.SetConfigMultipleDimensionSplitRatio(config->multipleDimensionSplitRatio));
     }
     return HCCL_SUCCESS;
 }

@@ -109,6 +109,8 @@ public:
     HcclResult SetConfigServiceLevel(u32 serviceLevel);
     const std::string& GetConfigGroupName() const;  // 获取通信域名称
     HcclResult SetConfigHcclQos(u32 hcclQos);
+    HcclResult SetConfigMultipleDimensionSplitRatio(double multipleDimensionSplitRatio);
+    double GetConfigMultipleDimensionSplitRatio();
 
 private:
     void InitAlgoConfig();
@@ -154,6 +156,7 @@ private:
     u32 hcclQos_;
     u64 symmetricMemoryStride_; // 对称内存预留VA大小，单位GB
     std::string groupName_; // 通信域名称
+    double multipleDimensionSplitRatio_{0.0};
 };
 }
 #endif /* HCCL_COMM_CONFIG_PUB_H */

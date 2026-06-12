@@ -158,6 +158,7 @@ typedef struct HcclCommConfigDef {
     char hcclBufferName[BUFFER_NAME_MAX_LENGTH];
     uint32_t hcclQos;
     uint64_t hcclSymWinMaxMemSizePerRank; // 对称内存预留VA大小, 单位GB
+    double multipleDimensionSplitRatio;
 } HcclCommConfig;
 
 typedef enum {

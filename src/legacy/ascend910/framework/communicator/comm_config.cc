@@ -672,6 +672,17 @@ HcclResult CommConfig::SetConfigHcclQos(u32 hcclQos)
     return HCCL_SUCCESS;
 }
 
+double CommConfig::GetConfigMultipleDimensionSplitRatio()
+{
+    return multipleDimensionSplitRatio_;
+}
+
+HcclResult CommConfig::SetConfigMultipleDimensionSplitRatio(double multipleDimensionSplitRatio)
+{
+    multipleDimensionSplitRatio_ = multipleDimensionSplitRatio;
+    return HCCL_SUCCESS;
+}
+
 HcclResult CommConfig::SetConfigExecTimeOut(s32 execTimeOut)
 {
     execTimeOut_ = execTimeOut;
