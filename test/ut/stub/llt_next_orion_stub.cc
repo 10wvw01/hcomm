@@ -65,7 +65,7 @@
 #include "base_config.h"
 
 #include "../../../legacy/ascend950/unified_platform/resource/buffer/local_ipc_rma_buffer.h"
-#include "../../../base_comm/resources/endpoint_pairs/channels/aicpu/device/aicpu_channel_process.h"
+#include "../../../base_comm/resource/channel/aicpu/device/aicpu_channel_process.h"
 #include "../../../legacy/ascend950/unified_platform/resource/buffer/exchange_ipc_buffer_dto.h"
 
 #include "../../../legacy/ascend950/framework/resource_manager/socket/socket_manager.h"
@@ -496,11 +496,6 @@ RtsqBase::RtsqBase(u32 devPhyId, u32 streamId, u32 sqId) : devPhyId_(devPhyId), 
 }
 void RtsqBase::Reset()
 {
-}
-
-HcclResult RtsqBase::GetStreamIdAndTaskIdBySqIdx(u32 sqIdx, uint16_t& streamId, uint16_t& taskId)
-{
-    return HCCL_SUCCESS;
 }
 
 StreamLite::StreamLite(u32 id, u32 sqIds, u32 phyId, u32 cqIds) : id(id), sqId(sqIds), devPhyId(phyId), cqId(cqIds)

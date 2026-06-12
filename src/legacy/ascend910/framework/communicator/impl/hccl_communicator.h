@@ -57,6 +57,7 @@
 #include "comm_config_pub.h"
 #include "new/hccl_dispatcher_ctx.h"
 #include "rank_graph.h"
+#include "rank_graph_base.h"
 #include "symmetric_memory/symmetric_memory.h"
 #include "hccl_dpu_manager.h"
 #include "../../../unified_platform/resource/buffer/dev_buffer.h"
@@ -1130,7 +1131,7 @@ private:
     std::map<u32, TransportType> remoteTransportMap_;
     uint32_t netLayer_[COMM_LAYER_NUM_MAX]{};
 #ifndef CCL_KERNEL_AICPU
-    RankGraphV1 rankGraph_;
+    HcclLegacyRankGraph rankGraph_;
     std::unique_ptr<DpuManager> dpuManager_;
 #endif
     uint32_t myRankConnectMode_{0}; // 0: normal mode 1: host nic对接device nic异构模式

@@ -15,16 +15,16 @@ HCCL使用传统节点与边的图（Graph）表达方式对拓扑建模。由�
 
 下图是一个拓扑模型示例，通过该示例介绍拓扑模型中的概念：
 
-![](figures/topo_model.png "拓扑模型")
+![拓扑模型](figures/topo_model.png)
 
 - Node：图（Graph）中的节点，包含两种类型：
-    1. 通信实体：在通信域中以rank ID标识的实体。
+    1. 通信对象：在通信域中以rank ID标识的实体。
     2. Fabric：对网络交换/路由的抽象。
-        1. Fabric只能与通信实体相连。
+        1. Fabric只能与通信对象相连。
         2. Fabric可以是一个交换机，也可以是由多个交换机组成一套网络设施。
-        3. 抽象为Fabric节点的网络设施需要满足条件：与它相连的通信实体两两之间都可以通过它互通。
+        3. 抽象为Fabric节点的网络设施需要满足条件：与它相连的通信对象两两之间都可以通过它互通。
 
 - Endpoint：一个Node的逻辑端口，一个Node可以包含一个或多个Endpoint。
 - Edge：图（Graph）中的边，表示不同Node之间的连接关系，Edge两端是两个Node的Endpoint。
-- Link：表示两个通信实体之间可以建链的信息，包含两端的Endpoint等。
+- Link：表示两个通信对象之间可以建链的信息，包含两端的Endpoint等。
 - 拓扑层级：实际网络拓扑存在分级情况，如下图所示，拓扑分为Layer 0和Layer 1两级，内部包含两个Layer 0拓扑；每一层级的网络拓扑具备自己的拓扑类型，比如Fullmesh、Clos等。
