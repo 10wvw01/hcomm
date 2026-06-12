@@ -201,18 +201,11 @@ static void LogCcuTaskInfo(const std::vector<hcomm::CcuTaskParam> &ccuParams,
     const uint32_t execTimeOutSec = Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
     for (u32 idx = 0; idx < ccuParams.size(); idx++) {
         const auto &param = ccuParams[idx];
-        HCCL_INFO("[LaunchCcuTasks] start ccu task, dieId[%u] missionId[%u] instStartId[%u] instCnt[%u], "
-            "argSize[%u], timeout[%u]s", param.dieId, param.missionId,
-            param.instStartId, param.instCnt, param.argSize, execTimeOutSec);
-        constexpr std::size_t TOKEN_VALUE_INDEX = 2;
-        for (std::size_t i = 0; i < param.argSize; i++) {
-            if (i == TOKEN_VALUE_INDEX) { continue; }
-            HCCL_INFO("[LaunchCcuTasks] arg[%lu] = %lu", i, param.args[i]);
-        }
-        HCCL_INFO("[%s]dieId[%u], missionId[%u], execMissionId[%u], instrId[%u], "
-            "executeId[0x%llx], ccuKernelHandle[0x%llx]",
-            __func__, param.dieId, param.missionId, param.missionId,
-            param.instStartId, kernelHandle, kernelHandle);
+        HCCL_INFO("[%s] start ccu task, dieId[%u], missionId[%u], execMissionId[%u], instStartId[%u], instCnt[%u], "
+          "argSize[%u], timeout[%u]s, executeId[0x%llx], ccuKernelHandle[0x%llx]",
+          __func__, param.dieId, param.missionId, param.missionId,
+          param.instStartId, param.instCnt, param.argSize, execTimeOutSec,
+          kernelHandle, kernelHandle);
     }
 }
 
