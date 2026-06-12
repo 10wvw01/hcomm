@@ -53,6 +53,7 @@ HcclResult HcclCommDfx::IsOpBase(bool &isOpBase) {
     auto currDfxOpInfo = mirrorTaskManager_->GetCurrDfxOpInfo();
     if (currDfxOpInfo == nullptr) {
         HCCL_WARNING("[%s] currDfxOpInfo is nullptr!", __func__);
+        isOpBase = false;
         return HCCL_SUCCESS;
     }
     isOpBase = currDfxOpInfo->op_.opMode == Hccl::OpMode::OPBASE;

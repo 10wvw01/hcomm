@@ -369,7 +369,7 @@ void TaskExceptionHandler::ProcessException(rtExceptionInfo_t* exceptionInfo, co
         GetGroupRankInfo(taskInfo).c_str());
     auto count = GetOpCounter(taskInfo);
     u32 opIndex = (taskInfo.dfxOpInfo_ != nullptr) ? taskInfo.dfxOpInfo_->opIndex_ : 0;
- 	HCCL_ERROR("[TaskExceptionHandler][%s]Task run failed, headOpCounter[%u] tailOpCounter[%u] opIndex[%u].", __func__, static_cast<u32>(count.first), static_cast<u32>(count.second), opIndex);
+    HCCL_ERROR("[TaskExceptionHandler][%s]Task run failed, headOpCounter[%u] tailOpCounter[%u] opIndex[%u].", __func__, static_cast<u32>(count.first), static_cast<u32>(count.second), opIndex);
     HCCL_ERROR("[TaskExceptionHandler][%s]Task run failed, opData information is %s.", __func__, taskInfo.GetOpInfo().c_str());
 }
 
