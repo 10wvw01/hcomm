@@ -334,17 +334,17 @@ static HcclResult SetTpAttrOnHost(RdmaHandle ctxHandle, uint64_t tpHandle, uint3
     return HcclResult::HCCL_SUCCESS;
 }
 
-/// Host 用 RaCtxSetTpAttr；设备用 HrtRaSetTpAttrAsync。
-static HcclResult SetTpAttrByPath(const bool useHostNet, RdmaHandle ctxHandle, uint64_t tpHandle,
+/// Host（isSync）用 RaCtxSetTpAttr；设备用 HrtRaSetTpAttrAsync。
+static HcclResult SetTpAttrByPath(const bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle,
     uint32_t attrBitmap, struct TpAttr &attr, const char *logTag)
 {
-    if (useHostNet) {
+    if (isSync) {
         return SetTpAttrOnHost(ctxHandle, tpHandle, attrBitmap, attr, logTag);
     }
     return SetTpAttrOnDevice(ctxHandle, tpHandle, attrBitmap, attr, logTag);
 }
 
-static HcclResult CommitMappedSlToTpAttr(const bool useHostNet, RdmaHandle ctxHandle, uint64_t tpHandle,
+static HcclResult CommitMappedSlToTpAttr(const bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle,
     uint32_t mappedSl)
 {
     if (tpHandle == 0U) {
@@ -357,12 +357,12 @@ static HcclResult CommitMappedSlToTpAttr(const bool useHostNet, RdmaHandle ctxHa
     }
     struct TpAttr tpSlAttr {};
     tpSlAttr.sl = static_cast<uint8_t>(mappedSl & 0xFU);
-    return SetTpAttrByPath(useHostNet, ctxHandle, tpHandle, kTpAttrBitmapSl, tpSlAttr, "CommitMappedSlToTpAttr");
+    return SetTpAttrByPath(isSync, ctxHandle, tpHandle, kTpAttrBitmapSl, tpSlAttr, "CommitMappedSlToTpAttr");
 }
 
-static RdmaHandle ResolveUbRdmaHandle(const bool useHostNet, const uint32_t devPhyId, const IpAddress &locAddr)
+static RdmaHandle ResolveUbRdmaHandle(const bool isSync, const uint32_t devPhyId, const IpAddress &locAddr)
 {
-    if (useHostNet) {
+    if (isSync) {
         Hccl::IpAddress addr = locAddr;
         return RdmaHandleManager::GetInstance().GetByAddr(devPhyId, LinkProtoType::UB, addr,
             Hccl::PortDeploymentType::HOST_NET);
@@ -431,7 +431,7 @@ static bool GetDscpByQosFromHccnCfg(const uint32_t devPhyId, uint8_t qos, uint8_
     return ParseDscpFromCfgByQos(cfg, qos, dscpOut);
 }
 
-static HcclResult CommitUboeDscpToTpAttr(const bool useHostNet, RdmaHandle ctxHandle, uint64_t tpHandle, uint8_t dscp)
+static HcclResult CommitUboeDscpToTpAttr(const bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle, uint8_t dscp)
 {
     if (tpHandle == 0U) {
         return HcclResult::HCCL_E_INTERNAL;
@@ -441,10 +441,10 @@ static HcclResult CommitUboeDscpToTpAttr(const bool useHostNet, RdmaHandle ctxHa
     }
     struct TpAttr tpDscpAttr {};
     tpDscpAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
-    return SetTpAttrByPath(useHostNet, ctxHandle, tpHandle, kTpAttrBitmapDscp, tpDscpAttr, "CommitUboeDscpToTpAttr");
+    return SetTpAttrByPath(isSync, ctxHandle, tpHandle, kTpAttrBitmapDscp, tpDscpAttr, "CommitUboeDscpToTpAttr");
 }
 
-static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const uint32_t devPhyId, const bool isHostNet,
+static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const uint32_t devPhyId, const bool isSync,
     const RaUbGetTpInfoParam &param, const TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp,
     uint16_t slMask)
 {
@@ -456,15 +456,15 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
             __func__, devPhyId, param.tpProtocol.Describe().c_str(), tpHandle, param.Describe().c_str());
         return HcclResult::HCCL_SUCCESS;
     }
-    const RdmaHandle ctxHandle = ResolveUbRdmaHandle(isHostNet, devPhyId, param.locAddr);
+    const RdmaHandle ctxHandle = ResolveUbRdmaHandle(isSync, devPhyId, param.locAddr);
     if (!ctxHandle) {
-        HCCL_ERROR("[TpManager][%s] ctxHandle null devPhyId[%u] isHostNet[%d] loc[%s].", __func__, devPhyId,
-            static_cast<int>(isHostNet), param.locAddr.Describe().c_str());
+        HCCL_ERROR("[TpManager][%s] ctxHandle null devPhyId[%u] isSync[%d] loc[%s].", __func__, devPhyId,
+            static_cast<int>(isSync), param.locAddr.Describe().c_str());
         return HcclResult::HCCL_E_INTERNAL;
     }
     // TP / UBOE：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
     if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE) {
-        CHK_RET(CommitMappedSlToTpAttr(isHostNet, ctxHandle, tpHandle, mappedSl));
+        CHK_RET(CommitMappedSlToTpAttr(isSync, ctxHandle, tpHandle, mappedSl));
     }
     if (param.tpProtocol == TpProtocol::UBOE && tpAttr.dscpConfigMode == 0) {
         const uint8_t dscpBefore = static_cast<uint8_t>(tpAttr.dscp & 0x3FU);
@@ -472,7 +472,7 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
         const uint8_t dscpLookupQos = ResolveUboeDscpLookupQos(param, nTp, slMask);
         uint8_t dscp = 33U;
         (void)GetDscpByQosFromHccnCfg(devPhyId, dscpLookupQos, dscp);
-        CHK_RET(CommitUboeDscpToTpAttr(isHostNet, ctxHandle, tpHandle, dscp));
+        CHK_RET(CommitUboeDscpToTpAttr(isSync, ctxHandle, tpHandle, dscp));
         HCCL_INFO("[TpManager][%s] UBOE dscp updated: tpHandle[%llu] requestQos[%u] dscpLookupQos[%u] dscpBefore[%u] "
                   "dscpAfter[%u].",
             __func__, tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
@@ -507,11 +507,6 @@ void TpManager::Init()
 
     devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
     initFlag = true;
-}
-
-void TpManager::SetIsHost()
-{
-    isHost = true;
 }
 
 bool TpManager::CheckRequestResult(RequestHandle &reqHandle) const
@@ -996,7 +991,7 @@ void TpManager::StartGetTpAttrForFirstTpDevice(const RaUbGetTpInfoParam &param, 
 }
 
 HcclResult TpManager::MapTpInfoFromTpAttr(const RaUbGetTpInfoParam &param, const RequestCtx &reqCtx, TpInfo &outTpInfo,
-    const bool useHostNet)
+    const bool isSync)
 {
     const uint32_t tpInfoNum = reqCtx.tpInfoNum;
     const struct HccpTpInfo *baseInfoPtr =
@@ -1030,7 +1025,7 @@ HcclResult TpManager::MapTpInfoFromTpAttr(const RaUbGetTpInfoParam &param, const
     outTpInfo.mappedJettyPriority = mappedSl & 0xFU;
     outTpInfo.hasMappedJettyPriority = true;
 
-    CHK_RET(CommitTpAttrsAfterSlMapping(devLogicId, devPhyId, useHostNet, param, reqCtx.tpAttr, outTpInfo.tpHandle,
+    CHK_RET(CommitTpAttrsAfterSlMapping(devLogicId, devPhyId, isSync, param, reqCtx.tpAttr, outTpInfo.tpHandle,
         mappedSl, tpInfoNum, slMask));
 
     HCCL_INFO("[TpManager][%s] tp qos mapping ok: tpInfoNum[%u] tpHandle[%llu] tpListIndex[%u] "
@@ -1074,20 +1069,7 @@ HcclResult TpManager::HandleCompletedRequest(const TpManager::RequestCtx reqCtx,
         tmpTpInfo.hasMappedJettyPriority = false;
     }
 
-    const QosKey qosKey = QosMapKey(param.qos);
-
-    std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
-    auto &infoMap = GetInfoCtxMap(param.tpProtocol);
-    auto &qosMap = infoMap[param.locAddr][param.rmtAddr];
-    auto qIt = qosMap.find(qosKey);
-    if (qIt != qosMap.end() && qIt->second.tpInfo.tpHandle == tmpTpInfo.tpHandle) {
-        qIt->second.useCnt += 1;
-        tpInfo = qIt->second.tpInfo;
-    } else {
-        qosMap[qosKey] = TpInfoCtx{tmpTpInfo, 1};
-        tpInfo = qosMap[qosKey].tpInfo;
-    }
-    return HcclResult::HCCL_SUCCESS;
+    return StoreTpInfoResult(param, tmpTpInfo, tpInfo);
 }
 
 TpManager::InfoCtxMap& TpManager::GetInfoCtxMap(const TpProtocol tpProtocol)

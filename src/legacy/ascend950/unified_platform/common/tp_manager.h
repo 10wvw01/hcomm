@@ -86,8 +86,8 @@ class TpManager {
 public:
     static TpManager &GetInstance(const int32_t deviceLogicId);
     void Init();
-    /// `isSync==true`：同步 GetTpList + GetTpAttr + SetTpAttr，一次返回 SUCCESS（Host 建链用 HOST_NET）。
-    /// `isSync==false`：异步三阶段，轮询返回 HCCL_E_AGAIN。
+    /// `isSync==true`：Host 同步路径（HOST_NET ctx + RaCtx* 接口），一次返回 SUCCESS。
+    /// `isSync==false`：Device 异步三阶段，轮询返回 HCCL_E_AGAIN。
     HcclResult GetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo, bool isSync = false);
     // unimport jetty 会 URMA 销毁 tp 资源，hccl 配套删除记录
     HcclResult ReleaseTpInfo(const RaUbGetTpInfoParam &param, const TpInfo &tpInfo);
@@ -99,11 +99,8 @@ public:
     static uint32_t TaHwValueToMs(uint8_t hwValue);
     static uint8_t FindMinTaHwValue(uint32_t tpTotalTimeoutMs);
 
-    void SetIsHost();
-
 private:
     bool initFlag{false};
-    bool isHost{false};
     uint32_t devLogicId{0};
     uint32_t devPhyId{0};
 
@@ -206,7 +203,7 @@ private:
     HcclResult HandleCompletedRequest(const RequestCtx reqCtx, const RaUbGetTpInfoParam &param, TpInfo &tpInfo,
         bool withSlPolicy);
     HcclResult MapTpInfoFromTpAttr(const RaUbGetTpInfoParam &param, const RequestCtx &reqCtx, TpInfo &outTpInfo,
-        bool useHostNet);
+        bool isSync);
 
     bool CheckRequestResult(RequestHandle &reqHandle) const;
     InfoCtxMap &GetInfoCtxMap(const TpProtocol tpProtocol);
