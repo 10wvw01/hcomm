@@ -44,7 +44,8 @@ void BaseMemTransport::SetBaseStatusReady()
 bool BaseMemTransport::IsSocketReady()
 {
     if (socket == nullptr) {
-        MACRO_THROW(InternalException, StringFormat("%s socket is nullptr, please check", GetLinkDescInfo().c_str()));
+        HCCL_ERROR("%s socket is nullptr, please check", GetLinkDescInfo().c_str());
+        return false;
     }
 
     SocketStatus socketStatus = isHost_ ? socket->GetStatus() : socket->GetAsyncStatus();
@@ -95,7 +96,7 @@ void BaseMemTransport::HandshakeMsgPack(BinaryStream &binaryStream)
     binaryStream << attr.handshakeMsg;
 }
 
-void BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
+HcclResult BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
 {
     u32 rmtAccelerator{0};
     binaryStream >> rmtAccelerator;
@@ -103,27 +104,29 @@ void BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
     HCCL_INFO("[BaseMemTransport::%s] locOpAccelerator[%s], rmtOpAccelerator[%s]", 
         __func__, attr.opAcceState.Describe().c_str(), rmtOpAcceState.Describe().c_str());
     if (rmtOpAcceState != attr.opAcceState) {
-        THROW<InvalidParamsException>(
-            StringFormat("[BaseMemTransport::HandshakeMsgUnpack] Accelerator information check fail. "
-                         "locOpAccelerator[%s], rmtOpAccelerator[%s]",
-                         attr.opAcceState.Describe().c_str(), rmtOpAcceState.Describe().c_str()));
+        HCCL_ERROR("[BaseMemTransport::HandshakeMsgUnpack] Accelerator information check fail. "
+                    "locOpAccelerator[%s], rmtOpAccelerator[%s]",
+                    attr.opAcceState.Describe().c_str(), rmtOpAcceState.Describe().c_str());
+        return HCCL_E_INTERNAL;
     }
 
     rmtHandshakeMsg.clear();
     binaryStream >> rmtHandshakeMsg;
 
     if (attr.handshakeMsg.size() != rmtHandshakeMsg.size()) {
-        MACRO_THROW(InvalidParamsException, StringFormat("handshakeMsg size=%u is not equal to rmt=%u",
-                                                         attr.handshakeMsg.size(), rmtHandshakeMsg.size()));
+        HCCL_ERROR("handshakeMsg size=%u is not equal to rmt=%u",
+                    attr.handshakeMsg.size(), rmtHandshakeMsg.size());
+        return HCCL_E_INTERNAL;
     }
 
     //单边通信情况下，handshakeMsg的size为0
     if (attr.handshakeMsg.size() == 0) {
-        return;
+        return HCCL_SUCCESS;
     }
     auto localCollOperator = CollOperator::GetPackedData(attr.handshakeMsg);
     auto remoteCollOperator = CollOperator::GetPackedData(rmtHandshakeMsg);
     CheckCollOperator(localCollOperator, remoteCollOperator); // 两端算子参数一致性校验
+    return HCCL_SUCCESS;
 }
 
 string BaseMemTransport::GetLinkDescInfo()

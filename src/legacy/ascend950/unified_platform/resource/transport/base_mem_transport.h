@@ -246,7 +246,7 @@ protected:
 
     void HandshakeMsgPack(BinaryStream &binaryStream);
 
-    void HandshakeMsgUnpack(BinaryStream &binaryStream);
+    HcclResult HandshakeMsgUnpack(BinaryStream &binaryStream);
 
 private:
     void CheckLocNotify(CommonLocRes &res);

@@ -316,7 +316,9 @@ void P2PTransport::ProcessRecvData()
                Bytes2hex(recvData.data(), recvData.size()).c_str());
 
     BinaryStream binaryStream(recvData);
-    HandshakeMsgUnpack(binaryStream);
+    if (HandshakeMsgUnpack(binaryStream) != HCCL_SUCCESS) {
+        return;
+    }
     RmtNotifyVecUnpackProc(binaryStream);
     RmtBufferVecUnpackProc(binaryStream);
 

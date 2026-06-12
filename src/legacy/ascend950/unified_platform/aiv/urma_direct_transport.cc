@@ -252,7 +252,9 @@ bool UrmaDirectTransport::RecvDataProcess()
     HCCL_INFO("RecvDataProcess: link=%s, size=%llu, exchangeDataSize=%u", GetLinkDescInfo().c_str(), recvData.size(),
             exchangeDataSize);
     BinaryStream binaryStream(recvData);
-    HandshakeMsgUnpack(binaryStream);
+    if (HandshakeMsgUnpack(binaryStream) != HCCL_SUCCESS) {
+        return false;
+    }
     RmtBufferVecUnpackProc(bufferNum, binaryStream, rmtBufferVec);
     return ConnVecUnpackProc(binaryStream);
 }

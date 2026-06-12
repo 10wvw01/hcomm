@@ -1134,9 +1134,9 @@ bool UbMemTransport::IsConnsReady()
     return true;
 }
 
-TransportStatus UbMemTransport::GetStatus()
+HcclResult UbMemTransport::GetStatus()
 {
-    return TransportStatus::READY;
+    return HCCL_SUCCESS;
 }
 
 void UbMemTransport::SendExchangeData()
@@ -1147,11 +1147,11 @@ void UbMemTransport::RecvExchangeData()
 {
 }
 
-bool UbMemTransport::RecvDataProcess()
+HcclResult UbMemTransport::RecvDataProcess(bool &needFinish)
 {
     BinaryStream binaryStream(recvData);
-
-    return ConnVecUnpackProc(binaryStream);
+    needFinish = ConnVecUnpackProc(binaryStream);
+    return HCCL_SUCCESS;
 }
 
 void UbMemTransport::BufferVecPack(BinaryStream &binaryStream, std::vector<LocalRmaBuffer *> &bufferVec,
@@ -1375,8 +1375,9 @@ void BaseMemTransport::HandshakeMsgPack(BinaryStream &binaryStream)
 {
 }
 
-void BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
+HcclResult BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
 {
+    return HCCL_SUCCESS;
 }
 
 string BaseMemTransport::GetLinkDescInfo()

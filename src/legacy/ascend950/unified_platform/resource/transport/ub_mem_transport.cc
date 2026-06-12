@@ -423,13 +423,16 @@ void UbMemTransport::SubmitWriteReduceWithNotify(const MemoryBuffer &rmt, const 
 bool UbMemTransport::IsResReady()
 {
     for (auto &it : commonLocRes.connVec) {
-        CHECK_NULLPTR(it,
-            StringFormat("[UbMemTransport::%s] failed, connection pointer is nullptr", __func__));
+        if (it == nullptr) {
+            HCCL_ERROR("[UbMemTransport::%s] failed, connection pointer is nullptr", __func__);
+            return false;
+        }
 
         RmaConnType connType = it->GetRmaConnType();
         if (connType != RmaConnType::UB) {
-            THROW<InternalException>("[UbMemTransport::%s] connection type[%s] is not ub",
+            HCCL_ERROR("[UbMemTransport::%s] connection type[%s] is not ub",
                 __func__, connType.Describe().c_str());
+            return false;
         }
 
         auto status = it->GetStatus();
@@ -454,16 +457,18 @@ bool UbMemTransport::IsConnsReady()
     return true;
 }
 
-TransportStatus UbMemTransport::GetStatus()
+HcclResult UbMemTransport::GetStatus()
 {
     if (baseStatus == TransportStatus::READY) {
-        return baseStatus;
-    } else if (baseStatus == TransportStatus::INIT) {
+        return HCCL_SUCCESS;
+    }
+
+    if (baseStatus == TransportStatus::INIT) {
         ubStatus = UbStatus::INIT;
     }
 
     if (!IsSocketReady()) {
-        return baseStatus;
+        return HCCL_SUCCESS;
     }
 
     switch (ubStatus) {
@@ -490,13 +495,18 @@ TransportStatus UbMemTransport::GetStatus()
             ubStatus = isRecvFirst_ ? UbStatus::SEND_DATA : UbStatus::PROCESS_DATA;
             break;
         case UbStatus::PROCESS_DATA:
-            if (RecvDataProcess()) { // 收消息中，如果设置到connection的建链，则需要发送 finish
+        {
+            bool needFinish = false;
+            HcclResult ret = RecvDataProcess(needFinish);
+            CHK_RET(ret);
+            if (needFinish) { // 收消息中，如果设置到connection的建链，则需要发送 finish
                 ubStatus = UbStatus::SEND_FIN;
             } else { // 不需要发送finish，则将transport状态调整为 ready
                 SetBaseStatusReady();
                 ubStatus = UbStatus::READY;
             }
             break;
+        }
         case UbStatus::SEND_FIN:
             if (IsConnsReady()) {
                 SendFinish();
@@ -514,6 +524,11 @@ TransportStatus UbMemTransport::GetStatus()
         default:
             break;
     }
+    return HCCL_SUCCESS;
+}
+
+TransportStatus UbMemTransport::GetTransportStatus()
+{
     return baseStatus;
 }
 
@@ -584,17 +599,18 @@ void UbMemTransport::RecvExchangeData()
     HCCL_INFO("recv data %s, size=%llu", GetLinkDescInfo().c_str(), recvData.size());
 }
 
-bool UbMemTransport::RecvDataProcess()
+HcclResult UbMemTransport::RecvDataProcess(bool &needFinish)
 {
     HCCL_INFO("RecvDataProcess: link=%s, size=%llu, exchangeDataSize=%u", GetLinkDescInfo().c_str(), recvData.size(),
                exchangeDataSize);
     BinaryStream binaryStream(recvData);
-    HandshakeMsgUnpack(binaryStream);
+    CHK_RET(HandshakeMsgUnpack(binaryStream));
     RmtBufferVecUnpackProc(notifyNum, binaryStream, rmtNotifyVec, UbRmtBufType::NOTIFY);
     RmtBufferVecUnpackProc(bufferNum, binaryStream, rmtBufferVec, UbRmtBufType::BUFFER);
     RmtBufferVecUnpackProc(cntNotifyNum, binaryStream, rmtCntNotifyVec, UbRmtBufType::CNT_NOTIFY);
     CntNotifyDescUnpack(binaryStream);
-    return ConnVecUnpackProc(binaryStream);
+    needFinish = ConnVecUnpackProc(binaryStream);
+    return HCCL_SUCCESS;
 }
 
 void UbMemTransport::BufferVecPack(BinaryStream &binaryStream, std::vector<LocalRmaBuffer *> &bufferVec,
@@ -653,8 +669,8 @@ void UbMemTransport::CntNotifyDescUnpack(BinaryStream &binaryStream)
     u32 descSize;
     binaryStream >> descSize;
     if (descSize != cntNotifyDescSize) {
-        MACRO_THROW(InvalidParamsException,
-                    StringFormat("CntNotifyDescUnpack size=%u is not equal to rmtNum=%u", descSize, cntNotifyDescSize));
+        HCCL_ERROR("CntNotifyDescUnpack size=%u is not equal to rmtNum=%u", descSize, cntNotifyDescSize);
+        return;
     }
     rmtCntNotifyDesc.clear();
     u32 pos = 0;
@@ -672,9 +688,9 @@ void UbMemTransport::RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStre
     u32 rmtNum;
     binaryStream >> rmtNum;
     if (UNLIKELY(type == UbRmtBufType::BUFFER && rmtNum > MAX_BUFFER_NUM)) {
-        MACRO_THROW(InvalidParamsException,
-            StringFormat("[UbMemTransport][RmtBufferVecUnpackProc] rmtNum[%u] exceeds limit[%u]",
-            rmtNum, MAX_BUFFER_NUM));
+        HCCL_ERROR("[UbMemTransport][RmtBufferVecUnpackProc] rmtNum[%u] exceeds limit[%u]",
+            rmtNum, MAX_BUFFER_NUM);
+        return;
     }
 
     // 允许本端和远端交换内存数量不一致
@@ -723,8 +739,8 @@ bool UbMemTransport::ConnVecUnpackProc(BinaryStream &binaryStream)
     binaryStream >> rmtConnNum;
     HCCL_INFO("start unpack conn %s connNum=%u, rmtConnNum=%u", GetLinkDescInfo().c_str(), connNum, rmtConnNum);
     if (connNum != rmtConnNum) {
-        MACRO_THROW(InvalidParamsException,
-                    StringFormat("connNum=%u is not equal to rmtConnNum=%u", connNum, rmtConnNum));
+        HCCL_ERROR("connNum=%u is not equal to rmtConnNum=%u", connNum, rmtConnNum);
+        return false;
     }
 
     bool result = false; // 不需要发送 finish

@@ -32,7 +32,8 @@ public:
     std::string Describe() const override;
     HcclResult Describe(std::string &dfxMsg);
 
-    TransportStatus GetStatus() override;
+    HcclResult GetStatus();
+    TransportStatus GetTransportStatus();
 
     std::vector<char> GetUniqueId() override;
 
@@ -164,7 +165,7 @@ private:
 
     bool IsResReady();
     bool IsConnsReady();
-    bool RecvDataProcess();
+    HcclResult RecvDataProcess(bool &needFinish);
     vector<char> recvData{};
     vector<char> recvFinishMsg{};
     vector<char> sendData{};

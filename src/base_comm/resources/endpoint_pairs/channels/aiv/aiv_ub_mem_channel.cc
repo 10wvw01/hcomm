@@ -45,7 +45,11 @@ HcclResult AivUbMemChannel::Init()
 
 ChannelStatus AivUbMemChannel::GetStatus()
 {
-    return Channel::TransportStatusToChannelStatus(transport_->GetStatus());
+    HcclResult ret = transport_->GetStatus();
+    if (ret != HCCL_SUCCESS) {
+        return Channel::TransportStatusToChannelStatus(transport_->GetTransportStatus());
+    }
+    return Channel::TransportStatusToChannelStatus(transport_->GetTransportStatus());
 }
 
 HcclResult AivUbMemChannel::GetNotifyNum(uint32_t *notifyNum) const
