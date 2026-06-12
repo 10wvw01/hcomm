@@ -152,8 +152,8 @@ void ProfilingHandler::ReportHcclTaskDetails(const TaskInfo &taskInfo, bool cach
     if (enableHcclL1_ == false && !cachedReq) {
         return;
     }
-    if (taskInfo.dfxOpInfo_ == nullptr) {
-        HCCL_WARNING("[%s] dfxOpInfo_ is nullptr!", __func__);
+    if (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->comm_ == nullptr) {
+        HCCL_WARNING("[%s] dfxOpInfo_ or comm_ is nullptr!", __func__);
         return;
     }
     if (cachedReq) {

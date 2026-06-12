@@ -31,7 +31,7 @@ void MirrorTaskManager::RegFullyCallBack(std::function<void()> callBack)
 QueueType MirrorTaskManager::GetQueueType() const
 {
     if (currDfxOpInfo_ == nullptr) {
-        HCCL_WARNING("MirrorTaskManager::GetQueueType currDfxOpInfo_ is nullptr!");
+        HCCL_WARNING("[MirrorTaskManager][%s]currDfxOpInfo_ is nullptr, return default Vector_Queue!", __func__);
         return QueueType::Vector_Queue;
     }
     QueueType queueType = QueueType::Vector_Queue;
