@@ -413,3 +413,37 @@ int FileReadCfg(const char *filePath, int devId, const char *confName, char *con
 
     return 0;
 }
+
+int ToolFileReadCfg(const char *filePath, int devId, const char *confName, char *confValue, unsigned int len, int isWithBond)
+{
+    char conf[CONLINE_LEN] = {0};
+    const char *bondStr = NULL;
+    int ret;
+
+    FILE_CHECK_PTR_VALID_RETURN_VAL(filePath, -EINVAL);
+    FILE_CHECK_PTR_VALID_RETURN_VAL(confName, -EINVAL);
+    FILE_CHECK_PTR_VALID_RETURN_VAL(confValue, -EINVAL);
+
+    bondStr = isWithBond != 0 ? "_bond0" : "";
+    ret = sprintf_s(conf, CONLINE_LEN, "%s_%d%s", confName, devId, bondStr);
+    if (ret <= 0) {
+        roce_err("conf str op failed! ret[%d] conf_name[%s] dev_id[%d]", ret, confName, devId);
+        return -EINVAL;
+    }
+
+    ret = CfgInnerReadConf(filePath, conf, confValue, len);
+    if (ret == FILE_OPT_SYS_RD_FILE_NOT_FOUND) {
+        roce_info("the conf[%s] not found", conf);
+        return ret;
+    } else if (ret == FILE_OPT_INNER_PARAM_ERR) {
+        roce_warn("cfg_inner_read_conf unsuccessful ret[%d]", ret);
+        return ret;
+    } else if (ret != 0) {
+        roce_err("cfg_inner_read_conf failed! ret[%d] conf[%s] conf_value[%s]", ret, conf, confValue);
+        return ret;
+    }
+
+    roce_info("read conf[%s] realconf[%s] val[%s]", conf, confName, confValue);
+
+    return 0;
+}
