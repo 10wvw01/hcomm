@@ -39,6 +39,7 @@ public:
 };
 
 ClusterMonitor ClusterMonitorTest::g_monitor;
+std::map<uint32_t, std::vector<UIDContext>> g_uidCtxs;
 
 TEST_F(ClusterMonitorTest, Ut_CreateMonitorLinksAsync_When_NormalInput_Expect_CreateLinks)
 {
@@ -512,4 +513,31 @@ TEST_F(ClusterMonitorTest, Ut_UnRegisterToClusterMonitor_When_Normal_Expect_Succ
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-
+TEST_F(ClusterMonitorTest, Ut_GetConnectRank_When_Normal_Expect_Success)
+{
+    std::map<ClusterUIDType, ClusterMonitorSocketCtx> needConnectRank;
+    std::vector<uint32_t> netLayersVector;
+    int ret;
+    HcclComm comm = nullptr; // 这里可以根据实际情况创建一个有效的HcclComm对象
+    netLayersVector.push_back(0); // 添加netLayer 0
+    netLayersVector.push_back(1); // 添加netLayer 1
+    ClusterUIDType uid1;
+    ret = memcpy_s(uid1.id, sizeof(uid1.id), "remoteInstance0/0", sizeof("remoteInstance0/0") + 1);
+    EXPECT_EQ(ret, EOK);
+    ClusterUIDType uid2;
+    ret = memcpy_s(uid2.id, sizeof(uid2.id), "remoteInstance0/1", sizeof("remoteInstance0/1") + 1);
+    EXPECT_EQ(ret, EOK);
+    ClusterUIDType uid3;
+    ret = memcpy_s(uid3.id, sizeof(uid3.id), "remoteInstance0/2", sizeof("remoteInstance0/2") + 1);
+    EXPECT_EQ(ret, EOK);
+    ClusterUIDType uid4;
+    ret = memcpy_s(uid4.id, sizeof(uid4.id), "remoteInstance0/3", sizeof("remoteInstance0/3") + 1);
+    EXPECT_EQ(ret, EOK);
+    g_uidCtxs[0] = {UIDContext(uid1, 0, 0, 0, "remoteInstance0")};
+    g_uidCtxs[1] = {UIDContext(uid2, 0, 1, 1, "remoteInstance1")};
+    g_uidCtxs[2] = {UIDContext(uid3, 1, 2, 2, "remoteInstance2")};
+    g_uidCtxs[3] = {UIDContext(uid4, 1, 3, 3, "remoteInstance3")};
+    MOCKER_CPP(&ClusterMonitor::GetSamePlaneRank).stubs().will(returnValue(HCCL_SUCCESS));
+    ret = g_monitor.GetConnectRank(comm, needConnectRank, g_uidCtxs, netLayersVector);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
