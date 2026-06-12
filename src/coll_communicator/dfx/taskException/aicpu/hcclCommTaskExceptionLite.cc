@@ -157,8 +157,8 @@ HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const
             __func__, devId_, exceptionInfo.sqId, sqeId);
         return HCCL_E_PARA;
     }
-    if (curTask->dfxOpInfo_ == nullptr || curTask->dfxOpInfo_->comm_ == nullptr) {
-        HCCL_WARNING("[%s]dfxOpInfo or comm_ is nullptr. devId_[%u], streamId(sqId)[%u], taskId(sqeId)[%u].",
+    if (curTask->dfxOpInfo_ == nullptr) {
+        HCCL_ERROR("[%s]dfxOpInfo is nullptr. devId_[%u], streamId(sqId)[%u], taskId(sqeId)[%u].",
             __func__, devId_, exceptionInfo.sqId, sqeId);
         return HCCL_E_PARA;
     }
@@ -209,13 +209,13 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
     strcpy_s(errMsgInfo.algType, MAX_NAME_LEN, taskInfo.dfxOpInfo_ == nullptr ? "MESH" :
                                                                                 taskInfo.dfxOpInfo_->algType_.c_str());
     errMsgInfo.opIndex = taskInfo.dfxOpInfo_ == nullptr ? 0 : taskInfo.dfxOpInfo_->opIndex_;
-    errMsgInfo.opType = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->op_.opType : 0;
-    errMsgInfo.count = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->op_.dataCount : 0;
-    errMsgInfo.dataType = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->op_.dataType : 0;
-    errMsgInfo.srcAddr = (taskInfo.dfxOpInfo_ != nullptr && taskInfo.dfxOpInfo_->op_.inputMem != nullptr) ?
-        static_cast<u64>(taskInfo.dfxOpInfo_->op_.inputMem->GetAddr()) : 0;
-    errMsgInfo.dstAddr = (taskInfo.dfxOpInfo_ != nullptr && taskInfo.dfxOpInfo_->op_.outputMem != nullptr) ?
-        static_cast<u64>(taskInfo.dfxOpInfo_->op_.outputMem->GetAddr()) : 0;
+    errMsgInfo.opType = taskInfo.dfxOpInfo_ == nullptr ? 0 : taskInfo.dfxOpInfo_->op_.opType;
+    errMsgInfo.count = taskInfo.dfxOpInfo_ == nullptr ? 0 : taskInfo.dfxOpInfo_->op_.dataCount;
+    errMsgInfo.dataType = taskInfo.dfxOpInfo_ == nullptr ? 0 : taskInfo.dfxOpInfo_->op_.dataType;
+    errMsgInfo.srcAddr = (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->op_.inputMem == nullptr) ? 0 :
+        static_cast<u64>(taskInfo.dfxOpInfo_->op_.inputMem->GetAddr());
+    errMsgInfo.dstAddr = (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->op_.outputMem == nullptr) ? 0 :
+        static_cast<u64>(taskInfo.dfxOpInfo_->op_.outputMem->GetAddr());
     errMsgInfo.taskType = taskInfo.taskParam_.taskType;
 
     if (taskInfo.taskParam_.taskType == Hccl::TaskParamType::TASK_NOTIFY_WAIT) {
@@ -237,8 +237,12 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
         errMsgInfo.reduceType = taskInfo.taskParam_.taskPara.Reduce.reduceOp;
     }
 
-    CHK_SAFETY_FUNC_RET(memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag),
-        taskInfo.dfxOpInfo_->algTag_.c_str(), taskInfo.dfxOpInfo_->algTag_.size()));
+    if (taskInfo.dfxOpInfo_ == nullptr) {
+        memset(errMsgInfo.tag, 0, sizeof(errMsgInfo.tag));
+    } else {
+        CHK_SAFETY_FUNC_RET(memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag),
+            taskInfo.dfxOpInfo_->algTag_.c_str(), taskInfo.dfxOpInfo_->algTag_.size()));
+    }
     CHK_SAFETY_FUNC_RET(memcpy_s(errMsgInfo.group, sizeof(errMsgInfo.group),
         aicpuComm->GetIdentifier().c_str(), aicpuComm->GetIdentifier().size()));
 

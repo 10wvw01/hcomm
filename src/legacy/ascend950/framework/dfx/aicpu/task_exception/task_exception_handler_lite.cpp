@@ -84,13 +84,13 @@ HcclResult GenerateErrorMessageReport(const CommunicatorImplLite *aicpuComm, std
     errMsgInfo.rankSize = aicpuComm->GetRankSize();
     strcpy_s(errMsgInfo.algType, MAX_NAME_LEN, taskInfo->dfxOpInfo_ == nullptr ? AlgType{AlgType::MESH}.Describe().c_str() : taskInfo->dfxOpInfo_->algType_.c_str());
     errMsgInfo.opIndex = taskInfo->dfxOpInfo_ == nullptr ? 0 : taskInfo->dfxOpInfo_->commIndex_;
-    errMsgInfo.opType = taskInfo->dfxOpInfo_ != nullptr ? taskInfo->dfxOpInfo_->op_.opType : 0;
-    errMsgInfo.count = taskInfo->dfxOpInfo_ != nullptr ? taskInfo->dfxOpInfo_->op_.dataCount : 0;
-    errMsgInfo.dataType = taskInfo->dfxOpInfo_ != nullptr ? taskInfo->dfxOpInfo_->op_.dataType : 0;
-    errMsgInfo.srcAddr = (taskInfo->dfxOpInfo_ != nullptr && taskInfo->dfxOpInfo_->op_.inputMem != nullptr) ?
-        static_cast<u64>(taskInfo->dfxOpInfo_->op_.inputMem->GetAddr()) : 0;
-    errMsgInfo.dstAddr = (taskInfo->dfxOpInfo_ != nullptr && taskInfo->dfxOpInfo_->op_.outputMem != nullptr) ?
-        static_cast<u64>(taskInfo->dfxOpInfo_->op_.outputMem->GetAddr()) : 0;
+    errMsgInfo.opType = taskInfo->dfxOpInfo_ == nullptr ? 0 : taskInfo->dfxOpInfo_->op_.opType;
+    errMsgInfo.count = taskInfo->dfxOpInfo_ == nullptr ? 0 : taskInfo->dfxOpInfo_->op_.dataCount;
+    errMsgInfo.dataType = taskInfo->dfxOpInfo_ == nullptr ? 0 : taskInfo->dfxOpInfo_->op_.dataType;
+    errMsgInfo.srcAddr = (taskInfo->dfxOpInfo_ == nullptr || taskInfo->dfxOpInfo_->op_.inputMem == nullptr) ? 0 :
+        static_cast<u64>(taskInfo->dfxOpInfo_->op_.inputMem->GetAddr());
+    errMsgInfo.dstAddr = (taskInfo->dfxOpInfo_ == nullptr || taskInfo->dfxOpInfo_->op_.outputMem == nullptr) ? 0 :
+        static_cast<u64>(taskInfo->dfxOpInfo_->op_.outputMem->GetAddr());
     errMsgInfo.taskType = taskInfo->taskParam_.taskType;
 
     if (taskInfo->taskParam_.taskType == TaskParamType::TASK_NOTIFY_WAIT) {
@@ -112,7 +112,11 @@ HcclResult GenerateErrorMessageReport(const CommunicatorImplLite *aicpuComm, std
         errMsgInfo.reduceType = taskInfo->taskParam_.taskPara.Reduce.reduceOp;
     }
 
-    memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag), taskInfo->dfxOpInfo_->op_.opTag.c_str(), taskInfo->dfxOpInfo_->op_.opTag.size());
+    if (taskInfo->dfxOpInfo_ == nullptr) {
+        memset(errMsgInfo.tag, 0, sizeof(errMsgInfo.tag));
+    } else {
+        memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag), taskInfo->dfxOpInfo_->op_.opTag.c_str(), taskInfo->dfxOpInfo_->op_.opTag.size());
+    }
     memcpy_s(errMsgInfo.group, sizeof(errMsgInfo.group), aicpuComm->GetId().c_str(), aicpuComm->GetId().size());
 
     GetUbErrMsgInfo(taskInfo, errMsgInfo, exceptionInfo);
