@@ -275,7 +275,7 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/channels/host/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/threads
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/ccu
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/channels
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/channels/aicpu/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/net_dev

@@ -27,7 +27,7 @@
 #include "exchange_info_mgr.h"
 
 #include "ccu_types.h"
-#include "../../../../base_comm/resource/comm_engine/ccu/ccu_res_container.h"
+#include "../../../../base_comm/resource/ccu/ccu_res_container.h"
 
 namespace hccl {
 
