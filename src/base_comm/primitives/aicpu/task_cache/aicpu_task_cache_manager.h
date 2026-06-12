@@ -46,6 +46,23 @@ public:
         return HCCL_SUCCESS;
     }
 
+    inline static HcclResult AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicpuTsThreadPtr, const uint64_t sqeCount,
+        const uint8_t* sqeArray)
+    {
+        // 注意: 只有需要cache task时, RtsqA5才会调用本函数
+        CHK_PRT_RET(NeedCacheTask() == false,
+            HCCL_ERROR("[AicpuTaskCacheManager][AddSqeArray] should not invoke if isCacheMiss[%d] cacheEntryPtr[0x%016llx]",
+                isCacheMiss, cacheEntryPtr),
+            HCCL_E_INTERNAL);
+
+        CHK_PTR_NULL(rtsqPtr);
+        CHK_PTR_NULL(aicpuTsThreadPtr);
+
+        CHK_RET(cacheEntryPtr->AddSqeArray(rtsqPtr, aicpuTsThreadPtr, sqeCount, sqeArray));
+
+        return HCCL_SUCCESS;
+    }
+
     // 多个通信域共享的全局变量 (仅声明)
     static AicpuTaskCache aicpuTaskCache;
 
