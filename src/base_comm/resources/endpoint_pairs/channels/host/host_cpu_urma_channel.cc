@@ -133,7 +133,6 @@ HcclResult HostCpuUrmaChannel::BuildConnection()
     CHK_RET(hrtGetDevice(&deviceLogicId));
     Hccl::TpManager &tpManager = Hccl::TpManager::GetInstance(deviceLogicId);
     tpManager.Init();
-    tpManager.SetIsHost();
 
     const u8 qosPre = static_cast<u8>(
         (channelDesc_.qos > 7U) ? Hccl::kRaUbGetTpInfoParamDefaultQos : (channelDesc_.qos & 7U));
