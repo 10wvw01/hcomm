@@ -16,7 +16,7 @@
 #include <vector>
 #include <mutex>
 #include "endpoint.h"
-#include "../endpoint_pairs/endpoint_pair.h"
+#include "../../../remote/rank_pairs/endpoint_pair/endpoint_pair.h"
 #include "hccl_mem_defs.h"
 
 namespace hcomm {

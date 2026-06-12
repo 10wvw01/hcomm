@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "my_rank.h"
+#include "rank_graph.h"
 #include "hcomm_c_adpt.h"
 #include "hcomm_res.h"
 #include "channel.h"
@@ -233,8 +234,7 @@ HcclResult MyRank::GetDevicePortInternal(uint32_t rank, uint32_t *devPort, Endpo
     // v1 模式 (mode_ == 0): 强制转换为 RankGraphV1 调用 GetDevicePort
     // v2 模式 (mode_ != 0): 使用 rankGraph_->GetDevicePort()
     if (devType == DevType::DEV_TYPE_910B) {
-        RankGraphV1* rankGraphV1 = static_cast<RankGraphV1*>(rankGraph_);
-        CHK_RET(rankGraphV1->GetDevicePort(rank, devPort));
+        CHK_RET(rankGraph_->GetDevicePort(rank, devPort));
     } else {
         CHK_RET(rankGraph_->GetListenPort(rank, devPort, locType));
     }
