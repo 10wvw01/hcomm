@@ -681,24 +681,18 @@ HcclResult TpManager::RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo 
 
     RequestCtx &reqCtx = it->second;
 
-    if (reqCtx.phase == RequestCtx::ReqPhase::WAIT_TP_ATTR && reqCtx.handle != 0U &&
-        !CheckRequestResult(reqCtx.handle)) {
+    if (reqCtx.handle != 0U && !CheckRequestResult(reqCtx.handle)) {
         return HcclResult::HCCL_E_AGAIN;
     }
 
-    if (reqCtx.phase == RequestCtx::ReqPhase::WAIT_LIST && reqCtx.handle != 0U &&
-        !CheckRequestResult(reqCtx.handle)) {
-        return HcclResult::HCCL_E_AGAIN;
+    switch (reqCtx.phase) {
+        case RequestCtx::ReqPhase::WAIT_LIST:
+            return AdvanceDeviceWaitListPhase(param, reqCtx, qosReqMap, it, reqCtxLock, tpInfo);
+        case RequestCtx::ReqPhase::WAIT_TP_ATTR:
+            return FinishGetTpInfoFromReq(qosReqMap, it, reqCtxLock, param, tpInfo, true);
+        default:
+            return FinishGetTpInfoFromReq(qosReqMap, it, reqCtxLock, param, tpInfo, false);
     }
-
-    if (reqCtx.phase == RequestCtx::ReqPhase::WAIT_LIST) {
-        return AdvanceDeviceWaitListPhase(param, reqCtx, qosReqMap, it, reqCtxLock, tpInfo);
-    }
-    if (reqCtx.phase == RequestCtx::ReqPhase::WAIT_TP_ATTR) {
-        return FinishGetTpInfoFromReq(qosReqMap, it, reqCtxLock, param, tpInfo, true);
-    }
-
-    return FinishGetTpInfoFromReq(qosReqMap, it, reqCtxLock, param, tpInfo, false);
 }
 
 HcclResult TpManager::GetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo, bool isSync)
