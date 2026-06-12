@@ -47,13 +47,17 @@ STATIC int HccpAddToCgroup(int logicId)
     CHK_PRT_RETURN(productType == PRODUCT_TYPE_INVALID,
         hccp_err("rs get product type failed, logicId:%d", logicId), -EINVAL);
 
+    // add user memory cgroup
     if (productType == PRODUCT_TYPE_910 || productType == PRODUCT_TYPE_310p) {
         ret = snprintf_s(cmd, HCCP_CMD_MAX_LEN, HCCP_CMD_MAX_LEN - 1,
             "cd /var/ && sudo ./add_to_cgroup_usermemory.sh hccp_service.bin");
         CHK_PRT_RETURN(ret <= 0, hccp_err("snprintf_s for cmd failed, ret:%d", ret), -EINVAL);
         ret = HccpExecCmd(cmd);
         CHK_PRT_RETURN(ret != 0, hccp_err("HccpExecCmd add usermemory cgroup failed, ret:%d", ret), ret);
-    } else if (productType == PRODUCT_TYPE_910_93) {
+    }
+
+    // add ctrlcpu cgroup
+    if (productType == PRODUCT_TYPE_910_93) {
         ret = snprintf_s(cmd, HCCP_CMD_MAX_LEN, HCCP_CMD_MAX_LEN - 1,
             "cd /var/ && sudo ./add_to_cgroup_ctrlcpu.sh %d", getpid());
         CHK_PRT_RETURN(ret <= 0, hccp_err("snprintf_s for cmd failed, ret:%d", ret), -EINVAL);
