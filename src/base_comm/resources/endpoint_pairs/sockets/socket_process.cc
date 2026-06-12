@@ -248,7 +248,7 @@ HcclResult SocketProcess::BuildSocket(SocketDesc *socketDesc, const std::string 
     CHK_RET(EndpointDescPairToLinkData(socketDesc->localEndpoint, socketDesc->remoteEndpoint, linkData));
     HCCL_INFO("[SocketProcess][%s] built linkData: %s", __func__, linkData.Describe().c_str());
     Hccl::SocketConfig socketConfig
-        = Hccl::SocketConfig(linkData, string(socketDesc->tag), ConvertToHcclSocketRole(socketDesc->role), socketDesc->listenPort);
+        = Hccl::SocketConfig(linkData, socketTag, ConvertToHcclSocketRole(socketDesc->role), socketDesc->listenPort);
     auto localListenPair = std::make_pair(socketConfig.link.GetLocalPort(), socketConfig.listeningPort);
 
     Hccl::IpAddress ipaddr{};
@@ -259,7 +259,7 @@ HcclResult SocketProcess::BuildSocket(SocketDesc *socketDesc, const std::string 
             serverSocketHandle = Hccl::SocketHandleManager::GetInstance().Create(devicePhyId_, localListenPair.first);
         }
         EXCEPTION_CATCH(serverSocketMap_[localListenPair] = std::make_unique<Hccl::Socket>(
-            serverSocketHandle, ipaddr, localListenPair.second, ipaddr, socketDesc->tag,
+            serverSocketHandle, ipaddr, localListenPair.second, ipaddr, socketTag,
             Hccl::SocketRole::SERVER, Hccl::NicType::DEVICE_NIC_TYPE), return HCCL_E_PARA);
         HCCL_INFO("[%s] listen_socket_info[%s]", __func__, serverSocketMap_[localListenPair].get()->Describe().c_str());
         EXCEPTION_CATCH(serverSocketMap_[localListenPair].get()->Listen(), return HCCL_E_INTERNAL);
