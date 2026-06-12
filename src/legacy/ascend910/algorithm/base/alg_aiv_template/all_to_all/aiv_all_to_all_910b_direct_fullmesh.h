@@ -26,7 +26,7 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
      int32_t serverNum, uint64_t rmaInfo, uint64_t len)
 {
     // 内存准备
-    if (blockIdx_ >= serverNum) {
+    if (blockIdx_ >= 2 * serverNum) {
         return;
     }
     uint32_t rankPerSever = rankSize_ / serverNum;
