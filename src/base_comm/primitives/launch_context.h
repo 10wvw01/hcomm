@@ -19,8 +19,8 @@
 #include "hccl_api_data.h"
 #include "log.h"
 
-constexpr uint32_t NOTIFY_WAIT_TIMEOUT_DEFAULT = 1800;
-constexpr uint32_t RTSQ_FULL_TIMEOUT_DEFAULT = 1820;
+constexpr uint32_t NOTIFY_WAIT_TIMEOUT_DEFAULT = 1836;
+constexpr uint32_t RTSQ_FULL_TIMEOUT_DEFAULT = NOTIFY_WAIT_TIMEOUT_DEFAULT + 20;
 
 class LaunchContext {
 public:
