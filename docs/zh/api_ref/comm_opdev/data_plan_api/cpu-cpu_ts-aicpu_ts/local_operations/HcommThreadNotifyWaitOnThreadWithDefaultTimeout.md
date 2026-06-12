@@ -31,7 +31,7 @@ int32_t：接口成功返回0，其他失败。
 
 1. **默认超时时间**
    - 默认超时时间通过[HcommSetNotifyWaitTimeOut](../communication_operations/HcommSetNotifyWaitTimeOut.md)接口设置
-   - 如果未设置，默认超时时间为1800秒（30分钟）
+   - 如果未设置，默认超时时间为1836秒（约30分钟）
 
 2. **超时生效条件**
    - 已设置的超时时间将应用于本接口的等待操作
@@ -60,7 +60,7 @@ aclrtCreateStream(&streams[1]);
 HcclResult result = HclThreadAcquireWithStream(comm, engine, streams[0], 2, &threads[0]);
 result = HclThreadAcquireWithStream(comm, engine, streams[1], 2, &threads[1]);
 
-// 1. 设置默认超时时间（可选，未设置则使用默认值1800秒）
+// 1. 设置默认超时时间（可选，未设置则使用默认值1836秒）
 uint32_t defaultTimeout = 600;  // 10分钟
 HcommSetNotifyWaitTimeOut(defaultTimeout);
 
@@ -84,8 +84,8 @@ HclThreadAcquire(comm, engine, 1, notifyNumPerThread, &threads[1]);
 // 其余资源申请
 // 拷贝参数并Launch Kernel
 
-// 1. 设置默认超时时间（可选，未设置则使用默认值1800秒）
-uint32_t defaultTimeout = 1800000;  // 30分钟
+// 1. 设置默认超时时间（可选，未设置则使用默认值1836秒）
+uint32_t defaultTimeout = 1800;  // 30分钟
 HcommSetNotifyWaitTimeOut(defaultTimeout);
 
 // Device侧算法编排

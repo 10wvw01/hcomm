@@ -46,8 +46,8 @@ int32_t：接口成功返回0，其他失败。
 ## 调用示例
 
 ```c
-// 1. 设置默认超时时间（可选，未设置则使用默认值）
-uint32_t defaultTimeout = 1800000;  // 30分钟
+// 1. 设置默认超时时间（可选，未设置则使用默认值1836秒）
+uint32_t defaultTimeout = 1800;  // 30分钟
 HcommSetNotifyWaitTimeOut(defaultTimeout);
 
 // 2. 申请通信线程资源
