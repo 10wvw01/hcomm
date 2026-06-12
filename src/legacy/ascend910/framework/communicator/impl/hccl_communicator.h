@@ -57,6 +57,7 @@
 #include "comm_config_pub.h"
 #include "new/hccl_dispatcher_ctx.h"
 #include "rank_graph.h"
+#include "rank_graph_base.h"
 #include "symmetric_memory/symmetric_memory.h"
 #include "hccl_dpu_manager.h"
 #include "../../../unified_platform/resource/buffer/dev_buffer.h"
