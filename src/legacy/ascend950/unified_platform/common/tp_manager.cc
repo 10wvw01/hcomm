@@ -270,7 +270,7 @@ static bool ApplyUbcQosTpSlPolicy(const RaUbGetTpInfoParam &param, uint32_t nTp,
     return ApplyUbcQosTpSlPolicyGrouped(param, nTp, slMask, slRawCnt, slAvailableCnt, tpListIndexOut, mappedSlOut);
 }
 
-static bool DeviceSupportsRaGetTpAttrAsync(uint32_t phyId)
+static bool DeviceSupportsRaGetTpAttr(uint32_t phyId)
 {
     u32 tpAttrVersion = 0;
     const s32 ret = RaGetInterfaceVersion(phyId, kGetTpAttrOpcode, &tpAttrVersion);
@@ -304,27 +304,25 @@ static HcclResult SyncWaitAsyncReq(RequestHandle reqHandle, const char *logTag)
     }
 }
 
-/// 设备侧 `RaCtxSetTpAttr` 易触发 Rs 路径 phyId 无效，故设备走 HDC 异步 + 轮询。
-static HcclResult HrtRaSetTpAttrAsyncSync(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
+/// 设备侧走 HrtRaSetTpAttrAsync（封装内已阻塞至完成）；避免 RaCtxSetTpAttr 经 Rs 路径 phyId 无效。
+static HcclResult SetTpAttrOnDevice(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
     struct TpAttr &attr, const char *logTag)
 {
     RequestHandle reqHandle = 0;
-    try {
-        const HcclResult hret = HrtRaSetTpAttrAsync(ctxHandle, tpHandle, attrBitmap, attr, reqHandle);
-        if (hret != HcclResult::HCCL_SUCCESS) {
-            HCCL_ERROR("[TpManager][%s] HrtRaSetTpAttrAsync failed hcclRet[%d] tpHandle[%llu].", logTag,
-                static_cast<int>(hret), tpHandle);
-            return hret;
-        }
-        return SyncWaitAsyncReq(reqHandle, logTag);
-    } catch (const NetworkApiException &ex) {
-        HCCL_ERROR("[TpManager][%s] HrtRaSetTpAttrAsync exception: %s tpHandle[%llu].", logTag, ex.what(), tpHandle);
-        return HcclResult::HCCL_E_NETWORK;
+    HcclResult hret = HcclResult::HCCL_SUCCESS;
+    TRY_CATCH_RETURN(
+        hret = HrtRaSetTpAttrAsync(ctxHandle, tpHandle, attrBitmap, attr, reqHandle);
+    );
+    if (hret != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[TpManager][%s] HrtRaSetTpAttrAsync failed hcclRet[%d] tpHandle[%llu].", logTag,
+            static_cast<int>(hret), tpHandle);
+        return hret;
     }
+    return SyncWaitAsyncReq(reqHandle, logTag);
 }
 
-/// Host 同步路径（与 `RaUbGetTpInfo` → `RaCtxGetTpInfoList` 一致）直接走 HCCP ctx 同步接口。
-static HcclResult RaCtxSetTpAttrSync(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
+/// Host 同步路径（与 `RaUbGetTpInfo` → `RaCtxGetTpInfoList` 一致）直接走 HCCP ctx 接口。
+static HcclResult SetTpAttrOnHost(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
     struct TpAttr &attr, const char *logTag)
 {
     const s32 ret = RaCtxSetTpAttr(ctxHandle, tpHandle, attrBitmap, &attr);
@@ -336,14 +334,14 @@ static HcclResult RaCtxSetTpAttrSync(RdmaHandle ctxHandle, uint64_t tpHandle, ui
     return HcclResult::HCCL_SUCCESS;
 }
 
-/// 设备侧走 HDC 异步 + 轮询；Host 同步路径用 `RaCtxSetTpAttrSync`。
+/// Host 用 RaCtxSetTpAttr；设备用 HrtRaSetTpAttrAsync。
 static HcclResult SetTpAttrByPath(const bool useHostNet, RdmaHandle ctxHandle, uint64_t tpHandle,
     uint32_t attrBitmap, struct TpAttr &attr, const char *logTag)
 {
     if (useHostNet) {
-        return RaCtxSetTpAttrSync(ctxHandle, tpHandle, attrBitmap, attr, logTag);
+        return SetTpAttrOnHost(ctxHandle, tpHandle, attrBitmap, attr, logTag);
     }
-    return HrtRaSetTpAttrAsyncSync(ctxHandle, tpHandle, attrBitmap, attr, logTag);
+    return SetTpAttrOnDevice(ctxHandle, tpHandle, attrBitmap, attr, logTag);
 }
 
 static HcclResult CommitMappedSlToTpAttr(const bool useHostNet, RdmaHandle ctxHandle, uint64_t tpHandle,
@@ -575,7 +573,7 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
             static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
         return FinishGetTpInfoFromReq(qosReqMap, it, reqCtxLock, param, tpInfo, false);
     }
-    if (DeviceSupportsRaGetTpAttrAsync(devPhyId)) {
+    if (DeviceSupportsRaGetTpAttr(devPhyId)) {
         const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
         HCCL_INFO("[TpManager][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
             devPhyId, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
