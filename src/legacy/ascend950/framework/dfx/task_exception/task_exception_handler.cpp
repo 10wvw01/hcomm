@@ -557,7 +557,7 @@ void TaskExceptionHandler::ProcessCcuException(const rtExceptionInfo_t* exceptio
         GetGroupRankInfo(taskInfo).c_str());
     auto count = GetOpCounter(taskInfo);
     u32 opIndex = (taskInfo.dfxOpInfo_ != nullptr) ? taskInfo.dfxOpInfo_->opIndex_ : 0;
- 	HCCL_ERROR("[TaskExceptionHandler]Task run failed, headOpCounter[%u] tailOpCounter[%u] opIndex[%u].", static_cast<u32>(count.first), static_cast<u32>(count.second), opIndex);
+    HCCL_ERROR("[TaskExceptionHandler]Task run failed, headOpCounter[%u] tailOpCounter[%u] opIndex[%u].", static_cast<u32>(count.first), static_cast<u32>(count.second), opIndex);
     HCCL_ERROR("[TaskExceptionHandler]Task run failed, opData information is %s.", taskInfo.GetOpInfo().c_str());
     auto& ccuExDetailInfo = exceptionInfo->expandInfo.u.ccuInfo;
     for (uint32_t i = 0; i < ccuExDetailInfo.ccuMissionNum; ++i) { // ccuExDetailInfo.ccuMissionNum为1
