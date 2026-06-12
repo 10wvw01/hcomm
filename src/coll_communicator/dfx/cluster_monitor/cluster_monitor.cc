@@ -130,24 +130,9 @@ std::string ClusterMonitor::FormatConnTag(HcommSocketRole role,
     return tag;
 }
 
-HcclResult ClusterMonitor::InsertClusterMonitorCxt(HcclComm comm, UIDContext remoteCtx,
-    std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank)
+HcclResult ClusterMonitor::GetSocketDescFromRankInfo(HcclComm comm, uint32_t remoteRank,
+    uint32_t netLayer, const ClusterUIDType &remoteUID, SocketDesc &socketDesc)
 {
-    bool newConn = true;
-    SocketDesc socketDesc{};
-    auto remoteUID = remoteCtx.uid;
-    auto remoteRank = remoteCtx.rankId;
-    auto netLayer = remoteCtx.netLayer;
-
-    std::unique_lock<std::mutex> lock(threadLock_);
-    if (monitorLinkStatusMap_.find(remoteUID) == monitorLinkStatusMap_.end()) {
-        monitorLinkStatusMap_[remoteUID] = MonitorLinkStatus::MONITOR_LINK_NOT_START;
-    } else if (monitorLinkStatusMap_[remoteUID] == MonitorLinkStatus::MONITOR_LINK_BUILDING ||
-        monitorLinkStatusMap_[remoteUID] == MonitorLinkStatus::MONITOR_LINK_COMPLETED) {
-        newConn = false;// 说明之前已经有remoteUID在建链
-    }
-
-    // 获取端口号用来建链
     uint32_t rmtPort = 0;
     uint32_t listenPort = 0;
     hccl::CollComm* collComm = static_cast<hccl::hcclComm*>(comm)->GetCollComm();
@@ -191,6 +176,28 @@ HcclResult ClusterMonitor::InsertClusterMonitorCxt(HcclComm comm, UIDContext rem
         HCCL_ERROR("[%s] memcpy_s failed, errno:%d, error:%s", __func__, errno, strerror(errno)), HCCL_E_SYSCALL);
     socketDesc.localEndpoint = links[0].srcEndpointDesc;
     socketDesc.remoteEndpoint = links[0].dstEndpointDesc;
+    return HCCL_SUCCESS;
+}
+
+HcclResult ClusterMonitor::InsertClusterMonitorCxt(HcclComm comm, UIDContext remoteCtx,
+    std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank)
+{
+    bool newConn = true;
+    SocketDesc socketDesc{};
+    auto remoteUID = remoteCtx.uid;
+    auto remoteRank = remoteCtx.rankId;
+    auto netLayer = remoteCtx.netLayer;
+
+    std::unique_lock<std::mutex> lock(threadLock_);
+    if (monitorLinkStatusMap_.find(remoteUID) == monitorLinkStatusMap_.end()) {
+        monitorLinkStatusMap_[remoteUID] = MonitorLinkStatus::MONITOR_LINK_NOT_START;
+    } else if (monitorLinkStatusMap_[remoteUID] == MonitorLinkStatus::MONITOR_LINK_BUILDING ||
+        monitorLinkStatusMap_[remoteUID] == MonitorLinkStatus::MONITOR_LINK_COMPLETED) {
+        newConn = false;// 说明之前已经有remoteUID在建链
+    }
+
+    // 获取端口号用来建链
+    CHK_RET(GetSocketDescFromRankInfo(comm, remoteRank, netLayer, remoteUID, socketDesc));
     ClusterMonitorSocketCtx ctx(socketDesc, newConn);
     needConnectRank.insert(std::make_pair(remoteUID, ctx));
     HCCL_DEBUG("[%s] InsertClusterMonitorCxt for remoteUID[%s], role[%s], localEndpoint[commAddr:0x%llx], "
@@ -370,39 +377,49 @@ void ClusterMonitor::CreateLinkWithRemotePonit(
             continue;
         }
 
-        std::unique_lock<std::mutex> lock(threadLock_);
-        if (commIdMap_.find(commId) == commIdMap_.end()) {
-            HCCL_RUN_WARNING(
-                "establish rank[%s] to rank[%s] connection failed. Reason: commId[%s] has been Unregistered.",
-                GetUID(myRankUID_).c_str(), GetUID(rem).c_str(), commId.c_str());
-            SocketDestroy(needConnectRank.socketHandler);
-            lock.unlock();
+        ret = OnConnectionEstablished(commId, rem, needConnectRank);
+        if (ret != HCCL_SUCCESS) {
             break;
         }
-        needConnectRank.newConn = false;
-        uid2SocketRefMap_.insert(rem, needConnectRank);
-        // 心跳socket建链完成后，需要立即及激活其心跳收发能力
-        auto frameSize = sizeof(ClusterMonitorFrame);
-        if (uid2SocketRefMap_[rem].recvBuffer.Init(hccl::BASE_NUMBER * frameSize) != HCCL_SUCCESS) { // 2倍帧长，确保不会溢出
-            HCCL_RUN_WARNING(
-                "establish rank[%s] to rank[%s] connection failed. Reason: socket recv buffer init failed. commId[%s].",
-                GetUID(myRankUID_).c_str(), GetUID(rem).c_str(), commId.c_str());
-            SocketDestroy(needConnectRank.socketHandler);
-            uid2SocketRefMap_.erase(rem);
-            lock.unlock();
-            break;
-        }
-        monitorLinkStatusMap_[rem] = MonitorLinkStatus::MONITOR_LINK_COMPLETED;
-        commIdMap_[commId][rem] = true; // 更新状态为已连接
-        lock.unlock();
-        HCCL_RUN_INFO("commId:[%s], establish rank[%s] to rank[%s] heartbeat connection success.", commId.c_str(),
-            GetUID(myRankUID_).c_str(), GetUID(rem).c_str());
         break;
     }
     hrtResetDevice(deviceLogicId_);
 
     HCCL_INFO("[%s] Thread [%s] end...", __func__, threadName.c_str());
     return;
+}
+
+HcclResult ClusterMonitor::OnConnectionEstablished(
+    const std::string &commId, const ClusterUIDType &rem, ClusterMonitorSocketCtx &needConnectRank)
+{
+    std::unique_lock<std::mutex> lock(threadLock_);
+    if (commIdMap_.find(commId) == commIdMap_.end()) {
+        HCCL_RUN_WARNING(
+            "establish rank[%s] to rank[%s] connection failed. Reason: commId[%s] has been Unregistered.",
+            GetUID(myRankUID_).c_str(), GetUID(rem).c_str(), commId.c_str());
+        SocketDestroy(needConnectRank.socketHandler);
+        lock.unlock();
+        return HCCL_E_INTERNAL;
+    }
+    needConnectRank.newConn = false;
+    uid2SocketRefMap_.insert(rem, needConnectRank);
+    // 心跳socket建链完成后，需要立即及激活其心跳收发能力
+    auto frameSize = sizeof(ClusterMonitorFrame);
+    if (uid2SocketRefMap_[rem].recvBuffer.Init(hccl::BASE_NUMBER * frameSize) != HCCL_SUCCESS) { // 2倍帧长，确保不会溢出
+        HCCL_RUN_WARNING(
+            "establish rank[%s] to rank[%s] connection failed. Reason: socket recv buffer init failed. commId[%s].",
+            GetUID(myRankUID_).c_str(), GetUID(rem).c_str(), commId.c_str());
+        SocketDestroy(needConnectRank.socketHandler);
+        uid2SocketRefMap_.erase(rem);
+        lock.unlock();
+        return HCCL_E_INTERNAL;
+    }
+    monitorLinkStatusMap_[rem] = MonitorLinkStatus::MONITOR_LINK_COMPLETED;
+    commIdMap_[commId][rem] = true; // 更新状态为已连接
+    lock.unlock();
+    HCCL_RUN_INFO("commId:[%s], establish rank[%s] to rank[%s] heartbeat connection success.", commId.c_str(),
+        GetUID(myRankUID_).c_str(), GetUID(rem).c_str());
+    return HCCL_SUCCESS;
 }
 
 HcclResult ClusterMonitor::SendFrame(
