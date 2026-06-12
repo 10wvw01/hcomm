@@ -26,9 +26,14 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
      int32_t serverNum, uint64_t rmaInfo, uint64_t len)
 {
     // 内存准备
-    if (blockIdx_ >= serverNum) {
+    if (blockIdx_ >= 2 * serverNum) {
         return;
     }
+    // 双倍核，数据平分
+    uint64_t dataLen1 = len / 2;
+    uint64_t dataLen2 = len - dataLen1;
+    uint64_t dataLen = blockIdx_ < 2 ? dataLen1 : dataLen2;
+    uint64_t baseOffset = blockIdx_ < 2 ? 0 : dataLen1;
     uint32_t rankPerSever = rankSize_ / serverNum;
     uint64_t pingpongOffset = 0;
     int64_t flagOffsetBase = BASE_FLAG_OFFSET * AIV_ALL_TO_ALL_910B_DIRECT_FULLMESH;
@@ -42,25 +47,25 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
     
     for(uint32_t i = 0; i < rankPerSever; i++) {
         // 发数据和通知对端数据到达
-        uint32_t targetRank = blockIdx_ + i * serverNum;
-        uint64_t srcOffset = targetRank * len; // 要发送的数据偏移是srcOffset;
-        uint64_t dstOffset = rank_ * len; //第rank号卡会发数据到对应的CCL的dstOffset位置上;
+        uint32_t targetRank = (blockIdx_ % serverNum) + i * serverNum;
+        uint64_t srcOffset = targetRank * dataLen + baseOffset; // 要发送的数据偏移是srcOffset;
+        uint64_t dstOffset = rank_ * dataLen + baseOffset; //第rank号卡会发数据到对应的CCL的dstOffset位置上;
         if(targetRank == rank_) {
             // 把数据从usrin搬运到对端的usrout
-            CpGM2GM(outputGM + dstOffset, inputGM + srcOffset, len);
+            CpGM2GM(outputGM + dstOffset, inputGM + srcOffset, dataLen);
             PipeBarrier<PIPE_ALL>();
             continue;
         }
         __gm__ T *cclGMOutOther = (__gm__ T *)(GM_OUT_RDMA[targetRank] + ubDataBaseOffset);
  
         // 1. 先把数据搬到自己的cclin
-        CpGM2GM(cclGMInSelf + srcOffset, inputGM + srcOffset, len);
+        CpGM2GM(cclGMInSelf + srcOffset, inputGM + srcOffset, dataLen);
         PipeBarrier<PIPE_ALL>();
         // 2. 再把数据从cclin搬到对端的cclOut
         uint64_t srcRdmaAddr = (uint64_t)(cclGMInSelf + srcOffset);
         uint64_t dstRdmaAddr = (uint64_t)(cclGMOutOther + dstOffset);
         AIVRDMAPostSend((GM_ADDR)srcRdmaAddr, (GM_ADDR)dstRdmaAddr, targetRank,
-            len * sizeof(T), (__gm__ HcclRMAInfo *)rmaInfo, false, true);
+            dataLen * sizeof(T), (__gm__ HcclRMAInfo *)rmaInfo, false, true);
         PipeBarrier<PIPE_ALL>();
         // 3. 置flag，告知对端数据已发送
         uint64_t localFlagOffset = 2 * targetRank * FLAG_SIZE;
@@ -82,8 +87,8 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
         __gm__ int32_t *ctrlFlagGM = (__gm__ int32_t *)(GM_OUT_RDMA[rank_] + pingpongOffset + flagOffsetBase + srcFlagOffset);
         WaitSignalGEValue(ctrlFlagGM, localCheckTensor, tag);
         PipeBarrier<PIPE_ALL>();
-        uint64_t dataOffset = sourceRank * len;
-        CpGM2GM(outputGM + dataOffset, cclGMOutSelf + dataOffset, len); // 将数据从cclout搬到自己的output
+        uint64_t dataOffset = sourceRank * dataLen + baseOffset;
+        CpGM2GM(outputGM + dataOffset, cclGMOutSelf + dataOffset, dataLen); // 将数据从cclout搬到自己的output
     }
 
     for (uint32_t i = 0; i < rankPerSever; i++) {
