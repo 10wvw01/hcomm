@@ -518,9 +518,10 @@ TEST_F(ClusterMonitorTest, Ut_GetConnectRank_When_Normal_Expect_Success)
     std::map<ClusterUIDType, ClusterMonitorSocketCtx> needConnectRank;
     std::vector<uint32_t> netLayersVector;
     int ret;
-    HcclComm comm = nullptr; // 这里可以根据实际情况创建一个有效的HcclComm对象
+    g_monitor.myRankLocalId_ = 0;
     netLayersVector.push_back(0); // 添加netLayer 0
     netLayersVector.push_back(1); // 添加netLayer 1
+    netLayersVector.push_back(2); // 添加netLayer 2
     ClusterUIDType uid1;
     ret = memcpy_s(uid1.id, sizeof(uid1.id), "remoteInstance0/0", sizeof("remoteInstance0/0") + 1);
     EXPECT_EQ(ret, EOK);
@@ -535,9 +536,104 @@ TEST_F(ClusterMonitorTest, Ut_GetConnectRank_When_Normal_Expect_Success)
     EXPECT_EQ(ret, EOK);
     g_uidCtxs[0] = {UIDContext(uid1, 0, 0, 0, "remoteInstance0")};
     g_uidCtxs[1] = {UIDContext(uid2, 0, 1, 1, "remoteInstance1")};
-    g_uidCtxs[2] = {UIDContext(uid3, 1, 2, 2, "remoteInstance2")};
-    g_uidCtxs[3] = {UIDContext(uid4, 1, 3, 3, "remoteInstance3")};
+    g_uidCtxs[2] = {UIDContext(uid3, 1, 2, 0, "remoteInstance2")};
+    g_uidCtxs[3] = {UIDContext(uid4, 1, 3, 1, "remoteInstance3")};
+    g_uidCtxs[4] = {UIDContext(uid3, 2, 2, 0, "remoteInstance4")};
+    g_uidCtxs[5] = {UIDContext(uid4, 2, 3, 1, "remoteInstance5")};
     MOCKER_CPP(&ClusterMonitor::GetSamePlaneRank).stubs().will(returnValue(HCCL_SUCCESS));
-    ret = g_monitor.GetConnectRank(comm, needConnectRank, g_uidCtxs, netLayersVector);
+    ret = g_monitor.GetConnectRank(nullptr, needConnectRank, g_uidCtxs, netLayersVector);
     EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+static Hccl::LocalId GetLocalIdStub(Hccl::RankGraph* self, Hccl::RankId rankId)
+{
+    if (rankId == 0) {
+        return 0;
+    }
+    return 1;
+}
+
+static Hccl::NetInstance* GetNetInstanceByRankIdStub(Hccl::RankGraph* self, u32 netLayer, Hccl::RankId rankId)
+{
+    static Hccl::InnerNetInstance netInstance0(0, "netInstance0");
+    static Hccl::InnerNetInstance netInstance1(0, "netInstance1");
+    if (rankId == 0) {
+        return &netInstance0;
+    }
+    return &netInstance1;
+}
+
+static HcclResult HcclRankGraphGetRanksByLayerStub(HcclComm comm, uint32_t netLayer, uint32_t** ranks, uint32_t* rankNum)
+{
+    *ranks = (uint32_t*)malloc(sizeof(uint32_t) * 2);
+    (*ranks)[0] = 0;
+    (*ranks)[1] = 1;
+    *rankNum = 2;
+    return HCCL_SUCCESS;
+}
+
+TEST_F(ClusterMonitorTest, Ut_GetRemEndpointDescs_When_Normal_Expect_Success)
+{
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
+
+    bool isDeviceSide = false;
+    MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
+    setenv("HCCL_INDEPENDENT_OP", "1", 1);
+    setenv("HCCL_RDMA_RETRY_CNT", "7", 1);
+    setenv("HCCL_RDMA_TIMEOUT", "20", 1);
+    setenv("HCCL_RDMA_TC", "120", 1);
+    setenv("HCCL_RDMA_SL", "2", 1);
+    setenv("HCCL_DFS_CONFIG", "clusterHeartBeatEnable:on", 1);
+
+    hccl::RankGraphStub rankGraphStub;
+    std::shared_ptr<Hccl::RankGraph> rankGraphV2 = rankGraphStub.Create2PGraph();
+    void* stubPtr = rankGraphV2.get();
+    MOCKER_CPP(&Hccl::HcclCommunicator::GetRankGraphV2)
+        .stubs()
+        .with(outBound(stubPtr))
+        .will(returnValue(HCCL_SUCCESS));
+
+    uint32_t netLayerNum = 1;
+    uint32_t* netLayers = nullptr;
+    MOCKER(HcclRankGraphGetLayers)
+        .stubs()
+        .with(any(), outBoundP(&netLayers, sizeof(uint32_t*)), outBoundP(&netLayerNum, sizeof(uint32_t)))
+        .will(returnValue(HCCL_SUCCESS));
+
+    MOCKER(HcclRankGraphGetRanksByLayer)
+        .stubs()
+        .with(any(), eq((uint32_t)0), outBoundP((uint32_t**)nullptr, sizeof(uint32_t*)), outBoundP((uint32_t*)nullptr, sizeof(uint32_t)))
+        .will(invoke(HcclRankGraphGetRanksByLayerStub));
+
+    MOCKER_CPP((&Hccl::RankGraph::GetLocalId))
+        .stubs()
+        .will(invoke(GetLocalIdStub));
+
+    MOCKER_CPP((Hccl::NetInstance* (Hccl::RankGraph::*)(u32, Hccl::RankId))(&Hccl::RankGraph::GetNetInstanceByRankId))
+        .stubs()
+        .will(invoke(GetNetInstanceByRankIdStub));
+
+    std::shared_ptr<hccl::hcclComm> hcclCommPtr = std::make_shared<hccl::hcclComm>(1, 1, const_cast<char*>("commTest"));
+    void* commV2 = (void*)0x2000;
+    uint32_t rank = 1;
+    HcclMem cclBuffer;
+    cclBuffer.size = 1;
+    cclBuffer.type = HcclMemType::HCCL_MEM_TYPE_HOST;
+    cclBuffer.addr = (void*)0x1000;
+    char commName[128] = {};
+    HcclCommConfig config;
+    config.hcclOpExpansionMode = 1;
+    config.hcclRdmaTrafficClass = 0xFFFFFFFF;
+    config.hcclRdmaServiceLevel = 0xFFFFFFFF;
+    unsetenv("HCCL_DFS_CONFIG");
+    hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
+
+    HcclComm comm = static_cast<HcclComm>(hcclCommPtr.get());
+    std::map<uint32_t, std::vector<UIDContext>> uidCtxs;
+    std::vector<uint32_t> netLayersVector;
+
+    HcclResult ret = g_monitor.GetRemEndpointDescs(comm, uidCtxs, netLayersVector);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(netLayersVector.size(), 1);
+    EXPECT_EQ(netLayersVector[0], 0);
 }
