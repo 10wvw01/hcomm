@@ -12,7 +12,7 @@
 #include "comm_addr_logger.h"
 #include "endpoint_logger.h"
 #include "hccl_comm_pub.h"
-#include "../endpoint_pairs/channels/channel.h"  // ChannelStatus 枚举定义
+#include "../../../base_comm/resource/channel/channel.h"  // ChannelStatus 枚举定义
 
 namespace hcomm {
 namespace logger {
