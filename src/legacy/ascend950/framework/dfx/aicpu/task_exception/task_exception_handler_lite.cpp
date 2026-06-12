@@ -84,11 +84,13 @@ HcclResult GenerateErrorMessageReport(const CommunicatorImplLite *aicpuComm, std
     errMsgInfo.rankSize = aicpuComm->GetRankSize();
     strcpy_s(errMsgInfo.algType, MAX_NAME_LEN, taskInfo->dfxOpInfo_ == nullptr ? AlgType{AlgType::MESH}.Describe().c_str() : taskInfo->dfxOpInfo_->algType_.c_str());
     errMsgInfo.opIndex = taskInfo->dfxOpInfo_ == nullptr ? 0 : taskInfo->dfxOpInfo_->commIndex_;
-    errMsgInfo.opType = taskInfo->dfxOpInfo_->op_.opType;
-    errMsgInfo.count = taskInfo->dfxOpInfo_->op_.dataCount;
-    errMsgInfo.dataType = taskInfo->dfxOpInfo_->op_.dataType;
-    errMsgInfo.srcAddr = static_cast<u64>(taskInfo->dfxOpInfo_->op_.inputMem->GetAddr());
-    errMsgInfo.dstAddr = static_cast<u64>(taskInfo->dfxOpInfo_->op_.outputMem->GetAddr());
+    errMsgInfo.opType = taskInfo->dfxOpInfo_ != nullptr ? taskInfo->dfxOpInfo_->op_.opType : 0;
+    errMsgInfo.count = taskInfo->dfxOpInfo_ != nullptr ? taskInfo->dfxOpInfo_->op_.dataCount : 0;
+    errMsgInfo.dataType = taskInfo->dfxOpInfo_ != nullptr ? taskInfo->dfxOpInfo_->op_.dataType : 0;
+    errMsgInfo.srcAddr = (taskInfo->dfxOpInfo_ != nullptr && taskInfo->dfxOpInfo_->op_.inputMem != nullptr) ?
+        static_cast<u64>(taskInfo->dfxOpInfo_->op_.inputMem->GetAddr()) : 0;
+    errMsgInfo.dstAddr = (taskInfo->dfxOpInfo_ != nullptr && taskInfo->dfxOpInfo_->op_.outputMem != nullptr) ?
+        static_cast<u64>(taskInfo->dfxOpInfo_->op_.outputMem->GetAddr()) : 0;
     errMsgInfo.taskType = taskInfo->taskParam_.taskType;
 
     if (taskInfo->taskParam_.taskType == TaskParamType::TASK_NOTIFY_WAIT) {
@@ -267,7 +269,7 @@ HcclResult SendTaskExceptionByMBox(CommunicatorImplLite *aicpuComm, const rtLogi
 string GetOpDataInfo(const TaskInfo& taskInfo)
 {
     if (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->comm_ == nullptr) {
-        HCCL_ERROR("[GetOpDataInfo]TaskInfo communicator is nullptr.");
+        HCCL_WARNING("[%s]dfxOpInfo or comm_ is nullptr.", __func__);
         return "";
     }
     CommunicatorImplLite* aicpuComm = static_cast<CommunicatorImplLite*>(taskInfo.dfxOpInfo_->comm_);
@@ -309,6 +311,12 @@ void TaskExceptionHandlerLite::Process(CommunicatorImplLite *aicpuComm, rtLogicC
         return;
     }
 
+    if (curTask->dfxOpInfo_ == nullptr || curTask->dfxOpInfo_->comm_ == nullptr) {
+        HCCL_WARNING("[%s]dfxOpInfo or comm_ is nullptr. streamId(sqId)[%u], taskId(sqeId)[%u].",
+            __func__, exceptionInfo->sqId, sqeId);
+        return;
+    }
+
     // 每个通信域仅首次上报（N秒快恢时重置）
     if (!aicpuComm->IsErrorReported()) {
         // 1) errorMessage上报
@@ -344,7 +352,7 @@ void TaskExceptionHandlerLite::Process(CommunicatorImplLite *aicpuComm, rtLogicC
     HCCL_ERROR("[TaskExceptionHandlerLite]Task run failed, base information is %s.", curTask->GetBaseInfo().c_str());
     HCCL_ERROR("[TaskExceptionHandlerLite]Task run failed, para information is %s.", curTask->GetParaInfo().c_str());
     HCCL_ERROR("[TaskExceptionHandlerLite]Task run failed, groupRank information is %s.", GetGroupRankInfo(*curTask).c_str());
- 	if(curTask->dfxOpInfo_ != nullptr && curTask->dfxOpInfo_->headOpCounterAddr_ != 0 && curTask->dfxOpInfo_->tailOpCounterAddr_ != 0) {
+ 	if(curTask->dfxOpInfo_->headOpCounterAddr_ != 0 && curTask->dfxOpInfo_->tailOpCounterAddr_ != 0) {
  	    HCCL_ERROR("[TaskExceptionHandlerLite]Task run failed, headOpCounter[%u] tailOpCounter[%u] opIndex[%u].",
  	    static_cast<u32>(*(reinterpret_cast<float *>(curTask->dfxOpInfo_->headOpCounterAddr_))),
  	    static_cast<u32>(*(reinterpret_cast<float *>(curTask->dfxOpInfo_->tailOpCounterAddr_))),
@@ -356,7 +364,7 @@ void TaskExceptionHandlerLite::Process(CommunicatorImplLite *aicpuComm, rtLogicC
 string TaskExceptionHandlerLite::GetGroupRankInfo(const TaskInfo& taskInfo)
 {
     if (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->comm_ == nullptr) {
-        HCCL_ERROR("[TaskInfo][%s]TaskInfo communicator is nullptr.", __func__);
+        HCCL_WARNING("[%s]dfxOpInfo or comm_ is nullptr.", __func__);
         return "";
     }
     const CommunicatorImplLite* commImplLite = static_cast<CommunicatorImplLite*>(taskInfo.dfxOpInfo_->comm_);
