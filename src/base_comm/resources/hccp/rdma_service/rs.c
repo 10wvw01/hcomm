@@ -305,7 +305,7 @@ STATIC int RsInitRscbCfg(struct rs_cb *rscb)
 
 #endif
 
-    // ret = rs_ssl_init(rscb);
+    ret = rs_ssl_init(rscb);
     if (ret != 0) {
         hccp_err("init ssl failed, ret[%d]", ret);
         goto ssl_init_err;
