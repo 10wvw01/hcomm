@@ -34,8 +34,8 @@
         CHK_PTR_NOTNULL(*(ptrPtr)); \
     } while (0)
 
-using namespace Hccl::Rt91095StarsSqeHeader;
-using namespace Hccl::UdmaSqeCommon;
+using Hccl::Rt91095StarsSqeHeader;
+using Hccl::UdmaSqeCommon;
 
 namespace hcomm {
 
