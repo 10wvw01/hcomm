@@ -52,7 +52,7 @@ HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isCacheMiss)
     return HCCL_SUCCESS;
 }
 
-HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t* sizes, uint32_t count)
+HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t* sizes, uint32_t count, uint64_t debugConfig)
 {
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
@@ -74,7 +74,7 @@ HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t*
     // 注意: 如果cache miss且容量已满, do nothing
     if (AicpuTaskCacheManager::isCacheMiss && AicpuTaskCacheManager::cacheEntryPtr != nullptr) { // cache miss且容量未满
         // 保存地址信息到cache entry
-        CHK_RET(AicpuTaskCacheManager::cacheEntryPtr->SubmitCacheEntry(reinterpret_cast<const uint64_t*>(addrs), sizes, count));
+        CHK_RET(AicpuTaskCacheManager::cacheEntryPtr->SubmitCacheEntry(reinterpret_cast<const uint64_t*>(addrs), sizes, count, debugConfig));
 
         // 更新cache空间消耗
         const uint64_t entryBytes = AicpuTaskCacheManager::cacheEntryPtr->GetEntryBytes();
