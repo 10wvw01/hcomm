@@ -261,15 +261,19 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/device
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs/endpoint_pair/
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine/engine_ctxs
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mem
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
     ${HCCL_CODE_ROOT}/src/base_comm/common/
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/dfx
     ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_mem/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/server_socket/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
@@ -278,12 +282,13 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/net_dev
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device
     ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/api_c_adpt/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/ns_recovery
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/ns_recovery/aicpu
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/ns_recovery
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/ns_recovery/aicpu
 
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/interface/
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx

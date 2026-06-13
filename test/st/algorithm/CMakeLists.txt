@@ -149,19 +149,21 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/communicator/device
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs/endpoint_pair
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/aicpu
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/host
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException/aicpu
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException/host
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/rank_graph
     ${HCOMM_CODE_FRAMEWORK}/device/framework
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/slaves
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint/channels
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint/sockets/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/sockets/
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint/
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mem
@@ -179,7 +181,7 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     # ccu 头文件
     ${HCOMM_CODE_ROOT}/pkg_inc/hcomm/ccu/
     ${HCOMM_CODE_ROOT}/include/ccu
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/ccu/adpt/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/southbound_adpt/
     ${HCOMM_CODE_ROOT}/src/base_comm/common/
 
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/ccu/pub_inc/
