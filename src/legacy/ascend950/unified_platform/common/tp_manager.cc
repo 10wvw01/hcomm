@@ -286,7 +286,7 @@ static uint32_t BuildBootstrapAttrBitmap(TpProtocol tpProtocol)
     return bitmap;
 }
 
-/// 设备侧走 HrtRaSetTpAttrAsync（封装内已 WaitRequestResult，返回时 SetTpAttr 已完成）；避免 RaCtxSetTpAttr 经 Rs 路径 phyId 无效。
+/// 设备侧走 HrtRaSetTpAttrAsync（adapter 内拷贝 attr 并 WaitRequestResult，返回时已完成）。
 static HcclResult SetTpAttrOnDevice(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
     struct TpAttr &attr, const char *logTag)
 {
