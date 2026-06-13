@@ -324,7 +324,7 @@ HcclResult AicpuIndopProcess::ProfilingReportDeviceOp(const std::string &group)
     CHK_PTR_NULL(mirrorTaskMgrLite);
     auto currDfxOpInfo = mirrorTaskMgrLite->GetCurrDfxOpInfo();
     if (currDfxOpInfo == nullptr) {
-        HCCL_WARNING("[%s] currDfxOpInfo is nullptr!", __func__);
+        HCCL_WARNING("[%s] no op info registered in comm[%s], skip ProfilingReportDeviceOp.", __func__, group.c_str());
         return HCCL_SUCCESS;
     }
     CHK_RET(AicpuIndopProcess::ReportAllTasks(group));
