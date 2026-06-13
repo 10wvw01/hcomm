@@ -141,6 +141,8 @@ HcclResult Socket::IRecvWithHeart(void *data, u64 size, u64& compSize) const
 
 void Socket::Destroy()
 {
+    HCCL_INFO("TEST Destroy socket[%p] start.", static_cast<void *>(this));
+    SaluSleep(1000); // Sleep for 1ms
     isDestroyed = true;
     EXCEPTION_CATCH(StopListen(), return);
     EXCEPTION_CATCH(Close(), return);

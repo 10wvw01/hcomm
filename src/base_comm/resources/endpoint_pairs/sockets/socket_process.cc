@@ -44,6 +44,7 @@ SocketProcess::~SocketProcess()
 
     for (auto &item : tag2socketMap_) {
         if (item.second.first != nullptr) {
+            HCCL_INFO("TEST [SocketProcess::%s] DestroySocket socket[%p] start.", __func__, static_cast<void *>(item.second.first));
             SocketMgr::GetInstance(devicePhyId_).DestroySocket(item.second.first);
         }
     }
@@ -85,6 +86,7 @@ HcclResult SocketProcess::DestroySocketHandle(SocketHandle socketHandle)
     tag2socketMap_.erase(tag2socketIter);
     socket2TagMap_.erase(socket2TagIter);
     CHK_RET(SocketMgr::GetInstance(devicePhyId_).DeleteWhiteList(rawSocket));
+    HCCL_INFO("TEST [SocketProcess::%s] DestroySocket socket[%p] start.", __func__, static_cast<void *>(rawSocket));
     CHK_RET(SocketMgr::GetInstance(devicePhyId_).DestroySocket(rawSocket));
 
     return HCCL_SUCCESS;
@@ -134,7 +136,7 @@ HcclResult SocketProcess::PutSocket(SocketHandle &socketHandle)
 HcclResult SocketProcess::GetStatus(SocketHandle socketHandle, SocketStates &socketStatus)
 {
     Hccl::Socket *socket = static_cast<Hccl::Socket *>(socketHandle);
-    unique_lock<std::mutex> lock(mutex_);
+    HCCL_INFO("TEST [SocketProcess::%s] GetStatus socket[%p] start.", __func__, static_cast<void *>(socket));
     if (socket == nullptr || socket2TagMap_.find(socket) == socket2TagMap_.end()) {
         HCCL_ERROR("[SocketProcess][%s] socket is nullptr or not found, please check", __func__);
         return HCCL_E_PARA;

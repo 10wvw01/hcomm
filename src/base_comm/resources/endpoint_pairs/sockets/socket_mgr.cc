@@ -310,7 +310,7 @@ HcclResult SocketMgr::DestroySocket(Hccl::Socket* socket)
             socketExist = true;
             HCCL_INFO("[DestroySocket] Erasing socket inuse info with tag[%s] from socketInUseMap.", it->first.GetHccpTag().c_str());
             socketInUseMap_.erase(socket);
-            HCCL_INFO("[DestroySocket] Erasing socket with tag[%s] from socketMap.", it->first.GetHccpTag().c_str());
+            HCCL_INFO("TEST [DestroySocket] Erasing socket[%p] with tag[%s] from socketMap.", static_cast<void *>(it->second.get()), it->first.GetHccpTag().c_str());
             socketMap_.erase(it);
             break;
         }
