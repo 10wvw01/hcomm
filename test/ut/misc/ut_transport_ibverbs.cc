@@ -106,6 +106,62 @@ TEST_F(TransportDeviceIbverbsTest, Ut_InitMemDetails_Success_Then_ResolveRdmaAdd
     ASSERT_EQ(HcclDispatcherDestroy(dispatcherPtr), HCCL_SUCCESS);
 }
 
+TEST_F(TransportDeviceIbverbsTest, Ut_ResolveRdmaAddrsAndKeys_When_Single400MHostRead_Expect_UsesMemDetails)
+{
+    MOCKER_CPP(&DlHnsFunction::DlHnsFunctionInit).stubs().will(returnValue(HCCL_SUCCESS));
+
+    constexpr u64 kReadLen = 400ULL * 1024ULL * 1024ULL;
+    constexpr uintptr_t kRemoteHostAddr = 0x100000000ULL;
+    constexpr uintptr_t kRemoteHostDevAddr = 0x500000000ULL;
+    constexpr uintptr_t kLocalDeviceAddr = 0x200000000ULL;
+    constexpr uintptr_t kLocalDeviceDevAddr = 0x200000000ULL;
+    constexpr u32 kRemoteKey = 0x22U;
+    constexpr u32 kLocalKey = 0x11U;
+
+    HcclDispatcher dispatcherPtr = nullptr;
+    ASSERT_EQ(HcclDispatcherInit(DispatcherType::DISPATCHER_NORMAL, 0, &dispatcherPtr), HCCL_SUCCESS);
+    ASSERT_NE(dispatcherPtr, nullptr);
+    auto *dispatcher = reinterpret_cast<DispatcherPub *>(dispatcherPtr);
+
+    MachinePara machinePara{};
+    machinePara.deviceLogicId = 0;
+    TransportDeviceIbverbsData d{};
+    FillMinimalMemDetailsQpData(d);
+    d.localRoceMemDetailsList.clear();
+    d.remoteRoceMemDetailsList.clear();
+
+    RoceMemDetails local{};
+    local.addr = kLocalDeviceAddr;
+    local.devAddr = kLocalDeviceDevAddr;
+    local.size = kReadLen;
+    local.key = kLocalKey;
+    d.localRoceMemDetailsList.push_back(local);
+
+    RoceMemDetails remote{};
+    remote.addr = kRemoteHostAddr;
+    remote.devAddr = kRemoteHostDevAddr;
+    remote.size = kReadLen;
+    remote.key = kRemoteKey;
+    d.remoteRoceMemDetailsList.push_back(remote);
+
+    std::chrono::milliseconds timeout{ 1 };
+    TransportDeviceIbverbs link(dispatcher, nullptr, machinePara, timeout, d);
+    ASSERT_EQ(link.Init(), HCCL_SUCCESS);
+    ASSERT_TRUE(link.useMemDetailsLookup_);
+
+    TransportDeviceIbverbs::RdmaAddrKeyResolveParam param{};
+    param.remoteAddr = reinterpret_cast<const void *>(kRemoteHostAddr);
+    param.localAddr = reinterpret_cast<const void *>(kLocalDeviceAddr);
+    param.length = kReadLen;
+    ASSERT_EQ(link.ResolveRdmaAddrsAndKeys(param), HCCL_SUCCESS);
+    EXPECT_EQ(param.dstKey, kRemoteKey);
+    EXPECT_EQ(param.srcKey, kLocalKey);
+    EXPECT_EQ(reinterpret_cast<uintptr_t>(param.transRemoteAddr), kRemoteHostDevAddr);
+    EXPECT_EQ(reinterpret_cast<uintptr_t>(param.transLocalAddr), kLocalDeviceDevAddr);
+
+    ASSERT_EQ(HcclDispatcherDestroy(dispatcherPtr), HCCL_SUCCESS);
+}
+
 TEST_F(TransportDeviceIbverbsTest, Ut_ResolveRdmaAddrsAndKeys_MemDetails_Miss_Returns_INTERNAL)
 {
     MOCKER_CPP(&DlHnsFunction::DlHnsFunctionInit).stubs().will(returnValue(HCCL_SUCCESS));

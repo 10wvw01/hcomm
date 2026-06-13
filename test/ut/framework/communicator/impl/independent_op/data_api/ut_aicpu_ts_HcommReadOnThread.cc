@@ -49,6 +49,50 @@ protected:
     int32_t res{HCCL_E_RESERVED};
 };
 
+namespace {
+class RecordingReadTransportLiteImpl : public Hccl::UbTransportLiteImpl {
+public:
+    explicit RecordingReadTransportLiteImpl(std::vector<char> &uniqueId) : Hccl::UbTransportLiteImpl(uniqueId)
+    {
+    }
+
+    HcclResult BuildLocRmaBufferLite(const uintptr_t addr, const size_t size,
+        Hccl::RmaBufferLite &rmaBufferLite) override
+    {
+        buildCalled = true;
+        buildAddr = addr;
+        buildSize = size;
+        rmaBufferLite = Hccl::RmaBufferLite(addr, size, tokenId, tokenValue);
+        return HCCL_SUCCESS;
+    }
+
+    void Read(const Hccl::RmaBufferLite &loc, const Hccl::Buffer &rmt, const Hccl::StreamLite &stream) override
+    {
+        (void)stream;
+        readCalled = true;
+        locAddr = loc.GetAddr();
+        locSize = loc.GetSize();
+        rmtAddr = rmt.GetAddr();
+        rmtSize = rmt.GetSize();
+        locTokenId = loc.GetTokenId();
+        locTokenValue = loc.GetTokenValue();
+    }
+
+    bool buildCalled{false};
+    bool readCalled{false};
+    uintptr_t buildAddr{0};
+    size_t buildSize{0};
+    u64 locAddr{0};
+    u64 locSize{0};
+    uintptr_t rmtAddr{0};
+    size_t rmtSize{0};
+    u32 locTokenId{0};
+    u32 locTokenValue{0};
+    const u32 tokenId{0x1234U};
+    const u32 tokenValue{0x5678U};
+};
+} // namespace
+
 TEST_F(UtAicpuTsHcommReadOnThread, Ut_HcommReadOnThread_When_Normal_Expect_ReturnIsHCCL_SUCCESS)
 {
     res = HcommReadOnThread(thread, devHandle, dst, src, len);
@@ -72,4 +116,30 @@ TEST_F(UtAicpuTsHcommReadOnThread, Ut_HcommReadOnThread_When_BuildLocRmaBufferLi
 
     res = HcommReadOnThread(thread, devHandle, dst, src, len);
     EXPECT_EQ(res, HCCL_E_INTERNAL);
+}
+
+TEST_F(UtAicpuTsHcommReadOnThread,
+    Ut_HcommReadOnThread_When_ReadSingle400MHostMem_Expect_LargeLenAndAddrsPreserved)
+{
+    constexpr uintptr_t kLocalDeviceDst = 0x200000000ULL;
+    constexpr uintptr_t kRemoteHostSrc = 0x500000000ULL;
+    constexpr uint64_t kReadLen = 400ULL * 1024ULL * 1024ULL;
+
+    std::vector<char> localUniqueId;
+    RecordingReadTransportLiteImpl transport(localUniqueId);
+    ChannelHandle channel = reinterpret_cast<ChannelHandle>(&transport);
+
+    res = HcommReadOnThread(thread, channel, reinterpret_cast<void *>(kLocalDeviceDst),
+        reinterpret_cast<const void *>(kRemoteHostSrc), kReadLen);
+    EXPECT_EQ(res, HCCL_SUCCESS);
+    EXPECT_TRUE(transport.buildCalled);
+    EXPECT_TRUE(transport.readCalled);
+    EXPECT_EQ(transport.buildAddr, kLocalDeviceDst);
+    EXPECT_EQ(transport.buildSize, kReadLen);
+    EXPECT_EQ(transport.locAddr, kLocalDeviceDst);
+    EXPECT_EQ(transport.locSize, kReadLen);
+    EXPECT_EQ(transport.rmtAddr, kRemoteHostSrc);
+    EXPECT_EQ(transport.rmtSize, kReadLen);
+    EXPECT_EQ(transport.locTokenId, transport.tokenId);
+    EXPECT_EQ(transport.locTokenValue, transport.tokenValue);
 }
