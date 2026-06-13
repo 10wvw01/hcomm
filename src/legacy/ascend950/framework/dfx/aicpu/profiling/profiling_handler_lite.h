@@ -11,7 +11,7 @@
 #define HCCL_PROFILING_HANDLER_LITE_H
 
 #include <vector>
-#include <map>
+#include <unordered_map>
 #include "hccl/hccl_types.h"
 #include "prof_common.h"
 #include "aprof_pub.h"
@@ -82,8 +82,8 @@ private:
     uint64_t                    cachedGroupName_{INVALID_U64};
     u32                         cachedRankSize_{0};
     uint32_t                    cachedTid_{0};
-    std::map<uint32_t, uint64_t> taskTypeHashCache_;
-    std::map<std::string, uint64_t> cachedCclTag_;
+    std::unordered_map<uint32_t, uint64_t> taskTypeHashCache_;
+    std::unordered_map<std::string, uint64_t> cachedCclTag_;
     using ReportAdditionalInfoHandle = int32_t (*)(uint32_t, const void*, uint32_t);
     ReportAdditionalInfoHandle reportAdditionalInfo_{nullptr};
     using GetProfHashIdHandle = uint64_t (*)(const char *, size_t);

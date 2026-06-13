@@ -14,6 +14,7 @@ namespace hccl {
 
 ReadWriteLockBase HcclCommDfx::baseLock_;
 ReadWriteLock HcclCommDfx::rwLock_(HcclCommDfx::baseLock_);
+std::mutex HcclCommDfx::taskIdMutex_;
 std::unordered_map<std::string,std::unordered_map<u64, u32> > HcclCommDfx::channelRemoteRankId_;
 std::unordered_map<u32, u32> HcclCommDfx::streamIdToTaskId_;
 HcclCommDfx::HcclCommDfx() {
@@ -64,29 +65,37 @@ HcclResult HcclCommDfx::AddTaskInfoCallback(u32 streamId, u32 taskId, const Hccl
     }
     // TASK_CCU 类型：遍历 ccuDetailInfo 中的 channelHandle，通过 GetChannelRemoteRankId 获取 remoteRankId
     if (taskParam.taskType == Hccl::TaskParamType::TASK_CCU && taskParam.ccuDetailInfo != nullptr) {
+        rwLock_.readLock();
+        auto commIt = channelRemoteRankId_.find(commTag_);
+        if (commIt == channelRemoteRankId_.end()) {
+            rwLock_.readUnlock();
+            HCCL_ERROR("[%s] commTag:[%s] not found in CCU batch lookup", __func__, commTag_.c_str());
+            return HCCL_E_PARA;
+        }
+        const auto& handleMap = commIt->second;
         for (size_t i = 0; i < taskParam.ccuDetailInfo->size(); ++i) {
             Hccl::CcuProfilingInfo &profInfo = (*taskParam.ccuDetailInfo)[i];
             for (int idx = 0; idx < hcomm::CCU_MAX_CHANNEL_NUM; idx++) {
                 if (profInfo.channelId[idx] == hcomm::INVALID_VALUE_CHANNELID) {
                     break;
                 }
-                u32 chRemoteRankId = hcomm::INVALID_RANKID;
-                HcclResult ret = GetChannelRemoteRankId(commTag_, profInfo.channelHandle[idx], chRemoteRankId);
-                if (ret != HCCL_SUCCESS) {
-                    HCCL_ERROR("[%s] Failed to get remote rank for channelHandle[0x%llx], using default 0",
+                auto handleIt = handleMap.find(profInfo.channelHandle[idx]);
+                if (handleIt == handleMap.end()) {
+                    rwLock_.readUnlock();
+                    HCCL_ERROR("[%s] Failed to get remote rank for channelHandle[0x%llx]",
                         __func__, profInfo.channelHandle[idx]);
                     return HCCL_E_PARA;
                 }
-                profInfo.remoteRankId[idx] = chRemoteRankId;
+                profInfo.remoteRankId[idx] = handleIt->second;
                 HCCL_INFO("[%s]idx[%u]: channelId[%u], remoteRankId[%u], channelHandle[0x%llx]",
                     __func__, idx, profInfo.channelId[idx], profInfo.remoteRankId[idx], profInfo.channelHandle[idx]);
             }
         }
+        rwLock_.readUnlock();
     }
-    std::unique_ptr<Hccl::TaskInfo> taskInfo{nullptr};
-    EXCEPTION_CATCH(taskInfo = std::make_unique<Hccl::TaskInfo>(streamId, taskId,
-        remoteRankId, taskParam, mirrorTaskManager_->GetCurrDfxOpInfo(), taskParam.isMaster), return HCCL_E_PTR);
-    EXCEPTION_CATCH(mirrorTaskManager_->AddTaskInfo(taskInfo), return HCCL_E_PTR);
+    HcclResult ret = mirrorTaskManager_->AddTaskInfo(streamId, taskId,
+        remoteRankId, taskParam, mirrorTaskManager_->GetCurrDfxOpInfo(), taskParam.isMaster);
+    CHK_RET(ret);
     return HCCL_SUCCESS;
 }
 
@@ -166,13 +175,12 @@ HcclResult HcclCommDfx::ReportKernel(uint64_t beginTime, const std::string& comm
 
 u32 HcclCommDfx::GetTaskId(u32 streamId)
 {
-    rwLock_.writeLock();
+    std::lock_guard<std::mutex> lock(taskIdMutex_);
     auto& taskIdRef = streamIdToTaskId_[streamId];
     constexpr u32 TASK_ID_MODULO = 65536;
     taskIdRef = (taskIdRef + 1) % TASK_ID_MODULO;
-    u32 retTaskId = taskIdRef; 
-    rwLock_.writeUnlock();
-    return retTaskId; 
+    u32 retTaskId = taskIdRef;
+    return retTaskId;
 }
 
 void HcclCommDfx::SetDpuStreamId(u32 dpuStreamId) {
