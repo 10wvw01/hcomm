@@ -286,25 +286,7 @@ static uint32_t BuildBootstrapAttrBitmap(TpProtocol tpProtocol)
     return bitmap;
 }
 
-static HcclResult SyncWaitAsyncReq(RequestHandle reqHandle, const char *logTag)
-{
-    if (reqHandle == 0U) {
-        return HcclResult::HCCL_SUCCESS;
-    }
-    while (true) {
-        const ReqHandleResult result = HrtRaGetAsyncReqResult(reqHandle);
-        if (result == ReqHandleResult::NOT_COMPLETED) {
-            continue;
-        }
-        if (result != ReqHandleResult::COMPLETED) {
-            HCCL_ERROR("[TpManager][%s] async req failed, result[%s].", logTag, result.Describe().c_str());
-            return HcclResult::HCCL_E_INTERNAL;
-        }
-        return HcclResult::HCCL_SUCCESS;
-    }
-}
-
-/// 设备侧走 HrtRaSetTpAttrAsync（封装内已阻塞至完成）；避免 RaCtxSetTpAttr 经 Rs 路径 phyId 无效。
+/// 设备侧走 HrtRaSetTpAttrAsync（封装内已 WaitRequestResult，返回时 SetTpAttr 已完成）；避免 RaCtxSetTpAttr 经 Rs 路径 phyId 无效。
 static HcclResult SetTpAttrOnDevice(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
     struct TpAttr &attr, const char *logTag)
 {
@@ -316,9 +298,8 @@ static HcclResult SetTpAttrOnDevice(RdmaHandle ctxHandle, uint64_t tpHandle, uin
     if (hret != HcclResult::HCCL_SUCCESS) {
         HCCL_ERROR("[TpManager][%s] HrtRaSetTpAttrAsync failed hcclRet[%d] tpHandle[%llu].", logTag,
             static_cast<int>(hret), tpHandle);
-        return hret;
     }
-    return SyncWaitAsyncReq(reqHandle, logTag);
+    return hret;
 }
 
 /// Host 同步路径（与 `RaUbGetTpInfo` → `RaCtxGetTpInfoList` 一致）直接走 HCCP ctx 接口。
