@@ -26,6 +26,9 @@ struct StreamQueueEntry {
     u32 taskNum = 0;
 };
 
+// NOTE: This class is designed for AICPU single-threaded environments.
+// All methods (AddTaskInfo, SetCurrDfxOpInfo, etc.) are NOT thread-safe.
+// If used in a multi-threaded environment, external synchronization is required.
 class MirrorTaskManagerLite {
 public:
     MirrorTaskManagerLite();
