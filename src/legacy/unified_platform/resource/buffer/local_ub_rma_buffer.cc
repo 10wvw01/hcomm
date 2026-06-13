@@ -24,8 +24,8 @@ constexpr u32 TEN_MILLISECOND_OF_USLEEP = 10000;
 LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle)
     : LocalRmaBuffer(buf, RmaType::UB), rdmaHandle(rdmaHandle)
 {
-     if (rdmaHandle == nullptr) {
-        THROW<NullPtrException>("LocalUbRmaBuffer's rdmaHandle is NULL");
+    if (rdmaHandle == nullptr) {
+        THROW<NullPtrException>("LocalUbRmaBuffer's rdmaHandle is nullptr");
     }
     std::pair<u64, u64> alignBuf = BufAlign(buf->GetAddr(), buf->GetSize());
 
@@ -41,7 +41,7 @@ LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaH
     segVa      = reqReg.targetSegVa;
     memcpy_s(key, HRT_UB_MEM_KEY_MAX_LEN, reqReg.key, HRT_UB_MEM_KEY_MAX_LEN);
 
-    HCCL_INFO("[LocalUbRmaBuffer::%s] end, rdmaHandle[%p], lmemHandle[0x%llx], keySize[%u]", __func__, rdmaHandle,
+    HCCL_INFO("[LocalUbRmaBuffer::%s] end, rdmaHandle[%p], lmemHandle[%llu], keySize[%u]", __func__, rdmaHandle,
                memHandle, keySize);
 }
 
@@ -50,7 +50,7 @@ LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, void *netDevice,
 {
     (void)flag;
     if (netDevice == nullptr) {
-        THROW<NullPtrException>("LocalUbRmaBuffer's netDevice is NULL");
+        THROW<NullPtrException>("LocalUbRmaBuffer's netDevice is nullptr");
     }
     tokenValue = GetUbToken();
     netDev     = reinterpret_cast<HcclNetDevice *>(netDevice);
