@@ -341,6 +341,7 @@ HcclResult AivUrmaChannel::ParseInputParam()
         CHK_RET(GetAllMemHandles(endpointHandle_, reinterpret_cast<void **>(&memHandles), &memHandleNum));
         HCCL_INFO("[AivUrmaChannel][%s] Got memHandleNum[%u].", __func__, memHandleNum);
         bufs_.clear();
+        registeredBufs_.clear();
         for (uint32_t i = 0; i < memHandleNum; ++i) {
             std::shared_ptr<Hccl::LocalUbRmaBuffer> &localUbRmaBuffer = memHandles[i];
             HCCL_INFO("[AivUrmaChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memTag[%s].",
@@ -349,10 +350,18 @@ HcclResult AivUrmaChannel::ParseInputParam()
             bufs_.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
                 localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(),
                 localUbRmaBuffer->GetBuf()->GetMemTag().c_str())));
+            registeredBufs_.push_back(localUbRmaBuffer.get());
         }
     } else {
         HCCL_INFO("[AivUrmaChannel][%s] exchangeAllMems == false. Get memHandles from channelDesc.", __func__);
         CHK_RET(Makebufs(channelDesc_.memHandles, channelDesc_.memHandleNum, bufs_));
+        // 保存 HcommMemReg 已注册好的原始 LocalRmaBuffer 指针，BuildBuffer 直接复用，避免二次注册。
+        registeredBufs_.clear();
+        for (uint32_t i = 0; i < channelDesc_.memHandleNum; ++i) {
+            auto *regBuf = reinterpret_cast<Hccl::LocalRmaBuffer *>(channelDesc_.memHandles[i]);
+            CHK_PTR_NULL(regBuf);
+            registeredBufs_.push_back(regBuf);
+        }
     }
 
     return HCCL_SUCCESS;
@@ -443,7 +452,23 @@ HcclResult AivUrmaChannel::BuildConnection()
 
 HcclResult AivUrmaChannel::BuildBuffer(std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
 {
-    HCCL_INFO("AivUrmaChannel BuildBuffer start size[%u].", bufs.size());
+    HCCL_INFO("AivUrmaChannel BuildBuffer start size[%u], registeredBufs[%zu].", bufs.size(), registeredBufs_.size());
+    // 方案一：直接复用 HcommMemReg 已注册好的 LocalRmaBuffer。
+    // 这些 buffer 持有第一次注册得到的正确 reqReg(segVa/key/token/handle)，与建链时交换给对端的
+    // 内存描述一致；避免对同一块内存做第二次 HrtRaUbLocalMemReg，否则本端 jetty 用的描述与
+    // 交换给对端的描述不一致，导致握手失败(ret=11)。
+    if (!registeredBufs_.empty() && registeredBufs_.size() == bufs.size()) {
+        for (size_t i = 0; i < registeredBufs_.size(); i++) {
+            CHK_PTR_NULL(registeredBufs_[i]);
+            HCCL_INFO("[AivUrmaChannel][BuildBuffer] reuse registered buf[%zu]: %s",
+                i, registeredBufs_[i]->Describe().c_str());
+            commonRes_.bufferVec.push_back(registeredBufs_[i]);
+        }
+        return HCCL_SUCCESS;
+    }
+    // 回退路径：无已注册指针时沿用原逻辑(理论上不应走到)。
+    HCCL_WARNING("[AivUrmaChannel][BuildBuffer] registeredBufs unavailable, fall back to re-register, "
+        "bufs[%zu] registeredBufs[%zu]", bufs.size(), registeredBufs_.size());
     for (size_t i = 0; i < bufs.size(); i++) {
         std::unique_ptr<Hccl::LocalUbRmaBuffer> bufferPtr = nullptr;
         EXCEPTION_CATCH(bufferPtr = std::make_unique<Hccl::LocalUbRmaBuffer>(bufs[i], rdmaHandle_), return HCCL_E_PTR);
