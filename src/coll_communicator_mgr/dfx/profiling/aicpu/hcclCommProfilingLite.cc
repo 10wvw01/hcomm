@@ -17,22 +17,21 @@ HcclCommProfilingLite::HcclCommProfilingLite(Hccl::DevId deviceId, Hccl::MirrorT
     : mirrorTaskManagerLite_(mirrorTaskManagerLite),
       profilingReporterLite_(std::make_unique<Hccl::ProfilingReporterLite>(mirrorTaskManagerLite_, &Hccl::ProfilingHandlerLite::GetInstance(), true)) {}
 
+HcclResult HcclCommProfilingLite::Init() {
+    CHK_RET(Hccl::ProfilingHandlerLite::GetInstance().Init());
+    return HCCL_SUCCESS;
+}
+
 // HcclCommProfilingLite任务上报
 void HcclCommProfilingLite::ReportAllTasks() {
-    if (profilingReporterLite_) {
-        profilingReporterLite_->ReportAllTasks();
-    }
+    profilingReporterLite_->ReportAllTasks();
 }
 
-// HcclCommProfilingLite::UpdateProfStat实现
 void HcclCommProfilingLite::UpdateProfStat() {
-    if (profilingReporterLite_) {
-        profilingReporterLite_->UpdateProfStat();
-    }
+    profilingReporterLite_->UpdateProfStat();
 }
-    
- Hccl::MirrorTaskManagerLite* HcclCommProfilingLite::GetMirrorTaskManagerLite() const{
-    return mirrorTaskManagerLite_;
- }
 
+Hccl::MirrorTaskManagerLite* HcclCommProfilingLite::GetMirrorTaskManagerLite() const {
+    return mirrorTaskManagerLite_;
+}
 }

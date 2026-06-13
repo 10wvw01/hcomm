@@ -24,42 +24,49 @@ HcclResult HcclCommDfxLite::Init(u32 deviceId, const std::string& commTag) {
     /*1. 如果mirrorTaskManagerLite_为空，则创建新的MirrorTaskManager
     注意：实际实现中应该避免这种情况，CommunicatorImplLite应该传入已经存在的MirrorTaskManager*/
     EXCEPTION_CATCH(mirrorTaskManagerLite_ = std::make_unique<Hccl::MirrorTaskManagerLite>(), return HCCL_E_PTR);
+    auto getChannelRemoteRankId = [this](u64 handle) { return this->GetChannelRemoteRankId(handle); };
+    mirrorTaskManagerLite_->RegGetRemoteRankCallBack(getChannelRemoteRankId);
 
     // 2. 创建Profiling管理类
     EXCEPTION_CATCH(profilingImpl_ = std::make_unique<HcclCommProfilingLite>(deviceId_, mirrorTaskManagerLite_.get()), return HCCL_E_PTR);
+    CHK_RET(profilingImpl_->Init());
 
     // 3. 注册回调到单例
     addTaskCallback_ = [this](u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u64 handle) {
-        return this->AddTaskInfoCallback(streamId, taskId, taskParam, handle);
+        return this->mirrorTaskManagerLite_->AddTaskInfo(streamId, taskId, taskParam, handle);
     };
-    HCCL_INFO("[HcclCommDfxLite][Init] Init success");
     return HCCL_SUCCESS; // 初始化成功返回成功码
 }
 
-HcclResult HcclCommDfxLite::AddTaskInfoCallback(u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u64 handle)
+// HcclCommDfxLite接口实现 - 修改为返回HcclResult类型
+HcclResult HcclCommDfxLite::SetCurrDfxOpInfo(std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfo)
 {
-    CHK_SMART_PTR_NULL(mirrorTaskManagerLite_);
-    u32 remoteRankId = INVALID_UINT;
-    if (handle != INVALID_U64) {
-        CHK_RET(GetChannelRemoteRankId(handle, remoteRankId));
+    auto it = Hccl::CMD_OP_TYPE_INFO_MAP.find(static_cast<HcclCMDType>(dfxOpInfo->op_.oldOpType));
+    if (it == Hccl::CMD_OP_TYPE_INFO_MAP.end()) {
+        HCCL_WARNING("[%s] dfxOpInfo.opType[%u] not supported.", __func__, dfxOpInfo->op_.oldOpType);
+    } else {
+        dfxOpInfo->op_.opType = it->second.first;
+        dfxOpInfo->tag_ = it->second.second;
     }
-    std::shared_ptr<Hccl::TaskInfo> taskInfo{nullptr};
-    EXCEPTION_CATCH(taskInfo = std::make_shared<Hccl::TaskInfo>(streamId, taskId,
-        remoteRankId, taskParam, mirrorTaskManagerLite_->GetCurrDfxOpInfo()), return HCCL_E_PTR);
-    EXCEPTION_CATCH(mirrorTaskManagerLite_->AddTaskInfo(taskInfo), return HCCL_E_PTR);
-    HCCL_INFO("[%s]taskInfo: %s", __func__, taskInfo->Describe().c_str());
+    dfxOpInfo->op_.reduceOp = Hccl::HcclReduceOpToReduceOp(
+        static_cast<HcclReduceOp>(dfxOpInfo->op_.oldReduceOp));
+    dfxOpInfo->op_.dataType = Hccl::HcclDataTypeToDataType(
+        static_cast<HcclDataType>(dfxOpInfo->op_.oldDataType));
+
+    CHK_RET(mirrorTaskManagerLite_->SetCurrDfxOpInfo(dfxOpInfo));
+    if (Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State()
+        || Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State()) {
+        Hccl::ProfilingHandlerLite::GetInstance().SetCachedGroupName(*dfxOpInfo);
+    }
     return HCCL_SUCCESS;
 }
 
-// HcclCommDfxLite接口实现 - 修改为返回HcclResult类型
 HcclResult HcclCommDfxLite::ReportAllTasks() {
-    CHK_SMART_PTR_NULL(profilingImpl_);
     profilingImpl_->ReportAllTasks();
     return HCCL_SUCCESS;
 }
 
 HcclResult HcclCommDfxLite::UpdateProfStat() {
-    CHK_SMART_PTR_NULL(profilingImpl_);
     profilingImpl_->UpdateProfStat();
     return HCCL_SUCCESS;
 }
@@ -69,14 +76,13 @@ void HcclCommDfxLite::AddChannelRemoteRankId(u64 handle, u32 remoteRankId) {
     channelRemoteRankIdLite_[handle] = remoteRankId;
 }
 
-HcclResult HcclCommDfxLite::GetChannelRemoteRankId(u64 handle, u32& remoteRankId) {
+u32 HcclCommDfxLite::GetChannelRemoteRankId(u64 handle) {
     auto it = channelRemoteRankIdLite_.find(handle);
     if (UNLIKELY(it == channelRemoteRankIdLite_.end())) {
         HCCL_ERROR("[%s]handle[%lu] not found, commTag[%s]", __func__, handle, commTag_.c_str());
-        return HCCL_E_PARA;
+        return INVALID_UINT;
     }
-    remoteRankId = it->second;
-    return HCCL_SUCCESS;
+    return it->second;
 }
 
 Hccl::MirrorTaskManagerLite* HcclCommDfxLite::GetMirrorTaskManagerLite() const {

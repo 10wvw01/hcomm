@@ -17,16 +17,10 @@ namespace hccl {
 
 class HcclCommProfilingLite {
 public:
-    // 构造函数
     HcclCommProfilingLite(Hccl::DevId deviceId, Hccl::MirrorTaskManagerLite* mirrorTaskManagerLite);
-    
-    // 上报所有任务
+    HcclResult Init();
     void ReportAllTasks();
-
-    // 更新Profiling统计
     void UpdateProfStat();
-    
-    // 获取MirrorTaskManager
     Hccl::MirrorTaskManagerLite* GetMirrorTaskManagerLite() const;
     
 private:
