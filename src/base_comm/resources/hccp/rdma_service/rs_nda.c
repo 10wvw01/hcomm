@@ -52,10 +52,10 @@ RS_ATTRI_VISI_DEF int RsNdaGetDirectFlag(unsigned int phyId, unsigned int rdevIn
 
 STATIC int RsNdaGetDirectFlagByDevAttr(struct ibv_device_attr *deviceAttr)
 {
-    unsigned int directFlagVendorPartIdList[] = {0x0230U, 0x0231U, 0x0232U};
+    unsigned int directFlagVendorPartIdList[] = {0x0230U, 0x0231U, 0x0232U, 0x8200U, 0x8201U};
     unsigned int i;
 
-    if (deviceAttr->vendor_id != 0x19E5U) {
+    if (deviceAttr->vendor_id != 0x19E5U && deviceAttr->vendor_id != 0xCC08U) {
         return DIRECT_FLAG_PCIE;
     }
 
