@@ -37,4 +37,5 @@ typedef struct {
         } ubAttr;
     };
 } HcommChannelDesc;
+
 ```
