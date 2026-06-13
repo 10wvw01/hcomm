@@ -23,8 +23,7 @@ LocalRdmaRmaBuffer::LocalRdmaRmaBuffer(const HcclNetDevCtx netDevCtx, void* addr
     : RmaBuffer(netDevCtx, addr, size, memType, RmaType::RDMA_RMA, true)
 {
     pimpl_ = std::make_unique<LocalRdmaRmaBufferImpl>(netDevCtx, addr, size, memType, parent.GetImpl());
-    this->devAddr = this->addr;
-    HCCL_INFO("[LocalRdmaRmaBuffer] alias constructor, lkey[%u]", GetKey());
+    this->devAddr = pimpl_->GetDevAddr();
 }
 
 LocalRdmaRmaBuffer::~LocalRdmaRmaBuffer()
@@ -39,6 +38,8 @@ LocalRdmaRmaBuffer::~LocalRdmaRmaBuffer()
 
 HcclResult LocalRdmaRmaBuffer::Init()
 {
+    CHK_PRT_RET(isAlias_,
+        HCCL_ERROR("[LocalRdmaRmaBuffer][Init]alias buffer does not need init."), HCCL_E_INTERNAL);
     CHK_PTR_NULL(addr);
     CHK_PRT_RET((memType >= RmaMemType::TYPE_NUM),
         HCCL_ERROR("[LocalRdmaRmaBuffer][Init]RmaMemType[%d] is invalid.", static_cast<int>(memType)), HCCL_E_PARA);
@@ -62,6 +63,13 @@ HcclResult LocalRdmaRmaBuffer::Init()
 
 HcclResult LocalRdmaRmaBuffer::Destroy()
 {
+    if (isAlias_) {
+        pimpl_  = nullptr;
+        addr    = nullptr;
+        size    = 0;
+        devAddr = nullptr;
+        return HCCL_SUCCESS;
+    }
     if (pimpl_ != nullptr) {
         HcclResult ret = pimpl_->Destroy();
         if (ret != HCCL_SUCCESS) {

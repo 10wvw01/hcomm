@@ -15,8 +15,20 @@
 #include "hccl_network.h"
 #include "network_manager_pub.h"
 #include "mem_mapping_manager.h"
+#include <stdexcept>
 
 namespace hccl {
+namespace {
+void *GetAliasDevAddr(void *addr, const LocalRdmaRmaBufferImpl &parent)
+{
+    const uintptr_t childAddr = reinterpret_cast<uintptr_t>(addr);
+    const uintptr_t parentAddr = reinterpret_cast<uintptr_t>(parent.GetAddr());
+    const uintptr_t parentDevAddr = reinterpret_cast<uintptr_t>(parent.GetDevAddr());
+    
+    return reinterpret_cast<void *>(parentDevAddr + (childAddr - parentAddr));
+}
+}
+
 LocalRdmaRmaBufferImpl::LocalRdmaRmaBufferImpl(
     const HcclNetDevCtx netDevCtx, void* addr, u64 size, const RmaMemType memType)
     : RmaBuffer(netDevCtx, addr, size, memType, RmaType::RDMA_RMA)
@@ -30,7 +42,14 @@ LocalRdmaRmaBufferImpl::LocalRdmaRmaBufferImpl(const HcclNetDevCtx netDevCtx, vo
       mrHandle(parent.mrHandle), lkey(parent.lkey), devAddrID(parent.devAddrID),
       initialized_(true)
 {
-    HCCL_INFO("[LocalRdmaRmaBufferImpl] alias constructor, lkey[%u] mrHandle[%p]", lkey, mrHandle);
+    if (memType != parent.GetMemType()) {
+        HCCL_ERROR("[LocalRdmaRmaBufferImpl] alias memType does not match parent memType.");
+        throw std::invalid_argument("LocalRdmaRmaBuffer alias memType mismatch");
+    }
+
+    devAddr = (memType == RmaMemType::DEVICE) ?  addr : GetAliasDevAddr(addr, parent);
+    HCCL_INFO("[LocalRdmaRmaBufferImpl] alias constructor, addr[%p], size[%llu], devAddr[%p]",
+        this->addr, this->size, this->devAddr);
 }
 
 LocalRdmaRmaBufferImpl::~LocalRdmaRmaBufferImpl()
@@ -159,6 +178,15 @@ std::string &LocalRdmaRmaBufferImpl::Serialize()
 
 HcclResult LocalRdmaRmaBufferImpl::Destroy()
 {
+    if (isAlias_) {
+        addr = nullptr;
+        size = 0;
+        mrHandle = nullptr;
+        devAddr = nullptr;
+        devAddrID = std::string();
+        initialized_ = false;
+        return HCCL_SUCCESS;
+    }
     if (addr != nullptr && initialized_) {
         // 内存解注册
         HcclResult ret = HCCL_SUCCESS;
