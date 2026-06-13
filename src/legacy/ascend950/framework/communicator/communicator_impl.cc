@@ -476,7 +476,7 @@ static void FastCcuLaunchSaveDfxTaskInfo(const CommunicatorImpl &comm, const Tas
     u32 streamId;
     HrtGetTaskIdAndStreamID(taskId, streamId);
  
-    shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(streamId, taskId, remoteRankId, taskParam,
+    std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(streamId, taskId, remoteRankId, taskParam,
         comm.GetMirrorTaskManager().GetCurrDfxOpInfo(), isMaster);
  
     HCCL_INFO("Begin to AddTaskInfo: streamId[%lu], taskId[%lu], remoteRankId[%u].", streamId, taskId, remoteRankId);
@@ -545,8 +545,6 @@ void CommunicatorImpl::ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtS
         cntNotify1ToN->PostValue(value, mStream);
     }
     if (taskExceptionEnv || enableProfilingEnv) {
-        params.taskParams[0].taskPara.Ccu.costumArgs[0] = ccuParams[0].args[0];
-        params.taskParams[0].taskPara.Ccu.costumArgs[1] = ccuParams[0].args[1];
         params.taskParams[0].beginTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
         SuperFastLoad(ccuParams, mStream, vector_zero_count);
         params.taskParams[0].endTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
@@ -1171,7 +1169,6 @@ void CommunicatorImpl::CovertToCurrentCollOperator(std::string &opTag, const Col
     currentCollOperator->reduceOp  = opParams.reduceOp;
     currentCollOperator->root      = opParams.root;
     currentCollOperator->outputDataType = opParams.outputDataType;
-    currentCollOperator->debugCase = opParams.debugCase;
     currentCollOperator->sendRecvRemoteRank = opParams.dstRank;
     if (opParams.opType == OpType::ALLTOALL || opParams.opType == OpType::ALLTOALLV || opParams.opType == OpType::ALLTOALLVC) {
         ConvertCollOperatorA2A(opParams, isLaunch, isHcomSelectAlg);

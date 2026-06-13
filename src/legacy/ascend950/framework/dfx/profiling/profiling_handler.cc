@@ -42,7 +42,6 @@ ProfilingHandler &ProfilingHandler::GetInstance()
 
 void ProfilingHandler::Init()
 {
-    HCCL_INFO("[ProfilingHandler]Init start.");
     if (initializedFlag_) {
         return;
     }
@@ -67,13 +66,12 @@ void ProfilingHandler::Init()
     }
     // 保存关键信息
     initializedFlag_ = true;
-    HCCL_INFO("[ProfilingHandler]Init end.");
+    SetCachedCclTag();
 }
 
 // 回调注册
 int32_t ProfilingHandler::CommandHandleWrapper(uint32_t rtType, void *data, uint32_t len)
 {
-    HCCL_INFO("[ProfilingHandler]CommandHandleWrapper start.");
     return instance_.CommandHandle(rtType, data, len);
 }
 
@@ -86,8 +84,7 @@ void ProfilingHandler::ReportKernel() const
 // 只有单算子走这
 void ProfilingHandler::ReportHostApi(OpType opType, uint64_t beginTime, uint64_t endTime, bool cachedReq, bool isAiCpu)
 {
-    HCCL_INFO("[ProfilingHandler]ReportHostApi start.");
-    uint32_t threadId = SalGetTid();
+    uint32_t threadId = SalGetTid(); // host侧会有多线程没法提前预存
     std::string profName(GetProfOpName(opType));
     if (isAiCpu) {
         profName += "AicpuKernel";
@@ -98,15 +95,12 @@ void ProfilingHandler::ReportHostApi(OpType opType, uint64_t beginTime, uint64_t
     }
     ReportNodeApi(beginTime, endTime, cmdItemId, threadId, cachedReq);
     ReportNodeBasicInfo(endTime, cmdItemId, threadId, cachedReq);
-    HCCL_INFO("[ProfilingHandler]ReportHostApi end.");
 }
 
 void ProfilingHandler::ReportHcclOp(const DfxOpInfo &opInfo, bool cachedReq)
 {
-    HCCL_INFO("[ProfilingHandler]ReportHcclOp start.");
     uint32_t threadId = SalGetTid();
     ReportHcclOpInfo(opInfo.endTime_, opInfo, threadId, cachedReq);
-    HCCL_INFO("[ProfilingHandler]ReportHcclOp end.");
 }
 
 void ProfilingHandler::ReportHcclTaskApi(TaskParamType taskType, uint64_t beginTime, uint64_t endTime, bool isMasterStream, bool cachedReq, bool ignoreLevel)
@@ -120,32 +114,39 @@ void ProfilingHandler::ReportHcclTaskApi(TaskParamType taskType, uint64_t beginT
     reporterData.endTime = endTime;
     const std::string proName(GetProfTaskOpNameV2(taskType));
     reporterData.itemId = GetProfHashId(proName.c_str(), proName.length());
-    HCCL_INFO("[ProfilingHandler]ReportHcclTaskApi, reporterData data is: level[%u], type[%u], threadId[%u], "
-              "beginTime[%llu], endTime[%llu], itemId[%llu]",
-              reporterData.level, reporterData.type, reporterData.threadId, reporterData.beginTime,
-              reporterData.endTime, reporterData.itemId);
     // 开关判断，订阅开关未开启时，不上报数据
     if (taskType == TaskParamType::TASK_AICPU_KERNEL) {
         return;
     }
     if (cachedReq) {
-        HCCL_INFO("[ProfilingHandler] Cache ReportData");
         std::lock_guard<std::mutex> lock(cachedTaskApiInfoMutex_);
         cachedTaskApiInfo_.push(reporterData);
     }
     if ((!enableHcclNode_) || (!ignoreLevel && !enableHcclL1_)) {
-        HCCL_INFO("[ProfilingHandler] ReportHcclTaskApi, enableHcclNode_[%u], enableHcclL1_[%u], ignoreLevel[%u]",
-                  enableHcclNode_, enableHcclL1_, ignoreLevel);
         return;
     }
     // 数据上报
     s32 ret = DlProfFunction::GetInstance().dlMsprofReportApi(1, &reporterData); 
-    HCCL_INFO("Call MsprofReportApi, return value[%d]", ret);
     if (ret != 0) {
         THROW<InternalException>("Call MsprofReportApi fail, return[%d]", ret);
     }
-    HCCL_INFO("[ProfilingHandler]ReportHcclTaskApi end.");
 }
+
+
+void ProfilingHandler::SetCachedCclTag()
+{
+    for (const auto &item : CMD_OP_TYPE_INFO_MAP) {
+        uint32_t tag = static_cast<uint32_t>(item.first);
+        if (cachedNewCclTag_.find(tag) == cachedNewCclTag_.end()) {
+            const std::string &cclTag = item.second.second;
+            auto hashId = GetProfHashId(cclTag.c_str(), cclTag.length());
+            cachedOldCclTag_[tag] = hashId;//传入的是A3算法类型的，直接转hashid
+            cachedNewCclTag_[item.second.first] = hashId;//传入的是A5算法类型，直接转hashid
+        }
+    }
+}
+
+
 
 void ProfilingHandler::ReportHcclTaskDetails(const TaskInfo &taskInfo, bool cachedReq)
 {
@@ -158,35 +159,31 @@ void ProfilingHandler::ReportHcclTaskDetails(const TaskInfo &taskInfo, bool cach
     if (cachedReq) {
         std::lock_guard<std::mutex> lock(cacheTaskInfosMutex_);
         cacheTaskInfos_.push_back(taskInfo);
-        HCCL_INFO("[ProfilingHandler] cache taskInfo.");
     }
     if (enableHcclL1_ == false) {
             return;
     }
-    // 数据组装
-    HCCL_INFO("[ProfilingHandler]ReportHcclTaskDetails start.");
     HCCLReportData hcclReportData{};
     GetHCCLReportData(taskInfo, hcclReportData);
 
     // 调用additionInfo接口上报数据
    
     // 上报DPU track信息
-    if (taskInfo.taskParam_.taskType == TaskParamType::TASK_DPU_INLINE_WRITE
-        || taskInfo.taskParam_.taskType == TaskParamType::TASK_DPU_NOTIFY_WAIT
-        || taskInfo.taskParam_.taskType == TaskParamType::TASK_DPU_WRITE_WITH_NOTIFY
-        || taskInfo.taskParam_.taskType == TaskParamType::TASK_DPU_CHANNEL_FENCE) {
-        HCCL_INFO("[ProfilingHandler]ReportHcclTaskDetails Report DPU info taskId[%llu].", hcclReportData.dpuProfInfo.taskId);
-        CallAdditionInfo(hcclReportData, &hcclReportData.dpuProfInfo, sizeof(hcclReportData.dpuProfInfo), ProfTaskType::TASK_DPU_HCCL_INFO);
-    } else {
-        HCCL_INFO("[ProfilingHandler]ReportHcclTaskDetails Report HCCL info .");
-        CallAdditionInfo(hcclReportData, &hcclReportData.profInfo, sizeof(hcclReportData.profInfo), ProfTaskType::TASK_HCCL_INFO);
+    switch (taskInfo.taskParam_.taskType) {
+        case TaskParamType::TASK_DPU_INLINE_WRITE:
+        case TaskParamType::TASK_DPU_NOTIFY_WAIT:
+        case TaskParamType::TASK_DPU_WRITE_WITH_NOTIFY:
+        case TaskParamType::TASK_DPU_CHANNEL_FENCE:
+            CallAdditionInfo(hcclReportData, &hcclReportData.dpuProfInfo, sizeof(hcclReportData.dpuProfInfo), ProfTaskType::TASK_DPU_HCCL_INFO);
+            break;
+        default:
+            CallAdditionInfo(hcclReportData, &hcclReportData.profInfo, sizeof(hcclReportData.profInfo), ProfTaskType::TASK_HCCL_INFO);
+            break;
     }
-    HCCL_INFO("[ProfilingHandler]ReportHcclTaskDetails end.");
 }
 
 void ProfilingHandler::CallAdditionInfo(HCCLReportData &hcclReportData, void *data, u32 len, ProfTaskType type) const
 {
-    HCCL_INFO("[ProfilingHandler]ReportHcclTaskDetails start.");
     MsprofAdditionalInfo reporterData{};
     reporterData.level     = MSPROF_REPORT_HCCL_NODE_LEVEL;
     reporterData.type      = static_cast<uint32_t>(type);
@@ -203,11 +200,6 @@ void ProfilingHandler::CallAdditionInfo(HCCLReportData &hcclReportData, void *da
     if (ret != 0) {
         THROW<InternalException>("Call MsprofReportAdditionalInfo failed, return[%d]", ret);
     }
-    HCCL_INFO("[ProfilingHandler]ReportHcclTaskDetails data is: level[%u], type[%u], threadId[%u],  dataLen[%u], "
-              "timeStamp[%llu]",
-              reporterData.level, reporterData.type, reporterData.threadId, reporterData.dataLen,
-              reporterData.timeStamp);
-    HCCL_INFO("[ProfilingHandler]ReportHcclTaskDetails end.");
 }
 
 void ProfilingHandler::GetProfCommonInfo(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const
@@ -219,8 +211,8 @@ void ProfilingHandler::GetProfCommonInfo(const TaskInfo &taskInfo, HCCLReportDat
     hcclReportData.ts = taskInfo.taskParam_.endTime;
     const auto &profName = GetProfTaskOpNameV2(taskInfo.taskParam_.taskType);
     hcclReportData.profInfo.itemId = GetProfHashId(profName.c_str(), profName.length());
-    const auto &cclTag = taskInfo.dfxOpInfo_->tag_;
-    hcclReportData.profInfo.cclTag = GetProfHashId(cclTag.c_str(), cclTag.length());
+    auto newCclTagIt = cachedNewCclTag_.find(taskInfo.dfxOpInfo_->op_.opType);
+    hcclReportData.profInfo.cclTag = (newCclTagIt != cachedNewCclTag_.end()) ? newCclTagIt->second : INVALID_U64;
     const auto &opTag = taskInfo.dfxOpInfo_->op_.opTag;
     uint64_t groupName = GetProfHashId(opTag.c_str(), opTag.length());
     if (taskInfo.dfxOpInfo_->comm_ == nullptr) {
@@ -259,23 +251,33 @@ void ProfilingHandler::GetProfTaskSpecificInfo(const TaskInfo &taskInfo, HCCLRep
 {
     const auto &taskType = taskInfo.taskParam_.taskType;
     const auto &taskPara = taskInfo.taskParam_.taskPara;
-    if (taskType == TaskParamType::TASK_SDMA || taskType == TaskParamType::TASK_RDMA) {
-        hcclReportData.profInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.src));
-        hcclReportData.profInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.dst));
-        hcclReportData.profInfo.dataSize = static_cast<u32>(taskPara.DMA.size);
-        hcclReportData.profInfo.notifyID = taskPara.DMA.notifyID;
-        hcclReportData.profInfo.linkType = static_cast<uint16_t>(taskPara.DMA.linkType);
-    } else if (taskType == TaskParamType::TASK_REDUCE_INLINE || taskType == TaskParamType::TASK_REDUCE_TBE) {
-        hcclReportData.profInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.Reduce.src));
-        hcclReportData.profInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.Reduce.dst));
-        hcclReportData.profInfo.dataSize = static_cast<u32>(taskPara.Reduce.size);
-        hcclReportData.profInfo.notifyID = taskPara.Reduce.notifyID;
-        hcclReportData.profInfo.linkType = static_cast<uint16_t>(taskPara.Reduce.linkType);
-    } else if (taskType == TaskParamType::TASK_NOTIFY_RECORD || taskType == TaskParamType::TASK_NOTIFY_WAIT) {
-        hcclReportData.profInfo.notifyID = taskPara.Notify.notifyID;
-    } else if (taskType == TaskParamType::TASK_CCU) {
-        HCCL_INFO("current taskType is TASK_CCU");
-        ReportCcuInfo(taskInfo);
+    switch (taskType) {
+        case TaskParamType::TASK_SDMA:
+        case TaskParamType::TASK_RDMA:
+            hcclReportData.profInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.src));
+            hcclReportData.profInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.dst));
+            hcclReportData.profInfo.dataSize = static_cast<u32>(taskPara.DMA.size);
+            hcclReportData.profInfo.notifyID = taskPara.DMA.notifyID;
+            hcclReportData.profInfo.linkType = static_cast<uint16_t>(taskPara.DMA.linkType);
+            break;
+        case TaskParamType::TASK_REDUCE_INLINE:
+        case TaskParamType::TASK_REDUCE_TBE:
+            hcclReportData.profInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.Reduce.src));
+            hcclReportData.profInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.Reduce.dst));
+            hcclReportData.profInfo.dataSize = static_cast<u32>(taskPara.Reduce.size);
+            hcclReportData.profInfo.notifyID = taskPara.Reduce.notifyID;
+            hcclReportData.profInfo.linkType = static_cast<uint16_t>(taskPara.Reduce.linkType);
+            break;
+        case TaskParamType::TASK_NOTIFY_RECORD:
+        case TaskParamType::TASK_NOTIFY_WAIT:
+            hcclReportData.profInfo.notifyID = taskPara.Notify.notifyID;
+            break;
+        case TaskParamType::TASK_CCU:
+            HCCL_INFO("current taskType is TASK_CCU");
+            ReportCcuInfo(taskInfo);
+            break;
+        default:
+            break;
     }
 }
 
@@ -317,33 +319,37 @@ void ProfilingHandler::GetDpuProfInfo(const TaskInfo &taskInfo, HCCLReportData &
         hcclReportData.dpuProfInfo.taskId, hcclReportData.dpuProfInfo.streamId,
         hcclReportData.dpuProfInfo.npuDevId, hcclReportData.dpuProfInfo.dpuDevId,
         hcclReportData.dpuProfInfo.timeStamp, hcclReportData.ts, hcclReportData.dpuProfInfo.aicpu_task_id);
-    if (taskType == TaskParamType::TASK_DPU_INLINE_WRITE
-        || taskType == TaskParamType::TASK_DPU_WRITE_WITH_NOTIFY) {
-        hcclReportData.dpuProfInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.src));
-        hcclReportData.dpuProfInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.dst));
-        hcclReportData.dpuProfInfo.dataSize = static_cast<u32>(taskPara.DMA.size);
-        hcclReportData.dpuProfInfo.notifyID = taskPara.DMA.notifyID;
-    } else if (taskType == TaskParamType::TASK_DPU_NOTIFY_WAIT
-               || taskType == TaskParamType::TASK_DPU_CHANNEL_FENCE) {
-        hcclReportData.dpuProfInfo.notifyID = taskPara.Notify.notifyID;
+    switch (taskType) {
+        case TaskParamType::TASK_DPU_INLINE_WRITE:
+        case TaskParamType::TASK_DPU_WRITE_WITH_NOTIFY:
+            hcclReportData.dpuProfInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.src));
+            hcclReportData.dpuProfInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.dst));
+            hcclReportData.dpuProfInfo.dataSize = static_cast<u32>(taskPara.DMA.size);
+            hcclReportData.dpuProfInfo.notifyID = taskPara.DMA.notifyID;
+            break;
+        case TaskParamType::TASK_DPU_NOTIFY_WAIT:
+        case TaskParamType::TASK_DPU_CHANNEL_FENCE:
+            hcclReportData.dpuProfInfo.notifyID = taskPara.Notify.notifyID;
+            break;
+        default:
+            break;
     }
 }
 
 void ProfilingHandler::GetHCCLReportData(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const
 {
-    HCCL_INFO("[ProfilingHandler]GetHCCLReportData start.");
     GetProfCommonInfo(taskInfo, hcclReportData);
-    const auto &taskType = taskInfo.taskParam_.taskType;
-    if (taskType == TaskParamType::TASK_DPU_INLINE_WRITE
-        || taskType == TaskParamType::TASK_DPU_WRITE_WITH_NOTIFY
-        || taskType == TaskParamType::TASK_DPU_NOTIFY_WAIT
-        || taskType == TaskParamType::TASK_DPU_CHANNEL_FENCE) {
-        GetDpuProfInfo(taskInfo, hcclReportData);
-    } else {
-        GetProfTaskSpecificInfo(taskInfo, hcclReportData);
+    switch (taskInfo.taskParam_.taskType) {
+        case TaskParamType::TASK_DPU_INLINE_WRITE:
+        case TaskParamType::TASK_DPU_WRITE_WITH_NOTIFY:
+        case TaskParamType::TASK_DPU_NOTIFY_WAIT:
+        case TaskParamType::TASK_DPU_CHANNEL_FENCE:
+            GetDpuProfInfo(taskInfo, hcclReportData);
+            break;
+        default:
+            GetProfTaskSpecificInfo(taskInfo, hcclReportData);
+            break;
     }
-    DumpHCCLReportData(taskInfo, hcclReportData);
-    HCCL_INFO("[ProfilingHandler]GetHCCLReportData end.");
 }
 
 void ProfilingHandler::DumpHCCLReportData(const TaskInfo &taskInfo, const HCCLReportData &hcclReportData) const
@@ -388,7 +394,6 @@ void ProfilingHandler::DumpHCCLReportData(const TaskInfo &taskInfo, const HCCLRe
 
 void ProfilingHandler::ReportCcuInfo(const TaskInfo &taskInfo) const
 {
-    HCCL_INFO("[ProfilingHandler]ReportCcuInfo start.");
     if (taskInfo.taskParam_.ccuDetailInfo == nullptr) {
         HCCL_ERROR("[ProfilingHandler]ReportCcuInfo ccuDetailInfo is nullptr.");
         return;
@@ -407,78 +412,82 @@ void ProfilingHandler::ReportCcuInfo(const TaskInfo &taskInfo) const
             GetCcuGroupInfo(taskInfo, info);
         }
     }
-    HCCL_INFO("[ProfilingHandler]ReportCcuInfo end.");
 }
 
 void ProfilingHandler::GetCcuTaskInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const
 {
-    HCCL_INFO("[ProfilingHandler]GetCcuTaskInfo start.");
-    MsprofCcuTaskInfo ccuTaskInfo{};
-    ccuTaskInfo.version       = 0;
-    ccuTaskInfo.workFlowMode  = static_cast<u32>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
-    ccuTaskInfo.itemId        = GetProfHashId(info.name.c_str(), info.name.length());
+    uint64_t timestamp = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
+    MsprofAdditionalInfo reporterData{};
+    reporterData.level     = MSPROF_REPORT_HCCL_NODE_LEVEL;
+    reporterData.type      = MSPROF_REPORT_CCU_TASK_INFO;
+    reporterData.threadId  = SalGetTid();
+    reporterData.dataLen   = sizeof(MsprofCcuTaskInfo);
+    reporterData.timeStamp = timestamp;
+    auto *ccuTaskInfo      = reinterpret_cast<MsprofCcuTaskInfo *>(reporterData.data);
+    ccuTaskInfo->version       = 0;
+    ccuTaskInfo->workFlowMode  = static_cast<u32>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
+    ccuTaskInfo->itemId        = GetProfHashId(info.name.c_str(), info.name.length());
     uint64_t groupName        = GetProfHashId(taskInfo.dfxOpInfo_->op_.opTag.c_str(),
                                               taskInfo.dfxOpInfo_->op_.opTag.length());
-    ccuTaskInfo.groupName     = groupName;
+    ccuTaskInfo->groupName     = groupName;
     if (taskInfo.dfxOpInfo_->isIndop_ == true) {
-        ccuTaskInfo.rankId   = taskInfo.dfxOpInfo_->op_.myRank;
-        ccuTaskInfo.ranksize = taskInfo.dfxOpInfo_->rankSize_;
+        ccuTaskInfo->rankId   = taskInfo.dfxOpInfo_->op_.myRank;
+        ccuTaskInfo->ranksize = taskInfo.dfxOpInfo_->rankSize_;
     } else {
         CommunicatorImpl *commImp = static_cast<CommunicatorImpl *>(taskInfo.dfxOpInfo_->comm_);
-        ccuTaskInfo.rankId        = commImp->GetIdIndex(); 
-        ccuTaskInfo.ranksize      = commImp->GetRankSize();
+        ccuTaskInfo->rankId        = commImp->GetIdIndex(); 
+        ccuTaskInfo->ranksize      = commImp->GetRankSize();
     }
 
-    ccuTaskInfo.streamId      = taskInfo.streamId_;
-    ccuTaskInfo.taskId        = taskInfo.taskId_;
-    ccuTaskInfo.dieId         = info.dieId;
-    ccuTaskInfo.missionId     = info.missionId;
-    ccuTaskInfo.instrId       = info.instrId;
-    // 上报数据
-    uint64_t timestamp = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
+    ccuTaskInfo->streamId      = taskInfo.streamId_;
+    ccuTaskInfo->taskId        = taskInfo.taskId_;
+    ccuTaskInfo->dieId         = info.dieId;
+    ccuTaskInfo->missionId     = info.missionId;
+    ccuTaskInfo->instrId       = info.instrId;
     HCCL_INFO("[ProfilingHandler]GetCcuTaskInfo, ccuTaskInfo data is: version[%u], workFlowMode[%u], itemId[%llu], "
               "groupName[%llu], rankId[%u], ranksize[%u], streamId[%u], taskId[%u], dieId[%u], "
               "missionId[%u],instrId[%u]",
-              ccuTaskInfo.version, ccuTaskInfo.workFlowMode, ccuTaskInfo.itemId, ccuTaskInfo.groupName,
-              ccuTaskInfo.rankId, ccuTaskInfo.ranksize, ccuTaskInfo.streamId, ccuTaskInfo.taskId, ccuTaskInfo.dieId,
-              ccuTaskInfo.missionId, ccuTaskInfo.instrId);
-    ReportAdditionInfo(MSPROF_REPORT_CCU_TASK_INFO, timestamp, &ccuTaskInfo, sizeof(ccuTaskInfo));
-    HCCL_INFO("[ProfilingHandler]GetCcuTaskInfo end.");
+              ccuTaskInfo->version, ccuTaskInfo->workFlowMode, ccuTaskInfo->itemId, ccuTaskInfo->groupName,
+              ccuTaskInfo->rankId, ccuTaskInfo->ranksize, ccuTaskInfo->streamId, ccuTaskInfo->taskId, ccuTaskInfo->dieId,
+              ccuTaskInfo->missionId, ccuTaskInfo->instrId);
+    ReportAdditionInfo(reporterData);
 }
 
 void ProfilingHandler::GetCcuGroupInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const
 {
-    HCCL_INFO("[ProfilingHandler]GetCcuGroupInfo start.");
-    MsprofCcuGroupInfo ccuGroupInfo{};
-    ccuGroupInfo.version = 0;
-    ccuGroupInfo.itemId  = GetProfHashId(info.name.c_str(), info.name.length());
+    MsprofAdditionalInfo reporterData{};
+    reporterData.level     = MSPROF_REPORT_HCCL_NODE_LEVEL;
+    reporterData.type      = MSPROF_REPORT_CCU_GROUP_INFO;
+    reporterData.threadId  = SalGetTid();
+    reporterData.dataLen   = sizeof(MsprofCcuGroupInfo);
+    reporterData.timeStamp = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
+    auto *ccuGroupInfo     = reinterpret_cast<MsprofCcuGroupInfo *>(reporterData.data);
+    ccuGroupInfo->version = 0;
+    ccuGroupInfo->itemId  = GetProfHashId(info.name.c_str(), info.name.length());
     uint64_t groupName = GetProfHashId(taskInfo.dfxOpInfo_->op_.opTag.c_str(), taskInfo.dfxOpInfo_->op_.opTag.length());
-    ccuGroupInfo.groupName      = groupName;
+    ccuGroupInfo->groupName      = groupName;
     if (taskInfo.dfxOpInfo_->isIndop_ == true) {
-        ccuGroupInfo.rankId   = taskInfo.dfxOpInfo_->op_.myRank;
-        ccuGroupInfo.ranksize = taskInfo.dfxOpInfo_->rankSize_;
+        ccuGroupInfo->rankId   = taskInfo.dfxOpInfo_->op_.myRank;
+        ccuGroupInfo->ranksize = taskInfo.dfxOpInfo_->rankSize_;
     } else {
         CommunicatorImpl *commImp = static_cast<CommunicatorImpl *>(taskInfo.dfxOpInfo_->comm_);
-        ccuGroupInfo.rankId        = commImp->GetIdIndex(); 
-        ccuGroupInfo.ranksize      = commImp->GetRankSize();
+        ccuGroupInfo->rankId        = commImp->GetIdIndex(); 
+        ccuGroupInfo->ranksize      = commImp->GetRankSize();
     }
-    ccuGroupInfo.workFlowMode   = static_cast<u32>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
-    ccuGroupInfo.streamId       = taskInfo.streamId_;
-    ccuGroupInfo.taskId         = taskInfo.taskId_;
-    ccuGroupInfo.dieId          = info.dieId;
-    ccuGroupInfo.instrId        = info.instrId;
-    ccuGroupInfo.missionId      = info.missionId;
-    ccuGroupInfo.reduceOpType   = info.reduceOpType;
-    ccuGroupInfo.inputDataType  = info.inputDataType;
-    ccuGroupInfo.outputDataType = info.outputDataType;
-    ccuGroupInfo.dataSize       = info.dataSize;
-    std::copy(info.channelId, info.channelId + CCU_MAX_CHANNEL_NUM, ccuGroupInfo.channelId);
-    std::copy(info.remoteRankId, info.remoteRankId + CCU_MAX_CHANNEL_NUM, ccuGroupInfo.remoteRankId);
-    // 上报数据
-    DumpCcuGroupInfo(ccuGroupInfo);
-    uint64_t timestamp = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
-    ReportAdditionInfo(MSPROF_REPORT_CCU_GROUP_INFO, timestamp, &ccuGroupInfo, sizeof(ccuGroupInfo));
-    HCCL_INFO("[ProfilingHandler]GetCcuGroupInfo end.");
+    ccuGroupInfo->workFlowMode   = static_cast<u32>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
+    ccuGroupInfo->streamId       = taskInfo.streamId_;
+    ccuGroupInfo->taskId         = taskInfo.taskId_;
+    ccuGroupInfo->dieId          = info.dieId;
+    ccuGroupInfo->instrId        = info.instrId;
+    ccuGroupInfo->missionId      = info.missionId;
+    ccuGroupInfo->reduceOpType   = info.reduceOpType;
+    ccuGroupInfo->inputDataType  = info.inputDataType;
+    ccuGroupInfo->outputDataType = info.outputDataType;
+    ccuGroupInfo->dataSize       = info.dataSize;
+    std::copy(info.channelId, info.channelId + CCU_MAX_CHANNEL_NUM, ccuGroupInfo->channelId);
+    std::copy(info.remoteRankId, info.remoteRankId + CCU_MAX_CHANNEL_NUM, ccuGroupInfo->remoteRankId);
+    DumpCcuGroupInfo(*ccuGroupInfo);
+    ReportAdditionInfo(reporterData);
 }
 
 void ProfilingHandler::DumpCcuGroupInfo(const MsprofCcuGroupInfo &ccuGroupInfo) const
@@ -511,53 +520,48 @@ void ProfilingHandler::DumpCcuGroupInfo(const MsprofCcuGroupInfo &ccuGroupInfo) 
 
 void ProfilingHandler::GetCcuWaitSignalInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const
 {
-    HCCL_INFO("[ProfilingHandler]GetCcuWaitSignalInfo start.");
-    MsprofCcuWaitSignalInfo waitSignalInfo{};
-    waitSignalInfo.version      = 0;
-    waitSignalInfo.itemId       = GetProfHashId(info.name.c_str(), info.name.length());
+    uint64_t timestamp = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
+    MsprofAdditionalInfo reporterData{};
+    reporterData.level     = MSPROF_REPORT_HCCL_NODE_LEVEL;
+    reporterData.type      = MSPROF_REPORT_CCU_WAIT_SIGNAL_INFO;
+    reporterData.threadId  = SalGetTid();
+    reporterData.dataLen   = sizeof(MsprofCcuWaitSignalInfo);
+    reporterData.timeStamp = timestamp;
+    auto *waitSignalInfo   = reinterpret_cast<MsprofCcuWaitSignalInfo *>(reporterData.data);
+    waitSignalInfo->version      = 0;
+    waitSignalInfo->itemId       = GetProfHashId(info.name.c_str(), info.name.length());
     uint64_t groupName = GetProfHashId(taskInfo.dfxOpInfo_->op_.opTag.c_str(), taskInfo.dfxOpInfo_->op_.opTag.length());
-    waitSignalInfo.groupName    = groupName;
+    waitSignalInfo->groupName    = groupName;
     if (taskInfo.dfxOpInfo_->isIndop_ == true) {
-        waitSignalInfo.rankId   = taskInfo.dfxOpInfo_->op_.myRank;
-        waitSignalInfo.ranksize = taskInfo.dfxOpInfo_->rankSize_;
+        waitSignalInfo->rankId   = taskInfo.dfxOpInfo_->op_.myRank;
+        waitSignalInfo->ranksize = taskInfo.dfxOpInfo_->rankSize_;
     } else {
         CommunicatorImpl *commImp = static_cast<CommunicatorImpl *>(taskInfo.dfxOpInfo_->comm_);
-        waitSignalInfo.rankId        = commImp->GetIdIndex(); 
-        waitSignalInfo.ranksize      = commImp->GetRankSize();
+        waitSignalInfo->rankId        = commImp->GetIdIndex(); 
+        waitSignalInfo->ranksize      = commImp->GetRankSize();
     }
-    waitSignalInfo.workFlowMode = static_cast<u32>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
-    waitSignalInfo.streamId  = taskInfo.streamId_;
-    waitSignalInfo.taskId    = taskInfo.taskId_;
-    waitSignalInfo.dieId     = info.dieId;
-    waitSignalInfo.instrId   = info.instrId;
-    waitSignalInfo.missionId = info.missionId;
-    waitSignalInfo.ckeId     = info.ckeId;
-    waitSignalInfo.mask      = info.mask;
-    std::copy(info.channelId, info.channelId + CCU_MAX_CHANNEL_NUM, waitSignalInfo.channelId);
-    std::copy(info.remoteRankId, info.remoteRankId + CCU_MAX_CHANNEL_NUM, waitSignalInfo.remoteRankId);
-    // 上报数据
-    uint64_t timestamp = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
+    waitSignalInfo->workFlowMode = static_cast<u32>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
+    waitSignalInfo->streamId  = taskInfo.streamId_;
+    waitSignalInfo->taskId    = taskInfo.taskId_;
+    waitSignalInfo->dieId     = info.dieId;
+    waitSignalInfo->instrId   = info.instrId;
+    waitSignalInfo->missionId = info.missionId;
+    waitSignalInfo->ckeId     = info.ckeId;
+    waitSignalInfo->mask      = info.mask;
+    std::copy(info.channelId, info.channelId + CCU_MAX_CHANNEL_NUM, waitSignalInfo->channelId);
+    std::copy(info.remoteRankId, info.remoteRankId + CCU_MAX_CHANNEL_NUM, waitSignalInfo->remoteRankId);
     HCCL_INFO(
         "[ProfilingHandler]GetCcuWaitSignalInfo, waitSignalInfo data is: version[%u], itemId[%llu], groupName[%llu], "
         "rankId[%u], ranksize[%u], workFlowMode[%u], streamId[%llu], taskId[%u], dieId[%u],instrId[%u],missionId[%u], "
         "ckeId[%u],mask[%u]",
-        waitSignalInfo.version, waitSignalInfo.itemId, waitSignalInfo.groupName, waitSignalInfo.rankId, waitSignalInfo.ranksize,
-        waitSignalInfo.workFlowMode, waitSignalInfo.streamId, waitSignalInfo.taskId, waitSignalInfo.dieId, waitSignalInfo.instrId,
-        waitSignalInfo.missionId, waitSignalInfo.ckeId, waitSignalInfo.mask);
-    for (auto i = 0; i < CCU_MAX_CHANNEL_NUM; i++) {
-        if (waitSignalInfo.channelId[i] != INVALID_VALUE_CHANNELID && waitSignalInfo.remoteRankId[i] != INVALID_RANKID) {
-            HCCL_INFO(
-                "[ProfilingHandler]GetCcuWaitSignalInfo, waitSignalInfo data is: channelId[%d] =  %u, remoteRankId[%d] = %u",
-                i, waitSignalInfo.channelId[i], i, waitSignalInfo.remoteRankId[i]);
-        }
-    }
-    ReportAdditionInfo(MSPROF_REPORT_CCU_WAIT_SIGNAL_INFO, timestamp, &waitSignalInfo, sizeof(waitSignalInfo));
-    HCCL_INFO("[ProfilingHandler]GetCcuWaitSignalInfo end.");
+        waitSignalInfo->version, waitSignalInfo->itemId, waitSignalInfo->groupName, waitSignalInfo->rankId, waitSignalInfo->ranksize,
+        waitSignalInfo->workFlowMode, waitSignalInfo->streamId, waitSignalInfo->taskId, waitSignalInfo->dieId, waitSignalInfo->instrId,
+        waitSignalInfo->missionId, waitSignalInfo->ckeId, waitSignalInfo->mask);
+    ReportAdditionInfo(reporterData);
 }
 
 void ProfilingHandler::ReportAclApi(uint32_t cmdType, uint64_t beginTime, uint64_t endTime, uint64_t cmdItemId, uint32_t threadId) const
 {
-    HCCL_INFO("[ProfilingHandler]ReportAclApi start.");
     MsprofApi reporterData{};
     reporterData.level = MSPROF_REPORT_ACL_LEVEL;
     reporterData.type = static_cast<int32_t>(cmdType) + MSPROF_REPORT_ACL_HOST_HCCL_BASE_TYPE;
@@ -575,13 +579,11 @@ void ProfilingHandler::ReportAclApi(uint32_t cmdType, uint64_t beginTime, uint64
     if (ret != 0) {
         THROW<InternalException>("Call dlMsprofReportApi failed, return[%d]", ret);
     }
-    HCCL_INFO("[ProfilingHandler]ReportAclApi end.");
 }
 
 void ProfilingHandler::ReportNodeApi(uint64_t beginTime, uint64_t endTime, uint64_t cmdItemId, uint32_t threadId,
                                      bool cachedReq)
 {
-    HCCL_INFO("[ProfilingHandler]ReportNodeApi start.");
     // 获取数据
     MsprofApi reporterData{};
     reporterData.level = MSPROF_REPORT_NODE_LEVEL;
@@ -610,7 +612,6 @@ void ProfilingHandler::ReportNodeApi(uint64_t beginTime, uint64_t endTime, uint6
     if (ret != 0) {
         THROW<InternalException>("Call MsprofReportApi failed, return[%d]", ret);
     }
-    HCCL_INFO("[ProfilingHandler]ReportNodeApi end.");
 }
 
 void ProfilingHandler::ReportNodeBasicInfo(uint64_t timeStamp, uint64_t cmdItemId, uint32_t threadId, bool cachedReq)
@@ -643,7 +644,6 @@ void ProfilingHandler::ReportNodeBasicInfo(uint64_t timeStamp, uint64_t cmdItemI
     if (ret != 0) {
         THROW<InternalException>("Call MsprofReportCompactInfo failed, return[%d]", ret);
     }
-    HCCL_INFO("[ProfilingHandler]ReportNodeBasicInfo end.");
 }
 
 void ProfilingHandler::ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opInfo, uint32_t threadId, bool cachedReq)
@@ -701,29 +701,17 @@ void ProfilingHandler::ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opI
     }
 }
 
-void ProfilingHandler::ReportAdditionInfo(uint32_t type, uint64_t timeStamp, void *data, uint32_t len) const
+void ProfilingHandler::ReportAdditionInfo(const MsprofAdditionalInfo& reporterData) const
 {
-    HCCL_INFO("[ProfilingHandler]ReportAdditionInfo start.");
-    MsprofAdditionalInfo reporterData{};
-    reporterData.level     = MSPROF_REPORT_HCCL_NODE_LEVEL;
-    reporterData.type      = type;
-    reporterData.threadId  = SalGetTid();
-    reporterData.dataLen   = len;
-    reporterData.timeStamp = timeStamp;
-    s32 sret               = memcpy_s(reporterData.data, sizeof(reporterData.data), data, len);
-    if (sret != EOK) {
-        THROW<InternalException>("Call memcpy_s failed, errorno[%d]", sret);
-    }
     HCCL_INFO(
         "[ProfilingHandler][ReportAdditionInfo], level [%u], type[%u], threadId[%u], dataLen[%u], timeStamp[%llu]",
         reporterData.level, reporterData.type, reporterData.threadId, reporterData.dataLen, reporterData.timeStamp);
     s32 ret
-        = DlProfFunction::GetInstance().dlMsprofReportAdditionalInfo(0, &reporterData, sizeof(MsprofAdditionalInfo));
+        = DlProfFunction::GetInstance().dlMsprofReportAdditionalInfo(0, const_cast<MsprofAdditionalInfo*>(&reporterData), sizeof(MsprofAdditionalInfo));
     HCCL_INFO("Call MsprofReportAdditionalInfo, return value[%d]", ret);
     if (ret != 0) {
         THROW<InternalException>("Call MsprofReportAdditionalInfo failed, return[%d]", ret);
     }
-    HCCL_INFO("[ProfilingHandler]ReportAdditionInfo end.");
 }
 
 int32_t ProfilingHandler::CommandHandle(uint32_t rtType, void *data, uint32_t len) const
@@ -1120,7 +1108,6 @@ void ProfilingHandler::ReportMc2AdditionInfo(uint64_t timeStamp, const void *dat
     if (ret != 0) {
         THROW<InternalException>("Call MsprofReportAdditionalInfo failed, return[%d]", ret);
     }
-    HCCL_INFO("[ProfilingHandler]ReportMc2CommInfo end.");
 }
- 
+
 } // namespace Hccl

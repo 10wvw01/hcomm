@@ -44,12 +44,10 @@ HcclResult HcclCommDfx::Init(u32 deviceId, const std::string& comTag, u32 myRank
     setAddDpuTaskCallback_ = [this](const Hccl::TaskParam &taskParam, u64 handle) {
         return this->AddDpuTaskInfoCallback(taskParam, handle);
     };
-    HCCL_INFO("[HcclCommDfx][Init] Init success");
     return HCCL_SUCCESS; // 初始化成功返回成功码
 }
 
 HcclResult HcclCommDfx::IsOpBase(bool &isOpBase) {
-    CHK_SMART_PTR_NULL(mirrorTaskManager_);
     auto currDfxOpInfo = mirrorTaskManager_->GetCurrDfxOpInfo();
     CHK_SMART_PTR_NULL(currDfxOpInfo);
     isOpBase = currDfxOpInfo->op_.opMode == Hccl::OpMode::OPBASE;
@@ -60,7 +58,6 @@ HcclResult HcclCommDfx::IsOpBase(bool &isOpBase) {
 
 // 回调注册实现
 HcclResult HcclCommDfx::AddTaskInfoCallback(u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u64 handle) {
-    CHK_SMART_PTR_NULL(mirrorTaskManager_);
     u32 remoteRankId = INVALID_UINT;
     if (handle != INVALID_U64) {
         CHK_RET(GetChannelRemoteRankId(commTag_, handle, remoteRankId));
@@ -86,11 +83,10 @@ HcclResult HcclCommDfx::AddTaskInfoCallback(u32 streamId, u32 taskId, const Hccl
             }
         }
     }
-    std::shared_ptr<Hccl::TaskInfo> taskInfo{nullptr};
-    EXCEPTION_CATCH(taskInfo = std::make_shared<Hccl::TaskInfo>(streamId, taskId,
+    std::unique_ptr<Hccl::TaskInfo> taskInfo{nullptr};
+    EXCEPTION_CATCH(taskInfo = std::make_unique<Hccl::TaskInfo>(streamId, taskId,
         remoteRankId, taskParam, mirrorTaskManager_->GetCurrDfxOpInfo(), taskParam.isMaster), return HCCL_E_PTR);
     EXCEPTION_CATCH(mirrorTaskManager_->AddTaskInfo(taskInfo), return HCCL_E_PTR);
-    HCCL_INFO("[%s]taskInfo: %s", __func__, taskInfo->Describe().c_str());
     return HCCL_SUCCESS;
 }
 
@@ -104,28 +100,29 @@ HcclResult HcclCommDfx::AddDpuTaskInfoCallback(const Hccl::TaskParam &taskParam,
     return AddTaskInfoCallback(streamId, taskId, localTaskParam, handle);
 }
 
+HcclResult HcclCommDfx::SetCurrDfxOpInfo(std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfo)
+{
+    profiling_->SetCurrDfxOpInfo(dfxOpInfo);
+    return HCCL_SUCCESS;
+}
+
 // HcclCommDfx接口实现 - 修改为返回HcclResult类型
 HcclResult HcclCommDfx::ReportAllTasks(bool cachedReq) {
-    CHK_PTR_NULL(profiling_);
     EXCEPTION_CATCH(profiling_->ReportAllTasks(cachedReq), return HCCL_E_PTR);
     return HCCL_SUCCESS;
 }
 
 HcclResult HcclCommDfx::ReportOp(u64 beginTime, bool cachedReq, bool opbased) {
-    CHK_PTR_NULL(profiling_);
     EXCEPTION_CATCH(profiling_->ReportOp(beginTime, cachedReq, opbased), return HCCL_E_PTR);
     return HCCL_SUCCESS;
 }
 
 // 返回值Mc2要改
 void HcclCommDfx::ReportMc2CommInfo(const Mc2CommInfo& mc2CommInfo) {
-    if (profiling_) {
-        profiling_->ReportMc2CommInfo(mc2CommInfo);
-    }
+    profiling_->ReportMc2CommInfo(mc2CommInfo);
 }
 
 HcclResult HcclCommDfx::UpdateProfStat() {
-    CHK_PTR_NULL(profiling_);
     profiling_->UpdateProfStat();
     return HCCL_SUCCESS;
 }
@@ -163,7 +160,6 @@ HcclResult HcclCommDfx::GetChannelRemoteRankId(const std::string& commTag, u64 h
 }
 
 HcclResult HcclCommDfx::ReportKernel(uint64_t beginTime, const std::string& commTag, const std::string& kernelName, uint32_t threadId, bool cachedReq) {
-    CHK_PTR_NULL(profiling_);
     CHK_RET(profiling_->ReportKernel(beginTime, commTag, kernelName, threadId, cachedReq));
     return HCCL_SUCCESS; 
 }
