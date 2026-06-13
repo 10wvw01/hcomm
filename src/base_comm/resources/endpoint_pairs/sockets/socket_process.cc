@@ -33,6 +33,8 @@ SocketProcess &SocketProcess::GetInstance(s32 deviceLogicId)
 
 SocketProcess::~SocketProcess()
 {
+    HCCL_INFO("TEST ~SocketProcess start this[%p].", static_cast<void *>(this));
+    SaluSleep(1000); // Sleep for 1ms
     unique_lock<std::mutex> lock(mutex_);
     isInit_ = false;
     for (auto &socketItem : serverSocketMap_) {

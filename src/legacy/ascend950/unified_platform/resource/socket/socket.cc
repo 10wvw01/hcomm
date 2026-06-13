@@ -23,6 +23,8 @@ constexpr u32 AUTO_LISTEN_PORT          = 0;
 
 Socket::~Socket()
 {
+    HCCL_INFO("TEST ~SocketProcess start this[%p].", static_cast<void *>(this));
+    SaluSleep(1000); // Sleep for 1ms
     if (!isDestroyed) {
         DECTOR_TRY_CATCH("Socket", this->Destroy());
     }
