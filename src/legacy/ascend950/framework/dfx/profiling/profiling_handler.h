@@ -164,7 +164,7 @@ private:
                             uint32_t threadId) const;
 
     void ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opInfo, uint32_t threadId, bool cachedReq);
-    void ReportAdditionInfo(uint32_t type, uint64_t timeStamp, void* data, uint32_t len) const;
+    void ReportAdditionInfo(const MsprofAdditionalInfo& reporterData) const;
 
     void StartSubscribe(uint64_t profconfig);
     void StartTaskApiSubscribe();
@@ -200,6 +200,7 @@ private:
     void DumpCcuGroupInfo(const MsprofCcuGroupInfo& ccuGroupInfo) const;
     uint64_t GetProfHashId(const char *name, uint32_t len) const;
     void ReportMc2AdditionInfo(uint64_t timeStamp, const void* data, int len);
+    void SetCachedCclTag();
 
 private:
     static ProfilingHandler instance_;
@@ -215,6 +216,8 @@ private:
     std::queue<MsprofCompactInfo>   cacheHcclOpInfo_{};
     std::queue<MsprofAdditionalInfo>  cacheHcclAdditionInfo_{};
     std::map<std::string, uint64_t> str2HashId_{};
+    std::map<uint32_t, uint64_t> cachedOldCclTag_{};
+    std::map<uint32_t, uint64_t> cachedNewCclTag_{};
     std::mutex cacheTaskInfosMutex_;
     std::mutex cachedTaskApiInfoMutex_;
     std::mutex cacheHcclOpInfoMutex_;
