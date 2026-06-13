@@ -87,15 +87,15 @@ void ProfilingReporterLite::ReportAllTasks()
         // 不论首次是否打印，都手动将首个task打印一遍
         if (lastPoses_.find(streamId) == lastPoses_.end()) {
             TaskInfo task = (*(*(*currQueue->Begin())));
-            taskInfo.push_back(task);
+            taskInfo.emplace_back(std::move(task));
             lastPoses_[streamId] = currQueue->Begin();
         }
         auto endPos = currQueue->Tail();
         auto iter = lastPoses_[streamId];
-        ++(*iter); // 上一次的最后一个元素++后 到这一次的最新的元素
+        ++(*iter);
         for (; (*(iter)) != (*(currQueue->End())); ++(*(iter))) {
             TaskInfo task = (*(*(*iter)));
-            taskInfo.push_back(task);
+            taskInfo.emplace_back(std::move(task));
         }
         lastPoses_[streamId] = endPos; // 记录每个 stream 上次 ReportAllTasks 上报结束时已处理到的位置（即当时的 Tail）
     }
