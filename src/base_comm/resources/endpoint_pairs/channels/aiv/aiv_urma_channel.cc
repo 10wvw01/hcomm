@@ -333,6 +333,22 @@ HcclResult AivUrmaChannel::ParseInputParam()
     socket_ = reinterpret_cast<Hccl::Socket *>(channelDesc_.socket);
     remoteEp_ = channelDesc_.remoteEndpoint;
     notifyNum_ = channelDesc_.notifyNum;
+    {
+        char locHex[64] = {0};
+        char rmtHex[64] = {0};
+        for (uint32_t i = 0; i < Hccl::URMA_EID_LEN; ++i) {
+            (void)snprintf_s(locHex + i * 2, sizeof(locHex) - i * 2, 2, "%02x",
+                static_cast<unsigned>(localEp_.commAddr.eid[i]));
+            (void)snprintf_s(rmtHex + i * 2, sizeof(rmtHex) - i * 2, 2, "%02x",
+                static_cast<unsigned>(remoteEp_.commAddr.eid[i]));
+        }
+        HCCL_ERROR("[AivUrmaChannel][ParseInputParam diag] endpointHandle[%p] "
+            "localProtocol[%d] localAddrType[%d] localDevPhyId[%u] localEid[%s] | "
+            "remoteProtocol[%d] remoteAddrType[%d] remoteDevPhyId[%u] remoteEid[%s]",
+            reinterpret_cast<void *>(endpointHandle_),
+            localEp_.protocol, localEp_.commAddr.type, localEp_.loc.device.devPhyId, locHex,
+            remoteEp_.protocol, remoteEp_.commAddr.type, remoteEp_.loc.device.devPhyId, rmtHex);
+    }
     // 3. 从 channelDesc 的 memHandle，获得 bufs_
     if (channelDesc_.exchangeAllMems) {
         HCCL_INFO("[AivUrmaChannel][%s] exchangeAllMems == true. Get memHandles from endpoint.", __func__);

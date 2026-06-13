@@ -65,6 +65,8 @@ void Socket::Connect()
 
     RaSocketConnectParam param(socketHandle, remoteIp, listenPort, tag);
     HrtRaSocketConnectOne(param);
+    HCCL_ERROR("[Socket::Connect diag] CLIENT dialing remoteIp=%s listenPort=%u tag=%s localIp=%s",
+        remoteIp.Describe().c_str(), listenPort, tag.c_str(), localIp.Describe().c_str());
     HCCL_INFO("conn.tag %s", tag.c_str());
 
     socketStatus = SocketStatus::CONNECTING;
@@ -107,6 +109,10 @@ SocketStatus Socket::GetStatus()
     } else {
         socketStatus = SocketStatus::INIT;
     }
+    HCCL_ERROR("[Socket::GetStatus diag] rawStatus=%d mappedStatus=%s role=%s tag=%s "
+        "localIp=%s remoteIp=%s listenPort=%u fdHandle=%p",
+        result.status, socketStatus.Describe().c_str(), role.Describe().c_str(), tag.c_str(),
+        localIp.Describe().c_str(), remoteIp.Describe().c_str(), listenPort, fdHandle);
     HCCL_INFO("socketinfo.tag=%s status=%s, role=%s", tag.c_str(), socketStatus.Describe().c_str(),
                role.Describe().c_str());
     return socketStatus;
