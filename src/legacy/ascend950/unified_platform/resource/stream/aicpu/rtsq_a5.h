@@ -103,7 +103,7 @@ public:
         return HCCL_SUCCESS;
     }
 
-    void LaunchNewTask(uint8_t *sqeArray, uint64_t sqeCount);
+    void LaunchNewTask(uint8_t *sqeArray, uint32_t sqeCount);
 private:
     u32 pendingSqeCnt{0};
 
@@ -124,7 +124,7 @@ private:
 
     void RefreshInfo();
 
-    void CopyLocBufToSq();
+    void CopySqeBufToSq(u8 *sqeBuf);
 
     void MakeSureAvailableSpace();
 
