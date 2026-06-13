@@ -32,7 +32,7 @@ QueueType MirrorTaskManager::GetQueueType() const
 {
     if (currDfxOpInfo_ == nullptr) {
         HCCL_WARNING("[MirrorTaskManager][%s]currDfxOpInfo_ is nullptr, return default Vector_Queue!", __func__);
-        return QueueType::Vector_Queue;
+        return QueueType::Circular_Queue;
     }
     QueueType queueType = QueueType::Vector_Queue;
 
@@ -55,7 +55,6 @@ void MirrorTaskManager::AddTaskInfo(std::shared_ptr<TaskInfo> taskInfo)
         if (taskInfo->dfxOpInfo_ == nullptr) {
             if (currDfxOpInfo_ == nullptr) {
                 HCCL_WARNING("[MirrorTaskManager][%s] both taskInfo->dfxOpInfo_ and currDfxOpInfo_ are nullptr!", __func__);
-                return;
             }
             taskInfo->dfxOpInfo_ = currDfxOpInfo_;
         }
@@ -92,7 +91,7 @@ bool MirrorTaskManager::IsStaticGraphMode(const CollOperator &collOperator) cons
 void MirrorTaskManager::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo)
 {
     if (dfxOpInfo == nullptr) {
-        HCCL_WARNING("[MirrorTaskManager][%s]dfxOpInfo is nullptr, skip SetCurrDfxOpInfo!", __func__);
+        HCCL_ERROR("[MirrorTaskManager][SetCurrDfxOpInfo]fail, dfxOpInfo is nullptr");
         return;
     }
     currDfxOpInfo_     = dfxOpInfo;

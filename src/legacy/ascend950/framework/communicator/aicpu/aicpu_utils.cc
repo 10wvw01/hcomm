@@ -478,10 +478,6 @@ HcclResult AicpuUtils::ExecuteOp(CommunicatorImplLite *communicatorImplLite)
     auto *taskMgr = communicatorImplLite->GetMirrorTaskMgrLite();
     CHK_PTR_NULL(taskMgr);
     auto currDfxOpInfo = taskMgr->GetCurrDfxOpInfo();
-    if (currDfxOpInfo == nullptr) {
-        HCCL_WARNING("[%s] currDfxOpInfo is nullptr, skip profiling report!", __func__);
-        return HCCL_SUCCESS;
-    }
-    ProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*currDfxOpInfo);
+    ProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*(taskMgr->GetCurrDfxOpInfo()));
     return HCCL_SUCCESS;
 }

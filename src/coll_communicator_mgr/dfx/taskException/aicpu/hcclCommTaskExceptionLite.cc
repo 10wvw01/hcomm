@@ -187,7 +187,7 @@ HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const
     // 2. UB任务打印EID信息
     PrintEid(*curTask);
     // 3. 打印group信息
-    HCCL_ERROR("[TaskException][AICPU]group information is %s.", GetGroupInfo(*curTask).c_str());
+    HCCL_ERROR("[TaskException][AICPU]group information is %s.", GetGroupInfo(aicpuComm).c_str());
     // 4. 打印算子信息和task序列
     if (curTask->taskParam_.taskType != Hccl::TaskParamType::TASK_NOTIFY_WAIT) { // 非notify场景，仅打印算子信息
         HCCL_ERROR("[TaskException][AICPU]opData information is %s.", curTask->GetIndopDataInfo().c_str());
@@ -394,7 +394,7 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuC
     Hccl::TaskInfo* lastTask = taskContext[0].get();
     for (u32 i = 0; i < taskContext.size(); ++i) {
         if (taskContext[i] == nullptr) {
-            HCCL_WARNING("[%s]taskContext[%u] is nullptr, skip!", __func__, i);
+            HCCL_ERROR("[%s]taskContext[%u] is nullptr, skip!", __func__, i);
             continue;
         }
         std::string conciseInfo = taskContext[i]->GetConciseBaseInfo();
@@ -419,15 +419,14 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuC
     return HCCL_SUCCESS;
 }
 
-std::string HcclCommTaskExceptionLite::GetGroupInfo(const Hccl::TaskInfo& taskInfo)
+std::string HcclCommTaskExceptionLite::GetGroupInfo(CollCommAicpu *aicpuComm)
 {
-    if (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->comm_ == nullptr) {
-        HCCL_WARNING("[%s]dfxOpInfo or comm_ is nullptr.", __func__);
+    if (aicpuComm == nullptr) {
+        HCCL_ERROR("[%s]aicpuComm is nullptr.", __func__);
         return "";
     }
-    CollCommAicpu* aicpuComm = static_cast<CollCommAicpu*>(taskInfo.dfxOpInfo_->comm_);
     return Hccl::StringFormat("group:[%s], rankSize:[%u], localRank:[%d]",
- 	    aicpuComm->GetIdentifier().c_str(), aicpuComm->GetTopoInfo().userRankSize, aicpuComm->GetTopoInfo().userRank);
+	    aicpuComm->GetIdentifier().c_str(), aicpuComm->GetTopoInfo().userRankSize, aicpuComm->GetTopoInfo().userRank);
 }
 
 void HcclCommTaskExceptionLite::PrintEid(const Hccl::TaskInfo& taskInfo)
