@@ -1233,7 +1233,7 @@ TEST_F(MC2AicpuRetry_UT, ut_WaitEndProcess_hcclCommAicpu)
     MOCKER(QuerySqStatusByType)
     .stubs()
     .with(mockcpp::any())
-    .will(invoke(QuerySqStatusByTypeStub));
+    .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&Stream::ClearLocalBuff)
     .stubs()
