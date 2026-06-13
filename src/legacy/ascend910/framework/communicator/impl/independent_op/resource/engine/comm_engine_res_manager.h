@@ -24,9 +24,9 @@ public:
     CommEngineResMgr();
     HcclResult Init(uint32_t threadNum, uint32_t notifyNumPerThread, const std::string& commId,
         const aclrtBinHandle binHandle, const ManagerCallbacks& callbacks);
-    HcclResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum, ThreadType type,
+    HcclResult HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum, ThreadType type,
         const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId);
-    HcclResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, ThreadType type,
+    HcclResult HcclThreadAcquire(CommEngine engine, uint32_t threadNum, ThreadType type,
         const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId);
     HcclResult HcclThreadAcquireWithStream(CommEngine engine,
         rtStream_t stream, uint32_t notifyNum, ThreadHandle *thread);

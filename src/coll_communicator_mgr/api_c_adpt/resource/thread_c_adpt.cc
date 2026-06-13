@@ -122,7 +122,7 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
         CHK_PTR_NULL(collComm);
         CommEngineResMgr* engineResMgr = collComm->GetCommEngineResMgr();
         CHK_PTR_NULL(engineResMgr);
-        ret = engineResMgr->HcommThreadAllocWithConfig(engine, threadNum, type, config, threads, threadId);
+        ret = engineResMgr->HcclThreadAcquireV2(engine, threadNum, type, config, threads, threadId);
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[%s] failed to create threads for engine[%d],threadsNum[%u]",
             __func__, engine, threadNum);
@@ -134,7 +134,7 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
     }
     else {
         auto& engineResMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr();
-        ret = engineResMgr.HcommThreadAlloc(engine, threadNum, type, config, threads, threadId);
+        ret = engineResMgr.HcclThreadAcquire(engine, threadNum, type, config, threads, threadId);
         if (engine == CommEngine::COMM_ENGINE_AICPU) {
             // 上报流
             if (threadNum != threadId.size()) {

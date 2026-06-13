@@ -214,7 +214,7 @@ HcclResult ThreadMgr::SupplementThread(CommEngine engine, uint32_t supplementThr
     return HCCL_SUCCESS;
 }
 
-HcclResult ThreadMgr::HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum, ThreadType type,
+HcclResult ThreadMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum, ThreadType type,
     const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_PTR_NULL(threads);
@@ -265,7 +265,7 @@ HcclResult ThreadMgr::HcommThreadAllocWithConfig(CommEngine engine, uint32_t thr
     return HCCL_SUCCESS;
 }
 
-HcclResult ThreadMgr::HcommThreadAlloc(CommEngine engine, uint32_t threadNum, ThreadType type,
+HcclResult ThreadMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, ThreadType type,
     const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_PTR_NULL(threads);
