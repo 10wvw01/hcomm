@@ -64,10 +64,15 @@ typedef enum {
     THREAD_TYPE_CPU = 1,
 } ThreadType;
 
+static const uint32_t HCOMM_THREAD_CONFIG_MAGIC_WORD = 0x0fcf0f1fU;
+static const uint32_t HCOMM_THREAD_CONFIG_VERSION = 1U;
+
 /**
  * @brief 线程配置结构体
+ * @note 结构体末尾扩展需要自增版本号，并补充兼容处理逻辑。
  */
 typedef struct {
+    CommAbiHeader header;
     uint16_t notifyNumPerThread;
     uint16_t specifiedNotifyTypeNum;
     union {
@@ -75,6 +80,27 @@ typedef struct {
     };
     uint32_t specifiedNotifyTypes[0];
 } ThreadConfig;
+
+static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
+{
+    const HcommResult hcommEPointer = (HcommResult)2;
+
+    for (uint32_t idx = 0; idx < num; ++idx) {
+        if (config == NULL) {
+            return hcommEPointer;
+        }
+        (void)memset_s(config, sizeof(ThreadConfig), 0, sizeof(ThreadConfig));
+        config->header.version = HCOMM_THREAD_CONFIG_VERSION;
+        config->header.magicWord = HCOMM_THREAD_CONFIG_MAGIC_WORD;
+        config->header.size = sizeof(ThreadConfig);
+        config->header.reserved = 0;
+        config->notifyNumPerThread = 0;
+        config->specifiedNotifyTypeNum = 0;
+        ++config;
+    }
+
+    return 0;
+}
 
 /**
  * @brief 通信引擎类型枚举

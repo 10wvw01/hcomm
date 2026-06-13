@@ -48,7 +48,7 @@ HcclResult CreateThread(CommEngine engine, StreamType streamType,
     out_thread = nullptr;  // 初始化出参
  
     if (engine == COMM_ENGINE_CPU_TS || engine == COMM_ENGINE_CPU
-        || engine == COMM_ENGINE_CCU) {
+        || engine == COMM_ENGINE_CCU || engine == COMM_ENGINE_AIV) {
         EXCEPTION_CATCH(out_thread = make_shared<CpuTsThread>(streamType, notifyNum, loadType), return HCCL_E_PTR);
     } else if (engine == COMM_ENGINE_AICPU_TS || engine == COMM_ENGINE_AICPU) {
         EXCEPTION_CATCH(out_thread = make_shared<AicpuTsThread>(streamType, notifyNum, loadType), return HCCL_E_PTR);
@@ -126,14 +126,15 @@ struct EnumPairHash {
 
 std::unordered_map<std::pair<CommEngine, ThreadType>, NotifyLoadType, EnumPairHash> NOTIFY_TYPE_CONVERT = {
     {{COMM_ENGINE_CPU, THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
-    {{COMM_ENGINE_CCU, THREAD_TYPE_CPU}, NotifyLoadType::HOST_NOTIFY},
+    {{COMM_ENGINE_CCU, THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
+    {{COMM_ENGINE_AIV, THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
     {{COMM_ENGINE_AICPU, THREAD_TYPE_TS}, NotifyLoadType::DEVICE_NOTIFY},
 };
 
 std::unordered_map<std::pair<CommEngine, ThreadType>, StreamType, EnumPairHash> STREAM_TYPE_CONVERT = {
     {{COMM_ENGINE_CPU, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
-    {{COMM_ENGINE_CCU, THREAD_TYPE_CPU}, StreamType::STREAM_TYPE_ONLINE},
-    {{COMM_ENGINE_AIV, THREAD_TYPE_CPU}, StreamType::STREAM_TYPE_ONLINE},
+    {{COMM_ENGINE_CCU, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
+    {{COMM_ENGINE_AIV, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
     {{COMM_ENGINE_AICPU, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_DEVICE},
 };
 
@@ -141,7 +142,7 @@ HcclResult GetNotifyLoadType(CommEngine engine, ThreadType threadType, NotifyLoa
 {
     auto iter = NOTIFY_TYPE_CONVERT.find(std::make_pair(engine, threadType));
     if (iter == NOTIFY_TYPE_CONVERT.end()) {
-        HCCL_ERROR("[GetNotifyLoadType]not support comm engine type: %d, thread type: %d", engine, threadType);
+        HCCL_ERROR("[GetNotifyLoadType] not support comm engine type: %d, thread type: %d", engine, threadType);
         return HCCL_E_PARA;
     }
     type = iter->second;
@@ -152,7 +153,7 @@ HcclResult GetStreamType(CommEngine engine, ThreadType threadType, StreamType &t
 {
     auto iter = STREAM_TYPE_CONVERT.find(std::make_pair(engine, threadType));
     if (iter == STREAM_TYPE_CONVERT.end()) {
-        HCCL_ERROR("[GetStreamType]not support comm engine type: %d, thread type: %d", engine, threadType);
+        HCCL_ERROR("[GetStreamType] not support comm engine type: %d, thread type: %d", engine, threadType);
         return HCCL_E_PARA;
     }
     type = iter->second;

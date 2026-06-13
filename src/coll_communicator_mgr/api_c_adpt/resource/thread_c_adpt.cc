@@ -58,19 +58,6 @@ HcclResult HcclGetNotifyNumInThread(HcclComm comm, ThreadHandle thread,
     return HCCL_SUCCESS;
 }
 
-void GetEngineByThreadType(CommEngine engine, ThreadType type, CommEngine &newEngine)
-{
-    newEngine = engine;
-    if (type == THREAD_TYPE_TS) {
-        if (engine == COMM_ENGINE_CPU) {
-            newEngine = COMM_ENGINE_CPU_TS;
-        } else if (engine == COMM_ENGINE_AICPU) {
-            newEngine = COMM_ENGINE_AICPU_TS;
-        }
-    }
-    return;
-}
-
 HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, std::string commId, CommEngine engine, u64 beginTime,
     uint32_t threadNum, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
@@ -112,10 +99,16 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
     CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(threads == nullptr,  HCCL_ERROR("[%s] threads is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(type == THREAD_TYPE_INVALID,  HCCL_ERROR("[%s] thread type[%d] is invalid",
-        __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
+        __func__, static_cast<int32_t>(type)), HCCL_E_PARA);
+    CHK_PRT_RET(type == THREAD_TYPE_CPU,  HCCL_ERROR("[%s] thread type CPU_THREAD[%d] is not supported yet",
+        __func__, static_cast<int32_t>(type)), HCCL_E_PARA);
     CHK_PRT_RET(config == nullptr,  HCCL_ERROR("[%s] config is null", __func__), HCCL_E_PTR);
+    CHK_PRT_RET(config->header.magicWord != HCOMM_THREAD_CONFIG_MAGIC_WORD,
+        HCCL_ERROR("[%s] config magicWord[0x%x] mismatch, expected[0x%x], call ThreadConfigInit first",
+        __func__, config->header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), HCCL_E_PARA);
     CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_CPU_TS,
-        HCCL_ERROR("[%s] commEngine[%d] is invalid", __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
+        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use engine with ThreadType instead",
+        __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
 
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();
@@ -129,7 +122,7 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
         CHK_PTR_NULL(collComm);
         CommEngineResMgr* engineResMgr = collComm->GetCommEngineResMgr();
         CHK_PTR_NULL(engineResMgr);
-        ret = engineResMgr->HcclThreadAcquireV2(engine, threadNum, type, config, threads, threadId);
+        ret = engineResMgr->HcommThreadAllocWithConfig(engine, threadNum, type, config, threads, threadId);
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[%s] failed to create threads for engine[%d],threadsNum[%u]",
             __func__, engine, threadNum);
@@ -141,8 +134,8 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
     }
     else {
         auto& engineResMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr();
-        ret = engineResMgr.HcclThreadAcquire(engine, threadNum, config, threads, threadId);
-        if (engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_AICPU) {
+        ret = engineResMgr.HcommThreadAlloc(engine, threadNum, type, config, threads, threadId);
+        if (engine == CommEngine::COMM_ENGINE_AICPU) {
             // 上报流
             if (threadNum != threadId.size()) {
                 HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%u]", __func__, threadNum, threadId.size());
@@ -190,9 +183,10 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
     std::unique_ptr<ThreadConfig[]> config;
     config = std::make_unique<ThreadConfig[]>(threadNum);
     CHK_PTR_NULL(config);
+    CHK_PRT_RET(ThreadConfigInit(config.get(), threadNum) != 0,
+        HCCL_ERROR("[%s] ThreadConfigInit failed", __func__), HCCL_E_INTERNAL);
     for (u32 i = 0; i < threadNum; i++) {
         config[i].notifyNumPerThread = notifyNumPerThread;
-        config[i].specifiedNotifyTypeNum = 0;
     }
     CHK_RET(HcclThreadAcquireWithConfig(comm, newEngine, threadNum, type, config.get(), threads));
 
@@ -225,7 +219,7 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
             HCCL_ERROR("[HcclThreadAcquire] HcclThreadAcquire  HcommThreadRegisterDfx failed");
             return HCCL_E_PTR;
         }
-        if (engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_AICPU) {
+        if (engine == CommEngine::COMM_ENGINE_AICPU) {
             Thread *threadPtr = reinterpret_cast<Thread *>(*thread);
             CHK_PTR_NULL(threadPtr);
             Stream *threadStream = threadPtr->GetStream();

@@ -30,24 +30,24 @@ HcclResult CommEngineResMgr::Init(uint32_t threadNum, uint32_t notifyNumPerThrea
     return HCCL_SUCCESS;
 }
 
-HcclResult CommEngineResMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum, ThreadType type,
+HcclResult CommEngineResMgr::HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum, ThreadType type,
     const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_SMART_PTR_NULL(threadMgr_);
     uint32_t setThreadNum = threadMgr_->GetThreadNum();
     CHK_PRT_RET(threadNum > setThreadNum, HCCL_ERROR("[%s]Alloced thread num[%u] more than num[%u] in config type[%d]",
         __func__, threadNum, setThreadNum, static_cast<int32_t>(type)), HCCL_E_PARA);
-    return threadMgr_->HcclThreadAcquireV2(engine, threadNum, type, config, threads, threadId);
+    return threadMgr_->HcommThreadAllocWithConfig(engine, threadNum, type, config, threads, threadId);
 }
 
-HcclResult CommEngineResMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum,
+HcclResult CommEngineResMgr::HcommThreadAlloc(CommEngine engine, uint32_t threadNum, ThreadType type,
     const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_SMART_PTR_NULL(threadMgr_);
     uint32_t setThreadNum = threadMgr_->GetThreadNum();
-    CHK_PRT_RET(threadNum > setThreadNum,  HCCL_ERROR("[%s] Alloced thread num[%u] more than num[%u] in config", 
-        __func__, threadNum, setThreadNum), HCCL_E_PARA);
-    return threadMgr_->HcclThreadAcquire(engine, threadNum, config, threads, threadId);
+    CHK_PRT_RET(threadNum > setThreadNum,  HCCL_ERROR("[%s] Alloced thread num[%u] more than num[%u] in config type[%d]", 
+        __func__, threadNum, setThreadNum, static_cast<int32_t>(type)), HCCL_E_UNAVAIL);
+    return threadMgr_->HcommThreadAlloc(engine, threadNum, type, config, threads, threadId);
 }
 
 HcclResult CommEngineResMgr::HcclThreadAcquireWithStream(CommEngine engine,
