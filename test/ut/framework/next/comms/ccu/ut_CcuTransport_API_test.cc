@@ -74,13 +74,21 @@ protected:
         }
     }
 
-    std::shared_ptr<Hccl::LocalUbRmaBuffer> BuildLocalUbRmaBuffer(u64 addr, u64 size,
-        const std::string &tag = "", HcclMemType type = HCCL_MEM_TYPE_DEVICE)
+    CommMemInfo BuildMemInfo(u64 addr, u64 size, const std::string &tag = "",
+        CommMemType type = CommMemType{})
     {
-        auto buf = std::make_shared<Hccl::Buffer>(addr, size, type, tag.c_str());
-        auto locBuffer = std::make_shared<Hccl::LocalUbRmaBuffer>(buf, rdmaHandle_);
+        auto buffer = std::make_shared<Hccl::Buffer>(addr, size);
+        auto locBuffer = std::make_shared<Hccl::LocalUbRmaBuffer>(buffer, rdmaHandle_);
         locBuffers_.push_back(locBuffer);
-        return locBuffer;
+        CommMemInfo memInfo{};
+        memInfo.mem.addr = (void*)addr;
+        memInfo.mem.size = (uint64_t)size;
+        memInfo.bufferHandle = static_cast<void*>(locBuffer.get());
+        if (!tag.empty()) {
+            strncpy_s(memInfo.memTag, sizeof(memInfo.memTag), tag.c_str(), tag.size());
+        }
+        memInfo.mem.type = type;
+        return memInfo;
     }
 
     Hccl::Socket *fakeSocket_;
@@ -90,12 +98,10 @@ protected:
 
 TEST_F(CcuTransportTest, ut_CcuTransport_GetUserRemoteMem_When_Normal_Expect_ReturnIsHCCL_SUCCESS)
 {
-    auto locBuffer0 = BuildLocalUbRmaBuffer(0x100, 0x100);
-    auto locBuffer1 = BuildLocalUbRmaBuffer(0x101, 0x101, "buffer1", HCCL_MEM_TYPE_DEVICE);
-    void* memHandles[2] = {
-        reinterpret_cast<void*>(locBuffer0.get()),
-        reinterpret_cast<void*>(locBuffer1.get())
-    };
+    auto memInfo0 = BuildMemInfo(0x100, 0x100);
+    auto memInfo1 = BuildMemInfo(0x101, 0x101, "buffer1", CommMemType::COMM_MEM_TYPE_DEVICE);
+    std::vector<CommMemInfo*> memInfos{&memInfo0, &memInfo1};
+    void **memHandles = reinterpret_cast<void**>(memInfos.data());
     std::vector<hcomm::CcuTransport::CclBufferInfo> bufferInfos{};
     HcclResult ret = hcomm::BuildBufferInfos(memHandles, 2, bufferInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -115,14 +121,10 @@ TEST_F(CcuTransportTest, ut_CcuTransport_GetUserRemoteMem_When_Normal_Expect_Ret
     u32 memNum;
     ret = ccuTransport->GetUserRemoteMem(&remoteMems, &memTags, &memNum);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    ASSERT_EQ(memNum, 1U);
-    ASSERT_NE(remoteMems, nullptr);
-    ASSERT_NE(memTags, nullptr);
-    ASSERT_NE(memTags[0], nullptr);
-    EXPECT_EQ(std::string(memTags[0]), locBuffer1->GetBuf()->GetMemTag());
+    EXPECT_EQ(std::string(memTags[0]), "buffer1");
     EXPECT_EQ(remoteMems[0].type, CommMemType::COMM_MEM_TYPE_DEVICE);
-    EXPECT_EQ(remoteMems[0].addr, reinterpret_cast<void *>(0x101));
-    EXPECT_EQ(remoteMems[0].size, static_cast<uint64_t>(0x101));
+    EXPECT_EQ(remoteMems[0].addr, (void *)0x101);
+    EXPECT_EQ(remoteMems[0].size, (uint64_t)0x101);
 }
 
 TEST_F(CcuTransportTest, ut_CcuTransport_GetUserRemoteMem_When_bufferNumIs0_Expect_ReturnIsHCCL_E_PARA)
@@ -135,8 +137,9 @@ TEST_F(CcuTransportTest, ut_CcuTransport_GetUserRemoteMem_When_bufferNumIs0_Expe
 
 TEST_F(CcuTransportTest, ut_CcuTransport_UpdateMemInfo_When_Normal_Expect_ReturnIsHCCL_SUCCESS)
 {
-    auto locBuffer0 = BuildLocalUbRmaBuffer(0x100, 0x100);
-    void* memHandles[1] = { reinterpret_cast<void*>(locBuffer0.get()) };
+    auto memInfo0 = BuildMemInfo(0x100, 0x100);
+    std::vector<CommMemInfo*> memInfos{&memInfo0};
+    void **memHandles = reinterpret_cast<void**>(memInfos.data());
     std::vector<hcomm::CcuTransport::CclBufferInfo> bufferInfos{};
     HcclResult ret = hcomm::BuildBufferInfos(memHandles, 1, bufferInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);

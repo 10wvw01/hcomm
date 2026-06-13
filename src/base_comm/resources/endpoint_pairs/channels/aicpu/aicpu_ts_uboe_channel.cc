@@ -13,6 +13,7 @@
 #include "orion_adpt_utils.h"
 #include "hcomm_c_adpt.h"
 #include "exception_handler.h"
+#include "comm_mems.h"
 #include "user_remote_mem_getter.h"
 
 // Orion
@@ -25,7 +26,6 @@
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
 #include "user_remote_mem_getter.h"
-#include "makebufs_helper.h"
 
 namespace hcomm {
 
@@ -46,7 +46,16 @@ AicpuTsUboeChannel::~AicpuTsUboeChannel()
 HcclResult AicpuTsUboeChannel::Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
     std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
 {
-    return MakebufsFromLocalRmaBuffer(memHandles, memHandleNum, bufs, "AicpuTsUboeChannel");
+    bufs.clear();
+    for (uint32_t i = 0; i < memHandleNum; ++i) {
+        auto locMemInfo = reinterpret_cast<CommMemInfo *>(memHandles[i]);
+        HCCL_INFO("[AicpuTsUboeChannel][%s] tag[%s]", __func__, locMemInfo->memTag);
+        bufs.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
+            reinterpret_cast<uintptr_t>(locMemInfo->mem.addr), locMemInfo->mem.size,
+            hccl::ConvertCommToHcclMemType(locMemInfo->mem.type), locMemInfo->memTag)
+        ));
+    }
+    return HCCL_SUCCESS;
 }
 
 HcclResult AicpuTsUboeChannel::ParseInputParam()
@@ -74,17 +83,12 @@ HcclResult AicpuTsUboeChannel::ParseInputParam()
         HCCL_INFO("[AicpuTsUboeChannel][%s] Got memHandleNum[%u].", __func__, memHandleNum);
         for (uint32_t i = 0; i < memHandleNum; ++i) {
             std::shared_ptr<Hccl::LocalUbRmaBuffer> &localUbRmaBuffer = memHandles[i];
-            CHK_SMART_PTR_NULL(localUbRmaBuffer);
-            auto buf = localUbRmaBuffer->GetBuf();
-            CHK_PTR_NULL(buf);
-            HCCL_INFO("[AicpuTsUboeChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], "
-                "memType[%d], memTag[%s].",
-                __func__, i, static_cast<unsigned long long>(localUbRmaBuffer->GetAddr()),
-                static_cast<unsigned long long>(localUbRmaBuffer->GetSize()), static_cast<int>(buf->GetMemType()),
-                buf->GetMemTag().c_str());
+            HCCL_INFO("[AicpuTsUboeChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memTag[%s].",
+                __func__, i, localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(),
+                localUbRmaBuffer->GetBuf()->GetMemTag().c_str());
             bufs_.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
                 localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(),
-                buf->GetMemType(), buf->GetMemTag().c_str())
+                localUbRmaBuffer->GetBuf()->GetMemTag().c_str())
             ));
         }
     } else {
