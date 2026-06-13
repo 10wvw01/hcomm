@@ -159,7 +159,7 @@ void RtsqA5::CopyLocBufToSq()
     }
 }
 
-void RtsqA5::PreLaunchSqeForCache(bool& neeCacheTask) 
+void RtsqA5::PreLaunchSqeForCache(bool &neeCacheTask)
 {
     if (UNLIKELY(needCacheTaskCallback_ == nullptr)) {
         THROW<InternalException>("[RtsqA5][PreLaunchSqeForCache] needCacheTaskCallback_ is null");
@@ -167,7 +167,7 @@ void RtsqA5::PreLaunchSqeForCache(bool& neeCacheTask)
     neeCacheTask = needCacheTaskCallback_();
 }
 
-void RtsqA5::PostLaunchSqeForCache() 
+void RtsqA5::PostLaunchSqeForCache()
 {
     if (UNLIKELY(aicpuTsThreadPtr_ == nullptr)) {
         THROW<InternalException>("[RtsqA5][PostLaunchSqeForCache] aicpuTsThreadPtr_ is null");
@@ -175,7 +175,11 @@ void RtsqA5::PostLaunchSqeForCache()
     if (UNLIKELY(addSqeArrayCallback_ == nullptr)) {
         THROW<InternalException>("[RtsqA5][PostLaunchSqeForCache] addSqeArrayCallback_ is null");
     }    
-    CHK_RET(addSqeArrayCallback_(this, aicpuTsThreadPtr_, pendingSqeCnt, locBuf));
+    HcclResult ret = addSqeArrayCallback_(this, aicpuTsThreadPtr_, pendingSqeCnt, locBuf);
+    if (UNLIKELY(ret != HCCL_SUCCESS)) {
+        THROW<InternalException>("[RtsqA5][PostLaunchSqeForCache] addSqeArrayCallback_ failed, ret %d",
+            ret);
+    };
 }
 
 // 向芯片RTSQ VA中写入 SQE，并触发芯片执行
@@ -212,6 +216,22 @@ void RtsqA5::LaunchTask()
     HCCL_INFO("RtsqA5::%s: END, pendingSqeCnt[%u], sqHead_[%u] sqTail_[%u]", __func__, pendingSqeCnt, sqHead_, sqTail_);
     pendingSqeCnt = 0;
     (void)memset_s(locBuf, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT, 0, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT); // locBuffer清零
+}
+
+// 向芯片RTSQ VA中写入aicpu task cache SQE，并触发芯片执行
+void RtsqA5::LaunchNewTask(uint8_t *sqeArray, uint64_t sqeCount)
+{
+    // sqeArray拷贝到 RTSQ
+    u8 *sqCurrAddr = reinterpret_cast<u8 *>(sqBaseAddr_) + sqTail_ * RTSQ_SQE_SIZE;
+    int ret = memcpy_sp(sqCurrAddr, sqeCount * AC_SQE_SIZE, sqeArray, sqeCount * RTSQ_SQE_SIZE);
+    if (UNLIKELY(ret != 0)) {
+        THROW<InternalException>(StringFormat("RtsqA5::%s sqe memcpy_sp failed, ret = %d", __func__, ret));
+    }
+
+    // 更新tail，触发芯片执行
+    u32 newTail = (sqTail_ + sqeCount) % sqDepth_;
+    ConfigSqTail(newTail);
+    sqTail_ = newTail;
 }
 
 void RtsqA5::TryLaunchTask()
