@@ -57,13 +57,34 @@ static HcclResult SetTpAttrOnHost(RdmaHandle ctxHandle, uint64_t tpHandle, uint3
     return HcclResult::HCCL_SUCCESS;
 }
 
-static HcclResult SetTpAttrByPath(bool useHostCtx, RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
+static HcclResult SetTpAttrByPath(bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
     struct TpAttr &attr, const char *logTag)
 {
-    if (useHostCtx) {
+    if (isSync) {
         return SetTpAttrOnHost(ctxHandle, tpHandle, attrBitmap, attr, logTag);
     }
     return SetTpAttrOnDevice(ctxHandle, tpHandle, attrBitmap, attr, logTag);
+}
+
+static HcclResult CommitMappedSlToTpAttr(bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t mappedSl,
+    const char *logTag)
+{
+    if (tpHandle == 0U || !ctxHandle) {
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+    struct TpAttr tpSlAttr {};
+    tpSlAttr.sl = static_cast<uint8_t>(mappedSl & 0xFU);
+    return SetTpAttrByPath(isSync, ctxHandle, tpHandle, kTpQosAttrBitmapSl, tpSlAttr, logTag);
+}
+
+static HcclResult CommitUboeDscpToTpAttr(bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle, uint8_t dscp)
+{
+    if (tpHandle == 0U || !ctxHandle) {
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+    struct TpAttr tpDscpAttr {};
+    tpDscpAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
+    return SetTpAttrByPath(isSync, ctxHandle, tpHandle, kTpQosAttrBitmapDscp, tpDscpAttr, "CommitUboeDscpToTpAttr");
 }
 
 static uint32_t ResolveSlAvailableCntForPolicy(uint16_t slMask, uint32_t slLevelCount)
@@ -381,9 +402,9 @@ uint32_t TpQosBuildBootstrapAttrBitmap(TpProtocol tpProtocol)
     return bitmap;
 }
 
-RdmaHandle TpQosResolveUbRdmaHandle(const bool isHostSync, const uint32_t devPhyId, const IpAddress &locAddr)
+RdmaHandle TpQosResolveUbRdmaHandle(const bool isSync, const uint32_t devPhyId, const IpAddress &locAddr)
 {
-    if (isHostSync) {
+    if (isSync) {
         IpAddress addr = locAddr;
         return RdmaHandleManager::GetInstance().GetByAddr(devPhyId, LinkProtoType::UB, addr,
             PortDeploymentType::HOST_NET);
@@ -410,7 +431,7 @@ HcclResult TpQosSyncGetTpAttr(RdmaHandle rdmaHandle, const uint64_t tpHandle, co
 }
 
 HcclResult TpQosCommitMappedSlToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, uint32_t mappedSl,
-    const char *logTag, const bool useHostCtx)
+    const char *logTag)
 {
     if (tpHandle == 0U) {
         HCCL_ERROR("[%s][CommitMappedSlToTpAttr] tpHandle is 0", logTag);
@@ -420,25 +441,21 @@ HcclResult TpQosCommitMappedSlToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle,
         HCCL_ERROR("[%s][CommitMappedSlToTpAttr] rdmaHandle is null tpHandle[%llu]", logTag, tpHandle);
         return HcclResult::HCCL_E_INTERNAL;
     }
-    struct TpAttr tpSlAttr {};
-    tpSlAttr.sl = static_cast<uint8_t>(mappedSl & 0xFU);
-    return SetTpAttrByPath(useHostCtx, rdmaHandle, tpHandle, kTpQosAttrBitmapSl, tpSlAttr, logTag);
+    return CommitMappedSlToTpAttr(false, rdmaHandle, tpHandle, mappedSl, logTag);
 }
 
-HcclResult TpQosCommitUboeDscpToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, uint8_t dscp, const char *logTag,
-    const bool useHostCtx)
+HcclResult TpQosCommitUboeDscpToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, uint8_t dscp, const char *logTag)
 {
     if (tpHandle == 0U || !rdmaHandle) {
         return HcclResult::HCCL_E_INTERNAL;
     }
-    struct TpAttr tpDscpAttr {};
-    tpDscpAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
-    return SetTpAttrByPath(useHostCtx, rdmaHandle, tpHandle, kTpQosAttrBitmapDscp, tpDscpAttr, logTag);
+    (void)logTag;
+    return CommitUboeDscpToTpAttr(false, rdmaHandle, tpHandle, dscp);
 }
 
 HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd, const TpQosPolicyInput &policy,
     const struct TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp, uint16_t slMask,
-    uint32_t devPhyId, const char *logTag, const bool useHostCtx)
+    uint32_t devPhyId, const char *logTag, const bool isSync)
 {
     if (isPcieStd) {
         HCCL_INFO("[%s] pcie std mainboard: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu].", logTag,
@@ -446,7 +463,7 @@ HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd,
         return HcclResult::HCCL_SUCCESS;
     }
     if (TpQosProtocolCommitsMappedSl(policy.tpProtocol)) {
-        CHK_RET(TpQosCommitMappedSlToTpAttr(rdmaHandle, tpHandle, mappedSl, logTag, useHostCtx));
+        CHK_RET(CommitMappedSlToTpAttr(isSync, rdmaHandle, tpHandle, mappedSl, logTag));
     }
     if (policy.tpProtocol == TpProtocol::UBOE && tpAttr.dscpConfigMode == 0) {
         const uint8_t dscpBefore = static_cast<uint8_t>(tpAttr.dscp & 0x3FU);
@@ -460,7 +477,7 @@ HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd,
                 tpHandle);
             dscp = kUboeDefaultDscp;
         }
-        CHK_RET(TpQosCommitUboeDscpToTpAttr(rdmaHandle, tpHandle, dscp, logTag, useHostCtx));
+        CHK_RET(CommitUboeDscpToTpAttr(isSync, rdmaHandle, tpHandle, dscp));
         HCCL_INFO("[%s] UBOE dscp updated: tpHandle[%llu] requestQos[%u] dscpLookupQos[%u] dscpBefore[%u] "
                   "dscpAfter[%u].",
             logTag, tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),

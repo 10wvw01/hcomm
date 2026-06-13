@@ -78,23 +78,23 @@ bool TpQosGetDscpByQosFromHccnCfg(uint32_t devPhyId, uint8_t qos, uint8_t &dscpO
 uint32_t TpQosBuildBootstrapAttrBitmap(TpProtocol tpProtocol);
 
 /// Host 同步路径用 HOST_NET ctx；Device 异步路径用 GetByIp
-RdmaHandle TpQosResolveUbRdmaHandle(bool isHostSync, uint32_t devPhyId, const IpAddress &locAddr);
+RdmaHandle TpQosResolveUbRdmaHandle(bool isSync, uint32_t devPhyId, const IpAddress &locAddr);
 
 /// Host 同步 GetTpAttr（RaCtxGetTpAttr）
 HcclResult TpQosSyncGetTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, TpProtocol tpProtocol,
     struct TpAttr &tpAttr, uint32_t &attrBitmap, const char *logTag = "TpQos");
 
 HcclResult TpQosCommitMappedSlToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, uint32_t mappedSl,
-    const char *logTag = "TpQos", bool useHostCtx = false);
+    const char *logTag = "TpQos");
 
 HcclResult TpQosCommitUboeDscpToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, uint8_t dscp,
-    const char *logTag = "TpQos", bool useHostCtx = false);
+    const char *logTag = "TpQos");
 
 /// 将 SL/DSCP 写回 TP（PCIe 标卡跳过；CTP 不写 SL）
-/// useHostCtx=true 时走 RaCtxSetTpAttr（Host HOST_NET）；否则 HrtRaSetTpAttrAsync
+/// isSync=true：Host 走 RaCtxSetTpAttr；false：Device 走 HrtRaSetTpAttrAsync
 HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd, const TpQosPolicyInput &policy,
     const struct TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp, uint16_t slMask,
-    uint32_t devPhyId, const char *logTag = "TpQos", bool useHostCtx = false);
+    uint32_t devPhyId, const char *logTag = "TpQos", bool isSync = false);
 
 } // namespace Hccl
 
