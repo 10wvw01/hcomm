@@ -507,8 +507,7 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
                 break;
         }
         // 刷新streamId, taskId
-        sqeHeaderPtr->rtStreamId = static_cast<uint16_t>(rtsqA5Ptr->GetTaskId());
-        sqeHeaderPtr->taskId = static_cast<uint16_t>(rtsqA5Ptr->GetTaskId() >> 16);
+        rtsqA5Ptr->RefreshSqeHeaderTaskField(sqeHeaderPtr);
         sqeArrayPtr += AC_SQE_SIZE;
     }
 
