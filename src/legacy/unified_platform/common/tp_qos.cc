@@ -18,7 +18,6 @@
 #include "log.h"
 #include "hccp.h"
 #include "hccp_ctx.h"
-#include "hccp_async_ctx.h"
 #include "exception_util.h"
 #include "orion_adapter_hccp.h"
 #include "rdma_handle_manager.h"
@@ -31,26 +30,8 @@ constexpr uint32_t kUboeEightTpPolicyCount = 8U;
 constexpr uint8_t kUboeDefaultDscp = 33U;
 
 // GetTpInfo 写 SL/DSCP 需在返回前完成。
-// Device：HrtRaSetTpAttrAsync 内部 WaitRequestResult，返回时已写完。
+// Device：HrtRaSetTpAttrAsync 内部已 WaitRequestResult，返回时 SetTpAttr 已完成。
 // Host：RaCtxSetTpAttr 同步写回。
-static HcclResult SyncWaitAsyncReq(RequestHandle reqHandle, const char *logTag)
-{
-    if (reqHandle == 0U) {
-        return HcclResult::HCCL_SUCCESS;
-    }
-    while (true) {
-        const ReqHandleResult result = HrtRaGetAsyncReqResult(reqHandle);
-        if (result == ReqHandleResult::NOT_COMPLETED) {
-            continue;
-        }
-        if (result != ReqHandleResult::COMPLETED) {
-            HCCL_ERROR("[%s] async req failed, result[%s].", logTag, result.Describe().c_str());
-            return HcclResult::HCCL_E_INTERNAL;
-        }
-        return HcclResult::HCCL_SUCCESS;
-    }
-}
-
 static HcclResult SetTpAttrOnDevice(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
     struct TpAttr &attr, const char *logTag)
 {
@@ -60,9 +41,8 @@ static HcclResult SetTpAttrOnDevice(RdmaHandle ctxHandle, uint64_t tpHandle, uin
     if (hret != HcclResult::HCCL_SUCCESS) {
         HCCL_ERROR("[%s] HrtRaSetTpAttrAsync failed hcclRet[%d] tpHandle[%llu].", logTag,
             static_cast<int>(hret), tpHandle);
-        return hret;
     }
-    return SyncWaitAsyncReq(reqHandle, logTag);
+    return hret;
 }
 
 static HcclResult SetTpAttrOnHost(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
