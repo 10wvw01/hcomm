@@ -18,6 +18,9 @@
 #include "hcclCommOp.h"
 
 namespace hccl {
+// NOTE: HcclCommDfxLite is designed for AICPU single-threaded environments.
+// channelRemoteRankIdLite_ and its access methods (AddChannelRemoteRankId/GetChannelRemoteRankId)
+// are NOT thread-safe. If used in multi-threaded environments, external synchronization is required.
 class HcclCommDfxLite {
 public:
      // 构造函数（接收CommunicatorImplLite中已经存在的MirrorTaskManager指针）

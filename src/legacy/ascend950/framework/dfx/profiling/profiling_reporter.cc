@@ -100,7 +100,7 @@ void ProfilingReporter::ReportAllTasksLog() const
     auto& curLastPoses = allLastPoses_[deviceLogicId_];
     for (auto it = mirrorTaskMgr_->Begin(); it != mirrorTaskMgr_->End(); ++it) {
         u32 streamId = it->first;
-        Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second;
+        Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.queue;
         if (currQueue == nullptr) {
             continue;
         }
@@ -139,9 +139,11 @@ void ProfilingReporter::ReportAllTasks(bool cachedReq)
     std::lock_guard<std::mutex> lock(mirrorTaskMgr_->GetTaskMutex());
     ReportAllTasksLog();
     auto& curLastPoses = allLastPoses_[deviceLogicId_];
+    std::vector<TaskInfo> taskInfoBatch;
+    taskInfoBatch.reserve(8192);
     for (auto it = mirrorTaskMgr_->Begin(); it != mirrorTaskMgr_->End(); ++it) {
         u32  streamId     = it->first;
-        Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second;
+        Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.queue;
         if (currQueue == nullptr || currQueue->Begin() == nullptr || currQueue->Tail() == nullptr) {
             HCCL_WARNING("[ProfilingReporter][ReportAllTasks] currQueue is nullptr, continue to next task.");
             continue;
@@ -150,11 +152,11 @@ void ProfilingReporter::ReportAllTasks(bool cachedReq)
              HCCL_WARNING("[ProfilingReporter][ReportAllTasks] (*(*(currQueue->Begin())) is nullptr, continue to next task.");
             continue;
         }
-        if (curLastPoses.find(streamId) == curLastPoses.end() && currQueue->Begin() != nullptr) { // 是首个任务
+        if (curLastPoses.find(streamId) == curLastPoses.end() && currQueue->Begin() != nullptr) {
             TaskInfo task = (*(*(*currQueue->Begin())));
             profilingHandler_->ReportHcclTaskApi(task.taskParam_.taskType, task.taskParam_.beginTime,
                                                  task.taskParam_.endTime, task.isMaster_, cachedReq, true);
-            profilingHandler_->ReportHcclTaskDetails(task, cachedReq);
+            taskInfoBatch.emplace_back(std::move(task));
             curLastPoses[streamId] = currQueue->Begin();
         }
         
@@ -165,9 +167,12 @@ void ProfilingReporter::ReportAllTasks(bool cachedReq)
             TaskInfo task = (*(*(*iter)));
             profilingHandler_->ReportHcclTaskApi(task.taskParam_.taskType, task.taskParam_.beginTime,
                                                  task.taskParam_.endTime, task.isMaster_, cachedReq, true);
-            profilingHandler_->ReportHcclTaskDetails(task, cachedReq);
+            taskInfoBatch.emplace_back(std::move(task));
         }
         curLastPoses[streamId] = endPos;
+    }
+    if (!taskInfoBatch.empty()) {
+        profilingHandler_->ReportHcclTaskDetailsBatch(taskInfoBatch, cachedReq);
     }
 }
 
@@ -184,10 +189,10 @@ void ProfilingReporter::UpdateProfStat(void)
         auto& curLastPoses = allLastPoses_[deviceLogicId_];
         for (auto it = mirrorTaskMgr_->Begin(); it != mirrorTaskMgr_->End(); ++it) {
             u32 streamId = it->first;
-            if (it->second == nullptr) {
+            if (it->second.queue == nullptr) {
                 continue;
             }
-            curLastPoses[streamId] = it->second->Tail();
+            curLastPoses[streamId] = it->second.queue->Tail();
         }
     }
 }
