@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "mirror_task_manager.h"
 
 namespace Hccl {
@@ -51,28 +51,72 @@ void MirrorTaskManager::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
         taskInfo->dfxOpInfo_ = currDfxOpInfo_;
     }
 
-    auto queueEmplaceResult = queueMap_.emplace(taskInfo->streamId_, nullptr);
-    auto queueIt = queueEmplaceResult.first;
-    if (queueEmplaceResult.second) {
-        QueueType queueType = GetQueueType();
-        queueIt->second = &(globalMirrorTasks_->CreateQueue(devId_, taskInfo->streamId_, queueType));
+    auto emplaceResult = streamQueues_.emplace(taskInfo->streamId_, MirrorStreamQueueEntry{nullptr, QueueType::Vector_Queue, 0});
+    auto &entry = emplaceResult.first->second;
+    if (emplaceResult.second) {
+        entry.queueType = GetQueueType();
+        entry.queue = &(globalMirrorTasks_->CreateQueue(devId_, taskInfo->streamId_, entry.queueType));
     }
-    auto taskNumIt = queueTaskNum.emplace(taskInfo->streamId_, 0).first;
-    if (UNLIKELY(taskNumIt->second == queueIt->second->Capacity())) {
+    if (UNLIKELY(entry.taskNum == entry.queue->Capacity())) {
         needCallback = true;
-        taskNumIt->second = 0;
+        entry.taskNum = 0;
     }
 
     if (needCallback && fullyCallBack_ != nullptr) {
         lock.unlock();
         fullyCallBack_();
         lock.lock();
-        queueIt = queueMap_.find(taskInfo->streamId_);
-        taskNumIt = queueTaskNum.find(taskInfo->streamId_);
+        auto queueIt = streamQueues_.find(taskInfo->streamId_);
+        entry = queueIt->second;
     }
-    queueIt->second->Append(taskInfo); // Append后，taskInfo被move走，不可访问
-    taskNumIt->second++;
+    entry.queue->Append(taskInfo);
+    entry.taskNum++;
     return;
+}
+
+HcclResult MirrorTaskManager::AddTaskInfo(u32 streamId, u32 taskId, u32 remoteRankId,
+                                            const TaskParam &taskParam,
+                                            std::shared_ptr<DfxOpInfo> dfxOpInfo, bool isMaster)
+{
+    bool needCallback = false;
+    std::unique_lock<std::mutex> lock(profMutex);
+    if (dfxOpInfo == nullptr) {
+        dfxOpInfo = currDfxOpInfo_;
+    }
+
+    auto emplaceResult = streamQueues_.emplace(streamId, MirrorStreamQueueEntry{nullptr, QueueType::Vector_Queue, 0});
+    auto &entry = emplaceResult.first->second;
+    if (emplaceResult.second) {
+        entry.queueType = GetQueueType();
+        entry.queue = &(globalMirrorTasks_->CreateQueue(devId_, streamId, entry.queueType));
+    }
+    if (UNLIKELY(entry.taskNum == entry.queue->Capacity())) {
+        needCallback = true;
+        entry.taskNum = 0;
+    }
+
+    if (needCallback && fullyCallBack_ != nullptr) {
+        lock.unlock();
+        fullyCallBack_();
+        lock.lock();
+        auto queueIt = streamQueues_.find(streamId);
+        entry = queueIt->second;
+    }
+
+    auto& slot = entry.queue->GetAndUpdate();
+    if (UNLIKELY(slot == nullptr)) {
+        HCCL_ERROR("[MirrorTaskManager::AddTaskInfo] GetAndUpdate return nullptr, streamId[%u], taskId[%u]", streamId, taskId);
+        return HCCL_E_PTR;
+    } else {
+        slot->streamId_ = streamId;
+        slot->taskId_ = taskId;
+        slot->taskParam_ = taskParam;
+        slot->dfxOpInfo_ = dfxOpInfo;
+        slot->remoteRank_ = remoteRankId;
+        slot->isMaster_ = isMaster;
+    }
+    entry.taskNum++;
+    return HCCL_SUCCESS;
 }
 
 bool MirrorTaskManager::IsStaticGraphMode(const CollOperator &collOperator) const
@@ -100,20 +144,21 @@ std::shared_ptr<DfxOpInfo> MirrorTaskManager::GetCurrDfxOpInfo() const
 
 TaskInfoQueue *MirrorTaskManager::GetQueue(u32 streamId) const
 {
-    if (queueMap_.find(streamId) == queueMap_.end()) {
+    auto it = streamQueues_.find(streamId);
+    if (it == streamQueues_.end()) {
         THROW<InternalException>(StringFormat("MirrorTaskManager::GetQueue streamId(sqId)[%u] out of range", streamId));
     }
-    return queueMap_.find(streamId)->second;
+    return it->second.queue;
 }
 
-std::unordered_map<u32, TaskInfoQueue *>::iterator MirrorTaskManager::Begin()
+std::unordered_map<u32, MirrorStreamQueueEntry>::iterator MirrorTaskManager::Begin()
 {
-    return queueMap_.begin();
+    return streamQueues_.begin();
 }
 
-std::unordered_map<u32, TaskInfoQueue *>::iterator MirrorTaskManager::End()
+std::unordered_map<u32, MirrorStreamQueueEntry>::iterator MirrorTaskManager::End()
 {
-    return queueMap_.end();
+    return streamQueues_.end();
 }
 
 MirrorTaskManager::~MirrorTaskManager()
