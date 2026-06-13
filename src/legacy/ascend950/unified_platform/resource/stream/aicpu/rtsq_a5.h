@@ -103,6 +103,8 @@ public:
         return HCCL_SUCCESS;
     }
 
+    void RefreshSqeHeaderTaskField(Rt91095StarsSqeHeader *sqeHeaderPtr);
+
     void LaunchNewTask(uint8_t *sqeArray, uint32_t sqeCount);
 private:
     u32 pendingSqeCnt{0};
@@ -133,7 +135,7 @@ private:
     void CheckLaunchTaskStatus(const std::chrono::steady_clock::time_point &startTime,
         const std::chrono::steady_clock::time_point &curTime);
 
-    void PreLaunchSqeForCache(bool &neeCacheTask);
+    void PreLaunchSqeForCache(bool &needCacheTask);
 
     void PostLaunchSqeForCache();
 };
