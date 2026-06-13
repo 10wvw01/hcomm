@@ -67,7 +67,7 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel/device
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/hcom/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/hcom/gradient_segment
@@ -107,9 +107,9 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/typical
 
     # hccp (moved to base_comm/resources)
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/network
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/private/network
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc/network
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc/private/network
 
     # hccl/algorithm 目录下头文件 (legacy/ascend910)
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/pub_inc
@@ -261,39 +261,43 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/device
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/engine_ctxs
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mems
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs/endpoint_pair/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine/engine_ctxs
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mem
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
     ${HCCL_CODE_ROOT}/src/base_comm/common/
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/dfx    
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/reged_mems/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/server_socket/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/sockets/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/host/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/ccu
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aicpu/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/net_dev
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aicpu/device
-    ${HCCL_CODE_ROOT}/src/base_comm/primitives
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/dfx
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_mem/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/server_socket/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/threads
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/net_dev
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device
     ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/api_c_adpt/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/ns_recovery
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/ns_recovery/aicpu
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/ns_recovery
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/ns_recovery/aicpu
 
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/interface/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling/aicpu
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling/host
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/aicpu
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/host
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/aicpu
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/profiling/host
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException/aicpu
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException/host
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/framework
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/dfx/task_exception
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/dfx/
@@ -317,31 +321,32 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_context/
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/pub_inc/ccu/
 
-
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/southbound_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/southbound_adpt/
     ${HCCL_CODE_ROOT}/src/base_comm/common/
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
 
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/pub_inc/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_transport/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/ccu/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aiv/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_kernel/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_instance/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_microcode
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/interface
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/context
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/common
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/control
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/loop
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/translator
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/arithmetic/
+
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/pub_inc/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_transport/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/ccu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aiv/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_kernel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_instance/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_microcode
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/interface
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/context
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/common
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/control
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/loop
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/translator
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/arithmetic/
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/common/loggers/
+
 )
 
 add_subdirectory(stub)
