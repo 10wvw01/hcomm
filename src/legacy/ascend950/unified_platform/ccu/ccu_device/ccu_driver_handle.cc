@@ -25,9 +25,9 @@ CcuDriverHandle::CcuDriverHandle(s32 deviceLogicId) : devLogicId(deviceLogicId)
 
 CcuDriverHandle::~CcuDriverHandle()
 {
-    HCCL_RUN_INFO("Start destorying CCU, deviceLogicId: %d", devLogicId);
+    HCCL_RUN_INFO("Start destroying CCU, deviceLogicId: %d", devLogicId);
 
-    HCCL_INFO("Start destorying CCU, deviceLogicId: %d", devLogicId);
+    HCCL_INFO("Start destroying CCU, deviceLogicId: %d", devLogicId);
 
     DECTOR_TRY_CATCH("CcuDriverHandle", {
         // 清理ccu平台层持有的资源与缓存信息
