@@ -29,8 +29,7 @@ namespace {
 constexpr uint32_t kUboeEightTpPolicyCount = 8U;
 constexpr uint8_t kUboeDefaultDscp = 33U;
 
-// GetTpInfo 写 SL/DSCP 需在返回前完成。
-// Device：HrtRaSetTpAttrAsync 内部已 WaitRequestResult，返回时 SetTpAttr 已完成。
+// Device：HrtRaSetTpAttrAsync 在 adapter 内拷贝 attr 并 WaitRequestResult。
 // Host：RaCtxSetTpAttr 同步写回。
 static HcclResult SetTpAttrOnDevice(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
     struct TpAttr &attr, const char *logTag)
