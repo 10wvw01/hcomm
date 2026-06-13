@@ -449,7 +449,7 @@ extern HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isCacheMis
  * @param[in] count 内存信息数组长度
  * @return int32_t 执行结果状态码
  */
-extern HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t* sizes, uint32_t count);
+extern HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t* sizes, uint32_t count, uint64_t debugConfig);
 
 /**
  * @brief 清理aicpu task cache中指定tag对应的cache entry
