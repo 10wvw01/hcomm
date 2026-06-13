@@ -147,6 +147,8 @@ public:
     bool GetHcclNodeState() const;
     bool GetHcclL0State() const;
     bool GetHcclL1State() const;
+    inline void SetIsOpbase(bool val) { isOpbase_ = val; }
+    inline bool GetIsOpbase() const { return isOpbase_; }
     int32_t CommandHandle(uint32_t rtType, void *data, uint32_t len) const; 
     void Init();
     void ReportHcclMC2CommInfo(const Stream &kfcStream, Stream &stream, const std::vector<Stream *> &aicpuStreams,
@@ -162,7 +164,7 @@ private:
                             uint32_t threadId) const;
 
     void ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opInfo, uint32_t threadId, bool cachedReq);
-    void ReportAdditionInfo(uint32_t type, uint64_t timeStamp, void* data, uint32_t len) const;
+    void ReportAdditionInfo(const MsprofAdditionalInfo& reporterData) const;
 
     void StartSubscribe(uint64_t profconfig);
     void StartTaskApiSubscribe();
@@ -198,6 +200,7 @@ private:
     void DumpCcuGroupInfo(const MsprofCcuGroupInfo& ccuGroupInfo) const;
     uint64_t GetProfHashId(const char *name, uint32_t len) const;
     void ReportMc2AdditionInfo(uint64_t timeStamp, const void* data, int len);
+    void SetCachedCclTag();
 
 private:
     static ProfilingHandler instance_;
@@ -206,12 +209,15 @@ private:
     bool                    enableHcclNode_{false};
     bool                    enableHcclL0_{false};
     bool                    enableHcclL1_{false};
+    bool                    isOpbase_{false};
 
     std::vector<TaskInfo>           cacheTaskInfos_{};
     std::queue<MsprofApi>           cachedTaskApiInfo_{};
     std::queue<MsprofCompactInfo>   cacheHcclOpInfo_{};
     std::queue<MsprofAdditionalInfo>  cacheHcclAdditionInfo_{};
     std::map<std::string, uint64_t> str2HashId_{};
+    std::map<uint32_t, uint64_t> cachedOldCclTag_{};
+    std::map<uint32_t, uint64_t> cachedNewCclTag_{};
     std::mutex cacheTaskInfosMutex_;
     std::mutex cachedTaskApiInfoMutex_;
     std::mutex cacheHcclOpInfoMutex_;
