@@ -294,9 +294,7 @@ void AivUrmaChannel::PutSocketIfNeeded()
         socket_ = nullptr;
         return;
     }
-    if (channelDesc_.socket == nullptr && socket_ != nullptr) {
-        (void)SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
-    }
+    (void)SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
     socket_ = nullptr;
 }
 
