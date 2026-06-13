@@ -65,6 +65,9 @@ private:
     CommEngine engine_{COMM_ENGINE_RESERVED};
     HcommChannelDesc channelDesc_;
     std::vector<std::shared_ptr<Hccl::Buffer>> bufs_{};
+    // 直接复用 HcommMemReg 已注册的 LocalRmaBuffer（持有正确的 reqReg/token/key），
+    // 避免对同一块内存做第二次 HrtRaUbLocalMemReg 导致建链握手描述不一致。
+    std::vector<Hccl::LocalRmaBuffer *> registeredBufs_{};
 
     // --------------------- 具体成员 ---------------------
     Hccl::Socket *socket_{nullptr};
