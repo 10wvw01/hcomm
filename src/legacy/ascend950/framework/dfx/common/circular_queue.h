@@ -119,17 +119,27 @@ public:
         HCCL_INFO("[CircularQueue]Destroy");
     }
 
-    void Append(const T &value) override
+    void Append(T &value) override
     {
         if (IsFull()) {
             head_ = (head_ + 1) % capacity_;
             size_--;
         }
-        elems_[tail_] = value;
+        elems_[tail_] = std::move(value);
         tail_         = (tail_ + 1) % capacity_;
         size_++;
-        HCCL_INFO("[CircularQueue][Append] head_[%u] tail_[%u] size_[%u] capacity_[%u]", head_, tail_, size_,
-                   capacity_);
+    }
+
+    T& GetAndUpdate() override
+    {
+        if (IsFull()) {
+            head_ = (head_ + 1) % capacity_;
+            size_--;
+        }
+        auto curTail = tail_;
+        tail_ = (tail_ + 1) % capacity_;
+        size_++;
+        return elems_[curTail];
     }
 
     void PopFront() override
@@ -139,8 +149,6 @@ public:
         }
         head_ = (head_ + 1) % capacity_;
         size_--;
-        HCCL_INFO("[CircularQueue][PopFront] head_[%u] tail_[%u] size_[%u] capacity_[%u]", head_, tail_, size_,
-                   capacity_);
     }
 
     void Traverse(std::function<void(const T &)> action) override

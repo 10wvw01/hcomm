@@ -1554,6 +1554,11 @@ std::string TaskInfo::GetConciseBaseInfo() const
     return "";
 }
 
+u32 TaskInfo::GetRemoteRankId() const
+{
+    return 0;
+}
+
 GlobalMirrorTasks GlobalMirrorTasks::ins_;
 
 GlobalMirrorTasks::GlobalMirrorTasks()
@@ -1577,13 +1582,13 @@ u32 GlobalMirrorTasks::DevSize() const
 
 TaskInfoQueue &GlobalMirrorTasks::CreateQueue(u32 devId, u32 streamId, QueueType type)
 {
-    static CircularQueue<std::shared_ptr<TaskInfo>> queue(MAX_CIRCULAR_QUEUE_LENGTH);
+    static CircularQueue<std::unique_ptr<TaskInfo>> queue(MAX_CIRCULAR_QUEUE_LENGTH);
     return queue;
 }
 
 TaskInfoQueue *GlobalMirrorTasks::GetQueue(u32 devId, u32 streamId) const
 {
-    static CircularQueue<std::shared_ptr<TaskInfo>> queue(MAX_CIRCULAR_QUEUE_LENGTH);
+    static CircularQueue<std::unique_ptr<TaskInfo>> queue(MAX_CIRCULAR_QUEUE_LENGTH);
     return &queue;
 }
 
@@ -1603,13 +1608,13 @@ TaskInfoQueueMap::iterator GlobalMirrorTasks::End(u32 devId)
     return map.end();
 }
 
-std::shared_ptr<TaskInfo> GlobalMirrorTasks::GetTaskInfo(u32 devId, u32 streamId, u32 taskId) const
+TaskInfo* GlobalMirrorTasks::GetTaskInfo(u32 devId, u32 streamId, u32 taskId) const
 {
     return nullptr;
 }
 
 HcclResult GlobalMirrorTasks::FindTaskInfo(
-    u32 devId, u32 streamId, u32 taskId, std::shared_ptr<TaskInfo> &curTask) const
+    u32 devId, u32 streamId, u32 taskId, TaskInfo*& curTask) const
 {
     return HCCL_E_NOT_FOUND;
 }
@@ -1629,7 +1634,7 @@ void MirrorTaskManager::RegFullyCallBack(std::function<void()> callBack)
 {
 }
 
-void MirrorTaskManager::AddTaskInfo(std::shared_ptr<TaskInfo> taskInfo)
+void MirrorTaskManager::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
 {
 }
 
@@ -1644,7 +1649,7 @@ void MirrorTaskManager::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo)
 
 std::shared_ptr<DfxOpInfo> MirrorTaskManager::GetCurrDfxOpInfo() const
 {
-    return nullptr;
+    return std::make_shared<DfxOpInfo>();
 }
 
 TaskInfoQueue *MirrorTaskManager::GetQueue(u32 streamId) const
@@ -1679,17 +1684,27 @@ void MirrorTaskManagerLite::RegFullyCallBack(std::function<void()> callBack)
 {
 }
 
-void MirrorTaskManagerLite::AddTaskInfo(std::shared_ptr<TaskInfo> taskInfo)
+void MirrorTaskManagerLite::RegGetRemoteRankCallBack(std::function<u32(u64)> callBack)
 {
 }
 
-bool MirrorTaskManagerLite::IsStaticGraphMode(const CollOperator &collOperator) const
+HcclResult MirrorTaskManagerLite::AddTaskInfo(u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u64 handle)
 {
-    return false;
+    return HCCL_SUCCESS;
 }
 
-void MirrorTaskManagerLite::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo)
+void MirrorTaskManagerLite::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
 {
+}
+
+HcclResult MirrorTaskManagerLite::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo)
+{
+    return HCCL_SUCCESS;
+}
+
+TaskInfo* MirrorTaskManagerLite::GetTaskInfo(u32 streamId, u32 taskId) const
+{
+    return nullptr;
 }
 
 std::shared_ptr<DfxOpInfo> MirrorTaskManagerLite::GetCurrDfxOpInfo() const
@@ -1823,7 +1838,7 @@ void ProfilingHandler::ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opI
     (void)cachedReq;
 }
 
-void ProfilingHandler::ReportAdditionInfo(uint32_t type, uint64_t timeStamp, void *data, uint32_t len) const
+void ProfilingHandler::ReportAdditionInfo(const MsprofAdditionalInfo& reporterData) const
 {
 }
 
@@ -1940,7 +1955,7 @@ ProfilingHandlerLite &ProfilingHandlerLite::GetInstance()
     return instance;
 }
 
-void ProfilingHandlerLite::Init() const
+void ProfilingHandlerLite::Init()
 {
 }
 
@@ -1965,7 +1980,7 @@ void ProfilingHandlerLite::ReportMainStreamTask(const FlagTaskInfo &flagTaskInfo
 {
 }
 
-void ProfilingHandlerLite::ReportAdditionInfo(uint32_t type, uint64_t timeStamp, const void *data, int len) const
+void ProfilingHandlerLite::ReportAdditionInfo(const MsprofAdditionalInfo& reporterData) const
 {
 }
 
@@ -2001,6 +2016,10 @@ uint64_t ProfilingHandlerLite::GetProfHashId(const char *name, uint32_t len) con
     return 0;
 }
 
+void ProfilingHandlerLite::SetCachedGroupName(const DfxOpInfo &opInfo)
+{
+}
+
 ProfilingReporter::ProfilingReporter(MirrorTaskManager *mirrorTaskMgr, ProfilingHandler *profilingHandler)
     : mirrorTaskMgr_(mirrorTaskMgr),
       profilingHandler_(profilingHandler)
@@ -2011,7 +2030,11 @@ ProfilingReporter::~ProfilingReporter()
 {
 }
 
-void ProfilingReporter::Init() const
+void ProfilingReporter::Init()
+{
+}
+
+void ProfilingReporter::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo)
 {
 }
 
@@ -2056,8 +2079,9 @@ ProfilingReporterLite::~ProfilingReporterLite()
 {
 }
 
-void ProfilingReporterLite::Init() const
+HcclResult ProfilingReporterLite::Init() const
 {
+    return HCCL_SUCCESS;
 }
 
 void ProfilingReporterLite::ReportAllTasks()
@@ -2278,11 +2302,6 @@ string RdmaLocalNotify::Describe() const
 }
 
 std::unique_ptr<Serializable> RdmaLocalNotify::GetExchangeDto()
-{
-    return nullptr;
-}
-
-std::shared_ptr<TaskInfo>  MirrorTaskManagerLite::GetTaskInfo(u32 streamId, u32 taskId) const
 {
     return nullptr;
 }

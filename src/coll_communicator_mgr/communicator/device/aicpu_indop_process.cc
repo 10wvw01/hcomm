@@ -304,15 +304,12 @@ HcclResult AicpuIndopProcess::AicpuDfxOpInfoInit(HcclDfxOpInfo *aicpuDfxInfo, co
     // 注册
     HcclCommDfxLite* hcclCommDfxLite = collComm->GetHcclCommDfxLite();
     CHK_PTR_NULL(hcclCommDfxLite);
-    Hccl::MirrorTaskManagerLite* mirrorTaskMgrLite = hcclCommDfxLite->GetMirrorTaskManagerLite();
-    CHK_PTR_NULL(mirrorTaskMgrLite);
-    mirrorTaskMgrLite->SetCurrDfxOpInfo(dfxOpInfoOnce);
+    CHK_RET(hcclCommDfxLite->SetCurrDfxOpInfo(dfxOpInfoOnce));
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuIndopProcess::ProfilingReportDeviceOp(const std::string &group)
+HcclResult AicpuIndopProcess::ProfilingReportDeviceOp()
 {
-    HCCL_INFO("ProfilingReportDeviceOp group:%s", group.c_str());
     // 获取device侧的通信域
     CHK_PTR_NULL(g_hcclComm);
     CollCommAicpu* collCommAicpu = g_hcclComm->GetCollCommAicpu();
@@ -327,22 +324,10 @@ HcclResult AicpuIndopProcess::ProfilingReportDeviceOp(const std::string &group)
         HCCL_WARNING("[%s] no op info registered in comm[%s], skip ProfilingReportDeviceOp.", __func__, group.c_str());
         return HCCL_SUCCESS;
     }
-    CHK_RET(AicpuIndopProcess::ReportAllTasks(group));
-    EXCEPTION_CATCH(Hccl::ProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*currDfxOpInfo),
-        return HCCL_E_INTERNAL);
-    return HCCL_SUCCESS;
-}
-
-HcclResult AicpuIndopProcess::ReportAllTasks(const std::string &group)
-{
-    CHK_PTR_NULL(g_hcclComm);
-    CollCommAicpu* collCommAicpu = g_hcclComm->GetCollCommAicpu();
-    CHK_PTR_NULL(collCommAicpu);
-    // 注册
-    HcclCommDfxLite* hcclCommDfxLite = collCommAicpu->GetHcclCommDfxLite();
-    CHK_PTR_NULL(hcclCommDfxLite);
 
     CHK_RET(hcclCommDfxLite->ReportAllTasks());
+    EXCEPTION_CATCH(Hccl::ProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*currDfxOpInfo),
+        return HCCL_E_INTERNAL);
     return HCCL_SUCCESS;
 }
 
