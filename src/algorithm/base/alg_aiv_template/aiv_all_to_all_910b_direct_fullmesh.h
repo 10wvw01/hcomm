@@ -42,7 +42,7 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
     
     for(uint32_t i = 0; i < rankPerSever; i++) {
         // 发数据和通知对端数据到达
-        uint32_t targetRank = blockIdx_ + i * serverNum;
+        uint32_t targetRank = (rank_ + blockIdx_ + i * serverNum) % rankSize_;
         uint64_t srcOffset = targetRank * len; // 要发送的数据偏移是srcOffset;
         uint64_t dstOffset = rank_ * len; //第rank号卡会发数据到对应的CCL的dstOffset位置上;
         if(targetRank == rank_) {
@@ -74,7 +74,7 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
     __gm__ T *cclGMOutSelf = (__gm__ T *)(GM_OUT_RDMA[rank_] + ubDataBaseOffset);
     for(uint32_t i = 0; i < rankPerSever; i++) {
         // 等待数据到达
-        uint32_t sourceRank = blockIdx_ % serverNum + i * serverNum; // 从哪个卡收数据
+        uint32_t sourceRank = (rank_ + rankSize_ - blockIdx_ % serverNum + i * serverNum) % rankSize_; // 从哪个卡收数据
         if(sourceRank == rank_) {
             continue;
         }
@@ -82,28 +82,29 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
         __gm__ int32_t *ctrlFlagGM = (__gm__ int32_t *)(GM_OUT_RDMA[rank_] + pingpongOffset + flagOffsetBase + srcFlagOffset);
         WaitSignalGEValue(ctrlFlagGM, localCheckTensor, tag);
         PipeBarrier<PIPE_ALL>();
+        uint64_t dataOffset = sourceRank * len;
+        CpGM2GM(outputGM + dataOffset, cclGMOutSelf + dataOffset, len); // 将数据从cclout搬到自己的output
+        PipeBarrier<PIPE_ALL>();
     }
 
     for (uint32_t i = 0; i < rankPerSever; i++) {
         // 接收方同时发送方：已收到数据
-        uint32_t sourceRank = blockIdx_ % serverNum + i * serverNum; // 从哪个卡收数据
+        uint32_t sourceRank = (rank_ + rankSize_ - blockIdx_ % serverNum + i * serverNum) % rankSize_; // 从哪个卡收数据
         if(sourceRank == rank_) {
             continue;
         }
         // 置flag，告知对端数据已接收
-        uint64_t dataOffset = sourceRank * len;
         uint64_t localFlagOffset = 2 * sourceRank * FLAG_SIZE;
         __gm__ int32_t *ctrlPostFlagGM = (__gm__ int32_t *)(GM_OUT_RDMA[rank_] + pingpongOffset + flagOffsetBase + ranksizeOffset + localFlagOffset + FLAG_SIZE); // flag标志位
         SetSignalValue(ctrlPostFlagGM, localSetTensor, tag);
         PipeBarrier<PIPE_ALL>();
         AIVRDMAPostSend((GM_ADDR)((uint64_t)ctrlPostFlagGM), (GM_ADDR)((uint64_t)(GM_OUT_RDMA[sourceRank] + pingpongOffset + flagOffsetBase + ranksizeOffset + flagOffset)),
             sourceRank, UB_FLAG_PAD_COUNT, (__gm__ HcclRMAInfo*)rmaInfo, true, true);
-        CpGM2GM(outputGM + dataOffset, cclGMOutSelf + dataOffset, len); // 将数据从cclout搬到自己的output
     }
 
     for (uint32_t i = 0; i < rankPerSever; i++) {
         // 发送方等待接收方的通知，确保数据发完才结束
-        uint32_t targetRank = blockIdx_ + i * serverNum;
+        uint32_t targetRank = (rank_ + blockIdx_ + i * serverNum) % rankSize_;
         if(targetRank == rank_) {
             continue;
         }
