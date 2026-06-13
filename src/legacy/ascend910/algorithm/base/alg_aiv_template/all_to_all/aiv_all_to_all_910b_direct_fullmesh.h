@@ -74,7 +74,7 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
     __gm__ T *cclGMOutSelf = (__gm__ T *)(GM_OUT_RDMA[rank_] + ubDataBaseOffset);
     for(uint32_t i = 0; i < rankPerSever; i++) {
         // 等待数据到达
-        uint32_t sourceRank = (rank_ + rankSize_ - blockIdx_ % serverNum + i * serverNum) % rankSize_; // 从哪个卡收数据
+        uint32_t sourceRank = (rank_ + rankSize_ - (blockIdx_ % serverNum + i * serverNum)) % rankSize_; // 从哪个卡收数据
         if(sourceRank == rank_) {
             continue;
         }
