@@ -137,6 +137,7 @@ HcclResult SocketProcess::GetStatus(SocketHandle socketHandle, SocketStates &soc
 {
     Hccl::Socket *socket = static_cast<Hccl::Socket *>(socketHandle);
     HCCL_INFO("TEST [SocketProcess::%s] GetStatus socket[%p] start.", __func__, static_cast<void *>(socket));
+    unique_lock<std::mutex> lock(mutex_);
     if (socket == nullptr || socket2TagMap_.find(socket) == socket2TagMap_.end()) {
         HCCL_ERROR("[SocketProcess][%s] socket is nullptr or not found, please check", __func__);
         return HCCL_E_PARA;
