@@ -244,7 +244,10 @@ HcclResult HcclSocket::DelWhiteList(std::vector<SocketWlistInfo> &wlistInfoVec)
 HcclResult HcclSocket::Connect()
 {
     if (status_ != HcclSocketStatus::SOCKET_INIT) {
-        HCCL_ERROR("[Connect]socket status[%d] is not SOCKET_INIT, can not connect", status_);
+        HCCL_ERROR("[Connect]socket status[%d] is not SOCKET_INIT, can not connect. "
+            "localIp[%s] remoteIp[%s] tag[%s] role[%d] port[%u]",
+            static_cast<int>(status_), localIp_.GetReadableAddress(), remoteIp_.GetReadableAddress(),
+            tag_.c_str(), static_cast<int>(localRole_), remotePort_);
         return HCCL_E_TCP_CONNECT;
     }
 
@@ -353,6 +356,7 @@ HcclSocketStatus HcclSocket::ConvertRaSocketStatus(int raStatus)
             status = HcclSocketStatus::SOCKET_CONNECTING;
             break;
         default:
+            HCCL_ERROR("[ConvertRaSocketStatus] unexpected raStatus[%d], map to SOCKET_ERROR", raStatus);
             status = HcclSocketStatus::SOCKET_ERROR;
             break;
     }
@@ -387,16 +391,19 @@ HcclSocketStatus HcclSocket::GetStatus()
     if ((connectedNum == 0 && sockRet == 0) || (sockRet == SOCK_EAGAIN)) {
         return HcclSocketStatus::SOCKET_CONNECTING;
     } else if (sockRet != 0) {
-        HCCL_ERROR("[Get][Status]get rasocket error. role[%u] sockRet[%d] ", localRole_, sockRet);
+        HCCL_ERROR("[Get][Status]get rasocket error. role[%u] sockRet[%d] localIp[%s] remoteIp[%s] tag[%s] port[%u]",
+            localRole_, sockRet, localIp_.GetReadableAddress(), remoteIp_.GetReadableAddress(),
+            tag_.c_str(), remotePort_);
         return HcclSocketStatus::SOCKET_ERROR;
     } else {
         if (connectedNum == 1) {
             status_ = ConvertRaSocketStatus(socketInfo.status);
             fdHandle_ = socketInfo.fdHandle;
-            HCCL_INFO("[Get][Status]status_[%u] ", status_);
+            HCCL_INFO("[Get][Status]status_[%u] raStatus[%d] tag[%s]", status_, socketInfo.status, tag_.c_str());
             return status_;
         } else {
-            HCCL_ERROR("[Get][Status]total Sockets[%u], more than needed num[1]!", connectedNum);
+            HCCL_ERROR("[Get][Status]total Sockets[%u], more than needed num[1]! role[%u] remoteIp[%s] tag[%s]",
+                connectedNum, localRole_, remoteIp_.GetReadableAddress(), tag_.c_str());
             return HcclSocketStatus::SOCKET_ERROR;
         }
     }
@@ -451,7 +458,9 @@ HcclResult HcclSocket::Accept(const std::string &tag, std::shared_ptr<HcclSocket
         } else if (status == HcclSocketStatus::SOCKET_TIMEOUT) {
             return HCCL_E_TIMEOUT;
         } else {
-            HCCL_ERROR("[Accept]get socket fail");
+            HCCL_ERROR("[Accept]get socket fail. status[%d] localIp[%s] remoteIp[%s] tag[%s] socketHandle[%p]",
+                static_cast<int>(status), socket->GetLocalIp().GetReadableAddress(),
+                socket->GetRemoteIp().GetReadableAddress(), tag.c_str(), nicSocketHandle_);
             return HCCL_E_TCP_CONNECT;
         }
     }
