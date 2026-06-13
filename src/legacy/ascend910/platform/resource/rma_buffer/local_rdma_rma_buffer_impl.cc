@@ -15,8 +15,30 @@
 #include "hccl_network.h"
 #include "network_manager_pub.h"
 #include "mem_mapping_manager.h"
+#include <stdexcept>
 
 namespace hccl {
+namespace {
+void *GetAliasDevAddr(void *addr, u64 size, const LocalRdmaRmaBufferImpl &parent)
+{
+    const uintptr_t childAddr = reinterpret_cast<uintptr_t>(addr);
+    const uintptr_t parentAddr = reinterpret_cast<uintptr_t>(parent.GetAddr());
+    void *parentDevAddrPtr = parent.GetDevAddr();
+    if (parentDevAddrPtr == nullptr && parent.GetMemType() == RmaMemType::DEVICE) {
+        parentDevAddrPtr = parent.GetAddr();
+    }
+    const uintptr_t parentDevAddr = reinterpret_cast<uintptr_t>(parentDevAddrPtr);
+    const u64 parentSize = parent.GetSize();
+    if (addr == nullptr || size == 0 || parent.GetAddr() == nullptr || parentDevAddrPtr == nullptr ||
+        childAddr < parentAddr || size > parentSize || childAddr - parentAddr > parentSize - size) {
+        HCCL_ERROR("[LocalRdmaRmaBufferImpl] alias buffer addr[%p], size[%llu] is outside parent addr[%p], "
+            "size[%llu], devAddr[%p].", addr, size, parent.GetAddr(), parentSize, parentDevAddrPtr);
+        throw std::invalid_argument("invalid LocalRdmaRmaBuffer alias range");
+    }
+    return reinterpret_cast<void *>(parentDevAddr + (childAddr - parentAddr));
+}
+}
+
 LocalRdmaRmaBufferImpl::LocalRdmaRmaBufferImpl(
     const HcclNetDevCtx netDevCtx, void* addr, u64 size, const RmaMemType memType)
     : RmaBuffer(netDevCtx, addr, size, memType, RmaType::RDMA_RMA)
@@ -30,7 +52,13 @@ LocalRdmaRmaBufferImpl::LocalRdmaRmaBufferImpl(const HcclNetDevCtx netDevCtx, vo
       mrHandle(parent.mrHandle), lkey(parent.lkey), devAddrID(parent.devAddrID),
       initialized_(true)
 {
-    HCCL_INFO("[LocalRdmaRmaBufferImpl] alias constructor, lkey[%u] mrHandle[%p]", lkey, mrHandle);
+    if (memType != parent.GetMemType()) {
+        HCCL_ERROR("[LocalRdmaRmaBufferImpl] alias memType does not match parent memType.");
+        throw std::invalid_argument("LocalRdmaRmaBuffer alias memType mismatch");
+    }
+    devAddr = GetAliasDevAddr(addr, size, parent);
+    HCCL_INFO("[LocalRdmaRmaBufferImpl] alias constructor, addr[%p], size[%llu], devAddr[%p]",
+        this->addr, this->size, this->devAddr);
 }
 
 LocalRdmaRmaBufferImpl::~LocalRdmaRmaBufferImpl()
@@ -159,6 +187,15 @@ std::string &LocalRdmaRmaBufferImpl::Serialize()
 
 HcclResult LocalRdmaRmaBufferImpl::Destroy()
 {
+    if (isAlias_) {
+        addr = nullptr;
+        size = 0;
+        mrHandle = nullptr;
+        devAddr = nullptr;
+        devAddrID = std::string();
+        initialized_ = false;
+        return HCCL_SUCCESS;
+    }
     if (addr != nullptr && initialized_) {
         // 内存解注册
         HcclResult ret = HCCL_SUCCESS;
