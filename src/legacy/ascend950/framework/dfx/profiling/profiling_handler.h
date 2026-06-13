@@ -9,7 +9,7 @@
  */
 #ifndef HCCL_PROFILING_HANDLER_H
 #define HCCL_PROFILING_HANDLER_H
-#include <map>
+#include <unordered_map>
 #include <queue>
 #include <mutex>
 #include "hccl/hccl_types.h"
@@ -142,6 +142,7 @@ public:
                                  bool ignoreLevel = false); 
 
     void ReportHcclTaskDetails(const TaskInfo &taskInfo, bool cachedReq);
+    void ReportHcclTaskDetailsBatch(const std::vector<TaskInfo> &taskInfo, bool cachedReq);
 
     bool GetHostApiState() const;
     bool GetHcclNodeState() const;
@@ -186,17 +187,17 @@ private:
     void ReportStoragedAdditionInfo();
 
     void GetHCCLReportData(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const;
-    void GetProfCommonInfo(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const;
-    void GetProfTaskSpecificInfo(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const;
-    void GetDpuProfInfo(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const;
-    void CallAdditionInfo(HCCLReportData &hcclReportData, void *data, u32 len, ProfTaskType taskType) const;
+    void FillProfCommonInfo(const TaskInfo &taskInfo, MsprofAdditionalInfo &reporterData) const;
+    void FillProfTaskSpecificInfo(const TaskInfo &taskInfo, MsprofHcclInfo *profInfo) const;
+    void FillDpuProfInfo(const TaskInfo &taskInfo, MsprofAdditionalInfo &reporterData) const;
+    void CallAdditionInfo(MsprofAdditionalInfo &reporterData) const;
 
     void ReportCcuInfo(const TaskInfo &taskInfo) const;
     void GetCcuTaskInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const;
     void GetCcuWaitSignalInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const;
     void GetCcuGroupInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const;
 
-    void DumpHCCLReportData(const TaskInfo &taskInfo, const HCCLReportData &hcclReportData) const;
+    void DumpHCCLReportData(const TaskInfo &taskInfo, const MsprofAdditionalInfo &reporterData) const;
     void DumpCcuGroupInfo(const MsprofCcuGroupInfo& ccuGroupInfo) const;
     uint64_t GetProfHashId(const char *name, uint32_t len) const;
     void ReportMc2AdditionInfo(uint64_t timeStamp, const void* data, int len);
@@ -215,7 +216,7 @@ private:
     std::queue<MsprofApi>           cachedTaskApiInfo_{};
     std::queue<MsprofCompactInfo>   cacheHcclOpInfo_{};
     std::queue<MsprofAdditionalInfo>  cacheHcclAdditionInfo_{};
-    std::map<std::string, uint64_t> str2HashId_{};
+    std::unordered_map<std::string, uint64_t> str2HashId_{};
     std::map<uint32_t, uint64_t> cachedOldCclTag_{};
     std::map<uint32_t, uint64_t> cachedNewCclTag_{};
     std::mutex cacheTaskInfosMutex_;
