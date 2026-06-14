@@ -38,5 +38,4 @@ std::string RmtRmaBufferLite::Describe() const
     return StringFormat("RmtRmaBufferLite[type=%s, addr=0x%llx, size=0x%x, rkey=%u]",
                         type_.Describe().c_str(), addr_, size_, rkey_);
 }
-
 } // namespace Hccl
