@@ -94,9 +94,9 @@ void CcuErrorHandler::GetCcuErrorMsg(int32_t deviceId, uint16_t missionStatus, c
     uint32_t xnCnt=64*32*2;
     uint64_t xnAddr=ctx->GetXnAddr();
     uint64_t ckeAddr=ctx->GetCkeAddr();
-    uint8_t *xn=static_cast<uint8_t *>(xnAddr);
+    uint8_t *xn=reinterpret_cast<uint8_t *>(xnAddr);
     string tmp;
-    for(int i=0;i<xnCnt;i++){
+    for(uint32_t i=0;i<xnCnt;i++){
         tmp+="xn";
         tmp+=to_string(i);
         tmp+=":";
