@@ -282,7 +282,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_get_status)
     StubSocket stubSocket;
     transport.socket = &stubSocket;
 
-    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus::OK));
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus(SocketStatus::OK)));
 
     int fakeFdStatus = SOCKET_CONNECTED;
     FdHandle fakeFdHandle = (void *)100;
@@ -341,7 +341,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_get_status)
     MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(returnValue(HCCL_SUCCESS));
     
-    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus::OK));
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus(SocketStatus::OK)));
     MOCKER(RaGetOneSocket).stubs()
         .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(fakeParam));
