@@ -271,16 +271,18 @@ TEST_F(UbMemTransportTest, UbMemTransport_get_status)
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
 
-    MOCKER_CPP(&UbMemTransport::SendDataSize).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&UbMemTransport::SendDataSize).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&UbMemTransport::RecvDataProcess).stubs().will(invoke(RecvDataProcessNeedFinishStub));
-    MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(returnValue(HCCL_SUCCESS));
 
     StubSocket stubSocket;
     transport.socket = &stubSocket;
+
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus::OK));
 
     int fakeFdStatus = SOCKET_CONNECTED;
     FdHandle fakeFdHandle = (void *)100;
@@ -331,14 +333,15 @@ TEST_F(UbMemTransportTest, UbMemTransport_get_status)
     transport.socket = &fakeSocket;
     GlobalMockObject::verify();
 
-    MOCKER_CPP(&UbMemTransport::SendDataSize).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&UbMemTransport::SendDataSize).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&UbMemTransport::RecvDataProcess).stubs().will(invoke(RecvDataProcessNoFinishStub));
-    MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(returnValue(HCCL_SUCCESS));
     
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus::OK));
     MOCKER(RaGetOneSocket).stubs()
         .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(fakeParam));
@@ -947,6 +950,9 @@ TEST_F(UbMemTransportTest, HandleSendSizeStatus_WhenResNotReady_StaySendSize)
     RmaConnection *conn = &stubRmaConnection;
     conn->status = RmaConnStatus::INIT;
     locRes.connVec.push_back(conn);
+    transport.commonLocRes.connVec.push_back(conn);
+
+    MOCKER_CPP(&DevUbConnection::GetStatus).stubs().will(returnValue(RmaConnStatus::INIT));
 
     HcclResult ret = transport.HandleSendSizeStatus();
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -1149,6 +1155,13 @@ TEST_F(UbMemTransportTest, HandleSendFinStatus_WhenConnsNotReady_StaySendFin)
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::SEND_FIN;
+
+    StubUbRmaConnection stubRmaConnection(link);
+    RmaConnection *conn = &stubRmaConnection;
+    transport.commonLocRes.connVec.push_back(conn);
+    transport.connNum = 1;
+
+    MOCKER_CPP(&DevUbConnection::GetStatus).stubs().will(returnValue(RmaConnStatus::INIT));
 
     HcclResult ret = transport.HandleSendFinStatus();
     EXPECT_EQ(ret, HCCL_SUCCESS);
