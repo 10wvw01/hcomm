@@ -272,9 +272,9 @@ TEST_F(UbMemTransportTest, UbMemTransport_get_status)
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
 
     MOCKER_CPP(&UbMemTransport::SendDataSize).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs();
+    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs();
+    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&UbMemTransport::RecvDataProcess).stubs().will(invoke(RecvDataProcessNeedFinishStub));
     MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(ignoreReturnValue());
@@ -332,9 +332,9 @@ TEST_F(UbMemTransportTest, UbMemTransport_get_status)
     GlobalMockObject::verify();
 
     MOCKER_CPP(&UbMemTransport::SendDataSize).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs();
+    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs();
+    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&UbMemTransport::RecvDataProcess).stubs().will(invoke(RecvDataProcessNoFinishStub));
     MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(ignoreReturnValue());
@@ -826,8 +826,8 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_UpdateMemInfo_When_Normal_Expect_Re
     SocketStatus fakeSocketStatus = SocketStatus::OK;
     MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(fakeSocketStatus));
     MOCKER_CPP(&Socket::SendAsync).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs();
-    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs();
+    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = transport.UpdateMemInfo(bufferVecTemp);
     EXPECT_EQ(ret, HCCL_SUCCESS);
