@@ -160,6 +160,12 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_WithNetDev_MockLocalRdmaIni
 
     void *h2 = nullptr;
     EXPECT_EQ(mgr.RegisterMemory(mem, "t", &h2), HCCL_SUCCESS);
+    EXPECT_NE(h2, h1);
+    auto *aliasBuffer = static_cast<hccl::LocalRdmaRmaBuffer *>(h2);
+    EXPECT_TRUE(aliasBuffer->IsAlias());
+
+    EXPECT_EQ(mgr.UnregisterMemory(h2), HCCL_SUCCESS);
+    EXPECT_EQ(mgr.UnregisterMemory(h1), HCCL_SUCCESS);
 }
 
 TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_LocalRdmaInitFails_Returns_Error)
@@ -179,6 +185,37 @@ TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_LocalRdmaInitFails_Ret
     void *handle = nullptr;
     EXPECT_EQ(mgr.RegisterMemory(mem, "init_fail", &handle), HCCL_E_INTERNAL);
     EXPECT_EQ(handle, nullptr);
+}
+
+TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_LocalRdmaInitFails_Expect_NoMgrResidue)
+{
+    MOCKER_CPP(&hccl::LocalRdmaRmaBuffer::Init).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    hccl::HcclIpAddress localIp;
+    ASSERT_EQ(localIp.SetReadableAddress("127.0.0.1"), HCCL_SUCCESS);
+    hccl::NetDevContext netCtx;
+    ASSERT_EQ(netCtx.Init(NicType::DEVICE_NIC_TYPE, 0, 0, localIp), HCCL_SUCCESS);
+
+    AicpuTsRoceRegedMemMgr mgr(reinterpret_cast<HcclNetDev>(&netCtx), nullptr);
+    HcommMem mem{};
+    mem.addr = reinterpret_cast<void *>(0xC000ULL);
+    mem.size = 4096U;
+    mem.type = COMM_MEM_TYPE_DEVICE;
+    void *handle = nullptr;
+    EXPECT_EQ(mgr.RegisterMemory(mem, "init_fail_no_residue", &handle), HCCL_E_INTERNAL);
+    EXPECT_EQ(handle, nullptr);
+
+    hccl::BufferKey<uintptr_t, u64> key(reinterpret_cast<uintptr_t>(mem.addr), mem.size);
+    EXPECT_FALSE(mgr.localRdmaRmaBufferMgr_->Find(key).first);
+
+    GlobalMockObject::verify();
+    GlobalMockObject::reset();
+    MOCKER_CPP(&hccl::LocalRdmaRmaBuffer::Init).stubs().will(returnValue(HCCL_SUCCESS));
+
+    EXPECT_EQ(mgr.RegisterMemory(mem, "init_success_after_fail", &handle), HCCL_SUCCESS);
+    ASSERT_NE(handle, nullptr);
+    EXPECT_EQ(mgr.UnregisterMemory(handle), HCCL_SUCCESS);
+    EXPECT_FALSE(mgr.localRdmaRmaBufferMgr_->Find(key).first);
 }
 
 TEST_F(AicpuTsRoceRegedMemMgrTest, Ut_RegisterMemory_When_AliasRegistered_Expect_UnregisterChildFirstSuccess)
