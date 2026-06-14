@@ -69,7 +69,7 @@ void RankInfoDetectClient::CheckStatus()
                 std::vector<std::string>({StringFormat("Receiving message from the root node timed out "
                     "Timeout was set to %lld seconds. Check whether node rankId[%u] reports an error.",
                     static_cast<long long>(timeout.count()), rankId_)}));
-            // 建链超时后，sleep 20s，确保所有节点信息同步完成
+            // 建链超时后，sleep 20s，避免上层应用提前退出，确保其他正常 client 能够收到 server 发出的临终遗言
             sleep(WAIT_ERROR_BROADCAST_TIME);
             THROW<TimeoutException>("client get connection timeout");
         }
