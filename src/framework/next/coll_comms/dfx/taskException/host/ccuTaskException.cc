@@ -815,7 +815,18 @@ HcclResult CcuTaskException::GenErrorInfoLoop(const ErrorInfoBase &baseInfo, Ccu
     errorMsg.SetBaseInfo(repBase->Type(), baseInfo.dieId, baseInfo.missionId, baseInfo.currentInsId);
 
     LoopXm loopXm{};
+    LoopXm loopXm1564{};
+    LoopXm loopXm1632{};
+    LoopXm loopXm2422{};
+    LoopXm loopXm2443{};
+    LoopXm loopXm2449{};
     loopXm.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, rep->GetLoopParam()->Id());
+    loopXm1564.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, 1564);
+    loopXm1632.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, 1632);
+    loopXm2422.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, 2422);
+    loopXm2443.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, 2443);
+    loopXm2449.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, 2449);
+    HCCL_ERROR("loopXm:%u loopXm1564:%u loopXm1632:%u loopXm2422:%u loopXm2443:%u loopXm2449:%u", loopXm, loopXm1564, loopXm1632, loopXm2422, loopXm2443, loopXm2449);
     const auto ccuLoopContext        = GetCcuLoopContext(baseInfo.deviceId, baseInfo.dieId, loopXm.loopCtxId);
     errorMsg.msg.loop.startInstrId   = rep->GetLoopBlock()->StartInstrId();
     errorMsg.msg.loop.endInstrId     = rep->GetLoopBlock()->StartInstrId() + rep->GetLoopBlock()->InstrCount() - 1;

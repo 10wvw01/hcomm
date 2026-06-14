@@ -91,7 +91,18 @@ void CcuErrorHandler::GetCcuErrorMsg(int32_t deviceId, uint16_t missionStatus, c
         HCCL_WARNING("[CcuErrorHandler][%s] cannot find REP from current CcuContext, instrId[%u]", __func__, currIns);
         return;
     }
-
+    uint32_t xnCnt=64*32*2;
+    uint64_t xnAddr=ctx->GetXnAddr();
+    uint64_t ckeAddr=ctx->GetCkeAddr();
+    uint8_t *xn=static_cast<uint8_t *>(xnAddr);
+    string tmp;
+    for(int i=0;i<xnCnt;i++){
+        tmp+="xn";
+        tmp+=to_string(i);
+        tmp+=":";
+        tmp+=to_string(xn[i]);
+    }
+    HCCL_ERROR("xnAddr:%llx ckeAddr:%llx xndata[%s]", xnAddr, ckeAddr, tmp.c_str());
     // 分类处理Rep, 返回异常信息
     ErrorInfoBase baseInfo{deviceId, ccuTaskParam.dieId, ccuTaskParam.missionId, currIns, missionStatus};
     GenStatusInfo(baseInfo, errorInfo);
@@ -268,7 +279,18 @@ void CcuErrorHandler::GenErrorInfoLoop(const ErrorInfoBase &baseInfo, CcuRepCont
     errorMsg.SetBaseInfo(repBase->Type(), baseInfo.dieId, baseInfo.missionId, baseInfo.currentInsId);
 
     LoopXm loopXm{};
+    LoopXm loopXm1564{};
+    LoopXm loopXm1632{};
+    LoopXm loopXm2422{};
+    LoopXm loopXm2443{};
+    LoopXm loopXm2449{};
     loopXm.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, rep->loopParam.Id());
+    loopXm1564.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, 1564);
+    loopXm1632.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, 1632);
+    loopXm2422.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, 2422);
+    loopXm2443.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, 2443);
+    loopXm2449.value                     = GetCcuXnValue(baseInfo.deviceId, baseInfo.dieId, 2449);
+    HCCL_ERROR("loopXm:%u loopXm1564:%u loopXm1632:%u loopXm2422:%u loopXm2443:%u loopXm2449:%u", loopXm, loopXm1564, loopXm1632, loopXm2422, loopXm2443, loopXm2449);
     const auto ccuLoopContext        = GetCcuLoopContext(baseInfo.deviceId, baseInfo.dieId, loopXm.loopCtxId);
     errorMsg.msg.loop.startInstrId   = rep->loopBlock->StartInstrId();
     errorMsg.msg.loop.endInstrId     = rep->loopBlock->StartInstrId() + rep->loopBlock->InstrCount() - 1;

@@ -77,6 +77,10 @@ public:
     uint32_t GetMissionId() const;
     void     SetMissionKey(uint32_t missionKey);
     uint32_t GetMissionKey() const;
+    void SetXnAddr(uint64_t addr);
+    uint64_t GetXnAddr();
+    void SetCkeAddr(uint64_t addr);
+    uint64_t GetCkeAddr();
 
 
     // ccu profiling相关接口
@@ -108,6 +112,8 @@ private:
     uint32_t             dieId{CCU_MAX_IODIE_NUM};
     uint32_t             missionId{UINT32_MAX};
     uint32_t             missionKey{0};
+    uint64_t xnAddr{0};
+    uint64_t ckeAddr{0};
 };
 
 }; // namespace CcuRep
