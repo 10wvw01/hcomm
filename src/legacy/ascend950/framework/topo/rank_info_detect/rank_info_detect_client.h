@@ -23,7 +23,11 @@
 
 namespace Hccl {
 
+#ifdef CCL_LLT
+const u32 WAIT_ERROR_BROADCAST_TIME = 1;
+#else
 const u32 WAIT_ERROR_BROADCAST_TIME = 20;
+#endif
 
 class RankInfoDetectClient {
 public:
