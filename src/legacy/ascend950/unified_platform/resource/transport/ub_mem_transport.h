@@ -166,6 +166,16 @@ private:
     bool IsResReady();
     bool IsConnsReady();
     HcclResult RecvDataProcess(bool &needSendFinish);
+
+    HcclResult HandleInitStatus();
+    HcclResult HandleSendSizeStatus();
+    HcclResult HandleRecvSizeStatus();
+    HcclResult HandleSendDataStatus();
+    HcclResult HandleRecvDataStatus();
+    HcclResult HandleProcessDataStatus();
+    HcclResult HandleSendFinStatus();
+    HcclResult HandleRecvFinStatus();
+    HcclResult HandleSetReadyStatus();
     vector<char> recvData{};
     vector<char> recvFinishMsg{};
     vector<char> sendData{};

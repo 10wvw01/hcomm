@@ -469,55 +469,108 @@ HcclResult UbMemTransport::StatusMachine()
 
     switch (ubStatus) {
         case UbStatus::INIT:
-            ubStatus = UbStatus::SEND_SIZE;
-            baseStatus = TransportStatus::SOCKET_OK;
+            CHK_RET(HandleInitStatus());
             break;
         case UbStatus::SEND_SIZE:
-            if (IsResReady()) {
-                CHK_RET(SendDataSize());
-                ubStatus = UbStatus::RECV_SIZE;
-            }
+            CHK_RET(HandleSendSizeStatus());
             break;
         case UbStatus::RECV_SIZE:
-            CHK_RET(RecvDataSize());
-            ubStatus = isRecvFirst_ ? UbStatus::RECV_DATA : UbStatus::SEND_DATA;
+            CHK_RET(HandleRecvSizeStatus());
             break;
         case UbStatus::SEND_DATA:
-            CHK_RET(SendExchangeData());
-            ubStatus = isRecvFirst_ ? UbStatus::PROCESS_DATA : UbStatus::RECV_DATA;
+            CHK_RET(HandleSendDataStatus());
             break;
         case UbStatus::RECV_DATA:
-            CHK_RET(RecvExchangeData());
-            ubStatus = isRecvFirst_ ? UbStatus::SEND_DATA : UbStatus::PROCESS_DATA;
+            CHK_RET(HandleRecvDataStatus());
             break;
-        case UbStatus::PROCESS_DATA: {
-            bool needSendFinish = false;
-            CHK_RET(RecvDataProcess(needSendFinish));
-            if (needSendFinish) {
-                ubStatus = UbStatus::SEND_FIN;
-            } else {
-                SetBaseStatusReady();
-                ubStatus = UbStatus::READY;
-            }
+        case UbStatus::PROCESS_DATA:
+            CHK_RET(HandleProcessDataStatus());
             break;
-        }
         case UbStatus::SEND_FIN:
-            if (IsConnsReady()) {
-                CHK_RET(SendFinish());
-                ubStatus = UbStatus::RECV_FIN;
-            }
+            CHK_RET(HandleSendFinStatus());
             break;
         case UbStatus::RECV_FIN:
-            CHK_RET(RecvFinish());
-            ubStatus = UbStatus::SET_READY;
+            CHK_RET(HandleRecvFinStatus());
             break;
         case UbStatus::SET_READY:
-            SetBaseStatusReady();
-            ubStatus = UbStatus::READY;
+            CHK_RET(HandleSetReadyStatus());
             break;
         default:
             break;
     }
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleInitStatus()
+{
+    ubStatus = UbStatus::SEND_SIZE;
+    baseStatus = TransportStatus::SOCKET_OK;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendSizeStatus()
+{
+    if (IsResReady()) {
+        CHK_RET(SendDataSize());
+        ubStatus = UbStatus::RECV_SIZE;
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvSizeStatus()
+{
+    CHK_RET(RecvDataSize());
+    ubStatus = isRecvFirst_ ? UbStatus::RECV_DATA : UbStatus::SEND_DATA;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendDataStatus()
+{
+    CHK_RET(SendExchangeData());
+    ubStatus = isRecvFirst_ ? UbStatus::PROCESS_DATA : UbStatus::RECV_DATA;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvDataStatus()
+{
+    CHK_RET(RecvExchangeData());
+    ubStatus = isRecvFirst_ ? UbStatus::SEND_DATA : UbStatus::PROCESS_DATA;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleProcessDataStatus()
+{
+    bool needSendFinish = false;
+    CHK_RET(RecvDataProcess(needSendFinish));
+    if (needSendFinish) {
+        ubStatus = UbStatus::SEND_FIN;
+    } else {
+        SetBaseStatusReady();
+        ubStatus = UbStatus::READY;
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendFinStatus()
+{
+    if (IsConnsReady()) {
+        CHK_RET(SendFinish());
+        ubStatus = UbStatus::RECV_FIN;
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvFinStatus()
+{
+    CHK_RET(RecvFinish());
+    ubStatus = UbStatus::SET_READY;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSetReadyStatus()
+{
+    SetBaseStatusReady();
+    ubStatus = UbStatus::READY;
     return HCCL_SUCCESS;
 }
 

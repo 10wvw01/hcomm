@@ -1061,6 +1061,51 @@ bool UbMemTransport::IsConnsReady()
     return true;
 }
 
+HcclResult UbMemTransport::HandleInitStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendSizeStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvSizeStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendDataStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvDataStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleProcessDataStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendFinStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvFinStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSetReadyStatus()
+{
+    return HCCL_SUCCESS;
+}
+
 TransportStatus UbMemTransport::GetStatus()
 {
     return TransportStatus::READY;
