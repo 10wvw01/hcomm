@@ -551,10 +551,8 @@ void Mc2Compont::GenerateCcuServer(const std::unordered_set<uint64_t> &algoTempl
             dieIndex[ctx->GetDieId()] = 0;
         }
         ctx->SetMissionId(dieIdMissionIdMap[ctx->GetDieId()][dieIndex[ctx->GetDieId()]++]);
-/*
         ctx->SetXnAddr(static_cast<uint64_t>(comParamBuffer->GetAddr()));
         ctx->SetCkeAddr(static_cast<uint64_t>(comSyncBuffer->GetAddr()));
-*/
     }
 
     // 指令注册
