@@ -92,11 +92,11 @@ void CcuErrorHandler::GetCcuErrorMsg(int32_t deviceId, uint16_t missionStatus, c
         return;
     }
 
-    uint32_t xnCnt=64*32*2;
     uint64_t xnAddr=ctx->GetXnAddr();
     uint64_t ckeAddr=ctx->GetCkeAddr();
     HCCL_ERROR("xnAddr:%llx ckeAddr:%llx", xnAddr, ckeAddr);
 /*
+    uint32_t xnCnt=64*32*2;
     uint8_t *xn=reinterpret_cast<uint8_t *>(xnAddr);
     string tmp;
     for(uint32_t i=0;i<xnCnt;i++){
