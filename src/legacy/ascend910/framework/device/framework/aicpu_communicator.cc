@@ -629,7 +629,9 @@ HcclResult HcclCommAicpu::InitOpNotifyObj(const HcclOpResParam *commParam)
                 identifier_.c_str()),
             ret);
     }
-    CHK_RET(hrtDrvGetLocalDevIDByHostDevID(commParam->localRes.aicpuOpNotify[0].devId, &devId_));
+
+    u32 hostPid = 0;
+    CHK_RET(HrtHalDrvQueryProcessHostPid(getpid(), &devId_, nullptr, &hostPid, nullptr));
     HCCL_INFO("[HcclCommAicpu][InitOpNotifyObj] success, group[%s]", identifier_.c_str());
     return HCCL_SUCCESS;
 }
@@ -4933,9 +4935,8 @@ HcclResult HcclCommAicpu::SendTaskExceptionByMBox(const uint16_t &rsErrorCode)
     HcclSignalInfo notifyInfo;
     opNotifies_[1]->GetNotifyData(notifyInfo);
 
-    HCCL_INFO("[HcclCommAicpu][SendTaskExceptionByMBox] HostToDeviceLogicId[%u]", notifyInfo.devId);
-    CHK_RET(hrtDrvGetLocalDevIDByHostDevID(notifyInfo.devId, &localDeviceId));
-    CHK_RET(hccl_plf::SendTaskExceptionByMBox(localDeviceId, opNotifies_[1]->notifyId_, notifyInfo.tsId,
+    HCCL_INFO("[HcclCommAicpu][SendTaskExceptionByMBox] HostToDeviceLogicId[%u]", devId_);
+    CHK_RET(hccl_plf::SendTaskExceptionByMBox(devId_, opNotifies_[1]->notifyId_, notifyInfo.tsId,
         userStreamId_, rsErrorCode));
     return HCCL_SUCCESS;
 }
