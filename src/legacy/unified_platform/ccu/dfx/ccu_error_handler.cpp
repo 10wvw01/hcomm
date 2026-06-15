@@ -95,6 +95,8 @@ void CcuErrorHandler::GetCcuErrorMsg(int32_t deviceId, uint16_t missionStatus, c
     uint32_t xnCnt=64*32*2;
     uint64_t xnAddr=ctx->GetXnAddr();
     uint64_t ckeAddr=ctx->GetCkeAddr();
+    HCCL_ERROR("xnAddr:%llx ckeAddr:%llx", xnAddr, ckeAddr);
+/*
     uint8_t *xn=reinterpret_cast<uint8_t *>(xnAddr);
     string tmp;
     for(uint32_t i=0;i<xnCnt;i++){
@@ -104,7 +106,7 @@ void CcuErrorHandler::GetCcuErrorMsg(int32_t deviceId, uint16_t missionStatus, c
         tmp+=to_string(xn[i]);
     }
     HCCL_ERROR("xnAddr:%llx ckeAddr:%llx xndata[%s]", xnAddr, ckeAddr, tmp.c_str());
-
+*/
     // 分类处理Rep, 返回异常信息
     ErrorInfoBase baseInfo{deviceId, ccuTaskParam.dieId, ccuTaskParam.missionId, currIns, missionStatus};
     GenStatusInfo(baseInfo, errorInfo);
