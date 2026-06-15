@@ -15,12 +15,6 @@ MirrorTaskManagerLite::MirrorTaskManagerLite()
 {
 }
 
-void MirrorTaskManagerLite::RegFullyCallBack(std::function<void(const std::string&, u32)> callBack)
-{
-    fullyNewCallBack_ = callBack;
-    return;
-}
-
 void MirrorTaskManagerLite::RegFullyCallBack(std::function<void()> callBack)
 {
     fullyCallBack_ = callBack;

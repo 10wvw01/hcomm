@@ -53,11 +53,11 @@ HcclResult HcclCommDfxLite::SetCurrDfxOpInfo(std::shared_ptr<Hccl::DfxOpInfo> df
     dfxOpInfo->op_.dataType = Hccl::HcclDataTypeToDataType(
         static_cast<HcclDataType>(dfxOpInfo->op_.oldDataType));
 
-    CHK_RET(mirrorTaskManagerLite_->SetCurrDfxOpInfo(dfxOpInfo));
     if (Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State()
         || Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State()) {
         Hccl::ProfilingHandlerLite::GetInstance().SetCachedGroupName(*dfxOpInfo);
     }
+    CHK_RET(mirrorTaskManagerLite_->SetCurrDfxOpInfo(std::move(dfxOpInfo)));
     return HCCL_SUCCESS;
 }
 

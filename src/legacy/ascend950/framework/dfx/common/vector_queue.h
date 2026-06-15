@@ -48,11 +48,19 @@ public:
 
         reference operator*() const override
         {
+            if (this->index_ >= this->queue_->size_) {
+                THROW<InternalException>(StringFormat("VectorQueue<T>::Iterator dereference out of range, index[%u], size[%zu]",
+                                                       this->index_, this->queue_->size_));
+            }
             return (this->queue_->elems_[this->index_]);
         }
 
         pointer operator->() const override
         {
+            if (this->index_ >= this->queue_->size_) {
+                THROW<InternalException>(StringFormat("VectorQueue<T>::Iterator dereference out of range, index[%u], size[%zu]",
+                                                       this->index_, this->queue_->size_));
+            }
             return &(this->queue_->elems_[this->index_]);
         }
 
