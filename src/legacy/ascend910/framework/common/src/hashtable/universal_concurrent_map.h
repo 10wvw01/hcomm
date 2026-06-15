@@ -173,4 +173,10 @@ private:
 };
 }
 
+// 兼容旧版本，后续可以直接使用hccl::UniversalConcurrentMap替换原来的ConcurrentMap
+namespace Hccl {
+    template <typename K, typename V, template <typename...> class M = std::unordered_map, typename... MapArgs>
+    using UniversalConcurrentMap = hccl::UniversalConcurrentMap<K, V, M, MapArgs...>;
+}
+
 #endif
