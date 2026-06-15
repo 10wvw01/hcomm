@@ -569,9 +569,17 @@ void Mc2Compont::GenerateCcuServer(const std::unordered_set<uint64_t> &algoTempl
 
 void Mc2Compont::DisplayRPCMsg()
 {
-    uint64_t* xnBaseAddr = reinterpret_cast<uint64_t*>(comParamBuffer->GetAddr());
-    uint64_t* waitCkeBaskAddr = reinterpret_cast<uint64_t*>(comSyncBuffer->GetAddr());
-    uint64_t* setCkeBaskAddr = reinterpret_cast<uint64_t*>(comSyncBuffer->GetAddr()) + CCU_TASK_NUM_MAX;
+    uint64_t* xnAddr;
+    uint64_t* ckeBaskAddr;
+    void* xnAddr = malloc(comParamBuffer->GetSize());
+    void* ckeBaskAddr = malloc(comSyncBuffer->GetSize());
+    hrtMemSyncCopy(xnAddr, comParamBuffer->GetSize(), reinterpret_cast<u8 *>(comParamBuffer->GetAddr()), comParamBuffer->GetSize(), 
+               HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST);
+    hrtMemSyncCopy(ckeBaskAddr, comSyncBuffer->GetSize(), reinterpret_cast<u8 *>(comSyncBuffer->GetAddr()), comSyncBuffer->GetSize(), 
+               HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST);
+    uint64_t* xnBaseAddr = reinterpret_cast<uint64_t*>(xnAddr);
+    uint64_t* waitCkeBaskAddr = reinterpret_cast<uint64_t*>(ckeBaskAddr);
+    uint64_t* setCkeBaskAddr = reinterpret_cast<uint64_t*>(ckeBaskAddr) + CCU_TASK_NUM_MAX;
     uint32_t xnNumPerMsg = CCU_PARAM_NUM_MAX;
     for (uint32_t msgId = 0; msgId < CCU_TASK_NUM_MAX; msgId++) {
         uint64_t* xnMsg = xnBaseAddr + msgId * xnNumPerMsg;
