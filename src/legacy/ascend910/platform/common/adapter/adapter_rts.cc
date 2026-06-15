@@ -2582,3 +2582,20 @@ __attribute__((constructor)) void CallBackInitRts()
     HCCL_RUN_INFO("[adapter_rts.cc][CallBackInitRts] g_deviceType [%d] g_deviceLogicId [%d] g_devicePhyId [%d]",
         g_deviceType, g_deviceLogicId, g_devicePhyId);
 }
+
+HcclResult hrtStreamClear(aclrtStream stream, HcclRtStreamClearStep step)
+{
+    CHK_PTR_NULL(stream);
+
+    aclError ret;
+    if (step == HcclRtStreamClearStep::HCCL_STREAM_STOP) {
+        ret = aclrtStreamStop(stream);
+        HCCL_INFO("[StreamClear]Call aclrtStreamStop, ret[%d], param: stream[%p], step[%d]", ret, stream, step);
+    } else {
+        ret = aclrtStreamAbort(stream);
+        HCCL_INFO("[StreamClear]Call aclrtStreamAbort, ret[%d], param: stream[%p], step[%d]", ret, stream, step);
+    }
+    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[StreamClear]errNo[0x%016llx]Failed to clear stream. "
+        "ret[%d], param: stream[%p], step[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, stream, step), HCCL_E_RUNTIME);
+    return HCCL_SUCCESS;
+}

@@ -15,23 +15,11 @@
 extern "C" {
 #endif
 
-typedef enum tagRtClearStep {
-    RT_STREAM_STOP = 0,
-    RT_STREAM_CLEAR,
-} rtClearStep_t;
-
-RTS_API rtError_t rtStreamClear(rtStream_t stm, rtClearStep_t step);
-
 RTS_API rtError_t rtGetServerIDBySDID(uint32_t sdid, uint32_t *srvId);
 
 #ifdef __cplusplus
 }
 #endif
-
-rtError_t rtStreamClear(rtStream_t stm, rtClearStep_t step)
-{
-    return 0;
-}
 
 rtError_t rtGetServerIDBySDID(uint32_t sdid, uint32_t *srvId)
 {

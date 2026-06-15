@@ -144,5 +144,8 @@ HcclResult hrtResourceClean();
 HcclResult hrtGetHccsPortNum(u32 deviceLogicId, s32 &num);
 
 HcclResult hrtGetHcclV2Support(bool *isSupport);
+
+HcclResult hrtStreamClear(aclrtStream stream, HcclRtStreamClearStep step);
+
 #endif
 #endif

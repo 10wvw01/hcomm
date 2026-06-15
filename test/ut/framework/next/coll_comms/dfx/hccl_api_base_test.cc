@@ -15,16 +15,6 @@
 extern "C" {
 #endif // __cplusplus
 
-typedef enum tagRtClearStep {
-    RT_STREAM_STOP = 0,
-    RT_STREAM_CLEAR,
-} rtClearStep_t;
-
-rtError_t rtStreamClear(rtStream_t stm, rtClearStep_t step)
-{
-    return 0;
-}
-
 INT32 mmGetEnv(const CHAR *name, CHAR *value, UINT32 len)
 {
     INT32 ret;
