@@ -13,3 +13,7 @@ typedef enum {
     COMM_MEM_TYPE_HOST,           /* 主机侧内存 */
 } CommMemType;
 ```
+
+## 约束说明
+
+- **有效值范围**：COMM_MEM_TYPE_DEVICE(0)、COMM_MEM_TYPE_HOST(1)。排除 COMM_MEM_TYPE_INVALID(-1)。

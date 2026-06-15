@@ -16,9 +16,9 @@ typedef struct {
     bool exchangeAllMems;             /* 表示是否交换本地网络设备端注册的内存信息 */
     HcommMemHandle *memHandles;       /* 注册到通信域的待交换内存句柄，exchangeAllMems为True时无效 */
     uint32_t memHandleNum;            /* 注册到通信域的待交换内存句柄数量，exchangeAllMems为True时无效 */
-    HcommSocket socket;               /* Socket句柄 */
+    HcommSocket socket;               /* Socket 句柄 */
     HcommSocketRole role;             /* 本端角色(SERVER或CLIENT) */
-    uint16_t port;                    /* Socket监听指定端口*/
+    uint16_t port;                    /* Socket 监听指定端口*/
     union {
         uint8_t raws[128];            /* 通用缓存 */
         struct {
@@ -36,6 +36,14 @@ typedef struct {
             uint32_t sqDepth;         /* UB队列深度，0表示使用默认值 */
         } ubAttr;
     };
-    uint32_t qos;             ///< 通信域QoS与协议解耦
 } HcommChannelDesc;
 ```
+
+## 约束说明
+
+- **成员约束**：
+  - `header.version`：必须为 HCOMM_CHANNEL_VERSION(2)。
+  - `notifyNum`：必须大于 0。
+  - `exchangeAllMems`：为 true 时无需配置 `memHandle`；为 false 时 `memHandle` 必须为有效内存句柄。
+  - `role`：必须为有效的 [HcommSocketRole](HcommSocketRole.md) 值。
+- **ABI 兼容性**：HCOMM_CHANNEL_DESC_ABI_V1_SIZE 用于向后兼容，确保旧版本结构体大小可识别。

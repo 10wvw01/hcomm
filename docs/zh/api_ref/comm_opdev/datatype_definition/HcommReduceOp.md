@@ -15,3 +15,7 @@ typedef enum {
     HCOMM_REDUCE_RESERVED = 255  /* reserved */
 } HcommReduceOp;
 ```
+
+## 约束说明
+
+- **有效值范围**：HCOMM_REDUCE_SUM(0)、HCOMM_REDUCE_PROD(1)、HCOMM_REDUCE_MAX(2)、HCOMM_REDUCE_MIN(3)。排除 HCOMM_REDUCE_RESERVED(255)。

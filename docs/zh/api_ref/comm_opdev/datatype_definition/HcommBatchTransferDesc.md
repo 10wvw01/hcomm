@@ -49,3 +49,13 @@ typedef struct {
     } transferInfo;
 } HcommBatchTransferDesc;
 ```
+
+## 约束说明
+
+- **成员约束**：
+  - `transType`：决定 `transferInfo` union 中使用的成员，参见 [HcommTransferType](HcommTransferType.md)。
+- **各传输类型约束**：
+  - WRITE / WRITE_WITH_NOTIFY：`len` > 0，`dst` 和 `src` 必须为非空指针。
+  - READ：`len` > 0，`dst` 和 `src` 必须为非空指针。
+  - WRITE_REDUCE / WRITE_REDUCE_WITH_NOTIFY / READ_REDUCE：`count` > 0，`dst` 和 `src` 必须为非空指针，`dataType` 必须为有效的 [HcommDataType](HcommDataType.md)，`reduceOp` 必须为有效的 [HcommReduceOp](HcommReduceOp.md)。
+  - NOTIFY_RECORD：`notifyIdx` 必须小于所在 channel 的 `notifyNum`。
