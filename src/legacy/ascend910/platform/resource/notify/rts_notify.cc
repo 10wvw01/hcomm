@@ -229,6 +229,12 @@ HcclResult RtsNotify::InitAndVerifySingleSignal()
     }
 
     drvResIdKey resInfo = {};
+
+    u32 localDevId = 0;
+    u32 hostPid = 0;
+    CHK_RET(HrtHalDrvQueryProcessHostPid(getpid(), &localDevId, nullptr, &hostPid, nullptr));
+    CHK_PRT(HrtHalDrvGetDevIDByLocalDevID(localDevId, &devId));
+
     resInfo.ruDevId = devId;
     resInfo.tsId = tsId;
     resInfo.resType = DRV_NOTIFY_ID;
