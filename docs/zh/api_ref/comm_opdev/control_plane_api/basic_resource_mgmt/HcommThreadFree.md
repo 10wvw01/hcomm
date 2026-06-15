@@ -29,7 +29,11 @@ HcommResult：接口成功返回0，其他失败。
 
 ## 约束说明
 
-只能释放HcommThreadAlloc接口申请的thread。
+- **参数约束**：
+  - `threads`：非空，各句柄须为[HcommThreadAlloc](HcommThreadAlloc.md)返回的有效ThreadHandle。
+  - `threadNum`：> 0。
+- **使用约束**：
+  - 只能释放HcommThreadAlloc接口申请的thread。
 
 ## 调用示例
 

@@ -30,7 +30,12 @@ HcommResult：接口成功返回0，其他失败。
 
 ## 约束说明
 
-支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UBoE。
+- **参数约束**：
+  - `endpointHandle`：须为有效EndpointHandle。
+  - `memDesc`：非空。
+  - `descLen`：> 0。
+- **使用约束**：
+  - 支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UBoE。
 
 ## 调用示例
 
