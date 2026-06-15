@@ -264,6 +264,8 @@ RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rmtB
     while(it != rmtBufferMap.begin()) {
         --it;
         Buffer iterBuf(it->second.addr, it->second.size);
+        HCCL_INFO("TESTZJN --- UbTransportLiteImpl::GetRmtRmaBufSliceLite Buffer is %s, rmtBuf is %s",
+            iterBuf.Describe().c_str(), rmtBuf.Describe().c_str());
         if (iterBuf.Contains(rmtBuf.GetAddr(), rmtBuf.GetSize())) {
             return RmtRmaBufSliceLite(rmtBuf.GetAddr(), rmtBuf.GetSize(), 0, it->second.tokenId, it->second.tokenValue);
         }
