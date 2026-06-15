@@ -24,6 +24,10 @@
 #include "ub_conn_lite.h"
 #include "rtsq_a5.h"
 
+namespace hcomm {
+class AicpuTaskCacheEntry;
+}
+
 namespace Hccl {
 
 class UbTransportLiteImpl : public BaseTransportLiteImpl {
@@ -101,6 +105,8 @@ public:
         addWqeArrayCallback_ = callback;
         return HCCL_SUCCESS;
     }
+
+    friend class hcomm::AicpuTaskCacheEntry;
 
 private:
     u32 notifyNum{0};

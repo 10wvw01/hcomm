@@ -104,11 +104,16 @@ private:
     }
 
     // 插入WQE/SQE数组时, 更新AddrRefreshInfo
-    HcclResult UpdateSqeAddrRefreshInfo_(const uint8_t* sqePtr, AddrRefreshInfo& srcAddrRefreshInfo,
-        AddrRefreshInfo& dstAddrRefreshInfo);
+    HcclResult UpdateSqeAddrRefreshInfo_(const uint8_t *sqePtr, AddrRefreshInfo &srcAddrRefreshInfo,
+        AddrRefreshInfo &dstAddrRefreshInfo) const;
     HcclResult UpdateWqeAddrRefreshInfo_(const WqeTask& wqeTask, AddrRefreshInfo& locAddrRefreshInfo,
         AddrRefreshInfo& rmtAddrRefreshInfo);
-    HcclResult UpdateAddrRefreshInfo_(const uint32_t addrLow, const uint32_t addrHigh, AddrRefreshInfo& addrRefreshInfo);
+    HcclResult UpdateAddrRefreshInfo_(const uint32_t addrLow, const uint32_t addrHigh, AddrRefreshInfo& addrRefreshInfo) const;
+
+    // 刷新下发SQE
+    HcclResult RefreshSqeTasks_(const size_t arrayIdx, const uint64_t *baseAddrs, const uint64_t *memSizes,
+        const uint32_t count);
+    HcclResult LaunchSqeTasks_(const size_t arrayIdx);
 
     // 刷新下发WQE, 并刷新对应的DbSqe
     HcclResult RefreshWqeTasks_(const size_t arrayIdx, const uint64_t* baseAddrs, const uint64_t* memSizes,

@@ -13,6 +13,7 @@
 #include <cstring>
 
 #include "aicpu_task_cache_entry.h"
+#include "aicpu_task_cache_utils.h"
 
 #include "log.h"
 #include "rma_buffer_lite.h"
@@ -31,6 +32,7 @@ using Hccl::UdmaSqeCommon;
 using Hccl::UdmaSqeWriteWithNotify;
 using Hccl::UdmaSqeWrite;
 using Hccl::UdmaSqeRead;
+using Hccl::AC_SQE_SIZE;
 
 namespace hcomm {
 
@@ -225,7 +227,7 @@ HcclResult AicpuTaskCacheEntry::SubmitCacheEntry(const uint64_t* baseAddrs, cons
         for (size_t sqeIdx = 0; sqeIdx < sqeCount; sqeIdx++) {
             CHK_RET(UpdateSqeAddrRefreshInfo_(sqePtr, sqeSrcAddrRefreshInfoArrays_.back()[sqeIdx],
                 sqeDstAddrRefreshInfoArrays_.back()[sqeIdx]));
-            if ((UNLIKELY(debugConfig & PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+            if ((UNLIKELY(debugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
                 HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][SubmitCacheEntry] %uth cached SQE", sqeIdx);
                 CHK_RET(AicpuTaskCacheUtils::DumpSqeContent(sqePtr, debugConfig));
             }
@@ -255,9 +257,9 @@ HcclResult AicpuTaskCacheEntry::SubmitCacheEntry(const uint64_t* baseAddrs, cons
             CHK_RET(UpdateWqeAddrRefreshInfo_(wqeTasks[wqeIdx], wqeLocAddrRefreshInfoArrays_.back()[wqeIdx],
                 wqeRmtAddrRefreshInfoArrays_.back()[wqeIdx]));
 
-            if ((UNLIKELY(debugConfig & PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+            if ((UNLIKELY(debugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
                 HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][SubmitCacheEntry] %uth cached WQE", wqeIdx);
-                CHK_RET(AicpuTaskCacheUtils::DumpWqeContent(&wqeTasks[wqeIdx], debugConfig));
+                CHK_RET(AicpuTaskCacheUtils::DumpWqeContent(reinterpret_cast<const uint8_t*>(&wqeTasks[wqeIdx]), debugConfig));
             }
 
             // 打印WQE AddrRefreshInfo
@@ -332,8 +334,8 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTaskCacheEntry::UpdateSqeAddrRefreshInfo_(const uint8_t* sqePtr, AddrRefreshInfo& srcAddrRefreshInfo,
-    AddrRefreshInfo& dstAddrRefreshInfo) const
+HcclResult AicpuTaskCacheEntry::UpdateSqeAddrRefreshInfo_(const uint8_t *sqePtr, AddrRefreshInfo &srcAddrRefreshInfo,
+    AddrRefreshInfo &dstAddrRefreshInfo) const
 {
     // 参考sqe_build_a5.h, 提取给定SQE的AddrRefreshInfo
 
@@ -349,18 +351,20 @@ HcclResult AicpuTaskCacheEntry::UpdateSqeAddrRefreshInfo_(const uint8_t* sqePtr,
         case Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA:
             // 无地址字段, 直接跳过
             break;
-        case Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA:
+        case Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA: {
             Rt91095StarsMemcpySqe *memcpySqePtr = (Rt91095StarsMemcpySqe *)sqePtr;
             CHK_RET(UpdateAddrRefreshInfo_(memcpySqePtr->u.strideMode0.srcAddrLow, memcpySqePtr->u.strideMode0.srcAddrHigh,
                 srcAddrRefreshInfo));
             CHK_RET(UpdateAddrRefreshInfo_(memcpySqePtr->u.strideMode0.dstAddrLow, memcpySqePtr->u.strideMode0.dstAddrHigh,
                 dstAddrRefreshInfo));
             break;
-        case Rt91095StarsSqeType::RT_91095_SQE_TYPE_WRITE_VALUE:
+        }
+        case Rt91095StarsSqeType::RT_91095_SQE_TYPE_WRITE_VALUE: {
             Rt91095StarsWriteValueSqe *writeValueSqePtr = (Rt91095StarsWriteValueSqe *)sqePtr;
             CHK_RET(UpdateAddrRefreshInfo_(writeValueSqePtr->writeAddrLow, writeValueSqePtr->writeAddrHigh,
                 dstAddrRefreshInfo));
             break;
+        }
         default:
             // sqe_build_a5.h中未使用的SQE类型, 告警后跳过
             HCCL_WARNING("[AicpuTaskCacheEntry][UpdateSqeAddrRefreshInfo_] unexpected sqeType[%u]", sqeType);
@@ -387,7 +391,7 @@ HcclResult AicpuTaskCacheEntry::UpdateWqeAddrRefreshInfo_(const WqeTask& wqeTask
             CHK_RET(UpdateAddrRefreshInfo_(wqeTask.wqeWrite.comm.rmtAddrLow, wqeTask.wqeWrite.comm.rmtAddrHigh,
                 rmtAddrRefreshInfo));
             break;
-        case UdmaSqOpcode::UDMA_OPC_WRITE: // UdmaSqeWrite
+        case UdmaSqOpcode::UDMA_OPC_WRITE: {  // UdmaSqeWrite
             const uint32_t inlineEn = wqeTask.wqeWrite.comm.inlineEn;
             if (inlineEn) { // inline write
                 CHK_RET(UpdateAddrRefreshInfo_(wqeTask.wqeWrite.comm.rmtAddrLow, wqeTask.wqeWrite.comm.rmtAddrHigh,
@@ -399,6 +403,7 @@ HcclResult AicpuTaskCacheEntry::UpdateWqeAddrRefreshInfo_(const WqeTask& wqeTask
                     rmtAddrRefreshInfo));
             }
             break;
+        }
         case WRITE_WITH_NOTIFY_OPCODE: // UdmaSqeWriteWithNotify
             // write with notify (对于给定slice的最后一个UB chunk)
             CHK_RET(UpdateAddrRefreshInfo_(wqeTask.wqeWriteWithNotify.localU.sge.dataAddrLow,
@@ -416,7 +421,7 @@ HcclResult AicpuTaskCacheEntry::UpdateWqeAddrRefreshInfo_(const WqeTask& wqeTask
 }
 
 HcclResult AicpuTaskCacheEntry::UpdateAddrRefreshInfo_(const uint32_t addrLow, const uint32_t addrHigh,
-    AddrRefreshInfo& addrRefreshInfo)
+    AddrRefreshInfo& addrRefreshInfo) const
 {
     // 拼接地址
     uint64_t addr = 0;
@@ -455,7 +460,7 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshSqeTasks_] arrayIdx[%u] >= sqeArrays_.size[%u] / "
                    "rtsqPtrs_.size[%u]",
             arrayIdx, sqeArrays_.size(), rtsqPtrs_.size()),
-        HCCL_E_INVALID_PARAM);
+        HCCL_E_PARA);
 
     // sqe数组
     uint8_t *sqeArrayPtr = sqeArrays_[arrayIdx];
@@ -478,7 +483,7 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
             case Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA:
                 // 无地址字段, 直接跳过
                 break;
-            case Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA:
+            case Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA: {
                 Rt91095StarsMemcpySqe *memcpySqePtr = (Rt91095StarsMemcpySqe *)sqeArrayPtr;
                 // 刷新地址
                 if (srcAddrRefreshInfo.needRefresh) {
@@ -492,15 +497,21 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
                         dstAddrRefreshInfo, baseAddrs, memSizes, count, &newLocAddr));
                 }
                 break;
-            case Rt91095StarsSqeType::RT_91095_SQE_TYPE_WRITE_VALUE:
+            }
+            case Rt91095StarsSqeType::RT_91095_SQE_TYPE_WRITE_VALUE: {
                 Rt91095StarsWriteValueSqe *writeValueSqePtr = (Rt91095StarsWriteValueSqe *)sqeArrayPtr;
                 // 刷新地址
                 if (dstAddrRefreshInfo.needRefresh) {
                     uint64_t newLocAddr = 0;
-                    CHK_RET(RefreshTaskAddr_(writeValueSqePtr->writeAddrLow, writeValueSqePtr->writeAddrHigh,
+                    uint32_t addrLow = writeValueSqePtr->writeAddrLow;
+                    uint32_t addrHigh = writeValueSqePtr->writeAddrHigh;
+                    CHK_RET(RefreshTaskAddr_(addrLow, addrHigh,
                         dstAddrRefreshInfo, baseAddrs, memSizes, count, &newLocAddr));
+                    writeValueSqePtr->writeAddrLow = addrLow;
+                    writeValueSqePtr->writeAddrHigh = addrHigh;
                 }                
                 break;
+            }
             default:
                 // sqe_build_a5.h中未使用的SQE类型, 告警后跳过
                 HCCL_WARNING("[AicpuTaskCacheEntry][RefreshSqeTasks_] unexpected sqeType[%u]", sqeType);
@@ -521,7 +532,7 @@ HcclResult AicpuTaskCacheEntry::LaunchSqeTasks_(const size_t arrayIdx)
         HCCL_ERROR("[AicpuTaskCacheEntry][LaunchSqeTasks_] arrayIdx[%u] >= sqeArrays_.size[%u] / "
                    "rtsqPtrs_.size[%u]",
             arrayIdx, sqeArrays_.size(), rtsqPtrs_.size()),
-        HCCL_E_INVALID_PARAM);
+        HCCL_E_PARA);
     
     RtsqA5 *rtsqA5Ptr = rtsqPtrs_[arrayIdx];
     CHK_PTR_NULL(rtsqA5Ptr);
@@ -540,7 +551,7 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const ui
             "ubTransportLiteImplPtrs_.size[%u]",
             arrayIdx, wqeTaskArrays_.size(), wqeLocAddrRefreshInfoArrays_.size(), wqeRmtAddrRefreshInfoArrays_.size(),
             ubTransportLiteImplPtrs_.size()),
-        HCCL_E_INVALID_PARAM);
+        HCCL_E_PARA);
     
     // 逐个刷新地址
     std::vector<WqeTask>& wqeTasks = wqeTaskArrays_[arrayIdx];
@@ -580,12 +591,16 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const ui
                         rmtAddrRefreshInfo, baseAddrs, memSizes, count, &newRmtAddr));
 
                     // 根据刷新后的rmt addr, 刷新rmt token id/value
-                    CHK_RET(RefreshWqeRmtTokenIdAndValue_(wqeTask.wqeWrite.comm.rmtObjId, wqeTask.wqeWrite.comm.rmtTokenValue,
+                    uint32_t rmtObjId = wqeTask.wqeWrite.comm.rmtObjId;
+                    uint32_t rmtTokenValue = wqeTask.wqeWrite.comm.rmtTokenValue;
+                    CHK_RET(RefreshWqeRmtTokenIdAndValue_(rmtObjId, rmtTokenValue,
                         rmtAddrRefreshInfo, newRmtAddr, wqeTask.wqeWrite.u.sge.length, ubTransportLitePtr));
+                    wqeTask.wqeWrite.comm.rmtObjId = rmtObjId;
+                    wqeTask.wqeWrite.comm.rmtTokenValue = rmtTokenValue;
                 }
 
                 break;
-            case UdmaSqOpcode::UDMA_OPC_WRITE: // UdmaSqeWrite
+            case UdmaSqOpcode::UDMA_OPC_WRITE: { // UdmaSqeWrite
                 const uint32_t inlineEn = wqeTask.wqeWrite.comm.inlineEn;
                 if (inlineEn) { // inline write
                     // 注意: inline write使用WriteWqe实现notify功能 (类似A3使用WriteValue实现notify功能)
@@ -637,12 +652,17 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const ui
                             rmtAddrRefreshInfo, baseAddrs, memSizes, count, &newRmtAddr));
 
                         // 根据刷新后的rmt addr, 刷新rmt token id/value
-                        CHK_RET(RefreshWqeRmtTokenIdAndValue_(wqeTask.wqeWrite.comm.rmtObjId, wqeTask.wqeWrite.comm.rmtTokenValue,
+                        uint32_t rmtObjId = wqeTask.wqeWrite.comm.rmtObjId;
+                        uint32_t rmtTokenValue = wqeTask.wqeWrite.comm.rmtTokenValue;
+                        CHK_RET(RefreshWqeRmtTokenIdAndValue_(rmtObjId, rmtTokenValue,
                             rmtAddrRefreshInfo, newRmtAddr, wqeTask.wqeWrite.u.sge.length, ubTransportLitePtr));
+                        wqeTask.wqeWrite.comm.rmtObjId = rmtObjId;
+                        wqeTask.wqeWrite.comm.rmtTokenValue = rmtTokenValue;
                     }
                 }
 
                 break;
+            }
             case WRITE_WITH_NOTIFY_OPCODE: // UdmaSqeWriteWithNotify
                 // write with notify (对于给定slice的最后一个UB chunk)
 
@@ -668,9 +688,12 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const ui
                         rmtAddrRefreshInfo, baseAddrs, memSizes, count, &newRmtAddr));
 
                     // 根据刷新后的rmt addr, 刷新rmt token id/value
-                    CHK_RET(RefreshWqeRmtTokenIdAndValue_(wqeTask.wqeWriteWithNotify.comm.rmtObjId,
-                        wqeTask.wqeWriteWithNotify.comm.rmtTokenValue,
+                    uint32_t rmtObjId = wqeTask.wqeWriteWithNotify.comm.rmtObjId;
+                    uint32_t rmtTokenValue = wqeTask.wqeWriteWithNotify.comm.rmtTokenValue;
+                    CHK_RET(RefreshWqeRmtTokenIdAndValue_(rmtObjId, rmtTokenValue,
                         rmtAddrRefreshInfo, newRmtAddr, wqeTask.wqeWriteWithNotify.localU.sge.length, ubTransportLitePtr));
+                    wqeTask.wqeWriteWithNotify.comm.rmtObjId = rmtObjId;
+                    wqeTask.wqeWriteWithNotify.comm.rmtTokenValue = rmtTokenValue;
                 }
 
                 break;
@@ -693,7 +716,7 @@ HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(const size_t arrayIdx)
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeTasks_] arrayIdx[%u] >= wqeTaskArrays_.size[%u] / "
             "ubConnLitePtrs_.size[%u]",
             arrayIdx, wqeTaskArrays_.size(), ubConnLitePtrs_.size()),
-        HCCL_E_INVALID_PARAM);
+        HCCL_E_PARA);
 
     // 逐个下发WQE
     std::vector<WqeTask>& wqeTasks = wqeTaskArrays_[arrayIdx];
@@ -730,7 +753,7 @@ HcclResult AicpuTaskCacheEntry::RefreshDbSqe_(const size_t arrayIdx)
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshDbSqe_] arrayIdx[%u] >= dbSqeLocations_.size[%u] / "
             "ubConnLitePtrs_.size[%u]",
             arrayIdx, dbSqeLocations_.size(), ubConnLitePtrs_.size()),
-        HCCL_E_INVALID_PARAM);
+        HCCL_E_PARA);
 
     // 获取pi
     UbConnLite* ubConnLitePtr = ubConnLitePtrs_[arrayIdx];
@@ -742,12 +765,12 @@ HcclResult AicpuTaskCacheEntry::RefreshDbSqe_(const size_t arrayIdx)
     CHK_PRT_RET(dbSqeLocation.sqeArrayIdx >= sqeArrays_.size(),
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshDbSqe_] dbSqeLocation.sqeArrayIdx[%u] >= sqeArrays_.size[%u]",
             dbSqeLocation.sqeArrayIdx, sqeArrays_.size()),
-        HCCL_E_INVALID_PARAM);
+        HCCL_E_PARA);
     const uint64_t sqeCount = sqeCounts_[dbSqeLocation.sqeArrayIdx];
     CHK_PRT_RET(dbSqeLocation.dbSqeIdx >= sqeCount,
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshDbSqe_] dbSqeLocation.dbSqeIdx[%u] >= sqeCount[%u]",
             dbSqeLocation.dbSqeIdx, sqeCount),
-        HCCL_E_INVALID_PARAM);
+        HCCL_E_PARA);
     
     // 校验SQE type
     CHK_PTR_NULL(sqeArrays_[dbSqeLocation.sqeArrayIdx]);
@@ -757,7 +780,7 @@ HcclResult AicpuTaskCacheEntry::RefreshDbSqe_(const size_t arrayIdx)
     CHK_PRT_RET(sqeType != Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA,
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshDbSqe_] sqeType[%u] != RT_91095_SQE_TYPE_UBDMA",
             static_cast<uint8_t>(sqeType)),
-        HCCL_E_INVALID_PARAM);
+        HCCL_E_PARA);
 
     // 更新SQE pi value
     Rt91095StarsUbdmaDBmodeSqe *dbSqePtr = (Rt91095StarsUbdmaDBmodeSqe *)sqePtr;
