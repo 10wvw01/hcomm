@@ -159,10 +159,10 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/taskException/host
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/rank_graph
     ${HCOMM_CODE_FRAMEWORK}/device/framework
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/channels/slaves
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/slaves
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/channels
-    ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/channels/aicpu/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/channel/sockets/
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/endpoint/
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoint

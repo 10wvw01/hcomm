@@ -270,7 +270,7 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/threads
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu
     ${HCCL_CODE_ROOT}/src/base_comm/resource/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/channels
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/net_dev
     ${HCCL_CODE_ROOT}/src/base_comm/resource/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device
