@@ -75,6 +75,7 @@ set(HCOMM_PLATFORM_INCLUDE_LIST
     ${HCOMM_CODE_PLATFORM}/task/
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp/external_depends/inc/log
     ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp/inc/network/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/api_c_adpt
 )
 
 set(HCOMM_COMMON_INCLUDE_LIST
