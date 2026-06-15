@@ -2777,9 +2777,8 @@ HcclResult WaitRequestResult(void* raReqHandle, RequestHandle& reqHandle)
 HcclResult HrtRaSetTpAttrAsync(RdmaHandle handle, uint64_t tpHandle, uint32_t attrBitmap, TpAttr& attr, RequestHandle& reqHandle)
 {
     HCCL_INFO("[HrtRaSetTpAttrAsync] begain, reqHandle[%llu]", reqHandle);
-    TpAttr attrCopy = attr;
     void *raReqHandle = nullptr;
-    s32 ret = RaSetTpAttrAsync(handle, tpHandle, attrBitmap, &attrCopy, &raReqHandle);
+    s32 ret = RaSetTpAttrAsync(handle, tpHandle, attrBitmap, &attr, &raReqHandle);
     if (ret != 0) {
         string msg = StringFormat("call RaSetTpAttrAsync failed, error code =%d.", ret);
         THROW<NetworkApiException>(msg);
