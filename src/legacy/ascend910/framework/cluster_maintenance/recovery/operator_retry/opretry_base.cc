@@ -13,44 +13,12 @@
 #include "externalinput_pub.h"
 #include "opretry_manager.h"
 #include "adapter_pub.h"
+#include "adapter_rts.h"
 #include "rt_external.h"
 #include "opretry_agent.h"
 #include "opretry_server.h"
 #include "opretry_base.h"
 #include "snapshot_control.h"
-
-#ifdef __cplusplus
-extern "C" {
-#endif // __cplusplus
-
-typedef enum tagRtClearStep {
-    RT_STREAM_STOP = 0,
-    RT_STREAM_CLEAR,
-} rtClearStep_t;
-
-extern rtError_t rtStreamClear(rtStream_t stm, rtClearStep_t step);
-#ifdef __cplusplus
-}
-#endif // __cplusplus
-
-namespace {
-HcclResult StreamClear(HcclRtStream stream, HcclRtStreamClearStep step)
-{
-    CHK_PTR_NULL(stream);
-
-    aclError  ret;
-    if (step == HcclRtStreamClearStep::HCCL_STREAM_STOP) {
-        ret = rtStreamClear(stream, rtClearStep_t::RT_STREAM_STOP);
-        HCCL_INFO("[StreamClear]Call rtStreamClear, ret[%d], param: stream[%p], step[%d]", ret, stream, step);
-    } else {
-        ret = rtStreamClear(stream, rtClearStep_t::RT_STREAM_CLEAR);
-        HCCL_INFO("[StreamClear]Call rtStreamClear, ret[%d], param: stream[%p], step[%d]", ret, stream, step);
-    }
-    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[StreamClear]errNo[0x%016llx]Failed to clear stream. "
-        "ret[%d], param: stream[%p], step[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, stream, step), HCCL_E_RUNTIME);
-    return HCCL_SUCCESS;
-}
-}
 
 namespace hccl {
 HcclResult OpRetryBase::Handle(RetryContext* retryCtx)
@@ -343,7 +311,7 @@ HcclResult OpRetryBase::ClearStream(std::shared_ptr<HcclOpStreamRes> opStreamPtr
         HCCL_RUN_INFO("[OpRetry][Agent]ClearStream clearStep:%u, tag:%u", clearStep, tag.c_str());
         for (auto &stream : streams) {
             HCCL_RUN_INFO("[OpRetry][Agent]ClearStream streamId:%u", stream.id());
-            HcclResult ret = StreamClear(stream.ptr(), clearStep);
+            HcclResult ret = hrtStreamClear(stream.ptr(), clearStep);
             CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[OpRetry][ClearStream]rtStream clear failed, stm:%p, "
                 "step:%d, ret[%d].", stream.ptr(), clearStep, ret), HCCL_E_RUNTIME);
         }
@@ -372,7 +340,7 @@ HcclResult OpRetryBase::ClearStreamWithOpId(std::shared_ptr<HcclOpStreamRes> opS
             for (auto &stream : streams) {
                 if (static_cast<u32>(stream.id()) == curOpId.streamId){
                     HCCL_RUN_INFO("[OpRetry][Agent]ClearStream streamId:%u", curOpId.streamId);
-                    HcclResult ret = StreamClear(stream.ptr(), clearStep);
+                    HcclResult ret = hrtStreamClear(stream.ptr(), clearStep);
                     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[OpRetry][ClearStream]rtStream clear failed, stm:%p, "
                         "step:%d, ret[%d].", stream.ptr(), clearStep, ret), HCCL_E_RUNTIME);
                 }
@@ -386,7 +354,7 @@ HcclResult OpRetryBase::ClearStreamWithOpId(std::shared_ptr<HcclOpStreamRes> opS
             HCCL_RUN_INFO("[OpRetry][Agent]ClearStream clearStep:%u, tag:%u", clearStep, tag.c_str());
             for (auto &stream : streams) {
                 HCCL_RUN_INFO("[OpRetry][Agent]ClearStream streamId:%u", stream.id());
-                HcclResult ret = StreamClear(stream.ptr(), clearStep);
+                HcclResult ret = hrtStreamClear(stream.ptr(), clearStep);
                 CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[OpRetry][ClearStream]rtStream clear failed, stm:%p, "
                     "step:%d, ret[%d].", stream.ptr(), clearStep, ret), HCCL_E_RUNTIME);
             }
