@@ -44,16 +44,8 @@ SocketMgr& SocketMgr::GetInstance(s32 phyId)
     return instances[phyId];
 }
 
-HcclResult SocketMgr::Init(const Hccl::SocketConfig &socketConfig)
+HcclResult SocketMgr::Init()
 {
-    const auto localPort = socketConfig.link.GetLocalPort();
-    if (localPort.GetType() != Hccl::PortDeploymentType::HOST_NET &&
-        localPort.GetType() != Hccl::PortDeploymentType::DEV_NET) {
-        HCCL_ERROR("[SocketMgr][%s] PortDeploymentType[%s] is not supported.",
-            __func__, localPort.GetType().Describe().c_str());
-        return HCCL_E_NOT_SUPPORT;
-    }
-
     uint32_t runtimeDevicePhyId = 0;
     bool noDevice = false;
     CHK_RET(ResolveRuntimeDevicePhyId(runtimeDevicePhyId, noDevice));
@@ -67,8 +59,8 @@ HcclResult SocketMgr::Init(const Hccl::SocketConfig &socketConfig)
     isLoaded_ = true;
     isHostOnlyInit_ = noDevice;
     serverListenPort_ = TempServerListenPort;
-    HCCL_INFO("[SocketMgr][%s] init socket mgr, noDevice[%d], runtimeDevicePhyId[%u], devicePhyId[%u], "
-        "localPort[%s].", __func__, noDevice, runtimeDevicePhyId, devicePhyId_, localPort.Describe().c_str());
+    HCCL_INFO("[SocketMgr][%s] init socket mgr, noDevice[%d], runtimeDevicePhyId[%u], devicePhyId[%u].",
+        __func__, noDevice, runtimeDevicePhyId, devicePhyId_);
     return HCCL_SUCCESS;
 }
 
@@ -217,7 +209,7 @@ HcclResult SocketMgr::GetNewSocket(const Hccl::SocketConfig &socketConfig, Hccl:
 HcclResult SocketMgr::GetSocket(const Hccl::SocketConfig &socketConfig, Hccl::Socket*& socket)
 {
     std::unique_lock<std::mutex> lock(mutex_);
-    CHK_RET(Init(socketConfig));
+    CHK_RET(Init());
     // 1. 先查找
     std::unordered_map<Hccl::SocketConfig,
                     std::unique_ptr<Hccl::Socket>>::iterator it =
