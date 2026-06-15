@@ -8,8 +8,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-# 定义 hcomm 动态链接库，在 host 侧使用
-add_library(hcomm SHARED)
+# 定义 hcomm 目标文件库，仅编译不链接，在 host 侧使用
+add_library(hcomm OBJECT)
 
 # 定义预处理宏
 target_compile_definitions(hcomm PRIVATE
@@ -28,14 +28,6 @@ target_compile_options(hcomm PRIVATE
     -std=c++17
     -fstack-protector-all
     $<$<CONFIG:Debug>:-g>
-)
-
-# 链接选项
-target_link_options(hcomm PRIVATE
-    -Wl,-z,relro
-    -Wl,-z,now
-    -Wl,-z,noexecstack
-    -s
 )
 
 target_include_directories(hcomm PRIVATE
@@ -138,7 +130,7 @@ if(BUILD_OPEN_PROJECT)
         acl_rt
         hccl_alg
         hccl_plf
-        hccl_v2
+        hccl_v2_shared
         -Wl,--as-needed
         -lrt
         -ldl
@@ -164,7 +156,7 @@ else()
         mmpa
         hccl_alg
         hccl_plf
-        hccl_v2
+        hccl_v2_shared
         -Wl,--as-needed
         -lrt
         -ldl
@@ -172,8 +164,20 @@ else()
     )
 endif()
 
+# 从 OBJECT 库链接 hcomm 共享库
+add_library(hcomm_shared SHARED $<TARGET_OBJECTS:hcomm>)
+set_target_properties(hcomm_shared PROPERTIES
+    OUTPUT_NAME hcomm
+)
+target_link_options(hcomm_shared PRIVATE
+    -Wl,-z,relro
+    -Wl,-z,now
+    -Wl,-z,noexecstack
+    -s
+)
+
 # 安装 hcomm 库
-install(TARGETS hcomm
+install(TARGETS hcomm_shared
     LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR} ${INSTALL_OPTIONAL}
     COMPONENT hcomm
 )
