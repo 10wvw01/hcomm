@@ -33,7 +33,6 @@ public:
     MirrorTaskManager(u32 devId, GlobalMirrorTasks *globalMirrorTasks, bool devUsed);
 
     void RegFullyCallBack(std::function<void()> callBack);
-    void RegFullyCallBack(std::function<void(const std::string&, u32)> callBack);
     void AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo);
     HcclResult AddTaskInfo(u32 streamId, u32 taskId, u32 remoteRankId,
                            const TaskParam &taskParam, std::shared_ptr<DfxOpInfo> dfxOpInfo, bool isMaster);
@@ -57,7 +56,6 @@ private:
     std::unordered_map<u32, MirrorStreamQueueEntry> streamQueues_;
     std::shared_ptr<DfxOpInfo>     currDfxOpInfo_;
     std::function<void()>          fullyCallBack_;
-    std::function<void(const std::string&, u32)>          fullyNewCallBack_;
     std::mutex                      profMutex;
 private:
     bool      IsStaticGraphMode(const CollOperator &collOperator) const;

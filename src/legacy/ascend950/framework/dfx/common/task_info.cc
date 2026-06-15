@@ -175,15 +175,13 @@ string TaskInfo::GetNotifyInfo() const
     switch (this->taskParam_.taskType) {
         case TaskParamType::TASK_RDMA:
         case TaskParamType::TASK_UB_INLINE_WRITE:
-        case TaskParamType::TASK_WRITE_WITH_NOTIFY:
-        case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
             notifyInfo = taskPara.DMA.notifyID;
             break;
         case TaskParamType::TASK_NOTIFY_RECORD:
         case TaskParamType::TASK_NOTIFY_WAIT:
         case TaskParamType::TASK_SEND_NOTIFY:
-        case TaskParamType::TASK_DPU_NOTIFY_WAIT:
-        case TaskParamType::TASK_DPU_CHANNEL_FENCE:
+        case TaskParamType::TASK_WRITE_WITH_NOTIFY:
+        case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
             notifyInfo = taskPara.Notify.notifyID;
             break;
         default:
