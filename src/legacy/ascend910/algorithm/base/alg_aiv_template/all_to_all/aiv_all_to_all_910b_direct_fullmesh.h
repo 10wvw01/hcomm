@@ -88,8 +88,8 @@ __aicore__ inline void AivAll2All910BDirectFullMesh::Process(GM_ADDR input, GM_A
     }
 
     for (uint32_t i = 0; i < rankPerSever; i++) {
-        // 接收方同时发送方：已收到数据
-        uint32_t sourceRank = (rank_ + rankSize_ - blockIdx_ % serverNum + i * serverNum) % rankSize_; // 从哪个卡收数据
+        // 接收方通知发送方：已收到数据
+        uint32_t sourceRank = (rank_ + rankSize_ - (blockIdx_ % serverNum + i * serverNum)) % rankSize_; // 从哪个卡收数据
         if(sourceRank == rank_) {
             continue;
         }
