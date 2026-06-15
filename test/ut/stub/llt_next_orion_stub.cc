@@ -2792,8 +2792,6 @@ int32_t HcommChannelRegisterDfx(ChannelHandle channel, std::function<HcclResult(
 {
     return 0;
 }
-<<<<<<< HEAD
-=======
 
 RankTableCrcBridge& RankTableCrcBridge::GetInstance()
 {
@@ -2872,4 +2870,3 @@ namespace Hccl {
     }
 
 } // namespace Hccl
->>>>>>> b6596950 (hcomm参数一致性校验)
