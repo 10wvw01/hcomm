@@ -12,6 +12,7 @@
 
 #include "ccu_types.h"
 #include "ccu_device_pub.h"
+#include <mutex>
 
 namespace hcomm {
 
