@@ -78,6 +78,7 @@ private:
     u32 aicpuStreamId_{INVALID_UINT};
     std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> setAddTaskCallback_;
     std::function<HcclResult(const Hccl::TaskParam&, u64)> setAddDpuTaskCallback_;
+    void AddTaskInfoCallbackLog(const Hccl::TaskParam &taskParam, const std::unordered_map<u64, u32> &handleMap) const;
 };
 
 } // namespace hccl

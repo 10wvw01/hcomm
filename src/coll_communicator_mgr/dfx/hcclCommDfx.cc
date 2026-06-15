@@ -58,12 +58,32 @@ HcclResult HcclCommDfx::IsOpBase(bool &isOpBase) {
 
 
 // 回调注册实现
+void HcclCommDfx::AddTaskInfoCallbackLog(const Hccl::TaskParam &taskParam, const std::unordered_map<u64, u32> &handleMap) const
+{
+    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+        return;
+    }
+    for (size_t i = 0; i < taskParam.ccuDetailInfo->size(); ++i) {
+        const Hccl::CcuProfilingInfo &profInfo = (*taskParam.ccuDetailInfo)[i];
+        for (int idx = 0; idx < hcomm::CCU_MAX_CHANNEL_NUM; idx++) {
+            if (profInfo.channelId[idx] == hcomm::INVALID_VALUE_CHANNELID) {
+                break;
+            }
+            auto handleIt = handleMap.find(profInfo.channelHandle[idx]);
+            if (handleIt == handleMap.end()) {
+                continue;
+            }
+            HCCL_INFO("[%s]idx[%u]: channelId[%u], remoteRankId[%u], channelHandle[0x%llx]",
+                __func__, idx, profInfo.channelId[idx], handleIt->second, profInfo.channelHandle[idx]);
+        }
+    }
+}
+
 HcclResult HcclCommDfx::AddTaskInfoCallback(u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u64 handle) {
     u32 remoteRankId = INVALID_UINT;
     if (handle != INVALID_U64) {
         CHK_RET(GetChannelRemoteRankId(commTag_, handle, remoteRankId));
     }
-    // TASK_CCU 类型：遍历 ccuDetailInfo 中的 channelHandle，通过 GetChannelRemoteRankId 获取 remoteRankId
     if (taskParam.taskType == Hccl::TaskParamType::TASK_CCU && taskParam.ccuDetailInfo != nullptr) {
         rwLock_.readLock();
         auto commIt = channelRemoteRankId_.find(commTag_);
@@ -73,6 +93,7 @@ HcclResult HcclCommDfx::AddTaskInfoCallback(u32 streamId, u32 taskId, const Hccl
             return HCCL_E_PARA;
         }
         const auto& handleMap = commIt->second;
+        AddTaskInfoCallbackLog(taskParam, handleMap);
         for (size_t i = 0; i < taskParam.ccuDetailInfo->size(); ++i) {
             Hccl::CcuProfilingInfo &profInfo = (*taskParam.ccuDetailInfo)[i];
             for (int idx = 0; idx < hcomm::CCU_MAX_CHANNEL_NUM; idx++) {
@@ -87,8 +108,6 @@ HcclResult HcclCommDfx::AddTaskInfoCallback(u32 streamId, u32 taskId, const Hccl
                     return HCCL_E_PARA;
                 }
                 profInfo.remoteRankId[idx] = handleIt->second;
-                HCCL_INFO("[%s]idx[%u]: channelId[%u], remoteRankId[%u], channelHandle[0x%llx]",
-                    __func__, idx, profInfo.channelId[idx], profInfo.remoteRankId[idx], profInfo.channelHandle[idx]);
             }
         }
         rwLock_.readUnlock();
