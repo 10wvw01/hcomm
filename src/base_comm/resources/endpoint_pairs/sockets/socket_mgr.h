@@ -39,7 +39,7 @@ public:
     static SocketMgr& GetInstance(s32 phyId);
 
 private:
-    HcclResult Init(const Hccl::SocketConfig &socketConfig);
+    HcclResult Init();
     HcclResult GetSocketHandle(const Hccl::SocketConfig &socketConfig, Hccl::SocketHandle &socketHandle);
     HcclResult AddWhiteList(const Hccl::SocketConfig &socketConfig, const Hccl::SocketHandle &socketHandle);
     HcclResult CreateSocket(const Hccl::SocketConfig &socketConfig, const Hccl::SocketHandle &socketHandle);
