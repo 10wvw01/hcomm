@@ -35,6 +35,7 @@ private:
     CcuInstanceType insType_{CcuInstanceType::CCU_UNUSED};
     CcuResHandle resHandle_{nullptr};
     CcuResRepository resRepo_{};
+    std::mutex initMutex_;
 };
 
 } // namespace hcomm

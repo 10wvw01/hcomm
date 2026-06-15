@@ -31,6 +31,7 @@ CcuResPack::~CcuResPack()
 
 CcuResult CcuResPack::Init()
 {
+    std::unique_lock<std::mutex> lk(initMutex_);
     devLogicId_ = HcclGetThreadDeviceId();
     if (insType_ == CcuInstanceType::CCU_UNUSED) {
         HCCL_ERROR("[CcuResPack][%s] failed, error ccu instance type[%d].",
