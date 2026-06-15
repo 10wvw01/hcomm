@@ -10,11 +10,16 @@
 #ifndef HCCLV2_RTSQ_A5_H
 #define HCCLV2_RTSQ_A5_H
 #include "rtsq_base.h"
+#include "sqe_v82.h"
 #include "log.h"
 #include <chrono>
-namespace Hccl {
 
-class AicpuTsThread;
+namespace hccl
+{
+    class AicpuTsThread;
+}
+
+namespace Hccl {
 
 class RtsqA5 : public RtsqBase {
 public:
@@ -81,7 +86,7 @@ public:
     // 用于aicpu task cache
     uint32_t GetPendingSqeCnt() const { return pendingSqeCnt; }
 
-    inline HcclResult SetAicpuTsThreadPtr(AicpuTsThread *threadPtr)
+    inline HcclResult SetAicpuTsThreadPtr(hccl::AicpuTsThread *threadPtr)
     {
         CHK_PTR_NULL(threadPtr);
         aicpuTsThreadPtr_ = threadPtr;
@@ -95,7 +100,7 @@ public:
         return HCCL_SUCCESS;
     }
 
-    inline HcclResult SetAddSqeArrayCallback(std::function<HcclResult(Hccl::RtsqA5 *, Hccl::AicpuTsThread *, uint64_t, 
+    inline HcclResult SetAddSqeArrayCallback(std::function<HcclResult(Hccl::RtsqA5 *, hccl::AicpuTsThread *, uint64_t, 
         const uint8_t *)> callback)
     {
         CHK_PTR_NULL(callback);
@@ -118,9 +123,9 @@ private:
     u8 locBuf[RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT]{0};
 
     std::function<bool()> needCacheTaskCallback_{nullptr};
-    std::function<HcclResult(Hccl::RtsqA5 *, Hccl::AicpuTsThread *, uint64_t, const uint8_t *)> 
+    std::function<HcclResult(Hccl::RtsqA5 *, hccl::AicpuTsThread *, uint64_t, const uint8_t *)> 
         addSqeArrayCallback_{nullptr};
-    AicpuTsThread* aicpuTsThreadPtr_{nullptr};
+    hccl::AicpuTsThread* aicpuTsThreadPtr_{nullptr};
 
     u8 *GetCurrSqeBuffer();
 

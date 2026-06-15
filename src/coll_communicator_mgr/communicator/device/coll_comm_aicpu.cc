@@ -177,7 +177,7 @@ HcclResult CollCommAicpu::RegisterThreadAddDfxTaskInfo(ThreadHandle thread)
  	return HCCL_SUCCESS;
 }
 
-HcclResult CollCommAicpu::RegisterThreadCacheCallback(ThreadHandle thread) 
+HcclResult CollCommAicpu::RegisterThreadCacheCallback(ThreadHandle thread)
 {
     int32_t ret = HcommThreadRegisterCacheCallback(thread);
     if (ret != 0) {
@@ -311,9 +311,9 @@ HcclResult CollCommAicpu::RegisterChannelCacheCallbacks(ChannelHandle channel) {
     if (iter != ubTransportMap_.end()) {
         // 注册回调函数用于判断是否需要cache task, 以及添加wqe数组到aicpu task cache
         HCCL_INFO("[CollCommAicpu][RegisterChannelCacheCallbacks] register cache callbacks for channel[0x%016llx]", channel);
-        CHK_PRT_NULL(iter->second);
-        iter->second->SetNeedCacheTaskCallback(AicpuTaskCacheManager::NeedCacheTask);
-        iter->second->SetAddWqeArrayCallback(AicpuTaskCacheManager::AddWqeArray);
+        CHK_PTR_NULL(iter->second);
+        iter->second->SetNeedCacheTaskCallback(hcomm::AicpuTaskCacheManager::NeedCacheTask);
+        iter->second->SetAddWqeArrayCallback(hcomm::AicpuTaskCacheManager::AddWqeArray);
     }
     return HCCL_SUCCESS;
 }
