@@ -41,7 +41,9 @@ HcclResult HcclGetCommName(HcclComm comm, char* commName)
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `commName`：缓冲区大小须 >= COMM_NAME_MAX_LENGTH(128)。
 
 ## 调用示例
 

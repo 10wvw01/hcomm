@@ -40,14 +40,17 @@ static inline void HcclCommConfigInit(HcclCommConfig *config)
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `config`：非空。
+- **使用约束**：
+  - 初始化后各字段为 NOT_SET 或默认值。
 
 ## 调用示例
 
 ```c
 uint32_t rankSize = 8;
 uint32_t deviceId = 0;
-// 生成root节点的rank标识信息
+// 生成 root 节点的 rank 标识信息
 HcclRootInfo rootInfo;
 HcclGetRootInfo(&rootInfo);
 

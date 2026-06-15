@@ -44,10 +44,13 @@ HcclResult HcclGroupEnd()
 
 ## 约束说明
 
-- 仅支持在单机环境中使用组调用接口进行通信域管理。
-- 在一个组调用中，通信域管理、集合通信、点对点通信类型的接口不可混用。
-- 合并多个点对点通信时，不支持调用[HcclBatchSendRecv](https://gitcode.com/cann/hccl/blob/master/docs/zh/api_ref/comm_op_interface/HcclBatchSendRecv.md)接口。
-- HcclGroupStart必须和HcclGroupEnd配套使用，HcclGroupStart在前，HcclGroupEnd在后。
+- **使用约束**：
+  - 实验性 API。
+  - 须与 HcclGroupStart 配对使用。
+  - Start 与 End 之间的操作会在 End 时一次性提交。
+  - 仅支持在单机环境中使用组调用接口进行通信域管理。
+  - 在一个组调用中，通信域管理、集合通信、点对点通信类型的接口不可混用。
+  - 合并多个点对点通信时，不支持调用[HcclBatchSendRecv](https://gitcode.com/cann/hccl/blob/master/docs/zh/api_ref/comm_op_interface/HcclBatchSendRecv.md)接口。
 
 ## 调用示例
 

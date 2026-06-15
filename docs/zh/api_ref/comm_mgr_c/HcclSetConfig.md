@@ -45,7 +45,9 @@ HcclResult HcclSetConfig(HcclConfig config, HcclConfigValue configValue)
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `config`：须为有效 HcclConfig 枚举值。
+  - `configValue`：须与 config 类型匹配。
 
 ## 调用示例
 

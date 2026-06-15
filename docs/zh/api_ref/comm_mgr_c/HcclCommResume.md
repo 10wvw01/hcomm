@@ -45,5 +45,9 @@ HcclResult HcclCommResume(HcclComm comm)
 
 ## 约束说明
 
-- 调用本接口前，需要调用acl提供的aclrtDeviceTaskAbort接口停止本Device上的任务执行。
-- 调用本接口恢复通信域状态前，需要进行一次集群同步操作。
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+- **使用约束**：
+  - 须所有 rank 同步调用。
+  - 调用本接口前，需要调用acl提供的aclrtDeviceTaskAbort接口停止本Device上的任务执行。
+  - 调用本接口恢复通信域状态前，需要进行一次集群同步操作。

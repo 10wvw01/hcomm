@@ -28,3 +28,10 @@ typedef enum {
   - Atlas 训练系列产品
 
 - HCCL_CONFIG_RESERVED：预留参数。
+
+## 约束说明
+
+- **有效值范围**：0（DETERMINISTIC）。
+- **取值说明**：
+  - `HCCL_DETERMINISTIC`（0）：是否开启确定性计算，值为 0（不开启）或 1（开启），产品支持范围见参数说明。
+  - `HCCL_CONFIG_RESERVED`：预留值，不应使用。

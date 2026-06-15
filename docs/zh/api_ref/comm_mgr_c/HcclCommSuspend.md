@@ -45,5 +45,9 @@ HcclResult HcclCommSuspend(HcclComm comm)
 
 ## 约束说明
 
-- 本接口需要与[HcclCommResume](HcclCommResume.md)接口配对使用。
-- 本接口不能与集合通信、点对点通信的相关接口并发执行。
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+- **使用约束**：
+  - 须所有 rank 同步调用。
+  - 本接口需要与[HcclCommResume](HcclCommResume.md)接口配对使用。
+  - 本接口不能与集合通信、点对点通信的相关接口并发执行。

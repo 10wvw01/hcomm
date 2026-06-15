@@ -41,7 +41,11 @@ HcclResult HcclCommGetStatus(const char *commId, HcclCommStatus *status)
 
 ## 约束说明
 
-自定义通信算子场景使用。
+- **参数约束**：
+  - `commId`：非空。
+  - `status`：输出指针非空。
+- **使用约束**：
+  - 自定义通信算子场景使用。
 
 ## 调用示例
 

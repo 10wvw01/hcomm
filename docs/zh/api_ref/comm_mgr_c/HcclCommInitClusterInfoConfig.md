@@ -43,7 +43,13 @@ HcclResult HcclCommInitClusterInfoConfig(const char *clusterInfo, uint32_t rank,
 
 ## 约束说明
 
-同一通信域不支持重复初始化。
+- **参数约束**：
+  - `clusterInfo`：非空且为合法的 rank table 文件路径，最大长度 4096 字节（含结束符）。
+  - `rank`：须与 rank table 中对应的 rank_id 字段一致。
+  - `config`：须通过 HcclCommConfigInit 初始化。
+  - `comm`：输出指针非空。
+- **使用约束**：
+  - 同一通信域不支持重复初始化。
 
 ## 调用示例
 

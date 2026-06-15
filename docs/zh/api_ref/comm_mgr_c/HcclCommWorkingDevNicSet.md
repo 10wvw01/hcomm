@@ -52,16 +52,22 @@ HcclResult HcclCommWorkingDevNicSet(HcclComm comm, uint32_t *ranks, bool *useBac
 
 ## 约束说明
 
-- 配置前，请确保当前环境上的通信任务已完成。
-- 属于同一通信域的rank调用该接口时传入的ranks和useBackup数组长度与nRanks数量保持一致。
-- 使用该接口需满足以下两种情况时，才会发生实际的网卡切换。
-- 超节点间通信开启重执行，即环境变量HCCL_OP_RETRY_ENABLE的“L2”配置为1。
-- 拓扑形态存在RDMA链路。
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `ranks`：非空。
+  - `useBackup`：非空。
+  - `nRanks`：须大于 0。
+- **使用约束**：
+  - 配置前，请确保当前环境上的通信任务已完成。
+  - 属于同一通信域的rank调用该接口时传入的ranks和useBackup数组长度与nRanks数量保持一致。
+  - 使用该接口需满足以下两种情况时，才会发生实际的网卡切换。
+  - 超节点间通信开启重执行，即环境变量HCCL_OP_RETRY_ENABLE的”L2”配置为1。
+  - 拓扑形态存在RDMA链路。
 
-- 对于不支持的场景，如HCCL_OP_RETRY_ENABLE未开启重执行时，会返回HCCL_SUCCESS并在日志中打印WARNING，但实际未切换网卡。
-- 针对同一个rank，HcclCommWorkingDevNicSet接口需要one by one保序调用，不支持并发下发。
-- 针对整个通信域，调用HcclCommWorkingDevNicSet接口时，在不同rank间要保证同一下发顺序。
-- comm句柄指向的通信域必须已下发过算子才能执行网卡配置，后续新下发同类型同参数的算子会继续使用同样的网卡配置，其他新下发的算子会使用默认网卡通信。不满足以上要求，会出现网卡配置失败。
+  - 对于不支持的场景，如HCCL_OP_RETRY_ENABLE未开启重执行时，会返回HCCL_SUCCESS并在日志中打印WARNING，但实际未切换网卡。
+  - 针对同一个rank，HcclCommWorkingDevNicSet接口需要one by one保序调用，不支持并发下发。
+  - 针对整个通信域，调用HcclCommWorkingDevNicSet接口时，在不同rank间要保证同一下发顺序。
+  - comm句柄指向的通信域必须已下发过算子才能执行网卡配置，后续新下发同类型同参数的算子会继续使用同样的网卡配置，其他新下发的算子会使用默认网卡通信。不满足以上要求，会出现网卡配置失败。
 
 ## 调用示例
 

@@ -41,7 +41,9 @@ HcclResult HcclCommGetHandleWithName(const char* commName, HcclComm* comm)
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `commName`：非空且最大长度不超过 COMM_NAME_MAX_LENGTH(128)。
+  - `comm`：输出指针非空。
 
 ## 调用示例
 

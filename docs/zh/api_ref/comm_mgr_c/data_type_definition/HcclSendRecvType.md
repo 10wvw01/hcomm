@@ -13,3 +13,11 @@ typedef enum {
     HCCL_SEND_RECV_RESERVED     /* 保留字段 */
 } HcclSendRecvType;
 ```
+
+## 约束说明
+
+- **有效值范围**：0（SEND）、1（RECV）。
+- **取值说明**：
+  - `HCCL_SEND`（0）：当前任务是发送任务。
+  - `HCCL_RECV`（1）：当前任务是接收任务。
+  - `HCCL_SEND_RECV_RESERVED`：保留值，不应使用。

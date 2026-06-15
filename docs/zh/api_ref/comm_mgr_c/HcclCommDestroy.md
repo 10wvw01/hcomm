@@ -40,14 +40,18 @@ HcclResult HcclCommDestroy(HcclComm comm)
 
 ## 约束说明
 
-- 此接口支持跨线程调用：
-  - 当通信域状态处于建链卡住或者未被占用状态时，支持跨线程调用此接口销毁通信域，并返回HCCL_SUCCESS。
+- **参数约束**：
+  - `comm`：须为有效的 HcclComm 句柄。
+- **使用约束**：
+  - 句柄销毁后不可再使用。
+  - 跨线程调用须确保同一时刻无其他线程在使用该通信域。
+  - 此接口支持跨线程调用：
+    - 当通信域状态处于建链卡住或者未被占用状态时，支持跨线程调用此接口销毁通信域，并返回HCCL_SUCCESS。
 
-    通信域销毁成功后，正在执行的通信算子无需等待超时时间会直接报错退出，并打印ERROR级别日志，日志关键字为“Terminating operation due to external request”。
+      通信域销毁成功后，正在执行的通信算子无需等待超时时间会直接报错退出，并打印ERROR级别日志，日志关键字为”Terminating operation due to external request”。
 
-  - 当通信域处于非建链卡住状态，或者其他被占用状态（例如通信域建链过程中、通信算子执行过程中等），跨线程调用此接口时会返回HCCL_E_AGAIN错误，并打印WARNING级别日志，日志关键字为“\[HcclCommDestroy\] comm is in use, please try again later”。
-
-- 多线程场景下，需要确保HCCL接口的调用时序，调用此接口销毁通信域后不再支持调用其他集合通信相关接口。
+    - 当通信域处于非建链卡住状态，或者其他被占用状态（例如通信域建链过程中、通信算子执行过程中等），跨线程调用此接口时会返回HCCL_E_AGAIN错误，并打印WARNING级别日志，日志关键字为”\\[HcclCommDestroy\\] comm is in use, please try again later”。
+  - 多线程场景下，需要确保HCCL接口的调用时序，调用此接口销毁通信域后不再支持调用其他集合通信相关接口。
 
 ## 调用示例
 

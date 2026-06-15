@@ -15,3 +15,12 @@ typedef struct HcclSendRecvItemDef {
     uint32_t remoteRank;     /* 通信域内数据接收/发送端的rank编号 */
 } HcclSendRecvItem;
 ```
+
+## 约束说明
+
+- **成员约束**：
+  - `sendRecvType`：必须为 `HCCL_SEND`（0）或 `HCCL_RECV`（1）。
+  - `buf`：必须为非 NULL 指针，指向有效的发送/接收数据缓冲区。
+  - `count`：必须大于 0，表示发送/接收的数据元素个数。
+  - `dataType`：必须为 `HcclDataType` 枚举的有效值（不含 `HCCL_DATA_TYPE_RESERVED`）。
+  - `remoteRank`：必须为通信域内有效的 rank ID，取值范围 \[0, worldSize-1\]。

@@ -56,16 +56,23 @@ HcclResult HcclCommSymWinRegister(HcclComm comm, void *addr, uint64_t size, Hccl
 
 ## 约束说明
 
-- 仅支持Atlas A3 训练系列产品/Atlas A3 推理系列产品的超节点内通信。
-- 仅支持通信算子展开模式为AI CPU的场景。
-- 仅支持超节点内AI Server间使用HCCS链路进行SDMA通信的场景，不支持使用RoCE进行RDMA通信的场景（即不支持设置环境变量HCCL_INTER_HCCS_DISABLE为"TRUE"，单机场景该环境变量无效）。
-- 仅支持对称组网，即每个Server内卡数相同的场景。
-- 该接口仅支持集合通信算子AllGather、ReduceScatter、AllReduce、AllToAll。
-- 需确保通信域中的所有rank同时调用该注册接口。
-- 所有rank的输入地址映射的物理内存大小一致（对称内存注册按物理内存的大小对齐）。
-- 所有rank调用该接口时，输入的size参数需要保持一致。
-- 使用对称内存功能时，算子的输入、输出内存必须调用此接口注册为对称内存。
-- 调用该接口注册的内存需要使用[HcclCommSymWinDeregister](HcclCommSymWinDeregister.md)接口解注册。
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `addr`：非空。
+  - `size`：须大于 0 且须为 HCCL_DEFAULT_SYMMETRIC_MEMORY_STRIDE(16) 的整数倍。
+  - `winHandle`：输出指针非空。
+  - `flag`：当前仅支持 0。
+- **使用约束**：
+  - 仅支持Atlas A3 训练系列产品/Atlas A3 推理系列产品的超节点内通信。
+  - 仅支持通信算子展开模式为AI CPU的场景。
+  - 仅支持超节点内AI Server间使用HCCS链路进行SDMA通信的场景，不支持使用RoCE进行RDMA通信的场景（即不支持设置环境变量HCCL_INTER_HCCS_DISABLE为"TRUE"，单机场景该环境变量无效）。
+  - 仅支持对称组网，即每个Server内卡数相同的场景。
+  - 该接口仅支持集合通信算子AllGather、ReduceScatter、AllReduce、AllToAll。
+  - 需确保通信域中的所有rank同时调用该注册接口。
+  - 所有rank的输入地址映射的物理内存大小一致（对称内存注册按物理内存的大小对齐）。
+  - 所有rank调用该接口时，输入的size参数需要保持一致。
+  - 使用对称内存功能时，算子的输入、输出内存必须调用此接口注册为对称内存。
+  - 调用该接口注册的内存需要使用[HcclCommSymWinDeregister](HcclCommSymWinDeregister.md)接口解注册。
 
 ## 调用示例
 

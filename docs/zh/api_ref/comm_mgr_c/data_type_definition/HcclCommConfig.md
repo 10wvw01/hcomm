@@ -253,7 +253,7 @@ typedef struct HcclCommConfigDef {
 
   若HcclCommConfig和环境变量均未配置，则使用下列表格中列出的默认值。
 
-**表1**  配置优先级说明详表
+**表 1**  配置优先级说明详表
 
 | 配置项 | 配置优先级 |
 | --- | --- |
@@ -266,3 +266,22 @@ typedef struct HcclCommConfigDef {
 | hcclAlgo | 配置项hcclAlgo（通信域粒度配置）> 环境变量[HCCL_ALGO](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_ALGO.md)（全局配置）> 自适应选择算法。 |
 | hcclRetryEnable | 配置项hcclRetryEnable（通信域粒度配置）> 环境变量[HCCL_OP_RETRY_ENABLE](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_OP_RETRY_ENABLE.md)（全局配置）> 默认值0。 |
 | hcclRetryParams | 配置项hcclRetryParams（通信域粒度配置）> 环境变量[HCCL_OP_RETRY_PARAMS](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_OP_RETRY_PARAMS.md)（全局配置）> 默认配置（MaxCnt：1，HoldTime：5000，IntervalTime：1000）。 |
+
+## 约束说明
+
+- **成员约束**：
+  - `reserved`：保留字段，不可修改。
+  - `hcclBufferSize`：取值需大于等于 1，单位为 MByte。
+  - `hcclDeterministic`：取值及产品支持范围见参数说明。
+  - `hcclCommName`：最大长度 128，需确保与其他通信域名称不重复。
+  - `hcclUdi`：最大长度 128。
+  - `hcclOpExpansionMode`：取值及产品支持范围见参数说明。
+  - `hcclRdmaTrafficClass`：取值范围 \[0, 255\]，需为 4 的整数倍；0xFFFFFFFF 为优先级判断标识，不作为有效配置值。
+  - `hcclRdmaServiceLevel`：取值范围 \[0, 7\]；0xFFFFFFFF 为优先级判断标识，不作为有效配置值。
+  - `hcclExecTimeOut`：0xFFFFFFFF 为优先级判断标识，不作为有效配置值。
+  - `hcclAlgo`：最大长度 1600。
+  - `hcclRetryEnable`：仅 Atlas A3 训练系列产品/Atlas A3 推理系列产品支持。
+  - `hcclRetryParams`：需先通过 `hcclRetryEnable` 开启重执行特性；仅 Atlas A3 训练系列产品/Atlas A3 推理系列产品支持。
+  - `hcclBufferName`：最大长度 128；共享同一 CCLBuffer 名称的通信域需将算子下发到同一条 Stream 上。
+  - `hcclQos`：取值范围 \[0, 7\]，默认值 6。
+  - `hcclSymWinMaxMemSizePerRank`：单位为 GB，取值范围 \[1, 当前环境中允许分配的物理内存最大值\]，默认值 16；仅 Atlas A3 训练系列产品/Atlas A3 推理系列产品支持。
