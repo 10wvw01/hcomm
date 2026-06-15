@@ -29,10 +29,14 @@ int32_t：接口成功返回0，其他失败。
 
 ## 约束说明
 
-- 针对Ascend 950PR/Ascend 950DT，支持AICPU侧和Host CPU侧调用。
-- AICPU侧调用时，通信引擎为AICPU_TS，支持通信协议UBC_TP、UBC_CTP、UBoE。
-- Host CPU侧调用时，调用[HcommChannelCreate](../../../control_plane_api/basic_resource_mgmt/HcommChannelCreate.md)或[HcclChannelAcquire](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelAcquire.md)申请入参channel时，需传入`engine = COMM_ENGINE_CPU`，且`channelDesc.remoteEndpoint.protocol`需为`COMM_PROTOCOL_ROCE`、`COMM_PROTOCOL_UBC_TP`或`COMM_PROTOCOL_UBC_CTP`。
-- Host CPU侧调用时，`thread`参数无作用，可传入0。
+- **参数约束**：
+  - `thread`：须为有效 ThreadHandle。
+  - `channel`：须为有效 ChannelHandle。
+- **使用约束**：
+  - 针对Ascend 950PR/Ascend 950DT，支持AICPU侧和Host CPU侧调用。
+  - AICPU侧调用时，通信引擎为AICPU_TS，支持通信协议UBC_TP、UBC_CTP、UBoE。
+  - Host CPU侧调用时，调用[HcommChannelCreate](../../../control_plane_api/basic_resource_mgmt/HcommChannelCreate.md)或[HcclChannelAcquire](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelAcquire.md)申请入参channel时，需传入`engine = COMM_ENGINE_CPU`，且`channelDesc.remoteEndpoint.protocol`需为`COMM_PROTOCOL_ROCE`、`COMM_PROTOCOL_UBC_TP`或`COMM_PROTOCOL_UBC_CTP`。
+  - Host CPU侧调用时，`thread`参数无作用，可传入0。
 
 ## 调用示例
 
@@ -77,7 +81,7 @@ HcommReadOnThread(thread, channel, localBuffer, remoteBuffer, len);
 以Host RoCE H2D场景为例。
 Client端为写发起端，提供Host源内存；Server端为写入目标端，提供Device目的内存。
 
-#### Server端
+#### Server 端
 
 ```c
 // 申请Server端Endpoint资源
@@ -125,7 +129,7 @@ ChannelHandle serverChannel = 0;
 result = HcommChannelCreate(serverEndpointHandle, COMM_ENGINE_CPU, &serverChannelDesc, 1, &serverChannel);
 ```
 
-#### Client端
+#### Client 端
 
 ```c
 // 申请Client端Endpoint资源

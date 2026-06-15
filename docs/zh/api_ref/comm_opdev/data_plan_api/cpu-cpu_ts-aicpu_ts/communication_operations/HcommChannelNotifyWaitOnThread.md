@@ -31,11 +31,17 @@ int32_t：接口成功返回0，其他失败。
 
 ## 约束说明
 
-- 该接口需要配合[HcommChannelNotifyRecordOnThread](HcommChannelNotifyRecordOnThread.md)使用。
-- 针对Ascend 950PR/Ascend 950DT，支持AICPU_TS场景在Device侧调用，也支持CPU引擎RoCE场景在Host CPU侧调用。
-- 针对Ascend 950PR/Ascend 950DT的CPU引擎RoCE场景，调用[HcclChannelAcquire](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelAcquire.md)申请入参channel时，需传入`engine = COMM_ENGINE_CPU`，且`channelDesc.remoteEndpoint.protocol = COMM_PROTOCOL_ROCE`。URMA/UBC等协议通道当前不支持该接口。
-- Host CPU侧调用时，`thread`参数无作用，可传入0。
-- 针对Ascend 950PR/Ascend 950DT的CPU引擎RoCE场景，`localNotifyIdx`必须小于本端通信通道的Notify数量，且通信通道创建时的`notifyNum`需大于0；`timeout`需大于0。
+- **参数约束**：
+  - `thread`：须为有效 ThreadHandle。
+  - `channel`：须为有效 ChannelHandle。
+  - `localNotifyIdx`：须 < 本端 channel 创建时的 notifyNum。
+  - `timeout`：0 表示无限等待，> 0 单位为毫秒。
+- **使用约束**：
+  - 该接口需要配合[HcommChannelNotifyRecordOnThread](HcommChannelNotifyRecordOnThread.md)使用。
+  - 针对Ascend 950PR/Ascend 950DT，支持AICPU_TS场景在Device侧调用，也支持CPU引擎RoCE场景在Host CPU侧调用。
+  - 针对Ascend 950PR/Ascend 950DT的CPU引擎RoCE场景，调用[HcclChannelAcquire](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelAcquire.md)申请入参channel时，需传入`engine = COMM_ENGINE_CPU`，且`channelDesc.remoteEndpoint.protocol = COMM_PROTOCOL_ROCE`。URMA/UBC等协议通道当前不支持该接口。
+  - Host CPU侧调用时，`thread`参数无作用，可传入0。
+  - 针对Ascend 950PR/Ascend 950DT的CPU引擎RoCE场景，`timeout`需大于0。
 
 ## 调用示例
 
@@ -56,7 +62,7 @@ HcclComm comm;
 ChannelHandle channel;
 HcclChannelAcquire(comm, engine, &channelDesc, channelNum, &channel);
 
-// 针对Ascend 950PR/Ascend 950DT，需要在Device侧调用以下接口
+// 针对Ascend 950PR/Ascend 950DT，需要在 Device 侧调用以下接口
 
 // 通知对端
 HcommChannelNotifyRecordOnThread(thread, channel, 0);

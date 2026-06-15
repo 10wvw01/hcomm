@@ -30,7 +30,10 @@ int32_t：接口成功返回0，其他失败。
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `thread`：须为有效 ThreadHandle。
+  - `notifyId`：须为有效的 aclrt notify ID。
+  - `timeOut`：0 表示无限等待，> 0 单位为毫秒。
 
 ## 调用示例
 
