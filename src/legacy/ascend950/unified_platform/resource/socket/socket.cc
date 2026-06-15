@@ -394,6 +394,8 @@ SocketStatus Socket::GetAsyncStatus()
 
 void Socket::GetOneSocket()
 {
+    HCCL_INFO("TEST [Socket::%s] socket[%p] start.", __func__, static_cast<void *>(this));
+    SaluSleep(1000); // Sleep for 1ms to simulate the time-consuming process of getting socket
     RaSocketGetParam param(socketHandle, remoteIp, tag, fdHandle);
     
     RaSocketFdHandleParam fdHandleParam(nullptr, 0);
