@@ -33,6 +33,27 @@ protected:
         MOCKER(RaDestroyCompChannel).stubs().with(any(), any()).will(returnValue(0));
     }
 
+    void SetupFakeQpInfo(hcomm::HostRdmaConnection &conn, QpHandle qpHandle)
+    {
+        static ibv_qp fakeQp;
+        fakeQp.qp_num = 12345;
+        fakeQp.state = IBV_QPS_INIT;
+        conn.qpInfo_.qp_ = &fakeQp;
+        conn.qpInfo_.qpHandle_ = qpHandle;
+        conn.qpInfo_.trafficClass = 132;
+        conn.qpInfo_.serviceLevel = 4;
+        conn.qpInfo_.retryCnt = 7;
+        conn.qpInfo_.retryInterval = 20;
+    }
+
+    void SetupFakeQpForCreateQp(hcomm::HostRdmaConnection &conn, QpHandle qpHandle)
+    {
+        static ibv_qp fakeQp;
+        fakeQp.qp_num = 12345;
+        fakeQp.state = IBV_QPS_INIT;
+        conn.qpInfo_.qp_ = &fakeQp;
+        conn.qpInfo_.qpHandle_ = qpHandle;
+    }
     virtual void TearDown()
     {
         GlobalMockObject::verify();
@@ -238,6 +259,7 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttr_Qos_TimeOut_RetryCnt_Success)
     conn.qpInfo_.serviceLevel = 2;
     conn.qpInfo_.retryInterval = 10;
     conn.qpInfo_.retryCnt = 3;
+    SetupFakeQpForCreateQp(conn, rdmaHandle);
     HcclResult ret = conn.CreateQp();
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
@@ -264,6 +286,7 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrQos_Fail)
     conn.qpInfo_.serviceLevel = 2;
     conn.qpInfo_.retryInterval = 10;
     conn.qpInfo_.retryCnt = 3;
+    SetupFakeQpForCreateQp(conn, rdmaHandle);
     HcclResult ret = conn.CreateQp();
     EXPECT_EQ(ret, HCCL_E_NETWORK);
 }
@@ -290,6 +313,7 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrTimeout_Fail)
     conn.qpInfo_.serviceLevel = 2;
     conn.qpInfo_.retryInterval = 10;
     conn.qpInfo_.retryCnt = 3;
+    SetupFakeQpForCreateQp(conn, rdmaHandle);
     HcclResult ret = conn.CreateQp();
     EXPECT_EQ(ret, HCCL_E_NETWORK);
 }
@@ -316,6 +340,7 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrRetryCnt_Fail)
     conn.qpInfo_.serviceLevel = 2;
     conn.qpInfo_.retryInterval = 10;
     conn.qpInfo_.retryCnt = 3;
+    SetupFakeQpForCreateQp(conn, rdmaHandle);
     HcclResult ret = conn.CreateQp();
     EXPECT_EQ(ret, HCCL_E_NETWORK);
 }
