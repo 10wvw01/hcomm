@@ -60,7 +60,7 @@ public:
     HcclResult GetSnapShotDynamicBuf(CollOperator &op,BinaryStream &buf) override;
     bool IsAllTransportRecoveredReady(const std::string &opTag) override;
 
-    const Mc2Compont& GetMc2Compont() const { return mc2Compont; }
+    Mc2Compont& GetMc2Compont() { return mc2Compont; }
     const AivMc2Compont& GetAivMc2Compont() const { return aivMc2Compont; }
     // N秒快恢场景使用
     void Resume() override;
