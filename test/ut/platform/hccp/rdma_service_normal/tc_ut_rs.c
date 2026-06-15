@@ -6852,3 +6852,184 @@ void TcRsGetLbMax()
     EXPECT_INT_EQ(ret, 0);
     mocker_clean();
 }
+
+/* ========== Stubs for RDMA P2P new function tests ========== */
+
+int StubRsDrvTypicalCqCreate(struct RsRdevCb *rdevCb, unsigned int cqDepth, unsigned int *cqn,
+    struct ibv_cq **ibCq, struct rdma_lite_device_cq_attr *deviceCqAttr)
+{
+    *cqn = 1;
+    *ibCq = (struct ibv_cq *)1;
+    memset(deviceCqAttr, 0, sizeof(*deviceCqAttr));
+    deviceCqAttr->cqn = 1;
+    deviceCqAttr->depth = cqDepth;
+    return 0;
+}
+
+/* ========== Test functions for RDMA P2P new service functions ========== */
+
+void TcRsDrvTypicalCqCreate()
+{
+    struct RsRdevCb rdevCb = {0};
+    unsigned int cqn = 0;
+    struct ibv_cq *ibCq = NULL;
+    struct rdma_lite_device_cq_attr deviceCqAttr = {0};
+    int ret;
+
+    mocker_clean();
+    mocker((stub_fn_t)RsIbvExpCreateCq, 1, NULL);
+    ret = RsDrvTypicalCqCreate(&rdevCb, 128, &cqn, &ibCq, &deviceCqAttr);
+    EXPECT_INT_EQ(ret, -ENOMEM);
+    EXPECT_ADDR_EQ(ibCq, NULL);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)RsIbvExpCreateCq, 1, (void *)1);
+    ret = RsDrvTypicalCqCreate(&rdevCb, 128, &cqn, &ibCq, &deviceCqAttr);
+    EXPECT_INT_EQ(ret, 0);
+    EXPECT_ADDR_NE(ibCq, NULL);
+    mocker_clean();
+}
+
+void TcRsTypicalCqCreate()
+{
+    unsigned int cqn;
+    int ret;
+
+    mocker_clean();
+    mocker((stub_fn_t)RsQueryRdevCb, 1, -EINVAL);
+    ret = RsTypicalCqCreate(0, 0, 128, &cqn);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+
+    mocker_clean();
+    mocker_invoke((stub_fn_t)RsQueryRdevCb, (stub_fn_t)RsQueryRdevCbStub, 1);
+    mocker((stub_fn_t)RsDrvTypicalCqCreate, 1, -ENOMEM);
+    ret = RsTypicalCqCreate(0, 0, 128, &cqn);
+    EXPECT_INT_EQ(ret, -ENOMEM);
+    mocker_clean();
+
+    cqn = 0;
+    mocker_clean();
+    mocker_invoke((stub_fn_t)RsQueryRdevCb, (stub_fn_t)RsQueryRdevCbStub, 1);
+    mocker_invoke((stub_fn_t)RsDrvTypicalCqCreate, (stub_fn_t)StubRsDrvTypicalCqCreate, 1);
+    ret = RsTypicalCqCreate(0, 0, 128, &cqn);
+    EXPECT_INT_EQ(ret, 0);
+    EXPECT_INT_NE(cqn, 0);
+    mocker_clean();
+}
+
+void TcRsTypicalCqDestroy()
+{
+    unsigned int cqn = 0;
+    int ret;
+
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    ret = RsTypicalCqDestroy(0, 0, 0);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+
+    mocker_clean();
+    mocker_invoke((stub_fn_t)RsQueryRdevCb, (stub_fn_t)RsQueryRdevCbStub, 1);
+    mocker_invoke((stub_fn_t)RsDrvTypicalCqCreate, (stub_fn_t)StubRsDrvTypicalCqCreate, 1);
+    ret = RsTypicalCqCreate(0, 0, 128, &cqn);
+    mocker_clean();
+    EXPECT_INT_EQ(ret, 0);
+
+    mocker_clean();
+    mocker_invoke((stub_fn_t)RsQueryRdevCb, (stub_fn_t)RsQueryRdevCbStub, 1);
+    mocker_invoke((stub_fn_t)RsDrvTypicalCqCreate, (stub_fn_t)StubRsDrvTypicalCqCreate, 1);
+    ret = RsTypicalCqCreate(0, 1, 256, &cqn);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 2, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 2, 0);
+    mocker((stub_fn_t)RsIbvDestroyCq, 1, 0);
+    ret = RsTypicalCqDestroy(0, 0, 1);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 2, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 2, 0);
+    mocker((stub_fn_t)RsIbvDestroyCq, 1, 0);
+    ret = RsTypicalCqDestroy(0, 1, cqn);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+}
+
+void TcRsGetLiteCqAttr()
+{
+    struct rdma_lite_device_cq_attr deviceCqAttr = {0};
+    int ret;
+
+    mocker_clean();
+    ret = RsGetLiteCqAttr(0, 0, 0, NULL);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    ret = RsGetLiteCqAttr(0, 0, 0, &deviceCqAttr);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 2, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 2, 0);
+    mocker((stub_fn_t)memcpy_s, 1, -1);
+    ret = RsGetLiteCqAttr(0, 0, 1, &deviceCqAttr);
+    EXPECT_INT_NE(ret, 0);
+    mocker_clean();
+}
+
+void TcRsQpDestroyWithoutCQ()
+{
+    int ret;
+
+    ret = RsQpDestroyWithoutCQ(RS_MAX_DEV_NUM, 0, 0);
+    EXPECT_INT_EQ(ret, -EINVAL);
+
+    mocker_clean();
+    mocker((stub_fn_t)RsQpn2qpcb, 1, -EINVAL);
+    ret = RsQpDestroyWithoutCQ(0, 0, 0);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+}
+
+void TcRsQpCreateWithCQWithAttrs()
+{
+    struct RsQpNormWithAttrs qpNorm = {0};
+    struct RsQpRespWithAttrs qpResp = {0};
+    int ret;
+
+    ret = RsQpCreateWithCQWithAttrs(RS_MAX_DEV_NUM, 0, 0, 0, &qpNorm, &qpResp);
+    EXPECT_INT_EQ(ret, -EINVAL);
+
+    mocker_clean();
+    ret = RsQpCreateWithCQWithAttrs(0, 0, 0, 0, &qpNorm, NULL);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+}
+
+void TcRsGetLiteQpAttr()
+{
+    struct LiteQpAttrResp resp = {0};
+    int ret;
+
+    ret = RsGetLiteQpAttr(0, 0, 0, NULL);
+    EXPECT_INT_EQ(ret, -EINVAL);
+
+    ret = RsGetLiteQpAttr(RS_MAX_DEV_NUM, 0, 0, &resp);
+    EXPECT_INT_EQ(ret, -EINVAL);
+
+    mocker_clean();
+    mocker((stub_fn_t)RsQpn2qpcb, 1, -EINVAL);
+    ret = RsGetLiteQpAttr(0, 0, 0, &resp);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+}
