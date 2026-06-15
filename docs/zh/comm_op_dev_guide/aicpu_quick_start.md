@@ -13,29 +13,29 @@
 
 开发者可以点击[样例链接](https://gitcode.com/cann/hccl/tree/master/examples/04_custom_ops_p2p)获取完整样例代码，该样例使用HCCL通信算子开发接口实现了基于AI CPU通信引擎的Send和Receive算子，主要实现流程如下所示：
 
-- **查询通信域的拓扑信息**：调用拓扑信息查询接口HcclGetRankId\(\)和HcclGetRankSize\(\)获取当前线程操作的rank_id和通信域的rank数量。
-- **创建Thread资源**：调用资源管理接口HcclThreadAcquire\(\)分配通信线程资源。
-- **建立通信通道**：调用HcclChannelAcquire\(\)接口创建rank间的channel链路。
-- **获取远端通信内存信息**：调用HcclChannelGetHcclBuffer\(\)接口获取远端的通信内存地址。
-- **准备输入数据**：Send算子调用HcommLocalCopyOnThread\(\)接口将输入数据拷贝到通信内存。
+- **查询通信域的拓扑信息**：调用拓扑信息查询接口`HcclGetRankId`\(\)和`HcclGetRankSize`\(\)获取当前线程操作的rank_id和通信域的rank数量。
+- **创建Thread资源**：调用资源管理接口`HcclThreadAcquire`\(\)分配通信线程资源。
+- **建立通信通道**：调用`HcclChannelAcquire`\(\)接口创建rank间的channel链路。
+- **获取远端通信内存信息**：调用`HcclChannelGetHcclBuffer`\(\)接口获取远端的通信内存地址。
+- **准备输入数据**：Send算子调用`HcommLocalCopyOnThread`\(\)接口将输入数据拷贝到通信内存。
 - **前同步**：
-  - Send算子HcommChannelNotifyRecordOnThread\(\)接口告知远端数据已经准备完成；
-  - Receive算子调用HcommChannelNotifyWaitOnThread\(\)接口等待远端数据准备完成。
+  - Send算子`HcommChannelNotifyRecordOnThread`\(\)接口告知远端数据已经准备完成；
+  - Receive算子调用`HcommChannelNotifyWaitOnThread`\(\)接口等待远端数据准备完成。
 
-- **读取远端数据**：Receive算子调用HcommReadOnThread\(\)接口读取远端通信内存中的数据。
+- **读取远端数据**：Receive算子调用`HcommReadOnThread`\(\)接口读取远端通信内存中的数据。
 - **后同步**：
-  - Receive算子调用HcommChannelNotifyRecordOnThread\(\)接口告知远端已经读取完成。
-  - Send算子调用HcommChannelNotifyWaitOnThread\(\)接口等待远端读取完成。
+  - Receive算子调用`HcommChannelNotifyRecordOnThread`\(\)接口告知远端已经读取完成。
+  - Send算子调用`HcommChannelNotifyWaitOnThread`\(\)接口等待远端读取完成。
 
 **图 1**  Send/Receive算子测试样例示意图  
 ![Send-Receive算子测试样例示意图](figures/send_receive_sample.png "")
 
 同时，该样例中还包含了测试程序，其中创建1个通信域，rank为偶数的通信成员负责发送数据，rank为奇数的通信成员负责接收数据，发送数据为偶数rank的编号。包含以下功能点：
 
-- 设备检测，通过aclrtGetDeviceCount\(\)接口查询可用设备数量。
-- 将rank0作为root节点，通过HcclGetRootInfo\(\)接口生成root节点的rootinfo标识信息。
-- 在每个线程中，基于rootinfo标识信息通过HcclCommInitRootInfo\(\)接口初始化通信域。
-- 调用算子接口HcclSendCustom\(\)和HcclRecvCustom\(\)，验证基础收发功能，并打印接收结果。
+- 设备检测，通过`aclrtGetDeviceCount`\(\)接口查询可用设备数量。
+- 将rank0作为root节点，通过`HcclGetRootInfo`\(\)接口生成root节点的rootinfo标识信息。
+- 在每个线程中，基于rootinfo标识信息通过`HcclCommInitRootInfo`\(\)接口初始化通信域。
+- 调用算子接口`HcclSendCustom`\(\)和`HcclRecvCustom`\(\)，验证基础收发功能，并打印接收结果。
 
 ## 编译安装
 
@@ -46,7 +46,7 @@
 source /usr/local/Ascend/cann/set_env.sh
 
 # 执行build.sh脚本进行编译，通过custom_ops_path指定自定义算子工程路径
-bash build.sh --vendor=cust --ops=p2p --custom_ops_path=./examples/04_custom_ops_p2p
+bash build.sh --vendor=`cust` --ops=p2p --custom_ops_path=./examples/04_custom_ops_p2p
 
 # 自定义算子安装包在代码仓的build_out目录下
 ./build_out/cann-hccl_custom_p2p_linux-<arch>.run --install
@@ -54,12 +54,12 @@ bash build.sh --vendor=cust --ops=p2p --custom_ops_path=./examples/04_custom_ops
 
 自定义算子包安装信息如下：
 
-- 头文件：\$\{ASCEND_HOME_PATH\}/opp/vendors/cust/include/hccl_custom_p2p.h
-- 动态库：\$\{ASCEND_HOME_PATH\}/opp/vendors/cust/lib64/libhccl_custom_p2p.so
-- AI CPU算子描述文件：\$\{ASCEND_HOME_PATH\}/opp/vendors/cust/aicpu/config/libp2p_aicpu_kernel.json
-- AI CPU算子包：\$\{ASCEND_HOME_PATH\}/opp/vendors/cust/aicpu/kernel/aicpu_hccl_custom_p2p.tar.gz
+- 头文件：\$\{ASCEND_HOME_PATH\}/opp/vendors/`cust`/include/hccl_custom_p2p.h
+- 动态库：\$\{ASCEND_HOME_PATH\}/opp/vendors/`cust`/lib64/`libhccl_custom_p2p.so
+- AI CPU算子描述文件：\$\{ASCEND_HOME_PATH\}/opp/vendors/`cust`/`aicpu`/config/`libp2p_aicpu_kernel.json
+- AI CPU算子包：\$\{ASCEND_HOME_PATH\}/opp/vendors/`cust`/`aicpu`/kernel/aicpu_hccl_custom_p2p.tar.gz
 
-- 安装脚本：\$\{ASCEND_HOME_PATH\}/opp/vendors/cust/scripts/install.sh
+- 安装脚本：\$\{ASCEND_HOME_PATH\}/opp/vendors/`cust`/scripts/install.sh
 
 ## 执行样例
 
@@ -92,7 +92,7 @@ bash build.sh --vendor=cust --ops=p2p --custom_ops_path=./examples/04_custom_ops
     name:aicpu_hccl_custom_p2p.tar.gz
     install_path:2
     optional:true
-    package_path:opp/vendors/cust/aicpu/kernel
+    package_path:opp/vendors/`cust`/`aicpu`/kernel
     load_as_per_soc:false 
     ```
 
@@ -127,43 +127,43 @@ rankId: 7, output: [ 6 6 6 6 6 6 6 6 ]
 
     ```c
     uint32_t rank, rankSize;
-    CHK_RET(HcclGetRankId(comm, &rank));
-    CHK_RET(HcclGetRankSize(comm, &rankSize));
+    CHK_RET(`HcclGetRankId`(comm, &rank));
+    CHK_RET(`HcclGetRankSize`(comm, &rankSize));
     ```
 
 2. 创建资源。
 
     ```c
     CommEngine engine = CommEngine::COMM_ENGINE_AICPU;
-    ACLCHECK(aclrtCreateNotify(&(g_notifies[0]), ACL_NOTIFY_DEFAULT));
-    ACLCHECK(aclrtCreateNotify(&(g_notifies[1]), ACL_NOTIFY_DEFAULT));
+    ACLCHECK(`aclrtCreateNotify`(&(g_notifies[0]), ACL_NOTIFY_DEFAULT));
+    ACLCHECK(`aclrtCreateNotify`(&(g_notifies[1]), ACL_NOTIFY_DEFAULT));
     AlgResourceCtx resCtxHost;
     for (uint32_t idx = 0; idx < AICPU_CONTROL_NOTIFY_NUM; idx++) {
-        ACLCHECK(aclrtGetNotifyId(g_notifies[idx], &(resCtxHost.notifyIds[idx])));
+        ACLCHECK(`aclrtGetNotifyId`(g_notifies[idx], &(resCtxHost.notifyIds[idx])));
     }
-    CHK_RET(HcclThreadAcquire(comm, engine, 1, 0, &(resCtxHost.threadHandle)));
+    CHK_RET(`HcclThreadAcquire`(comm, engine, 1, 0, &(resCtxHost.threadHandle)));
     ```
 
 3. 建立通信链路。
 
     ```c
-    HcclChannelDesc channelDesc;
-    HcclChannelDescInit(&channelDesc, 1);
+    `HcclChannelDesc` channelDesc;
+    `HcclChannelDescInit`(&channelDesc, 1);
     channelDesc.remoteRank = destRank;
     channelDesc.channelProtocol = CommProtocol::COMM_PROTOCOL_HCCS;
     channelDesc.notifyNum = 2;
-    CHK_RET(HcclChannelAcquire(comm, engine, &channelDesc, 1, &(resCtxHost.channelHandle)));
+    CHK_RET(`HcclChannelAcquire`(comm, engine, &channelDesc, 1, &(resCtxHost.channelHandle)));
     ```
 
 4. 获取远端的通信内存地址。
 
     ```c
-    CHK_RET(HcclChannelGetHcclBuffer(comm, resCtxHost.channelHandle, &(resCtxHost.remoteBuffer.addr), &(resCtxHost.remoteBuffer.size)));
+    CHK_RET(`HcclChannelGetHcclBuffer`(comm, resCtxHost.channelHandle, &(resCtxHost.remoteBuffer.addr), &(resCtxHost.remoteBuffer.size)));
     ```
 
 5. 读取远端数据。
 
     ```c
     // 单边读
-    CHK_RET(HcommReadOnThread(resCtx->threadHandle, resCtx->channelHandle, param.outputPtr, resCtx->remoteBuffer.addr, size));
+    CHK_RET(`HcommReadOnThread`(resCtx->threadHandle, resCtx->channelHandle, param.outputPtr, resCtx->remoteBuffer.addr, size));
     ```
