@@ -34,11 +34,11 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine, const HcclChanne
 
 ## 约束说明
 
-1、当前CommEngine配置为CCU时，不支持外部配置NotifyNum，默认分配8个CCU Notify。
+1.当前CommEngine配置为CCU时，不支持外部配置NotifyNum，默认分配8个CCU Notify。
 
-2、当前CommEngine配置为CCU时，不支持交换额外自定义内存，仅支持交换通信域的HcclBuffer。
+2.当前CommEngine配置为CCU时，不支持交换额外自定义内存，仅支持交换通信域的HcclBuffer。
 
-3、当前各CommEngine支持的接口协议：
+3.当前各CommEngine支持的接口协议：
 - COMM_ENGINE_CPU
    (1) COMM_PROTOCOL_ROCE
    (2) COMM_PROTOCOL_UBC_CTP
