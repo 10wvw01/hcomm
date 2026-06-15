@@ -17,12 +17,6 @@ MirrorTaskManager::MirrorTaskManager(u32 devId, GlobalMirrorTasks *globalMirrorT
     currDfxOpInfo_ = std::make_shared<Hccl::DfxOpInfo>();
 }
 
-void MirrorTaskManager::RegFullyCallBack(std::function<void(const std::string&, u32)> callBack)
-{
-    fullyNewCallBack_ = callBack;
-    return;
-}
-
 void MirrorTaskManager::RegFullyCallBack(std::function<void()> callBack)
 {
     fullyCallBack_ = callBack;
@@ -52,14 +46,14 @@ void MirrorTaskManager::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
     }
 
     auto emplaceResult = streamQueues_.emplace(taskInfo->streamId_, MirrorStreamQueueEntry{nullptr, QueueType::Vector_Queue, 0});
-    auto &entry = emplaceResult.first->second;
+    MirrorStreamQueueEntry *entryPtr = &emplaceResult.first->second;
     if (emplaceResult.second) {
-        entry.queueType = GetQueueType();
-        entry.queue = &(globalMirrorTasks_->CreateQueue(devId_, taskInfo->streamId_, entry.queueType));
+        entryPtr->queueType = GetQueueType();
+        entryPtr->queue = &(globalMirrorTasks_->CreateQueue(devId_, taskInfo->streamId_, entryPtr->queueType));
     }
-    if (UNLIKELY(entry.taskNum == entry.queue->Capacity())) {
+    if (UNLIKELY(entryPtr->taskNum == entryPtr->queue->Capacity())) {
         needCallback = true;
-        entry.taskNum = 0;
+        entryPtr->taskNum = 0;
     }
 
     if (needCallback && fullyCallBack_ != nullptr) {
@@ -67,10 +61,10 @@ void MirrorTaskManager::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
         fullyCallBack_();
         lock.lock();
         auto queueIt = streamQueues_.find(taskInfo->streamId_);
-        entry = queueIt->second;
+        entryPtr = &queueIt->second;
     }
-    entry.queue->Append(taskInfo);
-    entry.taskNum++;
+    entryPtr->queue->Append(taskInfo);
+    entryPtr->taskNum++;
     return;
 }
 
@@ -85,14 +79,14 @@ HcclResult MirrorTaskManager::AddTaskInfo(u32 streamId, u32 taskId, u32 remoteRa
     }
 
     auto emplaceResult = streamQueues_.emplace(streamId, MirrorStreamQueueEntry{nullptr, QueueType::Vector_Queue, 0});
-    auto &entry = emplaceResult.first->second;
+    MirrorStreamQueueEntry *entryPtr = &emplaceResult.first->second;
     if (emplaceResult.second) {
-        entry.queueType = GetQueueType();
-        entry.queue = &(globalMirrorTasks_->CreateQueue(devId_, streamId, entry.queueType));
+        entryPtr->queueType = GetQueueType();
+        entryPtr->queue = &(globalMirrorTasks_->CreateQueue(devId_, streamId, entryPtr->queueType));
     }
-    if (UNLIKELY(entry.taskNum == entry.queue->Capacity())) {
+    if (UNLIKELY(entryPtr->taskNum == entryPtr->queue->Capacity())) {
         needCallback = true;
-        entry.taskNum = 0;
+        entryPtr->taskNum = 0;
     }
 
     if (needCallback && fullyCallBack_ != nullptr) {
@@ -100,13 +94,12 @@ HcclResult MirrorTaskManager::AddTaskInfo(u32 streamId, u32 taskId, u32 remoteRa
         fullyCallBack_();
         lock.lock();
         auto queueIt = streamQueues_.find(streamId);
-        entry = queueIt->second;
+        entryPtr = &queueIt->second;
     }
 
-    auto& slot = entry.queue->GetAndUpdate();
+    auto& slot = entryPtr->queue->GetAndUpdate();
     if (UNLIKELY(slot == nullptr)) {
-        HCCL_ERROR("[MirrorTaskManager::AddTaskInfo] GetAndUpdate return nullptr, streamId[%u], taskId[%u]", streamId, taskId);
-        return HCCL_E_PTR;
+        slot = std::make_unique<TaskInfo>(streamId, taskId, remoteRankId, taskParam, dfxOpInfo, isMaster);
     } else {
         slot->streamId_ = streamId;
         slot->taskId_ = taskId;
@@ -114,8 +107,10 @@ HcclResult MirrorTaskManager::AddTaskInfo(u32 streamId, u32 taskId, u32 remoteRa
         slot->dfxOpInfo_ = dfxOpInfo;
         slot->remoteRank_ = remoteRankId;
         slot->isMaster_ = isMaster;
+        slot->channelHandle_ = 0xffffffff;
+        slot->getRemoteRankByHandle_ = nullptr;
     }
-    entry.taskNum++;
+    entryPtr->taskNum++;
     return HCCL_SUCCESS;
 }
 
