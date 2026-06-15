@@ -2766,19 +2766,6 @@ int32_t HcommChannelRegisterDfx(ChannelHandle channel, std::function<HcclResult(
     return 0;
 }
 
-RankTableCrcBridge& RankTableCrcBridge::GetInstance()
-{
-    static RankTableCrcBridge instance;
-    return instance;
-}
-
-RankTableCrcBridge::~RankTableCrcBridge() = default;
-
-u32 RankTableCrcBridge::ConsumeRankTableJsonCrc(s32 deviceLogicId)
-{
-    return 0;
-}
-
 
 namespace Hccl {
     using namespace std;
@@ -2845,6 +2832,16 @@ namespace Hccl {
 
 <<<<<<< HEAD
 } // namespace Hccl
-=======
-} // namespace Hccl
->>>>>>> eca6cffc (hcomm一致性校验)
+
+RankTableCrcBridge& RankTableCrcBridge::GetInstance()
+{
+    static RankTableCrcBridge instance;
+    return instance;
+}
+
+RankTableCrcBridge::~RankTableCrcBridge() = default;
+
+u32 RankTableCrcBridge::ConsumeRankTableJsonCrc(s32 deviceLogicId)
+{
+    return 0;
+}
