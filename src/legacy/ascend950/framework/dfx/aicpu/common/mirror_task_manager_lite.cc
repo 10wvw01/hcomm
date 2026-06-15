@@ -16,12 +16,6 @@ MirrorTaskManagerLite::MirrorTaskManagerLite()
     currDfxOpInfo_ = std::make_shared<Hccl::DfxOpInfo>();
 }
 
-void MirrorTaskManagerLite::RegFullyCallBack(std::function<void(const std::string&, u32)> callBack)
-{
-    fullyNewCallBack_ = callBack;
-    return;
-}
-
 void MirrorTaskManagerLite::RegFullyCallBack(std::function<void()> callBack)
 {
     fullyCallBack_ = callBack;

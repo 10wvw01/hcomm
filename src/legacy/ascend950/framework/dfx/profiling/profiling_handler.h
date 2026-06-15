@@ -202,6 +202,16 @@ private:
     uint64_t GetProfHashId(const char *name, uint32_t len) const;
     void ReportMc2AdditionInfo(uint64_t timeStamp, const void* data, int len);
     void SetCachedCclTag();
+    void InitLog() const;
+    void ReportHcclMC2CommInfoLog(const Stream &kfcStream, Stream &stream,
+                                   const std::vector<Stream *> &aicpuStreams, const std::string &id,
+                                   RankId myRank, u32 rankSize, RankId rankInParentComm) const;
+    void ReportHcclMC2CommInfoLog(const u32 kfcStreamId, const std::vector<u32> &aicpuStreamsId,
+                                   const std::string &id, RankId myRank, u32 rankSize,
+                                   RankId rankInParentComm) const;
+    void ReportCcuInfoLog(const TaskInfo &taskInfo) const;
+    void ReportHcclTaskDetailsBatchLog(const std::vector<TaskInfo> &taskInfos) const;
+    void ReportStoragedAdditionInfoLog() const;
 
 private:
     static ProfilingHandler instance_;
@@ -219,7 +229,7 @@ private:
     std::unordered_map<std::string, uint64_t> str2HashId_{};
     std::map<uint32_t, uint64_t> cachedOldCclTag_{};
     std::map<uint32_t, uint64_t> cachedNewCclTag_{};
-    std::mutex cacheTaskInfosMutex_;
+    mutable std::mutex cacheTaskInfosMutex_;
     std::mutex cachedTaskApiInfoMutex_;
     std::mutex cacheHcclOpInfoMutex_;
     std::mutex cacheHcclAdditionInfoMutex_;

@@ -466,7 +466,6 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuC
             break;
         }
         taskContext.emplace_back((**taskIterPtr).get());
-    }
 
         if (*taskIterPtr == *queue->Begin()) { // 遍历到起始位置中止
             HCCL_ERROR("[%s]taskId[%u] is queue Begin, taskNum[%u], stop traversal",

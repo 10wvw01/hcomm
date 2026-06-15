@@ -125,6 +125,7 @@ void ProfilingHandlerLite::ReportHcclOpInfo(const DfxOpInfo &opInfo) const
     hcclOpInfo->count      = opInfo.op_.dataCount;
     hcclOpInfo->dataType   = opInfo.op_.dataType;
     hcclOpInfo->groupName  = cachedGroupName_;
+    hcclOpInfo->ranksize   = cachedRankSize_;
     HCCL_INFO("[ProfilingHandlerLite][ReportHcclOpInfo] relay:%u, retry:%u, dataType:%s, algType:%u, count:%llu, "
               "groupName:%lu, ranksize:%u, taskId:%u, streamId:%u",
               hcclOpInfo->relay, hcclOpInfo->retry, DataTypeToSerialString(hcclOpInfo->dataType).c_str(), hcclOpInfo->algType, hcclOpInfo->count,
@@ -213,9 +214,9 @@ void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo &it, MsprofAicpuHcc
     taskDetailsInfos.taskId            = it.taskId_;
     taskDetailsInfos.streamId          = it.streamId_;
     taskDetailsInfos.planeID           = 0;
-    taskDetailsInfos.transportType     = static_cast<int32_t>(SimpleTaskType::UB);
-    if (taskDetailsInfos.remoteRank == INVALID_VALUE_RANKID) {
-        taskDetailsInfos.transportType     = static_cast<int32_t>(SimpleTaskType::LOCAL);
+    taskDetailsInfos.transportType     = static_cast<int32_t>(SimpleTaskType::LOCAL);
+    if (taskDetailsInfos.remoteRank != INVALID_VALUE_RANKID) {
+        taskDetailsInfos.transportType = static_cast<int32_t>(SimpleTaskType::UB);
     }
     taskDetailsInfos.role              = static_cast<uint32_t>(TaskRole::DST);
     taskDetailsInfos.workFlowMode      = static_cast<uint32_t>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
