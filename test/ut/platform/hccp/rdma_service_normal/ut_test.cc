@@ -268,6 +268,14 @@ TEST_M(RS, TcRsSetQpLbValue);
 TEST_M(RS, TcRsGetQpLbValue);
 TEST_M(RS, TcRsGetLbMax);
 TEST_M(RS, TcRsNdaGetDirectFlag);
+
+TEST_M(RS, TcRsDrvTypicalCqCreate);
+TEST_M(RS, TcRsTypicalCqCreate);
+TEST_M(RS, TcRsTypicalCqDestroy);
+TEST_M(RS, TcRsGetLiteCqAttr);
+TEST_M(RS, TcRsQpDestroyWithoutCQ);
+TEST_M(RS, TcRsQpCreateWithCQWithAttrs);
+TEST_M(RS, TcRsGetLiteQpAttr);
 TEST_M(RS, TcRsNdaQpCreateFailed);
 TEST_M(RS, TcRsNdaQpCreate);
 TEST_M(RS, TcRsNdaQpCreateEx);

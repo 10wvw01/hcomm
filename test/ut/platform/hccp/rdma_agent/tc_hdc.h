@@ -67,6 +67,19 @@ void RcRaHdcLiteQpCreate();
 void TcRaHdcTlvRequest();
 void TcRaHdcGetTlvRecvMsg();
 void TcRaHdcQpCreateWithAttrs();
+void TcRaHdcQpCreateWithCQWithAttrs();
+void TcRaHdcTypicalCqCreate();
+void TcRaHdcTypicalCqDestroy();
+void TcRaHdcQpDestroyWithoutCQ();
+void TcRaHdcSendWrVerbs();
+void TcRaHdcRecvWrVerbs();
+void TcRaHdcPollTypicalCq();
+void TcRaHdcLiteGetCqAttr();
+void TcRaHdcLiteCqCreate();
+void TcRaHdcLiteGetQpAttr();
+void TcRaHdcLiteQpCreateWithCQ();
+void TcRaHdcLiteQpDestroyWithoutCQ();
+void TcRaHdcLiteTypicalCqList();
 #ifdef __cplusplus
 }
 #endif
