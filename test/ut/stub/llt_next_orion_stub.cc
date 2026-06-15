@@ -498,6 +498,11 @@ void RtsqBase::Reset()
 {
 }
 
+HcclResult RtsqBase::GetStreamIdAndTaskIdBySqIdx(u32 sqIdx, uint16_t& streamId, uint16_t& taskId)
+{
+    return HCCL_SUCCESS;
+}
+
 StreamLite::StreamLite(u32 id, u32 sqIds, u32 phyId, u32 cqIds) : id(id), sqId(sqIds), devPhyId(phyId), cqId(cqIds)
 {
     rtsq = std::make_unique<RtsqBase>(phyId, id, sqIds);
@@ -596,7 +601,7 @@ void DevUbConnection::Connect()
 {
 }
 
-void DevUbConnection::SetSqContextInfo(SqContext &sq)
+void DevUbConnection::SetSqContextInfo(SqContext &sq) const
 {
     sq.contextInfo.ubJfs.jfsID = jettyId;
     sq.contextInfo.ubJfs.dbVa = dbAddr;
@@ -607,7 +612,7 @@ void DevUbConnection::SetSqContextInfo(SqContext &sq)
         rmtEid.raw, sizeof(sq.contextInfo.ubJfs.remoteEID));
 }
 
-void DevUbConnection::SetCqContextInfo(CqContext &cq)
+void DevUbConnection::SetCqContextInfo(CqContext &cq) const
 {
     cq.contextInfo.ubJfc.jfcID = cqInfo_.id;
     cq.contextInfo.ubJfc.scqVa = cqInfo_.va;
