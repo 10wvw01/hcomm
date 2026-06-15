@@ -14,6 +14,8 @@
 #include "local_notify.h"
 #include "dev_capability.h"
 #include "not_support_exception.h"
+#include "hccl_common.h"
+#include "rts_notify.h"
 using namespace Hccl;
 
 class RtsNotifyTest : public testing::Test {
@@ -127,4 +129,87 @@ TEST_F(RtsNotifyTest, rtsNotify_dev_used_true)
     EXPECT_EQ(CAP_NOTIFY_SIZE_V82, notify.GetSize());
     EXPECT_EQ(true, notify.IsDevUsed());
     EXPECT_EQ(fakeDevPhyId, notify.GetDevPhyId());
+}
+
+TEST_F(RtsNotifyTest, rtsNotify_InitAndVerifySingleSignal_LocalDevIdGreaterEqualChipId)
+{
+    RtsNotify notify(false);
+    // 设置有效的id，避免INVALID_U64提前返回
+    HcclSignalInfo signalInfo;
+    signalInfo.resId = 1;
+    signalInfo.addr = 0;
+    signalInfo.devId = 0;
+    signalInfo.tsId = 0;
+    signalInfo.flag = 0;
+    notify.SetNotifyData(signalInfo);
+
+    unsigned int fakeLocalDevId = 32; // >= CHIP_ID(32)，触发HrtHalDrvGetDevIDByLocalDevID调用
+    unsigned int fakeHostPid = 100;
+    MOCKER(::getpid).stubs().will(returnValue(12345));
+    MOCKER(HrtHalDrvQueryProcessHostPid)
+        .stubs()
+        .with(any(), outBoundP(&fakeLocalDevId, sizeof(fakeLocalDevId)), any(),
+              outBoundP(&fakeHostPid, sizeof(fakeHostPid)), any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtHalDrvGetDevIDByLocalDevID)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtHalResourceIdRestore)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = notify.InitAndVerifySingleSignal();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(RtsNotifyTest, rtsNotify_InitAndVerifySingleSignal_LocalDevIdLessThanChipId)
+{
+    RtsNotify notify(false);
+    HcclSignalInfo signalInfo;
+    signalInfo.resId = 1;
+    signalInfo.addr = 0;
+    signalInfo.devId = 0;
+    signalInfo.tsId = 0;
+    signalInfo.flag = 0;
+    notify.SetNotifyData(signalInfo);
+
+    unsigned int fakeLocalDevId = 0; // < CHIP_ID(32)，不触发HrtHalDrvGetDevIDByLocalDevID调用
+    unsigned int fakeHostPid = 100;
+    MOCKER(::getpid).stubs().will(returnValue(12345));
+    MOCKER(HrtHalDrvQueryProcessHostPid)
+        .stubs()
+        .with(any(), outBoundP(&fakeLocalDevId, sizeof(fakeLocalDevId)), any(),
+              outBoundP(&fakeHostPid, sizeof(fakeHostPid)), any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtHalResourceIdRestore)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = notify.InitAndVerifySingleSignal();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(RtsNotifyTest, rtsNotify_InitAndVerifySingleSignal_InvalidId)
+{
+    RtsNotify notify(false);
+    // id默认为INVALID_UINT(0xFFFFFFFF)，但static_cast<u64>后不等于INVALID_U64，不会提前返回
+    // 此用例覆盖localDevId >= CHIP_ID且HrtHalDrvGetDevIDByLocalDevID返回失败的场景
+    unsigned int fakeLocalDevId = 32;
+    unsigned int fakeHostPid = 100;
+    MOCKER(::getpid).stubs().will(returnValue(12345));
+    MOCKER(HrtHalDrvQueryProcessHostPid)
+        .stubs()
+        .with(any(), outBoundP(&fakeLocalDevId, sizeof(fakeLocalDevId)), any(),
+              outBoundP(&fakeHostPid, sizeof(fakeHostPid)), any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtHalDrvGetDevIDByLocalDevID)
+        .stubs()
+        .will(returnValue(HCCL_E_DRV));
+    MOCKER(hrtHalResourceIdRestore)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = notify.InitAndVerifySingleSignal();
+    // CHK_PRT只打印错误不返回，函数继续执行
+    EXPECT_EQ(ret, HCCL_SUCCESS);
 }
