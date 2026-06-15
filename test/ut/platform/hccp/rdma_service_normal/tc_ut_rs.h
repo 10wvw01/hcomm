@@ -185,4 +185,12 @@ void TcRsRetryTimeoutExceptionCheck();
 void TcRsSetQpLbValue();
 void TcRsGetQpLbValue();
 void TcRsGetLbMax();
+
+void TcRsDrvTypicalCqCreate();
+void TcRsTypicalCqCreate();
+void TcRsTypicalCqDestroy();
+void TcRsGetLiteCqAttr();
+void TcRsQpDestroyWithoutCQ();
+void TcRsQpCreateWithCQWithAttrs();
+void TcRsGetLiteQpAttr();
 #endif
