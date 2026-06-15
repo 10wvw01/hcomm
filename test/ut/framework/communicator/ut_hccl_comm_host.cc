@@ -36,24 +36,27 @@ TEST_F(HcclCommHostTest, Ut_ResumeWhenIsCommunicatorV2ExpectSuccess)
 
     std::shared_ptr<hccl::hcclComm> hcclCommPtr = std::make_shared<hccl::hcclComm>(1, 1, commName);
 
+    // Mock CollComm::Init and GetHDCommunicate so InitCollComm succeeds and collComm_ is created
     MOCKER_CPP(&CollComm::Init)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CollComm::GetHDCommunicate)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    // Stub CollComm::Resume to return success
     MOCKER_CPP(&CollComm::Resume)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
 
     HcclCommConfig config{};
     unsetenv("HCCL_DFS_CONFIG");
-    HcclResult ret = hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config,
-        CollCommInitMode::simpleMode);
+    HcclResult ret = hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
+    // Set devType to V2 and call Resume
     hcclCommPtr->devType_ = DevType::DEV_TYPE_950;
     ret = hcclCommPtr->Resume();
     EXPECT_EQ(ret, HCCL_SUCCESS);
-
-    unsetenv("HCCL_INDEPENDENT_OP");
 }
 
 TEST_F(HcclCommHostTest, Ut_ResumeWhenIsCommunicatorV2AndCollResumeFailsExpectError)
@@ -82,21 +85,22 @@ TEST_F(HcclCommHostTest, Ut_ResumeWhenIsCommunicatorV2AndCollResumeFailsExpectEr
     MOCKER_CPP(&CollComm::Init)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CollComm::GetHDCommunicate)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    // Fail resume
     MOCKER_CPP(&CollComm::Resume)
         .stubs()
         .will(returnValue(HCCL_E_INTERNAL));
 
     HcclCommConfig config{};
     unsetenv("HCCL_DFS_CONFIG");
-    HcclResult ret = hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config,
-        CollCommInitMode::simpleMode);
+    HcclResult ret = hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     hcclCommPtr->devType_ = DevType::DEV_TYPE_950;
     ret = hcclCommPtr->Resume();
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
-
-    unsetenv("HCCL_INDEPENDENT_OP");
 }
 
 TEST_F(HcclCommHostTest, Ut_GetCommStatusWhenIsCommunicatorV2ExpectCollStatus)
@@ -125,14 +129,17 @@ TEST_F(HcclCommHostTest, Ut_GetCommStatusWhenIsCommunicatorV2ExpectCollStatus)
     MOCKER_CPP(&CollComm::Init)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CollComm::GetHDCommunicate)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    // stub GetCommStatus to return SUSPENDING
     MOCKER_CPP(&CollComm::GetCommStatus)
         .stubs()
         .will(returnValue(HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING));
 
     HcclCommConfig config{};
     unsetenv("HCCL_DFS_CONFIG");
-    HcclResult ret = hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config,
-        CollCommInitMode::simpleMode);
+    HcclResult ret = hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     hcclCommPtr->devType_ = DevType::DEV_TYPE_950;
@@ -140,8 +147,6 @@ TEST_F(HcclCommHostTest, Ut_GetCommStatusWhenIsCommunicatorV2ExpectCollStatus)
     ret = hcclCommPtr->GetCommStatus(status);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(status, HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING);
-
-    unsetenv("HCCL_INDEPENDENT_OP");
 }
 
 TEST_F(HcclCommHostTest, Ut_GetCommStatusWhenIsCommunicatorV1ExpectReturnE_NOT_SUPPORT)
@@ -163,6 +168,7 @@ TEST_F(HcclCommHostTest, Ut_InitCollCommInner_When_Success_Expect_Success)
     MOCKER_CPP(&HcclCommunicator::GetInCCLbuffer).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&hcclComm::CreateCommCCLbuffer).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CollComm::Init).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CollComm::GetHDCommunicate).stubs().will(returnValue(HCCL_SUCCESS));
 
     u32 userRank = 0;
     HcclResult ret = hcclCommPtr->InitCollCommInner(userRank);
