@@ -118,3 +118,34 @@ TEST_F(NotifyAiCpu_UT, check_signal_info)
     remoteNotify.GetNotifyData(notifyInfoGotten);
     EXPECT_EQ(notifyInfoGotten.tsId, u32(400));
 }
+
+TEST_F(RtsNotifyTest, rtsNotify_InitAndVerifySingleSignal_LocalDevIdGreaterEqualChipId)
+{
+    RtsNotify notify(false);
+    // 设置有效的id，避免INVALID_U64提前返回
+    HcclSignalInfo signalInfo;
+    signalInfo.resId = 1;
+    signalInfo.addr = 0;
+    signalInfo.devId = 0;
+    signalInfo.tsId = 0;
+    signalInfo.flag = 0;
+    notify.SetNotifyData(signalInfo);
+
+    unsigned int fakeLocalDevId = 32; // >= CHIP_ID(32)，触发HrtHalDrvGetDevIDByLocalDevID调用
+    unsigned int fakeHostPid = 100;
+    MOCKER(::getpid).stubs().will(returnValue(12345));
+    MOCKER(HrtHalDrvQueryProcessHostPid)
+        .stubs()
+        .with(any(), outBoundP(&fakeLocalDevId, sizeof(fakeLocalDevId)), any(),
+              outBoundP(&fakeHostPid, sizeof(fakeHostPid)), any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtHalDrvGetDevIDByLocalDevID)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtHalResourceIdRestore)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = notify.InitAndVerifySingleSignal();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
