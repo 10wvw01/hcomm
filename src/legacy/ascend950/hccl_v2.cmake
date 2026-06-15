@@ -8,8 +8,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-# 定义 hccl_v2 动态链接库，在 host 侧使用
-add_library(hccl_v2 SHARED)
+# 定义 hccl_v2 目标文件库，仅编译不链接，在 host 侧使用
+add_library(hccl_v2 OBJECT)
 
 # 宏定义
 target_compile_definitions(hccl_v2 PRIVATE
@@ -28,15 +28,6 @@ target_compile_options(hccl_v2 PRIVATE
     -std=c++17
     -fstack-protector-all
     $<$<CONFIG:Debug>:-g>
-)
-
-# 链接选项
-target_link_options(hccl_v2 PRIVATE
-    -Wl,-z,relro
-    -Wl,-z,now
-    -Wl,-z,noexecstack
-    -Wl,--build-id=none
-    $<$<CONFIG:Release>:-s>
 )
 
 # 链接库
@@ -87,8 +78,24 @@ target_include_directories(hccl_v2 PRIVATE
     ${HCOMM_DIR}/externel_depends/tsch
 )
 
+# 从 OBJECT 库链接 hccl_v2 共享库
+add_library(hccl_v2_shared SHARED $<TARGET_OBJECTS:hccl_v2>)
+set_target_properties(hccl_v2_shared PROPERTIES
+    OUTPUT_NAME hccl_v2
+)
+# 通过 target_link_libraries(hccl_v2_shared PRIVATE hccl_v2) 将 OBJECT 库的
+# 链接依赖（c_sec, unified_dlog 等）传播到共享库的链接步骤
+target_link_libraries(hccl_v2_shared PRIVATE hccl_v2)
+target_link_options(hccl_v2_shared PRIVATE
+    -Wl,-z,relro
+    -Wl,-z,now
+    -Wl,-z,noexecstack
+    -Wl,--build-id=none
+    $<$<CONFIG:Release>:-s>
+)
+
 # 将hccl编译出的动态库加入CANN的安装包
-install(TARGETS hccl_v2
+install(TARGETS hccl_v2_shared
     LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR} ${INSTALL_OPTIONAL}
     COMPONENT hcomm
 )
