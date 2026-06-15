@@ -72,7 +72,7 @@ HcclResult TopoInfoDetect::SendGroupLeaderPort(std::shared_ptr<HcclSocket> &conn
     return HCCL_SUCCESS;
 }
 
-void TopoInfoDetect::SetupTopoGroupLeader(s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+void TopoInfoDetect::SetupTopoGroupLeader(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx, std::shared_ptr<HcclSocket> listenSocket,
     std::shared_ptr<HcclSocket> grpLeaderToRoot, bool isMasterInfo)
 {
@@ -118,7 +118,7 @@ void TopoInfoDetect::SetupTopoGroupLeader(s32 deviceLogicID, HcclIpAddress hostI
     });
 }
 
-void TopoInfoDetect::SetupTopoExchangeServer(s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+void TopoInfoDetect::SetupTopoExchangeServer(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx,
     std::shared_ptr<HcclSocket> listenSocket, bool isMasterInfo)
 {
@@ -187,7 +187,7 @@ HcclResult TopoInfoDetect::SetupServerByMasterInfo(const HcclIpAddress& masterIP
         status = TOPO_EXCHANGE_SERVER_STATUS_RUNING;
     });
 
-    thread threadHandle(&TopoInfoDetect::SetupTopoExchangeServer, this, deviceLogicID_,
+    thread threadHandle(&TopoInfoDetect::SetupTopoExchangeServer, this, devicePhysicID_, deviceLogicID_,
         masterIP, GetExternalInputMasterInfo().port, whitelist, serverPortCtx_, listenSocket_, true);
     threadHandle.detach();
 
@@ -244,7 +244,7 @@ HcclResult TopoInfoDetect::SetupServer(HcclRootHandle &rootInfo)
         status = TOPO_EXCHANGE_SERVER_STATUS_RUNING;
     });
     exchangeServerThreadPtr_.reset(new (nothrow) thread(&TopoInfoDetect::SetupTopoExchangeServer, this,
-        deviceLogicID_, hostIP, hostPort, whitelist, serverPortCtx_, listenSocket_, false));
+        devicePhysicID_, deviceLogicID_, hostIP, hostPort, whitelist, serverPortCtx_, listenSocket_, false));
     CHK_SMART_PTR_NULL(exchangeServerThreadPtr_);
 
     rootInfo = rootInfo_;
@@ -297,7 +297,7 @@ HcclResult TopoInfoDetect::GroupLeaderAccept(HcclRankHandle &grpLeaderInfo, vect
 {
     rootInfo_ = grpLeaderInfo;
     exchangeServerThreadPtr_.reset(new (nothrow) thread(&TopoInfoDetect::SetupTopoGroupLeader, this,
-        deviceLogicID_, bootstrapHostIP_, rootInfo_.port, whitelist, serverPortCtx_, listenSocket_,
+        devicePhysicID_, deviceLogicID_, bootstrapHostIP_, rootInfo_.port, whitelist, serverPortCtx_, listenSocket_,
         grpLeaderToRoot, false));
     CHK_SMART_PTR_NULL(exchangeServerThreadPtr_);
 
