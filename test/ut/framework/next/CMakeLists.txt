@@ -16,7 +16,6 @@ set(src_to_test_list
     ut_HcomInitCollComm.cc
     comms/network_semantic/ut_AivUbMemTransport_API_test.cc
     comms/ccu/ut_CcuTransport_API_test.cc
-    comms/comm_engine/ccu/ut_ccu_res_container.cc
     comms/common/ut_orion_adpt_utils.cc
     comms/common/ut_tp_mgr.cc
     comms/comm_engine/threads/test_aicpu_ts_thread_class.cc
@@ -67,10 +66,10 @@ set(src_to_test_list
     comms/endpoint/channels/aicpu/device/ut_aicpu_channel_process.cc
     comms/endpoint_mgr/ut_urma_endpoint.cc
     comms/endpoint_mgr/ut_aicpu_ts_roce_endpoint.cc
-    comms/channel/ccu/ut_ccu_urma_channel.cc
-    comms/channel/aiv/ut_aiv_ub_mem_channel.cc
-    comms/channel/aiv/ut_aiv_ub_mem_transport.cc
-    comms/channel/aiv/ut_aiv_urma_channel.cc
+    comms/endpoint/channels/ccu/ut_ccu_urma_channel.cc
+    comms/endpoint/channels/aiv/ut_aiv_ub_mem_channel.cc
+    comms/endpoint/channels/aiv/ut_aiv_ub_mem_transport.cc
+    comms/endpoint/channels/aiv/ut_aiv_urma_channel.cc
     comms/endpoint/ut_endpoint_pair_mgr.cc
     comms/ccu/ccu_device/ccu_comp/ut_ccu_comp_pub.cc
     coll_comms/communicator/ns_recovery/aicpu/ut_ns_recovery_func_lite.cc
