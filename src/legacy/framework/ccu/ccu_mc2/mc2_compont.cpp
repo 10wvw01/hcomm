@@ -574,9 +574,9 @@ void Mc2Compont::DisplayRPCMsg()
     uint64_t* setCkeBaskAddr = reinterpret_cast<uint64_t*>(comSyncBuffer->GetAddr()) + CCU_TASK_NUM_MAX;
     uint32_t xnNumPerMsg = CCU_PARAM_NUM_MAX;
     for (uint32_t msgId = 0; msgId < CCU_TASK_NUM_MAX; msgId++) {
-        uint8_t* xnMsg = xnBaseAddr + msgId * xnNumPerMsg;
-        uint8_t* waitCkeMsg = waitCkeBaskAddr + msgId;
-        uint8_t* setCkeMsg = setCkeBaskAddr + msgId;
+        uint64_t* xnMsg = xnBaseAddr + msgId * xnNumPerMsg;
+        uint64_t* waitCkeMsg = waitCkeBaskAddr + msgId;
+        uint64_t* setCkeMsg = setCkeBaskAddr + msgId;
         if (xnMsg == nullptr || waitCkeMsg == nullptr || setCkeMsg == nullptr) {
             HCCL_ERROR("xnMsg[%p] or waitCkeMsg[%p] setCkeMsg[%p] is nullptr, msgId[%u]", msgId, xnMsg, waitCkeMsg, setCkeMsg);
             return;
