@@ -57,6 +57,9 @@ TEST_F(HcclCommHostTest, Ut_ResumeWhenIsCommunicatorV2ExpectSuccess)
     hcclCommPtr->devType_ = DevType::DEV_TYPE_950;
     ret = hcclCommPtr->Resume();
     EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    hcclCommPtr->collComm_.reset();
+    unsetenv("HCCL_INDEPENDENT_OP");
 }
 
 TEST_F(HcclCommHostTest, Ut_ResumeWhenIsCommunicatorV2AndCollResumeFailsExpectError)
@@ -101,6 +104,9 @@ TEST_F(HcclCommHostTest, Ut_ResumeWhenIsCommunicatorV2AndCollResumeFailsExpectEr
     hcclCommPtr->devType_ = DevType::DEV_TYPE_950;
     ret = hcclCommPtr->Resume();
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
+
+    hcclCommPtr->collComm_.reset();
+    unsetenv("HCCL_INDEPENDENT_OP");
 }
 
 TEST_F(HcclCommHostTest, Ut_GetCommStatusWhenIsCommunicatorV2ExpectCollStatus)
@@ -147,6 +153,9 @@ TEST_F(HcclCommHostTest, Ut_GetCommStatusWhenIsCommunicatorV2ExpectCollStatus)
     ret = hcclCommPtr->GetCommStatus(status);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(status, HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING);
+
+    hcclCommPtr->collComm_.reset();
+    unsetenv("HCCL_INDEPENDENT_OP");
 }
 
 TEST_F(HcclCommHostTest, Ut_GetCommStatusWhenIsCommunicatorV1ExpectReturnE_NOT_SUPPORT)
@@ -173,4 +182,6 @@ TEST_F(HcclCommHostTest, Ut_InitCollCommInner_When_Success_Expect_Success)
     u32 userRank = 0;
     HcclResult ret = hcclCommPtr->InitCollCommInner(userRank);
     EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    hcclCommPtr->collComm_.reset();
 }
