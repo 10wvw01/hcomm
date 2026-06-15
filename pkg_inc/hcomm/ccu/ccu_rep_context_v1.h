@@ -114,8 +114,9 @@ private:
     uint32_t             dieId{CCU_MAX_IODIE_NUM};
     uint32_t             missionId{UINT32_MAX};
     uint32_t             missionKey{0};
+/*
     uint64_t xnAddr{0};
-    uint64_t ckeAddr{0};
+    uint64_t ckeAddr{0};*/
 };
 
 }; // namespace CcuRep
