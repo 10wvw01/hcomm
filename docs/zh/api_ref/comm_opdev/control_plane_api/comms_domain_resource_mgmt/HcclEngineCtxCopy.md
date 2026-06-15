@@ -33,7 +33,12 @@ HcclResult HcclEngineCtxCopy(HcclComm comm, CommEngine engine, const char *ctxTa
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `engine`：须为有效 CommEngine 枚举值。
+  - `ctxTag`：非空。
+  - `srcCtx`：非空。
+  - `size`：> 0。
 
 ## 调用示例
 

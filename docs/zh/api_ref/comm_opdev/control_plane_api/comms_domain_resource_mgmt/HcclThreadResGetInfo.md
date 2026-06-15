@@ -32,7 +32,12 @@ HcclResult HcclThreadResGetInfo(HcclComm comm, ThreadHandle thread, ThreadResTyp
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `thread`：须为有效 ThreadHandle。
+  - `resType`：须为有效 ThreadResType 枚举值。
+  - `infoLen`：须等于目标资源类型的大小。
+  - `info`：输出指针非空且可写。
 
 ## 调用示例
 

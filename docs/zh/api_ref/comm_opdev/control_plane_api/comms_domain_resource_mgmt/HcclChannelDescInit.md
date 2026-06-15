@@ -29,7 +29,11 @@ HcclResult HcclChannelDescInit(HcclChannelDesc *channelDesc, uint32_t descNum)
 
 ## 约束说明
 
-HcclChannelDesc结构体必须调用该接口进行初始化。
+- **参数约束**：
+  - `channelDesc`：非空。
+  - `descNum`：> 0。
+- **使用约束**：
+  - HcclChannelDesc 结构体必须调用该接口进行初始化。
 
 ## 调用示例
 

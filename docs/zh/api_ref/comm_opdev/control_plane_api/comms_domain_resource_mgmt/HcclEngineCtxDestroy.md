@@ -30,7 +30,10 @@ HcclResult HcclEngineCtxDestroy(HcclComm comm, const char *ctxTag, CommEngine en
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `ctxTag`：非空。
+  - `engine`：须为有效 CommEngine 枚举值。
 
 ## 调用示例
 

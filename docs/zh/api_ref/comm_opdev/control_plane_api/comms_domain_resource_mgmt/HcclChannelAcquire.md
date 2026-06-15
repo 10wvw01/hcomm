@@ -25,7 +25,7 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine, const HcclChanne
 | comm | 输入 | 通信域句柄。<br>HcclComm类型的定义如下：<br>typedef void *HcclComm; |
 | engine | 输入 | 通信引擎类型。<br>CommEngine类型的定义可参见[CommEngine](../../datatype_definition/CommEngine.md)。 |
 | channelDescs | 输入 | 通信通道描述列表，列表长度为channelNum。<br>HcclChannelDesc类型的定义可参见[HcclChannelDesc](../../datatype_definition/HcclChannelDesc.md)，通过[HcclRankGraphGetLinks](../topo_info_query/HcclRankGraphGetLinks.md)函数获取。 |
-| channelNum | 输入 | 通信通道数量，channelNum的取值范围为(0, 1024 * 1024]。 |
+| channelNum | 输入 | 通信通道数量。 |
 | channels | 输出 | 通信通道句柄列表，通信通道句柄列表长度为channelNum。 |
 
 ## 返回值
@@ -34,40 +34,27 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine, const HcclChanne
 
 ## 约束说明
 
-1. 当前CommEngine配置为CCU时，不支持外部配置NotifyNum，默认分配8个CCU Notify。
-
-2. 当前CommEngine配置为CCU时，不支持交换额外自定义内存，仅支持交换通信域的HcclBuffer。
-
-3. 当前各CommEngine支持的接口协议：
-  - COMM_ENGINE_CPU
-    - COMM_PROTOCOL_ROCE
-    - COMM_PROTOCOL_UBC_CTP
-    - COMM_PROTOCOL_UBC_TP
-  - COMM_ENGINE_AICPU & COMM_ENGINE_AICPU_TS
-    - COMM_PROTOCOL_UBOE
-    - COMM_PROTOCOL_UBC_CTP
-    - COMM_PROTOCOL_UBC_TP
-    - COMM_PROTOCOL_ROCE
-  - COMM_ENGINE_AIV
-    - COMM_PROTOCOL_UBC_CTP
-    - COMM_PROTOCOL_UBC_TP
-    - COMM_PROTOCOL_UB_MEM
-    - COMM_PROTOCOL_ROCE
-  - COMM_ENGINE_CCU
-    - COMM_PROTOCOL_UBC_CTP
-    - COMM_PROTOCOL_UBC_TP
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `engine`：须为有效 CommEngine 枚举值。
+  - `channelDescs`：须已通过 HcclChannelDescInit 初始化。
+  - `channelNum`：> 0。
+  - `channels`：输出指针非空。
+- **使用约束**：
+  - 当前 CommEngine 配置为 CCU 时，不支持外部配置 NotifyNum，默认分配8个 CCU Notify。
+  - 当前 CommEngine 配置为 CCU 时，不支持交换额外自定义内存，仅支持交换通信域的 HcclBuffer。
 
 ## 调用示例
 
 以批量通信通道为例：
 
 ```c
-// 1. 调用HcclRankGraphGetLinks获取链路信息
+// 1. 调用 HcclRankGraphGetLinks 获取链路信息
 CommLink *linkList = nullptr;
 uint32_t listSize;
 CHK_RET(HcclRankGraphGetLinks(comm, netLayer, myRank, rank, &linkList, &listSize));
 
-// 2. 遍历每个CommLink，填充HcclChannelDesc
+// 2. 遍历每个 CommLink，填充 HcclChannelDesc
 uint32_t channelNum = listSize;
 std::vector<HcclChannelDesc> channelDescVec(channelNum);
 for (uint32_t idx = 0; idx < listSize; idx++) {
@@ -77,7 +64,7 @@ for (uint32_t idx = 0; idx < listSize; idx++) {
 
   CommLink link = linkList[idx];
 
-  //  核心映射：从CommLink提取Endpoint信息
+  //  核心映射：从 CommLink 提取 Endpoint 信息
   channelDesc.localEndpoint.protocol = link.srcEndpointDesc.protocol;
   channelDesc.localEndpoint.commAddr = link.srcEndpointDesc.commAddr;
   channelDesc.localEndpoint.loc    = link.srcEndpointDesc.loc;
@@ -90,7 +77,7 @@ for (uint32_t idx = 0; idx < listSize; idx++) {
   channelDescVec[idx] = channelDesc;
 }
 
-// 3. 批量创建Channel
+// 3. 批量创建 Channel
 HcclComm comm;
 CommEngine engine = CommEngine::COMM_ENGINE_CPU_TS;
 std::vector<ChannelHandle> channels(channelNum);
