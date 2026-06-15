@@ -578,7 +578,7 @@ void Mc2Compont::DisplayRPCMsg()
         uint64_t* waitCkeMsg = waitCkeBaskAddr + msgId;
         uint64_t* setCkeMsg = setCkeBaskAddr + msgId;
         if (xnMsg == nullptr || waitCkeMsg == nullptr || setCkeMsg == nullptr) {
-            THROW<Hccl::InternalException>(StringFormat("xnMsg or ckeMsg is nullptr, msgId[%u]", msgId));
+            HCCL_ERROR("xnMsg[%p] or waitCkeMsg[%p] setCkeMsg[%p] is nullptr, msgId[%u]", msgId, xnMsg, waitCkeMsg, setCkeMsg);
         }
         // print cke value and xn value
         HCCL_ERROR("[Mc2Compont:%s] RPC MsgId[%u], waitCkeAddr=[0x%llx], setCkeAddr=[0x%llx], xnAddr=[0x%llx],"
