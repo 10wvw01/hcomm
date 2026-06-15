@@ -90,15 +90,15 @@ HcclResult UbRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc, void *me
     CHK_PTR_NULL(memDescLen);
 
     auto it = std::find_if(allRegisteredBuffers_.begin(), allRegisteredBuffers_.end(),
-        [memHandle](const std::shared_ptr<Hccl::LocalUbRmaBuffer> &buffer) {
-            return buffer != nullptr && buffer.get() == memHandle;
+        [memHandle](const auto &entry) {
+            return entry.first != nullptr && entry.first.get() == memHandle;
         });
     if (it == allRegisteredBuffers_.end()) {
         HCCL_ERROR("[UbRegedMemMgr][MemoryExport] memHandle[%p] is not registered.", memHandle);
         return HCCL_E_NOT_FOUND;
     }
 
-    Hccl::LocalUbRmaBuffer *localUbRmaBuffer = it->get();
+    Hccl::LocalUbRmaBuffer *localUbRmaBuffer = it->first.get();
     
     // 获取序列化信息
     CHK_RET(GetMemDesc(endpointDesc, localUbRmaBuffer));
@@ -202,15 +202,19 @@ HcclResult UbRegedMemMgr::MemoryUnimport(const void *memDesc, uint32_t descLen)
 HcclResult UbRegedMemMgr::GetAllMemHandles(void **memHandles, uint32_t *memHandleNum)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
+    CHK_PTR_NULL(memHandles);
     CHK_PTR_NULL(memHandleNum);
 
-    uint32_t bufferCount = static_cast<uint32_t>(allRegisteredBuffers_.size());
-    *memHandleNum = bufferCount;
+    activeHandles_.clear();
+    for (auto& entry : allRegisteredBuffers_) {
+        if (!entry.second) {
+            activeHandles_.push_back(entry.first);
+        }
+    }
 
-    HCCL_INFO("[UbRegedMemMgr][[GetAllMemHandles] memHandleNum is [%d]", bufferCount);
-
-    *memHandles = (bufferCount == 0) ? nullptr : reinterpret_cast<void *>(allRegisteredBuffers_.data());
-
+    *memHandleNum = static_cast<uint32_t>(activeHandles_.size());
+    *memHandles = activeHandles_.empty() ? nullptr : reinterpret_cast<void *>(activeHandles_.data());
+    HCCL_INFO("[UbRegedMemMgr][GetAllMemHandles] memHandleNum[%u]", *memHandleNum);
     return HCCL_SUCCESS;
 }
 
