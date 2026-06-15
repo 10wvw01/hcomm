@@ -91,7 +91,7 @@ void CcuErrorHandler::GetCcuErrorMsg(int32_t deviceId, uint16_t missionStatus, c
         HCCL_WARNING("[CcuErrorHandler][%s] cannot find REP from current CcuContext, instrId[%u]", __func__, currIns);
         return;
     }
-#if 0
+/*
     uint32_t xnCnt=64*32*2;
     uint64_t xnAddr=ctx->GetXnAddr();
     uint64_t ckeAddr=ctx->GetCkeAddr();
@@ -104,7 +104,7 @@ void CcuErrorHandler::GetCcuErrorMsg(int32_t deviceId, uint16_t missionStatus, c
         tmp+=to_string(xn[i]);
     }
     HCCL_ERROR("xnAddr:%llx ckeAddr:%llx xndata[%s]", xnAddr, ckeAddr, tmp.c_str());
-#endif
+*/
     // 分类处理Rep, 返回异常信息
     ErrorInfoBase baseInfo{deviceId, ccuTaskParam.dieId, ccuTaskParam.missionId, currIns, missionStatus};
     GenStatusInfo(baseInfo, errorInfo);

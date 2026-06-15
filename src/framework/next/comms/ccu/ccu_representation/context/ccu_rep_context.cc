@@ -127,7 +127,7 @@ uint32_t CcuRepContext::GetMissionKey() const
     return missionKey;
 }
 
-#if 0
+/*
 void CcuRepContext::SetXnAddr(uint64_t addr)
 {   HCCL_INFO("set xn %llx",addr);
     this->xnAddr = addr;
@@ -144,7 +144,7 @@ uint64_t CcuRepContext::GetCkeAddr()
 {
     return ckeAddr;
 }
-#endif
+*/
 
 std::vector<CcuProfilingInfo> &CcuRepContext::GetProfilingInfo()
 {

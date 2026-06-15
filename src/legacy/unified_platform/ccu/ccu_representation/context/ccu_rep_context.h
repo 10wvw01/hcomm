@@ -51,12 +51,12 @@ public:
     uint32_t GetMissionId() const;
     void     SetMissionKey(uint32_t missionKey);
     uint32_t GetMissionKey() const;
-#if 0
+/*
     void SetXnAddr(uint64_t addr);
     uint64_t GetXnAddr();
     void SetCkeAddr(uint64_t addr);
     uint64_t GetCkeAddr();
-#endif
+*/
     // ccu profiling相关接口
     std::vector<CcuProfilingInfo> &GetProfilingInfo();
     LoopGroupProfilingInfo &GetLGProfilingInfo();
@@ -85,9 +85,10 @@ private:
     uint32_t             dieId{0};
     uint32_t             missionId{INVALID_U32};
     uint32_t             missionKey{0};
+/*
     uint64_t xnAddr{0};
     uint64_t ckeAddr{0};
-
+*/
     // CCU Profiling相关数据
     CcuProfilingInfo ccuProfilingInfoCache;
     std::vector<std::shared_ptr<CcuRepBase>> allLgProfilingReps;  // 当前所有的loopGroup Rep
