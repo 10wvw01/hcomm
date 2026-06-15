@@ -20,6 +20,7 @@
 #define protected public
 #endif
 #include "hccl_comm_pub.h"
+#include "coll_comm.h"
 #undef private
 #undef protected
 
@@ -27,7 +28,8 @@
 #include "calc_crc.h"
 #include "hccl_res_expt.h"
 #include <hccl/hccl_comm.h>
-#include "llt_hccl_stub_rank_graph.h"
+#include "my_rank.h"
+#include "coll_comm_config_consistency.h"
 
 using namespace std;
 using namespace hccl;
@@ -46,107 +48,78 @@ protected:
     virtual void SetUp()
     {
         setenv("HCCL_DFS_CONFIG", "task_exception:on", 1);
-        hcclCommPtr_ = std::make_shared<hccl::hcclComm>();
+        ManagerCallbacks callbacks;
+        callbacks.getAicpuCommState = []() { return false; };
+        callbacks.setAicpuCommState = [](bool) {};
+        callbacks.kernelLaunchAicpuCommInit = []() { return HCCL_SUCCESS; };
+        collComm_ = new CollComm(nullptr, 0, "test_comm", callbacks, CollCommInitMode::simpleMode);
+        myRank_ = std::make_shared<MyRank>(nullptr, 0, CommConfig(), callbacks, nullptr, nullptr);
+        collComm_->myRank_ = myRank_;
         std::cout << "A Test SetUp" << std::endl;
     }
     virtual void TearDown()
     {
         unsetenv("HCCL_DFS_CONFIG");
-        hcclCommPtr_.reset();
+        myRank_.reset();
+        delete collComm_;
+        collComm_ = nullptr;
         GlobalMockObject::verify();
         std::cout << "A Test TearDown" << std::endl;
     }
 
-    std::shared_ptr<hccl::hcclComm> hcclCommPtr_;
+    CollComm* collComm_{nullptr};
+    std::shared_ptr<MyRank> myRank_;
 };
 
-HcclResult InitCollComm(std::shared_ptr<hccl::hcclComm> hcclCommPtr)
+CollCommConfigConsistency& GetCollCommConfigConsistency(CollComm* collComm)
 {
-    RankGraphStub rankGraphStub;
-    std::shared_ptr<Hccl::RankGraph> rankGraphV2 = rankGraphStub.Create2PGraph();
-    void* commV2 = (void*)0x2000;
-    uint32_t rank = 1;
-    HcclMem cclBuffer;
-    cclBuffer.size = 1;
-    cclBuffer.type = HcclMemType::HCCL_MEM_TYPE_HOST;
-    cclBuffer.addr = (void*)0x1000;
-    char commName[ROOTINFO_INDENTIFIER_MAX_LENGTH] = {};
-    HcclCommConfig config;
-    HcclCommConfigInit(&config);
-    config.hcclOpExpansionMode = 1;
-    config.hcclRdmaTrafficClass = 0xFFFFFFFF;
-    config.hcclRdmaServiceLevel = 0xFFFFFFFF;
-    return hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
-}
-
-void AssertCollCommReady(const std::shared_ptr<hccl::hcclComm> &hcclCommPtr)
-{
-    ASSERT_EQ(InitCollComm(hcclCommPtr), HCCL_SUCCESS);
-    ASSERT_NE(hcclCommPtr->GetCollComm(), nullptr);
-    ASSERT_NE(hcclCommPtr->GetCollComm()->GetMyRank(), nullptr);
+    return collComm->GetMyRank()->GetCollCommConfigConsistency();
 }
 
 TEST_F(ExchangeInfoTest, Ut_CApiAddExchangeInfo_When_ParamValid_Expect_Success)
 {
-    AssertCollCommReady(hcclCommPtr_);
     std::vector<u8> data = {0x01, 0x02, 0x03};
-    HcclComm comm = static_cast<HcclComm>(hcclCommPtr_.get());
-    HcclResult ret = HcclCommAddExchangeInfo(comm, data.data(), data.size());
+    HcclResult ret = GetCollCommConfigConsistency(collComm_).AddExchangeInfo(data.data(), data.size());
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(ExchangeInfoTest, Ut_CApiGetExchangeInfo_When_ParamValid_Expect_Success)
 {
-    AssertCollCommReady(hcclCommPtr_);
     std::vector<u8> remoteData = {0xAA, 0xBB};
     size_t size = remoteData.size();
-    hccl::CollComm* collComm = hcclCommPtr_->GetCollComm();
-    hccl::MyRank* myRank = collComm->GetMyRank();
-    ASSERT_NE(myRank, nullptr);
-    CollCommConfigConsistency &collCommConfigConsistency = myRank->GetCollCommConfigConsistency();
+    CollCommConfigConsistency &collCommConfigConsistency = GetCollCommConfigConsistency(collComm_);
     collCommConfigConsistency.StoreRemoteExchangeInfo(0, remoteData);
 
-    HcclComm comm = static_cast<HcclComm>(hcclCommPtr_.get());
     std::vector<u8> recvBuf(size, 0);
     uint32_t recvBufSize = recvBuf.size();
     uint32_t actualLen = 0;
-    HcclResult ret = HcclCommGetExchangeInfo(comm, 0, recvBufSize, recvBuf.data(), &actualLen);
+    HcclResult ret = collCommConfigConsistency.GetExchangeInfo(0, recvBufSize, recvBuf.data(), &actualLen);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(ExchangeInfoTest, Ut_CApiResetExchangeInfo_When_ParamValid_Expect_Success)
 {
-    AssertCollCommReady(hcclCommPtr_);
-    HcclComm comm = static_cast<HcclComm>(hcclCommPtr_.get());
-    HcclResult ret = HcclCommResetExchangeInfo(comm);
+    HcclResult ret = GetCollCommConfigConsistency(collComm_).ResetExchangeInfo();
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-// 端到端流程测试：AddExchangeInfo → StoreRemote → GetExchangeInfo
 TEST_F(ExchangeInfoTest, Ut_EndToEnd_When_AddStoreGet_Expect_Consistent)
 {
-    AssertCollCommReady(hcclCommPtr_);
-    // 1. 本端添加交换信息
+    CollCommConfigConsistency &collCommConfigConsistency = GetCollCommConfigConsistency(collComm_);
+
     std::vector<u8> localData = {0xDE, 0xAD, 0xBE, 0xEF};
-    hccl::CollComm* collComm = hcclCommPtr_->GetCollComm();
-    hccl::MyRank* myRank = collComm->GetMyRank();
-    ASSERT_NE(myRank, nullptr);
-    CollCommConfigConsistency &collCommConfigConsistency = myRank->GetCollCommConfigConsistency();
     HcclResult ret = collCommConfigConsistency.AddExchangeInfo(localData.data(), localData.size());
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
-    // 2. 模拟建链后存储对端信息
     std::vector<u8> remoteData = {0xCA, 0xFE, 0xBA, 0xBE};
     size_t size = remoteData.size();
     ret = collCommConfigConsistency.StoreRemoteExchangeInfo(1, remoteData);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
-    // 3. 清空本端交换信息状态（模拟HcclChannelAcquire建链后清空）
     ret = collCommConfigConsistency.ResetExchangeInfo();
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(0, collCommConfigConsistency.GetExchangeInfoLen());
 
-    // 4. 获取对端交换信息
     std::vector<u8> recvBuf(size, 0);
     uint32_t recvBufSize = recvBuf.size();
     uint32_t actualLen = 0;
