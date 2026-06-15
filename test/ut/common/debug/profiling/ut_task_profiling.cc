@@ -133,9 +133,9 @@ TEST_F(TaskProfilingSaveTest, Ut_Save_CaptureStreamID_NotInMap_FillsUnknown)
 TEST_F(TaskProfilingSaveTest, Ut_Save_CaptureStreamID_InMap_PopulatesFromMaps)
 {
     ProfilerBase::streamRecordInfoMap_[kTestDeviceId][kCaptureStreamId] =
-        StreamRecordInfo(kTestPlaneId, AlgType::HCCL_ALG_DEFAULT, kTestTag);
-    ProfilerBase::tagGroupMap_[kTestDeviceId][kTestTag] = kTestGroupName;
-    ProfilerBase::tagModeMap_[kTestDeviceId][kTestTag]  = HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE;
+        StreamRecordInfo(kTestPlaneId, AlgType(), kTestTag);
+    ProfilerBase::tagGroupMap_[kTestDeviceId].insert({kTestTag, kTestGroupName});
+    ProfilerBase::tagModeMap_[kTestDeviceId].insert({kTestTag, HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE});
 
     ASSERT_EQ(ProfilerBase::streamRecordInfoMap_[kTestDeviceId].count(kCaptureStreamId), 1u);
 
@@ -151,4 +151,25 @@ TEST_F(TaskProfilingSaveTest, Ut_Save_CaptureStreamID_InMap_PopulatesFromMaps)
     EXPECT_EQ(g_capturedReportData.groupName,               kTestGroupName);
     EXPECT_EQ(g_capturedReportData.profInfo.workFlowMode,
               static_cast<u32>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE));
+}
+
+TEST_F(TaskProfilingSaveTest, Ut_Save_CaptureStreamID_InMap_TagNotInGroupModeMaps_DefaultsInserted)
+{
+    ProfilerBase::streamRecordInfoMap_[kTestDeviceId][kCaptureStreamId] =
+        StreamRecordInfo(kTestPlaneId, AlgType(), "orphan_tag");
+
+    TaskProfiling profiler(kTestDeviceId, kTestLocalRank, kTestRankSize, true);
+    TaskParaAiv   paraAiv = MakeParaAiv();
+
+    HcclResult ret = profiler.Save(kCaptureStreamId, kRealStreamId, kTestTaskId, paraAiv);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    ASSERT_TRUE(g_reportDataCaptured);
+    EXPECT_EQ(g_capturedReportData.tag,                "orphan_tag");
+    EXPECT_EQ(g_capturedReportData.profInfo.planeID,   static_cast<u32>(kTestPlaneId));
+    EXPECT_EQ(g_capturedReportData.groupName,          "");
+    EXPECT_EQ(g_capturedReportData.profInfo.workFlowMode, 0u);
+
+    ProfilerBase::tagGroupMap_[kTestDeviceId].erase("orphan_tag");
+    ProfilerBase::tagModeMap_[kTestDeviceId].erase("orphan_tag");
 }
