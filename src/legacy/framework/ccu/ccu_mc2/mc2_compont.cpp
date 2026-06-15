@@ -569,8 +569,6 @@ void Mc2Compont::GenerateCcuServer(const std::unordered_set<uint64_t> &algoTempl
 
 void Mc2Compont::DisplayRPCMsg()
 {
-    uint64_t* xnAddr;
-    uint64_t* ckeBaskAddr;
     void* xnAddr = malloc(comParamBuffer->GetSize());
     void* ckeBaskAddr = malloc(comSyncBuffer->GetSize());
     hrtMemSyncCopy(xnAddr, comParamBuffer->GetSize(), reinterpret_cast<u8 *>(comParamBuffer->GetAddr()), comParamBuffer->GetSize(), 
