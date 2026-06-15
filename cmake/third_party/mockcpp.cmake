@@ -15,7 +15,7 @@ unset(MOCKCPP_INCLUDE CACHE)
 unset(MOCKCPP_STATIC_LIBRARY CACHE)
 
 set(MOCKCPP_FILE "mockcpp-2.7.tar.gz")
-set(MOCKCPP_URL "https://gitcode.com/cann-src-third-party/mockcpp/releases/download/v2.7-h4/${MOCKCPP_FILE}")
+set(MOCKCPP_URL "https://cann-3rd.obs.cn-north-4.myhuaweicloud.com/mockcpp/mockcpp-2.7.tar.gz")
 set(MOCKCPP_PKG_PATH ${CANN_3RD_LIB_PATH}/${MOCKCPP_FILE})
 set(MOCKCPP_INSTALL_PATH ${CANN_3RD_LIB_PATH}/mockcpp)
 
@@ -24,7 +24,7 @@ set(MOCKCPP_PATCH_URL "https://gitcode.com/cann-src-third-party/mockcpp/releases
 set(MOCKCPP_PATCH_PATH ${CANN_3RD_LIB_PATH}/${MOCKCPP_PATCH_FILE})
 
 # mockcpp 需要使用 boost 库
-include(${CMAKE_CURRENT_LIST_DIR}/boost.cmake)
+add_cann_third_party(boost)
 
 # 查找目录下是否已经安装，避免重复编译安装
 message(STATUS "[ThirdParty] MOCKCPP_INSTALL_PATH=${MOCKCPP_INSTALL_PATH}")

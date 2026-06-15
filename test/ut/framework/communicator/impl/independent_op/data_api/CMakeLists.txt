@@ -16,15 +16,22 @@ set(src_to_test_list
     ut_aicpu_ts_HcommChannelNotifyRecordOnThread.cc
     ut_aicpu_ts_HcommChannelNotifyWaitOnThread.cc
     ut_aicpu_ts_HcommChannelNotifyWaitOnThread_WithTimeout.cc
-    #ut_aicpu_ts_HcommWriteWithNotifyOnThread.cc
-    #ut_aicpu_ts_HcommWriteReduceWithNotifyOnThread.cc
-    #ut_aicpu_ts_HcommWriteOnThread.cc
-    #ut_aicpu_ts_HcommWriteReduceOnThread.cc
-    #ut_aicpu_ts_HcommReadOnThread.cc
-    #ut_aicpu_ts_HcommReadReduceOnThread.cc
-    #ut_aicpu_ts_HcommChannelFenceOnThread.cc
-    ${HCCL_CODE_ROOT}/src/framework/communicator/impl/independent_op/data_api/hccl_api_data_aicpu_ts.cc
-    ${HCCL_CODE_ROOT}/src/legacy/unified_platform/resource/stream/aicpu/rtsq_base.cc
+    ut_aicpu_ts_HandleDispatchAllStreams.cc
+    ut_aicpu_ts_HcommBatchTransferOnThread.cc
+    ut_aicpu_ts_HcommWriteWithNotifyOnThread.cc
+    ut_aicpu_ts_HcommWriteReduceWithNotifyOnThread.cc
+    ut_aicpu_ts_HcommWriteOnThread.cc
+    ut_aicpu_ts_HcommWriteReduceOnThread.cc
+    ut_aicpu_ts_HcommReadOnThread.cc
+    ut_aicpu_ts_HcommReadReduceOnThread.cc
+    ut_aicpu_ts_HcommChannelFenceOnThread.cc
+    ut_launch_context.cc
+    ut_aicpu_ts_HcommSetNotifyWaitTimeOut.cc
+    ut_aicpu_ts_HcommThreadResAcquireTimeOut.cc
+    ut_aicpu_ts_HcommChannelNotifyWaitOnThreadWithDefaultTimeout.cc
+    ut_aicpu_ts_HcommThreadNotifyWaitOnThreadWithDefaultTimeout.cc
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/stream/aicpu/rtsq_base.cc
     ${HCCL_LLT_ROOT}/ut/stub/legacy/llt_stub_ub_transport_lite_impl.cc
 )
 
@@ -50,11 +57,9 @@ target_compile_options(hcomm_utest_api_data_aicpu_ts PRIVATE
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
 
-target_link_directories(hcomm_utest_api_data_aicpu_ts PRIVATE
-    ${ASCEND_CANN_PACKAGE_PATH}/lib64
-)
 target_link_libraries(hcomm_utest_api_data_aicpu_ts PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
     hccl_llt

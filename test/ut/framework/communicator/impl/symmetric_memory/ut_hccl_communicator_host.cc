@@ -19,6 +19,7 @@
 #undef private
 #undef protected
 #include "llt_hccl_stub_pub.h"
+#include "adapter_rts_common.h"
 
 using namespace std;
 using namespace hccl;
@@ -44,7 +45,8 @@ protected:
     }
 };
 
-TEST_F(HcclCommunicatorHostTest, Ut_InitSymmetricMemory_When_Normal_Expect_ReturnIsHCCL_SUCCESS) {
+TEST_F(HcclCommunicatorHostTest, Ut_InitSymmetricMemory_When_Normal_Expect_ReturnIsHCCL_SUCCESS)
+{
     std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
     hcclCommunicator->rankInfoList_.resize(2);
     hcclCommunicator->realUserRank_ = 0;
@@ -55,7 +57,8 @@ TEST_F(HcclCommunicatorHostTest, Ut_InitSymmetricMemory_When_Normal_Expect_Retur
     EXPECT_NE(hcclCommunicator->symmetricMemory_, nullptr);
 }
 
-TEST_F(HcclCommunicatorHostTest, Ut_InitSymmetricMemory_When_StrideIsValid_Expect_ReturnsIsHCCL_SUCCESS) {
+TEST_F(HcclCommunicatorHostTest, Ut_InitSymmetricMemory_When_StrideIsValid_Expect_ReturnsIsHCCL_SUCCESS)
+{
     HcclCommConfig config;
     HcclCommConfigInit(&config);
     config.hcclSymWinMaxMemSizePerRank = 8;
@@ -71,7 +74,8 @@ TEST_F(HcclCommunicatorHostTest, Ut_InitSymmetricMemory_When_StrideIsValid_Expec
     EXPECT_NE(hcclCommunicator->symmetricMemory_, nullptr);
 }
 
-TEST_F(HcclCommunicatorHostTest, Ut_InitSymmetricMemory_When_SuperPodNumGreaterThanOne_Expect_ReturnIsHCCL_SUCCESS) {
+TEST_F(HcclCommunicatorHostTest, Ut_InitSymmetricMemory_When_SuperPodNumGreaterThanOne_Expect_ReturnIsHCCL_SUCCESS)
+{
     std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
     hcclCommunicator->superPodNum_ = 2;
     HcclResult ret = hcclCommunicator->InitSymmetricMemory();
@@ -81,7 +85,8 @@ TEST_F(HcclCommunicatorHostTest, Ut_InitSymmetricMemory_When_SuperPodNumGreaterT
     EXPECT_EQ(hcclCommunicator->symmetricMemory_, nullptr);
 }
 
-TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_Normal_Expect_ReturnIsTrue) {
+TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_Normal_Expect_ReturnIsTrue)
+{
     MOCKER_CPP(&SymmetricMemory::FindSymmetricWindow).stubs().will(returnValue(HCCL_SUCCESS));
     std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
     hcclCommunicator->rankInfoList_.resize(2);
@@ -97,8 +102,8 @@ TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_Normal_Expect_
     hcclCommunicator->multiModuleDiffDeviceNumMode_ = false;
 
     OpParam opParam;
-    opParam.inputSymWindow = reinterpret_cast<void*>(0x1000);
-    opParam.outputSymWindow = reinterpret_cast<void*>(0x2000);
+    opParam.inputSymWindow = reinterpret_cast<void *>(0x1000);
+    opParam.outputSymWindow = reinterpret_cast<void *>(0x2000);
     opParam.aicpuUnfoldMode = true;
 
     bool retBool = hcclCommunicator->IsSupportSymmetricMemory(HcclCMDType::HCCL_CMD_ALLGATHER, opParam);
@@ -106,7 +111,8 @@ TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_Normal_Expect_
     GlobalMockObject::verify();
 }
 
-TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_AicpuUnfoldIsFalse_Expect_ReturnIsFalse) {
+TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_AicpuUnfoldIsFalse_Expect_ReturnIsFalse)
+{
     std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
     hcclCommunicator->rankInfoList_.resize(2);
     hcclCommunicator->realUserRank_ = 0;
@@ -121,7 +127,8 @@ TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_AicpuUnfoldIsF
     EXPECT_EQ(retBool, false);
 }
 
-TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_WorkFlowModeIsNotOpBase_Expect_ReturnIsFalse) {
+TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_WorkFlowModeIsNotOpBase_Expect_ReturnIsFalse)
+{
     std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
     hcclCommunicator->rankInfoList_.resize(2);
     hcclCommunicator->realUserRank_ = 0;
@@ -137,7 +144,8 @@ TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_WorkFlowModeIs
     EXPECT_EQ(retBool, false);
 }
 
-TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_deviceTypeIsNot910_93_Expect_ReturnIsFalse) {
+TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_deviceTypeIsNot910_93_Expect_ReturnIsFalse)
+{
     std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
     hcclCommunicator->rankInfoList_.resize(2);
     hcclCommunicator->realUserRank_ = 0;
@@ -152,7 +160,9 @@ TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_deviceTypeIsNo
     EXPECT_EQ(retBool, false);
 }
 
-TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_multiModuleDiffDeviceNumModeIsTrue_Expect_ReturnIsFalse) {
+TEST_F(
+    HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_multiModuleDiffDeviceNumModeIsTrue_Expect_ReturnIsFalse)
+{
     std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
     hcclCommunicator->rankInfoList_.resize(2);
     hcclCommunicator->realUserRank_ = 0;
@@ -169,7 +179,9 @@ TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_multiModuleDif
     EXPECT_EQ(retBool, false);
 }
 
-TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_FindSymmetricWindowReturnIsHCCL_E_NOT_FOUND_Expect_ReturnIsFalse) {
+TEST_F(HcclCommunicatorHostTest,
+    Ut_IsSupportSymmetricMemory_When_FindSymmetricWindowReturnIsHCCL_E_NOT_FOUND_Expect_ReturnIsFalse)
+{
     MOCKER_CPP(&SymmetricMemory::FindSymmetricWindow).stubs().will(returnValue(HCCL_E_NOT_FOUND));
     std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
     hcclCommunicator->rankInfoList_.resize(2);
@@ -191,54 +203,57 @@ TEST_F(HcclCommunicatorHostTest, Ut_IsSupportSymmetricMemory_When_FindSymmetricW
 
 class TestHcclCommunicator {
 public:
-    HcclResult AicpuInitOpTilingDataBuf(const OpParam &opParam, const HcclCMDType &opType, 
-        const std::string &kernelName, const AicpuOpTiling opTilingInfo, u64 dynamicDataSize) {
+    HcclResult AicpuInitOpTilingDataBuf(const OpParam &opParam, const HcclCMDType &opType,
+        const std::string &kernelName, const AicpuOpTiling opTilingInfo, u64 dynamicDataSize)
+    {
         MOCKER_CPP(&HcclCommunicator::InitAndCheckAicpuOrderNotify).stubs().will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&HcclCommunicator::BuildHierarchicalAlgOption).stubs().will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&HcclCommunicator::UpdateOpIndex).stubs().will(returnValue(0));
         MOCKER_CPP(&HcclCommunicator::GetOrderLaunchMode).stubs().will(returnValue(0));
         MOCKER_CPP(&HcclCommunicator::AicpuInitOpTilingDataFromOpParam).stubs().will(returnValue(HCCL_SUCCESS));
-        
+
         return hcclCommunicator->AicpuInitOpTilingDataBuf(opParam, opType, kernelName, opTilingInfo, dynamicDataSize);
     }
-    
-    HcclCommunicator* hcclCommunicator;
+
+    HcclCommunicator *hcclCommunicator;
 };
 
-TEST_F(HcclCommunicatorHostTest, Ut_SetDynamicTilingData_When_A2GroupSendRecv_Expect_SkipIsDirectRemoteRank) {
+TEST_F(HcclCommunicatorHostTest, Ut_SetDynamicTilingData_When_A2GroupSendRecv_Expect_SkipIsDirectRemoteRank)
+{
     std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
     hcclCommunicator->rankInfoList_.resize(2);
     hcclCommunicator->realUserRank_ = 0;
     hcclCommunicator->deviceType_ = DevType::DEV_TYPE_910B;
     hcclCommunicator->isGroupMode_ = true;
     hcclCommunicator->userRankSize_ = 2;
-    
+
     OpParam opParam;
     opParam.opType = HcclCMDType::HCCL_CMD_BATCH_SEND_RECV;
     opParam.BatchSendRecvDataDes.itemNum = 1;
-    
+
     HcclSendRecvItem sendRecvInfo;
     opParam.BatchSendRecvDataDes.sendRecvItemsPtr = &sendRecvInfo;
-    
+
     u8 isDirectRemoteRank[2] = {1, 0};
     opParam.BatchSendRecvDataDes.isDirectRemoteRank = isDirectRemoteRank;
-    
+
     AicpuOpTiling opTilingInfo;
     opTilingInfo.algName = "test_alg";
     opTilingInfo.newTag = "test_new_tag";
     opTilingInfo.floatOverflowMode = 0;
     opTilingInfo.dumpDebug = 0;
-    
+
     std::string kernelName = "test_kernel";
     u64 dynamicDataSize = 0;
-    
+
     TestHcclCommunicator testComm;
     testComm.hcclCommunicator = hcclCommunicator.get();
 
-    HcclResult ret = testComm.AicpuInitOpTilingDataBuf(opParam, HcclCMDType::HCCL_CMD_BATCH_SEND_RECV, kernelName, opTilingInfo, dynamicDataSize);
-    
+    HcclResult ret = testComm.AicpuInitOpTilingDataBuf(
+        opParam, HcclCMDType::HCCL_CMD_BATCH_SEND_RECV, kernelName, opTilingInfo, dynamicDataSize);
+
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    
+
     EXPECT_EQ(hcclCommunicator->deviceType_, DevType::DEV_TYPE_910B);
     EXPECT_EQ(hcclCommunicator->isGroupMode_, true);
     EXPECT_EQ(hcclCommunicator->userRankSize_, 2);
@@ -327,3 +342,167 @@ TEST_F(HcclCommunicatorHostTest, Ut_HcclGetAlgExecParam_When_Normal_Expect_Retur
     free(inputPtr);
     free(outputPtr);
 }
+TEST_F(HcclCommunicatorHostTest, Ut_CopyHostListResToDeviceParam_FirstTime_EmptyList_Expect_Success)
+{
+    std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
+
+    // 空链表：sentinel 指向自身，while 条件立即为 false
+    ListCommon sentinel;
+    sentinel.nextHost = reinterpret_cast<u64>(&sentinel);
+    sentinel.preHost = reinterpret_cast<u64>(&sentinel);
+    sentinel.nextDevice = reinterpret_cast<u64>(&sentinel);
+    sentinel.preDevice = reinterpret_cast<u64>(&sentinel);
+
+    MOCKER(hrtMemSyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
+
+    std::string newTag = "test_tag";
+    HcclResult ret = hcclCommunicator->CopyHostListResToDeviceParam(newTag, &sentinel, sizeof(HccltagLocalResV2));
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommunicatorHostTest, Ut_CopyHostListResToDeviceParam_FirstTime_MultiNode_Expect_CopyFirstTwoOnly)
+{
+    std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
+
+    // 构建4个节点的循环链表：sentinel → n1 → n2 → n3 → sentinel
+    ListCommon sentinel;
+    HccltagLocalResV2 n1, n2, n3;
+    memset(&n1, 0, sizeof(n1));
+    memset(&n2, 0, sizeof(n2));
+    memset(&n3, 0, sizeof(n3));
+
+    // host 链
+    sentinel.nextHost = reinterpret_cast<u64>(&n1.nextTagRes);
+    n1.nextTagRes.nextHost = reinterpret_cast<u64>(&n2.nextTagRes);
+    n2.nextTagRes.nextHost = reinterpret_cast<u64>(&n3.nextTagRes);
+    n3.nextTagRes.nextHost = reinterpret_cast<u64>(&sentinel);
+
+    // device 链（只填充 host 节点的 nextDevice，供 memcpy dst 用；device 节点本身不遍历）
+    ListCommon dev1, dev2, dev3;
+    sentinel.nextDevice = reinterpret_cast<u64>(&dev1);
+    n1.nextTagRes.nextDevice = reinterpret_cast<u64>(&dev2);
+    n2.nextTagRes.nextDevice = reinterpret_cast<u64>(&dev3);
+    n3.nextTagRes.nextDevice = reinterpret_cast<u64>(&sentinel);
+
+    // 首次分配（newTagResAlloced_ 为空），应只拷前2个节点
+    MOCKER(hrtMemSyncCopy).expects(atMost(2)).will(returnValue(HCCL_SUCCESS));
+
+    std::string newTag = "test_tag";
+    HcclResult ret = hcclCommunicator->CopyHostListResToDeviceParam(newTag, &sentinel, sizeof(HccltagLocalResV2));
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommunicatorHostTest, Ut_CopyHostListResToDeviceParam_RefreshSingleNode_TagFound_Expect_CopyOneOnly)
+{
+    std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
+
+    // 预先插入 tag，使 isRefreshSingleNode = true
+    std::string targetTag = "refresh_tag";
+    hcclCommunicator->newTagResAlloced_.insert(targetTag);
+
+    // 构建3个节点的链表，第二个节点匹配 targetTag
+    ListCommon sentinel;
+    HccltagLocalResV2 n1, n2, n3;
+    memset(&n1, 0, sizeof(n1));
+    memset(&n2, 0, sizeof(n2));
+    memset(&n3, 0, sizeof(n3));
+    memcpy_s(n1.tag, TAG_MAX_LENGTH, "other_tag", sizeof("other_tag"));
+    memcpy_s(n2.tag, TAG_MAX_LENGTH, targetTag.c_str(), targetTag.length() + 1);
+    memcpy_s(n3.tag, TAG_MAX_LENGTH, "another_tag", sizeof("another_tag"));
+
+    sentinel.nextHost = reinterpret_cast<u64>(&n1.nextTagRes);
+    n1.nextTagRes.nextHost = reinterpret_cast<u64>(&n2.nextTagRes);
+    n2.nextTagRes.nextHost = reinterpret_cast<u64>(&n3.nextTagRes);
+    n3.nextTagRes.nextHost = reinterpret_cast<u64>(&sentinel);
+
+    ListCommon dev1, dev2, dev3;
+    sentinel.nextDevice = reinterpret_cast<u64>(&dev1);
+    n1.nextTagRes.nextDevice = reinterpret_cast<u64>(&dev2);
+    n2.nextTagRes.nextDevice = reinterpret_cast<u64>(&dev3);
+    n3.nextTagRes.nextDevice = reinterpret_cast<u64>(&sentinel);
+
+    // 匹配到第二个节点时 break，只拷1次
+    MOCKER(hrtMemSyncCopy).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = hcclCommunicator->CopyHostListResToDeviceParam(targetTag, &sentinel, sizeof(HccltagLocalResV2));
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommunicatorHostTest, Ut_CopyHostListResToDeviceParam_RefreshSingleNode_TagNotFound_Expect_NoCopy)
+{
+    std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
+
+    // 预先插入 tag，使 isRefreshSingleNode = true
+    std::string targetTag = "refresh_tag";
+    hcclCommunicator->newTagResAlloced_.insert(targetTag);
+
+    // 构建3个节点的链表，没有节点匹配 targetTag
+    ListCommon sentinel;
+    HccltagLocalResV2 n1, n2, n3;
+    memset(&n1, 0, sizeof(n1));
+    memset(&n2, 0, sizeof(n2));
+    memset(&n3, 0, sizeof(n3));
+    memcpy_s(n1.tag, TAG_MAX_LENGTH, "tag_a", sizeof("tag_a"));
+    memcpy_s(n2.tag, TAG_MAX_LENGTH, "tag_b", sizeof("tag_b"));
+    memcpy_s(n3.tag, TAG_MAX_LENGTH, "tag_c", sizeof("tag_c"));
+
+    sentinel.nextHost = reinterpret_cast<u64>(&n1.nextTagRes);
+    n1.nextTagRes.nextHost = reinterpret_cast<u64>(&n2.nextTagRes);
+    n2.nextTagRes.nextHost = reinterpret_cast<u64>(&n3.nextTagRes);
+    n3.nextTagRes.nextHost = reinterpret_cast<u64>(&sentinel);
+
+    ListCommon dev1, dev2, dev3;
+    sentinel.nextDevice = reinterpret_cast<u64>(&dev1);
+    n1.nextTagRes.nextDevice = reinterpret_cast<u64>(&dev2);
+    n2.nextTagRes.nextDevice = reinterpret_cast<u64>(&dev3);
+    n3.nextTagRes.nextDevice = reinterpret_cast<u64>(&sentinel);
+
+    // 没有匹配tag，不应触发拷贝
+    MOCKER(hrtMemSyncCopy).expects(atMost(0)).will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = hcclCommunicator->CopyHostListResToDeviceParam(targetTag, &sentinel, sizeof(HccltagLocalResV2));
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommunicatorHostTest, Ut_CopyHostListResToDeviceParam_RefreshSingleNode_RemoteRes_TagFound_Expect_CopyOneOnly)
+{
+    std::unique_ptr<HcclCommunicator> hcclCommunicator(new (std::nothrow) HcclCommunicator());
+
+    std::string targetTag = "refresh_tag";
+    hcclCommunicator->newTagResAlloced_.insert(targetTag);
+
+    // 使用 HccltagRemoteResV2 类型（size == sizeof(HccltagRemoteResV2) 分支）
+    ListCommon sentinel;
+    HccltagRemoteResV2 n1, n2;
+    memset(&n1, 0, sizeof(n1));
+    memset(&n2, 0, sizeof(n2));
+    memcpy_s(n1.tag, TAG_MAX_LENGTH, "other_tag", sizeof("other_tag"));
+    memcpy_s(n2.tag, TAG_MAX_LENGTH, targetTag.c_str(), targetTag.length() + 1);
+
+    sentinel.nextHost = reinterpret_cast<u64>(&n1.nextTagRes);
+    n1.nextTagRes.nextHost = reinterpret_cast<u64>(&n2.nextTagRes);
+    n2.nextTagRes.nextHost = reinterpret_cast<u64>(&sentinel);
+
+    ListCommon dev1, dev2;
+    sentinel.nextDevice = reinterpret_cast<u64>(&dev1);
+    n1.nextTagRes.nextDevice = reinterpret_cast<u64>(&dev2);
+    n2.nextTagRes.nextDevice = reinterpret_cast<u64>(&sentinel);
+
+    // HccltagRemoteResV2 路径，匹配到第二个节点后 break
+    MOCKER(hrtMemSyncCopy).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = hcclCommunicator->CopyHostListResToDeviceParam(
+        targetTag, &sentinel, sizeof(HccltagRemoteResV2));
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    GlobalMockObject::verify();
+}
+

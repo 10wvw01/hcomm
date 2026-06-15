@@ -67,6 +67,65 @@ typedef enum {
 } HcommDataType;
 
 /**
+ * @brief 传输类型枚举
+ */
+typedef enum {
+    HCOMM_TRANSFER_TYPE_INVALID = -1,
+    HCOMM_TRANSFER_TYPE_WRITE = 0,
+    HCOMM_TRANSFER_TYPE_WRITE_REDUCE = 1,
+    HCOMM_TRANSFER_TYPE_WRITE_WITH_NOTIFY = 2,
+    HCOMM_TRANSFER_TYPE_WRITE_REDUCE_WITH_NOTIFY = 3,
+    HCOMM_TRANSFER_TYPE_READ = 4,
+    HCOMM_TRANSFER_TYPE_READ_REDUCE = 5,
+    HCOMM_TRANSFER_TYPE_NOTIFY_RECORD = 6,
+} HcommTransferType;
+
+/**
+ * @brief 批量传输描述符
+ */
+typedef struct {
+    HcommTransferType transType;     ///< 传输类型
+    uint8_t reserved[4];             ///< 4字节保留字段
+    union {
+        uint8_t raws[56];            ///< 通用数据,56字节
+        struct {
+            uint64_t len;
+            void *dst;
+            void *src;
+        } write;
+        struct {
+            uint64_t len;
+            void *dst;
+            void *src;
+        } read;
+        struct {
+            uint64_t count;
+            void *dst;
+            void *src;
+            HcommReduceOp reduceOp;
+            HcommDataType dataType;
+        } reduce;
+        struct {
+            uint32_t notifyIdx;
+        } notifyRecord;
+        struct {
+            uint64_t len;
+            void *dst;
+            void *src;
+            uint32_t notifyIdx;
+        } writeWithNotify;
+        struct {
+            uint64_t count;
+            void *dst;
+            void *src;
+            HcommReduceOp reduceOp;
+            HcommDataType dataType;
+            uint32_t notifyIdx;
+        } writeReduceWithNotify;
+    } transferInfo;
+} HcommBatchTransferDesc;
+
+/**
  * @defgroup 数据面编程接口
  * @{
  */
@@ -315,6 +374,18 @@ extern int32_t HcommReadNbiOnThread(ThreadHandle thread, ChannelHandle channel, 
  */
 extern int32_t HcommReadNbi(ChannelHandle channel, void *dst, const void *src, uint64_t len);
 
+/**
+ * @brief 批量传输操作
+ * @param[in] thread 线程句柄
+ * @param[in] channel 通道句柄
+ * @param[in] transferDescs 批量传输描述符数组
+ * @param[in] transferDescNum 批量传输描述符数量
+ * @return int32_t 执行结果，0表示成功
+ */
+extern int32_t HcommBatchTransferOnThread(ThreadHandle thread, ChannelHandle channel,
+    const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum);
+
+
 /** @} */  // 数据读写相关
 
 /**
@@ -430,6 +501,38 @@ extern int32_t HcommChannelFenceOnThread(ThreadHandle thread, ChannelHandle chan
  */
 extern int32_t HcommChannelFence(ChannelHandle channel);
 
+/**
+ * @brief 设置通知等待超时时间
+ * @param[in] timeOut 通知等待超时时间(秒)
+ * @return int32_t 执行结果状态码
+ * @note 当前仅支持AICPU模式
+ */
+extern int32_t HcommSetNotifyWaitTimeOut(uint32_t timeOut);
+
+/**
+ * @brief 设置线程资源获取超时时间
+ * @param[in] timeOut 线程资源获取超时时间(秒)
+ * @return int32_t 执行结果状态码
+ * @note 当前仅支持AICPU模式
+ */
+extern int32_t HcommThreadResAcquireTimeOut(uint32_t timeOut);
+
+/**
+ * @brief 等待通知事件
+ * @param[in] thread 线程句柄
+ * @param[in] channel 通道句柄
+ * @param[in] localNotifyIdx 本地通知索引
+ * @return int32_t 执行结果状态码
+ */
+extern int32_t HcommChannelNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, ChannelHandle channel, uint32_t localNotifyIdx);
+
+/**
+ * @brief 等待通知事件
+ * @param[in] thread 线程句柄
+ * @param[in] notifyIdx 通知索引
+ * @return int32_t 执行结果状态码
+ */
+extern int32_t HcommThreadNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, uint32_t notifyIdx);
 /** @} */  // 算子编程接口
 #ifdef __cplusplus
 }

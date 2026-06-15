@@ -21,6 +21,48 @@
 #include "ub_memory_transport.h"
 using namespace Hccl;
 
+namespace {
+
+constexpr u32 kGetTpAttrVersion = 2U;
+
+static uint8_t gCapturedJettyPriority = 0U;
+
+int StubRaCtxQpCreateCapturePriority(void *ctxHandle, struct QpCreateAttr *attr, struct QpCreateInfo *info,
+    void **qpHandle)
+{
+    (void)ctxHandle;
+    (void)info;
+    if (attr != nullptr) {
+        gCapturedJettyPriority = attr->ub.priority;
+    }
+    static char fakeQpHandle{};
+    if (qpHandle != nullptr) {
+        *qpHandle = &fakeQpHandle;
+    }
+    return 0;
+}
+
+static uint32_t gCapturedUboeFlag = 0U;
+
+int StubRaGetTpInfoListAsyncCaptureUboe(void *ctxHandle, struct GetTpCfg *cfg, struct HccpTpInfo infoList[],
+    unsigned int *num, void **reqHandle)
+{
+    (void)ctxHandle;
+    (void)infoList;
+    if (cfg != nullptr) {
+        gCapturedUboeFlag = cfg->flag.bs.uboe;
+    }
+    if (num != nullptr) {
+        *num = 1U;
+    }
+    if (reqHandle != nullptr) {
+        *reqHandle = reinterpret_cast<void *>(0x12345678ULL);
+    }
+    return 0;
+}
+
+} // namespace
+
 class AdapterHccpTest : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -230,11 +272,11 @@ TEST_F(AdapterHccpTest, hrtRaSocketListenOneStart_again)
     SocketHandle socketHandle = nullptr;
 
 
-    RaSocketListenParam listenInfo(socketHandle, 0);
+    RaSocketListenParam listenInfo(socketHandle, 0, IpAddress());
     // when
 
     // then
-    EXPECT_THROW(HrtRaSocketListenOneStart(listenInfo), NetworkApiException);
+    EXPECT_THROW(HrtRaSocketListenOneStart(listenInfo,  HrtNetworkMode::HDC), NetworkApiException);
 }
 
 TEST_F(AdapterHccpTest, Ut_HrtRaSocketTryListenOneStart_When_InValid_IP_Expect_Throw_Exception)
@@ -243,9 +285,39 @@ TEST_F(AdapterHccpTest, Ut_HrtRaSocketTryListenOneStart_When_InValid_IP_Expect_T
 
     SocketHandle socketHandle = nullptr;
 
-    RaSocketListenParam listenInfo(socketHandle, 0);
+    RaSocketListenParam listenInfo(socketHandle, 0, IpAddress());
 
-    EXPECT_THROW(HrtRaSocketTryListenOneStart(listenInfo), NetworkApiException);
+    EXPECT_THROW(HrtRaSocketTryListenOneStart(listenInfo, HrtNetworkMode::HDC), NetworkApiException);
+}
+
+TEST_F(AdapterHccpTest, Ut_HrtRaSocketNonBlockSendHeart_When_Input_normal_Expect_Return_Success)
+{
+    u64 sendBuffer = 0;
+    u64 sendSizeStub = 123;
+    u64 fd = 0;
+    SocketHandle socketHandle = &fd;
+    MOCKER(RaSocketSend).stubs().with(any(), any(), any(), outBoundP(&sendSizeStub, sizeof(sendSizeStub)))
+        .will(returnValue(0));
+
+    u64 sentSize = 0;
+    HcclResult ret = HrtRaSocketNonBlockSendHeart(socketHandle, &sendBuffer, sizeof(sendBuffer), &sentSize);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(sendSizeStub, sentSize);
+}
+
+TEST_F(AdapterHccpTest, Ut_HrtRaSocketNonBlockRecvHeart_When_Input_normal_Expect_Return_Success)
+{
+    u64 recvbuffer = 0;
+    u64 recvSizeStub = 123;
+    u64 fd = 0;
+    SocketHandle socketHandle = &fd;
+    MOCKER(RaSocketRecv).stubs().with(any(), any(), any(), outBoundP(&recvSizeStub, sizeof(recvSizeStub)))
+        .will(returnValue(0));
+
+    u64 recvedSize = 0;
+    HcclResult ret = HrtRaSocketNonBlockRecvHeart(socketHandle, &recvbuffer, sizeof(recvbuffer), &recvedSize);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(recvSizeStub, recvedSize);
 }
 
 TEST_F(AdapterHccpTest, HrtRaSocketInit_OK)
@@ -446,7 +518,8 @@ TEST_F(AdapterHccpTest, HrtRaUbRemoteMemUnimport_ok)
 TEST_F(AdapterHccpTest, HrtRaUbCreateJfc_ok)
 {
     RdmaHandle handle = reinterpret_cast<RdmaHandle>(0x123);
-    u64 result = HrtRaUbCreateJfc(handle, HrtUbJfcMode::NORMAL);
+    struct Hccl::CqCreateInfo cqInfo;
+    u64 result = HrtRaUbCreateJfc(handle, cqInfo, HrtUbJfcMode::NORMAL);
     EXPECT_EQ(0, result);
 }
 
@@ -727,7 +800,7 @@ TEST_F(AdapterHccpTest, RaSocketListenOneStopAsync_return_ok)
 
     SocketHandle socketHandle = nullptr;
     unsigned int port = 100;
-    RaSocketListenParam param(socketHandle, port);
+    RaSocketListenParam param(socketHandle, port, IpAddress());
 
     RaSocketListenOneStopAsync(param);
 };
@@ -1015,4 +1088,205 @@ TEST_F(AdapterHccpTest, HrtRaGetEidByIp_empty_input_ok)
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_TRUE(eidAddrList.empty());
+}
+
+TEST_F(AdapterHccpTest, ut_HrtGetUboeFlagEnable_VersionEnough_Expect_Success)
+{
+    u32 devPhyId = 1;
+    u32 mock_version = GET_UBOE_FLAG_ENABLE_VERSION;
+    MOCKER(RaGetInterfaceVersion)
+        .stubs()
+        .with(any(), any(), outBoundP(&mock_version, sizeof(s32)))
+        .will(returnValue(0));
+
+    HcclResult ret = HrtGetUboeFlagEnable(devPhyId);
+    
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtGetUboeFlagEnable_When_VersionNotEnough_Expect_NotSupport)
+{
+    u32 devPhyId = 1;
+    u32 mock_version = GET_UBOE_FLAG_ENABLE_VERSION - 1;
+    MOCKER(RaGetInterfaceVersion)
+        .stubs()
+        .with(any(), any(), outBoundP(&mock_version, sizeof(s32)))
+        .will(returnValue(0));
+    
+    HcclResult ret = HrtGetUboeFlagEnable(devPhyId);
+    
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtGetUboeFlagEnable_When_RaGetInterfaceFailed_Expect_E_INTERNAL)
+{
+    u32 devPhyId = 1;
+    MOCKER(RaGetInterfaceVersion).stubs().will(returnValue(-1));
+    HcclResult ret = HrtGetUboeFlagEnable(devPhyId);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtCheckUboeSupported_When_DevFeatureBitSet_Expect_True)
+{
+    u32 devFeature = 1 << UBOE_DEV_FLAG_RIGHT_SHIFT;
+    bool result = HrtCheckUboeSupported(devFeature);
+    EXPECT_TRUE(result);
+    
+    // 测试其他位也有值的情况
+    devFeature = (1 << UBOE_DEV_FLAG_RIGHT_SHIFT) | 0xFFFF;
+    result = HrtCheckUboeSupported(devFeature);
+    EXPECT_TRUE(result);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtCheckUboeSupported_When_DevFeatureBitNotSet_Expect_False)
+{
+    u32 devFeature = 0;
+    bool result = HrtCheckUboeSupported(devFeature);
+    EXPECT_FALSE(result);
+    
+    // 测试只有其他位被设置，但UBOE位未设置
+    devFeature = 0xFFFFFFFF & ~(1 << UBOE_DEV_FLAG_RIGHT_SHIFT);
+    result = HrtCheckUboeSupported(devFeature);
+    EXPECT_FALSE(result);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtRaUbCreateJetty_When_QosSet_Expect_PriorityMapped)
+{
+    GlobalMockObject::verify();
+    gCapturedJettyPriority = 0U;
+    MOCKER(RaCtxQpCreate).stubs().will(invoke(StubRaCtxQpCreateCapturePriority));
+
+    RdmaHandle handle = reinterpret_cast<RdmaHandle>(0x123);
+    HrtRaUbCreateJettyParam inParam{100, 100, 100, 100, HrtJettyMode::HOST_OPBASE, 0, 100, 100, 100, 100};
+    inParam.qos = 0x17U;
+
+    (void)HrtRaUbCreateJetty(handle, inParam);
+    EXPECT_EQ(gCapturedJettyPriority, 7U);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtRaSetTpAttrAsync_When_RaSetOk_Expect_Success)
+{
+    int reqResult = 0;
+    MOCKER(RaGetAsyncReqResult).stubs().with(any(), outBoundP(&reqResult, sizeof(reqResult))).will(returnValue(0));
+
+    RdmaHandle handle = reinterpret_cast<RdmaHandle>(0x123);
+    TpAttr attr{};
+    RequestHandle reqHandle = 0;
+    HcclResult ret = HrtRaSetTpAttrAsync(handle, 0x100ULL, 0x1U, attr, reqHandle);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtRaSetTpAttrAsync_When_RaSetFails_Expect_Throw)
+{
+    MOCKER(RaSetTpAttrAsync).stubs().will(returnValue(-1));
+
+    RdmaHandle handle = reinterpret_cast<RdmaHandle>(0x123);
+    TpAttr attr{};
+    RequestHandle reqHandle = 0;
+    EXPECT_THROW(HrtRaSetTpAttrAsync(handle, 0x100ULL, 0x1U, attr, reqHandle), NetworkApiException);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtRaSetTpAttrAsync_When_AsyncUnexpected_Expect_Internal)
+{
+    int reqResult = SOCK_EAGAIN;
+    MOCKER(RaGetAsyncReqResult).stubs().with(any(), outBoundP(&reqResult, sizeof(reqResult))).will(returnValue(0));
+
+    RdmaHandle handle = reinterpret_cast<RdmaHandle>(0x123);
+    TpAttr attr{};
+    RequestHandle reqHandle = 0;
+    HcclResult ret = HrtRaSetTpAttrAsync(handle, 0x100ULL, 0x1U, attr, reqHandle);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtRaGetTpAttrAsync_When_VersionOk_Expect_Success)
+{
+    u32 tpAttrVersion = kGetTpAttrVersion;
+    MOCKER(RaGetInterfaceVersion)
+        .stubs()
+        .with(any(), any(), outBoundP(&tpAttrVersion, sizeof(tpAttrVersion)))
+        .will(returnValue(0));
+    int reqResult = 0;
+    MOCKER(RaGetAsyncReqResult).stubs().with(any(), outBoundP(&reqResult, sizeof(reqResult))).will(returnValue(0));
+
+    RdmaHandle handle = reinterpret_cast<RdmaHandle>(0x123);
+    uint32_t attrBitmap = 0U;
+    TpAttr attr{};
+    RequestHandle reqHandle = 0;
+    HcclResult ret = HrtRaGetTpAttrAsync(0U, handle, 0x100ULL, attrBitmap, attr, reqHandle);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtRaGetTpAttrAsync_When_VersionTooLow_Expect_NotSupport)
+{
+    u32 tpAttrVersion = kGetTpAttrVersion - 1U;
+    MOCKER(RaGetInterfaceVersion)
+        .stubs()
+        .with(any(), any(), outBoundP(&tpAttrVersion, sizeof(tpAttrVersion)))
+        .will(returnValue(0));
+
+    RdmaHandle handle = reinterpret_cast<RdmaHandle>(0x123);
+    uint32_t attrBitmap = 0U;
+    TpAttr attr{};
+    RequestHandle reqHandle = 0;
+    HcclResult ret = HrtRaGetTpAttrAsync(0U, handle, 0x100ULL, attrBitmap, attr, reqHandle);
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtRaGetTpAttrAsync_When_RaGetInterfaceVersionFails_Expect_NotSupport)
+{
+    MOCKER(RaGetInterfaceVersion).stubs().will(returnValue(-1));
+
+    RdmaHandle handle = reinterpret_cast<RdmaHandle>(0x123);
+    uint32_t attrBitmap = 0U;
+    TpAttr attr{};
+    RequestHandle reqHandle = 0;
+    HcclResult ret = HrtRaGetTpAttrAsync(0U, handle, 0x100ULL, attrBitmap, attr, reqHandle);
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtRaGetTpAttrAsync_When_RaGetTpAttrAsyncFails_Expect_Throw)
+{
+    u32 tpAttrVersion = kGetTpAttrVersion;
+    MOCKER(RaGetInterfaceVersion)
+        .stubs()
+        .with(any(), any(), outBoundP(&tpAttrVersion, sizeof(tpAttrVersion)))
+        .will(returnValue(0));
+    MOCKER(RaGetTpAttrAsync).stubs().will(returnValue(-1));
+
+    RdmaHandle handle = reinterpret_cast<RdmaHandle>(0x123);
+    uint32_t attrBitmap = 0U;
+    TpAttr attr{};
+    RequestHandle reqHandle = 0;
+    EXPECT_THROW(HrtRaGetTpAttrAsync(0U, handle, 0x100ULL, attrBitmap, attr, reqHandle), NetworkApiException);
+}
+
+TEST_F(AdapterHccpTest, ut_RaUbGetTpInfoAsync_When_UboeProtocol_Expect_UboeFlagSet)
+{
+    gCapturedUboeFlag = 0U;
+    MOCKER(RaGetTpInfoListAsync).stubs().will(invoke(StubRaGetTpInfoListAsyncCaptureUboe));
+
+    RdmaHandle handle = reinterpret_cast<RdmaHandle>(0x123);
+    IpAddress locAddr("8.0.0.1");
+    IpAddress rmtAddr("8.0.0.2");
+    RaUbGetTpInfoParam param{locAddr, rmtAddr, TpProtocol::UBOE};
+    vector<char_t> out;
+    uint32_t num = 0U;
+
+    RequestHandle reqHandle = RaUbGetTpInfoAsync(handle, param, out, num);
+    EXPECT_NE(reqHandle, 0ULL);
+    EXPECT_EQ(gCapturedUboeFlag, 1U);
+}
+
+TEST_F(AdapterHccpTest, ut_RaUbGetTpInfoAsync_When_RaGetTpInfoListAsyncFails_Expect_Throw)
+{
+    MOCKER(RaGetTpInfoListAsync).stubs().will(returnValue(-1));
+
+    RdmaHandle handle = reinterpret_cast<RdmaHandle>(0x123);
+    IpAddress locAddr("8.0.0.1");
+    IpAddress rmtAddr("8.0.0.2");
+    RaUbGetTpInfoParam param{locAddr, rmtAddr, TpProtocol::TP};
+    vector<char_t> out;
+    uint32_t num = 0U;
+
+    EXPECT_THROW(RaUbGetTpInfoAsync(handle, param, out, num), NetworkApiException);
 }

@@ -11,7 +11,7 @@ set(src_to_test_list
     main.cc
     ../communicator/hccl_api_base_test.cc
     ut_sync_data_device_test.cc
-    ${HCCL_CODE_ROOT}/src/framework/communicator/impl/independent_op/data_api/sync_data_aicpu_ts.cc
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/aicpu_ts_sync_data_a_adpt.cc
 )
 
 add_executable(hcomm_utest_sync_data_aicpu_ts ${src_to_test_list})
@@ -36,9 +36,6 @@ target_compile_options(hcomm_utest_sync_data_aicpu_ts PRIVATE
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
 
-target_link_directories(hcomm_utest_sync_data_aicpu_ts PRIVATE
-    ${ASCEND_CANN_PACKAGE_PATH}/lib64
-)
 target_link_libraries(hcomm_utest_sync_data_aicpu_ts PRIVATE
     $<BUILD_INTERFACE:intf_pub>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>

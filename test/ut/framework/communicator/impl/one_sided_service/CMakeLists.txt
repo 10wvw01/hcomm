@@ -18,7 +18,7 @@ add_executable(hccl_utest_framework_one_sided_service ${src_to_test_list})
 target_include_directories(hccl_utest_framework_one_sided_service PRIVATE
     ${UT_COMMON_INCLUDE_LIST}
     ${HCCL_CODE_ROOT}/test/ut/framework/communicator
-    ${HCCL_CODE_ROOT}/src/framework/communicator/impl/one_sided_service
+    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/one_sided_service
 )
 
 target_compile_definitions(hccl_utest_framework_one_sided_service PRIVATE
@@ -36,11 +36,9 @@ target_compile_options(hccl_utest_framework_one_sided_service PRIVATE
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
 
-target_link_directories(hccl_utest_framework_one_sided_service PRIVATE
-    ${ASCEND_CANN_PACKAGE_PATH}/lib64
-)
 target_link_libraries(hccl_utest_framework_one_sided_service PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
     hccl_llt

@@ -2,7 +2,7 @@
 #include "mockcpp/mokc.h"
 #include <mockcpp/mockcpp.hpp>
 
-#include "next/coll_comms/rank_pairs/rank_pair.h"
+#include "rank_pair.h"
 #include "endpoint_pair_mgr.h"
 #include "endpoint_pair.h"
 
@@ -17,7 +17,7 @@ protected:
 
 TEST_F(RankPairTest, GetEpChannelMap_ReturnsEmptyWhenMgrEmpty) {
     RankIdPair ids = {1, 2};
-    RankPair rp(ids);
+    RankPair rp(ids, nullptr);
     EXPECT_EQ(rp.Init(), HCCL_SUCCESS);
 
     // Stub EndpointPairMgr::GetEpChannelMap to return empty map
@@ -32,7 +32,7 @@ TEST_F(RankPairTest, GetEpChannelMap_ReturnsEmptyWhenMgrEmpty) {
 
 TEST_F(RankPairTest, GetEpChannelMap_ReturnsProvidedMap) {
     RankIdPair ids = {10, 20};
-    RankPair rp(ids);
+    RankPair rp(ids, nullptr);
     EXPECT_EQ(rp.Init(), HCCL_SUCCESS);
 
     // Build a fake EpChannelMap with one EndpointDescPair -> (COMM_ENGINE_AICPU -> [0x1, 0x2])
