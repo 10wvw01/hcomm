@@ -231,6 +231,7 @@ HcclResult HccpUbCreateJetty(const CtxHandle ctxHandle, const HrtRaUbCreateJetty
     int32_t sRet = memcpy_s(out.key, sizeof(out.key), info.key.value, info.key.size);
     if (sRet != 0) {
         HCCL_ERROR("[%s] failed, memcpy failed[%d].", __func__, sRet);
+        (void)RaCtxQpDestroy(qpHandle);
         return HcclResult::HCCL_E_MEMORY;
     }
     out.keySize = info.key.size;

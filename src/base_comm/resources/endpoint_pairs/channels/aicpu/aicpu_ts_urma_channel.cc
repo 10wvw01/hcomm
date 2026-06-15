@@ -134,8 +134,8 @@ HcclResult AicpuTsUrmaChannel::BuildConnection()
             );
             break;
         default:
-            HCCL_ERROR("%s No LinkProtocol to match", __func__);
-            break;
+            HCCL_ERROR("%s No LinkProtocol to match [%s]", __func__, protocol.Describe().c_str());
+            return HCCL_E_PARA;
     }
     CHK_SMART_PTR_NULL(ubConn);
 
