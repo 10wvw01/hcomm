@@ -2766,4 +2766,8 @@ namespace Hccl {
         return HCCL_SUCCESS;
     }
 
+<<<<<<< HEAD
 } // namespace Hccl
+=======
+} // namespace Hccl
+>>>>>>> eca6cffc (hcomm一致性校验)
