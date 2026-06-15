@@ -39,7 +39,7 @@ public:
     std::vector<CcuTaskParam> GetCcuTaskInfo(void *tilingData);
     std::vector<CcuTaskParam> GetAlgoCcuTaskInfo(InsExeQue::ExtInsExeEntityId execId) const;
     u32 GetCcuMc2ServerNum();
-
+    void DisplayRPCMsg();
 private:
     void     Alloc();
     void     AllocV2();
@@ -58,7 +58,7 @@ private:
     void     MC2Orchestrate(const CollAlgParams& params, std::shared_ptr<InsQueue>& insQueue, uint8_t commEngine) const;
     void     MC2AllocCommRes(const CollAlgParams& params, std::shared_ptr<InsQueue>& insQueue, uint8_t commEngine) const;
     void     SaveAlgoInfo(uint32_t index, uint64_t templateSign, uint32_t opType, uint8_t algorithmType);
-    void DisplayRPCMsg();
+
 private:
     const uint32_t dataCount = 1024;
     CommunicatorImpl *comm;
