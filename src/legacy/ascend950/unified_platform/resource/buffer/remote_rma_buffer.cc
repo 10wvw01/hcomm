@@ -125,8 +125,8 @@ RemoteUbRmaBuffer::~RemoteUbRmaBuffer()
     }
 }
 
-RemoteUbRmaBuffer::RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenValue, u32 tokenId, HcclMemType memType,
-    const std::string &memInfo) : RemoteRmaBuffer(RmaType::UB), tokenValue(tokenValue), tokenId(tokenId)
+RemoteUbRmaBuffer::RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType,
+    const std::string &memInfo) : RemoteRmaBuffer(RmaType::UB), tokenId(tokenId), tokenValue(tokenValue)
 {
     this->addr = addr;
     this->size = size;

@@ -187,7 +187,7 @@ private:
     std::vector<std::vector<ResInfo>>        xnsRes_{};
     std::vector<CclBufferInfo>               locBufferInfos_{};
     CclBufferInfo                            rmtHcclBufferInfo_{};
-    std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>> rmtbufferVec_{};
+    std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>> rmtBufferVec_{};
     uint32_t                                 exchangeDataSize_{0};
     std::vector<char>                        recvData_{};
     std::vector<char>                        recvTrans_{};

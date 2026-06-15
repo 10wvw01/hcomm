@@ -115,14 +115,14 @@ TEST_F(CcuTransportTest, ut_CcuTransport_GetRemoteMems_When_Normal_Expect_Return
     u32 memNum;
     ret = ccuTransport->GetRemoteMems(&memNum, &remoteMems, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    ASSERT_EQ(memNum, 1U);
+    ASSERT_EQ(memNum, 2U);
     ASSERT_NE(remoteMems, nullptr);
     ASSERT_NE(memInfos, nullptr);
-    ASSERT_NE(memInfos[0], nullptr);
-    EXPECT_EQ(std::string(memInfos[0]), locBuffer1->GetBuf()->GetMemInfo());
-    EXPECT_EQ(remoteMems[0].type, CommMemType::COMM_MEM_TYPE_DEVICE);
-    EXPECT_EQ(remoteMems[0].addr, reinterpret_cast<void *>(0x101));
-    EXPECT_EQ(remoteMems[0].size, static_cast<uint64_t>(0x101));
+    ASSERT_NE(memInfos[1], nullptr);
+    EXPECT_EQ(std::string(memInfos[1]), locBuffer1->GetBuf()->GetMemInfo());
+    EXPECT_EQ(remoteMems[1].type, CommMemType::COMM_MEM_TYPE_DEVICE);
+    EXPECT_EQ(remoteMems[1].addr, reinterpret_cast<void *>(0x101));
+    EXPECT_EQ(remoteMems[1].size, static_cast<uint64_t>(0x101));
 }
 
 TEST_F(CcuTransportTest, ut_CcuCreateTransport_When_bufferNumIs0_Expect_ReturnIsHCCL_E_PARA)
@@ -222,8 +222,7 @@ TEST_F(CcuTransportTest, ut_CcuTransport_BufferInfoUnpack_When_Normal_Expect_Ret
 
     HcclResult ret = ccuTransport->BufferInfoUnpack(binaryStream);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(ccuTransport->rmtBufferInfos_.size(), rmtBufferNum);
-    EXPECT_EQ(ccuTransport->remoteUserMemTag_.size(), rmtBufferNum);
+    EXPECT_EQ(ccuTransport->rmtbufferVec_.size(), rmtBufferNum);
 }
 
 TEST_F(CcuTransportTest, ut_BuildCcuConnection_When_CtpAndRtp_Expect_QosPropagated)
