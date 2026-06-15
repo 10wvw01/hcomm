@@ -58,6 +58,7 @@ private:
     void     MC2Orchestrate(const CollAlgParams& params, std::shared_ptr<InsQueue>& insQueue, uint8_t commEngine) const;
     void     MC2AllocCommRes(const CollAlgParams& params, std::shared_ptr<InsQueue>& insQueue, uint8_t commEngine) const;
     void     SaveAlgoInfo(uint32_t index, uint64_t templateSign, uint32_t opType, uint8_t algorithmType);
+    void DisplayRPCMsg() const;
 private:
     const uint32_t dataCount = 1024;
     CommunicatorImpl *comm;
