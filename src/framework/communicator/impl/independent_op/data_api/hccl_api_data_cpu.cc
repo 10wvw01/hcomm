@@ -692,3 +692,203 @@ int32_t HcommChannelFenceOnThread(ThreadHandle thread, ChannelHandle channel)
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
+<<<<<<< HEAD:src/framework/communicator/impl/independent_op/data_api/hccl_api_data_cpu.cc
+=======
+
+int32_t HcommChannelFence(ChannelHandle channel)
+{
+    return HcommChannelFenceOnThread(0, channel);
+}
+
+HcclResult HcclDfxRegOpInfo(HcclComm comm, void* hcclDfxOpInfo) // 兼容性接口，后续删除
+{
+    HCCL_WARNING("%s not support", __func__);
+    return HCCL_SUCCESS;
+}
+
+static HcclResult RegAicpuTaskException(HcclDfxOpInfo* dfxOpInfo, hccl::CollComm* collComm)
+{
+    if (dfxOpInfo->engine != COMM_ENGINE_AICPU_TS) {
+        return HCCL_SUCCESS;
+    }
+    LocalNotify *notify = GetNotify(dfxOpInfo->cpuTsThread, dfxOpInfo->cpuWaitAicpuNotifyIdx);
+    CHK_PRT_RET(!notify, HCCL_ERROR("[%s]GetNotify null, thread[%llu], notifyIdx[%u]",
+        __func__, dfxOpInfo->cpuTsThread, dfxOpInfo->cpuWaitAicpuNotifyIdx), HCCL_E_PTR);
+    dfxOpInfo->cpuWaitAicpuNotifyId = notify->notifyId_;
+
+    Stream *cpuTsStream = GetStream(dfxOpInfo->cpuTsThread);
+    CHK_PTR_NULL(cpuTsStream);
+    collComm->RegisterAicpuTaskExceptionCallback(cpuTsStream->id());
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
+{
+    EXCEPTION_HANDLE_BEGIN
+    bool l0State = Hccl::ProfilingHandler::GetInstance().GetHcclL0State();
+    bool l1State = Hccl::ProfilingHandler::GetInstance().GetHcclL1State();
+    if (l0State == false || l1State == false) {
+        HCCL_INFO("[%s] profiling State is down l0State %d l1State %d", __func__, l0State, l1State);
+    }
+    HcclComm commHandle = nullptr;
+    CHK_RET(HcomGetCommHandleByGroup(commId, &commHandle));
+    hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm*>(commHandle);
+    CHK_PRT_RET(hcclComm == nullptr, HCCL_ERROR("%s hcclComm is null, commId[%s]", __func__, commId), HCCL_E_PTR);
+    CHK_PRT_RET(hcclDfxOpInfo == nullptr,  HCCL_ERROR("[%s] hcclDfxOpInfo is null", __func__), HCCL_E_PTR);
+    HcclDfxOpInfo *dfxOpInfo = static_cast<HcclDfxOpInfo*>(hcclDfxOpInfo);
+    CHK_PTR_NULL(dfxOpInfo);
+    DevType devType;
+    CHK_RET(hrtGetDeviceType(devType));
+    if (!hcclComm->IsCommunicatorV2() && devType == DevType::DEV_TYPE_910B) {
+        return HCCL_SUCCESS;
+    }
+    if (!hcclComm->IsCommunicatorV2()) {
+         HCCL_ERROR("[%s]comm is NOT_SUPPORT", __func__);
+         return HCCL_E_NOT_SUPPORT;
+    }
+    hccl::CollComm* collComm = hcclComm->GetCollComm();
+    CHK_PTR_NULL(collComm);
+
+    dfxOpInfo->beginTime = hrtMsprofSysCycleTime();
+    CHK_RET(RegAicpuTaskException(dfxOpInfo, collComm));
+
+    //HcclDfxOpInfo转为DfxOpInfo
+    auto dfxOpInfoOnce = ConvertToDfxOpInfo(*dfxOpInfo);
+    CHK_SMART_PTR_NULL(dfxOpInfoOnce);
+    dfxOpInfoOnce->comm_ = static_cast<void*>(collComm);
+    dfxOpInfoOnce->isIndop_ = true;
+    dfxOpInfoOnce->groupName_ = collComm->GetCommId();
+    dfxOpInfoOnce->opIndex_ = collComm->UpdateIndex();
+    dfxOpInfoOnce->rankSize_ = collComm->GetRankSize();
+    //单算子模式，暂时覆盖opTag
+    dfxOpInfoOnce->op_.opTag = collComm->GetCommId();
+    dfxOpInfoOnce->op_.myRank = static_cast<Hccl::RankId>(collComm->GetMyRankId());
+    dfxOpInfoOnce->engine = dfxOpInfo->engine;
+    HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
+    CHK_PTR_NULL(hcclCommDfx);
+    CHK_RET(hcclCommDfx->UpdateProfStat());
+    Hccl::MirrorTaskManager* mirrorTaskManage = hcclCommDfx->GetMirrorTaskManager();
+    CHK_PTR_NULL(mirrorTaskManage);
+    mirrorTaskManage->SetCurrDfxOpInfo(dfxOpInfoOnce);
+    bool isOpBase = dfxOpInfoOnce->op_.opMode == Hccl::OpMode::OPBASE;
+    Hccl::ProfilingHandler::GetInstance().SetIsOpbase(isOpBase);
+    HCCL_INFO("[%s] Register DfxOpInfo success, commId[%s], opMode[%d], isOpBase[%d].", __func__, collComm->GetCommId().c_str(), dfxOpInfoOnce->op_.opMode, isOpBase);
+    HCCL_INFO("[%s]success, DfxOpInfo: %s", __func__, dfxOpInfoOnce->Describe().c_str());
+    EXCEPTION_HANDLE_END
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcclProfilingReportOp(HcclComm comm, uint64_t beginTime)
+{
+    HCCL_INFO("[%s] START, comm[%p].", __func__, comm);
+    CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
+    auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
+    CHK_PTR_NULL(hcclComm);
+    DevType devType;
+    CHK_RET(hrtGetDeviceType(devType));
+    if (devType == DevType::DEV_TYPE_910B && !hcclComm->IsCommunicatorV2()) {
+        return HCCL_SUCCESS;
+    }
+    if (!hcclComm->IsCommunicatorV2()) {
+        HCCL_ERROR("[%s] comm is NOT_SUPPORT", __func__);
+        return HCCL_E_NOT_SUPPORT;
+    }
+    hccl::CollComm* collComm = hcclComm->GetCollComm();
+    CHK_PTR_NULL(collComm);
+    HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
+    CHK_PTR_NULL(hcclCommDfx);
+    HCCL_INFO("[%s] Report All Tasks Info, comm[%p], hcclCommDfx[%p] GetMirrorTaskManager[%p].",
+        __func__, comm, hcclCommDfx, hcclCommDfx->GetMirrorTaskManager());
+    //单算子模式暂时默认true
+    bool isBaseOpMode = false;
+    CHK_RET(hcclCommDfx->IsOpBase(isBaseOpMode));
+    CHK_RET(hcclCommDfx->ReportAllTasks(!isBaseOpMode));
+    CHK_RET(hcclCommDfx->ReportOp(beginTime, !isBaseOpMode, isBaseOpMode));
+    HCCL_INFO("[%s] SUCCESS.", __func__);
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcclReportAicpuKernel(HcclComm comm, uint64_t beginTime, char* kernelName)
+{
+    HCCL_INFO("[%s] START, comm[%p].", __func__, comm);
+    CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
+    CHK_PRT_RET(kernelName == nullptr,  HCCL_ERROR("[%s] kernelName is null", __func__), HCCL_E_PTR);
+    //填入remoteRankId
+    auto hcclComm = static_cast<hccl::hcclComm*>(comm);
+    CHK_PTR_NULL(hcclComm);
+    if (!hcclComm->IsCommunicatorV2()) {
+        return HCCL_SUCCESS;
+    }
+    hccl::CollComm* collComm = hcclComm->GetCollComm();
+    CHK_PTR_NULL(collComm);
+    HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
+    CHK_PTR_NULL(hcclCommDfx);
+
+    std::string kernelNameStr(kernelName);
+    uint32_t threadId = SalGetTid();
+    bool isBaseOpMode = false;
+    CHK_RET(hcclCommDfx->IsOpBase(isBaseOpMode));
+    CHK_RET(hcclCommDfx->ReportKernel(beginTime, collComm->GetCommId(), kernelNameStr, threadId, !isBaseOpMode));
+
+    Hccl::TaskParam taskParam{};
+    taskParam.beginTime = beginTime;
+    taskParam.taskType = Hccl::TaskParamType::TASK_AICPU_KERNEL;
+    taskParam.endTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
+    uint32_t taskId = INVALID_UINT;
+    uint32_t streamId = INVALID_UINT;
+    CHK_RET(hrtGetTaskIdAndStreamID(taskId, streamId));
+    HCCL_INFO("[%s] taskId[%u], streamId[%u].", __func__, taskId, streamId);
+    hcclCommDfx->SetAicpuTaskIdAndStreamId(taskId, streamId);
+    CHK_RET(hcclCommDfx->AddTaskInfoCallback(streamId, taskId, taskParam, INVALID_U64));
+    HCCL_INFO("[HcclReportAicpuKernel] HcclReportAicpuKernel success");
+    return HCCL_SUCCESS;
+}
+
+extern HcclResult HcclReportAivKernel(HcclComm comm, uint64_t beginTime)
+{
+    HCCL_INFO("[%s] START, comm[%p].", __func__, comm);
+    CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
+    auto hcclComm = static_cast<hccl::hcclComm*>(comm);
+    CHK_PTR_NULL(hcclComm);
+    if (!hcclComm->IsCommunicatorV2()) {
+        HCCL_ERROR("[%s] comm is not supported", __func__);
+        return HCCL_E_NOT_SUPPORT;
+    }
+    hccl::CollComm* collComm = hcclComm->GetCollComm();
+    CHK_PTR_NULL(collComm);
+    HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
+    CHK_PTR_NULL(hcclCommDfx);
+
+    Hccl::TaskParam taskParam{};
+    taskParam.beginTime = beginTime;
+    taskParam.taskType = Hccl::TaskParamType::TASK_AIV;
+    taskParam.endTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
+    taskParam.isMaster = true;
+    uint32_t taskId = INVALID_UINT;
+    uint32_t streamId = INVALID_UINT;
+    CHK_RET(hrtGetTaskIdAndStreamID(taskId, streamId));
+    CHK_RET(hcclCommDfx->AddTaskInfoCallback(streamId, taskId, taskParam, INVALID_U64));
+    HCCL_INFO("[HcclReportAivKernel] HcclReportAivKernel success");
+    return HCCL_SUCCESS;
+}
+
+int32_t HcommThreadNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, uint32_t notifyIdx)
+{
+    HCCL_INFO("[%s] data cpu START. thread[0x%llx], notifyIdx[%u].", __func__, thread, notifyIdx);
+
+    uint32_t notifyWaitTimeout;
+    g_threadLaunchCtx.GetNotifyWaitTimeOut(notifyWaitTimeout);
+
+    HCCL_DEBUG("[%s] data cpu Using default timeout: %u s", __func__, notifyWaitTimeout);
+
+    int32_t ret = HcommThreadNotifyWaitOnThread(thread, notifyIdx, notifyWaitTimeout);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] data cpu HcommThreadNotifyWaitOnThread FAILED. thread[0x%llx], notifyIdx[%u], ret[%d]",
+            __func__, thread, notifyIdx, ret);
+        return ret;
+    }
+
+    HCCL_INFO("[%s] data cpu SUCCESS.", __func__);
+    return HCCL_SUCCESS;
+}
+>>>>>>> f02781a0 (错误单词修改):src/base_comm/primitives/api_c_adpt/cpu_primitives_c_adpt.cc
