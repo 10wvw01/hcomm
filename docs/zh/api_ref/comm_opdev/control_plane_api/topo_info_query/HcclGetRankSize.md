@@ -29,7 +29,9 @@ HcclResult HcclGetRankSize(HcclComm comm, uint32_t *rankSize)
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `rankSize`：输出指针非空。
 
 ## 调用示例
 

@@ -39,7 +39,10 @@ HcclResult HcclRankGraphGetRankSizeByLayer(HcclComm comm, uint32_t netLayer, uin
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `netLayer`：须为有效的网络层级索引。
+  - `rankNum`：输出指针非空。
 
 ## 调用示例
 
