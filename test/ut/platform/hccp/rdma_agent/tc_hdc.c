@@ -75,6 +75,9 @@ extern void RaHdcLitePeriodPollCqe(struct RaRdmaHandle *rdmaHandle);
 extern int RaHdcLiteCtxInit(struct RaRdmaHandle *rdmaHandle, unsigned int phyId, unsigned int rdevIndex);
 extern int RaIsFirstUsed(int insId);
 extern int RaIsLastUsed(int insId);
+extern int RaRdmaLitePostRecv(struct rdma_lite_qp *liteQp, struct rdma_lite_recv_wr *wr,
+    struct rdma_lite_recv_wr **badWr);
+extern int RaRdmaLitePollCqV2(struct rdma_lite_cq *liteCq, int numEntries, struct rdma_lite_wc_v2 *wc);
 
 struct MsgHead gMsgTmp;
 DLLEXPORT hdcError_t stub_drvHdcGetMsgBuffer_pid_error(struct drvHdcMsg *msg, int index,
@@ -2365,5 +2368,708 @@ void TcRaHdcQpCreateWithAttrs()
     mocker(memcpy_s, 1, -1);
     ret = RaHdcAiQpCreateWithAttrs(&rdmaHandle, &extAttrs, &info, &qpHandle);
     EXPECT_INT_EQ(ret, -256);
+    mocker_clean();
+}
+
+void TcRaHdcQpCreateWithCQWithAttrs()
+{
+    struct RaRdmaHandle rdmaHandle = {0};
+    struct QpExtAttrs extAttrs = {0};
+    void *qpHandle = NULL;
+    int ret;
+
+    mocker_clean();
+    mocker((stub_fn_t)calloc, 1, NULL);
+    ret = RaHdcQpCreateWithCQWithAttrs(&rdmaHandle, &extAttrs, 0, 0, &qpHandle);
+    EXPECT_INT_EQ(ret, -ENOMEM);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)memcpy_s, 1, -1);
+    ret = RaHdcQpCreateWithCQWithAttrs(&rdmaHandle, &extAttrs, 0, 0, &qpHandle);
+    EXPECT_INT_EQ(ret, -ESAFEFUNC);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, -EIO);
+    ret = RaHdcQpCreateWithCQWithAttrs(&rdmaHandle, &extAttrs, 0, 0, &qpHandle);
+    EXPECT_INT_EQ(ret, -EIO);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcProcessMsg, 2, 0);
+    mocker((stub_fn_t)RaHdcLiteQpCreateWithCQ, 1, -EFAULT);
+    ret = RaHdcQpCreateWithCQWithAttrs(&rdmaHandle, &extAttrs, 0, 0, &qpHandle);
+    EXPECT_INT_EQ(ret, -EFAULT);
+    mocker_clean();
+
+    /* success */
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, 0);
+    mocker((stub_fn_t)RaHdcLiteQpCreateWithCQ, 1, 0);
+    ret = RaHdcQpCreateWithCQWithAttrs(&rdmaHandle, &extAttrs, 0, 0, &qpHandle);
+    EXPECT_INT_EQ(ret, 0);
+    EXPECT_ADDR_NE(qpHandle, NULL);
+    free(qpHandle);
+    mocker_clean();
+}
+
+void TcRaHdcTypicalCqCreate()
+{
+    struct RaRdmaHandle rdmaHandle = {0};
+    unsigned int cqn = 0;
+    void *cqHandle = NULL;
+    int ret;
+
+    mocker_clean();
+    mocker((stub_fn_t)calloc, 1, NULL);
+    ret = RaHdcTypicalCqCreate(&rdmaHandle, 128, &cqn, &cqHandle);
+    EXPECT_INT_EQ(ret, -ENOMEM);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, -EIO);
+    ret = RaHdcTypicalCqCreate(&rdmaHandle, 128, &cqn, &cqHandle);
+    EXPECT_INT_EQ(ret, -EIO);
+    mocker_clean();
+
+    mocker_clean();
+    rdmaHandle.supportLite = 0;
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, 0);
+    ret = RaHdcTypicalCqCreate(&rdmaHandle, 128, &cqn, &cqHandle);
+    EXPECT_INT_EQ(ret, 0);
+    EXPECT_ADDR_NE(cqHandle, NULL);
+    free(cqHandle);
+    mocker_clean();
+
+    mocker_clean();
+    rdmaHandle.supportLite = 1;
+    mocker((stub_fn_t)RaHdcProcessMsg, 2, 0);
+    mocker((stub_fn_t)RaHdcLiteCqCreate, 1, -EFAULT);
+    ret = RaHdcTypicalCqCreate(&rdmaHandle, 128, &cqn, &cqHandle);
+    EXPECT_INT_EQ(ret, -EFAULT);
+    mocker_clean();
+
+    /* success with liteCq created */
+    mocker_clean();
+    rdmaHandle.supportLite = 1;
+    rdmaHandle.rdevInfo.phyId = 0;
+    mocker((stub_fn_t)RaHdcProcessMsg, 2, 0);
+    mocker((stub_fn_t)RaHdcLiteCqCreate, 1, 0);
+    ret = RaHdcTypicalCqCreate(&rdmaHandle, 128, &cqn, &cqHandle);
+    EXPECT_INT_EQ(ret, 0);
+    EXPECT_ADDR_NE(cqHandle, NULL);
+    free(cqHandle);
+    mocker_clean();
+}
+
+void TcRaHdcTypicalCqDestroy()
+{
+    struct RaRdmaHandle rdmaHandle = {0};
+    struct RaTypicalCqHandle *cqHdc;
+    int ret;
+
+    /* NULL cqHandle: early return, no free */
+    mocker_clean();
+    ret = RaHdcTypicalCqDestroy(&rdmaHandle, 0, NULL);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+
+    /* RaHdcProcessMsg fails: free(cqHdc) still called at line 522 */
+    mocker_clean();
+    cqHdc = (struct RaTypicalCqHandle *)calloc(1, sizeof(struct RaTypicalCqHandle));
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, -EIO);
+    ret = RaHdcTypicalCqDestroy(&rdmaHandle, 0, cqHdc);
+    EXPECT_INT_EQ(ret, -EIO);
+    mocker_clean();
+
+    /* success, liteCq=NULL */
+    mocker_clean();
+    cqHdc = (struct RaTypicalCqHandle *)calloc(1, sizeof(struct RaTypicalCqHandle));
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, 0);
+    ret = RaHdcTypicalCqDestroy(&rdmaHandle, 0, cqHdc);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+
+    /* success with liteCq set */
+    mocker_clean();
+    cqHdc = (struct RaTypicalCqHandle *)calloc(1, sizeof(struct RaTypicalCqHandle));
+    cqHdc->liteCq = (struct rdma_lite_cq *)1;
+    cqHdc->phyId = 0;
+    cqHdc->cqn = 0;
+    mocker((stub_fn_t)RaHdcLiteRemoveTypicalCq, 1, 0);
+    mocker((stub_fn_t)RaRdmaLiteDestroyCq, 1, 0);
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, 0);
+    ret = RaHdcTypicalCqDestroy(&rdmaHandle, 0, cqHdc);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+}
+
+void TcRaHdcQpDestroyWithoutCQ()
+{
+    struct RaQpHandle *qpHdc;
+    int ret;
+
+    mocker_clean();
+    qpHdc = (struct RaQpHandle *)calloc(1, sizeof(struct RaQpHandle));
+    mocker((stub_fn_t)RaHdcLiteQpDestroyWithoutCQ, 1, 0);
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, -EIO);
+    ret = RaHdcQpDestroyWithoutCQ(qpHdc);
+    EXPECT_INT_EQ(ret, -EIO);
+    mocker_clean();
+
+    mocker_clean();
+    qpHdc = (struct RaQpHandle *)calloc(1, sizeof(struct RaQpHandle));
+    mocker((stub_fn_t)RaHdcLiteQpDestroyWithoutCQ, 1, 0);
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, 0);
+    ret = RaHdcQpDestroyWithoutCQ(qpHdc);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+}
+
+void TcRaHdcSendWrVerbs()
+{
+    struct RaQpHandle qpHdc = {0};
+    struct SendWrVerbs wr = {0};
+    struct SendWrRsp rsp = {0};
+    int ret;
+
+    qpHdc.qpMode = RA_RS_NOR_QP_MODE;
+    qpHdc.supportLite = 1;
+    ret = RaHdcSendWrVerbs(&qpHdc, &wr, &rsp);
+    EXPECT_INT_EQ(ret, -ENOTSUPP);
+
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    qpHdc.supportLite = LITE_NOT_SUPPORT;
+    ret = RaHdcSendWrVerbs(&qpHdc, &wr, &rsp);
+    EXPECT_INT_EQ(ret, -ENOTSUPP);
+
+    mocker_clean();
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    qpHdc.supportLite = 1;
+    mocker((stub_fn_t)RaHdcLiteTypicalSendWr, 1, 0);
+    ret = RaHdcSendWrVerbs(&qpHdc, &wr, &rsp);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+
+    /* RaHdcLiteTypicalSendWr returns error */
+    mocker_clean();
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    qpHdc.supportLite = 1;
+    mocker((stub_fn_t)RaHdcLiteTypicalSendWr, 1, -EIO);
+    ret = RaHdcSendWrVerbs(&qpHdc, &wr, &rsp);
+    EXPECT_INT_EQ(ret, -EIO);
+    mocker_clean();
+}
+
+void TcRaHdcRecvWrVerbs()
+{
+    struct RaQpHandle qpHdc = {0};
+    struct RecvWrVerbs wr = {0};
+    int ret;
+
+    qpHdc.qpMode = RA_RS_NOR_QP_MODE;
+    ret = RaHdcRecvWrVerbs(&qpHdc, &wr);
+    EXPECT_INT_EQ(ret, -ENOTSUPP);
+
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    qpHdc.supportLite = LITE_NOT_SUPPORT;
+    ret = RaHdcRecvWrVerbs(&qpHdc, &wr);
+    EXPECT_INT_EQ(ret, -ENOTSUPP);
+
+    mocker_clean();
+    qpHdc.supportLite = 1;
+    mocker((stub_fn_t)RaRdmaLitePostRecv, 1, -ENOMEM);
+    ret = RaHdcRecvWrVerbs(&qpHdc, &wr);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+
+    mocker_clean();
+    qpHdc.supportLite = 1;
+    mocker((stub_fn_t)RaRdmaLitePostRecv, 1, -EIO);
+    ret = RaHdcRecvWrVerbs(&qpHdc, &wr);
+    EXPECT_INT_EQ(ret, -EIO);
+    mocker_clean();
+
+    mocker_clean();
+    qpHdc.supportLite = 1;
+    mocker((stub_fn_t)RaRdmaLitePostRecv, 1, 0);
+    ret = RaHdcRecvWrVerbs(&qpHdc, &wr);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+}
+
+void TcRaHdcPollTypicalCq()
+{
+    struct RaTypicalCqHandle cqHdc = {0};
+    struct rdma_lite_wc_v2 wc = {0};
+    int ret;
+
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcLiteFindTypicalCq, 1, NULL);
+    ret = RaHdcPollTypicalCq(&cqHdc, 1, &wc);
+    EXPECT_INT_EQ(ret, -ENOTSUPP);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcLiteFindTypicalCq, 1, 1);
+    mocker((stub_fn_t)RaRdmaLitePollCqV2, 1, -EIO);
+    ret = RaHdcPollTypicalCq(&cqHdc, 1, &wc);
+    EXPECT_INT_EQ(ret, -EIO);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcLiteFindTypicalCq, 1, 1);
+    mocker((stub_fn_t)RaRdmaLitePollCqV2, 1, 2);
+    ret = RaHdcPollTypicalCq(&cqHdc, 2, &wc);
+    EXPECT_INT_EQ(ret, 2);
+    mocker_clean();
+}
+
+void TcRaHdcLiteGetCqAttr()
+{
+    struct RaRdmaHandle rdmaHandle = {0};
+    struct rdma_lite_device_cq_attr attr = {0};
+    int ret;
+
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, -EIO);
+    ret = RaHdcLiteGetCqAttr(&rdmaHandle, 1, &attr);
+    EXPECT_INT_EQ(ret, -EIO);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, 0);
+    ret = RaHdcLiteGetCqAttr(&rdmaHandle, 1, &attr);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+}
+
+void TcRaHdcLiteCqCreate()
+{
+    struct RaRdmaHandle rdmaHandle = {0};
+    union OpTypicalCqCreateData cqData = {0};
+    struct rdma_lite_cq *liteCq = NULL;
+    int ret;
+
+    mocker_clean();
+    rdmaHandle.supportLite = 0;
+    ret = RaHdcLiteCqCreate(&rdmaHandle, 128, &cqData, &liteCq);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+
+    mocker_clean();
+    rdmaHandle.supportLite = 1;
+    mocker((stub_fn_t)RaHdcLiteGetCqAttr, 1, -EIO);
+    ret = RaHdcLiteCqCreate(&rdmaHandle, 128, &cqData, &liteCq);
+    EXPECT_INT_EQ(ret, -EIO);
+    mocker_clean();
+
+    mocker_clean();
+    rdmaHandle.supportLite = 1;
+    mocker((stub_fn_t)RaHdcLiteGetCqAttr, 1, 0);
+    mocker((stub_fn_t)RaRdmaLiteCreateCq, 1, NULL);
+    ret = RaHdcLiteCqCreate(&rdmaHandle, 128, &cqData, &liteCq);
+    EXPECT_INT_EQ(ret, -EFAULT);
+    mocker_clean();
+
+    mocker_clean();
+    rdmaHandle.supportLite = 1;
+    rdmaHandle.rdevInfo.phyId = 0;
+    mocker((stub_fn_t)RaHdcLiteGetCqAttr, 1, 0);
+    mocker((stub_fn_t)RaRdmaLiteCreateCq, 1, 1);
+    mocker((stub_fn_t)RaHdcLiteStoreTypicalCq, 1, 0);
+    ret = RaHdcLiteCqCreate(&rdmaHandle, 128, &cqData, &liteCq);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+}
+
+void TcRaHdcLiteGetQpAttr()
+{
+    struct RaQpHandle qpHdc = {0};
+    struct rdma_lite_qp_attr attr = {0};
+    int ret;
+
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, -EIO);
+    ret = RaHdcLiteGetQpAttr(&qpHdc, &attr);
+    EXPECT_INT_EQ(ret, -EIO);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, 0);
+    mocker((stub_fn_t)memcpy_s, 1, -1);
+    ret = RaHdcLiteGetQpAttr(&qpHdc, &attr);
+    EXPECT_INT_NE(ret, 0);
+    mocker_clean();
+
+    mocker_clean();
+    mocker((stub_fn_t)RaHdcProcessMsg, 1, 0);
+    ret = RaHdcLiteGetQpAttr(&qpHdc, &attr);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+}
+
+static struct rdma_lite_device_cq_attr gStubLiteDeviceCqAttr;
+
+int StubRaHdcLiteFindTypicalCqAttr(unsigned int phyId, unsigned int cqn,
+    struct rdma_lite_device_cq_attr **cqAttr)
+{
+    gStubLiteDeviceCqAttr.cqn = cqn;
+    gStubLiteDeviceCqAttr.depth = 128;
+    *cqAttr = &gStubLiteDeviceCqAttr;
+    return 0;
+}
+
+static int gFindCqAttrCallCnt;
+
+int StubFindCqAttrSendOkRecvFail(unsigned int phyId, unsigned int cqn,
+    struct rdma_lite_device_cq_attr **cqAttr)
+{
+    gFindCqAttrCallCnt++;
+    if (gFindCqAttrCallCnt == 1) {
+        gStubLiteDeviceCqAttr.cqn = cqn;
+        *cqAttr = &gStubLiteDeviceCqAttr;
+        return 0;
+    }
+    return -EINVAL;
+}
+
+static int gPthreadMutexInitCallCnt;
+
+int StubPthreadMutexInitOkThenFail(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr)
+{
+    gPthreadMutexInitCallCnt++;
+    if (gPthreadMutexInitCallCnt == 1) {
+        return 0;
+    }
+    errno = EINVAL;
+    return -1;
+}
+
+void TcRaHdcLiteQpCreateWithCQ()
+{
+    struct RaRdmaHandle rdmaHandle = {0};
+    struct RaQpHandle qpHdc = {0};
+    struct rdma_lite_qp_cap cap = {0};
+    struct rdma_lite_cq liteCq = {0};
+    int ret;
+
+    mocker_clean();
+    rdmaHandle.supportLite = 0;
+    ret = RaHdcLiteQpCreateWithCQ(&rdmaHandle, &qpHdc, &cap, NULL, NULL, 0, 0);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+
+    mocker_clean();
+    rdmaHandle.supportLite = 1;
+    qpHdc.qpMode = RA_RS_NOR_QP_MODE;
+    ret = RaHdcLiteQpCreateWithCQ(&rdmaHandle, &qpHdc, &cap, NULL, NULL, 0, 0);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+
+    mocker_clean();
+    rdmaHandle.supportLite = 1;
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    mocker((stub_fn_t)RaHdcLiteGetQpAttr, 1, -EIO);
+    ret = RaHdcLiteQpCreateWithCQ(&rdmaHandle, &qpHdc, &cap, NULL, NULL, 0, 0);
+    EXPECT_INT_EQ(ret, -EIO);
+    mocker_clean();
+
+    mocker_clean();
+    rdmaHandle.supportLite = 1;
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    mocker((stub_fn_t)RaHdcLiteGetQpAttr, 1, 0);
+    mocker((stub_fn_t)RaHdcLiteFindTypicalCqAttr, 1, -EINVAL);
+    ret = RaHdcLiteQpCreateWithCQ(&rdmaHandle, &qpHdc, &cap, NULL, NULL, 0, 0);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+
+    /* success path */
+    mocker_clean();
+    memset(&rdmaHandle, 0, sizeof(rdmaHandle));
+    memset(&qpHdc, 0, sizeof(qpHdc));
+    rdmaHandle.supportLite = 1;
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    qpHdc.list.next = &qpHdc.list;
+    qpHdc.list.prev = &qpHdc.list;
+    rdmaHandle.qpList.next = &rdmaHandle.qpList;
+    rdmaHandle.qpList.prev = &rdmaHandle.qpList;
+    rdmaHandle.rdevInfo.phyId = 0;
+    mocker((stub_fn_t)RaHdcLiteGetQpAttr, 1, 0);
+    mocker_invoke((stub_fn_t)RaHdcLiteFindTypicalCqAttr, (stub_fn_t)StubRaHdcLiteFindTypicalCqAttr, 2);
+    mocker((stub_fn_t)RaHdcLiteInitMemPool, 1, 0);
+    mocker((stub_fn_t)RaRdmaLiteCreateQp, 1, (void *)1);
+    mocker((stub_fn_t)pthread_mutex_init, 2, 0);
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    ret = RaHdcLiteQpCreateWithCQ(&rdmaHandle, &qpHdc, &cap, &liteCq, &liteCq, 0, 0);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+
+    /* recvCQ FindCqAttr fail */
+    mocker_clean();
+    memset(&rdmaHandle, 0, sizeof(rdmaHandle));
+    memset(&qpHdc, 0, sizeof(qpHdc));
+    rdmaHandle.supportLite = 1;
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    rdmaHandle.rdevInfo.phyId = 0;
+    gFindCqAttrCallCnt = 0;
+    mocker((stub_fn_t)RaHdcLiteGetQpAttr, 1, 0);
+    mocker_invoke((stub_fn_t)RaHdcLiteFindTypicalCqAttr, (stub_fn_t)StubFindCqAttrSendOkRecvFail, 2);
+    ret = RaHdcLiteQpCreateWithCQ(&rdmaHandle, &qpHdc, &cap, NULL, NULL, 0, 0);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+
+    /* InitMemPool fail */
+    mocker_clean();
+    memset(&rdmaHandle, 0, sizeof(rdmaHandle));
+    memset(&qpHdc, 0, sizeof(qpHdc));
+    rdmaHandle.supportLite = 1;
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    rdmaHandle.rdevInfo.phyId = 0;
+    mocker((stub_fn_t)RaHdcLiteGetQpAttr, 1, 0);
+    mocker_invoke((stub_fn_t)RaHdcLiteFindTypicalCqAttr, (stub_fn_t)StubRaHdcLiteFindTypicalCqAttr, 2);
+    mocker((stub_fn_t)RaHdcLiteInitMemPool, 1, -EFAULT);
+    ret = RaHdcLiteQpCreateWithCQ(&rdmaHandle, &qpHdc, &cap, NULL, NULL, 0, 0);
+    EXPECT_INT_EQ(ret, -EFAULT);
+    mocker_clean();
+
+    /* RaRdmaLiteCreateQp returns NULL */
+    mocker_clean();
+    memset(&rdmaHandle, 0, sizeof(rdmaHandle));
+    memset(&qpHdc, 0, sizeof(qpHdc));
+    rdmaHandle.supportLite = 1;
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    rdmaHandle.rdevInfo.phyId = 0;
+    mocker((stub_fn_t)RaHdcLiteGetQpAttr, 1, 0);
+    mocker_invoke((stub_fn_t)RaHdcLiteFindTypicalCqAttr, (stub_fn_t)StubRaHdcLiteFindTypicalCqAttr, 2);
+    mocker((stub_fn_t)RaHdcLiteInitMemPool, 1, 0);
+    mocker((stub_fn_t)RaRdmaLiteCreateQp, 1, NULL);
+    mocker((stub_fn_t)RaHdcLiteDeinitMemPool, 1, 0);
+    ret = RaHdcLiteQpCreateWithCQ(&rdmaHandle, &qpHdc, &cap, NULL, NULL, 0, 0);
+    EXPECT_INT_EQ(ret, -EFAULT);
+    mocker_clean();
+
+    /* pthread_mutex_init qpMutex fail */
+    mocker_clean();
+    memset(&rdmaHandle, 0, sizeof(rdmaHandle));
+    memset(&qpHdc, 0, sizeof(qpHdc));
+    rdmaHandle.supportLite = 1;
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    rdmaHandle.rdevInfo.phyId = 0;
+    mocker((stub_fn_t)RaHdcLiteGetQpAttr, 1, 0);
+    mocker_invoke((stub_fn_t)RaHdcLiteFindTypicalCqAttr, (stub_fn_t)StubRaHdcLiteFindTypicalCqAttr, 2);
+    mocker((stub_fn_t)RaHdcLiteInitMemPool, 1, 0);
+    mocker((stub_fn_t)RaRdmaLiteCreateQp, 1, (void *)1);
+    mocker((stub_fn_t)pthread_mutex_init, 1, -1);
+    mocker((stub_fn_t)RaRdmaLiteDestroyQp, 1, 0);
+    mocker((stub_fn_t)RaHdcLiteDeinitMemPool, 1, 0);
+    ret = RaHdcLiteQpCreateWithCQ(&rdmaHandle, &qpHdc, &cap, NULL, NULL, 0, 0);
+    EXPECT_INT_NE(ret, 0);
+    mocker_clean();
+
+    /* pthread_mutex_init cqeErrInfo.mutex fail */
+    mocker_clean();
+    memset(&rdmaHandle, 0, sizeof(rdmaHandle));
+    memset(&qpHdc, 0, sizeof(qpHdc));
+    gPthreadMutexInitCallCnt = 0;
+    rdmaHandle.supportLite = 1;
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    rdmaHandle.rdevInfo.phyId = 0;
+    mocker((stub_fn_t)RaHdcLiteGetQpAttr, 1, 0);
+    mocker_invoke((stub_fn_t)RaHdcLiteFindTypicalCqAttr, (stub_fn_t)StubRaHdcLiteFindTypicalCqAttr, 2);
+    mocker((stub_fn_t)RaHdcLiteInitMemPool, 1, 0);
+    mocker((stub_fn_t)RaRdmaLiteCreateQp, 1, (void *)1);
+    mocker_invoke((stub_fn_t)pthread_mutex_init, (stub_fn_t)StubPthreadMutexInitOkThenFail, 2);
+    mocker((stub_fn_t)pthread_mutex_destroy, 1, 0);
+    mocker((stub_fn_t)RaRdmaLiteDestroyQp, 1, 0);
+    mocker((stub_fn_t)RaHdcLiteDeinitMemPool, 1, 0);
+    ret = RaHdcLiteQpCreateWithCQ(&rdmaHandle, &qpHdc, &cap, NULL, NULL, 0, 0);
+    EXPECT_INT_NE(ret, 0);
+    mocker_clean();
+
+    /* calloc liteWc returns NULL */
+    mocker_clean();
+    memset(&rdmaHandle, 0, sizeof(rdmaHandle));
+    memset(&qpHdc, 0, sizeof(qpHdc));
+    rdmaHandle.supportLite = 1;
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    rdmaHandle.rdevInfo.phyId = 0;
+    mocker((stub_fn_t)RaHdcLiteGetQpAttr, 1, 0);
+    mocker_invoke((stub_fn_t)RaHdcLiteFindTypicalCqAttr, (stub_fn_t)StubRaHdcLiteFindTypicalCqAttr, 2);
+    mocker((stub_fn_t)RaHdcLiteInitMemPool, 1, 0);
+    mocker((stub_fn_t)RaRdmaLiteCreateQp, 1, (void *)1);
+    mocker((stub_fn_t)pthread_mutex_init, 2, 0);
+    mocker((stub_fn_t)pthread_mutex_destroy, 2, 0);
+    mocker((stub_fn_t)calloc, 1, NULL);
+    mocker((stub_fn_t)RaRdmaLiteDestroyQp, 1, 0);
+    mocker((stub_fn_t)RaHdcLiteDeinitMemPool, 1, 0);
+    ret = RaHdcLiteQpCreateWithCQ(&rdmaHandle, &qpHdc, &cap, NULL, NULL, 0, 0);
+    EXPECT_INT_EQ(ret, -ENOMEM);
+    mocker_clean();
+}
+
+void TcRaHdcLiteQpDestroyWithoutCQ()
+{
+    struct RaQpHandle qpHdc = {0};
+
+    qpHdc.supportLite = LITE_NOT_SUPPORT;
+    TcHdcTestEnvInit();
+    RaHdcLiteQpDestroyWithoutCQ(&qpHdc);
+    TcHdcTestEnvDeinit();
+
+    mocker_clean();
+    qpHdc.supportLite = 1;
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    qpHdc.rdmaHandle = (struct RaRdmaHandle *)calloc(1, sizeof(struct RaRdmaHandle));
+    qpHdc.list.next = &qpHdc.list;
+    qpHdc.list.prev = &qpHdc.list;
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_destroy, 2, 0);
+    mocker((stub_fn_t)RaRdmaLiteDestroyQp, 1, 0);
+    RaHdcLiteQpDestroyWithoutCQ(&qpHdc);
+    mocker_clean();
+    free(qpHdc.rdmaHandle);
+
+    /* LITE_ALIGN_2MB path */
+    mocker_clean();
+    memset(&qpHdc, 0, sizeof(qpHdc));
+    qpHdc.supportLite = LITE_ALIGN_2MB;
+    qpHdc.qpMode = RA_RS_OP_QP_MODE;
+    qpHdc.rdmaHandle = (struct RaRdmaHandle *)calloc(1, sizeof(struct RaRdmaHandle));
+    qpHdc.list.next = &qpHdc.list;
+    qpHdc.list.prev = &qpHdc.list;
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_destroy, 2, 0);
+    mocker((stub_fn_t)RaRdmaLiteDestroyQp, 1, 0);
+    mocker((stub_fn_t)RaRdmaLiteDeinitMemPool, 1, 0);
+    RaHdcLiteQpDestroyWithoutCQ(&qpHdc);
+    mocker_clean();
+    free(qpHdc.rdmaHandle);
+}
+
+void TcRaHdcLiteTypicalCqList()
+{
+    int ret;
+    struct rdma_lite_cq liteCq = {0};
+    struct rdma_lite_device_cq_attr attr = {0};
+    struct rdma_lite_cq *foundCq = NULL;
+    struct rdma_lite_device_cq_attr *foundAttr = NULL;
+    struct rdma_lite_cq updatedCq = {0};
+    struct rdma_lite_device_cq_attr updatedAttr = {0};
+
+    /* Find: empty list (initial state) returns NULL */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    foundCq = RaHdcLiteFindTypicalCq(0, 1);
+    EXPECT_ADDR_EQ(foundCq, NULL);
+    mocker_clean();
+
+    /* FindAttr: empty list returns -EINVAL */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    ret = RaHdcLiteFindTypicalCqAttr(0, 1, &foundAttr);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+
+    /* Remove: empty list is no-op */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    RaHdcLiteRemoveTypicalCq(0, 1);
+    mocker_clean();
+
+    /* Store: new entry (populate list) */
+    mocker_clean();
+    attr.cqn = 1;
+    attr.depth = 128;
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    RaHdcLiteStoreTypicalCq(0, 1, &liteCq, &attr);
+    mocker_clean();
+
+    /* Find: found */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    foundCq = RaHdcLiteFindTypicalCq(0, 1);
+    EXPECT_ADDR_EQ(foundCq, &liteCq);
+    mocker_clean();
+
+    /* Find: not found in non-empty list */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    foundCq = RaHdcLiteFindTypicalCq(0, 99);
+    EXPECT_ADDR_EQ(foundCq, NULL);
+    mocker_clean();
+
+    /* FindAttr: found */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    ret = RaHdcLiteFindTypicalCqAttr(0, 1, &foundAttr);
+    EXPECT_INT_EQ(ret, 0);
+    EXPECT_INT_EQ(foundAttr->cqn, 1);
+    mocker_clean();
+
+    /* FindAttr: not found in non-empty list */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    ret = RaHdcLiteFindTypicalCqAttr(0, 99, &foundAttr);
+    EXPECT_INT_EQ(ret, -EINVAL);
+    mocker_clean();
+
+    /* Store: update existing entry (same phyId/cqn) */
+    mocker_clean();
+    memset(&updatedCq, 0, sizeof(updatedCq));
+    memset(&updatedAttr, 0, sizeof(updatedAttr));
+    updatedAttr.cqn = 1;
+    updatedAttr.depth = 512;
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    RaHdcLiteStoreTypicalCq(0, 1, &updatedCq, &updatedAttr);
+    mocker_clean();
+    /* verify update */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    foundCq = RaHdcLiteFindTypicalCq(0, 1);
+    EXPECT_ADDR_EQ(foundCq, &updatedCq);
+    mocker_clean();
+
+    /* Store: malloc fail */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    mocker((stub_fn_t)malloc, 1, NULL);
+    RaHdcLiteStoreTypicalCq(0, 3, &liteCq, &attr);
+    mocker_clean();
+
+    /* Remove: found + removed */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    RaHdcLiteRemoveTypicalCq(0, 1);
+    mocker_clean();
+    /* verify removed */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    foundCq = RaHdcLiteFindTypicalCq(0, 1);
+    EXPECT_ADDR_EQ(foundCq, NULL);
+    mocker_clean();
+
+    /* Remove: not found in non-empty list */
+    mocker_clean();
+    mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
+    mocker((stub_fn_t)pthread_mutex_unlock, 1, 0);
+    RaHdcLiteRemoveTypicalCq(0, 99);
     mocker_clean();
 }
