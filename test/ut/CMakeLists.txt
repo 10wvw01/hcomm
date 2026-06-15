@@ -107,6 +107,7 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/typical
 
     # hccp (moved to base_comm/resources)
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc
     ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc/network
     ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc/private/network

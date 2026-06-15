@@ -332,6 +332,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/base_comm/common/
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/channels
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aiv
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host
