@@ -392,9 +392,9 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/common/loggers
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/api_c_adpt/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/channels
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/channels/aicpu/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/channels/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/comm_dfx

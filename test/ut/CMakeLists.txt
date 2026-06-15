@@ -108,9 +108,45 @@ set(UT_COMMON_INCLUDE_LIST
 
     # hccp (moved to base_comm/resources)
     ${HCCL_CODE_ROOT}/src/base_comm/resource/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc/network
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/hccp/inc/private/network
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
 
     # hccl/algorithm 目录下头文件 (legacy/ascend910)
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/pub_inc
@@ -270,18 +306,135 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/base_comm/common/
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/comm_dfx    
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_mem/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/server_socket/
-    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/comm_dfx    
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_mem/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/server_socket/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/channels/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/comm_engine/threads
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/channels
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/channels/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/endpoint/net_dev
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/channels/aicpu/device
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/primitives
     ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/api_c_adpt/
@@ -317,32 +470,213 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_device/ccu_component/
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_device/ccu_component/ccu_channel/
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_context/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/pub_inc/
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/pub_inc/ccu/
 
 
     ${HCCL_CODE_ROOT}/src/base_comm/resource/southbound_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/common/
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
 
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/pub_inc/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_transport/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/ccu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aiv/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_kernel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_instance/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_microcode
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/interface
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/context
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/common
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/control
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/loop
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/translator
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/base_comm/resource/ccu/ccu_representation/reps/arithmetic/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/aicpu/device/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/api_c_adpt/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resource/channel/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/comm_dfx/cluster_monitor/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
 )
 
 add_subdirectory(stub)

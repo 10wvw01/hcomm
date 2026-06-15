@@ -15,7 +15,7 @@
 #include "../channel.h"
 #include "enum_factory.h"
 #include "hccl_common.h"
-#include "../../sockets/socket_mgr.h"
+#include "../sockets/socket_mgr.h"
 #include "infiniband/verbs.h"
 
 // Orion

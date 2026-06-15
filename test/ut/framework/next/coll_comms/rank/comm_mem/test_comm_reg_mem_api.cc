@@ -10,7 +10,7 @@
 
 #include "gtest/gtest.h"
 #define private public
-#include "comm_mems/comm_mems.h"
+#include "comm_mem/comm_mems.h"
 #undef private
 
 using namespace hccl;
