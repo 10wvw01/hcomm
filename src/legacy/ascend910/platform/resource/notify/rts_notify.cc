@@ -227,8 +227,12 @@ HcclResult RtsNotify::InitAndVerifySingleSignal()
         HCCL_DEBUG("[%s]resId[%llu] is invalid, need not check", __func__, static_cast<u64>(id));
         return HCCL_SUCCESS;
     }
-
     drvResIdKey resInfo = {};
+    u32 localDevId = 0;
+    u32 hostPid = 0;
+    CHK_RET(HrtHalDrvQueryProcessHostPid(getpid(), &localDevId, nullptr, &hostPid, nullptr));
+    CHK_PRT(HrtHalDrvGetDevIDByLocalDevID(localDevId, &devId));
+
     resInfo.ruDevId = devId;
     resInfo.tsId = tsId;
     resInfo.resType = DRV_NOTIFY_ID;
@@ -246,7 +250,6 @@ HcclResult RtsNotify::InitAndVerifySingleSignal()
             "Does not support this interface."), HCCL_E_DRV);
         init = true;
     }
-
     HcclResult ret = hrtHalResourceIdRestore(resInfo.ruDevId, resInfo.tsId, resInfo.resType, resInfo.resId, resInfo.flag);
     if (ret != HCCL_SUCCESS && ret != HCCL_E_NOT_SUPPORT) {
         HCCL_ERROR("[drv api]res restore failed, result:%d, resType:%d, resId:%u, tsId:%d, ruDevId:%d, flag:%d",
@@ -274,7 +277,6 @@ HcclResult RtsNotify::InitAndVerifySingleSignal()
     HCCL_DEBUG("res get write value success, resType:%d, resId:%u, tsId:%u, ruDevId:%u, flag:%u, addr:%llu",
         resInfo.resType, resInfo.resId, resInfo.tsId, resInfo.ruDevId, resInfo.flag, address);
 #endif
-
     return HCCL_SUCCESS;
 }
 }
