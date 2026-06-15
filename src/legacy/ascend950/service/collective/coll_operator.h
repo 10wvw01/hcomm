@@ -20,6 +20,7 @@
 #include "reduce_op.h"
 #include "buffer_type.h"
 #include "buffer.h"
+#include "const_val.h"
 namespace Hccl {
 using BaseCollOperator = struct BaseCollOperatorDef {
     OpMode   opMode{OpMode::INVALID};
@@ -99,7 +100,7 @@ using CollOperator = struct CollOperatorDef : public BaseCollOperator {
     std::string             opTag;
     bool                    staticAddr{false};
     bool                    staticShape{false};
-    RankId                  myRank;
+    RankId                  myRank{INVALID_RANKID};
     std::vector<char>       GetUniqueId() const;
     static CollOperatorDef         GetPackedData(std::vector<char> &byteVector);
 };
