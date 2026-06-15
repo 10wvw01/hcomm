@@ -308,6 +308,7 @@ HcclResult MyRank::GetEndpointPairFromChannel(const HcclChannelDesc &channelDesc
     return HCCL_SUCCESS;
 }
 
+
 HcclResult MyRank::BatchServerInitForChannels(const HcclChannelDesc* channelDescs, uint32_t channelNum,
     const std::string &socketTag, ReuseSocketIdxMap &reuseSocketIdxMap)
 {
