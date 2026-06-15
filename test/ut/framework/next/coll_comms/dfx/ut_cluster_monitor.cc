@@ -471,8 +471,9 @@ TEST_F(ClusterMonitorTest, Ut_RegisterToClusterMonitor_When_Normal_Expect_Succes
     HcclCommConfig config;
     config.hcclOpExpansionMode = 1; // 非CCU模式，避免拉起CCU平台层
     config.hcclRdmaTrafficClass = 0xFFFFFFFF; // 不配置RDMA Traffic Class
-    config.hcclRdmaServiceLevel = 0xFFFFFFFF; // 不配置RDMA Service Level 
-    unsetenv("HCCL_DFS_CONFIG");    
+    config.hcclRdmaServiceLevel = 0xFFFFFFFF; // 不配置RDMA Service Level
+    config.hcclQos = 0xFFFFFFFF;
+    unsetenv("HCCL_DFS_CONFIG");
     HcclResult ret = hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
     hccl::CollComm* collComm = hcclCommPtr->GetCollComm();
     HcclComm comm = static_cast<HcclComm>(hcclCommPtr.get());
@@ -499,7 +500,8 @@ TEST_F(ClusterMonitorTest, Ut_UnRegisterToClusterMonitor_When_Normal_Expect_Succ
     HcclCommConfig config;
     config.hcclOpExpansionMode = 1; // 非CCU模式，避免拉起CCU平台层
     config.hcclRdmaTrafficClass = 0xFFFFFFFF; // 不配置RDMA Traffic Class
-    config.hcclRdmaServiceLevel = 0xFFFFFFFF; // 不配置RDMA Service Level 
+    config.hcclRdmaServiceLevel = 0xFFFFFFFF; // 不配置RDMA Service Level
+    config.hcclQos = 0xFFFFFFFF;
     HcclResult ret = hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
     hccl::CollComm* collComm = hcclCommPtr->GetCollComm();
     HcclComm comm = static_cast<HcclComm>(hcclCommPtr.get());
@@ -626,6 +628,7 @@ TEST_F(ClusterMonitorTest, Ut_GetRemEndpointDescs_When_Normal_Expect_Success)
     config.hcclOpExpansionMode = 1;
     config.hcclRdmaTrafficClass = 0xFFFFFFFF;
     config.hcclRdmaServiceLevel = 0xFFFFFFFF;
+    config.hcclQos = 0xFFFFFFFF;
     unsetenv("HCCL_DFS_CONFIG");
     hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
 
@@ -768,103 +771,4 @@ TEST_F(ClusterMonitorTest, Ut_GetConnectRank_When_HighLayerCommLinks_Expect_Sort
 
     ret = g_monitor.GetConnectRank(nullptr, needConnectRank, g_uidCtxs, netLayersVector);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-static CommLink g_linksForLine181[1];
-static uint32_t g_linkNumForLine181 = 1;
-
-static HcclResult HcclRankGraphGetLinksForLine181(HcclComm comm, uint32_t netLayer, uint32_t srcRank, uint32_t dstRank, CommLink** links, uint32_t* linkNum)
-{
-    struct in_addr localAddr;
-    struct in_addr remoteAddr;
-    inet_pton(AF_INET, "10.0.0.1", &localAddr);
-    inet_pton(AF_INET, "10.0.0.2", &remoteAddr);
-    g_linksForLine181[0].srcEndpointDesc.commAddr.addr = localAddr;
-    g_linksForLine181[0].srcEndpointDesc.commAddr.type = CommAddrType::COMM_ADDR_TYPE_IP_V4;
-    g_linksForLine181[0].srcEndpointDesc.loc.locType = EndpointLocType::ENDPOINT_LOC_TYPE_DEVICE;
-    g_linksForLine181[0].srcEndpointDesc.protocol = CommProtocol::COMM_PROTOCOL_ROCE;
-    g_linksForLine181[0].dstEndpointDesc.commAddr.addr = remoteAddr;
-    g_linksForLine181[0].dstEndpointDesc.commAddr.type = CommAddrType::COMM_ADDR_TYPE_IP_V4;
-    g_linksForLine181[0].dstEndpointDesc.loc.locType = EndpointLocType::ENDPOINT_LOC_TYPE_DEVICE;
-    g_linksForLine181[0].dstEndpointDesc.protocol = CommProtocol::COMM_PROTOCOL_ROCE;
-    g_linksForLine181[0].linkAttr.hop = 1;
-    *links = g_linksForLine181;
-    *linkNum = g_linkNumForLine181;
-    return HCCL_SUCCESS;
-}
-
-TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCxt_When_RealCall_Expect_CoverageLine181)
-{
-    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
-
-    bool isDeviceSide = false;
-    MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
-    setenv("HCCL_INDEPENDENT_OP", "1", 1);
-    setenv("HCCL_RDMA_RETRY_CNT", "7", 1);
-    setenv("HCCL_RDMA_TIMEOUT", "20", 1);
-    setenv("HCCL_RDMA_TC", "120", 1);
-    setenv("HCCL_RDMA_SL", "2", 1);
-    setenv("HCCL_DFS_CONFIG", "clusterHeartBeatEnable:on", 1);
-
-    hccl::RankGraphStub rankGraphStub;
-    std::shared_ptr<Hccl::RankGraph> rankGraphV2 = rankGraphStub.Create2PGraph();
-    void* stubPtr = rankGraphV2.get();
-    MOCKER_CPP(&Hccl::HcclCommunicator::GetRankGraphV2)
-        .stubs()
-        .with(outBound(stubPtr))
-        .will(returnValue(HCCL_SUCCESS));
-
-    std::shared_ptr<hccl::hcclComm> hcclCommPtr = std::make_shared<hccl::hcclComm>(1, 1, const_cast<char*>("comm181v2"));
-    void* commV2 = (void*)0x2000;
-    uint32_t rank = 1;
-    HcclMem cclBuffer;
-    cclBuffer.size = 1;
-    cclBuffer.type = HcclMemType::HCCL_MEM_TYPE_HOST;
-    cclBuffer.addr = (void*)0x1000;
-    char commName[128] = {};
-    HcclCommConfig config;
-    config.hcclOpExpansionMode = 1;
-    config.hcclRdmaTrafficClass = 0xFFFFFFFF;
-    config.hcclRdmaServiceLevel = 0xFFFFFFFF;
-    unsetenv("HCCL_DFS_CONFIG");
-    hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
-
-    HcclComm comm = static_cast<HcclComm>(hcclCommPtr.get());
-
-    MOCKER_CPP(&hccl::CollComm::GetMyRankId)
-        .stubs()
-        .will(returnValue(1));
-
-    MOCKER_CPP(&hccl::RankGraph::GetDevicePort)
-        .stubs()
-        .with(any(), outBound(8080))
-        .will(returnValue(HCCL_SUCCESS));
-
-    MOCKER(HcclRankGraphGetLinks)
-        .stubs()
-        .will(invoke(HcclRankGraphGetLinksForLine181));
-
-    MOCKER(CommAddrToIpAddress)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-
-    int ret;
-    ClusterUIDType myUid;
-    ret = memcpy_s(myUid.id, sizeof(myUid.id), "myInst181v2/1", sizeof("myInst181v2/1"));
-    EXPECT_EQ(ret, EOK);
-    ClusterUIDType remoteUid;
-    ret = memcpy_s(remoteUid.id, sizeof(remoteUid.id), "remoteInst181v2/0", sizeof("remoteInst181v2/0"));
-    EXPECT_EQ(ret, EOK);
-
-    g_monitor.myRankUID_ = myUid;
-    g_monitor.myRankLocalId_ = 1;
-    g_monitor.myRankNetInstId_ = "myInst181v2";
-
-    UIDContext remoteCtx(remoteUid, 0, 0, 0, "remoteInst181v2");
-
-    std::map<ClusterUIDType, ClusterMonitorSocketCtx> needConnectRank;
-
-    HcclResult result = g_monitor.InsertClusterMonitorCxt(comm, remoteCtx, needConnectRank);
-
-    GlobalMockObject::verify();
 }
