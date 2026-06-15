@@ -12,6 +12,8 @@
 
 #include <algorithm>
 #include <memory>
+#include <utility>
+#include <vector>
 #include "hcomm_c_adpt.h"
 #include "log.h"
 #include "buffer_key.h"
@@ -54,6 +56,9 @@ public:
     RdmaHandle rdmaHandle_{nullptr};
 
 protected:
+    template <typename RmaBuffer>
+    using RegedBufferEntry = std::pair<std::shared_ptr<RmaBuffer>, bool>;
+
     static HcclResult ValidateMemParams(HcommMem mem, void **memHandle)
     {
         CHK_PTR_NULL(memHandle);
@@ -86,11 +91,12 @@ protected:
         if (findResult.first && tokenEqual(hwHandleGetter(findResult.second.get()), token)) {
             return findResult.second.get();
         }
-        for (auto& ptr : allBuffers) {
+        for (auto& entry : allBuffers) {
+            const auto& ptr = entry.first;
             if (ptr.get() == buffer) {
                 continue;
             }
-            if (tokenEqual(hwHandleGetter(ptr.get()), token)) {
+            if (tokenEqual(hwHandleGetter(ptr.get()), token) && !ptr->IsAlias()) {
                 return ptr.get();
             }
         }
@@ -122,7 +128,7 @@ protected:
     // makeNew(bufPtr)          — 构造新buffer
     template <typename Mgr, typename RmaBuffer, typename MakeAlias, typename MakeNew>
     static HcclResult RegisterMemoryImpl(HcommMem mem, const char *memTag, void **memHandle,
-        Mgr& mgr, std::vector<std::shared_ptr<RmaBuffer>>& allBuffers,
+        Mgr& mgr, std::vector<RegedBufferEntry<RmaBuffer>>& allBuffers,
         const char* logTag, MakeAlias&& makeAlias, MakeNew&& makeNew)
     {
         CHK_RET(ValidateMemParams(mem, memHandle));
@@ -142,7 +148,7 @@ protected:
 
         HCCL_INFO("[%s][RegisterMemory] success, key {%p, %llu}", logTag, mem.addr, mem.size);
         *memHandle = static_cast<void *>(rmaBuffer.get());
-        allBuffers.push_back(rmaBuffer);
+        allBuffers.emplace_back(rmaBuffer, false);
         return HCCL_SUCCESS;
     }
 
@@ -151,7 +157,7 @@ protected:
     // tokenEqual(lhs, rhs)   — 比较两个句柄是否相等
     template <typename Mgr, typename RmaBuffer, typename HwHandleFn, typename EqualFn>
     static HcclResult UnregisterMemoryImpl(void* memHandle, Mgr& mgr,
-        std::vector<std::shared_ptr<RmaBuffer>>& allBuffers, HwHandleFn&& hwHandleGetter, EqualFn&& tokenEqual)
+        std::vector<RegedBufferEntry<RmaBuffer>>& allBuffers, HwHandleFn&& hwHandleGetter, EqualFn&& tokenEqual)
     {
         CHK_PTR_NULL(memHandle);
         RmaBuffer* buffer = static_cast<RmaBuffer*>(memHandle);
@@ -173,13 +179,43 @@ protected:
         hccl::BufferKey<uintptr_t, u64> tempKey(refBufferInfo.first, refBufferInfo.second);
         // Del returns false when ref remains nonzero; local unregister still succeeds after erasing this handle.
         EXCEPTION_CATCH((void)mgr->Del(tempKey), return HCCL_E_NOT_FOUND);
-
-        // 无论tree中是否删除（ref是否归零），当前handle都要从allBuffers移除
+        // IsInTree判断tree中是否还有该key的引用
         auto it = std::find_if(allBuffers.begin(), allBuffers.end(),
-            [buffer](const std::shared_ptr<RmaBuffer>& ptr) { return ptr.get() == buffer; });
+            [buffer](const RegedBufferEntry<RmaBuffer>& entry) { return entry.first.get() == buffer; });
         if (it != allBuffers.end()) {
-            allBuffers.erase(it);
+            if(!mgr->IsInTree(ownKey)) {
+                allBuffers.erase(it);
+            } else {
+                it->second = true;
+            }
         }
+        return HCCL_SUCCESS;
+    }
+
+    // ---- GetAllMemHandles 通用实现 ----
+    // 遍历allBuffers, 跳过标记删除的条目, 填充raw pointers输出
+    template <typename RmaBuffer>
+    static HcclResult GetAllMemHandlesImpl(
+        std::vector<RegedBufferEntry<RmaBuffer>>& allBuffers,
+        void **memHandles, uint32_t *memHandleNum,
+        const char* logTag)
+    {
+        CHK_PTR_NULL(memHandles);
+        CHK_PTR_NULL(memHandleNum);
+
+        // 用函数级static vector暂存活跃指针；(多线程场景下由调用方持有锁保护)
+        static std::vector<void*> activeHandles;
+        activeHandles.clear();
+        for (auto& entry : allBuffers) {
+            if (!entry.second) {
+                activeHandles.push_back(static_cast<void*>(entry.first.get()));
+            }
+        }
+
+        *memHandleNum = static_cast<uint32_t>(activeHandles.size());
+        *memHandles = (activeHandles.empty()) ? nullptr : reinterpret_cast<void *>(activeHandles.data());
+
+        HCCL_INFO("[%s][GetAllMemHandles] memHandleNum[%u]", logTag, *memHandleNum);
         return HCCL_SUCCESS;
     }
 };
