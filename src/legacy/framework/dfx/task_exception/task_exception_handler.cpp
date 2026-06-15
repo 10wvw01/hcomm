@@ -1138,7 +1138,7 @@ string TaskExceptionHandler::GetCcuErrorMsgByType(const CcuErrorInfo& ccuErrorIn
     }
 }
 
-void TaskExceptionHandler::DispalyRPCMsg(const TaskInfo& taskInfo)
+void TaskExceptionHandler::DispalyRPCMsg(TaskInfo& taskInfo)
 {
     if (taskInfo.taskParam_.taskType != TaskParamType::TASK_CCU) {
         HCCL_ERROR("[TaskInfo][%s]Get MC2 Alg TaskParam failed, task type error.", __func__);
