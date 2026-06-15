@@ -477,7 +477,6 @@ HcclResult AicpuUtils::ExecuteOp(CommunicatorImplLite *communicatorImplLite)
 
     auto *taskMgr = communicatorImplLite->GetMirrorTaskMgrLite();
     CHK_PTR_NULL(taskMgr);
-    auto currDfxOpInfo = taskMgr->GetCurrDfxOpInfo();
     ProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*(taskMgr->GetCurrDfxOpInfo()));
     return HCCL_SUCCESS;
 }

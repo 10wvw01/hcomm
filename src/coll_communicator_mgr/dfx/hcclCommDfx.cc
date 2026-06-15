@@ -50,6 +50,7 @@ HcclResult HcclCommDfx::Init(u32 deviceId, const std::string& comTag, u32 myRank
 
 HcclResult HcclCommDfx::IsOpBase(bool &isOpBase) {
     CHK_SMART_PTR_NULL(mirrorTaskManager_);
+    auto currDfxOpInfo = mirrorTaskManager_->GetCurrDfxOpInfo();
     CHK_SMART_PTR_NULL(currDfxOpInfo);
     isOpBase = currDfxOpInfo->op_.opMode == Hccl::OpMode::OPBASE;
     HCCL_INFO("[%s] IsOpBase: %d", __func__, isOpBase);
