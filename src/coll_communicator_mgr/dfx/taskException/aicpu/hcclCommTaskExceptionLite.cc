@@ -327,7 +327,7 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
     }
 
     if (taskInfo.dfxOpInfo_ == nullptr) {
-        memset_s(errMsgInfo.tag, 0, sizeof(errMsgInfo.tag));
+        CHK_SAFETY_FUNC_RET(memset_s(errMsgInfo.tag, sizeof(errMsgInfo.tag), 0, sizeof(errMsgInfo.tag)));
     } else {
         CHK_SAFETY_FUNC_RET(memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag),
             taskInfo.dfxOpInfo_->algTag_.c_str(), taskInfo.dfxOpInfo_->algTag_.size()));
