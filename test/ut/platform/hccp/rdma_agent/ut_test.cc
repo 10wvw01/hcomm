@@ -374,3 +374,17 @@ TEST_M(RdmaAgent, TcRaNdaGetDirectFlag);
 TEST_M(RdmaAgent, TcRaPeerNdaGetDirectFlag);
 TEST_M(RdmaAgent, TcRaNdaQpCreate);
 TEST_M(RdmaAgent, TcRaPeerNdaQpCreate);
+
+TEST_M(RdmaAgent, TcRaHdcQpCreateWithCQWithAttrs);
+TEST_M(RdmaAgent, TcRaHdcTypicalCqCreate);
+TEST_M(RdmaAgent, TcRaHdcTypicalCqDestroy);
+TEST_M(RdmaAgent, TcRaHdcQpDestroyWithoutCQ);
+TEST_M(RdmaAgent, TcRaHdcSendWrVerbs);
+TEST_M(RdmaAgent, TcRaHdcRecvWrVerbs);
+TEST_M(RdmaAgent, TcRaHdcPollTypicalCq);
+TEST_M(RdmaAgent, TcRaHdcLiteGetCqAttr);
+TEST_M(RdmaAgent, TcRaHdcLiteCqCreate);
+TEST_M(RdmaAgent, TcRaHdcLiteGetQpAttr);
+TEST_M(RdmaAgent, TcRaHdcLiteQpCreateWithCQ);
+TEST_M(RdmaAgent, TcRaHdcLiteQpDestroyWithoutCQ);
+TEST_M(RdmaAgent, TcRaHdcLiteTypicalCqList);
