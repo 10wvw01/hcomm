@@ -29,7 +29,7 @@ namespace {
 constexpr uint32_t kUboeEightTpPolicyCount = 8U;
 constexpr uint8_t kUboeDefaultDscp = 33U;
 
-// Device：HrtRaSetTpAttrAsync 在 adapter 内拷贝 attr 并 WaitRequestResult。
+// Device：HrtRaSetTpAttrAsync 经 WaitRequestResult 阻塞至完成。
 // Host：RaCtxSetTpAttr 同步写回。
 static HcclResult SetTpAttrOnDevice(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
     struct TpAttr &attr, const char *logTag)
