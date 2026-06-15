@@ -77,10 +77,12 @@ public:
     uint32_t GetMissionId() const;
     void     SetMissionKey(uint32_t missionKey);
     uint32_t GetMissionKey() const;
+#if 0
     void SetXnAddr(uint64_t addr);
     uint64_t GetXnAddr();
     void SetCkeAddr(uint64_t addr);
     uint64_t GetCkeAddr();
+#endif
 
 
     // ccu profiling相关接口
