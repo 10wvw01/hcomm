@@ -50,14 +50,14 @@ HcclResult TopoInfoDetect::SendGroupLeaderPort(std::shared_ptr<HcclSocket> &conn
     return HCCL_E_NOT_SUPPORT;
 }
 
-void TopoInfoDetect::SetupTopoGroupLeader(s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+void TopoInfoDetect::SetupTopoGroupLeader(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx, std::shared_ptr<HcclSocket> listenSocket,
     std::shared_ptr<HcclSocket> grpLeaderToRoot, bool isMasterInfo)
 {
     return;
 }
 
-void TopoInfoDetect::SetupTopoExchangeServer(s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+void TopoInfoDetect::SetupTopoExchangeServer(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx,
     std::shared_ptr<HcclSocket> listenSocket, bool isMasterInfo)
 {
