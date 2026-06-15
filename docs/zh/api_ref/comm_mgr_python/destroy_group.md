@@ -40,10 +40,13 @@ def destroy_group(group)
 
 ## 约束说明
 
-- 必须在集合通信初始化完成之后调用。
-- 调用该接口的rank必须在当前接口入参group定义的范围内，不在此范围内的rank调用该接口会失败。
-- 相同名称的group，[destroy_group](destroy_group.md)和[create_group](create_group.md)配套使用，必须在create_group完成之后调用。
-- 如果用户传入的group恰好是hccl_world_group（默认group），销毁group失败。
+- **参数约束**：
+  - `group`：须为 create_group 创建的有效通信组。
+- **使用约束**：
+  - 必须在集合通信初始化完成之后调用。
+  - 调用该接口的rank必须在当前接口入参group定义的范围内，不在此范围内的rank调用该接口会失败。
+  - 相同名称的group，[destroy_group](destroy_group.md)和[create_group](create_group.md)配套使用，必须在create_group完成之后调用。
+  - 如果用户传入的group恰好是hccl_world_group（默认group），销毁group失败。
 
 ## 调用示例
 
