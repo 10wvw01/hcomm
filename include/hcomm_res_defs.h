@@ -83,11 +83,11 @@ typedef struct {
 
 static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
 {
-    const HcommResult hcommEPointer = (HcommResult)2;
+    const HcommResult nullPointerErr = (HcommResult)2;
 
     for (uint32_t idx = 0; idx < num; ++idx) {
         if (config == NULL) {
-            return hcommEPointer;
+            return nullPointerErr;
         }
         (void)memset_s(config, sizeof(ThreadConfig), 0, sizeof(ThreadConfig));
         config->header.version = HCOMM_THREAD_CONFIG_VERSION;

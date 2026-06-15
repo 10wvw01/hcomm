@@ -87,7 +87,7 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, std::vector<std::share
         std::unique_ptr<ThreadHandle[]> threadHandle;
         EXCEPTION_CATCH(threadHandle = std::make_unique<ThreadHandle[]>(needSupplementThread.size()),
             return HCCL_E_PTR);
-        for (uint32_t i = 0; i < needSupplementThread.size(); ++i) {
+        for (size_t i = 0; i < needSupplementThread.size(); ++i) {
             threadHandle[i] = hostToDeviceThreadHandle_[reinterpret_cast<ThreadHandle>(needSupplementThread[i].get())];
         }
         HCCL_INFO("ThreadMgr::SupplementNotify ThreadKernelLaunchForComm start needSupplementThread size[%zu]",
@@ -116,9 +116,9 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, uint32_t threadNum, Th
     CHK_RET(hrtGetDeviceType(devType));
     u32 aicpuHostNotify = (devType == DevType::DEV_TYPE_950 && (engine == COMM_ENGINE_AICPU)) ? 1 : 0;
 
-    for (uint32_t i = 0; i < threads.size() && i < threadNum; ++i) {
+    for (size_t i = 0; i < threads.size() && i < threadNum; ++i) {
         HCCL_INFO("[ThreadMgr][%s] Hcom[%s] AicpuTsThread[%u] notifyLoadType[%u]  notifyNum[%u]",
-                __func__, commId_.c_str(), i, static_cast<int32_t>(notifyLoadType), config[i].notifyNumPerThread);
+                __func__, commId_.c_str(), static_cast<uint32_t>(i), static_cast<int32_t>(notifyLoadType), config[i].notifyNumPerThread);
         u32 notifyNum = threads[i]->GetNotifyNum() >= aicpuHostNotify ?
             (threads[i]->GetNotifyNum() - aicpuHostNotify) : 0;
         if (config[i].notifyNumPerThread > notifyNum) {
@@ -198,13 +198,17 @@ HcclResult ThreadMgr::SupplementThread(CommEngine engine, uint32_t supplementThr
     CHK_RET(SupplementThread(engine, newThreads, hostHandle));
     threads_.reserve(threads_.size() + newThreads.size());
     auto iter = engineToThreadsMap_.find(std::make_pair(engine, type));
+    if (iter == engineToThreadsMap_.end()) {
+        HCCL_ERROR("[SupplementThread] engine+type pair not found in engineToThreadsMap_");
+        return HCCL_E_INTERNAL;
+    }
     auto &threadVec = iter->second;
     threadVec.reserve(threadVec.size() + newThreads.size());
     threadVec.insert(threadVec.end(), newThreads.begin(), newThreads.end());
     threads_.insert(threads_.end(), newThreads.begin(), newThreads.end());
 
     if (engine == COMM_ENGINE_AICPU) {
-        for (u32 i = 0; i < newThreads.size(); ++i) {
+        for (size_t i = 0; i < newThreads.size(); ++i) {
             ThreadHandle cpuTsHandle = reinterpret_cast<ThreadHandle>(newThreads[i].get());
             newThreads[i]->AddThreadHandleToMap(engine, hostHandle[i]);
             hostToDeviceThreadHandle_[cpuTsHandle] = hostHandle[i];
@@ -344,7 +348,7 @@ HcclResult ThreadMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, T
                     std::make_move_iterator(newThreads.end()));
 
     if (engine == COMM_ENGINE_AICPU) {
-        for (u32 i = 0; i < newThreads.size(); ++i, ++threadsIt) {
+        for (size_t i = 0; i < newThreads.size(); ++i, ++threadsIt) {
             ThreadHandle cpuTsHandle = reinterpret_cast<ThreadHandle>((*threadsIt).get());
             (*threadsIt)->AddThreadHandleToMap(engine, hostHandle[i]);
             hostToDeviceThreadHandle_[cpuTsHandle] = hostHandle[i];

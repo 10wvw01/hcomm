@@ -92,12 +92,8 @@ HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, std::string 
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_t threadNum,
-    ThreadType type, const ThreadConfig *config, ThreadHandle *threads)
+HcclResult ValidateThreadAcquireParams(CommEngine engine, ThreadType type, const ThreadConfig *config)
 {
-    u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
-    CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
-    CHK_PRT_RET(threads == nullptr,  HCCL_ERROR("[%s] threads is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(type == THREAD_TYPE_INVALID,  HCCL_ERROR("[%s] thread type[%d] is invalid",
         __func__, static_cast<int32_t>(type)), HCCL_E_PARA);
     CHK_PRT_RET(type == THREAD_TYPE_CPU,  HCCL_ERROR("[%s] thread type CPU_THREAD[%d] is not supported yet",
@@ -109,6 +105,16 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
     CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_CPU_TS,
         HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use engine with ThreadType instead",
         __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_t threadNum,
+    ThreadType type, const ThreadConfig *config, ThreadHandle *threads)
+{
+    u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
+    CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
+    CHK_PRT_RET(threads == nullptr,  HCCL_ERROR("[%s] threads is null", __func__), HCCL_E_PTR);
+    CHK_RET(ValidateThreadAcquireParams(engine, type, config));
 
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();
@@ -154,7 +160,7 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
 }
 
 
-void ConverEngineToTsType(CommEngine engine, CommEngine &newEngine)
+void ConvertEngineToTsType(CommEngine engine, CommEngine &newEngine)
 {
     newEngine = engine;
     if (engine == COMM_ENGINE_CPU_TS) {
@@ -179,14 +185,16 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
 
     CommEngine newEngine = COMM_ENGINE_RESERVED;
     ThreadType type = THREAD_TYPE_TS;
-    ConverEngineToTsType(engine, newEngine);
+    ConvertEngineToTsType(engine, newEngine);
     std::unique_ptr<ThreadConfig[]> config;
     config = std::make_unique<ThreadConfig[]>(threadNum);
     CHK_PTR_NULL(config);
     CHK_PRT_RET(ThreadConfigInit(config.get(), threadNum) != 0,
         HCCL_ERROR("[%s] ThreadConfigInit failed", __func__), HCCL_E_INTERNAL);
+    CHK_PRT_RET(notifyNumPerThread > UINT16_MAX,
+        HCCL_ERROR("[%s] notifyNumPerThread[%u] exceeds uint16_t max", __func__, notifyNumPerThread), HCCL_E_PARA);
     for (u32 i = 0; i < threadNum; i++) {
-        config[i].notifyNumPerThread = notifyNumPerThread;
+        config[i].notifyNumPerThread = static_cast<uint16_t>(notifyNumPerThread);
     }
     CHK_RET(HcclThreadAcquireWithConfig(comm, newEngine, threadNum, type, config.get(), threads));
 
@@ -201,6 +209,9 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(stream);
     CHK_PTR_NULL(thread);
+    CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_CPU_TS,
+        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use HcclThreadAcquireWithConfig instead",
+        __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
 
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();
