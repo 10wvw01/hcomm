@@ -571,9 +571,9 @@ void Mc2Compont::DisplayRPCMsg()
 {
     void* xnAddr = malloc(comParamBuffer->GetSize());
     void* ckeBaskAddr = malloc(comSyncBuffer->GetSize());
-    hrtMemSyncCopy(xnAddr, comParamBuffer->GetSize(), reinterpret_cast<u8 *>(comParamBuffer->GetAddr()), comParamBuffer->GetSize(), 
+    HrtMemcpy(xnAddr, comParamBuffer->GetSize(), reinterpret_cast<u8 *>(comParamBuffer->GetAddr()), comParamBuffer->GetSize(), 
                HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST);
-    hrtMemSyncCopy(ckeBaskAddr, comSyncBuffer->GetSize(), reinterpret_cast<u8 *>(comSyncBuffer->GetAddr()), comSyncBuffer->GetSize(), 
+    HrtMemcpy(ckeBaskAddr, comSyncBuffer->GetSize(), reinterpret_cast<u8 *>(comSyncBuffer->GetAddr()), comSyncBuffer->GetSize(), 
                HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST);
     uint64_t* xnBaseAddr = reinterpret_cast<uint64_t*>(xnAddr);
     uint64_t* waitCkeBaskAddr = reinterpret_cast<uint64_t*>(ckeBaskAddr);
