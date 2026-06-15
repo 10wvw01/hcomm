@@ -92,6 +92,7 @@ void CcuErrorHandler::GetCcuErrorMsg(int32_t deviceId, uint16_t missionStatus, c
         return;
     }
 
+    
     uint64_t xnAddr=ctx->GetXnAddr();
     uint64_t ckeAddr=ctx->GetCkeAddr();
     HCCL_ERROR("xnAddr:%llx ckeAddr:%llx", xnAddr, ckeAddr);

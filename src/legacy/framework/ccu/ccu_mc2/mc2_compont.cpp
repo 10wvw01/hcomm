@@ -567,7 +567,7 @@ void Mc2Compont::GenerateCcuServer(const std::unordered_set<uint64_t> &algoTempl
     HCCL_INFO("GenerateCcuServer success, execId[%llu]", execId);
 }
 
-void Mc2Compont::DisplayRPCMsg() const
+void Mc2Compont::DisplayRPCMsg()
 {
     uint64_t* xnBaseAddr = reinterpret_cast<uint64_t*>(comParamBuffer->GetAddr());
     uint64_t* waitCkeBaskAddr = reinterpret_cast<uint64_t*>(comSyncBuffer->GetAddr());
