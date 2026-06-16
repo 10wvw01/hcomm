@@ -286,7 +286,7 @@ struct SkArgsStruct {
     uint32_t root;
     int32_t tag;
     uint32_t numBlocks;
-    constexpr uint32_t kBoolAlignment = 4;
+    const uint32_t kBoolAlignment = 4;
     alignas(kBoolAlignment) bool isOpBase;
     uint64_t bufferSize;
     int32_t aivRdmaStep;
