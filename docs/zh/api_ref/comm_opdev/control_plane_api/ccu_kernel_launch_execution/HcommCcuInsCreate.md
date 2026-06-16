@@ -32,7 +32,7 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
 
 ### CcuInstanceType
 
-`CcuInstanceType`枚举定义如下：
+[CcuInstanceType](../../datatype_definition/CcuInstanceType.md)枚举定义如下：
 
 | 枚举值 | 说明 |
 | --- | --- |
@@ -42,7 +42,7 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
 
 ## 返回值
 
-`CcuResult`：接口成功返回`CCU_SUCCESS`，其他值表示失败。
+[CcuResult](../../datatype_definition/CcuResult.md)：接口成功返回`CCU_SUCCESS`，其他值表示失败。
 
 | 返回值 | 说明 |
 | --- | --- |

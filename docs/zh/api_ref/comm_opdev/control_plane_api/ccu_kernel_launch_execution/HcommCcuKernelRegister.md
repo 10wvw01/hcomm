@@ -47,11 +47,11 @@ typedef CcuResult (*CcuKernelFuncNoArg)();           // argNum == 0
 typedef CcuResult (*CcuKernelFuncOneArg)(CcuKernelArg arg);  // argNum == 1
 ```
 
-其中`CcuKernelArg`定义为`typedef void *CcuKernelArg`，即`kernelArgs[0]`透传到Kernel函数体内后，由用户自行转型为实际结构体指针。
+其中[CcuKernelArg](../../datatype_definition/CcuKernelArg.md)定义为`typedef void *CcuKernelArg`，即`kernelArgs[0]`透传到Kernel函数体内后，由用户自行转型为实际结构体指针。
 
 ## 返回值
 
-`CcuResult`：接口成功返回`CCU_SUCCESS`，其他值表示失败。
+[CcuResult](../../datatype_definition/CcuResult.md)：接口成功返回`CCU_SUCCESS`，其他值表示失败。
 
 | 返回值 | 说明 |
 | --- | --- |

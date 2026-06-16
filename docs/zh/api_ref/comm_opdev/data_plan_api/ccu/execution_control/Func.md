@@ -59,7 +59,7 @@ CcuResult CallFunc(Args... args);
 
 ## 返回值（CallFunc）
 
-`CcuResult`：接口成功返回`CCU_SUCCESS`，其他值表示失败。
+[CcuResult](../../../datatype_definition/CcuResult.md)：接口成功返回`CCU_SUCCESS`，其他值表示失败。
 
 | 返回值 | 说明 |
 | --- | --- |
@@ -72,7 +72,7 @@ CcuResult CallFunc(Args... args);
 
 ## 异常（CallFunc）
 
-`CallFunc`调用失败时会抛出异常（携带`CcuResult`错误码），常见情形：
+`CallFunc`调用失败时会抛出异常（携带[CcuResult](../../../datatype_definition/CcuResult.md)错误码），常见情形：
 
 | 情形 | 异常携带的错误码 |
 | --- | --- |

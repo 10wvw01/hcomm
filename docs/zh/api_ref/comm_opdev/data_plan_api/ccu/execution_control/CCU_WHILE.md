@@ -45,7 +45,7 @@ CCU_DO {
 
 ## 返回值
 
-`CCU_WHILE`为预处理器宏，本身不返回`CcuResult`。宏展开后若发生内部错误（如label重复、句柄无效），可能产生`CCU_E_PARA`/`CCU_E_NOT_FOUND`，此时宏不抛异常、也不阻断注册：失败时body会被跳过，但注册仍然成功，错误不通过返回值反馈，调试时需留意。
+`CCU_WHILE`为预处理器宏，本身不返回[CcuResult](../../../datatype_definition/CcuResult.md)。宏展开后若发生内部错误（如label重复、句柄无效），可能产生`CCU_E_PARA`/`CCU_E_NOT_FOUND`，此时宏不抛异常、也不阻断注册：失败时body会被跳过，但注册仍然成功，错误不通过返回值反馈，调试时需留意。
 
 ## 约束说明
 
