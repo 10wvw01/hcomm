@@ -30,3 +30,9 @@ src/common/launch_aicpu/launch_aicpu.cc
 src/legacy/ascend950/framework/topo/new_topo_builder/rank_graph/rank_graph.cc
 src/legacy/ascend950/framework/communicator/communicator_impl.cc
 src/legacy/ascend950/framework/communicator/hostdpu/flush_handle.cc
+src/legacy/ascend910/algorithm/impl/hccl_alg.cc
+src/legacy/ascend910/algorithm/impl/hccl_alg_device.cc
+src/legacy/ascend910/algorithm/impl/operator/all_reduce_operator.cc
+src/legacy/ascend910/framework/communicator/hccl_comm.cc
+src/legacy/ascend910/framework/communicator/impl/hccl_communicator_device.cc
+src/legacy/ascend910/framework/hcom/hcom.cc
