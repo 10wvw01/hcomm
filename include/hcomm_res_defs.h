@@ -61,11 +61,10 @@ typedef uint64_t ThreadHandle;
 typedef enum {
     THREAD_TYPE_INVALID = -1,
     THREAD_TYPE_TS = 0,
-    THREAD_TYPE_CPU = 1,
 } ThreadType;
 
-static const uint32_t HCOMM_THREAD_CONFIG_MAGIC_WORD = 0x0fcf0f1fU;
-static const uint32_t HCOMM_THREAD_CONFIG_VERSION = 1U;
+static const uint32_t HCOMM_THREAD_CONFIG_MAGIC_WORD = 0x0f0f0f2f;
+static const uint32_t HCOMM_THREAD_CONFIG_VERSION = 1;
 
 typedef struct {
     uint32_t version;
@@ -77,7 +76,6 @@ typedef struct {
 typedef struct {
     CommAbiHeader header;
     uint16_t notifyNumPerThread;
-    uint16_t specifiedNotifyTypeNum;
     union {
         uint8_t reserved[32];
     };
@@ -98,7 +96,6 @@ static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
         config->header.size = sizeof(ThreadConfig);
         config->header.reserved = 0;
         config->notifyNumPerThread = 0;
-        config->specifiedNotifyTypeNum = 0;
         ++config;
     }
 
