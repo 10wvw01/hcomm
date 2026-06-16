@@ -39,6 +39,7 @@ STATIC int HccpExecCmd(const char *cmd)
 
 STATIC int HccpAddToCgroup(int logicId)
 {
+    const char *addCtrlCpuFile = "/var/add_to_cgroup_ctrlcpu.sh"
     char cmd[HCCP_CMD_MAX_LEN] = {0};
     enum ProductType productType;
     int ret;
@@ -57,15 +58,15 @@ STATIC int HccpAddToCgroup(int logicId)
         CHK_PRT_RETURN(ret != 0, hccp_err("HccpExecCmd add usermemory cgroup failed, ret:%d", ret), ret);
     }
 
-    // add ctrlcpu cgroup
-    // if (productType == PRODUCT_TYPE_910_93) {
-    hccp_run_info("add_to_cgroup_ctrlcpu.sh %d", getpid());
-        ret = snprintf_s(cmd, HCCP_CMD_MAX_LEN, HCCP_CMD_MAX_LEN - 1,
-            "cd /var/ && sudo ./add_to_cgroup_ctrlcpu.sh %d", getpid());
+    // add ctrlcpu cgroup explicitly in VF scenario: check file due to compatibility issue
+    // if (productType == PRODUCT_TYPE_910_93 && access(addCtrlCpuFile, E_OK) == 0) {
+    if (access(addCtrlCpuFile, E_OK) == 0) {
+        hccp_run_info("add_to_cgroup_ctrlcpu.sh %d", getpid());
+        ret = snprintf_s(cmd, HCCP_CMD_MAX_LEN, HCCP_CMD_MAX_LEN - 1, "sudo %s %d", addCtrlCpuFile, getpid());
         CHK_PRT_RETURN(ret <= 0, hccp_err("snprintf_s for cmd failed, ret:%d", ret), -EINVAL);
         ret = HccpExecCmd(cmd);
         CHK_PRT_RETURN(ret != 0, hccp_err("HccpExecCmd add ctrlcpu cgroup failed, ret:%d", ret), ret);
-    // }
+    }
 
     return 0;
 }
