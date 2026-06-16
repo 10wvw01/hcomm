@@ -34,7 +34,25 @@ namespace hcomm {
 struct DbSqeLocation {
     uint32_t sqeArrayIdx = 0; // sqeArrays_中第几个SQE数组
     uint32_t dbSqeIdx = 0; // sqeArrays_[sqeArrayIdx]数组中第几个SQE是DbSqe
+
+    bool operator==(const DbSqeLocation& other) const
+    {
+        return sqeArrayIdx == other.sqeArrayIdx && dbSqeIdx == other.dbSqeIdx;
+    }
 };
+
+} // namespace hcomm
+
+namespace std {
+    template<>
+    struct hash<hcomm::DbSqeLocation> {
+        inline size_t operator()(const hcomm::DbSqeLocation& loc) const noexcept {
+            return (static_cast<size_t>(loc.sqeArrayIdx) << 32) | loc.dbSqeIdx;
+        }
+    };
+} // namespace std
+
+namespace hcomm {
 
 enum class TaskArrayType : uint8_t {
     kTaskArrayTypeInvalid = 0,
@@ -169,14 +187,5 @@ private:
 };
 
 } // namespace hcomm
-
-namespace std {
-    template<>
-    struct hash<hcomm::DbSqeLocation> {
-        inline size_t operator()(const hcomm::DbSqeLocation& loc) const {
-            return (loc.sqeArrayIdx << 32) | loc.dbSqeIdx;
-        }
-    };
-} // namespace std
 
 #endif // HCOMM_AICPU_TASK_CACHE_ENTRY_H
