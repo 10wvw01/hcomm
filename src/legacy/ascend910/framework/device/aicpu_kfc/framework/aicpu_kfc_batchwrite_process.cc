@@ -28,7 +28,11 @@ public:
     CommonHcclMsgRingBuffer(uint8_t capacity) : capacity_(capacity)
     {
         if (capacity > 0) {
-            buffer_ = new CommonHcclMsg[capacity_];
+            buffer_ = new (std::nothrow) CommonHcclMsg[capacity_];
+            if (buffer_ == nullptr) {
+                HCCL_ERROR("[CommonHcclMsgRingBuffer] new buffer failed, capacity[%u]", capacity_);
+                capacity_ = 0;
+            }
         }
     }
 
