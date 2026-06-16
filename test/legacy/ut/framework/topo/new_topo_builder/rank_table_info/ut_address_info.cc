@@ -71,6 +71,51 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
         
 }
 
+TEST_F(AddressInfoParserTest, Ut_Deserialize_When_BackupAddr_Expect_Success) {
+    std::string addressInfoString = R"(
+            {
+                "addr_type": "IPV4",
+                "addr": "192.168.100.100",
+                "backup_addr": ["192.168.100.101", "192.168.100.101", "192.168.100.100"],
+                "ports": [ "1/1", "1/2" ],
+                "plane_id": "planeB"
+            }
+    )";
+    JsonParser addressInfoParser;
+    AddressInfo addressInfo;
+    addressInfoParser.ParseString(addressInfoString, addressInfo);
+
+    EXPECT_EQ(addressInfo.backupAddrs.size(), 3U);
+    EXPECT_EQ(addressInfo.backupAddrs[0], IpAddress("192.168.100.101", AF_INET));
+    EXPECT_EQ(addressInfo.backupAddrs[1], IpAddress("192.168.100.101", AF_INET));
+    EXPECT_EQ(addressInfo.backupAddrs[2], IpAddress("192.168.100.100", AF_INET));
+
+    BinaryStream binStream;
+    addressInfo.GetBinStream(binStream);
+    AddressInfo addressInfoFromStream(binStream);
+    EXPECT_EQ(addressInfoFromStream.addr, addressInfo.addr);
+    EXPECT_EQ(addressInfoFromStream.backupAddrs.size(), addressInfo.backupAddrs.size());
+    EXPECT_EQ(addressInfoFromStream.backupAddrs[0], addressInfo.backupAddrs[0]);
+    EXPECT_EQ(addressInfoFromStream.backupAddrs[1], addressInfo.backupAddrs[1]);
+    EXPECT_EQ(addressInfoFromStream.backupAddrs[2], addressInfo.backupAddrs[2]);
+}
+
+TEST_F(AddressInfoParserTest, Ut_Deserialize_When_BackupAddrInvalidType_Expect_Exception) {
+    std::string addressInfoString = R"(
+            {
+                "addr_type": "IPV4",
+                "addr": "192.168.100.100",
+                "backup_addr": "192.168.100.101",
+                "ports": [ "1/1" ],
+                "plane_id": "planeB"
+            }
+    )";
+    JsonParser addressInfoParser;
+    AddressInfo addressInfo;
+
+    EXPECT_THROW(addressInfoParser.ParseString(addressInfoString, addressInfo), InvalidParamsException);
+}
+
 TEST_F(AddressInfoParserTest, Ut_Deserialize_When_EID_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));

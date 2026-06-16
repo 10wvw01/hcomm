@@ -20,6 +20,7 @@
 #include "socket_exception.h"
 #include "socket_agent.h"
 #include "root_handle_v2.h"
+#include "ip_address.h"
 
 namespace Hccl {
 
@@ -53,6 +54,8 @@ private:
     void ParseRankTable(vector<char> &rankInfoMsg);
     void GetLocalRankTableJson(const nlohmann::json &parseJson, nlohmann::json &localRankTableJson);
     void GetLocalDevInfoJson(const nlohmann::json &parseJson, nlohmann::json &localDevInfoJson);
+    void SelectLocalHostBackupAddr(nlohmann::json &localDevInfoJson);
+    HcclResult ProbeHostRoceAddr(const IpAddress &hostAddr) const;
     void ConstructSingleRank(RankTableInfo &localRankTable);
     HcclResult GetLocalTlsStatus(TlsStatus &tlsStatus) const;
     HcclResult VerifyTlsConsistency() const;

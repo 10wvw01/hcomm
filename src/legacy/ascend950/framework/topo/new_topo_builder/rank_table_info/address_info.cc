@@ -14,6 +14,7 @@
 #include <vector>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include "json_parser.h"
 #include "invalid_params_exception.h"
 #include "types.h"
@@ -58,6 +59,7 @@ void AddressInfo::Deserialize(const nlohmann::json &addressInfoJson)
     } else if (addrTypeStr == "EID"){
         EidToAddr(address);
     }
+    DeserializeBackupAddrs(addressInfoJson);
 
     planeId=addressInfoJson.value<std::string>("plane_id", "0");
     if (planeId.length() > MAX_VALUE_PLANEID) {
@@ -75,6 +77,65 @@ void AddressInfo::Deserialize(const nlohmann::json &addressInfoJson)
     }
     if (ports.size() < MIN_VALUE_PORT || ports.size() > MAX_VALUE_PORT) {
         THROW<InvalidParamsException>(StringFormat("ports [%u] length is out of range [%u] to [%u]", ports.size(), MIN_VALUE_PORT, MAX_VALUE_PORT));
+    }
+}
+
+IpAddress AddressInfo::ParseAddrByType(const std::string &address) const
+{
+    if (addrType == AddrType::IPV4) {
+        if (!IpAddress::IsIPv4(address)) {
+            THROW<InvalidParamsException>(StringFormat("[AddressInfo::%s] failed with backup_addr is error.",
+                __func__));
+        }
+        return IpAddress(address, AF_INET);
+    }
+    if (addrType == AddrType::IPV6) {
+        if (!IpAddress::IsIPv6(address)) {
+            THROW<InvalidParamsException>(StringFormat("[AddressInfo::%s] failed with backup_addr is error.",
+                __func__));
+        }
+        return IpAddress(address, AF_INET6);
+    }
+    THROW<InvalidParamsException>(
+        StringFormat("[AddressInfo::%s] backup_addr does not support addrType[%s].",
+            __func__, addrType.Describe().c_str()));
+}
+
+void AddressInfo::DeserializeBackupAddrs(const nlohmann::json &addressInfoJson)
+{
+    // ranktable不会配置back_addr
+    if (!addressInfoJson.contains("backup_addr")) {
+        return;
+    }
+
+    const auto &backupAddrJson = addressInfoJson.at("backup_addr");
+    if (!backupAddrJson.is_array()) {
+        THROW<InvalidParamsException>(
+            StringFormat("[AddressInfo::%s] backup_addr should be an array.", __func__));
+    }
+
+    std::unordered_set<std::string> parsedAddrs;
+    parsedAddrs.insert(addr.Describe());
+    for (const auto &backupAddr : backupAddrJson) {
+        if (!backupAddr.is_string()) {
+            THROW<InvalidParamsException>(
+                StringFormat("[AddressInfo::%s] backup_addr element should be string.", __func__));
+        }
+        std::string backupAddrStr = backupAddr.get<std::string>();
+        if (backupAddrStr.length() < MIN_VALUE_ADDR_LENGRH || backupAddrStr.length() > MAX_VALUE_ADDR_LENGRH) {
+            THROW<InvalidParamsException>(
+                StringFormat("backup_addr [%s] length is out of range [%u] to [%u]",
+                    backupAddrStr.c_str(), MIN_VALUE_ADDR_LENGRH, MAX_VALUE_ADDR_LENGRH));
+        }
+        IpAddress backupIp = ParseAddrByType(backupAddrStr);
+        std::string backupIpStr = backupIp.Describe();
+        if (parsedAddrs.count(backupIpStr) > 0) {
+            HCCL_WARNING("[AddressInfo::%s] ignore duplicate backup_addr[%s].",
+                __func__, backupIpStr.c_str());
+            continue;
+        }
+        parsedAddrs.insert(backupIpStr);
+        backupAddrs.emplace_back(backupIp);
     }
 }
 
@@ -121,14 +182,21 @@ void AddressInfo::IPV6ToAddr(std::string address)
 
 std::string AddressInfo::Describe() const
 {
-    return StringFormat("AddressInfo[addrType=%s, addr=%s, planeId=%s, portsize=%u socketPort_=%u]",
-                        addrType.Describe().c_str(), addr.Describe().c_str(), planeId.c_str(), ports.size(), socketPort_);
+    return StringFormat("AddressInfo[addrType=%s, addr=%s, backupAddrSize=%u, planeId=%s, portsize=%u socketPort_=%u]",
+                        addrType.Describe().c_str(), addr.Describe().c_str(), static_cast<u32>(backupAddrs.size()),
+                        planeId.c_str(), static_cast<u32>(ports.size()), socketPort_);
 }
 
 AddressInfo::AddressInfo(BinaryStream &binStream)
 {
     IpAddress address(binStream);
     addr=address;
+    size_t backupAddrSize{0};
+    binStream >> backupAddrSize;
+    for (u32 i = 0; i < backupAddrSize; i++) {
+        IpAddress backupAddr(binStream);
+        backupAddrs.emplace_back(backupAddr);
+    }
     u32 addrTypeInt{0};
     binStream >> addrTypeInt;
     addrType = static_cast<AddrType::Value>(addrTypeInt);
@@ -150,6 +218,10 @@ void AddressInfo::GetBinStream(BinaryStream &binStream) const
         THROW<InvalidParamsException>(msg);
     }
     addr.GetBinStream(binStream);
+    binStream << backupAddrs.size();
+    for (auto &backupAddr : backupAddrs) {
+        backupAddr.GetBinStream(binStream);
+    }
     binStream << static_cast<u32>(addrType);
     binStream << ports.size();
     for (auto &it : ports) {
