@@ -39,7 +39,7 @@ STATIC int HccpExecCmd(const char *cmd)
 
 STATIC int HccpAddToCgroup(int logicId)
 {
-    const char *addCtrlCpuFile = "/var/add_to_cgroup_ctrlcpu.sh"
+    const char *addCtrlCpuFile = "/var/add_to_cgroup_ctrlcpu.sh";
     char cmd[HCCP_CMD_MAX_LEN] = {0};
     enum ProductType productType;
     int ret;
