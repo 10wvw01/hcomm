@@ -67,10 +67,13 @@ typedef enum {
 static const uint32_t HCOMM_THREAD_CONFIG_MAGIC_WORD = 0x0fcf0f1fU;
 static const uint32_t HCOMM_THREAD_CONFIG_VERSION = 1U;
 
-/**
- * @brief 线程配置结构体
- * @note 结构体末尾扩展需要自增版本号，并补充兼容处理逻辑。
- */
+typedef struct {
+    uint32_t version;
+    uint32_t magicWord;
+    uint32_t size;
+    uint32_t reserved;
+} CommAbiHeader;
+
 typedef struct {
     CommAbiHeader header;
     uint16_t notifyNumPerThread;
@@ -216,16 +219,6 @@ typedef struct {
     void *addr;       ///< 内存地址
     uint64_t size;    ///< 内存区域字节数
 } CommMem;
-
-/**
- * @brief 兼容Abi字段结构体
- */
-typedef struct {
-    uint32_t version;
-    uint32_t magicWord;
-    uint32_t size;
-    uint32_t reserved;
-} CommAbiHeader;
 
 /**
  * @brief 套接字角色

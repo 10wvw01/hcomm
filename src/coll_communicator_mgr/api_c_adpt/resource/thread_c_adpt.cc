@@ -103,7 +103,7 @@ HcclResult ValidateThreadAcquireParams(CommEngine engine, ThreadType type, const
         HCCL_ERROR("[%s] config magicWord[0x%x] mismatch, expected[0x%x], call ThreadConfigInit first",
         __func__, config->header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), HCCL_E_PARA);
     CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_CPU_TS,
-        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use engine with ThreadType instead",
+        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use CPU/AICPU engine with THREAD_TYPE_TS instead",
         __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
     return HCCL_SUCCESS;
 }
@@ -115,6 +115,9 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
     CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(threads == nullptr,  HCCL_ERROR("[%s] threads is null", __func__), HCCL_E_PTR);
     CHK_RET(ValidateThreadAcquireParams(engine, type, config));
+    CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AIV || engine == CommEngine::COMM_ENGINE_CCU,
+        HCCL_ERROR("[%s] commEngine[%d] AIV/CCU not supported, supported engines: CPU/AICPU",
+        __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
 
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();
@@ -196,7 +199,39 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
     for (u32 i = 0; i < threadNum; i++) {
         config[i].notifyNumPerThread = static_cast<uint16_t>(notifyNumPerThread);
     }
-    CHK_RET(HcclThreadAcquireWithConfig(comm, newEngine, threadNum, type, config.get(), threads));
+
+    auto* hcclCommLegacy = static_cast<hccl::hcclComm*>(comm);
+    std::string commIdLegacy = hcclCommLegacy->GetIdentifier();
+    HcclResult ret = HCCL_SUCCESS;
+    std::vector<uint32_t> threadId;
+    if (hcclCommLegacy->IsCommunicatorV2()) {
+        hccl::CollComm* collComm = hcclCommLegacy->GetCollComm();
+        CHK_PTR_NULL(collComm);
+        CommEngineResMgr* engineResMgr = collComm->GetCommEngineResMgr();
+        CHK_PTR_NULL(engineResMgr);
+        ret = engineResMgr->HcclThreadAcquireV2(newEngine, threadNum, type, config.get(), threads, threadId);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s] failed to create threads for engine[%d],threadsNum[%u]",
+            __func__, newEngine, threadNum);
+            return ret;
+        }
+        u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
+        CHK_RET(HcclThreadAcquireWithConfigDfx(collComm, commIdLegacy, newEngine, beginTime, threadNum, threads, threadId));
+    } else {
+        auto& engineResMgr = hcclCommLegacy->GetIndependentOp().GetCommEngineResMgr();
+        ret = engineResMgr.HcclThreadAcquire(newEngine, threadNum, type, config.get(), threads, threadId);
+        if (newEngine == CommEngine::COMM_ENGINE_AICPU) {
+            if (threadNum != threadId.size()) {
+                HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%u]", __func__, threadNum, threadId.size());
+                return HCCL_E_PARA;
+            }
+            CHK_RET(HcclStreamProfilingReport(comm, threadNum, threadId.data()));
+        }
+    }
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] Failed to create threads for engine[%d], threadNum[%u]", __func__, newEngine, threadNum);
+        return ret;
+    }
 
     HCCL_INFO("[%s] Allocated %u threads for engine[%d], notifyPerThread[%u]", __func__,
               threadNum, engine, notifyNumPerThread);
@@ -210,7 +245,7 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
     CHK_PTR_NULL(stream);
     CHK_PTR_NULL(thread);
     CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_CPU_TS,
-        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use HcclThreadAcquireWithConfig instead",
+        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use CPU/AICPU engine with THREAD_TYPE_TS instead",
         __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
 
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
