@@ -72,6 +72,10 @@ private:
     std::shared_ptr<DevBuffer>   combinOpParamBuffer{nullptr};
     std::shared_ptr<DevBuffer>   comParamBuffer{nullptr};
     std::shared_ptr<DevBuffer>   comSyncBuffer{nullptr};
+    std::shared_ptr<DevBuffer>   comParamBuffer6{nullptr};
+    std::shared_ptr<DevBuffer>   comSyncBuffer6{nullptr};
+    std::shared_ptr<DevBuffer>   comParamBuffer10{nullptr};
+    std::shared_ptr<DevBuffer>   comSyncBuffer10{nullptr};
     CcuResPack                   ccuResPack;
     InsExeQue::ExtInsExeEntityId curExecId{0};
     uint64_t                     tokenInfo{0};
