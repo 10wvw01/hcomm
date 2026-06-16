@@ -295,6 +295,95 @@ typedef aclrtStream ThreadResTypeStream;
  */
 extern HcclResult HcclThreadResGetInfo(HcclComm comm, ThreadHandle thread, ThreadResType resType, uint32_t infoLen, void **info);
 
+// devComm相关结构体
+struct HcclDevCommReq {
+    CommAbiHeader abiHeader;
+    HcclDevResReq_t *resReqList; // 链表
+    uint32_t wordBarrierCount;
+    uint32_t railBarrierCount;
+    uint32_t customBarrierCount;
+    uint32_t signalCount; // 多少个uint64
+    uint32_t counterCount; // 多少个uint64
+    HcclConnectType connType;
+};
+
+typedef uint32_t HcclAinSignal_t; //当前通信域内的signal id
+
+typedef uint32_t HcclAinCounter_t; //当前通信域内的counter id
+
+typedef struct {
+    HcclDevResReq_t *next;
+    size_t bufferSize;
+    size_t bufferAlign;
+    uint32_t *outBufferHandle; // nullptr表示不申请buffer
+    uint32_t signalCount;
+    uint32_t counterCount;
+    HcclAinSignal_t *outSignalStart;
+    HcclAinCounter_t *outCounterStart;
+} HcclDevResReq_t;
+
+using HcclConnectType = uint32_t;
+
+struct HcclDevComm {
+    CommAbiHeader abiHeader;
+    uint32_t rankSize; // 当前通信域内的rank数量
+    uint32_t rankId; // 当前rank的全局rankId
+    void *AicpuRes; // aicpu + urma场景填写，不涉及填写为nullptr
+    void *AivRes; // aiv + urma场景填写，不涉及填写为nullptr
+    void *HostDpuRes; // host dpu场景填写，不涉及填写为nullptr
+    void *CcuRes; // ccu场景填写，不涉及填写为nullptr
+    uint8_t reserved[256];
+};
+
+struct HcclAinBarrierHandle {
+    HcclAinSignal_t signal0;
+    uint32_t reserved;
+};
+
+struct AicpuRes {
+    CommAbiHeader abiHeader;
+    std::vector<std::vector<ChannelInfo>> channels;
+    uint8_t reserved[256];
+};
+
+struct AivRes {
+    CommAbiHeader abiHeader;
+    ChannelEntity **entity; // 第一个下标是rankId，第二个下标是每个rank有几个channel
+    uint32_t *entityNumPerRank; // 指示每个rank对应的ChannelEntity数量
+    uint32_t ainSignalCount; // 控制面申请的signal资源数量
+    uint32_t ainCounterCount; // 控制面申请的counter资源数量
+    uint64_t *ainSignalShadows; // 开辟一段device侧的sizeof(uint64_t * rankSize)大的内存，地址指针赋给该Shadows
+    HcclAinBarrierHandle ainWorldBarrier;
+    HcclAinBarrierHandle ainRailBarrier;
+    HcclAinBarrierHandle ainCustomBarrier;
+    uint64_t *symMemPool; // 存barrier内存的地址
+    uint8_t reserved[256];
+};
+
+struct HostDpuRes {
+    CommAbiHeader abiHeader;
+    void *npu2DpuShmemPtr = nullptr;
+    void *dpu2NpuShmemPtr = nullptr;
+    uint8_t reserved[256];
+};
+
+struct CcuRes {
+    CommAbiHeader abiHeader;
+    std::vector<uint32_t> ccuKernelNum;
+    std::vector<CcuKernelHandle> ccuKernels;
+    uint32_t topoInfoSeqSize = 0;
+    uint8_t reserved[256];
+};
+
+// 对外结构体
+struct HcclTeam {
+    uint32_t nRanks; // team内的rank数量
+    uint32_t rank; // 当前rank在team内的编号
+    uint32_t stride; // 步长，0表示无固定步长
+    void *ranks; // 可变长rank数组，存储通信域内的rankId，算子自己处理生命周期
+};
+
+
 #ifdef __cplusplus
 }
 #endif  // __cplusplus
