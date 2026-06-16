@@ -18,7 +18,6 @@
 #include "../../hccp/inc/network/hccp.h"
 #include "hccl_common.h"
 #include "workflow_pub.h"
-#include "../../hccp/inc/network/hccp_tlv.h"
 #include "adapter_hccp_common.h"
 
 constexpr u64 SOCKET_SEND_MAX_SIZE = 0x7FFFFFFFFFFFFFFF;

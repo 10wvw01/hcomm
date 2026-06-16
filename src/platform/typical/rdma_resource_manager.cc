@@ -218,8 +218,10 @@ HcclResult RdmaResourceManager::InitResvMemInfo() {
         u32 pageSize = std::stoi(tokens[HCCN_RESV_MEM_PAGESIZE_OFFSET]);
         u32 poolId = std::stoi(tokens[HCCN_RESV_MEM_POOLID_OFFSET]);
         int supportLite;
+        const int SUPPORT_LITE_ENABLED = 1;
+        const int SUPPORT_LITE_SPECIAL = 2;
         if (HCCL_SUCCESS == HrtGetRdmaLiteStatus(rdmaHandle_, &supportLite)) {
-            if (((2 == supportLite) && (HCCN_RESV_MEM_PAGESIZE_64K == pageSize)) || (1 == supportLite)) {
+            if (((SUPPORT_LITE_SPECIAL == supportLite) && (HCCN_RESV_MEM_PAGESIZE_64K == pageSize)) || (SUPPORT_LITE_ENABLED == supportLite)) {
                 resvMemInfo_.insert({type, poolId});
             }
         }
