@@ -422,37 +422,43 @@ HcclResult ClusterMonitor::OnConnectionEstablished(
     return HCCL_SUCCESS;
 }
 
+HcclResult ClusterMonitor::SendFrameFromBuffer(ClusterUIDType &dst, ClusterMonitorFrame &cmFrame)
+{
+    if (cmFrame.status != ClusterMonitorStatus::CLUSTER_MONITOR_OK
+        && uid2SocketRefMap_[dst].sendBuffer.size() < hccl::MAX_SENDBUFF_SIZE) {
+        uid2SocketRefMap_[dst].sendBuffer.push(cmFrame);
+    }
+    while (uid2SocketRefMap_[dst].sendBuffer.size() > 0) {
+        ClusterMonitorFrame hbf = uid2SocketRefMap_[dst].sendBuffer.front();
+        u64 sendDis = sizeof(ClusterMonitorFrame) - uid2SocketRefMap_[dst].restSize;
+        u64 compSize = 0;
+        HcclResult ret = SocketSendNb(uid2SocketRefMap_[dst].socketHandler,
+            (reinterpret_cast<char *>(&hbf) + sendDis), uid2SocketRefMap_[dst].restSize,
+            (reinterpret_cast<uint64_t *>(&compSize)));
+        if (ret != HCCL_SUCCESS) {
+            HCCL_WARNING("[CreateTransportHandle] SocketSendNb failed, ret[%d]", ret);
+            return ret;
+        }
+        if (uid2SocketRefMap_[dst].restSize == compSize) {
+            uid2SocketRefMap_[dst].sendBuffer.pop();
+            uid2SocketRefMap_[dst].restSize = sizeof(ClusterMonitorFrame);
+            HCCL_DEBUG("[Heartbeat][SendFrame] Send Success, from [%s] to [%s] about [%s] by [%s] status[%d]",
+                GetUID(myRankUID_).c_str(), GetUID(dst).c_str(), GetUID(cmFrame.crimer).c_str(),
+                GetUID(cmFrame.informer).c_str(), cmFrame.status);
+        } else {
+            uid2SocketRefMap_[dst].restSize = uid2SocketRefMap_[dst].restSize - compSize;
+            break;
+        }
+    }
+    return HCCL_SUCCESS;
+}
+
 HcclResult ClusterMonitor::SendFrame(
     ClusterUIDType &dst, ClusterUIDType &crimer, ClusterUIDType &informer, ClusterMonitorStatus status)
 {
     ClusterMonitorFrame cmFrame(myRankUID_, dst, crimer, informer, status);
     if (uid2SocketRefMap_[dst].sendBuffer.size() > 0) {
-        if (status != ClusterMonitorStatus::CLUSTER_MONITOR_OK
-            && uid2SocketRefMap_[dst].sendBuffer.size() < hccl::MAX_SENDBUFF_SIZE) {
-            uid2SocketRefMap_[dst].sendBuffer.push(cmFrame);
-        }
-        while (uid2SocketRefMap_[dst].sendBuffer.size() > 0) {
-            ClusterMonitorFrame hbf = uid2SocketRefMap_[dst].sendBuffer.front();
-            u64 sendDis = sizeof(ClusterMonitorFrame) - uid2SocketRefMap_[dst].restSize;
-            u64 compSize = 0;
-            HcclResult ret = SocketSendNb(uid2SocketRefMap_[dst].socketHandler,
-                (reinterpret_cast<char *>(&hbf) + sendDis), uid2SocketRefMap_[dst].restSize,
-                (reinterpret_cast<uint64_t *>(&compSize)));
-            if (ret != HCCL_SUCCESS) {
-                HCCL_WARNING("[CreateTransportHandle] SocketSendNb failed, ret[%d]", ret);
-                return ret;
-            }
-            if (uid2SocketRefMap_[dst].restSize == compSize) {
-                uid2SocketRefMap_[dst].sendBuffer.pop();
-                uid2SocketRefMap_[dst].restSize = sizeof(ClusterMonitorFrame);
-                HCCL_DEBUG("[Heartbeat][SendFrame] Send Success, from [%s] to [%s] about [%s] by [%s] status[%d]",
-                    GetUID(myRankUID_).c_str(), GetUID(dst).c_str(), GetUID(crimer).c_str(), GetUID(informer).c_str(),
-                    status);
-            } else {
-                uid2SocketRefMap_[dst].restSize = uid2SocketRefMap_[dst].restSize - compSize;
-                break;
-            }
-        }
+        CHK_RET(SendFrameFromBuffer(dst, cmFrame));
     } else {
         u64 compSize = 0;
         u64 expectSize = sizeof(ClusterMonitorFrame);
@@ -476,6 +482,8 @@ HcclResult ClusterMonitor::SendFrame(
     }
     return HCCL_SUCCESS;
 }
+
+// ... rest of code ...
 
 HcclResult ClusterMonitor::RecvFrame(ClusterUIDType rem)
 {
