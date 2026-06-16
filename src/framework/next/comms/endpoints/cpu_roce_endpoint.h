@@ -32,6 +32,8 @@ public:
 
     HcclResult ServerSocketListen(const uint32_t port) override;
     HcclResult ServerSocketStopListen(const uint32_t port) override;
+    HcclResult ServerSocketStopListenV2(const uint32_t port);
+    inline HcclResult CpuRoceEndpoint::ServerSocketStopListenImpl(const uint32_t port);
     HcclResult ServerSocketGetListenPort(uint32_t *port) override;
 
     HcclResult RegisterMemory(HcommMem mem, const char *memTag, void **memHandle) override;
