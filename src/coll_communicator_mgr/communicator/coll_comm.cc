@@ -62,6 +62,10 @@ CollComm::~CollComm()
     }
     aicpuStreamIds_.clear();
     (void)DestroyAicpuComm();
+    if (devCommHost_ != nullptr) {
+        free(devCommHost_);
+        devCommHost_ = nullptr;
+    }
 }
 
 HcclResult CollComm::ValidateConfig(const HcclCommConfig *config)
@@ -194,6 +198,8 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
     CHK_RET(InitTaskExceptionHandler());
 
     CHK_RET(InitKfcAndRegisterCollComm());
+
+    CHK_RET(CreateDevCommHost());
 
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
@@ -546,6 +552,23 @@ HcclResult CollComm::GetRankIpPortMap()
     // rankIpPortMap_ 在单卡多进程场景下，用于保证端口不冲突
     // 该映射表记录了：Rank ID -> (IP地址 -> 已占用的端口号)
     return HCCL_SUCCESS;
+}
+
+HcclResult CollComm::CreateDevCommHost() // DevComm的生命周期与CollComm相同
+{
+    if (devCommHost_ != nullptr) {
+        return HCCL_SUCCESS;
+    }
+    devCommHost_ = static_cast<HcclDevComm *>(malloc(sizeof(HcclDevComm)));
+    CHK_PTR_NULL(devCommHost_);
+    HcclDevComm devCommHost;
+    CHK_SAFETY_FUNC_RET(memcpy_s(devCommHost_, sizeof(HcclDevComm), &devCommHost, sizeof(HcclDevComm)));
+    return HCCL_SUCCESS;
+}
+
+HcclDevComm *CollComm::GetDevCommHost()
+{
+    return devCommHost_;
 }
 
 }  // namespace hccl
