@@ -204,8 +204,6 @@ void Mc2Compont::AllocV2()
         combinOpParam.algorithmType[i] = 0;
     }
     if (ccuResourceAlloced) {
-        HrtMemset(reinterpret_cast<void*>(comParamBuffer->GetAddr()), comParamBuffer->GetSize(), comParamBuffer->GetSize());
-        HrtMemset(reinterpret_cast<void*>(comSyncBuffer->GetAddr()), comSyncBuffer->GetSize(), comSyncBuffer->GetSize());
         return;
     }
 
@@ -215,7 +213,14 @@ void Mc2Compont::AllocV2()
     workspaceBuffer                    = std::make_shared<DevBuffer>(MC2_WORKSPACE_SIZE);
     comParamBuffer                     = std::make_shared<DevBuffer>(comParamBufSize);
     comSyncBuffer                      = std::make_shared<DevBuffer>(comSyncBufSize);
-
+    comParamBuffer6                     = std::make_shared<DevBuffer>(comParamBufSize);
+    comSyncBuffer6                      = std::make_shared<DevBuffer>(comSyncBufSize);
+    comParamBuffer10                     = std::make_shared<DevBuffer>(comParamBufSize);
+    comSyncBuffer10                      = std::make_shared<DevBuffer>(comSyncBufSize);
+    HCCL_RUN_INFO("param:%p sync:%p, param6:%p sync6:%p, param10:%p sync10:%p", 
+        comParamBuffer->GetAddr(), comSyncBuffer->GetAddr(),
+        comParamBuffer6->GetAddr(), comSyncBuffer6->GetAddr(),
+        comParamBuffer10->GetAddr(), comSyncBuffer10->GetAddr());
     combinOpParam.workSpace     = static_cast<uint64_t>(workspaceBuffer->GetAddr());
     combinOpParam.workSpaceSize = MC2_WORKSPACE_SIZE;
     combinOpParam.rankId        = comm->GetMyRank();
@@ -358,6 +363,13 @@ void Mc2Compont::GenerateAlgoTemplatesV2(const Mc2InitTilingInner *mc2TilingPtr,
     for (uint32_t index = 0; index < mc2TilingPtr->mc2HcommCnt; index++) {
         const auto offset = mc2TilingPtr->offset[index];
         const auto &commConfig = *(reinterpret_cast<const Mc2CcTilingInner *>(reinterpret_cast<const uint8_t *>(mc2TilingPtr) + offset));
+        if (commConfig.opType == 6) {
+    combinOpParam.xnAddr        = static_cast<uint64_t>(comParamBuffer6->GetAddr());
+    combinOpParam.ckeAddr       = static_cast<uint64_t>(comSyncBuffer6->GetAddr());
+        } else if (commConfig.opType == 10) {
+    combinOpParam.xnAddr        = static_cast<uint64_t>(comParamBuffer10->GetAddr());
+    combinOpParam.ckeAddr       = static_cast<uint64_t>(comSyncBuffer10->GetAddr());
+        }
         OpParamsChecker::CheckOpDataTypeMC2V2(commConfig);
         uint64_t templateSign = GetTemplateSignatureV2(commConfig);
         algoTemplateRequire.insert(templateSign);
