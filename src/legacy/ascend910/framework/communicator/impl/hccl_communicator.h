@@ -704,7 +704,7 @@ private:
     bool isUseRankPort_{ true };
     bool isSetHDCModeInfo_{ false };
     std::map<std::string, HostMem> tagWorkSpaceMem_;
-    std::string identifier_;
+    std::string identifier_;    // 通信域名称，如果配置了udi, 为udi + commName
     u32 ranktableCrc_;
     s32 devicePid_;
     bool multiModuleDiffDeviceNumMode_;

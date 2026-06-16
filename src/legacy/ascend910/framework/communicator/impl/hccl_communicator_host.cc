@@ -823,8 +823,9 @@ namespace hccl
         cclBuffName_ = params.cclBuffName;
         isShareComm_ = !cclBuffName_.empty();
         commName_ = identifier_;
-        if (!commConfig_.GetConfigUdi().empty()) {    // 如果配置了udi，更新commName_
-            commName_ = commConfig_.GetConfigGroupName();
+        std::string udi = commConfig_.GetConfigUdi();
+        if (!udi.empty() && udi != "Unspecified") {    // 如果配置了udi，更新identifier_
+            identifier_ = udi + commName_;
         }
 
         HCCL_DEBUG(
