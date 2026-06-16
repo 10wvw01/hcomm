@@ -12,6 +12,7 @@
 
 #include <atomic>
 #include "../channel.h"
+#include "../../sockets/socket_mgr.h"
 
 // Orion
 #include "../../../../../../src/legacy/ascend950/unified_platform/resource/socket/socket.h"
