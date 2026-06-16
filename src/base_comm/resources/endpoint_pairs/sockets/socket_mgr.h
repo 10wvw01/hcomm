@@ -25,14 +25,17 @@ namespace hcomm {
 
 class SocketMgr {
 public:
+    SocketMgr() {};
+    ~SocketMgr() {};
+    HcclResult GetNewSocket(const Hccl::SocketConfig &socketConfig, Hccl::Socket*& socket);
     HcclResult GetSocket(const Hccl::SocketConfig &socketConfig, Hccl::Socket*& socket);
+    HcclResult GetHostSocket(const Hccl::SocketConfig &socketConfig, Hccl::Socket*& socket);
     HcclResult CreateSocketWithSocketHandle(const Hccl::SocketConfig &socketConfig);
     HcclResult MakeSocketInUse(Hccl::Socket*& socket);
     HcclResult PutSocket(const Hccl::SocketConfig*& socketConfig, Hccl::Socket*& socket);
     HcclResult UpdateSocketConfig(const Hccl::SocketConfig*& socketConfig, Hccl::Socket*& socket);
     HcclResult DeleteWhiteList(Hccl::Socket* socket);
     HcclResult DestroySocket(Hccl::Socket* socket);
-    static void DeInit(u32 devPhyId);
     static SocketMgr& GetInstance(s32 phyId);
 
 private:
@@ -42,8 +45,6 @@ private:
     HcclResult CreateSocket(const Hccl::SocketConfig &socketConfig, const Hccl::SocketHandle &socketHandle);
 
 private:
-    SocketMgr() {};
-    ~SocketMgr() {};
     SocketMgr(const SocketMgr&) = delete;
     SocketMgr& operator=(const SocketMgr&) = delete;
 
