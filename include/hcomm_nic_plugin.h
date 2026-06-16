@@ -36,25 +36,6 @@ typedef enum {
     HCOMM_NIC_PROTO_CUSTOM_BASE = 1000,
 } HcommNicProtocol;
 
-#ifndef HCOMM_MEM_GRANT_INFO_DEFINED
-#define HCOMM_MEM_GRANT_INFO_DEFINED
-typedef struct {
-    uint32_t sdid;
-    int32_t pid;
-} HcommMemGrantInfo;
-#endif
-
-#ifndef HCOMM_ENDPOINT_LISTEN_CONFIG_DEFINED
-#define HCOMM_ENDPOINT_LISTEN_CONFIG_DEFINED
-typedef struct {
-    union {
-        uint8_t raws[24];
-        struct {
-        };
-    };
-} HcommEndpointListenConfig;
-#endif
-
 typedef struct HcommNicEndpointOps {
     int32_t (*init)(void *ctx);
     int32_t (*registerMemory)(void *ctx, const CommMem *mem, const char *tag, void **handle);
