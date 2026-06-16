@@ -14,6 +14,8 @@
 #include "string_util.h"
 #include "hccl/base.h"
 #include "enum_factory.h"
+#include "task_param.h"
+#include "ip_address.h"
 
 namespace Hccl {
 
@@ -199,7 +201,17 @@ union WqeTask {
 
 // 记录DbSqe TaskParam中, 与WQE相关的profiling信息, 用于aicpu task cache适配profiling
 struct DbSqeProfInfo {
-    // TODOSSY
+    bool isValid = false;
+    TaskParamType taskParamType;
+    uint64_t srcAddr; // TASK_UB, TASK_UB_REDUCE_INLINE, WriteWithNotify, TASK_WRITE_REDUCE_WITH_NOTIFY
+    uint64_t dstAddr; // TASK_UB_INLINE_WRITE, TASK_UB, TASK_UB_REDUCE_INLINE, WriteWithNotify, TASK_WRITE_REDUCE_WITH_NOTIFY
+    uint64_t size; // TASK_UB_INLINE_WRITE, TASK_UB, TASK_UB_REDUCE_INLINE, WriteWithNotify, TASK_WRITE_REDUCE_WITH_NOTIFY
+    Eid locEid; // TASK_UB_INLINE_WRITE, TASK_UB, TASK_UB_REDUCE_INLINE, WriteWithNotify, TASK_WRITE_REDUCE_WITH_NOTIFY
+    Eid rmtEid; // TASK_UB_INLINE_WRITE, TASK_UB, TASK_UB_REDUCE_INLINE, WriteWithNotify, TASK_WRITE_REDUCE_WITH_NOTIFY
+    DmaOp dmaOp; // TASK_UB
+    HcclReduceOp reduceOp; // TASK_UB_REDUCE_INLINE, TASK_WRITE_REDUCE_WITH_NOTIFY
+    HcclDataType dataType; // TASK_UB_REDUCE_INLINE, TASK_WRITE_REDUCE_WITH_NOTIFY
+    // 
 };
 
 }

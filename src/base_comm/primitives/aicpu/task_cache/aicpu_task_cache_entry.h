@@ -36,13 +36,6 @@ struct DbSqeLocation {
     uint32_t dbSqeIdx = 0; // sqeArrays_[sqeArrayIdx]数组中第几个SQE是DbSqe
 };
 
-template<>
-struct std::hash<DbSqeLocation> {
-    size_t operator()(const DbSqeLocation& loc) const {
-        return (loc.sqeArrayIdx << 32) | loc.dbSqeIdx;
-    }
-};
-
 enum class TaskArrayType : uint8_t {
     kTaskArrayTypeInvalid = 0,
     kTaskArrayTypeSqe = 1,
@@ -74,7 +67,8 @@ public:
     HcclResult AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicpuTsThreadPtr, const uint64_t sqeCount,
         const uint8_t* sqeArray);
     HcclResult AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr,
-        const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx, const DbSqeProfInfo& dbSqeProfInfo);
+        const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx, const bool isReportTask,
+        const DbSqeProfInfo& dbSqeProfInfo);
     HcclResult SubmitCacheEntry(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count, uint64_t debugConfig);
     inline uint64_t GetEntryBytes() const { return entryBytes_; }
 
@@ -175,5 +169,14 @@ private:
 };
 
 } // namespace hcomm
+
+namespace std {
+    template<>
+    struct hash<hcomm::DbSqeLocation> {
+        inline size_t operator()(const hcomm::DbSqeLocation& loc) const {
+            return (loc.sqeArrayIdx << 32) | loc.dbSqeIdx;
+        }
+    };
+} // namespace std
 
 #endif // HCOMM_AICPU_TASK_CACHE_ENTRY_H

@@ -137,9 +137,13 @@ HcclResult AicpuTaskCacheEntry::AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicp
 }
 
 HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr, 
-    const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx, const DbSqeProfInfo& dbSqeProfInfo)
+    const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx, const bool isReportTask,
+    const DbSqeProfInfo& dbSqeProfInfo)
 {
-    // TODOSSY
+    CHK_PRT_RET(isReportTask != DbSqeProfInfo.isValid,
+        HCCL_ERROR("[AicpuTaskCacheEntry][AddWqeArray] isReportTask[%d] != DbSqeProfInfo.isValid[%d]",
+            isReportTask, DbSqeProfInfo.isValid),
+        HCCL_E_INTERNAL);
 
     const uint32_t wqeCount = wqeTasks.size();
     CHK_PRT_RET(wqeCount == 0,
@@ -167,6 +171,19 @@ HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTranspo
     dbSqeLocations_.back().sqeArrayIdx = static_cast<uint32_t>(sqeArrays_.size());
     dbSqeLocations_.back().dbSqeIdx = dbSqeIdx;
     entryBytes_ += sizeof(DbSqeLocation);
+
+    // 按需更新dbSqeLocProfInfoMap_
+    if (isReportTask) {
+        // dbSqeLocProfInfoMap_中一定不存在对应的DbSqeProfInfo
+        const DbSqeLocation& dbSqeLocation = dbSqeLocations_.back();
+        CHK_PRT_RET(dbSqeLocProfInfoMap_.find(dbSqeLocation) != dbSqeLocProfInfoMap_.end(),
+            HCCL_ERROR("[AicpuTaskCacheEntry][AddWqeArray] DbSqeLocation[%u, %u] already exists in dbSqeLocProfInfoMap_",
+                dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx),
+            HCCL_E_INTERNAL);
+
+        // 保存到dbSqeLocProfInfoMap_
+        dbSqeLocProfInfoMap_.emplace(dbSqeLocation, dbSqeProfInfo);
+    }
 
     // 更新下发顺序
     launchOrder_.emplace_back(TaskArrayType::kTaskArrayTypeWqe);
@@ -294,7 +311,6 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
             // 刷新SQE数组
             HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] refresh sqe array[%u]", sqeArrayIdx);
             CHK_RET(RefreshSqeTasks_(sqeArrayIdx, baseAddrs, memSizes, count));
-            // TODO: AR3 RefreshSqeTasks_中, 调用AicpuTsThread中的ReprotXXX, 按需构造TaskParam上报profiling (DB SQE不需要上报?)
 
             // 下发SQE
             HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] launch sqe array[%u]", sqeArrayIdx);
@@ -522,6 +538,10 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
         // 刷新streamId, taskId
         rtsqA5Ptr->RefreshSqeHeaderTaskField(sqeHeaderPtr);
         sqeArrayPtr += AC_SQE_SIZE;
+
+        // TODO: AR6 如果使能profiling, 按需构造TaskParam上报profiling (DbSqe TaskParam中WQE相关的信息通过dbSqeLocProfInfoMap_查找)
+        // TODO: 非DbSqe的profiling是否上报, 根据thread->IsReportTask
+        // TODO: DbSqe的profiling是否上报, 根据dbSqeLocProfInfoMap_是否有对应DbSqeProfInfo
     }
 
     return HCCL_SUCCESS;
@@ -704,8 +724,6 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const ui
                 HCCL_WARNING("[AicpuTaskCacheEntry][UpdateWqeAddrRefreshInfo_] unexpected wqeCode[%u]", wqeCode);
                 break;
         } // switch(wqeCode)
-
-        // TODO: AR6 在UbTransportLiteImpl中封装ReportXXX, 按需构造TaskParam上报profiling
     }
 
     return HCCL_SUCCESS;

@@ -347,7 +347,9 @@ void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     }
     u32           inlineData = 1;
 
+    // 下发DbSqe前, 备份相关信息
     auto taskId = stream.GetRtsq()->GetTaskId();
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
 
     // 当前使用1个connection，下标为0 构建sqe
     RmaConnLite* conn = connVec[0];
@@ -362,39 +364,48 @@ void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     conn->InlineWrite(reinterpret_cast<u8 *>(&inlineData), UB_INLINE_WRITE_SIZE, rmtBuffSliceLite,
                             cfg, stream, connOut);
 
-    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
-
     // 构建rts 的 sqe
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
     HCCL_INFO("UbTransportLiteImpl::Post notifyId[0x%llx], pi=%u", rmtBuffSliceLite.GetAddr(), connOut.pi);
 
-    if (!IsReportTask()) {
-        return;
+    const bool isReportTask = IsReportTask();
+    DbSqeProfInfo dbSqeProfInfo;
+    if (isReportTask) {
+        TaskParam taskParam{};
+        taskParam.taskType                 = TaskParamType::TASK_UB_INLINE_WRITE;
+        taskParam.beginTime                = ProfGetCurCpuTimestamp();
+        taskParam.taskPara.DMA.dst         = reinterpret_cast<void*>(rmtBuffSliceLite.GetAddr());
+        taskParam.taskPara.DMA.size        = rmtBuffSliceLite.GetSize();
+        taskParam.taskPara.DMA.notifyID    = rmtBuffSliceLite.GetAddr();
+        taskParam.taskPara.DMA.notifyValue = 1;
+        taskParam.taskPara.DMA.linkType    = DfxLinkType::UB;
+        taskParam.taskPara.DMA.dmaOp       = DmaOp::HCCL_DMA_WRITE;
+        taskParam.taskPara.DMA.locEid      = GetLocEid();
+        taskParam.taskPara.DMA.rmtEid      = GetRmtEid();
+
+        HCCL_INFO("[UbTransportLiteImpl::%s] locEid[%s], rmtEid[%s]", __func__, GetLocEid().Describe().c_str(), GetRmtEid().Describe().c_str());
+
+        if (callback_ != nullptr) {
+            callback_(stream.GetSqId(), taskId, taskParam);
+        }
+
+        if (newCallback_ != nullptr) {
+            newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
+        }
+
+        // 构造DbSqeProfInfo
+        dbSqeProfInfo.isValid = true;
+        dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_INLINE_WRITE;
+        dbSqeProfInfo.dstAddr = rmtBuffSliceLite.GetAddr();
+        dbSqeProfInfo.size = rmtBuffSliceLite.GetSize();
+        dbSqeProfInfo.locEid = GetLocEid();
+        dbSqeProfInfo.rmtEid = GetRmtEid();
     }
 
-    TaskParam taskParam{};
-    taskParam.taskType                 = TaskParamType::TASK_UB_INLINE_WRITE;
-    taskParam.beginTime                = ProfGetCurCpuTimestamp();
-    taskParam.taskPara.DMA.dst         = reinterpret_cast<void*>(rmtBuffSliceLite.GetAddr());
-    taskParam.taskPara.DMA.size        = rmtBuffSliceLite.GetSize();
-    taskParam.taskPara.DMA.notifyID    = rmtBuffSliceLite.GetAddr();
-    taskParam.taskPara.DMA.notifyValue = 1;
-    taskParam.taskPara.DMA.linkType    = DfxLinkType::UB;
-    taskParam.taskPara.DMA.dmaOp       = DmaOp::HCCL_DMA_WRITE;
-    taskParam.taskPara.DMA.locEid      = GetLocEid();
-    taskParam.taskPara.DMA.rmtEid      = GetRmtEid();
-
-    HCCL_INFO("[UbTransportLiteImpl::%s] locEid[%s], rmtEid[%s]", __func__, GetLocEid().Describe().c_str(), GetRmtEid().Describe().c_str());
-
-    if (callback_ != nullptr) {
-        callback_(stream.GetSqId(), taskId, taskParam);
-    }
-
-    if (newCallback_ != nullptr) {
-        newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
-    }
+    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
     
 }
 
@@ -428,7 +439,7 @@ void UbTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream, u
 }
 
 void UbTransportLiteImpl::ProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream,
-                                           DmaOp dmaOp, u32 taskId)
+                                           DmaOp dmaOp, u32 taskId, DbSqeProfInfo& dbSqeProfInfo)
 {
     if (!IsReportTask()) {
         return;
@@ -453,10 +464,21 @@ void UbTransportLiteImpl::ProfilingProcess(void *src, void *dst, u64 size, const
     if (newCallback_ != nullptr) {
         newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
     }
+
+    // 构造DbSqeProfInfo
+    dbSqeProfInfo.isValid = true;
+    dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB;
+    dbSqeProfInfo.srcAddr = src;
+    dbSqeProfInfo.dstAddr = dst;
+    dbSqeProfInfo.size = size;
+    dbSqeProfInfo.locEid = GetLocEid();
+    dbSqeProfInfo.rmtEid = GetRmtEid();
+    dbSqeProfInfo.dmaOp = dmaOp;
 }
 
 void UbTransportLiteImpl::ReduceProfilingProcess(void *src, void *dst, u64 size,
-                                                 const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId)
+                                                const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId,
+                                                DbSqeProfInfo& dbSqeProfInfo)
 {
     if (!IsReportTask()) {
         return;
@@ -482,13 +504,27 @@ void UbTransportLiteImpl::ReduceProfilingProcess(void *src, void *dst, u64 size,
     if (newCallback_ != nullptr) {
         newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
     }
+
+    // 构造DbSqeProfInfo
+    dbSqeProfInfo.isValid = true;
+    dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_REDUCE_INLINE;
+    dbSqeProfInfo.srcAddr = src;
+    dbSqeProfInfo.dstAddr = dst;
+    dbSqeProfInfo.size = size;
+    dbSqeProfInfo.locEid = GetLocEid();
+    dbSqeProfInfo.rmtEid = GetRmtEid();
+    dbSqeProfInfo.reduceOp = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
+    dbSqeProfInfo.dataType = DataTypeToHcclDataType(reduceIn.dataType);
 }
 
 void UbTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
 {
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
+
+    // 下发DbSqe前, 备份相关信息
     auto taskId = stream.GetRtsq()->GetTaskId();
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
 
     // 当前使用1个connection,下标为0
     RmaConnLite* conn = connVec[0];
@@ -502,22 +538,27 @@ void UbTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, cons
     auto locRmaBufSlicelite = GetRmaBufSlicelite(loc);
     auto rmtRmaBufSlicelite = GetRmtRmaBufSliceLite(rmt);
     conn->Read(locRmaBufSlicelite, rmtRmaBufSlicelite, cfg, stream, connOut);
-
-    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
     
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
+    DbSqeProfInfo dbSqeProfInfo;
     ProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
                      reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
-                     locRmaBufSlicelite.GetSize(), stream, DmaOp::HCCL_DMA_READ, taskId);
+                     locRmaBufSlicelite.GetSize(), stream, DmaOp::HCCL_DMA_READ, taskId, dbSqeProfInfo);
+
+    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
 {
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
+
+    // 下发DbSqe前, 备份相关信息
     auto taskId = stream.GetRtsq()->GetTaskId();
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
 
     // 当前使用1个connection，下标为0
     RmaConnLite* conn = connVec[0];
@@ -532,14 +573,16 @@ void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, con
     auto rmtRmaBufSlicelite = GetRmtRmaBufSliceLite(rmt);
     conn->Write(locRmaBufSlicelite, rmtRmaBufSlicelite, cfg, stream, connOut);
 
-    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
-
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
+    DbSqeProfInfo dbSqeProfInfo;
     ProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
                      reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
-                     locRmaBufSlicelite.GetSize(), stream, DmaOp::HCCL_DMA_WRITE, taskId);
+                     locRmaBufSlicelite.GetSize(), stream, DmaOp::HCCL_DMA_WRITE, taskId, dbSqeProfInfo);
+    
+    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
@@ -547,7 +590,10 @@ void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt
 {
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
+
+    // 下发DbSqe前, 备份相关信息
     auto taskId = stream.GetRtsq()->GetTaskId();
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
 
     // 当前使用1个connection，下标为0
     RmaConnLite* conn = connVec[0];
@@ -562,14 +608,16 @@ void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt
     auto rmtRmaBufSlicelite = GetRmtRmaBufSliceLite(rmt);
     conn->ReadReduce(reduceIn, locRmaBufSlicelite, rmtRmaBufSlicelite, stream, cfg, connOut);
 
-    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
-
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
+    DbSqeProfInfo dbSqeProfInfo;
     ReduceProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
                             reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
-                            locRmaBufSlicelite.GetSize(), reduceIn, stream, taskId);
+                            locRmaBufSlicelite.GetSize(), reduceIn, stream, taskId, dbSqeProfInfo);
+
+    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
@@ -577,7 +625,10 @@ void UbTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rm
 {
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
+
+    // 下发DbSqe前, 备份相关信息
     auto taskId = stream.GetRtsq()->GetTaskId();
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
 
     // 当前使用1个connection，下标为0
     RmaConnLite* conn = connVec[0];
@@ -593,18 +644,21 @@ void UbTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rm
     conn->WriteReduce(reduceIn.dataType, reduceIn.reduceOp, locRmaBufSlicelite, stream,
                             rmtRmaBufSlicelite, cfg, connOut);
 
-    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
-
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
+    DbSqeProfInfo dbSqeProfInfo;
     ReduceProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
                             reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
-                            locRmaBufSlicelite.GetSize(), reduceIn, stream, taskId);
+                            locRmaBufSlicelite.GetSize(), reduceIn, stream, taskId, dbSqeProfInfo);
+
+    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::ExecProfiling(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
-                const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId)
+                const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId,
+                DbSqeProfInfo& dbSqeProfInfo)
 {
     u32 insNum = loc.size();
     u64 totalSize = 0;
@@ -618,11 +672,11 @@ void UbTransportLiteImpl::ExecProfiling(const std::vector<RmaBufferLite> &loc, c
         }
         ProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc[insNum - 1]).GetAddr()),
                          reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()),
-                         totalSize, stream, dmaOp, taskId);
+                         totalSize, stream, dmaOp, taskId, dbSqeProfInfo);
     } else {
         ReduceProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc[insNum - 1]).GetAddr()),
                                reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()),
-                               totalSize, transferOp[insNum - 1].reduceIn, stream, taskId);
+                               totalSize, transferOp[insNum - 1].reduceIn, stream, taskId, dbSqeProfInfo);
     }
 }
 
@@ -634,7 +688,19 @@ void UbTransportLiteImpl::BatchTransfer(const std::vector<RmaBufferLite> &loc, c
     }
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
+
+    // 下发DbSqe前, 备份相关信息
     auto taskId = stream.GetRtsq()->GetTaskId();
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
+
+    // 当前使用1个connection，下标为0 (当前只有一个connection，对应一个jetty)
+    RmaConnLite* conn = connVec[0];
+
+    // 展开下发WQE前, 按需设置cache context
+    UbConnLite* ubConnLitePtr = nullptr;
+    bool needCacheTask = false;
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
+
     u32 insNum = loc.size();
     for (u32 i = 0; i < insNum; i++) {
         cfg.cqeEn     = (i == insNum - 1) ? true : false; // 返回最后一个sqe的cqe
@@ -644,19 +710,24 @@ void UbTransportLiteImpl::BatchTransfer(const std::vector<RmaBufferLite> &loc, c
         auto localBuffer  = GetRmaBufSlicelite(loc[i]);
         auto remoteBuffer = GetRmtRmaBufSliceLite(rmt[i]);
         if (transferOp[i].transType == TransferType::WRITE) {
-            connVec[0]->Write(localBuffer, remoteBuffer, cfg, stream, connOut); // 当前只有一个connection，对应一个jetty 
+            conn->Write(localBuffer, remoteBuffer, cfg, stream, connOut); // 当前只有一个connection，对应一个jetty 
         } else if (transferOp[i].transType == TransferType::WRITE_REDUCE) { // write reduce
-            connVec[0]->WriteReduce(transferOp[i].reduceIn.dataType, transferOp[i].reduceIn.reduceOp, localBuffer,
+            conn->WriteReduce(transferOp[i].reduceIn.dataType, transferOp[i].reduceIn.reduceOp, localBuffer,
                         stream, remoteBuffer, cfg, connOut);
         } else if (transferOp[i].transType == TransferType::READ) {
-            connVec[0]->Read(localBuffer, remoteBuffer, cfg, stream, connOut); // 当前只有一个connection，对应一个jetty
+            conn->Read(localBuffer, remoteBuffer, cfg, stream, connOut); // 当前只有一个connection，对应一个jetty
         } else if (transferOp[i].transType == TransferType::READ_REDUCE) { // read reduce
-            connVec[0]->ReadReduce(transferOp[i].reduceIn, localBuffer, remoteBuffer, stream, cfg, connOut);
+            conn->ReadReduce(transferOp[i].reduceIn, localBuffer, remoteBuffer, stream, cfg, connOut);
         }
     }
-    BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
+    BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
-    ExecProfiling(loc, rmt, transferOp, stream, taskId);
+    DbSqeProfInfo dbSqeProfInfo;
+    ExecProfiling(loc, rmt, transferOp, stream, taskId, dbSqeProfInfo);
+
+    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 // Convert hccl::HcommDataType => Hccl::DataType, hccl::HcommReduceOp => Hccl::ReduceOp
@@ -835,7 +906,11 @@ void UbTransportLiteImpl::BatchTransferAll(const std::vector<RmaBufferLite> &loc
     if (UNLIKELY(loc.empty())) {
         return;
     }
+
+    // 下发DbSqe前, 备份相关信息
     auto taskId = stream.GetRtsq()->GetTaskId();
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
+
     u64  notifyData = 1;          // 普通notify，固定1，用于writeWithNotify与writeReduceWithNotify
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
@@ -886,12 +961,14 @@ void UbTransportLiteImpl::BatchTransferAll(const std::vector<RmaBufferLite> &loc
         }
     }
 
-    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
-
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi); // 约束使用一批wqe的个数不会导致反压
 
-    ExecProfiling(loc, rmt, transferOp, stream, taskId);
+    DbSqeProfInfo dbSqeProfInfo;
+    ExecProfiling(loc, rmt, transferOp, stream, taskId, dbSqeProfInfo);
+
+    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const WithNotifyIn &withNotify,
@@ -900,7 +977,10 @@ void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
     u64           notifyData = 1; // 普通notify，固定1
+
+    // 下发DbSqe前, 备份相关信息
     auto taskId = stream.GetRtsq()->GetTaskId();
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
 
     // 当前使用1个connection，下标为0
     RmaConnLite* conn = connVec[0];
@@ -917,34 +997,44 @@ void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer
     conn->WriteWithNotify(locRmaBufSlicelite, rmtRmaBufSlicelite, cfg, connOut,
                                 rmtNotifySliceLite, stream, notifyData);
 
-    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
-
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
-    if (!IsReportTask()) {
-        return;
+    const bool isReportTask = IsReportTask();
+    DbSqeProfInfo dbSqeProfInfo;
+    if (isReportTask) {
+        TaskParam taskParam{};
+        taskParam.taskType              = TaskParamType::TASK_WRITE_WITH_NOTIFY;
+        taskParam.beginTime             = ProfGetCurCpuTimestamp();
+        taskParam.taskPara.DMA.src      = reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr());
+        taskParam.taskPara.DMA.dst      = reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr());
+        taskParam.taskPara.DMA.size     = locRmaBufSlicelite.GetSize();
+        taskParam.taskPara.DMA.notifyID = rmtNotifySliceLite.GetAddr();
+        taskParam.taskPara.DMA.notifyValue = 1;
+        taskParam.taskPara.DMA.linkType = DfxLinkType::UB;
+        taskParam.taskPara.DMA.dmaOp    = DmaOp::HCCL_DMA_WRITE;
+        taskParam.taskPara.DMA.locEid = GetLocEid();
+        taskParam.taskPara.DMA.rmtEid = GetRmtEid();
+        if (callback_ != nullptr) {
+            callback_(stream.GetSqId(), taskId, taskParam);
+        }
+
+        if (newCallback_ != nullptr) {
+            newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
+        }
+
+        // 构造DbSqeProfInfo
+        dbSqeProfInfo.isValid = true;
+        dbSqeProfInfo.taskParamType = TaskParamType::TASK_WRITE_WITH_NOTIFY;
+        dbSqeProfInfo.srcAddr = locRmaBufSlicelite.GetAddr();
+        dbSqeProfInfo.dstAddr = rmtRmaBufSlicelite.GetAddr();
+        dbSqeProfInfo.size = locRmaBufSlicelite.GetSize();
+        dbSqeProfInfo.locEid = GetLocEid();
+        dbSqeProfInfo.rmtEid = GetRmtEid();
     }
 
-    TaskParam taskParam{};
-    taskParam.taskType              = TaskParamType::TASK_WRITE_WITH_NOTIFY;
-    taskParam.beginTime             = ProfGetCurCpuTimestamp();
-    taskParam.taskPara.DMA.src      = reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr());
-    taskParam.taskPara.DMA.dst      = reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr());
-    taskParam.taskPara.DMA.size     = locRmaBufSlicelite.GetSize();
-    taskParam.taskPara.DMA.notifyID = rmtNotifySliceLite.GetAddr();
-    taskParam.taskPara.DMA.notifyValue = 1;
-    taskParam.taskPara.DMA.linkType = DfxLinkType::UB;
-    taskParam.taskPara.DMA.dmaOp    = DmaOp::HCCL_DMA_WRITE;
-    taskParam.taskPara.DMA.locEid = GetLocEid();
-    taskParam.taskPara.DMA.rmtEid = GetRmtEid();
-    if (callback_ != nullptr) {
-        callback_(stream.GetSqId(), taskId, taskParam);
-    }
-
-    if (newCallback_ != nullptr) {
-        newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
-    }
+    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
@@ -953,7 +1043,10 @@ void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const 
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
     u64           notifyData = 1;                               // 普通notify，固定1
+
+    // 下发DbSqe前, 备份相关信息
     auto taskId = stream.GetRtsq()->GetTaskId();
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
 
     // 当前使用1个connection，下标为0
     RmaConnLite* conn = connVec[0];
@@ -971,35 +1064,47 @@ void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const 
                                       rmtRmaBufSlicelite, cfg, stream, connOut, rmtNotifySliceLite,
                                       notifyData);
 
-    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
-
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
-    if (!IsReportTask()) {
-        return;
+    const bool isReportTask = IsReportTask();
+    DbSqeProfInfo dbSqeProfInfo;
+    if (isReportTask) {
+        TaskParam taskParam{};
+        taskParam.taskType                 = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
+        taskParam.beginTime                = ProfGetCurCpuTimestamp();
+        taskParam.taskPara.Reduce.src      = reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr());
+        taskParam.taskPara.Reduce.dst      = reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr());
+        taskParam.taskPara.Reduce.size     = locRmaBufSlicelite.GetSize();
+        taskParam.taskPara.Reduce.notifyID = rmtNotifySliceLite.GetAddr();
+        taskParam.taskPara.Reduce.notifyValue = 1;
+        taskParam.taskPara.Reduce.linkType = DfxLinkType::UB;
+        taskParam.taskPara.Reduce.reduceOp = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
+        taskParam.taskPara.Reduce.dataType = DataTypeToHcclDataType(reduceIn.dataType);
+        taskParam.taskPara.Reduce.locEid   = GetLocEid();
+        taskParam.taskPara.Reduce.rmtEid   = GetRmtEid();
+        if (callback_ != nullptr) {
+            callback_(stream.GetSqId(), taskId, taskParam);
+        }
+
+        if (newCallback_ != nullptr) {
+            newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
+        }
+
+        // 构造DbSqeProfInfo
+        dbSqeProfInfo.isValid = true;
+        dbSqeProfInfo.taskParamType = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
+        dbSqeProfInfo.srcAddr = locRmaBufSlicelite.GetAddr();
+        dbSqeProfInfo.dstAddr = rmtRmaBufSlicelite.GetAddr();
+        dbSqeProfInfo.size = locRmaBufSlicelite.GetSize();
+        dbSqeProfInfo.locEid = GetLocEid();
+        dbSqeProfInfo.rmtEid = GetRmtEid();
+        dbSqeProfInfo.reduceOp = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
+        dbSqeProfInfo.dataType = DataTypeToHcclDataType(reduceIn.dataType);
     }
 
-    TaskParam taskParam{};
-    taskParam.taskType                 = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
-    taskParam.beginTime                = ProfGetCurCpuTimestamp();
-    taskParam.taskPara.Reduce.src      = reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr());
-    taskParam.taskPara.Reduce.dst      = reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr());
-    taskParam.taskPara.Reduce.size     = locRmaBufSlicelite.GetSize();
-    taskParam.taskPara.Reduce.notifyID = rmtNotifySliceLite.GetAddr();
-    taskParam.taskPara.Reduce.notifyValue = 1;
-    taskParam.taskPara.Reduce.linkType = DfxLinkType::UB;
-    taskParam.taskPara.Reduce.reduceOp = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
-    taskParam.taskPara.Reduce.dataType = DataTypeToHcclDataType(reduceIn.dataType);
-    taskParam.taskPara.Reduce.locEid   = GetLocEid();
-    taskParam.taskPara.Reduce.rmtEid   = GetRmtEid();
-    if (callback_ != nullptr) {
-        callback_(stream.GetSqId(), taskId, taskParam);
-    }
-
-    if (newCallback_ != nullptr) {
-        newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
-    }
+    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
