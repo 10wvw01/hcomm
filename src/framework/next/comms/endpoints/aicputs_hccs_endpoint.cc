@@ -27,7 +27,7 @@ AicpuTsHccsEndpoint::AicpuTsHccsEndpoint(const EndpointDesc &endpointDesc)
 AicpuTsHccsEndpoint::~AicpuTsHccsEndpoint()
 {
     try {
-        (void)ServerSocketStopListen(serverPort_);
+        (void)ServerSocketStopListenV2(serverPort_);
     }  catch (...) { }
     
     if (regedMemMgr_ != nullptr) {
@@ -76,6 +76,16 @@ HcclResult AicpuTsHccsEndpoint::ServerSocketListen(const uint32_t port)
 }
 
 HcclResult AicpuTsHccsEndpoint::ServerSocketStopListen(const uint32_t port)
+{
+    if (serverListened_) {
+        CHK_RET(hccl::GlobalNetDevMgr::GetInstance(endpointDesc_.loc.device.devPhyId).ServerDeInit(port));
+        serverListened_ = false;
+    }
+
+    return HCCL_SUCCESS;
+}
+
+HcclResult AicpuTsHccsEndpoint::ServerSocketStopListenV2(const uint32_t port)
 {
     if (serverListened_) {
         CHK_RET(hccl::GlobalNetDevMgr::GetInstance(endpointDesc_.loc.device.devPhyId).ServerDeInit(port));

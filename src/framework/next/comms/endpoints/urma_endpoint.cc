@@ -27,7 +27,7 @@ UrmaEndpoint::~UrmaEndpoint() noexcept
 {
     std::lock_guard<std::mutex> lock(portMutex_);
     if (dynamicPort_ != HCCL_INVALID_PORT) {
-        ServerSocketStopListen(dynamicPort_);
+        ServerSocketStopListenV2(dynamicPort_);
     }
     dynamicPort_ = HCCL_INVALID_PORT;
 }
@@ -109,6 +109,17 @@ HcclResult UrmaEndpoint::ServerSocketListen(const uint32_t port)
 }
 
 HcclResult UrmaEndpoint::ServerSocketStopListen(const uint32_t port)
+{
+    Hccl::IpAddress ipAddr{};
+    CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
+    Hccl::DevNetPortType type = Hccl::DevNetPortType(Hccl::ConnectProtoType::UB);
+    Hccl::PortData localPort = Hccl::PortData(static_cast<Hccl::RankId>(endpointDesc_.loc.device.devPhyId), type, 0, ipAddr);
+
+    CHK_RET(ServerSocketManager::GetInstance().ServerSocketStopListen(localPort, Hccl::NicType::DEVICE_NIC_TYPE, port));
+    return HCCL_SUCCESS;
+}
+
+HcclResult UrmaEndpoint::ServerSocketStopListenV2(const uint32_t port)
 {
     Hccl::IpAddress ipAddr{};
     CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));

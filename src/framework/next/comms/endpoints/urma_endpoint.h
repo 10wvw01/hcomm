@@ -32,6 +32,7 @@ public:
 
     HcclResult ServerSocketListen(const uint32_t port) override;
     HcclResult ServerSocketStopListen(const uint32_t port) override;
+    HcclResult ServerSocketStopListenV2(const uint32_t port); // 解决告警，避免在析构中调用虚函数
     HcclResult ServerSocketGetListenPort(uint32_t *port) override;
 
     std::shared_ptr<RegedMemMgr> GetRegedMemMgr() override {

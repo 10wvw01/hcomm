@@ -106,6 +106,24 @@ HcclResult CpuRoceEndpoint::ServerSocketStopListen(const uint32_t port)
     return HCCL_SUCCESS;
 }
 
+HcclResult CpuRoceEndpoint::ServerSocketStopListenV2(const uint32_t port)
+{
+    Hccl::IpAddress ipAddr{};
+    CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
+
+    s32 devId = 0;
+    CHK_RET(hrtGetDevice(&devId));
+    u32 devPhyId = 0;
+    CHK_RET(hrtGetDevicePhyIdByIndex(devId, devPhyId));
+
+    Hccl::DevNetPortType type = Hccl::DevNetPortType(Hccl::ConnectProtoType::RDMA);
+    Hccl::PortData localPort = Hccl::PortData(devPhyId, type, 0, ipAddr);
+    CHK_RET(ServerSocketManager::GetInstance().ServerSocketStopListen(localPort, Hccl::NicType::HOST_NIC_TYPE, port));
+
+    return HCCL_SUCCESS;
+}
+
+
 HcclResult CpuRoceEndpoint::ServerSocketGetListenPort(uint32_t *port)
 {
     std::lock_guard<std::mutex> lock(portMutex_);
