@@ -148,7 +148,7 @@ __aicore__ inline void AivAllReduce91093Deter::Process(GM_ADDR buffIn0, GM_ADDR 
     __gm__ T *outputGM = (__gm__ T *)output;
     __gm__ T *cclGMSelf = (__gm__ T *)buffIn0;
 
-    GetTargetBuffer();
+    // GetTargetBuffer();
 
     int32_t curTag = (tag << TAG_MOVE_LEFT_BITS);
     bool pingpong = false;

@@ -43,6 +43,7 @@ __aicore__ inline void AivBroadcastSmall910B::Process(GM_ADDR input, GM_ADDR out
             Wait(tag, remoteRank, AivNotifyType::Done);
         }
         PipeBarrier<PIPE_ALL>();
+        Record1vN(tag, CommPattern::interRank, AivNotifyType::Done);
     } else {
         WaitNv1(tag, root, AivNotifyType::DataSignal);
         PipeBarrier<PIPE_ALL>();
@@ -50,6 +51,7 @@ __aicore__ inline void AivBroadcastSmall910B::Process(GM_ADDR input, GM_ADDR out
         PipeBarrier<PIPE_ALL>();
         // 置标志位，表示自己拿走了这个数据
         Record(tag, root, AivNotifyType::Done);
+        WaitNv1(tag, root, AivNotifyType::Done);
     }
 }
 template<typename T>

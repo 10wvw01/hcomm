@@ -40,6 +40,7 @@ __aicore__ inline void AivSync910B::ClearGM()
     uint32_t blockCount = BUFFER_AREA / rankSize_;
     uint32_t blockOffset = blockCount * blockIdx_;
     CpGM2GM(GM_OUT[rank_] + blockOffset, GM_OUT[rank_] + blockOffset + emptyOffset, blockCount);
+    PipeBarrier<PIPE_ALL>();
 }
 
 __aicore__ inline void AivSync910B::Process(int32_t tag)
