@@ -152,10 +152,11 @@ HcclResult CollAllGatherPipelineFor91093Executor::Orchestrate(
 
     // 计算通信域信息和内存类型
     unitSize_ = SIZE_TABLE[param.DataDes.dataType];
-    cclInputSizeHalved_ = algResResp_->cclInputMem.size() / 2;
+    constexpr u32 kHalfDivider = 2;
+    cclInputSizeHalved_ = algResResp_->cclInputMem.size() / kHalfDivider;
     cclInputAMem_ = algResResp_->cclInputMem.range(0, cclInputSizeHalved_);
     cclInputBMem_ = algResResp_->cclInputMem.range(cclInputSizeHalved_, cclInputSizeHalved_);
-    cclOutputSizeHalved_ = algResResp_->cclOutputMem.size() / 2;
+    cclOutputSizeHalved_ = algResResp_->cclOutputMem.size() / kHalfDivider;
     cclOutputAMem_ = algResResp_->cclOutputMem.range(0, cclOutputSizeHalved_);
     cclOutputBMem_ = algResResp_->cclOutputMem.range(cclOutputSizeHalved_, cclOutputSizeHalved_);
 
@@ -267,7 +268,8 @@ HcclResult CollAllGatherPipelineFor91093Executor::RunLoop(OpParam &param)
     // 只有 L1L0 阶段实际运行的 buffer 才需要等待
     // 当 bufferSliceNum >= 2 时两路都用到，否则只用了一路
     CHK_RET(LocalNotify::Wait(mainStreamL2_, dispatcher_, notifyL1L0ToL2A_, INVALID_VALUE_STAGE));
-    if (bufferSliceNum >= 2) {
+    constexpr u32 kMininumSliceNum = 2;
+    if (bufferSliceNum >= kMininumSliceNum) {
         CHK_RET(LocalNotify::Wait(mainStreamL2_, dispatcher_, notifyL1L0ToL2B_, INVALID_VALUE_STAGE));
     }
 

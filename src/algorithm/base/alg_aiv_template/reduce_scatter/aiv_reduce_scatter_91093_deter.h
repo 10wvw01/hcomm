@@ -69,7 +69,8 @@ __aicore__ inline uint32_t AivReduceScatter91093Deter::GetLargestPowerOf2(uint32
 {
     if (n <= 1) return 0;
     uint32_t result = 1;
-    while (result * 2 < n) {  // 严格小于
+    constexpr uint32_t kPowerof2 = 2;
+    while (result * kPowerof2 < n) {  // 严格小于
         result <<= 1;
     }
     return result;
