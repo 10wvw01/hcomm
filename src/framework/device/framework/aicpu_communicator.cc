@@ -4131,7 +4131,6 @@ void HcclCommAicpu::PrintTaskExceptionTaskQue(u32 sqIdx, SqeRingBuffer *sqeConte
 {
     const u32 sqeNum = 200;
     const u32 maxTasksPerLine = 50;
-    const u32 extraSlotPerLine = 2;
 
     // 获取初始算子信息
     const AicpuOpInfo *lastOpInfo = GetOpInfoFromSqIdx(sqIdx, sqeContextBuffer);
@@ -4142,6 +4141,7 @@ void HcclCommAicpu::PrintTaskExceptionTaskQue(u32 sqIdx, SqeRingBuffer *sqeConte
     std::string opTag = lastOpInfo->tagBuff;
     u32 lineCount = 0;
     u32 printedCount = 0;
+    u32 extraSlotPerLine = 2;
     std::vector<std::string> currentOpTasks;
     currentOpTasks.push_back("OP(" + std::to_string(opIndex) + ")");
     

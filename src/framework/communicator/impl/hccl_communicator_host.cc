@@ -9025,7 +9025,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::GetTopoType(uint32_t netLayer, uint32_t topoInstId, CommTopo *topoType)
     {
-        return rankGraph_.GetTopoType(netLayer, topoInstId, topoType);
+        return rankGraph_.GetTopoType(netLayer, topoType);
     }
 
     HcclResult HcclCommunicator::GetRanksByTopoInst(uint32_t netLayer, uint32_t topoInstId, uint32_t **ranks, uint32_t *rankNum)
