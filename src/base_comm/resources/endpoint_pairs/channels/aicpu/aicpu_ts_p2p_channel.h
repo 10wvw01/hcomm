@@ -11,6 +11,7 @@
 #define AICPU_TS_P2P_CHANNEL_H
 
 #include "../channel.h"
+#include "../../sockets/socket_mgr.h"
 
 #include "../../../../../../legacy/ascend950/unified_platform/resource/socket/socket.h"
 #include "../../../../../../legacy/ascend950/unified_platform/resource/buffer/local_ipc_rma_buffer.h"
