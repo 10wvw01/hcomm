@@ -63,7 +63,7 @@ HcclResult TaskService::WriteFlag(uint8_t *flagPtr, uint8_t newFlag) const
     return HCCL_SUCCESS;
 }
 
-HcclResult TaskService::ReadFlag(uint8_t *srcFlagPtr, uint8_t &flag) const
+HcclResult TaskService::ReadFlag(const uint8_t *srcFlagPtr, uint8_t &flag) const
 {
     CHK_PTR_NULL(srcFlagPtr);
     aclError ret
@@ -75,7 +75,7 @@ HcclResult TaskService::ReadFlag(uint8_t *srcFlagPtr, uint8_t &flag) const
     return HCCL_SUCCESS;
 }
 
-HcclResult TaskService::ReadTaskType(uint8_t *srcTaskTypePtr, std::string &taskTypeStr) const
+HcclResult TaskService::ReadTaskType(const uint8_t *srcTaskTypePtr, std::string &taskTypeStr) const
 {
     CHK_PTR_NULL(srcTaskTypePtr);
     // 读 taskType
@@ -109,7 +109,7 @@ HcclResult TaskService::ReadTaskType(uint8_t *srcTaskTypePtr, std::string &taskT
     return HCCL_SUCCESS;
 }
 
-HcclResult TaskService::ExecuteTask(uint8_t *srcPtr, std::string taskTypeStr)
+HcclResult TaskService::ExecuteTask(const uint8_t *srcPtr, std::string taskTypeStr)
 {
     auto itFunc = callbacks_.find(taskTypeStr);
     if (itFunc == callbacks_.end()) {
@@ -124,7 +124,7 @@ HcclResult TaskService::ExecuteTask(uint8_t *srcPtr, std::string taskTypeStr)
     }
 
     // copy data
-    uint8_t *dataPtr = srcPtr + sizeof(uint8_t) + (sizeof(char) * TASKTYPE_ADDR_LENGTH) + sizeof(uint32_t);
+    const uint8_t *dataPtr = srcPtr + sizeof(uint8_t) + (sizeof(char) * TASKTYPE_ADDR_LENGTH) + sizeof(uint32_t);
     aclError ret     = aclrtMemcpy(hostMem_, dataSize_, dataPtr, dataSize_, aclrtMemcpyKind::ACL_MEMCPY_DEVICE_TO_HOST);
     if (ret != ACL_SUCCESS) {
         HCCL_ERROR("control data memcpy failed: %d", ret);

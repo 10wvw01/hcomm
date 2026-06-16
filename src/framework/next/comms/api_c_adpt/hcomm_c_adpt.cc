@@ -350,8 +350,8 @@ static HcommResult CombineHostMemory(const std::vector<std::vector<char>> &hostP
     return HCCL_SUCCESS;
 }
 
-static HcommResult FillChannelD2HMap(ChannelHandle *deviceChannelHandles,
-    ChannelHandle *hostChannelHandles, uint32_t listNum)
+static HcommResult FillChannelD2HMap(const ChannelHandle *deviceChannelHandles,
+    const ChannelHandle *hostChannelHandles, uint32_t listNum)
 {
     CHK_PTR_NULL(deviceChannelHandles);
     CHK_PTR_NULL(hostChannelHandles);
@@ -370,7 +370,7 @@ static HcommResult FillChannelD2HMap(ChannelHandle *deviceChannelHandles,
     return HCCL_SUCCESS;
 }
 
-HcommResult HcommChannelKernelLaunch(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles, uint32_t listNum,
+HcommResult HcommChannelKernelLaunch(ChannelHandle *channelHandles, const ChannelHandle *hostChannelHandles, uint32_t listNum,
     const std::string &commTag, aclrtBinHandle binHandle)
 {
     CHK_PTR_NULL(channelHandles);
