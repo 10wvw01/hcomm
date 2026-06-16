@@ -22,6 +22,8 @@
 #include "virtual_topo.h"
 #include "aicpu_res_package_helper.h"
 #include "tp_manager.h"
+#include "env_config/env_config.h"
+#include "config/env_config.h"
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
 #include "user_remote_mem_getter.h"
@@ -43,7 +45,7 @@ AicpuTsUboeChannel::~AicpuTsUboeChannel()
 }
 
 HcclResult AicpuTsUboeChannel::Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
-    std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
+    std::vector<std::shared_ptr<Hccl::Buffer>> &bufs) const
 {
     bufs.clear();
     for (uint32_t i = 0; i < memHandleNum; ++i) {
@@ -119,8 +121,10 @@ HcclResult AicpuTsUboeChannel::BuildConnection()
     CHK_RET(hrtGetDevice(&deviceLogicId));
     Hccl::TpManager::GetInstance(deviceLogicId).Init();
 
+    const u8 ubQos = static_cast<u8>((channelDesc_.qos > 7U) ? EnvConfig::UB_QOS_DEFAULT
+                                                               : (channelDesc_.qos & 7U));
     std::unique_ptr<Hccl::DevUbConnection> ubConn = std::make_unique<Hccl::DevUbUboeConnection>(rdmaHandle_, 
-        locAddr_, rmtAddr_, opMode, devUsed, Hccl::HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr);
+        locAddr_, rmtAddr_, opMode, devUsed, Hccl::HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr, ubQos);
     CHK_SMART_PTR_NULL(ubConn);
 
     commonRes_.connVec.clear();
@@ -156,7 +160,7 @@ HcclResult AicpuTsUboeChannel::BuildNotify()
 }
 
 HcclResult AicpuTsUboeChannel::FillTagVec(std::vector<Hccl::LocalRmaBuffer *> &bufferVec,
-    std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &localUserMemTag)
+    std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &localUserMemTag) const
 {
     uint64_t bufferNum = bufferVec.size();
     if (bufferNum == 0) {
@@ -406,7 +410,7 @@ void AicpuTsUboeChannel::NotifyVecPack(Hccl::BinaryStream &binaryStream)
 }
 
 void AicpuTsUboeChannel::BufferVecPack(Hccl::BinaryStream &binaryStream, std::vector<Hccl::LocalRmaBuffer *> &bufferVec,
-    std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &tagVec)
+    std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &tagVec) const
 {
     binaryStream << static_cast<u32>(bufferVec.size());
     u32 pos = 0;
