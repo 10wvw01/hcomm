@@ -22,7 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
-/*
+
 void *mmap(void *addr, size_t length, int prot, int flags,
                   int fd, off_t offset)
 {
@@ -33,7 +33,6 @@ int munmap(void *addr, size_t length)
 {
 	free(addr);
 };
-*/
 
 int memcpy_s(void * dest, size_t destMax, const void * src, size_t count)
 {
@@ -47,7 +46,6 @@ int memset_s(void * dest, size_t destMax, int c, size_t count)
 	return 0;
 }
 
-/*
 int strcpy_s(void * dest, size_t destMax, const void * src)
 {
 	if (src == NULL) {
@@ -67,7 +65,6 @@ int strncpy_s(char *strDest, size_t destMax, const char *strSrc, size_t count)
 	strncpy(strDest, strSrc, count);
 	return 0;
 }
-*/
 
 int sprintf_s(char *strDest, size_t destMax, const char *format, ...)
 {
