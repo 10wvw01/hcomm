@@ -88,7 +88,7 @@ HcclResult CpuUrmaEndpoint::ServerSocketListen(const uint32_t port)
     return HCCL_SUCCESS;
 }
 
-HcclResult CpuUrmaEndpoint::ServerSocketStopListen(const uint32_t port)
+inline static HcclResult ServerSocketStopListenImpl(const uint32_t port)
 {
     Hccl::IpAddress ipAddr{};
     CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
@@ -102,6 +102,16 @@ HcclResult CpuUrmaEndpoint::ServerSocketStopListen(const uint32_t port)
     CHK_RET(ServerSocketManager::GetInstance().ServerSocketStopListen(localPort, Hccl::NicType::HOST_NIC_TYPE, port));
 
     return HCCL_SUCCESS;
+}
+
+HcclResult CpuUrmaEndpoint::ServerSocketStopListen(const uint32_t port)
+{
+    return ServerSocketStopListenImpl(port);
+}
+
+HcclResult CpuUrmaEndpoint::ServerSocketStopListenV2(const uint32_t port)
+{
+    return ServerSocketStopListenImpl(port);
 }
 
 HcclResult CpuUrmaEndpoint::ServerSocketGetListenPort(uint32_t *port)
