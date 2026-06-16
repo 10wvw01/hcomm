@@ -58,7 +58,7 @@ public:
     u32 tokenId{0};
     u32 keySize{0};
     u64 segVa{0};
-    u32 notifyId{0};
+    u32 notifyId{UINT32_MAX};
 };
 
 } // namespace Hccl

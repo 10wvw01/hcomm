@@ -903,7 +903,7 @@ std::vector<char> UbMemTransport::GetRmtBufferUniqueIds(RemoteBufferVec &bufferV
                 it->GetNotifyId());
             HCCL_INFO("UbMemTransport::GetRmtBufferUniqueIds, %s", it->Describe().c_str());
         } else {
-            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0, INVALID_U32); // 填充一个空的buffer
+            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0, UINT32_MAX); // 填充一个空的buffer
             HCCL_INFO("UbMemTransport::GetRmtBufferUniqueIds, null buffer");
         }
         result.insert(result.end(), uniqueId.begin(), uniqueId.end());
@@ -919,10 +919,10 @@ std::vector<char> UbMemTransport::GetLocBufferUniqueIds(LocalBufferVec &bufferVe
         std::vector<char> uniqueId;
         if (it != nullptr) {
             uniqueId = GetSingleRmtBufferUniqueId(it->GetAddr(), it->GetSize(), it->GetTokenId(), it->GetTokenValue(),
-                INVALID_U32);
+                UINT32_MAX);
             HCCL_INFO("UbMemTransport::GetLocBufferUniqueIds, %s", it->Describe().c_str());
         } else {
-            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0, INVALID_U32); // 填充一个空的buffer
+            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0, UINT32_MAX); // 填充一个空的buffer
             HCCL_INFO("UbMemTransport::GetLocBufferUniqueIds, null buffer");
         }
         result.insert(result.end(), uniqueId.begin(), uniqueId.end());

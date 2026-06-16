@@ -54,7 +54,7 @@ private:
     u32 rkey_;
     u32 tokenId_;
     u32 tokenValue_;
-    u32 notifyId_{0xFFFFFFFF};
+    u32 notifyId_{UINT32_MAX};
 };
 } // namespace Hccl
 #endif
