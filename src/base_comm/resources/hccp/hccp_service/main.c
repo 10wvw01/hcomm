@@ -65,7 +65,8 @@ STATIC int HccpAddToCgroup(int logicId)
         ret = snprintf_s(cmd, HCCP_CMD_MAX_LEN, HCCP_CMD_MAX_LEN - 1, "sudo %s %d", addCtrlCpuFile, getpid());
         CHK_PRT_RETURN(ret <= 0, hccp_err("snprintf_s for cmd failed, ret:%d", ret), -EINVAL);
         ret = HccpExecCmd(cmd);
-        CHK_PRT_RETURN(ret != 0, hccp_err("HccpExecCmd add ctrlcpu cgroup failed, ret:%d", ret), ret);
+        // ignore return value if add ctrlcpu cgroup unsuccessful, will result in HccpSetAffinity
+        CHK_PRT_RETURN(ret != 0, hccp_run_warn("HccpExecCmd add ctrlcpu cgroup unsuccessful, ret:%d", ret), 0);
     }
 
     return 0;
