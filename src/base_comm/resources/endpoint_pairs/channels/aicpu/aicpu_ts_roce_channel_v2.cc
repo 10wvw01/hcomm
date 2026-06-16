@@ -375,8 +375,9 @@ HcclResult AicpuTsRoceChannelV2::BuildNotifyValueBuffer()
 
 HcclResult AicpuTsRoceChannelV2::Init()
 {
-    s32 devLogicId = Hccl::HrtGetDevice();
-    devicePhyId_ = Hccl::HrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId));
+    s32 devLogicId = 0;
+    CHK_RET(Hccl::HrtGetDevice(devLogicId));
+    CHK_RET(Hccl::HrtGetDevicePhyIdByIndex(devLogicId, devicePhyId_));
 
     CHK_RET(ParseInputParam());
     if (channelDesc_.exchangeAllMems && channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER) {

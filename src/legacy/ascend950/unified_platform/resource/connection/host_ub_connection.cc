@@ -300,7 +300,11 @@ bool HostUbConnection::GetTpInfo()
         ThrowAbnormalStatus(std::string(__func__));
     }
 
-    int32_t devLogicId = HrtGetDevice();
+    s32 devLogicId = 0;
+    if (HrtGetDevice(devLogicId) != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[HostUbConnection][%s] HrtGetDevice failed", __func__);
+        return false;
+    }
     auto ret = TpManager::GetInstance(devLogicId).GetTpInfo(
         {locAddr, rmtAddr, tpProtocol}, tpInfo, true);
 
@@ -351,7 +355,11 @@ void HostUbConnection::SetImportInfo()
 
 void HostUbConnection::ReleaseTp()
 {
-    int32_t devLogicId = HrtGetDevice();
+    s32 devLogicId = 0;
+    if (HrtGetDevice(devLogicId) != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[HostUbConnection][ReleaseTp] HrtGetDevice failed");
+        return;
+    }
     if (tpInfo.tpHandle != 0) {
         (void)TpManager::GetInstance(devLogicId)
             .ReleaseTpInfo({locAddr, rmtAddr, tpProtocol}, tpInfo);

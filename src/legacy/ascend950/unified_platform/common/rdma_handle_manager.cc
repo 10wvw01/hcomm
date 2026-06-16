@@ -309,8 +309,10 @@ void RdmaHandleManager::DestroyAll()
 
 HcclResult GetEidByAnyEidInfo(s32 deviceLogicId, const HrtDevEidInfo& eidInfo, const IpAddress& ipV4Address, IpAddress& eidAddress)
 {
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     // 根据eidInfo初始化rdmaHandle
-    HrtRaUbCtxInitParam in(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceLogicId), eidInfo.ipAddress);
+    HrtRaUbCtxInitParam in(HrtNetworkMode::HDC, devPhyId, eidInfo.ipAddress);
     RdmaHandle rdmaHandle = HrtRaUbCtxInit(in);
 
     // 调用ra_get_eid_by_ip转换ipAddress为eid
@@ -343,8 +345,17 @@ void RdmaHandleManager::UboeIpv4ToEid(const IpAddress& ipV4Address, IpAddress& e
         return;
     }
 
-    s32 deviceLogicId = HrtGetDevice();
-    HRaInfo                      info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceLogicId));
+    s32 deviceLogicId = 0;
+    if (HrtGetDevice(deviceLogicId) != HCCL_SUCCESS) {
+        HCCL_ERROR("[RdmaHandleManager::%s] HrtGetDevice failed.", __func__);
+        return;
+    }
+    DevId localDevPhyId = 0;
+    if (HrtGetDevicePhyIdByIndex(deviceLogicId, localDevPhyId) != HCCL_SUCCESS) {
+        HCCL_ERROR("[RdmaHandleManager::%s] HrtGetDevicePhyIdByIndex failed.", __func__);
+        return;
+    }
+    HRaInfo                      info(HrtNetworkMode::HDC, localDevPhyId);
     vector<HrtDevEidInfo> eidInfoList =  HrtRaGetDevEidInfoList(info);
     if (eidInfoList.empty()) {
         HCCL_WARNING("[RdmaHandleManager::%s] Get EidInfoList empty, deviceLogicId=%d", __func__, deviceLogicId);

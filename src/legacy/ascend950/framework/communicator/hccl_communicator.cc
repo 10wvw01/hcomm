@@ -42,8 +42,13 @@ HcclCommunicator::~HcclCommunicator()
     DECTOR_TRY_CATCH("HcclCommunicator", {
         UnRegistTaskAbortHandler();
         pimpl = nullptr;
-        s32 devLogicId = HrtGetDevice();
-        CommManager::GetInstance(devLogicId).DeinitCcuDriver();
+        s32 devLogicId = 0;
+        HcclResult ret = HrtGetDevice(devLogicId);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[~HcclCommunicator] HrtGetDevice failed: %d", ret);
+        } else {
+            CommManager::GetInstance(devLogicId).DeinitCcuDriver();
+        }
     });
 }
 

@@ -479,7 +479,11 @@ void RankInfoDetectClient::TearDown()
     HostSocketHandleManager::GetInstance().Destroy(devPhyId_, clientSocket_->GetLocalIp());
 
     // deinit ra in detach thread to avoid block main thread
-    s32 deviceLogicId = HrtGetDevice();
+    s32 deviceLogicId = 0;
+    if (HrtGetDevice(deviceLogicId) != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[RankInfoDetectClient::TearDown] HrtGetDevice failed");
+        return;
+    }
     std::thread{[deviceLogicId](){
         EXCEPTION_CATCH(HccpPeerManager::GetInstance().DeInit(deviceLogicId),
             HCCL_ERROR("[RankInfoDetectClient::TearDown] DeInit exception"));

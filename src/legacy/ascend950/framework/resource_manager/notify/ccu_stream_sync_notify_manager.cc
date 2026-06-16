@@ -9,6 +9,7 @@
  */
  
 #include "ccu_stream_sync_notify_manager.h"
+#include "task.h"
  
 namespace Hccl {
 

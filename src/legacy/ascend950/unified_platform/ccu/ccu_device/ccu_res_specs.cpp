@@ -139,7 +139,7 @@ static CcuResSpecInfo CheckResSpecifications(const uint32_t devPhyId, const uint
 HcclResult CcuResSpecifications::Init_()
 {
     TRY_CATCH_RETURN(
-        devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+        CHK_RET(HrtGetDevicePhyIdByIndex(devLogicId, devPhyId));
         ccuVersion = CheckCcuVersion();
         auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
         auto memTypeBitmap = GetCombinedMemTypeBitmap();

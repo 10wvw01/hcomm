@@ -52,7 +52,11 @@ std::string DevRdmaConnectionV2::Describe() const
 }
 
 static void *NdaAlloc(size_t size) {
-    return Hccl::HrtMalloc(size, static_cast<int>(ACL_MEM_MALLOC_HUGE_ONLY));
+    void *ptr = nullptr;
+    if (Hccl::HrtMalloc(&ptr, size, static_cast<Hccl::aclrtMemType_t>(ACL_MEM_MALLOC_HUGE_ONLY)) != HCCL_SUCCESS) {
+        return nullptr;
+    }
+    return ptr;
 }
 
 static void NdaFree(void *ptr) {

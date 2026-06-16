@@ -14,17 +14,38 @@
 #include "binary_stream.h"
 namespace Hccl {
 
-RtsNotify::RtsNotify(bool devUsed) : devPhyId(HrtGetDevicePhyIdByIndex(HrtGetDevice())), devUsed(devUsed)
+RtsNotify::RtsNotify(bool devUsed) : devPhyId(0), devUsed(devUsed)
 {
-    s32 deviceID = HrtGetDevice();
-
-    if (devUsed) {
-        handle = HrtNotifyCreateWithFlag(deviceID, ACL_NOTIFY_DEVICE_USE_ONLY);
-    } else {
-        handle = HrtNotifyCreate(deviceID);
+    s32 deviceID = 0;
+    if (HrtGetDevice(deviceID) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetDevice failed in RtsNotify constructor");
+        return;
+    }
+    if (HrtGetDevicePhyIdByIndex(deviceID, devPhyId) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetDevicePhyIdByIndex failed in RtsNotify constructor");
+        return;
     }
 
-    id = HrtGetNotifyID(handle);
+    aclrtNotify notify = nullptr;
+    if (devUsed) {
+        if (HrtNotifyCreateWithFlag(&notify, static_cast<u32>(deviceID), ACL_NOTIFY_DEVICE_USE_ONLY) != HCCL_SUCCESS) {
+            HCCL_ERROR("HrtNotifyCreateWithFlag failed in RtsNotify constructor");
+            return;
+        }
+    } else {
+        if (HrtNotifyCreate(&notify, deviceID) != HCCL_SUCCESS) {
+            HCCL_ERROR("HrtNotifyCreate failed in RtsNotify constructor");
+            return;
+        }
+    }
+    handle = notify;
+
+    u32 notifyId = 0;
+    if (HrtGetNotifyID(handle, notifyId) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetNotifyID failed in RtsNotify constructor");
+        return;
+    }
+    id = notifyId;
 }
 
 RtsNotify::~RtsNotify()
@@ -52,7 +73,12 @@ u32 RtsNotify::GetId() const
 
 u64 RtsNotify::GetOffset() const
 {
-    return HrtNotifyGetOffset(handle);
+    u32 offset = 0;
+    if (HrtNotifyGetOffset(handle, offset) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtNotifyGetOffset failed in RtsNotify::GetOffset");
+        return 0;
+    }
+    return static_cast<u64>(offset);
 }
 
 u64 RtsNotify::GetHandleAddr() const

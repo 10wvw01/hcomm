@@ -87,7 +87,7 @@ void CollServiceBase::RegisterOpbasedStream(unique_ptr<Stream> stream)
     CHECK_NULLPTR(comm, "[CollServiceBase::RegisterOpbasedStream] comm is nullptr!");
     StreamManager &sm = comm->GetStreamManager();
     CHECK_NULLPTR(sm.opbase, "[CollServiceBase::RegisterOpbasedStream] sm.opbase is nullptr!");
-    sm.opbase->RegisterMaster(std::move(stream));
+    (void)sm.opbase->RegisterMaster(std::move(stream));
 }
 
 void CollServiceBase::RegisterOpbasedLocalRmaBuf(const std::string &opTag) const

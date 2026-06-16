@@ -669,15 +669,23 @@ void CtxMgrImp::LoadInstruction(CcuRep::CcuInstrInfo &instrInfo, uint32_t dieId)
         }
         HCCL_INFO("[CtxMgrImp]LoadInstruction: deviceLogicId[%d], instrNum[%u]", deviceLogicId_, instrNum);
         // rt接口申请device内存
-        instructionLoadDevMem_ = HrtMalloc(instrNum * sizeof(CcuInstr),
-										   static_cast<int>(ACL_MEM_TYPE_HIGH_BAND_WIDTH));
+        if (HrtMalloc(&instructionLoadDevMem_, instrNum * sizeof(CcuInstr),
+                      static_cast<aclrtMemType>(ACL_MEM_TYPE_HIGH_BAND_WIDTH)) != HCCL_SUCCESS) {
+            HCCL_ERROR("[CtxMgrImp::LoadInstruction] HrtMalloc failed");
+            return;
+        }
     }
 
     // rt接口memcpySync
     HrtMemcpy(instructionLoadDevMem_, instrInfoSize, instrInfo.instrVec.data(), instrInfoSize,
               RT_MEMCPY_HOST_TO_DEVICE);
 
-    HRaInfo                      info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceLogicId_));
+    DevId                        phyId = 0;
+    if (HrtGetDevicePhyIdByIndex(deviceLogicId_, phyId) != HCCL_SUCCESS) {
+        HCCL_ERROR("[CtxMgrImp::LoadInstruction] HrtGetDevicePhyIdByIndex failed");
+        return;
+    }
+    HRaInfo                      info(HrtNetworkMode::HDC, phyId);
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
 

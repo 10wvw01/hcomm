@@ -31,8 +31,13 @@ void HccpHdcManager::Init(u32 deviceLogicId)
 
     HrtOpenTsdProcess(deviceLogicId);
 
+    DevId devId = 0;
+    if (HrtGetDevicePhyIdByIndex(deviceLogicId, devId) != HCCL_SUCCESS) {
+        HCCL_ERROR("[HccpHdcManager::%s] HrtGetDevicePhyIdByIndex failed.", __func__);
+        return;
+    }
     HRaInitConfig cfg;
-    cfg.phyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    cfg.phyId = devId;
     cfg.mode  = HrtNetworkMode::HDC;
     HrtRaInit(cfg);
 
@@ -74,8 +79,13 @@ void HccpHdcManager::DestroyAll()
     for (auto deviceLogicId : instances) {
         HCCL_INFO("HccpHdcManager deinit");
 
+        DevId devId = 0;
+        if (HrtGetDevicePhyIdByIndex(deviceLogicId, devId) != HCCL_SUCCESS) {
+            HCCL_ERROR("[HccpHdcManager::%s] HrtGetDevicePhyIdByIndex failed.", __func__);
+            continue;
+        }
         HRaInitConfig cfg;
-        cfg.phyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+        cfg.phyId = devId;
         cfg.mode  = HrtNetworkMode::HDC;
         DECTOR_TRY_CATCH("HccpHdcManager", HrtRaDeInit(cfg));
         DECTOR_TRY_CATCH("HccpHdcManager", HrtResetDevice(deviceLogicId));

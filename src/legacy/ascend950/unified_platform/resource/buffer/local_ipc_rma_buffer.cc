@@ -48,16 +48,25 @@ string LocalIpcRmaBuffer::Describe() const
 
 std::unique_ptr<Serializable> LocalIpcRmaBuffer::GetExchangeDto()
 {
+    s32 pid = 0;
+    if (HrtDeviceGetBareTgid(pid) != HCCL_SUCCESS) {
+        HCCL_ERROR("[LocalIpcRmaBuffer::GetExchangeDto] HrtDeviceGetBareTgid failed.");
+        return nullptr;
+    }
     std::unique_ptr<ExchangeIpcBufferDto> dto
-        = make_unique<ExchangeIpcBufferDto>(buf->GetAddr(), buf->GetSize(), ipcOffset, HrtDeviceGetBareTgid(), buf->GetMemInfo().c_str());
+        = make_unique<ExchangeIpcBufferDto>(buf->GetAddr(), buf->GetSize(), ipcOffset, pid, buf->GetMemInfo().c_str());
     (void)memcpy_s(dto->name, RTS_IPC_MEM_NAME_LEN, name, RTS_IPC_MEM_NAME_LEN);
     return std::unique_ptr<Serializable>(dto.release());
 }
 
 void LocalIpcRmaBuffer::Grant(u32 pid)
 {
-    u32 myPid = HrtDeviceGetBareTgid();
-    if (pid == myPid) {
+    s32 myPid = 0;
+    if (HrtDeviceGetBareTgid(myPid) != HCCL_SUCCESS) {
+        HCCL_ERROR("[LocalIpcRmaBuffer::Grant] HrtDeviceGetBareTgid failed.");
+        return;
+    }
+    if (pid == static_cast<u32>(myPid)) {
         HCCL_INFO("pid is equal to myPid, do need to use HrtIpcSetMemoryPid grant, pid==myPid=%u", pid);
         return;
     }

@@ -36,7 +36,9 @@ HcclResult CcuTransportGroup::CheckTransportCntCke()
 {
     HcclResult allocResHandleReturnValue = HcclResult::HCCL_SUCCESS;
 
-    TRY_CATCH_RETURN(allocResHandleReturnValue = CcuDeviceManager::AllocCke(HrtGetDevice(), 
+    s32 deviceId = 0;
+    TRY_CATCH_RETURN(CHK_RET(HrtGetDevice(deviceId)));
+    TRY_CATCH_RETURN(allocResHandleReturnValue = CcuDeviceManager::AllocCke(deviceId, 
                     cntCkesGroupDieId, cntCkeNumTransportGroupUse, ckeInfoTransportGroupUse));
 
     if (allocResHandleReturnValue != HCCL_SUCCESS) {
@@ -94,14 +96,19 @@ CcuTransportGroup::~CcuTransportGroup()
     }
 
     // 调用ReleaseResHandle接口，用来释放cntResHandleTransportGroupUse
-    auto ret = CcuDeviceManager::ReleaseCke(HrtGetDevice(), cntCkesGroupDieId, ckeInfoTransportGroupUse);
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuTransportGroup::%s] Release ckesRes failed, ret[%d], ckeInfo size is [%u]", __func__, ret, ckeInfoTransportGroupUse.size());
-        for (auto& ckeInfo : ckeInfoTransportGroupUse) {
-            HCCL_ERROR("[CcuTransportGroup::%s] Release ckesRes failed, ckeInfo.startId[%u], ckeInfo.num[%u]", __func__, ckeInfo.startId, ckeInfo.num);
-        }
+    s32 deviceId = 0;
+    if (HrtGetDevice(deviceId) != HCCL_SUCCESS) {
+        HCCL_ERROR("[CcuTransportGroup::~CcuTransportGroup] HrtGetDevice failed");
     } else {
-        HCCL_INFO("[CcuTransportGroup::%s] CcuTransportGroup Destructor success.", __func__);
+        auto ret = CcuDeviceManager::ReleaseCke(deviceId, cntCkesGroupDieId, ckeInfoTransportGroupUse);
+        if (ret != HcclResult::HCCL_SUCCESS) {
+            HCCL_ERROR("[CcuTransportGroup::%s] Release ckesRes failed, ret[%d], ckeInfo size is [%u]", __func__, ret, ckeInfoTransportGroupUse.size());
+            for (auto& ckeInfo : ckeInfoTransportGroupUse) {
+                HCCL_ERROR("[CcuTransportGroup::%s] Release ckesRes failed, ckeInfo.startId[%u], ckeInfo.num[%u]", __func__, ckeInfo.startId, ckeInfo.num);
+            }
+        } else {
+            HCCL_INFO("[CcuTransportGroup::%s] CcuTransportGroup Destructor success.", __func__);
+        }
     }
 }
 

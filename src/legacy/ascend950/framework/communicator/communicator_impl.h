@@ -591,7 +591,7 @@ private:
     bool enableProfilingEnv{false};
     bool TryFastCcuLaunch(const CollOpParams &opParams, aclrtStream const stream);
     void FillAllToAllVArgs(const CollOpParams &opParams, rtCcuTaskInfo_t *&ccuParams) const;
-    void ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtStream const stream, CachedCCUParams &params);
+    HcclResult ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtStream const stream, CachedCCUParams &params);
 
     void OpAcceleratorStateFallback(); // 算子粒度加速模式状态回退
     HcclResult ReLoadOpbasedOp();

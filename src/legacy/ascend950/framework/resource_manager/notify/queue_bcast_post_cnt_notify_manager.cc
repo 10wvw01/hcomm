@@ -9,6 +9,7 @@
  */
 
 #include "queue_bcast_post_cnt_notify_manager.h"
+#include "task.h"
 
 namespace Hccl {
 

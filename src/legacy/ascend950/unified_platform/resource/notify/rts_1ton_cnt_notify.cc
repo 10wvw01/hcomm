@@ -15,9 +15,28 @@
 
 namespace Hccl {
 
-Rts1ToNCntNotify::Rts1ToNCntNotify() : deviceId(HrtGetDevice()), devPhyId(HrtGetDevicePhyIdByIndex(HrtGetDevice())),
-                                        handle(HrtCntNotifyCreate(deviceId)), id(HrtGetCntNotifyId(handle))
+Rts1ToNCntNotify::Rts1ToNCntNotify() : deviceId(0), devPhyId(0), handle(nullptr), id(0)
 {
+    s32 devId = 0;
+    if (HrtGetDevice(devId) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetDevice failed in Rts1ToNCntNotify constructor");
+        return;
+    }
+    deviceId = static_cast<u32>(devId);
+    if (HrtGetDevicePhyIdByIndex(devId, devPhyId) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetDevicePhyIdByIndex failed in Rts1ToNCntNotify constructor");
+        return;
+    }
+    aclrtNotify notify = nullptr;
+    if (HrtCntNotifyCreate(&notify, devId) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtCntNotifyCreate failed in Rts1ToNCntNotify constructor");
+        return;
+    }
+    handle = notify;
+    if (HrtGetCntNotifyId(handle, id) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetCntNotifyId failed in Rts1ToNCntNotify constructor");
+        return;
+    }
 }
 
 Rts1ToNCntNotify::~Rts1ToNCntNotify()
@@ -30,14 +49,29 @@ std::unique_ptr<BaseTask> Rts1ToNCntNotify::WaitBits(u32 bitValue)
     return std::make_unique<TaskWaitBits>(this, bitValue);
 }
 
+std::unique_ptr<BaseTask> Rts1ToNCntNotify::WaitValue(u32 value)
+{
+    return WaitBits(value);
+}
+
 std::unique_ptr<BaseTask> Rts1ToNCntNotify::PostValue(u32 value)
 {
     return std::make_unique<TaskPostValue>(this, value);
 }
 
+std::unique_ptr<BaseTask> Rts1ToNCntNotify::PostBits(u32 bitValue)
+{
+    return PostValue(bitValue);
+}
+
+void Rts1ToNCntNotify::WaitBits(u32 bitValue, u32 timeout, const aclrtStream &rtStream) const
+{
+    HrtCntNotifyWaitWithTimeOut(handle, rtStream, HrtCntNotifyWaitMode::BITMAP, bitValue, timeout);
+}
+
 void Rts1ToNCntNotify::WaitBits(u32 bitValue, u32 timeout, const Stream &stream) const
 {
-    HrtCntNotifyWaitWithTimeOut(handle, stream.GetPtr(), HrtCntNotifyWaitMode::BITMAP, bitValue, timeout);
+    WaitBits(bitValue, timeout, stream.GetPtr());
 }
 
 void Rts1ToNCntNotify::PostValue(u32 value, const aclrtStream &rtStream) const

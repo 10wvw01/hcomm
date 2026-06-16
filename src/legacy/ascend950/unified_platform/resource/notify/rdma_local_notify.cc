@@ -25,7 +25,11 @@ RdmaLocalNotify::RdmaLocalNotify(RdmaHandle rdmaHandle, bool devUsed)
     devResInfo.resType          = HrtDevResType::RES_TYPE_STARS_NOTIFY_RECORD;
     devResInfo.resId            = GetNotify()->GetId();
     devResInfo.flag             = 0;
-    auto resAddrInfo            = HrtGetDevResAddress(devResInfo);
+    HrtDevResAddrInfo resAddrInfo;
+    if (HrtGetDevResAddress(devResInfo, resAddrInfo) != HCCL_SUCCESS) {
+        HCCL_ERROR("[RdmaLocalNotify] HrtGetDevResAddress failed");
+        THROW<InternalException>("[%s] HrtGetDevResAddress failed.", __func__);
+    }
     addr                        = resAddrInfo.address;
     DevCapability::GetInstance().Init(DevType::DEV_TYPE_950); // 单例初始化
     size                        = DevCapability::GetInstance().GetNotifySize();

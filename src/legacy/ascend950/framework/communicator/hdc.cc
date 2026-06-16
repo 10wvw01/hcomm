@@ -77,7 +77,7 @@ HcclResult HDCommunicate::VerifyDeviceMemoryRegisterSupport()
     size_t outputLen = 0;
     struct supportFeaturePara input = { 0 };
     struct supportFeaturePara output = { 0 };
-    s32 deviceId = HrtGetDevice();
+    s32 deviceId = 0; CHK_RET(HrtGetDevice(deviceId));
     input.support_feature = CTRL_SUPPORT_PCIE_BAR_MEM_MASK;
     input.devid = static_cast<unsigned int>(deviceId);
     halMemCtl(CTRL_TYPE_SUPPORT_FEATURE, &input, sizeof(struct supportFeaturePara), &output, &outputLen);

@@ -813,9 +813,13 @@ void TaskExceptionHandler::PrintAicpuErrorMessage(rtExceptionInfo_t *exceptionIn
  	            HCCL_ERROR("errorMessage ubCqeStatus[%u], localEid[%s], remoteEid[%s]. ", static_cast<u32>(errorMessage.ubCqeStatus), errorMessage.locEid.Describe().c_str(), errorMessage.rmtEid.Describe().c_str());
                 auto reverseAddr = IpAddress(errorMessage.locEid);
                 auto addr = IpAddress(reverseAddr.GetReverseEid());
-                u32 devPhyId = HrtGetDevicePhyIdByIndex(exceptionInfo->deviceid);
-                auto rdmaHandle = RdmaHandleManager::GetInstance().GetByIp(devPhyId, addr);
-                PrintUbRegisters(static_cast<s32>(exceptionInfo->deviceid), rdmaHandle);
+                DevId devPhyId = 0;
+                if (HrtGetDevicePhyIdByIndex(static_cast<s32>(exceptionInfo->deviceid), devPhyId) != HCCL_SUCCESS) {
+                    HCCL_ERROR("HrtGetDevicePhyIdByIndex failed in PrintAicpuErrorMessage");
+                } else {
+                    auto rdmaHandle = RdmaHandleManager::GetInstance().GetByIp(devPhyId, addr);
+                    PrintUbRegisters(static_cast<s32>(exceptionInfo->deviceid), rdmaHandle);
+                }
             }
 
             ReportErrorMsg(exceptionTaskInfo, groupRankContent, errorMessage, exceptionInfo);
