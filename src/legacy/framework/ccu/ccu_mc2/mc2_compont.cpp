@@ -204,6 +204,8 @@ void Mc2Compont::AllocV2()
         combinOpParam.algorithmType[i] = 0;
     }
     if (ccuResourceAlloced) {
+        HrtMemset(reinterpret_cast<void*>(comParamBuffer->GetAddr()), comParamBuffer->GetSize(), comParamBuffer->GetSize());
+        HrtMemset(reinterpret_cast<void*>(comSyncBuffer->GetAddr()), comSyncBuffer->GetSize(), comSyncBuffer->GetSize());
         return;
     }
 
