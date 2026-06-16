@@ -137,8 +137,10 @@ HcclResult AicpuTaskCacheEntry::AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicp
 }
 
 HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr, 
-    const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx)
+    const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx, const DbSqeProfInfo& dbSqeProfInfo)
 {
+    // TODOSSY
+
     const uint32_t wqeCount = wqeTasks.size();
     CHK_PRT_RET(wqeCount == 0,
         HCCL_ERROR("[AicpuTaskCacheEntry][AddWqeArray] wqeCount is 0"),

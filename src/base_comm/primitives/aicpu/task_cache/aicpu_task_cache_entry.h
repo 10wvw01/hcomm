@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <vector>
+#include <unordered_map>
 
 #include "ub_conn_lite.h"
 #include "udma_data_struct.h"
@@ -25,12 +26,21 @@ using hccl::AicpuTsThread;
 using Hccl::UbConnLite;
 using Hccl::UbTransportLiteImpl;
 using Hccl::WqeTask;
+using Hccl::DbSqeProfInfo;
 
 namespace hcomm {
 
+// 记录wqeTaskArrays_中的每一段WQE数组, 对应的DbSqe在sqeArrays_中的位置
 struct DbSqeLocation {
-    uint32_t sqeArrayIdx = 0; // 第几个SQE数组
-    uint32_t dbSqeIdx = 0; // 数组中第几个SQE是DbSqe
+    uint32_t sqeArrayIdx = 0; // sqeArrays_中第几个SQE数组
+    uint32_t dbSqeIdx = 0; // sqeArrays_[sqeArrayIdx]数组中第几个SQE是DbSqe
+};
+
+template<>
+struct std::hash<DbSqeLocation> {
+    size_t operator()(const DbSqeLocation& loc) const {
+        return (loc.sqeArrayIdx << 32) | loc.dbSqeIdx;
+    }
 };
 
 enum class TaskArrayType : uint8_t {
@@ -64,7 +74,7 @@ public:
     HcclResult AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicpuTsThreadPtr, const uint64_t sqeCount,
         const uint8_t* sqeArray);
     HcclResult AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr,
-        const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx);
+        const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx, const DbSqeProfInfo& dbSqeProfInfo);
     HcclResult SubmitCacheEntry(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count, uint64_t debugConfig);
     inline uint64_t GetEntryBytes() const { return entryBytes_; }
 
@@ -151,6 +161,10 @@ private:
     std::vector<DbSqeLocation> dbSqeLocations_;
     std::vector<std::vector<AddrRefreshInfo>> wqeLocAddrRefreshInfoArrays_; // 每段每个WQE中locAddr (if any)对应的刷新信息
     std::vector<std::vector<AddrRefreshInfo>> wqeRmtAddrRefreshInfoArrays_; // 每段每个WQE中RmtAddr (if any)对应的刷新信息
+
+    // 维护DbSqe-DbSqeProfInfo的映射 (只有profiling使能时, 才需要维护)
+    // 注意: dbSqeLocProfInfoMap_不计入entryBytes_, 避免开启profiling与关闭profiling时aicpu task cache行为不一致
+    std::unordered_map<DbSqeLocation, DbSqeProfInfo> dbSqeLocProfInfoMap_;
 
     // 下发顺序
     std::vector<TaskArrayType> launchOrder_; // 大小一定为SQE+WQE数组之和
