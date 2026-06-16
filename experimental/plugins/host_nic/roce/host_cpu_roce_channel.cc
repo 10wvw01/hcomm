@@ -117,8 +117,10 @@ HcclResult HostCpuRoceChannel::ParseInputParam()
         HCCL_INFO("[HostCpuRoceChannel][%s] Got memHandleNum[%u].", __func__, memHandleNum);
         for (uint32_t i = 0; i < memHandleNum; ++i) {
             std::shared_ptr<Hccl::LocalRdmaRmaBuffer> &localRdmaBuffer = memHandles[i];
-            HCCL_INFO("[HostCpuRoceChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memTag[%s].",
-                __func__, i, localRdmaBuffer->GetAddr(), localRdmaBuffer->GetSize(), localRdmaBuffer->GetBuf()->GetMemTag());
+            auto buf = localRdmaBuffer->GetBuf();
+            CHK_PTR_NULL(buf);
+            HCCL_INFO("[HostCpuRoceChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memInfo[%s].",
+                __func__, i, localRdmaBuffer->GetAddr(), localRdmaBuffer->GetSize(), buf->GetMemInfo().c_str());
             localRmaBuffers_.emplace_back(localRdmaBuffer.get());
         }
     } else {
@@ -610,7 +612,7 @@ HcclResult HostCpuRoceChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNu
         remoteMemsPtr_[i].type = rmtRmaBuffer->GetMemType();
         remoteMemsPtr_[i].addr = reinterpret_cast<void *>(rmtRmaBuffer->GetAddr());
         remoteMemsPtr_[i].size = rmtRmaBuffer->GetSize();
-        memTags[i] = const_cast<char*>(rmtRmaBuffer->GetMemTag().c_str());
+        memTags[i] = const_cast<char*>(rmtRmaBuffer->GetMemInfo().c_str());
         HCCL_INFO("[%s] addr[%p] size[%zu] rmtRmaBuffer[%p]", 
             __func__, reinterpret_cast<void *>(rmtRmaBuffer->GetAddr()), rmtRmaBuffer->GetSize(), rmtRmaBuffer.get());
     }
@@ -662,7 +664,7 @@ HcclResult HostCpuRoceChannel::GetUserRemoteMem(CommMem **remoteMem, char ***mem
             userRemoteMems_[i].addr = reinterpret_cast<void *>(rmtBuffer->GetAddr());
             userRemoteMems_[i].size = rmtBuffer->GetSize();
 
-            tagCopies_.emplace_back(rmtBuffer->GetMemTag());
+            tagCopies_.emplace_back(rmtBuffer->GetMemInfo());
             tagPointers_.push_back(const_cast<char *>(tagCopies_.back().c_str()));
         }
 
