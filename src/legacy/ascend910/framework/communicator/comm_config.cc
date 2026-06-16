@@ -35,7 +35,7 @@ CommConfig::CommConfig(const std::string &commName)
       retryIntervalTime_(GetExternalInputRetryIntervalTime()),
       bufferName_(""),
       hcclQos_(HCCL_COMM_QOS_CONFIG_NOT_SET),
-      symmetricMemoryStride_(HCCL_DEFAULT_SYMMETRIC_MEMORY_STRIDE),
+      symmetricMemoryStride_(HCCL_DEFAULT_SYMMETRIC_MEMORY_STRIDE)
 {
     InitAlgoConfig();
     InitRetryEnable();
@@ -59,7 +59,7 @@ CommConfig::CommConfig()
       retryIntervalTime_(GetExternalInputRetryIntervalTime()),
       bufferName_(""),
       hcclQos_(HCCL_COMM_QOS_CONFIG_NOT_SET),
-      symmetricMemoryStride_(HCCL_DEFAULT_SYMMETRIC_MEMORY_STRIDE),
+      symmetricMemoryStride_(HCCL_DEFAULT_SYMMETRIC_MEMORY_STRIDE)
 {
     InitAlgoConfig();
     InitRetryEnable();
