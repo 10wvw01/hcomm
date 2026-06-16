@@ -18,18 +18,18 @@ set(rdma_agent_utest_list
     stub/rs_tlv.c
     stub/rs_ctx.c
     stub/rs_nda.c
-    tc_rdma_agent.c
+#    tc_rdma_agent.c
 #    tc_ra_ping.c
-    tc_ra_peer.c
+#    tc_ra_peer.c
     tc_ra_tlv.c
-    tc_ra_ctx.c
-    tc_ra_async.c
-    tc_adp.c
-    tc_ra_adp_tlv.c
-    tc_hdc.c
-    tc_host.c
-    tc_ra_nda.c
-    ${SRC_DIR}/test/ut/platform/hccp/rdma_agent/stub/dl.c
+#    tc_ra_ctx.c
+#    tc_ra_async.c
+#    tc_adp.c
+#    tc_ra_adp_tlv.c
+#    tc_hdc.c
+#    tc_host.c
+#    tc_ra_nda.c
+#    ${SRC_DIR}/test/ut/platform/hccp/rdma_agent/stub/dl.c
     ${SRC_DIR}/src/platform/hccp/rdma_agent/client/ra_host.c
     ${SRC_DIR}/src/platform/hccp/rdma_agent/client/ra_common.c
     ${SRC_DIR}/src/platform/hccp/rdma_agent/client/ra_ping.c

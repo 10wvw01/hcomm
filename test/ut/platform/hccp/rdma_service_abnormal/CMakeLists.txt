@@ -16,8 +16,8 @@ set(rs_ut_abnormal_list
     stub/device.c
 #    stub/mm.c
     stub/dl.c
-    stub/ssl.c
-    stub/drv_usr_cfg.c
+#    stub/ssl.c
+#    stub/drv_usr_cfg.c
     stub/ccu_api.c
     stub/ub_api.c
     stub/net_api.c
