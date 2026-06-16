@@ -391,7 +391,7 @@ void ProfilingHandler::ReportCcuInfo(const TaskInfo &taskInfo) const
 {
     HCCL_INFO("[ProfilingHandler]ReportCcuInfo start.");
     if (taskInfo.taskParam_.ccuDetailInfo == nullptr) {
-        HCCL_ERROR("[ProfilingHandler]ReportCcuInfo ccuDetailInfo is nullptr");
+        HCCL_ERROR("[ProfilingHandler]ReportCcuInfo ccuDetailInfo is nullptr.");
         return;
     }
     if (taskInfo.dfxOpInfo_ == nullptr) {
