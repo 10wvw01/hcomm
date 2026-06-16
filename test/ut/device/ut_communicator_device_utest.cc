@@ -281,6 +281,9 @@ TEST_F(Communicator_Device_UT, CommunicatorTest) {
 
     hcclCommunicator.StreamIsCapture(stream_t);
     std::vector<Stream> slaveStreams;
+    SetFftsSwitch(false);
+    hcclCommunicator.CaptureSlaveStreams(stream_t, slaveStreams);
+    SetFftsSwitch(true);
     hcclCommunicator.CaptureSlaveStreams(stream_t, slaveStreams);
 
     LocalResInfoV2 *localResHostPtr = nullptr;
