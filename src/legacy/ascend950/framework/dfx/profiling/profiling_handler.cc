@@ -1077,7 +1077,7 @@ void ProfilingHandler::ReportHcclMC2CommInfo(const u32 kfcStreamId,
     const uint32_t ONCE_REPORT_STREAM_NUM_MAX = 8;
     uint32_t reportId = 0;
     for (uint32_t streamIndex = 0; streamIndex < aicpuStreamsId.size(); streamIndex++) {
-        HCCL_INFO("streamIndex:[%u], reportId:[%d], streamId:[%u] id [%s] hcclMC2Info.groupName:[%lu]", streamIndex, 
+        HCCL_INFO("streamIndex:[%u], reportId:[%u], streamId:[%u] id [%s] hcclMC2Info.groupName:[%lu]", streamIndex, 
             reportId, aicpuStreamsId[streamIndex], id.c_str(), hcclMc2Info.groupName);
         hcclMc2Info.commStreamIds[reportId++] = aicpuStreamsId[streamIndex];
         if (reportId == ONCE_REPORT_STREAM_NUM_MAX) {
