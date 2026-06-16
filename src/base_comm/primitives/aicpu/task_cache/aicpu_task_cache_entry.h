@@ -55,12 +55,6 @@ namespace std {
 
 namespace hcomm {
 
-struct DbSqeProfAndRefreshInfo {
-    DbSqeProfInfo dbSqeProfInfo;
-    AddrRefreshInfo srcAddrRefreshInfo;
-    AddrRefreshInfo dstAddrRefreshInfo;
-}
-
 enum class TaskArrayType : uint8_t {
     kTaskArrayTypeInvalid = 0,
     kTaskArrayTypeSqe = 1,
@@ -77,6 +71,12 @@ struct AddrRefreshInfo {
 
     bool needRefresh = false; // false: fixed memory (例如硬件地址, ccl buffer); true: dynamic memory (e.g., user memory)
     uint32_t memIdx = 0; // 第几个memory range (cachedBaseAddrs_ + cachedSizes_)
+};
+
+struct DbSqeProfAndRefreshInfo {
+    DbSqeProfInfo dbSqeProfInfo;
+    AddrRefreshInfo srcAddrRefreshInfo;
+    AddrRefreshInfo dstAddrRefreshInfo;
 };
 
 // aicpu task cache单向依赖RtsqA5/UbConnLite, 下发SQE/WQE
