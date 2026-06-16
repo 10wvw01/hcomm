@@ -14,7 +14,7 @@
 #include <vector>
 #include <string>
 #include "reged_mem_mgr.h"
-#include "hcomm_c_adpt.h"
+// #include "hcomm_c_adpt.h"
 #include "socket/socket.h"
 #include "socket_handle_manager.h"
 #include "rdma_handle_manager.h"
