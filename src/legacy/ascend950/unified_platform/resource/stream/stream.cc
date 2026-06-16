@@ -8,49 +8,70 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "stream.h"
-#include "runtime_api_exception.h"
 #include "log.h"
 #include "binary_stream.h"
 namespace Hccl {
 
 Stream::Stream(aclrtStream ptr, bool isMaster) : ptr(ptr), selfOwned(false), isMaster_(isMaster)
 {
-    id = static_cast<u32>(HrtGetStreamId(ptr));
+    s32 streamId = -1;
+    HcclResult ret = HrtGetStreamId(ptr, streamId);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetStreamId failed in Stream constructor, ret=%d", ret);
+    }
+    id = static_cast<u32>(streamId);
     InitDevPhyId();
 }
 
 Stream::Stream(bool deviceUsed, bool isMaster) : selfOwned(true), devUsed(deviceUsed), isMaster_(isMaster)
 {
-    try {
-        if (deviceUsed) {
-            ptr  = HrtStreamCreateWithFlags(HCCL_STREAM_PRIORITY_HIGH, ACL_STREAM_DEVICE_USE_ONLY);
-            sqId = HrtStreamGetSqId(ptr);
-            cqId = HrtStreamGetCqId(ptr);
-        } else {
-            ptr = HrtStreamCreateWithFlags(HCCL_STREAM_PRIORITY_HIGH, ACL_STREAM_FAST_LAUNCH | ACL_STREAM_FAST_SYNC);
-            HrtStreamSetMode(ptr, STREAM_MODE_STOP_ON_FAILURE);
+    HcclResult ret = HCCL_SUCCESS;
+    s32 streamId = -1;
+    if (deviceUsed) {
+        ret = HrtStreamCreateWithFlags(&ptr, HCCL_STREAM_PRIORITY_HIGH, ACL_STREAM_DEVICE_USE_ONLY);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("HrtStreamCreateWithFlags failed: %d", ret);
+            throw std::runtime_error("HrtStreamCreateWithFlags failed");
         }
-        id = static_cast<u32>(HrtGetStreamId(ptr));
-        InitDevPhyId();
-    } catch (RuntimeApiException &e) {
-        HCCL_ERROR("HrtGetStreamId failed: %s", e.what());
-        HrtStreamDestroy(ptr);
-        throw;
+        ret = HrtStreamGetSqId(ptr, sqId);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("HrtStreamGetSqId failed: %d", ret);
+            HrtStreamDestroy(ptr);
+            throw std::runtime_error("HrtStreamGetSqId failed");
+        }
+        ret = HrtStreamGetCqId(ptr, cqId);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("HrtStreamGetCqId failed: %d", ret);
+            HrtStreamDestroy(ptr);
+            throw std::runtime_error("HrtStreamGetCqId failed");
+        }
+    } else {
+        ret = HrtStreamCreateWithFlags(&ptr, HCCL_STREAM_PRIORITY_HIGH, ACL_STREAM_FAST_LAUNCH | ACL_STREAM_FAST_SYNC);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("HrtStreamCreateWithFlags failed: %d", ret);
+            throw std::runtime_error("HrtStreamCreateWithFlags failed");
+        }
+        ret = HrtStreamSetMode(ptr, STREAM_MODE_STOP_ON_FAILURE);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("HrtStreamSetMode failed: %d", ret);
+            HrtStreamDestroy(ptr);
+            throw std::runtime_error("HrtStreamSetMode failed");
+        }
     }
+    ret = HrtGetStreamId(ptr, streamId);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetStreamId failed: %d", ret);
+        HrtStreamDestroy(ptr);
+        throw std::runtime_error("HrtGetStreamId failed");
+    }
+    id = static_cast<u32>(streamId);
+    InitDevPhyId();
 }
 
 Stream::~Stream()
 {
-    try {
-        if (selfOwned) {
-            HrtStreamDestroy(ptr);
-        }
-    } catch (HcclException &e) {
-        HCCL_ERROR("%s", e.what());
-    } catch (std::exception &e) {
-        HCCL_ERROR("%s", e.what());
-    } catch (...) {
-        HCCL_ERROR("Unknow Error occurs when destruct stream %d", id);
+    if (selfOwned) {
+        (void)HrtStreamDestroy(ptr);
     }
 }
 
@@ -111,7 +132,11 @@ std::string Stream::Describe() const
 
 void Stream::InitDevPhyId()
 {
-    devPhyId = HrtGetDevicePhyIdByIndex(HrtGetDevice());
+    s32 deviceId = 0;
+    (void)HrtGetDevice(deviceId);
+    DevId devId = 0;
+    (void)HrtGetDevicePhyIdByIndex(deviceId, devId);
+    devPhyId = devId;
 }
 
 } // namespace Hccl

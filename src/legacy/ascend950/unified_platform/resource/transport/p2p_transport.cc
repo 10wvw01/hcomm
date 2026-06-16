@@ -180,7 +180,12 @@ bool P2PTransport::IsRmtPidValid() const
 
 void P2PTransport::SendPid()
 {
-    myPid = HrtDeviceGetBareTgid();
+    s32 pid = 0;
+    if (HrtDeviceGetBareTgid(pid) != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[P2PTransport::SendPid] HrtDeviceGetBareTgid failed");
+        return;
+    }
+    myPid = static_cast<u32>(pid);
     HCCL_INFO("P2PTransport: send pid %u", myPid);
 
     BinaryStream binaryStream;

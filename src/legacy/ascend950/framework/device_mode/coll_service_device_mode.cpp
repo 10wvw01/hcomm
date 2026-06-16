@@ -435,7 +435,12 @@ void CollServiceDeviceMode::Resume()
     ccuTransportMgr->Confirm();
     HCCL_INFO("[CollServiceDeviceMode][%s] resource confirm end.", __func__);
 
-    int32_t devLogicId = HrtGetDevice();
+    s32 devLogicId = 0;
+    HcclResult ret = HrtGetDevice(devLogicId);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[CollServiceDeviceMode::Resume] HrtGetDevice failed: %d", ret);
+        return;
+    }
     for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; ++dieId) {
         CHK_RET_THROW(InternalException,
             StringFormat("[CollServiceDeviceMode][%s]Error occurs when call CcuCleanDieCkes, "
@@ -602,7 +607,7 @@ HcclResult CollServiceDeviceMode::GetAlgExecParam(bool clearEnable, u32 numBlock
 
     void *sendAlgParamMemPtr = nullptr;
     // alloc device 地址
-    sendAlgParamMemPtr = HrtMalloc(sizeof(AivSuperKernelArgs), static_cast<int>(ACL_MEM_TYPE_HIGH_BAND_WIDTH));
+    CHK_RET(HrtMalloc(&sendAlgParamMemPtr, sizeof(AivSuperKernelArgs), static_cast<aclrtMemType_t>(ACL_MEM_TYPE_HIGH_BAND_WIDTH)));
     CHK_PTR_NULL(sendAlgParamMemPtr);
     HCCL_INFO("SPK sendalgparam %p.", sendAlgParamMemPtr);
 

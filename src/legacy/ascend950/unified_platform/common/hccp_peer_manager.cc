@@ -31,8 +31,13 @@ void HccpPeerManager::Init(s32 deviceLogicId)
                    __func__, deviceLogicId, instances_[deviceLogicId].Count());
         return;
     }
+    DevId devId = 0;
+    if (HrtGetDevicePhyIdByIndex(deviceLogicId, devId) != HCCL_SUCCESS) {
+        HCCL_ERROR("[HccpPeerManager::%s] HrtGetDevicePhyIdByIndex failed.", __func__);
+        return;
+    }
     HRaInitConfig cfg;
-    cfg.phyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    cfg.phyId = devId;
     cfg.mode  = HrtNetworkMode::PEER;
     HrtRaInit(cfg);
 
@@ -62,8 +67,13 @@ void HccpPeerManager::DeInit(s32 deviceLogicId)
 
     // 若引用计数为0, 则释放资源
     if (count == 0){
+        DevId devId = 0;
+        if (HrtGetDevicePhyIdByIndex(deviceLogicId, devId) != HCCL_SUCCESS) {
+            HCCL_ERROR("[HccpPeerManager::%s] HrtGetDevicePhyIdByIndex failed.", __func__);
+            return;
+        }
         HRaInitConfig cfg;
-        cfg.phyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+        cfg.phyId = devId;
         cfg.mode  = HrtNetworkMode::PEER;
         HrtRaDeInit(cfg);
         instances_.erase(deviceLogicId);
@@ -80,8 +90,13 @@ void HccpPeerManager::DeInitAll()
         u32 count = instance.second.Count();
         CHK_PRT_CONT(count != 0, HCCL_WARNING("[HccpPeerManager::%s] release is not as expected, "
                         "devLogicId[%d] ref[%u]", __func__, instance.first, count));
+        DevId devId = 0;
+        if (HrtGetDevicePhyIdByIndex(instance.first, devId) != HCCL_SUCCESS) {
+            HCCL_ERROR("[HccpPeerManager::%s] HrtGetDevicePhyIdByIndex failed.", __func__);
+            continue;
+        }
         HRaInitConfig cfg;
-        cfg.phyId = HrtGetDevicePhyIdByIndex(instance.first);
+        cfg.phyId = devId;
         cfg.mode  = HrtNetworkMode::PEER;
         HrtRaDeInit(cfg);
         HCCL_INFO("[HccpPeerManager::%s] devLogicId [%d] ra deinit success.", __func__, instance.first);

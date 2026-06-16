@@ -249,7 +249,11 @@ void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
     PhyTopoBuilder::GetInstance().Build(topoPath);
 
     std::lock_guard<std::mutex> lock(socketLock);
-    auto devLogicId = HrtGetDevice();
+    s32 devLogicId = 0;
+    if (HrtGetDevice(devLogicId) != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[SocketManager::ServerInitAll] HrtGetDevice failed");
+        return;
+    }
     auto &serverSocketMap = SocketManager::GetServerSocketMap();
     u32 rankId = rankInfo.rankId;
     u32 localId = rankInfo.localId;

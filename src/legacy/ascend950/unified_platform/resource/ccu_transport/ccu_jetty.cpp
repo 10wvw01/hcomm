@@ -28,9 +28,14 @@ HcclResult CcuCreateJetty(const IpAddress &ipAddr, const CcuJettyInfo &jettyInfo
 CcuJetty::CcuJetty(const IpAddress &ipAddr, const CcuJettyInfo &jettyInfo)
     : ipAddr_(ipAddr), jettyInfo_(jettyInfo)
 {
-    devLogicId_ = HrtGetDevice();
+    if (HrtGetDevice(devLogicId_) != HCCL_SUCCESS) {
+        THROW<InternalException>("HrtGetDevice failed in CcuJetty constructor");
+    }
     Hccl::CqCreateInfo cqInfo{0};
-    uint32_t devPhyId = HrtGetDevicePhyIdByIndex(devLogicId_);
+    DevId devPhyId = 0;
+    if (HrtGetDevicePhyIdByIndex(devLogicId_, devPhyId) != HCCL_SUCCESS) {
+        THROW<InternalException>("HrtGetDevicePhyIdByIndex failed in CcuJetty constructor");
+    }
     auto &rdmaHandleMgr = RdmaHandleManager::GetInstance();
     rdmaHandle_ = rdmaHandleMgr.GetByIp(devPhyId, ipAddr);
     const auto jfcHandle = rdmaHandleMgr.GetJfcHandle(rdmaHandle_, cqInfo, HrtUbJfcMode::CCU_POLL);

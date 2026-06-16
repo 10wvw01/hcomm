@@ -25,10 +25,16 @@ public:
     Rts1ToNCntNotify();
     ~Rts1ToNCntNotify();
     std::unique_ptr<BaseTask> PostValue(u32 value);
+    std::unique_ptr<BaseTask> PostBits(u32 bitValue);
     std::unique_ptr<BaseTask> WaitBits(u32 bitValue);
+    std::unique_ptr<BaseTask> WaitValue(u32 value);
     void                      PostValue(u32 value, const aclrtStream &rtStream) const;
     void                      PostValue(u32 value, const Stream &stream) const;
+    void                      PostBits(u32 bitValue, const Stream &stream) const { PostValue(bitValue, stream); }
+    void                      WaitBits(u32 bitValue, u32 timeout, const aclrtStream &rtStream) const;
     void                      WaitBits(u32 bitValue, u32 timeout, const Stream &stream) const;
+    void                      WaitValue(u32 value, u32 timeout, const aclrtStream &rtStream) const { WaitBits(value, timeout, rtStream); }
+    void                      WaitValue(u32 value, u32 timeout, const Stream &stream) const { WaitBits(value, timeout, stream); }
 
     std::string Describe() const;
 

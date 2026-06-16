@@ -94,7 +94,8 @@ template <typename Func>
 HcclResult HcclCommOperationImplV2(HcclComm comm, const std::string func_name, Func operate)
 {
     s32 deviceLogicId = HcclGetThreadDeviceId();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     HcclUs startut = TIME_NOW();
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     auto ret = operate(*communicator);
@@ -165,7 +166,8 @@ HcclResult CreateCommConfig(uint32_t rank, HcclCommConfig *config, HcclComm *com
             HCCL_ERROR("[CreateCommConfig]opbasedCommInfoV2.pComm->Init failed, errNo[0x%016llx]", HCCL_ERROR_CODE(ret)),
             errorFlag = true);
         opbasedCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
-        s32 logicDevId = HrtGetDevice();
+        s32 logicDevId = 0;
+        CHK_RET(HrtGetDevice(logicDevId));
         ret = CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(opbasedCommInfoV2.pComm.get(), config->hcclOpExpansionMode); // 通信域创建，设置默认accelerator
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
             HCCL_ERROR("[CreateCommConfig]SetCommAcceleratorV2 failed, errNo[0x%016llx]", HCCL_ERROR_CODE(ret)),
@@ -235,7 +237,8 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
             HCCL_ERROR("[%s]opbasedCommInfoV2.pComm->Init failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
             errorFlag = true);
         opbasedCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
-        s32 logicDevId = HrtGetDevice();
+        s32 logicDevId = 0;
+        CHK_RET(HrtGetDevice(logicDevId));
         ret = CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(opbasedCommInfoV2.pComm.get(), config->hcclOpExpansionMode); // 通信域创建，设置默认accelerator
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
             HCCL_ERROR("[%s]SetCommAcceleratorV2 failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
@@ -286,7 +289,8 @@ HcclResult HcclCommInitClusterInfoV2(const char *clusterInfo, uint32_t rank, Hcc
 {
     HcclUs startut = TIME_NOW();
     s32 deviceLogicId = HcclGetThreadDeviceId();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     CHK_PTR_NULL(clusterInfo);
     CHK_PTR_NULL(comm);
 
@@ -331,7 +335,8 @@ HcclResult HcclCommInitClusterInfoV2(const char *clusterInfo, uint32_t rank, Hcc
             HCCL_ERROR("[%s]opbasedCommInfoV2.pComm->Init failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
             errorFlag = true);
         opbasedCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
-        s32 logicDevId = HrtGetDevice();
+        s32 logicDevId = 0;
+        CHK_RET(HrtGetDevice(logicDevId));
         ret = CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(opbasedCommInfoV2.pComm.get(), 0); // 通信域创建，设置默认accelerator
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
             HCCL_ERROR("[%s]SetCommAcceleratorV2 failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
@@ -397,7 +402,8 @@ HcclResult HcclCommInitClusterInfoConfigV2(
 {
     HcclUs startut = TIME_NOW();
     s32 deviceLogicId = HcclGetThreadDeviceId();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     HCCL_RUN_INFO("Entry-HcclCommInitClusterInfoConfig V950, commEngine[%u], commId[%s]", config->hcclOpExpansionMode,
         config->hcclCommName);
 
@@ -525,7 +531,8 @@ HcclResult HcclGetRootInfoV2(HcclRootInfo *rootInfo)
 
     /* 首节点诊断信息记录 */
     s32 deviceLogicId = HcclGetThreadDeviceId();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     HCCL_RUN_INFO("HcclGetRootInfoV2 success, take time [%lld]us, rootinfo: host ip[%s] port[%u] netMode[%s] "
                   "identifier[%s], deviceLogicId[%d], devPhyId[%d]",
                   DURATION_US(TIME_NOW() - startut), rootHandle.ip, rootHandle.listenPort,
@@ -637,7 +644,8 @@ HcclResult HcclCommInitAllV2(uint32_t ndev, int32_t *devices, HcclComm *comms)
         return ret;
     }
     s32 deviceLogicId = HcclGetThreadDeviceId();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     HCCL_RUN_INFO("HcclCommInitAll success, take time [%lld]us, deviceLogicId[%d], devPhyId[%d].", DURATION_US(TIME_NOW() - startut),
                   deviceLogicId, devPhyId);
     return HCCL_SUCCESS;
@@ -683,7 +691,8 @@ HcclResult HcclCommDestroyV2(HcclComm comm)
     lock.unlock();
 
     s32 deviceLogicId = HcclGetThreadDeviceId();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     HCCL_RUN_INFO("HcclCommDestroy V950 comm[%s] success, take time [%lld]us, deviceLogicId[%d], devPhyId[%d].", commId.c_str(),
                   DURATION_US(TIME_NOW() - startut), deviceLogicId, devPhyId);
     return HCCL_SUCCESS;
@@ -707,8 +716,10 @@ HcclResult HcclAlltoAllV2(const void *sendBuf, uint64_t sendCount, HcclDataType 
     // 接口交互信息日志
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -778,8 +789,10 @@ HcclResult HcclAlltoAllVV2(const void *sendBuf, const void *sendCounts, const vo
     // 接口交互信息日志
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -932,8 +945,10 @@ HcclResult HcclCreateSubCommConfigV2(const HcclComm *comm, uint32_t rankNum, uin
        /* --------------初始化------------------------- */
     HcclResult ret = HCCL_SUCCESS;
     bool errorFlag = false;
-    s32 logicDevId = HrtGetDevice();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(logicDevId);
+    s32 logicDevId = 0;
+    CHK_RET(HrtGetDevice(logicDevId));
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(logicDevId, devPhyId));
     do {
         ret = communicator->CreateSubComm(commParams, rankIdsVec, subCommunicator, hcclConf);
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
@@ -1005,7 +1020,8 @@ HcclResult HcclGetRankSizeV2(HcclComm comm, uint32_t *rankSize)
     CHK_PTR_NULL(rankSize);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     s32 deviceLogicId = HcclGetThreadDeviceId();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     HCCL_RUN_INFO("Entry-HcclGetRankSize V950, commId[%s], deviceLogicId[%d], devPhyId[%d]", communicator->GetId().c_str(),
                   deviceLogicId, devPhyId);
     auto ret = communicator->GetRankSize(rankSize);
@@ -1050,8 +1066,10 @@ HcclResult HcclAlltoAllVCV2(const void *sendBuf, const void *sendCountMatrix, Hc
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -1115,8 +1133,10 @@ HcclResult HcclReduceV2(void *sendBuf, void *recvBuf, uint64_t count, HcclDataTy
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -1178,8 +1198,10 @@ HcclResult HcclAllReduceV2(void *sendBuf, void *recvBuf, uint64_t count, HcclDat
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -1242,8 +1264,10 @@ HcclResult HcclBroadcastV2(void *buf, uint64_t count, HcclDataType dataType, uin
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -1294,7 +1318,8 @@ HcclResult HcclBarrierV2(HcclComm comm, aclrtStream stream)
     void *recvBuf = nullptr;
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     s32 deviceLogicId = HcclGetThreadDeviceId();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     HCCL_RUN_INFO("Entry-HcclBarrier V950, commId[%s], deviceLogicId[%d], devPhyId[%d]", communicator->GetId().c_str(),
                   deviceLogicId, devPhyId);
     // 申请Device内存
@@ -1626,7 +1651,8 @@ HcclResult HcclCommResumeV2(HcclComm comm)
     HcclUs startut = TIME_NOW();
     HCCL_RUN_INFO("Entry-HcclCommResume V950");
     s32 deviceLogicId = HcclGetThreadDeviceId();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     CHK_RET(static_cast<HcclResult>(Hccl::HcclCcuResumePfeTableProcess(deviceLogicId)));
     CHK_RET(HcclCommResumeImplV2(comm));
     HCCL_RUN_INFO("Entry-HcclCommResume V950 success, deviceLogicId[%d], devPhyId[%d], take time [%lld]us", 
@@ -1647,7 +1673,8 @@ HcclResult RootInfoDetect(std::shared_ptr<RankInfoDetect> rankInfoDetectAgent, c
     const HcclRootHandleV2 &rootHandle, RankTableInfo &rankTable)
 {
     s32 deviceLogicId = HcclGetThreadDeviceId();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     HCCL_RUN_INFO("[%s] nRanks[%u], rank[%u] entry flat topo detect, rootinfo: host ip[%s] port[%u] netMode[%s] "
                   "identifier[%s], deviceLogicId[%d], devPhyId[%d]",
                   __func__, nRanks, rank, rootHandle.ip, rootHandle.listenPort,
@@ -1708,7 +1735,8 @@ HcclResult CommInitRootInfo(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHa
     CHK_PTR_NULL(opbasedCommInfoV2.pComm);
     /* --------------初始化------------------------- */
  	bool errorFlag = false;
- 	s32 logicDevId = HrtGetDevice();
+ 	s32 logicDevId = 0;
+ 	CHK_RET(HrtGetDevice(logicDevId));
  	do {
  	    ret = opbasedCommInfoV2.pComm->Init(rankTable);
  	    CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
@@ -1766,7 +1794,8 @@ HcclResult HcclCommInitRootInfoV2(
 
     /* 接口交互信息日志 */
     s32 deviceLogicId = HcclGetThreadDeviceId();
-    s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
     HCCL_RUN_INFO("Entry-HcclCommInitRootInfo V950, ranks[%u], rank[%u], rootinfo: host ip[%s] port[%u] "\
         "netMode[%s] identifier[%s], deviceLogicId[%d], devPhyId[%d]", nRanks, rank, rootHandle.ip, rootHandle.listenPort,
         rootHandle.netMode.Describe().c_str(), identifier.c_str(), deviceLogicId, devPhyId);
@@ -1862,8 +1891,10 @@ HcclResult HcclScatterV2(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclD
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -1920,8 +1951,10 @@ HcclResult HcclAllGatherV2(void *sendBuf, void *recvBuf, uint64_t sendCount, Hcc
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -1999,8 +2032,10 @@ HcclResult HcclAllGatherVV2(void *sendBuf, uint64_t sendCount, void *recvBuf, vo
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -2088,8 +2123,10 @@ HcclResult HcclSendV2(
     /* 接口交互信息日志 */
     char hcclSendStackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -2149,8 +2186,10 @@ HcclResult HcclRecvV2(
     /* 接口交互信息日志 */
     char hcclRecvStackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -2209,15 +2248,17 @@ HcclResult HcclReduceScatterV2(void *sendBuf, void *recvBuf, uint64_t recvCount,
 
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
-    if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
         s32 ret = snprintf_s(stackLogBufferV2, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
-            "tag[%s], sendBuf[%p], recvBuf[%p], recvCount[%llu], dataType[%s], op[%s],"
-            "localRank[%u], streamId[%d], deviceLogicId[%d]",
+                             "tag[%s], sendBuf[%p], recvBuf[%p], count[%llu], dataType[%s], op[%s],"
+                             "localRank[%u], streamId[%d], deviceLogicId[%d]",
             tag.c_str(), sendBuf, recvBuf, recvCount, GetDataTypeEnumStrV2(dataType).c_str(), GetReduceOpEnumStrV2(op).c_str(),
             localRank, streamId, deviceLogicId);
 
@@ -2293,8 +2334,10 @@ HcclResult HcclReduceScatterVV2(void *sendBuf, void *sendCounts, void *sendDispl
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -2384,8 +2427,10 @@ HcclResult HcclBatchSendRecvV2(HcclSendRecvItem *sendRecvInfo, uint32_t itemNum,
     /* 记录接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        s32 streamId = HrtGetStreamId(stream);
-        s32 deviceLogicId = HrtGetDevice();
+        s32 streamId = -1;
+        CHK_RET(HrtGetStreamId(stream, streamId));
+        s32 deviceLogicId = 0;
+        CHK_RET(HrtGetDevice(deviceLogicId));
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
@@ -2787,7 +2832,8 @@ HcclResult HcclSnapshotGetBufSize(uint32_t step, uint32_t *size)
 {
     // 校验DevType
     HCCL_INFO("[%s] start", __func__);
-    Hccl::DevType devType = HrtGetDeviceType();
+    Hccl::DevType devType = DevType::DEV_TYPE_NOSOC;
+    CHK_RET(HrtGetDeviceType(devType));
     if (devType != DevType::DEV_TYPE_950) {
         HCCL_INFO("[%s] Get buffer size not support in this device type[%d]", __func__, devType);
         return HCCL_E_NOT_SUPPORT;

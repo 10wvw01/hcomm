@@ -15,16 +15,39 @@
 
 namespace Hccl {
 
-RtsCntNotify::RtsCntNotify() : deviceId(HrtGetDevice()), devPhyId(HrtGetDevicePhyIdByIndex(HrtGetDevice())),
-                                handle(HrtCntNotifyCreate(deviceId)), id(HrtGetCntNotifyId(handle))
+RtsCntNotify::RtsCntNotify() : deviceId(0), devPhyId(0), handle(nullptr), id(0)
 {
+    s32 devId = 0;
+    if (HrtGetDevice(devId) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetDevice failed in RtsCntNotify constructor");
+        return;
+    }
+    deviceId = static_cast<u32>(devId);
+    if (HrtGetDevicePhyIdByIndex(devId, devPhyId) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetDevicePhyIdByIndex failed in RtsCntNotify constructor");
+        return;
+    }
+    aclrtNotify notify = nullptr;
+    if (HrtCntNotifyCreate(&notify, devId) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtCntNotifyCreate failed in RtsCntNotify constructor");
+        return;
+    }
+    handle = notify;
+    if (HrtGetCntNotifyId(handle, id) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetCntNotifyId failed in RtsCntNotify constructor");
+        return;
+    }
     HrtDevResInfo devResInfo;
     devResInfo.dieId    = 0;
     devResInfo.procType = HrtDevResProcType::PROCESS_HCCP;
     devResInfo.resType  = HrtDevResType::RES_TYPE_STARS_CNT_NOTIFY_BIT_WR;
     devResInfo.resId    = id;
     devResInfo.flag     = 0;
-    auto resAddrInfo    = HrtGetDevResAddress(devResInfo);
+    HrtDevResAddrInfo resAddrInfo;
+    if (HrtGetDevResAddress(devResInfo, resAddrInfo) != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetDevResAddress failed in RtsCntNotify constructor");
+        return;
+    }
     addr                = resAddrInfo.address;
     size                = DevCapability::GetInstance().GetNotifySize();
 }

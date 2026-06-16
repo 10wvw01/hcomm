@@ -30,17 +30,32 @@ IpcRemoteNotify::IpcRemoteNotify(const Serializable &rmtDto) : BaseRemoteNotify(
     (void)memcpy_s(name, RTS_IPC_MEM_NAME_LEN, dto.name, RTS_IPC_MEM_NAME_LEN);
 
     // OpenIpc
-    u32 myPid = HrtDeviceGetBareTgid();
-    if (rmtPid == myPid) {
+    s32 myPid = 0;
+    if (HrtDeviceGetBareTgid(myPid) != HCCL_SUCCESS) {
+        HCCL_ERROR("[IpcRemoteNotify] HrtDeviceGetBareTgid failed");
+        THROW<InternalException>("[%s] HrtDeviceGetBareTgid failed.", __func__);
+    }
+    if (rmtPid == static_cast<u32>(myPid)) {
         handle = reinterpret_cast<void *>(handleAddr);
     } else {
         if (devUsed) {
-            handle = HrtIpcOpenNotifyWithFlag(name, RT_NOTIFY_FLAG_DOWNLOAD_TO_DEV);
+            if (HrtIpcOpenNotifyWithFlag(&handle, name, RT_NOTIFY_FLAG_DOWNLOAD_TO_DEV) != HCCL_SUCCESS) {
+                HCCL_ERROR("[IpcRemoteNotify] HrtIpcOpenNotifyWithFlag failed");
+                THROW<InternalException>("[%s] HrtIpcOpenNotifyWithFlag failed.", __func__);
+            }
         } else {
-            handle = HrtIpcOpenNotify(name);
+            if (HrtIpcOpenNotify(&handle, name) != HCCL_SUCCESS) {
+                HCCL_ERROR("[IpcRemoteNotify] HrtIpcOpenNotify failed");
+                THROW<InternalException>("[%s] HrtIpcOpenNotify failed.", __func__);
+            }
         }
     }
-    addr = HrtNotifyGetAddr(handle);
+    u64 notifyAddr = 0;
+    if (HrtNotifyGetAddr(handle, notifyAddr) != HCCL_SUCCESS) {
+        HCCL_ERROR("[IpcRemoteNotify] HrtNotifyGetAddr failed");
+        THROW<InternalException>("[%s] HrtNotifyGetAddr failed.", __func__);
+    }
+    addr = notifyAddr;
     size = DevCapability::GetInstance().GetNotifySize();
     HCCL_INFO("IpcRemoteNotify[name=%s, handleAddr=0x%llx, id=%u, rmtPid=%u, rmtDevPhyId=%u, devUsed=%d, addr=0x%llx, "
                         "handle=%p]", name, handleAddr, id, rmtPid, rmtDevPhyId, devUsed, addr, handle);

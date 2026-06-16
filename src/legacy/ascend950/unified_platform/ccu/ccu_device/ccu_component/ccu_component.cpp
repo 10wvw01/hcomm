@@ -134,7 +134,10 @@ void CcuComponent::Init()
         return;
     }
 
-    devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+    HcclResult ret = HrtGetDevicePhyIdByIndex(devLogicId, devPhyId);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s]HrtGetDevicePhyIdByIndex failed, ret=%d", __func__, ret);
+    }
     CheckDiesEnable();
     for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
         CleanDieCkes(dieId);
@@ -232,7 +235,8 @@ static HcclResult FindOneUsableEid(const uint32_t devLogicId, const uint8_t dieI
 
     std::string name;
     bool findFlag = false;
-    u32 devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+    DevId devPhyId = 0;
+    CHK_RET(HrtGetDevicePhyIdByIndex(devLogicId, devPhyId));
 
     // 如果无法查询设备是否为uboe设备，报错退出
     CHK_RET(HrtGetUboeFlagEnable(devPhyId));
@@ -648,7 +652,11 @@ HcclResult CcuComponent::ConfigLoopChannel(const uint8_t dieId, const IpAddress 
 void CcuComponent::ConfigMsIdToken()
 {
     bool isAX = CcuResSpecifications::GetInstance(devLogicId).GetAXFlag();
-    const uint32_t phyDeviceId = HrtGetDevicePhyIdByIndex(devLogicId);
+    DevId phyDeviceId = 0;
+    if (HrtGetDevicePhyIdByIndex(devLogicId, phyDeviceId) != HCCL_SUCCESS) {
+        HCCL_ERROR("[CcuComponent::ConfigMsIdToken] HrtGetDevicePhyIdByIndex failed");
+        return;
+    }
     const HRaInfo info(HrtNetworkMode::HDC, phyDeviceId);
     struct CustomChannelInfoIn  inBuff{};
     struct CustomChannelInfoOut outBuff{};

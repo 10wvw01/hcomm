@@ -36,8 +36,13 @@ void IpcLocalNotify::Post(const Stream &stream) const
 
 std::unique_ptr<Serializable> IpcLocalNotify::GetExchangeDto()
 {
+    s32 pid = 0;
+    if (HrtDeviceGetBareTgid(pid) != HCCL_SUCCESS) {
+        HCCL_ERROR("[IpcLocalNotify::GetExchangeDto] HrtDeviceGetBareTgid failed.");
+        return nullptr;
+    }
     std::unique_ptr<ExchangeIpcNotifyDto> dto
-        = make_unique<ExchangeIpcNotifyDto>(GetNotify()->GetHandleAddr(), GetNotify()->GetId(), HrtDeviceGetBareTgid(),
+        = make_unique<ExchangeIpcNotifyDto>(GetNotify()->GetHandleAddr(), GetNotify()->GetId(), pid,
                                             GetNotify()->GetDevPhyId(), GetNotify()->IsDevUsed());
     (void)memcpy_s(dto->name, RTS_IPC_MEM_NAME_LEN, ipcName, RTS_IPC_MEM_NAME_LEN);
     return std::unique_ptr<Serializable>(dto.release());
@@ -50,8 +55,12 @@ string IpcLocalNotify::Describe() const
 
 void IpcLocalNotify::Grant(u32 pid)
 {
-    u32 myPid = HrtDeviceGetBareTgid();
-    if (pid != myPid) {
+    s32 myPid = 0;
+    if (HrtDeviceGetBareTgid(myPid) != HCCL_SUCCESS) {
+        HCCL_ERROR("[IpcLocalNotify::Grant] HrtDeviceGetBareTgid failed.");
+        return;
+    }
+    if (pid != static_cast<u32>(myPid)) {
         GetNotify()->SetIpcPid(static_cast<s32>(pid));
     }
 }
