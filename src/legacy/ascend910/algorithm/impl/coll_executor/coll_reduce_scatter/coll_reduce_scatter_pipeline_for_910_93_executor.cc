@@ -92,7 +92,7 @@ HcclResult CollReduceScatterPipelineFor91093Executor::RunLoop(OpParam &param, Al
     }
 
     CHK_RET(WaitForRemainingL2Signals(param, ctx.numBlockTotal, streamL0L1, notifyL2toL0L1A, notifyL2toL0L1B));
-    CHK_RET(FinalizeSlaveStreams(param.stream, param.tag));
+    CHK_RET(FinalizeL2Stream(param.stream, streamL2, notifyL2toL0L1A, param.tag));
     CHK_RET(LaunchTaskExtend(dispatcher_, param.stream, algResResp_->slaveStreams));
     HCCL_INFO("[CollReduceScatterPipelineFor91093Executor][RunLoop] Pipeline run success");
     return HCCL_SUCCESS;
@@ -160,24 +160,12 @@ HcclResult CollReduceScatterPipelineFor91093Executor::WaitForRemainingL2Signals(
     return HCCL_SUCCESS;
 }
 
-HcclResult CollReduceScatterPipelineFor91093Executor::FinalizeSlaveStreams(Stream &mainStream, const std::string &tag)
+HcclResult CollReduceScatterPipelineFor91093Executor::FinalizeL2Stream(Stream &mainStream, Stream &streamL2,
+    const std::shared_ptr<LocalNotify> &notifyL2toL0L1, const std::string &tag)
 {
-    const u32 slaveStreamNum = static_cast<u32>(algResResp_->slaveStreams.size());
-    const u32 notifyNum = static_cast<u32>(algResResp_->notifiesMain.size());
-    CHK_PRT_RET(notifyNum < slaveStreamNum,
-        HCCL_ERROR("[CollReduceScatterPipelineFor91093Executor][FinalizeSlaveStreams] tag[%s] "
-            "notifiesMain size[%u] is smaller than slaveStreamNum[%u]",
-            tag.c_str(), notifyNum, slaveStreamNum),
-        HCCL_E_INTERNAL);
-
-    for (u32 streamIndex = 0; streamIndex < slaveStreamNum; ++streamIndex) {
-        HCCL_DEBUG("[CollReduceScatterPipelineFor91093Executor][FinalizeSlaveStreams] "
-            "tag[%s] streamIndex[%u]", tag.c_str(), streamIndex);
-        CHK_RET(LocalNotify::Post(algResResp_->slaveStreams[streamIndex], dispatcher_,
-            algResResp_->notifiesMain[streamIndex], INVALID_VALUE_STAGE));
-        CHK_RET(LocalNotify::Wait(mainStream, dispatcher_, algResResp_->notifiesMain[streamIndex],
-            INVALID_VALUE_STAGE));
-    }
+    HCCL_DEBUG("[CollReduceScatterPipelineFor91093Executor][FinalizeL2Stream] tag[%s]", tag.c_str());
+    CHK_RET(LocalNotify::Post(streamL2, dispatcher_, notifyL2toL0L1, INVALID_VALUE_STAGE));
+    CHK_RET(LocalNotify::Wait(mainStream, dispatcher_, notifyL2toL0L1, INVALID_VALUE_STAGE));
     return HCCL_SUCCESS;
 }
 

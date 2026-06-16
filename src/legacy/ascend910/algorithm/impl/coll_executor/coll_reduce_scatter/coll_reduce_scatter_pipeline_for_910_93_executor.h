@@ -43,7 +43,8 @@ private:
     HcclResult WaitForRemainingL2Signals(const OpParam &param, u64 numBlockTotal,
         Stream &streamL0L1, const std::shared_ptr<LocalNotify> &notifyL2toL0L1A,
         const std::shared_ptr<LocalNotify> &notifyL2toL0L1B);
-    HcclResult FinalizeSlaveStreams(Stream &mainStream, const std::string &tag);
+    HcclResult FinalizeL2Stream(Stream &mainStream, Stream &streamL2,
+        const std::shared_ptr<LocalNotify> &notifyL2toL0L1, const std::string &tag);
     HcclResult RunIntraSeverReduceScatter(const std::string &tag, DeviceMem &inputMem, DeviceMem &outputMem,
         const u64 count, const HcclDataType &dataType, const HcclReduceOp &reductionOp,
         const std::vector<std::vector<Slice>> &multRingsSliceZero, const Stream &stream, s32 profStage,
