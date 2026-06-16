@@ -25,6 +25,7 @@
 #include "error_message_v2.h"
 #include "include/hccl_communicator.h"
 #include "hccl/hccl_res.h"
+#include "hccl_ain.h"
 
 namespace hccl {
 class SymmetricMemory;
@@ -112,6 +113,9 @@ public:
     HcclResult UpdateSymmetricRemoteMem(uint32_t remoteRank, const CommMem *remoteMems, char **memTags, uint32_t memNum);
     std::shared_ptr<class GroupScheduleMgr> groupScheduleMgr {nullptr}; //for group
 
+    HcclResult CreateDevCommHost();
+    HcclDevComm *GetDevCommHost();
+
 private:
     HcclResult ValidateConfig(const HcclCommConfig *config);
     HcclResult DestroyAicpuComm();
@@ -168,6 +172,8 @@ private:
 
     CollCommInitMode initMode_{CollCommInitMode::fullMode};  // 初始化模式
     std::unique_ptr<SymmetricMemory, SymmetricMemoryDeleter> symmetricMemory_{nullptr};
+
+    HcclDevComm *devCommHost_{nullptr};
 };
 }  // namespace hccl
 
