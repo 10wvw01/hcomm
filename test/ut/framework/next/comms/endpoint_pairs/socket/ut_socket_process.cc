@@ -305,10 +305,9 @@ TEST_F(SocketProcessTest, Ut_SocketMgr_Init_When_HostNet_Expect_HostOnlyInit)
 {
     SocketMgr &socketMgr = SocketMgr::GetInstance(0);
     ResetSocketMgrForTest(socketMgr);
-    Hccl::SocketConfig socketConfig = BuildSocketMgrConfig(Hccl::PortDeploymentType::HOST_NET);
-    MOCKER(hrtGetDeviceCount).stubs().with(any()).will(invoke(StubSocketMgrHrtGetDeviceCountNoDevice));
+    MOCKER(hrtGetDeviceCount).stubs().with(mockcpp::any()).will(invoke(StubSocketMgrHrtGetDeviceCountNoDevice));
 
-    HcclResult ret = socketMgr.Init(socketConfig);
+    HcclResult ret = socketMgr.Init();
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_TRUE(socketMgr.isLoaded_);
@@ -321,12 +320,12 @@ TEST_F(SocketProcessTest, Ut_SocketMgr_Init_When_DevNet_Expect_DeviceInit)
 {
     SocketMgr &socketMgr = SocketMgr::GetInstance(7);
     ResetSocketMgrForTest(socketMgr, 7U);
-    Hccl::SocketConfig socketConfig = BuildSocketMgrConfig(Hccl::PortDeploymentType::DEV_NET);
-    MOCKER(hrtGetDeviceCount).stubs().with(any()).will(invoke(StubSocketMgrHrtGetDeviceCountWithDevice));
-    MOCKER(hrtGetDevice).stubs().with(any()).will(invoke(StubSocketMgrHrtGetDevice));
-    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), any()).will(invoke(StubSocketMgrHrtGetDevicePhyIdByIndex));
+    MOCKER(hrtGetDeviceCount).stubs().with(mockcpp::any()).will(invoke(StubSocketMgrHrtGetDeviceCountWithDevice));
+    MOCKER(hrtGetDevice).stubs().with(mockcpp::any()).will(invoke(StubSocketMgrHrtGetDevice));
+    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), mockcpp::any())
+        .will(invoke(StubSocketMgrHrtGetDevicePhyIdByIndex));
 
-    HcclResult ret = socketMgr.Init(socketConfig);
+    HcclResult ret = socketMgr.Init();
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_TRUE(socketMgr.isLoaded_);
@@ -335,14 +334,18 @@ TEST_F(SocketProcessTest, Ut_SocketMgr_Init_When_DevNet_Expect_DeviceInit)
     EXPECT_EQ(socketMgr.serverListenPort_, SOCKET_MGR_TEMP_LISTEN_PORT);
 }
 
-TEST_F(SocketProcessTest, Ut_SocketMgr_Init_When_UnsupportedPortType_Expect_NotSupport)
+TEST_F(SocketProcessTest, Ut_SocketMgr_GetSocket_When_UnsupportedPortType_Expect_NotSupport)
 {
     SocketMgr &socketMgr = SocketMgr::GetInstance(0);
     ResetSocketMgrForTest(socketMgr);
     Hccl::SocketConfig socketConfig = BuildSocketMgrConfig(Hccl::PortDeploymentType::P2P);
+    MOCKER(hrtGetDeviceCount).stubs().with(mockcpp::any()).will(invoke(StubSocketMgrHrtGetDeviceCountNoDevice));
+    Hccl::Socket *socket = nullptr;
 
-    HcclResult ret = socketMgr.Init(socketConfig);
+    HcclResult ret = socketMgr.GetSocket(socketConfig, socket);
 
     EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
-    EXPECT_FALSE(socketMgr.isLoaded_);
+    EXPECT_TRUE(socketMgr.isLoaded_);
+    EXPECT_TRUE(socketMgr.isHostOnlyInit_);
+    EXPECT_EQ(socket, nullptr);
 }
