@@ -14,7 +14,6 @@
 #include <vector>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include "json_parser.h"
 #include "invalid_params_exception.h"
 #include "types.h"
@@ -114,8 +113,6 @@ void AddressInfo::DeserializeBackupAddrs(const nlohmann::json &addressInfoJson)
             StringFormat("[AddressInfo::%s] backup_addr should be an array.", __func__));
     }
 
-    std::unordered_set<std::string> parsedAddrs;
-    parsedAddrs.insert(addr.Describe());
     for (const auto &backupAddr : backupAddrJson) {
         if (!backupAddr.is_string()) {
             THROW<InvalidParamsException>(
@@ -127,15 +124,7 @@ void AddressInfo::DeserializeBackupAddrs(const nlohmann::json &addressInfoJson)
                 StringFormat("backup_addr [%s] length is out of range [%u] to [%u]",
                     backupAddrStr.c_str(), MIN_VALUE_ADDR_LENGRH, MAX_VALUE_ADDR_LENGRH));
         }
-        IpAddress backupIp = ParseAddrByType(backupAddrStr);
-        std::string backupIpStr = backupIp.Describe();
-        if (parsedAddrs.count(backupIpStr) > 0) {
-            HCCL_WARNING("[AddressInfo::%s] ignore duplicate backup_addr[%s].",
-                __func__, backupIpStr.c_str());
-            continue;
-        }
-        parsedAddrs.insert(backupIpStr);
-        backupAddrs.emplace_back(backupIp);
+        backupAddrs.emplace_back(ParseAddrByType(backupAddrStr));
     }
 }
 

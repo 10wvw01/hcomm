@@ -392,6 +392,13 @@ void RankInfoDetectClient::SelectLocalHostBackupAddr(nlohmann::json &localDevInf
                 if (idx == 0) {
                     firstFailReason = StringFormat("ret[%d]", ret);
                 }
+                if (idx == 0 && ret == HCCL_E_NOT_SUPPORT) {
+                    HCCL_WARNING("[RankInfoDetectClient::%s] host addr probe is not supported, keep primary addr, "
+                                 "devPhyId[%u], rankId[%u], primaryAddr[%s].",
+                        __func__, devPhyId_, rankId_, candidates.front().Describe().c_str());
+                    selected = true;
+                    break;
+                }
                 lastRet = ret;
                 HCCL_ERROR("[RankInfoDetectClient::%s] host addr probe failed, devPhyId[%u], rankId[%u], "
                            "candidateAddr[%s], candidateIndex[%u], ret[%d].",
