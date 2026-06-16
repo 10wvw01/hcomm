@@ -513,7 +513,7 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuC
 std::string HcclCommTaskExceptionLite::GetGroupInfo(CollCommAicpu *aicpuComm)
 {
     if (aicpuComm == nullptr) {
-        HCCL_ERROR("[%s]aicpuComm is nullptr, skip GetGroupInfo.", __func__);
+        HCCL_ERROR("[%s]aicpuComm is nullptr, return empty string.", __func__);
         return "";
     }
     return Hccl::StringFormat("group:[%s], rankSize:[%u], localRank:[%d]",
