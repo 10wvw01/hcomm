@@ -490,6 +490,10 @@ STATIC int RsOpenHrnSo(void)
         if (gHrnApiHandle != NULL) {
             return 0;
         }
+        gHrnApiHandle = HccpDlopen("libhrn5-rdmav34.so", RTLD_NOW);
+        if (gHrnApiHandle != NULL) {
+            return 0;
+        }
         return -EINVAL;
     } else {
         hccp_run_info("HrnApi dlopen again!");
