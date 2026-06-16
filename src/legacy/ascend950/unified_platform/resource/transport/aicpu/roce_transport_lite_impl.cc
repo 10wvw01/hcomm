@@ -293,6 +293,19 @@ HcclResult RoceTransportLiteImpl::BuildLocRmaBufferLite(const uintptr_t addr, co
     return HCCL_SUCCESS;
 }
 
+void RoceTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
+{
+    u64 dbAddr = 0;
+    u64 dbValue = 0;
+
+    // Post Wqe && return dbValue
+    connVec_[0]->Read(
+        GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt), dbAddr, dbValue);
+
+    // Ring Doorbell
+    BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+}
+
 void RoceTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
 {
     u64 dbAddr = 0;
@@ -301,6 +314,19 @@ void RoceTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, c
     // Post Wqe && return dbValue
     connVec_[0]->Write(
         GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt), dbAddr, dbValue);
+
+    // Ring Doorbell
+    BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+}
+
+void RoceTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn, const StreamLite &stream)
+{
+    u64 dbAddr = 0;
+    u64 dbValue = 0;
+
+    // Post Wqe && return dbValue
+    connVec_[0]->WriteReduce(
+        GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt), reduceIn.dataType, reduceIn.reduceOp, dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
@@ -319,6 +345,30 @@ void RoceTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buff
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+}
+
+void RoceTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
+                                       const WithNotifyIn &withNotify, const StreamLite &stream)
+{
+    u64 dbAddr = 0;
+    u64 dbValue = 0;
+    u32 notifyIdx = withNotify.index_;
+
+    // Post Wqe && return dbValue
+    connVec_[0]->WriteReduceWithNotify(
+        GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt),
+        GetNotifySlicelite(notifyIdx), GetRmtNotifySliceLite(notifyIdx), 
+        reduceIn.dataType, reduceIn.reduceOp, dbAddr, dbValue);
+
+    // Ring Doorbell
+    BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+}
+
+HcclResult RoceTransportLiteImpl::Fence()
+{
+    fence_ = true;
+    HCCL_INFO("[%s] SUCCESS. fence[%d]", __func__, fence_);
+    return HCCL_SUCCESS;
 }
 
 void RoceTransportLiteImpl::Post(u32 index, const StreamLite &stream)
