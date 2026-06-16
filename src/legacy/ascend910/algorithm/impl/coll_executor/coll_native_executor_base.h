@@ -104,6 +104,11 @@ protected:
         std::vector<Stream> &substreams,
         std::vector<std::shared_ptr<LocalNotify>> &signalsMainToSub,
         u32 substreamNum);
+    HcclResult FinalizePipelineStreams(
+        Stream &mainStream,
+        std::vector<Stream> &usedSlaveStreams,
+        std::vector<std::shared_ptr<LocalNotify>> &finalNotifies,
+        const std::string &tag);
     HcclResult GenerateRecordWaitStreams(
         std::vector<Stream> &streams,
         u32 recordStreamNum, u32 waitStreamNum,

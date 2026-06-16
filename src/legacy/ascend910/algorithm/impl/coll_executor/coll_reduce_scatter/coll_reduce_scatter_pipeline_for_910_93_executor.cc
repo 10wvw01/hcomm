@@ -92,7 +92,9 @@ HcclResult CollReduceScatterPipelineFor91093Executor::RunLoop(OpParam &param, Al
     }
 
     CHK_RET(WaitForRemainingL2Signals(param, ctx.numBlockTotal, streamL0L1, notifyL2toL0L1A, notifyL2toL0L1B));
-    CHK_RET(FinalizeL2Stream(param.stream, streamL2, notifyL2toL0L1A, param.tag));
+    std::vector<Stream> usedSlaveStreams = {streamL2};
+    std::vector<std::shared_ptr<LocalNotify>> finalNotifies = {notifyL2toL0L1A};
+    CHK_RET(FinalizePipelineStreams(streamL0L1, usedSlaveStreams, finalNotifies, param.tag));
     CHK_RET(LaunchTaskExtend(dispatcher_, param.stream, algResResp_->slaveStreams));
     HCCL_INFO("[CollReduceScatterPipelineFor91093Executor][RunLoop] Pipeline run success");
     return HCCL_SUCCESS;
@@ -157,15 +159,6 @@ HcclResult CollReduceScatterPipelineFor91093Executor::WaitForRemainingL2Signals(
             HCCL_ERROR("[CollReduceScatterPipelineFor91093Executor][WaitForRemainingL2Signals] "
                 "PostSync wait error, tag[%s] blockIdx[%llu]", param.tag.c_str(), blockIdx), ret);
     }
-    return HCCL_SUCCESS;
-}
-
-HcclResult CollReduceScatterPipelineFor91093Executor::FinalizeL2Stream(Stream &mainStream, Stream &streamL2,
-    const std::shared_ptr<LocalNotify> &notifyL2toL0L1, const std::string &tag)
-{
-    HCCL_DEBUG("[CollReduceScatterPipelineFor91093Executor][FinalizeL2Stream] tag[%s]", tag.c_str());
-    CHK_RET(LocalNotify::Post(streamL2, dispatcher_, notifyL2toL0L1, INVALID_VALUE_STAGE));
-    CHK_RET(LocalNotify::Wait(mainStream, dispatcher_, notifyL2toL0L1, INVALID_VALUE_STAGE));
     return HCCL_SUCCESS;
 }
 

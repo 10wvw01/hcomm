@@ -271,6 +271,9 @@ HcclResult CollAllGatherPipelineFor91093Executor::RunLoop(OpParam &param)
         CHK_RET(LocalNotify::Wait(mainStreamL2_, dispatcher_, notifyL1L0ToL2B_, INVALID_VALUE_STAGE));
     }
 
+    std::vector<Stream> usedSlaveStreams = {mainStreamL1L0_};
+    std::vector<std::shared_ptr<LocalNotify>> finalNotifies = {notifyL1L0ToL2A_};
+    CHK_RET(FinalizePipelineStreams(mainStreamL2_, usedSlaveStreams, finalNotifies, param.tag));
     CHK_RET(LaunchTaskExtend(dispatcher_, param.stream, algResResp_->slaveStreams));
 
     return HCCL_SUCCESS;

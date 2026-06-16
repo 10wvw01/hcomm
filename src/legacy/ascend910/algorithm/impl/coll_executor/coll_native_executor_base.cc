@@ -407,6 +407,32 @@ HcclResult CollNativeExecutorBase::GetUserRankByRank(CommPlane levelIndex, u32 s
     return HCCL_SUCCESS;
 }
 
+HcclResult CollNativeExecutorBase::FinalizePipelineStreams(
+    Stream &mainStream,
+    std::vector<Stream> &usedSlaveStreams,
+    std::vector<std::shared_ptr<LocalNotify>> &finalNotifies,
+    const std::string &tag)
+{
+    CHK_PTR_NULL(mainStream.ptr());
+    CHK_PRT_RET(usedSlaveStreams.size() != finalNotifies.size(),
+        HCCL_ERROR("[CollNativeExecutorBase][FinalizePipelineStreams]tag[%s], "
+            "usedSlaveStreams size[%zu] is not equal to finalNotifies size[%zu]",
+            tag.c_str(), usedSlaveStreams.size(), finalNotifies.size()),
+        HCCL_E_PARA);
+
+    for (u32 streamIndex = 0; streamIndex < usedSlaveStreams.size(); ++streamIndex) {
+        CHK_PTR_NULL(usedSlaveStreams[streamIndex].ptr());
+        CHK_SMART_PTR_NULL(finalNotifies[streamIndex]);
+        HCCL_DEBUG("[CollNativeExecutorBase][FinalizePipelineStreams]tag[%s], streamIndex[%u]",
+            tag.c_str(), streamIndex);
+        CHK_RET(LocalNotify::Post(usedSlaveStreams[streamIndex], dispatcher_, finalNotifies[streamIndex],
+            INVALID_VALUE_STAGE));
+        CHK_RET(LocalNotify::Wait(mainStream, dispatcher_, finalNotifies[streamIndex], INVALID_VALUE_STAGE));
+    }
+
+    return HCCL_SUCCESS;
+}
+
 HcclResult CollNativeExecutorBase::GenerateStreams(PrepareData &prepareData, std::vector<Stream> &streams)
 {
     // 主流 + 从流
