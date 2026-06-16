@@ -281,6 +281,87 @@ static HcclResult ParseJsonAndCreateComm(nlohmann::json& data, uint32_t rank, Hc
     return HCCL_SUCCESS;
 }
 
+// 测试通信域是否成功构建，调用HcclRankGraphGet*系列接口验证
+static void TestCommRankGraph(HcclComm comm)
+{
+    HCCL_INFO("[TestCommRankGraph] Begin testing comm rank graph.");
+
+    // 1. 获取网络层次
+    uint32_t *netLayers = nullptr;
+    uint32_t netLayerNum = 0;
+    HcclResult ret = HcclRankGraphGetLayers(comm, &netLayers, &netLayerNum);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[TestCommRankGraph] HcclRankGraphGetLayers failed, ret[0x%016llx].", HCCL_ERROR_CODE(ret));
+        return;
+    }
+    HCCL_INFO("[TestCommRankGraph] HcclRankGraphGetLayers success, netLayerNum[%u].", netLayerNum);
+    for (uint32_t i = 0; i < netLayerNum; i++) {
+        HCCL_INFO("[TestCommRankGraph]   netLayers[%u] = %u", i, netLayers[i]);
+    }
+
+    // 2. 逐层查询ranks、rankSize、topoType、instSizeList
+    for (uint32_t layerIdx = 0; layerIdx < netLayerNum; layerIdx++) {
+        uint32_t netLayer = netLayers[layerIdx];
+
+        // 2a. HcclRankGraphGetRanksByLayer
+        uint32_t *ranks = nullptr;
+        uint32_t rankNum = 0;
+        ret = HcclRankGraphGetRanksByLayer(comm, netLayer, &ranks, &rankNum);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[TestCommRankGraph] HcclRankGraphGetRanksByLayer failed, netLayer[%u], ret[0x%016llx].",
+                netLayer, HCCL_ERROR_CODE(ret));
+        } else {
+            HCCL_INFO("[TestCommRankGraph] HcclRankGraphGetRanksByLayer success, netLayer[%u], rankNum[%u].",
+                netLayer, rankNum);
+            for (uint32_t r = 0; r < rankNum && r < 32; r++) { // 最多打印32个rank
+                HCCL_INFO("[TestCommRankGraph]   ranks[%u] = %u", r, ranks[r]);
+            }
+            if (rankNum > 32) {
+                HCCL_INFO("[TestCommRankGraph]   ... total rankNum[%u], truncated", rankNum);
+            }
+        }
+
+        // 2b. HcclRankGraphGetRankSizeByLayer
+        uint32_t rankSize = 0;
+        ret = HcclRankGraphGetRankSizeByLayer(comm, netLayer, &rankSize);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[TestCommRankGraph] HcclRankGraphGetRankSizeByLayer failed, netLayer[%u], ret[0x%016llx].",
+                netLayer, HCCL_ERROR_CODE(ret));
+        } else {
+            HCCL_INFO("[TestCommRankGraph] HcclRankGraphGetRankSizeByLayer success, netLayer[%u], rankSize[%u].",
+                netLayer, rankSize);
+        }
+
+        // 2c. HcclRankGraphGetTopoTypeByLayer
+        CommTopo topoType = COMM_TOPO_RESERVED;
+        ret = HcclRankGraphGetTopoTypeByLayer(comm, netLayer, &topoType);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[TestCommRankGraph] HcclRankGraphGetTopoTypeByLayer failed, netLayer[%u], ret[0x%016llx].",
+                netLayer, HCCL_ERROR_CODE(ret));
+        } else {
+            HCCL_INFO("[TestCommRankGraph] HcclRankGraphGetTopoTypeByLayer success, netLayer[%u], topoType[%d].",
+                netLayer, static_cast<int32_t>(topoType));
+        }
+
+        // 2d. HcclRankGraphGetInstSizeListByLayer
+        uint32_t *instSizeList = nullptr;
+        uint32_t listSize = 0;
+        ret = HcclRankGraphGetInstSizeListByLayer(comm, netLayer, &instSizeList, &listSize);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[TestCommRankGraph] HcclRankGraphGetInstSizeListByLayer failed, netLayer[%u], ret[0x%016llx].",
+                netLayer, HCCL_ERROR_CODE(ret));
+        } else {
+            HCCL_INFO("[TestCommRankGraph] HcclRankGraphGetInstSizeListByLayer success, netLayer[%u], listSize[%u].",
+                netLayer, listSize);
+            for (uint32_t s = 0; s < listSize; s++) {
+                HCCL_INFO("[TestCommRankGraph]   instSizeList[%u] = %u", s, instSizeList[s]);
+            }
+        }
+    }
+
+    HCCL_INFO("[TestCommRankGraph] End testing comm rank graph.");
+}
+
 // 单算子 创建全局通信域 RankTable V2
 HcclResult HcclCommInitClusterInfoV2(const char *clusterInfo, uint32_t rank, HcclComm *comm)
 {
@@ -362,6 +443,9 @@ HcclResult HcclCommInitClusterInfoV2(const char *clusterInfo, uint32_t rank, Hcc
     /* 关键状态记录 */
     HCCL_RUN_INFO("[HCCL_TRACE]%s success, take time [%lld]us, clusterInfo[%s], rank[%u], deviceLogicId[%d], devPhyId[%d], commId[%s].",
         __func__, DURATION_US(TIME_NOW() - startut), clusterInfo, rank, deviceLogicId, devPhyId, commId.c_str());
+    // 调用接口进行测试
+    TestCommRankGraph(*comm);
+
     return HCCL_SUCCESS;
 }
 
@@ -1779,6 +1863,8 @@ HcclResult HcclCommInitRootInfoV2(
     /* 关键状态记录 */
     HCCL_RUN_INFO("HcclCommInitRootInfoV2 success, take time [%lld]us, rankNum[%u], rank[%u], identifier[%s]",
         DURATION_US(TIME_NOW() - startut), nRanks, rank, identifier.c_str());
+    // 调用接口进行验证
+    TestCommRankGraph(*comm);
     return HCCL_SUCCESS;
 }
 
