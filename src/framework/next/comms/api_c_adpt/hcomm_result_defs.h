@@ -15,9 +15,9 @@
 extern "C" {
 #endif
 
-enum {
+typedef enum {
     HCOMM_SUCCESS = 0
-};
+} HcommResult;
 
 #ifdef __cplusplus
 }

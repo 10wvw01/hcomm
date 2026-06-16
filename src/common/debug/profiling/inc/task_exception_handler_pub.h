@@ -188,7 +188,7 @@ private:
     static bool FindAndValidateContext(rtExceptionInfo *exceptionInfo);
     static bool ProcessContext(rtExceptionInfo *exceptionInfo, std::string &stageErrInfo);
     static void PrintAicpuErrorMessage(rtExceptionInfo *exceptionInfo, bool &isExistAicpuError);
-    static void PrintGroupErrorMessage(ErrorMessageReport &errorMessage, TaskInfo &exceptionTaskInfo,
+    static void PrintGroupErrorMessage(ErrorMessageReport &errorMessage, const TaskInfo &exceptionTaskInfo,
         std::string &groupRankContent, std::string &stageErrInfo);
     static void PrintOpDataErrorMessage(u32 deviceId, ErrorMessageReport &errorMessage, std::string &stageErrInfo);
     static std::array<std::map<int, std::shared_ptr<std::deque<TaskInfo>>>, \
