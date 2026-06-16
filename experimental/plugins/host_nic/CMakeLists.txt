@@ -16,7 +16,11 @@ if(NOT DEFINED PRODUCT_SIDE)
     set(PRODUCT_SIDE "host")
 endif()
 
-set(HCOMM_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../.." CACHE PATH "hcomm repository root")
+if(DEFINED HCOMM_DIR)
+    set(HCOMM_SOURCE_DIR "${HCOMM_DIR}")
+else()
+    set(HCOMM_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../.." CACHE PATH "hcomm repository root")
+endif()
 set(HCOMM_HOST_NIC_HCOMM_LIBRARY "" CACHE FILEPATH "libhcomm.so path used when building host NIC plugins standalone")
 set(HCOMM_HOST_NIC_HCCL_V2_LIBRARY "" CACHE FILEPATH "libhccl_v2.so path used when building host NIC plugins standalone")
 set(HCOMM_HOST_NIC_HCCL_PLF_LIBRARY "" CACHE FILEPATH "libhccl_plf.so path used when building host NIC plugins standalone")
@@ -94,22 +98,31 @@ function(hcomm_host_nic_common target_name output_name)
         ${HCOMM_SOURCE_DIR}/src/framework/communicator/impl/resource_manager
         ${HCOMM_SOURCE_DIR}/src/framework/communicator/impl/one_sided_service
         ${HCOMM_SOURCE_DIR}/src/framework/op_base/src
-        ${HCOMM_SOURCE_DIR}/src/framework/next/common
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/ccu/pub_inc
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/ccu/ccu_device
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/ccu/ccu_device/ccu_comp
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/ccu/ccu_device/ccu_comp/ccu_channel
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/api_c_adpt
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/adpt
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/common
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/endpoints
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/endpoint_pairs
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/endpoint_pairs/channels/host
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/endpoint_pairs/sockets
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/endpoints/server_socket
-        ${HCOMM_SOURCE_DIR}/src/framework/next/comms/endpoints/reged_mems
+        ${HCOMM_SOURCE_DIR}/src/base_comm/common
+        ${HCOMM_SOURCE_DIR}/src/base_comm/common/device
+        ${HCOMM_SOURCE_DIR}/src/base_comm/primitives/api_c_adpt
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/ccu/pub_inc
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/ccu/ccu_device
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/endpoints
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/endpoints/server_socket
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/reged_mems
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/endpoint_pairs
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/endpoint_pairs/channels
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/endpoint_pairs/channels/host
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/endpoint_pairs/channels/host/dpu_notify
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/endpoint_pairs/sockets
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/southbound_adpt
+        ${HCOMM_SOURCE_DIR}/src/coll_communicator_mgr
+        ${HCOMM_SOURCE_DIR}/src/coll_communicator_mgr/communicator
+        ${HCOMM_SOURCE_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank
+        ${HCOMM_SOURCE_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
+        ${HCOMM_SOURCE_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/engine_ctxs
+        ${HCOMM_SOURCE_DIR}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs
+        ${HCOMM_SOURCE_DIR}/src/coll_communicator_mgr/dfx/profiling/aicpu
         ${HCOMM_SOURCE_DIR}/src/framework/common/src/h2d_tlv
         ${HCOMM_SOURCE_DIR}/src/common/debug/profiling/inc
         ${HCOMM_SOURCE_DIR}/src/common/debug/profiling/inc/host
@@ -151,11 +164,11 @@ function(hcomm_host_nic_common target_name output_name)
         ${HCOMM_SOURCE_DIR}/src/platform/common
         ${HCOMM_SOURCE_DIR}/src/platform/inc
         ${HCOMM_SOURCE_DIR}/src/platform/inc/adapter
-        ${HCOMM_SOURCE_DIR}/src/platform/hccp
-        ${HCOMM_SOURCE_DIR}/src/platform/hccp/inc
-        ${HCOMM_SOURCE_DIR}/src/platform/hccp/inc/network
-        ${HCOMM_SOURCE_DIR}/src/platform/hccp/inc/private/network
-        ${HCOMM_SOURCE_DIR}/src/platform/hccp/external_depends/ubengine
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/hccp
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/hccp/inc
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/hccp/inc/network
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/hccp/inc/private/network
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/hccp/external_depends/ubengine
         ${HCOMM_SOURCE_DIR}/src/platform/resource/notify
         ${HCOMM_SOURCE_DIR}/src/platform/resource/dispatcher_ctx
         ${HCOMM_SOURCE_DIR}/src/platform/resource/socket

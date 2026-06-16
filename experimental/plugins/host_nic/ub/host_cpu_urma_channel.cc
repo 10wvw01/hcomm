@@ -61,10 +61,12 @@ HcclResult HostCpuUrmaChannel::ParseInputParam()
         HCCL_INFO("[HostCpuUrmaChannel][%s] Got memHandleNum[%u].", __func__, memHandleNum);
         for (uint32_t i = 0; i < memHandleNum; ++i) {
             std::shared_ptr<Hccl::LocalUbRmaBuffer> &localUbRmaBuffer = memHandles[i];
-            HCCL_INFO("[HostCpuUrmaChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memTag[%s].",
-                __func__, i, localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(), localUbRmaBuffer->GetBuf()->GetMemTag().c_str());
+            auto buf = localUbRmaBuffer->GetBuf();
+            CHK_PTR_NULL(buf);
+            HCCL_INFO("[HostCpuUrmaChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memInfo[%s].",
+                __func__, i, localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(), buf->GetMemInfo().c_str());
             bufs_.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
-                localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(), localUbRmaBuffer->GetBuf()->GetMemTag().c_str())
+                localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(), buf->GetMemType(), buf->GetMemInfo().c_str())
             ));
         }
     } else {
@@ -219,7 +221,16 @@ HcclResult HostCpuUrmaChannel::GetNotifyNum(uint32_t *notifyNum) const
 
 HcclResult HostCpuUrmaChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
 {
-    return memTransport_->GetRemoteMem(remoteMem, memNum, memTags);
+    CommMem *remoteCommMem = nullptr;
+    char **memInfos = nullptr;
+    CHK_RET(memTransport_->GetRemoteMems(memNum, &remoteCommMem, &memInfos));
+    *remoteMem = reinterpret_cast<HcclMem *>(remoteCommMem);
+    if (memTags != nullptr && memInfos != nullptr) {
+        for (uint32_t i = 0; i < *memNum; ++i) {
+            memTags[i] = memInfos[i];
+        }
+    }
+    return HCCL_SUCCESS;
 }
 
 ChannelStatus HostCpuUrmaChannel::GetStatus()
