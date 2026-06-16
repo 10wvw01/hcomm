@@ -56,6 +56,8 @@ inline uint64_t Htonll64(uint64_t x) {
 #define ROCE_WQE_SSN_MASK 0x3
 #define ROCE_WQE_SSN_SHIFT 12
 #define ROCE_WQE_DATA_SEG_SHIFT 4
+#define ROCE_WQE_TASK_SEG_LAST_EXT_LEN 4
+#define ROCE_WQE_TASK_REDUCE_OP_OFFSET 4
 #define WQE_SECTION_ALIGN_SHIFT 3
 
 #define ROCE_WQE_NEXT_SGE_INVALID (1u << 31)
@@ -103,6 +105,27 @@ using Roce3TaskWqeSeg = struct {
     uint32_t rkey;  /* to indicate remote mr buf; */
     uint32_t ulp;   /* ulp预留字段 */
 };
+
+static constexpr uint32_t DTYPE_INVALID = 0xFFu;
+
+static const uint32_t Roce3ReduceDataTypeMap[] = {
+    /* [DINT8]   = */ 0x0,              // INT8
+    /* [DINT16]  = */ 0x1,              // INT16
+    /* [DINT32]  = */ 0x2,              // INT32
+    /* [DINT16]  = */ 0x6,              // FP16_NORMAL
+    /* [DINT32]  = */ 0x7,              // FP32
+    /* [DINT64]  = */ DTYPE_INVALID,    // 硬件不支持
+    /* [DUINT32] = */ DTYPE_INVALID,    // 硬件不支持
+};
+
+static const uint32_t Roce3ReduceOpTypeMap[] = {
+    /* [SUM]    = */ 0xA,               // ADD
+    /* [PROD]   = */ DTYPE_INVALID,     // 求积, 硬件不支持
+    /* [MAX]    = */ 0x8,               // MAX
+    /* [MIN]    = */ 0x9,               // MIN
+    /* [EQUAL]  = */ 0xB,               // EQUAL
+};
+
 
 using Roce3WqeDataSeg = struct {
     uint64_t bufAddr;   /* buffer address that wqe sge indicate; */
@@ -158,6 +181,17 @@ enum class ROCE3_OPCODE : uint32_t {
     ROCE_OPCODE_RDMA_READ   = 4U
 };
 
+
+// post_send helper
+struct Roce3PostSendParams {
+    const RmaBufSliceLite       &loc;
+    const RmtRmaBufSliceLite    &rmt;
+    const uint32_t              opCode;
+
+    Roce3PostSendParams(const Roce3PostSendParams &) = delete;
+    Roce3PostSendParams &operator=(const Roce3PostSendParams &) = delete;
+};
+
 class Rdma1825Ops : public RdmaBaseOps {
 public:
     Rdma1825Ops(RdmaSqContextLite *sqContext, RdmaCqContextLite *cqContext)
@@ -191,32 +225,53 @@ public:
     }
 
 protected:
-    HcclResult BuildWriteWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt) override
+    HcclResult BuildReadWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt) override
     {
         Roce3WqeEntry wqe{};
-        CHK_RET(FillCommonWqe(loc, rmt, &wqe, static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_WRITE)));
+        Roce3PostSendParams params{loc, rmt, static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_READ)};
+
+        CHK_RET(FillCtrlSeg(&wqe, params));
+        CHK_RET(FillTaskSeg(&wqe, params));
+        CHK_RET(FillDataSeg(&wqe, params));
 
         CHK_RET(CommitWqe(&wqe, sizeof(Roce3WqeEntry)));
         return HCCL_SUCCESS;
     }
 
-    HcclResult BuildNotifyWqe(const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify) override
+    HcclResult BuildWriteWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt) override
     {
         Roce3WqeEntry wqe{};
-        CHK_RET(FillCommonWqe(locNotify, notify, &wqe, static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_WRITE)));
+        Roce3PostSendParams params{loc, rmt, static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_WRITE)};
+
+        CHK_RET(FillCtrlSeg(&wqe, params));
+        CHK_RET(FillTaskSeg(&wqe, params));
+        CHK_RET(FillDataSeg(&wqe, params));
+
+        CHK_RET(CommitWqe(&wqe, sizeof(Roce3WqeEntry)));
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult BuildWriteReduceWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, DataType dataType, ReduceOp reduceOp) override
+    {
+        Roce3WqeEntry wqe{};
+        Roce3PostSendParams params{loc, rmt, static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_WRITE)};
+
+        CHK_RET(FillCtrlSeg(&wqe, params));
+        CHK_RET(FillTaskSeg(&wqe, params));
+        CHK_RET(FillReduceTaskSeg(&wqe, params, dataType, reduceOp));
+        CHK_RET(FillDataSeg(&wqe, params));
 
         CHK_RET(CommitWqe(&wqe, sizeof(Roce3WqeEntry)));
         return HCCL_SUCCESS;
     }
 
 private:
-    HcclResult FillCommonWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, Roce3WqeEntry *wqe, uint32_t opCode) const
+    HcclResult FillCtrlSeg(Roce3WqeEntry *wqe, const Roce3PostSendParams &params) const
     {
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 BuildWrite wqe start, loc size[%u]", __func__, loc.GetSize());
+        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillCtrlSeg start", __func__);
 
-        // ----- Ctrl Seg -----
         // 赋值本wqe的owner
-        uint8_t owner = (sqHead_ & (sqContext_->depth)) == 0 ? 0 : 1;
+        uint8_t owner       = (sqHead_ & (sqContext_->depth)) == 0 ? 0 : 1;
         wqe->ctrl.owner_sl  = (owner << ROCE_WQE_OWNERBIT_SHIFT) | ROCE_WQE_CTRL_VALUE;
 
         // 不产生cqe + task字段的长度
@@ -231,26 +286,80 @@ private:
         // cl
         wqe->ctrl.cl_pi     = Htonl32(ROCE_WQE_CMP_TASK_LEN1 << ROCE_WQE_CMP_TASK_LEN_SHIFT);
 
-        // ----- Task Seg -----
-        wqe->task.tskSeg.value = 0;
-        wqe->task.tskSeg.dw0.signal = !!((wqe->ctrl.df_tsl & (1U << ROCE_WQE_CQE_SIGNAL_SHIFT)) > 0);
-        wqe->task.tskSeg.dw0.fence = 0;
-        wqe->task.tskSeg.dw0.opType = opCode;
-        wqe->task.tskSeg.dw0.se = 0;
+        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillCtrlSeg OK", __func__);
+        return HCCL_SUCCESS;
+    }
 
-        wqe->task.dataLen = Htonl32(loc.GetSize());
-        wqe->task.immData = 0;
-        wqe->task.dw3.value = 0;
-        wqe->task.va = Htonll64(rmt.GetAddr());
-        wqe->task.rkey = Htonl32(rmt.GetRkey());
-        wqe->task.ulp = 0;
+    HcclResult FillTaskSeg(Roce3WqeEntry *wqe, const Roce3PostSendParams &params) const
+    {
+        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillTaskSeg start, loc size[%u], rmt size[%u]", __func__, params.loc.GetSize(), params.rmt.GetSize());
+
+        // ----- Task Seg -----
+        wqe->task.tskSeg.value      = 0;
+        wqe->task.tskSeg.dw0.signal = !!((wqe->ctrl.df_tsl & (1U << ROCE_WQE_CQE_SIGNAL_SHIFT)) > 0);
+        wqe->task.tskSeg.dw0.fence  = 0;
+        wqe->task.tskSeg.dw0.opType = params.opCode;
+        wqe->task.tskSeg.dw0.se     = 0;
+
+        wqe->task.dataLen   = Htonl32(params.loc.GetSize());
+        wqe->task.immData   = 0;
+        wqe->task.dw3.value = (params.opCode == static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_READ) ? Htonl32(ROCE_WQE_TASK_SEG_LAST_EXT_LEN) : 0);
+        wqe->task.va        = Htonll64(params.rmt.GetAddr());
+        wqe->task.rkey      = Htonl32(params.rmt.GetRkey());
+        wqe->task.ulp       = 0;
+
+        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillTaskSeg OK", __func__);
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult FillReduceTaskSeg(Roce3WqeEntry *wqe, const Roce3PostSendParams &params, DataType dataType, ReduceOp reduceOp) const
+    {
+        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillReduceTaskSeg start", __func__);
+
+        // Hcomm Type -> Roce3 Type
+        uint32_t dataTypeIdx = static_cast<uint32_t>(dataType);
+        if (dataTypeIdx >= sizeof(Roce3ReduceDataTypeMap) / sizeof(uint32_t)) {
+            HCCL_ERROR("[Rdma1825Ops::%s] invalid DataType %u", __func__, dataTypeIdx);
+            return HCCL_E_PARA;
+        }
+        uint32_t reduceDataType = Roce3ReduceDataTypeMap[dataTypeIdx];
+        if (reduceDataType == DTYPE_INVALID) {
+            HCCL_ERROR("[Rdma1825Ops::%s] DataType %u not support by inline reduce", __func__, dataTypeIdx);
+            return HCCL_E_NOT_SUPPORT;
+        }
+    
+        uint32_t reduceOpIdx = static_cast<uint32_t>(reduceOp);
+        if (reduceOpIdx >= sizeof(Roce3ReduceOpTypeMap) / sizeof(uint32_t)) {
+            HCCL_ERROR("[Rdma1825Ops::%s] invalid ReduceOpType %u", __func__, reduceOpIdx);
+            return HCCL_E_PARA;
+        }
+        uint32_t reduceOpType = Roce3ReduceOpTypeMap[reduceOpIdx];
+        if (reduceOpType == DTYPE_INVALID) {
+            HCCL_ERROR("[Rdma1825Ops::%s] ReduceOpType %u not support by inline reduce", __func__, reduceOpIdx);
+            return HCCL_E_NOT_SUPPORT;
+        }
+
+        // Reduce data
+        uint32_t mptIndex       = params.loc.GetLkey() & 0xffff;
+        uint32_t reduceOpInfo   = (reduceOpType << ROCE_WQE_TASK_REDUCE_OP_OFFSET | reduceDataType);
+
+        // ----- Task Reduce Seg -----
+        wqe->task.ulp = Htonl32(mptIndex | reduceOpInfo);
+
+        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillReduceTaskSeg OK", __func__);
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult FillDataSeg(Roce3WqeEntry *wqe, const Roce3PostSendParams &params) const
+    {
+        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillDataSeg start, loc size[%u]", __func__, params.loc.GetSize());
 
         // ----- Data Seg -----
-        wqe->data.bufAddr = Htonll64(static_cast<uint64_t>(loc.GetAddr()));
-        wqe->data.leKey = Htonl32(loc.GetLkey() | ROCE_WQE_NEXT_SGE_INVALID);  // 当前sge就是最后一个
-        wqe->data.rLen = Htonl32(loc.GetSize());
+        wqe->data.bufAddr   = Htonll64(static_cast<uint64_t>(params.loc.GetAddr()));
+        wqe->data.leKey     = Htonl32(params.loc.GetLkey() | ROCE_WQE_NEXT_SGE_INVALID);  // 当前sge就是最后一个
+        wqe->data.rLen      = Htonl32(params.loc.GetSize());
 
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 BuildWrite wqe OK", __func__);
+        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillDataSeg OK", __func__);
         return HCCL_SUCCESS;
     }
 };
