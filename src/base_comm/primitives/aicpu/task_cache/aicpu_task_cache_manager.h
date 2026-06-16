@@ -31,7 +31,8 @@ public:
     }
 
     inline static HcclResult AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr,
-        const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx, const DbSqeProfInfo& dbSqeProfInfo)
+        const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx, const bool isReportTask,
+        const DbSqeProfInfo& dbSqeProfInfo)
     {
         // 注意: 只有需要cache task时, UbTransportLiteImpl才会调用本函数
         CHK_PRT_RET(NeedCacheTask() == false,
@@ -41,7 +42,8 @@ public:
 
         CHK_PTR_NULL(ubConnLitePtr);
 
-        CHK_RET(cacheEntryPtr->AddWqeArray(ubConnLitePtr, ubTransportLiteImplPtr, wqeTasks, dbSqeIdx, dbSqeProfInfo));
+        CHK_RET(cacheEntryPtr->AddWqeArray(ubConnLitePtr, ubTransportLiteImplPtr, wqeTasks, dbSqeIdx,
+            isReportTask, dbSqeProfInfo));
 
         return HCCL_SUCCESS;
     }
