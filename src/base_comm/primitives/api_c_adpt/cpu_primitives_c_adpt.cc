@@ -670,6 +670,7 @@ int32_t HcommDpuChannelRegisterDfx(ChannelHandle channel, std::function<HcclResu
 
 int32_t HcommThreadRegisterCacheCallback(ThreadHandle thread)
 {
+    HCCL_INFO("[HcommThreadRegisterCacheCallback] register cache callback for thread[0x%016llx]", thread);
     AicpuTsThread *threadPtr = reinterpret_cast<AicpuTsThread *>(thread);
     CHK_PTR_NULL(threadPtr);
     auto *const streamLitePtr = static_cast<Hccl::StreamLite *>(threadPtr->GetStreamLitePtr());
@@ -679,6 +680,7 @@ int32_t HcommThreadRegisterCacheCallback(ThreadHandle thread)
     CHK_RET(rtsqA5->SetAicpuTsThreadPtr(threadPtr));
     CHK_RET(rtsqA5->SetNeedCacheTaskCallback(hcomm::AicpuTaskCacheManager::NeedCacheTask));
     CHK_RET(rtsqA5->SetAddSqeArrayCallback(hcomm::AicpuTaskCacheManager::AddSqeArray));
+    HCCL_INFO("[HcommThreadRegisterCacheCallback] register cache callback for thread[0x%016llx] success", thread);
     return HCCL_SUCCESS;
 }
 

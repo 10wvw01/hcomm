@@ -197,5 +197,10 @@ union WqeTask {
     explicit WqeTask(const struct UdmaSqeWriteWithNotify& tmpWqeWriteWithNotify) : wqeWriteWithNotify(tmpWqeWriteWithNotify) {}
 };
 
+// 记录DbSqe TaskParam中, 与WQE相关的profiling信息, 用于aicpu task cache适配profiling
+struct DbSqeProfInfo {
+    // TODOSSY
+};
+
 }
 #endif // HCCL_AICPU_RESOURCE_AI_CPU_RESOUCES_H_

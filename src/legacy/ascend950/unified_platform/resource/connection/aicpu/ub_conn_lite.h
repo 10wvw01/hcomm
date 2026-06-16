@@ -135,11 +135,13 @@ private:
         std::function<void(const RmaBufSliceLite &, const RmtRmaBufSliceLite &)> processOneSliceWithNotify,
         DataType                                                                 dataType = DataType::INVALID) const;
     inline void ProcessOneWqe(UdmaSqeWrite *sqe, UdmaSqOpcode opCode, const StreamLite &stream) {
+        (void)stream;
         LaunchOneWqe(sqe, opCode);
     }
     void FillOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,
         UdmaSqeWriteWithNotify *sqe, const RmtRmaBufSliceLite &notify, u64 notifyData, u32 opCode);
     inline void ProcessOneWqeWithNotify(UdmaSqeWriteWithNotify *sqe, u32 opCode, const StreamLite &stream) {
+        (void)stream;
         LaunchOneWqeWithNotify(sqe, opCode);
     }
     void FillCommSqeReduceInfo(UdmaSqeCommon &sqeComm, ReduceOp reduceOp, DataType dataType, u32 udfType = 0) const;

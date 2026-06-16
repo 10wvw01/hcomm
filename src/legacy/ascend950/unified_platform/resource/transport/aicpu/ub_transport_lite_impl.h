@@ -99,7 +99,8 @@ public:
         return HCCL_SUCCESS;
     }
     inline HcclResult SetAddWqeArrayCallback(
-        std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t)> callback)
+        std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t,
+            const DbSqeProfInfo&)> callback)
     {
         CHK_PTR_NULL(callback);
         addWqeArrayCallback_ = callback;
@@ -197,8 +198,8 @@ private:
 
     // 用于aicpu task cache
     std::function<bool()> needCacheTaskCallback_{nullptr};
-    std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t)>
-        addWqeArrayCallback_{nullptr};
+    std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t,
+        const DbSqeProfInfo& dbSqeProfInfo)> addWqeArrayCallback_{nullptr};
 
     // 展开下发WQE前，按需设置cache context
     inline void PreLaunchWqeForCache(UbConnLite*& ubConnLitePtr, bool& needCacheTask, RmaConnLite* connPtr)
@@ -245,8 +246,10 @@ private:
             }
 
             // 调用addWqeArrayCallback_函数, 缓存wqe
+            DbSqeProfInfo dbSqeProfInfo; // TODOSSY
             const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt(); // 即SqeRingBuffer tailSqeIdx
-            HcclResult ret = addWqeArrayCallback_(ubConnLitePtr, this, ubConnLitePtr->GetWqeTasks(), pendingSqeCnt);
+            HcclResult ret = addWqeArrayCallback_(ubConnLitePtr, this, ubConnLitePtr->GetWqeTasks(), pendingSqeCnt,
+                dbSqeProfInfo);
             if (UNLIKELY(ret != HCCL_SUCCESS)) {
                 THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqeForCache] "
                         "addWqeArrayCallback_ failed, ret %d", ret);
