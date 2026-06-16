@@ -6,12 +6,10 @@
 
 接口调用的标准顺序如下：
 
-1. [HcommCcuInsCreate](HcommCcuInsCreate.md)：创建CCU实例，分配硬件资源池。
-2. [HcommCcuKernelRegisterStart](HcommCcuKernelRegisterStart.md)：开始一轮Kernel注册。
-3. [HcommCcuKernelRegister](HcommCcuKernelRegister.md)：注册Kernel函数，记录其操作序列。
-4. [HcommCcuKernelRegisterEnd](HcommCcuKernelRegisterEnd.md)：翻译为设备指令并下发。
-5. [HcommCcuKernelLaunch](HcommCcuKernelLaunch.md)：启动Kernel执行（可重复调用）。
-6. [HcommCcuInsDestroy](HcommCcuInsDestroy.md)：销毁CCU实例，释放资源。
+1. [HcommCcuKernelRegisterStart](HcommCcuKernelRegisterStart.md)：开始一轮Kernel注册。
+2. [HcommCcuKernelRegister](HcommCcuKernelRegister.md)：注册Kernel函数，记录其操作序列。
+3. [HcommCcuKernelRegisterEnd](HcommCcuKernelRegisterEnd.md)：结束本轮注册，翻译为设备指令并下发。
+4. [HcommCcuKernelLaunch](HcommCcuKernelLaunch.md)：启动Kernel执行（可重复调用）。
 
 旁路接口：
 
