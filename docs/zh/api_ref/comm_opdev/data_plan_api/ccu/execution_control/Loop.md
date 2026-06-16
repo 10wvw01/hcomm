@@ -67,7 +67,7 @@ config-based构造使用的参数结构，字段如下：
 
 ## 异常
 
-`ccu::Loop`构造失败时抛出异常（携带`CcuResult`错误码）。常见原因：
+`ccu::Loop`构造失败时抛出异常（携带[CcuResult](../../../datatype_definition/CcuResult.md)错误码）。常见原因：
 
 | 原因 | 错误码 |
 | --- | --- |

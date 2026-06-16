@@ -47,7 +47,7 @@ public:
 > [!CAUTION]注意
 > `CcuBuffer` 类有 copy / move 构造函数，它们只拷贝 `handle` 字段、不申请新的 MS 切片——`CcuBuffer b2 = b1;` 后 `b1` 和 `b2` 指向同一块 MS 切片。如需独立的 CcuBuffer，必须显式 `CcuBuffer b2;` 默认构造（或用 `Array<CcuBuffer>` 申请物理连续的多块）。
 
-构造失败时抛出异常（携带`CcuResult`错误码）。
+构造失败时抛出异常（携带[CcuResult](../../../datatype_definition/CcuResult.md)错误码）。
 
 ## 约束说明
 

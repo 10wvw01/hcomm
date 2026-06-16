@@ -53,7 +53,7 @@ public:
 
 这与`operator=(const Variable&)`完全不同——后者会发出device端寄存器赋值指令，操作的是两个独立寄存器之间的值搬移。
 
-构造失败时抛出异常（携带`CcuResult`错误码）。
+构造失败时抛出异常（携带[CcuResult](../../../datatype_definition/CcuResult.md)错误码）。
 
 ## 运算符说明
 

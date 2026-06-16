@@ -30,7 +30,7 @@ CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle);
 
 ## 返回值
 
-`CcuResult`：接口成功返回`CCU_SUCCESS`，其他值表示失败。
+[CcuResult](../../datatype_definition/CcuResult.md)：接口成功返回`CCU_SUCCESS`，其他值表示失败。
 
 | 返回值 | 说明 |
 | --- | --- |

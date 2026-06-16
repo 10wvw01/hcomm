@@ -64,7 +64,7 @@ public:
 | `Array<Event> evts(n);` | 申请`n`个物理连续CKE句柄。 |
 | `Array<CcuBuffer> bufs(n);` | 申请`n`个物理连续MS句柄。 |
 
-`count`可以为0（`size() == 0`），此时不分配硬件资源。构造失败时抛出异常（携带`CcuResult`错误码）。
+`count`可以为0（`size() == 0`），此时不分配硬件资源。构造失败时抛出异常（携带[CcuResult](../../../datatype_definition/CcuResult.md)错误码）。
 
 ## 成员函数说明
 
