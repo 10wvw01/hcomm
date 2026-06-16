@@ -31,7 +31,7 @@ void MirrorTaskManager::RegFullyCallBack(std::function<void()> callBack)
 QueueType MirrorTaskManager::GetQueueType() const
 {
     if (currDfxOpInfo_ == nullptr) {
-        HCCL_WARNING("[MirrorTaskManager][%s]currDfxOpInfo_ is nullptr, return default Vector_Queue!", __func__);
+        HCCL_WARNING("[MirrorTaskManager][%s]currDfxOpInfo_ is nullptr, return default Circular_Queue!", __func__);
         return QueueType::Circular_Queue;
     }
     QueueType queueType = QueueType::Vector_Queue;
@@ -53,9 +53,6 @@ void MirrorTaskManager::AddTaskInfo(std::shared_ptr<TaskInfo> taskInfo)
     {
         std::lock_guard<std::mutex> lock(profMutex);
         if (taskInfo->dfxOpInfo_ == nullptr) {
-            if (currDfxOpInfo_ == nullptr) {
-                HCCL_WARNING("[MirrorTaskManager][%s] both taskInfo->dfxOpInfo_ and currDfxOpInfo_ are nullptr!", __func__);
-            }
             taskInfo->dfxOpInfo_ = currDfxOpInfo_;
         }
 
