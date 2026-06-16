@@ -12,7 +12,7 @@
 #include "ccu_interface_assist.h"
 
 #include "string_util.h"
-#include "exception_util.h"
+// #include "exception_util.h"
 #include "ccu_api_exception.h"
 namespace Hccl {
 namespace CcuRep {
