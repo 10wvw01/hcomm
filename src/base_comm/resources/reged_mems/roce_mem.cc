@@ -98,6 +98,7 @@ HcclResult RoceRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc, void *
 HcclResult RoceRegedMemMgr::GetParamsFromMemDesc(const void *memDesc, uint32_t descLen, 
                                                 EndpointDesc &endpointDesc, Hccl::ExchangeRdmaBufferDto &dto) 
 {
+    CHK_PTR_NULL(memDesc);
     const char *description = static_cast<const char *>(memDesc);
 
      if (descLen < sizeof(EndpointDesc)) {
