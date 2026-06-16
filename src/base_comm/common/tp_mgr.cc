@@ -23,9 +23,6 @@
 #include "network_api_exception.h"
 #include "orion_adapter_hccp.h"
 #include "rdma_handle_manager.h"
-#include "adapter_rts.h"
-#include "dev_type.h"
-#include "orion_adapter_rts.h"
 #include "env_config/env_config.h"
 
 namespace hcomm {
@@ -41,19 +38,12 @@ static constexpr QosKey QosMapKey(uint32_t qos) noexcept
     return static_cast<QosKey>(qos & 0xFFU);
 }
 
-// MAINBOARD_PCIE_STD（PCIE 标卡）：跳过 GetTpAttr/SL 策略，固定使用 TP 列表首个 TP；
-// jetty priority（SL）取 2，为标卡 UB 互通方案约定档位，与现网标卡环境对齐。
-static constexpr uint32_t kPcieStdMappedSl = 2U;
+// Compatibility TP flow: skip GetTpAttr/SL policy and use the first TP with fixed SL 2.
+static constexpr uint32_t kFixedMappedSl = 2U;
 
-static HcclResult IsPcieStdMainboardByPhyId(uint32_t devPhyId, bool &isPcieStd)
+static bool UseFixedTpFlow() noexcept
 {
-    isPcieStd = false;
-    u32 devLogicId = 0U;
-    CHK_RET(hrtGetDeviceIndexByPhyId(devPhyId, devLogicId));
-    Hccl::HcclMainboardId mainboardId = Hccl::HcclMainboardId::MAINBOARD_OTHERS;
-    CHK_RET(Hccl::HrtGetMainboardId(devLogicId, mainboardId));
-    isPcieStd = (mainboardId == Hccl::HcclMainboardId::MAINBOARD_PCIE_STD);
-    return HcclResult::HCCL_SUCCESS;
+    return true;
 }
 
 struct TpInfoAddrKey {
@@ -495,20 +485,18 @@ HcclResult TpMgr::AdvanceGetTpInfoWaitList(const GetTpInfoParam &param, RequestC
         HCCL_WARNING("[TpMgr][%s] failed to find tp info, tpInfoNum is 0, param[%s].", __func__, param.Describe().c_str());
         return HcclResult::HCCL_E_NOT_FOUND;
     }
-    bool isPcieStd = false;
-    CHK_RET(IsPcieStdMainboardByPhyId(devPhyId_, isPcieStd));
-    if (isPcieStd) {
-        const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
-        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip GetTpAttr, devPhyId[%u] tpInfoNum[%u] mappedSl[%u] "
+    const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+    if (UseFixedTpFlow()) {
+        HCCL_INFO("[TpMgr][%s] fixed tp flow: skip GetTpAttr, devPhyId[%u] tpInfoNum[%u] mappedSl[%u] "
                   "tpHandle[%llu] param[%s].",
-            __func__, devPhyId_, reqCtx.tpInfoNum, kPcieStdMappedSl,
+            __func__, devPhyId_, reqCtx.tpInfoNum, kFixedMappedSl,
             static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
         RequestCtx completedReqCtx = std::move(it->second);
         qosMap.erase(it);
         reqCtxLock.unlock();
         return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
     }
-    const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+
     HCCL_INFO("[TpMgr][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
         devPhyId_, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
     try {
@@ -871,17 +859,15 @@ HcclResult TpMgr::BuildTpInfoAndCommitQosAttr(const GetTpInfoParam &param, const
     tmpTpInfo.mappedJettyPriority = mappedSl & 0xFU;
     tmpTpInfo.hasMappedJettyPriority = true;
 
-    bool isPcieStd = false;
-    CHK_RET(IsPcieStdMainboardByPhyId(devPhyId_, isPcieStd));
-    if (isPcieStd) {
-        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu] "
+    const bool useFixedTpFlow = UseFixedTpFlow();
+    if (useFixedTpFlow) {
+        HCCL_INFO("[TpMgr][%s] fixed tp flow: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu] "
                   "param[%s].",
             __func__, devPhyId_, param.tpProtocol.Describe().c_str(), tmpTpInfo.tpHandle, param.Describe().c_str());
     } else if (param.tpProtocol == TpProtocol::RTP || param.tpProtocol == TpProtocol::UBOE) {
         CHK_RET(CommitMappedSlToTpAttr(devPhyId_, param.locAddr, tmpTpInfo.tpHandle, mappedSl));
     }
-    if (!isPcieStd && param.tpProtocol == TpProtocol::UBOE &&
-        reqCtx.tpAttr.dscpConfigMode == 0) {
+    if (!useFixedTpFlow && param.tpProtocol == TpProtocol::UBOE && reqCtx.tpAttr.dscpConfigMode == 0) {
         const uint8_t dscpBefore = static_cast<uint8_t>(reqCtx.tpAttr.dscp & 0x3FU);
         const uint8_t requestQos = static_cast<uint8_t>(param.qos & 0xFFU);
         const uint16_t slMask = ReadSlAvailableMask16(reqCtx.tpAttr);
@@ -926,16 +912,14 @@ HcclResult TpMgr::HandleCompletedRequest(RequestCtx reqCtx, const GetTpInfoParam
     }
 
     const struct HccpTpInfo *baseInfoPtr = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
-    bool isPcieStd = false;
-    CHK_RET(IsPcieStdMainboardByPhyId(devPhyId_, isPcieStd));
-    if (isPcieStd) {
+    if (UseFixedTpFlow()) {
         TpInfo tmpTpInfo{};
         tmpTpInfo.tpHandle = baseInfoPtr[0].tpHandle;
-        tmpTpInfo.mappedJettyPriority = kPcieStdMappedSl;
+        tmpTpInfo.mappedJettyPriority = kFixedMappedSl;
         tmpTpInfo.hasMappedJettyPriority = true;
-        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip GetTpAttr/SetTpAttr, devPhyId[%u] tpInfoNum[%u] "
+        HCCL_INFO("[TpMgr][%s] fixed tp flow: skip GetTpAttr/SetTpAttr, devPhyId[%u] tpInfoNum[%u] "
                   "mappedSl[%u] tpHandle[%llu] param[%s].",
-            __func__, devPhyId_, tpInfoNum, kPcieStdMappedSl, tmpTpInfo.tpHandle, param.Describe().c_str());
+            __func__, devPhyId_, tpInfoNum, kFixedMappedSl, tmpTpInfo.tpHandle, param.Describe().c_str());
         return CommitTpInfoToCache(param, std::move(tmpTpInfo), tpInfo);
     }
 
