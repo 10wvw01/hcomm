@@ -316,7 +316,7 @@ HcclResult AicpuTsRoceChannel::ConfigureMachineParaForTransport()
 
 void AicpuTsRoceChannel::ConfigureTransportParaForRoce()
 {
-    transportPara_.timeout = std::chrono::milliseconds(120000);
+    transportPara_.timeout = std::chrono::milliseconds(10000);
     transportPara_.nicDeploy = NICDeployment::NIC_DEPLOYMENT_DEVICE;
 }
 
