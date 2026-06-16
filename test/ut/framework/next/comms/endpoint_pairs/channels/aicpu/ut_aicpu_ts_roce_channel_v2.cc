@@ -52,7 +52,7 @@ protected:
         Hccl::DevType dev = Hccl::DevType::DEV_TYPE_950;
         MOCKER(Hccl::HrtGetDevice).stubs().will(returnValue(0));
         MOCKER(Hccl::HrtGetDeviceType).stubs().will(returnValue(dev));
-        MOCKER(Hccl::HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(static_cast<Hccl::DevId>(0)));
+        MOCKER(Hccl::HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<Hccl::DevId>(0)));
         RdmaHandle rdmaHandle = (void *)0x1000000;
         MOCKER(HcommEndpointStartListen).stubs().will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
 
@@ -62,11 +62,11 @@ protected:
                                       Hccl::SocketRole::SERVER, Hccl::NicType::HOST_NIC_TYPE);
         
         MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
-        MOCKER(Hccl::HrtRaNdaQpCreate).stubs().with(any(), any(), any(), any(), any(), any()).will(returnValue(HCCL_SUCCESS));
-        MOCKER(Hccl::HrtRaNdaCqCreate).stubs().with(any(), any(), any(), any(), any()).will(returnValue(HCCL_SUCCESS));
-        MOCKER(Hccl::HrtRaNdaCqDestroy).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
-        MOCKER(Hccl::HrtRaQpDestroy).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-        MOCKER(RaGetQpAttr).stubs().with(any(), any()).will(returnValue(0));
+        MOCKER(Hccl::HrtRaNdaQpCreate).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(Hccl::HrtRaNdaCqCreate).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(Hccl::HrtRaNdaCqDestroy).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(Hccl::HrtRaQpDestroy).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(RaGetQpAttr).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(0));
         
         EndpointDesc endpointDesc{};
         endpointDesc.protocol = COMM_PROTOCOL_ROCE;
@@ -120,12 +120,12 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_Normal_Init_Expect_HCCL_SUCCESS)
     MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
     MOCKER_CPP(&DevRdmaConnectionV2::CreateQp).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&DevRdmaConnectionV2::ModifyQp).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&AicpuTsRoceChannelV2::NotifyVecPack).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&AicpuTsRoceChannelV2::ConnVecPack).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&AicpuTsRoceChannelV2::BufferVecPack).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&AicpuTsRoceChannelV2::NotifyVecUnpack).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&AicpuTsRoceChannelV2::ConnVecUnpackProc).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&AicpuTsRoceChannelV2::RmtBufferVecUnpackProc).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsRoceChannelV2::NotifyVecPack).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsRoceChannelV2::ConnVecPack).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsRoceChannelV2::BufferVecPack).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsRoceChannelV2::NotifyVecUnpack).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsRoceChannelV2::ConnVecUnpackProc).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsRoceChannelV2::RmtBufferVecUnpackProc).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
     // construct
     void* memHandle = static_cast<void*>(localRdmaRmaBuffer.get());
@@ -197,26 +197,6 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_Describe_Expect_NotEmpty)
     std::cout << desc << std::endl;
     
     std::cout << "End Ut_When_Describe_Expect_NotEmpty" << std::endl;
-}
-
-
-TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetRemoteMem_Expect_Success)
-{
-    std::cout << "Start Ut_When_GetRemoteMem_Expect_Success" << std::endl;
-    void* memHandle = static_cast<void*>(localRdmaRmaBuffer.get());
-    channelDesc.memHandles = &memHandle;
-    channelDesc.memHandleNum = 1;
-    auto channel = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, CommEngine::COMM_ENGINE_AICPU);
-    channel->Init();
-    channel->rmtRmaBuffers_.push_back(std::make_unique<Hccl::RemoteRdmaRmaBuffer>((void *)0x1000000));
-    
-    HcclMem *remoteMem = nullptr;
-    uint32_t memNum = 0;
-    char* memTagsArray[10] = {nullptr};
-    HcclResult ret = channel->GetRemoteMem(&remoteMem, &memNum, memTagsArray);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    
-    std::cout << "End Ut_When_GetRemoteMem_Expect_Success" << std::endl;
 }
 
 TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetQpNum_Expect_Success)
@@ -360,7 +340,7 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_BuildSocket_NullSocket_Expect_Success)
     channelDesc.memHandles = &memHandle;
     channelDesc.memHandleNum = 1;
     auto channel = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, CommEngine::COMM_ENGINE_AICPU);
-    MOCKER_CPP(&hcomm::SocketMgr::GetSocket).stubs().with(any(), outBound(fakeSocket)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&hcomm::SocketMgr::GetSocket).stubs().with(mockcpp::any(), outBound(fakeSocket)).will(returnValue(HCCL_SUCCESS));
     EXPECT_EQ(channel->Init(), HCCL_SUCCESS);
     std::cout << "End Ut_When_BuildSocket_NullSocket_Expect_Success" << std::endl;
 }
@@ -398,27 +378,27 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_BuildAndGetDevChannelEntity_Expect_Succ
     std::cout << "End Ut_When_BuildAndGetDevChannelEntity_Expect_Success" << std::endl;
 }
 
-TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetRemoteMem_NonEmpty_Expect_Success)
+TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetRemoteMems_NonEmpty_Expect_Success)
 {
-    std::cout << "Start Ut_When_GetRemoteMem_NonEmpty_Expect_Success" << std::endl;
+    std::cout << "Start Ut_When_GetRemoteMems_NonEmpty_Expect_Success" << std::endl;
     void* memHandle = static_cast<void*>(localRdmaRmaBuffer.get());
     channelDesc.memHandles = &memHandle;
     channelDesc.memHandleNum = 1;
     auto channel = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, CommEngine::COMM_ENGINE_AICPU);
     channel->Init();
     channel->rmtRmaBuffers_.push_back(std::make_unique<Hccl::RemoteRdmaRmaBuffer>((void *)0x1000000));
-    HcclMem *remoteMem = nullptr;
+    CommMem *remoteMem = nullptr;
     uint32_t memNum = 0;
-    char* memTagsArray[10] = {nullptr};
-    HcclResult ret = channel->GetRemoteMem(&remoteMem, &memNum, memTagsArray);
+    char **memInfos = nullptr;
+    HcclResult ret = channel->GetRemoteMems(&memNum, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(memNum, 1u);
-    std::cout << "End Ut_When_GetRemoteMem_NonEmpty_Expect_Success" << std::endl;
+    std::cout << "End Ut_When_GetRemoteMems_NonEmpty_Expect_Success" << std::endl;
 }
 
-TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetUserRemoteMem_CacheValid_Expect_Success)
+TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetRemoteMems_CacheValid_Expect_Success)
 {
-    std::cout << "Start Ut_When_GetUserRemoteMem_CacheValid_Expect_Success" << std::endl;
+    std::cout << "Start Ut_When_GetRemoteMems_CacheValid_Expect_Success" << std::endl;
     void* memHandle = static_cast<void*>(localRdmaRmaBuffer.get());
     channelDesc.memHandles = &memHandle;
     channelDesc.memHandleNum = 1;
@@ -427,38 +407,38 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetUserRemoteMem_CacheValid_Expect_Succ
     channel->rmtRmaBuffers_.push_back(std::make_unique<Hccl::RemoteRdmaRmaBuffer>((void *)0x1000000));
     channel->rmtRmaBuffers_.push_back(std::make_unique<Hccl::RemoteRdmaRmaBuffer>((void *)0x2000000));
     CommMem *remoteMem = nullptr;
-    char **memTags = nullptr;
+    char **memInfos = nullptr;
     uint32_t memNum = 0;
-    HcclResult ret = channel->GetUserRemoteMem(&remoteMem, &memTags, &memNum);
+    HcclResult ret = channel->GetRemoteMems(&memNum, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    ret = channel->GetUserRemoteMem(&remoteMem, &memTags, &memNum);
+    ret = channel->GetRemoteMems(&memNum, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    std::cout << "End Ut_When_GetUserRemoteMem_CacheValid_Expect_Success" << std::endl;
+    std::cout << "End Ut_When_GetRemoteMems_CacheValid_Expect_Success" << std::endl;
 }
 
-TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetUserRemoteMem_NullPtr_Expect_Error)
+TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetRemoteMems_NullPtr_Expect_Error)
 {
-    std::cout << "Start Ut_When_GetUserRemoteMem_NullPtr_Expect_Error" << std::endl;
+    std::cout << "Start Ut_When_GetRemoteMems_NullPtr_Expect_Error" << std::endl;
     void* memHandle = static_cast<void*>(localRdmaRmaBuffer.get());
     channelDesc.memHandles = &memHandle;
     channelDesc.memHandleNum = 1;
     auto channel = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, CommEngine::COMM_ENGINE_AICPU);
     channel->Init();
-    char **memTags = nullptr;
+    char **memInfos = nullptr;
     uint32_t memNum = 0;
-    HcclResult ret = channel->GetUserRemoteMem(nullptr, &memTags, &memNum);
+    HcclResult ret = channel->GetRemoteMems(&memNum, nullptr, &memInfos);
     EXPECT_NE(ret, HCCL_SUCCESS);
     CommMem *remoteMem = nullptr;
-    ret = channel->GetUserRemoteMem(&remoteMem, nullptr, &memNum);
+    ret = channel->GetRemoteMems(&memNum, &remoteMem, nullptr);
     EXPECT_NE(ret, HCCL_SUCCESS);
-    ret = channel->GetUserRemoteMem(&remoteMem, &memTags, nullptr);
+    ret = channel->GetRemoteMems(nullptr, &remoteMem, &memInfos);
     EXPECT_NE(ret, HCCL_SUCCESS);
-    std::cout << "End Ut_When_GetUserRemoteMem_NullPtr_Expect_Error" << std::endl;
+    std::cout << "End Ut_When_GetRemoteMems_NullPtr_Expect_Error" << std::endl;
 }
 
-TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetUserRemoteMem_Empty_Expect_Error)
+TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetRemoteMems_Empty_Expect_Success)
 {
-    std::cout << "Start Ut_When_GetUserRemoteMem_Empty_Expect_Error" << std::endl;
+    std::cout << "Start Ut_When_GetRemoteMems_Empty_Expect_Success" << std::endl;
     void* memHandle = static_cast<void*>(localRdmaRmaBuffer.get());
     channelDesc.memHandles = &memHandle;
     channelDesc.memHandleNum = 1;
@@ -466,11 +446,12 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetUserRemoteMem_Empty_Expect_Error)
     channel->Init();
     channel->rmtRmaBuffers_.clear();
     CommMem *remoteMem = nullptr;
-    char **memTags = nullptr;
+    char **memInfos = nullptr;
     uint32_t memNum = 0;
-    HcclResult ret = channel->GetUserRemoteMem(&remoteMem, &memTags, &memNum);
-    EXPECT_NE(ret, HCCL_SUCCESS);
-    std::cout << "End Ut_When_GetUserRemoteMem_Empty_Expect_Error" << std::endl;
+    HcclResult ret = channel->GetRemoteMems(&memNum, &remoteMem, &memInfos);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(memNum, 0U);
+    std::cout << "End Ut_When_GetRemoteMems_Empty_Expect_Success" << std::endl;
 }
 
 TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetLocalNotifyUniqueIds_Expect_NotEmpty)
