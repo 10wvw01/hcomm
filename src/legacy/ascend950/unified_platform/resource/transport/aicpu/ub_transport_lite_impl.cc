@@ -468,8 +468,8 @@ void UbTransportLiteImpl::ProfilingProcess(void *src, void *dst, u64 size, const
     // 构造DbSqeProfInfo
     dbSqeProfInfo.isValid = true;
     dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB;
-    dbSqeProfInfo.srcAddr = src;
-    dbSqeProfInfo.dstAddr = dst;
+    dbSqeProfInfo.srcAddr = reinterpret_cast<uint64_t>(src);
+    dbSqeProfInfo.dstAddr = reinterpret_cast<uint64_t>(dst);
     dbSqeProfInfo.size = size;
     dbSqeProfInfo.locEid = GetLocEid();
     dbSqeProfInfo.rmtEid = GetRmtEid();
@@ -508,8 +508,8 @@ void UbTransportLiteImpl::ReduceProfilingProcess(void *src, void *dst, u64 size,
     // 构造DbSqeProfInfo
     dbSqeProfInfo.isValid = true;
     dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_REDUCE_INLINE;
-    dbSqeProfInfo.srcAddr = src;
-    dbSqeProfInfo.dstAddr = dst;
+    dbSqeProfInfo.srcAddr = reinterpret_cast<uint64_t>(src);
+    dbSqeProfInfo.dstAddr = reinterpret_cast<uint64_t>(dst);
     dbSqeProfInfo.size = size;
     dbSqeProfInfo.locEid = GetLocEid();
     dbSqeProfInfo.rmtEid = GetRmtEid();
@@ -1113,6 +1113,9 @@ void UbTransportLiteImpl::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, 
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
 
+    // 下发DbSqe前, 备份相关信息
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
+
     // 当前使用1个connection，下标为0
     RmaConnLite* conn = connVec[0];
 
@@ -1124,10 +1127,11 @@ void UbTransportLiteImpl::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, 
     // 展开下发WQE
     conn->BatchOneSidedRead(loc, rmt, cfg, stream, connOut);
 
-    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
-
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
+
+    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, false, DbSqeProfInfo());
 }
 
 void UbTransportLiteImpl::BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
@@ -1135,6 +1139,9 @@ void UbTransportLiteImpl::BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc,
 {
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
+
+    // 下发DbSqe前, 备份相关信息
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
 
     // 当前使用1个connection，下标为0
     RmaConnLite* conn = connVec[0];
@@ -1147,10 +1154,11 @@ void UbTransportLiteImpl::BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc,
     // 展开下发WQE
     conn->BatchOneSidedWrite(loc, rmt, cfg, stream, connOut);
 
-    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, stream);
-
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
+
+    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, false, DbSqeProfInfo());
 }
 
  

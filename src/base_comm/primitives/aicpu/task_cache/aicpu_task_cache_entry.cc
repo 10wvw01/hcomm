@@ -140,9 +140,9 @@ HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTranspo
     const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx, const bool isReportTask,
     const DbSqeProfInfo& dbSqeProfInfo)
 {
-    CHK_PRT_RET(isReportTask != DbSqeProfInfo.isValid,
-        HCCL_ERROR("[AicpuTaskCacheEntry][AddWqeArray] isReportTask[%d] != DbSqeProfInfo.isValid[%d]",
-            isReportTask, DbSqeProfInfo.isValid),
+    CHK_PRT_RET(isReportTask != dbSqeProfInfo.isValid,
+        HCCL_ERROR("[AicpuTaskCacheEntry][AddWqeArray] isReportTask[%d] != dbSqeProfInfo.isValid[%d]",
+            isReportTask, dbSqeProfInfo.isValid),
         HCCL_E_INTERNAL);
 
     const uint32_t wqeCount = wqeTasks.size();
