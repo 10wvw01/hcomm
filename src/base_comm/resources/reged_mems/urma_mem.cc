@@ -84,6 +84,9 @@ HcclResult UbRegedMemMgr::GetMemDesc(const EndpointDesc endpointDesc, Hccl::Loca
 HcclResult UbRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc, void *memHandle, void **memDesc, uint32_t *memDescLen)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
+    CHK_PTR_NULL(memHandle);
+    CHK_PTR_NULL(memDesc);
+    CHK_PTR_NULL(memDescLen);
 
     // 获取序列化信息
     Hccl::LocalUbRmaBuffer *localUbRmaBuffer = reinterpret_cast<Hccl::LocalUbRmaBuffer *>(memHandle);
@@ -100,6 +103,7 @@ HcclResult UbRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc, void *me
 HcclResult UbRegedMemMgr::GetParamsFromMemDesc(const void *memDesc, uint32_t descLen, 
                                                 EndpointDesc &endpointDesc, Hccl::ExchangeUbBufferDto &dto) 
 {
+    CHK_PTR_NULL(memDesc);
     const char *description = static_cast<const char *>(memDesc);
 
     // 从memDesc末尾提取EndpointDesc
