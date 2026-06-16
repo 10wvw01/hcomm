@@ -16,7 +16,11 @@ namespace Hccl {
 
 void CcuInstruction::Translate(std::vector<std::vector<CcuTaskParam>> &taskParam) const
 {
-    s32                         deviceLogicId = HrtGetDevice();
+    s32                         deviceLogicId = 0;
+    if (HrtGetDevice(deviceLogicId) != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[CcuInstruction][Translate]HrtGetDevice failed");
+        return;
+    }
     std::unique_ptr<CcuTaskArg> ccuTaskArg    = GetTaskArg();
     if (ccuTaskArg == nullptr) {
         HCCL_ERROR("[CcuInstruction][Translate]ccuTaskArg is null");

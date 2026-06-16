@@ -415,7 +415,10 @@ void RankInfoDetectService::TearDown()
         HrtRaSocketWhiteListDel(hostSocketHandle, wlistInfo_);
     }
 
-    s32 deviceLogicId = HrtGetDevice();
+    s32 deviceLogicId = 0;
+    if (HrtGetDevice(deviceLogicId) != HCCL_SUCCESS) {
+        HCCL_ERROR("[RankInfoDetectService][TearDown] HrtGetDevice failed");
+    }
     if (EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange().size() > 0 || 
         EnvConfig::GetInstance().GetHostNicConfig().GetIfBasePort() == HCCL_INVALID_PORT) {
         // 若开启抢占监听端口

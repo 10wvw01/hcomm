@@ -444,7 +444,12 @@ void TpManager::Init()
         return;
     }
 
-    devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+    DevId devId = 0;
+    if (HrtGetDevicePhyIdByIndex(devLogicId, devId) != HCCL_SUCCESS) {
+        HCCL_ERROR("[TpManager::%s] HrtGetDevicePhyIdByIndex failed.", __func__);
+        return;
+    }
+    devPhyId = devId;
     initFlag = true;
 }
 

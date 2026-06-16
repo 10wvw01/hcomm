@@ -681,7 +681,11 @@ void TaskExceptionHost::PrintUbDfxInfo(rtExceptionInfo_t *exceptionInfo, const H
             errorMessage.locEid.Describe().c_str(), errorMessage.rmtEid.Describe().c_str());
         auto reverseAddr = Hccl::IpAddress(errorMessage.locEid);
         auto addr = Hccl::IpAddress(reverseAddr.GetReverseEid());
-        u32 devPhyId = Hccl::HrtGetDevicePhyIdByIndex(exceptionInfo->deviceid);
+        Hccl::DevId devPhyId = 0;
+        if (Hccl::HrtGetDevicePhyIdByIndex(static_cast<s32>(exceptionInfo->deviceid), devPhyId) != HCCL_SUCCESS) {
+            HCCL_ERROR("HrtGetDevicePhyIdByIndex failed");
+            return;
+        }
         auto rdmaHandle = Hccl::RdmaHandleManager::GetInstance().GetByIp(devPhyId, addr);
         PrintUbRegisters(static_cast<s32>(exceptionInfo->deviceid), rdmaHandle);
     }

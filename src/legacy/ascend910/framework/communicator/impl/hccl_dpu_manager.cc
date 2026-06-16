@@ -69,7 +69,10 @@ HcclResult DpuManager::AllocAndRegKFCWorkSpace(uint64_t size)
     accessVA_ = nullptr;
     drvError_t ret = DRV_ERROR_NONE;
 
-    va_ = Hccl::HrtMalloc(size, ACL_MEM_TYPE_HIGH_BAND_WIDTH);
+    if (Hccl::HrtMalloc(&va_, size, ACL_MEM_TYPE_HIGH_BAND_WIDTH) != HCCL_SUCCESS) {
+        HCCL_ERROR("DpuManager HrtMalloc failed");
+        return HCCL_E_DRV;
+    }
     ret = halHostRegister(va_, size, DEV_SVM_MAP_HOST, devLogicId_, &accessVA_);
     if (ret != DRV_ERROR_NONE) {
         HCCL_ERROR("DpuManager halHostRegister failed, ret: %d", ret);

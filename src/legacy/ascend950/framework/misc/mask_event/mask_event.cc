@@ -13,8 +13,13 @@
 
 namespace Hccl {
 
-MaskEvent::MaskEvent() : eventPtr(HrtEventCreateWithFlag(ACL_EVENT_CAPTURE_STREAM_PROGRESS))
+MaskEvent::MaskEvent()
 {
+    aclrtEvent eventPtr = nullptr;
+    HcclResult ret = HrtEventCreateWithFlag(&eventPtr, ACL_EVENT_CAPTURE_STREAM_PROGRESS);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s]HrtEventCreateWithFlag failed, ret=%d", __func__, ret);
+    }
     // 待修改: flag暂时只用STREAM_MARK
 }
 
@@ -30,7 +35,12 @@ void MaskEvent::Record(const Stream &stream) const
 
 HrtEventStatus MaskEvent::QueryStatus() const
 {
-    return HrtEventQueryStatus(eventPtr);
+    HrtEventStatus status = HrtEventStatus::EVENT_INIT;
+    HcclResult ret = HrtEventQueryStatus(eventPtr, status);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s]HrtEventQueryStatus failed, ret=%d", __func__, ret);
+    }
+    return status;
 }
 
 } // namespace Hccl

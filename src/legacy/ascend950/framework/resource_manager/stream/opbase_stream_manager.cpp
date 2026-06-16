@@ -21,28 +21,32 @@ OpbaseStreamManager::~OpbaseStreamManager()
     DECTOR_TRY_CATCH("OpbaseStreamManager", Clear());
 }
 
-void OpbaseStreamManager::ReplaceMaster(std::unique_ptr<Stream> stream)
+HcclResult OpbaseStreamManager::ReplaceMaster(std::unique_ptr<Stream> stream)
 {
     master = std::move(stream);
-    master->SetStmMode(HrtStreamGetMode(master->GetPtr()));
+    u64 mode = 0;
+    CHK_RET(HrtStreamGetMode(master->GetPtr(), mode));
+    master->SetStmMode(mode);
+    return HCCL_SUCCESS;
 }
 
-void OpbaseStreamManager::RegisterMaster(std::unique_ptr<Stream> stream)
+HcclResult OpbaseStreamManager::RegisterMaster(std::unique_ptr<Stream> stream)
 {
     HCCL_INFO("[OpbaseStreamManager::%s] start.", __func__);
 
     if (master == nullptr) {
-        ReplaceMaster(std::move(stream));
+        CHK_RET(ReplaceMaster(std::move(stream)));
         HCCL_INFO("[OpbaseStreamManager::%s] end, master is nullptr.", __func__);
-        return;
+        return HCCL_SUCCESS;
     }
     if (*master == *stream) {
         HCCL_INFO("[OpbaseStreamManager::%s] end, master is same as stream.", __func__);
-        return;
+        return HCCL_SUCCESS;
     }
-    ReplaceMaster(std::move(stream));
+    CHK_RET(ReplaceMaster(std::move(stream)));
 
     HCCL_INFO("[OpbaseStreamManager::%s] end.", __func__);
+    return HCCL_SUCCESS;
 }
 
 void OpbaseStreamManager::Clear()

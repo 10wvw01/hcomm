@@ -27,7 +27,7 @@ public:
     }
     ~OpbaseStreamManager();
 
-    void RegisterMaster(std::unique_ptr<Stream> stream);
+    HcclResult RegisterMaster(std::unique_ptr<Stream> stream);
 
     void Clear();
 
@@ -51,7 +51,7 @@ public:
     Stream *GetSlave(u32 index) const;
 
 private:
-    void                                 ReplaceMaster(std::unique_ptr<Stream> stream);
+    HcclResult                            ReplaceMaster(std::unique_ptr<Stream> stream);
 
     CommunicatorImpl                    *comm{nullptr};
     std::unique_ptr<Stream>              master{nullptr};

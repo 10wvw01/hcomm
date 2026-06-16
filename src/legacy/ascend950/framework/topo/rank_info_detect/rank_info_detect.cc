@@ -37,12 +37,27 @@ UniversalConcurrentMap<u32, volatile u32> RankInfoDetect::g_detectServerStatus_;
 
 RankInfoDetect::RankInfoDetect()
 {
-    devLogicId_ = HrtGetDevice();
-    s32 deviceNum = HrtGetDeviceCount();
+    s32 id = 0;
+    HcclResult ret = HrtGetDevice(id);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetDevice failed in RankInfoDetect constructor, ret=%d", ret);
+    }
+    devLogicId_ = id;
+    u32 count = 0;
+    ret = HrtGetDeviceCount(count);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetDeviceCount failed in RankInfoDetect constructor, ret=%d", ret);
+    }
+    s32 deviceNum = static_cast<s32>(count);
     CHK_PRT_THROW(devLogicId_ >= deviceNum,
         HCCL_ERROR("[RankInfoDetect::%s] deviceLogicId[%d] is invalid, deviceNum[%d].", __func__, devLogicId_, deviceNum),
         InternalException, "get hostIp fail");
-    devPhyId_ = HrtGetDevicePhyIdByIndex(devLogicId_);
+    DevId phyId = 0;
+    ret = HrtGetDevicePhyIdByIndex(devLogicId_, phyId);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtGetDevicePhyIdByIndex failed in RankInfoDetect constructor, ret=%d", ret);
+    }
+    devPhyId_ = phyId;
 
     HCCL_INFO("[RankInfoDetect::%s] end, deviceNum[%d], devLogicId_[%d], devPhyId_[%u].",
         __func__, deviceNum, devLogicId_, devPhyId_);

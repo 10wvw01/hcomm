@@ -47,7 +47,10 @@ CcuContextAllReduceMesh1D::CcuContextAllReduceMesh1D(const CcuCtxArg            
         outputDataType_.Describe().c_str(), reduceOp_.Describe().c_str());
 
     // 判断device类型
-    int32_t devLogicId = HrtGetDevice();
+    s32 devLogicId = 0;
+    if (HrtGetDevice(devLogicId) != HCCL_SUCCESS) {
+        THROW<CcuApiException>("HrtGetDevice failed in CcuContextAllReduceMesh1D constructor");
+    }
     if (CcuDeviceManager::GetCcuVersion(devLogicId, ccuVersion_) != HcclResult::HCCL_SUCCESS) {
         THROW<CcuApiException>("Cannot get ccu version: %s", __func__);
     }

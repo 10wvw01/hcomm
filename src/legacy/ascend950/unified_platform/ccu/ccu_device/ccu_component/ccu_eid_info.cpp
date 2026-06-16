@@ -40,7 +40,9 @@ CcuEidInfo::~CcuEidInfo()
 HcclResult CcuEidInfo::GetEidInfo(int32_t logicDeviceId, std::vector<HrtDevEidInfo> &eidInfo)
 {
     if (!initflag_) {
-        HRaInfo                      info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(logicDeviceId));
+        DevId                        phyId = 0;
+        CHK_RET(HrtGetDevicePhyIdByIndex(logicDeviceId, phyId));
+        HRaInfo                      info(HrtNetworkMode::HDC, phyId);
         vector<HrtDevEidInfo> eidInfoList =  HrtRaGetDevEidInfoList(info);
 
         if (eidInfoList.empty()) {

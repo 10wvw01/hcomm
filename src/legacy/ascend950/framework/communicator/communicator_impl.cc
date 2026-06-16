@@ -461,10 +461,14 @@ bool CommunicatorImpl::TryFastCcuLaunch(const CollOpParams &opParams, aclrtStrea
         dfxOpInfo->commId_       = id;
         dfxOpInfo->opIndex_      = opIndex;
         GetMirrorTaskManager().SetCurrDfxOpInfo(dfxOpInfo);
-        ExecuteFastCcuLaunch(opParams, stream, params);
+        if (ExecuteFastCcuLaunch(opParams, stream, params) != HCCL_SUCCESS) {
+            return false;
+        }
         ReportProfInfo(beginTime, opParams.staticShape, true);
     } else {
-        ExecuteFastCcuLaunch(opParams, stream, params);
+        if (ExecuteFastCcuLaunch(opParams, stream, params) != HCCL_SUCCESS) {
+            return false;
+        }
     }
     return true;
 }
@@ -500,7 +504,7 @@ void CommunicatorImpl::FillAllToAllVArgs(const CollOpParams &opParams, rtCcuTask
     }
 }
 
-void CommunicatorImpl::ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtStream const stream, CachedCCUParams &params)
+HcclResult CommunicatorImpl::ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtStream const stream, CachedCCUParams &params)
 {
     static thread_local int slaveIndex = 0;
     static thread_local u32 mStreamId = 0;
@@ -535,7 +539,13 @@ void CommunicatorImpl::ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtS
     
     if (streamNum > 1) {
         timeout = notifyTimeoutCfg.GetNotifyTimeout();
-        mStreamId = params.isSlave ? opbaseStream->GetSlave(slaveIndex++)->GetId() : HrtGetStreamId(mStream);
+        if (params.isSlave) {
+            mStreamId = opbaseStream->GetSlave(slaveIndex++)->GetId();
+        } else {
+            s32 streamId = -1;
+            CHK_RET(HrtGetStreamId(mStream, streamId));
+            mStreamId = static_cast<u32>(streamId);
+        }
         cntNotify1ToN = GetCcuStreamSyncNotifyManager().GetRts1ToNCntNotify(mStreamId);
         // launch LocalPostTo on stream
         value = 0;
@@ -555,9 +565,9 @@ void CommunicatorImpl::ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtS
         SuperFastLoad(ccuParams, mStream, vector_zero_count);
     }
     
-    if (streamNum > 1) {
-        RtsCntNotify *cntNotifyNTo1 = GetCcuStreamSyncNotifyManager().GetRtsNTo1CntNotify(mStreamId);
-        opbaseStream->RegisterMaster(std::make_unique<Stream>(stream));
+if (streamNum > 1) {
+        Rts1ToNCntNotify *cntNotifyNTo1 = GetCcuStreamSyncNotifyManager().GetRts1ToNCntNotify(mStreamId);
+        CHK_RET(opbaseStream->RegisterMaster(std::make_unique<Stream>(stream)));
         //  launch LocalWaitFrom on stream
         cntNotifyNTo1->WaitValue(value, timeout, mStream);
         for (std::size_t i = 0, len = streamNum - 1; i < len; ++i) {
@@ -618,6 +628,7 @@ void CommunicatorImpl::ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtS
     opBaseOpIndex++;
     opIndex++;
     SetCommStatus(CommStatus::COMM_READY);
+    return HCCL_SUCCESS;
 }
 
 HcclResult CommunicatorImpl::SetAivControledCoreNum(bool isAiv)
@@ -1223,8 +1234,12 @@ void CommunicatorImpl::InitCommonData(const CommParams &commParams)
     rankInParentComm       = commParams.rankInParentComm;
     devType                = commParams.devType;
     isWorldGroup           = commParams.isWorldGroup;
-    devLogicId             = HrtGetDevice();
-    devPhyId               = HrtGetDevicePhyIdByIndex(devLogicId);
+    s32 logicId = 0;
+    CHK_RET_THROW(InvalidParamsException, "HrtGetDevice failed", HrtGetDevice(logicId));
+    devLogicId = logicId;
+    DevId phyId = 0;
+    CHK_RET_THROW(InvalidParamsException, "HrtGetDevicePhyIdByIndex failed", HrtGetDevicePhyIdByIndex(logicId, phyId));
+    devPhyId = phyId;
 }
 
 void CommunicatorImpl::CheckRankGraph() const
@@ -1298,9 +1313,11 @@ void CommunicatorImpl::CheckRankGraphAddrs() const
 
 u32 GetLocalDieId(PortData&& port, LinkProtocol linkProtocol)
 {
-    auto     devLogicId = HrtGetDevice();
-    uint32_t devPhyId   = HrtGetDevicePhyIdByIndex(devLogicId);
- 
+    s32 devLogicId = 0;
+    CHK_RET_THROW(InvalidParamsException, "HrtGetDevice failed", HrtGetDevice(devLogicId));
+    DevId devPhyId = 0;
+    CHK_RET_THROW(InvalidParamsException, "HrtGetDevicePhyIdByIndex failed", HrtGetDevicePhyIdByIndex(devLogicId, devPhyId));
+
     auto &rdmaHandleMgr = RdmaHandleManager::GetInstance();
     auto  rdmaHandle    = rdmaHandleMgr.Get(devPhyId, port, linkProtocol);
     auto  dieId         = rdmaHandleMgr.GetDieAndFuncId(rdmaHandle).first;
@@ -1332,8 +1349,10 @@ std::string CommunicatorImpl::GetTopoFilePath()
         TRY_CATCH_THROW(InvalidParamsException, msgRankTopoFile, topoFilePath = GetJsonProperty(parseJson, "topo_file_path"););
     } else {
         const size_t bufSize = 1024;
-        auto devLogicId  = HrtGetDevice();
-        auto devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+        s32 devLogicId = 0;
+        CHK_RET_THROW(InvalidParamsException, "HrtGetDevice failed", HrtGetDevice(devLogicId));
+        DevId devPhyId = 0;
+        CHK_RET_THROW(InvalidParamsException, "HrtGetDevicePhyIdByIndex failed", HrtGetDevicePhyIdByIndex(devLogicId, devPhyId));
         std::vector<char> buffer(bufSize, '\0');
         int result = TopoAddrInfoGetTopoFilePath(devPhyId, buffer.data(), buffer.size());
         CHK_PRT_THROW(result != 0,
@@ -3408,7 +3427,9 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
     accessVA_ = nullptr;
     drvError_t ret = DRV_ERROR_NONE;
     if (connectType_ == HOST_DEVICE_CONNECT_TYPE_PCIE) {
-        va_ = HrtMalloc(size, ACL_MEM_TYPE_HIGH_BAND_WIDTH);
+        void* tmpPtr = nullptr;
+        CHK_RET(HrtMalloc(&tmpPtr, size, ACL_MEM_TYPE_HIGH_BAND_WIDTH));
+        va_ = tmpPtr;
         ret = halHostRegister(va_, size, DEV_SVM_MAP_HOST, devLogicId, &accessVA_);
     } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
         va_ = malloc(size);
@@ -4079,7 +4100,9 @@ HcclResult CommunicatorImpl::Mc2AiCpuStreamAllocAndGetV2(rtStream_t *aiCpuStream
 
 HcclResult CommunicatorImpl::SaveDpuStreamId()
 {
-    dpuStreamId = HrtGetStreamId(dpuStream);
+    s32 streamId = -1;
+    CHK_RET(HrtGetStreamId(dpuStream, streamId));
+    dpuStreamId = static_cast<uint32_t>(streamId);
     HCCL_INFO("[CommunicatorImpl::SaveDpuStreamId] dpuStreamId_[%u]", dpuStreamId);
     return HCCL_SUCCESS;
 }

@@ -43,8 +43,13 @@ void HccpTlvHdcManager::Init(s32 deviceLogicId)
         return;
     }
 
+    DevId devId = 0;
+    if (HrtGetDevicePhyIdByIndex(deviceLogicId, devId) != HCCL_SUCCESS) {
+        HCCL_ERROR("[HccpTlvHdcManager::%s] HrtGetDevicePhyIdByIndex failed.", __func__);
+        return;
+    }
     HRaTlvInitConfig  cfg;
-    cfg.phyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    cfg.phyId = devId;
     cfg.mode  = HrtNetworkMode::HDC;  
     cfg.version = 1;
     tlvHandleMap[deviceLogicId] = HrtRaTlvInit(cfg); 

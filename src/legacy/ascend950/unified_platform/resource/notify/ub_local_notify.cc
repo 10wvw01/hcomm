@@ -28,8 +28,12 @@ UbLocalNotify::UbLocalNotify(RdmaHandle rdmaHandle, bool devUsed)
     devResInfo.resType          = HrtDevResType::RES_TYPE_STARS_NOTIFY_RECORD;
     devResInfo.resId            = GetNotify()->GetId();
     devResInfo.flag             = 0;
-    auto resAddrInfo            = HrtGetDevResAddress(devResInfo);
-    addr                        = resAddrInfo.address;
+    HrtDevResAddrInfo addrInfo;
+    if (HrtGetDevResAddress(devResInfo, addrInfo) != HCCL_SUCCESS) {
+        HCCL_ERROR("[UbLocalNotify] HrtGetDevResAddress failed.");
+        return;
+    }
+    addr                        = addrInfo.address;
     DevCapability::GetInstance().Init(DevType::DEV_TYPE_950); // 单例初始化
     size                        = DevCapability::GetInstance().GetNotifySize();
     auto tokenIdInfoPair        = RdmaHandleManager::GetInstance().GetTokenIdInfo(rdmaHandle);

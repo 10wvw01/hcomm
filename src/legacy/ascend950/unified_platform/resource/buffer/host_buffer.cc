@@ -27,7 +27,12 @@ HostBuffer::HostBuffer(std::size_t allocSize) : Buffer(allocSize), selfOwned(tru
         std::string msg = "allocaSize should not be 0!";
         THROW<InternalException>(msg);
     }
-    addr_ = reinterpret_cast<uintptr_t>(HrtMallocHost(allocSize));
+    void* ptr = nullptr;
+    HcclResult ret = HrtMallocHost(&ptr, allocSize);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("HrtMallocHost failed in HostBuffer constructor, ret=%d", ret);
+    }
+    addr_ = reinterpret_cast<uintptr_t>(ptr);
 }
 
 HostBuffer::~HostBuffer()

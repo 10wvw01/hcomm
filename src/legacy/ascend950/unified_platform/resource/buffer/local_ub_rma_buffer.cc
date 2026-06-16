@@ -151,8 +151,10 @@ u32 GetUbToken()
 {
     std::lock_guard<std::mutex> lock(ubTokenMutex);
     if (!isInitialized) {
-        s32 devLogicId = HrtGetDevice();
-        u32 devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+        s32 devLogicId = 0;
+        CHK_RET(HrtGetDevice(devLogicId));
+        DevId devPhyId = 0;
+        CHK_RET(HrtGetDevicePhyIdByIndex(devLogicId, devPhyId));
         HrtRaGetSecRandom(&token, devPhyId);
         isInitialized = true;
     }

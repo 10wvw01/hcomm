@@ -45,8 +45,9 @@ CcuCtpConnection::CcuCtpConnection(const IpAddress &locAddr, const IpAddress &rm
 HcclResult CcuConnection::Init()
 {
     TRY_CATCH_RETURN(
-        devLogicId = HrtGetDevice();
-        uint32_t devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+        CHK_RET(HrtGetDevice(devLogicId));
+        DevId devPhyId = 0;
+        CHK_RET(HrtGetDevicePhyIdByIndex(devLogicId, devPhyId));
 
         auto &rdmaHandleMgr = RdmaHandleManager::GetInstance();
         rdmaHandle = rdmaHandleMgr.GetByIp(devPhyId, locAddr_);
