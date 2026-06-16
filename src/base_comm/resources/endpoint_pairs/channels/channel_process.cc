@@ -643,7 +643,7 @@ HcclResult ChannelProcess::ChannelGetRemoteMems(ChannelHandle channelHandle, uin
     CHK_PTR_NULL(memNum);
     CHK_PTR_NULL(memInfos);
 
-    return WithChannelByHandleLocked(channelHandle, [&remoteMem, &memTag, &memNum](Channel &channel) -> HcclResult {
+    return WithChannelByHandleLocked(channelHandle, [&remoteMem, &memNum, &memInfos](Channel &channel) -> HcclResult {
         // 锁内调用，避免 destroy 并发释放
         return channel.GetRemoteMems(memNum, remoteMem, memInfos);
     });
