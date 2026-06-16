@@ -42,8 +42,7 @@ struct SkArgsStructA3 {
     uint32_t root;
     int32_t tag;
     uint32_t numBlocks;
-    const uint32_t kBoolAlignment = 4;
-    alignas(kBoolAlignment) bool isOpBase;
+    alignas(4) bool isOpBase;
     int32_t step;
     uint32_t deterministic;
 };
