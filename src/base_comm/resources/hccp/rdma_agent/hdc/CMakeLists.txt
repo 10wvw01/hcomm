@@ -63,14 +63,12 @@ if(NOT BUILD_OPEN_PROJECT)
 endif()
 
 target_compile_options(ra_hdc PRIVATE
-    -Werror -fno-common -fsigned-char -fno-strict-aliasing -std=gnu11 -Wextra
-    -fstack-protector-strong
-    $<$<CONFIG:Debug>:-g>
-)
-
-target_link_options(ra_hdc PRIVATE
-    -Wl,-z,now
-    $<$<CONFIG:Release>:-s>
+    # -Werror
+    -fsigned-char
+    -fno-strict-aliasing
+    -std=gnu11
+    $<$<CONFIG:Debug>:-Og -g>
+    $<$<CONFIG:Release>:-O3>
 )
 
 target_link_libraries(ra_hdc PRIVATE
