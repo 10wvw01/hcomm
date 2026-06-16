@@ -40,7 +40,6 @@
 
 using namespace std;
 using namespace Hccl;
-using namespace hccl;
 std::map<std::string, Hccl::HcclCommunicator *> g_hcclCommunicators[MAX_MODULE_DEVICE_NUM + 1];
 constexpr u32 HCCL_COMM_DEFAULT_BUFFERSIZE = 200;
 constexpr u32 MAX_CCU_MC2_SERVER_NUM       = 20;
@@ -286,8 +285,6 @@ static HcclResult ParseJsonAndCreateComm(nlohmann::json& data, uint32_t rank, Hc
 static void TestCommRankGraph(HcclComm comm)
 {
     HCCL_INFO("[TestCommRankGraph] Begin testing comm rank graph.");
-    hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm*>(comm);
-    HCCL_INFO("group[%s]", hcclComm->GetIdentifier().c_str());
 
     // 1. 获取网络层次
     uint32_t *netLayers = nullptr;

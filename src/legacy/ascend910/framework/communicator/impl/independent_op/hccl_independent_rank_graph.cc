@@ -55,9 +55,20 @@ static inline HcclResult GetRankGraphFromComm(HcclComm comm, RankGraph** rankGra
     CHK_PTR_NULL(rankGraph);
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm*>(comm);
     CollComm* collComm = hcclComm->GetCollComm();
-    CHK_PTR_NULL(collComm);
-    *rankGraph = collComm->GetRankGraph();
-    CHK_PTR_NULL(*rankGraph);
+    if (collComm != nullptr) {
+        *rankGraph = collComm->GetRankGraph();
+        CHK_PTR_NULL(*rankGraph);
+        return HCCL_SUCCESS;
+    }
+    // 950场景：comm实际为Hccl::HcclCommunicator*，通过HcclGetRankGraphV2获取RankGraph
+    void* graphPtr = nullptr;
+    HcclResult ret = HcclGetRankGraphV2(&comm, &graphPtr);
+    if (ret != HCCL_SUCCESS || graphPtr == nullptr) {
+        HCCL_ERROR("[%s] Failed to get rankGraph from HcclGetRankGraphV2, ret[%d]", __func__, ret);
+        return HCCL_E_PTR;
+    }
+    *rankGraph = static_cast<RankGraph*>(graphPtr);
+    HCCL_INFO("GetRankGraphFromComm success!");
     return HCCL_SUCCESS;
 }
 
