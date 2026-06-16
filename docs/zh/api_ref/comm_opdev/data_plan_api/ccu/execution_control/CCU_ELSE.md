@@ -39,7 +39,7 @@ CCU_IF(condExpr) {
 
 ## 返回值
 
-`CCU_ELSE`为预处理器宏，本身不返回`CcuResult`；在正常用法下不会失败。
+`CCU_ELSE`为预处理器宏，本身不返回[CcuResult](../../../datatype_definition/CcuResult.md)；在正常用法下不会失败。
 
 ## 约束说明
 
