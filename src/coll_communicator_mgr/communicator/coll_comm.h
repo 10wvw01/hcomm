@@ -25,6 +25,7 @@
 #include "error_message_v2.h"
 #include "include/hccl_communicator.h"
 #include "hccl/hccl_res.h"
+#include "hccl_ain.h"
 
 namespace hccl {
 class SymmetricMemory;
@@ -110,6 +111,8 @@ public:
     HcclResult GetCommSymWin(void* ptr, size_t size, HcclCommSymWindow *winHandle, size_t *offset);
     HcclResult RegisterPendingSymmetricMemHandles(std::vector<HcclMemHandle> &memHandles);
     HcclResult UpdateSymmetricRemoteMem(uint32_t remoteRank, const CommMem *remoteMems, char **memTags, uint32_t memNum);
+    HcclResult CreateDevCommHost();
+    HcclDevComm *GetDevCommHost();
 
 private:
     HcclResult ValidateConfig(const HcclCommConfig *config);
@@ -167,6 +170,8 @@ private:
 
     CollCommInitMode initMode_{CollCommInitMode::fullMode};  // 初始化模式
     std::unique_ptr<SymmetricMemory, SymmetricMemoryDeleter> symmetricMemory_{nullptr};
+
+    HcclDevComm *devCommHost_{nullptr};
 };
 }  // namespace hccl
 
