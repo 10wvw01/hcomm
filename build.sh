@@ -197,37 +197,52 @@ function build_ut() {
 }
 
 function make_ut_gov() {
-# Detect lcov version and set appropriate ignore errors flags
-    detect_lcov_flags() {
-        LCOV_VERSION=$(lcov --version 2>/dev/null | head -n1 | sed 's/.*LCOV version //' | cut -d. -f1)
-        if [[ "${LCOV_VERSION}" -ge 2 ]]; then
-            LCOV_CAPTURE_IGNORE_FLAGS="--ignore-errors mismatch,corrupt,empty,inconsistent,negative,unused"
-            LCOV_FILTER_IGNORE_FLAGS="--ignore-errors unused"
-            LCOV_RUNTIME_CONFIGURATION_FLAGS="-rc geninfo_unexecuted_blocks=1"
-        else
-            LCOV_CAPTURE_IGNORE_FLAGS=""
-            LCOV_FILTER_IGNORE_FLAGS=""
-            LCOV_RUNTIME_CONFIGURATION_FLAGS=""
+    # 生成 UT 覆盖率报告
+    if [[ "X$ENABLE_UT" = "Xon" && "X$ENABLE_GCOV" = "Xon" ]]; then
+        log "Info: Generating coverage statistics, please wait..."
+        rm -rf ${CURRENT_DIR}/cov
+        mk_dir ${CURRENT_DIR}/cov
+        cd ${CURRENT_DIR}/cov
+
+        # 解析 lcov 版本号
+        local major_version
+        if ! major_version=$(set -o pipefail; lcov --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)*' | head -1 | cut -d. -f1); then
+            log "Error: Failed to parse lcov major version number, please check 'lcov --version'" >&2
+            exit 1
         fi
-    }
 
-  if [[ "X$ENABLE_UT" = "Xon" && "X$ENABLE_GCOV" = "Xon" ]]; then
-    detect_lcov_flags
-    echo "Generated coverage statistics, please wait..."
-    cd ${CURRENT_DIR}
-    rm -rf ${CURRENT_DIR}/cov
-    mkdir -p ${CURRENT_DIR}/cov
+        # 适配 lcov 2.x 版本
+        if [[ "${major_version}" -ge 2 ]]; then
+            log "Info: Detected lcov version 2.x"
+            LCOV_IGNORE_ERRORS="mismatch,corrupt,empty,inconsistent,negative,unused"
+            LCOV_RC_PARAM="-rc geninfo_unexecuted_blocks=1"
+            GENHTML_IGNORE_ERRORS="inconsistent,corrupt"
+        else
+            LCOV_IGNORE_ERRORS=""
+            LCOV_RC_PARAM=""
+            GENHTML_IGNORE_ERRORS=""
+        fi
 
-    lcov -c ${LCOV_CAPTURE_IGNORE_FLAGS} \
-         -d ${BUILD_UT_DIR}/test/ut/ \
-         -d ${BUILD_UT_DIR}/test/legacy/ut/ \
-         -o cov/coverage.info \
-         ${LCOV_RUNTIME_CONFIGURATION_FLAGS}
-    lcov ${LCOV_FILTER_IGNORE_FLAGS} -r cov/coverage.info */src/base_comm/resources/hccp/external_depends/* -o cov/coverage.info
-    lcov ${LCOV_FILTER_IGNORE_FLAGS} -e cov/coverage.info */src/legacy/ascend910/algorithm/* */src/legacy/ascend910/common/* */src/legacy/ascend910/hccd/* */src/legacy/ascend950* */src/legacy/ascend910/framework/* */src/legacy/ascend910/platform/* */src/legacy/ascend910/pub_inc/* */src/base_comm/* */src/coll_communicator_mgr/* -o cov/coverage.info
+        # 捕获覆盖率数据
+        lcov -c \
+            -d ${BUILD_UT_DIR}/test/ut/ \
+            -d ${BUILD_UT_DIR}/test/legacy/ut/ \
+            --ignore-errors ${LCOV_IGNORE_ERRORS} ${LCOV_RC_PARAM} \
+            -o coverage.info
+        # 排除路径
+        lcov -r coverage.info \
+ 	              */src/base_comm/resources/hccp/external_depends/* \
+ 	          --ignore-errors ${LCOV_IGNORE_ERRORS} \
+ 	          -o coverage.info
+        # 提取目标路径
+        lcov -e coverage.info \
+                */src/* \
+            --ignore-errors ${LCOV_IGNORE_ERRORS} \
+            -o coverage.info
 
-    cd ${CURRENT_DIR}/cov
-    genhtml coverage.info
+        # 生成覆盖率报告，html格式
+        genhtml coverage.info --ignore-errors ${GENHTML_IGNORE_ERRORS}
+        log "Info: coverage statistics generated successfully"
   fi
 }
 
