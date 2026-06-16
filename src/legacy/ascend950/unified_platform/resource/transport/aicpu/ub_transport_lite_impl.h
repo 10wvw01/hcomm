@@ -77,7 +77,7 @@ public:
                         const std::vector<TransferOp> &transferOp, const std::vector<uint32_t> &notifyIdxs, const StreamLite &stream);
 
     HcclResult BuildLocRmaBufferLite(const uintptr_t addr, const size_t size, RmaBufferLite &rmaBufferLite) override;
-    HcclResult Fence();
+    HcclResult Fence() override;
 
     HcclResult Clean();
     HcclResult Resume(std::vector<char> &uniqueId);
