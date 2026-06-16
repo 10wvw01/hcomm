@@ -285,6 +285,8 @@ static HcclResult ParseJsonAndCreateComm(nlohmann::json& data, uint32_t rank, Hc
 static void TestCommRankGraph(HcclComm comm)
 {
     HCCL_INFO("[TestCommRankGraph] Begin testing comm rank graph.");
+    hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm*>(comm);
+    HCCL_INFO("group[%s]", hcclComm->GetIdentifier().c_str());
 
     // 1. 获取网络层次
     uint32_t *netLayers = nullptr;
