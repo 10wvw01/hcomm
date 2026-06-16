@@ -81,10 +81,10 @@ protected:
             .will(invoke(stub_ReportMsprofData_Capture));
         MOCKER(hrtMsprofSysCycleTime)
             .stubs()
-            .will(returnValue(kMockTs));
+            .will(returnValue(static_cast<uint64_t>(kMockTs)));
         MOCKER(hrtMsprofGetHashId)
             .stubs()
-            .will(returnValue(kMockHashValue));
+            .will(returnValue(static_cast<uint64_t>(kMockHashValue)));
     }
 
     virtual void TearDown()
