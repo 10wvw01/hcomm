@@ -16,6 +16,9 @@
 #include "hccl/base.h"
 // ltm路径指定
 #include "../../hccp/inc/network/hccp.h"
+#include "../../hccp/inc/network/hccp_ping.h"
+#include "../../hccp/inc/network/hccp_ctx.h"
+#include "../../hccp/inc/network/hccp_tlv.h"
 #include "hccl_common.h"
 #include "workflow_pub.h"
 #include "adapter_hccp_common.h"
