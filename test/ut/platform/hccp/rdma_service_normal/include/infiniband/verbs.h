@@ -1233,11 +1233,13 @@ struct ibv_modify_cq_attr {
 	struct ibv_moderate_cq moderate;
 };
 
+/*
 static inline int ibv_start_poll(struct ibv_cq_ex *cq,
 				    struct ibv_poll_cq_attr *attr)
 {
 	return cq->start_poll(cq, attr);
 }
+*/
 
 static inline int ibv_next_poll(struct ibv_cq_ex *cq)
 {

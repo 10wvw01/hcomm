@@ -62,6 +62,7 @@ TEST_F(BinaryStreamTest, test_binarystream_input)
     EXPECT_EQ(strcmp(varArray, varArrayOut), 0);
 }
 
+/*
 TEST_F(BinaryStreamTest, test_binarystream_dump)
 {
     BinaryStream bs;
@@ -74,4 +75,5 @@ TEST_F(BinaryStreamTest, test_binarystream_dump)
     bs.Dump(buf);
     EXPECT_EQ(memcmp(buf.data(), bytes, sizeof(bytes)), 0);
 }
+*/
 

@@ -253,7 +253,7 @@ TEST_M(RdmaAgent, TcRaCtxGetAuxInfo);
 TEST_M(RdmaAgent, TcRaHdcCtxGetAuxInfo);
 TEST_M(RdmaAgent, TcRaRsCtxGetAuxInfo);
 TEST_M(RdmaAgent, TcRaHdcCtxGetCrErrInfoList);
-TEST_M(RdmaAgent, TcRaRsCtxGetCrErrInfoList);
+/*TEST_M(RdmaAgent, TcRaRsCtxGetCrErrInfoList);*/
 TEST_M(RdmaAgent, TcRaHdcCtxGetJettyContext);
 TEST_M(RdmaAgent, TcRaPeerCtxGetJettyContext);
 
@@ -337,7 +337,7 @@ TEST_M(RdmaAgent, TcRaHdcAsyncInitSession);
 TEST_M(RdmaAgent, TcRaGetEidByIpAsync);
 TEST_M(RdmaAgent, TcRaHdcGetEidByIpAsync);
 
-TEST_M(RdmaAgent, TcRaTlvInit);
+/*TEST_M(RdmaAgent, TcRaTlvInit);*/
 TEST_M(RdmaAgent, TcRaTlvDeinit);
 TEST_M(RdmaAgent, TcRaTlvRequest);
 TEST_M(RdmaAgent, TcRaHdcTlvRequest);

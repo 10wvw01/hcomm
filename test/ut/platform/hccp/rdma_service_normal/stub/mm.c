@@ -47,6 +47,7 @@ int memset_s(void * dest, size_t destMax, int c, size_t count)
 	return 0;
 }
 
+/*
 int strcpy_s(void * dest, size_t destMax, const void * src)
 {
 	if (src == NULL) {
@@ -66,6 +67,7 @@ int strncpy_s(char *strDest, size_t destMax, const char *strSrc, size_t count)
 	strncpy(strDest, strSrc, count);
 	return 0;
 }
+*/
 
 int sprintf_s(char *strDest, size_t destMax, const char *format, ...)
 {

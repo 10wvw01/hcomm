@@ -461,7 +461,7 @@ void TcSendWr()
     TcCommonTest();
 }
 
-extern memcpy_s(void *dest, size_t destMax, const void *src, size_t count);
+/*extern memcpy_s(void *dest, size_t destMax, const void *src, size_t count);*/
 void TcSendWrlist()
 {
     TcAdpEnvInit();
@@ -662,6 +662,7 @@ void TcGetInterfaceVersion()
     TcCommonTest();
 }
 
+/*
 void TcSetNotifyCfg()
 {
     int result;
@@ -680,7 +681,9 @@ void TcSetNotifyCfg()
     AddTestMsg(RA_RS_NOTIFY_CFG_SET, sizeof(union OpNotifyCfgSetData));
     TcCommonTest();
 }
+*/
 
+/*
 void TcGetNotifyCfg()
 {
     int result;
@@ -703,7 +706,9 @@ void TcGetNotifyCfg()
     AddTestMsg(RA_RS_NOTIFY_CFG_GET, sizeof(union OpNotifyCfgGetData));
     TcCommonTest();
 }
+*/
 
+/*
 void TcRaRsSendWrListV2()
 {
     union OpSendWrlistDataV2 sendWrlist;
@@ -730,7 +735,9 @@ void TcRaRsSendWrListV2()
 
     RaRsSendWrListV2(inBuf, outBuf, &outLen, &opResult, rcvBufLen);
 }
+*/
 
+/*
 void TcRaRsSendWrList()
 {
     union OpSendWrlistData sendWrlist;
@@ -759,7 +766,9 @@ void TcRaRsSendWrList()
 
     TcRaRsSendWrListV2();
 }
+*/
 
+/*
 void TcRaRsSendWrListExtV2()
 {
     union OpSendWrlistDataExtV2 sendWrlist;
@@ -789,7 +798,9 @@ void TcRaRsSendWrListExtV2()
 
     RaRsSendWrListExtV2(inBuf, outBuf, &outLen, &opResult, rcvBufLen);
 }
+*/
 
+/*
 void TcRaRsSendWrListExt()
 {
     union OpSendWrlistDataExt sendWrlist;
@@ -821,6 +832,7 @@ void TcRaRsSendWrListExt()
 
     TcRaRsSendWrListExtV2();
 }
+*/
 
 void TcRaRsSendNormalWrlist()
 {

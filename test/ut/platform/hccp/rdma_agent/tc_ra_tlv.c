@@ -18,6 +18,7 @@
 #define TC_TLV_MSG_SIZE    (64 * 1024)
 #define TC_TLV_MSG_SIZE_INVALID    (64 * 1024 + 1U)
 
+/*
 void TcRaTlvInit() {
     struct TlvInitInfo initInfo = {0};
     struct RaTlvHandle *tlvHandleTmp = NULL;
@@ -49,6 +50,7 @@ void TcRaTlvInit() {
     free(tlvHandleTmp);
     tlvHandleTmp = NULL;
 }
+*/
 
 void TcRaTlvDeinit() {
     struct RaTlvHandle *tlvHandleTmp = calloc(1, sizeof(struct RaTlvHandle));

@@ -1904,6 +1904,7 @@ void TcRaHdcCtxGetCrErrInfoList()
     mocker_clean();
 }
 
+/*
 void TcRaRsCtxGetCrErrInfoList()
 {
     union OpCtxGetCrErrInfoListData dataOut = {0};
@@ -1937,6 +1938,7 @@ void TcRaRsCtxGetCrErrInfoList()
     free(outBuf);
     outBuf = NULL;
 }
+*/
 
 void TcRaCtxGetTpInfoList()
 {

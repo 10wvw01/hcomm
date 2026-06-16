@@ -172,9 +172,11 @@ int32_t mmDladdr(void *addr, mmDlInfo *info)
     return EN_OK;
 }
 
+/*
 char *mmDlerror(void) {
     return '0';
 }
+*/
 
 typedef struct {
     mmEnvId id;
