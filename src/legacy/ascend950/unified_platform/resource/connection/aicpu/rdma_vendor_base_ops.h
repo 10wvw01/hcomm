@@ -25,6 +25,21 @@ public:
     virtual ~RdmaBaseOps() = default;
 
     // 上层接口，不关心具体vendor类型
+    HcclResult Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt)
+    {
+        // Read需要占用1个wr位置, 确定Sq存在空位
+        constexpr int ReadWqeCount = 1;
+        CHK_RET(WaitSqFree(ReadWqeCount));
+
+        // 进入vendor特有wqe组装接口, 组装完wqe直接下发, opCode不支持直接返回HCCL_E_NOT_SUPPORT
+        CHK_RET(BuildReadWqe(loc, rmt));
+
+        // 更新Sq队列PI值
+        CHK_RET(UpdateSqPI());
+
+        return HCCL_SUCCESS;
+    }
+
     HcclResult Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt)
     {
         // Write需要占用1个wr位置, 确定Sq存在空位
@@ -40,58 +55,19 @@ public:
         return HCCL_SUCCESS;
     }
 
-    HcclResult NotifyRecord(const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify)
-    {
-        constexpr int NotifyWqeCount = 1;
-        CHK_RET(WaitSqFree(NotifyWqeCount));
-
-        // 进入vendor特有wqe组装接口, 组装完wqe直接下发
-        CHK_RET(BuildNotifyWqe(locNotify, notify));
-
-        // 更新Sq队列PI值
-        CHK_RET(UpdateSqPI());
-
-        return HCCL_SUCCESS;
-    }
-
-    HcclResult WriteWithNotify(
-        const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, 
-        const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify)
-    {
-        // Write需要占用2个wr位置, 确定Sq存在空位
-        constexpr int WriteWithNotifyWqeCount = 2;
-        CHK_RET(WaitSqFree(WriteWithNotifyWqeCount));
-
-        // 进入vendor特有wqe组装接口, 组装完wqe直接下发
-        CHK_RET(BuildWriteWqe(loc, rmt));
-        CHK_RET(BuildNotifyWqe(locNotify, notify));
-
-        // 更新Sq队列PI值
-        CHK_RET(UpdateSqPI());
-
-        return HCCL_SUCCESS;
-    }
-
     HcclResult WriteReduce(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, DataType dataType, ReduceOp reduceOp)
     {
-        (void)loc;
-        (void)rmt;
-        (void)dataType;
-        (void)reduceOp;
-        HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support WriteReduce Now.", __func__);
-        return HCCL_E_NOT_SUPPORT;
-    }
+        // Inline Reduce Write需要占用1个wr位置, 确定Sq存在空位
+        constexpr int WriteReduceWqeCount = 1;
+        CHK_RET(WaitSqFree(WriteReduceWqeCount));
 
-    HcclResult WriteReduceWithNotify(
-        const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, DataType dataType, ReduceOp reduceOp, const uint32_t remoteNotifyId)
-    {
-        (void)loc;
-        (void)rmt;
-        (void)dataType;
-        (void)reduceOp;
-        (void)remoteNotifyId;
-        HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support WriteReduceWithNotify Now.", __func__);
-        return HCCL_E_NOT_SUPPORT;
+        // 进入vendor特有wqe组装接口, 组装完wqe直接下发
+        CHK_RET(BuildWriteReduceWqe(loc, rmt, dataType, reduceOp));
+
+        // 更新Sq队列PI值
+        CHK_RET(UpdateSqPI());
+
+        return HCCL_SUCCESS;;
     }
 
     // 准备Doorbell(厂商实现)
@@ -110,6 +86,13 @@ protected:
 
     // vendor扩展点: 每个原子op一个虚函数
     // 默认 NOT_SUPPORT, 各个vendor 只重写自己支持的
+    virtual HcclResult BuildReadWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt) {
+        (void)loc;
+        (void)rmt;
+        HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support Read Now.", __func__);
+        return HCCL_E_NOT_SUPPORT;
+    }
+
     virtual HcclResult BuildWriteWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt) {
         (void)loc;
         (void)rmt;
@@ -117,15 +100,8 @@ protected:
         return HCCL_E_NOT_SUPPORT;
     }
 
-    virtual HcclResult BuildNotifyWqe(const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify) {
-        (void)locNotify;
-        (void)notify;
-        HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support Notify Now.", __func__);
-        return HCCL_E_NOT_SUPPORT;
-    }
-
     virtual HcclResult BuildWriteReduceWqe(const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify,
-                                    DataType dataType, ReduceOp reduceOp) {
+                                           DataType dataType, ReduceOp reduceOp) {
         (void)locNotify;
         (void)notify;
         (void)dataType;

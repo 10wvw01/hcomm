@@ -34,12 +34,17 @@ public:
     HcclResult BuildLocRmaBufferLite(const uintptr_t addr, const size_t size, RmaBufferLite &rmaBufferLite) override;
 
     // ========== RMA 数据传输接口 ==========
+    void Read(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream) override;
     void Write(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream) override;
-
+    void WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
+                             const StreamLite &stream) override; 
     void WriteWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const WithNotifyIn &withNotify,
                          const StreamLite &stream) override;
+    void WriteReduceWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
+                                       const WithNotifyIn &withNotify, const StreamLite &stream) override;
 
     // ========== 同步 / Notify 接口 ==========
+    HcclResult Fence() override;
     void Post(u32 index, const StreamLite &stream) override;
     void WaitWithTimeout(u32 index, const StreamLite &stream, u32 timeout) override;
 
@@ -47,6 +52,8 @@ private:
     u32 notifyNum_{0};
     u32 bufferNum_{0};
     u32 connNum_{0};
+
+    bool fence_{false};
 
     std::vector<std::unique_ptr<NotifyLite>> localNotifies_{};
     std::vector<RmtRmaBufferLite> remoteNotifies_{};
