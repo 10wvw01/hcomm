@@ -71,10 +71,20 @@ public:
     
     void BatchTransfer(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt,
                         const std::vector<TransferOp> &transferOp, const StreamLite &stream) override;
-
+    inline void AddTaskCallback(const StreamLite &stream, u32 taskId, TaskParam &taskParam);
+    inline void FillTaskParamDmaPub(TaskParam &taskParam, void *dst, u64 size, DmaOp dmaOp);
     // 子类独有方法，支持所有操作类型，用于aicpu场景批量下发任务
     void BatchTransferAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt,
                         const std::vector<TransferOp> &transferOp, const std::vector<uint32_t> &notifyIdxs, const StreamLite &stream);
+    void ExecProfilingAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
+                const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId,
+                const std::vector<uint32_t> &notifyIdxs);
+    void WriteWithNotifyProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream,
+                                        u32 taskId, u32 notifyId);
+    void WriteReduceWithNotifyProfilingProcess(void *src, void *dst, u64 size,
+                                            const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId, u32 notifyId);
+    void NotifyRecordProfilingProcess(void *dst, u64 size,
+                                    const StreamLite &stream, u32 taskId, u32 notifyId);
 
     HcclResult BuildLocRmaBufferLite(const uintptr_t addr, const size_t size, RmaBufferLite &rmaBufferLite) override;
     HcclResult Fence();
