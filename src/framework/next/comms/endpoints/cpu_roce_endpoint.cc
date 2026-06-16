@@ -89,7 +89,7 @@ HcclResult CpuRoceEndpoint::ServerSocketListen(const uint32_t port)
     return HCCL_SUCCESS;
 }
 
-HcclResult CpuRoceEndpoint::ServerSocketStopListen(const uint32_t port)
+inline static HcclResult CpuRoceEndpoint::ServerSocketStopListenImpl(const uint32_t port)
 {
     Hccl::IpAddress ipAddr{};
     CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
@@ -105,6 +105,17 @@ HcclResult CpuRoceEndpoint::ServerSocketStopListen(const uint32_t port)
 
     return HCCL_SUCCESS;
 }
+
+HcclResult CpuRoceEndpoint::ServerSocketStopListen(const uint32_t port)
+{
+    return ServerSocketStopListenImpl(port);
+}
+
+HcclResult CpuRoceEndpoint::ServerSocketStopListenV2(const uint32_t port)
+{
+    return ServerSocketStopListenImpl(port);
+}
+
 
 HcclResult CpuRoceEndpoint::ServerSocketGetListenPort(uint32_t *port)
 {
