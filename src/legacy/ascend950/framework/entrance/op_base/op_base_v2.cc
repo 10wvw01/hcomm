@@ -37,6 +37,7 @@
 
 using namespace std;
 using namespace Hccl;
+using namespace hccl;
 std::map<std::string, Hccl::HcclCommunicator *> g_hcclCommunicators[MAX_MODULE_DEVICE_NUM + 1];
 constexpr u32 MAX_CCU_MC2_SERVER_NUM       = 20;
 
