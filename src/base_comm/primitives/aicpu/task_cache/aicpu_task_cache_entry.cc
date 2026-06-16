@@ -172,17 +172,20 @@ HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTranspo
     dbSqeLocations_.back().dbSqeIdx = dbSqeIdx;
     entryBytes_ += sizeof(DbSqeLocation);
 
-    // 按需更新dbSqeLocProfInfoMap_
+    // 按需更新dbSqeLocInfoMap_
     if (isReportTask) {
-        // dbSqeLocProfInfoMap_中一定不存在对应的DbSqeProfInfo
+        // dbSqeLocInfoMap_中一定不存在对应的DbSqeProfInfo
         const DbSqeLocation& dbSqeLocation = dbSqeLocations_.back();
-        CHK_PRT_RET(dbSqeLocProfInfoMap_.find(dbSqeLocation) != dbSqeLocProfInfoMap_.end(),
-            HCCL_ERROR("[AicpuTaskCacheEntry][AddWqeArray] DbSqeLocation[%u, %u] already exists in dbSqeLocProfInfoMap_",
+        CHK_PRT_RET(dbSqeLocInfoMap_.find(dbSqeLocation) != dbSqeLocInfoMap_.end(),
+            HCCL_ERROR("[AicpuTaskCacheEntry][AddWqeArray] DbSqeLocation[%u, %u] already exists in dbSqeLocInfoMap_",
                 dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx),
             HCCL_E_INTERNAL);
 
-        // 保存到dbSqeLocProfInfoMap_
-        dbSqeLocProfInfoMap_.emplace(dbSqeLocation, dbSqeProfInfo);
+        // 保存到dbSqeLocInfoMap_
+        // 注意: dbSqeProfAndRefreshInfo中的src/dstAddrRefreshInfo在SubmitCacheEntry时更新
+        DbSqeProfAndRefreshInfo dbSqeProfAndRefreshInfo;
+        dbSqeProfAndRefreshInfo.dbSqeProfInfo = dbSqeProfInfo;
+        dbSqeLocInfoMap_.emplace(dbSqeLocation, dbSqeProfAndRefreshInfo);
     }
 
     // 更新下发顺序
@@ -289,6 +292,29 @@ HcclResult AicpuTaskCacheEntry::SubmitCacheEntry(const uint64_t* baseAddrs, cons
                 wqeLocAddrRefreshInfoArrays_.back()[wqeIdx].memIdx,
                 wqeRmtAddrRefreshInfoArrays_.back()[wqeIdx].needRefresh,
                 wqeRmtAddrRefreshInfoArrays_.back()[wqeIdx].memIdx);
+        }
+    }
+
+    // 更新每个DbSqeProfAndRefreshInfo的AddrRefreshInfo
+    for (std::unordered_map<DbSqeLocation, DbSqeProfAndRefreshInfo>::iterator iter = dbSqeLocInfoMap_.begin();
+        iter != dbSqeLocInfoMap_.end(); iter++) {
+        DbSqeProfAndRefreshInfo& dbSqeProfAndRefreshInfo = iter->second;
+        const DbSqeProfInfo& dbSqeProfInfo = dbSqeProfAndRefreshInfo.dbSqeProfInfo;
+        switch (dbSqeProfInfo.taskParamType) {
+            case TaskParamType::TASK_UB:
+            case TaskParamType::TASK_UB_REDUCE_INLINE:
+            case TaskParamType::TASK_WRITE_WITH_NOTIFY:
+            case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
+                CHK_RET(UpdateAddrRefreshInfo_(dbSqeProfInfo.srcAddr, dbSqeProfAndRefreshInfo.srcAddrRefreshInfo));
+                CHK_RET(UpdateAddrRefreshInfo_(dbSqeProfInfo.dstAddr, dbSqeProfAndRefreshInfo.dstAddrRefreshInfo));
+                break;
+            case TaskParamType::TASK_UB_INLINE_WRITE:
+                CHK_RET(UpdateAddrRefreshInfo_(dbSqeProfInfo.dstAddr, dbSqeProfAndRefreshInfo.dstAddrRefreshInfo));
+                break;
+            default:
+                HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] invalid taskParamType[%u]",
+                    dbSqeProfInfo.taskParamType);
+                return HCCL_E_INTERNAL;
         }
     }
 
@@ -438,13 +464,8 @@ HcclResult AicpuTaskCacheEntry::UpdateWqeAddrRefreshInfo_(const WqeTask& wqeTask
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTaskCacheEntry::UpdateAddrRefreshInfo_(const uint32_t addrLow, const uint32_t addrHigh,
-    AddrRefreshInfo& addrRefreshInfo) const
+HcclResult AicpuTaskCacheEntry::UpdateAddrRefreshInfo_(const uint64_t addr, AddrRefreshInfo& addrRefreshInfo) const
 {
-    // 拼接地址
-    uint64_t addr = 0;
-    AicpuTaskCacheEntry::CombineUint32ToUint64(addr, addrHigh, addrLow);
-
     // 检查是否为任意一段dynamic memory
     for (uint32_t memIdx = 0; memIdx < cachedBaseAddrs_.size(); memIdx++) {
         // Memory range: [baseAddr, baseAddr + memSize)
@@ -539,9 +560,10 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
         rtsqA5Ptr->RefreshSqeHeaderTaskField(sqeHeaderPtr);
         sqeArrayPtr += AC_SQE_SIZE;
 
-        // TODO: AR6 如果使能profiling, 按需构造TaskParam上报profiling (DbSqe TaskParam中WQE相关的信息通过dbSqeLocProfInfoMap_查找)
+        // TODO: AR6 如果使能profiling, 按需构造TaskParam上报profiling (DbSqe TaskParam中WQE相关的信息通过dbSqeLocInfoMap_查找)
         // TODO: 非DbSqe的profiling是否上报, 根据thread->IsReportTask
-        // TODO: DbSqe的profiling是否上报, 根据dbSqeLocProfInfoMap_是否有对应DbSqeProfInfo
+        // TODO: DbSqe的profiling是否上报, 根据dbSqeLocInfoMap_是否有对应DbSqeProfInfo
+        // 注意: 其中src/dstAddr, 需要根据DbSqeProfAndRefreshInfo中的src/dstAddrRefreshInfo进行刷新 (原地修改dbSqeProfInfo中的src/dstAddr用于下次刷新) 才能构造TaskParam
     }
 
     return HCCL_SUCCESS;

@@ -27,6 +27,7 @@ using Hccl::UbConnLite;
 using Hccl::UbTransportLiteImpl;
 using Hccl::WqeTask;
 using Hccl::DbSqeProfInfo;
+using Hccl::TaskParamType;
 
 namespace hcomm {
 
@@ -53,6 +54,12 @@ namespace std {
 } // namespace std
 
 namespace hcomm {
+
+struct DbSqeProfAndRefreshInfo {
+    DbSqeProfInfo dbSqeProfInfo;
+    AddrRefreshInfo srcAddrRefreshInfo;
+    AddrRefreshInfo dstAddrRefreshInfo;
+}
 
 enum class TaskArrayType : uint8_t {
     kTaskArrayTypeInvalid = 0,
@@ -130,7 +137,14 @@ private:
         AddrRefreshInfo &dstAddrRefreshInfo) const;
     HcclResult UpdateWqeAddrRefreshInfo_(const WqeTask& wqeTask, AddrRefreshInfo& locAddrRefreshInfo,
         AddrRefreshInfo& rmtAddrRefreshInfo);
-    HcclResult UpdateAddrRefreshInfo_(const uint32_t addrLow, const uint32_t addrHigh, AddrRefreshInfo& addrRefreshInfo) const;
+    inline HcclResult UpdateAddrRefreshInfo_(const uint32_t addrLow, const uint32_t addrHigh,
+        AddrRefreshInfo& addrRefreshInfo) const {
+        // 拼接地址
+        uint64_t addr = 0;
+        AicpuTaskCacheEntry::CombineUint32ToUint64(addr, addrHigh, addrLow);
+        return UpdateAddrRefreshInfo_(addr, addrRefreshInfo);
+    }
+    HcclResult UpdateAddrRefreshInfo_(const uint64_t addr, AddrRefreshInfo& addrRefreshInfo) const;
 
     // 刷新下发SQE
     HcclResult RefreshSqeTasks_(const size_t arrayIdx, const uint64_t *baseAddrs, const uint64_t *memSizes,
@@ -174,9 +188,9 @@ private:
     std::vector<std::vector<AddrRefreshInfo>> wqeLocAddrRefreshInfoArrays_; // 每段每个WQE中locAddr (if any)对应的刷新信息
     std::vector<std::vector<AddrRefreshInfo>> wqeRmtAddrRefreshInfoArrays_; // 每段每个WQE中RmtAddr (if any)对应的刷新信息
 
-    // 维护DbSqe-DbSqeProfInfo的映射 (只有profiling使能时, 才需要维护)
-    // 注意: dbSqeLocProfInfoMap_不计入entryBytes_, 避免开启profiling与关闭profiling时aicpu task cache行为不一致
-    std::unordered_map<DbSqeLocation, DbSqeProfInfo> dbSqeLocProfInfoMap_;
+    // 维护DbSqeLocation-DbSqeProfAndRefreshInfo的映射 (只有profiling使能时, 才需要维护)
+    // 注意: dbSqeLocInfoMap_不计入entryBytes_, 避免开启profiling与关闭profiling时aicpu task cache行为不一致
+    std::unordered_map<DbSqeLocation, DbSqeProfAndRefreshInfo> dbSqeLocInfoMap_;
 
     // 下发顺序
     std::vector<TaskArrayType> launchOrder_; // 大小一定为SQE+WQE数组之和
