@@ -53,6 +53,7 @@ target_link_libraries(ccl_dpu
     mmpa
     runtime
     acl_rt
+    hccl_v2
     -Wl,--as-needed
     -lrt
     -ldl
