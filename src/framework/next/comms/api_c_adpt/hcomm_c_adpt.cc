@@ -370,19 +370,13 @@ static HcommResult FillChannelD2HMap(const ChannelHandle *deviceChannelHandles,
     return HCCL_SUCCESS;
 }
 
-HcommResult HcommChannelKernelLaunch(ChannelHandle *channelHandles, const ChannelHandle *hostChannelHandles, uint32_t listNum,
-    const std::string &commTag, aclrtBinHandle binHandle)
+static HcclResult PrepareChannelResources(const ChannelHandle *hostChannelHandles, uint32_t listNum,
+    const std::string &commTag, std::vector<std::vector<char>> &hostPackBuffers, uint32_t &totalListNum,
+    hccl::HostMem &hostPackBuf, hccl::DeviceMem &devicePackBuf, hccl::DeviceMem &deviceChannelList,
+    HcclChannelUrmaRes &channelParam)
 {
-    CHK_PTR_NULL(channelHandles);
-    CHK_PTR_NULL(hostChannelHandles);
-    CHK_PTR_NULL(binHandle);
-    HCCL_RUN_INFO("[%s] listNum[%u], commTag[%s]", __func__, listNum, commTag.c_str());
-    std::vector<std::vector<char>> hostPackBuffers(listNum);
-    HcclChannelUrmaRes channelParam{};
     CHK_SAFETY_FUNC_RET(memset_s(&channelParam, sizeof(channelParam), 0, sizeof(channelParam)));
 
-    // 获取到host侧序列化的地址
-    uint32_t totalListNum = 0;
     for (uint32_t index = 0; index < listNum; index++) {
         auto aicpuTsUrmaChannel = reinterpret_cast<hcomm::AicpuTsUrmaChannel *>(hostChannelHandles[index]);
         CHK_PRT(aicpuTsUrmaChannel->H2DResPack(hostPackBuffers[index]));
@@ -390,25 +384,18 @@ HcommResult HcommChannelKernelLaunch(ChannelHandle *channelHandles, const Channe
     }
     HCCL_INFO("[%s] totalListNum[%llu]", __func__, totalListNum);
 
-    // 分配连续的host内存，将序列化的地址放入其中
-    hccl::HostMem hostPackBuf = hccl::HostMem::alloc(totalListNum);
+    hostPackBuf = hccl::HostMem::alloc(totalListNum);
     CHK_PTR_NULL(hostPackBuf.ptr());
     CHK_RET(static_cast<HcclResult>(CombineHostMemory(hostPackBuffers, hostPackBuf)));
-    hccl::DeviceMem devicePackBuf = hccl::DeviceMem::alloc(totalListNum);
+    devicePackBuf = hccl::DeviceMem::alloc(totalListNum);
     CHK_PTR_NULL(devicePackBuf.ptr());
 
-    // 将host侧序列化内容拷贝到device侧内存中
-    CHK_RET(hrtMemSyncCopy(devicePackBuf.ptr(),
-        totalListNum,
-        hostPackBuf.ptr(),
-        totalListNum,
+    CHK_RET(hrtMemSyncCopy(devicePackBuf.ptr(), totalListNum, hostPackBuf.ptr(), totalListNum,
         HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
 
-    // 为device侧的channelList分配内存
-    hccl::DeviceMem deviceChannelList = hccl::DeviceMem::alloc(listNum * sizeof(ChannelHandle));
+    deviceChannelList = hccl::DeviceMem::alloc(listNum * sizeof(ChannelHandle));
     CHK_PTR_NULL(deviceChannelList.ptr());
 
-    // channelParam资源参数填充
     s32 sRet = strncpy_s(channelParam.hcomId, HCOMID_MAX_LENGTH, commTag.c_str(), HCOMID_MAX_LENGTH - 1);
     CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[%s] str copy fail. return[%d]", __func__, sRet), HCCL_E_INTERNAL);
 
@@ -418,54 +405,69 @@ HcommResult HcommChannelKernelLaunch(ChannelHandle *channelHandles, const Channe
     channelParam.uniqueIdSize = totalListNum;
     channelParam.singleUniqueIdSize = totalListNum / hostPackBuffers.size();
 
-    // 创建局部流
+    return HCCL_SUCCESS;
+}
+
+static HcclResult ExecuteChannelKernel(ChannelHandle *channelHandles, const ChannelHandle *hostChannelHandles,
+    uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle, uint32_t totalListNum,
+    const hccl::DeviceMem &devicePackBuf, const hccl::DeviceMem &deviceChannelList,
+    const HcclChannelUrmaRes &channelParam)
+{
     hccl::Stream localStream(hccl::StreamType::STREAM_TYPE_ONLINE);
     constexpr u32 aicpuStreamMode = 1;
     CHK_RET(hrtStreamSetMode(localStream.ptr(), aicpuStreamMode));
 
-    // 下kernel
     std::string kernelName = "RunAicpuIndOpChannelInitV2";
     struct InitTask {
         u64 context;
         bool isCustom;
     };
-    // 拷贝channelParam到device
+
     hccl::DeviceMem addr = hccl::DeviceMem::alloc(sizeof(channelParam));
     CHK_PTR_NULL(addr.ptr());
 
-    CHK_RET(hrtMemSyncCopy(addr.ptr(),
-        sizeof(channelParam),
-        &channelParam,
-        sizeof(channelParam),
+    CHK_RET(hrtMemSyncCopy(addr.ptr(), sizeof(channelParam), &channelParam, sizeof(channelParam),
         HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
 
     InitTask customInitTask = {0};
     customInitTask.context = reinterpret_cast<u64>(addr.ptr());
     customInitTask.isCustom = false;
-    u16 timeOut = NOTIFY_DEFAULT_WAIT_TIME > std::numeric_limits<uint16_t>::max() ? 
+    u16 timeOut = NOTIFY_DEFAULT_WAIT_TIME > std::numeric_limits<uint16_t>::max() ?
                     std::numeric_limits<uint16_t>::max() : NOTIFY_DEFAULT_WAIT_TIME;
-    CHK_RET(hccl::AicpuAclKernelLaunch(localStream.ptr(),
-        reinterpret_cast<void *>(&customInitTask),
-        sizeof(customInitTask),
-        binHandle,
-        kernelName,
-        true,
-        timeOut));
+    CHK_RET(hccl::AicpuAclKernelLaunch(localStream.ptr(), reinterpret_cast<void *>(&customInitTask),
+        sizeof(customInitTask), binHandle, kernelName, true, timeOut));
 
-    CHK_RET(
-        hcclStreamSynchronize(localStream.ptr(), hccl::CommConfiger::GetInstance().GetCommConfigExecTimeOut(commTag)));
+    CHK_RET(hcclStreamSynchronize(localStream.ptr(), hccl::CommConfiger::GetInstance().GetCommConfigExecTimeOut(commTag)));
 
-    // 将device侧的channelList拷贝回host侧的channelList
-    CHK_RET(hrtMemSyncCopy(channelHandles,
-        listNum * sizeof(ChannelHandle),
-        deviceChannelList.ptr(),
-        listNum * sizeof(ChannelHandle),
-        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST));
+    CHK_RET(hrtMemSyncCopy(channelHandles, listNum * sizeof(ChannelHandle), deviceChannelList.ptr(),
+        listNum * sizeof(ChannelHandle), HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST));
 
     CHK_RET(static_cast<HcclResult>(FillChannelD2HMap(channelHandles, hostChannelHandles, listNum)));
 
-    HCCL_INFO("[%s] channel kernel launch success.", __func__);
+    return HCCL_SUCCESS;
+}
 
+HcommResult HcommChannelKernelLaunch(ChannelHandle *channelHandles, const ChannelHandle *hostChannelHandles, uint32_t listNum,
+    const std::string &commTag, aclrtBinHandle binHandle)
+{
+    CHK_PTR_NULL(channelHandles);
+    CHK_PTR_NULL(hostChannelHandles);
+    CHK_PTR_NULL(binHandle);
+    HCCL_RUN_INFO("[%s] listNum[%u], commTag[%s]", __func__, listNum, commTag.c_str());
+
+    std::vector<std::vector<char>> hostPackBuffers(listNum);
+    uint32_t totalListNum = 0;
+    hccl::HostMem hostPackBuf;
+    hccl::DeviceMem devicePackBuf, deviceChannelList;
+    HcclChannelUrmaRes channelParam{};
+
+    CHK_RET(PrepareChannelResources(hostChannelHandles, listNum, commTag, hostPackBuffers, totalListNum,
+        hostPackBuf, devicePackBuf, deviceChannelList, channelParam));
+
+    CHK_RET(ExecuteChannelKernel(channelHandles, hostChannelHandles, listNum, commTag, binHandle,
+        totalListNum, devicePackBuf, deviceChannelList, channelParam));
+
+    HCCL_INFO("[%s] channel kernel launch success.", __func__);
     return HCCL_SUCCESS;
 }
 
