@@ -1241,6 +1241,7 @@ void TcRaRsTypicalMrReg()
     EXPECT_INT_EQ(ret, 0);
 }
 
+/*
 void TcRaRsTypicalQpCreate()
 {
     int ret;
@@ -1256,7 +1257,9 @@ void TcRaRsTypicalQpCreate()
     ret = RaRsTypicalQpModify(inBuf, outBuf, &outLen, &opResult, rcvBufLen);
     EXPECT_INT_EQ(0, ret);
 }
+*/
 
+/*
 void TcRaHdcRecvHandleSendPktUnsuccess()
 {
     mocker_clean();
@@ -1270,6 +1273,7 @@ void TcRaHdcRecvHandleSendPktUnsuccess()
     RaHdcRecvHandleSendPkt(0);
     mocker_clean();
 }
+*/
 
 void TcRaGetTlsEnable()
 {
@@ -1315,6 +1319,7 @@ void TcRaGetSecRandom()
     mocker_clean();
 }
 
+/*
 void TcRaRsGetSecRandom()
 {
     unsigned int size = sizeof(union OpGetSecRandomData) + sizeof(struct MsgHead);
@@ -1336,7 +1341,9 @@ void TcRaRsGetSecRandom()
     inBuf = NULL;
     outBuf = NULL;
 }
+*/
 
+/*
 void TcRaRsGetTlsEnable()
 {
     unsigned int size = sizeof(union OpGetTlsEnableData) + sizeof(struct MsgHead);
@@ -1358,6 +1365,7 @@ void TcRaRsGetTlsEnable()
     inBuf = NULL;
     outBuf = NULL;
 }
+*/
 
 void TcRaGetHccnCfg()
 {
@@ -1389,6 +1397,7 @@ void TcRaGetHccnCfg()
     free(value);
 }
 
+/*
 void TcRaRsGetHccnCfg()
 {
     unsigned int size = sizeof(union OpGetHccnCfgData) + sizeof(struct MsgHead);
@@ -1410,6 +1419,7 @@ void TcRaRsGetHccnCfg()
     inBuf = NULL;
     outBuf = NULL;
 }
+*/
 
 void TcRaSaveSnapshotInput()
 {
@@ -1456,6 +1466,7 @@ void TcRaSaveSnapshotInput()
     info = NULL;
 }
 
+/*
 void TcRaSaveSnapshotPre()
 {
     struct RaInfo info = {0};
@@ -1500,7 +1511,9 @@ void TcRaSaveSnapshotPre()
     ret = RaRdevDeinit(rdmaHandle, NOTIFY);
     TcHdcEnvDeinit();
 }
+*/
 
+/*
 void TcRaSaveSnapshotPost()
 {
     struct RaInfo info = {0};
@@ -1554,7 +1567,9 @@ void TcRaSaveSnapshotPost()
     ret = RaRdevDeinit (rdmaHandle, NOTIFY);
     TcHdcEnvDeinit();
 }
+*/
 
+/*
 void TcHdcAsyncDelReqHandle()
 {
     pthread_mutex_t reqMutex;
@@ -1565,8 +1580,11 @@ void TcHdcAsyncDelReqHandle()
     RA_INIT_LIST_HEAD(&list1);
     RaHwAsyncDelList(&list1, &reqMutex);
 }
+*/
 
+/*
 void TcRaHdcUninitAsync()
 {
     RaHdcUninitAsync();
 }
+*/

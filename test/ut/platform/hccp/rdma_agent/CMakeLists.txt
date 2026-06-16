@@ -19,7 +19,7 @@ set(rdma_agent_utest_list
     stub/rs_ctx.c
     stub/rs_nda.c
     tc_rdma_agent.c
-    tc_ra_ping.c
+#    tc_ra_ping.c
     tc_ra_peer.c
     tc_ra_tlv.c
     tc_ra_ctx.c

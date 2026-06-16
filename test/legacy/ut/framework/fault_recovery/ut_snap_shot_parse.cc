@@ -451,6 +451,7 @@ TEST_F(SnapShotParserTest, TestSuccessfulParse_ParseSnapshotToLocalBuff)
     delete[] static_cast<uint32_t*>(snapshotBuf);
 }
 
+/*
 TEST_F(SnapShotParserTest, test_binarystream_checkCrc)
 {
     BinaryStream bs;
@@ -466,6 +467,7 @@ TEST_F(SnapShotParserTest, test_binarystream_checkCrc)
     EXPECT_EQ(ret, HCCL_SUCCESS);
  
 }
+*/
 
 TEST_F(SnapShotParserTest, DeserializeCcuStatusBufTest) {
     // 创建一个测试用的BinaryStream

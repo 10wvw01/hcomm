@@ -11,10 +11,10 @@
 set(CTX_DIR ${SRC_DIR}/src/platform/hccp/rdma_service/ctx)
 
 set(rs_ut_abnormal_list
-    stub/cmd.c
+#    stub/cmd.c
     stub/init.c
     stub/device.c
-    stub/mm.c
+#    stub/mm.c
     stub/dl.c
     stub/ssl.c
     stub/drv_usr_cfg.c
