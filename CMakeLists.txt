@@ -214,6 +214,7 @@ elseif(BUILD_OPEN_PROJECT)
         pkg_inc/hccl/workflow.h
         pkg_inc/hccl/hccl_inner.h
         pkg_inc/hccl/hccl_ctrl_plane.h
+        pkg_inc/hccl/hccl_ain.h
     )
     install(FILES
         ${HCCL_PKG_HEAD}
