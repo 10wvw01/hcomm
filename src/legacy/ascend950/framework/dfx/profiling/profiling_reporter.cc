@@ -52,7 +52,7 @@ void ProfilingReporter::ReportOp(uint64_t beginTime, bool cachedReq, bool opbase
     } else {
         CommunicatorImpl *commImp = static_cast<CommunicatorImpl *>(opInfo->comm_);
         if (commImp == nullptr) {
-            HCCL_WARNING("[ProfilingReporter::ReportOp] commImp is nullptr!");
+            HCCL_WARNING("[ProfilingReporter::ReportOp] commImp is nullptr, skip ReportOp!");
             return;
         }
         isAiCpu = commImp->GetOpAiCpuTSFeatureFlag();
