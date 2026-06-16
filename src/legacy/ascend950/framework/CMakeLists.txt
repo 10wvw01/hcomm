@@ -19,3 +19,14 @@ add_subdirectory(device_mode)
 add_subdirectory(entrance)
 add_subdirectory(aiv)
 add_subdirectory(topo)
+if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+endif()
+
+if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+endif()

@@ -8,6 +8,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     target_sources(hccl_v2 PRIVATE
         ccu_jetty_mgr.cpp
         ccu_transport_group_manager.cpp
@@ -15,5 +18,10 @@ if(TARGET hccl_v2)
         ccu_respack_mgr.cpp
         ccu_registered_ctx_mgr.cpp
         ccu_ctx_creator_registry.cpp
+    )
+endif()
+if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()

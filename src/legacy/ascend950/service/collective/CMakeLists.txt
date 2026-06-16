@@ -6,6 +6,9 @@ add_subdirectory(primitive)
 add_subdirectory(alg)
 
 if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     target_sources(hccl_v2
             PRIVATE
             coll_operator.cc
@@ -14,8 +17,16 @@ if(TARGET hccl_v2)
 endif()
 
 if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     target_sources(ccl_kernel PRIVATE
             coll_operator.cc
             coll_operator_check.cc
+    )
+endif()
+if(TARGET hcomm)
+    target_include_directories(hcomm PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()

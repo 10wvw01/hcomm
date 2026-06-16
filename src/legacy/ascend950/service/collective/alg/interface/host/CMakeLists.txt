@@ -8,8 +8,16 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     target_sources(hccl_v2 PRIVATE
             coll_alg_component_builder.cc
             coll_alg_component.cc
+    )
+endif()
+if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()

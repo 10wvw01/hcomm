@@ -10,9 +10,17 @@
 add_subdirectory(ccu_channel_v1)
 
 if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     target_sources(hccl_v2 PRIVATE
         ccu_channel_mgr.cpp
         ccu_jetty_ctx_mgr.cpp
         ccu_wqebb_mgr.cpp
+    )
+endif()
+if(TARGET hcomm)
+    target_include_directories(hcomm PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()

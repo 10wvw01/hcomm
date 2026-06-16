@@ -8,6 +8,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     target_sources(hccl_v2 PRIVATE
         profiling_handler_lite.cc
         profiling_reporter_lite.cc
@@ -15,9 +18,18 @@ if(TARGET hccl_v2)
 endif()
 
 if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     target_sources(ccl_kernel PRIVATE
         profiling_handler_lite.cc
         profiling_reporter_lite.cc
         profiling_command_handle_lite.cc
+    )
+endif()
+
+if(TARGET hcomm)
+    target_include_directories(hcomm PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()

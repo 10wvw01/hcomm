@@ -10,9 +10,35 @@
 file(GLOB_RECURSE CCU_REP_SOURCES "*.cpp")
 
 if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/context
+        ${CMAKE_CURRENT_SOURCE_DIR}/interface
+        ${CMAKE_CURRENT_SOURCE_DIR}/reps
+        ${CMAKE_CURRENT_SOURCE_DIR}/reps/arithmetic
+        ${CMAKE_CURRENT_SOURCE_DIR}/reps/common
+        ${CMAKE_CURRENT_SOURCE_DIR}/reps/control
+        ${CMAKE_CURRENT_SOURCE_DIR}/reps/data
+        ${CMAKE_CURRENT_SOURCE_DIR}/reps/loop
+        ${CMAKE_CURRENT_SOURCE_DIR}/reps/sync
+        ${CMAKE_CURRENT_SOURCE_DIR}/reps/translator
+    )
     target_sources(hccl_v2
         PRIVATE
-    
+
         ${CCU_REP_SOURCES}
+    )
+endif()
+
+if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/interface
+    )
+endif()
+
+if(TARGET hcomm)
+    target_include_directories(hcomm PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/reps
+        ${CMAKE_CURRENT_SOURCE_DIR}/reps/common
     )
 endif()

@@ -107,9 +107,6 @@ target_include_directories(hcomm PRIVATE
     ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/network
     ${HCOMM_DIR}/src/base_comm/resources/hccp/external_depends/ubengine
 
-    # src/legacy 头文件 (legacy/ascend950)
-    ${LEGACY_ASCEND950_INCLUDE_LIST}
-
     # 三方件头文件
     ${URMA_INCLUDE_DIR}
 )

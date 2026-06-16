@@ -11,6 +11,10 @@ add_subdirectory(daemon)
 add_subdirectory(one_sided_component)
 
 if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    )
     target_sources(hccl_v2 PRIVATE
         communicator_impl_lite_manager.cc
         communicator_impl_lite.cc
@@ -28,6 +32,10 @@ if(TARGET hccl_v2)
 endif()
 
 if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    )
     target_sources(ccl_kernel PRIVATE
         communicator_impl_lite_manager.cc
         communicator_impl_lite.cc
@@ -40,5 +48,19 @@ if(TARGET ccl_kernel)
         aicpu_mc2_handler.cc
         hccl_mc2_ex.cc
         aicpu_utils.cc
+    )
+endif()
+
+if(TARGET hcomm)
+    target_include_directories(hcomm PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    )
+endif()
+
+if(TARGET hccd)
+    target_include_directories(hccd PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/inc
     )
 endif()

@@ -12,10 +12,30 @@ add_subdirectory(exception)
 add_subdirectory(error_manager)
 
 if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     target_sources(hccl_v2 PRIVATE
             log.cc
             sal.cc
             checkcrc.cc
             stream_utils.cc
+    )
+endif()
+if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+endif()
+
+if(TARGET hcomm)
+    target_include_directories(hcomm PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+endif()
+
+if(TARGET hccd)
+    target_include_directories(hccd PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()

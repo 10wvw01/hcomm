@@ -15,6 +15,28 @@ if(PRODUCT_SIDE STREQUAL "host")
     include(ccl_dpu.cmake)
 endif()
 
+# include/ 头文件目录
+if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+endif()
+if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+endif()
+if(TARGET hcomm)
+    target_include_directories(hcomm PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+endif()
+if(TARGET hccd)
+    target_include_directories(hccd PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+endif()
+
 # 添加子目录
 add_subdirectory(common)
 add_subdirectory(framework)

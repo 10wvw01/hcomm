@@ -11,6 +11,9 @@ add_subdirectory(aiv_ins)
 add_subdirectory(aiv_mc2)
 
 if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     target_sources(hccl_v2 PRIVATE
             aiv_ins_preprocessor.cpp
     )

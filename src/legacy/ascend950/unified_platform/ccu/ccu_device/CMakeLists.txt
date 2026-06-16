@@ -10,10 +10,24 @@
 add_subdirectory(ccu_component)
 
 if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     target_sources(hccl_v2 PRIVATE
         ccu_res_specs.cpp
         ccu_res_batch_allocator.cpp
         ccu_device_manager.cpp
         ccu_driver_handle.cc
+    )
+endif()
+if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+endif()
+
+if(TARGET hcomm)
+    target_include_directories(hcomm PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()

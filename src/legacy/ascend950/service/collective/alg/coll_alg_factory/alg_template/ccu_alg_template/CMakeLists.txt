@@ -1,4 +1,7 @@
 if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
     target_sources(hccl_v2 PRIVATE
         ccu_alg_template_base.cc
         ccu_temp_all_gather_mesh_1D.cc
@@ -48,5 +51,11 @@ if(TARGET hccl_v2)
         ccu_temp_all_to_all_v_mesh_2Die.cc
         ccu_temp_reduce_scatter_mesh_1D_2die.cc
         ccu_temp_reduce_mesh_1D_two_shot_mem2mem.cc
+    )
+endif()
+
+if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()

@@ -53,10 +53,6 @@ target_include_directories(ccl_kernel PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/common/stream
     ${HCOMM_DIR}/src/legacy/ascend910/common/debug/profiling/inc
 
-    # src/legacy 头文件 (ascend950)
-    ${HCOMM_DIR}/src/legacy/ascend950/unified_platform/resource/socket
-    ${HCOMM_DIR}/src/legacy/ascend950/framework/env_config
-
     # src/framework 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/framework
     ${HCOMM_DIR}/src/legacy/ascend910/framework/inc
@@ -113,9 +109,6 @@ target_include_directories(ccl_kernel PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/algorithm/impl/task
     ${HCOMM_DIR}/src/legacy/ascend910/algorithm/impl/legacy
     ${HCOMM_DIR}/src/legacy/ascend910/algorithm/impl/coll_executor
-
-    # src/legacy 头文件
-    ${LEGACY_ASCEND950_INCLUDE_LIST}
 )
 
 if(BUILD_OPEN_PROJECT)

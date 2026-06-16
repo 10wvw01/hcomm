@@ -158,9 +158,6 @@ target_include_directories(hccd PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/algorithm/base/alg_template
 
     ${HCOMM_DIR}/externel_depends/tsch/
-
-    # src/legacy 头文件
-    ${LEGACY_ASCEND950_INCLUDE_LIST}
 )
 
 if(BUILD_OPEN_PROJECT)

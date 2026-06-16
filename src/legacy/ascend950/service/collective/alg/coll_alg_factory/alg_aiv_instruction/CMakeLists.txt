@@ -2152,3 +2152,28 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/hccl_a2a_superkernel_mesh_1d_uint64.o 
     COMPONENT hcomm
     DESTINATION ${INSTALL_LIBRARY_DIR}
 )
+if(TARGET hccl_v2)
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/aiv_interface
+    )
+endif()
+
+if(TARGET ccl_kernel)
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/aiv_interface
+    )
+endif()
+
+if(TARGET hcomm)
+    target_include_directories(hcomm PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/aiv_interface
+    )
+endif()
+
+if(TARGET hccd)
+    target_include_directories(hccd PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/aiv_interface
+    )
+endif()

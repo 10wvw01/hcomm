@@ -65,8 +65,6 @@ target_link_libraries(hccl_v2 PRIVATE
 )
 
 target_include_directories(hccl_v2 PRIVATE
-    # src/legacy 头文件
-    ${LEGACY_ASCEND950_INCLUDE_LIST}
     # 内部头文件
     ${HCOMM_DIR}/include
     ${HCOMM_DIR}/include/hccl/
