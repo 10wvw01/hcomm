@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 #include "hcomm_res_defs.h"
-#include "endpoint_pair_mgr.h"
+#include "endpoint_pair/endpoint_pair_mgr.h"
 
 using RankId = uint32_t;
 using RankIdPair = std::pair<RankId, RankId>;
