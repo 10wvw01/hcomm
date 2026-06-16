@@ -42,13 +42,13 @@ CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle);
 
 ## 约束说明
 
-- 必须在[HcommCcuInsCreate](HcommCcuInsCreate.md)之后调用，且必须先于[HcommCcuKernelRegister](HcommCcuKernelRegister.md)。
+- CcuInsHandle 必须在Hccl通信域中先获取，且必须先于[HcommCcuKernelRegister](HcommCcuKernelRegister.md)。
 - 本接口只能在主机侧调用，不能在Kernel函数体内调用。
 
 ## 调用示例
 
 ```c
-// insHandle 由 HcommCcuInsCreate 返回
+// insHandle 由 Hccl通信域中获取
 CcuInsHandle insHandle = 0;
 // ... 此处省略 HcommCcuInsCreate 调用 ...
 
