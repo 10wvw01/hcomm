@@ -312,13 +312,7 @@ bool HostUbConnection::GetTpInfo()
         case HcclResult::HCCL_E_AGAIN:
             return false;
         case HcclResult::HCCL_SUCCESS:
-            if (!tpMgrReleaseQosCaptured_) {
-                tpMgrReleaseQos_ = p.qos;
-                tpMgrReleaseQosCaptured_ = true;
-            }
-            if (tpInfo.hasMappedJettyPriority) {
-                qos_ = static_cast<u8>(tpInfo.mappedJettyPriority & 0xFU);
-            }
+            OnGetTpInfoSuccess(p, tpInfo, tpMgrReleaseQos_, tpMgrReleaseQosCaptured_, qos_);
             GenerateLocalPsn();
             return true;
         case HcclResult::HCCL_E_NOT_FOUND:
@@ -362,16 +356,8 @@ void HostUbConnection::SetImportInfo()
 
 void HostUbConnection::ReleaseTp()
 {
-    int32_t devLogicId = HrtGetDevice();
-    if (tpInfo.tpHandle != 0) {
-        RaUbGetTpInfoParam relParam(locAddr, rmtAddr, tpProtocol);
-        if (tpMgrReleaseQosCaptured_) {
-            relParam.qos = tpMgrReleaseQos_;
-        }
-        (void)TpManager::GetInstance(devLogicId).ReleaseTpInfo(relParam, tpInfo);
-        tpInfo.tpHandle = 0;
-        tpMgrReleaseQosCaptured_ = false;
-    }
+    ReleaseUbConnectionTp(HrtGetDevice(), locAddr, rmtAddr, tpProtocol, tpInfo, tpMgrReleaseQos_,
+        tpMgrReleaseQosCaptured_);
 }
 
 void HostUbConnection::ReleaseResource()

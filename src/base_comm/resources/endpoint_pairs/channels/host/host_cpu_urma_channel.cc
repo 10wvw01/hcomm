@@ -20,7 +20,6 @@
 #include "topo_common_types.h"
 #include "virtual_topo.h"
 #include "aicpu_res_package_helper.h"
-#include "tp_manager.h"
 
 namespace hcomm {
 constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒
@@ -120,40 +119,28 @@ HcclResult HostCpuUrmaChannel::BuildSocket()
 
 HcclResult HostCpuUrmaChannel::BuildConnection()
 {
-    Hccl::OpMode        opMode = Hccl::OpMode::OPBASE;
-    Hccl::LinkProtocol  protocol;
-    CHK_RET(CommProtocolToLinkProtocol(localEp_.protocol, protocol));
+    UbConnBuildContext ctx;
+    CHK_RET(PrepareUbConnBuildContext(localEp_, remoteEp_, channelDesc_.qos, ctx));
 
-    Hccl::IpAddress     locAddr;
-    Hccl::IpAddress     rmtAddr;
-    CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locAddr));
-    CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtAddr));
-
-    s32 deviceLogicId;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    Hccl::TpManager::GetInstance(deviceLogicId).Init();
-
-    const u8 qosPre = static_cast<u8>(
-        (channelDesc_.qos > 7U) ? Hccl::kRaUbGetTpInfoParamDefaultQos : (channelDesc_.qos & 7U));
-
+    Hccl::OpMode opMode = Hccl::OpMode::OPBASE;
     std::unique_ptr<Hccl::HostUbConnection> ubConn = nullptr;
-    switch (protocol) {
+    switch (ctx.protocol) {
         case Hccl::LinkProtocol::UB_TP:
             EXCEPTION_CATCH(
-                ubConn = std::make_unique<Hccl::HostUbTpConnection>(rdmaHandle_, locAddr, rmtAddr, opMode,
-                    Hccl::HrtUbJfcMode::NORMAL, qosPre),
+                ubConn = std::make_unique<Hccl::HostUbTpConnection>(rdmaHandle_, ctx.locAddr, ctx.rmtAddr, opMode,
+                    Hccl::HrtUbJfcMode::NORMAL, ctx.qosPre),
                 return HCCL_E_PTR
             );
             break;
         case Hccl::LinkProtocol::UB_CTP:
             EXCEPTION_CATCH(
-                ubConn = std::make_unique<Hccl::HostUbCtpConnection>(rdmaHandle_, locAddr, rmtAddr, opMode,
-                    Hccl::HrtUbJfcMode::NORMAL, qosPre),
+                ubConn = std::make_unique<Hccl::HostUbCtpConnection>(rdmaHandle_, ctx.locAddr, ctx.rmtAddr, opMode,
+                    Hccl::HrtUbJfcMode::NORMAL, ctx.qosPre),
                 return HCCL_E_PTR
             );
             break;
         default:
-            HCCL_ERROR("%s No LinkProtocol protocol[%s] to match", __func__, protocol.Describe().c_str());
+            HCCL_ERROR("%s No LinkProtocol protocol[%s] to match", __func__, ctx.protocol.Describe().c_str());
             break;
     }
     CHK_SMART_PTR_NULL(ubConn);

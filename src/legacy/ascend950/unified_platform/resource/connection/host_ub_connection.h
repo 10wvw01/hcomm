@@ -131,7 +131,7 @@ private:
     TpInfo              tpInfo{};
 
     u8 qos_{static_cast<u8>(UB_QOS_DEFAULT)};
-    u8 tpMgrReleaseQos_{0};
+    uint32_t tpMgrReleaseQos_{0};
     bool tpMgrReleaseQosCaptured_{false};
 
     u32 piVal{0};

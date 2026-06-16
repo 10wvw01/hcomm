@@ -483,13 +483,7 @@ bool DevUbConnection::GetTpInfo()
 
     switch (ret) {
         case HcclResult::HCCL_SUCCESS:
-            if (!tpMgrReleaseQosCaptured_) {
-                tpMgrReleaseQos_ = p.qos;
-                tpMgrReleaseQosCaptured_ = true;
-            }
-            if (tpInfo.hasMappedJettyPriority) {
-                qos_ = static_cast<u8>(tpInfo.mappedJettyPriority & 0xFU);
-            }
+            OnGetTpInfoSuccess(p, tpInfo, tpMgrReleaseQos_, tpMgrReleaseQosCaptured_, qos_);
             GenerateLocalPsn();
             return true;
         case HcclResult::HCCL_E_AGAIN:
@@ -535,15 +529,8 @@ void DevUbConnection::SetImportInfo()
 
 void DevUbConnection::ReleaseTp()
 {
-    if (tpInfo.tpHandle != 0) {
-        RaUbGetTpInfoParam relParam(locAddr, rmtAddr, tpProtocol);
-        if (tpMgrReleaseQosCaptured_) {
-            relParam.qos = tpMgrReleaseQos_;
-        }
-        (void)TpManager::GetInstance(devLogicId).ReleaseTpInfo(relParam, tpInfo);
-        tpInfo.tpHandle = 0;
-        tpMgrReleaseQosCaptured_ = false;
-    }
+    ReleaseUbConnectionTp(devLogicId, locAddr, rmtAddr, tpProtocol, tpInfo, tpMgrReleaseQos_,
+        tpMgrReleaseQosCaptured_);
 }
 
 void DevUbConnection::ReleaseResource()
