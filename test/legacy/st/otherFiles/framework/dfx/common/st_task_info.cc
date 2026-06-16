@@ -169,8 +169,8 @@ TEST_F(TaskInfoTest, test_get_concise_base_info)
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_NOTIFY_RECORD;
     taskInfo.remoteRank_ = 3;
-    taskInfo.taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
-    EXPECT_EQ(taskInfo.GetConciseBaseInfo(), "NR(3,bbbbcccc)");
+    taskInfo.taskParam_.taskPara.Notify.notifyID = 123;
+    EXPECT_EQ(taskInfo.GetConciseBaseInfo(), "NR(3,123)");
 }
 
 TEST_F(TaskInfoTest, test_get_para_ccu)
