@@ -442,7 +442,7 @@ int ssl_adp_write(SSL *s, const void *buf, int num)
 
 int ssl_adp_set_fd(SSL *s, int fd)
 {
-    return;
+    return 0;
 }
 
 void ssl_adp_ctx_free(SSL_CTX *a)

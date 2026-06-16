@@ -103,7 +103,7 @@ static void read_config(void)
 /* Match a single modalias value */
 static bool match_modalias(const struct verbs_match_ent *ent, const char *value)
 {
-
+    return false;
 }
 
 /* Search a null terminated table of verbs_match_ent's and return the one
