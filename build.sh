@@ -216,7 +216,7 @@ function make_ut_gov() {
              -o coverage.info
         # 排除路径
         lcov -r coverage.info \
- 	            */src/base_comm/resources/hccp/external_depends/* \
+ 	            */src/base_comm/resource/hccp/external_depends/* \
              ${LCOV_PARALLEL} \
  	         --ignore-errors ${LCOV_IGNORE_ERRORS} \
  	         -o coverage.info

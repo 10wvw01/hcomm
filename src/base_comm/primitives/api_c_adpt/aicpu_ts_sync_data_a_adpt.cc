@@ -11,6 +11,7 @@
 
 #include <chrono>
 #include <thread>
+#include <atomic>
 
 #include "log.h"
 #include "ascend_hal.h"
@@ -65,7 +66,7 @@ int32_t HcommSendRequest(MsgHandle handle, const char *msgTag, const void *src, 
     CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memcpy_s] Writing msgTag ERROR[%d].", __func__, ret), HCCL_E_INTERNAL);
     HCCL_INFO("[%s] Writing %zu bytes msgTag to shared mem SUCCESS.", __func__, MSG_TAG_SIZE_BYTE);
 
-    asm volatile("dmb sy" ::: "memory"); // 确保之前的内存写入对其他线程可见
+    std::atomic_thread_fence(std::memory_order_seq_cst); // 确保之前的内存写入对其他线程可见
     
     HCCL_INFO("[%s] Setting flag = 1 on shared mem START.", __func__);
     ret = memcpy_s(dstFlagPtr, sizeof(flagWriteValue), &flagWriteValue, sizeof(flagWriteValue));
