@@ -1040,6 +1040,9 @@ void CcuContext::LoopGroup(const std::vector<CcuRep::LoopCall> &loops, const std
 {
     auto                          lgc = CcuRep::LoopGroupCall(this);
     std::vector<CcuRep::Executor> executors;
+    if (loops.size() > moRes.executor.size()) {
+        THROW<CcuApiException>("executor size[%zu] < loops size[%zu]", moRes.executor.size(), loops.size());
+    }
     for (size_t i = 0; i < loops.size(); i++) {
         executors.push_back(moRes.executor[i]);
     }
