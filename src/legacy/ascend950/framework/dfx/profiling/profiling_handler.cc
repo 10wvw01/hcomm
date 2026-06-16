@@ -153,7 +153,7 @@ void ProfilingHandler::ReportHcclTaskDetails(const TaskInfo &taskInfo, bool cach
         return;
     }
     if (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->comm_ == nullptr) {
-        HCCL_WARNING("[%s] dfxOpInfo_ or comm_ is nullptr!", __func__);
+        HCCL_WARNING("[%s] dfxOpInfo_ or comm_ is nullptr, skip ReportHcclTaskDetails!", __func__);
         return;
     }
     if (cachedReq) {
@@ -214,7 +214,7 @@ void ProfilingHandler::CallAdditionInfo(HCCLReportData &hcclReportData, void *da
 void ProfilingHandler::GetProfCommonInfo(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const
 {
     if (taskInfo.dfxOpInfo_ == nullptr) {
-        HCCL_WARNING("[ProfilingHandler][%s]taskInfo.dfxOpInfo_ is nullptr", __func__);
+        HCCL_WARNING("[ProfilingHandler][%s]taskInfo.dfxOpInfo_ is nullptr, skip GetProfCommonInfo.", __func__);
         return;
     }
     hcclReportData.ts = taskInfo.taskParam_.endTime;
@@ -225,7 +225,7 @@ void ProfilingHandler::GetProfCommonInfo(const TaskInfo &taskInfo, HCCLReportDat
     const auto &opTag = taskInfo.dfxOpInfo_->op_.opTag;
     uint64_t groupName = GetProfHashId(opTag.c_str(), opTag.length());
     if (taskInfo.dfxOpInfo_->comm_ == nullptr) {
-        HCCL_WARNING("[ProfilingHandler][%s]taskInfo.dfxOpInfo_->comm_ is nullptr", __func__);
+        HCCL_WARNING("[ProfilingHandler][%s]taskInfo.dfxOpInfo_->comm_ is nullptr, skip GetProfCommonInfo.", __func__);
         return;
     }
     if (taskInfo.dfxOpInfo_->isIndop_ == true) {
@@ -234,7 +234,7 @@ void ProfilingHandler::GetProfCommonInfo(const TaskInfo &taskInfo, HCCLReportDat
     } else {
         CommunicatorImpl *commImp = static_cast<CommunicatorImpl *>(taskInfo.dfxOpInfo_->comm_);
         if (commImp == nullptr) {
-            HCCL_WARNING("[ProfilingHandler][%s]commImp is nullptr", __func__);
+            HCCL_WARNING("[ProfilingHandler][%s]commImp is nullptr, skip GetProfCommonInfo.", __func__);
             return;
         }
         hcclReportData.profInfo.groupName = groupName;
@@ -283,7 +283,7 @@ void ProfilingHandler::GetProfTaskSpecificInfo(const TaskInfo &taskInfo, HCCLRep
 void ProfilingHandler::GetDpuProfInfo(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const
 {
     if (taskInfo.dfxOpInfo_ == nullptr) {
-        HCCL_WARNING("[ProfilingHandler::GetDpuProfInfo] taskInfo.dfxOpInfo_ is nullptr!");
+        HCCL_WARNING("[ProfilingHandler::GetDpuProfInfo] taskInfo.dfxOpInfo_ is nullptr, skip GetDpuProfInfo!");
         return;
     }
     const auto &taskType = taskInfo.taskParam_.taskType;
@@ -391,11 +391,11 @@ void ProfilingHandler::ReportCcuInfo(const TaskInfo &taskInfo) const
 {
     HCCL_INFO("[ProfilingHandler]ReportCcuInfo start.");
     if (taskInfo.taskParam_.ccuDetailInfo == nullptr) {
-        HCCL_ERROR("[ProfilingHandler]ReportCcuInfo ccuDetailInfo is nullptr.");
+        HCCL_ERROR("[ProfilingHandler]ReportCcuInfo ccuDetailInfo is nullptr, skip ReportCcuInfo.");
         return;
     }
     if (taskInfo.dfxOpInfo_ == nullptr) {
-        HCCL_WARNING("[ProfilingHandler]ReportCcuInfo dfxOpInfo_ is nullptr.");
+        HCCL_WARNING("[ProfilingHandler]ReportCcuInfo dfxOpInfo_ is nullptr, skip ReportCcuInfo.");
         return;
     }
     auto ccuDetailInfo = taskInfo.taskParam_.ccuDetailInfo;
