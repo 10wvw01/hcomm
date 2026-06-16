@@ -28,6 +28,11 @@ void LoopGroupCall::Run(const std::vector<LoopCall> &loopVec, const std::vector<
     }
     auto loopGroup = std::make_shared<CcuRepLoopGroup>(var1, var2);
 
+    if (loopVec.size() > loopCfg.size() || loopVec.size() > executors.size()) {
+        THROW<CcuApiException>("Size mismatch: loopVec[%zu], loopCfg[%zu], executors[%zu]",
+                               loopVec.size(), loopCfg.size(), executors.size());
+    }
+
     std::vector<std::shared_ptr<CcuRepLoop>> loops;
     for (uint32_t index = 0; index < loopVec.size(); index++) {
         Variable repVar;
