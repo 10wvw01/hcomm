@@ -59,20 +59,9 @@ HcclResult EndpointMgr::RegisterMemory(EndpointHandle epHandle, const std::vecto
         HcclResult ret = static_cast<HcclResult>(HcommMemReg(epHandle, memTag[index].c_str(), &commMem, &memHandle));
         if(ret != HCCL_SUCCESS && ret != HCCL_E_AGAIN) {
             HCCL_ERROR("[%s]call trace: hcclRet -> %d", __FUNCTION__, ret);
-            for (auto handle : memHandleVec) {
-                (void)HcommMemUnreg(epHandle, handle);
-            }
-            memHandleVec.clear();
             return ret;
         }
-        if (UNLIKELY(memHandle == nullptr)) {
-            HCCL_ERROR("errNo[0x%016llx] ptr [%s] is NULL, return HcclResult::HCCL_E_PTR", HCCL_ERROR_CODE(HcclResult::HCCL_E_PTR), "memHandle");
-            for (auto handle : memHandleVec) {
-                (void)HcommMemUnreg(epHandle, handle);
-            }
-            memHandleVec.clear();
-            return HcclResult::HCCL_E_PTR;
-        }
+        CHK_PTR_NULL(memHandle);
         memHandleVec.push_back(memHandle);
         index++;
         if(ret == HCCL_E_AGAIN) {
