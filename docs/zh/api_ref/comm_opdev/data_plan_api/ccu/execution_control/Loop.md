@@ -53,7 +53,7 @@ public:
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| loopCfg | 输入 | Loop配置，类型为`ccu::Variable`，迭代次数等参数在运行期由Variable值决定。 |
+| loopCfg | 输入 | Loop配置，类型为`ccu::Variable`，迭代次数等参数在运行期由Variable值决定。该参数包含64bit，其中[12:0]表示该Loop的循环次数，[44:13]表示Loop各次循环中数据传输类指令使用到的地址偏移量，数据地址=Address寄存器的值+[44:13]*循环次数，[52:45]表示该Loop使用的EngineID，用户需填0，运行时框架来填该值。 |
 | func | 输入 | 同构造方式1。 |
 
 ### CcuLoopConfig

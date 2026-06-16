@@ -18,6 +18,7 @@
 
 ## 函数原型
 
+//ccu_launch.h
 ```c
 CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle);
 ```
@@ -26,7 +27,7 @@ CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle);
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| insHandle | 输入 | CCU实例句柄，须是通过[HcommCcuInsCreate](HcommCcuInsCreate.md)获取的有效句柄。有效句柄从1开始；传入0或未注册的句柄将返回`CCU_E_PTR`。 |
+| insHandle | 输入 | CCU实例句柄，从Hccl通信域中获取。有效句柄从1开始；传入0或未注册的句柄将返回`CCU_E_PTR`。 |
 
 ## 返回值
 
@@ -52,9 +53,9 @@ CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle);
 ## 调用示例
 
 ```c
-// insHandle 由 HcommCcuInsCreate 返回，且已完成 RegisterStart 与 Register
+// insHandle 从通信域中获取，且已完成 RegisterStart 与 Register
 CcuInsHandle insHandle = 0;
-// ... 此处省略 HcommCcuInsCreate、HcommCcuKernelRegisterStart、HcommCcuKernelRegister 调用 ...
+// ... 此处省略HcommCcuKernelRegisterStart、HcommCcuKernelRegister 调用 ...
 
 // 结束注册，翻译为设备指令并下发
 CcuResult ret = HcommCcuKernelRegisterEnd(insHandle);
