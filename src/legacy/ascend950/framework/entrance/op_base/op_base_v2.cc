@@ -282,7 +282,7 @@ static HcclResult ParseJsonAndCreateComm(nlohmann::json& data, uint32_t rank, Hc
 }
 
 // 测试通信域是否成功构建，调用HcclRankGraphGet*系列接口验证
-static void TestCommRankGraph(HcclComm comm)
+static void __attribute__((unused)) TestCommRankGraph(HcclComm comm)
 {
     HCCL_INFO("[TestCommRankGraph] Begin testing comm rank graph.");
 
