@@ -37,6 +37,19 @@ typedef void *EndpointHandle;
  */
 typedef void *HcommMemHandle;
 
+typedef struct {
+    uint32_t sdid;
+    int32_t pid;
+} HcommMemGrantInfo;
+
+typedef struct {
+    union {
+        uint8_t raws[24];
+        struct {
+        };
+    };
+} HcommEndpointListenConfig;
+
 typedef void *HcommSocket;
 
 #ifndef CHANNEL_HANDLE_DEFINED
