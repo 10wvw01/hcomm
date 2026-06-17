@@ -116,6 +116,21 @@ HcommResult CheckUbAttr(HcommChannelDesc &channelDesc)
     return HCCL_SUCCESS;
 }
 
+HcommResult CheckUbMemAttr(HcommChannelDesc &channelDesc)
+{
+    if (channelDesc.remoteEndpoint.protocol != COMM_PROTOCOL_UB_MEM) {
+        return HCCL_SUCCESS;
+    }
+
+    if (channelDesc.ubMemAttr.pathMode == 0xFF) {
+        HCCL_INFO("[%s] use default ubMemAttr.pathMode, set to 0.", __func__);
+        channelDesc.ubMemAttr.pathMode = 0;
+        return HCCL_SUCCESS;
+    }
+
+    return HCCL_SUCCESS;
+}
+
 HcommResult CheckRoceAttr(HcommChannelDesc &channelDesc)
 {
     if (channelDesc.remoteEndpoint.protocol != COMM_PROTOCOL_ROCE) {
@@ -198,6 +213,11 @@ HcommResult NormalizeHcommChannelDescs(HcommChannelDesc *channelDescs, uint32_t 
         ret = CheckUbAttr(channelDescFinal);
         if (ret != HCOMM_SUCCESS) {
             HCCL_ERROR("[%s] CheckUbAttr failed, ret[%d].", __func__, ret);
+            return ret;
+        }
+        ret = CheckUbMemAttr(channelDescFinal);
+        if (ret != HCOMM_SUCCESS) {
+            HCCL_ERROR("[%s] CheckUbMemAttr failed, ret[%d].", __func__, ret);
             return ret;
         }
         ret = CheckRoceAttr(channelDescFinal);
