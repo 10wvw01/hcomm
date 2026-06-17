@@ -19,7 +19,7 @@ target_include_directories(test_hccp_service.bin PRIVATE
     ${RDMA_CORE_INCLUDE_DIR}
     ${ASCEND_CANN_PACKAGE_PATH}/include/driver/
     ${ASCEND_CANN_PACKAGE_PATH}/include/
-    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/aicpu/tsd
+    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/aicpu
     ${TEST_DIR}/st/hccp/stub
 )
 

@@ -121,7 +121,8 @@ function run_ctest() {
 
 function build_hccp_test() {
     ENABLE_ST="on"
-    cmake_config -DENABLE_ST=${ENABLE_ST} -DPRODUCT_SIDE=device -DHCCP_TEST_DIR=${BUILD_DIR}/hccp_test
+    ENABLE_TEST="on"
+    cmake_config -DENABLE_TEST=${ENABLE_TEST} -DENABLE_ST=${ENABLE_ST} -DPRODUCT_SIDE=device -DHCCP_TEST_DIR=${BUILD_DIR}/hccp_test
     cmake --build . --target hccp_test.bin test_hccp_service.bin ascend_hal_host_stub ascend_hal_device_stub urma mock ibverbs ccu-user-drv ascend_rdma_lite hrn3-rdmav34 hns-rdmav17 -j
     cmake --install . --component hccp_test
     LD_LIBRARY_PATH=${BUILD_DIR}/hccp_test/host:${BUILD_DIR}/hccp_test/common:${LD_LIBRARY_PATH} ./hccp_test/host/hccp_test.bin
@@ -300,6 +301,7 @@ function usage() {
   echo "                   Set sign version to <VERSION>"
   echo "    -u, --ut       Run all unit tests (UT)"
   echo "    -s, --st       Run all system tests (ST)"
+  echo "    --hccp_test    Build and run HCCP ST test (hccp_test.bin)"
   echo "    --noexec       Run build and skip executing tests"
   echo ""
 }
@@ -349,6 +351,12 @@ while [[ $# -gt 0 ]]; do
         ENABLE_TEST="on"
         ENABLE_ST="on"
         ST_TASKS+=("all")
+        shift
+        ;;
+    --hccp_test)
+        ENABLE_TEST="on"
+        ENABLE_ST="on"
+        RUN_HCCP_TEST="on"
         shift
         ;;
     --open_hccl_test)
@@ -523,9 +531,12 @@ if [ "${ENABLE_UT}" == "on" ]; then
     # 编译并执行 UT
     build_ut
     make_ut_gov
+elif [ "${RUN_HCCP_TEST}" == "on" ]; then
+    # 编译并执行 HCCP ST 测试 (hccp_test.bin)
+    build_hccp_test
 elif [ "${ENABLE_ST}" == "on" ]; then
     # 编译并执行 ST
-    build_st 
+    build_st
 elif [ "${BUILD_CB_TEST}" == "true" ]; then
     # 前冒烟测试
     log "Info: Building cb_test_verify"

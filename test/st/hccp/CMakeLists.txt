@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 set(HCCL_CODE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
-set(HCCP_DIR ${HCCL_CODE_ROOT}/src/platform/hccp)
+set(HCCP_DIR ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp)
 set(TEST_DIR ${HCCL_CODE_ROOT}/test)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
@@ -25,8 +25,17 @@ list(FILTER RDMA_SERVICE_SRC_LIST EXCLUDE REGEX "^${HCCP_DIR}/rdma_service/ctx/p
 list(FILTER RDMA_SERVICE_SRC_LIST EXCLUDE REGEX "^${HCCP_DIR}/rdma_service/ctx/product/stub/.*")
 
 include(${HCCL_CODE_ROOT}/cmake/hcomm_utils.cmake)
-include(${HCCL_CODE_ROOT}/cmake/third_party/openssl.cmake)
+add_cann_third_party(openssl)
+add_cann_third_party(rdma-core)
 include(${HCCL_CODE_ROOT}/cmake/third_party/ubengine.cmake)
+link_libraries($<BUILD_INTERFACE:rdma_core_headers>)
+include_directories(
+    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/base/
+    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/
+    ${ASCEND_CANN_PACKAGE_PATH}/include/
+    ${ASCEND_CANN_PACKAGE_PATH}/include/driver/
+    ${ASCEND_CANN_PACKAGE_PATH}/include/toolchain/
+)
 add_subdirectory(mock)
 add_subdirectory(stub)
 add_subdirectory(rdma_service)

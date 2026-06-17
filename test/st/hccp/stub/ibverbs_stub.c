@@ -486,9 +486,9 @@ static struct ibv_qp *create_qp(struct ibv_pd *pd,
     entry->cur_qp_state = IBV_QPS_RESET;
 
     // 4. 保存初始化属性
-    if (init_attr) {
-        memcpy(&entry->init_attr, init_attr, sizeof(*init_attr));
-        entry->cap = init_attr->cap;
+    if (attr) {
+        memcpy(&entry->init_attr, attr, sizeof(*attr));
+        entry->cap = attr->cap;
     }
 
     entry->port_num = 1;
