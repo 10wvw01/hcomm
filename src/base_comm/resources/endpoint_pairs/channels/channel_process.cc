@@ -24,6 +24,8 @@
 #include "aicpu_ts_p2p_channel.h"
 #include "aiv_urma_channel.h"
 #include "mem_device_pub.h"
+#include "enum_utils.h"
+
 
 namespace hcomm {
 
@@ -579,7 +581,7 @@ HcclResult ChannelProcess::SaveChannels(ChannelHandle* targetChannels, ChannelHa
     } else if (engine == COMM_ENGINE_AIV) {
         CHK_RET(SaveAivChannels(targetChannels, userChannels, channelDescs, channelNum));
     } else {
-        HCCL_INFO("[%s] engine[%d] no need to KernelLaunch.", __func__, engine);
+        HCCL_INFO("[%s] engine[%s] no need to KernelLaunch.", __func__, GetEnumToString(COMMENGINE_STATUS_STR_MAP, engine).c_str());
         for (uint32_t i = 0; i < channelNum; i++) {
             userChannels[i] = targetChannels[i];
         }
