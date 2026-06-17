@@ -225,4 +225,22 @@ void RdmaConnLiteV2::DoSlice(const RmaBufSliceLite &loc, const RmtRmaBufSliceLit
     }
 }
 
+HcclResult RdmaConnLiteV2::PollCq(int32_t numEntries, int32_t timeOut, std::vector<int32_t> &errList, u64 &dbAddr, u64 &dbValue)
+{
+    HcclResult ret = HCCL_SUCCESS;
+
+    // Poll numEntries个Cqe, 只返回异常的status
+    ret = rdmaOps_->PollCq(numEntries, timeOut, errList);
+
+    rdmaOps_->BuildCqDoorbell(dbAddr, dbValue);
+
+    // 返回前构造cq DB
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[RdmaConnLiteV2::%s] PollCq error, error code: %u", __func__, ret);
+        return ret;
+    }
+    return HCCL_SUCCESS;
+}
+
+
 } // namespace Hccl
