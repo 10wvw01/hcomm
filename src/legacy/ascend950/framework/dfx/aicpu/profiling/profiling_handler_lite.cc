@@ -110,7 +110,10 @@ void ProfilingHandlerLite::ReportHcclTaskDetails(const std::vector<TaskInfo> &ta
 void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo &it, MsprofAicpuHcclTaskInfo &taskDetailsInfos) const 
 {
     HCCL_INFO("ProfilingHandlerLite::GetTaskDetailInfos %s", it.taskParam_.Describe().c_str());
-    taskDetailsInfos.localRank = 0xffffffff;
+    constexpr u32 INVALID_LOCAL_RANK = UINT32_MAX;
+    constexpr u32 INVALID_REMOTE_RANK = UINT32_MAX;
+    taskDetailsInfos.localRank = INVALID_LOCAL_RANK;
+    taskDetailsInfos.remoteRank = INVALID_REMOTE_RANK;
     if (it.dfxOpInfo_ != nullptr) {
         taskDetailsInfos.localRank = it.dfxOpInfo_->op_.myRank;
         std::string nameInfo = GetProfTaskOpNameV2(it.taskParam_.taskType);
