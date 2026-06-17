@@ -505,7 +505,7 @@ STATIC int RsMrPrepareRoceSign(unsigned int phyId, struct RsRdevCb *devCb, struc
     roceSign->devid = chipId;
     roceSign->vfid = 0;
     ret = strcpy_s(roceSign->sign, PROCESS_RS_SIGN_LENGTH, devCb->rsCb->pRsSign.sign);
-    CHK_PRT_RETURN(ret, hccp_err("Invalid pid sign, ret(%d)", ret), -ESAFEFUNC);
+    CHK_PRT_RETURN(ret != 0, hccp_err("Invalid pid sign, ret(%d)", ret), -ESAFEFUNC);
     return 0;
 }
 
