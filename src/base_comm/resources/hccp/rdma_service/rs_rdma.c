@@ -488,7 +488,7 @@ STATIC int RsMrInfoSync(struct RsMrCb *mrCb)
 
 STATIC int RsMrPrepareRoceSign(unsigned int phyId, struct RsRdevCb *devCb, struct roce_process_sign *roceSign)
 {
-    int tmpPhyId = phyId;
+    unsigned int tmpPhyId = phyId;
     unsigned int chipId;
     int ret;
 
