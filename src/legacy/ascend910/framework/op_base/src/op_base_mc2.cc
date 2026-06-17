@@ -21,6 +21,7 @@
 #include "param_check_pub.h"
 #include "hccl_tiling_msg.h"
 #include "op_base_v2.h"
+#include "comm_engine_utils.h"
 
 using namespace std;
 using namespace hccl;
@@ -77,8 +78,8 @@ HcclResult HcclMc2ComResourceByTiling(HcclComm comm, void *mc2Tiling, rtStream_t
             opParam.BatchWriteDataDes.queueNum = LOCAL_STREAM_MAX_NUM;
             HCCL_INFO("Requiring %u queues for batch-write.", opParam.BatchWriteDataDes.queueNum);
         }
-        HCCL_INFO("Comm resource will be created for group %s. isAicpuCommEngine[%d] commEngine[%u]", 
-            commIdentifier.c_str(), isAicpuCommEngine, tiling->commEngine);
+        HCCL_INFO("Comm resource will be created for group %s. isAicpuCommEngine[%d] commEngine[%s]", 
+            commIdentifier.c_str(), isAicpuCommEngine, GetEnumToString(COMMENGINE_STATUS_STR_MAP, static_cast<CommEngine>(tiling->commEngine)).c_str());
         CHK_RET(hcclComm->AllocComResourceByTiling(tiling->algConfig, reinterpret_cast<void *>(&opParam)));
         // commEngine为0代表使能AICPU引擎
         if (!isAicpuCommEngine && tiling->commEngine == ENABLE_AICPU_COMM_ENGINE) {
@@ -111,7 +112,7 @@ HcclResult HcclMc2ComOpResCtx(HcclComm comm, uint8_t opType, HcclDataType srcDat
         opParam.BatchWriteDataDes.queueNum = LOCAL_STREAM_MAX_NUM;
         HCCL_INFO("Requiring %u queues for batch-write.", opParam.BatchWriteDataDes.queueNum);
     }
-    HCCL_INFO("Comm resource will be created for group[%s] commEngine[%u]", commIdentifier.c_str(), commEngine);
+    HCCL_INFO("Comm resource will be created for group[%s] commEngine[%s]", commIdentifier.c_str(), GetEnumToString(COMMENGINE_STATUS_STR_MAP, static_cast<CommEngine>(commEngine)).c_str());
     CHK_RET(hcclComm->AllocComResourceByTiling(algConfig, reinterpret_cast<void *>(&opParam)));
 
     if (commEngine == COMM_ENGINE_AICPU) {
