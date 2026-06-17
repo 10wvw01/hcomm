@@ -63,13 +63,28 @@ private:
     template <typename Func>
     static HcclResult WithChannelByHandleLocked(ChannelHandle inHandle, Func &&func);
 
+    static HcclResult SerializeChannelResources(const ChannelHandle *hostChannelHandles,
+        const HcommChannelDesc *hcommDesc, uint32_t listNum,
+        std::vector<std::vector<char>> &hostPackBuffers,
+        std::vector<u32> &channelSizeVec,
+        uint32_t &totalListNum);
+    static HcclResult PrepareChannelMemory(const std::vector<std::vector<char>> &hostPackBuffers,
+        const std::vector<u32> &channelSizeVec, uint32_t listNum, uint32_t totalListNum,
+        hccl::HostMem &hostPackBuf, hccl::DeviceMem &devicePackBuf,
+        hccl::DeviceMem &channelSizeAddr, hccl::DeviceMem &deviceChannelList);
+    static HcclResult ExecuteChannelKernelWithProfiling(ChannelHandle *channelHandles,
+        const ChannelHandle *hostChannelHandles, const std::string &commTag, uint32_t listNum,
+        uint32_t totalListNum, aclrtBinHandle binHandle, const std::string &kernelName,
+        bool needProfiling, const hccl::DeviceMem &devicePackBuf,
+        const hccl::DeviceMem &channelSizeAddr, const hccl::DeviceMem &deviceChannelList);
+
     static HcclResult CombineHostMemory(const std::vector<std::vector<char>> &hostPackBuffers, 
         hccl::HostMem &hostPackBuf);
-    static HcclResult FillChannelD2HMap(ChannelHandle *deviceChannelHandles, ChannelHandle *hostChannelHandles, 
+    static HcclResult FillChannelD2HMap(ChannelHandle *deviceChannelHandles, const ChannelHandle *hostChannelHandles, 
         uint32_t listNum);
-    static HcclResult LaunchChannelKernelCommon(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
-        HcommChannelDesc* hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle,
-        const std::string &kernelName, bool needProfiling);
+    static HcclResult LaunchChannelKernelCommon(ChannelHandle *channelHandles, const ChannelHandle *hostChannelHandles,
+    const HcommChannelDesc *hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle,
+    const std::string &kernelName, bool needProfiling);
     static HcclResult ChannelKernelLaunchForBase(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
         HcommChannelDesc* hcommDesc, uint32_t listNum, aclrtBinHandle binHandle);
     static HcclResult LaunchChannelKernel(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
