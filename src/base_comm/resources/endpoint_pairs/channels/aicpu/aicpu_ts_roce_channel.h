@@ -46,6 +46,7 @@ public:
     HcclResult Write(void *dst, const void *src, uint64_t len) override;
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
+    HcclResult GetStatus();
 
 private:
     /** Owns res / local+remote RoceMemDetails arrays as separate device allocations for AICPU kernel blob. */
@@ -54,6 +55,14 @@ private:
         hccl::DeviceMem localAlloc{};
         hccl::DeviceMem remoteAlloc{};
     };
+
+    enum class RoceStatus {
+        INIT,               // 初始状态
+        SOCKET_CONNECTING,  // Socket正在连接
+        SOCKET_OK,          // Socket建立连接
+        READY,              // Dispatcher + Transport初始化完成
+        FAILED              // 建链失败
+    }
 
     HcclResult ParseInputParam();
     HcclResult BuildDataSocket();
@@ -100,6 +109,7 @@ private:
     std::unique_ptr<hccl::Transport> transport_{};
 
     bool inited_{false};
+    RoceStatus roceStatus_{RoceStatus::INIT};
 };
 
 } // namespace hcomm
