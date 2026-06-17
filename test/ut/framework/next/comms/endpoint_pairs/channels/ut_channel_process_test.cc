@@ -231,7 +231,7 @@ TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsCh
     ChannelHandle hostHandles[1] = {reinterpret_cast<ChannelHandle>(&fakeChannel)};
 
     MOCKER_CPP(&hcomm::ChannelProcess::LaunchChannelKernelCommon,
-        HcclResult(ChannelHandle*, ChannelHandle*, HcommChannelDesc*, uint32_t, const std::string&, aclrtBinHandle, const std::string&, bool))
+        HcclResult(ChannelHandle*, const ChannelHandle*, const HcommChannelDesc*, uint32_t, const std::string&, aclrtBinHandle, const std::string&, bool))
         .stubs()
         .with(any(), any(), any(), any(), any(), any(), any(), any())
         .will(returnValue(HCCL_SUCCESS));
