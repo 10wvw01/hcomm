@@ -545,9 +545,6 @@ HcclResult DispatcherPub::MemcpyAsyncWithoutCheckKind(void *dst, uint64_t destMa
 
 HcclResult DispatcherPub::DevMemMalloc(void *stream, void *&devMem1, void *&devMem2)
 {
-    (void)devMem1;
-    (void)devMem2;
-    (void)stream;
 #ifndef HCCD
     int32_t streamId;
     u32 blockSize;
@@ -566,6 +563,10 @@ HcclResult DispatcherPub::DevMemMalloc(void *stream, void *&devMem1, void *&devM
         devMem1 = devMemMap_[streamId];
         devMem2 = static_cast<char *>(devMem1) + blockSize;
     }
+#else
+    (void)devMem1;
+    (void)devMem2;
+    (void)stream;
 #endif
     return HCCL_SUCCESS;
 }
@@ -573,16 +574,6 @@ HcclResult DispatcherPub::DevMemMalloc(void *stream, void *&devMem1, void *&devM
 HcclResult DispatcherPub::JudgeIsTail(const void *src1, const void *src2, const void *dst, u64 count,
     const HcclDataType dataType, u64 &headCount, u64 &tailCount, void *&tailSrc1, void *&tailSrc2, void *&tailDst)
 {
-    (void)count;
-    (void)dataType;
-    (void)dst;
-    (void)headCount;
-    (void)src1;
-    (void)src2;
-    (void)tailCount;
-    (void)tailDst;
-    (void)tailSrc1;
-    (void)tailSrc2;
 #ifndef HCCD
     CHK_PRT_RET(dataType >= HCCL_DATA_TYPE_RESERVED, HCCL_ERROR("dataType is failed."), HCCL_E_PARA);
     u32 blockSize = 0;
@@ -597,6 +588,17 @@ HcclResult DispatcherPub::JudgeIsTail(const void *src1, const void *src2, const 
         tailSrc2 = static_cast<char *>(const_cast<void *>(src2)) + (headCount * SIZE_TABLE[dataType]);
         tailDst = static_cast<char *>(const_cast<void *>(dst)) + (headCount * SIZE_TABLE[dataType]);
     }
+#else
+    (void)count;
+    (void)dataType;
+    (void)dst;
+    (void)headCount;
+    (void)src1;
+    (void)src2;
+    (void)tailCount;
+    (void)tailDst;
+    (void)tailSrc1;
+    (void)tailSrc2;
 #endif
     return HCCL_SUCCESS;
 }
@@ -604,13 +606,6 @@ HcclResult DispatcherPub::JudgeIsTail(const void *src1, const void *src2, const 
 HcclResult DispatcherPub::DealTbeReduce(const void *src1, const void *src2, u64 count,
     const HcclDataType datatype, HcclReduceOp redOp, Stream& stream, const void *dst)
 {
-    (void)count;
-    (void)datatype;
-    (void)dst;
-    (void)redOp;
-    (void)src1;
-    (void)src2;
-    (void)stream;
 #ifndef HCCD
     HcclResult ret = HCCL_SUCCESS;
     void *tailSrc1 = nullptr;
@@ -663,6 +658,14 @@ HcclResult DispatcherPub::DealTbeReduce(const void *src1, const void *src2, u64 
         CHK_RET(hrtMemAsyncCopy(tailDst, tailCount * SIZE_TABLE[datatype], devMem2, tailCount * SIZE_TABLE[datatype],
             HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_DEVICE, stream.ptr()));
     }
+#else
+    (void)count;
+    (void)datatype;
+    (void)dst;
+    (void)redOp;
+    (void)src1;
+    (void)src2;
+    (void)stream;
 #endif
     return HCCL_SUCCESS;
 }
@@ -699,7 +702,6 @@ HcclResult DispatcherPub::TbeReduceAsync(const void *src1, const void *src2, u64
 
 HcclResult DispatcherPub::SetGlobalWorkSpace(std::vector<void *> &globalWorkSpaceAddr)
 {
-    (void)globalWorkSpaceAddr;
 #ifndef HCCD
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
@@ -715,6 +717,7 @@ HcclResult DispatcherPub::SetGlobalWorkSpace(std::vector<void *> &globalWorkSpac
         overflowAddr_ = globalWorkSpaceAddr[static_cast<u32>(GlobalWorkSpaceType::OVERFLOW_DETECT_MODE)];
     }
 #else
+    (void)globalWorkSpaceAddr;
     HCCL_ERROR("[DispatcherPub][SetGlobalWorkSpace] does not support this interface.");
     return HCCL_E_PARA;
 #endif

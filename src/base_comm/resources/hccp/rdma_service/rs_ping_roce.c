@@ -52,8 +52,6 @@ STATIC bool RsPongRoceCheckFd(struct RsPingCtxCb *pingCb, int fd)
 
 STATIC int RsPingCbGetDevRdevIndex(struct RsPingCtxCb *pingCb, int index)
 {
-    (void)index;
-    (void)pingCb;
 #ifdef CUSTOM_INTERFACE
     struct roce_dev_data rdevData = {};
     int ret;
@@ -70,6 +68,9 @@ STATIC int RsPingCbGetDevRdevIndex(struct RsPingCtxCb *pingCb, int index)
         pingCb->devIndex = rdevData.rdev_index; // rdev_index is same to port_id
         RS_PTHREAD_MUTEX_ULOCK(&pingCb->pingMutex);
     }
+#else
+    (void)pingCb;
+    (void)index;
 #endif
     return 0;
 }
