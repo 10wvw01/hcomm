@@ -1840,16 +1840,16 @@ void HrtRaCustomChannel(const HRaInfo &raInfo, void *customIn, void *customOut)
 void HrtRaUbPostNops(JettyHandle jettyHandle, JettyHandle remoteJettyHandle, const u32 numNop)
 {
     HCCL_INFO("HrtRaUbPostNops: jettyHandle[0x%llx], remoteJettyHandle[0x%llx], numNop[%u]", jettyHandle, remoteJettyHandle, numNop);
-    struct SendWrData sendWrList[numNop] = {};
+    std::vector<SendWrData> sendWrList(numNop);
     for (auto &sendWr : sendWrList) {
         sendWr.ub.opcode = HRT_UB_SEND_WR_OP_CODE_MAP.at(HrtUbSendWrOpCode::NOP);
         HCCL_INFO("SendWR opcode = %u", static_cast<u32>(sendWr.ub.opcode));
     }
     sendWrList[numNop - 1].ub.flags.bs.completeEnable = 1;
 
-    SendWrResp sendWrRespList[numNop] = {};
-    u32          compNum                = 0;
-    s32 ret = RaBatchSendWr(reinterpret_cast<void *>(jettyHandle), sendWrList, sendWrRespList, numNop, &compNum);
+    std::vector<SendWrResp> sendWrRespList(numNop);
+    u32                     compNum         = 0;
+    s32 ret = RaBatchSendWr(reinterpret_cast<void *>(jettyHandle), sendWrList.data(), sendWrRespList.data(), numNop, &compNum);
     if (ret != 0) {
         string msg = StringFormat("UbJettySendWr failed, jettyHandle=0x%llx,", jettyHandle);
         MACRO_THROW(NetworkApiException, msg);
@@ -1900,8 +1900,8 @@ std::vector<HrtDevEidInfo> HrtRaGetDevEidInfoList(const HRaInfo &raInfo)
         MACRO_THROW(NetworkApiException, msg);
     }
 
-    struct HccpDevEidInfo infoList[num] = {};
-    ret = RaGetDevEidInfoList(info, infoList, &num);
+    std::vector<HccpDevEidInfo> infoList(num);
+    ret = RaGetDevEidInfoList(info, infoList.data(), &num);
     if (ret != 0) {
         string msg = StringFormat("call RaGetDevEidInfoList failed, error code =%d.", ret);
         MACRO_THROW(NetworkApiException, msg);
@@ -2796,7 +2796,7 @@ HcclResult HrtRaGetEidByIp(RdmaHandle handle, const vector<IpAddress>& ipV4AddrL
     HCCL_INFO("[HrtRaGetEidByIp] begain, ipV4AddrList size=%u", ipV4AddrList.size());
     size_t ipV4AddrListSize = ipV4AddrList.size();
     unsigned int num = ipV4AddrListSize;
-    IpInfo ipInfoList[num] = {};
+    std::vector<IpInfo> ipInfoList(num);
     for (size_t i = 0; i < num; i++) {
         auto ipAddress = ipV4AddrList.at(i);
         HCCL_INFO("[HrtRaGetEidByIp] ipV4AddrList[%d][%s]", i, ipAddress.Describe().c_str());
@@ -2804,8 +2804,8 @@ HcclResult HrtRaGetEidByIp(RdmaHandle handle, const vector<IpAddress>& ipV4AddrL
         ipInfoList[i].ip                 = IpAddressToHccpIpAddr(ipAddress);
     }
 
-    union HccpEid eidList[num] = {};
-    s32 ret = RaGetEidByIp(handle, ipInfoList, eidList, &num);
+    std::vector<HccpEid> eidList(num);
+    s32 ret = RaGetEidByIp(handle, ipInfoList.data(), eidList.data(), &num);
     if (ret != 0) {
         HCCL_WARNING("call RaGetEidByIp failed, error code =%d.", ret);
         return HCCL_E_INTERNAL;

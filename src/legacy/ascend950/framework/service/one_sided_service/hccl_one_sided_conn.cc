@@ -251,11 +251,11 @@ HcclResult HcclOneSidedConn::BatchBufferSlice(const HcclOneSideOpDesc *oneSideDe
                                               vector<HcclAicpuLocBufLite> &hostBatchPutGetLocalBufferSliceBufs,
                                               vector<HcclAicpuLocBufLite> &hostBatchPutGetRemoteBufferSliceBufs)
 {
-    RmaBufferSlice    localRmaBufferSlice[descNum]  = {};
-    RmtRmaBufferSlice remoteRmaBufferSlice[descNum] = {};
+    std::vector<RmaBufferSlice>    localRmaBufferSlice(descNum);
+    std::vector<RmtRmaBufferSlice> remoteRmaBufferSlice(descNum);
 
     if (transportMemPtr_ != nullptr) {
-        CHK_RET(transportMemPtr_->BatchBufferSlice(oneSideDescs, descNum, localRmaBufferSlice, remoteRmaBufferSlice));
+        CHK_RET(transportMemPtr_->BatchBufferSlice(oneSideDescs, descNum, localRmaBufferSlice.data(), remoteRmaBufferSlice.data()));
     } else {
         THROW<InternalException>("transportMemPtr is nullptr");
     }

@@ -313,7 +313,7 @@ void P2PTransportLiteImpl::BuildP2PReadReduce(const StreamLite &stream, const Rm
         stream.GetRtsq()->SdmaReduce(src, dst, blockSize, 0, reduceIn);
 
         HCCL_INFO("P2PTransportLiteImpl::%s, srcA:0x%llx dstA:0x%llx,size=0x%llx, reduceIn=%s, taskId=%u",
-            __func__, src, dst, blockSize, reduceIn.Describe(), taskId);
+            __func__, src, dst, blockSize, reduceIn.Describe().c_str(), taskId);
 
         if (callback_ || newCallback_) {
             TaskParam taskParam{};
