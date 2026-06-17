@@ -59,7 +59,6 @@ public:
     HcclResult GetP2pTaskSchedule(std::vector<HcclP2pTask> &sortedSendQue, std::vector<HcclP2pTask> &sortedRecvQue);
 
 private:
-    void PrintP2pTask(const HcclP2pTask &task);
     HcclResult GetCurLocalRank(uint32_t &localRank);
     HcclResult CalculateGroupSize();
     uint32_t GenerateP2pSchedule(const std::vector<uint32_t> &groupToServer,
