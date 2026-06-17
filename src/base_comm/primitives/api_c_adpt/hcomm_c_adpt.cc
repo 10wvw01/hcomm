@@ -662,10 +662,8 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
 
     CHK_RET(ChannelProcess::CreateChannelsLoop(endpointHandle, engine, channelDescFinals.data(), channelNum,
         targetChannels));
-    CHK_RET(ChannelProcess::ConnectChannels(targetChannels, channelNum, engine));
-    CHK_RET(EnsureKernelBinLoaded(engine));
-    // INNOTODO: 这里为什么使用的是Normalize前的channelDescs
-    CHK_RET(ChannelProcess::SaveChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine, g_BinHandle));
+    CHK_RET(ChannelIndirectHandle::AllocSlots(channelNum, channels));
+    CHK_RET(ChannelProcess::RegisterChannelGroup(engine, channels, hostChannelHandles.data(), channelNum));
 
     return HCCL_SUCCESS;
 }

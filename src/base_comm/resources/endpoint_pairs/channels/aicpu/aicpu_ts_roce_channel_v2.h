@@ -75,6 +75,10 @@ public:
     HcclResult Write(void *dst, const void *src, uint64_t len) override { return HCCL_SUCCESS; }
     HcclResult Read(void *dst, const void *src, uint64_t len) override { return HCCL_SUCCESS; }
     HcclResult ChannelFence() override { return HCCL_SUCCESS; }
+    inline HcommChannelDesc GetChannelDesc() const override
+    {
+        return channelDesc_;
+    }
 
 private:
     HcclResult ParseInputParam();
