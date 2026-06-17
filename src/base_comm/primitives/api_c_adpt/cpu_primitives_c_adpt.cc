@@ -29,7 +29,7 @@
 #include "exception_handler.h"
 #include "task_info.h"
 #include "task_param.h"
-#include "nic_plugin_manager.h"
+#include "nic_plugin_dispatcher.h"
 
 using namespace hccl;
 thread_local LaunchContext g_threadLaunchCtx;
@@ -57,14 +57,6 @@ int32_t HcommThreadResAcquireTimeOut(uint32_t timeOut)
 {
     HCCL_ERROR("[%s] timeOut[%u], not support in cpu.", __func__, timeOut);
     return HCCL_E_NOT_SUPPORT;
-}
-
-hcomm::PluginChannelCtx *GetPluginChannelCtx(ChannelHandle channel)
-{
-    if (!IS_PLUGIN_HANDLE(channel)) {
-        return nullptr;
-    }
-    return PLUGIN_CH_CTX(channel);
 }
 
 int32_t HcommLocalCopyOnThread(ThreadHandle thread, void *dst, const void *src, uint64_t len)
@@ -268,13 +260,10 @@ int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->write == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->write(pluginChannel->ctx, thread, dst, src, len);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWrite(channel, thread, dst, src, len, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     AddThreadWithTag(thread);
@@ -299,13 +288,11 @@ int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst
 int32_t HcommBatchTransferOnThread(ThreadHandle thread, ChannelHandle channel,
     const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum)
 {
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->batchTransfer == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->batchTransfer(pluginChannel->ctx, thread, transferDescs, transferDescNum);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelBatchTransfer(channel, thread, transferDescs, transferDescNum,
+        handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     HCCL_ERROR(" [HcommBatchTransferOnThread] not support in cpu");
@@ -321,13 +308,11 @@ int32_t HcommWriteReduceOnThread(ThreadHandle thread, ChannelHandle channel, voi
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->writeReduce == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->writeReduce(pluginChannel->ctx, thread, dst, src, count, dataType, reduceOp);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteReduce(channel, thread, dst, src, count, dataType,
+        reduceOp, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     CHK_PRT_RET((IsSupportReduce(dataType, reduceOp) == false), HCCL_ERROR("[HcommWriteReduceOnThread]Not support reduce, "
@@ -359,14 +344,11 @@ HcclResult CommWriteReduceWithNotify(ThreadHandle thread, ChannelHandle channel,
 {
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->writeReduceWithNotify == nullptr) {
-            return static_cast<HcclResult>(hcomm::UnsupportedPluginOp(__func__));
-        }
-        return static_cast<HcclResult>(pluginChannel->ops->writeReduceWithNotify(pluginChannel->ctx, thread, dst, src,
-            count, dataType, reduceOp, remoteNotifyIdx));
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteReduceWithNotify(channel, thread, dst, src, count,
+        dataType, reduceOp, remoteNotifyIdx, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     CHK_PRT_RET((IsSupportReduce(dataType, reduceOp) == false), HCCL_ERROR("[CommWriteReduceWithNotify]Not support reduce, "
@@ -391,13 +373,11 @@ int32_t HcommWriteWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel,
 
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->writeWithNotify == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->writeWithNotify(pluginChannel->ctx, thread, dst, src, len, remoteNotifyIdx);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteWithNotify(channel, thread, dst, src, len,
+        remoteNotifyIdx, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     AddThreadWithTag(thread);
@@ -427,14 +407,11 @@ int32_t HcommWriteReduceWithNotifyOnThread(ThreadHandle thread, ChannelHandle ch
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->writeReduceWithNotify == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->writeReduceWithNotify(pluginChannel->ctx, thread, dst, src, count, dataType,
-            reduceOp, remoteNotifyIdx);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteReduceWithNotify(channel, thread, dst, src, count,
+        dataType, reduceOp, remoteNotifyIdx, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     AddThreadWithTag(thread);
@@ -463,13 +440,10 @@ int32_t HcommReadOnThread(ThreadHandle thread, ChannelHandle channel, void *dst,
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->read == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->read(pluginChannel->ctx, thread, dst, src, len);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelRead(channel, thread, dst, src, len, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     AddThreadWithTag(thread);
@@ -499,13 +473,11 @@ int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->readReduce == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->readReduce(pluginChannel->ctx, thread, dst, src, count, dataType, reduceOp);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelReadReduce(channel, thread, dst, src, count, dataType,
+        reduceOp, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     CHK_PRT_RET((IsSupportReduce(dataType, reduceOp) == false), HCCL_ERROR("[HcommReadReduceOnThread]Not support reduce, "
@@ -540,13 +512,10 @@ int32_t HcommWriteNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *
     (void)thread;
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->writeNbi == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->writeNbi(pluginChannel->ctx, thread, dst, src, len);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteNbi(channel, thread, dst, src, len, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     HcclResult ret = HCCL_SUCCESS;
@@ -568,13 +537,10 @@ int32_t HcommWriteNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *
 
 int32_t HcommWriteNbi(ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->writeNbiNt == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->writeNbiNt(pluginChannel->ctx, dst, src, len);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteNbiNt(channel, dst, src, len, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
     return HcommWriteNbiOnThread(0, channel, dst, src, len);
 }
@@ -588,13 +554,11 @@ int32_t HcommWriteWithNotifyNbiOnThread(ThreadHandle thread, ChannelHandle chann
     (void)thread;
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->writeWithNotifyNbi == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->writeWithNotifyNbi(pluginChannel->ctx, thread, dst, src, len, remoteNotifyIdx);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteWithNotifyNbi(channel, thread, dst, src, len,
+        remoteNotifyIdx, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     HcclResult ret = HCCL_SUCCESS;
@@ -617,13 +581,11 @@ int32_t HcommWriteWithNotifyNbiOnThread(ThreadHandle thread, ChannelHandle chann
 int32_t HcommWriteWithNotifyNbi(ChannelHandle channel, void *dst, const void *src,
     uint64_t len, uint32_t remoteNotifyIdx)
 {
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->writeWithNotifyNbiNt == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->writeWithNotifyNbiNt(pluginChannel->ctx, dst, src, len, remoteNotifyIdx);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteWithNotifyNbiNt(channel, dst, src, len, remoteNotifyIdx,
+        handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
     return HcommWriteWithNotifyNbiOnThread(0, channel, dst, src, len, remoteNotifyIdx);
 }
@@ -636,13 +598,10 @@ int32_t HcommReadNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *d
     (void)thread;
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->readNbi == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->readNbi(pluginChannel->ctx, thread, dst, src, len);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelReadNbi(channel, thread, dst, src, len, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     HcclResult ret = HCCL_SUCCESS;
@@ -664,13 +623,10 @@ int32_t HcommReadNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *d
 
 int32_t HcommReadNbi(ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->readNbiNt == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->readNbiNt(pluginChannel->ctx, dst, src, len);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelReadNbiNt(channel, dst, src, len, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
     return HcommReadNbiOnThread(0, channel, dst, src, len);
 }
@@ -679,13 +635,10 @@ int32_t HcommChannelNotifyRecordOnThread(ThreadHandle thread, ChannelHandle chan
 {
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], remoteNotifyIdx[%u].", __func__, thread, channel, remoteNotifyIdx);
 
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->notifyRecord == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->notifyRecord(pluginChannel->ctx, thread, remoteNotifyIdx);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelNotifyRecord(channel, thread, remoteNotifyIdx, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     HcclResult ret = HCCL_SUCCESS;
@@ -713,13 +666,10 @@ int32_t HcommChannelNotifyRecordOnThread(ThreadHandle thread, ChannelHandle chan
 
 int32_t HcommChannelNotifyRecord(ChannelHandle channel, uint32_t remoteNotifyIdx)
 {
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->notifyRecordNt == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->notifyRecordNt(pluginChannel->ctx, remoteNotifyIdx);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelNotifyRecordNt(channel, remoteNotifyIdx, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     DevType devType;
@@ -734,13 +684,11 @@ int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle channe
 {
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], localNotifyIdx[%u], timeOut[%u].", __func__, thread, channel, localNotifyIdx, timeOut);
 
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->notifyWait == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->notifyWait(pluginChannel->ctx, thread, localNotifyIdx, timeOut);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelNotifyWait(channel, thread, localNotifyIdx, timeOut,
+        handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     HcclResult ret = HCCL_SUCCESS;
@@ -768,13 +716,10 @@ int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle channe
 
 int32_t HcommChannelNotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, uint32_t timeOut)
 {
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->notifyWaitNt == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->notifyWaitNt(pluginChannel->ctx, localNotifyIdx, timeOut);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelNotifyWaitNt(channel, localNotifyIdx, timeOut, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     DevType devType;
@@ -788,13 +733,10 @@ int32_t HcommChannelNotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, u
 HcclResult CommFence(ThreadHandle thread, ChannelHandle channel) // 控制前后的任务保序
 {
     HCCL_DEBUG("[CommFence] thread[0x%llx], channel[0x%llx].", thread, channel);
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->fence == nullptr) {
-            return static_cast<HcclResult>(hcomm::UnsupportedPluginOp(__func__));
-        }
-        return static_cast<HcclResult>(pluginChannel->ops->fence(pluginChannel->ctx, thread));
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelFence(channel, thread, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     Stream *stream = GetStream(thread);
@@ -900,13 +842,10 @@ int32_t HcommChannelFenceOnThread(ThreadHandle thread, ChannelHandle channel)
 
     (void)thread;
 
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->fence == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->fence(pluginChannel->ctx, thread);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelFence(channel, thread, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
 
     HcclResult ret = HCCL_SUCCESS;
@@ -926,13 +865,10 @@ int32_t HcommChannelFenceOnThread(ThreadHandle thread, ChannelHandle channel)
 
 int32_t HcommChannelFence(ChannelHandle channel)
 {
-    hcomm::PluginChannelCtx *pluginChannel = GetPluginChannelCtx(channel);
-    if (pluginChannel != nullptr) {
-        CHK_PTR_NULL(pluginChannel->ops);
-        if (pluginChannel->ops->fenceNt == nullptr) {
-            return hcomm::UnsupportedPluginOp(__func__);
-        }
-        return pluginChannel->ops->fenceNt(pluginChannel->ctx);
+    bool handled = false;
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelFenceNt(channel, handled)));
+    if (handled) {
+        return HCCL_SUCCESS;
     }
     return HcommChannelFenceOnThread(0, channel);
 }

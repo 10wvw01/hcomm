@@ -10,12 +10,15 @@
 
 #include "gtest/gtest.h"
 #include "mockcpp/mokc.h"
+#include <cstdlib>
 #include <mockcpp/mockcpp.hpp>
+#include <string>
 #include "hcomm_c_adpt.h"
 #include "hcomm_res_defs.h"
 #include "channel_process.h"
 #include "endpoint_map.h"
 #include "env_config/env_config.h"
+#include "nic_plugin_dispatcher.h"
 #include "nic_plugin_manager.h"
 #include "orion_adpt_utils.h"
 #include "hccp_peer_manager.h"
@@ -298,14 +301,26 @@ protected:
 
     virtual void SetUp()
     {
+        const char *dfsConfig = std::getenv("HCCL_DFS_CONFIG");
+        hasOldDfsConfig_ = (dfsConfig != nullptr);
+        oldDfsConfig_ = hasOldDfsConfig_ ? dfsConfig : "";
+        setenv("HCCL_DFS_CONFIG", "task_exception:on", 1);
         std::cout << "A Test case in HcommCAdptTest SetUP" << std::endl;
     }
 
     virtual void TearDown()
     {
         GlobalMockObject::verify();
+        if (hasOldDfsConfig_) {
+            setenv("HCCL_DFS_CONFIG", oldDfsConfig_.c_str(), 1);
+        } else {
+            unsetenv("HCCL_DFS_CONFIG");
+        }
         std::cout << "A Test case in HcommCAdptTest TearDown" << std::endl;
     }
+
+    bool hasOldDfsConfig_ = false;
+    std::string oldDfsConfig_;
 };
 
 TEST_F(HcommCAdptTest, ut_HcommChannelGet_When_Normal_Expect_Success)
@@ -553,6 +568,60 @@ TEST_F(HcommCAdptTest, ut_HcommChannelCreate_Plugin_When_EngineNotCpu_Expect_Not
     EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
     EXPECT_EQ(g_fakePluginScenario.createChannelCalls, 0);
     EXPECT_EQ(g_fakePluginScenario.destroyChannelCalls, 0);
+}
+
+TEST_F(HcommCAdptTest, ut_NicPluginDispatcher_When_NonPluginHandle_Expect_NotHandled)
+{
+    bool handled = true;
+    void *endpoint = reinterpret_cast<void *>(0x1);
+    EXPECT_EQ(PluginEndpointGet(reinterpret_cast<EndpointHandle>(0x1234), &endpoint, handled), HCCL_SUCCESS);
+    EXPECT_FALSE(handled);
+    EXPECT_EQ(endpoint, reinterpret_cast<void *>(0x1));
+
+    int32_t status = 7;
+    EXPECT_EQ(PluginChannelGetStatus(0x1234, &status, handled), HCCL_SUCCESS);
+    EXPECT_FALSE(handled);
+    EXPECT_EQ(status, 7);
+}
+
+TEST_F(HcommCAdptTest, ut_NicPluginDispatcherChannelCreate_When_NonPluginEndpoint_Expect_NotHandled)
+{
+    bool handled = true;
+    HcommChannelDesc channelDesc{};
+    (void)HcommChannelDescInit(&channelDesc, 1);
+    ChannelHandle channels[1] = {0x1234};
+
+    EXPECT_EQ(PluginChannelCreate(reinterpret_cast<EndpointHandle>(0x1234), COMM_ENGINE_CPU,
+        &channelDesc, 1, channels, handled), HCCL_SUCCESS);
+    EXPECT_FALSE(handled);
+    EXPECT_EQ(channels[0], 0x1234);
+}
+
+TEST_F(HcommCAdptTest, ut_NicPluginDispatcher_When_OpUnsupported_Expect_NotSupport)
+{
+    static int endpointCtx = 0;
+    PluginEndpointCtx pluginEndpoint = {
+        &g_fakeUnsupportedEndpointOps,
+        &endpointCtx,
+        &g_fakePluginEntry
+    };
+    EndpointHandle endpointHandle = MAKE_PLUGIN_EP_HANDLE(&pluginEndpoint);
+
+    bool handled = false;
+    uint32_t port = 0;
+    EXPECT_EQ(PluginEndpointGetListenPort(endpointHandle, &port, handled), HCCL_E_NOT_SUPPORT);
+    EXPECT_TRUE(handled);
+
+    HcommNicChannelOps unsupportedChannelOps = {};
+    PluginChannelCtx pluginChannel = {
+        &unsupportedChannelOps,
+        &endpointCtx,
+        &g_fakePluginEntry
+    };
+    ChannelHandle channelHandle = MAKE_PLUGIN_CH_HANDLE(&pluginChannel);
+    int32_t status = 0;
+    EXPECT_EQ(PluginChannelGetStatus(channelHandle, &status, handled), HCCL_E_NOT_SUPPORT);
+    EXPECT_TRUE(handled);
 }
 
 TEST_F(HcommCAdptTest, ut_HcommEndpointCreate_Plugin_When_HostProtocolRegistered_Expect_PluginHandle)
