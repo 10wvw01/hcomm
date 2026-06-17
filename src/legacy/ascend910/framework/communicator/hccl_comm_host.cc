@@ -443,14 +443,14 @@ namespace hccl
                        "cpuKernelMode[%u].", retCode, jsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0),
             retCode);
         // scatter_aicpu_kernel.so
-        std::string jsonPath0;
-        CHK_RET(GetKernelFilePath(jsonPath0));
-        jsonPath0 += "libscatter_aicpu_kernel.json";
+        std::string hcclJsonPath0;
+        CHK_RET(GetKernelFilePath(hcclJsonPath0));
+        hcclJsonPath0 += "libscatter_aicpu_kernel.json";
    
-        retCode = LoadBinaryFromFile(jsonPath0.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0, binHcclHandle_);
+        retCode = LoadBinaryFromFile(hcclJsonPath0.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0, binHcclHandle_);
         CHK_PRT_RET(retCode != HCCL_SUCCESS,
             HCCL_ERROR("[InitCollComm]errNo[0x%016llx]load aicpu file fail, path[%s] optionType[%u]"
-                       "cpuKernelMode[%u].", retCode, jsonPath0.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0),
+                       "cpuKernelMode[%u].", retCode, hcclJsonPath0.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0),
             retCode);
         return HCCL_SUCCESS;
     }
