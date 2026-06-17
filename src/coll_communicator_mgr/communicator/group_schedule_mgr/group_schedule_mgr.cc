@@ -18,7 +18,7 @@ thread_local std::vector<HcclComm> hcclGroupCommListV2;
 namespace {
 uint32_t pow2Up(uint32_t n)
 {
-    uint32_t power = 1;
+    uint64_t power = 1;
     while (power < n) {
         power = power << 1U;
     }
@@ -74,6 +74,7 @@ HcclResult GroupScheduleMgr::InitGroupPlanner(HcclComm comm)
     this->userRank_ = collComm->GetMyRankId();
     this->rankSize_ = collComm->GetRankSize();
     this->nTasksP2p_ = 0;
+    this->serverNum_ = serverNum;
     for (uint32_t serverIdx = 0, rankIdx = 0; serverIdx < serverNum; serverIdx++) {
         this->serverToRankSize_[serverIdx] = serverSizeList[serverIdx];
         for (uint32_t localIdx = 0; localIdx < serverSizeList[serverIdx]; localIdx++) {
@@ -206,15 +207,14 @@ HcclResult GroupScheduleMgr::HcclP2pSchedulerGenerate()
 HcclResult GroupScheduleMgr::AppendGroupP2pTask(HcclComm comm, const HcclP2pTask &task, const HcclOpP2pDesc &p2pDesc)
 {
     CHK_PTR_NULL(comm);
+    if (hcclP2pTaskNums == MAX_P2P_TASK_NUM) {
+        HCCL_ERROR("[hcclGroupAddP2pTask] P2pTaskNums is out of %d", MAX_P2P_TASK_NUM);
+        return HCCL_E_INTERNAL;
+    }
     if (this->nTasksP2p_ == -1) {
         CHK_RET(InitGroupPlanner(comm));
         CHK_RET(HcclP2pSchedulerGenerate());
         this->peers_.resize(this->rankSize_);
-    }
-
-    if (hcclP2pTaskNums == MAX_P2P_TASK_NUM) {
-        HCCL_ERROR("[hcclGroupAddP2pTask] P2pTaskNums is out of %d", MAX_P2P_TASK_NUM);
-        return HCCL_E_INTERNAL;
     }
 
     if (p2pDesc.cmdType == HcclCMDType::HCCL_CMD_SEND) {

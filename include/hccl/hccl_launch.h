@@ -60,12 +60,6 @@ typedef struct {
     uint32_t argSize;
 } HcclKernelFuncInfo;
 
-// HcclResult HcclOpDescInit(HcclOpDesc *desc) // 运行时兼容处理
-// {
-//     CommAbiHeader header;
-
-// }
-
 /**
  * @brief Launch AICPU kernel for P2P task
  *

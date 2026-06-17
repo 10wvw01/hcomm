@@ -81,7 +81,7 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     aclrtArgsHandle argsHandle;
     // 1. 获取 function handle
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
-    auto binKernelHandle = hcclComm->GetBinHandle();
+    auto binKernelHandle = hcclComm->GetBinHcclHandle();
     aclError ret = aclrtBinaryGetFunction(binKernelHandle, funcInfo->kernelFuncName, &funcHandle);
     CHK_PRT_RET(ret != ACL_SUCCESS,
         HCCL_ERROR("[aclrtBinaryGetFunction]errNo[0x%016llx] get func handle failed, kernelName:%s",
@@ -96,7 +96,7 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     // 3. 准备参数并 append
     P2pParam params;
     params.sendRecvStream = sendRecvStream;
-    memset(params.opParams, 0, MAX_ARG_SIZE);
+    memset_s(params.opParams, 0, MAX_ARG_SIZE);
     memcpy_s(params.opParams, MAX_ARG_SIZE, funcArgs, argSize);
 
     aclrtParamHandle paraHandle;
@@ -252,6 +252,10 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const 
         hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
         CollComm *collComm = hcclComm->GetCollComm();
         CHK_PTR_NULL(collComm);
+        if (argSize >= MAX_ARG_SIZE) {
+            HCCL_ERROR("[HcclAicpuKernelLaunch] argSize[%u] over MAX_ARG_SIZE > 0", argSize);
+            return HCCL_E_PTR;
+        }
         HCCL_INFO("[HcclAicpuKernelLaunch] group mode, add p2p task hcclGroupDepth[%d]", hcclGroupDepth);
         HcclP2pTask task;
         task.desc = opInfo->p2p;
@@ -320,7 +324,7 @@ HcclResult groupLaunchA5()
         // 下发wait kernel
         CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuSendThread, 0));
         CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuRecvThread, 0));
-        
+
         // Send/Recv交替执行以避免死锁
         size_t sendIdx = 0;
         size_t recvIdx = 0;
