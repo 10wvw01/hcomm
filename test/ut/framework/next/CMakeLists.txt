@@ -81,7 +81,7 @@ set(src_to_test_list
     comms/southbound_adpt/ut_hcomm_adapter_hccp_test.cc
     comms/endpoint_mgr/comm_dfx/ut_endpoint_monitor.cc
     coll_comms/rank/ut_exchange_info_mgr.cc
-    coll_comms/rank/comm_mems/test_hcclCommMemReg_api.cc
+    coll_comms/rank/comm_mem/test_hcclCommMemReg_api.cc
 )
 
 add_executable(hccl_utest_test_next_resource ${src_to_test_list})
