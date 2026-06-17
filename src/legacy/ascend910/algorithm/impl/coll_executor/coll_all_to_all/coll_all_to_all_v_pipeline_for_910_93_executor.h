@@ -21,18 +21,18 @@ public:
 
 private:
     HcclResult CalcStreamNum(u32& streamNum) override;
-    HcclResult CalcTransportMemType(TransportMemType &inputType, TransportMemType &outputType);
+    HcclResult CalcTransportMemType(TransportMemType &inputType, TransportMemType &outputType) const override; 
     HcclResult CalcLevel1CommInfo(TransportMemType inputType, TransportMemType outputType,
-        std::vector<LevelNSubCommTransport>& opTransport) override;
+        std::vector<LevelNSubCommTransport>& opTransport) const override;
     HcclResult CalcLevel2CommInfo(TransportMemType inputType, TransportMemType outputType,
-        std::vector<LevelNSubCommTransport>& opTransport) override;
+        std::vector<LevelNSubCommTransport>& opTransport) const override;
     HcclResult CalcCommInfo(std::vector<LevelNSubCommTransport>& opTransport) override;
     HcclResult KernelRun(const OpParam &param, ExecMem &execMem) override;
-    HcclResult CalLocalSendRecvInfo(const OpParam &param, SendRecvInfo &info);
-    HcclResult CalcA2ASendRecvInfo(const OpParam &param, SendRecvInfo &info);
-    HcclResult CalcA2AvSendRecvInfo(const OpParam &param, SendRecvInfo &info);
-    HcclResult CalcA2AvcSendRecvInfo(const OpParam& param, SendRecvInfo &info);
+    HcclResult CalLocalSendRecvInfo(const OpParam &param, SendRecvInfo &info) const;
+    HcclResult CalcA2ASendRecvInfo(const OpParam &param, SendRecvInfo &info) const;
+    HcclResult CalcA2AvSendRecvInfo(const OpParam &param, SendRecvInfo &info) const;
+    HcclResult CalcA2AvcSendRecvInfo(const OpParam& param, SendRecvInfo &info) const;
 };
 
 } // namespace hccl
-#endif
+#endif

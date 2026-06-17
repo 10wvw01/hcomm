@@ -144,7 +144,7 @@ HcclResult CollReduceScatterPipelineFor91093Executor::BuildPipelineLoopContext(
 HcclResult CollReduceScatterPipelineFor91093Executor::WaitForRemainingL2Signals(
     const OpParam &param, u64 numBlockTotal, Stream &streamL0L1,
     const std::shared_ptr<LocalNotify> &notifyL2toL0L1A,
-    const std::shared_ptr<LocalNotify> &notifyL2toL0L1B)
+    const std::shared_ptr<LocalNotify> &notifyL2toL0L1B) const
 {
     const u64 remainingSignals = (numBlockTotal >= PIPELINE_PINGPONG_NOTIFY_PAIRS) ?
         PIPELINE_PINGPONG_NOTIFY_PAIRS : numBlockTotal;
@@ -222,7 +222,7 @@ HcclResult CollReduceScatterPipelineFor91093Executor::RunL2Phase(
 
 // 由 RunL0L1Phase、RunL2Phase 调用
 void CollReduceScatterPipelineFor91093Executor::SliceExecMem(
-    const OpParam &param, ExecMem &execMem)
+    const OpParam &param, ExecMem &execMem) const
 {
     u32 unitSize = SIZE_TABLE[param.DataDes.dataType];
     u64 curSize = execMem.count * unitSize;
@@ -234,7 +234,7 @@ void CollReduceScatterPipelineFor91093Executor::SliceExecMem(
 // 由 KernelRunLevel0To1、KernelRunLevel2 调用
 // Pipeline 约束 !isAHCAlgo，AHC 分支不可达，直接走 COMM_LEVEL2。
 HcclResult CollReduceScatterPipelineFor91093Executor::GetLevel2CommInfo(
-    SubCommInfo &level2CommInfo)
+    SubCommInfo &level2CommInfo) const
 {
     CHK_RET(CheckCommSize(COMM_LEVEL2, COMM_INDEX_0 + 1));
     level2CommInfo = GetSubCommInfo(COMM_LEVEL2, COMM_INDEX_0);

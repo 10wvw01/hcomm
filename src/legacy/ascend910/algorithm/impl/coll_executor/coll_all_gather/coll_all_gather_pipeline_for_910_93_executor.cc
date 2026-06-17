@@ -97,7 +97,7 @@ HcclResult CollAllGatherPipelineFor91093Executor::CalcLevel2CommInfo(TransportMe
 }
 
 HcclResult CollAllGatherPipelineFor91093Executor::CalcTransportMemType(TransportMemType &inputType,
-    TransportMemType &outputType)
+    TransportMemType &outputType) const
 {
     inputType = TransportMemType::CCL_INPUT;
     outputType = TransportMemType::CCL_OUTPUT;
@@ -200,7 +200,7 @@ HcclResult CollAllGatherPipelineFor91093Executor::RunL2Stage(
 }
 
 HcclResult CollAllGatherPipelineFor91093Executor::RunL1L0Stage(
-    const OpParam &param, ExecMem &lastExecMem, u64 loopIdx, u64 memIdx, u64 bufferSliceNum)
+    const OpParam &param, ExecMem &lastExecMem, u64 loopIdx, u64 memIdx)
 {
     // 第一轮等待L2处理完
     if (loopIdx < 1) {
@@ -253,7 +253,7 @@ HcclResult CollAllGatherPipelineFor91093Executor::RunLoop(OpParam &param)
         execMem.outputPtr = userOutputPtr;
 
         CHK_RET(RunL2Stage(param, execMem, loopIdx, memIdx, bufferSliceNum));
-        CHK_RET(RunL1L0Stage(param, lastExecMem, loopIdx, 1 - memIdx, bufferSliceNum));
+        CHK_RET(RunL1L0Stage(param, lastExecMem, loopIdx, 1 - memIdx));
 
         CHK_RET(LaunchTaskExtend(dispatcher_, param.stream, algResResp_->slaveStreams));
 

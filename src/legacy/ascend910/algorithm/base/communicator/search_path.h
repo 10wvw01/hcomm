@@ -10,6 +10,12 @@
 #ifndef SEARCH_PATH_H
 #define SEARCH_PATH_H
 
+#include <vector>
+#include <map>
+#include <set>
+#include <string>
+#include "log.h"
+
 class SearchPath {
 public:
     std::vector<u32> Search(const std::vector<u32> &nicList, bool isDoubleRingMap = false)
