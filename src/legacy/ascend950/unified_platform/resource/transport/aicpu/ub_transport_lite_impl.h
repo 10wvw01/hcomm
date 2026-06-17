@@ -107,6 +107,13 @@ public:
         return HCCL_SUCCESS;
     }
 
+    std::function<void(u32, u32, const TaskParam&)> GetCallback() {
+        return callback_;
+    }
+    std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> GetNewCallback() {
+        return newCallback_;
+    }
+
     friend class hcomm::AicpuTaskCacheEntry;
 
 private:

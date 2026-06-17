@@ -950,4 +950,119 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId,
     return HCCL_SUCCESS;
 }
 
+HcclResult AicpuTaskCacheEntry::ReportTaskCacheProfiling(size_t arrayIdx)
+{
+    const bool l0State = Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State();
+    const bool l1State = Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State();
+    if (!(l0State || l1State)) {
+        HCCL_INFO("[%s] l0State[%d], l1State[%d], skip aicpu profiling", __func__, l0State, l1State);
+        return HCCL_SUCCESS;
+    }
+
+    const DbSqeLocation &dbSqeLocation = dbSqeLocations_[arrayIdx];
+    CHK_PRT_RET(dbSqeLocation.sqeArrayIdx >= sqeArrays_.size(),
+        HCCL_ERROR("[AicpuTaskCacheEntry][ReportTaskCacheProfiling] dbSqeLocation.sqeArrayIdx[%u] >= sqeArrays_.size[%u]",
+            dbSqeLocation.sqeArrayIdx, sqeArrays_.size()), HCCL_E_INTERNAL);
+    auto it = dbSqeLocInfoMap_.find(dbSqeLocation);
+    CHK_PRT_RET(it == dbSqeLocInfoMap_.end(),
+        HCCL_ERROR("[AicpuTaskCacheEntry][ReportTaskCacheProfiling] dbSqeLocation is invalid"), HCCL_E_INTERNAL);
+    CHK_PRT_RET(it->second.dbSqeProfInfo.isValid == false,
+        HCCL_ERROR("[AicpuTaskCacheEntry][ReportTaskCacheProfiling] dbSqeProfInfo is invalid"), HCCL_E_INTERNAL);
+
+    Hccl::TaskParam taskParam{};
+    taskParam.taskType = it->second.dbSqeProfInfo.taskParamType;
+    taskParam.beginTime = ProfGetCurCpuTimestamp();
+    switch (it->second.dbSqeProfInfo.taskParamType) {
+        case TaskParamType::TASK_UB_INLINE_WRITE: {
+            taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(it->second.dbSqeProfInfo.dstAddr);
+            taskParam.taskPara.DMA.size = it->second.dbSqeProfInfo.size; /* 期望rmtBuffSliceLite的size */
+            taskParam.taskPara.DMA.notifyID = it->second.dbSqeProfInfo.dstAddr;
+            taskParam.taskPara.DMA.notifyValue = 1;
+            taskParam.taskPara.DMA.linkType = Hccl::DfxLinkType::UB;
+            taskParam.taskPara.DMA.dmaOp = it->second.dbSqeProfInfo.dmaOp;
+            taskParam.taskPara.DMA.locEid = it->second.dbSqeProfInfo.locEid;
+            taskParam.taskPara.DMA.rmtEid = it->second.dbSqeProfInfo.rmtEid;
+            break;
+        }
+        case TaskParamType::TASK_NOTIFY_WAIT: {
+            u64 notifyId = it->second.dbSqeProfInfo.notifyId; /* 从哪儿获取 */
+            taskParam.taskPara.Notify.notifyID = notifyId;
+            taskParam.taskPara.Notify.value = 1;
+            break;
+        }
+        case TaskParamType::TASK_UB: {
+            taskParam.taskPara.DMA.src = reinterpret_cast<void *>(it->second.dbSqeProfInfo.srcAddr);
+            taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(it->second.dbSqeProfInfo.dstAddr);
+            taskParam.taskPara.DMA.size = it->second.dbSqeProfInfo.size;
+            taskParam.taskPara.DMA.notifyID = Hccl::INVALID_VALUE_NOTIFYID;
+            taskParam.taskPara.DMA.notifyValue = 0xffffffff;
+            taskParam.taskPara.DMA.linkType = Hccl::DfxLinkType::UB;
+            taskParam.taskPara.DMA.dmaOp = it->second.dbSqeProfInfo.dmaOp;
+            taskParam.taskPara.DMA.locEid = it->second.dbSqeProfInfo.locEid;
+            taskParam.taskPara.DMA.rmtEid = it->second.dbSqeProfInfo.rmtEid;
+            break;
+        }
+        case TaskParamType::TASK_UB_REDUCE_INLINE: {
+            taskParam.taskPara.Reduce.src = reinterpret_cast<void *>(it->second.dbSqeProfInfo.srcAddr);
+            taskParam.taskPara.Reduce.dst = reinterpret_cast<void *>(it->second.dbSqeProfInfo.dstAddr);
+            taskParam.taskPara.Reduce.size = it->second.dbSqeProfInfo.size;
+            taskParam.taskPara.Reduce.notifyID = Hccl::INVALID_VALUE_NOTIFYID;
+            taskParam.taskPara.Reduce.notifyValue = 1;
+            taskParam.taskPara.Reduce.linkType = Hccl::DfxLinkType::UB;
+            taskParam.taskPara.Reduce.reduceOp = it->second.dbSqeProfInfo.reduceOp;
+            taskParam.taskPara.Reduce.dataType = it->second.dbSqeProfInfo.dataType;
+            taskParam.taskPara.Reduce.locEid = it->second.dbSqeProfInfo.locEid;
+            taskParam.taskPara.Reduce.rmtEid = it->second.dbSqeProfInfo.rmtEid;
+            break;
+        }
+        case TaskParamType::TASK_WRITE_WITH_NOTIFY: {
+            taskParam.taskPara.DMA.src = reinterpret_cast<void *>(it->second.dbSqeProfInfo.srcAddr);
+            taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(it->second.dbSqeProfInfo.dstAddr);
+            taskParam.taskPara.DMA.size = it->second.dbSqeProfInfo.size;
+            taskParam.taskPara.DMA.notifyID = it->second.dbSqeProfInfo.notifyId;
+            taskParam.taskPara.DMA.notifyValue = 1;
+            taskParam.taskPara.DMA.linkType = Hccl::DfxLinkType::UB;
+            taskParam.taskPara.DMA.dmaOp = it->second.dbSqeProfInfo.dmaOp; /* DmaOp::HCCL_DMA_WRITE */
+            taskParam.taskPara.DMA.locEid = it->second.dbSqeProfInfo.locEid;
+            taskParam.taskPara.DMA.rmtEid = it->second.dbSqeProfInfo.rmtEid;
+            break;
+        }
+        case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY: {
+            taskParam.taskPara.Reduce.src = reinterpret_cast<void *>(it->second.dbSqeProfInfo.srcAddr);
+            taskParam.taskPara.Reduce.dst = reinterpret_cast<void *>(it->second.dbSqeProfInfo.dstAddr);
+            taskParam.taskPara.Reduce.size = it->second.dbSqeProfInfo.size;
+            taskParam.taskPara.Reduce.notifyID = it->second.dbSqeProfInfo.notifyId;
+            taskParam.taskPara.Reduce.notifyValue = 1;
+            taskParam.taskPara.Reduce.linkType = Hccl::DfxLinkType::UB;
+            taskParam.taskPara.Reduce.reduceOp = it->second.dbSqeProfInfo.reduceOp;
+            taskParam.taskPara.Reduce.dataType = it->second.dbSqeProfInfo.dataType;
+            taskParam.taskPara.Reduce.locEid = it->second.dbSqeProfInfo.locEid;
+            taskParam.taskPara.Reduce.rmtEid = it->second.dbSqeProfInfo.rmtEid;
+            break;
+        }
+        default: {
+            HCCL_ERROR("[AicpuTaskCacheEntry][ReportTaskCacheProfiling] taskType[%u] is unsupported", it->second.dbSqeProfInfo.taskParamType);
+            break;
+        }
+    }
+
+    UbTransportLiteImpl* ubTransportLitePtr = ubTransportLiteImplPtrs_[arrayIdx];
+    CHK_PTR_NULL(ubTransportLitePtr);
+
+    std::function<void(u32, u32, const Hccl::TaskParam&)> callback = ubTransportLitePtr->GetCallback();
+    std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> newCallback = ubTransportLitePtr->GetNewCallback();
+    u32 sqId = aicpuTsThreadPtrs_[arrayIdx]->GetStream()->sqId();
+    u64 taskId = rtsqPtrs_[arrayIdx]->GetTaskId();
+
+    if (callback != nullptr) {
+        callback(sqId, taskId, taskParam);
+    }
+
+    if (newCallback != nullptr) {
+        newCallback(sqId, taskId, taskParam, reinterpret_cast<u64>(this));
+    }
+
+    return HCCL_SUCCESS;
+}
+
 } // namespace hcomm
