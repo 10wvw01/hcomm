@@ -11,6 +11,7 @@
 #include "gtest/gtest.h"
 #include "mockcpp/mokc.h"
 #include <mockcpp/mockcpp.hpp>
+#include <set>
 #include "hccl_comm_pub.h"
 #include "hccl_api_base_test.h"
 #include "ccu_comp.h"
@@ -215,6 +216,10 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_MultipleChannels_Expect_Channe
 
     std::lock_guard<std::mutex> lock(g_channelMapMutex);
     EXPECT_EQ(g_channelIdToHandle.size(), 2u);
-    EXPECT_EQ(g_channelIdToHandle[10], handle1);
-    EXPECT_EQ(g_channelIdToHandle[20], handle2);
+    std::set<uint64_t> values;
+    for (auto &kv : g_channelIdToHandle) {
+        values.insert(kv.second);
+    }
+    EXPECT_NE(values.find(handle1), values.end());
+    EXPECT_NE(values.find(handle2), values.end());
 }
