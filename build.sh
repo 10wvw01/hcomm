@@ -17,7 +17,6 @@ BUILD_OUTPUT_DIR=${CURRENT_DIR}/build_out
 LOGS_PATH="${CURRENT_DIR}/logs"
 USER_ID=$(id -u)
 CPU_NUM=$(cat /proc/cpuinfo | grep "^processor" | wc -l)
-JOB_NUM="-j${CPU_NUM}"
 ASAN="false"
 COV="false"
 CUSTOM_OPTION="-DCMAKE_INSTALL_PREFIX=${BUILD_OUTPUT_DIR}"
@@ -74,12 +73,6 @@ function cmake_config()
     cmake .. ${CUSTOM_OPTION} "$@"
 }
 
-function build()
-{
-    log "Info: build target:$@ JOB_NUM:${JOB_NUM}"
-    cmake --build . --target "$@" ${JOB_NUM} #--verbose
-}
-
 function build_cb_test_verify(){
     cd ${CURRENT_DIR}/examples/
     bash build.sh
@@ -100,7 +93,7 @@ function run_ctest() {
     mk_dir "${log_dir}"
 
     # CTest 执行用例
-    ctest ${JOB_NUM} \
+    ctest -j ${CPU_NUM} \
           --verbose \
           --build-nocmake \
           --timeout 1000 \
@@ -138,7 +131,7 @@ function build_st() {
     fi
 
     # 编译 ST 用例代码
-    cmake --build . ${JOB_NUM}
+    cmake --build . -j ${CPU_NUM}
     if [ $? -ne 0 ]; then
         log "Error: build_st: cmake build failed"
         exit 1
@@ -180,7 +173,7 @@ function build_ut() {
     fi
 
     # 编译 UT 用例代码
-    cmake --build . ${JOB_NUM}
+    cmake --build . -j ${CPU_NUM}
     if [ $? -ne 0 ]; then
         log "Error: build_ut: cmake build failed"
         exit 1
@@ -215,7 +208,7 @@ function make_ut_gov() {
         if [[ "${major_version}" -ge 2 ]]; then
             log "Info: Detected lcov version 2.x"
             LCOV_IGNORE_ERRORS="mismatch,corrupt,empty,inconsistent,negative,unused"
-            LCOV_RC_PARAM="-rc geninfo_unexecuted_blocks=1"
+            LCOV_RC_PARAM=""
             GENHTML_IGNORE_ERRORS="inconsistent,corrupt"
         else
             LCOV_IGNORE_ERRORS=""
@@ -225,20 +218,20 @@ function make_ut_gov() {
 
         # 捕获覆盖率数据
         lcov -c \
-            -d ${BUILD_UT_DIR}/test/ut/ \
-            -d ${BUILD_UT_DIR}/test/legacy/ut/ \
-            --ignore-errors ${LCOV_IGNORE_ERRORS} ${LCOV_RC_PARAM} \
-            -o coverage.info
+             -d ${BUILD_UT_DIR}/test/ut/ \
+             -d ${BUILD_UT_DIR}/test/legacy/ut/ \
+             --ignore-errors ${LCOV_IGNORE_ERRORS} ${LCOV_RC_PARAM} \
+             -o coverage.info
         # 排除路径
         lcov -r coverage.info \
- 	              */src/base_comm/resources/hccp/external_depends/* \
- 	          --ignore-errors ${LCOV_IGNORE_ERRORS} \
- 	          -o coverage.info
+ 	            */src/base_comm/resources/hccp/external_depends/* \
+ 	         --ignore-errors ${LCOV_IGNORE_ERRORS} \
+ 	         -o coverage.info
         # 提取目标路径
         lcov -e coverage.info \
                 */src/* \
-            --ignore-errors ${LCOV_IGNORE_ERRORS} \
-            -o coverage.info
+             --ignore-errors ${LCOV_IGNORE_ERRORS} \
+             -o coverage.info
 
         # 生成覆盖率报告，html格式
         genhtml coverage.info --ignore-errors ${GENHTML_IGNORE_ERRORS}
@@ -262,14 +255,14 @@ function build_hcomm() {
     fi
 
     # 编译
-    cmake --build . ${JOB_NUM}
+    cmake --build . -j ${CPU_NUM}
     if [ $? -ne 0 ]; then
         log "Error: cmake build failed"
         return 1
     fi
 
     # 打包
-    make package ${JOB_NUM}
+    make package -j ${CPU_NUM}
     if [ $? -ne 0 ]; then
         log "Error: make package failed"
         return 1
@@ -313,8 +306,13 @@ while [[ $# -gt 0 ]]; do
         exit 0
         ;;
     -j*)
-        JOB_NUM="$1"
-        shift
+        if [[ "$1" == "-j" ]]; then
+            CPU_NUM="$2"
+            shift 2
+        else
+            CPU_NUM="${1#-j}"
+            shift
+        fi
         ;;
     --build-type=*)
         OPTARG=$1
