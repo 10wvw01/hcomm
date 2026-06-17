@@ -50,6 +50,10 @@ public:
     HcclResult Write(void *dst, const void *src, uint64_t len) override;
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
+    inline HcommChannelDesc GetChannelDesc() const override
+    {
+        return channelDesc_;
+    }
 
 private:
     HcclResult Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
