@@ -20,6 +20,7 @@ target_include_directories(hccp_test.bin PRIVATE
     ${HCCP_DIR}/inc/private/network
     ${ASCEND_CANN_PACKAGE_PATH}/include/driver/
     ${TEST_DIR}/st/hccp/stub
+    ${TEST_DIR}/stub/depends/include
     ${RDMA_CORE_INCLUDE_DIR}
 )
 
@@ -42,6 +43,7 @@ target_link_libraries(hccp_test.bin PRIVATE
     $<BUILD_INTERFACE:intf_pub>
     test_ra
     ascend_hal_host_stub
+    urma
     -lpthread
     -lgcov
     -lrt
@@ -56,7 +58,3 @@ install(
     RUNTIME DESTINATION ${HCCP_TEST_DIR}/host
     COMPONENT hccp_test
 )
-# run_llt_test(
-#     TARGET hccp_test 
-#     TASK_NUM 1
-# )

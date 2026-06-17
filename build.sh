@@ -123,7 +123,9 @@ function build_hccp_test() {
     ENABLE_ST="on"
     ENABLE_TEST="on"
     cmake_config -DENABLE_TEST=${ENABLE_TEST} -DENABLE_ST=${ENABLE_ST} -DPRODUCT_SIDE=device -DHCCP_TEST_DIR=${BUILD_DIR}/hccp_test
-    cmake --build . --target hccp_test.bin test_hccp_service.bin ascend_hal_host_stub ascend_hal_device_stub urma mock ibverbs ccu-user-drv ascend_rdma_lite hrn3-rdmav34 hns-rdmav17 -j
+    # net_adapt: 设备 RsNetApiInit 运行时 dlopen("libnet_adapt.so") 仅 dlopen 不 link,
+    # 无传递依赖, 须显式列出否则 cmake --install 找不到 libnet_adapt.so.0.0.0。
+    cmake --build . --target hccp_test.bin test_hccp_service.bin ascend_hal_host_stub ascend_hal_device_stub urma mock ibverbs net_adapt ccu-user-drv ascend_rdma_lite hrn3-rdmav34 hns-rdmav17 -j
     cmake --install . --component hccp_test
     LD_LIBRARY_PATH=${BUILD_DIR}/hccp_test/host:${BUILD_DIR}/hccp_test/common:${LD_LIBRARY_PATH} ./hccp_test/host/hccp_test.bin
     unset LD_LIBRARY_PATH
