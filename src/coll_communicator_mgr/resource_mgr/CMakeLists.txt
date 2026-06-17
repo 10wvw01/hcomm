@@ -9,3 +9,4 @@
 # -----------------------------------------------------------------------------------------------------------
 add_subdirectory(local/my_rank)
 add_subdirectory(remote/rank_pairs)
+add_subdirectory(kernel_launch)
