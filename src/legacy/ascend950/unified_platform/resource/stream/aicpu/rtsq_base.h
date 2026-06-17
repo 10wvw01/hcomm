@@ -27,6 +27,11 @@ void __attribute__((weak)) __attribute__((visibility("default"))) GetSqeId(const
 }
 
 namespace Hccl {
+
+constexpr u32 RTSQ_FULL_TIMEOUT_DEFAULT = 1836 + 20;
+constexpr u32 RTSQ_SQE_SIZE = 64;
+constexpr u32 PER_LAUNCH_SQE_CNT = 128;
+
 class RtsqBase {
 public:
     RtsqBase(u32 devPhyId, u32 streamId, u32 sqId);
@@ -35,22 +40,22 @@ public:
 
     virtual void Reset();
 
-    inline u32 GetSqDepth()
+    inline u32 GetSqDepth() const
     {
         return sqDepth_;
     }
 
-    inline u32 GetHead()
+    inline u32 GetHead() const
     {
         return sqHead_;
     }
 
-    inline u32 GetTail()
+    inline u32 GetTail() const
     {
         return sqTail_;
     }
 
-    inline u32 GetTaskId()
+    inline u32 GetTaskId() const
     {
         return taskId_;
     }
@@ -58,6 +63,11 @@ public:
     void SetOpExecStatusCallback(std::function<void()> callback)
     {
         checkOpExecStatusCallback_ = callback;
+    }
+
+    void SetCheckExecStatusCallback(std::function<HcclResult(bool)> callback) // 自定义算子流程注册检查执行状态的回调函数
+    {
+        checkExecStatusCallback_ = callback;
     }
 
     virtual void LaunchTask()
@@ -194,8 +204,8 @@ public:
         MACRO_THROW(NotSupportException, StringFormat("not supported."));
     }
 
-    u32 QuerySqHead();
-    u32 QuerySqTail();
+    u32 QuerySqHead() const;
+    u32 QuerySqTail() const;
 
     virtual bool IsRtsqQueueSpaceSufficient()
     {
@@ -219,6 +229,8 @@ public:
         return false;
     }
 
+    HcclResult GetStreamIdAndTaskIdBySqIdx(u32 sqIdx, uint16_t& streamId, uint16_t& taskId);
+
 protected:
     u32 devPhyId_{0};
     u32 localDevId_{0};
@@ -234,10 +246,11 @@ protected:
     u32 taskIdEnd_{0}; // 当前流已经申请到的最大taskId
 
     std::function<void()> checkOpExecStatusCallback_{nullptr};
+    std::function<HcclResult(bool)> checkExecStatusCallback_{nullptr}; // 自定义算子流程，检查执行状态
 
-    u32 QuerySqDepth();
+    u32 QuerySqDepth() const;
 
-    std::string GetHwSqDescribe();
+    std::string GetHwSqDescribe() const;
 
     void ConfigSqTail(u32 value);
     void ConfigDisableToEnable(u32 value);
@@ -254,10 +267,10 @@ protected:
     }
 
 private:
-    u64 QuerySqBaseAddr();
-    u32 QueryCqeStatus();
+    u64 QuerySqBaseAddr() const;
+    u32 QueryCqeStatus() const;
 
-    u32 QuerySqStatusByType(drvSqCqPropType_t givenType);
+    u32 QuerySqStatusByType(drvSqCqPropType_t givenType) const;
     void ConfigSqStatusByType(drvSqCqPropType_t givenType, u32 value);
 };
 

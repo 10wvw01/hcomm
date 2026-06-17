@@ -168,7 +168,6 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
             status = channel.GetStatus();  // 锁内调用，防止 destroy 并发释放
             return HcclResult::HCCL_SUCCESS;
         });
-
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("[%s] Get ChannelHandle failed.", __func__);
             return ret;
@@ -274,10 +273,16 @@ HcclResult ChannelProcess::FillChannelD2HMap(ChannelHandle *deviceChannelHandles
             deviceChannelHandle,
             hostChannelHandle);
         DeviceChannelKey key{deviceId, deviceChannelHandle};
-        g_ChannelD2HMap.emplace(key, hostChannelHandle);
+        g_ChannelD2HMap[key] = hostChannelHandle;
     }
 
     return HCCL_SUCCESS;
+}
+
+HcclResult ChannelProcess::RegisterChannelD2HMap(ChannelHandle *deviceChannelHandles,
+    ChannelHandle *hostChannelHandles, uint32_t listNum)
+{
+    return FillChannelD2HMap(deviceChannelHandles, hostChannelHandles, listNum);
 }
 
 static HcclResult FillChannelParam(HcclChannelUrmaRes &channelParam, 
@@ -332,7 +337,8 @@ static HcclResult LaunchKernelDeviceParam(const T &channelParam, aclrtBinHandle 
         true,
         NOTIFY_DEFAULT_WAIT_TIME));
 
-    CHK_RET(hcclStreamSynchronize(localStream.ptr(), 60));
+    constexpr u32 STREAM_SYNC_TIMEOUT_MS = 60;
+    CHK_RET(hcclStreamSynchronize(localStream.ptr(), STREAM_SYNC_TIMEOUT_MS));
 
     HCCL_INFO("[%s] kernel[%s] launch success.", __func__, kernelName.c_str());
     return HCCL_SUCCESS;
@@ -636,27 +642,15 @@ HcclResult ChannelProcess::ChannelGetNotifyNum(ChannelHandle channelHandle, uint
     });
 }
 
-HcclResult ChannelProcess::ChannelGetRemoteMem(ChannelHandle channelHandle, CommMem **remoteMem, uint32_t *memNum, char **memTags)
-{
-    HcclMem **remoteMemConverted = reinterpret_cast<HcclMem **>(remoteMem);
-
-    return WithChannelByHandleLocked(channelHandle, [&](Channel &channel) -> HcclResult {
-        // 锁内调用，避免 destroy 并发释放
-        channel.GetRemoteMem(remoteMemConverted, memNum, memTags);
-        return HcclResult::HCCL_SUCCESS;
-    });
-}
-
-HcclResult ChannelProcess::ChannelGetUserRemoteMem(ChannelHandle channelHandle, CommMem **remoteMem, char ***memTag, uint32_t *memNum)
+HcclResult ChannelProcess::ChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
     CHK_PTR_NULL(remoteMem);
-    CHK_PTR_NULL(memTag);
     CHK_PTR_NULL(memNum);
+    CHK_PTR_NULL(memInfos);
 
     return WithChannelByHandleLocked(channelHandle, [&](Channel &channel) -> HcclResult {
         // 锁内调用，避免 destroy 并发释放
-        channel.GetUserRemoteMem(remoteMem, memTag, memNum);
-        return HcclResult::HCCL_SUCCESS;
+        return channel.GetRemoteMems(memNum, remoteMem, memInfos);
     });
 }
 
@@ -786,7 +780,6 @@ HcclResult ChannelProcess::ChannelClean(const ChannelHandle *channelList, uint32
         HcclResult ret = WithChannelByHandleLocked(inHandle, [&](Channel &channel) -> HcclResult {
             return channel.Clean();  
         });
-
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("[%s] ChannelHandle Clean failed, ret = 0x%016llx, i = %u", __func__, HCCL_ERROR_CODE(ret), i);
             return ret;
@@ -803,7 +796,6 @@ HcclResult ChannelProcess::ChannelResumeConcurrency(const ChannelHandle *channel
         HcclResult ret = WithChannelByHandleLocked(inHandle, [&](Channel &channel) -> HcclResult {
             return channel.Resume();
         });
-
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("[%s] Get ChannelHandle failed, ret = 0x%016llx, i = %u", __func__, HCCL_ERROR_CODE(ret), i);
             return ret;

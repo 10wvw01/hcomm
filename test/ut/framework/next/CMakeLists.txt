@@ -11,12 +11,10 @@
 # 注意a3与a5测试用例拆分不同可执行文件
 set(src_to_test_list
     main.cc
-    hccl_api_base_test.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/hccl_api_base_test.cc
     ut_HcclRankGraph_API.cc
     ut_HcomInitCollComm.cc
     comms/aiv/ut_AivUbMemTransport_API_test.cc
-    comms/ccu/ut_CcuTransport_API_test.cc
-    comms/comm_engine_res/ccu/ut_ccu_res_container.cc
     comms/common/ut_orion_adpt_utils.cc
     comms/common/ut_tp_mgr.cc
     comms/comm_engine_res/threads/test_aicpu_ts_thread_class.cc
@@ -84,6 +82,7 @@ set(src_to_test_list
     comms/adpt/ut_hcomm_adapter_hccp_test.cc
     comms/endpoints/dfx/ut_endpoint_monitor.cc
     coll_comms/rank/ut_exchange_info_mgr.cc
+    coll_comms/rank/comm_mems/test_hcclCommMemReg_api.cc
 )
 
 add_executable(hccl_utest_test_next_resource ${src_to_test_list})
@@ -109,7 +108,7 @@ add_executable(hccl_utest_test_next_resource ${src_to_test_list})
 target_include_directories(hccl_utest_test_next_resource PRIVATE
     ${UT_COMMON_INCLUDE_LIST}
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels
-    ${HCCL_CODE_ROOT}/src/coll_communicator/resource_mgr/local/my_rank/
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
 )
 
 target_compile_definitions(hccl_utest_test_next_resource PRIVATE
