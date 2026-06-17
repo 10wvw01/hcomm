@@ -1426,7 +1426,8 @@ std::unique_ptr<Serializable> LocalIpcRmaBuffer::GetExchangeDto()
         static_cast<u64>(buf->GetSize()),
         ipcOffset,
         static_cast<u32>(0),
-        buf->GetMemInfo().c_str());
+        buf->GetMemInfo().c_str(),
+        static_cast<u8>(0));
     (void)memcpy_s(dto->name, RTS_IPC_MEM_NAME_LEN, name, RTS_IPC_MEM_NAME_LEN);
     return std::unique_ptr<Serializable>(dto.release());
 }

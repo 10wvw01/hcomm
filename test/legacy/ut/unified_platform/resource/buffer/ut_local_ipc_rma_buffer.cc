@@ -64,3 +64,24 @@ TEST_F(LocalIpcRmaBufferTest, should_recover_RmaBuffer_info_after_serialize_and_
     string            name      = "name";
     LocalIpcRmaBuffer localIpcRmaBuffer(buf, port);
 };
+
+TEST_F(LocalIpcRmaBufferTest, get_exchange_dto_pathMode_is_zero)
+{
+    shared_ptr<Buffer> buf = DevBuffer::Create(100, 100);
+
+    BasePortType basePortType(PortDeploymentType::P2P);
+    PortData port(0, basePortType, 0, IpAddress());
+
+    MOCKER(HrtDevMemAlignWithPage).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtIpcSetMemoryName).stubs().will(returnValue(HCCL_SUCCESS));
+
+    LocalIpcRmaBuffer localIpcRmaBuffer(buf, port);
+    auto dto = localIpcRmaBuffer.GetExchangeDto();
+    ASSERT_NE(dto, nullptr);
+
+    auto *ipcDto = dynamic_cast<ExchangeIpcBufferDto*>(dto.get());
+    ASSERT_NE(ipcDto, nullptr);
+    EXPECT_EQ(ipcDto->pathMode, 0);
+
+    GlobalMockObject::verify();
+}

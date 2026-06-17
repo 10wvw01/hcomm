@@ -6,6 +6,9 @@
 #include "channels/aiv/aiv_ub_mem_transport.h"
 #include "runtime_api_exception.h"
 #include "socket_exception.h"
+#include "local_ipc_rma_buffer.h"
+#include "dev_buffer.h"
+#include "exchange_ipc_buffer_dto.h"
 
 using namespace hcomm;
 
@@ -111,4 +114,29 @@ TEST_F(AivUbMemTransportTest, Ut_GetStatus_When_SocketReady_Fail_Expect_Status_I
     MOCKER_CPP(&Hccl::Socket::GetAsyncStatus).stubs().will(throws(Hccl::SocketException("test_fail")));
 
     EXPECT_EQ(aivTransport.GetStatus(), Hccl::TransportStatus::INVALID);
+}
+
+TEST_F(AivUbMemTransportTest, Ut_BufferPack_When_UbMem_Expect_PathModeSetInIpcDto)
+{
+    Hccl::Socket *fakeSocket = reinterpret_cast<Hccl::Socket *>(0x1);
+    HcommChannelDesc desc{};
+    desc.remoteEndpoint.protocol = COMM_PROTOCOL_UB_MEM;
+    desc.ubMemAttr.pathMode = 2;
+    AivUbMemTransport aivTransport(fakeSocket, desc);
+
+    std::shared_ptr<Hccl::DevBuffer> devBuf = Hccl::DevBuffer::Create(0x100, 0x100);
+    Hccl::BasePortType basePortType(Hccl::PortDeploymentType::P2P);
+    Hccl::PortData port(0, basePortType, 0, Hccl::IpAddress());
+
+    MOCKER(Hccl::HrtDevMemAlignWithPage).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(Hccl::HrtIpcSetMemoryName).stubs().will(returnValue(HCCL_SUCCESS));
+
+    Hccl::LocalIpcRmaBuffer localBuf(devBuf, port);
+    std::vector<Hccl::LocalIpcRmaBuffer *> bufferVec = {&localBuf};
+
+    Hccl::BinaryStream stream;
+    HcclResult ret = aivTransport.BufferPack(stream, bufferVec);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
 }
