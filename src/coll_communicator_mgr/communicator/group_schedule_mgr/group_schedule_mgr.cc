@@ -206,15 +206,14 @@ HcclResult GroupScheduleMgr::HcclP2pSchedulerGenerate()
 HcclResult GroupScheduleMgr::AppendGroupP2pTask(HcclComm comm, const HcclP2pTask &task, const HcclOpP2pDesc &p2pDesc)
 {
     CHK_PTR_NULL(comm);
+    if (hcclP2pTaskNums == MAX_P2P_TASK_NUM) {
+        HCCL_ERROR("[hcclGroupAddP2pTask] P2pTaskNums is out of %d", MAX_P2P_TASK_NUM);
+        return HCCL_E_INTERNAL;
+    }
     if (this->nTasksP2p_ == -1) {
         CHK_RET(InitGroupPlanner(comm));
         CHK_RET(HcclP2pSchedulerGenerate());
         this->peers_.resize(this->rankSize_);
-    }
-
-    if (hcclP2pTaskNums == MAX_P2P_TASK_NUM) {
-        HCCL_ERROR("[hcclGroupAddP2pTask] P2pTaskNums is out of %d", MAX_P2P_TASK_NUM);
-        return HCCL_E_INTERNAL;
     }
 
     if (p2pDesc.cmdType == HcclCMDType::HCCL_CMD_SEND) {
