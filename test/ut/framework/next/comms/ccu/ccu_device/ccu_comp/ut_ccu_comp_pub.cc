@@ -5,7 +5,8 @@
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
 
-#include "ccu_dev_mgr_pub.h"
+#include "ccu_device_pub.h"
+#include "ccu_comp.h"
 #include "hccl_common.h"
 #include "buffer.h"
 #include "local_ub_rma_buffer.h"
@@ -58,8 +59,8 @@ protected:
         MOCKER_CPP(&Hccl::CcuComponent::CleanTaskKillState).stubs().will(returnValue(ret));
     }
     void StubCleanDieCkes(const HcclResult ret) {
-        MOCKER_CPP(&CcuComponent::CleanDieCkes).stubs().with(any()).will(returnValue(ret));
-        MOCKER_CPP(&Hccl::CcuComponent::CleanDieCkes).stubs().with(any()).will(returnValue(ret));
+        MOCKER_CPP(&CcuComponent::CleanDieCkes).stubs().with(mockcpp::any()).will(returnValue(ret));
+        MOCKER_CPP(&Hccl::CcuComponent::CleanDieCkes).stubs().with(mockcpp::any()).will(returnValue(ret));
     }
 };
 

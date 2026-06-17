@@ -3165,12 +3165,12 @@ int RaEpollCtlDel(const void *fd_handle)
 
 int RaSocketGetVnicIpInfos(unsigned int phy_id, enum IdType type, unsigned int* ids, unsigned int num, struct IpInfo *infos)
 {
-    if (type == DeviceIdType::DEVICE_ID_TYPE_PHY_ID) {
-            infos[0].ip.addr.s_addr = 2;
-            infos[0].family = AF_INET;
+    if (type == IdType::PHY_ID_VNIC_IP) {
+        infos[0].ip.addr.s_addr = 2;
+        infos[0].family = AF_INET;
     } else {
-            infos[0].ip.addr.s_addr = 0x130007f;
-            infos[0].family = AF_INET;
+        infos[0].ip.addr.s_addr = 0x130007f;
+        infos[0].family = AF_INET;
     }
     return 0;
 }
@@ -4209,6 +4209,45 @@ int RaRecvWrlist(QpHandle handle, struct RecvWrlistData* wr, unsigned int recvNu
 
 int RaQpBatchModify(RdmaHandle rdmaHandle, QpHandle qpHandle[], unsigned int num, int expectStatus)
 {
+    return 0;
+}
+
+int RaQpDestroyWithoutCQ(void *handle)
+{
+    return 0;
+}
+
+int RaSendWrVerbs(void *handle, struct SendWrVerbs *wr, struct SendWrRsp *opRsp)
+{
+    return 0;
+}
+
+int RaRecvWrVerbs(void *handle, struct RecvWrVerbs *wr)
+{
+    return 0;
+}
+
+int RaPollTypicalCq(void *cqHandle, unsigned int num, void *wc)
+{
+    return 0;
+}
+
+int RaTypicalCqCreate(void *rdevHandle, unsigned int cqDepth, unsigned int *cqn, void **cqHandle)
+{
+    *cqn = 0;
+    *cqHandle = (void *)0x1;
+    return 0;
+}
+
+int RaTypicalCqDestroy(void *rdevHandle, unsigned int cqn, void *cqHandle)
+{
+    return 0;
+}
+
+int RaQpCreateWithCQWithAttrs(void *rdevHandle, struct QpExtAttrs *extAttrs,
+    unsigned int sendCqn, unsigned int recvCqn, void **qpHandle)
+{
+    *qpHandle = (void *)0x1;
     return 0;
 }
 

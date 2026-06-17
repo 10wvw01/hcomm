@@ -14,7 +14,7 @@
 
 // Orion
 #include "aiv_urma_transport.h"
-#include "pub_inc/buffer_key.h"
+#include "buffer_key.h"
 #include "resource/notify/ub_local_notify.h"
 #include "resource/socket/socket.h"
 #include "socket_mgr.h"
@@ -32,8 +32,7 @@ public:
     virtual HcclResult Clean() override;
     virtual HcclResult Resume() override;
     virtual HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
-    virtual HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) override;
-    virtual HcclResult GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum) override;
+    virtual HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
     HcclResult BuildChannelEntityToDevice(void **devChannelPtr);
 
     HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override;
@@ -52,6 +51,7 @@ private:
     HcclResult BuildBuffer(std::vector<std::shared_ptr<Hccl::Buffer>> &bufs);
     HcclResult BuildAivUrmaTransport();
     HcclResult BuildSocket();
+    void PutSocketIfNeeded();
     void ReleaseDeviceChannelEntity();
 
     // --------------------- 转换参数 ---------------------
@@ -73,7 +73,14 @@ private:
     std::vector<std::unique_ptr<Hccl::DevUbConnection>> connections_{};
     RdmaHandle rdmaHandle_{nullptr};
     void *devChannelEntity_{nullptr};
+    void *devChannelEntitySlab_{nullptr};
+    size_t devChannelEntitySlabSize_{0};
+    std::vector<hccl::DeviceMem> deviceMemories_{};
     std::vector<std::unique_ptr<Hccl::LocalUbRmaBuffer>> localRmaBuffers_{};
+    std::unique_ptr<Hccl::Socket> serverSocket_;
+    std::unique_ptr<Hccl::SocketConfig> socketConfigHolder_{nullptr};
+    const Hccl::SocketConfig* socketConfig_{nullptr};
+    uint32_t devicePhyId_{};
 };
 
 } // namespace hcomm

@@ -337,8 +337,8 @@ HcclResult CollNativeExecutorBase::AddSubStreamToProfiling()
 {
 #ifndef OPEN_HCCL_TEST
     if (((workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) &&
-        static_cast<bool>(hccl::ProfilingManagerPub::GetAdditionInfoState()) &&
-        static_cast<bool>(hccl::ProfilingManagerPub::GetTaskApiState()) &&
+        !hccl::ProfilingManagerPub::GetAdditionInfoState() &&
+        !hccl::ProfilingManagerPub::GetTaskApiState() &&
         !hccl::ProfilingManagerPub::GetThreadCaptureStatus())) {
         return HCCL_SUCCESS;
     }
@@ -865,5 +865,15 @@ HcclResult CollNativeExecutorBase::SetOpCache(const AivOpArgs& opArgs, const Aiv
         cacheInfo_.buffersIn, cacheInfo_.buffersOut);
 
     return HCCL_SUCCESS;
+}
+
+void CollNativeExecutorBase::SetWorkflowMode(HcclWorkflowMode workflowMode)
+{
+    workflowMode_ = workflowMode;
+}
+
+HcclWorkflowMode CollNativeExecutorBase::GetExecutorWorkflowMode() const
+{
+    return workflowMode_;
 }
 }
