@@ -40,6 +40,9 @@ extern HcommResult HcommChannelDestroy(const ChannelHandle *channels, uint32_t c
 
 extern HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, const uint32_t *notifyNumPerThread, ThreadHandle *threads);
 
+extern HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
+    ThreadType type, const ThreadConfig *config, ThreadHandle *threads);
+
 extern HcommResult HcommThreadFree(const ThreadHandle *threads, uint32_t threadNum);
 
 extern HcommResult HcommEndpointGetListenPort(EndpointHandle endpointHandle, uint32_t *port);
