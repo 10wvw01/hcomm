@@ -37,6 +37,7 @@ set(src_to_test_list
     comms/api_c_adpt/ut_hcomm_engine_ctx_test.cc
     comms/api_c_adpt/ut_hcomm_dfx_test.cc
     coll_comms/communicator/ut_coll_comm_test.cc
+    coll_comms/communicator/group_schedule_mgr/ut_group_schedule_mgr.cc
     comms/endpoint_pairs/channels/ut_channel_process_test.cc
     comms/endpoint_pairs/channels/ut_channel_roce_factory.cc
     coll_comms/communicator/aicpu/ut_aicpu_indop_process_test.cc

@@ -1,3 +1,13 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
 #include <thread>
 #include <sstream>
 #include <string>
@@ -25,11 +35,8 @@ static HcclResult LaunchNotifyWaitToThread(
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
     auto binKernelHandle = hcclComm->GetBinHandle();
     aclError ret = aclrtBinaryGetFunction(binKernelHandle, kernelName.c_str(), &funcHandle);
-    CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[aclrtBinaryGetFunction]errNo[0x%016llx] get func handle failed, "
-                   "kernelName:%s",
-            ret, kernelName.c_str()),
-        HCCL_E_RUNTIME);
+    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[aclrtBinaryGetFunction]errNo[0x%016llx] get func handle failed, "
+        "kernelName:%s", ret, kernelName.c_str()), HCCL_E_RUNTIME);
 
     // 2. 初始化 args handle
     ret = aclrtKernelArgsInit(funcHandle, &argsHandle);
@@ -43,16 +50,14 @@ static HcclResult LaunchNotifyWaitToThread(
     param.notifyIdx = dstNotifyIdx;
     aclrtParamHandle paraHandle;
     ret = aclrtKernelArgsAppend(argsHandle, &param, sizeof(ThreadNotifyWaitParam), &paraHandle);
-    CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR(
-            "[aclrtKernelArgsAppend]errNo[0x%016llx] args append failed, kernelName:%s", ret, kernelName.c_str()),
+    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR(
+        "[aclrtKernelArgsAppend]errNo[0x%016llx] args append failed, kernelName:%s", ret, kernelName.c_str()),
         HCCL_E_RUNTIME);
 
     // 4. finalize args
     ret = aclrtKernelArgsFinalize(argsHandle);
     CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR(
-            "[aclrtKernelArgsFinalize]errNo[0x%016llx] args finalize failed, kernelName:%s", ret, kernelName.c_str()),
+        HCCL_ERROR("[aclrtKernelArgsFinalize]errNo[0x%016llx] args finalize failed, kernelName:%s", ret, kernelName.c_str()),
         HCCL_E_RUNTIME);
 
     // 5. 下发 kernel
@@ -65,11 +70,8 @@ static HcclResult LaunchNotifyWaitToThread(
     constexpr u32 numBlocks = 1;
 
     ret = aclrtLaunchKernelWithConfig(funcHandle, numBlocks, unfoldStream, &cfg, argsHandle, nullptr);
-    CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[aclrtLaunchKernelWithConfig]errNo[0x%016llx] launch kernel failed, "
-                   "kernelName:%s",
-            ret, kernelName.c_str()),
-        HCCL_E_RUNTIME);
+    CHK_PRT_RET(ret != ACL_SUCCESS,HCCL_ERROR("[aclrtLaunchKernelWithConfig]errNo[0x%016llx] launch kernel failed, "
+        "kernelName:%s", ret, kernelName.c_str()), HCCL_E_RUNTIME);
 
     return HCCL_SUCCESS;
 }
@@ -81,7 +83,7 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     aclrtArgsHandle argsHandle;
     // 1. 获取 function handle
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
-    auto binKernelHandle = hcclComm->GetBinHandle();
+    auto binKernelHandle = hcclComm->GetBinHcclHandle();
     aclError ret = aclrtBinaryGetFunction(binKernelHandle, funcInfo->kernelFuncName, &funcHandle);
     CHK_PRT_RET(ret != ACL_SUCCESS,
         HCCL_ERROR("[aclrtBinaryGetFunction]errNo[0x%016llx] get func handle failed, kernelName:%s",
@@ -96,7 +98,7 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     // 3. 准备参数并 append
     P2pParam params;
     params.sendRecvStream = sendRecvStream;
-    memset(params.opParams, 0, MAX_ARG_SIZE);
+    memset_s(params.opParams, 0, MAX_ARG_SIZE);
     memcpy_s(params.opParams, MAX_ARG_SIZE, funcArgs, argSize);
 
     aclrtParamHandle paraHandle;
@@ -252,6 +254,10 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const 
         hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
         CollComm *collComm = hcclComm->GetCollComm();
         CHK_PTR_NULL(collComm);
+        if (argSize >= MAX_ARG_SIZE) {
+            HCCL_ERROR("[HcclAicpuKernelLaunch] argSize[%u] over MAX_ARG_SIZE > 0", argSize);
+            return HCCL_E_PTR;
+        }
         HCCL_INFO("[HcclAicpuKernelLaunch] group mode, add p2p task hcclGroupDepth[%d]", hcclGroupDepth);
         HcclP2pTask task;
         task.desc = opInfo->p2p;
@@ -320,7 +326,7 @@ HcclResult groupLaunchA5()
         // 下发wait kernel
         CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuSendThread, 0));
         CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuRecvThread, 0));
-        
+
         // Send/Recv交替执行以避免死锁
         size_t sendIdx = 0;
         size_t recvIdx = 0;
