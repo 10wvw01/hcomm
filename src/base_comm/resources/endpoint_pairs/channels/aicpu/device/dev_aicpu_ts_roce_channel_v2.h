@@ -31,6 +31,10 @@ public:
     bool Destroy(ChannelHandle handle) override;
 
     std::string Describe() const;
+    inline HcommChannelDesc GetChannelDesc() const override
+    {
+        return channelDesc_;
+    }
 
 private:
     std::unique_ptr<RoceTransportLiteImpl> transport_{};

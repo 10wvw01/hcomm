@@ -45,8 +45,7 @@
 
 namespace hcomm {
 static std::unordered_map<ThreadHandle, std::shared_ptr<hccl::Thread>> g_ThreadMap;
-static aclrtBinHandle g_BinHandle;
-static std::mutex g_BinHandleMtx;
+
 }  // namespace hcomm
 
 using namespace hcomm;
@@ -512,15 +511,12 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
     CHK_RET(static_cast<HcclResult>(NormalizeHcommChannelDescs(channelDescs, channelNum, channelDescFinals)));
 
     std::vector<ChannelHandle> hostChannelHandles(channelNum);
-    ChannelHandle* targetChannels = hostChannelHandles.data();
+    ChannelHandle* targetChannels = hostChannelHandles.data(); 
 
     CHK_RET(ChannelProcess::CreateChannelsLoop(endpointHandle, engine, channelDescFinals.data(), channelNum,
         targetChannels));
-    CHK_RET(ChannelProcess::ConnectChannels(targetChannels, channelNum, engine));
-    CHK_RET(EnsureKernelBinLoaded(engine));
-    // INNOTODO: 这里为什么使用的是Normalize前的channelDescs
-    CHK_RET(ChannelProcess::SaveChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine, g_BinHandle));
-
+    CHK_RET(ChannelIndirectHandle::AllocSlots(channelNum, channels));
+    CHK_RET(ChannelProcess::RegisterChannelGroup(engine, channels, targetChannels, channelNum));
     return HCCL_SUCCESS;
 }
 
@@ -532,18 +528,17 @@ HcommResult HcommChannelGet(ChannelHandle channelHandle, void **channel)
 
 HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t listNum,  int32_t* statusList)
 {
-    // 当前为非阻塞式建链，直接返回成功
     // 参数校验
     CHK_PTR_NULL(channelList);
     CHK_PTR_NULL(statusList);
     CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s]Invalid listNum, listNum[%u]",
         __func__, listNum), HCCL_E_PARA);
-    (void)HcommResMgrInit();
-    // 为每个通道设置成功状态
-    for (uint32_t i = 0; i < listNum; i++) {
-        statusList[i] = 0;
+    HcclResult ret = ChannelProcess::ChannelGetStatus(channelList, listNum, statusList);
+    if (ret == HCCL_SUCCESS) {
+        HcclResult saveRet = ChannelProcess::AutoSaveChannelsIfNeeded(channelList, listNum);
+        CHK_PRT_RET(saveRet != HCCL_SUCCESS, HCCL_ERROR("[%s] Channel Save failed.", __func__) , saveRet);
     }
-    return HCCL_SUCCESS;
+    return static_cast<HcommResult>(ret);
 }
 
 HcommResult HcommChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *notifyNum)
@@ -556,6 +551,7 @@ HcommResult HcommChannelDestroy(const ChannelHandle *channels, uint32_t channelN
 {
     CHK_PTR_NULL(channels);
     (void)HcommResMgrInit();
+    // TODO:此处要改造
     return ChannelProcess::ChannelDestroy(channels, channelNum, g_BinHandle);
 }
 
