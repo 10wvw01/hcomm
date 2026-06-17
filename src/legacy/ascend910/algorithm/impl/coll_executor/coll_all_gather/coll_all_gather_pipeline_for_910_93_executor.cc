@@ -142,10 +142,10 @@ HcclResult CollAllGatherPipelineFor91093Executor::Orchestrate(
     subStreams_ = algResResp_->slaveStreams;
     mainStreamL1L0_ = subStreams_.back();
     const u32 baseStreamNum = algResResp_->slaveStreams.size() - PIPELINE_NUM;
-    notifyL1L0ToL2A_ = algResResp_->notifiesMain[baseStreamNum];
-    notifyL1L0ToL2B_ = algResResp_->notifiesMain[baseStreamNum + 1];
-    notifyL2ToL1L0A_ = algResResp_->notifiesAux[baseStreamNum];
-    notifyL2ToL1L0B_ = algResResp_->notifiesAux[baseStreamNum + 1];
+    notifyL1L0ToL2A_ = algResResp_->notifiesAux[baseStreamNum];
+    notifyL1L0ToL2B_ = algResResp_->notifiesAux[baseStreamNum + 1];
+    notifyL2ToL1L0A_ = algResResp_->notifiesMain[baseStreamNum];
+    notifyL2ToL1L0B_ = algResResp_->notifiesMain[baseStreamNum + 1];
     notifyRingMain_.assign(algResResp_->notifiesMain.begin(), algResResp_->notifiesMain.end() - PIPELINE_NUM);
     notifyRingSub_.assign(algResResp_->notifiesAux.begin(), algResResp_->notifiesAux.end() - PIPELINE_NUM);
     ringSubStreams_.assign(subStreams_.begin(), subStreams_.end() - PIPELINE_NUM);
