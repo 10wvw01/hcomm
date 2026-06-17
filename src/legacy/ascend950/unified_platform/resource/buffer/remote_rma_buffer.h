@@ -84,8 +84,21 @@ public:
 
     std::string Describe() const override;
 
+    uint8_t GetPathMode() const
+ 	{
+ 	    return ubMemAttr_.pathMode;
+ 	}
+
+    bool IsValid() const
+    {
+        return isValid_;
+    }
 private:
     void Close() const;
+
+    struct {
+ 	    uint8_t pathMode;
+ 	} ubMemAttr_{0};
 
     char  ipcName[RTS_IPC_MEM_NAME_LEN]{0};
     u64   ipcAddr{0};
@@ -94,6 +107,7 @@ private:
     u32   remotePid{0};
     u32   myPid{0};
     bool  isOpened;
+    bool  isValid_{false};
 };
 
 class RemoteRdmaRmaBuffer : public RemoteRmaBuffer {
