@@ -115,7 +115,7 @@ HcclResult Endpoint::GetAsyncEventsContext(uint32_t devPhyId, struct AsyncEvent 
     ret = RaCtxGetAsyncEvents(ctxHandle_, events, &num);
     if (ret != 0) {
         HCCL_ERROR("[%s] devPhyId[%u] RaCtxGetAsyncEvents failed, ctxHandle[%p] ret[%d]", __func__, devPhyId,
-            (void *)ctxHandle_, ret);
+            ctxHandle_, ret);
         return HCCL_E_INTERNAL;
     }
     return HCCL_SUCCESS;
