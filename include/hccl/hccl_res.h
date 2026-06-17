@@ -55,6 +55,9 @@ typedef struct {
             uint8_t tc;               ///< 流量类别(QoS)
             uint8_t sl;               ///< 服务等级(QoS)
         } roceAttr;
+        struct {
+ 	        uint8_t pathMode;
+ 	    } ubMemAttr;
     };
 } HcclChannelDesc;
 
@@ -89,6 +92,7 @@ static inline HcclResult HcclChannelDescInit(HcclChannelDesc *channelDesc, uint3
             channelDesc->notifyNum  = 0;
             channelDesc->memHandles = nullptr;
             channelDesc->memHandleNum = 0;
+            channelDesc->ubMemAttr.pathMode = 0;
 
             // 显式设置EndpointDesc相关字段为无效值
             if (UNLIKELY(EndpointDescInit(&channelDesc->localEndpoint, 1) != HCCL_SUCCESS) ||

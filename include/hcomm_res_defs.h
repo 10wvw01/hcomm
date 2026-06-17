@@ -221,6 +221,9 @@ typedef struct {
         struct {
             uint32_t sqDepth;         ///< UB队列深度，0表示使用默认值
         } ubAttr;
+        struct {
+ 	        uint8_t pathMode;
+ 	    } ubMemAttr;
     };
     uint32_t qos;             ///< 通信域QoS 与协议解耦
 } HcommChannelDesc;
@@ -286,6 +289,7 @@ static inline HcommResult HcommChannelDescInit(HcommChannelDesc *channelDesc, ui
         channelDesc->socket = NULL;
         channelDesc->role = HCOMM_SOCKET_ROLE_RESERVED;
         channelDesc->port = 0;
+        channelDesc->ubMemAttr.pathMode = 0;
         if (EndpointDescInit(&channelDesc->remoteEndpoint, 1) != 0) {
             return hcommEInternal;
         }

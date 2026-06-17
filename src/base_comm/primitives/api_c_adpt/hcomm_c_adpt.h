@@ -116,6 +116,8 @@ HcommResult HcommChannelUpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHa
 
 HcommResult CheckUbAttr(HcommChannelDesc &channelDesc);
 
+HcommResult CheckUbMemAttr(HcommChannelDesc &channelDesc);
+
 HcommResult CheckRoceAttr(HcommChannelDesc &channelDesc);
 #ifdef __cplusplus
 }

@@ -84,8 +84,16 @@ public:
 
     std::string Describe() const override;
 
+    uint8_t GetPathMode() const
+ 	{
+ 	    return ubMemAttr_.pathMode;
+ 	}
 private:
     void Close() const;
+
+    struct {
+ 	    uint8_t pathMode;
+ 	} ubMemAttr_{0};
 
     char  ipcName[RTS_IPC_MEM_NAME_LEN]{0};
     u64   ipcAddr{0};
