@@ -29,8 +29,8 @@ target_include_directories(hccp_stub PRIVATE
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/runtime
     ${ASCEND_CANN_PACKAGE_PATH}/include/
-    ${CANN_3RD_LIB_PATH}/hcomm_utils/device/include/tls_adp
-    ${CANN_3RD_LIB_PATH}/hcomm_utils/device/include/kms
+    ${HCOMM_UTILS_INSTALL_PATH}/device/include/tls_adp
+    ${HCOMM_UTILS_INSTALL_PATH}/device/include/kms
     ${OPENSSL_INCLUDE_DIR}
     ${RDMA_CORE_INCLUDE_DIR}
 )
@@ -102,6 +102,14 @@ endfunction()
 create_hal_library(host)
 create_hal_library(device)
 
+# hccp_shm_infra: 框架级 shm 段生命周期 API (purge_stale/destroy/destroy_all)。
+# 编译进 host 桩库 ascend_hal_host_stub (该库经 test_case/CMakeLists.txt 链接进
+# hccp_test.bin), 使 main.cc 的 HccpShmEnvironment 能解析 purge/destroy 符号
+# (hccp_test.bin 带 -Wl,--no-undefined, 必须链接期可见)。仅在 main 进程 (Environment) 调用。
+target_sources(ascend_hal_host_stub PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/hccp_shm_infra.c
+)
+
 add_library(urma SHARED
     urma.c
 )
@@ -115,11 +123,24 @@ set_target_properties(urma PROPERTIES
 
 target_include_directories(urma PRIVATE
     ${URMA_INCLUDE_DIR}
+    ${TEST_DIR}/stub/depends/include
+)
+
+# 共享内存 URMA 数据面使用 pthread 跨进程互斥锁 (PTHREAD_PROCESS_SHARED), 对标 ibverbs
+target_link_libraries(urma PRIVATE
+    pthread
+)
+
+# Wave2: urma 数据面改调 hccp_shm_infra (hccp_shm_open/pkt_enqueue/dequeue/alloc_unique_id),
+# 须把 infra 编入本 .so, 否则 dlopen 时未定义符号 → 用例段错误 (R5)。数据面 API 全程指针
+# 入参、infra 内无全局状态, 多 .so 各持 infra 副本不冲突 (Wave1 §2.4)。
+target_sources(urma PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/hccp_shm_infra.c
 )
 
 install(
     TARGETS urma
-    LIBRARY DESTINATION ${HCCP_TEST_DIR}/device
+    LIBRARY DESTINATION ${HCCP_TEST_DIR}/common
     COMPONENT hccp_test
 )
 
@@ -131,9 +152,23 @@ target_include_directories(ibverbs PRIVATE
     ${RDMA_CORE_INCLUDE_DIR}
 )
 
+# 共享内存 RDMA 数据面使用 pthread 跨进程互斥锁 (PTHREAD_PROCESS_SHARED)
+target_link_libraries(ibverbs PRIVATE
+    pthread
+)
+
+# Wave2: ibverbs 数据面改调 hccp_shm_infra (hccp_shm_open/pkt_enqueue/dequeue/alloc_unique_id),
+# 须把 infra 编入本 .so, 否则 dlopen 时未定义符号 → 用例段错误 (R5)。infra 无全局状态,
+# 多 .so 各持副本不冲突 (Wave1 §2.4)。
+target_sources(ibverbs PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/hccp_shm_infra.c
+)
+
+# 安装到 common/: host 进程(LD_LIBRARY_PATH=host:common) dlopen libascend_rdma_lite.so 须解析 ibv_* 符号,
+# device 进程(LD_LIBRARY_PATH=common:device) dlopen libibverbs.so 亦经 common 找到
 install(
     TARGETS ibverbs
-    LIBRARY DESTINATION ${HCCP_TEST_DIR}/device
+    LIBRARY DESTINATION ${HCCP_TEST_DIR}/common
     COMPONENT hccp_test
 )
 
@@ -193,8 +228,39 @@ target_include_directories(ascend_rdma_lite PRIVATE
      ${HCCP_DIR}/inc/private/network
 )
 
+# rdma_lite 数据面桩桥接到 ibverbs 桩 (ibv_post_send/post_recv/poll_cq/create_qp 等),
+# 并用 pthread 跨进程会合锁; 须与 libibverbs.so 同处 common/ 供 host 进程加载解析
+target_link_libraries(ascend_rdma_lite PRIVATE
+    ibverbs
+    pthread
+)
+
 install(
     TARGETS ascend_rdma_lite
-    LIBRARY DESTINATION ${HCCP_TEST_DIR}/device
+    LIBRARY DESTINATION ${HCCP_TEST_DIR}/common
+    COMPONENT hccp_test
+)
+
+# libnet_adapt.so 桩: 设备 PROTOCOL_UDMA 初始化 RsNetApiInit 会 dlopen("libnet_adapt.so")
+# 解析 7 个 net_adapt 符号; ST 仿真无真实网卡驱动, 用占位桩使初始化通过。
+# 装入 common/ 供 device 进程 (继承 LD_LIBRARY_PATH=host:common) dlopen 命中。
+add_library(net_adapt SHARED
+    net_adapt_stub.c
+)
+
+set_target_properties(net_adapt PROPERTIES
+    OUTPUT_NAME          "net_adapt"
+    SOVERSION            "0"
+    VERSION              "0.0.0"
+    PREFIX               "lib"
+)
+
+target_compile_options(net_adapt PRIVATE
+    -fno-strict-aliasing -fsigned-char -fno-common -std=gnu11 -Wextra -g -O0
+)
+
+install(
+    TARGETS net_adapt
+    LIBRARY DESTINATION ${HCCP_TEST_DIR}/common
     COMPONENT hccp_test
 )
