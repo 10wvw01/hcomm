@@ -215,6 +215,10 @@ private:
     HcclResult                Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U]);
     bool                      IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[16U]);
     HcclResult                CalcTotalTimeout(uint32_t &outTotalTimeoutMs);
+
+    virtual uint32_t GetTpAttrBitmap() const { return 0; }
+    virtual bool     IsImportJettyProtocolAllowed() const { return false; }
+    virtual bool     NeedsTpAttrSetup() const { return false; }
 };
 
 class DevUbTpConnection : public DevUbConnection {
@@ -239,13 +243,20 @@ public:
                         const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
                         const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
                         u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+    uint32_t GetTpAttrBitmap() const override { return TP_ATTR_BITMAP_UBOE; }
+    bool     IsImportJettyProtocolAllowed() const override { return true; }
+    bool     NeedsTpAttrSetup() const override { return true; }
 };
 
 class DevUbUbgConnection : public DevUbConnection {
 public:
     DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
-                       const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
-                       const IpAddress &locAddrEid = IpAddress(), const IpAddress &rmtAddrEid = IpAddress());
+                        const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
+                        const IpAddress &locAddrEid = IpAddress(), const IpAddress &rmtAddrEid = IpAddress(),
+                        u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+    uint32_t GetTpAttrBitmap() const override { return TP_ATTR_BITMAP_UBG; }
+    bool     IsImportJettyProtocolAllowed() const override { return true; }
+    bool     NeedsTpAttrSetup() const override { return true; }
 };
 
 std::vector<DevUbConnection *> GetStarsPollUbConns(const std::vector<RmaConnection *> &rmaConns);

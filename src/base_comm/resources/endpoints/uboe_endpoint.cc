@@ -14,12 +14,13 @@
 #include "hccl/hccl_res.h"
 #include "urma_mem.h"
 #include "adapter_rts_common.h"
-#include "server_socket_manager.h"
- 
+#include "rdma_handle_manager.h"
+#include "hccp_hdc_manager.h"
+
 namespace hcomm {
 
 UboeEndpoint::UboeEndpoint(const EndpointDesc &endpointDesc)
-    : Endpoint(endpointDesc)
+    : UbEndpoint(endpointDesc)
 {
 }
 
@@ -40,7 +41,7 @@ HcclResult UboeEndpoint::Init()
     auto &rdmaHandleMgr = Hccl::RdmaHandleManager::GetInstance();
     Hccl::IpAddress eidAddress{};
     rdmaHandleMgr.UboeIpv4ToEid(ipAddr, eidAddress, devPhyId);
-    EXCEPTION_CATCH(ctxHandle_ = static_cast<void *>(rdmaHandleMgr.GetByIp(endpointDesc_.loc.device.devPhyId, eidAddress)), 
+    EXCEPTION_CATCH(ctxHandle_ = static_cast<void *>(rdmaHandleMgr.GetByIp(endpointDesc_.loc.device.devPhyId, eidAddress)),
         return HCCL_E_PARA);
     CHK_PTR_NULL(ctxHandle_);
     HCCL_INFO("%s success, devId[%u], eidAddress[%s], ctxHandle[%p]",
@@ -50,54 +51,6 @@ HcclResult UboeEndpoint::Init()
     regedMemMgr_->rdmaHandle_ = ctxHandle_;
 
     return HcclResult::HCCL_SUCCESS;
-}
-
-HcclResult UboeEndpoint::ServerSocketListen(const uint32_t port)
-{
-    HCCL_INFO("%s is not supported", __func__);
-    return HCCL_SUCCESS;
-}
-
-HcclResult UboeEndpoint::ServerSocketStopListen(const uint32_t port)
-{
-    HCCL_INFO("%s is not supported", __func__);
-    return HCCL_SUCCESS;
-}
-
-HcclResult UboeEndpoint::RegisterMemory(HcommMem mem, const char *memTag, void **memHandle)
-{
-    CHK_RET(regedMemMgr_->RegisterMemory(mem, memTag, memHandle));
-    return HCCL_SUCCESS;
-}
-
-HcclResult UboeEndpoint::UnregisterMemory(void* memHandle)
-{
-    CHK_RET(regedMemMgr_->UnregisterMemory(memHandle));
-    return HCCL_SUCCESS;
-}
-
-HcclResult UboeEndpoint::MemoryExport(void *memHandle, void **memDesc, uint32_t *memDescLen)
-{
-    CHK_RET(regedMemMgr_->MemoryExport(endpointDesc_, memHandle, memDesc, memDescLen));
-    return HCCL_SUCCESS;
-}
-
-HcclResult UboeEndpoint::MemoryImport(const void *memDesc, uint32_t descLen, HcommMem *outMem)
-{
-    CHK_RET(regedMemMgr_->MemoryImport(memDesc, descLen, outMem));
-    return HCCL_SUCCESS;
-}
-
-HcclResult UboeEndpoint::MemoryUnimport(const void *memDesc, uint32_t descLen)
-{
-    CHK_RET(regedMemMgr_->MemoryUnimport(memDesc, descLen));
-    return HCCL_SUCCESS;
-}
-
-HcclResult UboeEndpoint::GetAllMemHandles(void **memHandles, uint32_t *memHandleNum)
-{
-    CHK_RET(regedMemMgr_->GetAllMemHandles(memHandles, memHandleNum));
-    return HCCL_SUCCESS;
 }
 
 }

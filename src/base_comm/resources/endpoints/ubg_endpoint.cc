@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -14,11 +14,13 @@
 #include "hccl/hccl_res.h"
 #include "urma_mem.h"
 #include "adapter_rts_common.h"
+#include "rdma_handle_manager.h"
+#include "hccp_hdc_manager.h"
 
 namespace hcomm {
 
 UbgEndpoint::UbgEndpoint(const EndpointDesc &endpointDesc)
-    : UboeEndpoint(endpointDesc)
+    : UbEndpoint(endpointDesc)
 {
 }
 
@@ -26,7 +28,6 @@ HcclResult UbgEndpoint::Init()
 {
     HCCL_INFO("[%s] localEndpoint protocol[%d]", __func__, endpointDesc_.protocol);
 
-    // UBG 直接从 EID type CommAddr 获取地址，不做 IP→EID 转换
     Hccl::IpAddress eidAddr{};
     CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, eidAddr));
 
@@ -37,9 +38,8 @@ HcclResult UbgEndpoint::Init()
     endpointDesc_.loc.device.devPhyId = devPhyId;
 
     Hccl::HccpHdcManager::GetInstance().Init(deviceLogicId);
-    // UBG 直接用 EID 地址获取 rdmaHandle，不做 IP→EID 查询
     auto &rdmaHandleMgr = Hccl::RdmaHandleManager::GetInstance();
-    EXCEPTION_CATCH(ctxHandle_ = static_cast<void *>(rdmaHandleMgr.GetByIp(endpointDesc_.loc.device.devPhyId, eidAddr)), 
+    EXCEPTION_CATCH(ctxHandle_ = static_cast<void *>(rdmaHandleMgr.GetByIp(endpointDesc_.loc.device.devPhyId, eidAddr)),
         return HCCL_E_PARA);
     CHK_PTR_NULL(ctxHandle_);
     HCCL_INFO("%s success, devId[%u], eidAddr[%s], ctxHandle[%p]",

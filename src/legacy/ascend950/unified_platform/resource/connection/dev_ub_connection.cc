@@ -93,9 +93,9 @@ DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAd
 }
 
 DevUbUbgConnection::DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
-                                        const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
-                                        const IpAddress &locAddrEid, const IpAddress &rmtAddrEid)
-    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locAddrEid, rmtAddrEid)
+                                         const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
+                                         const IpAddress &locAddrEid, const IpAddress &rmtAddrEid, const u8 qos)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locAddrEid, rmtAddrEid, qos)
 {
     tpProtocol = TpProtocol::UBG;
     jettyTimeOut = 16;
@@ -208,7 +208,7 @@ void DevUbConnection::GetTimeOut() // 直接基于环境变量控制
         return;
     }
 
-    if (tpProtocol == TpProtocol::UBOE || tpProtocol == TpProtocol::UBG) {
+    if (NeedsTpAttrSetup()) {
         envValue = static_cast<uint8_t>(EnvConfig::GetInstance().GetRdmaConfig().GetUboeTimeOut());
         envTimeOut = TpManager::TaHwValueToMs(envValue);
         HCCL_INFO("%s [UBoE] Env Value [%u] (%ums).", __func__, envValue, envTimeOut);
@@ -385,7 +385,7 @@ void DevUbConnection::ImportRmtDto()
         ThrowAbnormalStatus(std::string(__func__));
     }
 
-    if (tpProtocol == TpProtocol::UBOE || tpProtocol == TpProtocol::UBG) {
+    if (NeedsTpAttrSetup()) {
         if (GetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
             HCCL_ERROR("[DevUbConnection::%s] GetTpAttrAsync failed, %s", __func__, Describe().c_str());
             ThrowAbnormalStatus(std::string(__func__));
@@ -536,7 +536,7 @@ void DevUbConnection::ImportJetty()
     in.jettyImportCfg = jettyImportCfg;
     in.jettyImportCfg.protocol = tpProtocol;
 
-    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE) {
+    if (!IsImportJettyProtocolAllowed()) {
         HCCL_ERROR("[DevUbConnection][%s] failed, tp protocol[%s] is not expected, %s.",
             __func__, tpProtocol.Describe().c_str(), Describe().c_str());
         ThrowAbnormalStatus(std::string(__func__));
@@ -1148,7 +1148,7 @@ bool DevUbConnection::IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[
 HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct TpAttr& tpAttrCurrent)
 {
 TpHandle tpHandle = tpInfo.tpHandle;
-    uint32_t attrBitmap = (tpProtocol == TpProtocol::UBG) ? TP_ATTR_BITMAP_UBG : TP_ATTR_BITMAP_UBOE;
+    uint32_t attrBitmap = GetTpAttrBitmap();
     struct TpAttr tpAttr = {0};
 
     // 填充本端IP

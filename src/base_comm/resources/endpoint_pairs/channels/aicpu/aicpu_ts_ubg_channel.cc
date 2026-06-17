@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -23,7 +23,7 @@
 namespace hcomm {
 
 AicpuTsUbgChannel::AicpuTsUbgChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc)
-    : AicpuTsUboeChannel(endpointHandle, channelDesc)
+    : AicpuTsUbChannel(endpointHandle, channelDesc)
 {
 }
 
@@ -34,7 +34,6 @@ HcclResult AicpuTsUbgChannel::Init()
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
     CHK_RET(ParseInputParam());
 
-    // UBG 直接从 EID type CommAddr 获取地址，不做 IP→EID 转换
     CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locAddr_));
     CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtAddr_));
     HCCL_INFO("[AicpuTsUbgChannel][%s] locAddr_[%s], rmtAddr_[%s]",
@@ -56,7 +55,6 @@ HcclResult AicpuTsUbgChannel::BuildConnection()
     Hccl::LinkProtocol  protocol;
     CHK_RET(CommProtocolToLinkProtocol(localEp_.protocol, protocol));
 
-    // UBG 的 locAddr_/rmtAddr_ 已经是 EID-based IpAddress，无需额外转换
     HCCL_INFO("[AicpuTsUbgChannel][%s] LinkProtocol[%s], locAddr_[%s], rmtAddr_[%s]",
         __func__, protocol.Describe().c_str(), locAddr_.Describe().c_str(), rmtAddr_.Describe().c_str());
 
@@ -64,9 +62,11 @@ HcclResult AicpuTsUbgChannel::BuildConnection()
     CHK_RET(hrtGetDevice(&deviceLogicId));
     Hccl::TpManager::GetInstance(deviceLogicId).Init();
 
-    // UBG 使用 DevUbUbgConnection，locAddr_/rmtAddr_ 作为 EID 地址
+    const u8 qosPre = static_cast<u8>(
+        (channelDesc_.qos > 7U) ? Hccl::kRaUbGetTpInfoParamDefaultQos : (channelDesc_.qos & 7U));
+
     std::unique_ptr<Hccl::DevUbConnection> ubConn = std::make_unique<Hccl::DevUbUbgConnection>(rdmaHandle_,
-        locAddr_, rmtAddr_, opMode, devUsed, Hccl::HrtUbJfcMode::STARS_POLL, locAddr_, rmtAddr_);
+        locAddr_, rmtAddr_, opMode, devUsed, Hccl::HrtUbJfcMode::STARS_POLL, locAddr_, rmtAddr_, qosPre);
     CHK_SMART_PTR_NULL(ubConn);
 
     commonRes_.connVec.clear();
@@ -79,18 +79,18 @@ HcclResult AicpuTsUbgChannel::BuildConnection()
 
 void AicpuTsUbgChannel::SendFinish()
 {
-    HCCL_INFO("start send Finish Msg [%s]", UBG_FINISH_MSG);
-    sendFinishMsg_ = std::vector<char>(UBG_FINISH_MSG, UBG_FINISH_MSG + FINISH_MSG_SIZE);
+    HCCL_INFO("start send Finish Msg [%s]", GetFinishMsg());
+    sendFinishMsg_ = std::vector<char>(GetFinishMsg(), GetFinishMsg() + FINISH_MSG_SIZE);
     socket_->SendAsync(reinterpret_cast<u8 *>(sendFinishMsg_.data()), FINISH_MSG_SIZE);
-    HCCL_INFO("end send Finish Msg [%s]", UBG_FINISH_MSG);
+    HCCL_INFO("end send Finish Msg [%s]", GetFinishMsg());
 }
 
 void AicpuTsUbgChannel::RecvFinish()
 {
     recvFinishMsg_.resize(FINISH_MSG_SIZE);
-    HCCL_INFO("start recv Finish Msg [%s]", UBG_FINISH_MSG);
+    HCCL_INFO("start recv Finish Msg [%s]", GetFinishMsg());
     socket_->RecvAsync(reinterpret_cast<u8 *>(recvFinishMsg_.data()), FINISH_MSG_SIZE);
-    HCCL_INFO("end recv Finish Msg [%s]", UBG_FINISH_MSG);
+    HCCL_INFO("end recv Finish Msg [%s]", GetFinishMsg());
 }
 
 void AicpuTsUbgChannel::ProcessUbgState()

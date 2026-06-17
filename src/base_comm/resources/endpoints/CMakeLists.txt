@@ -15,6 +15,7 @@ set(src_list
     aicpu_ts_roce_endpoint.cc
     aicputs_hccs_endpoint.cc
     endpoint.cc
+    ub_endpoint.cc
     uboe_endpoint.cc
     ubg_endpoint.cc
 )

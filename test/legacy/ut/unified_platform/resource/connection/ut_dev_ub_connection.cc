@@ -1011,7 +1011,7 @@ TEST_F(DevUbConnectionTest, Ut_ImportRmtDto_Ubg_Calls_SetTpAttrAsync_With_UbgBit
     Hccl::IpAddress rmtIpv4Addr("10.0.0.2");
 
     DevUbUbgConnection ubgConn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(),
-        OpMode::OPBASE, true, HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr);
+        OpMode::OPBASE, true, HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr, static_cast<u8>(UB_QOS_DEFAULT));
     EXPECT_EQ(ubgConn.tpProtocol, TpProtocol::UBG);
     ubgConn.ubConnStatus = DevUbConnection::UbConnStatus::JETTY_CREATED;
 
@@ -1053,7 +1053,7 @@ TEST_F(DevUbConnectionTest, Ut_UbgConnection_Constructor_SetsTpProtocol)
     Hccl::IpAddress rmtIpv4Addr("10.0.0.2");
 
     DevUbUbgConnection ubgConn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(),
-        OpMode::OPBASE, true, HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr);
+        OpMode::OPBASE, true, HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr, static_cast<u8>(UB_QOS_DEFAULT));
 
     EXPECT_EQ(ubgConn.tpProtocol, TpProtocol::UBG);
     EXPECT_EQ(ubgConn.jettyTimeOut, 16);

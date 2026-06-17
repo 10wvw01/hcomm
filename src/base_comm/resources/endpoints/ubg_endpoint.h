@@ -4,20 +4,20 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #ifndef UBG_ENDPOINT_H
 #define UBG_ENDPOINT_H
 
-#include "uboe_endpoint.h"
+#include "ub_endpoint.h"
 
 namespace hcomm {
 /**
  * @note 职责：AICPU通信引擎+UBG协议的通信设备Endpoint，管理通信设备上下文，以及设备上的注册内存。
  *       UBG的Init直接使用EID地址（不做IP→EID转换），rdmaHandle通过EID直接获取。
  */
-class UbgEndpoint : public UboeEndpoint {
+class UbgEndpoint : public UbEndpoint {
 public:
     explicit UbgEndpoint(const EndpointDesc &endpointDesc);
     ~UbgEndpoint() = default;
