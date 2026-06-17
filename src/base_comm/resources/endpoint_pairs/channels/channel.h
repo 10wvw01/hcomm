@@ -121,6 +121,10 @@ public:
                                     CommEngine engine, 
                                     HcommChannelDesc channelDesc,
                                     std::shared_ptr<Channel>& out);
+    virtual HcommChannelDesc GetChannelDesc() const
+    {
+        return {};
+    }
 
 protected:
     void ReleasePtrArrayDevMems();
