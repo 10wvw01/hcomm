@@ -77,6 +77,9 @@ void HcclCommDfxLite::AddChannelRemoteRankId(u64 handle, u32 remoteRankId) {
 }
 
 u32 HcclCommDfxLite::GetChannelRemoteRankId(u64 handle) {
+    if (handle == INVALID_U64) {
+        return INVALID_UINT;
+    }
     auto it = channelRemoteRankIdLite_.find(handle);
     if (UNLIKELY(it == channelRemoteRankIdLite_.end())) {
         HCCL_ERROR("[%s]handle[%lu] not found, commTag[%s]", __func__, handle, commTag_.c_str());
