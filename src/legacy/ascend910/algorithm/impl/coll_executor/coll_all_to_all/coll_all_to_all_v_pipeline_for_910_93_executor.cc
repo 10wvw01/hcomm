@@ -20,7 +20,7 @@ CollAlltoAllVPipelineFor91093::CollAlltoAllVPipelineFor91093(const HcclDispatche
 }
 
 HcclResult CollAlltoAllVPipelineFor91093::CalcTransportMemType(
-    TransportMemType &inputType, TransportMemType &outputType)
+    TransportMemType &inputType, TransportMemType &outputType) const
 {
     inputType = TransportMemType::CCL_INPUT;
     outputType = TransportMemType::CCL_OUTPUT;
@@ -30,7 +30,7 @@ HcclResult CollAlltoAllVPipelineFor91093::CalcTransportMemType(
 }
 
 HcclResult CollAlltoAllVPipelineFor91093::CalcLevel1CommInfo(TransportMemType inputType,TransportMemType outputType,
-    std::vector<LevelNSubCommTransport>& opTransport)
+    std::vector<LevelNSubCommTransport>& opTransport) const
 {
     // level0 + level1 - Mesh建链
     CommParaInfo commParaCombineL1(COMM_COMBINE_L1, CommType::COMM_TAG_MESH);
@@ -39,7 +39,7 @@ HcclResult CollAlltoAllVPipelineFor91093::CalcLevel1CommInfo(TransportMemType in
 }
 
 HcclResult CollAlltoAllVPipelineFor91093::CalcLevel2CommInfo(TransportMemType inputType, TransportMemType outputType,
-    std::vector<LevelNSubCommTransport>& opTransport)
+    std::vector<LevelNSubCommTransport>& opTransport) const
 {
     // level2 - Mesh建链
     CommParaInfo commParaLevel2(COMM_LEVEL2, CommType::COMM_TAG_MESH);
@@ -140,7 +140,7 @@ HcclResult CollAlltoAllVPipelineFor91093::CalcA2AvSendRecvInfo(const OpParam &pa
     return HCCL_SUCCESS;
 }
 
-HcclResult CollAlltoAllVPipelineFor91093::CalcA2AvcSendRecvInfo(const OpParam& param, SendRecvInfo &info)
+HcclResult CollAlltoAllVPipelineFor91093::CalcA2AvcSendRecvInfo(const OpParam& param, SendRecvInfo &info) const
 {
     const u32 userRankSize = topoAttr_.userRankSize;
     const u32 userRank = topoAttr_.userRank;
@@ -251,4 +251,4 @@ HcclResult CollAlltoAllVPipelineFor91093::KernelRun(const OpParam &param, ExecMe
 }
 
 REGISTER_EXEC("RunAlltoAllVPipelineFor91093", AlltoAllVPipelineFor91093, CollAlltoAllVPipelineFor91093);
-} // namespace hccl
+} // namespace hccl

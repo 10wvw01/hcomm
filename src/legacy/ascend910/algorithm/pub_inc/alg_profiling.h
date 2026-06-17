@@ -12,6 +12,7 @@
 #include <string>
 #include <map>
 #include <array>
+#include <mutex>
 #include "hccl_types.h"
 #include "hccl_common.h"
 #include "common.h"
