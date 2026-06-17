@@ -22,6 +22,9 @@ using namespace hcomm;
 HcclResult ProcessUbChannelDesc(const HcclChannelDesc &channelDesc, HcclChannelDesc &channelDescFinal,
     hcclComm *hcclComm);
 
+HcclResult ProcessHcclChannelDesc(const HcclChannelDesc &channelDesc, HcclChannelDesc &channelDescFinal,
+ 	hcclComm *hcclComm);
+
 static HcclMemHandle g_userMemHandle = reinterpret_cast<HcclMemHandle>(0x1111);
 static HcclMemHandle g_symMemHandle = reinterpret_cast<HcclMemHandle>(0x2222);
 static ChannelHandle g_testChannel = static_cast<ChannelHandle>(0x3333);
@@ -320,4 +323,82 @@ TEST_F(HcclChannelDescTest, Ut_ProcessUbChannelDesc_When_Uboe_QosUnset_UsesCommH
     in.channelProtocol = COMM_PROTOCOL_UBOE;
     ret = ProcessUbChannelDesc(in, out, hcclCommPtr.get());
     EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcclChannelDescTest, Ut_HcclChannelDescInit_When_Normal_Expect_UbMemAttrPathModeIs0XFF)
+{
+   HcclChannelDesc channelDesc{};
+   HcclResult initRet = HcclChannelDescInit(&channelDesc, 1);
+   EXPECT_EQ(initRet, HCCL_SUCCESS);
+   EXPECT_EQ(channelDesc.ubMemAttr.pathMode, 0XFF);
+}
+ 	 
+TEST_F(HcclChannelDescTest, Ut_ProcessHcclChannelDesc_When_UbMem_Expect_UbMemAttrCopied)
+{
+   HcclChannelDesc in{};
+   HcclChannelDesc out{};
+   ASSERT_EQ(HcclChannelDescInit(&in, 1), HCCL_SUCCESS);
+   ASSERT_EQ(HcclChannelDescInit(&out, 1), HCCL_SUCCESS);
+   in.channelProtocol = COMM_PROTOCOL_UB_MEM;
+   in.ubMemAttr.pathMode = 1;
+ 	 
+   ret = ProcessHcclChannelDesc(in, out, hcclCommPtr.get());
+   EXPECT_EQ(ret, HCCL_SUCCESS);
+   EXPECT_EQ(out.ubMemAttr.pathMode, 1);
+}
+ 	 
+TEST_F(HcclChannelDescTest, Ut_ProcessHcclChannelDesc_When_UbMemPathModeZero_Expect_Zero)
+{
+   HcclChannelDesc in{};
+   HcclChannelDesc out{};
+   ASSERT_EQ(HcclChannelDescInit(&in, 1), HCCL_SUCCESS);
+   ASSERT_EQ(HcclChannelDescInit(&out, 1), HCCL_SUCCESS);
+   in.channelProtocol = COMM_PROTOCOL_UB_MEM;
+   in.ubMemAttr.pathMode = 0;
+ 	 
+   ret = ProcessHcclChannelDesc(in, out, hcclCommPtr.get());
+   EXPECT_EQ(ret, HCCL_SUCCESS);
+   EXPECT_EQ(out.ubMemAttr.pathMode, 0);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessHcclChannelDesc_When_UbMemPathMode3_Expect_3)
+{
+   HcclChannelDesc in{};
+   HcclChannelDesc out{};
+   ASSERT_EQ(HcclChannelDescInit(&in, 1), HCCL_SUCCESS);
+   ASSERT_EQ(HcclChannelDescInit(&out, 1), HCCL_SUCCESS);
+   in.channelProtocol = COMM_PROTOCOL_UB_MEM;
+   in.ubMemAttr.pathMode = 3;
+
+   ret = ProcessHcclChannelDesc(in, out, hcclCommPtr.get());
+   EXPECT_EQ(ret, HCCL_SUCCESS);
+   EXPECT_EQ(out.ubMemAttr.pathMode, 3);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessHcclChannelDesc_When_Hccs_Expect_UbMemAttrCopied)
+{
+   HcclChannelDesc in{};
+   HcclChannelDesc out{};
+   ASSERT_EQ(HcclChannelDescInit(&in, 1), HCCL_SUCCESS);
+   ASSERT_EQ(HcclChannelDescInit(&out, 1), HCCL_SUCCESS);
+   in.channelProtocol = COMM_PROTOCOL_HCCS;
+   in.ubMemAttr.pathMode = 2;
+
+   ret = ProcessHcclChannelDesc(in, out, hcclCommPtr.get());
+   EXPECT_EQ(ret, HCCL_SUCCESS);
+   EXPECT_EQ(out.ubMemAttr.pathMode, 2);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessHcclChannelDesc_When_Pcie_Expect_UbMemAttrCopied)
+{
+   HcclChannelDesc in{};
+   HcclChannelDesc out{};
+   ASSERT_EQ(HcclChannelDescInit(&in, 1), HCCL_SUCCESS);
+   ASSERT_EQ(HcclChannelDescInit(&out, 1), HCCL_SUCCESS);
+   in.channelProtocol = COMM_PROTOCOL_PCIE;
+   in.ubMemAttr.pathMode = 1;
+
+   ret = ProcessHcclChannelDesc(in, out, hcclCommPtr.get());
+   EXPECT_EQ(ret, HCCL_SUCCESS);
+   EXPECT_EQ(out.ubMemAttr.pathMode, 1);
 }

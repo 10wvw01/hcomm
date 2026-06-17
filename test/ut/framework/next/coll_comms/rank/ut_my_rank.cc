@@ -666,6 +666,17 @@ TEST_F(MyRankTest, Ut_ChannelDescHccl2Hcomm_When_Roce_DoesNotUseUbAttrBranch)
     EXPECT_EQ(out.roceAttr.sl, 4u);
 }
 
+TEST_F(MyRankTest, Ut_ChannelDescHccl2Hcomm_When_UbMem_CopiesPathMode)
+{
+    CommConfig commConfig("ut");
+    HcclChannelDesc in{};
+    ASSERT_EQ(HcclChannelDescInit(&in, 1), HCCL_SUCCESS);
+    in.channelProtocol = COMM_PROTOCOL_UB_MEM;
+    in.ubMemAttr.pathMode = 2;
+    HcommChannelDesc out = MyRankUtils::ChannelDescHccl2Hcomm(in, commConfig);
+    EXPECT_EQ(out.ubMemAttr.pathMode, 2);
+}
+
 TEST_F(MyRankTest, Ut_ConfigSqDepthByExpansionMode_When_CCU_MSModel_WithCommConfig)
 {
     HcommChannelDesc in{};
