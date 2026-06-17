@@ -81,7 +81,7 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     aclrtArgsHandle argsHandle;
     // 1. 获取 function handle
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
-    auto binKernelHandle = hcclComm->GetBinHandle();
+    auto binKernelHandle = hcclComm->GetBinHcclHandle();
     aclError ret = aclrtBinaryGetFunction(binKernelHandle, funcInfo->kernelFuncName, &funcHandle);
     CHK_PRT_RET(ret != ACL_SUCCESS,
         HCCL_ERROR("[aclrtBinaryGetFunction]errNo[0x%016llx] get func handle failed, kernelName:%s",
