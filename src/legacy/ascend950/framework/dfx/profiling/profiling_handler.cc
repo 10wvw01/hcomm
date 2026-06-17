@@ -129,6 +129,8 @@ void ProfilingHandler::ReportHcclTaskApi(TaskParamType taskType, uint64_t beginT
     if ((!enableHcclNode_) || (!ignoreLevel && !enableHcclL1_)) {
         return;
     }
+    HCCL_INFO("ReportHcclTaskApi, enableHcclNode_[%d],ignoreLevel[%d],enableHcclL1_[%d],taskType[%s], beginTime[%llu], endTime[%llu], isMasterStream[%d], cachedReq[%d]",
+              enableHcclNode_, ignoreLevel, enableHcclL1_, proName.c_str(), beginTime, endTime, isMasterStream, cachedReq);
     s32 ret = DlProfFunction::GetInstance().dlMsprofReportApi(1, &reporterData); 
     if (ret != 0) {
         THROW<InternalException>("Call MsprofReportApi fail, return[%d]", ret);
@@ -211,6 +213,18 @@ void ProfilingHandler::ReportHcclTaskDetailsBatchLog(const std::vector<TaskInfo>
 
 void ProfilingHandler::ReportHcclTaskDetailsBatch(const std::vector<TaskInfo> &taskInfos, bool cachedReq)
 {
+    if (enableHcclL1_ == false && !cachedReq) {
+        return;
+    }
+    if (cachedReq) {
+        std::lock_guard<std::mutex> lock(cacheTaskInfosMutex_);
+        for (const auto &taskInfo : taskInfos) {
+             cacheTaskInfos_.push_back(taskInfo);
+        }
+    }
+    if (enableHcclL1_ == false) {
+            return;
+    }
     ReportHcclTaskDetailsBatchLog(taskInfos);
     for (const auto &taskInfo : taskInfos) {
         CHECK_NULLPTR(taskInfo.dfxOpInfo_, "[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfo.dfxOpInfo_ is nullptr!");
