@@ -264,10 +264,9 @@ class HccpSystemTestBase : public ::testing::Test {
         }
         static void TearDownTestCase()
         {
-            int shmid = shmget(SHM_KEY, 0, 0666);
-            if (shmid != -1) {
-                shmctl(shmid, IPC_RMID, NULL);
-            }
+            /* 段销毁上提到 HccpShmEnvironment::TearDown (全 5 段 IPC_RMID, 见 main.cc)。
+             * 原此处的单段 SHM_KEY(h2d_info) 删除已移除: 用例间不删段, 仅整 run 末由
+             * Environment 销毁全 5 段 (Wave1 §5)。 */
             printf("\033[36m--HCCP SYS Test TearDown--\033[0m\n");
         }
     public:

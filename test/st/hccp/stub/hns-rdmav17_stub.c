@@ -49,7 +49,43 @@ struct ibv_ah* ibv_exp_create_ah(struct ibv_pd *pd, struct ibv_exp_ah_attr *attr
 struct ibv_qp *ibv_exp_create_qp(struct ibv_pd *pd, struct ibv_exp_qp_init_attr *qp_init_attr,
                                  struct rdma_lite_device_qp_attr *qp_resp)
 {
-    return NULL;
+    if (!pd || !qp_init_attr) {
+        errno = EINVAL;
+        return NULL;
+    }
+    /* Self-contained mock QP allocation. The standard ibv_query_qp /
+     * ibv_modify_qp / ibv_destroy_qp stubs (in ibverbs_stub.c) tolerate
+     * QP pointers that are not present in their g_qp_table by returning
+     * success with default fields, so we don't need to register there. */
+    struct ibv_qp *qp = calloc(1, sizeof(struct ibv_qp));
+    if (!qp) {
+        errno = ENOMEM;
+        return NULL;
+    }
+    qp->pd = pd;
+    qp->qp_type = qp_init_attr->attr.qp_type;
+    qp->send_cq = qp_init_attr->attr.send_cq;
+    qp->recv_cq = qp_init_attr->attr.recv_cq;
+    qp->srq = qp_init_attr->attr.srq;
+    qp->state = IBV_QPS_RESET;
+    /* Derive context from send_cq (or pd) so the static inline
+     * ibv_post_send / ibv_post_recv / ibv_poll_cq helpers in verbs.h
+     * can route through qp->context->ops. */
+    if (qp_init_attr->attr.send_cq != NULL) {
+        qp->context = qp_init_attr->attr.send_cq->context;
+    } else if (pd != NULL) {
+        qp->context = pd->context;
+    }
+    /* Mock QP number: use a non-zero pseudo-unique value. */
+    static unsigned int g_mock_qpn = 1;
+    qp->qp_num = g_mock_qpn++;
+    if (qp_resp) {
+        qp_resp->qpn = qp->qp_num;
+        qp_resp->qp_info = 0;
+        qp_resp->max_inline_data = (qp_init_attr->attr.cap.max_inline_data > 0)
+                                       ? qp_init_attr->attr.cap.max_inline_data : 32;
+    }
+    return qp;
 }
 
 struct ibv_cq* ibv_exp_create_cq(

@@ -786,6 +786,16 @@ drvError_t halEschedSubmitEvent(uint32_t devId, struct event_summary *event)
 
 drvError_t halMemCtl(int type, void *paramValue, size_t paramValueSize, void *outValue, size_t *outSizeRet)
 {
+    /* CTRL_TYPE_SUPPORT_FEATURE=2: 上层 RaHdcGetDrvLiteSupport 据此判定是否启用 rdma_lite 数据面。
+     * ST 软件模拟须启用 lite 数据面(共享内存收发), 故报告支持 DEV_MEM_REGISTER + PCIE_BAR_HUGE_MEM。
+     * supportFeaturePara 首字段为 unsigned long long support_feature。 */
+    if (type == 2 && outValue != NULL) {
+        unsigned long long *feat = (unsigned long long *)outValue;
+        *feat = (1ULL << 2) | (1ULL << 3);  /* CTRL_SUPPORT_DEV_MEM_REGISTER_MASK | CTRL_SUPPORT_PCIE_BAR_HUGE_MEM_MASK */
+        if (outSizeRet != NULL) {
+            *outSizeRet = sizeof(unsigned long long);
+        }
+    }
     return DRV_ERROR_NONE;
 }
 
@@ -838,7 +848,12 @@ drvError_t halGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType
 
 drvError_t halGetChipInfo(unsigned int devId, halChipInfo *chipInfo)
 {
-    char name[] = "ascend950DT";
+    /* 真实驱动 RsGetChipProtocol 以 strncmp(name,"950",3)/strncmp(name,"910_96",6) 判定 UDMA 协议,
+       RsGetProductType 以 fnmatch("950[a-zA-Z1-9]*") 判定 PRODUCT_TYPE_950。
+       原 "ascend950DT" 以 "ascend" 起头, 两处均不匹配 → 设备 rscb->protocol=RDMA → UB 路径
+       RsCtxBatchSendWr/UpdateCi 报 "protocol[0] not support"。改为 "950DT" 同时满足 UDMA 协议选择
+       与合法 ProductType(950), 使设备侧走 PROTOCOL_UDMA(UB) 路径。 */
+    char name[] = "950DT";
     strcpy(chipInfo->name, name);
     return DRV_ERROR_NONE;
 }
@@ -877,7 +892,16 @@ drvError_t halEschedSubscribeEvent(unsigned int devId, unsigned int grpId,
 drvError_t halEschedWaitEvent(uint32_t devId, uint32_t grpId, uint32_t threadId, int32_t timeout,
     struct event_info *event)
 {
-    return DRV_ERROR_NONE;
+    /* ST 仿真不产生真实 esched 事件; 返回 NO_EVENT 使 RsEschedHandleEvent 早退休眠。
+       返回 DRV_ERROR_NONE + 零初始化 event(msg_len=0) 会被 RsEschedProcessEvent 判为
+       "event invalid msg_len[0]!=128" 并每 10ms 刷 ERROR 日志(单次测试刷数百行),
+       该 dlog 刷屏会与设备 HDC 服务线程争用日志锁, 拖垮 HDC 响应 → host UpdateCi ESOCKCLOSED。 */
+    (void)devId;
+    (void)grpId;
+    (void)threadId;
+    (void)timeout;
+    (void)event;
+    return DRV_ERROR_NO_EVENT;
 }
 
 drvError_t halQueryDevpid(struct halQueryDevpidInfo info, pid_t *dev_pid)
