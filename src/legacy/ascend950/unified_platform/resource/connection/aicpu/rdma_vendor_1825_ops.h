@@ -126,7 +126,6 @@ static const uint32_t Roce3ReduceOpTypeMap[] = {
     /* [EQUAL]  = */ 0xB,               // EQUAL
 };
 
-
 using Roce3WqeDataSeg = struct {
     uint64_t bufAddr;   /* buffer address that wqe sge indicate; */
     uint32_t rLen;      /* buffer length that wqe sge indicate; */
@@ -139,15 +138,39 @@ using Roce3WqeEntry = struct {
     Roce3WqeDataSeg data;
 };
 
-using RoceCqeEntry = struct {
-    uint32_t cqe0;
-    uint32_t cqe1;
-    uint32_t cqe2;
-    uint32_t cqe3;
-    uint32_t cqe4;
-    uint32_t cqe5;
-    uint32_t cqe6;
-    uint32_t cqe7;
+// Cqe related
+constexpr uint32_t ROCE_CQE_OPCODE_SHIFT = 27;
+constexpr uint32_t ROCE_CQE_OPCODE_MASK = 0x1f;
+constexpr uint32_t ROCE_CQ_UPDATE_CI_MASK = 0xffffff;   /* cq arm db ci mask; */
+constexpr uint32_t ROCE_CQE_MAX_GEN_NUM = 1024;
+constexpr uint32_t ROCE_CQE_OWNERBIT_SHIFT = 31;
+
+enum {
+    ROCE_CQE_ERR        = 0x1e,     /* indicate the cqe is an error cqe */
+    ROCE_CQE_RESIZE     = 0x16,     /* indicate the cqe is an resize type cqe */
+    ROCE_CQE_INVALID    = 0x1f
+};
+
+struct Roce3CqeEntry{
+    uint32_t owner_id_qpn;  /* ownerbit: cqe_size:dif_en:wq_id:error_code:qpn = 1:2:1:4:4:20; */
+    uint32_t op_sr_wqebb;   /* opcode:s_r:inline_r:merge:fake:rsvd:linkwqe_used:wqebb_index = 5:1:1:1:1:2:1:20; */
+    uint32_t byte_cnt;      /* reflect the data size we reveive; */
+    uint32_t imm_data;      /* the immediate data we receive */
+
+    union {
+        struct {
+            uint8_t smac_h[2];      /* smac value; */
+            uint16_t vlan_id_pri;   /* vlan_id:vlan_priority:reserved:smac = 12:1:3:16; */
+        } mac_vlanid;
+    } dw4;
+    union {
+        uint8_t smac_l[4];          /* smac value */
+        uint32_t wqe_num;           /* merged wqe num */
+    };
+    uint32_t vlan_queue_index;      /* vlan:force_loopback:reserved:RQPN = 2:1:5:24; */
+    uint8_t syndrome;               /* record syndrome code; */
+    uint8_t reserved2;
+    uint16_t wqe_counter;           /* the wqe index, valid for sq; */
 };
 
 // Doorbell related
@@ -224,6 +247,24 @@ public:
         return HCCL_SUCCESS;
     }
 
+    HcclResult BuildCqDoorbell(u64 &dbAddr, u64 &dbValue) override
+    {
+        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell start. ", __func__);
+
+        if (cqDbFlush_) {
+            HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell dbAddr %lu, dbValue %lu. ", __func__, dbAddr, dbValue);
+            dbAddr  = cqContext_->dbVa;
+            dbValue = Htonl32(cqHead_ & ROCE_CQ_UPDATE_CI_MASK);
+        } else {
+            HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 No Need CqDoorbell Now. ", __func__);
+            dbAddr  = 0;
+            dbValue = 0;
+        }
+
+        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell OK. ", __func__);
+        return HCCL_SUCCESS;
+    }
+
 protected:
     HcclResult BuildReadWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt) override
     {
@@ -263,6 +304,28 @@ protected:
 
         CHK_RET(CommitWqe(&wqe, sizeof(Roce3WqeEntry)));
         return HCCL_SUCCESS;
+    }
+
+    int32_t PollCqImpl(int32_t numEntries, std::vector<int32_t> &errList)
+    {
+        int32_t pollNum = 0;
+        int32_t ret = CQ_POLL_ERROR;
+
+        while (pollNum < numEntries) {
+            ret = PollOne(errList);
+            if (ret != CQ_POLL_SUCCESS) {
+                break;
+            }
+
+            ++pollNum;
+        }
+
+        if ((pollNum != 0) || (ret == CQ_POLL_ERROR)) {
+            // Need to flush Cq DB
+            cqDbFlush_ = true;
+        }
+
+        return (ret == CQ_POLL_ERROR) ? ret : pollNum;
     }
 
 private:
@@ -362,6 +425,58 @@ private:
         HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillDataSeg OK", __func__);
         return HCCL_SUCCESS;
     }
+
+    int32_t PollOne(std::vector<int32_t> &errList)
+    {
+        bool need_poll = true;
+        while (need_poll) {
+            Roce3CqeEntry *rcqe = NULL;
+            auto cqDepth = cqContext_->cqDepth;
+            uint32_t cqeMask = cqDepth - 1;
+            rcqe = Roce3GetOneCqe(cqHead_ & cqeMask);
+            if (rcqe == NULL) {
+                return CQ_EMPTY;
+            }
+            
+            ++cqHead_;
+
+            uint32_t cqe_type = ((rcqe->op_sr_wqebb) >> ROCE_CQE_OPCODE_SHIFT) & ROCE_CQE_OPCODE_MASK;
+            // 存在错误
+            if (cqe_type == ROCE_CQE_ERR) {
+                // 后续优化为具体ErrorCode
+                int32_t ERROR_CODE = 1;
+                errList.push_back(ERROR_CODE);
+                return CQ_POLL_ERROR;
+            }
+
+            need_poll = false;
+        }
+
+        return CQ_POLL_SUCCESS;
+    }
+
+    Roce3CqeEntry* Roce3GetOneCqe(uint32_t cqe_num)
+    {
+        // 直接获取对应cqe的指针
+        struct Roce3CqeEntry* rcqe = NULL;
+
+        auto cqeSize = 64;
+
+        /* Get cqe pointer */
+        rcqe = (struct Roce3CqeEntry*)(void *)((uint8_t *)cqContext_->cqVa + (size_t)(cqe_num * cqeSize));
+        /* Judge whether the cqe is valid */
+        int32_t cqeType = ((rcqe->op_sr_wqebb) >> ROCE_CQE_OPCODE_SHIFT) & ROCE_CQE_OPCODE_MASK;
+        if (cqeType == ROCE_CQE_INVALID) {
+            return NULL;
+        }
+
+        uint32_t calHwOwner = (uint32_t)(((uint32_t)(cqe_num & (cqContext_->cqDepth + ROCE_CQE_MAX_GEN_NUM))) == 0);
+        uint32_t curCqeOwner = !((rcqe->owner_id_qpn & (1U << ROCE_CQE_OWNERBIT_SHIFT)) == 0);
+        rcqe = ((calHwOwner ^ curCqeOwner) != 0) ? rcqe : NULL;
+
+        return rcqe;
+    }
+
 };
 
 }

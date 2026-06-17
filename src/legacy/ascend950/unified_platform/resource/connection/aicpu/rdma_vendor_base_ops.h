@@ -18,6 +18,14 @@
 
 namespace Hccl {
 
+enum {
+    CQ_POLL_SUCCESS = 0,    /* indicate poll once cqe successfully; */
+    CQ_EMPTY        = -1,   /* indicate the cq is empty when poll cq; */
+    CQ_POLL_ERROR   = -2,   /* indicate the error when poll cq; */
+    CQ_REROLL       = -3,   /* 返回到repoll标识 */
+    CQ_CONTINUE     = 1,    /* indicate continue the process */
+};
+
 class RdmaBaseOps {
 public:
     RdmaBaseOps(RdmaSqContextLite *sqContext, RdmaCqContextLite *cqContext)
@@ -67,16 +75,49 @@ public:
         // 更新Sq队列PI值
         CHK_RET(UpdateSqPI());
 
-        return HCCL_SUCCESS;;
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult PollCq(int32_t numEntries, int32_t timeOut, std::vector<int32_t> &errList)
+    {
+        bool timeOutFlag = false;
+        auto timeLimit = std::chrono::milliseconds(timeOut);
+        auto startTime = std::chrono::steady_clock::now();
+
+        int ret = 0;
+        while (!timeOutFlag) {
+            // 逐一Poll Cq，并处理cqe
+            ret = PollCqImpl(numEntries, errList);
+            if (ret != 0) {
+                break;
+            }
+            
+            timeOutFlag = (std::chrono::steady_clock::now() - startTime) > timeLimit;
+        }
+
+        if (ret == CQ_POLL_ERROR) {
+            HCCL_ERROR("[RdmaBaseOps::%s] Poll Cq Error.", __func__);
+            // error cqe
+            return HCCL_E_REMOTE;
+        }
+
+        return HCCL_SUCCESS;
     }
 
     // 准备Doorbell(厂商实现)
     virtual HcclResult BuildDoorbell(u64 &dbAddr, u64 &dbValue) = 0;
 
+    // 准备CqDoorbell(厂商实现)
+    virtual HcclResult BuildCqDoorbell(u64 &dbAddr, u64 &dbValue) = 0;
+
 protected:
     // 软件侧只维护Sq PI，Sq CI由硬件维护
     u32  sqHead_{0};
     u32  sqTail_{0};
+
+    u32  cqHead_{0};
+    u32  cqTail_{0};
+    bool cqDbFlush_ = false;
 
     RdmaSqContextLite *sqContext_;
     RdmaCqContextLite *cqContext_;
@@ -107,6 +148,12 @@ protected:
         (void)dataType;
         (void)reduceOp;
         HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support WriteReduce Now.", __func__);
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    virtual int32_t PollCqImpl(int32_t numEntries, std::vector<int32_t> &errList) {
+        (void)numEntries;
+        HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support PollCq Now.", __func__);
         return HCCL_E_NOT_SUPPORT;
     }
 

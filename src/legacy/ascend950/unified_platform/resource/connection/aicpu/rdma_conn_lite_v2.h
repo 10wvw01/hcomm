@@ -94,6 +94,8 @@ public:
                                ReduceOp                   reduceOp,
                                u64                        &dbAddr,
                                u64                        &dbValue);
+    
+    HcclResult PollCq(int32_t numEntries, int32_t timeOut, std::vector<int32_t> &errList, u64 &dbAddr, u64 &dbValue);
 
 private:
     void ParseSqContext(std::vector<char>& data);
