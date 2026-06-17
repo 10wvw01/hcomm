@@ -39,6 +39,15 @@ struct DeviceChannelKeyHash {
     }
 };
 
+struct ChannelGroupContext {
+    std::vector<ChannelHandle> slotHandles;
+    std::vector<ChannelHandle> hostHandles;
+    uint32_t channelNum = 0;
+    CommEngine engine = COMM_ENGINE_INVALID;
+    bool saved = false;
+    bool saveFailed = false;
+}
+
 class ChannelProcess {
 public:
     ChannelProcess() = default;
@@ -64,7 +73,12 @@ public:
         uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle);
     static HcclResult RegisterChannelD2HMap(ChannelHandle *deviceChannelHandles, ChannelHandle *hostChannelHandles,
         uint32_t listNum);
-    
+    static HcclResult AutoSaveChannelsIfNeeded(ChannelHandle *channelList, uint32_t channelNum);
+
+    static HcclResult EnsureKernelBinLoaded(CommEngine engine);
+    static HcclResult RegisterChannelGroup(
+        CommEngine engine, ChannelHandle *channelList, ChannelHandle *hostChannelHandles, uint32_t channelNum);
+
 private:
     template <typename Func>
     static HcclResult WithChannelByHandleLocked(ChannelHandle inHandle, Func &&func);
@@ -91,6 +105,10 @@ private:
     static std::unordered_map<ChannelHandle, std::shared_ptr<Channel>> g_ChannelMap;
     static std::unordered_map<DeviceChannelKey, ChannelHandle, DeviceChannelKeyHash> g_ChannelD2HMap;
     static std::mutex g_ChannelMapMtx;
+    static aclrtBinHandle g_BinHandle;
+    static std::mutex g_BinHandleMtx;
+    static std::unordered_map<uint64_t, ChannelGroupContext> g_ChannelGroupCtxMap; // key:首slot首地址
+    static std::mutex g_ChannelGroupCtxMtx;
 };
 }
 #endif // CHANNEL_PROCESS_H

@@ -30,6 +30,10 @@ public:
                       const HcommDeviceInfo &deviceInfo,
                       ChannelHandle &outHandle) override;
     bool Destroy(ChannelHandle handle) override;
+    inline HcommChannelDesc GetChannelDesc() const override
+    {
+        return channelDesc_;
+    }
 
 private:
     struct RoceSlot {
