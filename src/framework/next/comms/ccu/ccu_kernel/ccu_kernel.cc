@@ -859,7 +859,7 @@ HcclResult CcuKernel::AddProfilingInfo(const ChannelHandle *channels, uint32_t c
                                 HcclDataType outputDataType, HcclReduceOp opType, const std::string& opName)
 {
     CHK_PTR_NULL(channels);
-    ccuProfilingInfoCache.type           = (uint8_t)CcuProfilinType::CCU_LOOPGROUP_PROFILING;
+    ccuProfilingInfoCache.type           = static_cast<uint8_t>(CcuProfilinType::CCU_LOOPGROUP_PROFILING);
     ccuProfilingInfoCache.name           = opName;
     ccuProfilingInfoCache.reduceOpType   = opType;
     ccuProfilingInfoCache.inputDataType  = dataType;

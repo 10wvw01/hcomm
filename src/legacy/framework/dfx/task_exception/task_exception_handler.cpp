@@ -122,7 +122,7 @@ static std::pair<u32, u32> GetOpCounter(const TaskInfo& taskInfo)
     return counter;
 }
 
-static bool IsMC2Exception(rtExceptionInfo_t* exceptionInfo)
+static bool IsMC2Exception(const rtExceptionInfo_t* exceptionInfo)
 {
     return exceptionInfo != nullptr && exceptionInfo->expandInfo.type == RT_EXCEPTION_FUSION &&
         exceptionInfo->expandInfo.u.fusionInfo.type == RT_FUSION_AICORE_CCU;

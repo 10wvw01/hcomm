@@ -125,7 +125,7 @@ HcclResult AicpuTsHccsEndpoint::MemoryGrant(const HcommMemGrantInfo *remoteGrant
 {
     std::shared_ptr<RegedMemMgr> mgr = GetRegedMemMgr();
     CHK_PTR_NULL(mgr);
-    HccsRegedMemMgr *hccsRegedMemMgr = (HccsRegedMemMgr *)mgr.get();
+    HccsRegedMemMgr *hccsRegedMemMgr = static_cast<HccsRegedMemMgr *>(mgr.get());
     CHK_RET(hccsRegedMemMgr->MemoryGrant(remoteGrantInfo));
     return HCCL_SUCCESS;
 }
@@ -134,7 +134,7 @@ HcclResult AicpuTsHccsEndpoint::MemoryEnableP2P(const EndpointDesc &remoteEndpoi
 {
     std::shared_ptr<RegedMemMgr> mgr = GetRegedMemMgr();
     CHK_PTR_NULL(mgr);
-    HccsRegedMemMgr *hccsRegedMemMgr = (HccsRegedMemMgr *)mgr.get();
+    HccsRegedMemMgr *hccsRegedMemMgr = static_cast<HccsRegedMemMgr *>(mgr.get());
     CHK_RET(hccsRegedMemMgr->MemoryEnableP2P(GetEndpointDesc(), remoteEndpointDesc));
     return HCCL_SUCCESS;
 }
@@ -143,7 +143,7 @@ HcclResult AicpuTsHccsEndpoint::MemoryDisableP2P(const EndpointDesc &remoteEndpo
 {
     std::shared_ptr<RegedMemMgr> mgr = GetRegedMemMgr();
     CHK_PTR_NULL(mgr);
-    HccsRegedMemMgr *hccsRegedMemMgr = (HccsRegedMemMgr *)mgr.get();
+    HccsRegedMemMgr *hccsRegedMemMgr = static_cast<HccsRegedMemMgr *>(mgr.get());
     CHK_RET(hccsRegedMemMgr->MemoryDisableP2P(GetEndpointDesc(), remoteEndpointDesc));
     return HCCL_SUCCESS;
 }
@@ -152,7 +152,7 @@ HcclResult AicpuTsHccsEndpoint::MemoryOpenRemoteIpc()
 {
     std::shared_ptr<RegedMemMgr> mgr = GetRegedMemMgr();
     CHK_PTR_NULL(mgr);
-    HccsRegedMemMgr *hccsRegedMemMgr = (HccsRegedMemMgr *)mgr.get();
+    HccsRegedMemMgr *hccsRegedMemMgr = static_cast<HccsRegedMemMgr *>(mgr.get());
     CHK_RET(hccsRegedMemMgr->MemoryOpenRemoteIpc());
     return HCCL_SUCCESS;
 }
@@ -161,7 +161,7 @@ HcclResult AicpuTsHccsEndpoint::MemoryCloseRemoteIpc()
 {
     std::shared_ptr<RegedMemMgr> mgr = GetRegedMemMgr();
     CHK_PTR_NULL(mgr);
-    HccsRegedMemMgr *hccsRegedMemMgr = (HccsRegedMemMgr *)mgr.get();
+    HccsRegedMemMgr *hccsRegedMemMgr = static_cast<HccsRegedMemMgr *>(mgr.get());
     CHK_RET(hccsRegedMemMgr->MemoryCloseRemoteIpc());
     return HCCL_SUCCESS;
 }
@@ -170,7 +170,7 @@ HcclResult AicpuTsHccsEndpoint::GetRemoteIpcRmaBuffer(std::vector<HcclMem> &remo
 {
     std::shared_ptr<RegedMemMgr> mgr = GetRegedMemMgr();
     CHK_PTR_NULL(mgr);
-    HccsRegedMemMgr *hccsRegedMemMgr = (HccsRegedMemMgr *)mgr.get();
+    HccsRegedMemMgr *hccsRegedMemMgr = static_cast<HccsRegedMemMgr *>(mgr.get());
     CHK_RET(hccsRegedMemMgr->GetRemoteIpcRmaBuffer(remoteIpcRmaBufferVec));
     return HCCL_SUCCESS;
 }
@@ -179,7 +179,7 @@ HcclResult AicpuTsHccsEndpoint::GetRemoteIpcRmaBufferEx(std::vector<HcclMemEx> &
 {
     std::shared_ptr<RegedMemMgr> mgr = GetRegedMemMgr();
     CHK_PTR_NULL(mgr);
-    HccsRegedMemMgr *hccsRegedMemMgr = (HccsRegedMemMgr *)mgr.get();
+    HccsRegedMemMgr *hccsRegedMemMgr = static_cast<HccsRegedMemMgr *>(mgr.get());
     CHK_RET(hccsRegedMemMgr->GetRemoteIpcRmaBufferEx(remoteIpcRmaBufferVecEx));
     return HCCL_SUCCESS;
 }
@@ -188,7 +188,7 @@ HcclResult AicpuTsHccsEndpoint::GetLocalIpcRmaBufferEx(std::vector<HcclMemEx> &l
 {
     std::shared_ptr<RegedMemMgr> mgr = GetRegedMemMgr();
     CHK_PTR_NULL(mgr);
-    HccsRegedMemMgr *hccsRegedMemMgr = (HccsRegedMemMgr *)mgr.get();
+    HccsRegedMemMgr *hccsRegedMemMgr = static_cast<HccsRegedMemMgr *>(mgr.get());
     CHK_RET(hccsRegedMemMgr->GetLocalIpcRmaBufferEx(localIpcRmaBufferVecEx));
     return HCCL_SUCCESS;
 }
