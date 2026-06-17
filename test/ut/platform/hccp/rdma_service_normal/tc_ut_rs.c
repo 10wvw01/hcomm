@@ -606,7 +606,7 @@ void TcRsSocketConnect()
 	ret = RsSocketBatchConnect(&conn[0], 0);
 
 	/* param error - device id error */
-	conn[0].phyId = 15;
+	conn[0].phyId = 64;
 	conn[0].port = 16666;
 	ret = RsSocketBatchConnect(&conn[0], 1);
 	/* >>>>>>> RsSocketBatchConnect test case end <<<<<<<<<<< */
@@ -2146,7 +2146,7 @@ void TcRsSocketOps()
 	EXPECT_INT_NE(ret, 0);
 
 	/* param error - fd */
-	listen[0].phyId = 15;
+	listen[0].phyId = 64;
 	listen[0].port = 16666;
 	ret = RsSocketListenStart(&listen[0], 1);
 	listen[0].phyId = 0;
@@ -2294,7 +2294,7 @@ void TcRsSocketOps()
 	EXPECT_INT_NE(ret, 0);
 
 	/* param error - fd */
-	listen[0].phyId = 15;
+	listen[0].phyId = 64;
 	listen[0].port = 16666;
 	ret = RsSocketListenStop(&listen[0], 1);
 	EXPECT_INT_NE(ret, 0);
