@@ -251,10 +251,6 @@ HcclResult HcclGetCommAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
 HcclResult GetDeviceCollComm(const s32 rank, HcclCommConfig *config, const s32 logicDeviceId,
     HcclComm &comm)
 {
-    (void)comm;
-    (void)config;
-    (void)logicDeviceId;
-    (void)rank;
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU)) 
     //给当前线程添加名字
     SetThreadName("Hccl_GetDeviceCollComm");
@@ -274,6 +270,11 @@ HcclResult GetDeviceCollComm(const s32 rank, HcclCommConfig *config, const s32 l
         return ret;
     }
     comm = newComm;
+#else
+    (void)comm;
+    (void)config;
+    (void)logicDeviceId;
+    (void)rank;
 #endif
     return HCCL_SUCCESS;
 }
@@ -328,9 +329,6 @@ HcclResult HcclGetCollCommAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
 
 HcclResult HcclCollCommInitAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
 {
-    (void)comms;
-    (void)devices;
-    (void)ndev;
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU)) 
     HcclUs startut = TIME_NOW();
     std::string devicesStr;
@@ -364,6 +362,10 @@ HcclResult HcclCollCommInitAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
     s32 deviceLogicId = HcclGetThreadDeviceId();
     HCCL_RUN_INFO("HcclCollCommInitAll success, take time [%lld]us, deviceLogicId[%d].", DURATION_US(TIME_NOW() - startut),
                   deviceLogicId);
+#else
+    (void)comms;
+    (void)devices;
+    (void)ndev;
 #endif
     return HCCL_SUCCESS;
 }
@@ -531,9 +533,6 @@ void CheckCcuMc2CompatMode()
 
 HcclResult HcclCommInitCollComm(uint32_t rank, void **commV2, HcclCommConfig *config, HcclComm *comm)
 {
-    (void)comm;
-    (void)config;
-    (void)rank;
     CHK_PTR_NULL(*commV2);
     HCCL_INFO("[HcclCommInitCollComm] CollComm init start.");
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
@@ -571,6 +570,10 @@ HcclResult HcclCommInitCollComm(uint32_t rank, void **commV2, HcclCommConfig *co
     lock.unlock();
     CHK_RET(HcomSetGroupTopoInfo(commName, rankNum));
     HCCL_RUN_INFO("[%s] success, take time [%lld]us.", __func__, DURATION_US(TIME_NOW() - startut));
+#else
+    (void)comm;
+    (void)config;
+    (void)rank;
 #endif
     return HCCL_SUCCESS;
 }
@@ -3461,10 +3464,6 @@ static HcclConfigTypeOpExpansionMode OpExpansionModeValueToModeEnum(const uint32
 HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType,
     uint32_t infoLen, void *info)
 {
-    (void)cfgType;
-    (void)comm;
-    (void)info;
-    (void)infoLen;
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(info);
@@ -3496,10 +3495,15 @@ HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType,
     auto *modeInfo = static_cast<HcclConfigTypeOpExpansionMode *>(info);
     *modeInfo = opExpansionMode;
     return HcclResult::HCCL_SUCCESS;
-#endif
+#else
+    (void)cfgType;
+    (void)comm;
+    (void)info;
+    (void)infoLen;
 
     HCCL_ERROR("[%s] is not support for hccd or kernel.", __func__);
     return HcclResult::HCCL_E_NOT_SUPPORT;
+#endif
 }
 
 HcclResult HcclGenerateCommId(hccl::HcclCommParams &params)
@@ -4870,9 +4874,6 @@ extern "C" {
 #endif // __cplusplus
 int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb)
 {
-    (void)cb;
-    (void)comm;
-    (void)msgTag;
     HCCL_INFO("[HcclTaskRegister] start to register task");
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     CHK_PTR_NULL(comm);
@@ -4908,14 +4909,16 @@ int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb)
         HCCL_ERROR_CODE(ret)), ret);
     return ret;
 
+#else
+    (void)cb;
+    (void)comm;
+    (void)msgTag;
 #endif
     return HCCL_E_NOT_SUPPORT;
 }
 
 int32_t HcclTaskUnRegister(HcclComm comm,  const char *msgTag)
 {
-    (void)comm;
-    (void)msgTag;
     HCCL_INFO("[HcclTaskUnRegister] start to register task");
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     CHK_PTR_NULL(comm);
@@ -4930,6 +4933,9 @@ int32_t HcclTaskUnRegister(HcclComm comm,  const char *msgTag)
         }
         return g_taskServiceMap[commId]->TaskUnRegister(msgTag);
     }
+#else
+    (void)comm;
+    (void)msgTag;
 #endif
     return HCCL_E_NOT_SUPPORT;
 }

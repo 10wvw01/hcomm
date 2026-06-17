@@ -43,11 +43,6 @@ std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const std::uni
 std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const std::unique_ptr<NotifyPool> &notifyPool,
     const HcclNetDevCtx &netDevCtx, const HcclDispatcher &dispatcher, AttrInfo &attrInfo, bool aicpuUnfoldMode)
 {
-    (void)aicpuUnfoldMode;
-    (void)attrInfo;
-    (void)dispatcher;
-    (void)netDevCtx;
-    (void)notifyPool;
     std::shared_ptr<TransportMem> transportMemPtr;
 #if !defined(CCL_KERNEL) || defined(CCL_LLT)
     CHK_PRT_RET((netDevCtx == nullptr), HCCL_ERROR("[TransportMem][Create]netDevCtx is null"), nullptr);
@@ -67,6 +62,11 @@ std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const std::uni
             break;
     }
 #else
+    (void)aicpuUnfoldMode;
+    (void)attrInfo;
+    (void)dispatcher;
+    (void)netDevCtx;
+    (void)notifyPool;
     HCCL_ERROR("[TransportMem] The Create interface with qpInfo should be used on the AICPU, tpType[%u]", tpType);
 #endif
     return transportMemPtr;
@@ -75,7 +75,6 @@ std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const std::uni
 std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const HcclQpInfoV2 &qpInfo,
     const HcclDispatcher &dispatcher, AttrInfo &attrInfo)
 {
-    (void)qpInfo;
     const std::unique_ptr<NotifyPool> notifyPool = nullptr; // dummy for device ibv transport
     const HcclNetDevCtx netDevCtx = nullptr;                // dummy
     HCCL_DEBUG("[TransportMem] create tpType:%u netDevCtx:%p dispatcher:%p localRankId:%u remoteRankId:%u", tpType,
@@ -85,8 +84,9 @@ std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const HcclQpIn
         case TpType::ROCE_DEVICE:
 #ifdef CCL_KERNEL
             transportMemPtr = std::make_unique<TransportDeviceRoceMem>(notifyPool, netDevCtx, dispatcher, attrInfo,
-                false, qpInfo); // aicpuUnfoldMode is set by host
+                false, qpInfo);
 #else
+            (void)qpInfo;
             HCCL_ERROR("[TransportMem] ROCE_DEVICE Only running on the AICPU");
 #endif
             break;
