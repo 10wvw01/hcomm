@@ -194,6 +194,10 @@ void RtsqA5::LaunchTask()
     // 确保 rtsq 有足够空间放pending SQE
     MakeSureAvailableSpace();
 
+    if (pendingSqeCnt == 0) {
+        return;
+    }
+
     bool needCacheTask = false;
     PreLaunchSqeForCache(needCacheTask);
     // localBuffer拷贝到 RTSQ
@@ -251,12 +255,19 @@ void RtsqA5::TryLaunchTask()
         return;
     }
 
+    bool needCacheTask = false;
+    PreLaunchSqeForCache(needCacheTask);
+
     CopySqeBufToSq(locBuf);
 
     u32 newTail = (sqTail_ + pendingSqeCnt) % sqDepth_;
     ConfigSqTail(newTail);
     sqTail_ = newTail;
 
+    // 缓存sqe
+    if (needCacheTask) {
+        PostLaunchSqeForCache();
+    }
     pendingSqeCnt = 0;
     (void)memset_s(locBuf, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT, 0, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT);
     HCCL_INFO("RtsqA5::%s: END, pendingSqeCnt[%u], sqHead_[%u] sqTail_[%u]", __func__, pendingSqeCnt, sqHead_, sqTail_);
