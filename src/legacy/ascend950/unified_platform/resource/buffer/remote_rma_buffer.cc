@@ -28,9 +28,10 @@ RemoteIpcRmaBuffer::RemoteIpcRmaBuffer(const Serializable &rmtDto) : RemoteRmaBu
     ipcOffset       = dto.offset;
     size            = dto.size;
     memInfo          = dto.memInfo;
+    ubMemAttr_.pathMode = dto.pathMode;
     (void)memcpy_s(ipcName, RTS_IPC_MEM_NAME_LEN, dto.name, RTS_IPC_MEM_NAME_LEN);
-    HCCL_INFO("[RemoteIpcRmaBuffer][RemoteIpcRmaBuffer]ipcAddr[%llu] ipcOffset[%llu] ipcName[%s] memInfo[%s]",
-              ipcAddr, ipcOffset, ipcName, memInfo.c_str());
+    HCCL_INFO("[RemoteIpcRmaBuffer][RemoteIpcRmaBuffer]ipcAddr[%llu] ipcOffset[%llu] ipcName[%s] memInfo[%s]  pathMode[%u]",
+              ipcAddr, ipcOffset, ipcName, memInfo.c_str(), ubMemAttr_.pathMode);
     myPid = HrtDeviceGetBareTgid();
     if (myPid == remotePid) {
         HCCL_INFO("RemoteIpcRmaBuffer: myPid is equal to remotePid, do not need to open memory");
@@ -52,9 +53,10 @@ RemoteIpcRmaBuffer::RemoteIpcRmaBuffer(const Serializable &rmtDto, const string 
     ipcOffset       = dto.offset;
     size            = dto.size;
     memInfo          = dto.memInfo;
+    ubMemAttr_.pathMode = dto.pathMode;
     (void)memcpy_s(ipcName, RTS_IPC_MEM_NAME_LEN, dto.name, RTS_IPC_MEM_NAME_LEN);
-    HCCL_INFO("[RemoteIpcRmaBuffer][RemoteIpcRmaBuffer] tag[%s] ipcAddr[%llu] ipcOffset[%llu] ipcName[%s] memInfo[%s]", tag.c_str(),
-              ipcAddr, ipcOffset, ipcName, memInfo.c_str());
+    HCCL_INFO("[RemoteIpcRmaBuffer][RemoteIpcRmaBuffer] tag[%s] ipcAddr[%llu] ipcOffset[%llu] ipcName[%s] memInfo[%s] pathMode[%u]", tag.c_str(),
+              ipcAddr, ipcOffset, ipcName, memInfo.c_str(), ubMemAttr_.pathMode);
     ipcPtr   = HrtIpcOpenMemory(ipcName);
     addr     = reinterpret_cast<uintptr_t>(ipcPtr) + ipcOffset;
     isOpened = true;
@@ -76,9 +78,9 @@ string RemoteIpcRmaBuffer::Describe() const
 {
     return StringFormat("RemoteIpcRmaBuffer[addr=0x%llx, size=0x%llx, myPid=%u, "
                         "remotePid=%u, ipcAddr=0x%llx, ipcOffset=0x%llx, ipcPtr=%p, ipcName=%s, "
-                        "isOpened=%d]",
+                        "isOpened=%d, pathMode=%u]",
                         addr, size, myPid, remotePid, ipcAddr, ipcOffset, ipcPtr, ipcName,
-                        isOpened);
+                        isOpened, ubMemAttr_.pathMode);
 }
 
 RemoteRdmaRmaBuffer::RemoteRdmaRmaBuffer(RdmaHandle rdmaHandle)

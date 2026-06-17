@@ -24,25 +24,25 @@ public:
     {
     }
 
-    ExchangeIpcBufferDto(u64 addr, u64 size, u64 offset, u32 pid, const char *memInfo) : addr(addr), size(size), offset(offset), pid(pid), memInfo(memInfo)
+    ExchangeIpcBufferDto(u64 addr, u64 size, u64 offset, u32 pid, const char *memInfo) : addr(addr), size(size), offset(offset), pid(pid), memInfo(memInfo), pathMode(pathMode)
     {
     }
 
     void Serialize(Hccl::BinaryStream &stream) override
     {
-        stream << addr << size << offset << pid << name << memInfo;
+        stream << addr << size << offset << pid << name << memInfo << pathMode;
     }
 
     void Deserialize(Hccl::BinaryStream &stream) override
     {
-        stream >> addr >> size >> offset >> pid >> name >> memInfo;
+        stream >> addr >> size >> offset >> pid >> name >> memInfo >> pathMode;
     }
 
     std::string Describe() const override
     {
         std::string strName(name, name + RTS_IPC_MEM_NAME_LEN);
-        return StringFormat("ExchangeIpcBufferDto[addr=0x%llx, size=0x%llx, offset=0x%llx, pid=%u, name=%s, memInfo=%s]", addr, size,
-                            offset, pid, strName.c_str(), memInfo.c_str());
+        return StringFormat("ExchangeIpcBufferDto[addr=0x%llx, size=0x%llx, offset=0x%llx, pid=%u, name=%s, memInfo=%s, pathMode=%u]", addr, size,
+                            offset, pid, strName.c_str(), memInfo.c_str(), pathMode);
     }
 
     u64    addr{0};
@@ -51,6 +51,7 @@ public:
     u32    pid{0};
     char_t name[RTS_IPC_MEM_NAME_LEN]{0};
     std::string memInfo{""};
+    u8    pathMode{0};
 };
 
 } // namespace Hccl
