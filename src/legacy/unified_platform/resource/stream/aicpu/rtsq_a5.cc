@@ -51,7 +51,7 @@ void RtsqA5::Reset()
 {
     RtsqBase::Reset();
     pendingSqeCnt = 0;
-    s32 sRet      = memset_s(locBuf, rtsqSqeSize * perLaunchSqeCnt, 0, rtsqSqeSize * perLaunchSqeCnt);
+    s32 sRet      = memset_s(locBuf, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT, 0, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT);
     if (UNLIKELY(sRet != EOK)) {
         auto msg = StringFormat("[RtsqA5][Reset] locBuf memset fail. errorno[%d]", sRet);
         THROW<InternalException>(msg);
@@ -89,13 +89,8 @@ void RtsqA5::MakeSureAvailableSpace()
                 "rtsqFullTimeoutValue:%u s", __func__, sqId_, sqHead_, sqTail_, availableSpace, pendingSqeCnt, rtsqFullTimeoutValue_);
             lastPrintTime = curTime;
         }
-        if (UNLIKELY((curTime - startTime) >= rtsqFullTimeout_)) { // timeout内还是不能向RTSQ中写入值，报错
-            auto msg = StringFormat("Rtsq full, rtsqFullTimeoutValue %u. sqId:%u, sqHead:%u, sqTail:%u, pendingSqeCnt:%u",
-                rtsqFullTimeoutValue_, sqId_, sqHead_, sqTail_, pendingSqeCnt);
-            HCCL_ERROR("%s", msg.c_str());
-            THROW<InternalException>(msg);
-        }
 
+        CheckLaunchTaskStatus(startTime, curTime);
 #ifdef CCL_KERNEL_AICPU
         HcclResult ret = HandleDispatchAllStreams();
         if (UNLIKELY(ret != HCCL_SUCCESS)) {
@@ -110,15 +105,33 @@ void RtsqA5::MakeSureAvailableSpace()
     }
 }
 
+void RtsqA5::CheckLaunchTaskStatus(const std::chrono::steady_clock::time_point &startTime,
+    const std::chrono::steady_clock::time_point &curTime)
+{
+    bool isTimeout = (curTime - startTime) >= rtsqFullTimeout_;
+    // step1 检测是否launch超时，如果超时打印rtsq full的ERROR日志
+    if (UNLIKELY(isTimeout)) {
+        HCCL_ERROR("Rtsq full, rtsqFullTimeout_:%u. sqId:%u, sqHead:%u, sqTail:%u, pendingSqeCnt:%u",
+            rtsqFullTimeout_, sqId_, sqHead_, sqTail_, pendingSqeCnt);
+    }
+
+    // step2 调用回调检查执行状态：1、如果超时，打印taskException；2、如果通信域不可用，终止launch
+    HcclResult checkRet = (checkExecStatusCallback_ != nullptr) ? checkExecStatusCallback_(isTimeout) : HCCL_SUCCESS;
+    if (UNLIKELY(isTimeout || checkRet != HCCL_SUCCESS)) {
+        THROW<InternalException>(StringFormat("[%s]stop launch Task, isTimeout[%d], checkRet[%d]",
+            __func__, isTimeout, checkRet));
+    }
+}
+
 void RtsqA5::CopyLocBufToSq()
 {
-    u8 *sqCurrAddr = reinterpret_cast<u8 *>(sqBaseAddr_) + sqTail_ * rtsqSqeSize;
+    u8 *sqCurrAddr = reinterpret_cast<u8 *>(sqBaseAddr_) + sqTail_ * RTSQ_SQE_SIZE;
     if (sqTail_ >= sqHead_) {
         u32 depthLeft = sqDepth_ - sqTail_;
         if (pendingSqeCnt <= depthLeft) { // 没有回绕
             HCCL_INFO("RtsqA5::%s copy sqe from sqe buffer, sqId_: %u, streamId_: %u, cur head: %u, cur tail: %u, size: %u, depth remain: %u", 
                 __func__, sqId_, streamId_, sqHead_, sqTail_, pendingSqeCnt, depthLeft);
-            int ret = memcpy_sp(sqCurrAddr, pendingSqeCnt * AC_SQE_SIZE, locBuf, pendingSqeCnt * rtsqSqeSize);
+            int ret = memcpy_sp(sqCurrAddr, pendingSqeCnt * AC_SQE_SIZE, locBuf, pendingSqeCnt * RTSQ_SQE_SIZE);
             if (UNLIKELY(ret != 0)) {
                 THROW<InternalException>(StringFormat("RtsqA5::%s sqe memcpy_sp failed, ret = %d", __func__, ret));
             }
@@ -126,13 +139,13 @@ void RtsqA5::CopyLocBufToSq()
             HCCL_INFO("RtsqA5::%s copy sqe twice, sqId_: %u, streamId_: %u, cur head: %u, cur tail: %u, cnt: %u, depth remain: %u", 
                 __func__, sqId_, streamId_, sqHead_, sqTail_, pendingSqeCnt, depthLeft);
             // 先拷贝rtsq里剩余空间大小
-            int ret = memcpy_sp(sqCurrAddr, depthLeft * AC_SQE_SIZE, locBuf, depthLeft * rtsqSqeSize);
+            int ret = memcpy_sp(sqCurrAddr, depthLeft * AC_SQE_SIZE, locBuf, depthLeft * RTSQ_SQE_SIZE);
             if (ret != 0) {
                 THROW<InternalException>(
                     StringFormat("RtsqA5::%s rtsq remaining space memcpy_sp failed, ret = %d", __func__, ret));
             }
             // 拷贝剩余sqe
-            ret = memcpy_sp(reinterpret_cast<u8 *>(sqBaseAddr_), sqHead_ * rtsqSqeSize, locBuf + depthLeft * rtsqSqeSize,
+            ret = memcpy_sp(reinterpret_cast<u8 *>(sqBaseAddr_), sqHead_ * RTSQ_SQE_SIZE, locBuf + depthLeft * RTSQ_SQE_SIZE,
                            (pendingSqeCnt - depthLeft) * AC_SQE_SIZE);
             if (UNLIKELY(ret != 0)) {
                 THROW<InternalException>(
@@ -142,7 +155,7 @@ void RtsqA5::CopyLocBufToSq()
     } else {
         HCCL_INFO("RtsqA5::%s copy sqe from sqe buffer, tail < head, sqId_: %u, streamId_: %u, cur head: %u, cur tail: %u, size: %u", 
                 __func__, sqId_, streamId_, sqHead_, sqTail_, pendingSqeCnt);
-        int ret = memcpy_sp(sqCurrAddr, pendingSqeCnt * AC_SQE_SIZE, locBuf, pendingSqeCnt * rtsqSqeSize);
+        int ret = memcpy_sp(sqCurrAddr, pendingSqeCnt * AC_SQE_SIZE, locBuf, pendingSqeCnt * RTSQ_SQE_SIZE);
         if (UNLIKELY(ret != 0)) {
             THROW<InternalException>(StringFormat("RtsqA5::%s sqe memcpy_sp failed, ret = %d", __func__, ret));
         }
@@ -175,23 +188,18 @@ void RtsqA5::LaunchTask()
     // 清空本地的locBuffer和sqeCnt数目
     HCCL_INFO("RtsqA5::%s: END, pendingSqeCnt[%u], sqHead_[%u] sqTail_[%u]", __func__, pendingSqeCnt, sqHead_, sqTail_);
     pendingSqeCnt = 0;
-    (void)memset_s(locBuf, rtsqSqeSize * perLaunchSqeCnt, 0, rtsqSqeSize * perLaunchSqeCnt); // locBuffer清零
+    (void)memset_s(locBuf, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT, 0, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT); // locBuffer清零
 }
 
 void RtsqA5::TryLaunchTask()
 {
-    HCCL_DEBUG("RtsqA5::%s: START, pendingSqeCnt[%u]", __func__, pendingSqeCnt);
-
     if (pendingSqeCnt == 0) {
-        HCCL_DEBUG("RtsqA5::%s: pendingSqeCnt is %u, return", __func__, pendingSqeCnt);
         return;
     }
 
     sqHead_ = QuerySqHead();
     u32 availableSpace = GetTailToHeadDist();
     if (availableSpace <= pendingSqeCnt) {
-        HCCL_DEBUG("RtsqA5::%s: no enough space, availableSpace[%u] < pendingSqeCnt[%u], return", __func__,
-                  availableSpace, pendingSqeCnt);
         return;
     }
 
@@ -202,13 +210,13 @@ void RtsqA5::TryLaunchTask()
     sqTail_ = newTail;
 
     pendingSqeCnt = 0;
-    (void)memset_s(locBuf, rtsqSqeSize * perLaunchSqeCnt, 0, rtsqSqeSize * perLaunchSqeCnt);
+    (void)memset_s(locBuf, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT, 0, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT);
     HCCL_INFO("RtsqA5::%s: END, pendingSqeCnt[%u], sqHead_[%u] sqTail_[%u]", __func__, pendingSqeCnt, sqHead_, sqTail_);
 }
 
 u8 *RtsqA5::GetCurrSqeBuffer()
 {
-    return locBuf + pendingSqeCnt * rtsqSqeSize;
+    return locBuf + pendingSqeCnt * RTSQ_SQE_SIZE;
 }
 
 void RtsqA5::RefreshInfo()
@@ -223,7 +231,7 @@ void RtsqA5::RefreshInfo()
     }
 #endif
 
-    if (pendingSqeCnt != perLaunchSqeCnt) {
+    if (pendingSqeCnt != PER_LAUNCH_SQE_CNT) {
         return;
     }
     // 挂起的sqe数量为128个，则需要向芯片RTSQ中写入task
@@ -356,7 +364,7 @@ void RtsqA5::UbDbSend(const UbJettyLiteId &jettyLiteId, u16 piValue)
 {
     // piValue需要使用u16数据类型，保证自然增长，用于判断是否翻转
     BuildA5SqeUbDbSend(streamId_, taskId_, jettyLiteId, piValue, GetCurrSqeBuffer());
-    HCCL_INFO("[RtsqA5][UbDbSend] piValue(UbPi):%u, SqTail(Rtsq Pi):%u", piValue, sqTail_);
+    HCCL_INFO("RtsqA5::UbDbSend: piValue(UbPi):%u, SqTail(Rtsq Pi):%u", piValue, sqTail_);
     RefreshInfo();
 }
 
