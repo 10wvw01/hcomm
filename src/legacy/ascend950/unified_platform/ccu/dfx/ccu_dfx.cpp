@@ -17,7 +17,7 @@
 namespace Hccl {
 using namespace std;
 
-HcclResult GetCcuErrorMsg(s32 deviceId, uint16_t status, const ParaCcu &ccuTaskParam, std::vector<CcuErrorInfo> &errorInfo)
+HcclResult GetCcuErrorMsg(s32 deviceId, uint16_t status, const ParaCcu &ccuTaskParam, const std::string &groupRankContent, std::vector<CcuErrorInfo> &errorInfo)
 {
     TRY_CATCH_RETURN(
         HCCL_RUN_INFO(
@@ -30,7 +30,7 @@ HcclResult GetCcuErrorMsg(s32 deviceId, uint16_t status, const ParaCcu &ccuTaskP
                     HCCL_ERROR("[CcuDfx][GetCcuErrorMsg]deviceId[%d] error, MAX_MODULE_DEVICE_NUM[%u].", 
                                 deviceId, MAX_MODULE_DEVICE_NUM), HcclResult::HCCL_E_PARA);
 
-        CcuErrorHandler::GetCcuErrorMsg(deviceId, status, ccuTaskParam, errorInfo);
+        CcuErrorHandler::GetCcuErrorMsg(deviceId, status, ccuTaskParam, groupRankContent, errorInfo);
     );
     return HcclResult::HCCL_SUCCESS;
 }

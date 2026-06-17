@@ -2232,7 +2232,7 @@ uint16_t CcuRep::ParseRepeatNumFromParallelParam(uint64_t parallelParam)
 }
 
 HcclResult GetCcuErrorMsg(
-    s32 deviceId, uint16_t status, const ParaCcu &ccuTaskParam, std::vector<CcuErrorInfo> &errorInfo)
+    s32 deviceId, uint16_t status, const ParaCcu &ccuTaskParam, const std::string &groupRankContent, std::vector<CcuErrorInfo> &errorInfo)
 {
     return HCCL_SUCCESS;
 }

@@ -678,7 +678,7 @@ TEST_F(TaskExceptionHandlerTest, test_process_when_task_less_than_50)
     globalMirrorTasks.DestroyQueue(0, 0);   // diveceId 0, streamId 0
 }
 
-HcclResult MockGetCcuErrorMsg(s32 deviceId, uint16_t missionStatus, uint16_t currIns, const ParaCcu &ccuTaskParam, std::vector<CcuErrorInfo> &errorInfo)
+HcclResult MockGetCcuErrorMsg(s32 deviceId, uint16_t missionStatus, uint16_t currIns, const ParaCcu &ccuTaskParam, const std::string &groupRankContent, std::vector<CcuErrorInfo> &errorInfo)
 {
     CcuErrorInfo loopGroupErrorInfo{};
     loopGroupErrorInfo.type = CcuErrorType::LOOP_GROUP;
