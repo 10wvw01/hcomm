@@ -45,13 +45,13 @@ std::string ClusterMonitor::GetUID(const ClusterUIDType &uid) const
 void ClusterMonitor::GetRemEndpointDescsPerLayer(uint32_t netLayer, HcclComm comm, Hccl::RankGraph *rankGraph,
     hccl::CollComm* collComm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs)
 {
-    uint32_t *RanksPerLayer = nullptr;
+    uint32_t *ranksPerLayer = nullptr;
     uint32_t rankNum = 0;
     auto myRankId = collComm->GetMyRankId();
     std::set<uint32_t> rankIdsSet; // 存放通信域的唯一标识ranks，防止在netLayer>=1的时候，查到了netLayer=0已经存放的ranks
-    HcclRankGraphGetRanksByLayer(comm, netLayer, &RanksPerLayer, &rankNum); // 获取每层netLayer的所有rank
+    HcclRankGraphGetRanksByLayer(comm, netLayer, &ranksPerLayer, &rankNum); // 获取每层netLayer的所有rank
     for (uint32_t rankIdx = 0; rankIdx < rankNum; rankIdx++) {
-        uint32_t rankId = RanksPerLayer[rankIdx];
+        uint32_t rankId = ranksPerLayer[rankIdx];
         if (rankIdsSet.find(rankId) != rankIdsSet.end()) {
             continue; // rankSet维护了所有的ranks，如果已经加到Set说明该rank已经在更低的netLayer层级加入
         }
@@ -712,7 +712,10 @@ HcclResult ClusterMonitor::DeInit()
     {
         std::unique_lock<std::mutex> lock(threadLock_);
         for (auto iter = uid2SocketRefMap_.begin(); iter != uid2SocketRefMap_.end(); iter++) {
-            (void)(SocketDestroy(iter->second.socketHandler)); // 销毁socket句柄不判断返回值
+            HcclResult ret = (SocketDestroy(iter->second.socketHandler)); // 销毁socket句柄不判断返回值
+            if (ret != HCCL_SUCCESS) {
+                HCCL_WARNING("[DeInit] SocketDestroy failed, ret[%d]", ret);
+            }
         }
         uid2SocketRefMap_.clear();
         uid2FrameStatusMap_.clear();
