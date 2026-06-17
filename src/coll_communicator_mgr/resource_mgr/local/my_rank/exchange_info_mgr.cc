@@ -90,8 +90,8 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
     }
     // 只有rankConsistentState是first或者on时才进行hcomm信息校验
     int32_t mode = Hccl::EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().rankConsistentState;
-    bool isFirst = (mode == 0 && !checker.GetInconsistentCheckFirstDone());  //0:first 1:on
-    if(mode == 1 || isFirst) {
+    bool isFirst = (mode == 0 && !checker.GetInconsistentCheckFirstDone());  // 0:first 1:on
+    if (mode == 1 || isFirst) {
         // ====== 生成本端CheckFrameV2 ======
         CheckFrameV2 localFrame;
         CHK_RET(checker.GenerateCheckFrameV2(localFrame));
