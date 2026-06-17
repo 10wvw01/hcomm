@@ -241,28 +241,28 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(stream);
     CHK_PTR_NULL(thread);
-    CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_CPU_TS,
-        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use CPU/AICPU engine with THREAD_TYPE_TS instead",
-        __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
+
+    CommEngine newEngine = COMM_ENGINE_RESERVED;
+    ConvertEngineToTsType(engine, newEngine);
 
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();
     HCCL_INFO("Entry-%s:comm[%s] engine[%u] notifyNum[%u] stream[%p]",
-        __func__, commId.c_str(), engine, notifyNum, stream);
+        __func__, commId.c_str(), newEngine, notifyNum, stream);
     HcclResult ret = HCCL_SUCCESS;
     if (hcclComm->IsCommunicatorV2()) {
         hccl::CollComm* collComm = hcclComm->GetCollComm();
         CHK_PTR_NULL(collComm);
         CommEngineResMgr* engineResMgr = collComm->GetCommEngineResMgr();
         CHK_PTR_NULL(engineResMgr);
-        ret = engineResMgr->HcclThreadAcquireWithStream(engine, stream, notifyNum, thread);
+        ret = engineResMgr->HcclThreadAcquireWithStream(newEngine, stream, notifyNum, thread);
         auto hcclCommDfxCallback = collComm->GetDfxCallback();
         int hret = HcommThreadRegisterDfx(*thread, hcclCommDfxCallback);
         if (hret != 0) {
             HCCL_ERROR("[HcclThreadAcquire] HcclThreadAcquire  HcommThreadRegisterDfx failed");
             return HCCL_E_PTR;
         }
-        if (engine == CommEngine::COMM_ENGINE_AICPU) {
+        if (newEngine == CommEngine::COMM_ENGINE_AICPU) {
             Thread *threadPtr = reinterpret_cast<Thread *>(*thread);
             CHK_PTR_NULL(threadPtr);
             Stream *threadStream = threadPtr->GetStream();
@@ -281,16 +281,16 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
     }
     else {
         auto& engineResMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr();
-        ret = engineResMgr.HcclThreadAcquireWithStream(engine, stream, notifyNum, thread);
+        ret = engineResMgr.HcclThreadAcquireWithStream(newEngine, stream, notifyNum, thread);
     }
 
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[HcclThreadAcquireWithStream] Failed to create thread for engine[%d]", engine);
+        HCCL_ERROR("[HcclThreadAcquireWithStream] Failed to create thread for engine[%d]", newEngine);
         return ret;
     }
 
     HCCL_INFO("[HcclThreadAcquireWithStream] Allocated thread for engine[%d], stream[%p], notifyNum[%u]",
-              engine, stream, notifyNum);
+              newEngine, stream, notifyNum);
     return HCCL_SUCCESS;
 }
 
