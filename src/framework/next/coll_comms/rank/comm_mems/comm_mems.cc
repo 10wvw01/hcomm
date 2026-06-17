@@ -105,7 +105,7 @@ HcclResult CommMems::CommRegMem(const std::string& memTag, const CommMem& mem,
 {
     CHK_PRT_RET(memHandle == nullptr, HCCL_ERROR("[CommRegMem] memHandle is null. tag[%s]", memTag.c_str()), HCCL_E_PARA);
     CHK_PRT_RET(mem.addr == nullptr || mem.size == 0, HCCL_ERROR("[CommRegMem] invalid mem. addr[%p] size[%llu]",
-        mem.addr, (unsigned long long)mem.size), HCCL_E_PARA);
+        mem.addr, static_cast<unsigned long long>(mem.size)), HCCL_E_PARA);
     if (UNLIKELY(memTag.size() >= HCOMM_RES_TAG_MAX_LEN)) {
         HCCL_ERROR("[CommRegMem] memTag.size() exceeds limit[%u]", HCOMM_RES_TAG_MAX_LEN);
         return HCCL_E_PARA;

@@ -99,7 +99,7 @@ HcommResult HcommChannelGet(ChannelHandle channelHandle, void **channel);
 HcommResult HcommChannelGetRemoteMem(ChannelHandle channelHandle, CommMem **remoteMem, uint32_t *memNum,
     char **memTags);
 
-HcommResult HcommChannelKernelLaunch(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles, uint32_t listNum,
+HcommResult HcommChannelKernelLaunch(ChannelHandle *channelHandles, const ChannelHandle *hostChannelHandles, uint32_t listNum,
     const std::string &commTag, aclrtBinHandle binHandle);
 
 HcommResult HcommThreadAllocWithStream(CommEngine engine, rtStream_t stream, uint32_t notifyNum, ThreadHandle *thread);
