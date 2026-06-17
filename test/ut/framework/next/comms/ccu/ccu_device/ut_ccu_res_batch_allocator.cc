@@ -2,7 +2,7 @@
 #include <mockcpp/mockcpp.hpp>
 
 #include "../../../../../src/base_comm/resource/ccu/ccu_device/ccu_res_batch_allocator.h"
-#include "ccu_dev_mgr_pub.h"
+#include "ccu_device_pub.h"
 #include "ccu_comp.h"
 #include "hccl_common.h"
 
