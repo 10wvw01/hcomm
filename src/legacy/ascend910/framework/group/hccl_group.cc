@@ -109,7 +109,7 @@ void *hcclAsyncJobMain(void *arg)
     return arg;
 }
 
-HcclResult asyncJobLaunch()
+static HcclResult asyncJobLaunch()
 {
     HCCL_DEBUG("[asyncJobLaunch] entered");
     HcclResult ret = HCCL_SUCCESS;
