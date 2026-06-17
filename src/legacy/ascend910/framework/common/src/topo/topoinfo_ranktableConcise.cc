@@ -349,7 +349,6 @@ HcclResult TopoinfoRanktableConcise::GetDeviceList(const nlohmann::json &serverL
 HcclResult TopoinfoRanktableConcise::GetSingleNicInfo(const nlohmann::json &serverListObj, u32 objIndex,
     RankInfo_t &rankinfo)
 {
-    (void)clusterInfo;
     std::string netPosition;
     rankinfo.deviceInfo.nicDeploy = NICDeployment::NIC_DEPLOYMENT_DEVICE;
     HcclResult ret = GetJsonArrayMemberProperty(serverListObj, objIndex, "net_position", netPosition, true);

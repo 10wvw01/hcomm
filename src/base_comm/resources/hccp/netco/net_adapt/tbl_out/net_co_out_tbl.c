@@ -609,8 +609,8 @@ STATIC int32_t NetCoOutOnCommInfoTupleUpdCode(NetCo *co, SimpoBuilderT *builder,
                                               BifrostCncoiSliceKeyT *sliceKey, BifrostCncoiComminfoKeyT *tupleKey,
                                               void *notUse, void *codeBuf, int32_t bufLen)
 {
-    (void)notUse;
     (void)sliceKey;
+    (void)notUse;
     NetCoOutTbl *tbl = NetCoOutOnCommInfoTupleUpdCodeChkAndGetTbl(co, builder, tupleKey, codeBuf, bufLen);
     if (tbl == VOS_NULL) {
         return 0;
@@ -753,8 +753,8 @@ STATIC int32_t NetCoOutOnOperTupleUpdCode(NetCo *co, void *builder, BifrostCncoi
                                           BifrostCncoiOperatorKeyT *tupleKey, void *notUse,
                                           void *codeBuf, int32_t bufLen)
 {
-    (void)notUse;
     (void)sliceKey;
+    (void)notUse;
     NetCoOutTbl *tbl = NetCoOutOnOperTupleUpdCodeChkAndGetTbl(co, builder, tupleKey, codeBuf, bufLen);
     if (tbl == VOS_NULL) {
         return 0;
@@ -875,8 +875,8 @@ STATIC int32_t NetCoOutOnAdjTupleUpdCode(NetCo *co, void *builder, BifrostCncoiS
                                          BifrostCncoiAdjacencyKeyT *tupleKey, void *notUse,
                                          void *codeBuf, int32_t bufLen)
 {
-    (void)notUse;
     (void)sliceKey;
+    (void)notUse;
     NetCoOutTbl *tbl = NetCoOutOnAdjTupleUpdCodeChkAndGetTbl(co, builder, tupleKey, codeBuf, bufLen);
     if (tbl == VOS_NULL) {
         return 0;
@@ -994,8 +994,8 @@ STATIC int32_t NetCoOutOnRankTupleUpdCode(NetCo *co, void *builder, BifrostCncoi
                                           BifrostCncoiRankKeyT *tupleKey, void *notUse,
                                           void *codeBuf, int32_t bufLen)
 {
-    (void)notUse;
     (void)sliceKey;
+    (void)notUse;
     NetCoOutTbl *tbl = NetCoOutOnRankTupleUpdCodeChkAndGetTbl(co, builder, tupleKey, codeBuf, bufLen);
     if (tbl == VOS_NULL) {
         return 0;
@@ -1127,8 +1127,8 @@ STATIC int32_t NetCoOutOnRankDistTupleUpdCode(NetCo *co, void *builder, BifrostC
                                               BifrostCncoiRankDistributeKeyT *tupleKey, void *notUse,
                                               void *codeBuf, int32_t bufLen)
 {
-    (void)notUse;
     (void)sliceKey;
+    (void)notUse;
     NetCoOutTbl *tbl = NetCoOutOnRankDistTupleUpdCodeChkAndGetTbl(co, builder, tupleKey, codeBuf, bufLen);
     if (tbl == VOS_NULL) {
         return 0;
@@ -1243,8 +1243,8 @@ STATIC int32_t NetCoOutOnRootRankTupleUpdCode(NetCo *co, void *builder, BifrostC
                                               BifrostCncoiRootRankKeyT *tupleKey, void *notUse,
                                               void *codeBuf, int32_t bufLen)
 {
-    (void)notUse;
     (void)sliceKey;
+    (void)notUse;
     NetCoOutTbl *tbl = NetCoOutOnRootRankTupleUpdCodeChkAndGetTbl(co, builder, tupleKey, codeBuf, bufLen);
     if (tbl == VOS_NULL) {
         return 0;

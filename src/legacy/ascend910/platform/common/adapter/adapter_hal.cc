@@ -431,8 +431,6 @@ HcclResult hrtHalMemCtl(int type, void *input, size_t inputSize, void *output, s
 
 HcclResult hrtHalSensorNodeRegister(uint32_t devId, uint64_t *handle)
 {
-    (void)devId;
-    (void)handle;
 #ifdef CCL_KERNEL
     CHK_PTR_NULL(handle);
     if (UNLIKELY(!hccl::DlHalFunction::GetInstance().DlHalFunctionIsInit())) {
@@ -465,6 +463,8 @@ HcclResult hrtHalSensorNodeRegister(uint32_t devId, uint64_t *handle)
 
     return HCCL_SUCCESS;
 #else
+    (void)devId;
+    (void)handle;
     HCCL_ERROR("[halSensorNodeRegister]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -472,8 +472,6 @@ HcclResult hrtHalSensorNodeRegister(uint32_t devId, uint64_t *handle)
 
 HcclResult hrtHalSensorNodeUnregister(uint32_t devId, uint64_t handle)
 {
-    (void)devId;
-    (void)handle;
 #ifdef CCL_KERNEL
     if (DlHalFunction::GetInstance().dlHalSensorNodeUnregister == nullptr) {
         HCCL_ERROR("dlHalSensorNodeUnregister is nullptr, can not use dlHalSensorNodeUnregister");
@@ -487,6 +485,8 @@ HcclResult hrtHalSensorNodeUnregister(uint32_t devId, uint64_t handle)
 
     return HCCL_SUCCESS;
 #else
+    (void)devId;
+    (void)handle;
     HCCL_ERROR("[halSensorNodeUnregister]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -515,10 +515,6 @@ halGeneralEventType_t TranslateEventType(HcclGeneralEventType assertion)
 
 HcclResult hrtHalSensorNodeUpdateState(uint32_t devId, uint64_t handle, int val, HcclGeneralEventType assertion)
 {
-    (void)assertion;
-    (void)devId;
-    (void)handle;
-    (void)val;
 #ifdef CCL_KERNEL
     if (DlHalFunction::GetInstance().dlHalSensorNodeUpdateState == nullptr) {
         HCCL_ERROR("dlHalSensorNodeUpdateState is nullptr, can not use dlHalSensorNodeUpdateState");
@@ -533,6 +529,10 @@ HcclResult hrtHalSensorNodeUpdateState(uint32_t devId, uint64_t handle, int val,
 
     return HCCL_SUCCESS;
 #else
+    (void)assertion;
+    (void)devId;
+    (void)handle;
+    (void)val;
     HCCL_ERROR("[halSensorNodeUpdateState]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
