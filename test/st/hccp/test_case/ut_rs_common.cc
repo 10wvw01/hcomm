@@ -232,6 +232,7 @@ TEST_F(HccpSystemTest, d2dRdmaSendRecv)
     const std::vector<int> test_phyids = {1, 5};
 
     RunTests(test_phyids, [&](int phyid)->int {
+        setvbuf(stdout, NULL, _IONBF, 0);  // fork 子进程 stdout 为管道, 取消缓冲防止 _exit 丢日志
         TEST_LOG_INFO(phyid, "Running RaInit...");
         char sendBufServer[] = "Hello HCCP sever!";
         char sendBufClient[] = "Hello HCCP client!";
@@ -380,7 +381,8 @@ TEST_F(HccpSystemTest, d2dRdmaSendRecv)
         void *qpHandle = NULL;
         unsigned long long notify_size = 0;
         unsigned long long notify_base_va = 0;
-        ret = RaQpCreate(rdmaHandle,0, 0, &qpHandle);
+        /* qpMode=RA_RS_OP_QP_MODE(2): verbs 收发(RaSendWrVerbs/RaRecvWrVerbs/RaPollCq)仅 op 模式走 lite 数据面 */
+        ret = RaQpCreate(rdmaHandle, 0, 2, &qpHandle);
         if (ret != 0) {
             TEST_LOG_ERROR(phyid, "RaQpCreate failed ret=%d", ret);
             RaDeinit(&(config_map[phyid].config));
@@ -429,8 +431,123 @@ TEST_F(HccpSystemTest, d2dRdmaSendRecv)
             RaDeinit(&(config_map[phyid].config));
             return ret;
         }
+        TEST_LOG_INFO(phyid, "QP connected, qp_status=%d pid=%d", qp_status, getpid());
 
-        printf("[FUCK YOU] status %d %d\n",qp_status,getpid());
+        /* ============ RDMA 收发段 (双向: 两进程互发) ============ */
+        char rdmaSend[64];
+        char rdmaRecv[64] = {0};
+        snprintf(rdmaSend, sizeof(rdmaSend), "RDMA from phyId %d", phyid);
+        unsigned long long sendLen = (unsigned long long)(strlen(rdmaSend) + 1);
+
+        /* 收发缓冲各注册 MR (RaMrReg 回填 lkey/rkey) */
+        struct MrInfoT sendMr = {0};
+        struct MrInfoT recvMr = {0};
+        sendMr.addr = rdmaSend;
+        sendMr.size = sizeof(rdmaSend);
+        recvMr.addr = rdmaRecv;
+        recvMr.size = sizeof(rdmaRecv);
+        ret = RaMrReg(qpHandle, &sendMr);
+        TEST_LOG_INFO(phyid, "RaMrReg send ret=%d lkey=%u rkey=%u", ret, sendMr.lkey, sendMr.rkey);
+        if (ret != 0) {
+            TEST_LOG_ERROR(phyid, "RaMrReg send failed ret=%d", ret);
+            RaDeinit(&(config_map[phyid].config));
+            return ret;
+        }
+        ret = RaMrReg(qpHandle, &recvMr);
+        TEST_LOG_INFO(phyid, "RaMrReg recv ret=%d lkey=%u rkey=%u", ret, recvMr.lkey, recvMr.rkey);
+        if (ret != 0) {
+            TEST_LOG_ERROR(phyid, "RaMrReg recv failed ret=%d", ret);
+            RaDeinit(&(config_map[phyid].config));
+            return ret;
+        }
+
+        /* ① 收方先预投 1 个 recv WR */
+        struct SgList recvSg;
+        recvSg.addr = (uint64_t)(uintptr_t)rdmaRecv;
+        recvSg.len = sizeof(rdmaRecv);
+        recvSg.lkey = recvMr.lkey;
+        struct RecvWrVerbs recvWr;
+        recvWr.wrId = 0xA1;
+        recvWr.sgList = &recvSg;
+        recvWr.numSge = 1;
+        ret = RaRecvWrVerbs(qpHandle, &recvWr);
+        TEST_LOG_INFO(phyid, "RaRecvWrVerbs ret=%d", ret);
+        if (ret != 0) {
+            TEST_LOG_ERROR(phyid, "RaRecvWrVerbs failed ret=%d (lite 数据面未启用?)", ret);
+            RaDeinit(&(config_map[phyid].config));
+            return ret;
+        }
+
+        /* ② 发方发送本进程数据 (opcode=RA_WR_SEND=2, sendFlags=RA_SEND_SIGNALED=2) */
+        struct SgList sendSg;
+        sendSg.addr = (uint64_t)(uintptr_t)rdmaSend;
+        sendSg.len = (uint32_t)sendLen;
+        sendSg.lkey = sendMr.lkey;
+        struct SendWrVerbs sendWr;
+        memset(&sendWr, 0, sizeof(sendWr));
+        sendWr.wrId = 0xB2;
+        sendWr.sgList = &sendSg;
+        sendWr.numSge = 1;
+        sendWr.opcode = 2;       /* RA_WR_SEND */
+        sendWr.sendFlags = 2;    /* RA_SEND_SIGNALED */
+        sendWr.immData = 0;
+        sendWr.remoteAddr = 0;
+        sendWr.rkey = 0;
+        struct SendWrRsp sendRsp;
+        memset(&sendRsp, 0, sizeof(sendRsp));
+        ret = RaSendWrVerbs(qpHandle, &sendWr, &sendRsp);
+        TEST_LOG_INFO(phyid, "RaSendWrVerbs ret=%d", ret);
+        if (ret != 0) {
+            TEST_LOG_ERROR(phyid, "RaSendWrVerbs failed ret=%d (lite 数据面未启用?)", ret);
+            RaDeinit(&(config_map[phyid].config));
+            return ret;
+        }
+
+        /* ③ 轮询 send CQ 直到 SEND 完成 (有界重试, 避免双进程挂起) */
+        /* wc 实参为 rdma_lite_wc_v2: status@8(4B), opcode@12(4B), byte_len@20(4B) */
+        unsigned char swc[64] = {0};
+        int n = 0;
+        for (int i = 0; i < 5000; i++) {
+            n = RaPollCq(qpHandle, true, 1, swc);
+            if (n > 0) break;
+            usleep(1000);
+        }
+        uint32_t sOpcode = *(uint32_t *)(swc + 12);
+        uint32_t sStatus = *(uint32_t *)(swc + 8);
+        TEST_LOG_INFO(phyid, "poll sendCq n=%d opcode=%u status=%u", n, sOpcode, sStatus);
+        if (n <= 0) {
+            TEST_LOG_ERROR(phyid, "poll sendCq timeout (无 SEND 完成)");
+            RaDeinit(&(config_map[phyid].config));
+            return -1;
+        }
+
+        /* ④ 轮询 recv CQ 直到 RECV 完成 (有界重试) */
+        unsigned char rwc[64] = {0};
+        n = 0;
+        for (int i = 0; i < 5000; i++) {
+            n = RaPollCq(qpHandle, false, 1, rwc);
+            if (n > 0) break;
+            usleep(1000);
+        }
+        uint32_t rOpcode = *(uint32_t *)(rwc + 12);
+        uint32_t rStatus = *(uint32_t *)(rwc + 8);
+        uint32_t rByteLen = *(uint32_t *)(rwc + 20);
+        TEST_LOG_INFO(phyid, "poll recvCq n=%d opcode=%u status=%u byte_len=%u", n, rOpcode, rStatus, rByteLen);
+        if (n <= 0) {
+            TEST_LOG_ERROR(phyid, "poll recvCq timeout (无 RECV 完成)");
+            RaDeinit(&(config_map[phyid].config));
+            return -1;
+        }
+
+        /* ⑤ memcmp 校验: 收方数据应与对端发送数据一致 */
+        const char *expected = (phyid == 1) ? "RDMA from phyId 5" : "RDMA from phyId 1";
+        if (memcmp(rdmaRecv, expected, strlen(expected) + 1) != 0) {
+            TEST_LOG_ERROR(phyid, "RDMA memcmp FAIL exp=%s act=%s", expected, rdmaRecv);
+            RaDeinit(&(config_map[phyid].config));
+            return -1;
+        }
+        TEST_LOG_INFO(phyid, "RDMA memcmp PASS: recv=%s", rdmaRecv);
+
         ret = RaDeinit(&(config_map[phyid].config));
         return ret;
 

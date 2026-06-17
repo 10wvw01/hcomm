@@ -56,7 +56,3 @@ install(
     RUNTIME DESTINATION ${HCCP_TEST_DIR}/host
     COMPONENT hccp_test
 )
-# run_llt_test(
-#     TARGET hccp_test 
-#     TASK_NUM 1
-# )

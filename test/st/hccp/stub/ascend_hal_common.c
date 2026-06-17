@@ -786,6 +786,16 @@ drvError_t halEschedSubmitEvent(uint32_t devId, struct event_summary *event)
 
 drvError_t halMemCtl(int type, void *paramValue, size_t paramValueSize, void *outValue, size_t *outSizeRet)
 {
+    /* CTRL_TYPE_SUPPORT_FEATURE=2: 上层 RaHdcGetDrvLiteSupport 据此判定是否启用 rdma_lite 数据面。
+     * ST 软件模拟须启用 lite 数据面(共享内存收发), 故报告支持 DEV_MEM_REGISTER + PCIE_BAR_HUGE_MEM。
+     * supportFeaturePara 首字段为 unsigned long long support_feature。 */
+    if (type == 2 && outValue != NULL) {
+        unsigned long long *feat = (unsigned long long *)outValue;
+        *feat = (1ULL << 2) | (1ULL << 3);  /* CTRL_SUPPORT_DEV_MEM_REGISTER_MASK | CTRL_SUPPORT_PCIE_BAR_HUGE_MEM_MASK */
+        if (outSizeRet != NULL) {
+            *outSizeRet = sizeof(unsigned long long);
+        }
+    }
     return DRV_ERROR_NONE;
 }
 

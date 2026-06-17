@@ -29,8 +29,8 @@ target_include_directories(hccp_stub PRIVATE
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/runtime
     ${ASCEND_CANN_PACKAGE_PATH}/include/
-    ${CANN_3RD_LIB_PATH}/hcomm_utils/device/include/tls_adp
-    ${CANN_3RD_LIB_PATH}/hcomm_utils/device/include/kms
+    ${HCOMM_UTILS_INSTALL_PATH}/device/include/tls_adp
+    ${HCOMM_UTILS_INSTALL_PATH}/device/include/kms
     ${OPENSSL_INCLUDE_DIR}
     ${RDMA_CORE_INCLUDE_DIR}
 )
@@ -131,9 +131,16 @@ target_include_directories(ibverbs PRIVATE
     ${RDMA_CORE_INCLUDE_DIR}
 )
 
+# 共享内存 RDMA 数据面使用 pthread 跨进程互斥锁 (PTHREAD_PROCESS_SHARED)
+target_link_libraries(ibverbs PRIVATE
+    pthread
+)
+
+# 安装到 common/: host 进程(LD_LIBRARY_PATH=host:common) dlopen libascend_rdma_lite.so 须解析 ibv_* 符号,
+# device 进程(LD_LIBRARY_PATH=common:device) dlopen libibverbs.so 亦经 common 找到
 install(
     TARGETS ibverbs
-    LIBRARY DESTINATION ${HCCP_TEST_DIR}/device
+    LIBRARY DESTINATION ${HCCP_TEST_DIR}/common
     COMPONENT hccp_test
 )
 
@@ -193,8 +200,15 @@ target_include_directories(ascend_rdma_lite PRIVATE
      ${HCCP_DIR}/inc/private/network
 )
 
+# rdma_lite 数据面桩桥接到 ibverbs 桩 (ibv_post_send/post_recv/poll_cq/create_qp 等),
+# 并用 pthread 跨进程会合锁; 须与 libibverbs.so 同处 common/ 供 host 进程加载解析
+target_link_libraries(ascend_rdma_lite PRIVATE
+    ibverbs
+    pthread
+)
+
 install(
     TARGETS ascend_rdma_lite
-    LIBRARY DESTINATION ${HCCP_TEST_DIR}/device
+    LIBRARY DESTINATION ${HCCP_TEST_DIR}/common
     COMPONENT hccp_test
 )
