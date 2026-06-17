@@ -19,6 +19,7 @@
 #include "udma_data_struct.h"
 #include "ub_transport_lite_impl.h"
 #include "rtsq_a5.h"
+#include "profiling_handler_lite.h"
 #include "aicpu_ts_thread.h"
 
 using Hccl::RtsqA5;
@@ -167,6 +168,7 @@ private:
     HcclResult RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId, uint32_t& tokenValue,
         const AddrRefreshInfo& addrRefreshInfo, const uint64_t newRmtAddr, const uint32_t len,
         UbTransportLiteImpl* ubTransportLitePtr) const;
+    HcclResult ReportTaskCacheProfiling(size_t arrayIdx);
 
     // 统计当前cache entry的bytes开销
     uint64_t entryBytes_ = 0;

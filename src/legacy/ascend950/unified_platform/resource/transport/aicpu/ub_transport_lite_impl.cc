@@ -438,6 +438,18 @@ void UbTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream, u
     if (newCallback_ != nullptr) {
         newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
     }
+
+    RmaConnLite* conn = connVec[0];
+    UbConnLite* ubConnLitePtr = nullptr;
+    bool needCacheTask = false;
+
+    PreLaunchWqeForCache(ubConnLitePtr, needCacheTask, conn);
+
+    DbSqeProfInfo dbSqeProfInfo{};
+    dbSqeProfInfo.notifyId = notifyId;
+    dbSqeProfInfo.isValid = true;
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
+    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::ProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream,
@@ -1032,6 +1044,7 @@ void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer
         dbSqeProfInfo.size = locRmaBufSlicelite.GetSize();
         dbSqeProfInfo.locEid = GetLocEid();
         dbSqeProfInfo.rmtEid = GetRmtEid();
+        dbSqeProfInfo.notifyId = rmtNotifySliceLite.GetAddr();
     }
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
@@ -1102,6 +1115,7 @@ void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const 
         dbSqeProfInfo.rmtEid = GetRmtEid();
         dbSqeProfInfo.reduceOp = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
         dbSqeProfInfo.dataType = DataTypeToHcclDataType(reduceIn.dataType);
+        dbSqeProfInfo.notifyId = rmtNotifySliceLite.GetAddr();
     }
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
