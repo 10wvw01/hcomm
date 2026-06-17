@@ -48,7 +48,14 @@ bool IsSupportReduce(HcommDataType dataType, HcommReduceOp op)
 
 int32_t HcommSetNotifyWaitTimeOut(uint32_t timeOut)
 {
+    HCCL_INFO("[%s] START. timeOut[%u].", __func__, timeOut);
     return g_threadLaunchCtx.SetNotifyWaitTimeOut(timeOut);
+}
+
+int32_t HcommThreadResAcquireTimeOut(uint32_t timeOut)
+{
+    HCCL_ERROR("[%s] timeOut[%u], not support in cpu.", __func__, timeOut);
+    return HCCL_E_NOT_SUPPORT;
 }
 
 int32_t HcommLocalCopyOnThread(ThreadHandle thread, void *dst, const void *src, uint64_t len)
@@ -686,6 +693,20 @@ int32_t HcommFenceOnThread(ThreadHandle thread)
     return HCCL_SUCCESS;
 }
 
+int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel)
+{
+    Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
+    CHK_PTR_NULL(threadPtr);
+    Stream *stream = GetStream(thread);
+    CHK_PTR_NULL(stream);
+
+    HcclResult ret = HcclRemoteDrain(stream, reinterpret_cast<void *>(channel));
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx].", __func__, thread, channel), ret);
+
+    return HCCL_SUCCESS;
+}
+
 #ifdef __cplusplus
 extern "C" {
 #endif  // __cplusplus
@@ -793,6 +814,9 @@ HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
     Hccl::MirrorTaskManager* mirrorTaskManage = hcclCommDfx->GetMirrorTaskManager();
     CHK_PTR_NULL(mirrorTaskManage);
     mirrorTaskManage->SetCurrDfxOpInfo(dfxOpInfoOnce);
+    bool isOpBase = dfxOpInfoOnce->op_.opMode == Hccl::OpMode::OPBASE;
+    Hccl::ProfilingHandler::GetInstance().SetIsOpbase(isOpBase);
+    HCCL_INFO("[%s] Register DfxOpInfo success, commId[%s], opMode[%d], isOpBase[%d].", __func__, collComm->GetCommId().c_str(), dfxOpInfoOnce->op_.opMode, isOpBase);
     HCCL_INFO("[%s]success, DfxOpInfo: %s", __func__, dfxOpInfoOnce->Describe().c_str());
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
@@ -860,7 +884,7 @@ HcclResult HcclReportAicpuKernel(HcclComm comm, uint64_t beginTime, char* kernel
     HCCL_INFO("[%s] taskId[%u], streamId[%u].", __func__, taskId, streamId);
     hcclCommDfx->SetAicpuTaskIdAndStreamId(taskId, streamId);
     CHK_RET(hcclCommDfx->AddTaskInfoCallback(streamId, taskId, taskParam, INVALID_U64));
-    HCCL_INFO("[HcclReportAicpuKernel] HcclReportAicpuKernel sucess");
+    HCCL_INFO("[HcclReportAicpuKernel] HcclReportAicpuKernel success");
     return HCCL_SUCCESS;
 }
 
@@ -888,8 +912,15 @@ extern HcclResult HcclReportAivKernel(HcclComm comm, uint64_t beginTime)
     uint32_t streamId = INVALID_UINT;
     CHK_RET(hrtGetTaskIdAndStreamID(taskId, streamId));
     CHK_RET(hcclCommDfx->AddTaskInfoCallback(streamId, taskId, taskParam, INVALID_U64));
-    HCCL_INFO("[HcclReportAivKernel] HcclReportAivKernel sucess");
+    HCCL_INFO("[HcclReportAivKernel] HcclReportAivKernel success");
     return HCCL_SUCCESS;
+}
+
+int32_t HcommChannelNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, ChannelHandle channel, uint32_t localNotifyIdx)
+{
+    HCCL_ERROR("[%s] thread[0x%llx], channel[0x%llx], localNotifyIdx[%u] not support in cpu.",
+                __func__, thread, channel, localNotifyIdx);
+    return HCCL_E_NOT_SUPPORT;
 }
 
 int32_t HcommThreadNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, uint32_t notifyIdx)

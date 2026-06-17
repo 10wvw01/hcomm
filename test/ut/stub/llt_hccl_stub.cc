@@ -347,11 +347,6 @@ aclError aclrtSetDeviceTaskAbortCallback(const char_t *moduleName, aclrtDeviceTa
     return RT_ERROR_NONE;
 }
 
-aclError aclrtRegDeviceStateCallback(const char *regName, aclrtDeviceStateCallback callback, void *args)
-{
-    return ACL_SUCCESS;
-}
-
 aclError aclrtGetLogicDevIdByPhyDevId(const int32_t phyDevId, int32_t *const logicDevId)
 {
     return RT_ERROR_NONE;
@@ -5543,6 +5538,7 @@ HcclResult LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType opt
 {
     return HCCL_SUCCESS;
 }
+
 
 HcclResult GetCustomKernelFilePath(std::string &binaryPath)
 {	 
