@@ -22,11 +22,21 @@
 #include <sys/uio.h>
 #include <stdint.h>
 #include <arpa/inet.h>
+#include <sys/prctl.h>
 #include "ascend_hal.h"
 #include "ascend_hal_stub.h"
 
 static HdcSessionT *g_hdcMgr[MAX_DEV_ID] = {0};
 static int g_sessionIdSeed = 1000;
+
+/* (d) Wave2 host-RoCE: yama ptrace_scope=1, 兄弟 HOST 进程 process_vm_{read,write}v 默认 EPERM。
+ * PR_SET_PTRACER_ANY 允许任意进程 process_vm 本进程。fork 不继承/execve 保留
+ * (记忆 yama-prset-ptracer) → 每进程 ctor 各设。本 ctor 仅编入 host 变体 (ascend_hal_host_stub),
+ * host 进程加载 libascend_hal(host/) 时执行; 与 ibverbs 桩 ctor 双重覆盖每进程入口。 */
+__attribute__((constructor)) static void hal_host_set_ptracer(void)
+{
+    (void)prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);
+}
 
 // ==================== 工具函数：原子分配唯一会话ID ====================
 int AllocSessionId(void)

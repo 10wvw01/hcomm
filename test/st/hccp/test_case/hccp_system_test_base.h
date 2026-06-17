@@ -120,7 +120,7 @@ class HccpSystemTestBase : public ::testing::Test {
                 std::string target_bin = device_dir + "/test_hccp_service.bin";
                 std::string common_lib_dir = std::string(dir_path) + "/../common";
                 setenv("LD_PRELOAD", MOCK_LIB_PATH, 1);
-                setenv("LD_LIBRARY_PATH", (common_lib_dir + ":" + device_dir).c_str(), 1);
+                setenv("LD_LIBRARY_PATH", (device_dir + ":" + common_lib_dir).c_str(), 1);  // device 优先, 然后 common
     
                 char pid_param[32] = {0};
                 snprintf(pid_param, sizeof(pid_param), "--pid=%d", corresponding_host_pid);
@@ -264,10 +264,9 @@ class HccpSystemTestBase : public ::testing::Test {
         }
         static void TearDownTestCase()
         {
-            int shmid = shmget(SHM_KEY, 0, 0666);
-            if (shmid != -1) {
-                shmctl(shmid, IPC_RMID, NULL);
-            }
+            /* 段销毁上提到 HccpShmEnvironment::TearDown (全 5 段 IPC_RMID, 见 main.cc)。
+             * 原此处的单段 SHM_KEY(h2d_info) 删除已移除: 用例间不删段, 仅整 run 末由
+             * Environment 销毁全 5 段 (Wave1 §5)。 */
             printf("\033[36m--HCCP SYS Test TearDown--\033[0m\n");
         }
     public:

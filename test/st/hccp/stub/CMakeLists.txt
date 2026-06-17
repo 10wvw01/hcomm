@@ -29,8 +29,8 @@ target_include_directories(hccp_stub PRIVATE
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/runtime
     ${ASCEND_CANN_PACKAGE_PATH}/include/
-    ${CANN_3RD_LIB_PATH}/hcomm_utils/device/include/tls_adp
-    ${CANN_3RD_LIB_PATH}/hcomm_utils/device/include/kms
+    ${HCOMM_UTILS_INSTALL_PATH}/device/include/tls_adp
+    ${HCOMM_UTILS_INSTALL_PATH}/device/include/kms
     ${OPENSSL_INCLUDE_DIR}
     ${RDMA_CORE_INCLUDE_DIR}
 )
@@ -102,6 +102,14 @@ endfunction()
 create_hal_library(host)
 create_hal_library(device)
 
+# hccp_shm_infra: 框架级 shm 段生命周期 API (purge_stale/destroy/destroy_all)。
+# 编译进 host 桩库 ascend_hal_host_stub (该库经 test_case/CMakeLists.txt 链接进
+# hccp_test.bin), 使 main.cc 的 HccpShmEnvironment 能解析 purge/destroy 符号
+# (hccp_test.bin 带 -Wl,--no-undefined, 必须链接期可见)。仅在 main 进程 (Environment) 调用。
+target_sources(ascend_hal_host_stub PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/hccp_shm_infra.c
+)
+
 add_library(urma SHARED
     urma.c
 )
@@ -115,27 +123,67 @@ set_target_properties(urma PROPERTIES
 
 target_include_directories(urma PRIVATE
     ${URMA_INCLUDE_DIR}
+    ${TEST_DIR}/stub/depends/include
+)
+
+# 共享内存 URMA 数据面使用 pthread 跨进程互斥锁 (PTHREAD_PROCESS_SHARED), 对标 ibverbs
+target_link_libraries(urma PRIVATE
+    pthread
+)
+
+# Wave2: urma 数据面改调 hccp_shm_infra (hccp_shm_open/pkt_enqueue/dequeue/alloc_unique_id),
+# 须把 infra 编入本 .so, 否则 dlopen 时未定义符号 → 用例段错误 (R5)。数据面 API 全程指针
+# 入参、infra 内无全局状态, 多 .so 各持 infra 副本不冲突 (Wave1 §2.4)。
+target_sources(urma PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/hccp_shm_infra.c
 )
 
 install(
     TARGETS urma
-    LIBRARY DESTINATION ${HCCP_TEST_DIR}/device
+    LIBRARY DESTINATION ${HCCP_TEST_DIR}/common
     COMPONENT hccp_test
 )
 
-add_library(ibverbs SHARED
-    ibverbs_stub.c
-)
+# libibverbs.so 同名双变体 (镜像 create_hal_library): 同源 ibverbs_stub.c + hccp_shm_infra.c,
+# host 侧注入 IBV_STUB_HOST 宏分叉 post_send (WRITE/READ 走 process_vm_writev/readv, HOST 跨进程);
+# device 侧无宏 → memcpy/pool 数据面 (零回归)。共享部分 (reg_mr/SEND-RECV/池) 两变体同源无副作用。
+# infra 编入各 .so (dlopen 未定义符号 R5); infra 无全局状态, 多 .so 各持副本不冲突 (Wave1 §2.4)。
+# 落点: host/ 与 device/ 各一, 靠 LD_LIBRARY_PATH 隔离 (host 进程 host:common→host/, device 进程
+# device:common→device/); common/ 不放 libibverbs (host/ 缺失即 fail-fast, 不静默回退 device 变体)。
+# libascend_rdma_lite.so (common/) 的 ibv_* NEEDED 由各进程 LD_LIBRARY_PATH 解析对应变体。
+# 不走 exp 路径 → 无需为 host 提供 libhns-rdmav17 exp 桩。
+function(create_ibverbs_library PRODUCT_SIDE)
+    set(TARGET_NAME "ibverbs_${PRODUCT_SIDE}")
+    add_library(${TARGET_NAME} SHARED
+        ibverbs_stub.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/hccp_shm_infra.c
+    )
+    if(PRODUCT_SIDE STREQUAL "host")
+        target_compile_definitions(${TARGET_NAME} PRIVATE IBV_STUB_HOST)
+    endif()
+    target_include_directories(${TARGET_NAME} PRIVATE
+        ${RDMA_CORE_INCLUDE_DIR}
+    )
+    target_link_libraries(${TARGET_NAME} PRIVATE
+        pthread
+    )
+    set_target_properties(${TARGET_NAME} PROPERTIES
+        OUTPUT_NAME "ibverbs"
+        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${PRODUCT_SIDE}
+    )
+    install(
+        TARGETS ${TARGET_NAME}
+        LIBRARY DESTINATION ${HCCP_TEST_DIR}/${PRODUCT_SIDE}
+        COMPONENT hccp_test
+    )
+endfunction()
 
-target_include_directories(ibverbs PRIVATE
-    ${RDMA_CORE_INCLUDE_DIR}
-)
+create_ibverbs_library(host)
+create_ibverbs_library(device)
 
-install(
-    TARGETS ibverbs
-    LIBRARY DESTINATION ${HCCP_TEST_DIR}/device
-    COMPONENT hccp_test
-)
+# build.sh 构建 ascend_hal_host_stub 时经此依赖带建 ibverbs_host + ibverbs_device 两变体
+# (install COMPONENT hccp_test 分别装 host/ 与 device/)。
+add_dependencies(ascend_hal_host_stub ibverbs_host ibverbs_device)
 
 add_library(ccu-user-drv SHARED
     ccu_u_stub.c
@@ -193,8 +241,40 @@ target_include_directories(ascend_rdma_lite PRIVATE
      ${HCCP_DIR}/inc/private/network
 )
 
+# rdma_lite 数据面桩桥接到 ibverbs 桩 (ibv_post_send/post_recv/poll_cq/create_qp 等),
+# 并用 pthread 跨进程会合锁; link ibverbs_device 仅留 NEEDED "libibverbs.so", 运行时由各进程
+# LD_LIBRARY_PATH 解析对应变体 (host 进程 host:common→host/libibverbs.so, device 进程 device:common→device/libibverbs.so)。
+target_link_libraries(ascend_rdma_lite PRIVATE
+    ibverbs_host
+    pthread
+)
+
 install(
     TARGETS ascend_rdma_lite
-    LIBRARY DESTINATION ${HCCP_TEST_DIR}/device
+    LIBRARY DESTINATION ${HCCP_TEST_DIR}/common
+    COMPONENT hccp_test
+)
+
+# libnet_adapt.so 桩: 设备 PROTOCOL_UDMA 初始化 RsNetApiInit 会 dlopen("libnet_adapt.so")
+# 解析 7 个 net_adapt 符号; ST 仿真无真实网卡驱动, 用占位桩使初始化通过。
+# 装入 common/ 供 device 进程 (继承 LD_LIBRARY_PATH=host:common) dlopen 命中。
+add_library(net_adapt SHARED
+    net_adapt_stub.c
+)
+
+set_target_properties(net_adapt PROPERTIES
+    OUTPUT_NAME          "net_adapt"
+    SOVERSION            "0"
+    VERSION              "0.0.0"
+    PREFIX               "lib"
+)
+
+target_compile_options(net_adapt PRIVATE
+    -fno-strict-aliasing -fsigned-char -fno-common -std=gnu11 -Wextra -g -O0
+)
+
+install(
+    TARGETS net_adapt
+    LIBRARY DESTINATION ${HCCP_TEST_DIR}/common
     COMPONENT hccp_test
 )

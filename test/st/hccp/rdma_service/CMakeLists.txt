@@ -32,8 +32,8 @@ function(create_rs_library PRODUCT_SIDE)
         ${HCCP_DIR}/external_depends/ccu
         ${HCCP_DIR}/external_depends/net_adapt
         ${HCCP_DIR}/external_depends/ubengine
-        ${CANN_3RD_LIB_PATH}/hcomm_utils/device/include/tls_adp
-        ${CANN_3RD_LIB_PATH}/hcomm_utils/device/include/kms
+        ${HCOMM_UTILS_INSTALL_PATH}/device/include/tls_adp
+        ${HCOMM_UTILS_INSTALL_PATH}/device/include/kms
         ${OPENSSL_INCLUDE_DIR}
         ${RDMA_CORE_INCLUDE_DIR}
         ${URMA_INCLUDE_DIR}
