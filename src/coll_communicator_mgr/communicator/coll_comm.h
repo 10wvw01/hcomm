@@ -103,6 +103,7 @@ public:
     HcclResult Suspend();
     HcclResult Clean();
     HcclResult Resume();
+    std::shared_ptr<class GroupScheduleMgr> groupScheduleMgr {nullptr}; //for group
 
 private:
     HcclResult ValidateConfig(const HcclCommConfig *config);
