@@ -160,15 +160,15 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
 }
 
 
-void ConvertEngineToTsType(CommEngine engine, CommEngine &newEngine)
+CommEngine ConvertEngineToTsType(CommEngine engine)
 {
-    newEngine = engine;
     if (engine == COMM_ENGINE_CPU_TS) {
-        newEngine = COMM_ENGINE_CPU;
-    } else if (engine == COMM_ENGINE_AICPU_TS) {
-        newEngine = COMM_ENGINE_AICPU;
+        return COMM_ENGINE_CPU;
     }
-    return;
+    if (engine == COMM_ENGINE_AICPU_TS) {
+        return COMM_ENGINE_AICPU;
+    }
+    return engine;
 }
 
 HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNum,
@@ -183,9 +183,8 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
     HCCL_RUN_INFO("Entry-%s:comm[%s] engine[%u] reqThreadNum[%u] notifyNumPerThread[%u]",
         __func__, commId.c_str(), engine, threadNum, notifyNumPerThread);
 
-    CommEngine newEngine = COMM_ENGINE_RESERVED;
+    CommEngine newEngine = ConvertEngineToTsType(engine);
     ThreadType type = THREAD_TYPE_TS;
-    ConvertEngineToTsType(engine, newEngine);
     std::unique_ptr<ThreadConfig[]> config;
     config = std::make_unique<ThreadConfig[]>(threadNum);
     CHK_PTR_NULL(config);
@@ -242,8 +241,7 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
     CHK_PTR_NULL(stream);
     CHK_PTR_NULL(thread);
 
-    CommEngine newEngine = COMM_ENGINE_RESERVED;
-    ConvertEngineToTsType(engine, newEngine);
+    CommEngine newEngine = ConvertEngineToTsType(engine);
 
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();
