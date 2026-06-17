@@ -28,8 +28,10 @@
 using namespace hccl;
 using namespace hcomm;
 
+namespace hcomm {
 extern std::mutex g_channelMapMutex;
 extern std::unordered_map<uint16_t, uint64_t> g_channelIdToHandle;
+}
 
 class InitChannelMapTest : public BaseInit {
 public:
