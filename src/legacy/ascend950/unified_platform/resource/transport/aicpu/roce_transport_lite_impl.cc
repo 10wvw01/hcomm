@@ -384,6 +384,24 @@ void RoceTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
 }
 
+HcclResult RoceTransportLiteImpl::PollCq(int32_t numEntries, int32_t timeOut, std::vector<int32_t> &errList, const StreamLite &stream)
+{
+    u64 dbAddr = 0;
+    u64 cqDbValue = 0;
+    HcclResult ret = HCCL_SUCCESS;
+
+    // Poll numEntries个Cqe, 返回异常的status, 同时返回cq的db
+    ret = connVec_[0]->PollCq(numEntries, timeOut, errList, dbAddr, cqDbValue);
+
+    // 如果返回dbAddr为0, 代表本次无需敲cq DB
+    if (dbAddr != 0) {
+        // Ring CQ Doorbell
+        BuildRdmaDbSendTask(stream, dbAddr, cqDbValue);
+    }
+
+    return ret;
+}
+
 void RoceTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream, u32 timeout)
 {
     auto notifyId = localNotifies_[index]->GetId();
