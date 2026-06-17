@@ -142,7 +142,9 @@ namespace hccl
             HCCL_ERROR("new ZeroCopyAclGraph failed!");
         }
         commConfig_ = CommConfig();
-        udi_ = commConfig_.GetConfigUdi();
+        if (commConfig_.GetConfigUdi() != "Unspecified") {
+            udi_ = commConfig_.GetConfigUdi();
+        }
         dpuManager_.reset(new (std::nothrow) DpuManager());
         if (dpuManager_ == nullptr) {
             HCCL_ERROR("new DpuManager failed!");
@@ -174,7 +176,9 @@ namespace hccl
             HCCL_ERROR("new ZeroCopyAclGraph failed!");
         }
         commConfig_ = commConfig;
-        udi_ = commConfig_.GetConfigUdi();
+        if (commConfig_.GetConfigUdi() != "Unspecified") {
+            udi_ = commConfig_.GetConfigUdi();
+        }
         dpuManager_.reset(new (std::nothrow) DpuManager());
         if (dpuManager_ == nullptr) {
             HCCL_ERROR("new DpuManager failed!");
@@ -6327,6 +6331,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::GetReportHcclMC2Info(const Stream &kfcStream, const std::vector<Stream> &aicpuStreams)
     {
+        std::string identifierWithUdi = udi_ + identifier_; // 若用户自定义了udi，groupname拼接udi
         hcclMc2Info_.groupName = hrtMsprofGetHashId(identifier_.c_str(), identifier_.length());
         hcclMc2Info_.rankSize = userRankSize_;
         hcclMc2Info_.rankId = userRank_;
