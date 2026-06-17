@@ -32,7 +32,7 @@ std::string TaskInfo::Describe() const
 string TaskInfo::GetAlgTypeName() const
 {
     if (this->dfxOpInfo_ == nullptr) {
-        HCCL_ERROR("[TaskInfo][%s]dfxOpInfo is nullptr, no op info registered, return default value for GetAlgTypeName. "
+        HCCL_ERROR("[TaskInfo][%s]dfxOpInfo is nullptr, no op info registered, return default value. "
             "streamId(sqId)[%u], taskId(sqeId)[%u].", __func__, streamId_, taskId_);
         return "NULL";
     }
@@ -42,7 +42,7 @@ string TaskInfo::GetAlgTypeName() const
 string TaskInfo::GetBaseInfo() const
 {
     if (this->dfxOpInfo_ == nullptr) {
-        HCCL_ERROR("[TaskInfo][%s]dfxOpInfo is nullptr, no op info registered, return default value for GetBaseInfo. "
+        HCCL_ERROR("[TaskInfo][%s]dfxOpInfo is nullptr, no op info registered, return default value. "
             "streamId(sqId)[%u], taskId(sqeId)[%u].", __func__, streamId_, taskId_);
         return "";
     }
@@ -118,7 +118,7 @@ string TaskInfo::GetParaNotify() const
 string TaskInfo::GetOpInfo() const
 {
     if (this->dfxOpInfo_ == nullptr) {
-        HCCL_ERROR("[TaskInfo][%s]dfxOpInfo is nullptr, no op info registered, return default value for GetOpInfo. "
+        HCCL_ERROR("[TaskInfo][%s]dfxOpInfo is nullptr, no op info registered, return default value. "
             "streamId(sqId)[%u], taskId(sqeId)[%u].", __func__, streamId_, taskId_);
         return "";
     }
@@ -219,7 +219,7 @@ string TaskInfo::GetIndopBaseInfo() const
 string TaskInfo::GetIndopDataInfo() const
 {
     if (this->dfxOpInfo_ == nullptr) {
-        HCCL_ERROR("[TaskInfo][%s]dfxOpInfo is nullptr, no op info registered, return default value for GetIndopDataInfo. "
+        HCCL_ERROR("[TaskInfo][%s]dfxOpInfo is nullptr, no op info registered, return default value. "
             "streamId(sqId)[%u], taskId(sqeId)[%u].", __func__, streamId_, taskId_);
         return "";
     }

@@ -490,11 +490,13 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuC
         std::string conciseInfo = taskContext[i]->GetConciseBaseInfo();
         conciseInfo += ",";
 
-        if (taskContextInfo.size() + conciseInfo.size() >= TASK_CONTEXT_INFO_SIZE || // 1. 字符串超过一定长度时，打印一次
-            (lastTask->dfxOpInfo_ != nullptr && taskContext[i]->dfxOpInfo_ != nullptr &&
-                lastTask->dfxOpInfo_->opIndex_ != taskContext[i]->dfxOpInfo_->opIndex_)) {    // 2. 不同算子，新起一行打印
+        u32 lastOpIndex = (lastTask->dfxOpInfo_ == nullptr) ? UINT32_MAX : lastTask->dfxOpInfo_->opIndex_;
+        u32 curOpIndex = (taskContext[i]->dfxOpInfo_ == nullptr) ? UINT32_MAX : taskContext[i]->dfxOpInfo_->opIndex_;
+        bool overSize = taskContextInfo.size() + conciseInfo.size() >= TASK_CONTEXT_INFO_SIZE; // 1. 字符串超过一定长度时，打印一次
+        bool diffOp = lastOpIndex != curOpIndex; // 2. 不同算子，新起一行打印
+        if (overSize || diffOp) {
             HCCL_ERROR("[TaskException][AICPU]opData information is %s.", lastTask->GetIndopDataInfo().c_str());
-            HCCL_ERROR("[TaskException][AICPU]task sequence is OP(%u): %s", lastTask->dfxOpInfo_->opIndex_, taskContextInfo.c_str());
+            HCCL_ERROR("[TaskException][AICPU]task sequence is OP(%u): %s", lastOpIndex, taskContextInfo.c_str());
             taskContextInfo = "";
             lastTask = taskContext[i].get();
         }
@@ -503,8 +505,9 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuC
 
     // 3. 最后一个task，打印一次
     if (!taskContextInfo.empty() && lastTask != nullptr) {
+        u32 lastOpIndex = (lastTask->dfxOpInfo_ == nullptr) ? UINT32_MAX : lastTask->dfxOpInfo_->opIndex_;
         HCCL_ERROR("[TaskException][AICPU]opData information is %s.", lastTask->GetIndopDataInfo().c_str());
-        HCCL_ERROR("[TaskException][AICPU]task sequence is OP(%u): %s", lastTask->dfxOpInfo_->opIndex_, taskContextInfo.c_str());
+        HCCL_ERROR("[TaskException][AICPU]task sequence is OP(%u): %s", lastOpIndex, taskContextInfo.c_str());
     }
     HCCL_ERROR("[TaskException][AICPU]task sequence end.");
     return HCCL_SUCCESS;
