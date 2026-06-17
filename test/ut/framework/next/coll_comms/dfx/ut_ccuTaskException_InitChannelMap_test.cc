@@ -129,7 +129,7 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_HcommChannelGetFail_Expect_Ret
     EXPECT_NE(ret, HCCL_SUCCESS);
 }
 
-TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelPtrNull_Expect_ReturnParaError)
+TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelPtrNull_Expect_ReturnPtrError)
 {
     hcomm::CcuKernel kernel;
     kernel.channels_ = {0xABCD};
@@ -146,7 +146,7 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelPtrNull_Expect_ReturnPa
         .will(returnValue(static_cast<HcommResult>(0)));
 
     HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
-    EXPECT_EQ(ret, HCCL_E_PARA);
+    EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
 TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_NormalSingleChannel_Expect_ChannelMapPopulated)
@@ -205,13 +205,16 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_MultipleChannels_Expect_Channe
         .with(eq(handle2), outBoundP(&channelPtr2))
         .will(returnValue(static_cast<HcommResult>(0)));
 
+    MOCKER_CPP(&CcuUrmaChannel::GetChannelId)
+        .stubs()
+        .will(returnValue(10u))
+        .then(returnValue(20u));
+
     HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
-    uint16_t key1 = static_cast<uint16_t>(channel1.GetChannelId());
-    uint16_t key2 = static_cast<uint16_t>(channel2.GetChannelId());
     std::lock_guard<std::mutex> lock(g_channelMapMutex);
     EXPECT_EQ(g_channelIdToHandle.size(), 2u);
-    EXPECT_EQ(g_channelIdToHandle[key1], handle1);
-    EXPECT_EQ(g_channelIdToHandle[key2], handle2);
+    EXPECT_EQ(g_channelIdToHandle[10], handle1);
+    EXPECT_EQ(g_channelIdToHandle[20], handle2);
 }
