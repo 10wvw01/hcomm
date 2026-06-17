@@ -145,7 +145,7 @@ LoopGroupProfilingInfo &CcuRepContext::GetLGProfilingInfo()
 void CcuRepContext::AddSqeProfiling()
 {
     // 生成SQE粒度profiling信息
-    ccuProfilingInfoCache.type      = (uint8_t)CcuProfilinType::CCU_TASK_PROFILING;
+    ccuProfilingInfoCache.type      = static_cast<uint8_t>(CcuProfilinType::CCU_TASK_PROFILING);
     ccuProfilingInfoCache.name      = "CCU_KERNEL";
     ccuProfilingInfoCache.dieId     = GetDieId();
     HCCL_DEBUG("[%s]type[%d], name[%s], dieId[%u]", __func__, ccuProfilingInfoCache.type,
@@ -155,7 +155,7 @@ void CcuRepContext::AddSqeProfiling()
     
 int32_t CcuRepContext::AddProfiling(const std::string &name, uint32_t mask)
 {
-    ccuProfilingInfoCache.type  = (uint8_t)CcuProfilinType::CCU_WAITCKE_PROFILING;
+    ccuProfilingInfoCache.type  = static_cast<uint8_t>(CcuProfilinType::CCU_WAITCKE_PROFILING);
     ccuProfilingInfoCache.name  = name;
     ccuProfilingInfoCache.ckeId = INVALID_CKE_ID;
     ccuProfilingInfoCache.mask  = mask;
@@ -173,7 +173,7 @@ int32_t CcuRepContext::AddProfiling(const ChannelHandle channel, const std::stri
     CHK_RET(static_cast<HcclResult>(HcommChannelGet(channel, &channelPtr)));
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
 
-    ccuProfilingInfoCache.type     = (uint8_t)CcuProfilinType::CCU_WAITCKE_PROFILING;
+    ccuProfilingInfoCache.type     = static_cast<uint8_t>(CcuProfilinType::CCU_WAITCKE_PROFILING);
     ccuProfilingInfoCache.name     = name;
     CHK_RET(channelImpl->GetLocCkeByIndex(signalIndex, ccuProfilingInfoCache.ckeId));
     ccuProfilingInfoCache.mask     = mask;
@@ -192,7 +192,7 @@ int32_t CcuRepContext::AddProfiling(const ChannelHandle channel, const std::stri
 int32_t CcuRepContext::AddProfiling(const ChannelHandle *channels, uint32_t channelNum)
 {
     CHK_PTR_NULL(channels);
-    ccuProfilingInfoCache.type           = (uint8_t)CcuProfilinType::CCU_LOOPGROUP_PROFILING;
+    ccuProfilingInfoCache.type           = static_cast<uint8_t>(CcuProfilinType::CCU_LOOPGROUP_PROFILING);
     ccuProfilingInfoCache.name           = "GroupBroadcast";
     ccuProfilingInfoCache.reduceOpType   = 0xFF; // 0xFF 无效值
     ccuProfilingInfoCache.inputDataType  = 0xFF; // 0xFF 无效值
@@ -228,7 +228,7 @@ int32_t CcuRepContext::AddProfiling(const ChannelHandle *channels, uint32_t chan
     HcclReduceOp opType = static_cast<HcclReduceOp>(hcommOpType);
 
     CHK_PTR_NULL(channels);
-    ccuProfilingInfoCache.type           = (uint8_t)CcuProfilinType::CCU_LOOPGROUP_PROFILING;
+    ccuProfilingInfoCache.type           = static_cast<uint8_t>(CcuProfilinType::CCU_LOOPGROUP_PROFILING);
     ccuProfilingInfoCache.name           = "GroupReduce";
     ccuProfilingInfoCache.reduceOpType   = opType;
     ccuProfilingInfoCache.inputDataType  = dataType;
