@@ -142,6 +142,7 @@ namespace hccl
             HCCL_ERROR("new ZeroCopyAclGraph failed!");
         }
         commConfig_ = CommConfig();
+        udi_ = commConfig_.GetConfigUdi();
         dpuManager_.reset(new (std::nothrow) DpuManager());
         if (dpuManager_ == nullptr) {
             HCCL_ERROR("new DpuManager failed!");
@@ -173,6 +174,7 @@ namespace hccl
             HCCL_ERROR("new ZeroCopyAclGraph failed!");
         }
         commConfig_ = commConfig;
+        udi_ = commConfig_.GetConfigUdi();
         dpuManager_.reset(new (std::nothrow) DpuManager());
         if (dpuManager_ == nullptr) {
             HCCL_ERROR("new DpuManager failed!");
@@ -822,10 +824,6 @@ namespace hccl
         commPortConfig_ = params.commPortConfig;
         cclBuffName_ = params.cclBuffName;
         isShareComm_ = !cclBuffName_.empty();
-        commName_ = identifier_;
-        if (!commConfig_.GetConfigUdi().empty()) {    // 如果配置了udi，更新commName_
-            commName_ = commConfig_.GetConfigGroupName();
-        }
 
         HCCL_DEBUG(
             " userRank_: %u realUserRank_: %u userRankSize_: %u deviceLogicId_: %u deviceType_: %u commWorkMode_: %u.",
@@ -6209,6 +6207,8 @@ namespace hccl
 
         CHK_SAFETY_FUNC_RET(
             memcpy_s(opResPara_.hcomId, sizeof(opResPara_.hcomId), identifier_.c_str(), identifier_.length() + 1));
+        CHK_SAFETY_FUNC_RET(
+            memcpy_s(opResPara_.udi, sizeof(opResPara_.udi), udi_.c_str(), udi_.length() + 1));
 
         opResPara_.config.deterministic = GetDeterministicConfig();
         opResPara_.config.highPerfEnable = 0;
