@@ -739,7 +739,6 @@ static HcclResult RegAicpuTaskException(HcclDfxOpInfo* dfxOpInfo, hccl::CollComm
         __func__, dfxOpInfo->cpuTsThread, dfxOpInfo->cpuWaitAicpuNotifyIdx), HCCL_E_PTR);
     dfxOpInfo->cpuWaitAicpuNotifyId = notify->notifyId_;
 
-
     Stream *cpuTsStream = GetStream(dfxOpInfo->cpuTsThread);
     CHK_PTR_NULL(cpuTsStream);
     collComm->RegisterAicpuTaskExceptionCallback(cpuTsStream->id());
