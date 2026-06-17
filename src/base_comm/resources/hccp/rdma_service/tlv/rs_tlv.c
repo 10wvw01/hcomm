@@ -15,6 +15,7 @@
 #include "rs_adp_nslb.h"
 #include "rs_inner.h"
 #include "dl_ccu_function.h"
+#include "rs_ctx.h"
 #include "rs_tlv.h"
 
 STATIC int RsGetTlvCb(uint32_t phyId, struct RsTlvCb **tlvCb)
@@ -133,6 +134,12 @@ STATIC int RsCcuRequest(struct TlvRequestMsgHead *head, char *dataIn, char *data
             ret = RsCcuGetMemInfo(dataIn, dataOut, bufferSize);
             CHK_PRT_RETURN(ret != 0, hccp_err("RsCcuGetMemInfo failed, ret(%d) module_type(%u) msg_type(%u) phyId(%u)",
                 ret, head->moduleType, head->type, head->phyId), ret);
+            break;
+        case MSG_TYPE_CCU_DISPATCH_CMD:
+            ret = RsCtxCustomChannel((const struct CustomChanInfoIn *)dataIn, (struct CustomChanInfoOut *)dataOut);
+            CHK_PRT_RETURN(ret != 0, hccp_err("RsCtxCustomChannel failed, ret(%d) module_type(%u) msg_type(%u) phyId(%u)",
+                ret, head->moduleType, head->type, head->phyId), ret);
+            *bufferSize = sizeof(struct CustomChanInfoOut);
             break;
         default:
             hccp_err("[request][rs_ccu]msg type error, module_type(%u) msg_type(%u) phyId(%u)",
