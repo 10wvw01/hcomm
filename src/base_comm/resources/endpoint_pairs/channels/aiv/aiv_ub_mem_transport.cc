@@ -193,6 +193,10 @@ HcclResult AivUbMemTransport::BufferPack(Hccl::BinaryStream &binaryStream, std::
     for (uint32_t i = 0; i < vecSize; ++i) {
         std::unique_ptr<Hccl::Serializable> dto = bufferVec[i]->GetExchangeDto();
         CHK_PTR_NULL(dto);
+        auto *ipcDto = dynamic_cast<Hccl::ExchangeIpcBufferDto *>(dto.get());
+ 	    if (ipcDto != nullptr && channelDesc_.remoteEndpoint.protocol == COMM_PROTOCOL_UB_MEM) {
+ 	        ipcDto->pathMode = channelDesc_.ubMemAttr.pathMode;
+ 	    }
         dto->Serialize(binaryStream);
         HCCL_INFO("[%s] dto[%s]", __func__, dto->Describe().c_str());
     }

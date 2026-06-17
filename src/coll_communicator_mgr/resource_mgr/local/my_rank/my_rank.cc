@@ -55,6 +55,8 @@ HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc, const hc
                hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_TP ||
                hcclDesc.channelProtocol == COMM_PROTOCOL_UBOE) {
         hcommDesc.qos = ResolveUbCommDomainQos(commConfig);
+    } else if (hcclDesc.channelProtocol == COMM_PROTOCOL_UB_MEM) {
+        hcommDesc.ubMemAttr.pathMode = hcclDesc.ubMemAttr.pathMode;
     }
     return hcommDesc;
 }
@@ -694,6 +696,10 @@ HcclResult MyRank::ConfigSqDepthByExpansionMode(CommEngine engine, HcommChannelD
     constexpr u32 CCU_MS_MODE_DEPTH = 128;
     constexpr u32 CCU_SCHED_MODE_DEPTH = 16;
     if (engine == COMM_ENGINE_CCU) {
+        // Note: ubAttr.sqDepth and ubMemAttr.pathMode share the same union offset 0.
+        // Writing sqDepth (uint32_t, 4 bytes) will overwrite pathMode (uint8_t, 1 byte).
+        // This is safe because CCU engine uses UBC protocols (not UB_MEM),
+        // where ubAttr is the active union member.
         if (opExpansionMode_ == CCU_MS_MODE) {
             hcommDesc.ubAttr.sqDepth = CCU_MS_MODE_DEPTH;
         } else if (opExpansionMode_ == CCU_SCHED_MODE) {
