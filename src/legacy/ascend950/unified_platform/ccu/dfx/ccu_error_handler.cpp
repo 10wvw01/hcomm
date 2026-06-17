@@ -13,6 +13,7 @@
 #include "ccu_context_mgr_imp.h"
 #include "orion_adapter_hccp.h"
 #include "orion_adapter_rts.h"
+#include "hccp_tlv_hdc_manager.h"
 
 namespace Hccl {
 using namespace std;
@@ -679,17 +680,19 @@ void CcuErrorHandler::GenErrorInfoBufReduce(const ErrorInfoBase &baseInfo, share
 
 CcuMissionContext CcuErrorHandler::GetCcuMissionContext(int32_t deviceId, uint32_t dieId, uint32_t missionId)
 {
-    HRaInfo                      info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceId));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(deviceId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuErrorHandler][%s] tlvHandle is nullptr, deviceId[%d]", __func__, deviceId));
+
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
 
     inBuff.op                          = CcuOpcodeType::CCU_U_OP_GET_MISSION_CTX;
     inBuff.data.dataInfo.udieIdx       = dieId;
     inBuff.offsetStartIdx              = missionId;
-    inBuff.data.dataInfo.dataArraySize = 1; // 读1个MissionContext
+    inBuff.data.dataInfo.dataArraySize = 1;
     inBuff.data.dataInfo.dataLen       = sizeof(CcuMissionContext) * inBuff.data.dataInfo.dataArraySize;
 
-    HrtRaCustomChannel(info, &inBuff, &outBuff);
+    HrtRaTlvRequestForCustomChannel(tlvHandle, &inBuff, &outBuff);
 
     CcuMissionContext missionCtx{};
     (void)memcpy_s(&missionCtx, sizeof(missionCtx), outBuff.data.dataInfo.dataArray, inBuff.data.dataInfo.dataLen);
@@ -698,17 +701,19 @@ CcuMissionContext CcuErrorHandler::GetCcuMissionContext(int32_t deviceId, uint32
 
 CcuLoopContext CcuErrorHandler::GetCcuLoopContext(int32_t deviceId, uint32_t dieId, uint32_t loopCtxId)
 {
-    HRaInfo                      info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceId));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(deviceId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuErrorHandler][%s] tlvHandle is nullptr, deviceId[%d]", __func__, deviceId));
+
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
 
     inBuff.op                          = CcuOpcodeType::CCU_U_OP_GET_LOOP_CTX;
     inBuff.data.dataInfo.udieIdx       = dieId;
     inBuff.offsetStartIdx              = loopCtxId;
-    inBuff.data.dataInfo.dataArraySize = 1; // 读1个LoopContext
+    inBuff.data.dataInfo.dataArraySize = 1;
     inBuff.data.dataInfo.dataLen       = sizeof(CcuLoopContext) * inBuff.data.dataInfo.dataArraySize;
 
-    HrtRaCustomChannel(info, &inBuff, &outBuff);
+    HrtRaTlvRequestForCustomChannel(tlvHandle, &inBuff, &outBuff);
 
     CcuLoopContext loopCtx{};
     (void)memcpy_s(&loopCtx, sizeof(loopCtx), outBuff.data.dataInfo.dataArray, inBuff.data.dataInfo.dataLen);
@@ -717,17 +722,19 @@ CcuLoopContext CcuErrorHandler::GetCcuLoopContext(int32_t deviceId, uint32_t die
 
 uint64_t CcuErrorHandler::GetCcuXnValue(int32_t deviceId, uint32_t dieId, uint32_t xnId)
 {
-    HRaInfo                      info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceId));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(deviceId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuErrorHandler][%s] tlvHandle is nullptr, deviceId[%d]", __func__, deviceId));
+
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
 
     inBuff.op                          = CcuOpcodeType::CCU_U_OP_GET_XN;
     inBuff.data.dataInfo.udieIdx       = dieId;
     inBuff.offsetStartIdx              = xnId;
-    inBuff.data.dataInfo.dataArraySize = 1; // 读1个Xn
+    inBuff.data.dataInfo.dataArraySize = 1;
     inBuff.data.dataInfo.dataLen       = sizeof(uint64_t) * inBuff.data.dataInfo.dataArraySize;
 
-    HrtRaCustomChannel(info, &inBuff, &outBuff);
+    HrtRaTlvRequestForCustomChannel(tlvHandle, &inBuff, &outBuff);
 
     uint64_t xnVal{0};
     (void)memcpy_s(&xnVal, sizeof(xnVal), outBuff.data.dataInfo.dataArray, inBuff.data.dataInfo.dataLen);
@@ -736,17 +743,19 @@ uint64_t CcuErrorHandler::GetCcuXnValue(int32_t deviceId, uint32_t dieId, uint32
 
 uint64_t CcuErrorHandler::GetCcuGSAValue(int32_t deviceId, uint32_t dieId, uint32_t gsaId)
 {
-    HRaInfo                      info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceId));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(deviceId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuErrorHandler][%s] tlvHandle is nullptr, deviceId[%d]", __func__, deviceId));
+
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
 
     inBuff.op                          = CcuOpcodeType::CCU_U_OP_GET_GSA;
     inBuff.data.dataInfo.udieIdx       = dieId;
     inBuff.offsetStartIdx              = gsaId;
-    inBuff.data.dataInfo.dataArraySize = 1; // 读1个GSA
+    inBuff.data.dataInfo.dataArraySize = 1;
     inBuff.data.dataInfo.dataLen       = sizeof(uint64_t) * inBuff.data.dataInfo.dataArraySize;
 
-    HrtRaCustomChannel(info, &inBuff, &outBuff);
+    HrtRaTlvRequestForCustomChannel(tlvHandle, &inBuff, &outBuff);
 
     uint64_t gsaVal{0};
     (void)memcpy_s(&gsaVal, sizeof(gsaVal), outBuff.data.dataInfo.dataArray, inBuff.data.dataInfo.dataLen);
@@ -755,17 +764,19 @@ uint64_t CcuErrorHandler::GetCcuGSAValue(int32_t deviceId, uint32_t dieId, uint3
 
 uint16_t CcuErrorHandler::GetCcuCKEValue(int32_t deviceId, uint32_t dieId, uint32_t ckeId)
 {
-    HRaInfo                      info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceId));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(deviceId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuErrorHandler][%s] tlvHandle is nullptr, deviceId[%d]", __func__, deviceId));
+
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
 
     inBuff.op                          = CcuOpcodeType::CCU_U_OP_GET_CKE;
     inBuff.data.dataInfo.udieIdx       = dieId;
     inBuff.offsetStartIdx              = ckeId;
-    inBuff.data.dataInfo.dataArraySize = 1; // 读1个CKE
+    inBuff.data.dataInfo.dataArraySize = 1;
     inBuff.data.dataInfo.dataLen       = sizeof(uint64_t) * inBuff.data.dataInfo.dataArraySize;
 
-    HrtRaCustomChannel(info, &inBuff, &outBuff);
+    HrtRaTlvRequestForCustomChannel(tlvHandle, &inBuff, &outBuff);
 
     uint64_t ckeVal{0};
     (void)memcpy_s(&ckeVal, sizeof(ckeVal), outBuff.data.dataInfo.dataArray, inBuff.data.dataInfo.dataLen);
