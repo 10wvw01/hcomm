@@ -82,8 +82,6 @@ STATIC int RsUbCreateCtx(urma_device_t *urmaDev, unsigned int eidIndex, urma_con
 
 int RsUbGetUeInfo(urma_context_t *urmaCtx, struct DevBaseAttr *devAttr)
 {
-    (void)devAttr;
-    (void)urmaCtx;
 #ifdef CUSTOM_INTERFACE
     struct udma_u_ue_info ueInfo = {};
     urma_user_ctl_out_t out = {};
@@ -100,6 +98,9 @@ int RsUbGetUeInfo(urma_context_t *urmaCtx, struct DevBaseAttr *devAttr)
     devAttr->ub.chipId = ueInfo.chip_id;
     devAttr->ub.funcId = ueInfo.ue_id;
     hccp_info("func_id:%u, chipId:%u, dieId:%u", devAttr->ub.funcId, devAttr->ub.chipId, devAttr->ub.dieId);
+#else
+    (void)urmaCtx;
+    (void)devAttr;
 #endif
     return 0;
 }

@@ -332,21 +332,21 @@ HcclResult IsSupportHccsAndSio(bool &flag)
 #ifndef OPEN_HCCL_TEST
 HcclResult GetMemBlockNum(const u32 devicePhyId, u32& memBlockNum)
 {
-    (void)devicePhyId;
-    (void)memBlockNum;
 #ifndef CCL_KERNEL_AICPU
     u32 info = 0;
     CHK_RET(DlHalFunction::GetInstance().DlHalFunctionInit());
     CHK_RET(hrtDrvGetPlatformInfo(&info));
-    if (info == 0) { // 在device侧
+    if (info == 0) {
         std::string chipName;
         if (hrtHalGetChipInfo(devicePhyId, chipName) == HCCL_SUCCESS) {
             if (chipName.find(SOC_NAME_910B) != std::string::npos) {
-                // 共享内存池目前不支持动态扩容；910B场景需要的内存池较大，但是申请太大，会导致310P上内存不足，通过硬件区分。
                 memBlockNum = MEM_BLOCK_NUM_BIGER;
             }
         }
     }
+#else
+    (void)devicePhyId;
+    (void)memBlockNum;
 #endif
     return HCCL_SUCCESS;
 }

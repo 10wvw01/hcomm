@@ -711,9 +711,6 @@ int RsQueryGid(struct rdev rdevInfo, struct ibv_context *ibCtxTmp, uint8_t ibPor
 
 STATIC int RsGetDevRdevIndex(struct RsRdevCb *rdevCb, unsigned int *rdevIndex, int index)
 {
-    (void)index;
-    (void)rdevCb;
-    (void)rdevIndex;
 #ifdef CUSTOM_INTERFACE
     struct roce_dev_data rdevData = {};  //lint !e565
     int retVal;
@@ -733,6 +730,10 @@ STATIC int RsGetDevRdevIndex(struct RsRdevCb *rdevCb, unsigned int *rdevIndex, i
         rdevCb->rdevIndex = *rdevIndex;
         RS_PTHREAD_MUTEX_ULOCK(&rdevCb->rsCb->mutex);
     }
+#else
+    (void)rdevCb;
+    (void)rdevIndex;
+    (void)index;
 #endif
     return 0;
 }
@@ -839,8 +840,6 @@ int RsGetRsCb(unsigned int phyId, struct rs_cb **rsCb)
 
 STATIC int RsGetSqDepthAndQpMaxNum(struct RsRdevCb *rdevCb, unsigned int rdevIndex)
 {
-    (void)rdevCb;
-    (void)rdevIndex;
 #ifdef CUSTOM_INTERFACE
     unsigned int tempDepth = 0;
     unsigned int qpMaxNum = 0;
@@ -857,6 +856,9 @@ STATIC int RsGetSqDepthAndQpMaxNum(struct RsRdevCb *rdevCb, unsigned int rdevInd
         rdevCb->qpMaxNum = qpMaxNum;
         hccp_run_info("qp_max_num:%u, sqDepth:%u", qpMaxNum, sqDepth);
     }
+#else
+    (void)rdevCb;
+    (void)rdevIndex;
 #endif
     return 0;
 }

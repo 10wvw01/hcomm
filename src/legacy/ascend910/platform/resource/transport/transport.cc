@@ -28,8 +28,6 @@ Transport::Transport(TransportType type, TransportPara& para,
                      const TransportDeviceP2pData &transDevP2pData,
                      const TransportDeviceIbverbsData &transDevIbverbsData) : type_(type)
 {
-    (void)transDevIbverbsData;
-    (void)transDevP2pData;
     DispatcherPub* dispatcher = reinterpret_cast<DispatcherPub*>(const_cast<HcclDispatcher>(dispatcherPtr));
     if (type == TransportType::TRANS_TYPE_IBV_EXP) {
         pimpl_ = new (std::nothrow) TransportIbverbs(dispatcher, notifyPool, machinePara, para.timeout);
@@ -51,6 +49,7 @@ Transport::Transport(TransportType type, TransportPara& para,
             new (std::nothrow) TransportDeviceP2p(dispatcher, notifyPool, machinePara, para.timeout, transDevP2pData);
             // 创建设备间P2P传输
 #else
+        (void)transDevP2pData;
         HCCL_ERROR("TRANS_TYPE_DEVICE_P2P Only running on the AICPU");
 #endif
     } else if (type == TransportType::TRANS_TYPE_DEVICE_IBVERBS) {
@@ -58,6 +57,7 @@ Transport::Transport(TransportType type, TransportPara& para,
         pimpl_ = new (std::nothrow) TransportDeviceIbverbs(dispatcher, notifyPool,
                 machinePara, para.timeout, transDevIbverbsData);
 #else
+        (void)transDevIbverbsData;
         HCCL_ERROR("TRANS_TYPE_DEVICE_IBVERBS Only running on the AICPU");
 #endif
     } else if (para.virtualFlag) {
@@ -667,15 +667,15 @@ HcclResult Transport::GetSpecificNotify(HcclSignalInfo& notifyInfo, bool& isVali
 HcclResult Transport::HcclBatchRead(const TransportDeviceNormalData &ibvData, struct MemDetails *localMems,
     struct MemDetails *remoteMems, u32 memNum, u64 &dbInfo)
 {
+#ifdef CCL_KERNEL
+    return TransportDeviceIbverbs::HnsPostSend(ibvData, localMems, remoteMems, memNum, HcclWrOpCode::HCCL_WR_RDMA_READ,
+        dbInfo);
+#else
     (void)dbInfo;
     (void)ibvData;
     (void)localMems;
     (void)memNum;
     (void)remoteMems;
-#ifdef CCL_KERNEL
-    return TransportDeviceIbverbs::HnsPostSend(ibvData, localMems, remoteMems, memNum, HcclWrOpCode::HCCL_WR_RDMA_READ,
-        dbInfo);
-#else
     HCCL_ERROR("[Transport][HcclBatchRead]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -689,15 +689,15 @@ HcclResult Transport::SetDeviceUnavailable(u32 deviceId)
 HcclResult Transport::HcclBatchWrite(const TransportDeviceNormalData &ibvData,
     struct MemDetails *localMems, struct MemDetails *remoteMems, u32 memNum, u64 &dbInfo)
 {
+#ifdef CCL_KERNEL
+    return TransportDeviceIbverbs::HnsPostSend(ibvData, localMems, remoteMems, memNum,
+        HcclWrOpCode::HCCL_WR_RDMA_WRITE, dbInfo);
+#else
     (void)dbInfo;
     (void)ibvData;
     (void)localMems;
     (void)memNum;
     (void)remoteMems;
-#ifdef CCL_KERNEL
-    return TransportDeviceIbverbs::HnsPostSend(ibvData, localMems, remoteMems, memNum,
-        HcclWrOpCode::HCCL_WR_RDMA_WRITE, dbInfo);
-#else
     HCCL_ERROR("[Transport][HcclBatchWrite]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif

@@ -32,16 +32,16 @@ uint32_t NetTblDemoKeyH2N(NetTblDemoKey *keyH, NetTblDemoKey *keyN)
 
 uint32_t NetTblDemoKeyN2H(NetTblDemoKey *keyN, NetTblDemoKey *keyH)
 {
-    (void)keyH;
     (void)keyN;
+    (void)keyH;
     return 0;
 }
 
 char *NetTblDemoKeyGetStr(NetTblDemoKey *key, uint8_t *buf, int32_t bufLen)
 {
+    (void)key;
     (void)buf;
     (void)bufLen;
-    (void)key;
     return "__NetTblDemoKeyGetStr";
 }
 
@@ -54,24 +54,24 @@ uint32_t NetTblDemoH2N(NetTblDemo *kvH, NetTblDemo *kvN)
 
 uint32_t NetTblDemoN2H(NetTblDemo *kvN, NetTblDemo *kvH)
 {
-    (void)kvH;
     (void)kvN;
+    (void)kvH;
     return 0;
 }
 
 char *NetTblDemoGetStr(NetTblDemo *kv, uint8_t *buf, int32_t bufLen)
 {
+    (void)kv;
     (void)buf;
     (void)bufLen;
-    (void)kv;
     return "__NetTblDemoGetStr";
 }
 
 char *NetTblDemoValGetStr(NetTblDemoVal *val, uint8_t *buf, int32_t bufLen)
 {
+    (void)val;
     (void)buf;
     (void)bufLen;
-    (void)val;
     return "__NetTblDemoValGetStr";
 }
 #ifdef __cplusplus
