@@ -191,7 +191,7 @@ void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
     CHK_PRT_RET_NULL((rankSize_ == 1), ConstructSingleRank(localRankTable));
 
     // 1. 解析文件topoInfo.json
-    std::string filePath = "/etc/hccl_rootinfo.json";
+    std::string filePath = "/home/p00932612/topo/hccl_rootinfo.json";
     JsonParser jsonParser{};
     nlohmann::json parseJson{};
     std::ifstream file(filePath);
