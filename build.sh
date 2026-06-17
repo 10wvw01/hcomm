@@ -67,12 +67,6 @@ function clean()
     fi
 }
 
-function cmake_config()
-{
-    log "Info: cmake config ${CUSTOM_OPTION} $*"
-    cmake .. ${CUSTOM_OPTION} "$@"
-}
-
 function build_cb_test_verify(){
     cd ${CURRENT_DIR}/examples/
     bash build.sh
@@ -120,11 +114,10 @@ function build_st() {
     # 配置 ST 用例代码
     local st_tasks=$(printf '%s;' "${ST_TASKS[@]}" | sed 's/;$//')
     log "Info: build_st: ST_TASKS=${st_tasks}"
-    cmake_config -DPRODUCT_SIDE=host \
-                 -DENABLE_GCOV=${ENABLE_GCOV} \
-                 -DENABLE_TEST=${ENABLE_TEST} \
-                 -DENABLE_ST=${ENABLE_ST} \
-                 -DST_TASKS=${st_tasks}
+
+    cmake -S ../ -B . \
+        ${CUSTOM_OPTION} \
+        -DST_TASKS=${st_tasks}
     if [ $? -ne 0 ]; then
         log "Error: build_st: cmake config failed"
         exit 1
@@ -163,10 +156,9 @@ function build_ut() {
     unset LD_LIBRARY_PATH
 
     # 配置 UT 用例代码
-    cmake_config -DPRODUCT_SIDE=host \
-                 -DENABLE_TEST=${ENABLE_TEST} \
-                 -DENABLE_UT=${ENABLE_UT} \
-                 -DENABLE_GCOV=${ENABLE_GCOV}
+    cmake -S ../ -B . \
+        ${CUSTOM_OPTION} \
+        -DST_TASKS=${st_tasks}
     if [ $? -ne 0 ]; then
         log "Error: build_ut: cmake config failed"
         exit 1
@@ -513,6 +505,11 @@ CUSTOM_OPTION="${CUSTOM_OPTION} -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}"
 CUSTOM_OPTION="${CUSTOM_OPTION} -DENABLE_SIGN=${ENABLE_SIGN}"
 CUSTOM_OPTION="${CUSTOM_OPTION} -DVERSION_INFO=${VERSION_INFO}"
 CUSTOM_OPTION="${CUSTOM_OPTION} -DPRODUCT=ascend"
+
+CUSTOM_OPTION="${CUSTOM_OPTION} -DENABLE_TEST=${ENABLE_TEST}"
+CUSTOM_OPTION="${CUSTOM_OPTION} -DENABLE_UT=${ENABLE_UT}"
+CUSTOM_OPTION="${CUSTOM_OPTION} -DENABLE_ST=${ENABLE_ST}"
+CUSTOM_OPTION="${CUSTOM_OPTION} -DENABLE_GCOV=${ENABLE_GCOV}"
 
 set_env
 
