@@ -324,7 +324,9 @@ bool HostUbConnection::GetTpInfo()
         default:
             HCCL_ERROR("[HostUbConnection][%s] failed, hccl result[%d]", __func__, ret);
             ThrowAbnormalStatus(std::string(__func__));
+            break;
     }
+    return true;
 }
 
 void HostUbConnection::GenerateLocalPsn()

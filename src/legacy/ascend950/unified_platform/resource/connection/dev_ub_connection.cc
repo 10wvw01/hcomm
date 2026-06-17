@@ -493,7 +493,9 @@ bool DevUbConnection::GetTpInfo()
         default:
             HCCL_ERROR("[DevUbConnection][%s] failed, hccl result[%d]", __func__, ret);
             ThrowAbnormalStatus(std::string(__func__));
+            break;
     }
+    return true;
 }
 
 void DevUbConnection::GenerateLocalPsn()
