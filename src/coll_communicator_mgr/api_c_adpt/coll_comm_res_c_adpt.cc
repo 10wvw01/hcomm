@@ -464,7 +464,6 @@ HcclResult HcclGroupEnd()
     }
     HCCL_INFO("[HcclGroupEnd] hcclGroupDepth=[%d]", hcclGroupDepth);
     /*遇到最后一个HcclGroupEnd才处理group内的所有任务*/
-    CHK_RET(asyncJobLaunch());
     HCCLV2_FUNC_RUN(HcclGroupEndV2());
     return HcclLegacyGroupEnd();
 }
