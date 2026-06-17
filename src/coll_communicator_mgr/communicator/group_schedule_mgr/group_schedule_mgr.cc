@@ -86,6 +86,34 @@ HcclResult GroupScheduleMgr::InitGroupPlanner(HcclComm comm)
     return HCCL_SUCCESS;
 }
 
+HcclResult GroupScheduleMgr::GetCurLocalRank(uint32_t &localRank)
+{
+    uint32_t curServerIdx = 0;
+    for (uint32_t cumulativeRank = 0, serverIdx = 0; serverIdx < serverNum; serverIdx++) {
+        cumulativeRank += this->serverToRankSize_.at(serverIdx);
+        if (userRank < cumulativeRank) {
+            curServerIdx = serverIdx;
+            break;
+        }
+    }
+
+    u32 curLocalRank = 0;
+    for (u32 rankIdx: this->serverToRankList_.at(curServerIdx)) {
+        if (userRank == rankIdx) {
+            break;
+        }
+        curLocalRank++;
+    }
+
+    if (curLocalRank >= this->serverToRankSize.at(curServerIdx)) {
+        HCCL_ERROR("[getCurLocalRank] is inValid:%u", curLocalRank);
+        return HCCL_E_INTERNAL;
+    }
+
+    localRank = curLocalRank;
+    return HCCL_SUCCESS;
+}
+
 HcclResult GroupScheduleMgr::CalculateGroupSize()
 {
     if (this->serverNum_ == 0) {
