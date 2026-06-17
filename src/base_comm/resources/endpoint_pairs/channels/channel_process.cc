@@ -152,6 +152,7 @@ HcclResult ChannelProcess::ChannelUpdateMemInfo(HcommMemHandle *memHandles, uint
     return HCCL_SUCCESS;
 }
 
+// todo:检查其他函数是否调用
 HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, uint32_t listNum, int32_t *statusList)
 {
     EXCEPTION_HANDLE_BEGIN
@@ -162,8 +163,12 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
 
     u32 readyCount = 0;
 
+    auto ctxIt = g_ChannelGroupCtxMap.find(reinterpret_cast<uint64_t>(channelList));
+    CHK_PRT_RET(ctxIt == g_ChannelGroupCtxMap.end(), HCCL_ERROR("[%s] channel handle is not found in channel ctx map.", __func__), HCCL_E_NOT_FOUND);
+    struct ChannelGroupContext& ctx = ctxIt->second;
+
     for (uint32_t i = 0; i < listNum; ++i) {
-        const ChannelHandle inHandle = channelList[i];
+        const ChannelHandle inHandle = ctx.hostHandles[i];
         int32_t status = 0;
         // 当前通道状态如果已为FAILED/SOCKET_TIMEOUT，说明前面已经失败过，无需再重新获取状态，继续轮询下一个通道，避免日志刷屏
         if (statusList[i] == ChannelStatus::FAILED || statusList[i] == ChannelStatus::SOCKET_TIMEOUT) {
@@ -755,6 +760,11 @@ HcclResult ChannelProcess::ChannelDestroy(const ChannelHandle *channels, uint32_
 
     int32_t deviceId = 0;
     CHK_RET(hrtGetDevice(&deviceId));
+    // auto ctxIt = g_ChannelGroupCtxMap.find(reinterpret_cast<uint64_t>(channels));
+    // CHK_PRT_RET(ctxIt == g_ChannelGroupCtxMap.end(), HCCL_ERROR("[%s] channel handle is not found in channel ctx map.", __func__), HCCL_E_NOT_FOUND);
+    // struct ChannelGroupContext& ctx = ctxIt->second;
+
+    // CHK_RET(!ctx.saved, HCCL_ERROR("[%s]channel handle is not saved.", __func__), HCCL_SUCCESS);
 
     std::vector<ChannelHandle> deviceHandles;
 
@@ -931,4 +941,113 @@ HcclResult ChannelProcess::ChannelUpdateKernelLaunch(ChannelHandle* deviceChanne
     return HCCL_SUCCESS;
 }
 
+HcclResult ChannelProcess::EnsureKernelBinLoaded(CommEngine engine) {
+    if (engine != COMM_ENGINE_AICPU && engine != COMM_ENGINE_AICPU_TS) {
+        HCCL_INFO("[%s] engine[%d] kernel loading not required", __func__, engine);
+        return HCCL_SUCCESS;
+    }
+    std::lock_guard<std::mutex> lock(hcomm::g_BinHandleMtx);
+    if (g_BinHandle != nullptr) {
+        return HCCL_SUCCESS;
+    }
+    std::string jsonPath;
+    CHK_RET(hccl::GetKernelFilePath(jsonPath));
+    jsonPath += "ccl_kernel.json";
+
+    HcclResult ret = hccl::LoadBinaryFromFile(jsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0, g_BinHandle);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+                HCCL_ERROR("[EnsureKernelBinLoaded] load aicpu file fail, path[%s]", jsonPath.c_str()),
+                ret);
+    return HCCL_SUCCESS;
+}
+
+// struct ChannelGroupContext {
+//     std::vector<ChannelHandle> slotHandles;
+//     std::vector<ChannelHandle> hostHandles;
+//     uint32_t channelNum = 0;
+//     CommEngine engine = COMM_ENGINE_INVALID;
+//     bool saved = false;
+//     bool saveFailed = false;
+// }
+HcclResult ChannelProcess::AutoSaveChannelsIfNeeded(ChannelHandle *channelList, uint32_t channelNum)
+{
+    // 1. 查找ChannelGroup
+    CHK_PTR_NULL(channelList);
+    auto ctxIt = g_ChannelGroupCtxMap.find(reinterpret_cast<uint64_t>(channelList));
+    CHK_PRT_RET(ctxIt == g_ChannelGroupCtxMap.end(), HCCL_ERROR("[%s] channel handle is not found in channel ctx map.", __func__), HCCL_E_NOT_FOUND);
+    struct ChannelGroupContext& ctx = ctxIt->second;
+
+    // 2.检查saved标志
+    CHK_PRT_RET(ctx.saved, HCCL_INFO("[%s] channels are already saved.", __func__), HCCL_SUCCESS);
+
+    // 3.todo:检查channellist是否覆盖全部通道
+
+    // 4.g_channelMap反查channel对象获取channelDesc
+    std::vector<HcommChannelDesc> channelDescFinals(channelNum);
+    for (uint32_t i = 0; i < channelNum; i++) {
+        void* channel{nullptr};
+        // todo:直接通过connext获取
+        CHK_RET(ChannelProcess::ChannelGet(channelList[i], &channel));
+        channelDescFinals.emplace_back(channel->GetChannelDesc());
+    }
+    // 5. EnsureKernelBinLoaded
+    CHK_RET(ChannelProcess::EnsureKernelBinLoaded(ctx.engine));
+
+    std::vector<ChannelHandle> handles(channelNum);
+    // 6. save channels
+    CHK_RET(ChannelProcess::SaveChannels(ctx.hostHandles.data(), handles.data(), channelDescFinals.data(), channelNum,
+        ctx.engine, g_BinHandle));
+    // 7. 写入slot
+    for (uint32_t i = 0; i < channelNum; i++) {
+        ChannelIndirectHandle::WriteSlot(ctx.slotHandles[i], reinterpret_cast<uint64_t>(handles[i]));
+    }
+    // 8. 建立D2H映射
+
+    ctx.saved = true;
+
+    return HCCL_SUCCESS;
+}
+
+HcclResult ChannelProcess::RegisterChannelGroup(
+    CommEngine engine, ChannelHandle *channelList, ChannelHandle *hostChannelHandles, uint32_t channelNum)
+{
+    if (engine == COMM_ENGINE_INVALID) {
+        HCCL_LOG_ERROR("Invalid engine type");
+        return HCCL_E_INVALID_PARAM;
+    }
+    CHK_PTR_NULL(channelList);
+    CHK_PTR_NULL(hostChannelHandles);
+    
+    ChannelGroupContext context;
+    context.engine = engine;
+    context.channelNum = channelNum;
+    context.saved = false;
+    context.saveFailed = false;
+    
+    // 复制channel handles
+    context.slotHandles.resize(channelNum);
+    context.hostHandles.resize(channelNum);
+    
+    for (uint32_t i = 0; i < channelNum; i++) {
+        context.slotHandles[i] = channelList[i];
+        context.hostHandles[i] = hostChannelHandles[i];
+    }
+    
+    // 计算key：首slot首地址
+    uint64_t key = reinterpret_cast<uint64_t>(channelList);
+    
+    // 加锁保护map操作
+    std::lock_guard<std::mutex> lock(g_ChannelGroupCtxMtx);
+    
+    // 检查是否已存在相同的key
+    auto it = g_ChannelGroupCtxMap.find(key);
+    if (it != g_ChannelGroupCtxMap.end()) {
+        // 可能是地址复用导致key冲突
+        HCCL_ERROR("[%s]Key conflict: address 0x%llx reused with different configuration", __func__, key);
+        return HCCL_E_PARA;
+    }
+     
+    g_ChannelGroupCtxMap.emplace(key, std::move(context));
+    return HCCL_SUCCESS;
+}
 }
