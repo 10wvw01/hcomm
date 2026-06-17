@@ -112,8 +112,7 @@ void CcuContext::AllocGoResource(uint32_t parallelDim, uint32_t msPerLoop)
         moRes.ccuBuffer = CreateBlockCcuBuffer(moConfig.loopCount * moConfig.msInterleave);
     }
 
-    constexpr size_t minMaskSignalCount = 2;
-    if (moRes.maskSignal.size() < minMaskSignalCount) {
+    if (moRes.maskSignal.size() < 2) {
         THROW<CcuApiException>("MaskSignal is not enough, maskSignal = %lu", moRes.maskSignal.size());
     }
 }

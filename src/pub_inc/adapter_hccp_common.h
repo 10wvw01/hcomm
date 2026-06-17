@@ -16,7 +16,7 @@
 
 #if T_DESC("ip管理", true)
 
-enum class DeviceIdType {
+enum DeviceIdType {
     DEVICE_ID_TYPE_PHY_ID = 0,
     DEVICE_ID_TYPE_SDID
 };
