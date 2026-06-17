@@ -475,7 +475,8 @@ bool DevUbConnection::GetTpInfo()
     p.locAddr = locAddr;
     p.rmtAddr = rmtAddr;
     p.tpProtocol = tpProtocol;
-    p.qos = qos_;
+    // TpManager 缓存键为首次 GetTpInfo 时的 qos；qos_ 在成功后被改写为 mapped SL 供 CreateJetty 使用
+    p.qos = tpMgrReleaseQosCaptured_ ? tpMgrReleaseQos_ : static_cast<uint32_t>(qos_);
     p.slLevelCount = 0;
     p.loopFirstTpLowestSl = false;
 
@@ -493,7 +494,6 @@ bool DevUbConnection::GetTpInfo()
             HCCL_ERROR("[DevUbConnection][%s] failed, hccl result[%d]", __func__, ret);
             ThrowAbnormalStatus(std::string(__func__));
     }
-    return true;
 }
 
 void DevUbConnection::GenerateLocalPsn()
