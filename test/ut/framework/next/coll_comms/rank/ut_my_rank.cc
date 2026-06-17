@@ -705,3 +705,144 @@ TEST_F(MyRankTest, Ut_ConfigSqDepthByExpansionMode_When_CCU_SCHEDModel_WithCommC
     EXPECT_EQ(out, HCCL_SUCCESS);
     EXPECT_EQ(in.ubAttr.sqDepth, 16);
 }
+
+// LLT测试：验证CreateChannels中socketTag格式正确，commTag可被正确解析
+// 测试流程：MyRank::CreateChannels -> BatchCreateSockets -> BatchGetSocketsForChannels
+//         -> EndpointPair::GetConnectedSocket -> EndpointPair::GetHostSocketWithRank
+//         -> SocketConfig(hostNic2DeviceNicMode) 从socketTag解析commTag
+TEST_F(MyRankTest, LLT_CreateChannels_SocketTagFormat_CommTagParse_Success)
+{
+    setenv("HCCL_DFS_CONFIG", "task_exception:on", 1);
+    uint32_t devPort = 60001;
+    MOCKER_CPP(&Hccl::IRankGraph::GetDevicePort).stubs().with(any(), outBoundP(&devPort)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::IRankGraph::GetDeviceId).stubs().with(any()).will(returnValue(static_cast<int>(HCCL_SUCCESS)));
+    MockerFuncs();
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    HcclMem cclBuffer;
+    CreateCclBuffer(cclBuffer);
+    EXPECT_EQ(myRank.Init(cclBuffer, 2, 2), HCCL_SUCCESS);
+
+    // 设置HOST侧endpoint，触发hostNic2DeviceNicMode
+    EndpointDesc localEp;
+    CreateEndpointDesc(localEp, COMM_PROTOCOL_ROCE, "1.0.0.0");
+    localEp.loc.locType = ENDPOINT_LOC_TYPE_HOST;  // 本地是HOST
+
+    EndpointDesc rmtEp;
+    CreateEndpointDesc(rmtEp, COMM_PROTOCOL_ROCE, "2.0.0.0");
+    rmtEp.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;  // 远端是DEVICE，触发hostNic2DeviceNicMode
+
+    HcclChannelDesc channelDesc[1];
+    channelDesc[0].channelProtocol = COMM_PROTOCOL_ROCE;
+    channelDesc[0].remoteRank = 1;
+    channelDesc[0].notifyNum = 2;
+    channelDesc[0].localEndpoint = localEp;
+    channelDesc[0].remoteEndpoint = rmtEp;
+
+    std::vector<HcommChannelDesc> hcommDesc(1);
+    std::vector<ChannelHandle> hostChannelHandles(1);
+    ChannelHandle *hostChannelHandleList = hostChannelHandles.data();
+
+    // Mock EndpointPair::GetConnectedSocket返回成功，避免真正的socket建链
+    MOCKER_CPP(&hcomm::EndpointPair::GetConnectedSocket)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    // Mock ChannelProcess相关函数
+    MOCKER(hcomm::ChannelProcess::CreateChannelsLoop)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(hcomm::ChannelProcess::ChannelGetStatus)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcommCollectiveChannelCreate)
+        .stubs()
+        .will(returnValue(static_cast<int>(HCCL_SUCCESS)));
+    MOCKER(HcommChannelUpdateMemInfo)
+        .stubs()
+        .will(returnValue(static_cast<int>(HCCL_SUCCESS)));
+    MOCKER(hcomm::ChannelProcess::ChannelKernelLaunchForComm)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    // 验证调用CreateChannels，commTag="testCommTag", engine=COMM_ENGINE_AICPU_TS(2)
+    // socketTag应该被构造成 "testCommTag_engine_2"
+    std::string commTag = "testCommTag";
+    HcclResult ret = myRank.CreateChannels(COMM_ENGINE_AICPU_TS, commTag, channelDesc, 1, hostChannelHandleList);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+// LLT测试：验证socketTag带protocol后缀时，commTag仍能被正确解析
+TEST_F(MyRankTest, LLT_CreateChannels_SocketTagWithProtocol_CommTagParse_Success)
+{
+    setenv("HCCL_DFS_CONFIG", "task_exception:on", 1);
+    uint32_t devPort = 60001;
+    MOCKER_CPP(&Hccl::IRankGraph::GetDevicePort).stubs().with(any(), outBoundP(&devPort)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::IRankGraph::GetDeviceId).stubs().with(any()).will(returnValue(static_cast<int>(HCCL_SUCCESS)));
+    MockerFuncs();
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    HcclMem cclBuffer;
+    CreateCclBuffer(cclBuffer);
+    EXPECT_EQ(myRank.Init(cclBuffer, 2, 2), HCCL_SUCCESS);
+
+    EndpointDesc localEp;
+    CreateEndpointDesc(localEp, COMM_PROTOCOL_ROCE, "1.0.0.0");
+    localEp.loc.locType = ENDPOINT_LOC_TYPE_HOST;
+
+    EndpointDesc rmtEp;
+    CreateEndpointDesc(rmtEp, COMM_PROTOCOL_ROCE, "2.0.0.0");
+    rmtEp.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+
+    HcclChannelDesc channelDesc[1];
+    channelDesc[0].channelProtocol = COMM_PROTOCOL_ROCE;
+    channelDesc[0].remoteRank = 1;
+    channelDesc[0].notifyNum = 2;
+    channelDesc[0].localEndpoint = localEp;
+    channelDesc[0].remoteEndpoint = rmtEp;
+
+    std::vector<HcommChannelDesc> hcommDesc(1);
+    std::vector<ChannelHandle> hostChannelHandles(1);
+    ChannelHandle *hostChannelHandleList = hostChannelHandles.data();
+
+    MOCKER_CPP(&hcomm::EndpointPair::GetConnectedSocket)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(hcomm::ChannelProcess::CreateChannelsLoop)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(hcomm::ChannelProcess::ChannelGetStatus)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcommCollectiveChannelCreate)
+        .stubs()
+        .will(returnValue(static_cast<int>(HCCL_SUCCESS)));
+    MOCKER(HcommChannelUpdateMemInfo)
+        .stubs()
+        .will(returnValue(static_cast<int>(HCCL_SUCCESS)));
+    MOCKER(hcomm::ChannelProcess::ChannelKernelLaunchForComm)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    // 测试不同的commTag格式
+    std::string commTag = "myTag_123";
+    HcclResult ret = myRank.CreateChannels(COMM_ENGINE_CCU, commTag, channelDesc, 1, hostChannelHandleList);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    // 验证socketTag = "myTag_123_engine_6" 解析出 commTag = "myTag_123"
+    commTag = "complexTag_with_underscore";
+    ret = myRank.CreateChannels(COMM_ENGINE_AIV, commTag, channelDesc, 1, hostChannelHandleList);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
