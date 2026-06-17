@@ -6332,7 +6332,7 @@ namespace hccl
     HcclResult HcclCommunicator::GetReportHcclMC2Info(const Stream &kfcStream, const std::vector<Stream> &aicpuStreams)
     {
         std::string identifierWithUdi = udi_ + identifier_; // 若用户自定义了udi，groupname拼接udi
-        hcclMc2Info_.groupName = hrtMsprofGetHashId(identifier_.c_str(), identifier_.length());
+        hcclMc2Info_.groupName = hrtMsprofGetHashId(identifierWithUdi.c_str(), identifierWithUdi.length());
         hcclMc2Info_.rankSize = userRankSize_;
         hcclMc2Info_.rankId = userRank_;
         hcclMc2Info_.usrRankId = realUserRank_;
