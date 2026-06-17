@@ -12,6 +12,7 @@
 #include "ccu_res.h"
 
 #include <vector>
+#include <mutex>
 
 #include "ccu_device_res.h"
 
@@ -282,6 +283,8 @@ static HcclResult LaunchCcuTasks(const hcomm::CcuTaskParam &param, const aclrtSt
     return HcclResult::HCCL_SUCCESS;
 }
 
+std::mutex launchMutex_{};
+
 CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     CcuKernelHandle kernelHandle, const void *taskArgs, uint32_t argNum)
 {
@@ -294,6 +297,8 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     CHK_PRT_RET(kernelHandle == 0,
         HCCL_ERROR("[%s] failed, kernel handle is empty.", __func__),
         CcuResult::CCU_E_PARA);
+
+    std::unique_lock<std::mutex> lock(launchMutex_);
 
     const auto *rtsThread = reinterpret_cast<hccl::Thread *>(threadHandle);
     const auto *threadStream = rtsThread->GetStream();
