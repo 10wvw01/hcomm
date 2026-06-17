@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <arpa/inet.h>
+#include <unistd.h>
+#include <sys/eventfd.h>
 
 #define IBV_DEV_NUM_MAX (1)
 
@@ -403,7 +405,20 @@ static struct ibv_cq *create_cq(struct ibv_context *context, int cqe,
 				      struct ibv_comp_channel *channel,
 				      int comp_vector)
 {
-    return NULL;
+    if (!context) {
+        errno = EINVAL;
+        return NULL;
+    }
+    struct ibv_cq *cq = calloc(1, sizeof(struct ibv_cq));
+    if (!cq) {
+        errno = ENOMEM;
+        return NULL;
+    }
+    cq->context = context;
+    cq->channel = channel;
+    cq->cq_context = cq_context;
+    cq->cqe = cqe;
+    return cq;
 }
 
 static int poll_cq(struct ibv_cq *cq, int num_entries, struct ibv_wc *wc)
@@ -429,6 +444,8 @@ static int resize_cq(struct ibv_cq *cq, int cqe)
 
 static int destroy_cq(struct ibv_cq *cq)
 {
+    if (!cq) return 0;
+    free(cq);
     return 0;
 }
 
@@ -485,11 +502,24 @@ static struct ibv_qp *create_qp(struct ibv_pd *pd,
     entry->qp_state = IBV_QPS_RESET;
     entry->cur_qp_state = IBV_QPS_RESET;
 
-    // 4. 保存初始化属性
+    // 4. 保存初始化属性,并绑定 qp 与 context/pd/cq 的关联
+    //    (ibv_post_send/recv/poll_cq 是 verbs.h 中的 static inline 函数,
+    //     会通过 qp->context->ops 路由到 stub 的 post_send/post_recv/poll_cq)
     if (attr) {
         memcpy(&entry->init_attr, attr, sizeof(*attr));
         entry->cap = attr->cap;
+        qp->context = (attr->send_cq != NULL) ? attr->send_cq->context : NULL;
+        qp->send_cq = attr->send_cq;
+        qp->recv_cq = attr->recv_cq;
+        qp->srq = attr->srq;
+        qp->qp_type = attr->qp_type;
     }
+    qp->pd = pd;
+    if (qp->context == NULL && pd != NULL) {
+        qp->context = pd->context;
+    }
+    qp->state = IBV_QPS_RESET;
+    qp->qp_num = (uint32_t)((entry - g_qp_table) + 1);
 
     entry->port_num = 1;
     entry->pkey_index = 0;
@@ -513,7 +543,26 @@ static int query_qp(struct ibv_qp *qp, struct ibv_qp_attr *attr,
 {
     if (!qp) return -1;
     qp_state_entry_t *entry = find_qp_state(qp);
-    if (!entry) return -1;
+    /* QP not in g_qp_table (e.g. created via ibv_exp_create_qp in the
+     * hns provider stub). Return success with default fields so the
+     * caller's IBV_QP_CAP / IBV_QP_STATE queries proceed. */
+    if (!entry) {
+        if (attr) {
+            memset(attr, 0, sizeof(*attr));
+            attr->qp_state = qp->state;
+            attr->cur_qp_state = qp->state;
+            attr->port_num = 1;
+            attr->path_mtu = IBV_MTU_1024;
+        }
+        if (init_attr) {
+            memset(init_attr, 0, sizeof(*init_attr));
+            init_attr->qp_type = qp->qp_type;
+            init_attr->send_cq = qp->send_cq;
+            init_attr->recv_cq = qp->recv_cq;
+            init_attr->srq = qp->srq;
+        }
+        return 0;
+    }
 
     // 填充qp_attr
     if (attr) {
@@ -549,7 +598,16 @@ static int modify_qp(struct ibv_qp *qp, struct ibv_qp_attr *attr,
 {
     if (!qp || !attr) return -1;
     qp_state_entry_t *entry = find_qp_state(qp);
-    if (!entry) return -1;
+    /* QP not in g_qp_table (e.g. created via ibv_exp_create_qp).
+     * Update qp->state in place so subsequent ibv_query_qp reads see the
+     * new state; skip the strict state-machine check used for the
+     * standard-path QPs. */
+    if (!entry) {
+        if (attr_mask & IBV_QP_STATE) {
+            qp->state = attr->qp_state;
+        }
+        return 0;
+    }
 
     // --------------------------
     // 【核心】标准RDMA QP状态机转换检查
@@ -598,7 +656,12 @@ static int destroy_qp(struct ibv_qp *qp)
 {
     if (!qp) return 0;
     qp_state_entry_t *entry = find_qp_state(qp);
-    if (!entry) return -1;
+    if (!entry) {
+        /* QP not in g_qp_table (e.g. created via ibv_exp_create_qp).
+         * Just free the mock QP. */
+        free(qp);
+        return 0;
+    }
 
     // 释放标准ibv_qp
     free(qp);
@@ -621,11 +684,24 @@ static int post_recv(struct ibv_qp *qp, struct ibv_recv_wr *wr,
 
 static struct ibv_ah *create_ah(struct ibv_pd *pd, struct ibv_ah_attr *attr)
 {
-    return NULL;
+    if (!pd) {
+        errno = EINVAL;
+        return NULL;
+    }
+    struct ibv_ah *ah = calloc(1, sizeof(struct ibv_ah));
+    if (!ah) {
+        errno = ENOMEM;
+        return NULL;
+    }
+    ah->pd = pd;
+    ah->context = (pd->context != NULL) ? pd->context : NULL;
+    return ah;
 }
 
 static int destroy_ah(struct ibv_ah *ah)
 {
+    if (!ah) return 0;
+    free(ah);
     return 0;
 }
 
@@ -683,14 +759,14 @@ static void __attribute__((constructor)) init_dev_list(void)
 }
 int ibv_query_device(struct ibv_context *context, struct ibv_device_attr *device_attr)
 {
-    return 0;
+    return query_device(context, device_attr);
 };
 
 #undef ibv_query_port
 int ibv_query_port(struct ibv_context *context, uint8_t port_num,
 		   struct _compat_ibv_port_attr *port_attr)
 {
-
+    return query_port(context, port_num, port_attr);
 }
 
 int ibv_query_gid(struct ibv_context* context, uint8_t port_num, int index, union ibv_gid* gid)
@@ -711,7 +787,7 @@ int ibv_query_gid(struct ibv_context* context, uint8_t port_num, int index, unio
 
 struct ibv_pd* ibv_alloc_pd(struct ibv_context* context)
 {
-
+    return alloc_pd(context);
 }
 
 int ibv_dealloc_pd(struct ibv_pd* pd)
@@ -723,12 +799,12 @@ int ibv_dealloc_pd(struct ibv_pd* pd)
 struct ibv_cq* ibv_create_cq(struct ibv_context* context, int cqe, void* cq_context,
 struct ibv_comp_channel* channel, int comp_vector)
 {
-    return NULL;
+    return create_cq(context, cqe, cq_context, channel, comp_vector);
 };
 
 int ibv_destroy_cq(struct ibv_cq* cq)
 {
-    return 0;
+    return destroy_cq(cq);
 };
 
 struct ibv_comp_channel* ibv_create_comp_channel(struct ibv_context* context)
@@ -740,21 +816,35 @@ struct ibv_comp_channel* ibv_create_comp_channel(struct ibv_context* context)
     }
 
     // 2. 分配内存
-    struct ibv_comp_channel* channel = (struct ibv_comp_channel*)malloc(sizeof(struct ibv_comp_channel));
+    struct ibv_comp_channel* channel = (struct ibv_comp_channel*)calloc(1, sizeof(struct ibv_comp_channel));
     if (!channel) {
         errno = ENOMEM;
         return NULL;
     }
 
-    // 3. 绑定设备上下文（核心，和你之前的写法完全一致）
+    // 3. 绑定设备上下文
     channel->context = context;
 
-    // 4. 返回合法指针
+    // 4. 分配一个真实的 fd,供 epoll_ctl(EPOLL_CTL_ADD) 使用
+    //    上层 RsQpcbInit 会把 channel->fd 加入 epoll,需要一个有效且可读的 fd。
+    //    eventfd(0, EFD_NONBLOCK) 提供一个轻量的伪 fd,满足 epoll 注册语义。
+    int fd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+    if (fd < 0) {
+        free(channel);
+        errno = ENOMEM;
+        return NULL;
+    }
+    channel->fd = fd;
+
     return channel;
 };
 
 int ibv_destroy_comp_channel(struct ibv_comp_channel* channel)
 {
+    if (!channel) return 0;
+    if (channel->fd > 0) {
+        close(channel->fd);
+    }
     free(channel);
     return 0;
 };
@@ -778,18 +868,18 @@ int ibv_query_gid_type(struct ibv_context* context, uint8_t port_num, unsigned i
 
 struct ibv_ah* ibv_create_ah(struct ibv_pd* pd, struct ibv_ah_attr* attr)
 {
-    return NULL;
+    return create_ah(pd, attr);
 };
 
 int ibv_destroy_ah(struct ibv_ah* ah)
 {
-    return 0;
+    return destroy_ah(ah);
 };
 
 int ibv_query_qp(struct ibv_qp* qp, struct ibv_qp_attr* attr, int attr_mask,
                  struct ibv_qp_init_attr* init_attr)
 {
-
+    return query_qp(qp, attr, attr_mask, init_attr);
 }
 
 int ibv_get_cq_event(struct ibv_comp_channel* channel, struct ibv_cq** cq, void** cq_context)
@@ -804,29 +894,28 @@ void ibv_ack_cq_events(struct ibv_cq* cq, unsigned int num_events)
 
 int ibv_modify_qp(struct ibv_qp* qp, struct ibv_qp_attr* attr, int attr_mask)
 {
-
+    return modify_qp(qp, attr, attr_mask);
 }
 
 #undef ibv_reg_mr
 struct ibv_mr* ibv_reg_mr(struct ibv_pd *pd, void *addr,size_t length, int access)
 {
-
+    return reg_mr(pd, addr, length, access);
 };
 
 int ibv_dereg_mr(struct ibv_mr* mr)
 {
-    free(mr);
-    return 0;
+    return dereg_mr(mr);
 };
 
 struct ibv_qp* ibv_create_qp(struct ibv_pd *pd, struct ibv_qp_init_attr *init_attr)
 {
-
+    return create_qp(pd, init_attr);
 }
 
 int ibv_destroy_qp(struct ibv_qp *qp)
 {
-
+    return destroy_qp(qp);
 }
 
 struct ibv_device** ibv_get_device_list (int *num)
