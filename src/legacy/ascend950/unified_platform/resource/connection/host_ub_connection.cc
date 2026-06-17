@@ -49,8 +49,6 @@ HostUbConnection::HostUbConnection(const RdmaHandle rdmaHandle, const IpAddress 
     if (sqDepth > (UINT32_MAX / UB_SQ_WQEBB_SIZE / WQE_NUM_PER_SQE)) {
         THROW<InternalException>("integer overflow occurs");
     }
-
-    CreateJetty();
 }
 
 HostUbTpConnection::HostUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
@@ -135,17 +133,20 @@ RmaConnStatus HostUbConnection::GetStatus()
         case UbConnStatus::INIT: {
             HCCL_INFO("[HostUbConnection][%s] start, status[%s], ubConnStatus[%s].", __func__, status.Describe().c_str(),
                     ubConnStatus.Describe().c_str());
-            SetJettyInfo();
             if (!GetTpInfo()) {
                 ubConnStatus = UbConnStatus::TP_INFO_GETTING;
                 break;
             }
+            CreateJetty();
+            SetJettyInfo();
             ubConnStatus = UbConnStatus::JETTY_CREATED;
             status       = RmaConnStatus::EXCHANGEABLE;
             break;
         }
         case UbConnStatus::TP_INFO_GETTING: {
             if (GetTpInfo()) {
+                CreateJetty();
+                SetJettyInfo();
                 ubConnStatus = UbConnStatus::JETTY_CREATED;
                 status       = RmaConnStatus::EXCHANGEABLE;
             }
@@ -277,6 +278,9 @@ void HostUbConnection::CreateJetty()
         0, // HOST展开与AICPU展开传入jetty id为0，申请一个新的jetty
         0, // va由底层分配，此处填0即可。
         size, 0, sqDepth}; // 非CCUv2不需要填写sqeBufIndex
+    req.qos = qos_;
+    HCCL_INFO("[HostUbConnection][%s] jetty create qos[%u] (maps to attr.ub.priority lower 4 bits).", __func__,
+        static_cast<unsigned int>(qos_));
 
     repJetty_ = HrtRaUbCreateJetty(rdmaHandle, req);
 }
