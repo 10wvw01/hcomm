@@ -61,6 +61,7 @@ HcclResult AicpuTsUbChannel::Makebufs(HcommMemHandle *memHandles, uint32_t memHa
 
 HcclResult AicpuTsUbChannel::ParseInputParam()
 {
+    // 1. 从 endpointHandle_，获得 localEp_ 和 rdmaHandle_
     Endpoint* localEpPtr = reinterpret_cast<Endpoint*>(endpointHandle_);
     CHK_PTR_NULL(localEpPtr);
     localEp_ = localEpPtr->GetEndpointDesc();
@@ -68,11 +69,13 @@ HcclResult AicpuTsUbChannel::ParseInputParam()
 
     HCCL_INFO("[%s][%s] localProtocol[%d]", GetModuleName(), __func__, localEp_.protocol);
 
+    // 2. 从 channelDesc_，获得 remoteEp_, socket_ 和 notifyNum
     remoteEp_ = channelDesc_.remoteEndpoint;
     socket_ = reinterpret_cast<Hccl::Socket*>(channelDesc_.socket);
     notifyNum_ = channelDesc_.notifyNum;
 
     if (channelDesc_.exchangeAllMems) {
+        // 3. Get memHandles from endpoint
         HCCL_INFO("[%s][%s] exchangeAllMems == True. Get memHandles from endpoint.", GetModuleName(), __func__);
         std::shared_ptr<Hccl::LocalUbRmaBuffer> *memHandles = nullptr;
         uint32_t memHandleNum = 0;
@@ -85,16 +88,17 @@ HcclResult AicpuTsUbChannel::ParseInputParam()
             auto buf = localUbRmaBuffer->GetBuf();
             CHK_PTR_NULL(buf);
             HCCL_INFO("[%s][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], "
-                "memType[%d], memTag[%s].",
+                "memType[%d], memInfo[%s].",
                 GetModuleName(), __func__, i, static_cast<unsigned long long>(localUbRmaBuffer->GetAddr()),
                 static_cast<unsigned long long>(localUbRmaBuffer->GetSize()), static_cast<int>(buf->GetMemType()),
-                buf->GetMemTag().c_str());
+                buf->GetMemInfo().c_str());
             bufs_.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
                 localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(),
-                buf->GetMemType(), buf->GetMemTag().c_str())
-            ));
+                buf->GetMemType(), buf->GetMemInfo().c_str()));
+
         }
     } else {
+        // 3. 从 channelDesc 的 memHandle，获得 bufs_
         HCCL_INFO("[%s][%s] exchangeAllMems == false. Get memHandles from channelDesc.", GetModuleName(), __func__);
         CHK_RET(Makebufs(channelDesc_.memHandles, channelDesc_.memHandleNum, bufs_));
     }
@@ -105,7 +109,7 @@ HcclResult AicpuTsUbChannel::ParseInputParam()
 HcclResult AicpuTsUbChannel::BuildConnection()
 {
     Hccl::OpMode        opMode = Hccl::OpMode::OPBASE;
-    bool                devUsed  = true;
+    bool                devUsed  = true;  // aicpu 为 true
     Hccl::LinkProtocol  protocol;
     CHK_RET(CommProtocolToLinkProtocol(localEp_.protocol, protocol));
 
@@ -312,12 +316,12 @@ void AicpuTsUbChannel::BufferVecPack(Hccl::BinaryStream &binaryStream, std::vect
     HCCL_INFO("[%s::%s] pack buffer size[%d]", GetModuleName(), __func__, bufferVec.size());
     for (auto &it : bufferVec) {
         binaryStream << pos;
-        if (it != nullptr) {
+        if (it != nullptr) { // 非空的buffer，从buffer中获取 dto
             std::unique_ptr<Hccl::Serializable> dto = it->GetExchangeDto();
             dto->Serialize(binaryStream);
             HCCL_INFO("[%s::%s] pack buffer pos=%u dto %s",
                 GetModuleName(), __func__, pos, dto->Describe().c_str());
-        } else {
+        } else { // 空的buffer，dto所有字段为0(size=0)
             Hccl::ExchangeUbBufferDto exchangeDto;
             exchangeDto.Serialize(binaryStream);
             HCCL_INFO("[%s::%s] pack buffer pos=%u, dto is null %s",
@@ -345,7 +349,7 @@ void AicpuTsUbChannel::ConnVecPack(Hccl::BinaryStream &binaryStream)
 void AicpuTsUbChannel::SendDataSize()
 {
     sendData_.clear();
-    bufferNum_    = commonRes_.bufferVec.size();
+    bufferNum_    = commonRes_.bufferVec.size(); // 需要交换的buffer数量
     connNum_      = commonRes_.connVec.size();
 
     HCCL_INFO("notifyNum=%u, bufferNum=%u, connNum=%u", notifyNum_, bufferNum_, connNum_);
@@ -359,12 +363,14 @@ void AicpuTsUbChannel::SendDataSize()
     u32 sendSize = sendData_.size();
 
     socket_->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+    // 发送数据包尺寸
     HCCL_INFO("[%s::%s] Send size[%u] of data success. [%zu] bytes sent.",
         GetModuleName(), __func__, sendSize, sizeof(sendSize));
 }
 
 void AicpuTsUbChannel::RecvDataSize()
 {
+    // 接收数据包尺寸
     socket_->RecvAsync(reinterpret_cast<u8 *>(&recvDataSize_), sizeof(recvDataSize_));
     HCCL_INFO("[%s::%s] Receive Data Size", GetModuleName(), __func__);
 }
@@ -402,6 +408,7 @@ void AicpuTsUbChannel::RmtBufferVecUnpackProc(u32 locNum, Hccl::BinaryStream &bi
             GetModuleName(), rmtNum, MAX_BUFFER_NUM));
     }
 
+    // 允许本端和远端交换内存数量不一致
     HCCL_INFO("unpack %s, locNum=%u, rmtNum=%u", type.Describe().c_str(), locNum, rmtNum);
 
     for (u32 i = 0; i < rmtNum; i++) {
@@ -410,13 +417,14 @@ void AicpuTsUbChannel::RmtBufferVecUnpackProc(u32 locNum, Hccl::BinaryStream &bi
         Hccl::ExchangeUbBufferDto dto;
         dto.Deserialize(binaryStream);
         if (bufferVec.size() > pos) {
+            // 对于之前已经加过的资源，无需追加
             continue;
         }
         HCCL_INFO("unpack %s pos=%u, dto %s", type.Describe().c_str(), pos, dto.Describe().c_str());
-        if (dto.size == 0) {
+        if (dto.size == 0) { // size为0，则为 remote 空buffer
             HCCL_INFO("unpack nullptr, pos=%u", pos);
             bufferVec.push_back(nullptr);
-        } else {
+        } else { // size非0，则构造一个remote buffer
             bufferVec.push_back(std::make_unique<Hccl::RemoteUbRmaBuffer>(rdmaHandle_, dto));
             HCCL_INFO("unpack buffer pos=%u, rmtRmaBuffer=%s", pos, bufferVec.back()->Describe().c_str());
         }
@@ -433,7 +441,7 @@ bool AicpuTsUbChannel::ConnVecUnpackProc(Hccl::BinaryStream &binaryStream)
                     Hccl::StringFormat("connNum=%u is not equal to rmtConnNum=%u", connNum_, rmtConnNum));
     }
 
-    bool result = false;
+    bool result = false; // 不需要发送 finish
     for (u32 i = 0; i < rmtConnNum; i++) {
         u32 pos;
         binaryStream >> pos;
@@ -445,7 +453,7 @@ bool AicpuTsUbChannel::ConnVecUnpackProc(Hccl::BinaryStream &binaryStream)
                        commonRes_.connVec[i]->Describe().c_str());
             commonRes_.connVec[i]->ParseRmtExchangeDto(rmtDto);
             commonRes_.connVec[i]->ImportRmtDto();
-            result = true;
+            result = true; // connection 建链，需要发送finish
         }
     }
     return result;
@@ -486,7 +494,7 @@ std::vector<char> AicpuTsUbChannel::GetRmtBufferUniqueIds(RemoteBufferVec &buffe
             uniqueId = GetSingleRmtBufferUniqueId(it->GetAddr(), it->GetSize(), it->GetTokenId(), it->GetTokenValue());
             HCCL_INFO("%s::GetRmtBufferUniqueIds, %s", GetModuleName(), it->Describe().c_str());
         } else {
-            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0);
+            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0); // 填充一个空的buffer
             HCCL_INFO("%s::GetRmtBufferUniqueIds, null buffer", GetModuleName());
         }
         result.insert(result.end(), uniqueId.begin(), uniqueId.end());
@@ -504,7 +512,7 @@ std::vector<char> AicpuTsUbChannel::GetLocBufferUniqueIds(LocalBufferVec &buffer
             uniqueId = GetSingleRmtBufferUniqueId(it->GetAddr(), it->GetSize(), it->GetTokenId(), it->GetTokenValue());
             HCCL_INFO("UbMemTransport::GetLocBufferUniqueIds, %s", it->Describe().c_str());
         } else {
-            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0);
+            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0); // 填充一个空的buffer
             HCCL_INFO("UbMemTransport::GetLocBufferUniqueIds, null buffer");
         }
         result.insert(result.end(), uniqueId.begin(), uniqueId.end());
@@ -587,11 +595,13 @@ HcclResult AicpuTsUbChannel::H2DResPack(std::vector<char>& buffer)
 
 HcclResult AicpuTsUbChannel::Clean()
 {
+    // 该模式当前不支持N秒快恢
     return HCCL_SUCCESS;
 }
 
 HcclResult AicpuTsUbChannel::Resume()
 {
+    // 该模式当前不支持N秒快恢
     return HCCL_SUCCESS;
 }
 

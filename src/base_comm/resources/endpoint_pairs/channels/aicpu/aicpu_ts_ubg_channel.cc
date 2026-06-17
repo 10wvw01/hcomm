@@ -51,7 +51,7 @@ HcclResult AicpuTsUbgChannel::Init()
 HcclResult AicpuTsUbgChannel::BuildConnection()
 {
     Hccl::OpMode        opMode = Hccl::OpMode::OPBASE;
-    bool                devUsed  = true;
+    bool                devUsed  = true;  // aicpu 为 true
     Hccl::LinkProtocol  protocol;
     CHK_RET(CommProtocolToLinkProtocol(localEp_.protocol, protocol));
 

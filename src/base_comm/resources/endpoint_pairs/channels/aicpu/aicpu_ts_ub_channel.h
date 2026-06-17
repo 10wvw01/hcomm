@@ -96,19 +96,20 @@ protected:
     EndpointHandle                                              endpointHandle_;
     HcommChannelDesc                                            channelDesc_;
 
+    // TODO: 成员变量全部初始化
     // --------------------- 转换参数 ---------------------
     EndpointDesc                                                localEp_{};
     EndpointDesc                                                remoteEp_{};
     uint32_t                                                    notifyNum_{0};
     std::vector<std::shared_ptr<Hccl::Buffer>>                  bufs_{};
-    std::vector<std::shared_ptr<Hccl::Buffer>>                  bufsTemp{};
+    std::vector<std::shared_ptr<Hccl::Buffer>>                  bufsTemp{}; // channel 复用时暂存新增 buffer
 
     // --------------------- 具体成员 ---------------------
     Hccl::Socket*                                               socket_{nullptr};
     RdmaHandle                                                  rdmaHandle_{nullptr};
     std::unique_ptr<Hccl::UbMemTransport>                       memTransport_{nullptr};
     Hccl::BaseMemTransport::CommonLocRes                        commonRes_{};
-    std::vector<Hccl::LocalRmaBuffer *>                         bufferVecTemp_;
+    std::vector<Hccl::LocalRmaBuffer *>                         bufferVecTemp_; // channel 复用时暂存新增 rmaBuffer
     std::vector<std::unique_ptr<Hccl::DevUbConnection>>         connections_{};
     std::vector<Hccl::LocalUbRmaBuffer *>                       localRmaBuffers_{};
     std::vector<std::unique_ptr<Hccl::UbLocalNotify>>           localNotifies_{};
@@ -120,9 +121,9 @@ protected:
     u32 connNum_{0};
     u32 recvDataSize_{0};
 
-    RemoteBufferVec rmtNotifyVec_;
-    RemoteBufferVec rmtBufferVec_;
-    LocalBufferVec  locBufferVec_;
+    RemoteBufferVec rmtNotifyVec_;     // 远端 notify
+    RemoteBufferVec rmtBufferVec_;     // 远端 buffer
+    LocalBufferVec  locBufferVec_;     // 本端 buffer
     std::vector<char> recvData_{};
     std::vector<char> recvFinishMsg_{};
     std::vector<char> recvEidData_{};
@@ -134,11 +135,11 @@ protected:
     Hccl::IpAddress     locAddr_;
     Hccl::IpAddress     rmtAddr_;
 
-    std::mutex remoteMemsMutex_;
-    bool cacheValid_ = false;
-    std::vector<CommMem>         remoteUserMems_;
-    std::vector<std::string>     memInfoCopies_;
-    std::vector<char*>           memInfoPointers_;
+    std::mutex remoteMemsMutex_; // 远端内存列表互斥锁
+    bool cacheValid_ = false; // 当前缓存是否有效
+    std::vector<CommMem>         remoteUserMems_;     // 内存基本信息缓存
+    std::vector<std::string>     memInfoCopies_;          // 储存 Tag 字符串副本
+    std::vector<char*>           memInfoPointers_;        // Tag 缓存
     const Hccl::SocketConfig*    socketConfig_{nullptr};
     uint32_t    devicePhyId_{};
 };

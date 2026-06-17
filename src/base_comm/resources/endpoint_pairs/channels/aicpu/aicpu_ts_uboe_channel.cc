@@ -31,7 +31,7 @@ AicpuTsUboeChannel::AicpuTsUboeChannel(EndpointHandle endpointHandle, const Hcom
 HcclResult AicpuTsUboeChannel::BuildConnection()
 {
     Hccl::OpMode        opMode = Hccl::OpMode::OPBASE;
-    bool                devUsed  = true;
+    bool                devUsed  = true;  // aicpu 为 true
     Hccl::LinkProtocol  protocol;
     CHK_RET(CommProtocolToLinkProtocol(localEp_.protocol, protocol));
 
