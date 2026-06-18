@@ -29,7 +29,7 @@ HcclResult HrtHalDrvQueryProcessHostPid(int pid, unsigned int *chipId, unsigned 
     return HCCL_SUCCESS;
 }
 
-HcclResult HrtHalGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, const int64_t *value)
+HcclResult HrtHalGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value)
 {
     // 参数有效性检查
     CHK_PTR_NULL(value);
