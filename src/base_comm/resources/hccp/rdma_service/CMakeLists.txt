@@ -52,12 +52,13 @@ add_library(rs SHARED ${RS_SOURCE_LIST})
 
 # 编译选项
 target_compile_options(rs PRIVATE
-    # -Werror
+    -Werror
+    -Wno-unused-parameter
+    -Wno-missing-field-initializers
     -fvisibility=hidden
     -fsigned-char
     -fno-common
     -fno-strict-aliasing
-    -Wno-unused-parameter
     -std=gnu11
     $<$<CONFIG:Debug>:-Og -g>
 )
