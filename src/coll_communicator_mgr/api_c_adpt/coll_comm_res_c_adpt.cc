@@ -435,7 +435,6 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
     const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle* channels)
 {
     HcclUs startut = TIME_NOW();
-    u64 beginTime =  Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     EXCEPTION_HANDLE_BEGIN
 
     // 入参校验
