@@ -40,7 +40,7 @@ protected:
         Hccl::IpAddress remoteIp("2.0.0.0");
 
         MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
-        MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
         RdmaHandle rdmaHandle = (void*)0x1000000;
         MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(rdmaHandle));
@@ -97,7 +97,7 @@ TEST_F(HostCpuUrmaChannelTest, Ut_When_StartListen_Fail_Expect_Error)
     EXPECT_NE(impl->Init(), HCCL_SUCCESS);
 }
 
-TEST_F(HostCpuUrmaChannelTest, Ut_When_GetRemoteMem_Expect_Success)
+TEST_F(HostCpuUrmaChannelTest, Ut_When_GetRemoteMems_Expect_Success)
 {
     MOCKER(HcommEndpointStartListen).stubs().will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
     MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(rdmaHandle_));
@@ -106,12 +106,12 @@ TEST_F(HostCpuUrmaChannelTest, Ut_When_GetRemoteMem_Expect_Success)
     auto impl = std::make_unique<HostCpuUrmaChannel>(endpointHandle, channelDesc);
     ASSERT_EQ(impl->Init(), HCCL_SUCCESS);
 
-    HcclMem* remoteMem = nullptr;
+    CommMem* remoteMem = nullptr;
     uint32_t memNum = 0;
-    char* memTags = nullptr;
-    // GetRemoteMem depends on memTransport_, which is initialized in Init()
+    char** memInfos = nullptr;
+    // GetRemoteMems depends on memTransport_, which is initialized in Init()
     // This test verifies the function can be called
-    EXPECT_NO_THROW(impl->GetRemoteMem(&remoteMem, &memNum, &memTags));
+    EXPECT_NO_THROW(impl->GetRemoteMems(&memNum, &remoteMem, &memInfos));
 }
 
 TEST_F(HostCpuUrmaChannelTest, Ut_When_Clean_Expect_NotSupport)
@@ -169,7 +169,7 @@ TEST_F(HostCpuUrmaChannelTest, Ut_When_ParseInputParam_NullSocket_Expect_Success
     MOCKER(HcommEndpointStartListen).stubs().will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
     MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(rdmaHandle_));
     MOCKER(RaSocketSetWhiteListStatus).stubs().will(returnValue(0));
-    MOCKER_CPP(&hcomm::SocketMgr::GetSocket).stubs().with(any(), outBound(fakeSocket)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&hcomm::SocketMgr::GetSocket).stubs().with(mockcpp::any(), outBound(fakeSocket)).will(returnValue(HCCL_SUCCESS));
 
     auto impl = std::make_unique<HostCpuUrmaChannel>(endpointHandle, channelDesc);
     // ParseInputParam should succeed, BuildSocket will create a new socket

@@ -47,7 +47,34 @@ enum class HcommChannelKind : uint32_t {
     AICPU_TS_UBOE = 6U,
     AICPU_TS_ROCE_V2 = 7U,
     AIV_URMA = 8U,
+    AICPU_TS_UBG = 9U,
 };
+
+inline const char *HcommChannelKindToString(HcommChannelKind kind)
+{
+    switch (kind) {
+        case HcommChannelKind::INVALID:
+            return "INVALID";
+        case HcommChannelKind::AICPU_TS_URMA:
+            return "AICPU_TS_URMA";
+        case HcommChannelKind::AICPU_TS_ROCE:
+            return "AICPU_TS_ROCE";
+        case HcommChannelKind::AICPU_TS_HCCS:
+            return "AICPU_TS_HCCS";
+        case HcommChannelKind::CPU_ROCE:
+            return "CPU_ROCE";
+        case HcommChannelKind::AIV_UB_MEM:
+            return "AIV_UB_MEM";
+        case HcommChannelKind::AICPU_TS_UBOE:
+            return "AICPU_TS_UBOE";
+        case HcommChannelKind::AICPU_TS_ROCE_V2:
+            return "AICPU_TS_ROCE_V2";
+        case HcommChannelKind::AIV_URMA:
+            return "AIV_URMA";
+        default:
+            return "UNKNOWN";
+    }
+}
 
 /**
  * @note 职责：一个EndPointPair上的建立的通信通道的C++抽象接口类声明。
@@ -69,9 +96,8 @@ public:
     // ------------------ 控制面接口 ------------------
     virtual HcclResult Init() = 0;
     virtual HcclResult GetNotifyNum(uint32_t *notifyNum) const = 0;
-    virtual HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) = 0;
+    virtual HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) = 0;
     virtual ChannelStatus GetStatus() = 0;
-    virtual HcclResult GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum);
     virtual HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum);
 
     virtual HcclResult Clean()        = 0;

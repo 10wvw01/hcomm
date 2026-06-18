@@ -453,14 +453,16 @@ void HrtRaSocketListenOneStop(RaSocketListenParam &in)
     HRaSocketListenStop(&listenInfo, 1);
 }
 
-void RaBlockGetSockets(u32 role, SocketInfoT conn[], u32 num) // 修改为内部函数，不对外
+void RaBlockGetSockets(u32 role, SocketInfoT conn[], u32 num, u32 timeoutSec) // 修改为内部函数，不对外
 {
     CHECK_NULLPTR(conn, "[RaBlockGetSockets] conn is nullptr!");
-    HCCL_INFO("[GetSockets][RaBlock] Input params: role=%u, num=%u", role, num);
+    HCCL_INFO("[GetSockets][RaBlock] Input params: role=%u, num=%u, timeoutSec=%u", role, num, timeoutSec);
     s32  sockRet;
     u32  gotSocketsCnt = 0;
     auto startTime     = std::chrono::steady_clock::now();
-    auto timeout       = std::chrono::seconds(EnvLinkTimeoutGet());
+    auto linkTimeout   = std::chrono::seconds(EnvLinkTimeoutGet());
+    auto timeout       = (timeoutSec > 0 && timeoutSec < linkTimeout.count())
+        ? std::chrono::seconds(timeoutSec) : linkTimeout;
     while (true) {
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
             MACRO_THROW(NetworkApiException, StringFormat("[HrtRaBlockGetSockets] get rasocket timeout role[%u], num[%u], gotSocketsCnt[%u], timeout[%lld]s",
@@ -486,25 +488,25 @@ void RaBlockGetSockets(u32 role, SocketInfoT conn[], u32 num) // 修改为内部
     }
 }
 
-RaSocketFdHandleParam HrtRaBlockGetOneSocket(u32 role, RaSocketGetParam &param)
+RaSocketFdHandleParam HrtRaBlockGetOneSocket(u32 role, RaSocketGetParam &param, u32 timeout)
 {
-    HCCL_INFO("[GetOneSocket][RaSocket] Input params: role=%u,socketHandle=%p, fdHandle=%p, remoteIp=%s", 
-        role, param.socketHandle, param.fdHandle, param.remoteIp.Describe().c_str());
+    HCCL_INFO("[GetOneSocket][RaSocket] Input params: role=%u,socketHandle=%p, fdHandle=%p, remoteIp=%s, timeout=%u",
+        role, param.socketHandle, param.fdHandle, param.remoteIp.Describe().c_str(), timeout);
     struct SocketInfoT socketInfo {};
 
     socketInfo.socketHandle = param.socketHandle;
     socketInfo.fdHandle     = param.fdHandle;
     socketInfo.remoteIp     = IpAddressToHccpIpAddr(param.remoteIp);
-    socketInfo.status        = SOCKET_NOT_CONNECTED;
+    socketInfo.status       = SOCKET_NOT_CONNECTED;
 
     int sret = strcpy_s(socketInfo.tag, sizeof(socketInfo.tag), param.tag.c_str());
     if (sret != 0) {
         MACRO_THROW(NetworkApiException, StringFormat("[HrtRaBlockGetOneSocket] copy tag[%s] to hccp failed, ret=%d, role=%u,socketHandle=%p, fdHandle=%p, remoteIp=%s, socketInfo.tag size=%d, param.tag size=%d",
             param.tag.c_str(), sret, role, param.socketHandle, param.fdHandle, param.remoteIp.Describe().c_str(), sizeof(socketInfo.tag), sizeof(param.tag.c_str())));
     }
-    
+
     HCCL_INFO("Socket Get tag=[%s], remoteIp[%s], ret[%d]", socketInfo.tag, param.remoteIp.Describe().c_str(), sret);
-    RaBlockGetSockets(role, &socketInfo, 1);
+    RaBlockGetSockets(role, &socketInfo, 1, timeout);
 
     return RaSocketFdHandleParam(socketInfo.fdHandle, socketInfo.status);
 }
@@ -1377,7 +1379,7 @@ const std::map<HrtUbJfcMode, JfcMode> HRT_UB_JFC_MODE_MAP = {{HrtUbJfcMode::NORM
                                                               {HrtUbJfcMode::CCU_POLL, JfcMode::JFC_MODE_CCU_POLL},
                                                               {HrtUbJfcMode::USER_CTL, JfcMode::JFC_MODE_USER_CTL_NORMAL}};
 
-constexpr u32 CQ_DEPTH     = 1024 * 1024 / 64;
+constexpr u32 CQ_DEPTH     = 2 * 1024 * 1024 / 64;
 constexpr u32 CCU_CQ_DEPTH = 64;
 
 JfcHandle HrtRaUbCreateJfc(RdmaHandle handle, CqCreateInfo& cqInfo, HrtUbJfcMode mode)
@@ -1425,6 +1427,8 @@ void HrtRaUbDestroyJfc(RdmaHandle handle, JfcHandle jfcHandle)
 
 JfcHandle HrtRaUbCreateJfcUserCtl(RdmaHandle handle, CqCreateInfo& cqInfo)
 {
+    CHECK_NULLPTR(handle, "[HrtRaUbCreateJfcUserCtl] handle is nullptr!");
+    HCCL_INFO("[HrtRaUbCreateJfcUserCtl] Input params: handle=%p", handle);
     struct CqInfoT info {};
 
     info.in.chanHandle = nullptr;
@@ -1596,7 +1600,7 @@ static HrtRaUbJettyImportedOutParam ImportJetty(RdmaHandle handle, u8 *key, u32 
 
     info.in.ub.expImportCfg = cfg;
 
-    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE) {
+    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE && protocol != TpProtocol::UBG) {
         MACRO_THROW(NetworkApiException, StringFormat("[%s] failed, tp protocol[%s] is not expected.",
             __func__, protocol.Describe().c_str()));
     }
@@ -2225,9 +2229,9 @@ RequestHandle RaUbGetTpInfoAsync(const RdmaHandle rdmaHandle, const RaUbGetTpInf
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
-    cfg.flag.bs.rtp = tpProtocol == TpProtocol::TP ? 1 : 0;
+    cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
-    cfg.flag.bs.uboe = tpProtocol == TpProtocol::UBOE ? 1 : 0;
+    cfg.flag.bs.uboe = (tpProtocol == TpProtocol::UBOE || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.transMode = TransportModeT::CONN_RM; // 当前只使用RM Jetty
     cfg.localEid = IpAddressToHccpEid(locAddr);
     HCCL_INFO("RaUbGetTpInfoAsync cfg.localEid=%s", HccpEidDesc(cfg.localEid).c_str());
@@ -2261,7 +2265,7 @@ void RaUbGetTpInfo(const RdmaHandle rdmaHandle, const RaUbGetTpInfoParam &param,
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
-    cfg.flag.bs.rtp = tpProtocol == TpProtocol::TP ? 1 : 0;
+    cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
     cfg.transMode = TransportModeT::CONN_RM; // 当前只使用RM Jetty
     cfg.localEid = IpAddressToHccpEid(locAddr);
@@ -2313,7 +2317,7 @@ static RequestHandle ImportJettyAsync(RdmaHandle rdmaHandle, const HrtRaUbJettyI
 
     info->in.ub.expImportCfg = cfg;
 
-    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE) {
+    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE && protocol != TpProtocol::UBG) {
         MACRO_THROW(NetworkApiException, StringFormat("[%s] failed, tp protocol[%s] is not expected, %s.",
         __func__, protocol.Describe().c_str()));
     }
@@ -2693,7 +2697,7 @@ HcclResult HrtRaCtxQpDestoryBatch(const RdmaHandle handle, const std::unordered_
                 HCCL_ERROR("[%s]poll timeout, originalJettyCount[%u], undeleteJettyCount[%u].", __func__, jettyHandles.size(), failJettyHandles.size());
                 return HCCL_E_TIMEOUT;
             }
-            ReqHandleResult result;
+            ReqHandleResult result = ReqHandleResult::INVALID_PARA;
             TRY_CATCH_RETURN(result = HrtRaGetAsyncReqResult(reqHandle));
             if (result == ReqHandleResult::NOT_COMPLETED) {
                 continue;
@@ -2835,7 +2839,7 @@ HcclResult WaitRequestResult(void* raReqHandle, RequestHandle& reqHandle)
             return HCCL_E_TIMEOUT;  // 超时报错
         }
 
-        ReqHandleResult result;
+        ReqHandleResult result = ReqHandleResult::INVALID_PARA;
         TRY_CATCH_RETURN(result = HrtRaGetAsyncReqResult(reqHandle));
     
         // 结果判断

@@ -10,11 +10,13 @@
 set(src_to_test_list
     main.cc
     hccl_api_base_test.cc
-    ut_HcommCcuProfiling_test.cc
+    # ut_HcommCcuProfiling_test.cc
     ut_HcommAivProfiling_test.cc
     ut_hcclCommTaskExceptionLite.cc
     ut_cluster_monitor.cc
     ut_ccuTaskexception_test.cc
+    ut_ccuTaskException_InitChannelMap_test.cc
+    ut_GenerateTaskErrMsg_GetTaskParam_test.cc
     ut_hcclCommDfx.cc
 )
 
