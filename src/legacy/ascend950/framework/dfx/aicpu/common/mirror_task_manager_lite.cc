@@ -30,7 +30,7 @@ void MirrorTaskManagerLite::RegGetRemoteRankCallBack(std::function<u32(u64)> cal
 
 HcclResult MirrorTaskManagerLite::AddTaskInfo(u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u64 handle)
 {
-    // return HCCL_SUCCESS;
+    return HCCL_SUCCESS;
     auto it = streamQueues_.find(streamId);
     if (UNLIKELY(it == streamQueues_.end())) {
         auto cq = std::make_unique<CircularQueue<std::unique_ptr<TaskInfo>>>(MAX_CIRCULAR_QUEUE_LENGTH);
