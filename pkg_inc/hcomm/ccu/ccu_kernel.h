@@ -99,6 +99,7 @@ public:
     HcclResult GetCcuProfilingInfo(const CcuTaskArg &arg, std::vector<CcuProfilingInfo> &allCcuProfilingInfo);
 
     const std::vector<CcuProfilingInfo> &GetAllCcuProfilingInfo() { return allCcuProfilingInfos_; };
+    const std::unordered_set<ChannelHandle> &GetChannels() { return channels_; }
 
 protected:
     // 子类实现
