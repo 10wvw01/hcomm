@@ -42,6 +42,8 @@ public:
     HcclResult        UnRegister() ;                              // 向rts注销异常处理方法
     static void Process(rtExceptionInfo_t *exceptionInfo); // 处理异常信息
     static void PrintAicpuErrorMessage(rtExceptionInfo_t *exceptionInfo, const Hccl::TaskInfo& taskInfo, bool &isExistAicpuError);
+    static void HandleAicpuErrorReport(rtExceptionInfo_t *exceptionInfo,
+        const Hccl::ErrorMessageReport &errorMessage, const Hccl::TaskInfo &taskInfo);
     static void ReportErrorMsg(const Hccl::TaskInfo &exceptionTaskInfo, const std::string &groupRankContent,
         const Hccl::ErrorMessageReport &errorMessage, rtExceptionInfo_t *exceptionInfo);
 
