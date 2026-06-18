@@ -367,3 +367,172 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_GetVendorOpsCalledTwice_Expect_NoRecreate)
 
     std::cout << "End Ut_When_GetVendorOpsCalledTwice_Expect_NoRecreate" << std::endl;
 }
+
+TEST_F(RdmaConnLiteV2Test, Ut_When_CheckVendorOpWithUnsupportedDmaMode_Expect_InternalException)
+{
+    std::cout << "Start Ut_When_CheckVendorOpWithUnsupportedDmaMode_Expect_InternalException" << std::endl;
+
+    RdmaConnLiteV2 connLite(uniqueId_);
+
+    EXPECT_EQ(connLite.rdmaOps_.get(), nullptr);
+    EXPECT_THROW(connLite.CheckVendorOp(), InternalException);
+
+    std::cout << "End Ut_When_CheckVendorOpWithUnsupportedDmaMode_Expect_InternalException" << std::endl;
+}
+
+TEST_F(RdmaConnLiteV2Test, Ut_When_Read_SmallSize_Expect_Success)
+{
+    std::cout << "Start Ut_When_Read_SmallSize_Expect_Success" << std::endl;
+
+    std::vector<char> testId = BuildRdmaConnLiteV2UniqueId(1, sqCtx_, cqCtx_);
+    RdmaConnLiteV2 connLite(testId);
+
+    RmaBufSliceLite loc(0x1000, 4096, 0x11, 0);
+    RmtRmaBufSliceLite rmt(0x2000, 4096, 0x22, 0, 0);
+    u64 dbAddr = 0;
+    u64 dbValue = 0;
+
+    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
+    EXPECT_NO_THROW(connLite.Read(loc, rmt, dbAddr, dbValue));
+    EXPECT_EQ(dbAddr, sqCtx_.dbVa);
+
+    std::cout << "End Ut_When_Read_SmallSize_Expect_Success" << std::endl;
+}
+
+TEST_F(RdmaConnLiteV2Test, Ut_When_Read_LargeSize_Expect_MultiSlice)
+{
+    std::cout << "Start Ut_When_Read_LargeSize_Expect_MultiSlice" << std::endl;
+
+    std::vector<char> testId = BuildRdmaConnLiteV2UniqueId(1, sqCtx_, cqCtx_);
+    RdmaConnLiteV2 connLite(testId);
+
+    u64 totalSize = 0x80000000ULL + 0x1000ULL;
+    RmaBufSliceLite loc(0x100000, totalSize, 0x11, 0);
+    RmtRmaBufSliceLite rmt(0x200000, totalSize, 0x22, 0, 0);
+    u64 dbAddr = 0;
+    u64 dbValue = 0;
+
+    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
+    EXPECT_NO_THROW(connLite.Read(loc, rmt, dbAddr, dbValue));
+    EXPECT_EQ(dbAddr, sqCtx_.dbVa);
+    EXPECT_FALSE(connLite.Describe().empty());
+
+    std::cout << "End Ut_When_Read_LargeSize_Expect_MultiSlice" << std::endl;
+}
+
+TEST_F(RdmaConnLiteV2Test, Ut_When_WriteReduce_Expect_Success)
+{
+    std::cout << "Start Ut_When_WriteReduce_Expect_Success" << std::endl;
+
+    std::vector<char> testId = BuildRdmaConnLiteV2UniqueId(1, sqCtx_, cqCtx_);
+    RdmaConnLiteV2 connLite(testId);
+
+    RmaBufSliceLite loc(0x1000, 4096, 0x11, 0);
+    RmtRmaBufSliceLite rmt(0x2000, 4096, 0x22, 0, 0);
+    u64 dbAddr = 0;
+    u64 dbValue = 0;
+
+    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
+    EXPECT_NO_THROW(connLite.WriteReduce(loc, rmt, DataType::INT8, ReduceOp::SUM, dbAddr, dbValue));
+    EXPECT_EQ(dbAddr, sqCtx_.dbVa);
+
+    std::cout << "End Ut_When_WriteReduce_Expect_Success" << std::endl;
+}
+
+TEST_F(RdmaConnLiteV2Test, Ut_When_WriteReduceWithNotify_Expect_Success)
+{
+    std::cout << "Start Ut_When_WriteReduceWithNotify_Expect_Success" << std::endl;
+
+    std::vector<char> testId = BuildRdmaConnLiteV2UniqueId(1, sqCtx_, cqCtx_);
+    RdmaConnLiteV2 connLite(testId);
+
+    RmaBufSliceLite loc(0x1000, 4096, 0x11, 0);
+    RmtRmaBufSliceLite rmt(0x2000, 4096, 0x22, 0, 0);
+    RmaBufSliceLite locNotify(0x3000, 64, 0x33, 0);
+    RmtRmaBufSliceLite notify(0x4000, 64, 0x44, 0, 0);
+    u64 dbAddr = 0;
+    u64 dbValue = 0;
+
+    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
+    EXPECT_NO_THROW(connLite.WriteReduceWithNotify(
+        loc, rmt, locNotify, notify, DataType::INT8, ReduceOp::SUM, dbAddr, dbValue));
+    EXPECT_EQ(dbAddr, sqCtx_.dbVa);
+
+    std::cout << "End Ut_When_WriteReduceWithNotify_Expect_Success" << std::endl;
+}
+
+TEST_F(RdmaConnLiteV2Test, Ut_When_PollCqSuccess_Expect_Success)
+{
+    std::cout << "Start Ut_When_PollCqSuccess_Expect_Success" << std::endl;
+
+    std::vector<char> testId = BuildRdmaConnLiteV2UniqueId(1, sqCtx_, cqCtx_);
+    RdmaConnLiteV2 connLite(testId);
+
+    std::vector<int32_t> errList;
+    u64 dbAddr = 0;
+    u64 dbValue = 0;
+
+    MOCKER_CPP(&Rdma1825Ops::PollOne)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(static_cast<int32_t>(CQ_POLL_SUCCESS)));
+    EXPECT_EQ(connLite.PollCq(1, 1, errList, dbAddr, dbValue), HCCL_SUCCESS);
+    EXPECT_TRUE(errList.empty());
+    EXPECT_EQ(dbAddr, cqCtx_.dbVa);
+    EXPECT_EQ(dbValue, 0ULL);
+
+    std::cout << "End Ut_When_PollCqSuccess_Expect_Success" << std::endl;
+}
+
+TEST_F(RdmaConnLiteV2Test, Ut_When_PollCqEmpty_Expect_NoCqDoorbell)
+{
+    std::cout << "Start Ut_When_PollCqEmpty_Expect_NoCqDoorbell" << std::endl;
+
+    std::vector<char> testId = BuildRdmaConnLiteV2UniqueId(1, sqCtx_, cqCtx_);
+    RdmaConnLiteV2 connLite(testId);
+
+    std::vector<int32_t> errList;
+    u64 dbAddr = 0;
+    u64 dbValue = 0;
+
+    MOCKER_CPP(&Rdma1825Ops::PollOne)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(static_cast<int32_t>(CQ_EMPTY)));
+    EXPECT_EQ(connLite.PollCq(1, 0, errList, dbAddr, dbValue), HCCL_SUCCESS);
+    EXPECT_TRUE(errList.empty());
+    EXPECT_EQ(dbAddr, 0ULL);
+    EXPECT_EQ(dbValue, 0ULL);
+
+    std::cout << "End Ut_When_PollCqEmpty_Expect_NoCqDoorbell" << std::endl;
+}
+
+TEST_F(RdmaConnLiteV2Test, Ut_When_PollCqFail_Expect_ReturnError)
+{
+    std::cout << "Start Ut_When_PollCqFail_Expect_ReturnError" << std::endl;
+
+    std::vector<char> testId = BuildRdmaConnLiteV2UniqueId(1, sqCtx_, cqCtx_);
+    RdmaConnLiteV2 connLite(testId);
+
+    std::vector<int32_t> errList;
+    u64 dbAddr = 0;
+    u64 dbValue = 0;
+
+    MOCKER_CPP(&Rdma1825Ops::PollOne)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(static_cast<int32_t>(CQ_POLL_ERROR)));
+    EXPECT_EQ(connLite.PollCq(1, 1, errList, dbAddr, dbValue), HCCL_E_REMOTE);
+    EXPECT_EQ(dbAddr, cqCtx_.dbVa);
+    EXPECT_EQ(dbValue, 0ULL);
+
+    std::cout << "End Ut_When_PollCqFail_Expect_ReturnError" << std::endl;
+}

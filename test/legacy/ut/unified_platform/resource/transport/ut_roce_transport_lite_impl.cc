@@ -568,3 +568,16 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Post)
     
     std::cout << "End Ut_RoceTransportLite_Post" << std::endl;
 }
+
+TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Fence)
+{
+    std::cout << "Start Ut_RoceTransportLite_Fence" << std::endl;
+
+    RoceTransportLiteImpl transport(uniqueId_);
+
+    EXPECT_FALSE(transport.fence_);
+    EXPECT_EQ(transport.Fence(), HCCL_SUCCESS);
+    EXPECT_TRUE(transport.fence_);
+
+    std::cout << "End Ut_RoceTransportLite_Fence" << std::endl;
+}
