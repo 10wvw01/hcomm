@@ -59,9 +59,7 @@ STATIC int HccpAddToCgroup(int logicId)
     }
 
     // add ctrlcpu cgroup explicitly in VF scenario: check file due to compatibility issue
-    // if (productType == PRODUCT_TYPE_910_93 && access(addCtrlCpuFile, F_OK) == 0) {
-    if (access(addCtrlCpuFile, F_OK) == 0) {
-        hccp_run_info("add_to_cgroup_ctrlcpu.sh %d", getpid());
+    if (productType == PRODUCT_TYPE_910_93 && access(addCtrlCpuFile, F_OK) == 0) {
         ret = snprintf_s(cmd, HCCP_CMD_MAX_LEN, HCCP_CMD_MAX_LEN - 1, "sudo %s %d", addCtrlCpuFile, getpid());
         CHK_PRT_RETURN(ret <= 0, hccp_err("snprintf_s for cmd failed, ret:%d", ret), -EINVAL);
         ret = HccpExecCmd(cmd);
