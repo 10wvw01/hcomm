@@ -47,7 +47,7 @@ inline PortDeploymentType AddrPos2PortDeploymentType(AddrPosition addrPosition, 
         THROW<NotSupportException>(StringFormat("[AddrPos2PortDeploymentType] addrPosition[%s].",
             addrPosition.Describe().c_str()));
     }
-    return portDeploymentType;
+    return portDeploymentType; //
 }
 
 inline LinkProtoType LinkProtocol2LinkProtoType(LinkProtocol linkProtocol)
