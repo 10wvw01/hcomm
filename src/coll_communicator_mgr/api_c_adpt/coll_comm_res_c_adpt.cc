@@ -10,6 +10,7 @@
 
 #include "my_rank.h"
 #include <algorithm>
+#include <cstdlib>
 #include <limits>
 #include "hccl_comm_pub.h"
 #include "exception_handler.h"
@@ -491,7 +492,25 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         HCCL_INFO("[HcclChannelAcquire] AppendSymmetricMemHandles done, group[%s], engine[%d], channelNum[%u], "
             "hasSymmetricMemHandles[%d], mergedMemHandleGroups[%zu].",
             commTag.c_str(), engine, channelNum, hasSymmetricMemHandles, mergedMemHandles.size());
-        ret = myRank->CreateChannels(engine, commTag, channelDescFinals.data(), channelNum, channels);
+        // 建链放大旋钮：HCCL_LINK_BENCH_N>0 时，把本次请求复制成 N 条指向 desc[0] 的 channel
+        // 下发到 CreateChannels（仅 A5 分支），用于在 2 NPU 上模拟多链路建链。默认关闭，零影响。
+        const char *benchNEnv = std::getenv("HCCL_LINK_BENCH_N");
+        uint32_t benchN = (benchNEnv != nullptr) ? static_cast<uint32_t>(std::strtoul(benchNEnv, nullptr, 10)) : 0;
+        if (benchN > 0 && benchN >= channelNum && !channelDescFinals.empty()) {
+            std::vector<HcclChannelDesc> benchDescs(benchN, channelDescFinals[0]);
+            std::vector<ChannelHandle> benchHandles(benchN);
+            HCCL_RUN_INFO("[LinkBench] amplify channelNum[%u] -> [%u], protocol[%d], remoteRank[%u]",
+                channelNum, benchN, static_cast<int>(channelDescFinals[0].channelProtocol),
+                channelDescFinals[0].remoteRank);
+            ret = myRank->CreateChannels(engine, commTag, benchDescs.data(), benchN, benchHandles.data());
+            if (ret == HCCL_SUCCESS) {
+                for (uint32_t i = 0; i < channelNum; ++i) {
+                    channels[i] = benchHandles[i];
+                }
+            }
+        } else {
+            ret = myRank->CreateChannels(engine, commTag, channelDescFinals.data(), channelNum, channels);
+        }
         CHK_PRT_RET((ret == HCCL_E_AGAIN || ret == HCCL_E_UNAVAIL),
             HCCL_WARNING("CreateChannels group[%s], engine[%d] ret[%d]", commTag.c_str(), engine, ret), ret);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
