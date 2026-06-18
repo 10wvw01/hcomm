@@ -51,7 +51,7 @@ private:
     HcclResult PrintTaskExceptionBySqeId(CollCommAicpu *aicpuComm, u32 sqId, u32 sqeId);
     HcclResult PrintTaskContextInfo(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId);
     void PrintEid(const Hccl::TaskInfo& taskInfo);
-    std::string GetGroupInfo(const Hccl::TaskInfo& taskInfo);
+    std::string GetGroupInfo(CollCommAicpu *aicpuComm);
     u32 GetSqeId(uint16_t taskId, uint16_t streamId);
 
 private:
