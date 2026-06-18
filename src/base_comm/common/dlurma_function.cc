@@ -11,7 +11,8 @@
 #include "dlurma_function.h"
 #include "hccl_next_dl.h"
 #include "log.h"
- 
+
+
 namespace hcomm {
 DlUrmaFunction &DlUrmaFunction::GetInstance()
 {

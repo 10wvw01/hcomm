@@ -11,7 +11,7 @@ gitcode_pr.py — GitCode 跨 Fork 自动 PR 工具（单文件，零第三方�
 用法：
   python gitcode_pr.py            # 默认流程
   python gitcode_pr.py --dry-run  # 只打印将执行的 API 请求，不实际调用
-  python gitcode_pr.py --draft    # 创建草稿 MR
+  python gitcode_pr.py --draft    # 创建草稿 PR
   python gitcode_pr.py --no-commit  # 跳过自动 commit
   python gitcode_pr.py --help     # 帮助
 
@@ -27,6 +27,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -37,9 +38,10 @@ from pathlib import Path
 SCRIPT_NAME = "gitcode_pr.py"
 CONFIG_DIR = Path.home() / ".gitcode-pr"
 CONFIG_FILE = CONFIG_DIR / "config.json"
-DEFAULT_HOST = "https://gitcode.com"
-API_PREFIX = "/api/v1"
-USER_AGENT = "gitcode-pr-tool/1.0 (+python-urllib)"
+DEFAULT_HOST = "https://api.gitcode.com"
+WEB_HOST = "https://gitcode.com"  # 主站（网页/生成 token 用，区别于 API 域名）
+API_PREFIX = "/api/v5"
+USER_AGENT = "gitcode-pr-tool/1.0"
 
 # ============ 输出辅助 ============
 
@@ -107,6 +109,45 @@ def open_browser(url):
     except Exception:
         info("（未能自动打开浏览器，请手动复制链接。）")
 
+
+def setup_git_credentials(api, origin_url):
+    """配置 git push 凭证：用 token 当密码，缓存 24h。
+    通过 git credential approve 写入 (host, username, token)，
+    并设置 credential.helper cache --timeout=86400。
+    这样后续 git push 不再弹用户名密码。
+    用户名优先从 origin URL 的 owner 解析（如 hccl_zhq），不依赖 API 调用。
+    """
+    # 从 origin URL 解析 host 和 owner（owner 即 GitCode 用户名）
+    parsed = parse_remote_url(origin_url)
+    if not parsed:
+        warn("无法解析 origin URL，跳过凭证缓存配置。")
+        return  # 解析失败不致命
+    host = parsed[0]
+    username = parsed[1]  # owner 即 GitCode 用户名（如 hccl_zhq）
+
+    # 设置 credential.helper cache 24h（若未配置）
+    existing = git(["config", "--global", "credential.helper"], check=False) or ""
+    if "cache" not in existing:
+        git(["config", "--global", "credential.helper", "cache --timeout=86400"], check=False)
+        info("已设置 git 凭证缓存 24h（credential.helper cache）。")
+
+    # 用 git credential approve 写入凭证，让 git 记住该 host 用 (username, token)
+    # 凭证输入格式：protocol/host/username/password 各一行，空行结束
+    # GitCode HTTPS 认证：用户名填 GitCode 用户名，密码填 token
+    cred_input = f"protocol=https\nhost={host}\nusername={username}\npassword={api.token}\n\n"
+    try:
+        proc = subprocess.run(
+            ["git", "credential", "approve"],
+            input=cred_input,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        if proc.returncode == 0:
+            ok(f"已缓存 git push 凭证（用户名: {username}，24h 内免重复输入）。")
+        else:
+            warn(f"凭证缓存写入返回非 0（{(proc.stderr or '').strip()}），push 时可能仍需手动输入。")
+    except Exception as e:
+        warn(f"凭证缓存写入失败（{e}），push 时可能仍需手动输入。")
+
 # ============ 运行时依赖自检 ============
 
 def check_runtime():
@@ -164,6 +205,11 @@ def load_config():
             cfg.setdefault("gitcode_host", DEFAULT_HOST)
             cfg.setdefault("token", "")
             cfg.setdefault("default_target_branch", "master")
+            # 兼容旧配置：若 host 指向主站（非 api 域名），自动纠正为 API 域名
+            host = cfg.get("gitcode_host", "")
+            if host and "api.gitcode.com" not in host and "gitcode.com" in host:
+                warn(f"配置中的 API 地址为 {host}（主站，会被 CloudWAF 拦截），已自动纠正为 {DEFAULT_HOST}")
+                cfg["gitcode_host"] = DEFAULT_HOST
             return cfg
         except (json.JSONDecodeError, OSError) as e:
             warn(f"配置文件读取失败（{e}），将重新创建。")
@@ -175,8 +221,8 @@ def init_config():
     """引导用户创建配置文件。"""
     print(f"\n{Style.BOLD}首次运行，需要配置 GitCode 凭证。{Style.RESET}")
     print(f"配置将写入：{CONFIG_FILE}")
-    print(f"  1. 访问 {DEFAULT_HOST}/profile/personal_access_tokens 生成 PAT")
-    print(f"     勾选 scope: {Style.CYAN}api{Style.RESET}（创建 MR 所必需）")
+    print(f"  1. 访问 {WEB_HOST}/profile/personal_access_tokens 生成 PAT")
+    print(f"     勾选 scope: {Style.CYAN}api{Style.RESET}（创建 PR 所必需）")
     print(f"  2. 将生成的 token 粘贴到下方（输入时不会回显）\n")
 
     import getpass
@@ -184,7 +230,7 @@ def init_config():
     if not token:
         die("token 不能为空。")
 
-    host = input(f"GitCode 站点地址 [{DEFAULT_HOST}]: ").strip() or DEFAULT_HOST
+    host = input(f"GitCode API 地址 [{DEFAULT_HOST}]: ").strip() or DEFAULT_HOST
     host = host.rstrip("/")
 
     target = input("默认目标分支 [master]: ").strip() or "master"
@@ -302,6 +348,9 @@ class GitCodeAPI:
         headers = {
             "User-Agent": USER_AGENT,
             "PRIVATE-TOKEN": self.token,
+            "Accept": "application/json",
+            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+            "Connection": "close",
         }
         data = None
         if body is not None:
@@ -315,27 +364,35 @@ class GitCodeAPI:
                 print(f"{Style.GREY}          body={json.dumps(safe, ensure_ascii=False)}{Style.RESET}")
             return {"_dry_run": True}
 
-        req = urllib.request.Request(url, data=data, headers=headers, method=method)
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                raw = resp.read().decode("utf-8", errors="replace")
-                code = resp.getcode()
-                try:
-                    parsed = json.loads(raw) if raw else {}
-                except json.JSONDecodeError:
-                    parsed = {"_raw": raw}
-                return parsed
-        except urllib.error.HTTPError as e:
-            raw = ""
+        # CloudWAF 拦截（418）可能是瞬时的，自动重试最多 3 次，间隔递增
+        max_waf_retries = 3
+        for attempt in range(max_waf_retries + 1):
+            req = urllib.request.Request(url, data=data, headers=headers, method=method)
             try:
-                raw = e.read().decode("utf-8", errors="replace")
-            except Exception:
-                pass
-            self._handle_http_error(e.code, raw, method, path)
-        except urllib.error.URLError as e:
-            die(f"网络请求失败：{e.reason}\n请检查网络连接。")
-        except Exception as e:
-            die(f"请求异常：{e}")
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    raw = resp.read().decode("utf-8", errors="replace")
+                    try:
+                        parsed = json.loads(raw) if raw else {}
+                    except json.JSONDecodeError:
+                        parsed = {"_raw": raw}
+                    return parsed
+            except urllib.error.HTTPError as e:
+                raw = ""
+                try:
+                    raw = e.read().decode("utf-8", errors="replace")
+                except Exception:
+                    pass
+                # 418 CloudWAF 拦截：重试
+                if e.code == 418 and attempt < max_waf_retries:
+                    wait = (attempt + 1) * 3  # 3s, 6s, 9s
+                    warn(f"被 CloudWAF 拦截（418），{wait}s 后重试（第 {attempt+1}/{max_waf_retries} 次）...")
+                    time.sleep(wait)
+                    continue
+                self._handle_http_error(e.code, raw, method, path)
+            except urllib.error.URLError as e:
+                die(f"网络请求失败：{e.reason}\n请检查网络连接。")
+            except Exception as e:
+                die(f"请求异常：{e}")
 
     def _handle_http_error(self, code, body, method, path):
         """把 GitCode 自定义错误体翻译成友好提示。"""
@@ -348,64 +405,74 @@ class GitCodeAPI:
         except Exception:
             pass
 
+        if code == 400:
+            # 创建 PR 时若服务端返回"已存在同类 PR"，提取提示
+            die(f"请求被拒（400）：{method} {path}\n  详情：{detail}\n  （若提示已存在 PR，说明查重未拦截到，请重试或手动检查上游仓库）")
         if code == 401:
-            die(f"认证失败（401）。token 无效或已过期。\n  请到 {self.host}/profile/personal_access_tokens 重新生成（勾选 api scope）。\n  详情：{detail}")
+            die(f"认证失败（401）。token 无效或已过期。\n  请到 https://gitcode.com/profile/personal_access_tokens 重新生成（勾选 api scope）。\n  详情：{detail}")
         if code == 403:
             die(f"权限不足（403）。token 可能缺少 api scope，或无权操作该仓库。\n  详情：{detail}")
         if code == 404:
             die(f"资源不存在（404）：{method} {path}\n  请确认仓库路径、fork 关系是否正确。\n  详情：{detail}")
         if code == 409:
-            die(f"已存在同类 MR（409）。可能已有来自该分支的 open MR。\n  详情：{detail}")
+            die(f"已存在同类 PR（409）。可能已有来自该分支的 open PR。\n  详情：{detail}")
         if code == 418:
             die(f"被 CloudWAF 拦截（418）。请稍后重试，降低请求频率。\n  详情：{detail}")
         if code == 422:
             die(f"参数校验失败（422）。\n  常见原因：分支不存在、目标分支与源分支相同、或非 fork 关系。\n  详情：{detail}")
         die(f"API 错误（{code}）：{method} {path}\n  详情：{detail}")
 
-    def get_project(self, owner, repo):
-        """GET /projects/{owner%2Frepo} —— 返回项目信息（含 forked_from_project）。"""
-        encoded = urllib.parse.quote(f"{owner}/{repo}", safe="")
-        return self._request("GET", f"/projects/{encoded}")
+    def get_user(self):
+        """GET /user —— 返回当前认证用户信息（含 login 用户名）。"""
+        return self._request("GET", "/user")
 
-    def list_merge_requests(self, project_id, source_branch, target_branch):
-        """查询某项目下已存在的 MR（跨 fork 时应在【上游项目】上查）。
-        GET /projects/{id}/merge_requests?source_branch=..&target_branch=..&state=opened
-        返回 MR 列表（list）；dry-run 返回 [{"_dry_run": True}]。
+    def get_repo(self, owner, repo):
+        """GET /repos/{owner}/{repo} —— 返回仓库信息（含 parent 上游 fork 来源）。"""
+        return self._request("GET", f"/repos/{owner}/{repo}")
+
+    def list_open_pulls(self, owner, repo):
+        """查询某仓库下所有 open PR（跨 fork 时在【上游仓库】上查）。
+        GET /repos/{owner}/{repo}/pulls?state=open&per_page=100
+        返回 PR 列表（list）；dry-run 返回 [{"_dry_run": True}]。
+        不在服务端按 head/base 过滤（GitCode 的 head 过滤格式不确定），
+        由调用方在本地按 head/base 字段匹配。
         """
         params = urllib.parse.urlencode({
-            "source_branch": source_branch,
-            "target_branch": target_branch,
-            "state": "opened",
-            "per_page": 20,
+            "state": "open",
+            "per_page": 100,
         })
-        result = self._request("GET", f"/projects/{project_id}/merge_requests?{params}")
-        # _request 对正常响应返回 dict 或 list；dry-run 返回 {"_dry_run": True}
+        result = self._request("GET", f"/repos/{owner}/{repo}/pulls?{params}")
         if isinstance(result, list):
             return result
-        # dict：要么是 dry-run 标记，要么是异常已 die
         return [result] if isinstance(result, dict) and result.get("_dry_run") else []
 
-    def update_merge_request(self, project_id, mr_iid, title=None, description=None):
-        """更新已有 MR 的标题/描述。PUT /projects/{id}/merge_requests/{iid}。"""
-        body = {}
+    def update_pull(self, owner, repo, number, title=None, body=None):
+        """更新已有 PR 的标题/描述。PATCH /repos/{owner}/{repo}/pulls/{number}。"""
+        payload = {}
         if title is not None:
-            body["title"] = title
-        if description is not None:
-            body["description"] = description
-        if not body:
+            payload["title"] = title
+        if body is not None:
+            payload["body"] = body
+        if not payload:
             return None
-        return self._request("PUT", f"/projects/{project_id}/merge_requests/{mr_iid}", body=body)
+        return self._request("PATCH", f"/repos/{owner}/{repo}/pulls/{number}", body=payload)
 
-    def create_merge_request(self, fork_project_id, source_branch, target_branch,
-                             title, description, target_project_id, draft=False):
-        body = {
-            "source_branch": source_branch,
-            "target_branch": target_branch,
+    def create_pull(self, upstream_owner, upstream_repo, title, head, base, body, draft=False):
+        """创建跨 fork PR：POST /repos/{上游owner}/{上游repo}/pulls
+        head 格式（跨 fork）：path_with_namespace:branch（如 myuser/myrepo:feature-x）
+        base：上游目标分支名
+        body：PR 描述（字段名是 body，不是 description）
+        成功返回 201。
+        """
+        payload = {
             "title": ("Draft: " + title) if draft else title,
-            "description": description or "",
-            "target_project_id": target_project_id,
+            "head": head,
+            "base": base,
+            "body": body or "",
         }
-        return self._request("POST", f"/projects/{fork_project_id}/merge_requests", body=body)
+        if draft:
+            payload["draft"] = True
+        return self._request("POST", f"/repos/{upstream_owner}/{upstream_repo}/pulls", body=payload)
 
 # ============ 交互输入 ============
 
@@ -456,7 +523,7 @@ def main():
             "示例：\n"
             "  python gitcode_pr.py              # 默认一键流程\n"
             "  python gitcode_pr.py --dry-run    # 只打印 API 请求，不实际调用\n"
-            "  python gitcode_pr.py --draft      # 创建草稿 MR\n"
+            "  python gitcode_pr.py --draft      # 创建草稿 PR\n"
             "  python gitcode_pr.py --no-commit  # 跳过自动 commit\n"
             "  python gitcode_pr.py --reconfig   # 重新配置 token 等\n"
             "  python gitcode_pr.py --target develop  # 指定目标分支为 develop（跳过交互）\n"
@@ -464,7 +531,7 @@ def main():
         ),
     )
     parser.add_argument("--dry-run", action="store_true", help="只打印将执行的 API 请求，不实际创建 PR")
-    parser.add_argument("--draft", action="store_true", help="创建草稿 MR（标题加 Draft: 前缀）")
+    parser.add_argument("--draft", action="store_true", help="创建草稿 PR（标题加 Draft: 前缀）")
     parser.add_argument("--no-commit", action="store_true", help="跳过自动 git add/commit 步骤")
     parser.add_argument("--reconfig", action="store_true", help="重新进行首次配置（token/分支等）")
     parser.add_argument("--target", metavar="BRANCH", default=None,
@@ -489,11 +556,17 @@ def main():
     # [1/5] 环境校验
     step(1, TOTAL, "校验环境...")
     # 确认在 git 仓库内
-    inside = git(["rev-parse", "--is-inside-work-tree"], allow_fail_msg="当前目录不是 git 仓库。请在 fork 仓库根目录运行。")
+    inside = git(["rev-parse", "--is-inside-work-tree"], allow_fail_msg="当前目录不是 git 仓库。请在 fork 仓库根目录运行本工具。")
     if inside != "true":
         die("当前目录不是 git 仓库。")
     host, owner, repo = get_origin_info()
     ok(f"在 GitCode 仓库内：{owner}/{repo}")
+
+    # 配置 git push 凭证缓存（用 token 当密码，24h），避免每次 push 手动输入
+    if not args.dry_run:
+        origin_url = git(["remote", "get-url", "origin"], check=False) or ""
+        if origin_url:
+            setup_git_credentials(api, origin_url)
 
     # [2/5] 分支信息
     step(2, TOTAL, "确认分支...")
@@ -507,7 +580,7 @@ def main():
     else:
         target_branch = prompt_default("目标分支（上游）", cfg["default_target_branch"])
 
-    # GitCode/GitLab 创建 MR 要求源分支 ≠ 目标分支（同名会 422）
+    # GitCode 创建 PR 要求源分支 ≠ 目标分支（同名会被 API 以 422 拒绝）
     # 若用户正踩在目标分支上（如 master），引导新建特性分支
     if target_branch == source_branch:
         warn(f"当前在「{source_branch}」分支，与目标分支「{target_branch}」同名。")
@@ -620,85 +693,123 @@ def main():
 
     # [5/5] 创建跨 fork PR
     step(5, TOTAL, "创建跨 fork PR...")
-    project = api.get_project(owner, repo)
-    if not project or project.get("_dry_run"):
-        if project and project.get("_dry_run"):
-            info("[dry-run] 跳过项目信息查询，构造模拟 fork 关系。")
-            fork_id = "DRYRUN_FORK_ID"
-            upstream_id = "DRYRUN_UPSTREAM_ID"
-        else:
-            die("无法获取项目信息。")
+    # 查 fork 仓库信息，获取上游（parent）仓库的 owner/repo
+    repo_info = api.get_repo(owner, repo)
+    is_dry = isinstance(repo_info, dict) and repo_info.get("_dry_run")
+    if is_dry:
+        info("[dry-run] 跳过仓库信息查询，构造模拟 fork 关系。")
+        upstream_owner, upstream_repo = "DRYRUN_UPSTREAM_OWNER", "DRYRUN_UPSTREAM_REPO"
     else:
-        fork_id = project.get("id")
-        forked = project.get("forked_from_project")
-        if not forked:
-            die(f"{owner}/{repo} 不是 fork 仓库（响应中无 forked_from_project 字段），无法跨仓提 PR。\n"
-                f"若要给本仓库提 MR，请去掉跨 fork 逻辑。")
-        upstream_id = forked.get("id")
-        upstream_path = forked.get("path_with_namespace", "?")
-        info(f"fork 项目 ID: {fork_id}，上游：{upstream_path} (ID: {upstream_id})")
+        if not repo_info:
+            die("无法获取仓库信息。")
+        # fork 来源在 parent 字段（Gitee/GitCode v5 风格）
+        parent = repo_info.get("parent")
+        if not parent:
+            die(f"{owner}/{repo} 不是 fork 仓库（响应中无 parent 字段），无法跨仓提 PR。")
+        # parent 的命名空间路径：优先 full_name，其次 path_with_namespace
+        upstream_path = parent.get("full_name") or parent.get("path_with_namespace") or ""
+        if "/" not in upstream_path:
+            # 兜底：从 namespace.path + path 拼
+            ns = parent.get("namespace", {})
+            upstream_owner = ns.get("path") or ns.get("name") or parent.get("owner", {}).get("login", "")
+            upstream_repo = parent.get("path") or parent.get("name", "")
+        else:
+            upstream_owner, upstream_repo = upstream_path.split("/", 1)
+        if not upstream_owner or not upstream_repo:
+            die(f"无法从 parent 字段解析上游仓库路径：{parent}")
+        info(f"fork 仓库：{owner}/{repo}，上游：{upstream_owner}/{upstream_repo}")
 
-    # 查重：是否已存在同源分支→目标分支的 open MR（跨 fork MR 登记在上游项目下）
-    existing_mrs = []
-    if not (isinstance(fork_id, str) and fork_id.startswith("DRYRUN")):
+    # 跨 fork PR 的 head 格式（创建 POST 用）：
+    #   path_with_namespace:branch（如 myuser/myrepo:feature-x）
+    head_create = f"{owner}/{repo}:{source_branch}"
+
+    # 查重：查上游仓库所有 open PR，在本地按 head/base 匹配
+    # 不依赖服务端 head 过滤（GitCode 的 head 过滤格式不确定，之前查重失效导致重复创建）
+    existing_prs = []
+    if not is_dry:
         info("检查是否已存在同类 PR...")
-        existing_mrs = api.list_merge_requests(upstream_id, source_branch, target_branch)
-        # 过滤掉 dry-run 标记项
-        existing_mrs = [m for m in existing_mrs if not (isinstance(m, dict) and m.get("_dry_run"))]
+        all_open = api.list_open_pulls(upstream_owner, upstream_repo)
+        all_open = [p for p in all_open if not (isinstance(p, dict) and p.get("_dry_run"))]
+        # 本地匹配：base 等于目标分支，且 head 含源分支名
+        # 注意：Gitee/GitCode v5 的 head/base 可能是 dict（含 ref/label/repo）或 string
+        def branch_name(field):
+            """从 head/base 字段提取分支名，兼容 dict 和 string。"""
+            if isinstance(field, dict):
+                # dict 形式：{"ref": "master", "label": "cann:master", ...}
+                return (field.get("ref") or field.get("label") or "").strip()
+            if isinstance(field, str):
+                return field.strip()
+            return ""
+        def head_label(field):
+            """从 head 字段提取完整 label（含 owner 信息），用于跨 fork 匹配。"""
+            if isinstance(field, dict):
+                return (field.get("label") or field.get("ref") or "").strip()
+            if isinstance(field, str):
+                return field.strip()
+            return ""
+        for p in all_open:
+            if not isinstance(p, dict):
+                continue
+            p_base = branch_name(p.get("base"))
+            p_head_label = head_label(p.get("head"))
+            p_head_ref = branch_name(p.get("head"))
+            # base 的 ref 必须等于目标分支
+            if p_base != target_branch:
+                continue
+            # head 匹配：ref 等于源分支，或 label 以 ":源分支" 结尾（跨 fork 标识）
+            if p_head_ref == source_branch or p_head_label.endswith(f":{source_branch}"):
+                existing_prs.append(p)
 
-    if existing_mrs:
-        # 取第一个 open MR 复用
-        existing = existing_mrs[0]
-        ex_iid = existing.get("iid", "?")
-        ex_url = existing.get("web_url") or existing.get("url", "")
+    if existing_prs:
+        existing = existing_prs[0]
+        ex_number = existing.get("number", "?")
+        ex_url = existing.get("html_url") or ""
         ex_title = existing.get("title", "")
-        warn(f"已存在同类 open PR（iid: {ex_iid}），不重复创建。")
+        # 兜底：API 响应无 html_url 时自己拼
+        if not ex_url and ex_number != "?":
+            ex_url = f"{WEB_HOST}/{upstream_owner}/{upstream_repo}/pulls/{ex_number}"
+        warn(f"已存在同类 open PR（#{ex_number}），不重复创建。")
         if ex_url:
             print(f"  链接：{ex_url}")
         print(f"  标题：{ex_title}")
 
-        # 询问是否用本次输入的标题/描述更新已有 PR
+        # 询问是否用本次的标题/描述更新已有 PR
         update = input("\n是否用本次的标题/描述更新该 PR？[y/N]: ").strip().lower()
         if update in ("y", "yes"):
-            if not (isinstance(fork_id, str) and fork_id.startswith("DRYRUN")):
-                api.update_merge_request(upstream_id, ex_iid, title=title, description=description)
+            if not is_dry:
+                api.update_pull(upstream_owner, upstream_repo, ex_number, title=title, body=description)
                 ok("已更新已有 PR 的标题与描述。")
             else:
                 info("[dry-run] 跳过更新。")
         else:
             info("保持原 PR 不变。")
-
-        # 尝试打开已有 PR
-        open_browser(ex_url)
         return
 
     # 不存在同类 PR，创建新的
-    mr = api.create_merge_request(
-        fork_project_id=fork_id,
-        source_branch=source_branch,
-        target_branch=target_branch,
+    pr = api.create_pull(
+        upstream_owner=upstream_owner,
+        upstream_repo=upstream_repo,
         title=title,
-        description=description,
-        target_project_id=upstream_id,
+        head=head_create,
+        base=target_branch,
+        body=description,
         draft=args.draft,
     )
 
-    if mr.get("_dry_run"):
+    if isinstance(pr, dict) and pr.get("_dry_run"):
         print(f"\n{Style.YELLOW}[dry-run] 未实际创建 PR。去掉 --dry-run 后将真正提交。{Style.RESET}")
         return
 
-    web_url = mr.get("web_url") or mr.get("url")
-    iid = mr.get("iid", "?")
-    state = mr.get("state", "?")
+    web_url = pr.get("html_url") or ""
+    number = pr.get("number", "?")
+    state = pr.get("state", "?")
+    # 兜底：API 响应无 html_url 时，用 上游owner/repo + number 自己拼
+    if not web_url and number != "?":
+        web_url = f"{WEB_HOST}/{upstream_owner}/{upstream_repo}/pulls/{number}"
     print()
-    if web_url:
-        ok(f"PR 已创建：{web_url}")
-    else:
-        ok(f"PR 已创建（iid: {iid}, state: {state}）")
-    print(f"  iid: {iid}    state: {state}")
-
-    # 尝试浏览器打开
-    open_browser(web_url)
+    ok(f"PR 已创建：{web_url}")
+    print(f"  number: {number}    state: {state}")
+    # 只打印链接，不自动开浏览器
 
 
 if __name__ == "__main__":
