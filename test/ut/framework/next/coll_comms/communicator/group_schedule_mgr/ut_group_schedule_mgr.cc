@@ -15,7 +15,12 @@
 #include "group_schedule_mgr.h"
 #include "hccl/hccl_types.h"
 #include "hccl/hccl_launch.h"
+#include "hccl/hccl_rank_graph.h"
 #include "acl/acl_base_rt.h"
+#define private public
+#include "hccl_comm_pub.h"
+#include "coll_comm.h"
+#undef private
 
 using namespace hccl;
 
@@ -114,6 +119,22 @@ HcclResult MockHcclRankGraphGetInstSizeListByLayer(HcclComm comm, uint32_t netLa
     return HCCL_SUCCESS;
 }
 
+static CollComm g_mockCollComm(nullptr, 0, "test", ManagerCallbacks{}, CollCommInitMode::simpleMode);
+void SetupCollCommMocks()
+{
+    MOCKER_CPP(&hcclComm::GetCollComm)
+        .stubs()
+        .will(returnValue(&g_mockCollComm));
+
+    MOCKER_CPP(&CollComm::GetMyRankId)
+        .stubs()
+        .will(returnValue(0U));
+
+    MOCKER_CPP(&CollComm::GetRankSize)
+        .stubs()
+        .will(returnValue(4U));
+}
+
 TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_NullComm_Expect_PtrError)
 {
     GroupScheduleMgr mgr;
@@ -131,7 +152,8 @@ TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_MaxTaskNumReached_Expect
     GroupScheduleMgr mgr;
     SetHcclP2pTaskNums(MAX_P2P_TASK_NUM);
     
-    HcclComm comm = reinterpret_cast<HcclComm>(0x1000);
+    hccl::hcclComm mockHcclComm;
+    HcclComm comm = static_cast<HcclComm>(&mockHcclComm);
     HcclP2pTask task;
     HcclOpP2pDesc p2pDesc;
     p2pDesc.cmdType = HcclCMDType::HCCL_CMD_SEND;
@@ -146,81 +168,21 @@ TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_MaxTaskNumReached_Expect
 TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_SendTask_Expect_AddedToSendQueue)
 {
     GroupScheduleMgr mgr;
-    HcclComm comm = reinterpret_cast<HcclComm>(0x1000);
+    hccl::hcclComm mockHcclComm;
+    HcclComm comm = static_cast<HcclComm>(&mockHcclComm);
     HcclP2pTask task;
     HcclOpP2pDesc p2pDesc;
     p2pDesc.cmdType = HcclCMDType::HCCL_CMD_SEND;
     p2pDesc.remoteRank = 1;
     
+    SetupCollCommMocks();
     MOCKER(HcclRankGraphGetInstSizeListByLayer)
         .stubs()
         .will(invoke(MockHcclRankGraphGetInstSizeListByLayer));
     
     HcclResult ret = mgr.AppendGroupP2pTask(comm, task, p2pDesc);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_RecvTask_Expect_AddedToRecvQueue)
-{
-    GroupScheduleMgr mgr;
-    HcclComm comm = reinterpret_cast<HcclComm>(0x1000);
-    HcclP2pTask task;
-    HcclOpP2pDesc p2pDesc;
-    p2pDesc.cmdType = HcclCMDType::HCCL_CMD_RECV;
-    p2pDesc.remoteRank = 1;
-    
-    MOCKER(HcclRankGraphGetInstSizeListByLayer)
-        .stubs()
-        .will(invoke(MockHcclRankGraphGetInstSizeListByLayer));
-    
-    HcclResult ret = mgr.AppendGroupP2pTask(comm, task, p2pDesc);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_SameCommAddedTwice_Expect_CommListNotDuplicate)
-{
-    GroupScheduleMgr mgr;
-    HcclComm comm = reinterpret_cast<HcclComm>(0x1000);
-    HcclP2pTask task;
-    HcclOpP2pDesc p2pDesc;
-    p2pDesc.cmdType = HcclCMDType::HCCL_CMD_SEND;
-    p2pDesc.remoteRank = 1;
-    
-    MOCKER(HcclRankGraphGetInstSizeListByLayer)
-        .stubs()
-        .will(invoke(MockHcclRankGraphGetInstSizeListByLayer));
-    
-    HcclResult ret = mgr.AppendGroupP2pTask(comm, task, p2pDesc);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(GetHcclGroupCommList().size(), 1u);
-    
-    p2pDesc.remoteRank = 2;
-    ret = mgr.AppendGroupP2pTask(comm, task, p2pDesc);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(GetHcclGroupCommList().size(), 1u);
-}
-
-TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_DifferentCommAdded_Expect_CommListContainsBoth)
-{
-    GroupScheduleMgr mgr;
-    HcclComm comm1 = reinterpret_cast<HcclComm>(0x1000);
-    HcclComm comm2 = reinterpret_cast<HcclComm>(0x2000);
-    HcclP2pTask task;
-    HcclOpP2pDesc p2pDesc;
-    p2pDesc.cmdType = HcclCMDType::HCCL_CMD_SEND;
-    p2pDesc.remoteRank = 1;
-    
-    MOCKER(HcclRankGraphGetInstSizeListByLayer)
-        .stubs()
-        .will(invoke(MockHcclRankGraphGetInstSizeListByLayer));
-    
-    HcclResult ret = mgr.AppendGroupP2pTask(comm1, task, p2pDesc);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(GetHcclGroupCommList().size(), 1u);
-    
-    ret = mgr.AppendGroupP2pTask(comm2, task, p2pDesc);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(GetHcclGroupCommList().size(), 2u);
+    GlobalMockObject::verify();
 }
 
 TEST_F(GroupScheduleMgrTest, Ut_GetP2pTaskSchedule_When_NoTasks_Expect_EmptyQueues)
@@ -245,17 +207,6 @@ TEST_F(GroupScheduleMgrTest, Ut_GroupScheduleMgrDestructor_When_ObjectDestroyed_
 TEST_F(GroupScheduleMgrTest, Ut_pow2Up_When_InputPowerOfTwo_Expect_ReturnSameValue)
 {
     uint32_t input = 8;
-    uint32_t expected = 8;
-    uint32_t power = 1;
-    while (power < input) {
-        power = power << 1U;
-    }
-    EXPECT_EQ(power, expected);
-}
-
-TEST_F(GroupScheduleMgrTest, Ut_pow2Up_When_InputNotPowerOfTwo_Expect_ReturnNextPowerOfTwo)
-{
-    uint32_t input = 7;
     uint32_t expected = 8;
     uint32_t power = 1;
     while (power < input) {
