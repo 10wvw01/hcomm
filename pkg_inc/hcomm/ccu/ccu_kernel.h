@@ -16,7 +16,6 @@
 #include <array>
 #include <memory>
 #include <string>
-#include <unordered_set>
 #include <vector>
 
 #include "ccu_kernel_signature.h"
@@ -184,7 +183,7 @@ private:
     CcuRep::LocalAddr CreateLocalAddr(const CcuRep::Variable &token);
 
 protected:
-    std::unordered_set<ChannelHandle> channels_;
+    std::vector<ChannelHandle> channels_;
     GroupOpConfig       moConfig_{0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF};
 
 private:
