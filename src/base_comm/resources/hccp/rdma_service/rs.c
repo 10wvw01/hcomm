@@ -1959,6 +1959,7 @@ int rsGetLocalDevIDByHostDevID(unsigned int phyId, unsigned int *chipId)
         *chipId = phyId;
         return 0;
     } else {
+        // to be compatible with mdev scenario: ignore phyId to get current devId(chipId)
         return DlDrvQueryProcessHostPid(getpid(), chipId, NULL, NULL, NULL);
     }
 }
