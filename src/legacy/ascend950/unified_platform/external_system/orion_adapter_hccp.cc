@@ -155,6 +155,33 @@ HcclResult HrtRaTlvRequest(void* tlv_handle, u32 tlv_module_type, u32 tlv_ccu_ms
     return HCCL_SUCCESS;
 }
 
+void HrtRaTlvRequestForCustomChannel(void* tlvHandle, u32 msgType, void *customIn, void *customOut)
+{
+    HCCL_INFO("[%s] tlvHandle[%p], msgType[%u], customIn[%p], customOut[%p]",
+        __func__, tlvHandle, msgType, customIn, customOut);
+    CHECK_NULLPTR(tlvHandle, "[HrtRaTlvRequestForCustomChannel] tlvHandle is nullptr!");
+    CHECK_NULLPTR(customIn, "[HrtRaTlvRequestForCustomChannel] customIn is nullptr!");
+    CHECK_NULLPTR(customOut, "[HrtRaTlvRequestForCustomChannel] customOut is nullptr!");
+
+    struct TlvMsg sendMsg {};
+    sendMsg.type = msgType;
+    sendMsg.length = sizeof(CustomChanInfoIn);
+    sendMsg.data = static_cast<char *>(customIn);
+
+    struct TlvMsg recvMsg {};
+    recvMsg.type = msgType;
+    recvMsg.length = sizeof(CustomChanInfoOut);
+    recvMsg.data = static_cast<char *>(customOut);
+
+    s32 ret = RaTlvRequest(tlvHandle, TLV_MODULE_TYPE_CCU, &sendMsg, &recvMsg);
+    if (ret != 0) {
+        MACRO_THROW(NetworkApiException, StringFormat("[%s] RaTlvRequest fail, ret[%d]",
+            __func__, ret));
+    }
+
+    HCCL_INFO("[%s] success", __func__);
+}
+
 void HrtRaTlvDeInit(void* tlv_handle)
 {
     CHECK_NULLPTR(tlv_handle, "[HrtRaTlvDeInit] tlv_handle is nullptr!");
@@ -1818,23 +1845,6 @@ bool HraGetRtpEnable(RdmaHandle handle)
         }
     }
     return false;
-}
-
-void HrtRaCustomChannel(const HRaInfo &raInfo, void *customIn, void *customOut)
-{
-    CHECK_NULLPTR(customIn, "[HrtRaCustomChannel] customIn is nullptr!");
-    CHECK_NULLPTR(customOut, "[HrtRaCustomChannel] customOut is nullptr!");
-    struct RaInfo info {};
-    info.mode   = HRT_NETWORK_MODE_MAP.at(raInfo.mode);
-    info.phyId = raInfo.phyId;
-
-    struct CustomChanInfoIn  *in  = reinterpret_cast<struct CustomChanInfoIn *>(customIn);
-    struct CustomChanInfoOut *out = reinterpret_cast<struct CustomChanInfoOut *>(customOut);
-
-    int ret = RaCustomChannel(info, in, out);
-    if (ret != 0) {
-        MACRO_THROW(NetworkApiException, StringFormat("call ra_custom_channel failed, error code =%d.", ret));
-    }
 }
 
 void HrtRaUbPostNops(JettyHandle jettyHandle, JettyHandle remoteJettyHandle, const u32 numNop)

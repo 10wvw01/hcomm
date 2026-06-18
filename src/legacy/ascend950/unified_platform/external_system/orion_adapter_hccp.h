@@ -96,6 +96,7 @@ struct HRaTlvInitConfig  {
 
 void* HrtRaTlvInit(HRaTlvInitConfig &cfg);
 HcclResult HrtRaTlvRequest(void* tlv_handle, u32 tlv_module_type, u32 tlv_ccu_msg_type);
+void HrtRaTlvRequestForCustomChannel(void* tlvHandle, u32 msgType, void *customIn, void *customOut);
 void HrtRaTlvDeInit(void* tlv_handle);
 
 u32 HrtRaGetInterfaceVersion(u32 phyId, u32 interfaceOpcode);
@@ -559,8 +560,6 @@ struct HRaInfo {
     {
     }
 };
-
-void HrtRaCustomChannel(const HRaInfo &raInfo, void *customIn, void *customOut);
 
 void RaUbUpdateCi(JettyHandle jettyHandle, u32 ci);
 

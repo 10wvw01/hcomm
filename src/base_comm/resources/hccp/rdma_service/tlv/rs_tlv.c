@@ -15,6 +15,7 @@
 #include "rs_adp_nslb.h"
 #include "rs_inner.h"
 #include "dl_ccu_function.h"
+#include "rs_ctx.h"
 #include "rs_tlv.h"
 
 STATIC int RsGetTlvCb(uint32_t phyId, struct RsTlvCb **tlvCb)
