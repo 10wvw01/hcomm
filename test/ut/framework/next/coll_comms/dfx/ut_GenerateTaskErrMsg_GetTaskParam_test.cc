@@ -114,7 +114,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_UbReduceInline_Expect_ReduceFi
     Hccl::ParaReduce paraReduce = {};
     paraReduce.notifyID = 500;
     paraReduce.notifyValue = 600;
-    paraReduce.linkType = Hccl::DfxLinkType::LINK_HCCS;
+    paraReduce.linkType = Hccl::DfxLinkType::HCCS;
     paraReduce.size = 1024;
     uint8_t srcBuf[16] = {};
     uint8_t dstBuf[16] = {};
@@ -134,7 +134,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_UbReduceInline_Expect_ReduceFi
     EXPECT_EQ(errMsgInfo.notifyId, 500u);
     EXPECT_EQ(errMsgInfo.notifyValue, 600u);
     EXPECT_EQ(errMsgInfo.ubCqeStatus, 0x34u);
-    EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::LINK_HCCS);
+    EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::HCCS);
     EXPECT_EQ(errMsgInfo.size, 1024u);
     EXPECT_EQ(errMsgInfo.taskSrcAddr, reinterpret_cast<u64>(srcBuf));
     EXPECT_EQ(errMsgInfo.taskDstAddr, reinterpret_cast<u64>(dstBuf));
@@ -145,7 +145,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_WriteReduceWithNotify_Expect_R
     Hccl::ParaReduce paraReduce = {};
     paraReduce.notifyID = 700;
     paraReduce.notifyValue = 800;
-    paraReduce.linkType = Hccl::DfxLinkType::LINK_PCIE;
+    paraReduce.linkType = Hccl::DfxLinkType::PCIE;
     paraReduce.size = 2048;
 
     Hccl::TaskParam taskParam = {
@@ -161,7 +161,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_WriteReduceWithNotify_Expect_R
     EXPECT_EQ(errMsgInfo.notifyId, 700u);
     EXPECT_EQ(errMsgInfo.notifyValue, 800u);
     EXPECT_EQ(errMsgInfo.ubCqeStatus, 0x78u);
-    EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::LINK_PCIE);
+    EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::PCIE);
     EXPECT_EQ(errMsgInfo.size, 2048u);
 }
 
@@ -190,7 +190,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_UbInlineWrite_Expect_DmaFields
     Hccl::ParaDMA paraDMA = {};
     paraDMA.notifyID = 1100;
     paraDMA.notifyValue = 1200;
-    paraDMA.linkType = Hccl::DfxLinkType::LINK_ROCE;
+    paraDMA.linkType = Hccl::DfxLinkType::ROCE;
     paraDMA.size = 4096;
     uint8_t srcBuf[16] = {};
     uint8_t dstBuf[16] = {};
@@ -210,7 +210,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_UbInlineWrite_Expect_DmaFields
     EXPECT_EQ(errMsgInfo.notifyId, 1100u);
     EXPECT_EQ(errMsgInfo.notifyValue, 1200u);
     EXPECT_EQ(errMsgInfo.ubCqeStatus, 0xBCu);
-    EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::LINK_ROCE);
+    EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::ROCE);
     EXPECT_EQ(errMsgInfo.size, 4096u);
     EXPECT_EQ(errMsgInfo.taskSrcAddr, reinterpret_cast<u64>(srcBuf));
     EXPECT_EQ(errMsgInfo.taskDstAddr, reinterpret_cast<u64>(dstBuf));
@@ -261,7 +261,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_Sdma_Expect_BasicDmaFieldsSet)
     Hccl::ParaDMA paraDMA = {};
     paraDMA.notifyID = 1700;
     paraDMA.notifyValue = 1800;
-    paraDMA.linkType = Hccl::DfxLinkType::LINK_ROCE;
+    paraDMA.linkType = Hccl::DfxLinkType::ROCE;
     paraDMA.size = 8192;
     uint8_t srcBuf[16] = {};
     uint8_t dstBuf[16] = {};
@@ -280,7 +280,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_Sdma_Expect_BasicDmaFieldsSet)
 
     EXPECT_EQ(errMsgInfo.notifyId, 1700u);
     EXPECT_EQ(errMsgInfo.notifyValue, 1800u);
-    EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::LINK_ROCE);
+    EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::ROCE);
     EXPECT_EQ(errMsgInfo.size, 8192u);
     EXPECT_EQ(errMsgInfo.taskSrcAddr, reinterpret_cast<u64>(srcBuf));
     EXPECT_EQ(errMsgInfo.taskDstAddr, reinterpret_cast<u64>(dstBuf));
@@ -322,7 +322,7 @@ TEST_F(TaskErrMsgTest, Ut_GetTaskParam_When_UbReduceInline_Expect_ReduceFieldsSe
     errMsgInfo.taskType = Hccl::TaskParamType::TASK_UB_REDUCE_INLINE;
     errMsgInfo.notifyId = 500;
     errMsgInfo.notifyValue = 600;
-    errMsgInfo.linkType = Hccl::DfxLinkType::LINK_HCCS;
+    errMsgInfo.linkType = Hccl::DfxLinkType::HCCS;
     errMsgInfo.size = 1024;
     errMsgInfo.taskSrcAddr = 0x1000;
     errMsgInfo.taskDstAddr = 0x2000;
@@ -333,7 +333,7 @@ TEST_F(TaskErrMsgTest, Ut_GetTaskParam_When_UbReduceInline_Expect_ReduceFieldsSe
 
     EXPECT_EQ(taskParam.taskPara.Reduce.notifyID, 500u);
     EXPECT_EQ(taskParam.taskPara.Reduce.notifyValue, 600u);
-    EXPECT_EQ(taskParam.taskPara.Reduce.linkType, Hccl::DfxLinkType::LINK_HCCS);
+    EXPECT_EQ(taskParam.taskPara.Reduce.linkType, Hccl::DfxLinkType::HCCS);
     EXPECT_EQ(taskParam.taskPara.Reduce.size, 1024u);
     EXPECT_EQ(taskParam.taskPara.Reduce.src, reinterpret_cast<void *>(0x1000));
     EXPECT_EQ(taskParam.taskPara.Reduce.dst, reinterpret_cast<void *>(0x2000));
@@ -375,7 +375,7 @@ TEST_F(TaskErrMsgTest, Ut_GetTaskParam_When_UbInlineWrite_Expect_DmaFieldsSet)
     errMsgInfo.taskType = Hccl::TaskParamType::TASK_UB_INLINE_WRITE;
     errMsgInfo.notifyId = 1100;
     errMsgInfo.notifyValue = 1200;
-    errMsgInfo.linkType = Hccl::DfxLinkType::LINK_ROCE;
+    errMsgInfo.linkType = Hccl::DfxLinkType::ROCE;
     errMsgInfo.size = 4096;
     errMsgInfo.taskSrcAddr = 0x3000;
     errMsgInfo.taskDstAddr = 0x4000;
@@ -386,7 +386,7 @@ TEST_F(TaskErrMsgTest, Ut_GetTaskParam_When_UbInlineWrite_Expect_DmaFieldsSet)
 
     EXPECT_EQ(taskParam.taskPara.DMA.notifyID, 1100u);
     EXPECT_EQ(taskParam.taskPara.DMA.notifyValue, 1200u);
-    EXPECT_EQ(taskParam.taskPara.DMA.linkType, Hccl::DfxLinkType::LINK_ROCE);
+    EXPECT_EQ(taskParam.taskPara.DMA.linkType, Hccl::DfxLinkType::ROCE);
     EXPECT_EQ(taskParam.taskPara.DMA.size, 4096u);
     EXPECT_EQ(taskParam.taskPara.DMA.src, reinterpret_cast<void *>(0x3000));
     EXPECT_EQ(taskParam.taskPara.DMA.dst, reinterpret_cast<void *>(0x4000));
@@ -428,7 +428,7 @@ TEST_F(TaskErrMsgTest, Ut_GetTaskParam_When_Sdma_Expect_BasicDmaFieldsSet)
     errMsgInfo.taskType = Hccl::TaskParamType::TASK_SDMA;
     errMsgInfo.notifyId = 1700;
     errMsgInfo.notifyValue = 1800;
-    errMsgInfo.linkType = Hccl::DfxLinkType::LINK_ROCE;
+    errMsgInfo.linkType = Hccl::DfxLinkType::ROCE;
     errMsgInfo.size = 8192;
     errMsgInfo.taskSrcAddr = 0x5000;
     errMsgInfo.taskDstAddr = 0x6000;
@@ -439,7 +439,7 @@ TEST_F(TaskErrMsgTest, Ut_GetTaskParam_When_Sdma_Expect_BasicDmaFieldsSet)
 
     EXPECT_EQ(taskParam.taskPara.DMA.notifyID, 1700u);
     EXPECT_EQ(taskParam.taskPara.DMA.notifyValue, 1800u);
-    EXPECT_EQ(taskParam.taskPara.DMA.linkType, Hccl::DfxLinkType::LINK_ROCE);
+    EXPECT_EQ(taskParam.taskPara.DMA.linkType, Hccl::DfxLinkType::ROCE);
     EXPECT_EQ(taskParam.taskPara.DMA.size, 8192u);
     EXPECT_EQ(taskParam.taskPara.DMA.src, reinterpret_cast<void *>(0x5000));
     EXPECT_EQ(taskParam.taskPara.DMA.dst, reinterpret_cast<void *>(0x6000));
