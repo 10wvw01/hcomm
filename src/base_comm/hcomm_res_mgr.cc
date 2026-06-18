@@ -11,7 +11,7 @@
 #include "hcomm_res_mgr.h"
 
 #include "hccl_common.h"
-
+// tets
 // orion 通用平台层单例
 #include "hccp_hdc_manager.h"
 #include "hccp_peer_manager.h"
