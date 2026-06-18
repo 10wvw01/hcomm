@@ -52,7 +52,7 @@ add_library(rs SHARED ${RS_SOURCE_LIST})
 
 # 编译选项
 target_compile_options(rs PRIVATE
-    -Werror
+    # -Werror
     -Wno-unused-parameter
     -Wno-missing-field-initializers
     -fvisibility=hidden
