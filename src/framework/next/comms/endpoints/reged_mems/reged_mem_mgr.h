@@ -10,7 +10,9 @@
 #ifndef REGED_MEM_MGR_H
 #define REGED_MEM_MGR_H
 
+#include <cstdint>
 #include <memory>
+#include <vector>
 #include "hcomm_c_adpt.h"
 #include "log.h"
 
