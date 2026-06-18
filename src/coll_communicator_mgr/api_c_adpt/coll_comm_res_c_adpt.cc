@@ -398,6 +398,21 @@ static HcclResult UpdateSymmetricRemoteMems(hccl::CollComm *collComm, hccl::MyRa
     return HCCL_SUCCESS;
 }
 
+static HcclResult SaveSymmetricChannels(hccl::CollComm *collComm,
+    const std::vector<HcclChannelDesc> &channelDescFinals, const ChannelHandle *channels, uint32_t channelNum)
+{
+    CHK_PTR_NULL(collComm);
+    CHK_PTR_NULL(channels);
+    for (uint32_t idx = 0; idx < channelNum; ++idx) {
+        const HcclChannelDesc &channelDesc = channelDescFinals[idx];
+        if (!IsUbUrmaChannelProtocol(channelDesc.channelProtocol)) {
+            continue;
+        }
+        CHK_RET(collComm->SetSymmetricChannel(channelDesc.remoteRank, channels[idx]));
+    }
+    return HCCL_SUCCESS;
+}
+
 bool CheckCommEngine(const CommEngine engine, const uint32_t opExpansionMode)
 {
     constexpr uint32_t DEFAULT_MODE = 0;
@@ -450,6 +465,8 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
  
     HcclResult ret = HCCL_SUCCESS;
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    hccl::CollComm *symmetricCollComm = nullptr;
+    bool needSaveSymmetricChannels = false;
     HCCL_RUN_INFO("Entry-%s channelNum[%u], engine[%d] group[%s]", __func__, channelNum, engine, hcclComm->GetIdentifier().c_str());
     std::vector<HcclChannelDesc> channelDescFinals;
     std::vector<std::vector<HcclMemHandle>> mergedMemHandles;
@@ -498,6 +515,8 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
             HCCL_ERROR("CreateChannels failed. group[%s], engine[%d] ret[%d]", commTag.c_str(), engine, ret), ret);
         if (hasSymmetricMemHandles) {
             CHK_RET(UpdateSymmetricRemoteMems(collComm, myRank, channelDescFinals, channels, channelNum));
+            symmetricCollComm = collComm;
+            needSaveSymmetricChannels = true;
         }
         if (engine == COMM_ENGINE_CPU) {
             HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
@@ -544,6 +563,9 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         HCCL_ERROR("[%s] Failed to acquire channel, group[%s], engine[%d], channelNum[%llu], ret[%d]", __func__, hcclComm->GetIdentifier().c_str(), engine, channelNum, ret), ret);
 
     CHK_RET(ConvertAivChannelHandlesToDevicePtrs(engine, channelDescFinals.data(), channelNum, channels));
+    if (needSaveSymmetricChannels) {
+        CHK_RET(SaveSymmetricChannels(symmetricCollComm, channelDescFinals, channels, channelNum));
+    }
  
     HCCL_RUN_INFO("[%s] acquire channel success, group[%s], engine[%d], channelNum[%llu], take time [%lld]us.", __func__, hcclComm->GetIdentifier().c_str(), engine, channelNum, DURATION_US(TIME_NOW() - startut));
     EXCEPTION_HANDLE_END

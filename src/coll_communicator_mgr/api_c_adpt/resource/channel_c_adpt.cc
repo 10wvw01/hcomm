@@ -16,6 +16,7 @@
 #include "channel_manager.h"
 #include "hcomm_c_adpt.h"
 #include "param_check_pub.h"
+#include <vector>
 
 using namespace hccl;
 
@@ -52,6 +53,7 @@ HcclResult CommChannelDestroy(HcclComm comm, ChannelHandle *channelList, uint32_
     CHK_PRT_RET(channelNum == 0, HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]",
         __func__, channelNum), HCCL_E_PARA);
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    std::vector<ChannelHandle> destroyedChannels(channelList, channelList + channelNum);
     HcclResult ret = HCCL_SUCCESS;
     if (hcclComm->IsCommunicatorV2()) {
         CollComm* collComm = hcclComm->GetCollComm();
@@ -69,6 +71,14 @@ HcclResult CommChannelDestroy(HcclComm comm, ChannelHandle *channelList, uint32_
         HCCL_ERROR("[%s] Failed to destroy channel, group[%s], channelList[%p], channelNum[%lu], ret[%d]",
            __func__, hcclComm->GetIdentifier().c_str(), channelList, channelNum, ret);
         return ret;
+    }
+    if (hcclComm->IsCommunicatorV2()) {
+        CollComm* collComm = hcclComm->GetCollComm();
+        if (collComm != nullptr) {
+            for (ChannelHandle channel : destroyedChannels) {
+                collComm->RemoveSymmetricChannel(channel);
+            }
+        }
     }
 
     HCCL_RUN_INFO("[%s] destroy channel success, group[%s], channelList[%p], channelNum[%lu], ret[%d]", 

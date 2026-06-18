@@ -110,6 +110,9 @@ public:
     HcclResult GetCommSymWin(void* ptr, size_t size, HcclCommSymWindow *winHandle, size_t *offset);
     HcclResult RegisterPendingSymmetricMemHandles(std::vector<HcclMemHandle> &memHandles);
     HcclResult UpdateSymmetricRemoteMem(uint32_t remoteRank, const CommMem *remoteMems, char **memTags, uint32_t memNum);
+    HcclResult SetSymmetricChannel(uint32_t remoteRank, ChannelHandle channel);
+    HcclResult GetSymmetricChannel(uint32_t remoteRank, ChannelHandle &channel) const;
+    void RemoveSymmetricChannel(ChannelHandle channel);
 
 private:
     HcclResult ValidateConfig(const HcclCommConfig *config);

@@ -1123,6 +1123,58 @@ HcclResult SymmetricMemory::UpdateRemoteMem(uint32_t remoteRank, const CommMem *
     return CheckAllRemoteMemMatched(remoteRank, matchedResources);
 }
 
+HcclResult SymmetricMemory::SetChannel(uint32_t remoteRank, ChannelHandle channel)
+{
+    CHK_PRT_RET(mode_ != SymmetricMemoryMode::URMA,
+        HCCL_ERROR("[SymmetricMemory][SetChannel] invalid mode[%d].", mode_), HCCL_E_PARA);
+    CHK_PRT_RET(remoteRank >= rankSize_,
+        HCCL_ERROR("[SymmetricMemory][SetChannel] invalid remoteRank[%u], rankSize[%u].", remoteRank, rankSize_),
+        HCCL_E_PARA);
+    CHK_PRT_RET(channel == 0,
+        HCCL_ERROR("[SymmetricMemory][SetChannel] invalid channel[0], remoteRank[%u].", remoteRank), HCCL_E_PARA);
+
+    std::lock_guard<std::mutex> lock(channelMapMutex_);
+    auto channelIt = channelMap_.find(remoteRank);
+    if (channelIt != channelMap_.end() && channelIt->second != channel) {
+        HCCL_INFO("[SymmetricMemory][SetChannel] replace channel for remoteRank[%u], oldChannel[0x%llx], "
+            "newChannel[0x%llx].", remoteRank, static_cast<unsigned long long>(channelIt->second),
+            static_cast<unsigned long long>(channel));
+    }
+    channelMap_[remoteRank] = channel;
+    return HCCL_SUCCESS;
+}
+
+HcclResult SymmetricMemory::GetChannel(uint32_t remoteRank, ChannelHandle &channel) const
+{
+    CHK_PRT_RET(remoteRank >= rankSize_,
+        HCCL_ERROR("[SymmetricMemory][GetChannel] invalid remoteRank[%u], rankSize[%u].", remoteRank, rankSize_),
+        HCCL_E_PARA);
+
+    std::lock_guard<std::mutex> lock(channelMapMutex_);
+    auto channelIt = channelMap_.find(remoteRank);
+    CHK_PRT_RET(channelIt == channelMap_.end(),
+        HCCL_INFO("[SymmetricMemory][GetChannel] channel not found, remoteRank[%u].", remoteRank),
+        HCCL_E_NOT_FOUND);
+    channel = channelIt->second;
+    return HCCL_SUCCESS;
+}
+
+void SymmetricMemory::RemoveChannel(ChannelHandle channel)
+{
+    if (channel == 0) {
+        return;
+    }
+
+    std::lock_guard<std::mutex> lock(channelMapMutex_);
+    for (auto channelIt = channelMap_.begin(); channelIt != channelMap_.end();) {
+        if (channelIt->second == channel) {
+            channelIt = channelMap_.erase(channelIt);
+        } else {
+            ++channelIt;
+        }
+    }
+}
+
 // --- Private Methods ---
 HcclResult SymmetricMemory::RegisterInternal(aclrtDrvMemHandle &paHandle, size_t offset, size_t mapSize)
 {

@@ -353,6 +353,26 @@ HcclResult CollComm::UpdateSymmetricRemoteMem(uint32_t remoteRank, const CommMem
     return symmetricMemory_->UpdateRemoteMem(remoteRank, remoteMems, memTags, memNum);
 }
 
+HcclResult CollComm::SetSymmetricChannel(uint32_t remoteRank, ChannelHandle channel)
+{
+    CHK_SMART_PTR_NULL(symmetricMemory_);
+    return symmetricMemory_->SetChannel(remoteRank, channel);
+}
+
+HcclResult CollComm::GetSymmetricChannel(uint32_t remoteRank, ChannelHandle &channel) const
+{
+    CHK_SMART_PTR_NULL(symmetricMemory_);
+    return symmetricMemory_->GetChannel(remoteRank, channel);
+}
+
+void CollComm::RemoveSymmetricChannel(ChannelHandle channel)
+{
+    if (symmetricMemory_ == nullptr) {
+        return;
+    }
+    symmetricMemory_->RemoveChannel(channel);
+}
+
 HcclResult CollComm::InitKfcAndRegisterCollComm()
 {
     myRank_->SetKfcControlTransfer(kfcControlTransferH2D_, kfcStatusTransferD2H_);
