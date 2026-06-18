@@ -211,7 +211,7 @@ static HcclResult AicpuKernelLaunchDirect(HcclComm comm, const HcclKernelFuncInf
     CHK_RET(HcclThreadAcquireWithStream(comm, COMM_ENGINE_CPU_TS, userStream, 3, &cpuTsThread));
     CHK_RET(HcclThreadExportToCommEngine(comm, 1, &cpuTsThread, COMM_ENGINE_AICPU_TS, &exportedAicpuTsThread));
     CHK_RET(HcclThreadExportToCommEngine(comm, 1, &aicpuThreadHandle, COMM_ENGINE_CPU_TS, &exportedCpuTsThread));
-    CHK_RET(HcclGetNotifyNumInThread(comm, aicpuThreadHandle, COMM_ENGINE_AICPU_TS, &notifyNumOnMainThread));
+    CHK_RET(HcclGetNotifyNumInThread(comm, exportedCpuTsThread, COMM_ENGINE_AICPU_TS, &notifyNumOnMainThread));
 
     CHK_RET(static_cast<HcclResult>(
         HcommThreadNotifyRecordOnThread(cpuTsThread, exportedCpuTsThread, notifyNumOnMainThread - 1))); // h2d record
