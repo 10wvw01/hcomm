@@ -329,11 +329,93 @@ HcclResult RegisterToClusterMonitor(HcclComm comm)
     return HCCL_SUCCESS;
 }
 
+static HcclResult HcclChannelAcquireV2(HcclComm comm, CommEngine engine,
+    const HcclChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *channels)
+{
+    u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
+    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    hccl::CollComm *collComm = hcclComm->GetCollComm();
+    CHK_PTR_NULL(collComm);
+    const std::string &commTag = hcclComm->GetIdentifier();
+    hccl::MyRank *myRank = collComm->GetMyRank();
+    CHK_PTR_NULL(myRank);
+
+    const uint32_t opExpansionMode = myRank->GetOpExpansionMode();
+    if (!CheckCommEngine(engine, opExpansionMode)) {
+        HCCL_ERROR("[%s] failed, coll comm[%p] group[%s] opExpansionMode[%d] is not supported by CCU engine[%d].",
+            __func__, hcclComm, hcclComm->GetIdentifier().c_str(), opExpansionMode, engine);
+        return HcclResult::HCCL_E_PARA;
+    }
+
+    if (engine != CommEngine::COMM_ENGINE_CPU) {
+        HcclResult ret = RegisterToClusterMonitor(comm);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("RegisterToClusterMonitor failed. group[%s], engine[%d], channelNum[%llu], ret[%d]",
+                hcclComm->GetIdentifier().c_str(), engine, channelNum, ret), ret);
+    }
+
+    if (!GetDebugConfigInited()) {
+        InitDebugConfigByEnv();
+    }
+    HcclResult ret = myRank->CreateChannels(engine, commTag, channelDescs, channelNum, channels);
+    CHK_PRT_RET((ret == HCCL_E_AGAIN || ret == HCCL_E_UNAVAIL),
+        HCCL_WARNING("CreateChannels group[%s], engine[%d] ret[%d]", commTag.c_str(), engine, ret), ret);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("CreateChannels failed. group[%s], engine[%d] ret[%d]", commTag.c_str(), engine, ret), ret);
+    if (engine == COMM_ENGINE_CPU) {
+        HcclCommDfx *hcclCommDfx = collComm->GetHcclCommDfx();
+        CHK_PTR_NULL(hcclCommDfx);
+        auto callback = hcclCommDfx->GetDpuCallback();
+        for (uint32_t idx = 0; idx < channelNum; idx++) {
+            int32_t dfxRet = HcommDpuChannelRegisterDfx(channels[idx], callback);
+            CHK_PRT_RET(dfxRet != HCCL_SUCCESS,
+                HCCL_ERROR("[HcclChannelAcquire] group[%s] Failed to register DFX callback for channel[%u], ret[%d]",
+                    commTag.c_str(), idx, dfxRet), static_cast<HcclResult>(dfxRet));
+        }
+        HCCL_INFO("[HcclChannelAcquire] group[%s] channelNum[%u] Register DFX callback for CPU channels success",
+            commTag.c_str(), channelNum);
+    }
+    if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
+        HCCL_INFO("[HcclChannelAcquire] ReportChannelAicpuKernel start");
+        HcclCommDfx *hcclCommDfx = collComm->GetHcclCommDfx();
+        CHK_PTR_NULL(hcclCommDfx);
+        std::string kernelName = "RunAicpuIndOpChannelInitV2";
+        ret = hcclCommDfx->ReportKernel(beginTime, commTag, kernelName, SalGetTid(), false);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[HcclChannelAcquire] group[%s] Failed to report kernel for kernelName[%s], tid[%d], ret[%d]",
+                commTag.c_str(), kernelName.c_str(), SalGetTid(), ret), ret);
+    }
+    return HCCL_SUCCESS;
+}
+
+static HcclResult HcclChannelAcquireV1(HcclComm comm, CommEngine engine,
+    const HcclChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *channels)
+{
+    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    hccl::CollComm *collComm = hcclComm->GetCollComm();
+    HcclResult ret = HCCL_SUCCESS;
+    if (collComm != nullptr) {
+        hccl::MyRank *myRank = collComm->GetMyRank();
+        if (hcclComm->GetConnectMode() && engine == COMM_ENGINE_CPU && myRank != nullptr) {
+            const std::string &commTag = hcclComm->GetIdentifier();
+            ret = myRank->CreateChannels(engine, commTag, channelDescs, channelNum, channels);
+        } else {
+            auto &channelMgr = hcclComm->GetIndependentOp().GetChannelManager();
+            ret = channelMgr.ChannelCommCreate(hcclComm->GetIdentifier(), engine,
+                channelDescs, channelNum, channels);
+        }
+    } else {
+        auto &channelMgr = hcclComm->GetIndependentOp().GetChannelManager();
+        ret = channelMgr.ChannelCommCreate(hcclComm->GetIdentifier(), engine,
+            channelDescs, channelNum, channels);
+    }
+    return ret;
+}
+
 HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine, 
     const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle* channels)
 {
     HcclUs startut = TIME_NOW();
-    u64 beginTime =  Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     EXCEPTION_HANDLE_BEGIN
 
     // 入参校验
@@ -360,72 +442,9 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
     }
  
     if (hcclComm->IsCommunicatorV2()) {  // A5
-        hccl::CollComm* collComm = hcclComm->GetCollComm();
-        CHK_PTR_NULL(collComm);
-        const std::string &commTag = hcclComm->GetIdentifier();
-        hccl::MyRank* myRank = collComm->GetMyRank();
-        CHK_PTR_NULL(myRank);
- 
-        const uint32_t opExpansionMode = myRank->GetOpExpansionMode();
-        if (!CheckCommEngine(engine, opExpansionMode)) {
-            HCCL_ERROR("[%s] failed, coll comm[%p] group[%s] opExpansionMode[%d] is not supported by CCU engine[%d].", 
-                __func__, hcclComm, hcclComm->GetIdentifier().c_str(), opExpansionMode, engine);
-            return HcclResult::HCCL_E_PARA;
-        }
-
-        if (engine != CommEngine::COMM_ENGINE_CPU) { // host dpu场景暂不支持cluster monitor
-            ret = RegisterToClusterMonitor(comm);
-            CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("RegisterToClusterMonitor failed. group[%s], engine[%d], channelNum[%llu], ret[%d]", hcclComm->GetIdentifier().c_str(), engine, channelNum, ret), ret);
-        }
-
-        if (!GetDebugConfigInited()) {
-            InitDebugConfigByEnv();
-        }
-        ret = myRank->CreateChannels(engine, commTag, channelDescFinals.data(), channelNum, channels);
-        CHK_PRT_RET((ret == HCCL_E_AGAIN || ret == HCCL_E_UNAVAIL),
-            HCCL_WARNING("CreateChannels group[%s], engine[%d] ret[%d]", commTag.c_str(), engine, ret), ret);
-        CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("CreateChannels failed. group[%s], engine[%d] ret[%d]", commTag.c_str(), engine, ret), ret);
-        if (engine == COMM_ENGINE_CPU) {
-            HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
-            CHK_PTR_NULL(hcclCommDfx);
-            auto callback = hcclCommDfx->GetDpuCallback();
-            for (uint32_t idx = 0; idx < channelNum; idx++) {
-                int32_t ret = HcommDpuChannelRegisterDfx(channels[idx], callback);
-                CHK_PRT_RET(ret != HCCL_SUCCESS,
-                    HCCL_ERROR("[HcclChannelAcquire] group[%s] Failed to register DFX callback for channel[%u], ret[%d]", commTag.c_str(), idx, ret),
-                    static_cast<HcclResult>(ret));
-            }
-            HCCL_INFO("[HcclChannelAcquire] group[%s] channelNum[%u] Register DFX callback for CPU channels success", commTag.c_str(), channelNum);
-        }
-        if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
-            HCCL_INFO("[HcclChannelAcquire] ReportChannelAicpuKernel start");
-            HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
-            CHK_PTR_NULL(hcclCommDfx);
-            std::string kernelName = "RunAicpuIndOpChannelInitV2";
-            // 还是kernel的当前无法判断
-            ret = hcclCommDfx->ReportKernel(beginTime, commTag, kernelName, SalGetTid(), false);
-            CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("[HcclChannelAcquire] group[%s] Failed to report kernel for kernelName[%s], tid[%d], ret[%d]", commTag.c_str(), kernelName.c_str(), SalGetTid(), ret), ret);
-        }
+        ret = HcclChannelAcquireV2(comm, engine, channelDescFinals.data(), channelNum, channels);
     } else {
-        hccl::CollComm* collComm = hcclComm->GetCollComm();
-        if (collComm != nullptr) {
-            hccl::MyRank *myRank = collComm->GetMyRank();
-            if (hcclComm->GetConnectMode() && engine == COMM_ENGINE_CPU && myRank != nullptr) {
-                const std::string &commTag = hcclComm->GetIdentifier();
-                ret = myRank->CreateChannels(engine, commTag, channelDescFinals.data(), channelNum, channels);
-            } else {
-                auto& channelMgr = hcclComm->GetIndependentOp().GetChannelManager();
-                ret = channelMgr.ChannelCommCreate(hcclComm->GetIdentifier(), engine,
-                    channelDescFinals.data(), channelNum, channels);
-            }
-        } else {
-            auto& channelMgr = hcclComm->GetIndependentOp().GetChannelManager();
-            ret = channelMgr.ChannelCommCreate(hcclComm->GetIdentifier(), engine,
-                channelDescFinals.data(), channelNum, channels);
-        }
+        ret = HcclChannelAcquireV1(comm, engine, channelDescFinals.data(), channelNum, channels);
     }
  
     CHK_PRT_RET(ret != HCCL_SUCCESS,
