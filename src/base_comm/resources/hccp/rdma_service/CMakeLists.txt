@@ -59,7 +59,8 @@ target_compile_options(rs PRIVATE
     -fno-strict-aliasing
     -fsigned-char
     -std=gnu11
-    $<$<CONFIG:Debug>:-g>
+    $<$<CONFIG:Debug>:-Og -g>
+    $<$<CONFIG:Release>:-O3>
 )
 
 # 链接选项

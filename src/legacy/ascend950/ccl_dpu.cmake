@@ -27,7 +27,7 @@ target_compile_options(ccl_dpu PRIVATE
     -Wno-unused-parameter
     -Wno-missing-field-initializers
     -fno-strict-aliasing
-    $<$<CONFIG:Debug>:-g -O0>
+    $<$<CONFIG:Debug>:-Og -g>
     $<$<CONFIG:Release>:-O3>
 )
 

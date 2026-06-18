@@ -93,7 +93,7 @@ target_compile_options(net_co PRIVATE
     -Wno-unused-parameter
     -Wno-missing-field-initializers
 	-fno-strict-aliasing
-    $<$<CONFIG:Debug>:-g -O0>
+    $<$<CONFIG:Debug>:-Og -g>
     $<$<CONFIG:Release>:-O3>
 )
 
