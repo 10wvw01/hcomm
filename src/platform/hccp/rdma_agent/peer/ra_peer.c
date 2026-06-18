@@ -759,7 +759,7 @@ STATIC void RaPeerLoopbackQpCreatePrepare(struct CqAttr *cqAttr, struct ibv_qp_i
     qpInitAttr->send_cq = *(cqAttr->ibSendCq);
     qpInitAttr->recv_cq = *(cqAttr->ibRecvCq);
     qpInitAttr->qp_type = IBV_QPT_RC;
-    qpInitAttr->cap.max_send_wr = QP_DEFAULT_MIN_CAP_SEND_WR;
+    qpInitAttr->cap.max_send_wr = 32768;
     qpInitAttr->cap.max_recv_wr = QP_DEFAULT_MIN_CAP_RECV_WR;
     qpInitAttr->cap.max_send_sge = QP_DEFAULT_MIN_CAP_SEND_SGE;
     qpInitAttr->cap.max_recv_sge = QP_DEFAULT_MIN_CAP_RECV_SGE;

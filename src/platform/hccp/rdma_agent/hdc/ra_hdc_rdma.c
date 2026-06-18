@@ -125,7 +125,7 @@ int RaHdcQpCreate(struct RaRdmaHandle *rdmaHandle, int flag, int qpMode, void **
     cap.max_inline_data = QP_DEFAULT_MAX_CAP_INLINE_DATA;
     cap.max_send_sge = QP_DEFAULT_MIN_CAP_SEND_SGE;
     cap.max_recv_sge = QP_DEFAULT_MIN_CAP_RECV_SGE;
-    cap.max_send_wr = RA_QP_32K_DEPTH;
+    cap.max_send_wr = 32768;
     cap.max_recv_wr = RA_QP_128_DEPTH;
     ret = RaHdcLiteQpCreate(rdmaHandle, qpHdc, &cap);
     if (ret) {
@@ -179,7 +179,7 @@ int RaHdcQpCreateWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs *e
     cap.max_inline_data = extAttrs->qpAttr.cap.max_inline_data;
     cap.max_send_sge = extAttrs->qpAttr.cap.max_send_sge;
     cap.max_recv_sge = extAttrs->qpAttr.cap.max_recv_sge;
-    cap.max_send_wr = extAttrs->qpAttr.cap.max_send_wr;
+    cap.max_send_wr = 32768;
     cap.max_recv_wr = extAttrs->qpAttr.cap.max_recv_wr;
     ret = RaHdcLiteQpCreate(rdmaHandle, qpHdc, &cap);
     if (ret) {
@@ -338,7 +338,7 @@ int RaHdcTypicalQpCreate(struct RaRdmaHandle *rdmaHandle, int flag, int qpMode, 
     cap.max_inline_data = QP_DEFAULT_MAX_CAP_INLINE_DATA;
     cap.max_send_sge = QP_DEFAULT_MIN_CAP_SEND_SGE;
     cap.max_recv_sge = QP_DEFAULT_MIN_CAP_RECV_SGE;
-    cap.max_send_wr = RA_QP_32K_DEPTH;
+    cap.max_send_wr = 32768;
     cap.max_recv_wr = RA_QP_128_DEPTH;
     ret = RaHdcLiteQpCreate(rdmaHandle, qpHdc, &cap);
     if (ret) {

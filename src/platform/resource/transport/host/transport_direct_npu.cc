@@ -496,7 +496,7 @@ HcclResult TransportDirectNpu::CreateOneQp(
                             (machinePara_.deviceType == DevType::DEV_TYPE_910_93) &&
                             (workFlowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB);
         if (isAicpuLib) {
-            attrs.qpAttr.cap.max_send_wr = machinePara_.sockets.size() * DEFAULT_OFFLINE_MAX_SEND_WR;
+            attrs.qpAttr.cap.max_send_wr = 32768;
         }
         HCCL_DEBUG("qp set max_send_wr %u, socket size %u, isWorkFlowLib %d",
             attrs.qpAttr.cap.max_send_wr, machinePara_.sockets.size(), isWorkFlowLib);

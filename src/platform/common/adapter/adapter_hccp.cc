@@ -2004,12 +2004,12 @@ HcclResult ConstructQpAttrs(s32 qpMode, struct QpExtAttrs &attrs, const QueueDep
 
     if (qpDepth.sqDepth == INVALID_UINT) {
         if (qpMode == OFFLINE_QP_MODE_EXT || isWorkFlowLib) {
-            attrs.qpAttr.cap.max_send_wr = DEFAULT_OFFLINE_MAX_SEND_WR;
+            attrs.qpAttr.cap.max_send_wr = 32768;
         } else {
-            attrs.qpAttr.cap.max_send_wr = DEFAULT_OPBASE_MAX_SEND_WR;
+            attrs.qpAttr.cap.max_send_wr = 32768;
         }
     } else {
-        attrs.qpAttr.cap.max_send_wr = qpDepth.sqDepth;
+        attrs.qpAttr.cap.max_send_wr = 32768;
     }
     if (qpDepth.sendCqDepth == INVALID_UINT) {
         attrs.cqAttr.sendCqDepth = DEFAULT_MAX_SEND_CQ_DEPTH;
@@ -2032,7 +2032,7 @@ HcclResult CreateQp(RdmaHandle rdmaHandle, int& flag, s32& qpMode, QpInfo& qp, b
         QueueDepthAttr qpDepth{};
         CHK_RET(ConstructQpAttrs(qpMode, attrs, qpDepth));
         attrs.udpSport = 0x0;
-        attrs.qpAttr.cap.max_send_wr = HETEROG_OFFLINE_EXT_MAX_SEND_WR;
+        attrs.qpAttr.cap.max_send_wr = 32768;
         attrs.cqAttr.sendCqDepth = DEFAULT_MAX_ONE_SIDED_SEND_CQ_DEPTH;
         CHK_RET(hrtRaQpCreateWithAttrs(rdmaHandle, &attrs, qp.qpHandle));
     } else {
@@ -2074,7 +2074,7 @@ HcclResult CreateNormalQp(RdmaHandle rdmaHandle, QpInfo& qp)
     ibQpAttr.srq = qp.srq;
     ibQpAttr.qp_type = IBV_QPT_RC;
     ibQpAttr.cap.max_inline_data = MAX_INLINE_DATA;
-    ibQpAttr.cap.max_send_wr = qp.attr.maxWr;
+    ibQpAttr.cap.max_send_wr = 32768;
     ibQpAttr.cap.max_send_sge = qp.attr.maxSendSge;
     ibQpAttr.cap.max_recv_wr = (qp.srq == nullptr ? qp.attr.maxWr : 0);
     ibQpAttr.cap.max_recv_sge = (qp.srq == nullptr ? qp.attr.maxRecvSge : 0);
@@ -2268,7 +2268,7 @@ HcclResult CreateAiQp(RdmaHandle rdmaHandle, struct AiQpInfo &aiQpInfo, QpInfo &
     struct QpExtAttrs attrs{};
     QueueDepthAttr qpDepth{};
     CHK_RET(ConstructQpAttrs(info.qpMode, attrs, qpDepth, false));
-    attrs.qpAttr.cap.max_send_wr = DEFAULT_OFFLINE_MAX_SEND_WR;
+    attrs.qpAttr.cap.max_send_wr = 32768;
     attrs.cqAttr.sendCqDepth = DEFAULT_MAX_ONE_SIDED_SEND_CQ_DEPTH;
     attrs.udpSport = 0;
 
@@ -2958,7 +2958,7 @@ HcclResult CreateQpWithDepthConfig(RdmaHandle rdmaHandle, s32 qpMode, const QpCo
     ext_attrs.qpMode = qpMode;
     ext_attrs.cqAttr.sendCqDepth = qpConfig.scq_depth;
     ext_attrs.cqAttr.recvCqDepth = qpConfig.rcq_depth;
-    ext_attrs.qpAttr.cap.max_send_wr = qpConfig.sq_depth;
+    ext_attrs.qpAttr.cap.max_send_wr = 32768;
     ext_attrs.qpAttr.cap.max_recv_wr = qpConfig.rq_depth;
     ext_attrs.version = QP_CREATE_WITH_ATTR_VERSION;
     ext_attrs.qpAttr.cap.max_inline_data = DEFAULT_MAX_INLINE_DATA;

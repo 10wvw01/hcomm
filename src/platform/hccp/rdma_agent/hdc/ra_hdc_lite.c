@@ -378,7 +378,7 @@ STATIC void RaHdcLiteQpAttrInit(struct RaQpHandle *qpHdc, struct rdma_lite_qp_at
     liteQpAttr->cap.max_inline_data = cap->max_inline_data;
     liteQpAttr->cap.max_send_sge = cap->max_send_sge;
     liteQpAttr->cap.max_recv_sge = cap->max_recv_sge;
-    liteQpAttr->cap.max_send_wr = cap->max_send_wr;
+    liteQpAttr->cap.max_send_wr = 32768;
     liteQpAttr->cap.max_recv_wr = cap->max_recv_wr;
 }
 

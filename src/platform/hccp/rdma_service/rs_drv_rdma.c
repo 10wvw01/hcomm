@@ -879,7 +879,7 @@ STATIC int RsDrvExpQpCreateInit(struct ibv_exp_qp_init_attr *qpInitAttr,
     qpInitAttr->attr.send_cq = qpCb->ibSendCq;
     qpInitAttr->attr.recv_cq = qpCb->ibRecvCq;
     qpInitAttr->attr.cap.max_inline_data = QP_DEFAULT_MAX_CAP_INLINE_DATA;
-    qpInitAttr->attr.cap.max_send_wr = qpCb->txDepth;
+    qpInitAttr->attr.cap.max_send_wr = 32768;
     qpInitAttr->attr.cap.max_send_sge = qpCb->sendSgeNum;
     qpInitAttr->attr.cap.max_recv_wr = qpCb->rxDepth;
     qpInitAttr->attr.cap.max_recv_sge = qpCb->recvSgeNum;
@@ -951,7 +951,7 @@ STATIC int RsDrvNormalQpCreateInit(struct ibv_qp_init_attr *qpInitAttr,
     qpInitAttr->send_cq = qpCb->ibSendCq;
     qpInitAttr->recv_cq = qpCb->ibRecvCq;
     qpInitAttr->cap.max_inline_data = QP_DEFAULT_MAX_CAP_INLINE_DATA;
-    qpInitAttr->cap.max_send_wr = qpCb->txDepth;
+    qpInitAttr->cap.max_send_wr = 32768;
     qpInitAttr->cap.max_send_sge = qpCb->sendSgeNum;
     qpInitAttr->cap.max_recv_wr = qpCb->rxDepth;
     qpInitAttr->cap.max_recv_sge = qpCb->recvSgeNum;
