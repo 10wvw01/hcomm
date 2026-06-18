@@ -31,9 +31,8 @@ set(CCL_KERNEL_PLF_COMPILE_OPTIONS
     -Wno-unused-parameter
     -Wno-missing-field-initializers
     -fno-strict-aliasing
-    -D_FORTIFY_SOURCE=2
-    $<$<CONFIG:Debug>:-g -O0>
-    $<$<CONFIG:Release>:-O2>
+    $<$<CONFIG:Debug>:-Og -g>
+    $<$<CONFIG:Release>:-O2 -D_FORTIFY_SOURCE=2>
 )
 target_compile_options(ccl_kernel_plf PRIVATE
     ${CCL_KERNEL_PLF_COMPILE_OPTIONS}

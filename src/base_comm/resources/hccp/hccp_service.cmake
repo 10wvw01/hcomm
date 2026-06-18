@@ -47,7 +47,8 @@ target_compile_options(hccp_service.bin PRIVATE
     -fsigned-char
     -fno-strict-aliasing
     -std=gnu11
-    $<$<CONFIG:Debug>:-g>
+    $<$<CONFIG:Debug>:-Og -g>
+    $<$<CONFIG:Release>:-O3>
 )
 
 target_link_options(hccp_service.bin PRIVATE

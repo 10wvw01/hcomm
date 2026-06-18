@@ -19,7 +19,7 @@ target_compile_options(tsd_eventclient PRIVATE
     -Wno-unused-parameter
     -Wno-missing-field-initializers
 	-fno-strict-aliasing
-    $<$<CONFIG:Debug>:-g -O0>
+    $<$<CONFIG:Debug>:-Og -g>
     $<$<CONFIG:Release>:-O3>
 )
 

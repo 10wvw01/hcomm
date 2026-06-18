@@ -60,7 +60,8 @@ target_compile_options(ra PRIVATE
     -fno-strict-aliasing
     -fsigned-char
     -std=gnu11
-    $<$<CONFIG:Debug>:-g>
+    $<$<CONFIG:Debug>:-Og -g>
+    $<$<CONFIG:Release>:-O3>
 )
 
 target_link_libraries(ra PRIVATE

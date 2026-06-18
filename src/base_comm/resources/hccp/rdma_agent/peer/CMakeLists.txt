@@ -53,7 +53,8 @@ target_compile_options(ra_peer PRIVATE
     -Wno-unused-parameter
     -Wno-missing-field-initializers
     -std=gnu11
-    $<$<CONFIG:Debug>:-g>
+    $<$<CONFIG:Debug>:-Og -g>
+    $<$<CONFIG:Release>:-O3>
 )
 
 target_link_libraries(ra_peer PRIVATE
