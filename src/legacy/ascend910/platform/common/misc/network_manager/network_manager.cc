@@ -32,7 +32,9 @@ NetworkManager::InitTool::InitTool()
 {
     if (initCount.load() == 0) {
         for (u32 i = 0; i < MAX_DEV_NUM; i++) {
-            NetworkManager::nmInstance[i] = new NetworkManager;
+            NetworkManager::nmInstance[i] = new (std::nothrow) NetworkManager;
+            CHK_PRT_CONT(NetworkManager::nmInstance[i] == nullptr,
+                HCCL_ERROR("[NetworkManager][InitTool] nmInstance[%u] new failed", i));
         }
     }
     ++initCount;
@@ -810,7 +812,7 @@ HcclResult NetworkManager::StartNic(const HcclIpAddress &ipAddr, u32 &port, bool
         NetworkMode netMode;
         GetNetworkMode(netMode);
         CHK_RET(GetNotifyType(notifyType_));
-        HcclResult ret = InitRDMA(devicePhyId_, ipAddr, netMode, notifyType_, sock.nicRdmaHandle, false,
+        HcclResult ret = InitRDMA(devicePhyId_, ipAddr, netMode, notifyType_, sock.nicRdmaHandle, isDisableLiteThread_,
             false, ipAddrBackup);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[Start][Nic]errNo[0x%016llx] ra nic init rdma failed, devid[%u], return[%d]",
@@ -855,6 +857,11 @@ HcclResult NetworkManager::StartNic(const HcclIpAddress &ipAddr, u32 &port, bool
     int refCount = IPPortListenRefMapDevice_[ipAddr][port].Ref();
     HCCL_INFO("Nic ip[%s] port[%u] refcount is [%d]", ipAddr.GetReadableAddress(), port, refCount);
     return HCCL_SUCCESS;
+}
+
+void NetworkManager::SetDisableLiteThread(bool disable)
+{
+    isDisableLiteThread_ = disable;
 }
 
 HcclResult NetworkManager::CreateNicSocketHandle(const HcclIpAddress &ipAddr)

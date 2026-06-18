@@ -71,7 +71,7 @@ using FdHandle     = void *;
 using MrHandle = void *;
 
 MAKE_ENUM(HrtNetworkMode, PEER, HDC)
-enum DeviceIdType {
+enum class DeviceIdType {
     DEVICE_ID_TYPE_PHY_ID = 0,
     DEVICE_ID_TYPE_SDID
 };
@@ -261,7 +261,7 @@ struct RaSocketFdHandleParam {
     {
     }
 };
-RaSocketFdHandleParam HrtRaBlockGetOneSocket(u32 role, RaSocketGetParam &param);
+RaSocketFdHandleParam HrtRaBlockGetOneSocket(u32 role, RaSocketGetParam &param, u32 timeout = 0);
 
 void HrtRaSocketBlockSend(const FdHandle fdHandle, const void *data, u32 sendSize);
 bool HrtRaSocketNonBlockSend(const FdHandle fdHandle, void *data, u64 size, u64 *sentSize);
@@ -408,7 +408,7 @@ JfcHandle HrtRaUbCreateJfcUserCtl(RdmaHandle handle, CqCreateInfo& cqInfo);
 void HrtRaUbDestroyJfc(RdmaHandle handle, JfcHandle jfcHandle);
 
 MAKE_ENUM(HrtTransportMode, RM, RC)
-MAKE_ENUM(TpProtocol, CTP, TP, UBOE);
+MAKE_ENUM(TpProtocol, CTP, TP, UBOE, UBG);
 
 // STANDARD: URMA标准CreateJetty
 // HOST_OFFLOAD: HOST侧展开下沉算子，需要指定sqeBbNum

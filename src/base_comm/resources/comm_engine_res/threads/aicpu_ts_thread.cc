@@ -270,7 +270,7 @@ HcclResult AicpuTsThread::LocalProcess(
     uint64_t dstAddr = reinterpret_cast<uint64_t>(dst);
     uint64_t srcAddr = reinterpret_cast<uint64_t>(src);
     uint8_t *dstByte = static_cast<uint8_t *>(dst);
-    uint8_t *srcByte = static_cast<uint8_t *>(const_cast<void *>(src));
+    const uint8_t *srcByte = static_cast<const uint8_t *>(src);
 
     uint64_t remainSize = sizeByte;
     uint64_t doneSize = 0;
@@ -526,6 +526,16 @@ HcclResult AicpuTsThread::SupplementNotify(u32 notifyNum, const std::string &not
         }
         notifyNum_++;
     }
+    return HCCL_SUCCESS;
+}
+
+HcclResult AicpuTsThread::SetCheckExecStatusCallback(std::function<HcclResult(bool)> callback)
+{
+    Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>(GetStreamLitePtr());
+    CHK_PTR_NULL(streamLite);
+    Hccl::RtsqBase *rtsq = streamLite->GetRtsq();
+    CHK_PTR_NULL(rtsq);
+    rtsq->SetCheckExecStatusCallback(callback);
     return HCCL_SUCCESS;
 }
 } // namespace hccl

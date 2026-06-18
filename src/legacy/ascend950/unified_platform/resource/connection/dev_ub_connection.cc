@@ -30,7 +30,7 @@ constexpr u32 UB_MAX_TRANS_SIZE       = 256 * 1024 * 1024; // UB单次最大传�
 
 DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                                  const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
-                                 const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, const u8 qos)
+                                 const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, u8 qos)
     : RmaConnection(nullptr, RmaConnType::UB), rdmaHandle(rdmaHandle), locAddr(locAddr), rmtAddr(rmtAddr),
       opMode(opMode), jfcMode(jfcMode), locIpv4Addr(locIpv4Addr), rmtIpv4Addr(rmtIpv4Addr),
       rmtEid(rmtAddr.GetReverseEid()), locEid(locAddr.GetReverseEid()), qos_(qos), devUsed_(devUsed)
@@ -69,7 +69,7 @@ DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &l
 
 DevUbTpConnection::DevUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                                      const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
-                                     const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, const u8 qos)
+                                     const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, u8 qos)
     : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
     tpProtocol = TpProtocol::TP;
@@ -77,7 +77,7 @@ DevUbTpConnection::DevUbTpConnection(const RdmaHandle rdmaHandle, const IpAddres
 
 DevUbCtpConnection::DevUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                                        const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
-                                       const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, const u8 qos)
+                                       const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, u8 qos)
     : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
     tpProtocol = TpProtocol::CTP;
@@ -85,11 +85,20 @@ DevUbCtpConnection::DevUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddr
 
 DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                                          const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
-                                         const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, const u8 qos)
+                                         const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, u8 qos)
     : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
     tpProtocol = TpProtocol::UBOE;
-    jettyTimeOut = 16; // UBoE场景的默认TA配置为16
+    jettyTimeOut = 16;
+}
+
+DevUbUbgConnection::DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+                                        const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
+                                        const IpAddress &locAddrEid, const IpAddress &rmtAddrEid)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locAddrEid, rmtAddrEid)
+{
+    tpProtocol = TpProtocol::UBG;
+    jettyTimeOut = 16;
 }
 
 std::vector<char> DevUbConnection::GetUniqueId() const
@@ -120,7 +129,7 @@ std::vector<char> DevUbConnection::GetUniqueId() const
     return result;
 }
 
-void DevUbConnection::SetCqInfo(HcclAiRMACQ &cq)
+void DevUbConnection::SetCqInfo(HcclAiRMACQ &cq) const
 {
     cq.jfcId = cqInfo_.id;
     cq.cqVA = cqInfo_.va;
@@ -129,7 +138,7 @@ void DevUbConnection::SetCqInfo(HcclAiRMACQ &cq)
     cq.dbAddr = cqInfo_.swdbAddr;
 }
 
-void DevUbConnection::SetWqInfo(HcclAiRMAWQ &wq)
+void DevUbConnection::SetWqInfo(HcclAiRMAWQ &wq) const
 {
     wq.jettyId = jettyId;
     wq.dbAddr = dbAddr;
@@ -139,7 +148,7 @@ void DevUbConnection::SetWqInfo(HcclAiRMAWQ &wq)
     memcpy_s(wq.rmtEid, sizeof(wq.rmtEid), rmtEid.raw, sizeof(wq.rmtEid));
 }
 
-void DevUbConnection::SetSqContextInfo(SqContext &sq)
+void DevUbConnection::SetSqContextInfo(SqContext &sq) const
 {
     sq.contextInfo.ubJfs.jfsID = jettyId;
     sq.contextInfo.ubJfs.dbVa = dbAddr;
@@ -150,7 +159,7 @@ void DevUbConnection::SetSqContextInfo(SqContext &sq)
         sizeof(sq.contextInfo.ubJfs.remoteEID));
 }
  
-void DevUbConnection::SetCqContextInfo(CqContext &cq)
+void DevUbConnection::SetCqContextInfo(CqContext &cq) const
 {
     cq.contextInfo.ubJfc.jfcID = cqInfo_.id;
     cq.contextInfo.ubJfc.scqVa = cqInfo_.va;
@@ -199,7 +208,7 @@ void DevUbConnection::GetTimeOut() // 直接基于环境变量控制
         return;
     }
 
-    if (tpProtocol == TpProtocol::UBOE) {
+    if (tpProtocol == TpProtocol::UBOE || tpProtocol == TpProtocol::UBG) {
         envValue = static_cast<uint8_t>(EnvConfig::GetInstance().GetRdmaConfig().GetUboeTimeOut());
         envTimeOut = TpManager::TaHwValueToMs(envValue);
         HCCL_INFO("%s [UBoE] Env Value [%u] (%ums).", __func__, envValue, envTimeOut);
@@ -220,7 +229,7 @@ void DevUbConnection::GetTimeOut() // 直接基于环境变量控制
             envTimeOut, tpTimeOut, envValue, envTimeOut);
     }
 
-    HCCL_INFO("%s final TA Timeout [%u] (%ums).", __func__, jettyTimeOut);
+    HCCL_INFO("%s final TA Timeout [%u] (%ums).", __func__, jettyTimeOut, envTimeOut);
 }
 
 void DevUbConnection::AdvanceUbConnAfterTpInfoReady()
@@ -376,16 +385,15 @@ void DevUbConnection::ImportRmtDto()
         ThrowAbnormalStatus(std::string(__func__));
     }
 
-    // 获取tp attr，检查是否已经填过相同的tp attr
-    if ((tpProtocol == TpProtocol::UBOE) && GetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
-        HCCL_ERROR("[DevUbConnection::%s] GetTpAttrAsync failed, %s", __func__, Describe().c_str());
-        ThrowAbnormalStatus(std::string(__func__));
-    }
-
-    // 设置tp attr(sip dip等)
-    if ((tpProtocol == TpProtocol::UBOE) && SetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
-        HCCL_ERROR("[DevUbConnection::%s] SetTpAttrAsync failed, %s", __func__, Describe().c_str());
-        ThrowAbnormalStatus(std::string(__func__));
+    if (tpProtocol == TpProtocol::UBOE || tpProtocol == TpProtocol::UBG) {
+        if (GetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
+            HCCL_ERROR("[DevUbConnection::%s] GetTpAttrAsync failed, %s", __func__, Describe().c_str());
+            ThrowAbnormalStatus(std::string(__func__));
+        }
+        if (SetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
+            HCCL_ERROR("[DevUbConnection::%s] SetTpAttrAsync failed, %s", __func__, Describe().c_str());
+            ThrowAbnormalStatus(std::string(__func__));
+        }
     }
 
     ImportJetty();
@@ -528,7 +536,7 @@ void DevUbConnection::ImportJetty()
     in.jettyImportCfg = jettyImportCfg;
     in.jettyImportCfg.protocol = tpProtocol;
 
-    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE) {
+    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE && tpProtocol != TpProtocol::UBG) {
         HCCL_ERROR("[DevUbConnection][%s] failed, tp protocol[%s] is not expected, %s.",
             __func__, tpProtocol.Describe().c_str(), Describe().c_str());
         ThrowAbnormalStatus(std::string(__func__));
@@ -1090,19 +1098,21 @@ bool IfNeedUpdatingUbCi(const std::vector<DevUbConnection *> &ubConns)
         u32 sqDepth = ubConn->GetSqDepth();
         // 考虑pi翻转场景
         u32 extra = pi >= ci ? 0 : sqDepth;
+        constexpr u32 thresholdDivisor = 2;
 
         if (static_cast<double>(pi + extra - ci)
-            >= static_cast<double>(sqDepth) / 2) { // 当pi和ci差距大于sqDepth/2时，更新ci
+            >= static_cast<double>(sqDepth) / thresholdDivisor) { // 当pi和ci差距大于sqDepth/2时，更新ci
             return true;
         }
     }
     return false;
 }
 
-HcclResult DevUbConnection::Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
+HcclResult DevUbConnection::Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U]) const
 {
-    if (ipv4Str == NULL || ipArr == NULL) {
-        HCCL_ERROR("[DevUbConnection::%s] ipv4Str or ipArr is null", __func__);
+    if (ipv4Str == nullptr || ipArr == nullptr) {
+        string nullParam = ipv4Str == nullptr ? "ipv4Str" : "ipArr";
+        HCCL_ERROR("[DevUbConnection::%s] %s is nullptr", __func__, nullParam.c_str());
         return HCCL_E_PARA;
     }
 
@@ -1114,20 +1124,24 @@ HcclResult DevUbConnection::Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U
         return HCCL_E_PARA;
     }
 
+    constexpr uint32_t ipAddrLen = 16;
     // 将ipArr清零
-    memset_s(&ipArr[0], 16, 0, 16);
+    (void)memset_s(&ipArr[0], ipAddrLen, 0, ipAddrLen);
 
+    constexpr uint32_t bitsPerByte = 8;
+    constexpr uint32_t bits2Bytes = 16;
+    constexpr uint32_t bits3Bytes = 24;
     uint32_t ipNet = addr.s_addr;   // 网络字节序的 IP 整数
     // 拆分网络序整数为4个字节，写入 ipArr 前4位（大端序）
     // ipArr[15] = 最高位字节（如 192.168.100.2 的 2）
-    ipArr[12] = ipNet & 0xFF;           // 192
-    ipArr[13] = (ipNet >> 8) & 0xFF;    // 168
-    ipArr[14] = (ipNet >> 16) & 0xFF;   // 100
-    ipArr[15] = (ipNet >> 24) & 0xFF;   // 2
+    ipArr[12] = ipNet & 0xFF;                     // 192
+    ipArr[13] = (ipNet >> bitsPerByte) & 0xFF;    // 168
+    ipArr[14] = (ipNet >> bits2Bytes) & 0xFF;     // 100
+    ipArr[15] = (ipNet >> bits3Bytes) & 0xFF;     // 2
     return HCCL_SUCCESS;
 }
 
-bool DevUbConnection::IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[16U])
+bool DevUbConnection::IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[16U]) const
 {
     for (unsigned int i = 0; i < 16U; i++) {
         if (ipArrLeft[i] != ipArrRight[i]) {
@@ -1139,14 +1153,8 @@ bool DevUbConnection::IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[
 
 HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct TpAttr& tpAttrCurrent)
 {
-    TpHandle tpHandle = tpInfo.tpHandle;
-    /*  bitmap 至少配置为1FC，转2进制: 0011 1111 1000(前两位retry_times_init+at不用配置、后三位at_times+sl+ttl不用配置)，转10进制:508 
-        0-retry_times_init: 3 bit   1-at: 5 bit             2-sip: 128 bit
-        3-dip: 128 bit              4-sma: 48 bit           5-dma: 48 bit
-        6-vlan_id: 12 bit           7-vlan_en: 1 bit        8-dscp: 6 bit
-        9-at_times: 5 bit           10-sl: 4 bit             11-ttl: 8 bit
-    */
-    uint32_t attrBitmap = 508;
+TpHandle tpHandle = tpInfo.tpHandle;
+    uint32_t attrBitmap = (tpProtocol == TpProtocol::UBG) ? TP_ATTR_BITMAP_UBG : TP_ATTR_BITMAP_UBOE;
     struct TpAttr tpAttr = {0};
 
     // 填充本端IP
