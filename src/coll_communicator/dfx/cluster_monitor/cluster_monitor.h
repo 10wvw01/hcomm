@@ -191,6 +191,8 @@ private:
     HcclResult ProcessNetLayers(HcclComm comm, std::vector<uint32_t> &netLayersVector,
         std::set<uint32_t> &rankIdsSet, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs);
     
+    HcclResult ProcessConnectRanks(const std::string &commId,
+        std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank);
     HcclResult CreateTransportHandle(ClusterMonitorSocketCtx &info);
     HcclResult OnConnectionEstablished(const std::string &commId, const ClusterUIDType &rem, ClusterMonitorSocketCtx &needConnectRank);
     HcclResult SendFrameFromBuffer(ClusterUIDType &dst, ClusterMonitorFrame &cmFrame);

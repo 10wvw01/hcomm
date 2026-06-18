@@ -483,8 +483,6 @@ HcclResult ClusterMonitor::SendFrame(
     return HCCL_SUCCESS;
 }
 
-// ... rest of code ...
-
 HcclResult ClusterMonitor::RecvFrame(ClusterUIDType rem)
 {
     ClusterMonitorFrame cmFrame;
@@ -627,6 +625,39 @@ void ClusterMonitor::MonitorThread()
     hrtResetDevice(deviceLogicId_);
 }
 
+HcclResult ClusterMonitor::ProcessConnectRanks(const std::string &commId,
+    std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank)
+{
+    // 将双ring环的pair放入clusterLinkContext_管理多个通信域
+    std::unique_lock<std::mutex> linkCtxlock(clusertMonitorLinkMtx_);
+    for (auto &item : needConnectRank) {
+        if (item.second.newConn == true) {
+            // 一旦放入clusterLinkContext_中，就会被后台的异步建链线程推动建链
+            clusterLinkContext_[commId].push(std::move(item));
+        }
+    }
+    linkCtxlock.unlock();
+
+    std::unique_lock<std::mutex> lock(threadLock_);
+    for (auto &item : needConnectRank) {
+        if (item.second.newConn == true) {
+            // 由于newConn==true的item已经入队，后台推动异步建链，所以状态迁移为建链中
+            monitorLinkStatusMap_[item.first] = MonitorLinkStatus::MONITOR_LINK_BUILDING;
+        } else if (commIdMap_[commId].find(item.first) == commIdMap_[commId].end() ||
+            (commIdMap_[commId].count(item.first) && !commIdMap_[commId][item.first])) {
+            // 若newConn=false，说明不是新增的连接
+            // 1. 通信域找不到，2.通信域内能找到但还没有连接，计数++
+            uid2SocketRefMap_.ref(item.first);
+            HCCL_RUN_INFO("commId:[%s], establish rank[%s] to rank[%s] heartbeat connection success.", commId.c_str(),
+                GetUID(myRankUID_).c_str(), GetUID(item.first).c_str());
+            commIdMap_[commId][item.first] = true; // 认为通信域中对应的连接已经建立
+        }
+    }
+    lock.unlock();
+
+    return HCCL_SUCCESS;
+}
+
 HcclResult ClusterMonitor::RunMonitorThread()
 {
     HCCL_INFO("[%s] Start ClusterMonitorThread.", __func__);
@@ -691,33 +722,8 @@ HcclResult ClusterMonitor::RegisterToClusterMonitor(HcclComm comm)
     std::map<ClusterUIDType, ClusterMonitorSocketCtx> needConnectRank;
     CHK_RET(GetConnectRank(comm, needConnectRank, uidCtxs, netLayersVector));
 
-    // 将双ring环的pair放入clusterLinkContext_管理多个通信域
-    std::unique_lock<std::mutex> linkCtxlock(clusertMonitorLinkMtx_);
-    for (auto &item : needConnectRank) {
-        if (item.second.newConn == true) {
-            // 一旦放入clusterLinkContext_中，就会被后台的异步建链线程推动建链
-            clusterLinkContext_[commId].push(std::move(item));
-        }
-    }
-    linkCtxlock.unlock();
-
-    lock.lock();
-    for (auto &item : needConnectRank) {
-        if (item.second.newConn == true) {
-            // 由于newConn==true的item已经入队，后台推动异步建链，所以状态迁移为建链中
-            monitorLinkStatusMap_[item.first] = MonitorLinkStatus::MONITOR_LINK_BUILDING;
-        } else if (commIdMap_[commId].find(item.first) == commIdMap_[commId].end() ||
-            (commIdMap_[commId].count(item.first) && !commIdMap_[commId][item.first])) {
-            // 若newConn=false，说明不是新增的连接
-            // 1. 通信域找不到，2.通信域内能找到但还没有连接，计数++
-            uid2SocketRefMap_.ref(item.first);
-            HCCL_RUN_INFO("commId:[%s], establish rank[%s] to rank[%s] heartbeat connection success.", commId.c_str(),
-                GetUID(myRankUID_).c_str(), GetUID(item.first).c_str());
-            commIdMap_[commId][item.first] = true; // 认为通信域中对应的连接已经建立
-        }
-    }
-    lock.unlock();
-
+    // 处理双ring环的连接（入队、更新状态、更新引用计数等）
+    CHK_RET(ProcessConnectRanks(commId, needConnectRank));
     HCCL_INFO("[%s] commId[%s] RegisterRanks Completed", __func__, commId.c_str());
     return HCCL_SUCCESS;
 }
