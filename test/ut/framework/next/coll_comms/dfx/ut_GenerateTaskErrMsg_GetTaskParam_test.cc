@@ -90,6 +90,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_NotifyWait_Expect_NotifyFields
 
     EXPECT_EQ(errMsgInfo.notifyId, 100u);
     EXPECT_EQ(errMsgInfo.notifyValue, 200u);
+    EXPECT_EQ(errMsgInfo.reduceType, 255u);
 }
 
 TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_NotifyRecord_Expect_NotifyFieldsSet)
@@ -107,6 +108,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_NotifyRecord_Expect_NotifyFiel
 
     EXPECT_EQ(errMsgInfo.notifyId, 300u);
     EXPECT_EQ(errMsgInfo.notifyValue, 400u);
+    EXPECT_EQ(errMsgInfo.reduceType, 255u);
 }
 
 TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_UbReduceInline_Expect_ReduceFieldsSet)
@@ -133,6 +135,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_UbReduceInline_Expect_ReduceFi
 
     EXPECT_EQ(errMsgInfo.notifyId, 500u);
     EXPECT_EQ(errMsgInfo.notifyValue, 600u);
+    EXPECT_EQ(errMsgInfo.reduceType, static_cast<uint32_t>(HcclReduceOp::HCCL_REDUCE_SUM));
     EXPECT_EQ(errMsgInfo.ubCqeStatus, 0x34u);
     EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::HCCS);
     EXPECT_EQ(errMsgInfo.size, 1024u);
@@ -160,6 +163,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_WriteReduceWithNotify_Expect_R
 
     EXPECT_EQ(errMsgInfo.notifyId, 700u);
     EXPECT_EQ(errMsgInfo.notifyValue, 800u);
+    EXPECT_EQ(errMsgInfo.reduceType, static_cast<uint32_t>(HcclReduceOp::HCCL_REDUCE_MAX));
     EXPECT_EQ(errMsgInfo.ubCqeStatus, 0x78u);
     EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::PCIE);
     EXPECT_EQ(errMsgInfo.size, 2048u);
@@ -183,6 +187,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_ReduceInline_Expect_ReduceFiel
 
     EXPECT_EQ(errMsgInfo.notifyId, 900u);
     EXPECT_EQ(errMsgInfo.notifyValue, 1000u);
+    EXPECT_EQ(errMsgInfo.reduceType, static_cast<uint32_t>(HcclReduceOp::HCCL_REDUCE_PROD));
 }
 
 TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_UbInlineWrite_Expect_DmaFieldsSet)
@@ -209,6 +214,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_UbInlineWrite_Expect_DmaFields
 
     EXPECT_EQ(errMsgInfo.notifyId, 1100u);
     EXPECT_EQ(errMsgInfo.notifyValue, 1200u);
+    EXPECT_EQ(errMsgInfo.reduceType, 255u);
     EXPECT_EQ(errMsgInfo.ubCqeStatus, 0xBCu);
     EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::ROCE);
     EXPECT_EQ(errMsgInfo.size, 4096u);
@@ -234,6 +240,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_WriteWithNotify_Expect_DmaFiel
 
     EXPECT_EQ(errMsgInfo.notifyId, 1300u);
     EXPECT_EQ(errMsgInfo.notifyValue, 1400u);
+    EXPECT_EQ(errMsgInfo.reduceType, 255u);
 }
 
 TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_Ub_Expect_DmaFieldsSet)
@@ -254,6 +261,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_Ub_Expect_DmaFieldsSet)
 
     EXPECT_EQ(errMsgInfo.notifyId, 1500u);
     EXPECT_EQ(errMsgInfo.notifyValue, 1600u);
+    EXPECT_EQ(errMsgInfo.reduceType, 255u);
 }
 
 TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_Sdma_Expect_BasicDmaFieldsSet)
@@ -282,6 +290,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_Sdma_Expect_BasicDmaFieldsSet)
     EXPECT_EQ(errMsgInfo.notifyValue, 1800u);
     EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::ROCE);
     EXPECT_EQ(errMsgInfo.size, 8192u);
+    EXPECT_EQ(errMsgInfo.reduceType, 255u);
     EXPECT_EQ(errMsgInfo.taskSrcAddr, reinterpret_cast<u64>(srcBuf));
     EXPECT_EQ(errMsgInfo.taskDstAddr, reinterpret_cast<u64>(dstBuf));
 }
