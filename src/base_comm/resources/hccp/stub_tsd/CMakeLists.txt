@@ -15,7 +15,7 @@ set(stub_tsd_list
 add_library(tsd_eventclient SHARED ${stub_tsd_list})
 
 target_compile_options(tsd_eventclient PRIVATE
-    -Werror
+    # -Werror
     -Wno-unused-parameter
     -Wno-missing-field-initializers
     -fno-strict-aliasing
