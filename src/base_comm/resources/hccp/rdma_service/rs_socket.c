@@ -814,7 +814,7 @@ RS_ATTRI_VISI_DEF int RsSocketAcceptCreditAdd(struct SocketListenInfo conn[], ui
     struct RsConnCb *connCb = NULL;
     unsigned int tmpCreditLimit;
     uint32_t i;
-    int ret;
+    int ret = 0;
 
     RS_SOCKET_PARA_CHECK(num, conn);
     for (i = 0; i < num; i++) {
