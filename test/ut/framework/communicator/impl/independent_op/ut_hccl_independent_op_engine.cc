@@ -161,7 +161,7 @@ TEST_F(HcclIndependentOpEngineTest, Ut_HcclThreadAcquire_When_Alloced_Notify_Mor
 {
     ThreadHandle thread1[2] = {0};
     HcclResult ret = HcclThreadAcquire(comm, g_hostEngine, 2, 100000, thread1);
-    EXPECT_EQ(ret, HCCL_E_UNAVAIL);
+    EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
 // -----CommGetNotifyNumInThread接口host侧用例-------
