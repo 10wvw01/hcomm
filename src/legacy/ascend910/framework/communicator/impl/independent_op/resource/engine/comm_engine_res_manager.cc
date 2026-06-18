@@ -93,4 +93,15 @@ HcclResult CommEngineResMgr::HcclThreadResGetInfo(ThreadHandle thread, ThreadRes
     CHK_SMART_PTR_NULL(threadMgr_);
     return threadMgr_->HcclThreadResGetInfo(thread, resType, infoLen, info);
 }
+
+HcclResult CommEngineResMgr::HcclDedicatedThreadAcquire(HcclDedThreadType dedThreadType, uint32_t notifyNumPerThread, ThreadHandle *thread)
+{
+    CHK_SMART_PTR_NULL(threadMgr_);
+    if (dedThreadType == HCCL_DED_THREAD_TYPE_INVALID) {
+        return HCCL_E_PARA;
+    }
+    
+    return threadMgr_->HcclDedicatedThreadAcquire(dedThreadType, notifyNumPerThread, thread);
+}
+
 }
