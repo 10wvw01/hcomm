@@ -15,11 +15,14 @@
 #include "sal.h"
 #include "orion_adapter_hccp.h"
 #include "coll_operator_check.h"
+#include "comm_mems.h"
+#include "user_remote_mem_getter.h"
 
 namespace Hccl {
 constexpr uint32_t FINISH_MSG_SIZE = 128;
 constexpr char_t FINISH_MSG[FINISH_MSG_SIZE] = "Ub Comm Pipe ready!";
 constexpr uint32_t WQE_SIZE = 64;
+constexpr uint32_t QUEUE_INDEX_MEM_UNIT_SIZE = sizeof(void *);
 
 AivUrmaTransport::AivUrmaTransport(BaseMemTransport::CommonLocRes &commonLocRes, BaseMemTransport::Attribution &attr,
     const LinkData &linkData, const Socket &socket, RdmaHandle rdmaHandle)
@@ -84,12 +87,43 @@ std::string AivUrmaTransport::Describe() const
     return msg;
 }
 
+void AivUrmaTransport::EnsureQueueIndexDeviceMem()
+{
+    if (connNum_ == 0) {
+        return;
+    }
+    if (sqPiMem_ && sqCiMem_ && cqPiMem_ && cqCiMem_) {
+        return;
+    }
+
+    const size_t memSize = static_cast<size_t>(connNum_) * QUEUE_INDEX_MEM_UNIT_SIZE;
+    sqPiMem_ = hccl::DeviceMem::alloc(memSize);
+    sqCiMem_ = hccl::DeviceMem::alloc(memSize);
+    cqPiMem_ = hccl::DeviceMem::alloc(memSize);
+    cqCiMem_ = hccl::DeviceMem::alloc(memSize);
+    if (!sqPiMem_ || !sqCiMem_ || !cqPiMem_ || !cqCiMem_) {
+        MACRO_THROW(InternalException,
+            StringFormat("[AivUrmaTransport::%s] DeviceMem::alloc for queue index mem failed, connNum[%u], size[%zu]",
+                __func__, connNum_, memSize));
+    }
+}
+
+void AivUrmaTransport::SetQueueIndexDeviceMem(void *sqPiMem, void *sqCiMem, void *cqPiMem, void *cqCiMem,
+    size_t memSize)
+{
+    sqPiMem_ = hccl::DeviceMem::create(sqPiMem, memSize);
+    sqCiMem_ = hccl::DeviceMem::create(sqCiMem, memSize);
+    cqPiMem_ = hccl::DeviceMem::create(cqPiMem, memSize);
+    cqCiMem_ = hccl::DeviceMem::create(cqCiMem, memSize);
+}
+
 void AivUrmaTransport::GetSqContext()
 {
     if (transportStatus_ != TransportStatus::READY) {
         MACRO_THROW(InternalException,
-            StringFormat("[AivUrmaTransport::%s]transport status is not ready, please check, __func__"));
+            StringFormat("[AivUrmaTransport::%s]transport status is not ready, please check", __func__));
     }
+    EnsureQueueIndexDeviceMem();
 
     sqContextVec_.clear();
     sqContextVec_.resize(connNum_);
@@ -101,6 +135,10 @@ void AivUrmaTransport::GetSqContext()
         sqContext.type = SQ_CONTEXT_TYPE_UB_JFS;
         sqContext.contextInfo.ubJfs.wqeSize = WQE_SIZE;
         conn->SetSqContextInfo(sqContext);
+        sqContext.contextInfo.ubJfs.headAddr =
+            reinterpret_cast<uint64_t>(sqPiMem_.ptr()) + static_cast<uint64_t>(i) * QUEUE_INDEX_MEM_UNIT_SIZE;
+        sqContext.contextInfo.ubJfs.tailAddr =
+            reinterpret_cast<uint64_t>(sqCiMem_.ptr()) + static_cast<uint64_t>(i) * QUEUE_INDEX_MEM_UNIT_SIZE;
         sqContextVec_[i] = sqContext;
     }
 }
@@ -109,8 +147,9 @@ void AivUrmaTransport::GetCqContext()
 {
     if (transportStatus_ != TransportStatus::READY) {
         MACRO_THROW(InternalException,
-            StringFormat("[AivUrmaTransport::%s]transport status is not ready, please check, __func__"));
+            StringFormat("[AivUrmaTransport::%s]transport status is not ready, please check", __func__));
     }
+    EnsureQueueIndexDeviceMem();
 
     cqContextVec_.clear();
     cqContextVec_.resize(connNum_);
@@ -121,15 +160,33 @@ void AivUrmaTransport::GetCqContext()
         CqContext cqContext{};
         cqContext.type = CQ_CONTEXT_TYPE_UB_JFC;
         conn->SetCqContextInfo(cqContext);
+        cqContext.contextInfo.ubJfc.headAddr =
+            reinterpret_cast<uint64_t>(cqPiMem_.ptr()) + static_cast<uint64_t>(i) * QUEUE_INDEX_MEM_UNIT_SIZE;
+        cqContext.contextInfo.ubJfc.tailAddr =
+            reinterpret_cast<uint64_t>(cqCiMem_.ptr()) + static_cast<uint64_t>(i) * QUEUE_INDEX_MEM_UNIT_SIZE;
         cqContextVec_[i] = cqContext;
     }
+}
+
+void AivUrmaTransport::PrepareHostChannelEntity(ChannelEntity *channelEntitiesHost)
+{
+    CHECK_NULLPTR(channelEntitiesHost,
+        StringFormat("[AivUrmaTransport::%s]channelEntitiesHost is nullptr", __func__));
+    GetProtectionInfo();
+
+    channelEntitiesHost->localBufferNum = localBufferInfo_.size();
+    channelEntitiesHost->localBufferAddr = localBufferInfo_.data();
+    channelEntitiesHost->remoteBufferNum = remoteBufferInfo_.size();
+    channelEntitiesHost->remoteBufferAddr = remoteBufferInfo_.data();
+    channelEntitiesHost->sqNum = connNum_;
+    channelEntitiesHost->cqNum = connNum_;
 }
 
 void AivUrmaTransport::GetProtectionInfo()
 {
     if (transportStatus_ != TransportStatus::READY) {
         MACRO_THROW(InternalException,
-            StringFormat("[AivUrmaTransport::%s]transport status is not ready, please check, __func__"));
+            StringFormat("[AivUrmaTransport::%s]transport status is not ready, please check", __func__));
     }
 
     size_t localBufSize = commonLocRes_.bufferVec.size();
@@ -404,91 +461,12 @@ bool AivUrmaTransport::IsSocketReady()
     return false;
 }
 
-HcclResult AivUrmaTransport::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
-{
-    CHK_PRT_RET(!remoteMem, HCCL_ERROR("[GetRemoteMem] remoteMem is nullptr"), HCCL_E_PARA);
-    CHK_PRT_RET(!memNum, HCCL_ERROR("[GetRemoteMem] memNum is nullptr"), HCCL_E_PARA);
-
-    *remoteMem = nullptr;
-    *memNum = 0;
-
-    std::lock_guard<std::mutex> lock(remoteMemsMutex_);
-
-    uint32_t totalCount = rmtBufferVec_.size();
-    if (totalCount == 0) {
-        HCCL_INFO("[GetRemoteMem] No remote memory regions available");
-        return HCCL_SUCCESS;
-    }
-    // 释放之前的内存
-    remoteMemsPtr_.reset();
-    remoteMemsPtr_ = std::make_unique<HcclMem[]>(totalCount);
-    CHK_PTR_NULL(remoteMemsPtr_);
-
-    for (uint32_t i = 0; i < totalCount; i++) {
-        auto &rmtRmaBuffer = rmtBufferVec_[i];
-        remoteMemsPtr_[i].type = rmtRmaBuffer->GetMemType();
-        remoteMemsPtr_[i].addr = reinterpret_cast<void *>(rmtRmaBuffer->GetAddr());
-        remoteMemsPtr_[i].size = rmtRmaBuffer->GetSize();
-        memTags[i] = const_cast<char *>(rmtRmaBuffer->GetMemTag().c_str());
-        HCCL_INFO("[%s] addr[%p] size[%zu] rmtRmaBuffer[%p]", __func__,
-            reinterpret_cast<void *>(rmtRmaBuffer->GetAddr()), rmtRmaBuffer->GetSize(), rmtRmaBuffer.get());
-    }
-
-    *memNum = totalCount;
-    *remoteMem = remoteMemsPtr_.get();
-    return HCCL_SUCCESS;
-}
-
-HcclResult AivUrmaTransport::GetUserRemoteMem(CommMem **remoteMem, char ***memTags, uint32_t *memNum)
+HcclResult AivUrmaTransport::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
     std::lock_guard<std::mutex> lock(remoteMemsMutex_);
-    CHK_PRT_RET(remoteMem == nullptr, HCCL_ERROR("[AivUrmaTransport::%s] remoteMem is nullptr", __func__), HCCL_E_PTR);
-    CHK_PRT_RET(memTags == nullptr, HCCL_ERROR("[AivUrmaTransport::%s] memTags is nullptr", __func__), HCCL_E_PTR);
-    CHK_PRT_RET(memNum == nullptr, HCCL_ERROR("[AivUrmaTransport::%s] memNum is nullptr", __func__), HCCL_E_PTR);
-    *remoteMem = nullptr;
-    *memTags = nullptr;
-    *memNum = 0;
- 
-    if (rmtBufferVec_.size() == 0) {
-        HCCL_ERROR("[AivUrmaTransport::%s] bufferNum is 0.", __func__);
-        return HCCL_E_PARA;
-    }
- 
-    uint32_t userMemCount = static_cast<uint32_t>(rmtBufferVec_.size()) - 1;
- 
-    if (!cacheValid_) {
-        remoteUserMems_.resize(userMemCount);
-        tagCopies_.clear();
-        tagCopies_.reserve(userMemCount);
-        tagPointers_.clear();
-        tagPointers_.reserve(userMemCount);
-        for (uint32_t i = 0; i < userMemCount; ++i) {
-            auto& rmtBuffer = rmtBufferVec_[i + 1];
-            if (rmtBuffer == nullptr) {
-                continue;
-            }
-            switch (rmtBuffer->GetMemType()) {
-                case HCCL_MEM_TYPE_DEVICE:
-                    remoteUserMems_[i].type = COMM_MEM_TYPE_DEVICE;
-                    break;
-                case HCCL_MEM_TYPE_HOST:
-                    remoteUserMems_[i].type = COMM_MEM_TYPE_HOST;
-                    break;
-                default:
-                    remoteUserMems_[i].type = COMM_MEM_TYPE_INVALID;
-            }
-            remoteUserMems_[i].addr = reinterpret_cast<void *>(rmtBuffer->GetAddr());
-            remoteUserMems_[i].size = rmtBuffer->GetSize();
-            std::string tagCopy = rmtBuffer->GetMemTag();
-            tagCopies_.push_back(std::move(tagCopy));
-            tagPointers_.push_back(const_cast<char*>(tagCopies_.back().c_str()));
-        }
-        cacheValid_ = true;
-    }
- 
-    *remoteMem = remoteUserMems_.data();
-    *memTags = tagPointers_.data();
-    *memNum = userMemCount;
+    Hccl::RemoteMemCtx<std::unique_ptr<RemoteUbRmaBuffer>> remoteMemCtx{cacheValid_, rmtBufferVec_,
+        remoteUserMems_, memInfoCopies_, memInfoPointers_, remoteMem, memInfos, memNum};
+    CHK_RET(GetRemoteUserMems(remoteMemCtx));
     return HCCL_SUCCESS;
 }
  
@@ -557,14 +535,9 @@ TransportStatus AivUrmaTransport::GetStatus()
 
 void AivUrmaTransport::GetHostChannelEntity(ChannelEntity *channelEntitiesHost)
 {
+    PrepareHostChannelEntity(channelEntitiesHost);
     GetSqContext();
     GetCqContext();
-    GetProtectionInfo();
-
-    channelEntitiesHost->localBufferNum = localBufferInfo_.size();
-    channelEntitiesHost->localBufferAddr = localBufferInfo_.data();
-    channelEntitiesHost->remoteBufferNum = remoteBufferInfo_.size();
-    channelEntitiesHost->remoteBufferAddr = remoteBufferInfo_.data();
     channelEntitiesHost->sqNum = sqContextVec_.size();
     channelEntitiesHost->sqContextAddr = sqContextVec_.data();
     channelEntitiesHost->cqNum = cqContextVec_.size();

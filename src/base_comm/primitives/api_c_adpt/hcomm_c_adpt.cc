@@ -40,6 +40,7 @@
 #include "channel_process.h"
 #include "launch_device.h"
 #include "endpoint_monitor.h"
+#include "adapter_rts_common.h"
 
 
 namespace hcomm {
@@ -50,6 +51,34 @@ static std::mutex g_BinHandleMtx;
 
 using namespace hcomm;
 static HcommEndpointMap g_EndpointMap;
+
+namespace {
+HcclResult RefreshCurrentDeviceContext()
+{
+    s32 deviceLogicId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    u32 devicePhyId = 0;
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devicePhyId, true));
+    HCCL_INFO("[RefreshCurrentDeviceContext] deviceLogicId[%d], devicePhyId[%u].", deviceLogicId, devicePhyId);
+    return HCCL_SUCCESS;
+}
+
+HcclResult RefreshEndpointContext(const EndpointDesc &endpointDesc)
+{
+    if (endpointDesc.loc.locType != ENDPOINT_LOC_TYPE_DEVICE) {
+        return HCCL_SUCCESS;
+    }
+    return RefreshCurrentDeviceContext();
+}
+
+HcclResult RefreshCommEngineContext(CommEngine engine)
+{
+    if (engine != COMM_ENGINE_AICPU && engine != COMM_ENGINE_AICPU_TS) {
+        return HCCL_SUCCESS;
+    }
+    return RefreshCurrentDeviceContext();
+}
+}
 
 HcommResult CheckUbAttr(HcommChannelDesc &channelDesc)
 {
@@ -186,6 +215,12 @@ HcommResult NormalizeHcommChannelDescs(HcommChannelDesc *channelDescs, uint32_t 
 
 HcommResult HcommResMgrInit(uint32_t devPhyId)
 {
+    // 图模式场景下存在未set device直接get device的情况，需确保流程正常执行
+    if (devPhyId == UINT32_MAX) {
+        int32_t devLogicId = 0;
+        CHK_RET(hrtGetDevice(&devLogicId));
+        CHK_RET(hrtGetDevicePhyIdByIndex(devLogicId, devPhyId));
+    }
     // 临时方案：触发统一平台层单例触发静态对象声明
     // 内部流程触发各种单例声明，保证时序
     EXCEPTION_HANDLE_BEGIN
@@ -234,6 +269,7 @@ HcommResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *en
     EXCEPTION_HANDLE_BEGIN
     CHK_PTR_NULL(endpoint);
     CHK_PTR_NULL(endpointHandle);
+    (void)HcommResMgrInit();
     if (endpoint->loc.locType != ENDPOINT_LOC_TYPE_DEVICE && endpoint->loc.locType != ENDPOINT_LOC_TYPE_HOST) {
         HCCL_ERROR("[%s] Only support END_POINT_LOCATION_DEVICE AND END_POINT_LOCATION_HOST, but "
                    "endpoint->loc.locType is %d",
@@ -241,6 +277,7 @@ HcommResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *en
             endpoint->loc.locType);
         return HCCL_E_PARA;
     }
+    CHK_RET(RefreshEndpointContext(*endpoint));
 
     std::unique_ptr<Endpoint> endpointPtr = nullptr;
 
@@ -277,7 +314,12 @@ HcommResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *en
 
 HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle)
 {
+    (void)HcommResMgrInit();
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    if (endpoint != nullptr) {
+        CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
+    }
     s32 devLogicIdSigned = HcclGetThreadDeviceId();
     CHK_PRT_RET(devLogicIdSigned < 0,
         HCCL_ERROR("[%s] HcclGetThreadDeviceId failed, ret[%d]", __func__, devLogicIdSigned), HCCL_E_INTERNAL);
@@ -313,9 +355,11 @@ HcommResult HcommEndpointStopListen(EndpointHandle endpointHandle, uint32_t port
 HcommResult HcommEndpointGetListenPort(EndpointHandle endpointHandle, uint32_t *port)
 {
     CHK_PTR_NULL(port);
+    (void)HcommResMgrInit();
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
+    CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     return endpoint->ServerSocketGetListenPort(port);
 }
 
@@ -326,10 +370,12 @@ HcommResult HcommMemReg(EndpointHandle endpointHandle, const char *memTag, const
     EXCEPTION_HANDLE_BEGIN
     CHK_PTR_NULL(mem);
     CHK_PTR_NULL(memHandle);
+    (void)HcommResMgrInit();
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
+    CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     CHK_RET(endpoint->RegisterMemory(*mem, memTag, reinterpret_cast<void **>(memHandle)));
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
@@ -338,11 +384,13 @@ HcommResult HcommMemReg(EndpointHandle endpointHandle, const char *memTag, const
 HcommResult HcommMemUnreg(EndpointHandle endpointHandle, HcommMemHandle memHandle)
 {
     CHK_PTR_NULL(memHandle);
+    (void)HcommResMgrInit();
     EXCEPTION_HANDLE_BEGIN
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
+    CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     CHK_RET(endpoint->UnregisterMemory(memHandle));
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
@@ -354,10 +402,12 @@ HcommResult HcommMemExport(EndpointHandle endpointHandle, HcommMemHandle memHand
     CHK_PTR_NULL(memHandle);
     CHK_PTR_NULL(memDesc);
     CHK_PTR_NULL(memDescLen);
+    (void)HcommResMgrInit();
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
+    CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     CHK_RET(endpoint->MemoryExport(memHandle, memDesc, memDescLen));
     return HCCL_SUCCESS;
 }
@@ -366,10 +416,12 @@ HcommResult HcommMemImport(EndpointHandle endpointHandle, const void *memDesc, u
 {
     CHK_PTR_NULL(memDesc);
     CHK_PTR_NULL(outMem);
+    (void)HcommResMgrInit();
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
+    CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     CHK_PTR_NULL(outMem);
     CommMem importedMem{};
     CHK_RET(endpoint->MemoryImport(memDesc, descLen, &importedMem));
@@ -380,10 +432,12 @@ HcommResult HcommMemImport(EndpointHandle endpointHandle, const void *memDesc, u
 HcommResult HcommMemUnimport(EndpointHandle endpointHandle, const void *memDesc, uint32_t descLen)
 {
     CHK_PTR_NULL(memDesc);
+    (void)HcommResMgrInit();
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
+    CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     CHK_RET(endpoint->MemoryUnimport(memDesc, descLen));
     return HCCL_SUCCESS;
 }
@@ -450,7 +504,11 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
         __func__, channelNum), HCCL_E_PARA);
     HCCL_INFO("[%s] START. endpointHandle[0x%llx], engine[%d], channelNum[%u].",
         __func__, endpointHandle, engine, channelNum);
-
+    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    if (endpoint != nullptr) {
+        CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
+    }
+    (void)HcommResMgrInit();
     std::vector<HcommChannelDesc> channelDescFinals;
     CHK_RET(static_cast<HcclResult>(NormalizeHcommChannelDescs(channelDescs, channelNum, channelDescFinals)));
 
@@ -481,6 +539,7 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
     CHK_PTR_NULL(statusList);
     CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s]Invalid listNum, listNum[%u]",
         __func__, listNum), HCCL_E_PARA);
+    (void)HcommResMgrInit();
     // 为每个通道设置成功状态
     for (uint32_t i = 0; i < listNum; i++) {
         statusList[i] = 0;
@@ -497,27 +556,23 @@ HcommResult HcommChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *noti
 HcommResult HcommChannelDestroy(const ChannelHandle *channels, uint32_t channelNum)
 {
     CHK_PTR_NULL(channels);
+    (void)HcommResMgrInit();
     return ChannelProcess::ChannelDestroy(channels, channelNum, g_BinHandle);
 }
 
-HcommResult HcommChannelGetRemoteMem(ChannelHandle channelHandle, CommMem **remoteMem, uint32_t *memNum, char **memTags)
+HcommResult HcommChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
     CHK_PTR_NULL(remoteMem);
     CHK_PTR_NULL(memNum);
-    CHK_PTR_NULL(memTags);
-    return ChannelProcess::ChannelGetRemoteMem(channelHandle, remoteMem, memNum, memTags);
-}
-
-HcommResult HcommChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *memNum, CommMem **remoteMems,
-    char ***memTags)
-{
-    return ChannelProcess::ChannelGetUserRemoteMem(channelHandle, remoteMems, memTags, memNum);
+    CHK_PTR_NULL(memInfos);
+    return ChannelProcess::ChannelGetRemoteMems(channelHandle, memNum, remoteMem, memInfos);
 }
 
 HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, const uint32_t *notifyNumPerThread,
     ThreadHandle *threads) {
     CHK_PTR_NULL(threads);
     CHK_PTR_NULL(notifyNumPerThread);
+    (void)HcommResMgrInit();
     const uint32_t notifyNum = notifyNumPerThread[0];
     if (threadNum > 1U) {
         HCCL_RUN_WARNING("[%s] only notifyNumPerThread[0] is used currently, threadNum[%u], notifyNum[0][%u].",
@@ -525,6 +580,7 @@ HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, const uint32
     }
     HCCL_INFO("[%s] ThreadAcquire begin. engine[%d], threadNum[%u], notifyPerThread[%u], threads[%p]",
         __func__, engine, threadNum, notifyNum, threads);
+    CHK_RET(RefreshCommEngineContext(engine));
 
     // 1. 参数校验
     CHK_RET(hccl::ValidateThreadParams(threadNum, notifyNum));
@@ -561,6 +617,7 @@ HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, uint32_t not
 HcommResult HcommThreadFree(const ThreadHandle *threads, uint32_t threadNum)
 {
     CHK_PTR_NULL(threads);
+    (void)HcommResMgrInit();
     return hccl::FreeThreads(threads, threadNum, g_BinHandle);
 }
 
@@ -694,6 +751,7 @@ HcommResult HcommEndpointCheckFeature(HcommEndpointFeatureType featureType, cons
 {
     CHK_PTR_NULL(endpointDesc);
     CHK_PTR_NULL(value);
+    (void)HcommResMgrInit();
 
     return static_cast<HcommResult>(Endpoint::CheckFeature(*endpointDesc, featureType, *value));
 }
