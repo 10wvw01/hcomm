@@ -84,7 +84,7 @@ HcclResult HcclRemoteReadReduce(StreamHandle streamHandle, HcclMemTransport memT
     CHK_RET(GetPubDispatcher(&dispatcherPtr));
 
     Stream *stream = reinterpret_cast<Stream*>(streamHandle);
-    return dispatcherPtr->InlineReduceAsync(rmtBuf->addr, rmtBuf->len / reduceInfo.dataType,
+    return dispatcherPtr->InlineReduceAsync(rmtBuf->addr, rmtBuf->len / SIZE_TABLE[reduceInfo.dataType],
         reduceInfo.dataType, reduceInfo.reduceOp,
         *stream, locBuf->addr, INVALID_VALUE_RANKID, LinkType::LINK_ONCHIP);
 }
@@ -196,4 +196,13 @@ HcclResult HcclRemoteBatchTransfer(
     CHK_PTR_NULL(memTransport);
     CHK_PTR_NULL(transferInfo);
     return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult HcclRemoteDrain(StreamHandle streamHandle, HcclMemTransport memTransport)
+{
+    CHK_PTR_NULL(streamHandle);
+    CHK_PTR_NULL(memTransport);
+    Stream *stream = reinterpret_cast<Stream*>(streamHandle);
+    Transport* transport = reinterpret_cast<Transport*>(memTransport);
+    return transport->Drain(*stream);
 }
