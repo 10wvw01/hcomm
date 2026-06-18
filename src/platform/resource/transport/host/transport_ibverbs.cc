@@ -598,6 +598,7 @@ HcclResult TransportIbverbs::CreateOneQp(
         } else if (UseMultiQp()) {
             MultiQpAdjustQpCapacity(attrs);
         }
+        attrs.qpAttr.cap.max_send_wr = 32768;
         HCCL_DEBUG("qp set max_send_wr %u, socket size %u, isWorkFlowLib %d",
             attrs.qpAttr.cap.max_send_wr, machinePara_.sockets.size(), isWorkFlowLib);
 
