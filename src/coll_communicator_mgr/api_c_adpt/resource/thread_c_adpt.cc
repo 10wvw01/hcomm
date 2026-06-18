@@ -234,6 +234,34 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
     return HCCL_SUCCESS;
 }
 
+HcclResult HcclThreadAcquireWithStreamDfx(hccl::CollComm* collComm, const std::string& commId,
+    CommEngine engine, ThreadHandle thread)
+{
+    auto hcclCommDfxCallback = collComm->GetDfxCallback();
+    int hret = HcommThreadRegisterDfx(thread, hcclCommDfxCallback);
+    if (hret != 0) {
+        HCCL_ERROR("[HcclThreadAcquire] HcclThreadAcquire  HcommThreadRegisterDfx failed");
+        return HCCL_E_PTR;
+    }
+    if (engine == CommEngine::COMM_ENGINE_AICPU) {
+        Thread *threadPtr = reinterpret_cast<Thread *>(thread);
+        CHK_PTR_NULL(threadPtr);
+        Stream *threadStream = threadPtr->GetStream();
+        CHK_PTR_NULL(threadStream);
+        Mc2CommInfo mc2CommInfo;
+        mc2CommInfo.FreeStreamId = 0;
+        mc2CommInfo.streamsId.push_back(static_cast<u32>(threadStream->sqId()));
+        mc2CommInfo.groupname = commId;
+        mc2CommInfo.myRankId = collComm->GetMyRankId();
+        mc2CommInfo.rankSize = collComm->GetRankSize();
+        CHK_RET(collComm->GetParentRankId(mc2CommInfo.parentRankId));
+        HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
+        CHK_PTR_NULL(hcclCommDfx);
+        hcclCommDfx->ReportMc2CommInfo(mc2CommInfo);
+    }
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
     aclrtStream stream, uint32_t notifyNum, ThreadHandle *thread)
 {
@@ -254,28 +282,7 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
         CommEngineResMgr* engineResMgr = collComm->GetCommEngineResMgr();
         CHK_PTR_NULL(engineResMgr);
         ret = engineResMgr->HcclThreadAcquireWithStream(newEngine, stream, notifyNum, thread);
-        auto hcclCommDfxCallback = collComm->GetDfxCallback();
-        int hret = HcommThreadRegisterDfx(*thread, hcclCommDfxCallback);
-        if (hret != 0) {
-            HCCL_ERROR("[HcclThreadAcquire] HcclThreadAcquire  HcommThreadRegisterDfx failed");
-            return HCCL_E_PTR;
-        }
-        if (newEngine == CommEngine::COMM_ENGINE_AICPU) {
-            Thread *threadPtr = reinterpret_cast<Thread *>(*thread);
-            CHK_PTR_NULL(threadPtr);
-            Stream *threadStream = threadPtr->GetStream();
-            CHK_PTR_NULL(threadStream);
-            Mc2CommInfo mc2CommInfo;
-            mc2CommInfo.FreeStreamId = 0;
-            mc2CommInfo.streamsId.push_back(static_cast<u32>(threadStream->sqId()));
-            mc2CommInfo.groupname = commId;
-            mc2CommInfo.myRankId = collComm->GetMyRankId();
-            mc2CommInfo.rankSize = collComm->GetRankSize();
-            CHK_RET(collComm->GetParentRankId(mc2CommInfo.parentRankId));
-            HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
-            CHK_PTR_NULL(hcclCommDfx);
-            hcclCommDfx->ReportMc2CommInfo(mc2CommInfo);
-        }
+        CHK_RET(HcclThreadAcquireWithStreamDfx(collComm, commId, newEngine, *thread));
     }
     else {
         auto& engineResMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr();

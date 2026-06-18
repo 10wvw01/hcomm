@@ -269,6 +269,67 @@ HcclResult ThreadMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum,
     return HCCL_SUCCESS;
 }
 
+HcclResult ThreadMgr::CreateAndInitThreads(CommEngine engine, StreamType streamType,
+    NotifyLoadType notifyLoadType, uint32_t threadNum, const ThreadConfig *config,
+    std::vector<std::shared_ptr<Thread>> &newThreads)
+{
+    for (uint32_t i = 0; i < threadNum; ++i) {
+        std::shared_ptr<Thread> handle;
+        HCCL_INFO("[ThreadMgr][%s] Hcom[%s] AicpuTsThread notifyLoadType[%u], streamType[%u], notifyPerThread[%u]",
+                __func__, commId_.c_str(), static_cast<int32_t>(notifyLoadType), static_cast<int32_t>(streamType),
+                config[i].notifyNumPerThread);
+        CHK_RET(CheckThreadNum(engine, 1, config[i].notifyNumPerThread));
+        CHK_RET(CreateThread(engine, streamType, config[i].notifyNumPerThread, notifyLoadType, handle));
+        HcclResult ret = handle->Init();
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] Failed to init thread index %u", i);
+            return ret;
+        }
+        usedNotifyNum_ += config[i].notifyNumPerThread;
+        newThreads.emplace_back(std::move(handle));
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult ThreadMgr::AssignThreadHandles(CommEngine engine,
+    std::vector<std::shared_ptr<Thread>> &newThreads, ThreadHandle *threads,
+    std::unique_ptr<ThreadHandle[]> &hostHandle)
+{
+    if (engine == COMM_ENGINE_AICPU) {
+        CHK_RET(SupplementThread(engine, newThreads, hostHandle));
+        for (size_t i = 0; i < newThreads.size(); ++i) {
+            threads[i] = hostHandle[i];
+            HCCL_INFO("[ThreadMgr][%s] aicpu threadArray[%u] = [%lu]", __func__, i, threads[i]);
+        }
+    } else {
+        for (size_t i = 0; i < newThreads.size(); ++i) {
+            threads[i] = reinterpret_cast<ThreadHandle>(newThreads[i].get());
+            HCCL_INFO("[ThreadMgr][%s] host threadArray[%u] = [%lu]", __func__, i, threads[i]);
+        }
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult ThreadMgr::StoreThreadsAndBuildHandleMap(CommEngine engine,
+    std::vector<std::shared_ptr<Thread>> &newThreads,
+    std::unique_ptr<ThreadHandle[]> &hostHandle)
+{
+    auto threadsIt = threads_.end();
+    threads_.insert(threads_.end(),
+                    std::make_move_iterator(newThreads.begin()),
+                    std::make_move_iterator(newThreads.end()));
+
+    if (engine == COMM_ENGINE_AICPU) {
+        for (size_t i = 0; i < newThreads.size(); ++i, ++threadsIt) {
+            ThreadHandle cpuTsHandle = reinterpret_cast<ThreadHandle>((*threadsIt).get());
+            (*threadsIt)->AddThreadHandleToMap(engine, hostHandle[i]);
+            hostToDeviceThreadHandle_[cpuTsHandle] = hostHandle[i];
+            threadHandleOthersToCpu_[hostHandle[i]] = cpuTsHandle;
+        }
+    }
+    return HCCL_SUCCESS;
+}
+
 HcclResult ThreadMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, ThreadType type,
     const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
@@ -288,73 +349,21 @@ HcclResult ThreadMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, T
     StreamType streamType;
     CHK_RET(GetNotifyLoadType(engine, type, notifyLoadType));
     CHK_RET(GetStreamType(engine, type, streamType));
+
     std::vector<std::shared_ptr<Thread>> newThreads;
     newThreads.reserve(threadNum);
-    HcclResult ret = HCCL_E_INTERNAL;
+    CHK_RET(CreateAndInitThreads(engine, streamType, notifyLoadType, threadNum, config, newThreads));
 
-    for (uint32_t i = 0; i < threadNum; ++i) {
-        std::shared_ptr<Thread> handle;
-        HCCL_INFO("[ThreadMgr][%s] Hcom[%s] AicpuTsThread notifyLoadType[%u], streamType[%u], notifyPerThread[%u]",
-                __func__, commId_.c_str(), static_cast<int32_t>(notifyLoadType), static_cast<int32_t>(streamType),
-                config[i].notifyNumPerThread);
-        CHK_RET(CheckThreadNum(engine, 1, config[i].notifyNumPerThread));
-        CHK_RET(CreateThread(engine, streamType, config[i].notifyNumPerThread, notifyLoadType, handle));
-        ret = handle->Init();
-        if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] Failed to init thread index %u", i);
-            return ret;
-        }
-        usedNotifyNum_ += config[i].notifyNumPerThread;
-        newThreads.emplace_back(std::move(handle));
-    }
-
-    // thread资源 AICPU侧展开
     std::unique_ptr<ThreadHandle[]> hostHandle;
-    if (engine == COMM_ENGINE_AICPU) {
-        if (!callbacks_.getAicpuCommState()) {
-            HCCL_INFO("ThreadMgr::HcclAllocThreadRes kernelLaunchAicpuCommInit start");
-            HcclResult ret = callbacks_.kernelLaunchAicpuCommInit();
-            CHK_PRT_RET(ret != HCCL_SUCCESS, 
-                HCCL_ERROR("[%s] kernelLaunchAicpuCommInit failed, return [%d].", __func__, ret), ret);
-            callbacks_.setAicpuCommState(true);
-        }
+    CHK_RET(AssignThreadHandles(engine, newThreads, threads, hostHandle));
 
-        EXCEPTION_CATCH(hostHandle = std::make_unique<ThreadHandle[]>(newThreads.size()),
-            return HCCL_E_PTR);
-        HCCL_INFO("ThreadMgr::HcclAllocThreadRes ThreadKernelLaunch start");
-        ret = AicpuLaunchMgr::ThreadKernelLaunchForComm(newThreads, commId_, hostHandle, binHandle_);
-        HCCL_INFO("ThreadMgr::HcclAllocThreadRes ThreadKernelLaunch end");
-        CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] AiCpuKernelLaunch failed, return [%d].", ret), ret);
-        for (size_t i = 0; i < newThreads.size(); ++i) {
-            threads[i] = hostHandle[i];
-            HCCL_INFO("[ThreadMgr][%s] aicpu threadArray[%u] = [%lu]", __func__, i, threads[i]);
-        }
-    } else {
-        for (size_t i = 0; i < newThreads.size(); ++i) {
-            threads[i] = reinterpret_cast<ThreadHandle>(newThreads[i].get());
-            HCCL_INFO("[ThreadMgr][%s] host threadArray[%u] = [%lu]", __func__, i, threads[i]);
-        }
-    }
     for (size_t i = 0; i < newThreads.size(); ++i) {
         uint32_t id = newThreads[i]->GetStream()->id();
         HCCL_DEBUG("[%s] thread id = [%u]", __func__, id);
         threadId.push_back(id);
     }
     threads_.reserve(threads_.size() + newThreads.size());
-    auto threadsIt = threads_.end();
-    threads_.insert(threads_.end(),
-                    std::make_move_iterator(newThreads.begin()),
-                    std::make_move_iterator(newThreads.end()));
-
-    if (engine == COMM_ENGINE_AICPU) {
-        for (size_t i = 0; i < newThreads.size(); ++i, ++threadsIt) {
-            ThreadHandle cpuTsHandle = reinterpret_cast<ThreadHandle>((*threadsIt).get());
-            (*threadsIt)->AddThreadHandleToMap(engine, hostHandle[i]);
-            hostToDeviceThreadHandle_[cpuTsHandle] = hostHandle[i];
-            threadHandleOthersToCpu_[hostHandle[i]] = cpuTsHandle;
-        }
-    }
+    CHK_RET(StoreThreadsAndBuildHandleMap(engine, newThreads, hostHandle));
 
     HCCL_INFO("[ThreadMgr][HcclThreadAcquire] Hcom[%s] HcclThreadAcquire done: engine[%d] threadNum[%u]%s",
         commId_.c_str(), engine, threadNum,
