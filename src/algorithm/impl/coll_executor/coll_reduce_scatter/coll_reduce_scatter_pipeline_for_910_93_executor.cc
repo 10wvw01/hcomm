@@ -62,6 +62,9 @@ HcclResult CollReduceScatterPipelineFor91093Executor::RunLoop(OpParam &param, Al
     auto notifyL0L1toL2B = algResResp_->notifiesAux[baseNotifyIndex + 1];
     auto notifyL2toL0L1A = algResResp_->notifiesMain[baseNotifyIndex];
     auto notifyL2toL0L1B = algResResp_->notifiesMain[baseNotifyIndex + 1];
+    HCCL_INFO("[CollReduceScatterPipelineFor91093Executor][RunLoop] NotifyIds: "
+        "notifyL0L1toL2A[%u], notifyL0L1toL2B[%u], notifyL2toL0L1A[%u], notifyL2toL0L1B[%u]",
+        notifyL0L1toL2A->notifyId_, notifyL0L1toL2B->notifyId_, notifyL2toL0L1A->notifyId_, notifyL2toL0L1B->notifyId_);
     PipelineLoopContext ctx;
     CHK_RET(BuildPipelineLoopContext(param, algRes, unitSize, ctx));
     CHK_RET(GetLevelCommInfo());
