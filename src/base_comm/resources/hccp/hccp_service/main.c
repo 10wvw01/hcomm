@@ -46,8 +46,8 @@ STATIC int HccpAddToCgroup(int logicId)
 
     // Cache result after first query, skip exception checking for subsequent queries
     productType = RsGetProductType(logicId);
-    CHK_PRT_RETURN(productType == PRODUCT_TYPE_INVALID,
-        hccp_err("rs get product type failed, logicId:%d", logicId), -EINVAL);
+    CHK_PRT_RETURN(productType == PRODUCT_TYPE_INVALID, hccp_err("RsGetProductType failed, logicId:%d", logicId),
+        -EINVAL);
 
     // add user memory cgroup
     if (productType == PRODUCT_TYPE_910 || productType == PRODUCT_TYPE_310p) {
