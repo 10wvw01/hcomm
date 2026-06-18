@@ -330,7 +330,7 @@ HcclResult CommConfig::SetConfigBufferName(const CommConfigHandle &config)
 {
     if (config.bufferName[0] != '\0') {
         auto bufferNameLength = strlen(config.bufferName);
-        bufferNameLength = bufferNameLength < BUFFER_NAME_MAX_LENGTH - 1 ? bufferNameLength : BUFFER_NAME_MAX_LENGTH - 1;
+        bufferNameLength = bufferNameLength < BUFFER_NAME_MAX_LENGTH ? bufferNameLength : BUFFER_NAME_MAX_LENGTH;
         bufferName_ = std::string(config.bufferName, bufferNameLength);
     }
     return HCCL_SUCCESS;
