@@ -12,6 +12,7 @@
 #define SOCKET_MGR_H
 
 #include <atomic>
+#include <mutex>
 #include <condition_variable>
 
 #include "hccl/hccl_res.h"
