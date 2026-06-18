@@ -304,7 +304,6 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
     errMsgInfo.srcAddr = static_cast<u64>(taskInfo.dfxOpInfo_->op_.inputMem->GetAddr());
     errMsgInfo.dstAddr = static_cast<u64>(taskInfo.dfxOpInfo_->op_.outputMem->GetAddr());
     errMsgInfo.taskType = taskInfo.taskParam_.taskType;
-    errMsgInfo.reduceType = taskInfo.taskParam_.taskPara.Reduce.reduceOp;
 
     errMsgInfo.rtCqErrorType = exceptionInfo.errorType;
     errMsgInfo.rtCqErrorCode = exceptionInfo.errorCode;
@@ -330,6 +329,7 @@ void HcclCommTaskExceptionLite::GenerateTaskErrMsg(const Hccl::TaskInfo& taskInf
         case Hccl::TaskParamType::TASK_UB_REDUCE_INLINE:
         case Hccl::TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
         case Hccl::TaskParamType::TASK_REDUCE_INLINE:
+            errMsgInfo.reduceType = taskInfo.taskParam_.taskPara.Reduce.reduceOp;
             errMsgInfo.notifyId = taskInfo.taskParam_.taskPara.Reduce.notifyID;
             errMsgInfo.notifyValue = taskInfo.taskParam_.taskPara.Reduce.notifyValue;
             errMsgInfo.locEid = taskInfo.taskParam_.taskPara.Reduce.locEid;
@@ -364,6 +364,7 @@ void HcclCommTaskExceptionLite::GenerateTaskErrMsg(const Hccl::TaskInfo& taskInf
             errMsgInfo.size = taskInfo.taskParam_.taskPara.DMA.size;
             errMsgInfo.taskSrcAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.src);
             errMsgInfo.taskDstAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.dst);
+            break;
         default:
             HCCL_ERROR("[TaskException][AICPU]%s taskType[%d] is not support", __func__, taskInfo.taskParam_.taskType);
             return;
