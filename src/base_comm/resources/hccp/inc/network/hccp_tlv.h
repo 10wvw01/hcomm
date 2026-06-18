@@ -28,6 +28,7 @@ enum TlvCcuMsgType {
     MSG_TYPE_CCU_UNINIT,
     MSG_TYPE_CCU_GET_MEM_INFO,
     MSG_TYPE_CCU_MAX,
+    MSG_TYPE_CCU_DISPATCH_CMD,
 };
 
 struct TlvInitInfo {
