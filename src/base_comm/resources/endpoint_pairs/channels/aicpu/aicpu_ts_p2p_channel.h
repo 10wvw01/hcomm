@@ -14,7 +14,6 @@
 #include "../../sockets/socket_mgr.h"
 
 #include "../../../../../../legacy/ascend950/unified_platform/resource/socket/socket.h"
-#include "buffer_key.h"
 #include "../../../../../../src/legacy/ascend950/unified_platform/resource/buffer/local_ipc_rma_buffer.h"
 #include "rma_connection.h"
 #include "p2p_transport.h"
