@@ -25,7 +25,9 @@ add_library(topoaddrinfo SHARED
 )
 
 target_compile_options(topoaddrinfo PRIVATE
-    # -Werror
+    -Werror
+    -Wno-unused-parameter
+    -Wno-missing-field-initializers
     -fno-strict-aliasing
     $<$<CONFIG:Debug>:-Og -g>
     $<$<CONFIG:Release>:-O3>
