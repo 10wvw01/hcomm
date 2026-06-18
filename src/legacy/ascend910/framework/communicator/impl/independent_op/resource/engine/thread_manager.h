@@ -40,6 +40,8 @@ public:
     u32 GetThreadNum() const { return threadNum_; }
     u32 GetNotifyNumPerThread() const { return notifyNumPerThread_; }
 
+    HcclResult HcclDedicatedThreadAcquire( HcclDedThreadType dedThreadType, uint32_t notifyNumPerThread, ThreadHandle *thread);
+
 private:
     uint64_t GetMaxNotifyTotal();
     HcclResult CheckNotifyNum(CommEngine engine, uint32_t threadNum, uint32_t notifyNumPerThread);
@@ -60,7 +62,10 @@ private:
 
     std::mutex mainThreadMutex_;
     std::map<rtStream_t, std::shared_ptr<Thread>> mainThread_;
-
+    // 新建map
+    std::mutex dedicatedThreadMutex_;
+    std::unordered_map<HcclDedThreadType, ThreadHandle> dedicatedThreadMap_;
+    
     std::mutex engineToThreadMutex_;
     std::map<CommEngine, std::vector<std::shared_ptr<Thread>>> engineToThreadsMap_;
 
