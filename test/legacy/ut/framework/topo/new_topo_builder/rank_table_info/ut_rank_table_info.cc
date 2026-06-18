@@ -270,6 +270,53 @@ TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_OptionalFieldsMissing_Expect
     EXPECT_EQ(rankTableInfo1.rankCount, rankTableInfo.rankCount);
 }
 
+TEST_F(RankTableInfoParserTest, Ut_HcclCommInitCluster_When_RankTableBackupAddrMissing_Expect_ParseSuccess) {
+    DevType devType = DevType::DEV_TYPE_910A;
+    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+
+    std::string rankTableString = R"(
+    {
+    "version": "2.0",
+    "status": "completed",
+    "rank_count": 1,
+    "rank_list": [
+      {
+        "rank_id": 0,
+        "device_id": 0,
+        "local_id": 0,
+        "level_list": [
+          {
+            "net_layer": 0,
+            "net_instance_id": "superPod0-rack3",
+            "net_type": "TOPO_FILE_DESC",
+            "net_attr": "",
+            "rank_addr_list": [
+              {
+                "addr_type": "IPV4",
+                "addr": "192.168.100.100",
+                "ports": [ "0/1" ],
+                "plane_id": "planeA"
+              }
+            ]
+          }
+        ]
+      }
+      ]
+     }
+    )";
+
+    JsonParser rankTableParser;
+    RankTableInfo rankTableInfo;
+    EXPECT_NO_THROW(rankTableParser.ParseString(rankTableString, rankTableInfo));
+
+    ASSERT_EQ(rankTableInfo.ranks.size(), 1U);
+    ASSERT_EQ(rankTableInfo.ranks[0].rankLevelInfos.size(), 1U);
+    ASSERT_EQ(rankTableInfo.ranks[0].rankLevelInfos[0].rankAddrs.size(), 1U);
+    const AddressInfo &addressInfo = rankTableInfo.ranks[0].rankLevelInfos[0].rankAddrs[0];
+    EXPECT_EQ(addressInfo.addr, IpAddress("192.168.100.100", AF_INET));
+    EXPECT_TRUE(addressInfo.backupAddrs.empty());
+}
+
 TEST_F(RankTableInfoParserTest, Ut_GetBinStream_When_Normal_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));

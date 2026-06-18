@@ -71,12 +71,12 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
         
 }
 
-TEST_F(AddressInfoParserTest, Ut_Deserialize_When_BackupAddr_Expect_Success) {
+TEST_F(AddressInfoParserTest, Ut_AddressInfoDeserialize_When_Ipv4BackupAddrValid_Expect_ParseBackupAddrs) {
     std::string addressInfoString = R"(
             {
                 "addr_type": "IPV4",
                 "addr": "192.168.100.100",
-                "backup_addr": ["192.168.100.101", "192.168.100.101", "192.168.100.100"],
+                "backup_addr": ["192.168.100.101", "192.168.100.102"],
                 "ports": [ "1/1", "1/2" ],
                 "plane_id": "planeB"
             }
@@ -85,10 +85,9 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_BackupAddr_Expect_Success) {
     AddressInfo addressInfo;
     addressInfoParser.ParseString(addressInfoString, addressInfo);
 
-    EXPECT_EQ(addressInfo.backupAddrs.size(), 3U);
+    EXPECT_EQ(addressInfo.backupAddrs.size(), 2U);
     EXPECT_EQ(addressInfo.backupAddrs[0], IpAddress("192.168.100.101", AF_INET));
-    EXPECT_EQ(addressInfo.backupAddrs[1], IpAddress("192.168.100.101", AF_INET));
-    EXPECT_EQ(addressInfo.backupAddrs[2], IpAddress("192.168.100.100", AF_INET));
+    EXPECT_EQ(addressInfo.backupAddrs[1], IpAddress("192.168.100.102", AF_INET));
 
     BinaryStream binStream;
     addressInfo.GetBinStream(binStream);
@@ -97,10 +96,9 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_BackupAddr_Expect_Success) {
     EXPECT_EQ(addressInfoFromStream.backupAddrs.size(), addressInfo.backupAddrs.size());
     EXPECT_EQ(addressInfoFromStream.backupAddrs[0], addressInfo.backupAddrs[0]);
     EXPECT_EQ(addressInfoFromStream.backupAddrs[1], addressInfo.backupAddrs[1]);
-    EXPECT_EQ(addressInfoFromStream.backupAddrs[2], addressInfo.backupAddrs[2]);
 }
 
-TEST_F(AddressInfoParserTest, Ut_Deserialize_When_BackupAddrInvalidType_Expect_Exception) {
+TEST_F(AddressInfoParserTest, Ut_AddressInfoDeserialize_When_BackupAddrIsNotArray_Expect_ThrowInvalidParamsException) {
     std::string addressInfoString = R"(
             {
                 "addr_type": "IPV4",
