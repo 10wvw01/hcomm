@@ -16,6 +16,8 @@ set(src_to_test_list
     ut_cluster_monitor.cc
     ut_ccuTaskexception_test.cc
     ut_hcclCommDfx.cc
+    ut_ccuTaskException_InitChannelMap_test.cc
+    ut_GenerateTaskErrMsg_GetTaskParam_test.cc
 )
 
 add_executable(hccl_utest_test_dfx_resource ${src_to_test_list})

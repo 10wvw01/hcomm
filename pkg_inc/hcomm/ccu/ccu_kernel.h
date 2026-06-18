@@ -16,6 +16,7 @@
 #include <array>
 #include <memory>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "ccu_kernel_signature.h"
@@ -99,6 +100,7 @@ public:
     HcclResult GetCcuProfilingInfo(const CcuTaskArg &arg, std::vector<CcuProfilingInfo> &allCcuProfilingInfo);
 
     const std::vector<CcuProfilingInfo> &GetAllCcuProfilingInfo() { return allCcuProfilingInfos_; };
+    const std::unordered_set<ChannelHandle> &GetChannels() { return channels_; }
 
 protected:
     // 子类实现
@@ -182,7 +184,7 @@ private:
     CcuRep::LocalAddr CreateLocalAddr(const CcuRep::Variable &token);
 
 protected:
-    std::vector<ChannelHandle> channels_;
+    std::unordered_set<ChannelHandle> channels_;
     GroupOpConfig       moConfig_{0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF};
 
 private:
