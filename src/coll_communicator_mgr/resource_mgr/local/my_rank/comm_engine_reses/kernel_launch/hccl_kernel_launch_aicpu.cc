@@ -270,8 +270,6 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const 
         task.argSize = argSize;
         task.usrStream = userStream;
         CHK_RET(collComm->groupScheduleMgr->AppendGroupP2pTask(comm, task, opInfo->p2p));
-    return HCCL_SUCCESS;
-    return HCCL_SUCCESS;
         return HCCL_SUCCESS;
     }
 
