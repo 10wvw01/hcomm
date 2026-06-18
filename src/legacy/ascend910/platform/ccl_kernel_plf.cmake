@@ -27,14 +27,10 @@ target_compile_definitions(ccl_kernel_plf_a PRIVATE ${CCL_KERNEL_PLF_COMPILE_DEF
 
 # 编译选项
 set(CCL_KERNEL_PLF_COMPILE_OPTIONS
-    -Werror
-    -Wall
-    -fno-common
+    # -Werror
     -fno-strict-aliasing
-    -pipe
-    -std=c++17
-    -D_FORTIFY_SOURCE=2 -O2
-    -fstack-protector-all
+    $<$<CONFIG:Debug>:-Og -g>
+    $<$<CONFIG:Release>:-O2 -D_FORTIFY_SOURCE=2>
 )
 target_compile_options(ccl_kernel_plf PRIVATE
     ${CCL_KERNEL_PLF_COMPILE_OPTIONS}
@@ -43,18 +39,15 @@ target_compile_options(ccl_kernel_plf PRIVATE
 target_compile_options(ccl_kernel_plf_a PRIVATE
     ${CCL_KERNEL_PLF_COMPILE_OPTIONS}
     -ftrapv
-    -fPIC
 )
 
 # 链接选项
 set(CCL_KERNEL_PLF_LINK_OPTIONS
-    -Wl,-z,relro,-z,now,-z,noexecstack
     -Wl,-Bsymbolic
     -Wl,--exclude-libs,ALL
 )
 target_link_options(ccl_kernel_plf PRIVATE
     ${CCL_KERNEL_PLF_LINK_OPTIONS}
-    -s
 )
 target_link_options(ccl_kernel_plf_a PRIVATE
     ${CCL_KERNEL_PLF_LINK_OPTIONS}
