@@ -79,7 +79,7 @@ void MockDoOnce() // 提供给其他用例使用的ccu资源打桩，使用后�
     inBuff.data.dataInfo.dataLen = 512;
     inBuff.data.dataInfo.dataArraySize = 64;
 
-    MOCKER(HrtRaCustomChannel)
+    MOCKER(HrtRaTlvRequestForCustomChannel)
         .stubs()
         .with(mockcpp::any(), outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)),
             outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)));
@@ -132,7 +132,7 @@ void MockDoOnce() // 提供给其他用例使用的ccu资源打桩，使用后�
     }
 }
 
-void MockCcuDriverInterfaceReturnDieEnableStub(const HRaInfo &raInfo, void *customIn, void *customOut)
+void MockCcuDriverInterfaceReturnDieEnableStub(void* tlvHandle, void *customIn, void *customOut)
 {
     CustomChannelInfoOut* mockOutBuff = (CustomChannelInfoOut*)customOut;
     CcuDieInfo dieInfo;
@@ -177,7 +177,7 @@ void MockCcuOneDieResource(CcuResSpecifications &ccuResSpecs,
 
 TEST_F(CcuResSpecsTest, St_Init_When_CcuDriverOk_Expect_Return_Ok)
 {
-    MOCKER(HrtRaCustomChannel).stubs().will(invoke(MockCcuDriverInterfaceReturnDieEnableStub));
+    MOCKER(HrtRaTlvRequestForCustomChannel).stubs().will(invoke(MockCcuDriverInterfaceReturnDieEnableStub));
 
     MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
     CcuResSpecifications ccuResSpecs;

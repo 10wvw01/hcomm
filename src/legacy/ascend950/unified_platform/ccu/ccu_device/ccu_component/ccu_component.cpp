@@ -27,6 +27,7 @@
 #include "ccu_channel_mgr_v1.h"
 #include "env_config.h"
 #include "hccp_tp.h"
+#include "hccp_tlv_hdc_manager.h"
 
 namespace Hccl {
 
@@ -648,8 +649,9 @@ HcclResult CcuComponent::ConfigLoopChannel(const uint8_t dieId, const IpAddress 
 void CcuComponent::ConfigMsIdToken()
 {
     bool isAX = CcuResSpecifications::GetInstance(devLogicId).GetAXFlag();
-    const uint32_t phyDeviceId = HrtGetDevicePhyIdByIndex(devLogicId);
-    const HRaInfo info(HrtNetworkMode::HDC, phyDeviceId);
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuComponent][%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
+
     struct CustomChannelInfoIn  inBuff{};
     struct CustomChannelInfoOut outBuff{};
 
@@ -680,7 +682,7 @@ void CcuComponent::ConfigMsIdToken()
         inBuff.data.dataInfo.dataArray[0].baseinfo.tokenId    = tokenId;
         inBuff.data.dataInfo.dataArray[0].baseinfo.tokenValue = tokenValue;
 
-        HrtRaCustomChannel(info, reinterpret_cast<void *>(&inBuff), reinterpret_cast<void *>(&outBuff));
+        HrtRaTlvRequestForCustomChannel(tlvHandle, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
 
         HCCL_INFO("[CcuComponent][%s] config MS ID token success, dieId[%u], msid[%u]",
             __func__, dieId, msId);
@@ -940,7 +942,8 @@ HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
         return HcclResult::HCCL_SUCCESS;
     }
     
-    HRaInfo               info(HrtNetworkMode::HDC, devPhyId);
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
+    CHK_PTR_NULL(tlvHandle);
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -957,7 +960,7 @@ HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
         inBuff.data.dataInfo.dataArraySize = std::min(ckeNum - startIdx, MAX_CKE_DATA_ARRAY_SIZE);
         inBuff.data.dataInfo.dataLen       = sizeof(CcuDataByte8) * inBuff.data.dataInfo.dataArraySize;
         inBuff.offsetStartIdx              = startIdx;
-        HrtRaCustomChannel(info, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+        HrtRaTlvRequestForCustomChannel(tlvHandle, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     }
 
     return HcclResult::HCCL_SUCCESS;
@@ -965,7 +968,9 @@ HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
 
 void CcuComponent::SetProcess(CcuOpcodeType opCode) const
 {
-    const HRaInfo info(HrtNetworkMode::HDC, devPhyId);
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuComponent][%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
+
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
 
@@ -978,7 +983,7 @@ void CcuComponent::SetProcess(CcuOpcodeType opCode) const
         }
         HCCL_INFO("[CcuComponent::SetProcess] devLogicId[%d], dieId[%u] start.", devLogicId, dieId);
         inBuff.data.dataInfo.udieIdx = dieId;
-        HrtRaCustomChannel(info, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+        HrtRaTlvRequestForCustomChannel(tlvHandle, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     }
 }
 
