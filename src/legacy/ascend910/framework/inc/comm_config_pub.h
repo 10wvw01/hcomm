@@ -128,7 +128,6 @@ private:
     HcclResult SplitRetryEnable(const std::string &retryConfig, std::vector<std::string> &retryEnables);
     HcclResult SetConfigRetryEnable(const std::vector<std::string> &retryEnables);
     HcclResult SetConfigBufferName(const CommConfigHandle& config);    // 设置通信Buffer名称
-    HcclResult UpdateConfigCommName(std::string suffix);  // 更新通信域名称
 
     u64 bufferSize_;        // CCL buffer大小配置，单位B
     u8 deterministic_;      // 确定性计算配置：0-关闭，1-开启确定性（不支持规约保序），2-开启确定性&规约保序，其他数字暂时保留

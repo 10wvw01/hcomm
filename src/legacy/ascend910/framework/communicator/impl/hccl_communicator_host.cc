@@ -6338,7 +6338,6 @@ namespace hccl
         hcclMc2Info_.usrRankId = realUserRank_;
         hcclMc2Info_.aicpuKfcStreamId = static_cast<uint32_t>(kfcStream.id());
         hcclMc2Info_.reserve = 0;
-        HCCL_ERROR("LWKXXXXX GetReportHcclMC2Info identifierWithUdi[%s], hash id[%llu]", identifierWithUdi, hcclMc2Info_.groupName);
         const uint32_t ONCE_REPORT_STREAM_NUM_MAX = 8;
         for (uint32_t streamIndex = 0, reportId = 0; streamIndex < aicpuStreams.size(); streamIndex++) {
             HCCL_INFO("streamIndex:%u, reportId:%u, streamId:%d, ", streamIndex, reportId, aicpuStreams[streamIndex].id());

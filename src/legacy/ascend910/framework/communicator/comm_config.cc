@@ -308,7 +308,7 @@ HcclResult CommConfig::SetConfigCommName(const CommConfigHandle &config)
 {
     if (config.commName[0] != '\0') {
         auto commNameLength = strlen(config.commName);
-        commNameLength = commNameLength < COMM_NAME_MAX_LENGTH ? commNameLength : COMM_NAME_MAX_LENGTH;
+        commNameLength = commNameLength < COMM_NAME_MAX_LENGTH - 1? commNameLength : COMM_NAME_MAX_LENGTH - 1;
         commName_ = std::string(config.commName, commNameLength);
     }
     return HCCL_SUCCESS;
@@ -321,7 +321,7 @@ HcclResult CommConfig::SetConfigUdi(const CommConfigHandle &config)
         return HCCL_SUCCESS;
     }
     auto udiLength = strlen(config.udi);
-    udiLength = udiLength < COMM_NAME_MAX_LENGTH ? udiLength : COMM_NAME_MAX_LENGTH;
+    udiLength = udiLength < COMM_NAME_MAX_LENGTH - 1 ? udiLength : COMM_NAME_MAX_LENGTH - 1;
     udi_ = std::string(config.udi, udiLength);
     return HCCL_SUCCESS;
 }
@@ -330,7 +330,7 @@ HcclResult CommConfig::SetConfigBufferName(const CommConfigHandle &config)
 {
     if (config.bufferName[0] != '\0') {
         auto bufferNameLength = strlen(config.bufferName);
-        bufferNameLength = bufferNameLength < BUFFER_NAME_MAX_LENGTH ? bufferNameLength : BUFFER_NAME_MAX_LENGTH;
+        bufferNameLength = bufferNameLength < BUFFER_NAME_MAX_LENGTH - 1 ? bufferNameLength : BUFFER_NAME_MAX_LENGTH - 1;
         bufferName_ = std::string(config.bufferName, bufferNameLength);
     }
     return HCCL_SUCCESS;
