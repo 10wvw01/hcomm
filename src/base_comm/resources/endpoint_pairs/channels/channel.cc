@@ -112,6 +112,8 @@ ChannelStatus Channel::TransportStatusToChannelStatus(Hccl::TransportStatus ts)
             return ChannelStatus::SOCKET_TIMEOUT;
         case Hccl::TransportStatus::READY:
             return ChannelStatus::READY;
+        case Hccl::TransportStatus::CONNECT_FAILED:
+            return ChannelStatus::FAILED;
         default:
             HCCL_ERROR("[Channel][%s] Invalid TransportStatus[%d]", __func__, ts);
             return ChannelStatus::FAILED;
