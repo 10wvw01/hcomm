@@ -224,8 +224,12 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
         HCCL_ERROR("[%s]FindTaskInfo fail, curTask[%p], ret[%d], deviceid[%u], streamid[%u], taskid[%u].",
             __func__, curTask.get(), ret, exceptionInfo->deviceid, exceptionInfo->streamid, exceptionInfo->taskid),);
 
-    if (curTask->dfxOpInfo_ == nullptr || curTask->dfxOpInfo_->comm_ == nullptr) {
-        HCCL_ERROR("[%s]fail, dfxOpInfo or comm is nullptr", __func__);
+    if (curTask->dfxOpInfo_ == nullptr) {
+        HCCL_ERROR("[%s]fail, dfxOpInfo is nullptr", __func__);
+        return;
+    }
+    if (curTask->dfxOpInfo_->comm_ == nullptr) {
+        HCCL_ERROR("[%s]fail, comm is nullptr", __func__);
         return;
     }
 

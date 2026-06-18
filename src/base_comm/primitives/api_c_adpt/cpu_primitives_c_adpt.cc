@@ -846,7 +846,7 @@ HcclResult HcclProfilingReportOp(HcclComm comm, uint64_t beginTime)
     auto* mirrorTaskMgr = hcclCommDfx->GetMirrorTaskManager();
     CHK_PTR_NULL(mirrorTaskMgr);
     if (mirrorTaskMgr->GetCurrDfxOpInfo() == nullptr) {
-        HCCL_INFO("[%s] commId[%u] currDfxOpInfo is null, skip report.", __func__, collComm->GetCommId());
+        HCCL_INFO("[%s] commId[%s] currDfxOpInfo is null, skip report.", __func__, collComm->GetCommId().c_str());
         return HCCL_SUCCESS;
     }
     //单算子模式暂时默认true
@@ -877,7 +877,7 @@ HcclResult HcclReportAicpuKernel(HcclComm comm, uint64_t beginTime, char* kernel
     auto* mirrorTaskMgr = hcclCommDfx->GetMirrorTaskManager();
     CHK_PTR_NULL(mirrorTaskMgr);
     if (mirrorTaskMgr->GetCurrDfxOpInfo() == nullptr) {
-        HCCL_INFO("[%s] commId[%u] currDfxOpInfo is null, skip report.", __func__, collComm->GetCommId());
+        HCCL_INFO("[%s] commId[%s] currDfxOpInfo is null, skip report.", __func__, collComm->GetCommId().c_str());
         return HCCL_SUCCESS;
     }
 
