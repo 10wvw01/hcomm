@@ -23,7 +23,88 @@
 #include "dlprof_function.h"
 #include "config_log.h"
 
+#include <chrono>
+#include <cstdlib>
+
 using namespace hcomm;
+
+namespace {
+// 建链耗时观测（Phase 1）。由环境变量 HCCL_LINK_TRACE_ENABLE 门控，默认关闭、零开销。
+// 热路径只做 steady_clock 取时与整数累加，所有格式化/打印在 CreateChannels 返回时一次性输出。
+struct LinkTraceSeg {
+    bool enabled{false};
+    std::chrono::steady_clock::time_point start{};
+    uint32_t channelNum{0};
+    uint32_t newChannelNum{0};
+    uint64_t socketsUs{0};
+    uint64_t channelsUs{0};
+    uint64_t connectUs{0};
+    uint64_t connectRetry{0};
+    int32_t protocol{-1};   // 首条 desc 的协议，便于日志确认 URMA/RoCE
+    uint32_t remoteRank{0};
+    // BatchCreateChannels 内每条 channel 三步的聚合统计
+    uint64_t listenCnt{0}, listenSumUs{0}, listenMaxUs{0};
+    uint64_t regmemCnt{0}, regmemSumUs{0}, regmemMaxUs{0};
+    uint64_t createchCnt{0}, createchSumUs{0}, createchMaxUs{0};
+};
+
+bool LinkTraceEnabled()
+{
+    static const bool en = (std::getenv("HCCL_LINK_TRACE_ENABLE") != nullptr);
+    return en;
+}
+
+inline uint64_t LinkTraceUsSince(std::chrono::steady_clock::time_point t)
+{
+    return std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - t).count();
+}
+
+inline void LinkTraceAcc(uint64_t &cnt, uint64_t &sum, uint64_t &mx, uint64_t us)
+{
+    cnt++;
+    sum += us;
+    if (us > mx) {
+        mx = us;
+    }
+}
+
+thread_local LinkTraceSeg g_linkTrace;
+
+// RAII: 在 CreateChannels 任意返回路径（含 CHK_RET 提前返回）统一 dump 一次。
+struct LinkTraceDumper {
+    bool enabled;
+    std::chrono::steady_clock::time_point start;
+    const char *commTag;
+    uint32_t rankId;
+    ~LinkTraceDumper()
+    {
+        if (!enabled) {
+            return;
+        }
+        HCCL_RUN_INFO(
+            "[LinkTrace] rank=%u tag=%s total=%lluus sockets=%lluus channels=%lluus connect=%lluus "
+            "channelNum=%u newCh=%u protocol=%d remoteRank=%u connectRetry=%llu | "
+            "perChUs listen[cnt=%llu sum=%llu max=%llu] regmem[cnt=%llu sum=%llu max=%llu] "
+            "createch[cnt=%llu sum=%llu max=%llu]",
+            static_cast<unsigned>(rankId), commTag, static_cast<unsigned long long>(LinkTraceUsSince(start)),
+            static_cast<unsigned long long>(g_linkTrace.socketsUs),
+            static_cast<unsigned long long>(g_linkTrace.channelsUs),
+            static_cast<unsigned long long>(g_linkTrace.connectUs), static_cast<unsigned>(g_linkTrace.channelNum),
+            static_cast<unsigned>(g_linkTrace.newChannelNum), static_cast<int>(g_linkTrace.protocol),
+            static_cast<unsigned>(g_linkTrace.remoteRank), static_cast<unsigned long long>(g_linkTrace.connectRetry),
+            static_cast<unsigned long long>(g_linkTrace.listenCnt),
+            static_cast<unsigned long long>(g_linkTrace.listenSumUs),
+            static_cast<unsigned long long>(g_linkTrace.listenMaxUs),
+            static_cast<unsigned long long>(g_linkTrace.regmemCnt),
+            static_cast<unsigned long long>(g_linkTrace.regmemSumUs),
+            static_cast<unsigned long long>(g_linkTrace.regmemMaxUs),
+            static_cast<unsigned long long>(g_linkTrace.createchCnt),
+            static_cast<unsigned long long>(g_linkTrace.createchSumUs),
+            static_cast<unsigned long long>(g_linkTrace.createchMaxUs));
+    }
+};
+} // namespace
 
 namespace MyRankUtils {
 
@@ -509,7 +590,12 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
         // 启动监听
         uint32_t listenPort = 0;
         CHK_RET(GetDevicePortInternal(localRank, &listenPort, localEndpointDesc.loc.locType));
+        auto listenStart = std::chrono::steady_clock::now();
         CHK_RET(static_cast<HcclResult>(HcommEndpointStartListen(epHandle, listenPort, nullptr)));
+        if (g_linkTrace.enabled) {
+            LinkTraceAcc(g_linkTrace.listenCnt, g_linkTrace.listenSumUs, g_linkTrace.listenMaxUs,
+                LinkTraceUsSince(listenStart));
+        }
 
         HCCL_INFO("[%s][%u/%u] remoteRank[%u] epHandle[%p] protocol[%d]",
             __func__, i + 1, channelNum, remoteRank,
@@ -522,7 +608,12 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
         CHK_RET(commMems_->GetTagMemoryHandles(channelDescs[i].memHandles, channelDescs[i].memHandleNum, memVec, memTag));
         HCCL_INFO("[%s][%u/%u] remoteRank[%u] got %zu user memory handles",
             __func__, i + 1, channelNum, remoteRank, memVec.size());
+        auto regmemStart = std::chrono::steady_clock::now();
         ret = endpointMgr_->RegisterMemory(epHandle, memTag, memVec, memHandleVec);
+        if (g_linkTrace.enabled) {
+            LinkTraceAcc(g_linkTrace.regmemCnt, g_linkTrace.regmemSumUs, g_linkTrace.regmemMaxUs,
+                LinkTraceUsSince(regmemStart));
+        }
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] failed to register memory, channelIndex[%u], remoteRank[%u], memTagNum[%zu]",
                 __func__, i, remoteRank, memTag.size()),
@@ -565,7 +656,12 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
         }
 
         // CreateChannel 返回 HCCL_E_UNAVAIL 表示资源不足创建失败
+        auto createchStart = std::chrono::steady_clock::now();
         ret = endpointPair->CreateChannel(epHandle, engine, idx, &hcommDescs[i], channelHandles + i);
+        if (g_linkTrace.enabled) {
+            LinkTraceAcc(g_linkTrace.createchCnt, g_linkTrace.createchSumUs, g_linkTrace.createchMaxUs,
+                LinkTraceUsSince(createchStart));
+        }
         if (ret == HCCL_E_TIMEOUT || ret == HCCL_E_INTERNAL) {
             Hccl::TlsStatus tlsStatus = Hccl::TlsStatus::UNKNOWN;
             CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus),
@@ -656,6 +752,10 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
                 HCCL_WARNING("[GetLocalTlsStatus] Can not get TlsStatus"));
             logger::ChannelLogger::PrintChannelErrorDetails(
                 rankId_, channelNum, channelDescs, channelHandles, statusList, elapsed, tlsStatus);
+            if (g_linkTrace.enabled) {
+                g_linkTrace.connectUs = LinkTraceUsSince(startTime);
+                g_linkTrace.connectRetry = retryCount;
+            }
             return HCCL_E_TIMEOUT;
         }
 
@@ -676,6 +776,10 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
                 HCCL_WARNING("[GetLocalTlsStatus] Can not get TlsStatus"));
             logger::ChannelLogger::PrintChannelErrorDetails(
                 rankId_, channelNum, channelDescs, channelHandles, statusList, elapsed, tlsStatus);
+            if (g_linkTrace.enabled) {
+                g_linkTrace.connectUs = LinkTraceUsSince(startTime);
+                g_linkTrace.connectRetry = retryCount;
+            }
             return ret;
         }
 
@@ -684,6 +788,10 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
             std::chrono::steady_clock::now() - startTime).count();
         HCCL_INFO("[%s] all channels connected successfully, channelNum[%u], elapsed[%lld]ms, retryCount[%u]",
             __func__, channelNum, elapsed, retryCount);
+        if (g_linkTrace.enabled) {
+            g_linkTrace.connectUs = LinkTraceUsSince(startTime);
+            g_linkTrace.connectRetry = retryCount;
+        }
         break;
     }
     return HCCL_SUCCESS;
@@ -730,9 +838,31 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     }
 
     auto start = std::chrono::steady_clock::now();
+    // Phase 1 建链耗时观测：初始化 thread_local 记录，RAII 保证任意返回路径都 dump 一次。
+    if (LinkTraceEnabled()) {
+        g_linkTrace = LinkTraceSeg{};
+        g_linkTrace.enabled = true;
+        g_linkTrace.start = start;
+        g_linkTrace.channelNum = channelNum;
+        if (channelNum > 0) {
+            g_linkTrace.protocol = static_cast<int32_t>(channelDescs[0].channelProtocol);
+            g_linkTrace.remoteRank = channelDescs[0].remoteRank;
+        }
+    }
+    LinkTraceDumper linkTraceDumper{g_linkTrace.enabled, start, commTag.c_str(), rankId_};
+
     std::string socketTag = commTag + "_engine_" + std::to_string(engine);
+    auto socketsStart = std::chrono::steady_clock::now();
     CHK_RET(BatchCreateSockets(channelDescs, channelNum, socketTag, hcommDescs));
+    if (g_linkTrace.enabled) {
+        g_linkTrace.socketsUs = LinkTraceUsSince(socketsStart);
+    }
+    auto channelsStart = std::chrono::steady_clock::now();
     CHK_RET_UNAVAIL(BatchCreateChannels(engine, channelDescs, channelNum, hcommDescs, hostChannelHandleList));
+    if (g_linkTrace.enabled) {
+        g_linkTrace.channelsUs = LinkTraceUsSince(channelsStart);
+        g_linkTrace.newChannelNum = static_cast<uint32_t>(newChannels_.size());
+    }
 
     if (!newChannels_.empty()) {
         CHK_RET(BatchConnectChannels(channelDescs, hostChannelHandleList, channelNum));
