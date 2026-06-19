@@ -34,7 +34,7 @@ target_compile_options(hccl_utest_comms_ccu_rep_loop PRIVATE
     -U_FORTIFY_SOURCE
     -fno-var-tracking-assignments
     -Os
-    -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
+    -g -fno-access-control $<$<BOOL:${ENABLE_GCOV}>:-O0 --coverage -fprofile-arcs -ftest-coverage>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
 

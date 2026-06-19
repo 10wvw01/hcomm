@@ -18,7 +18,7 @@ target_compile_definitions(intf_pub_base INTERFACE
 target_compile_options(intf_pub_base INTERFACE
     -D_GLIBCXX_USE_CXX11_ABI=0
     -g
-    --coverage
+    $<$<BOOL:${ENABLE_GCOV}>:--coverage>
     -w
     $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
     $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address,all -fno-stack-protector -fno-omit-frame-pointer -g>
@@ -28,7 +28,7 @@ target_compile_options(intf_pub_base INTERFACE
 )
 
 target_link_options(intf_pub_base INTERFACE
-    -fprofile-arcs -ftest-coverage
+    $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
     $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address>
     $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
 )
