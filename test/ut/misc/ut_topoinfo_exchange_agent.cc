@@ -24,6 +24,7 @@
 #define protected public
 #define TEST_RANK_SIZE 4
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

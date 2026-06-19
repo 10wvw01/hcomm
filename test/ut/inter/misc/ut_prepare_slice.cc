@@ -52,6 +52,7 @@
 #include "callback_thread_manager.h"
 #include "dispatcher_pub.h"
 #include "dispatcher_pub.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

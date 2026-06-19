@@ -52,6 +52,7 @@
 #include "dltdt_function.h"
 #include "externalinput_pub.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

@@ -32,6 +32,7 @@
 #include "alg_template_base_pub.h"
 #include "dlra_function.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

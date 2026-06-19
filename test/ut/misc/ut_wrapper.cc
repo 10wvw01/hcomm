@@ -20,6 +20,7 @@
 #include "sal.h"
 
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

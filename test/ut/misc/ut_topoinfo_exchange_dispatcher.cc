@@ -24,6 +24,7 @@
 #include "hccl_socket.h"
 #include "adapter_hccp.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

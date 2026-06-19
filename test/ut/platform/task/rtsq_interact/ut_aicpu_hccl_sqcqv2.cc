@@ -16,6 +16,7 @@
 #include "hccl_common.h"
 #include "dispatcher_task_types.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

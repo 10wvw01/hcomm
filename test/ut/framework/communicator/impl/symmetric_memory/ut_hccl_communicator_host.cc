@@ -21,6 +21,7 @@
 #include "llt_hccl_stub_pub.h"
 #include "adapter_rts_common.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

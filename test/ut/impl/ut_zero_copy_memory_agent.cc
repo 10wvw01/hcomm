@@ -54,6 +54,7 @@
 #include "socket/hccl_network.h"
 #include <queue>
 #include <mutex>
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

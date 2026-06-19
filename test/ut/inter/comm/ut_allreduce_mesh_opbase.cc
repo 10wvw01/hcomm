@@ -28,6 +28,7 @@
 #include "dlra_function.h"
 #include "adapter_prof.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

@@ -47,6 +47,7 @@
 #undef private
 #undef protected
 
+using mockcpp::any;
 using namespace std;
 using namespace HcclApi;
 using namespace hccl;

@@ -38,6 +38,7 @@
 #include "adapter_prof.h"
 
 using namespace hccl;
+using mockcpp::any;
 using namespace std;
 
 class HcclImplAlgTestNHR : public testing::Test {

@@ -58,6 +58,7 @@
 #include "opexecounter_pub.h"
 #include "param_check_pub.h"
 #include "hcom_private.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

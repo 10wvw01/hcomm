@@ -16,6 +16,7 @@
 #include "hccl_operator.h"
 #include "stream_pub.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 using namespace hcclCustomOp;

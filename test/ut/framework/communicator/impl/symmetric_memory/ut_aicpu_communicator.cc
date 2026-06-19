@@ -24,6 +24,7 @@
 #include "symmetric_memory.h"
 #include "hccl_sym_win.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

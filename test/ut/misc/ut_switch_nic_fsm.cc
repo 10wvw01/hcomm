@@ -30,6 +30,7 @@
 #include "hccl_network_pub.h"
 #undef private
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 namespace SwitchNicFsmTest {

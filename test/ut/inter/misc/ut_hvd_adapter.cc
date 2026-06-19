@@ -18,6 +18,7 @@
 
 #include "hvd_adapter.h"
 #include "llt_hccl_stub_sal_pub.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 int g_data = 10;

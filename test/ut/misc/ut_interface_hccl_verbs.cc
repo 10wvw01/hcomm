@@ -29,6 +29,7 @@
 
 #include "llt_hccl_stub_pub.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

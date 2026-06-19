@@ -53,6 +53,7 @@
 #include <functional>
 #include <map>
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

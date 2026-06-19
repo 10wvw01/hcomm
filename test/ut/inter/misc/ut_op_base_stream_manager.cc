@@ -17,6 +17,7 @@
 #include "hccl/base.h"
 #include <hccl/hccl_types.h>
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

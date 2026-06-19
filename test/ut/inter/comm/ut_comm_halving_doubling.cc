@@ -25,6 +25,7 @@
 #include "profiler_manager.h"
 #include "network_manager_pub.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

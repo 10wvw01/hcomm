@@ -55,6 +55,7 @@
 #include "heartbeat.h"
 #include "externalinput.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

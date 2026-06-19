@@ -27,6 +27,7 @@
 #include "dlra_function.h"
 
 using namespace hccl;
+using mockcpp::any;
 using namespace std;
 
 class HcclImplAlltoAllAIVTest : public testing::Test {

@@ -24,6 +24,7 @@ extern void RsEpollEventInHandle(struct rs_cb *rs_cb, struct epoll_event *events
 #include <stdio.h>
 #include <mockcpp/mockcpp.hpp>
 
+using mockcpp::any;
 using namespace std;
 
 #define RS_CHECK_POINTER_NULL_RETURN_VOID(ptr) do { \

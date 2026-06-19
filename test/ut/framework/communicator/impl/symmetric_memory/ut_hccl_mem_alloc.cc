@@ -19,6 +19,7 @@
 #undef private
 #undef protected
 
+using mockcpp::any;
 using namespace std;
 
 constexpr size_t TWO_M = 2097152;

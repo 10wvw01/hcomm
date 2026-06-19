@@ -26,6 +26,7 @@
 #include "aicpu_operator_pub.h"
 #include "alg_profiling.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

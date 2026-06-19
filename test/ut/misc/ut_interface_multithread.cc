@@ -46,6 +46,7 @@
 #include <iostream>
 #include <fstream>
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

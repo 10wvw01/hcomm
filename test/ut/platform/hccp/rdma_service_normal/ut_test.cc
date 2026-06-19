@@ -23,6 +23,7 @@ extern "C" {
 #include "tc_ut_rs_ctx.h"
 #include "tc_ut_rs_nda.h"
 
+using mockcpp::any;
 using namespace std;
 
 class RS : public testing::Test

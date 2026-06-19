@@ -28,6 +28,7 @@
 #undef protected
 #include "hccl_network.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

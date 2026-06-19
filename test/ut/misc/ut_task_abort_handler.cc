@@ -29,6 +29,7 @@
 #include "task_abort_handler.h"
 
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

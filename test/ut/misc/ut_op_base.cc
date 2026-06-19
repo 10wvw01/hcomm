@@ -70,6 +70,7 @@
 #include "task_exception_handler_pub.h"
 #include "hccl_group.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

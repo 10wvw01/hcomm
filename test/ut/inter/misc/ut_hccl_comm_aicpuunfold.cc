@@ -32,6 +32,7 @@
 #include "dlhal_function.h"
 #undef private
 #undef protected
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

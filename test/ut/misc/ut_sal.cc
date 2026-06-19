@@ -22,6 +22,7 @@
 #include "dltrace_function.h"
 #include "hccl_trace_info.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 class SalTest : public testing::Test

@@ -65,6 +65,7 @@
 #include "hccl_primitive_local.h"
 #include "hccl_tbe_task.h"
 
+using mockcpp::any;
 using namespace std;
 
 

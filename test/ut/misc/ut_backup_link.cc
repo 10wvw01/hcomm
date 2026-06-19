@@ -27,6 +27,7 @@
 #include "platform/resource/socket/hccl_network.h"
 #undef private
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

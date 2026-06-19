@@ -26,6 +26,7 @@
 #include "adapter_prof.h"
 #include "externalinput.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

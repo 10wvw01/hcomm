@@ -32,6 +32,7 @@
 #undef private
 #undef protected
 #include "adapter_rts.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 
