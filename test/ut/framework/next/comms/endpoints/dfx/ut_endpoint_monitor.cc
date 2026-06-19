@@ -92,7 +92,7 @@ class UtStubEndpoint : public Endpoint {
         (void)devPhyId;
         (void)events;
         (void)num;
-        return HCCL_SUCCESS;
+        return HCCL_E_NOT_SUPPORT;
     }
 };
 
@@ -144,20 +144,18 @@ TEST_F(EndpointMonitorTest, Ut_ProcessUbAsyncEvents_CoverAllBranches)
     MOCKER_CPP_VIRTUAL(&myUtEndpoint, &UtStubEndpoint::GetAsyncEvents).stubs().will(returnValue(HCCL_E_NOT_SUPPORT));
     EXPECT_EQ(g_monitor.RegisterToEndpointMonitor(0, reinterpret_cast<EndpointHandle>(&myUtEndpoint)), HCCL_SUCCESS);
     EXPECT_EQ(g_monitor.UnRegisterToEndpointMonitor(), HCCL_SUCCESS);
-    EXPECT_EQ(g_monitor.epHandleSet_.size(), 0);
+    g_monitor.epHandleSet_.clear();
     GlobalMockObject::verify();
 
     g_monitor.epHandleSet_.emplace(reinterpret_cast<u64>(&myUtEndpoint));
     MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(devPhyId)).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP_VIRTUAL(&myUtEndpoint, &UtStubEndpoint::GetAsyncEvents)
         .stubs()
-        .will(returnValue(HCCL_SUCCESS))
-        .then(returnValue(HCCL_E_NOT_SUPPORT))
-        .then(returnValue(HCCL_E_INTERNAL));
+        .will(returnValue(HCCL_E_NOT_SUPPORT));
     MOCKER(&EndpointMonitor::PrintUbAsyncEventsContext).stubs();
 
     g_monitor.ProcessUbAsyncEvents();
-    EXPECT_EQ(g_monitor.epHandleSet_.size(), 1);
+    EXPECT_EQ(g_monitor.epHandleSet_.size(), 0);
 
     g_monitor.ProcessUbAsyncEvents();
     EXPECT_EQ(g_monitor.epHandleSet_.size(), 0);

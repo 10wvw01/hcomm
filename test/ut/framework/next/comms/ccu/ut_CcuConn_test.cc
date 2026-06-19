@@ -238,7 +238,7 @@ TEST_F(CcuConnTest, Ut_CcuJetty_SetMappedJettyPriority_When_NotCreated_SetsQos)
     jettyInfo.sqDepth = 4;
 
     MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<s32>(0)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(static_cast<DevId>(0))).will(returnValue(HCCL_SUCCESS));
     void *rdmaHandle = reinterpret_cast<void *>(0x300);
     MOCKER_CPP(&Hccl::RdmaHandleManager::GetByIp).stubs().will(returnValue(rdmaHandle));
     MOCKER_CPP(&Hccl::RdmaHandleManager::GetJfcHandle)
@@ -266,7 +266,7 @@ TEST_F(CcuConnTest, Ut_CcuJetty_SetMappedJettyPriority_When_Conflict_Expect_Inte
     jettyInfo.sqDepth = 4;
 
     MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<s32>(0)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(static_cast<DevId>(0))).will(returnValue(HCCL_SUCCESS));
     void *rdmaHandle = reinterpret_cast<void *>(0x300);
     MOCKER_CPP(&Hccl::RdmaHandleManager::GetByIp).stubs().will(returnValue(rdmaHandle));
     MOCKER_CPP(&Hccl::RdmaHandleManager::GetJfcHandle)
