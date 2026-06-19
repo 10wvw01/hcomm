@@ -33,8 +33,10 @@ constexpr u64 HCCL_CCL_COMM_FIXED_CALC_BUFFER_SIZE = (1 * 1024 * 1024); // 指�
 
 u32 GetLocalDieId(IpAddress&& portAddr)
 {
-    auto     devLogicId = HrtGetDevice();
-    uint32_t devPhyId   = HrtGetDevicePhyIdByIndex(devLogicId);
+    s32   devLogicId = 0;
+    (void)HrtGetDevice(devLogicId);
+    DevId devPhyId   = 0;
+    (void)HrtGetDevicePhyIdByIndex(devLogicId, devPhyId);
  
     auto &rdmaHandleMgr = RdmaHandleManager::GetInstance();
     auto  rdmaHandle    = rdmaHandleMgr.GetByIp(devPhyId, portAddr);
@@ -310,8 +312,12 @@ void CommunicatorImpl::InitCommonData(const CommParams &commParams, const HcclCo
     rankSize               = commParams.rankSize;
     devType                = commParams.devType;
     isWorldGroup           = commParams.isWorldGroup;
-    devLogicId             = HrtGetDevice();
-    devPhyId               = HrtGetDevicePhyIdByIndex(devLogicId);
+    s32 logicId = 0;
+    (void)HrtGetDevice(logicId);
+    devLogicId             = logicId;
+    DevId phyId = 0;
+    (void)HrtGetDevicePhyIdByIndex(logicId, phyId);
+    devPhyId               = phyId;
     config                 = commConfig;
     cclBufferSize          = config.hcclBufferSize;
     // 设定devType，初始化能力，算法及其他模块通过Get获取能力
