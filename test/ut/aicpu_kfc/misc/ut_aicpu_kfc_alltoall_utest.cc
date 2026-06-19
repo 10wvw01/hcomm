@@ -24,6 +24,7 @@
 #undef protected
 #include "mc2_handler_pub.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace HcclApi;
 using namespace hccl;

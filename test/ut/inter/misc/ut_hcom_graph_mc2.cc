@@ -64,6 +64,7 @@
 #include "hcom_graph_mc2.h"
 #include "adapter_rts.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

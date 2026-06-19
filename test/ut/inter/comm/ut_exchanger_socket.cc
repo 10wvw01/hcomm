@@ -29,6 +29,7 @@
 #include "tsd/tsd_client.h"
 #include "dltdt_function.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

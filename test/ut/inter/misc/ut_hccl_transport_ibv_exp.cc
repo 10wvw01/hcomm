@@ -38,6 +38,7 @@
 #include "externalinput.h"
 #include "transport_manager.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

@@ -16,6 +16,7 @@
 #include "hccl_types.h"
 #include "hccl_socket.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

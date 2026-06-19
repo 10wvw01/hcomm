@@ -71,6 +71,7 @@
 #include "heartbeat.h"
 
 using namespace hccl;
+using mockcpp::any;
 using namespace std;
 class HcclImplTest : public testing::Test {
 protected:

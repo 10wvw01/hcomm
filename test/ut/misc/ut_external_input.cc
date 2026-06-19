@@ -27,6 +27,7 @@
 #include "config_plf_log.h"
 
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

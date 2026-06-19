@@ -17,6 +17,7 @@
 #include "dltdt_function.h"
 #include "dlhal_function.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

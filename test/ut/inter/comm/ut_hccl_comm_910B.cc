@@ -57,6 +57,7 @@
 #include "reduce_scatter_operator.h"
 #include "hcom_private.h"
 #include "graph_ctx_mgr.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

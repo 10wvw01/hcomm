@@ -23,6 +23,7 @@
 #include "coll_alg_op_registry.h"
 #undef private
 #undef protected
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

@@ -62,6 +62,7 @@
 #include "llt_hccl_stub.h"
 
 #include "hccl_network.h"
+using mockcpp::any;
 using namespace std;
 class NetDevUt : public testing::Test
 {

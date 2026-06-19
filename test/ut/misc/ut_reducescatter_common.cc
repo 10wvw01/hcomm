@@ -57,6 +57,7 @@
 #include "heartbeat.h"
 #include "env_config.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

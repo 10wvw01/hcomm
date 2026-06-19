@@ -37,6 +37,7 @@
 #include "adapter_rts.h"
 
 using namespace hccl;
+using mockcpp::any;
 using namespace std;
 
 class HcclImplAlgTestDoubleRing : public testing::Test {

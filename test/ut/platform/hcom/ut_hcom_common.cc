@@ -40,6 +40,7 @@
 #include "hccl_comm_pub.h"
 #include "hccl_communicator.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

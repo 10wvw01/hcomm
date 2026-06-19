@@ -131,24 +131,28 @@ namespace Hccl {
 
 constexpr u32 LLT_UB_WQE_NUM_PER_SQE = 4;
 
-void *HrtMalloc(u64 size, aclrtMemType_t memType)
+HcclResult HrtMalloc(void **devPtr, u64 size, aclrtMemType_t memType)
 {
-    return (void *)0x12345678;
+    (void)size;
+    (void)memType;
+    *devPtr = (void *)0x12345678;
+    return HCCL_SUCCESS;
 }
 
-void HrtMemset(void *dst, uint64_t destMax, uint64_t count)
+HcclResult HrtMemset(void *dst, uint64_t destMax, uint64_t count)
 {
     memset(dst, 0, count);
-    return;
+    return HCCL_SUCCESS;
 }
 
-void HrtMemcpy(void *dst, uint64_t destMax, const void *src, uint64_t count, rtMemcpyKind_t kind)
+HcclResult HrtMemcpy(void *dst, uint64_t destMax, const void *src, uint64_t count, rtMemcpyKind_t kind)
 {
     (void)kind;
     if (dst == nullptr || src == nullptr || count > destMax) {
-        return;
+        return HCCL_E_INTERNAL;
     }
     (void)memcpy_s(dst, destMax, src, count);
+    return HCCL_SUCCESS;
 }
 
 RdmaHandleManager::RdmaHandleManager()
@@ -414,18 +418,22 @@ std::unique_ptr<RankTableInfo> RankGraphBuilder::GetRankTableInfo()
     return nullptr;
 }
 
-s32 HrtGetDevice()
+HcclResult HrtGetDevice(s32 &deviceLogicId)
 {
-    return 1;
+    deviceLogicId = 1;
+    return HCCL_SUCCESS;
 }
-u32 HrtGetDevicePhyIdByIndex(s32 deviceLogicId)
+HcclResult HrtGetDevicePhyIdByIndex(s32 deviceLogicId, DevId &devicePhyId)
 {
-    return 1U;
+    (void)deviceLogicId;
+    devicePhyId = 1U;
+    return HCCL_SUCCESS;
 }
 
-DevType HrtGetDeviceType()
+HcclResult HrtGetDeviceType(DevType &deviceType)
 {
-    return DevType::DEV_TYPE_950;
+    deviceType = DevType::DEV_TYPE_950;
+    return HCCL_SUCCESS;
 }
 
 HcclResult HrtGetMainboardId(uint32_t deviceLogicId, HcclMainboardId &hcclMainboardId)
@@ -440,9 +448,10 @@ RdmaHandle HrtRaRdmaInit(HrtNetworkMode netMode, RaInterface &in)
     return (RdmaHandle)0x12345678;
 }
 
-void HrtGetSocVer(std::string &socName)
+HcclResult HrtGetSocVer(std::string &socName)
 {
     socName = "Ascend958B";
+    return HCCL_SUCCESS;
 }
 
 QpHandle HrtRaQpCreate(RdmaHandle rdmaHandle, int flag, int qpMode)
@@ -2247,8 +2256,11 @@ HcclResult RaBatchQueryJettyStatus(
 {
     return HCCL_SUCCESS;
 }
-void HrtGetTaskIdAndStreamID(u32 &taskId, u32 &streamId)
+HcclResult HrtGetTaskIdAndStreamID(u32 &taskId, u32 &streamId)
 {
+    (void)taskId;
+    (void)streamId;
+    return HCCL_SUCCESS;
 }
 
 HcclResult CcuCleanDieCkes(const int32_t deviceLogicId, const uint8_t dieId)
@@ -2360,12 +2372,19 @@ HcclResult HcclCommunicator::GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap)
     return HCCL_SUCCESS;
 }
 
-void HrtFree(void *devPtr)
+HcclResult HrtFree(void *devPtr)
 {
+    (void)devPtr;
+    return HCCL_SUCCESS;
 }
 
-void HrtMemsetV2(void *dst, size_t destMax, int32_t value, size_t count)
+HcclResult HrtMemsetV2(void *dst, size_t destMax, int32_t value, size_t count)
 {
+    (void)dst;
+    (void)destMax;
+    (void)value;
+    (void)count;
+    return HCCL_SUCCESS;
 }
 
 HcclResult HrtRaNdaQpCreate(RdmaHandle rdmaHandle, NdaOps *ndaOps, uint32_t dmaMode, NdaCqInfo *cqInfo, NdaQpInfo *qpInfo, QpHandle *qpHandle)
@@ -2459,102 +2478,142 @@ std::string CollOpToString(const BaseCollOperator &collOp)
     return "collOp";
 }
 
-RtNotify_t HrtIpcOpenNotifyWithFlag(const char_t *name, uint32_t flags)
+HcclResult HrtIpcOpenNotifyWithFlag(RtNotify_t *notify, const char_t *name, uint32_t flags)
 {
-    return nullptr;
+    (void)name;
+    (void)flags;
+    *notify = nullptr;
+    return HCCL_SUCCESS;
 }
 
-u32 HrtStreamGetCqId(const aclrtStream ptr)
+HcclResult HrtStreamGetCqId(const aclrtStream ptr, u32 &cqId)
 {
-    return 0;
+    (void)ptr;
+    cqId = 0;
+    return HCCL_SUCCESS;
 }
 
-void HrtNotifyDestroy(RtNotify_t ptr)
+HcclResult HrtNotifyDestroy(RtNotify_t ptr)
 {
-    return;
+    (void)ptr;
+    return HCCL_SUCCESS;
 }
 
-s32 HrtGetStreamId(aclrtStream ptr)
+HcclResult HrtGetStreamId(aclrtStream ptr, s32 &streamId)
 {
-    return 0;
+    (void)ptr;
+    streamId = 0;
+    return HCCL_SUCCESS;
 }
 
-aclrtStream HrtStreamCreateWithFlags(uint32_t priority, uint32_t flag)
+HcclResult HrtStreamCreateWithFlags(aclrtStream *ptr, uint32_t priority, uint32_t flag)
 {
+    (void)priority;
+    (void)flag;
     static aclrtStream stream;
-    return stream;
+    *ptr = stream;
+    return HCCL_SUCCESS;
 }
 
-void HrtStreamSetMode(HcclRtStream streamPtr, const uint64_t stmMode)
+HcclResult HrtStreamSetMode(HcclRtStream streamPtr, const uint64_t stmMode)
 {
-    return;
+    (void)streamPtr;
+    (void)stmMode;
+    return HCCL_SUCCESS;
 }
 
-u32 HrtNotifyGetOffset(RtNotify_t ptr)
+HcclResult HrtNotifyGetOffset(RtNotify_t ptr, u32 &offset)
 {
-    return 0;
+    (void)ptr;
+    offset = 0;
+    return HCCL_SUCCESS;
 }
 
-u32 HrtGetNotifyID(RtNotify_t notifyHandle)
+HcclResult HrtGetNotifyID(RtNotify_t notifyHandle, u32 &notifyID)
 {
-    return 0;
+    (void)notifyHandle;
+    notifyID = 0;
+    return HCCL_SUCCESS;
 }
 
-s32 HrtDeviceGetBareTgid()
+HcclResult HrtDeviceGetBareTgid(s32 &pid)
 {
-    return 0;
+    pid = 0;
+    return HCCL_SUCCESS;
 }
 
-void HrtSetIpcNotifyPid(aclrtNotify notify, int32_t pid)
+HcclResult HrtSetIpcNotifyPid(aclrtNotify notify, int32_t pid)
 {
-    return;
+    (void)notify;
+    (void)pid;
+    return HCCL_SUCCESS;
 }
 
-void HrtStreamDestroy(aclrtStream ptr)
+HcclResult HrtStreamDestroy(aclrtStream ptr)
 {
-    return;
+    (void)ptr;
+    return HCCL_SUCCESS;
 }
 
-void HrtIpcSetNotifyName(RtNotify_t ptr, char_t *name, uint32_t len)
+HcclResult HrtIpcSetNotifyName(RtNotify_t ptr, char_t *name, uint32_t len)
 {
-    return;
+    (void)ptr;
+    (void)name;
+    (void)len;
+    return HCCL_SUCCESS;
 }
 
-aclrtNotify HrtNotifyCreateWithFlag(u32 devId, u32 flag)
+HcclResult HrtNotifyCreateWithFlag(aclrtNotify *notify, u32 devId, u32 flag)
 {
-    static aclrtNotify notify;
-    return notify;
+    (void)devId;
+    (void)flag;
+    static aclrtNotify notifyPtr;
+    *notify = notifyPtr;
+    return HCCL_SUCCESS;
 }
 
-aclrtNotify HrtNotifyCreate(s32 deviceLogicId)
+HcclResult HrtNotifyCreate(aclrtNotify *notify, s32 deviceLogicId)
 {
-    static aclrtNotify notify;
-    return notify;
+    (void)deviceLogicId;
+    static aclrtNotify notifyPtr;
+    *notify = notifyPtr;
+    return HCCL_SUCCESS;
 }
 
-u64 HrtNotifyGetAddr(RtNotify_t notifyHandle)
+HcclResult HrtNotifyGetAddr(RtNotify_t notifyHandle, u64 &addr)
 {
-    return 0;
+    (void)notifyHandle;
+    addr = 0;
+    return HCCL_SUCCESS;
 }
 
-RtNotify_t HrtIpcOpenNotify(const char_t *name)
+HcclResult HrtIpcOpenNotify(RtNotify_t *notify, const char_t *name)
 {
-    return nullptr;
+    (void)name;
+    *notify = nullptr;
+    return HCCL_SUCCESS;
 }
 
-u32 HrtStreamGetSqId(const aclrtStream ptr)
+HcclResult HrtStreamGetSqId(const aclrtStream ptr, u32 &sqId)
 {
-    return 0;
+    (void)ptr;
+    sqId = 0;
+    return HCCL_SUCCESS;
 }
 
-void HrtNotifyRecord(RtNotify_t notifyPtr, aclrtStream streamPtr)
+HcclResult HrtNotifyRecord(RtNotify_t notifyPtr, aclrtStream streamPtr)
 {
-    return;
+    (void)notifyPtr;
+    (void)streamPtr;
+    return HCCL_SUCCESS;
 }
 
-void HrtNotifyWaitWithTimeOut(RtNotify_t notifyPtr, aclrtStream streamPtr, uint32_t timeOut)
+HcclResult HrtNotifyWaitWithTimeOut(RtNotify_t notifyPtr, aclrtStream streamPtr, uint32_t timeOut)
 {
-    return;
+    (void)notifyPtr;
+    (void)streamPtr;
+    (void)timeOut;
+    return HCCL_SUCCESS;
 }
 
 P2PTransport::P2PTransport(

@@ -17,6 +17,7 @@
 #include "p2p_mgmt/p2p_mgmt.h"
 #undef private
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 class P2PMgmtTest : public testing::Test

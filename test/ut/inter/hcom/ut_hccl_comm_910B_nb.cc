@@ -54,6 +54,7 @@
 #include "hcom_private.h"
 #include "rt_external.h"
 #include "acl_rt.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

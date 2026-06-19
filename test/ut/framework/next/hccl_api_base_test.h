@@ -68,6 +68,7 @@
 #include "heartbeat.h"
 #include <dirent.h>
 #include "hccl/hccl_res.h"
+using mockcpp::any;
 using namespace std;
 
 using namespace hccl;

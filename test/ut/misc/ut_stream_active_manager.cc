@@ -25,6 +25,7 @@
 #undef protected
 #undef private
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

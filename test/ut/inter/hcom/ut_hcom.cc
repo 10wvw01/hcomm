@@ -55,6 +55,7 @@
 #include "profiler_base_pub.h"
 #include "param_check_pub_v2.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

@@ -39,6 +39,7 @@
 #undef protected
 #undef private
 
+using mockcpp::any;
 using namespace std;
 
 class RuntimeTest : public testing::Test

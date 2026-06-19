@@ -32,6 +32,7 @@
 #include "adapter_prof.h"
 
 using namespace hccl;
+using mockcpp::any;
 using namespace std;
 
 class HcclImplAlgTestDoubleRingConcurrentallreduce : public testing::Test {

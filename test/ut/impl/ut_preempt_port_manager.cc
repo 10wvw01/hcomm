@@ -21,6 +21,7 @@
 
 
 using namespace hccl;
+using mockcpp::any;
 using namespace std;
 
 class HcclPreemptPortManagerTest : public testing::Test {

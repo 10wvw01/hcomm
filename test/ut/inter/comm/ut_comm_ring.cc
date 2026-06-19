@@ -31,6 +31,7 @@
 #include "network_manager_pub.h"
 #include "p2p_mgmt_pub.h"
 #include "externalinput.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

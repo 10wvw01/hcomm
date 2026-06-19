@@ -24,6 +24,7 @@
 #include <securec.h>
 #include <dirent.h>
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

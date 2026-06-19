@@ -52,6 +52,7 @@
 #include "adapter_prof.h"
 #include "param_check_pub.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

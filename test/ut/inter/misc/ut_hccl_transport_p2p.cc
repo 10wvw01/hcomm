@@ -35,6 +35,7 @@
 #include "mem_name_repository.h"
 
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

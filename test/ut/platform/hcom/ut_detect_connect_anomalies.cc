@@ -27,6 +27,7 @@
 #include "detect_connect_anomalies.h"
 #include "hccl_network.h"
 #include "env_config.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

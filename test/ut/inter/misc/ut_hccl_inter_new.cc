@@ -53,6 +53,7 @@
 #include <iostream>
 #include <fstream>
 #include "llt_hccl_stub.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

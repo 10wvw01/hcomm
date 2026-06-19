@@ -23,6 +23,7 @@
 #undef private
 #include "dispatcher_pub.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

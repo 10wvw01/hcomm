@@ -37,6 +37,7 @@
 #include "dltdt_function.h"
 #include "param_check_pub.h"
 #include "env_config.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 class ST_Send_Receive_Test : public testing::Test

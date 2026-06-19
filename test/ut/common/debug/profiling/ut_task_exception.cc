@@ -27,6 +27,7 @@
 #include "alg_profiling.h"
 #include "adapter_error_manager_pub.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

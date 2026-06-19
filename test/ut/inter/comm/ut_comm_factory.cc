@@ -33,6 +33,7 @@
 #include <fstream>
 #include "profiler_manager.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 
