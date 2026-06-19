@@ -92,7 +92,9 @@ HcclResult FlushHandle::AllocateLocalMemory()
     u64 bufferSize = FLUSH_BUFFER_SIZE;
     if (flushOpcodeSupport_) {
         // 1825 主动排空要求使用device 内存
-        localMem = HrtMalloc(bufferSize, static_cast<int>(ACL_MEM_TYPE_HIGH_BAND_WIDTH));
+        void *tmpPtr = nullptr;
+        CHK_RET(HrtMalloc(&tmpPtr, bufferSize, static_cast<int>(ACL_MEM_TYPE_HIGH_BAND_WIDTH)));
+        localMem = tmpPtr;
     } else {
         localMem = malloc(bufferSize);
     }
