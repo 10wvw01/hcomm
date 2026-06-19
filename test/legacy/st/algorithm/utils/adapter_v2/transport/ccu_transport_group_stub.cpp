@@ -36,7 +36,7 @@ bool CcuTransportGroup::CheckTransports(const vector<CcuTransport*> &transports)
 
 HcclResult CcuTransportGroup::CheckTransportCntCke()
 {
-    devLogicId = HrtGetDevice();
+    (void)HrtGetDevice(devLogicId);
     HcclResult allocResHandleReturnValue = CcuDeviceManager::AllocCke(devLogicId, cntCkesGroupDieId, cntCkeNumTransportGroupUse, ckeInfoTransportGroupUse);
     if (allocResHandleReturnValue != HCCL_SUCCESS) {
         HCCL_ERROR("[CcuTransportGroup::%s] Failed to allocate cntCke resource, please check.", __func__);

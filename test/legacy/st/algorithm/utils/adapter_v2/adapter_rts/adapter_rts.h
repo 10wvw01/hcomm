@@ -17,14 +17,8 @@
 
 namespace Hccl {
 
-DevType HrtGetDeviceType();
-void HrtGetSocVer(char_t *chipVer, const u32 size);
-void HrtUbDevQueryInfo(rtUbDevQueryCmd cmd, void *devInfo);
-u32 HrtGetDevicePhyIdByIndex(u32 deviceLogicId);
-void *HrtMalloc(u64 size, aclrtMemType_t memType);
-void HrtFree(void *devPtr);
-void HrtMemcpy(void *dst, uint64_t destMax, const void *src, uint64_t count, rtMemcpyKind_t kind);
-s32 HrtGetDevice();
+// 以下接口签名以 orion_adapter_rts.h 中的声明为准（HcclResult 返回 + out 参数），
+// 此处不再重复声明，避免与源码头文件冲突。桩实现见 adapter_rts_stub.cc。
 
 class HcclMainboardId;
 HcclResult HrtGetMainboardId(uint32_t deviceLogicId, HcclMainboardId &hcclMainboardId);
