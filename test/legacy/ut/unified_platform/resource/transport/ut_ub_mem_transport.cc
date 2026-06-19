@@ -131,7 +131,7 @@ public:
 
     RmaConnStatus GetStatus() override
     {
-        return RmaConnStatus::READY;
+        return status;
     }
 
 private:
