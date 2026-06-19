@@ -17,6 +17,7 @@
 #include "../../common/dlprof_func.h"
 #include "user_remote_mem_getter.h"
 #include "exception_util.h"
+#include "exception_handler.h"
 #include "env_config/env_config.h"
 
 namespace Hccl {
@@ -414,16 +415,17 @@ bool UbMemTransport::IsConnsReady()
 
 HcclResult UbMemTransport::StatusMachine()
 {
-    if (baseStatus == TransportStatus::READY) {
-        return HCCL_SUCCESS;
-    } else if (baseStatus == TransportStatus::INIT) {
-        ubStatus = UbStatus::INIT;
-    }
-
-    if (!IsSocketReady()) {
-        HCCL_ERROR("[UbMemTransport][StatusMachine]socket timeout or no link, please check");
+    EXCEPTION_HANDLE_BEGIN
+    SocketStatus socketStatus = isHost_ ? socket->GetStatus() : socket->GetAsyncStatus();
+    if (socketStatus == Hccl::SocketStatus::INIT || socketStatus == Hccl::SocketStatus::TIMEOUT) {
+        HCCL_ERROR("[CcuTransport][GetStatus]socket timeout or no link, please check");
         return HcclResult::HCCL_E_INTERNAL;
     }
+    
+    if (socketStatus != Hccl::SocketStatus::OK) {
+        return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
+    }
+    EXCEPTION_HANDLE_END
 
     switch (ubStatus) {
         case UbStatus::INIT:
