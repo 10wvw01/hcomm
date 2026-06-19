@@ -52,7 +52,7 @@ target_include_directories(hccp_utest BEFORE PRIVATE
 
 target_compile_options(hccp_utest PRIVATE
     -U_FORTIFY_SOURCE
-    -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
+    -g -fno-access-control $<$<BOOL:${ENABLE_GCOV}>:-O0 --coverage -fprofile-arcs -ftest-coverage>
     $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
     -Wall
     -Wextra

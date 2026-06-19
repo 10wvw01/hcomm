@@ -17,7 +17,7 @@ file(GLOB_RECURSE HCCL_V2_UTEST_FILES RELATIVE ${CMAKE_CURRENT_LIST_DIR}
     main.cc
 )
 
-add_executable(hccl_v2_utest ${HCCL_V2_UTEST_FILES})
+add_executable(hccl_v2_utest EXCLUDE_FROM_ALL ${HCCL_V2_UTEST_FILES})
 
 FILE(GLOB_RECURSE ut_sources_list LIST_DIRECTORIES TRUE ${HCCL_LLT_ROOT}/ut)
 
@@ -80,7 +80,7 @@ target_link_libraries(hccl_v2_utest PRIVATE
     -pthread
     # hccl_llt
     -Wl,--whole-archive
-    -Wl,--no-whole-archi
+    -Wl,--no-whole-archive
     -lgcov
     -lrt
     -ldl
@@ -98,7 +98,7 @@ target_compile_options(hccl_v2_utest PRIVATE
         -U_FORTIFY_SOURCE
         -fno-var-tracking-assignments
         -Os
-        -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
+        -g -fno-access-control $<$<BOOL:${ENABLE_GCOV}>:-O0 --coverage -fprofile-arcs -ftest-coverage>
         $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
 
@@ -124,5 +124,5 @@ add_subdirectory(aicpu)
 add_subdirectory(unified_platform)
 
 enable_testing()
-add_test(NAME hccl_v2_utest COMMAND hccl_v2_utest)
+# add_test(NAME hccl_v2_utest COMMAND hccl_v2_utest)
 

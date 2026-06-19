@@ -474,7 +474,7 @@ target_compile_definitions(hccl_llt    PRIVATE
 )
 
 target_compile_options(hccl_llt   PRIVATE
-    -O0 -U_FORTIFY_SOURCE -g --coverage -fprofile-arcs -ftest-coverage
+    -U_FORTIFY_SOURCE -g $<$<BOOL:${ENABLE_GCOV}>:-O0 --coverage -fprofile-arcs -ftest-coverage>
 )
 
 target_link_libraries(hccl_llt  PRIVATE

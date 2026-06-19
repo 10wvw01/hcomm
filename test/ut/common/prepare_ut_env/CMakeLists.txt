@@ -23,7 +23,7 @@ target_compile_options(hccl_ut_prepare_env   PRIVATE
 
 target_compile_options(hccl_ut_prepare_env   PRIVATE 
     -U_FORTIFY_SOURCE
-    -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
+    -g -fno-access-control $<$<BOOL:${ENABLE_GCOV}>:--coverage -fprofile-arcs -ftest-coverage>
     $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
 )
 
