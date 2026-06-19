@@ -28,7 +28,7 @@ target_compile_definitions(hccl_utest_platform_transport    PRIVATE
 
 target_compile_options(hccl_utest_platform_transport   PRIVATE 
     -U_FORTIFY_SOURCE
-    -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
+    -g -fno-access-control $<$<BOOL:${ENABLE_GCOV}>:-O0 --coverage -fprofile-arcs -ftest-coverage>
     $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
 )
 
