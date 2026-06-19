@@ -111,9 +111,9 @@ protected:
     {
         std::cout << "A Test case in HostCpuRoceChannelTest SetUP" << std::endl;
         Hccl::DevType dev = Hccl::DevType::DEV_TYPE_950;
-        MOCKER(Hccl::HrtGetDevice).stubs().will(returnValue(0));
-        MOCKER(Hccl::HrtGetDeviceType).stubs().will(returnValue(dev));
-        MOCKER(Hccl::HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<Hccl::DevId>(0)));
+        MOCKER(Hccl::HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(Hccl::HrtGetDeviceType).stubs().with(outBound(dev)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(Hccl::HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(static_cast<Hccl::DevId>(0))).will(returnValue(HCCL_SUCCESS));
         
         DevType devType = DevType::DEV_TYPE_950;
  	    MOCKER(hrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));

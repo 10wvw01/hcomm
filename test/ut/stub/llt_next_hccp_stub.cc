@@ -205,9 +205,12 @@ void HrtRaCustomChannel(const HRaInfo &raInfo, void *customIn, void *customOut)
     return;
 }
 
-void HrtDeviceAbortRegCallBack(aclrtDeviceTaskAbortCallback callback, void *args, const std::string& name)
+HcclResult HrtDeviceAbortRegCallBack(aclrtDeviceTaskAbortCallback callback, void *args, const std::string& name)
 {
-    return;
+    (void)callback;
+    (void)args;
+    (void)name;
+    return HCCL_SUCCESS;
 }
 
 void HrtRaSocketWhiteListDel(SocketHandle socketHandle, vector<RaSocketWhitelist> &wlists)

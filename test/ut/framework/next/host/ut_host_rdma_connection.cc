@@ -58,11 +58,10 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Normal_Call_Expect_Status_Consisitent)
     std::cout << "start" << std::endl;
     // socket 打桩
     MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
-    char targetChipVer[Hccl::CHIP_VERSION_MAX_LEN] = "Ascend910_9591";
     MOCKER(Hccl::HrtGetSocVer)
         .stubs()
-        .with(outBoundP(&targetChipVer[0], sizeof(targetChipVer)), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
+        .with(outBound(std::string("Ascend910_9591")))
+        .will(returnValue(HCCL_SUCCESS));
     QpHandle fakeQpHandle = (void *)0x1000000;
     MOCKER(Hccl::HrtRaQpCreate, QpHandle(*)(RdmaHandle, int, int)).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(fakeQpHandle));
 
@@ -147,11 +146,10 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Socket_TIMEOUT_Expect_ERROR)
     std::cout << "start" << std::endl;
     // socket 打桩
     MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::TIMEOUT));
-    char targetChipVer[Hccl::CHIP_VERSION_MAX_LEN] = "Ascend910_9591";
     MOCKER(Hccl::HrtGetSocVer)
         .stubs()
-        .with(outBoundP(&targetChipVer[0], sizeof(targetChipVer)), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
+        .with(outBound(std::string("Ascend910_9591")))
+        .will(returnValue(HCCL_SUCCESS));
 
     RdmaHandle   rdmaHandle = (void *)0x1000000;
     std::string  tag = "test";
@@ -185,11 +183,10 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Call_GetStatus_Expect_Return_Ready)
     std::cout << "start" << std::endl;
     // socket 打桩
     MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
-    char targetChipVer[Hccl::CHIP_VERSION_MAX_LEN] = "Ascend910_9591";
     MOCKER(Hccl::HrtGetSocVer)
         .stubs()
-        .with(outBoundP(&targetChipVer[0], sizeof(targetChipVer)), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
+        .with(outBound(std::string("Ascend910_9591")))
+        .will(returnValue(HCCL_SUCCESS));
     MOCKER(Hccl::HrtRaCreateQpWithCq).stubs()
                                 .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
                                 .will(returnValue(HCCL_E_INTERNAL));
