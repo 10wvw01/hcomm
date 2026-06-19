@@ -88,7 +88,7 @@ TEST_F(HcclPreemptPortManagerTest, ut_PreemptPortInRange_reuse)
         .will(returnValue(HCCL_SUCCESS));
 
     HcclIpAddress remoteIp{"10.10.10.10"};
-    HcclIpAddress  localIp{"10.10.10.01"};
+    HcclIpAddress  localIp{"10.10.10.1"};
     std::vector<HcclSocketPortRange> portRangeList ;
     HcclSocketPortRange range = {50000, 50005};
     portRangeList.push_back(range);
@@ -117,7 +117,7 @@ TEST_F(HcclPreemptPortManagerTest, ut_PreemptPortInRange_nouse1)
         .will(returnValue(HCCL_SUCCESS));
 
     HcclIpAddress remoteIp{"10.10.10.10"};
-    HcclIpAddress  localIp{"10.10.10.01"};
+    HcclIpAddress  localIp{"10.10.10.1"};
     std::vector<HcclSocketPortRange> portRange ;
     HcclSocketPortRange range = {50000, 50000};
     portRange.push_back(range);
@@ -131,10 +131,9 @@ TEST_F(HcclPreemptPortManagerTest, ut_PreemptPortInRange_nouse1)
     PreemptPortManager& ppm = PreemptPortManager::GetInstance(0);
 
     IpPortRef hostPortRef ;
-    hostPortRef.insert({"10.10.10.02", std::make_pair(5000, Referenced())});
+    hostPortRef.insert({"10.10.10.2", std::make_pair(5000, Referenced())});
 
-    HcclResult ret ;
-    ppm.PreemptPortInRange(hostPortRef, listenSocket, NICDeployment::NIC_DEPLOYMENT_HOST, portRange, usePort);
+    HcclResult ret = ppm.PreemptPortInRange(hostPortRef, listenSocket, NICDeployment::NIC_DEPLOYMENT_HOST, portRange, usePort);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     GlobalMockObject::verify();
 }
@@ -154,7 +153,7 @@ TEST_F(HcclPreemptPortManagerTest, ut_PreemptPortInRange_nouse2)
     u32 usePort = 50000;
     std::shared_ptr<HcclSocket> listenSocket(new (std::nothrow)HcclSocket("my tag", nullptr, remoteIp, 0,
         HcclSocketRole::SOCKET_ROLE_SERVER));
-    HcclIpAddress localIp{"10.10.10.01"};
+    HcclIpAddress localIp{"10.10.10.1"};
     listenSocket->localIp_ = localIp;
     
     PreemptPortManager& ppm = PreemptPortManager::GetInstance(0);

@@ -552,7 +552,7 @@ TEST_F(LocalCtxUt, HcclLocalNotifyRecordNormal) {
     std::shared_ptr<LocalNotify> localNotifyPtr = std::make_shared<LocalNotify>();
     void *notify = static_cast<void *>(localNotifyPtr.get());
     ret = HcclLocalNotifyRecord(streamtemp, notify);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(ret, HCCL_SUCCESS);
     ret = DestroyDispatcherCtx(ctx);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 

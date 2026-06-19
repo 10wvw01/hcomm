@@ -51,9 +51,9 @@ protected:
     {
         std::cout << "A Test case in AicpuTsRoceChannelV2Test SetUP" << std::endl;
         Hccl::DevType dev = Hccl::DevType::DEV_TYPE_950;
-        MOCKER(Hccl::HrtGetDevice).stubs().will(returnValue(0));
-        MOCKER(Hccl::HrtGetDeviceType).stubs().will(returnValue(dev));
-        MOCKER(Hccl::HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<Hccl::DevId>(0)));
+        MOCKER(Hccl::HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(Hccl::HrtGetDeviceType).stubs().with(outBound(dev)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(Hccl::HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(static_cast<Hccl::DevId>(0))).will(returnValue(HCCL_SUCCESS));
         RdmaHandle rdmaHandle = (void *)0x1000000;
         MOCKER(HcommEndpointStartListen).stubs().will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
 
@@ -378,15 +378,17 @@ aclError StubAclrtFree(void *devPtr)
     return ACL_SUCCESS;
 }
 
-static void StubHrtMemcpyVoid(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind)
+static HcclResult StubHrtMemcpyVoid(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind)
 {
+    return HCCL_SUCCESS;
 }
 
-static void StubHrtMemcpyReal(void *dst, uint64_t dstMax, const void *src, uint64_t count, Hccl::tagRtMemcpyKind)
+static HcclResult StubHrtMemcpyReal(void *dst, uint64_t dstMax, const void *src, uint64_t count, Hccl::tagRtMemcpyKind)
 {
     if (dst != nullptr && src != nullptr && dstMax >= count) {
         (void)std::memcpy(dst, src, static_cast<size_t>(count));
     }
+    return HCCL_SUCCESS;
 }
 
 TEST_F(AicpuTsRoceChannelV2Test, Ut_When_BuildSocket_NullSocket_Expect_Success)
@@ -431,7 +433,7 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_BuildAndGetDevChannelEntity_Expect_Succ
 
     MOCKER(aclrtMalloc).stubs().will(invoke(StubAclrtMalloc));
     MOCKER(aclrtFree).stubs().will(invoke(StubAclrtFree));
-    using HrtMemcpyType = void (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
+    using HrtMemcpyType = HcclResult (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
     MOCKER((Hccl::HrtMemcpy)).stubs().will(invoke(static_cast<HrtMemcpyType>(StubHrtMemcpyReal)));
 
     uint64_t devChannelEntityPtr = 0;
@@ -455,7 +457,7 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_BuildSlab_Expect_Success)
 
     MOCKER(aclrtMalloc).stubs().will(invoke(StubAclrtMalloc));
     MOCKER(aclrtFree).stubs().will(invoke(StubAclrtFree));
-    using HrtMemcpyType = void (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
+    using HrtMemcpyType = HcclResult (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
     MOCKER((Hccl::HrtMemcpy)).stubs().will(invoke(static_cast<HrtMemcpyType>(StubHrtMemcpyReal)));
 
     g_slabAllocated = false;
@@ -489,7 +491,7 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_BuildSlab_CachedReturn_Expect_SamePtr)
 
     MOCKER(aclrtMalloc).stubs().will(invoke(StubAclrtMalloc));
     MOCKER(aclrtFree).stubs().will(invoke(StubAclrtFree));
-    using HrtMemcpyType = void (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
+    using HrtMemcpyType = HcclResult (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
     MOCKER((Hccl::HrtMemcpy)).stubs().will(invoke(static_cast<HrtMemcpyType>(StubHrtMemcpyReal)));
 
     uint64_t firstPtr = 0;
@@ -522,7 +524,7 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_BuildSlab_AclrtMallocFail_Expect_Memory
 
     MOCKER(aclrtMalloc).stubs().will(invoke(StubAclrtMallocFail));
     MOCKER(aclrtFree).stubs().will(invoke(StubAclrtFree));
-    using HrtMemcpyType = void (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
+    using HrtMemcpyType = HcclResult (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
     MOCKER((Hccl::HrtMemcpy)).stubs().will(invoke(static_cast<HrtMemcpyType>(StubHrtMemcpyVoid)));
 
     uint64_t devChannelEntityPtr = 0;
@@ -548,7 +550,7 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_Clean_FreesSlab_CanRebuild)
 
     MOCKER(aclrtMalloc).stubs().will(invoke(StubAclrtMalloc));
     MOCKER(aclrtFree).stubs().will(invoke(StubAclrtFree));
-    using HrtMemcpyType = void (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
+    using HrtMemcpyType = HcclResult (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
     MOCKER((Hccl::HrtMemcpy)).stubs().will(invoke(static_cast<HrtMemcpyType>(StubHrtMemcpyReal)));
 
     // First build

@@ -161,11 +161,9 @@ TEST_F(RoceRegedMemMgrTest, Ut_GetParamsFromMemDesc_When_DescLenEqualSize_Expect
     EndpointDesc endpointDesc;
     Hccl::ExchangeRdmaBufferDto dto;
 
-    char buffer[sizeof(EndpointDesc)];
-    uint32_t descLen = sizeof(EndpointDesc);
-
-    MOCKER_CPP_VIRTUAL(dto,&Hccl::ExchangeRdmaBufferDto::Deserialize)
-        .stubs();
+    constexpr uint32_t extraSize = 64;
+    char buffer[sizeof(EndpointDesc) + extraSize] = {0};
+    uint32_t descLen = sizeof(buffer);
 
     HcclResult ret = roceRegedMemMgrPtr->GetParamsFromMemDesc(buffer, descLen, endpointDesc, dto);
     EXPECT_EQ(HCCL_SUCCESS, ret);

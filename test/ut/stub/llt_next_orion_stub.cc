@@ -512,9 +512,27 @@ HcclResult RtsqBase::GetStreamIdAndTaskIdBySqIdx(u32 sqIdx, uint16_t& streamId, 
     return HCCL_SUCCESS;
 }
 
+class RtsqStub : public RtsqBase {
+public:
+    RtsqStub(u32 devPhyId, u32 streamId, u32 sqId) : RtsqBase(devPhyId, streamId, sqId) {}
+    void LaunchTask() override {}
+    void TryLaunchTask() override {}
+    void NotifyWait(u32 notifyId) override { (void)notifyId; }
+    void NotifyWait(u32 notifyId, u32 timeout) override { (void)notifyId; (void)timeout; }
+    void Cnt1toNNotifyWait(u32 notifyId, u32 value) override { (void)notifyId; (void)value; }
+    void Cnt1toNNotifyRecord(u32 notifyId, u32 value) override { (void)notifyId; (void)value; }
+    void CntNto1NotifyWait(u32 notifyId, u32 value) override { (void)notifyId; (void)value; }
+    void CntNto1NotifyRecord(u32 notifyId, u32 value) override { (void)notifyId; (void)value; }
+    void NotifyRecordLoc(u32 notifyId) override { (void)notifyId; }
+    void NotifyRecordRmt(u32 rmtDevPhyId, u32 notifyId) override { (void)rmtDevPhyId; (void)notifyId; }
+    void SdmaCopy(u64 srcAddr, u64 dstAddr, u32 size, u32 partId) override { (void)srcAddr; (void)dstAddr; (void)size; (void)partId; }
+    void SdmaReduce(u64 srcAddr, u64 dstAddr, u32 size, u32 partId, const ReduceIn &reduceIn) override
+    { (void)srcAddr; (void)dstAddr; (void)size; (void)partId; (void)reduceIn; }
+};
+
 StreamLite::StreamLite(u32 id, u32 sqIds, u32 phyId, u32 cqIds) : id(id), sqId(sqIds), devPhyId(phyId), cqId(cqIds)
 {
-    rtsq = std::make_unique<RtsqBase>(phyId, id, sqIds);
+    rtsq = std::make_unique<RtsqStub>(phyId, id, sqIds);
 }
 
 StreamLite::StreamLite(u32 id, u32 sqIds, u32 phyId, u32 cqIds, bool launchFlag)
@@ -524,7 +542,7 @@ StreamLite::StreamLite(u32 id, u32 sqIds, u32 phyId, u32 cqIds, bool launchFlag)
       cqId(cqIds)
 {
     (void)launchFlag;
-    rtsq = std::make_unique<RtsqBase>(phyId, id, sqIds);
+    rtsq = std::make_unique<RtsqStub>(phyId, id, sqIds);
 }
 
 RtsqBase *StreamLite::GetRtsq() const
@@ -2405,6 +2423,60 @@ HcclResult HrtRaNdaCqDestroy(RdmaHandle rdmaHandle, CqHandle cqHandle)
 void HrtRaQpDestroy(QpHandle qpHandle)
 {
 }
+
+HcclResult HrtSetDevice(s32 deviceLogicId) { (void)deviceLogicId; return HCCL_SUCCESS; }
+HcclResult HrtResetDevice(s32 deviceLogicId) { (void)deviceLogicId; return HCCL_SUCCESS; }
+HcclResult HrtGetDeviceCount(u32 &count) { count = 1; return HCCL_SUCCESS; }
+HcclResult HrtGetDeviceInfo(uint32_t deviceLogicId, int32_t moduleType, aclrtDevAttr infoType, int64_t &val)
+{ (void)deviceLogicId; (void)moduleType; (void)infoType; (void)val; return HCCL_SUCCESS; }
+HcclResult HrtMallocHost(void **hostPtr, u64 size) { (void)size; *hostPtr = (void*)0x12345678; return HCCL_SUCCESS; }
+HcclResult HrtFreeHost(void *hostPtr) { (void)hostPtr; return HCCL_SUCCESS; }
+HcclResult HrtIpcSetMemoryName(void *ptr, char_t *name, u64 ptrMaxLen, u32 nameMaxLen)
+{ (void)ptr; (void)ptrMaxLen; (void)strncpy_s(name, nameMaxLen, "stub", 4); return HCCL_SUCCESS; }
+HcclResult HrtIpcDestroyMemoryName(const char_t *name) { (void)name; return HCCL_SUCCESS; }
+HcclResult HrtIpcOpenMemory(void **ptr, const char_t *name) { (void)name; *ptr = (void*)0x12345678; return HCCL_SUCCESS; }
+HcclResult HrtIpcCloseMemory(const void *ptr) { (void)ptr; return HCCL_SUCCESS; }
+HcclResult HrtIpcSetMemoryPid(const char_t *name, int pid) { (void)name; (void)pid; return HCCL_SUCCESS; }
+HcclResult HrtPointerGetAttributes(const void *ptr, aclrtPtrAttributes &ptrAttr) { (void)ptr; (void)ptrAttr; return HCCL_SUCCESS; }
+HcclResult HrtDevMemAlignWithPage(void *ptr, u64 size, void *&ipcPtr, u64 &ipcSize, u64 &ipcOff)
+{ ipcPtr = ptr; ipcSize = size; ipcOff = 0; return HCCL_SUCCESS; }
+HcclResult HrtMemPrefetchToDevice(void *devPtr, uint64_t len) { (void)devPtr; (void)len; return HCCL_SUCCESS; }
+HcclResult HrtStreamGetMode(HcclRtStream const ptr, u64 &stmMode) { (void)ptr; stmMode = 0; return HCCL_SUCCESS; }
+HcclResult HrtStreamActive(aclrtStream activeStream, aclrtStream stream) { (void)activeStream; (void)stream; return HCCL_SUCCESS; }
+HcclResult HcclStreamSynchronize(HcclRtStream ptr) { (void)ptr; return HCCL_SUCCESS; }
+HcclResult HrtMemAsyncCopy(void *dst, uint64_t destMax, const void *src, uint64_t count, aclrtMemcpyKind kind, aclrtStream streamPtr)
+{ (void)dst; (void)destMax; (void)src; (void)count; (void)kind; (void)streamPtr; return HCCL_SUCCESS; }
+HcclResult HrtReduceAsync(void *dst, uint64_t destMax, const void *src, uint64_t count, aclrtReduceKind kind, aclDataType type, aclrtStream streamPtr)
+{ (void)dst; (void)destMax; (void)src; (void)count; (void)kind; (void)type; (void)streamPtr; return HCCL_SUCCESS; }
+HcclResult HrtRDMASend(u32 qpn, u32 wqeIndex, aclrtStream streamPtr) { (void)qpn; (void)wqeIndex; (void)streamPtr; return HCCL_SUCCESS; }
+HcclResult HrtRDMADBSend(uint32_t dbindex, uint64_t dbinfo, aclrtStream streamPtr) { (void)dbindex; (void)dbinfo; (void)streamPtr; return HCCL_SUCCESS; }
+HcclResult HrtAicpuLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream, aclrtLaunchKernelCfg *cfg, void *hostArgs, size_t argsSize, aclrtPlaceHolderInfo *placeHolderArray, size_t placeHolderNum)
+{ (void)funcHandle; (void)numBlocks; (void)stream; (void)cfg; (void)hostArgs; (void)argsSize; (void)placeHolderArray; (void)placeHolderNum; return HCCL_SUCCESS; }
+HcclResult HrtRegTaskFailCallbackByModule(aclrtExceptionInfoCallback callback) { (void)callback; return HCCL_SUCCESS; }
+HcclResult HrtUbDbSend(const HrtUbDbInfo &info, aclrtStream streamPtr) { (void)info; (void)streamPtr; return HCCL_SUCCESS; }
+HcclResult HrtUbDirectSend(const HrtUbWqeInfo &info, aclrtStream streamPtr) { (void)info; (void)streamPtr; return HCCL_SUCCESS; }
+HcclResult HrtCcuLaunch(rtCcuTaskInfo_t &taskInfo, aclrtStream const streamPtr) { (void)taskInfo; (void)streamPtr; return HCCL_SUCCESS; }
+HcclResult HrtUbDevQueryInfo(rtUbDevQueryCmd cmd, void *devInfo) { (void)cmd; (void)devInfo; return HCCL_SUCCESS; }
+HcclResult HrtGetDevResAddress(const HrtDevResInfo &devResInfo, HrtDevResAddrInfo &devResAddrInfo)
+{ (void)devResInfo; devResAddrInfo.address = 0; devResAddrInfo.len = 0; return HCCL_SUCCESS; }
+HcclResult HrtReleaseDevResAddress(const HrtDevResInfo &devResInfo) { (void)devResInfo; return HCCL_SUCCESS; }
+HcclResult HrtEventCreateWithFlag(aclrtEvent *eventPtr, u32 flag) { (void)flag; *eventPtr = (aclrtEvent)0x12345678; return HCCL_SUCCESS; }
+HcclResult HrtEventDestroy(RtEvent_t eventPtr) { (void)eventPtr; return HCCL_SUCCESS; }
+HcclResult HrtEventRecord(RtEvent_t eventPtr, aclrtStream streamPtr) { (void)eventPtr; (void)streamPtr; return HCCL_SUCCESS; }
+HcclResult HrtEventQueryStatus(RtEvent_t eventPtr, HrtEventStatus &status) { (void)eventPtr; status = HrtEventStatus::EVENT_INIT; return HCCL_SUCCESS; }
+HcclResult HrtWriteValue(u64 addr, u32 piVal, const aclrtStream streamPtr) { (void)addr; (void)piVal; (void)streamPtr; return HCCL_SUCCESS; }
+HcclResult HrtDeviceAbortRegCallBack(aclrtDeviceTaskAbortCallback callback, void *args, const std::string& name)
+{ (void)callback; (void)args; (void)name; return HCCL_SUCCESS; }
+HcclResult HrtCntNotifyCreate(aclrtCntNotify *handle, u32 deviceId) { (void)deviceId; *handle = (aclrtCntNotify)0x12345678; return HCCL_SUCCESS; }
+HcclResult HrtGetCntNotifyId(const aclrtCntNotify inCntNotify, u32 &notifyId) { (void)inCntNotify; notifyId = 0; return HCCL_SUCCESS; }
+HcclResult HrtCntNotifyDestroy(const aclrtCntNotify inCntNotify) { (void)inCntNotify; return HCCL_SUCCESS; }
+HcclResult HrtCntNotifyRecord(const aclrtCntNotify inCntNotify, const aclrtStream streamPtr, HrtCntNotifyRecordMode mode, u32 value)
+{ (void)inCntNotify; (void)streamPtr; (void)mode; (void)value; return HCCL_SUCCESS; }
+HcclResult HrtCntNotifyWaitWithTimeOut(const aclrtCntNotify inCntNotify, const aclrtStream streamPtr, HrtCntNotifyWaitMode mode, u32 value, u32 timeout, bool isClear)
+{ (void)inCntNotify; (void)streamPtr; (void)mode; (void)value; (void)timeout; (void)isClear; return HCCL_SUCCESS; }
+HcclResult HrtEnableP2P(u32 deviceLogicId, u32 devicePhyId) { (void)deviceLogicId; (void)devicePhyId; return HCCL_SUCCESS; }
+HcclResult HrtDisableP2P(u32 deviceLogicId, u32 devicePhyId) { (void)deviceLogicId; (void)devicePhyId; return HCCL_SUCCESS; }
+HcclResult HrtGetP2PStatus(u32 deviceLogicId, u32 devicePhyId, uint32_t *status) { (void)deviceLogicId; (void)devicePhyId; *status = 0; return HCCL_SUCCESS; }
 } // namespace Hccl
 
 namespace Hccl {

@@ -49,61 +49,73 @@ const std::unordered_map<std::string, DevType> SOC_VER_CONVERT{{"Ascend310P1", D
                                                                {"nosoc", DevType::DEV_TYPE_NOSOC}};
 
 // 添加编译宏，防止返回82类型芯片造成已有UT失效
-DevType HrtGetDeviceType()
+HcclResult HrtGetDeviceType(DevType &deviceType)
 {
-    char targetChipVer[CHIP_VERSION_MAX_LEN] = {0};
-    HrtGetSocVer(targetChipVer, CHIP_VERSION_MAX_LEN);
+    std::string chipVer;
+    HcclResult ret = HrtGetSocVer(chipVer);
+    if (ret != HCCL_SUCCESS) {
+        return ret;
+    }
 
-    auto iter = SOC_VER_CONVERT.find(reinterpret_cast<char *>(targetChipVer));
+    auto iter = SOC_VER_CONVERT.find(chipVer);
     if (iter == SOC_VER_CONVERT.end()) {
         HCCL_ERROR("[Get][DeviceType]errNo[0x%016llx] rtGetSocVersion get "
                    "illegal chipver, chip_ver[%s].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), targetChipVer);
-
-        throw RuntimeApiException("call HrtGetSocVer failed.");
+                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), chipVer.c_str());
+        return HCCL_E_RUNTIME;
     }
-    return iter->second;
+    deviceType = iter->second;
+    return HCCL_SUCCESS;
 }
 
-void HrtGetSocVer(char_t *chipVer, const u32 size)
+HcclResult HrtGetSocVer(std::string &socName)
 {
-    rtError_t ret = rtGetSocVersion(reinterpret_cast<char_t *>(chipVer), size);
+    char targetChipVer[CHIP_VERSION_MAX_LEN] = {0};
+    rtError_t ret = rtGetSocVersion(targetChipVer, CHIP_VERSION_MAX_LEN);
     if (ret != RT_ERROR_NONE) {
         HCCL_ERROR("[Get][SocVer]errNo[0x%016llx] rtGet deviceVer failed, "
                    "return value[%d].",
                    HCCL_ERROR_CODE((HcclResult::HCCL_E_RUNTIME)), ret);
-        throw RuntimeApiException("call rtGetSocVersion failed. ");
+        return HCCL_E_RUNTIME;
     }
+    socName = targetChipVer;
+    return HCCL_SUCCESS;
 }
 
-void HrtUbDevQueryInfo(rtUbDevQueryCmd cmd, void *devInfo)
-{ }
+HcclResult HrtUbDevQueryInfo(rtUbDevQueryCmd cmd, void *devInfo)
+{ (void)cmd; (void)devInfo; return HCCL_SUCCESS; }
 
-u32 HrtGetDevicePhyIdByIndex(s32 deviceLogicId)
+HcclResult HrtGetDevicePhyIdByIndex(s32 deviceLogicId, DevId &devicePhyId)
 {
-    return deviceLogicId;
+    devicePhyId = deviceLogicId;
+    return HCCL_SUCCESS;
 }
 
-void *HrtMalloc(u64 size, aclrtMemType_t memType)
+HcclResult HrtMalloc(void **devPtr, u64 size, aclrtMemType_t memType)
 {
-    void     *devPtr = (void*)0x01;
-    return devPtr;
+    (void)size;
+    (void)memType;
+    *devPtr = (void*)0x01;
+    return HCCL_SUCCESS;
 }
 
-void HrtFree(void *devPtr)
+HcclResult HrtFree(void *devPtr)
 {
-    return;
+    (void)devPtr;
+    return HCCL_SUCCESS;
 }
 
-void HrtMemcpy(void *dst, uint64_t destMax, const void *src, uint64_t count, rtMemcpyKind_t kind)
+HcclResult HrtMemcpy(void *dst, uint64_t destMax, const void *src, uint64_t count, rtMemcpyKind_t kind)
 {
-    ;
+    (void)dst; (void)destMax; (void)src; (void)count; (void)kind;
+    return HCCL_SUCCESS;
 }
 
-s32 HrtGetDevice()
+HcclResult HrtGetDevice(s32 &deviceLogicId)
 {
     u32 rankid = checker::RankInfoRecorder::Global()->GetRankId();
-    return checker::RankInfoRecorder::Global()->rankId2phyId[rankid];
+    deviceLogicId = checker::RankInfoRecorder::Global()->rankId2phyId[rankid];
+    return HCCL_SUCCESS;
 }
 
 HcclResult HrtGetMainboardId(uint32_t deviceLogicId, HcclMainboardId &hcclMainboardId)
