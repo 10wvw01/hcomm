@@ -15,6 +15,7 @@
 #include "aicpu/aicpu_hccl_sqcq.h"
 #include "hccl_common.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

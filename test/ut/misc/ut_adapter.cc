@@ -21,6 +21,7 @@
 #include "network_manager_pub.h"
 #undef private
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

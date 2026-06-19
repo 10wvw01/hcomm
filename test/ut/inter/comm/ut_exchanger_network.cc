@@ -21,6 +21,7 @@
 #include "network_manager_pub.h"
 #include "tsd/tsd_client.h"
 #include "dltdt_function.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 
@@ -62,12 +63,12 @@ TEST_F(ExchangerNetworkTest, ut_init_rdma)
 {   
     MOCKER(HrtRaRdmaInitWithAttr)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(invoke(stub_HrtRaRdmaInitWithAttr));
     
     MOCKER(HrtRaRdmaInit)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     s32 ret = HCCL_SUCCESS;

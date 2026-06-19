@@ -51,6 +51,7 @@
 #include "callback_thread_manager.h"
 #include "dispatcher_pub.h"
 #include "dispatcher_pub.h"
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 
@@ -71,7 +72,7 @@ protected:
         s32 portNum = 7;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         DlTdtFunction::GetInstance().DlTdtFunctionInit();
         TsdOpen(1, 2);

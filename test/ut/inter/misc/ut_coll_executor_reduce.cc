@@ -32,6 +32,7 @@
 
 #undef private
 #undef protected
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 
@@ -61,7 +62,7 @@ protected:
         s32 portNum = 7;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         HcclOpMetaInfo meta;
         bool hasMassTasks = true;

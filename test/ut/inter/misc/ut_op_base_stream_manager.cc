@@ -17,6 +17,7 @@
 #include "hccl/base.h"
 #include <hccl/hccl_types.h>
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 
@@ -37,7 +38,7 @@ protected:
         s32 portNum = 7;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         master = Stream(StreamType::STREAM_TYPE_OFFLINE);
         master.SetMode(1);

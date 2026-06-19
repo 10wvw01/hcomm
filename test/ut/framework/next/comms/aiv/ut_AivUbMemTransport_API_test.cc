@@ -54,26 +54,30 @@ static void StubRecvAsyncNormal(Hccl::Socket *self, u8 *recvBuf, u32 size)
 
 // Real stub definitions for Hccl hardware functions — called by LocalIpcRmaBuffer ctor
 namespace Hccl {
-void HrtDevMemAlignWithPage(void *ptr, u64 size, void *&ipcPtr, u64 &ipcSize, u64 &ipcOff)
+HcclResult HrtDevMemAlignWithPage(void *ptr, u64 size, void *&ipcPtr, u64 &ipcSize, u64 &ipcOff)
 {
     ipcPtr = ptr;
     ipcSize = size;
     ipcOff = 0;
+    return HCCL_SUCCESS;
 }
-void HrtIpcSetMemoryName(void *ptr, char_t *name, u64 ptrMaxLen, u32 nameMaxLen)
+HcclResult HrtIpcSetMemoryName(void *ptr, char_t *name, u64 ptrMaxLen, u32 nameMaxLen)
 {
     (void)ptr;
     (void)ptrMaxLen;
     const char *fakeName = "stub_ipc_name";
     (void)strncpy_s(name, nameMaxLen, fakeName, RTS_IPC_MEM_NAME_LEN - 1);
+    return HCCL_SUCCESS;
 }
-void HrtIpcDestroyMemoryName(const char_t *name)
+HcclResult HrtIpcDestroyMemoryName(const char_t *name)
 {
     (void)name;
+    return HCCL_SUCCESS;
 }
-s32 HrtDeviceGetBareTgid()
+HcclResult HrtDeviceGetBareTgid(s32 &pid)
 {
-    return 12345;
+    pid = 12345;
+    return HCCL_SUCCESS;
 }
 }  // namespace Hccl
 
@@ -100,7 +104,7 @@ protected:
 
         // Socket async stubs
         MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
-            .stubs().with(any(), any()).will(invoke(StubSendAsync));
+            .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubSendAsync));
 
         g_recvCallCount = 0;
     }
@@ -184,7 +188,7 @@ TEST_F(AivUbMemTransportTest, ut_AivUbMemTransport_UpdateMemInfo_When_Normal_Exp
     Hccl::SocketStatus okStatus = Hccl::SocketStatus::OK;
     MOCKER(&Hccl::Socket::GetAsyncStatus).stubs().will(returnValue(okStatus));
     MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
-        .stubs().with(any(), any()).will(invoke(StubRecvAsyncNormal));
+        .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubRecvAsyncNormal));
 
     auto mockBuffer1 = CreateLocalIpcRmaBuffer(0x1000, 0x1000, HCCL_MEM_TYPE_DEVICE, "newBuffer1");
     auto mockBuffer2 = CreateLocalIpcRmaBuffer(0x2000, 0x2000, HCCL_MEM_TYPE_DEVICE, "newBuffer2");

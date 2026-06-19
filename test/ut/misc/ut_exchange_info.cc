@@ -29,6 +29,7 @@
 #include <hccl/hccl_comm.h>
 #include "llt_hccl_stub_rank_graph.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

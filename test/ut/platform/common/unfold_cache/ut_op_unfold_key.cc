@@ -15,6 +15,7 @@
 
 #include "op_unfold_key.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 

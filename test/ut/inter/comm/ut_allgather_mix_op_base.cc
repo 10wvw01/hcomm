@@ -52,6 +52,7 @@
 #include "adapter_prof.h"
 #include "param_check_pub.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 
@@ -94,12 +95,12 @@ TEST_F(AllGatherMix_Opbase_Test, ut_HcclAllGatherOutPlace_mix_ranksize_1)
     .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HcclCallbackTask::CallbackRegStream)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
     s32 portNum = -1;
     MOCKER(hrtGetHccsPortNum)
     .stubs()
-    .with(any(), outBound(portNum))
+    .with(mockcpp::any(), outBound(portNum))
     .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HcclCommunicator::InitPreResource)
     .stubs()
@@ -109,7 +110,7 @@ TEST_F(AllGatherMix_Opbase_Test, ut_HcclAllGatherOutPlace_mix_ranksize_1)
     .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HcclCommunicator::RegisterToHeartBeat, HcclResult(HcclCommunicator::*)())
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = HCCL_SUCCESS;

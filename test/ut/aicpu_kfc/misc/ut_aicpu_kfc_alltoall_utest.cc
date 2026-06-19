@@ -24,6 +24,7 @@
 #undef protected
 #include "mc2_handler_pub.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace HcclApi;
 using namespace hccl;
@@ -44,13 +45,13 @@ protected:
         s32 portNum = 7;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         g_stubDevType = DevType::DEV_TYPE_910B;
         MockGetSendRecvCnt();
         MOCKER(halGetDeviceInfo)
             .stubs()
-            .with(any())
+            .with(mockcpp::any())
             .will(invoke(StubhalGetDeviceInfo));
         MOCKER(QuerySqStatusByType)
             .stubs()

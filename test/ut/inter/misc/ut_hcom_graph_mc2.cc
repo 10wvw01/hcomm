@@ -64,6 +64,7 @@
 #include "hcom_graph_mc2.h"
 #include "adapter_rts.h"
 
+using mockcpp::any;
 using namespace std;
 using namespace hccl;
 
@@ -85,7 +86,7 @@ protected:
         s32 portNum = 7;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
 
         std::cout << "A Test SetUP" << std::endl;
