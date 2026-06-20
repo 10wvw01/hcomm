@@ -416,6 +416,10 @@ bool UbMemTransport::IsConnsReady()
 HcclResult UbMemTransport::StatusMachine()
 {
     EXCEPTION_HANDLE_BEGIN
+    if (socket == nullptr) {
+        HCCL_ERROR("[UbMemTransport][StatusMachine]socket is nullptr, please check");
+        return HcclResult::HCCL_E_INTERNAL;
+    }
     SocketStatus socketStatus = isHost_ ? socket->GetStatus() : socket->GetAsyncStatus();
     if (socketStatus == Hccl::SocketStatus::INIT || socketStatus == Hccl::SocketStatus::TIMEOUT) {
         HCCL_ERROR("[CcuTransport][GetStatus]socket timeout or no link, please check");
@@ -425,8 +429,6 @@ HcclResult UbMemTransport::StatusMachine()
     if (socketStatus != Hccl::SocketStatus::OK) {
         return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
     }
-    EXCEPTION_HANDLE_END
-
     switch (ubStatus) {
         case UbStatus::INIT:
             CHK_RET(HandleInitStatus());
@@ -458,6 +460,7 @@ HcclResult UbMemTransport::StatusMachine()
         default:
             break;
     }
+    EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
 }
 
