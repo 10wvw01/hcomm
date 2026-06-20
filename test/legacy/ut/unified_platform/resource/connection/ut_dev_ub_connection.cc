@@ -119,8 +119,8 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_get_rma_conn_lite)
 
     MOCKER(HrtGetSocVer)
         .stubs()
-        .with(outBoundP(&targetChipVer[0], sizeof(targetChipVer)))
-        .will(returnValue(RT_ERROR_NONE));
+        .with(outBound(std::string(targetChipVer)))
+        .will(returnValue(HCCL_SUCCESS));
 
     // When
     DevUbConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
@@ -207,7 +207,7 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_suspend_change_status_suspend)
     DevUbConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
     
     //  When:
-    MOCKER(HrtFree).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        MOCKER(HrtFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     devUbConnection.jettyHandle = 1;
     devUbConnection.sqBuffVa = 0x1000000;
     devUbConnection.status = RmaConnStatus::READY;
@@ -229,7 +229,7 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_suspend_change_status_invalid)
     DevUbConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
     
     //  When:
-    MOCKER(HrtFree).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        MOCKER(HrtFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
      
     // Then
     devUbConnection.status = RmaConnStatus::CLOSE;
@@ -706,9 +706,10 @@ TEST_F(DevUbConnectionTest, rma_net_connection_prepare_write_task_in_offload_mod
     EXPECT_THROW(devUbConnection.PrepareWriteReduce(remoteMemBuffer10, localMemBuffer10, DataType::INT8, ReduceOp::SUM, config), InvalidParamsException);
 
     MOCKER(HrtRaUbPostNops).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtUbDbSend).stubs().with(mockcpp::any(), mockcpp::any());
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtUbDbSend).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_E_NOT_SUPPORT));
+    MOCKER(HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(),
+        outBound(static_cast<DevId>(1))).will(returnValue(HCCL_SUCCESS));
     Stream stream;
     devUbConnection.AddNop(stream);
 
@@ -859,7 +860,8 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_ready_import_jetty)
 
 TEST_F(DevUbConnectionTest, tp_import_test)
 {
-    MOCKER(HrtGetDevicePhyIdByIndex).defaults().will(returnValue(static_cast<s32>(0)));
+    MOCKER(HrtGetDevicePhyIdByIndex).defaults().with(mockcpp::any(),
+        outBound(static_cast<DevId>(0))).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
     // construct DevUbConnection
     RdmaHandle rdmaHandle = (void *)0x1000000;

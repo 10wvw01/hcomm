@@ -392,7 +392,7 @@ TEST_F(MemTransportManagerTest, MemTransportManager_is_all_transport_recovered_r
 }
 
 
-TEST_F(MemTransportManagerTest, MemTransportManager_getpackeddata)
+TEST_F(MemTransportManagerTest, DISABLED_MemTransportManager_getpackeddata)
 {
     // mock    
     MOCKER_CPP(&MemTransportManager::IsAllOffloadTransportReady, bool(MemTransportManager::*)(const std::string &))

@@ -592,7 +592,7 @@ TEST_F(CcuInsPreprocessorTest, should_no_throw_when_calling_fallback)
 {
     // when
     GlobalMockObject::verify();
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
     MOCKER(CcuCtxMgr::ReleaseRes).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER_CPP(&CcuResPackMgr::Fallback).stubs().with().will(ignoreReturnValue());
     MOCKER_CPP(&CcuTransportMgr::Fallback).stubs().with().will(ignoreReturnValue());
@@ -613,7 +613,7 @@ TEST_F(CcuInsPreprocessorTest, should_no_throw_when_calling_fallback)
 TEST_F(CcuInsPreprocessorTest, should_error_log_when_calling_fallback)
 {
     // when
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
     MOCKER(CcuCtxMgr::ReleaseRes).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_E_PARA));
     MOCKER_CPP(&CcuResPackMgr::Fallback).stubs().with().will(ignoreReturnValue());
     MOCKER_CPP(&CcuTransportMgr::Fallback).stubs().with().will(ignoreReturnValue());
@@ -686,7 +686,7 @@ TEST_F(CcuInsPreprocessorTest, RecoverCcuTransportCtx_test1)
     CcuTransport *ccuTrans;
     MOCKER_CPP(&CcuTransportGroupMgr::PrepareCreate).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(group));
     MOCKER_CPP(&CcuTransportMgr::PrepareCreate).stubs().with(mockcpp::any(), outBound(ccuTrans)).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(&HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+    MOCKER(&HrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
     CommunicatorImpl *communicator;
     CcuInsPreprocessor preprocessor(communicator);
     bool transportStatus = true;

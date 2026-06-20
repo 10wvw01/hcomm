@@ -46,12 +46,11 @@ TEST_F(HccpPeerManagerTest, hccp_peer_manager_getInstance)
 {
     // Given
     DevId fakedevPhyId  = 3;
-	DevId fakedevPhyId1  = 4;
     MOCKER(HrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any())
-        .will(returnValue(fakedevPhyId))
-        .then(returnValue(fakedevPhyId1));
+        .with(mockcpp::any(), outBound(fakedevPhyId))
+        .will(returnValue(HCCL_SUCCESS))
+        .then(returnValue(HCCL_SUCCESS));
     MOCKER(HrtRaInit).stubs().with();
     MOCKER(HrtRaDeInit).stubs().with();
     // when
@@ -75,10 +74,10 @@ TEST_F(HccpPeerManagerTest, hccp_peer_manager_init)
 	DevId fakedevPhyId   = 3;
     MOCKER(HrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any())
-        .will(returnValue(fakedevPhyId));
+        .with(mockcpp::any(), outBound(fakedevPhyId))
+        .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtRaDeInit).stubs().with();
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(static_cast<DevId>(1))).will(returnValue(HCCL_SUCCESS));
 
     // when
     HccpPeerManager::GetInstance().Init(deviceLogicId);

@@ -39,14 +39,18 @@ protected:
 
     virtual void SetUp()
     {
-        MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-        MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-        MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-        MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
+        s32 fakeDeviceId = 0;
+        MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceId)).will(returnValue(HCCL_SUCCESS));
+        void* fakeNotifyHandle = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+        MOCKER(HrtNotifyCreate).stubs().with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtNotifyCreateWithFlag).stubs().with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetNotifyID).stubs().with(mockcpp::any(), outBound(fakeNotifyId)).will(returnValue(HCCL_SUCCESS));
+        DevId fakePhyId = static_cast<DevId>(fakeDevPhyId);
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId)).will(returnValue(HCCL_SUCCESS));
         MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
-        MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+        MOCKER(HrtNotifyGetOffset).stubs().with(mockcpp::any(), outBound(fakeOffset)).will(returnValue(HCCL_SUCCESS));
+        DevType fakeDevType = DevType(DevType::DEV_TYPE_950);
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType)).will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test case in CommunicatorImplTest SetUP" << std::endl;
     }
 
@@ -126,7 +130,7 @@ TEST_F(AicpuInsPreprocessorTest, should_no_throw_when_calling_batchBuildTranspor
 TEST_F(AicpuInsPreprocessorTest, should_no_throw_when_calling_packResAndCopyToDev)
 {
     MOCKER_CPP(&AicpuInsPreprocessor::PackOpData).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(std::vector<char>{'1'}));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
     CommunicatorImpl comm;
     comm.InitMemTransportManager();

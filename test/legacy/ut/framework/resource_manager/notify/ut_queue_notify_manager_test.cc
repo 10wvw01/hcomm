@@ -28,7 +28,7 @@ protected:
     }
 
     virtual void SetUp() {
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_910A2)));
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(DevType(DevType::DEV_TYPE_910A2))).will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test case in QueueNotifyManagerTest SetUP" << std::endl;
     }
 
@@ -46,10 +46,13 @@ TEST_F(QueueNotifyManagerTest, applyfor_return_ok)
     //Given
     MOCKER(HrtGetDevice)
             .stubs()
-            .will(returnValue(1));
+            .with(outBound(1))
+            .will(returnValue(HCCL_SUCCESS));
+    void* fakeNotifyHandle = reinterpret_cast<void*>(0);
     MOCKER(HrtNotifyCreate)
             .stubs()
-            .will(returnValue((void*)(0)));
+            .with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any())
+            .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtIpcSetNotifyName)
             .stubs();
     MOCKER(HrtGetNotifyID)
@@ -83,10 +86,13 @@ TEST_F(QueueNotifyManagerTest, release_return_ok)
     //Given
     MOCKER(HrtGetDevice)
             .stubs()
-            .will(returnValue(1));
+            .with(outBound(1))
+            .will(returnValue(HCCL_SUCCESS));
+    void* fakeNotifyHandle = reinterpret_cast<void*>(0);
     MOCKER(HrtNotifyCreate)
             .stubs()
-            .will(returnValue((void*)(0)));
+            .with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any())
+            .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtIpcSetNotifyName)
             .stubs();
     MOCKER(HrtGetNotifyID)
@@ -120,10 +126,13 @@ TEST_F(QueueNotifyManagerTest, destroy_return_nok)
     //Given
     MOCKER(HrtGetDevice)
             .stubs()
-            .will(returnValue(1));
+            .with(outBound(1))
+            .will(returnValue(HCCL_SUCCESS));
+    void* fakeNotifyHandle = reinterpret_cast<void*>(0);
     MOCKER(HrtNotifyCreate)
             .stubs()
-            .will(returnValue((void*)(0)));
+            .with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any())
+            .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtIpcSetNotifyName)
             .stubs();
     MOCKER(HrtGetNotifyID)
@@ -162,10 +171,13 @@ TEST_F(QueueNotifyManagerTest, release_test)
     //Given
         MOCKER(HrtGetDevice)
                 .stubs()
-                .will(returnValue(1));
+                .with(outBound(1))
+                .will(returnValue(HCCL_SUCCESS));
+        void* fakeNotifyHandle = reinterpret_cast<void*>(0);
         MOCKER(HrtNotifyCreate)
                 .stubs()
-                .will(returnValue((void*)(0)));
+                .with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any())
+                .will(returnValue(HCCL_SUCCESS));
         MOCKER(HrtIpcSetNotifyName)
                 .stubs();
         MOCKER(HrtGetNotifyID)

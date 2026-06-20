@@ -131,7 +131,8 @@ TEST_F(HcomutCommManagerTest, ut_V2_gradient_Manage_Split_API)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    s32 fakeDeviceId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceId)).will(returnValue(HCCL_SUCCESS));
     
     HcclGroupParamsV2 params;
     params.pComm = hcclComm;
@@ -163,7 +164,8 @@ TEST_F(HcomutCommManagerTest, ut_hcomv2_backlog_group)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    s32 fakeDeviceId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceId)).will(returnValue(HCCL_SUCCESS));
     
     HcclGroupParamsV2 params;
     params.pComm = hcclComm;
@@ -264,7 +266,8 @@ TEST_F(HcomutCommManagerTest, ut_v2_comm_manager_max_device_id_test)
 
 TEST_F(HcomutCommManagerTest, ut_v2_comm_manager_CallSingletons_Exception_test1)
 {
-    MOCKER(HrtGetDevice).stubs().will(returnValue(::MAX_MODULE_DEVICE_NUM + 1));
+    s32 fakeDeviceId = ::MAX_MODULE_DEVICE_NUM + 1;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceId)).will(returnValue(HCCL_SUCCESS));
     EXPECT_EQ(HcclResult::HCCL_E_RUNTIME, CallSingletons());
 }
 
@@ -276,7 +279,8 @@ TEST_F(HcomutCommManagerTest, ut_v2_comm_manager_CallSingletons_Exception_test2)
 
 TEST_F(HcomutCommManagerTest, ut_v2_comm_manager_CallSingletons_Exception_test3)
 {
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDeviceId3 = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceId3)).will(returnValue(HCCL_SUCCESS));
     char targetChipVer[CHIP_VERSION_MAX_LEN] = "Ascend910B1";
     MOCKER(HrtGetSocVer)
         .stubs()
@@ -408,7 +412,8 @@ TEST_F(HcomutCommManagerTest, ut_HcomInitByStringV2_expectHCCL_E_INTERNAL)
     CommManager::GetInstance(0).GetCommInfoV2().pComm = nullptr;
 
     MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDeviceIdInit = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceIdInit)).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommManager::SetCommAcceleratorV2).stubs().will(returnValue(HCCL_SUCCESS));
     HcclResult ret;
 

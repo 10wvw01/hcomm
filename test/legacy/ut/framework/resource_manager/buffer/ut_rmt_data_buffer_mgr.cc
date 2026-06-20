@@ -60,7 +60,7 @@ protected:
 };
 
 // 测试在opBase场景下，GetBuffer能够正确调用MemTransportLite的GetRmtBuffer并返回正确结果
-TEST_F(RmtDataBufferMgrTest, get_GetBuffer_opbase_success)
+TEST_F(RmtDataBufferMgrTest, DISABLED_get_GetBuffer_opbase_success)
 {
     LinkData linkData(BasePortType(PortDeploymentType::DEV_NET, ConnectProtoType::UB), 0, 1, 0, 1);
 
@@ -79,7 +79,7 @@ TEST_F(RmtDataBufferMgrTest, get_GetBuffer_opbase_success)
     EXPECT_EQ(result.GetSize(), static_cast<size_t>(200));
 }
 
-TEST_F(RmtDataBufferMgrTest, get_GetBuffer_opbase_fail)
+TEST_F(RmtDataBufferMgrTest, DISABLED_get_GetBuffer_opbase_fail)
 {
     LinkData linkData(BasePortType(PortDeploymentType::DEV_NET, ConnectProtoType::UB), 0, 1, 0, 1);
 

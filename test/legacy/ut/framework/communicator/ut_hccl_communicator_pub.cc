@@ -62,13 +62,15 @@ TEST_F(HcclCommunicatorTest, should_success_when_calling_init_with_valid_params)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
-    MOCKER(HrtGetDevice).stubs().with().will(returnValue(0));
-    MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(0)));
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any());
+    s32 fakeDeviceId = 0;
+    DevId fakePhyId = static_cast<DevId>(0);
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceId)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceCount).stubs().with(outBound(static_cast<u32>(8))).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HccpHdcManager::Init).stubs().with(mockcpp::any());
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
  
     GenRankTableFile1Ser8Dev();
     CommParams commParams;
@@ -84,13 +86,15 @@ TEST_F(HcclCommunicatorTest, should_failed_when_calling_init_with_invalid_params
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
-    MOCKER(HrtGetDevice).stubs().with().will(returnValue(0));
-    MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(0)));
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any());
+    s32 fakeDeviceId = 0;
+    DevId fakePhyId = static_cast<DevId>(0);
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceId)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceCount).stubs().with(outBound(static_cast<u32>(8))).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HccpHdcManager::Init).stubs().with(mockcpp::any());
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
  
     GenRankTableFile1Ser8Dev();
     CommParams commParams;
@@ -436,13 +440,15 @@ TEST_F(HcclCommunicatorTest, should_success_when_IsUsingCcu)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
-    MOCKER(HrtGetDevice).stubs().with().will(returnValue(0));
-    MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(0)));
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any());
+    s32 fakeDeviceId = 0;
+    DevId fakePhyId = static_cast<DevId>(0);
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceId)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceCount).stubs().with(outBound(static_cast<u32>(8))).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HccpHdcManager::Init).stubs().with(mockcpp::any());
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
  
     GenRankTableFile1Ser8Dev();
     CommParams commParams;
@@ -459,8 +465,10 @@ TEST_F(HcclCommunicatorTest, should_success_when_IsUsingCcu)
 TEST_F(HcclCommunicatorTest, Ut_GetLocalCclBuffer_When_Normal_Expect_OK)
 {
     void *bufAddr = reinterpret_cast<void *>(0x12345678);
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(bufAddr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+    void *fakeBufAddr = bufAddr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeBufAddr, sizeof(fakeBufAddr)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    DevType fakeDevType = DevType(DevType::DEV_TYPE_950);
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType)).will(returnValue(HCCL_SUCCESS));
  
     shared_ptr<DevBuffer> cclBuf = std::make_shared<DevBuffer>(10);
     GenRankTableFile1Ser8Dev();
@@ -480,7 +488,8 @@ TEST_F(HcclCommunicatorTest, Ut_GetLocalCclBuffer_When_Normal_Expect_OK)
 TEST_F(HcclCommunicatorTest, Ut_GetDevMemWorkSpace_When_Tag_Fill_Expect_OK)
 {
     void *bufAddr = reinterpret_cast<void *>(0x12345678);
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(bufAddr));
+    void *fakeBufAddr = bufAddr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeBufAddr, sizeof(fakeBufAddr)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     GenRankTableFile1Ser8Dev();
     CommParams commParams;
     auto comm = std::make_unique<HcclCommunicator>(commParams);
@@ -500,7 +509,8 @@ TEST_F(HcclCommunicatorTest, Ut_GetDevMemWorkSpace_When_Tag_Fill_Expect_OK)
 TEST_F(HcclCommunicatorTest, Ut_GetDevMemWorkSpace_When_Tag_Empty_Expect_OK)
 {
     void *bufAddr = reinterpret_cast<void *>(0x12345678);
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(bufAddr));
+    void *fakeBufAddr = bufAddr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeBufAddr, sizeof(fakeBufAddr)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     GenRankTableFile1Ser8Dev();
     CommParams commParams;
     auto comm = std::make_unique<HcclCommunicator>(commParams);

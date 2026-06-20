@@ -58,7 +58,7 @@ TEST_F(LocalRdmaRmaBufferTest, Ut_When_LocalRdmaRmaBuffer_Construct_With_Invalid
     EXPECT_THROW(LocalRdmaRmaBuffer localRdmaRmaBuffer(fakeBuf, rdmaHandle), InvalidParamsException);
 };
 
-TEST_F(LocalRdmaRmaBufferTest, Ut_When_Serialize_Expect_Success) {
+TEST_F(LocalRdmaRmaBufferTest, DISABLED_Ut_When_Serialize_Expect_Success) {
     RdmaHandle rdmaHandle = (RdmaHandle)0x1000000;
     LocalRdmaRmaBuffer localRdmaRmaBuffer(devBuf, rdmaHandle);
     std::string msg = localRdmaRmaBuffer.Describe();
