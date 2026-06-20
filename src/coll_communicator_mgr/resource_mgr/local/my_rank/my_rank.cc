@@ -28,6 +28,15 @@
 
 using namespace hcomm;
 
+// Phase 3-B / Phase 2 跨 so 聚合接口（定义在 libhccl_v2.so）：UB 握手轮询 / RPC 轮询统计，
+// 读取并清零。由 [LinkTrace] dumper 在每次 CreateChannels 末尾调用，每次建链只出 1 行。
+namespace Hccl {
+void LinkTraceUbGetAndReset(unsigned long long &polls, unsigned long long &socketWait,
+                            unsigned long long statePolls[10]);
+void LinkTraceRpcGetAndReset(unsigned long long &gsCnt, unsigned long long &gsNs, unsigned long long &gsMax,
+                             unsigned long long &arCnt, unsigned long long &arNs, unsigned long long &arMax);
+}
+
 namespace {
 // 建链耗时观测（Phase 1）。由环境变量 HCCL_LINK_TRACE_ENABLE 门控，默认关闭、零开销。
 // 热路径只做 steady_clock 取时与整数累加，所有格式化/打印在 CreateChannels 返回时一次性输出。
@@ -110,6 +119,25 @@ struct LinkTraceDumper {
             static_cast<unsigned long long>(g_linkTrace.createchCnt),
             static_cast<unsigned long long>(g_linkTrace.createchSumUs),
             static_cast<unsigned long long>(g_linkTrace.createchMaxUs));
+
+        // [LinkTrace.UB] / [LinkTrace.RPC]：跨 so 读取聚合统计并清零，每次建链各 1 行。
+        unsigned long long ubPolls = 0, ubSockWait = 0, ubStatePolls[10] = {0};
+        Hccl::LinkTraceUbGetAndReset(ubPolls, ubSockWait, ubStatePolls);
+        if (ubPolls > 0) {
+            HCCL_RUN_INFO(
+                "[LinkTrace.UB] polls=%llu socketWait=%llu | "
+                "statePolls[INIT=%llu SND_SZ=%llu RCV_SZ=%llu SND_D=%llu RCV_D=%llu "
+                "PROC=%llu SND_FIN=%llu RCV_FIN=%llu SET_RDY=%llu]",
+                ubPolls, ubSockWait, ubStatePolls[0], ubStatePolls[1], ubStatePolls[2], ubStatePolls[3],
+                ubStatePolls[4], ubStatePolls[5], ubStatePolls[6], ubStatePolls[7], ubStatePolls[8]);
+        }
+        unsigned long long gsCnt = 0, gsNs = 0, gsMax = 0, arCnt = 0, arNs = 0, arMax = 0;
+        Hccl::LinkTraceRpcGetAndReset(gsCnt, gsNs, gsMax, arCnt, arNs, arMax);
+        if (gsCnt > 0 || arCnt > 0) {
+            HCCL_RUN_INFO(
+                "[LinkTrace.RPC] getSockets[cnt=%llu sumNs=%llu maxNs=%llu] asyncReq[cnt=%llu sumNs=%llu maxNs=%llu]",
+                gsCnt, gsNs, gsMax, arCnt, arNs, arMax);
+        }
     }
 };
 } // namespace

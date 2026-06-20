@@ -9,6 +9,7 @@
  */
 #include "ub_mem_transport.h"
 #include <cstdlib>
+#include <atomic>
 #include "serializable.h"
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
@@ -21,6 +22,31 @@
 #include "env_config/env_config.h"
 
 namespace Hccl {
+// Phase 3-B: UB 握手轮询全局聚合（env HCCL_LINK_TRACE_ENABLE）。所有 channel 的 GetStatus
+// 累加到这里，由 my_rank 的 [LinkTrace] dumper 读取并清零，每次建链只出 1 行 [LinkTrace.UB]。
+namespace {
+struct UbTraceAgg {
+    std::atomic<u64> polls{0};
+    std::atomic<u64> socketWait{0};
+    std::atomic<u64> statePolls[10];  // 下标按 UbStatus 枚举值
+};
+UbTraceAgg g_ubTrace;
+}
+bool UbTraceEnabled()
+{
+    static const bool en = (std::getenv("HCCL_LINK_TRACE_ENABLE") != nullptr);
+    return en;
+}
+// 供 my_rank.cc 调用（跨 so：libhcomm -> libhccl_v2）：读取并清零 UB 聚合统计。
+void LinkTraceUbGetAndReset(u64 &polls, u64 &socketWait, u64 statePolls[10])
+{
+    polls = g_ubTrace.polls.exchange(0, std::memory_order_relaxed);
+    socketWait = g_ubTrace.socketWait.exchange(0, std::memory_order_relaxed);
+    for (int i = 0; i < 10; i++) {
+        statePolls[i] = g_ubTrace.statePolls[i].exchange(0, std::memory_order_relaxed);
+    }
+}
+
 constexpr u32    FINISH_MSG_SIZE             = 128;
 constexpr char_t FINISH_MSG[FINISH_MSG_SIZE] = "Ub Comm Pipe ready!";
 constexpr u32 ONE_MILLISECOND_OF_USLEEP      = 1000;
@@ -421,15 +447,14 @@ TransportStatus UbMemTransport::GetStatus()
         ubStatus = UbStatus::INIT;
     }
 
-    UbTraceInitIfNeeded();
-    if (ubTraceEnabled_) {
-        ubPolls_++;
-        ubStatePolls_[static_cast<size_t>(ubStatus)]++;
+    if (UbTraceEnabled()) {
+        g_ubTrace.polls.fetch_add(1, std::memory_order_relaxed);
+        g_ubTrace.statePolls[static_cast<size_t>(ubStatus)].fetch_add(1, std::memory_order_relaxed);
     }
 
     if (!IsSocketReady()) {
-        if (ubTraceEnabled_) {
-            ubSocketWaitPolls_++;
+        if (UbTraceEnabled()) {
+            g_ubTrace.socketWait.fetch_add(1, std::memory_order_relaxed);
         }
         return baseStatus;
     }
@@ -482,41 +507,7 @@ TransportStatus UbMemTransport::GetStatus()
         default:
             break;
     }
-    if (ubTraceEnabled_ && ubStatus == UbStatus::READY && !ubTraceLogged_) {
-        UbTraceDumpOnReady();
-    }
     return baseStatus;
-}
-
-void UbMemTransport::UbTraceInitIfNeeded()
-{
-    if (ubTraceInited_) {
-        return;
-    }
-    ubTraceInited_ = true;
-    static const bool en = (std::getenv("HCCL_LINK_TRACE_ENABLE") != nullptr);
-    ubTraceEnabled_ = en;
-    if (en) {
-        ubTraceStart_ = std::chrono::steady_clock::now();
-    }
-}
-
-void UbMemTransport::UbTraceDumpOnReady()
-{
-    ubTraceLogged_ = true;
-    auto totalUs = std::chrono::duration_cast<std::chrono::microseconds>(
-        std::chrono::steady_clock::now() - ubTraceStart_).count();
-    HCCL_RUN_INFO(
-        "[LinkTrace.UB] total=%lluus polls=%llu socketWait=%llu | "
-        "statePolls[INIT=%llu SEND_SIZE=%llu RECV_SIZE=%llu SEND_DATA=%llu RECV_DATA=%llu "
-        "PROCESS_DATA=%llu SEND_FIN=%llu RECV_FIN=%llu SET_READY=%llu]",
-        static_cast<unsigned long long>(totalUs), static_cast<unsigned long long>(ubPolls_),
-        static_cast<unsigned long long>(ubSocketWaitPolls_),
-        static_cast<unsigned long long>(ubStatePolls_[0]), static_cast<unsigned long long>(ubStatePolls_[1]),
-        static_cast<unsigned long long>(ubStatePolls_[2]), static_cast<unsigned long long>(ubStatePolls_[3]),
-        static_cast<unsigned long long>(ubStatePolls_[4]), static_cast<unsigned long long>(ubStatePolls_[5]),
-        static_cast<unsigned long long>(ubStatePolls_[6]), static_cast<unsigned long long>(ubStatePolls_[7]),
-        static_cast<unsigned long long>(ubStatePolls_[8]));
 }
 
 void UbMemTransport::SendDataSize()
