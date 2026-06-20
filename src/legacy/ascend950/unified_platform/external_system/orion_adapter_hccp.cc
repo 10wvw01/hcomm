@@ -9,6 +9,8 @@
  */
 #include "orion_adapter_hccp.h"
 #include <chrono>
+#include <atomic>
+#include <cstdlib>
 #include <unistd.h>
 #include <memory>
 #include <unordered_map>
@@ -27,6 +29,46 @@
 using namespace std;
 
 namespace Hccl {
+// Phase 2: host↔device 轮询类 RPC 计数+耗时（env HCCL_LINK_TRACE_ENABLE）。仅原子累加，定期 dump。
+namespace {
+struct RpcTrace {
+    std::atomic<u64> getSocketsCnt{0};
+    std::atomic<u64> getSocketsNs{0};
+    std::atomic<u64> getSocketsMaxNs{0};
+    std::atomic<u64> asyncReqCnt{0};
+    std::atomic<u64> asyncReqNs{0};
+    std::atomic<u64> asyncReqMaxNs{0};
+    std::atomic<u64> tick{0};
+};
+RpcTrace g_rpcTrace;
+inline bool RpcTraceEnabled()
+{
+    static const bool en = (std::getenv("HCCL_LINK_TRACE_ENABLE") != nullptr);
+    return en;
+}
+inline void RpcTraceAccMax(std::atomic<u64> &maxNs, u64 ns)
+{
+    u64 cur = maxNs.load(std::memory_order_relaxed);
+    while (ns > cur && !maxNs.compare_exchange_weak(cur, ns, std::memory_order_relaxed)) {}
+}
+inline void RpcTraceMaybeDump()
+{
+    if (!RpcTraceEnabled()) {
+        return;
+    }
+    u64 n = g_rpcTrace.tick.fetch_add(1, std::memory_order_relaxed) + 1;
+    if (n % 20000 != 0) {
+        return;
+    }
+    HCCL_RUN_INFO("[LinkTrace.RPC] getSockets[cnt=%llu sumNs=%llu maxNs=%llu] asyncReq[cnt=%llu sumNs=%llu maxNs=%llu]",
+        static_cast<unsigned long long>(g_rpcTrace.getSocketsCnt.load(std::memory_order_relaxed)),
+        static_cast<unsigned long long>(g_rpcTrace.getSocketsNs.load(std::memory_order_relaxed)),
+        static_cast<unsigned long long>(g_rpcTrace.getSocketsMaxNs.load(std::memory_order_relaxed)),
+        static_cast<unsigned long long>(g_rpcTrace.asyncReqCnt.load(std::memory_order_relaxed)),
+        static_cast<unsigned long long>(g_rpcTrace.asyncReqNs.load(std::memory_order_relaxed)),
+        static_cast<unsigned long long>(g_rpcTrace.asyncReqMaxNs.load(std::memory_order_relaxed)));
+}
+} // namespace
 constexpr u32 ONE_HUNDRED_MICROSECOND_OF_USLEEP = 100;
 constexpr u32 ONE_MILLISECOND_OF_USLEEP         = 1000;
 constexpr unsigned int SOCKET_NUM_ONE           = 1;
@@ -1937,7 +1979,16 @@ ReqHandleResult HrtRaGetAsyncReqResult(RequestHandle &reqHandle)
     }
 
     int reqResult = 0;
+    auto __rpcT0 = std::chrono::steady_clock::now();
     s32 ret = RaGetAsyncReqResult(reinterpret_cast<void *>(reqHandle), &reqResult);
+    if (RpcTraceEnabled()) {
+        u64 ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - __rpcT0).count();
+        g_rpcTrace.asyncReqCnt.fetch_add(1, std::memory_order_relaxed);
+        g_rpcTrace.asyncReqNs.fetch_add(ns, std::memory_order_relaxed);
+        RpcTraceAccMax(g_rpcTrace.asyncReqMaxNs, ns);
+        RpcTraceMaybeDump();
+    }
     // 返回 OTHERS_EAGAIN 代表查询到异步任务未完成，需要重新查询，此时保留handle
     if (ret == OTHERS_EAGAIN) {
         return ReqHandleResult::NOT_COMPLETED;
@@ -2064,7 +2115,16 @@ RaSocketFdHandleParam RaGetOneSocket(u32 role, RaSocketGetParam &param)
     }
     
     u32 connectedNum = 0;
+    auto __rpcT0 = std::chrono::steady_clock::now();
     s32 sockRet = RaGetSockets(role, &socketInfo, SOCKET_NUM_ONE, &connectedNum);
+    if (RpcTraceEnabled()) {
+        u64 ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - __rpcT0).count();
+        g_rpcTrace.getSocketsCnt.fetch_add(1, std::memory_order_relaxed);
+        g_rpcTrace.getSocketsNs.fetch_add(ns, std::memory_order_relaxed);
+        RpcTraceAccMax(g_rpcTrace.getSocketsMaxNs, ns);
+        RpcTraceMaybeDump();
+    }
     if ((connectedNum == 0 && sockRet == 0) || sockRet == SOCK_EAGAIN) {
         // 更新为 connecting 状态，表示连接未完成
         socketInfo.status = SOCKET_CONNECTING;

@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "ub_mem_transport.h"
+#include <cstdlib>
 #include "serializable.h"
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
@@ -420,7 +421,16 @@ TransportStatus UbMemTransport::GetStatus()
         ubStatus = UbStatus::INIT;
     }
 
+    UbTraceInitIfNeeded();
+    if (ubTraceEnabled_) {
+        ubPolls_++;
+        ubStatePolls_[static_cast<size_t>(ubStatus)]++;
+    }
+
     if (!IsSocketReady()) {
+        if (ubTraceEnabled_) {
+            ubSocketWaitPolls_++;
+        }
         return baseStatus;
     }
 
@@ -472,7 +482,41 @@ TransportStatus UbMemTransport::GetStatus()
         default:
             break;
     }
+    if (ubTraceEnabled_ && ubStatus == UbStatus::READY && !ubTraceLogged_) {
+        UbTraceDumpOnReady();
+    }
     return baseStatus;
+}
+
+void UbMemTransport::UbTraceInitIfNeeded()
+{
+    if (ubTraceInited_) {
+        return;
+    }
+    ubTraceInited_ = true;
+    static const bool en = (std::getenv("HCCL_LINK_TRACE_ENABLE") != nullptr);
+    ubTraceEnabled_ = en;
+    if (en) {
+        ubTraceStart_ = std::chrono::steady_clock::now();
+    }
+}
+
+void UbMemTransport::UbTraceDumpOnReady()
+{
+    ubTraceLogged_ = true;
+    auto totalUs = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - ubTraceStart_).count();
+    HCCL_RUN_INFO(
+        "[LinkTrace.UB] total=%lluus polls=%llu socketWait=%llu | "
+        "statePolls[INIT=%llu SEND_SIZE=%llu RECV_SIZE=%llu SEND_DATA=%llu RECV_DATA=%llu "
+        "PROCESS_DATA=%llu SEND_FIN=%llu RECV_FIN=%llu SET_READY=%llu]",
+        static_cast<unsigned long long>(totalUs), static_cast<unsigned long long>(ubPolls_),
+        static_cast<unsigned long long>(ubSocketWaitPolls_),
+        static_cast<unsigned long long>(ubStatePolls_[0]), static_cast<unsigned long long>(ubStatePolls_[1]),
+        static_cast<unsigned long long>(ubStatePolls_[2]), static_cast<unsigned long long>(ubStatePolls_[3]),
+        static_cast<unsigned long long>(ubStatePolls_[4]), static_cast<unsigned long long>(ubStatePolls_[5]),
+        static_cast<unsigned long long>(ubStatePolls_[6]), static_cast<unsigned long long>(ubStatePolls_[7]),
+        static_cast<unsigned long long>(ubStatePolls_[8]));
 }
 
 void UbMemTransport::SendDataSize()
