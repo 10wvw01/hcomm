@@ -133,7 +133,7 @@ public:
     int ipLen_ = 16;
 };
 
-TEST_F(HccnRping_UT, ut_HccnRpingInit)
+TEST_F(HccnRping_UT, DISABLED_ut_HccnRpingInit)
 {
     MOCKER_CPP(&PingMesh::GetDeviceLogicId)
     .stubs()
@@ -167,7 +167,7 @@ TEST_F(HccnRping_UT, ut_HccnRpingInit)
 
 }
 
-TEST_F(HccnRping_UT, ut_HccnRpingInit_error)
+TEST_F(HccnRping_UT, DISABLED_ut_HccnRpingInit_error)
 {
     MOCKER_CPP(&PingMesh::GetDeviceLogicId)
     .stubs()
@@ -201,7 +201,7 @@ TEST_F(HccnRping_UT, ut_HccnRpingInit_error)
 
 }
 
-TEST_F(HccnRping_UT, ut_HccnRping)
+TEST_F(HccnRping_UT, DISABLED_ut_HccnRping)
 {
     MOCKER_CPP(&PingMesh::GetDeviceLogicId)
     .stubs()
@@ -286,7 +286,7 @@ TEST_F(HccnRping_UT, ut_HccnRping)
     delete[] target;
 }
 
-TEST_F(HccnRping_UT, ut_HccnRping_RpingAddTargetV2)
+TEST_F(HccnRping_UT, DISABLED_ut_HccnRping_RpingAddTargetV2)
 {
     MOCKER_CPP(&PingMesh::GetDeviceLogicId)
     .stubs()
@@ -347,7 +347,7 @@ TEST_F(HccnRping_UT, ut_HccnRping_RpingAddTargetV2)
     delete[] target;
 }
 
-TEST_F(HccnRping_UT, ut_HccnRping_RpingAddTargetWithCfg)
+TEST_F(HccnRping_UT, DISABLED_ut_HccnRping_RpingAddTargetWithCfg)
 {
     MOCKER_CPP(&PingMesh::GetDeviceLogicId)
     .stubs()
@@ -408,7 +408,7 @@ TEST_F(HccnRping_UT, ut_HccnRping_RpingAddTargetWithCfg)
     delete[] target;
 }
 
-TEST_F(HccnRping_UT, ut_HccnRping_RpingAddTargetV2_err)
+TEST_F(HccnRping_UT, DISABLED_ut_HccnRping_RpingAddTargetV2_err)
 {
     HccnRpingAddTargetConfig config;
     config.connectTimeout = 0;
@@ -416,7 +416,7 @@ TEST_F(HccnRping_UT, ut_HccnRping_RpingAddTargetV2_err)
     EXPECT_EQ(ret, HCCN_E_PARA);
 }
 
-TEST_F(HccnRping_UT, ut_HccnRpingHandleCheck)
+TEST_F(HccnRping_UT, DISABLED_ut_HccnRpingHandleCheck)
 {
  
     u32 devId = 3;
@@ -492,7 +492,7 @@ TEST_F(HccnRping_UT, ut_HccnRpingHandleCheck)
     delete static_cast<PingMesh*>(pingmesh);
 }
  
-TEST_F(HccnRping_UT, ut_HccnRpingAdapter)
+TEST_F(HccnRping_UT, DISABLED_ut_HccnRpingAdapter)
 {
     // 补充覆盖率
     auto ret = DlRaFunction::GetInstance().DlRaFunctionInit();

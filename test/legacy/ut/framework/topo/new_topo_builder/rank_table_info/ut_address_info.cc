@@ -41,7 +41,7 @@ protected:
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -73,7 +73,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_When_EID_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -111,7 +111,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_EID_Expect_Success) {
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidEID_InvalidLower_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     // 包含无效字符'g'（十六进制仅允许a-f）
     std::string addressInfoString = R"(
@@ -130,7 +130,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidEID_InvalidLower_Expect_Exce
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidEID_TooLong_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     // 正确长度为32字符，此处为33字符
     std::string addressInfoString = R"(
@@ -149,7 +149,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidEID_TooLong_Expect_Exception
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_When_IPV6_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -178,7 +178,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_IPV6_Expect_Success) {
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv6_DoubleColonAtBothEnds_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -196,7 +196,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv6_DoubleColonAtBothEnds_E
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv6_InvalidEmbeddedIPv4_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -214,7 +214,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv6_InvalidEmbeddedIPv4_Exp
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv6_GroupTooLong_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -232,7 +232,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv6_GroupTooLong_Expect_Exc
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_When_InvalidAddrType_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -251,7 +251,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_InvalidAddrType_Expect_Excepti
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_When_InvalidAddr_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -270,7 +270,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_InvalidAddr_Expect_Exception) 
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_When_InvalidPort_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -289,7 +289,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_InvalidPort_Expect_Exception) 
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv4_TooLong_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -308,7 +308,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv4_TooLong_Expect_Exceptio
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv4_LeadingZero_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -327,7 +327,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv4_LeadingZero_Expect_Exce
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv4_HasAlpha_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {
@@ -346,7 +346,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_InvalidIPv4_HasAlpha_Expect_Excepti
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_When_InvalidPorts_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string addressInfoString = R"(
             {

@@ -93,7 +93,8 @@ TEST_F(RmaConnManagerTest,
     BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
     LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
 
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId)).will(returnValue(HCCL_SUCCESS));
 
     u32 localRank  = 0;
     u32 remoteRank = 1;
@@ -121,10 +122,11 @@ TEST_F(RmaConnManagerTest,
     collOpParams.staticShape = true;
 
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    void* fakeMallocPtr = devPtr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeMallocPtr, sizeof(fakeMallocPtr)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(commParams.devType)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
@@ -209,7 +211,8 @@ TEST_F(RmaConnManagerTest, should_return_normally_when_calling_addwhitelist_with
     BasePortType portType(PortDeploymentType::P2P, ConnectProtoType::UB);
     LinkData     linkData(portType, 0, 1, 0, 1);
 
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId)).will(returnValue(HCCL_SUCCESS));
 
     u32 localRank  = 0;
     u32 remoteRank = 1;
@@ -223,14 +226,15 @@ TEST_F(RmaConnManagerTest, should_return_normally_when_calling_addwhitelist_with
     GenRankTableFile1Ser8Dev();
 
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    void* fakeMallocPtr2 = devPtr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeMallocPtr2, sizeof(fakeMallocPtr2)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(commParams.devType)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
     
     MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const string &rankTablePath)).
         stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
@@ -254,7 +258,8 @@ TEST_F(RmaConnManagerTest, should_return_valid_ptr_when_calling_creatermadevnetc
     BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::RDMA);
     LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
 
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId)).will(returnValue(HCCL_SUCCESS));
 
     u32 localRank  = 0;
     u32 remoteRank = 1;
@@ -269,11 +274,12 @@ TEST_F(RmaConnManagerTest, should_return_valid_ptr_when_calling_creatermadevnetc
     GenRankTableFile1Ser8Dev();
 
     void *devMemPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(devMemPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    void* fakeMallocPtr3 = devMemPtr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeMallocPtr3, sizeof(fakeMallocPtr3)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(commParams.devType)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
 
@@ -344,7 +350,8 @@ TEST_F(RmaConnManagerTest, should_return_valid_ptr_when_calling_createdevubconn_
     BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
     LinkData     linkData(portType, 0, 1, 0, 1);
 
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId)).will(returnValue(HCCL_SUCCESS));
 
     u32 localRank  = 0;
     u32 remoteRank = 1;
@@ -359,11 +366,12 @@ TEST_F(RmaConnManagerTest, should_return_valid_ptr_when_calling_createdevubconn_
     GenRankTableFile1Ser8Dev();
 
     void *devMemPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(devMemPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    void* fakeMallocPtr4 = devMemPtr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeMallocPtr4, sizeof(fakeMallocPtr4)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(commParams.devType)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     
@@ -519,7 +527,8 @@ TEST_F(RmaConnManagerTest, should_delete_all_when_calling_batchdeletejettys_with
     BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
     LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
 
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId)).will(returnValue(HCCL_SUCCESS));
 
     u32 localRank  = 0;
     u32 remoteRank = 1;
@@ -547,10 +556,11 @@ TEST_F(RmaConnManagerTest, should_delete_all_when_calling_batchdeletejettys_with
     collOpParams.staticShape = true;
 
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    void* fakeMallocPtr5 = devPtr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeMallocPtr5, sizeof(fakeMallocPtr5)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(commParams.devType)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
@@ -610,7 +620,8 @@ TEST_F(RmaConnManagerTest, should_delete_all_when_calling_batchdeletejettys_with
     BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
     LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
 
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId)).will(returnValue(HCCL_SUCCESS));
 
     u32 localRank  = 0;
     u32 remoteRank = 1;
@@ -638,10 +649,11 @@ TEST_F(RmaConnManagerTest, should_delete_all_when_calling_batchdeletejettys_with
     collOpParams.staticShape = true;
 
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    void* fakeMallocPtr6 = devPtr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeMallocPtr6, sizeof(fakeMallocPtr6)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(commParams.devType)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
@@ -704,7 +716,8 @@ TEST_F(RmaConnManagerTest, should_delete_part_when_calling_batchdeletejettys_wit
     BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
     LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
 
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId)).will(returnValue(HCCL_SUCCESS));
 
     u32 localRank  = 0;
     u32 remoteRank = 1;
@@ -732,10 +745,11 @@ TEST_F(RmaConnManagerTest, should_delete_part_when_calling_batchdeletejettys_wit
     collOpParams.staticShape = true;
 
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    void* fakeMallocPtr7 = devPtr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeMallocPtr7, sizeof(fakeMallocPtr7)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(commParams.devType)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
@@ -797,7 +811,8 @@ TEST_F(RmaConnManagerTest, should_failed_when_calling_batchdeletejettys_with_inv
     BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
     LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
 
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId)).will(returnValue(HCCL_SUCCESS));
 
     u32 localRank  = 0;
     u32 remoteRank = 1;
@@ -825,10 +840,11 @@ TEST_F(RmaConnManagerTest, should_failed_when_calling_batchdeletejettys_with_inv
     collOpParams.staticShape = true;
 
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    void* fakeMallocPtr8 = devPtr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeMallocPtr8, sizeof(fakeMallocPtr8)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(commParams.devType)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
@@ -891,7 +907,8 @@ TEST_F(RmaConnManagerTest, should_failed_when_calling_batchdeletejettys_with_inv
     BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
     LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
 
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId)).will(returnValue(HCCL_SUCCESS));
 
     u32 localRank  = 0;
     u32 remoteRank = 1;
@@ -919,10 +936,11 @@ TEST_F(RmaConnManagerTest, should_failed_when_calling_batchdeletejettys_with_inv
     collOpParams.staticShape = true;
 
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    void* fakeMallocPtr9 = devPtr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeMallocPtr9, sizeof(fakeMallocPtr9)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(commParams.devType)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
@@ -985,7 +1003,8 @@ TEST_F(RmaConnManagerTest, should_failed_when_calling_batchdeletejettys_with_inv
     BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
     LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
 
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId)).will(returnValue(HCCL_SUCCESS));
 
     u32 localRank  = 0;
     u32 remoteRank = 1;
@@ -1013,10 +1032,11 @@ TEST_F(RmaConnManagerTest, should_failed_when_calling_batchdeletejettys_with_inv
     collOpParams.staticShape = true;
 
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    void* fakeMallocPtr10 = devPtr;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeMallocPtr10, sizeof(fakeMallocPtr10)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(commParams.devType)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));

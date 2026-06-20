@@ -59,7 +59,12 @@ void HccpHdcManager::DeInit(u32 deviceLogicId)
     instances.erase(deviceLogicId);
 
     HRaInitConfig cfg;
-    cfg.phyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    DevId phyId = 0;
+    if (HrtGetDevicePhyIdByIndex(deviceLogicId, phyId) != HCCL_SUCCESS) {
+        HCCL_ERROR("[HccpHdcManager::%s] HrtGetDevicePhyIdByIndex failed, deviceLogicId[%d]", __func__, deviceLogicId);
+        return;
+    }
+    cfg.phyId = phyId;
     cfg.mode = HrtNetworkMode::HDC;
     DECTOR_TRY_CATCH("HccpHdcManager", HrtRaDeInit(cfg));
     HCCL_INFO("[HccpHdcManager::%s] devLogicId [%d] ra deinit success.", __func__, deviceLogicId);

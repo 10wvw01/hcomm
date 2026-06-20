@@ -670,7 +670,7 @@ void CtxMgrImp::LoadInstruction(CcuRep::CcuInstrInfo &instrInfo, uint32_t dieId)
         HCCL_INFO("[CtxMgrImp]LoadInstruction: deviceLogicId[%d], instrNum[%u]", deviceLogicId_, instrNum);
         // rt接口申请device内存
         if (HrtMalloc(&instructionLoadDevMem_, instrNum * sizeof(CcuInstr),
-                      static_cast<aclrtMemType>(ACL_MEM_TYPE_HIGH_BAND_WIDTH)) != HCCL_SUCCESS) {
+                      static_cast<aclrtMemType_t>(ACL_MEM_TYPE_HIGH_BAND_WIDTH)) != HCCL_SUCCESS) {
             HCCL_ERROR("[CtxMgrImp::LoadInstruction] HrtMalloc failed");
             return;
         }

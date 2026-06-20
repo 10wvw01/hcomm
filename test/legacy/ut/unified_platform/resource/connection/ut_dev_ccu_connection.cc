@@ -36,8 +36,9 @@ protected:
 
     virtual void SetUp()
     {
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType::DEV_TYPE_950));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<s32>(0)));
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(),
+            outBound(static_cast<DevId>(0))).will(returnValue(HCCL_SUCCESS));
         MOCKER(HrtRaUbCreateJetty).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HrtRaUbJettyCreatedOutParam()));
         MOCKER(HraGetDieAndFuncId).stubs().with(mockcpp::any()).will(returnValue(std::pair<uint32_t, uint32_t>(0, 0)));
         MOCKER(HrtRaUbCreateJfc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(jfcHandle));
@@ -191,7 +192,7 @@ TEST_F(DevCcuConnectionTest, dev_ccu_connection_suspend_change_status_suspend)
     //  When:
     MOCKER(HrtRaUbUnimportJetty).stubs().with(mockcpp::any(), mockcpp::any()).will(ignoreReturnValue());
     MOCKER(HrtRaUbDestroyJetty).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(HrtFree).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        MOCKER(HrtFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     devCcuConnection->status = RmaConnStatus::READY;
     devCcuConnection->ccuConnStatus = DevCcuConnection::CcuConnStatus::JETTY_IMPORTED;
 

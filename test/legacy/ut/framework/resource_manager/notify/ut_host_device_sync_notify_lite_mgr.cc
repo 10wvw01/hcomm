@@ -43,7 +43,7 @@ protected:
 
 TEST_F(HostDeviceSyncNotifyLiteMgrTest, test_parse_packed_data)
 {
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A3));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound((DevType)DevType::DEV_TYPE_910A3)).will(returnValue(HCCL_SUCCESS));
     HostDeviceSyncNotifyManager mgr;
     HostDeviceSyncNotifyLiteMgr liteMgr;
 

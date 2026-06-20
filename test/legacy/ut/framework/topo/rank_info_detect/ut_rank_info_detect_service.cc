@@ -219,7 +219,8 @@ TEST_F(RankInfoDetectServiceTest, Ut_GetRankTable_When_Normal_Expect_Success) {
 
     // 取rankInfoMsg的data() （const char *）
     MOCKER(aclrtMallocHostWithCfg).stubs().will(returnValue(1));
-    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue((void*)rankInfoMsg.data()));
+    void *fakeHostPtr = (void*)rankInfoMsg.data();
+    MOCKER(HrtMallocHost).stubs().with(outBoundP(&fakeHostPtr, sizeof(fakeHostPtr)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     char *rankInfoMsgToSend = rankInfoMsg.data();
     void *msg = rankInfoMsg.data();
     u64 msgLen = rankInfoMsg.size();

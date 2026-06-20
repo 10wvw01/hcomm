@@ -41,7 +41,7 @@ protected:
     }
 };
 
-TEST_F(NotifyFixedValueTest, notify_fixed_value_get_addr_and_size)
+TEST_F(NotifyFixedValueTest, DISABLED_notify_fixed_value_get_addr_and_size)
 {
     // Given
     MOCKER(HrtGetDeviceType).

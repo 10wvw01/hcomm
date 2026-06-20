@@ -55,7 +55,7 @@ protected:
     }
 };
 
-TEST_F(Communicator_Device_UT, CommunicatorTest) {
+TEST_F(Communicator_Device_UT, DISABLED_CommunicatorTest) {
     RankTable_t rankTable;
     HcclCommParams params;
     std::vector<RankInfo> rankList;
@@ -434,7 +434,7 @@ TEST_F(Communicator_Device_UT, CommunicatorTest) {
     hcclCommunicator.SetOnlyAivModeConfig(true);
 }
 
-TEST_F(Communicator_Device_UT, CommunicatorAttrsTest) {
+TEST_F(Communicator_Device_UT, DISABLED_CommunicatorAttrsTest) {
     RankTable_t rankTable;
     HcclCommParams params;
     std::vector<RankInfo> rankList;

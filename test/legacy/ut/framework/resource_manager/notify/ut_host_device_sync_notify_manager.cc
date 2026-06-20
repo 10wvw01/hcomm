@@ -29,14 +29,15 @@ protected:
         u32 fakeNotifyId = 1;
         u64 fakeOffset = 200;
         char fakeName[65] = "testRtsNotify";
-        MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-        MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-        MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-        MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
+        MOCKER(HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
+        void* fakeNotifyHandle = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+        MOCKER(HrtNotifyCreate).stubs().with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtNotifyCreateWithFlag).stubs().with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetNotifyID).stubs().with(mockcpp::any(), outBound(fakeNotifyId)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(static_cast<DevId>(fakeDevPhyId))).will(returnValue(HCCL_SUCCESS));
         MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
-        MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+        MOCKER(HrtNotifyGetOffset).stubs().with(mockcpp::any(), outBound(fakeOffset)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(DevType(DevType::DEV_TYPE_950))).will(returnValue(HCCL_SUCCESS));
     }
 
     static void TearDownTestCase()

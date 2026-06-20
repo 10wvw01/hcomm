@@ -33,10 +33,12 @@ protected:
 
     virtual void SetUp()
     {
-        MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue((void *)fakeAddr));
-        MOCKER(HrtFreeHost).stubs().with(mockcpp::any());
-        MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue((void *)fakeAddr));
-        MOCKER(HrtFree).stubs().with(mockcpp::any());
+        void* fakeHostPtr = reinterpret_cast<void*>(fakeAddr);
+        MOCKER(HrtMallocHost).stubs().with(outBoundP(&fakeHostPtr, sizeof(fakeHostPtr)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtFreeHost).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        void* fakeMallocPtr = reinterpret_cast<void*>(fakeAddr);
+        MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeMallocPtr, sizeof(fakeMallocPtr)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test case in DataBufManager SetUP" << std::endl;
     }
 

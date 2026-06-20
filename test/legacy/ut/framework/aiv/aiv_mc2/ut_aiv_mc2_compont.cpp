@@ -99,8 +99,10 @@ TEST_F(AivMc2CompontTest, should_return_success_when_calling_GenerateCommContext
     // when
     MOCKER(CcuRep::GetTokenInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1000));
     HcclCombinOpParam opParam;
-    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(static_cast<void *>(&opParam)));
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue((void *)0x10000));
+    void *fakeHostPtr = static_cast<void *>(&opParam);
+    MOCKER(HrtMallocHost).stubs().with(outBoundP(&fakeHostPtr, sizeof(fakeHostPtr)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    void *fakeDevPtr = (void *)0x10000;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeDevPtr, sizeof(fakeDevPtr)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
     // then
     CommunicatorImpl comm{};
@@ -130,8 +132,10 @@ TEST_F(AivMc2CompontTest, should_throw_InternalException_when_calling_GenerateCo
     // when
     MOCKER(CcuRep::GetTokenInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1000));
     HcclCombinOpParam opParam;
-    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(static_cast<void *>(&opParam)));
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue((void *)0x10000));
+    void *fakeHostPtr = static_cast<void *>(&opParam);
+    MOCKER(HrtMallocHost).stubs().with(outBoundP(&fakeHostPtr, sizeof(fakeHostPtr)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    void *fakeDevPtr = (void *)0x10000;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeDevPtr, sizeof(fakeDevPtr)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
     // then
     std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();

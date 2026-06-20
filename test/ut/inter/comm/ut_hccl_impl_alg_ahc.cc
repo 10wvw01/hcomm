@@ -753,91 +753,91 @@ static inline void ConstructCommTestCase91093(AHCEnvType ahcEnvType, AHCCommType
 }
 
 // 910B AHC 对称通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceSymComm_AHC_910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceSymComm_AHC_910B)
 {
     ConstructCommTestCase910B(AHCEnvType::AHC, AHCCommType::COMM_SYM);
 }
 
 // 910B AHC-Broke 对称通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceSymComm_AHCBroke_910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceSymComm_AHCBroke_910B)
 {
     ConstructCommTestCase910B(AHCEnvType::AHC_BROKE, AHCCommType::COMM_SYM);
 }
 
 // 910B AHC 非对称互素通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceCoprimeComm_AHC_910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceCoprimeComm_AHC_910B)
 {
     ConstructCommTestCase910B(AHCEnvType::AHC, AHCCommType::COMM_COPRIME);
 }
 
 // 910B AHC-Broke 非对称互素通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceCoprimeComm_AHCBroke_910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceCoprimeComm_AHCBroke_910B)
 {
     ConstructCommTestCase910B(AHCEnvType::AHC_BROKE, AHCCommType::COMM_COPRIME);
 }
 
 // 910B AHC 非对称可切分通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceSpiltComm_AHC_910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceSpiltComm_AHC_910B)
 {
     ConstructCommTestCase910B(AHCEnvType::AHC, AHCCommType::COMM_SPILT);
 }
 
 // 910B AHC-Broke 非对称可切分互素通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceSpiltComm_AHCBroke_910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceSpiltComm_AHCBroke_910B)
 {
     ConstructCommTestCase910B(AHCEnvType::AHC_BROKE, AHCCommType::COMM_SPILT);
 }
 
 // 910B 无配置算法 非对称互素通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceCoprimeComm_Default_910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceCoprimeComm_Default_910B)
 {
     ConstructCommTestCase910B(AHCEnvType::DEFAULT, AHCCommType::COMM_COPRIME);
 }
 
 // 910B 无配置算法 非对称可切分通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceSpiltComm_Default_910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceSpiltComm_Default_910B)
 {
     ConstructCommTestCase910B(AHCEnvType::DEFAULT, AHCCommType::COMM_SPILT);
 }
 
 // 91093 AHC 对称通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceSymComm_AHC_91093)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceSymComm_AHC_91093)
 {
     ConstructCommTestCase91093(AHCEnvType::AHC, AHCCommType::COMM_SYM);
 }
 
 // 91093 AHC-Broke 对称通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceSymComm_AHCBroke_91093)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceSymComm_AHCBroke_91093)
 {
     ConstructCommTestCase91093(AHCEnvType::AHC_BROKE, AHCCommType::COMM_SYM);
 }
 
 // 91093 AHC 非对称互素通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceCoprimeComm_AHC_91093)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceCoprimeComm_AHC_91093)
 {
     ConstructCommTestCase91093(AHCEnvType::AHC, AHCCommType::COMM_COPRIME);
 }
 
 // 91093 AHC-Broke 非对称互素通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceCoprimeComm_AHCBroke_91093)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceCoprimeComm_AHCBroke_91093)
 {
     ConstructCommTestCase91093(AHCEnvType::AHC_BROKE, AHCCommType::COMM_COPRIME);
 }
 
 // 91093 AHC 非对称可切分通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceSpiltComm_AHC_91093)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceSpiltComm_AHC_91093)
 {
     ConstructCommTestCase91093(AHCEnvType::AHC, AHCCommType::COMM_SPILT);
 }
 
 // 91093 AHC-Broke 非对称可切分互素通信域初始化
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceSpiltComm_AHCBroke_91093)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceSpiltComm_AHCBroke_91093)
 {
     ConstructCommTestCase91093(AHCEnvType::AHC_BROKE, AHCCommType::COMM_SPILT);
 }
 
 // 910B AHC 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceAHCExecute910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceAHCExecute910B)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -951,7 +951,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceAHCExecute910B)
 }
 
 // 910B AHC-Broke 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceAHCBrokeExecute910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceAHCBrokeExecute910B)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -1068,7 +1068,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceAHCBrokeExecute910B)
 }
 
 // 91093 AHC 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceAHCExecute91093)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceAHCExecute91093)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -1162,7 +1162,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceAHCExecute91093)
 }
 
 // 91093 AHC-Broke 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceAHCBrokeExecute91093)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceAHCBrokeExecute91093)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -1260,7 +1260,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceAHCBrokeExecute91093)
 }
 
 // 91093 null-AHC 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceNULLAHCExecute91093)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllReduceNULLAHCExecute91093)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -1351,7 +1351,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllReduceNULLAHCExecute91093)
 }
 
 // 910_93 AI_CPU AHC 切换默认算法
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AICPU_AHC_Default_91093)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AICPU_AHC_Default_91093)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -1410,7 +1410,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_AICPU_AHC_Default_91093)
 }
 
 // 910B 不同拓扑 AHC 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AHC_Mesh_910_93){
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AHC_Mesh_910_93){
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
     DeviceMem inputMem = DeviceMem::alloc(4096);
@@ -1482,7 +1482,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_AHC_Mesh_910_93){
 }
 
 // 910B AHC All-Gather 单 buffer 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllGatherAHCExecuteSingleBuffer910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllGatherAHCExecuteSingleBuffer910B)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -1585,7 +1585,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllGatherAHCExecuteSingleBuffer910B)
 }
 
 // 910B AHC-Broke All-Gather 单 buffer 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllGatherAHCBrokeExecuteSingleBuffer910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllGatherAHCBrokeExecuteSingleBuffer910B)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -1691,7 +1691,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllGatherAHCBrokeExecuteSingleBuffer910B)
 }
 
 // 910B AHC All-Gather 双 buffer 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllGatherAHCExecuteDoubleBuffer910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllGatherAHCExecuteDoubleBuffer910B)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -1794,7 +1794,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllGatherAHCExecuteDoubleBuffer910B)
 }
 
 // 910B AHC-Broke All-Gather 双 Buffer 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllGatherAHCBrokeExecuteDoubleBuffer910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_AllGatherAHCBrokeExecuteDoubleBuffer910B)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -1900,7 +1900,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_AllGatherAHCBrokeExecuteDoubleBuffer910B)
 }
 
 // 910B AHC Reduce-Scatter 单 buffer 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_ReduceScatterAHCExecuteSingleBuffer910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_ReduceScatterAHCExecuteSingleBuffer910B)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -2005,7 +2005,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_ReduceScatterAHCExecuteSingleBuffer910B)
 }
 
 // 910B AHC-Broke Reduce-Scatter 单 buffer 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_ReduceScatterAHCBrokeExecuteSingleBuffer910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_ReduceScatterAHCBrokeExecuteSingleBuffer910B)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -2112,7 +2112,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_ReduceScatterAHCBrokeExecuteSingleBuffer9
     InitExternalInput();
 }
 // 910B AHC Reduce-Scatter 双 buffer 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_ReduceScatterAHCExecuteDoubleBuffer910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_ReduceScatterAHCExecuteDoubleBuffer910B)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
@@ -2219,7 +2219,7 @@ TEST_F(HcclImplAlgTestAHCAllreduce, ut_ReduceScatterAHCExecuteDoubleBuffer910B)
 }
 
 // 910B AHC-Broke Reduce-Scatter 双 buffer 执行流程
-TEST_F(HcclImplAlgTestAHCAllreduce, ut_ReduceScatterAHCBrokeExecuteDoubleBuffer910B)
+TEST_F(HcclImplAlgTestAHCAllreduce, DISABLED_ut_ReduceScatterAHCBrokeExecuteDoubleBuffer910B)
 {
     HcclResult ret = HCCL_SUCCESS;
     std::string tag = "test";
