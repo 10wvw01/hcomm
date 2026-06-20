@@ -44,7 +44,8 @@ protected:
     virtual void SetUp()
     {
         std::cout << "A Test case in Mc2ContextTest SetUP" << std::endl;
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
+        DevType fakeDevType = DevType::DEV_TYPE_950;
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType)).will(returnValue(HCCL_SUCCESS));
         MOCKER(&CcuDeviceManager::GetLoopChannelId)
             .stubs()
             .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())

@@ -40,14 +40,18 @@ protected:
 
     virtual void SetUp()
     {
-        MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-        MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-        MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-        MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
+        s32 fakeDeviceId = 0;
+        MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceId)).will(returnValue(HCCL_SUCCESS));
+        void* fakeNotifyHandle = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+        MOCKER(HrtNotifyCreate).stubs().with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtNotifyCreateWithFlag).stubs().with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetNotifyID).stubs().with(mockcpp::any(), outBound(fakeNotifyId)).will(returnValue(HCCL_SUCCESS));
+        DevId fakePhyId = static_cast<DevId>(fakeDevPhyId);
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId)).will(returnValue(HCCL_SUCCESS));
         MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
-        MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+        MOCKER(HrtNotifyGetOffset).stubs().with(mockcpp::any(), outBound(fakeOffset)).will(returnValue(HCCL_SUCCESS));
+        DevType fakeDevType = DevType(DevType::DEV_TYPE_950);
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType)).will(returnValue(HCCL_SUCCESS));
         std::pair<u32, u32> pair(0, 1);
         MOCKER(HrtUbDevQueryToken).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(pair));
         comm.InitNotifyManager();

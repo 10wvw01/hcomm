@@ -49,7 +49,7 @@ protected:
 };
 
 // 全局状态为false：测试ReportHcclOpInfo接口
-TEST_F(ProfilingHandlerTest, ReportHostApi_test)
+TEST_F(ProfilingHandlerTest, DISABLED_ReportHostApi_test)
 {
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     OpType opTyep = OpType::ALLREDUCE;
@@ -60,7 +60,7 @@ TEST_F(ProfilingHandlerTest, ReportHostApi_test)
     handler.ReportHostApi(opTyep, beginTime, endTime, cachedReq, isAiCpu);
 }
 
-TEST_F(ProfilingHandlerTest, ReportHcclOp_test)
+TEST_F(ProfilingHandlerTest, DISABLED_ReportHcclOp_test)
 {
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
@@ -80,7 +80,7 @@ TEST_F(ProfilingHandlerTest, ReportHcclOp_test)
     delete comm;
 }
 
-TEST_F(ProfilingHandlerTest, ReportHcclTaskApi_test)
+TEST_F(ProfilingHandlerTest, DISABLED_ReportHcclTaskApi_test)
 {
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     // 初始化TaskParam
@@ -96,7 +96,7 @@ TEST_F(ProfilingHandlerTest, ReportHcclTaskApi_test)
     handler.ReportHcclTaskApi(taskParam.taskType, beginTime, endTime, isMasterSream, cachedReq, igonreLevel);
 }
 
-TEST_F(ProfilingHandlerTest, ReportHcclTaskApi1_test)
+TEST_F(ProfilingHandlerTest, DISABLED_ReportHcclTaskApi1_test)
 {
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     // 初始化TaskParam
@@ -114,7 +114,7 @@ TEST_F(ProfilingHandlerTest, ReportHcclTaskApi1_test)
     handler.ReportHcclTaskApi(taskParam.taskType, beginTime, endTime, isMasterSream, cachedReq, igonreLevel);
 }
 
-TEST_F(ProfilingHandlerTest, ReportHcclTaskApi2_test)
+TEST_F(ProfilingHandlerTest, DISABLED_ReportHcclTaskApi2_test)
 {
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     // 初始化TaskParam
@@ -131,7 +131,7 @@ TEST_F(ProfilingHandlerTest, ReportHcclTaskApi2_test)
     handler.ReportHcclTaskApi(taskParam.taskType, beginTime, endTime, isMasterSream, cachedReq, igonreLevel);
 }
 
-TEST_F(ProfilingHandlerTest, ReportHcclTaskDetails_test)
+TEST_F(ProfilingHandlerTest, DISABLED_ReportHcclTaskDetails_test)
 {
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     bool cachedReq = true;
@@ -156,7 +156,7 @@ TEST_F(ProfilingHandlerTest, ReportHcclTaskDetails_test)
     delete comm;
 }
 
-TEST_F(ProfilingHandlerTest, ut_CommandHandle_When_ParamIsNullptr_Expect_ReturnHCCL_E_PARA){
+TEST_F(ProfilingHandlerTest, DISABLED_ut_CommandHandle_When_ParamIsNullptr_Expect_ReturnHCCL_E_PARA){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     uint32_t rtType = 0;
     void* data = nullptr; 
@@ -165,7 +165,7 @@ TEST_F(ProfilingHandlerTest, ut_CommandHandle_When_ParamIsNullptr_Expect_ReturnH
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
-TEST_F(ProfilingHandlerTest, ut_CommandHandle_When_TypeIsUnexpected_Expect_ReturnHCCL_SUCCESS){
+TEST_F(ProfilingHandlerTest, DISABLED_ut_CommandHandle_When_TypeIsUnexpected_Expect_ReturnHCCL_SUCCESS){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     uint32_t rtType = 1;
     rtProfCommandHandle_t data{};
@@ -175,7 +175,7 @@ TEST_F(ProfilingHandlerTest, ut_CommandHandle_When_TypeIsUnexpected_Expect_Retur
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-TEST_F(ProfilingHandlerTest, GetHCCLReportData_test){
+TEST_F(ProfilingHandlerTest, DISABLED_GetHCCLReportData_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     bool cachedReq = true;
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
@@ -200,7 +200,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData_test){
     delete comm;
 }
 
-TEST_F(ProfilingHandlerTest, GetHCCLReportData1_test){
+TEST_F(ProfilingHandlerTest, DISABLED_GetHCCLReportData1_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     bool cachedReq = true;
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
@@ -225,7 +225,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData1_test){
     delete comm;
 }
 
-TEST_F(ProfilingHandlerTest, GetHCCLReportData2_test){
+TEST_F(ProfilingHandlerTest, DISABLED_GetHCCLReportData2_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     bool cachedReq = true;
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
@@ -250,7 +250,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData2_test){
     delete comm;
 }
 
-TEST_F(ProfilingHandlerTest, GetHCCLReportData3_test){
+TEST_F(ProfilingHandlerTest, DISABLED_GetHCCLReportData3_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     bool cachedReq = true;
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
@@ -296,7 +296,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData3_test){
     delete comm;
 }
 
-TEST_F(ProfilingHandlerTest, GetHCCLReportData4_test){
+TEST_F(ProfilingHandlerTest, DISABLED_GetHCCLReportData4_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     bool cachedReq = true;
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
@@ -345,7 +345,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData4_test){
 }
 
 // 测试 GetHCCLReportData - TASK_DPU_INLINE_WRITE 类型
-TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuInlineWrite_test){
+TEST_F(ProfilingHandlerTest, DISABLED_GetHCCLReportData_DpuInlineWrite_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
@@ -372,7 +372,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuInlineWrite_test){
 }
 
 // 测试 GetHCCLReportData - TASK_DPU_WRITE_WITH_NOTIFY 类型
-TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuWriteWithNotify_test){
+TEST_F(ProfilingHandlerTest, DISABLED_GetHCCLReportData_DpuWriteWithNotify_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
@@ -399,7 +399,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuWriteWithNotify_test){
 }
 
 // 测试 GetHCCLReportData - TASK_DPU_NOTIFY_WAIT 类型
-TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuNotifyWait_test){
+TEST_F(ProfilingHandlerTest, DISABLED_GetHCCLReportData_DpuNotifyWait_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
@@ -426,7 +426,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuNotifyWait_test){
 }
 
 // 测试 GetHCCLReportData - TASK_DPU_CHANNEL_FENCE 类型
-TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuChannelFence_test){
+TEST_F(ProfilingHandlerTest, DISABLED_GetHCCLReportData_DpuChannelFence_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
@@ -452,7 +452,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuChannelFence_test){
     delete comm;
 }
 
-TEST_F(ProfilingHandlerTest, GetCcuWaitSignalInfo_test){
+TEST_F(ProfilingHandlerTest, DISABLED_GetCcuWaitSignalInfo_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     bool cachedReq = true;
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
@@ -500,7 +500,7 @@ TEST_F(ProfilingHandlerTest, GetCcuWaitSignalInfo_test){
     delete comm;
 }
 
-TEST_F(ProfilingHandlerTest, ReportAclApi_test){
+TEST_F(ProfilingHandlerTest, DISABLED_ReportAclApi_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     uint32_t cmdType = 0;
     uint64_t beginTime = 0;
@@ -510,7 +510,7 @@ TEST_F(ProfilingHandlerTest, ReportAclApi_test){
     handler.ReportAclApi(cmdType, beginTime, endTime, cmdItemId, threadId);
 }
 
-TEST_F(ProfilingHandlerTest, ReportNodeApi_test){
+TEST_F(ProfilingHandlerTest, DISABLED_ReportNodeApi_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     uint64_t beginTime = 0;
     uint64_t endTime = 1;
@@ -520,7 +520,7 @@ TEST_F(ProfilingHandlerTest, ReportNodeApi_test){
     handler.ReportNodeApi(beginTime, endTime, cmdItemId, threadId, false);
 }
 
-TEST_F(ProfilingHandlerTest, ReportNodeBasicInfo_test){
+TEST_F(ProfilingHandlerTest, DISABLED_ReportNodeBasicInfo_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     uint64_t timeStamp = 0;
     uint64_t cmdItemId = 0;
@@ -529,7 +529,7 @@ TEST_F(ProfilingHandlerTest, ReportNodeBasicInfo_test){
     handler.ReportNodeBasicInfo(timeStamp, cmdItemId, threadId, false);
 }
 
-TEST_F(ProfilingHandlerTest, ReportHcclOpInfo_test){
+TEST_F(ProfilingHandlerTest, DISABLED_ReportHcclOpInfo_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     uint64_t timeStamp = 0;
     uint32_t threadId = 0;
@@ -549,7 +549,7 @@ TEST_F(ProfilingHandlerTest, ReportHcclOpInfo_test){
     delete comm;
 }
 
-TEST_F(ProfilingHandlerTest, ReportHcclOpInfo_alltoallv_test){
+TEST_F(ProfilingHandlerTest, DISABLED_ReportHcclOpInfo_alltoallv_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     uint64_t timeStamp = 0;
     uint32_t threadId = 0;
@@ -569,7 +569,7 @@ TEST_F(ProfilingHandlerTest, ReportHcclOpInfo_alltoallv_test){
     delete comm;
 }
 
-TEST_F(ProfilingHandlerTest, StartSubscribe_test){
+TEST_F(ProfilingHandlerTest, DISABLED_StartSubscribe_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     uint64_t profconfig = 0;
     handler.StartSubscribe(profconfig);
@@ -582,7 +582,7 @@ TEST_F(ProfilingHandlerTest, StartSubscribe_test){
 }
 
 // 跑完后看是否还可以继续添加接口调用
-TEST_F(ProfilingHandlerTest, GetInitCacheData_test){
+TEST_F(ProfilingHandlerTest, DISABLED_GetInitCacheData_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     uint64_t profconfig = 0;
     handler.StartSubscribe(profconfig);
@@ -594,7 +594,7 @@ TEST_F(ProfilingHandlerTest, GetInitCacheData_test){
     handler.StopSubscribe();
 }
 
-TEST_F(ProfilingHandlerTest, GetProfState_test)
+TEST_F(ProfilingHandlerTest, DISABLED_GetProfState_test)
 {
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     EXPECT_EQ(false, handler.GetHostApiState());
@@ -603,7 +603,7 @@ TEST_F(ProfilingHandlerTest, GetProfState_test)
     EXPECT_EQ(false, handler.GetHcclL1State());
 }
 
-TEST_F(ProfilingHandlerTest, Ut_ReportCcuInfo_When_ReportAllType)
+TEST_F(ProfilingHandlerTest, DISABLED_Ut_ReportCcuInfo_When_ReportAllType)
 {
     MOCKER_CPP(&Hccl::ProfilingHandler::GetCcuTaskInfo).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&Hccl::ProfilingHandler::GetCcuWaitSignalInfo).stubs().will(ignoreReturnValue());

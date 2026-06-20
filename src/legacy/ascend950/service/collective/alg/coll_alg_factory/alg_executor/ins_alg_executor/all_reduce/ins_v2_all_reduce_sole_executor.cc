@@ -302,10 +302,13 @@ INS_REGISTER_IMPL_BY_TEMP(OpType::ALLREDUCE, CcuAllReduceNHR1D, InsV2AllReduceSo
                           CcuTempAllReduceNHRMem2Mem1D);
 INS_REGISTER_IMPL_BY_TEMP(OpType::ALLREDUCE, CcuAllReduceMeshMem2Mem1D, InsV2AllReduceSoleExecutor,
                           TopoMatchMesh, CcuTempAllReduceMeshMem2Mem1D);
+
+// 显式模板实例化，供 UT/ST 测试使用
+template class InsV2AllReduceSoleExecutor<TopoMatchMesh, CcuTempAllReduceMeshMem2Mem1D>;
 #endif
 INS_REGISTER_IMPL_BY_TEMP(OpType::ALLREDUCE, InsAllReduceAicpuReduce, InsV2AllReduceSoleExecutor, TopoMatchMesh,
                           InsTempAllReduceAicpuReduce);
 INS_REGISTER_IMPL_BY_TEMP(OpType::ALLREDUCE, InsAllReduceAicpuReduceMesh2D, InsV2AllReduceSoleExecutor, TopoMatchConcurrMesh,
-                          InsTempAllReduceAicpuReduceMesh2D);                          
+                          InsTempAllReduceAicpuReduceMesh2D);
 
 }  // namespace Hccl

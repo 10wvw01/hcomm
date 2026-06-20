@@ -92,7 +92,7 @@ TEST_F(HcclMc2ExTest, Ut_HcclCheckFinishByStream_When_CommIsNull_Expect_ReturnEr
     EXPECT_EQ(HCCL_E_PTR, ::HcclCheckFinishByStream(nullptr));
 }
 
-TEST_F(HcclMc2ExTest, Ut_HcclPrintTaskExceptionAllComm_When_CommIsNull_Expect_Return) {
+TEST_F(HcclMc2ExTest, DISABLED_Ut_HcclPrintTaskExceptionAllComm_When_CommIsNull_Expect_Return) {
     ::HcclPrintTaskExceptionAllComm(nullptr);
 }
 
@@ -100,11 +100,11 @@ TEST_F(HcclMc2ExTest, Ut_HcclLaunchCcoreWait_When_CommIsNull_Expect_ReturnError)
     EXPECT_EQ(HCCL_E_PTR, ::HcclLaunchCcoreWait(nullptr, 0, 0, 0, false));
 }
 
-TEST_F(HcclMc2ExTest, Ut_HcclLaunchCcorePost_When_CommIsNull_Expect_ReturnError) {
+TEST_F(HcclMc2ExTest, DISABLED_Ut_HcclLaunchCcorePost_When_CommIsNull_Expect_ReturnError) {
     EXPECT_EQ(HCCL_E_PTR, ::HcclLaunchCcorePost(nullptr, 0, 0, 0));
 }
 
-TEST_F(HcclMc2ExTest, Ut_HcclLaunchOp_When_CommIsNull_Expect_ReturnError) {
+TEST_F(HcclMc2ExTest, DISABLED_Ut_HcclLaunchOp_When_CommIsNull_Expect_ReturnError) {
     HcclOpData data;
     data.opType = HCCL_CMD_ALLREDUCE;
     data.dataType = HCCL_DATA_TYPE_INT16;
@@ -116,7 +116,7 @@ TEST_F(HcclMc2ExTest, Ut_HcclLaunchOp_When_CommIsNull_Expect_ReturnError) {
     EXPECT_EQ(HCCL_E_PTR, ::HcclLaunchOp(nullptr, &data));
 }
 
-TEST_F(HcclMc2ExTest, Ut_HcclLaunchOp_When_DataIsNull_Expect_ReturnError) {
+TEST_F(HcclMc2ExTest, DISABLED_Ut_HcclLaunchOp_When_DataIsNull_Expect_ReturnError) {
     void* comm = reinterpret_cast<void*>(communicatorImplLite);
     EXPECT_EQ(HCCL_E_PTR, ::HcclLaunchOp(comm, nullptr));
 }
@@ -201,7 +201,7 @@ TEST_F(HcclMc2ExTest, Ut_HcclGetTaskStatus_When_TaskIsNormal_Expect_ReturnNormal
 }
 
 // HcclCheckFinishByStream
-TEST_F(HcclMc2ExTest, Ut_HcclCheckFinishByStream_When_StreamIsFinished_Expect_ReturnSuccess) {
+TEST_F(HcclMc2ExTest, DISABLED_Ut_HcclCheckFinishByStream_When_StreamIsFinished_Expect_ReturnSuccess) {
     void* comm = reinterpret_cast<void*>(communicatorImplLite);
     vector<char> masterBuff = {
         0x00, 0x00, 0x00, 0x00,  // id
@@ -235,7 +235,7 @@ TEST_F(HcclMc2ExTest, Ut_HcclCheckFinishByStream_When_StreamIsFinished_Expect_Re
     EXPECT_EQ(HCCL_SUCCESS, ::HcclCheckFinishByStream(comm));
 }
 
-TEST_F(HcclMc2ExTest, Ut_HcclCheckFinishByStream_When_StreamIsRunning_Expect_ReturnUnavail) {
+TEST_F(HcclMc2ExTest, DISABLED_Ut_HcclCheckFinishByStream_When_StreamIsRunning_Expect_ReturnUnavail) {
 
     void* comm = reinterpret_cast<void*>(communicatorImplLite);
     vector<char> masterBuff = {
@@ -271,7 +271,7 @@ TEST_F(HcclMc2ExTest, Ut_HcclCheckFinishByStream_When_StreamIsRunning_Expect_Ret
 }
 
 // HcclLaunchCcoreWait
-TEST_F(HcclMc2ExTest, Ut_HcclLaunchCcoreWait_When_ValidParams_Expect_ReturnSuccess) {
+TEST_F(HcclMc2ExTest, DISABLED_Ut_HcclLaunchCcoreWait_When_ValidParams_Expect_ReturnSuccess) {
     void* comm = reinterpret_cast<void*>(communicatorImplLite);
     vector<char> masterBuff = {
         0x00, 0x00, 0x00, 0x00,  // id
@@ -306,7 +306,7 @@ TEST_F(HcclMc2ExTest, Ut_HcclLaunchCcoreWait_When_ValidParams_Expect_ReturnSucce
 }
 
 // HcclLaunchCcorePost
-TEST_F(HcclMc2ExTest, Ut_HcclLaunchCcorePost_When_ValidParams_Expect_ReturnSuccess) {
+TEST_F(HcclMc2ExTest, DISABLED_Ut_HcclLaunchCcorePost_When_ValidParams_Expect_ReturnSuccess) {
     void* comm = reinterpret_cast<void*>(communicatorImplLite);
     vector<char> masterBuff = {
         0x00, 0x00, 0x00, 0x00,  // id

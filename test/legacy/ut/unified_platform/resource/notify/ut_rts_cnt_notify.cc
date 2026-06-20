@@ -53,10 +53,12 @@ protected:
 TEST_F(RtsCntNotifyTest, rtscntnotify_construct_ok)
 {
     // Given
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_910A2)));
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtCntNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-    MOCKER(HrtGetCntNotifyId).stubs().will(returnValue(fakeNotifyId));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(DevType(DevType::DEV_TYPE_910A2))).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
+    void* fakeCntNotifyHandle = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+    MOCKER(HrtCntNotifyCreate).stubs().with(outBoundP(&fakeCntNotifyHandle, sizeof(fakeCntNotifyHandle)),
+        mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetCntNotifyId).stubs().with(mockcpp::any(), outBound(fakeNotifyId)).will(returnValue(HCCL_SUCCESS));
 
     // When
     RtsCntNotify rtsCntNotify;
@@ -69,11 +71,14 @@ TEST_F(RtsCntNotifyTest, rtscntnotify_construct_ok)
 TEST_F(RtsCntNotifyTest, rtscntnotify_postbits_submit_test)
 {
     // Given
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType::DEV_TYPE_910A2));
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
-    MOCKER(HrtCntNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-    MOCKER(HrtGetCntNotifyId).stubs().will(returnValue(fakeNotifyId));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_910A2)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(),
+        outBound(static_cast<DevId>(1))).will(returnValue(HCCL_SUCCESS));
+    void* fakeCntNotifyHandle = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+    MOCKER(HrtCntNotifyCreate).stubs().with(outBoundP(&fakeCntNotifyHandle, sizeof(fakeCntNotifyHandle)),
+        mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetCntNotifyId).stubs().with(mockcpp::any(), outBound(fakeNotifyId)).will(returnValue(HCCL_SUCCESS));
 
     // When
     RtsCntNotify rtsCntNotify;
@@ -87,11 +92,14 @@ TEST_F(RtsCntNotifyTest, rtscntnotify_postbits_submit_test)
 TEST_F(RtsCntNotifyTest, rtscntnotify_waitvalue_submit_test)
 {
     // Given
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType::DEV_TYPE_910A2));
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
-    MOCKER(HrtCntNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-    MOCKER(HrtGetCntNotifyId).stubs().will(returnValue(fakeNotifyId));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_910A2)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(),
+        outBound(static_cast<DevId>(1))).will(returnValue(HCCL_SUCCESS));
+    void* fakeCntNotifyHandle = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+    MOCKER(HrtCntNotifyCreate).stubs().with(outBoundP(&fakeCntNotifyHandle, sizeof(fakeCntNotifyHandle)),
+        mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetCntNotifyId).stubs().with(mockcpp::any(), outBound(fakeNotifyId)).will(returnValue(HCCL_SUCCESS));
 
     // When
     RtsCntNotify rtsCntNotify;
@@ -104,11 +112,14 @@ TEST_F(RtsCntNotifyTest, rtscntnotify_waitvalue_submit_test)
 
 TEST_F(RtsCntNotifyTest, rtscntnotify_getuniqueid_test)
 {
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType::DEV_TYPE_910A2));
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
-    MOCKER(HrtCntNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-    MOCKER(HrtGetCntNotifyId).stubs().will(returnValue(fakeNotifyId));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_910A2)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(),
+        outBound(static_cast<DevId>(1))).will(returnValue(HCCL_SUCCESS));
+    void* fakeCntNotifyHandle = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+    MOCKER(HrtCntNotifyCreate).stubs().with(outBoundP(&fakeCntNotifyHandle, sizeof(fakeCntNotifyHandle)),
+        mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetCntNotifyId).stubs().with(mockcpp::any(), outBound(fakeNotifyId)).will(returnValue(HCCL_SUCCESS));
 
     RtsCntNotify rtsCntNotify;
     rtsCntNotify.id = fakeNotifyId;

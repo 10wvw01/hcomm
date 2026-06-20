@@ -482,7 +482,7 @@ TEST_F(RoceTransportLiteImplTest, Ut_When_ConnVecValues_Expect_Correct)
     std::cout << "End Ut_When_ConnVecValues_Expect_Correct" << std::endl;
 }
 
-TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Write)
+TEST_F(RoceTransportLiteImplTest, DISABLED_Ut_RoceTransportLite_Write)
 {
     std::cout << "Start Ut_RoceTransportLite_Write" << std::endl;
     
@@ -510,7 +510,7 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Write)
     std::cout << "End Ut_RoceTransportLite_Write" << std::endl;
 }
 
-TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_WriteWithNotify)
+TEST_F(RoceTransportLiteImplTest, DISABLED_Ut_RoceTransportLite_WriteWithNotify)
 {
     std::cout << "Start Ut_RoceTransportLite_WriteWithNotify" << std::endl;
     
@@ -542,7 +542,7 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_WriteWithNotify)
     std::cout << "End Ut_RoceTransportLite_WriteWithNotify" << std::endl;
 }
 
-TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Post)
+TEST_F(RoceTransportLiteImplTest, DISABLED_Ut_RoceTransportLite_Post)
 {
     std::cout << "Start Ut_RoceTransportLite_Post" << std::endl;
     

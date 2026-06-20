@@ -65,7 +65,8 @@ protected:
         MOCKER(HrtRaSocketDeInit).stubs().with(mockcpp::any());
         MOCKER_CPP(&HccpPeerManager::Init).stubs().with(mockcpp::any());
         MOCKER_CPP(&HccpPeerManager::DeInit).stubs().with(mockcpp::any());
-        MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+        s32 fakeDeviceId = 0;
+        MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceId)).will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&HostSocketHandleManager::Destroy).stubs().with(mockcpp::any(), mockcpp::any());
         IpAddress serverIp = IpAddress("10.0.0.10");
         u32 hostPort = 60001;
@@ -263,8 +264,9 @@ TEST_F(RankInfoDetectClientTest, Ut_RecvRankTable_When_Normal_Expect_Success)
 
     MOCKER(aclrtMallocHostWithCfg).stubs().will(returnValue(1));
     std::vector<char> hostAlloc(MAX_BUFFER_LEN);
-    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(static_cast<void *>(hostAlloc.data())));
-    MOCKER(HrtFreeHost).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    void *fakeHostPtr = static_cast<void *>(hostAlloc.data());
+    MOCKER(HrtMallocHost).stubs().with(outBoundP(&fakeHostPtr, sizeof(fakeHostPtr)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtFreeHost).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     void *msg = rankInfoMsg.data();
     u64 msgLen = rankInfoMsg.size();
     u64 revMsgLenOut = msgLen;

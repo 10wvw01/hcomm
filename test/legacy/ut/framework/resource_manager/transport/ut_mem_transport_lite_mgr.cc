@@ -54,7 +54,8 @@ protected:
  
     virtual void SetUp() {
         std::cout << "A Test case in MemTransportLiteMgrTest SetUP" << std::endl;
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
+        DevType fakeDevType = (DevType)DevType::DEV_TYPE_910A2;
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType)).will(returnValue(HCCL_SUCCESS));
     }
  
     virtual void TearDown () {

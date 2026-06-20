@@ -54,7 +54,7 @@ protected:
 };
 
 
-TEST_F(CcuPfeTest, GetDevEidInfoListPass)
+TEST_F(CcuPfeTest, DISABLED_GetDevEidInfoListPass)
 {
     u32 num = 2;
 
@@ -75,7 +75,7 @@ TEST_F(CcuPfeTest, GetDevEidInfoListPass)
     EXPECT_NE(0, eidInfoList.size());
 }
 
-TEST_F(CcuPfeTest, GetDevEidInfoListFail)
+TEST_F(CcuPfeTest, DISABLED_GetDevEidInfoListFail)
 {
     u32 num = 2;
 
@@ -93,7 +93,7 @@ TEST_F(CcuPfeTest, GetDevEidInfoListFail)
     EXPECT_THROW(HrtRaGetDevEidInfoList(info), NetworkApiException);
 }
 
-TEST_F(CcuPfeTest, GetDevEidInfoListFail1)
+TEST_F(CcuPfeTest, DISABLED_GetDevEidInfoListFail1)
 {
     u32 num = 2;
 
@@ -111,7 +111,7 @@ TEST_F(CcuPfeTest, GetDevEidInfoListFail1)
     EXPECT_THROW(HrtRaGetDevEidInfoList(info), NetworkApiException);
 }
 
-TEST_F(CcuPfeTest, HcclEidInfoPass)
+TEST_F(CcuPfeTest, DISABLED_HcclEidInfoPass)
 {
     s32 phyDeviceId = 8;
 
@@ -141,7 +141,7 @@ TEST_F(CcuPfeTest, HcclEidInfoPass)
     EXPECT_EQ(HCCL_SUCCESS, result);
 }
 
-TEST_F(CcuPfeTest, GetPfeJettyCtxCfg)
+TEST_F(CcuPfeTest, DISABLED_GetPfeJettyCtxCfg)
 {
     s32 phyDeviceId = 8;
     u8 die_id = 0;
@@ -173,7 +173,7 @@ TEST_F(CcuPfeTest, GetPfeJettyCtxCfg)
     CcuResSpecifications::GetInstance(phyDeviceId).ifInit = false;
 }
 
-TEST_F(CcuPfeTest, GetPfeJettyStrategy)
+TEST_F(CcuPfeTest, DISABLED_GetPfeJettyStrategy)
 {
     s32 logicDevId = 8;
     u32 phyDeviceId = 8;

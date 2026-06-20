@@ -48,18 +48,22 @@ TEST_F(QueueNotifyLiteMgrTest, test_parse_packed_data)
 
     MOCKER(HrtGetDevice)
             .stubs()
-            .will(returnValue(1));
+            .with(outBound(1))
+            .will(returnValue(HCCL_SUCCESS));
+    void* fakeNotifyHandle = reinterpret_cast<void*>(0);
     MOCKER(HrtNotifyCreate)
             .stubs()
-            .will(returnValue((void*)(0)));
+            .with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any())
+            .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtGetDevicePhyIdByIndex)
             .stubs()
-            .will(returnValue(1));
+            .with(mockcpp::any(), outBound(static_cast<DevId>(1)))
+            .will(returnValue(HCCL_SUCCESS));
+    u32 fakeNotifyId = 1;
     MOCKER(HrtGetNotifyID)
             .stubs()
-            .will(returnValue(1))
-            .then(returnValue(2))
-            .then(returnValue(3));
+            .with(mockcpp::any(), outBound(fakeNotifyId))
+            .will(returnValue(HCCL_SUCCESS));
 
     QId fakePostQid = 1;
     QId fakeWaitQid = 2;

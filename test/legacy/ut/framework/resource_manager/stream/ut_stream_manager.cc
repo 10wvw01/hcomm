@@ -41,11 +41,14 @@ protected:
         impl.opExecuteConfig.accState = AcceleratorState::CCU_MS;
         streamManager = new StreamManager(&impl);
 
-        MOCKER(HrtGetStreamId).stubs().will(returnValue(static_cast<s32>(fakeId)));
-        MOCKER(HrtStreamGetSqId).stubs().will(returnValue(fakeSqId));
-        MOCKER(HrtStreamDestroy).stubs();
-        MOCKER(HrtGetDevice).stubs().will(returnValue(fakeDevLogId));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
+        s32 fakeStreamId = static_cast<s32>(fakeId);
+        MOCKER(HrtGetStreamId).stubs().with(mockcpp::any(), outBound(fakeStreamId)).will(returnValue(HCCL_SUCCESS));
+        u32 fakeSqIdVal = fakeSqId;
+        MOCKER(HrtStreamGetSqId).stubs().with(mockcpp::any(), outBound(fakeSqIdVal)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtStreamDestroy).stubs().will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevLogId)).will(returnValue(HCCL_SUCCESS));
+        DevId fakePhyId = static_cast<DevId>(fakeDevPhyId);
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId)).will(returnValue(HCCL_SUCCESS));
 
         std::cout << "A Test case in StreamManager SetUP" << std::endl;
     }
@@ -83,7 +86,7 @@ TEST_F(StreamManagerTest, opbase_register_master_and_get)
 {
     // Given
     auto stream = std::make_unique<Stream>((void*)1);
-    streamManager->opbase->RegisterMaster(std::move(stream));
+    (void)streamManager->opbase->RegisterMaster(std::move(stream));
 
     // when
     auto res = streamManager->opbase->GetMaster();
@@ -99,8 +102,8 @@ TEST_F(StreamManagerTest, opbase_register_master_two_same_stream_and_get)
     auto stream1 = std::make_unique<Stream>((void*)1);
 
     // when
-    streamManager->opbase->RegisterMaster(std::move(stream));
-    streamManager->opbase->RegisterMaster(std::move(stream1));
+    (void)streamManager->opbase->RegisterMaster(std::move(stream));
+    (void)streamManager->opbase->RegisterMaster(std::move(stream1));
 
     auto res = streamManager->opbase->GetMaster();
 
@@ -114,8 +117,8 @@ TEST_F(StreamManagerTest, opbase_register_master_two_diff_stream_and_get)
     auto stream  = std::make_unique<Stream>((void*)1);
     auto stream1 = std::make_unique<Stream>((void *)1234);
     // when
-    streamManager->opbase->RegisterMaster(std::move(stream));
-    streamManager->opbase->RegisterMaster(std::move(stream1));
+    (void)streamManager->opbase->RegisterMaster(std::move(stream));
+    (void)streamManager->opbase->RegisterMaster(std::move(stream1));
     auto res = streamManager->opbase->GetMaster();
 
     // then
@@ -190,7 +193,7 @@ TEST_F(StreamManagerTest, Ut_CaptureSlaveStream_When_GetStreamCaptureInfo_ERROR_
     MOCKER(&GetStreamCaptureInfo).stubs().will(returnValue(HCCL_E_RUNTIME));
 
     auto stream = std::make_unique<Stream>((void*)1);
-    streamManager->opbase->RegisterMaster(std::move(stream));
+    (void)streamManager->opbase->RegisterMaster(std::move(stream));
     streamManager->comm->currentCollOperator = std::make_unique<CollOperator>();
     streamManager->comm->currentCollOperator->opMode = OpMode::OPBASE;
 
@@ -213,7 +216,7 @@ TEST_F(StreamManagerTest, Ut_CaptureSlaveStream_When_rtModel_Null_Expect_NullPtr
     MOCKER(&GetModelId).stubs().will(returnValue(HCCL_E_RUNTIME));
 
     auto stream = std::make_unique<Stream>((void*)1);
-    streamManager->opbase->RegisterMaster(std::move(stream));
+    (void)streamManager->opbase->RegisterMaster(std::move(stream));
     streamManager->comm->currentCollOperator = std::make_unique<CollOperator>();
     streamManager->comm->currentCollOperator->opMode = OpMode::OPBASE;
 
@@ -236,7 +239,7 @@ TEST_F(StreamManagerTest, Ut_CaptureSlaveStream_When_GetModelId_ERROR_Expect_Int
     MOCKER(&GetModelId).stubs().will(returnValue(HCCL_E_RUNTIME));
 
     auto stream = std::make_unique<Stream>((void*)1);
-    streamManager->opbase->RegisterMaster(std::move(stream));
+    (void)streamManager->opbase->RegisterMaster(std::move(stream));
     streamManager->comm->currentCollOperator = std::make_unique<CollOperator>();
     streamManager->comm->currentCollOperator->opMode = OpMode::OPBASE;
 
@@ -259,7 +262,7 @@ TEST_F(StreamManagerTest, Ut_CaptureSlaveStream_When_AddStreamToModel_ERROR_Inte
     MOCKER(&GetModelId).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(&AddStreamToModel).stubs().will(returnValue(HCCL_E_RUNTIME));
     auto stream = std::make_unique<Stream>((void*)1);
-    streamManager->opbase->RegisterMaster(std::move(stream));
+    (void)streamManager->opbase->RegisterMaster(std::move(stream));
     streamManager->comm->currentCollOperator = std::make_unique<CollOperator>();
     streamManager->comm->currentCollOperator->opMode = OpMode::OPBASE;
 
@@ -282,7 +285,7 @@ TEST_F(StreamManagerTest, Ut_CaptureSlaveStream_Expect_no_throw)
     MOCKER(&GetModelId).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(&AddStreamToModel).stubs().will(returnValue(HCCL_SUCCESS));
     auto stream = std::make_unique<Stream>((void*)1);
-    streamManager->opbase->RegisterMaster(std::move(stream));
+    (void)streamManager->opbase->RegisterMaster(std::move(stream));
     streamManager->comm->currentCollOperator = std::make_unique<CollOperator>();
     streamManager->comm->currentCollOperator->opMode = OpMode::OPBASE;
 

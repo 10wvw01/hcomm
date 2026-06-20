@@ -41,7 +41,7 @@ protected:
 // 功能用例，PEER2NET的B端口缺省，topoType和topoInstId缺省，正常填写
 TEST_F(TopoParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string topoString = R"({
 	    "version": "2.0",
@@ -230,7 +230,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
 // 有效字段缺少
 TEST_F(TopoParserTest, Ut_Deserialize_When_NeededFieldMissing_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string topoString = R"({
 	    "hardware_type" : "950-2D-Fullmsh_64_plus_1"
@@ -244,7 +244,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_NeededFieldMissing_Expect_Exception) 
 // version = 1.0
 TEST_F(TopoParserTest, Ut_Deserialize_When_InvalidVersion_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string topoString = R"({
 	    "version": "1.0",
@@ -280,7 +280,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_InvalidVersion_Expect_Exception) {
 // warning, edge 为 0
 TEST_F(TopoParserTest, Ut_Deserialize_When_ZeroEdge_Expect_Warning) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string topoString = R"({
 	    "version": "2.0",
@@ -326,7 +326,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_ZeroEdge_Expect_Warning) {
 // peer_count != peer_list.size()
 TEST_F(TopoParserTest, Ut_Deserialize_When_PeersSizeUnequalToPeerCount_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string topoString = R"({
 	    "version": "2.0",
@@ -347,7 +347,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_PeersSizeUnequalToPeerCount_Expect_Ex
 // peer.loadId >= peer_count
 TEST_F(TopoParserTest, Ut_Deserialize_When_PeerIdGreaterThanPeerCount_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
      std::string topoString = R"({
 	    "version": "2.0",
@@ -374,7 +374,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_PeerIdGreaterThanPeerCount_Expect_Suc
 // 重复的peer
 TEST_F(TopoParserTest, Ut_Deserialize_When_DuplicatePeer_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
      std::string topoString = R"({
 	    "version": "2.0",
@@ -395,7 +395,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_DuplicatePeer_Expect_Exception) {
 // edge_count != edge_list.size()
 TEST_F(TopoParserTest, Ut_Deserialize_When_EdgesSizeUnequalToEdgeCount_Expect_Exception) {
 DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
      std::string topoString = R"({
 	    "version": "2.0",
@@ -443,7 +443,7 @@ DevType devType = DevType::DEV_TYPE_910A;
 // 重复的边 PEER2PEER，localA和localB对调
 TEST_F(TopoParserTest, Ut_Deserialize_When_DuplicateEdge_Expect_Exception) {
 DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
      std::string topoString = R"({
 	    "version": "2.0",
@@ -491,7 +491,7 @@ DevType devType = DevType::DEV_TYPE_910A;
 // Endpoint的localId无效
 TEST_F(TopoParserTest, Ut_Deserialize_When_InvalidEndpointLocalId_Expect_Exception) {
 DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
      std::string topoString = R"({
 	    "version": "2.0",
@@ -539,7 +539,7 @@ DevType devType = DevType::DEV_TYPE_910A;
 // 可缺省字段填无效值 "MESH"
 TEST_F(TopoParserTest, Ut_Deserialize_When_InvalidTopoType_Expect_Exception) {
 DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
      std::string topoString = R"({
 	    "version": "2.0",
@@ -587,7 +587,7 @@ DevType devType = DevType::DEV_TYPE_910A;
 // 无效的JSON文件
 TEST_F(TopoParserTest, Ut_Deserialize_When_InvalidJson_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string topoString = R"({
 	    "net_layer": 0,
@@ -607,7 +607,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_InvalidJson_Expect_Exception) {
 // 越界输入 -1; 9999999999999999999999999999999999
 TEST_F(TopoParserTest, Ut_Deserialize_When_InvalidTopoInstId_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string topoString = R"({
 	    "version": "2.0",
@@ -643,7 +643,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_InvalidTopoInstId_Expect_Exception) {
 
 TEST_F(TopoParserTest, Ut_BinaryStream_When_GetBinStreamToReBuild_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     TopoInfo expectTopoInfo;
     expectTopoInfo.version = "2.0";
@@ -761,7 +761,7 @@ TEST_F(TopoParserTest, Ut_BinaryStream_When_GetBinStreamToReBuild_Expect_Success
 
 TEST_F(TopoParserTest, Ut_DeserializeBinaryStream_When_Normal_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string topoString = R"({
   "version": "2.0",

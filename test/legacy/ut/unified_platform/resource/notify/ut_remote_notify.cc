@@ -32,11 +32,16 @@ protected:
 
     virtual void SetUp()
     {
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType::DEV_TYPE_910A2));
-        MOCKER(HrtIpcOpenNotify).stubs().with(mockcpp::any()).will(returnValue((void *)fakeNotifyHandleAddr));
-        MOCKER(HrtIpcOpenNotifyWithFlag).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue((void *)fakeNotifyHandleAddr));
-        MOCKER(HrtDeviceGetBareTgid).stubs().will(returnValue(fakePid));
-        MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any()).will(returnValue(fakeAddress));
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_910A2)).will(returnValue(HCCL_SUCCESS));
+        void* fakeNotifyHandle1 = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+        MOCKER(HrtIpcOpenNotify).stubs().with(outBoundP(&fakeNotifyHandle1, sizeof(fakeNotifyHandle1)),
+            mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        void* fakeNotifyHandle2 = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+        MOCKER(HrtIpcOpenNotifyWithFlag).stubs().with(outBoundP(&fakeNotifyHandle2, sizeof(fakeNotifyHandle2)),
+            mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtDeviceGetBareTgid).stubs().with(outBound(fakePid)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any(),
+            outBound(fakeAddress)).will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test case in IpcRemoteNotifyTest SetUP" << std::endl;
     }
 
@@ -69,10 +74,13 @@ protected:
 
     virtual void SetUp()
     {
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType::DEV_TYPE_910A2));
-        MOCKER(HrtIpcOpenNotify).stubs().with(mockcpp::any()).will(returnValue((void *)fakeNotifyHandleAddr));
-        MOCKER(HrtDeviceGetBareTgid).stubs().will(returnValue(fakePid));
-        MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any()).will(returnValue(fakeAddress));
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_910A2)).will(returnValue(HCCL_SUCCESS));
+        void* fakeNotifyHandle3 = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+        MOCKER(HrtIpcOpenNotify).stubs().with(outBoundP(&fakeNotifyHandle3, sizeof(fakeNotifyHandle3)),
+            mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtDeviceGetBareTgid).stubs().with(outBound(fakePid)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any(),
+            outBound(fakeAddress)).will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test case in RdmaRemoteNotifyTest SetUP" << std::endl;
     }
 

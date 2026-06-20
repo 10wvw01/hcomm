@@ -33,7 +33,7 @@ protected:
     }
 
     virtual void SetUp() {
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_910A2)));
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(DevType(DevType::DEV_TYPE_910A2))).will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test case in ConnLocalNotifyManagerTest SetUP" << std::endl;
     }
 
@@ -51,21 +51,31 @@ TEST_F(ConnLocalNotifyManagerTest, applyfor_return_ok)
     //Given
     MOCKER(HrtGetDevice)
             .stubs()
-            .will(returnValue(1));
+            .with(outBound(1))
+            .will(returnValue(HCCL_SUCCESS));
+    void* fakeNotifyHandle = reinterpret_cast<void*>(0);
     MOCKER(HrtNotifyCreate)
             .stubs()
-            .will(returnValue((void*)(0)));
+            .with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any())
+            .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtIpcSetNotifyName)
-            .stubs();
+            .stubs()
+            .will(returnValue(HCCL_SUCCESS));
+    u32 fakeNotifyId = 1;
     MOCKER(HrtGetNotifyID)
             .stubs()
-            .will(returnValue(1));
+            .with(mockcpp::any(), outBound(fakeNotifyId))
+            .will(returnValue(HCCL_SUCCESS));
+    u64 fakeNotifyAddr = 0;
     MOCKER(HrtNotifyGetAddr)
             .stubs()
-            .will(returnValue((u64)0));
+            .with(mockcpp::any(), outBound(fakeNotifyAddr))
+            .will(returnValue(HCCL_SUCCESS));
+    u32 fakeNotifyOffset = 1;
     MOCKER(HrtNotifyGetOffset)
             .stubs()
-            .will(returnValue(1));
+            .with(mockcpp::any(), outBound(fakeNotifyOffset))
+            .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtGetSocVer)
             .stubs();
 
@@ -94,21 +104,31 @@ TEST_F(ConnLocalNotifyManagerTest, release_return_ok)
     //Given
     MOCKER(HrtGetDevice)
             .stubs()
-            .will(returnValue(1));
+            .with(outBound(1))
+            .will(returnValue(HCCL_SUCCESS));
+    void* fakeNotifyHandle = reinterpret_cast<void*>(0);
     MOCKER(HrtNotifyCreate)
             .stubs()
-            .will(returnValue((void*)(0)));
+            .with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any())
+            .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtIpcSetNotifyName)
-            .stubs();
+            .stubs()
+            .will(returnValue(HCCL_SUCCESS));
+    u32 fakeNotifyId = 1;
     MOCKER(HrtGetNotifyID)
             .stubs()
-            .will(returnValue(1));
+            .with(mockcpp::any(), outBound(fakeNotifyId))
+            .will(returnValue(HCCL_SUCCESS));
+    u64 fakeNotifyAddr = 0;
     MOCKER(HrtNotifyGetAddr)
             .stubs()
-            .will(returnValue((u64)0));
+            .with(mockcpp::any(), outBound(fakeNotifyAddr))
+            .will(returnValue(HCCL_SUCCESS));
+    u32 fakeNotifyOffset = 1;
     MOCKER(HrtNotifyGetOffset)
             .stubs()
-            .will(returnValue(1));
+            .with(mockcpp::any(), outBound(fakeNotifyOffset))
+            .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtGetSocVer)
             .stubs();
 
@@ -134,21 +154,31 @@ TEST_F(ConnLocalNotifyManagerTest, destroy_return_nok)
     //Given
     MOCKER(HrtGetDevice)
             .stubs()
-            .will(returnValue(1));
+            .with(outBound(1))
+            .will(returnValue(HCCL_SUCCESS));
+    void* fakeNotifyHandle = reinterpret_cast<void*>(0);
     MOCKER(HrtNotifyCreate)
             .stubs()
-            .will(returnValue((void*)(0)));
+            .with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any())
+            .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtIpcSetNotifyName)
-            .stubs();
+            .stubs()
+            .will(returnValue(HCCL_SUCCESS));
+    u32 fakeNotifyId = 1;
     MOCKER(HrtGetNotifyID)
             .stubs()
-            .will(returnValue(1));
+            .with(mockcpp::any(), outBound(fakeNotifyId))
+            .will(returnValue(HCCL_SUCCESS));
+    u64 fakeNotifyAddr = 0;
     MOCKER(HrtNotifyGetAddr)
             .stubs()
-            .will(returnValue((u64)0));
+            .with(mockcpp::any(), outBound(fakeNotifyAddr))
+            .will(returnValue(HCCL_SUCCESS));
+    u32 fakeNotifyOffset = 1;
     MOCKER(HrtNotifyGetOffset)
             .stubs()
-            .will(returnValue(1));
+            .with(mockcpp::any(), outBound(fakeNotifyOffset))
+            .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtGetSocVer)
             .stubs();
 
@@ -182,26 +212,37 @@ TEST_F(ConnLocalNotifyManagerTest, apply_for_ub_notify_ok) {
         //Given
         MOCKER(HrtGetDevice)
                 .stubs()
-                .will(returnValue(1));
+                .with(outBound(1))
+                .will(returnValue(HCCL_SUCCESS));
+        void* fakeNotifyHandle = reinterpret_cast<void*>(0);
         MOCKER(HrtNotifyCreate)
                 .stubs()
-                .will(returnValue((void*)(0)));
+                .with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)), mockcpp::any())
+                .will(returnValue(HCCL_SUCCESS));
         MOCKER(HrtIpcSetNotifyName)
-                .stubs();
+                .stubs()
+                .will(returnValue(HCCL_SUCCESS));
+        u32 fakeNotifyId = 1;
         MOCKER(HrtGetNotifyID)
                 .stubs()
-                .will(returnValue(1));
+                .with(mockcpp::any(), outBound(fakeNotifyId))
+                .will(returnValue(HCCL_SUCCESS));
+        u64 fakeNotifyAddr = 0;
         MOCKER(HrtNotifyGetAddr)
                 .stubs()
-                .will(returnValue((u64)0));
+                .with(mockcpp::any(), outBound(fakeNotifyAddr))
+                .will(returnValue(HCCL_SUCCESS));
+        u32 fakeNotifyOffset = 1;
         MOCKER(HrtNotifyGetOffset)
                 .stubs()
-                .will(returnValue(1));
+                .with(mockcpp::any(), outBound(fakeNotifyOffset))
+                .will(returnValue(HCCL_SUCCESS));
         MOCKER(HrtGetSocVer)
                 .stubs();
         MOCKER(HrtGetDeviceType)
                 .stubs()
-                .will(returnValue((DevType)DevType::DEV_TYPE_950));
+                .with(outBound((DevType)DevType::DEV_TYPE_950))
+                .will(returnValue(HCCL_SUCCESS));
         
         pair<TokenIdHandle, uint32_t> fakeTokenInfo = make_pair(0x12345678, 1);
         MOCKER_CPP(&RdmaHandleManager::GetTokenIdInfo).stubs().will(returnValue(fakeTokenInfo));
