@@ -1323,7 +1323,7 @@ std::string CommunicatorImpl::GetTopoFilePath()
 
     // std::string filePath = "/home/p00932612/topo/hccl_rootinfo.json";
     std::string filePath = SalGetEnv("ASCEND_ROOTINFO_PATH");
-    HCCL_INFO("ASCEND_ROOTINFO_PATH: %s", filePath);
+    HCCL_INFO("[%s] ASCEND_ROOTINFO_PATH filePath[%s]", __func__, filePath.c_str());
     JsonParser jsonParser{};
     nlohmann::json parseJson{};
     std::string topoFilePath{};
