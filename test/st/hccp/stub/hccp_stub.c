@@ -37,17 +37,18 @@ int32_t SendStartUpFinishMsg(const uint32_t deviceId, const TsdWaitType waitType
                              const uint32_t hostPid, const uint32_t vfId)
 {
     /* ★dev_ready_barrier: device 启动就绪通知。此处 = HccpInit 返回后 = RsInit 已填 gRsCbList
-     * (rs.c:436) 之后 (main.c:144 在 HccpInit 后调本函数)。写 h2d_info[deviceId].deviceReady=1
+     * (rs.c:436) 之后 (main.c:144 在 HccpInit 后调本函数)。写 h2d_info[0][deviceId].deviceReady=1
      * 通知 host 可 RaInit(SET_PID 此刻 gRsCbList 必已填 → 不再 -19 → 不再 128000)。
      * 自含 shmget+shmat (镜像 ibverbs_stub.c 独立 attach 模式, 不依赖 GetH2dInfo 符号)。
-     * deviceId 入参 = main.c:144 传入的 param.logicId = phyId (understand 坐实, 与 host 索引一致)。 */
+     * deviceId 入参 = main.c:144 传入的 param.logicId = phyId (understand 坐实, 与 host 索引一致)。
+     * ★host_id_ip: 2D [HOST_ID_0][deviceId] 索引 + 段 size 7168 (=28*64*HOST_OS_MAX, C7 同步)。 */
     (void)waitType; (void)hostPid; (void)vfId;
-    int shmid = shmget(SHM_KEY, sizeof(h2d_info_t) * MAX_DEV_ID, 0666 | IPC_CREAT);
+    int shmid = shmget(SHM_KEY, sizeof(h2d_info_t) * MAX_DEV_ID * HOST_OS_MAX, 0666 | IPC_CREAT);
     if (shmid != -1) {
-        h2d_info_t *info = (h2d_info_t *)shmat(shmid, NULL, 0);
+        h2d_info_t (*info)[MAX_DEV_ID] = (h2d_info_t (*)[MAX_DEV_ID])shmat(shmid, NULL, 0);
         if (info != (void *)-1) {
             if (deviceId < MAX_DEV_ID) {
-                info[deviceId].deviceReady = 1;
+                info[HOST_ID_0][deviceId].deviceReady = 1;
             }
             shmdt(info);
         }

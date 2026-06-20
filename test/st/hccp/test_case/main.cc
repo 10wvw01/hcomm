@@ -10,8 +10,65 @@
 #include <stdio.h>
 #include <errno.h>
 #include <stdlib.h>
+#include <string.h>
+#include <dlfcn.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <net/if.h>
+#include <ifaddrs.h>
 #include "gtest/gtest.h"
 #include "hccp_shm_infra.h"
+
+/*
+ * ★host_id_ip (A5 host 侧): getifaddrs override — 编入 hccp_test.bin (HOST 进程)。
+ * PEER_ONLINE(host-RoCE) RaRdevInitCheckIp 在 HOST 跑, 读 gRsCb->ifaddrList(rs.c:430 由 getifaddrs 填)。
+ * 真实 getifaddrs 只枚举 lo/eth0 (127.0.0.1/172.18.0.1), 不含 3D 127.0.{phyid}.2 → localIp 校验
+ * -EINVALIDIP(328008) 回归。mock .so 仅 LD_PRELOAD 进 DEVICE (base.h SpawnDeviceProcess), HOST 无 mock,
+ * 故此处编入 HOST 可执行体, 可执行体符号优先于 libc (interposition) 覆盖全进程 getifaddrs 调用
+ * (含 libtest_ra rs.c:430)。链表尾追加 ST 3D 环回 127.0.{1,5}.{0,1,2}; 真实接口保留 (RsGetIpv6ScopeId
+ * 仅过滤 AF_INET6, 不受 AF_INET 追加影响)。DEVICE 侧由 mock .so 同款 getifaddrs mock(LD_PRELOAD)覆盖。
+ */
+extern "C" int getifaddrs(struct ifaddrs **ifap)
+{
+    static int (*real_getifaddrs)(struct ifaddrs **) = NULL;
+    if (!real_getifaddrs) {
+        real_getifaddrs = (int (*)(struct ifaddrs **))dlsym(RTLD_NEXT, "getifaddrs");
+    }
+    int ret = real_getifaddrs ? real_getifaddrs(ifap) : -1;
+    if (ret != 0 || ifap == NULL || *ifap == NULL) {
+        return ret;
+    }
+    struct ifaddrs *tail = *ifap;
+    while (tail->ifa_next != NULL) {
+        tail = tail->ifa_next;
+    }
+    static const unsigned int stPhyIds[2] = {1, 5};   /* 当前 RunTests({1,5}) 两卡 */
+    for (int p = 0; p < 2; p++) {
+        for (unsigned int iface = 0; iface < 3; iface++) {
+            struct ifaddrs *node = (struct ifaddrs *)calloc(1, sizeof(struct ifaddrs));
+            struct sockaddr_in *sa = (struct sockaddr_in *)calloc(1, sizeof(struct sockaddr_in));
+            struct sockaddr_in *mask = (struct sockaddr_in *)calloc(1, sizeof(struct sockaddr_in));
+            char *name = (char *)calloc(1, 16);
+            if (node == NULL || sa == NULL || mask == NULL || name == NULL) {
+                return ret;   /* OOM: 保留真实列表 */
+            }
+            sa->sin_family = AF_INET;
+            sa->sin_addr.s_addr = htonl((127u << 24) | ((uint32_t)stPhyIds[p] << 8) | iface);
+            mask->sin_family = AF_INET;
+            mask->sin_addr.s_addr = htonl(0xFF000000u);
+            snprintf(name, 16, "st%u_%u", stPhyIds[p], iface);
+            node->ifa_name = name;
+            node->ifa_addr = (struct sockaddr *)sa;
+            node->ifa_netmask = (struct sockaddr *)mask;
+            node->ifa_flags = (unsigned int)(IFF_UP | IFF_RUNNING);
+            node->ifa_next = NULL;
+            tail->ifa_next = node;
+            tail = node;
+        }
+    }
+    return ret;
+}
 
 /*
  * HccpShmEnvironment — 框架级共享内存生命周期钩子 (整次 run 一次)。

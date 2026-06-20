@@ -154,7 +154,19 @@ static inline int EstablishRendezvous(int phyid, int nicPosition,
         }
     }
 
-    whiteList.remoteIp.addr.s_addr = 16777343;   /* 127.0.0.1, 同各用例原值 */
+    /* ★host_id_ip (3D 纠正 a1 旧改 127.{peer}.0.1 / RoCE 127.0.0.1): remoteIp 指对端 phyId 的 3D IP。
+     * 3D 编排 127.{host_id=0}.{hostphyid=peerPhyId}.{iface}, peer=(phyid==1)?5:1 (与用例 phy1↔phy5 一致)。
+     *   OFFLINE(nicPosition==1, RaSocket iface=0): 对端 127.0.{peer}.0。
+     *   PEER_ONLINE(nicPosition==0, host-RoCE iface=2): 对端 127.0.{peer}.2 (RsPeerGetIfaddrs mock 使
+     *     RaRdevInitCheckIp 通过; 真实建链各异 IP, 白名单 remoteIp 过滤真正生效)。
+     *   具名各异 IP 使 (IP,port) 各异 → 解端口冲突; vnic↔nodeid 变换层对 127/8 透传
+     *   (RsSocketVnic2nodeid 对非 gVnics 的 >128 IP 原样返回, rs_socket.c:69-90)。 */
+    int peerPhyId = (phyid == 1) ? 5 : 1;
+    uint32_t remoteIpVal = (nicPosition == NETWORK_PEER_ONLINE)
+        ? htonl((127u << 24) | ((uint32_t)peerPhyId << 8) | 2u)   /* 127.0.{peer}.2, host-RoCE iface=2 */
+        : htonl((127u << 24) | ((uint32_t)peerPhyId << 8) | 0u);  /* 127.0.{peer}.0, RaSocket iface=0 */
+
+    whiteList.remoteIp.addr.s_addr = remoteIpVal;
     whiteList.connLimit = 1;
     snprintf(whiteList.tag, sizeof(whiteList.tag), "%s", tag);
     ret = RaSocketWhiteListAdd(socketHandle, &whiteList, 1);
@@ -166,10 +178,10 @@ static inline int EstablishRendezvous(int phyid, int nicPosition,
     conn.socketHandle = socketHandle;
     conn.port = port;
     snprintf(conn.tag, sizeof(conn.tag), "%s", tag);
-    conn.remoteIp.addr.s_addr = 16777343;
+    conn.remoteIp.addr.s_addr = remoteIpVal;
 
     sock.socketHandle = socketHandle;
-    sock.remoteIp.addr.s_addr = 16777343;
+    sock.remoteIp.addr.s_addr = remoteIpVal;
     sock.fdHandle = NULL;
     snprintf(sock.tag, sizeof(sock.tag), "%s", tag);
 

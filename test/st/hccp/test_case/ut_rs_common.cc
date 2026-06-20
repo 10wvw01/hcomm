@@ -89,8 +89,8 @@ TEST_F(HccpSystemTest, d2dSocketSendRecv)
     };
 
     std::unordered_map<int, TestConfig> config_map = {
-        std::pair<int, TestConfig>{1, {{1, 1, 18, false},{{1, AF_INET, 16777343}, 4}}},
-        std::pair<int, TestConfig>{5, {{5, 1, 18, false},{{5, AF_INET, 16777343}, 4}}}
+        std::pair<int, TestConfig>{1, {{1, 1, 18, false},{{1, AF_INET, htonl((127u << 24) | (1u << 8))}, 4}}},
+        std::pair<int, TestConfig>{5, {{5, 1, 18, false},{{5, AF_INET, htonl((127u << 24) | (5u << 8))}, 4}}}
     };
 
     const std::vector<int> test_phyids = {1,5};
@@ -185,8 +185,8 @@ TEST_F(HccpSystemTest, d2dRdmaSendRecv)
     };
 
     std::unordered_map<int, TestConfig> config_map = {
-        std::pair<int, TestConfig>{1, {{1, 1, 18, false},{{1, AF_INET, 16777343}, 4}}},
-        std::pair<int, TestConfig>{5, {{5, 1, 18, false},{{5, AF_INET, 16777343}, 4}}}
+        std::pair<int, TestConfig>{1, {{1, 1, 18, false},{{1, AF_INET, htonl((127u << 24) | (1u << 8))}, 4}}},
+        std::pair<int, TestConfig>{5, {{5, 1, 18, false},{{5, AF_INET, htonl((127u << 24) | (5u << 8))}, 4}}}
     };
 
     const std::vector<int> test_phyids = {1, 5};
@@ -274,7 +274,7 @@ TEST_F(HccpSystemTest, d2dRdmaSendRecv)
         rdev rdevInfo;
         void *rdmaHandle = NULL;
         rdevInfo.family = AF_INET;
-        rdevInfo.localIp.addr.s_addr = 16777343;
+        rdevInfo.localIp.addr.s_addr = htonl((127u << 24) | ((uint32_t)phyid << 8));  /* ★host_id_ip: 127.0.{phyid}.0 (RaSocket iface=0), 与 mock.c RsGetIfaddrsV2 一致(OFFLINE RaRdevInitCheckIp 校验) */
         rdevInfo.phyId = phyid;
         ret = RaRdevInit(mode, notifyType, rdevInfo, &rdmaHandle);
         if (ret != 0) {
@@ -491,8 +491,8 @@ TEST_F(HccpSystemTest, d2dHostRoceWrite)
     std::unordered_map<int, TestConfig> config_map = {
         // w3_fix: nicPosition 1→0 (NETWORK_PEER_ONLINE), 与 RaRdevInit(mode=0) 一致 → RaInit 走 peer 路径
         // (RaInitPeer→RaPeerInit→RsInit) 在 host 进程填 gRsCbList[phyId]/gRsCb, 否则 RsPeerGetIfnum 读 NULL→128303
-        std::pair<int, TestConfig>{1, {{1, 0, 18, false},{{1, AF_INET, 16777343}, 4}}},
-        std::pair<int, TestConfig>{5, {{5, 0, 18, false},{{5, AF_INET, 16777343}, 4}}}
+        std::pair<int, TestConfig>{1, {{1, 0, 18, false},{{1, AF_INET, htonl((127u << 24) | (1u << 8) | 2u)}, 4}}},
+        std::pair<int, TestConfig>{5, {{5, 0, 18, false},{{5, AF_INET, htonl((127u << 24) | (5u << 8) | 2u)}, 4}}}
     };
 
     const std::vector<int> test_phyids = {1, 5};
@@ -531,7 +531,7 @@ TEST_F(HccpSystemTest, d2dHostRoceWrite)
         rdev rdevInfo;
         void *rdmaHandle = NULL;
         rdevInfo.family = AF_INET;
-        rdevInfo.localIp.addr.s_addr = 16777343;
+        rdevInfo.localIp.addr.s_addr = htonl((127u << 24) | ((uint32_t)phyid << 8) | 2u);
         rdevInfo.phyId = phyid;
         ret = RaRdevInit(mode, notifyType, rdevInfo, &rdmaHandle);
         if (ret != 0) {
@@ -675,8 +675,8 @@ TEST_F(HccpSystemTest, d2dHostRoceRead)
 
     std::unordered_map<int, TestConfig> config_map = {
         // w3_fix: nicPosition 1→0 (NETWORK_PEER_ONLINE), 与 RaRdevInit(mode=0) 一致 (同 d2dHostRoceWrite)
-        std::pair<int, TestConfig>{1, {{1, 0, 18, false},{{1, AF_INET, 16777343}, 4}}},
-        std::pair<int, TestConfig>{5, {{5, 0, 18, false},{{5, AF_INET, 16777343}, 4}}}
+        std::pair<int, TestConfig>{1, {{1, 0, 18, false},{{1, AF_INET, htonl((127u << 24) | (1u << 8) | 2u)}, 4}}},
+        std::pair<int, TestConfig>{5, {{5, 0, 18, false},{{5, AF_INET, htonl((127u << 24) | (5u << 8) | 2u)}, 4}}}
     };
 
     const std::vector<int> test_phyids = {1, 5};
@@ -706,7 +706,7 @@ TEST_F(HccpSystemTest, d2dHostRoceRead)
         rdev rdevInfo;
         void *rdmaHandle = NULL;
         rdevInfo.family = AF_INET;
-        rdevInfo.localIp.addr.s_addr = 16777343;
+        rdevInfo.localIp.addr.s_addr = htonl((127u << 24) | ((uint32_t)phyid << 8) | 2u);
         rdevInfo.phyId = phyid;
         ret = RaRdevInit(mode, notifyType, rdevInfo, &rdmaHandle);
         if (ret != 0) {
@@ -854,8 +854,8 @@ TEST_F(HccpSystemTest, d2dUbSendRecv)
     };
 
     std::unordered_map<int, TestConfig> config_map = {
-        std::pair<int, TestConfig>{1, {{1, 1, 18, false}, {{1, AF_INET, 16777343}, 4}}},
-        std::pair<int, TestConfig>{5, {{5, 1, 18, false}, {{5, AF_INET, 16777343}, 4}}}
+        std::pair<int, TestConfig>{1, {{1, 1, 18, false}, {{1, AF_INET, htonl((127u << 24) | (1u << 8))}, 4}}},
+        std::pair<int, TestConfig>{5, {{5, 1, 18, false}, {{5, AF_INET, htonl((127u << 24) | (5u << 8))}, 4}}}
     };
 
     const std::vector<int> test_phyids = {1, 5};
@@ -1082,8 +1082,8 @@ TEST_F(HccpSystemTest, d2dUbReadSeg)
     };
 
     std::unordered_map<int, TestConfig> config_map = {
-        std::pair<int, TestConfig>{1, {{1, 1, 18, false}, {{1, AF_INET, 16777343}, 4}}},
-        std::pair<int, TestConfig>{5, {{5, 1, 18, false}, {{5, AF_INET, 16777343}, 4}}}
+        std::pair<int, TestConfig>{1, {{1, 1, 18, false}, {{1, AF_INET, htonl((127u << 24) | (1u << 8))}, 4}}},
+        std::pair<int, TestConfig>{5, {{5, 1, 18, false}, {{5, AF_INET, htonl((127u << 24) | (5u << 8))}, 4}}}
     };
 
     const std::vector<int> test_phyids = {1, 5};

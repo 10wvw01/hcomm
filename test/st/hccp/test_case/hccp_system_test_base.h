@@ -72,15 +72,15 @@ class HccpSystemTestBase : public ::testing::Test {
         }
 
         void InitHalStubForHost(int phyId) {
-            setHostPid(getpid(), phyId);
-            setDevPid(0, phyId);
+            setHostPid(getpid(), HOST_ID_0, phyId);
+            setDevPid(0, HOST_ID_0, phyId);
             InitHdcId();
             /* ★dev_ready_barrier: clear-before-spawn. 段跨用例存活(仅 run 末 Environment 销毁),
-             * 上一用例写的 deviceReady[phyId]=1 会残留 → 本用例 host 污染读到 stale 1 抢跑 → 竞态重现。
-             * 在 spawn device 前清零, 按 [phyId] 键控, phy1/phy5 互不干扰。 */
-            h2d_info_t *info = GetH2dInfo();
+             * 上一用例写的 deviceReady[0][phyId]=1 会残留 → 本用例 host 污染读到 stale 1 抢跑 → 竞态重现。
+             * 在 spawn device 前清零, 按 [HOST_ID_0][phyId] 2D 键控, phy1/phy5 互不干扰。 */
+            h2d_info_t (*info)[MAX_DEV_ID] = GetH2dInfo();
             if (info != nullptr) {
-                info[phyId].deviceReady = 0;
+                info[HOST_ID_0][phyId].deviceReady = 0;
             }
         }
 
@@ -95,8 +95,8 @@ class HccpSystemTestBase : public ::testing::Test {
             const long timeoutUs = (long)DEV_READY_TIMEOUT_SEC * 1000L * 1000L;
             auto t0 = std::chrono::steady_clock::now();
             for (long elapsed = 0; elapsed < timeoutUs; elapsed += 1000) {
-                h2d_info_t *info = GetH2dInfo();
-                if (info != nullptr && info[phyId].deviceReady == 1) {
+                h2d_info_t (*info)[MAX_DEV_ID] = GetH2dInfo();
+                if (info != nullptr && info[HOST_ID_0][phyId].deviceReady == 1) {
                     auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                                   std::chrono::steady_clock::now() - t0).count();
                     TEST_LOG_INFO(phyId, "waitDevReady ok in %ldms", (long)ms);
@@ -137,7 +137,7 @@ class HccpSystemTestBase : public ::testing::Test {
                 // Device进程
                 // ------------------------------
                 prctl(PR_SET_PDEATHSIG, SIGKILL);
-                setDevPid(getpid(), phy_id);
+                setDevPid(getpid(), HOST_ID_0, phy_id);
     
                 char exe_path[PATH_MAX];
                 ssize_t count = readlink("/proc/self/exe", exe_path, PATH_MAX);

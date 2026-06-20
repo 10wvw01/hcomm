@@ -25,21 +25,23 @@
 #include "ascend_hal.h"
 #include "ascend_hal_stub.h"
 
-static h2d_info_t *g_h2dInfo = NULL;
+static h2d_info_t (*g_h2dInfo)[MAX_DEV_ID] = NULL;
 
-#define SHM_SIZE (sizeof(h2d_info_t) * MAX_DEV_ID)
+/* ★host_id_ip: 段大小 1792→7168 (2D [HOST_OS_MAX][MAX_DEV_ID] = 28*64*4)。
+ * ★C7 同款: 此 SIZE 必与 ibverbs_stub.c attach / hccp_stub.c SendStartUpFinishMsg /
+ * hccp_shm_infra.h HCCP_SHM_SIZE_H2D 四处同步, 不同步→purge_stale 删活段→deviceReady 屏障静默失效→128000 回归。 */
+#define SHM_SIZE (sizeof(h2d_info_t) * MAX_DEV_ID * HOST_OS_MAX)
 
 static int g_shmid = -1;
-h2d_info_t *GetH2dInfo()
+h2d_info_t (*GetH2dInfo())[MAX_DEV_ID]
 {
     if (g_h2dInfo == NULL) {
         g_shmid = shmget(SHM_KEY, SHM_SIZE, 0666 | IPC_CREAT);
         if (g_shmid == -1 && errno == EINVAL) {
-            /* ★dev_ready_barrier stale-size 容错 (防御性兜底): h2d_info_t 24B→28B 后,
-             * 若存前序崩溃残留的旧 24*64 段, shmget(SHM_KEY, 28*64, IPC_CREAT) 因
-             * 已存在段(1536)<请求(1792) → EINVAL → g_h2dInfo=NULL 静默失败。
-             * 探测旧段(size=0 且无 IPC_CREAT, 纯探测不创建) → IPC_RMID 删陈旧段 → 重试。
-             * 主修复在 constructor ShmInitHostPid; 此处为 constructor 因故未生效时兜底。 */
+            /* ★host_id_ip stale-size 容错 (防御性兜底): 段 1792→7168 后, 若存前序崩溃残留的旧
+             * 1792(或更早 1536)段, shmget(SHM_KEY, 7168, IPC_CREAT) 因已存在段<请求 → EINVAL
+             * → g_h2dInfo=NULL 静默失败。探测旧段(size=0 且无 IPC_CREAT, 纯探测不创建) →
+             * IPC_RMID 删陈旧段 → 重试。主修复在 constructor ShmInitHostPid; 此处兜底。 */
             int stale = shmget(SHM_KEY, 0, 0666);
             if (stale != -1) {
                 shmctl(stale, IPC_RMID, NULL);
@@ -51,7 +53,7 @@ h2d_info_t *GetH2dInfo()
             return NULL;
         }
 
-        g_h2dInfo = (h2d_info_t *)shmat(g_shmid, NULL, 0);
+        g_h2dInfo = (h2d_info_t (*)[MAX_DEV_ID])shmat(g_shmid, NULL, 0);
         if (g_h2dInfo == (void *)-1) {
             printf("shmat failed, errno:%d\n", errno);
             g_h2dInfo = NULL;
@@ -71,9 +73,9 @@ __attribute__((constructor(101))) static int ShmInitHostPid(void)
     // 1. 创建/获取共享内存段
     g_shmid = shmget(SHM_KEY, SHM_SIZE, 0666 | IPC_CREAT);
     if (g_shmid == -1 && errno == EINVAL) {
-        /* ★dev_ready_barrier stale-size 容错: h2d_info_t 24B→28B 后, 若存前序崩溃残留的
-         * 旧 24*64 段, shmget(SHM_KEY, 28*64, IPC_CREAT) 因已存在段(1536)<请求(1792) → EINVAL
-         * → g_h2dInfo=NULL 静默失败。Environment SetUp purge 晚于 constructor 救不了, 故 ctor 内自愈:
+        /* ★host_id_ip stale-size 容错: 段 1792→7168 后, 若存前序崩溃残留的旧 1792(或 1536)段,
+         * shmget(SHM_KEY, 7168, IPC_CREAT) 因已存在段<请求 → EINVAL → g_h2dInfo=NULL 静默失败。
+         * Environment SetUp purge 晚于 constructor 救不了, 故 ctor 内自愈:
          * 探测旧段(size=0 且无 IPC_CREAT, 纯探测不创建) → IPC_RMID 删陈旧段 → 重试。
          * (匹配既有 hccp_shm_infra purge 哲学: size 不符 → IPC_RMID) */
         int stale = shmget(SHM_KEY, 0, 0666);
@@ -88,48 +90,50 @@ __attribute__((constructor(101))) static int ShmInitHostPid(void)
     }
 
     // 2. 挂载共享内存到进程虚拟地址空间
-    g_h2dInfo = (h2d_info_t *)shmat(g_shmid, NULL, 0);
+    g_h2dInfo = (h2d_info_t (*)[MAX_DEV_ID])shmat(g_shmid, NULL, 0);
     if (g_h2dInfo == (void *)-1) {
         DRV_LOG_INFO("shmat failed, errno:%d", errno);
         g_h2dInfo = NULL;
         return -1;
     }
 
-    DRV_LOG_INFO("Shared memory initialized: hostPid=%d, devPid=%d", g_h2dInfo->hostPid, g_h2dInfo->devPid);
+    DRV_LOG_INFO("Shared memory initialized: hostPid=%d, devPid=%d", g_h2dInfo[0][0].hostPid, g_h2dInfo[0][0].devPid);
     return 0;
 }
 
 /**
  * @brief 设置共享的HostPid（父进程调用）
  * @param pid 要共享的进程ID
+ * @param hostId host OS 维度 (★host_id_ip, 当前 HOST_ID_0=0)
  */
-void setHostPid(pid_t pid, int phyId)
+void setHostPid(pid_t pid, int hostId, int phyId)
 {
     DRV_LOG_INFO("Setting Host PID in shared memory: %d", pid);
     if (g_h2dInfo == NULL && ShmInitHostPid() != 0) {
         DRV_LOG_INFO("setHostPid init failed");
         return;
     }
-    g_h2dInfo[phyId].hostPid = pid;
+    g_h2dInfo[hostId][phyId].hostPid = pid;
 }
 
-void setDevPid(pid_t pid, int phyId)
+void setDevPid(pid_t pid, int hostId, int phyId)
 {
     DRV_LOG_INFO("Setting Dev PID in shared memory: %d", pid);
     if (g_h2dInfo == NULL && ShmInitHostPid() != 0) {
         DRV_LOG_INFO("setDevPid init failed");
         return;
     }
-    g_h2dInfo[phyId].devPid = pid;
+    g_h2dInfo[hostId][phyId].devPid = pid;
 }
 
 void InitHdcId()
 {
+    /* ★host_id_ip: 填 host_id=HOST_ID_0 切片 (当前单 host OS)。hostPhyId=i=hostphyid, devPhyId=0。 */
     for(int i = 0; i < MAX_DEV_ID; i++) {
-        g_h2dInfo[i].hostPhyId = i;
-        g_h2dInfo[i].devPhyId = 0;
-        g_h2dInfo[i].hostLogicId = i;
-        g_h2dInfo[i].devLogicId = 0;
+        g_h2dInfo[HOST_ID_0][i].hostPhyId = i;
+        g_h2dInfo[HOST_ID_0][i].devPhyId = 0;
+        g_h2dInfo[HOST_ID_0][i].hostLogicId = i;
+        g_h2dInfo[HOST_ID_0][i].devLogicId = 0;
     }
 }
 
@@ -145,7 +149,7 @@ drvError_t halQueryDevPid(struct halQueryDevpidInfo info, pid_t *devPid)
         return DRV_ERROR_INVALID_VALUE;
     }
     
-    *devPid = g_h2dInfo[info.devid].devPid;
+    *devPid = g_h2dInfo[HOST_ID_0][info.devid].devPid;
     return DRV_ERROR_NONE;
 }
 
@@ -163,8 +167,8 @@ drvError_t drvQueryProcessHostPid(int pid, unsigned int *chipId, unsigned int *v
         return DRV_ERROR_INVALID_VALUE;
     }
     for(int i = 0; i < MAX_DEV_ID; i++) {
-        if (g_h2dInfo[i].devPid == pid) {
-            *hostPid = g_h2dInfo[i].hostPid;
+        if (g_h2dInfo[HOST_ID_0][i].devPid == pid) {
+            *hostPid = g_h2dInfo[HOST_ID_0][i].hostPid;
             return DRV_ERROR_NONE;
         }
     }
@@ -244,12 +248,14 @@ hdcError_t halHdcSessionConnectEx(int peerNode, int peerDevid, int peerPid, HDC_
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
     server_addr.sin_port = htons(listen_port);
-    server_addr.sin_addr.s_addr = inet_addr("127.0.0.1");  // 本地连接（可改对端IP）
+    /* ★host_id_ip: h2d PCIe 具名 bind (iface=1)。connect 对端 device server 的 127.0.{hostphyid}.1
+     * (离 INADDR_ANY), hostphyid=drvGetDevIDByLocalDevID(peerDevid)。3D 环回 127/8 lo 默认路由可达。 */
+    server_addr.sin_addr.s_addr = htonl((127u << 24) | ((uint32_t)host_phy_id << 8) | 1u);
 
 retry:
     int ret = connect(sock_fd, (struct sockaddr *)&server_addr, sizeof(server_addr));
     if (ret < 0) {
-        DRV_LOG_INFO("connect failed,IP: %s, Port: %d , ret=%d", "127.0.0.1", listen_port, ret);
+        DRV_LOG_INFO("connect failed, port: %d , ret=%d", listen_port, ret);
         usleep(10000); //100ms
         goto retry;
     }
@@ -315,7 +321,10 @@ hdcError_t drvHdcServerCreate(int devid, int serviceType, HDC_SERVER *pServer)
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
     addr.sin_port = htons(listen_port);
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    /* ★host_id_ip: h2d PCIe 具名 bind (iface=1, 离 INADDR_ANY)。
+     * 127.0.{hostphyid}.1 (hostphyid=drvGetDevIDByLocalDevID(devid)), 3D 环回 lo 默认路由可达。
+     * IP 已唯一故 (IP,port) 各异 → 同端口跨 phyid 可复用, 解端口冲突。 */
+    addr.sin_addr.s_addr = htonl((127u << 24) | ((uint32_t)host_phy_id << 8) | 1u);
 
     // 绑定端口
     if (bind(listen_fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
@@ -383,8 +392,8 @@ hdcError_t drvHdcSessionAccept(HDC_SERVER server, HDC_SESSION *session)
     pSession->hostPhyId          = pServer->phyId;       // 所属物理通道
     pSession->lastRecvStatus = 0;                   // 初始状态正常
     pSession->isUsed         = 1;                   // 标记已使用
-    pSession->hostPid         = g_h2dInfo[pServer->phyId].hostPid;     // 从共享内存获取Host PID
-    pSession->devPid          = g_h2dInfo[pServer->phyId].devPid;      //
+    pSession->hostPid         = g_h2dInfo[HOST_ID_0][pServer->phyId].hostPid;     // 从共享内存获取Host PID
+    pSession->devPid          = g_h2dInfo[HOST_ID_0][pServer->phyId].devPid;      //
     *session = pSession;
 
     GetSession()[pServer->phyId] = pSession;

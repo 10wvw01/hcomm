@@ -43,8 +43,8 @@ HdcSessionT **GetSession()
 drvError_t drvGetLocalDevIDByHostDevID(unsigned int devId, unsigned int* chipId)
 {
     for(int i = 0; i < MAX_DEV_ID; i++) {
-        if (GetH2dInfo()[i].hostPhyId == devId) {
-            *chipId = GetH2dInfo()[i].devPhyId;
+        if (GetH2dInfo()[HOST_ID_0][i].hostPhyId == devId) {
+            *chipId = GetH2dInfo()[HOST_ID_0][i].devPhyId;
             return DRV_ERROR_NONE;
         }
     }
@@ -63,8 +63,8 @@ drvError_t drvGetDevIDByLocalDevID(unsigned int localDevId, unsigned int *devId)
 {
     pid_t pid = getpid();
     for(int i = 0; i < MAX_DEV_ID; i++) {
-        if (GetH2dInfo()[i].devPid == pid) {
-            *devId = GetH2dInfo()[i].hostPhyId;
+        if (GetH2dInfo()[HOST_ID_0][i].devPid == pid) {
+            *devId = GetH2dInfo()[HOST_ID_0][i].hostPhyId;
             return DRV_ERROR_NONE;
         }
     }
@@ -75,8 +75,8 @@ drvError_t drvGetDevIDByLocalDevID(unsigned int localDevId, unsigned int *devId)
 drvError_t drvDeviceGetPhyIdByIndex(unsigned int devIndex, unsigned int *phyId)
 {
     for(int i = 0; i < MAX_DEV_ID; i++) {
-        if (GetH2dInfo()[i].hostLogicId == devIndex) {
-            *phyId = GetH2dInfo()[i].devPhyId;
+        if (GetH2dInfo()[HOST_ID_0][i].hostLogicId == devIndex) {
+            *phyId = GetH2dInfo()[HOST_ID_0][i].devPhyId;
             return DRV_ERROR_NONE;
         }
     }

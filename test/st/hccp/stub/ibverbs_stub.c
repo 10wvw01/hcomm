@@ -38,6 +38,7 @@
  * hccp_shm_infra.h:47 HCCP_SHM_KEY_H2D 三处重复, 现统一引用 hccp_shm_infra.h:47 单一定义
  * HCCP_SHM_KEY_H2D (本文件已 include hccp_shm_infra.h:25), 同段 attach 语义不变。 */
 #define IBV_H2D_MAX_DEV   64                     /* 须与 ascend_hal_stub.h MAX_DEV_ID 一致 */
+#define IBV_HOST_OS_MAX   4                       /* 须与 ascend_hal_stub.h HOST_OS_MAX 一致 (★host_id_ip 2D 维度) */
 /* struct 去重 fallback (Wave2 项②): 直接 #include "ascend_hal_stub.h" 复用 h2d_info_t(:54) 经实测
  * 不可行 —— 该头内 struct hdc_msg_head 成员 `struct drvHdcMsg msg;` 依赖 ascend_hal.h 的完整类型
  * 定义 (ascend_hal_common.c:25 先 include ascend_hal.h 再 :26 include 本桩头), 而 ibverbs_stub.c
@@ -73,26 +74,25 @@ static void ibv_stub_set_ptracer_any(void)
 /* 返回 peer host 进程 pid (self-scan h2d_info)。失败返回 0。 */
 static pid_t ibv_host_get_peer_pid(void)
 {
-    static ibv_h2d_info_t *h2d = NULL;
+    static ibv_h2d_info_t (*h2d)[IBV_H2D_MAX_DEV] = NULL;
     static int attached = 0;
     if (!attached) {
-        int shmid = shmget(HCCP_SHM_KEY_H2D, sizeof(ibv_h2d_info_t) * IBV_H2D_MAX_DEV, 0666 | IPC_CREAT);
+        int shmid = shmget(HCCP_SHM_KEY_H2D, sizeof(ibv_h2d_info_t) * IBV_H2D_MAX_DEV * IBV_HOST_OS_MAX, 0666 | IPC_CREAT);
         if (shmid == -1 && errno == EINVAL) {
-            /* ★dev_ready_barrier stale-size 容错 (a2 代码评审 🔴-1 修复): ibv_h2d_info_t 同步
-             * 28B 后, 若存前序崩溃残留的旧 24*64 段, shmget(KEY, 28*64, IPC_CREAT) 因已存在段
-             * (1536)<请求(1792) → EINVAL → h2d=NULL → peer_pid=0 → host-RoCE 128100。探测旧段
-             * (size=0 且无 IPC_CREAT, 纯探测不创建) → IPC_RMID 删陈旧段 → 重试。镜像
-             * ascend_hal_common.c ShmInitHostPid/GetH2dInfo 同款容错。 */
+            /* ★host_id_ip stale-size 容错: ibv 段 1792→7168 后, 若存前序崩溃残留的旧 1792(或 1536)
+             * 段, shmget(KEY, 7168, IPC_CREAT) 因已存在段<请求 → EINVAL → h2d=NULL → peer_pid=0
+             * → host-RoCE 128100。探测旧段(size=0 且无 IPC_CREAT, 纯探测不创建) → IPC_RMID 删陈旧段
+             * → 重试。镜像 ascend_hal_common.c ShmInitHostPid/GetH2dInfo 同款容错。 */
             int stale = shmget(HCCP_SHM_KEY_H2D, 0, 0666);
             if (stale != -1) {
                 shmctl(stale, IPC_RMID, NULL);
             }
-            shmid = shmget(HCCP_SHM_KEY_H2D, sizeof(ibv_h2d_info_t) * IBV_H2D_MAX_DEV, 0666 | IPC_CREAT);
+            shmid = shmget(HCCP_SHM_KEY_H2D, sizeof(ibv_h2d_info_t) * IBV_H2D_MAX_DEV * IBV_HOST_OS_MAX, 0666 | IPC_CREAT);
         }
         if (shmid != -1) {
             void *p = shmat(shmid, NULL, 0);
             if (p != (void *)-1) {
-                h2d = (ibv_h2d_info_t *)p;
+                h2d = (ibv_h2d_info_t (*)[IBV_H2D_MAX_DEV])p;
             }
         }
         attached = 1;   /* 仅尝试一次, 失败保持 h2d=NULL (peer_pid=0 → process_vm 不执行) */
@@ -101,8 +101,9 @@ static pid_t ibv_host_get_peer_pid(void)
         return 0;
     }
     pid_t me = getpid();
+    /* ★host_id_ip: self-scan host_id=0 切片 (h2d[0][i]), 步长仍 28B (ibv_h2d_info_t 不变)。 */
     for (int i = 0; i < IBV_H2D_MAX_DEV; i++) {
-        if (h2d[i].hostPid == me || h2d[i].hostPid == 0) {
+        if (h2d[0][i].hostPid == me || h2d[0][i].hostPid == 0) {
             continue;
         }
         /* task#16 stale-segment 鲁棒性: 前序崩溃残留的陈旧 H2D 段 (ipcs 见 nattch 0 段) 含死
@@ -112,10 +113,10 @@ static pid_t ibv_host_get_peer_pid(void)
          * (hccp_shm_infra.c:323 kill(shm_cpid,0) ESRCH 删段), 但构造期(ascend_hal_common.c:57
          * ShmInitHostPid)先以 IPC_CREAT attach 陈旧段、IPC_RMID 延后释放, 段内死 pid 条目仍可
          * 被本 self-scan 读到 → 此处为有效兜底层。EPERM(进程在但无权限)视作存活不跳过。 */
-        if (kill(h2d[i].hostPid, 0) != 0 && errno == ESRCH) {
+        if (kill(h2d[0][i].hostPid, 0) != 0 && errno == ESRCH) {
             continue;   /* 死 pid 跳过取下一个存活 hostPid */
         }
-        return h2d[i].hostPid;   /* 另一存活 host 进程的 pid (2-host 用例) */
+        return h2d[0][i].hostPid;   /* 另一存活 host 进程的 pid (2-host 用例) */
     }
     return 0;
 }
@@ -1295,6 +1296,45 @@ int ibv_query_port(struct ibv_context *context, uint8_t port_num,
     return query_port(context, port_num, port_attr);
 }
 
+/* ★host_id_ip (A6): ibv_query_gid 需 hostphyid 派生 RoCE iface=2 GID (127.0.{hostphyid}.2)。
+ * 桩仅持 gid_index, 须从 h2d_info 按 pid 自发现本端 hostphyid (与 ibv_host_get_peer_pid 同段
+ * self-scan 模式)。host/device 两变体均编译 (device 不命中 hostPid → 返回 0 回退 index 派生)。
+ * 返回 0 表示未找到 (回退 index 派生, 保向后兼容)。 */
+static unsigned int ibv_host_get_phyid(void)
+{
+    static ibv_h2d_info_t (*h2d)[IBV_H2D_MAX_DEV] = NULL;
+    static int attached = 0;
+    if (!attached) {
+        int shmid = shmget(HCCP_SHM_KEY_H2D, sizeof(ibv_h2d_info_t) * IBV_H2D_MAX_DEV * IBV_HOST_OS_MAX, 0666 | IPC_CREAT);
+        if (shmid == -1 && errno == EINVAL) {
+            int stale = shmget(HCCP_SHM_KEY_H2D, 0, 0666);
+            if (stale != -1) {
+                shmctl(stale, IPC_RMID, NULL);
+            }
+            shmid = shmget(HCCP_SHM_KEY_H2D, sizeof(ibv_h2d_info_t) * IBV_H2D_MAX_DEV * IBV_HOST_OS_MAX, 0666 | IPC_CREAT);
+        }
+        if (shmid != -1) {
+            void *p = shmat(shmid, NULL, 0);
+            if (p != (void *)-1) {
+                h2d = (ibv_h2d_info_t (*)[IBV_H2D_MAX_DEV])p;
+            }
+        }
+        attached = 1;
+    }
+    if (h2d == NULL) {
+        return 0;
+    }
+    pid_t me = getpid();
+    /* 匹配 hostPid (host 进程) 或 devPid (device 进程) — 两进程均需 GID 匹配 (host RaRdevInit +
+     * device RaHdcRdevInit 各自 RsQueryGid)。host_id=0 切片, 返回对应 hostPhyId。 */
+    for (int i = 0; i < IBV_H2D_MAX_DEV; i++) {
+        if (h2d[0][i].hostPid == me || h2d[0][i].devPid == me) {
+            return h2d[0][i].hostPhyId;   /* 本端 hostphyid */
+        }
+    }
+    return 0;
+}
+
 int ibv_query_gid(struct ibv_context* context, uint8_t port_num, int index, union ibv_gid* gid)
 {
     if (!context || !gid || port_num < 1) {
@@ -1306,7 +1346,21 @@ int ibv_query_gid(struct ibv_context* context, uint8_t port_num, int index, unio
     p[0] = 0;
     p[1] = 0;
     p[2] = htonl(0x0000FFFF);
-    p[3] = 16777343;
+    /* ★host_id_ip (A6, 3D 纠正 a1 旧改 127.{index}.0.1): GID 暴露 3D 127.{host_id=0}.{hostphyid}.{iface}
+     * (IPv4-mapped), 使 RsQueryGid 遍历 gid_index 时按 rdevInfo.localIp 匹配。
+     * RsQueryGid(rs.c:686) 遍历 0..gid_tbl_len 取首个 RsCompareIpGid==0 的 index, 故 GID 表须覆盖
+     * 各用例 localIp 的 iface: RaSocket/RDMA iface=0 (d2dRdma localIp=127.0.{phyid}.0) + RoCE iface=2
+     * (d2dHostRoce localIp=127.0.{phyid}.2)。按 index%3 轮转 iface (0/1/2) → index 0 命中 iface=0,
+     * index 2 命中 iface=2, 各用例首匹配 index 不同, 互不干扰。
+     * hostphyid 由 ibv_host_get_phyid 从 h2d_info 按 pid self-scan 得 (host_id=0 切片); 未找到回退 index。
+     * 注: 桩 QP/AH/post_send 不消费 gid_index, gidIdx 仅用于 RsQueryGid 匹配, 无数据面副作用。 */
+    unsigned int phyid = ibv_host_get_phyid();
+    unsigned int iface = (unsigned int)index % 3u;   /* 轮转 iface 0/1/2 覆盖各用例 localIp */
+    if (phyid != 0) {
+        p[3] = htonl((127u << 24) | ((uint32_t)phyid << 8) | iface);   /* 127.0.{hostphyid}.{iface} */
+    } else {
+        p[3] = htonl((127u << 24) | ((uint32_t)index << 8) | iface);   /* 回退: 127.0.{index}.{iface} */
+    }
 
     return 0;
 }

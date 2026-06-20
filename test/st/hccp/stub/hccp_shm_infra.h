@@ -61,12 +61,12 @@ extern "C" {
  *   sizeof 探针核实, 与当前 build 各段 shm_segsz 完全一致。若移植到 pthread_mutex_t
  *   尺寸不同的平台须重算。
  *
- *   H2D : sizeof(h2d_info_t)*MAX_DEV_ID = 28*64 = 1792
+ *   H2D : sizeof(h2d_info_t)*MAX_DEV_ID*HOST_OS_MAX = 28*64*4 = 7168
  *         h2d_info_t{hostPid,devPid,hostLogicId,devLogicId,hostPhyId,devPhyId,deviceReady} (7*4B)
- *         源: stub/ascend_hal_stub.h:54-62 (struct) + :18 (MAX_DEV_ID=64)
- *         ★dev_ready_barrier: deviceReady 字段 (24B→28B), 此 SIZE 常量须同步 1536→1792
- *           (C7 必改, 否则 purge_stale step3 以 expected_size=1536 判活段(1792) stale → IPC_RMID
- *           误删 → deviceReady 写读落不同段 → 屏障静默失效)。
+ *         源: stub/ascend_hal_stub.h (struct h2d_info_t + MAX_DEV_ID=64 + HOST_OS_MAX=4)
+ *         ★host_id_ip: 段布局 1D[64]→2D[HOST_OS_MAX][MAX_DEV_ID] (= [4][64]), SIZE 1792→7168
+ *           (C7 必改, 否则 purge_stale step3 以 expected_size=1792 判活段(7168) stale → IPC_RMID
+ *           误删 → deviceReady 写读落不同段 → 屏障静默失效 → 128000 回归)。
  *         magic: 无 (h2d 段无 magic 字段) → HCCP_SHM_MAGIC_H2D = 0
  *
  *   RDMA: sizeof(rdma_shm_t) = 4195904 (~4.0 MiB)
@@ -89,7 +89,7 @@ extern "C" {
  *             :32 RDMA_LITE_RENDEZVOUS_MAGIC
  *         magic: 0x524C4954 ('RLIT')  源 stub/ascend_rdma_lite_stub.c:32
  */
-#define HCCP_SHM_SIZE_H2D   ((size_t)1792)           /* ★dev_ready_barrier: 28*64 (deviceReady 加字段, 原 24*64=1536) */
+#define HCCP_SHM_SIZE_H2D   ((size_t)7168)           /* ★host_id_ip: 28*64*4 (2D [HOST_OS_MAX=4][MAX_DEV_ID=64], 原 1D 1792) */
 #define HCCP_SHM_MAGIC_H2D  ((uint32_t)0)            /* h2d 无 magic, purge 时跳过 magic 校验 */
 
 #define HCCP_SHM_SIZE_RDMA  ((size_t)4195904)

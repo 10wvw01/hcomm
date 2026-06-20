@@ -16,6 +16,13 @@
 
 #define LISTEN_BACKLOG      5
 #define MAX_DEV_ID          64
+/* ★host_id_ip: host OS 维度 (前向多机支持)。当前单 host OS, host_id 恒 HOST_ID_0=0。
+ * h2d_info 段布局 1D[64] → 2D[HOST_OS_MAX][MAX_DEV_ID] (= [4][64]),
+ * 段大小 1792→7168 (= sizeof(h2d_info_t)*MAX_DEV_ID*HOST_OS_MAX = 28*64*4)。
+ * ★边界: host_id=0 且 hostphyid=0 → 127.0.0.{iface} 网段地址不可绑; 当前 hostphyid∈{1,5} 安全,
+ * 未来 0-8 卡场景须 host_id≥1 或 hostphyid 偏移回避, 本工程仅注释标注不实现。 */
+#define HOST_OS_MAX         4
+#define HOST_ID_0           0               /* 当前单 host OS 常量, accessor host_id 形参全传此值 */
 
 typedef struct {
     int sessionId;
@@ -61,7 +68,8 @@ typedef struct h2d_info {
     /* ★dev_ready_barrier: device 启动就绪标志 (h2d_info_t 24B→28B)。
      * device stub SendStartUpFinishMsg 在 HccpInit/RsInit 填 gRsCbList 之后写 1;
      * host fixture SpawnHostProcess.waitDevReady 轮询等 1 后才 RaInit (消除 SET_PID 竞态)。
-     * InitHalStubForHost 在 spawn device 前 clear=0 (防用例间 stale 1)。按 [phyId] 索引。 */
+     * InitHalStubForHost 在 spawn device 前 clear=0 (防用例间 stale 1)。
+     * ★host_id_ip: 按 [hostId][phyId] 2D 索引 (host_id=HOST_ID_0=0 当前)。 */
     volatile unsigned int deviceReady;
 } h2d_info_t;
 
@@ -69,10 +77,13 @@ typedef struct h2d_info {
 extern "C" {
 #endif // __cplusplus
 
-void setHostPid(pid_t pid, int phyId);
-void setDevPid(pid_t pid, int phyId);
+/* ★host_id_ip: accessor 加 host_id 维度 (全传 HOST_ID_0=0)。h2d_info 段 2D[HOST_OS_MAX][MAX_DEV_ID]。 */
+void setHostPid(pid_t pid, int hostId, int phyId);
+void setDevPid(pid_t pid, int hostId, int phyId);
 void InitHdcId();
-h2d_info_t *GetH2dInfo();
+/* 返回 2D 行指针 (指向 [MAX_DEV_ID] 数组), 调用方按 [hostId][phyId] 索引。
+ * host_id=HOST_ID_0 切片即段首 MAX_DEV_ID 条目 (flat [phyId] 等价 [0][phyId])。 */
+h2d_info_t (*GetH2dInfo())[MAX_DEV_ID];
 int AllocSessionId(void);
 HdcSessionT **GetSession();
 #if defined(__cplusplus)
