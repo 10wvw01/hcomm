@@ -639,8 +639,20 @@ void CtxMgrImp::TransRepSequenceToMicrocode(CcuCtxGroup &ctxGroup, bool isFuncBl
     for (auto &ctx : ctxGroup.ctxs) {
         auto dieId = ctx->GetDieId();
         auto missionId = ctx->GetMissionId();
+        // 校验translator是否存在，避免资源未就绪时operator[]插入空指针导致解引用崩溃
+        auto dieIt = translators.find(dieId);
+        if (dieIt == translators.end()) {
+            HCCL_ERROR("[CtxMgrImp::%s] translators not found for dieId[%u], skip translate.", __func__, dieId);
+            continue;
+        }
+        auto missionIt = dieIt->second.find(missionId);
+        if (missionIt == dieIt->second.end() || missionIt->second == nullptr) {
+            HCCL_ERROR("[CtxMgrImp::%s] translator not found for dieId[%u] missionId[%u], skip translate.",
+                       __func__, dieId, missionId);
+            continue;
+        }
         // 翻译本ctx的REP序列
-        auto instrInfo = translators[dieId][missionId]->Translate(ctx->GetRepSequence(), ctx->GetInstrId(), isFuncBlock);
+        auto instrInfo = missionIt->second->Translate(ctx->GetRepSequence(), ctx->GetInstrId(), isFuncBlock);
 
 #ifdef HCCL_ALG_ANALYZER_DAVID
         // 建立CCU指令和微码的映射关系
@@ -670,7 +682,7 @@ void CtxMgrImp::LoadInstruction(CcuRep::CcuInstrInfo &instrInfo, uint32_t dieId)
         HCCL_INFO("[CtxMgrImp]LoadInstruction: deviceLogicId[%d], instrNum[%u]", deviceLogicId_, instrNum);
         // rt接口申请device内存
         if (HrtMalloc(&instructionLoadDevMem_, instrNum * sizeof(CcuInstr),
-                      static_cast<aclrtMemType>(ACL_MEM_TYPE_HIGH_BAND_WIDTH)) != HCCL_SUCCESS) {
+                      static_cast<aclrtMemType_t>(ACL_MEM_TYPE_HIGH_BAND_WIDTH)) != HCCL_SUCCESS) {
             HCCL_ERROR("[CtxMgrImp::LoadInstruction] HrtMalloc failed");
             return;
         }

@@ -39,11 +39,11 @@ protected:
     {
         streamManager = new AicpuStreamManager();
 
-        MOCKER(HrtGetStreamId).stubs().will(returnValue(fakeId));
-        MOCKER(HrtStreamGetSqId).stubs().will(returnValue(fakeSqId));
-        MOCKER(HrtStreamDestroy).stubs();
-        MOCKER(HrtGetDevice).stubs().will(returnValue(fakeDevLogId));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
+        MOCKER(HrtGetStreamId).stubs().with(mockcpp::any(), outBound(fakeId)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtStreamGetSqId).stubs().with(mockcpp::any(), outBound(fakeSqId)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtStreamDestroy).stubs().will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevLogId)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(static_cast<DevId>(fakeDevPhyId))).will(returnValue(HCCL_SUCCESS));
 
         streamManager->AllocStreams(1);
         streamManager->AllocFreeStream();

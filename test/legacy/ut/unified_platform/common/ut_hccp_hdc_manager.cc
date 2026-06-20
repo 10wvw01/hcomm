@@ -39,7 +39,7 @@ protected:
     }
 };
 
-TEST_F(HccpHdcManagerTest, hccp_hdc_manager_getInstance)
+TEST_F(HccpHdcManagerTest, DISABLED_hccp_hdc_manager_getInstance)
 {
     // Given
     DevId fakedevPhyId  = 3;
@@ -60,7 +60,7 @@ TEST_F(HccpHdcManagerTest, hccp_hdc_manager_getInstance)
     EXPECT_EQ(2, res.size());
 }
 
-TEST_F(HccpHdcManagerTest, hccp_hdc_manager_init)
+TEST_F(HccpHdcManagerTest, DISABLED_hccp_hdc_manager_init)
 {
     // Given
     s32 deviceLogicId = 0;

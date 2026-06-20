@@ -26,6 +26,25 @@ using namespace Hccl;
 constexpr u32 h2dBufferSize = sizeof(KfcCommand);
 constexpr u32 d2hBufferSize = sizeof(KfcExecStatus);
 
+static void *g_hostMallocBufs[3];
+static void *g_devMallocBufs[3];
+
+static HcclResult FakeHrtMallocHost(void **hostPtr, u64 size)
+{
+    static int idx = 0;
+    *hostPtr = g_hostMallocBufs[idx % 3];
+    idx++;
+    return HCCL_SUCCESS;
+}
+
+static HcclResult FakeHrtMalloc(void **devPtr, u64 size, aclrtMemType_t memType)
+{
+    static int idx = 0;
+    *devPtr = g_devMallocBufs[idx % 3];
+    idx++;
+    return HCCL_SUCCESS;
+}
+
 static HcclResult HrtDrvMemCpyStub(void *dst, uint64_t destMax, const void *src, uint64_t count)
 {
     memcpy(dst, src, count);
@@ -50,18 +69,21 @@ protected:
         memset_s(hostBufH2d, sizeof(hostBufH2d), 0, sizeof(hostBufH2d));
         memset_s(hostBufD2h, sizeof(hostBufD2h), 0, sizeof(hostBufD2h));
         memset_s(hostCacheD2h, sizeof(hostCacheD2h), 0, sizeof(hostCacheD2h));
-        MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(static_cast<void *>(hostBufH2d)))
-                                                .then(returnValue(static_cast<void *>(hostBufD2h)))
-                                                .then(returnValue(static_cast<void *>(hostCacheD2h)));
+        g_hostMallocBufs[0] = hostBufH2d;
+        g_hostMallocBufs[1] = hostBufD2h;
+        g_hostMallocBufs[2] = hostCacheD2h;
+        MOCKER(HrtMallocHost).stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(FakeHrtMallocHost));
         memset_s(devBufH2d, sizeof(devBufH2d), 0, sizeof(devBufH2d));
         memset_s(devCacheH2d, sizeof(devCacheH2d), 0, sizeof(devCacheH2d));
         memset_s(devBufD2h, sizeof(devBufD2h), 0, sizeof(devBufD2h));
-        MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(static_cast<void *>(devBufH2d)))
-                                                    .then(returnValue(static_cast<void *>(devCacheH2d)))
-                                                    .then(returnValue(static_cast<void *>(devBufD2h)));
+        g_devMallocBufs[0] = devBufH2d;
+        g_devMallocBufs[1] = devCacheH2d;
+        g_devMallocBufs[2] = devBufD2h;
+        MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(invoke(FakeHrtMalloc));
         MOCKER(HrtDrvMemCpy).stubs().with().will(invoke(HrtDrvMemCpyStub));
 
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
+        DevType fakeDevType = (DevType)DevType::DEV_TYPE_910A2;
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType)).will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
         MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(0)));
         MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();

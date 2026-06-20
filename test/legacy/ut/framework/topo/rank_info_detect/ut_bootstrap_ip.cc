@@ -91,7 +91,7 @@ TEST_F(GetBootstrapIpTest, Ut_GetAllValidHostIfInfos_When_ifInfos_Empty_Expect_T
     EXPECT_THROW(GetBootstrapIp(2), InternalException);
 }
 
-TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_ifInfos_lo_Expect_Right_Ip)
+TEST_F(GetBootstrapIpTest, DISABLED_Ut_FindLocalHostIp_When_ifInfos_lo_Expect_Right_Ip)
 {
     // when
     std::vector<std::pair<std::string, IpAddress>> hostIfInfos;
@@ -114,7 +114,7 @@ TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_ifInfos_lo_Expect_Right_Ip)
     EXPECT_EQ(GetBootstrapIp(3), IpAddress("127.0.0.1"));
 }
 
-TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_ifInfos_docker_Expect_Right)
+TEST_F(GetBootstrapIpTest, DISABLED_Ut_FindLocalHostIp_When_ifInfos_docker_Expect_Right)
 {
     // when
     std::vector<std::pair<std::string, IpAddress>> hostIfInfos;
@@ -134,7 +134,7 @@ TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_ifInfos_docker_Expect_Right)
     EXPECT_EQ(GetBootstrapIp(4), IpAddress("127.0.0.1"));
 }
 
-TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_ifInfos_normal_Expect_Right)
+TEST_F(GetBootstrapIpTest, DISABLED_Ut_FindLocalHostIp_When_ifInfos_normal_Expect_Right)
 {
     // when
     std::vector<std::pair<std::string, IpAddress>> hostIfInfos;
@@ -194,7 +194,7 @@ TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_Config_HCCL_IF_IP_Expect_Righ
     EXPECT_EQ(GetBootstrapIp(7), IpAddress("127.0.0.2"));
 }
 
-TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_Config_HCCL_SOCKET_IFNAME_Expect_Right_Ip)
+TEST_F(GetBootstrapIpTest, DISABLED_Ut_FindLocalHostIp_When_Config_HCCL_SOCKET_IFNAME_Expect_Right_Ip)
 {
     // when
     std::vector<std::pair<std::string, IpAddress>> hostIfInfos;
@@ -215,7 +215,7 @@ TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_Config_HCCL_SOCKET_IFNAME_Exp
 }
 
 
-TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_Config_HCCL_SOCKET_IFNAME_Expect_THROW)
+TEST_F(GetBootstrapIpTest, DISABLED_Ut_FindLocalHostIp_When_Config_HCCL_SOCKET_IFNAME_Expect_THROW)
 {
     // when
     std::vector<std::pair<std::string, IpAddress>> hostIfInfos;

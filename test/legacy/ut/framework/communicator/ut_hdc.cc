@@ -49,13 +49,13 @@ protected:
     {
         memset_s(hostBuf, sizeof(hostBuf), 0, sizeof(hostBuf));
         memset_s(hostCache, sizeof(hostCache), 0, sizeof(hostCache));
-        MOCKER(HrtMallocHost).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(static_cast<void *>(hostBuf)))
-                                                        .then(returnValue(static_cast<void *>(hostCache)));
+        void* fakeHostBuf = hostBuf;
+        MOCKER(HrtMallocHost).stubs().with(outBoundP(&fakeHostBuf, sizeof(fakeHostBuf)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
         memset_s(devBuf, sizeof(devBuf), 0, sizeof(devBuf));
         memset_s(devCache, sizeof(devCache), 0, sizeof(devCache));
-        MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(static_cast<void *>(devBuf)))
-                                                    .then(returnValue(static_cast<void *>(devCache)));
+        void* fakeDevBuf = devBuf;
+        MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeDevBuf, sizeof(fakeDevBuf)),mockcpp::any(),mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
         MOCKER(HrtDrvMemCpy).stubs().with().will(invoke(HrtDrvMemCpyStub));
         MOCKER(halHostRegister).expects(atMost(1)).will(invoke(fake_hrtHalHostRegister));

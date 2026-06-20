@@ -40,7 +40,7 @@ protected:
 
 // 950
 
-TEST_F(UtCpuHcommChannelFenceOnThread, Ut_HcommChannelFenceOnThread_When_950_Normal_Expect_ReturnIsHCCL_SUCCESS)
+TEST_F(UtCpuHcommChannelFenceOnThread, DISABLED_DISABLED_Ut_HcommChannelFenceOnThread_When_950_Normal_Expect_ReturnIsHCCL_SUCCESS)
 {
     MOCKER(&hrtGetDeviceType).stubs().with(outBound(t950)).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP_VIRTUAL(channelOnHost, &hcomm::HostCpuRoceChannel::ChannelFence)

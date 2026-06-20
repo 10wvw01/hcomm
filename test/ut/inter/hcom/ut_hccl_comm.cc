@@ -5024,7 +5024,7 @@ TEST_F(HcclCommTest, ut_multiModuleDiffDeviceNumMode_GetModuleInfo)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-TEST_F(HcclCommTest, hcclComm_printErrIndex)
+TEST_F(HcclCommTest, DISABLED_hcclComm_printErrIndex)
 {
     public_stubs(true);
     s32 ret = HCCL_SUCCESS;

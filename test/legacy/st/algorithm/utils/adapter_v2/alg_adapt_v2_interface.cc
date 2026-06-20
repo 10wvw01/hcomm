@@ -218,7 +218,7 @@ HcclResult TaskQuesGeneratorV2::Run(CheckerOpParam &checkerOpParam, TopoMeta &to
                 }
                 if (!found) {
                     HCCL_ERROR("fail to found corresponding transport, localTransport is from rank:%u,Ip:%s to rank:%u,Ip:%s",
-                        localRank, remoteRank, localAddr.Describe().c_str(), rmtAddr.Describe().c_str());
+                        localRank, localAddr.Describe().c_str(), remoteRank, rmtAddr.Describe().c_str());
                 }
             }
         }

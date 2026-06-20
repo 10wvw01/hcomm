@@ -42,13 +42,12 @@ protected:
 
 TEST_F(MaskEventTest, ConstructMaskEvent_ok)
 {
-    // Given
     RtEvent_t event = new int(0);
     MOCKER(HrtEventCreateWithFlag)
         .stubs()
-        .will(returnValue(event));
+        .with(outBoundP(&event, sizeof(event)), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
 
-    // when
     MaskEvent *maskEvent = new MaskEvent();
     delete maskEvent;
     delete event;
@@ -56,37 +55,38 @@ TEST_F(MaskEventTest, ConstructMaskEvent_ok)
 
 TEST_F(MaskEventTest, MaskEventRecord_ok)
 {
-    // Given
     RtEvent_t event = nullptr;
     MOCKER(HrtEventCreateWithFlag)
         .stubs()
-        .will(returnValue(event));
+        .with(outBoundP(&event, sizeof(event)), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
 
+    s32 fakeDevId = 1;
     MOCKER(HrtGetDevice)
         .stubs()
-        .will(returnValue(1));
+        .with(outBound(fakeDevId))
+        .will(returnValue(HCCL_SUCCESS));
 
+    DevId fakePhyId = static_cast<DevId>(1);
     MOCKER(HrtGetDevicePhyIdByIndex)
         .stubs()
-        .will(returnValue(static_cast<DevId>(1)));
+        .with(mockcpp::any(), outBound(fakePhyId))
+        .will(returnValue(HCCL_SUCCESS));
 
-    // when
     MaskEvent maskEvent;
     Stream stream;
 
-    // then
     EXPECT_NO_THROW(maskEvent.Record(stream));
 }
 
 TEST_F(MaskEventTest, MaskEventQueryStatus_ok)
 {
-    // Given
     HrtEventStatus status1 = HrtEventStatus::EVENT_INIT;
     HrtEventStatus status2 = HrtEventStatus::EVENT_RECORDED;
     MOCKER(HrtEventQueryStatus)
         .stubs()
-        .will(returnValue(status1))
-        .then(returnValue(status2));
+        .with(mockcpp::any(), outBound(status1))
+        .will(returnValue(HCCL_SUCCESS));
 
     // when
     MaskEvent maskEvent;

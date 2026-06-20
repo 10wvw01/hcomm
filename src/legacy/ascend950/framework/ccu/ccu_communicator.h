@@ -24,11 +24,10 @@ namespace Hccl {
 class CcuCommunicator {
 public:
     explicit CcuCommunicator(CommunicatorImpl *comm)
-        : comm(comm), devLogicId(0), ccuResPackMgr(), ccuJettyMgr(devLogicId),
+        : comm(comm), devLogicId(InitDevLogicId()), ccuResPackMgr(), ccuJettyMgr(devLogicId),
           ccuTransportMgr(*comm, devLogicId), ccuTransportGroupMgr(*comm),
           registeredCcuCtxMgr(devLogicId)
     {
-        (void)HrtGetDevice(devLogicId);
     }
 
     CcuResPackMgr        *GetCcuResPackMgr();
@@ -39,6 +38,12 @@ public:
     int32_t               GetDeviceLogicId() const;
     void                  AcceleratorFallback() const;
 private:
+    static int32_t InitDevLogicId()
+    {
+        int32_t id = 0;
+        (void)HrtGetDevice(id);
+        return id;
+    }
     CommunicatorImpl    *comm;
     int32_t              devLogicId;
     CcuResPackMgr        ccuResPackMgr;

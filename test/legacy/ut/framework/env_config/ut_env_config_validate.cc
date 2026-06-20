@@ -73,7 +73,8 @@ TEST_F(EnvConfigValidateTest, test_parse_HCCL_EXEC_TIMEOUT_shoudl_success_910A3)
 {
     EnvRtsConfig rtsCfg{};
     MOCKER(SalGetEnv).stubs().will(returnValue(string("300")));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A3));
+    DevType fakeDevType910A3 = (DevType)DevType::DEV_TYPE_910A3;
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType910A3)).will(returnValue(HCCL_SUCCESS));
     rtsCfg.execTimeOut.Parse();
     EXPECT_EQ(rtsCfg.execTimeOut.Get(), 300);
 }
@@ -82,7 +83,8 @@ TEST_F(EnvConfigValidateTest, test_parse_HCCL_EXEC_TIMEOUT_should_success_when_v
 {
     EnvRtsConfig rtsCfg{};
     MOCKER(SalGetEnv).stubs().will(returnValue(string("0")));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
+    DevType fakeDevType = (DevType)DevType::DEV_TYPE_950;
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType)).will(returnValue(HCCL_SUCCESS));
     rtsCfg.execTimeOut.Parse();
     EXPECT_EQ(rtsCfg.execTimeOut.Get(), 0);
 }
@@ -91,7 +93,8 @@ TEST_F(EnvConfigValidateTest, test_parse_HCCL_EXEC_TIMEOUT_should_success_when_v
 {
     EnvRtsConfig rtsCfg{};
     MOCKER(SalGetEnv).stubs().will(returnValue(string("2147483587")));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
+    DevType fakeDevType = (DevType)DevType::DEV_TYPE_950;
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType)).will(returnValue(HCCL_SUCCESS));
     rtsCfg.execTimeOut.Parse();
     EXPECT_EQ(rtsCfg.execTimeOut.Get(), 2147483587);
 }
@@ -100,7 +103,8 @@ TEST_F(EnvConfigValidateTest, test_parse_HCCL_EXEC_TIMEOUT_shoudl_success_v950)
 {
     EnvRtsConfig rtsCfg{};
     MOCKER(SalGetEnv).stubs().will(returnValue(string("300")));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
+    DevType fakeDevType = (DevType)DevType::DEV_TYPE_950;
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType)).will(returnValue(HCCL_SUCCESS));
     rtsCfg.execTimeOut.Parse();
     EXPECT_EQ(rtsCfg.execTimeOut.Get(), 300);
 }
