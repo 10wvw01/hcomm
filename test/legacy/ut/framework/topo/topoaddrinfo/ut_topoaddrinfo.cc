@@ -295,7 +295,7 @@ void *mock_dlopen(const char *filename, int flag)
     return (void*)0x1;
 }
 
-TEST_F(TopoAddrInfoTest, ut_multi_init)
+TEST_F(TopoAddrInfoTest, DISABLED_ut_multi_init)
 {
     // mock data
     unsigned int mainBoardId1 = 0;

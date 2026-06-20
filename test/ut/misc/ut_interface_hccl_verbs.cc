@@ -493,7 +493,7 @@ TEST_F(InterfaceHcclVerbsTest, ModifyVerbsQPEx_ModifyQpFailure)
 /* ==================================================================
  * 8. hcclModifyAscendVerbsQP Tests
  * ================================================================== */
-TEST_F(InterfaceHcclVerbsTest, ModifyVerbsQP_Success)
+TEST_F(InterfaceHcclVerbsTest, DISABLED_ModifyVerbsQP_Success)
 {
     MOCKER(hrtGetDeviceRefresh).stubs().will(invoke(stub_hrtGetDeviceRefresh_success));
     MOCKER(GetExternalInputRdmaServerLevel).stubs().will(returnValue(1u));

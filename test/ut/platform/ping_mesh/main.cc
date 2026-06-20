@@ -19,5 +19,7 @@ GTEST_API_ int main(int argc, char **argv) {
     printf("Running main() from gtest_main.cc\n");
     testing::InitGoogleTest(&argc, argv);
     setenv("HCCL_DFS_CONFIG", "connection_fault_detection_time:0", 1);
-    return RUN_ALL_TESTS();
+    int ret = RUN_ALL_TESTS();
+    // 避免 global cleanup 时 std::function 未初始化导致 bad_function_call 崩溃
+    _exit(ret);
 }

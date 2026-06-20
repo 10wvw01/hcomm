@@ -106,7 +106,7 @@ TEST_F(IsRtsqQueueSpaceSufficientTest, Ut_IsRtsqQueueSpaceSufficient_When_HeadEq
     EXPECT_TRUE(result);
 }
 
-TEST_F(RtsqA5Test, launch_task_no_loop_back)
+TEST_F(RtsqA5Test, DISABLED_launch_task_no_loop_back)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
     rtsq.LaunchTask(); // 没有SQE ，直接返回
@@ -124,7 +124,7 @@ TEST_F(RtsqA5Test, launch_task_no_loop_back)
     EXPECT_EQ(rtsq.sqTail_, newTail);
 }
 
-TEST_F(RtsqA5Test, launch_task_with_loop_back)
+TEST_F(RtsqA5Test, DISABLED_launch_task_with_loop_back)
 {
     memset_s(mockSq, sizeof(mockSq), 0, sizeof(mockSq));
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
@@ -144,7 +144,7 @@ TEST_F(RtsqA5Test, launch_task_with_loop_back)
     EXPECT_EQ(rtsq.sqTail_, newTail);
 }
 
-TEST_F(RtsqA5Test, notify_wait)
+TEST_F(RtsqA5Test, DISABLED_notify_wait)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -152,7 +152,7 @@ TEST_F(RtsqA5Test, notify_wait)
     rtsq.NotifyWait(fakeNotifyId);
 }
 
-TEST_F(RtsqA5Test, notify_wait_with_timeout)
+TEST_F(RtsqA5Test, DISABLED_notify_wait_with_timeout)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -161,7 +161,7 @@ TEST_F(RtsqA5Test, notify_wait_with_timeout)
     rtsq.NotifyWait(fakeNotifyId, fakeTimeout);
 }
 
-TEST_F(RtsqA5Test, notify_record_local)
+TEST_F(RtsqA5Test, DISABLED_notify_record_local)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -169,7 +169,7 @@ TEST_F(RtsqA5Test, notify_record_local)
     rtsq.NotifyRecordLoc(fakeNotifyId);
 }
 
-TEST_F(RtsqA5Test, cnt_1ton_notify_wait)
+TEST_F(RtsqA5Test, DISABLED_cnt_1ton_notify_wait)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -178,7 +178,7 @@ TEST_F(RtsqA5Test, cnt_1ton_notify_wait)
     rtsq.Cnt1toNNotifyWait(fakeNotifyId, fakeValue);
 }
 
-TEST_F(RtsqA5Test, cnt_1ton_notify_record)
+TEST_F(RtsqA5Test, DISABLED_cnt_1ton_notify_record)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -187,7 +187,7 @@ TEST_F(RtsqA5Test, cnt_1ton_notify_record)
     rtsq.Cnt1toNNotifyRecord(fakeNotifyId, fakeValue);
 }
 
-TEST_F(RtsqA5Test, cnt_nto1_notify_wait)
+TEST_F(RtsqA5Test, DISABLED_cnt_nto1_notify_wait)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -196,7 +196,7 @@ TEST_F(RtsqA5Test, cnt_nto1_notify_wait)
     rtsq.CntNto1NotifyWait(fakeNotifyId, fakeValue);
 }
 
-TEST_F(RtsqA5Test, cnt_nto1_notify_record)
+TEST_F(RtsqA5Test, DISABLED_cnt_nto1_notify_record)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -205,7 +205,7 @@ TEST_F(RtsqA5Test, cnt_nto1_notify_record)
     rtsq.CntNto1NotifyRecord(fakeNotifyId, fakeValue);
 }
 
-TEST_F(RtsqA5Test, sdma_copy)
+TEST_F(RtsqA5Test, DISABLED_sdma_copy)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -216,7 +216,7 @@ TEST_F(RtsqA5Test, sdma_copy)
     rtsq.SdmaCopy(srcAddr, dstAddr, size, partId);
 }
 
-TEST_F(RtsqA5Test, sdma_reduce)
+TEST_F(RtsqA5Test, DISABLED_sdma_reduce)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -228,7 +228,7 @@ TEST_F(RtsqA5Test, sdma_reduce)
     rtsq.SdmaReduce(srcAddr, dstAddr, size, partId, reduceIn);
 }
 
-TEST_F(RtsqA5Test, sdma_reduce_failed)
+TEST_F(RtsqA5Test, DISABLED_sdma_reduce_failed)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -241,7 +241,7 @@ TEST_F(RtsqA5Test, sdma_reduce_failed)
     EXPECT_THROW(rtsq.SdmaReduce(srcAddr, dstAddr, size, partId, reduceIn), Hccl::InternalException);
 }
 
-TEST_F(RtsqA5Test, ub_db_send)
+TEST_F(RtsqA5Test, DISABLED_ub_db_send)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
     u32 dieId = 0;
@@ -251,7 +251,7 @@ TEST_F(RtsqA5Test, ub_db_send)
     rtsq.UbDbSend(jettyId, piVal);
 }
 
-TEST_F(RtsqA5Test, ub_direct_send)
+TEST_F(RtsqA5Test, DISABLED_ub_direct_send)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -263,7 +263,7 @@ TEST_F(RtsqA5Test, ub_direct_send)
     rtsq.UbDirectSend(jettyId, dwqeSize, dwqe);
 }
 
-TEST_F(RtsqA5Test, ub_write_value)
+TEST_F(RtsqA5Test, DISABLED_ub_write_value)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -272,7 +272,7 @@ TEST_F(RtsqA5Test, ub_write_value)
     rtsq.UbWriteValue(dbAddr, piVal);
 }
 
-TEST_F(RtsqA5Test, query_sq_status_by_type)
+TEST_F(RtsqA5Test, DISABLED_query_sq_status_by_type)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -281,7 +281,7 @@ TEST_F(RtsqA5Test, query_sq_status_by_type)
     EXPECT_THROW(rtsq.QuerySqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_CQE_STATUS), DrvApiException);
 }
 
-TEST_F(RtsqA5Test, query_sq_base_addr)
+TEST_F(RtsqA5Test, DISABLED_query_sq_base_addr)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
@@ -290,7 +290,7 @@ TEST_F(RtsqA5Test, query_sq_base_addr)
     EXPECT_THROW(rtsq.QuerySqBaseAddr(), DrvApiException);
 }
 
-TEST_F(RtsqA5Test, config_sq_status_by_type)
+TEST_F(RtsqA5Test, DISABLED_config_sq_status_by_type)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 

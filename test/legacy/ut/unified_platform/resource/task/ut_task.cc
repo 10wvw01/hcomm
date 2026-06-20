@@ -77,14 +77,19 @@ protected:
 
     void InitLocalNotify()
     {
-        MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-        MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(1)));
-        MOCKER(HrtIpcSetNotifyName).stubs();
-        MOCKER(HrtGetNotifyID).stubs().will(returnValue(1));
-        MOCKER(HrtNotifyGetAddr).stubs().will(returnValue((u64)0));
-        MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(1));
-        MOCKER(HrtGetSocVer).stubs();
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_910A2)));
+        MOCKER(HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
+        void* fakeNotifyHandle = (void*)1;
+        MOCKER(HrtNotifyCreate).stubs().with(outBoundP(&fakeNotifyHandle, sizeof(fakeNotifyHandle)),
+            mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtIpcSetNotifyName).stubs().will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetNotifyID).stubs().with(mockcpp::any(),
+            outBound(static_cast<u32>(1))).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any(),
+            outBound(static_cast<u64>(0))).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtNotifyGetOffset).stubs().with(mockcpp::any(),
+            outBound(static_cast<u32>(1))).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetSocVer).stubs().with(outBound(std::string())).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(DevType(DevType::DEV_TYPE_910A2))).will(returnValue(HCCL_SUCCESS));
     }
 
     TaskLocalCopy     *taskLocalCopy;

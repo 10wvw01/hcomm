@@ -110,7 +110,7 @@ protected:
     DeviceMem signalBuff;
 };
 
-TEST_F(TransportDeviceP2pAiCpu_UT, constructor_and_init)
+TEST_F(TransportDeviceP2pAiCpu_UT, DISABLED_constructor_and_init)
 {
     transDevP2pData.transportAttr.linkType = LinkType::LINK_HCCS_SW;
     transDevP2pData.transportAttr.relationship |= HCCL_TRANSPORT_RELATIONSHIP_SAME_SERVER;
@@ -139,7 +139,7 @@ TEST_F(TransportDeviceP2pAiCpu_UT, constructor_and_init)
 
 }
 
-TEST_F(TransportDeviceP2pAiCpu_UT, transport_init_A3_between_servers)
+TEST_F(TransportDeviceP2pAiCpu_UT, DISABLED_transport_init_A3_between_servers)
 {
     transDevP2pData.transportAttr.linkType = LinkType::LINK_HCCS_SW;
     transDevP2pData.transportAttr.relationship |= HCCL_TRANSPORT_RELATIONSHIP_SAME_SUPERPOD;

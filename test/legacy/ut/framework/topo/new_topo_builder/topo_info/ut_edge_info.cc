@@ -41,7 +41,7 @@ protected:
 // 功能用例
 TEST_F(EdgeParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string edgeString = R"({
             "net_layer": 0,
@@ -78,7 +78,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
 // 功能用例，缺省
 TEST_F(EdgeParserTest, Ut_Deserialize_When_OptionalFieldsMissing_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string edgeString = R"({
             "net_layer": 0,
@@ -113,7 +113,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_OptionalFieldsMissing_Expect_Success)
 // PEER2NET功能用例，存在localB，应告警
 TEST_F(EdgeParserTest, Ut_Deserialize_When_PEER2NET_ExistB_Expect_Warning) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string edgeString = R"({
             "net_layer": 0,
@@ -148,7 +148,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_PEER2NET_ExistB_Expect_Warning) {
 // PEER2NET功能用例，不提供B端口数据
 TEST_F(EdgeParserTest, Ut_Deserialize_When_NormalPeer2Net_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string edgeString = R"({
             "net_layer": 0,
@@ -181,7 +181,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_NormalPeer2Net_Expect_Success) {
 // 缺少字段
 TEST_F(EdgeParserTest, Ut_Deserialize_When_NeededFieldMissing_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
     
     std::string edgeString = R"({
 			"net_layer": 0,
@@ -197,7 +197,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_NeededFieldMissing_Expect_Exception) 
 // net_layer = 8
 TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidNetLayer_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
     
     std::string edgeString = R"({
 			"net_layer": 8,
@@ -220,7 +220,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidNetLayer_Expect_Exception) {
 // 无效的LinkProtocol
 TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidLinkProtocol_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
     
     std::string edgeString = R"({
 			"net_layer": 4,
@@ -243,7 +243,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidLinkProtocol_Expect_Exception)
 // protocols 配置为空
 TEST_F(EdgeParserTest, Ut_Deserialize_When_ToManyLinkProtocols_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
     
     std::string edgeString = R"({
 			"net_layer": 2,
@@ -266,7 +266,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_ToManyLinkProtocols_Expect_Success) {
 // 无效的TopoType
 TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidTopoType_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
     
     std::string edgeString = R"({
 			"net_layer": 2,
@@ -289,7 +289,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidTopoType_Expect_Exception) {
 // 无效的LinkType
 TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidLinkType_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
     
     std::string edgeString = R"({
 			"net_layer": 2,
@@ -312,7 +312,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidLinkType_Expect_Exception) {
 // PEER2PEER下，localA==localB
 TEST_F(EdgeParserTest, Ut_Deserialize_When_PEER2PEERHasSameEndPoint_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
     
     std::string edgeString = R"({
 			"net_layer": 2,
@@ -335,7 +335,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_PEER2PEERHasSameEndPoint_Expect_Excep
 // PEER2PEER ， 缺少localB
 TEST_F(EdgeParserTest, Ut_Deserialize_When_PEER2PEERlocalBMissing_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
     
     std::string edgeString = R"({
 			"net_layer": 2,
@@ -357,7 +357,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_PEER2PEERlocalBMissing_Expect_Excepti
 // port长度非法
 TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidLengthOfPort_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
     
     std::string edgeString = R"({
 			"net_layer": 2,
@@ -380,7 +380,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidLengthOfPort_Expect_Exception)
 TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidSizeOflocalAPorts_Expect_Exception)
 {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string edgeString = R"({
 			"net_layer": 0,
@@ -407,7 +407,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidSizeOflocalAPorts_Expect_Excep
 // position非法
 TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidPosition_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
     
     std::string edgeString = R"({
 			"net_layer": 2,

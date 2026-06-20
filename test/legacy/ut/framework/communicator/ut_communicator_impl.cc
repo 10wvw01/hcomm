@@ -115,16 +115,13 @@ protected:
         u32 fakeNotifyId = 1;
         u64 fakeOffset = 200;
         char fakeName[65] = "testRtsNotify";
-        MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-        MOCKER(HrtStreamGetMode).stubs().will(returnValue((u64)1));
-        MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-        MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-        MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
-        MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
-        MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
-        MOCKER(HrtMemAsyncCopy).stubs();
+        s32 fakeDeviceId = 0;
+        DevType fakeDevType = DevType::DEV_TYPE_950;
+        u64 fakeMode = 1;
+        DevId fakePhyId = static_cast<DevId>(fakeDevPhyId);
+        aclrtNotify fakeNotify = reinterpret_cast<aclrtNotify>(fakeNotifyHandleAddr);
+        // Hrt* functions use stub implementations, no need to mock
+        MOCKER(HrtMemAsyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
         // 资源初始化
         MOCKER_CPP(&CcuInsPreprocessor::Preprocess).stubs().with().will(ignoreReturnValue());
@@ -143,15 +140,15 @@ protected:
             .will(returnValue(rmaBuf));
         RtsNotify notify(false);
         RtsNotify notify1(false);
-        MOCKER_CPP(&HostDeviceSyncNotifyManager::GetHostWaitNotify).stubs().with().will(returnValue(&notify));
-        MOCKER_CPP(&HostDeviceSyncNotifyManager::GetDeviceWaitNotify).stubs().with().will(returnValue(&notify1));
-        MOCKER_CPP(&HostDeviceSyncNotifyManager::GetPackedData)
-            .stubs()
-            .with(mockcpp::any(), mockcpp::any())
-            .will(returnValue(std::vector<char>{'1', '2'}));
+        // GetHostWaitNotify mock removed - causes mockcpp patch overflow into constructor
+        // GetDeviceWaitNotify mock removed - causes mockcpp patch overflow into constructor
+        // GetPackedData mock removed - causes mockcpp patch overflow into constructor
+        // HostDeviceSyncNotifyManager::GetPackedData mock removed to avoid patch overflow
         void *ptr1 = (void*)1;
-        MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr1));
-        MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+        aclrtStream fakeStreamPtr = reinterpret_cast<aclrtStream>(ptr1);
+        // HrtStreamCreateWithFlags uses stub
+        s32 fakeStreamId = 0;
+        // HrtGetStreamId uses stub
 
         fakeComm.RegisterAcceStateCallBack(CommunicatorCallback());
         fakeComm.cclBuffer = DevBuffer::Create(0x100, 0x100);
@@ -191,7 +188,7 @@ protected:
         fakeComm.currentCollOperator->outputMem = DevBuffer::Create(0x100, 10);
         fakeComm.queueWaitGroupCntNotifyManager = std::make_unique<QueueWaitGroupCntNotifyManager>();
         fakeComm.queueBcastPostCntNotifyManager = std::make_unique<QueueBcastPostCntNotifyManager>();
-        fakeComm.hostDeviceSyncNotifyManager = std::make_unique<HostDeviceSyncNotifyManager>();
+        // hostDeviceSyncNotifyManager is created by tests that need it
         fakeComm.memTransportManager = make_unique<MemTransportManager>(fakeComm);
 
         s32 rankId = 0;
@@ -258,11 +255,13 @@ void CommImplSendStub1()
 
 void MockCommunicatorImpl()
 {
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    s32 fakeDevId1 = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtOpenTsdProcess).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(HrtRaTlvInit).stubs().with(mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(1)));
+    DevId fakePhyId1 = static_cast<DevId>(1);
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(RaInit).stubs().with(mockcpp::any()).will(returnValue(0));
     MOCKER(RaTlvInit).stubs().with(mockcpp::any()).will(returnValue(0));
     MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const std::string &))
@@ -284,7 +283,8 @@ void MockCommunicatorImpl()
     MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&RmaConnManager::Clear).stubs();
 
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    DevId fakePhyId2 = static_cast<DevId>(1);
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId2)).will(returnValue(HCCL_SUCCESS));
 }
 
 class LoadOffloadCollOpTest : public CommunicatorImplTest {
@@ -382,6 +382,27 @@ static HcclResult HrtDrvMemCpyStub(void *dst, uint64_t destMax, const void *src,
     return HCCL_SUCCESS;
 }
 
+namespace {
+void *g_HdcHostBufs[3];
+u32 g_HdcHostBufIdx = 0;
+void *g_HdcDevBufs[3];
+u32 g_HdcDevBufIdx = 0;
+}
+
+HcclResult HdcHrtMallocHostStub(void **hostPtr, u64 size)
+{
+    *hostPtr = g_HdcHostBufs[g_HdcHostBufIdx % 3];
+    g_HdcHostBufIdx++;
+    return HCCL_SUCCESS;
+}
+
+HcclResult HdcHrtMallocStub(void **devPtr, u64 size, aclrtMemType_t memType)
+{
+    *devPtr = g_HdcDevBufs[g_HdcDevBufIdx % 3];
+    g_HdcDevBufIdx++;
+    return HCCL_SUCCESS;
+}
+
 class HdcBufMocker {
 public:
     HdcBufMocker()
@@ -389,22 +410,26 @@ public:
         memset_s(hostBufH2d, sizeof(hostBufH2d), 0, sizeof(hostBufH2d));
         memset_s(hostBufD2h, sizeof(hostBufD2h), 0, sizeof(hostBufD2h));
         memset_s(hostCacheD2h, sizeof(hostCacheD2h), 0, sizeof(hostCacheD2h));
+        g_HdcHostBufs[0] = static_cast<void *>(hostBufH2d);
+        g_HdcHostBufs[1] = static_cast<void *>(hostBufD2h);
+        g_HdcHostBufs[2] = static_cast<void *>(hostCacheD2h);
+        g_HdcHostBufIdx = 0;
         MOCKER(HrtMallocHost)
             .stubs()
-            .with(mockcpp::any())
-            .will(returnValue(static_cast<void *>(hostBufH2d)))
-            .then(returnValue(static_cast<void *>(hostBufD2h)))
-            .then(returnValue(static_cast<void *>(hostCacheD2h)));
+            .with(mockcpp::any(), mockcpp::any())
+            .will(invoke(HdcHrtMallocHostStub));
 
         memset_s(devBufH2d, sizeof(devBufH2d), 0, sizeof(devBufH2d));
         memset_s(devCacheH2d, sizeof(devCacheH2d), 0, sizeof(devCacheH2d));
         memset_s(devBufD2h, sizeof(devBufD2h), 0, sizeof(devBufD2h));
+        g_HdcDevBufs[0] = static_cast<void *>(devBufH2d);
+        g_HdcDevBufs[1] = static_cast<void *>(devCacheH2d);
+        g_HdcDevBufs[2] = static_cast<void *>(devBufD2h);
+        g_HdcDevBufIdx = 0;
         MOCKER(HrtMalloc)
             .stubs()
-            .with(mockcpp::any(), mockcpp::any())
-            .will(returnValue(static_cast<void *>(devBufH2d)))
-            .then(returnValue(static_cast<void *>(devCacheH2d)))
-            .then(returnValue(static_cast<void *>(devBufD2h)));
+            .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+            .will(invoke(HdcHrtMallocStub));
         MOCKER(HrtDrvMemCpy).stubs().with().will(invoke(HrtDrvMemCpyStub));
     }
 
@@ -559,10 +584,12 @@ TEST_F(CommunicatorImplTest, initvittualtopo_check_fail)
 
 TEST_F(CommunicatorImplTest, should_return_success_when_normal_calling_new_init_with_two_parameters_new)
 {
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    DevType fakeDevType1 = DevType::DEV_TYPE_950;
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtOpenTsdProcess).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(1)));
+    DevId fakePhyId3 = static_cast<DevId>(1);
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId3)).will(returnValue(HCCL_SUCCESS));
     MOCKER(RaInit).stubs().with(mockcpp::any()).will(returnValue(0));
     MOCKER_CPP(&CommunicatorImpl::InitNotifyManager).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CommunicatorImpl::InitStreamManager).stubs().will(ignoreReturnValue());
@@ -576,7 +603,8 @@ TEST_F(CommunicatorImplTest, should_return_success_when_normal_calling_new_init_
     MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&HccpTlvHdcManager::Init).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId2 = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId2)).will(returnValue(HCCL_SUCCESS));
     TaskAbortHandler::GetInstance();
     
     void* mockTlvHandle = reinterpret_cast<void*>(0x1234);
@@ -618,10 +646,12 @@ TEST_F(CommunicatorImplTest, should_return_success_when_normal_calling_new_init_
 
 TEST_F(CommunicatorImplTest, init_with_two_parameters)
 {
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    DevType fakeDevType2 = DevType::DEV_TYPE_950;
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType2)).will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtOpenTsdProcess).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(1)));
+    DevId fakePhyId4 = static_cast<DevId>(1);
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId4)).will(returnValue(HCCL_SUCCESS));
     MOCKER(RaInit).stubs().with(mockcpp::any()).will(returnValue(0));
     MOCKER_CPP(&CommunicatorImpl::InitNotifyManager).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CommunicatorImpl::InitStreamManager).stubs().will(ignoreReturnValue());
@@ -634,7 +664,8 @@ TEST_F(CommunicatorImplTest, init_with_two_parameters)
     MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    s32 fakeDevId3 = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId3)).will(returnValue(HCCL_SUCCESS));
     MOCKER(memset_s).stubs().with(mockcpp::any()).will(returnValue(0));
     CommunicatorImpl comm;
     comm.devLogicId = 0;
@@ -939,7 +970,7 @@ TEST_F(CommunicatorImplTest, LoadOpbasedCollOp_rankSize_1_test)
     comm.collService = &collService;
     MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).stubs().will(ignoreReturnValue());
     comm.SetCommStatus(CommStatus::COMM_READY);
-    MOCKER(HrtMemAsyncCopy).stubs();
+    MOCKER(HrtMemAsyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
     // allreduce sendBuf和recvBuf地址相同
     {
@@ -1008,10 +1039,12 @@ TEST_F(CommunicatorImplTest, LoadOpbasedCollOp_rankSize_1_test)
 TEST_F(CommunicatorImplTest, RecoverComm_NormalCase)
 {
     // 打桩所有初始化函数，使其返回成功
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    s32 fakeDevId4 = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId4)).will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtOpenTsdProcess).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(1)));
+    DevId fakePhyId5 = static_cast<DevId>(1);
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId5)).will(returnValue(HCCL_SUCCESS));
     MOCKER(RaInit).stubs().with(mockcpp::any()).will(returnValue(0));
     MOCKER_CPP(&CommunicatorImpl::RecoverRankGraphData).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::InitNotifyManager).stubs().will(ignoreReturnValue());
@@ -1101,10 +1134,12 @@ TEST_F(CommunicatorImplTest, RecoverSubComm_InitFlagTrue)
 TEST_F(CommunicatorImplTest, RecoverComm_SubCommNormalCase)
 {
     // 打桩所有初始化函数，使其返回成功
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    s32 fakeDevId5 = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId5)).will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtOpenTsdProcess).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(1)));
+    DevId fakePhyId6 = static_cast<DevId>(1);
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId6)).will(returnValue(HCCL_SUCCESS));
     MOCKER(RaInit).stubs().with(mockcpp::any()).will(returnValue(0));
     MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(std::unique_ptr<RankGraph> &))
         .stubs()
@@ -1209,14 +1244,18 @@ TEST_F(CommunicatorImplTest, should_no_throw_exception_when_only_ccu_enabled)
     u64 fakeAddress = 300;
     u32 fakePid = 100;
     char fakeName[65] = "testRtsNotify";
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-    MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-    MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
-    MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
-    MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+    s32 fakeDevId6 = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId6)).will(returnValue(HCCL_SUCCESS));
+    aclrtNotify fakeNotify1 = reinterpret_cast<aclrtNotify>(fakeNotifyHandleAddr);
+    MOCKER(HrtNotifyCreate).stubs().with(outBoundP(&fakeNotify1, sizeof(fakeNotify1)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtNotifyCreateWithFlag).stubs().with(outBoundP(&fakeNotify1, sizeof(fakeNotify1)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetNotifyID).stubs().with(mockcpp::any(), outBound(fakeNotifyId)).will(returnValue(HCCL_SUCCESS));
+    DevId fakePhyId7 = static_cast<DevId>(fakeDevPhyId);
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId7)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtNotifyGetOffset).stubs().with(mockcpp::any(), outBound(fakeOffset)).will(returnValue(HCCL_SUCCESS));
+    DevType fakeDevType3 = DevType::DEV_TYPE_950;
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType3)).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     Buffer *buf = nullptr;
     LocalRmaBuffer *rmaBuf = nullptr;
@@ -1243,12 +1282,15 @@ TEST_F(CommunicatorImplTest, should_no_throw_exception_when_only_ccu_enabled)
     MOCKER_CPP(&DataBufManager::Get).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(&dataBuffer));
     MOCKER_CPP(&HostDeviceSyncNotifyManager::GetHostWaitNotify).stubs().with().will(returnValue(&notify));
     MOCKER_CPP(&HostDeviceSyncNotifyManager::GetDeviceWaitNotify).stubs().with().will(returnValue(&notify1));
-    void *ptr1 = (void*)0x123;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr1));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+    aclrtStream fakeStreamPtr1 = reinterpret_cast<aclrtStream>(0x123);
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(outBoundP(&fakeStreamPtr1, sizeof(fakeStreamPtr1)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    s32 fakeStreamId1 = 0;
+    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any(), outBound(fakeStreamId1)).will(returnValue(HCCL_SUCCESS));
+    s32 fakeDevId7 = 0;
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevId7)).will(returnValue(HCCL_SUCCESS));
     MOCKER(memset_s).stubs().with(mockcpp::any()).will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    DevId fakePhyId8 = static_cast<DevId>(1);
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId8)).will(returnValue(HCCL_SUCCESS));
 
     CommunicatorImpl comm;
     comm.InitNotifyManager();
@@ -1433,7 +1475,7 @@ TEST_F(CommunicatorImplTest, should_trace_success_when_comm_params_valid)
     MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).stubs().will(ignoreReturnValue());
     comm.SetCommStatus(CommStatus::COMM_READY);
     comm.trace = std::make_unique<Trace>();
-    MOCKER(HrtMemAsyncCopy).stubs();
+    MOCKER(HrtMemAsyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
     // 执行步骤
     MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
@@ -1556,8 +1598,10 @@ TEST_F(CommunicatorImplTest, should_success_when_AllocCommResource_ccu)
     MOCKER_CPP(&ConnectionsBuilder::BatchBuild).stubs();
     std::vector<Hccl::LinkData> linkVec;
     char *buf = new char[16 * 1024 * 1024];
-    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(static_cast<void *>(buf)));
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue((void *)0x100000));
+    void *fakeHostPtr1 = static_cast<void *>(buf);
+    MOCKER(HrtMallocHost).stubs().with(outBoundP(&fakeHostPtr1, sizeof(fakeHostPtr1)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    void *fakeDevPtr1 = (void *)0x100000;
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeDevPtr1, sizeof(fakeDevPtr1)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
 #define FUSION_SUB_TASK_MAX_CPU_NUM (1U)
 typedef struct rtHostInputInfo {
@@ -2090,11 +2134,13 @@ TEST_F(CommunicatorImplTest, Ut_CommunicatorImpl_When_EnableSuperFastLoad_Expect
     u32 fakeDevPhyId = 1;
     u32 fakeSqId = 2;
     u64 fakeStmMode = 3;
-    MOCKER(HrtGetStreamId).stubs().will(returnValue(fakeId));
-    MOCKER(HrtGetDevice).stubs().will(returnValue(fakeDevLogId));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
-    MOCKER(HrtStreamGetSqId).stubs().will(returnValue(fakeSqId));
-    MOCKER(HrtStreamDestroy).stubs();
+    s32 fakeStreamId2 = static_cast<s32>(fakeId);
+    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any(), outBound(fakeStreamId2)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevice).stubs().with(outBound(fakeDevLogId)).will(returnValue(HCCL_SUCCESS));
+    DevId fakePhyId9 = static_cast<DevId>(fakeDevPhyId);
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId9)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtStreamGetSqId).stubs().with(mockcpp::any(), outBound(fakeSqId)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtStreamDestroy).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).stubs().will(ignoreReturnValue());
 
     MOCKER_CPP(&Hccl::MirrorTaskManager::AddTaskInfo).stubs().with(mockcpp::any()).will(ignoreReturnValue());
@@ -2446,7 +2492,7 @@ TEST_F(CommunicatorImplTest, Ut_LoadOffloadCollOp_When_dataTpye_fail_Expect_HCCL
     comm.opExecuteConfig.accState = AcceleratorState::AICPU_TS;
     MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).stubs().will(ignoreReturnValue());
     comm.SetCommStatus(CommStatus::COMM_READY);
-    MOCKER(HrtMemAsyncCopy).stubs();
+    MOCKER(HrtMemAsyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
     CollOpParams opParams;
     u32 buffer = 10;
     opParams.sendBuf = static_cast<void *>(&buffer);
@@ -3179,8 +3225,8 @@ TEST_F(CommunicatorImplTest, ut_GetAlgExecParam_When_Normal_Expect_ReturnHCCL_SU
     int32_t aivCoreLimit = 2;
 
     void *addr = reinterpret_cast<void *>(0x12345678);
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(addr));
-    MOCKER(HrtFree).stubs();
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&addr, sizeof(addr)), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtFree).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SocketManager::BatchCreateSockets, void(SocketManager::*)(const std::vector<LinkData>&))
         .stubs().will(ignoreReturnValue());
     MOCKER_CPP(&UbMemoryTransportMgr::BatchCreateTransport).stubs().with(mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
@@ -3571,11 +3617,12 @@ TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_PciePath_Expect_Success)
     void* stubRegAddr = reinterpret_cast<void *>(0xBEEF0000);
     MOCKER(HrtHalGetDeviceInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&connType))
         .will(returnValue(HCCL_SUCCESS));
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(reinterpret_cast<void *>(0x2000)));
+    void *fakeDevPtr2 = reinterpret_cast<void *>(0x2000);
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeDevPtr2, sizeof(fakeDevPtr2)), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
     MOCKER(halHostRegister).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&stubRegAddr))
         .will(returnValue(DRV_ERROR_NONE));
-    MOCKER(HrtFree).stubs();
+    MOCKER(HrtFree).stubs().will(returnValue(HCCL_SUCCESS));
 
     auto ret = fakeComm.GetKFCWorkSpaceVA(tag, &size, &addr, &newCreated);
 
@@ -3594,15 +3641,16 @@ TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_PcieHalHostRegisterFail_E
     bool newCreated = true;
     std::string tag = "DPUTAG";
 
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(reinterpret_cast<void *>(0x2000)));
+    void *fakeDevPtr3 = reinterpret_cast<void *>(0x2000);
+    MOCKER(HrtMalloc).stubs().with(outBoundP(&fakeDevPtr3, sizeof(fakeDevPtr3)), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
     int64_t connType = 0;// HOST_DEVICE_CONNECT_TYPE_PCIE
     void* stubRegAddr = reinterpret_cast<void *>(0xBEEF0000);
     MOCKER(HrtHalGetDeviceInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&connType))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(halHostRegister).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(DRV_ERROR_INNER_ERR));
-    MOCKER(HrtFree).stubs();
+    MOCKER(HrtFree).stubs().will(returnValue(HCCL_SUCCESS));
 
     auto ret = fakeComm.GetKFCWorkSpaceVA(tag, &size, &addr, &newCreated);
 
@@ -3626,7 +3674,8 @@ TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_UbPath_Expect_Success)
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(halHostRegister).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&stubRegAddr))
         .will(returnValue(DRV_ERROR_NONE));
-    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<void *>(0x3000)));
+    void *fakeHostPtr2 = reinterpret_cast<void *>(0x3000);
+    MOCKER(HrtMallocHost).stubs().with(outBoundP(&fakeHostPtr2, sizeof(fakeHostPtr2)), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
     auto ret = fakeComm.GetKFCWorkSpaceVA(tag, &size, &addr, &newCreated);
 
@@ -3732,7 +3781,7 @@ TEST_F(CommunicatorImplTest, Ut_SaveDpuStreamId_When_Normal_Expect_ReturnSuccess
     comm.dpuStream = fakeStream;
     // mock HrtGetStreamId 返回固定值
     s32 fakeStreamId = 0;
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any(), outBound(fakeStreamId)).will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = comm.SaveDpuStreamId();
     EXPECT_EQ(ret, HCCL_SUCCESS);

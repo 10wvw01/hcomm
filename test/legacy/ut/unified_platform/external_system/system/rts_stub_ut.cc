@@ -84,6 +84,8 @@ aclError aclrtPointerGetAttributes(const void *ptr, aclrtPtrAttributes *attribut
 
 aclError aclrtCreateNotify(aclrtNotify *notify, uint64_t flag)
 {
+    (void)flag;
+    *notify = reinterpret_cast<aclrtNotify>(0x30000000);
     return ACL_SUCCESS;
 }
 
@@ -106,11 +108,15 @@ aclError aclrtReduceAsync(void *dst, const void *src, uint64_t count, aclrtReduc
 
 aclError aclrtCntNotifyCreate(aclrtCntNotify * const cntNotify, uint64_t flags)
 {
+    (void)flags;
+    *cntNotify = reinterpret_cast<aclrtCntNotify>(0x50000000);
     return ACL_SUCCESS;
 }
 
 aclError aclrtCntNotifyGetId(aclrtCntNotify cntNotify, uint32_t *notifyId)
 {
+    (void)cntNotify;
+    *notifyId = 1;
     return ACL_SUCCESS;
 }
 
@@ -133,6 +139,7 @@ aclError aclrtCreateStream(aclrtStream *stream)
 
 aclError aclrtCreateEvent(aclrtEvent *event)
 {
+    *event = reinterpret_cast<aclrtEvent>(0x40000000);
     return ACL_SUCCESS;
 }
 
@@ -169,6 +176,7 @@ rtError_t rtGetDeviceIndexByPhyId(uint32_t phyId, uint32_t *devIndex)
 
 aclError aclrtGetPhyDevIdByLogicDevId(const int32_t logicDevId, int32_t *const phyDevId)
 {
+    *phyDevId = logicDevId;
     return RT_ERROR_NONE;
 }
 
@@ -219,6 +227,10 @@ rtError_t aclrtMallocHost(void **hostPtr, size_t size)
 
 aclError aclrtMallocWithCfg(void **devPtr, size_t size, aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
 {
+    (void)size;
+    (void)policy;
+    (void)cfg;
+    *devPtr = reinterpret_cast<void *>(0x10000000);
     return ACL_SUCCESS;
 }
 
@@ -244,6 +256,9 @@ aclError aclrtIpcMemSetImportPid(const char *key, int32_t *pid, size_t num)
 
 aclError aclrtMallocHostWithCfg(void **ptr, uint64_t size, aclrtMallocConfig *cfg)
 {
+    (void)size;
+    (void)cfg;
+    *ptr = reinterpret_cast<void *>(0x20000000);
     return ACL_SUCCESS;
 }
 
@@ -335,6 +350,8 @@ aclError aclrtNotifyGetExportKey(aclrtNotify notify, char *key, size_t len, uint
 
 aclError aclrtGetNotifyId(aclrtNotify notify, uint32_t *notifyId)
 {
+    (void)notify;
+    *notifyId = 1;
     return ACL_SUCCESS;
 }
 
@@ -407,6 +424,8 @@ aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEn
 
 rtError_t rtGetNotifyAddress(rtNotify_t notify, uint64_t *const notifyAddres)
 {
+    (void)notify;
+    *notifyAddres = 100;
     return RT_ERROR_NONE;
 }
 
