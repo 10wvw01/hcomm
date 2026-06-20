@@ -195,7 +195,8 @@ TEST_F(CcuMesh2DTest, CCU_A2A_Mesh_template_run)
 
 TEST_F(CcuMesh2DTest, CCU_A2A_Mesh_sole_executor)
 {
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
+    DevType fakeDevType = (DevType)DevType::DEV_TYPE_950;
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevType)).will(returnValue(HCCL_SUCCESS));
     VirtualTopoStub virtTopo(0);
     string rankTable = "test";
     virtTopo.TopoInit91095TwoTimesTwo(rankTable);
@@ -373,8 +374,10 @@ HcclResult CcuResourceMangerGetLoopChannelIdStub(const int32_t deviceLogicId, co
  
 TEST_F(CcuMesh2DTest, CCU_A2A_Mesh_sole_context)
 {
-	MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-	MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(0)));
+	s32 fakeDeviceId = 0;
+	DevId fakePhyId = static_cast<DevId>(0);
+	MOCKER(HrtGetDevice).stubs().with(outBound(fakeDeviceId)).will(returnValue(HCCL_SUCCESS));
+	MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId)).will(returnValue(HCCL_SUCCESS));
     MOCKER(CcuDeviceManager::ReleaseCke).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER_CPP(&CcuTransportGroup::CheckTransports).stubs().with(mockcpp::any()).will(returnValue(true));
     MOCKER_CPP(&CcuTransportGroup::CheckTransportCntCke).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
@@ -393,13 +396,14 @@ TEST_F(CcuMesh2DTest, CCU_A2A_Mesh_sole_context)
     MOCKER(CcuDeviceManager::GetInstructionNum).stubs().will(invoke(CtxMgrGetInstructionNumStubAlg));
     MOCKER(CcuDeviceManager::GetMissionKey).stubs().will(invoke(CtxMgrGetMissionKeyStubAlg));
 
-    MOCKER(HrtMemcpy).stubs();
+    MOCKER(HrtMemcpy).stubs().will(returnValue(HCCL_SUCCESS));
 
 
     MOCKER(CcuDeviceManager::AllocCke).stubs().will(invoke(AllocCkeStub));
     MOCKER(CcuDeviceManager::AllocXn).stubs().will(invoke(AllocXnStub));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
-    MOCKER(CcuDeviceManager::GetLoopChannelId).stubs().will(invoke(CcuResourceMangerGetLoopChannelIdStub)); 
+    DevType fakeDevTypeCtx = (DevType)DevType::DEV_TYPE_950;
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(fakeDevTypeCtx)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(CcuDeviceManager::GetLoopChannelId).stubs().will(invoke(CcuResourceMangerGetLoopChannelIdStub));
     MOCKER(&CcuDeviceManager::GetXnBaseAddr)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())

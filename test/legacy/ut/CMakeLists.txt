@@ -17,7 +17,7 @@ file(GLOB_RECURSE HCCL_V2_UTEST_FILES RELATIVE ${CMAKE_CURRENT_LIST_DIR}
     main.cc
 )
 
-add_executable(hccl_v2_utest EXCLUDE_FROM_ALL ${HCCL_V2_UTEST_FILES})
+add_executable(hccl_v2_utest ${HCCL_V2_UTEST_FILES})
 
 FILE(GLOB_RECURSE ut_sources_list LIST_DIRECTORIES TRUE ${HCCL_LLT_ROOT}/ut)
 
@@ -124,5 +124,5 @@ add_subdirectory(aicpu)
 add_subdirectory(unified_platform)
 
 enable_testing()
-# add_test(NAME hccl_v2_utest COMMAND hccl_v2_utest)
+add_test(NAME hccl_v2_utest COMMAND hccl_v2_utest)
 

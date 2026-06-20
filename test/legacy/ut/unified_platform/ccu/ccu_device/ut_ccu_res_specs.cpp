@@ -81,16 +81,17 @@ void MockDoOnce() // 提供给其他用例使用的ccu资源打桩，使用后�
         .stubs()
         .with(mockcpp::any(), outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)),
             outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)));
-    MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
-    MOCKER(HrtGetSocVer).stubs().with().will(returnValue(0));
+    MOCKER(HrtGetDeviceCount).stubs().with(outBound(static_cast<u32>(8))).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetSocVer).stubs().with(outBound(std::string())).will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any())
-        .will(returnValue(0));
+        .with(mockcpp::any(), outBound(static_cast<DevId>(0)))
+        .will(returnValue(HCCL_SUCCESS));
     DevType deviceType = DevType::DevType::DEV_TYPE_910A3;
     MOCKER(HrtGetDeviceType)
         .stubs()
-        .will(returnValue(deviceType));
+        .with(outBound(deviceType))
+        .will(returnValue(HCCL_SUCCESS));
 
     std::unique_ptr<RdmaHandle> handle = std::make_unique<RdmaHandle>();
     RdmaHandle handlePtr = handle.get();
@@ -141,7 +142,7 @@ void MockCcuOneDieResource(CcuResSpecifications &ccuResSpecs,
     const int32_t devLogicId, const uint8_t dieId,
     const CcuVersion ccuVersion)
 {
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(MAX_MODULE_DEVICE_NUM)).will(returnValue(HCCL_SUCCESS));
 
     ccuResSpecs.Init();
     ccuResSpecs.ccuVersion = ccuVersion;
@@ -175,7 +176,7 @@ void MockCcuOneDieResource(CcuResSpecifications &ccuResSpecs,
 void PrepareInitMocker()
 {
     MOCKER(HrtRaCustomChannel).stubs().will(invoke(MockCcuDriverInterfaceReturnDieEnableStub));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(MAX_MODULE_DEVICE_NUM)).will(returnValue(HCCL_SUCCESS));
 }
 
 void MockRtGetDeviceInfo(int64_t outVal)

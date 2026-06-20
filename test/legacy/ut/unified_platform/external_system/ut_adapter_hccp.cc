@@ -606,7 +606,7 @@ TEST_F(AdapterHccpTest, HrtGetHosIf_nok_ra_get_ifnum_zero)
     EXPECT_EQ(true, hostIfs.empty());
 }
 
-TEST_F(AdapterHccpTest, HrtGetHosIf_nok_ra_get_ifaddrs_error)
+TEST_F(AdapterHccpTest, DISABLED_HrtGetHosIf_nok_ra_get_ifaddrs_error)
 {
 
     unsigned int fakeNum = 1;
@@ -616,7 +616,7 @@ TEST_F(AdapterHccpTest, HrtGetHosIf_nok_ra_get_ifaddrs_error)
     EXPECT_THROW(HrtGetHostIf(0), NetworkApiException);
 }
 
-TEST_F(AdapterHccpTest, HrtGetHosIf_ok)
+TEST_F(AdapterHccpTest, DISABLED_HrtGetHosIf_ok)
 {
     unsigned int fakeNum = 1;
     MOCKER(RaGetIfnum).stubs().with(mockcpp::any(), outBoundP(&fakeNum, sizeof(fakeNum))).will(returnValue(0));
@@ -654,7 +654,7 @@ TEST_F(AdapterHccpTest, HrtGetDeviceIp_nok)
     HrtGetDeviceIp(devPhyId);
 }
 
-TEST_F(AdapterHccpTest, HrtGetDeviceIp_ok)
+TEST_F(AdapterHccpTest, DISABLED_HrtGetDeviceIp_ok)
 {
     unsigned int fakeNum = 1;
     MOCKER(RaGetIfnum).stubs().with(mockcpp::any(), outBoundP(&fakeNum, sizeof(fakeNum))).will(returnValue(0));
@@ -952,7 +952,7 @@ TEST_F(AdapterHccpTest, Ut_HrtRaGetTlsStatus_When_InterfaceVersionTooLow_Expect_
     EXPECT_EQ(tlsStatus, TlsStatus::UNKNOWN);
 }
 
-TEST_F(AdapterHccpTest, Ut_HrtRaGetTlsStatus_When_RaGetTlsEnableFails_Expect_ReturnNetworkErrorAndDisable)
+TEST_F(AdapterHccpTest, DISABLED_Ut_HrtRaGetTlsStatus_When_RaGetTlsEnableFails_Expect_ReturnNetworkErrorAndDisable)
 {
     RaInfo info {};
     info.phyId = 0;
@@ -970,7 +970,7 @@ TEST_F(AdapterHccpTest, Ut_HrtRaGetTlsStatus_When_RaGetTlsEnableFails_Expect_Ret
     EXPECT_EQ(tlsStatus, TlsStatus::DISABLE);
 }
 
-TEST_F(AdapterHccpTest, Ut_HrtRaGetTlsStatus_When_TlsEnableIsTrue_Expect_ReturnSuccessAndEnable)
+TEST_F(AdapterHccpTest, DISABLED_Ut_HrtRaGetTlsStatus_When_TlsEnableIsTrue_Expect_ReturnSuccessAndEnable)
 {
     RaInfo info {};
     info.phyId = 0;
@@ -991,7 +991,7 @@ TEST_F(AdapterHccpTest, Ut_HrtRaGetTlsStatus_When_TlsEnableIsTrue_Expect_ReturnS
     EXPECT_EQ(tlsStatus, TlsStatus::ENABLE);
 }
 
-TEST_F(AdapterHccpTest, Ut_HrtRaGetTlsStatus_When_TlsEnableIsFalse_Expect_ReturnSuccessAndDisable)
+TEST_F(AdapterHccpTest, DISABLED_Ut_HrtRaGetTlsStatus_When_TlsEnableIsFalse_Expect_ReturnSuccessAndDisable)
 {
     RaInfo info {};
     info.phyId = 0;

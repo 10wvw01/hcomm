@@ -127,7 +127,8 @@ TEST_F(UbMemoryTransportMgrTest, should_return_success_when_calling_TransportsCo
     MOCKER_CPP(&UbMemoryTransport::RecvMemProcess).stubs().will(ignoreReturnValue());
     u64 res = 1;
     MOCKER(&CheckCollOperator).stubs().with().will(ignoreReturnValue());
-    MOCKER(&HrtGetDevicePhyIdByIndex).stubs().with().will(returnValue(1));
+    DevId fakePhyId = 1;
+    MOCKER(&HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(fakePhyId)).will(returnValue(HCCL_SUCCESS));
     ReqHandleResult result = ReqHandleResult::COMPLETED;
     MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(returnValue(result));
     transportManager.ubMemLink2TransportMap[linkData]->rmtHandshakeMsg=comm.GetCurrentCollOperator()->GetUniqueId();

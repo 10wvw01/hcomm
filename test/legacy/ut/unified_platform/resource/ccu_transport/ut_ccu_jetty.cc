@@ -56,8 +56,9 @@ protected:
 
 void MockCcuJetty()
 {
-    MOCKER(HrtGetDevice).stubs().will(returnValue(10));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(10));
+    MOCKER(HrtGetDevice).stubs().with(outBound(10)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(),
+        outBound(static_cast<DevId>(10))).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaHandleManager::GetByIp).stubs().will(returnValue((void*)0x12345678));
     MOCKER_CPP(&RdmaHandleManager::GetJfcHandle).stubs().will(returnValue((JfcHandle)0x12345678));
     const auto fakeTokenInfo = std::make_pair<TokenIdHandle, uint32_t>(0x1, 0x1);

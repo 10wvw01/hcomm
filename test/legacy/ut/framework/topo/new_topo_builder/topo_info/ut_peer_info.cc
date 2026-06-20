@@ -40,7 +40,7 @@ protected:
 // 功能用例
 TEST_F(PeerParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
     
     std::string peerString = R"({"local_id" : 1})";
     JsonParser  peerParser;
@@ -55,7 +55,7 @@ TEST_F(PeerParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
 
 TEST_F(PeerParserTest, Ut_Deserialize_When_LocalIdMissing_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string peerString = R"({"id" : "1"})";
     JsonParser  peerParser;
@@ -65,7 +65,7 @@ TEST_F(PeerParserTest, Ut_Deserialize_When_LocalIdMissing_Expect_Exception) {
 
 TEST_F(PeerParserTest, Ut_Deserialize_When_InvalidLocalId_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string peerString = R"({"local_id" : "-1"})";
     JsonParser  peerParser;

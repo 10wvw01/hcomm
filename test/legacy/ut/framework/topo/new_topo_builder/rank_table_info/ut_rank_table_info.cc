@@ -41,7 +41,7 @@ protected:
 
 TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string rankTableString = R"(
     {
@@ -162,7 +162,7 @@ TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
 
 TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_OptionalFieldsMissing_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string rankTableString = R"(
     {
@@ -272,7 +272,7 @@ TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_OptionalFieldsMissing_Expect
 
 TEST_F(RankTableInfoParserTest, Ut_GetBinStream_When_Normal_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
     std::string rankTableString = R"(
     {
@@ -346,7 +346,7 @@ TEST_F(RankTableInfoParserTest, Ut_GetBinStream_When_Normal_Expect_Success) {
 
 TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidParameter_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
 
  std::string rankTableString = R"(
     {
@@ -399,7 +399,7 @@ TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidParameter_Expect_Exce
 
 TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidVersion_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
  
  std::string rankTableString = R"(
     {
@@ -455,7 +455,7 @@ TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidVersion_Expect_Except
 
 TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidRank_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
  
  std::string rankTableString = R"(
     {
@@ -510,7 +510,7 @@ TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidRank_Expect_Exception
 
 TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_RankCountExceedsMax_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
  
  std::string rankTableString = R"(
     {
@@ -565,7 +565,7 @@ TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_RankCountExceedsMax_Expect_E
 
 TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidRankCount_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
  
     std::string rankTableString = R"(
     {
@@ -620,7 +620,7 @@ TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidRankCount_Expect_Exce
 
 TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidRankId_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
  
     std::string rankTableString = R"(
     {
@@ -675,7 +675,7 @@ TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidRankId_Expect_Excepti
 
 TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_SameRankId_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
  
     std::string rankTableString = R"(
     {
@@ -752,7 +752,7 @@ TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_SameRankId_Expect_Exception)
 
 TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidDetour_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
  
  std::string rankTableString = R"(
     {
@@ -807,7 +807,7 @@ TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_InvalidDetour_Expect_Excepti
 
 TEST_F(RankTableInfoParserTest, Ut_Deserialize_When_Normal_Expect_check_zero_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+    MOCKER(HrtGetDeviceType).stubs().with(outBound(devType)).will(returnValue(HCCL_SUCCESS));
  
  std::string rankTableString = R"(
     {

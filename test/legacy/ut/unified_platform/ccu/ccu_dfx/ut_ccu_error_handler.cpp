@@ -90,7 +90,7 @@ protected:
         // 打桩CcuConnection构造函数中所需的调用
         JfcHandle jfcHandle = 0;
         MOCKER_CPP(&RdmaHandleManager::GetJfcHandle).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(jfcHandle));
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(Hccl::DevType::DEV_TYPE_910A));
+        MOCKER(HrtGetDeviceType).stubs().with(outBound(Hccl::DevType::DEV_TYPE_910A)).will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&RdmaHandleManager::GetDieAndFuncId)
             .stubs()
             .with(mockcpp::any())

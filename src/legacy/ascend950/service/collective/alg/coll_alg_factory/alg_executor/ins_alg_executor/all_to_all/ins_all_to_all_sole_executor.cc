@@ -304,4 +304,7 @@ INS_REGISTER_IMPL_BY_TEMP(OpType::ALLTOALLV, CcuAlltoAllVMesh2Die, InsAlltoAllSo
                         CcuTempAlltoAllVMesh2Die);
 #endif
 
+// 显式模板实例化，供 UT/ST 测试使用
+template class InsAlltoAllSoleExecutor<TopoMatchConcurrMesh, CcuTempAlltoAllMesh2D>;
+
 } // namespace Hccl

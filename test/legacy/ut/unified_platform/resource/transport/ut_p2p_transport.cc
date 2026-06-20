@@ -124,22 +124,30 @@ protected:
     virtual void SetUp()
     {
         std::cout << "A Test case in P2PTransport SetUP" << std::endl;
-        MOCKER(HrtMemAsyncCopy).stubs().with(mockcpp::any());
-        MOCKER(HrtReduceAsync).stubs().with(mockcpp::any());
+        MOCKER(HrtMemAsyncCopy).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtReduceAsync).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
         MOCKER(aclrtCreateStreamWithConfig).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue((void *)100));
-        MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
-        MOCKER(HrtIpcOpenNotify).stubs().with(mockcpp::any()).will(returnValue((void *)fakeNotifyHandleAddr));
-        MOCKER(HrtDeviceGetBareTgid).stubs().will(returnValue(fakePid));
-        MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-        MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-        MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
-        MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-        MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any()).will(returnValue(fakeAddress));
-        MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
+        MOCKER(HrtGetStreamId).stubs().with(mockcpp::any(), outBound(0)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetDeviceType).stubs().with(outBound((DevType)DevType::DEV_TYPE_910A2)).will(returnValue(HCCL_SUCCESS));
+        void* fakeNotifyHandle1 = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+        MOCKER(HrtIpcOpenNotify).stubs().with(outBoundP(&fakeNotifyHandle1, sizeof(fakeNotifyHandle1)),
+            mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtDeviceGetBareTgid).stubs().with(outBound(fakePid)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetDevice).stubs().with(outBound(0)).will(returnValue(HCCL_SUCCESS));
+        void* fakeNotifyHandle2 = reinterpret_cast<void*>(fakeNotifyHandleAddr);
+        MOCKER(HrtNotifyCreate).stubs().with(outBoundP(&fakeNotifyHandle2, sizeof(fakeNotifyHandle2)),
+            mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)),
+            mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtGetNotifyID).stubs().with(mockcpp::any(),
+            outBound(fakeNotifyId)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any(),
+            outBound(fakeAddress)).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtNotifyGetOffset).stubs().with(mockcpp::any(),
+            outBound(fakeOffset)).will(returnValue(HCCL_SUCCESS));
 
-        MOCKER(HrtNotifyRecord).stubs().with(mockcpp::any());
-        MOCKER(HrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any());
+        MOCKER(HrtNotifyRecord).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     }
 
     virtual void TearDown()
@@ -356,7 +364,7 @@ TEST_F(P2PTransportTest, P2PTransport_send_recv_exchange_data)
     P2PTransport transport(locRes, attr, link, fakeSocket);
 
     MOCKER(memcpy_s).stubs().with().will(invoke(memcpy_stub));
-    MOCKER(HrtDeviceGetBareTgid).stubs().will(returnValue(100));
+    MOCKER(HrtDeviceGetBareTgid).stubs().with(outBound(100)).will(returnValue(HCCL_SUCCESS));
 
     StubSocket stubSocket;
     transport.socket = &stubSocket;
