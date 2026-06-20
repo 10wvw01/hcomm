@@ -42,8 +42,15 @@
  * 不可行 —— 该头内 struct hdc_msg_head 成员 `struct drvHdcMsg msg;` 依赖 ascend_hal.h 的完整类型
  * 定义 (ascend_hal_common.c:25 先 include ascend_hal.h 再 :26 include 本桩头), 而 ibverbs_stub.c
  * 为独立 ibverbs 桩不引 hal 头, 缺 drvHdcMsg → incomplete type 编译失败 (probe 实测)。
- * 故保留本 ibv_h2d_info_t, 布局与 h2d_info_t(ascend_hal_stub.h:54-61) 逐字段等价 (6×4B=24B:
- * hostPid/devPid/hostLogicId/devLogicId/hostPhyId/devPhyId), 真正去重待 #16/后续统一。 */
+ * 故保留本 ibv_h2d_info_t, 布局与 h2d_info_t(ascend_hal_stub.h:54-62) 逐字段等价 (7×4B=28B:
+ * hostPid/devPid/hostLogicId/devLogicId/hostPhyId/devPhyId/deviceReady), 真正去重待 #16/后续统一。
+ * ★dev_ready_barrier (R7 修正): 同步加 deviceReady(24B→28B), 与 h2d_info_t 步长一致。
+ *   原决策(保持 24B)依据"ibv 仅读 hostPid@offset0"被代码证伪 —— ibv_host_get_peer_pid(:88)
+ *   遍历全 64 槽 h2d[i].hostPid(步长=sizeof(ibv_h2d_info_t)); C1 使 h2d_info_t 条目 24→28B 后,
+ *   24B 步长对 i≥1 错位 → 读到错误字段当 hostPid → peer_pid 错(实测=2=kthreadd) → process_vm EPERM
+ *   → host-RoCE 128100 回归(a2 代码评审 🔴-1 实跑坐实)。同步 28B 恢复步长对齐修复。
+ *   并给 ibv attach shmget(:75) 加 stale-EINVAL 容错(Wave1 §4 已警告): 28B 请求遇旧 24B 段 →
+ *   EINVAL → h2d=NULL → peer_pid=0 → 仍 128100; 容错自愈后 attach 成功。 */
 typedef struct {
     pid_t hostPid;
     pid_t devPid;
@@ -51,7 +58,8 @@ typedef struct {
     unsigned int devLogicId;
     unsigned int hostPhyId;
     unsigned int devPhyId;
-} ibv_h2d_info_t;                                /* 布局须与 ascend_hal_stub.h:54 h2d_info_t 等价 (24B) */
+    volatile unsigned int deviceReady;           /* ★dev_ready_barrier: 同步 28B 对齐 h2d_info_t 步长 (ibv self-scan 遍历全槽) */
+} ibv_h2d_info_t;                                /* 布局须与 ascend_hal_stub.h:54 h2d_info_t 等价 (28B) */
 
 /* (d) ptrace: yama ptrace_scope=1, 兄弟 HOST 进程 process_vm_{read,write}v 默认 EPERM。
  * PR_SET_PTRACER_ANY 允许任意进程 process_vm 本进程。fork 不继承/execve 保留
@@ -69,6 +77,18 @@ static pid_t ibv_host_get_peer_pid(void)
     static int attached = 0;
     if (!attached) {
         int shmid = shmget(HCCP_SHM_KEY_H2D, sizeof(ibv_h2d_info_t) * IBV_H2D_MAX_DEV, 0666 | IPC_CREAT);
+        if (shmid == -1 && errno == EINVAL) {
+            /* ★dev_ready_barrier stale-size 容错 (a2 代码评审 🔴-1 修复): ibv_h2d_info_t 同步
+             * 28B 后, 若存前序崩溃残留的旧 24*64 段, shmget(KEY, 28*64, IPC_CREAT) 因已存在段
+             * (1536)<请求(1792) → EINVAL → h2d=NULL → peer_pid=0 → host-RoCE 128100。探测旧段
+             * (size=0 且无 IPC_CREAT, 纯探测不创建) → IPC_RMID 删陈旧段 → 重试。镜像
+             * ascend_hal_common.c ShmInitHostPid/GetH2dInfo 同款容错。 */
+            int stale = shmget(HCCP_SHM_KEY_H2D, 0, 0666);
+            if (stale != -1) {
+                shmctl(stale, IPC_RMID, NULL);
+            }
+            shmid = shmget(HCCP_SHM_KEY_H2D, sizeof(ibv_h2d_info_t) * IBV_H2D_MAX_DEV, 0666 | IPC_CREAT);
+        }
         if (shmid != -1) {
             void *p = shmat(shmid, NULL, 0);
             if (p != (void *)-1) {

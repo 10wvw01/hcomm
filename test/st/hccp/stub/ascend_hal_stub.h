@@ -58,6 +58,11 @@ typedef struct h2d_info {
     unsigned int devLogicId;
     unsigned int hostPhyId;
     unsigned int devPhyId;
+    /* ★dev_ready_barrier: device 启动就绪标志 (h2d_info_t 24B→28B)。
+     * device stub SendStartUpFinishMsg 在 HccpInit/RsInit 填 gRsCbList 之后写 1;
+     * host fixture SpawnHostProcess.waitDevReady 轮询等 1 后才 RaInit (消除 SET_PID 竞态)。
+     * InitHalStubForHost 在 spawn device 前 clear=0 (防用例间 stale 1)。按 [phyId] 索引。 */
+    volatile unsigned int deviceReady;
 } h2d_info_t;
 
 #if defined(__cplusplus)

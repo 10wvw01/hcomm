@@ -75,6 +75,38 @@ class HccpSystemTestBase : public ::testing::Test {
             setHostPid(getpid(), phyId);
             setDevPid(0, phyId);
             InitHdcId();
+            /* ★dev_ready_barrier: clear-before-spawn. 段跨用例存活(仅 run 末 Environment 销毁),
+             * 上一用例写的 deviceReady[phyId]=1 会残留 → 本用例 host 污染读到 stale 1 抢跑 → 竞态重现。
+             * 在 spawn device 前清零, 按 [phyId] 键控, phy1/phy5 互不干扰。 */
+            h2d_info_t *info = GetH2dInfo();
+            if (info != nullptr) {
+                info[phyId].deviceReady = 0;
+            }
+        }
+
+        /* ★dev_ready_barrier: 阻塞轮询 device 就绪标志, 带独立超时(与框架整用例超时独立)。
+         * device 拉起(fork+exec)+HccpInit(RsInit 填 gRsCbList) 正常 ~2-3s; DEV_READY_TIMEOUT_SEC
+         * 给 10x 余量不致 false-fail。超时 = device 没起来(HccpInit 卡死/崩溃) → 返回 false,
+         * 由调用方 _exit 失败, 比依赖框架超时更明确。(fixture TearDown 另有 per-host waitpid 5s
+         * +SIGUSR1 兜底; 本超时与之独立, 正常路径 deviceReady ~2-3s 置位即返回, 超时分支仅
+         * device 真故障时触发。) */
+        bool waitDevReady(int phyId) {
+            constexpr int DEV_READY_TIMEOUT_SEC = 1;
+            const long timeoutUs = (long)DEV_READY_TIMEOUT_SEC * 1000L * 1000L;
+            auto t0 = std::chrono::steady_clock::now();
+            for (long elapsed = 0; elapsed < timeoutUs; elapsed += 1000) {
+                h2d_info_t *info = GetH2dInfo();
+                if (info != nullptr && info[phyId].deviceReady == 1) {
+                    auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                  std::chrono::steady_clock::now() - t0).count();
+                    TEST_LOG_INFO(phyId, "waitDevReady ok in %ldms", (long)ms);
+                    return true;
+                }
+                usleep(1000);  /* 1ms 轮询, device SendStartUpFinishMsg 置位后即返回 */
+            }
+            TEST_LOG_ERROR(phyId, "waitDevReady timeout(%ds): device not ready, HccpInit hung/crashed?",
+                           DEV_READY_TIMEOUT_SEC);
+            return false;
         }
 
         void CleanupDeviceProcess(int phy_id, pid_t dev_pid) {
@@ -165,10 +197,18 @@ class HccpSystemTestBase : public ::testing::Test {
                 // 1. 初始化HAL
                 InitHalStubForHost(phy_id);
 
-                // 2. 拉起 Device 进程 
+                // 2. 拉起 Device 进程
                 pid_t dev_pid = SpawnDeviceProcess(phy_id);
                 if (dev_pid == -1) {
                     TEST_LOG_ERROR(phy_id, "Failed to spawn device");
+                    _exit(EXIT_FAILURE);
+                }
+
+                // ★dev_ready_barrier: 阻塞等 device 就绪 (device SendStartUpFinishMsg 写
+                // h2d_info[phy_id].deviceReady=1 = HccpInit/RsInit 填 gRsCbList 之后) 再 RaInit,
+                // 消除 SET_PID 竞态 (gRsCb NULL → -19 → 128000)。带独立超时, 超时=device 没起来→失败。
+                if (!waitDevReady(phy_id)) {
+                    TEST_LOG_ERROR(phy_id, "device ready barrier failed, abort test");
                     _exit(EXIT_FAILURE);
                 }
 

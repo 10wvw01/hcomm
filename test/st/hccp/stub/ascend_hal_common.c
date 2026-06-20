@@ -34,6 +34,18 @@ h2d_info_t *GetH2dInfo()
 {
     if (g_h2dInfo == NULL) {
         g_shmid = shmget(SHM_KEY, SHM_SIZE, 0666 | IPC_CREAT);
+        if (g_shmid == -1 && errno == EINVAL) {
+            /* ★dev_ready_barrier stale-size 容错 (防御性兜底): h2d_info_t 24B→28B 后,
+             * 若存前序崩溃残留的旧 24*64 段, shmget(SHM_KEY, 28*64, IPC_CREAT) 因
+             * 已存在段(1536)<请求(1792) → EINVAL → g_h2dInfo=NULL 静默失败。
+             * 探测旧段(size=0 且无 IPC_CREAT, 纯探测不创建) → IPC_RMID 删陈旧段 → 重试。
+             * 主修复在 constructor ShmInitHostPid; 此处为 constructor 因故未生效时兜底。 */
+            int stale = shmget(SHM_KEY, 0, 0666);
+            if (stale != -1) {
+                shmctl(stale, IPC_RMID, NULL);
+            }
+            g_shmid = shmget(SHM_KEY, SHM_SIZE, 0666 | IPC_CREAT);
+        }
         if (g_shmid == -1) {
             printf("shmget failed, errno:%d, msg:%s\n", errno, strerror(errno));
             return NULL;
@@ -58,6 +70,18 @@ __attribute__((constructor(101))) static int ShmInitHostPid(void)
 {
     // 1. 创建/获取共享内存段
     g_shmid = shmget(SHM_KEY, SHM_SIZE, 0666 | IPC_CREAT);
+    if (g_shmid == -1 && errno == EINVAL) {
+        /* ★dev_ready_barrier stale-size 容错: h2d_info_t 24B→28B 后, 若存前序崩溃残留的
+         * 旧 24*64 段, shmget(SHM_KEY, 28*64, IPC_CREAT) 因已存在段(1536)<请求(1792) → EINVAL
+         * → g_h2dInfo=NULL 静默失败。Environment SetUp purge 晚于 constructor 救不了, 故 ctor 内自愈:
+         * 探测旧段(size=0 且无 IPC_CREAT, 纯探测不创建) → IPC_RMID 删陈旧段 → 重试。
+         * (匹配既有 hccp_shm_infra purge 哲学: size 不符 → IPC_RMID) */
+        int stale = shmget(SHM_KEY, 0, 0666);
+        if (stale != -1) {
+            shmctl(stale, IPC_RMID, NULL);
+        }
+        g_shmid = shmget(SHM_KEY, SHM_SIZE, 0666 | IPC_CREAT);
+    }
     if (g_shmid == -1) {
         DRV_LOG_INFO("shmget failed, errno:%d, msg:%s", errno, strerror(errno));
         return -1;
