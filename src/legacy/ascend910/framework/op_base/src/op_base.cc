@@ -1923,6 +1923,7 @@ HcclResult HcclCommInitRootInfoInner(uint32_t nRanks, const HcclRootInfo *rootIn
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
+            HCCL_INFO("HcclCommInitRootInfoInner Start!");
             CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             std::string fooidentifier;
@@ -1936,6 +1937,8 @@ HcclResult HcclCommInitRootInfoInner(uint32_t nRanks, const HcclRootInfo *rootIn
                 *comm = nullptr;
                 return ret; 
             }
+            // 调用接口进行测试
+            TestCommRankGraph(*comm);
             return HCCL_SUCCESS;
         }());
 #endif
