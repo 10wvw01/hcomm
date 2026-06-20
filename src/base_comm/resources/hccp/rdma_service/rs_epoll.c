@@ -36,6 +36,55 @@
 #include "rs_ub.h"
 #include "rs_ub_dfx.h"
 #include "rs_epoll.h"
+#include <time.h>
+
+/* Phase 3-A: device RS 状态机观测（env HCCL_LINK_TRACE_ENABLE，仅 --full 设备包生效）。
+   仅在 connect 线程持锁区间累加，单 connect 线程无需原子。 */
+struct RsLinkTrace {
+    unsigned long long stateCalls[RS_CONN_STATE_MAX];
+    unsigned long long scanRounds;
+    unsigned long long scanNs;
+    unsigned long long sleepNs;
+    unsigned long long tick;
+};
+static struct RsLinkTrace g_rsTrace;
+static int RsLinkTraceEnabled(void)
+{
+    static int en = -1;
+    if (en < 0) {
+        en = (getenv("HCCL_LINK_TRACE_ENABLE") != NULL) ? 1 : 0;
+    }
+    return en;
+}
+static unsigned long long RsTraceNowNs(void)
+{
+    struct timespec ts;
+    (void)clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (unsigned long long)ts.tv_sec * 1000000000ULL + (unsigned long long)ts.tv_nsec;
+}
+void RsLinkTraceStateCall(unsigned int state)
+{
+    if (RsLinkTraceEnabled() && state < RS_CONN_STATE_MAX) {
+        g_rsTrace.stateCalls[state]++;
+    }
+}
+static void RsLinkTraceDumpMaybe(void)
+{
+    if (!RsLinkTraceEnabled()) {
+        return;
+    }
+    g_rsTrace.tick++;
+    if (g_rsTrace.tick % 2000 != 0) {
+        return;
+    }
+    hccp_run_info("[LinkTrace.RS] scanRounds=%llu scanNs=%llu sleepNs=%llu | "
+        "stateCalls[RESET=%llu INIT=%llu BIND=%llu LISTEN=%llu CONN=%llu SSL_BIND=%llu "
+        "SSL_CONN=%llu TAG=%llu VALID=%llu TX=%llu TIMEOUT=%llu ERR=%llu]",
+        g_rsTrace.scanRounds, g_rsTrace.scanNs, g_rsTrace.sleepNs,
+        g_rsTrace.stateCalls[0], g_rsTrace.stateCalls[1], g_rsTrace.stateCalls[2], g_rsTrace.stateCalls[3],
+        g_rsTrace.stateCalls[4], g_rsTrace.stateCalls[5], g_rsTrace.stateCalls[6], g_rsTrace.stateCalls[7],
+        g_rsTrace.stateCalls[8], g_rsTrace.stateCalls[9], g_rsTrace.stateCalls[10], g_rsTrace.stateCalls[11]);
+}
 
 #define BIND_MIN_DCPU_NUM 1
 #define COMMAND_LENGTH 100
@@ -682,6 +731,7 @@ STATIC void *RsConnectHandle(void *arg)
 
         promoteConnect = false;
         RsHeartbeatAlivePrint(&gConnectThreadInfo);
+        unsigned long long __roundStart = RsTraceNowNs();
         RS_PTHREAD_MUTEX_LOCK(&rsCb->mutex);
         RS_LIST_GET_HEAD_ENTRY(connTmp, connTmp2, &rsCb->connCb.clientConnList, list, struct RsConnInfo);
         for (; (&connTmp->list) != &rsCb->connCb.clientConnList;
@@ -699,11 +749,20 @@ STATIC void *RsConnectHandle(void *arg)
             }
         }
         RS_PTHREAD_MUTEX_ULOCK(&rsCb->mutex);
+        if (RsLinkTraceEnabled()) {
+            g_rsTrace.scanRounds++;
+            g_rsTrace.scanNs += RsTraceNowNs() - __roundStart;
+        }
 
+        unsigned long long __sleepStart = RsTraceNowNs();
         if (promoteConnect) {
             usleep(RS_PROMOTE_CONN_USLEEP_TIME);
         } else {
             RsUsleepWaitConn(&rsCb->connectTrigSem, RS_CONN_USLEEP_TIME);
+        }
+        if (RsLinkTraceEnabled()) {
+            g_rsTrace.sleepNs += RsTraceNowNs() - __sleepStart;
+            RsLinkTraceDumpMaybe();
         }
     }
     sem_destroy(&rsCb->connectTrigSem);

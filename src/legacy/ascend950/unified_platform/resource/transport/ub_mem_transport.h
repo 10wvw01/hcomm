@@ -15,6 +15,8 @@
 #include "task_param.h"
 #include "virtual_topo.h"
 
+#include <chrono>
+
 namespace Hccl {
 
 class UbMemTransport : public BaseMemTransport {
@@ -96,6 +98,17 @@ private:
     MAKE_ENUM(UbStatus, INIT, SEND_SIZE, RECV_SIZE, SEND_DATA, RECV_DATA, SEND_FIN, RECV_FIN, PROCESS_DATA, SET_READY, READY)
     UbStatus ubStatus{UbStatus::INIT};
     bool isRecvFirst_{false};
+
+    // Phase 3-B: UB 握手状态轮询分布观测（env HCCL_LINK_TRACE_ENABLE）。仅计数，不改状态机逻辑。
+    bool ubTraceEnabled_{false};
+    bool ubTraceInited_{false};
+    bool ubTraceLogged_{false};
+    std::chrono::steady_clock::time_point ubTraceStart_{};
+    uint64_t ubPolls_{0};
+    uint64_t ubSocketWaitPolls_{0};
+    uint64_t ubStatePolls_[10]{0};  // 下标按 UbStatus 枚举值：每状态被轮询的次数
+    void UbTraceInitIfNeeded();
+    void UbTraceDumpOnReady();
 
     u32          cntNotifyNum{0};
     u32          cntNotifyDescSize{0};

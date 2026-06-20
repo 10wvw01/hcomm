@@ -30,6 +30,8 @@
 #include "rs.h"
 #include "ra_rs_err.h"
 #include "rs_epoll.h"
+/* Phase 3-A: 由 rs_epoll.c 提供，按 conn->state 统计状态机各状态被推进次数。 */
+extern void RsLinkTraceStateCall(unsigned int state);
 #include "rs_common_inner.h"
 #include "rs_inner.h"
 #include "ascend_hal.h"
@@ -1273,6 +1275,7 @@ int RsSocketConnectAsync(struct RsConnInfo *conn, struct rs_cb *rscb)
     int ret = 0;
 
     RS_CHECK_POINTER_NULL_WITH_RET(conn);
+    RsLinkTraceStateCall((unsigned int)conn->state);
     switch (conn->state) {
         case RS_CONN_STATE_RESET:
             /* create socket for client */

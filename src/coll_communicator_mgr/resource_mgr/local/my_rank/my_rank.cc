@@ -40,6 +40,9 @@ struct LinkTraceSeg {
     uint64_t channelsUs{0};
     uint64_t connectUs{0};
     uint64_t connectRetry{0};
+    uint64_t exchangeUs{0};   // Phase 1.5: BatchExchangeAndCheckConsistency
+    uint64_t dfxUs{0};        // Phase 1.5: DFX 填表
+    uint64_t kernelLaunchUs{0}; // Phase 1.5: AICPU comm init kernel launch
     int32_t protocol{-1};   // 首条 desc 的协议，便于日志确认 URMA/RoCE
     uint32_t remoteRank{0};
     // BatchCreateChannels 内每条 channel 三步的聚合统计
@@ -84,13 +87,18 @@ struct LinkTraceDumper {
         }
         HCCL_RUN_INFO(
             "[LinkTrace] rank=%u tag=%s total=%lluus sockets=%lluus channels=%lluus connect=%lluus "
+            "exchange=%lluus dfx=%lluus kernLaunch=%lluus "
             "channelNum=%u newCh=%u protocol=%d remoteRank=%u connectRetry=%llu | "
             "perChUs listen[cnt=%llu sum=%llu max=%llu] regmem[cnt=%llu sum=%llu max=%llu] "
             "createch[cnt=%llu sum=%llu max=%llu]",
             static_cast<unsigned>(rankId), commTag, static_cast<unsigned long long>(LinkTraceUsSince(start)),
             static_cast<unsigned long long>(g_linkTrace.socketsUs),
             static_cast<unsigned long long>(g_linkTrace.channelsUs),
-            static_cast<unsigned long long>(g_linkTrace.connectUs), static_cast<unsigned>(g_linkTrace.channelNum),
+            static_cast<unsigned long long>(g_linkTrace.connectUs),
+            static_cast<unsigned long long>(g_linkTrace.exchangeUs),
+            static_cast<unsigned long long>(g_linkTrace.dfxUs),
+            static_cast<unsigned long long>(g_linkTrace.kernelLaunchUs),
+            static_cast<unsigned>(g_linkTrace.channelNum),
             static_cast<unsigned>(g_linkTrace.newChannelNum), static_cast<int>(g_linkTrace.protocol),
             static_cast<unsigned>(g_linkTrace.remoteRank), static_cast<unsigned long long>(g_linkTrace.connectRetry),
             static_cast<unsigned long long>(g_linkTrace.listenCnt),
@@ -872,8 +880,13 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     }
 
     // 借用hcommDescs.socket，完成一致性校验必要的数据交换
+    auto exchangeStart = std::chrono::steady_clock::now();
     CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(channelDescs, hcommDescs, channelNum, collCommConfigConsistency_, commTag));
+    if (g_linkTrace.enabled) {
+        g_linkTrace.exchangeUs = LinkTraceUsSince(exchangeStart);
+    }
     // 添加初始化时进行填表
+    auto dfxStart = std::chrono::steady_clock::now();
     for (u32 i = 0; i < channelNum; ++i) {
         u32 remoteRank = channelDescs[i].remoteRank;
         HcclCommDfx::AddChannelRemoteRankId(commTag, hostChannelHandleList[i], remoteRank);
@@ -894,8 +907,12 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
                 remoteRank, MyRankUtils::GetCommEngineEnumStr(engine).c_str());
         }
     }
+    if (g_linkTrace.enabled) {
+        g_linkTrace.dfxUs = LinkTraceUsSince(dfxStart);
+    }
 
     if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
+        auto kernStart = std::chrono::steady_clock::now();
         // 新增：添加 kernelLaunchAicpuCommInit 调用
         if (!callbacks_.getAicpuCommState()) {
             HCCL_INFO("MyRank::%s kernelLaunchAicpuCommInit start.", __func__);
@@ -909,6 +926,9 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
 
         // ns recovery
         nsRecoveryProcessor_->AddNsRecoveryData(engine, channelHandles, hostChannelHandleList, channelNum, commTag);
+        if (g_linkTrace.enabled) {
+            g_linkTrace.kernelLaunchUs = LinkTraceUsSince(kernStart);
+        }
 
         return HCCL_SUCCESS;
     }
