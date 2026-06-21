@@ -268,7 +268,10 @@ HcclResult HcomGetCommHandleByGroup(const char *group, HcclComm *commHandle)
 HcclResult HcomGetCommByGroup(const char *group, std::shared_ptr<hccl::hcclComm> &hcclComm)
 {
     HcomInfo &hcomInfo = HcomGetCtxHomInfo();
-    CHK_RET(HcomCheckGroupName(group));
+    HcclResult ret = HcomCheckGroupName(group);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[Get][CommByGroup]HcomCheckGroupName failed, group[%s], errNo[0x%016llx]",
+        group, HCOM_ERROR_CODE(ret)), ret);
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     if (strGroup == HCCL_WORLD_GROUP) {
         CHK_PRT_RET(hcomInfo.pComm == nullptr, HCCL_WARNING("[Get][CommByGroup]hcomInfo.pComm is null"), HCCL_E_PTR);
@@ -277,7 +280,7 @@ HcclResult HcomGetCommByGroup(const char *group, std::shared_ptr<hccl::hcclComm>
         std::unique_lock<std::mutex> groupParaLock(hcomInfo.groupParamsLock);
         auto iter = hcomInfo.hcomGroupMap.find(strGroup);
         if (iter == hcomInfo.hcomGroupMap.end()) {
-            HcclResult ret = HcclGetCommHandle(strGroup.c_str(), hcclComm);
+            ret = HcclGetCommHandle(strGroup.c_str(), hcclComm);
             CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Get][CommByGroup]errNo[0x%016llx] group[%s]" \
                 "group is not exist", HCOM_ERROR_CODE(HCCL_E_NOT_FOUND), strGroup.c_str()), HCCL_E_NOT_FOUND);
         } else {
