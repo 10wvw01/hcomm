@@ -626,7 +626,8 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
             taskParam.taskPara.DMA.linkType = errMsgInfo.linkType;
             taskParam.taskPara.DMA.size = errMsgInfo.size;
             taskParam.taskPara.DMA.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
- 	        taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
+  	        taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
+            break;
         default:
             HCCL_ERROR("[TaskException][AICPU]%s taskType[%d] is not support", __func__, taskParam.taskType);
             return;
