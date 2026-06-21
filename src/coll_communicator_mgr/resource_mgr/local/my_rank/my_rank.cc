@@ -35,6 +35,7 @@ void LinkTraceUbGetAndReset(unsigned long long &polls, unsigned long long &socke
                             unsigned long long statePolls[10]);
 void LinkTraceRpcGetAndReset(unsigned long long &gsCnt, unsigned long long &gsNs, unsigned long long &gsMax,
                              unsigned long long &arCnt, unsigned long long &arNs, unsigned long long &arMax);
+void LinkTraceUbConnGetAndReset(unsigned long long cnt[7], unsigned long long dwellNs[7], unsigned long long maxNs[7]);
 }
 
 namespace {
@@ -137,6 +138,16 @@ struct LinkTraceDumper {
             HCCL_RUN_INFO(
                 "[LinkTrace.RPC] getSockets[cnt=%llu sumNs=%llu maxNs=%llu] asyncReq[cnt=%llu sumNs=%llu maxNs=%llu]",
                 gsCnt, gsNs, gsMax, arCnt, arNs, arMax);
+        }
+        // [LinkTrace.UBConn]: device URMA op 次数+耗时（TP_INFO=RaUbGetTpInfo per-对端缓存 / JETTY_CRE / JETTY_IMP）。
+        unsigned long long ubcCnt[7] = {0}, ubcDwell[7] = {0}, ubcMax[7] = {0};
+        Hccl::LinkTraceUbConnGetAndReset(ubcCnt, ubcDwell, ubcMax);
+        if (ubcCnt[1] > 0 || ubcCnt[2] > 0 || ubcCnt[4] > 0) {
+            HCCL_RUN_INFO(
+                "[LinkTrace.UBConn] TP_INFO[cnt=%llu sumNs=%llu maxNs=%llu] JETTY_CRE[cnt=%llu sumNs=%llu maxNs=%llu] "
+                "JETTY_IMP[cnt=%llu sumNs=%llu maxNs=%llu]",
+                ubcCnt[1], ubcDwell[1], ubcMax[1], ubcCnt[2], ubcDwell[2], ubcMax[2],
+                ubcCnt[4], ubcDwell[4], ubcMax[4]);
         }
     }
 };
