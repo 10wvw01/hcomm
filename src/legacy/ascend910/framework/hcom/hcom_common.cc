@@ -257,7 +257,10 @@ HcclResult HcomGetCommHandleByGroup(const char *group, HcclComm *commHandle)
     }
     lock.unlock();
 
-    CHK_RET(HcomGetCommByGroup(group, hcclComm));
+    ret = HcomGetCommByGroup(group, hcclComm);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[HcomGetCommHandleByGroup]HcomGetCommByGroup failed, group[%s], deviceLogicId[%d], errNo[0x%016llx]",
+        group, deviceLogicId, HCOM_ERROR_CODE(ret)), ret);
     *commHandle = static_cast<HcclComm>(hcclComm.get());
     return HCCL_SUCCESS;
 }
