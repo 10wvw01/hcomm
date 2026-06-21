@@ -267,7 +267,10 @@ HcclResult HcomGetCommHandleByGroup(const char *group, HcclComm *commHandle)
 HcclResult HcomGetCommByGroup(const char *group, std::shared_ptr<hccl::hcclComm> &hcclComm)
 {
     HcomInfo &hcomInfo = HcomGetCtxHomInfo();
-    CHK_RET(HcomCheckGroupName(group));
+    HcclResult ret = HcomCheckGroupName(group);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[Get][CommByGroup]HcomCheckGroupName failed, group[%s], errNo[0x%016llx]",
+        group, HCOM_ERROR_CODE(ret)), ret);
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     if (strGroup == HCCL_WORLD_GROUP) {
         CHK_PRT_RET(hcomInfo.pComm == nullptr, HCCL_WARNING("[Get][CommByGroup]hcomInfo.pComm is null"), HCCL_E_PTR);
