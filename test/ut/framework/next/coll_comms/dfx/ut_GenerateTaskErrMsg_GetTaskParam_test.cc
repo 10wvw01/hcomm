@@ -118,6 +118,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_UbReduceInline_Expect_ReduceFi
     paraReduce.notifyValue = 600;
     paraReduce.linkType = Hccl::DfxLinkType::HCCS;
     paraReduce.size = 1024;
+    paraReduce.reduceOp = HcclReduceOp::HCCL_REDUCE_SUM;
     uint8_t srcBuf[16] = {};
     uint8_t dstBuf[16] = {};
     paraReduce.src = srcBuf;
@@ -150,6 +151,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_WriteReduceWithNotify_Expect_R
     paraReduce.notifyValue = 800;
     paraReduce.linkType = Hccl::DfxLinkType::PCIE;
     paraReduce.size = 2048;
+    paraReduce.reduceOp = HcclReduceOp::HCCL_REDUCE_MAX;
 
     Hccl::TaskParam taskParam = {
         .taskType = Hccl::TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY,
@@ -174,6 +176,7 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_ReduceInline_Expect_ReduceFiel
     Hccl::ParaReduce paraReduce = {};
     paraReduce.notifyID = 900;
     paraReduce.notifyValue = 1000;
+    paraReduce.reduceOp = HcclReduceOp::HCCL_REDUCE_PROD;
 
     Hccl::TaskParam taskParam = {
         .taskType = Hccl::TaskParamType::TASK_REDUCE_INLINE,
