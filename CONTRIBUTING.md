@@ -12,7 +12,7 @@
 
 ## 预备知识
 
-### 编码规范
+### 编码规范 
 
 请遵从[CANN 社区编码规范](https://gitcode.com/cann/community/tree/master/contributor/coding-standards)。
 
