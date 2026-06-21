@@ -11,7 +11,7 @@
 - 文档优化：改进文档、注释或使用用例。
 
 ## 预备知识
-
+ 
 ### 编码规范
 
 请遵从[CANN 社区编码规范](https://gitcode.com/cann/community/tree/master/contributor/coding-standards)。
