@@ -269,6 +269,9 @@ HcclResult HcomGetCommByGroup(const char *group, std::shared_ptr<hccl::hcclComm>
         std::unique_lock<std::mutex> groupParaLock(hcomInfo.groupParamsLock);
         auto iter = hcomInfo.hcomGroupMap.find(strGroup);
         if (iter == hcomInfo.hcomGroupMap.end()) {
+            ret = HcclGetCommHandle(strGroup.c_str(), hcclComm);
+            CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Get][CommByGroup]errNo[0x%016llx] group[%s]" \
+                "group is not exist", HCOM_ERROR_CODE(ret), strGroup.c_str()), ret);
             HcclResult ret = HcclGetCommHandle(strGroup.c_str(), hcclComm);
             CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_WARNING("[Get][CommByGroup]errNo[0x%016llx] group[%s]" \
                 "group is not exist", HCOM_ERROR_CODE(HCCL_E_NOT_FOUND), strGroup.c_str()), HCCL_E_NOT_FOUND);
