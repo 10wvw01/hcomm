@@ -451,7 +451,8 @@ uint16_t HcclCommTaskExceptionLite::SwitchSdmaCqeErrCodeToTsErrCode(u32 cqeErrCo
     }
 }
 
-HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId)
+HcclResult HcclCommTaskExceptionLite::CollectTaskContext(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId,
+    std::vector<std::shared_ptr<Hccl::TaskInfo>> &taskContext)
 {
     auto queue = aicpuComm->GetHcclCommDfxLite()->GetMirrorTaskManagerLite()->GetQueue(sqId);
     CHK_PRT_RET(queue == nullptr,
@@ -464,7 +465,6 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuC
         HCCL_E_PARA);
 
     // 找到当前异常task的前50个task(至多)
-    std::vector<std::shared_ptr<Hccl::TaskInfo>> taskContext {};
     for (uint32_t i = 0; i < TASK_CONTEXT_SIZE && !queue->IsEmpty(); ++i, --(*taskIterPtr)) {
         if ((**taskIterPtr)->taskId_ > taskId) { // 回绕中止
             HCCL_ERROR("[%s]prev taskId[%u] is bigger than err taskId[%u], taskNum[%u], stop traversal",
@@ -479,6 +479,15 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuC
             break;
         }
     }
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId)
+{
+    std::vector<std::shared_ptr<Hccl::TaskInfo>> taskContext {};
+    CHK_PRT_RET(CollectTaskContext(aicpuComm, sqId, taskId, taskContext) != HCCL_SUCCESS,
+        HCCL_ERROR("[%s]CollectTaskContext failed, devId[%u], sqId[%u], taskId[%u]", __func__, devId_, sqId, taskId),
+        HCCL_E_PARA);
 
     std::string taskContextInfo = "";
     Hccl::TaskInfo* lastTask = nullptr;
@@ -489,14 +498,13 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuC
         }
         if (lastTask == nullptr) {
             lastTask = taskContext[i].get();
-            taskContextInfo += taskContext[i]->GetConciseBaseInfo() + ",";
-            continue;
         }
         std::string conciseInfo = taskContext[i]->GetConciseBaseInfo() + ",";
 
         u32 lastOpIndex = ((lastTask->dfxOpInfo_ == nullptr) ? UINT32_MAX : lastTask->dfxOpInfo_->opIndex_);
         u32 curOpIndex = ((taskContext[i]->dfxOpInfo_ == nullptr) ? UINT32_MAX : taskContext[i]->dfxOpInfo_->opIndex_);
-        bool overSize = (taskContextInfo.size() + conciseInfo.size()) >= TASK_CONTEXT_INFO_SIZE;
+        bool overSize = (taskContextInfo.size() + conciseInfo.size()) >= TASK_CONTEXT_INFO_SIZE; // 1. 字符串超过一定长度时，打印一次
+        // 2. 不同算子，新起一行打印
         if (overSize || (lastOpIndex != curOpIndex)) {
             HCCL_ERROR("[TaskException][AICPU]opData information is %s.", lastTask->GetIndopDataInfo().c_str());
             HCCL_ERROR("[TaskException][AICPU]task sequence is OP(%u): %s", lastOpIndex, taskContextInfo.c_str());
