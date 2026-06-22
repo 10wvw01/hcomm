@@ -380,7 +380,7 @@ int RsDrvCreateCq(struct RsQpCb *qpCb, int isExt)
 {
     struct CqExtAttr cqAttr = {0};
 
-    cqAttr.sendCqDepth = qpCb->sendCqDepth;
+    cqAttr.sendCqDepth = 32768;//qpCb->sendCqDepth;
     cqAttr.sendCqCompVector = qpCb->eqNum;
     cqAttr.recvCqDepth = qpCb->recvCqDepth;
     cqAttr.recvCqCompVector = qpCb->eqNum;

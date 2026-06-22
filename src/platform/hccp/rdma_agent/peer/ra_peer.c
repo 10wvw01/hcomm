@@ -788,7 +788,7 @@ STATIC int RaPeerLoopbackSingleQpCreate(struct RaRdmaHandle *rdmaHandle, struct 
     cqAttr.ibRecvCq = &(loopbackInfo->ibRecvCq);
     cqAttr.sendChannel = loopbackInfo->compChannel;
     cqAttr.recvChannel = loopbackInfo->compChannel;
-    cqAttr.sendCqDepth = CQ_DEFAULT_MIN_SEND_DEPTH;
+    cqAttr.sendCqDepth = 32768;//CQ_DEFAULT_MIN_SEND_DEPTH;
     cqAttr.recvCqDepth = CQ_DEFAULT_MIN_RECV_DEPTH;
     ret = RaPeerCqCreate(rdmaHandle, &cqAttr);
     if (ret != 0) {

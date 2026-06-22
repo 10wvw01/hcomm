@@ -2012,12 +2012,12 @@ HcclResult ConstructQpAttrs(s32 qpMode, struct QpExtAttrs &attrs, const QueueDep
         attrs.qpAttr.cap.max_send_wr = 32768;
     }
     if (qpDepth.sendCqDepth == INVALID_UINT) {
-        attrs.cqAttr.sendCqDepth = DEFAULT_MAX_SEND_CQ_DEPTH;
+        attrs.cqAttr.sendCqDepth = 32768;//DEFAULT_MAX_SEND_CQ_DEPTH;
         if (qpMode == OFFLINE_QP_MODE_EXT || qpMode == OFFLINE_QP_MODE || isWorkFlowLib) {
-            attrs.cqAttr.sendCqDepth = HCCL_SEND_CQ_DEPTH_DEFAULT;
+            attrs.cqAttr.sendCqDepth = 32768;//HCCL_SEND_CQ_DEPTH_DEFAULT;
         }
     } else {
-        attrs.cqAttr.sendCqDepth = qpDepth.sendCqDepth;
+        attrs.cqAttr.sendCqDepth = 32768;//qpDepth.sendCqDepth;
     }
     HCCL_INFO("[ConstructQpAttrs][attr]sendCqDepth[%d], recvCqDepth[%d], max_send_wr[%u], max_recv_wr[%u]", attrs.cqAttr.sendCqDepth,
         attrs.cqAttr.recvCqDepth, attrs.qpAttr.cap.max_send_wr, attrs.qpAttr.cap.max_recv_wr);
@@ -2033,7 +2033,7 @@ HcclResult CreateQp(RdmaHandle rdmaHandle, int& flag, s32& qpMode, QpInfo& qp, b
         CHK_RET(ConstructQpAttrs(qpMode, attrs, qpDepth));
         attrs.udpSport = 0x0;
         attrs.qpAttr.cap.max_send_wr = 32768;
-        attrs.cqAttr.sendCqDepth = DEFAULT_MAX_ONE_SIDED_SEND_CQ_DEPTH;
+        attrs.cqAttr.sendCqDepth = 32768;//DEFAULT_MAX_ONE_SIDED_SEND_CQ_DEPTH;
         CHK_RET(hrtRaQpCreateWithAttrs(rdmaHandle, &attrs, qp.qpHandle));
     } else {
         CHK_RET(HrtRaQpCreate(rdmaHandle, flag, qpMode, qp.qpHandle));
@@ -2269,7 +2269,7 @@ HcclResult CreateAiQp(RdmaHandle rdmaHandle, struct AiQpInfo &aiQpInfo, QpInfo &
     QueueDepthAttr qpDepth{};
     CHK_RET(ConstructQpAttrs(info.qpMode, attrs, qpDepth, false));
     attrs.qpAttr.cap.max_send_wr = 32768;
-    attrs.cqAttr.sendCqDepth = DEFAULT_MAX_ONE_SIDED_SEND_CQ_DEPTH;
+    attrs.cqAttr.sendCqDepth = 32768;//DEFAULT_MAX_ONE_SIDED_SEND_CQ_DEPTH;
     attrs.udpSport = 0;
 
     CHK_RET(hrtRaAiQpCreate(devicePhyId, rdmaHandle, &attrs, &aiQpInfo, info.qpHandle));
@@ -2956,7 +2956,7 @@ HcclResult CreateQpWithDepthConfig(RdmaHandle rdmaHandle, s32 qpMode, const QpCo
     
     struct QpExtAttrs ext_attrs{};
     ext_attrs.qpMode = qpMode;
-    ext_attrs.cqAttr.sendCqDepth = qpConfig.scq_depth;
+    ext_attrs.cqAttr.sendCqDepth = 32768;//qpConfig.scq_depth;
     ext_attrs.cqAttr.recvCqDepth = qpConfig.rcq_depth;
     ext_attrs.qpAttr.cap.max_send_wr = 32768;
     ext_attrs.qpAttr.cap.max_recv_wr = qpConfig.rq_depth;
