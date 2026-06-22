@@ -16,7 +16,7 @@
 #include <hccl/hccl_types.h>
 #include "env_config.h"
 #include "reduce_op.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "types/types.h"
 #include "string_util.h"
 #include "data_type.h"

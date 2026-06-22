@@ -10,7 +10,7 @@
 
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 #include "aicpu/aicpu_hccl_sqcqv1.h"
 #include "hccl_common.h"

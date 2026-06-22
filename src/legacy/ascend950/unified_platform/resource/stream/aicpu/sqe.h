@@ -14,7 +14,7 @@
 #include <cstdint>
 
 #include "enum_factory.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace Hccl {
 

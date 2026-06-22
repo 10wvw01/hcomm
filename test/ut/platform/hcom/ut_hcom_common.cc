@@ -19,10 +19,10 @@
 #include <securec.h>
 #include <hccl/hccl_types.h>
 #include "config.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "param_check_pub.h"
 #include "../op_base/src/op_base.h"
-#include "hccl/hcom.h"
+#include "hccl/legacy/hcom.h"
 #include "hcom_common.h"
 #include "rank_consistentcy_checker.h"
 #include "profiling_manager_pub.h"

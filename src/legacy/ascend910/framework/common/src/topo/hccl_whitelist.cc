@@ -12,7 +12,7 @@
 #include <fstream>
 #include <string>
 #include <map>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 
 #include "comm.h"
 #include "json_utils.h"

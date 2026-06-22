@@ -14,9 +14,9 @@
 #include <vector>
 #include <hccl/hccl_types.h>
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
+#include <hccl/legacy/hccl_inner.h>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 struct OpBaseMemPara {
     u64 beginIndex;

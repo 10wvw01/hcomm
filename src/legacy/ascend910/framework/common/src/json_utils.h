@@ -14,7 +14,7 @@
 #include <map>
 #include <string>
 #include <nlohmann/json.hpp>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 
 namespace hccl {
 class JsonUtils {

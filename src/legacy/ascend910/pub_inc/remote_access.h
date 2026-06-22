@@ -13,7 +13,7 @@
 
 #include <memory>
 #include <vector>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common.h"
 
 namespace hccl {

@@ -12,7 +12,7 @@
 #define MEM_DEVICE_PUB_H
 
 #include "hccl_common.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace hccl {
 class DeviceMem {

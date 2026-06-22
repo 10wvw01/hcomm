@@ -16,7 +16,7 @@
 #include <mutex>
 #include <hccl/hccl_types.h>
 #include <infiniband/verbs.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "network/hccp.h"
 #include "network/hccp_ping.h"
 #include "private_types.h"

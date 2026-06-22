@@ -11,7 +11,7 @@
 #ifndef HCCL_COMM_KFC_DISPATCHER_H
 #define HCCL_COMM_KFC_DISPATCHER_H
 
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 
 class CommKfcDispatcher {
 public:

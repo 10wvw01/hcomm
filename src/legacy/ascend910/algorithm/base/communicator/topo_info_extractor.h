@@ -15,7 +15,7 @@
 #include <vector>
 #include <map>
 
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 #include "log.h"
 #include "hccl_common.h"

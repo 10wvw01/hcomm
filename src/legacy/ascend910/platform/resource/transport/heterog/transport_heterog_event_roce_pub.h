@@ -19,7 +19,7 @@
 #include <stack>
 #include <vector>
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "dispatcher_pub.h"
 #include "heterog_mem_blocks_manager_pub.h"
 #include "adapter_verbs.h"

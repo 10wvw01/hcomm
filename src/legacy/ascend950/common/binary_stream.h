@@ -14,7 +14,7 @@
 #include <cstdint>
 #include <algorithm>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "exception_util.h"
 #include "log.h"
 

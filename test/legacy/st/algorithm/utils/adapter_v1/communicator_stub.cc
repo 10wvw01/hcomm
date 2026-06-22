@@ -1,4 +1,4 @@
-#include "base.h"
+#include "hccl/legacy/base.h"
 #include "checker.h"
 #include "communicator_stub.h"
 

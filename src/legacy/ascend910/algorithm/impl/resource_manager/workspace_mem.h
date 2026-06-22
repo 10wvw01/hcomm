@@ -15,7 +15,7 @@
 #include <cstdio>
 #include <mutex>
 #include <map>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace hccl {
 using WorkSpaceMem_t = struct tagWorkSpaceMem {

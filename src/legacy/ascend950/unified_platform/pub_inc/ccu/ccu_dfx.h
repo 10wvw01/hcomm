@@ -12,7 +12,7 @@
 #define HCCL_CCU_DFX_H
 
 #include <vector>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_types.h"
 #include "task_param.h"
 #include "ccu_error_info.h"

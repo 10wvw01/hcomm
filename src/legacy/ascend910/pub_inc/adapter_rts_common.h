@@ -12,7 +12,7 @@
 #define HCCL_INC_ADAPTER_RTS_COMMON_H
 
 #include "hccl_common.h"
-#include "dtype_common.h"
+#include "hccl/legacy/dtype_common.h"
 #include "acl/acl_rt.h"
 
 #if T_DESC("stream管理", true)

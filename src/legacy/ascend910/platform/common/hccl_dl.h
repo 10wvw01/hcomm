@@ -12,7 +12,7 @@
 #define HCCL_SRC_HCCLDL_H
 #include <dlfcn.h>
 #include <functional>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 #ifdef __cplusplus
 extern "C" {

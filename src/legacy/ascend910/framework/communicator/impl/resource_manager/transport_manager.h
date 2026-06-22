@@ -15,7 +15,7 @@
 #include <unordered_map>
 #include <atomic>
 #include <fstream>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_socket_manager.h"
 #include "dispatcher.h"
 #include "mem_device_pub.h"

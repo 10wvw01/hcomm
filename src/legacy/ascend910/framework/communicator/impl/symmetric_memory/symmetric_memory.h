@@ -23,11 +23,11 @@
 #include "hccl_mem_alloc.h"
 
 // HCCL
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_comm.h"
 #include "hccl/hccl_res.h"
 #include "adapter_rts_common.h"
-#include "hccl_inner.h"
+#include "hccl/legacy/hccl_inner.h"
 
 // NPU VMM API
 #include "acl/acl_rt.h"

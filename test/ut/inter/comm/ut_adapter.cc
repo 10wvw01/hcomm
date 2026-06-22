@@ -18,7 +18,7 @@
 #include "dispatcher_pub.h"
 #include "externalinput.h"
 #include "config.h"
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 #include "tsd/tsd_client.h"
 #include "llt_hccl_stub_pub.h"

@@ -16,7 +16,7 @@
 #include "adapter_rts_common.h"
 #include "acl/acl_rt.h"
 #include "rt_external.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "private_types.h"
 
 #if T_DESC("test", true)

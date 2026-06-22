@@ -13,7 +13,7 @@
 
 #include <map>
 #include <mutex>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace hccl {
 

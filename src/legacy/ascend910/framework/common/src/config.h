@@ -13,7 +13,7 @@
 
 #include <string>
 #include <vector>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_types.h"
 #include "topoinfo_struct.h"
 #include "hccl_comm_pub.h"

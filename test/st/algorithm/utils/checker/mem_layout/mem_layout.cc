@@ -13,7 +13,7 @@
 #include <limits.h>
 
 #include "rank_info_recorder.h"
-#include "dtype_common.h"
+#include "hccl/legacy/dtype_common.h"
 #include "log.h"
 
 namespace checker {

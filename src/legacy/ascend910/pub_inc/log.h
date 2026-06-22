@@ -12,7 +12,7 @@
 #define LOG_H
 
 #include <dlog_pub.h>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 #include <securec.h>
 #include <iostream>

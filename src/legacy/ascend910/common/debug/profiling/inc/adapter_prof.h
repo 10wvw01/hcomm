@@ -15,7 +15,7 @@
 
 #include "rt_external.h"
 #include "dlprof_function.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 uint64_t hrtMsprofGetHashId(const char *hashInfo, uint32_t length);
 uint64_t hrtMsprofSysCycleTime(void);

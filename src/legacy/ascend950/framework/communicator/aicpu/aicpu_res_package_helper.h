@@ -12,7 +12,7 @@
 #define HCCL_AICPU_RES_PACKAGE_HELPER_H
 
 #include <vector>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "enum_factory.h"
 #include "binary_stream.h"
 namespace Hccl {

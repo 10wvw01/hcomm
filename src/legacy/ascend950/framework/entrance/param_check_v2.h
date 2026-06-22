@@ -13,7 +13,7 @@
 
 #include <string>
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common_v2.h"
 
 // reduction op合法性检测

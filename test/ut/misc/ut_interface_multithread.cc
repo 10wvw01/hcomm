@@ -39,8 +39,8 @@
 #undef private
 
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
-#include <hccl/hccl_ex.h>
+#include <hccl/legacy/hccl_inner.h>
+#include <hccl/legacy/hccl_ex.h>
 #include "llt_hccl_stub_pub.h"
 #include "llt_hccl_stub_gdr.h"
 #include <iostream>

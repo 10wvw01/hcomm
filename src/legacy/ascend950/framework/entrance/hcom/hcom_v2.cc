@@ -14,7 +14,7 @@
 #include <string>
 #include <securec.h>
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "orion_adapter_rts.h"
 #include "hccl_communicator.h"
 #include "comm_manager.h"

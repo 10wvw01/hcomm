@@ -16,7 +16,7 @@
 #include <vector>
 #include <memory>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "stream_pub.h"
 
 namespace hccl {

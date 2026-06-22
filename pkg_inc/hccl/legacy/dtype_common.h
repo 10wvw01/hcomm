@@ -12,7 +12,7 @@
 #define DTYPE_COMMON_H
 
 #include <unordered_map>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 // 2 is sizeof(float16), 8 is sizeof(float64), 2 is sizeof(bfloat16)..
 constexpr u32 SIZE_TABLE[HCCL_DATA_TYPE_RESERVED] = {sizeof(s8), sizeof(s16), sizeof(s32),

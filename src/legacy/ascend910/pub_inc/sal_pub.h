@@ -21,7 +21,7 @@
 #include <set>
 #include <hccl/hccl_types.h>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_ip_address.h"
 
 #ifndef HCOMM_T_DESC

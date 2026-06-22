@@ -15,7 +15,7 @@
 #include <map>
 
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "types/types.h"
 #include "dev_type.h"
 #include "topo_match_base.h"

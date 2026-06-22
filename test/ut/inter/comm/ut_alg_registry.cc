@@ -12,7 +12,7 @@
 #include <mockcpp/mockcpp.hpp>
 #include <stdio.h>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 #include "llt_hccl_stub_pub.h"
 #include "alg_configurator.h"

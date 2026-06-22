@@ -11,7 +11,7 @@
 #ifndef HCCL_TASK_EXCEPTION_HANDLER_LITE_H
 #define HCCL_TASK_EXCEPTION_HANDLER_LITE_H
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "global_mirror_tasks.h"
 #include "task_exception_func.h"
 #include "dlhal_function_v2.h"

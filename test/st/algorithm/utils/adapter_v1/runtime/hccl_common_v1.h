@@ -11,7 +11,7 @@
 #ifndef HCCL_COMMON_V1_H
 #define HCCL_COMMON_V1_H    
 
-#include "dtype_common.h"
+#include "hccl/legacy/dtype_common.h"
 
 typedef struct {
     uint32_t addrOffset;

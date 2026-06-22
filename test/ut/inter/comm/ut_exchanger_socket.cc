@@ -11,7 +11,7 @@
 #include "gtest/gtest.h"
 #include <stdio.h>
 #include <mockcpp/mockcpp.hpp>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 #include "hccl_comm_pub.h"
 #include "llt_hccl_stub_pub.h"

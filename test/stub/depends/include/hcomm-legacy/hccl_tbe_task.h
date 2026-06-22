@@ -13,7 +13,7 @@
 #define HCCL_TBE_TASK_H
 
 #include <hccl/hccl_types.h>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include "acl/acl_base.h"
 
 constexpr u32 TBE_MAX_MODULE_DEVICE_NUM = 32; // 单server双模组时支持最大的设备数量

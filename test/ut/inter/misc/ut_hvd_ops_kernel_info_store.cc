@@ -17,7 +17,7 @@
 #include "ops_kernel_info_store_base.h"
 #undef private
 #undef protected
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 
 #include "stream_pub.h"
@@ -34,7 +34,7 @@
 #include "plugin_manager.h"
 #include "external/ge/ge_api_types.h" // ge对内options
 #include "framework/common/ge_types.h" // ge对外options
-#include "hccl/hcom.h"
+#include "hccl/legacy/hcom.h"
 #include "hccl/hcom_executor.h"
 #include "ranktable/v80_rank_table.h"
 #include <iostream>
@@ -49,7 +49,7 @@
 #include "graph/debug/ge_attr_define.h"
 #include "framework/common/fmk_error_codes.h"
 #include "external/graph/types.h"
-#include "hccl/hcom.h"
+#include "hccl/legacy/hcom.h"
 #include "comm.h"
 #include "workspace_mem.h"
 #include "hvd_adapter.h"

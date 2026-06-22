@@ -11,7 +11,7 @@
 #include "profiling_manager_pub.h"
 #include "hccl_comm_pub.h"
 #include "common.h"
-#include "hccl/hcom.h"
+#include "hccl/legacy/hcom.h"
 #include "hccl/hccl_types.h"
 #include "hcom_device_profiling.h"
 #include "stream_pub.h"

@@ -15,7 +15,7 @@
 #include <map>
 #include <vector>
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "sal_pub.h"
 
 namespace hccl {

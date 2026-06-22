@@ -25,7 +25,7 @@
 #include "stream_pub.h"
 #include "topo_matcher.h"
 #include "op_context.h"
-#include "workflow.h"
+#include "hccl/legacy/workflow.h"
 #include "op_unfold_cache.h"
 #include "mem_device_pub.h"
 

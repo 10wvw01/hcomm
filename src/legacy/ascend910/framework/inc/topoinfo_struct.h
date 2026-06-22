@@ -15,7 +15,7 @@
 #include <vector>
 #include <memory>
 #include <mutex>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common.h"
 #include "adapter_pub.h"
 #include "externalinput_pub.h"

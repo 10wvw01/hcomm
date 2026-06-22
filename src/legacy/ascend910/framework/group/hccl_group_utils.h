@@ -13,7 +13,7 @@
 #include <mutex>
 #include <string>
 #include <hccl/hccl_types.h>
-#include <hccl_inner.h>
+#include <hccl/legacy/hccl_inner.h>
 #include "op_base.h"
 #include "hccl_comm_pub.h"
 

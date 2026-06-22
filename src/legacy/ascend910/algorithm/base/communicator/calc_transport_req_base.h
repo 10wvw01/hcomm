@@ -13,7 +13,7 @@
 
 #include <hccl/hccl_types.h>
 #include <vector>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "coll_alg_param.h"
 
 namespace hccl {

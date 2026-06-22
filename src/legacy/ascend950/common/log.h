@@ -17,7 +17,7 @@
 #include <unistd.h>
 #include <securec.h>
 #include <dlog_pub.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace Hccl {
 

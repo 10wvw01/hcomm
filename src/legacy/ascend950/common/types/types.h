@@ -13,7 +13,7 @@
 
 #include <cstdint>
 #include <unordered_map>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "enum_factory.h"
 
 namespace Hccl {

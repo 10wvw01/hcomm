@@ -13,8 +13,8 @@
 #include <hccl/hccl_types.h>
 #include <map>
 #include <unordered_map>
-#include "hccl/base.h"
-#include "hccl/hcom.h"
+#include "hccl/legacy/base.h"
+#include "hccl/legacy/hcom.h"
 #include "types/dev_type.h"
 #include "hccl_types.h"
 #include "types.h"

@@ -15,7 +15,7 @@
 #include <mutex>
 #include <hccl/hccl_types.h>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "ascend_hal.h"
 #include "ascend_hal_define.h"
 

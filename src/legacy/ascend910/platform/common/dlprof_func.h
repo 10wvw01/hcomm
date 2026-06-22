@@ -16,7 +16,7 @@
 #include <dlfcn.h>
 #include <hccl/hccl_types.h>
 #include "prof_common.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace hccl {
 class DlProfFunc {

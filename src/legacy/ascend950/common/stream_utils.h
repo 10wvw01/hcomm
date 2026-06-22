@@ -10,7 +10,7 @@
 
 #ifndef HCCLV2_STREAM_UTILS_H
 #define HCCLV2_STREAM_UTILS_H
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace Hccl {
 

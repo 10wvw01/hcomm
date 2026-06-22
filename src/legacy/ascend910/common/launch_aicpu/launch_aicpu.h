@@ -11,7 +11,7 @@
 #ifndef LAUNCH_AICPU_H
 #define LAUNCH_AICPU_H
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_types.h"
 #include "acl/acl_rt.h"
 

@@ -14,7 +14,7 @@
 #include <mutex>
 #include <semaphore.h>
 #include "log.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace hccl {
 constexpr u32 EXPANSION_MULTIPLES = 2;

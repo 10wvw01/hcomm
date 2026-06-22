@@ -37,7 +37,7 @@
 #include "dltdt_function.h"
 #include "param_check_pub.h"
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 #include "llt_hccl_stub_pub.h"
 #include <sys/mman.h>

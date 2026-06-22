@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common.h"
 #include "hccl_socket.h"
 #include "env_config.h"

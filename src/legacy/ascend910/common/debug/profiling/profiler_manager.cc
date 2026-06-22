@@ -11,7 +11,7 @@
 #include <hccl/hccl_types.h>
 
 #include "log.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "profiler_manager_impl.h"
 #include "profiler_manager.h"
 

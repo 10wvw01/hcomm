@@ -14,7 +14,7 @@
 #include <string>
 
 #include "topoinfo_ranktableParser_pub.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_comm_pub.h"
 #include "hccl_types.h"
 

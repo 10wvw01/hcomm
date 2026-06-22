@@ -9,7 +9,7 @@
  */
 #include "hccl_network.h"
 #include <sys/socket.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "log.h"
 #include "adapter_rts_common.h"
 #include "dlra_function.h"

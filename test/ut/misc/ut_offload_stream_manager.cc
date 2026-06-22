@@ -14,7 +14,7 @@
 #include "offload_stream_manager_pub.h"
 #include "stream_pub.h"
 #include "sal.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 
 using namespace std;

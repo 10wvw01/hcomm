@@ -21,7 +21,7 @@
 #include <sys/socket.h>
 #include <vector>
 #include <climits>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 #include <semaphore.h>
 #include <pthread.h>

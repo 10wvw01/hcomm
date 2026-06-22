@@ -9,7 +9,7 @@
  */
 #ifndef HCCLV2_RMT_RMA_BUF_SLICE_LITE_H
 #define HCCLV2_RMT_RMA_BUF_SLICE_LITE_H
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace Hccl {
 class RmtRmaBufSliceLite {

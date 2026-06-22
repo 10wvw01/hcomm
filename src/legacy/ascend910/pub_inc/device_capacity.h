@@ -11,8 +11,8 @@
 #ifndef HCCL_DEVICE_CAPACITY_H
 #define HCCL_DEVICE_CAPACITY_H
 
-#include "hccl/base.h"
-#include "dtype_common.h"
+#include "hccl/legacy/base.h"
+#include "hccl/legacy/dtype_common.h"
 #include "hccl_common.h"
 
 

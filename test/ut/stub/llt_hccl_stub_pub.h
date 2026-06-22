@@ -49,7 +49,7 @@
 #include "hccl_comm_pub.h"
 #include "transport_base_pub.h"
 #include "network_manager_pub.h"
-#include "hcom.h"
+#include "hccl/legacy/hcom.h"
 #include "hccl_ip_address.h"
 #include "hccl_socket.h"
 #include "hccl_socket_manager.h"

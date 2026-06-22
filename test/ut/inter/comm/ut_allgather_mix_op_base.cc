@@ -28,10 +28,10 @@
 #include <fcntl.h>
 #include <driver/ascend_hal.h>
 #include "externalinput.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 #include "hcom_pub.h"
-#include "hccl/hcom.h"
+#include "hccl/legacy/hcom.h"
 #include "llt_hccl_stub_pub.h"
 #include <sys/mman.h>
 #include <fcntl.h>

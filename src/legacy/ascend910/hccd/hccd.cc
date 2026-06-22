@@ -9,8 +9,8 @@
  */
 
 #include "hccl_types.h"
-#include "hccl/base.h"
-#include "hccl/hccl_ex.h"
+#include "hccl/legacy/base.h"
+#include "hccl/legacy/hccl_ex.h"
 #include "dlra_function.h"
 #include "externalinput_pub.h"
 #include "mr_manager.h"

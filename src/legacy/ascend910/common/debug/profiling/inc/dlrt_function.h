@@ -15,7 +15,7 @@
 #include <securec.h>
 #include <mutex>
 #include <dlfcn.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "rt_external.h"
 #include "externalinput_pub.h"
 #include "log.h"

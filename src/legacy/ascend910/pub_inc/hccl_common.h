@@ -21,10 +21,10 @@
 #include <unordered_map>
 #include <algorithm>
 
-#include "dtype_common.h"
+#include "hccl/legacy/dtype_common.h"
 #include "hccl_ip_address.h"
 #include "log.h"
-#include "../../pkg_inc/hccl/hcom.h"
+#include "../../pkg_inc/hccl/legacy/hcom.h"
 
 #ifndef T_DESC
 #define T_DESC(_msg, _y) ((_y) ? true : false)

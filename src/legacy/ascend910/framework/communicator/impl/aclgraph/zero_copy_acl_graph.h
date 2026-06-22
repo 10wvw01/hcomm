@@ -15,7 +15,7 @@
 #include <hccl/hccl_types.h>
 #include <set>
 #include "hccl_communicator_attrs.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_impl_pub.h"
 #include "zero_copy/zero_copy_memory_agent.h"
 #include "coll_alg_operator.h"

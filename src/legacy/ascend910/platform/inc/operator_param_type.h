@@ -11,7 +11,7 @@
 #ifndef OPERATOR_PARAM_TYPE_H
 #define OPERATOR_PARAM_TYPE_H
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "mem_device_pub.h"
 #include "es_private.h"
 

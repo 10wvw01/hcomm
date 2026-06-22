@@ -13,7 +13,7 @@
 #include <mutex>
 #include <hccl/hccl_types.h>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "dlprof_function.h"
 #include "dlrt_function.h"
 #include "task_profiling_pub.h"

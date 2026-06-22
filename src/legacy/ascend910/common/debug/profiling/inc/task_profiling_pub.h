@@ -19,7 +19,7 @@
 #include <queue>
 #include <hccl/hccl_types.h>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "profiler_base_pub.h"
 #include "adapter_prof.h"
 #include "prof_common.h"

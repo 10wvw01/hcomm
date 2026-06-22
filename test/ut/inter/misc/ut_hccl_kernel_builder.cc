@@ -19,7 +19,7 @@
 #include "hccl_comm_pub.h"
 #undef protected
 #undef private
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 
 #include "stream_pub.h"
@@ -36,7 +36,7 @@
 #include "external/ge/ge_api_types.h" // ge对内options
 #include "framework/common/ge_types.h" // ge对外options
 #include "hcom_pub.h"
-#include "hccl/hcom.h"
+#include "hccl/legacy/hcom.h"
 #include "hccl/hcom_executor.h"
 #include "ranktable/v80_rank_table.h"
 #include <iostream>
