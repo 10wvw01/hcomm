@@ -12,6 +12,7 @@
 #define __AICPU_HCCL_PROCESS_H__
 
 #include <memory>
+#include <shared_mutex>
 #include <vector>
 #include <string>
 #include "common.h"
@@ -25,7 +26,7 @@ class AicpuHcclProcess {
 public:
     ~AicpuHcclProcess() = default;
     static u32 AicpuRpcResInitV2(HcclOpResParam *commParam, bool isCustom);
-    static ReadWriteLockBase& AicpuGetCommMutex();
+    static std::shared_mutex& AicpuGetCommMutex();
     static hccl::HcclCommAicpu *AicpuGetCommbyGroup(const std::string &group);
     static HcclResult AicpuGetCommAll(std::vector<std::pair<std::string, hccl::HcclCommAicpu *>> &aicpuCommInfo);
     static void AicpuDestoryCommbyGroup(const std::string &group);
