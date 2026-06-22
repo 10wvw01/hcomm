@@ -398,6 +398,24 @@ static HcclResult UpdateSymmetricRemoteMems(hccl::CollComm *collComm, hccl::MyRa
     return HCCL_SUCCESS;
 }
 
+static HcclResult UpdateSymmetricChannelHandles(hccl::CollComm *collComm,
+    const std::vector<HcclChannelDesc> &channelDescFinals, const ChannelHandle *channels, uint32_t channelNum)
+{
+    CHK_PTR_NULL(collComm);
+    CHK_PTR_NULL(channels);
+    CHK_PRT_RET(channelDescFinals.size() < channelNum,
+        HCCL_ERROR("[UpdateSymmetricChannelHandles] channelDescFinals size[%zu] is less than channelNum[%u].",
+            channelDescFinals.size(), channelNum), HCCL_E_PARA);
+    for (uint32_t idx = 0; idx < channelNum; ++idx) {
+        const HcclChannelDesc &channelDesc = channelDescFinals[idx];
+        if (!IsUbUrmaChannelProtocol(channelDesc.channelProtocol)) {
+            continue;
+        }
+        CHK_RET(collComm->UpdateSymmetricChannelHandle(channelDesc.remoteRank, channels[idx]));
+    }
+    return HCCL_SUCCESS;
+}
+
 bool CheckCommEngine(const CommEngine engine, const uint32_t opExpansionMode)
 {
     constexpr uint32_t DEFAULT_MODE = 0;
@@ -496,6 +514,7 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
             HCCL_WARNING("CreateChannels group[%s], engine[%d] ret[%d]", commTag.c_str(), engine, ret), ret);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("CreateChannels failed. group[%s], engine[%d] ret[%d]", commTag.c_str(), engine, ret), ret);
+        CHK_RET(UpdateSymmetricChannelHandles(collComm, channelDescFinals, channels, channelNum));
         if (hasSymmetricMemHandles) {
             CHK_RET(UpdateSymmetricRemoteMems(collComm, myRank, channelDescFinals, channels, channelNum));
         }
