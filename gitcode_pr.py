@@ -663,12 +663,93 @@ def prompt_default(label, default):
 
 
 def prompt_multiline(label, default):
-    """多行输入。Windows 用 Ctrl+Z+回车 结束；Linux/macOS 用 Ctrl+D 结束。"""
-    # 结束按键提示按平台区分
-    if os.name == "nt":
-        eof_hint = "Ctrl+Z 然后回车"
-    else:
-        eof_hint = "Ctrl+D"
+    """多行输入。
+    - 有较长默认值（如 PR 模板）时，写入临时文件用系统编辑器打开，用户编辑后读回
+    - 无默认值或较短时，用 input() 逐行输入（Ctrl+D/Ctrl+Z 结束）
+    """
+    # 阈值：默认值超过 5 行或含换行，走编辑器模式
+    use_editor = default and (default.count("\n") >= 5 or len(default) > 200)
+
+    if use_editor:
+        return _edit_in_editor(label, default)
+
+    # 原 input 逐行模式
+    eof_hint = "Ctrl+Z 然后回车" if os.name == "nt" else "Ctrl+D"
+    print(f"{label}", end="")
+    if default:
+        print(f"\n{Style.GREY}（默认值如下，回车采用；要自定义请输入内容，结束时按 {eof_hint}）{Style.RESET}")
+        for line in default.splitlines():
+            print(f"{Style.GREY}  {line}{Style.RESET}")
+    print()
+    print(f"请输入（结束时按 {eof_hint}）：")
+    lines = []
+    try:
+        while True:
+            line = input()
+            lines.append(line)
+    except EOFError:
+        pass
+    text = "\n".join(lines).strip()
+    if not text and default:
+        return default
+    return text
+
+
+def _edit_in_editor(label, default):
+    """把默认值写入临时文件，用系统编辑器打开让用户编辑，读回内容。"""
+    import tempfile
+    # 临时文件放在配置目录下，避免污染工作区
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    tmp_file = CONFIG_DIR / ".pr_description.md"
+    try:
+        tmp_file.write_text(default, encoding="utf-8")
+    except OSError as e:
+        warn(f"临时文件写入失败（{e}），回退到逐行输入。")
+        return _prompt_multiline_raw(label, default)
+
+    # 选择编辑器：$EDITOR 环境变量 > 平台默认
+    editor = os.environ.get("EDITOR") or os.environ.get("VISUAL")
+    if not editor:
+        if os.name == "nt":
+            # Windows：notepad
+            editor = "notepad"
+        else:
+            # Linux/macOS：优先 vi，兜底 nano
+            editor = "vi"
+
+    info(f"已获取模板内容，将用编辑器打开供你修改：{tmp_file}")
+    print(f"{Style.GREY}  在编辑器中基于模板修改，保存并退出后脚本自动继续。{Style.RESET}")
+    print(f"{Style.GREY}  若不想修改，直接保存退出即采用原模板。{Style.RESET}")
+    print(f"{Style.GREY}  编辑器：{editor}（可用 EDITOR 环境变量指定其他编辑器）{Style.RESET}")
+    print()
+
+    try:
+        proc = subprocess.run(
+            [editor, str(tmp_file)],
+            cwd=_REPO_DIR,
+        )
+    except FileNotFoundError:
+        warn(f"未找到编辑器 {editor}，回退到逐行输入。")
+        return _prompt_multiline_raw(label, default)
+
+    # 读取编辑后的内容
+    try:
+        content = tmp_file.read_text(encoding="utf-8").strip()
+    except OSError as e:
+        warn(f"读取编辑后的文件失败（{e}），使用原默认值。")
+        return default
+
+    if not content:
+        # 用户清空了文件，视为采用原默认值
+        info("文件为空，采用原模板。")
+        return default
+
+    return content
+
+
+def _prompt_multiline_raw(label, default):
+    """原 input 逐行输入模式（编辑器不可用时的回退）。"""
+    eof_hint = "Ctrl+Z 然后回车" if os.name == "nt" else "Ctrl+D"
     print(f"{label}", end="")
     if default:
         print(f"\n{Style.GREY}（默认值如下，回车采用；要自定义请输入内容，结束时按 {eof_hint}）{Style.RESET}")
