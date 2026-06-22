@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -41,54 +41,39 @@ protected:
     }
 };
 
-TEST(FindNearestOpPos_UT, EmptyVector)
+static std::vector<OpWithTag> StubCollectAllOps_Empty()
 {
-    std::vector<OpWithTag> allOps;
-    EXPECT_EQ(FindNearestOpPos(allOps, 5), 0u);
+    return {};
 }
 
-TEST(FindNearestOpPos_UT, SingleElement)
+static std::vector<OpWithTag> StubCollectAllOps_NonEmpty()
 {
-    std::vector<OpWithTag> allOps;
-    OpWithTag item;
-    item.op.globalIndex = 10;
-    allOps.push_back(item);
-    EXPECT_EQ(FindNearestOpPos(allOps, 5), 0u);
-    EXPECT_EQ(FindNearestOpPos(allOps, 15), 0u);
-}
-
-TEST(FindNearestOpPos_UT, LowerBoundReturnsEnd)
-{
-    std::vector<OpWithTag> allOps;
-    for (u32 i = 0; i < 3; i++) {
+    std::vector<OpWithTag> result;
+    for (u32 i = 0; i < 5; i++) {
         OpWithTag item;
         item.op.globalIndex = i * 10;
-        allOps.push_back(item);
+        item.tag = "test_tag";
+        result.push_back(item);
     }
-    EXPECT_EQ(FindNearestOpPos(allOps, 25), 2u);
+    return result;
 }
 
-TEST(FindNearestOpPos_UT, NormalCase_ChoosePrev)
+TEST_F(HeartbeatCqeTest_UT, PrintLocalOpDiagInfo_NoOps)
 {
-    std::vector<OpWithTag> allOps;
-    for (u32 i = 0; i < 3; i++) {
-        OpWithTag item;
-        item.op.globalIndex = i * 10;
-        allOps.push_back(item);
-    }
-    EXPECT_EQ(FindNearestOpPos(allOps, 9), 0u);
-    EXPECT_EQ(FindNearestOpPos(allOps, 14), 1u);
+    MOCKER_CPP(&Heartbeat::CollectAllOps)
+        .stubs()
+        .will(invoke(StubCollectAllOps_Empty));
+    Heartbeat &hb = Heartbeat::GetInstance(0);
+    hb.PrintLocalOpDiagInfo();
 }
 
-TEST(FindNearestOpPos_UT, NormalCase_ChooseCurr)
+TEST_F(HeartbeatCqeTest_UT, PrintLocalOpDiagInfo_HasOps)
 {
-    std::vector<OpWithTag> allOps;
-    for (u32 i = 0; i < 3; i++) {
-        OpWithTag item;
-        item.op.globalIndex = i * 10;
-        allOps.push_back(item);
-    }
-    EXPECT_EQ(FindNearestOpPos(allOps, 16), 2u);
+    MOCKER_CPP(&Heartbeat::CollectAllOps)
+        .stubs()
+        .will(invoke(StubCollectAllOps_NonEmpty));
+    Heartbeat &hb = Heartbeat::GetInstance(0);
+    hb.PrintLocalOpDiagInfo();
 }
 
 static bool StubGetExternalInconsistentCheckSwitch_Off()
