@@ -13,10 +13,14 @@
 #include "hcomm_res_entity_defs.h"
 #include "ub_transport_lite_impl.h"
 #include "symmetric_memory.h"
+#include "dev_buffer.h"
+#include "orion_adapter_rts.h"
 
 /**
  * @note 职责：aicpu通信引擎的数据面接口（通信原语）的C到C++适配
  */
+
+using namespace Hccl;
 
 HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevComm *devComm)
 {
@@ -59,7 +63,9 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
                 reinterpret_cast<ChannelEntity *>(static_cast<uintptr_t>(handle));
             CHK_PTR_NULL(devEntityPtr);
 
-            if (devEntityPtr->protocol != COMM_PROTOCOL_URMA) {
+            if (devEntityPtr->protocol != COMM_PROTOCOL_UBC_CTP &&
+                devEntityPtr->protocol != COMM_PROTOCOL_UBC_TP &&
+                devEntityPtr->protocol != COMM_PROTOCOL_UBOE) {
                 continue;
             }
             if (devEntityPtr->engine == COMM_ENGINE_AIV) {
@@ -150,16 +156,16 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
 }
 
 // 使用UBMEM协议初始化Team，暂不使用
-HcclTeam HcclTeamLsa(HcclComm comm)
-{
+// HcclTeam HcclTeamLsa(HcclComm comm)
+// {
 
-}
+// }
 
 // 使用URMA协议初始化Team
-HcclTeam HcclTeamNet(HcclComm comm)
-{
+// HcclTeam HcclTeamNet(HcclComm comm)
+// {
 
-}
+// }
 
 HcclTeam HcclTeamWorld(HcclComm comm)
 {
@@ -178,11 +184,11 @@ HcclTeam HcclTeamWorld(HcclComm comm)
     return team;
 }
 
-HcclTeam HcclTeamWorld(HcclDevComm *comm) // device侧调用
-{
-    CHK_PTR_NULL(comm);
+// HcclTeam HcclTeamWorld(HcclDevComm *comm) // device侧调用
+// {
 
-}
+// }
+
 // Team要挂在通信域下，要有个名字区分不同的Team
 // 如果算子自己把Team带下去，就不需要用名字区分不同的team
 

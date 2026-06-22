@@ -11,8 +11,10 @@
 #ifndef HCCL_AIN_H
 #define HCCL_AIN_H
 
+#include <vector>
 #include "hccl/hccl_res.h"
 #include "hcomm_res_entity_defs.h"
+#include "ccu_types.h"
 
 // devComm相关结构体
 typedef uint32_t HcclAinSignal_t; //当前通信域内的signal id
@@ -88,8 +90,6 @@ struct HostDpuRes {
     uint8_t reserved[256];
 };
 
-using CcuKernelHandle = uint32_t;
-
 struct CcuRes {
     CommAbiHeader abiHeader;
     std::vector<uint32_t> ccuKernelNum;
@@ -105,3 +105,5 @@ struct HcclTeam {
     uint32_t stride; // 步长，0表示无固定步长
     void *ranks; // 可变长rank数组，存储通信域内的rankId，算子自己处理生命周期
 };
+
+#endif
