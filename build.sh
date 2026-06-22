@@ -201,15 +201,18 @@ function make_ut_gov() {
             log "Info: Detected lcov version 2.x"
             LCOV_IGNORE_ERRORS="mismatch,corrupt,empty,inconsistent,negative,unused"
             LCOV_RC_PARAM=""
+            LCOV_PARALLEL="-j ${CPU_NUM}"
             GENHTML_IGNORE_ERRORS="inconsistent,corrupt"
         else
             LCOV_IGNORE_ERRORS=""
             LCOV_RC_PARAM=""
+            LCOV_PARALLEL=""
             GENHTML_IGNORE_ERRORS=""
         fi
 
         # 捕获覆盖率数据
         lcov -c \
+             ${LCOV_PARALLEL} \
              -d ${BUILD_UT_DIR}/test/ut/ \
              -d ${BUILD_UT_DIR}/test/legacy/ut/ \
              --ignore-errors ${LCOV_IGNORE_ERRORS} ${LCOV_RC_PARAM} \
@@ -217,16 +220,18 @@ function make_ut_gov() {
         # 排除路径
         lcov -r coverage.info \
  	            */src/base_comm/resources/hccp/external_depends/* \
+             ${LCOV_PARALLEL} \
  	         --ignore-errors ${LCOV_IGNORE_ERRORS} \
  	         -o coverage.info
         # 提取目标路径
         lcov -e coverage.info \
                 */src/* \
+             ${LCOV_PARALLEL} \
              --ignore-errors ${LCOV_IGNORE_ERRORS} \
              -o coverage.info
 
         # 生成覆盖率报告，html格式
-        genhtml coverage.info --ignore-errors ${GENHTML_IGNORE_ERRORS}
+        genhtml coverage.info ${LCOV_PARALLEL} --ignore-errors ${GENHTML_IGNORE_ERRORS}
         log "Info: coverage statistics generated successfully"
   fi
 }
