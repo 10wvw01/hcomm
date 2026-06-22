@@ -171,11 +171,9 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_WriteReduceWithNotify_Expect_R
     EXPECT_EQ(errMsgInfo.size, 2048u);
 }
 
-TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_ReduceInline_Expect_ReduceFieldsSet)
+TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_ReduceInline_Expect_OnlyReduceTypeSet)
 {
     Hccl::ParaReduce paraReduce = {};
-    paraReduce.notifyID = 900;
-    paraReduce.notifyValue = 1000;
     paraReduce.reduceOp = HcclReduceOp::HCCL_REDUCE_PROD;
 
     Hccl::TaskParam taskParam = {
@@ -188,9 +186,9 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_ReduceInline_Expect_ReduceFiel
 
     HcclCommTaskExceptionLite::GetInstance().GenerateTaskErrMsg(taskInfo, errMsgInfo, exceptionInfo);
 
-    EXPECT_EQ(errMsgInfo.notifyId, 900u);
-    EXPECT_EQ(errMsgInfo.notifyValue, 1000u);
     EXPECT_EQ(errMsgInfo.reduceType, static_cast<uint32_t>(HcclReduceOp::HCCL_REDUCE_PROD));
+    EXPECT_EQ(errMsgInfo.notifyId, 0u);
+    EXPECT_EQ(errMsgInfo.notifyValue, 0u);
 }
 
 TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_UbInlineWrite_Expect_DmaFieldsSet)
@@ -246,32 +244,39 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_WriteWithNotify_Expect_DmaFiel
     EXPECT_EQ(errMsgInfo.reduceType, 255u);
 }
 
-TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_Ub_Expect_DmaFieldsSet)
+TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_Ub_Expect_UbFieldsSet)
 {
     Hccl::ParaDMA paraDMA = {};
-    paraDMA.notifyID = 1500;
-    paraDMA.notifyValue = 1600;
+    paraDMA.linkType = Hccl::DfxLinkType::UB;
+    paraDMA.size = 2048;
+    uint8_t srcBuf[16] = {};
+    uint8_t dstBuf[16] = {};
+    paraDMA.src = srcBuf;
+    paraDMA.dst = dstBuf;
 
     Hccl::TaskParam taskParam = {
         .taskType = Hccl::TaskParamType::TASK_UB,
         .taskPara = {.DMA = paraDMA},
     };
     auto taskInfo = MakeTaskInfo(taskParam);
-    auto exceptionInfo = MakeExceptionInfo();
+    auto exceptionInfo = MakeExceptionInfo(0x1234);
     Hccl::ErrorMessageReport errMsgInfo{};
 
     HcclCommTaskExceptionLite::GetInstance().GenerateTaskErrMsg(taskInfo, errMsgInfo, exceptionInfo);
 
-    EXPECT_EQ(errMsgInfo.notifyId, 1500u);
-    EXPECT_EQ(errMsgInfo.notifyValue, 1600u);
+    EXPECT_EQ(errMsgInfo.notifyId, 0u);
+    EXPECT_EQ(errMsgInfo.notifyValue, 0u);
+    EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::UB);
+    EXPECT_EQ(errMsgInfo.size, 2048u);
+    EXPECT_EQ(errMsgInfo.ubCqeStatus, 0x34u);
     EXPECT_EQ(errMsgInfo.reduceType, 255u);
+    EXPECT_EQ(errMsgInfo.taskSrcAddr, reinterpret_cast<u64>(srcBuf));
+    EXPECT_EQ(errMsgInfo.taskDstAddr, reinterpret_cast<u64>(dstBuf));
 }
 
 TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_Sdma_Expect_BasicDmaFieldsSet)
 {
     Hccl::ParaDMA paraDMA = {};
-    paraDMA.notifyID = 1700;
-    paraDMA.notifyValue = 1800;
     paraDMA.linkType = Hccl::DfxLinkType::ROCE;
     paraDMA.size = 8192;
     uint8_t srcBuf[16] = {};
@@ -289,8 +294,8 @@ TEST_F(TaskErrMsgTest, Ut_GenerateTaskErrMsg_When_Sdma_Expect_BasicDmaFieldsSet)
 
     HcclCommTaskExceptionLite::GetInstance().GenerateTaskErrMsg(taskInfo, errMsgInfo, exceptionInfo);
 
-    EXPECT_EQ(errMsgInfo.notifyId, 1700u);
-    EXPECT_EQ(errMsgInfo.notifyValue, 1800u);
+    EXPECT_EQ(errMsgInfo.notifyId, 0u);
+    EXPECT_EQ(errMsgInfo.notifyValue, 0u);
     EXPECT_EQ(errMsgInfo.linkType, Hccl::DfxLinkType::ROCE);
     EXPECT_EQ(errMsgInfo.size, 8192u);
     EXPECT_EQ(errMsgInfo.reduceType, 255u);

@@ -629,7 +629,7 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
   	        taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
             break;
         default:
-            HCCL_ERROR("[TaskException][AICPU]%s taskType[%d] is not support", __func__, taskParam.taskType);
+            HCCL_ERROR("[TaskException][HOST]%s taskType[%d] is not support", __func__, taskParam.taskType);
             return;
     }
 }
