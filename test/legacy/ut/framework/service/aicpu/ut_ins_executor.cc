@@ -158,3 +158,47 @@ public:
     std::unordered_map<DataBuffer, SendRecvItemTokenInfo> sendRecvTokenMap;
     u64 opCounterAddr;
 };
+
+TEST_F(InsExecutorTest, should_throw_NullPtrException_when_AddOpCounter_rtsq_nullptr)
+{
+    MockDevIdProvider mockResMgrFetcher;
+    mockResMgrFetcher.opCounterAddr = 0x10000;
+    
+    std::vector<char> notifyLite{fakeStreamId, fakeSqId};
+    StreamLite stream(notifyLite);
+    stream.rtsq = nullptr;
+    
+    InsExecutor insExecutor(&mockResMgrFetcher);
+    EXPECT_THROW(insExecutor.AddOpCounter(stream, true), NullPtrException);
+}
+
+TEST_F(InsExecutorTest, should_return_when_AddOpCounter_counterAddr_zero)
+{
+    MockDevIdProvider mockResMgrFetcher;
+    mockResMgrFetcher.opCounterAddr = 0;
+    
+    std::vector<char> notifyLite{fakeStreamId, fakeSqId};
+    StreamLite stream(notifyLite);
+    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
+    stream.rtsq = std::make_unique<RtsqA5>(rtsq);
+    
+    InsExecutor insExecutor(&mockResMgrFetcher);
+    EXPECT_NO_THROW(insExecutor.AddOpCounter(stream, true));
+}
+
+TEST_F(InsExecutorTest, should_success_when_AddOpCounter_with_valid_counterAddr)
+{
+    MockDevIdProvider mockResMgrFetcher;
+    mockResMgrFetcher.opCounterAddr = 0x10000;
+    
+    std::vector<char> notifyLite{fakeStreamId, fakeSqId};
+    StreamLite stream(notifyLite);
+    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
+    stream.rtsq = std::make_unique<RtsqA5>(rtsq);
+    
+    MOCKER_CPP_VIRTUAL(rtsq, &RtsqA5::SdmaReduce).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    
+    InsExecutor insExecutor(&mockResMgrFetcher);
+    EXPECT_NO_THROW(insExecutor.AddOpCounter(stream, true));
+    EXPECT_NO_THROW(insExecutor.AddOpCounter(stream, false));
+}
