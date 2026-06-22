@@ -772,3 +772,119 @@ TEST_F(ClusterMonitorTest, Ut_GetConnectRank_When_HighLayerCommLinks_Expect_Sort
     ret = g_monitor.GetConnectRank(nullptr, needConnectRank, g_uidCtxs, netLayersVector);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
+
+static HcclResult GetDevicePortStubSuccess(hccl::RankGraphV2* self, const uint32_t rank, uint32_t* devPort)
+{
+    *devPort = 60001;
+    return HCCL_SUCCESS;
+}
+
+static std::shared_ptr<hccl::hcclComm> CreateHcclCommForInsertTest()
+{
+    hccl::RankGraphStub rankGraphStub;
+    std::shared_ptr<Hccl::RankGraph> rankGraphV2 = rankGraphStub.Create2PGraph();
+    void* commV2 = (void*)0x2000;
+    uint32_t rank = 1;
+    HcclMem cclBuffer;
+    cclBuffer.size = 1;
+    cclBuffer.type = HcclMemType::HCCL_MEM_TYPE_HOST;
+    cclBuffer.addr = (void*)0x1000;
+    char commName[128] = {};
+    HcclCommConfig config;
+    config.hcclOpExpansionMode = 1;
+    config.hcclRdmaTrafficClass = 0xFFFFFFFF;
+    config.hcclRdmaServiceLevel = 0xFFFFFFFF;
+    config.hcclQos = 0xFFFFFFFF;
+    std::shared_ptr<hccl::hcclComm> hcclCommPtr = std::make_shared<hccl::hcclComm>(1, 1, commName);
+    HcclResult ret = hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
+    if (ret != HCCL_SUCCESS) {
+        return nullptr;
+    }
+    return hcclCommPtr;
+}
+
+TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCxt_When_GetLinksFailed_Expect_WarningAndSuccess)
+{
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
+    bool isDeviceSide = false;
+    MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
+    setenv("HCCL_INDEPENDENT_OP", "1", 1);
+    setenv("HCCL_RDMA_RETRY_CNT", "7", 1);
+    setenv("HCCL_RDMA_TIMEOUT", "20", 1);
+    setenv("HCCL_RDMA_TC", "120", 1);
+    setenv("HCCL_RDMA_SL", "2", 1);
+
+    auto hcclCommPtr = CreateHcclCommForInsertTest();
+    ASSERT_NE(hcclCommPtr, nullptr);
+    HcclComm comm = static_cast<HcclComm>(hcclCommPtr.get());
+
+    ClusterUIDType myUid;
+    int ret = memcpy_s(myUid.id, sizeof(myUid.id), "myInstance/1", sizeof("myInstance/1"));
+    EXPECT_EQ(ret, EOK);
+    g_monitor.myRankUID_ = myUid;
+    g_monitor.myRankLocalId_ = 1;
+    g_monitor.myRankNetInstId_ = "myInstance";
+
+    ClusterUIDType remoteUid;
+    ret = memcpy_s(remoteUid.id, sizeof(remoteUid.id), "remoteInstance/0", sizeof("remoteInstance/0"));
+    EXPECT_EQ(ret, EOK);
+    UIDContext remoteCtx(remoteUid, 0, 0, 0, "remoteInstance");
+
+    std::map<ClusterUIDType, ClusterMonitorSocketCtx> needConnectRank;
+
+    MOCKER_CPP((&hccl::RankGraphV2::GetDevicePort))
+        .stubs()
+        .will(invoke(GetDevicePortStubSuccess));
+
+    MOCKER(HcclRankGraphGetLinks)
+        .stubs()
+        .will(returnValue(HCCL_E_INTERNAL));
+
+    HcclResult result = g_monitor.InsertClusterMonitorCxt(comm, remoteCtx, needConnectRank);
+    EXPECT_EQ(result, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCxt_When_GetLinksSuccess_ZeroLinks_Expect_Success)
+{
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
+    bool isDeviceSide = false;
+    MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
+    setenv("HCCL_INDEPENDENT_OP", "1", 1);
+    setenv("HCCL_RDMA_RETRY_CNT", "7", 1);
+    setenv("HCCL_RDMA_TIMEOUT", "20", 1);
+    setenv("HCCL_RDMA_TC", "120", 1);
+    setenv("HCCL_RDMA_SL", "2", 1);
+
+    auto hcclCommPtr = CreateHcclCommForInsertTest();
+    ASSERT_NE(hcclCommPtr, nullptr);
+    HcclComm comm = static_cast<HcclComm>(hcclCommPtr.get());
+
+    ClusterUIDType myUid;
+    int ret = memcpy_s(myUid.id, sizeof(myUid.id), "myInstance/1", sizeof("myInstance/1"));
+    EXPECT_EQ(ret, EOK);
+    g_monitor.myRankUID_ = myUid;
+    g_monitor.myRankLocalId_ = 1;
+    g_monitor.myRankNetInstId_ = "myInstance";
+
+    ClusterUIDType remoteUid;
+    ret = memcpy_s(remoteUid.id, sizeof(remoteUid.id), "remoteInstance/0", sizeof("remoteInstance/0"));
+    EXPECT_EQ(ret, EOK);
+    UIDContext remoteCtx(remoteUid, 0, 0, 0, "remoteInstance");
+
+    std::map<ClusterUIDType, ClusterMonitorSocketCtx> needConnectRank;
+
+    MOCKER_CPP((&hccl::RankGraphV2::GetDevicePort))
+        .stubs()
+        .will(invoke(GetDevicePortStubSuccess));
+
+    MOCKER(HcclRankGraphGetLinks)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    HcclResult result = g_monitor.InsertClusterMonitorCxt(comm, remoteCtx, needConnectRank);
+    EXPECT_EQ(result, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}

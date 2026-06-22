@@ -43,12 +43,11 @@ std::string ClusterMonitor::GetUID(const ClusterUIDType &uid) const
 }
 
 void ClusterMonitor::GetRemEndpointDescsPerLayer(uint32_t netLayer, HcclComm comm, Hccl::RankGraph *rankGraph,
-    hccl::CollComm* collComm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs)
+    hccl::CollComm* collComm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs, std::set<uint32_t> &rankIdsSet)
 {
     uint32_t *ranksPerLayer = nullptr;
     uint32_t rankNum = 0;
     auto myRankId = collComm->GetMyRankId();
-    std::set<uint32_t> rankIdsSet; // 存放通信域的唯一标识ranks，防止在netLayer>=1的时候，查到了netLayer=0已经存放的ranks
     HcclRankGraphGetRanksByLayer(comm, netLayer, &ranksPerLayer, &rankNum); // 获取每层netLayer的所有rank
     for (uint32_t rankIdx = 0; rankIdx < rankNum; rankIdx++) {
         uint32_t rankId = ranksPerLayer[rankIdx];
@@ -105,9 +104,9 @@ HcclResult ClusterMonitor::GetRemEndpointDescs(HcclComm comm, std::map<uint32_t,
     }
     netLayersVector.assign(netLayers, netLayers + netLayerNum);
     std::sort(netLayersVector.begin(), netLayersVector.end());
-
+    std::set<uint32_t> rankIdsSet; // 存放通信域的唯一标识ranks，防止在netLayer>=1的时候，查到了netLayer=0已经存放的ranks
     for (auto netLayer : netLayersVector) {
-        GetRemEndpointDescsPerLayer(netLayer, comm, rankGraph, collComm, uidCtxs);
+        GetRemEndpointDescsPerLayer(netLayer, comm, rankGraph, collComm, uidCtxs, rankIdsSet);
     }
 
     return HCCL_SUCCESS;
@@ -251,9 +250,6 @@ HcclResult ClusterMonitor::GetConnectRank(HcclComm comm,
     // 从layer=1开始，将commLinks存入vector中，找到所有与当前localId相同的节点
     std::vector<UIDContext> highLayerCommLinks;
     for (uint32_t netLayer : netLayersVector) {
-        if (netLayer == 0) {
-            continue; // netLayer=0的链接已经在处理过
-        }
         for (auto it = uidCtxs[netLayersVector[netLayer]].begin(); it != uidCtxs[netLayersVector[netLayer]].end(); ++it) {
             if (it->localId == this->myRankLocalId_) {
                 // 在跨server、跨pod、跨超节点的场景，统一拿到local，打平处理为同一个平面，类似layer=0的情况
