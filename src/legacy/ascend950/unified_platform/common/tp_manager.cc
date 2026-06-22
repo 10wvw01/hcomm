@@ -596,9 +596,9 @@ HcclResult TpManager::StoreTpInfoResult(const RaUbGetTpInfoParam &param, const T
                 rmtIt->second.erase(qosIt);
                 if (rmtIt->second.empty()) {
                     locIt->second.erase(rmtIt);
-                    if (locIt->second.empty()) {
-                        infoMap.erase(locIt);
-                    }
+                }
+                if (locIt->second.empty()) {
+                    infoMap.erase(locIt);
                 }
             }
         }
