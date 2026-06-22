@@ -83,7 +83,7 @@ HcclResult WaitClientSocketLinkEstablished(const std::shared_ptr<hccl::HcclSocke
     const auto timeout = std::chrono::seconds(timeoutSec > 0 ? timeoutSec : GetExternalInputHcclLinkTimeOut());
     HCCL_DEBUG("[AicpuTsRoceChannel][client][WaitLink] waiting for socket link up...");
     while (true) {
-        if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
+        if ((std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - startTime)) >= timeout) {
             HCCL_ERROR("[AicpuTsRoceChannel][client][WaitLink] wait socket establish timeout, timeout[%lld s]",
                 static_cast<long long>(timeout.count()));
             socket->SetStatus(hccl::HcclSocketStatus::SOCKET_TIMEOUT);

@@ -194,6 +194,7 @@ HcclResult HcclSocket::Listen(u32 port)
 HcclResult HcclSocket::AddWhiteList(std::vector<SocketWlistInfo> &wlistInfoVec)
 {
     if (listened_ == false) {
+        HCCL_ERROR("HcclSocket::AddWhiteList: listened_ == false");
         return HCCL_E_NOT_FOUND;
     }
 
