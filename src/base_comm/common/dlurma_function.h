@@ -14,6 +14,7 @@
 #include <functional>
 #include <mutex>
 #include <map>
+#include <string>
 #include <hccl/hccl_types.h>
 #include "hccl/base.h"
 #include "urma_api.h"
