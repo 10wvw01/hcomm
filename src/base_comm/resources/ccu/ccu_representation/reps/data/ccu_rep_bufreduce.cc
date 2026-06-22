@@ -34,7 +34,7 @@ bool CcuRepBufReduce::Translate(CcuInstr *&instr, uint16_t &instrId, const Trans
         Hccl::THROW<Hccl::CcuApiException>("count and mem size must less than %u", CCU_REDUCE_MAX_MS);
     }
     if (count < CCU_REDUCE_MIN_MS) {
-        Hccl::THROW<Hccl::CcuApiException>("count must be at least than %u", CCU_REDUCE_MIN_MS);
+        Hccl::THROW<Hccl::CcuApiException>("count must be at least %u", CCU_REDUCE_MIN_MS);
     }
 
     // 这里需要注意，在数据格式膨胀的情况下，需要传入用来存放输出的MSId
