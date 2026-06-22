@@ -500,6 +500,14 @@ HcclResult HcomDestroyV2(void)
 {
     HcclCommInfoV2 &hcomCommInfoV2 = GetCommInfoV2();
     if (hcomCommInfoV2.pComm != nullptr) {
+        bool isSetDeviceByHcomm = false;
+        if (hcomCommInfoV2.devId != HOST_DEVICE_ID) {
+            s32 logicDevId = 0;
+            if (aclrtGetDevice(&logicDevId) != ACL_SUCCESS) {
+                HrtSetDevice(hcomCommInfoV2.devId);
+                isSetDeviceByHcomm = true;
+            }
+        }
         // 通信域销毁，更新ccu使用情况
         hcomCommInfoV2.ccuStatus.RemoveCommId(hcomCommInfoV2.pComm->GetId());
         hcomCommInfoV2.pComm = nullptr;
@@ -510,6 +518,9 @@ HcclResult HcomDestroyV2(void)
             hcomCommInfoV2.ccuStatus.RemoveCommId(iterGroup.first);
         }
         hcomCommInfoV2.hcclGroupMap.clear();
+        if (isSetDeviceByHcomm) {
+            HrtResetDevice(hcomCommInfoV2.devId);
+        }
     }
     return HCCL_SUCCESS;
 }
@@ -643,6 +654,7 @@ HcclResult HcomInitByStringV2(const char *rankTableM, const char *identify)
 
     hcomCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
     s32 logicDevId = HrtGetDevice();
+    hcomCommInfoV2.devId = logicDevId;
     CHK_RET(CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(hcomCommInfoV2.pComm.get(), 0)); // 全局通信域创建，设置默认accelerator
 
     res = hcomCommInfoV2.pComm->GetRankSize(&commParams.rankSize);
