@@ -947,3 +947,11 @@ TEST_F(TaskExceptionHandlerTest, Ut_ProcessAivException_When_MemcpyFailure_Expec
     // 清理
     globalMirrorTasks.DestroyQueue(0, 0);
 }
+
+TEST_F(TaskExceptionHandlerTest, TestGetHandlerWhenNewReturnsNullptr)
+{
+    TaskExceptionHandlerManager::handlers_.fill(nullptr);
+    size_t devId = 0;
+    MOCKER(operator new).stubs().will(returnValue(nullptr));
+    EXPECT_EQ(nullptr, TaskExceptionHandlerManager::GetHandler(devId));
+}
