@@ -9,6 +9,7 @@
  */
 
 #include "hcclCommOp.h"
+#include "profiling_handler.h"
 
 namespace hccl {
 
@@ -27,6 +28,8 @@ std::shared_ptr<Hccl::DfxOpInfo> ConvertToDfxOpInfo(const HcclDfxOpInfo& dfxOpIn
 
     dfxOpInfoOnce->algTag_ = dfxOpInfo.algTag;
     dfxOpInfoOnce->algType_ = Hccl::AlgType{Hccl::AlgType::MESH}.Describe();
+    // std::string algtypeStr = Hccl::AlgType{Hccl::AlgType::MESH}.Describe();
+    // dfxOpInfoOnce->algTypeHashId_ = Hccl::ProfilingHandler::GetInstance().GetProfHashId(algtypeStr.c_str(), algtypeStr.length());
     dfxOpInfoOnce->beginTime_ = dfxOpInfo.beginTime;
     dfxOpInfoOnce->cpuWaitAicpuNotifyId_ = dfxOpInfo.cpuWaitAicpuNotifyId;
 

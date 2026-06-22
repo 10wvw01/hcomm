@@ -123,10 +123,9 @@ void InsExecutor::ExecuteV82(const InsQueue &insQueue, bool isMc2)
 void InsExecutor::ReportMainStreamTask(const StreamLite &stream, MainStreamTaskType type) const
 {
     FlagTaskInfo flagTaskInfo;
-    flagTaskInfo.streamId = stream.GetId();
     flagTaskInfo.taskId   = stream.GetRtsq()->GetTaskId();
     flagTaskInfo.type     = type;
-    HCCL_INFO("[%s] TaskInfo yaskId %u streamId %u", __func__, flagTaskInfo.taskId, flagTaskInfo.streamId);
+    HCCL_INFO("[%s] TaskInfo taskId %u", __func__, flagTaskInfo.taskId);
     ProfilingHandlerLite::GetInstance().ReportMainStreamTask(flagTaskInfo);
 }
 
