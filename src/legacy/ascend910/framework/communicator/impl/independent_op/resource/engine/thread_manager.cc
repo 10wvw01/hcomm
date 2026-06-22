@@ -222,9 +222,16 @@ HcclResult ThreadMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum,
     const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_PTR_NULL(threads);
+    CHK_PTR_NULL(config);
     if (threadNum == 0) {
         HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] threadNum is 0");
         return HCCL_E_PARA;
+    }
+
+    for (u32 i = 0; i < threadNum; ++i) {
+        CHK_PRT_RET(config[i].header.magicWord != HCOMM_THREAD_CONFIG_MAGIC_WORD,
+            HCCL_ERROR("[ThreadMgr][%s] config[%u] magicWord[0x%x] mismatch, expected[0x%x]",
+            __func__, i, config[i].header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), HCCL_E_PARA);
     }
 
     std::lock_guard<std::mutex> lock(threadMutex_);
@@ -334,6 +341,7 @@ HcclResult ThreadMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, T
     const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_PTR_NULL(threads);
+    CHK_PTR_NULL(config);
     std::lock_guard<std::mutex> lock(threadMutex_);
     std::lock_guard<std::mutex> lockMap(threadMapMutex_);
     HCCL_INFO("[ThreadMgr][%s] Hcom[%s] HcclThreadAcquire begin, max: engine[%d] threadNum[%u],"
@@ -343,6 +351,12 @@ HcclResult ThreadMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, T
     if (threadNum == 0) {
         HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] threadNum is 0");
         return HCCL_E_PARA;
+    }
+
+    for (u32 i = 0; i < threadNum; ++i) {
+        CHK_PRT_RET(config[i].header.magicWord != HCOMM_THREAD_CONFIG_MAGIC_WORD,
+            HCCL_ERROR("[ThreadMgr][%s] config[%u] magicWord[0x%x] mismatch, expected[0x%x]",
+            __func__, i, config[i].header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), HCCL_E_PARA);
     }
 
     NotifyLoadType notifyLoadType;

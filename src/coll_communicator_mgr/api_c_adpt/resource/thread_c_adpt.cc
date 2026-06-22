@@ -60,17 +60,18 @@ HcclResult HcclGetNotifyNumInThread(HcclComm comm, ThreadHandle thread,
 HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, std::string commId, CommEngine engine, u64 beginTime,
     uint32_t threadNum, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
+    CHK_PTR_NULL(threads);
 
-    Mc2CommInfo mc2CommInfo;
-    mc2CommInfo.FreeStreamId = 0;
-    mc2CommInfo.streamsId = threadId;
-    mc2CommInfo.groupname = commId;
-    mc2CommInfo.myRankId = collComm->GetMyRankId();
-    mc2CommInfo.rankSize = collComm->GetRankSize();
-    CHK_RET(collComm->GetParentRankId(mc2CommInfo.parentRankId));
     HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
     CHK_PTR_NULL(hcclCommDfx);
     if (engine == CommEngine::COMM_ENGINE_AICPU) {
+        Mc2CommInfo mc2CommInfo;
+        mc2CommInfo.FreeStreamId = 0;
+        mc2CommInfo.streamsId = threadId;
+        mc2CommInfo.groupname = commId;
+        mc2CommInfo.myRankId = collComm->GetMyRankId();
+        mc2CommInfo.rankSize = collComm->GetRankSize();
+        CHK_RET(collComm->GetParentRankId(mc2CommInfo.parentRankId));
         hcclCommDfx->ReportMc2CommInfo(mc2CommInfo);
         HCCL_INFO("[HcclThreadAcquireWithConfig] ReportThreadAcquireKernel begin");
         const std::string KernelName = "RunAicpuIndOpThreadInit";
@@ -80,10 +81,10 @@ HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, std::string 
     } else {
         auto hcclCommDfxCallBack = collComm->GetDfxCallback();
         for (u32 num = 0; num < threadNum; ++num) {
-            int hert = HcommThreadRegisterDfx(threads[num], hcclCommDfxCallBack);
-            if (hert != HCCL_SUCCESS) {
+            int ret = HcommThreadRegisterDfx(threads[num], hcclCommDfxCallBack);
+            if (ret != HCCL_SUCCESS) {
                 HCCL_ERROR("[HcclThreadAcquireWithConfig] ReportThreadAcquireKernel HcommThreadRegisterDfx failed"
-                    " hert:[%d],num:[%d]", hert, num);
+                    " hert:[%d],num:[%d]", ret, num);
                 return HCCL_E_INTERNAL;
             }
         }
@@ -91,14 +92,17 @@ HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, std::string 
     return HCCL_SUCCESS;
 }
 
-HcclResult ValidateThreadAcquireParams(CommEngine engine, ThreadType type, const ThreadConfig *config)
+HcclResult ValidateThreadAcquireParams(CommEngine engine, ThreadType type, const ThreadConfig *config,
+    uint32_t threadNum)
 {
     CHK_PRT_RET(type == THREAD_TYPE_INVALID,  HCCL_ERROR("[%s] thread type[%d] is invalid",
         __func__, static_cast<int32_t>(type)), HCCL_E_PARA);
     CHK_PRT_RET(config == nullptr,  HCCL_ERROR("[%s] config is null", __func__), HCCL_E_PTR);
-    CHK_PRT_RET(config->header.magicWord != HCOMM_THREAD_CONFIG_MAGIC_WORD,
-        HCCL_ERROR("[%s] config magicWord[0x%x] mismatch, expected[0x%x], call ThreadConfigInit first",
-        __func__, config->header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), HCCL_E_PARA);
+    for (uint32_t i = 0; i < threadNum; ++i) {
+        CHK_PRT_RET(config[i].header.magicWord != HCOMM_THREAD_CONFIG_MAGIC_WORD,
+            HCCL_ERROR("[%s] config[%u] magicWord[0x%x] mismatch, expected[0x%x], call ThreadConfigInit first",
+            __func__, i, config[i].header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), HCCL_E_PARA);
+    }
     CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_CPU_TS,
         HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use CPU/AICPU engine with THREAD_TYPE_TS instead",
         __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
@@ -111,7 +115,7 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
     u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(threads == nullptr,  HCCL_ERROR("[%s] threads is null", __func__), HCCL_E_PTR);
-    CHK_RET(ValidateThreadAcquireParams(engine, type, config));
+    CHK_RET(ValidateThreadAcquireParams(engine, type, config, threadNum));
     CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AIV || engine == CommEngine::COMM_ENGINE_CCU,
         HCCL_ERROR("[%s] commEngine[%d] AIV/CCU not supported, supported engines: CPU/AICPU",
         __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
@@ -238,9 +242,9 @@ HcclResult HcclThreadAcquireWithStreamDfx(hccl::CollComm* collComm, const std::s
     CommEngine engine, ThreadHandle thread)
 {
     auto hcclCommDfxCallback = collComm->GetDfxCallback();
-    int hret = HcommThreadRegisterDfx(thread, hcclCommDfxCallback);
-    if (hret != 0) {
-        HCCL_ERROR("[HcclThreadAcquire] HcclThreadAcquire  HcommThreadRegisterDfx failed");
+    int ret = HcommThreadRegisterDfx(thread, hcclCommDfxCallback);
+    if (ret != 0) {
+        HCCL_ERROR("[HcclThreadAcquire] HcclThreadAcquire  HcommThreadRegisterDfx failed, ret:[%d]", ret);
         return HCCL_E_PTR;
     }
     if (engine == CommEngine::COMM_ENGINE_AICPU) {
