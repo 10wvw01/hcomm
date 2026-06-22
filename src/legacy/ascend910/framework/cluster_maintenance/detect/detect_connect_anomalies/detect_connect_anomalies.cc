@@ -281,7 +281,7 @@ HcclResult DetectConnectionAnomalies::CreateDetectNicLinks(struct ErrInfo errInf
     u32 acceptTimeOutAccept = 1;
     auto acceptTimeOut = std::chrono::seconds(GetExternalInputDfsConnectionFaultDetectionTime());
     std::shared_ptr<HcclSocket> acceptSuccessSocket;
-    startTime = std::chrono::steady_clock::now();
+        startTime = std::chrono::steady_clock::now();
     HcclResult ret;
     while (threadExit_ && (std::chrono::steady_clock::now() - startTime) <= acceptTimeOut) {
         ret = nicSocket_->Accept(tag, acceptSuccessSocket, acceptTimeOutAccept);
@@ -293,7 +293,7 @@ HcclResult DetectConnectionAnomalies::CreateDetectNicLinks(struct ErrInfo errInf
         usleep(ACCEPT_TIME_OF_USLEEP); // 休眠100毫秒
     }
     // 循环发送
-    startTime = std::chrono::steady_clock::now();
+        startTime = std::chrono::steady_clock::now();
     while (threadExit_ && (std::chrono::steady_clock::now() - startTime) <= std::chrono::seconds(broadCastTime)) {
         std::unique_lock<std::mutex> lock(readRecvErrtInfo_);
         for (auto &recvError : recvErrorInfoMap_) {
@@ -462,7 +462,8 @@ HcclResult DetectConnectionAnomalies::Connect(struct ErrInfo errInfo, std::share
         CHK_RET(HcclNetOpenDev(&Ctx, errInfo.nicType, errInfo.localRankInfo.devicePhyId,
             errInfo.deviceLogicId, localIp));
         CHK_PTR_NULL(Ctx);
-        clientNicCtxs_.push_back(Ctx);
+            std::lock_guard<std::mutex> lock(clientThreadMutex_);
+            clientNicCtxs_.push_back(Ctx);
     }
 
     u32 port = (errInfo.nicType == NicType::VNIC_TYPE) ? errInfo.remoteRankInfo.deviceVnicPort : errInfo.remoteRankInfo.deviceNicPort;
@@ -502,7 +503,8 @@ HcclResult DetectConnectionAnomalies::CreateClient(struct ErrInfo errInfo)
     localServerId[errInfo.localRankInfo.serverId.size()] = '\0';
 
     // 保存clientSocket，在析构时join
-    clientSockets_.push_back(clientSocket);
+        std::lock_guard<std::mutex> lock(clientThreadMutex_);
+        clientSockets_.push_back(clientSocket);
 
     // 开始计时
     auto waitTime = std::chrono::seconds(GetExternalInputDfsConnectionFaultDetectionTime()) +
