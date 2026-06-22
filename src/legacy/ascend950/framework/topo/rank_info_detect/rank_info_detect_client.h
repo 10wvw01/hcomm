@@ -48,6 +48,8 @@ private:
     RankTableInfo                   rankTable_{};
     SocketAgent                     socketAgent_;
     
+    void SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort);
+    void TearDown(u32 devPhyId);
     void Connect();
     void CheckStatus();
     void SendAgentIdAndRankSize();

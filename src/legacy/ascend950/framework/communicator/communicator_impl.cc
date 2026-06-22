@@ -2444,7 +2444,12 @@ CommunicatorImpl::~CommunicatorImpl()
         free(hostShareBuf);
         hostShareBuf = nullptr;
     }
-    g_taskServiceMap.erase(id);
+    if (g_taskServiceMap.find(id) != g_taskServiceMap.end()) {
+        g_taskServiceMap[id].erase(devLogicId);
+        if (g_taskServiceMap[id].empty()) {
+            g_taskServiceMap.erase(id);
+        }
+    }
     (void)NotifyAicpuDestroyComm();
     ccuDrvHandle = nullptr;
 
