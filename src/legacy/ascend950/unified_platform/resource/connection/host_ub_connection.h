@@ -130,10 +130,7 @@ private:
     u32                 localTpNum{0};
     TpInfo              tpInfo{};
 
-    u8 qos_{static_cast<u8>(UB_QOS_DEFAULT)}; // CreateJetty jetty priority（GetTpInfo 成功后可能被映射改写）
-    /// 与 TpManager 缓存键一致：首次成功 GetTpInfo 时的 p.qos（须在改写 qos_ 为 mapped priority 之前记录）
-    uint32_t tpMgrReleaseQos_{0};
-    bool tpMgrReleaseQosCaptured_{false};
+    u8 qos_{static_cast<u8>(UB_QOS_DEFAULT)}; // 业务 QoS，GetTpInfo / ReleaseTpInfo 缓存键
 
     u32 piVal{0};
     u32 ciVal{0};
