@@ -439,7 +439,6 @@ private:
     bool isPaused_ { false }; // heartbeat need to be paused when snapshot
     bool taskExceptionFlag_ { false }; // 集群是否出现taskexception状态
 };
-size_t FindNearestOpPos(const std::vector<OpWithTag> &allOps, u32 targetIndex);
 } // namespace hccl
 
 #endif // HCCL_HEARTBEAT_H
