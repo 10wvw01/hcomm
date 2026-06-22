@@ -39,6 +39,7 @@ STATIC int HccpExecCmd(const char *cmd)
 
 STATIC int HccpAddToCgroup(int logicId)
 {
+    const char *addMemoryFile = "/var/add_to_cgroup_usermemory.sh";
     const char *addCtrlCpuFile = "/var/add_to_cgroup_ctrlcpu.sh";
     char cmd[HCCP_CMD_MAX_LEN] = {0};
     enum ProductType productType;
@@ -50,9 +51,8 @@ STATIC int HccpAddToCgroup(int logicId)
         -EINVAL);
 
     // add user memory cgroup
-    if (productType == PRODUCT_TYPE_910 || productType == PRODUCT_TYPE_310p) {
-        ret = snprintf_s(cmd, HCCP_CMD_MAX_LEN, HCCP_CMD_MAX_LEN - 1,
-            "cd /var/ && sudo ./add_to_cgroup_usermemory.sh hccp_service.bin");
+    if ((productType == PRODUCT_TYPE_910 || productType == PRODUCT_TYPE_310p) && access(addMemoryFile, F_OK) == 0) {
+        ret = snprintf_s(cmd, HCCP_CMD_MAX_LEN, HCCP_CMD_MAX_LEN - 1, "sudo %s hccp_service.bin", addMemoryFile);
         CHK_PRT_RETURN(ret <= 0, hccp_err("snprintf_s for cmd failed, ret:%d", ret), -EINVAL);
         ret = HccpExecCmd(cmd);
         CHK_PRT_RETURN(ret != 0, hccp_err("HccpExecCmd add usermemory cgroup failed, ret:%d", ret), ret);
