@@ -376,15 +376,7 @@ void HcclCommTaskExceptionLite::FillDmaErrMsg(const Hccl::TaskInfo& taskInfo, Hc
 {
     errMsgInfo.notifyId = taskInfo.taskParam_.taskPara.DMA.notifyID;
     errMsgInfo.notifyValue = taskInfo.taskParam_.taskPara.DMA.notifyValue;
-    errMsgInfo.locEid = taskInfo.taskParam_.taskPara.DMA.locEid;
-    errMsgInfo.rmtEid = taskInfo.taskParam_.taskPara.DMA.rmtEid;
-    errMsgInfo.ubCqeStatus = exceptionInfo.errorCode & 0xFF;
-    errMsgInfo.linkType = taskInfo.taskParam_.taskPara.DMA.linkType;
-    errMsgInfo.size = taskInfo.taskParam_.taskPara.DMA.size;
-    errMsgInfo.taskSrcAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.src);
-    errMsgInfo.taskDstAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.dst);
-    HCCL_ERROR("[TaskException][AICPU]ubCqeStatus[%u], localEid[%s], remoteEid[%s]. ",
-        errMsgInfo.ubCqeStatus, errMsgInfo.locEid.Describe().c_str(), errMsgInfo.rmtEid.Describe().c_str());
+    FillUbErrMsg(taskInfo, errMsgInfo, exceptionInfo);
 }
 
 void HcclCommTaskExceptionLite::FillSdmaErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo)
