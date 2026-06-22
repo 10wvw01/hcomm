@@ -60,9 +60,8 @@ void ExecutorTracer::BackGroundDfx(void *info)
 
 void ExecutorTracer::HandleDestroyComm(AicpuComContext *const ctx)
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_mutex &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
+    std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
     std::vector<std::pair<std::string, hccl::HcclCommAicpu *>> aicpuCommInfo;
     std::vector<std::string> destroyGroupName;
     (void)AicpuHcclProcess::AicpuGetCommAll(aicpuCommInfo);
@@ -87,27 +86,25 @@ void ExecutorTracer::HandleDestroyComm(AicpuComContext *const ctx)
             }
         }
     }
-    rwlock.readUnlock();
+    lock.unlock();
 
     for (auto &groupName : destroyGroupName) {
-        rwlock.writeLock();
+        std::unique_lock<std::shared_mutex> writeLock(commAicpuMapMutex);
         AicpuHcclProcess::AicpuDestoryCommbyGroup(groupName);
-        rwlock.writeUnlock();
     }
 }
 
 void ExecutorTracer::TaskMonitor(void)
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_mutex &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
+    std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
     std::vector<std::pair<std::string, hccl::HcclCommAicpu *>> aicpuCommInfo;
     (void)AicpuHcclProcess::AicpuGetCommAll(aicpuCommInfo);
     for (auto &commInfo : aicpuCommInfo) {
         hccl::HcclCommAicpu *hcclAicpu = commInfo.second;
         (void)hcclAicpu->StreamTaskMonitor();
     }
-    rwlock.readUnlock();
+
 }
 
 void ExecutorTracer::HandleBackGround(AicpuComContext *const ctx)
@@ -121,9 +118,9 @@ void ExecutorTracer::StopBackGround(AicpuComContext *const ctx, bool &isNotStop)
     if (ctx->commOpenStatus) {
         isNotStop = true;
     } else {
-        ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-        ReadWriteLock rwlock(commAicpuMapMutex);
-        rwlock.readLock();
+        std::shared_mutex &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
+        std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
+    
         std::vector<std::pair<std::string, hccl::HcclCommAicpu *>> aicpuCommInfo;
         (void)AicpuHcclProcess::AicpuGetCommAll(aicpuCommInfo);
         for (auto &commInfo : aicpuCommInfo) {
@@ -132,7 +129,7 @@ void ExecutorTracer::StopBackGround(AicpuComContext *const ctx, bool &isNotStop)
                 isNotStop = true;
             }
         }
-        rwlock.readUnlock();
+    
     }
 
     if (!hccl::HcclOneSideServiceAicpu::isAllDestroy()) {
@@ -152,9 +149,8 @@ void ExecutorTracer::StopBackGroundDfx(void *info)
 void ExecutorTracer::StopLaunchCommandHandle(AicpuComContext *const ctx)
 {
     AicpuExecutorTracer::StopLaunchCommandHandle(ctx);
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_mutex &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
+    std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
     std::vector<std::pair<std::string, hccl::HcclCommAicpu *>> aicpuCommInfo;
     (void)AicpuHcclProcess::AicpuGetCommAll(aicpuCommInfo);
     KfcCommand cmd = KfcCommand::kNone;
@@ -176,16 +172,15 @@ void ExecutorTracer::StopLaunchCommandHandle(AicpuComContext *const ctx)
             }
         }
     }
-    rwlock.readUnlock();
+
 }
 
 // handle StopExec and Clean Command
 void ExecutorTracer::KfcCommandHandle(AicpuComContext *const ctx)
 {
     AicpuExecutorTracer::KfcCommandHandle(ctx);
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_mutex &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
+    std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
     std::vector<std::pair<std::string, hccl::HcclCommAicpu *>> aicpuCommInfo;
     (void)AicpuHcclProcess::AicpuGetCommAll(aicpuCommInfo);
     for (auto &commItem : aicpuCommInfo) {
@@ -196,15 +191,14 @@ void ExecutorTracer::KfcCommandHandle(AicpuComContext *const ctx)
             }
         }
     }
-    rwlock.readUnlock();
+
 }
 
 // handle switch nic command
 void ExecutorTracer::HandleSwitchNic(AicpuComContext *const ctx)
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_mutex &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
+    std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
     std::vector<std::pair<std::string, hccl::HcclCommAicpu *>> aicpuCommInfo;
     (void)AicpuHcclProcess::AicpuGetCommAll(aicpuCommInfo);
     for (auto &commItem : aicpuCommInfo) {
@@ -231,14 +225,13 @@ void ExecutorTracer::HandleSwitchNic(AicpuComContext *const ctx)
             }
         }
     }
-    rwlock.readUnlock();
+
 }
 
 void ExecutorTracer::HandleResumeChangeLink(AicpuComContext *const ctx) 
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_mutex &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
+    std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
     std::vector<std::pair<std::string, hccl::HcclCommAicpu *>> aicpuCommInfo;
     (void)AicpuHcclProcess::AicpuGetCommAll(aicpuCommInfo);
     for (auto &commItem : aicpuCommInfo) {
@@ -268,14 +261,13 @@ void ExecutorTracer::HandleResumeChangeLink(AicpuComContext *const ctx)
             }
         }
     }
-    rwlock.readUnlock();
+
 }
 
 void ExecutorTracer::HandleCqeStatusInComm()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_mutex &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
+    std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
     std::vector<std::pair<std::string, hccl::HcclCommAicpu *>> aicpuCommInfo;
     (void)AicpuHcclProcess::AicpuGetCommAll(aicpuCommInfo);
 
@@ -301,14 +293,13 @@ void ExecutorTracer::HandleCqeStatusInComm()
             hcclAicpu->HandleCqeException(stream, false);
         }
     }
-    rwlock.readUnlock();
+
 }
 
 void ExecutorTracer::HandleReportStatusInComm()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_mutex &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
+    std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
     std::vector<std::pair<std::string, hccl::HcclCommAicpu *>> aicpuCommInfo;
     (void)AicpuHcclProcess::AicpuGetCommAll(aicpuCommInfo);
 
@@ -336,7 +327,7 @@ void ExecutorTracer::HandleReportStatusInComm()
             reportStatusQueue.pop();
         }
     }
-    rwlock.readUnlock();
+
 }
 
 void ExecutorTracer::HandleCqeStatus(AicpuComContext *const ctx)
