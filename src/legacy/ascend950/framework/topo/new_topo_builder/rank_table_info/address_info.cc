@@ -131,6 +131,9 @@ AddressInfo::AddressInfo(BinaryStream &binStream)
     addr=address;
     u32 addrTypeInt{0};
     binStream >> addrTypeInt;
+    if (binStream.Fail()) {
+        THROW<InvalidParamsException>(StringFormat("[AddressInfo::%s] BinaryStream read addrTypeInt failed", __func__));
+    }
     addrType = static_cast<AddrType::Value>(addrTypeInt);
     size_t portsSize{0};
     binStream >> portsSize;
