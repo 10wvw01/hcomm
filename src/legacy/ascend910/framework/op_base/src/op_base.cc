@@ -4870,6 +4870,8 @@ int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb)
         std::string commId = hcclComm->GetIdentifier();
         if (g_taskServiceMap.find(commId) == g_taskServiceMap.end() ||
             g_taskServiceMap[commId].find(g_hcclDeviceId) == g_taskServiceMap[commId].end()) {
+            HCCL_ERROR("[HcclTaskRegister] TaskService of CommId[%s] deviceId[%d] Not Found, "
+                , commId.c_str(), g_hcclDeviceId);
             return HCCL_E_NOT_FOUND;
         }
         ret =  g_taskServiceMap[commId][g_hcclDeviceId]->TaskRegister(msgTag, cb);
@@ -4909,6 +4911,8 @@ int32_t HcclTaskUnRegister(HcclComm comm,  const char *msgTag)
         std::string commId = hcclComm->GetIdentifier();
         if (g_taskServiceMap.find(commId) == g_taskServiceMap.end() ||
             g_taskServiceMap[commId].find(g_hcclDeviceId) == g_taskServiceMap[commId].end()) {
+            HCCL_ERROR("[HcclTaskUnRegister] TaskService of CommId[%s] deviceId[%d] Not Found, "
+                , commId.c_str(), g_hcclDeviceId);
             return HCCL_E_NOT_FOUND;
         }
         return g_taskServiceMap[commId][g_hcclDeviceId]->TaskUnRegister(msgTag);
