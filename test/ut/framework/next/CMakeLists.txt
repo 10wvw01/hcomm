@@ -47,6 +47,7 @@ set(src_to_test_list
     host/ut_cpu_urma_endpoint.cc
     host/ut_host_cpu_urma_channel.cc
     host/ut_host_ub_connection.cc
+    host/ut_device_reset_callback.cc
     comms/endpoint_pairs/channels/aicpu/ut_aicpu_ts_roce_channel_v2.cc
     comms/endpoint_pairs/channels/aicpu/ut_dev_rdma_connection.cc
     comms/endpoint_pairs/channels/aicpu/device/ut_dev_aicpu_ts_roce_channel_v2.cc
@@ -80,6 +81,7 @@ set(src_to_test_list
     comms/adpt/ut_hcomm_adapter_hccp_test.cc
     comms/endpoints/dfx/ut_endpoint_monitor.cc
     coll_comms/rank/ut_exchange_info_mgr.cc
+    coll_comms/rank/comm_mems/test_hcclCommMemReg_api.cc
 )
 
 add_executable(hccl_utest_test_next_resource ${src_to_test_list})
