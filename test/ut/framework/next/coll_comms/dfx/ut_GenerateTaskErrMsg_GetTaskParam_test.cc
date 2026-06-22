@@ -339,6 +339,7 @@ TEST_F(TaskErrMsgTest, Ut_GetTaskParam_When_UbReduceInline_Expect_ReduceFieldsSe
     errMsgInfo.taskType = Hccl::TaskParamType::TASK_UB_REDUCE_INLINE;
     errMsgInfo.notifyId = 500;
     errMsgInfo.notifyValue = 600;
+    errMsgInfo.reduceType = static_cast<uint32_t>(HcclReduceOp::HCCL_REDUCE_SUM);
     errMsgInfo.linkType = Hccl::DfxLinkType::HCCS;
     errMsgInfo.size = 1024;
     errMsgInfo.taskSrcAddr = 0x1000;
@@ -348,6 +349,7 @@ TEST_F(TaskErrMsgTest, Ut_GetTaskParam_When_UbReduceInline_Expect_ReduceFieldsSe
     taskParam.taskType = errMsgInfo.taskType;
     GetTaskParam(taskParam, errMsgInfo);
 
+    EXPECT_EQ(taskParam.taskPara.Reduce.reduceOp, HcclReduceOp::HCCL_REDUCE_SUM);
     EXPECT_EQ(taskParam.taskPara.Reduce.notifyID, 500u);
     EXPECT_EQ(taskParam.taskPara.Reduce.notifyValue, 600u);
     EXPECT_EQ(taskParam.taskPara.Reduce.linkType, Hccl::DfxLinkType::HCCS);
@@ -362,11 +364,13 @@ TEST_F(TaskErrMsgTest, Ut_GetTaskParam_When_WriteReduceWithNotify_Expect_ReduceF
     errMsgInfo.taskType = Hccl::TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
     errMsgInfo.notifyId = 700;
     errMsgInfo.notifyValue = 800;
+    errMsgInfo.reduceType = static_cast<uint32_t>(HcclReduceOp::HCCL_REDUCE_MAX);
 
     Hccl::TaskParam taskParam{};
     taskParam.taskType = errMsgInfo.taskType;
     GetTaskParam(taskParam, errMsgInfo);
 
+    EXPECT_EQ(taskParam.taskPara.Reduce.reduceOp, HcclReduceOp::HCCL_REDUCE_MAX);
     EXPECT_EQ(taskParam.taskPara.Reduce.notifyID, 700u);
     EXPECT_EQ(taskParam.taskPara.Reduce.notifyValue, 800u);
 }
@@ -377,11 +381,13 @@ TEST_F(TaskErrMsgTest, Ut_GetTaskParam_When_ReduceInline_Expect_ReduceFieldsSet)
     errMsgInfo.taskType = Hccl::TaskParamType::TASK_REDUCE_INLINE;
     errMsgInfo.notifyId = 900;
     errMsgInfo.notifyValue = 1000;
+    errMsgInfo.reduceType = static_cast<uint32_t>(HcclReduceOp::HCCL_REDUCE_PROD);
 
     Hccl::TaskParam taskParam{};
     taskParam.taskType = errMsgInfo.taskType;
     GetTaskParam(taskParam, errMsgInfo);
 
+    EXPECT_EQ(taskParam.taskPara.Reduce.reduceOp, HcclReduceOp::HCCL_REDUCE_PROD);
     EXPECT_EQ(taskParam.taskPara.Reduce.notifyID, 900u);
     EXPECT_EQ(taskParam.taskPara.Reduce.notifyValue, 1000u);
 }
