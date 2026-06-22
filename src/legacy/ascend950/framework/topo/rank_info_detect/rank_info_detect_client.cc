@@ -23,6 +23,7 @@
 #include "topo_addr_info.h"
 #include "adapter_error_manager_pub.h"
 #include "rdma_handle_manager.h"
+#include "adapter_rts_common.h"
 
 namespace Hccl {
 namespace {
@@ -46,6 +47,7 @@ IpAddress ParseHostAddrByType(const std::string &addrType, const std::string &ad
     }
     THROW<InvalidParamsException>(StringFormat("[ParseHostAddrByType] backup_addr does not support addr_type[%s].",
         addrType.c_str()));
+    return IpAddress();
 }
 
 std::vector<IpAddress> BuildHostAddrCandidates(const nlohmann::json &addrJson)
