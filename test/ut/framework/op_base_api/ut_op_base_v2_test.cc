@@ -107,8 +107,8 @@ TEST_F(OpBaseV2Test, Ut_HcclGetDpuSteamIdV2_When_GetStreamIdFails_Expect_ErrorCo
 {
     UT_COMM_CREATE_DEFAULT(comm);
     u32 dpuStreamId = 0;
-    // 模拟hrtGetStreamId失败的场景
-    // 注意：这里需要mock hrtGetStreamId，但由于它是全局函数且测试环境可能没有实现
+    // 模拟hrtGetStreamId失败的场景 
+    // 注意：这里需要mock hrtGetStreamId，但由于它是全局函数且测试环境可能没有实现 
     // 暂时跳过这个测试用例或修改为更适合的测试方式
     HcclResult ret = HcclGetDpuSteamIdV2(comm, dpuStreamId);
     // 在测试环境中，如果hrtGetStreamId不可用，可能返回错误
