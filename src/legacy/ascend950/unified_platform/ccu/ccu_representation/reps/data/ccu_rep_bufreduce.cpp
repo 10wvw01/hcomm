@@ -33,7 +33,7 @@ bool CcuRepBufReduce::Translate(CcuInstr *&instr, uint16_t &instrId, const Trans
     if (count > CCU_REDUCE_MAX_MS || mem.size() > CCU_REDUCE_MAX_MS) {
         THROW<CcuApiException>("count and mem size must less than %u", CCU_REDUCE_MAX_MS);
     }
-    if (count < 2) {
+    if (count < CCU_REDUCE_MIN_MS) {
         THROW<Hccl::CcuApiException>("count must greater than %u", CCU_REDUCE_MIN_MS);
     }
 
