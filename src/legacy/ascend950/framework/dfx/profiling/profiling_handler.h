@@ -158,6 +158,7 @@ public:
                                  RankId myRank, u32 rankSize, RankId rankInParentComm);
     void ReportNodeApi(uint64_t beginTime, uint64_t endTime, uint64_t cmdItemId, uint32_t threadId, bool cachedReq);
     void ReportNodeBasicInfo(uint64_t timeStamp, uint64_t cmdItemId, uint32_t threadId, bool cachedReq);
+    uint64_t GetProfHashId(const char *name, uint32_t len) const;
 private:
     explicit ProfilingHandler();
 
@@ -199,7 +200,6 @@ private:
 
     void DumpHCCLReportData(const TaskInfo &taskInfo, const MsprofAdditionalInfo &reporterData) const;
     void DumpCcuGroupInfo(const MsprofCcuGroupInfo& ccuGroupInfo) const;
-    uint64_t GetProfHashId(const char *name, uint32_t len) const;
     void ReportMc2AdditionInfo(uint64_t timeStamp, const void* data, int len);
     void SetCachedCclTag();
     void InitLog() const;

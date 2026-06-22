@@ -17,10 +17,11 @@ HcclCommDfxLite::HcclCommDfxLite() {
 }
 
 // HcclCommDfxLite初始化流程 - 修改为返回HcclResult类型
-HcclResult HcclCommDfxLite::Init(u32 deviceId, const std::string& commTag) {
+HcclResult HcclCommDfxLite::Init(u32 deviceId, const std::string& commTag, u32 rankSize) {
     HCCL_INFO("[HcclCommDfxLite][Init] Init begin deviceId[%u], commTag[%s]", deviceId, commTag.c_str());
     deviceId_ = deviceId;
     commTag_ = commTag;
+    rankSize_ = rankSize;
     /*1. 如果mirrorTaskManagerLite_为空，则创建新的MirrorTaskManager
     注意：实际实现中应该避免这种情况，CommunicatorImplLite应该传入已经存在的MirrorTaskManager*/
     EXCEPTION_CATCH(mirrorTaskManagerLite_ = std::make_unique<Hccl::MirrorTaskManagerLite>(), return HCCL_E_PTR);
@@ -35,6 +36,8 @@ HcclResult HcclCommDfxLite::Init(u32 deviceId, const std::string& commTag) {
     addTaskCallback_ = [this](u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u64 handle) {
         return this->mirrorTaskManagerLite_->AddTaskInfo(streamId, taskId, taskParam, handle);
     };
+
+    Hccl::ProfilingHandlerLite::GetInstance().SetCachedGroupName(commTag_, rankSize_);
     return HCCL_SUCCESS; // 初始化成功返回成功码
 }
 
@@ -48,14 +51,13 @@ HcclResult HcclCommDfxLite::SetCurrDfxOpInfo(std::shared_ptr<Hccl::DfxOpInfo> df
         dfxOpInfo->op_.opType = it->second.first;
         dfxOpInfo->tag_ = it->second.second;
     }
-    dfxOpInfo->op_.reduceOp = Hccl::HcclReduceOpToReduceOp(
-        static_cast<HcclReduceOp>(dfxOpInfo->op_.oldReduceOp));
     dfxOpInfo->op_.dataType = Hccl::HcclDataTypeToDataType(
         static_cast<HcclDataType>(dfxOpInfo->op_.oldDataType));
 
-    if (Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State()
-        || Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State()) {
-        Hccl::ProfilingHandlerLite::GetInstance().SetCachedGroupName(*dfxOpInfo);
+    // 如果是a5老流程  还是从通信域里面取
+    if ((Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State()
+        || Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State() ) && !dfxOpInfo->isIndop_) {
+        Hccl::ProfilingHandlerLite::GetInstance().SetCachedGroupName(dfxOpInfo->groupName_.c_str(), dfxOpInfo->rankSize_);
     }
     CHK_RET(mirrorTaskManagerLite_->SetCurrDfxOpInfo(std::move(dfxOpInfo)));
     return HCCL_SUCCESS;
