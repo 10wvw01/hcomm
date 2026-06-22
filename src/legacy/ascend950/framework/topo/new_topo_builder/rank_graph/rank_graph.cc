@@ -527,9 +527,8 @@ std::shared_ptr<NetInstance> GetOrCreateNetInstance(u32 netLayer, const string &
         // 若netInstance存在, type不一致则报错
         NetType curType = netInsts[netLayer][netInstId]->GetNetType();
         if (curType != type) {
-            HCCL_WARNING("[CreateNetInstance]FabType [%s] and [%s] no match", curType.Describe().c_str(),
-                         type.Describe().c_str());
-            return nullptr;
+            THROW<InvalidParamsException>(StringFormat("[CreateNetInstance]FabType [%s] and [%s] no match",
+                    curType.Describe().c_str(), type.Describe().c_str()));
         }
         // 若netInstance存在, type一致则直接获取
         netInstance = netInsts[netLayer][netInstId];
