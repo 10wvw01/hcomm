@@ -115,6 +115,15 @@ HcclResult PollGetTpAttr(TpMgr &mgr, const GetTpAttrParam &param, TpAttrInfo &tp
     return HCCL_E_AGAIN;
 }
 
+static unsigned int StubTpListWriteCnt(unsigned int *num, unsigned int desiredCnt)
+{
+    if (num == nullptr) {
+        return 0U;
+    }
+    const unsigned int cap = *num;
+    return (cap < desiredCnt) ? cap : desiredCnt;
+}
+
 int StubRaGetTpAttrAsyncUboe(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, struct TpAttr *attr,
     void **reqHandle)
 {
@@ -175,13 +184,14 @@ int StubRaGetTpInfoListAsyncThree(void *ctxHandle, struct GetTpCfg *cfg, struct 
     static int kThreeTpListReq = 33445;
     (void)ctxHandle;
     (void)cfg;
+    const unsigned int writeCnt = StubTpListWriteCnt(num, 3U);
     if (infoList != nullptr) {
-        for (unsigned int i = 0; i < 3U; ++i) {
+        for (unsigned int i = 0; i < writeCnt; ++i) {
             infoList[i].tpHandle = 0x200ULL + static_cast<uint64_t>(i);
         }
     }
     if (num != nullptr) {
-        *num = 3U;
+        *num = writeCnt;
     }
     if (reqHandle != nullptr) {
         *reqHandle = &kThreeTpListReq;
@@ -302,12 +312,14 @@ int StubRaGetTpInfoListAsyncTwo(void *ctxHandle, struct GetTpCfg *cfg, struct Hc
     static int kTwoTpListReq = 44556;
     (void)ctxHandle;
     (void)cfg;
+    const unsigned int writeCnt = StubTpListWriteCnt(num, 2U);
     if (infoList != nullptr) {
-        infoList[0].tpHandle = 0x400ULL;
-        infoList[1].tpHandle = 0x401ULL;
+        for (unsigned int i = 0; i < writeCnt; ++i) {
+            infoList[i].tpHandle = 0x400ULL + static_cast<uint64_t>(i);
+        }
     }
     if (num != nullptr) {
-        *num = 2U;
+        *num = writeCnt;
     }
     if (reqHandle != nullptr) {
         *reqHandle = &kTwoTpListReq;

@@ -135,9 +135,6 @@ static bool ApplyQosTpSlPolicy(const GetTpInfoParam &param, uint32_t nTp, uint16
     }
     tpListIndexOut = 0U;
     const uint32_t slRank = (slAvailableCnt - 1U) - groupIdx;
-    if (slRank >= slAvailableCnt) {
-        return false;
-    }
     mappedSlOut = SlValueAtRankInMask16(slMask, slRank);
     return true;
 }

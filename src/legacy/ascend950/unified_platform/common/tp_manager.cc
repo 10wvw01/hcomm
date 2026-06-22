@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -142,12 +142,6 @@ static bool ApplyQosTpSlPolicy(const RaUbGetTpInfoParam &param, uint32_t nTp, ui
     }
     tpListIndexOut = 0U;
     const uint32_t slRank = (slAvailableCnt - 1U) - groupIdx;
-    if (slRank >= slAvailableCnt) {
-        HCCL_WARNING("[TpManager][ApplyQosTpSlPolicy] slRank out of range: nTp[%u] slAvailableCnt[%u] slRank[%u] "
-                     "slMask[0x%x] param[%s].",
-            nTp, slAvailableCnt, slRank, static_cast<unsigned>(slMask), param.Describe().c_str());
-        return false;
-    }
     mappedSlOut = SlValueAtRankInMask16(slMask, slRank);
     return true;
 }
