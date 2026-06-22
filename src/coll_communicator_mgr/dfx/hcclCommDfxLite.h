@@ -27,7 +27,7 @@ public:
     explicit HcclCommDfxLite();
 
     // 初始化DFX系统 - 修改为返回HcclResult类型
-    HcclResult Init(u32 deviceId, const std::string& comTag);
+    HcclResult Init(u32 deviceId, const std::string& comTag, u32 rankSize);
     // 获取MirrorTaskManager
     Hccl::MirrorTaskManagerLite* GetMirrorTaskManagerLite() const;
 
@@ -49,6 +49,7 @@ private:
     std::unordered_map<u64, u32> channelRemoteRankIdLite_;
     std::string commTag_;
     u32 deviceId_;
+    u32 rankSize_;
     std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> addTaskCallback_;
 };
 

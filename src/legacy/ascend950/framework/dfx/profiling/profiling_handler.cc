@@ -896,6 +896,7 @@ void ProfilingHandler::ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opI
     reporterData.data.hcclopInfo.retry    = 0;
     reporterData.data.hcclopInfo.dataType = opInfo.op_.dataType;
     reporterData.data.hcclopInfo.algType  = GetProfHashId(opInfo.algType_.c_str(), opInfo.algType_.length());
+    //reporterData.data.hcclopInfo.algType  = opInfo.algTypeHashId_;
     uint64_t groupName                     = GetProfHashId(opInfo.op_.opTag.c_str(), opInfo.op_.opTag.length());
     reporterData.data.hcclopInfo.groupName = groupName;
     u32 ranksize{0};
@@ -1281,6 +1282,7 @@ uint64_t ProfilingHandler::GetProfHashId(const char *name, uint32_t len) const
         return INVALID_U64;
     }
     if (DlProfFunction::GetInstance().dlMsprofStr2Id == nullptr) {
+        HCCL_WARNING("HashFunc is nullPtr");
         return INVALID_U64;
     }
     return DlProfFunction::GetInstance().dlMsprofStr2Id(name, len);

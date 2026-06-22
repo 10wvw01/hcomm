@@ -74,7 +74,7 @@ void ProfilingReporterLite::ReportAllTasks()
         return;
     }
 
-    std::vector<TaskInfo> taskInfo;
+    std::vector<TaskInfo *> taskInfo;
     taskInfo.reserve(8192);
     for (auto it = mirrorTaskMgrLite_->Begin(); it != mirrorTaskMgrLite_->End(); ++it) {
         u32                               streamId  = it->first;
@@ -84,20 +84,17 @@ void ProfilingReporterLite::ReportAllTasks()
             HCCL_WARNING("[ProfilingReporterLite][ReportAllTasks] currQueue is nullptr, continue to next task.");
             continue;
         }
-        // 不论首次是否打印，都手动将首个task打印一遍
         if (lastPoses_.find(streamId) == lastPoses_.end()) {
-            TaskInfo task = (*(*(*currQueue->Begin())));
-            taskInfo.emplace_back(std::move(task));
+            taskInfo.emplace_back((*currQueue->Begin())->get());
             lastPoses_[streamId] = currQueue->Begin();
         }
         auto endPos = currQueue->Tail();
         auto iter = lastPoses_[streamId];
         ++(*iter);
         for (; (*(iter)) != (*(currQueue->End())); ++(*(iter))) {
-            TaskInfo task = (*(*(*iter)));
-            taskInfo.emplace_back(std::move(task));
+            taskInfo.emplace_back((*iter)->get());
         }
-        lastPoses_[streamId] = endPos; // 记录每个 stream 上次 ReportAllTasks 上报结束时已处理到的位置（即当时的 Tail）
+        lastPoses_[streamId] = endPos;
     }
     ProfilingHandlerLite::GetInstance().ReportHcclTaskDetails(taskInfo);
 }

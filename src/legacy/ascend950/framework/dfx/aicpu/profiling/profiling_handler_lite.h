@@ -20,6 +20,7 @@
 
 extern "C" {
 __attribute__((weak)) int32_t MsprofReportBatchAdditionalInfo(uint32_t nonPersistantFlag, const VOID_PTR data, uint32_t length);
+__attribute__((weak)) int32_t AdprofReportBatchAdditionalInfo(uint32_t nonPersistantFlag, const void *data, uint32_t length);
 __attribute__((weak)) int32_t AdprofReportAdditionalInfo(uint32_t agingFlag, const void *data, uint32_t length);
 __attribute__((weak)) int32_t MsprofReportAdditionalInfo(uint32_t nonPersistantFlag, const VOID_PTR data, uint32_t length);
 __attribute__((weak)) int32_t AdprofCheckFeatureIsOn(uint64_t feature);
@@ -39,7 +40,6 @@ MAKE_ENUM(MainStreamTaskType, HEAD = 0, TAIL = 1)
 MAKE_ENUM(ProfilingLevel, L0, L1)
 
 struct FlagTaskInfo {
-    uint32_t           streamId;
     uint32_t           taskId;
     MainStreamTaskType type;
 };
@@ -52,10 +52,10 @@ public:
     static ProfilingHandlerLite &GetInstance();
     HcclResult                   Init();
     void                         ReportHcclOpInfo(const DfxOpInfo &opInfo) const;
-    void                         ReportHcclTaskDetails(const std::vector<TaskInfo> &taskInfo) const;
+    void                         ReportHcclTaskDetails(const std::vector<TaskInfo *> &taskInfo) const;
     void                         ReportMainStreamTask(const FlagTaskInfo &flagTaskInfo) const;
     void                         SetCachedCclTag();
-    void                         SetCachedGroupName(const DfxOpInfo &opInfo);
+    void                         SetCachedGroupName(const std::string &groupName, u32 rankSize);
     void                         UpdateProfSwitch();
     void                         SetProL0On(bool val);
     void                         SetProL1On(bool val);
@@ -71,9 +71,9 @@ private:
     bool IsL1fromOffToOn();
 
     uint64_t GetProfHashId(const char *name, uint32_t len) const;
-    void DumpTaskDetails(const MsprofAicpuHcclTaskInfo& taskDetailsInfos, const TaskInfo &taskInfo) const;
-    void GetTaskDetailInfos(const TaskInfo &it, MsprofAicpuHcclTaskInfo &taskDetailsInfos) const;
-    void ReportHcclTaskDetailsLog(const std::vector<TaskInfo> &taskInfo) const;
+    void DumpTaskDetails(const MsprofAicpuHcclTaskInfo& taskDetailsInfos, const TaskInfo *taskInfo) const;
+    void GetTaskDetailInfos(const TaskInfo *it, MsprofAicpuHcclTaskInfo &taskDetailsInfos) const;
+    void ReportHcclTaskDetailsLog(const std::vector<TaskInfo *> &taskInfo) const;
 
 private:
     static ProfilingHandlerLite instance_;
@@ -86,6 +86,8 @@ private:
     std::unordered_map<std::string, uint64_t> cachedCclTag_;
     using ReportAdditionalInfoHandle = int32_t (*)(uint32_t, const void*, uint32_t);
     ReportAdditionalInfoHandle reportAdditionalInfo_{nullptr};
+    using ReportBatchAdditionalInfoHandle = int32_t (*)(uint32_t, const void*, uint32_t);
+    ReportBatchAdditionalInfoHandle reportBatchAdditionalInfo_{nullptr};
     using GetProfHashIdHandle = uint64_t (*)(const char *, size_t);
     GetProfHashIdHandle getProfHashId_{nullptr};
 };
