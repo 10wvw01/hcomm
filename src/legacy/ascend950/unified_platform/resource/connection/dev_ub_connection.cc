@@ -439,9 +439,11 @@ void DevUbConnection::CreateJetty(const bool devUsed)
         HCCL_INFO("[DevUbConnection][%s] HrtJettyMode is DEV_USED.", __func__);
     }
 
-    req.qos = qos_;
+    if (tpInfo.hasMappedJettyPriority) {
+        req.qos = static_cast<u8>(tpInfo.mappedJettyPriority & 0xFU);
+    }
     HCCL_INFO("[DevUbConnection][%s] jetty create qos[%u] (maps to attr.ub.priority lower 4 bits).", __func__,
-        static_cast<unsigned int>(qos_));
+        static_cast<unsigned int>(req.qos));
 
     reqHandle = RaUbCreateJettyAsync(rdmaHandle, req, reqDataBuffer, jettyHandlePtr);
 }
@@ -475,8 +477,7 @@ bool DevUbConnection::GetTpInfo()
     p.locAddr = locAddr;
     p.rmtAddr = rmtAddr;
     p.tpProtocol = tpProtocol;
-    // TpManager 缓存键为首次 GetTpInfo 时的 qos；qos_ 在成功后被改写为 mapped SL 供 CreateJetty 使用
-    p.qos = tpMgrReleaseQosCaptured_ ? tpMgrReleaseQos_ : static_cast<uint32_t>(qos_);
+    p.qos = static_cast<uint32_t>(qos_);
     p.slLevelCount = 0;
     p.loopFirstTpLowestSl = false;
 
@@ -484,7 +485,6 @@ bool DevUbConnection::GetTpInfo()
 
     switch (ret) {
         case HcclResult::HCCL_SUCCESS:
-            OnGetTpInfoSuccess(p, tpInfo, tpMgrReleaseQos_, tpMgrReleaseQosCaptured_, qos_);
             GenerateLocalPsn();
             return true;
         case HcclResult::HCCL_E_AGAIN:
@@ -531,8 +531,7 @@ void DevUbConnection::SetImportInfo()
 
 void DevUbConnection::ReleaseTp()
 {
-    ReleaseUbConnectionTp(devLogicId, locAddr, rmtAddr, tpProtocol, tpInfo, tpMgrReleaseQos_,
-        tpMgrReleaseQosCaptured_);
+    ReleaseUbConnectionTp(devLogicId, locAddr, rmtAddr, tpProtocol, tpInfo, static_cast<uint32_t>(qos_));
 }
 
 void DevUbConnection::ReleaseResource()

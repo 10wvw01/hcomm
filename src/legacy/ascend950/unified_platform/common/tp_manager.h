@@ -212,33 +212,17 @@ private:
     std::mutex &GetReqCtxMutex(const TpProtocol tpProtocol);
 };
 
-/// UbConnection 释放 TpInfo：Release 键须与 GetTpInfo 成功时记录的 qos 一致
+/// UbConnection 释放 TpInfo：Release 键须与 GetTpInfo 时的业务 QoS 一致
 inline void ReleaseUbConnectionTp(int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
-    TpProtocol tpProtocol, TpInfo &tpInfo, uint32_t tpMgrReleaseQos, bool &tpMgrReleaseQosCaptured)
+    TpProtocol tpProtocol, TpInfo &tpInfo, uint32_t requestQos)
 {
     if (tpInfo.tpHandle == 0) {
         return;
     }
     RaUbGetTpInfoParam relParam(locAddr, rmtAddr, tpProtocol);
-    if (tpMgrReleaseQosCaptured) {
-        relParam.qos = tpMgrReleaseQos;
-    }
+    relParam.qos = requestQos;
     (void)TpManager::GetInstance(devLogicId).ReleaseTpInfo(relParam, tpInfo);
     tpInfo.tpHandle = 0;
-    tpMgrReleaseQosCaptured = false;
-}
-
-/// GetTpInfo 成功时记录 release qos，并按 mapped jetty priority 更新 qos
-inline void OnGetTpInfoSuccess(const RaUbGetTpInfoParam &p, const TpInfo &tpInfo, uint32_t &tpMgrReleaseQos,
-    bool &tpMgrReleaseQosCaptured, u8 &qos)
-{
-    if (!tpMgrReleaseQosCaptured) {
-        tpMgrReleaseQos = p.qos;
-        tpMgrReleaseQosCaptured = true;
-    }
-    if (tpInfo.hasMappedJettyPriority) {
-        qos = static_cast<u8>(tpInfo.mappedJettyPriority & 0xFU);
-    }
 }
 
 } // namespace Hccl
