@@ -43,75 +43,6 @@ struct RaHdcServer gHdcServer[RA_MAX_PHY_ID_NUM] = {0};
 struct RaHdcInitPara gHdcInitPara = {0};
 struct RsPthreadInfo gRaThreadInfo = {0};
 
-struct RsOps {
-    int (*rdevInit)(struct rdev rdevInfo, unsigned int notifyType, unsigned int *rdevIndex);
-    int (*rdevInitWithBackup)(struct rdev rdevInfo, struct rdev backupRdevInfo,
-        unsigned int notifyType, unsigned int *rdevIndex);
-    int (*rdevGetPortStatus)(unsigned int phyId, unsigned int rdevIndex, enum PortStatus *status);
-    int (*rdevDeinit)(unsigned int phyId, unsigned int notifyType, unsigned int rdevIndex);
-    int (*qpCreate)(unsigned int phyId, unsigned int rdevIndex, struct RsQpNorm qpNorm,
-        struct RsQpResp *qpResp);
-    int (*qpCreateWithAttrs)(unsigned int phyId, unsigned int rdevIndex,
-        struct RsQpNormWithAttrs *qpNorm, struct RsQpRespWithAttrs *qpResp);
-    int (*qpCreateWithCQWithAttrs)(unsigned int phyId, unsigned int rdevIndex,
-        unsigned int sendCqn, unsigned int recvCqn,
-        struct RsQpNormWithAttrs *qpNorm, struct RsQpRespWithAttrs *qpResp);
-    int (*qpDestroy)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn);
-    int (*qpDestroyWithoutCQ)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn);
-    int (*typicalQpModify)(unsigned int phyId, unsigned int rdevIndex, struct TypicalQp localQpInfo,
-        struct TypicalQp remoteQpInfo, unsigned int *udpSport);
-    int (*typicalCqCreate)(unsigned int phyId, unsigned int rdevIndex, unsigned int cqDepth,
-        unsigned int *cqn);
-    int (*typicalCqDestroy)(unsigned int phyId, unsigned int rdevIndex, unsigned int cqn);
-    int (*getLiteCqAttr)(unsigned int phyId, unsigned int rdevIndex, unsigned int cqn,
-        struct rdma_lite_device_cq_attr *deviceCqAttr);
-    int (*qpBatchModify)(unsigned int phyId, unsigned int rdevIndex, int status, int qpn[], int qpnNum);
-    int (*qpConnectAsync)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, int fd);
-    int (*getQpStatus)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
-        struct RsQpStatusInfo *qpInfo);
-    int (*mrReg)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, struct RdmaMrRegInfo *mrRegInfo);
-    int (*mrDereg)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, char *addr);
-    int (*registerMr)(unsigned int phyId, unsigned int rdevIndex, struct RdmaMrRegInfo *mrRegInfo,
-        void **mrHandle);
-    int (*typicalRegisterMr)(unsigned int phyId, unsigned int rdevIndex, struct RdmaMrRegInfo *mrRegInfo,
-        void **mrHandle);
-    int (*remapMr)(unsigned int phyId, unsigned int rdevIndex, struct MemRemapInfo memList[],
-        unsigned int memNum);
-    int (*typicalDeregisterMr)(unsigned int phyId, unsigned int devIndex, unsigned long long addr);
-    int (*sendWr)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, struct SendWr *wr,
-        struct SendWrRsp *wrRsp);
-    int (*sendWrList)(struct RsWrlistBaseInfo baseInfo, struct WrInfo *wrList,
-        unsigned int sendNum, struct SendWrRsp *wrRsp, unsigned int *completeNum);
-    int (*getNotifyMrInfo)(unsigned int phyId, unsigned int rdevIndex, struct MrInfoT *info);
-    int (*notifyCfgSet)(unsigned int phyId, unsigned long long va, unsigned long long size);
-    int (*notifyCfgGet)(unsigned int phyId, unsigned long long *va, unsigned long long *size);
-    int (*setHostPid)(unsigned int phyId, pid_t hostPid, const char *pidSign);
-    int (*getInterfaceVersion)(unsigned int opcode, unsigned int *version);
-    int (*setTsqpDepth)(unsigned int phyId, unsigned int rdevIndex, unsigned int tempDepth, unsigned int *qpNum);
-    int (*getTsqpDepth)(unsigned int phyId, unsigned int rdevIndex, unsigned int *tempDepth, unsigned int *qpNum);
-    int (*setQpAttrQos)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, struct QosAttr *attr);
-    int (*setQpAttrTimeout)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, unsigned int *timeout);
-    int (*setQpAttrRetryCnt)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
-        unsigned int *retryCnt);
-    int (*getCqeErrInfo)(struct CqeErrInfo *info);
-    int (*getLiteSupport)(unsigned int phyId, unsigned int rdevIndex, int *supportLite);
-    int (*getLiteRdevCap)(unsigned int phyId, unsigned int rdevIndex, struct LiteRdevCapResp *resp);
-    int (*getLiteQpCqAttr)(
-        unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, struct LiteQpCqAttrResp *resp);
-    int (*getLiteQpAttr)(
-        unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, struct LiteQpAttrResp *resp);
-    int (*getLiteMemAttr)(
-        unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, struct LiteMemAttrResp *resp);
-    int (*getLiteConnectedInfo)(
-        unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, struct LiteConnectedInfoResp *resp);
-    int (*getCqeErrInfoNum)(unsigned int phyId, unsigned int rdevIdx, unsigned int *num);
-    int (*getCqeErrInfoList)(unsigned int phyId, unsigned int rdevIdx, struct CqeErrInfo *info,
-        unsigned int *num);
-    int (*getTlsEnable)(unsigned int phyId, bool *tlsEnable);
-    int (*getSecRandom)(int *value);
-    int (*getHccnCfg)(unsigned int phyId, enum HccnCfgKey key, char *value, unsigned int *valueLen);
-};
-
 struct RsOps gRaRsOps = {
     .rdevInit = RsRdevInit,
     .rdevInitWithBackup = RsRdevInitWithBackup,
@@ -413,36 +344,6 @@ STATIC int RaRsQpCreateWithAttrs(char *inBuf, char *outBuf, int *outLen, int *op
     return 0;
 }
 
-STATIC int RaRsQpCreateWithCQWithAttrs(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
-{
-    union OpQpCreateWithCQWithAttrsData *createData = NULL;
-    struct RsQpNormWithAttrs qpNorm = { 0 };
-    struct RsQpRespWithAttrs qpResp = { 0 };
-
-    HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpQpCreateWithCQWithAttrsData), sizeof(struct MsgHead), rcvBufLen,
-        opResult);
-
-    createData = (union OpQpCreateWithCQWithAttrsData *)(inBuf + sizeof(struct MsgHead));
-
-    qpNorm.isExp = 1;
-    qpNorm.isExt = 1;
-    qpNorm.extAttrs = createData->txData.extAttrs;
-
-    *opResult = gRaRsOps.qpCreateWithCQWithAttrs(createData->txData.phyId, createData->txData.rdevIndex,
-        createData->txData.sendCqn, createData->txData.recvCqn, &qpNorm, &qpResp);
-    if (*opResult != 0) {
-        hccp_err("qp create with cq with attrs failed ret[%d].", *opResult);
-        return 0;
-    }
-
-    createData = (union OpQpCreateWithCQWithAttrsData *)(outBuf + sizeof(struct MsgHead));
-    createData->rxData.qpn = qpResp.qpn;
-    createData->rxData.psn = qpResp.psn;
-    createData->rxData.gidIdx = qpResp.gidIdx;
-
-    return 0;
-}
-
 STATIC int RaRsAiQpCreate(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
 {
     union OpAiQpCreateData *createData = NULL;
@@ -551,69 +452,6 @@ STATIC int RaRsTypicalQpCreate(char *inBuf, char *outBuf, int *outLen, int *opRe
     return 0;
 }
 
-STATIC int RaRsTypicalCqCreate(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
-{
-    union OpTypicalCqCreateData *createData = (union OpTypicalCqCreateData *)(inBuf +
-        sizeof(struct MsgHead));
-    unsigned int cqn = 0;
-
-    HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpTypicalCqCreateData), sizeof(struct MsgHead), rcvBufLen,
-        opResult);
-
-    *opResult = gRaRsOps.typicalCqCreate(createData->txData.phyId, createData->txData.rdevIndex,
-        createData->txData.cqDepth, &cqn);
-    if (*opResult != 0) {
-        hccp_err("typical cq create failed ret[%d].", *opResult);
-        return 0;
-    }
-
-    createData = (union OpTypicalCqCreateData *)(outBuf + sizeof(struct MsgHead));
-    createData->rxData.cqn = cqn;
-
-    return 0;
-}
-
-STATIC int RaRsTypicalCqDestroy(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
-{
-    union OpTypicalCqDestroyData *destroyData = (union OpTypicalCqDestroyData *)(inBuf +
-        sizeof(struct MsgHead));
-
-    HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpTypicalCqDestroyData), sizeof(struct MsgHead), rcvBufLen,
-        opResult);
-
-    *opResult = gRaRsOps.typicalCqDestroy(destroyData->txData.phyId, destroyData->txData.rdevIndex,
-        destroyData->txData.cqn);
-    if (*opResult != 0) {
-        hccp_err("typical cq destroy failed ret[%d].", *opResult);
-        return 0;
-    }
-
-    return 0;
-}
-
-STATIC int RaRsGetLiteCqAttr(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
-{
-    union OpGetLiteCqAttrData *getLiteCqAttrData =
-        (union OpGetLiteCqAttrData *)(inBuf + sizeof(struct MsgHead));
-    unsigned int cqn = getLiteCqAttrData->txData.cqn;
-    struct rdma_lite_device_cq_attr deviceCqAttr = {0};
-
-    HCCP_CHECK_PARAM_LEN_RET_HOST(
-        sizeof(union OpGetLiteCqAttrData), sizeof(struct MsgHead), rcvBufLen, opResult);
-
-    *opResult = gRaRsOps.getLiteCqAttr(getLiteCqAttrData->txData.phyId,
-        getLiteCqAttrData->txData.rdevIndex, cqn, &deviceCqAttr);
-    if (*opResult != 0) {
-        hccp_err("get lite cq attr failed ret[%d], cqn[%u].", *opResult, cqn);
-        return 0;
-    }
-
-    getLiteCqAttrData = (union OpGetLiteCqAttrData *)(outBuf + sizeof(struct MsgHead));
-    getLiteCqAttrData->rxData.deviceCqAttr = deviceCqAttr;
-
-    return 0;
-}
-
 STATIC int RaRsQpDestroy(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
 {
     union OpQpDestroyData *qpDestroyData = (union OpQpDestroyData *)(inBuf + sizeof(struct MsgHead));
@@ -624,21 +462,6 @@ STATIC int RaRsQpDestroy(char *inBuf, char *outBuf, int *outLen, int *opResult, 
         qpDestroyData->txData.qpn);
     if (*opResult != 0) {
         hccp_err("qp destroy failed ret[%d].", *opResult);
-    }
-
-    return 0;
-}
-
-STATIC int RaRsQpDestroyWithoutCQ(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
-{
-    union OpQpDestroyData *qpDestroyData = (union OpQpDestroyData *)(inBuf + sizeof(struct MsgHead));
-
-    HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpQpDestroyData), sizeof(struct MsgHead), rcvBufLen, opResult);
-
-    *opResult = gRaRsOps.qpDestroyWithoutCQ(qpDestroyData->txData.phyId, qpDestroyData->txData.rdevIndex,
-        qpDestroyData->txData.qpn);
-    if (*opResult != 0) {
-        hccp_err("qp destroy without cq failed ret[%d].", *opResult);
     }
 
     return 0;
@@ -1437,27 +1260,6 @@ STATIC int RaRsGetLiteQpCqAttr(char *inBuf, char *outBuf, int *outLen, int *opRe
         (void *)&liteQpCqAttrOut->rxData.resp);
     if (*opResult != 0) {
         hccp_err("get_lite_qp_cq_attr failed ret[%d].", *opResult);
-    }
-
-    return 0;
-}
-
-STATIC int RaRsGetLiteQpAttr(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
-{
-    union OpLiteQpAttrData *liteQpAttrData =
-        (union OpLiteQpAttrData *)(inBuf + sizeof(struct MsgHead));
-    union OpLiteQpAttrData *liteQpAttrOut =
-        (union OpLiteQpAttrData *)(outBuf + sizeof(struct MsgHead));
-
-    HCCP_CHECK_PARAM_LEN_RET_HOST(
-        sizeof(union OpLiteQpAttrData), sizeof(struct MsgHead), rcvBufLen, opResult);
-
-    *opResult = gRaRsOps.getLiteQpAttr(liteQpAttrData->txData.phyId,
-        liteQpAttrData->txData.rdevIndex,
-        liteQpAttrData->txData.qpn,
-        (void *)&liteQpAttrOut->rxData.resp);
-    if (*opResult != 0) {
-        hccp_err("get_lite_qp_attr failed ret[%d].", *opResult);
     }
 
     return 0;
