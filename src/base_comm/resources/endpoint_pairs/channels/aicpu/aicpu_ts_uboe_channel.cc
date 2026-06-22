@@ -103,7 +103,7 @@ HcclResult AicpuTsUboeChannel::BuildConnection()
     bool devUsed = true; // aicpu 为 true
     HCCL_INFO("[AicpuTsUboeChannel][%s] LinkProtocol[%s], locIpv4Addr[%s], rmtIpv4Addr[%s]",
         __func__, ctx.protocol.Describe().c_str(), ctx.locAddr.Describe().c_str(), ctx.rmtAddr.Describe().c_str());
-    HCCL_INFO("[RmaConnManager::%s] locAddr_[%s], rmtAddr_[%s]",
+    HCCL_INFO("[AicpuTsUboeChannel][%s] locAddr_[%s], rmtAddr_[%s]",
         __func__, locAddr_.Describe().c_str(), rmtAddr_.Describe().c_str());
 
     std::unique_ptr<Hccl::DevUbConnection> ubConn = std::make_unique<Hccl::DevUbUboeConnection>(rdmaHandle_,
