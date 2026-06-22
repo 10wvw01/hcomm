@@ -11,6 +11,7 @@
 #include "hccl_api_base_test.h"
 #include "op_base_v2.h"
 #include "task_service.h"
+#include "hostdpu/dpu_kernel_entrance.h"
 
 class OpBaseV2Test : public BaseInit {
 public:
@@ -107,11 +108,157 @@ TEST_F(OpBaseV2Test, Ut_HcclGetDpuSteamIdV2_When_GetStreamIdFails_Expect_ErrorCo
 {
     UT_COMM_CREATE_DEFAULT(comm);
     u32 dpuStreamId = 0;
-    // 模拟hrtGetStreamId失败的场景
-    // 注意：这里需要mock hrtGetStreamId，但由于它是全局函数且测试环境可能没有实现
+    // 模拟hrtGetStreamId失败的场景 
+    // 注意：这里需要mock hrtGetStreamId，但由于它是全局函数且测试环境可能没有实现 
     // 暂时跳过这个测试用例或修改为更适合的测试方式
     HcclResult ret = HcclGetDpuSteamIdV2(comm, dpuStreamId);
     // 在测试环境中，如果hrtGetStreamId不可用，可能返回错误
     // 这里只检查函数能正常调用
+    Ut_Comm_Destroy(comm);
+}
+
+// Forward declarations for ascend910 op_base functions
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb);
+extern int32_t HcclTaskUnRegister(HcclComm comm, const char *msgTag);
+#ifdef __cplusplus
+}
+#endif
+
+// HcclTaskRegister Tests (ascend910)
+
+TEST_F(OpBaseV2Test, Ut_HcclTaskRegister_When_CommIdNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
+{
+    UT_COMM_CREATE_DEFAULT(comm);
+    g_taskServiceMap.clear();
+    MOCKER_CPP(&hccl::hcclComm::GetCommunicatorV2)
+        .stubs()
+        .will(returnValue(nullptr));
+    Callback cb = [](uint64_t, int32_t) -> int32_t { return 0; };
+    int32_t ret = HcclTaskRegister(comm, "test_tag", cb);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    Ut_Comm_Destroy(comm);
+}
+
+TEST_F(OpBaseV2Test, Ut_HcclTaskRegister_When_DeviceIdNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
+{
+    UT_COMM_CREATE_DEFAULT(comm);
+    g_taskServiceMap.clear();
+    MOCKER_CPP(&hccl::hcclComm::GetCommunicatorV2)
+        .stubs()
+        .will(returnValue(nullptr));
+    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    std::string commId = hcclComm->GetIdentifier();
+    auto taskService = std::make_unique<Hccl::TaskService>();
+    g_taskServiceMap[commId][9999] = std::move(taskService);
+    Callback cb = [](uint64_t, int32_t) -> int32_t { return 0; };
+    int32_t ret = HcclTaskRegister(comm, "test_tag", cb);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    g_taskServiceMap.clear();
+    Ut_Comm_Destroy(comm);
+}
+
+// HcclTaskUnRegister Tests (ascend910)
+
+TEST_F(OpBaseV2Test, Ut_HcclTaskUnRegister_When_CommIdNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
+{
+    UT_COMM_CREATE_DEFAULT(comm);
+    g_taskServiceMap.clear();
+    MOCKER_CPP(&hccl::hcclComm::GetCommunicatorV2)
+        .stubs()
+        .will(returnValue(nullptr));
+    int32_t ret = HcclTaskUnRegister(comm, "test_tag");
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    Ut_Comm_Destroy(comm);
+}
+
+TEST_F(OpBaseV2Test, Ut_HcclTaskUnRegister_When_DeviceIdNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
+{
+    UT_COMM_CREATE_DEFAULT(comm);
+    g_taskServiceMap.clear();
+    MOCKER_CPP(&hccl::hcclComm::GetCommunicatorV2)
+        .stubs()
+        .will(returnValue(nullptr));
+    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    std::string commId = hcclComm->GetIdentifier();
+    auto taskService = std::make_unique<Hccl::TaskService>();
+    g_taskServiceMap[commId][9999] = std::move(taskService);
+    int32_t ret = HcclTaskUnRegister(comm, "test_tag");
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    g_taskServiceMap.clear();
+    Ut_Comm_Destroy(comm);
+}
+
+// HcclTaskRegisterV2 Tests
+
+TEST_F(OpBaseV2Test, Ut_HcclTaskRegisterV2_When_CommIdNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
+{
+    UT_COMM_CREATE_DEFAULT(comm);
+    g_taskServiceMap.clear();
+    HcclResult ret = HcclTaskRegisterV2(comm, "test_tag", nullptr);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    Ut_Comm_Destroy(comm);
+}
+
+TEST_F(OpBaseV2Test, Ut_HcclTaskRegisterV2_When_DeviceIdNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
+{
+    UT_COMM_CREATE_DEFAULT(comm);
+    g_taskServiceMap.clear();
+    Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
+    std::string commId = communicator->GetId();
+    auto taskService = std::make_unique<Hccl::TaskService>();
+    MOCKER(HrtGetDevice).stubs().will(returnValue(42));
+    g_taskServiceMap[commId][0] = std::move(taskService);
+    HcclResult ret = HcclTaskRegisterV2(comm, "test_tag", nullptr);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    g_taskServiceMap.clear();
+    Ut_Comm_Destroy(comm);
+}
+
+// HcclTaskRegisterProfV2 Inner Map Not Found Test
+
+TEST_F(OpBaseV2Test, Ut_HcclTaskRegisterProfV2_When_DeviceIdNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
+{
+    UT_COMM_CREATE_DEFAULT(comm);
+    g_taskServiceMap.clear();
+    Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
+    std::string commId = communicator->GetId();
+    auto taskService = std::make_unique<Hccl::TaskService>();
+    MOCKER(HrtGetDevice).stubs().will(returnValue(42));
+    g_taskServiceMap[commId][0] = std::move(taskService);
+    Hccl::ProfCallbackTemplate callback = [](const Hccl::TaskParam&, uint64_t) -> HcclResult {
+        return HCCL_SUCCESS;
+    };
+    HcclResult ret = HcclTaskRegisterProfV2(comm, callback);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    g_taskServiceMap.clear();
+    Ut_Comm_Destroy(comm);
+}
+
+// HcclTaskUnRegisterV2 Tests
+
+TEST_F(OpBaseV2Test, Ut_HcclTaskUnRegisterV2_When_CommIdNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
+{
+    UT_COMM_CREATE_DEFAULT(comm);
+    g_taskServiceMap.clear();
+    HcclResult ret = HcclTaskUnRegisterV2(comm, "test_tag");
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    Ut_Comm_Destroy(comm);
+}
+
+TEST_F(OpBaseV2Test, Ut_HcclTaskUnRegisterV2_When_DeviceIdNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
+{
+    UT_COMM_CREATE_DEFAULT(comm);
+    g_taskServiceMap.clear();
+    Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
+    std::string commId = communicator->GetId();
+    auto taskService = std::make_unique<Hccl::TaskService>();
+    MOCKER(HrtGetDevice).stubs().will(returnValue(42));
+    g_taskServiceMap[commId][0] = std::move(taskService);
+    HcclResult ret = HcclTaskUnRegisterV2(comm, "test_tag");
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    g_taskServiceMap.clear();
     Ut_Comm_Destroy(comm);
 }
