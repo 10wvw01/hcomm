@@ -2275,7 +2275,8 @@ STATIC int HccpSetAffinity(unsigned int chipId)
     hccp_run_info("chipId:%u phyDevid:%u ccpuNum:%lld, dcpuNum:%lld, acpuNum:%lld, cpuId:%lld",
         chipId, phyDevid, ccpuNum, dcpuNum, acpuNum, cpuId);
     ret = sched_setaffinity(getpid(), sizeof(mask), &mask); /* hccp use core0 of each chip to setaffinity */
-    CHK_PRT_RETURN(ret == -1, hccp_err("sched_setaffinity failed: ret %d, errno %d ", ret, errno), -ESYSFUNC);
+    CHK_PRT_RETURN(ret == -1, hccp_err("sched_setaffinity failed: ret %d, errno %d chipId:%u phyDevid:%u",
+        ret, errno, chipId, phyDevid), -ESYSFUNC);
 
     return 0;
 }
