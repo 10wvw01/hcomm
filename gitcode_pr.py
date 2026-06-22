@@ -439,9 +439,12 @@ def get_pr_template(api, upstream_owner, upstream_repo, fork_owner, fork_repo):
     """三级回退查 PR 模板：上游仓库优先 → fork 仓库兜底 → 返回 None。
     返回 (模板正文, 来源标签) 或 (None, None)。来源标签如 "上游 cann/homm" / "fork hccl_zhq/xxx"。
     """
+    # 候选路径（含语言后缀变体，GitCode 支持 PULL_REQUEST_TEMPLATE.<lang>.md）
     candidates = [
-        ".gitcode/PULL_REQUEST_TEMPLATE.md",
-        "docs/PULL_REQUEST_TEMPLATE.md",
+        ".gitcode/PULL_REQUEST_TEMPLATE.zh-CN.md",  # 中文模板（常见）
+        ".gitcode/PULL_REQUEST_TEMPLATE.md",         # 标准无后缀
+        ".gitcode/PULL_REQUEST_TEMPLATE.en.md",      # 英文变体
+        "docs/PULL_REQUEST_TEMPLATE.md",             # docs 目录备选
     ]
     # 1. 先从上游读
     for path in candidates:
