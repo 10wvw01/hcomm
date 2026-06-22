@@ -7,17 +7,17 @@ LOCAL_MODULE 	:= 	libra_adp
 LOCAL_LDFLAGS	+= 	-lrt
 
 
-# LOCAL_PATHÓÃÓÚbuildºËÐÄ¼ÓÉÏLOCAL_SRC_FILES×éºÏ³ÉÔ´ÎÄ¼þ, Èç¹ûÐèÒª±àÒë
-# Ô´´úÂëÎÄ¼þ. ÔòÐèÒªPATH_BRIDGEÒý¹ýÈ¥, PATH_BRIDGEºÍLOCAL_PATH×éºÏ³Ébuild
-# ºËÐÄÐèÒªµÄÔ´´úÂëÂ·¾¶
+# LOCAL_PATHç”¨äºŽbuildæ ¸å¿ƒåŠ ä¸ŠLOCAL_SRC_FILESç»„åˆæˆæºæ–‡ä»¶, å¦‚æžœéœ€è¦ç¼–è¯‘	 
+# æºä»£ç æ–‡ä»¶. åˆ™éœ€è¦PATH_BRIDGEå¼•è¿‡åŽ», PATH_BRIDGEå’ŒLOCAL_PATHç»„åˆæˆbuild	 
+# æ ¸å¿ƒéœ€è¦çš„æºä»£ç è·¯å¾„
 PATH_BRIDGE		:=
 
 LOCAL_SRC_FILES :=
 
-LOCAL_SRC_FILES += $(PATH_BRIDGE)ra_adp.c
+LOCAL_SRC_FILES += $(PATH_BRIDGE)ra_adp.c $(PATH_BRIDGE)ra_adp_verbs.c
 
 LOCAL_C_INCLUDES :=
-#µÚÈý·½Í·ÎÄ¼þËÑË÷Â·¾¶
+#ç¬¬ä¸‰æ–¹å¤´æ–‡ä»¶æœç´¢è·¯å¾„
 LOCAL_C_INCLUDES+= $(TOPDIR)inc/driver \
 			$(TOPDIR)inc/network \
 			$(TOPDIR)inc/toolchain \
@@ -27,7 +27,7 @@ LOCAL_C_INCLUDES+= $(TOPDIR)inc/driver \
 			$(TOPDIR)drivers/network/hccp/rdma_agent/hdc/ \
 			$(TOPDIR)drivers/network/hccp/rdma_agent/comm/ \
 			$(TOPDIR)drivers/network/hccp/rdma_service
-#µÚÈý·½¿âËÑË÷Â·¾¶
+#ç¬¬ä¸‰æ–¹åº“æœç´¢è·¯å¾„
 LOCAL_LD_DIRS :=  
 
 LOCAL_CFLAGS += -Werror -L./
