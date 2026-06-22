@@ -1,0 +1,51 @@
+UB
+OPBASED_UB_SQ_DEPTH_MAX 影响device内存
+UB_SQ_OFFLOAD_DEPTH
+
+单边通信部分需要再确认，找赵智慧
+
+DPU部分
+DEFAULT_MAX_SEND_CQ_DEPTH，DEFAULT_OPBASE_MAX_SEND_WR，是否有必要设置这么大
+
+超时时间
+WAIT_CMD_TIMEOUT —— 要和A3保持一致
+NOTIFY_WAIT_TIMEOUT_OFFSET —— 这个配置+50s不合理
+SYNC_WAIT_TIMEOUT_SECONDS —— 待确认
+STREAM_SYNC_TIMEOUT_MS —— 时间不合理，需要比rtsq full长
+
+
+FILE_MAX_LENGTH —— CRC校验字符串的最大长度，旧流程，当前不使用
+
+hccp相关
+RNR_RETRY —— 写死为7是否合理
+
+RDMA_NOTIFY_NUM —— 校验是否合理
+HCOMM_NOTIFY_MAX_NUM
+HCOMM_THREADNUM_MAX_NUM
+HCCL_THREAD_NOTIFY_MAX_NUM
+THREAD_UNIQUE_ID_MAX_SIZE
+NOTIFY_UNIQUE_ID_MAX_SIZE
+NOTIFY_DEVICE_ID_MAX_SIZE
+RDMA_MAX_WR_LENGTH —— pengchenghao，为什么定义1GB
+FENCE_TIMEOUT_MS —— 时间30s不合理
+HostCpuRoceChannel::ConnectSingleQpHybrid —— 建链时间写死120s
+DEFAULT_LISTENING_PORT 复制给port的条件是port为0，port默认值是否为0？
+AicpuTsUrmaChannel::BuildSocket() HCOMM_SOCKET_ROLE_RESERVED ？ 固定listen DEFAULT_LISTENING_PORT
+WAIT_CMD_TIMEOUT —— 当前配置10s，和A3配置不同
+CHANNEL_NUM_MAX —— 约束channle数量上限是否合理  
+MAX_EXPORT_THREAD_NUM —— 约束是否合理，是否有资料
+MEM_HANDLE_NUM_MAX NOTIFY_NUM_MAX —— 约束是否有资料
+constexpr u32 pollTimeoutMs = 10000; //临时规避host侧在临时流下发kernel获取锁超时的问题
+ns_recovery.cc WAIT_CMD_TIMEOUT —— 快恢时间是否足够
+DEVICE_QUERY_TIMEOUT_NSEC —— 停流时间是否足够？
+MAX_NAME_LEN —— 没什么用，可删
+MAX_MODULE_DEVICE_NUM_V2 —— 是否可以改成8
+
+冗余
+serverListenPort_
+MEMORY_BLOCK_SIZE
+constexpr u32 WAIT_US_COUNT = 1000;
+constexpr uint32_t TC_TEMP = 132;
+constexpr uint32_t SL_TEMP = 4;
+constexpr uint32_t RETRY_CNT_TEMP = 7;
+constexpr uint32_t RETRY_TIME_TEMP = 20;
