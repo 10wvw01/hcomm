@@ -437,7 +437,7 @@ inline void PrintGroupErrorLog(const std::string &stageErrInfo, const std::strin
     HCCL_ERROR("%sTask run failed, groupRank information is %s.", stageErrInfo.c_str(), groupRankContent.c_str());
 }
 
-void TaskExceptionHost::PrintGroupErrorMessage(Hccl::ErrorMessageReport &errorMessage, [[maybe_unused]] Hccl::TaskInfo &exceptionTaskInfo,
+void TaskExceptionHost::PrintGroupErrorMessage(Hccl::ErrorMessageReport &errorMessage, Hccl::TaskInfo &exceptionTaskInfo,
     std::string &groupRankContent, std::string &stageErrInfo)
 {
     groupRankContent += "group:[";
@@ -545,7 +545,7 @@ void TaskExceptionHost::PrintOpDataErrorMessage(u32 deviceId, Hccl::ErrorMessage
     return;
 }
 
-void TaskExceptionHost::ReportErrorMsg(const Hccl::TaskInfo &exceptionTaskInfo, [[maybe_unused]] const std::string &groupRankContent,
+void TaskExceptionHost::ReportErrorMsg(const Hccl::TaskInfo &exceptionTaskInfo, const std::string &groupRankContent,
     const Hccl::ErrorMessageReport &errorMessage, rtExceptionInfo_t *exceptionInfo)
 {
     HCCL_RUN_INFO("[ReportErrorMsg] start, taskType[%d]", exceptionTaskInfo.taskParam_.taskType);
@@ -598,7 +598,6 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
             break;
         case Hccl::TaskParamType::TASK_UB_REDUCE_INLINE:
         case Hccl::TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
-        case Hccl::TaskParamType::TASK_REDUCE_INLINE:
             taskParam.taskPara.Reduce.notifyID = errMsgInfo.notifyId;
             taskParam.taskPara.Reduce.notifyValue = errMsgInfo.notifyValue;
             taskParam.taskPara.Reduce.locEid = errMsgInfo.locEid;
@@ -608,9 +607,11 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
             taskParam.taskPara.Reduce.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
  	        taskParam.taskPara.Reduce.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
             break;
+        case Hccl::TaskParamType::TASK_REDUCE_INLINE:
+            taskParam.taskPara.Reduce.reduceOp = static_cast<HcclReduceOp>(errMsgInfo.reduceType);
+            break;
         case Hccl::TaskParamType::TASK_UB_INLINE_WRITE:
         case Hccl::TaskParamType::TASK_WRITE_WITH_NOTIFY:
-        case Hccl::TaskParamType::TASK_UB:
             taskParam.taskPara.DMA.notifyID = errMsgInfo.notifyId;
             taskParam.taskPara.DMA.notifyValue = errMsgInfo.notifyValue;
             taskParam.taskPara.DMA.locEid = errMsgInfo.locEid;
@@ -620,9 +621,15 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
             taskParam.taskPara.DMA.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
  	        taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
             break;
+        case Hccl::TaskParamType::TASK_UB:
+            taskParam.taskPara.DMA.locEid = errMsgInfo.locEid;
+            taskParam.taskPara.DMA.rmtEid = errMsgInfo.rmtEid;
+            taskParam.taskPara.DMA.linkType = errMsgInfo.linkType;
+            taskParam.taskPara.DMA.size = errMsgInfo.size;
+            taskParam.taskPara.DMA.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
+ 	        taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
+            break;
         case Hccl::TaskParamType::TASK_SDMA:
-            taskParam.taskPara.DMA.notifyID = errMsgInfo.notifyId;
-            taskParam.taskPara.DMA.notifyValue = errMsgInfo.notifyValue;
             taskParam.taskPara.DMA.linkType = errMsgInfo.linkType;
             taskParam.taskPara.DMA.size = errMsgInfo.size;
             taskParam.taskPara.DMA.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
