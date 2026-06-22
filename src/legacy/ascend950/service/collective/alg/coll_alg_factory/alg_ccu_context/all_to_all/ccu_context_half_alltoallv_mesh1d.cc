@@ -90,7 +90,7 @@ CcuContextHalfAllToAllVMesh1D::CcuContextHalfAllToAllVMesh1D(
     locMiSignal1_ = CreateMaskSignal();
     ExchangeCtxResource();
 
-    AllocGoResource(LOC_CPY_LOOP_NUM);  // 只用8个loop做本地搬运，每个loop搬4K
+    //AllocGoResource(LOC_CPY_LOOP_NUM);  // 只用8个loop做本地搬运，每个loop搬4K
     return;
 }
 
@@ -189,7 +189,7 @@ void CcuContextHalfAllToAllVMesh1D::PostSync()
     return;
 }
 
-void CcuContextHalfAllToAllVMesh1D::CreateLocalCopyLoop()
+/* void CcuContextHalfAllToAllVMesh1D::CreateLocalCopyLoop()
 {
     std::string opStr = "halfa2av_localcpy_loopgroup";
     for (uint32_t index = 0; index < 2; index++) { // 需要2个Loop
@@ -208,9 +208,9 @@ void CcuContextHalfAllToAllVMesh1D::CreateLocalCopyLoop()
         LocalWait(sem);
     }
     return;
-}
+} */
 
-void CcuContextHalfAllToAllVMesh1D::LocalCopyByLoopGroup(CcuRep::Memory dst, CcuRep::Memory src, GroupOpSize &goPara)
+/* void CcuContextHalfAllToAllVMesh1D::LocalCopyByLoopGroup(CcuRep::Memory dst, CcuRep::Memory src, GroupOpSize &goPara)
 {
     std::string opStr = "halfa2av_localcpy_loopgroup";
     CreateLocalCopyLoop();
@@ -254,7 +254,7 @@ void CcuContextHalfAllToAllVMesh1D::LocalCopyByLoopGroup(CcuRep::Memory dst, Ccu
         offsetCfg = CcuRep::GetOffsetParam(moConfig.memSlice, moConfig.msInterleave, 1);
         LoopGroup({lc0, lc1}, {loopCfg0, loopCfg1}, goPara.parallelParam, offsetCfg);
     }
-}
+} */
 
 void CcuContextHalfAllToAllVMesh1D::Algorithm()
 {
@@ -299,7 +299,9 @@ void CcuContextHalfAllToAllVMesh1D::Algorithm()
     }
 
     if (missionId_ == 0) {
-        LocalCopyByLoopGroup(lgDst, lgSrc, goSize_);
+        GroupCopy(lgDst, lgSrc, goSize_);
+        //GroupCopy(dst_[rankId_], src_[rankId_], localTailGoSize_);
+        //LocalCopyByLoopGroup(lgDst, lgSrc, goSize_);///////////////这个地方要改成groupcopy
     }
     for (uint16_t sId = 0; sId < signalNum_; sId++) {
         uint32_t waitBit;
