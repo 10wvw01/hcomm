@@ -233,4 +233,15 @@ enum RaQpStatus {
     RA_QP_STATUS_REM_FD_CLOSE = 4,
     RA_QP_STATUS_PAUSE = 5,
 };
+
+int RaQpCreateWithCQWithAttrs(void *rdevHandle, struct QpExtAttrs *extAttrs,
+    unsigned int sendCqn, unsigned int recvCqn, void **qpHandle);
+int RaTypicalCqCreate(void *rdevHandle, unsigned int cqDepth, unsigned int *cqn,
+    void **cqHandle);
+int RaTypicalCqDestroy(void *rdevHandle, unsigned int cqn, void *cqHandle);
+int RaQpDestroyWithoutCQ(void *qpHandle);
+int RaSendWrVerbs(void *qpHandle, struct SendWrVerbs *wr, struct SendWrRsp *opRsp);
+int RaRecvWrVerbs(void *qpHandle, struct RecvWrVerbs *wr);
+int RaPollTypicalCq(void *cqHandle, unsigned int numEntries, void *wc);
+
 #endif // RA_H
