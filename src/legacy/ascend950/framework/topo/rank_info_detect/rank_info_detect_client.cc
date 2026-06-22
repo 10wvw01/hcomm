@@ -22,13 +22,7 @@
 #include "socket_manager.h"
 #include "topo_addr_info.h"
 #include "adapter_error_manager_pub.h"
-#include "hcomm_res_defs.h"
-
-extern "C" {
-extern HcommResult __attribute__((weak)) HcommEndpointCreate(const EndpointDesc *endpoint,
-    EndpointHandle *endpointHandle);
-extern HcommResult __attribute__((weak)) HcommEndpointDestroy(EndpointHandle endpointHandle);
-}
+#include "rdma_handle_manager.h"
 
 namespace Hccl {
 namespace {
@@ -52,23 +46,6 @@ IpAddress ParseHostAddrByType(const std::string &addrType, const std::string &ad
     }
     THROW<InvalidParamsException>(StringFormat("[ParseHostAddrByType] backup_addr does not support addr_type[%s].",
         addrType.c_str()));
-}
-
-HcclResult FillCommAddr(CommAddr &commAddr, const IpAddress &ipAddr)
-{
-    s32 family = ipAddr.GetFamily();
-    if (family == AF_INET) {
-        commAddr.type = COMM_ADDR_TYPE_IP_V4;
-        commAddr.addr = ipAddr.GetBinaryAddress().addr;
-        return HCCL_SUCCESS;
-    }
-    if (family == AF_INET6) {
-        commAddr.type = COMM_ADDR_TYPE_IP_V6;
-        commAddr.addr6 = ipAddr.GetBinaryAddress().addr6;
-        return HCCL_SUCCESS;
-    }
-    HCCL_ERROR("[FillCommAddr] invalid commAddrType, hostAddr[%s].", ipAddr.Describe().c_str());
-    return HCCL_E_PARA;
 }
 
 std::vector<IpAddress> BuildHostAddrCandidates(const nlohmann::json &addrJson)
@@ -320,33 +297,27 @@ void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
 
 HcclResult RankInfoDetectClient::ProbeHostRoceAddr(const IpAddress &hostAddr) const
 {
-    EndpointDesc endpointDesc{};
-    HcommResult initRet = EndpointDescInit(&endpointDesc, 1);
-    CHK_PRT_RET(initRet != HCCL_SUCCESS,
-        HCCL_ERROR("[RankInfoDetectClient::%s] EndpointDescInit failed, ret[%d].", __func__, initRet),
-        static_cast<HcclResult>(initRet));
-    endpointDesc.protocol = COMM_PROTOCOL_ROCE;
-    endpointDesc.loc.locType = ENDPOINT_LOC_TYPE_HOST;
-    CHK_RET(FillCommAddr(endpointDesc.commAddr, hostAddr));
+    s32 devLogicId = 0;
+    CHK_RET(hrtGetDevice(&devLogicId));
+    EXCEPTION_CATCH(HccpPeerManager::GetInstance().Init(devLogicId), return HCCL_E_INTERNAL);
 
-    CHK_PRT_RET(HcommEndpointCreate == nullptr || HcommEndpointDestroy == nullptr,
-        HCCL_ERROR("[RankInfoDetectClient::%s] Hcomm endpoint api is unavailable.", __func__),
-        HCCL_E_NOT_SUPPORT);
+    u32 devPhyId = 0;
+    CHK_RET(hrtGetDevicePhyIdByIndex(devLogicId, devPhyId));
 
-    EndpointHandle endpointHandle = nullptr;
-    HcclResult ret = static_cast<HcclResult>(HcommEndpointCreate(&endpointDesc, &endpointHandle));
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[RankInfoDetectClient::%s] HcommEndpointCreate failed, hostAddr[%s], ret[%d].",
-            __func__, hostAddr.Describe().c_str(), ret);
-        return ret;
-    }
-    if (endpointHandle != nullptr) {
-        HcclResult destroyRet = static_cast<HcclResult>(HcommEndpointDestroy(endpointHandle));
-        CHK_PRT_RET(destroyRet != HCCL_SUCCESS,
-            HCCL_ERROR("[RankInfoDetectClient::%s] HcommEndpointDestroy failed, hostAddr[%s], ret[%d].",
-                __func__, hostAddr.Describe().c_str(), destroyRet),
-            destroyRet);
-    }
+    IpAddress localIp = hostAddr;
+    RdmaHandle rdmaHandle = nullptr;
+    auto &rdmaHandleMgr = RdmaHandleManager::GetInstance();
+    TRY_CATCH_RETURN(rdmaHandle =
+        rdmaHandleMgr.GetByAddr(devPhyId, LinkProtoType::RDMA, localIp, PortDeploymentType::HOST_NET));
+    CHK_PRT_RET(rdmaHandle == nullptr,
+        HCCL_ERROR("[RankInfoDetectClient::%s] get host rdma handle failed, devPhyId[%u], rankId[%u], "
+                   "hostAddr[%s].",
+            __func__, devPhyId, rankId_, hostAddr.Describe().c_str()),
+        HCCL_E_INTERNAL);
+
+    HCCL_INFO("[RankInfoDetectClient::%s] host roce addr available, devPhyId[%u], rankId[%u], hostAddr[%s], "
+              "rdmaHandle[%p].",
+        __func__, devPhyId, rankId_, hostAddr.Describe().c_str(), rdmaHandle);
     return HCCL_SUCCESS;
 }
 
@@ -393,13 +364,6 @@ void RankInfoDetectClient::SelectLocalHostBackupAddr(nlohmann::json &localDevInf
                 }
                 if (idx == 0) {
                     firstFailReason = StringFormat("ret[%d]", ret);
-                }
-                if (idx == 0 && ret == HCCL_E_NOT_SUPPORT) {
-                    HCCL_WARNING("[RankInfoDetectClient::%s] host addr probe is not supported, keep primary addr, "
-                                 "devPhyId[%u], rankId[%u], primaryAddr[%s].",
-                        __func__, devPhyId_, rankId_, candidates.front().Describe().c_str());
-                    selected = true;
-                    break;
                 }
                 lastRet = ret;
                 HCCL_ERROR("[RankInfoDetectClient::%s] host addr probe failed, devPhyId[%u], rankId[%u], "
