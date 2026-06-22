@@ -652,7 +652,7 @@ void TaskExceptionHost::PrintAicpuErrorMessage(rtExceptionInfo_t *exceptionInfo,
             PrintGroupErrorMessage(errorMessage, exceptionTaskInfo, groupRankContent, stageErrInfo);
             PrintOpDataErrorMessage(exceptionInfo->deviceid, errorMessage, stageErrInfo);
             HCCL_ERROR("errorMessage taskType[%s], rtCqErrorType[%u], rtCqErrorCode[%u]. ",
-                errorMessage.taskType.Describe().c_str(), static_cast<uint16_t>(errorMessage.rtCqErrorType), errorMessage.rtCqErrorCode);
+                errorMessage.taskType.Describe().c_str(), static_cast<uint32_t>(errorMessage.rtCqErrorType), errorMessage.rtCqErrorCode);
 
             // 打印UB DFX寄存器信息
             PrintUbDfxInfo(exceptionInfo, errorMessage);
