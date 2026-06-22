@@ -571,15 +571,42 @@ HcclResult TpManager::StoreTpInfoResult(const RaUbGetTpInfoParam &param, const T
     const QosKey qosKey = QosMapKey(param.qos);
     std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
     auto &infoMap = GetInfoCtxMap(param.tpProtocol);
-    auto &qosMap = infoMap[param.locAddr][param.rmtAddr];
-    auto qIt = qosMap.find(qosKey);
-    if (qIt != qosMap.end() && qIt->second.tpInfo.tpHandle == tmpTpInfo.tpHandle) {
-        qIt->second.useCnt += 1;
-        tpInfo = qIt->second.tpInfo;
-    } else {
-        qosMap[qosKey] = TpInfoCtx{tmpTpInfo, 1};
-        tpInfo = qosMap[qosKey].tpInfo;
+    auto locIt = infoMap.find(param.locAddr);
+    if (locIt != infoMap.end()) {
+        auto rmtIt = locIt->second.find(param.rmtAddr);
+        if (rmtIt != locIt->second.end()) {
+            auto qosIt = rmtIt->second.find(qosKey);
+            if (qosIt != rmtIt->second.end()) {
+                // 同 loc/rmt/qos 且 tpHandle 一致：复用缓存
+                if (qosIt->second.tpInfo.tpHandle == tmpTpInfo.tpHandle) {
+                    qosIt->second.useCnt += 1;
+                    tpInfo = qosIt->second.tpInfo;
+                    return HcclResult::HCCL_SUCCESS;
+                }
+                // 同 qos 但 tpHandle 不同：仍有引用则拒绝覆盖
+                if (qosIt->second.useCnt > 1U) {
+                    HCCL_ERROR("[TpManager][%s] tpHandle mismatch, useCnt[%u] old[%llu] new[%llu] param[%s].",
+                        __func__, qosIt->second.useCnt, qosIt->second.tpInfo.tpHandle, tmpTpInfo.tpHandle,
+                        param.Describe().c_str());
+                    return HcclResult::HCCL_E_INTERNAL;
+                }
+                // useCnt==1：删除旧缓存条目后写入新 tpHandle（URMA TP 由 connection Release 释放）
+                HCCL_WARNING("[TpManager][%s] replace tpHandle old[%llu] new[%llu] param[%s].",
+                    __func__, qosIt->second.tpInfo.tpHandle, tmpTpInfo.tpHandle, param.Describe().c_str());
+                rmtIt->second.erase(qosIt);
+                if (rmtIt->second.empty()) {
+                    locIt->second.erase(rmtIt);
+                    if (locIt->second.empty()) {
+                        infoMap.erase(locIt);
+                    }
+                }
+            }
+        }
     }
+    // qos 不存在，或已删除旧条目：写入新缓存
+    auto &qosMap = infoMap[param.locAddr][param.rmtAddr];
+    qosMap[qosKey] = TpInfoCtx{tmpTpInfo, 1U};
+    tpInfo = qosMap[qosKey].tpInfo;
     return HcclResult::HCCL_SUCCESS;
 }
 
