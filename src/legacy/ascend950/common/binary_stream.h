@@ -111,6 +111,16 @@ public:
         return stream.str().size();
     }
 
+    bool Fail() const
+    {
+        return stream.fail();
+    }
+
+    bool Good() const
+    {
+        return stream.good();
+    }
+
     std::string GetString()
     {
         return stream.str();
