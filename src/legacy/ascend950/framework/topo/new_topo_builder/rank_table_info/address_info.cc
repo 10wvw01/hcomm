@@ -98,6 +98,7 @@ IpAddress AddressInfo::ParseAddrByType(const std::string &address) const
     THROW<InvalidParamsException>(
         StringFormat("[AddressInfo::%s] backup_addr does not support addrType[%s].",
             __func__, addrType.Describe().c_str()));
+    return IpAddress();
 }
 
 void AddressInfo::DeserializeBackupAddrs(const nlohmann::json &addressInfoJson)
