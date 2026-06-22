@@ -81,15 +81,6 @@ constexpr uint8_t DEVICE_SIGNAL_THIRD = 3;
 constexpr uint32_t TEMP_DEV_TYPE_DPU = 0; // 临时适配，后续rts接口上库之后使用rts的定义
 static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域数量
 
-struct DpuKernelLaunchParam {
-    u64         memorySize;
-    void       *shareHBM;
-    void       *hostMem;
-    int32_t     deviceId;
-    std::string commId;
-};
-DpuKernelLaunchParam hostArgsTemp;
-
 // 支持零拷贝算子的白名单
 std::set<OpType> opWhiteSet = {
     OpType::BROADCAST,

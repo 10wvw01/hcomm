@@ -14,7 +14,7 @@
 
 using namespace Hccl;
 using u64 = unsigned long long;
-std::unordered_map<std::string, std::unordered_map<int32_t, std::unique_ptr<Hccl::TaskService>>> g_taskServiceMap;
+std::unordered_map<std::string, std::unordered_map<uint32_t, std::unique_ptr<Hccl::TaskService>>> g_taskServiceMap;
 extern "C" {
 __attribute__((visibility("default"))) uint32_t RunDpuRpcSrvLaunch(const uint64_t args)
 {
@@ -22,7 +22,7 @@ __attribute__((visibility("default"))) uint32_t RunDpuRpcSrvLaunch(const uint64_
         u64      memorySize;
         void*       deviceMem;
         void*       hostMem;
-        int32_t    deviceId;
+        uint32_t   deviceId;
         std::string commId;
     };
 

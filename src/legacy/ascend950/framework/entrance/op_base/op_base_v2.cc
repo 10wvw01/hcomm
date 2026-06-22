@@ -40,6 +40,7 @@
 
 using namespace std;
 using namespace Hccl;
+
 std::map<std::string, Hccl::HcclCommunicator *> g_hcclCommunicators[MAX_MODULE_DEVICE_NUM + 1];
 constexpr u32 HCCL_COMM_DEFAULT_BUFFERSIZE = 200;
 constexpr u32 MAX_CCU_MC2_SERVER_NUM       = 20;
@@ -459,7 +460,7 @@ HcclResult HcclTaskRegisterV2(HcclComm comm, const char *msgTag, Callback cb)
     s32 deviceId = HrtGetDevice();
     if (g_taskServiceMap.find(commId) == g_taskServiceMap.end() ||
         g_taskServiceMap[commId].find(deviceId) == g_taskServiceMap[commId].end()) {
-        HCCL_ERROR("[HcclTaskRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), deviceId, g_taskServiceMap.size());
+        HCCL_ERROR("[HcclTaskRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
         return HCCL_E_NOT_FOUND;
     }
     return g_taskServiceMap[commId][deviceId]->TaskRegister(msgTag, cb);
@@ -474,7 +475,7 @@ HcclResult HcclTaskRegisterProfV2(HcclComm comm, ProfCallbackTemplate profCallba
     s32 deviceId = HrtGetDevice();
     if (g_taskServiceMap.find(commId) == g_taskServiceMap.end() ||
         g_taskServiceMap[commId].find(deviceId) == g_taskServiceMap[commId].end()) {
-        HCCL_ERROR("[HcclTaskRegisterProfV2] TaskService of CommId[%s] deviceId[%d] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), deviceId, g_taskServiceMap.size());
+        HCCL_ERROR("[HcclTaskRegisterProfV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId,);
         return HCCL_E_NOT_FOUND;
     }
     return g_taskServiceMap[commId][deviceId]->TaskProfRegister(profCallback);
@@ -501,7 +502,7 @@ HcclResult HcclTaskUnRegisterV2(HcclComm comm, const char *msgTag)
     s32 deviceId = HrtGetDevice();
     if (g_taskServiceMap.find(commId) == g_taskServiceMap.end() ||
         g_taskServiceMap[commId].find(deviceId) == g_taskServiceMap[commId].end()) {
-        HCCL_ERROR("[HcclTaskUnRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), deviceId, g_taskServiceMap.size());
+        HCCL_ERROR("[HcclTaskUnRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
         return HCCL_E_NOT_FOUND;
     }
     return g_taskServiceMap[commId][deviceId]->TaskUnRegister(msgTag);
