@@ -11,7 +11,7 @@
 #include <unordered_set>
 #include <cstring>
 #include "log.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "rank_consistentcy_checker.h"
 #include "topoinfo_ranktableParser_pub.h"
 #include "config.h"

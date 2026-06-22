@@ -11,14 +11,14 @@
 #ifndef HCOM_H
 #define HCOM_H
 
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 #include <functional>
 #include <vector>
 #include <unordered_map>
 #include <map>
-#include "workflow.h"
-#include "dtype_common.h"
+#include "hccl/legacy/workflow.h"
+#include "hccl/legacy/dtype_common.h"
 #include "hccl/hccl_rank_graph.h"
 
 #ifdef __cplusplus

@@ -17,7 +17,7 @@
 #include "exception_util.h"
 #include "invalid_params_exception.h"
 #include "runtime_api_exception.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 
 using namespace std;

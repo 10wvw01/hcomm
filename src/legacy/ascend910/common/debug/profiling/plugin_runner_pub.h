@@ -12,7 +12,7 @@
 #define PLUGIN_RUNNER_PUB_H
 
 #include "hccl/hccl_types.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "profiler_base_pub.h"
 #include "task_exception_handler_pub.h"
 #include "task_profiling_pub.h"

@@ -20,7 +20,7 @@
 #undef private
 #undef protected
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 
 #include "stream_pub.h"
@@ -39,7 +39,7 @@
 #include "framework/common/ge_types.h" // ge对外options
 #include "graph/ge_local_context.h"
 #include "hcom_pub.h"
-#include "hcom.h"
+#include "hccl/legacy/hcom.h"
 
 #include "graph/debug/ge_attr_define.h"
 #include "graph/utils/graph_utils.h"
@@ -60,7 +60,7 @@
 #include <fstream>
 #include "graph/ge_context.h"
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
+#include <hccl/legacy/hccl_inner.h>
 #include "hcom_graph_mc2.h"
 #include "adapter_rts.h"
 

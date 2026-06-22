@@ -10,7 +10,7 @@
 
 #include <unordered_map>
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common.h"
 #include "hccl_aiv.h"
 #include "aiv_base_stub.h"

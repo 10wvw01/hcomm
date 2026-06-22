@@ -15,7 +15,7 @@
 #include <stdint.h>
 #include <securec.h>
 #include <arpa/inet.h>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include "hccl_mem_defs.h"
 #include "hcomm_primitives.h"
 

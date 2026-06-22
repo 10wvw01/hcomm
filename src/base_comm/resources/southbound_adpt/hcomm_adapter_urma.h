@@ -12,7 +12,7 @@
 #define HCCL_INC_ADAPTER_URMA_H
  
 #include "dlurma_function.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
  
 namespace hcomm {
  

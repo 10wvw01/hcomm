@@ -21,7 +21,7 @@
 #undef protected
 #undef private
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 
 #include "sal.h"

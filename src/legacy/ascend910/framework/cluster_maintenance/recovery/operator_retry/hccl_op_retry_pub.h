@@ -12,7 +12,7 @@
 #define HCCL_OP_RETRY_PUB_H
 
 #include <functional>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common.h"
 #include "stream_pub.h"
 #include "hccl_socket.h"

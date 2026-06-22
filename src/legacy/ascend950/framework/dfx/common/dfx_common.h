@@ -11,7 +11,7 @@
 #ifndef HCCL_DFX_COMMON_H
 #define HCCL_DFX_COMMON_H
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "circular_queue.h"
 #include "vector_queue.h"
 #include "queue.h"

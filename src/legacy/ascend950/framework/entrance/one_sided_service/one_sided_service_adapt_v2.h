@@ -12,7 +12,7 @@
 #define HCCL_ONE_SIDED_SERVICE_ADAPT_V2_H
 
 #include <hccl/hccl_types.h>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include "hccl_common_v2.h"
 #include "hccl_one_sided_data.h"
 

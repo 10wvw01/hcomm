@@ -29,7 +29,7 @@
 #include <iostream>
 #include <fstream>
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
+#include <hccl/legacy/hccl_inner.h>
 #include "llt_hccl_stub_pub.h"
 #include "v80_rank_table.h"
 #include "hccl_communicator.h"
@@ -42,7 +42,7 @@
 #include "notify_pool.h"
 #include "i_hccl_one_sided_service.h"
 #include "hccl_one_sided_service.h"
-#include "hccl_one_sided_services.h"
+#include "hccl/legacy/hccl_one_sided_services.h"
 #include "hccl_one_sided_conn.h"
 #include "rma_buffer_mgr.h"
 #include "local_rdma_rma_buffer.h"

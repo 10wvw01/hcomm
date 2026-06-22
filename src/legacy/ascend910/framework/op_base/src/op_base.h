@@ -13,7 +13,7 @@
 
 #include <vector>
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
+#include <hccl/legacy/hccl_inner.h>
 #include <hccl/hccl_types.h>
 
 #include "op_base_pub.h"

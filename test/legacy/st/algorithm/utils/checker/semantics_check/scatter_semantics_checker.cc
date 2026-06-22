@@ -10,7 +10,7 @@
 #include "semantics_utils.h"
 
 #include <map>
-#include "base.h"
+#include "hccl/legacy/base.h"
 #include "log.h"
 
 using namespace Hccl;

@@ -13,7 +13,7 @@
 
 #include <thread>
 #include <condition_variable>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include "stream_pub.h"
 #include "dispatcher.h"
 #include "workflow_pub.h"

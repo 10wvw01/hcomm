@@ -11,7 +11,7 @@
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
 #include <string>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 
 #define private public

@@ -14,7 +14,7 @@
 #include <map>
 #include <mutex>
 #include <atomic>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common.h"
 #include "hccl_inner_common.h"
 #include "hccl_ip_address.h"

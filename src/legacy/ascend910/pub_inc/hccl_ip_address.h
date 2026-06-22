@@ -13,7 +13,7 @@
 
 #include <securec.h>
 #include <arpa/inet.h>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <string>
 #include <vector>
 

@@ -11,7 +11,7 @@
  #ifndef HCOMM_STREAM_UTILS_H
  #define HCOMM_STREAM_UTILS_H
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "acl/acl_rt.h"
 
 HcclResult GetStreamCaptureInfo(aclrtStream stream, aclmdlRI &rtModel, bool &isCapture);

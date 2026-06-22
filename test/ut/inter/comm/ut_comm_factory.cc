@@ -12,7 +12,7 @@
 #include <mockcpp/mockcpp.hpp>
 #include <cstdio>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 #include "p2p_mgmt_pub.h"
 #include "dltdt_function.h"

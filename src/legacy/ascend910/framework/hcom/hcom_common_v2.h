@@ -13,7 +13,7 @@
 
 #include <string>
 #include <vector>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl/hccl_types.h"
 #ifdef __cplusplus
 extern "C" {

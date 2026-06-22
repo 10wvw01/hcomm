@@ -19,7 +19,7 @@
 #include "ccl_buffer_manager.h"
 
 #include "hccl_communicator_attrs.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_alg.h"
 #include "comm.h"
 #include "device_capacity.h"

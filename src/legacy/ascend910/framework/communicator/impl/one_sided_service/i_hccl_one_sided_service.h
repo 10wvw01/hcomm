@@ -12,7 +12,7 @@
 #define I_HCCL_ONE_SIDED_SERVICE_H
 
 #include <memory>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 #include <unordered_set>
 #include "hccl_network_pub.h"

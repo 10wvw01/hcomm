@@ -16,7 +16,7 @@
 #include <map>
 #include <mutex>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common.h"
 #include "hccl_comm_pub.h"
 #include "topoinfo_struct.h"

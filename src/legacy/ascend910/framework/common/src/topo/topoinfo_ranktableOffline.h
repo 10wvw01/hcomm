@@ -12,7 +12,7 @@
 #define TOPOINFO_RANKTABLEOFFLINE_H
 
 #include "topoinfo_ranktableParser_pub.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_types.h"
 
 namespace hccl {

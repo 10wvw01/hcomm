@@ -26,9 +26,9 @@
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
-#include <hccl/hccl_ex.h>
-#include "hccl_ctrl_plane.h"
+#include <hccl/legacy/hccl_inner.h>
+#include <hccl/legacy/hccl_ex.h>
+#include "hccl/legacy/hccl_ctrl_plane.h"
 
 #define private public
 #define protected public
@@ -48,10 +48,10 @@
 #include <iostream>
 #include <fstream>
 #include <nlohmann/json.hpp>
-#include "hccl/base.h"
-#include "hccl/hccl_ex.h"
+#include "hccl/legacy/base.h"
+#include "hccl/legacy/hccl_ex.h"
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
+#include <hccl/legacy/hccl_inner.h>
 #include <hccl/hccl_types.h>
 #include "topoinfo_ranktableParser_pub.h"
 #include "tsd/tsd_client.h"

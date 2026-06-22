@@ -13,7 +13,7 @@
 
 #include <memory>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "buffer_key.h"
 #include "../buffer/local_rdma_rma_buffer.h"
 #include "../../pub_inc/rma_buffer_mgr.h"

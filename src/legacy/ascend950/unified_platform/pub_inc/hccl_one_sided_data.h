@@ -10,7 +10,7 @@
 
 #ifndef HCCL_ONE_SIDED_DATA_H
 #define HCCL_ONE_SIDED_DATA_H
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_mem_defs.h"
 
 const u32 HCCL_MEM_DESC_LENGTH = 511;

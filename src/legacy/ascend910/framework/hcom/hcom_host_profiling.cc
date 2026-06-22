@@ -10,7 +10,7 @@
 
 #include "profiling_manager_pub.h"
 #include "hccl_comm_pub.h"
-#include "hccl/hcom.h"
+#include "hccl/legacy/hcom.h"
 #include "hcom_host_profiling.h"
 #include "adapter_prof.h"
 #include "hccl/hccl_types.h"

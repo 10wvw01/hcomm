@@ -11,7 +11,7 @@
 #ifndef TOPOINFO_EXCHANGE_BASE_H
 #define TOPOINFO_EXCHANGE_BASE_H
 
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 #include <nlohmann/json.hpp>
 #include "topoinfo_struct.h"

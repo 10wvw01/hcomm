@@ -10,7 +10,7 @@
 
 #include "alg_configurator.h"
 #include "log.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "coll_alg_utils.h"
 
 namespace hccl {

@@ -37,6 +37,7 @@ target_include_directories(hccl_headers INTERFACE
     $<BUILD_INTERFACE:${HCOMM_DIR}/include/hccl>
     $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc>
     $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/hccl>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/hccl/legacy>
     $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/hcomm>
     $<INSTALL_INTERFACE:include>
     $<INSTALL_INTERFACE:include/hccl>

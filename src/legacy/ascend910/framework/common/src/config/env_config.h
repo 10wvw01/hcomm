@@ -13,7 +13,7 @@
 
 #include <vector>
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "alg_env_config.h"
 
 /*************** Interfaces ***************/

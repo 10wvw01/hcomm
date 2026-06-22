@@ -11,7 +11,7 @@
 #ifndef AICPU_SHARE_DATA_MANAGER
 #define AICPU_SHARE_DATA_MANAGER
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "aicpu_operator_pub.h"
 #include "coll_alg_param.h"
 

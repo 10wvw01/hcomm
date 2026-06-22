@@ -12,7 +12,7 @@
 #define WORKSPACE_RESOURCE_H
 
 #include <vector>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "stream_pub.h"
 #include "ccl_buffer_manager.h"
 #include "mem_device_pub.h"

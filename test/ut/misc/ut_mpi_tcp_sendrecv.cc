@@ -36,15 +36,15 @@
 #undef private
 
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
-#include <hccl/hccl_ex.h>
+#include <hccl/legacy/hccl_inner.h>
+#include <hccl/legacy/hccl_ex.h>
 #include "llt_hccl_stub_pub.h"
 #include "llt_hccl_stub_gdr.h"
 #include <iostream>
 #include <fstream>
 #include <nlohmann/json.hpp>
-#include "hccl/base.h"
-#include "hccl/hcom.h"
+#include "hccl/legacy/base.h"
+#include "hccl/legacy/hcom.h"
 #include <hccl/hccl_types.h>
 #include "topoinfo_ranktableParser_pub.h"
 #include "v80_rank_table.h"

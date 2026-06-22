@@ -15,7 +15,7 @@
 #include <memory>
 #include <map>
 #include <mutex>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common.h"
 #include "common.h"
 #include "mem_device_pub.h"

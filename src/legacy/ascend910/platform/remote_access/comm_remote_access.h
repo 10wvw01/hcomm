@@ -15,7 +15,7 @@
 #include <memory>
 #include <map>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "transport_remote_access.h"
 #include "network_manager_pub.h"
 #include "network/hccp.h"

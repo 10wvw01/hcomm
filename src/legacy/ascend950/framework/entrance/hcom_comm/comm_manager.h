@@ -16,7 +16,7 @@
 #include <vector>
 #include <algorithm>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common_v2.h"
 #include "hccl/hccl_types.h"
 #include "hccl_communicator.h"

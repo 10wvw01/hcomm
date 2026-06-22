@@ -17,7 +17,7 @@
 #include <hccl/hccl_types.h>
 #include "ccu_instruction_all_reduce_mesh1d_detour.h"
 #include "reduce_op.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "types/types.h"
 #include "string_util.h"
 #include "data_type.h"

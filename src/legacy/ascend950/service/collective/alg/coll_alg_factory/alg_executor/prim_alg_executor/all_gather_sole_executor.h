@@ -16,7 +16,7 @@
 #include <map>
 
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "types/types.h"
 #include "coll_alg_params.h"
 #include "connected_link_mgr.h"

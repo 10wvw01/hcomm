@@ -12,7 +12,7 @@
 #define TRANSPORT_HETEROG_DEF_H
 
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "sal_pub.h"
 #include "mr_manager.h"
 #include "memory_alloc_ring.h"

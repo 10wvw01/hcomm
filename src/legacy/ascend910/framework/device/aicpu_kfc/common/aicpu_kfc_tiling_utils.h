@@ -11,7 +11,7 @@
 #ifndef __MC2_TILING_UTILS_INTERFACE_H__
 #define __MC2_TILING_UTILS_INTERFACE_H__
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "kernel_tiling/kernel_tiling.h"
 
 #ifdef __cplusplus

@@ -13,7 +13,7 @@
 
 #include <map>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace Hccl {
 template<typename KeyType, typename BufferType, template <typename...> class M = std::map, typename... MapArgs>

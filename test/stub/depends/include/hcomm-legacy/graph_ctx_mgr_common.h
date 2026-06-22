@@ -13,7 +13,7 @@
 #define HCOMM_GRAPH_CTX_MGR_COMMON_H
 
 #include <hccl/hccl_types.h>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 
 #ifdef __cplusplus
 extern "C" {

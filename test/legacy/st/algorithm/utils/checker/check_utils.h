@@ -12,7 +12,7 @@
 #include <vector>
 #include <memory>
 
-#include "base.h"
+#include "hccl/legacy/base.h"
 #include "log.h"
 #include "task_stub.h"
 #include "task_def.h"

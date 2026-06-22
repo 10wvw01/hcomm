@@ -12,7 +12,7 @@
 #define HCCL_INC_ADAPTER_TDT_H
 
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "dltdt_function.h"
 #include "acl/acl_base.h"
 #include "rt_external.h"

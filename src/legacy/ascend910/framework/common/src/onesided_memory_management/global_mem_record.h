@@ -16,7 +16,7 @@
 #include <string>
 
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
+#include <hccl/legacy/hccl_inner.h>
 #include "hccl_common.h"
 #include "hccl_ip_address.h"
 #include "hccl_mem_defs.h"

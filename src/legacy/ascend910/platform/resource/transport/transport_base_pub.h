@@ -11,7 +11,7 @@
 #ifndef HCOMM_TRANSPORT_BASE_PUB_H
 #define HCOMM_TRANSPORT_BASE_PUB_H
 
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 #include "stream_pub.h"
 #include "sal.h"

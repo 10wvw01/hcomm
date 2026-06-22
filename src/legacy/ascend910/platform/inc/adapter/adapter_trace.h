@@ -12,7 +12,7 @@
 #define HCCL_INC_ADAPTER_TRACE_H
 
 #include <hccl/hccl_types.h>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include "atrace_types.h"
 
 HcclResult hrtOpenTrace();

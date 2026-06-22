@@ -17,7 +17,7 @@
 #include <hccl/hccl_types.h>
 #include <adapter_error_manager_pub.h>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl/hccl_res.h"
 #include "mc2_type.h"
 #include "param_check_v2.h"

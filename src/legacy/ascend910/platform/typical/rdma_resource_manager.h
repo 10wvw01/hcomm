@@ -11,7 +11,7 @@
 #ifndef RA_RESOURCE_MANAGER_H
 #define RA_RESOURCE_MANAGER_H
 #include <mutex>
-#include "dtype_common.h"
+#include "hccl/legacy/dtype_common.h"
 #include "hccl_common.h"
 #include "adapter_hccp.h"
 #include "interface_hccl.h"

@@ -1,7 +1,7 @@
 #ifndef RUNTIME_STUB_H
 #define RUNTIME_STUB_H
 
-#include "base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common.h"
 #include "hccl_ip_address.h"
 #include "adapter_error_manager_pub.h"

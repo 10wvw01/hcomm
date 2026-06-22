@@ -17,7 +17,7 @@
 #include <vector>
 #include <atomic>
 #include <mutex>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common.h"
 #include "hccl_network_pub.h"
 

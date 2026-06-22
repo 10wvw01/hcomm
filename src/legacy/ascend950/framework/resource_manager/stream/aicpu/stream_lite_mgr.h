@@ -11,7 +11,7 @@
 #define HCCLV2_STREAM_LITE_MGR_H
 
 #include <vector>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "stream_lite.h"
 namespace Hccl {
 class StreamLiteMgr {

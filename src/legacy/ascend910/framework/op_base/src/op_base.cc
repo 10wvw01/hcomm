@@ -17,7 +17,7 @@
 
 #include "aicpu_operator_pub.h"
 #include "coll_alg_param.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "workflow_pub.h"
 #include "param_check_pub.h"
 #include "rank_consistentcy_checker.h"

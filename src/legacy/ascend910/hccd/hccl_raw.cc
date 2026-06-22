@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "hccl/hccl_ex.h"
+#include "hccl/legacy/hccl_ex.h"
 #include "hccl_types.h"
 #include "hccl_comm_conn.h"
 #include "hccl_comm_conn_mgr.h"

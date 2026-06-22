@@ -14,7 +14,7 @@
 #include <string>
 #include <memory>
 #include "securec.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "const_val.h"
 #include "enum_factory.h"
 #include "ip_address.h"

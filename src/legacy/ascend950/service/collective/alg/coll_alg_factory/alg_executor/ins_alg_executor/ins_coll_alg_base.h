@@ -17,7 +17,7 @@
 #include <map>
 #include <hccl/hccl_types.h>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "types/types.h"
 #include "op_type.h"
 #include "op_mode.h"

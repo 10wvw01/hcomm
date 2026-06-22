@@ -17,7 +17,7 @@
 
 #include "hccl_res.h"
 #include "enum_factory.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_rank_graph.h"
 namespace Hccl {
 using NetPlaneId = u32;

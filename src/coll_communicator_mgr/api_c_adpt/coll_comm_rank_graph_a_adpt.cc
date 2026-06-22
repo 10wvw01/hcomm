@@ -15,7 +15,7 @@
 #include <string>
 #include "param_check_pub.h"
 #include "hccl_comm.h"
-#include "hccl_inner.h"
+#include "hccl/legacy/hccl_inner.h"
 #include "rank_graph.h"
 #include "rank_graph_v2.h"
 #include "op_base_v2.h"

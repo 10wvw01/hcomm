@@ -12,7 +12,7 @@
 #define HCCL_DIAG_H
 
 #include <cstddef>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 #include <hcomm_res_defs.h>
 

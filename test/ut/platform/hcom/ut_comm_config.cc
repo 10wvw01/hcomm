@@ -15,7 +15,7 @@
 #include <cstdlib>
 
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
+#include <hccl/legacy/hccl_inner.h>
 #include "externalinput_pub.h"
 #include "externalinput.h"
 #include "adapter_rts.h"

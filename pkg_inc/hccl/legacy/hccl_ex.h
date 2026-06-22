@@ -11,7 +11,7 @@
 #ifndef HCCL_EX_H
 #define HCCL_EX_H
 
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 
 #ifdef __cplusplus
 extern "C" {

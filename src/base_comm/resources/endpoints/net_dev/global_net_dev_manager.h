@@ -18,7 +18,7 @@
 #include <unordered_set>
 
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
+#include <hccl/legacy/hccl_inner.h>
 #include "hccl_network_pub.h"
 #include "hccl_socket_manager.h"
 #include "hccl_net_dev.h"

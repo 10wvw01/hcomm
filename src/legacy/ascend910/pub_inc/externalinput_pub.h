@@ -13,7 +13,7 @@
 
 #include <string>
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_common.h"
 
 constexpr u32 HCCL_WHITELIST_ON = 1;

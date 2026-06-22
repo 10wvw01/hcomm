@@ -15,7 +15,7 @@
 #include <map>
 #include <vector>
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "stream_pub.h"
 #include "mem_device_pub.h"
 #include "workspace_mem.h"

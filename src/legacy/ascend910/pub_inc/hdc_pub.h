@@ -13,7 +13,7 @@
 
 #include <mutex>
 #include <memory>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "mem_device_pub.h"
 #include "mem_host_pub.h"
 #include "read_write_lock.h"

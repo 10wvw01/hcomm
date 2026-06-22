@@ -33,7 +33,7 @@
 #include "utils/aicpu_hdc_utils.h"
 #include "hccl_types.h"
 #include "framework/aicpu_hccl_process.h"
-#include "dtype_common.h"
+#include "hccl/legacy/dtype_common.h"
 #include "aicpu_one_side_service.h"
 #include "coll_batch_write_executor.h"
 

@@ -11,7 +11,7 @@
 #ifndef TOPOINFO_RANKTABLE_PARTITION_H
 #define TOPOINFO_RANKTABLE_PARTITION_H
 
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <nlohmann/json.hpp>
 #include "topoinfo_struct.h"
 #include "hccl_types.h"

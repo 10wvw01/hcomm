@@ -18,7 +18,7 @@
 #include <mutex>
 #include <map>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "stream_pub.h"
 
 namespace hccl {

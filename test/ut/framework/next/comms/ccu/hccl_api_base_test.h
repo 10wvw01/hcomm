@@ -47,11 +47,11 @@
 #include "hccl_whitelist.h"
 #include "profiling_manager.h"
 #include <hccl/hccl_comm.h>
-#include <hccl/hccl_inner.h>
+#include <hccl/legacy/hccl_inner.h>
 #include "llt_hccl_stub_pub.h"
 #include <iostream>
 #include <fstream>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 #include "dltdt_function.h"
 #include "topoinfo_ranktableParser_pub.h"

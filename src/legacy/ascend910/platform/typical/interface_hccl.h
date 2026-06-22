@@ -16,7 +16,7 @@
 
 #include "acl/acl_base.h"
 #include "stream_pub.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 #define GID_LENGTH 16
 

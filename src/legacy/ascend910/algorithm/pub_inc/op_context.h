@@ -11,7 +11,7 @@
 #ifndef OP_CONTEXT_H
 #define OP_CONTEXT_H
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace hccl {
 // nonuniform_hierarchical_ring_base_pub.h

@@ -38,7 +38,7 @@
 #include "kernel_tiling/kernel_tiling.h"
 #include "hccl_common.h"
 #include "dispatcher_aicpu_pub.h"
-#include "dtype_common.h"
+#include "hccl/legacy/dtype_common.h"
 #include "hdc_pub.h"
 #include "dispatcher.h"
 #include "adapter_rts.h"

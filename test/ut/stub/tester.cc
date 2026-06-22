@@ -11,7 +11,7 @@
 
 #include "gtest/gtest.h"
 #include <pthread.h>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 #include "../llt/hccl/stub/llt_hccl_stub_pub.h"
 #include "tester_pub.h"

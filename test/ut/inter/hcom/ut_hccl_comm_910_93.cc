@@ -12,7 +12,7 @@
 #include <mockcpp/mockcpp.hpp>
 #include <stdio.h>
 #include <thread>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 
 #define private public

@@ -12,7 +12,7 @@
 #include <mockcpp/mockcpp.hpp>
 #include <stdio.h>
 #include <sys/time.h> /* 获取时间 */
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 #include <runtime/rt_error_codes.h>
 #define private public

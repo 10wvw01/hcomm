@@ -12,7 +12,7 @@
 #include <gtest/gtest.h>
 #include <mockcpp/mockcpp.hpp>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl/hccl_types.h"
 #include "hccl_network.h"
 #include "sal.h"

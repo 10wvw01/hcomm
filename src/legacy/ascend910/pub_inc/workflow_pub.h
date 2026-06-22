@@ -13,7 +13,7 @@
 
 #include <hccl/hccl_types.h>
 
-#include "workflow.h"
+#include "hccl/legacy/workflow.h"
 
 void SetLaunchKernelMode(bool state);
 bool IsLaunchKernelMode(void);

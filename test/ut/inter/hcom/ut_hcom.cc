@@ -24,9 +24,9 @@
 
 #include "hcom_pub.h"
 #include "comm.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
-#include "hccl/hcom.h"
+#include "hccl/legacy/hcom.h"
 #include "hccl/hcom_executor.h"
 
 #include "stream_pub.h"

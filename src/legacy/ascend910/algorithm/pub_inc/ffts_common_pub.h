@@ -16,7 +16,7 @@
 #include <vector>
 #include <memory>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "adapter_rts_common.h"
 #include "hccl_common.h"
 #include "common.h"

@@ -17,7 +17,7 @@
 #include <hccl/hccl_types.h>
 #include "acl/acl_rt.h"
 #include "hccl_communicator_attrs.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_impl_pub.h"
 #include "opexecounter_pub.h"
 #include "op_base_stream_manager_pub.h"

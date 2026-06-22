@@ -11,7 +11,7 @@
 #define HCCLV2_RMA_BUFFER_SLICE_LITE_H
 
 #include <string>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 namespace Hccl {
 class RmaBufSliceLite {

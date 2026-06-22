@@ -13,7 +13,7 @@
 
 #include <driver/ascend_hal.h>
 
-#include "hccl/hcom.h"
+#include "hccl/legacy/hcom.h"
 #include "hcom_pub.h"
 #include "llt_hccl_stub_pub.h"
 #include <sys/mman.h>

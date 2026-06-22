@@ -12,7 +12,7 @@
 #define HCCL_TRACE_INFO_H
 
 #include "hccl_common.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include <string>
 namespace hccl {
 enum class AtraceOption {

@@ -13,7 +13,7 @@
 
 #include <functional>
 #include <string>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl/hccl_types.h"
 #include "hccl/hccl_rank_graph.h"
 #include "hccl_mem_defs.h"

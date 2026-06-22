@@ -14,7 +14,7 @@
 #define __HCCL_SAL_GLOBAL_RES_INCLUDE__
 
 #include <sal.h>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 
 #include "sal.h"

@@ -12,7 +12,7 @@
 #define PARALLEL_TASK_LOADER_H
 
 #include <vector>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include "stream_pub.h"
 #include "dispatcher.h"
 #include "task_loader.h"

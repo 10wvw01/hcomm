@@ -13,7 +13,7 @@
 #include <memory>
 #include <cstring>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl/hccl_types.h"
 #include "hcom_pub.h"
 #include "hcom_common.h"

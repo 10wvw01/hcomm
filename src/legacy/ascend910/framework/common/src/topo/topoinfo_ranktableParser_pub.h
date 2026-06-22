@@ -13,7 +13,7 @@
 
 #include "nlohmann/json.hpp"
 #include "topoinfo_struct.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_types.h"
 #include "sal_pub.h"
 #include "comm.h"

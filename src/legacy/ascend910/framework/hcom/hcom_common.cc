@@ -16,11 +16,11 @@
 #include <hccl/hccl_types.h>
 // ltm指定config路径
 #include "common/src/config.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "param_check_pub.h"
 #include "remote_access.h"
 #include "../op_base/src/op_base.h"
-#include "hccl/hcom.h"
+#include "hccl/legacy/hcom.h"
 #include "rank_consistentcy_checker.h"
 #include "profiling_manager_pub.h"
 #include "topoinfo_ranktableParser_pub.h"

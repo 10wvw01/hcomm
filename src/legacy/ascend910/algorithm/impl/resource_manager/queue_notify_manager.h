@@ -13,7 +13,7 @@
 
 #include <mutex>
 #include <map>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "local_notify.h"
 #include "dispatcher.h"
 

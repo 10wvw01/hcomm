@@ -12,7 +12,7 @@
 #define TOPOINFO_EXCHANGE_AGENT_H
 
 #include <vector>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include <hccl/hccl_types.h>
 #include "topoinfo_struct.h"
 #include "topoinfo_exchange_base.h"

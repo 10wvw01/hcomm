@@ -14,7 +14,7 @@
 #include <vector>
 
 #include "remote_access.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "transport_remote_access.h"
 #include "comm_remote_access.h"
 

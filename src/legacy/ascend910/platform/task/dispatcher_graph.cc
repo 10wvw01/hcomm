@@ -11,7 +11,7 @@
 #include "externalinput.h"
 #include "adapter_rts.h"
 #include "log.h"
-#include "dtype_common.h"
+#include "hccl/legacy/dtype_common.h"
 #include "dispatcher_graph.h"
 #include "hccl_tbe_task.h"
 #include "graph_ctx_mgr_common.h"

@@ -12,7 +12,7 @@
 #define HCCL_ONE_SIDED_CONN_V2_H
 
 #include <hccl/hccl_types.h>
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 #include "socket_manager.h"
 #include "hccl_one_sided_data.h"
 #include "rma_buffer_mgr.h"

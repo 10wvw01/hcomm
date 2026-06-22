@@ -15,7 +15,7 @@
 #include <memory>
 #include <unordered_set>
 #include <hccl/hccl_types.h>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "hccl_comm_pub.h"
 #include "topoinfo_parse.h"
 #include "network_manager_pub.h"

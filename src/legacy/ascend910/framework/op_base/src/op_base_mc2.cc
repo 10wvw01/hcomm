@@ -16,7 +16,7 @@
 #include <hccl/hccl_types.h>
 #include "aicpu_operator_pub.h"
 #include "coll_alg_param.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "param_check_pub.h"
 #include "hccl_tiling_msg.h"

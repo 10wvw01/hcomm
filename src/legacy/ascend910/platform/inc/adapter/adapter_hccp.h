@@ -13,7 +13,7 @@
 
 #include <functional>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 // ltm路径指定
 #include "network/hccp.h"
 #include "hccl_common.h"

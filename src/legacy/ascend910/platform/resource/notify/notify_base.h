@@ -13,7 +13,7 @@
 
 #include "adapter_rts.h"
 #include "adapter_hal.h"
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 
 #include "mem_name_repository_pub.h"
 #include "dispatcher_pub.h"

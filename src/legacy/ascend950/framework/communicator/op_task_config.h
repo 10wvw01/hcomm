@@ -11,7 +11,7 @@
 #ifndef HCCLV2_OP_TASK_CONFIG_H
 #define HCCLV2_OP_TASK_CONFIG_H
 
-#include <hccl/base.h>
+#include <hccl/legacy/base.h>
 
 namespace Hccl {
 

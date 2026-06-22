@@ -16,7 +16,7 @@
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "stream.h"
 
 namespace Hccl {

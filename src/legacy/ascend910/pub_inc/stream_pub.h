@@ -16,7 +16,7 @@
 #include <queue>
 #include <hccl/hccl_types.h>
 
-#include "hccl/base.h"
+#include "hccl/legacy/base.h"
 #include "task_logic_info_pub.h"
 #include "hccl_common.h"
 
