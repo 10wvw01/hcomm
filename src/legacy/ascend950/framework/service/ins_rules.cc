@@ -663,6 +663,9 @@ void SubmitCcuInsGroupTasks(const CcuInstruction &ccuInstruction, CommunicatorIm
 
     // launch LocalPostTo on stream
     Rts1ToNCntNotify *cntNotify1ToN = comm.GetCcuStreamSyncNotifyManager().GetRts1ToNCntNotify(stream.GetId());
+    if (cntNotify1ToN == nullptr) {
+        THROW<NullPtrException>("GetRts1ToNCntNotify returned nullptr");
+    }
     cntNotify1ToN->PostValue(value, stream);
 
     // launch ccu task
@@ -671,6 +674,9 @@ void SubmitCcuInsGroupTasks(const CcuInstruction &ccuInstruction, CommunicatorIm
 
     // launch LocalWaitFrom on stream
     RtsCntNotify *cntNotifyNTo1 = comm.GetCcuStreamSyncNotifyManager().GetRtsNTo1CntNotify(stream.GetId());
+    if (cntNotifyNTo1 == nullptr) {
+        THROW<NullPtrException>("GetRtsNTo1CntNotify returned nullptr");
+    }
     cntNotifyNTo1->WaitValue(value, timeout, stream);
 
     auto& streamMgr = comm.GetStreamManager();
