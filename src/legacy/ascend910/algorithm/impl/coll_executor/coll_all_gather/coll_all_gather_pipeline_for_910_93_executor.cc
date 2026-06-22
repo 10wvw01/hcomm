@@ -49,8 +49,9 @@ HcclResult CollAllGatherPipelineFor91093Executor::CalcStreamNum(u32& streamNum)
     }
 
     // 为三级流水线增加额外的流
-    // 主流用于L2 NHR，从流用于L1 NHR + L0 DoubleRing
-    totalStreamNum += 2; // 增加一个主流用于L2流水线，2个notify用于两块内存的主从流之间的同步
+    // 从流用于L2，主流用于L1 + L0
+    // 新增从流中，一条用于L2流水线，一条用于多申请2个notify，共新增4个notify用于两块内存的主从流之间的同步
+    totalStreamNum += 2;
 
     streamNum = totalStreamNum - 1;
     HCCL_INFO("[CollAllGatherPipelineFor91093Executor][CalcStreamNum] tag[%s] streamNum[%u]",
