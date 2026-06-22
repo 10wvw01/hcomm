@@ -2129,6 +2129,11 @@ u32 Hccl::HcclCommunicator::GetRankInParentComm()
     return 0;
 }
 
+const std::string &Hccl::HcclCommunicator::GetId() const
+{
+    return "group";
+}
+
 HcclResult CcuCleanTaskKillState(const int32_t deviceLogicId)
 {
     return HCCL_SUCCESS;
