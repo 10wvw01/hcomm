@@ -150,8 +150,6 @@ public:
         tokenId_ = id;
     }
 
-    bool GetIsValid() const { return isValid_; }
-
     std::pair<TokenIdHandle, uint32_t> getTokenIdInfo(const BufferKey<uintptr_t, u64> &bufKey = BufferKey<uintptr_t, u64>{0,0});
 
 private:
@@ -166,7 +164,6 @@ private:
     HrtNetworkMode netMode_{HrtNetworkMode::HDC};
 
     std::unique_ptr<TokenInfoManager> tokenInfoManager_{nullptr};
-    bool isValid_ {true};
 };
 
 } // namespace Hccl
