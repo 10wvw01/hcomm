@@ -25,14 +25,11 @@ template <class T, class U> u16 CalcFieldOffset(T *target, U *base)
     return static_cast<u16>(reinterpret_cast<const char *>(target) - reinterpret_cast<const char *>(base));
 }
 
-constexpr u32 KERNEL_PARAM_ADDR_OFFSET = 5 * sizeof(void *);
-constexpr u32 KERNEL_PARAM_DATA_OFFSET = 6 * sizeof(void *);
-
 void AicpuKernelLauncher::AicpuKernelLaunch(const Stream &stream, const string &algName) const
 {
     HCCL_INFO("[AicpuKernelLauncher::%s] start.", __func__);
 
-    auto                  op = comm->GetCurrentCollOperator();
+    auto op = comm->GetCurrentCollOperator();
     HcclKernelLaunchParam param;
 
     s32 ret = strcpy_s(param.kernel.algName, sizeof(param.kernel.algName), algName.data());
@@ -46,11 +43,11 @@ void AicpuKernelLauncher::AicpuKernelLaunch(const Stream &stream, const string &
     }
 
     HCCL_INFO("AicpuKernelLauncher::AicpuKernelLaunch param.kernel.algName: %s, opTag %s", param.kernel.algName,
-               op->opTag.c_str());
+        op->opTag.c_str());
 
     auto aicpuInsPreprocessor
         = dynamic_cast<CollServiceDeviceMode *>(comm->GetCollService())->GetAicpuInsPreprocessor();
-    DevBuffer *mem             = aicpuInsPreprocessor->GetAicpuResBuffer(algName);
+    DevBuffer *mem = aicpuInsPreprocessor->GetAicpuResBuffer(algName);
     param.kernel.binaryResAddr = mem->GetAddr();
     param.kernel.binaryResSize = mem->GetSize();
     aicpuInsPreprocessor->SetAicpuResExisted(algName);
@@ -68,15 +65,17 @@ void AicpuKernelLauncher::AicpuKernelLaunch(const Stream &stream, const string &
     cfg.numAttrs = 1;
     constexpr u32 numBlocks = 1;
     if (op->opMode == OpMode::OPBASE) {
-        HrtAicpuLaunchKernelWithHostArgs(funcHandle, numBlocks, comm->GetAicpuStreamManager().GetFreeStream()->GetPtr(), &cfg,
-          &param.kernel, sizeof(HcclKernelParamLite));
+        HrtAicpuLaunchKernelWithHostArgs(funcHandle, numBlocks, comm->GetAicpuStreamManager().GetFreeStream()->GetPtr(),
+            &cfg, &param.kernel, sizeof(HcclKernelParamLite));
         HCCL_INFO("[AicpuKernelLauncher][AicpuKernelLaunch] param.kernel.algName: %s OPBASE mode "
-                   "HrtAicpuLaunchKernelWithHostArgs end!", param.kernel.algName);
+                  "HrtAicpuLaunchKernelWithHostArgs end!",
+            param.kernel.algName);
     } else if (op->opMode == OpMode::OFFLOAD) {
-        HrtAicpuLaunchKernelWithHostArgs(funcHandle, numBlocks, stream.GetPtr(), &cfg,
-            &param.kernel, sizeof(HcclKernelParamLite));
+        HrtAicpuLaunchKernelWithHostArgs(
+            funcHandle, numBlocks, stream.GetPtr(), &cfg, &param.kernel, sizeof(HcclKernelParamLite));
         HCCL_INFO("[AicpuKernelLauncher][AicpuKernelLaunch] param.kernel.algName: %s OFFLOAD mode "
-                   "HrtAicpuLaunchKernelWithHostArgs end!", param.kernel.algName);
+                  "HrtAicpuLaunchKernelWithHostArgs end!",
+            param.kernel.algName);
     }
     AddWaitToUserStream(stream);
     HCCL_INFO("[AicpuKernelLauncher::%s] end.", __func__);
@@ -86,7 +85,7 @@ void AicpuKernelLauncher::SetOpbaseBufferParam(HcclKernelLaunchParam &param, Col
 {
     HCCL_INFO("[AicpuKernelLauncher::%s] start.", __func__);
 
-    auto buffer                          = comm->GetCclBuffer();
+    auto buffer = comm->GetCclBuffer();
     param.kernel.comm.opBaseScratch.addr = buffer->GetAddr();
     param.kernel.comm.opBaseScratch.size = buffer->GetSize();
     InitAicpuLocBufLite(param.kernel.comm.opBaseScratch, buffer->GetAddr(), buffer->GetSize(), "opBaseScratch");
@@ -98,8 +97,8 @@ void AicpuKernelLauncher::SetOpbaseBufferParam(HcclKernelLaunchParam &param, Col
         InitAicpuLocBufLite(param.kernel.op.output, op.outputMem->GetAddr(), op.outputMem->GetSize(), "outputMem");
     }
     HCCL_INFO("[AicpuKernelLauncher::%s] end, SetOpbaseBufferParam param.kernel.comm.opBaseScratch.addr %llu, "
-               "param.kernel.comm.opBaseScratch.size %llu",
-               __func__, param.kernel.comm.opBaseScratch.addr, param.kernel.comm.opBaseScratch.size);
+              "param.kernel.comm.opBaseScratch.size %llu",
+        __func__, param.kernel.comm.opBaseScratch.addr, param.kernel.comm.opBaseScratch.size);
 }
 
 void AicpuKernelLauncher::SetOffloadBufferParam(HcclKernelLaunchParam &param, CollOperator &op) const
@@ -130,12 +129,12 @@ void AicpuKernelLauncher::SetHcclKernelLaunchParam(HcclKernelLaunchParam &param)
 
     CollOperator op = *comm->GetCurrentCollOperator();
 
-    param.kernel.comm.idIndex       = comm->GetIdIndex();
-    param.kernel.comm.myRank        = comm->GetMyRank();
-    param.kernel.comm.rankSize       = comm->GetRankSize();
-    param.kernel.comm.devType       = comm->GetDevType();
-    param.kernel.comm.devPhyId      = comm->GetDevicePhyId();
-    auto collService                = comm->GetCollService();
+    param.kernel.comm.idIndex = comm->GetIdIndex();
+    param.kernel.comm.myRank = comm->GetMyRank();
+    param.kernel.comm.rankSize = comm->GetRankSize();
+    param.kernel.comm.devType = comm->GetDevType();
+    param.kernel.comm.devPhyId = comm->GetDevicePhyId();
+    auto collService = comm->GetCollService();
     param.kernel.comm.opCounterAddr = static_cast<u64>(collService->GetOpCounterBuf()->GetAddr());
 
     if (op.opMode == OpMode::OPBASE) {
@@ -144,12 +143,12 @@ void AicpuKernelLauncher::SetHcclKernelLaunchParam(HcclKernelLaunchParam &param)
         SetOffloadBufferParam(param, op);
     }
 
-    param.kernel.op.algOperator.opMode    = op.opMode;
-    param.kernel.op.algOperator.opType    = op.opType;
-    param.kernel.op.algOperator.reduceOp  = op.reduceOp;
-    param.kernel.op.algOperator.dataType  = op.dataType;
+    param.kernel.op.algOperator.opMode = op.opMode;
+    param.kernel.op.algOperator.opType = op.opType;
+    param.kernel.op.algOperator.reduceOp = op.reduceOp;
+    param.kernel.op.algOperator.dataType = op.dataType;
     param.kernel.op.algOperator.dataCount = op.dataCount;
-    param.kernel.op.algOperator.root      = op.root;
+    param.kernel.op.algOperator.root = op.root;
     if (op.opType == OpType::ALLTOALL) {
         param.kernel.op.algOperator.all2AllDataDes = op.all2AllDataDes;
     } else if (op.opType == OpType::ALLTOALLV) {

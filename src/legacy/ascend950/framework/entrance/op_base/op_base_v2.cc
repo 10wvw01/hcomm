@@ -41,10 +41,10 @@
 using namespace std;
 using namespace Hccl;
 std::map<std::string, Hccl::HcclCommunicator *> g_hcclCommunicators[MAX_MODULE_DEVICE_NUM + 1];
-constexpr u32 HCCL_COMM_DEFAULT_BUFFERSIZE = 200;
-constexpr u32 MAX_CCU_MC2_SERVER_NUM       = 20;
+constexpr u32 MAX_CCU_MC2_SERVER_NUM = 20;
 
-static OpType GetOpTypeV2(std::string opTypeName) {
+static OpType GetOpTypeV2(std::string opTypeName)
+{
     HCCL_INFO("GetOpTypeV2 start, opTypeName %s", opTypeName.c_str());
     std::transform(opTypeName.begin(), opTypeName.end(), opTypeName.begin(), ::toupper);
     auto iter = HCOM_OP_TYPE_STR_MAP_V2.find(opTypeName);
@@ -67,31 +67,30 @@ static void LoadConfigCommName(string &commId, const HcclCommConfig &config)
     HCCL_RUN_INFO("Entry-%s: set commName[%s]", __func__, commId.c_str());
 }
 
-
 thread_local s32 g_hcclDeviceId = INVALID_INT;
 static HcclResult HcclGetDeviceId(void)
 {
     if (g_hcclDeviceId == INVALID_INT) {
         aclError ret = aclrtGetDevice(&g_hcclDeviceId);
-        CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_WARNING("[HcclGetDeviceId]aclrtGetDevice failed, ret[%d]", ret),
-                    HCCL_E_INTERNAL);
+        CHK_PRT_RET(
+            ret != ACL_SUCCESS, HCCL_WARNING("[HcclGetDeviceId]aclrtGetDevice failed, ret[%d]", ret), HCCL_E_INTERNAL);
     }
     CHK_PRT_RET(static_cast<u32>(g_hcclDeviceId) >= MAX_MODULE_DEVICE_NUM,
         HCCL_WARNING("[HcclGetDeviceId]deviceLogicId[%d] is bigger than HCCL_AISERVER_DEVICE_NUM_MAX:[%u]",
-        g_hcclDeviceId, MAX_MODULE_DEVICE_NUM), HCCL_E_INTERNAL);
+            g_hcclDeviceId, MAX_MODULE_DEVICE_NUM),
+        HCCL_E_INTERNAL);
     HCCL_INFO("[HcclGetDeviceId] deviceLogicId[%d] ", g_hcclDeviceId);
     return HCCL_SUCCESS;
 }
 
 static s32 HcclGetThreadDeviceId()
 {
-    CHK_PRT_RET(HcclGetDeviceId() != HCCL_SUCCESS, HCCL_WARNING("[HcclGetThreadDeviceId] get fail deviceLogicId[%d]",
-        g_hcclDeviceId), INVALID_INT);
+    CHK_PRT_RET(HcclGetDeviceId() != HCCL_SUCCESS,
+        HCCL_WARNING("[HcclGetThreadDeviceId] get fail deviceLogicId[%d]", g_hcclDeviceId), INVALID_INT);
     return g_hcclDeviceId;
 }
 
-template <typename Func>
-HcclResult HcclCommOperationImplV2(HcclComm comm, const std::string func_name, Func operate)
+template <typename Func> HcclResult HcclCommOperationImplV2(HcclComm comm, const std::string func_name, Func operate)
 {
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
@@ -99,8 +98,9 @@ HcclResult HcclCommOperationImplV2(HcclComm comm, const std::string func_name, F
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     auto ret = operate(*communicator);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[%s] errNo[0x%016llx] deviceLogicId[%d], comm[%s]", func_name.c_str(),
-        ret, deviceLogicId, communicator->GetId().c_str()), HCCL_E_INTERNAL);
+        HCCL_ERROR("[%s] errNo[0x%016llx] deviceLogicId[%d], comm[%s]", func_name.c_str(), ret, deviceLogicId,
+            communicator->GetId().c_str()),
+        HCCL_E_INTERNAL);
     HCCL_RUN_INFO("%s success, take time [%lld]us, deviceLogicId[%d], devPhyId[%d], comm[%s]", func_name.c_str(),
         DURATION_US(TIME_NOW() - startut), deviceLogicId, devPhyId, communicator->GetId().c_str());
     return HCCL_SUCCESS;
@@ -108,9 +108,7 @@ HcclResult HcclCommOperationImplV2(HcclComm comm, const std::string func_name, F
 
 namespace {
 std::map<HcclReduceOp, ReduceOp> HCCL_OP_REDUCE_MAP = {{HCCL_REDUCE_SUM, ReduceOp::SUM},
-                                                       {HCCL_REDUCE_PROD, ReduceOp::PROD},
-                                                       {HCCL_REDUCE_MAX, ReduceOp::MAX},
-                                                       {HCCL_REDUCE_MIN, ReduceOp::MIN}};
+    {HCCL_REDUCE_PROD, ReduceOp::PROD}, {HCCL_REDUCE_MAX, ReduceOp::MAX}, {HCCL_REDUCE_MIN, ReduceOp::MIN}};
 }
 
 static void CheckHcclDeterministic(uint32_t hcclDeterministic)
@@ -130,16 +128,18 @@ HcclResult CreateCommConfig(uint32_t rank, HcclCommConfig *config, HcclComm *com
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     CHK_PRT_RET(opbasedCommInfoV2.hcclGroupMap.find(commId) != opbasedCommInfoV2.hcclGroupMap.end(),
         HCCL_ERROR("[CreateCommConfig] errNo[0x%016llx] The comm name[%s] already exists in Group2Comm map.",
-                HCCL_ERROR_CODE(HCCL_E_PARA), commId.c_str()), HCCL_E_PARA);
+            HCCL_ERROR_CODE(HCCL_E_PARA), commId.c_str()),
+        HCCL_E_PARA);
 
     bool devUsed = false;
     bool isWorldGroup = true;
-    Hccl::CommParams commParams{commId, static_cast<Hccl::RankId>(rank), 0,
-        static_cast<Hccl::RankId>(rank), Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
+    Hccl::CommParams commParams{commId, static_cast<Hccl::RankId>(rank), 0, static_cast<Hccl::RankId>(rank),
+        Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
 
     shared_ptr<HcclCommConfig> hcclConf;
     EXCEPTION_CATCH((hcclConf = make_shared<HcclCommConfig>()), return HCCL_E_PTR);
-    CHK_SAFETY_FUNC_RET(memcpy_s(hcclConf->reserved, sizeof(hcclConf->reserved), config->reserved, sizeof(config->reserved)));
+    CHK_SAFETY_FUNC_RET(
+        memcpy_s(hcclConf->reserved, sizeof(hcclConf->reserved), config->reserved, sizeof(config->reserved)));
 
     hcclConf->hcclBufferSize = config->hcclBufferSize;
     if (config->hcclBufferSize == HCCL_COMM_BUFFSIZE_CONFIG_NOT_SET) {
@@ -150,8 +150,10 @@ HcclResult CreateCommConfig(uint32_t rank, HcclCommConfig *config, HcclComm *com
     // 默认全都开启确定性计算
     hcclConf->hcclDeterministic = 1;
 
-    CHK_SAFETY_FUNC_RET(memcpy_s(hcclConf->hcclCommName, sizeof(hcclConf->hcclCommName), config->hcclCommName, sizeof(config->hcclCommName)));
-    CHK_SAFETY_FUNC_RET(memcpy_s(hcclConf->hcclUdi, sizeof(hcclConf->hcclUdi), config->hcclUdi, sizeof(config->hcclUdi)));
+    CHK_SAFETY_FUNC_RET(memcpy_s(
+        hcclConf->hcclCommName, sizeof(hcclConf->hcclCommName), config->hcclCommName, sizeof(config->hcclCommName)));
+    CHK_SAFETY_FUNC_RET(
+        memcpy_s(hcclConf->hcclUdi, sizeof(hcclConf->hcclUdi), config->hcclUdi, sizeof(config->hcclUdi)));
 
     opbasedCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams, hcclConf.get()));
     CHK_SMART_PTR_NULL(opbasedCommInfoV2.pComm);
@@ -162,36 +164,40 @@ HcclResult CreateCommConfig(uint32_t rank, HcclCommConfig *config, HcclComm *com
     do {
         ret = opbasedCommInfoV2.pComm->Init(ranktableM);
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
-            HCCL_ERROR("[CreateCommConfig]opbasedCommInfoV2.pComm->Init failed, errNo[0x%016llx]", HCCL_ERROR_CODE(ret)),
+            HCCL_ERROR(
+                "[CreateCommConfig]opbasedCommInfoV2.pComm->Init failed, errNo[0x%016llx]", HCCL_ERROR_CODE(ret)),
             errorFlag = true);
         opbasedCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
         s32 logicDevId = HrtGetDevice();
-        ret = CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(opbasedCommInfoV2.pComm.get(), config->hcclOpExpansionMode); // 通信域创建，设置默认accelerator
+        ret = CommManager::GetInstance(logicDevId)
+                  .SetCommAcceleratorV2(
+                      opbasedCommInfoV2.pComm.get(), config->hcclOpExpansionMode); // 通信域创建，设置默认accelerator
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
             HCCL_ERROR("[CreateCommConfig]SetCommAcceleratorV2 failed, errNo[0x%016llx]", HCCL_ERROR_CODE(ret)),
             errorFlag = true);
         *comm = static_cast<HcclComm>(opbasedCommInfoV2.pComm.get());
         HcclGetRankSizeV2(*comm, &commParams.rankSize);
         opbasedCommInfoV2.commParams = commParams;
-    
+
         HcclGroupParamsV2 params{};
         params.pComm = opbasedCommInfoV2.pComm;
         params.groupRank = static_cast<Hccl::RankId>(rank);
         std::unique_lock<std::mutex> lock(opbasedCommInfoV2.groupParamsLock);
         opbasedCommInfoV2.hcclGroupMap[commId] = params;
-    
+
         opbasedCommInfoV2.pComm->RegisterPrintChannelInfoCallback(
             CommManager::GetInstance(logicDevId).GetPrintChannelInfoCallback());
     } while (0);
-    
+
     if (errorFlag) {
-        HCCL_ERROR("[Init][CreateCommConfig]CreateCommConfig failed, rank[%u], commId[%s],"\
-            "return[0x%016llx]", rank, commId.c_str(), HCCL_ERROR_CODE(ret));
+        HCCL_ERROR("[Init][CreateCommConfig]CreateCommConfig failed, rank[%u], commId[%s],"
+                   "return[0x%016llx]",
+            rank, commId.c_str(), HCCL_ERROR_CODE(ret));
         (void)HcclCommDestroyV2(opbasedCommInfoV2.pComm.get());
         *comm = nullptr;
         return ret;
     }
-    
+
     return HCCL_SUCCESS;
 }
 
@@ -202,16 +208,18 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     CHK_PRT_RET(opbasedCommInfoV2.hcclGroupMap.find(identifier) != opbasedCommInfoV2.hcclGroupMap.end(),
         HCCL_ERROR("[HcclCommInitRootInfoConfigV2]errNo[0x%016llx] The comm name[%s] already exists in Group2Comm map.",
-                HCCL_ERROR_CODE(HCCL_E_PARA), identifier.c_str()), HCCL_E_PARA);
-    
+            HCCL_ERROR_CODE(HCCL_E_PARA), identifier.c_str()),
+        HCCL_E_PARA);
+
     bool devUsed = false;
     bool isWorldGroup = true;
-    Hccl::CommParams commParams{identifier, static_cast<Hccl::RankId>(rank), 0,
-        static_cast<Hccl::RankId>(rank), Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
+    Hccl::CommParams commParams{identifier, static_cast<Hccl::RankId>(rank), 0, static_cast<Hccl::RankId>(rank),
+        Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
 
     shared_ptr<HcclCommConfig> hcclConf;
     EXCEPTION_CATCH((hcclConf = make_shared<HcclCommConfig>()), return HCCL_E_PTR);
-    CHK_SAFETY_FUNC_RET(memcpy_s(hcclConf->reserved, sizeof(hcclConf->reserved), config->reserved, sizeof(config->reserved)));
+    CHK_SAFETY_FUNC_RET(
+        memcpy_s(hcclConf->reserved, sizeof(hcclConf->reserved), config->reserved, sizeof(config->reserved)));
 
     hcclConf->hcclBufferSize = config->hcclBufferSize;
     if (config->hcclBufferSize == HCCL_COMM_BUFFSIZE_CONFIG_NOT_SET) {
@@ -222,8 +230,10 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
     // 默认全都开启确定性计算
     hcclConf->hcclDeterministic = 1;
 
-    CHK_SAFETY_FUNC_RET(memcpy_s(hcclConf->hcclCommName, sizeof(hcclConf->hcclCommName), config->hcclCommName, sizeof(config->hcclCommName)));
-    CHK_SAFETY_FUNC_RET(memcpy_s(hcclConf->hcclUdi, sizeof(hcclConf->hcclUdi), config->hcclUdi, sizeof(config->hcclUdi)));
+    CHK_SAFETY_FUNC_RET(memcpy_s(
+        hcclConf->hcclCommName, sizeof(hcclConf->hcclCommName), config->hcclCommName, sizeof(config->hcclCommName)));
+    CHK_SAFETY_FUNC_RET(
+        memcpy_s(hcclConf->hcclUdi, sizeof(hcclConf->hcclUdi), config->hcclUdi, sizeof(config->hcclUdi)));
 
     opbasedCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams, hcclConf.get()));
     CHK_SMART_PTR_NULL(opbasedCommInfoV2.pComm);
@@ -236,12 +246,14 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
             errorFlag = true);
         opbasedCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
         s32 logicDevId = HrtGetDevice();
-        ret = CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(opbasedCommInfoV2.pComm.get(), config->hcclOpExpansionMode); // 通信域创建，设置默认accelerator
+        ret = CommManager::GetInstance(logicDevId)
+                  .SetCommAcceleratorV2(
+                      opbasedCommInfoV2.pComm.get(), config->hcclOpExpansionMode); // 通信域创建，设置默认accelerator
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
             HCCL_ERROR("[%s]SetCommAcceleratorV2 failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
             errorFlag = true);
         *comm = static_cast<HcclComm>(opbasedCommInfoV2.pComm.get());
-        
+
         HcclGetRankSizeV2(*comm, &commParams.rankSize);
         opbasedCommInfoV2.commParams = commParams;
 
@@ -256,7 +268,8 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
     } while (0);
 
     if (errorFlag) {
-        HCCL_ERROR("[Init][%s]CreateCommConfigRootInfo failed return[0x%016llx] rank[%u] identifier[%s] commName[%s] udi[%s]",
+        HCCL_ERROR(
+            "[Init][%s]CreateCommConfigRootInfo failed return[0x%016llx] rank[%u] identifier[%s] commName[%s] udi[%s]",
             __func__, HCCL_ERROR_CODE(ret), rank, identifier.c_str(), hcclConf->hcclCommName, hcclConf->hcclUdi);
         (void)HcclCommDestroyV2(opbasedCommInfoV2.pComm.get());
         *comm = nullptr;
@@ -267,16 +280,14 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
 }
 
 // 单算子 创建全局通信域 Json V2
-static HcclResult ParseJsonAndCreateComm(nlohmann::json& data, uint32_t rank, HcclCommConfig *config, HcclComm *comm,
-    std::string &ranktableM)
+static HcclResult ParseJsonAndCreateComm(
+    nlohmann::json &data, uint32_t rank, HcclCommConfig *config, HcclComm *comm, std::string &ranktableM)
 {
     CHK_PRT_RET(data.find("rank_count") == data.end(),
-        HCCL_ERROR("[HcclCommInitClusterInfo] json object has no property called 'rank_count'"),
-        HCCL_E_PARA);
+        HCCL_ERROR("[HcclCommInitClusterInfo] json object has no property called 'rank_count'"), HCCL_E_PARA);
 
     HcclResult ret = CreateCommConfig(rank, config, comm, ranktableM);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[ParseJsonAndCreateComm]CreateCommConfig fail, errNo[%d]", ret), ret);
+    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[ParseJsonAndCreateComm]CreateCommConfig fail, errNo[%d]", ret), ret);
 
     return HCCL_SUCCESS;
 }
@@ -314,12 +325,13 @@ HcclResult HcclCommInitClusterInfoV2(const char *clusterInfo, uint32_t rank, Hcc
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     CHK_PRT_RET(opbasedCommInfoV2.hcclGroupMap.find(commId) != opbasedCommInfoV2.hcclGroupMap.end(),
         HCCL_ERROR("[HcclCommInitClusterInfoV2]errNo[0x%016llx] The comm name[%s] already exists in Group2Comm map.",
-                HCCL_ERROR_CODE(HCCL_E_PARA), commId.c_str()), HCCL_E_PARA);
+            HCCL_ERROR_CODE(HCCL_E_PARA), commId.c_str()),
+        HCCL_E_PARA);
 
     bool devUsed = false;
     bool isWorldGroup = true;
-    Hccl::CommParams commParams{commId, static_cast<Hccl::RankId>(rank), 0,
-        static_cast<Hccl::RankId>(rank), Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
+    Hccl::CommParams commParams{commId, static_cast<Hccl::RankId>(rank), 0, static_cast<Hccl::RankId>(rank),
+        Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
     opbasedCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams));
     CHK_PTR_NULL(opbasedCommInfoV2.pComm);
     /* --------------初始化------------------------- */
@@ -332,41 +344,44 @@ HcclResult HcclCommInitClusterInfoV2(const char *clusterInfo, uint32_t rank, Hcc
             errorFlag = true);
         opbasedCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
         s32 logicDevId = HrtGetDevice();
-        ret = CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(opbasedCommInfoV2.pComm.get(), 0); // 通信域创建，设置默认accelerator
+        ret = CommManager::GetInstance(logicDevId)
+                  .SetCommAcceleratorV2(opbasedCommInfoV2.pComm.get(), 0); // 通信域创建，设置默认accelerator
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
             HCCL_ERROR("[%s]SetCommAcceleratorV2 failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
             errorFlag = true);
         *comm = static_cast<HcclComm>(opbasedCommInfoV2.pComm.get());
-    
+
         HcclGetRankSizeV2(*comm, &commParams.rankSize);
         opbasedCommInfoV2.commParams = commParams;
- 	 
+
         HcclGroupParamsV2 params{};
         params.pComm = opbasedCommInfoV2.pComm;
         params.groupRank = static_cast<Hccl::RankId>(rank);
         std::unique_lock<std::mutex> lock(opbasedCommInfoV2.groupParamsLock);
         opbasedCommInfoV2.hcclGroupMap[commId] = params;
- 	 
+
         opbasedCommInfoV2.pComm->RegisterPrintChannelInfoCallback(
             CommManager::GetInstance(logicDevId).GetPrintChannelInfoCallback());
     } while (0);
- 	 
+
     if (errorFlag) {
-        HCCL_ERROR("[Init][%s]HcclCommInitClusterInfoV2 failed, clusterInfo[%s], rank[%u], deviceLogicId[%d], devPhyId[%d], commId[%s]"\
-            "return[0x%016llx]", __func__, clusterInfo, rank,
-            deviceLogicId, devPhyId, commId.c_str(), HCCL_ERROR_CODE(ret));
+        HCCL_ERROR("[Init][%s]HcclCommInitClusterInfoV2 failed, clusterInfo[%s], rank[%u], deviceLogicId[%d], "
+                   "devPhyId[%d], commId[%s]"
+                   "return[0x%016llx]",
+            __func__, clusterInfo, rank, deviceLogicId, devPhyId, commId.c_str(), HCCL_ERROR_CODE(ret));
         (void)HcclCommDestroyV2(opbasedCommInfoV2.pComm.get());
         *comm = nullptr;
         return ret;
     }
     /* 关键状态记录 */
-    HCCL_RUN_INFO("[HCCL_TRACE]%s success, take time [%lld]us, clusterInfo[%s], rank[%u], deviceLogicId[%d], devPhyId[%d], commId[%s].",
+    HCCL_RUN_INFO("[HCCL_TRACE]%s success, take time [%lld]us, clusterInfo[%s], rank[%u], deviceLogicId[%d], "
+                  "devPhyId[%d], commId[%s].",
         __func__, DURATION_US(TIME_NOW() - startut), clusterInfo, rank, deviceLogicId, devPhyId, commId.c_str());
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclCommInitClusterInfoMemConfigV2(const char *rankTableString, uint32_t rank,
-                                            HcclCommConfig *config, HcclComm *comm)
+HcclResult HcclCommInitClusterInfoMemConfigV2(
+    const char *rankTableString, uint32_t rank, HcclCommConfig *config, HcclComm *comm)
 {
     CHK_RET(CallSingletons()); // 临时规避，在初始化通信域前声明单例保证时序
 
@@ -386,8 +401,10 @@ HcclResult HcclCommInitClusterInfoMemConfigV2(const char *rankTableString, uint3
         return HCCL_E_INTERNAL;
     };
     HcclResult ret = ParseJsonAndCreateComm(data, rank, config, comm, rankTableM);
-    CHK_PRT_RET(ret, HCCL_ERROR("[Parse][Json]errNo[0x%016llx] and create comm failed, commName[%s.",
-        HCCL_ERROR_CODE(ret), config->hcclCommName), static_cast<HcclResult>(ret));
+    CHK_PRT_RET(ret,
+        HCCL_ERROR("[Parse][Json]errNo[0x%016llx] and create comm failed, commName[%s.", HCCL_ERROR_CODE(ret),
+            config->hcclCommName),
+        static_cast<HcclResult>(ret));
     HCCL_INFO("HcclCommInitClusterInfoMemConfigV2 End, commName[%s]", config->hcclCommName);
     return HCCL_SUCCESS;
 }
@@ -411,10 +428,9 @@ HcclResult HcclCommInitClusterInfoConfigV2(
             *comm = static_cast<HcclComm>(opbasedCommInfoV2.pComm.get());
             return HCCL_SUCCESS;
         }
-    } 
+    }
 
-    HCCL_INFO("HcclCommInitClusterInfoConfig ranktable[%s], config->hcclBufferSize[%u] MB",
-        clusterInfo,
+    HCCL_INFO("HcclCommInitClusterInfoConfig ranktable[%s], config->hcclBufferSize[%u] MB", clusterInfo,
         config->hcclBufferSize);
     if (UNLIKELY(config->hcclBufferSize == 0)) {
         HCCL_ERROR("HcclCommInitClusterInfoConfigV2 config: hcclBufferSize is 0 MB, invalid para");
@@ -440,11 +456,12 @@ HcclResult HcclCommInitClusterInfoConfigV2(
 
     HcclResult ret = ParseJsonAndCreateComm(data, rank, config, comm, ranktableM);
 
-    CHK_PRT_RET(ret, HCCL_ERROR("[Parse][Json]errNo[0x%016llx] and create comm failed.",
-        HCCL_ERROR_CODE(ret)), static_cast<HcclResult>(ret));
+    CHK_PRT_RET(ret, HCCL_ERROR("[Parse][Json]errNo[0x%016llx] and create comm failed.", HCCL_ERROR_CODE(ret)),
+        static_cast<HcclResult>(ret));
 
     /* 关键状态记录 */
-    HCCL_RUN_INFO("[HCCL_TRACE]%s success, take time [%lld]us, clusterInfo[%s], rank[%u], deviceLogicId[%d], devPhyId[%d], commId[%s].",
+    HCCL_RUN_INFO("[HCCL_TRACE]%s success, take time [%lld]us, clusterInfo[%s], rank[%u], deviceLogicId[%d], "
+                  "devPhyId[%d], commId[%s].",
         __func__, DURATION_US(TIME_NOW() - startut), clusterInfo, rank, deviceLogicId, devPhyId, config->hcclCommName);
 
     return HCCL_SUCCESS;
@@ -457,7 +474,8 @@ HcclResult HcclTaskRegisterV2(HcclComm comm, const char *msgTag, Callback cb)
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
     if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskRegisterV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
+        HCCL_ERROR("[HcclTaskRegisterV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]",
+            commId.c_str(), g_taskServiceMap.size());
         return HCCL_E_NOT_FOUND;
     }
     return g_taskServiceMap[commId]->TaskRegister(msgTag, cb);
@@ -470,13 +488,15 @@ HcclResult HcclTaskRegisterProfV2(HcclComm comm, ProfCallbackTemplate profCallba
     std::string commId = communicator->GetId();
     HCCL_INFO("[HcclTaskRegisterProfV2] commId[%s]", commId.c_str());
     if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskRegisterProfV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
+        HCCL_ERROR("[HcclTaskRegisterProfV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]",
+            commId.c_str(), g_taskServiceMap.size());
         return HCCL_E_NOT_FOUND;
     }
     return g_taskServiceMap[commId]->TaskProfRegister(profCallback);
 }
 
-HcclResult HcclGetDpuSteamIdV2(HcclComm comm, u32 &dpuStreamId) {
+HcclResult HcclGetDpuSteamIdV2(HcclComm comm, u32 &dpuStreamId)
+{
     HCCL_RUN_INFO("[HcclTaskRegisterV2] start to Get DpuSteamId");
     CHK_PTR_NULL(comm);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
@@ -490,12 +510,14 @@ HcclResult HcclGetDpuSteamIdV2(HcclComm comm, u32 &dpuStreamId) {
 
 HcclResult HcclTaskUnRegisterV2(HcclComm comm, const char *msgTag)
 {
-    HCCL_RUN_INFO("[HcclTaskUnRegisterV2] start to unregister task, g_taskServiceMap.size()==%zu", g_taskServiceMap.size());
+    HCCL_RUN_INFO(
+        "[HcclTaskUnRegisterV2] start to unregister task, g_taskServiceMap.size()==%zu", g_taskServiceMap.size());
     CHK_PTR_NULL(comm);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
     if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskUnRegisterV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
+        HCCL_ERROR("[HcclTaskUnRegisterV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]",
+            commId.c_str(), g_taskServiceMap.size());
         return HCCL_E_NOT_FOUND;
     }
     return g_taskServiceMap[commId]->TaskUnRegister(msgTag);
@@ -514,29 +536,33 @@ HcclResult HcclGetRootInfoV2(HcclRootInfo *rootInfo)
 
     // 校验rootHandle大小是否超过rootInfo->internal大小
     u32 rootHandleLen = sizeof(HcclRootHandleV2);
-    CHK_PRT_RET(rootHandleLen > HCCL_ROOT_INFO_BYTES, 
-        HCCL_ERROR("[%s] hccl root info overflow. max length: %u, actual:%zu, identifier[%s]",
-        __func__, HCCL_ROOT_INFO_BYTES, rootHandleLen, rootHandle.identifier), HCCL_E_INTERNAL);
+    CHK_PRT_RET(rootHandleLen > HCCL_ROOT_INFO_BYTES,
+        HCCL_ERROR("[%s] hccl root info overflow. max length: %u, actual:%zu, identifier[%s]", __func__,
+            HCCL_ROOT_INFO_BYTES, rootHandleLen, rootHandle.identifier),
+        HCCL_E_INTERNAL);
 
     // 将rootHandle拷贝到rootInfo出参
     s32 sRet = memcpy_s(rootInfo->internal, HCCL_ROOT_INFO_BYTES, &rootHandle, rootHandleLen);
-    CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[%s] memcpy root info fail. errorno[%d] params:destMaxSize[%u],"
-        " count[%u]", __func__, sRet, HCCL_ROOT_INFO_BYTES, rootHandleLen), HCCL_E_MEMORY);
+    CHK_PRT_RET(sRet != EOK,
+        HCCL_ERROR("[%s] memcpy root info fail. errorno[%d] params:destMaxSize[%u],"
+                   " count[%u]",
+            __func__, sRet, HCCL_ROOT_INFO_BYTES, rootHandleLen),
+        HCCL_E_MEMORY);
 
     /* 首节点诊断信息记录 */
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
     HCCL_RUN_INFO("HcclGetRootInfoV2 success, take time [%lld]us, rootinfo: host ip[%s] port[%u] netMode[%s] "
                   "identifier[%s], deviceLogicId[%d], devPhyId[%d]",
-                  DURATION_US(TIME_NOW() - startut), rootHandle.ip, rootHandle.listenPort,
-                  rootHandle.netMode.Describe().c_str(), rootHandle.identifier, deviceLogicId, devPhyId);
+        DURATION_US(TIME_NOW() - startut), rootHandle.ip, rootHandle.listenPort, rootHandle.netMode.Describe().c_str(),
+        rootHandle.identifier, deviceLogicId, devPhyId);
     return HCCL_SUCCESS;
 }
 
-HcclResult GetDeviceCommV2(uint32_t ndev, const HcclRootInfo &rootHandle, const s32 rank, const s32 logicDeviceId,
-    HcclComm &comm)
+HcclResult GetDeviceCommV2(
+    uint32_t ndev, const HcclRootInfo &rootHandle, const s32 rank, const s32 logicDeviceId, HcclComm &comm)
 {
-    //给当前线程添加名字
+    // 给当前线程添加名字
     SetThreadName("Hccl_GetDevComm");
 
     TRY_CATCH_RETURN(HrtSetDevice(logicDeviceId));
@@ -559,7 +585,7 @@ HcclResult HcclGetCommAllV2(uint32_t ndev, int32_t *devices, HcclComm *comms)
     CHK_PTR_NULL(comms);
     CHK_PTR_NULL(devices);
 
-    //给当前线程添加名字
+    // 给当前线程添加名字
     SetThreadName("Hccl_GetCommAllV2");
 
     TRY_CATCH_RETURN(HrtSetDevice(devices[0]));
@@ -571,12 +597,13 @@ HcclResult HcclGetCommAllV2(uint32_t ndev, int32_t *devices, HcclComm *comms)
 
     HcclRootInfo rootHandle;
     CHK_RET(HcclGetRootInfoV2(&rootHandle));
-    
+
     std::vector<std::unique_ptr<std::thread>> threads(ndev);
     for (uint32_t rankId = 0; rankId < ndev; rankId++) {
-        threads[rankId].reset(new (std::nothrow) std::thread(&GetDeviceCommV2, ndev, std::ref(rootHandle), rankId,
-            devices[rankId], std::ref(comms[rankId])));
-        CHK_PRT_RET(!threads[rankId], HCCL_ERROR("[HcclGetCommAllV2]threads[%u] reset failed ", rankId), HCCL_E_INTERNAL);
+        threads[rankId].reset(new (std::nothrow) std::thread(
+            &GetDeviceCommV2, ndev, std::ref(rootHandle), rankId, devices[rankId], std::ref(comms[rankId])));
+        CHK_PRT_RET(
+            !threads[rankId], HCCL_ERROR("[HcclGetCommAllV2]threads[%u] reset failed ", rankId), HCCL_E_INTERNAL);
     }
     for (uint32_t i = 0; i < ndev; i++) {
         threads[i]->join();
@@ -620,8 +647,9 @@ HcclResult HcclCommInitAllV2(uint32_t ndev, int32_t *devices, HcclComm *comms)
 
     std::future<HcclResult> threadResult;
     std::unique_ptr<std::thread> getCommThread;
-    getCommThread.reset(new (std::nothrow) std::thread(
-        [=, &threadResult]() { threadResult = std::async(std::launch::async, HcclGetCommAllV2, ndev, devices, comms); }));
+    getCommThread.reset(new (std::nothrow) std::thread([=, &threadResult]() {
+        threadResult = std::async(std::launch::async, HcclGetCommAllV2, ndev, devices, comms);
+    }));
     CHK_PRT_RET(!getCommThread, HCCL_ERROR("[HcclCommInitAll]thread reset failed "), HCCL_E_INTERNAL);
     getCommThread->join();
 
@@ -638,8 +666,8 @@ HcclResult HcclCommInitAllV2(uint32_t ndev, int32_t *devices, HcclComm *comms)
     }
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
-    HCCL_RUN_INFO("HcclCommInitAll success, take time [%lld]us, deviceLogicId[%d], devPhyId[%d].", DURATION_US(TIME_NOW() - startut),
-                  deviceLogicId, devPhyId);
+    HCCL_RUN_INFO("HcclCommInitAll success, take time [%lld]us, deviceLogicId[%d], devPhyId[%d].",
+        DURATION_US(TIME_NOW() - startut), deviceLogicId, devPhyId);
     return HCCL_SUCCESS;
 }
 
@@ -671,21 +699,22 @@ HcclResult HcclCommDestroyV2(HcclComm comm)
     auto iter = opbasedCommInfoV2.hcclGroupMap.find(commId);
     if (iter != opbasedCommInfoV2.hcclGroupMap.end()) {
         // 这里做的其实是兜底销毁，增加channel与engineCtx部分的销毁，解除依赖，搬家到hcomm中实现，同时优先级降低。
-        opbasedCommInfoV2.hcclGroupMap.erase(commId); // 删除通信域实例，在communicatorImpl类的析构函数中有dpu与npu之间共享内存的销毁
+        opbasedCommInfoV2.hcclGroupMap.erase(
+            commId); // 删除通信域实例，在communicatorImpl类的析构函数中有dpu与npu之间共享内存的销毁
         // 通信域销毁，更新ccu使用情况
         opbasedCommInfoV2.ccuStatus.RemoveCommId(commId);
     } else {
         s32 deviceLogicId = HcclGetThreadDeviceId();
-        HCCL_ERROR("[HcclCommDestroyV2] comm is not exist, comm=%p, group=%s, deviceLogicId=%d",
-            comm, commId.c_str(), deviceLogicId);
+        HCCL_ERROR("[HcclCommDestroyV2] comm is not exist, comm=%p, group=%s, deviceLogicId=%d", comm, commId.c_str(),
+            deviceLogicId);
         return HCCL_E_PARA;
     }
     lock.unlock();
 
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
-    HCCL_RUN_INFO("HcclCommDestroy V950 comm[%s] success, take time [%lld]us, deviceLogicId[%d], devPhyId[%d].", commId.c_str(),
-                  DURATION_US(TIME_NOW() - startut), deviceLogicId, devPhyId);
+    HCCL_RUN_INFO("HcclCommDestroy V950 comm[%s] success, take time [%lld]us, deviceLogicId[%d], devPhyId[%d].",
+        commId.c_str(), DURATION_US(TIME_NOW() - startut), deviceLogicId, devPhyId);
     return HCCL_SUCCESS;
 }
 
@@ -738,15 +767,16 @@ HcclResult HcclAlltoAllV2(const void *sendBuf, uint64_t sendCount, HcclDataType 
     opParams.all2AllDataDes.sendType = HcclDataTypeToDataType(sendType);
     opParams.all2AllDataDes.recvType = HcclDataTypeToDataType(recvType);
     opParams.dataType = HcclDataTypeToDataType(sendType);
-    opParams.opTag   = tag;
+    opParams.opTag = tag;
 
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclAlltoAllV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us," + std::string(stackLogBufferV2);
+        std::string endInfo
+            = "HcclAlltoAllV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count()) + " us,"
+              + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
@@ -811,18 +841,19 @@ HcclResult HcclAlltoAllVV2(const void *sendBuf, const void *sendCounts, const vo
     opParams.all2AllVDataDes.sendType = HcclDataTypeToDataType(sendType);
     opParams.all2AllVDataDes.recvType = HcclDataTypeToDataType(recvType);
     opParams.dataType = HcclDataTypeToDataType(sendType);
-    opParams.opTag   = tag;
-    
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    opParams.opTag = tag;
+
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclAlltoAllVV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us," + std::string(stackLogBufferV2);
+        std::string endInfo
+            = "HcclAlltoAllVV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count()) + " us,"
+              + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
-    
+
     return HCCL_SUCCESS;
 }
 
@@ -831,7 +862,7 @@ HcclResult HcclCreateSubCommConfigV2(const HcclComm *comm, uint32_t rankNum, uin
     uint32_t subCommRankId, HcclCommConfig *config, HcclComm *subComm)
 {
     HcclUs startut = TIME_NOW();
-    
+
     std::ostringstream printRankIds;
     unordered_set<uint32_t> rankIdSet;
     printRankIds << "input rankIds: ";
@@ -844,17 +875,17 @@ HcclResult HcclCreateSubCommConfigV2(const HcclComm *comm, uint32_t rankNum, uin
         if (i < rankNum - 1) {
             printRankIds << ", ";
         }
-        CHK_PRT_RET(
-            rankIdSet.find(rankIds[i]) != rankIdSet.end(),
-            HCCL_ERROR("[GetHcomRankListV2]errNo[0x%016llx], " \
-                "duplicated rankId[%u] in rankIds.",
+        CHK_PRT_RET(rankIdSet.find(rankIds[i]) != rankIdSet.end(),
+            HCCL_ERROR("[GetHcomRankListV2]errNo[0x%016llx], "
+                       "duplicated rankId[%u] in rankIds.",
                 HCCL_ERROR_CODE(HCCL_E_PARA), rankIds[i]),
             HCCL_E_PARA);
         rankIdSet.insert(rankIds[i]);
     }
 
-    HCCL_RUN_INFO("Entry-HcclCreateSubCommConfig V950 rankIds[%s], subCommRankId[%u], commEngine[%u], hcclBufferSize[%u] MB",
-                printRankIds.str().c_str(), subCommRankId, config->hcclOpExpansionMode, config->hcclBufferSize);
+    HCCL_RUN_INFO(
+        "Entry-HcclCreateSubCommConfig V950 rankIds[%s], subCommRankId[%u], commEngine[%u], hcclBufferSize[%u] MB",
+        printRankIds.str().c_str(), subCommRankId, config->hcclOpExpansionMode, config->hcclBufferSize);
 
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     if (opbasedCommInfoV2.status == DeviceStatus::DEVICE_RECOVERED) {
@@ -868,8 +899,7 @@ HcclResult HcclCreateSubCommConfigV2(const HcclComm *comm, uint32_t rankNum, uin
     HCCL_RUN_INFO("Entry-HcclCreateSubCommConfig V950 config->hcclBufferSize[%u] MB", config->hcclBufferSize);
 
     CHK_PRT_RET(UNLIKELY(config->hcclBufferSize == 0),
-        HCCL_ERROR("HcclCreateSubCommConfigV2 config: hcclBufferSize is 0 MB, invalid para"),
-        HCCL_E_PARA);
+        HCCL_ERROR("HcclCreateSubCommConfigV2 config: hcclBufferSize is 0 MB, invalid para"), HCCL_E_PARA);
     if (config->hcclBufferSize == HCCL_COMM_BUFFSIZE_CONFIG_NOT_SET) {
         config->hcclBufferSize = 0;
         HCCL_INFO("[HcclCreateSubCommConfigV2] set default HCCL BUFFER is 200 MB");
@@ -898,8 +928,8 @@ HcclResult HcclCreateSubCommConfigV2(const HcclComm *comm, uint32_t rankNum, uin
 
     /* 已经存在的group不允许再次创建 */
     if (opbasedCommInfoV2.hcclGroupMap.find(subCommIdStr) != opbasedCommInfoV2.hcclGroupMap.end()) {
-        HCCL_ERROR("[Create][Group]errNo[0x%016llx] group[%s] is already exist",
-            HCCL_ERROR_CODE(HCCL_E_PARA), subCommIdStr.c_str());
+        HCCL_ERROR("[Create][Group]errNo[0x%016llx] group[%s] is already exist", HCCL_ERROR_CODE(HCCL_E_PARA),
+            subCommIdStr.c_str());
         return HCCL_E_PARA;
     }
 
@@ -910,26 +940,25 @@ HcclResult HcclCreateSubCommConfigV2(const HcclComm *comm, uint32_t rankNum, uin
     /* 如果是groupRank = INVALID_VALUE_RANKID，即本rank不参与create group */
     if (groupParamsV2Tem.groupRank == INVALID_VALUE_RANKID) {
         HCCL_ERROR("[Create][Group]errNo[0x%016llx] confirm groupRank from worldRank[%d] error",
-            HCCL_ERROR_CODE(HCCL_E_NOT_FOUND),
-            opbasedCommInfoV2.commParams.myRank);
+            HCCL_ERROR_CODE(HCCL_E_NOT_FOUND), opbasedCommInfoV2.commParams.myRank);
         return HCCL_E_NOT_FOUND;
     }
 
     /* 创建子通信域 */
-    Hccl::CommParams commParams{subCommIdStr, static_cast<Hccl::RankId>(subCommRankId),
-        rankNum, opbasedCommInfoV2.commParams.myRank, Hccl::DevType::DEV_TYPE_950};
+    Hccl::CommParams commParams{subCommIdStr, static_cast<Hccl::RankId>(subCommRankId), rankNum,
+        opbasedCommInfoV2.commParams.myRank, Hccl::DevType::DEV_TYPE_950};
     CheckHcclDeterministic(config->hcclDeterministic);
     // 默认全都开启确定性计算
     config->hcclDeterministic = 1;
     HcclCommConfig hcclConf = *config;
-    std::shared_ptr<Hccl::HcclCommunicator> subCommunicator =
-        make_shared<Hccl::HcclCommunicator>(commParams, &hcclConf);
+    std::shared_ptr<Hccl::HcclCommunicator> subCommunicator
+        = make_shared<Hccl::HcclCommunicator>(commParams, &hcclConf);
 
     std::vector<u32> rankIdsVec(rankNum);
     for (uint32_t i = 0; i < rankNum; ++i) {
         rankIdsVec[i] = rankIds[i];
     }
-       /* --------------初始化------------------------- */
+    /* --------------初始化------------------------- */
     HcclResult ret = HCCL_SUCCESS;
     bool errorFlag = false;
     s32 logicDevId = HrtGetDevice();
@@ -940,25 +969,28 @@ HcclResult HcclCreateSubCommConfigV2(const HcclComm *comm, uint32_t rankNum, uin
             HCCL_ERROR("[%s]communicator->CreateSubComm failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
             errorFlag = true);
         CHK_SMART_PTR_NULL(subCommunicator);
- 	 
+
         subCommunicator->RegisterAcceStateCallBack(CommunicatorCallback());
- 	 
+
         groupParamsV2Tem.pComm = subCommunicator;
- 	 
+
         opbasedCommInfoV2.hcclGroupMap.insert(std::make_pair(subCommIdStr, groupParamsV2Tem));
         groupParaLock.unlock();
- 	 
-        ret = CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(subCommunicator.get(), config->hcclOpExpansionMode); // 通信域创建，设置默认accelerator
+
+        ret = CommManager::GetInstance(logicDevId)
+                  .SetCommAcceleratorV2(
+                      subCommunicator.get(), config->hcclOpExpansionMode); // 通信域创建，设置默认accelerator
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
             HCCL_ERROR("[%s]SetCommAcceleratorV2 failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
             errorFlag = true);
         *subComm = subCommunicator.get();
     } while (0);
- 	 
+
     if (errorFlag) {
-        HCCL_ERROR("[Init][%s]HcclCreateSubCommConfigV2 failed, deviceLogicId[%d], devPhyId[%d], sub comm[%s], world comm[%s]"\
-            "return[0x%016llx]", __func__,
-            logicDevId, devPhyId, subCommIdStr.c_str(), commId.c_str(), HCCL_ERROR_CODE(ret));
+        HCCL_ERROR(
+            "[Init][%s]HcclCreateSubCommConfigV2 failed, deviceLogicId[%d], devPhyId[%d], sub comm[%s], world comm[%s]"
+            "return[0x%016llx]",
+            __func__, logicDevId, devPhyId, subCommIdStr.c_str(), commId.c_str(), HCCL_ERROR_CODE(ret));
         (void)HcclCommDestroyV2(subCommunicator.get());
         *subComm = nullptr;
         return ret;
@@ -979,7 +1011,7 @@ HcclResult HcclGetRankIdV2(HcclComm comm, uint32_t *rank)
     }
     /* 关键状态记录 */
     HCCL_RUN_INFO("Entry-HcclGetRankId V950 success, comm[%s], rankIdPtr[%p], rankId[%u]",
-                  communicator->GetId().c_str(), rank, *rank);
+        communicator->GetId().c_str(), rank, *rank);
     return HCCL_SUCCESS;
 }
 
@@ -990,11 +1022,12 @@ HcclResult HcclGetCommNameV2(HcclComm commHandle, char *commName)
         HCCL_ERROR("HcclGetCommNameV2 communicator is nullptr");
         return HCCL_E_PTR;
     }
-    HCCL_INFO("HcclGetCommNameV2 commId[%s], commId size[%zu], input commName ptr=[%p]",
-        communicator->GetId().c_str(), communicator->GetId().size(), commName);
+    HCCL_INFO("HcclGetCommNameV2 commId[%s], commId size[%zu], input commName ptr=[%p]", communicator->GetId().c_str(),
+        communicator->GetId().size(), commName);
     s32 ret = strncpy_s(
         commName, ROOTINFO_INDENTIFIER_MAX_LENGTH, communicator->GetId().c_str(), communicator->GetId().size() + 1);
-    CHK_PRT_RET(ret != EOK, HCCL_ERROR("HcclGetCommName str copy fail. return[%d], commId[%s]", ret, communicator->GetId().c_str()),
+    CHK_PRT_RET(ret != EOK,
+        HCCL_ERROR("HcclGetCommName str copy fail. return[%d], commId[%s]", ret, communicator->GetId().c_str()),
         HCCL_E_INTERNAL);
     return HCCL_SUCCESS;
 }
@@ -1006,8 +1039,8 @@ HcclResult HcclGetRankSizeV2(HcclComm comm, uint32_t *rankSize)
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
-    HCCL_RUN_INFO("Entry-HcclGetRankSize V950, commId[%s], deviceLogicId[%d], devPhyId[%d]", communicator->GetId().c_str(),
-                  deviceLogicId, devPhyId);
+    HCCL_RUN_INFO("Entry-HcclGetRankSize V950, commId[%s], deviceLogicId[%d], devPhyId[%d]",
+        communicator->GetId().c_str(), deviceLogicId, devPhyId);
     auto ret = communicator->GetRankSize(rankSize);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("HcclGetRankSizeV2 failed, rankSize[%u], commId[%s]", *rankSize, communicator->GetId().c_str());
@@ -1015,7 +1048,7 @@ HcclResult HcclGetRankSizeV2(HcclComm comm, uint32_t *rankSize)
     }
     /* 关键状态记录 */
     HCCL_RUN_INFO("Entry-HcclGetRankSize V950 success, comm[%s], rankSizePtr[%p], rankSize[%u]",
-                  communicator->GetId().c_str(), rankSize, *rankSize);
+        communicator->GetId().c_str(), rankSize, *rankSize);
     return HCCL_SUCCESS;
 }
 
@@ -1039,7 +1072,7 @@ HcclResult HcclAlltoAllVCV2(const void *sendBuf, const void *sendCountMatrix, Hc
     CHK_RET(communicator->GetRankId(myRank));
     bool isEmpty = false;
     CHK_RET(HcomCheckAlltoAllVCEmptyV2(sendBuf, sendCountMatrix, recvBuf, rankSize, isEmpty));
-    if(isEmpty) {
+    if (isEmpty) {
         HCCL_INFO("[HcclAlltoAllVCV2] sendCountMatrix is Empty");
         return HCCL_SUCCESS;
     }
@@ -1080,13 +1113,14 @@ HcclResult HcclAlltoAllVCV2(const void *sendBuf, const void *sendCountMatrix, Hc
     opParams.all2AllVCDataDes.sendType = HcclDataTypeToDataType(sendType);
     opParams.all2AllVCDataDes.recvType = HcclDataTypeToDataType(recvType);
     opParams.dataType = HcclDataTypeToDataType(sendType);
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclAlltoAllVCV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us," + std::string(stackLogBufferV2);
+        std::string endInfo
+            = "HcclAlltoAllVCV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count()) + " us,"
+              + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
@@ -1123,8 +1157,8 @@ HcclResult HcclReduceV2(void *sendBuf, void *recvBuf, uint64_t count, HcclDataTy
         s32 ret = snprintf_s(stackLogBufferV2, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
             "tag[%s], sendBuf[%p], recvBuf[%p], count[%llu], dataType[%s], op[%s], root[%u],"
             "localRank[%u], streamId[%d], deviceLogicId[%d]",
-            tag.c_str(), sendBuf, recvBuf, count, GetDataTypeEnumStrV2(dataType).c_str(), GetReduceOpEnumStrV2(op).c_str(),
-            root, localRank, streamId, deviceLogicId);
+            tag.c_str(), sendBuf, recvBuf, count, GetDataTypeEnumStrV2(dataType).c_str(),
+            GetReduceOpEnumStrV2(op).c_str(), root, localRank, streamId, deviceLogicId);
 
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
         std::string logInfo = "Entry-HcclReduceV2:" + std::string(stackLogBufferV2);
@@ -1146,13 +1180,13 @@ HcclResult HcclReduceV2(void *sendBuf, void *recvBuf, uint64_t count, HcclDataTy
     opParams.count = count;
     opParams.root = root;
     opParams.opTag = tag;
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclReduceV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us," + std::string(stackLogBufferV2);
+        std::string endInfo = "HcclReduceV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count())
+                              + " us," + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
@@ -1184,10 +1218,10 @@ HcclResult HcclAllReduceV2(void *sendBuf, void *recvBuf, uint64_t count, HcclDat
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
         s32 ret = snprintf_s(stackLogBufferV2, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
-                             "tag[%s], sendBuf[%p], recvBuf[%p], count[%llu], dataType[%s], op[%s], localRank[%u], streamId[%d],"
-                             "comm[%p], deviceLogicId[%d]",
-                             tag.c_str(), sendBuf, recvBuf, count, GetDataTypeEnumStrV2(dataType).c_str(), GetReduceOpEnumStrV2(op).c_str(),
-                             localRank, streamId, comm, deviceLogicId);
+            "tag[%s], sendBuf[%p], recvBuf[%p], count[%llu], dataType[%s], op[%s], localRank[%u], streamId[%d],"
+            "comm[%p], deviceLogicId[%d]",
+            tag.c_str(), sendBuf, recvBuf, count, GetDataTypeEnumStrV2(dataType).c_str(),
+            GetReduceOpEnumStrV2(op).c_str(), localRank, streamId, comm, deviceLogicId);
 
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
 
@@ -1207,23 +1241,24 @@ HcclResult HcclAllReduceV2(void *sendBuf, void *recvBuf, uint64_t count, HcclDat
     opParams.reduceOp = HCCL_OP_REDUCE_MAP[op];
     opParams.sendBuf = sendBuf;
     opParams.recvBuf = recvBuf;
-    opParams.count   = count;
-    opParams.opTag   = tag;
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    opParams.count = count;
+    opParams.opTag = tag;
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclAllReduceV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us," + std::string(stackLogBufferV2);
+        std::string endInfo
+            = "HcclAllReduceV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count()) + " us,"
+              + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclBroadcastV2(void *buf, uint64_t count, HcclDataType dataType, uint32_t root, HcclComm comm,
-    aclrtStream stream)
+HcclResult HcclBroadcastV2(
+    void *buf, uint64_t count, HcclDataType dataType, uint32_t root, HcclComm comm, aclrtStream stream)
 {
     HcclUs startut = TIME_NOW();
     bool isCapture;
@@ -1238,7 +1273,7 @@ HcclResult HcclBroadcastV2(void *buf, uint64_t count, HcclDataType dataType, uin
     CHK_RET_AND_PRINT_IDE(communicator->GetRankSize(&rankSize), tag.c_str());
     CHK_RET_AND_PRINT_IDE(HcomCheckUserRankV2(rankSize, root), tag.c_str());
     CHK_RET(GetStreamCaptureInfo(stream, rtModel, isCapture));
-    
+
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
@@ -1270,12 +1305,13 @@ HcclResult HcclBroadcastV2(void *buf, uint64_t count, HcclDataType dataType, uin
     opParams.count = count;
     opParams.root = root;
     opParams.opTag = tag;
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclBroadcastV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us," + std::string(stackLogBufferV2);
+        std::string endInfo
+            = "HcclBroadcastV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count()) + " us,"
+              + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
@@ -1296,7 +1332,7 @@ HcclResult HcclBarrierV2(HcclComm comm, aclrtStream stream)
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
     HCCL_RUN_INFO("Entry-HcclBarrier V950, commId[%s], deviceLogicId[%d], devPhyId[%d]", communicator->GetId().c_str(),
-                  deviceLogicId, devPhyId);
+        deviceLogicId, devPhyId);
     // 申请Device内存
     auto ret = communicator->CreateBarrierMemory(sendBuf, recvBuf, count);
     if (ret != HCCL_SUCCESS) {
@@ -1304,25 +1340,25 @@ HcclResult HcclBarrierV2(HcclComm comm, aclrtStream stream)
     }
     // 同通信域同算子复用tag
     const string tag = "AllReduce_" + communicator->GetId();
- 
+
     CHK_RET_AND_PRINT_IDE(HcomCheckOpParamV2(tag.c_str(), count, dataType, stream), tag.c_str());
- 
+
     CHK_RET_AND_PRINT_IDE(HcomCheckReductionOpV2(op), tag.c_str());
- 
+
     CHK_RET_AND_PRINT_IDE(HcomCheckReduceDataTypeV2(dataType, op), tag.c_str());
- 
+
     static thread_local Hccl::CollOpParams opParams;
     opParams.opType = Hccl::OpType::ALLREDUCE;
     opParams.dataType = HcclDataTypeToDataType(dataType);
     opParams.reduceOp = Hccl::ReduceOp::SUM;
- 
+
     opParams.sendBuf = sendBuf;
     opParams.recvBuf = recvBuf;
-    opParams.count   = count;
-    opParams.opTag   = tag;
-    ret = communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream));
+    opParams.count = count;
+    opParams.opTag = tag;
+    ret = communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream));
     HCCL_RUN_INFO("Entry-HcclBarrier V950 success, take time [%lld]us, commId[%s], deviceLogicId[%d]",
-                  DURATION_US(TIME_NOW() - startut), communicator->GetId().c_str(), deviceLogicId);
+        DURATION_US(TIME_NOW() - startut), communicator->GetId().c_str(), deviceLogicId);
     return ret;
 }
 
@@ -1360,11 +1396,11 @@ HcclResult HcclAllocComResourceByTilingV2(HcclComm comm, void *stream, void *mc2
     /* 接口交互信息日志 */
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         s32 ret = snprintf_s(stackLogBufferV2, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U, "commIdentifier[%s], version[%u]",
-                             commIdentifier.c_str(), *pVersion);
+            commIdentifier.c_str(), *pVersion);
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, commIdentifier[%s].", commIdentifier.c_str()));
 
-        std::string logInfo = "MC2 create resource by tiling: localRank[" + std::to_string(localRank)
-                              + "]" + std::string(stackLogBufferV2);
+        std::string logInfo = "MC2 create resource by tiling: localRank[" + std::to_string(localRank) + "]"
+                              + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(logInfo);
     }
 
@@ -1373,7 +1409,8 @@ HcclResult HcclAllocComResourceByTilingV2(HcclComm comm, void *stream, void *mc2
     HcclResult ret = communicator->AllocCommResource(mc2Tiling, commContext);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[HcclAllocComResourceByTilingV2]AllocCommResource fail, errNo[%d], commIdentifier[%s]", ret,
-        commIdentifier.c_str()), ret);
+            commIdentifier.c_str()),
+        ret);
 
     u32 totalServerNum = 0;
     for (auto hcclGroupMap : opbasedCommInfoV2.hcclGroupMap) {
@@ -1382,15 +1419,15 @@ HcclResult HcclAllocComResourceByTilingV2(HcclComm comm, void *stream, void *mc2
 
     CHK_PRT_RET(totalServerNum > MAX_CCU_MC2_SERVER_NUM,
         HCCL_ERROR("[%s] the number of operators is %u, "
-            "which exceeds the maximum operator specification of %u supported by CCU MC2, commIdentifier[%s].",
-            __func__, totalServerNum, MAX_CCU_MC2_SERVER_NUM, commIdentifier.c_str()), HCCL_E_NOT_SUPPORT);
-    
+                   "which exceeds the maximum operator specification of %u supported by CCU MC2, commIdentifier[%s].",
+            __func__, totalServerNum, MAX_CCU_MC2_SERVER_NUM, commIdentifier.c_str()),
+        HCCL_E_NOT_SUPPORT);
+
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "MC2 create resource take time ["
-                              + std::to_string(DURATION_US(endut - startut).count()) + "]us, localRank["
-                              + std::to_string(localRank) + "] " + std::string(stackLogBufferV2);
+        std::string endInfo = "MC2 create resource take time [" + std::to_string(DURATION_US(endut - startut).count())
+                              + "]us, localRank[" + std::to_string(localRank) + "] " + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
@@ -1413,7 +1450,7 @@ HcclResult HcclGetOpArgsV2(void **opArgs)
     HCCL_RUN_INFO("HcclGetOpArgs malloc HcclOpArgs success, please fill mem[%p->%p] in it.", opArgs, *opArgs);
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclFreeOpArgsV2(void *opArgs)
 {
     CHK_PTR_NULL(opArgs);
@@ -1424,7 +1461,7 @@ HcclResult HcclFreeOpArgsV2(void *opArgs)
     opArgs = nullptr;
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclSetOpSrcDataTypeV2(void *opArgs, uint8_t srcDataType)
 {
     CHK_PTR_NULL(opArgs);
@@ -1439,7 +1476,7 @@ HcclResult HcclSetOpSrcDataTypeV2(void *opArgs, uint8_t srcDataType)
     opArgsPtr->srcDataType = MC2_DATA_TYPE[srcDataType];
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclSetOpDstDataTypeV2(void *opArgs, uint8_t dstDataType)
 {
     CHK_PTR_NULL(opArgs);
@@ -1454,7 +1491,7 @@ HcclResult HcclSetOpDstDataTypeV2(void *opArgs, uint8_t dstDataType)
     opArgsPtr->dstDataType = MC2_DATA_TYPE[dstDataType];
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclSetOpReduceTypeV2(void *opArgs, uint32_t reduceType)
 {
     CHK_PTR_NULL(opArgs);
@@ -1469,7 +1506,7 @@ HcclResult HcclSetOpReduceTypeV2(void *opArgs, uint32_t reduceType)
     opArgsPtr->reduceType = MC2_REDUCE_TYPE[reduceType];
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclSetOpCountV2(void *opArgs, uint64_t count)
 {
     CHK_PTR_NULL(opArgs);
@@ -1481,7 +1518,7 @@ HcclResult HcclSetOpCountV2(void *opArgs, uint64_t count)
     opArgsPtr->count = count;
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclSetOpAlgConfigV2(void *opArgs, char *algConfig)
 {
     CHK_PTR_NULL(opArgs);
@@ -1492,15 +1529,17 @@ HcclResult HcclSetOpAlgConfigV2(void *opArgs, char *algConfig)
     HcclOpArgs *opArgsPtr = static_cast<HcclOpArgs *>(opArgs);
     s32 ret = strcpy_s(opArgsPtr->algConfig, ALG_CONFIG_SIZE, algConfig);
     if (ret != EOK) {
-        HCCL_ERROR("[HcclSetOpAlgConfig]strcpy_s algConfig failed! result %d, the algConfig len must be less than %u", ret, ALG_CONFIG_SIZE);
+        HCCL_ERROR("[HcclSetOpAlgConfig]strcpy_s algConfig failed! result %d, the algConfig len must be less than %u",
+            ret, ALG_CONFIG_SIZE);
         return HCCL_E_PARA;
     }
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        HCCL_RUN_INFO("HcclSetOpAlgConfig set opArgs[%p] algConfig success, algConfig is [%s]", opArgs, opArgsPtr->algConfig);
+        HCCL_RUN_INFO(
+            "HcclSetOpAlgConfig set opArgs[%p] algConfig success, algConfig is [%s]", opArgs, opArgsPtr->algConfig);
     }
     return HCCL_SUCCESS;
 };
- 
+
 HcclResult HcclSetOpCommEngineV2(void *opArgs, uint8_t commEngine)
 {
     CHK_PTR_NULL(opArgs);
@@ -1511,33 +1550,35 @@ HcclResult HcclSetOpCommEngineV2(void *opArgs, uint8_t commEngine)
     opArgsPtr->commEngine = HcclAccelerator(static_cast<HcclAccelerator::Value>(commEngine));
     return HCCL_SUCCESS;
 }
- 
-HcclResult HcclCommResPrepareWithOpMode(Hccl::HcclCommunicator *communicator, const std::string &opName, HcclOpArgs *opArgs, void **addr)
+
+HcclResult HcclCommResPrepareWithOpMode(
+    Hccl::HcclCommunicator *communicator, const std::string &opName, HcclOpArgs *opArgs, void **addr)
 {
     CHK_PTR_NULL(communicator);
     CHK_PTR_NULL(opArgs);
     CHK_PTR_NULL(addr);
     OpType opType = GetOpTypeV2(opName);
     if (opType == OpType::OPTYPEINVALID) {
-        HCCL_ERROR("[HcclCommResPrepareWithOpMode] The opName %s match opType is %s", opName.c_str(), opType.Describe().c_str());
+        HCCL_ERROR("[HcclCommResPrepareWithOpMode] The opName %s match opType is %s", opName.c_str(),
+            opType.Describe().c_str());
         return HCCL_E_PARA;
     }
- 
+
     std::string opTag = opName + communicator->GetId() + "_mc2";
     static thread_local Hccl::CollOpParams opParams;
-    opParams.opType         = opType;
-    opParams.reduceOp       = opArgs->reduceType;
-    opParams.dataType       = opArgs->srcDataType;
+    opParams.opType = opType;
+    opParams.reduceOp = opArgs->reduceType;
+    opParams.dataType = opArgs->srcDataType;
     opParams.outputDataType = opArgs->dstDataType;
-    opParams.count          = opArgs->count;
-    opParams.opTag          = opTag;
-    opParams.algConfig      = std::string(opArgs->algConfig);
-    opParams.isMc2          = true;
+    opParams.count = opArgs->count;
+    opParams.opTag = opTag;
+    opParams.algConfig = std::string(opArgs->algConfig);
+    opParams.isMc2 = true;
     opParams.commEngine = opArgs->commEngine;
     return communicator->AllocCollOpResource(opParams, addr);
 }
- 
-HcclResult HcclCommResPrepareV2(HcclComm comm, char *opName, void* opArgs, void **addr)
+
+HcclResult HcclCommResPrepareV2(HcclComm comm, char *opName, void *opArgs, void **addr)
 {
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(opName);
@@ -1547,7 +1588,8 @@ HcclResult HcclCommResPrepareV2(HcclComm comm, char *opName, void* opArgs, void 
     opNameStr = opNameStr.substr(0, MAX_OP_NAME_SIZE);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        HCCL_RUN_INFO("Entry-HcclCommResPrepare V950, opName[%s], opArgs addr[%p], commId[%s]", opNameStr.c_str(), opArgs, communicator->GetId().c_str());
+        HCCL_RUN_INFO("Entry-HcclCommResPrepare V950, opName[%s], opArgs addr[%p], commId[%s]", opNameStr.c_str(),
+            opArgs, communicator->GetId().c_str());
     }
     return HcclCommResPrepareWithOpMode(communicator, opNameStr, static_cast<HcclOpArgs *>(opArgs), addr);
 }
@@ -1564,7 +1606,8 @@ HcclResult HcclDevMemAcquireV2(HcclComm comm, const char *memTag, uint64_t *size
         char tmpMemTag[MAX_MEM_TAG_SIZE];
         s32 ret = strcpy_s(tmpMemTag, MAX_MEM_TAG_SIZE, memTag);
         if (ret != EOK) {
-            HCCL_ERROR("[HcclDevMemAcquire] strcpy_s memTag failed! result %d, the memTag len must be less than %u", ret, MAX_MEM_TAG_SIZE);
+            HCCL_ERROR("[HcclDevMemAcquire] strcpy_s memTag failed! result %d, the memTag len must be less than %u",
+                ret, MAX_MEM_TAG_SIZE);
             return HCCL_E_PARA;
         }
         memTagStr = std::string(tmpMemTag);
@@ -1572,11 +1615,12 @@ HcclResult HcclDevMemAcquireV2(HcclComm comm, const char *memTag, uint64_t *size
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     CHK_RET(communicator->GetDevMemWorkSpace(memTagStr, size, addr, newCreated));
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        HCCL_RUN_INFO("Entry-HcclDevMemAcquire V950, memTag[%s], addr[%p], size[%llu], commId[%s]", memTagStr.c_str(), *addr, *size, communicator->GetId().c_str());
+        HCCL_RUN_INFO("Entry-HcclDevMemAcquire V950, memTag[%s], addr[%p], size[%llu], commId[%s]", memTagStr.c_str(),
+            *addr, *size, communicator->GetId().c_str());
     }
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclGetHcclBufferV2(HcclComm comm, void **addr, uint64_t *size)
 {
     CHK_PTR_NULL(comm);
@@ -1589,11 +1633,12 @@ HcclResult HcclGetHcclBufferV2(HcclComm comm, void **addr, uint64_t *size)
     CHK_RET(communicator->GetLocalCclBuffer(addr, size));
     /* 关键状态记录 */
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        HCCL_RUN_INFO("HcclGetHcclBuffer success, addr[%p], size[%llu], commId[%s]", addr, *size, communicator->GetId().c_str());
+        HCCL_RUN_INFO(
+            "HcclGetHcclBuffer success, addr[%p], size[%llu], commId[%s]", addr, *size, communicator->GetId().c_str());
     }
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclGetRemoteIpcHcclBufV2(HcclComm comm, uint64_t remoteRank, void **addr, uint64_t *size)
 {
     CHK_PTR_NULL(comm);
@@ -1601,12 +1646,13 @@ HcclResult HcclGetRemoteIpcHcclBufV2(HcclComm comm, uint64_t remoteRank, void **
     CHK_PTR_NULL(size);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        HCCL_RUN_INFO("Entry-HcclGetRemoteIpcHcclBuf V950 start, remoteRank[%llu], addr[%p], size[%llu], commId[%s]", remoteRank, *addr, *size, communicator->GetId().c_str());
+        HCCL_RUN_INFO("Entry-HcclGetRemoteIpcHcclBuf V950 start, remoteRank[%llu], addr[%p], size[%llu], commId[%s]",
+            remoteRank, *addr, *size, communicator->GetId().c_str());
     }
     HCCL_ERROR("Entry-HcclGetRemoteIpcHcclBuf V950 not support, commId[%s]", communicator->GetId().c_str());
     return HCCL_E_NOT_SUPPORT;
 }
- 
+
 HcclResult HcclGetAicpuOpStreamAndNotifyV2(HcclComm comm, rtStream_t *opstream, u8 aicpuNotifyNum, void **aicpuNotify)
 {
     CHK_PTR_NULL(comm);
@@ -1614,7 +1660,8 @@ HcclResult HcclGetAicpuOpStreamAndNotifyV2(HcclComm comm, rtStream_t *opstream, 
     CHK_PTR_NULL(aicpuNotify);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        HCCL_RUN_INFO("Entry-HcclGetAicpuOpStreamAndNotify V950, aicpuNotifyNum[%u], commId[%s]", aicpuNotifyNum, communicator->GetId().c_str());
+        HCCL_RUN_INFO("Entry-HcclGetAicpuOpStreamAndNotify V950, aicpuNotifyNum[%u], commId[%s]", aicpuNotifyNum,
+            communicator->GetId().c_str());
     }
     CHK_RET(communicator->GetAicpuOpStreamNotify(opstream, aicpuNotifyNum, aicpuNotify));
     return HCCL_SUCCESS;
@@ -1629,7 +1676,7 @@ HcclResult HcclCommResumeV2(HcclComm comm)
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
     CHK_RET(static_cast<HcclResult>(Hccl::HcclCcuResumePfeTableProcess(deviceLogicId)));
     CHK_RET(HcclCommResumeImplV2(comm));
-    HCCL_RUN_INFO("Entry-HcclCommResume V950 success, deviceLogicId[%d], devPhyId[%d], take time [%lld]us", 
+    HCCL_RUN_INFO("Entry-HcclCommResume V950 success, deviceLogicId[%d], devPhyId[%d], take time [%lld]us",
         deviceLogicId, devPhyId, DURATION_US(TIME_NOW() - startut));
     return HCCL_SUCCESS;
 }
@@ -1643,25 +1690,28 @@ HcclResult HcclCommResumeImplV2(HcclComm comm)
     });
 }
 
-HcclResult RootInfoDetect(std::shared_ptr<RankInfoDetect> rankInfoDetectAgent, const u32 nRanks, u32 rank, 
+HcclResult RootInfoDetect(std::shared_ptr<RankInfoDetect> rankInfoDetectAgent, const u32 nRanks, u32 rank,
     const HcclRootHandleV2 &rootHandle, RankTableInfo &rankTable)
 {
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
     HCCL_RUN_INFO("[%s] nRanks[%u], rank[%u] entry flat topo detect, rootinfo: host ip[%s] port[%u] netMode[%s] "
                   "identifier[%s], deviceLogicId[%d], devPhyId[%d]",
-                  __func__, nRanks, rank, rootHandle.ip, rootHandle.listenPort,
-                  rootHandle.netMode.Describe().c_str(), rootHandle.identifier, deviceLogicId, devPhyId);
+        __func__, nRanks, rank, rootHandle.ip, rootHandle.listenPort, rootHandle.netMode.Describe().c_str(),
+        rootHandle.identifier, deviceLogicId, devPhyId);
     // client端拓扑探测
-    
+
     bool hasException = false;
     EXCEPTION_CATCH(rankInfoDetectAgent->SetupAgent(nRanks, rank, rootHandle), hasException = true);
 
     // 等server端执行结束
-    EXCEPTION_CATCH(rankInfoDetectAgent->WaitComplete(rootHandle.listenPort, RANKINFO_DETECT_SERVER_STATUS_IDLE), hasException = true);
+    EXCEPTION_CATCH(rankInfoDetectAgent->WaitComplete(rootHandle.listenPort, RANKINFO_DETECT_SERVER_STATUS_IDLE),
+        hasException = true);
 
     // 若探测流程异常返回错误信息
-    CHK_PRT_RET(hasException, HCCL_ERROR("[%s] RankInfoDetect SetupAgent fail, identifier[%s].", __func__, rootHandle.identifier), HCCL_E_INTERNAL);
+    CHK_PRT_RET(hasException,
+        HCCL_ERROR("[%s] RankInfoDetect SetupAgent fail, identifier[%s].", __func__, rootHandle.identifier),
+        HCCL_E_INTERNAL);
 
     // 获取ranktable
     rankInfoDetectAgent->GetRankTable(rankTable);
@@ -1670,80 +1720,84 @@ HcclResult RootInfoDetect(std::shared_ptr<RankInfoDetect> rankInfoDetectAgent, c
     return HCCL_SUCCESS;
 }
 
-HcclResult CommInitRootInfo(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHandle,
-    const string &identifier, HcclComm *comm)
+HcclResult CommInitRootInfo(
+    u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHandle, const string &identifier, HcclComm *comm)
 {
     // 临时规避，在初始化通信域前声明单例保证时序
-    CHK_RET(CallSingletons()); 
+    CHK_RET(CallSingletons());
     // check
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     CHK_PRT_RET(opbasedCommInfoV2.hcclGroupMap.find(identifier) != opbasedCommInfoV2.hcclGroupMap.end(),
         HCCL_ERROR("[CreateCommConfig] errNo[0x%016llx] The rootHandle[%s] already exists in Group2Comm map.",
-                HCCL_ERROR_CODE(HCCL_E_PARA), identifier.c_str()), HCCL_E_PARA);
-                
+            HCCL_ERROR_CODE(HCCL_E_PARA), identifier.c_str()),
+        HCCL_E_PARA);
+
     // rootInfo获取rankTable, 基于rankTable创建通信域
     std::shared_ptr<RankInfoDetect> rankInfoDetectAgent = std::make_shared<RankInfoDetect>();
     RankTableInfo rankTable{};
     HcclResult ret = RootInfoDetect(rankInfoDetectAgent, nRanks, rank, rootHandle, rankTable);
     if (ret != HCCL_SUCCESS) {
         RPT_INPUT_ERR(true, "EI0015", std::vector<std::string>({"error_reason"}),
-                            std::vector<std::string>({"RootInfoDetect failed"}));
-        HCCL_ERROR("[%s] errNo[0x%016llx] RootInfoDetect failed, rootHandle[%s].", __func__, HCCL_ERROR_CODE(ret), identifier.c_str());
+            std::vector<std::string>({"RootInfoDetect failed"}));
+        HCCL_ERROR("[%s] errNo[0x%016llx] RootInfoDetect failed, rootHandle[%s].", __func__, HCCL_ERROR_CODE(ret),
+            identifier.c_str());
         rankTable.Dump();
         return ret;
     }
-    
+
     // 打印ranktable
     rankTable.Dump();
-    
+
     // 创建通信域
     bool devUsed = false;
     bool isWorldGroup = true;
-    Hccl::CommParams commParams{identifier, static_cast<Hccl::RankId>(rank), nRanks,
-        static_cast<Hccl::RankId>(rank), Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
+    Hccl::CommParams commParams{identifier, static_cast<Hccl::RankId>(rank), nRanks, static_cast<Hccl::RankId>(rank),
+        Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
     opbasedCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams));
     opbasedCommInfoV2.commParams = commParams;
 
     // 通信域初始化
     CHK_PTR_NULL(opbasedCommInfoV2.pComm);
     /* --------------初始化------------------------- */
- 	bool errorFlag = false;
- 	s32 logicDevId = HrtGetDevice();
- 	do {
- 	    ret = opbasedCommInfoV2.pComm->Init(rankTable);
- 	    CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
- 	        HCCL_ERROR("[%s]opbasedCommInfoV2.pComm->Init failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
- 	        errorFlag = true);
- 	    // 配置默认加速模式
- 	    opbasedCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
- 	    ret = CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(opbasedCommInfoV2.pComm.get(), 0); // 通信域创建，设置默认accelerator
- 	    CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
- 	        HCCL_ERROR("[%s]SetCommAcceleratorV2 failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
- 	        errorFlag = true);
- 	    // 保存通信域
- 	    HcclGroupParamsV2 params{};
- 	    params.pComm = opbasedCommInfoV2.pComm;
+    bool errorFlag = false;
+    s32 logicDevId = HrtGetDevice();
+    do {
+        ret = opbasedCommInfoV2.pComm->Init(rankTable);
+        CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
+            HCCL_ERROR("[%s]opbasedCommInfoV2.pComm->Init failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
+            errorFlag = true);
+        // 配置默认加速模式
+        opbasedCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
+        ret = CommManager::GetInstance(logicDevId)
+                  .SetCommAcceleratorV2(opbasedCommInfoV2.pComm.get(), 0); // 通信域创建，设置默认accelerator
+        CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
+            HCCL_ERROR("[%s]SetCommAcceleratorV2 failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
+            errorFlag = true);
+        // 保存通信域
+        HcclGroupParamsV2 params{};
+        params.pComm = opbasedCommInfoV2.pComm;
         params.groupRank = static_cast<Hccl::RankId>(rank);
- 	    std::unique_lock<std::mutex> lock(opbasedCommInfoV2.groupParamsLock);
- 	    opbasedCommInfoV2.hcclGroupMap[identifier] = params;
- 	
- 	    opbasedCommInfoV2.pComm->RegisterPrintChannelInfoCallback(
- 	        CommManager::GetInstance(logicDevId).GetPrintChannelInfoCallback());
- 	    
- 	    *comm = static_cast<HcclComm>(opbasedCommInfoV2.pComm.get());
- 	} while (0);
- 	
- 	if (errorFlag) {
- 	    HCCL_ERROR("[Init][%s]HcclCommInitClusterInfoV2 failed, rankNum[%u], rank[%u], logicDevId[%d], rootInfo identifier[%s],"\
- 	        "return[0x%016llx]", __func__, nRanks, rank,
- 	        logicDevId, identifier.c_str(), HCCL_ERROR_CODE(ret));
+        std::unique_lock<std::mutex> lock(opbasedCommInfoV2.groupParamsLock);
+        opbasedCommInfoV2.hcclGroupMap[identifier] = params;
+
+        opbasedCommInfoV2.pComm->RegisterPrintChannelInfoCallback(
+            CommManager::GetInstance(logicDevId).GetPrintChannelInfoCallback());
+
+        *comm = static_cast<HcclComm>(opbasedCommInfoV2.pComm.get());
+    } while (0);
+
+    if (errorFlag) {
+        HCCL_ERROR("[Init][%s]HcclCommInitClusterInfoV2 failed, rankNum[%u], rank[%u], logicDevId[%d], rootInfo "
+                   "identifier[%s],"
+                   "return[0x%016llx]",
+            __func__, nRanks, rank, logicDevId, identifier.c_str(), HCCL_ERROR_CODE(ret));
         (void)HcclCommDestroyV2(opbasedCommInfoV2.pComm.get());
- 	    *comm = nullptr;
- 	    return ret;
- 	}
-    HCCL_INFO("[%s] Init success, rankNum[%u], rank[%u], rootInfo identifier[%s], logicDevId[%d]", __func__,
-                nRanks, rank, identifier.c_str(), logicDevId);
-    
+        *comm = nullptr;
+        return ret;
+    }
+    HCCL_INFO("[%s] Init success, rankNum[%u], rank[%u], rootInfo identifier[%s], logicDevId[%d]", __func__, nRanks,
+        rank, identifier.c_str(), logicDevId);
+
     return HCCL_SUCCESS;
 }
 
@@ -1757,8 +1811,9 @@ HcclResult HcclCommInitRootInfoV2(
     // 获取rootHandle
     HcclRootHandleV2 rootHandle{};
     s32 sRet = memcpy_s(&rootHandle, sizeof(HcclRootHandleV2), rootInfo->internal, sizeof(HcclRootHandleV2));
-    CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[%s] memcpy root info fail. errorno[%d] length[%u]", __func__,
-        sRet, sizeof(rootHandle)), HCCL_E_MEMORY);
+    CHK_PRT_RET(sRet != EOK,
+        HCCL_ERROR("[%s] memcpy root info fail. errorno[%d] length[%u]", __func__, sRet, sizeof(rootHandle)),
+        HCCL_E_MEMORY);
 
     // 获取通信域name
     rootHandle.identifier[ROOTINFO_INDENTIFIER_MAX_LENGTH - 1] = '\0';
@@ -1767,14 +1822,17 @@ HcclResult HcclCommInitRootInfoV2(
     /* 接口交互信息日志 */
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
-    HCCL_RUN_INFO("Entry-HcclCommInitRootInfo V950, ranks[%u], rank[%u], rootinfo: host ip[%s] port[%u] "\
-        "netMode[%s] identifier[%s], deviceLogicId[%d], devPhyId[%d]", nRanks, rank, rootHandle.ip, rootHandle.listenPort,
-        rootHandle.netMode.Describe().c_str(), identifier.c_str(), deviceLogicId, devPhyId);
+    HCCL_RUN_INFO("Entry-HcclCommInitRootInfo V950, ranks[%u], rank[%u], rootinfo: host ip[%s] port[%u] "
+                  "netMode[%s] identifier[%s], deviceLogicId[%d], devPhyId[%d]",
+        nRanks, rank, rootHandle.ip, rootHandle.listenPort, rootHandle.netMode.Describe().c_str(), identifier.c_str(),
+        deviceLogicId, devPhyId);
 
     // rootInfo获取rankTable, 基于rankTable创建通信域
     HcclResult ret = CommInitRootInfo(nRanks, rank, rootHandle, identifier, comm);
-    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] errNo[0x%016llx] CommInitRootInfo failed, identifier[%s].",
-        __func__, HCCL_ERROR_CODE(ret), identifier.c_str()), ret);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] errNo[0x%016llx] CommInitRootInfo failed, identifier[%s].", __func__, HCCL_ERROR_CODE(ret),
+            identifier.c_str()),
+        ret);
 
     /* 关键状态记录 */
     HCCL_RUN_INFO("HcclCommInitRootInfoV2 success, take time [%lld]us, rankNum[%u], rank[%u], identifier[%s]",
@@ -1782,53 +1840,60 @@ HcclResult HcclCommInitRootInfoV2(
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclCommInitRootInfoConfigV2(uint32_t nRanks, const HcclRootInfo *rootInfo, uint32_t rank,
-    const HcclCommConfig *config, HcclComm *comm)
+HcclResult HcclCommInitRootInfoConfigV2(
+    uint32_t nRanks, const HcclRootInfo *rootInfo, uint32_t rank, const HcclCommConfig *config, HcclComm *comm)
 {
     HcclUs startut = TIME_NOW();
     CHK_PTR_NULL(rootInfo);
     CHK_PTR_NULL(config);
-    HCCL_RUN_INFO("Entry-HcclCommInitRootInfoConfig V950: nRanks[%u], rank[%u], commEngine[%u]", nRanks, rank, config->hcclOpExpansionMode);
+    HCCL_RUN_INFO("Entry-HcclCommInitRootInfoConfig V950: nRanks[%u], rank[%u], commEngine[%u]", nRanks, rank,
+        config->hcclOpExpansionMode);
     // 获取rootHandle
     HcclRootHandleV2 rootHandle{};
     s32 sRet = memcpy_s(&rootHandle, sizeof(rootHandle), rootInfo->internal, sizeof(rootHandle));
-    CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[%s]memcpy root info fail. errorno[%d] count[%u]", __func__, 
-        sRet, sizeof(HcclRootHandleV2)), HCCL_E_MEMORY);
-    
+    CHK_PRT_RET(sRet != EOK,
+        HCCL_ERROR("[%s]memcpy root info fail. errorno[%d] count[%u]", __func__, sRet, sizeof(HcclRootHandleV2)),
+        HCCL_E_MEMORY);
+
     // 获取通信域name
     rootHandle.identifier[ROOTINFO_INDENTIFIER_MAX_LENGTH - 1] = '\0';
     string identifier = strlen(config->hcclCommName) != 0 ? config->hcclCommName : rootHandle.identifier;
 
     /* 接口交互信息日志 */
     HCCL_RUN_INFO("Entry-HcclCommInitRootInfoConfigV2:ranks[%u], rank[%u], rootinfo: host ip[%s] port[%u] "
-        "netMode[%s] rootHandle.identifier[%s], identifier[%s]", nRanks, rank, rootHandle.ip, rootHandle.listenPort,
-        rootHandle.netMode.Describe().c_str(), rootHandle.identifier, identifier.c_str());
+                  "netMode[%s] rootHandle.identifier[%s], identifier[%s]",
+        nRanks, rank, rootHandle.ip, rootHandle.listenPort, rootHandle.netMode.Describe().c_str(),
+        rootHandle.identifier, identifier.c_str());
 
     // 临时规避，在初始化通信域前声明单例保证时序
     CHK_RET(CallSingletons());
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     CHK_PRT_RET(opbasedCommInfoV2.hcclGroupMap.find(identifier) != opbasedCommInfoV2.hcclGroupMap.end(),
         HCCL_ERROR("[HcclCommInitRootInfoConfigV2]errNo[0x%016llx] The comm name[%s] already exists in Group2Comm map.",
-                HCCL_ERROR_CODE(HCCL_E_PARA), identifier.c_str()), HCCL_E_PARA);
+            HCCL_ERROR_CODE(HCCL_E_PARA), identifier.c_str()),
+        HCCL_E_PARA);
 
     RankTableInfo rankTable{};
     std::shared_ptr<RankInfoDetect> rankInfoDetectAgent = std::make_shared<RankInfoDetect>();
     HcclResult ret = RootInfoDetect(rankInfoDetectAgent, nRanks, rank, rootHandle, rankTable);
     if (ret != HCCL_SUCCESS) {
         RPT_INPUT_ERR(true, "EI0015", std::vector<std::string>({"error_reason"}),
-                            std::vector<std::string>({"RootInfoDetect failed"}));
-        HCCL_ERROR("[%s] errNo[0x%016llx] RootInfoDetect failed, identifier[%s].", __func__, HCCL_ERROR_CODE(ret), identifier.c_str());
+            std::vector<std::string>({"RootInfoDetect failed"}));
+        HCCL_ERROR("[%s] errNo[0x%016llx] RootInfoDetect failed, identifier[%s].", __func__, HCCL_ERROR_CODE(ret),
+            identifier.c_str());
         rankTable.Dump();
         return ret;
     }
-    
+
     // 打印ranktable
     rankTable.Dump();
 
     // 创建通信域
     ret = CreateCommConfigRootInfo(rank, config, identifier, rankTable, comm);
-    CHK_PRT_RET(ret, HCCL_ERROR("[%s]errNo[0x%016llx] and create comm failed, identifier[%s].", __func__,
-        HCCL_ERROR_CODE(ret), identifier.c_str()), static_cast<HcclResult>(ret));
+    CHK_PRT_RET(ret,
+        HCCL_ERROR("[%s]errNo[0x%016llx] and create comm failed, identifier[%s].", __func__, HCCL_ERROR_CODE(ret),
+            identifier.c_str()),
+        static_cast<HcclResult>(ret));
 
     /* 关键状态记录 */
     HCCL_RUN_INFO("HcclCommInitRootInfoConfigV2 success, take time [%lld]us, rankNum[%u], rank[%u], identifier[%s]",
@@ -1868,8 +1933,10 @@ HcclResult HcclScatterV2(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclD
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
         s32 ret = snprintf_s(stackLogBufferV2, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
-            "tag[%s], sendBuf[%p], recvBuf[%p], recvCount[%llu], dataType[%s], root[%u], localRank[%u], streamId[%d], deviceLogicId[%d]",
-            tag.c_str(), sendBuf, recvBuf, recvCount, GetDataTypeEnumStrV2(dataType).c_str(), root, localRank, streamId, deviceLogicId);
+            "tag[%s], sendBuf[%p], recvBuf[%p], recvCount[%llu], dataType[%s], root[%u], localRank[%u], streamId[%d], "
+            "deviceLogicId[%d]",
+            tag.c_str(), sendBuf, recvBuf, recvCount, GetDataTypeEnumStrV2(dataType).c_str(), root, localRank, streamId,
+            deviceLogicId);
 
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
         std::string logInfo = "Entry-HcclScatterV2:" + std::string(stackLogBufferV2);
@@ -1890,21 +1957,21 @@ HcclResult HcclScatterV2(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclD
     opParams.count = recvCount;
     opParams.root = root;
 
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclScatterV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us, tag: " + tag + std::string(stackLogBufferV2);
+        std::string endInfo = "HcclScatterV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count())
+                              + " us, tag: " + tag + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclAllGatherV2(void *sendBuf, void *recvBuf, uint64_t sendCount, HcclDataType dataType,
-                           HcclComm comm, aclrtStream stream)
+HcclResult HcclAllGatherV2(
+    void *sendBuf, void *recvBuf, uint64_t sendCount, HcclDataType dataType, HcclComm comm, aclrtStream stream)
 {
     HcclUs startut = TIME_NOW();
     bool isCapture;
@@ -1913,10 +1980,10 @@ HcclResult HcclAllGatherV2(void *sendBuf, void *recvBuf, uint64_t sendCount, Hcc
 
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     const std::string tag = "AllGather_" + communicator->GetId();
-    
+
     CHK_RET_AND_PRINT_IDE(HcomCheckOpParamV2(tag.c_str(), sendCount, dataType, stream), tag.c_str());
     CHK_RET(GetStreamCaptureInfo(stream, rtModel, isCapture));
-    
+
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
@@ -1928,7 +1995,8 @@ HcclResult HcclAllGatherV2(void *sendBuf, void *recvBuf, uint64_t sendCount, Hcc
         s32 ret = snprintf_s(stackLogBufferV2, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
             "tag[%s], sendBuf[%p], recvBuf[%p], sendCount[%llu], dataType[%s], localRank[%u], streamId[%d],"
             "deviceLogicId[%d]",
-            tag.c_str(), sendBuf, recvBuf, sendCount, GetDataTypeEnumStrV2(dataType).c_str(), localRank, streamId, deviceLogicId);
+            tag.c_str(), sendBuf, recvBuf, sendCount, GetDataTypeEnumStrV2(dataType).c_str(), localRank, streamId,
+            deviceLogicId);
 
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
         std::string logInfo = "Entry-HcclAllGatherV2:" + std::string(stackLogBufferV2);
@@ -1949,13 +2017,14 @@ HcclResult HcclAllGatherV2(void *sendBuf, void *recvBuf, uint64_t sendCount, Hcc
     opParams.count = sendCount;
     opParams.opTag = tag;
 
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclAllGatherV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us, tag: " + tag + std::string(stackLogBufferV2);
+        std::string endInfo
+            = "HcclAllGatherV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count())
+              + " us, tag: " + tag + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
@@ -1963,7 +2032,7 @@ HcclResult HcclAllGatherV2(void *sendBuf, void *recvBuf, uint64_t sendCount, Hcc
 }
 
 HcclResult HcclAllGatherVV2(void *sendBuf, uint64_t sendCount, void *recvBuf, void *recvCounts, void *recvDispls,
-                            HcclDataType dataType, HcclComm comm, aclrtStream stream)
+    HcclDataType dataType, HcclComm comm, aclrtStream stream)
 {
     HcclUs startut = TIME_NOW();
     bool isCapture;
@@ -1973,7 +2042,7 @@ HcclResult HcclAllGatherVV2(void *sendBuf, uint64_t sendCount, void *recvBuf, vo
     // 获取通信域
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     const std::string tag = "AllGatherV_" + communicator->GetId();
-    
+
     // 获取rank信息
     uint32_t rankId;
     CHK_RET(communicator->GetRankId(rankId));
@@ -1995,7 +2064,7 @@ HcclResult HcclAllGatherVV2(void *sendBuf, uint64_t sendCount, void *recvBuf, vo
     CHK_RET_AND_PRINT_IDE(HcomCheckOpParamV2(tag.c_str(), sendCount, dataType, stream), tag.c_str());
     CHK_RET_AND_PRINT_IDE(HcomCheckVOpParamV2(rankId, rankSize, sendCount, recvCounts), tag.c_str());
     CHK_RET(GetStreamCaptureInfo(stream, rtModel, isCapture));
-    
+
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
@@ -2007,8 +2076,8 @@ HcclResult HcclAllGatherVV2(void *sendBuf, uint64_t sendCount, void *recvBuf, vo
         s32 ret = snprintf_s(stackLogBufferV2, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
             "tag[%s], sendBuf[%p], recvBuf[%p], sendCount[%llu], recvCounts[%p], recvDispls[%p], "
             "dataType[%s], localRank[%u], streamId[%d], deviceLogicId[%d]",
-            tag.c_str(), sendBuf, recvBuf, sendCount, recvCounts, recvDispls,
-            GetDataTypeEnumStrV2(dataType).c_str(), localRank, streamId, deviceLogicId);
+            tag.c_str(), sendBuf, recvBuf, sendCount, recvCounts, recvDispls, GetDataTypeEnumStrV2(dataType).c_str(),
+            localRank, streamId, deviceLogicId);
 
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
         std::string logInfo = "Entry-HcclAllGatherVV2:" + std::string(stackLogBufferV2);
@@ -2020,18 +2089,18 @@ HcclResult HcclAllGatherVV2(void *sendBuf, uint64_t sendCount, void *recvBuf, vo
         }
         communicator->GetTrace().Save(logInfo);
     }
-    
-    u64* counts = static_cast<u64 *>(recvCounts);
+
+    u64 *counts = static_cast<u64 *>(recvCounts);
     u64 output = 0;
-    for(size_t index = 0; index < rankSize; index++){
+    for (size_t index = 0; index < rankSize; index++) {
         output += counts[index];
     }
-    if(output == 0){
+    if (output == 0) {
         HCCL_INFO("[%s] output[%llu] is equal to zero", __func__, output);
         return HCCL_SUCCESS;
     }
-    RPT_INPUT_ERR(recvBuf == nullptr, "EI0003", std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),\
-    std::vector<std::string>({"HcclAllGatherVV2", "nullptr", "recvBuf", "not nullptr"}));
+    RPT_INPUT_ERR(recvBuf == nullptr, "EI0003", std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),
+        std::vector<std::string>({"HcclAllGatherVV2", "nullptr", "recvBuf", "not nullptr"}));
     CHK_PTR_NULL(recvBuf);
     // opParams组装
     Hccl::CollOpParams opParams;
@@ -2045,13 +2114,14 @@ HcclResult HcclAllGatherVV2(void *sendBuf, uint64_t sendCount, void *recvBuf, vo
     opParams.vDataDes.displs = recvDispls;
     opParams.vDataDes.dataType = HcclDataTypeToDataType(dataType);
 
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclAllGatherVV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us, tag: " + tag + std::string(stackLogBufferV2);
+        std::string endInfo
+            = "HcclAllGatherVV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count())
+              + " us, tag: " + tag + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
@@ -2063,7 +2133,7 @@ HcclResult ValidateRank(uint32_t rank, Hccl::HcclCommunicator *communicator)
     u32 rankSize{};
     CHK_RET(communicator->GetRankSize(&rankSize));
     u32 rankId{INVALID_VALUE_RANKID};
-    CHK_RET(communicator->GetRankId(rankId));    
+    CHK_RET(communicator->GetRankId(rankId));
     CHK_RET(HcomCheckUserRankV2(rankSize, rank));
     CHK_PRT_RET(rankId == rank, HCCL_ERROR("same rank[%u] is not allowed", rank), HCCL_E_PARA);
     return HCCL_SUCCESS;
@@ -2079,7 +2149,7 @@ HcclResult HcclSendV2(
 
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     const std::string tag = "SendRecv_" + communicator->GetId();
-    
+
     CHK_RET(HcomCheckDataTypeV2(dataType));
     CHK_RET(ValidateRank(destRank, communicator));
     CHK_RET_AND_PRINT_IDE(HcomCheckOpParamV2(tag.c_str(), count, dataType, stream), tag.c_str());
@@ -2117,13 +2187,13 @@ HcclResult HcclSendV2(
     opParams.dstRank = destRank;
     opParams.opTag = tag;
 
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclSendV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us, tag: " + tag + std::string(hcclSendStackLogBufferV2);
+        std::string endInfo = "HcclSendV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count())
+                              + " us, tag: " + tag + std::string(hcclSendStackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
@@ -2140,7 +2210,7 @@ HcclResult HcclRecvV2(
 
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     const std::string tag = "SendRecv_" + communicator->GetId();
-    
+
     CHK_RET(HcomCheckDataTypeV2(dataType));
     CHK_RET(ValidateRank(srcRank, communicator));
     CHK_RET_AND_PRINT_IDE(HcomCheckOpParamV2(tag.c_str(), count, dataType, stream), tag.c_str());
@@ -2178,13 +2248,13 @@ HcclResult HcclRecvV2(
     opParams.dstRank = srcRank;
     opParams.opTag = tag;
 
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclRecvV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us, tag: " + tag + std::string(hcclRecvStackLogBufferV2);
+        std::string endInfo = "HcclRecvV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count())
+                              + " us, tag: " + tag + std::string(hcclRecvStackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
@@ -2201,7 +2271,7 @@ HcclResult HcclReduceScatterV2(void *sendBuf, void *recvBuf, uint64_t recvCount,
 
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     const std::string tag = "ReduceScatter_" + communicator->GetId();
-    
+
     CHK_RET_AND_PRINT_IDE(HcomCheckOpParamV2(tag.c_str(), recvCount, dataType, stream), tag.c_str());
     CHK_RET_AND_PRINT_IDE(HcomCheckReductionOpV2(op), tag.c_str());
     CHK_RET_AND_PRINT_IDE(HcomCheckReduceDataTypeV2(dataType, op), tag.c_str());
@@ -2218,8 +2288,8 @@ HcclResult HcclReduceScatterV2(void *sendBuf, void *recvBuf, uint64_t recvCount,
         s32 ret = snprintf_s(stackLogBufferV2, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
             "tag[%s], sendBuf[%p], recvBuf[%p], recvCount[%llu], dataType[%s], op[%s],"
             "localRank[%u], streamId[%d], deviceLogicId[%d]",
-            tag.c_str(), sendBuf, recvBuf, recvCount, GetDataTypeEnumStrV2(dataType).c_str(), GetReduceOpEnumStrV2(op).c_str(),
-            localRank, streamId, deviceLogicId);
+            tag.c_str(), sendBuf, recvBuf, recvCount, GetDataTypeEnumStrV2(dataType).c_str(),
+            GetReduceOpEnumStrV2(op).c_str(), localRank, streamId, deviceLogicId);
 
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
         std::string logInfo = "Entry-HcclReduceScatterV2:" + std::string(stackLogBufferV2);
@@ -2235,19 +2305,20 @@ HcclResult HcclReduceScatterV2(void *sendBuf, void *recvBuf, uint64_t recvCount,
     static thread_local Hccl::CollOpParams opParams;
     opParams.opType = Hccl::OpType::REDUCESCATTER;
     opParams.dataType = HcclDataTypeToDataType(dataType);
-    opParams.reduceOp  = HCCL_OP_REDUCE_MAP[op];
+    opParams.reduceOp = HCCL_OP_REDUCE_MAP[op];
     opParams.sendBuf = sendBuf;
     opParams.recvBuf = recvBuf;
     opParams.count = recvCount;
     opParams.opTag = tag;
 
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclReduceScatterV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us, tag: " + tag + std::string(stackLogBufferV2);
+        std::string endInfo
+            = "HcclReduceScatterV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count())
+              + " us, tag: " + tag + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
@@ -2255,7 +2326,7 @@ HcclResult HcclReduceScatterV2(void *sendBuf, void *recvBuf, uint64_t recvCount,
 }
 
 HcclResult HcclReduceScatterVV2(void *sendBuf, void *sendCounts, void *sendDispls, void *recvBuf, uint64_t recvCount,
-                                HcclDataType dataType, HcclReduceOp op, HcclComm comm, aclrtStream stream)
+    HcclDataType dataType, HcclReduceOp op, HcclComm comm, aclrtStream stream)
 {
     HcclUs startut = TIME_NOW();
     bool isCapture;
@@ -2265,7 +2336,7 @@ HcclResult HcclReduceScatterVV2(void *sendBuf, void *sendCounts, void *sendDispl
     // 获取通信域
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     const std::string tag = "ReduceScatterV_" + communicator->GetId();
-    
+
     // 获取rank信息
     uint32_t rankId;
     CHK_RET(communicator->GetRankId(rankId));
@@ -2279,8 +2350,10 @@ HcclResult HcclReduceScatterVV2(void *sendBuf, void *sendCounts, void *sendDispl
             HCCL_WARNING("[ReduceScatterV] recvCount is 0 when single rank");
             return HCCL_SUCCESS;
         } else {
-            CHK_PRT_RET(sendBuf == nullptr, HCCL_ERROR("[ReduceScatterV] sendBuf is null when single rank"), HCCL_E_PTR);
-            CHK_PRT_RET(recvBuf == nullptr, HCCL_ERROR("[ReduceScatterV] recvBuf is null when single rank"), HCCL_E_PTR);
+            CHK_PRT_RET(
+                sendBuf == nullptr, HCCL_ERROR("[ReduceScatterV] sendBuf is null when single rank"), HCCL_E_PTR);
+            CHK_PRT_RET(
+                recvBuf == nullptr, HCCL_ERROR("[ReduceScatterV] recvBuf is null when single rank"), HCCL_E_PTR);
         }
         return HcclReduceScatterV2(sendBuf, recvBuf, recvCount, dataType, op, comm, stream);
     }
@@ -2289,7 +2362,7 @@ HcclResult HcclReduceScatterVV2(void *sendBuf, void *sendCounts, void *sendDispl
     CHK_RET_AND_PRINT_IDE(HcomCheckReduceDataTypeV2(dataType, op), tag.c_str());
     CHK_RET_AND_PRINT_IDE(HcomCheckVOpParamV2(rankId, rankSize, recvCount, sendCounts), tag.c_str());
     CHK_RET(GetStreamCaptureInfo(stream, rtModel, isCapture));
-    
+
     /* 接口交互信息日志 */
     char stackLogBufferV2[LOG_TMPBUF_SIZE];
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
@@ -2301,8 +2374,8 @@ HcclResult HcclReduceScatterVV2(void *sendBuf, void *sendCounts, void *sendDispl
         s32 ret = snprintf_s(stackLogBufferV2, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
             "tag[%s], sendBuf[%p], recvBuf[%p], sendCounts[%p], sendDispls[%p], recvCount[%llu], dataType[%s], op[%s],"
             "localRank[%u], streamId[%d], deviceLogicId[%d]",
-            tag.c_str(), sendBuf, recvBuf, sendCounts, sendDispls, recvCount,
-            GetDataTypeEnumStrV2(dataType).c_str(), GetReduceOpEnumStrV2(op).c_str(), localRank, streamId, deviceLogicId);
+            tag.c_str(), sendBuf, recvBuf, sendCounts, sendDispls, recvCount, GetDataTypeEnumStrV2(dataType).c_str(),
+            GetReduceOpEnumStrV2(op).c_str(), localRank, streamId, deviceLogicId);
 
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
         std::string logInfo = "Entry-HcclReduceScatterVV2:" + std::string(stackLogBufferV2);
@@ -2315,17 +2388,17 @@ HcclResult HcclReduceScatterVV2(void *sendBuf, void *sendCounts, void *sendDispl
         communicator->GetTrace().Save(logInfo);
     }
 
-    u64* counts = static_cast<u64 *>(sendCounts);
+    u64 *counts = static_cast<u64 *>(sendCounts);
     u64 inputCount = 0;
-    for(size_t index = 0; index < rankSize; index++){
+    for (size_t index = 0; index < rankSize; index++) {
         inputCount += counts[index];
     }
-    if(inputCount == 0){
+    if (inputCount == 0) {
         HCCL_INFO("[%s] inputCount[%llu] is equal to zero", __func__, inputCount);
         return HCCL_SUCCESS;
     }
-    RPT_INPUT_ERR(sendBuf == nullptr, "EI0003", std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),\
-    std::vector<std::string>({"HcclReduceScatterVV2", "nullptr", "sendBuf", "not nullptr"}));
+    RPT_INPUT_ERR(sendBuf == nullptr, "EI0003", std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),
+        std::vector<std::string>({"HcclReduceScatterVV2", "nullptr", "sendBuf", "not nullptr"}));
     CHK_PTR_NULL(sendBuf);
     if (op == HCCL_REDUCE_PROD) {
         HCCL_ERROR("[Check][ReductionOp] Op:[HCCL_REDUCE_PROD] not supported, tag[%s]", tag.c_str());
@@ -2344,13 +2417,14 @@ HcclResult HcclReduceScatterVV2(void *sendBuf, void *sendCounts, void *sendDispl
     opParams.vDataDes.displs = sendDispls;
     opParams.vDataDes.dataType = HcclDataTypeToDataType(dataType);
 
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
 
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
-        std::string endInfo = "HcclReduceScatterVV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us, tag: " + tag + std::string(stackLogBufferV2);
+        std::string endInfo
+            = "HcclReduceScatterVV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count())
+              + " us, tag: " + tag + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
 
@@ -2377,7 +2451,9 @@ HcclResult HcclBatchSendRecvV2(HcclSendRecvItem *sendRecvInfo, uint32_t itemNum,
         if ((sendRecvInfo + i)->buf == nullptr) {
             continue; // 支持数据量为0的场景，buf为空的跳过
         }
-        CHK_RET_AND_PRINT_IDE(HcomCheckOpParamV2(tag.c_str(), (sendRecvInfo + i)->count, (sendRecvInfo + i)->dataType, stream), tag.c_str());
+        CHK_RET_AND_PRINT_IDE(
+            HcomCheckOpParamV2(tag.c_str(), (sendRecvInfo + i)->count, (sendRecvInfo + i)->dataType, stream),
+            tag.c_str());
         CHK_RET(HcomCheckUserRankV2(rankSize, (sendRecvInfo + i)->remoteRank));
     }
 
@@ -2390,7 +2466,8 @@ HcclResult HcclBatchSendRecvV2(HcclSendRecvItem *sendRecvInfo, uint32_t itemNum,
         CHK_RET_AND_PRINT_IDE(communicator->GetRankId(localRank), tag.c_str());
 
         s32 ret = snprintf_s(stackLogBufferV2, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
-            "tag[%s], itemNum[%u], localRank[%u], streamId[%d], deviceLogicId[%d]", tag.c_str(), itemNum, localRank, streamId, deviceLogicId);
+            "tag[%s], itemNum[%u], localRank[%u], streamId[%d], deviceLogicId[%d]", tag.c_str(), itemNum, localRank,
+            streamId, deviceLogicId);
 
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
         std::string logInfo = "Entry-HcclBatchSendRecvV2:" + std::string(stackLogBufferV2);
@@ -2407,12 +2484,13 @@ HcclResult HcclBatchSendRecvV2(HcclSendRecvItem *sendRecvInfo, uint32_t itemNum,
     opParams.batchSendRecvDataDes.sendRecvItemsPtr = static_cast<void *>(sendRecvInfo);
     opParams.batchSendRecvDataDes.itemNum = itemNum;
     opParams.dataType = HcclDataTypeToDataType(sendRecvInfo->dataType);
-    
-    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void*>(stream)), tag.c_str());
+
+    CHK_RET_AND_PRINT_IDE(communicator->LoadOpbasedCollOp(opParams, static_cast<void *>(stream)), tag.c_str());
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
-        std::string endInfo = "HcclBatchSendRecvV2:success,take time: " +
-            std::to_string(DURATION_US(endut - startut).count()) + " us, tag: " + tag + std::string(stackLogBufferV2);
+        std::string endInfo
+            = "HcclBatchSendRecvV2:success,take time: " + std::to_string(DURATION_US(endut - startut).count())
+              + " us, tag: " + tag + std::string(stackLogBufferV2);
         communicator->GetTrace().Save(endInfo);
     }
     return HCCL_SUCCESS;
@@ -2437,7 +2515,8 @@ HcclResult WaitAllCommReady(s32 deviceLogicId)
             bool isAllCommReady = true;
             Hccl::HcclCommunicator *communicator;
             // 枚举所有通信域进行推动式建链
-            for (auto iter = opbasedCommInfoV2.hcclGroupMap.begin(); iter != opbasedCommInfoV2.hcclGroupMap.end(); iter++) {
+            for (auto iter = opbasedCommInfoV2.hcclGroupMap.begin(); iter != opbasedCommInfoV2.hcclGroupMap.end();
+                 iter++) {
                 CHK_PTR_NULL(iter->second.pComm);
                 communicator = static_cast<Hccl::HcclCommunicator *>(iter->second.pComm.get());
                 if (!communicator->IsCommReady()) {
@@ -2473,24 +2552,25 @@ HcclResult WaitAllCommReady(s32 deviceLogicId)
 
 #ifdef __cplusplus
 extern "C" {
-#endif  // __cplusplus
+#endif // __cplusplus
 
-HcclResult HcclGetCclBuffer(HcclComm comm, uintptr_t &cclBufferAddr, size_t &cclBufferSize, HcclMemType &cclBufferMemType)
+HcclResult HcclGetCclBuffer(
+    HcclComm comm, uintptr_t &cclBufferAddr, size_t &cclBufferSize, HcclMemType &cclBufferMemType)
 {
-    Hccl::HcclCommunicator* communicatorV2 = (static_cast<Hccl::HcclCommunicator*>(comm));
+    Hccl::HcclCommunicator *communicatorV2 = (static_cast<Hccl::HcclCommunicator *>(comm));
     CHK_PTR_NULL(communicatorV2);
     CHK_RET(communicatorV2->HcclGetCclBuffer(cclBufferAddr, cclBufferSize, cclBufferMemType));
     return HCCL_SUCCESS;
-} 
+}
 
 HcclResult HcclGetRawCommHandle(const char *commName, HcclComm *commHandle)
 {
     CHK_PTR_NULL(commName);
     CHK_PTR_NULL(commHandle);
-    
+
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     std::unique_lock<std::mutex> lock(opbasedCommInfoV2.groupParamsLock);
-    HCCL_INFO("[HcclGetRawCommHandle] group:[%s]",commName);
+    HCCL_INFO("[HcclGetRawCommHandle] group:[%s]", commName);
     auto iter = opbasedCommInfoV2.hcclGroupMap.find(commName);
     if (iter == opbasedCommInfoV2.hcclGroupMap.end()) {
         HCCL_ERROR("[HcclGetRawCommHandle] commName [%s] not found, please check.", commName);
@@ -2509,7 +2589,7 @@ HcclResult HcclGetCcuTaskInfoLegacy(HcclComm comm, void *tilingData, void *ccuTa
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HCCL_RUN_INFO("Entry-HcclGetCcuTaskInfo V950, commId[%s], tilingData[%p], ccuTaskGroup[%p]",
-             communicator->GetId().c_str(), tilingData, ccuTaskGroup);
+            communicator->GetId().c_str(), tilingData, ccuTaskGroup);
     }
     auto ret = communicator->GetCcuTaskInfo(tilingData, ccuTaskGroup);
     if (ret != HCCL_SUCCESS) {
@@ -2552,16 +2632,17 @@ HcclResult HcclSnapshotSave(void *snapshotBuf, uint32_t size, uint32_t step)
         HCCL_INFO("[%s] dump data empty", __func__);
         return HCCL_E_INTERNAL;
     }
- 
+
     // 计算快照crc值
-    uint32_t  crcValue{0};
+    uint32_t crcValue{0};
     CHK_RET(Hccl::SnapShotParser::GetInstance().CalcBufCrc32(savedSnapshotBuf, crcValue));
- 
+
     // 将快照大小拷贝到用户传入的内存中
     s32 sRet = memcpy_s(snapshotBuf, size, static_cast<void *>(&dataLen), sizeof(dataLen));
     CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[%s] memcpy dataLen failed, return[%d]", __func__, sRet), HCCL_E_MEMORY);
     // 将快照crc值拷贝到用户传入的内存中
-    sRet = memcpy_s(static_cast<char *>(snapshotBuf) + sizeof(dataLen), size - sizeof(dataLen), static_cast<void *>(&crcValue), sizeof(crcValue));
+    sRet = memcpy_s(static_cast<char *>(snapshotBuf) + sizeof(dataLen), size - sizeof(dataLen),
+        static_cast<void *>(&crcValue), sizeof(crcValue));
     CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[%s] memcpy crcValue failed, return[%d]", __func__, sRet), HCCL_E_MEMORY);
     // 将快照拷贝到用户传入的内存中
     sRet = memcpy_s(static_cast<char *>(snapshotBuf) + sizeof(dataLen) + sizeof(crcValue), dataLen, &data[0], dataLen);
@@ -2569,7 +2650,7 @@ HcclResult HcclSnapshotSave(void *snapshotBuf, uint32_t size, uint32_t step)
     return HCCL_SUCCESS;
 }
 
-void RecoverSnapshotCcuStatus(const std::shared_ptr<Hccl::SnapShotBuf>& savedSnapshotBuf)
+void RecoverSnapshotCcuStatus(const std::shared_ptr<Hccl::SnapShotBuf> &savedSnapshotBuf)
 {
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     // 通过进程锁看护，避免多个通信域同时占用CCU_MS
@@ -2593,8 +2674,8 @@ void RecoverSnapshotCcuStatus(const std::shared_ptr<Hccl::SnapShotBuf>& savedSna
     }
 }
 
-HcclResult HcclSnapshotRecoverAllComms(const char *clusterInfo, const char *changedInfo,
-    void *snapshotBuf, uint32_t snapshotBufSize)
+HcclResult HcclSnapshotRecoverAllComms(
+    const char *clusterInfo, const char *changedInfo, void *snapshotBuf, uint32_t snapshotBufSize)
 {
     (void)clusterInfo;
     // 入参校验，clusterInfo和changedInfo暂时用不到，先不判空
@@ -2615,7 +2696,8 @@ HcclResult HcclSnapshotRecoverAllComms(const char *clusterInfo, const char *chan
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     // 调用恢复快照公共信息函数，让字节流的struct数据恢复到savedSnapshotBuf
     std::shared_ptr<Hccl::SnapShotBuf> savedSnapshotBuf = std::make_shared<Hccl::SnapShotBuf>();
-    CHK_RET(Hccl::SnapShotParser::GetInstance().ParseSnapshotToLocalBuff(snapshotBuf, snapshotBufSize, *savedSnapshotBuf));
+    CHK_RET(
+        Hccl::SnapShotParser::GetInstance().ParseSnapshotToLocalBuff(snapshotBuf, snapshotBufSize, *savedSnapshotBuf));
 
     opbasedCommInfoV2.step = savedSnapshotBuf->snapShotPub.step;
     // 将状态设置为RECOVERED
@@ -2628,8 +2710,8 @@ HcclResult HcclSnapshotRecoverAllComms(const char *clusterInfo, const char *chan
     opbasedCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
     // 恢复全局通讯域
     HCCL_INFO("[%s] recover global group.", __func__);
-    CHK_RET(opbasedCommInfoV2.pComm->RecoverComm(static_cast<void *>(&savedSnapshotBuf->snapshot.snapShotComm), 
-            savedSnapshotBuf->snapShotPub.step, changedInfo));
+    CHK_RET(opbasedCommInfoV2.pComm->RecoverComm(static_cast<void *>(&savedSnapshotBuf->snapshot.snapShotComm),
+        savedSnapshotBuf->snapShotPub.step, changedInfo));
     HCCL_INFO("[%s] global group recover success.", __func__);
     opbasedCommInfoV2.commParams = savedSnapshotBuf->snapshot.snapShotComm.commParams;
 
@@ -2646,12 +2728,12 @@ HcclResult HcclSnapshotRecoverAllComms(const char *clusterInfo, const char *chan
         }
         const Hccl::SnapShotSubComm *snapShotSubComm = &savedSnapshotBuf->subSnapshot[index].snapShotSubComm;
         // 创建一个指针
-        std::shared_ptr<Hccl::HcclCommunicator> commImp = make_shared<Hccl::HcclCommunicator>(
-            snapShotSubComm->commParams, &snapShotSubComm->config);
+        std::shared_ptr<Hccl::HcclCommunicator> commImp
+            = make_shared<Hccl::HcclCommunicator>(snapShotSubComm->commParams, &snapShotSubComm->config);
         // 循环创建恢复子通讯域
         HCCL_INFO("[%s] recover sub group[%s].", __func__, groupName.c_str());
-        CHK_RET(opbasedCommInfoV2.pComm->RecoverSubComm(static_cast<const void *>(snapShotSubComm), commImp, 
-                savedSnapshotBuf->snapShotPub.step));
+        CHK_RET(opbasedCommInfoV2.pComm->RecoverSubComm(
+            static_cast<const void *>(snapShotSubComm), commImp, savedSnapshotBuf->snapShotPub.step));
         HCCL_INFO("[%s] sub group[%s] recover success.", __func__, groupName.c_str());
         HcclGroupParamsV2 params{};
         params.pComm = commImp;
@@ -2673,8 +2755,8 @@ HcclResult HcclSnapshotRecoverAllComms(const char *clusterInfo, const char *chan
     return HCCL_SUCCESS;
 }
 static HcclResult GetAllSnapShotStaticBuf(const std::shared_ptr<Hccl::HcclCommunicator> &pComm,
-    const std::map<std::string, std::shared_ptr<Hccl::HcclCommunicator>> &hcclGroupMap,
-    uint32_t step, Hccl::BinaryStream &buf)
+    const std::map<std::string, std::shared_ptr<Hccl::HcclCommunicator>> &hcclGroupMap, uint32_t step,
+    Hccl::BinaryStream &buf)
 {
     HCCL_INFO("[%s] start", __func__);
     if (!pComm->IsWorldGroup()) {
@@ -2695,7 +2777,7 @@ static HcclResult GetAllSnapShotStaticBuf(const std::shared_ptr<Hccl::HcclCommun
 
     size_t pSubCommSize = hcclGroupMap.size() - 1;
     HCCL_INFO("[%s] pSubCommSize[%u]", __func__, pSubCommSize);
-    buf << pSubCommSize;  // 子通信域 静态buf 数量
+    buf << pSubCommSize; // 子通信域 静态buf 数量
 
     auto iter = hcclGroupMap.begin();
     for (; iter != hcclGroupMap.end(); iter++) {
@@ -2827,14 +2909,14 @@ HcclResult HcclGetConfigV2(HcclConfig config, HcclConfigValue *configValue)
 {
     (void)(config);
     constexpr int32_t DETERMINISTIC_ENABLE = 1; // A5支持确定性，不需要配置
-    (*configValue).value = DETERMINISTIC_ENABLE; 
+    (*configValue).value = DETERMINISTIC_ENABLE;
     HCCL_WARNING("DETERMINISTIC_ENABLE is default option in 950!");
     return HCCL_SUCCESS;
 }
 
 HcclResult HcclGetRankGraphV2(HcclComm *comm, void **rankGraph)
 {
-    Hccl::HcclCommunicator* communicatorV2 = (static_cast<Hccl::HcclCommunicator*>(*comm));
+    Hccl::HcclCommunicator *communicatorV2 = (static_cast<Hccl::HcclCommunicator *>(*comm));
     communicatorV2->GetRankGraphV2(*rankGraph);
     return HCCL_SUCCESS;
 }
@@ -2859,8 +2941,9 @@ HcclResult HcclGetNetLayersV2(HcclComm comm, uint32_t **netLayers, uint32_t *net
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     auto ret = communicator->GetNetLayers(netLayers, netLayerNum);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclGetNetLayersV2 get netLayers from communicator failed, commId[%s], ret[%d]", communicator->GetId().c_str(), ret);
-        return HCCL_E_NOT_FOUND;  // 查询失败返回
+        HCCL_ERROR("HcclGetNetLayersV2 get netLayers from communicator failed, commId[%s], ret[%d]",
+            communicator->GetId().c_str(), ret);
+        return HCCL_E_NOT_FOUND; // 查询失败返回
     }
     return HCCL_SUCCESS;
 }
@@ -2871,12 +2954,14 @@ HcclResult HcclGetInstSizeByNetLayerV2(HcclComm comm, uint32_t netLayer, uint32_
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     auto ret = communicator->GetInstSizeByNetLayer(netLayer, rankNum);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclGetInstSizeByNetLayerV2 get InstSize from communicator failed at netLayer[%u], commId[%s], ret[%d]",
+        HCCL_ERROR(
+            "HcclGetInstSizeByNetLayerV2 get InstSize from communicator failed at netLayer[%u], commId[%s], ret[%d]",
             netLayer, communicator->GetId().c_str(), ret);
-        return HCCL_E_NOT_FOUND;  // 查询失败返回
+        return HCCL_E_NOT_FOUND; // 查询失败返回
     }
     /* 关键状态记录 */
-    HCCL_INFO("HcclGetInstSizeByNetLayerV2 success, netLayer[%u], rankNum[%u], commId[%s]", netLayer, *rankNum, communicator->GetId().c_str());
+    HCCL_INFO("HcclGetInstSizeByNetLayerV2 success, netLayer[%u], rankNum[%u], commId[%s]", netLayer, *rankNum,
+        communicator->GetId().c_str());
     return HCCL_SUCCESS;
 }
 
@@ -2884,14 +2969,16 @@ HcclResult HcclGetInstRanksByNetLayerV2(HcclComm comm, uint32_t netLayer, uint32
 {
     HCCL_RUN_INFO("Entry-HcclGetInstRanksByNetLayerV2 V950");
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
-    auto                    ret          = communicator->GetInstRanksByNetLayer(netLayer, ranks, rankNum);
+    auto ret = communicator->GetInstRanksByNetLayer(netLayer, ranks, rankNum);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclGetInstRanksByNetLayerV2 get ranks from communicator failed at netLayer[%u], commId[%s], ret[%d]",
+        HCCL_ERROR(
+            "HcclGetInstRanksByNetLayerV2 get ranks from communicator failed at netLayer[%u], commId[%s], ret[%d]",
             netLayer, communicator->GetId().c_str(), ret);
         return HCCL_E_NOT_FOUND; // 查询失败返回
     }
     /* 关键状态记录 */
-    HCCL_INFO("HcclGetInstRanksByNetLayerV2 success, netLayer[%u], rankNum[%u], commId[%s]", netLayer, *rankNum, communicator->GetId().c_str());
+    HCCL_INFO("HcclGetInstRanksByNetLayerV2 success, netLayer[%u], rankNum[%u], commId[%s]", netLayer, *rankNum,
+        communicator->GetId().c_str());
     return HCCL_SUCCESS;
 }
 
@@ -2899,42 +2986,46 @@ HcclResult HcclGetInstTopoTypeByNetLayerV2(HcclComm comm, uint32_t netLayer, uin
 {
     HCCL_RUN_INFO("Entry-HcclGetInstTopoTypeByNetLayer V950");
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
-    auto                    ret          = communicator->GetInstTopoTypeByNetLayer(netLayer, topoType);
+    auto ret = communicator->GetInstTopoTypeByNetLayer(netLayer, topoType);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclGetInstTopoTypeByNetLayerV2 get topoType from communicator failed at netLayer[%u], commId[%s], ret[%d]",
+        HCCL_ERROR("HcclGetInstTopoTypeByNetLayerV2 get topoType from communicator failed at netLayer[%u], commId[%s], "
+                   "ret[%d]",
             netLayer, communicator->GetId().c_str(), ret);
         return HCCL_E_NOT_FOUND;
     }
     /* 关键状态记录 */
-    HCCL_INFO("HcclGetInstTopoTypeByNetLayer success, netLayer[%u] topoType[%u] commId[%s]", netLayer, *topoType, communicator->GetId().c_str());
+    HCCL_INFO("HcclGetInstTopoTypeByNetLayer success, netLayer[%u] topoType[%u] commId[%s]", netLayer, *topoType,
+        communicator->GetId().c_str());
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclGetInstSizeListByNetLayerV2(HcclComm comm, uint32_t netLayer, uint32_t **instSizeList,
-                                           uint32_t *listSize)
+HcclResult HcclGetInstSizeListByNetLayerV2(
+    HcclComm comm, uint32_t netLayer, uint32_t **instSizeList, uint32_t *listSize)
 {
     HCCL_RUN_INFO("Entry-HcclGetInstSizeListByNetLayer V950");
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
-    auto                    ret          = communicator->GetInstSizeListByNetLayer(netLayer, instSizeList, listSize);
+    auto ret = communicator->GetInstSizeListByNetLayer(netLayer, instSizeList, listSize);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclGetInstSizeListByNetLayerV2 get netInstance size from communicator failed at netLayer[%u], commId[%s], ret[%d]",
-                   netLayer, communicator->GetId().c_str(), ret);
+        HCCL_ERROR("HcclGetInstSizeListByNetLayerV2 get netInstance size from communicator failed at netLayer[%u], "
+                   "commId[%s], ret[%d]",
+            netLayer, communicator->GetId().c_str(), ret);
         return HCCL_E_NOT_FOUND;
     }
     /* 关键状态记录 */
-    HCCL_INFO("HcclGetInstSizeListByNetLayer success, netLayer[%u] listSize[%u] commId[%s]", netLayer, *listSize, communicator->GetId().c_str());
+    HCCL_INFO("HcclGetInstSizeListByNetLayer success, netLayer[%u] listSize[%u] commId[%s]", netLayer, *listSize,
+        communicator->GetId().c_str());
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclGetLinksV2(HcclComm comm, uint32_t netLayer, uint32_t srcRank, uint32_t dstRank, CommLink **linkList,
-                          uint32_t *listSize)
+HcclResult HcclGetLinksV2(
+    HcclComm comm, uint32_t netLayer, uint32_t srcRank, uint32_t dstRank, CommLink **linkList, uint32_t *listSize)
 {
     HCCL_RUN_INFO("Entry-HcclGetInstSizeListByNetLayer V950");
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
-    auto                    ret          = communicator->GetLinks(netLayer, srcRank, dstRank, linkList, listSize);
+    auto ret = communicator->GetLinks(netLayer, srcRank, dstRank, linkList, listSize);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclGetLinksV2 get links from communicator failed at netLayer[%u], commId[%s], ret[%d]",
-            netLayer, communicator->GetId().c_str(), ret);
+        HCCL_ERROR("HcclGetLinksV2 get links from communicator failed at netLayer[%u], commId[%s], ret[%d]", netLayer,
+            communicator->GetId().c_str(), ret);
         return HCCL_E_NOT_FOUND;
     }
     /* 关键状态记录 */
@@ -2947,14 +3038,16 @@ HcclResult HcclGetTopoInstsByLayerV2(HcclComm comm, uint32_t netLayer, uint32_t 
 {
     HCCL_RUN_INFO("Entry-HcclGetTopoInstsByLayer V950");
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
-    auto                    ret          = communicator->GetTopoInstsByLayer(netLayer, topoInsts, topoInstNum);
+    auto ret = communicator->GetTopoInstsByLayer(netLayer, topoInsts, topoInstNum);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclGetTopoInstsByLayer get topoInsts from communicator failed at netLayer[%u], commId[%s], ret[%d]",
+        HCCL_ERROR(
+            "HcclGetTopoInstsByLayer get topoInsts from communicator failed at netLayer[%u], commId[%s], ret[%d]",
             netLayer, communicator->GetId().c_str(), ret);
         return HCCL_E_NOT_FOUND;
     }
     /* 关键状态记录 */
-    HCCL_INFO("HcclGetTopoInstsByLayer success, netLayer[%u], topoInstNum[%u], commId[%s]", netLayer, *topoInstNum, communicator->GetId().c_str());
+    HCCL_INFO("HcclGetTopoInstsByLayer success, netLayer[%u], topoInstNum[%u], commId[%s]", netLayer, *topoInstNum,
+        communicator->GetId().c_str());
     return HCCL_SUCCESS;
 }
 
@@ -2962,23 +3055,24 @@ HcclResult HcclGetTopoTypeV2(HcclComm comm, uint32_t netLayer, uint32_t topoInst
 {
     HCCL_RUN_INFO("Entry-HcclGetInstSizeListByNetLayer V950");
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
-    auto                    ret          = communicator->GetTopoType(netLayer, topoInstId, topoType);
+    auto ret = communicator->GetTopoType(netLayer, topoInstId, topoType);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("HcclGetTopoType get topoType from communicator failed at netLayer[%u], commId[%s], ret[%d]",
             netLayer, communicator->GetId().c_str(), ret);
         return HCCL_E_NOT_FOUND;
     }
     /* 关键状态记录 */
-    HCCL_INFO("HcclGetInstSizeListByNetLayer success, netLayer[%u] topoType[%u] commId[%s]", netLayer, *topoType, communicator->GetId().c_str());
+    HCCL_INFO("HcclGetInstSizeListByNetLayer success, netLayer[%u] topoType[%u] commId[%s]", netLayer, *topoType,
+        communicator->GetId().c_str());
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclGetRanksByTopoInstV2(HcclComm comm, uint32_t netLayer, uint32_t topoInstId, uint32_t **ranks,
-                                  uint32_t *rankNum)
+HcclResult HcclGetRanksByTopoInstV2(
+    HcclComm comm, uint32_t netLayer, uint32_t topoInstId, uint32_t **ranks, uint32_t *rankNum)
 {
     HCCL_RUN_INFO("Entry-HcclGetRanksByTopoInst V950");
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
-    auto                    ret          = communicator->GetRanksByTopoInst(netLayer, topoInstId, ranks, rankNum);
+    auto ret = communicator->GetRanksByTopoInst(netLayer, topoInstId, ranks, rankNum);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("HcclGetTopoInstsByLayer get ranks from communicator failed at netLayer[%u], commId[%s], ret[%d]",
             netLayer, communicator->GetId().c_str(), ret);
@@ -2993,35 +3087,40 @@ HcclResult HcclRankGraphGetEndpointNumV2(HcclComm comm, uint32_t layer, uint32_t
 {
     HCCL_RUN_INFO("Entry-HcclRankGraphGetEndpointNum V950");
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
-    auto                    ret          = communicator->GetEndpointNum(layer, topoInstId, num);
+    auto ret = communicator->GetEndpointNum(layer, topoInstId, num);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclRankGraphGetEndpointNum get endpoint num from communicator failed at netLayer[%u] with topoInstId[%u], commId[%s], ret[%d]",
+        HCCL_ERROR("HcclRankGraphGetEndpointNum get endpoint num from communicator failed at netLayer[%u] with "
+                   "topoInstId[%u], commId[%s], ret[%d]",
             layer, topoInstId, communicator->GetId().c_str(), ret);
         return HCCL_E_NOT_FOUND;
     }
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclRankGraphGetEndpointDescV2(HcclComm comm, uint32_t layer, uint32_t topoInstId, uint32_t *descNum, EndpointDesc *endpointDesc)
+HcclResult HcclRankGraphGetEndpointDescV2(
+    HcclComm comm, uint32_t layer, uint32_t topoInstId, uint32_t *descNum, EndpointDesc *endpointDesc)
 {
     HCCL_RUN_INFO("Entry-HcclRankGraphGetEndpointDesc V950");
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
-    auto                    ret          = communicator->GetEndpointDesc(layer, topoInstId, descNum, endpointDesc);
+    auto ret = communicator->GetEndpointDesc(layer, topoInstId, descNum, endpointDesc);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclRankGraphGetEndpointDesc get endpoint desc from communicator failed at netLayer[%u], commId[%s], ret[%d]",
+        HCCL_ERROR("HcclRankGraphGetEndpointDesc get endpoint desc from communicator failed at netLayer[%u], "
+                   "commId[%s], ret[%d]",
             layer, communicator->GetId().c_str(), ret);
         return HCCL_E_NOT_FOUND;
     }
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclRankGraphGetEndpointInfoV2(HcclComm comm, uint32_t rankId, const EndpointDesc *endpointDesc, EndpointAttr endpointAttr, uint32_t infoLen, void *info)
+HcclResult HcclRankGraphGetEndpointInfoV2(HcclComm comm, uint32_t rankId, const EndpointDesc *endpointDesc,
+    EndpointAttr endpointAttr, uint32_t infoLen, void *info)
 {
     HCCL_RUN_INFO("Entry-HcclRankGraphGetEndpointInfo V950");
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
-    auto                    ret          = communicator->GetEndpointInfo(rankId, endpointDesc, endpointAttr, infoLen, info);
+    auto ret = communicator->GetEndpointInfo(rankId, endpointDesc, endpointAttr, infoLen, info);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("HcclRankGraphGetEndpointInfo get info from communicator failed with endpointAttr [%d], commId[%s], ret[%d]",
+        HCCL_ERROR("HcclRankGraphGetEndpointInfo get info from communicator failed with endpointAttr [%d], commId[%s], "
+                   "ret[%d]",
             static_cast<s32>(endpointAttr), communicator->GetId().c_str(), ret);
         return HCCL_E_NOT_FOUND;
     }
@@ -3030,49 +3129,50 @@ HcclResult HcclRankGraphGetEndpointInfoV2(HcclComm comm, uint32_t rankId, const 
 
 HcclResult HcclCommWorkingDevNicSetV2(HcclComm comm, uint32_t *ranks, bool *useBackup, uint32_t nRanks)
 {
-    (void) comm;
-    (void) ranks;
-    (void) useBackup;
-    (void) nRanks;
+    (void)comm;
+    (void)ranks;
+    (void)useBackup;
+    (void)nRanks;
     HCCL_ERROR("HcclCommWorkingDevNicSetV2 not support V950.");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult HcclCommSetMemoryRangeV2(HcclComm comm, void *baseVirPtr, size_t size, size_t alignment, uint64_t flags)
 {
-    (void) comm;
-    (void) baseVirPtr;
-    (void) size;
-    (void) alignment;
-    (void) flags;
+    (void)comm;
+    (void)baseVirPtr;
+    (void)size;
+    (void)alignment;
+    (void)flags;
     HCCL_ERROR("HcclCommSetMemoryRangeV2 not support V950.");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult HcclCommUnsetMemoryRangeV2(HcclComm comm, void *baseVirPtr)
 {
-    (void) comm;
-    (void) baseVirPtr;
+    (void)comm;
+    (void)baseVirPtr;
     HCCL_ERROR("HcclCommUnsetMemoryRangeV2 not support V950.");
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult HcclCommActivateCommMemoryV2(HcclComm comm, void *virPtr, size_t size, size_t offset, void* handle, uint64_t flags)
+HcclResult HcclCommActivateCommMemoryV2(
+    HcclComm comm, void *virPtr, size_t size, size_t offset, void *handle, uint64_t flags)
 {
-    (void) comm;
-    (void) virPtr;
-    (void) size;
-    (void) offset;
-    (void) handle;
-    (void) flags;
+    (void)comm;
+    (void)virPtr;
+    (void)size;
+    (void)offset;
+    (void)handle;
+    (void)flags;
     HCCL_ERROR("HcclCommActivateCommMemoryV2 not support V950.");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult HcclCommDeactivateCommMemoryV2(HcclComm comm, void *virPtr)
 {
-    (void) comm;
-    (void) virPtr;
+    (void)comm;
+    (void)virPtr;
     HCCL_ERROR("HcclCommDeactivateCommMemoryV2 not support V950.");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -3084,4 +3184,4 @@ uint32_t HcclGetCommConfigCapabilityV2()
 
 #ifdef __cplusplus
 }
-#endif  // __cplusplus
+#endif // __cplusplus

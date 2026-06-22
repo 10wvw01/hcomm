@@ -31,245 +31,248 @@
 #include <cstring>
 
 namespace hcomm {
-constexpr uint32_t QUEUE_NUM_MAX = 20;
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 
 namespace {
-constexpr size_t AIV_URMA_ENTITY_ALIGN_SIZE = 64;
-constexpr size_t QUEUE_INDEX_MEM_UNIT_SIZE = sizeof(void *);
+    constexpr size_t AIV_URMA_ENTITY_ALIGN_SIZE = 64;
+    constexpr size_t QUEUE_INDEX_MEM_UNIT_SIZE = sizeof(void *);
 
-struct DeviceEntitySection {
-    size_t offset{0};
-    size_t size{0};
-};
+    struct DeviceEntitySection {
+        size_t offset{0};
+        size_t size{0};
+    };
 
-struct DeviceChannelEntityLayout {
-    DeviceEntitySection entitySection{0, sizeof(ChannelEntity)};
-    DeviceEntitySection localNotifySection;
-    DeviceEntitySection remoteNotifySection;
-    DeviceEntitySection localBufferSection;
-    DeviceEntitySection remoteBufferSection;
-    DeviceEntitySection sqContextSection;
-    DeviceEntitySection cqContextSection;
-    DeviceEntitySection sqPiSection;
-    DeviceEntitySection sqCiSection;
-    DeviceEntitySection cqPiSection;
-    DeviceEntitySection cqCiSection;
-    size_t slabSize{0};
-};
+    struct DeviceChannelEntityLayout {
+        DeviceEntitySection entitySection{0, sizeof(ChannelEntity)};
+        DeviceEntitySection localNotifySection;
+        DeviceEntitySection remoteNotifySection;
+        DeviceEntitySection localBufferSection;
+        DeviceEntitySection remoteBufferSection;
+        DeviceEntitySection sqContextSection;
+        DeviceEntitySection cqContextSection;
+        DeviceEntitySection sqPiSection;
+        DeviceEntitySection sqCiSection;
+        DeviceEntitySection cqPiSection;
+        DeviceEntitySection cqCiSection;
+        size_t slabSize{0};
+    };
 
-class AclDeviceSlabGuard {
-public:
-    AclDeviceSlabGuard() = default;
-    ~AclDeviceSlabGuard()
-    {
-        if (ptr_ != nullptr) {
-            aclError ret = aclrtFree(ptr_);
-            if (ret != ACL_SUCCESS) {
-                HCCL_WARNING("[AclDeviceSlabGuard] aclrtFree failed, ptr[%p], size[%zu], ret[%d]", ptr_, size_, ret);
+    class AclDeviceSlabGuard {
+    public:
+        AclDeviceSlabGuard() = default;
+        ~AclDeviceSlabGuard()
+        {
+            if (ptr_ != nullptr) {
+                aclError ret = aclrtFree(ptr_);
+                if (ret != ACL_SUCCESS) {
+                    HCCL_WARNING(
+                        "[AclDeviceSlabGuard] aclrtFree failed, ptr[%p], size[%zu], ret[%d]", ptr_, size_, ret);
+                }
             }
         }
-    }
 
-    void Reset(void *ptr, size_t size)
+        void Reset(void *ptr, size_t size)
+        {
+            ptr_ = ptr;
+            size_ = size;
+        }
+
+        void *Release()
+        {
+            void *ptr = ptr_;
+            ptr_ = nullptr;
+            size_ = 0;
+            return ptr;
+        }
+
+    private:
+        void *ptr_{nullptr};
+        size_t size_{0};
+    };
+
+    HcclResult SecureMemset(void *dest, size_t destMax, int value, size_t count, const char *fieldName)
     {
-        ptr_ = ptr;
-        size_ = size;
+        if (dest == nullptr) {
+            HCCL_ERROR("[SecureMemset] dest is nullptr, field[%s]", fieldName);
+            return HCCL_E_PTR;
+        }
+        if (count > destMax) {
+            HCCL_ERROR("[SecureMemset] invalid size, field[%s], count[%zu], destMax[%zu]", fieldName, count, destMax);
+            return HCCL_E_PARA;
+        }
+
+        errno_t ret = memset_s(dest, destMax, value, count);
+        if (ret != EOK) {
+            HCCL_ERROR("[SecureMemset] memset_s failed, field[%s], ret[%d], count[%zu], destMax[%zu]", fieldName, ret,
+                count, destMax);
+            return HCCL_E_MEMORY;
+        }
+        return HCCL_SUCCESS;
     }
 
-    void *Release()
+    HcclResult GetAllMemHandles(EndpointHandle endpointHandle, void **memHandles, uint32_t *memHandleNum)
     {
-        void *ptr = ptr_;
-        ptr_ = nullptr;
-        size_ = 0;
-        return ptr;
+        return static_cast<HcclResult>(HcommMemGetAllMemHandles(endpointHandle, memHandles, memHandleNum));
     }
 
-private:
-    void *ptr_{nullptr};
-    size_t size_{0};
-};
-
-HcclResult SecureMemset(void *dest, size_t destMax, int value, size_t count, const char *fieldName)
-{
-    if (dest == nullptr) {
-        HCCL_ERROR("[SecureMemset] dest is nullptr, field[%s]", fieldName);
-        return HCCL_E_PTR;
-    }
-    if (count > destMax) {
-        HCCL_ERROR("[SecureMemset] invalid size, field[%s], count[%zu], destMax[%zu]",
-            fieldName, count, destMax);
-        return HCCL_E_PARA;
+    size_t AlignUp(size_t value, size_t alignment)
+    {
+        return (value + alignment - 1) / alignment * alignment;
     }
 
-    errno_t ret = memset_s(dest, destMax, value, count);
-    if (ret != EOK) {
-        HCCL_ERROR("[SecureMemset] memset_s failed, field[%s], ret[%d], count[%zu], destMax[%zu]",
-            fieldName, ret, count, destMax);
-        return HCCL_E_MEMORY;
-    }
-    return HCCL_SUCCESS;
-}
-
-HcclResult GetAllMemHandles(EndpointHandle endpointHandle, void **memHandles, uint32_t *memHandleNum)
-{
-    return static_cast<HcclResult>(HcommMemGetAllMemHandles(endpointHandle, memHandles, memHandleNum));
-}
-
-size_t AlignUp(size_t value, size_t alignment)
-{
-    return (value + alignment - 1) / alignment * alignment;
-}
-
-HcclResult AddDeviceEntitySection(size_t elemSize, uint32_t elemNum, size_t &offset, DeviceEntitySection &section,
-    const char *sectionName)
-{
-    section.offset = AlignUp(offset, AIV_URMA_ENTITY_ALIGN_SIZE);
-    if (elemNum == 0) {
-        section.size = 0;
-        offset = section.offset;
+    HcclResult AddDeviceEntitySection(
+        size_t elemSize, uint32_t elemNum, size_t &offset, DeviceEntitySection &section, const char *sectionName)
+    {
+        section.offset = AlignUp(offset, AIV_URMA_ENTITY_ALIGN_SIZE);
+        if (elemNum == 0) {
+            section.size = 0;
+            offset = section.offset;
+            return HCCL_SUCCESS;
+        }
+        CHK_PRT_RET(elemSize != 0 && elemNum > (SIZE_MAX / elemSize),
+            HCCL_ERROR("[AivUrmaChannel::AddDeviceEntitySection] %s size overflow, elemSize[%zu], elemNum[%u]",
+                sectionName, elemSize, elemNum),
+            HCCL_E_PARA);
+        section.size = elemSize * static_cast<size_t>(elemNum);
+        CHK_PRT_RET(section.offset > (SIZE_MAX - section.size),
+            HCCL_ERROR("[AivUrmaChannel::AddDeviceEntitySection] %s offset overflow, offset[%zu], size[%zu]",
+                sectionName, section.offset, section.size),
+            HCCL_E_PARA);
+        offset = section.offset + section.size;
         return HCCL_SUCCESS;
     }
-    CHK_PRT_RET(elemSize != 0 && elemNum > (SIZE_MAX / elemSize),
-        HCCL_ERROR("[AivUrmaChannel::AddDeviceEntitySection] %s size overflow, elemSize[%zu], elemNum[%u]",
-            sectionName, elemSize, elemNum), HCCL_E_PARA);
-    section.size = elemSize * static_cast<size_t>(elemNum);
-    CHK_PRT_RET(section.offset > (SIZE_MAX - section.size),
-        HCCL_ERROR("[AivUrmaChannel::AddDeviceEntitySection] %s offset overflow, offset[%zu], size[%zu]",
-            sectionName, section.offset, section.size), HCCL_E_PARA);
-    offset = section.offset + section.size;
-    return HCCL_SUCCESS;
-}
 
-void *GetSlabPtr(void *base, const DeviceEntitySection &section)
-{
-    if (section.size == 0) {
-        return nullptr;
+    void *GetSlabPtr(void *base, const DeviceEntitySection &section)
+    {
+        if (section.size == 0) {
+            return nullptr;
+        }
+        return reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(base) + section.offset);
     }
-    return reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(base) + section.offset);
-}
 
-template <typename T>
-HcclResult CopyArrayToSlab(void *slabBase, const T *hostArray, uint32_t arrayNum, const DeviceEntitySection &section,
-    T **deviceArrayPtr, const char *arrayName)
-{
-    CHK_PTR_NULL(deviceArrayPtr);
-    if (arrayNum == 0 || hostArray == nullptr) {
-        CHK_PRT_RET(arrayNum != 0,
-            HCCL_ERROR("[AivUrmaChannel::CopyArrayToSlab] %s hostArray is nullptr, num[%u]",
-                arrayName, arrayNum), HCCL_E_PTR);
-        *deviceArrayPtr = nullptr;
+    template <typename T>
+    HcclResult CopyArrayToSlab(void *slabBase, const T *hostArray, uint32_t arrayNum,
+        const DeviceEntitySection &section, T **deviceArrayPtr, const char *arrayName)
+    {
+        CHK_PTR_NULL(deviceArrayPtr);
+        if (arrayNum == 0 || hostArray == nullptr) {
+            CHK_PRT_RET(arrayNum != 0,
+                HCCL_ERROR("[AivUrmaChannel::CopyArrayToSlab] %s hostArray is nullptr, num[%u]", arrayName, arrayNum),
+                HCCL_E_PTR);
+            *deviceArrayPtr = nullptr;
+            return HCCL_SUCCESS;
+        }
+        CHK_PRT_RET(section.size != static_cast<size_t>(arrayNum) * sizeof(T),
+            HCCL_ERROR("[AivUrmaChannel::CopyArrayToSlab] %s size mismatch, sectionSize[%zu], expect[%zu]", arrayName,
+                section.size, static_cast<size_t>(arrayNum) * sizeof(T)),
+            HCCL_E_PARA);
+        void *sectionPtr = GetSlabPtr(slabBase, section);
+        CHK_PTR_NULL(sectionPtr);
+        Hccl::HrtMemcpy(
+            sectionPtr, section.size, hostArray, section.size, Hccl::tagRtMemcpyKind::RT_MEMCPY_HOST_TO_DEVICE);
+        *deviceArrayPtr = reinterpret_cast<T *>(sectionPtr);
+        HCCL_INFO("[AivUrmaChannel::CopyArrayToSlab] %s: host[%p] -> dev[%p], num[%u], size[%zu]", arrayName, hostArray,
+            sectionPtr, arrayNum, section.size);
         return HCCL_SUCCESS;
     }
-    CHK_PRT_RET(section.size != static_cast<size_t>(arrayNum) * sizeof(T),
-        HCCL_ERROR("[AivUrmaChannel::CopyArrayToSlab] %s size mismatch, sectionSize[%zu], expect[%zu]",
-            arrayName, section.size, static_cast<size_t>(arrayNum) * sizeof(T)), HCCL_E_PARA);
-    void *sectionPtr = GetSlabPtr(slabBase, section);
-    CHK_PTR_NULL(sectionPtr);
-    Hccl::HrtMemcpy(sectionPtr, section.size, hostArray, section.size,
-        Hccl::tagRtMemcpyKind::RT_MEMCPY_HOST_TO_DEVICE);
-    *deviceArrayPtr = reinterpret_cast<T *>(sectionPtr);
-    HCCL_INFO("[AivUrmaChannel::CopyArrayToSlab] %s: host[%p] -> dev[%p], num[%u], size[%zu]",
-        arrayName, hostArray, sectionPtr, arrayNum, section.size);
-    return HCCL_SUCCESS;
-}
 
-HcclResult BuildDeviceChannelEntityLayout(const ChannelEntity &hostChannel, DeviceChannelEntityLayout &layout)
-{
-    layout.slabSize = AlignUp(sizeof(ChannelEntity), AIV_URMA_ENTITY_ALIGN_SIZE);
-    CHK_RET(AddDeviceEntitySection(sizeof(RegedNotifyEntity), hostChannel.localNotifyNum, layout.slabSize,
-        layout.localNotifySection, "localNotifyAddr"));
-    CHK_RET(AddDeviceEntitySection(sizeof(RegedNotifyEntity), hostChannel.remoteNotifyNum, layout.slabSize,
-        layout.remoteNotifySection, "remoteNotifyAddr"));
-    CHK_RET(AddDeviceEntitySection(sizeof(RegedBufferEntity), hostChannel.localBufferNum, layout.slabSize,
-        layout.localBufferSection, "localBufferAddr"));
-    CHK_RET(AddDeviceEntitySection(sizeof(RegedBufferEntity), hostChannel.remoteBufferNum, layout.slabSize,
-        layout.remoteBufferSection, "remoteBufferAddr"));
-    CHK_RET(AddDeviceEntitySection(sizeof(SqContext), hostChannel.sqNum, layout.slabSize,
-        layout.sqContextSection, "sqContextAddr"));
-    CHK_RET(AddDeviceEntitySection(sizeof(CqContext), hostChannel.cqNum, layout.slabSize,
-        layout.cqContextSection, "cqContextAddr"));
-    CHK_RET(AddDeviceEntitySection(QUEUE_INDEX_MEM_UNIT_SIZE, hostChannel.sqNum, layout.slabSize,
-        layout.sqPiSection, "sqPiAddr"));
-    CHK_RET(AddDeviceEntitySection(QUEUE_INDEX_MEM_UNIT_SIZE, hostChannel.sqNum, layout.slabSize,
-        layout.sqCiSection, "sqCiAddr"));
-    CHK_RET(AddDeviceEntitySection(QUEUE_INDEX_MEM_UNIT_SIZE, hostChannel.cqNum, layout.slabSize,
-        layout.cqPiSection, "cqPiAddr"));
-    CHK_RET(AddDeviceEntitySection(QUEUE_INDEX_MEM_UNIT_SIZE, hostChannel.cqNum, layout.slabSize,
-        layout.cqCiSection, "cqCiAddr"));
-    layout.slabSize = AlignUp(layout.slabSize, AIV_URMA_ENTITY_ALIGN_SIZE);
-    return HCCL_SUCCESS;
-}
-
-HcclResult AllocDeviceEntitySlab(size_t slabSize, AclDeviceSlabGuard &slabGuard, void *&slabPtr)
-{
-    aclError aclRet = aclrtMalloc(&slabPtr, slabSize, static_cast<aclrtMemMallocPolicy>(ACL_MEM_MALLOC_HUGE_ONLY));
-    CHK_PRT_RET(aclRet != ACL_SUCCESS || slabPtr == nullptr,
-        HCCL_ERROR("[AivUrmaChannel::%s] aclrtMalloc huge-only slab failed, ret[%d], size[%zu]",
-            __func__, aclRet, slabSize), HCCL_E_MEMORY);
-    slabGuard.Reset(slabPtr, slabSize);
-    return HCCL_SUCCESS;
-}
-
-HcclResult ZeroQueueIndexSection(void *slabPtr, const std::vector<uint8_t> &zeroQueueIndexMem,
-    const DeviceEntitySection &section)
-{
-    if (section.size == 0) {
+    HcclResult BuildDeviceChannelEntityLayout(const ChannelEntity &hostChannel, DeviceChannelEntityLayout &layout)
+    {
+        layout.slabSize = AlignUp(sizeof(ChannelEntity), AIV_URMA_ENTITY_ALIGN_SIZE);
+        CHK_RET(AddDeviceEntitySection(sizeof(RegedNotifyEntity), hostChannel.localNotifyNum, layout.slabSize,
+            layout.localNotifySection, "localNotifyAddr"));
+        CHK_RET(AddDeviceEntitySection(sizeof(RegedNotifyEntity), hostChannel.remoteNotifyNum, layout.slabSize,
+            layout.remoteNotifySection, "remoteNotifyAddr"));
+        CHK_RET(AddDeviceEntitySection(sizeof(RegedBufferEntity), hostChannel.localBufferNum, layout.slabSize,
+            layout.localBufferSection, "localBufferAddr"));
+        CHK_RET(AddDeviceEntitySection(sizeof(RegedBufferEntity), hostChannel.remoteBufferNum, layout.slabSize,
+            layout.remoteBufferSection, "remoteBufferAddr"));
+        CHK_RET(AddDeviceEntitySection(
+            sizeof(SqContext), hostChannel.sqNum, layout.slabSize, layout.sqContextSection, "sqContextAddr"));
+        CHK_RET(AddDeviceEntitySection(
+            sizeof(CqContext), hostChannel.cqNum, layout.slabSize, layout.cqContextSection, "cqContextAddr"));
+        CHK_RET(AddDeviceEntitySection(
+            QUEUE_INDEX_MEM_UNIT_SIZE, hostChannel.sqNum, layout.slabSize, layout.sqPiSection, "sqPiAddr"));
+        CHK_RET(AddDeviceEntitySection(
+            QUEUE_INDEX_MEM_UNIT_SIZE, hostChannel.sqNum, layout.slabSize, layout.sqCiSection, "sqCiAddr"));
+        CHK_RET(AddDeviceEntitySection(
+            QUEUE_INDEX_MEM_UNIT_SIZE, hostChannel.cqNum, layout.slabSize, layout.cqPiSection, "cqPiAddr"));
+        CHK_RET(AddDeviceEntitySection(
+            QUEUE_INDEX_MEM_UNIT_SIZE, hostChannel.cqNum, layout.slabSize, layout.cqCiSection, "cqCiAddr"));
+        layout.slabSize = AlignUp(layout.slabSize, AIV_URMA_ENTITY_ALIGN_SIZE);
         return HCCL_SUCCESS;
     }
-    void *sectionPtr = GetSlabPtr(slabPtr, section);
-    CHK_PTR_NULL(sectionPtr);
-    Hccl::HrtMemcpy(sectionPtr, section.size, zeroQueueIndexMem.data(), section.size,
-        Hccl::tagRtMemcpyKind::RT_MEMCPY_HOST_TO_DEVICE);
-    return HCCL_SUCCESS;
-}
 
-HcclResult InitQueueIndexSections(void *slabPtr, const DeviceChannelEntityLayout &layout, uint32_t queueNum)
-{
-    std::vector<uint8_t> zeroQueueIndexMem(QUEUE_INDEX_MEM_UNIT_SIZE * queueNum, 0);
-    CHK_RET(ZeroQueueIndexSection(slabPtr, zeroQueueIndexMem, layout.sqPiSection));
-    CHK_RET(ZeroQueueIndexSection(slabPtr, zeroQueueIndexMem, layout.sqCiSection));
-    CHK_RET(ZeroQueueIndexSection(slabPtr, zeroQueueIndexMem, layout.cqPiSection));
-    CHK_RET(ZeroQueueIndexSection(slabPtr, zeroQueueIndexMem, layout.cqCiSection));
-    return HCCL_SUCCESS;
-}
+    HcclResult AllocDeviceEntitySlab(size_t slabSize, AclDeviceSlabGuard &slabGuard, void *&slabPtr)
+    {
+        aclError aclRet = aclrtMalloc(&slabPtr, slabSize, static_cast<aclrtMemMallocPolicy>(ACL_MEM_MALLOC_HUGE_ONLY));
+        CHK_PRT_RET(aclRet != ACL_SUCCESS || slabPtr == nullptr,
+            HCCL_ERROR("[AivUrmaChannel::%s] aclrtMalloc huge-only slab failed, ret[%d], size[%zu]", __func__, aclRet,
+                slabSize),
+            HCCL_E_MEMORY);
+        slabGuard.Reset(slabPtr, slabSize);
+        return HCCL_SUCCESS;
+    }
 
-void SetQueueIndexDeviceMem(Hccl::AivUrmaTransport &transport, void *slabPtr,
-    const DeviceChannelEntityLayout &layout, uint32_t queueNum)
-{
-    transport.SetQueueIndexDeviceMem(GetSlabPtr(slabPtr, layout.sqPiSection),
-        GetSlabPtr(slabPtr, layout.sqCiSection), GetSlabPtr(slabPtr, layout.cqPiSection),
-        GetSlabPtr(slabPtr, layout.cqCiSection), queueNum * QUEUE_INDEX_MEM_UNIT_SIZE);
-}
+    HcclResult ZeroQueueIndexSection(
+        void *slabPtr, const std::vector<uint8_t> &zeroQueueIndexMem, const DeviceEntitySection &section)
+    {
+        if (section.size == 0) {
+            return HCCL_SUCCESS;
+        }
+        void *sectionPtr = GetSlabPtr(slabPtr, section);
+        CHK_PTR_NULL(sectionPtr);
+        Hccl::HrtMemcpy(sectionPtr, section.size, zeroQueueIndexMem.data(), section.size,
+            Hccl::tagRtMemcpyKind::RT_MEMCPY_HOST_TO_DEVICE);
+        return HCCL_SUCCESS;
+    }
 
-HcclResult CopyChannelEntityToSlab(void *slabPtr, const ChannelEntity &hostChannel,
-    const DeviceChannelEntityLayout &layout, ChannelEntity &devChannel)
-{
-    devChannel = hostChannel;
-    CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.localNotifyAddr, hostChannel.localNotifyNum,
-        layout.localNotifySection, &devChannel.localNotifyAddr, "localNotifyAddr"));
-    CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.remoteNotifyAddr, hostChannel.remoteNotifyNum,
-        layout.remoteNotifySection, &devChannel.remoteNotifyAddr, "remoteNotifyAddr"));
-    CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.localBufferAddr, hostChannel.localBufferNum,
-        layout.localBufferSection, &devChannel.localBufferAddr, "localBufferAddr"));
-    CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.remoteBufferAddr, hostChannel.remoteBufferNum,
-        layout.remoteBufferSection, &devChannel.remoteBufferAddr, "remoteBufferAddr"));
-    CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.sqContextAddr, hostChannel.sqNum,
-        layout.sqContextSection, &devChannel.sqContextAddr, "sqContextAddr"));
-    CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.cqContextAddr, hostChannel.cqNum,
-        layout.cqContextSection, &devChannel.cqContextAddr, "cqContextAddr"));
-    return HCCL_SUCCESS;
-}
+    HcclResult InitQueueIndexSections(void *slabPtr, const DeviceChannelEntityLayout &layout, uint32_t queueNum)
+    {
+        std::vector<uint8_t> zeroQueueIndexMem(QUEUE_INDEX_MEM_UNIT_SIZE * queueNum, 0);
+        CHK_RET(ZeroQueueIndexSection(slabPtr, zeroQueueIndexMem, layout.sqPiSection));
+        CHK_RET(ZeroQueueIndexSection(slabPtr, zeroQueueIndexMem, layout.sqCiSection));
+        CHK_RET(ZeroQueueIndexSection(slabPtr, zeroQueueIndexMem, layout.cqPiSection));
+        CHK_RET(ZeroQueueIndexSection(slabPtr, zeroQueueIndexMem, layout.cqCiSection));
+        return HCCL_SUCCESS;
+    }
 
-HcclResult CopyChannelEntityHeaderToSlab(void *slabPtr, const DeviceChannelEntityLayout &layout,
-    const ChannelEntity &devChannel, void *&entityDevPtr)
-{
-    entityDevPtr = GetSlabPtr(slabPtr, layout.entitySection);
-    CHK_PTR_NULL(entityDevPtr);
-    Hccl::HrtMemcpy(entityDevPtr, sizeof(ChannelEntity), &devChannel, sizeof(ChannelEntity),
-        Hccl::tagRtMemcpyKind::RT_MEMCPY_HOST_TO_DEVICE);
-    return HCCL_SUCCESS;
-}
+    void SetQueueIndexDeviceMem(
+        Hccl::AivUrmaTransport &transport, void *slabPtr, const DeviceChannelEntityLayout &layout, uint32_t queueNum)
+    {
+        transport.SetQueueIndexDeviceMem(GetSlabPtr(slabPtr, layout.sqPiSection),
+            GetSlabPtr(slabPtr, layout.sqCiSection), GetSlabPtr(slabPtr, layout.cqPiSection),
+            GetSlabPtr(slabPtr, layout.cqCiSection), queueNum * QUEUE_INDEX_MEM_UNIT_SIZE);
+    }
+
+    HcclResult CopyChannelEntityToSlab(void *slabPtr, const ChannelEntity &hostChannel,
+        const DeviceChannelEntityLayout &layout, ChannelEntity &devChannel)
+    {
+        devChannel = hostChannel;
+        CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.localNotifyAddr, hostChannel.localNotifyNum,
+            layout.localNotifySection, &devChannel.localNotifyAddr, "localNotifyAddr"));
+        CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.remoteNotifyAddr, hostChannel.remoteNotifyNum,
+            layout.remoteNotifySection, &devChannel.remoteNotifyAddr, "remoteNotifyAddr"));
+        CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.localBufferAddr, hostChannel.localBufferNum,
+            layout.localBufferSection, &devChannel.localBufferAddr, "localBufferAddr"));
+        CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.remoteBufferAddr, hostChannel.remoteBufferNum,
+            layout.remoteBufferSection, &devChannel.remoteBufferAddr, "remoteBufferAddr"));
+        CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.sqContextAddr, hostChannel.sqNum, layout.sqContextSection,
+            &devChannel.sqContextAddr, "sqContextAddr"));
+        CHK_RET(CopyArrayToSlab(slabPtr, hostChannel.cqContextAddr, hostChannel.cqNum, layout.cqContextSection,
+            &devChannel.cqContextAddr, "cqContextAddr"));
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult CopyChannelEntityHeaderToSlab(
+        void *slabPtr, const DeviceChannelEntityLayout &layout, const ChannelEntity &devChannel, void *&entityDevPtr)
+    {
+        entityDevPtr = GetSlabPtr(slabPtr, layout.entitySection);
+        CHK_PTR_NULL(entityDevPtr);
+        Hccl::HrtMemcpy(entityDevPtr, sizeof(ChannelEntity), &devChannel, sizeof(ChannelEntity),
+            Hccl::tagRtMemcpyKind::RT_MEMCPY_HOST_TO_DEVICE);
+        return HCCL_SUCCESS;
+    }
 } // namespace
 
 AivUrmaChannel::AivUrmaChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc)
@@ -315,13 +318,13 @@ void AivUrmaChannel::ReleaseDeviceChannelEntity()
     devChannelEntity_ = nullptr;
 }
 
-HcclResult AivUrmaChannel::Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
-    std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
+HcclResult AivUrmaChannel::Makebufs(
+    HcommMemHandle *memHandles, uint32_t memHandleNum, std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
 {
     return MakebufsFromLocalRmaBuffer(memHandles, memHandleNum, bufs, "AivUrmaChannel");
 }
 
-HcclResult AivUrmaChannel::ParseInputParam() 
+HcclResult AivUrmaChannel::ParseInputParam()
 {
     // 1. 从 endpointHandle_，获得 localEp_ 和 rdmaHandle_
     Endpoint *localEpPtr = reinterpret_cast<Endpoint *>(endpointHandle_);
@@ -343,12 +346,11 @@ HcclResult AivUrmaChannel::ParseInputParam()
         bufs_.clear();
         for (uint32_t i = 0; i < memHandleNum; ++i) {
             std::shared_ptr<Hccl::LocalUbRmaBuffer> &localUbRmaBuffer = memHandles[i];
-            HCCL_INFO("[AivUrmaChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memInfo[%s].",
-                __func__, i, localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(),
-                localUbRmaBuffer->GetBuf()->GetMemInfo().c_str());
-            bufs_.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
+            HCCL_INFO("[AivUrmaChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memInfo[%s].", __func__, i,
                 localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(),
-                localUbRmaBuffer->GetBuf()->GetMemInfo().c_str())));
+                localUbRmaBuffer->GetBuf()->GetMemInfo().c_str());
+            bufs_.emplace_back(std::move(std::make_shared<Hccl::Buffer>(localUbRmaBuffer->GetAddr(),
+                localUbRmaBuffer->GetSize(), localUbRmaBuffer->GetBuf()->GetMemInfo().c_str())));
         }
     } else {
         HCCL_INFO("[AivUrmaChannel][%s] exchangeAllMems == false. Get memHandles from channelDesc.", __func__);
@@ -364,7 +366,7 @@ HcclResult AivUrmaChannel::BuildSocket()
         return HCCL_SUCCESS;
     }
     HCCL_INFO("[AivUrmaChannel][%s] socket ptr is NULL, rebuildSocket", __func__);
-    
+
     Hccl::IpAddress ipAddr{};
     CHK_RET(CommAddrToIpAddress(localEp_.commAddr, ipAddr));
     Hccl::DevNetPortType type = Hccl::DevNetPortType(Hccl::ConnectProtoType::UB);
@@ -372,7 +374,7 @@ HcclResult AivUrmaChannel::BuildSocket()
     Hccl::SocketHandle socketHandle
         = Hccl::SocketHandleManager::GetInstance().Create(localEp_.loc.device.devPhyId, localPort);
     EXCEPTION_CATCH(serverSocket_ = std::make_unique<Hccl::Socket>(socketHandle, ipAddr, DEFAULT_LISTENING_PORT, ipAddr,
-                         "server", Hccl::SocketRole::SERVER, Hccl::NicType::DEVICE_NIC_TYPE),
+                        "server", Hccl::SocketRole::SERVER, Hccl::NicType::DEVICE_NIC_TYPE),
         return HCCL_E_PARA);
     HCCL_INFO("[AivUrmaChannel][%s] listen_socket_info[%s]", __func__, serverSocket_->Describe().c_str());
     EXCEPTION_CATCH(serverSocket_->Listen(), return HCCL_E_INTERNAL);
@@ -382,8 +384,8 @@ HcclResult AivUrmaChannel::BuildSocket()
     HCCL_INFO("[AivUrmaChannel][%s] built linkData: %s", __func__, linkData.Describe().c_str());
     std::string socketTag = "AUTOMATIC_SOCKET_TAG";
     bool noRankId = true;
-    EXCEPTION_CATCH(socketConfigHolder_ = std::make_unique<Hccl::SocketConfig>(linkData, socketTag, noRankId),
-        return HCCL_E_PTR);
+    EXCEPTION_CATCH(
+        socketConfigHolder_ = std::make_unique<Hccl::SocketConfig>(linkData, socketTag, noRankId), return HCCL_E_PTR);
     socketConfig_ = socketConfigHolder_.get();
     CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(*socketConfigHolder_, socket_));
 
@@ -419,12 +421,12 @@ HcclResult AivUrmaChannel::BuildConnection()
     switch (protocol) {
         case Hccl::LinkProtocol::UB_TP:
             EXCEPTION_CATCH(ubConn = std::make_unique<Hccl::DevUbTpConnection>(
-                                 rdmaHandle_, locAddr, rmtAddr, opMode, devUsed, jfcMode),
+                                rdmaHandle_, locAddr, rmtAddr, opMode, devUsed, jfcMode),
                 return HCCL_E_PTR);
             break;
         case Hccl::LinkProtocol::UB_CTP:
             EXCEPTION_CATCH(ubConn = std::make_unique<Hccl::DevUbCtpConnection>(
-                                 rdmaHandle_, locAddr, rmtAddr, opMode, devUsed, jfcMode),
+                                rdmaHandle_, locAddr, rmtAddr, opMode, devUsed, jfcMode),
                 return HCCL_E_PTR);
             break;
         default:
@@ -455,7 +457,6 @@ HcclResult AivUrmaChannel::BuildBuffer(std::vector<std::shared_ptr<Hccl::Buffer>
 
 HcclResult AivUrmaChannel::BuildAivUrmaTransport()
 {
-
     const Hccl::Socket &socket = *socket_;
 
     Hccl::LinkData linkData = BuildDefaultLinkData();
@@ -463,7 +464,7 @@ HcclResult AivUrmaChannel::BuildAivUrmaTransport()
 
     // make_unique / make_shared / release 包一层抛异常的宏
     EXCEPTION_CATCH(transport_ = std::make_unique<Hccl::AivUrmaTransport>(
-                         commonRes_, attr_, linkData, socket, rdmaHandle_), // 这里区分是否是优先recv
+                        commonRes_, attr_, linkData, socket, rdmaHandle_), // 这里区分是否是优先recv
         return HCCL_E_PTR);
     return HCCL_SUCCESS;
 }
@@ -549,8 +550,7 @@ HcclResult AivUrmaChannel::NotifyWait(const uint32_t localNotifyIdx, const uint3
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult AivUrmaChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len,
-    uint32_t remoteNotifyIdx)
+HcclResult AivUrmaChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx)
 {
     HCCL_INFO("[AivUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;

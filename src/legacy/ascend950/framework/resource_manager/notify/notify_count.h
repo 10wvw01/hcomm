@@ -13,8 +13,7 @@
 #include <string>
 #include "enum_factory.h"
 namespace Hccl {
-
-constexpr size_t NOTIFY_COUNT_PER_CONN = 3;
+constexpr size_t NOTIFY_COUNT_PER_CONN = 3; // 每连接 notify 数量
 } // namespace Hccl
 
 #endif

@@ -22,30 +22,21 @@
 using namespace std;
 namespace Hccl {
 
-static constexpr int32_t RT_NOT_SUPPORT = 207000;
 HcclResult HrtThreadExchangeCaptureMode(aclmdlRICaptureMode *mode);
 constexpr u32 TOKEN_ID_RIGHT_SHIF = 8; // URMA_TOKEN_ID_RIGHT_SHIF，因URMA配置原因需要右移8位
 namespace {
     constexpr char RT_SET_XPU_DEVICE[] = "rtSetXpuDevice";
     constexpr char RT_RESET_XPU_DEVICE[] = "rtResetXpuDevice";
-}
+} // namespace
 const std::unordered_map<std::string, DevType> SOC_VER_CONVERT{{"Ascend310P1", DevType::DEV_TYPE_V51_310_P1},
-                                                               {"Ascend310P3", DevType::DEV_TYPE_V51_310_P3},
-                                                               {"Ascend910", DevType::DEV_TYPE_910A},
-                                                               {"Ascend910A", DevType::DEV_TYPE_910A},
-                                                               {"Ascend910B", DevType::DEV_TYPE_910A},
-                                                               {"Ascend910ProA", DevType::DEV_TYPE_910A},
-                                                               {"Ascend910ProB", DevType::DEV_TYPE_910A},
-                                                               {"Ascend910PremiumA", DevType::DEV_TYPE_910A},
-                                                               {"Ascend910B1", DevType::DEV_TYPE_910A2},
-                                                               {"Ascend910B2", DevType::DEV_TYPE_910A2},
-                                                               {"Ascend910B3", DevType::DEV_TYPE_910A2},
-                                                               {"Ascend910B4", DevType::DEV_TYPE_910A2},
-                                                               {"Ascend910B4-1", DevType::DEV_TYPE_910A2},
-                                                               {"Ascend910_939", DevType::DEV_TYPE_910A3},
-                                                               {"Ascend910_938", DevType::DEV_TYPE_910A3},
-                                                               {"Ascend910_937", DevType::DEV_TYPE_910A3},
-                                                               {"nosoc", DevType::DEV_TYPE_NOSOC}};
+    {"Ascend310P3", DevType::DEV_TYPE_V51_310_P3}, {"Ascend910", DevType::DEV_TYPE_910A},
+    {"Ascend910A", DevType::DEV_TYPE_910A}, {"Ascend910B", DevType::DEV_TYPE_910A},
+    {"Ascend910ProA", DevType::DEV_TYPE_910A}, {"Ascend910ProB", DevType::DEV_TYPE_910A},
+    {"Ascend910PremiumA", DevType::DEV_TYPE_910A}, {"Ascend910B1", DevType::DEV_TYPE_910A2},
+    {"Ascend910B2", DevType::DEV_TYPE_910A2}, {"Ascend910B3", DevType::DEV_TYPE_910A2},
+    {"Ascend910B4", DevType::DEV_TYPE_910A2}, {"Ascend910B4-1", DevType::DEV_TYPE_910A2},
+    {"Ascend910_939", DevType::DEV_TYPE_910A3}, {"Ascend910_938", DevType::DEV_TYPE_910A3},
+    {"Ascend910_937", DevType::DEV_TYPE_910A3}, {"nosoc", DevType::DEV_TYPE_NOSOC}};
 
 // 添加编译宏，防止返回82类型芯片造成已有UT失效
 DevType HrtGetDeviceType()
@@ -62,8 +53,8 @@ DevType HrtGetDeviceType()
     auto iter = SOC_VER_CONVERT.find(targetChipVerStr);
     if (iter == SOC_VER_CONVERT.end()) {
         string msg = StringFormat("[Get][DeviceType]errNo[0x%016llx] rtGetSocVersion get "
-                   "illegal chipver, chip_ver[%s].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), targetChipVerStr.c_str());
+                                  "illegal chipver, chip_ver[%s].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), targetChipVerStr.c_str());
         MACRO_THROW(RuntimeApiException, msg);
     }
     return iter->second;
@@ -80,9 +71,9 @@ DevId HrtGetDevicePhyIdByIndex(s32 deviceLogicId)
     aclError ret = aclrtGetPhyDevIdByLogicDevId(deviceLogicId, &devicePhyId);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Get][DevicePhyId]errNo[0x%016llx] rtGet device PhyId by "
-                   "index failed. return[%d], "
-                   "para: devIndex[%d], phyId[%d].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_DRV), ret, deviceLogicId, devicePhyId);
+                                  "index failed. return[%d], "
+                                  "para: devIndex[%d], phyId[%d].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_DRV), ret, deviceLogicId, devicePhyId);
         MACRO_THROW(RuntimeApiException, msg);
     }
     HCCL_INFO("[HrtGetDevicePhyIdByIndex]deviceLogicId=%d, devicePhyId=%d.", deviceLogicId, devicePhyId);
@@ -91,13 +82,13 @@ DevId HrtGetDevicePhyIdByIndex(s32 deviceLogicId)
 
 s32 HrtDeviceGetBareTgid()
 {
-    s32       pid = 0;
+    s32 pid = 0;
     aclError ret = aclrtDeviceGetBareTgid(&pid);
     HCCL_INFO("Call rtDeviceGetBareTgid, return value[%d], rtGet pid[%d].", ret, pid);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Get][BareTgid]errNo[0x%016llx] rtGet pid fail. "
-                   "return[%d], rtGet pid[%d].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, pid);
+                                  "return[%d], rtGet pid[%d].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, pid);
         MACRO_THROW(RuntimeApiException, msg);
     }
     return pid;
@@ -107,8 +98,8 @@ void HrtGetSocVer(std::string &socName)
 {
     const char *socNamePtr = aclrtGetSocName();
     if (socNamePtr == nullptr) {
-        string msg = StringFormat("[Get][SocVer]errNo[0x%016llx] rtGet deviceVer failed.",
-                   HCCL_ERROR_CODE((HcclResult::HCCL_E_RUNTIME)));
+        string msg = StringFormat(
+            "[Get][SocVer]errNo[0x%016llx] rtGet deviceVer failed.", HCCL_ERROR_CODE((HcclResult::HCCL_E_RUNTIME)));
         MACRO_THROW(RuntimeApiException, msg);
     }
     socName = socNamePtr;
@@ -120,8 +111,8 @@ s32 HrtGetDevice()
     aclError ret = aclrtGetDevice(&deviceLogicId);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Get][Device]errNo[0x%016llx] rtGet device fail, "
-                     "please make sure that device is set. return[%d], para:deviceLogicId[%d]",
-                     HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, deviceLogicId);
+                                  "please make sure that device is set. return[%d], para:deviceLogicId[%d]",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, deviceLogicId);
         MACRO_THROW(RuntimeApiException, msg);
     }
     HCCL_INFO("[HrtGetDevice]deviceLogicId=%d.", deviceLogicId);
@@ -134,8 +125,8 @@ void HrtSetDevice(s32 deviceLogicId)
     HCCL_INFO("Call rtSetDevice, return value[%d], para: device_id[%d].", ret, deviceLogicId);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Set][Device]errNo[0x%016llx] rtSet device fail. "
-                   "return[%d], para:deviceLogicId[%d].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, deviceLogicId);
+                                  "return[%d], para:deviceLogicId[%d].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, deviceLogicId);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -146,21 +137,21 @@ void HrtResetDevice(s32 deviceLogicId)
     HCCL_INFO("Call aclrtResetDevice, return value[%d], para: device_id[%d].", ret, deviceLogicId);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Reset][Device]errNo[0x%016llx] rtReset device fail. "
-                   "return[%d], para: deviceLogicId[%d].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, deviceLogicId);
+                                  "return[%d], para: deviceLogicId[%d].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, deviceLogicId);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
 
 u32 HrtGetDeviceCount()
 {
-    u32       count = 0;
-    aclError ret   = aclrtGetDeviceCount(&count);
+    u32 count = 0;
+    aclError ret = aclrtGetDeviceCount(&count);
     HCCL_INFO("Call rtGetDeviceCount, return value[%d], para: count[%u].", ret, count);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Get][DeviceCount]errNo[0x%016llx] rtGet device count fail. "
-                   "return[%d], para:count[%u].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, count);
+                                  "return[%d], para:count[%u].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, count);
         MACRO_THROW(RuntimeApiException, msg);
     }
     return count;
@@ -170,7 +161,8 @@ constexpr char RTS_SO_NAME[] = "libruntime.so";
 DlRtsFunctionV2<RTS_SO_NAME> g_dlRts;
 HcclResult HrtResetXpuDevice(uint32_t devType, const uint32_t devId)
 {
-    static auto funcPtr = reinterpret_cast<rtError_t(*)(uint32_t, const uint32_t)>(g_dlRts.Handle<RT_RESET_XPU_DEVICE>());
+    static auto funcPtr
+        = reinterpret_cast<rtError_t (*)(uint32_t, const uint32_t)>(g_dlRts.Handle<RT_RESET_XPU_DEVICE>());
     CHK_PTR_NULL(funcPtr);
     rtError_t ret = funcPtr(devType, devId);
     if (ret != RT_ERROR_NONE) {
@@ -182,7 +174,8 @@ HcclResult HrtResetXpuDevice(uint32_t devType, const uint32_t devId)
 
 HcclResult HrtSetXpuDevice(uint32_t devType, const uint32_t devId)
 {
-    static auto funcPtr = reinterpret_cast<rtError_t(*)(uint32_t, const uint32_t)>(g_dlRts.Handle<RT_SET_XPU_DEVICE>());
+    static auto funcPtr
+        = reinterpret_cast<rtError_t (*)(uint32_t, const uint32_t)>(g_dlRts.Handle<RT_SET_XPU_DEVICE>());
     CHK_PTR_NULL(funcPtr);
     rtError_t ret = funcPtr(devType, devId);
     if (ret != RT_ERROR_NONE) {
@@ -194,13 +187,13 @@ HcclResult HrtSetXpuDevice(uint32_t devType, const uint32_t devId)
 
 s32 HrtGetStreamId(aclrtStream ptr)
 {
-    s32       streamId;
+    s32 streamId;
     aclError ret = aclrtStreamGetId(ptr, &streamId);
     HCCL_INFO("Call aclrtStreamGetId, ptr[%p] return value[%d] streamId[%d].", ptr, ret, streamId);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Get][StreamId]errNo[0x%016llx]. "
-                   "rt get stream ID fail. ptr[%p], return[%d].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ptr, ret);
+                                  "rt get stream ID fail. ptr[%p], return[%d].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ptr, ret);
         MACRO_THROW(RuntimeApiException, msg);
     }
 
@@ -212,7 +205,7 @@ u64 HrtStreamGetMode(HcclRtStream const ptr)
     if (ptr == nullptr) {
         throw RuntimeApiException(StringFormat("ptr is null, call aclrtGetStreamAttribute failed, ptr=%p", ptr));
     }
-    u64 stmMode  =  0;
+    u64 stmMode = 0;
     s32 streamId = -1;
     aclError ret = aclrtStreamGetId(ptr, &streamId);
     HCCL_DEBUG("[HrtStreamGetMode] ptr[%p], ret[%d].", ptr, ret);
@@ -222,7 +215,7 @@ u64 HrtStreamGetMode(HcclRtStream const ptr)
     HCCL_INFO("Call rtStreamGetMode return value[%d]. stmMode[%llu].", ret, stmMode);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Stream][GetMode]errNo[0x%016llx] rtStreamGetMode error. "
-            "ptr[%p], stmMode[%llu], streamId[%d], rtRet[%d].", 
+                                  "ptr[%p], stmMode[%llu], streamId[%d], rtRet[%d].",
             HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ptr, stmMode, streamId, ret);
         MACRO_THROW(RuntimeApiException, msg);
     }
@@ -243,7 +236,7 @@ void HrtStreamSetMode(HcclRtStream streamPtr, const uint64_t stmMode)
     HCCL_INFO("[HrtStreamSetMode]streamPtr[%p], stmMode[%llu], ret[%d].", streamPtr, stmMode, ret);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Stream][SetMode]errNo[0x%016llx] rtStreamSetMode error. "
-            "streamPtr[%p], rtRet[%d], stmMode[%llu].", 
+                                  "streamPtr[%p], rtRet[%d], stmMode[%llu].",
             HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), streamPtr, ret, stmMode);
         MACRO_THROW(RuntimeApiException, msg);
     }
@@ -251,17 +244,16 @@ void HrtStreamSetMode(HcclRtStream streamPtr, const uint64_t stmMode)
 
 HcclResult HrtGetDeviceInfo(uint32_t deviceLogicId, int32_t moduleType, aclrtDevAttr infoType, int64_t &val)
 {
-    if(moduleType != DEV_MODULE_TYPE::MODULE_TYPE_SYSTEM)
-    {
+    if (moduleType != DEV_MODULE_TYPE::MODULE_TYPE_SYSTEM) {
         THROW<NotSupportException>(StringFormat("[hrtGetDeviceInfo]Unsupported moduleType[%d].", moduleType));
     }
     aclError ret = aclrtGetDeviceInfo(deviceLogicId, infoType, reinterpret_cast<int64_t *>(&val));
     HCCL_INFO("[HrtGetDeviceInfo]deviceLogicId[%u], moduleType[%d], infoType[%d], return[%d], val[%lld].",
-                deviceLogicId, moduleType, infoType, ret, val);
+        deviceLogicId, moduleType, infoType, ret, val);
     if (ret != ACL_SUCCESS) {
         HCCL_ERROR("[HrtGetDeviceInfo]errNo[0x%016llx] rt get device info failed, "
                    "deviceLogicId=%u, moduleType=%d, infoType=%d",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), deviceLogicId, moduleType, infoType);
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), deviceLogicId, moduleType, infoType);
         return HcclResult::HCCL_E_RUNTIME;
     }
     return HcclResult::HCCL_SUCCESS;
@@ -276,16 +268,12 @@ constexpr uint64_t RSV2_MAINBOARD = 0x5;
 constexpr uint64_t EQUIP_MAINBOARD = 0x6;
 constexpr uint64_t EVB_MAINBOARD = 0x7;
 
-const std::unordered_map<uint64_t, HcclMainboardId> rtMainboardIdToHcclMainboardId = {
-    {POD_MAINBOARD, HcclMainboardId::MAINBOARD_POD},
-    {A_K_SERVER_MAINBOARD, HcclMainboardId::MAINBOARD_A_K_SERVER},
-    {A_X_SERVER_MAINBOARD, HcclMainboardId::MAINBOARD_A_X_SERVER},
-    {PCIE_STD_MAINBOARD, HcclMainboardId::MAINBOARD_PCIE_STD},
-    {RSV1_MAINBOARD, HcclMainboardId::MAINBOARD_RSV},
-    {RSV2_MAINBOARD, HcclMainboardId::MAINBOARD_RSV},
-    {EQUIP_MAINBOARD, HcclMainboardId::MAINBOARD_EQUIPMENT},
-    {EVB_MAINBOARD, HcclMainboardId::MAINBOARD_EVB}
-};
+const std::unordered_map<uint64_t, HcclMainboardId> rtMainboardIdToHcclMainboardId
+    = {{POD_MAINBOARD, HcclMainboardId::MAINBOARD_POD}, {A_K_SERVER_MAINBOARD, HcclMainboardId::MAINBOARD_A_K_SERVER},
+        {A_X_SERVER_MAINBOARD, HcclMainboardId::MAINBOARD_A_X_SERVER},
+        {PCIE_STD_MAINBOARD, HcclMainboardId::MAINBOARD_PCIE_STD}, {RSV1_MAINBOARD, HcclMainboardId::MAINBOARD_RSV},
+        {RSV2_MAINBOARD, HcclMainboardId::MAINBOARD_RSV}, {EQUIP_MAINBOARD, HcclMainboardId::MAINBOARD_EQUIPMENT},
+        {EVB_MAINBOARD, HcclMainboardId::MAINBOARD_EVB}};
 
 /*
  * 获取Mainboard ID 5-7位，输出整机形态枚举值
@@ -328,8 +316,8 @@ HcclResult HrtGetMainboardId(uint32_t deviceLogicId, HcclMainboardId &hcclMainbo
     } else {
         hcclMainboardId = HcclMainboardId::MAINBOARD_OTHERS;
     }
-    HCCL_INFO("[HrtGetMainboardId] deviceLogicId[%u] mainboardId[%llu] hcclMainboardId[%s].",
-              deviceLogicId, mainboardId, hcclMainboardId.Describe().c_str());
+    HCCL_INFO("[HrtGetMainboardId] deviceLogicId[%u] mainboardId[%llu] hcclMainboardId[%s].", deviceLogicId,
+        mainboardId, hcclMainboardId.Describe().c_str());
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -341,8 +329,8 @@ aclrtStream HrtStreamCreateWithFlags(uint32_t priority, uint32_t flag)
 
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Stream][CreateWithFlags]errNo[0x%016llx] rtStreamCreate error, "
-                   "rtRet[%d], flags[%u].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, flag);
+                                  "rtRet[%d], flags[%u].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, flag);
         MACRO_THROW(RuntimeApiException, msg);
     }
 
@@ -354,9 +342,9 @@ void HrtStreamDestroy(aclrtStream ptr)
     aclError ret = aclrtDestroyStreamForce(ptr);
     HCCL_INFO("[HrtStreamDestroy] ptr[%p], ret[%d].", ptr, ret);
     if (ret != ACL_SUCCESS) {
-        string msg = StringFormat("[Stream][Destroy]errNo[0x%016llx] rt stream Destroy fail. " 
-                                "return[%d], ptr[%p].",
-                                HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr);
+        string msg = StringFormat("[Stream][Destroy]errNo[0x%016llx] rt stream Destroy fail. "
+                                  "return[%d], ptr[%p].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -367,8 +355,8 @@ void HrtStreamActive(aclrtStream activeStream, aclrtStream stream)
     HCCL_INFO("[HrtStreamActive] activeStream[%p], stream[%p], ret[%d].", activeStream, stream, ret);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Activate][Stream]errNo[0x%016llx] "
-                   "rt stream active fail. return[%d], active_stream=%p, stream=%p.",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, activeStream, stream);
+                                  "rt stream active fail. return[%d], active_stream=%p, stream=%p.",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, activeStream, stream);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -376,10 +364,10 @@ void HrtStreamActive(aclrtStream activeStream, aclrtStream stream)
 inline s32 GetMsTimeFromExecTimeout()
 {
     constexpr s32 HCCL_EXEC_TIME_OUT_OFFSET_S = 5; // 避免与notifywait timeout时间冲突，增加5s的偏移值
-    constexpr u32 TIME_S_TO_MS                = 1000;
-    s32           execTimeOut                 = 3000; // 从环境变量中获取超时时间
-    s64           timeOutMs                   = (execTimeOut + HCCL_EXEC_TIME_OUT_OFFSET_S) * TIME_S_TO_MS;
-    timeOutMs                                 = (timeOutMs > 0x7FFFFFFF) ? 0x7FFFFFFF : timeOutMs;
+    constexpr u32 TIME_S_TO_MS = 1000;
+    s32 execTimeOut = 3000;                        // 从环境变量中获取超时时间
+    s64 timeOutMs = (execTimeOut + HCCL_EXEC_TIME_OUT_OFFSET_S) * TIME_S_TO_MS;
+    timeOutMs = (timeOutMs > 0x7FFFFFFF) ? 0x7FFFFFFF : timeOutMs;
     return static_cast<s32>(static_cast<u64>(timeOutMs) & (0x7FFFFFFF));
 }
 
@@ -390,12 +378,12 @@ void HcclStreamSynchronize(HcclRtStream ptr)
         MACRO_THROW(RuntimeApiException, msg);
     }
     HCCL_INFO("[HcclStreamSynchronize] ptr[%p].", ptr);
-    s32       timeout = GetMsTimeFromExecTimeout();
-    aclError  ret     = aclrtSynchronizeStreamWithTimeout(ptr, timeout);
+    s32 timeout = GetMsTimeFromExecTimeout();
+    aclError ret = aclrtSynchronizeStreamWithTimeout(ptr, timeout);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Synchronize][Stream]errNo[0x%016llx] rt "
-                   "streamsynchronizewithtimeout fail. return[%d], stream[%p], timeout[%d].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr, timeout);
+                                  "streamsynchronizewithtimeout fail. return[%d], stream[%p], timeout[%d].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr, timeout);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -404,32 +392,33 @@ void HcclStreamSynchronize(HcclRtStream ptr)
  *RT_MEMORY_TS：aclrtMallocForTaskScheduler
  *RT_MEMORY_DDR：ACL_MEM_TYPE_LOW_BAND_WIDTH
  *RT_MEMORY_HBM：ACL_MEM_TYPE_HIGH_BAND_WIDTH
-*/
+ */
 void *HrtMalloc(u64 size, aclrtMemType_t memType)
 {
     aclError ret = ACL_SUCCESS;
-    void     *devPtr = nullptr;
+    void *devPtr = nullptr;
     aclrtMallocAttrValue moduleIdValue;
     moduleIdValue.moduleId = HCCL;
     aclrtMallocAttribute attrs{.attr = ACL_RT_MEM_ATTR_MODULE_ID, .value = moduleIdValue};
     aclrtMallocConfig cfg{.attrs = &attrs, .numAttrs = 1};
     ret = aclrtMallocWithCfg(&devPtr, size, static_cast<aclrtMemMallocPolicy>(memType), &cfg);
-    HCCL_INFO("[HrtMalloc] ret[%d] size[%llu], memType[%d], devPtr[%p], moudleId: HCCL.",
-                ret, size, memType, devPtr);
+    HCCL_INFO("[HrtMalloc] ret[%d] size[%llu], memType[%d], devPtr[%p], moudleId: HCCL.", ret, size, memType, devPtr);
     if (ret == ACL_ERROR_RT_MEMORY_ALLOCATION) {
         RPT_INPUT_ERR(true, "EI0007", std::vector<std::string>({"resource_type", "resource_info"}),
-                            std::vector<std::string>({"DeviceMemory", std::string("aclrtMallocWithCfg, size:") + std::to_string(size) + " Byte"}));
+            std::vector<std::string>(
+                {"DeviceMemory", std::string("aclrtMallocWithCfg, size:") + std::to_string(size) + " Byte"}));
         string msg = StringFormat("[Malloc][Mem]errNo[0x%016llx] aclrtMallocWithCfg failed, "
-                   "Reason: out of memory, return[%d], para: devPtrAddr[%p], size[%llu]",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, devPtr, size);
+                                  "Reason: out of memory, return[%d], para: devPtrAddr[%p], size[%llu]",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, devPtr, size);
         MACRO_THROW(RuntimeApiException, msg);
     }
     if (ret != ACL_SUCCESS) {
         RPT_INPUT_ERR(true, "EI0007", std::vector<std::string>({"resource_type", "resource_info"}),
-                            std::vector<std::string>({"DeviceMemory", std::string("aclrtMallocWithCfg, size:") + std::to_string(size)+ " Byte"}));
+            std::vector<std::string>(
+                {"DeviceMemory", std::string("aclrtMallocWithCfg, size:") + std::to_string(size) + " Byte"}));
         string msg = StringFormat("[Malloc][Mem]errNo[0x%016llx] aclrtMallocWithCfg failed, "
-                   "return[%d], para: devPtrAddr[%p], size[%llu]",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, devPtr, size);
+                                  "return[%d], para: devPtrAddr[%p], size[%llu]",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, devPtr, size);
         MACRO_THROW(RuntimeApiException, msg);
     }
     return devPtr;
@@ -441,8 +430,8 @@ void HrtFree(void *devPtr)
     HCCL_INFO("[HrtFree] ret[%d], para: dev_ptr[%p].", ret, devPtr);
     if (ret != RT_ERROR_NONE) {
         string msg = StringFormat("[Free][Mem]errNo[0x%016llx] aclrtFree failed. "
-                   "return[%d], para: devPtrAddr[%p].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, devPtr);
+                                  "return[%d], para: devPtrAddr[%p].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, devPtr);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -482,12 +471,11 @@ void HrtMemcpy(void *dst, uint64_t destMax, const void *src, uint64_t count, rtM
     aclrtMemcpyKind rtKind = ACL_MEMCPY_DEFAULT;
     hcclRet = MemcpyKindTranslate(kind, &rtKind);
     aclError ret = aclrtMemcpy(dst, destMax, src, count, rtKind);
-    HCCL_INFO("[HrtMemcpy] dst[%p], destMax[%llu], src[%p], count[%llu], ret[%d].",
-                dst, destMax, src, count, ret);
+    HCCL_INFO("[HrtMemcpy] dst[%p], destMax[%llu], src[%p], count[%llu], ret[%d].", dst, destMax, src, count, ret);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[SyncCopy][Mem]errNo[0x%016llx] rtMemcpy failed. "
-                   "return[%d], para: dstAddr[%p], destMax[%llu], srcAddr[%p], count[%llu], kind[%d].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dst, destMax, src, count, kind);
+                                  "return[%d], para: dstAddr[%p], destMax[%llu], srcAddr[%p], count[%llu], kind[%d].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dst, destMax, src, count, kind);
         MACRO_THROW(RuntimeApiException, msg);
     }
     hcclRet = HrtThreadExchangeCaptureMode(&mode);
@@ -505,8 +493,8 @@ void HrtMemset(void *dst, uint64_t destMax, uint64_t count)
     aclError ret = aclrtMemset(dst, destMax, 0, count);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[SyncSet][Mem]errNo[0x%016llx] aclrtMemset failed. "
-                   "return[%d], para: dstAddr[%p], destMax[%llu], count[%llu].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dst, destMax, count);
+                                  "return[%d], para: dstAddr[%p], destMax[%llu], count[%llu].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dst, destMax, count);
         MACRO_THROW(RuntimeApiException, msg);
     }
     hcclRet = HrtThreadExchangeCaptureMode(&mode);
@@ -514,7 +502,8 @@ void HrtMemset(void *dst, uint64_t destMax, uint64_t count)
         HCCL_WARNING("[hrtMemSet] HrtThreadExchangeCaptureMode return [%d].", hcclRet));
 }
 
-void HrtMemsetV2(void *dst, size_t destMax, int32_t value, size_t count) {
+void HrtMemsetV2(void *dst, size_t destMax, int32_t value, size_t count)
+{
     aclmdlRICaptureMode mode = aclmdlRICaptureMode::ACL_MODEL_RI_CAPTURE_MODE_RELAXED;
     HcclResult hcclRet = HrtThreadExchangeCaptureMode(&mode);
     CHK_PRT_CONT(hcclRet != HCCL_SUCCESS && hcclRet != HCCL_E_NOT_SUPPORT,
@@ -525,9 +514,9 @@ void HrtMemsetV2(void *dst, size_t destMax, int32_t value, size_t count) {
     if (ret != ACL_SUCCESS) {
         HCCL_ERROR("[HrtMemsetV2]errNo[0x%016llx] aclrtMemset failed, "
                    "return[%d], para: dstAddr[%p], value[%d], count[%llu].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dst, value, count);
-        throw RuntimeApiException(StringFormat(
-            "call aclrtMemset failed, dst=%p, value=0x%llx, count=0x%llx", dst, value, count));
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dst, value, count);
+        throw RuntimeApiException(
+            StringFormat("call aclrtMemset failed, dst=%p, value=0x%llx, count=0x%llx", dst, value, count));
     }
     hcclRet = HrtThreadExchangeCaptureMode(&mode);
     CHK_PRT_CONT(hcclRet != HCCL_SUCCESS && hcclRet != HCCL_E_NOT_SUPPORT,
@@ -538,11 +527,11 @@ void HrtIpcSetMemoryName(void *ptr, char_t *name, u64 ptrMaxLen, u32 nameMaxLen)
 {
     aclError ret = aclrtIpcMemGetExportKey(ptr, ptrMaxLen, name, nameMaxLen, 1UL);
     HCCL_INFO("Call aclrtIpcMemGetExportKey, return value[%d], para: ptr[%p], name[%s], byteCount[%llu], nameLen[%u]",
-              ret, ptr, name, ptrMaxLen, nameMaxLen);
+        ret, ptr, name, ptrMaxLen, nameMaxLen);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Set][IpcMemoryName]errNo[0x%016llx] rtSet Ipc Memory Name. "
-                   "return[%d], para: ptr[%p], byteCount[%llu], name[%s].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr, ptrMaxLen, name);
+                                  "return[%d], para: ptr[%p], byteCount[%llu], name[%s].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr, ptrMaxLen, name);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -553,8 +542,8 @@ void HrtIpcDestroyMemoryName(const char_t *name)
     HCCL_INFO("Call aclrtIpcMemClose, return[%d], para: name[%s]", ret, reinterpret_cast<const char *>(name));
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Destroy][IpcMemoryName]errNo[0x%016llx] "
-                   "rtDestroy Ipc memory name fail. return[%d], para: name[%s].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, name);
+                                  "rtDestroy Ipc memory name fail. return[%d], para: name[%s].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, name);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -562,12 +551,12 @@ void HrtIpcDestroyMemoryName(const char_t *name)
 void *HrtIpcOpenMemory(const char_t *name)
 {
     HCCL_INFO("[HrtIpcOpenMemory] name[%s].", name);
-    void     *ptr = nullptr;
+    void *ptr = nullptr;
     aclError ret = aclrtIpcMemImportByKey(&ptr, name, 0UL);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Open][IpcMemory]errNo[0x%016llx] "
-                   "rtOpen ipc memory fail. return[%d], para: ptr[%p], name[%s].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr, name);
+                                  "rtOpen ipc memory fail. return[%d], para: ptr[%p], name[%s].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr, name);
         MACRO_THROW(RuntimeApiException, msg);
     }
     return ptr;
@@ -579,8 +568,8 @@ void HrtIpcCloseMemory(const void *ptr)
     HCCL_INFO("Call aclrtIpcMemClose, return[%d], para: name[%s].", ret, reinterpret_cast<const char *>(ptr));
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Close][IpcMemory]errNo[0x%016llx] "
-                   "rtClose ipc memory failed. return[%d], para: ptr[%p].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr);
+                                  "rtClose ipc memory failed. return[%d], para: ptr[%p].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -591,21 +580,21 @@ void HrtIpcSetMemoryPid(const char_t *name, int pid)
     HCCL_INFO("Call aclrtIpcMemSetImportPid, return value[%d], pid[%d], name[%s].", ret, pid, name);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Set][IpcMemoryPid]errNo[0x%016llx] "
-                   "rtSet ipc memory pid fail. return[%d], pid[%d], name[%s].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, pid, name);
+                                  "rtSet ipc memory pid fail. return[%d], pid[%d], name[%s].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, pid, name);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
 
-aclrtPtrAttributes  HrtPointerGetAttributes(const void *ptr)
+aclrtPtrAttributes HrtPointerGetAttributes(const void *ptr)
 {
     HCCL_INFO("[HrtPointerGetAttributes] ptr[%p].", ptr);
-    aclrtPtrAttributes  ptrAttr;
-    aclError             ret = aclrtPointerGetAttributes(ptr, reinterpret_cast<aclrtPtrAttributes *>(&ptrAttr));
+    aclrtPtrAttributes ptrAttr;
+    aclError ret = aclrtPointerGetAttributes(ptr, reinterpret_cast<aclrtPtrAttributes *>(&ptrAttr));
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Get][PointAttr]errNo[0x%016llx] rt get point attr failed, "
-                   "return[%d], para: ptrAddr[%p].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr);
+                                  "return[%d], para: ptrAddr[%p].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr);
         MACRO_THROW(RuntimeApiException, msg);
     }
     return ptrAttr;
@@ -617,8 +606,8 @@ void PrintMemoryAttr(const void *memAddr)
         return;
     }
     aclrtPtrAttributes memAttr = HrtPointerGetAttributes(memAddr);
-    HCCL_INFO("[PrintMemoryAttr] address[%p], page size[%u], type[%d]", memAddr, memAttr.pageSize,
-              memAttr.location.type);
+    HCCL_INFO(
+        "[PrintMemoryAttr] address[%p], page size[%u], type[%d]", memAddr, memAttr.pageSize, memAttr.location.type);
 }
 
 void HrtDevMemAlignWithPage(void *ptr, u64 size, void *&ipcPtr, u64 &ipcSize, u64 &ipcOff)
@@ -626,18 +615,18 @@ void HrtDevMemAlignWithPage(void *ptr, u64 size, void *&ipcPtr, u64 &ipcSize, u6
     aclrtPtrAttributes memAttr = HrtPointerGetAttributes(ptr);
 
     HCCL_INFO("[HrtDevMemAlignWithPage] ptr[%p], size[%llu], ipcPtr[%p], ipcSize[%llu], ipcOff[%llu], pageSize[%u].",
-                ptr, size, ipcPtr, ipcSize, ipcOff, memAttr.pageSize);
+        ptr, size, ipcPtr, ipcSize, ipcOff, memAttr.pageSize);
     if (memAttr.pageSize == 0) {
-        ipcPtr  = ptr;
+        ipcPtr = ptr;
         ipcSize = size;
-        ipcOff  = 0;
+        ipcOff = 0;
         return;
     }
 
     u64 tmpPtr = reinterpret_cast<u64>(ptr);
-    ipcPtr     = reinterpret_cast<void *>((reinterpret_cast<u64>(ptr)) & (~(static_cast<u64>(memAttr.pageSize) - 1)));
-    ipcOff     = tmpPtr - reinterpret_cast<u64>(ipcPtr);
-    ipcSize    = size + ipcOff;
+    ipcPtr = reinterpret_cast<void *>((reinterpret_cast<u64>(ptr)) & (~(static_cast<u64>(memAttr.pageSize) - 1)));
+    ipcOff = tmpPtr - reinterpret_cast<u64>(ipcPtr);
+    ipcSize = size + ipcOff;
 }
 
 void *HrtMallocHost(u64 size)
@@ -648,14 +637,15 @@ void *HrtMallocHost(u64 size)
     aclrtMallocAttribute attrs{.attr = ACL_RT_MEM_ATTR_MODULE_ID, .value = moduleIdValue};
     aclrtMallocConfig cfg{.attrs = &attrs, .numAttrs = 1};
     aclError ret = aclrtMallocHostWithCfg(&hostPtr, size, &cfg);
-    HCCL_INFO("Call aclrtMallocHostWithCfg. return value[%d], para: hostPtr[%p], size[%llu], moudleId: HCCL.", 
-                ret, hostPtr, size);
+    HCCL_INFO("Call aclrtMallocHostWithCfg. return value[%d], para: hostPtr[%p], size[%llu], moudleId: HCCL.", ret,
+        hostPtr, size);
     if (ret != ACL_SUCCESS) {
         RPT_INPUT_ERR(true, "EI0007", std::vector<std::string>({"resource_type", "resource_info"}),
-                            std::vector<std::string>({"HostMemory", std::string("aclrtMallocHostWithCfg, size:") + std::to_string(size)+ " Byte"}));
+            std::vector<std::string>(
+                {"HostMemory", std::string("aclrtMallocHostWithCfg, size:") + std::to_string(size) + " Byte"}));
         string msg = StringFormat("[Malloc][Host]errNo[0x%016llx] rt malloc host fail. return[%d], "
-                                "para: size[%llu].",
-                                HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, size);
+                                  "para: size[%llu].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, size);
         MACRO_THROW(RuntimeApiException, msg);
     }
     return hostPtr;
@@ -667,8 +657,8 @@ void HrtFreeHost(void *hostPtr)
     aclError ret = aclrtFreeHost(hostPtr);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Free][Host]errNo[0x%016llx] rt free host fail. return[%d], "
-                   "para: hostPtr[%p].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, hostPtr);
+                                  "para: hostPtr[%p].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, hostPtr);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -677,11 +667,11 @@ aclrtNotify HrtNotifyCreate(s32 deviceLogicId)
 {
     aclrtNotify ptr = nullptr;
     // aclrtCreateNotify 中通过 aclrtGetDevice 获取 deviceId，所以要求当前线程设置过 setDevice
-    aclError  ret = aclrtCreateNotify(&ptr, ACL_NOTIFY_DEFAULT);
+    aclError ret = aclrtCreateNotify(&ptr, ACL_NOTIFY_DEFAULT);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Notify][Create]errNo[0x%016llx] rtNotifyCreate error. "
-                   "return[%d], deviceId[%d], ptr[%p].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, deviceLogicId, ptr);
+                                  "return[%d], deviceId[%d], ptr[%p].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, deviceLogicId, ptr);
         MACRO_THROW(RuntimeApiException, msg);
     }
     HCCL_INFO("[HrtNotifyCreate] deviceId[%d], ptr[%p].", deviceLogicId, ptr);
@@ -694,8 +684,8 @@ void HrtNotifyDestroy(RtNotify_t ptr)
     aclError ret = aclrtDestroyNotify(ptr);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Notify][Destroy]errNo[0x%016llx] aclrtDestroyNotify error. "
-                   "ptr[%p], return[%d].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ptr, ret);
+                                  "ptr[%p], return[%d].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ptr, ret);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -706,20 +696,20 @@ void HrtIpcSetNotifyName(RtNotify_t ptr, char_t *name, uint32_t len)
     HCCL_INFO("[HrtIpcSetNotifyName] ptr[%p], name[%s], len[%u], ret[%d].", ptr, name, len, ret);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Set][IPCNotify]errNo[0x%016llx] IPC set notify name fail. "
-                   "ptr[%p], name[%s], len[%u], return[%d].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ptr, name, len, ret);
+                                  "ptr[%p], name[%s], len[%u], return[%d].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ptr, name, len, ret);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
 
 u32 HrtGetNotifyID(RtNotify_t notifyHandle)
 {
-    u32       notifyID = 0;
-    aclError  ret      = aclrtGetNotifyId(notifyHandle, &notifyID);
+    u32 notifyID = 0;
+    aclError ret = aclrtGetNotifyId(notifyHandle, &notifyID);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[HrtGetNotifyID]rt get notify id failed. "
-                                "notifyHandle[%p], notifyID[%u], return[%d].",
-                                notifyHandle, notifyID, ret);
+                                  "notifyHandle[%p], notifyID[%u], return[%d].",
+            notifyHandle, notifyID, ret);
         MACRO_THROW(RuntimeApiException, msg);
     }
     HCCL_INFO("[HrtGetNotifyID] notifyHandle[%p], notifyID[%u].", notifyHandle, notifyID);
@@ -729,12 +719,12 @@ u32 HrtGetNotifyID(RtNotify_t notifyHandle)
 u64 HrtNotifyGetAddr(RtNotify_t notifyHandle)
 {
     HCCL_INFO("[HrtNotifyGetAddr] notifyHandle[%p].", notifyHandle);
-    uint64_t  addr;
+    uint64_t addr;
     rtError_t ret = rtGetNotifyAddress(notifyHandle, &addr);
     if (ret != RT_ERROR_NONE) {
         string msg = StringFormat("[rtGetNotifyAddress]rt get notify address failed. "
-                                "notifyHandle[%p], addr[%llu], return[%d].",
-                                notifyHandle, addr, ret);
+                                  "notifyHandle[%p], addr[%llu], return[%d].",
+            notifyHandle, addr, ret);
         MACRO_THROW(RuntimeApiException, msg);
     }
     return addr;
@@ -746,8 +736,8 @@ void HrtSetIpcNotifyPid(aclrtNotify notify, int32_t pid)
     HCCL_INFO("[HrtSetIpcNotifyPid] notify[%p], pid[%d], ret[%d].", notify, pid, ret);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Set][IpcNotifyPid]errNo[0x%016llx] "
-                   "rtSet ipc Notify pid fail. notify[%p], return[%d], pid[%d].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), notify, ret, pid);
+                                  "rtSet ipc Notify pid fail. notify[%p], return[%d], pid[%d].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), notify, ret, pid);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -755,13 +745,13 @@ void HrtSetIpcNotifyPid(aclrtNotify notify, int32_t pid)
 RtNotify_t HrtIpcOpenNotify(const char_t *name)
 {
     uint64_t flags = 0;
-    aclrtNotify* notify = nullptr;
+    aclrtNotify *notify = nullptr;
     aclError ret = aclrtNotifyImportByKey(notify, name, static_cast<uint64_t>(flags));
     HCCL_INFO("[HrtIpcOpenNotify] ret[%d], para: notify[%p], name[%s].", ret, notify, name);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[rt][IpcOpenNotify]errNo[0x%016llx] rt ipc notify open fail. "
-                   "return[%d]. para: notify[%p], name[%s], flags[%llu].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, notify, name, flags);
+                                  "return[%d]. para: notify[%p], name[%s], flags[%llu].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, notify, name, flags);
         MACRO_THROW(RuntimeApiException, msg);
     }
     return notify;
@@ -769,12 +759,12 @@ RtNotify_t HrtIpcOpenNotify(const char_t *name)
 
 u32 HrtNotifyGetOffset(RtNotify_t ptr)
 {
-    uint32_t  offset = 0;
+    uint32_t offset = 0;
     aclError ret = aclrtGetNotifyId(ptr, &offset);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[rt][NotifyGetOffset]errNo[0x%016llx] rt ipc notify open fail. "
-                   "return[%d], ptr[%p], offset[%u].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr, offset);
+                                  "return[%d], ptr[%p], offset[%u].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, ptr, offset);
         MACRO_THROW(RuntimeApiException, msg);
     }
     HCCL_INFO("[HrtNotifyGetOffset] ptr[%p], offset[%u].", ptr, offset);
@@ -784,11 +774,12 @@ u32 HrtNotifyGetOffset(RtNotify_t ptr)
 void HrtNotifyWaitWithTimeOut(RtNotify_t notifyPtr, aclrtStream streamPtr, uint32_t timeOut)
 {
     aclError ret = aclrtWaitAndResetNotify(notifyPtr, streamPtr, timeOut);
-    HCCL_INFO("[HrtNotifyWaitWithTimeOut] notifyPtr[%p], streamPtr[%p], timeOut[%u], ret[%d].", 
-                notifyPtr, streamPtr, timeOut, ret);
+    HCCL_INFO("[HrtNotifyWaitWithTimeOut] notifyPtr[%p], streamPtr[%p], timeOut[%u], ret[%d].", notifyPtr, streamPtr,
+        timeOut, ret);
     if (ret != ACL_SUCCESS) {
-        string msg = StringFormat("call aclrtWaitAndResetNotify failed. notifyPtr=%p, streamPtr=%p, timeout=%u, return=%d.",
-                                notifyPtr, streamPtr, timeOut, ret);
+        string msg
+            = StringFormat("call aclrtWaitAndResetNotify failed. notifyPtr=%p, streamPtr=%p, timeout=%u, return=%d.",
+                notifyPtr, streamPtr, timeOut, ret);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -798,37 +789,42 @@ void HrtNotifyRecord(RtNotify_t notifyPtr, aclrtStream streamPtr)
     aclError ret = aclrtRecordNotify(notifyPtr, streamPtr);
     HCCL_INFO("[HrtNotifyRecord] notifyPtr[%p], streamPtr[%p], ret[%d].", notifyPtr, streamPtr, ret);
     if (ret != ACL_SUCCESS) {
-        string msg = StringFormat("call HrtNotifyRecord failed. notifyPtr=%p, streamPtr=%p, return=%d.", notifyPtr, streamPtr, ret);
+        string msg = StringFormat(
+            "call HrtNotifyRecord failed. notifyPtr=%p, streamPtr=%p, return=%d.", notifyPtr, streamPtr, ret);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
 
-void HrtMemAsyncCopy(void *dst, uint64_t destMax, const void *src, uint64_t count, aclrtMemcpyKind kind,
-                     aclrtStream streamPtr)
+void HrtMemAsyncCopy(
+    void *dst, uint64_t destMax, const void *src, uint64_t count, aclrtMemcpyKind kind, aclrtStream streamPtr)
 {
     aclError ret = aclrtMemcpyAsync(dst, destMax, src, count, kind, streamPtr);
     HCCL_DEBUG("[HrtMemAsyncCopy] ret[%d], para: dstAddr[%p], destMax[%llu], "
-               "srcAddr[%p], count[%llu], rtKind[%d], streamPtr[%p].", ret, dst, destMax, src, count, kind, streamPtr);
+               "srcAddr[%p], count[%llu], rtKind[%d], streamPtr[%p].",
+        ret, dst, destMax, src, count, kind, streamPtr);
     if (ret != ACL_SUCCESS) {
-        string msg = StringFormat("[AsyncCopy][Mem]errNo[0x%016llx] rt memory async copy failed. "
-                   "return[%d], para: dstAddr[%p], destMax[%llu], srcAddr[%p], count[%llu], kind[%d], stream[%p].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dst, destMax, src, count, kind, streamPtr);
+        string msg = StringFormat(
+            "[AsyncCopy][Mem]errNo[0x%016llx] rt memory async copy failed. "
+            "return[%d], para: dstAddr[%p], destMax[%llu], srcAddr[%p], count[%llu], kind[%d], stream[%p].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dst, destMax, src, count, kind, streamPtr);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
 
 void HrtReduceAsync(void *dst, uint64_t destMax, const void *src, uint64_t count, aclrtReduceKind kind,
-                    aclDataType type, aclrtStream streamPtr)
+    aclDataType type, aclrtStream streamPtr)
 {
     // reserve 预留字段填 nullptr
     aclError ret = aclrtReduceAsync(dst, src, count, kind, type, streamPtr, nullptr);
-    HCCL_INFO("Call rtReduceAsync, return value[%d], para: dst[%p], destMax[%llu], src[%p], count[%llu], rtReduceOp[%d], "
-               "rtDataType[%d], streamPtr[%p].",
-               ret, dst, destMax, src, count, kind, type, streamPtr);
+    HCCL_INFO(
+        "Call rtReduceAsync, return value[%d], para: dst[%p], destMax[%llu], src[%p], count[%llu], rtReduceOp[%d], "
+        "rtDataType[%d], streamPtr[%p].",
+        ret, dst, destMax, src, count, kind, type, streamPtr);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[rt][ReduceAsync]errNo[0x%016llx] rt reduce async fail. "
-                   "return[%d], para: dst[%p], destMax[%llu], src[%p], count[%llu], rtReduceOp[%d], rtDataType[%d], streamPtr[%p].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dst, destMax, src, count, kind, type, streamPtr);
+                                  "return[%d], para: dst[%p], destMax[%llu], src[%p], count[%llu], rtReduceOp[%d], "
+                                  "rtDataType[%d], streamPtr[%p].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dst, destMax, src, count, kind, type, streamPtr);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -836,11 +832,12 @@ void HrtReduceAsync(void *dst, uint64_t destMax, const void *src, uint64_t count
 void HrtRDMASend(u32 qpn, u32 wqeIndex, aclrtStream streamPtr)
 {
     rtError_t ret = rtRDMASend(qpn, wqeIndex, streamPtr);
-    HCCL_INFO("Call rtRDMASend, return value[%d]. Params: qpn[%u], wqeIndex[%u], streamPtr[%p].", ret, qpn, wqeIndex, streamPtr);
+    HCCL_INFO("Call rtRDMASend, return value[%d]. Params: qpn[%u], wqeIndex[%u], streamPtr[%p].", ret, qpn, wqeIndex,
+        streamPtr);
     if (ret != RT_ERROR_NONE) {
         string msg = StringFormat("[rt][RdmaSend]errNo[0x%016llx] rt rdma send fail. "
-                   "return[%d]. para: qpn[%u], wqeIndex[%u], streamPtr[%p].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, qpn, wqeIndex, streamPtr);
+                                  "return[%d]. para: qpn[%u], wqeIndex[%u], streamPtr[%p].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, qpn, wqeIndex, streamPtr);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -851,8 +848,8 @@ void HrtRDMADBSend(uint32_t dbindex, uint64_t dbinfo, aclrtStream streamPtr)
     rtError_t ret = rtRDMADBSend(dbindex, dbinfo, streamPtr);
     if (ret != RT_ERROR_NONE) {
         string msg = StringFormat("[rtRDMADBSend]errNo[0x%016llx] rt rdma send fail. "
-                   "return[%d]. para: dbindex[%u], dbinfo[%llu], streamPtr[%p].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dbindex, dbinfo, streamPtr);
+                                  "return[%d]. para: dbindex[%u], dbinfo[%llu], streamPtr[%p].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dbindex, dbinfo, streamPtr);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -863,8 +860,8 @@ void HrtGetTaskIdAndStreamID(u32 &taskId, u32 &streamId)
     HCCL_INFO("[HrtGetTaskIdAndStreamID] ret[%d], para: taskId[%u], streamId[%u].", ret, taskId, streamId);
     if (ret != RT_ERROR_NONE) {
         string msg = StringFormat("[Get][TaskIdAndStreamID]errNo[0x%016llx] "
-                   "rt get task ID and stream ID fail. return[%d], taskId[%u], streamId[%u].",
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, taskId, streamId);
+                                  "rt get task ID and stream ID fail. return[%d], taskId[%u], streamId[%u].",
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, taskId, streamId);
         MACRO_THROW(RuntimeApiException, msg);
     }
 }
@@ -881,8 +878,8 @@ void HrtUbDirectSend(const HrtUbWqeInfo &info, aclrtStream streamPtr)
 
 aclrtCntNotify HrtCntNotifyCreate(u32 deviceId)
 {
-	aclrtCntNotify handle;
-    aclError     ret = aclrtCntNotifyCreate(&handle, RT_NOTIFY_FLAG_DEFAULT);
+    aclrtCntNotify handle;
+    aclError ret = aclrtCntNotifyCreate(&handle, RT_NOTIFY_FLAG_DEFAULT);
     HCCL_INFO("Call aclrtCntNotifyCreate, return value[%d] devId[%u].", ret, deviceId);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("Call aclrtCntNotifyCreate failed");
@@ -893,12 +890,12 @@ aclrtCntNotify HrtCntNotifyCreate(u32 deviceId)
 
 u32 HrtGetCntNotifyId(const aclrtCntNotify inCntNotify)
 {
-    u32       notifyId = 0; // 待接口rtGetCntNotifyId(inCntNotify, notifyId)上库，目前打桩;
-    aclError ret      = aclrtCntNotifyGetId(inCntNotify, &notifyId);
+    u32 notifyId = 0; // 待接口rtGetCntNotifyId(inCntNotify, notifyId)上库，目前打桩;
+    aclError ret = aclrtCntNotifyGetId(inCntNotify, &notifyId);
     HCCL_INFO("[HrtGetCntNotifyId] ret[%d], inCntNotify[%p], notifyId[%u]", ret, inCntNotify, notifyId);
     if (ret != ACL_SUCCESS) {
-        string msg = StringFormat("Call rtGetCntNotifyId failed. return[%d], inCntNotify[%p], notifyId[%u].", 
-            ret, inCntNotify, notifyId);
+        string msg = StringFormat(
+            "Call rtGetCntNotifyId failed. return[%d], inCntNotify[%p], notifyId[%u].", ret, inCntNotify, notifyId);
         THROW<RuntimeApiException>(msg);
     }
     return notifyId;
@@ -916,15 +913,16 @@ void HrtCntNotifyDestroy(const aclrtCntNotify inCntNotify)
 
 const std::map<HrtCntNotifyRecordMode, aclrtCntNotifyRecordMode> HRT_CNT_NOTIFY_RECORD_MODE_MAP
     = {{HrtCntNotifyRecordMode::WRITE_BIT, aclrtCntNotifyRecordMode::ACL_RT_CNT_NOTIFY_RECORD_BIT_OR_MODE},
-       {HrtCntNotifyRecordMode::STORE, aclrtCntNotifyRecordMode::ACL_RT_CNT_NOTIFY_RECORD_SET_VALUE_MODE}};
-void HrtCntNotifyRecord(const aclrtCntNotify inCntNotify, const aclrtStream streamPtr, HrtCntNotifyRecordMode mode, u32 value)
+        {HrtCntNotifyRecordMode::STORE, aclrtCntNotifyRecordMode::ACL_RT_CNT_NOTIFY_RECORD_SET_VALUE_MODE}};
+void HrtCntNotifyRecord(
+    const aclrtCntNotify inCntNotify, const aclrtStream streamPtr, HrtCntNotifyRecordMode mode, u32 value)
 {
     aclrtCntNotifyRecordInfo recordInfo{};
-    recordInfo.mode  = HRT_CNT_NOTIFY_RECORD_MODE_MAP.at(mode);
+    recordInfo.mode = HRT_CNT_NOTIFY_RECORD_MODE_MAP.at(mode);
     recordInfo.value = value;
-    aclError ret    = aclrtCntNotifyRecord(inCntNotify, streamPtr, &recordInfo);
-    HCCL_INFO("[HrtCntNotifyRecord] inCntNotify[%p], streamPtr[%p], mode[%d], value[%u], ret[%d].", 
-                inCntNotify, streamPtr, mode, value, ret);
+    aclError ret = aclrtCntNotifyRecord(inCntNotify, streamPtr, &recordInfo);
+    HCCL_INFO("[HrtCntNotifyRecord] inCntNotify[%p], streamPtr[%p], mode[%d], value[%u], ret[%d].", inCntNotify,
+        streamPtr, mode, value, ret);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("Call aclrtCntNotifyRecord failed");
         THROW<RuntimeApiException>(msg);
@@ -933,23 +931,23 @@ void HrtCntNotifyRecord(const aclrtCntNotify inCntNotify, const aclrtStream stre
 // david接口 包间接口
 const std::map<HrtCntNotifyWaitMode, aclrtCntNotifyWaitMode> HRT_CNT_NOTIFY_WAIT_MODE_MAP
     = {{HrtCntNotifyWaitMode::EQUAL, aclrtCntNotifyWaitMode::ACL_RT_CNT_NOTIFY_WAIT_EQUAL_MODE},
-       {HrtCntNotifyWaitMode::BITMAP, aclrtCntNotifyWaitMode::ACL_RT_CNT_NOTIFY_WAIT_EQUAL_WITH_BITMASK_MODE}};
-void HrtCntNotifyWaitWithTimeOut(const aclrtCntNotify inCntNotify, const aclrtStream streamPtr, HrtCntNotifyWaitMode
-                    mode, u32 value, u32 timeout, bool isClear)
+        {HrtCntNotifyWaitMode::BITMAP, aclrtCntNotifyWaitMode::ACL_RT_CNT_NOTIFY_WAIT_EQUAL_WITH_BITMASK_MODE}};
+void HrtCntNotifyWaitWithTimeOut(const aclrtCntNotify inCntNotify, const aclrtStream streamPtr,
+    HrtCntNotifyWaitMode mode, u32 value, u32 timeout, bool isClear)
 {
     aclrtCntNotifyWaitInfo waitInfo{};
-    waitInfo.mode    = HRT_CNT_NOTIFY_WAIT_MODE_MAP.at(mode);
-    waitInfo.value   = value;
+    waitInfo.mode = HRT_CNT_NOTIFY_WAIT_MODE_MAP.at(mode);
+    waitInfo.value = value;
     waitInfo.isClear = isClear;
     waitInfo.timeout = timeout;
-    aclError ret    = aclrtCntNotifyWaitWithTimeout(inCntNotify, streamPtr, &waitInfo);
+    aclError ret = aclrtCntNotifyWaitWithTimeout(inCntNotify, streamPtr, &waitInfo);
     HCCL_INFO("[HrtCntNotifyWaitWithTimeOut] inCntNotify[%p], streamPtr[%p], mode[%d], "
-                "value[%u], timeout[%u], isClear[%d], ret[%d].",
-                inCntNotify, streamPtr, mode, value, timeout, isClear, ret);
+              "value[%u], timeout[%u], isClear[%d], ret[%d].",
+        inCntNotify, streamPtr, mode, value, timeout, isClear, ret);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("Call rtCntNotifyWaitWithTimeout failed. return[%d], inCntNotify[%p], "
-                    "streamPtr[%p], mode[%d], value[%u], timeout[%u], isClear[%d].", 
-                    ret, inCntNotify, streamPtr, mode, value, timeout, isClear);
+                                  "streamPtr[%p], mode[%d], value[%u], timeout[%u], isClear[%d].",
+            ret, inCntNotify, streamPtr, mode, value, timeout, isClear);
         THROW<RuntimeApiException>(msg);
     }
 }
@@ -957,11 +955,11 @@ void HrtCntNotifyWaitWithTimeOut(const aclrtCntNotify inCntNotify, const aclrtSt
 aclrtNotify HrtNotifyCreateWithFlag(u32 devId, u32 flag)
 {
     aclrtNotify ptr = nullptr;
-    aclError  ret = aclrtCreateNotify(&ptr, flag);
+    aclError ret = aclrtCreateNotify(&ptr, flag);
     HCCL_INFO("Call HrtNotifyCreateWithFlag, return value[%d], flag[%u] devid[%u].", ret, flag, devId);
     if (ret != ACL_SUCCESS) {
-        string msg = StringFormat("Call rtNotifyCreateWithFlag failed. return[%d], devId[%u], flag[%u].", 
-                    ret, devId, flag);
+        string msg
+            = StringFormat("Call rtNotifyCreateWithFlag failed. return[%d], devId[%u], flag[%u].", ret, devId, flag);
         THROW<RuntimeApiException>(msg);
     }
     return ptr;
@@ -973,8 +971,8 @@ RtNotify_t HrtIpcOpenNotifyWithFlag(const char_t *name, uint32_t flags)
     RtNotify_t ptr = nullptr;
     aclError ret = aclrtNotifyImportByKey(&ptr, name, static_cast<uint64_t>(flags));
     if (ret != ACL_SUCCESS) {
-        string msg = StringFormat("Call rtIpcOpenNotifyWithFlag failed. return[%d], name[%p], flags[%u], ptr[%p].", 
-                    ret, name, flags, ptr);
+        string msg = StringFormat(
+            "Call rtIpcOpenNotifyWithFlag failed. return[%d], name[%p], flags[%u], ptr[%p].", ret, name, flags, ptr);
         THROW<RuntimeApiException>(msg);
     }
     return ptr;
@@ -982,11 +980,11 @@ RtNotify_t HrtIpcOpenNotifyWithFlag(const char_t *name, uint32_t flags)
 
 // 兜底extern形式
 void HrtAicpuLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream,
-                                      aclrtLaunchKernelCfg *cfg, void *hostArgs, size_t argsSize,
-                                      aclrtPlaceHolderInfo *placeHolderArray, size_t placeHolderNum)
+    aclrtLaunchKernelCfg *cfg, void *hostArgs, size_t argsSize, aclrtPlaceHolderInfo *placeHolderArray,
+    size_t placeHolderNum)
 {
-    rtError_t ret = aclrtLaunchKernelWithHostArgs(funcHandle, numBlocks, stream, cfg, hostArgs, argsSize,
-                                                  placeHolderArray, placeHolderNum);
+    rtError_t ret = aclrtLaunchKernelWithHostArgs(
+        funcHandle, numBlocks, stream, cfg, hostArgs, argsSize, placeHolderArray, placeHolderNum);
     if (ret != RT_ERROR_NONE) {
         THROW<RuntimeApiException>(StringFormat("Call aclrtLaunchKernelWithHostArgs failed, with ret[%d]", ret));
     }
@@ -997,8 +995,8 @@ void HrtRegTaskFailCallbackByModule(aclrtExceptionInfoCallback callback)
     HCCL_INFO("[HrtRegTaskFailCallbackByModule] callback[%p].", callback);
     aclError ret = aclrtSetExceptionInfoCallback(callback);
     if (ret != ACL_SUCCESS) {
-        string msg = StringFormat("Call aclrtSetExceptionInfoCallback failed. return[%d], callback[%p].", 
-                                    ret, callback);
+        string msg
+            = StringFormat("Call aclrtSetExceptionInfoCallback failed. return[%d], callback[%p].", ret, callback);
         THROW<RuntimeApiException>(msg);
     }
 }
@@ -1006,7 +1004,7 @@ void HrtRegTaskFailCallbackByModule(aclrtExceptionInfoCallback callback)
 u32 HrtStreamGetSqId(const aclrtStream ptr)
 {
     HCCL_INFO("[HrtStreamGetSqId] ptr[%p].", ptr);
-    u32       sqId;
+    u32 sqId;
     rtError_t ret = rtStreamGetSqid(ptr, &sqId);
     if (ret != RT_ERROR_NONE) {
         string msg = StringFormat("Call rtStreamGetSqid failed. return[%d], ptr[%p], sqId[%u].", ret, ptr, sqId);
@@ -1032,8 +1030,8 @@ void HrtCcuLaunch(rtCcuTaskInfo_t &taskInfo, aclrtStream const streamPtr)
     HCCL_INFO("[HrtCcuLaunch] taskInfo[%p], streamPtr[%p].", &taskInfo, streamPtr);
     auto ret = rtCCULaunch(&taskInfo, streamPtr);
     if (ret != RT_ERROR_NONE) {
-        string msg = StringFormat("Call rtCCULaunch failed. return[%d], taskInfo[%p], streamPtr[%p].", 
-                                ret, &taskInfo, streamPtr);
+        string msg = StringFormat(
+            "Call rtCCULaunch failed. return[%d], taskInfo[%p], streamPtr[%p].", ret, &taskInfo, streamPtr);
         THROW<RuntimeApiException>(msg);
     }
 }
@@ -1043,8 +1041,7 @@ void HrtUbDevQueryInfo(rtUbDevQueryCmd cmd, void *devInfo)
     HCCL_INFO("[HrtUbDevQueryInfo] cmd[%d], devInfo[%p].", cmd, devInfo);
     auto ret = rtUbDevQueryInfo(cmd, devInfo);
     if (ret != RT_ERROR_NONE) {
-        string msg = StringFormat("Call rtUbDevQueryInfo failed. return[%d], cmd[%d], devInfo[%p].", 
-                                ret, cmd, devInfo);
+        string msg = StringFormat("Call rtUbDevQueryInfo failed. return[%d], cmd[%d], devInfo[%p].", ret, cmd, devInfo);
         THROW<RuntimeApiException>(msg);
     }
     if (cmd == QUERY_PROCESS_TOKEN) {
@@ -1057,9 +1054,9 @@ std::pair<u32, u32> HrtUbDevQueryToken(u64 addr, u64 size)
 {
     HCCL_INFO("[HrtUbDevQueryToken] addr[%llu], size[%llu].", addr, size);
     rtMemUbTokenInfo info;
-    info.va   = addr;
+    info.va = addr;
     info.size = size;
-    auto ret  = rtUbDevQueryInfo(QUERY_PROCESS_TOKEN, &info);
+    auto ret = rtUbDevQueryInfo(QUERY_PROCESS_TOKEN, &info);
     if (ret != RT_ERROR_NONE) {
         HCCL_WARNING("query(va=0x%llx, size=0x%llx) token failed, ret=%d", addr, size, ret);
         return std::make_pair(0, 0);
@@ -1073,38 +1070,36 @@ const std::map<HrtDevResProcType, rtDevResProcType_t> HRT_DEV_RES_PROC_TYPE_MAP
 
 const std::map<HrtDevResType, rtDevResType_t> HRT_DEV_RES_TYPE_MAP
     = {{HrtDevResType::RES_TYPE_STARS_NOTIFY_RECORD, RT_RES_TYPE_STARS_NOTIFY_RECORD},
-       {HrtDevResType::RES_TYPE_CCU_CKE, RT_RES_TYPE_CCU_CKE},
-       {HrtDevResType::RES_TYPE_CCU_XN, RT_RES_TYPE_CCU_XN},
-       {HrtDevResType::RES_TYPE_STARS_CNT_NOTIFY_BIT_WR, RT_RES_TYPE_STARS_CNT_NOTIFY_BIT_WR}};
+        {HrtDevResType::RES_TYPE_CCU_CKE, RT_RES_TYPE_CCU_CKE}, {HrtDevResType::RES_TYPE_CCU_XN, RT_RES_TYPE_CCU_XN},
+        {HrtDevResType::RES_TYPE_STARS_CNT_NOTIFY_BIT_WR, RT_RES_TYPE_STARS_CNT_NOTIFY_BIT_WR}};
 HrtDevResAddrInfo HrtGetDevResAddress(const HrtDevResInfo &devResInfo)
 {
     HCCL_INFO("[HrtGetDevResAddress] devResInfo.dieId[%u], devResInfo.procType[%u], "
-                "devResInfo.resType[%u], devResInfo.flag[%u], devResInfo.resId[%u].", 
-                devResInfo.dieId, devResInfo.procType, devResInfo.resType, devResInfo.flag, devResInfo.resId);
+              "devResInfo.resType[%u], devResInfo.flag[%u], devResInfo.resId[%u].",
+        devResInfo.dieId, devResInfo.procType, devResInfo.resType, devResInfo.flag, devResInfo.resId);
     rtDevResInfo resInfo;
-    resInfo.dieId    = devResInfo.dieId;
+    resInfo.dieId = devResInfo.dieId;
     resInfo.procType = HRT_DEV_RES_PROC_TYPE_MAP.at(devResInfo.procType);
-    resInfo.resType  = HRT_DEV_RES_TYPE_MAP.at(devResInfo.resType);
-    resInfo.flag     = devResInfo.flag;
-    resInfo.resId    = devResInfo.resId;
+    resInfo.resType = HRT_DEV_RES_TYPE_MAP.at(devResInfo.resType);
+    resInfo.flag = devResInfo.flag;
+    resInfo.resId = devResInfo.resId;
 
-    uint64_t         addr = 0;
-    u32              len  = 0;
+    uint64_t addr = 0;
+    u32 len = 0;
     rtDevResAddrInfo addrInfo;
     addrInfo.resAddress = &addr;
-    addrInfo.len        = &len;
-    auto ret            = rtGetDevResAddress(&resInfo, &addrInfo);
+    addrInfo.len = &len;
+    auto ret = rtGetDevResAddress(&resInfo, &addrInfo);
     if (ret != RT_ERROR_NONE) {
         string msg = StringFormat("Call rtGetDevResAddress failed. return[%d], devResInfo.dieId[%u], "
-                                "devResInfo.procType[%u], devResInfo.resType[%u], devResInfo.flag[%u], "
-                                "devResInfo.resId[%u].", 
-                                ret, devResInfo.dieId, devResInfo.procType, devResInfo.resType, devResInfo.flag, 
-                                devResInfo.resId);
+                                  "devResInfo.procType[%u], devResInfo.resType[%u], devResInfo.flag[%u], "
+                                  "devResInfo.resId[%u].",
+            ret, devResInfo.dieId, devResInfo.procType, devResInfo.resType, devResInfo.flag, devResInfo.resId);
         THROW<RuntimeApiException>(msg);
     }
     HrtDevResAddrInfo devResAddrInfo;
     devResAddrInfo.address = addr;
-    devResAddrInfo.len     = len;
+    devResAddrInfo.len = len;
     HCCL_INFO("devResAddrInfo.address[%llu], devResAddrInfo.len[%u].", devResAddrInfo.address, devResAddrInfo.len);
     return devResAddrInfo;
 }
@@ -1112,22 +1107,21 @@ HrtDevResAddrInfo HrtGetDevResAddress(const HrtDevResInfo &devResInfo)
 void HrtReleaseDevResAddress(const HrtDevResInfo &devResInfo)
 {
     HCCL_INFO("[HrtReleaseDevResAddress] devResInfo.dieId[%u], devResInfo.procType[%u], "
-                "devResInfo.resType[%u], devResInfo.flag[%u], devResInfo.resId[%u].", 
-                devResInfo.dieId, devResInfo.procType, devResInfo.resType, devResInfo.flag, devResInfo.resId);
+              "devResInfo.resType[%u], devResInfo.flag[%u], devResInfo.resId[%u].",
+        devResInfo.dieId, devResInfo.procType, devResInfo.resType, devResInfo.flag, devResInfo.resId);
     rtDevResInfo resInfo;
-    resInfo.dieId    = devResInfo.dieId;
+    resInfo.dieId = devResInfo.dieId;
     resInfo.procType = HRT_DEV_RES_PROC_TYPE_MAP.at(devResInfo.procType);
-    resInfo.resType  = HRT_DEV_RES_TYPE_MAP.at(devResInfo.resType);
-    resInfo.flag     = devResInfo.flag;
-    resInfo.resId    = devResInfo.resId;
+    resInfo.resType = HRT_DEV_RES_TYPE_MAP.at(devResInfo.resType);
+    resInfo.flag = devResInfo.flag;
+    resInfo.resId = devResInfo.resId;
 
     rtError_t ret = rtReleaseDevResAddress(&resInfo);
     if (ret != RT_ERROR_NONE) {
         string msg = StringFormat("Call rtReleaseDevResAddress failed. return[%d], devResInfo.dieId[%u], "
-                                    "devResInfo.procType[%u],devResInfo.resType[%u], devResInfo.flag[%u], "
-                                    "devResInfo.resId[%u].", 
-                                    ret, devResInfo.dieId, devResInfo.procType, devResInfo.resType, 
-                                    devResInfo.flag, devResInfo.resId);
+                                  "devResInfo.procType[%u],devResInfo.resType[%u], devResInfo.flag[%u], "
+                                  "devResInfo.resId[%u].",
+            ret, devResInfo.dieId, devResInfo.procType, devResInfo.resType, devResInfo.flag, devResInfo.resId);
         THROW<RuntimeApiException>(msg);
     }
 }
@@ -1159,8 +1153,8 @@ void HrtEventRecord(RtEvent_t eventPtr, aclrtStream streamPtr)
     HCCL_INFO("[HrtEventRecord] eventPtr[%p], streamPtr[%p].", eventPtr, streamPtr);
     aclError ret = aclrtRecordEvent(eventPtr, streamPtr);
     if (ret != ACL_SUCCESS) {
-        string msg = StringFormat("Call aclrtRecordEvent failed. return[%d], eventPtr[%p], streamPtr[%p].", 
-                    ret, eventPtr, streamPtr);
+        string msg = StringFormat(
+            "Call aclrtRecordEvent failed. return[%d], eventPtr[%p], streamPtr[%p].", ret, eventPtr, streamPtr);
         THROW<RuntimeApiException>(msg);
     }
 }
@@ -1191,7 +1185,7 @@ void HrtWriteValue(u64 addr, u32 piVal, const aclrtStream streamPtr)
     THROW<NotSupportException>(StringFormat("Unsupported rtWriteValue"));
 }
 
-void HrtDeviceAbortRegCallBack(aclrtDeviceTaskAbortCallback callback, void *args, const std::string& name)
+void HrtDeviceAbortRegCallBack(aclrtDeviceTaskAbortCallback callback, void *args, const std::string &name)
 {
     aclError ret = aclrtSetDeviceTaskAbortCallback(name.c_str(), callback, args);
     if (ret != ACL_SUCCESS) {
@@ -1205,21 +1199,26 @@ HcclResult HrtThreadExchangeCaptureMode(aclmdlRICaptureMode *mode)
     HCCL_INFO("[HrtThreadExchangeCaptureMode] mode[%p].", mode);
     aclError ret = aclmdlRICaptureThreadExchangeMode(mode);
     if (ret == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
-        HCCL_WARNING("[HrtThreadExchangeCaptureMode] rtThreadExchangeCaptureMode not support!, ret=%d, mode=%p.",
-                        ret, mode);
+        HCCL_WARNING(
+            "[HrtThreadExchangeCaptureMode] rtThreadExchangeCaptureMode not support!, ret=%d, mode=%p.", ret, mode);
         return HCCL_E_NOT_SUPPORT;
     } else {
-        CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[HrtThreadExchangeCaptureMode]rtThreadExchangeCaptureMode "
-            "failed mode:%d, return value[%d].", *mode, ret), HCCL_E_RUNTIME);
+        CHK_PRT_RET(ret != ACL_SUCCESS,
+            HCCL_ERROR("[HrtThreadExchangeCaptureMode]rtThreadExchangeCaptureMode "
+                       "failed mode:%d, return value[%d].",
+                *mode, ret),
+            HCCL_E_RUNTIME);
     }
     return HCCL_SUCCESS;
 }
 
 HcclResult HrtMemPrefetchToDevice(void *devPtr, uint64_t len)
 {
-    CHK_PRT_RET(aclrtMemP2PMap == nullptr, HCCL_ERROR("aclrtMemP2PMap is nullptr, "
-            "Does not support this interface."), HCCL_E_RUNTIME);
-	aclError ret = aclrtMemP2PMap(devPtr, static_cast<size_t>(len), HrtGetDevice(), 0);
+    CHK_PRT_RET(aclrtMemP2PMap == nullptr,
+        HCCL_ERROR("aclrtMemP2PMap is nullptr, "
+                   "Does not support this interface."),
+        HCCL_E_RUNTIME);
+    aclError ret = aclrtMemP2PMap(devPtr, static_cast<size_t>(len), HrtGetDevice(), 0);
     HCCL_INFO("[HrtMemPrefetchToDevice] devPtr[%p], len[%llu], ret[%d].", devPtr, len, ret);
     if (ret != ACL_SUCCESS) {
         HCCL_ERROR("aclrtMemP2PMap fail ret = %d", ret);
@@ -1234,8 +1233,11 @@ HcclResult HrtEnableP2P(u32 deviceLogicId, u32 devicePhyId)
 
     HCCL_INFO("rt enableP2P deviceLogicId[%u] and devicePhyId[%u] fail[%d]", deviceLogicId, devicePhyId, ret);
 
-    CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[Enable][P2P]errNo[0x%016llx] rt enableP2P deviceLogicId[%u] and "\
-        "devicePhyId[%u] fail[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), deviceLogicId, devicePhyId, ret), HCCL_E_RUNTIME);
+    CHK_PRT_RET(ret != RT_ERROR_NONE,
+        HCCL_ERROR("[Enable][P2P]errNo[0x%016llx] rt enableP2P deviceLogicId[%u] and "
+                   "devicePhyId[%u] fail[%d]",
+            HCCL_ERROR_CODE(HCCL_E_RUNTIME), deviceLogicId, devicePhyId, ret),
+        HCCL_E_RUNTIME);
 
     return HCCL_SUCCESS;
 }
@@ -1246,8 +1248,11 @@ HcclResult HrtDisableP2P(u32 deviceLogicId, u32 devicePhyId)
 
     HCCL_INFO("rt disableP2P deviceLogicId[%u] and devicePhyId[%u] fail[%d]", deviceLogicId, devicePhyId, ret);
 
-    CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[Disable][P2P]errNo[0x%016llx] rt disableP2P deviceLogicId[%u] and "\
-        "devicePhyId[%u] fail[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), deviceLogicId, devicePhyId, ret), HCCL_E_RUNTIME);
+    CHK_PRT_RET(ret != RT_ERROR_NONE,
+        HCCL_ERROR("[Disable][P2P]errNo[0x%016llx] rt disableP2P deviceLogicId[%u] and "
+                   "devicePhyId[%u] fail[%d]",
+            HCCL_ERROR_CODE(HCCL_E_RUNTIME), deviceLogicId, devicePhyId, ret),
+        HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 }
 
@@ -1255,11 +1260,13 @@ HcclResult HrtGetP2PStatus(u32 deviceLogicId, u32 devicePhyId, uint32_t *status)
 {
     rtError_t ret = rtGetP2PStatus(deviceLogicId, devicePhyId, status);
 
-    HCCL_DEBUG("rt getp2pstatus deviceLogicId[%u] and devicePhyId[%u] fail[%d], status[%u]",
-        deviceLogicId, devicePhyId, ret, *status);
-    CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[Get][P2PStatus]errNo[0x%016llx]Call rtGetP2PStatus failed, "
-            "ret[%d], deviceLogicId[%u], devicePhyId[%u]",
-            HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, deviceLogicId, devicePhyId), HCCL_E_RUNTIME);
+    HCCL_DEBUG("rt getp2pstatus deviceLogicId[%u] and devicePhyId[%u] fail[%d], status[%u]", deviceLogicId, devicePhyId,
+        ret, *status);
+    CHK_PRT_RET(ret != RT_ERROR_NONE,
+        HCCL_ERROR("[Get][P2PStatus]errNo[0x%016llx]Call rtGetP2PStatus failed, "
+                   "ret[%d], deviceLogicId[%u], devicePhyId[%u]",
+            HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, deviceLogicId, devicePhyId),
+        HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 }
 } // namespace Hccl

@@ -19,21 +19,20 @@
 #include "profiling_handler_lite.h"
 
 namespace Hccl {
-constexpr u32 UB_WQE_BB_SIZE       = 64;  // 一个WQE BB是64Byte
-constexpr u32 UB_WQE_MAX_SIZE      = 128; // 针对WriteWithNotify类型WQE，最大是128Byte
+constexpr u32 UB_WQE_MAX_SIZE = 128; // 针对WriteWithNotify类型WQE，最大是128Byte
 constexpr u32 UB_INLINE_WRITE_SIZE = 4;
-constexpr u32 UB_RELAX_ORDER       = 0X01; // Relax Order表示当前SQE与后续Strong Order SQE有保序要求
-constexpr u32 UB_STRONG_ORDER      = 0X02; // Strong Order表示当前SQE有保序要求，该SQE不能超越前面的Relax Order SQE
-constexpr u32 UB_NO_COMPLETION     = 0;    // 表示当前报文和前面报文没有completion序要求，报文对应的CQE可以乱序上报
-constexpr u32 UB_COMPLETION        = 1;    // 表示当前报文和前面报文有completion序要求，报文对应的CQE需要保序上报
-constexpr u8  UB_FENCE_ENABLED     = 1;    // fence使能
+constexpr u32 UB_RELAX_ORDER = 0X01; // Relax Order表示当前SQE与后续Strong Order SQE有保序要求
+constexpr u32 UB_STRONG_ORDER = 0X02; // Strong Order表示当前SQE有保序要求，该SQE不能超越前面的Relax Order SQE
+constexpr u32 UB_NO_COMPLETION = 0; // 表示当前报文和前面报文没有completion序要求，报文对应的CQE可以乱序上报
+constexpr u32 UB_COMPLETION = 1; // 表示当前报文和前面报文有completion序要求，报文对应的CQE需要保序上报
+constexpr u8 UB_FENCE_ENABLED = 1; // fence使能
 UbTransportLiteImpl::UbTransportLiteImpl(
     std::vector<char> &uniqueId, std::function<void(u32 streamId, u32 taskId, const TaskParam &taskParam)> callback)
 {
     callback_ = callback;
     // [header...][notifyUniqueId...][rmtNotifyUniqueId...][rmtBufferUniqueIds...]
     BinaryStream binaryStream(uniqueId);
-    u32          theType;
+    u32 theType;
     binaryStream >> theType;
     binaryStream >> notifyNum;
     binaryStream >> bufferNum;
@@ -64,21 +63,21 @@ UbTransportLiteImpl::UbTransportLiteImpl(std::vector<char> &uniqueId)
 void UbTransportLiteImpl::Init(std::vector<char> &uniqueId)
 {
     BinaryStream binaryStream(uniqueId);
-    u32          theType;
+    u32 theType;
     binaryStream >> theType;
     binaryStream >> notifyNum;
     binaryStream >> bufferNum;
     binaryStream >> rmtbufferNum;
     binaryStream >> connNum;
- 
+
     std::vector<char> notifyUniqueIds;
     binaryStream >> notifyUniqueIds;
     ParseLocNotifyVec(notifyUniqueIds);
- 
+
     std::vector<char> rmtNotifyUniqueIds;
     binaryStream >> rmtNotifyUniqueIds;
     ParseRmtBufferVec(rmtNotifyUniqueIds, RmaUbBufType::NOTIFY);
- 
+
     std::vector<char> locBufferUniqueIds;
     binaryStream >> locBufferUniqueIds;
     ParseLocBufferMap(locBufferUniqueIds);
@@ -95,7 +94,7 @@ void UbTransportLiteImpl::Init(std::vector<char> &uniqueId)
 UbTransportLiteImpl::~UbTransportLiteImpl()
 {
     for (auto &it : connUniqueIdVec) {
-       DECTOR_TRY_CATCH("UbTransportLiteImpl",  UbConnLiteMgr::GetInstance().Clear(it));
+        DECTOR_TRY_CATCH("UbTransportLiteImpl", UbConnLiteMgr::GetInstance().Clear(it));
     }
 }
 
@@ -144,8 +143,8 @@ void UbTransportLiteImpl::ParseLocNotifyVec(std::vector<char> &data)
     u32 notifySizePerDto = data.size() / notifyNum;
 
     for (u32 idx = 0; idx < notifyNum; idx++) {
-        auto              start = data.begin() + idx * notifySizePerDto;
-        auto              end   = start + notifySizePerDto;
+        auto start = data.begin() + idx * notifySizePerDto;
+        auto end = start + notifySizePerDto;
         std::vector<char> dto(start, end);
         locNotifyVec.push_back(std::make_unique<NotifyLite>(dto));
         HCCL_INFO("locNotify idx=%u, %s", idx, locNotifyVec.back()->Describe().c_str());
@@ -190,16 +189,16 @@ void UbTransportLiteImpl::ParseRmtBufferVec(std::vector<char> &data, RmaUbBufTyp
 void UbTransportLiteImpl::ParseLocBufferMap(std::vector<char> &data)
 {
     u32 num = bufferNum;
- 
+
     if (num == 0) {
         HCCL_WARNING("UbTransportLiteImpl::ParseLocBufferMap num is 0");
         return;
     }
- 
+
     u32 rmtBufferSizePerDto = data.size() / num;
     HCCL_INFO("ParseLocBufferMap num=%u, sizePerDto=%u", num, rmtBufferSizePerDto);
     BinaryStream binaryStream(data);
- 
+
     for (u32 idx = 0; idx < num; idx++) {
         LocUbBufLite ubBufLite;
         binaryStream >> ubBufLite.addr;
@@ -220,8 +219,8 @@ void UbTransportLiteImpl::ParseConnVec(std::vector<char> &data)
     u32 connSizePerDto = data.size() / connNum;
     HCCL_INFO("Parse ConnVec num=%u, connSizePerDto=%u", connNum, connSizePerDto);
     for (u32 idx = 0; idx < connNum; idx++) {
-        auto              start = data.begin() + idx * connSizePerDto;
-        auto              end   = start + connSizePerDto;
+        auto start = data.begin() + idx * connSizePerDto;
+        auto end = start + connSizePerDto;
         std::vector<char> connUniqueId(start, end);
         connUniqueIdVec.push_back(connUniqueId);
         // connLite的复用由 ubConnLiteMgr管理
@@ -245,8 +244,8 @@ void UbTransportLiteImpl::BuildNotifyWaitTask(const StreamLite &stream, u32 noti
 Buffer UbTransportLiteImpl::GetRmtBuffer(u32 index)
 {
     if (UNLIKELY(index >= rmtBufferVec.size())) {
-        THROW<InternalException>(StringFormat("UbTransportLiteImpl::GetRmtBuffer out-of-bounds. index=%u, size=%u",
-            index, rmtBufferVec.size()));
+        THROW<InternalException>(StringFormat(
+            "UbTransportLiteImpl::GetRmtBuffer out-of-bounds. index=%u, size=%u", index, rmtBufferVec.size()));
     }
     return Buffer(rmtBufferVec[index].addr, rmtBufferVec[index].size);
 }
@@ -260,14 +259,14 @@ RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtNotifySliceLite(u32 index)
 
 RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rmtBuf)
 {
-    auto it  = rmtBufferMap.upper_bound(rmtBuf.GetAddr());
+    auto it = rmtBufferMap.upper_bound(rmtBuf.GetAddr());
 
-    while(it != rmtBufferMap.begin()) {
+    while (it != rmtBufferMap.begin()) {
         --it;
         Buffer iterBuf(it->second.addr, it->second.size);
         if (iterBuf.Contains(rmtBuf.GetAddr(), rmtBuf.GetSize())) {
-            return RmtRmaBufSliceLite(rmtBuf.GetAddr(), rmtBuf.GetSize(), 0, it->second.tokenId, it->second.tokenValue,
-                UINT32_MAX);
+            return RmtRmaBufSliceLite(
+                rmtBuf.GetAddr(), rmtBuf.GetSize(), 0, it->second.tokenId, it->second.tokenValue, UINT32_MAX);
         }
     }
     MACRO_THROW(InternalException, StringFormat("%s is not in current transport", rmtBuf.Describe().c_str()));
@@ -275,10 +274,11 @@ RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rmtB
 
 RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const RmaBufferLite &lite) const
 {
-    return RmtRmaBufSliceLite(lite.GetAddr(), lite.GetSize(), 0, lite.GetTokenId() , lite.GetTokenValue(), UINT32_MAX);
+    return RmtRmaBufSliceLite(lite.GetAddr(), lite.GetSize(), 0, lite.GetTokenId(), lite.GetTokenValue(), UINT32_MAX);
 }
 
-HcclResult UbTransportLiteImpl::BuildLocRmaBufferLite(const uintptr_t addr, const size_t size, RmaBufferLite &rmaBufferLite)
+HcclResult UbTransportLiteImpl::BuildLocRmaBufferLite(
+    const uintptr_t addr, const size_t size, RmaBufferLite &rmaBufferLite)
 {
     HCCL_INFO("[UbTransportLiteImpl::%s] start to find addr[0x%llx], size[0x%llx] in locBufferMap, whose size is %zu. ",
         __func__, addr, size, locBufferMap.size());
@@ -288,9 +288,9 @@ HcclResult UbTransportLiteImpl::BuildLocRmaBufferLite(const uintptr_t addr, cons
     }
 
     bool isAddrInRange = false;
-    auto it  = locBufferMap.upper_bound(addr);
+    auto it = locBufferMap.upper_bound(addr);
 
-    while(it != locBufferMap.begin()) {
+    while (it != locBufferMap.begin()) {
         --it;
         Buffer iterBuf(it->second.addr, it->second.size);
         if (iterBuf.Contains(addr, size)) {
@@ -301,7 +301,8 @@ HcclResult UbTransportLiteImpl::BuildLocRmaBufferLite(const uintptr_t addr, cons
     }
 
     if (!isAddrInRange) {
-        HCCL_WARNING("[UbTransportLiteImpl::%s] addr[0x%llx], size[0x%llx] not in any range of locBufferMap, use the first in map addr[0x%llx] size[0x%llx]",
+        HCCL_WARNING("[UbTransportLiteImpl::%s] addr[0x%llx], size[0x%llx] not in any range of locBufferMap, use the "
+                     "first in map addr[0x%llx] size[0x%llx]",
             __func__, addr, size, it->second.addr, it->second.size);
         rmaBufferLite = RmaBufferLite(addr, size, it->second.tokenId, it->second.tokenValue);
     }
@@ -313,7 +314,7 @@ void UbTransportLiteImpl::ClearConnOut()
 {
     wqeData.clear();
     wqeData.resize(UB_WQE_MAX_SIZE);
-    connOut.data     = (u8 *)wqeData.data();
+    connOut.data = (u8 *)wqeData.data();
     connOut.dataSize = sizeof(wqeData);
 }
 
@@ -343,17 +344,17 @@ void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
 {
     SqeConfigLite cfg;
     if (index == 1) { // PostFin场景
-        cfg.cqeEn     = true;
-        cfg.placeOdr  = UB_STRONG_ORDER;
+        cfg.cqeEn = true;
+        cfg.placeOdr = UB_STRONG_ORDER;
         cfg.compOrder = UB_COMPLETION;
     }
-    u32           inlineData = 1;
+    u32 inlineData = 1;
 
     auto taskId = stream.GetRtsq()->GetTaskId();
     // 当前使用1个connection，下标为0 构建sqe
     auto rmtBuffSliceLite = GetRmtNotifySliceLite(index);
-    connVec[0]->InlineWrite(reinterpret_cast<u8 *>(&inlineData), UB_INLINE_WRITE_SIZE, rmtBuffSliceLite,
-                            cfg, stream, connOut);
+    connVec[0]->InlineWrite(
+        reinterpret_cast<u8 *>(&inlineData), UB_INLINE_WRITE_SIZE, rmtBuffSliceLite, cfg, stream, connOut);
     // 构建rts 的 sqe
     BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
 
@@ -364,18 +365,19 @@ void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     }
 
     TaskParam taskParam{};
-    taskParam.taskType                 = TaskParamType::TASK_UB_INLINE_WRITE;
-    taskParam.beginTime                = ProfGetCurCpuTimestamp();
-    taskParam.taskPara.DMA.dst         = reinterpret_cast<void*>(rmtBuffSliceLite.GetAddr());
-    taskParam.taskPara.DMA.size        = rmtBuffSliceLite.GetSize();
-    taskParam.taskPara.DMA.notifyID    = rmtBuffSliceLite.GetNotifyId();
+    taskParam.taskType = TaskParamType::TASK_UB_INLINE_WRITE;
+    taskParam.beginTime = ProfGetCurCpuTimestamp();
+    taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(rmtBuffSliceLite.GetAddr());
+    taskParam.taskPara.DMA.size = rmtBuffSliceLite.GetSize();
+    taskParam.taskPara.DMA.notifyID = rmtBuffSliceLite.GetNotifyId();
     taskParam.taskPara.DMA.notifyValue = 1;
-    taskParam.taskPara.DMA.linkType    = DfxLinkType::UB;
-    taskParam.taskPara.DMA.dmaOp       = DmaOp::HCCL_DMA_WRITE;
-    taskParam.taskPara.DMA.locEid      = GetLocEid();
-    taskParam.taskPara.DMA.rmtEid      = GetRmtEid();
+    taskParam.taskPara.DMA.linkType = DfxLinkType::UB;
+    taskParam.taskPara.DMA.dmaOp = DmaOp::HCCL_DMA_WRITE;
+    taskParam.taskPara.DMA.locEid = GetLocEid();
+    taskParam.taskPara.DMA.rmtEid = GetRmtEid();
 
-    HCCL_INFO("[UbTransportLiteImpl::%s] locEid[%s], rmtEid[%s]", __func__, GetLocEid().Describe().c_str(), GetRmtEid().Describe().c_str());
+    HCCL_INFO("[UbTransportLiteImpl::%s] locEid[%s], rmtEid[%s]", __func__, GetLocEid().Describe().c_str(),
+        GetRmtEid().Describe().c_str());
 
     AddTaskCallback(stream, taskId, taskParam);
 }
@@ -387,7 +389,7 @@ void UbTransportLiteImpl::Wait(u32 index, const StreamLite &stream)
 
 void UbTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream, u32 timeout)
 {
-    auto taskId   = stream.GetRtsq()->GetTaskId();
+    auto taskId = stream.GetRtsq()->GetTaskId();
     auto notifyId = locNotifyVec[index]->GetId();
     stream.GetRtsq()->NotifyWait(notifyId, timeout);
 
@@ -396,16 +398,16 @@ void UbTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream, u
     }
 
     TaskParam taskParam{};
-    taskParam.taskType                 = TaskParamType::TASK_NOTIFY_WAIT;
-    taskParam.beginTime                = ProfGetCurCpuTimestamp();
+    taskParam.taskType = TaskParamType::TASK_NOTIFY_WAIT;
+    taskParam.beginTime = ProfGetCurCpuTimestamp();
     taskParam.taskPara.Notify.notifyID = notifyId;
-    taskParam.taskPara.Notify.value    = 1;
+    taskParam.taskPara.Notify.value = 1;
 
     AddTaskCallback(stream, taskId, taskParam);
 }
 
-void UbTransportLiteImpl::ProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream,
-                                           DmaOp dmaOp, u32 taskId)
+void UbTransportLiteImpl::ProfilingProcess(
+    void *src, void *dst, u64 size, const StreamLite &stream, DmaOp dmaOp, u32 taskId)
 {
     if (!IsReportTask()) {
         return;
@@ -420,14 +422,14 @@ void UbTransportLiteImpl::ProfilingProcess(void *src, void *dst, u64 size, const
     AddTaskCallback(stream, taskId, taskParam);
 }
 
-void UbTransportLiteImpl::ReduceProfilingProcess(void *src, void *dst, u64 size,
-                                                 const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId)
+void UbTransportLiteImpl::ReduceProfilingProcess(
+    void *src, void *dst, u64 size, const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId)
 {
     if (!IsReportTask()) {
         return;
     }
 
-    TaskParam taskParam {};
+    TaskParam taskParam{};
     taskParam.taskType = TaskParamType::TASK_UB_REDUCE_INLINE;
     taskParam.beginTime = ProfGetCurCpuTimestamp();
     taskParam.taskPara.Reduce.src = src;
@@ -438,22 +440,22 @@ void UbTransportLiteImpl::ReduceProfilingProcess(void *src, void *dst, u64 size,
     taskParam.taskPara.Reduce.linkType = DfxLinkType::UB;
     taskParam.taskPara.Reduce.reduceOp = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
     taskParam.taskPara.Reduce.dataType = DataTypeToHcclDataType(reduceIn.dataType);
-    taskParam.taskPara.Reduce.locEid   = GetLocEid();
-    taskParam.taskPara.Reduce.rmtEid   = GetRmtEid();
+    taskParam.taskPara.Reduce.locEid = GetLocEid();
+    taskParam.taskPara.Reduce.rmtEid = GetRmtEid();
 
     AddTaskCallback(stream, taskId, taskParam);
 }
 
-void UbTransportLiteImpl::WriteWithNotifyProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream,
-                                           u32 taskId, u64 notifyId)
+void UbTransportLiteImpl::WriteWithNotifyProfilingProcess(
+    void *src, void *dst, u64 size, const StreamLite &stream, u32 taskId, u64 notifyId)
 {
     if (!IsReportTask()) {
         return;
     }
 
     TaskParam taskParam{};
-    taskParam.taskType              = TaskParamType::TASK_WRITE_WITH_NOTIFY;
-    taskParam.beginTime             = ProfGetCurCpuTimestamp();
+    taskParam.taskType = TaskParamType::TASK_WRITE_WITH_NOTIFY;
+    taskParam.beginTime = ProfGetCurCpuTimestamp();
     FillTaskParamDmaPub(taskParam, dst, size, DmaOp::HCCL_DMA_WRITE);
     taskParam.taskPara.DMA.src = src;
     taskParam.taskPara.DMA.notifyID = notifyId;
@@ -462,15 +464,15 @@ void UbTransportLiteImpl::WriteWithNotifyProfilingProcess(void *src, void *dst, 
     AddTaskCallback(stream, taskId, taskParam);
 }
 
-void UbTransportLiteImpl::WriteReduceWithNotifyProfilingProcess(void *src, void *dst, u64 size,
-                                                 const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId, u64 notifyId)
+void UbTransportLiteImpl::WriteReduceWithNotifyProfilingProcess(
+    void *src, void *dst, u64 size, const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId, u64 notifyId)
 {
     if (!IsReportTask()) {
         return;
     }
 
-    TaskParam taskParam {};
-    taskParam.taskType  = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
+    TaskParam taskParam{};
+    taskParam.taskType = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
     taskParam.beginTime = ProfGetCurCpuTimestamp();
     taskParam.taskPara.Reduce.src = src;
     taskParam.taskPara.Reduce.dst = dst;
@@ -480,24 +482,24 @@ void UbTransportLiteImpl::WriteReduceWithNotifyProfilingProcess(void *src, void 
     taskParam.taskPara.Reduce.linkType = DfxLinkType::UB;
     taskParam.taskPara.Reduce.reduceOp = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
     taskParam.taskPara.Reduce.dataType = DataTypeToHcclDataType(reduceIn.dataType);
-    taskParam.taskPara.Reduce.locEid   = GetLocEid();
-    taskParam.taskPara.Reduce.rmtEid   = GetRmtEid();
+    taskParam.taskPara.Reduce.locEid = GetLocEid();
+    taskParam.taskPara.Reduce.rmtEid = GetRmtEid();
 
     AddTaskCallback(stream, taskId, taskParam);
 }
 
-void UbTransportLiteImpl::NotifyRecordProfilingProcess(void *dst, u64 size,
-                                                 const StreamLite &stream, u32 taskId, u64 notifyId)
+void UbTransportLiteImpl::NotifyRecordProfilingProcess(
+    void *dst, u64 size, const StreamLite &stream, u32 taskId, u64 notifyId)
 {
     if (!IsReportTask()) {
         return;
     }
 
-    TaskParam taskParam {};
-    taskParam.taskType                 = TaskParamType::TASK_UB_INLINE_WRITE;
-    taskParam.beginTime                = ProfGetCurCpuTimestamp();
+    TaskParam taskParam{};
+    taskParam.taskType = TaskParamType::TASK_UB_INLINE_WRITE;
+    taskParam.beginTime = ProfGetCurCpuTimestamp();
     FillTaskParamDmaPub(taskParam, dst, size, DmaOp::HCCL_DMA_WRITE);
-    taskParam.taskPara.DMA.notifyID    = notifyId;
+    taskParam.taskPara.DMA.notifyID = notifyId;
     taskParam.taskPara.DMA.notifyValue = 1;
 
     AddTaskCallback(stream, taskId, taskParam);
@@ -516,8 +518,8 @@ void UbTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, cons
     BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
 
     ProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
-                     reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
-                     locRmaBufSlicelite.GetSize(), stream, DmaOp::HCCL_DMA_READ, taskId);
+        reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()), locRmaBufSlicelite.GetSize(), stream,
+        DmaOp::HCCL_DMA_READ, taskId);
 }
 
 void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
@@ -533,12 +535,12 @@ void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, con
     BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
 
     ProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
-                     reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
-                     locRmaBufSlicelite.GetSize(), stream, DmaOp::HCCL_DMA_WRITE, taskId);
+        reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()), locRmaBufSlicelite.GetSize(), stream,
+        DmaOp::HCCL_DMA_WRITE, taskId);
 }
 
-void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
-                                     const StreamLite &stream)
+void UbTransportLiteImpl::ReadReduce(
+    const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn, const StreamLite &stream)
 {
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
@@ -551,12 +553,11 @@ void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt
     BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
 
     ReduceProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
-                            reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
-                            locRmaBufSlicelite.GetSize(), reduceIn, stream, taskId);
+        reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()), locRmaBufSlicelite.GetSize(), reduceIn, stream, taskId);
 }
 
-void UbTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
-                                      const StreamLite &stream)
+void UbTransportLiteImpl::WriteReduce(
+    const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn, const StreamLite &stream)
 {
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
@@ -565,17 +566,16 @@ void UbTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rm
     // 当前使用1个connection，下标为0
     auto locRmaBufSlicelite = GetRmaBufSlicelite(loc);
     auto rmtRmaBufSlicelite = GetRmtRmaBufSliceLite(rmt);
-    connVec[0]->WriteReduce(reduceIn.dataType, reduceIn.reduceOp, locRmaBufSlicelite, stream,
-                            rmtRmaBufSlicelite, cfg, connOut);
+    connVec[0]->WriteReduce(
+        reduceIn.dataType, reduceIn.reduceOp, locRmaBufSlicelite, stream, rmtRmaBufSlicelite, cfg, connOut);
     BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
 
     ReduceProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
-                            reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
-                            locRmaBufSlicelite.GetSize(), reduceIn, stream, taskId);
+        reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()), locRmaBufSlicelite.GetSize(), reduceIn, stream, taskId);
 }
 
-void UbTransportLiteImpl::ExecProfiling(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
-                const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId)
+void UbTransportLiteImpl::ExecProfiling(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt,
+    const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId)
 {
     u32 insNum = loc.size();
     u64 totalSize = 0;
@@ -588,18 +588,18 @@ void UbTransportLiteImpl::ExecProfiling(const std::vector<RmaBufferLite> &loc, c
             dmaOp = DmaOp::HCCL_DMA_READ;
         }
         ProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc[insNum - 1]).GetAddr()),
-                         reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()),
-                         totalSize, stream, dmaOp, taskId);
+            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()), totalSize, stream, dmaOp,
+            taskId);
     } else {
         ReduceProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc[insNum - 1]).GetAddr()),
-                               reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()),
-                               totalSize, transferOp[insNum - 1].reduceIn, stream, taskId);
+            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()), totalSize,
+            transferOp[insNum - 1].reduceIn, stream, taskId);
     }
 }
 
-void UbTransportLiteImpl::ExecProfilingAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
-                const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId,
-                const std::vector<uint32_t> &notifyIdxs)
+void UbTransportLiteImpl::ExecProfilingAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt,
+    const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId,
+    const std::vector<uint32_t> &notifyIdxs)
 {
     u32 insNum = loc.size();
     u64 totalSize = 0;
@@ -609,31 +609,32 @@ void UbTransportLiteImpl::ExecProfilingAll(const std::vector<RmaBufferLite> &loc
 
     if (transferOp[insNum - 1].transType == TransferType::READ) {
         ProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc[insNum - 1]).GetAddr()),
-                         reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()),
-                         totalSize, stream, DmaOp::HCCL_DMA_READ, taskId);
+            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()), totalSize, stream,
+            DmaOp::HCCL_DMA_READ, taskId);
     } else if (transferOp[insNum - 1].transType == TransferType::WRITE) {
         ProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc[insNum - 1]).GetAddr()),
-                         reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()),
-                         totalSize, stream, DmaOp::HCCL_DMA_WRITE, taskId);
+            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()), totalSize, stream,
+            DmaOp::HCCL_DMA_WRITE, taskId);
     } else if (transferOp[insNum - 1].transType == TransferType::READ_REDUCE) {
         ReduceProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc[insNum - 1]).GetAddr()),
-                               reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()),
-                               totalSize, transferOp[insNum - 1].reduceIn, stream, taskId);
+            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()), totalSize,
+            transferOp[insNum - 1].reduceIn, stream, taskId);
     } else if (transferOp[insNum - 1].transType == TransferType::WRITE_REDUCE) {
         ReduceProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc[insNum - 1]).GetAddr()),
-                               reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()),
-                               totalSize, transferOp[insNum - 1].reduceIn, stream, taskId);
+            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()), totalSize,
+            transferOp[insNum - 1].reduceIn, stream, taskId);
     } else if (transferOp[insNum - 1].transType == TransferType::WRITE_WITH_NOTIFY) {
         WriteWithNotifyProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc[insNum - 1]).GetAddr()),
-                                        reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()),
-                                        totalSize, stream, taskId, GetRmtNotifySliceLite(notifyIdxs[insNum - 1]).GetAddr());
+            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()), totalSize, stream, taskId,
+            GetRmtNotifySliceLite(notifyIdxs[insNum - 1]).GetAddr());
     } else if (transferOp[insNum - 1].transType == TransferType::WRITE_REDUCE_WITH_NOTIFY) {
         WriteReduceWithNotifyProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc[insNum - 1]).GetAddr()),
-                                            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()),
-                                            totalSize, transferOp[insNum - 1].reduceIn, stream, taskId, GetRmtNotifySliceLite(notifyIdxs[insNum - 1]).GetAddr());
+            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt[insNum - 1]).GetAddr()), totalSize,
+            transferOp[insNum - 1].reduceIn, stream, taskId, GetRmtNotifySliceLite(notifyIdxs[insNum - 1]).GetAddr());
     } else if (transferOp[insNum - 1].transType == TransferType::NOTIFY_RECORD) {
         NotifyRecordProfilingProcess(reinterpret_cast<void *>(GetRmtNotifySliceLite(notifyIdxs[insNum - 1]).GetAddr()),
-                                    GetRmtNotifySliceLite(notifyIdxs[insNum - 1]).GetSize(), stream, taskId, GetRmtNotifySliceLite(notifyIdxs[insNum - 1]).GetAddr());
+            GetRmtNotifySliceLite(notifyIdxs[insNum - 1]).GetSize(), stream, taskId,
+            GetRmtNotifySliceLite(notifyIdxs[insNum - 1]).GetAddr());
     }
 }
 
@@ -648,17 +649,17 @@ void UbTransportLiteImpl::BatchTransfer(const std::vector<RmaBufferLite> &loc, c
     auto taskId = stream.GetRtsq()->GetTaskId();
     u32 insNum = loc.size();
     for (u32 i = 0; i < insNum; i++) {
-        cfg.cqeEn     = (i == insNum - 1) ? true : false; // 返回最后一个sqe的cqe
-        cfg.placeOdr  = UB_RELAX_ORDER;
+        cfg.cqeEn = (i == insNum - 1) ? true : false; // 返回最后一个sqe的cqe
+        cfg.placeOdr = UB_RELAX_ORDER;
         cfg.compOrder = UB_NO_COMPLETION;
 
-        auto localBuffer  = GetRmaBufSlicelite(loc[i]);
+        auto localBuffer = GetRmaBufSlicelite(loc[i]);
         auto remoteBuffer = GetRmtRmaBufSliceLite(rmt[i]);
         if (transferOp[i].transType == TransferType::WRITE) {
-            connVec[0]->Write(localBuffer, remoteBuffer, cfg, stream, connOut); // 当前只有一个connection，对应一个jetty 
+            connVec[0]->Write(localBuffer, remoteBuffer, cfg, stream, connOut); // 当前只有一个connection，对应一个jetty
         } else if (transferOp[i].transType == TransferType::WRITE_REDUCE) { // write reduce
             connVec[0]->WriteReduce(transferOp[i].reduceIn.dataType, transferOp[i].reduceIn.reduceOp, localBuffer,
-                        stream, remoteBuffer, cfg, connOut);
+                stream, remoteBuffer, cfg, connOut);
         } else if (transferOp[i].transType == TransferType::READ) {
             connVec[0]->Read(localBuffer, remoteBuffer, cfg, stream, connOut); // 当前只有一个connection，对应一个jetty
         } else if (transferOp[i].transType == TransferType::READ_REDUCE) { // read reduce
@@ -671,36 +672,32 @@ void UbTransportLiteImpl::BatchTransfer(const std::vector<RmaBufferLite> &loc, c
 }
 
 // Convert hccl::HcommDataType => Hccl::DataType, hccl::HcommReduceOp => Hccl::ReduceOp
-static const std::unordered_map<HcommReduceOp, Hccl::ReduceOp> mapHcommReduceOpA5 = {
-    {HcommReduceOp::HCOMM_REDUCE_SUM,  Hccl::ReduceOp::SUM},
-    {HcommReduceOp::HCOMM_REDUCE_PROD, Hccl::ReduceOp::PROD},
-    {HcommReduceOp::HCOMM_REDUCE_MAX,  Hccl::ReduceOp::MAX},
-    {HcommReduceOp::HCOMM_REDUCE_MIN,  Hccl::ReduceOp::MIN},
-    {HcommReduceOp::HCOMM_REDUCE_RESERVED, Hccl::ReduceOp::INVALID}
-};
+static const std::unordered_map<HcommReduceOp, Hccl::ReduceOp> mapHcommReduceOpA5
+    = {{HcommReduceOp::HCOMM_REDUCE_SUM, Hccl::ReduceOp::SUM}, {HcommReduceOp::HCOMM_REDUCE_PROD, Hccl::ReduceOp::PROD},
+        {HcommReduceOp::HCOMM_REDUCE_MAX, Hccl::ReduceOp::MAX}, {HcommReduceOp::HCOMM_REDUCE_MIN, Hccl::ReduceOp::MIN},
+        {HcommReduceOp::HCOMM_REDUCE_RESERVED, Hccl::ReduceOp::INVALID}};
 
 static const std::unordered_map<HcommDataType, Hccl::DataType> mapHcommDataTypeA5 = {
 #ifndef OPEN_BUILD_PROJECT
-    {HcommDataType::HCOMM_DATA_TYPE_HIF8,     Hccl::DataType::HIF8},
-    {HcommDataType::HCOMM_DATA_TYPE_FP8E4M3,  Hccl::DataType::FP8E4M3},
-    {HcommDataType::HCOMM_DATA_TYPE_FP8E5M2,  Hccl::DataType::FP8E5M2},
-    {HcommDataType::HCOMM_DATA_TYPE_FP8E8M0,  Hccl::DataType::FP8E8M0},
+    {HcommDataType::HCOMM_DATA_TYPE_HIF8, Hccl::DataType::HIF8},
+    {HcommDataType::HCOMM_DATA_TYPE_FP8E4M3, Hccl::DataType::FP8E4M3},
+    {HcommDataType::HCOMM_DATA_TYPE_FP8E5M2, Hccl::DataType::FP8E5M2},
+    {HcommDataType::HCOMM_DATA_TYPE_FP8E8M0, Hccl::DataType::FP8E8M0},
 #endif
-    {HcommDataType::HCOMM_DATA_TYPE_INT8,     Hccl::DataType::INT8},
-    {HcommDataType::HCOMM_DATA_TYPE_INT16,    Hccl::DataType::INT16},
-    {HcommDataType::HCOMM_DATA_TYPE_INT32,    Hccl::DataType::INT32},
-    {HcommDataType::HCOMM_DATA_TYPE_INT64,    Hccl::DataType::INT64},
-    {HcommDataType::HCOMM_DATA_TYPE_INT128,   Hccl::DataType::INT128},
-    {HcommDataType::HCOMM_DATA_TYPE_UINT8,    Hccl::DataType::UINT8},
-    {HcommDataType::HCOMM_DATA_TYPE_UINT16,   Hccl::DataType::UINT16},
-    {HcommDataType::HCOMM_DATA_TYPE_UINT32,   Hccl::DataType::UINT32},
-    {HcommDataType::HCOMM_DATA_TYPE_UINT64,   Hccl::DataType::UINT64},
-    {HcommDataType::HCOMM_DATA_TYPE_FP16,     Hccl::DataType::FP16},
-    {HcommDataType::HCOMM_DATA_TYPE_FP32,     Hccl::DataType::FP32},
-    {HcommDataType::HCOMM_DATA_TYPE_FP64,     Hccl::DataType::FP64},
-    {HcommDataType::HCOMM_DATA_TYPE_BFP16,    Hccl::DataType::BFP16},
-    {HcommDataType::HCOMM_DATA_TYPE_RESERVED, Hccl::DataType::INVALID}
-};
+    {HcommDataType::HCOMM_DATA_TYPE_INT8, Hccl::DataType::INT8},
+    {HcommDataType::HCOMM_DATA_TYPE_INT16, Hccl::DataType::INT16},
+    {HcommDataType::HCOMM_DATA_TYPE_INT32, Hccl::DataType::INT32},
+    {HcommDataType::HCOMM_DATA_TYPE_INT64, Hccl::DataType::INT64},
+    {HcommDataType::HCOMM_DATA_TYPE_INT128, Hccl::DataType::INT128},
+    {HcommDataType::HCOMM_DATA_TYPE_UINT8, Hccl::DataType::UINT8},
+    {HcommDataType::HCOMM_DATA_TYPE_UINT16, Hccl::DataType::UINT16},
+    {HcommDataType::HCOMM_DATA_TYPE_UINT32, Hccl::DataType::UINT32},
+    {HcommDataType::HCOMM_DATA_TYPE_UINT64, Hccl::DataType::UINT64},
+    {HcommDataType::HCOMM_DATA_TYPE_FP16, Hccl::DataType::FP16},
+    {HcommDataType::HCOMM_DATA_TYPE_FP32, Hccl::DataType::FP32},
+    {HcommDataType::HCOMM_DATA_TYPE_FP64, Hccl::DataType::FP64},
+    {HcommDataType::HCOMM_DATA_TYPE_BFP16, Hccl::DataType::BFP16},
+    {HcommDataType::HCOMM_DATA_TYPE_RESERVED, Hccl::DataType::INVALID}};
 
 static HcclResult CheckReduceHcommDataTypeAndHcommReduceOp(HcommDataType dataType, HcommReduceOp reduceOp)
 {
@@ -719,24 +716,24 @@ static HcclResult CheckReduceHcommDataTypeAndHcommReduceOp(HcommDataType dataTyp
     return HCCL_SUCCESS;
 }
 
-constexpr u32 SIZE_TABLE[HCCL_DATA_TYPE_RESERVED] = {sizeof(s8), sizeof(s16), sizeof(s32),
-    2, sizeof(float), sizeof(s64), sizeof(u64), sizeof(u8), sizeof(u16), sizeof(u32),
-    8, 2, 16, 2, 1, 1, 1, 1};
+constexpr u32 SIZE_TABLE[HCCL_DATA_TYPE_RESERVED] = {sizeof(s8), sizeof(s16), sizeof(s32), 2, sizeof(float),
+    sizeof(s64), sizeof(u64), sizeof(u8), sizeof(u16), sizeof(u32), 8, 2, 16, 2, 1, 1, 1, 1};
 
-static HcclResult ParasReduceData(const HcommBatchTransferDesc &transferDesc, uint64_t &len, 
- 	                                     HcommDataType &dataType, HcommReduceOp &reduceOp)
+static HcclResult ParasReduceData(
+    const HcommBatchTransferDesc &transferDesc, uint64_t &len, HcommDataType &dataType, HcommReduceOp &reduceOp)
 {
     len = transferDesc.transferInfo.reduce.count;
     dataType = transferDesc.transferInfo.reduce.dataType;
     reduceOp = transferDesc.transferInfo.reduce.reduceOp;
     auto ret = CheckReduceHcommDataTypeAndHcommReduceOp(dataType, reduceOp);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("FAIL at CheckReduceHcommDataTypeAndHcommReduceOp dataType[%d], reduceOp[%d].", dataType, reduceOp), ret);
+        HCCL_ERROR("FAIL at CheckReduceHcommDataTypeAndHcommReduceOp dataType[%d], reduceOp[%d].", dataType, reduceOp),
+        ret);
     return HCCL_SUCCESS;
 }
 
-static HcclResult ParseData(const HcommBatchTransferDesc &transferDesc, void* &rmt, void* &loc,
-                        uint64_t &len, Hccl::TransferType &tfType, HcommDataType &dataType, HcommReduceOp &reduceOp, uint32_t &notifyIdx)
+static HcclResult ParseData(const HcommBatchTransferDesc &transferDesc, void *&rmt, void *&loc, uint64_t &len,
+    Hccl::TransferType &tfType, HcommDataType &dataType, HcommReduceOp &reduceOp, uint32_t &notifyIdx)
 {
     if (transferDesc.transType == HCOMM_TRANSFER_TYPE_WRITE) {
         rmt = transferDesc.transferInfo.write.dst; // write操作，dst是远端地址
@@ -779,15 +776,15 @@ static HcclResult ParseData(const HcommBatchTransferDesc &transferDesc, void* &r
     } else {
         HCCL_ERROR("[%s] unsupported transType[%d]", __func__, transferDesc.transType);
         return HCCL_E_NOT_SUPPORT;
-    }   
+    }
     if (reduceOp != HcommReduceOp::HCOMM_REDUCE_RESERVED) { // 对于规约类型, size = count * sizeof(datatype)
         len = len * SIZE_TABLE[dataType];
     }
     return HCCL_SUCCESS;
 }
-constexpr uint32_t       NOTIFYIDX_INVALID_VALUE  = 0xFFFFFFFF; // NOTIFY idex非法值
-HcclResult UbTransportLiteImpl::ExecuteBatchTransfer(StreamLite *streamLitePtr,
-    const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum)
+constexpr uint32_t NOTIFYIDX_INVALID_VALUE = 0xFFFFFFFF; // NOTIFY idex非法值
+HcclResult UbTransportLiteImpl::ExecuteBatchTransfer(
+    StreamLite *streamLitePtr, const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum)
 {
     std::vector<Hccl::RmaBufferLite> locSlices;
     std::vector<Hccl::Buffer> rmtSlices;
@@ -814,14 +811,17 @@ HcclResult UbTransportLiteImpl::ExecuteBatchTransfer(StreamLite *streamLitePtr,
             CHK_PTR_NULL(loc);
             HcclResult ret = BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(loc), len, locRmaBuf);
             CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite for index %u. rmt[0x%llx], loc[0x%llx], len[0x%llx], tfType[%u], dataType[%d], reduceOp[%d].",
-                __func__, i, rmt, loc, len, tfType, dataType, reduceOp), ret);
+                HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite for index %u. rmt[0x%llx], loc[0x%llx], len[0x%llx], "
+                           "tfType[%u], dataType[%d], reduceOp[%d].",
+                    __func__, i, rmt, loc, len, tfType, dataType, reduceOp),
+                ret);
         }
         if (tfType == Hccl::TransferType::NOTIFY_RECORD || tfType == Hccl::TransferType::WRITE_WITH_NOTIFY
             || tfType == Hccl::TransferType::WRITE_REDUCE_WITH_NOTIFY) {
             CHK_PRT_RET(notifyIdx == NOTIFYIDX_INVALID_VALUE,
-                HCCL_ERROR("[%s] FAIL at ParseData for index %u. tfType[%u], notifyIdx[%u].",
-                __func__, i, tfType, notifyIdx), HCCL_E_PARA);
+                HCCL_ERROR(
+                    "[%s] FAIL at ParseData for index %u. tfType[%u], notifyIdx[%u].", __func__, i, tfType, notifyIdx),
+                HCCL_E_PARA);
         }
         notifyIdxs.push_back(notifyIdx);
         locSlices.push_back(locRmaBuf);
@@ -833,56 +833,62 @@ HcclResult UbTransportLiteImpl::ExecuteBatchTransfer(StreamLite *streamLitePtr,
 
         transferOps.push_back(Hccl::BaseTransportLiteImpl::TransferOp{tfType, reduceIn});
 
-        HCCL_DEBUG("[%s] Prepared transfer op for index %u. rmt[0x%llx], loc[0x%llx], len[0x%llx], tfType[%u], dataType[%d], reduceOp[%d].",
+        HCCL_DEBUG("[%s] Prepared transfer op for index %u. rmt[0x%llx], loc[0x%llx], len[0x%llx], tfType[%u], "
+                   "dataType[%d], reduceOp[%d].",
             __func__, i, rmt, loc, len, tfType, dataType, reduceOp);
     }
-    EXCEPTION_CATCH(BatchTransferAll(locSlices, rmtSlices, transferOps, notifyIdxs, *streamLitePtr), return HCCL_E_INTERNAL);
+    EXCEPTION_CATCH(
+        BatchTransferAll(locSlices, rmtSlices, transferOps, notifyIdxs, *streamLitePtr), return HCCL_E_INTERNAL);
     return HCCL_SUCCESS;
 }
 
 void UbTransportLiteImpl::BatchTransferAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt,
-    const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const std::vector<uint32_t> &notifyIdxs, const StreamLite &stream)
+    const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const std::vector<uint32_t> &notifyIdxs,
+    const StreamLite &stream)
 {
     if (UNLIKELY(loc.empty())) {
         return;
     }
     auto taskId = stream.GetRtsq()->GetTaskId();
-    u64  notifyData = 1;          // 普通notify，固定1，用于writeWithNotify与writeReduceWithNotify
+    u64 notifyData = 1; // 普通notify，固定1，用于writeWithNotify与writeReduceWithNotify
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
     u32 insNum = loc.size();
     for (u32 i = 0; i < insNum; i++) {
-        cfg.cqeEn     = (i == insNum - 1) ? true : false; // 返回最后一个sqe的cqe
-        cfg.placeOdr  = (i == insNum - 1) ? UB_STRONG_ORDER : UB_RELAX_ORDER; // 最后一个要求保序
+        cfg.cqeEn = (i == insNum - 1) ? true : false;                        // 返回最后一个sqe的cqe
+        cfg.placeOdr = (i == insNum - 1) ? UB_STRONG_ORDER : UB_RELAX_ORDER; // 最后一个要求保序
         cfg.compOrder = (i == insNum - 1) ? UB_COMPLETION : UB_NO_COMPLETION;
 
         if (transferOp[i].transType == TransferType::NOTIFY_RECORD) { // notifyRecord操作没有loc/rmt，因此单独处理
-            if (notifyIdxs[i] == 1) { // PostFin场景
-                cfg.cqeEn     = true;
-                cfg.placeOdr  = UB_STRONG_ORDER;
+            if (notifyIdxs[i] == 1) {                                 // PostFin场景
+                cfg.cqeEn = true;
+                cfg.placeOdr = UB_STRONG_ORDER;
                 cfg.compOrder = UB_COMPLETION;
             }
-            u32           inlineData = 1;
+            u32 inlineData = 1;
             // 当前使用1个connection，下标为0 构建sqe
-            connVec[0]->InlineWrite(reinterpret_cast<u8 *>(&inlineData), UB_INLINE_WRITE_SIZE, GetRmtNotifySliceLite(notifyIdxs[i]),
-                                    cfg, stream, connOut);
+            connVec[0]->InlineWrite(reinterpret_cast<u8 *>(&inlineData), UB_INLINE_WRITE_SIZE,
+                GetRmtNotifySliceLite(notifyIdxs[i]), cfg, stream, connOut);
         } else {
-            auto localBuffer  = GetRmaBufSlicelite(loc[i]);
+            auto localBuffer = GetRmaBufSlicelite(loc[i]);
             auto remoteBuffer = GetRmtRmaBufSliceLite(rmt[i]);
 
             if (transferOp[i].transType == TransferType::WRITE) {
                 connVec[0]->Write(localBuffer, remoteBuffer, cfg, stream, connOut);
             } else if (transferOp[i].transType == TransferType::WRITE_REDUCE) {
-                connVec[0]->WriteReduce(transferOp[i].reduceIn.dataType, transferOp[i].reduceIn.reduceOp, localBuffer, stream, remoteBuffer, cfg, connOut);
+                connVec[0]->WriteReduce(transferOp[i].reduceIn.dataType, transferOp[i].reduceIn.reduceOp, localBuffer,
+                    stream, remoteBuffer, cfg, connOut);
             } else if (transferOp[i].transType == TransferType::READ) {
                 connVec[0]->Read(localBuffer, remoteBuffer, cfg, stream, connOut);
             } else if (transferOp[i].transType == TransferType::READ_REDUCE) {
                 connVec[0]->ReadReduce(transferOp[i].reduceIn, localBuffer, remoteBuffer, stream, cfg, connOut);
             } else if (transferOp[i].transType == TransferType::WRITE_WITH_NOTIFY) {
-                connVec[0]->WriteWithNotify(localBuffer, remoteBuffer, cfg, connOut, GetRmtNotifySliceLite(notifyIdxs[i]), stream, notifyData); // 当前使用1个connection，下标为0
+                connVec[0]->WriteWithNotify(localBuffer, remoteBuffer, cfg, connOut,
+                    GetRmtNotifySliceLite(notifyIdxs[i]), stream, notifyData); // 当前使用1个connection，下标为0
             } else if (transferOp[i].transType == TransferType::WRITE_REDUCE_WITH_NOTIFY) {
-                connVec[0]->WriteReduceWithNotify(transferOp[i].reduceIn.dataType, transferOp[i].reduceIn.reduceOp, localBuffer,
-                                                remoteBuffer, cfg, stream, connOut, GetRmtNotifySliceLite(notifyIdxs[i]), notifyData); // 当前使用1个connection，下标为0
+                connVec[0]->WriteReduceWithNotify(transferOp[i].reduceIn.dataType, transferOp[i].reduceIn.reduceOp,
+                    localBuffer, remoteBuffer, cfg, stream, connOut, GetRmtNotifySliceLite(notifyIdxs[i]),
+                    notifyData); // 当前使用1个connection，下标为0
             }
         }
     }
@@ -891,20 +897,20 @@ void UbTransportLiteImpl::BatchTransferAll(const std::vector<RmaBufferLite> &loc
     ExecProfilingAll(loc, rmt, transferOp, stream, taskId, notifyIdxs);
 }
 
-void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const WithNotifyIn &withNotify,
-                                          const StreamLite &stream)
+void UbTransportLiteImpl::WriteWithNotify(
+    const RmaBufferLite &loc, const Buffer &rmt, const WithNotifyIn &withNotify, const StreamLite &stream)
 {
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
-    u64           notifyData = 1; // 普通notify，固定1
+    u64 notifyData = 1; // 普通notify，固定1
     auto taskId = stream.GetRtsq()->GetTaskId();
 
     // 当前使用1个connection，下标为0
     auto locRmaBufSlicelite = GetRmaBufSlicelite(loc);
     auto rmtRmaBufSlicelite = GetRmtRmaBufSliceLite(rmt);
     auto rmtNotifySliceLite = GetRmtNotifySliceLite(withNotify.index_);
-    connVec[0]->WriteWithNotify(locRmaBufSlicelite, rmtRmaBufSlicelite, cfg, connOut,
-                                rmtNotifySliceLite, stream, notifyData);
+    connVec[0]->WriteWithNotify(
+        locRmaBufSlicelite, rmtRmaBufSlicelite, cfg, connOut, rmtNotifySliceLite, stream, notifyData);
     BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
 
     if (!IsReportTask()) {
@@ -912,15 +918,15 @@ void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer
     }
 
     TaskParam taskParam{};
-    taskParam.taskType              = TaskParamType::TASK_WRITE_WITH_NOTIFY;
-    taskParam.beginTime             = ProfGetCurCpuTimestamp();
-    taskParam.taskPara.DMA.src      = reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr());
-    taskParam.taskPara.DMA.dst      = reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr());
-    taskParam.taskPara.DMA.size     = locRmaBufSlicelite.GetSize();
+    taskParam.taskType = TaskParamType::TASK_WRITE_WITH_NOTIFY;
+    taskParam.beginTime = ProfGetCurCpuTimestamp();
+    taskParam.taskPara.DMA.src = reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr());
+    taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr());
+    taskParam.taskPara.DMA.size = locRmaBufSlicelite.GetSize();
     taskParam.taskPara.DMA.notifyID = rmtNotifySliceLite.GetNotifyId();
     taskParam.taskPara.DMA.notifyValue = 1;
     taskParam.taskPara.DMA.linkType = DfxLinkType::UB;
-    taskParam.taskPara.DMA.dmaOp    = DmaOp::HCCL_DMA_WRITE;
+    taskParam.taskPara.DMA.dmaOp = DmaOp::HCCL_DMA_WRITE;
     taskParam.taskPara.DMA.locEid = GetLocEid();
     taskParam.taskPara.DMA.rmtEid = GetRmtEid();
 
@@ -928,44 +934,43 @@ void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer
 }
 
 void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
-                                                const WithNotifyIn &withNotify, const StreamLite &stream)
+    const WithNotifyIn &withNotify, const StreamLite &stream)
 {
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
-    u64           notifyData = 1;                               // 普通notify，固定1
+    u64 notifyData = 1; // 普通notify，固定1
     auto taskId = stream.GetRtsq()->GetTaskId();
 
     // 当前使用1个connection，下标为0
     auto locRmaBufSlicelite = GetRmaBufSlicelite(loc);
     auto rmtRmaBufSlicelite = GetRmtRmaBufSliceLite(rmt);
     auto rmtNotifySliceLite = GetRmtNotifySliceLite(withNotify.index_);
-    connVec[0]->WriteReduceWithNotify(reduceIn.dataType, reduceIn.reduceOp, locRmaBufSlicelite,
-                                      rmtRmaBufSlicelite, cfg, stream, connOut, rmtNotifySliceLite,
-                                      notifyData);
+    connVec[0]->WriteReduceWithNotify(reduceIn.dataType, reduceIn.reduceOp, locRmaBufSlicelite, rmtRmaBufSlicelite, cfg,
+        stream, connOut, rmtNotifySliceLite, notifyData);
     BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
     if (!IsReportTask()) {
         return;
     }
 
     TaskParam taskParam{};
-    taskParam.taskType                 = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
-    taskParam.beginTime                = ProfGetCurCpuTimestamp();
-    taskParam.taskPara.Reduce.src      = reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr());
-    taskParam.taskPara.Reduce.dst      = reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr());
-    taskParam.taskPara.Reduce.size     = locRmaBufSlicelite.GetSize();
+    taskParam.taskType = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
+    taskParam.beginTime = ProfGetCurCpuTimestamp();
+    taskParam.taskPara.Reduce.src = reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr());
+    taskParam.taskPara.Reduce.dst = reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr());
+    taskParam.taskPara.Reduce.size = locRmaBufSlicelite.GetSize();
     taskParam.taskPara.Reduce.notifyID = rmtNotifySliceLite.GetNotifyId();
     taskParam.taskPara.Reduce.notifyValue = 1;
     taskParam.taskPara.Reduce.linkType = DfxLinkType::UB;
     taskParam.taskPara.Reduce.reduceOp = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
     taskParam.taskPara.Reduce.dataType = DataTypeToHcclDataType(reduceIn.dataType);
-    taskParam.taskPara.Reduce.locEid   = GetLocEid();
-    taskParam.taskPara.Reduce.rmtEid   = GetRmtEid();
+    taskParam.taskPara.Reduce.locEid = GetLocEid();
+    taskParam.taskPara.Reduce.rmtEid = GetRmtEid();
 
     AddTaskCallback(stream, taskId, taskParam);
 }
 
-void UbTransportLiteImpl::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
-        const StreamLite &stream)
+void UbTransportLiteImpl::BatchOneSidedRead(
+    const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt, const StreamLite &stream)
 {
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
@@ -975,8 +980,8 @@ void UbTransportLiteImpl::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, 
     BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
 }
 
-void UbTransportLiteImpl::BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
-        const StreamLite &stream)
+void UbTransportLiteImpl::BatchOneSidedWrite(
+    const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt, const StreamLite &stream)
 {
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
@@ -986,7 +991,6 @@ void UbTransportLiteImpl::BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc,
     BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
 }
 
- 
 Eid UbTransportLiteImpl::GetLocEid() const
 {
     return connVec[0]->GetLocEid();
@@ -1007,7 +1011,7 @@ HcclResult UbTransportLiteImpl::Clean()
 
     // 清理connVec，connLite由UbConnLiteMgr管理
     for (auto &it : connUniqueIdVec) {
-       DECTOR_TRY_CATCH("UbTransportLiteImpl",  UbConnLiteMgr::GetInstance().Clear(it));
+        DECTOR_TRY_CATCH("UbTransportLiteImpl", UbConnLiteMgr::GetInstance().Clear(it));
     }
     connUniqueIdVec.clear();
     connVec.clear();
@@ -1032,7 +1036,7 @@ void UbTransportLiteImpl::SetFenceConfig(SqeConfigLite &cfg)
 {
     if (fence_) {
         cfg.fence = UB_FENCE_ENABLED;
-        cfg.placeOdr  = UB_STRONG_ORDER;
+        cfg.placeOdr = UB_STRONG_ORDER;
         cfg.compOrder = UB_COMPLETION;
     }
     fence_ = false;
@@ -1040,7 +1044,7 @@ void UbTransportLiteImpl::SetFenceConfig(SqeConfigLite &cfg)
 
 bool UbTransportLiteImpl::IsReportTask()
 {
-    return (taskExceptionEnable_ || ProfilingHandlerLite::GetInstance().GetProfL1State()) &&
-           (callback_ != nullptr || newCallback_ != nullptr);
+    return (taskExceptionEnable_ || ProfilingHandlerLite::GetInstance().GetProfL1State())
+           && (callback_ != nullptr || newCallback_ != nullptr);
 }
 } // namespace Hccl

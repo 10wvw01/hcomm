@@ -31,10 +31,7 @@
 namespace Hccl {
 using CcuParamsMappingKeyType = std::uint32_t;
 constexpr std::size_t CCU_SFL_PARAM_KEY_LEN = 3;
-constexpr std::size_t CCU_SFL_KEY_COUNT_PLACE = 2;
-constexpr u32 SFL_TOKEN_VALUE_INDEX = 2;
 using CcuSFLMappingKey = std::array<CcuParamsMappingKeyType, CCU_SFL_PARAM_KEY_LEN>;
-constexpr int kValidStates = AcceleratorState::CCU_MS | AcceleratorState::CCU_SCHED;
 struct CachedCCUParams {
 public:
     rtCcuTaskInfo_t *ccuParams{nullptr};
@@ -47,8 +44,8 @@ public:
 
     CachedCCUParams() = default;
     explicit CachedCCUParams(std::vector<std::vector<Hccl::CcuTaskParam>> &&ccuInstruction,
-                             std::vector<std::vector<CcuProfilingInfo>> &&profilingInfo, std::size_t execId,
-                             CcuInstType insType, bool isSlave, void* comm);
+        std::vector<std::vector<CcuProfilingInfo>> &&profilingInfo, std::size_t execId, CcuInstType insType,
+        bool isSlave, void *comm);
 
     CachedCCUParams(const CachedCCUParams &) = delete;
     CachedCCUParams &operator=(const CachedCCUParams &) = delete;
@@ -95,8 +92,8 @@ private:
         return aligned_malloc(alignment, round_up_to(size, alignment));
     }
 
-    rtCcuTaskInfo_t *alloc_and_memcpy_aligned(const std::vector<std::vector<rtCcuTaskInfo_t>> &vecs,
-                                              std::size_t alignment);
+    rtCcuTaskInfo_t *alloc_and_memcpy_aligned(
+        const std::vector<std::vector<rtCcuTaskInfo_t>> &vecs, std::size_t alignment);
 };
 
 inline void SuperFastLoad(rtCcuTaskInfo_t *params, aclrtStream const streamPtr, int counts)
@@ -105,7 +102,7 @@ inline void SuperFastLoad(rtCcuTaskInfo_t *params, aclrtStream const streamPtr, 
         HrtCcuLaunch(params[i], streamPtr);
     }
 }
-}  // namespace Hccl
+} // namespace Hccl
 
 namespace std {
 constexpr std::size_t NUMBER_SIX = 6;
@@ -116,26 +113,24 @@ struct ArrayHasher {
     {
         std::size_t hashVal = 0;
         for (auto ccuParam : ccuParams) {
-            hashVal ^=
-                std::hash<std::uint32_t>{}(ccuParam) + 0x9e3779b9 + (hashVal << NUMBER_SIX) + (hashVal >> NUMBER_TWO);
+            hashVal ^= std::hash<std::uint32_t>{}(ccuParam) + 0x9e3779b9 + (hashVal << NUMBER_SIX)
+                       + (hashVal >> NUMBER_TWO);
         }
         return hashVal;
     }
 };
 
-template <>
-struct hash<Hccl::OpType> {
+template <> struct hash<Hccl::OpType> {
     std::size_t operator()(const Hccl::OpType &type) const noexcept
     {
         return static_cast<std::size_t>(type);
     }
 };
-template <>
-struct hash<const Hccl::OpType> {
+template <> struct hash<const Hccl::OpType> {
     std::size_t operator()(const Hccl::OpType &type) const noexcept
     {
         return static_cast<std::size_t>(type);
     }
 };
-};      // namespace std
-#endif  // HCCL_CCU_SUPER_FAST_LOAD_H
+};     // namespace std
+#endif // HCCL_CCU_SUPER_FAST_LOAD_H
