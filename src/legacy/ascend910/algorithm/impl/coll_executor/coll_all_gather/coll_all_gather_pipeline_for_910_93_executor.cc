@@ -155,10 +155,10 @@ HcclResult CollAllGatherPipelineFor91093Executor::Orchestrate(
 
     // 计算通信域信息和内存类型
     unitSize_ = SIZE_TABLE[param.DataDes.dataType];
-    cclInputSizeHalved_ = algResResp_->cclInputMem.size() / 2;
+    cclInputSizeHalved_ = algResResp_->cclInputMem.size() / PIPELINE_NUM;
     cclInputAMem_ = algResResp_->cclInputMem.range(0, cclInputSizeHalved_);
     cclInputBMem_ = algResResp_->cclInputMem.range(cclInputSizeHalved_, cclInputSizeHalved_);
-    cclOutputSizeHalved_ = algResResp_->cclOutputMem.size() / 2;
+    cclOutputSizeHalved_ = algResResp_->cclOutputMem.size() / PIPELINE_NUM;
     cclOutputAMem_ = algResResp_->cclOutputMem.range(0, cclOutputSizeHalved_);
     cclOutputBMem_ = algResResp_->cclOutputMem.range(cclOutputSizeHalved_, cclOutputSizeHalved_);
 

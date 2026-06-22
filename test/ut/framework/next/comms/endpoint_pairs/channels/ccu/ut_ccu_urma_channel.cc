@@ -97,7 +97,7 @@ TEST_F(CcuUrmaChannelTest, Ut_BuildBufferInfos_When_LocalUbHandle_Expect_BufferI
     EXPECT_EQ(bufferInfos[0].tokenId, localRmaBuffer->GetTokenId());
     EXPECT_EQ(bufferInfos[0].tokenValue, localRmaBuffer->GetTokenValue());
     EXPECT_EQ(bufferInfos[0].type, COMM_MEM_TYPE_HOST);
-    EXPECT_EQ(std::string(bufferInfos[0].memTag.data()), rawBuffer->GetMemTag());
+    EXPECT_EQ(std::string(bufferInfos[0].memInfo.data()), rawBuffer->GetMemInfo());
 }
 
 TEST_F(CcuUrmaChannelTest, Ut_GetStatus_DfxInfo_TEST) {
@@ -131,7 +131,7 @@ TEST_F(CcuUrmaChannelTest, Ut_GetStatus_DfxInfo_TEST) {
     ch.impl_->transStatus_ = CcuTransport::TransStatus::READY;
     MOCKER_CPP(&CcuConnection::Describe, HcclResult (CcuConnection::*)(std::string&))
         .stubs()
-        .with(any())
+        .with(mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     ret = ch.GetStatus();
     EXPECT_EQ(ret, ChannelStatus::READY);
@@ -143,7 +143,7 @@ TEST_F(CcuUrmaChannelTest, Ut_GetStatus_DfxInfo_TEST) {
     ch.isFirstPrintChannelInfo_ = true; // 需要重置为true才能触发Describe的调用
     MOCKER_CPP(&CcuConnection::Describe, HcclResult (CcuConnection::*)(std::string&))
         .stubs()
-        .with(any())
+        .with(mockcpp::any())
         .will(returnValue(HcclResult::HCCL_E_PARA));
     ret = ch.GetStatus();
     EXPECT_EQ(ret, ChannelStatus::FAILED);
