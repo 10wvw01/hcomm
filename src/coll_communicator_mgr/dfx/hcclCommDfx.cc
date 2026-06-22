@@ -12,8 +12,7 @@
 
 namespace hccl {
 
-ReadWriteLockBase HcclCommDfx::baseLock_;
-ReadWriteLock HcclCommDfx::rwLock_(HcclCommDfx::baseLock_);
+std::shared_mutex HcclCommDfx::baseLock_;
 std::unordered_map<std::string,std::unordered_map<u64, u32> > HcclCommDfx::channelRemoteRankId_;
 std::unordered_map<u32, u32> HcclCommDfx::streamIdToTaskId_;
 HcclCommDfx::HcclCommDfx() {
@@ -136,29 +135,25 @@ Hccl::MirrorTaskManager* HcclCommDfx::GetMirrorTaskManager() const {
 
 // 将remoteRankId添加到channelRemoteRankId_表中
 void HcclCommDfx::AddChannelRemoteRankId(const std::string& commTag, u64 handle, u32 remoteRankId) {
-    rwLock_.writeLock();
+    std::unique_lock<std::shared_mutex> lock(baseLock_);
     HCCL_INFO("[HcclCommDfx][AddChannelRemoteRankId] commTag:[%s], handle:[%lu], remoteRankId:[%u]", commTag.c_str(), handle, remoteRankId);
     channelRemoteRankId_[commTag][handle] = remoteRankId;
-    rwLock_.writeUnlock();
 }
 
 // 在channelRemoteRankId_表中对remoteRankId进行查找（原有逻辑补充返回值）
 HcclResult HcclCommDfx::GetChannelRemoteRankId(const std::string& commTag, u64 handle, u32& remoteRankId) {
-    rwLock_.readLock();
+    std::shared_lock<std::shared_mutex> lock(baseLock_);
     auto commIt = channelRemoteRankId_.find(commTag);
     if (commIt == channelRemoteRankId_.end()) {
-        rwLock_.readUnlock();
         HCCL_ERROR("[HcclCommDfx]commTag:[%s] not found", commTag.c_str());
         return HCCL_E_PARA;
     }
     auto handleIt = commIt->second.find(handle);
     if (handleIt == commIt->second.end()) {
         HCCL_ERROR("[HcclCommDfx]handle not found,commTag:[%s],handle:[%lu]", commTag.c_str(), handle);
-        rwLock_.readUnlock();
         return HCCL_E_PARA;
     }
     remoteRankId = handleIt->second;
-    rwLock_.readUnlock();
     return HCCL_SUCCESS; // 查找成功补充返回成功码
 }
 
@@ -170,13 +165,12 @@ HcclResult HcclCommDfx::ReportKernel(uint64_t beginTime, const std::string& comm
 
 u32 HcclCommDfx::GetTaskId(u32 streamId)
 {
-    rwLock_.writeLock();
+    std::unique_lock<std::shared_mutex> lock(baseLock_);
     auto& taskIdRef = streamIdToTaskId_[streamId];
     constexpr u32 TASK_ID_MODULO = 65536;
     taskIdRef = (taskIdRef + 1) % TASK_ID_MODULO;
-    u32 retTaskId = taskIdRef; 
-    rwLock_.writeUnlock();
-    return retTaskId; 
+    u32 retTaskId = taskIdRef;
+    return retTaskId;
 }
 
 void HcclCommDfx::SetDpuStreamId(u32 dpuStreamId) {

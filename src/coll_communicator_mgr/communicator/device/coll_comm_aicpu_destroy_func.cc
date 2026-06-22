@@ -7,9 +7,10 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <shared_mutex>
+
 #include "coll_comm_aicpu_destroy_func.h"
 #include "aicpu_indop_process.h"
-#include "read_write_lock.h"
 
 namespace hccl {
 CollCommAicpuDestroyFunc &CollCommAicpuDestroyFunc::GetInstance()
@@ -33,9 +34,8 @@ void CollCommAicpuDestroyFunc::Call()
 
 HcclResult CollCommAicpuDestroyFunc::Process()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuIndopProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_mutex &commAicpuMapMutex = AicpuIndopProcess::AicpuGetCommMutex();
+    std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
 
     std::vector<std::pair<std::string, CollCommAicpuMgr *>> aicpuCommInfo;
     CHK_RET(AicpuIndopProcess::AicpuGetCommAll(aicpuCommInfo));
@@ -59,7 +59,6 @@ HcclResult CollCommAicpuDestroyFunc::Process()
         HCCL_RUN_INFO("[%s]group[%s] Recv DESTROY_AICPU_COMM cmd and set DESTROY_AICPU_COMM_DONE",
             __func__, aicpuComm->GetIdentifier().c_str());
     }
-    rwlock.readUnlock();
 
     for (std::string& groupName : destroyComm) {
         (void)(AicpuIndopProcess::AicpuDestroyCommbyGroup(groupName));

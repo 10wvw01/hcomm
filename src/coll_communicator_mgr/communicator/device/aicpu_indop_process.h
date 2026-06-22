@@ -12,6 +12,8 @@
 #ifndef __AICPU_INDOP_PROCESS_H__
 #define __AICPU_INDOP_PROCESS_H__
 
+#include <shared_mutex>
+
 #include "common.h"
 #include "channel_param.h"
 #include "aicpu_launch_manager.h"
@@ -32,7 +34,7 @@ public:
     static CollCommAicpuMgr *AicpuGetCommMgrbyGroup(const std::string &group);
     static void AicpuReleaseCommMgrbyGroup(const std::string &group);
     static CollCommAicpuMgr *AicpuGetComm(const std::string &group);
-    static ReadWriteLockBase& AicpuGetCommMutex();
+    static std::shared_mutex& AicpuGetCommMutex();
     static HcclResult AicpuGetCommAll(std::vector<std::pair<std::string, CollCommAicpuMgr *>> &aicpuCommInfo);
     static HcclResult AicpuDestroyCommbyGroup(const std::string &group);
 

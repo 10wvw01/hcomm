@@ -13,7 +13,8 @@
 #include "hcomm_task_scheduler_error.h"
 #include "task_struct_v2.h"
 #include "dlhal_function_v2.h"
-#include "read_write_lock.h"
+#include <shared_mutex>
+
 #include "aicpu_indop_env.h"
 
 namespace hcomm {
@@ -57,9 +58,8 @@ void HcclCommTaskExceptionLite::Call()
 
 HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuIndopProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_mutex &commAicpuMapMutex = AicpuIndopProcess::AicpuGetCommMutex();
+    std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
 
     std::vector<std::pair<std::string, CollCommAicpuMgr *>> aicpuCommInfo;
     CHK_RET(AicpuIndopProcess::AicpuGetCommAll(aicpuCommInfo));
@@ -72,9 +72,8 @@ HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
             continue;
         }
 
-        ReadWriteLockBase &commThreadMutex = aicpuComm->GetThreadMutex();
-        ReadWriteLock threadRwlock(commThreadMutex);
-        threadRwlock.readLock();
+        std::shared_mutex &commThreadMutex = aicpuComm->GetThreadMutex();
+        std::shared_lock<std::shared_mutex> threadLock(commThreadMutex);
         const std::vector<std::shared_ptr<hccl::Thread>> threads = aicpuComm->GetAllThread();
         for (auto thread : threads) {
             rtLogicCqReport_t cqeException;
@@ -90,17 +89,14 @@ HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
             CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s]ProcessCqe fail, aicpuComm[%s], streamId[%u], "
                 "cqeStatus[%d]", __func__, aicpuComm->GetIdentifier().c_str(), streamLite->GetId(), cqeStatus), ret);
         }
-        threadRwlock.readUnlock();
     }
-    rwlock.readUnlock();
     return HCCL_SUCCESS;
 }
 
 HcclResult HcclCommTaskExceptionLite::PrintAllCommTaskException()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuIndopProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_mutex &commAicpuMapMutex = AicpuIndopProcess::AicpuGetCommMutex();
+    std::shared_lock<std::shared_mutex> lock(commAicpuMapMutex);
 
     std::vector<std::pair<std::string, CollCommAicpuMgr *>> aicpuCommInfo;
     CHK_RET(AicpuIndopProcess::AicpuGetCommAll(aicpuCommInfo));
@@ -115,7 +111,6 @@ HcclResult HcclCommTaskExceptionLite::PrintAllCommTaskException()
         ret = (pRet != HCCL_SUCCESS) ? pRet : ret;
     }
     HCCL_RUN_INFO("[TaskException][AICPU]%s end, ret[%d]", __func__, ret);
-    rwlock.readUnlock();
     return ret;
 }
 
@@ -124,9 +119,8 @@ HcclResult HcclCommTaskExceptionLite::PrintCommTaskException(CollCommAicpu *aicp
     CHK_PTR_NULL(aicpuComm);
     HcclResult ret = HCCL_SUCCESS;
     HCCL_RUN_INFO("[TaskException][AICPU]%s comm[%s] start", __func__, aicpuComm->GetIdentifier().c_str());
-    ReadWriteLockBase &commThreadMutex = aicpuComm->GetThreadMutex();
-    ReadWriteLock threadRwlock(commThreadMutex);
-    threadRwlock.readLock();
+    std::shared_mutex &commThreadMutex = aicpuComm->GetThreadMutex();
+    std::shared_lock<std::shared_mutex> threadLock(commThreadMutex);
     const std::vector<std::shared_ptr<hccl::Thread>> threads = aicpuComm->GetAllThread();
     for (auto thread : threads) {
         CHK_SMART_PTR_NULL(thread);
@@ -150,7 +144,6 @@ HcclResult HcclCommTaskExceptionLite::PrintCommTaskException(CollCommAicpu *aicp
             aicpuComm->GetIdentifier().c_str(), streamLite->GetSqId(), sqeId));
         ret = (pRet != HCCL_SUCCESS) ? pRet : ret;
     }
-    threadRwlock.readUnlock();
     HCCL_RUN_INFO("[TaskException][AICPU]%s comm[%s] end, ret[%d]", __func__, aicpuComm->GetIdentifier().c_str(), ret);
     return ret;
 }

@@ -11,6 +11,8 @@
 #ifndef __COLL_COMM_AICPU_MGR_H__
 #define __COLL_COMM_AICPU_MGR_H__
 
+#include <shared_mutex>
+
 #include "coll_comm_aicpu.h"
 
 class CollCommAicpuMgr {
@@ -30,7 +32,7 @@ public:
 private:
     void* oldA5Comm_{nullptr};
     std::unique_ptr<CollCommAicpu> collCommAicpu_{nullptr};
-    ReadWriteLockBase isUsedMutex_;
+    std::shared_mutex isUsedMutex_;
     bool isUsed_{false};
 };
 

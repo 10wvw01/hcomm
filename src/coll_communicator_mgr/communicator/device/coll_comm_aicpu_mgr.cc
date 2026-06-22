@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <shared_mutex>
+
 #include "coll_comm_aicpu_mgr.h"
 
 HcclResult CollCommAicpuMgr::AcquireCollCommAicpu()
@@ -59,15 +61,13 @@ HcclResult CollCommAicpuMgr::NotifyAlloc(NotifyMgrAicpuParam *param)
 
 bool CollCommAicpuMgr::IsUsed()
 {
-    ReadWriteLock rwlock(isUsedMutex_);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> lock(isUsedMutex_);
     return isUsed_;
 }
 
-void CollCommAicpuMgr::SetUsed(bool used) 
+void CollCommAicpuMgr::SetUsed(bool used)
 {
-    ReadWriteLock rwlock(isUsedMutex_);
-    rwlock.writeLock();
+    std::unique_lock<std::shared_mutex> lock(isUsedMutex_);
     isUsed_ = used;
 }
 
