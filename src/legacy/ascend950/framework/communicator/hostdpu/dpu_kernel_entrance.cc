@@ -22,7 +22,7 @@ __attribute__((visibility("default"))) uint32_t RunDpuRpcSrvLaunch(const uint64_
         u64      memorySize;
         void*       deviceMem;
         void*       hostMem;
-        int32_t    deviceId;
+        int32_t   deviceId;
         std::string commId;
     };
 
