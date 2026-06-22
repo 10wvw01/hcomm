@@ -397,8 +397,16 @@ public:
      
     HcclResult GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap);
     HcclResult SetRankIpPortMap(const RankIpPortMapPtr& rankIpPortMap);
+    struct DpuKernelLaunchParam {
+        u64         memorySize;
+        void       *shareHBM;
+        void       *hostMem;
+        int32_t     deviceId;
+        std::string commId;
+    };
 
 private:
+    DpuKernelLaunchParam hostArgsTemp;
     std::string                                id;
     static std::atomic<u32>                    globalIndex; // 全局通信域唯一一个index, 对应锁保护
     u32                                        idIndex{0};  // 每个通信域唯一一个index
