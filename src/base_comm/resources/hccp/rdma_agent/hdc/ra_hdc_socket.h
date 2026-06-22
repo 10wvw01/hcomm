@@ -16,7 +16,6 @@
 #include "ra_hdc.h"
 #include "ra_rs_comm.h"
 
-#define VNIC_IP_TYPE 0
 #define RA_MAX_VNIC_NUM 16
 
 struct CloseFdData {

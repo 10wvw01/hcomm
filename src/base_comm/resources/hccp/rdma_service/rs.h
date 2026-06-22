@@ -22,7 +22,6 @@
 
 #define PROCESS_RS_SIGN_LENGTH 49
 #define PROCESS_RS_RESV_LENGTH 4
-#define EXP_DEVNUM             2
 
 struct RsMrRegInfo {
     unsigned int phyId;

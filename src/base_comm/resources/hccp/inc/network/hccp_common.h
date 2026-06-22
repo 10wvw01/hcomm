@@ -31,7 +31,6 @@ extern "C" {
 #define MAX_INTERFACE_NAME_LEN   256
 #define RA_QOS_ATTR_RESERVED 6
 // 临时方案讲网卡数目提升到1024
-#define MAX_INTERFACE_NUM_BAK   1024
 #define MAX_SOCKET_EVENT_NUM 1024
 
 enum NotifyTypeT {
@@ -53,7 +52,6 @@ enum WhiteListStatus {
  * @ingroup librdma
  */
 #define QP_CREATE_WITH_ATTR_VERSION 1
-#define RA_QP_CREATE_WITH_ATTR_RESERVED 32
 #define CQE_ERR_INFO_MAX_NUM 128
 #define HCCP_GID_RAW_LEN 16U
 #define REMAP_MR_MAX_NUM 128U
@@ -64,7 +62,6 @@ enum WhiteListStatus {
  */
 #define OTHERS_EAGAIN    128301   /* EAGAIN:try again */
 #define OTHERS_ENOTSUPP  528302   /* ENOTSUPP: operation not supported */
-#define OTHERS_EUSERS    128308
 
 /**
  * @ingroup libsocket

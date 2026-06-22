@@ -45,7 +45,6 @@
 #define CHIPER_LIST "ECDHE-RSA-AES256-GCM-SHA384:\
     !RC2:!RC4:!MD2:!MD4:!MD5:!DES:!3DES:!SHA1:!BLOWFISH:!CBC:!ECB:!ADH:!LOW:!PSK:!SRP:!DSS:!eNULL:!aNULL:!EXP:@STRENGTH"
 
-#define RS_S6_ADDR32 2
 #define RS_USLEEP_TIME 20000
 #define RS_RECV_MAX_TIME (1000.0 * 5) // ms
 #define RS_RECV_TAG_MAX_TIME (1000.0 * 90) // ms
@@ -53,17 +52,10 @@
 #define RS_HOSTID2DEVID(dev_id) ((dev_id) & RS_DEVICE_NUM)
 #define SOCK_CONN_DEV_ID_SIZE 64
 #define RS_VNIC_MAX 128
-#define RS_VNIC_IP_LEN 14
-#define RS_IB_NAME_LEN 10
 
-#define RS_VNIC_FIRST 192
-#define RS_VNIC_SECOND 168
 #ifndef CA_CONFIG_LLT
-#define RS_VNIC_THIRD 2
 #else
-#define RS_VNIC_THIRD 1
 #endif
-#define RS_VNIC_FOUTH 199
 #define RS_VNIC_FLAG 1
 
 #define RS_TCP_DSCP_0      0
@@ -84,20 +76,9 @@
 #define RS_SSL_MIN_CERT_LEN (RS_SSL_CERT_LEN * RS_SSL_MIN_CERT_NUM)
 #define RS_SSL_MAX_CERT_LEN (RS_SSL_CERT_LEN * RS_SSL_MAX_CERT_NUM)
 #define RS_SSL_PRI_LEN 5120
-#define RS_SSL_REVOKE_LEN 20480
-#define RS_SSL_FALSH_HEAD_LEN 8
-#define RS_SSL_ENC_MODE 1
-#define RS_SSL_VERSION 2
 #define HCCP_CERTS_STATR "-----BEGIN CERTIFICATE-----"
 #define HCCP_CERTS_END "-----END CERTIFICATE-----"
 #define RS_KID_MAX_LENGTH 512
-#define RS_KID_MIN_LENGTH 8
-#define RS_RSA_KY_BITS_MIN_LEN 2048
-#define RS_DSA_KY_BITS_MIN_LEN 2048
-#define RS_DH_KY_BITS_MIN_LEN 2048
-#define RS_EC_KY_BITS_MIN_LEN 256
-#define RS_SSL_ERR_MSG_LEN 256
-#define RS_SOCKET_MAXLEN 2048
 #define RS_INTERFACE_BOND_LEN    6
 #define RS_INTERFACE_ETH_PREFIX_LEN 3
 #define RS_INTERFACE_BOND_PREFIX_LEN 4
@@ -124,8 +105,6 @@ enum CaPtye {
 #define RS_SSL_DISABLE 0
 #define RS_SSL_ENABLE 1
 
-#define RS_EQPT_CERTS_PATH_LEN 256
-#define RS_CA_CERTS_PATH_LEN 256
 
 struct RsCertInfo {
     char certInfo[RS_SSL_CERT_LEN];
@@ -139,7 +118,6 @@ struct RsCerts {
 #define HCCP_NEW_CERTS_CB2_INDEX    1
 #define HCCP_NEW_CERTS_CB3_INDEX    2
 #define HCCP_NEW_CERTS_CB4_INDEX    3
-#define MAX_CERT_NUM_IN_CB          8
 #define RS_SSL_NEW_CERT_CB_NUM 4
 
 struct CertFile {
@@ -148,9 +126,7 @@ struct CertFile {
 };
 
 #define TLS_SALT_MAX_LEN 48
-#define TLS_ENC_DEC_DIV_LEN 16
 #define TLS_MAGIC_WORDS "1234567"
-#define X509_VERIFY_SUCC 1
 
 struct RsSecPara {
     unsigned char inBuf[RS_SSL_PRI_LEN];

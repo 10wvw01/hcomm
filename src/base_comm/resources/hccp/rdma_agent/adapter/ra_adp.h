@@ -17,7 +17,6 @@
 #include "rs.h"
 
 #define BUCKET_DEPTH    (1024 * 2)
-#define MAX_CFG_OP_NUM  (1024 * 64)
 #define TOKEN_RATE      400 /* 400 tokens per 1ms */
 #define HDC_ACCEPT_SLEEP_TIME 100 /* 100us */
 #define HCCP_MAX_CHIP_ID 3U

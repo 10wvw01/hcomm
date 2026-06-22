@@ -11,11 +11,8 @@
 #ifndef NETWORK_COMMON_H
 #define NETWORK_COMMON_H
 
-#define USER_NAME_PATH_LEN 64
-#define NET_INVALID_PORT 0xFF
 #define NET_INVALID_GW 0xFF
 #define NET_THREE_VALUE 3
-#define NET_PHY_ID_MAX 16
 #define BUF_LEN 256
 
 int NetCommGetSelfHome(char *homePath, unsigned int pathLen);

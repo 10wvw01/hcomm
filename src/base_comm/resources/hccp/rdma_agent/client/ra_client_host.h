@@ -129,7 +129,6 @@ struct ErrcodeInfo {
 };
 
 #define RA_VNIC_MAX 128
-#define RA_NOTIFY_TYPE_NUM          2
 #define RA_MIN_TEMPTH_DEPTH         8
 #define RA_MAX_TEMPTH_DEPTH         4096
 
