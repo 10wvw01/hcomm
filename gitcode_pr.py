@@ -25,6 +25,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -38,8 +39,10 @@ from pathlib import Path
 SCRIPT_NAME = "gitcode_pr.py"
 CONFIG_DIR = Path.home() / ".gitcode-pr"
 CONFIG_FILE = CONFIG_DIR / "config.json"
+SESSION_FILE = CONFIG_DIR / ".session.json"
 DEFAULT_HOST = "https://api.gitcode.com"
 WEB_HOST = "https://gitcode.com"  # 主站（网页/生成 token 用，区别于 API 域名）
+_REPO_DIR = None  # 目标 git 工程路径（None=当前目录），由 --repo 参数设置，git() 用它作 cwd
 API_PREFIX = "/api/v5"
 USER_AGENT = "gitcode-pr-tool/1.0"
 
@@ -264,6 +267,44 @@ def _restrict_config_perms():
         pass
 
 
+# ============ 断点续跑 session ============
+
+def save_session(state):
+    """保存断点状态到 session 文件（rebase 冲突等可恢复 die 前调用）。"""
+    try:
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        with SESSION_FILE.open("w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, indent=2)
+    except OSError as e:
+        warn(f"断点状态保存失败（{e}），无法 --resume。")
+
+
+def load_session():
+    """读取 session。返回 dict 或 None。"""
+    if not SESSION_FILE.exists():
+        return None
+    try:
+        with SESSION_FILE.open("r", encoding="utf-8") as f:
+            return json.load(f)
+    except (json.JSONDecodeError, OSError):
+        return None
+
+
+def clear_session():
+    """删除 session（流程成功完成后调用）。"""
+    try:
+        SESSION_FILE.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def build_session_state(checkpoint, **kwargs):
+    """构造 session state dict。收集当前流程的关键状态。"""
+    state = {"schema_version": 1, "checkpoint": checkpoint}
+    state.update(kwargs)
+    return state
+
+
 def edit_config(cfg):
     """交互式修改配置。"""
     print(f"\n当前配置（来源：{CONFIG_FILE}）：")
@@ -289,6 +330,7 @@ def git(args, capture=True, check=True, allow_fail_msg=None):
             text=True,
             encoding="utf-8",
             errors="replace",
+            cwd=_REPO_DIR,
         )
     except FileNotFoundError:
         die("未检测到 git，请先安装 Git。")
@@ -301,6 +343,62 @@ def git(args, capture=True, check=True, allow_fail_msg=None):
             die(msg)
         return None
     return (result.stdout or "").strip() if capture else ""
+
+
+# ============ --git 自定义命令路由 ============
+
+# 首词 → 路由类别（决定替换 PR 流程的哪一步）
+_GIT_ROUTE_TABLE = {
+    "checkout": "checkout",
+    "add": "add",
+    "commit": "commit",
+    "fetch": "fetch",
+    "rebase": "rebase",
+    "pull": "pull",
+    "push": "push",
+    "merge": "merge",
+}
+
+
+def parse_git_override(git_cmd_str):
+    """解析 --git 传入的命令字符串，返回 (cmd_args_list, route_key)。
+    未识别的命令首词报错退出。
+    """
+    try:
+        cmd_args = shlex.split(git_cmd_str)
+    except ValueError as e:
+        die(f"--git 命令解析失败：{e}")
+    if not cmd_args:
+        die("--git 后未提供命令。")
+    first = cmd_args[0].lower()
+    route_key = _GIT_ROUTE_TABLE.get(first)
+    if not route_key:
+        die(f"不支持的 git 命令：{first}。支持：{'/'.join(_GIT_ROUTE_TABLE.keys())}")
+    return cmd_args, route_key
+
+
+def run_user_git(git_args):
+    """执行用户通过 --git 传入的命令，输出直连终端。失败则 die。"""
+    info(f"执行自定义命令：git {' '.join(git_args)}")
+    proc = subprocess.run(["git"] + git_args, cwd=_REPO_DIR)
+    if proc.returncode != 0:
+        die(f"自定义 git 命令失败（退出码 {proc.returncode}）：git {' '.join(git_args)}")
+
+
+def extract_commit_msg(git_args):
+    """从 git commit 命令参数里提取 -m / --message 后的 message。提取不到返回 None。"""
+    i = 0
+    while i < len(git_args):
+        a = git_args[i]
+        if a == "-m" or a == "--message":
+            if i + 1 < len(git_args):
+                return git_args[i + 1]
+        elif a.startswith("-m"):  # -mxxx 紧凑形式
+            return a[2:]
+        elif a.startswith("--message="):
+            return a[len("--message="):]
+        i += 1
+    return None
 
 
 def parse_remote_url(url):
@@ -319,6 +417,50 @@ def parse_remote_url(url):
     if m:
         return m.group(1), m.group(2), m.group(3)
     return None
+
+
+def parse_parent(parent):
+    """从 fork 的 parent 字段解析上游 owner/repo。返回 (owner, repo) 或 (None, None)。"""
+    if not parent or not isinstance(parent, dict):
+        return None, None
+    upstream_path = parent.get("full_name") or parent.get("path_with_namespace") or ""
+    if "/" in upstream_path:
+        o, r = upstream_path.split("/", 1)
+        return o, r
+    ns = parent.get("namespace", {}) or {}
+    o = ns.get("path") or ns.get("name") or (parent.get("owner", {}) or {}).get("login", "")
+    r = parent.get("path") or parent.get("name", "")
+    if not o or not r:
+        return None, None
+    return o, r
+
+
+def get_pr_template(api, upstream_owner, upstream_repo, fork_owner, fork_repo):
+    """三级回退查 PR 模板：上游仓库优先 → fork 仓库兜底 → 返回 None。
+    返回 (模板正文, 来源标签) 或 (None, None)。来源标签如 "上游 cann/homm" / "fork hccl_zhq/xxx"。
+    """
+    candidates = [
+        ".gitcode/PULL_REQUEST_TEMPLATE.md",
+        "docs/PULL_REQUEST_TEMPLATE.md",
+    ]
+    # 1. 先从上游读
+    for path in candidates:
+        try:
+            content = api.get_raw_file(upstream_owner, upstream_repo, path)
+            if content is not None:
+                return content, f"上游 {upstream_owner}/{upstream_repo}"
+        except Exception:
+            continue
+    # 2. 上游失败，从 fork 读
+    for path in candidates:
+        try:
+            content = api.get_raw_file(fork_owner, fork_repo, path)
+            if content is not None:
+                return content, f"fork {fork_owner}/{fork_repo}"
+        except Exception:
+            continue
+    # 3. 都没有
+    return None, None
 
 
 def get_origin_info():
@@ -430,6 +572,38 @@ class GitCodeAPI:
         """GET /repos/{owner}/{repo} —— 返回仓库信息（含 parent 上游 fork 来源）。"""
         return self._request("GET", f"/repos/{owner}/{repo}")
 
+    def get_raw_file(self, owner, repo, path, ref=None):
+        """GET /repos/{owner}/{repo}/raw/{path} —— 返回文件原文（字符串）。
+        raw 接口返回 application/octet-stream，非 JSON。
+        404 返回 None（文件不存在，正常情况）；其他错误走 _handle_http_error。
+        dry-run 返回 None。
+        """
+        if self.dry_run:
+            print(f"{Style.GREY}[dry-run] GET raw {owner}/{repo}/{path}{Style.RESET}")
+            return None
+        qs = ""
+        if ref:
+            qs = "?" + urllib.parse.urlencode({"ref": ref})
+        url = f"{self.base}/repos/{owner}/{repo}/raw/{path}{qs}"
+        headers = {
+            "User-Agent": USER_AGENT,
+            "PRIVATE-TOKEN": self.token,
+            "Accept": "application/octet-stream",
+        }
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError:
+            # 模板是可选的，任何 HTTP 错误（404/400/403/500 等，含 GitCode 各种非标准返回）
+            # 都静默返回 None，不阻断主流程
+            return None
+        except urllib.error.URLError:
+            return None  # 网络错误也静默跳过
+        except Exception:
+            return None  # 其他异常也静默跳过
+        return None
+
     def list_open_pulls(self, owner, repo):
         """查询某仓库下所有 open PR（跨 fork 时在【上游仓库】上查）。
         GET /repos/{owner}/{repo}/pulls?state=open&per_page=100
@@ -513,6 +687,160 @@ def prompt_multiline(label, default):
 
 # ============ 主流程 ============
 
+def resume_flow():
+    """从上次断点继续执行（rebase 冲突解决后 --resume）。"""
+    session = load_session()
+    if not session:
+        die("无有效的断点记录。请正常运行（不带 --resume）。")
+
+    checkpoint = session.get("checkpoint", "")
+    if checkpoint != "REBASE_PENDING":
+        die(f"断点 checkpoint 为 {checkpoint}，目前 --resume 仅支持从 REBASE_PENDING 续跑。")
+
+    # 1. 设置 _REPO_DIR
+    global _REPO_DIR
+    _REPO_DIR = session.get("_REPO_DIR")
+    if not _REPO_DIR or not os.path.isdir(_REPO_DIR):
+        die(f"session 记录的工程路径无效：{_REPO_DIR}")
+    info(f"目标 git 工程：{_REPO_DIR}")
+
+    # 2. 校验仍在 git 仓库 + origin 一致
+    inside = git(["rev-parse", "--is-inside-work-tree"], allow_fail_msg="当前目录不是 git 仓库。")
+    if inside != "true":
+        die("当前目录不是 git 仓库。")
+    host, owner, repo = get_origin_info()
+    if owner != session.get("owner") or repo != session.get("repo"):
+        die(f"当前仓库 {owner}/{repo} 与 session 记录的 {session.get('owner')}/{session.get('repo')} 不一致，无法续跑。")
+
+    # 3. 校验 rebase 已结束
+    rebase_path = git(["rev-parse", "--git-path", "rebase-merge"], check=False) or ""
+    rebase_path = rebase_path.strip()
+    if rebase_path and os.path.exists(rebase_path):
+        die("rebase 仍在进行中。请先解决冲突并 git rebase --continue，再 --resume。")
+    ok("rebase 已完成，从 push 步骤继续。")
+
+    # 4. 校验当前分支 == session.source_branch
+    source_branch = session.get("source_branch", "")
+    target_branch = session.get("target_branch", "")
+    title = session.get("title", "")
+    description = session.get("description", "")
+    cur_branch = git(["rev-parse", "--abbrev-ref", "HEAD"], check=False) or ""
+    if cur_branch != source_branch:
+        die(f"当前分支 {cur_branch} 与 session 记录的 {source_branch} 不一致。请先 git checkout {source_branch}")
+
+    # 5. 加载配置 + 构造 api
+    cfg = load_config()
+    if not cfg.get("token"):
+        die("未配置 token，请先用 --reconfig 配置。")
+    api = GitCodeAPI(cfg["gitcode_host"], cfg["token"], dry_run=session.get("args_dry_run", False))
+
+    # 6. push（rebase 已完成，直接 push）
+    step(4, 5, "推送（续跑）...")
+    push_out = git(["push", "-u", "origin", source_branch], check=False)
+    if push_out is None:
+        proc = subprocess.run(
+            ["git", "push", "-u", "origin", source_branch],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            cwd=_REPO_DIR,
+        )
+        stderr = (proc.stderr or "").strip()
+        if "non-fast-forward" in stderr or "rejected" in stderr or "fetch first" in stderr:
+            die(f"推送被拒绝（非 fast-forward）：\n  {stderr}\n请先 git pull --rebase origin {source_branch} 再 --resume。")
+        die(f"推送失败：\n  {stderr}")
+    ok(f"已推送到 origin/{source_branch}")
+
+    # 7. 创建跨 fork PR（复用 [5/5] 逻辑）
+    step(5, 5, "创建跨 fork PR（续跑）...")
+    repo_info = api.get_repo(owner, repo)
+    if not repo_info or (isinstance(repo_info, dict) and repo_info.get("_dry_run")):
+        die("无法获取仓库信息。")
+    parent = repo_info.get("parent")
+    if not parent:
+        die(f"{owner}/{repo} 不是 fork 仓库（响应中无 parent 字段），无法跨仓提 PR。")
+    upstream_path = parent.get("full_name") or parent.get("path_with_namespace") or ""
+    if "/" in upstream_path:
+        upstream_owner, upstream_repo = upstream_path.split("/", 1)
+    else:
+        ns = parent.get("namespace", {})
+        upstream_owner = ns.get("path") or ns.get("name") or parent.get("owner", {}).get("login", "")
+        upstream_repo = parent.get("path") or parent.get("name", "")
+    if not upstream_owner or not upstream_repo:
+        die(f"无法从 parent 字段解析上游仓库路径：{parent}")
+    info(f"fork 仓库：{owner}/{repo}，上游：{upstream_owner}/{upstream_repo}")
+
+    head_create = f"{owner}/{repo}:{source_branch}"
+
+    # 查重
+    existing_prs = []
+    info("检查是否已存在同类 PR...")
+    all_open = api.list_open_pulls(upstream_owner, upstream_repo)
+    all_open = [p for p in all_open if not (isinstance(p, dict) and p.get("_dry_run"))]
+    def _bn(field):
+        if isinstance(field, dict):
+            return (field.get("ref") or field.get("label") or "").strip()
+        if isinstance(field, str):
+            return field.strip()
+        return ""
+    def _hl(field):
+        if isinstance(field, dict):
+            return (field.get("label") or field.get("ref") or "").strip()
+        if isinstance(field, str):
+            return field.strip()
+        return ""
+    for p in all_open:
+        if not isinstance(p, dict):
+            continue
+        if _bn(p.get("base")) != target_branch:
+            continue
+        p_head_ref = _bn(p.get("head"))
+        p_head_label = _hl(p.get("head"))
+        if p_head_ref == source_branch or p_head_label.endswith(f":{source_branch}"):
+            existing_prs.append(p)
+
+    if existing_prs:
+        existing = existing_prs[0]
+        ex_number = existing.get("number", "?")
+        ex_url = existing.get("html_url") or ""
+        ex_title = existing.get("title", "")
+        if not ex_url and ex_number != "?":
+            ex_url = f"{WEB_HOST}/{upstream_owner}/{upstream_repo}/pulls/{ex_number}"
+        warn(f"已存在同类 open PR（#{ex_number}），不重复创建。")
+        if ex_url:
+            print(f"  链接：{ex_url}")
+        print(f"  标题：{ex_title}")
+        update = input("\n是否用本次的标题/描述更新该 PR？[y/N]: ").strip().lower()
+        if update in ("y", "yes"):
+            api.update_pull(upstream_owner, upstream_repo, ex_number, title=title, body=description)
+            ok("已更新已有 PR 的标题与描述。")
+        else:
+            info("保持原 PR 不变。")
+        clear_session()
+        return
+
+    # 创建新 PR
+    pr = api.create_pull(
+        upstream_owner=upstream_owner,
+        upstream_repo=upstream_repo,
+        title=title,
+        head=head_create,
+        base=target_branch,
+        body=description,
+        draft=session.get("args_draft", False),
+    )
+    if isinstance(pr, dict) and pr.get("_dry_run"):
+        print(f"\n{Style.YELLOW}[dry-run] 未实际创建 PR。{Style.RESET}")
+        return
+    web_url = pr.get("html_url") or ""
+    number = pr.get("number", "?")
+    state = pr.get("state", "?")
+    if not web_url and number != "?":
+        web_url = f"{WEB_HOST}/{upstream_owner}/{upstream_repo}/pulls/{number}"
+    print()
+    ok(f"PR 已创建：{web_url}")
+    print(f"  number: {number}    state: {state}")
+    clear_session()
+
+
 def main():
     _enable_ansi()
     parser = argparse.ArgumentParser(
@@ -528,6 +856,9 @@ def main():
             "  python gitcode_pr.py --reconfig   # 重新配置 token 等\n"
             "  python gitcode_pr.py --target develop  # 指定目标分支为 develop（跳过交互）\n"
             "  python gitcode_pr.py --commit-msg 'fix: 修复登录'  # 指定 commit 信息（不传则用 PR 标题）\n"
+            "  python gitcode_pr.py --repo ~/code/myrepo  # 指定 git 工程路径（无需 cd 到工程目录）\n"
+            "  python gitcode_pr.py --git 'commit -m \"fix: xxx\"'  # 自定义 commit 替换自动 commit，其余流程不变\n"
+            "  python gitcode_pr.py --resume  # rebase 冲突解决后续跑，从 push 步骤继续\n"
         ),
     )
     parser.add_argument("--dry-run", action="store_true", help="只打印将执行的 API 请求，不实际创建 PR")
@@ -538,10 +869,42 @@ def main():
                         help="目标分支（上游仓库的分支，如 master/develop）。不传则交互式输入，默认取配置的 default_target_branch")
     parser.add_argument("--commit-msg", metavar="MSG", default=None,
                         help="commit 信息。仅当有未提交改动需要自动 commit 时生效；不传则默认用 PR 标题作为 commit 信息")
+    parser.add_argument("--repo", metavar="PATH", default=None,
+                        help="目标 git 工程路径。不传则用当前工作目录。可在任意目录运行本脚本")
+    parser.add_argument("--git", metavar="CMD", default=None,
+                        help="自定义一条 git 命令，根据命令种类替换 PR 流程中对应的步骤后继续。"
+                             "支持：checkout/add/commit/fetch/rebase/pull/push/merge。"
+                             "例：--git 'commit -m xxx' 替换自动 commit")
+    parser.add_argument("--resume", action="store_true", help="从上次断点继续执行（如 rebase 冲突解决后）")
     args = parser.parse_args()
 
     # 0. 运行时自检
     check_runtime()
+
+    # --resume 续跑分支：读取 session，从断点继续
+    if args.resume:
+        return resume_flow()
+
+    # 0.1 设置目标 git 工程路径（--repo 参数）
+    global _REPO_DIR
+    if args.repo:
+        _REPO_DIR = os.path.abspath(os.path.expanduser(args.repo))
+        if not os.path.isdir(_REPO_DIR):
+            die(f"--repo 指定的路径不存在或不是目录：{_REPO_DIR}")
+        info(f"目标 git 工程：{_REPO_DIR}")
+
+    # 0.2 解析 --git 自定义命令 + 冲突检测
+    git_args = None
+    route_key = None
+    if args.git:
+        # 冲突检测：--git 与 --no-commit 互斥
+        if args.no_commit:
+            die("--git 与 --no-commit 冲突，请二选一。")
+        # 冲突检测：--git 'commit ...' 与 --commit-msg 互斥（都指定 commit message）
+        git_args, route_key = parse_git_override(args.git)
+        if route_key == "commit" and args.commit_msg:
+            die("--git 'commit ...' 与 --commit-msg 冲突，请二选一。")
+        info(f"--git 路由：命令首词 '{git_args[0]}' → 替换 [{route_key}] 步骤")
 
     # 1. 加载配置
     cfg = load_config()
@@ -570,9 +933,17 @@ def main():
 
     # [2/5] 分支信息
     step(2, TOTAL, "确认分支...")
-    source_branch = git(["rev-parse", "--abbrev-ref", "HEAD"], allow_fail_msg="无法获取当前分支。")
-    if source_branch == "HEAD":
-        die("当前处于 detached HEAD，请先 checkout 到一个分支。")
+    # --git checkout 路由：执行用户 checkout 后重取源分支，跳过同名引导
+    if route_key == "checkout":
+        run_user_git(git_args)
+        source_branch = git(["rev-parse", "--abbrev-ref", "HEAD"], allow_fail_msg="无法获取当前分支。")
+        if source_branch == "HEAD":
+            die("checkout 后处于 detached HEAD，请确认目标分支。")
+        ok(f"已切换到分支：{source_branch}")
+    else:
+        source_branch = git(["rev-parse", "--abbrev-ref", "HEAD"], allow_fail_msg="无法获取当前分支。")
+        if source_branch == "HEAD":
+            die("当前处于 detached HEAD，请先 checkout 到一个分支。")
     info(f"源分支（fork）：{source_branch}")
     if args.target:
         target_branch = args.target
@@ -582,7 +953,8 @@ def main():
 
     # GitCode 创建 PR 要求源分支 ≠ 目标分支（同名会被 API 以 422 拒绝）
     # 若用户正踩在目标分支上（如 master），引导新建特性分支
-    if target_branch == source_branch:
+    # （--git checkout 路由下，用户已自行切到目标分支，跳过此引导）
+    if target_branch == source_branch and route_key != "checkout":
         warn(f"当前在「{source_branch}」分支，与目标分支「{target_branch}」同名。")
         warn("GitCode 创建跨 fork PR 要求源分支≠目标分支（同名会被 API 拒绝）。")
         print(f"\n跨 fork 提 PR 的标准做法：在 fork 上基于 {source_branch} 新建一个特性分支作为源。")
@@ -598,14 +970,39 @@ def main():
         ok(f"已切换到特性分支：{source_branch}")
     ok(f"源分支: {source_branch}  →  目标分支: {target_branch}")
 
+    # 提前查 fork 关系（供 [3/5] 查 PR 模板 + [5/5] 建 PR 复用，避免重复 API 调用）
+    repo_info = api.get_repo(owner, repo)
+    is_dry = isinstance(repo_info, dict) and repo_info.get("_dry_run")
+    if is_dry:
+        info("[dry-run] 跳过 fork 关系查询，构造模拟上游。")
+        upstream_owner, upstream_repo = "DRYRUN_UPSTREAM_OWNER", "DRYRUN_UPSTREAM_REPO"
+    else:
+        if not repo_info:
+            die("无法获取仓库信息。")
+        parent = repo_info.get("parent")
+        if not parent:
+            die(f"{owner}/{repo} 不是 fork 仓库（响应中无 parent 字段），无法跨仓提 PR。")
+        upstream_owner, upstream_repo = parse_parent(parent)
+        if not upstream_owner or not upstream_repo:
+            die(f"无法从 parent 字段解析上游仓库路径：{parent}")
+        info(f"fork 仓库：{owner}/{repo}，上游：{upstream_owner}/{upstream_repo}")
+
     # [3/5] 收集 PR 标题/描述（智能默认）
     step(3, TOTAL, "准备 PR 标题与描述...")
     # 默认标题 = 最新 commit subject
     last_subject = git(["log", "-1", "--format=%s"], check=False) or ""
-    # 默认描述 = 本分支相对 origin/<target> 的独有 commit
+    # 默认描述：优先用上游仓库的 PR 模板，无模板则回退到 commit 列表
     ahead_log = git(["log", "--oneline", f"origin/{target_branch}..HEAD"], check=False) or ""
     default_desc = None
-    if ahead_log:
+    # 查 PR 模板（三级回退：上游 → fork → None），仅非 dry-run
+    template = None
+    template_source = None
+    if not is_dry:
+        template, template_source = get_pr_template(api, upstream_owner, upstream_repo, owner, repo)
+    if template:
+        info(f"已获取 PR 模板（来源：{template_source}），作为描述默认值（可修改）")
+        default_desc = template
+    elif ahead_log:
         lines = ahead_log.splitlines()
         default_desc = "本分支包含以下提交：\n" + "\n".join(f"- {l}" for l in lines)
 
@@ -616,108 +1013,135 @@ def main():
     else:
         info(f"本分支相对 origin/{target_branch} 无领先提交（或尚未 fetch）")
 
-    title = prompt_default("PR 标题", last_subject)
+    # --git commit 路由：标题默认值从 -m 提取（因用户 commit 在 [4/5] 才执行，[3/5] 取不到）
+    if route_key == "commit":
+        title_default = extract_commit_msg(git_args) or last_subject
+    else:
+        title_default = last_subject
+    title = prompt_default("PR 标题", title_default)
     if not title:
         die("PR 标题不能为空。")
     description = prompt_multiline("PR 描述", default_desc)
 
     # [4/5] 提交 + 推送
     step(4, TOTAL, "提交并推送到 fork...")
+    # 子步骤A+B：暂存 + 提交
     if args.no_commit:
         info("已指定 --no-commit，跳过自动提交。")
     else:
         # 检查是否有未提交改动
         status = git(["status", "--porcelain"], check=False) or ""
         if status:
-            git(["add", "-A"])
-            # commit message：优先用 --commit-msg 指定，否则默认用 PR 标题
-            commit_msg = args.commit_msg or title
-            proc = subprocess.run(
-                ["git", "commit", "-m", commit_msg],
-                capture_output=True, text=True, encoding="utf-8", errors="replace",
-            )
-            if proc.returncode != 0:
-                # pre-commit hook 失败等
-                die(f"git commit 失败：{(proc.stderr or '').strip()}")
-            ok(f"已提交：{commit_msg}")
-        else:
-            info("无未提交改动，跳过 commit。")
-
-    # push 前同步远端：fetch + 必要时 rebase
-    info(f"同步远端：git fetch origin {source_branch} ...")
-    fetch_out = git(["fetch", "origin", source_branch], check=False)
-    if fetch_out is None:
-        # fetch 失败不致命（可能是新分支远端还没有），继续尝试 push
-        warn("fetch origin 失败（可能是新分支远端尚不存在），继续尝试 push。")
-    else:
-        # 比较本地分支与 origin/<分支> 的领先/落后情况
-        # 若本地落后远端（远端有本地没有的提交），则 rebase
-        behind = git(["rev-list", "--count", f"HEAD..origin/{source_branch}"], check=False) or "0"
-        behind = behind.strip()
-        if behind.isdigit() and int(behind) > 0:
-            ahead = git(["rev-list", "--count", f"origin/{source_branch}..HEAD"], check=False) or "0"
-            info(f"本地落后远端 {behind} 个提交，领先 {ahead.strip() if ahead.strip().isdigit() else '?'} 个，执行 rebase ...")
-            rebase_proc = subprocess.run(
-                ["git", "rebase", f"origin/{source_branch}"],
-                capture_output=True, text=True, encoding="utf-8", errors="replace",
-            )
-            if rebase_proc.returncode != 0:
-                stderr = (rebase_proc.stderr or "").strip()
-                stdout = (rebase_proc.stdout or "").strip()
-                detail = stderr or stdout
-                die(
-                    f"rebase 失败，可能存在冲突：\n  {detail}\n"
-                    f"请手动解决冲突后执行：\n"
-                    f"    git add <冲突文件>\n"
-                    f"    git rebase --continue\n"
-                    f"或放弃 rebase：git rebase --abort\n"
-                    f"解决后重新运行本工具。"
+            # --git add 路由：用用户命令替换 git add -A
+            if route_key == "add":
+                run_user_git(git_args)
+            else:
+                git(["add", "-A"])
+            # --git commit 路由：用用户命令替换自动 commit
+            if route_key == "commit":
+                run_user_git(git_args)
+            else:
+                commit_msg = args.commit_msg or title
+                proc = subprocess.run(
+                    ["git", "commit", "-m", commit_msg],
+                    capture_output=True, text=True, encoding="utf-8", errors="replace",
+                    cwd=_REPO_DIR,
                 )
-            ok(f"已 rebase 到 origin/{source_branch}")
+                if proc.returncode != 0:
+                    die(f"git commit 失败：{(proc.stderr or '').strip()}")
+                ok(f"已提交：{commit_msg}")
         else:
-            info("本地与远端同步（或仅领先），无需 rebase。")
+            # 无未提交改动，但 --git commit/add 仍执行（用户可能想 amend 或 add 特定文件）
+            if route_key == "add":
+                run_user_git(git_args)
+            elif route_key == "commit":
+                run_user_git(git_args)
+            else:
+                info("无未提交改动，跳过 commit。")
 
-    # 推送
-    push_out = git(["push", "-u", "origin", source_branch], check=False)
-    if push_out is None:
-        # push 失败，单独再跑一次拿 stderr
-        proc = subprocess.run(
-            ["git", "push", "-u", "origin", source_branch],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
-        stderr = (proc.stderr or "").strip()
-        if "non-fast-forward" in stderr or "rejected" in stderr or "fetch first" in stderr:
-            die(f"推送被拒绝（非 fast-forward）：\n  {stderr}\n请先 git pull --rebase origin {source_branch} 再重试。")
-        die(f"推送失败：\n  {stderr}")
-    ok(f"已推送到 origin/{source_branch}")
+    # 子步骤C+D+E：同步远端（fetch + 判定 + rebase）
+    # --git pull 路由：用 pull 替换整个 fetch+rebase 同步逻辑
+    # --git fetch 路由：仅替换 fetch，保留 behind 判定 + rebase
+    # --git rebase/merge 路由：跳过 behind 判定，强制执行用户命令
+    if route_key == "pull":
+        run_user_git(git_args)
+    else:
+        if route_key == "fetch":
+            run_user_git(git_args)
+            fetch_failed = False
+        else:
+            info(f"同步远端：git fetch origin {source_branch} ...")
+            fetch_out = git(["fetch", "origin", source_branch], check=False)
+            fetch_failed = (fetch_out is None)
+        if fetch_failed:
+            warn("fetch origin 失败（可能是新分支远端尚不存在），继续尝试 push。")
+        else:
+            behind = git(["rev-list", "--count", f"HEAD..origin/{source_branch}"], check=False) or "0"
+            behind = behind.strip()
+            if behind.isdigit() and int(behind) > 0:
+                ahead = git(["rev-list", "--count", f"origin/{source_branch}..HEAD"], check=False) or "0"
+                info(f"本地落后远端 {behind} 个提交，领先 {ahead.strip() if ahead.strip().isdigit() else '?'} 个，执行 rebase ...")
+                # --git rebase/merge 路由：用用户命令替换
+                if route_key in ("rebase", "merge"):
+                    run_user_git(git_args)
+                else:
+                    rebase_proc = subprocess.run(
+                        ["git", "rebase", f"origin/{source_branch}"],
+                        capture_output=True, text=True, encoding="utf-8", errors="replace",
+                        cwd=_REPO_DIR,
+                    )
+                    if rebase_proc.returncode != 0:
+                        stderr = (rebase_proc.stderr or "").strip()
+                        stdout = (rebase_proc.stdout or "").strip()
+                        detail = stderr or stdout
+                        # 保存断点：rebase 待解决，用户解完冲突后可 --resume 续跑
+                        save_session(build_session_state(
+                            "REBASE_PENDING",
+                            _REPO_DIR=_REPO_DIR,
+                            owner=owner, repo=repo,
+                            source_branch=source_branch, target_branch=target_branch,
+                            title=title, description=description,
+                            commit_sha=git(["rev-parse", "HEAD"], check=False) or "",
+                            args_dry_run=args.dry_run, args_draft=args.draft,
+                        ))
+                        die(
+                            f"rebase 失败，可能存在冲突：\n  {detail}\n"
+                            f"请手动解决冲突后执行：\n"
+                            f"    git add <冲突文件>\n"
+                            f"    git rebase --continue\n"
+                            f"解决后运行：python gitcode_pr.py --resume  ← 自动从 push 步骤继续\n"
+                            f"或放弃 rebase：git rebase --abort"
+                        )
+                    ok(f"已 rebase 到 origin/{source_branch}")
+            else:
+                # 不落后，但 --git rebase/merge 路由仍强制执行用户命令
+                if route_key in ("rebase", "merge"):
+                    run_user_git(git_args)
+                else:
+                    info("本地与远端同步（或仅领先），无需 rebase。")
+
+    # 子步骤F：推送
+    # --git push 路由：用用户命令替换
+    if route_key == "push":
+        run_user_git(git_args)
+    else:
+        push_out = git(["push", "-u", "origin", source_branch], check=False)
+        if push_out is None:
+            proc = subprocess.run(
+                ["git", "push", "-u", "origin", source_branch],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                cwd=_REPO_DIR,
+            )
+            stderr = (proc.stderr or "").strip()
+            if "non-fast-forward" in stderr or "rejected" in stderr or "fetch first" in stderr:
+                die(f"推送被拒绝（非 fast-forward）：\n  {stderr}\n请先 git pull --rebase origin {source_branch} 再重试。")
+            die(f"推送失败：\n  {stderr}")
+        ok(f"已推送到 origin/{source_branch}")
 
     # [5/5] 创建跨 fork PR
     step(5, TOTAL, "创建跨 fork PR...")
-    # 查 fork 仓库信息，获取上游（parent）仓库的 owner/repo
-    repo_info = api.get_repo(owner, repo)
-    is_dry = isinstance(repo_info, dict) and repo_info.get("_dry_run")
-    if is_dry:
-        info("[dry-run] 跳过仓库信息查询，构造模拟 fork 关系。")
-        upstream_owner, upstream_repo = "DRYRUN_UPSTREAM_OWNER", "DRYRUN_UPSTREAM_REPO"
-    else:
-        if not repo_info:
-            die("无法获取仓库信息。")
-        # fork 来源在 parent 字段（Gitee/GitCode v5 风格）
-        parent = repo_info.get("parent")
-        if not parent:
-            die(f"{owner}/{repo} 不是 fork 仓库（响应中无 parent 字段），无法跨仓提 PR。")
-        # parent 的命名空间路径：优先 full_name，其次 path_with_namespace
-        upstream_path = parent.get("full_name") or parent.get("path_with_namespace") or ""
-        if "/" not in upstream_path:
-            # 兜底：从 namespace.path + path 拼
-            ns = parent.get("namespace", {})
-            upstream_owner = ns.get("path") or ns.get("name") or parent.get("owner", {}).get("login", "")
-            upstream_repo = parent.get("path") or parent.get("name", "")
-        else:
-            upstream_owner, upstream_repo = upstream_path.split("/", 1)
-        if not upstream_owner or not upstream_repo:
-            die(f"无法从 parent 字段解析上游仓库路径：{parent}")
-        info(f"fork 仓库：{owner}/{repo}，上游：{upstream_owner}/{upstream_repo}")
+    # fork 关系已在 [2/5] 后提前查询，这里直接复用 upstream_owner/upstream_repo
+    # （is_dry/upstream_owner/upstream_repo 均已就绪）
 
     # 跨 fork PR 的 head 格式（创建 POST 用）：
     #   path_with_namespace:branch（如 myuser/myrepo:feature-x）
@@ -783,6 +1207,7 @@ def main():
                 info("[dry-run] 跳过更新。")
         else:
             info("保持原 PR 不变。")
+        clear_session()  # 流程结束，清除断点
         return
 
     # 不存在同类 PR，创建新的
@@ -809,6 +1234,7 @@ def main():
     print()
     ok(f"PR 已创建：{web_url}")
     print(f"  number: {number}    state: {state}")
+    clear_session()  # 流程成功完成，清除断点
     # 只打印链接，不自动开浏览器
 
 
