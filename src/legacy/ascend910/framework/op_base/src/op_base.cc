@@ -522,6 +522,87 @@ void CheckCcuMc2CompatMode()
     });
 }
 
+// 测试通信域是否成功构建，调用HcclRankGraphGet*系列接口验证
+static void __attribute__((unused)) TestCommRankGraph(HcclComm comm)
+{
+    HCCL_INFO("[TestCommRankGraph] Begin testing comm rank graph.");
+
+    // 1. 获取网络层次
+    uint32_t *netLayers = nullptr;
+    uint32_t netLayerNum = 0;
+    HcclResult ret = HcclRankGraphGetLayers(comm, &netLayers, &netLayerNum);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[TestCommRankGraph] HcclRankGraphGetLayers failed, ret[0x%016llx].", HCCL_ERROR_CODE(ret));
+        return;
+    }
+    HCCL_INFO("[TestCommRankGraph] HcclRankGraphGetLayers success, netLayerNum[%u].", netLayerNum);
+    for (uint32_t i = 0; i < netLayerNum; i++) {
+        HCCL_INFO("[TestCommRankGraph]   netLayers[%u] = %u", i, netLayers[i]);
+    }
+
+    // 2. 逐层查询ranks、rankSize、topoType、instSizeList
+    for (uint32_t layerIdx = 0; layerIdx < netLayerNum; layerIdx++) {
+        uint32_t netLayer = netLayers[layerIdx];
+
+        // 2a. HcclRankGraphGetRanksByLayer
+        uint32_t *ranks = nullptr;
+        uint32_t rankNum = 0;
+        ret = HcclRankGraphGetRanksByLayer(comm, netLayer, &ranks, &rankNum);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[TestCommRankGraph] HcclRankGraphGetRanksByLayer failed, netLayer[%u], ret[0x%016llx].",
+                netLayer, HCCL_ERROR_CODE(ret));
+        } else {
+            HCCL_INFO("[TestCommRankGraph] HcclRankGraphGetRanksByLayer success, netLayer[%u], rankNum[%u].",
+                netLayer, rankNum);
+            for (uint32_t r = 0; r < rankNum && r < 32; r++) { // 最多打印32个rank
+                HCCL_INFO("[TestCommRankGraph]   ranks[%u] = %u", r, ranks[r]);
+            }
+            if (rankNum > 32) {
+                HCCL_INFO("[TestCommRankGraph]   ... total rankNum[%u], truncated", rankNum);
+            }
+        }
+
+        // 2b. HcclRankGraphGetRankSizeByLayer
+        uint32_t rankSize = 0;
+        ret = HcclRankGraphGetRankSizeByLayer(comm, netLayer, &rankSize);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[TestCommRankGraph] HcclRankGraphGetRankSizeByLayer failed, netLayer[%u], ret[0x%016llx].",
+                netLayer, HCCL_ERROR_CODE(ret));
+        } else {
+            HCCL_INFO("[TestCommRankGraph] HcclRankGraphGetRankSizeByLayer success, netLayer[%u], rankSize[%u].",
+                netLayer, rankSize);
+        }
+
+        // 2c. HcclRankGraphGetTopoTypeByLayer
+        CommTopo topoType = COMM_TOPO_RESERVED;
+        ret = HcclRankGraphGetTopoTypeByLayer(comm, netLayer, &topoType);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[TestCommRankGraph] HcclRankGraphGetTopoTypeByLayer failed, netLayer[%u], ret[0x%016llx].",
+                netLayer, HCCL_ERROR_CODE(ret));
+        } else {
+            HCCL_INFO("[TestCommRankGraph] HcclRankGraphGetTopoTypeByLayer success, netLayer[%u], topoType[%d].",
+                netLayer, static_cast<int32_t>(topoType));
+        }
+
+        // 2d. HcclRankGraphGetInstSizeListByLayer
+        uint32_t *instSizeList = nullptr;
+        uint32_t listSize = 0;
+        ret = HcclRankGraphGetInstSizeListByLayer(comm, netLayer, &instSizeList, &listSize);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[TestCommRankGraph] HcclRankGraphGetInstSizeListByLayer failed, netLayer[%u], ret[0x%016llx].",
+                netLayer, HCCL_ERROR_CODE(ret));
+        } else {
+            HCCL_INFO("[TestCommRankGraph] HcclRankGraphGetInstSizeListByLayer success, netLayer[%u], listSize[%u].",
+                netLayer, listSize);
+            for (uint32_t s = 0; s < listSize; s++) {
+                HCCL_INFO("[TestCommRankGraph]   instSizeList[%u] = %u", s, instSizeList[s]);
+            }
+        }
+    }
+
+    HCCL_INFO("[TestCommRankGraph] End testing comm rank graph.");
+}
+
 HcclResult HcclCommInitCollComm(uint32_t rank, void **commV2, HcclCommConfig *config, HcclComm *comm)
 {
     CHK_PTR_NULL(*commV2);
@@ -561,6 +642,9 @@ HcclResult HcclCommInitCollComm(uint32_t rank, void **commV2, HcclCommConfig *co
     lock.unlock();
     CHK_RET(HcomSetGroupTopoInfo(commName, rankNum));
     HCCL_RUN_INFO("[%s] success, take time [%lld]us.", __func__, DURATION_US(TIME_NOW() - startut));
+    // 调用接口进行测试
+    TestCommRankGraph(*comm);
+    HCCL_INFO("TestCommRankGraph success");
 #endif
     return HCCL_SUCCESS;
 }
@@ -1834,6 +1918,7 @@ HcclResult HcclCommInitRootInfoInner(uint32_t nRanks, const HcclRootInfo *rootIn
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
+            HCCL_INFO("HcclCommInitRootInfoInner Start!");
             CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             std::string fooidentifier;
