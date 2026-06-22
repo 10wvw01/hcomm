@@ -11,6 +11,7 @@
 #define _GNU_SOURCE
 #include <unistd.h>
 #include <stdlib.h>
+#include <errno.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -315,21 +316,25 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
         ret = connect(fd, &addr, sizeof(addr));
     }
 
-    if (ret) {
+    if (ret != 0) {
         errNo = errno;
-        if (errNo == -EISCONN) {
+        /* A6 fix: 原判断 errNo == -EISCONN 恒假(errNo 正、-EISCONN 负)，改为 EISCONN */
+        if (errNo == EISCONN) {
+            hccp_info("[client]connect EISCONN(already connected), fd:%d, server:%s port:%u", fd,
+                serverIp->readAddr, port);
             goto out;
         }
-
-        /*
-         * if the errno is EINTR, it can not retry directly,
-         * otherwise it will directly return an error
-         */
-        hccp_warn("connect not success, need to try again! server IP:%s, port:%d, fd:%d, ret:%d, errNo:%d",
+        /* A1: 非阻塞 connect 进行中，正常返回，交由 hccp_connect scan 轮询 poll(POLLOUT) 检测完成 */
+        if (errNo == EINPROGRESS) {
+            hccp_info("[client]connect EINPROGRESS(nonblock in progress), fd:%d, server:%s port:%u", fd,
+                serverIp->readAddr, port);
+            return -EINPROGRESS;
+        }
+        hccp_warn("connect not success, server IP:%s, port:%d, fd:%d, ret:%d, errNo:%d",
             serverIp->readAddr, port, fd, ret, errNo);
-
         return -errNo;
     }
+    hccp_info("[client]connect success immediately(nonblock), fd:%d, server:%s port:%u", fd, serverIp->readAddr, port);
 
 out:
     clientAddrLen = (clientIp->family == AF_INET) ? sizeof(struct sockaddr_in) : sizeof(struct sockaddr_in6);
