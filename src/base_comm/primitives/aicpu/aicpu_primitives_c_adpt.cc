@@ -13,10 +13,14 @@
 #include "hcomm_res_entity_defs.h"
 #include "ub_transport_lite_impl.h"
 #include "symmetric_memory.h"
+#include "dev_buffer.h"
+#include "orion_adapter_rts.h"
 
 /**
  * @note 职责：aicpu通信引擎的数据面接口（通信原语）的C到C++适配
  */
+
+using namespace Hccl;
 
 HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevComm *devComm)
 {
@@ -59,7 +63,9 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
                 reinterpret_cast<ChannelEntity *>(static_cast<uintptr_t>(handle));
             CHK_PTR_NULL(devEntityPtr);
 
-            if (devEntityPtr->protocol != COMM_PROTOCOL_URMA) {
+            if (devEntityPtr->protocol != COMM_PROTOCOL_UBC_CTP &&
+                devEntityPtr->protocol != COMM_PROTOCOL_UBC_TP &&
+                devEntityPtr->protocol != COMM_PROTOCOL_UBOE) {
                 continue;
             }
             if (devEntityPtr->engine == COMM_ENGINE_AIV) {
@@ -84,7 +90,7 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
             void *dst = reinterpret_cast<void *>(
                 devRankEntity->GetAddr() + i * sizeof(ChannelEntity));
             HrtMemcpy(dst, sizeof(ChannelEntity), devEntitiesForRank[i], sizeof(ChannelEntity),
-                RT_MEMCPY_DEVICE_TO_DEVICE);
+                Hccl::rtMemcpyKind_t::RT_MEMCPY_DEVICE_TO_DEVICE);
         }
 
         hostEntityArray[remoteRank] =
@@ -100,9 +106,9 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
     CHK_SMART_PTR_NULL(devEntityNumPerRank);
 
     HrtMemcpy(reinterpret_cast<void *>(devEntityArray->GetAddr()), entityArraySize,
-        hostEntityArray.data(), entityArraySize, RT_MEMCPY_HOST_TO_DEVICE);
+        hostEntityArray.data(), entityArraySize, Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
     HrtMemcpy(reinterpret_cast<void *>(devEntityNumPerRank->GetAddr()), entityNumPerRankSize,
-        hostEntityNumPerRank.data(), entityNumPerRankSize, RT_MEMCPY_HOST_TO_DEVICE);
+        hostEntityNumPerRank.data(), entityNumPerRankSize, Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
 
     if (hasAivChannel) {
         if (devCommHost->AivRes == nullptr) {
@@ -131,44 +137,48 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
         aivRes.symMemPool = reinterpret_cast<uint64_t *>(devBarrierBuffer->GetAddr());
 
         HrtMemcpy(devCommHost->AivRes, sizeof(AivRes), &aivRes, sizeof(AivRes),
-            RT_MEMCPY_HOST_TO_DEVICE);
+            Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
     }
 
     // 创建一块device内存存放HcclDevComm
-    if (*devComm == nullptr) {
+    if (devComm == nullptr) {
         std::shared_ptr<DevBuffer> devMem = std::make_shared<DevBuffer>(sizeof(HcclDevComm));
         CHK_SMART_PTR_NULL(devMem);
-        *devComm = reinterpret_cast<HcclDevComm *>(devMem->GetAddr());
+        devComm = reinterpret_cast<HcclDevComm *>(devMem->GetAddr());
     }
 
     // 将devComm拷贝到device侧
-    HrtMemcpy(reinterpret_cast<void *>(*devComm), sizeof(HcclDevComm), &devCommHost, sizeof(HcclDevComm),
-        RT_MEMCPY_HOST_TO_DEVICE);
+    HrtMemcpy(reinterpret_cast<void *>(devComm), sizeof(HcclDevComm), devCommHost, sizeof(HcclDevComm),
+        Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
 
-    HCCL_RUN_INFO("[%s] Create devComm success, devComm[%p]", __func__, *devComm);
+    HCCL_RUN_INFO("[%s] Create devComm success, devComm[%p]", __func__, devComm);
     return HCCL_SUCCESS;
 }
 
 // 使用UBMEM协议初始化Team，暂不使用
-HcclTeam HcclTeamLsa(HcclComm comm)
-{
+// HcclTeam HcclTeamLsa(HcclComm comm)
+// {
 
-}
+// }
 
 // 使用URMA协议初始化Team
-HcclTeam HcclTeamNet(HcclComm comm)
-{
+// HcclTeam HcclTeamNet(HcclComm comm)
+// {
 
-}
+// }
 
 HcclTeam HcclTeamWorld(HcclComm comm)
 {
-    CHK_PTR_NULL(comm);
+    HcclTeam team;
+    if (comm == nullptr) {
+        return team;
+    }
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
     hccl::CollComm* collComm = hcclComm->GetCollComm();
-    CHK_PTR_NULL(collComm);
+    if (collComm == nullptr) {
+        return team;
+    }
 
-    HcclTeam team;
     team.nRanks = collComm->GetRankSize();
     team.rank = collComm->GetMyRankId();
     team.stride = 1;
@@ -178,11 +188,11 @@ HcclTeam HcclTeamWorld(HcclComm comm)
     return team;
 }
 
-HcclTeam HcclTeamWorld(HcclDevComm *comm) // device侧调用
-{
-    CHK_PTR_NULL(comm);
+// HcclTeam HcclTeamWorld(HcclDevComm *comm) // device侧调用
+// {
 
-}
+// }
+
 // Team要挂在通信域下，要有个名字区分不同的Team
 // 如果算子自己把Team带下去，就不需要用名字区分不同的team
 
