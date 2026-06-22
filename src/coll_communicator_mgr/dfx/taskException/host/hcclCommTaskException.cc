@@ -599,6 +599,7 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
         case Hccl::TaskParamType::TASK_UB_REDUCE_INLINE:
         case Hccl::TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
         case Hccl::TaskParamType::TASK_REDUCE_INLINE:
+            taskParam.taskPara.Reduce.reduceOp = static_cast<HcclReduceOp>(errMsgInfo.reduceType);
             taskParam.taskPara.Reduce.notifyID = errMsgInfo.notifyId;
             taskParam.taskPara.Reduce.notifyValue = errMsgInfo.notifyValue;
             taskParam.taskPara.Reduce.locEid = errMsgInfo.locEid;
@@ -606,7 +607,7 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
             taskParam.taskPara.Reduce.linkType = errMsgInfo.linkType;
             taskParam.taskPara.Reduce.size = errMsgInfo.size;
             taskParam.taskPara.Reduce.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
- 	        taskParam.taskPara.Reduce.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
+            taskParam.taskPara.Reduce.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
             break;
         case Hccl::TaskParamType::TASK_UB_INLINE_WRITE:
         case Hccl::TaskParamType::TASK_WRITE_WITH_NOTIFY:
