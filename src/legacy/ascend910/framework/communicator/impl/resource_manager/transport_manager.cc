@@ -220,7 +220,7 @@ HcclResult TransportManager::createSubCommLinkThreads(const std::string &tag, co
                 singleSubCommTransport.supportDataReceivedAck, singleSubCommTransport.linkMode, 
                 singleSubCommTransport.enableUseOneDoorbell, threadStr,
                 connectSockets, inputMem, outputMem, transportRequest.isUsedRdma, 
-                std::ref(link), isAicpuModeEn, std::ref(subCommLinkPara.linkResult[i]), std::ref(netDevCtx),
+                std::ref(link), isAicpuModeEn, std::ref(subCommLinkPara.linkResult[i]), netDevCtx,
                 transportRequest.notifyNum, chooseBackup, isCapture, expMem, transportRequest.linkType,
                 isIndOp, indOpMem, opType, false));
         CHK_SMART_PTR_NULL(subCommLinkPara.linkThreads[i]); // 异常时其他线程待处理
@@ -593,7 +593,7 @@ HcclResult TransportManager::AllocBatchSendRecvLinks(HcclSendRecvItem *sendRecvI
     struct LinkPoolPara receiverLinkPoolPara(singleSubCommTransport, "receiver", receiverList);
     for (u32 i = 0; i < senderLinkPoolPara.linkThreads.size(); ++i) {
         senderLinkPoolPara.linkThreads[i].reset(new (std::nothrow) std::thread(
-            &TransportManager::CreateBatchSendRecvLinks, std::ref(*this), 
+            &TransportManager::CreateBatchSendRecvLinks, this, 
             tag, std::ref(transMem), std::ref(senderLinkPoolPara),
             isAicpuModeEn, isBackup, subCommIndex, isCapture, opType, isIndOp
         ));
@@ -774,7 +774,7 @@ HcclResult TransportManager::Alloc(const std::string &tag, const TransportIOMem 
                             singleSubCommTransport.enableUseOneDoorbell, threadStr, connectSockets,
                             inputMem, outputMem, transportRequest.isUsedRdma,
                             std::ref(singleSubCommTransport.links[linkIdx]), isAicpuModeEn,
-                            std::ref(linkResult[threadsRapplyNum]), std::ref(netDevCtx),
+                            std::ref(linkResult[threadsRapplyNum]), netDevCtx,
                             transportRequest.notifyNum, chooseBackup, isCapture, expMem, transportRequest.linkType,
                             isIndOp, indOpMem, opType, chooseAivRoceDirect));
                         CHK_SMART_PTR_NULL(linkThreads[threadsRapplyNum]); // 异常时其他线程待处理
@@ -830,7 +830,7 @@ HcclResult TransportManager::Alloc(const std::string &tag, const TransportIOMem 
 }
 
 HcclResult TransportManager::GetIncreRemoteRankList(OpCommTransport &opTransportReq,
-    OpCommTransport &opTransportResponse, std::vector<u32> &rankList, TransportType transportType)
+    std::vector<u32> &rankList, TransportType transportType)
 {
     for (u32 levelIndex = 0; levelIndex < opTransportReq.size(); levelIndex++) {
         for (u32 ringIndex = 0; ringIndex < opTransportReq[levelIndex].size(); ringIndex++) {
@@ -932,7 +932,7 @@ HcclResult TransportManager::IncreAlloc(const std::string &tag, const TransportI
                             reqSingleSubComm.supportDataReceivedAck, reqSingleSubComm.linkMode,
                             reqSingleSubComm.enableUseOneDoorbell, threadStr, connectSockets, inputMem, outputMem,
                             transportRequest.isUsedRdma, std::ref(respSingleSubComm.links[rankIndex]), isAicpuModeEn,
-                            std::ref(linkResult[threadsRapplyNum]), std::ref(netDevCtx),
+                            std::ref(linkResult[threadsRapplyNum]), netDevCtx,
                             transportRequest.notifyNum, chooseBackup, isCapture, expMem, transportRequest.linkType,
                             isIndOp, indOpMem, opType, false));
                         CHK_SMART_PTR_NULL(linkThreads[threadsRapplyNum]); // 异常时其他线程待处理
@@ -1085,7 +1085,7 @@ uint32_t TransportManager::GetConnectMode(RankId remoteRank)
 HcclResult TransportManager::GetTransNewTag(const std::string &tag, std::string &newTag, RankId remoteRank,
     bool &isInterRdma, u32 subCommIndex, TransportLinkType linkType, HcclRankLinkInfo remoteLink, uint32_t mode)
 {
-    if (mode) {
+    if (mode != 0) {
         if (userRank_ < remoteRank) {
             newTag = commName_ + "_" + std::to_string(userRank_) + "_" + std::to_string(remoteRank) + "_" +
                 devIpAddr_[0].GetReadableIP() + "_" + remoteLink.ip.GetReadableIP();
@@ -1340,7 +1340,7 @@ HcclResult TransportManager::CreateLink(const std::string &tag, const ErrContext
                 machinePara.queueDepthAttr.sqDepth = SEND_QP_DEPTH_FOR_BSR;
             }
         }
-        ret = TransportInit(remoteRank, machinePara, link, enableUseOneDoorbell, isUsedRdma, type);
+        ret = TransportInit(machinePara, link, enableUseOneDoorbell, type);
         retOut = ret;
         CHK_PRT_BREAK(ret != HCCL_SUCCESS, HCCL_ERROR("[%s]errNo[0x%016llx]TransportInit error.", __func__, HCCL_ERROR_CODE(ret)),);
     } while(0);
@@ -1530,7 +1530,7 @@ HcclResult TransportManager::GetTransportType(const u32 dstRank, bool isUsedRdma
     return HCCL_SUCCESS;
 }
 
-void TransportManager::SetTransportParam(TransportPara &para, MachinePara &machinePara)
+void TransportManager::SetTransportParam(TransportPara &para)
 {
     std::chrono::milliseconds kdefaultTimeout = std::chrono::seconds(
         GetExternalInputHcclLinkTimeOut());
@@ -1538,12 +1538,12 @@ void TransportManager::SetTransportParam(TransportPara &para, MachinePara &machi
     para.virtualFlag = false;
 }
 
-HcclResult TransportManager::TransportInit(const u32 dstRank, MachinePara &machinePara,
-    std::shared_ptr<Transport> &link, bool useOneDoorbell, bool isUsedRdma, TransportType type)
+HcclResult TransportManager::TransportInit(MachinePara &machinePara,
+    std::shared_ptr<Transport> &link, bool useOneDoorbell, TransportType type)
 {
     // 实例化TransportBase
     TransportPara para{};
-    SetTransportParam(para, machinePara);
+    SetTransportParam(para);
 
     if (type == TransportType::TRANS_TYPE_P2P) {
         link.reset(new (std::nothrow) Transport(type, para, dispatcher_, notifyPool_, machinePara));

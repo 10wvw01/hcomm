@@ -24,6 +24,9 @@
 #include "aicpu_ts_p2p_channel.h"
 #include "aiv_urma_channel.h"
 #include "mem_device_pub.h"
+#include "sal_pub.h"
+
+constexpr u32 MAX_MILLISECOND_OF_USLEEP = 1000;
 
 namespace hcomm {
 
@@ -182,6 +185,8 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
         statusList[i] = status;
     }
     if (readyCount != listNum) {
+        // 防止get sockets冲高CtrlCPU, 最大值取决于HCCP异步框架处理队列深度
+ 	    SaluSleep(std::min(listNum - readyCount, MAX_MILLISECOND_OF_USLEEP) * ONE_MILLISECOND_OF_USLEEP);
         return HCCL_E_AGAIN;
     }
     EXCEPTION_HANDLE_END
@@ -189,7 +194,7 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
 }
 
 HcclResult ChannelProcess::ConnectChannels(ChannelHandle* targetChannels, uint32_t channelNum,
-    CommEngine engine)
+    [[maybe_unused]] CommEngine engine)
 {
     CHK_PTR_NULL(targetChannels);
     CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]", __func__, channelNum), HCCL_E_PARA);
@@ -637,27 +642,15 @@ HcclResult ChannelProcess::ChannelGetNotifyNum(ChannelHandle channelHandle, uint
     });
 }
 
-HcclResult ChannelProcess::ChannelGetRemoteMem(ChannelHandle channelHandle, CommMem **remoteMem, uint32_t *memNum, char **memTags)
-{
-    HcclMem **remoteMemConverted = reinterpret_cast<HcclMem **>(remoteMem);
-
-    return WithChannelByHandleLocked(channelHandle, [&](Channel &channel) -> HcclResult {
-        // 锁内调用，避免 destroy 并发释放
-        channel.GetRemoteMem(remoteMemConverted, memNum, memTags);
-        return HcclResult::HCCL_SUCCESS;
-    });
-}
-
-HcclResult ChannelProcess::ChannelGetUserRemoteMem(ChannelHandle channelHandle, CommMem **remoteMem, char ***memTag, uint32_t *memNum)
+HcclResult ChannelProcess::ChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
     CHK_PTR_NULL(remoteMem);
-    CHK_PTR_NULL(memTag);
     CHK_PTR_NULL(memNum);
+    CHK_PTR_NULL(memInfos);
 
     return WithChannelByHandleLocked(channelHandle, [&](Channel &channel) -> HcclResult {
         // 锁内调用，避免 destroy 并发释放
-        channel.GetUserRemoteMem(remoteMem, memTag, memNum);
-        return HcclResult::HCCL_SUCCESS;
+        return channel.GetRemoteMems(memNum, remoteMem, memInfos);
     });
 }
 

@@ -64,6 +64,8 @@ Transport::Transport(TransportType type, TransportPara& para,
     } else {
         pimpl_ = new (std::nothrow) TransportBase(dispatcher, notifyPool, machinePara, para.timeout);
     }
+    CHK_PRT_CONT(pimpl_ == nullptr, HCCL_ERROR("[Transport][Transport] create pimpl_ failed, type[%d].",
+        static_cast<int>(type)));
     HCCL_DEBUG("Transport::Transport, type = %d", static_cast<int>(type));
 }
 
@@ -321,6 +323,12 @@ HcclResult Transport::GetLocalRdmaNotify(std::vector<HcclSignalInfo> &rdmaNotify
 {
     CHK_PTR_NULL(pimpl_);
     return pimpl_->GetLocalRdmaNotify(rdmaNotify);
+}
+
+HcclResult Transport::GetDrainLocalDataNotify(void* &localAddr, uint32_t& lkey, HcclSignalInfo &dataNotify)
+{
+    CHK_PTR_NULL(pimpl_);
+    return pimpl_->GetDrainLocalDataNotify(localAddr, lkey, dataNotify);
 }
 
 HcclResult Transport::GetRemoteRdmaNotifyAddrKey(std::vector<AddrKey> &rdmaNotifyAddr)
@@ -683,5 +691,23 @@ HcclResult Transport::HcclBatchWrite(const TransportDeviceNormalData &ibvData,
     HCCL_ERROR("[Transport][HcclBatchWrite]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
+}
+
+HcclResult Transport::Drain(Stream &stream)
+{
+    CHK_PTR_NULL(pimpl_);
+    return pimpl_->Drain(stream);
+}
+
+HcclResult Transport::InitDrainNotifyInfo()
+{
+    CHK_PTR_NULL(pimpl_);
+    return pimpl_->InitDrainNotifyInfo();
+}
+
+HcclResult Transport::GetDrainRemSrcMem(void* &remoteAddr, uint32_t &remoteKey, uint32_t &size)
+{
+    CHK_PTR_NULL(pimpl_);
+    return pimpl_->GetDrainRemSrcMem(remoteAddr, remoteKey, size);
 }
 }

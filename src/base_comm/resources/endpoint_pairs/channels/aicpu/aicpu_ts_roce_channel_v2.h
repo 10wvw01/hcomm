@@ -45,8 +45,7 @@ public:
     HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
     HcclResult GetBufferNum(uint32_t *bufferNum) const;
     HcclResult GetQpNum(uint32_t *qpNum) const;
-    HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char** memTags) override;
-    HcclResult GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum) override;
+    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
     ChannelStatus GetStatus() override;
     HcclResult GetStatus(ChannelStatus &status);
     HcclResult ProcessStatus();
@@ -101,14 +100,13 @@ private:
 
     HcclResult BuildAndGetLocNotifyInfo(RegedNotifyEntity** notify);
     HcclResult BuildAndGetRmtNotifyInfo(RegedNotifyEntity** notify);
-    HcclResult BuildAndGetRmtBufInfo(RegedBufferEntity** bufferEntityPtr);
-    HcclResult BuildAndGetLocBufInfo(RegedBufferEntity** bufferEntityPtr);
-    HcclResult BuildAndGetSqContext(SqContext** sqContextPtr);
-    HcclResult BuildAndGetCqContext(CqContext** cqContextPtr);
+    HcclResult BuildAndGetRmtBufInfo(std::vector<RegedBufferEntity>& bufList, RegedBufferEntity** bufferEntityPtr);
+    HcclResult BuildAndGetLocBufInfo(std::vector<RegedBufferEntity>& bufList, RegedBufferEntity** bufferEntityPtr);
+    HcclResult BuildAndGetSqContext(std::vector<SqContext>& sqList, SqContext** sqContextPtr);
+    HcclResult BuildAndGetCqContext(std::vector<CqContext>& cqList, CqContext** cqContextPtr);
 
-    template<typename T>
-    HcclResult CopyArrayToDevice(const T* hostArray, uint32_t arrayNum, T** deviceArrayPtr, const char* arrayName);
     void FreeDeviceMemories();
+    void ReleaseDeviceEntitySlab();
 
     std::vector<char> GetLocalNotifyUniqueIds() const;
     std::vector<char> GetRemoteNotifyUniqueIds() const;
@@ -146,19 +144,14 @@ private:
     std::vector<std::unique_ptr<Hccl::RemoteRdmaRmaBuffer>> remoteNotifies_{};
     std::vector<std::unique_ptr<Hccl::RemoteRdmaRmaBuffer>> rmtRmaBuffers_{};
     ExchangeRdmaConnDto                                     rmtConnDto_;
-    std::unique_ptr<HcclMem[]>                              remoteMemsPtr_{};
     std::mutex                                              remoteMemsMutex_{};
     std::vector<CommMem>                                    remoteUserMems_{};
-    std::vector<std::string>                                tagCopies_{};
-    std::vector<char*>                                      tagPointers_{};
+    std::vector<std::string>                                memInfoCopies_{};
+    std::vector<char*>                                      memInfoPointers_{};
     bool                                                    cacheValid_{false};
 
-    std::vector<SqContext>                                  sqContextList_{};
-    std::vector<CqContext>                                  cqContextList_{};
-    std::vector<RegedBufferEntity>                          locBufEntityList_{};
-    std::vector<RegedBufferEntity>                          rmtBufEntityList_{};
-    std::vector<hccl::DeviceMem>                            deviceMemories_;
-    uint64_t                                              devChannelEntityPtr_{0};
+    void *                                                devChannelEntitySlab_{nullptr};
+    size_t                                                devChannelEntitySlabSize_{0};
 };
 
 } // namespace hcomm
