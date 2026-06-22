@@ -225,6 +225,14 @@ private:
         taskParam.taskPara.DMA.dmaOp    = dmaOp;
         taskParam.taskPara.DMA.locEid = GetLocEid();
         taskParam.taskPara.DMA.rmtEid = GetRmtEid();
+
+        // 构造DbSqeProfInfo
+        dbSqeProfInfo.isValid = true;
+        dbSqeProfInfo.dstAddr = reinterpret_cast<uint64_t>(dst);
+        dbSqeProfInfo.size = size;
+        dbSqeProfInfo.locEid = GetLocEid();
+        dbSqeProfInfo.rmtEid = GetRmtEid();
+        dbSqeProfInfo.dmaOp = dmaOp;
     }
 
     void ExecProfilingAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 

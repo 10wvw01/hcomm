@@ -439,20 +439,14 @@ void UbTransportLiteImpl::ProfilingProcess(void *src, void *dst, u64 size, const
     TaskParam taskParam{};
     taskParam.taskType = TaskParamType::TASK_UB;
     taskParam.beginTime = ProfGetCurCpuTimestamp();
-    FillTaskParamDmaPub(taskParam, dst, size, dmaOp);
+    FillTaskParamDmaPub(taskParam, dst, size, dmaOp, dbSqeProfInfo);
     taskParam.taskPara.DMA.src = src;
 
     AddTaskCallback(stream, taskId, taskParam);
 
-    // 构造DbSqeProfInfo
-    dbSqeProfInfo.isValid = true;
+    // 构造DbSqeProfInfo (注意: 其他字段已在FillTaskParamDmaPub设置)
     dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB;
     dbSqeProfInfo.srcAddr = reinterpret_cast<uint64_t>(src);
-    dbSqeProfInfo.dstAddr = reinterpret_cast<uint64_t>(dst);
-    dbSqeProfInfo.size = size;
-    dbSqeProfInfo.locEid = GetLocEid();
-    dbSqeProfInfo.rmtEid = GetRmtEid();
-    dbSqeProfInfo.dmaOp = dmaOp;
 }
 
 void UbTransportLiteImpl::ReduceProfilingProcess(void *src, void *dst, u64 size,
@@ -501,21 +495,16 @@ void UbTransportLiteImpl::WriteWithNotifyProfilingProcess(void *src, void *dst, 
     TaskParam taskParam{};
     taskParam.taskType              = TaskParamType::TASK_WRITE_WITH_NOTIFY;
     taskParam.beginTime             = ProfGetCurCpuTimestamp();
-    FillTaskParamDmaPub(taskParam, dst, size, DmaOp::HCCL_DMA_WRITE);
+    FillTaskParamDmaPub(taskParam, dst, size, DmaOp::HCCL_DMA_WRITE, dbSqeProfInfo);
     taskParam.taskPara.DMA.src = src;
     taskParam.taskPara.DMA.notifyID = notifyId;
     taskParam.taskPara.DMA.notifyValue = 1;
 
     AddTaskCallback(stream, taskId, taskParam);
 
-    // 构造DbSqeProfInfo
-    dbSqeProfInfo.isValid = true;
+    // 构造DbSqeProfInfo (注意: 其他字段已在FillTaskParamDmaPub设置)
     dbSqeProfInfo.taskParamType = TaskParamType::TASK_WRITE_WITH_NOTIFY;
     dbSqeProfInfo.srcAddr = reinterpret_cast<uint64_t>(src);
-    dbSqeProfInfo.dstAddr = reinterpret_cast<uint64_t>(dst);
-    dbSqeProfInfo.size = size;
-    dbSqeProfInfo.locEid = GetLocEid();
-    dbSqeProfInfo.rmtEid = GetRmtEid();
     dbSqeProfInfo.notifyId = notifyId;
 }
 
@@ -567,19 +556,14 @@ void UbTransportLiteImpl::NotifyRecordProfilingProcess(void *dst, u64 size,
     TaskParam taskParam {};
     taskParam.taskType                 = TaskParamType::TASK_UB_INLINE_WRITE;
     taskParam.beginTime                = ProfGetCurCpuTimestamp();
-    FillTaskParamDmaPub(taskParam, dst, size, DmaOp::HCCL_DMA_WRITE);
+    FillTaskParamDmaPub(taskParam, dst, size, DmaOp::HCCL_DMA_WRITE, dbSqeProfInfo);
     taskParam.taskPara.DMA.notifyID    = notifyId;
     taskParam.taskPara.DMA.notifyValue = 1;
 
     AddTaskCallback(stream, taskId, taskParam);
 
-    // 构造DbSqeProfInfo
-    dbSqeProfInfo.isValid = true;
+    // 构造DbSqeProfInfo (注意: 其他字段已在FillTaskParamDmaPub设置)
     dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_REDUCE_INLINE;
-    dbSqeProfInfo.dstAddr = reinterpret_cast<uint64_t>(dst);
-    dbSqeProfInfo.size = size;
-    dbSqeProfInfo.locEid = GetLocEid();
-    dbSqeProfInfo.rmtEid = GetRmtEid();
     dbSqeProfInfo.notifyId = notifyId;
 }
 
