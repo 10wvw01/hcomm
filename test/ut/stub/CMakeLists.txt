@@ -381,6 +381,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/service/collective
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/interface
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/hostdpu/
 
     # ascendc
     ${ASCEND_CANN_PACKAGE_PATH}/include/ascendc/
