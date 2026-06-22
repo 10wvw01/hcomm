@@ -126,6 +126,8 @@ public:
     HcclResult GetRegisteredMemoryResource(void* devWin, SymmetricMemoryResource &resource) const;
     void RemoveRegisteredMemoryResource(void* devWin);
     HcclResult UpdateRemoteMem(uint32_t remoteRank, const CommMem *remoteMems, char **memTags, uint32_t memNum);
+    HcclResult UpdateChannelHandle(uint32_t remoteRank, ChannelHandle channel);
+    HcclResult GetChannelHandles(uint32_t remoteRank, std::vector<ChannelHandle> &channels) const;
 
 private:
     HcclResult Init();
@@ -172,6 +174,7 @@ private:
     std::shared_ptr<SymmetricMemoryAgent> symmetricMemoryAgent_;
     std::unordered_map<void*, SymmetricMemoryResource> memoryResourceMap_;
     std::unordered_map<void*, std::vector<CommMem>> remoteMemMap_;
+    std::unordered_map<uint32_t, std::vector<ChannelHandle>> remoteRankChannelMap_;
     std::unordered_set<void*> singleRankUrmaWindows_;
     std::vector<int32_t> remoteShareablePids;   // 所有rank进程号
     aclrtPhysicalMemProp prop = {              // 内存信息，用来获取内存映射的粒度

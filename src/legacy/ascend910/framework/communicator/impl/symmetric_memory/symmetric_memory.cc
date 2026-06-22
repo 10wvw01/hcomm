@@ -990,6 +990,41 @@ void SymmetricMemory::RemoveRegisteredMemoryResource(void* devWin)
     memoryResourceMap_.erase(devWin);
 }
 
+HcclResult SymmetricMemory::UpdateChannelHandle(uint32_t remoteRank, ChannelHandle channel)
+{
+    CHK_PRT_RET(remoteRank >= rankSize_,
+        HCCL_ERROR("[SymmetricMemory][UpdateChannelHandle] invalid remoteRank[%u], rankSize[%u].",
+            remoteRank, rankSize_), HCCL_E_PARA);
+    CHK_PRT_RET(channel == 0,
+        HCCL_ERROR("[SymmetricMemory][UpdateChannelHandle] invalid channel handle[0]."), HCCL_E_PARA);
+
+    std::vector<ChannelHandle> &channels = remoteRankChannelMap_[remoteRank];
+    if (std::find(channels.begin(), channels.end(), channel) == channels.end()) {
+        channels.emplace_back(channel);
+    }
+
+    HCCL_INFO("[SymmetricMemory][UpdateChannelHandle] record channel handle success, remoteRank[%u], "
+        "channel[0x%llx], channelNum[%zu].", remoteRank, static_cast<unsigned long long>(channel), channels.size());
+    return HCCL_SUCCESS;
+}
+
+HcclResult SymmetricMemory::GetChannelHandles(uint32_t remoteRank, std::vector<ChannelHandle> &channels) const
+{
+    channels.clear();
+    CHK_PRT_RET(remoteRank >= rankSize_,
+        HCCL_ERROR("[SymmetricMemory][GetChannelHandles] invalid remoteRank[%u], rankSize[%u].",
+            remoteRank, rankSize_), HCCL_E_PARA);
+
+    auto channelIt = remoteRankChannelMap_.find(remoteRank);
+    if (channelIt == remoteRankChannelMap_.end()) {
+        HCCL_INFO("[SymmetricMemory][GetChannelHandles] channel handles not found, remoteRank[%u].", remoteRank);
+        return HCCL_E_NOT_FOUND;
+    }
+
+    channels = channelIt->second;
+    return HCCL_SUCCESS;
+}
+
 static void AppendUniqueDirtyResource(std::vector<void*> &dirtyResources, void *devWin)
 {
     if (std::find(dirtyResources.begin(), dirtyResources.end(), devWin) == dirtyResources.end()) {
