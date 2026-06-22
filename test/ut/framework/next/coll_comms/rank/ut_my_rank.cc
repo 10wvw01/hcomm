@@ -11,6 +11,7 @@
 #include "base_config.h"
 #include "ccu_device_res.h"
 #include "config/env_config.h"
+#include "env_config/env_config.h"
 #define private public
 #include "my_rank.h"
 #undef private
@@ -216,6 +217,8 @@ TEST_F(MyRankTest, Ut_When_BatchCreateChannels_Expect_SUCCESS)
 TEST_F(MyRankTest, Ut_Init_When_Default_Mode_Expect_Set_By_Env)
 {
     setenv("HCCL_OP_EXPANSION_MODE", "CCU_SCHED", 1);
+    // EnvConfig为单例，首次GetInstance时构造并Parse一次；此处强制重新Parse使setenv生效
+    Hccl::EnvConfig::GetInstance().Parse();
     MOCKER_CPP(&hccl::MyRank::TryInitCcuInstance).stubs().will(returnValue(HCCL_SUCCESS));
 
     aclrtBinHandle binHandle;
@@ -694,4 +697,47 @@ TEST_F(MyRankTest, Ut_ConfigSqDepthByExpansionMode_When_CCU_SCHEDModel_WithCommC
     HcclResult out = myRank.ConfigSqDepthByExpansionMode(COMM_ENGINE_CCU, in);
     EXPECT_EQ(out, HCCL_SUCCESS);
     EXPECT_EQ(in.ubAttr.sqDepth, 16);
+}
+
+// 测试TryInitCcuInstance在DEFAULT_MODE(0)时映射为CCU_UNUSED，提前返回成功且不拉起CCU
+// 本次提交将DEFAULT_MODE从CCU_SCHED改为CCU_UNUSED，此处验证新行为
+TEST_F(MyRankTest, Ut_TryInitCcuInstance_When_DefaultMode_Expect_CcuUnusedAndSuccess)
+{
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    myRank.opExpansionMode_ = DEFAULT_MODE;
+    HcclResult ret = myRank.TryInitCcuInstance();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(myRank.ccuInsHandle_, static_cast<CcuInsHandle>(0));
+}
+
+// 测试TryInitCcuInstance在AICPU_TS_MODE(2)时映射为CCU_UNUSED，提前返回成功且不拉起CCU
+TEST_F(MyRankTest, Ut_TryInitCcuInstance_When_AicpuTsMode_Expect_CcuUnusedAndSuccess)
+{
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    myRank.opExpansionMode_ = AICPU_TS_MODE;
+    HcclResult ret = myRank.TryInitCcuInstance();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(myRank.ccuInsHandle_, static_cast<CcuInsHandle>(0));
+}
+
+// 测试HCCL_OP_EXPANSION_MODE未配置时默认值为AICPU_TS
+// 本次提交将env_config默认值由CCU_SCHED改为AICPU_TS，此处直接构造EnvAlgoConfig验证新默认值
+TEST_F(MyRankTest, Ut_EnvAlgoConfig_When_NoExpansionModeEnv_Expect_DefaultAicpuTs)
+{
+    unsetenv("HCCL_OP_EXPANSION_MODE");
+    Hccl::EnvAlgoConfig algoConfig;
+    algoConfig.Parse();
+    EXPECT_EQ(algoConfig.GetHcclAccelerator(), Hccl::HcclAccelerator::AICPU_TS);
 }
