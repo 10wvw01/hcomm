@@ -164,6 +164,7 @@ public:
     static void Callback(rtExceptionInfo *exceptionInfo);
     HcclResult Run(const StepData &stepData) override;
     HcclResult Flush() override;
+    static void GetAllTagOpData(u32 deviceLogicId, std::map<const std::string, std::shared_ptr<std::queue<OpDataInfo>>> &opDataMap);
 protected:
 private:
     HcclResult InsertTaskMap(u32 &streamID, TaskInfo &tmpTaskInfo) const;

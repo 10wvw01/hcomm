@@ -15,6 +15,8 @@
 #include <map>
 #include <deque>
 #include <mutex>
+#include <vector>
+#include <algorithm>
 
 #include "hccl/hccl_types.h"
 #include "log.h"
@@ -26,6 +28,8 @@
 #include "transport_pub.h"
 #include "topoinfo_struct.h"
 #include "comm_config_pub.h"
+#include "profiler_base_pub.h"
+
 namespace hccl {
 using RankId = u32;
 constexpr u32 BROADCAST_INTERVAL = 50; // 背景线程执行周期为50 ms
@@ -88,7 +92,8 @@ enum class HeartBeatStatus {
     HEARTBEAT_CQE_ERR,
     HEARTBEAT_OPRETRY_NOT_SUPPORT,
     HEARTBEAT_STUCK,
-    HEARTBEAT_INCONSISTENT
+    HEARTBEAT_INCONSISTENT,
+    HEARTBEAT_TASK_EXCEPTION
 };
 const std::map<HeartBeatStatus, std::string> HEARTBEAT_STATUS_STR_MAP{
     {HeartBeatStatus::HEARTBEAT_OK, "OK"},
@@ -97,7 +102,8 @@ const std::map<HeartBeatStatus, std::string> HEARTBEAT_STATUS_STR_MAP{
     {HeartBeatStatus::HEARTBEAT_CQE_ERR, "ERROR CQE"},
     {HeartBeatStatus::HEARTBEAT_OPRETRY_NOT_SUPPORT, "OPRETRY NOT SUPPORT"},
     {HeartBeatStatus::HEARTBEAT_STUCK, "STUCK"},
-    {HeartBeatStatus::HEARTBEAT_INCONSISTENT, "INCONSISTENT"}
+    {HeartBeatStatus::HEARTBEAT_INCONSISTENT, "INCONSISTENT"},
+    {HeartBeatStatus::HEARTBEAT_TASK_EXCEPTION, "TASK EXCEPTION"}
 };
 inline std::string GetHeartBeatStatusStr(HeartBeatStatus  status)
 {
@@ -260,6 +266,11 @@ using ErrCqeInfo = struct TagErrCqeInfo {
     }
 };
 
+struct OpWithTag {
+    std::string tag;
+    OpDataInfo op;
+};
+
 class Heartbeat {
 public:
     static Heartbeat& GetInstance(s32 deviceLogicID);
@@ -289,7 +300,10 @@ public:
     void GetIpQueue();
     bool IsPaused() const;
     bool IsResumed() const;
- 
+    HcclResult BroadcastTaskException();    // 当本rank触发TaskException时，通过心跳广播异常状态给其他rank
+    std::vector<OpWithTag> CollectAllOps();
+    void PrintLocalOpDiagInfo();    // 打印本rank的算子诊断信息（头尾计数 + 附近op详情）
+
 private:
     Heartbeat() = default;
     ~Heartbeat();
@@ -423,6 +437,7 @@ private:
     std::mutex srTagMutex_;
     std::map<std::string, std::string> srTagMap_;//SR算子tag->identifier映射
     bool isPaused_ { false }; // heartbeat need to be paused when snapshot
+    bool taskExceptionFlag_ { false }; // 集群是否出现taskexception状态
 };
 } // namespace hccl
 

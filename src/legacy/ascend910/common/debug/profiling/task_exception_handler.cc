@@ -20,6 +20,9 @@
 #include "../../../algorithm/pub_inc/common.h"
 #include "acl/error_codes/rt_error_codes.h"
 #include "task_exception_handler.h"
+#ifndef CCL_KERNEL_AICPU
+#include "heartbeat.h"
+#endif
 
 using namespace hccl;
 using namespace std;
@@ -1419,6 +1422,11 @@ void TaskExceptionHandler::Callback(rtExceptionInfo *exceptionInfo)
         return;
     }
 
+#ifndef CCL_KERNEL_AICPU
+    // 通过心跳机制将TaskException状态广播给其他rank
+    hccl::Heartbeat::GetInstance(exceptionInfo->deviceid).BroadcastTaskException();
+#endif
+
     PrintAicpuErrorMessage(exceptionInfo, isExistAicpuError);
     if (isExistAicpuError) {
         // 如果已经有AICPU上报的task exception, 则host侧无需再次重复上报
@@ -1843,4 +1851,16 @@ HcclResult TaskExceptionHandler::TaskExceptionHandler::Run(const StepData &stepD
 {
     (void)stepData;
     return HCCL_SUCCESS;
+}
+
+// 获取指定device的所有tagOpDataMap快照，用于TaskException诊断打印
+void TaskExceptionHandler::GetAllTagOpData(u32 deviceLogicId,
+    std::map<const std::string, std::shared_ptr<std::queue<OpDataInfo>>> &opDataMap)
+{
+    if (deviceLogicId >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[GetAllTagOpData] invalid deviceLogicId[%u]", deviceLogicId);
+        return;
+    }
+    std::unique_lock<std::mutex> lock(tagOpDataMapMutex[deviceLogicId]);
+    opDataMap = tagOpDataMap[deviceLogicId];
 }

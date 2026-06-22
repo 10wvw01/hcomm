@@ -28,6 +28,9 @@ if(TARGET hccl_alg)
     target_sources(hccl_alg PRIVATE
         ${src_list}
     )
+    target_include_directories(hccl_alg PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../framework/cluster_maintenance/health/heartbeat
+    )
 endif()
 
 if(TARGET ccl_kernel)

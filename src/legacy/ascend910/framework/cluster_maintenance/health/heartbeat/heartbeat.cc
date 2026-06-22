@@ -1305,6 +1305,17 @@ HcclResult Heartbeat::ParseFrame(HeartBeatFrame &bf, UIDType &src)
         rankId2SocketMap_[src].lostNum = 0;
     }
 
+    // 收到其他rank的TaskException广播时，打印本rank的诊断信息
+    if (bf.status == HeartBeatStatus::HEARTBEAT_TASK_EXCEPTION) {
+        if (taskExceptionFlag_) {  // taskException诊断信息只需要打印一次
+            return HCCL_SUCCESS;
+        }
+        taskExceptionFlag_ = true;
+        PrintLocalOpDiagInfo();
+        HCCL_RUN_INFO("[Heartbeat][ParseFrame] rank[%s] received TASK_EXCEPTION from rank[%s], triggering local op diag print",
+            FormatUId(uid_).c_str(), FormatUId(bf.crimer).c_str());
+    }
+
     // 只有心跳非正常时才需要打印TRACE
     if (bf.status != HeartBeatStatus::HEARTBEAT_OK) {
         SetStatus(bf.crimer, bf.informer, bf.status);
@@ -1331,6 +1342,17 @@ HcclResult Heartbeat::ParseFrameWithOpCheck(HeartBeatFrameWithOpCheck &bf, UIDTy
         rankId2SocketMap_[src].lostNum = 0;
     }
  
+    // 收到其他rank的TaskException广播时，打印本rank的诊断信息
+    if (bf.status == HeartBeatStatus::HEARTBEAT_TASK_EXCEPTION) {
+        if (taskExceptionFlag_) {  // taskException诊断信息只需要打印一次
+            return HCCL_SUCCESS;
+        }
+        taskExceptionFlag_ = true;
+        PrintLocalOpDiagInfo();
+        HCCL_RUN_INFO("[Heartbeat][ParseFrame] rank[%s] received TASK_EXCEPTION from rank[%s], triggering local op diag print",
+            FormatUId(uid_).c_str(), FormatUId(bf.crimer).c_str());
+    }
+
     if (bf.status != HeartBeatStatus::HEARTBEAT_OK) {
         SetStatus(bf.crimer, bf.informer, bf.status);
     }
@@ -1373,6 +1395,7 @@ bool Heartbeat::IsKeyEvent(HeartBeatFrame &event, HcclUs curTime, const std::str
         case HeartBeatStatus::HEARTBEAT_CQE_ERR:
         case HeartBeatStatus::HEARTBEAT_INCONSISTENT:
         case HeartBeatStatus::HEARTBEAT_OPRETRY_NOT_SUPPORT:
+        case HeartBeatStatus::HEARTBEAT_TASK_EXCEPTION:
             detectionTime = 0;
             break;
         case HeartBeatStatus::HEARTBEAT_STUCK:
@@ -1437,6 +1460,11 @@ void Heartbeat::MakeErrMsg(std::queue<HeartBeatFrame> &keyEvents, std::vector<st
                 reasonStr = reasonStr + "communication operator is inconsistent";
                 errStr = headStr + crimerStr + "]" + timeStr + errStr + reasonStr;
                 break;
+            case HeartBeatStatus::HEARTBEAT_TASK_EXCEPTION:
+                errStr = errStr + "[Task Exception Occurred]";
+                reasonStr = reasonStr + "Device task execution exception detected on remote rank";
+                errStr = headStr + crimerStr + "]" + timeStr + errStr + reasonStr;
+                break;
             default:
                 errStr = " Unknown";
         }
@@ -1447,9 +1475,10 @@ void Heartbeat::MakeErrMsg(std::queue<HeartBeatFrame> &keyEvents, std::vector<st
 std::vector<std::string> Heartbeat::PrintEvents(std::map<HeartBeatStatus, std::queue<HeartBeatFrame>> &keyEvents)
 {
     std::vector<std::string> errStatusVec;
-    // 打印优先级 opretry not support > error cqe > stuck > lost
+    // 打印优先级 opretry not support > error cqe > task exception > stuck > lost
     MakeErrMsg(keyEvents[HeartBeatStatus::HEARTBEAT_OPRETRY_NOT_SUPPORT], errStatusVec);
     MakeErrMsg(keyEvents[HeartBeatStatus::HEARTBEAT_CQE_ERR], errStatusVec);
+    MakeErrMsg(keyEvents[HeartBeatStatus::HEARTBEAT_TASK_EXCEPTION], errStatusVec);
     MakeErrMsg(keyEvents[HeartBeatStatus::HEARTBEAT_STUCK], errStatusVec);
     MakeErrMsg(keyEvents[HeartBeatStatus::HEARTBEAT_LOST], errStatusVec);
     MakeErrMsg(keyEvents[HeartBeatStatus::HEARTBEAT_INCONSISTENT], errStatusVec);
@@ -1478,8 +1507,9 @@ void Heartbeat::ProcessExceptionEvent()
         OpInfoTagQueueFrame opInfoTagQueueFrame;
         for (auto iterRem = rankId2SocketMap_.begin(); iterRem != rankId2SocketMap_.end(); iterRem++) {
             UIDType rem = iterRem->first;
-            if (rem != rankId2StatusMap_[cur].informer &&
-                rankId2StatusMap_[rem].status == HeartBeatStatus::HEARTBEAT_OK) {
+            if (rem != rankId2StatusMap_[cur].informer && 
+                (rankId2StatusMap_[rem].status == HeartBeatStatus::HEARTBEAT_OK || 
+                rankId2StatusMap_[cur].status == HeartBeatStatus::HEARTBEAT_TASK_EXCEPTION)) { // 当前状态是TASK_EXCEPTION时都需要广播
                 if (!GetExternalInconsistentCheckSwitch()) {
                     (void)SendFrame(rem, cur, rankId2StatusMap_[cur].informer, rankId2StatusMap_[cur].status);   
                 } else {
@@ -2115,4 +2145,112 @@ __attribute__((constructor)) void HeartBeatCallBackInit()
     RegisterHeartBeatCallBack(RegisterToHeartBeat, UnRegisterRanks, SetRankPortInfo);
     RegisterGetErrStatusVecCallBack(GetErrStatusVec);
 }
+
+HcclResult Heartbeat::BroadcastTaskException()
+{
+    if (!initialized_) {
+        HCCL_WARNING("[Heartbeat][BroadcastTaskException] heartbeat not initialized, skip broadcast");
+        return HCCL_SUCCESS;
+    }
+    std::unique_lock<std::mutex> lock(ProcessLock_); // 需要跟HeartbeatStatusMonitor线程互斥，会修改共享变量
+    if (taskExceptionFlag_) {
+        HCCL_RUN_INFO("[Heartbeat][BroadcastTaskException] local rank[%s] already in exception state, no need to broadcast exception",
+            FormatUId(uid_).c_str());
+        return HCCL_SUCCESS;
+    }
+    taskExceptionFlag_ = true;
+    HCCL_RUN_INFO("[Heartbeat][BroadcastTaskException] local rank[%s] trigger TaskException, broadcasting to all peers", FormatUId(uid_).c_str());
+    // 先打印本rank的诊断信息
+    PrintLocalOpDiagInfo();
+    // 通过SetStatus设置HEARTBEAT_TASK_EXCEPTION状态，并触发广播
+    SetStatus(uid_, uid_, HeartBeatStatus::HEARTBEAT_TASK_EXCEPTION, true);
+    // 立即触发广播，不等待下一次心跳周期
+    ProcessExceptionEvent();
+    return HCCL_SUCCESS;
+}
+
+// 把所有tag的OpDataInfo拉平，按globalIndex排序
+std::vector<OpWithTag> Heartbeat::CollectAllOps()
+{
+    std::map<const std::string, std::shared_ptr<std::queue<OpDataInfo>>> tagOpDataMap;
+    TaskExceptionHandler::GetAllTagOpData(deviceLogicId_, tagOpDataMap);
+
+    std::vector<OpWithTag> allOps;
+    for (const auto &tagPair : tagOpDataMap) {
+        const std::string &tag = tagPair.first;
+        const auto &opQueue = tagPair.second;
+
+        if (opQueue == nullptr) {
+            continue;
+        }
+        auto tmpQueue = *opQueue;
+        while (!tmpQueue.empty()) {
+            allOps.push_back({tag, tmpQueue.front()});
+            tmpQueue.pop();
+        }
+    }
+    std::sort(allOps.begin(), allOps.end(), 
+        [](const OpWithTag &a, const OpWithTag &b) {return a.op.globalIndex < b.op.globalIndex;});
+    return allOps;
+}
+
+// 找距离targetIndex最近的op
+size_t FindNearestOpPos(const std::vector<OpWithTag> &allOps, u32 targetIndex)
+{
+    if (allOps.empty()) {
+        return 0;
+    }
+    auto it = std::lower_bound(allOps.begin(), allOps.end(), targetIndex,
+        [](const OpWithTag &item, u32 value) {return item.op.globalIndex < value;});
+
+    if (it == allOps.end()) {
+        return allOps.size() - 1;
+    }
+
+    if (it != allOps.begin()) {
+        auto prevIt = std::prev(it);
+        u32 distPrev =(prevIt->op.globalIndex > targetIndex) ? (prevIt->op.globalIndex - targetIndex) : (targetIndex - prevIt->op.globalIndex);
+        u32 distCurr = (it->op.globalIndex > targetIndex) ? (it->op.globalIndex - targetIndex) : (targetIndex - it->op.globalIndex);
+        if (distPrev <= distCurr) {
+            --it;
+        }
+    }
+    return std::distance(allOps.begin(), it);
+}
+
+void Heartbeat::PrintLocalOpDiagInfo()
+{
+    std::pair<int32_t, int32_t> counter;
+    HcclResult ret = OpExeCounter::GetInstance(deviceLogicId_).GetCounter(counter);
+
+    if (ret != HCCL_SUCCESS) {
+        HCCL_RUN_INFO("[Heartbeat][PrintLocalOpDiagInfo] rank[%s] failed to get OpExeCounter, ret[%d]", FormatUId(uid_).c_str(), ret);
+        return;
+    }
+    const u32 headCount = static_cast<u32>(counter.first);
+    const u32 tailCount = static_cast<u32>(counter.second);
+    // 打印OpExeCounter头尾计数
+    HCCL_RUN_INFO("[Heartbeat][PrintLocalOpDiagInfo] rank[%s] headCount[%u] tailCount[%u] inFlightCount[%u]",
+        FormatUId(uid_).c_str(), headCount, tailCount, headCount - tailCount);
+
+    auto allOps = CollectAllOps();
+    if (allOps.empty()) {
+        HCCL_RUN_INFO("[Heartbeat][PrintLocalOpDiagInfo] rank[%s] no op info available", FormatUId(uid_).c_str());
+        return;
+    }
+
+    size_t centerPos = FindNearestOpPos(allOps, tailCount);
+    constexpr size_t NEARBY_COUNT = 50;
+    const size_t printStart = (centerPos > NEARBY_COUNT) ? (centerPos - NEARBY_COUNT) : 0;
+    const size_t printEnd = std::min(allOps.size(), centerPos + NEARBY_COUNT + 1);
+    HCCL_RUN_INFO("[Heartbeat][PrintLocalOpDiagInfo] ===== Ops Near TailCount[%u] =====", tailCount);
+    for (size_t i = printStart; i < printEnd; ++i) {
+        const auto &item = allOps[i];
+        const auto &opData = item.op;
+        HCCL_RUN_INFO("[Heartbeat][PrintLocalOpDiagInfo]tag[%s] opIndex[%u]: count[%llu], dataType[%d], reduceType[%d], rootId[%u]",
+            item.tag.c_str(), opData.globalIndex, opData.count, static_cast<int>(opData.dataType), static_cast<int>(opData.reduceType), opData.rootId);
+    }
+    HCCL_RUN_INFO("[Heartbeat][PrintLocalOpDiagInfo] === rank[%s] op diag info end ===", FormatUId(uid_).c_str());
+}
+
 } // namespace hccl
