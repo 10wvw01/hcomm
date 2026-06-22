@@ -1201,3 +1201,18 @@ TEST_F(InsToSqeRuleV82Test, Interpret_write_with_fin_extend_err)
     insWriteWithFinExtend.localBuffer_.size = 0;
     Interpret(insWriteWithFinExtend, stream, &mockResMgrFetcher);
 }
+
+TEST_F(InsToSqeRuleV82Test, Interpret_wait_ready_link_nullptr)
+{
+    RankId remoteRank = 1;
+    LinkData *nullLink = nullptr;
+    
+    InsWaitReady insWaitReady(remoteRank, *nullLink);
+    
+    std::vector<char> streamLite1{fakeStreamId,fakeSqId};
+    StreamLite stream(streamLite1);
+    StubResMgrFetcher mockResMgrFetcher;
+    
+    MOCKER_CPP(&InsWaitReady::GetLink).stubs().will(returnValue(nullLink));
+    EXPECT_THROW(Interpret(insWaitReady, stream, &mockResMgrFetcher), NullPtrException);
+}

@@ -140,3 +140,70 @@ TEST_F(HcclOneSidedConnTest, DisableMemAccess_BufferNotFound)
     // 调用DisableMemAccess，期望抛出异常，实际上没有抛出异常
     EXPECT_NO_THROW(conn.DisableMemAccess(desc));
 }
+
+TEST_F(HcclOneSidedConnTest, ReceiveRemoteMemDesc_When_ArrayIsNullptr_Expect_ReturnHCCL_E_PTR)
+{
+    CommunicatorImpl com;
+    BasePortType basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
+    LinkData linkData(basePortType, 0, 1, 0, 1);
+    HcclOneSidedConn conn(&com, linkData);
+
+    Socket *mockSocket = new Socket();
+    conn.socket_ = mockSocket;
+
+    u32 actualNumOfRemote = 1;
+    MOCKER_CPP(&Socket::Recv).stubs().with(mockcpp::any(), sizeof(u32)).will(
+        invoke([&actualNumOfRemote](u8 *data, u32 size) {
+            memcpy(data, &actualNumOfRemote, sizeof(u32));
+            return HcclResult::HCCL_SUCCESS;
+        }));
+
+    HcclMemDescs remoteMemDescs;
+    remoteMemDescs.array = nullptr;
+    remoteMemDescs.arrayLength = 0;
+
+    HcclResult ret = conn.ReceiveRemoteMemDesc(remoteMemDescs, actualNumOfRemote);
+    EXPECT_EQ(ret, HcclResult::HCCL_E_PTR);
+
+    delete mockSocket;
+    conn.socket_ = nullptr;
+}
+
+TEST_F(HcclOneSidedConnTest, ExchangeMemDesc_When_RemoteMemDescsArrayIsNullptr_Expect_ReturnHCCL_E_PTR)
+{
+    void *rdmaHandle = (void *)0x100;
+    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
+
+    CommunicatorImpl com;
+    com.myRank = 0;
+    BasePortType basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
+    LinkData linkData(basePortType, 0, 1, 0, 1);
+    HcclOneSidedConn conn(&com, linkData);
+
+    Socket *mockSocket = new Socket();
+    conn.socket_ = mockSocket;
+    MOCKER_CPP(&Socket::GetRole).stubs().will(returnValue(SocketRole::CLIENT));
+
+    HcclMemDescs localMemDescs;
+    localMemDescs.array = nullptr;
+    localMemDescs.arrayLength = 0;
+
+    HcclMemDescs remoteMemDescs;
+    remoteMemDescs.array = nullptr;
+    remoteMemDescs.arrayLength = 1;
+
+    u32 actualNumOfRemote = 1;
+    MOCKER_CPP(&Socket::Recv).stubs().will(invoke([&actualNumOfRemote](u8 *data, u32 size) {
+        if (size == sizeof(u32)) {
+            memcpy(data, &actualNumOfRemote, sizeof(u32));
+        }
+        return HcclResult::HCCL_SUCCESS;
+    }));
+    MOCKER_CPP(&Socket::Send).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
+
+    HcclResult ret = conn.ExchangeMemDesc(localMemDescs, remoteMemDescs, actualNumOfRemote);
+    EXPECT_EQ(ret, HcclResult::HCCL_E_PTR);
+
+    delete mockSocket;
+    conn.socket_ = nullptr;
+}

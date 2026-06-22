@@ -151,3 +151,25 @@ TEST_F(AivMc2CompontTest, should_throw_InternalException_when_calling_GenerateCo
     mc2Tiling.commConfig.dataType = 5; // int64
     EXPECT_THROW(aivMc2Compont.GenerateCommContext(&commContext), InternalException);
 }
+
+TEST_F(AivMc2CompontTest, should_throw_NullPtrException_when_calling_AllocCommResource_mc2Tiling_nullptr)
+{
+    std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();
+    comm->rankSize = 2;
+    AivMc2Compont aivMc2Compont(comm.get());
+    EXPECT_THROW(aivMc2Compont.AllocCommResource(nullptr, nullptr), NullPtrException);
+}
+
+TEST_F(AivMc2CompontTest, should_throw_NullPtrException_when_calling_AivMC2AllocCommResV2_collService_nullptr)
+{
+    Mc2InitTilingInner mc2Tiling;
+    mc2Tiling.version = UNKNOWN_TILING_V2;
+    mc2Tiling.offset[0] = 0;
+    
+    std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();
+    comm->rankSize = 2;
+    comm->collService = nullptr;
+    
+    AivMc2Compont aivMc2Compont(comm.get());
+    EXPECT_THROW(aivMc2Compont.AllocCommResource((void *)&mc2Tiling, nullptr), NullPtrException);
+}
