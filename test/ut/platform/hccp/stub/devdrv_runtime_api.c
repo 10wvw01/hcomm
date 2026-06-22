@@ -327,6 +327,7 @@ struct {
     {"drvGetDevIDByLocalDevID", drvGetDevIDByLocalDevID},
     {"drvDeviceGetIndexByPhyId", drvDeviceGetIndexByPhyId},
     {"drvDeviceGetPhyIdByIndex", drvDeviceGetPhyIdByIndex},
+    {"halGetPhyDevIdByudevId", halGetPhyDevIdByudevId},
     {"halHdcGetSessionAttr", halHdcGetSessionAttr},
     {"drvHdcGetCapacity", drvHdcGetCapacity},
     {"drvHdcClientCreate", drvHdcClientCreate},
