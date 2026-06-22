@@ -297,13 +297,13 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
     errMsgInfo.rankId = aicpuComm->GetTopoInfo().userRank;
     errMsgInfo.rankSize = aicpuComm->GetTopoInfo().userRankSize;
     CHK_SAFETY_FUNC_RET(strcpy_s(errMsgInfo.algType, MAX_NAME_LEN, taskInfo.dfxOpInfo_->algType_.c_str()));
-    errMsgInfo.opIndex = taskInfo.dfxOpInfo_ == nullptr ? 0 : taskInfo.dfxOpInfo_->opIndex_;
-    errMsgInfo.opType = taskInfo.dfxOpInfo_ == nullptr ? 0 : taskInfo.dfxOpInfo_->op_.opType;
-    errMsgInfo.count = taskInfo.dfxOpInfo_ == nullptr ? 0 : taskInfo.dfxOpInfo_->op_.dataCount;
-    errMsgInfo.dataType = taskInfo.dfxOpInfo_ == nullptr ? 0 : taskInfo.dfxOpInfo_->op_.dataType;
-    errMsgInfo.srcAddr = (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->op_.inputMem == nullptr) ? 0 :
+    errMsgInfo.opIndex = taskInfo.dfxOpInfo_->opIndex_;
+    errMsgInfo.opType = taskInfo.dfxOpInfo_->op_.opType;
+    errMsgInfo.count = taskInfo.dfxOpInfo_->op_.dataCount;
+    errMsgInfo.dataType = taskInfo.dfxOpInfo_->op_.dataType;
+    errMsgInfo.srcAddr = taskInfo.dfxOpInfo_->op_.inputMem == nullptr ? 0 :
         static_cast<u64>(taskInfo.dfxOpInfo_->op_.inputMem->GetAddr());
-    errMsgInfo.dstAddr = (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->op_.outputMem == nullptr) ? 0 :
+    errMsgInfo.dstAddr = taskInfo.dfxOpInfo_->op_.outputMem == nullptr ? 0 :
         static_cast<u64>(taskInfo.dfxOpInfo_->op_.outputMem->GetAddr());
     errMsgInfo.taskType = taskInfo.taskParam_.taskType;
 
