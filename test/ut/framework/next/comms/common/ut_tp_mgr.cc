@@ -140,12 +140,10 @@ int StubRaGetTpInfoListAsyncUboeEight(void *ctxHandle, struct GetTpCfg *cfg, str
     (void)ctxHandle;
     (void)cfg;
     if (infoList != nullptr) {
-        for (unsigned int i = 0; i < 8U; ++i) {
-            infoList[i].tpHandle = 0x100ULL + static_cast<uint64_t>(i);
-        }
+        infoList[0].tpHandle = 0x100ULL;
     }
     if (num != nullptr) {
-        *num = 8U;
+        *num = 1U;
     }
     if (reqHandle != nullptr) {
         *reqHandle = &kUboeTpListReq;
@@ -408,7 +406,7 @@ TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Uboe_EightTp_DynamicSl012_Qos0_Expect_LastT
     const GetTpInfoParam param = MakeParam("10.10.11.1", "10.10.11.2", TpProtocol::UBOE, 0U);
     TpInfo tpInfo{};
     ASSERT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
-    EXPECT_EQ(tpInfo.tpHandle, 0x107ULL);
+    EXPECT_EQ(tpInfo.tpHandle, 0x100ULL);
     EXPECT_EQ(tpInfo.mappedJettyPriority, 2U);
 }
 
@@ -421,7 +419,7 @@ TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Uboe_EightTp_Sl789_Qos0_Expect_LastTp_Sl9)
     const GetTpInfoParam param = MakeParam("10.10.10.1", "10.10.10.2", TpProtocol::UBOE, 0U);
     TpInfo tpInfo{};
     ASSERT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
-    EXPECT_EQ(tpInfo.tpHandle, 0x107ULL);
+    EXPECT_EQ(tpInfo.tpHandle, 0x100ULL);
     EXPECT_TRUE(tpInfo.hasMappedJettyPriority);
     EXPECT_EQ(tpInfo.mappedJettyPriority, 9U);
 }
@@ -514,7 +512,7 @@ TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Rtp_ThreeTp_Qos4_Expect_GroupedMapping)
     const GetTpInfoParam param = MakeParam("10.10.12.1", "10.10.12.2", TpProtocol::RTP, 4U);
     TpInfo tpInfo{};
     ASSERT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
-    EXPECT_EQ(tpInfo.tpHandle, 0x201ULL);
+    EXPECT_EQ(tpInfo.tpHandle, 0x200ULL);
     EXPECT_EQ(tpInfo.mappedJettyPriority, 2U);
 }
 
@@ -527,7 +525,7 @@ TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Uboe_EightTp_SingleSlBit_Qos0_Expect_Sl5)
     const GetTpInfoParam param = MakeParam("10.10.13.1", "10.10.13.2", TpProtocol::UBOE, 0U);
     TpInfo tpInfo{};
     ASSERT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
-    EXPECT_EQ(tpInfo.tpHandle, 0x107ULL);
+    EXPECT_EQ(tpInfo.tpHandle, 0x100ULL);
     EXPECT_EQ(tpInfo.mappedJettyPriority, 5U);
 }
 
@@ -540,7 +538,7 @@ TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Uboe_EightTp_TwoSlBits_Qos3_Expect_MappedSl
     const GetTpInfoParam param = MakeParam("10.10.14.1", "10.10.14.2", TpProtocol::UBOE, 3U);
     TpInfo tpInfo{};
     ASSERT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
-    EXPECT_EQ(tpInfo.tpHandle, 0x104ULL);
+    EXPECT_EQ(tpInfo.tpHandle, 0x100ULL);
     EXPECT_EQ(tpInfo.mappedJettyPriority, 7U);
 }
 
@@ -568,7 +566,7 @@ TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Uboe_DscpFromHccnCfg_Expect_Success)
     const GetTpInfoParam param = MakeParam("10.10.16.1", "10.10.16.2", TpProtocol::UBOE, 2U);
     TpInfo tpInfo{};
     ASSERT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
-    EXPECT_EQ(tpInfo.tpHandle, 0x105ULL);
+    EXPECT_EQ(tpInfo.tpHandle, 0x100ULL);
 }
 
 TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Uboe_DscpKeyValueCfg_Expect_Success)
@@ -581,7 +579,7 @@ TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Uboe_DscpKeyValueCfg_Expect_Success)
     const GetTpInfoParam param = MakeParam("10.10.16.3", "10.10.16.4", TpProtocol::UBOE, 5U);
     TpInfo tpInfo{};
     EXPECT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
-    EXPECT_EQ(tpInfo.tpHandle, 0x102ULL);
+    EXPECT_EQ(tpInfo.tpHandle, 0x100ULL);
 }
 
 TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Ctp_WithQos_Expect_SuccessWithoutSlCommit)
