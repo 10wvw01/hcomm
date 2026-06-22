@@ -598,7 +598,6 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
             break;
         case Hccl::TaskParamType::TASK_UB_REDUCE_INLINE:
         case Hccl::TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
-        case Hccl::TaskParamType::TASK_REDUCE_INLINE:
             taskParam.taskPara.Reduce.notifyID = errMsgInfo.notifyId;
             taskParam.taskPara.Reduce.notifyValue = errMsgInfo.notifyValue;
             taskParam.taskPara.Reduce.locEid = errMsgInfo.locEid;
@@ -608,9 +607,11 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
             taskParam.taskPara.Reduce.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
  	        taskParam.taskPara.Reduce.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
             break;
+        case Hccl::TaskParamType::TASK_REDUCE_INLINE:
+            taskParam.taskPara.Reduce.reduceOp = static_cast<HcclReduceOp>(errMsgInfo.reduceType);
+            break;
         case Hccl::TaskParamType::TASK_UB_INLINE_WRITE:
         case Hccl::TaskParamType::TASK_WRITE_WITH_NOTIFY:
-        case Hccl::TaskParamType::TASK_UB:
             taskParam.taskPara.DMA.notifyID = errMsgInfo.notifyId;
             taskParam.taskPara.DMA.notifyValue = errMsgInfo.notifyValue;
             taskParam.taskPara.DMA.locEid = errMsgInfo.locEid;
@@ -620,9 +621,15 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
             taskParam.taskPara.DMA.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
  	        taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
             break;
+        case Hccl::TaskParamType::TASK_UB:
+            taskParam.taskPara.DMA.locEid = errMsgInfo.locEid;
+            taskParam.taskPara.DMA.rmtEid = errMsgInfo.rmtEid;
+            taskParam.taskPara.DMA.linkType = errMsgInfo.linkType;
+            taskParam.taskPara.DMA.size = errMsgInfo.size;
+            taskParam.taskPara.DMA.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
+ 	        taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
+            break;
         case Hccl::TaskParamType::TASK_SDMA:
-            taskParam.taskPara.DMA.notifyID = errMsgInfo.notifyId;
-            taskParam.taskPara.DMA.notifyValue = errMsgInfo.notifyValue;
             taskParam.taskPara.DMA.linkType = errMsgInfo.linkType;
             taskParam.taskPara.DMA.size = errMsgInfo.size;
             taskParam.taskPara.DMA.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
