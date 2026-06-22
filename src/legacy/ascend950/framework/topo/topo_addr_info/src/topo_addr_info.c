@@ -21,7 +21,7 @@
 #include "product_pod.h"
 
 #define MAX_DUMP_FILE_LEN (256)
-#define DEFAULT_RANKINFO_FILE_PATH "/etc/hccl_rootinfo.json"
+#define DEFAULT_RANKINFO_FILE_PATH "/home/p00932612/topo/hccl_rootinfo.json"
 #define DEFAULT_RANKINFO_SIZE (4096)
 
 typedef int (*GetSizeFuncType)(size_t* size);
@@ -97,7 +97,7 @@ int TopoAddrInfoGetSize(int phyId, size_t* size)
 
 static int PassThroughTopoFilePath(char* filePath, size_t bufSize)
 {
-    return GetTopoFilePathFromFile("/etc/hccl_rootinfo.json", filePath, bufSize);
+    return GetTopoFilePathFromFile("/home/p00932612/topo/hccl_rootinfo.json", filePath, bufSize);
 }
 
 /**
@@ -108,7 +108,7 @@ int TopoAddrInfoGetTopoFilePath(int phyId, char* filePath, size_t bufSize)
     if (filePath == NULL) {
         return -1;
     }
-    // 优先从/etc/hccl_rootinfo.json中读取
+    // 优先从/home/p00932612/topo/hccl_rootinfo.json中读取
     int ret = PassThroughTopoFilePath(filePath, bufSize);
     if (ret == 0) {
         return ret;
@@ -147,11 +147,11 @@ int TopoAddrInfoGet(int phyId, char* rankInfo, size_t *bufSize)
     if (rankInfo == NULL || bufSize == NULL) {
         return -1;
     }
-    // 优先读取/etc/hccl_rootinfo.json中内容
+    // 优先读取/home/p00932612/topo/hccl_rootinfo.json中内容
     if (PassThrough(rankInfo, bufSize) == 0) {
         return 0;
     }
-    // 若/etc/hccl_rootinfo.json中无内容，根据mainboard_id生成rootinfo
+    // 若/home/p00932612/topo/hccl_rootinfo.json中无内容，根据mainboard_id生成rootinfo
     uint32_t mainboard_id = 0;
     int ret = hal_get_mainboard_id(phyId, &mainboard_id);
     if (ret != 0) {

@@ -1321,7 +1321,9 @@ std::string CommunicatorImpl::GetTopoFilePath()
 {
     HCCL_INFO("[CommunicatorImpl::%s] start.", __func__);
 
-    std::string filePath = "/etc/hccl_rootinfo.json";
+    // std::string filePath = "/home/p00932612/topo/hccl_rootinfo.json";
+    std::string filePath = SalGetEnv("ASCEND_ROOTINFO_PATH");
+    HCCL_INFO("[%s] ASCEND_ROOTINFO_PATH filePath[%s]", __func__, filePath.c_str());
     JsonParser jsonParser{};
     nlohmann::json parseJson{};
     std::string topoFilePath{};
@@ -1352,6 +1354,8 @@ std::string CommunicatorImpl::GetTopoFilePath()
 
 void CommunicatorImpl::InitRankGraph(const RankTableInfo &ranktable)
 {
+    HCCL_INFO("[OCSMesh] InitRankGraph!");
+    HCCL_DEBUG("[OCSMesh] InitRankGraph!");
     string topoPath = GetTopoFilePath();
     RankGraphBuilder rankGraphBuilder;
     rankGraph = rankGraphBuilder.Build(ranktable, topoPath, myRank);

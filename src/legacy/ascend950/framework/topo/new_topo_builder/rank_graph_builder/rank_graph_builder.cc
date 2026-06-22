@@ -309,6 +309,8 @@ void RankGraphBuilder::BuildFromRankTable()
     // 保存NetInstance指针以便后续执行Add操作
     tempNetInsts_.resize(MAX_NET_LAYER);   //为了方便修改RankGraph的NetInstance，共享指针。
 
+    HCCL_INFO("[OCSMesh BuildFromRankTable]: Begain!");
+
     // 遍历rankTable每一个rank, virtualTopo添加Peers
     for (const auto &rankInfo : rankTable_->ranks) {
         updaterFor64Plus1_.SaveReplaceInfo(rankInfo);   // 暂存备份替换信息
@@ -338,6 +340,11 @@ void RankGraphBuilder::BuildFromRankTable()
                        "netInstId[%s] fabricType[%s].",
                        rankId, levelInfo.netLayer, levelInfo.netInstId.c_str(),
                        levelInfo.netType.Describe().c_str());
+
+            HCCL_DEBUG("[OCSMesh RankGraphBuilder][BuildFromRankTable] rankLevelInfo : rankId[%d] level[%u] "
+                       "netInstId[%s] fabricType[%s].",
+                       rankId, levelInfo.netLayer, levelInfo.netInstId.c_str(),
+                       levelInfo.netType.Describe().c_str());
         }
     }
 
@@ -356,6 +363,8 @@ void RankGraphBuilder::BuildFromRankTable()
     rankGraph_->InitInnerRanks();
 
     HCCL_DEBUG("[RankGraphBuilder][BuildFromRankTable] Build VirtualTopo from RankTable success!");
+
+    HCCL_DEBUG("[OCSMesh RankGraphBuilder][BuildFromRankTable] Build VirtualTopo from RankTable success!");
 }
 
 void RankGraphBuilder::SetEndpointDesc()
@@ -611,22 +620,27 @@ void RankGraphBuilder::CheckMyRankInRankTable() const
 
 void RankGraphBuilder::BuildRankGraph()
 {
+    HCCL_INFO("[OCSMesh] BuildRankGraph!");
     // 创建VirtualTopo
     rankGraph_ = make_unique<RankGraph>(myRank_);
 
     // 校验myRank在rankTable中
+    HCCL_INFO("[OCSMesh] CheckMyRankInRankTable!");
     CheckMyRankInRankTable();
 
     // 根据ranktable构造添加peers和NetInstances, 每个NetInstance添加nodes和links(peer2net)
+    HCCL_INFO("[OCSMesh] BuildFromRankTable!");
     BuildFromRankTable();
 
     // 根据phytopo构造添加InnerGroup中的links(peer2peer), 不包括备份节点
+    HCCL_INFO("[OCSMesh] BuildPeer2PeerLinks!");
     BuildPeer2PeerLinks();
 
     // 使用备份D时需要修改虚拟拓扑
     updaterFor64Plus1_.UpdateRankGraph(rankGraph_.get(), rankTable_.get());
 
     // 为myrank的peer2peer更新topoInst
+    HCCL_INFO("[OCSMesh] UpdateTopoInstForMyRankOnly!");
     UpdateTopoInstForMyRankOnly();
 
     // 添加绕路 绕路获取
