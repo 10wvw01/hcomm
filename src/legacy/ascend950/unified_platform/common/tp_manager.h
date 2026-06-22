@@ -86,8 +86,8 @@ class TpManager {
 public:
     static TpManager &GetInstance(const int32_t deviceLogicId);
     void Init();
-    /// `isSync==true`：Host 同步路径（HOST_NET ctx + RaCtx* 接口），一次返回 SUCCESS。
-    /// `isSync==false`：Device 异步三阶段，轮询返回 HCCL_E_AGAIN。
+    /// `isSync==true`：同步路径（HOST_NET ctx + RaCtx* 接口），一次返回 SUCCESS。
+    /// `isSync==false`：异步三阶段，轮询返回 HCCL_E_AGAIN。
     HcclResult GetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo, bool isSync = false);
     // unimport jetty 会 URMA 销毁 tp 资源，hccl 配套删除记录
     HcclResult ReleaseTpInfo(const RaUbGetTpInfoParam &param, const TpInfo &tpInfo);
@@ -187,7 +187,7 @@ private:
     HcclResult RunSyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult StoreTpInfoResult(const RaUbGetTpInfoParam &param, const TpInfo &tmpTpInfo, TpInfo &tpInfo);
-    HcclResult SyncGetBootstrapTpAttr(const RaUbGetTpInfoParam &param, uint64_t firstTpHandle, TpAttr &tpAttr,
+    HcclResult SyncGetFirstTpAttrForSlPolicy(const RaUbGetTpInfoParam &param, uint64_t firstTpHandle, TpAttr &tpAttr,
         uint32_t &attrBitmap) const;
     HcclResult AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosReqMap,
         ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
@@ -213,17 +213,8 @@ private:
 };
 
 /// UbConnection 释放 TpInfo：Release 键须与 GetTpInfo 时的业务 QoS 一致
-inline void ReleaseUbConnectionTp(int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
-    TpProtocol tpProtocol, TpInfo &tpInfo, uint32_t requestQos)
-{
-    if (tpInfo.tpHandle == 0) {
-        return;
-    }
-    RaUbGetTpInfoParam relParam(locAddr, rmtAddr, tpProtocol);
-    relParam.qos = requestQos;
-    (void)TpManager::GetInstance(devLogicId).ReleaseTpInfo(relParam, tpInfo);
-    tpInfo.tpHandle = 0;
-}
+void ReleaseUbConnectionTp(int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
+    TpProtocol tpProtocol, TpInfo &tpInfo, uint32_t requestQos);
 
 } // namespace Hccl
 
