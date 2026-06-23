@@ -139,6 +139,9 @@ HcclResult AicpuTaskCacheEntry::AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicp
                 dbSqeProfAndRefreshInfo.dbSqeProfInfo = dbSqeTmpInfo.dbSqeProfInfo;
                 dbSqeLocInfoMap_.emplace(dbSqeLocation, dbSqeProfAndRefreshInfo);
             }
+
+            HCCL_INFO("[AicpuTaskCacheEntry][AddSqeArray] update dbSqeLocation[%u, %u] isReportTask[%d]",
+                dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx, dbSqeTmpInfo.isReportTask);
         }
 
         // 更新后清理当前SQE数组对应的DbSqe临时信息
@@ -608,11 +611,6 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
             HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][RefreshSqeTasks_] %uth cached SQE", sqeIdx);
             CHK_RET(AicpuTaskCacheUtils::DumpSqeContent(sqeArrayPtr));
         }
-
-        // TODO: AR6 如果使能profiling, 按需构造TaskParam上报profiling (DbSqe TaskParam中WQE相关的信息通过dbSqeLocInfoMap_查找)
-        // TODO: 非DbSqe的profiling是否上报, 根据thread->IsReportTask
-        // TODO: DbSqe的profiling是否上报, 根据dbSqeLocInfoMap_是否有对应DbSqeProfInfo
-        // 注意: 其中src/dstAddr, 需要根据DbSqeProfAndRefreshInfo中的src/dstAddrRefreshInfo进行刷新 (原地修改dbSqeProfInfo中的src/dstAddr用于下次刷新) 才能构造TaskParam
     }
 
     return HCCL_SUCCESS;
@@ -887,6 +885,9 @@ HcclResult AicpuTaskCacheEntry::RefreshDbSqe_(const size_t arrayIdx)
 
     // 注意: UbTransportLiteImpl只针对WQE按需构造TaskParam上报profiling, DB SQE无需上报profiling
 
+    HCCL_INFO("[AicpuTaskCacheEntry][RefreshDbSqe_] update pi[%u] at dbSqeLocation[%u, %u]",
+        pi, dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx);
+
     return HCCL_SUCCESS;
 }
 
@@ -1019,6 +1020,8 @@ HcclResult AicpuTaskCacheEntry::ReportTaskCacheUBDMAProfiling_(size_t arrayIdx, 
     CHK_PRT_RET(it->second.dbSqeProfInfo.isValid == false,
         HCCL_ERROR("[AicpuTaskCacheEntry][%s] dbSqeProfInfo is invalid", __func__), HCCL_E_INTERNAL);
 
+    // 注意: dbSqeProfInfo中的src/dstAddr, 需要根据DbSqeProfAndRefreshInfo中的src/dstAddrRefreshInfo进行刷新
+    // (原地修改dbSqeProfInfo中的src/dstAddr用于下次刷新) 才能构造TaskParam
     uint32_t addrLow = it->second.dbSqeProfInfo.srcAddr;
     uint32_t addrHigh = it->second.dbSqeProfInfo.srcAddr >> 32;
     CHK_RET(RefreshTaskAddr_(addrLow, addrHigh, it->second.srcAddrRefreshInfo,
