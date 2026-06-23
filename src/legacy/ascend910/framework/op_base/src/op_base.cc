@@ -4868,19 +4868,8 @@ int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb)
             HCCL_ERROR_CODE(ret)), ret);
     } else {
         std::string commId = hcclComm->GetIdentifier();
-        auto outerIt = g_taskServiceMap.find(commId);
-        if (outerIt == g_taskServiceMap.end()) {
-            HCCL_ERROR("[HcclTaskRegister] TaskService of CommId[%s] deviceId[%d] Not Found",
-                commId.c_str(), g_hcclDeviceId);
-            return HCCL_E_NOT_FOUND;
-        }
-        auto innerIt = outerIt->second.find(g_hcclDeviceId);
-        if (innerIt == outerIt->second.end()) {
-            HCCL_ERROR("[HcclTaskRegister] TaskService of CommId[%s] deviceId[%d] Not Found",
-                commId.c_str(), g_hcclDeviceId);
-            return HCCL_E_NOT_FOUND;
-        }
-        ret =  innerIt->second->TaskRegister(msgTag, cb);
+        CHK_RET(CheckTaskServiceExist(commId, g_hcclDeviceId));
+        ret =  g_taskServiceMap[commId][g_hcclDeviceId]->TaskRegister(msgTag, cb);
         CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HcclTaskRegister] TaskRegister failed, ret[0x%016llx]",
             HCCL_ERROR_CODE(ret)), ret);
         return HCCL_SUCCESS;
@@ -4915,19 +4904,11 @@ int32_t HcclTaskUnRegister(HcclComm comm,  const char *msgTag)
         return HcclTaskUnRegisterV2(commV2, msgTag);
     } else {
         std::string commId = hcclComm->GetIdentifier();
-        auto outerIt = g_taskServiceMap.find(commId);
-        if (outerIt == g_taskServiceMap.end()) {
-            HCCL_ERROR("[HcclTaskUnRegister] TaskService of CommId[%s] deviceId[%d] Not Found",
-                commId.c_str(), g_hcclDeviceId);
-            return HCCL_E_NOT_FOUND;
+        HcclResult ret = CheckTaskServiceExist(commId, g_hcclDeviceId);
+        if (ret != HCCL_SUCCESS) {
+            return ret;
         }
-        auto innerIt = outerIt->second.find(g_hcclDeviceId);
-        if (innerIt == outerIt->second.end()) {
-            HCCL_ERROR("[HcclTaskUnRegister] TaskService of CommId[%s] deviceId[%d] Not Found",
-                commId.c_str(), g_hcclDeviceId);
-            return HCCL_E_NOT_FOUND;
-        }
-        return innerIt->second->TaskUnRegister(msgTag);
+        return g_taskServiceMap[commId][g_hcclDeviceId]->TaskUnRegister(msgTag);
     }
 #endif
     return HCCL_E_NOT_SUPPORT;

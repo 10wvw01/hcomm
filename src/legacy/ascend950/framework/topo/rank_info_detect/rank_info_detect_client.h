@@ -35,6 +35,8 @@ public:
         : devPhyId_(devPhyId), rankSize_(rankSize), rankId_(rankId), clientSocket_(clientSocket), socketAgent_(clientSocket.get())
     {
     }
+    void SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort);
+    void SocketTearDown(u32 devPhyId);
     ~RankInfoDetectClient();
 
     void Setup(RankTableInfo &rankTable);
@@ -47,9 +49,9 @@ private:
     u32                             currentStep_{0};
     RankTableInfo                   rankTable_{};
     SocketAgent                     socketAgent_;
+    std::mutex hostSocketLock_;
+    std::shared_ptr<Socket> hostSocket_ = nullptr;
     
-    void SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort);
-    void SocketTearDown(u32 devPhyId);
     void Connect();
     void CheckStatus();
     void SendAgentIdAndRankSize();
