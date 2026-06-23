@@ -23,9 +23,9 @@
 #include "adapter_error_manager_pub.h"
 #include "communicator_impl.h"
 #include "phy_topo_builder.h"
+#include "preempt_port_manager.h"
 
 namespace Hccl {
-std::mutex SocketManager::hostSocketLock_;
 
 void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
 {
@@ -530,7 +530,7 @@ void RankInfoDetectClient::SetupHostListenPort(u32 devLogicId, u32 devPhyId, con
     hostSocket_ = std::make_shared<Socket>(hostSocketHandle, hostIp, HCCL_INVALID_PORT, hostIp,
         "hostport_preempt", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
     PreemptPortManager::GetInstance(devLogicId).ListenPreempt(hostSocket_, portRange, listenPort);
-    HCCL_INFO("[SocketManager::%s] preempt hostPort[%u] success.", __func__, listenPort);
+    HCCL_INFO("[RankInfoDetectClient::%s] preempt hostPort[%u] success.", __func__, listenPort);
     hostPort = listenPort;
 }
 
