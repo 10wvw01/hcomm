@@ -23,9 +23,9 @@
 #include "adapter_error_manager_pub.h"
 #include "communicator_impl.h"
 #include "phy_topo_builder.h"
+#include "preempt_port_manager.h"
 
 namespace Hccl {
-std::mutex SocketManager::hostSocketLock_;
 
 void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
 {
