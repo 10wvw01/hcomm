@@ -372,9 +372,6 @@ public:
     HcclResult KernelLaunchAicpuCommInit();
     HcclResult ReportProfilingKernel(uint64_t beginTime, std::string kernelName);
     bool IsCommunicatorV2();
-    ThreadHandle GetDedicatedThread(uint8_t useType);
-    HcclResult SetDedicatedThread(uint8_t useType, ThreadHandle thread);
-    bool HasDedicatedThread(uint8_t useType);
 #ifndef HCCD
     HcclResult InitCollComm(void* commV2, void* rankGraph, uint32_t userRank,
         HcclMem cclBuffer, const std::string &commName, HcclCommConfig *config,
