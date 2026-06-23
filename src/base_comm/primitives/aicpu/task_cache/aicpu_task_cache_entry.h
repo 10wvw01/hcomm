@@ -74,6 +74,12 @@ struct AddrRefreshInfo {
     uint32_t memIdx = 0; // 第几个memory range (cachedBaseAddrs_ + cachedSizes_)
 };
 
+struct DbSqeIdxAndProfInfo {
+    uint32_t dbSqeIdx = 0;
+    bool isReportTask = false;
+    DbSqeProfInfo dbSqeProfInfo;
+};
+
 struct DbSqeProfAndRefreshInfo {
     DbSqeProfInfo dbSqeProfInfo;
     AddrRefreshInfo srcAddrRefreshInfo;
@@ -93,7 +99,7 @@ public:
     HcclResult AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicpuTsThreadPtr, const uint64_t sqeCount,
         const uint8_t* sqeArray);
     HcclResult AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr,
-        const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx, const bool isReportTask,
+        const std::vector<WqeTask>& wqeTasks, const uint32_t streamId, const uint32_t dbSqeIdx, const bool isReportTask,
         const DbSqeProfInfo& dbSqeProfInfo);
     HcclResult SubmitCacheEntry(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count, uint64_t debugConfig);
     inline uint64_t GetEntryBytes() const { return entryBytes_; }
@@ -172,6 +178,12 @@ private:
 
     // 统计当前cache entry的bytes开销
     uint64_t entryBytes_ = 0;
+
+    // AddWqeArray时临时记录该段WQE数组对应的DbSqe的streamId, sqeIdx, 和profInfo;
+    // 后续AddSqeArray时, 根据streamId才能确定对应的DbSqe在sqeArrays_中的arrayIdx,
+    //     从而确定DbSqeLocation并更新dbSqeLocations_和dbSqeLocInfoMap_;
+    // 注意: 只有第一次cache miss时, 才会使用该map; 第一次算子展开完成后, 该map一定为空, 因此无需更新entryBytes_
+    std::unordered_map<uint32_t, std::vector<DbSqeIdxAndProfInfo>> streamIdToDbSqeInfoMap_;
 
     // 多段SQE数组: 每段SQE数组对应一次LaunchTask, 以及相应的RtsqA5指针
     std::vector<uint8_t*> sqeArrays_;
