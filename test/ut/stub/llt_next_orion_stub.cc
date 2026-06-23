@@ -2131,7 +2131,8 @@ u32 Hccl::HcclCommunicator::GetRankInParentComm()
 
 const std::string &Hccl::HcclCommunicator::GetId() const
 {
-    return "group";
+    static const std::string id = "group";
+    return id;
 }
 
 u32 Hccl::HcclCommunicator::GetDeviceLogicId() const
