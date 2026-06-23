@@ -17,7 +17,6 @@
 #include "../../common/dlprof_func.h"
 #include "user_remote_mem_getter.h"
 #include "exception_util.h"
-#include "exception_handler.h"
 #include "env_config/env_config.h"
 
 namespace Hccl {
@@ -415,52 +414,52 @@ bool UbMemTransport::IsConnsReady()
 
 HcclResult UbMemTransport::StatusMachine()
 {
-    EXCEPTION_HANDLE_BEGIN
-    if (socket == nullptr) {
-        HCCL_ERROR("[UbMemTransport][StatusMachine]socket is nullptr, please check");
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-    SocketStatus socketStatus = isHost_ ? socket->GetStatus() : socket->GetAsyncStatus();
-    if (socketStatus == Hccl::SocketStatus::INIT || socketStatus == Hccl::SocketStatus::TIMEOUT) {
-        HCCL_ERROR("[CcuTransport][GetStatus]socket timeout or no link, please check");
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-    
-    if (socketStatus != Hccl::SocketStatus::OK) {
-        return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
-    }
-    switch (ubStatus) {
-        case UbStatus::INIT:
-            CHK_RET(HandleInitStatus());
-            break;
-        case UbStatus::SEND_SIZE:
-            CHK_RET(HandleSendSizeStatus());
-            break;
-        case UbStatus::RECV_SIZE:
-            CHK_RET(HandleRecvSizeStatus());
-            break;
-        case UbStatus::SEND_DATA:
-            CHK_RET(HandleSendDataStatus());
-            break;
-        case UbStatus::RECV_DATA:
-            CHK_RET(HandleRecvDataStatus());
-            break;
-        case UbStatus::PROCESS_DATA:
-            CHK_RET(HandleProcessDataStatus());
-            break;
-        case UbStatus::SEND_FIN:
-            CHK_RET(HandleSendFinStatus());
-            break;
-        case UbStatus::RECV_FIN:
-            CHK_RET(HandleRecvFinStatus());
-            break;
-        case UbStatus::SET_READY:
-            CHK_RET(HandleSetReadyStatus());
-            break;
-        default:
-            break;
-    }
-    EXCEPTION_HANDLE_END
+    TRY_CATCH_RETURN(
+        if (socket == nullptr) {
+            HCCL_ERROR("[UbMemTransport][StatusMachine]socket is nullptr, please check");
+            return HcclResult::HCCL_E_INTERNAL;
+        }
+        SocketStatus socketStatus = isHost_ ? socket->GetStatus() : socket->GetAsyncStatus();
+        if (socketStatus == Hccl::SocketStatus::INIT || socketStatus == Hccl::SocketStatus::TIMEOUT) {
+            HCCL_ERROR("[UbMemTransport][StatusMachine]socket timeout or no link, please check");
+            return HcclResult::HCCL_E_INTERNAL;
+        }
+        
+        if (socketStatus != Hccl::SocketStatus::OK) {
+            return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
+        }
+        switch (ubStatus) {
+            case UbStatus::INIT:
+                CHK_RET(HandleInitStatus());
+                break;
+            case UbStatus::SEND_SIZE:
+                CHK_RET(HandleSendSizeStatus());
+                break;
+            case UbStatus::RECV_SIZE:
+                CHK_RET(HandleRecvSizeStatus());
+                break;
+            case UbStatus::SEND_DATA:
+                CHK_RET(HandleSendDataStatus());
+                break;
+            case UbStatus::RECV_DATA:
+                CHK_RET(HandleRecvDataStatus());
+                break;
+            case UbStatus::PROCESS_DATA:
+                CHK_RET(HandleProcessDataStatus());
+                break;
+            case UbStatus::SEND_FIN:
+                CHK_RET(HandleSendFinStatus());
+                break;
+            case UbStatus::RECV_FIN:
+                CHK_RET(HandleRecvFinStatus());
+                break;
+            case UbStatus::SET_READY:
+                CHK_RET(HandleSetReadyStatus());
+                break;
+            default:
+                break;
+        }
+    );
     return HCCL_SUCCESS;
 }
 
