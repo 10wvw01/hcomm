@@ -126,7 +126,7 @@ static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
         ++config;
     }
 
-    return 0;
+    return HCOMM_RESULT_SUCCESS;
 }
 
 /**
@@ -316,7 +316,7 @@ static inline HcommResult EndpointDescInit(EndpointDesc *endpoint, uint32_t num)
         ++endpoint; // 移动到下一个描述符 
     }
 
-    return 0;
+    return HCOMM_RESULT_SUCCESS;
 }
 
 /**
@@ -345,13 +345,13 @@ static inline HcommResult HcommChannelDescInit(HcommChannelDesc *channelDesc, ui
         channelDesc->socket = NULL;
         channelDesc->role = HCOMM_SOCKET_ROLE_RESERVED;
         channelDesc->port = 0;
-        if (EndpointDescInit(&channelDesc->remoteEndpoint, 1) != 0) {
+        if (EndpointDescInit(&channelDesc->remoteEndpoint, 1) != HCOMM_RESULT_SUCCESS) {
             return HCOMM_RESULT_E_INTERNAL;
         }
         ++channelDesc;
     }
 
-    return 0;
+    return HCOMM_RESULT_SUCCESS;
 }
 
 /**

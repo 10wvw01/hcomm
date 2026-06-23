@@ -96,8 +96,8 @@ static inline HcclResult CommLinkInit(CommLink *commLink, uint32_t linkNum)
             commLink->header.reserved    = 0;
 
             // 初始化源端点和目的端点的关键字段
-            if (UNLIKELY(EndpointDescInit(&commLink->srcEndpointDesc, 1) != HCCL_SUCCESS) ||
-                UNLIKELY(EndpointDescInit(&commLink->dstEndpointDesc, 1) != HCCL_SUCCESS)) {
+            if (UNLIKELY(EndpointDescInit(&commLink->srcEndpointDesc, 1) != HCOMM_RESULT_SUCCESS) ||
+                UNLIKELY(EndpointDescInit(&commLink->dstEndpointDesc, 1) != HCOMM_RESULT_SUCCESS)) {
                 return HCCL_E_INTERNAL;
             }
             // 初始化链路属性（显式设置保留值）

@@ -91,8 +91,8 @@ static inline HcclResult HcclChannelDescInit(HcclChannelDesc *channelDesc, uint3
             channelDesc->memHandleNum = 0;
 
             // 显式设置EndpointDesc相关字段为无效值
-            if (UNLIKELY(EndpointDescInit(&channelDesc->localEndpoint, 1) != HCCL_SUCCESS) ||
-                UNLIKELY(EndpointDescInit(&channelDesc->remoteEndpoint, 1) != HCCL_SUCCESS)) {
+            if (UNLIKELY(EndpointDescInit(&channelDesc->localEndpoint, 1) != HCOMM_RESULT_SUCCESS) ||
+                UNLIKELY(EndpointDescInit(&channelDesc->remoteEndpoint, 1) != HCOMM_RESULT_SUCCESS)) {
                 return HCCL_E_INTERNAL;
             }
             channelDesc++;  // 移动到下一个描述符
