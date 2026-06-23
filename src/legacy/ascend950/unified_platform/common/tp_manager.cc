@@ -11,7 +11,6 @@
 #include "tp_manager.h"
 
 #include <algorithm>
-#include <cctype>
 #include <string>
 
 #include "exception_util.h"
@@ -19,6 +18,7 @@
 #include "invalid_params_exception.h"
 #include "env_config/env_config.h"
 #include "network_api_exception.h"
+#include "tp_qos.h"
 
 #include "hccp.h"
 #include "hccp_async_ctx.h"
@@ -353,67 +353,6 @@ static RdmaHandle ResolveUbRdmaHandle(const bool isSync, const uint32_t devPhyId
     return RdmaHandleManager::GetInstance().GetByIp(devPhyId, locAddr);
 }
 
-static bool ParseDscpFromCfgByQos(const std::string &cfg, uint8_t qos, uint8_t &dscpOut)
-{
-    constexpr size_t initialReserveSize = 32;
-    std::vector<uint32_t> nums;
-    nums.reserve(initialReserveSize);
-    uint32_t cur = 0;
-    bool inNum = false;
-    for (char ch : cfg) {
-        if (std::isdigit(static_cast<unsigned char>(ch)) != 0) {
-            cur = cur * 10U + static_cast<uint32_t>(ch - '0');
-            inNum = true;
-            continue;
-        }
-        if (inNum) {
-            nums.push_back(cur);
-            cur = 0;
-            inNum = false;
-        }
-    }
-    if (inNum) {
-        nums.push_back(cur);
-    }
-    if (nums.empty()) {
-        return false;
-    }
-    if (nums.size() > static_cast<size_t>(qos)) {
-        const uint32_t dscp = nums[qos];
-        if (dscp <= 63U) {
-            dscpOut = static_cast<uint8_t>(dscp);
-            return true;
-        }
-    }
-    constexpr size_t pairStep = 2;
-    for (size_t i = 0; i + 1 < nums.size(); i += pairStep) {
-        if (nums[i] == qos && nums[i + 1] <= 63U) {
-            dscpOut = static_cast<uint8_t>(nums[i + 1]);
-            return true;
-        }
-    }
-    return false;
-}
-
-static bool GetDscpByQosFromHccnCfg(const uint32_t devPhyId, uint8_t qos, uint8_t &dscpOut)
-{
-    struct RaInfo info {};
-    info.mode = NETWORK_OFFLINE;
-    info.phyId = devPhyId;
-    constexpr unsigned int kCfgBufLen = 2048U;
-    std::vector<char> value(kCfgBufLen, 0);
-    unsigned int valueLen = kCfgBufLen;
-    const int ret = RaGetHccnCfg(&info, HCCN_CFG_QOS_DSCP, value.data(), &valueLen);
-    if (ret != 0 || valueLen == 0U) {
-        return false;
-    }
-    if (valueLen > kCfgBufLen) {
-        valueLen = kCfgBufLen;
-    }
-    const std::string cfg(value.data(), valueLen);
-    return ParseDscpFromCfgByQos(cfg, qos, dscpOut);
-}
-
 static HcclResult CommitUboeDscpToTpAttr(const bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle, uint8_t dscp)
 {
     if (tpHandle == 0U) {
@@ -454,7 +393,7 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
         const uint8_t requestQos = static_cast<uint8_t>(param.qos & 0xFFU);
         const uint8_t dscpLookupQos = ResolveUboeDscpLookupQos(param, nTp, slMask);
         uint8_t dscp = 33U;
-        (void)GetDscpByQosFromHccnCfg(devPhyId, dscpLookupQos, dscp);
+        (void)TpQosGetDscpByQosFromHccnCfg(devPhyId, dscpLookupQos, dscp);
         CHK_RET(CommitUboeDscpToTpAttr(isSync, ctxHandle, tpHandle, dscp));
         HCCL_INFO("[TpManager][%s] UBOE dscp updated: tpHandle[%llu] requestQos[%u] dscpLookupQos[%u] dscpBefore[%u] "
                   "dscpAfter[%u].",
