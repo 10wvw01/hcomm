@@ -17,6 +17,16 @@
 extern "C" {
 #endif // __cplusplus
 
+extern CcuResult HcommCcuVariableAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+    CcuVariableHandle *varHandle);
+
+extern CcuResult HcommCcuEventAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+    CcuEventHandle *eventHandle);
+
+extern CcuResult HcommCcuVariableAddrGet(CcuVariableHandle varHandle, uint64_t *va);
+
+extern CcuResult HcommCcuEventAddrGet(CcuEventHandle eventHandle, uint64_t *va);
+
 /**
  * @brief 查询/计算一段本端内存区域的 CCU 访问 token，供 host 端组装 LocalAddr/RemoteAddr 使用。
  * @param[in]  srcVa     内存区域起始虚地址（VA），必须为已注册的合法地址，不可为 0。

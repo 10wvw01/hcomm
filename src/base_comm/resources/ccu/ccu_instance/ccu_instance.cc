@@ -19,6 +19,7 @@
 #include "ccu_dev_mgr.h"
 #include "ccu_res_pack.h"
 #include "ccu_kernel_mgr.h"
+#include "ccu_var_event_res_mgr.h"
 
 namespace hcomm {
 
@@ -32,6 +33,8 @@ CcuInstance::~CcuInstance()
         }
     }
     kernelHandles_.clear();
+
+    (void)CcuVarEventResMgr::GetInstance(devLogicId_).ReleaseByInstance(insHandle_);
 
     resPack_ = nullptr; // 释放通信域持有CCU资源
     if (ccuDrvHandle_) {
@@ -78,6 +81,11 @@ CcuResult CcuInstance::Reset()
 CcuResPack *CcuInstance::GetResPack()
 {
     return resPack_.get();
+}
+
+void CcuInstance::SetHandle(CcuInsHandle insHandle)
+{
+    insHandle_ = insHandle;
 }
 
 CcuResult CcuInstance::SaveKernel(const CcuKernelHandle kernelHandle)

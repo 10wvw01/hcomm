@@ -297,6 +297,24 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
     return HcclResult::HCCL_SUCCESS;
 }
 
+HcclResult CcuResSpecifications::GetCkeBaseAddr(const uint8_t dieId, uint64_t &ckeBaseAddr) const
+{
+    uint64_t xnBaseAddr = 0;
+    CHK_RET(GetXnBaseAddr(dieId, xnBaseAddr));
+
+    // cke位于xn之后，cke偏移 = xn基址 + xn预留空间大小(32K)，常量计算不会溢出
+    constexpr uint64_t xnReserveSize = CCU_V1_RESOURCE_XN_RESERVE_SIZE;
+    if (xnBaseAddr > UINT64_MAX - xnReserveSize) {
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, xn base address[%llu] is greater than "
+            "expected, xn reserve size[%llu], their sum will exceeds the range of uint64_t.",
+            __func__, xnBaseAddr, xnReserveSize);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+
+    ckeBaseAddr = xnBaseAddr + xnReserveSize;
+    return HcclResult::HCCL_SUCCESS;
+}
+
 HcclResult CcuResSpecifications::GetMsId(const uint8_t dieId, uint32_t &msId) const
 {
     CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
