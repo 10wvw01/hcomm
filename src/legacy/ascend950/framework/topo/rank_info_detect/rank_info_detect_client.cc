@@ -25,7 +25,6 @@
 #include "phy_topo_builder.h"
 
 namespace Hccl {
-std::mutex SocketManager::hostSocketLock_;
 
 void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
 {
