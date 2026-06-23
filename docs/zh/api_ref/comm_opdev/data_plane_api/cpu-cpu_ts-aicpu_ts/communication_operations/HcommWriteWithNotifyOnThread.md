@@ -33,9 +33,17 @@ int32_t：接口成功返回0，其他失败。
 
 ## 约束说明
 
-该接口需要配合[HcommChannelNotifyWaitOnThread](HcommChannelNotifyWaitOnThread.md)使用。
-
-在Ascend 950PR/Ascend 950DT上，仅支持AICPU_TS模式下、在Device侧调用该接口。
+- **参数约束**：
+  - `thread`：须为有效 ThreadHandle。
+  - `channel`：须为有效 ChannelHandle。
+  - `dst`：非空，须为远端合法内存地址。
+  - `src`：非空，须为本地注册内存地址。
+  - `len`：须 > 0。
+  - `remoteNotifyIdx`：须 < 远端 channel 创建时的 notifyNum。
+- **使用约束**：
+  - 实验性 API。
+  - 该接口需要配合[HcommChannelNotifyWaitOnThread](HcommChannelNotifyWaitOnThread.md)使用。
+  - 在Ascend 950PR/Ascend 950DT上，仅支持AICPU_TS模式下、在Device侧调用该接口。
 
 ## 调用示例
 
@@ -66,7 +74,7 @@ uint64_t remoteBufferSize;
 HcclChannelGetHcclBuffer(comm, channel, &remoteBuffer, &remoteBufferSize);
 uint64_t len = std::min(localBufferSize, remoteBufferSize);
 
-// 针对Ascend 950PR/Ascend 950DT，需要在Device侧调用以下接口
+// 针对Ascend 950PR/Ascend 950DT，需要在 Device 侧调用以下接口
 
 // 将本端内存的内容写到对端内存上并通知对端
 uint32_t rmtNotifyIdx = 0;

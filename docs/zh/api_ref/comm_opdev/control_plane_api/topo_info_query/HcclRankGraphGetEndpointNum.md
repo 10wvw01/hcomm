@@ -31,7 +31,13 @@ HcclResult HcclRankGraphGetEndpointNum(HcclComm comm, uint32_t layer, uint32_t t
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `layer`：须为有效的网络层级索引。
+  - `topoInstId`：须为有效的拓扑实例索引。
+  - `num`：输出指针非空。
+- **使用约束**：
+  - 实验性 API。
 
 ## 调用示例
 

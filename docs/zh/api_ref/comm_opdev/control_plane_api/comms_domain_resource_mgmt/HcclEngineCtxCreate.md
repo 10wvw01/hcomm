@@ -34,7 +34,12 @@ HcclResult HcclEngineCtxCreate(HcclComm comm, const char *ctxTag, CommEngine eng
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `ctxTag`：非空。
+  - `engine`：须为有效 CommEngine 枚举值。
+  - `size`：> 0。
+  - `ctx`：输出指针非空。
 
 ## 调用示例
 

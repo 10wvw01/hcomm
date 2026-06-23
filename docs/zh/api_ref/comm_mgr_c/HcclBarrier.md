@@ -41,7 +41,9 @@ HcclResult HcclBarrier(HcclComm comm, aclrtStream stream)
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `stream`：须为有效 aclrtStream。
 
 ## 调用示例
 

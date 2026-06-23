@@ -44,7 +44,12 @@ HcclResult HcclCommInitClusterInfo(const char *clusterInfo, uint32_t rank, HcclC
 
 ## 约束说明
 
-重复初始化会报错。
+- **参数约束**：
+  - `clusterInfo`：非空且为合法的 rank table 文件路径，最大长度 4096 字节（含结束符）。
+  - `rank`：须与 rank table 中对应的 rank_id 字段一致。
+  - `comm`：输出指针非空。
+- **使用约束**：
+  - 重复初始化会报错。
 
 ## 调用示例
 

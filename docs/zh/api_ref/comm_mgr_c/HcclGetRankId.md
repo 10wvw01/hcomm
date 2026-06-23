@@ -41,14 +41,16 @@ HcclResult HcclGetRankId(HcclComm comm, uint32_t *rank)
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `rank`：输出指针非空。
 
 ## 调用示例
 
 ```c
 // 初始化通信域
 HcclComm comm;
-// 获取当前Device的RankId
+// 获取当前 Device 的 RankId
 uint32_t rank;
 HcclGetRankId(comm, &rank);
 ```

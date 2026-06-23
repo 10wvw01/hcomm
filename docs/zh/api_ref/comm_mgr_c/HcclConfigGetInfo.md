@@ -45,7 +45,11 @@ HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType, uint32_t inf
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `cfgType`：须为有效 HcclConfigType 枚举值。
+  - `infoLen`：须大于 0。
+  - `info`：非空且可写。
 
 ## 调用示例
 

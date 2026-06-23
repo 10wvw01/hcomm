@@ -34,16 +34,21 @@ HcommResult：接口成功返回0，其他失败。
 
 ## 约束说明
 
-- 调用前无需创建Endpoint，仅需填充EndpointDesc描述信息。
-- 查询HCOMM_ENDPOINT_FEATURE_NDA特性时，EndpointDesc中的协议需为COMM_PROTOCOL_ROCE，端点位置类型需为ENDPOINT_LOC_TYPE_HOST，否则返回false。
-- 该接口主要用于能力探测阶段，不应在通信过程中频繁调用。
+- **参数约束**：
+  - `featureType`：须为有效[HcommEndpointFeatureType](../../datatype_definition/HcommEndpointFeatureType.md)枚举值。
+  - `endpointDesc`：非空。
+  - `value`：输出指针非空。
+- **使用约束**：
+  - 调用前无需创建Endpoint，仅需填充EndpointDesc描述信息。
+  - 查询HCOMM_ENDPOINT_FEATURE_NDA特性时，EndpointDesc中的协议需为COMM_PROTOCOL_ROCE，端点位置类型需为ENDPOINT_LOC_TYPE_HOST，否则返回false。
+  - 该接口主要用于能力探测阶段，不应在通信过程中频繁调用。
 
 ## 调用示例
 
 ```c
 // 填充端点描述信息
 EndpointDesc endpointDesc;
-// 参考HcommEndpointCreate进行EndpointDesc的填充
+// 参考 HcommEndpointCreate 进行 EndpointDesc 的填充
 ...
 
 // 查询是否支持NDA特性

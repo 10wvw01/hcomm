@@ -44,4 +44,6 @@ HcclResult HcclCommDeactivateCommMemory(HcclComm comm, void *virPtr)
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `virPtr`：须与 HcclCommActivateCommMemory 时设置的一致。

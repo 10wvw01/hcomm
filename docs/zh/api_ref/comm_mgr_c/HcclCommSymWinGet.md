@@ -44,8 +44,15 @@ HcclResult HcclCommSymWinGet(HcclComm comm, void *ptr, size_t size, HcclCommSymW
 
 ## 约束说明
 
-- 仅支持Atlas A3 训练系列产品/Atlas A3 推理系列产品的超节点内通信。
-- 仅支持通信算子展开模式为AI CPU的场景。
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `ptr`：非空。
+  - `size`：须大于 0。
+  - `winHandle`：输出指针非空。
+  - `offset`：输出指针非空。
+- **使用约束**：
+  - 仅支持Atlas A3 训练系列产品/Atlas A3 推理系列产品的超节点内通信。
+  - 仅支持通信算子展开模式为AI CPU的场景。
 
 ## 调用示例
 

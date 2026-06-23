@@ -48,5 +48,13 @@ HcclResult HcclCommActivateCommMemory(HcclComm comm, void *virPtr, size_t size, 
 
 ## 约束说明
 
-- 待激活的虚拟内存地址必须在[HcclCommSetMemoryRange](HcclCommSetMemoryRange.md)设置的地址范围内。
-- 该虚拟内存地址不能与已经激活的虚拟内存地址有重叠、交叠。
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `virPtr`：非空。
+  - `size`：须大于 0。
+  - `offset`：当前仅支持 0。
+  - `handle`：须为有效 aclrtDrvMemHandle。
+  - `flags`：当前仅支持 0。
+- **使用约束**：
+  - 待激活的虚拟内存地址必须在[HcclCommSetMemoryRange](HcclCommSetMemoryRange.md)设置的地址范围内。
+  - 该虚拟内存地址不能与已经激活的虚拟内存地址有重叠、交叠。
