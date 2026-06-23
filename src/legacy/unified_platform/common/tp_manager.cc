@@ -120,8 +120,8 @@ HcclResult TpManager::FinishGetTpInfoFromReq(ReqQosMap &qosReqMap, const ReqQosM
 {
     RequestCtx completedReqCtx = std::move(it->second);
     qosReqMap.erase(it);
-    const HcclResult ret = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, withSlPolicy);
     reqCtxLock.unlock();
+    const HcclResult ret = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, withSlPolicy);
     return ret;
 }
 
@@ -129,10 +129,10 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
     ReqQosMap &qosReqMap, const ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo)
 {
     if (reqCtx.tpInfoNum == 0U) {
-        qosReqMap.erase(it);
-        reqCtxLock.unlock();
         HCCL_WARNING("[TpManager][%s] failed to find tp info, tpInfoNum is 0, param[%s].", __func__,
             param.Describe().c_str());
+        qosReqMap.erase(it);
+        reqCtxLock.unlock();
         return HcclResult::HCCL_E_NOT_FOUND;
     }
     bool isPcieStd = false;

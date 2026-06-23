@@ -10,6 +10,7 @@
 #ifndef HCCLV2_TP_MANAGER_H
 #define HCCLV2_TP_MANAGER_H
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -102,7 +103,7 @@ public:
 
 private:
     bool initFlag{false};
-    bool isHost{false};
+    std::atomic<bool> isHost{false};
     uint32_t devLogicId{0};
     uint32_t devPhyId{0};
 
