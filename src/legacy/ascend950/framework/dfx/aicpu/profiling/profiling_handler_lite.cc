@@ -226,7 +226,7 @@ void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo *it, MsprofAicpuHcc
     } else {
         HCCL_WARNING("[ProfilingHandlerLite::GetTaskDetailInfos] dfxOpInfo_ is nullptr!");
     }
-    taskDetailsInfos.remoteRank = it.remoteRank_;
+    taskDetailsInfos.remoteRank = it->remoteRank_;
     taskDetailsInfos.stage = 0;
     const auto &taskPara = it->taskParam_.taskPara;
     switch (it->taskParam_.taskType) {
