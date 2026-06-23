@@ -99,7 +99,7 @@ public:
     }
     inline HcclResult SetAddWqeArrayCallback(
         std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t,
-            const bool, const DbSqeProfInfo&)> callback)
+            const uint32_t, const bool, const DbSqeProfInfo&)> callback)
     {
         CHK_PTR_NULL(callback);
         addWqeArrayCallback_ = callback;
@@ -248,7 +248,7 @@ private:
     
     // 用于aicpu task cache
     std::function<bool()> needCacheTaskCallback_{nullptr};
-    std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t,
+    std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t, const uint32_t,
         const bool, const DbSqeProfInfo& dbSqeProfInfo)> addWqeArrayCallback_{nullptr};
 
     // 展开下发WQE前，按需设置cache context
@@ -282,8 +282,8 @@ private:
     }
 
     // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    inline void PostLaunchWqeForCache(UbConnLite* ubConnLitePtr, bool needCacheTask, const uint32_t pendingSqeCnt,
-        const bool isReportTask, const DbSqeProfInfo& dbSqeProfInfo)
+    inline void PostLaunchWqeForCache(const StreamLite &stream, UbConnLite* ubConnLitePtr, bool needCacheTask,
+        const uint32_t pendingSqeCnt, const bool isReportTask, const DbSqeProfInfo& dbSqeProfInfo)
     {
         if (needCacheTask) {
             // 校验ubConnLitePtr
@@ -298,8 +298,8 @@ private:
 
             // 调用addWqeArrayCallback_函数, 缓存wqe
             // 注意: pendingSqeCnt即下发DbSqe前, SqeRingBuffer的tailSqeIdx
-            HcclResult ret = addWqeArrayCallback_(ubConnLitePtr, this, ubConnLitePtr->GetWqeTasks(), pendingSqeCnt,
-                isReportTask, dbSqeProfInfo);
+            HcclResult ret = addWqeArrayCallback_(ubConnLitePtr, this, ubConnLitePtr->GetWqeTasks(), stream.GetId(),
+                pendingSqeCnt, isReportTask, dbSqeProfInfo);
             if (UNLIKELY(ret != HCCL_SUCCESS)) {
                 THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqeForCache] "
                         "addWqeArrayCallback_ failed, ret %d", ret);

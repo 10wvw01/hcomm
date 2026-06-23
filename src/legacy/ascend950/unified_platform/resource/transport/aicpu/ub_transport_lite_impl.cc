@@ -402,7 +402,7 @@ void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
     // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
+    PostLaunchWqeForCache(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::Wait(u32 index, const StreamLite &stream)
@@ -598,7 +598,7 @@ void UbTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, cons
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
     // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
+    PostLaunchWqeForCache(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
@@ -632,7 +632,7 @@ void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, con
     
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
     // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
+    PostLaunchWqeForCache(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
@@ -667,7 +667,7 @@ void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
     // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
+    PostLaunchWqeForCache(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
@@ -703,7 +703,7 @@ void UbTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rm
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
     // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
+    PostLaunchWqeForCache(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::ExecProfiling(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
@@ -817,7 +817,7 @@ void UbTransportLiteImpl::BatchTransfer(const std::vector<RmaBufferLite> &loc, c
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
     // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
+    PostLaunchWqeForCache(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 // Convert hccl::HcommDataType => Hccl::DataType, hccl::HcommReduceOp => Hccl::ReduceOp
@@ -1058,7 +1058,7 @@ void UbTransportLiteImpl::BatchTransferAll(const std::vector<RmaBufferLite> &loc
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
     // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
+    PostLaunchWqeForCache(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, IsReportTask(), dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const WithNotifyIn &withNotify,
@@ -1120,7 +1120,7 @@ void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
     // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
+    PostLaunchWqeForCache(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
@@ -1186,7 +1186,7 @@ void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const 
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
     // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
+    PostLaunchWqeForCache(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
@@ -1213,7 +1213,7 @@ void UbTransportLiteImpl::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, 
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
     // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, false, DbSqeProfInfo());
+    PostLaunchWqeForCache(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, false, DbSqeProfInfo());
 }
 
 void UbTransportLiteImpl::BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
@@ -1240,7 +1240,7 @@ void UbTransportLiteImpl::BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc,
 
     // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
     // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqeForCache(ubConnLitePtr, needCacheTask, pendingSqeCnt, false, DbSqeProfInfo());
+    PostLaunchWqeForCache(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, false, DbSqeProfInfo());
 }
 
  
