@@ -74,7 +74,7 @@ static void RsLinkTraceDumpMaybe(void)
         return;
     }
     g_rsTrace.tick++;
-    if (g_rsTrace.tick % 2000 != 0) {
+    if (g_rsTrace.tick % 50 != 0) {
         return;
     }
     hccp_run_info("[LinkTrace.RS] scanRounds=%llu scanNs=%llu sleepNs=%llu | "
