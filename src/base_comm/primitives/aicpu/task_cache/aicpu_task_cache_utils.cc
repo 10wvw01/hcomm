@@ -51,7 +51,7 @@ HcclResult AicpuTaskCacheUtils::DumpSqeContent(const uint8_t *sqePtr, uint64_t d
             case Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_RECORD:
             case Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_WAIT: {
                 Rt91095StarsNotifySqe *notifySqe = (Rt91095StarsNotifySqe *)sqePtr;
-                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpSqeContent] Rt91095StarsNotifySqe sqeType[%u]", __func__, sqeType);
+                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpSqeContent] Rt91095StarsNotifySqe sqeType[%u]", sqeType);
                 CHK_RET(DumpSqeHeader_(notifySqe->header));
                 HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpSqeContent] notifyId[%u] res2[%u] cntFlag[%u] clrFlag[%u] subType[%u] kernelCredit[%u] res4[%u]",
                     notifySqe->notifyId, notifySqe->res2, notifySqe->cntFlag, notifySqe->clrFlag, notifySqe->subType, notifySqe->kernelCredit, notifySqe->res4);
@@ -64,7 +64,7 @@ HcclResult AicpuTaskCacheUtils::DumpSqeContent(const uint8_t *sqePtr, uint64_t d
             }
             case Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA: {
                 Rt91095StarsMemcpySqe *sdmaSqe = (Rt91095StarsMemcpySqe *)sqePtr;
-                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpSqeContent] Rt91095StarsMemcpySqe sqeType[%u]", __func__, sqeType);
+                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpSqeContent] Rt91095StarsMemcpySqe sqeType[%u]", sqeType);
                 CHK_RET(DumpSqeHeader_(sdmaSqe->header));
                 HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpSqeContent] res1[%u] res2[%u] kernelCredit[%u] res3[%u]",
                     sdmaSqe->res1, sdmaSqe->res2, sdmaSqe->kernelCredit, sdmaSqe->res3);

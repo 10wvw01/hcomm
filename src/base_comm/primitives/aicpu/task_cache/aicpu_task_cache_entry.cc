@@ -246,6 +246,7 @@ HcclResult AicpuTaskCacheEntry::SubmitCacheEntry(const uint64_t* baseAddrs, cons
         sqeDstAddrRefreshInfoArrays_.emplace_back(sqeCount);
         entryBytes_ += sqeCount * sizeof(AddrRefreshInfo);
         const uint8_t* sqePtr = sqeArrays_[arrayIdx];
+        HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][SubmitCacheEntry] dump %llu cached SQEs", sqeCount);
         for (size_t sqeIdx = 0; sqeIdx < sqeCount; sqeIdx++) {
             CHK_RET(UpdateSqeAddrRefreshInfo_(sqePtr, sqeSrcAddrRefreshInfoArrays_.back()[sqeIdx],
                 sqeDstAddrRefreshInfoArrays_.back()[sqeIdx]));
@@ -275,6 +276,7 @@ HcclResult AicpuTaskCacheEntry::SubmitCacheEntry(const uint64_t* baseAddrs, cons
         wqeRmtAddrRefreshInfoArrays_.emplace_back(wqeCount);
         entryBytes_ += wqeCount * sizeof(AddrRefreshInfo);
         std::vector<WqeTask>& wqeTasks = wqeTaskArrays_[arrayIdx];
+        HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][SubmitCacheEntry] dump %llu cached WQEs", wqeCount);
         for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
             CHK_RET(UpdateWqeAddrRefreshInfo_(wqeTasks[wqeIdx], wqeLocAddrRefreshInfoArrays_.back()[wqeIdx],
                 wqeRmtAddrRefreshInfoArrays_.back()[wqeIdx]));
@@ -820,8 +822,8 @@ HcclResult AicpuTaskCacheEntry::RefreshDbSqe_(const size_t arrayIdx)
     Rt91095StarsSqeHeader* sqeHeaderPtr = (Rt91095StarsSqeHeader*)sqePtr;
     const Rt91095StarsSqeType sqeType = static_cast<Rt91095StarsSqeType>(sqeHeaderPtr->type);
     CHK_PRT_RET(sqeType != Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA,
-        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshDbSqe_] sqeType[%u] != RT_91095_SQE_TYPE_UBDMA",
-            static_cast<uint8_t>(sqeType)),
+        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshDbSqe_] dbSqeLocation[%u, %u] sqeType[%u] != RT_91095_SQE_TYPE_UBDMA",
+            dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx, static_cast<uint8_t>(sqeType)),
         HCCL_E_PARA);
 
     // 更新SQE pi value
