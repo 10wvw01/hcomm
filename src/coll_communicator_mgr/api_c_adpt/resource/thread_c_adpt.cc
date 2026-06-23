@@ -61,7 +61,6 @@ HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, const std::s
     uint32_t threadNum, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_PTR_NULL(threads);
-
     HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
     CHK_PTR_NULL(hcclCommDfx);
     if (engine == CommEngine::COMM_ENGINE_AICPU) {
@@ -84,7 +83,7 @@ HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, const std::s
             int ret = HcommThreadRegisterDfx(threads[num], hcclCommDfxCallBack);
             if (ret != HCCL_SUCCESS) {
                 HCCL_ERROR("[HcclThreadAcquireWithConfig] ReportThreadAcquireKernel HcommThreadRegisterDfx failed"
-                    " ret:[%d],num:[%u]", ret, num);
+                    " ret:[%d], num:[%u]", ret, num);
                 return HCCL_E_INTERNAL;
             }
         }
@@ -117,12 +116,12 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
     CHK_RET(ValidateThreadAcquireParams(engine, type, config, threadNum));
     CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AIV || engine == CommEngine::COMM_ENGINE_CCU,
         HCCL_ERROR("[%s] commEngine[%d] AIV/CCU not supported, supported engines: CPU/AICPU",
-        __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
+            __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
 
     u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();
-    HCCL_RUN_INFO("Entry-%s:comm[%s] engine[%u] reqThreadNum[%u]",
+    HCCL_RUN_INFO("Entry-%s:comm[%s] engine[%u] reqThreadNum[%u].",
         __func__, commId.c_str(), engine, threadNum);
 
     HcclResult ret = HCCL_SUCCESS;
@@ -134,13 +133,12 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
         CHK_PTR_NULL(engineResMgr);
         ret = engineResMgr->HcclThreadAcquireV2(engine, threadNum, type, config, threads, threadId);
         if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[%s] failed to create threads for engine[%d],threadsNum[%u]",
-            __func__, engine, threadNum);
+            HCCL_ERROR("[%s] failed to create threads for engine[%d], threadsNum[%u], ret[%d].",
+                __func__, engine, threadNum, ret);
             return ret;
         }
         CHK_RET(HcclThreadAcquireWithConfigDfx(collComm, commId, engine, beginTime, threadNum, threads, threadId));
         return HCCL_SUCCESS;
-
     }
     else {
         auto& engineResMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr();
@@ -155,7 +153,8 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
         }
     }
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[%s] Failed to create threads for engine[%d], threadNum[%u]", __func__, engine, threadNum);
+        HCCL_ERROR("[%s] Failed to create threads for engine[%d], threadNum[%u], ret[%d].",
+            __func__, engine, threadNum, ret);
         return ret;
     }
 
@@ -210,8 +209,8 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
         CHK_PTR_NULL(engineResMgr);
         ret = engineResMgr->HcclThreadAcquireV2(newEngine, threadNum, type, config.get(), threads, threadId);
         if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[%s] failed to create threads for engine[%d],threadsNum[%u]",
-            __func__, newEngine, threadNum);
+            HCCL_ERROR("[%s] failed to create threads for engine[%d], threadsNum[%u], ret[%d]",
+                __func__, newEngine, threadNum, ret);
             return ret;
         }
         CHK_RET(HcclThreadAcquireWithConfigDfx(collComm, commId, newEngine, beginTime, threadNum, threads, threadId));
@@ -220,14 +219,16 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
         ret = engineResMgr.HcclThreadAcquire(newEngine, threadNum, type, config.get(), threads, threadId);
         if (newEngine == CommEngine::COMM_ENGINE_AICPU) {
             if (threadNum != threadId.size()) {
-                HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%u]", __func__, threadNum, threadId.size());
+                HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%u], ret[%d]",
+                    __func__, threadNum, threadId.size()), ret;
                 return HCCL_E_PARA;
             }
             CHK_RET(HcclStreamProfilingReport(comm, threadNum, threadId.data()));
         }
     }
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[%s] Failed to create threads for engine[%d], threadNum[%u]", __func__, newEngine, threadNum);
+        HCCL_ERROR("[%s] Failed to create threads for engine[%d], threadNum[%u], ret[%d]",
+            __func__, newEngine, threadNum, ret);
         return ret;
     }
 
@@ -292,7 +293,7 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
     }
 
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[HcclThreadAcquireWithStream] Failed to create thread for engine[%d]", newEngine);
+        HCCL_ERROR("[HcclThreadAcquireWithStream] Failed to create thread for engine[%d], ret[%d]", newEngine, ret);
         return ret;
     }
 

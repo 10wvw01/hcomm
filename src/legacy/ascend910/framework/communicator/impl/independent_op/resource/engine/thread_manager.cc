@@ -97,19 +97,18 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, std::vector<std::share
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[ThreadMgr][SupplementNotify] AiCpuKernelLaunch failed, return [%d].", ret), ret);
     }
-
     return HCCL_SUCCESS;
 }
 
 HcclResult ThreadMgr::SupplementNotify(CommEngine engine, uint32_t threadNum, ThreadType type,
     const ThreadConfig *config)
 {
-    NotifyLoadType notifyLoadType = NotifyLoadType::HOST_NOTIFY;
+    NotifyLoadType notifyLoadType;
     CHK_RET(GetNotifyLoadType(engine, type, notifyLoadType));
     std::vector<std::shared_ptr<Thread>> &threads = engineToThreadsMap_[std::make_pair(engine, type)];
     std::vector<std::shared_ptr<Thread>> needSupplementThread;
     HcclResult ret = HCCL_E_INTERNAL;
-    HCCL_INFO("[ThreadMgr][%s] Hcom[%s] threadNum[%zu] notifyLoadType[%u]",
+    HCCL_INFO("[ThreadMgr][%s] Hcom[%s] threadNum[%zu] notifyLoadType[%d]",
         __func__, commId_.c_str(), threads.size(), static_cast<int32_t>(notifyLoadType));
 
     DevType devType = DevType::DEV_TYPE_COUNT;
@@ -117,8 +116,8 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, uint32_t threadNum, Th
     u32 aicpuHostNotify = (devType == DevType::DEV_TYPE_950 && (engine == COMM_ENGINE_AICPU)) ? 1 : 0;
 
     for (size_t i = 0; i < threads.size() && i < threadNum; ++i) {
-        HCCL_INFO("[ThreadMgr][%s] Hcom[%s] AicpuTsThread[%u] notifyLoadType[%u]  notifyNum[%u]",
-                __func__, commId_.c_str(), static_cast<uint32_t>(i), static_cast<int32_t>(notifyLoadType), config[i].notifyNumPerThread);
+        HCCL_INFO("[ThreadMgr][%s] Hcom[%s] AicpuTsThread[%u] notifyLoadType[%d]  notifyNum[%u]",
+            __func__, commId_.c_str(), static_cast<uint32_t>(i), static_cast<int32_t>(notifyLoadType), config[i].notifyNumPerThread);
         u32 notifyNum = threads[i]->GetNotifyNum() >= aicpuHostNotify ?
             (threads[i]->GetNotifyNum() - aicpuHostNotify) : 0;
         if (config[i].notifyNumPerThread > notifyNum) {
@@ -135,7 +134,6 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, uint32_t threadNum, Th
         }
     }
     CHK_RET(SupplementNotify(engine, needSupplementThread));
-
     return HCCL_SUCCESS;
 }
 
@@ -171,23 +169,22 @@ HcclResult ThreadMgr::SupplementThread(CommEngine engine, uint32_t supplementThr
     StreamType streamType;
     CHK_RET(GetNotifyLoadType(engine, type, notifyLoadType));
     CHK_RET(GetStreamType(engine, type, streamType));
-    HCCL_INFO("[ThreadMgr][%s] Hcom[%s] supplementThreadNum[%u] notifyLoadType[%u], streamType[%u]",
-        __func__, commId_.c_str(), supplementThreadNum,
-        static_cast<int32_t>(notifyLoadType), static_cast<int32_t>(streamType));
+    HCCL_INFO("[ThreadMgr][%s] Hcom[%s] supplementThreadNum[%u] notifyLoadType[%d], streamType[%d]", __func__, 
+        commId_.c_str(), supplementThreadNum, static_cast<int32_t>(notifyLoadType), static_cast<int32_t>(streamType));
     std::vector<std::shared_ptr<Thread>> newThreads;
     newThreads.reserve(supplementThreadNum);
     HcclResult ret = HCCL_E_INTERNAL;
 
     for (uint32_t i = 0; i < supplementThreadNum; ++i) {
         std::shared_ptr<Thread> handle;
-        HCCL_INFO("[ThreadMgr][%s] Hcom[%s] [%u]notifyLoadType[%u], streamType[%u] notifyNum[%u]",
-                __func__, commId_.c_str(), i, static_cast<int32_t>(notifyLoadType),
-                static_cast<int32_t>(streamType), config[i].notifyNumPerThread);
+        HCCL_INFO("[ThreadMgr][%s] Hcom[%s] [%u]notifyLoadType[%d], streamType[%d] notifyNum[%u]", __func__, 
+            commId_.c_str(), i, static_cast<int32_t>(notifyLoadType),
+            static_cast<int32_t>(streamType), config[i].notifyNumPerThread);
         CHK_RET(CheckThreadNum(engine, 1, config[i].notifyNumPerThread));
         CHK_RET(CreateThread(engine, streamType, config[i].notifyNumPerThread, notifyLoadType, handle));
         ret = handle->Init();
         if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] Failed to init thread index %u", i);
+            HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] Failed to init thread index[%u], ret[%d]", i, ret);
             return ret;
         }
         usedNotifyNum_ += config[i].notifyNumPerThread;
@@ -199,7 +196,8 @@ HcclResult ThreadMgr::SupplementThread(CommEngine engine, uint32_t supplementThr
     threads_.reserve(threads_.size() + newThreads.size());
     auto iter = engineToThreadsMap_.find(std::make_pair(engine, type));
     if (iter == engineToThreadsMap_.end()) {
-        HCCL_ERROR("[SupplementThread] engine+type pair not found in engineToThreadsMap_");
+        HCCL_ERROR("[SupplementThread] engine+type pair not found in engineToThreadsMap_ "
+            "engine[%d], type[%d], ret[%d].", engine, type, ret);
         return HCCL_E_INTERNAL;
     }
     auto &threadVec = iter->second;
@@ -224,7 +222,7 @@ HcclResult ThreadMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum,
     CHK_PTR_NULL(threads);
     CHK_PTR_NULL(config);
     if (threadNum == 0) {
-        HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] threadNum is 0");
+        HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] threadNum is 0, ret[%d]", ret);
         return HCCL_E_PARA;
     }
 
@@ -242,10 +240,11 @@ HcclResult ThreadMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum,
         __func__, commId_.c_str(), engine, threadNum_, notifyNumPerThread_, threadNum, static_cast<int32_t>(type));
 
     // 1、thread上的notify数量不够，需要给thread补充notify
-    if (engineToThreadsMap_.find(std::make_pair(engine, type)) == engineToThreadsMap_.end()) {
-        engineToThreadsMap_.emplace(std::make_pair(engine, type), std::vector<std::shared_ptr<Thread>>{});
+    auto it = engineToThreadsMap_.find(std::make_pair(engine, type));
+    if (it == engineToThreadsMap_.end()) {
+        it = engineToThreadsMap_.emplace(std::make_pair(engine, type), std::vector<std::shared_ptr<Thread>>{}).first;
     }
-    auto &threadVec = engineToThreadsMap_[std::make_pair(engine, type)];
+    auto &threadVec = it->second;
     if (threadVec.size() > 0) {
         // 调用补充函数，如果engine是COMM_ENGINE_AICPU，需要去device恢复
         CHK_RET(SupplementNotify(engine, threadNum, type, config));
@@ -282,7 +281,7 @@ HcclResult ThreadMgr::CreateAndInitThreads(CommEngine engine, StreamType streamT
 {
     for (uint32_t i = 0; i < threadNum; ++i) {
         std::shared_ptr<Thread> handle;
-        HCCL_INFO("[ThreadMgr][%s] Hcom[%s] AicpuTsThread notifyLoadType[%u], streamType[%u], notifyPerThread[%u]",
+        HCCL_INFO("[ThreadMgr][%s] Hcom[%s] AicpuTsThread notifyLoadType[%d], streamType[%d], notifyPerThread[%u]",
                 __func__, commId_.c_str(), static_cast<int32_t>(notifyLoadType), static_cast<int32_t>(streamType),
                 config[i].notifyNumPerThread);
         CHK_RET(CheckThreadNum(engine, 1, config[i].notifyNumPerThread));
@@ -321,8 +320,7 @@ HcclResult ThreadMgr::StoreThreadsAndBuildHandleMap(CommEngine engine,
     std::vector<std::shared_ptr<Thread>> &newThreads,
     std::unique_ptr<ThreadHandle[]> &hostHandle)
 {
-    auto threadsIt = threads_.end();
-    threads_.insert(threads_.end(),
+    auto threadsIt = threads_.insert(threads_.end(),
                     std::make_move_iterator(newThreads.begin()),
                     std::make_move_iterator(newThreads.end()));
 
@@ -349,14 +347,14 @@ HcclResult ThreadMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, T
         __func__, commId_.c_str(), engine, threadNum_, notifyNumPerThread_, threadNum, static_cast<int32_t>(type));
 
     if (threadNum == 0) {
-        HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] threadNum is 0");
+        HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] threadNum is 0, ret[%d]", ret);
         return HCCL_E_PARA;
     }
 
     for (u32 i = 0; i < threadNum; ++i) {
         CHK_PRT_RET(config[i].header.magicWord != HCOMM_THREAD_CONFIG_MAGIC_WORD,
             HCCL_ERROR("[ThreadMgr][%s] config[%u] magicWord[0x%x] mismatch, expected[0x%x]",
-            __func__, i, config[i].header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), HCCL_E_PARA);
+                __func__, i, config[i].header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), HCCL_E_PARA);
     }
 
     NotifyLoadType notifyLoadType;
@@ -380,8 +378,7 @@ HcclResult ThreadMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, T
     CHK_RET(StoreThreadsAndBuildHandleMap(engine, newThreads, hostHandle));
 
     HCCL_INFO("[ThreadMgr][HcclThreadAcquire] Hcom[%s] HcclThreadAcquire done: engine[%d] threadNum[%u]%s",
-        commId_.c_str(), engine, threadNum,
-        (engine == COMM_ENGINE_AICPU) ? " (AICPU token ready)" : "");
+        commId_.c_str(), engine, threadNum, (engine == COMM_ENGINE_AICPU) ? " (AICPU token ready)" : "");
     return HCCL_SUCCESS;
 }
 

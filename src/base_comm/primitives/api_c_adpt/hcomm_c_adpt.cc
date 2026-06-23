@@ -623,7 +623,13 @@ HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
     CHK_PRT_RET(engine == COMM_ENGINE_AICPU_TS || engine == COMM_ENGINE_CPU_TS,
         HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use engine with ThreadType instead",
         __func__, static_cast<int32_t>(engine)), (HcommResult)HCCL_E_PARA);
-    (void)HcommResMgrInit();
+    CHK_PRT_RET(engine == COMM_ENGINE_AIV || engine == COMM_ENGINE_CCU,
+        HCCL_ERROR("[%s] commEngine[%d] AIV/CCU not supported, supported engines: CPU/AICPU",
+        __func__, static_cast<int32_t>(engine)), (HcommResult)HCCL_E_PARA);
+    CHK_PRT_RET(threadNum == 0,
+        HCCL_ERROR("[%s] threadNum[%u] is invalid", __func__, threadNum), (HcommResult)HCCL_E_PARA);
+    CHK_RET(HcommResMgrInit());
+    CHK_RET(RefreshCommEngineContext(engine));
 
     HCCL_INFO("[%s] begin. engine[%d], threadType[%d], threadNum[%u], threads[%p]",
         __func__, engine, static_cast<int32_t>(type), threadNum, threads);
@@ -638,7 +644,7 @@ HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
     for (uint32_t i = 0; i < threadNum; ++i) {
         CHK_PRT_RET(config[i].header.magicWord != HCOMM_THREAD_CONFIG_MAGIC_WORD,
             HCCL_ERROR("[%s] config[%u] magicWord[0x%x] mismatch, expected[0x%x], call ThreadConfigInit first",
-            __func__, i, config[i].header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), (HcommResult)HCCL_E_PARA);
+                __func__, i, config[i].header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), (HcommResult)HCCL_E_PARA);
         CHK_RET(hccl::ValidateThreadParams(1, config[i].notifyNumPerThread));
         std::shared_ptr<hccl::Thread> threadPtr;
         HcclResult ret = hccl::CreateThread(engine, streamType, config[i].notifyNumPerThread, notifyLoadType, threadPtr);

@@ -77,7 +77,6 @@ typedef struct {
     CommAbiHeader header;
     uint16_t notifyNumPerThread;
     uint8_t reserved[32];
-    uint32_t specifiedNotifyTypes[0];
 } ThreadConfig;
 
 static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
