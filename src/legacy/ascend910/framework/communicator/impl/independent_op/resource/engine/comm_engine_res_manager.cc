@@ -46,7 +46,7 @@ HcclResult CommEngineResMgr::HcclThreadAcquire(CommEngine engine, uint32_t threa
     CHK_SMART_PTR_NULL(threadMgr_);
     uint32_t setThreadNum = threadMgr_->GetThreadNum();
     CHK_PRT_RET(threadNum > setThreadNum,  HCCL_ERROR("[%s] Alloced thread num[%u] more than num[%u] in config type[%d]", 
-        __func__, threadNum, setThreadNum, static_cast<int32_t>(type)), HCCL_E_UNAVAIL);
+        __func__, threadNum, setThreadNum, static_cast<int32_t>(type)), HCCL_E_PARA);
     return threadMgr_->HcclThreadAcquire(engine, threadNum, type, config, threads, threadId);
 }
 
