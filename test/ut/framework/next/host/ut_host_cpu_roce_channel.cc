@@ -2113,3 +2113,155 @@ TEST_F(HostCpuRoceChannelTest, Ut_GetUserRemoteMem_When_UserBuffersExist_Expect_
     ASSERT_NE(remoteMem, nullptr);
     ASSERT_NE(memTag, nullptr);
 }
+
+// ==================== RmtBufferVecUnpackProc UT (L486-512) ====================
+
+// RmtBufferVecUnpackProc: normal unpack with valid data
+TEST_F(HostCpuRoceChannelTest, Ut_RmtBufferVecUnpackProc_When_Normal_Expect_Success)
+{
+    SetupSuccessfulConnectionMocks();
+    auto impl_ = CreateInitAndConnect();
+
+    u32 rmtNum = 2;
+    Hccl::BinaryStream packStream;
+    packStream << rmtNum;
+    for (u32 i = 0; i < rmtNum; i++) {
+        packStream << i;
+        Hccl::ExchangeRdmaBufferDto dto(0x1000 + i * 0x1000, 4096, 100 + i, "testTag");
+        dto.Serialize(packStream);
+    }
+    std::vector<char> buf;
+    packStream.Dump(buf);
+    Hccl::BinaryStream binaryStream(buf);
+
+    impl_->rmtRmaBuffers_.clear();
+    HcclResult ret = impl_->RmtBufferVecUnpackProc(binaryStream);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(impl_->rmtRmaBuffers_.size(), static_cast<size_t>(rmtNum));
+}
+
+// RmtBufferVecUnpackProc: pos out of range (pos >= rmtNum)
+TEST_F(HostCpuRoceChannelTest, Ut_RmtBufferVecUnpackProc_When_PosOutOfRange_Expect_HCCL_E_INTERNAL)
+{
+    SetupSuccessfulConnectionMocks();
+    auto impl_ = CreateInitAndConnect();
+
+    u32 rmtNum = 1;
+    u32 invalidPos = 5;
+    Hccl::BinaryStream packStream;
+    packStream << rmtNum;
+    packStream << invalidPos;
+    Hccl::ExchangeRdmaBufferDto dto(0x1000, 4096, 100, "testTag");
+    dto.Serialize(packStream);
+    std::vector<char> buf;
+    packStream.Dump(buf);
+    Hccl::BinaryStream binaryStream(buf);
+
+    impl_->rmtRmaBuffers_.clear();
+    HcclResult ret = impl_->RmtBufferVecUnpackProc(binaryStream);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+// RmtBufferVecUnpackProc: make_unique throws exception
+TEST_F(HostCpuRoceChannelTest, Ut_RmtBufferVecUnpackProc_When_ExceptionThrown_Expect_HCCL_E_INTERNAL)
+{
+    SetupSuccessfulConnectionMocks();
+    auto impl_ = CreateInitAndConnect();
+    impl_->rdmaHandle_ = nullptr;
+
+    u32 rmtNum = 1;
+    Hccl::BinaryStream packStream;
+    packStream << rmtNum;
+    packStream << (u32)0;
+    Hccl::ExchangeRdmaBufferDto dto(0x1000, 4096, 100, "testTag");
+    dto.Serialize(packStream);
+    std::vector<char> buf;
+    packStream.Dump(buf);
+    Hccl::BinaryStream binaryStream(buf);
+
+    impl_->rmtRmaBuffers_.clear();
+    HcclResult ret = impl_->RmtBufferVecUnpackProc(binaryStream);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+// ==================== CalcQpTile UT (L1067-1108) ====================
+
+// CalcQpTile: qpCount == 0
+TEST_F(HostCpuRoceChannelTest, Ut_CalcQpTile_When_QpCountZero_Expect_HCCL_E_PARA)
+{
+    SetupSuccessfulConnectionMocks();
+    auto impl_ = CreateInitAndConnect();
+
+    uint32_t actualQpCount = 0;
+    uint64_t tileLen = 0;
+    uint64_t tileLenTail = 0;
+    HcclResult ret = impl_->CalcQpTile(100, 0, actualQpCount, tileLen, tileLenTail);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+// CalcQpTile: len == 0
+TEST_F(HostCpuRoceChannelTest, Ut_CalcQpTile_When_LenZero_Expect_ZeroOutput)
+{
+    SetupSuccessfulConnectionMocks();
+    auto impl_ = CreateInitAndConnect();
+
+    uint32_t actualQpCount = 99;
+    uint64_t tileLen = 99;
+    uint64_t tileLenTail = 99;
+    HcclResult ret = impl_->CalcQpTile(0, 4, actualQpCount, tileLen, tileLenTail);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(actualQpCount, 0u);
+    EXPECT_EQ(tileLen, 0ull);
+    EXPECT_EQ(tileLenTail, 0ull);
+}
+
+// CalcQpTile: normal, no adaptive adjustment (tileLen >= multiQpThreshold)
+TEST_F(HostCpuRoceChannelTest, Ut_CalcQpTile_When_NoAdaptation_Expect_EvenSplit)
+{
+    SetupSuccessfulConnectionMocks();
+    auto impl_ = CreateInitAndConnect();
+    impl_->channelDesc_.roceAttr.multiQpThreshold = 100;
+
+    uint32_t actualQpCount = 0;
+    uint64_t tileLen = 0;
+    uint64_t tileLenTail = 0;
+    HcclResult ret = impl_->CalcQpTile(1000, 2, actualQpCount, tileLen, tileLenTail);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(actualQpCount, 2u);
+    EXPECT_EQ(tileLen, 500ull);
+    EXPECT_EQ(tileLenTail, 500ull);
+}
+
+// CalcQpTile: adaptive adjustment triggered (tileLen < multiQpThreshold, qpCount > 1)
+TEST_F(HostCpuRoceChannelTest, Ut_CalcQpTile_When_AdaptiveAdjust_Expect_ReducedQpCount)
+{
+    SetupSuccessfulConnectionMocks();
+    auto impl_ = CreateInitAndConnect();
+    impl_->channelDesc_.roceAttr.multiQpThreshold = 500;
+
+    uint32_t actualQpCount = 0;
+    uint64_t tileLen = 0;
+    uint64_t tileLenTail = 0;
+    HcclResult ret = impl_->CalcQpTile(800, 4, actualQpCount, tileLen, tileLenTail);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_LT(actualQpCount, 4u);
+    EXPECT_GT(actualQpCount, 0u);
+    EXPECT_EQ(tileLen, 800ull / actualQpCount);
+    EXPECT_EQ(tileLenTail, 800ull - (actualQpCount - 1) * tileLen);
+}
+
+// CalcQpTile: adaptive but still below threshold after adjustment (warning path)
+TEST_F(HostCpuRoceChannelTest, Ut_CalcQpTile_When_StillBelowThreshold_Expect_WarningPath)
+{
+    SetupSuccessfulConnectionMocks();
+    auto impl_ = CreateInitAndConnect();
+    impl_->channelDesc_.roceAttr.multiQpThreshold = 8192;
+
+    uint32_t actualQpCount = 0;
+    uint64_t tileLen = 0;
+    uint64_t tileLenTail = 0;
+    HcclResult ret = impl_->CalcQpTile(500, 2, actualQpCount, tileLen, tileLenTail);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_LT(actualQpCount, 2u);
+    EXPECT_LT(tileLen, impl_->channelDesc_.roceAttr.multiQpThreshold);
+}
