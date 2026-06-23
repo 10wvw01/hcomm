@@ -31,7 +31,7 @@ constexpr uint32_t NUM_TWO = 2;
 constexpr uint32_t NUM_THREE = 3;
 
 static HcclResult LaunchNotifyWaitToThread(
-    HcclComm comm, aclrtStream unfoldStream, ThreadHandle srcThread, uint32_t dstNotifyIdx)
+    HcclComm comm, aclrtStream unfoldStream, ThreadHandle srcThread, uint32_t dstNotifyIdx, uint32_t kernelLaunchTimeout)
 {
     aclrtFuncHandle funcHandle;
     aclrtArgsHandle argsHandle;
@@ -69,7 +69,7 @@ static HcclResult LaunchNotifyWaitToThread(
     aclrtLaunchKernelCfg cfg;
     aclrtLaunchKernelAttr attr;
     attr.id = ACL_RT_LAUNCH_KERNEL_ATTR_TIMEOUT;
-    attr.value.timeout = NOTIFY_DEFAULT_WAIT_TIME;
+    attr.value.timeout = kernelLaunchTimeout;
     cfg.numAttrs = 1;
     cfg.attrs = &attr;
     constexpr u32 numBlocks = 1;
@@ -82,7 +82,7 @@ static HcclResult LaunchNotifyWaitToThread(
 }
 
 static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const HcclKernelFuncInfo *funcInfo, const void *funcArgs,
-    uint32_t argSize, ThreadHandle sendRecvStream)
+    uint32_t argSize, ThreadHandle sendRecvThread, uint32_t kernelLaunchTimeout)
 {
     aclrtFuncHandle funcHandle;
     aclrtArgsHandle argsHandle;
@@ -102,9 +102,9 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
 
     // 3. 准备参数并 append
     P2pParam params;
-    params.sendRecvStream = sendRecvStream;
-    memset_s(params.opParams, MAX_ARG_SIZE, 0, MAX_ARG_SIZE);
-    memcpy_s(params.opParams, MAX_ARG_SIZE, funcArgs, argSize);
+    params.sendRecvThread = sendRecvThread;
+    memset_s(params.opParams, P2P_MAX_ARG_SIZE, 0, P2P_MAX_ARG_SIZE);
+    memcpy_s(params.opParams, P2P_MAX_ARG_SIZE, funcArgs, argSize);
 
     aclrtParamHandle paraHandle;
     ret = aclrtKernelArgsAppend(argsHandle, &params, sizeof(P2pParam), &paraHandle);
@@ -122,7 +122,7 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     aclrtLaunchKernelCfg cfg;
     aclrtLaunchKernelAttr attr;
     attr.id = ACL_RT_LAUNCH_KERNEL_ATTR_TIMEOUT;
-    attr.value.timeout = NOTIFY_DEFAULT_WAIT_TIME;
+    attr.value.timeout = kernelLaunchTimeout;
     cfg.numAttrs = 1;
     cfg.attrs = &attr;
     constexpr u32 numBlocks = 1;
@@ -136,7 +136,7 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
 
 // 放到kernel launch的地方
 static HcclResult LaunchNotifyRecordToThread(
-    HcclComm comm, aclrtStream unfoldStream, ThreadHandle srcThread, ThreadHandle dstThread, uint32_t dstNotifyIdx)
+    HcclComm comm, aclrtStream unfoldStream, ThreadHandle srcThread, ThreadHandle dstThread, uint32_t dstNotifyIdx, uint32_t kernelLaunchTimeout)
 {
     aclrtFuncHandle funcHandle;
     aclrtArgsHandle argsHandle;
@@ -180,7 +180,7 @@ static HcclResult LaunchNotifyRecordToThread(
     aclrtLaunchKernelCfg cfg;
     aclrtLaunchKernelAttr attr;
     attr.id = ACL_RT_LAUNCH_KERNEL_ATTR_TIMEOUT;
-    attr.value.timeout = NOTIFY_DEFAULT_WAIT_TIME;
+    attr.value.timeout = kernelLaunchTimeout;
     cfg.numAttrs = 1;
     cfg.attrs = &attr;
     constexpr u32 numBlocks = 1;
@@ -222,9 +222,9 @@ static HcclResult AicpuKernelLaunchDirect(HcclComm comm, const HcclKernelFuncInf
     CHK_RET(static_cast<HcclResult>(
         HcommThreadNotifyRecordOnThread(cpuTsThread, exportedCpuTsThread, notifyNumOnMainThread - 1))); // h2d record
     uint64_t beginTime = HcommGetProfilingSysCycleTime(); // AicpuKernel report start
-    CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuThreadHandle, notifyNumOnMainThread - 1)); // device wait
-    CHK_RET(LaunchP2pExec(comm, unfoldStream, funcInfo, args, argSize, aicpuThreadHandle)); // device run task
-    CHK_RET(LaunchNotifyRecordToThread(comm, unfoldStream, aicpuThreadHandle, exportedAicpuTsThread, NUM_ZERO)); // d2h record
+    CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuThreadHandle, notifyNumOnMainThread - 1, kernelLaunchTimeout)); // device wait
+    CHK_RET(LaunchP2pExec(comm, unfoldStream, funcInfo, args, argSize, aicpuThreadHandle, kernelLaunchTimeout)); // device run task
+    CHK_RET(LaunchNotifyRecordToThread(comm, unfoldStream, aicpuThreadHandle, exportedAicpuTsThread, NUM_ZERO, kernelLaunchTimeout)); // d2h record
     std::string kernelNameCStr(funcInfo->kernelFuncName);
     HcclResult ret = HcclReportAicpuKernel(comm, beginTime, kernelNameCStr.data()); // AicpuKernel report end
     if (ret != HCCL_SUCCESS) {
@@ -238,16 +238,18 @@ static HcclResult AicpuKernelLaunchDirect(HcclComm comm, const HcclKernelFuncInf
 }
 
 HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const HcclKernelFuncInfo *funcInfo,
-    ThreadHandle aicpuThreadHandle, aclrtStream userStream)
+    ThreadHandle aicpuThreadHandle, aclrtStream userStream, const HcclKernelLaunchCfg *kernelLaunchCfg)
 {
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(userStream);
     CHK_PTR_NULL(funcInfo);
     CHK_PTR_NULL(opInfo);
+    CHK_PTR_NULL(kernelLaunchCfg);
 
     uint32_t argSize = funcInfo->argSize;
     void *args = funcInfo->args;
 
+    uint32_t kernelLaunchTimeout = kernelLaunchCfg->timeOut;
     if (argSize > 0 && args == nullptr) {
         HCCL_ERROR("[HcclAicpuKernelLaunch] args is null but argSize[%u] > 0", argSize);
         return HCCL_E_PTR;
@@ -261,8 +263,8 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const 
         hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
         CollComm *collComm = hcclComm->GetCollComm();
         CHK_PTR_NULL(collComm);
-        if (argSize > MAX_ARG_SIZE) {
-            HCCL_ERROR("[HcclAicpuKernelLaunch] argSize[%u] over MAX_ARG_SIZE", argSize);
+        if (argSize > P2P_MAX_ARG_SIZE) {
+            HCCL_ERROR("[HcclAicpuKernelLaunch] argSize[%u] over P2P_MAX_ARG_SIZE", argSize);
             return HCCL_E_PARA;
         }
         HCCL_INFO("[HcclAicpuKernelLaunch] group mode, add p2p task hcclGroupDepth[%d]", hcclGroupDepth);
@@ -273,14 +275,14 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const 
             HCCL_KERNEL_SO_NAME_MAX_LEN);
         memcpy_s(task.funcInfo.kernelFuncName, HCCL_KERNEL_FUNC_NAME_MAX_LEN, funcInfo->kernelFuncName,
             HCCL_KERNEL_FUNC_NAME_MAX_LEN);
-        memcpy_s(task.args, MAX_ARG_SIZE, args, argSize);
+        memcpy_s(task.args, P2P_MAX_ARG_SIZE, args, argSize);
         task.argSize = argSize;
         task.usrStream = userStream;
         CHK_RET(collComm->groupScheduleMgr->AppendGroupP2pTask(comm, task, opInfo->p2p));
         return HCCL_SUCCESS;
     }
 
-    return AicpuKernelLaunchDirect(comm, funcInfo, aicpuThreadHandle, opInfo->p2p.unfoldStream, userStream);
+    return AicpuKernelLaunchDirect(comm, funcInfo, aicpuThreadHandle, opInfo->p2p.unfoldStream, userStream, kernelLaunchTimeout);
 }
 
 static HcclResult GetStreams(CollComm *collComm, std::vector<HcclP2pTask> &sortedSendQue,
@@ -327,26 +329,26 @@ HcclResult groupLaunchA5()
         CHK_RET(static_cast<HcclResult>(HcommThreadNotifyRecordOnThread(cpuTsThread, exportedCpuTsRecvThread, NUM_ZERO)));
 
         // 下发wait kernel
-        CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuSendThread, NUM_ZERO));
-        CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuRecvThread, NUM_ZERO));
+        CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuSendThread, NUM_ZERO, kernelLaunchTimeout));
+        CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuRecvThread, NUM_ZERO, kernelLaunchTimeout));
 
         // Send/Recv交替执行以避免死锁
         for (size_t sendIdx = 0, recvIdx = 0; sendIdx < sortedSendQue.size() || recvIdx < sortedRecvQue.size();) {
             if (sendIdx < sortedSendQue.size()) {
                 CHK_RET(LaunchP2pExec(comm, sortedSendQue[sendIdx].stream, &sortedSendQue[sendIdx].funcInfo,
-                    sortedSendQue[sendIdx].args, sortedSendQue[sendIdx].argSize, aicpuSendThread));
+                    sortedSendQue[sendIdx].args, sortedSendQue[sendIdx].argSize, aicpuSendThread, kernelLaunchTimeout));
                 sendIdx++;
             }
             if (recvIdx < sortedRecvQue.size()) {
                 CHK_RET(LaunchP2pExec(comm, sortedRecvQue[recvIdx].stream, &sortedRecvQue[recvIdx].funcInfo,
-                    sortedRecvQue[recvIdx].args, sortedRecvQue[recvIdx].argSize, aicpuRecvThread));
+                    sortedRecvQue[recvIdx].args, sortedRecvQue[recvIdx].argSize, aicpuRecvThread, kernelLaunchTimeout));
                 recvIdx++;
             }
         }
 
         // 下发record kernel
-        CHK_RET(LaunchNotifyRecordToThread(comm, unfoldStream, aicpuSendThread, exportedAicpuTsThread, NUM_ONE));
-        CHK_RET(LaunchNotifyRecordToThread(comm, unfoldStream, aicpuRecvThread, exportedAicpuTsThread, NUM_TWO));
+        CHK_RET(LaunchNotifyRecordToThread(comm, unfoldStream, aicpuSendThread, exportedAicpuTsThread, NUM_ONE, kernelLaunchTimeout));
+        CHK_RET(LaunchNotifyRecordToThread(comm, unfoldStream, aicpuRecvThread, exportedAicpuTsThread, NUM_TWO, kernelLaunchTimeout));
 
         CHK_RET(static_cast<HcclResult>(HcommThreadNotifyWaitOnThreadWithDefaultTimeout(cpuTsThread, NUM_ONE)));
         CHK_RET(static_cast<HcclResult>(HcommThreadNotifyWaitOnThreadWithDefaultTimeout(cpuTsThread, NUM_TWO)));
