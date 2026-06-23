@@ -84,10 +84,11 @@ void CcuRepFuncBlock::DefineInArg(const std::vector<Variable> &varList)
 
 void CcuRepFuncBlock::DefineOutArg(const std::vector<Variable> &varList)
 {
-    outArgCount += varList.size();
-    if (outArgCount > FUNC_ARG_MAX) {
+    uint64_t tmpOutArgCount = outArgCount + varList.size();
+    if (tmpOutArgCount > FUNC_ARG_MAX) {
         Hccl::THROW<Hccl::CcuApiException>("CcuFunc Max ArgCount = %u", FUNC_ARG_MAX);
     }
+    outArgCount += varList.size();
     outArgs.push_back(CcuRepArg(varList));
     HCCL_INFO("Define Output Arg: Index[%u], Type[Variable List]: ", outArgs.size());
     for (uint32_t index = 0; index < varList.size(); index++) {
