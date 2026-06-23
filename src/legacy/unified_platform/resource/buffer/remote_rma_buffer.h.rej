@@ -1,9 +1,0 @@
-diff a/src/legacy/unified_platform/resource/buffer/remote_rma_buffer.h b/src/legacy/unified_platform/resource/buffer/remote_rma_buffer.h	(rejected hunks)
-@@ -167,6 +172,7 @@ private:
-     u32        tokenValue{0};
-     u32        keySize{0};
-     u64        segVa{0};
-+    u32        notifyId{UINT32_MAX};
- };
- 
- } // namespace Hccl
