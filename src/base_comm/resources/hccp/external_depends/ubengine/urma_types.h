@@ -37,14 +37,15 @@ extern "C" {
 #define URMA_MAX_PRIORITY_CNT 16
 #define URMA_IPV4_MAP_IPV6_PREFIX (0x0000ffff)
 #define URMA_MAX_EID_CNT 1024     /* refer to UBCORE_MAX_SIP */
-#define URMA_CC_IDX_TABLE_SIZE 81 /* support 9 priorities and 9 algorithms */
+#define URMA_CC_IDX_TABLE_SIZE 80 /* support 9 priorities and 9 algorithms */
                                   /* same as UBCORE_CC_IDX_TABLE_SIZE */
 #define URMA_OPT_REVERSED_NUM 4
 
 #define URMA_EID_STR_LEN (39)
 #define EID_FMT "%2.2x%2.2x:%2.2x%2.2x:%2.2x%2.2x:%2.2x%2.2x:%2.2x%2.2x:%2.2x%2.2x:%2.2x%2.2x:%2.2x%2.2x"
-#define EID_RAW_ARGS(eid) eid[0], eid[1], eid[2], eid[3], eid[4], eid[5], eid[6], eid[7], eid[8], eid[9], eid[10], \
-        eid[11], eid[12], eid[13], eid[14], eid[15]
+#define EID_RAW_ARGS(eid)                                                                                              \
+    eid[0], eid[1], eid[2], eid[3], eid[4], eid[5], eid[6], eid[7], eid[8], eid[9], eid[10], eid[11], eid[12],         \
+        eid[13], eid[14], eid[15]
 #define EID_ARGS(eid) EID_RAW_ARGS((eid).raw)
 #define URMA_SEG_TOKEN_ID_INVALID 0xffffffff
 
@@ -198,7 +199,8 @@ typedef union urma_device_feature {
         uint32_t muti_seg_per_token_id : 1;
         uint32_t ipourma_en        :   1;
         uint32_t ctp_en            :   1;
-        uint32_t reserved          :   13;
+        uint32_t uboe              :   1;
+        uint32_t reserved          :   12;
     } bs;
     uint32_t value;
 } urma_device_feature_t;
@@ -216,12 +218,6 @@ typedef union urma_atomic_feature {
     } bs;
     uint32_t value;
 } urma_atomic_feature_t;
-
-typedef enum urma_sub_trans_mode_cap {
-    URMA_RC_TP_DST_ORDERING = 0x1,      /*  rc mode with tp dst ordering  */
-    URMA_RC_TA_DST_ORDERING = 0x1 << 1, /*  rc mode with ta dst ordering  */
-    URMA_RC_USER_TP         = 0x1 << 2, /*  rc mode with user tp */
-} urma_sub_trans_mode_cap_t;
 
 typedef union urma_order_type_cap {
     struct {
@@ -324,7 +320,11 @@ struct urma_provider_ops;
 
 typedef enum urma_transport_type {
     URMA_TRANSPORT_INVALID = -1,
-    URMA_TRANSPORT_UB      = 0,
+    URMA_TRANSPORT_UB = 0,
+    URMA_TRANSPORT_IB = 1,
+    URMA_TRANSPORT_IP = 2,
+    URMA_TRANSPORT_SOFTUB = 3,
+    URMA_TRANSPORT_HNS_UB = 5,
     URMA_TRANSPORT_MAX
 } urma_transport_type_t;
 
@@ -337,26 +337,28 @@ typedef enum urma_transport_mode {
 typedef enum urma_tp_cc_alg {
     URMA_TP_CC_NONE = 0,
     URMA_TP_CC_DCQCN,
-    URMA_TP_CC_DCQCN_AND_NETWORK_CC,
-    URMA_TP_CC_LDCP,
-    URMA_TP_CC_LDCP_AND_CAQM,
-    URMA_TP_CC_LDCP_AND_OPEN_CC,
-    URMA_TP_CC_HC3,
+    URMA_TP_CC_CAQM,
+    URMA_TP_CC_LDCP = 3,
+    URMA_TP_CC_LDCP_L2_HEADER,
+    URMA_TP_CC_LDCP_TP_HEADER,
     URMA_TP_CC_DIP,
     URMA_TP_CC_ACC,
+    URMA_TP_CC_CUSTOM_1,
+    URMA_TP_CC_CUSTOM_2,
     URMA_TP_CC_NUM,
 } urma_tp_cc_alg_t; /* larger means better */
 
 typedef enum urma_congestion_ctrl_alg {
     URMA_CC_NONE = 0x1 << URMA_TP_CC_NONE,
     URMA_CC_DCQCN = 0x1 << URMA_TP_CC_DCQCN,
-    URMA_CC_DCQCN_AND_NETWORK_CC = 0x1 << URMA_TP_CC_DCQCN_AND_NETWORK_CC,
+    URMA_CC_CAQM = 0x1 << URMA_TP_CC_CAQM,
     URMA_CC_LDCP = 0x1 << URMA_TP_CC_LDCP,
-    URMA_CC_LDCP_AND_CAQM = 0x1 << URMA_TP_CC_LDCP_AND_CAQM,
-    URMA_CC_LDCP_AND_OPEN_CC = 0x1 << URMA_TP_CC_LDCP_AND_OPEN_CC,
-    URMA_CC_HC3 = 0x1 << URMA_TP_CC_HC3,
+    URMA_CC_LDCP_L2_HEADER = 0x1 << URMA_TP_CC_LDCP_L2_HEADER,
+    URMA_CC_LDCP_TP_HEADER = 0x1 << URMA_TP_CC_LDCP_TP_HEADER,
     URMA_CC_DIP = 0x1 << URMA_TP_CC_DIP,
-    URMA_CC_ACC = 0x1 << URMA_TP_CC_ACC
+    URMA_CC_ACC = 0x1 << URMA_TP_CC_ACC,
+    URMA_CC_CUSTOM_1 = 0x1 << URMA_TP_CC_CUSTOM_1,
+    URMA_CC_CUSTOM_2 = 0x1 << URMA_TP_CC_CUSTOM_2,
 } urma_congestion_ctrl_alg_t;
 
 typedef struct urma_cc_entry {
@@ -374,6 +376,16 @@ typedef struct urma_device {
     struct urma_sysfs_dev *sysfs_dev; /* [Private] internal device corresponding to the urma device */
 } urma_device_t;
 
+typedef enum urma_context_opt_name {
+    URMA_OPT_AGGR_MODE,
+} urma_opt_name_t;
+
+typedef enum urma_context_aggr_mode {
+    URMA_AGGR_MODE_STANDALONE,
+    URMA_AGGR_MODE_ACTIVE_BACKUP,
+    URMA_AGGR_MODE_BALANCE,
+} urma_context_aggr_mode_t;
+
 typedef struct urma_context {
     struct urma_device *dev;  /* [Private] point to the corresponding urma device. */
     struct urma_ops *ops;     /* [Private] operation of urma device. */
@@ -384,6 +396,7 @@ typedef struct urma_context {
     uint32_t eid_index;
     uint32_t uasid;           /* [Public] uasid of current process. */
     struct urma_ref ref;      /* [Private] reference count of urma context. */
+    urma_context_aggr_mode_t aggr_mode; /* [Public] aggregated mode of urma context. */
 } urma_context_t;
 
 typedef struct urma_eid_info {
@@ -404,9 +417,11 @@ typedef struct urma_jfce {
 
 typedef union urma_jfc_flag {
     struct {
-        uint32_t lock_free      : 1;
-        uint32_t jfc_inline     : 1;
-        uint32_t reserved       : 30;
+        uint32_t lock_free  : 1;
+        uint32_t jfc_inline : 1;
+        uint32_t non_blocking : 1;
+        uint32_t has_drv_ext : 1;
+        uint32_t reserved   : 28;
     } bs;
     uint32_t value;
 } urma_jfc_flag_t;
@@ -460,12 +475,12 @@ typedef struct urma_jfc_opt {
                                             bit5:ci, bit6:db_status */
     bool is_actived;
     uint64_t urma_jfc_cqe_base_addr; /* [Optional] CQ Queue Address (VA) */
-    uint64_t urma_jfc_db_addr; /* [Optional] CQ Queue Doorbell Address (VA) */
     uint32_t urma_jfc_id;      /* [Optional] the id of jfc */
+    uint64_t urma_jfc_db_addr; /* [Optional] CQ Queue Doorbell Address (VA) */
+    uint8_t urma_jfc_db_status; /* [Optional] JFC Doorbell status, used for live migration (0 invalid, 1 valid) */
     uint16_t urma_jfc_pi;     /* [Optional] PI value of the JFC */
     uint16_t urma_jfc_pi_type; /* [Optional] PI type, 0: absolute value, 1: cumulative value */
     uint16_t urma_jfc_ci;     /* [Optional] CI value of the JFC */
-    uint8_t urma_jfc_db_status; /* [Optional] JFC Doorbell status, used for live migration (0 invalid, 1 valid) */
     uint64_t reserved[URMA_OPT_REVERSED_NUM];
 } urma_jfc_opt_t;
 
@@ -481,9 +496,6 @@ typedef struct urma_jfc {
     urma_jfc_opt_t urma_jfc_opt;
 } urma_jfc_t;
 
-#define URMA_SUB_TRANS_MODE_TA_DST_ORDERING_ENABLE (0x1)
-#define URMA_SUB_TRANS_MODE_USER_TP (0x2)
-
 typedef enum urma_order_type {
     URMA_DEF_ORDER,
     URMA_OT, // target ordering
@@ -494,17 +506,19 @@ typedef enum urma_order_type {
 
 typedef union urma_jfs_flag {
     struct {
-        uint32_t lock_free      : 1;  /* default as 0, lock protected */
-        uint32_t error_suspend  : 1;  /* 0: error continue; 1: error suspend */
-        uint32_t outorder_comp  : 1;  /* 0: not support; 1: support out-of-order completion */
-        uint32_t order_type     : 8;  /* (0x0): default, auto config by driver */
-                                      /* (0x1): OT, target ordering */
-                                      /* (0x2): OI, initiator ordering */
-                                      /* (0x3): OL, low layer ordering */
-                                      /* (0x4): UNO, unreliable non ordering */
-        uint32_t multi_path     : 1;  /* 1: multi-path, 0: single path, for ubagg only. */
+        uint32_t lock_free            : 1; /* default as 0, lock protected */
+        uint32_t error_suspend        : 1; /* 0: error continue; 1: error suspend */
+        uint32_t outorder_comp        : 1; /* 0: not support; 1: support out-of-order completion */
+        uint32_t order_type           : 8; /* (0x0): default, auto config by driver */
+                                           /* (0x1): OT, target ordering */
+                                           /* (0x2): OI, initiator ordering */
+                                           /* (0x3): OL, low layer ordering */
+                                           /* (0x4): UNO, unreliable non ordering */
+        uint32_t multi_path           : 1; /* 1: multi-path, 0: single path, for ubagg only. */
         uint32_t ctp_rc_mul_path_mode : 1; /* 1: ctp rc mode multi-path */
-        uint32_t reserved       : 19;
+        uint32_t non_blocking         : 1;
+        uint32_t has_drv_ext       :    1;
+        uint32_t reserved             : 17;
     } bs;
     uint32_t value;
 } urma_jfs_flag_t;
@@ -528,12 +542,12 @@ typedef struct urma_jfs_opt {
                                             bit5:ci, bit6:db_status */
     bool is_actived;
     uint64_t urma_jfs_sqe_base_addr; /* [Optional] SQ Queue Address (VA) */
-    uint64_t urma_jfs_db_addr; /* [Optional] SQ Queue Doorbell Address (VA) */
     uint32_t urma_jfs_id;     /* [Optional] the id of jfs */
+    uint64_t urma_jfs_db_addr; /* [Optional] SQ Queue Doorbell Address (VA) */
+    uint8_t urma_jfs_db_status; /* [Optional] JFS Doorbell status, used for live migration (0 invalid, 1 valid) */
     uint16_t urma_jfs_pi;     /* [Optional] PI value of the JFS */
     uint16_t urma_jfs_pi_type; /* [Optional] PI type, 0: absolute value, 1: cumulative value */
     uint16_t urma_jfs_ci;     /* [Optional] CI value of the JFS */
-    uint8_t urma_jfs_db_status; /* [Optional] JFS Doorbell status, used for live migration (0 invalid, 1 valid) */
     uint64_t reserved[URMA_OPT_REVERSED_NUM];
 } urma_jfs_opt_t;
 
@@ -581,20 +595,22 @@ typedef struct urma_jfs_attr {
 
 typedef union urma_jfr_flag {
     struct {
-        uint32_t token_policy   : 3;  /* 0: URMA_TOKEN_NONE
-                                         1: URMA_TOKEN_PLAIN_TEXT
-                                         2: URMA_TOKEN_SIGNED
-                                         3: URMA_TOKEN_ALL_ENCRYPTED
-                                         4: URMA_TOKEN_RESERVED */
-        uint32_t tag_matching   : 1;  /* 0: URMA_NO_TAG_MATCHING.
-                                         1: URMA_WITH_TAG_MATCHING. */
-        uint32_t lock_free      : 1;
-        uint32_t order_type     : 8;  /* (0x0): default, auto config by driver */
-                                      /* (0x1): OT, target ordering */
-                                      /* (0x2): OI, initiator ordering */
-                                      /* (0x3): OL, low layer ordering */
-                                      /* (0x4): UNO, unreliable non ordering */
-        uint32_t reserved       : 19;
+        uint32_t token_policy : 3; /* 0: URMA_TOKEN_NONE
+                                      1: URMA_TOKEN_PLAIN_TEXT
+                                      2: URMA_TOKEN_SIGNED
+                                      3: URMA_TOKEN_ALL_ENCRYPTED
+                                      4: URMA_TOKEN_RESERVED */
+        uint32_t tag_matching : 1; /* 0: URMA_NO_TAG_MATCHING.
+                                      1: URMA_WITH_TAG_MATCHING. */
+        uint32_t lock_free    : 1;
+        uint32_t order_type   : 8; /* (0x0): default, auto config by driver */
+                                   /* (0x1): OT, target ordering */
+                                   /* (0x2): OI, initiator ordering */
+                                   /* (0x3): OL, low layer ordering */
+                                   /* (0x4): UNO, unreliable non ordering */
+        uint32_t has_drv_ext  : 1;
+        uint32_t non_blocking : 1;
+        uint32_t reserved     : 17;
     } bs;
     uint32_t value;
 } urma_jfr_flag_t;
@@ -618,12 +634,12 @@ typedef struct urma_jfr_opt {
                                         bit5:ci, bit6:db_status */
     bool is_actived;
     uint64_t urma_jfr_rqe_base_addr; /* [Optional] RQ Queue Address (VA) */
-    uint64_t urma_jfr_db_addr; /* [Optional] RQ Queue Doorbell Address (VA) */
     uint32_t urma_jfr_id;     /* [Optional] the id of jfr */
+    uint64_t urma_jfr_db_addr; /* [Optional] RQ Queue Doorbell Address (VA) */
+    uint8_t urma_jfr_db_status; /* [Optional] JFR Doorbell status, used for live migration (0 invalid, 1 valid) */
     uint16_t urma_jfr_pi;     /* [Optional] PI value of the JFR */
     uint16_t urma_jfr_pi_type; /* [Optional] PI type, 0: absolute value, 1: cumulative value */
     uint16_t urma_jfr_ci;     /* [Optional] CI value of the JFR */
-    uint8_t urma_jfr_db_status; /* [Optional] JFR Doorbell status, used for live migration (0 invalid, 1 valid) */
     uint64_t reserved[URMA_OPT_REVERSED_NUM];
 } urma_jfr_opt_t;
 
@@ -665,15 +681,16 @@ typedef struct urma_jfr {
 
 typedef union urma_import_jetty_flag {
     struct {
-        uint32_t token_policy   : 3;
-        uint32_t order_type     : 8;  /* (0x0): default, auto config by driver */
-                                      /* (0x1): OT, target ordering */
-                                      /* (0x2): OI, initiator ordering */
-                                      /* (0x3): OL, low layer ordering */
-                                      /* (0x4): UNO, unreliable non ordering */
-        uint32_t share_tp    : 1; /* 1: shared tp; 0: non-shared tp. When rc mode is not ta dst ordering,
-                                        this flag can only be set to 0. */
-        uint32_t reserved       : 20;
+        uint32_t token_policy : 3;
+        uint32_t order_type   : 8; /* (0x0): default, auto config by driver */
+                                   /* (0x1): OT, target ordering */
+                                   /* (0x2): OI, initiator ordering */
+                                   /* (0x3): OL, low layer ordering */
+                                   /* (0x4): UNO, unreliable non ordering */
+        uint32_t share_tp     : 1; /* 1: shared tp; 0: non-shared tp. When rc mode is not ta dst ordering,
+                                         this flag can only be set to 0. */
+        uint32_t has_drv_ext  : 1;
+        uint32_t reserved     : 19;
     } bs;
     uint32_t value;
 } urma_import_jetty_flag_t;
@@ -697,9 +714,11 @@ typedef struct urma_tp {
 
 typedef union urma_jetty_flag {
     struct {
-        uint32_t share_jfr : 1; /* 0: URMA_NO_SHARE_JFR.
-                                   1: URMA_SHARE_JFR. */
-        uint32_t reserved  : 31;
+        uint32_t share_jfr    : 1; /* 0: URMA_NO_SHARE_JFR.
+                                      1: URMA_SHARE_JFR. */
+        uint32_t non_blocking : 1;
+        uint32_t has_drv_ext  : 1;
+        uint32_t reserved     : 29;
     } bs;
     uint32_t value;
 } urma_jetty_flag_t;
@@ -707,20 +726,20 @@ typedef union urma_jetty_flag {
 typedef struct urma_jetty_grp urma_jetty_grp_t;
 
 typedef struct urma_jetty_cfg {
-    uint32_t id;                 /* [Optional] user specified jetty id. */
-    urma_jetty_flag_t flag;      /* [Optional] Connection or connection less */
+    uint32_t id;            /* [Optional] user specified jetty id. */
+    urma_jetty_flag_t flag; /* [Optional] Connection or connection less */
 
     /* send configuration */
-    urma_jfs_cfg_t jfs_cfg;     /* [Required] see urma_jfs_cfg_t */
+    urma_jfs_cfg_t jfs_cfg; /* [Required] see urma_jfs_cfg_t */
 
     /* recv configuration */
     union {
         struct {
             urma_jfr_t *jfr;     /* [Optional] shared jfr to receive msg */
             urma_jfc_t *jfc;     /* [Optional] To replace the jfc related to the above jfr */
-        } shared;                /* [Optional] */
+        } shared;                /* [Required] */
         urma_jfr_cfg_t *jfr_cfg; /* deprecated */
-    };                           /* [Required] */
+    };
     urma_jetty_grp_t *jetty_grp; /* [Optional] user specified jetty group. */
     uint64_t user_ctx;           /* [Optional] private data of jetty */
 } urma_jetty_cfg_t;
@@ -736,6 +755,20 @@ typedef enum urma_target_type {
     URMA_JETTY_GROUP
 } urma_target_type_t;
 
+typedef union urma_ext_flag {
+    struct {
+        uint32_t enable : 1;
+        uint32_t reserved : 31;
+    } bs;
+    uint32_t value;
+} urma_ext_flag_t;
+
+typedef struct urma_ext {
+    urma_ext_flag_t flag;
+    uint32_t length;
+    char buf[0];
+} urma_ext_t;
+
 typedef struct urma_rjetty {
     urma_jetty_id_t jetty_id;
     urma_transport_mode_t trans_mode;
@@ -743,6 +776,7 @@ typedef struct urma_rjetty {
     urma_target_type_t type;
     urma_import_jetty_flag_t flag;
     urma_tp_type_t tp_type;
+    urma_ext_t ext;
 } urma_rjetty_t;
 
 typedef struct urma_target_jetty {
@@ -771,8 +805,6 @@ typedef struct urma_jetty_attr {
 typedef struct urma_jetty_opt {
     bool is_actived;
     urma_jfs_opt_t jfs_opt;
-    urma_jfr_opt_t jfr_opt;
-    urma_jfc_opt_t jfc_opt;
     uint64_t reserved[URMA_OPT_REVERSED_NUM];
 } urma_jetty_opt_t;
 
@@ -848,7 +880,7 @@ struct urma_jetty_grp {
 /* memory information */
 typedef struct urma_ubva {
     urma_eid_t eid;
-    uint32_t uasid; // 24 bit for UB; 16 bit for IB
+    uint32_t uasid; // 24 bit for UB
     uint64_t va;
 } __attribute__((packed)) urma_ubva_t;
 
@@ -950,6 +982,7 @@ typedef struct urma_seg {
     uint64_t len;          /* [Public] length of segment. */
     urma_seg_attr_t attr;  /* [Public] include: access flag, token policy, cacheability. */
     uint32_t token_id;     /* [Private] match token */
+    urma_ext_t ext;
 } urma_seg_t;
 
 typedef struct urma_target_seg {
@@ -1007,17 +1040,20 @@ typedef union urma_jfs_wr_flag {
                                           1: relax order
                                           2: strong order
                                           3: reserve */ /* see urma_place_order_t */
-        uint32_t comp_order : 1;       /* 0: There is no completion order with othwe WR.
+        uint32_t comp_order       : 1; /* 0: There is no completion order with othwe WR.
                                           1: Completion order with previous WR. */
-        uint32_t fence : 1;            /* 0: There is not fence.
+        uint32_t fence            : 1; /* 0: There is not fence.
                                           1: Fence with previous read and atomic WR */
         uint32_t solicited_enable : 1; /* 0: There is not solicited.
                                           1: solicited. It will trigger an event on remote side */
-        uint32_t complete_enable : 1;  /* 0: Do not notify local process after the task is complete.
+        uint32_t complete_enable  : 1; /* 0: Do not notify local process after the task is complete.
                                           1: Notify local process after the task is completed. */
-        uint32_t inline_flag : 1;      /* 0: not inline.
+        uint32_t inline_flag      : 1; /* 0: not inline.
                                           1: inline data. */
-        uint32_t reserved : 25;
+        uint32_t db_bypass        : 1;
+        uint32_t udf : 1;
+        uint32_t has_drv_ext      : 1;
+        uint32_t reserved         : 22;
     } bs;
     uint32_t value;
 } urma_jfs_wr_flag_t;
