@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "hccl_one_sided_services.h"
+#include <hccl/hccl_one_sided_services.h>
 #include "exception_handler.h"
 #include "hccl_one_sided_service.h"
 #include "hccl_comm_pub.h"

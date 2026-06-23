@@ -42,7 +42,7 @@
 #include "notify_pool.h"
 #include "i_hccl_one_sided_service.h"
 #include "hccl_one_sided_service.h"
-#include "hccl_one_sided_services.h"
+#include <hccl/hccl_one_sided_services.h>
 #include "hccl_one_sided_conn.h"
 #include "rma_buffer_mgr.h"
 #include "local_rdma_rma_buffer.h"
