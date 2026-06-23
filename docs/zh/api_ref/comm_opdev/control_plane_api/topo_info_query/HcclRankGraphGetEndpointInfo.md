@@ -33,7 +33,15 @@ HcclResult HcclRankGraphGetEndpointInfo(HcclComm comm, uint32_t rankId, const En
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `rankId`：须为有效的 rank ID。
+  - `endpointDesc`：非空。
+  - `endpointAttr`：须为有效 EndpointAttr 枚举值。
+  - `infoLen`：须等于目标属性类型的大小（`ENDPOINT_ATTR_BW_COEFF`/`EndpointAttrBwCoeff` 为 4 字节，`ENDPOINT_ATTR_DIE_ID`/`EndpointAttrDieId` 为 4 字节，`ENDPOINT_ATTR_LOCATION`/`EndpointAttrLocation` 为 4 字节）。
+  - `info`：非空且可写。
+- **使用约束**：
+  - 实验性 API。
 
 ## 调用示例
 

@@ -31,7 +31,15 @@ HcclResult HcclRankGraphGetTopoInstsByLayer(HcclComm comm, uint32_t netLayer, ui
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `netLayer`：须为有效的网络层级索引。
+  - `topoInsts`：输出指针非空。
+  - `topoInstNum`：输出指针非空。
+- **内存约束**：
+  - 返回的 `topoInsts` 内存由库管理。
+- **使用约束**：
+  - 实验性 API，未来版本可能不兼容。
 
 ## 调用示例
 

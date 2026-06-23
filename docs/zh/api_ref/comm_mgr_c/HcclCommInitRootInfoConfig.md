@@ -50,14 +50,21 @@ HcclResult HcclCommInitRootInfoConfig(uint32_t nRanks, const HcclRootInfo *rootI
 
 ## 约束说明
 
-同一通信域中所有rank的nRanks、rootInfo、config均应相同。
+- **参数约束**：
+  - `nRanks`：须大于 0。
+  - `rootInfo`：非空。
+  - `rank`：须小于 nRanks。
+  - `config`：须通过 HcclCommConfigInit 初始化。
+  - `comm`：输出指针非空。
+- **使用约束**：
+  - 同一通信域中所有rank的nRanks、rootInfo、config均应相同。
 
 ## 调用示例
 
 ```c
 uint32_t rankSize = 8;
 uint32_t deviceId = 0;
-// 生成root节点的rank标识信息
+// 生成 root 节点的 rank 标识信息
 HcclRootInfo rootInfo;
 HcclGetRootInfo(&rootInfo);
 

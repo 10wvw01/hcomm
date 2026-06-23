@@ -43,9 +43,13 @@ HcclResult HcclSymWinGetPeerPointer(HcclCommSymWindow winHandle, size_t offset, 
 
 ## 约束说明
 
-- 仅支持Atlas A3 训练系列产品/Atlas A3 推理系列产品的超节点内通信。
-- 仅支持通信算子展开模式为AI CPU的场景。
-- 该接口仅支持在Device侧调用。
+- **参数约束**：
+  - `winHandle`：须为有效 HcclCommSymWindow 句柄。
+  - `peerRank`：须为通信域内有效的 rank ID。
+- **使用约束**：
+  - 仅支持Atlas A3 训练系列产品/Atlas A3 推理系列产品的超节点内通信。
+  - 仅支持通信算子展开模式为AI CPU的场景。
+  - 该接口仅支持在Device侧调用。
 
 ## 调用示例
 

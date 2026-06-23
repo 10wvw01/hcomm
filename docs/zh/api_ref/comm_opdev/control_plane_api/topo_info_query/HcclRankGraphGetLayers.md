@@ -34,7 +34,12 @@ HcclResult HcclRankGraphGetLayers(HcclComm comm, uint32_t **netLayers, uint32_t 
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `netLayers`：输出指针非空。
+  - `netLayerNum`：输出指针非空。
+- **内存约束**：
+  - 返回的 `netLayers` 内存由库管理，调用者不可释放；重复调用可能导致之前返回的指针失效，调用者应立即拷贝数据。
 
 ## 调用示例
 

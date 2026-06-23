@@ -31,7 +31,13 @@ HcclResult HcclChannelGetHcclBuffer(HcclComm comm, ChannelHandle channel, void *
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `channel`：须为有效 ChannelHandle。
+  - `buffer`：输出指针非空。
+  - `size`：输出指针非空。
+- **内存约束**：
+  - 返回的 buffer 内存由库管理，调用者不可释放。
 
 ## 调用示例
 

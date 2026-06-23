@@ -40,4 +40,5 @@ const char* HcclGetErrorString (HcclResult code)
 
 ## 约束说明
 
-无。
+- **参数约束**：
+  - `code`：须为有效 HcclResult 枚举值。

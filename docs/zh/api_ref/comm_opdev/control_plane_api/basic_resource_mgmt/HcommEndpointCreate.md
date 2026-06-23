@@ -29,8 +29,11 @@ HcommResult：接口成功返回HCCL_SUCCESS，其他失败。
 
 ## 约束说明
 
- - 当Endpoint位于HOST侧时，支持的protocol为RoCE、UBC_TP、UBC_CTP。
- - 当Endpoint位于DEVICE侧时，支持的protocol为RoCE、UBC_TP、UBC_CTP、UB_MEM、PCIe、UBoE、HCCS。
+- **参数约束**：
+  - `endpoint`：指针非空，必填成员 `protocol`、`commAddr`、`loc` 须合法。
+  - `endpointHandle`：输出指针非空。
+- **使用约束**：
+  - 当Endpoint位于HOST侧时，支持的protocol为RoCE、UBC_TP、UBC_CTP；当Endpoint位于DEVICE侧时，支持的protocol为RoCE、UBC_TP、UBC_CTP、UB_MEM、PCIe、UBoE、HCCS。
 
 ## 调用示例
 

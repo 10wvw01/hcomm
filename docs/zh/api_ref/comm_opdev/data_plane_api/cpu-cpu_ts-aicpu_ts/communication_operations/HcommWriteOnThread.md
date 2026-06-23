@@ -32,7 +32,14 @@ int32_t：接口成功返回0，其他失败。
 
 ## 约束说明
 
-针对Ascend 950PR/Ascend 950DT，仅支持通信协议UBC_TP、UBC_CTP、UBoE。
+- **参数约束**：
+  - `thread`：须为有效 ThreadHandle。
+  - `channel`：须为有效 ChannelHandle。
+  - `dst`：非空，须为远端合法内存地址。
+  - `src`：非空，须为本地注册内存地址。
+  - `len`：须 > 0。
+- **使用约束**：
+  - 针对Ascend 950PR/Ascend 950DT，仅支持通信协议UBC_TP、UBC_CTP、UBoE。
 
 ## 调用示例
 

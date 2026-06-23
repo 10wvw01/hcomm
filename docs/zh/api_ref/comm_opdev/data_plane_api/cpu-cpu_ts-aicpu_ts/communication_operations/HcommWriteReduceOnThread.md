@@ -34,7 +34,14 @@ int32_t：接口成功返回0，其他失败。
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `thread`：须为有效 ThreadHandle。
+  - `channel`：须为有效 ChannelHandle。
+  - `count`：须 > 0。
+  - `dataType`：须为有效 HcommDataType 枚举值。
+  - `reduceOp`：须为有效 HcommReduceOp 枚举值。
+  - `dst`：非空。
+  - `src`：非空。
 
 ## 调用示例
 

@@ -31,9 +31,15 @@ HcclResult HcclCommMemReg(HcclComm comm, const char *memTag, const CommMem *mem,
 
 ## 约束说明
 
-- 一个通信域内，同一个memTag，只允许注册一块内存。
-- 一个通信域内，相同memTag和mem重复注册，会复用已有的注册内存句柄。
-- 一个通信域内，内存注册不允许有交集。
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `memTag`：非空且长度不超过 HCCL_RES_TAG_MAX_LEN(255)。
+  - `mem`：非空，`mem->addr` 非空，`mem->size` > 0。
+  - `memHandle`：输出指针非空。
+- **使用约束**：
+  - 一个通信域内，同一个 memTag，只允许注册一块内存。
+  - 一个通信域内，相同 memTag 和 mem 重复注册，会复用已有的注册内存句柄。
+  - 一个通信域内，内存注册不允许有交集。
 
 ## 调用示例
 
