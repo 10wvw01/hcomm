@@ -628,7 +628,9 @@ HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
         __func__, static_cast<int32_t>(engine)), (HcommResult)HCCL_E_PARA);
     CHK_PRT_RET(threadNum == 0,
         HCCL_ERROR("[%s] threadNum[%u] is invalid", __func__, threadNum), (HcommResult)HCCL_E_PARA);
-    CHK_RET(HcommResMgrInit());
+    HcommResult hcommRet = HcommResMgrInit();
+    CHK_PRT_RET(hcommRet != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] HcommResMgrInit failed, ret[%d]", __func__, static_cast<int32_t>(hcommRet)), hcommRet);
     CHK_RET(RefreshCommEngineContext(engine));
 
     HCCL_INFO("[%s] begin. engine[%d], threadType[%d], threadNum[%u], threads[%p]",
