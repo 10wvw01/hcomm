@@ -127,8 +127,8 @@ void ProfilingHandlerLite::ReportHcclOpInfo(const DfxOpInfo &opInfo) const
     reporterData.dataLen   = sizeof(MsprofAicpuHCCLOPInfo);
     reporterData.timeStamp = ProfGetCurCpuTimestamp();
     auto *hcclOpInfo       = reinterpret_cast<MsprofAicpuHCCLOPInfo *>(reporterData.data);
-    hcclOpInfo->algType    = GetProfHashId(opInfo.algType_.c_str(), opInfo.algType_.length());
-    // hcclOpInfo->algType    = opInfo.algTypeHashId_;
+    // hcclOpInfo->algType    = GetProfHashId(opInfo.algType_.c_str(), opInfo.algType_.length());
+    hcclOpInfo->algType    = opInfo.algTypeHashId_;
 
     hcclOpInfo->taskId     = static_cast<uint32_t>(taskId);
     hcclOpInfo->streamId   = streamId;
