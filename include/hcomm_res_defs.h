@@ -27,7 +27,35 @@ static const uint32_t HCOMM_CHANNEL_VERSION_ONE = 1U;
 /** ABI v2：在 union 之后增加与协议解耦的通信域 qos（uint32_t）等布局变更 */
 static const uint32_t HCOMM_CHANNEL_VERSION = 2u;
 
-typedef int32_t HcommResult;
+typedef enum {
+    HCOMM_RESULT_SUCCESS = 0,               /**< success */
+    HCOMM_RESULT_E_PARA = 1,                /**< parameter error */
+    HCOMM_RESULT_E_PTR = 2,                 /**< empty pointer */
+    HCOMM_RESULT_E_MEMORY = 3,              /**< memory error */
+    HCOMM_RESULT_E_INTERNAL = 4,            /**< internal error */
+    HCOMM_RESULT_E_NOT_SUPPORT = 5,         /**< not support feature */
+    HCOMM_RESULT_E_NOT_FOUND = 6,           /**< not found specific resource */
+    HCOMM_RESULT_E_UNAVAIL = 7,             /**< resource unavailable */
+    HCOMM_RESULT_E_SYSCALL = 8,             /**< call system interface error */
+    HCOMM_RESULT_E_TIMEOUT = 9,             /**< timeout */
+    HCOMM_RESULT_E_OPEN_FILE_FAILURE = 10,  /**< open file fail */
+    HCOMM_RESULT_E_TCP_CONNECT = 11,        /**< tcp connect fail */
+    HCOMM_RESULT_E_ROCE_CONNECT = 12,       /**< roce connect fail */
+    HCOMM_RESULT_E_TCP_TRANSFER = 13,       /**< tcp transfer fail */
+    HCOMM_RESULT_E_ROCE_TRANSFER = 14,      /**< roce transfer fail */
+    HCOMM_RESULT_E_RUNTIME = 15,            /**< call runtime api fail */
+    HCOMM_RESULT_E_DRV = 16,                /**< call driver api fail */
+    HCOMM_RESULT_E_PROFILING = 17,          /**< call profiling api fail */
+    HCOMM_RESULT_E_CCE = 18,                /**< call cce api fail */
+    HCOMM_RESULT_E_NETWORK = 19,            /**< call network api fail */
+    HCOMM_RESULT_E_AGAIN = 20,              /**< try again */
+    HCOMM_RESULT_E_REMOTE = 21,             /**< error cqe */
+    HCOMM_RESULT_E_SUSPENDING = 22,         /**< error communicator suspending */
+    HCOMM_RESULT_E_OPRETRY_FAIL = 23,       /**< retry constraint */
+    HCOMM_RESULT_E_OOM = 24,                /**< out of memory */
+    HCOMM_RESULT_E_IN_STATUS = 1041,        /**< The error information is in the status. */
+    HCOMM_RESULT_E_RESERVED                 /**< reserved */
+} HcommResult;
 
 /* 网络设备句柄 */
 typedef void *EndpointHandle;
@@ -82,16 +110,13 @@ typedef struct {
 
 static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
 {
-    const HcommResult nullPointerErr = (HcommResult)2; // 对齐HCCL_E_PTR
-    const HcommResult internalErr = (HcommResult)4; // 对齐HCCL_E_INTERNAL
-
     for (uint32_t idx = 0; idx < num; ++idx) {
         if (config == NULL) {
-            return nullPointerErr;
+            return HCOMM_RESULT_E_PTR;
         }
         errno_t memRet = memset_s(config, sizeof(ThreadConfig), 0, sizeof(ThreadConfig));
         if (memRet != EOK) {
-            return internalErr;
+            return HCOMM_RESULT_E_INTERNAL;
         }
         config->header.version = HCOMM_THREAD_CONFIG_VERSION;
         config->header.magicWord = HCOMM_THREAD_CONFIG_MAGIC_WORD;
@@ -276,11 +301,9 @@ typedef struct {
  */
 static inline HcommResult EndpointDescInit(EndpointDesc *endpoint, uint32_t num)
 {
-    const HcommResult hcommEPointer = (HcommResult)2; // 对齐HCCL_E_PTR
-
     for (uint32_t idx = 0; idx < num; ++idx) {
         if (endpoint == NULL) {
-            return hcommEPointer;
+            return HCOMM_RESULT_E_PTR;
         }
 
         // 用0xFF填充整个结构体 
@@ -305,12 +328,9 @@ static inline HcommResult EndpointDescInit(EndpointDesc *endpoint, uint32_t num)
  */
 static inline HcommResult HcommChannelDescInit(HcommChannelDesc *channelDesc, uint32_t descNum)
 {
-    const HcommResult hcommEPointer = (HcommResult)2; // 对齐HCCL_E_PTR
-    const HcommResult hcommEInternal = (HcommResult)4; // 对齐HCCL_E_INTERNAL
-
     for (uint32_t idx = 0; idx < descNum; ++idx) {
         if (channelDesc == NULL) {
-            return hcommEPointer;
+            return HCOMM_RESULT_E_PTR;
         }
         
         (void)memset_s(channelDesc, sizeof(HcommChannelDesc), 0xFF, sizeof(HcommChannelDesc));
@@ -326,7 +346,7 @@ static inline HcommResult HcommChannelDescInit(HcommChannelDesc *channelDesc, ui
         channelDesc->role = HCOMM_SOCKET_ROLE_RESERVED;
         channelDesc->port = 0;
         if (EndpointDescInit(&channelDesc->remoteEndpoint, 1) != 0) {
-            return hcommEInternal;
+            return HCOMM_RESULT_E_INTERNAL;
         }
         ++channelDesc;
     }
