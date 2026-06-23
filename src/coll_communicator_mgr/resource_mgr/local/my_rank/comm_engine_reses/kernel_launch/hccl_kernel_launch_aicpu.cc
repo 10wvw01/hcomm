@@ -291,19 +291,13 @@ HcclResult groupLaunchA5()
         /*新建send/recv流*/
         ThreadHandle sendRecv[2];
         CHK_RET(HcclThreadAcquire(comm, COMM_ENGINE_AICPU_TS, 2, 1, sendRecv));
-        ThreadHandle aicpuSendThread = sendRecv[0];
-        ThreadHandle aicpuRecvThread = sendRecv[1];
+        ThreadHandle aicpuSendThread = sendRecv[0], aicpuRecvThread = sendRecv[1];
 
-        std::vector<HcclP2pTask> sortedSendQue;
-        std::vector<HcclP2pTask> sortedRecvQue;
+        std::vector<HcclP2pTask> sortedSendQue, sortedRecvQue;
         CHK_RET(collComm->groupScheduleMgr->GetP2pTaskSchedule(sortedSendQue, sortedRecvQue));
 
-        aclrtStream unfoldStream = nullptr;
-        aclrtStream usrStream = nullptr;
-        ThreadHandle cpuTsThread = 0;
-        ThreadHandle exportedAicpuTsThread = 0;
-        ThreadHandle exportedCpuTsSendThread = 0;
-        ThreadHandle exportedCpuTsRecvThread = 0;
+        aclrtStream unfoldStream = nullptr, usrStream = nullptr;
+        ThreadHandle cpuTsThread = 0, exportedAicpuTsThread = 0, exportedCpuTsSendThread = 0, exportedCpuTsRecvThread = 0;
         if (!sortedSendQue.empty()) {
             unfoldStream = sortedSendQue[0].stream;
             CHK_RET(collComm->groupScheduleMgr->SetUsrStream(sortedSendQue[0].usrStream));
@@ -317,7 +311,6 @@ HcclResult groupLaunchA5()
         CHK_RET(collComm->groupScheduleMgr->GetUsrStream(usrStream));
         CHK_RET(HcclThreadAcquireWithStream(comm, COMM_ENGINE_CPU_TS, usrStream, 3, &cpuTsThread));
         CHK_RET(HcclThreadExportToCommEngine(comm, 1, &cpuTsThread, COMM_ENGINE_AICPU_TS, &exportedAicpuTsThread));
-
         CHK_RET(HcclThreadExportToCommEngine(comm, 1, &aicpuSendThread, COMM_ENGINE_CPU_TS, &exportedCpuTsSendThread));
         CHK_RET(HcclThreadExportToCommEngine(comm, 1, &aicpuRecvThread, COMM_ENGINE_CPU_TS, &exportedCpuTsRecvThread));
         CHK_RET(static_cast<HcclResult>(HcommThreadNotifyRecordOnThread(cpuTsThread, exportedCpuTsSendThread, 0)));
@@ -328,9 +321,7 @@ HcclResult groupLaunchA5()
         CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuRecvThread, 0));
 
         // Send/Recv交替执行以避免死锁
-        size_t sendIdx = 0;
-        size_t recvIdx = 0;
-        while (sendIdx < sortedSendQue.size() || recvIdx < sortedRecvQue.size()) {
+        for (size_t sendIdx = 0, recvIdx = 0; sendIdx < sortedSendQue.size() || recvIdx < sortedRecvQue.size();) {
             if (sendIdx < sortedSendQue.size()) {
                 CHK_RET(LaunchP2pExec(comm, sortedSendQue[sendIdx].stream, &sortedSendQue[sendIdx].funcInfo,
                     sortedSendQue[sendIdx].args, sortedSendQue[sendIdx].argSize, aicpuSendThread));
