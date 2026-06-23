@@ -24,6 +24,7 @@
 
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
+#include "ccu_var_event_res_mgr.h"
 
 #include "thread.h"
 #include "rt_external.h"
@@ -338,6 +339,58 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     CCU_EXCEPTION_HANDLE_END
     HCCL_INFO("[%s] success, take time [%lld]us.",
         __func__, DURATION_US(TIME_NOW() - startus));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuVariableAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+    CcuVariableHandle *varHandle)
+{
+    CCU_CHK_PTR_NULL(varHandle);
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
+    CCU_CHK_PTR_NULL(ccuIns);
+
+    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).Acquire(
+        insHandle, hcomm::CcuVarEventType::VARIABLE, dieId, num, *varHandle));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuEventAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+    CcuEventHandle *eventHandle)
+{
+    CCU_CHK_PTR_NULL(eventHandle);
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
+    CCU_CHK_PTR_NULL(ccuIns);
+
+    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).Acquire(
+        insHandle, hcomm::CcuVarEventType::EVENT, dieId, num, *eventHandle));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuVariableAddrGet(CcuVariableHandle varHandle, uint64_t *va)
+{
+    CCU_CHK_PTR_NULL(va);
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).GetAddr(
+        hcomm::CcuVarEventType::VARIABLE, varHandle, *va));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuEventAddrGet(CcuEventHandle eventHandle, uint64_t *va)
+{
+    CCU_CHK_PTR_NULL(va);
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).GetAddr(
+        hcomm::CcuVarEventType::EVENT, eventHandle, *va));
+
     return CcuResult::CCU_SUCCESS;
 }
 

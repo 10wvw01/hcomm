@@ -274,6 +274,8 @@ public:
     static HcclResult AllocResHandle(const int32_t deviceLogicId, const CcuResReq resReq, CcuResHandle &resHandle);
     static HcclResult ReleaseResHandle(const int32_t deviceLogicId, const CcuResHandle resHandle);
 
+    static HcclResult AllocRes(const int32_t deviceLogicId, const uint8_t dieId, const ResType resType,
+        const uint32_t num, const bool consecutive, std::vector<ResInfo> &resInfos);
     static HcclResult AllocIns(const int32_t deviceLogicId, const uint8_t dieId, const uint32_t num, ResInfo &insInfo);
     static HcclResult ReleaseIns(const int32_t deviceLogicId, const uint8_t dieId, const ResInfo &insInfo);
     static HcclResult AllocCke(const int32_t deviceLogicId, const uint8_t dieId, const uint32_t num,
@@ -286,6 +288,7 @@ public:
     static HcclResult GetMissionKey(const int32_t deviceLogicId, const uint8_t dieId, uint32_t &missionKey);
     static HcclResult GetInstructionNum(const int32_t deviceLogicId, const uint8_t dieId, uint32_t &instrNum);
     static HcclResult GetXnBaseAddr(const uint32_t devLogicId, const uint8_t dieId, uint64_t &xnBaseAddr);
+    static HcclResult GetCkeBaseAddr(const uint32_t devLogicId, const uint8_t dieId, uint64_t &ckeBaseAddr);
 };
 
 HcclResult CheckDieValid(const char *funcName, const int32_t devLogicId, const uint8_t dieId,

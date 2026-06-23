@@ -23,6 +23,8 @@
 #include "ccu_instance_mgr.h"
 #include "ccu_device_res.h"
 #include "ccu_launch.h"
+#include "ccu_res.h"
+#include "ccu_var_event_res_mgr.h"
 
 #include "mocks/ccu_device_mock_utils.h"
 #include "mocks/ccu_channel_mock_utils.h"
@@ -38,6 +40,7 @@
 #include "ccu_kernel_impl/ccu_jump_demo.h"
 #include "ccu_kernel_impl/ccu_reduce_scatter_mesh1d_demo.h"
 #include "ccu_kernel_impl/ccu_groupcopy_demo.h"
+#include "ccu_kernel_impl/ccu_var_acquire_demo.h"
 
 #undef protected
 #undef private
@@ -908,6 +911,109 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine
 
     // 清理各种资源，析构有时序要求
     MockChannelDestory(handlePair);
+    ccuRet = HcommCcuInsDestroy(insHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+}
+
+TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAcquireConsecutive_When_AllFine_Expect_ReturnCcuSUCCESS)
+{
+    CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
+    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 13;
+    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(fakeDevId));
+    int32_t fakeDeviceLogicId = static_cast<int32_t>(fakeDevId);
+    MOCKER(hrtGetDevice).stubs()
+        .with(outBoundP(&fakeDeviceLogicId))
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(hrtGetDevicePhyIdByIndex).stubs()
+        .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+    constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V1;
+    MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
+    EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
+    MockCcuChannelGetRes();
+    MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
+
+    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
+    CcuResDesc resDesc{};
+    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
+    resDesc.insType = MS_INS_TPYE;
+    constexpr uint32_t descNum = 1;
+    CcuInsHandle insHandle{0};
+    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+
+    constexpr uint8_t fakeDieId = 0;
+    constexpr uint32_t varNum = 8;
+    CcuVariableHandle varHandle{0};
+    ccuRet = HcommCcuVariableAcquire(insHandle, fakeDieId, varNum, &varHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+
+    uint64_t startVa = 0;
+    ccuRet = HcommCcuVariableAddrGet(varHandle, &startVa);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+
+    auto &resMgr = hcomm::CcuVarEventResMgr::GetInstance(fakeDeviceLogicId);
+    auto it = resMgr.resMap_.find(varHandle);
+    ASSERT_NE(it, resMgr.resMap_.end());
+    const auto &resInfos = it->second.resInfos;
+    EXPECT_EQ(resInfos.size(), 1U);
+
+    uint32_t totalNum = 0;
+    std::cout << "[Ut_HcommCcuVariableAcquireConsecutive] varHandle=0x" << std::hex << varHandle
+              << ", startVa=0x" << startVa << std::dec << ", reqNum=" << varNum << std::endl;
+    for (const auto &info : resInfos) {
+        std::cout << "  consecutive block: startId=" << info.startId << ", num=" << info.num
+                  << ", xn ids=[";
+        for (uint32_t i = 0; i < info.num; i++) {
+            std::cout << (info.startId + i);
+            if (i + 1 < info.num) {
+                std::cout << ", ";
+            }
+        }
+        std::cout << "]" << std::endl;
+        totalNum += info.num;
+    }
+    EXPECT_EQ(totalNum, varNum);
+
+    CcuEventHandle eventHandle{0};
+    constexpr uint32_t eventNum = 4;
+    ccuRet = HcommCcuEventAcquire(insHandle, fakeDieId, eventNum, &eventHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+
+    uint64_t eventVa = 0;
+    ccuRet = HcommCcuEventAddrGet(eventHandle, &eventVa);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    EXPECT_NE(eventVa, 0U);
+
+    auto eventIt = resMgr.resMap_.find(eventHandle);
+    ASSERT_NE(eventIt, resMgr.resMap_.end());
+    const auto &ckeInfos = eventIt->second.resInfos;
+    EXPECT_EQ(ckeInfos.size(), 1U);
+    std::cout << "[Ut_HcommCcuVariableAcquireConsecutive] eventHandle=0x" << std::hex << eventHandle
+              << ", eventVa=0x" << eventVa << std::dec << ", cke startId=" << ckeInfos[0].startId
+              << ", num=" << ckeInfos[0].num << std::endl;
+
+    ccuRet = HcommCcuKernelRegisterStart(insHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+
+    CcuVarAcquireDemoKernelArg demoArg{};
+    demoArg.acqHandle = varHandle;
+    demoArg.varNum = varNum;
+    demoArg.acqEventHandle = eventHandle;
+    demoArg.eventNum = eventNum;
+    auto kernelFunc = reinterpret_cast<void *>(CcuVarAcquireDemoKernel);
+    auto kernelArg = static_cast<CcuKernelArg>(&demoArg);
+    const void *kernelArgs[] = {kernelArg};
+    char *kernelFuncName = "ccu_var_acquire_demo";
+    CcuKernelHandle kernelHandle{0};
+    constexpr uint32_t kernelArgNum = 1;
+    ccuRet = HcommCcuKernelRegister(insHandle, fakeDieId,
+        kernelFuncName, kernelFunc, kernelArgs, kernelArgNum, &kernelHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+
+    ccuRet = HcommCcuKernelRegisterEnd(insHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }

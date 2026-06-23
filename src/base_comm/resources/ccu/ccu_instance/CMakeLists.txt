@@ -12,6 +12,7 @@ set(src_list
     ccu_res_pack.cc
     ccu_instance.cc
     ccu_instance_mgr.cc
+    ccu_var_event_res_mgr.cc
 )
 
 if(TARGET hcomm)
