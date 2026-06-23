@@ -1,0 +1,24 @@
+diff a/src/legacy/unified_platform/resource/buffer/exchange_ub_buffer_dto.h b/src/legacy/unified_platform/resource/buffer/exchange_ub_buffer_dto.h	(rejected hunks)
+@@ -34,18 +34,19 @@ public:
+ 
+     void Serialize(Hccl::BinaryStream &stream) override
+     {
+-        stream << addr << size << memType << memInfo << tokenValue << tokenId << keySize << key << segVa;
++        stream << addr << size << memType << memInfo << tokenValue << tokenId << keySize << key << segVa << notifyId;
+     }
+ 
+     void Deserialize(Hccl::BinaryStream &stream) override
+     {
+-        stream >> addr >> size >> memType >> memInfo >> tokenValue >> tokenId >> keySize >> key >> segVa;
++        stream >> addr >> size >> memType >> memInfo >> tokenValue >> tokenId >> keySize >> key >> segVa >> notifyId;
+     }
+ 
+     std::string Describe() const override
+     {
+         return StringFormat(
+-            "ExchangeUbBufferDto[addr=0x%llx, size=0x%llx keySize=%u memInfo %s]", addr, size, keySize, memInfo.c_str());
++            "ExchangeUbBufferDto[addr=0x%llx, size=0x%llx keySize=%u memInfo %s, notifyId=%u]",
++            addr, size, keySize, memInfo.c_str(), notifyId);
+     }
+ 
+     u64 addr{0};
