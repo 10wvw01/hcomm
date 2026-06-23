@@ -57,7 +57,7 @@ HcclResult HcclGetNotifyNumInThread(HcclComm comm, ThreadHandle thread,
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, std::string commId, CommEngine engine, u64 beginTime,
+HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, const std::string& commId, CommEngine engine, u64 beginTime,
     uint32_t threadNum, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_PTR_NULL(threads);
@@ -84,7 +84,7 @@ HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, std::string 
             int ret = HcommThreadRegisterDfx(threads[num], hcclCommDfxCallBack);
             if (ret != HCCL_SUCCESS) {
                 HCCL_ERROR("[HcclThreadAcquireWithConfig] ReportThreadAcquireKernel HcommThreadRegisterDfx failed"
-                    " hert:[%d],num:[%d]", ret, num);
+                    " ret:[%d],num:[%u]", ret, num);
                 return HCCL_E_INTERNAL;
             }
         }
@@ -163,7 +163,7 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
 }
 
 
-CommEngine ConvertEngineToTsType(CommEngine engine)
+static CommEngine ConvertEngineToTsType(CommEngine engine)
 {
     if (engine == COMM_ENGINE_CPU_TS) {
         return COMM_ENGINE_CPU;
@@ -244,7 +244,7 @@ HcclResult HcclThreadAcquireWithStreamDfx(hccl::CollComm* collComm, const std::s
     int ret = HcommThreadRegisterDfx(thread, hcclCommDfxCallback);
     if (ret != 0) {
         HCCL_ERROR("[HcclThreadAcquire] HcclThreadAcquire  HcommThreadRegisterDfx failed, ret:[%d]", ret);
-        return HCCL_E_PTR;
+        return HCCL_E_INTERNAL;
     }
     if (engine == CommEngine::COMM_ENGINE_AICPU) {
         Thread *threadPtr = reinterpret_cast<Thread *>(thread);
