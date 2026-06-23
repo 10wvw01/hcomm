@@ -36,6 +36,7 @@ struct HcclP2pTask {
     HcclKernelFuncInfo funcInfo;
     uint8_t args[MAX_ARG_SIZE];
     uint32_t argSize;
+    uint64_t timeOut;
 };
 
 struct HcclP2pSendRecvQueue {

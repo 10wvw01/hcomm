@@ -312,6 +312,13 @@ extern HcclResult HcclGroupStart();
 extern HcclResult HcclGroupEnd();
 
 /**
+ * @brief get Group status
+ * WARNING: experimental API, No compatibility is currently guaranteed for this API
+ */
+
+extern HcclResult HcclGroupStatusGet(bool *isGroupEnabled);
+
+/**
  * @brief Register a memory window for HCCL communication.
  *
  * @param comm A pointer identifying the communication resource based on.

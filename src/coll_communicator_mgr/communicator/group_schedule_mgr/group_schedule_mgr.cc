@@ -78,6 +78,7 @@ HcclResult GroupScheduleMgr::InitGroupPlanner(HcclComm comm)
     uint32_t serverNum = 0;
     CHK_RET(HcclRankGraphGetInstSizeListByLayer(comm, netLayerServer, &serverSizeList, &serverNum));
     CHK_PTR_NULL(serverSizeList);
+    CHK_PRT_RET(serverNum == 0, HCCL_ERROR("[%s] serverNum[%u] is invalid", __func__, serverNum), HCCL_E_INTERNAL);
     this->userRank_ = collComm->GetMyRankId();
     this->rankSize_ = collComm->GetRankSize();
     this->nTasksP2p_ = 0;
@@ -230,6 +231,9 @@ HcclResult GroupScheduleMgr::AppendGroupP2pTask(HcclComm comm, const HcclP2pTask
         CHK_RET(HcclP2pSchedulerGenerate());
         this->peers_.resize(this->rankSize_);
     }
+
+    CHK_PRT_RET(p2pDesc.remoteRank < this->rankSize_, HCCL_ERROR("[%s] remoteRank:%u is out of rankSize:%u",
+        __func__, p2pDesc.remoteRank, this->rankSize_), HCCL_E_PARA);
 
     if (p2pDesc.cmdType == HcclCMDType::HCCL_CMD_SEND) {
         this->peers_[p2pDesc.remoteRank].sendQue.emplace_back(task);
