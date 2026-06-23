@@ -575,7 +575,7 @@ bool NeedUpdateTopoInstForSubGraph(const NetInstance *oldNetInstance, u32 topoIn
 {
     auto topoInstIter = oldNetInstance->topoInsts_.find(topoInstId);
     if (topoInstIter == oldNetInstance->topoInsts_.end()) {
-        HCCL_DEBUG("[SubRankGraph][NeedUpdateTopoInstForSubGraph] skip topoInstId[%u], parentMyRank[%u], "
+        HCCL_DEBUG("[SubRankGraph][NeedUpdateTopoInstForSubGraph] skip topoInstId[%u], parentMyRank[%d], "
                    "not found in parent netInstId[%s]",
                    topoInstId, parentMyRank, oldNetInstance->GetNetInstId().c_str());
         return false;
