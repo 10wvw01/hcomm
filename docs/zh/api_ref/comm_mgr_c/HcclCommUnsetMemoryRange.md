@@ -44,4 +44,8 @@ HcclResult HcclCommUnsetMemoryRange(HcclComm comm, void *baseVirPtr)
 
 ## 约束说明
 
-如果本虚拟地址空间内仍存在激活的内存，此接口会执行失败。
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `baseVirPtr`：须与 HcclCommSetMemoryRange 时设置的一致。
+- **使用约束**：
+  - 如果本虚拟地址空间内仍存在激活的内存，此接口会执行失败。

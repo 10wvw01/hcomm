@@ -13,3 +13,7 @@ typedef enum {
     HCCL_HETEROG_MODE_MIX_A2_A3,       /* 异构组网：Atlas A2系列产品和Atlas A3系列产品混合，当前暂不支持此模式组网 */
 } HcclHeterogMode;
 ```
+
+## 约束说明
+
+- **有效值范围**：HCCL_HETEROG_MODE_HOMOGENEOUS(0)、HCCL_HETEROG_MODE_MIX_A2_A3(1)。排除 HCCL_HETEROG_MODE_INVALID(-1)。

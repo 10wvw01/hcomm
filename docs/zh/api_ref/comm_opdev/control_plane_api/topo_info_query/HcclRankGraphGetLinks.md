@@ -59,7 +59,14 @@ HcclResult HcclRankGraphGetLinks(HcclComm comm, uint32_t netLayer, uint32_t srcR
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `netLayer`：须为有效的网络层级索引。
+  - `srcRank`/`dstRank`：须为有效的 rank ID。
+  - `links`：输出指针非空。
+  - `linkNum`：输出指针非空。
+- **内存约束**：
+  - 返回的 `links` 内存由库管理，调用者不可释放；重复调用可能导致之前返回的指针失效。
 
 ## 调用示例
 

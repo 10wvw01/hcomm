@@ -23,3 +23,9 @@ typedef struct {
     };
 } EndpointLoc;
 ```
+
+## 约束说明
+
+- **成员约束**：
+  - `locType`：决定使用 union 中的哪个成员，参见 [EndpointLocType](EndpointLocType.md)。
+- **union 约束**：`locType` 为 ENDPOINT_LOC_TYPE_DEVICE 时使用 `device` 成员，为 ENDPOINT_LOC_TYPE_HOST 时使用 `host` 成员。

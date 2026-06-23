@@ -22,7 +22,7 @@
 
 基于rank table初始化HCCL，创建HCCL通信域。
 
-Rank table文件是一个JSON格式的文件，配置了参与集合通信的NPU资源信息，关于rank table文件的配置可参见[集群信息配置](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/cluster_info_config/README.md)。
+Rank table文件是一个JSON格式的文件，配置了参与集合通信的NPU资源信息，关于rank table文件的配置可参见[集群信息配置](../../user_guide/cluster_info_config/README.md)。
 
 ## 函数原型
 
@@ -44,7 +44,12 @@ HcclResult HcclCommInitClusterInfo(const char *clusterInfo, uint32_t rank, HcclC
 
 ## 约束说明
 
-重复初始化会报错。
+- **参数约束**：
+  - `clusterInfo`：非空且为合法的 rank table 文件路径，最大长度 4096 字节（含结束符）。
+  - `rank`：须与 rank table 中对应的 rank_id 字段一致。
+  - `comm`：输出指针非空。
+- **使用约束**：
+  - 重复初始化会报错。
 
 ## 调用示例
 

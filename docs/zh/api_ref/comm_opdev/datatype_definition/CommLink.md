@@ -20,3 +20,11 @@ typedef struct {
     } linkAttr;
 } CommLink;
 ```
+
+## 约束说明
+
+- **成员约束**：
+  - `header.magicWord`：必须匹配 COMM_LINK_MAGIC_WORD(0x0f0e0f0f)。
+  - `header.version`：必须匹配 COMM_LINK_VERSION(1)。
+- **初始化约束**：必须通过 [CommLinkInit](../control_plane_api/comms_domain_resource_mgmt/CommLinkInit.md) 接口初始化。
+- **union 约束**：`linkAttr` 中的 `linkProtocol` 字段决定链路协议类型，参见 [CommProtocol](CommProtocol.md)。

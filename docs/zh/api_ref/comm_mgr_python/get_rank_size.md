@@ -40,11 +40,13 @@ int类型，返回group内的rank数量。
 
 ## 约束说明
 
-- 必须在集合通信初始化完成之后调用。
-- 调用该接口的rank必须在当前接口入参group定义的范围内，不在此范围内的rank调用该接口会失败。
-
-- [create_group](create_group.md)完成之后，调用此API获取本group的rank数量；
-- 如果传入"hccl_world_group"，返回hccl world group的rank数量。
+- **参数约束**：
+  - `group`：须为有效的通信组名称。
+- **使用约束**：
+  - 必须在集合通信初始化完成之后调用。
+  - 调用该接口的rank必须在当前接口入参group定义的范围内，不在此范围内的rank调用该接口会失败。
+  - [create_group](create_group.md)完成之后，调用此API获取本group的rank数量；
+  - 如果传入"hccl_world_group"，返回hccl world group的rank数量。
 
 ## 调用示例
 

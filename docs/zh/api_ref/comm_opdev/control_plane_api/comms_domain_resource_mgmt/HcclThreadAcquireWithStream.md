@@ -34,7 +34,12 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine, aclrtSt
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `engine`：须为有效 CommEngine 枚举值。
+  - `stream`：须为有效 aclrtStream。
+  - `notifyNum`：> 0。
+  - `thread`：输出指针非空。
 
 ## 调用示例
 

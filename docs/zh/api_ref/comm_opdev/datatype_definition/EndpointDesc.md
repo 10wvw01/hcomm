@@ -16,3 +16,11 @@ typedef struct {
     };
 } EndpointDesc;
 ```
+
+## 约束说明
+
+- **成员约束**：
+  - `protocol`：须为有效的 [CommProtocol](CommProtocol.md) 枚举值，排除 COMM_PROTOCOL_RESERVED。
+  - `commAddr`：须为合法的 [CommAddr](CommAddr.md)，其 `type` 与 union 成员对应。
+  - `loc`：须为合法的 [EndpointLoc](EndpointLoc.md)，其 `locType` 与 union 成员对应。
+  - `raws`：union 通用缓存，使用前须完成初始化（建议通过 `EndpointDescInit` 初始化为 0xFF 并显式置关键字段为无效值）。
