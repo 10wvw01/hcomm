@@ -46,5 +46,9 @@ HcclResult HcclGetCommAsyncError(HcclComm comm, HcclResult *asyncError)
 
 ## 约束说明
 
-- 建立通信域后，才可调用此接口。
-- 通信域销毁后，不可调用此接口。
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `asyncError`：输出指针非空。
+- **使用约束**：
+  - 建立通信域后，才可调用此接口。
+  - 通信域销毁后，不可调用此接口。

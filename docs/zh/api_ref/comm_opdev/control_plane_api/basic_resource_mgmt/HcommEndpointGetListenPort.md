@@ -29,9 +29,11 @@ HcommResult：接口成功返回0，其他失败。
 
 ## 约束说明
 
-- endpointHandle必须是通过[HcommEndpointCreate](HcommEndpointCreate.md)创建的有效句柄。
-- port参数不能为空指针。
-- 支持的通信协议包括：RoCE、UBC_TP、UBC_CTP。
+- **参数约束**：
+  - `endpointHandle`：须为[HcommEndpointCreate](HcommEndpointCreate.md)创建的有效EndpointHandle。
+  - `port`：输出指针非空。
+- **使用约束**：
+  - 支持的通信协议包括：RoCE、UBC_TP、UBC_CTP。
 
 ## 调用示例
 

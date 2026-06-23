@@ -29,10 +29,13 @@ int32_t HcommThreadNotifyWaitOnThread(ThreadHandle thread, uint32_t notifyIdx, u
 int32_t：接口成功返回0，其他失败。
 
 ## 约束说明
-
-该接口需要配合[HcommThreadNotifyRecordOnThread](HcommThreadNotifyRecordOnThread.md)使用。
-
-在Ascend 950PR/Ascend 950DT上，仅支持AICPU_TS模式下、在Device侧调用该接口。
+- **参数约束**：
+  - `thread`：须为有效 ThreadHandle。
+  - `notifyIdx`：须 < 当前 thread 创建时的 notifyNum。
+  - `timeout`：0 表示无限等待，> 0 单位为毫秒。
+- **使用约束**：
+  - 该接口需要配合[HcommThreadNotifyRecordOnThread](HcommThreadNotifyRecordOnThread.md)使用。
+  - 在  Ascend 950PR/Ascend 950DT  上，仅支持 AICPU_TS 模式下、在 Device 侧调用该接口。
 
 ## 调用示例
 

@@ -32,7 +32,14 @@ int32_t：接口成功返回0，其他失败。
 
 ## 约束说明
 
-当前仅支持Atlas A3/Atlas A2的Device RoCE，并使用HCOMM_TRANSFER_TYPE_WRITE和HCOMM_TRANSFER_TYPE_READ类型，其他类型返回HCCL_E_NOT_SUPPORT。
+- **参数约束**：
+  - `thread`：须为有效 ThreadHandle。
+  - `channel`：须为有效 ChannelHandle。
+  - `transferDescs`：非空。
+  - `transferDescNum`：须 > 0。
+  - 每个 desc 的 `transType`：须为有效 HcommTransferType 枚举值。
+- **使用约束**：
+  - 当前仅支持Atlas A3/Atlas A2的Device RoCE，并使用HCOMM_TRANSFER_TYPE_WRITE和HCOMM_TRANSFER_TYPE_READ类型，其他类型返回HCCL_E_NOT_SUPPORT。
 
 ## 调用示例
 

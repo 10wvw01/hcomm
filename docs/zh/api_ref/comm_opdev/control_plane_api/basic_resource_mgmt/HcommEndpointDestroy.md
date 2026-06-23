@@ -28,7 +28,11 @@ HcommResult：接口成功返回0，其他失败。
 
 ## 约束说明
 
-支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UBoE。
+- **参数约束**：
+  - `endpointHandle`：须为[HcommEndpointCreate](HcommEndpointCreate.md)返回的有效句柄。
+- **使用约束**：
+  - 句柄销毁后不可再使用。
+  - 支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UBoE。
 
 ## 调用示例
 

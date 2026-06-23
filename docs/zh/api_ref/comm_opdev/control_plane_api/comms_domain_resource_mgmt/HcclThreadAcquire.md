@@ -31,22 +31,14 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
 [HcclResult](../../../comm_mgr_c/data_type_definition/HcclResult.md)：接口成功返回HCCL_SUCCESS，其他失败。
 
 ## 约束说明
-
-1. 返回的通信线程与同步资源由库内管理，调用者严禁释放。
-
-2. 当前各产品形态支持的CommEngine范围：
-
-  - Ascend 950PR/Ascend 950DT：
-    - COMM_ENGINE_CPU_TS
-    - COMM_ENGINE_AICPU_TS
-
-  - Atlas A3 训练系列产品/Atlas A3 推理系列产品：
-    - COMM_ENGINE_CPU_TS
-    - COMM_ENGINE_AICPU_TS
-
-  - Atlas A2 训练系列产品/Atlas A2 推理系列产品：
-    - COMM_ENGINE_CPU_TS
-    - COMM_ENGINE_AICPU_TS
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `engine`：须为有效 CommEngine 枚举值。
+  - `threadNum`：> 0。
+  - `notifyNumPerThread`：> 0。
+  - `threads`：输出指针非空。
+- **使用约束**：
+  - 返回的通信线程与同步资源由库内管理，调用者严禁释放。
 
 ## 调用示例
 

@@ -30,8 +30,14 @@ HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, uint32_t not
 HcommResult：接口成功返回0，其他失败。
 
 ## 约束说明
-
-调用此接口申请的thread，后续需要调用[HcommThreadFree](HcommThreadFree.md)接口释放，调用HcommThreadAlloc接口申请AICPU_TS或CPU_TS等通信引擎的线程前，必须先在同一线程上调用aclrtSetdevice接口指定deviceId。
+- **参数约束**：
+  - `engine`：须为有效[CommEngine](../../datatype_definition/CommEngine.md)枚举值。
+  - `threadNum`：> 0。
+  - `notifyNumPerThread`：> 0。
+  - `threads`：输出数组大小须 >= threadNum。
+- **使用约束**：
+  - 调用此接口申请的thread，后续需要调用[HcommThreadFree](HcommThreadFree.md)接口释放，不可跨线程复用。
+  - 调用HcommThreadAlloc接口申请AICPU_TS或CPU_TS等通信引擎的线程前，必须先在同一线程上调用aclrtSetDevice接口指定deviceId。
 
 ## 调用示例
 

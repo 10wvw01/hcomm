@@ -31,7 +31,13 @@ HcommResult：接口成功返回0，其他失败。
 
 ## 约束说明
 
-支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UBoE。
+- **参数约束**：
+  - `endpointHandle`：须为有效EndpointHandle。
+  - `memTag`：非空且长度不超过HCCL_RES_TAG_MAX_LEN（255）。
+  - `mem`：非空，`mem->addr`非空，`mem->size` > 0。
+  - `memHandle`：输出指针非空。
+- **使用约束**：
+  - 支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UBoE。
 
 ## 调用示例
 

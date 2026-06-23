@@ -32,7 +32,16 @@ HcclResult HcclChannelGetRemoteMems(HcclComm comm, ChannelHandle channel, uint32
 
 ## 约束说明
 
-仅Ascend 950PR/Ascend 950DT的AIV引擎支持。
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `channel`：须为有效 ChannelHandle。
+  - `memNum`：输出指针非空。
+  - `remoteMems`：输出指针非空。
+  - `memTags`：输出指针非空。
+- **使用约束**：
+  - 仅 Ascend 950PR/Ascend 950DT 的 AIV 引擎支持。
+- **内存约束**：
+  - 返回的 remoteMems 和 memTags 内存由库管理，调用者不可释放；重复调用可能导致之前返回的指针失效，调用者应立即拷贝数据。
 
 ## 调用示例
 
@@ -41,7 +50,7 @@ uint32_t channelNum = 1;
 std::vector<HcclChannelDesc> channelDesc(channelNum);
 HcclChannelDescInit(channelDesc.data(), channelNum);
 
-// 省略channelDesc配置
+// 省略 channelDesc 配置
 
 HcclComm comm;
 CommEngine engine = CommEngine::COMM_ENGINE_AIV;

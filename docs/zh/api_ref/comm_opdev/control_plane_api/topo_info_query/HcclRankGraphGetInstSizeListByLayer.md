@@ -38,7 +38,13 @@ HcclResult HcclRankGraphGetInstSizeListByLayer(HcclComm comm, uint32_t netLayer,
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `comm`：须为有效 HcclComm 句柄。
+  - `netLayer`：须为有效的网络层级索引。
+  - `instSizeList`：输出指针非空。
+  - `listSize`：输出指针非空。
+- **内存约束**：
+  - 返回的 `instSizeList` 内存由库管理，调用者不可释放；重复调用可能导致之前返回的指针失效。
 
 ## 调用示例
 

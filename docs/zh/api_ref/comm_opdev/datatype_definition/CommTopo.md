@@ -17,3 +17,7 @@ typedef enum {
     COMM_TOPO_CUSTOM = 5      /* 自定义 */
 } CommTopo;
 ```
+
+## 约束说明
+
+- **有效值范围**：COMM_TOPO_CLOS(0)、COMM_TOPO_1DMESH(1)、COMM_TOPO_910_93(2)、COMM_TOPO_310P(3)、COMM_TOPO_A2AXSERVER(4)、COMM_TOPO_CUSTOM(5)。排除 COMM_TOPO_RESERVED(-1)。

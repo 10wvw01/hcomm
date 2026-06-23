@@ -40,8 +40,11 @@ HcclResult HcclCommSymWinDeregister(HcclCommSymWindow winHandle)
 
 ## 约束说明
 
-- 该接口需要配套[HcclCommSymWinRegister](HcclCommSymWinRegister.md)使用。
-- 确保通信域中的所有rank同时调用该接口释放对称窗口资源。
+- **参数约束**：
+  - `winHandle`：须为 HcclCommSymWinRegister 返回的有效句柄。
+- **使用约束**：
+  - 该接口需要配套[HcclCommSymWinRegister](HcclCommSymWinRegister.md)使用。
+  - 确保通信域中的所有rank同时调用该接口释放对称窗口资源。
 
 ## 调用示例
 

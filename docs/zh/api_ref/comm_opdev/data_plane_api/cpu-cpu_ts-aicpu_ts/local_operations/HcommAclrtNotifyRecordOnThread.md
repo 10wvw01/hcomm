@@ -29,7 +29,9 @@ int32_t：接口成功返回0，其他失败。
 
 ## 约束说明
 
-无
+- **参数约束**：
+  - `thread`：须为有效 ThreadHandle。
+  - `dstNotifyId`：须为有效的 aclrt notify ID。
 
 ## 调用示例
 
