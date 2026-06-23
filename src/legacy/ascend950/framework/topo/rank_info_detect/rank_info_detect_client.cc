@@ -26,6 +26,7 @@
 
 namespace Hccl {
 std::mutex SocketManager::hostSocketLock_;
+shared_ptr<Socket> SocketManager::hostSocket_ = nullptr;
 
 void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
 {
