@@ -3244,19 +3244,19 @@ HcclResult CommunicatorImpl::LaunchDpuKernel(aclrtFuncHandle &funcHandle)
     cfg.numAttrs             = 1;
     cfg.attrs                = &kernelAttr;
     constexpr u32 numBlocks   = 1;
-    hostArgsTemp.commId     = id;
-    hostArgsTemp.memorySize = SHARE_HBM_MEMORY_SIZE;
-    hostArgsTemp.hostMem    = hostShareBuf;
-    hostArgsTemp.shareHBM = accessVA_;
-    hostArgsTemp.deviceId = devLogicId;
+    hostArgs.commId     = id;
+    hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE;
+    hostArgs.hostMem    = hostShareBuf;
+    hostArgs.shareHBM = accessVA_;
+    hostArgs.deviceId = devLogicId;
     HCCL_INFO("[CommunicatorImpl::%s] DpuKernelLaunchParam{commId:%s; memorySize:%u; shareHBM:%p; hostMem:%p}",
-              __func__, hostArgsTemp.commId.c_str(), hostArgsTemp.memorySize, hostArgsTemp.shareHBM,
-              hostArgsTemp.hostMem);
+              __func__, hostArgs.commId.c_str(), hostArgs.memorySize, hostArgs.shareHBM,
+              hostArgs.hostMem);
     CHK_RET(SaveDpuStreamId());
-    size_t               argsSize = sizeof(hostArgsTemp);
+    size_t               argsSize = sizeof(hostArgs);
     aclrtPlaceHolderInfo placeHolderArrays;
     size_t               placeHolderNum = 0;
-    if (aclrtLaunchKernelWithHostArgs(funcHandle, numBlocks, dpuStream, &cfg, &hostArgsTemp, argsSize,
+    if (aclrtLaunchKernelWithHostArgs(funcHandle, numBlocks, dpuStream, &cfg, &hostArgs, argsSize,
                                       &placeHolderArrays, placeHolderNum)
         != ACL_SUCCESS) {
         HCCL_ERROR("[CommunicatorImpl::%s] Launch Dpu Kernel Failed", __func__);
