@@ -456,11 +456,18 @@ HcclResult HcclTaskRegisterV2(HcclComm comm, const char *msgTag, Callback cb)
     CHK_PTR_NULL(comm);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
-    if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskRegisterV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
+    s32 deviceId = communicator->GetDeviceLogicId();
+    auto outerIt = g_taskServiceMap.find(commId);
+    if (outerIt == g_taskServiceMap.end()) {
+        HCCL_ERROR("[HcclTaskRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
         return HCCL_E_NOT_FOUND;
     }
-    return g_taskServiceMap[commId]->TaskRegister(msgTag, cb);
+    auto innerIt = outerIt->second.find(deviceId);
+    if (innerIt == outerIt->second.end()) {
+        HCCL_ERROR("[HcclTaskRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
+        return HCCL_E_NOT_FOUND;
+    }
+    return innerIt->second->TaskRegister(msgTag, cb);
 }
 
 HcclResult HcclTaskRegisterProfV2(HcclComm comm, ProfCallbackTemplate profCallback)
@@ -469,11 +476,18 @@ HcclResult HcclTaskRegisterProfV2(HcclComm comm, ProfCallbackTemplate profCallba
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
     HCCL_INFO("[HcclTaskRegisterProfV2] commId[%s]", commId.c_str());
-    if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskRegisterProfV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
+    s32 deviceId = communicator->GetDeviceLogicId();
+    auto outerIt = g_taskServiceMap.find(commId);
+    if (outerIt == g_taskServiceMap.end()) {
+        HCCL_ERROR("[HcclTaskRegisterProfV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
         return HCCL_E_NOT_FOUND;
     }
-    return g_taskServiceMap[commId]->TaskProfRegister(profCallback);
+    auto innerIt = outerIt->second.find(deviceId);
+    if (innerIt == outerIt->second.end()) {
+        HCCL_ERROR("[HcclTaskRegisterProfV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
+        return HCCL_E_NOT_FOUND;
+    }
+    return innerIt->second->TaskProfRegister(profCallback);
 }
 
 HcclResult HcclGetDpuSteamIdV2(HcclComm comm, u32 &dpuStreamId) {
@@ -494,11 +508,18 @@ HcclResult HcclTaskUnRegisterV2(HcclComm comm, const char *msgTag)
     CHK_PTR_NULL(comm);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
-    if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskUnRegisterV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
+    s32 deviceId = communicator->GetDeviceLogicId();
+    auto outerIt = g_taskServiceMap.find(commId);
+    if (outerIt == g_taskServiceMap.end()) {
+        HCCL_ERROR("[HcclTaskUnRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
         return HCCL_E_NOT_FOUND;
     }
-    return g_taskServiceMap[commId]->TaskUnRegister(msgTag);
+    auto innerIt = outerIt->second.find(deviceId);
+    if (innerIt == outerIt->second.end()) {
+        HCCL_ERROR("[HcclTaskUnRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
+        return HCCL_E_NOT_FOUND;
+    }
+    return innerIt->second->TaskUnRegister(msgTag);
 }
 
 HcclResult HcclGetRootInfoV2(HcclRootInfo *rootInfo)
