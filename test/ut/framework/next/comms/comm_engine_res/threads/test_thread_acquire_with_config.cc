@@ -200,7 +200,7 @@ TEST_F(TestHcclThreadAcquireWithConfig, Ut_When_V2_CpuEngine_Expect_HCCL_SUCCESS
     bool isDeviceSide{false};
     MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquireV2).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HcclCommDfx::ReportKernel).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcommThreadRegisterDfx).stubs().will(returnValue(HCCL_SUCCESS));
 
     auto hcclCommPtr = CreateV2Comm();
     ThreadConfig threadConfig;
@@ -217,8 +217,9 @@ TEST_F(TestHcclThreadAcquireWithConfig, Ut_When_V2_AicpuEngine_Expect_HCCL_SUCCE
     bool isDeviceSide{false};
     MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquireV2).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HcclCommDfx::ReportKernel).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HcclCommDfx::ReportMc2CommInfo).stubs();
+    MOCKER_CPP(&HcclCommDfx::ReportKernel).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CollComm::GetMyRankId).stubs().will(returnValue(0u));
 
     auto hcclCommPtr = CreateV2Comm();
     ThreadConfig threadConfig;
@@ -338,7 +339,7 @@ TEST_F(TestHcclThreadAcquireWithConfig, Ut_When_V2_DfxFail_Expect_Error)
     bool isDeviceSide{false};
     MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquireV2).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HcclCommDfx::ReportKernel).stubs().will(returnValue(HCCL_E_INTERNAL));
+    MOCKER(HcommThreadRegisterDfx).stubs().will(returnValue(HCCL_E_INTERNAL));
 
     auto hcclCommPtr = CreateV2Comm();
     ThreadConfig threadConfig;
