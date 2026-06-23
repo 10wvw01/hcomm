@@ -6,6 +6,7 @@
  */
 
 #include "ccu_rep_v1.h"
+#include <climits>
 
 #include "string_util.h"
 #include "exception_util.h"
@@ -40,13 +41,36 @@ bool CcuRepLoop::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &
     this->instrId = instrId;
     translated    = true;
 
+    if (loopBlock == nullptr) {
+        HCCL_ERROR("[CcuRepLoop::Translate] LoopBlock is nullptr!");
+        return false;
+    }
+
     if (!loopBlock->Translated()) {
         Hccl::THROW<Hccl::CcuApiException>("Reference To Invalid LoopBlock");
     }
 
-    LoopInstr(instr++, loopBlock->StartInstrId(), loopBlock->StartInstrId() + loopBlock->InstrCount() - 1,
-              loopParam.Id());
+    uint16_t startInstrId = loopBlock->StartInstrId();
+    uint16_t instrCount = loopBlock->InstrCount();
+    if (instrCount == 0) {
+        HCCL_ERROR("[CcuRepLoop][Translate] instrCount[%u] is 0, which causes underflow in endInstrId calculation.",
+                    instrCount);
+        return false;
+    }
+    if (startInstrId > USHRT_MAX - instrCount) {
+        HCCL_ERROR("[CcuRepLoop][Translate] startInstrId[%u] + instrCount[%u] exceeds the maximum value of unsigned short int.",
+                    startInstrId, instrCount);
+        return false;
+    }
+    uint16_t endInstrId = startInstrId + instrCount - 1;
 
+    LoopInstr(instr++, startInstrId, endInstrId, loopParam.Id());
+
+    if (instrId > USHRT_MAX - instrCount) {
+        HCCL_ERROR("[CcuRepLoop][Translate] instrId[%u] + instrCount[%u] exceeds the maximum value of unsigned short int.",
+                    instrId, instrCount);
+        return false;
+    }
     instrId += instrCount;
 
     return translated;
