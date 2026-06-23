@@ -29,12 +29,6 @@ static const uint32_t HCOMM_CHANNEL_VERSION = 2u;
 
 typedef int32_t HcommResult;
 
-enum {
-    HCOMM_E_PTR = 2,
-    HCOMM_E_PARA = 3,
-    HCOMM_E_INTERNAL = 4
-};
-
 /* 网络设备句柄 */
 typedef void *EndpointHandle;
 
@@ -88,7 +82,8 @@ typedef struct {
 
 static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
 {
-    const HcommResult nullPointerErr = HCOMM_E_PTR;
+    const HcommResult nullPointerErr = (HcommResult)2; // 对齐HCCL_E_PTR
+    const HcommResult nullPointerErr1 = (HcommResult)4; // 对齐HCCL_E_INTERNAL
 
     for (uint32_t idx = 0; idx < num; ++idx) {
         if (config == NULL) {
@@ -96,7 +91,7 @@ static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
         }
         errno_t memRet = memset_s(config, sizeof(ThreadConfig), 0, sizeof(ThreadConfig));
         if (memRet != EOK) {
-            return HCOMM_E_INTERNAL;
+            return nullPointerErr1;
         }
         config->header.version = HCOMM_THREAD_CONFIG_VERSION;
         config->header.magicWord = HCOMM_THREAD_CONFIG_MAGIC_WORD;
@@ -281,7 +276,7 @@ typedef struct {
  */
 static inline HcommResult EndpointDescInit(EndpointDesc *endpoint, uint32_t num)
 {
-    const HcommResult hcommEPointer = HCOMM_E_PTR;
+    const HcommResult hcommEPointer = (HcommResult)2; // 对齐HCCL_E_PTR
 
     for (uint32_t idx = 0; idx < num; ++idx) {
         if (endpoint == NULL) {
@@ -310,8 +305,8 @@ static inline HcommResult EndpointDescInit(EndpointDesc *endpoint, uint32_t num)
  */
 static inline HcommResult HcommChannelDescInit(HcommChannelDesc *channelDesc, uint32_t descNum)
 {
-    const HcommResult hcommEPointer = HCOMM_E_PTR;
-    const HcommResult hcommEInternal = HCOMM_E_INTERNAL;
+    const HcommResult hcommEPointer = (HcommResult)2; // 对齐HCCL_E_PTR
+    const HcommResult hcommEInternal = (HcommResult)4; // 对齐HCCL_E_INTERNAL
 
     for (uint32_t idx = 0; idx < descNum; ++idx) {
         if (channelDesc == NULL) {
