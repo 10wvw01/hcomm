@@ -12,6 +12,7 @@
 #define HCCL_INC_ADAPTER_ERROR_MANAGER_H
 
 #include <string>
+
 #include "log.h"
 #include "adapter_error_manager_pub.h"
 
