@@ -604,7 +604,7 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
         sqeArrayPtr += AC_SQE_SIZE;
 
         // 按需打印刷新后的SQE内容
-        if ((UNLIKELY(AicpuCacheUtils::g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+        if ((UNLIKELY(g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
             HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][RefreshSqeTasks_] %uth cached SQE", sqeIdx);
             CHK_RET(AicpuTaskCacheUtils::DumpSqeContent(sqeArrayPtr));
         }
@@ -799,7 +799,7 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const ui
         } // switch(wqeCode)
 
         // 按需打印刷新后的WQE内容
-        if ((UNLIKELY(AicpuCacheUtils::g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+        if ((UNLIKELY(g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
             HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][SubmitCacheEntry] %uth cached WQE", wqeIdx);
             CHK_RET(AicpuTaskCacheUtils::DumpWqeContent(reinterpret_cast<const uint8_t*>(&wqeTask)));
         }
