@@ -40,6 +40,11 @@ public:
             "CcuVariableAlloc: failed");
     }
 
+    explicit Variable(CcuVariableHandle varHandle, uint32_t index = 0) {
+        CCU_THROW_IF_FAILED(CcuVariableCreateByAcquire(varHandle, index, &this->handle),
+            "CcuVariableCreateByAcquire: failed");
+    }
+
     Variable(const Variable& other) {
         this->handle = other.handle;
     }

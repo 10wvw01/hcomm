@@ -43,6 +43,7 @@ constexpr uint32_t CCU_V2_COUNT_XN_NUM = 4096; // 暂时采用宏定义
 
 constexpr uint64_t CCU_RESOURCE_INS_RESERVE_SIZE = 0x100000;  // INS预留空间1M
 constexpr uint64_t CCU_V1_RESOURCE_GSA_RESERVE_SIZE = 0x8000; // v1 GSA预留空间32K
+
 constexpr uint64_t CCU_V2_RESOURCE_GSA_RESERVE_SIZE = 0x0;      // v2 GSA删除
 constexpr uint16_t CCU_RESOURCE_XN_PER_SIZE    = 8;
 constexpr uint16_t CCU_RESOURCE_CKE_PER_SIZE    = 8;
@@ -50,6 +51,8 @@ constexpr uint32_t CCU_RESOURCE_XN_V1_RESERVE_SIZE = 32 * 1024; // xn预留空�
 constexpr uint32_t CCU_RESOURCE_XN_V2_RESERVE_SIZE = 256 * 1024; // xn预留空间256K
 constexpr uint16_t CCU_RESOURCE_INSTR_PER_SIZE = 32;
 constexpr uint32_t CCU_V2_RESOURCE_TOTAL_CNT_XNS_NUM = 4;  // 0.5RTT配置寄存器共4组
+constexpr uint64_t CCU_V1_RESOURCE_XN_RESERVE_SIZE = 0x8000;  // v1 XN预留空间32K
+
 
 constexpr uint32_t MOVE_16_BITS = 16;
 constexpr uint32_t MOVE_20_BITS = 20;

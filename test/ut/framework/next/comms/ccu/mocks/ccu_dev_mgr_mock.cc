@@ -46,6 +46,12 @@ static HcclResult MockAllocResHandle(const int32_t deviceLogicId, const CcuResRe
     return CcuResBatchAllocator::GetInstance(deviceLogicId).AllocResHandle(resReq, handle);
 }
 
+static HcclResult MockAllocRes(const int32_t deviceLogicId, const uint8_t dieId,
+    const ResType resType, const uint32_t num, const bool consecutive, std::vector<ResInfo> &resInfos)
+{
+    return CcuComponent::GetInstance(deviceLogicId).AllocRes(dieId, resType, num, consecutive, resInfos);
+}
+
 static HcclResult MockGetLoopChannelId(const int32_t deviceLogicId, const uint8_t srcDieId,
     const uint8_t dstDieId, uint32_t &channIdx)
 {
@@ -117,6 +123,12 @@ static HcclResult MockGetXnBaseAddr(const uint32_t devLogicId, const uint8_t die
     return CcuResSpecifications::GetInstance(devLogicId).GetXnBaseAddr(dieId, xnBaseAddr);
 }
 
+static HcclResult MockGetCkeBaseAddr(const uint32_t devLogicId, const uint8_t dieId,
+    uint64_t &ckeBaseAddr)
+{
+    return CcuResSpecifications::GetInstance(devLogicId).GetCkeBaseAddr(dieId, ckeBaseAddr);
+}
+
 static HcclResult MockConfigChannel(const int32_t deviceLogicId, const uint8_t dieId,
     ChannelCfg &cfg)
 {
@@ -178,6 +190,7 @@ void MockCcuDevMgr()
 {
     MOCKER(hcomm::CcuGetDieEnableInfo).stubs().will(invoke(hcomm::MockCcuGetDieEnableInfo));
     MOCKER(hcomm::CcuDevMgrImp::AllocResHandle).stubs().will(invoke(hcomm::MockAllocResHandle));
+    MOCKER(hcomm::CcuDevMgrImp::AllocRes).stubs().will(invoke(hcomm::MockAllocRes));
     MOCKER(hcomm::CcuDevMgrImp::GetLoopChannelId).stubs().will(invoke(hcomm::MockGetLoopChannelId));
     MOCKER(hcomm::CcuDevMgrImp::GetResource).stubs().will(invoke(hcomm::MockGetResource));
     MOCKER(hcomm::CcuDevMgrImp::ReleaseResHandle).stubs().will(invoke(hcomm::MockReleaseResHandle));
@@ -190,6 +203,7 @@ void MockCcuDevMgr()
     MOCKER(hcomm::CcuDevMgrImp::GetMissionKey).stubs().will(invoke(hcomm::MockGetMissionKey));
     MOCKER(hcomm::CcuDevMgrImp::GetInstructionNum).stubs().will(invoke(hcomm::MockGetInstructionNum));
     MOCKER(hcomm::CcuDevMgrImp::GetXnBaseAddr).stubs().will(invoke(hcomm::MockGetXnBaseAddr));
+    MOCKER(hcomm::CcuDevMgrImp::GetCkeBaseAddr).stubs().will(invoke(hcomm::MockGetCkeBaseAddr));
     MOCKER(hcomm::CcuDevMgrImp::ConfigChannel).stubs().will(invoke(hcomm::MockConfigChannel));
     MOCKER(hcomm::CcuDevMgrImp::GetCcuResourceSpaceBufInfo).stubs().will(invoke(hcomm::MockGetCcuResourceSpaceBufInfo));
     MOCKER(hcomm::CcuDevMgrImp::GetCcuResourceSpaceTokenInfo).stubs().will(invoke(hcomm::MockGetCcuResourceSpaceTokenInfo));
