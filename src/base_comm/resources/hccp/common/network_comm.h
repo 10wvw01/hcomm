@@ -21,4 +21,9 @@
 int NetCommGetSelfHome(char *homePath, unsigned int pathLen);
 int NetGetGatewayAddress(unsigned int phyId, unsigned int *gtwAddr);
 
+static inline int DlRetConvert(int ret)
+{
+    return ret > 0 ? -ret : ret;
+}
+
 #endif
