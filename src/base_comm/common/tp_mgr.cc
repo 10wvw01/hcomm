@@ -519,9 +519,9 @@ HcclResult TpMgr::ReleaseTpInfo(const GetTpInfoParam &param, const TpInfo &tpInf
     }
 
     if (tpInfo.tpHandle != qosIt->second.tpInfo.tpHandle) {
-        HCCL_ERROR("[TpMgr][%s] failed, tp info[%llu] is not expected[%llu].", __func__, tpInfo.tpHandle,
-            qosIt->second.tpInfo.tpHandle);
-        return HcclResult::HCCL_E_PARA;
+        HCCL_INFO("[TpMgr][%s] tpHandle mismatch, skip release cached[%llu] requested[%llu] param[%s].",
+            __func__, qosIt->second.tpInfo.tpHandle, tpInfo.tpHandle, param.Describe().c_str());
+        return HcclResult::HCCL_SUCCESS;
     }
 
     if (qosIt->second.useCnt > 1) {
@@ -841,6 +841,24 @@ HcclResult TpMgr::CommitTpInfoToCache(const GetTpInfoParam &param, TpInfo tmpTpI
 
     std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
     auto &infoMap = GetInfoCtxMap(param.tpProtocol);
+    auto locIt = infoMap.find(locAddr);
+    if (locIt != infoMap.end()) {
+        auto rmtIt = locIt->second.find(rmtAddr);
+        if (rmtIt != locIt->second.end()) {
+            auto qosIt = rmtIt->second.find(qosKey);
+            if (qosIt != rmtIt->second.end()) {
+                if (qosIt->second.tpInfo.tpHandle == tmpTpInfo.tpHandle) {
+                    qosIt->second.useCnt += 1;
+                    tpInfo = qosIt->second.tpInfo;
+                    return HcclResult::HCCL_SUCCESS;
+                }
+                HCCL_INFO("[TpMgr][%s] tpHandle mismatch, skip store cached[%llu] new[%llu] param[%s].",
+                    __func__, qosIt->second.tpInfo.tpHandle, tmpTpInfo.tpHandle, param.Describe().c_str());
+                tpInfo = tmpTpInfo;
+                return HcclResult::HCCL_SUCCESS;
+            }
+        }
+    }
     auto &rmtMap = infoMap[locAddr][rmtAddr];
     rmtMap[qosKey] = TpInfoCtx{std::move(tmpTpInfo), 1U};
     tpInfo = rmtMap[qosKey].tpInfo;
