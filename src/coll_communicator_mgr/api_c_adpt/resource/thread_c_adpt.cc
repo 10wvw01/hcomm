@@ -219,8 +219,8 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
         ret = engineResMgr.HcclThreadAcquire(newEngine, threadNum, type, config.get(), threads, threadId);
         if (newEngine == CommEngine::COMM_ENGINE_AICPU) {
             if (threadNum != threadId.size()) {
-                HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%u], ret[%d]",
-                    __func__, threadNum, threadId.size()), ret;
+                HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%u]",
+                    __func__, threadNum, threadId.size());
                 return HCCL_E_PARA;
             }
             CHK_RET(HcclStreamProfilingReport(comm, threadNum, threadId.data()));

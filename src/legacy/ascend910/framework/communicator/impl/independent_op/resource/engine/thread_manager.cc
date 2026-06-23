@@ -197,7 +197,7 @@ HcclResult ThreadMgr::SupplementThread(CommEngine engine, uint32_t supplementThr
     auto iter = engineToThreadsMap_.find(std::make_pair(engine, type));
     if (iter == engineToThreadsMap_.end()) {
         HCCL_ERROR("[SupplementThread] engine+type pair not found in engineToThreadsMap_ "
-            "engine[%d], type[%d], ret[%d].", engine, type, ret);
+            "engine[%d], type[%d].", engine, type);
         return HCCL_E_INTERNAL;
     }
     auto &threadVec = iter->second;
@@ -222,7 +222,7 @@ HcclResult ThreadMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum,
     CHK_PTR_NULL(threads);
     CHK_PTR_NULL(config);
     if (threadNum == 0) {
-        HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] threadNum is 0, ret[%d]", ret);
+        HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] threadNum is 0");
         return HCCL_E_PARA;
     }
 
@@ -347,7 +347,7 @@ HcclResult ThreadMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, T
         __func__, commId_.c_str(), engine, threadNum_, notifyNumPerThread_, threadNum, static_cast<int32_t>(type));
 
     if (threadNum == 0) {
-        HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] threadNum is 0, ret[%d]", ret);
+        HCCL_ERROR("[ThreadMgr][HcclThreadAcquire] threadNum is 0");
         return HCCL_E_PARA;
     }
 
