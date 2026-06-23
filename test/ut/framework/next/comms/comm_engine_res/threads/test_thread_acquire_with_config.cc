@@ -278,14 +278,10 @@ TEST_F(TestHcclThreadAcquireWithConfig, Ut_When_V1_AicpuEngineThreadNumMismatch_
     MOCKER_CPP(&hcclComm::GetAicpuCommState).stubs().will(returnValue(true));
     MOCKER_CPP(&AicpuLaunchMgr::ThreadKernelLaunchForComm).stubs().will(returnValue(0));
     MOCKER_CPP(&hcclComm::IsCommunicatorV2).stubs().will(returnValue(false));
+    MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquire).stubs().will(returnValue(HCCL_SUCCESS));
 
     char commName[ROOTINFO_INDENTIFIER_MAX_LENGTH] = {};
     auto hcclCommPtr = make_shared<hccl::hcclComm>(1, 1, commName);
-
-    auto mockAcquire = [&]() -> HcclResult {
-        return HCCL_SUCCESS;
-    };
-    MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquire).stubs().will(invoke(mockAcquire));
 
     ThreadConfig config[2];
     InitValidConfig(config, 2);
