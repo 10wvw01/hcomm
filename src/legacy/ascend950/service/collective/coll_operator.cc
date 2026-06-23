@@ -211,7 +211,6 @@ std::vector<char> opTagToVector(const std::string &opTag)
     std::vector<char> result(MAX_OP_TAG_LEN, '\0');
     auto copyLen = opTag.size() < MAX_OP_TAG_LEN ? opTag.size() :MAX_OP_TAG_LEN;
     std::copy_n(opTag.begin(), copyLen, result.begin());
-
     return result;
 }
 
