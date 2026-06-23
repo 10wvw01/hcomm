@@ -100,17 +100,19 @@ HcclResult AicpuTaskCacheUtils::DumpWqeContent(const uint8_t *wqePtr, uint64_t d
             case UdmaSqOpcode::UDMA_OPC_READ:
             case UdmaSqOpcode::UDMA_OPC_WRITE: {
                 UdmaSqeWrite *udmaSqeWrite = (UdmaSqeWrite *)wqePtr;
-                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpWqeContent] udmaSqe%s wqeType[%u]",
+                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpWqeContent] udmaSqe[%s] wqeType[%u]",
                     ((wqeCode == UdmaSqOpcode::UDMA_OPC_READ) ? "Read" : "Write"), wqeCode);
                 CHK_RET(DumpWqeHeader_(udmaSqeWrite->comm));
-                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpWqeContent] %s", udmaSqeWrite->u.sge.Desc());
+                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpWqeContent] %s",
+                    udmaSqeWrite->u.sge.Desc().c_str());
                 break;
             }
             case UdmaSqOpcode::UDMA_OPC_WRITE_WITH_IMM: {
                 UdmaSqeWriteWithNotify *udmaSqeWriteWithNotify = (UdmaSqeWriteWithNotify *)wqePtr;
-                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpWqeContent] UdmaSqeWriteWithNotify wqeType[%u]", wqeCode);
+                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpWqeContent] UdmaSqeWriteWithNotify "
+                    "wqeType[%u]", wqeCode);
                 CHK_RET(DumpWqeHeader_(udmaSqeWriteWithNotify->comm));
-                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpWqeContent] %s, %s", udmaSqeWriteWithNotify->notify.Desc(), udmaSqeWriteWithNotify->localU.sge.Desc());
+                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheUtils][DumpWqeContent] %s, %s", udmaSqeWriteWithNotify->notify.Desc().c_str(), udmaSqeWriteWithNotify->localU.sge.Desc().c_str());
                 break;
             }
             default: {
