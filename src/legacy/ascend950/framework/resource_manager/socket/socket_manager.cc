@@ -25,7 +25,6 @@
 
 namespace Hccl {
 std::mutex SocketManager::socketLock;
-shared_ptr<Socket> SocketManager::hostSocket_ = nullptr;
 
 void SocketManager::PrepareLinkAndServerInit(const SocketConfig &socketConfig)
 {
