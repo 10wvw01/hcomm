@@ -390,7 +390,8 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
             HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] launch sqe array[%u]", sqeArrayIdx);
             CHK_RET(LaunchSqeTasks_(sqeArrayIdx));
 
-            CHK_RET(ReportTaskProfiling(sqeArrayIdx, baseAddrs, memSizes, count, beginTime));
+            // 对刷新后的SQE构造profiling TaskParam并上报
+            CHK_RET(ReportTaskProfiling_(sqeArrayIdx, baseAddrs, memSizes, count, beginTime));
             
             ++sqeArrayIdx;
         } else if (taskType == TaskArrayType::kTaskArrayTypeWqe) {
@@ -1000,7 +1001,7 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId,
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTaskCacheEntry::ReportTaskCacheUBDMAProfiling(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
+HcclResult AicpuTaskCacheEntry::ReportTaskCacheUBDMAProfiling_(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam)
 {
     DbSqeLocation dbSqeLocation;
@@ -1108,7 +1109,7 @@ HcclResult AicpuTaskCacheEntry::ReportTaskCacheUBDMAProfiling(size_t arrayIdx, u
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTaskCacheEntry::ReportTaskCacheProfiling(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
+HcclResult AicpuTaskCacheEntry::ReportTaskCacheProfiling_(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, u64 beginTime)
 {
     Hccl::TaskParam taskParam{};
@@ -1118,7 +1119,7 @@ HcclResult AicpuTaskCacheEntry::ReportTaskCacheProfiling(size_t arrayIdx, uint32
     const Rt91095StarsSqeType sqeType = static_cast<Rt91095StarsSqeType>(sqeHeaderPtr->type);
     switch (sqeType) {
         case Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA: {
-            CHK_RET(ReportTaskCacheUBDMAProfiling(arrayIdx, dbSqeIdx, baseAddrs, memSizes, count, &taskParam));
+            CHK_RET(ReportTaskCacheUBDMAProfiling_(arrayIdx, dbSqeIdx, baseAddrs, memSizes, count, &taskParam));
             break;
         }
         case Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_RECORD:
@@ -1174,7 +1175,7 @@ HcclResult AicpuTaskCacheEntry::ReportTaskCacheProfiling(size_t arrayIdx, uint32
 }
 
 
-HcclResult AicpuTaskCacheEntry::ReportTaskProfiling(size_t arrayIdx, const uint64_t *baseAddrs,
+HcclResult AicpuTaskCacheEntry::ReportTaskProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, u64 beginTime)
 {
     const bool l0State = Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State();
@@ -1198,7 +1199,7 @@ HcclResult AicpuTaskCacheEntry::ReportTaskProfiling(size_t arrayIdx, const uint6
     RtsqA5 *rtsqA5Ptr = rtsqPtrs_[arrayIdx];
     CHK_PTR_NULL(rtsqA5Ptr);
     for (size_t sqeIdx = 0; sqeIdx < sqeCount; ++sqeIdx) {
-        CHK_PRT(ReportTaskCacheProfiling(arrayIdx, sqeIdx, baseAddrs, memSizes, count, beginTime));
+        CHK_PRT(ReportTaskCacheProfiling_(arrayIdx, sqeIdx, baseAddrs, memSizes, count, beginTime));
         sqeArrayPtr += AC_SQE_SIZE;
     }
 
