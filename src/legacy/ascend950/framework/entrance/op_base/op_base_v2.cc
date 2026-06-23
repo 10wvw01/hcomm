@@ -450,6 +450,21 @@ HcclResult HcclCommInitClusterInfoConfigV2(
     return HCCL_SUCCESS;
 }
 
+HcclResult HcclCheckTaskServiceExist(const std::string &commId, s32 deviceId)
+{
+    auto outerIt = g_taskServiceMap.find(commId);
+    if (outerIt == g_taskServiceMap.end()) {
+        HCCL_ERROR("[CheckTaskServiceExist] TaskService of CommId[%s] deviceId[%d],CommId  Not Found", commId.c_str(), deviceId);
+        return HCCL_E_NOT_FOUND;
+    }
+    auto innerIt = outerIt->second.find(deviceId);
+    if (innerIt == outerIt->second.end()) {
+        HCCL_ERROR("[CheckTaskServiceExist] TaskService of CommId[%s] deviceId[%d],deviceId Not Found", commId.c_str(), deviceId);
+        return HCCL_E_NOT_FOUND;
+    }
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclTaskRegisterV2(HcclComm comm, const char *msgTag, Callback cb)
 {
     HCCL_RUN_INFO("[HcclTaskRegisterV2] start to register task");
@@ -457,17 +472,9 @@ HcclResult HcclTaskRegisterV2(HcclComm comm, const char *msgTag, Callback cb)
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
     s32 deviceId = communicator->GetDeviceLogicId();
-    auto outerIt = g_taskServiceMap.find(commId);
-    if (outerIt == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
-        return HCCL_E_NOT_FOUND;
-    }
-    auto innerIt = outerIt->second.find(deviceId);
-    if (innerIt == outerIt->second.end()) {
-        HCCL_ERROR("[HcclTaskRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
-        return HCCL_E_NOT_FOUND;
-    }
-    return innerIt->second->TaskRegister(msgTag, cb);
+    CHK_RET(HcclCheckTaskServiceExist(commId, deviceId));
+
+    return g_taskServiceMap[commId][deviceId]->TaskRegister(msgTag, cb);
 }
 
 HcclResult HcclTaskRegisterProfV2(HcclComm comm, ProfCallbackTemplate profCallback)
@@ -477,17 +484,8 @@ HcclResult HcclTaskRegisterProfV2(HcclComm comm, ProfCallbackTemplate profCallba
     std::string commId = communicator->GetId();
     HCCL_INFO("[HcclTaskRegisterProfV2] commId[%s]", commId.c_str());
     s32 deviceId = communicator->GetDeviceLogicId();
-    auto outerIt = g_taskServiceMap.find(commId);
-    if (outerIt == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskRegisterProfV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
-        return HCCL_E_NOT_FOUND;
-    }
-    auto innerIt = outerIt->second.find(deviceId);
-    if (innerIt == outerIt->second.end()) {
-        HCCL_ERROR("[HcclTaskRegisterProfV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
-        return HCCL_E_NOT_FOUND;
-    }
-    return innerIt->second->TaskProfRegister(profCallback);
+    CHK_RET(HcclCheckTaskServiceExist(commId, deviceId));
+    return g_taskServiceMap[commId][deviceId]->TaskProfRegister(profCallback);
 }
 
 HcclResult HcclGetDpuSteamIdV2(HcclComm comm, u32 &dpuStreamId) {
@@ -509,17 +507,8 @@ HcclResult HcclTaskUnRegisterV2(HcclComm comm, const char *msgTag)
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
     s32 deviceId = communicator->GetDeviceLogicId();
-    auto outerIt = g_taskServiceMap.find(commId);
-    if (outerIt == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskUnRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
-        return HCCL_E_NOT_FOUND;
-    }
-    auto innerIt = outerIt->second.find(deviceId);
-    if (innerIt == outerIt->second.end()) {
-        HCCL_ERROR("[HcclTaskUnRegisterV2] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
-        return HCCL_E_NOT_FOUND;
-    }
-    return innerIt->second->TaskUnRegister(msgTag);
+    CHK_RET(HcclCheckTaskServiceExist(commId, deviceId));
+    return g_taskServiceMap[commId][deviceId]->TaskUnRegister(msgTag);
 }
 
 HcclResult HcclGetRootInfoV2(HcclRootInfo *rootInfo)

@@ -23,9 +23,9 @@
 #include "adapter_error_manager_pub.h"
 #include "communicator_impl.h"
 #include "phy_topo_builder.h"
+#include "preempt_port_manager.h"
 
 namespace Hccl {
-std::mutex SocketManager::hostSocketLock_;
 
 void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
 {
@@ -480,7 +480,7 @@ void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
     for (auto &rankLevelInfo : rankInfo.rankLevelInfos) {
         shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> graph = PhyTopo::GetInstance()->GetTopoGraph(rankLevelInfo.netLayer);
         if (graph == nullptr) {
-            HCCL_DEBUG("[SocketManager::%s]Can't find the layout %u Graph!", __func__, rankLevelInfo.netLayer);
+            HCCL_DEBUG("[RankInfoDetectClient::%s]Can't find the layout %u Graph!", __func__, rankLevelInfo.netLayer);
             continue;
         }
         std::vector<std::shared_ptr<PhyTopo::Link>> links = graph->GetEdges(rankInfo.localId);
@@ -513,14 +513,14 @@ void RankInfoDetectClient::SetupHostListenPort(u32 devLogicId, u32 devPhyId, con
     u32 basePort = EnvConfig::GetInstance().GetHostNicConfig().GetIfBasePort();
     if (portRange.empty() && basePort != HCCL_INVALID_PORT) {
         listenPort = basePort + devPhyId;
-        HCCL_INFO("[SocketManager::%s] BasePort is configured, listenPort[%u].", __func__, listenPort);
+        HCCL_INFO("[RankInfoDetectClient::%s] BasePort is configured, listenPort[%u].", __func__, listenPort);
         hostPort = listenPort;
         return;
     }
 
     if (portRange.empty()) {
         constexpr u32 HOST_CONTROL_BASE_PORT = 60000;    // 控制面起始port
-        HCCL_INFO("[SocketManager::%s] No port configuration, using default port range[%u, %u]", __func__,
+        HCCL_INFO("[RankInfoDetectClient::%s] No port configuration, using default port range[%u, %u]", __func__,
             HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15);
         SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15};
         portRange.push_back(defaultRange);
@@ -530,7 +530,7 @@ void RankInfoDetectClient::SetupHostListenPort(u32 devLogicId, u32 devPhyId, con
     hostSocket_ = std::make_shared<Socket>(hostSocketHandle, hostIp, HCCL_INVALID_PORT, hostIp,
         "hostport_preempt", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
     PreemptPortManager::GetInstance(devLogicId).ListenPreempt(hostSocket_, portRange, listenPort);
-    HCCL_INFO("[SocketManager::%s] preempt hostPort[%u] success.", __func__, listenPort);
+    HCCL_INFO("[RankInfoDetectClient::%s] preempt hostPort[%u] success.", __func__, listenPort);
     hostPort = listenPort;
 }
 
