@@ -22,6 +22,9 @@ public:
             .stubs()
             .with(mockcpp::any())
             .will(returnValue(true));
+        MOCKER(HcclCheckTaskServiceExist)
+            .stubs()
+            .will(returnValue(HCCL_E_NOT_FOUND));
     }
 
     void TearDown() override {
