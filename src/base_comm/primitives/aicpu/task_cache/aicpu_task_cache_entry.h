@@ -74,7 +74,7 @@ struct AddrRefreshInfo {
     uint32_t memIdx = 0; // 第几个memory range (cachedBaseAddrs_ + cachedSizes_)
 };
 
-// 临时保存的DbSqe相关信息, 用于cache miss时构造DbSqeLocation
+// DbSqe的临时信息, 用于cache miss时构造DbSqeLocation (DbSqe所在的SQE数组插入缓存时才能确定)
 struct DbSqeTmpInfo {
     uint32_t wqeArrayIdx = 0;
     uint32_t dbSqeIdx = 0;
@@ -82,6 +82,7 @@ struct DbSqeTmpInfo {
     DbSqeProfInfo dbSqeProfInfo;
 };
 
+// DbSqe的profiling信息, 用于cache hit时构造profiling TaskParam
 struct DbSqeProfAndRefreshInfo {
     DbSqeProfInfo dbSqeProfInfo;
     AddrRefreshInfo srcAddrRefreshInfo;
@@ -176,12 +177,14 @@ private:
     HcclResult RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId, uint32_t& tokenValue,
         const AddrRefreshInfo& addrRefreshInfo, const uint64_t newRmtAddr, const uint32_t len,
         UbTransportLiteImpl* ubTransportLitePtr) const;
-    HcclResult ReportTaskCacheProfiling(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
+
+    // 使能profiling时, 对每个刷新的SQE构造profiling TaskParam并上报
+    HcclResult ReportTaskProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
         const uint64_t *memSizes, const uint32_t count, u64 beginTime);
-    HcclResult ReportTaskCacheUBDMAProfiling(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
+    HcclResult ReportTaskCacheProfiling_(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
+        const uint64_t *memSizes, const uint32_t count, u64 beginTime);
+    HcclResult ReportTaskCacheUBDMAProfiling_(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
         const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam);
-    HcclResult ReportTaskProfiling(size_t arrayIdx, const uint64_t *baseAddrs,
-        const uint64_t *memSizes, const uint32_t count, u64 beginTime);
 
     // 统计当前cache entry的bytes开销
     uint64_t entryBytes_ = 0;
