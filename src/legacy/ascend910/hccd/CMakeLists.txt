@@ -70,6 +70,7 @@ target_sources(hccd PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/common/health/rank_consistentcy_checker.cc
     ${HCOMM_DIR}/src/legacy/ascend910/common/health/calc_crc.cc
     ${HCOMM_DIR}/src/legacy/ascend910/common/debug/config/config_log.cc
+    ${HCOMM_DIR}/src/legacy/ascend910/framework/common/src/config/env_config.cc
 )
 
 # 头文件搜索路径
