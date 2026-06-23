@@ -15,7 +15,6 @@
 #include "llt_hccl_stub_rank_graph.h"
 #include "launch_aicpu.h"
 #include "coll_comm_profiling.h"
-#include "hccl_comm_op.h"
 
 #define private public
 #define protected public
