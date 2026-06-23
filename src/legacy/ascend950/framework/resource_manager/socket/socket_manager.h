@@ -108,8 +108,6 @@ private:
 
     std::string socketTag_{};
     static std::mutex socketLock;
-    static shared_ptr<Socket> hostSocket_;
-    static std::mutex hostSocketLock_;
 };
 
 } // namespace Hccl

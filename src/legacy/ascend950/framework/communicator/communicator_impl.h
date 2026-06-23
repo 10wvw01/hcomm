@@ -490,7 +490,7 @@ private:
     std::shared_ptr<DevBuffer> barrierOutMemory;
     std::unordered_map<std::string, std::shared_ptr<DevBuffer>> tagWorkspaceMap_;
     bool isFirstBarrier = true;
-    DpuKernelLaunchParam hostArgsTemp;
+    DpuKernelLaunchParam hostArgs;
     // Dpu Kernel Launch 申请的共享内存
     void* hostShareBuf{nullptr};
     void* va_{nullptr};
