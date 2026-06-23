@@ -177,6 +177,7 @@ static CommEngine ConvertEngineToTsType(CommEngine engine)
 HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNum,
     uint32_t notifyNumPerThread, ThreadHandle *threads)
 {
+    u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(!IsValidCommEngine(engine),
         HCCL_ERROR("[%s] commEngine[%d] is invalid", __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
@@ -199,12 +200,10 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
         config[i].notifyNumPerThread = static_cast<uint16_t>(notifyNumPerThread);
     }
 
-    auto* hcclCommLegacy = static_cast<hccl::hcclComm*>(comm);
-    std::string commIdLegacy = hcclCommLegacy->GetIdentifier();
     HcclResult ret = HCCL_SUCCESS;
     std::vector<uint32_t> threadId;
-    if (hcclCommLegacy->IsCommunicatorV2()) {
-        hccl::CollComm* collComm = hcclCommLegacy->GetCollComm();
+    if (hcclComm->IsCommunicatorV2()) {
+        hccl::CollComm* collComm = hcclComm->GetCollComm();
         CHK_PTR_NULL(collComm);
         CommEngineResMgr* engineResMgr = collComm->GetCommEngineResMgr();
         CHK_PTR_NULL(engineResMgr);
@@ -214,10 +213,9 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
             __func__, newEngine, threadNum);
             return ret;
         }
-        u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
-        CHK_RET(HcclThreadAcquireWithConfigDfx(collComm, commIdLegacy, newEngine, beginTime, threadNum, threads, threadId));
+        CHK_RET(HcclThreadAcquireWithConfigDfx(collComm, commId, newEngine, beginTime, threadNum, threads, threadId));
     } else {
-        auto& engineResMgr = hcclCommLegacy->GetIndependentOp().GetCommEngineResMgr();
+        auto& engineResMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr();
         ret = engineResMgr.HcclThreadAcquire(newEngine, threadNum, type, config.get(), threads, threadId);
         if (newEngine == CommEngine::COMM_ENGINE_AICPU) {
             if (threadNum != threadId.size()) {

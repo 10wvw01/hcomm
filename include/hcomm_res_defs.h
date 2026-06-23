@@ -82,9 +82,7 @@ typedef struct {
 typedef struct {
     CommAbiHeader header;
     uint16_t notifyNumPerThread;
-    union {
-        uint8_t reserved[32];
-    };
+    uint8_t reserved[32];
     uint32_t specifiedNotifyTypes[0];
 } ThreadConfig;
 
@@ -96,7 +94,10 @@ static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
         if (config == NULL) {
             return nullPointerErr;
         }
-        (void)memset_s(config, sizeof(ThreadConfig), 0, sizeof(ThreadConfig));
+        errno_t memRet = memset_s(config, sizeof(ThreadConfig), 0, sizeof(ThreadConfig));
+        if (memRet != EOK) {
+            return HCOMM_E_INTERNAL;
+        }
         config->header.version = HCOMM_THREAD_CONFIG_VERSION;
         config->header.magicWord = HCOMM_THREAD_CONFIG_MAGIC_WORD;
         config->header.size = sizeof(ThreadConfig);
