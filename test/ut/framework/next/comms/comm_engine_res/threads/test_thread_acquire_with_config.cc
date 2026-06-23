@@ -200,7 +200,7 @@ TEST_F(TestHcclThreadAcquireWithConfig, Ut_When_V2_CpuEngine_Expect_HCCL_SUCCESS
     bool isDeviceSide{false};
     MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquireV2).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER(HcommThreadRegisterDfx).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcommThreadRegisterDfx).stubs().will(returnValue(0));
 
     auto hcclCommPtr = CreateV2Comm();
     ThreadConfig threadConfig;
@@ -258,7 +258,10 @@ TEST_F(TestHcclThreadAcquireWithConfig, Ut_When_V1_AicpuEngine_Expect_HCCL_SUCCE
     MOCKER_CPP(&hcclComm::GetAicpuCommState).stubs().will(returnValue(true));
     MOCKER_CPP(&AicpuLaunchMgr::ThreadKernelLaunchForComm).stubs().will(returnValue(0));
     MOCKER_CPP(&hcclComm::IsCommunicatorV2).stubs().will(returnValue(false));
-    MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquire).stubs().will(returnValue(HCCL_SUCCESS));
+    std::vector<uint32_t> threadIdVal = {0};
+    MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquire).stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(threadIdVal))
+        .will(returnValue(HCCL_SUCCESS));
     MOCKER(HcclStreamProfilingReport).stubs().will(returnValue(HCCL_SUCCESS));
 
     char commName[ROOTINFO_INDENTIFIER_MAX_LENGTH] = {};
@@ -300,7 +303,10 @@ TEST_F(TestHcclThreadAcquireWithConfig, Ut_When_V1_AicpuEngineStreamProfilingFai
     MOCKER_CPP(&hcclComm::GetAicpuCommState).stubs().will(returnValue(true));
     MOCKER_CPP(&AicpuLaunchMgr::ThreadKernelLaunchForComm).stubs().will(returnValue(0));
     MOCKER_CPP(&hcclComm::IsCommunicatorV2).stubs().will(returnValue(false));
-    MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquire).stubs().will(returnValue(HCCL_SUCCESS));
+    std::vector<uint32_t> threadIdVal = {0};
+    MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquire).stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(threadIdVal))
+        .will(returnValue(HCCL_SUCCESS));
     MOCKER(HcclStreamProfilingReport).stubs().will(returnValue(HCCL_E_INTERNAL));
 
     char commName[ROOTINFO_INDENTIFIER_MAX_LENGTH] = {};
@@ -339,7 +345,7 @@ TEST_F(TestHcclThreadAcquireWithConfig, Ut_When_V2_DfxFail_Expect_Error)
     bool isDeviceSide{false};
     MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquireV2).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER(HcommThreadRegisterDfx).stubs().will(returnValue(HCCL_E_INTERNAL));
+    MOCKER(HcommThreadRegisterDfx).stubs().will(returnValue(1));
 
     auto hcclCommPtr = CreateV2Comm();
     ThreadConfig threadConfig;
