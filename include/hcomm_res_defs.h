@@ -83,7 +83,7 @@ typedef struct {
 static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
 {
     const HcommResult nullPointerErr = (HcommResult)2; // 对齐HCCL_E_PTR
-    const HcommResult nullPointerErr1 = (HcommResult)4; // 对齐HCCL_E_INTERNAL
+    const HcommResult internalErr = (HcommResult)4; // 对齐HCCL_E_INTERNAL
 
     for (uint32_t idx = 0; idx < num; ++idx) {
         if (config == NULL) {
@@ -91,7 +91,7 @@ static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
         }
         errno_t memRet = memset_s(config, sizeof(ThreadConfig), 0, sizeof(ThreadConfig));
         if (memRet != EOK) {
-            return nullPointerErr1;
+            return internalErr;
         }
         config->header.version = HCOMM_THREAD_CONFIG_VERSION;
         config->header.magicWord = HCOMM_THREAD_CONFIG_MAGIC_WORD;
