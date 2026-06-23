@@ -519,9 +519,9 @@ HcclResult TpMgr::ReleaseTpInfo(const GetTpInfoParam &param, const TpInfo &tpInf
     }
 
     if (tpInfo.tpHandle != qosIt->second.tpInfo.tpHandle) {
-        HCCL_INFO("[TpMgr][%s] tpHandle mismatch, skip release cached[%llu] requested[%llu] param[%s].",
-            __func__, qosIt->second.tpInfo.tpHandle, tpInfo.tpHandle, param.Describe().c_str());
-        return HcclResult::HCCL_SUCCESS;
+        HCCL_ERROR("[TpMgr][%s] failed, tp info[%llu] is not expected[%llu].", __func__, tpInfo.tpHandle,
+            qosIt->second.tpInfo.tpHandle);
+        return HcclResult::HCCL_E_PARA;
     }
 
     if (qosIt->second.useCnt > 1) {
@@ -795,21 +795,21 @@ uint8_t TpMgr::CalcTaTimeout(const TpAttrInfo &tpAttrInfo)
 }
 
 HcclResult TpMgr::BuildTpInfoAndCommitQosAttr(const GetTpInfoParam &param, const RequestCtx &reqCtx,
-    const struct HccpTpInfo *baseInfoPtr, const uint32_t tpListIndex, const uint32_t mappedSl, TpInfo &tmpTpInfo)
+    const struct HccpTpInfo *baseInfoPtr, const uint32_t tpListIndex, const uint32_t mappedSl, TpInfo &tpInfo)
 {
-    tmpTpInfo = TpInfo{};
-    tmpTpInfo.tpHandle = baseInfoPtr[tpListIndex].tpHandle;
-    tmpTpInfo.mappedJettyPriority = mappedSl & 0xFU;
-    tmpTpInfo.hasMappedJettyPriority = true;
+    tpInfo = TpInfo{};
+    tpInfo.tpHandle = baseInfoPtr[tpListIndex].tpHandle;
+    tpInfo.mappedJettyPriority = mappedSl & 0xFU;
+    tpInfo.hasMappedJettyPriority = true;
 
     bool isPcieStd = false;
     CHK_RET(IsPcieStdMainboardByPhyId(devPhyId_, isPcieStd));
     if (isPcieStd) {
         HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu] "
                   "param[%s].",
-            __func__, devPhyId_, param.tpProtocol.Describe().c_str(), tmpTpInfo.tpHandle, param.Describe().c_str());
+            __func__, devPhyId_, param.tpProtocol.Describe().c_str(), tpInfo.tpHandle, param.Describe().c_str());
     } else if (param.tpProtocol == TpProtocol::RTP || param.tpProtocol == TpProtocol::UBOE) {
-        CHK_RET(CommitMappedSlToTpAttr(devPhyId_, param.locAddr, tmpTpInfo.tpHandle, mappedSl));
+        CHK_RET(CommitMappedSlToTpAttr(devPhyId_, param.locAddr, tpInfo.tpHandle, mappedSl));
     }
     if (!isPcieStd && param.tpProtocol == TpProtocol::UBOE &&
         reqCtx.tpAttr.dscpConfigMode == 0) {
@@ -819,19 +819,19 @@ HcclResult TpMgr::BuildTpInfoAndCommitQosAttr(const GetTpInfoParam &param, const
         const uint8_t dscpLookupQos = ResolveUboeDscpLookupQos(param, reqCtx.tpInfoNum, slMask);
         uint8_t dscp = 33U;
         (void)Hccl::TpQosGetDscpByQosFromHccnCfg(devPhyId_, dscpLookupQos, dscp);
-        CHK_RET(CommitUboeDscpToTpAttr(devPhyId_, param.locAddr, tmpTpInfo.tpHandle, dscp));
+        CHK_RET(CommitUboeDscpToTpAttr(devPhyId_, param.locAddr, tpInfo.tpHandle, dscp));
         HCCL_INFO("[TpMgr][%s] UBOE dscp updated: tpHandle[%llu] requestQos[%u] dscpLookupQos[%u] dscpBefore[%u] "
                   "dscpAfter[%u].",
-            __func__, tmpTpInfo.tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
+            __func__, tpInfo.tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
             static_cast<unsigned>(dscpBefore), static_cast<unsigned>(dscp));
     }
     HCCL_INFO("[TpMgr][%s] tp qos mapping ok: tpHandle[%llu] tpListIndex[%u] mappedSl[%u] jettyPriority[%u] qos[%u] param[%s].",
-        __func__, tmpTpInfo.tpHandle, tpListIndex, static_cast<unsigned>(mappedSl & 0xFU), tmpTpInfo.mappedJettyPriority,
+        __func__, tpInfo.tpHandle, tpListIndex, static_cast<unsigned>(mappedSl & 0xFU), tpInfo.mappedJettyPriority,
         param.qos & 0xFFU, param.Describe().c_str());
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult TpMgr::CommitTpInfoToCache(const GetTpInfoParam &param, TpInfo tmpTpInfo, TpInfo &tpInfo)
+HcclResult TpMgr::CommitTpInfoToCache(const GetTpInfoParam &param, TpInfo &tpInfo)
 {
     Hccl::IpAddress locAddr{};
     Hccl::IpAddress rmtAddr{};
@@ -841,27 +841,8 @@ HcclResult TpMgr::CommitTpInfoToCache(const GetTpInfoParam &param, TpInfo tmpTpI
 
     std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
     auto &infoMap = GetInfoCtxMap(param.tpProtocol);
-    auto locIt = infoMap.find(locAddr);
-    if (locIt != infoMap.end()) {
-        auto rmtIt = locIt->second.find(rmtAddr);
-        if (rmtIt != locIt->second.end()) {
-            auto qosIt = rmtIt->second.find(qosKey);
-            if (qosIt != rmtIt->second.end()) {
-                if (qosIt->second.tpInfo.tpHandle == tmpTpInfo.tpHandle) {
-                    qosIt->second.useCnt += 1;
-                    tpInfo = qosIt->second.tpInfo;
-                    return HcclResult::HCCL_SUCCESS;
-                }
-                HCCL_INFO("[TpMgr][%s] tpHandle mismatch, skip store cached[%llu] new[%llu] param[%s].",
-                    __func__, qosIt->second.tpInfo.tpHandle, tmpTpInfo.tpHandle, param.Describe().c_str());
-                tpInfo = tmpTpInfo;
-                return HcclResult::HCCL_SUCCESS;
-            }
-        }
-    }
     auto &rmtMap = infoMap[locAddr][rmtAddr];
-    rmtMap[qosKey] = TpInfoCtx{std::move(tmpTpInfo), 1U};
-    tpInfo = rmtMap[qosKey].tpInfo;
+    rmtMap[qosKey] = TpInfoCtx{tpInfo, 1U};
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -874,18 +855,19 @@ HcclResult TpMgr::HandleCompletedRequest(RequestCtx reqCtx, const GetTpInfoParam
         return HcclResult::HCCL_E_NOT_FOUND;
     }
 
+    tpInfo = TpInfo{};
+
     const struct HccpTpInfo *baseInfoPtr = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
     bool isPcieStd = false;
     CHK_RET(IsPcieStdMainboardByPhyId(devPhyId_, isPcieStd));
     if (isPcieStd) {
-        TpInfo tmpTpInfo{};
-        tmpTpInfo.tpHandle = baseInfoPtr[0].tpHandle;
-        tmpTpInfo.mappedJettyPriority = kPcieStdMappedSl;
-        tmpTpInfo.hasMappedJettyPriority = true;
+        tpInfo.tpHandle = baseInfoPtr[0].tpHandle;
+        tpInfo.mappedJettyPriority = kPcieStdMappedSl;
+        tpInfo.hasMappedJettyPriority = true;
         HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip GetTpAttr/SetTpAttr, devPhyId[%u] tpInfoNum[%u] "
                   "mappedSl[%u] tpHandle[%llu] param[%s].",
-            __func__, devPhyId_, tpInfoNum, kPcieStdMappedSl, tmpTpInfo.tpHandle, param.Describe().c_str());
-        return CommitTpInfoToCache(param, std::move(tmpTpInfo), tpInfo);
+            __func__, devPhyId_, tpInfoNum, kPcieStdMappedSl, tpInfo.tpHandle, param.Describe().c_str());
+        return CommitTpInfoToCache(param, tpInfo);
     }
 
     const uint16_t slMask = ReadSlAvailableMask16(reqCtx.tpAttr);
@@ -913,9 +895,8 @@ HcclResult TpMgr::HandleCompletedRequest(RequestCtx reqCtx, const GetTpInfoParam
         return HcclResult::HCCL_E_INTERNAL;
     }
 
-    TpInfo tmpTpInfo{};
-    CHK_RET(BuildTpInfoAndCommitQosAttr(param, reqCtx, baseInfoPtr, tpListIndex, mappedSl, tmpTpInfo));
-    return CommitTpInfoToCache(param, std::move(tmpTpInfo), tpInfo);
+    CHK_RET(BuildTpInfoAndCommitQosAttr(param, reqCtx, baseInfoPtr, tpListIndex, mappedSl, tpInfo));
+    return CommitTpInfoToCache(param, tpInfo);
 }
 
 TpMgr::InfoCtxMap &TpMgr::GetInfoCtxMap(const TpProtocol tpProtocol)
