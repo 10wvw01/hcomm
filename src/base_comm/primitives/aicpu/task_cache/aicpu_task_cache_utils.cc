@@ -26,10 +26,9 @@ namespace hcomm {
 
 u64 g_hcclDebugConfig = 0;
 
-HcclResult AicpuTaskCacheUtils::DumpSqeContent(const uint8_t *sqePtr, uint64_t debugConfig)
+HcclResult AicpuTaskCacheUtils::DumpSqeContent(const uint8_t *sqePtr)
 {
-    g_hcclDebugConfig = debugConfig;
-    if ((UNLIKELY(debugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+    if ((UNLIKELY(g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
         CHK_PTR_NULL(sqePtr);
         Rt91095StarsSqeHeader* sqeHeaderPtr = (Rt91095StarsSqeHeader*)sqePtr;
         const Rt91095StarsSqeType sqeType = static_cast<Rt91095StarsSqeType>(sqeHeaderPtr->type);
@@ -85,14 +84,13 @@ HcclResult AicpuTaskCacheUtils::DumpSqeContent(const uint8_t *sqePtr, uint64_t d
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTaskCacheUtils::DumpWqeContent(const uint8_t *wqePtr, uint64_t debugConfig)
+HcclResult AicpuTaskCacheUtils::DumpWqeContent(const uint8_t *wqePtr)
 {
     // AR5 打印task (UdmaSqeRead or UdmaSqeWrite or UdmaSqeWriteWithNotify)
     // 参考AicpuTaskCacheEntry::UpdateWqeAddrRefreshInfo_, 根据wqeCode解析WQE内容
     // 注意: UdmaSqOpcode::UDMA_OPC_READ/UDMA_OPC_WRITE均使用UdmaSqeWrite
 
-    g_hcclDebugConfig = debugConfig;
-    if ((UNLIKELY(debugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+    if ((UNLIKELY(g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
         CHK_PTR_NULL(wqePtr);
         UdmaSqeCommon* wqeCommonPtr = (UdmaSqeCommon*)(wqePtr);
         const uint8_t wqeCode = static_cast<uint8_t>(wqeCommonPtr->opcode);
