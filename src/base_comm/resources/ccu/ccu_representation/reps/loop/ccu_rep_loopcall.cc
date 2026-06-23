@@ -97,6 +97,11 @@ bool CcuRepLoopCall::Translate(CcuInstr *&instr, uint16_t &instrId, const TransD
     this->instrId = instrId;
     translated    = true;
 
+    if (loopBlock == nullptr) {
+        HCCL_ERROR("[CcuRepLoopCall::Translate] LoopBlock is nullptr!");
+        return false;
+    }
+
     if (!loopBlock->Translated()) {
         Hccl::THROW<Hccl::CcuApiException>("Reference To Invalid LoopBlock");
     }
