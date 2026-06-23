@@ -194,6 +194,8 @@ HcclResult HcclCommActivateCommMemoryV2(HcclComm comm, void *virPtr, size_t size
 HcclResult HcclCommDeactivateCommMemoryV2(HcclComm comm, void *virPtr);
 
 uint32_t HcclGetCommConfigCapabilityV2();
+HcclResult HcclCheckTaskServiceExist(const std::string &commId, s32 deviceId);
+
 #ifdef __cplusplus
 }
 #endif  // __cplusplus
