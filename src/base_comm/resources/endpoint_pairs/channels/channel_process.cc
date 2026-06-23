@@ -158,8 +158,8 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
 
     u32 readyCount = 0;
 
-    static bool hasLoggedFailed = false;
-    static bool hasLoggedTimeout = false;
+    static std::atomic<bool> hasLoggedFailed{false};
+    static std::atomic<bool> hasLoggedTimeout{false};
 
     for (uint32_t i = 0; i < listNum; ++i) {
         const ChannelHandle inHandle = channelList[i];
