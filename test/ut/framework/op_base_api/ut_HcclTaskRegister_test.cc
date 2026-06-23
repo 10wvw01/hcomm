@@ -39,6 +39,20 @@ extern int32_t HcclTaskUnRegister(HcclComm comm, const char *msgTag);
 }
 #endif
 
+HcclResult  HcclCheckTaskServiceExist(const std::string &commId, s32 deviceId)
+{
+    auto outerIt = g_taskServiceMap.find(commId);
+    if (outerIt == g_taskServiceMap.end()) {
+        HCCL_ERROR("[CheckTaskServiceExist] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
+        return HCCL_E_NOT_FOUND;
+    }
+    auto innerIt = outerIt->second.find(deviceId);
+    if (innerIt == outerIt->second.end()) {
+        HCCL_ERROR("[CheckTaskServiceExist] TaskService of CommId[%s] deviceId[%d] Not Found", commId.c_str(), deviceId);
+        return HCCL_E_NOT_FOUND;
+    }
+    return HCCL_SUCCESS;
+}
 // HcclTaskRegister Tests (ascend910)
 
 TEST_F(HcclTaskRegisterTest, Ut_HcclTaskRegister_When_CommIdNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
