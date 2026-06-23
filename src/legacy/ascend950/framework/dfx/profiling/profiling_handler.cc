@@ -207,7 +207,7 @@ void ProfilingHandler::ReportHcclTaskDetailsBatchLog(const std::vector<TaskInfo>
             default:
                 break;
         }
-        HCCL_INFO("Call MsprofReportAdditionalInfo, return value[%d], taskType[%u]", 0, taskTypeValue);
+        HCCL_INFO("ReportHcclTaskDetailsBatchLog, taskType[%u]", taskTypeValue);
     }
 }
 
@@ -1187,7 +1187,7 @@ void ProfilingHandler::ReportStoragedAdditionInfoLog() const
             default:
                 break;
         }
-        HCCL_INFO("Call MsprofReportAdditionalInfo, return value[%d], taskType[%u]", 0, taskTypeValue);
+        HCCL_INFO("ReportStoragedAdditionInfoLog, taskType[%u]", taskTypeValue);
     }
 }
 
