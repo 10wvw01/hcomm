@@ -175,7 +175,7 @@ void RtsqA5::PostLaunchSqeForCache()
     if (UNLIKELY(addSqeArrayCallback_ == nullptr)) {
         THROW<InternalException>("[RtsqA5][PostLaunchSqeForCache] addSqeArrayCallback_ is null");
     }    
-    HcclResult ret = addSqeArrayCallback_(this, aicpuTsThreadPtr_, pendingSqeCnt, locBuf);
+    HcclResult ret = addSqeArrayCallback_(this, aicpuTsThreadPtr_, pendingSqeCnt, locBuf, streamId_);
     if (UNLIKELY(ret != HCCL_SUCCESS)) {
         THROW<InternalException>("[RtsqA5][PostLaunchSqeForCache] addSqeArrayCallback_ failed, ret %d",
             ret);

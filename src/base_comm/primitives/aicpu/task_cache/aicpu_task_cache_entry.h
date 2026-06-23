@@ -74,7 +74,9 @@ struct AddrRefreshInfo {
     uint32_t memIdx = 0; // 第几个memory range (cachedBaseAddrs_ + cachedSizes_)
 };
 
-struct DbSqeIdxAndProfInfo {
+// 临时保存的DbSqe相关信息, 用于cache miss时构造DbSqeLocation
+struct DbSqeTmpInfo {
+    uint32_t wqeArrayIdx = 0;
     uint32_t dbSqeIdx = 0;
     bool isReportTask = false;
     DbSqeProfInfo dbSqeProfInfo;
@@ -97,7 +99,7 @@ public:
 
     // Cache admission (cache miss)
     HcclResult AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicpuTsThreadPtr, const uint64_t sqeCount,
-        const uint8_t* sqeArray);
+        const uint8_t* sqeArray, const uint32_t streamId);
     HcclResult AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr,
         const std::vector<WqeTask>& wqeTasks, const uint32_t streamId, const uint32_t dbSqeIdx, const bool isReportTask,
         const DbSqeProfInfo& dbSqeProfInfo);
@@ -188,7 +190,7 @@ private:
     // 后续AddSqeArray时, 根据streamId才能确定对应的DbSqe在sqeArrays_中的arrayIdx,
     //     从而确定DbSqeLocation并更新dbSqeLocations_和dbSqeLocInfoMap_;
     // 注意: 只有第一次cache miss时, 才会使用该map; 第一次算子展开完成后, 该map一定为空, 因此无需更新entryBytes_
-    std::unordered_map<uint32_t, std::vector<DbSqeIdxAndProfInfo>> streamIdToDbSqeInfoMap_;
+    std::unordered_map<uint32_t, std::vector<DbSqeTmpInfo>> streamIdToDbSqeTmpInfoMap_;
 
     // 多段SQE数组: 每段SQE数组对应一次LaunchTask, 以及相应的RtsqA5指针
     std::vector<uint8_t*> sqeArrays_;
@@ -203,13 +205,13 @@ private:
     std::vector<std::vector<WqeTask>> wqeTaskArrays_;
     std::vector<UbConnLite*> ubConnLitePtrs_;
     std::vector<UbTransportLiteImpl*> ubTransportLiteImplPtrs_;
-    std::vector<DbSqeLocation> dbSqeLocations_;
+    std::vector<DbSqeLocation> dbSqeLocations_; // AddSqeArray时更新
     std::vector<std::vector<AddrRefreshInfo>> wqeLocAddrRefreshInfoArrays_; // 每段每个WQE中locAddr (if any)对应的刷新信息
     std::vector<std::vector<AddrRefreshInfo>> wqeRmtAddrRefreshInfoArrays_; // 每段每个WQE中RmtAddr (if any)对应的刷新信息
 
     // 维护DbSqeLocation-DbSqeProfAndRefreshInfo的映射 (只有profiling使能时, 才需要维护)
     // 注意: dbSqeLocInfoMap_不计入entryBytes_, 避免开启profiling与关闭profiling时aicpu task cache行为不一致
-    std::unordered_map<DbSqeLocation, DbSqeProfAndRefreshInfo> dbSqeLocInfoMap_;
+    std::unordered_map<DbSqeLocation, DbSqeProfAndRefreshInfo> dbSqeLocInfoMap_; // AddSqeArray时更新
 
     // 下发顺序
     std::vector<TaskArrayType> launchOrder_; // 大小一定为SQE+WQE数组之和

@@ -31,7 +31,7 @@ public:
     }
 
     inline static HcclResult AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr,
-        const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx, const bool isReportTask,
+        const std::vector<WqeTask>& wqeTasks, const uint32_t streamId, const uint32_t dbSqeIdx, const bool isReportTask,
         const DbSqeProfInfo& dbSqeProfInfo)
     {
         // 注意: 只有需要cache task时, UbTransportLiteImpl才会调用本函数
@@ -42,14 +42,14 @@ public:
 
         CHK_PTR_NULL(ubConnLitePtr);
 
-        CHK_RET(cacheEntryPtr->AddWqeArray(ubConnLitePtr, ubTransportLiteImplPtr, wqeTasks, dbSqeIdx,
+        CHK_RET(cacheEntryPtr->AddWqeArray(ubConnLitePtr, ubTransportLiteImplPtr, wqeTasks, streamId, dbSqeIdx,
             isReportTask, dbSqeProfInfo));
 
         return HCCL_SUCCESS;
     }
 
     inline static HcclResult AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicpuTsThreadPtr, const uint64_t sqeCount,
-        const uint8_t* sqeArray)
+        const uint8_t* sqeArray, const uint32_t streamId)
     {
         // 注意: 只有需要cache task时, RtsqA5才会调用本函数
         CHK_PRT_RET(NeedCacheTask() == false,
@@ -60,7 +60,7 @@ public:
         CHK_PTR_NULL(rtsqPtr);
         CHK_PTR_NULL(aicpuTsThreadPtr);
 
-        CHK_RET(cacheEntryPtr->AddSqeArray(rtsqPtr, aicpuTsThreadPtr, sqeCount, sqeArray));
+        CHK_RET(cacheEntryPtr->AddSqeArray(rtsqPtr, aicpuTsThreadPtr, sqeCount, sqeArray, streamId));
 
         return HCCL_SUCCESS;
     }
