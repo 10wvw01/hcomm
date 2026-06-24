@@ -110,7 +110,7 @@ HcclResult MirrorTaskManager::AddTaskInfo(u32 streamId, u32 taskId, u32 remoteRa
         slot->dfxOpInfo_ = dfxOpInfo;
         slot->remoteRank_ = remoteRankId;
         slot->isMaster_ = isMaster;
-        slot->channelHandle_ = 0xffffffff;
+        slot->channelHandle_ = INVALID_U64;
         slot->getRemoteRankByHandle_ = nullptr;
     }
     entryPtr->taskNum++;

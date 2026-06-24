@@ -317,6 +317,7 @@ void ProfilingHandler::FillProfCommonInfo(const TaskInfo &taskInfo, MsprofAdditi
     profInfo->transportType     = static_cast<int32_t>(SimpleTaskType::UB);
     if (profInfo->remoteRank == INVALID_VALUE_RANKID) {
         profInfo->transportType = static_cast<int32_t>(SimpleTaskType::LOCAL);
+        profInfo->remoteRank = profInfo->localRank;
         profInfo->linkType = 0;
     }
 }
@@ -399,6 +400,7 @@ void ProfilingHandler::FillDpuProfInfo(const TaskInfo &taskInfo, MsprofAdditiona
     dpuProfInfo->linkType          = static_cast<uint16_t>(taskPara.DMA.linkType);
     if (dpuProfInfo->remoteRank == INVALID_VALUE_RANKID) {
         dpuProfInfo->transportType = static_cast<uint32_t>(SimpleTaskType::LOCAL);
+        dpuProfInfo->remoteRank = dpuProfInfo->localRank;
         dpuProfInfo->linkType = 0;
     }
     dpuProfInfo->taskId     = taskInfo.taskId_;
@@ -468,6 +470,7 @@ void ProfilingHandler::GetHCCLReportData(const TaskInfo &taskInfo, HCCLReportDat
     hcclReportData.profInfo.transportType     = static_cast<int32_t>(SimpleTaskType::UB);
     if (hcclReportData.profInfo.remoteRank == INVALID_VALUE_RANKID) {
         hcclReportData.profInfo.transportType = static_cast<int32_t>(SimpleTaskType::LOCAL);
+        hcclReportData.profInfo.remoteRank = hcclReportData.profInfo.localRank;
         hcclReportData.profInfo.linkType = 0;
     }
     const auto &taskType = taskInfo.taskParam_.taskType;
@@ -497,6 +500,7 @@ void ProfilingHandler::GetHCCLReportData(const TaskInfo &taskInfo, HCCLReportDat
             hcclReportData.dpuProfInfo.linkType = static_cast<uint16_t>(taskPara.DMA.linkType);
             if (hcclReportData.dpuProfInfo.remoteRank == INVALID_VALUE_RANKID) {
                 hcclReportData.dpuProfInfo.transportType = static_cast<uint32_t>(SimpleTaskType::LOCAL);
+                hcclReportData.dpuProfInfo.remoteRank = hcclReportData.dpuProfInfo.localRank;
                 hcclReportData.dpuProfInfo.linkType = 0;
             }
             hcclReportData.dpuProfInfo.taskId = taskInfo.taskId_;
@@ -651,7 +655,7 @@ void ProfilingHandler::ReportCcuInfoLog(const TaskInfo &taskInfo) const
             }
             for (auto i = 0; i < CCU_MAX_CHANNEL_NUM; i++) {
                 if (info.channelId[i] != INVALID_VALUE_CHANNELID
-                    && info.remoteRankId[i] != INVALID_RANKID) {
+                    && info.remoteRankId[i] != INVALID_VALUE_RANKID) {
                     HCCL_INFO("[ProfilingHandler]GetCcuGroupInfo, ccuGroupInfo data is: channelId[%d] =  %u, "
                               "remoteRankId[%d] = %u",
                               i, info.channelId[i], i, info.remoteRankId[i]);

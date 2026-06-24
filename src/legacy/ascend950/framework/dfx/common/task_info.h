@@ -16,8 +16,6 @@
 
 namespace Hccl {
 
-constexpr u32 INVALID_VALUE_RANKID = 0xFFFFFFFF; // rank id非法值
-
 class DfxOpInfo {
 public:
     CollOperator op_;
@@ -61,7 +59,7 @@ public:
     TaskParam                  taskParam_;
     std::shared_ptr<DfxOpInfo> dfxOpInfo_;
     bool                       isMaster_;
-    u64                        channelHandle_{0xffffffff};
+    u64                        channelHandle_{INVALID_U64};
     std::function<u32(u64)> getRemoteRankByHandle_{nullptr};
 
 public:
