@@ -8,8 +8,10 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <algorithm>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 #include "hccl_group.h"
 
@@ -32,7 +34,7 @@ HcclResult initGroupPlanner(HcclComm comm) {
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
     std::shared_ptr<struct hcclKernelPlanner> planner = hcclComm->planner;
     u32 rankSize = INVALID_VALUE_RANKSIZE;
-    hcclComm->GetRankSize(rankSize);
+    CHK_RET(hcclComm->GetRankSize(rankSize));
     planner->rankSize = rankSize;
     HCCL_DEBUG("[initGroupPlanner] ranksize: %d", rankSize);
     
@@ -154,6 +156,43 @@ static HcclResult asyncJobLaunch()
     return HCCL_SUCCESS;
 }
 
+// 计算集合通信算子的数据量（字节），用于按数据量降序排列（仅非V类算子参与排序）
+u64 calcOpDataVolume(const hcclOpInfo& info)
+{
+    switch (info.coll) {
+        case HcclCMDType::HCCL_CMD_ALLGATHER:
+        case HcclCMDType::HCCL_CMD_ALLTOALL:
+        case HcclCMDType::HCCL_CMD_ALLREDUCE:
+        case HcclCMDType::HCCL_CMD_BROADCAST:
+        case HcclCMDType::HCCL_CMD_REDUCE:
+            return info.sendCount * SIZE_TABLE[info.sendType];
+        case HcclCMDType::HCCL_CMD_REDUCE_SCATTER:
+        case HcclCMDType::HCCL_CMD_SCATTER:
+            return info.recvCount * SIZE_TABLE[info.recvType];
+        default:
+            return 0;
+    }
+}
+
+// 对group任务排序：非V类按数据量降序在前，V类保持原序在后
+std::vector<hcclOpInfo> sortGroupTasks(const std::deque<hcclOpInfo>& tasks)
+{
+    std::vector<hcclOpInfo> sorted(tasks.begin(), tasks.end());
+    auto isVariant = [](const hcclOpInfo& op) {
+        return op.coll == HcclCMDType::HCCL_CMD_ALLTOALLV ||
+               op.coll == HcclCMDType::HCCL_CMD_ALLTOALLVC ||
+               op.coll == HcclCMDType::HCCL_CMD_ALLGATHER_V ||
+               op.coll == HcclCMDType::HCCL_CMD_REDUCE_SCATTER_V;
+    };
+    auto itV = std::stable_partition(sorted.begin(), sorted.end(),
+        [&](const hcclOpInfo& op) { return !isVariant(op); });
+    std::stable_sort(sorted.begin(), itV,
+        [](const hcclOpInfo& a, const hcclOpInfo& b) {
+            return calcOpDataVolume(a) > calcOpDataVolume(b);
+        });
+    return sorted;
+}
+
 static HcclResult doLaunches(HcclComm comm)
 {
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
@@ -166,20 +205,23 @@ static HcclResult doLaunches(HcclComm comm)
     }
     HCCL_INFO("[doLaunches] take time [%lld]us.", DURATION_US(TIME_NOW() - startutime));
     if (planner->nTasksColl != 0) {
-        /*展开下发集合通信算子*/
-        while(!planner->collTaskQueue.empty()){
-            hcclOpInfo taskColl = planner->collTaskQueue.front();
-            planner->collTaskQueue.pop_front();
+        /* 按数据量降序排列，V类算子各rank数据量可能不同，统一放到最后，保持原序 */
+        auto sortedTasks = sortGroupTasks(planner->collTaskQueue);
+        HCCL_INFO("Collectives sorted!");
+        for (auto& taskColl : sortedTasks) {
             switch (taskColl.coll) {
                 case HcclCMDType::HCCL_CMD_ALLGATHER:
+                    HCCL_INFO("AllGather, sendCount[%llu]", taskColl.sendCount);
                     HcclAllGatherInner(const_cast<void *>(taskColl.sendbuff), const_cast<void *>(taskColl.recvbuff), taskColl.sendCount,
                                     taskColl.sendType, taskColl.comm, taskColl.stream);
                     break;
                 case HcclCMDType::HCCL_CMD_REDUCE_SCATTER:
+                    HCCL_INFO("ReduceScatter, recvCount[%llu]", taskColl.recvCount);
                     HcclReduceScatterInner(const_cast<void *>(taskColl.sendbuff), const_cast<void *>(taskColl.recvbuff), taskColl.recvCount, 
                                 taskColl.recvType, taskColl.op, taskColl.comm, taskColl.stream);
                     break;
                 case HcclCMDType::HCCL_CMD_ALLREDUCE:
+                    HCCL_INFO("AllReduce, sendCount[%llu]", taskColl.sendCount);
                     HcclAllReduceInner(const_cast<void *>(taskColl.sendbuff), const_cast<void *>(taskColl.recvbuff), taskColl.sendCount, taskColl.sendType, 
                                     taskColl.op, taskColl.comm, taskColl.stream);
                     break;
@@ -217,7 +259,7 @@ static HcclResult doLaunches(HcclComm comm)
                     break;
                 default:
                     HCCL_ERROR("[doLaunches] not supported hcclFunc!");
-                    break;
+                    return HCCL_E_INTERNAL;
             }
         }
     }
