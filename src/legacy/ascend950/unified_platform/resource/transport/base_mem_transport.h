@@ -90,6 +90,7 @@ public:
         u32          devicePhyId{0};
         vector<char> handshakeMsg{};
         AcceleratorState opAcceState{AcceleratorState::AICPU_TS};
+        u32          remotePhyId{0};
         string       Describe() const
 
         {
@@ -246,16 +247,16 @@ protected:
 
     void HandshakeMsgPack(BinaryStream &binaryStream);
 
-    void HandshakeMsgUnpack(BinaryStream &binaryStream);
+    HcclResult HandshakeMsgUnpack(BinaryStream &binaryStream);
 
 private:
-    void CheckLocNotify(CommonLocRes &res);
+    HcclResult CheckLocNotify(CommonLocRes &res);
 
     void CheckLocBuffer(CommonLocRes &res);
 
-    void CheckLocConn(CommonLocRes &res);
+    HcclResult CheckLocConn(CommonLocRes &res);
 
-    void CheckCommonLocRes(CommonLocRes &res);
+    HcclResult CheckCommonLocRes(CommonLocRes &res);
 };
 
 } // namespace Hccl
