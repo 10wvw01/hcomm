@@ -58,6 +58,16 @@ HcclResult AicpuTsUboeChannel::BuildConnection()
         locAddr_, rmtAddr_, opMode, devUsed, Hccl::HrtUbJfcMode::STARS_POLL, ctx.locAddr, ctx.rmtAddr, ctx.qosPre);
     CHK_SMART_PTR_NULL(ubConn);
 
+    if (devBaseAttr_.maxReadSize == 0 || devBaseAttr_.maxWriteSize == 0) {
+        HCCL_ERROR("[AicpuTsUboeChannel][%s] maxReadSize[%u] or maxWriteSize[%u] must not be zero", __func__,
+            devBaseAttr_.maxReadSize, devBaseAttr_.maxWriteSize);
+        return HCCL_E_PARA;
+    }
+    ubConn->SetMaxReadSize(devBaseAttr_.maxReadSize);
+    ubConn->SetMaxWriteSize(devBaseAttr_.maxWriteSize);
+    HCCL_INFO("[AicpuTsUboeChannel][%s] maxReadSize[%u], maxWriteSize[%u]", __func__, devBaseAttr_.maxReadSize,
+        devBaseAttr_.maxWriteSize);
+
     commonRes_.connVec.clear();
     commonRes_.connVec.emplace_back(ubConn.get());
     connections_.clear();
