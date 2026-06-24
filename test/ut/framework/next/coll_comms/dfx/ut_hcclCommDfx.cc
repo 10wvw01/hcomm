@@ -40,7 +40,7 @@ protected:
         EXPECT_EQ(dfx_->Init(0, "test_comm", 0), HCCL_SUCCESS);
 
         dfxLite_ = std::make_unique<HcclCommDfxLite>();
-        EXPECT_EQ(dfxLite_->Init(0, "test_comm"), HCCL_SUCCESS);
+        EXPECT_EQ(dfxLite_->Init(0, "test_comm", 0), HCCL_SUCCESS);
     }
 
     virtual void TearDown()
