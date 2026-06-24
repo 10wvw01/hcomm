@@ -191,7 +191,16 @@ HcclResult AicpuTsRoceRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc,
     CHK_PTR_NULL(memDesc);
     CHK_PTR_NULL(memDescLen);
 
-    auto *buf = reinterpret_cast<hccl::LocalRdmaRmaBuffer *>(memHandle);
+    auto it = std::find_if(allRegisteredBuffers_.begin(), allRegisteredBuffers_.end(),
+        [memHandle](const std::shared_ptr<hccl::LocalRdmaRmaBuffer> &buffer) {
+            return buffer != nullptr && buffer.get() == memHandle;
+        });
+    if (it == allRegisteredBuffers_.end()) {
+        HCCL_ERROR("[AicpuTsRoceRegedMemMgr][MemoryExport] memHandle[%p] is not registered.", memHandle);
+        return HCCL_E_NOT_FOUND;
+    }
+
+    auto *buf = it->get();
     std::string &ser = buf->Serialize();
     if (ser.empty()) {
         HCCL_ERROR("[AicpuTsRoceRegedMemMgr][MemoryExport] Serialize empty");
