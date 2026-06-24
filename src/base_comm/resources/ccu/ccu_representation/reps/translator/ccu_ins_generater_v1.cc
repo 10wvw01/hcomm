@@ -840,7 +840,7 @@ HcclResult CcuInsGeneraterV1::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
     const auto &loops = bundlePtr->GetLoops();
 
     for (const auto &loop : loops) {
-        if (!loop.isVarBased) {
+        if (loop.layout == CcuRepLoopGroupBundle::Layout::Config) {
             uint64_t lpImm = GetLoopParam(loop.executor.Id(), loop.config.addrOffset, loop.config.iterNum);
             LoadImdToXnInstr(instr++, loop.loopParamVar.Id(), lpImm);
             curInstrId++;
@@ -853,7 +853,7 @@ HcclResult CcuInsGeneraterV1::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
         }
     }
 
-    if (!bundlePtr->IsGroupVarBased()) {
+    if (bundlePtr->GetLayout() == CcuRepLoopGroupBundle::Layout::Config) {
         uint64_t parallelImm = GetParallelParam(bundlePtr->GetConfig().cloneNum, bundlePtr->GetRepeatLoopIdx(),
                                                 bundlePtr->GetTotalLoopNum());
         LoadImdToXnInstr(instr++, bundlePtr->GetParallelVar().Id(), parallelImm);

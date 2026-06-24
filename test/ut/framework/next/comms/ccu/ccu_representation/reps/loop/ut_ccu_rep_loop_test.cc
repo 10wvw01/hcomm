@@ -493,7 +493,7 @@ protected:
         entry.repLoopBlock = std::make_shared<CcuRepLoopBlock>(&insGen, "loop_block");
         entry.repLoopBlock->Append(std::make_shared<CcuRepNop>(&insGen));
         entry.loopParamVar = Variable(nullptr);
-        entry.isVarBased = false;
+        entry.layout = CcuRepLoopGroupBundle::Layout::Config;
 
         CcuInstr blockInstr[1] {};
         CcuInstr* blockPtr = blockInstr;

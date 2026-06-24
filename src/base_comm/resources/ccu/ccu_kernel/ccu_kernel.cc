@@ -1855,6 +1855,61 @@ CcuResult CcuKernel::LoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoo
 
     auto bundle = std::make_shared<CcuRep::CcuRepLoopGroupBundle>(
         insGenerator, desc.parallelVar, desc.offsetVar);
+    // 960(V2) 下旧双 Variable 构造需在翻译期把 parallelVar 重排为新 Xm，预分配目的/临时寄存器
+    if (ccuVersion_ == CcuVersion::CCU_V2) {
+        bundle->SetCompatRemapVars(CreateVariable(), CreateVariable());
+    }
+    desc.bundleRep = bundle;
+    Append(bundle);
+
+    loopGroupMap_[handle] = std::move(desc);
+    *group = handle;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuKernel::LoopGroupCreateFromVar960(CcuLoopGroup *group, uint32_t maxLoopNum,
+    CcuVariableHandle parallelVarHandle, CcuVariableHandle offsetVarHandle, CcuVariableHandle xnOffsetVarHandle)
+{
+    if (ccuVersion_ != CcuVersion::CCU_V2) {
+        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVar960] only supported on 960 (V2)");
+        return CcuResult::CCU_E_NOT_SUPPORT;
+    }
+    if (group == nullptr) {
+        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVar960] null pointer for group");
+        return CcuResult::CCU_E_PTR;
+    }
+    if (loopBodyDepth_ > 0) {
+        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVar960] cannot create loop group inside a loop body");
+        return CcuResult::CCU_E_INTERNAL;
+    }
+    if (inFuncBody_) {
+        funcBodyError_ = true;
+        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVar960] cannot create loop group inside a func body");
+        return CcuResult::CCU_E_INTERNAL;
+    }
+
+    CCU_CHK_RET(EnsureLoopEnginePool(maxLoopNum));
+
+    CcuRep::Variable *parallelVarPtr = nullptr;
+    CcuRep::Variable *offsetVarPtr = nullptr;
+    CcuRep::Variable *xnOffsetVarPtr = nullptr;
+    CCU_CHK_RET(GetVariableByHandle(parallelVarHandle, &parallelVarPtr));
+    CCU_CHK_RET(GetVariableByHandle(offsetVarHandle, &offsetVarPtr));
+    CCU_CHK_RET(GetVariableByHandle(xnOffsetVarHandle, &xnOffsetVarPtr));
+
+    CcuLoopGroup handle = ++loopGroupHandleCounter_;
+
+    LoopGroupDescriptor desc;
+    desc.parallelVar = CcuRep::Variable(*parallelVarPtr);
+    desc.offsetVar = CcuRep::Variable(*offsetVarPtr);
+    desc.xnOffsetVar = CcuRep::Variable(*xnOffsetVarPtr);
+    desc.isVarBased = true;
+    desc.isVersion960 = true;
+
+    // offset(xnOffset/Xp) 暂不下传，翻译期统一填 0
+    auto bundle = std::make_shared<CcuRep::CcuRepLoopGroupBundle>(
+        insGenerator, desc.parallelVar, desc.offsetVar);
+    bundle->SetLayout(CcuRep::CcuRepLoopGroupBundle::Layout::Version960);
     desc.bundleRep = bundle;
     Append(bundle);
 
@@ -1910,7 +1965,7 @@ CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
     entry.executor = loopEnginePool[loopIdx];
     entry.repLoopBlock = loopDesc.repLoopBlock;
     entry.loopParamVar = CreateVariable();
-    entry.isVarBased = false;
+    entry.layout = CcuRep::CcuRepLoopGroupBundle::Layout::Config;
 
     auto bundle = std::static_pointer_cast<CcuRep::CcuRepLoopGroupBundle>(grpDesc.bundleRep);
     bundle->AddLoop(entry);
@@ -1966,7 +2021,81 @@ CcuResult CcuKernel::LoopGroupAddLoopFromVar(CcuLoopGroup group,
     entry.executor = loopEnginePool[loopIdx];
     entry.repLoopBlock = loopDesc.repLoopBlock;
     entry.loopParamVar = CcuRep::Variable(*loopParamVarPtr);
-    entry.isVarBased = true;
+    entry.layout = CcuRep::CcuRepLoopGroupBundle::Layout::PackedVar;
+    // 960(V2) 下需在翻译期把旧单变量 loopParamVar 拆分到三寄存器，预分配目的寄存器
+    if (ccuVersion_ == CcuVersion::CCU_V2) {
+        entry.iterNumVar = CreateVariable();
+        entry.gsaOffsetVar = CreateVariable();
+        entry.ctxIdVar = CreateVariable();
+    }
+
+    auto bundle = std::static_pointer_cast<CcuRep::CcuRepLoopGroupBundle>(grpDesc.bundleRep);
+    bundle->AddLoop(entry);
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuKernel::LoopGroupAddLoopFromVar960(CcuLoopGroup group,
+    CcuLoop loop, CcuVariableHandle iterNumVarHandle, CcuVariableHandle gsaOffsetVarHandle,
+    CcuVariableHandle ctxIdVarHandle)
+{
+    if (ccuVersion_ != CcuVersion::CCU_V2) {
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar960] only supported on 960 (V2)");
+        return CcuResult::CCU_E_NOT_SUPPORT;
+    }
+
+    auto grpIt = loopGroupMap_.find(group);
+    if (grpIt == loopGroupMap_.end()) {
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar960] invalid group handle %lu", group);
+        return CcuResult::CCU_E_PARA;
+    }
+    auto &grpDesc = grpIt->second;
+
+    auto loopIt = loopMap_.find(loop);
+    if (loopIt == loopMap_.end()) {
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar960] invalid loop handle %lu", loop);
+        return CcuResult::CCU_E_PARA;
+    }
+    auto &loopDesc = loopIt->second;
+
+    if (!loopDesc.bodyDefined) {
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar960] loop %lu body not defined", loop);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+
+    constexpr uint32_t poolDieId = 0;
+    auto &loopEnginePool = res_.blockExecutor[poolDieId];
+    const uint32_t loopIdx = grpDesc.loopCount;
+    if (loopIdx >= loopEnginePool.size()) {
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar960] loopEngine pool exhausted "
+                   "(pool size %zu, loopIdx %u). Pass a larger maxLoopNum to "
+                   "CcuLoopGroupCreateFromVar960 so the pool can be extended at create time.",
+                   loopEnginePool.size(), loopIdx);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    CcuRep::Variable *iterNumVarPtr = nullptr;
+    CcuRep::Variable *gsaOffsetVarPtr = nullptr;
+    CcuRep::Variable *ctxIdVarPtr = nullptr;
+    CCU_CHK_RET(GetVariableByHandle(iterNumVarHandle, &iterNumVarPtr));
+    CCU_CHK_RET(GetVariableByHandle(gsaOffsetVarHandle, &gsaOffsetVarPtr));
+    CCU_CHK_RET(GetVariableByHandle(ctxIdVarHandle, &ctxIdVarPtr));
+
+    grpDesc.loopCount++;
+
+    Version960LoopRecord record;
+    record.iterNumVar = CcuRep::Variable(*iterNumVarPtr);
+    record.gsaOffsetVar = CcuRep::Variable(*gsaOffsetVarPtr);
+    record.ctxIdVar = CcuRep::Variable(*ctxIdVarPtr);
+    grpDesc.version960Loops.push_back(record);
+
+    CcuRep::CcuRepLoopGroupBundle::LoopEntry entry;
+    entry.executor = loopEnginePool[loopIdx];
+    entry.repLoopBlock = loopDesc.repLoopBlock;
+    entry.iterNumVar = CcuRep::Variable(*iterNumVarPtr);
+    entry.gsaOffsetVar = CcuRep::Variable(*gsaOffsetVarPtr);
+    entry.ctxIdVar = CcuRep::Variable(*ctxIdVarPtr);
+    entry.layout = CcuRep::CcuRepLoopGroupBundle::Layout::Version960;
 
     auto bundle = std::static_pointer_cast<CcuRep::CcuRepLoopGroupBundle>(grpDesc.bundleRep);
     bundle->AddLoop(entry);

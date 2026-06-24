@@ -24,12 +24,23 @@ namespace CcuRep {
 
 class CcuRepLoopGroupBundle : public CcuRepBase {
 public:
+    // loopgroup 的构造/数据布局，决定翻译期走哪条分支；与硬件版本无关（硬件版本由 InsGenerater 决定）
+    enum class Layout {
+        Config,      // 结构体 config 构造
+        PackedVar,   // 旧打包变量构造（兼容路径）
+        Version960,  // 960 三变量直传
+    };
+
     struct LoopEntry {
         CcuLoopConfig config;
         Executor executor;
         std::shared_ptr<CcuRepLoopBlock> repLoopBlock;
         Variable loopParamVar;
-        bool isVarBased{false};
+        // 960 直传三变量；兼容路径下由 kernel 预分配、翻译期填入拆分结果
+        Variable iterNumVar;
+        Variable gsaOffsetVar;
+        Variable ctxIdVar;
+        Layout layout{Layout::Config};
     };
 
     CcuRepLoopGroupBundle(CcuInsGeneraterBase* insGenPtr, const CcuLoopGroupConfig &config,
@@ -39,6 +50,14 @@ public:
     void AddLoop(const LoopEntry &entry);
     void SetRepeatLoopIdx(uint64_t idx) { repeatLoopIdx_ = idx; }
     void SetTotalLoopNum(uint64_t num) { totalLoopNum_ = num; }
+    void SetLayout(Layout layout) { layout_ = layout; }
+    // 兼容旧双 Variable 构造在 V2 下的位重排：newParallelVar 存重排后的新 Xm，scratchVar 供位运算临时使用
+    void SetCompatRemapVars(const Variable &newParallelVar, const Variable &scratchVar)
+    {
+        // Variable 的 const& operator= 是 DSL 赋值，须用临时量走移动赋值做纯拷贝
+        newParallelVar_ = Variable(newParallelVar);
+        scratchVar_ = Variable(scratchVar);
+    }
 
     bool        Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep) override;
     uint16_t    InstrCount() override;
@@ -52,7 +71,9 @@ public:
     const Variable &GetParallelVar() const { return parallelVar_; }
     uint64_t GetRepeatLoopIdx() const { return repeatLoopIdx_; }
     uint64_t GetTotalLoopNum() const { return totalLoopNum_; }
-    bool IsGroupVarBased() const { return isGroupVarBased_; }
+    Layout GetLayout() const { return layout_; }
+    const Variable &GetNewParallelVar() const { return newParallelVar_; }
+    const Variable &GetScratchVar() const { return scratchVar_; }
 
 private:
     uint16_t LoopGroupInstrOffsetInBundle() const;
@@ -64,7 +85,9 @@ private:
     uint64_t repeatLoopIdx_{0};
     uint64_t totalLoopNum_{0};
     std::vector<LoopEntry> loops_;
-    bool isGroupVarBased_{false};
+    Layout layout_{Layout::Config};
+    Variable newParallelVar_;
+    Variable scratchVar_;
 };
 
 }; // namespace CcuRep

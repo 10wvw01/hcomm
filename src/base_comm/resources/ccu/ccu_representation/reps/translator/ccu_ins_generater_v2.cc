@@ -1298,13 +1298,96 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
 HcclResult CcuInsGeneraterV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
     CcuRepLoopGroupBundle* bundlePtr, const TransDep &dep)
 {
-    (void)ccuKernel;
-    (void)instr;
-    (void)curInstrId;
-    (void)bundlePtr;
-    (void)dep;
-    HCCL_ERROR("[CcuInsGeneraterV2][CcuRepLoopGroupBundleTranslate] not supported on V2 yet");
-    return HcclResult::HCCL_E_NOT_SUPPORT;
+    UNUSED(ccuKernel);
+    const auto &loops = bundlePtr->GetLoops();
+    const auto layout = bundlePtr->GetLayout();
+    // 兼容路径：旧双 Variable 构造在 V2 下需插入位重排指令
+    const bool isCompat = (layout == CcuRepLoopGroupBundle::Layout::PackedVar);
+    if (layout == CcuRepLoopGroupBundle::Layout::Config) {
+        HCCL_ERROR("[CcuInsGeneraterV2][CcuRepLoopGroupBundleTranslate] config-based loopgroup not supported on V2 yet");
+        return HcclResult::HCCL_E_NOT_SUPPORT;
+    }
+
+    // 每个 loop 的寄存器准备：ctxId 载入 loopEngine executor id；兼容路径还需从 loopParamVar 拆出 iterNum/gsaOffset
+    for (const auto &loop : loops) {
+        CcuV2::LoadImdToXn(instr++, loop.ctxIdVar.Id(), loop.executor.Id());
+        curInstrId++;
+        if (isCompat) {
+            // loopParamVar 布局：iterNum[12:0] gsaOffset[44:13] ctxId[52:45]
+            CcuV2::LoadImdToXn(instr++, dep.reserveXnId, 0x1FFFULL);  // mask(13)
+            curInstrId++;
+            CcuV2::And(instr++, loop.iterNumVar.Id(), loop.loopParamVar.Id(), dep.reserveXnId);
+            curInstrId++;
+            CcuV2::LoadImdToXn(instr++, dep.reserveXnId, 13);
+            curInstrId++;
+            CcuV2::SRL(instr++, loop.gsaOffsetVar.Id(), loop.loopParamVar.Id(), dep.reserveXnId);
+            curInstrId++;
+            CcuV2::LoadImdToXn(instr++, dep.reserveXnId, 0xFFFFFFFFULL);  // mask(32)
+            curInstrId++;
+            CcuV2::And(instr++, loop.gsaOffsetVar.Id(), loop.gsaOffsetVar.Id(), dep.reserveXnId);
+            curInstrId++;
+        }
+    }
+
+    // loopGroupConfig(Xn) 寄存器：新 960 用户直接给出；兼容路径需把旧 parallelVar 重排到新分布
+    // 新分布：LoopNum[8:0] RepeatLoopIndex[15:9] ExtendNum[22:16]
+    // 旧分布：totalLoopNum<<41 repeatLoopIndex<<48 repeatNum<<55
+    uint16_t loopGroupConfigId = bundlePtr->GetParallelVar().Id();
+    if (isCompat) {
+        const uint16_t newXm = bundlePtr->GetNewParallelVar().Id();
+        const uint16_t scratch = bundlePtr->GetScratchVar().Id();
+        const uint16_t src = bundlePtr->GetParallelVar().Id();
+        struct FieldMap { uint16_t srcShift; uint16_t dstShift; };
+        const FieldMap fields[] = {{41, 0}, {48, 9}, {55, 16}};
+        for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
+            const uint16_t dst = (i == 0) ? newXm : scratch;
+            CcuV2::LoadImdToXn(instr++, dep.reserveXnId, fields[i].srcShift);
+            curInstrId++;
+            CcuV2::SRL(instr++, dst, src, dep.reserveXnId);
+            curInstrId++;
+            CcuV2::LoadImdToXn(instr++, dep.reserveXnId, 0x7FULL);  // mask(7)
+            curInstrId++;
+            CcuV2::And(instr++, dst, dst, dep.reserveXnId);
+            curInstrId++;
+            if (fields[i].dstShift != 0) {
+                CcuV2::LoadImdToXn(instr++, dep.reserveXnId, fields[i].dstShift);
+                curInstrId++;
+                CcuV2::SLL(instr++, dst, dst, dep.reserveXnId);
+                curInstrId++;
+                CcuV2::Or(instr++, newXm, newXm, scratch);
+                curInstrId++;
+            }
+        }
+        CcuV2::LoadImdToXn(instr++, dep.reserveXnId, 0);  // 恢复常量 0，供 LoopGroup 的 Xp 使用
+        curInstrId++;
+        loopGroupConfigId = newXm;
+    }
+
+    // LoopGroup 指令：loops 定义在其后第 3 条起（跳过随后的 2 条无条件跳转指令）
+    // resOffset(Xm) 用旧/新一致的 offsetVar 直传；xnOffset(Xp) 暂填常量 0(reserveXn)
+    CcuV2::LoopGroup(instr++, curInstrId + 3, loopGroupConfigId, bundlePtr->GetOffsetParam().Id(), dep.reserveXnId);
+    curInstrId++;
+
+    // 无条件跳转，跳过后续 loop 定义
+    const uint16_t loopCount = static_cast<uint16_t>(loops.size());
+    const uint16_t jumpInstrId = curInstrId + 1;
+    const uint16_t targetInstrId = curInstrId + 2 + loopCount;
+    CcuV2::LoadImdToXn(instr++, dep.reserveXnId, GetRelativeInstrId(jumpInstrId, targetInstrId));
+    curInstrId++;
+    CcuV2::Jump(instr++, dep.reserveXnId, 0, 0, static_cast<int>(ConditionType::DEFAULT));
+    curInstrId++;
+
+    for (const auto &loop : loops) {
+        const auto &block = loop.repLoopBlock;
+        CcuV2::Loop(instr++, block->StartInstrId(), block->StartInstrId() + block->InstrCount() - 1,
+                    loop.iterNumVar.Id(), loop.gsaOffsetVar.Id(), loop.ctxIdVar.Id());
+        curInstrId++;
+    }
+
+    CcuV2::LoadImdToXn(instr++, dep.reserveXnId, 0);
+    curInstrId++;
+
+    return HcclResult::HCCL_SUCCESS;
 }
 
 }

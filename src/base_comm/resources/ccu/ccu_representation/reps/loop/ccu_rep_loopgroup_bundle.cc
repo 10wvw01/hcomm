@@ -28,7 +28,7 @@ CcuRepLoopGroupBundle::CcuRepLoopGroupBundle(CcuInsGeneraterBase* insGenPtr, con
 
 CcuRepLoopGroupBundle::CcuRepLoopGroupBundle(CcuInsGeneraterBase* insGenPtr,
                                              const Variable &parallelVar, const Variable &offsetVar)
-    : insGenPtr_(insGenPtr), parallelVar_(parallelVar), offsetVar_(offsetVar), isGroupVarBased_(true)
+    : insGenPtr_(insGenPtr), parallelVar_(parallelVar), offsetVar_(offsetVar), layout_(Layout::PackedVar)
 {
     type = CcuRepType::LOOPGROUP;
 }
@@ -43,13 +43,13 @@ uint16_t CcuRepLoopGroupBundle::LoopGroupInstrOffsetInBundle() const
     uint16_t loopCount = static_cast<uint16_t>(loops_.size());
     uint16_t varBasedLoopCount = 0;
     for (const auto &loop : loops_) {
-        if (loop.isVarBased) {
+        if (loop.layout != Layout::Config) {
             varBasedLoopCount++;
         }
     }
     return (loopCount - varBasedLoopCount)
          + (varBasedLoopCount * 2)
-         + (isGroupVarBased_ ? 0 : 2);
+         + (layout_ != Layout::Config ? 0 : 2);
 }
 
 uint16_t CcuRepLoopGroupBundle::GetStartLoopInstrId() const
@@ -60,6 +60,11 @@ uint16_t CcuRepLoopGroupBundle::GetStartLoopInstrId() const
 uint16_t CcuRepLoopGroupBundle::InstrCount()
 {
     uint16_t loopCount = static_cast<uint16_t>(loops_.size());
+    if (layout_ == Layout::Version960) {
+        // 960 新三变量：每 loop 1 条 ctxId 载入 + loopgroup + 2 条跳过 + 每 loop 1 条 Loop + 1 条收尾
+        instrCount = loopCount + 1 + 2 + loopCount + 1;
+        return instrCount;
+    }
     instrCount = LoopGroupInstrOffsetInBundle()
                + 1
                + 2
