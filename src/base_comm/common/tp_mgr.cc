@@ -127,6 +127,8 @@ static bool ApplyQosTpSlPolicy(const GetTpInfoParam &param, uint16_t slMask,
     const uint32_t groupIdx =
         (numGroups == 3U) ? (qos < 3U ? 0U : (qos < 5U ? 1U : 2U)) : ((qos * numGroups) / 8U);
     if (groupIdx >= numGroups) {
+        HCCL_ERROR("[TpMgr][%s] groupIdx out of range: groupIdx[%u] numGroups[%u] qos[%u] slAvailableCnt[%u].",
+            __func__, groupIdx, numGroups, qos, slAvailableCnt);
         return false;
     }
 
