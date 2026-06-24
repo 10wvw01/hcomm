@@ -110,6 +110,8 @@ std::vector<char> DevUbConnection::GetUniqueId() const
     binaryStream << tpn;
     binaryStream << rmtEid.raw;
     binaryStream << locEid.raw;
+    binaryStream << maxReadSize;
+    binaryStream << maxWriteSize;
 
     std::vector<char> result;
     binaryStream.Dump(result);
@@ -1060,6 +1062,16 @@ bool IfNeedUpdatingUbCi(const std::vector<DevUbConnection *> &ubConns)
         }
     }
     return false;
+}
+
+void DevUbConnection::SetMaxReadSize(u32 value)
+{
+    maxReadSize = value;
+}
+
+void DevUbConnection::SetMaxWriteSize(u32 value)
+{
+    maxWriteSize = value;
 }
 
 } // namespace Hccl
