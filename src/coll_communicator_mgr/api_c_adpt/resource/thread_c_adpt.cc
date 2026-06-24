@@ -174,9 +174,6 @@ static CommEngine ConvertEngineToTsType(CommEngine engine)
     if (engine == COMM_ENGINE_AICPU_TS) {
         return COMM_ENGINE_AICPU;
     }
-    if (!IsValidCommEngine(engine)) {
-        return COMM_ENGINE_RESERVED;
-    }
     return engine;
 }
 
