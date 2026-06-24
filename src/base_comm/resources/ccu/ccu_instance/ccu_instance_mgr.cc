@@ -18,6 +18,7 @@ namespace hcomm {
 
 CcuInstanceMgr::~CcuInstanceMgr()
 {
+    HCCL_INFO("TESTFB ~CcuInstanceMgr");
     if (!initializedFlag_) {
         return;
     }
@@ -54,6 +55,7 @@ CcuResult CcuInstanceMgr::Init()
 
 CcuResult CcuInstanceMgr::Deinit()
 {
+    HCCL_INFO("TESTFB Deinit");
     std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
     insMap_.clear();
     initializedFlag_ = false;
@@ -93,6 +95,10 @@ CcuInstance *CcuInstanceMgr::Get(CcuInsHandle insHandle) const
 
 CcuResult CcuInstanceMgr::Destroy(CcuInsHandle insHandle)
 {
+    HCCL_INFO("TESTFB Destroy");
+    if (!initializedFlag_) {
+        return CcuResult::CCU_SUCCESS;
+    }
     std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
     auto it = insMap_.find(insHandle);
     if (it == insMap_.end()) {
