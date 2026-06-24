@@ -125,7 +125,7 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
     u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();
-    HCCL_RUN_INFO("Entry-%s:comm[%s] engine[%u] reqThreadNum[%u].",
+    HCCL_RUN_INFO("Entry-%s:comm[%s] engine[%u] ThreadNum[%u].",
         __func__, commId.c_str(), engine, threadNum);
 
     HcclResult ret = HCCL_SUCCESS;
@@ -190,7 +190,7 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
 
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();
-    HCCL_RUN_INFO("Entry-%s:comm[%s] engine[%u] reqThreadNum[%u] notifyNumPerThread[%u]",
+    HCCL_RUN_INFO("Entry-%s:comm[%s] engine[%u] ThreadNum[%u] notifyNumPerThread[%u]",
         __func__, commId.c_str(), engine, threadNum, notifyNumPerThread);
 
     CommEngine newEngine = ConvertEngineToTsType(engine);
