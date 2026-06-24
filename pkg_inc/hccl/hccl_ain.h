@@ -13,6 +13,7 @@
 
 #include <vector>
 #include "hccl/hccl_res.h"
+#include "hcomm_res_defs.h"
 #include "hcomm_res_entity_defs.h"
 #include "ccu_types.h"
 
@@ -75,8 +76,8 @@ struct AicpuRes {
 
 struct AivRes {
     CommAbiHeader abiHeader;
-    ChannelEntity **entity; // 第一个下标是rankId，第二个下标是每个rank有几个channel
-    uint32_t *entityNumPerRank; // 指示每个rank对应的ChannelEntity数量
+    ChannelHandle **entity; // 第一个下标是rankId，第二个下标是每个rank有几个channel
+    uint32_t *entityNumPerRank; // 指示每个rank对应的Channel数量
     uint32_t ainSignalCount; // 控制面申请的signal资源数量
     uint32_t ainCounterCount; // 控制面申请的counter资源数量
     uint64_t *ainSignalShadows; // 开辟一段device侧的sizeof(uint64_t * rankSize)大的内存，地址指针赋给该Shadows
@@ -111,6 +112,8 @@ struct HcclTeam {
 };
 
 extern HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevComm *devComm);
+
+extern HcclTeam HcclTeamWorld(HcclComm comm);
 
 #ifdef __cplusplus
 }

@@ -45,17 +45,17 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
     std::unordered_map<uint32_t, std::vector<ChannelHandle>> rankChannels;
     CHK_RET(collComm->GetAllSymmetricChannelHandles(rankChannels)); // 每次都会返回所有的channel
 
-    std::vector<ChannelEntity *> hostEntityArray(rankSize, nullptr);
+    // host侧收集每个rank的channel handle数组及对应的channel数量
+    std::vector<std::vector<ChannelHandle>> hostEntityPerRank(rankSize);
     std::vector<uint32_t> hostEntityNumPerRank(rankSize, 0);
-    std::vector<std::shared_ptr<DevBuffer>> devRankEntityBuffers;
-    bool hasAivChannel = false;
+    bool hasAivChannel = true; // TODO: 根据channel类型判断是否需要处理
 
     // 遍历所有的rank，把需要的channel收集起来
     // 1. 重复channel
-    // 2. local和remoteRank直接无AIV URMA channel
-    for (auto &entry : rankChannels) {
+    // 2. 无AIV URMA的channel
+    for (const auto &entry : rankChannels) {
         uint32_t remoteRank = entry.first;
-        std::vector<ChannelHandle> &channelHandles = entry.second;
+        const std::vector<ChannelHandle> &channelHandles = entry.second;
 
         if (remoteRank >= rankSize || channelHandles.empty()) {
             HCCL_ERROR("[%s] remoteRank[%u] is invalid or channelHandles is empty",
@@ -63,59 +63,48 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
             return HCCL_E_PARA;
         }
 
-        std::vector<ChannelEntity *> devEntitiesForRank; // 存的是device指针
-        for (ChannelHandle handle : channelHandles) {
-            ChannelEntity *devEntityPtr =
-                reinterpret_cast<ChannelEntity *>(static_cast<uintptr_t>(handle));
-            CHK_PTR_NULL(devEntityPtr);
+        // for (ChannelHandle handle : channelHandles) {
+            
+        // }
 
-            // 只处理AIV URMA的channel
-            if (devEntityPtr->protocol != COMM_PROTOCOL_UBC_CTP &&
-                devEntityPtr->protocol != COMM_PROTOCOL_UBC_TP &&
-                devEntityPtr->protocol != COMM_PROTOCOL_UBOE) {
-                continue;
-            }
-            if (devEntityPtr->engine == COMM_ENGINE_AIV) {
-                devEntitiesForRank.push_back(devEntityPtr);
-                hasAivChannel = true;
-            }
-        }
+        // if (devEntitiesForRank.empty()) {
+        //     HCCL_INFO("[%s] between localRank[%u] - remoteRank[%u] has no AIV URMA channel",
+        //         __func__, rankId, remoteRank);
+        //     continue;
+        // }
 
-        if (devEntitiesForRank.empty()) {
-            HCCL_INFO("[%s] between localRank[%u] - remoteRank[%u] has no AIV URMA channel",
-                __func__, rankId, remoteRank);
-            continue;
-        }
-
-        uint32_t numChannels = static_cast<uint32_t>(devEntitiesForRank.size());
-        hostEntityNumPerRank[remoteRank] = numChannels;
-
-        size_t rankEntitySize = numChannels * sizeof(ChannelEntity);
-        std::shared_ptr<DevBuffer> devRankEntity = std::make_shared<DevBuffer>(rankEntitySize);
-        CHK_SMART_PTR_NULL(devRankEntity);
-        devRankEntityBuffers.push_back(devRankEntity);
-
-        for (uint32_t i = 0; i < numChannels; ++i) {
-            void *dst = reinterpret_cast<void *>(
-                devRankEntity->GetAddr() + i * sizeof(ChannelEntity));
-            HrtMemcpy(dst, sizeof(ChannelEntity), devEntitiesForRank[i], sizeof(ChannelEntity),
-                Hccl::rtMemcpyKind_t::RT_MEMCPY_DEVICE_TO_DEVICE);
-        }
-
-        hostEntityArray[remoteRank] =
-            reinterpret_cast<ChannelEntity *>(devRankEntity->GetAddr());
+        // 将该remoteRank对应的所有channel handle收集到host侧，并记录channel数量
+        hostEntityPerRank[remoteRank] = channelHandles;
+        hostEntityNumPerRank[remoteRank] = static_cast<uint32_t>(channelHandles.size());
     }
 
-    size_t entityArraySize = rankSize * sizeof(ChannelEntity *);
+    // 在device侧为每个rank开辟一段内存存放其channel handle数组(entity[rankId])，
+    // 并用hostEntityPtrArray记录每个rank对应device侧channel数组的起始地址
+    std::vector<std::shared_ptr<DevBuffer>> devEntityPerRank(rankSize, nullptr);
+    std::vector<ChannelHandle *> hostEntityPtrArray(rankSize, nullptr);
+    for (uint32_t r = 0; r < rankSize; ++r) {
+        if (hostEntityNumPerRank[r] == 0) {
+            continue;
+        }
+        size_t perRankSize = hostEntityNumPerRank[r] * sizeof(ChannelHandle);
+        devEntityPerRank[r] = std::make_shared<DevBuffer>(perRankSize);
+        CHK_SMART_PTR_NULL(devEntityPerRank[r]);
+        HrtMemcpy(reinterpret_cast<void *>(devEntityPerRank[r]->GetAddr()), perRankSize,
+            hostEntityPerRank[r].data(), perRankSize, Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
+        hostEntityPtrArray[r] = reinterpret_cast<ChannelHandle *>(devEntityPerRank[r]->GetAddr());
+    }
+
+    // 在device侧开辟一段内存存放channel指针数组(entity)
+    size_t entityArraySize = rankSize * sizeof(ChannelHandle *);
     std::shared_ptr<DevBuffer> devEntityArray = std::make_shared<DevBuffer>(entityArraySize);
     CHK_SMART_PTR_NULL(devEntityArray);
+    HrtMemcpy(reinterpret_cast<void *>(devEntityArray->GetAddr()), entityArraySize,
+        hostEntityPtrArray.data(), entityArraySize, Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
 
+    // 在device侧开辟一段内存存放entityNumPerRank数组
     size_t entityNumPerRankSize = rankSize * sizeof(uint32_t);
     std::shared_ptr<DevBuffer> devEntityNumPerRank = std::make_shared<DevBuffer>(entityNumPerRankSize);
     CHK_SMART_PTR_NULL(devEntityNumPerRank);
-
-    HrtMemcpy(reinterpret_cast<void *>(devEntityArray->GetAddr()), entityArraySize,
-        hostEntityArray.data(), entityArraySize, Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
     HrtMemcpy(reinterpret_cast<void *>(devEntityNumPerRank->GetAddr()), entityNumPerRankSize,
         hostEntityNumPerRank.data(), entityNumPerRankSize, Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
 
@@ -138,7 +127,7 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
 
         AivRes aivRes;
         aivRes.abiHeader = reqs->abiHeader;
-        aivRes.entity = reinterpret_cast<ChannelEntity **>(devEntityArray->GetAddr());
+        aivRes.entity = reinterpret_cast<ChannelHandle **>(devEntityArray->GetAddr());
         aivRes.entityNumPerRank = reinterpret_cast<uint32_t *>(devEntityNumPerRank->GetAddr());
         aivRes.ainSignalCount = reqs->signalCount;
         aivRes.ainCounterCount = reqs->counterCount;
