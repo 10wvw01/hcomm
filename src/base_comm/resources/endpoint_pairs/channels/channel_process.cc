@@ -165,6 +165,9 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
         const ChannelHandle inHandle = channelList[i];
         int32_t status = 0;
 
+        if (statusList[i] != ChannelStatus::FAILED || status == ChannelStatus::SOCKET_TIMEOUT) {
+            continue;
+        }
         // 单锁：D2H 映射 + 查 map + 锁内调用 GetStatus()
         HcclResult ret = WithChannelByHandleLocked(inHandle, [&status](Channel &channel) -> HcclResult {
             status = channel.GetStatus();  // 锁内调用，防止 destroy 并发释放
@@ -174,12 +177,14 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
             HCCL_ERROR("[%s] Get ChannelHandle failed.", __func__);
             return ret;
         }
-        CHK_PRT_RET(
-            status == ChannelStatus::FAILED, HCCL_ERROR("[%s] FAILED, status[%d]", __func__, status), HCCL_E_NETWORK);
-
-        CHK_PRT_RET(status == ChannelStatus::SOCKET_TIMEOUT,
-            HCCL_ERROR("[%s] TIMEOUT, status[%d]", __func__, status),
-            HCCL_E_TIMEOUT);
+        // 某一个channel状态为FAILED/SOCKET_TIMEOUT时不直接返回，否则后面的channel无法轮询完，状态无法到达终态；
+        // hasLoggedFailed/hasLoggedTimeout用来避免日志刷屏
+        if (status == ChannelStatus::FAILED) {
+            HCCL_ERROR("[%s] FAILED, chanel idx[%u], status[%d]", __func__, i, status);
+        }
+        if (status == ChannelStatus::SOCKET_TIMEOUT) {
+            HCCL_ERROR("[%s] TIMEOUT, chanel idx[%u], status[%d]", __func__, i, status);
+        }
 
         readyCount += (status == ChannelStatus::READY) ? 1 : 0;
         statusList[i] = status;
