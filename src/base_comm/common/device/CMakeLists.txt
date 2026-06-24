@@ -21,3 +21,12 @@ if(TARGET ccl_kernel)
         ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()
+
+if(TARGET hccl_v2)
+    target_sources(hccl_v2 PRIVATE
+        aicpu_task_utils.cc
+    )
+    target_include_directories(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+endif()
