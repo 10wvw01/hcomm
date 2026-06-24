@@ -81,6 +81,7 @@ public:
             "TransportStatus::INIT",
             "TransportStatus::SOCKET_OK",
             "TransportStatus::SOCKET_TIMEOUT",
+            "TransportStatus::CONNECT_FAILED",
             "TransportStatus::READY"
         };
  

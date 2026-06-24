@@ -158,9 +158,6 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
 
     u32 readyCount = 0;
 
-    static std::atomic<bool> hasLoggedFailed{false};
-    static std::atomic<bool> hasLoggedTimeout{false};
-
     for (uint32_t i = 0; i < listNum; ++i) {
         const ChannelHandle inHandle = channelList[i];
         int32_t status = 0;
@@ -176,17 +173,11 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
         }
         // 某一个channel状态为FAILED/SOCKET_TIMEOUT时不直接返回，否则后面的channel无法轮询完，状态无法到达终态；
         // hasLoggedFailed/hasLoggedTimeout用来避免日志刷屏
-        if (status == ChannelStatus::FAILED) {
-            if (!hasLoggedFailed) {
-                HCCL_ERROR("[%s] FAILED, status[%d]", __func__, status);
-                hasLoggedFailed = true;
-            }
+        if (status == ChannelStatus::FAILED && statusList[i] != ChannelStatus::FAILED) {
+            HCCL_ERROR("[%s] FAILED, status[%d]", __func__, status);
         }
-        if (status == ChannelStatus::SOCKET_TIMEOUT) {
-            if (!hasLoggedTimeout) {
-                HCCL_ERROR("[%s] TIMEOUT, status[%d]", __func__, status);
-                hasLoggedTimeout = true;
-            }
+        if (status == ChannelStatus::SOCKET_TIMEOUT && statusList[i] != ChannelStatus::SOCKET_TIMEOUT) {
+            HCCL_ERROR("[%s] TIMEOUT, status[%d]", __func__, status);
         }
 
         readyCount += (status == ChannelStatus::READY) ? 1 : 0;
