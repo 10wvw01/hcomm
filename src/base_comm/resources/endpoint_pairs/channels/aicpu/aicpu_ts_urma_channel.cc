@@ -139,6 +139,8 @@ HcclResult AicpuTsUrmaChannel::BuildConnection()
     }
     CHK_SMART_PTR_NULL(ubConn);
 
+    ubConn->SetMaxReadSize(devBaseAttr_.maxReadSize);
+    ubConn->SetMaxWriteSize(devBaseAttr_.maxWriteSize);
     commonRes_.connVec.clear();
     commonRes_.connVec.emplace_back(ubConn.get());
     connections_.clear();
@@ -259,13 +261,19 @@ HcclResult AicpuTsUrmaChannel::Init()
     CHK_RET(StartListen());
     CHK_RET(BuildSocket());
     CHK_RET(BuildAttr());
+    /*
+        HccpRaGetDevBaseAttr
+        获取urma read/write 单个wr的最大传输数据大小
+        调用前,rdmaHandle_要在ParseInputParam中被赋值好,之后BuildConnection会使用获取的属性
+    */
+    CHK_RET(HccpRaGetDevBaseAttr(rdmaHandle_, &devBaseAttr_));
     CHK_RET(BuildConnection());
     CHK_RET(BuildNotify());
     localRmaBuffers_.clear();
     commonRes_.bufferVec.clear();
     CHK_RET(BuildBuffer(bufs_));
     CHK_RET(BuildUbMemTransport());
-
+    
     return HCCL_SUCCESS;
 }
 
