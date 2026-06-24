@@ -22,8 +22,8 @@
 #ifdef CCL_KERNEL_AICPU
 #include "aicpu_ts_primitives_c_adpt.h"
 #include "aicpu_indop_env.h"
-#include "aicpu_task_utils.h"
 #endif
+#include "aicpu_task_utils.h"
 
 namespace Hccl {
 using namespace std;
