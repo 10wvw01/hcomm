@@ -75,8 +75,8 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, std::vector<std::share
 {
     // thread资源 AICPU侧展开
     if ((engine == COMM_ENGINE_AICPU) && needSupplementThread.size() > 0) {
-        HcclResult ret = HCCL_E_INTERNAL;
         if (!callbacks_.getAicpuCommState()) {
+            HcclResult ret = HCCL_E_INTERNAL;
             HCCL_INFO("ThreadMgr::SupplementNotify kernelLaunchAicpuCommInit start");
             ret = callbacks_.kernelLaunchAicpuCommInit();
             CHK_PRT_RET(ret != HCCL_SUCCESS, 

@@ -72,19 +72,19 @@ HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, const std::s
         mc2CommInfo.rankSize = collComm->GetRankSize();
         CHK_RET(collComm->GetParentRankId(mc2CommInfo.parentRankId));
         hcclCommDfx->ReportMc2CommInfo(mc2CommInfo);
-        HCCL_INFO("[HcclThreadAcquireWithConfig] ReportThreadAcquireKernel begin");
+        HCCL_INFO("[HcclThreadAcquireWithConfigDfx] ReportThreadAcquireKernel begin");
         const std::string KernelName = "RunAicpuIndOpThreadInit";
         // 这个地方获取不到当前是单算子还是图模式，所以全部都不保存
         CHK_RET(hcclCommDfx->ReportKernel(beginTime, commId, KernelName, SalGetTid(), false));
-        HCCL_INFO("[HcclThreadAcquireWithConfig] ReportThreadAcquireKernel success");
+        HCCL_INFO("[HcclThreadAcquireWithConfigDfx] ReportThreadAcquireKernel success");
     } else {
         auto hcclCommDfxCallBack = collComm->GetDfxCallback();
         for (u32 num = 0; num < threadNum; ++num) {
             int ret = HcommThreadRegisterDfx(threads[num], hcclCommDfxCallBack);
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[HcclThreadAcquireWithConfig] ReportThreadAcquireKernel HcommThreadRegisterDfx failed"
+                HCCL_ERROR("[HcclThreadAcquireWithConfigDfx] ReportThreadAcquireKernel HcommThreadRegisterDfx failed"
                     " ret:[%d], num:[%u]", ret, num);
-                return HCCL_E_INTERNAL;
+                return ret;
             }
         }
     }
@@ -280,6 +280,8 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(stream);
     CHK_PTR_NULL(thread);
+    CHK_PRT_RET(!IsValidCommEngine(engine),
+        HCCL_ERROR("[%s] commEngine[%d] is invalid", __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
 
     CommEngine newEngine = ConvertEngineToTsType(engine);
 
