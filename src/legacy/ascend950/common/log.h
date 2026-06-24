@@ -217,6 +217,14 @@ class HcclTimerDumper {
     }
 };
 
+#define CURRENT_FUNCTION_LOCATION std::string(__FILE__) + ":" + std::string(__func__)
+#define MY_TIMER2(name, counter) HcclTimer myTimer##counter(name)
+#define MY_TIMER1(name, counter) MY_TIMER2(name, counter)
+#define MY_TIMER(name) MY_TIMER1(name, __COUNTER__)
+#define FUNCTION_TRACE_COUNTER2(counter) HcclTimer timer##counter(CURRENT_FUNCTION_LOCATION)
+#define FUNCTION_TRACE_COUNTER(counter) FUNCTION_TRACE_COUNTER2(counter)
+#define FUNCTION_TRACE FUNCTION_TRACE_COUNTER(__COUNTER__)
+
 #if T_DESC("公共代码宏", true)
 
 // 检查C++11的智能指针, 若为空, 则记录日志, 并返回错误
