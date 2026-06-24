@@ -97,49 +97,45 @@ static uint32_t ResolveSlAvailableCntForPolicy(uint16_t slMask, uint32_t slLevel
     return slAvailableCnt;
 }
 
-static bool ApplyLoopFirstTpLowestSl(const RaUbGetTpInfoParam &param, const uint32_t nTp, const uint16_t slMask,
+static bool ApplyLoopFirstTpLowestSl(const RaUbGetTpInfoParam &param, const uint16_t slMask,
     const uint32_t slRawCnt, const uint32_t slAvailableCnt, uint32_t &tpListIndexOut, uint32_t &mappedSlOut)
 {
     (void)param;
     tpListIndexOut = 0U;
     mappedSlOut = SlValueAtRankInMask16(slMask, 0U);
     HCCL_INFO(
-        "[TpManager][ApplyQosTpSlPolicy] loopFirstTpLowestSl: nTp[%u] slRawCnt[%u] slAvailableCnt[%u(after cap)] "
+        "[TpManager][ApplyQosTpSlPolicy] loopFirstTpLowestSl: slRawCnt[%u] slAvailableCnt[%u(after cap)] "
         "slMask[0x%x] tpListIdx[0] mappedSl[%u] param[%s].",
-        nTp, slRawCnt, slAvailableCnt, static_cast<unsigned>(slMask), static_cast<unsigned>(mappedSlOut & 0xFU),
+        slRawCnt, slAvailableCnt, static_cast<unsigned>(slMask), static_cast<unsigned>(mappedSlOut & 0xFU),
         param.Describe().c_str());
     return true;
 }
 
-static bool ApplyQosTpSlPolicy(const RaUbGetTpInfoParam &param, uint32_t nTp, uint16_t slMask,
+static bool ApplyQosTpSlPolicy(const RaUbGetTpInfoParam &param, uint16_t slMask,
     uint32_t &tpListIndexOut, uint32_t &mappedSlOut)
 {
     const uint32_t slRawCnt = CalSlAvailableCnt(slMask);
     const uint32_t slAvailableCnt = ResolveSlAvailableCntForPolicy(slMask, param.slLevelCount);
-    if (slAvailableCnt == 0U || nTp == 0U) {
-        HCCL_WARNING("[TpManager][ApplyQosTpSlPolicy] nTp or slAvailableCnt zero: nTp[%u] slAvailableCnt[%u] "
-                     "slMask[0x%x] param[%s].",
-            nTp, slAvailableCnt, static_cast<unsigned>(slMask), param.Describe().c_str());
+    if (slAvailableCnt == 0U) {
+        HCCL_WARNING("[TpManager][ApplyQosTpSlPolicy] slAvailableCnt zero: slMask[0x%x] param[%s].",
+            static_cast<unsigned>(slMask), param.Describe().c_str());
         return false;
     }
     if (param.loopFirstTpLowestSl) {
-        return ApplyLoopFirstTpLowestSl(param, nTp, slMask, slRawCnt, slAvailableCnt, tpListIndexOut, mappedSlOut);
+        return ApplyLoopFirstTpLowestSl(param, slMask, slRawCnt, slAvailableCnt, tpListIndexOut, mappedSlOut);
     }
 
     const uint32_t qos = param.qos & 7U;
     const uint32_t numGroups = slAvailableCnt;
-    const uint32_t groupIdx = (qos * numGroups) / 8U;
+    const uint32_t groupIdx =
+        (numGroups == 3U) ? (qos < 3U ? 0U : (qos < 5U ? 1U : 2U)) : ((qos * numGroups) / 8U);
     if (groupIdx >= numGroups) {
-        HCCL_WARNING("[TpManager][ApplyQosTpSlPolicy] groupIdx out of range: nTp[%u] slAvailableCnt[%u] qos[%u] "
+        HCCL_WARNING("[TpManager][ApplyQosTpSlPolicy] groupIdx out of range: slAvailableCnt[%u] qos[%u] "
                      "groupIdx[%u] slMask[0x%x] param[%s].",
-            nTp, slAvailableCnt, qos, groupIdx, static_cast<unsigned>(slMask), param.Describe().c_str());
+            slAvailableCnt, qos, groupIdx, static_cast<unsigned>(slMask), param.Describe().c_str());
         return false;
     }
 
-    if (nTp != 1U) {
-        HCCL_WARNING("[TpManager][ApplyQosTpSlPolicy] expect single TP, nTp[%u] param[%s].", nTp,
-            param.Describe().c_str());
-    }
     tpListIndexOut = 0U;
     const uint32_t slRank = (slAvailableCnt - 1U) - groupIdx;
     mappedSlOut = SlValueAtRankInMask16(slMask, slRank);
@@ -767,7 +763,7 @@ HcclResult TpManager::MapTpInfoFromTpAttr(const RaUbGetTpInfoParam &param, const
     }
     uint32_t tpListIndex = 0;
     uint32_t mappedSl = 0;
-    if (!ApplyQosTpSlPolicy(param, tpInfoNum, slMask, tpListIndex, mappedSl)) {
+    if (!ApplyQosTpSlPolicy(param, slMask, tpListIndex, mappedSl)) {
         HCCL_ERROR("[TpManager][%s] ApplyQosTpSlPolicy failed, param[%s] nTp[%u] slAvailableCnt[%u] mask[%u].",
             __func__, param.Describe().c_str(), tpInfoNum, slAvailableCnt, static_cast<unsigned>(slMask));
         return HcclResult::HCCL_E_INTERNAL;
