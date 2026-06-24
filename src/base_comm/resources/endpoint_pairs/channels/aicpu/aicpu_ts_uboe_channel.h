@@ -161,6 +161,7 @@ private:
     std::vector<std::string>     memInfoCopies_;          // 储存 Tag 字符串副本
     std::vector<char*>           memInfoPointers_;        // Tag 缓存
     const Hccl::SocketConfig*    socketConfig_{nullptr};
+    DevBaseAttr devBaseAttr_{};
     uint32_t    devicePhyId_{};
 };
 
