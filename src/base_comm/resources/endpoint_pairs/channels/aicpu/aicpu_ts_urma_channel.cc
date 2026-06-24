@@ -94,6 +94,7 @@ HcclResult AicpuTsUrmaChannel::ParseInputParam()
 HcclResult AicpuTsUrmaChannel::BuildAttr()
 {
     attr_.devicePhyId = localEp_.loc.device.devPhyId;
+    attr_.remotePhyId = remoteEp_.loc.device.devPhyId;
     attr_.opMode      = Hccl::OpMode::OPBASE;
     return HCCL_SUCCESS;
 }

@@ -174,12 +174,14 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
             HCCL_ERROR("[%s] Get ChannelHandle failed.", __func__);
             return ret;
         }
-        CHK_PRT_RET(
-            status == ChannelStatus::FAILED, HCCL_ERROR("[%s] FAILED, status[%d]", __func__, status), HCCL_E_NETWORK);
-
-        CHK_PRT_RET(status == ChannelStatus::SOCKET_TIMEOUT,
-            HCCL_ERROR("[%s] TIMEOUT, status[%d]", __func__, status),
-            HCCL_E_TIMEOUT);
+        // 某一个channel状态为FAILED/SOCKET_TIMEOUT时不直接返回，否则后面的channel无法轮询完，状态无法到达终态；
+        // hasLoggedFailed/hasLoggedTimeout用来避免日志刷屏
+        if (status == ChannelStatus::FAILED && statusList[i] != ChannelStatus::FAILED) {
+            HCCL_ERROR("[%s] FAILED, status[%d]", __func__, status);
+        }
+        if (status == ChannelStatus::SOCKET_TIMEOUT && statusList[i] != ChannelStatus::SOCKET_TIMEOUT) {
+            HCCL_ERROR("[%s] TIMEOUT, status[%d]", __func__, status);
+        }
 
         readyCount += (status == ChannelStatus::READY) ? 1 : 0;
         statusList[i] = status;
