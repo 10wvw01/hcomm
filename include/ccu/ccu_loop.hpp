@@ -24,18 +24,33 @@ namespace ccu {
 
 class Loop {
 public:
+    enum class Mode {
+        ConfigBased,
+        VarBased,
+        Var960Based, // 960：iterNum/gsaOffset/ctxId 三变量
+    };
+
     Loop(Variable &loopCfg, const Func &func)
     {
         ComposeLoopBody(func);
-        isVarBased_ = true;
+        mode_ = Mode::VarBased;
         loopParamVar_ = &loopCfg;
     }
 
     Loop(const CcuLoopConfig &loopCfg, const Func &func)
     {
         ComposeLoopBody(func);
-        isVarBased_ = false;
+        mode_ = Mode::ConfigBased;
         config_ = loopCfg;
+    }
+
+    Loop(Variable &iterNum, Variable &gsaOffset, Variable &ctxId, const Func &func)
+    {
+        ComposeLoopBody(func);
+        mode_ = Mode::Var960Based;
+        iterNumVar_ = &iterNum;
+        gsaOffsetVar_ = &gsaOffset;
+        ctxIdVar_ = &ctxId;
     }
 
     CcuLoop Handle() const
@@ -43,14 +58,34 @@ public:
         return handle_;
     }
 
+    Mode GetMode() const
+    {
+        return mode_;
+    }
+
     bool IsVarBased() const
     {
-        return isVarBased_;
+        return mode_ == Mode::VarBased;
     }
 
     Variable *LoopParamVar() const
     {
         return loopParamVar_;
+    }
+
+    Variable *IterNumVar() const
+    {
+        return iterNumVar_;
+    }
+
+    Variable *GsaOffsetVar() const
+    {
+        return gsaOffsetVar_;
+    }
+
+    Variable *CtxIdVar() const
+    {
+        return ctxIdVar_;
     }
 
     const CcuLoopConfig *Config() const
@@ -77,8 +112,11 @@ private:
     }
 
     CcuLoop handle_{0};
-    bool isVarBased_{false};
+    Mode mode_{Mode::ConfigBased};
     Variable *loopParamVar_{nullptr};
+    Variable *iterNumVar_{nullptr};
+    Variable *gsaOffsetVar_{nullptr};
+    Variable *ctxIdVar_{nullptr};
     CcuLoopConfig config_{};
 };
 
@@ -92,6 +130,16 @@ public:
             ::CcuLoopGroupCreateFromVar(&handle_, maxLoopNum,
                                         parallelCfg.handle, offsetCfg.handle),
             "CcuLoopGroupCreateFromVar failed");
+        AddLoops(loops);
+    }
+
+    LoopGroup(Variable &parallelCfg, Variable &offsetCfg, Variable &xnOffsetCfg,
+              uint32_t maxLoopNum, const std::vector<Loop> &loops)
+    {
+        CCU_THROW_IF_FAILED(
+            ::CcuLoopGroupCreateFromVar960(&handle_, maxLoopNum,
+                                         parallelCfg.handle, offsetCfg.handle, xnOffsetCfg.handle),
+            "CcuLoopGroupCreateFromVar960 failed");
         AddLoops(loops);
     }
 
@@ -114,7 +162,19 @@ private:
     void AddLoops(const std::vector<Loop> &loops)
     {
         for (const auto &loop : loops) {
-            if (loop.IsVarBased()) {
+            if (loop.GetMode() == Loop::Mode::Var960Based) {
+                auto *iterNumVar = loop.IterNumVar();
+                auto *gsaOffsetVar = loop.GsaOffsetVar();
+                auto *ctxIdVar = loop.CtxIdVar();
+                if (iterNumVar == nullptr || gsaOffsetVar == nullptr || ctxIdVar == nullptr) {
+                    throw ::AscendC::ccu::detail::CcuException(CcuResult::CCU_E_PARA,
+                        "ccu::Loop 960 loop has null parameter");
+                }
+                CCU_THROW_IF_FAILED(
+                    ::CcuLoopGroupAddLoopFromVar960(handle_, loop.Handle(),
+                        iterNumVar->handle, gsaOffsetVar->handle, ctxIdVar->handle),
+                    "CcuLoopGroupAddLoopFromVar960 failed");
+            } else if (loop.IsVarBased()) {
                 auto *loopParamVar = loop.LoopParamVar();
                 if (loopParamVar == nullptr) {
                     throw ::AscendC::ccu::detail::CcuException(CcuResult::CCU_E_PARA,

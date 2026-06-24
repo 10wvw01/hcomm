@@ -36,6 +36,7 @@
 #include "ccu_interface_assist_v1.h"
 
 #include "ccu_res_repo.h"
+#include "ccu_dev_mgr_imp.h" // CcuVersion
 
 // 暂时引用方便算法开发
 #include "ccu_repeat_v1.h"
@@ -90,6 +91,8 @@ public:
         std::vector<CcuTaskParam> &taskParams);
 
     void SetInsGenerater(CcuInsGeneraterBase* insGeneraterBase);
+    // 版本来源：kernel_mgr 依据 CcuDevMgrImp::GetCcuVersion 得到的 ccuVersion_
+    void SetCcuVersion(CcuVersion version) { ccuVersion_ = version; }
     // 该友元函数用于在context类外创建Variable并被context内的资源管理器管理
     friend CcuRep::Variable CcuRep::CreateVariable(CcuRep::CcuRepContext *context);
 
@@ -207,10 +210,14 @@ public:
         const CcuLoopGroupConfig *config);
     CcuResult LoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoopNum,
         CcuVariableHandle parallelVar, CcuVariableHandle offsetVar);
+    CcuResult LoopGroupCreateFromVar960(CcuLoopGroup *group, uint32_t maxLoopNum,
+        CcuVariableHandle parallelVar, CcuVariableHandle offsetVar, CcuVariableHandle xnOffsetVar);
     CcuResult LoopGroupAddLoop(CcuLoopGroup group,
         CcuLoop loop, const CcuLoopConfig *config);
     CcuResult LoopGroupAddLoopFromVar(CcuLoopGroup group,
         CcuLoop loop, CcuVariableHandle loopParamVar);
+    CcuResult LoopGroupAddLoopFromVar960(CcuLoopGroup group,
+        CcuLoop loop, CcuVariableHandle iterNumVar, CcuVariableHandle gsaOffsetVar, CcuVariableHandle ctxIdVar);
 
     CcuResult FuncBlockLookup(const void *funcPtr, uint64_t *outHandle);
     CcuResult FuncBlockBegin(const void *funcPtr, uint64_t *outHandle);
@@ -396,6 +403,8 @@ private:
 
     uint32_t loadArgIndex_{0};
 
+    CcuVersion ccuVersion_{CcuVersion::CCU_INVALID};
+
     CcuSharedResource exportedRes_{};
     CcuSharedResource importedRes_{};
     std::vector<GroupInfo> groupOpSizeInfo_;
@@ -411,14 +420,23 @@ private:
         bool bodyDefined{false};
     };
 
+    struct Version960LoopRecord {
+        CcuRep::Variable iterNumVar;
+        CcuRep::Variable gsaOffsetVar;
+        CcuRep::Variable ctxIdVar;
+    };
+
     struct LoopGroupDescriptor {
         CcuLoopGroupConfig config;
         uint64_t totalLoopNum{0};
         uint32_t loopCount{0};
         CcuRep::Variable parallelVar;
         CcuRep::Variable offsetVar;
+        CcuRep::Variable xnOffsetVar;
         std::shared_ptr<CcuRep::CcuRepBase> bundleRep;
         bool isVarBased{false};
+        bool isVersion960{false};
+        std::vector<Version960LoopRecord> version960Loops;
     };
 
     struct FuncDescriptor {

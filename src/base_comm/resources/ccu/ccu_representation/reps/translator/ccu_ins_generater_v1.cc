@@ -840,7 +840,7 @@ HcclResult CcuInsGeneraterV1::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
     const auto &loops = bundlePtr->GetLoops();
 
     for (const auto &loop : loops) {
-        if (!loop.isVarBased) {
+        if (loop.layout == CcuRepLoopGroupBundle::Layout::Config) {
             uint64_t lpImm = GetLoopParam(loop.executor.Id(), loop.config.addrOffset, loop.config.iterNum);
             LoadImdToXnInstr(instr++, loop.loopParamVar.Id(), lpImm);
             curInstrId++;
@@ -853,7 +853,7 @@ HcclResult CcuInsGeneraterV1::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
         }
     }
 
-    if (!bundlePtr->IsGroupVarBased()) {
+    if (bundlePtr->GetLayout() == CcuRepLoopGroupBundle::Layout::Config) {
         uint64_t parallelImm = GetParallelParam(bundlePtr->GetConfig().cloneNum, bundlePtr->GetRepeatLoopIdx(),
                                                 bundlePtr->GetTotalLoopNum());
         LoadImdToXnInstr(instr++, bundlePtr->GetParallelVar().Id(), parallelImm);
@@ -888,6 +888,22 @@ HcclResult CcuInsGeneraterV1::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
     curInstrId++;
 
     return HcclResult::HCCL_SUCCESS;
+}
+
+uint16_t CcuInsGeneraterV1::CcuRepLoopGroupBundleInstrCount(CcuRepLoopGroupBundle* bundlePtr)
+{
+    const auto &loops = bundlePtr->GetLoops();
+    const uint16_t loopCount = static_cast<uint16_t>(loops.size());
+    uint16_t varBasedLoopCount = 0;
+    for (const auto &loop : loops) {
+        if (loop.layout != CcuRepLoopGroupBundle::Layout::Config) {
+            varBasedLoopCount++;
+        }
+    }
+    // 每 loop：config 1 条载入 / var 2 条；config bundle 额外 2 条(parallel+offset)；+loopgroup1 +跳过2 +每loop Loop1 +收尾1
+    const uint16_t groupOffset = (loopCount - varBasedLoopCount) + (varBasedLoopCount * 2)
+        + (bundlePtr->GetLayout() == CcuRepLoopGroupBundle::Layout::Config ? 2 : 0);
+    return groupOffset + 1 + 2 + loopCount + 1;
 }
 
 }
