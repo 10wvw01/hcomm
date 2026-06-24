@@ -652,6 +652,8 @@ namespace hccl
                     HCCL_INFO("[%s] workflowMode:%d not support symmetric memory", __func__, GetWorkflowMode()), false);
         CHK_PRT_RET(deviceType_ != DevType::DEV_TYPE_910_93,
                     HCCL_INFO("[%s] deviceType:%d not support symmetric memory", __func__, deviceType_), false);
+        CHK_PRT_RET(superPodNum_ == 1 && serverNum_ > 1 && GetExternalInputInterHccsDisable(),
+ 	  	                     HCCL_INFO("[%s] mutilSever use roce not support symmetric memory", __func__), false);
 
         // 判断拓扑逻辑是否支持symmetric memory
         // 每个节点只有一张卡或节点间非对称场景不支持对称内存
@@ -6309,7 +6311,10 @@ namespace hccl
                                            newTag.c_str(), resRequest.streamNum),
                                 HCCL_E_INTERNAL);
                 } else {
-                    algResResponse.slaveStreams = GetWorkspaceSubStreams(opParam.tag, resRequest.streamNum);
+                    // aicpu模式下不申请host从流
+                    if (!opParam.aicpuUnfoldMode) {
+                        algResResponse.slaveStreams = GetWorkspaceSubStreams(opParam.tag, resRequest.streamNum);
+                    }
                 }
             }
         } else if (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE ||
