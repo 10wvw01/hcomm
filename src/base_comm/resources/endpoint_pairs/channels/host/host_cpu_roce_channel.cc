@@ -1172,7 +1172,7 @@ HcclResult HostCpuRoceChannel::PostRdmaOp(const char *caller, ibv_wr_opcode opco
         }
         struct ibv_send_wr wr{};
         struct ibv_sge sg;
-        BuildRdmaWr(caller, opcode, static_cast<char*>(localAddr) + wrLen * i, static_cast<const char*>(remoteAddr) + wrLen * i, wrLen, i, localIdx, rmtIdx, wr, sg);
+        BuildRdmaWr(caller, opcode, static_cast<char*>(localAddr) + tileLen * i, static_cast<const char*>(remoteAddr) + tileLen * i, wrLen, i, localIdx, rmtIdx, wr, sg);
         CHK_RET(PostAndCheckSend(qpInfo[i].qp, i, caller, wr));
         HCCL_INFO("[HostCpuRoceChannel::%s] Slice SUCCESS. wqeNums_[%u]=%d", caller, i, wqeNums_[i]);
     }
