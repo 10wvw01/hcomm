@@ -25,6 +25,7 @@
 #include "ub_mem_transport.h"
 #include "dev_ub_connection.h"
 #include "ub_local_notify.h"
+#include "hcomm_adapter_hccp.h"
 
 namespace hcomm {
 
@@ -161,6 +162,7 @@ private:
     std::vector<std::string>     memInfoCopies_;          // 储存 Tag 字符串副本
     std::vector<char*>           memInfoPointers_;        // Tag 缓存
     const Hccl::SocketConfig*    socketConfig_{nullptr};
+    DevBaseAttr devBaseAttr_{};
     uint32_t    devicePhyId_{};
 };
 
