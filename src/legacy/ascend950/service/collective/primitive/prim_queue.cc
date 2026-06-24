@@ -9,7 +9,7 @@
  */
 
 #include "prim_queue.h"
-#include "iostream"
+// #include "iostream"
 
 namespace Hccl {
 

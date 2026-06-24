@@ -10,8 +10,8 @@
 
 #include "ccu_jetty_ctx_mgr_v1.h"
 
-#include "ccu_res_specs.h"
-#include "orion_adapter_hccp.h"
+// #include "ccu_res_specs.h"
+// #include "orion_adapter_hccp.h"
 
 namespace Hccl {
 

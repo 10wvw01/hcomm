@@ -9,7 +9,7 @@
  */
 
 #include "hccp_dl.h"
-#include "net_adapt_u_api.h"
+// #include "net_adapt_u_api.h"
 #include "dl_net_function.h"
 
 void *gNetApiHandle = NULL;

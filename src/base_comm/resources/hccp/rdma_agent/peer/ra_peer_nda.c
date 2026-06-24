@@ -10,8 +10,8 @@
 
 #include <stdlib.h>
 #include <errno.h>
-#include "securec.h"
-#include "ra_comm.h"
+// #include "securec.h"
+// #include "ra_comm.h"
 #include "rs_nda.h"
 #include "ra_peer.h"
 #include "ra_peer_nda.h"
