@@ -423,6 +423,7 @@ private:
     std::mutex srTagMutex_;
     std::map<std::string, std::string> srTagMap_;//SR算子tag->identifier映射
     bool isPaused_ { false }; // heartbeat need to be paused when snapshot
+    bool stuckFrameSendFlag_ { false }; // 判断发送stuck帧
 };
 } // namespace hccl
 

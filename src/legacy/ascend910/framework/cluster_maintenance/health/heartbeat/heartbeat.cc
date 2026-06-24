@@ -1305,6 +1305,11 @@ HcclResult Heartbeat::ParseFrame(HeartBeatFrame &bf, UIDType &src)
         rankId2SocketMap_[src].lostNum = 0;
     }
 
+    // 收到OK帧，说明对端已从异常中恢复，将其状态重置为OK
+    if (bf.status == HeartBeatStatus::HEARTBEAT_OK) {
+        SetStatus(bf.src, bf.src, HeartBeatStatus::HEARTBEAT_OK, false);
+    }
+
     // 只有心跳非正常时才需要打印TRACE
     if (bf.status != HeartBeatStatus::HEARTBEAT_OK) {
         SetStatus(bf.crimer, bf.informer, bf.status);
@@ -1330,7 +1335,11 @@ HcclResult Heartbeat::ParseFrameWithOpCheck(HeartBeatFrameWithOpCheck &bf, UIDTy
     if (bf.status == HeartBeatStatus::HEARTBEAT_OK || bf.status == HeartBeatStatus::HEARTBEAT_STUCK) {
         rankId2SocketMap_[src].lostNum = 0;
     }
- 
+
+    if (bf.status == HeartBeatStatus::HEARTBEAT_OK) {
+        SetStatus(bf.src, bf.src, HeartBeatStatus::HEARTBEAT_OK, false);
+    }
+
     if (bf.status != HeartBeatStatus::HEARTBEAT_OK) {
         SetStatus(bf.crimer, bf.informer, bf.status);
     }
@@ -1555,6 +1564,8 @@ void Heartbeat::HeartbeatStatusMonitor()
         count++;
         if (count >= HEARTBEAT_COUNT) {
             count = 0;
+            HeartBeatStatus frameStatus = stuckFrameSendFlag_ ? HeartBeatStatus::HEARTBEAT_STUCK : HeartBeatStatus::HEARTBEAT_OK;
+            stuckFrameSendFlag_ = false;
             OpInfoTagQueueFrame opInfoTagQueueFrame;
             GetSendOpInfoList(opInfoTagQueueFrame);
             for (auto iter = rankId2SocketMap_.begin(); iter != rankId2SocketMap_.end(); iter++) {
@@ -1563,17 +1574,15 @@ void Heartbeat::HeartbeatStatusMonitor()
                     FormatUId(rem).c_str());
                 rankId2SocketMap_[rem].lostNum++;
                 if (!GetExternalInconsistentCheckSwitch()) {
-                    ret = SendFrame(rem, uid_, uid_,
-                        (counterStat.issueCnt != 0) ? HeartBeatStatus::HEARTBEAT_STUCK : HeartBeatStatus::HEARTBEAT_OK);
+                    ret = SendFrame(rem, uid_, uid_, frameStatus);
                 } else {
-                    ret = SendFrameWithOpCheck(rem, uid_, uid_,
-                        (counterStat.issueCnt != 0) ? HeartBeatStatus::HEARTBEAT_STUCK : HeartBeatStatus::HEARTBEAT_OK, opInfoTagQueueFrame);
+                    ret = SendFrameWithOpCheck(rem, uid_, uid_, frameStatus, opInfoTagQueueFrame);
                 }
                 ret == HCCL_E_INTERNAL ? errorSocket_.push_back(rem) : void(0);
             }
             DelErrorSocket();
             ProcessCqeErrInfo();
-            if (counterStat.issueCnt != 0) {
+            if (frameStatus == HeartBeatStatus::HEARTBEAT_STUCK) {
                 SetStatus(uid_, uid_, HeartBeatStatus::HEARTBEAT_STUCK);
             }
         }
@@ -1584,7 +1593,8 @@ void Heartbeat::HeartbeatStatusMonitor()
             ret = !GetExternalInconsistentCheckSwitch()? RecvFrame(rem) : RecvFrameWithOpCheck(rem);
             if (ret == HCCL_E_INTERNAL) {
                 errorSocket_.push_back(rem);
-            } else if (rankId2SocketMap_[rem].lostNum >= lostThreshold_) {
+            } else if (rankId2StatusMap_[uid_].status == HeartBeatStatus::HEARTBEAT_OK &&
+                       rankId2SocketMap_[rem].lostNum >= lostThreshold_) {
                 SetStatus(rem, uid_, HeartBeatStatus::HEARTBEAT_LOST);
             }
         }
@@ -1636,10 +1646,12 @@ void Heartbeat::StuckDetection(uint64_t &cnt, CounterStat &counterStat)
                     counterStat.newCounter.first);
                 counterStat.couterPrintInter *= (BASE_NUMBER << counterStat.issueCnt); // 检测卡住后，把检测周期放长
                 counterStat.issueCnt++;
+                stuckFrameSendFlag_ = true;
             } else {
                 // 检测不卡之后，检测间隔恢复到默认间隔
                 counterStat.couterPrintInter = stuckDetectTime_ * THROUND_MILS / BROADCAST_INTERVAL;
                 counterStat.issueCnt = 0;
+                SetStatus(uid_, uid_, HeartBeatStatus::HEARTBEAT_OK, false);
             }
             counterStat.oldCounter = counterStat.newCounter; // 更新旧的计数器
         }
