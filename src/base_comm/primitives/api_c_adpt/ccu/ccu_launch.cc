@@ -59,6 +59,8 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Create(resDescPtr->insType, *insHandle));
+    HCCL_INFO("TESTFB HcommCcuInsCreate, devLogicId[%u], insHandle[%llu], insType[%u]", 
+        devLogicId, *insHandle, resDescPtr->insType);
 
     return CcuResult::CCU_SUCCESS;
 }
@@ -73,6 +75,7 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
 CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle)
 {
     const uint32_t devLogicId = HcclGetThreadDeviceId();
+    HCCL_INFO("TESTFB HcommCcuInsDestroy, devLogicId[%u], insHandle[%llu]", devLogicId, insHandle);
     CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Destroy(insHandle));
 
     return CcuResult::CCU_SUCCESS;
