@@ -330,17 +330,21 @@ HcclResult AicpuTsRoceEndpoint::AddListenSocketWhiteList(uint32_t port, const st
 HcclResult AicpuTsRoceEndpoint::AcceptDataSocket(uint32_t port, const std::string &tag,
     std::shared_ptr<hccl::HcclSocket> &outConnected, uint32_t acceptTimeoutMs)
 {
-    std::lock_guard<std::mutex> lk(ListenSocketMapMutex());
-    auto &map = GetServerSocketMap();
-    const uint32_t listenPort = (port != 0U) ? port : kDefaultRocePort;
-    const SocketMapKey key{netDevRefPhyId_, listenPort};
-    auto it = map.find(key);
-    if (it == map.end() || it->second.socket == nullptr) {
-        HCCL_ERROR("[AicpuTsRoceEndpoint][%s] no listen socket for key[dev=%u,port=%u]",
-            __func__, key.devicePhyId, key.port);
-        return HCCL_E_NOT_FOUND;
+    std::shared_ptr<hccl::HcclSocket> listenSocket;
+    {
+        std::lock_guard<std::mutex> lk(ListenSocketMapMutex());
+        auto &map = GetServerSocketMap();
+        const uint32_t listenPort = (port != 0U) ? port : kDefaultRocePort;
+        const SocketMapKey key{netDevRefPhyId_, listenPort};
+        auto it = map.find(key);
+        if (it == map.end() || it->second.socket == nullptr) {
+            HCCL_ERROR("[AicpuTsRoceEndpoint][%s] no listen socket for key[dev=%u,port=%u]",
+                __func__, key.devicePhyId, key.port);
+            return HCCL_E_NOT_FOUND;
+        }
+        listenSocket = it->second.socket;
     }
-    return it->second.socket->Accept(tag, outConnected, acceptTimeoutMs);
+    return listenSocket->Accept(tag, outConnected, acceptTimeoutMs);
 }
 
 HcclResult AicpuTsRoceEndpoint::RegisterMemory(HcommMem mem, const char *memTag, void **memHandle)
