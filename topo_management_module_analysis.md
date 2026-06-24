@@ -552,9 +552,9 @@ Hccl::RankGraph::GetPaths(netLayer, src, dst)
 
 ## 10. 时序图
 
-### 10.1 RankGraph 创建与接口调用时序图
+### 10.1 RankGraph 接口调用时序图
 
-![RankGraph 创建与接口调用时序图](diagrams/topo_mgmt/topo_mgmt_01.png)
+![RankGraph 接口调用时序图](diagrams/topo_mgmt/topo_mgmt_01.png)
 
 ### 10.2 拓扑管理模块分层架构图
 
