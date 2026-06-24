@@ -136,7 +136,7 @@ TEST_F(ProfilingReporterTest, Ut_ReportOp_When_CommImpNullptr_Expect_ReturnNorma
         .beginTime = 0,
         .endTime = 0,
         .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
     mirrorTaskManager.AddTaskInfo(taskInfo);
     ProfilingReporter profilingReporter(&mirrorTaskManager, &ProfilingHandler::GetInstance());
     profilingReporter.Init();

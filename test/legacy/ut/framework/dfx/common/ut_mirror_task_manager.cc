@@ -130,7 +130,7 @@ TEST_F(MirrorTaskManagerTest, MirrorTaskManager_Iterator_1)
 
         // 获取对应streamId和任务队列的指针
         auto streamId = queueIter->first;
-        Queue<std::unique_ptr<TaskInfo>> *taskInfoQueue = queueIter->second;
+        Queue<std::unique_ptr<TaskInfo>> *taskInfoQueue = queueIter->second.queue;
 
         // 枚举所有任务信息
         for (auto taskInfoIter = taskInfoQueue->Begin(); *taskInfoIter != *taskInfoQueue->End(); (*taskInfoIter)++) {
@@ -184,7 +184,7 @@ TEST_F(MirrorTaskManagerTest, MirrorTaskManager_Iterator_2)
         // 获取对应streamId和任务队列的指针
         auto streamId = queueIter->first;
         std::cout<<"streamId"<<streamId<<std::endl;
-        Queue<std::unique_ptr<TaskInfo>> *taskInfoQueue = queueIter->second;
+        Queue<std::unique_ptr<TaskInfo>> *taskInfoQueue = queueIter->second.queue;
 
         // 枚举所有任务信息
         int32_t cnt = 0;
@@ -245,7 +245,7 @@ TEST_F(MirrorTaskManagerTest, Ut_GetQueueType_When_CurrDfxOpInfoNullptr_Expect_R
         .beginTime = 0,
         .endTime = 0,
         .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(0, 0, 0, taskParam, nullptr);
+    std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(0, 0, 0, taskParam, nullptr);
     EXPECT_NO_THROW(mirrorTaskManager.AddTaskInfo(taskInfo));
     EXPECT_EQ(mirrorTaskManager.GetQueueType(), QueueType::Circular_Queue);
 }

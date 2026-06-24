@@ -301,7 +301,7 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_PrintCommTaskException)
     EXPECT_EQ(thread->InitStreamLite(streamParam, 0), HCCL_SUCCESS);
 
     aicpuComm.threads_.push_back(thread);
-    EXPECT_EQ(aicpuComm.dfx_.Init(aicpuComm.devId_, aicpuComm.identifier_), HCCL_SUCCESS);
+    EXPECT_EQ(aicpuComm.dfx_.Init(aicpuComm.devId_, aicpuComm.identifier_, 0), HCCL_SUCCESS);
     auto dfxOpInfoOnce = std::make_shared<Hccl::DfxOpInfo>();
     aicpuComm.dfx_.mirrorTaskManagerLite_->SetCurrDfxOpInfo(dfxOpInfoOnce);
 
