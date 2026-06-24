@@ -458,7 +458,7 @@ HcclResult CcuTransport::BufferInfoUnpack(Hccl::BinaryStream &binaryStream)
         if (memInfo == "HcclBuffer") {
             rmtHcclBufferInfo_ = rmtBufferInfo;
         }
-        rmtBufferVec_.push_back(std::make_unique<Hccl::RemoteUbRmaBuffer>(reinterpret_cast<uintptr_t>(rmtBufferInfo.addr),
+        rmtBufferVec_.push_back(std::make_unique<Hccl::RemoteUbRmaBufferBase>(reinterpret_cast<uintptr_t>(rmtBufferInfo.addr),
             rmtBufferInfo.size, rmtBufferInfo.tokenId, rmtBufferInfo.tokenValue,
             Hccl::CommMemTypeToHcclMemType(rmtBufferInfo.type), memInfo));
     }
@@ -655,7 +655,7 @@ void CcuTransport::Clean()
 HcclResult CcuTransport::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
     std::lock_guard<std::mutex> lock(remoteMemsMutex_);
-    Hccl::RemoteMemCtx<std::unique_ptr<Hccl::RemoteUbRmaBuffer>> remoteMemCtx{cacheValid_, rmtBufferVec_,
+    Hccl::RemoteMemCtx<std::unique_ptr<Hccl::RemoteUbRmaBufferBase>> remoteMemCtx{cacheValid_, rmtBufferVec_,
         remoteUserMems_, memInfoCopies_, memInfoPointers_, remoteMem, memInfos, memNum};
     CHK_RET(Hccl::GetRemoteUserMems(remoteMemCtx));
     return HCCL_SUCCESS;

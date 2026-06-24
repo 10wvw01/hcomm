@@ -33,7 +33,8 @@ public:
 
     HcclResult Init() override;
     HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
-    HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char** memTags) override;
+    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
+    HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char** memTags);
     ChannelStatus GetStatus() override;
     HcclResult GetStatus(ChannelStatus &status);
 
@@ -114,6 +115,7 @@ private:
     uint64_t maxWriteSize_{1 * 1024 * 1024};
     uint64_t maxReadSize_{1 * 1024 * 1024};
     std::mutex fenceMutex_;
+    uint8_t nextPortIdx_{0};
 };
 
 } // namespace hcomm

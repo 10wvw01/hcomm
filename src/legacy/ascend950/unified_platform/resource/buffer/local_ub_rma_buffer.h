@@ -26,7 +26,7 @@ MAKE_ENUM(UbBufferStatus, INIT, READY, RELEASED);
 
 class LocalUbRmaBufferBase : public LocalRmaBuffer {
 public:
-    explicit LocalUbRmaBufferBase(std::shared_ptr<Buffer> buf) : LocalRmaBuffer(buf, RmaType::UB)
+    explicit LocalUbRmaBufferBase(std::shared_ptr<Buffer> buf) : LocalRmaBuffer(buf, RmaType::UB, true)
     {}
 
     ~LocalUbRmaBufferBase() = default;

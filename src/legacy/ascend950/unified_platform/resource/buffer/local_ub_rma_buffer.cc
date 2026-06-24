@@ -42,7 +42,7 @@ LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaH
 
 LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle,
     const LocalUbRmaBuffer &parent)
-    : LocalRmaBuffer(buf, RmaType::UB, true),
+    : LocalUbRmaBufferBase(buf),
       rdmaHandle(rdmaHandle),
       tokenValue(parent.tokenValue),
       tokenId(parent.tokenId),
@@ -168,12 +168,8 @@ LocalUbAggregatedRmaBuffer::LocalUbAggregatedRmaBuffer(std::shared_ptr<Buffer> b
         ctx.rdmaHandle = handle;
         ctx.tokenValue = GetUbTokenUnique();
 
-        const auto &tokenIdInfoPair = RdmaHandleManager::GetInstance().GetTokenIdInfo(
-            handle, BufferKey<uintptr_t, u64>{alignBuf.first, alignBuf.second});
-        ctx.tokenIdHandle = tokenIdInfoPair.first;
-        ctx.tokenId = tokenIdInfoPair.second;
-
-        HrtRaUbLocMemRegParam lmemReg{alignBuf.first, alignBuf.second, ctx.tokenValue, ctx.tokenIdHandle, 1};
+        // token id由urma自动分配
+        HrtRaUbLocMemRegParam lmemReg{alignBuf.first, alignBuf.second, ctx.tokenValue, 0, 0};
         ctx.param = HrtRaUbLocalMemReg(handle, lmemReg);
         ctx.memHandle = ctx.param.handle;
         ctx.segVa = ctx.param.targetSegVa;
@@ -211,7 +207,7 @@ std::unique_ptr<Serializable> LocalUbAggregatedRmaBuffer::GetExchangeDto()
         buf->GetAddr(),
         buf->GetSize(),
         buf->GetMemType(),
-        buf->GetMemTag().c_str());
+        buf->GetMemInfo().c_str());
 
     dto->portDtos.reserve(portCtxs_.size());
 
