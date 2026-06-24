@@ -39,6 +39,9 @@ struct UbConnLiteParam {
     Eid rmtEid;
     Eid locEid;
 
+    u32 maxReadSize;
+    u32 maxWriteSize;
+
     UbConnLiteParam(std::vector<char> &uniqueId);
 
     std::string Describe() const;
@@ -46,10 +49,7 @@ struct UbConnLiteParam {
 
 class UbConnLite : public RmaConnLite {
 public:
-    UbConnLite(const UbJettyLiteId &id, const UbJettyLiteAttr &attr, const Eid &rmtInfo)
-        : RmaConnLite(id, attr, rmtInfo)
-    {
-    }
+    UbConnLite(const UbJettyLiteId &id, const UbJettyLiteAttr &attr, const Eid &rmtInfo);
 
     explicit UbConnLite(const UbConnLiteParam &liteParam);
 
@@ -90,10 +90,10 @@ public:
                          bool isLostWqe, u32 opCode, const StreamLite &stream);
 
     void BatchProcessOneSlice(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,
-                              bool isLastSlice, u32 opCode, const StreamLite &stream);
+                              u32 maxSliceSize, bool isLastSlice, u32 opCode, const StreamLite &stream);
 
     void BatchCommDataProcess(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
-                              const SqeConfigLite &cfg, u32 opCode, const StreamLite &stream);
+                              const SqeConfigLite &cfg, u32 maxSliceSize, u32 opCode, const StreamLite &stream);
 
     void BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
                            const SqeConfigLite &cfg, const StreamLite &stream, ConnLiteOperationOut &out) override;
@@ -101,14 +101,16 @@ public:
                             const SqeConfigLite &cfg, const StreamLite &stream, ConnLiteOperationOut &out) override;
 private:
     u16  pi{0};
-    u16  ci{0}; 
+    u16  ci{0};
     u32  piDetourCount{0};
     u32  ciDetourCount{0};
-    void ProcessSlices(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
-                       std::function<void(const RmaBufSliceLite &, const RmtRmaBufSliceLite &, u32)> processOneSlice,
-                       DataType dataType = DataType::INVALID) const;
+    u32  maxReadSize{0};
+    u32  maxWriteSize{0};
+    void ProcessSlices(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, u32 maxSliceSize,
+        std::function<void(const RmaBufSliceLite &, const RmtRmaBufSliceLite &, u32, u32)> processOneSlice,
+        DataType dataType = DataType::INVALID) const;
     void ProcessSlicesWithNotify(
-        const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
+        const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, u32 maxSliceSize,
         std::function<void(const RmaBufSliceLite &, const RmtRmaBufSliceLite &, u32)> processOneSlice,
         std::function<void(const RmaBufSliceLite &, const RmtRmaBufSliceLite &)> processOneSliceWithNotify,
         DataType                                                                 dataType = DataType::INVALID) const;
