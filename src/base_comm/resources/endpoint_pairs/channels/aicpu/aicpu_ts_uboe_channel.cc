@@ -110,6 +110,8 @@ HcclResult AicpuTsUboeChannel::BuildConnection()
         locAddr_, rmtAddr_, opMode, devUsed, Hccl::HrtUbJfcMode::STARS_POLL, ctx.locAddr, ctx.rmtAddr, ctx.qosPre);
     CHK_SMART_PTR_NULL(ubConn);
 
+    ubConn->SetMaxReadSize(devBaseAttr_.maxReadSize);
+    ubConn->SetMaxWriteSize(devBaseAttr_.maxWriteSize);
     commonRes_.connVec.clear();
     commonRes_.connVec.emplace_back(ubConn.get());
     connections_.clear();
@@ -200,6 +202,13 @@ HcclResult AicpuTsUboeChannel::Init()
     localRmaBuffers_.clear();
     commonRes_.bufferVec.clear();
     CHK_RET(BuildBuffer(bufs_));
+    /*
+        HccpRaGetDevBaseAttr
+        获取urma read/write 单个wr的最大传输数据大小
+        调用前,rdmaHandle_要在ParseInputParam中被赋值好,之后BuildConnection会使用获取的属性
+        uboe的BuildConnection不再Init里面执行，Init之后会有单独流程建链
+    */
+    CHK_RET(HccpRaGetDevBaseAttr(rdmaHandle_, &devBaseAttr_));
 
     return HCCL_SUCCESS;
 }
