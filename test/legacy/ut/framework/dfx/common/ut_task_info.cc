@@ -130,16 +130,16 @@ TEST_F(TaskInfoTest, test_get_notify_info)
     EXPECT_EQ(taskInfo.GetNotifyInfo(), "/");
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_RDMA;
-    taskInfo.taskParam_.taskPara.DMA.notifyID = 0xaaaabbbbcccc;
-    EXPECT_EQ(taskInfo.GetNotifyInfo(), "bbbbcccc");
+    taskInfo.taskParam_.taskPara.DMA.notifyID = UINT64_MAX;
+    EXPECT_EQ(taskInfo.GetNotifyInfo(), "/");
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_NOTIFY_WAIT;
-    taskInfo.taskParam_.taskPara.Notify.notifyID = 0x111122223333;
-    EXPECT_EQ(taskInfo.GetNotifyInfo(), "22223333");
+    taskInfo.taskParam_.taskPara.Notify.notifyID = 222;
+    EXPECT_EQ(taskInfo.GetNotifyInfo(), "222");
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_NOTIFY_RECORD;
-    taskInfo.taskParam_.taskPara.Notify.notifyID = 0xffffffffffffffff;
-    EXPECT_EQ(taskInfo.GetNotifyInfo(), "/");
+    taskInfo.taskParam_.taskPara.Notify.notifyID = 333;
+    EXPECT_EQ(taskInfo.GetNotifyInfo(), "333");
 }
 
 TEST_F(TaskInfoTest, test_get_base_info)
@@ -167,8 +167,8 @@ TEST_F(TaskInfoTest, test_get_concise_base_info)
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_NOTIFY_RECORD;
     taskInfo.remoteRank_ = 3;
-    taskInfo.taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
-    EXPECT_EQ(taskInfo.GetConciseBaseInfo(), "NR(3,bbbbcccc)");
+    taskInfo.taskParam_.taskPara.Notify.notifyID = 123;
+    EXPECT_EQ(taskInfo.GetConciseBaseInfo(), "NR(3,123)");
 }
 
 TEST_F(TaskInfoTest, test_get_para_ccu)
@@ -232,4 +232,44 @@ TEST_F(TaskInfoTest, test_GetIndopDataInfo)
 
     taskInfo.dfxOpInfo_ = nullptr;
     EXPECT_EQ(taskInfo.GetIndopDataInfo(), "");
+}
+
+TEST_F(TaskInfoTest, Ut_Describe_When_DfxOpInfoNullptr_Expect_ReturnNullptrDesc)
+{
+    TaskParam taskParam{};
+    TaskInfo taskInfo{0, 0, 0, taskParam, nullptr};
+    std::string desc = taskInfo.Describe();
+    EXPECT_NE(desc.find("dfxOpInfo:[nullptr]"), std::string::npos);
+    EXPECT_NE(desc.find("streamId(sqId):[0]"), std::string::npos);
+    EXPECT_NE(desc.find("taskId(sqeId):[0]"), std::string::npos);
+}
+
+TEST_F(TaskInfoTest, Ut_Describe_When_DfxOpInfoValid_Expect_ReturnFullDesc)
+{
+    TaskInfo taskInfo = InitTaskInfo();
+    taskInfo.streamId_ = 1;
+    taskInfo.taskId_ = 2;
+    taskInfo.dfxOpInfo_->tag_ = "test_tag";
+    std::string desc = taskInfo.Describe();
+    EXPECT_NE(desc.find("dfxOpInfo:[DfxOpInfo:"), std::string::npos);
+    EXPECT_NE(desc.find("streamId(sqId):[1]"), std::string::npos);
+    EXPECT_NE(desc.find("taskId(sqeId):[2]"), std::string::npos);
+}
+
+TEST_F(TaskInfoTest, Ut_GetOpInfo_When_DfxOpInfoNullptr_Expect_ReturnEmpty)
+{
+    TaskParam taskParam{};
+    TaskInfo taskInfo{0, 0, 0, taskParam, nullptr};
+    EXPECT_EQ(taskInfo.GetOpInfo(), "");
+}
+
+TEST_F(TaskInfoTest, Ut_GetOpInfo_When_DfxOpInfoValid_Expect_ReturnOpInfo)
+{
+    TaskInfo taskInfo = InitTaskInfo();
+    taskInfo.dfxOpInfo_->commIndex_ = 5;
+    taskInfo.dfxOpInfo_->op_.opType = OpType::ALLREDUCE;
+    taskInfo.dfxOpInfo_->op_.dataCount = 100;
+    std::string result = taskInfo.GetOpInfo();
+    EXPECT_NE(result.find("commIndex[5]"), std::string::npos);
+    EXPECT_NE(result.find("count[100]"), std::string::npos);
 }

@@ -21,6 +21,7 @@ set(src_to_test_list
     comms/comm_engine_res/threads/test_cpu_ts_thread_class.cc
     comms/comm_engine_res/threads/test_iaicpu_ts_thread_interface.cc
     comms/comm_engine_res/threads/test_thread_api.cc
+    comms/comm_engine_res/threads/test_thread_acquire_with_config.cc
     comms/endpoint_pairs/socket/ut_socket_process.cc
     comms/endpoint_pairs/ut_endpoint_pair.cc
     comms/api_c_adpt/ut_hcomm_c_adpt.cc
@@ -47,6 +48,7 @@ set(src_to_test_list
     host/ut_cpu_urma_endpoint.cc
     host/ut_host_cpu_urma_channel.cc
     host/ut_host_ub_connection.cc
+    host/ut_device_reset_callback.cc
     comms/endpoint_pairs/channels/aicpu/ut_aicpu_ts_roce_channel_v2.cc
     comms/endpoint_pairs/channels/aicpu/ut_dev_rdma_connection.cc
     comms/endpoint_pairs/channels/aicpu/device/ut_dev_aicpu_ts_roce_channel_v2.cc
