@@ -16,7 +16,7 @@
 #include "exchange_rdma_conn_dto.h"
 
 // Orion
-#include "../../../../../../legacy/ascend950/unified_platform/resource/socket/socket.h"
+#include "resource/socket/socket.h"
 #include "orion_adapter_hccp.h"
 
 namespace hcomm {

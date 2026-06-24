@@ -72,10 +72,6 @@ void *Endpoint::GetRdmaHandleByPortIdx(uint8_t idx)
         return nullptr;
     }
 
-    if (portNum_ == 1) {
-        return ctxHandle_;
-    }
-
     if (idx >= ctxHandleList_.size()) {
         HCCL_ERROR("[%s] invalid ctxHandleList size[%zu], port id[%u].", __func__, ctxHandleList_.size(), idx);
         return nullptr;
