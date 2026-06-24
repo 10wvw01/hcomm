@@ -14,12 +14,11 @@
 #include <vector>
 namespace Hccl {
 
-template <typename T> class CircularQueue : public Queue<T> {
+template <typename T> class CircularQueue : public QueueWithSize<T> {
 private:
     std::vector<T> elems_;
     size_t         head_;
     size_t         tail_;
-    size_t         size_;
     size_t         capacity_;
 
 public:
@@ -107,7 +106,7 @@ public:
     };
 
     explicit CircularQueue(size_t capacity)
-        : elems_(capacity + 1), head_(0), tail_(0), size_(0), capacity_(capacity + 1)
+        : elems_(capacity + 1), head_(0), tail_(0), capacity_(capacity + 1)
     {
         if (capacity_ == 0) {
             THROW<InternalException>(StringFormat("CircularQueue capacity cannot be zero"));
@@ -160,16 +159,6 @@ public:
             i = (i + 1) % capacity_;
             count++;
         }
-    }
-
-    size_t Size() const override
-    {
-        return size_;
-    }
-
-    bool IsEmpty() const override
-    {
-        return size_ == 0;
     }
 
     bool IsFull() const override

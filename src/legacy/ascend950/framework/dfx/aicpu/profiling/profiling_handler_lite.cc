@@ -47,14 +47,6 @@ void ProfilingHandlerLite::SetCachedCclTag()
 
 void ProfilingHandlerLite::SetCachedGroupName(const std::string &groupName, u32 rankSize)
 {
-    // if (opInfo.isIndop_) {
-    //     cachedGroupName_ = GetProfHashId(opInfo.groupName_.c_str(), opInfo.groupName_.length());
-    //     cachedRankSize_ = opInfo.rankSize_;
-    // } else if (opInfo.comm_ != nullptr) {
-    //     CommunicatorImplLite *commImp = static_cast<CommunicatorImplLite *>(opInfo.comm_);
-    //     cachedGroupName_ = GetProfHashId(commImp->GetId().c_str(), commImp->GetId().length());
-    //     cachedRankSize_ = commImp->GetRankSize();
-    // }
     cachedGroupName_ = GetProfHashId(groupName.c_str(), groupName.length());
     cachedRankSize_ = rankSize;
 }
@@ -127,7 +119,6 @@ void ProfilingHandlerLite::ReportHcclOpInfo(const DfxOpInfo &opInfo) const
     reporterData.dataLen   = sizeof(MsprofAicpuHCCLOPInfo);
     reporterData.timeStamp = ProfGetCurCpuTimestamp();
     auto *hcclOpInfo       = reinterpret_cast<MsprofAicpuHCCLOPInfo *>(reporterData.data);
-    // hcclOpInfo->algType    = GetProfHashId(opInfo.algType_.c_str(), opInfo.algType_.length());
     hcclOpInfo->algType    = opInfo.algTypeHashId_;
 
     hcclOpInfo->taskId     = static_cast<uint32_t>(taskId);
@@ -153,6 +144,22 @@ void ProfilingHandlerLite::ReportHcclTaskDetailsLog(const std::vector<TaskInfo *
     }
 }
 
+bool ProfilingHandlerLite::FillBatchReporterData(uint32_t batchId, const MsprofAicpuHcclTaskInfo *taskInfos,
+    MsprofAdditionalInfo &addInfo) const
+{
+    addInfo.level     = MSPROF_REPORT_AICPU_LEVEL;
+    addInfo.type      = MSPROF_REPORT_AICPU_MC2_BATCH_HCCL_INFO;
+    addInfo.threadId  = cachedTid_;
+    addInfo.timeStamp = 0;
+    addInfo.dataLen   = sizeof(MsprofAicpuHcclTaskInfo) * batchId;
+    s32 sret = memcpy_s(addInfo.data, sizeof(addInfo.data), taskInfos, addInfo.dataLen);
+    if (sret != 0) {
+        HCCL_WARNING("[ProfilingHandlerLite][FillBatchReporterData] memcpy failed, sret[%d]", sret);
+        return false;
+    }
+    return true;
+}
+
 void ProfilingHandlerLite::ReportHcclTaskDetails(const std::vector<TaskInfo *> &taskInfo) const
 {
     ReportHcclTaskDetailsLog(taskInfo);
@@ -169,29 +176,10 @@ void ProfilingHandlerLite::ReportHcclTaskDetails(const std::vector<TaskInfo *> &
         if (batchId == HCCLINFO_REPORT_BATCH_NUM || i == taskInfo.size() - 1) {
             if (!isSupportBatchReport) {
                 MsprofAdditionalInfo reporterData{};
-                reporterData.level     = MSPROF_REPORT_AICPU_LEVEL;
-                reporterData.type      = MSPROF_REPORT_AICPU_MC2_BATCH_HCCL_INFO;
-                reporterData.threadId  = cachedTid_;
-                reporterData.timeStamp = 0;
-                reporterData.dataLen   = sizeof(MsprofAicpuHcclTaskInfo) * batchId;
-                s32 sret = memcpy_s(reporterData.data, sizeof(reporterData.data), taskInfos, reporterData.dataLen);
-                if (sret != 0) {
-                    HCCL_WARNING("[ProfilingHandlerLite][ReportHcclTaskDetails] memcpy failed, sret[%d]", sret);
-                    return;
-                }
+                if (!FillBatchReporterData(batchId, taskInfos, reporterData)) { return; }
                 ReportAdditionInfo(reporterData);
             } else {
-                MsprofAdditionalInfo &addInfo = addInfoVec[addInfoIndx];
-                addInfo.level     = MSPROF_REPORT_AICPU_LEVEL;
-                addInfo.type      = MSPROF_REPORT_AICPU_MC2_BATCH_HCCL_INFO;
-                addInfo.threadId  = cachedTid_;
-                addInfo.timeStamp = 0;
-                addInfo.dataLen   = sizeof(MsprofAicpuHcclTaskInfo) * batchId;
-                s32 sret = memcpy_s(addInfo.data, sizeof(addInfo.data), taskInfos, addInfo.dataLen);
-                if (sret != 0) {
-                    HCCL_WARNING("[ProfilingHandlerLite][ReportHcclTaskDetails] memcpy failed, sret[%d]", sret);
-                    return;
-                }
+                if (!FillBatchReporterData(batchId, taskInfos, addInfoVec[addInfoIndx])) { return; }
                 addInfoIndx++;
                 if (addInfoIndx == MAX_BATCH_REPORT_NUM || i == taskInfo.size() - 1) {
                     if (reportBatchAdditionalInfo_(aging, addInfoVec, addInfoIndx * sizeof(MsprofAdditionalInfo)) != 0) {
@@ -207,27 +195,8 @@ void ProfilingHandlerLite::ReportHcclTaskDetails(const std::vector<TaskInfo *> &
     }
 }
 
-void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo *it, MsprofAicpuHcclTaskInfo &taskDetailsInfos) const 
+void ProfilingHandlerLite::FillTaskParamDetails(const TaskInfo *it, MsprofAicpuHcclTaskInfo &taskDetailsInfos) const
 {
-    constexpr u32 INVALID_LOCAL_RANK = UINT32_MAX;
-    constexpr u32 INVALID_REMOTE_RANK = UINT32_MAX;
-    taskDetailsInfos.localRank = INVALID_LOCAL_RANK;
-    taskDetailsInfos.remoteRank = INVALID_REMOTE_RANK;
-    if (it->dfxOpInfo_ != nullptr) {
-        auto cacheIt = taskTypeHashCache_.find(static_cast<uint32_t>(it->taskParam_.taskType));
-        taskDetailsInfos.itemId = (cacheIt != taskTypeHashCache_.end()) ? cacheIt->second : INVALID_U64;
-        auto cclTagIt = cachedCclTag_.find(it->dfxOpInfo_->tag_);
-        taskDetailsInfos.cclTag = (cclTagIt != cachedCclTag_.end()) ? cclTagIt->second : INVALID_U64;
-        taskDetailsInfos.remoteRank   = it->GetRemoteRankId();
-        taskDetailsInfos.groupName = cachedGroupName_;
-        taskDetailsInfos.rankSize  = cachedRankSize_;
-        taskDetailsInfos.localRank = it->dfxOpInfo_->op_.myRank;
-        taskDetailsInfos.stage        = 0;
-    } else {
-        HCCL_WARNING("[ProfilingHandlerLite::GetTaskDetailInfos] dfxOpInfo_ is nullptr!");
-        taskDetailsInfos.remoteRank = taskDetailsInfos.localRank;
-    }
-    taskDetailsInfos.stage = 0;
     const auto &taskPara = it->taskParam_.taskPara;
     switch (it->taskParam_.taskType) {
         case TaskParamType::TASK_SDMA:
@@ -260,6 +229,30 @@ void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo *it, MsprofAicpuHcc
         default:
             break;
     }
+}
+
+void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo *it, MsprofAicpuHcclTaskInfo &taskDetailsInfos) const 
+{
+    constexpr u32 INVALID_LOCAL_RANK = UINT32_MAX;
+    constexpr u32 INVALID_REMOTE_RANK = UINT32_MAX;
+    taskDetailsInfos.localRank = INVALID_LOCAL_RANK;
+    taskDetailsInfos.remoteRank = INVALID_REMOTE_RANK;
+    if (it->dfxOpInfo_ != nullptr) {
+        auto cacheIt = taskTypeHashCache_.find(static_cast<uint32_t>(it->taskParam_.taskType));
+        taskDetailsInfos.itemId = (cacheIt != taskTypeHashCache_.end()) ? cacheIt->second : INVALID_U64;
+        auto cclTagIt = cachedCclTag_.find(it->dfxOpInfo_->tag_);
+        taskDetailsInfos.cclTag = (cclTagIt != cachedCclTag_.end()) ? cclTagIt->second : INVALID_U64;
+        taskDetailsInfos.remoteRank   = it->GetRemoteRankId();
+        taskDetailsInfos.groupName = cachedGroupName_;
+        taskDetailsInfos.rankSize  = cachedRankSize_;
+        taskDetailsInfos.localRank = it->dfxOpInfo_->op_.myRank;
+        taskDetailsInfos.stage        = 0;
+    } else {
+        HCCL_WARNING("[ProfilingHandlerLite::GetTaskDetailInfos] dfxOpInfo_ is nullptr!");
+        taskDetailsInfos.remoteRank = taskDetailsInfos.localRank;
+    }
+    taskDetailsInfos.stage = 0;
+    FillTaskParamDetails(it, taskDetailsInfos);
     taskDetailsInfos.timeStamp         = ProfGetCurCpuTimestamp();
     taskDetailsInfos.durationEstimated = 0;
     taskDetailsInfos.taskId            = it->taskId_;
