@@ -6775,7 +6775,7 @@ namespace hccl
         OpParam &opParam = *static_cast<OpParam *>(param);
         CHK_RET(GetAlgInfo(algConfig, opParam.tag, opParam.opType, algName, newTag));
         if (algName == "RunAlltoAllAivDirect") {
-            param.aicpuUnfoldMode = false;
+            opParam.aicpuUnfoldMode = false;
         }
         CHK_RET(CreateAndGetAiCpuNotifyWithNotifyRes(combinOparaPtr->signalInfo.aicpuNotify));
         HCCL_INFO("Create aicpu notify %p.", localAiCpuNotifyRes_[0]->ptr());
