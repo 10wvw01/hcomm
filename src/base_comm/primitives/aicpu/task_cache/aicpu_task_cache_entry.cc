@@ -22,6 +22,11 @@
 #include "sqe.h"
 #include "sqe_v82.h"
 
+#ifdef CCL_KERNEL_AICPU
+#include "timer.h"
+#define FUNCTION_TRACE FUNCTION_TRACE_AICPU
+#endif
+
 using Hccl::Rt91095StarsSqeType;
 using Hccl::Rt91095StarsSqeHeader;
 using Hccl::Rt91095StarsMemcpySqe;
@@ -236,6 +241,7 @@ HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTranspo
 HcclResult AicpuTaskCacheEntry::SubmitCacheEntry(const uint64_t* baseAddrs, const uint64_t* memSizes,
     const uint32_t count)
 {
+    FUNCTION_TRACE;
     // 校验streamIdToDbSqeTmpInfoMap_
     // 注意: SubmitCacheEntry时, 算子展开一定完成且task全部launch, 因此所有DbSqe的临时信息一定均已消耗
     if (UNLIKELY(streamIdToDbSqeTmpInfoMap_.size() != 0)) {
@@ -537,6 +543,7 @@ HcclResult AicpuTaskCacheEntry::UpdateAddrRefreshInfo_(const uint64_t addr, Addr
 HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
     const size_t arrayIdx, const uint64_t *baseAddrs, const uint64_t *memSizes, const uint32_t count)
 {
+    FUNCTION_TRACE;
     // 校验arrayIdx
     CHK_PRT_RET(arrayIdx >= sqeArrays_.size() || arrayIdx >= rtsqPtrs_.size(),
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshSqeTasks_] arrayIdx[%u] >= sqeArrays_.size[%u] / "
@@ -618,6 +625,7 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
 
 HcclResult AicpuTaskCacheEntry::LaunchSqeTasks_(const size_t arrayIdx)
 {
+    FUNCTION_TRACE;
     // 校验arrayIdx
     CHK_PRT_RET(arrayIdx >= sqeArrays_.size() || arrayIdx >= rtsqPtrs_.size(),
         HCCL_ERROR("[AicpuTaskCacheEntry][LaunchSqeTasks_] arrayIdx[%u] >= sqeArrays_.size[%u] / "
@@ -634,6 +642,7 @@ HcclResult AicpuTaskCacheEntry::LaunchSqeTasks_(const size_t arrayIdx)
 HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const uint64_t* baseAddrs,
     const uint64_t* memSizes, const uint32_t count)
 {
+    FUNCTION_TRACE;
     // 校验arrayIdx
     CHK_PRT_RET(arrayIdx >= wqeTaskArrays_.size() || arrayIdx >= wqeLocAddrRefreshInfoArrays_.size() ||
         arrayIdx >= wqeRmtAddrRefreshInfoArrays_.size() || arrayIdx >= ubTransportLiteImplPtrs_.size(),
@@ -808,6 +817,7 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const ui
 
 HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(const size_t arrayIdx)
 {
+    FUNCTION_TRACE;
     // 校验arrayIdx
     CHK_PRT_RET(arrayIdx >= wqeTaskArrays_.size() || arrayIdx >= ubConnLitePtrs_.size(),
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeTasks_] arrayIdx[%u] >= wqeTaskArrays_.size[%u] / "
