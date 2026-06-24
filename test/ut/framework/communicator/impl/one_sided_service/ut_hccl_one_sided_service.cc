@@ -57,7 +57,9 @@
 #include "op_base.h"
 #include "global_mem_record.h"
 #include "global_mem_manager.h"
+#include "hccl_comm_pub.h"
 #include "externalinput.h"
+#include "one_sided_service_stub.h"
 #undef protected
 #undef private
 
@@ -117,4 +119,92 @@ TEST_F(OneSidedUt, Prepare_When_PrepareFullMeshFail_With_NullptrConn_Expect_Skip
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
 
     GlobalMockObject::verify();
+}
+
+// ========== 覆盖 one_sided_service_adapt.cc 中 reinterpret_cast 改动行 ==========
+// L551: Reg(reinterpret_cast<const HcclMem*>(mem), memHandle)
+// L111: ReMapMem(reinterpret_cast<HcclMem*>(memInfoArray), arraySize)
+// L317: HcclEnableMemAccessV2(commV2, remoteMemDesc, reinterpret_cast<HcclMem*>(remoteMem))  (V2路径)
+// L327: EnableMemAccess(*remoteMemDesc, *reinterpret_cast<HcclMem*>(remoteMem))              (legacy路径)
+
+// 覆盖 L551: HcclRegisterGlobalMem 成功路径，走到 Reg(reinterpret_cast...) 行
+TEST_F(OneSidedUt, HcclRegisterGlobalMem_ValidMem_Expect_ReinterpretCastCovered)
+{
+    auto buffer = std::vector<int8_t>(10);
+    CommMem mem{COMM_MEM_TYPE_DEVICE, buffer.data(), buffer.size()};
+    void* memHandle = nullptr;
+    HcclResult ret = HcclRegisterGlobalMem(&mem, &memHandle);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(memHandle, nullptr);
+
+    HcclDeregisterGlobalMem(memHandle);
+}
+
+// 覆盖 L111: HcclRemapRegistedMemory 成功路径，走到 ReMapMem(reinterpret_cast...) 行
+TEST_F(OneSidedUt, HcclRemapRegistedMemory_ValidParams_Expect_ReinterpretCastCovered)
+{
+    auto commObj = std::make_unique<hccl::hcclComm>();
+    void* commArr[1] = {static_cast<void*>(commObj.get())};
+
+    unique_ptr<HcclSocketManager> socketManager = std::make_unique<HcclSocketManager>(NICDeployment::NIC_DEPLOYMENT_DEVICE, 0, 0, 0);
+    unique_ptr<NotifyPool> notifyPool = std::make_unique<NotifyPool>();
+    CommConfig commConfig;
+    hccl::HcclOneSidedService service(socketManager, notifyPool, commConfig);
+
+    g_testService = &service;
+
+    CommMem memInfoArray[1];
+    memInfoArray[0].type = COMM_MEM_TYPE_DEVICE;
+    memInfoArray[0].addr = reinterpret_cast<void*>(0x1000);
+    memInfoArray[0].size = 1024;
+
+    HcclResult ret = HcclRemapRegistedMemory(commArr, memInfoArray, 1, 1);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    g_testService = nullptr;
+    commObj.reset();
+}
+
+// 覆盖 L327: HcclEnableMemAccess legacy 路径（hrtGetHcclV2Support 返回 false）
+TEST_F(OneSidedUt, HcclEnableMemAccess_LegacyPath_Expect_ReinterpretCastCovered)
+{
+    g_testV2Support = false;
+    g_testV2SupportSet = true;
+
+    auto commObj = std::make_unique<hccl::hcclComm>();
+
+    unique_ptr<HcclSocketManager> socketManager = std::make_unique<HcclSocketManager>(NICDeployment::NIC_DEPLOYMENT_DEVICE, 0, 0, 0);
+    unique_ptr<NotifyPool> notifyPool = std::make_unique<NotifyPool>();
+    CommConfig commConfig;
+    hccl::HcclOneSidedService service(socketManager, notifyPool, commConfig);
+
+    g_testService = &service;
+
+    HcclMemDesc remoteMemDesc{};
+    CommMem remoteMem{};
+    HcclResult ret = HcclEnableMemAccess(static_cast<HcclComm>(commObj.get()), &remoteMemDesc, &remoteMem);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    g_testService = nullptr;
+    g_testV2SupportSet = false;
+    commObj.reset();
+}
+
+// 覆盖 L317: HcclEnableMemAccess V2 路径（hrtGetHcclV2Support 返回 true）
+TEST_F(OneSidedUt, HcclEnableMemAccess_V2Path_Expect_ReinterpretCastCovered)
+{
+    g_testV2Support = true;
+    g_testV2SupportSet = true;
+
+    auto commObj = std::make_unique<hccl::hcclComm>();
+    g_testCommV2 = reinterpret_cast<void*>(0x1);
+
+    HcclMemDesc remoteMemDesc{};
+    CommMem remoteMem{};
+    HcclResult ret = HcclEnableMemAccess(static_cast<HcclComm>(commObj.get()), &remoteMemDesc, &remoteMem);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    g_testCommV2 = nullptr;
+    g_testV2SupportSet = false;
+    commObj.reset();
 }
