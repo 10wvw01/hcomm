@@ -101,7 +101,7 @@ namespace hccl
         : dispatcher_(nullptr), vDispatcher_(nullptr), notifyPool_(nullptr),
           initializedFlag_(ATOMIC_FLAG_INIT), userRank_(INVALID_VALUE_RANKID), realUserRank_(INVALID_VALUE_RANKID),
           userRankSize_(INVALID_VALUE_RANKSIZE), drvInit_(false), inlineReduceSwitchOn_(true),
-          nicDeployment_(NICDeployment::NIC_DEPLOYMENT_DEVICE), devicePhyId_(INVALID_UINT),
+          nicDeployment_(NICDeployment::NIC_DEPLOYMENT_HOST), devicePhyId_(INVALID_UINT),
           deviceLogicId_(-1), localRank_(INVALID_VALUE_RANKID), hostSocketHandle_(nullptr),
           isUsedRdmaLevel0_(false), nicInitialized_(0), hcomGroupNicInit_(false),
           profilingMode_(HcomProfilingMode::PROFILING_CLOSE), raResourceInit_(false),
@@ -134,7 +134,7 @@ namespace hccl
         : dispatcher_(nullptr), vDispatcher_(nullptr), notifyPool_(nullptr),
           initializedFlag_(ATOMIC_FLAG_INIT), userRank_(INVALID_VALUE_RANKID), realUserRank_(INVALID_VALUE_RANKID),
           userRankSize_(INVALID_VALUE_RANKSIZE), drvInit_(false), inlineReduceSwitchOn_(true),
-          nicDeployment_(NICDeployment::NIC_DEPLOYMENT_DEVICE), devicePhyId_(INVALID_UINT),
+          nicDeployment_(NICDeployment::NIC_DEPLOYMENT_HOST), devicePhyId_(INVALID_UINT),
           deviceLogicId_(-1), localRank_(INVALID_VALUE_RANKID), hostSocketHandle_(nullptr),
           isUsedRdmaLevel0_(false), nicInitialized_(0), hcomGroupNicInit_(false),
           profilingMode_(HcomProfilingMode::PROFILING_CLOSE), raResourceInit_(false),
@@ -1237,7 +1237,7 @@ namespace hccl
 
         if (static_cast<s32>(devicePhyId_) != HOST_DEVICE_ID ||
             nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_DEVICE) {
-            CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, deviceLogicId_, false));
+            CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhyId_, deviceLogicId_, false));
             if (IsEnableBackupLink()) {
                 // 超节点 && level2支持重执行 && Aicpu -> 初始化主备hccp资源(Pid粒度)
                 CHK_RET(hrtGetPairDevicePhyId(devicePhyId_, deviceBackUpPhyId_));
@@ -2317,13 +2317,13 @@ namespace hccl
     HcclResult HcclCommunicator::MrManagerInit()
     {
         // 拉远、下沉、推理场景(ps、worker)支持使用mrManager
-        if (!GetExternalInputHcclIsTcpMode() && (Is310PDevice())) {
-            mrManager_.reset(new (std::nothrow) MrManager(netDevCtxMap_[devIpAddr_[0]]));
-            CHK_SMART_PTR_NULL(mrManager_);
+        // if (!GetExternalInputHcclIsTcpMode() && (Is310PDevice())) {
+        //     mrManager_.reset(new (std::nothrow) MrManager(netDevCtxMap_[devIpAddr_[0]]));
+        //     CHK_SMART_PTR_NULL(mrManager_);
 
-            CHK_RET(mrManager_->Init());
-            mrManagerInit_ = true;
-        }
+        //     CHK_RET(mrManager_->Init());
+        //     mrManagerInit_ = true;
+        // }
         return HCCL_SUCCESS;
     }
 
