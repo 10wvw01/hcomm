@@ -31,8 +31,6 @@
 #include "rs.h"
 #include "ra_rs_err.h"
 #include "rs_epoll.h"
-/* Phase 3-A: 由 rs_epoll.c 提供，按 conn->state 统计状态机各状态被推进次数。 */
-extern void RsLinkTraceStateCall(unsigned int state);
 #include "rs_common_inner.h"
 #include "rs_inner.h"
 #include "ascend_hal.h"
@@ -1112,8 +1110,6 @@ STATIC int RsSocketStateInit(unsigned int chipId, struct RsConnInfo *conn, uint3
             return 0;
         }
         RsSocketSaveErrInfo(RS_CONN_STATE_INIT, -errno, &conn->errInfo);
-        hccp_run_info("[client]connect poll FAIL, fd:%d, errno:%d, server:%s port:%u",
-            conn->connfd, errno, conn->serverIp.readAddr, conn->port);
         return -errno;
     }
     /* ret > 0: 可写，查 SO_ERROR 确认连接结果 */
@@ -1124,12 +1120,8 @@ STATIC int RsSocketStateInit(unsigned int chipId, struct RsConnInfo *conn, uint3
     }
     if (sockErr != 0) {
         RsSocketSaveErrInfo(RS_CONN_STATE_INIT, -sockErr, &conn->errInfo);
-        hccp_run_info("[client]connect FAIL after poll, fd:%d, sockErr:%d, server:%s port:%u",
-            conn->connfd, sockErr, conn->serverIp.readAddr, conn->port);
         return -sockErr;
     }
-    hccp_run_info("[client]connect SUCCESS, fd:%d, server:%s port:%u", conn->connfd, conn->serverIp.readAddr,
-        conn->port);
 
     /* A1: connect 完成，恢复 fd 阻塞语义，后续 tag/valid 收发保持原行为。 */
     int fdFlags = fcntl(conn->connfd, F_GETFL);
@@ -1266,8 +1258,6 @@ STATIC int RsSocketStateReset(unsigned int chipId, struct RsConnInfo *conn, uint
        由 hccp_connect scan 轮询 poll(POLLOUT)，多条 link 的 connect 可并发推进，不再一条条阻塞。 */
     ret = RsDrvConnect(connFd, &conn->serverIp, &conn->clientIp, conn->port);
     if (ret != 0 && ret != -EINPROGRESS) {
-        hccp_run_info("[client]connect issued FAIL immediately, ret:%d, server:%s port:%u fd:%d",
-            ret, conn->serverIp.readAddr, conn->port, connFd);
         goto err_connect_reset;
     }
     conn->state = RS_CONN_STATE_INIT;
@@ -1289,7 +1279,6 @@ int RsSocketConnectAsync(struct RsConnInfo *conn, struct rs_cb *rscb)
     int ret = 0;
 
     RS_CHECK_POINTER_NULL_WITH_RET(conn);
-    RsLinkTraceStateCall((unsigned int)conn->state);
     switch (conn->state) {
         case RS_CONN_STATE_RESET:
             /* create socket for client */

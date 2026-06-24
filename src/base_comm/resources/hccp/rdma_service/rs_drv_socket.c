@@ -320,23 +320,16 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
         errNo = errno;
         /* A6 fix: 原判断 errNo == -EISCONN 恒假(errNo 正、-EISCONN 负) */
         if (errNo == EISCONN) {
-            hccp_run_info("[client]connect EISCONN(already connected), fd:%d, server:%s port:%u", fd,
-                serverIp->readAddr, port);
             goto out;
         }
         /* A1: 非阻塞 connect 进行中，正常返回，交由 hccp_connect scan 轮询 poll(POLLOUT) 检测完成 */
         if (errNo == EINPROGRESS) {
-            hccp_run_info("[client]connect issued(EINPROGRESS), fd:%d, server:%s port:%u", fd,
-                serverIp->readAddr, port);
             return -EINPROGRESS;
         }
         hccp_warn("connect not success, server IP:%s, port:%d, fd:%d, ret:%d, errNo:%d",
             serverIp->readAddr, port, fd, ret, errNo);
         return -errNo;
     }
-    hccp_run_info("[client]connect issued(success immediately), fd:%d, server:%s port:%u", fd,
-        serverIp->readAddr, port);
-
 out:
     clientAddrLen = (clientIp->family == AF_INET) ? sizeof(struct sockaddr_in) : sizeof(struct sockaddr_in6);
     getsockname(fd, (struct sockaddr *)&clientAddr, &clientAddrLen);
