@@ -24,6 +24,7 @@ if(TARGET hccl_v2)
         hccl_mc2_ex.cc
         aicpu_utils.cc
         launch_device.cc
+        timer.cc
     )
 endif()
 
@@ -40,5 +41,6 @@ if(TARGET ccl_kernel)
         aicpu_mc2_handler.cc
         hccl_mc2_ex.cc
         aicpu_utils.cc
+        timer.cc
     )
 endif()
