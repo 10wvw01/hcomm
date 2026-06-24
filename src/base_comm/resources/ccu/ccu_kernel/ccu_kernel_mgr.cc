@@ -130,6 +130,7 @@ CcuResult CcuKernelMgr::Register(
 
     // 初始化翻译器（需在执行kernel func前设置，因为func执行时会创建rep对象）
     currKernel_->SetInsGenerater(insGenePtr.get());
+    currKernel_->SetCcuVersion(ccuVersion_);
 
     if (argNum == 0) {
         auto ccuKernelFunc = reinterpret_cast<CcuKernelFuncNoArg>(kernelFunc);
