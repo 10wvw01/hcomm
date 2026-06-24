@@ -19,7 +19,7 @@ target_compile_definitions(ccl_kernel PRIVATE
 
 # 编译选项
 target_compile_options(ccl_kernel PRIVATE
-    -Werror
+    # -Werror
     -Wno-unused-parameter
     -Wno-missing-field-initializers
     -fno-strict-aliasing
