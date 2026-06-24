@@ -1205,8 +1205,7 @@ HcclResult UbMemTransport::RecvExchangeData()
 HcclResult UbMemTransport::RecvDataProcess(bool &needSendFinish)
 {
     BinaryStream binaryStream(recvData);
-    bool temp = false;
-    return ConnVecUnpackProc(binaryStream, temp);
+    return ConnVecUnpackProc(binaryStream, needSendFinish);
 }
 
 void UbMemTransport::BufferVecPack(BinaryStream &binaryStream, std::vector<LocalRmaBuffer *> &bufferVec)
