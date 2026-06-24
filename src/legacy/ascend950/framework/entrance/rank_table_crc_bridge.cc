@@ -30,17 +30,17 @@ void RankTableCrcBridge::RecordRankTableJsonCrc(s32 deviceLogicId, const std::st
         HCCL_ERROR("[RecordRankTableJsonCrc] CalcStringCrc failed, ret[%d]", ret);
         return;
     }
-    g_rankTableJsonCrcMap[deviceLogicId] = crc;
+    rankTableJsonCrcMap_[deviceLogicId] = crc;
     HCCL_INFO("[RecordRankTableJsonCrc] deviceLogicId[%d], crc[0x%08x] recorded.", deviceLogicId, crc);
 }
 
 u32 RankTableCrcBridge::ConsumeRankTableJsonCrc(s32 deviceLogicId)
 {
-    auto it = g_rankTableJsonCrcMap.find(deviceLogicId);
-    if (it == g_rankTableJsonCrcMap.end()) {
+    auto it = rankTableJsonCrcMap_.find(deviceLogicId);
+    if (it == rankTableJsonCrcMap_.end()) {
         return 0;
     }
     u32 crc = it->second;
-    g_rankTableJsonCrcMap.erase(it);
+    rankTableJsonCrcMap_.erase(it);
     return crc;
 }
