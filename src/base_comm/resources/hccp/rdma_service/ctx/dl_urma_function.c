@@ -85,6 +85,9 @@ struct RsUrmaOps gUrmaOps = {
 };
 #endif
 
+static bool gUrmaInitFlag = false;
+static pthread_mutex_t gUrmaInitLock = PTHREAD_MUTEX_INITIALIZER;
+
 void RsUbApiDeinit(void)
 {
     if (gUrmaApiHandle != NULL) {
@@ -470,6 +473,12 @@ int RsUbApiInit(void)
 
     ret = RsUrmaApiInit();
     CHK_PRT_RETURN(ret, hccp_err("rs_urma_api_init failed! ret=[%d]", ret), ret);
+    pthread_mutex_lock(&gUrmaInitLock);
+    if (!gUrmaInitFlag) {
+        ret = RsUrmaInit(NULL);
+        gUrmaInitFlag = true;
+    }
+    pthread_mutex_unlock(&gUrmaInitLock);
 
     return 0;
 }

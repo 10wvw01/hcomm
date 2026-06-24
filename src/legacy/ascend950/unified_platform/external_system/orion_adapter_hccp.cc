@@ -1291,7 +1291,7 @@ HrtRaUbLocalMemRegOutParam HrtRaUbLocalMemReg(RdmaHandle handle, const HrtRaUbLo
 
     info.in.ub.flags.value             = 0;
     info.in.ub.flags.bs.tokenPolicy   = TOKEN_POLICY_PLAIN_TEXT;
-    info.in.ub.flags.bs.tokenIdValid = 1;
+    info.in.ub.flags.bs.tokenIdValid = in.tokenIdHandle == 0 ? 0 : 1;
     info.in.ub.flags.bs.access = MEM_SEG_ACCESS_READ | MEM_SEG_ACCESS_WRITE
                                  | MEM_SEG_ACCESS_ATOMIC;
     info.in.ub.flags.bs.nonPin = in.nonPin;
@@ -1578,10 +1578,6 @@ static HrtRaUbJettyImportedOutParam ImportJetty(RdmaHandle handle, u8 *key, u32 
     CHECK_NULLPTR(handle, "[ImportJetty] handle is nullptr!");
     CHECK_NULLPTR(key, "[ImportJetty] key is nullptr!");
     HCCL_INFO("[ImportJetty] Input params: handle=%p, key=%d, keyLen=%u, mode=%d", handle, *key, keyLen, mode);
-    if (mode == JettyImportMode::JETTY_IMPORT_MODE_NORMAL) {
-        MACRO_THROW(NotSupportException, StringFormat("[%s] currently not support JETTY_IMPORT_MODE_NORMAL.",
-            __func__));
-    }
 
     struct QpImportInfoT info {};
 
@@ -1641,7 +1637,8 @@ static struct JettyImportExpCfg GetTpImportCfg(const JettyImportCfg &jettyImport
     return cfg;
 }
 
-HrtRaUbJettyImportedOutParam RaUbImportJetty(RdmaHandle handle, u8 *key, u32 keyLen, u32 tokenValue)
+HrtRaUbJettyImportedOutParam RaUbImportJetty(RdmaHandle handle, u8 *key, u32 keyLen, u32 tokenValue, 
+    TpProtocol protocol)
 {
     CHECK_NULLPTR(handle, "[RaUbImportJetty] handle is nullptr!");
     CHECK_NULLPTR(key, "[RaUbImportJetty] key is nullptr!");
@@ -1649,7 +1646,7 @@ HrtRaUbJettyImportedOutParam RaUbImportJetty(RdmaHandle handle, u8 *key, u32 key
     // 该接口仅适配非管控面模式，当前不期望使用
     struct JettyImportExpCfg cfg = {};
     const auto mode = JettyImportMode::JETTY_IMPORT_MODE_NORMAL;
-    return ImportJetty(handle, key, keyLen, tokenValue, cfg, mode);
+    return ImportJetty(handle, key, keyLen, tokenValue, cfg, mode, protocol);
 }
 
 HrtRaUbJettyImportedOutParam RaUbTpImportJetty(RdmaHandle handle, u8 *key, u32 keyLen,
@@ -2294,10 +2291,6 @@ static RequestHandle ImportJettyAsync(RdmaHandle rdmaHandle, const HrtRaUbJettyI
 {
     CHECK_NULLPTR(rdmaHandle, "[ImportJettyAsync] rdmaHandle is nullptr!");
     HCCL_INFO("[ImportJettyAsync] Input params: rdmaHandle=%p, remQpHandle=%p", rdmaHandle, remQpHandle);
-    if (mode == JettyImportMode::JETTY_IMPORT_MODE_NORMAL) {
-        MACRO_THROW(NotSupportException, StringFormat("[%s] currently not support JETTY_IMPORT_MODE_NORMAL.",
-            __func__));
-    }
 
     out.resize(sizeof(QpImportInfoT));
     struct QpImportInfoT *info = reinterpret_cast<QpImportInfoT *>(out.data());

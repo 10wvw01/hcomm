@@ -108,7 +108,7 @@ public:
 
     RemoteRdmaRmaBuffer &operator=(const RemoteRdmaRmaBuffer &that) = delete;
 
-    std::string Describe() const override;
+    std::string Describe() const;
 
     const u8 *GetKey() const
     {
@@ -130,21 +130,20 @@ private:
 
 class RemoteUbRmaBufferBase : public RemoteRmaBuffer {
 public:
-    RemoteUbRmaBufferBase() : RemoteRmaBuffer(RmaType::UB)
-    {}
+    RemoteUbRmaBufferBase() : RemoteRmaBuffer(RmaType::UB) {}
 
-    RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType,
+    RemoteUbRmaBufferBase(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType,
         const std::string &memInfo);
 
-    RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable &rmtDto);
+    RemoteUbRmaBufferBase(RdmaHandle rdmaHandle1, const Serializable &rmtDto);
 
-    ~RemoteUbRmaBuffer() override;
+    ~RemoteUbRmaBufferBase() override;
 
-    RemoteUbRmaBuffer(const RemoteUbRmaBuffer &that) = delete;
+    RemoteUbRmaBufferBase(const RemoteUbRmaBufferBase &that) = delete;
 
-    RemoteUbRmaBuffer &operator=(const RemoteUbRmaBuffer &that) = delete;
+    RemoteUbRmaBufferBase &operator=(const RemoteUbRmaBufferBase &that) = delete;
 
-    std::string Describe() const final;
+    std::string Describe() const override;
 
     uint32_t GetTokenId() const
     {
@@ -166,7 +165,7 @@ public:
         return notifyId;
     }
 
-private:
+protected:
     RdmaHandle rdmaHandle{nullptr};
     u8         key[HRT_UB_MEM_KEY_MAX_LEN]{0};
     u32        tokenId{0};
@@ -188,7 +187,7 @@ public:
 
     RemoteUbRmaBuffer &operator=(const RemoteUbRmaBuffer &that) = delete;
 
-    std::string Describe() const final;
+    std::string Describe() const override;
 
 private:
     RdmaHandle rdmaHandle{nullptr};
@@ -206,7 +205,7 @@ public:
 
     RemoteUbAggregatedRmaBuffer &operator=(const RemoteUbAggregatedRmaBuffer &that) = delete;
 
-    std::string Describe() const final;
+    std::string Describe() const override;
 
     u64 GetMemHandleByPortIdx(uint8_t idx);
 

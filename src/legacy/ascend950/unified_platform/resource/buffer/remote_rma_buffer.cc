@@ -125,14 +125,19 @@ RemoteUbRmaBuffer::~RemoteUbRmaBuffer()
     }
 }
 
-RemoteUbRmaBuffer::RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType,
-    const std::string &memInfo) : RemoteRmaBuffer(RmaType::UB), tokenId(tokenId), tokenValue(tokenValue)
+RemoteUbRmaBufferBase::RemoteUbRmaBufferBase(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType, const std::string &memInfo)
+ : RemoteRmaBuffer(RmaType::UB), tokenId(tokenId), tokenValue(tokenValue)
 {
     this->addr = addr;
     this->size = size;
     this->memType = memType;
     this->memInfo = memInfo;
     HCCL_INFO("[RemoteRdmaRmaBuffer]addr = 0x%llx; size = 0x%llx; memInfo = %s", addr, size, memInfo.c_str());
+}
+
+RemoteUbRmaBufferBase::~RemoteUbRmaBufferBase()
+{
+    // 暂时为空
 }
 
 RemoteUbRmaBuffer::RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable &rmtDto) :
@@ -166,6 +171,12 @@ string RemoteUbRmaBuffer::Describe() const
                         rdmaHandle, addr, size, memHandle, segVa, notifyId);
 }
 
+string RemoteUbRmaBufferBase::Describe() const
+{
+    return StringFormat("RemoteUbRmaBufferBase[addr=0x%llx, size=0x%llx, tokenId=%u, tokenValue=%u, segVa=%llu, notifyId=%u]",
+                        addr, size, tokenId, tokenValue, segVa, notifyId);
+}
+
 RemoteUbAggregatedRmaBuffer::RemoteUbAggregatedRmaBuffer(const std::vector<RdmaHandle> &handles)
 {
     if (handles.empty()) {
@@ -195,7 +206,7 @@ RemoteUbAggregatedRmaBuffer::RemoteUbAggregatedRmaBuffer(const std::vector<RdmaH
     addr = dto.addr;
     size = dto.size;
     memType = dto.memType;
-    memTag = dto.memTag;
+    memInfo = dto.memTag;
 
     if (dto.portDtos.size() != handles.size()) {
         THROW<InvalidParamsException>("RemoteUbAggregatedRmaBuffer: handles size[%zu] != portDtos size[%zu]",

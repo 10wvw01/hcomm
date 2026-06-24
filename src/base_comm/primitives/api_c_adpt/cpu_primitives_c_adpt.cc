@@ -530,7 +530,7 @@ int32_t HcommReadNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *d
     HcclResult ret = HCCL_SUCCESS;
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
-    if (devType == DevType::DEV_TYPE_950) {
+    if (devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_910_93) {
         auto *const channelPtr = reinterpret_cast<hcomm::Channel *>(channel);
         CHK_PTR_NULL(channelPtr);
         ret = channelPtr->Read(dst, src, len);
