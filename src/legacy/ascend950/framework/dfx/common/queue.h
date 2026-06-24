@@ -114,5 +114,21 @@ public:
     }
 };
 
+template <typename T> class QueueWithSize : public Queue<T> {
+protected:
+    size_t size_ = 0;
+
+public:
+    size_t Size() const override
+    {
+        return size_;
+    }
+
+    bool IsEmpty() const override
+    {
+        return size_ == 0;
+    }
+};
+
 } // namespace Hccl
 #endif // QUEUE_H

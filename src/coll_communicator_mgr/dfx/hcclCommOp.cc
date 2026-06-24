@@ -27,8 +27,6 @@ std::shared_ptr<Hccl::DfxOpInfo> ConvertToDfxOpInfo(const HcclDfxOpInfo& dfxOpIn
     dfxOpInfoOnce->op_.newOutputMem = dfxOpInfo.outputMemAddr;
 
     dfxOpInfoOnce->algTag_ = dfxOpInfo.algTag;
-    // dfxOpInfoOnce->algType_ = Hccl::AlgType{Hccl::AlgType::MESH}.Describe();
-    // dfxOpInfoOnce->algTypeHashId_ = Hccl::ProfilingHandler::GetInstance().GetProfHashId("AlgType::NHR", strlen("AlgType::NHR"));
     dfxOpInfoOnce->algTypeHashId_ = algTypeHashId;
     dfxOpInfoOnce->beginTime_ = dfxOpInfo.beginTime;
     dfxOpInfoOnce->cpuWaitAicpuNotifyId_ = dfxOpInfo.cpuWaitAicpuNotifyId;

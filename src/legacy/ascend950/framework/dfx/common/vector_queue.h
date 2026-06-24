@@ -16,10 +16,9 @@
 namespace Hccl {
 constexpr uint32_t VECTOR_QUEUE_SIZE = 2048;
 
-template <typename T> class VectorQueue : public Queue<T> {
+template <typename T> class VectorQueue : public QueueWithSize<T> {
 private:
     std::vector<T> elems_;
-    size_t         size_;
 
 public:
     class Iterator : public Queue<T>::Iterator {
@@ -105,7 +104,7 @@ public:
         }
     };
 
-    VectorQueue() : elems_(VECTOR_QUEUE_SIZE), size_(0)
+    VectorQueue() : elems_(VECTOR_QUEUE_SIZE)
     {
     }
 
@@ -136,16 +135,6 @@ public:
         for (size_t i = 0; i < size_; ++i) {
             action(elems_[i]);
         }
-    }
-
-    size_t Size() const override
-    {
-        return size_;
-    }
-
-    bool IsEmpty() const override
-    {
-        return size_ == 0;
     }
 
     bool IsFull() const override
