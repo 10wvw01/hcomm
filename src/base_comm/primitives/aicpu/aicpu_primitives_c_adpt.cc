@@ -22,6 +22,11 @@
 
 using namespace Hccl;
 
+// GetAllSymmetricChannelHandles每次返回累积的所有channel（新channel追加到末尾），
+// 用此表记录每个comm各remoteRank已处理过的数组长度，下次只取尾部新增部分。
+static std::unordered_map<void*, std::unordered_map<uint32_t, uint32_t>> g_devCommChannelOffset;
+static std::mutex g_devCommChannelOffsetMutex;
+
 HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevComm *devComm)
 {
     CHK_PTR_NULL(comm);
@@ -45,28 +50,41 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
     std::unordered_map<uint32_t, std::vector<ChannelHandle>> rankChannels;
     CHK_RET(collComm->GetAllSymmetricChannelHandles(rankChannels)); // 每次都会返回所有的channel
 
+    // 获取该comm已处理的channel偏移表
+    std::lock_guard<std::mutex> offsetLock(g_devCommChannelOffsetMutex);
+    auto &offsetMap = g_devCommChannelOffset[collComm];
+
     std::vector<ChannelEntity *> hostEntityArray(rankSize, nullptr);
     std::vector<uint32_t> hostEntityNumPerRank(rankSize, 0);
     std::vector<std::shared_ptr<DevBuffer>> devRankEntityBuffers;
     bool hasAivChannel = false;
 
-    // 遍历所有的rank，把需要的channel收集起来
-    // 1. 重复channel
-    // 2. local和remoteRank直接无AIV URMA channel
+    // 遍历所有的rank，只处理本次新增的channel（追加到数组末尾的部分）
     for (auto &entry : rankChannels) {
         uint32_t remoteRank = entry.first;
         std::vector<ChannelHandle> &channelHandles = entry.second;
 
-        if (remoteRank >= rankSize || channelHandles.empty()) {
-            HCCL_ERROR("[%s] remoteRank[%u] is invalid or channelHandles is empty",
-                __func__, remoteRank);
+        if (remoteRank >= rankSize) {
+            HCCL_ERROR("[%s] remoteRank[%u] is invalid, rankSize[%u]",
+                __func__, remoteRank, rankSize);
             return HCCL_E_PARA;
         }
 
+        uint32_t prevOffset = 0;
+        auto offsetIt = offsetMap.find(remoteRank);
+        if (offsetIt != offsetMap.end()) {
+            prevOffset = offsetIt->second;
+        }
+
+        // 没有新增channel，跳过
+        if (channelHandles.size() <= prevOffset) {
+            continue;
+        }
+
         std::vector<ChannelEntity *> devEntitiesForRank; // 存的是device指针
-        for (ChannelHandle handle : channelHandles) {
+        for (uint32_t idx = prevOffset; idx < channelHandles.size(); ++idx) {
             ChannelEntity *devEntityPtr =
-                reinterpret_cast<ChannelEntity *>(static_cast<uintptr_t>(handle));
+                reinterpret_cast<ChannelEntity *>(static_cast<uintptr_t>(channelHandles[idx]));
             CHK_PTR_NULL(devEntityPtr);
 
             // 只处理AIV URMA的channel
@@ -81,8 +99,11 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
             }
         }
 
+        // 记录本次已处理到的位置
+        offsetMap[remoteRank] = static_cast<uint32_t>(channelHandles.size());
+
         if (devEntitiesForRank.empty()) {
-            HCCL_INFO("[%s] between localRank[%u] - remoteRank[%u] has no AIV URMA channel",
+            HCCL_INFO("[%s] between localRank[%u] - remoteRank[%u] has no new AIV URMA channel",
                 __func__, rankId, remoteRank);
             continue;
         }
