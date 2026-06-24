@@ -81,6 +81,10 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
         u32 remoteRank = channelDescs[idx].remoteRank;
         HcommSocket rawSocket = hcommDescs[idx].socket;
         Hccl::Socket *socket = static_cast<Hccl::Socket *>(rawSocket);
+        CHK_PRT_RET(socket == nullptr,
+            HCCL_ERROR("[CheckHcommInfo] socket is null for channel[%u] remoteRank[%u].",
+                idx, remoteRank),
+            HCCL_E_INTERNAL);
         newSockets.push_back(socket);
         newRemoteRanks.push_back(remoteRank);
         newRoles.push_back(hcommDescs[idx].role);
