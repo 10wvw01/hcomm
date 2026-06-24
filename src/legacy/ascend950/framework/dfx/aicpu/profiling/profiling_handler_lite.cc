@@ -256,6 +256,7 @@ void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo *it, MsprofAicpuHcc
         case TaskParamType::TASK_NOTIFY_RECORD:
         case TaskParamType::TASK_NOTIFY_WAIT:
             taskDetailsInfos.notifyID = taskPara.Notify.notifyID;
+            HCCL_INFO("ProfilingHandlerLite TASK_NOTIFY_RECORD TASK_NOTIFY_WAIT [%u]", taskDetailsInfos.remoteRank);
             break;
         default:
             break;
