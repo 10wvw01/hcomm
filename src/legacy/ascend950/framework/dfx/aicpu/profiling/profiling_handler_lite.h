@@ -61,6 +61,7 @@ public:
     void                         SetProL1On(bool val);
     inline bool                  GetProfL0State() const { return enableHcclL0_; }
     inline bool                  GetProfL1State() const { return enableHcclL1_; }
+    uint64_t                     GetProfHashId(const char *name, uint32_t len) const;
 
 private:
     explicit ProfilingHandlerLite();
@@ -70,7 +71,7 @@ private:
     bool IsProfSwitchOn(ProfilingLevel level);
     bool IsL1fromOffToOn();
 
-    uint64_t GetProfHashId(const char *name, uint32_t len) const;
+    
     void DumpTaskDetails(const MsprofAicpuHcclTaskInfo& taskDetailsInfos, const TaskInfo *taskInfo) const;
     void GetTaskDetailInfos(const TaskInfo *it, MsprofAicpuHcclTaskInfo &taskDetailsInfos) const;
     void ReportHcclTaskDetailsLog(const std::vector<TaskInfo *> &taskInfo) const;
