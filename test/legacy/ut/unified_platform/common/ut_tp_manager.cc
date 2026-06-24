@@ -637,10 +637,11 @@ TEST_F(TpManagerTest, tp_manager_release_tpinfo_handle_mismatch)
     result = TpManager::GetInstance(devLogicId).GetTpInfo(param, tpInfo);
     EXPECT_EQ(result, HCCL_SUCCESS);
 
-    TpInfo wrongTpInfo{};
-    wrongTpInfo.tpHandle = tpInfo.tpHandle + 1U;
-    result = TpManager::GetInstance(devLogicId).ReleaseTpInfo(param, wrongTpInfo);
-    EXPECT_EQ(result, HCCL_E_PARA);
+    // 模拟并发竞态下另一份未写入缓存的 tpHandle：释放时不应报错，也不影响缓存中已有记录。
+    TpInfo uncachedTpInfo{};
+    uncachedTpInfo.tpHandle = tpInfo.tpHandle + 1U;
+    result = TpManager::GetInstance(devLogicId).ReleaseTpInfo(param, uncachedTpInfo);
+    EXPECT_EQ(result, HCCL_SUCCESS);
     result = TpManager::GetInstance(devLogicId).ReleaseTpInfo(param, tpInfo);
     EXPECT_EQ(result, HCCL_SUCCESS);
 }

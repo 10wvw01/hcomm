@@ -512,6 +512,17 @@ HcclResult TpManager::StoreTpInfoResult(const RaUbGetTpInfoParam &param, TpInfo 
     std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
     auto &infoMap = GetInfoCtxMap(param.tpProtocol);
     auto &qosMap = infoMap[param.locAddr][param.rmtAddr];
+    auto it = qosMap.find(qosKey);
+    if (it != qosMap.end()) {
+        if (it->second.tpInfo.tpHandle == tpInfo.tpHandle) {
+            it->second.useCnt += 1;
+        } else {
+            HCCL_INFO("[TpManager][%s] tp info already cached by a concurrent racer with a different "
+                "tpHandle[%llu], keep own tpHandle[%llu] uncached, param[%s].", __func__,
+                it->second.tpInfo.tpHandle, tpInfo.tpHandle, param.Describe().c_str());
+        }
+        return HcclResult::HCCL_SUCCESS;
+    }
     qosMap[qosKey] = TpInfoCtx{tpInfo, 1U};
     return HcclResult::HCCL_SUCCESS;
 }
@@ -724,9 +735,11 @@ HcclResult TpManager::ReleaseTpInfo(const RaUbGetTpInfoParam &param, const TpInf
     }
 
     if (tpInfo.tpHandle != qit->second.tpInfo.tpHandle) {
-        HCCL_ERROR("[TpManager][%s] failed, tp info[%llu] is not expected[%llu].",
-            __func__, tpInfo.tpHandle, qit->second.tpInfo.tpHandle);
-        return HcclResult::HCCL_E_PARA;
+        // 并发竞态下该 tpHandle 未写入缓存（StoreTpInfoResult 中已让位给先到的记录），此处无需对缓存做任何处理。
+        HCCL_INFO("[TpManager][%s] tp info[%llu] is not the cached one[%llu], treat as an uncached "
+            "tp acquired under concurrency, param[%s].", __func__, tpInfo.tpHandle,
+            qit->second.tpInfo.tpHandle, param.Describe().c_str());
+        return HcclResult::HCCL_SUCCESS;
     }
 
     if (qit->second.useCnt > 1) {
