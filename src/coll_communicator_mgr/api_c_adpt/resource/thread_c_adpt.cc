@@ -57,6 +57,45 @@ HcclResult HcclGetNotifyNumInThread(HcclComm comm, ThreadHandle thread,
     return HCCL_SUCCESS;
 }
 
+HcclResult AcquireThreadV2(hccl::hcclComm* hcclComm, CommEngine engine, uint32_t threadNum,
+    uint32_t notifyNumPerThread, ThreadHandle *threads, const std::string &commId)
+{
+    hccl::CollComm* collComm = hcclComm->GetCollComm();
+    CHK_PTR_NULL(collComm);
+    CommEngineResMgr* engineResMgr = collComm->GetCommEngineResMgr();
+    CHK_PTR_NULL(engineResMgr);
+    std::vector<uint32_t> threadId;
+    HcclResult ret = engineResMgr->HcclThreadAcquireV2(engine, threadNum, notifyNumPerThread, threads, threadId);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] failed to create threads for engine[%d],threadsNum[%u], notifyNumperThread[%u]",
+            __func__, engine, threadNum, notifyNumPerThread);
+        return ret;
+    }
+    Mc2CommInfo mc2CommInfo;
+    mc2CommInfo.FreeStreamId = 0;
+    mc2CommInfo.streamsId = threadId;
+    mc2CommInfo.groupname = commId;
+    mc2CommInfo.myRankId = collComm->GetMyRankId();
+    mc2CommInfo.rankSize = collComm->GetRankSize();
+    CHK_RET(collComm->GetParentRankId(mc2CommInfo.parentRankId));
+    HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
+    CHK_PTR_NULL(hcclCommDfx);
+    if (engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_AICPU) {
+        hcclCommDfx->ReportMc2CommInfo(mc2CommInfo);
+    } else {
+        auto hcclCommDfxCallBack = collComm->GetDfxCallback();
+        for (u32 num = 0; num < threadNum; ++num) {
+            int hert = HcommThreadRegisterDfx(threads[num], hcclCommDfxCallBack);
+            if (hert != HCCL_SUCCESS) {
+                HCCL_ERROR("[HcclThreadAciqure] ReportThreadAciqureKernel HcommThreadRegisterDfx failed hert:[%d],num:[%d]",
+                    hert, num);
+                return HCCL_E_PTR;
+            }
+        }
+    }
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNum,
     uint32_t notifyNumPerThread, ThreadHandle *threads)
 {
@@ -70,54 +109,20 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
     HCCL_RUN_INFO("Entry-%s:comm[%s] engine[%u] reqThreadNum[%u] notifyNumPerThread[%u]",
         __func__, commId.c_str(), engine, threadNum, notifyNumPerThread);
 
-    HcclResult ret = HCCL_SUCCESS;
-    std::vector<uint32_t> threadId;
     if (hcclComm->IsCommunicatorV2()) {
-        hccl::CollComm* collComm = hcclComm->GetCollComm();
-        CHK_PTR_NULL(collComm);
-        CommEngineResMgr* engineResMgr = collComm->GetCommEngineResMgr();
-        CHK_PTR_NULL(engineResMgr);
-        ret = engineResMgr->HcclThreadAcquireV2(engine, threadNum, notifyNumPerThread, threads, threadId);
-        if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[%s] failed to create threads for engine[%d],threadsNum[%u], notifyNumperThread[%u]",
-            __func__, engine, threadNum, notifyNumPerThread);
-            return ret;
-        }
-        Mc2CommInfo mc2CommInfo;
-        mc2CommInfo.FreeStreamId = 0;
-        mc2CommInfo.streamsId = threadId;
-        mc2CommInfo.groupname = commId;
-        mc2CommInfo.myRankId = collComm->GetMyRankId();
-        mc2CommInfo.rankSize = collComm->GetRankSize();
-        CHK_RET(collComm->GetParentRankId(mc2CommInfo.parentRankId));
-        HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
-        CHK_PTR_NULL(hcclCommDfx);
-        if (engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_AICPU) {
-            hcclCommDfx->ReportMc2CommInfo(mc2CommInfo);
-        } else {
-            auto hcclCommDfxCallBack = collComm->GetDfxCallback();
-            for (u32 num = 0; num < threadNum; ++num) {
-                int hert = HcommThreadRegisterDfx(threads[num], hcclCommDfxCallBack);
-                if (hert != HCCL_SUCCESS) {
-                    HCCL_ERROR("[HcclThreadAciqure] ReportThreadAciqureKernel HcommThreadRegisterDfx failed hert:[%d],num:[%d]",
-                        hert, num);
-                    return HCCL_E_PTR;
-                }
-            }
-        }
-        return HCCL_SUCCESS;
+        return AcquireThreadV2(hcclComm, engine, threadNum, notifyNumPerThread, threads, commId);
     }
-    else {
-        auto& engineResMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr();
-        ret = engineResMgr.HcclThreadAcquire(engine, threadNum, notifyNumPerThread, threads, threadId);
-        if (engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_AICPU) {
-            // 上报流
-            if (threadNum != threadId.size()) {
-                HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%u]", __func__, threadNum, threadId.size());
-                return HCCL_E_PARA;
-            }
-            CHK_RET(HcclStreamProfilingReport(comm, threadNum, threadId.data()));
+
+    std::vector<uint32_t> threadId;
+    auto& engineResMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr();
+    HcclResult ret = engineResMgr.HcclThreadAcquire(engine, threadNum, notifyNumPerThread, threads, threadId);
+    if (engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_AICPU) {
+        // 上报流
+        if (threadNum != threadId.size()) {
+            HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%u]", __func__, threadNum, threadId.size());
+            return HCCL_E_PARA;
         }
+        CHK_RET(HcclStreamProfilingReport(comm, threadNum, threadId.data()));
     }
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[%s] Failed to create threads for engine[%d], threadNum[%u], notifyNumPerThread[%u]",
