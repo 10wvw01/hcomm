@@ -11,10 +11,14 @@
 #include "adapter_rts_common.h"
 #include "endpoint.h"
 #include "exception_handler.h"
-#include "exchange_ub_buffer_dto.h"
 #include "local_ub_rma_buffer.h"
+#include "hcomm_adapter_urma.h"
+#include "exchange_ub_buffer_dto.h"
+
+using namespace Hccl;
 
 namespace hcomm {
+constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒 
 HostCpuUboeChannel::HostCpuUboeChannel(EndpointHandle endpointHandle, HcommChannelDesc channelDesc)
     : endpointHandle_(endpointHandle),
       channelDesc_(channelDesc)
@@ -39,7 +43,7 @@ HcclResult HostCpuUboeChannel::ParseInputParam()
     uint8_t portNum = localEpPtr->GetPortNum();
     portCtxs_.resize(portNum);
     for (uint8_t i = 0; i < portNum; i++) {
-        portCtxs_[i].rdmaHandle_ = localEpPtr->GetRdmaHandleByPortId(i);
+        portCtxs_[i].rdmaHandle_ = localEpPtr->GetRdmaHandleByPortIdx(i);
     }
 
     localEpDesc_ = localEpPtr->GetEndpointDesc();
@@ -57,7 +61,7 @@ HcclResult HostCpuUboeChannel::StartListen()
     HCCL_INFO("[HostCpuUboeChannel::%s] Start. EndpointHandle[0x%llx], port[%u]", __func__,
         reinterpret_cast<uint64_t>(endpointHandle_), port);
     if (port == 0) {
-        port = Hccl::DEFAULT_LISTENING_PORT;
+        port = 61661;
         HCCL_INFO("[HostCpuUboeChannel::%s] channelDesc port is 0, use default port [%u]", __func__, port);
     }
     CHK_RET(static_cast<HcclResult>(HcommEndpointStartListen(endpointHandle_, port, nullptr)));
@@ -71,17 +75,18 @@ HcclResult HostCpuUboeChannel::BuildSocket() // 需要解决ip和eid的转换问
         return HCCL_SUCCESS;
     }
     HCCL_INFO("[HostCpuUboeChannel::%s] socket ptr is NULL, rebuild Socket", __func__);
-
     Hccl::LinkData linkData = BuildDefaultLinkData();
     CHK_RET(EndpointDescPairToLinkData(localEpDesc_, remoteEpDesc_, linkData));
     HCCL_INFO("[HostCpuUboeChannel::%s] built linkData: %s", __func__, linkData.Describe().c_str());
     uint16_t port = channelDesc_.port;
     if (port == 0) {
-        port = Hccl::DEFAULT_LISTENING_PORT;
+        port = 61661;
         HCCL_INFO("[HostCpuUboeChannel::%s] channelDesc port is 0, use default port [%u]", __func__, port);
     }
     std::string socketTag = "AUTOMATIC_SOCKET_TAG";
-    Hccl::SocketConfig socketConfig = Hccl::SocketConfig(linkData, port, socketTag);
+    Hccl::SocketConfig socketConfig = (channelDesc_.role != HCOMM_SOCKET_ROLE_RESERVED)
+        ? Hccl::SocketConfig(linkData, port, socketTag, channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER)
+        : Hccl::SocketConfig(linkData, port, socketTag);
     CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(socketConfig, socket_));
     HCCL_INFO("[HostCpuUboeChannel::%s] SUCCESS. port[%u].", __func__, port);
     return HCCL_SUCCESS;
@@ -91,9 +96,9 @@ HcclResult HostCpuUboeChannel::BuildConnection()
 {
     for (auto &portCtx : portCtxs_) {
         // 需要为每个端口创建一个连接
-        std::unique_ptr<HostUrmaConnection> conn;
-        EXECEPTION_CATCH(
-            conn = std::make_unique<HostUrmaConnection>(socket_, portCtx.rdmaHandle_), return HCCL_E_INTERNAL);
+        std::unique_ptr<HostCpuUboeConnection> conn;
+        EXCEPTION_CATCH(
+            conn = std::make_unique<HostCpuUboeConnection>(socket_, portCtx.rdmaHandle_), return HCCL_E_INTERNAL);
         CHK_RET(conn->Init());
         portCtx.connection_ = std::move(conn);
     }
@@ -117,8 +122,8 @@ HcclResult HostCpuUboeChannel::BuildBuffer()
     for (uint32_t i = 0; i < memHandleNum; ++i) {
         std::shared_ptr<Hccl::LocalUbAggregatedRmaBuffer> &localRdmaBuffer = memHandles[i];
         HCCL_INFO("[HostCpuUboeChannel][BuildBuffer] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memTag[%s].", i,
-            localRdmaBuffer->GetAddr(), localRdmaBuffer->GetSize(), localRdmaBuffer->GetBuf()->GetMemTag().c_str());
-        localRmaBuffers_.emplace_back(localRdmaBuffer.get());
+            localRdmaBuffer->GetAddr(), localRdmaBuffer->GetSize(), localRdmaBuffer->GetBuf()->GetMemInfo().c_str());
+        localRmaBuffers_.emplace_back(localRdmaBuffer);
     }
 
     return HCCL_SUCCESS;
@@ -130,12 +135,13 @@ HcclResult HostCpuUboeChannel::Init()
     CHK_RET(hrtGetDevice(&devLogicId));
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
     CHK_RET(ParseInputParam());
-    if (channelDesc_.exchangeAllMems) { // true for HIXL, false for HCCL
+    if (channelDesc_.role != HCOMM_SOCKET_ROLE_CLIENT) { // true for HIXL, false for HCCL
         CHK_RET(StartListen());
     }
     CHK_RET(BuildSocket());
     CHK_RET(BuildConnection());
     CHK_RET(BuildBuffer());
+    CHK_RET(DlUrmaFunction::GetInstance().DlUrmaFunctionInit());
     return HCCL_SUCCESS;
 }
 
@@ -314,6 +320,11 @@ HcclResult HostCpuUboeChannel::ConnVecPack(Hccl::BinaryStream &binaryStream)
     HCCL_INFO("[HostCpuUboeChannel::%s] start to pack connections", __func__);
     u32 pos = 0;
     for (auto &portCtx : portCtxs_) {
+        if (portCtx.connection_ == nullptr) {
+            HCCL_ERROR("[HostCpuUboeChannel::%s] portCtx.connection_ is null", __func__);
+            return HCCL_E_PTR;
+        }
+        
         binaryStream << pos;
         std::unique_ptr<Hccl::Serializable> dto = nullptr;
         CHK_RET(portCtx.connection_->GetExchangeDto(dto));
@@ -346,11 +357,11 @@ HcclResult HostCpuUboeChannel::RmtBufferVecUnpackProc(Hccl::BinaryStream &binary
             HCCL_ERROR("[HostCpuUboeChannel::%s] pos=%u out of range (rmtNum=%u)", __func__, pos, rmtNum);
             return HCCL_E_INTERNAL;
         }
-        Hccl::ExchangeUbBufferDto dto;
+        Hccl::ExchangeAggregatedUbBufferDto dto;
         dto.Deserialize(binaryStream);
 
         HCCL_INFO("[HostCpuUboeChannel::%s] pos=%u, dto %s", __func__, pos, dto.Describe().c_str());
-        EXECEPTION_CATCH(remoteRmaBuffers_[pos] = std::make_unique<Hccl::RemoteUbAggregatedRmaBuffer>(rdmaHandles, dto),
+        EXCEPTION_CATCH(remoteRmaBuffers_[pos] = std::make_unique<Hccl::RemoteUbAggregatedRmaBuffer>(rdmaHandles, dto),
             HCCL_ERROR("[HostCpuUboeChannel::%s] make_unique<Hccl::RemoteUbAggregatedRmaBuffer> throws an exception!",
                 __func__);
             return HCCL_E_INTERNAL);
@@ -401,19 +412,300 @@ std::string HostCpuUboeChannel::Describe() const
     std::string msg = "HostCpuUboeChannel{";
     msg += Hccl::StringFormat("bufferNum:%u, localRmaBuffers: [", localRmaBuffers_.size());
     for (auto &buf : localRmaBuffers_) {
+        if (buf == nullptr)
+        {
+            HCCL_WARNING("[HostCpuUboeChannel::%s] localRmaBuffers_ contains a null pointer", __func__);
+            continue;
+        }
+        
         msg += buf->Describe();
         msg += ", ";
     }
     msg += Hccl::StringFormat("], portNum:%u, portCtxs:[", portCtxs_.size());
     for (auto &portCtx : portCtxs_) {
+        if (portCtx.connection_ == nullptr) {
+            HCCL_WARNING("[HostCpuUboeChannel::%s] portCtx.connection_ is null", __func__);
+            continue;
+        }
         msg += portCtx.connection_->Describe();
-        msg += Hccl::StringFormat("], rmdaHandle: %p", portCtx.rdmaHandle_);
+        msg += Hccl::StringFormat("], rdmaHandle: %p", portCtx.rdmaHandle_);
     }
 
     msg += Hccl::StringFormat("], rdmaStatus: %s, ", rdmaStatus_.Describe().c_str());
-    msg += socket_->Describe();
+    if (socket_ == nullptr) {
+        HCCL_WARNING("[HostCpuUboeChannel::%s] socket_ is null", __func__);
+    } else {
+        msg += socket_->Describe();
+    }
     msg += ", ";
     return msg;
+}
+
+HcclResult HostCpuUboeChannel::GetLocSeg(const void *addr, const size_t size, std::vector<u64> &segs) const
+{
+    if (localRmaBuffers_.empty()) {
+        HCCL_ERROR("[HostCpuUboeChannel::%s] localRmaBuffers is empty.", __func__);
+        return HCCL_E_INTERNAL;
+    }
+ 
+    bool isAddrInRange = false;
+    for (auto &it : localRmaBuffers_) {
+        Hccl::Buffer iterBuf(it->GetBufferInfo().first, it->GetBufferInfo().second);
+        if (iterBuf.Contains(reinterpret_cast<uintptr_t>(addr), size)) {
+            segs = it->GetAllTargetSeg();
+            isAddrInRange = true;
+            break;
+        }
+    }
+ 
+    if (!isAddrInRange) {
+        HCCL_ERROR("GetLocSeg addr[%p] size[%llu] is not in localRmaBuffers_", addr, size);
+        return HCCL_E_INTERNAL;
+    }
+    return HCCL_SUCCESS;
+}
+ 
+HcclResult HostCpuUboeChannel::GetRemoteSeg(const void *addr, const size_t size, std::vector<u64> &segs) const
+{
+    if (remoteRmaBuffers_.empty()) {
+        HCCL_ERROR("[HostCpuUboeChannel::%s] remoteRmaBuffers_ is empty.", __func__);
+        return HCCL_E_INTERNAL;
+    }
+ 
+    bool isAddrInRange = false;
+    for (auto &it : remoteRmaBuffers_) {
+        Hccl::Buffer iterBuf(it->GetAddr(), it->GetSize());
+        if (iterBuf.Contains(reinterpret_cast<uintptr_t>(addr), size)) {
+            segs = it->GetAllTargetSeg();
+            isAddrInRange = true;
+            break;
+        }
+    }
+ 
+    if (!isAddrInRange) {
+        HCCL_ERROR("GetRemoteSeg addr[%p] size[%llu] is not in remoteRmaBuffers_", addr, size);
+        return HCCL_E_INTERNAL;
+    }
+    return HCCL_SUCCESS;
+}
+ 
+HcclResult HostCpuUboeChannel::GetSplitNum(uint64_t len, uint64_t maxJettyWrDataLen, uint64_t &splitNum)
+{
+    if (len == 0 || maxJettyWrDataLen == 0) {
+        HCCL_ERROR("[HostCpuUboeChannel::%s] invalid len[%llu] or maxJettyWrDataLen[%llu].", __func__, len, maxJettyWrDataLen);
+        return HCCL_E_PARA;
+    }
+    if ((len % maxJettyWrDataLen) == 0) {
+        splitNum = len / maxJettyWrDataLen;
+    } else {
+        splitNum = (len / maxJettyWrDataLen) + 1;
+    }
+    return HCCL_SUCCESS;
+}
+ 
+HcclResult HostCpuUboeChannel::GetLocalAndRemoteSeg(urma_opcode_t opcode, void *dst, const void *src, uint64_t len,
+    std::vector<u64> &localSegs, std::vector<u64> &remoteSegs)
+{
+    if (opcode == URMA_OPC_WRITE) {
+        CHK_RET(GetLocSeg(src, len, localSegs));
+        CHK_RET(GetRemoteSeg(dst, len, remoteSegs));
+    } else if (opcode == URMA_OPC_READ) {
+        CHK_RET(GetLocSeg(dst, len, localSegs));
+        CHK_RET(GetRemoteSeg(src, len, remoteSegs));
+    }
+    return HCCL_SUCCESS;
+}
+ 
+HcclResult HostCpuUboeChannel::UrmaPostJettySendWr(urma_opcode_t opcode,
+    void *dst, const void *src, uint64_t len)
+{
+    // 获取切片数量
+    uint64_t splitNum = 0;
+    uint64_t maxJettyWrDataLen = (opcode == URMA_OPC_WRITE) ? maxWriteSize_ : maxReadSize_;
+    CHK_RET(GetSplitNum(len, maxJettyWrDataLen, splitNum));
+ 
+    // 获取所有 port 的 segment
+    std::vector<u64> localSegs, remoteSegs;
+    CHK_RET(GetLocalAndRemoteSeg(opcode, dst, src, len, localSegs, remoteSegs));
+    size_t portNum = portCtxs_.size();
+    if (portNum == 0) {
+        HCCL_ERROR("portCtxs_ is empty");
+        return HCCL_E_INTERNAL;
+    }
+ 
+    if (localSegs.size() != portNum || remoteSegs.size() != portNum) {
+        HCCL_ERROR("error segments: localSegs size=%zu, remoteSegs size=%zu, portNum=%zu",
+            localSegs.size(), remoteSegs.size(), portNum);
+        return HCCL_E_INTERNAL;
+    }
+    uint64_t offset = 0;
+    for (uint64_t i = 0; i < splitNum; i++) {
+        size_t portIdx = (i + nextPortIdx_) % portNum;   // 轮询分配 port
+ 
+        urma_jfs_wr_t urmaWriteWr{};
+        urmaWriteWr.opcode = opcode;
+        urmaWriteWr.flag.bs.place_order = 0;
+        urmaWriteWr.flag.bs.comp_order = 1;
+        urmaWriteWr.flag.bs.complete_enable = 1;
+        // 必须一直为 1
+        urmaWriteWr.flag.bs.fence = 0;
+        urmaWriteWr.flag.bs.inline_flag = 0;
+        urmaWriteWr.user_ctx = 0;
+        urmaWriteWr.next = nullptr;
+ 
+        // 设置 tjetty：根据当前 port
+        urmaWriteWr.tjetty = reinterpret_cast<urma_target_jetty_t*>(
+            portCtxs_[portIdx].connection_->GetTJettyVa());
+ 
+        uint64_t chunkLen = std::min(len - offset, maxJettyWrDataLen);
+ 
+        // 源 SGE
+        urma_sge_t srclist = {0};
+        urmaWriteWr.rw.src.sge = &srclist;
+        urmaWriteWr.rw.src.sge->addr = reinterpret_cast<uint64_t>(
+            static_cast<char*>(const_cast<void*>(src)) + offset);
+        urmaWriteWr.rw.src.sge->len = chunkLen;
+        urmaWriteWr.rw.src.sge->tseg = (opcode == URMA_OPC_WRITE) ?
+                                        reinterpret_cast<urma_target_seg_t*>(localSegs[portIdx]) :
+                                        reinterpret_cast<urma_target_seg_t*>(remoteSegs[portIdx]);
+        urmaWriteWr.rw.src.num_sge = 1;
+ 
+        // 目的 SGE
+        urma_sge_t dstlist = {0};
+        urmaWriteWr.rw.dst.sge = &dstlist;
+        urmaWriteWr.rw.dst.sge->addr = reinterpret_cast<uint64_t>(
+            static_cast<const char*>(dst) + offset);
+        urmaWriteWr.rw.dst.sge->len = chunkLen;
+        urmaWriteWr.rw.dst.sge->tseg = (opcode == URMA_OPC_WRITE) ?
+                                        reinterpret_cast<urma_target_seg_t*>(remoteSegs[portIdx]) :
+                                        reinterpret_cast<urma_target_seg_t*>(localSegs[portIdx]);
+        urmaWriteWr.rw.dst.num_sge = 1;
+ 
+        urma_jfs_wr_t *badWr = nullptr;
+        CHK_RET(HrtUrmaPostJettySendWr(
+            reinterpret_cast<urma_jetty_t*>(portCtxs_[portIdx].connection_->GetJettyVa()),
+            &urmaWriteWr, &badWr));
+ 
+        // 分 port 统计 WQE 数量
+        portCtxs_[portIdx].wqeNum++;
+ 
+        offset += chunkLen;
+    }
+    nextPortIdx_ = static_cast<uint8_t>((splitNum + nextPortIdx_) % portNum);
+    size_t totalWqe = 0;
+    for (size_t pId = 0; pId < portNum; ++pId) totalWqe += portCtxs_[pId].wqeNum;
+    HCCL_INFO("UrmaPostJettySendWr opcode[%u] totalWqe[%zu] splitNum[%llu] SUCCESS.",
+        opcode, totalWqe, splitNum);
+    return HCCL_SUCCESS;
+}
+ 
+HcclResult HostCpuUboeChannel::Write(void *dst, const void *src, uint64_t len)
+{
+    CHK_RET(UrmaPostJettySendWr(URMA_OPC_WRITE, dst, src, len));
+    return HCCL_SUCCESS;
+}
+
+HcclResult HostCpuUboeChannel::ChannelFence()
+{
+    std::lock_guard<std::mutex> lock(fenceMutex_);
+    size_t portNum = portCtxs_.size();
+    if (portNum == 0) {
+        HCCL_ERROR("[HostCpuUrmaChannel::%s] portCtxs_ is empty", __func__);
+        return HCCL_E_INTERNAL;
+    }
+ 
+    // 遍历所有 die 上的端口（双 die 实现）
+    for (size_t portIdx = 0; portIdx < portNum; ++portIdx) {
+        uint32_t wqeNum = portCtxs_[portIdx].wqeNum;
+        if (wqeNum == 0) {
+            HCCL_INFO("[HostCpuUrmaChannel::%s] port %zu has no outstanding WQEs, skip.",
+                __func__, portIdx);
+            continue;
+        }
+ 
+        HCCL_INFO("[HostCpuUrmaChannel::%s] port %zu fence start: wqeNum=%u, CQ va=%llu",
+            __func__, portIdx, wqeNum,
+            (unsigned long long)portCtxs_[portIdx].connection_->GetCqVa());
+ 
+        std::vector<urma_cr_t> wc(wqeNum);
+        auto timeout = std::chrono::milliseconds(FENCE_TIMEOUT_MS);
+        auto startTime = std::chrono::steady_clock::now();
+ 
+        while (true) {
+            auto actualNum = HrtUrmaPollJfc(
+                reinterpret_cast<urma_jfc_t*>(portCtxs_[portIdx].connection_->GetCqVa()),
+                wqeNum, wc.data());
+ 
+            if (actualNum < 0) {
+                HCCL_ERROR("[HostCpuUrmaChannel::%s] port %zu urma_poll_jfc failed, actualNum=%d",
+                    __func__, portIdx, actualNum);
+                return HCCL_E_NETWORK;
+            }
+            if (actualNum == 0) {
+                continue;
+            }
+ 
+            uint32_t actualNum32 = static_cast<uint32_t>(actualNum);
+            if (actualNum32 > wqeNum) {
+                HCCL_ERROR("[HostCpuUrmaChannel::%s] port %zu polled more completions (%u) "
+                           "than expected (%u).",
+                    __func__, portIdx, actualNum32, wqeNum);
+                return HCCL_E_INTERNAL;
+            } else if (actualNum32 > 0) {
+                for (uint32_t i = 0; i < actualNum32; i++) {
+                    if (wc[i].status != URMA_CR_SUCCESS) {
+                        HCCL_ERROR("[HostCpuUrmaChannel::%s] port %zu urma_poll_jfc error, "
+                                   "wc[%u] status:%d",
+                            __func__, portIdx, i, wc[i].status);
+                        return HCCL_E_NETWORK;
+                    }
+                }
+                wqeNum -= actualNum32;
+                if (wqeNum == 0) {
+                    break;  // 该端口所有 WQE 已完成
+                }
+            }
+ 
+            if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
+                HCCL_ERROR("[HostCpuUrmaChannel::%s] port %zu poll timeout.", __func__, portIdx);
+                return HCCL_E_TIMEOUT;
+            }
+        }
+ 
+        // 该端口 fence 完成，重置计数并置位 fence 标志
+        portCtxs_[portIdx].wqeNum = 0;
+        portCtxs_[portIdx].fenceFlag = true;
+        HCCL_INFO("[HostCpuUrmaChannel::%s] port %zu fence completed.", __func__, portIdx);
+    }
+ 
+    HCCL_INFO("[HostCpuUrmaChannel::%s] all ports fence completed.", __func__);
+    return HCCL_SUCCESS;
+}
+
+HcclResult HostCpuUboeChannel::NotifyRecord(const uint32_t remoteNotifyIdx)
+{
+    return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult HostCpuUboeChannel::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
+{
+    return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult HostCpuUboeChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx)
+{
+    return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult HostCpuUboeChannel::Read(void *dst, const void *src, uint64_t len)    
+{
+    CHK_RET(UrmaPostJettySendWr(URMA_OPC_READ, dst, src, len));
+    return HCCL_SUCCESS;
+}
+
+HcclResult HostCpuUboeChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
+{
+    return HCCL_E_NOT_SUPPORT;
 }
 
 } // namespace hcomm

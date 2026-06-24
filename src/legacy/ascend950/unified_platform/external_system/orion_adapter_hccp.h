@@ -497,7 +497,8 @@ using HrtRaUbJettyImportedOutParam = struct HrtRaUbJettyImportedOutParamDef {
     u32               tpn{0};
 };
 
-HrtRaUbJettyImportedOutParam RaUbImportJetty(RdmaHandle handle, u8 *key, u32 keyLen, u32 tokenValue);
+HrtRaUbJettyImportedOutParam RaUbImportJetty(RdmaHandle handle, u8 *key, u32 keyLen, u32 tokenValue, 
+    TpProtocol protocol = TpProtocol::INVALID);
 HrtRaUbJettyImportedOutParam RaUbTpImportJetty(RdmaHandle handle, u8 *key, u32 keyLen,
     u32 tokenValue, const JettyImportCfg &jettyImportCfg);
 
