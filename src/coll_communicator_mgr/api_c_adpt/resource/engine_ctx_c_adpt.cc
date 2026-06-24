@@ -32,6 +32,29 @@ const std::unordered_map<CommEngine, std::string> COMMENGINE_STATUS_STR_MAP {
     {CommEngine::COMM_ENGINE_CCU, "COMM_ENGINE_CCU"}
 };
 
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+HcclResult GetCommEngineCtxs(hccl::hcclComm* hcclComm, EngineCtxs* &engineCtxs)
+{
+    std::string commId = hcclComm->GetIdentifier();
+    hccl::CollComm* collComm = hcclComm->GetCollComm();
+    if (collComm == nullptr) {
+        HCCL_ERROR("[%s] Failed to get engineCtxs, collComm is nullptr, group[%s]", __func__, commId.c_str());
+        return HCCL_E_PTR;
+    }
+    auto myRank = collComm->GetMyRank();
+    if (myRank == nullptr) {
+        HCCL_ERROR("[%s] Failed to get engineCtxs, myRank is nullptr, group[%s]", __func__, commId.c_str());
+        return HCCL_E_PTR;
+    }
+    engineCtxs = myRank->GetEngineCtxs();
+    if (engineCtxs == nullptr) {
+        HCCL_ERROR("[%s] Failed to get engineCtxs, engineCtxs is nullptr, group[%s]", __func__, commId.c_str());
+        return HCCL_E_PTR;
+    }
+    return HCCL_SUCCESS;
+}
+#endif
+
 HcclResult HcclEngineCtxCreate(HcclComm comm, const char *ctxTag, CommEngine engine, uint64_t size, void **ctx)
 {
     CHK_PTR_NULL(comm);
@@ -46,20 +69,14 @@ HcclResult HcclEngineCtxCreate(HcclComm comm, const char *ctxTag, CommEngine eng
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
             auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
-            std::string commId = hcclComm->GetIdentifier();
-            HCCL_RUN_INFO("Entry-HcclEngineCtxCreate:comm[%s]", commId.c_str());
-            hccl::CollComm* collComm = hcclComm->GetCollComm();
-            CHK_PTR_NULL(collComm);
-            auto myRank = collComm->GetMyRank();
-            CHK_PTR_NULL(myRank);
-            EngineCtxs* engineCtxs = myRank->GetEngineCtxs();
-            CHK_PTR_NULL(engineCtxs);
-            HcclResult ret = HCCL_SUCCESS;
-            ret = engineCtxs->CreateCommEngineCtx(ctxTagTmp, engine, size, ctx);
+            HCCL_RUN_INFO("Entry-%s:comm[%s]", __func__, hcclComm->GetIdentifier().c_str());
+            EngineCtxs* engineCtxs = nullptr;
+            CHK_RET(GetCommEngineCtxs(hcclComm, engineCtxs));
+            HcclResult ret = engineCtxs->CreateCommEngineCtx(ctxTagTmp, engine, size, ctx);
             CHK_PRT_RET(ret != HCCL_SUCCESS,
                 HCCL_ERROR("[%s] Failed to create CommEngineCtx with ctxTag[%s], engine[%s], ctx size[%llu], ret[%d]",
                 __func__, ctxTagTmp, GetEnumToString(COMMENGINE_STATUS_STR_MAP, engine).c_str(), size, ret), ret);
-            HCCL_RUN_INFO("HcclEngineCtxCreate success, ctxTag[%s], engine[%s], size[%llu], ctx[%p], group[%s]", ctxTagTmp, 
+            HCCL_RUN_INFO("HcclEngineCtxCreate success, ctxTag[%s], engine[%s], size[%llu], ctx[%p], group[%s]", ctxTagTmp,
                 GetEnumToString(COMMENGINE_STATUS_STR_MAP, engine).c_str(), size, *ctx, hcclComm->GetIdentifier().c_str());
             return HCCL_SUCCESS;
         }());
@@ -139,20 +156,14 @@ HcclResult HcclEngineCtxCopy(HcclComm comm, CommEngine engine, const char *ctxTa
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
             auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
-            std::string commId = hcclComm->GetIdentifier();
-            HCCL_RUN_INFO("Entry-%s:comm[%s]", __func__, commId.c_str());
-            hccl::CollComm* collComm = hcclComm->GetCollComm();
-            CHK_PTR_NULL(collComm);
-            auto myRank = collComm->GetMyRank();
-            CHK_PTR_NULL(myRank);
-            EngineCtxs* engineCtxs = myRank->GetEngineCtxs();
-            CHK_PTR_NULL(engineCtxs);
-            HcclResult ret = HCCL_SUCCESS;
-            ret = engineCtxs->CopyCommEngineCtx(ctxTagTmp, engine, srcCtx, size, dstCtxOffset);
+            HCCL_RUN_INFO("Entry-%s:comm[%s]", __func__, hcclComm->GetIdentifier().c_str());
+            EngineCtxs* engineCtxs = nullptr;
+            CHK_RET(GetCommEngineCtxs(hcclComm, engineCtxs));
+            HcclResult ret = engineCtxs->CopyCommEngineCtx(ctxTagTmp, engine, srcCtx, size, dstCtxOffset);
             CHK_PRT_RET(ret != HCCL_SUCCESS,
                 HCCL_WARNING("[%s] Failed to copy CommEngineCtx with ctxTag[%s], engine[%s], size[%llu], dstCtxOffset[%llu],"
                 " ret[%d]", __func__, ctxTagTmp, GetEnumToString(COMMENGINE_STATUS_STR_MAP, engine).c_str(), size, dstCtxOffset, ret), ret);
-            HCCL_RUN_INFO("[%s] success, ctxTag[%s], engine[%s], srcCtx[%p], size[%llu], dstCtxOffset[%llu], group[%s]", 
+            HCCL_RUN_INFO("[%s] success, ctxTag[%s], engine[%s], srcCtx[%p], size[%llu], dstCtxOffset[%llu], group[%s]",
                 __func__, ctxTagTmp, GetEnumToString(COMMENGINE_STATUS_STR_MAP, engine).c_str(), srcCtx, size, dstCtxOffset, hcclComm->GetIdentifier().c_str());
             return HCCL_SUCCESS;
         }());
@@ -184,19 +195,14 @@ HcclResult HcclEngineCtxDestroy(HcclComm comm, const char *ctxTag, CommEngine en
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
             auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
-            std::string commId = hcclComm->GetIdentifier();
-            HCCL_RUN_INFO("Entry-%s:comm[%s]", __func__, commId.c_str());
-            hccl::CollComm* collComm = hcclComm->GetCollComm();
-            CHK_PTR_NULL(collComm);
-            auto myRank = collComm->GetMyRank();
-            CHK_PTR_NULL(myRank);
-            EngineCtxs* engineCtxs = myRank->GetEngineCtxs();
-            HcclResult ret = HCCL_SUCCESS;
-            ret = engineCtxs->DestroyEngineCtx(ctxTagTmp, engine);
+            HCCL_RUN_INFO("Entry-%s:comm[%s]", __func__, hcclComm->GetIdentifier().c_str());
+            EngineCtxs* engineCtxs = nullptr;
+            CHK_RET(GetCommEngineCtxs(hcclComm, engineCtxs));
+            HcclResult ret = engineCtxs->DestroyEngineCtx(ctxTagTmp, engine);
             CHK_PRT_RET(ret != HCCL_SUCCESS,
                 HCCL_ERROR("[%s] Failed to destroy CommEngineCtx, ctxTag[%s], engine[%s], ret[%d]",
                 __func__, ctxTagTmp, GetEnumToString(COMMENGINE_STATUS_STR_MAP, engine).c_str(), ret), ret);
-            HCCL_RUN_INFO("[%s] success, ctxTag[%s], engine[%s], group[%s]", 
+            HCCL_RUN_INFO("[%s] success, ctxTag[%s], engine[%s], group[%s]",
                 __func__, ctxTagTmp, GetEnumToString(COMMENGINE_STATUS_STR_MAP, engine).c_str(), hcclComm->GetIdentifier().c_str());
             return HCCL_SUCCESS;
         }());
