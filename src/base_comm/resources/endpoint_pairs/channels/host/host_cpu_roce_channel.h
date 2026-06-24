@@ -120,7 +120,7 @@ private:
     HcclResult FindRemoteBuffer(const uint64_t addr, const uint64_t len, size_t &targetIdx) const;
     HcclResult ReportWcStatusError(enum ibv_wc_status status);
     HcclResult NotifyWaitIbvPollCq(struct ibv_cq *ibvRecvCq, const uint32_t notifyIdx, bool &received);
-    HcclResult WaitForFenceIbvPollCq(struct ibv_cq *ibvSendCq, uint32_t qpIdx);
+    HcclResult WaitForFenceIbvPollCq(struct ibv_cq *ibvSendCq, uint32_t qpIdx, std::vector<struct ibv_wc> &wcBuf);
 
     // Wrapper for stub
     int IbvPollCq(ibv_cq *sendCq, uint32_t numEntries, ibv_wc *wc) const

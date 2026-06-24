@@ -1262,24 +1262,35 @@ HcclResult HostCpuRoceChannel::FindRemoteBuffer(const uint64_t addr, const uint6
     return HCCL_E_NOT_FOUND;
 }
 
-HcclResult HostCpuRoceChannel::WaitForFenceIbvPollCq(struct ibv_cq *ibvSendCq, uint32_t qpIdx)
+HcclResult HostCpuRoceChannel::WaitForFenceIbvPollCq(struct ibv_cq *ibvSendCq, uint32_t qpIdx,
+    std::vector<struct ibv_wc> &wcBuf)
 {
-    std::vector<struct ibv_wc> wc(wqeNums_[qpIdx]);
-    int actualNum = IbvPollCq(ibvSendCq, wqeNums_[qpIdx], wc.data());
+    int pollNum = wqeNums_[qpIdx];
+    if (pollNum < 0) {
+        HCCL_ERROR("[HostCpuRoceChannel::%s] qpInfo[%u] wqeNums[%d] is negative.",
+            __func__, qpIdx, pollNum);
+        return HCCL_E_INTERNAL;
+    }
+    if (static_cast<size_t>(pollNum) > wcBuf.size()) {
+        HCCL_ERROR("[HostCpuRoceChannel::%s] qpInfo[%u] pollNum[%d] > wcBufSize[%zu].",
+            __func__, qpIdx, pollNum, wcBuf.size());
+        return HCCL_E_INTERNAL;
+    }
+    int actualNum = IbvPollCq(ibvSendCq, pollNum, wcBuf.data());
     if (actualNum < 0) {
         HCCL_ERROR("[HostCpuRoceChannel::%s] qpInfo[%u] ibv_poll_cq failed. actualNum: %d.", __func__, qpIdx, actualNum);
         return HCCL_E_NETWORK;
     }
 
-    if (actualNum > wqeNums_[qpIdx]) {
+    if (actualNum > pollNum) {
         HCCL_ERROR("[HostCpuRoceChannel::%s] qpInfo[%u] ibv_poll_cq polled more completions (%d) than expected (%d).",
-            __func__, qpIdx, actualNum, wqeNums_[qpIdx]);
+            __func__, qpIdx, actualNum, pollNum);
         return HCCL_E_INTERNAL;
     }
 
     for (int j = 0; j < actualNum; j++) {
-        if (wc[j].status != IBV_WC_SUCCESS) {
-            HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%u] status: %d.", __func__, j, wc[j].status);
+        if (wcBuf[j].status != IBV_WC_SUCCESS) {
+            HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%u] status: %d.", __func__, j, wcBuf[j].status);
             return HCCL_E_NETWORK;
         }
     }
@@ -1320,6 +1331,12 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
     auto timeoutNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::milliseconds(FENCE_TIMEOUT_MS));
 
+    uint32_t maxWqeNums = 0;
+    for (uint32_t i = 0; i < qpInfo.size(); i++) {
+        maxWqeNums = std::max(maxWqeNums, static_cast<uint32_t>(wqeNums_[i]));
+    }
+    std::vector<struct ibv_wc> wcBuf(maxWqeNums);
+
     while (completedCount < qpInfo.size()) {
         auto elapsed = std::chrono::steady_clock::now() - startTime;
         auto remaining = timeoutNs - std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed);
@@ -1338,7 +1355,7 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
                            __func__, i, qpInfo[i].qp->qp_num);
                 continue;
             }
-            CHK_RET(WaitForFenceIbvPollCq(qpInfo[i].sendCq, i));
+            CHK_RET(WaitForFenceIbvPollCq(qpInfo[i].sendCq, i, wcBuf));
         }
     }
 
