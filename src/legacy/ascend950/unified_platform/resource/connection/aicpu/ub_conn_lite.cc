@@ -30,6 +30,8 @@ constexpr u32 PI_NUM_TWO                 = 2;
 constexpr u32 WRITE_WITH_NOTIFY_OPCODE   = 0x5;
 constexpr u32 ADDR_BIT_LOW               = 0xffffffff;
 constexpr u32 UB_DMA_MAX_READ_WEITE_SIZE = 256 * 1024 * 1024; // Byte, UB协议一次传输的最大size
+constexpr u32 UB_RELAX_ORDER             = 0X01; // Relax Order表示当前SQE与后续Strong Order SQE有保序要求
+constexpr u32 UB_STRONG_ORDER            = 0X02; // Strong Order表示当前SQE有保序要求，该SQE不能超越前面的Relax Order SQE
 
 static std::map<DataType, u32> g_ubmaDataTypeMap
     = {{DataType::INT8, 0x0},   {DataType::INT16, 0x1},   {DataType::INT32, 0x2}, {DataType::UINT8, 0x3},
@@ -93,12 +95,12 @@ void UbConnLite::FillCommSqeReduceInfo(UdmaSqeCommon &sqeComm, ReduceOp reduceOp
               dataType.Describe().c_str());
 }
 
-void UbConnLite::ProcessSlices(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
-                               std::function<void(const RmaBufSliceLite &, const RmtRmaBufSliceLite &, u32)> processOneSlice,
-                               DataType                                                                      dataType) const
+void UbConnLite::ProcessSlices(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, u32 maxSliceSize,
+    std::function<void(const RmaBufSliceLite &, const RmtRmaBufSliceLite &, u32, u32)> processOneSlice,
+    DataType dataType) const
 {
     // reduce操作需要保证切片大小是数据类型大小的整数倍
-    u64 sliceSize = UB_DMA_MAX_READ_WEITE_SIZE;
+    u64 sliceSize = static_cast<u64>(maxSliceSize);
 
     u64 locBufSize    = loc.GetSize();
     u64 sliceNum      = locBufSize / sliceSize;
@@ -106,7 +108,7 @@ void UbConnLite::ProcessSlices(const RmaBufSliceLite &loc, const RmtRmaBufSliceL
 
     u64 totalSize = sliceNum * sliceSize;
 
-    if (UNLIKELY(loc.GetAddr() > UINT64_MAX - totalSize || rmt.GetAddr() > UINT64_MAX - totalSize)) {
+    if (UNLIKELY(loc.GetAddr() > UINT64_MAX - totalSize || rmt.GetAddr() > UINT64_MAX - totalSize)) { // 不理解
         THROW<InternalException>("integer overflow occurs");
     }
     for (u64 sliceIdx = 0; sliceIdx < sliceNum; sliceIdx++) {
@@ -123,7 +125,8 @@ void UbConnLite::ProcessSlices(const RmaBufSliceLite &loc, const RmtRmaBufSliceL
                                     rmt.GetTokenValue(), UINT32_MAX);
         // 当前是最后一片，且没有lastSlice时，启用cqe
         u32 cqeEnable = (sliceIdx == sliceNum - 1 && lastSliceSize == 0) ? 1 : 0;
-        processOneSlice(locSlice, rmtSlice, cqeEnable);
+        u32 placeOdr = cqeEnable ? UB_STRONG_ORDER : UB_RELAX_ORDER;
+        processOneSlice(locSlice, rmtSlice, cqeEnable, placeOdr);
     }
 
     if (lastSliceSize > 0) {
@@ -131,7 +134,7 @@ void UbConnLite::ProcessSlices(const RmaBufSliceLite &loc, const RmtRmaBufSliceL
 
         RmtRmaBufSliceLite lastRmtSlice(rmt.GetAddr() + sliceNum * sliceSize, lastSliceSize, 0, rmt.GetTokenId(),
                                         rmt.GetTokenValue(), UINT32_MAX);
-        processOneSlice(lastLocSlice, lastRmtSlice, 1);
+        processOneSlice(lastLocSlice, lastRmtSlice, 1, UB_STRONG_ORDER);
         sliceNum++;
     }
 
@@ -140,7 +143,7 @@ void UbConnLite::ProcessSlices(const RmaBufSliceLite &loc, const RmtRmaBufSliceL
 }
 
 void UbConnLite::ProcessSlicesWithNotify(
-    const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
+    const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, u32 maxSliceSize,
     std::function<void(const RmaBufSliceLite &, const RmtRmaBufSliceLite &, u32)> processOneSlice,
     std::function<void(const RmaBufSliceLite &, const RmtRmaBufSliceLite &)> processOneSliceWithNotify,
     DataType                                                                 dataType) const
@@ -148,10 +151,10 @@ void UbConnLite::ProcessSlicesWithNotify(
     HCCL_INFO("[UbConnLite::%s] start", __func__);
 
     // reduce操作需要保证切片大小是数据类型大小的整数倍
-    u32 sliceSize = UB_DMA_MAX_READ_WEITE_SIZE;
+    u32 sliceSize = maxSliceSize;
     if (dataType != DataType::INVALID) {
         u32 dataTypeSize = DATA_TYPE_SIZE_MAP.at(dataType);
-        sliceSize        = UB_DMA_MAX_READ_WEITE_SIZE / dataTypeSize * dataTypeSize;
+        sliceSize        = maxSliceSize / dataTypeSize * dataTypeSize;
     }
 
     u32 locBufSize    = loc.GetSize();
@@ -251,6 +254,7 @@ void UbConnLite::ProcessOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRm
     }
     sqe->rsv1 = 0;
     sqe->rsv2 = 0;
+    sqe->comm.placeOdr = UB_STRONG_ORDER; // 最后一块设置强保序
 
     u8 *va = reinterpret_cast<u8 *>((sqVa_) + sqOffset * SQE_SIZE_64);
     if (!dwqeCacheLocked_) {
@@ -284,9 +288,13 @@ void UbConnLite::Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
 {
     HCCL_INFO("[UbConnLite::%s] start", __func__);
 
-    ProcessSlices(loc, rmt, [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, u32 cqeEnable) {
+    ProcessSlices(loc, rmt, maxReadSize,
+        [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, u32 cqeEnable, u32 placeOdr) {
         UdmaSqeWrite sqe{};
+        // cfg是上层传入的参数，会设置保序
         FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_READ, cqeEnable);
+        // 这里再设置一次，直接屏蔽外部的参数
+        sqe.comm.placeOdr = placeOdr;
         ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_READ, stream);
     });
 
@@ -299,12 +307,12 @@ void UbConnLite::ReadReduce(ReduceIn reduceIn, const RmaBufSliceLite &loc, const
 {
     HCCL_INFO("[UbConnLite::%s] start", __func__);
 
-    ProcessSlices(
-        loc, rmt,
-        [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, u32 cqeEnable) {
+    ProcessSlices(loc, rmt, maxReadSize,
+        [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, u32 cqeEnable, u32 placeOdr) {
             UdmaSqeWrite sqe{};
             FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_READ, cqeEnable);
             FillCommSqeReduceInfo(sqe.comm, reduceIn.reduceOp, reduceIn.dataType);
+            sqe.comm.placeOdr = placeOdr;
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_READ, stream);
         },
         reduceIn.dataType);
@@ -318,9 +326,11 @@ void UbConnLite::Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt
 {
     HCCL_INFO("[UbConnLite::%s] start, loc size = %llu", __func__, loc.GetSize());
 
-    ProcessSlices(loc, rmt, [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, u32 cqeEnable) {
+    ProcessSlices(loc, rmt, maxWriteSize,
+        [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, u32 cqeEnable, u32 placeOdr) {
         UdmaSqeWrite sqe{};
         FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
+        sqe.comm.placeOdr = placeOdr;
         ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
     });
 
@@ -383,12 +393,12 @@ void UbConnLite::WriteReduce(DataType dataType, ReduceOp reduceOp, const RmaBufS
               "rmt.addr = %llu, cfg.cqeEn = %u, out.pi = %u",
               __func__, dataType, reduceOp, loc.GetAddr(), rmt.GetAddr(), cfg.cqeEn, out.pi);
 
-    ProcessSlices(
-        loc, rmt,
-        [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, u32 cqeEnable) {
+    ProcessSlices(loc, rmt, maxWriteSize,
+        [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, u32 cqeEnable, u32 placeOdr) {
             UdmaSqeWrite sqe{};
             FillCommSqeReduceInfo(sqe.comm, reduceOp, dataType);
             FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
+            sqe.comm.placeOdr = placeOdr;
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
         },
         dataType);
@@ -404,10 +414,11 @@ void UbConnLite::WriteWithNotify(const RmaBufSliceLite &loc, const RmtRmaBufSlic
     HCCL_INFO("[UbConnLite::%s] start", __func__);
 
     ProcessSlicesWithNotify(
-        loc, rmt,
+        loc, rmt, maxWriteSize,
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, u32 cqeEnable) {
             UdmaSqeWrite sqe{};
             FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
+            sqe.comm.placeOdr = UB_RELAX_ORDER;
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
         },
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
@@ -426,11 +437,12 @@ void UbConnLite::WriteReduceWithNotify(DataType dataType, ReduceOp reduceOp, con
     HCCL_INFO("[UbConnLite::%s] start", __func__);
 
     ProcessSlicesWithNotify(
-        loc, rmt,
+        loc, rmt, maxWriteSize,
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, u32 cqeEnable) {
             UdmaSqeWrite sqe{};
             FillCommSqeReduceInfo(sqe.comm, reduceOp, dataType);
             FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
+            sqe.comm.placeOdr = UB_RELAX_ORDER;
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
         },
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
@@ -508,8 +520,8 @@ void UbConnLite::FillBatchOneWqe(const RmaBufSliceLite &loc, const RmtRmaBufSlic
     HCCL_INFO("UbConnLite BatchWrite cp data to va end va(%p)", va);
 }
 
-void UbConnLite::BatchProcessOneSlice(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
-                                      const SqeConfigLite &cfg, bool isLastSlice, u32 opCode, const StreamLite &stream)
+void UbConnLite::BatchProcessOneSlice(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,
+                                      u32 maxSliceSize, bool isLastSlice, u32 opCode, const StreamLite &stream)
 {
     u64 dataSize = loc.GetSize();
     // 按照UDMA能力切分数据
@@ -517,8 +529,8 @@ void UbConnLite::BatchProcessOneSlice(const RmaBufSliceLite &loc, const RmtRmaBu
     u64  offset = 0;
 
     // 使用整数除法和取余运算优化循环
-    int numIterations = dataSize / UB_DMA_MAX_READ_WEITE_SIZE;
-    int remainingSize = dataSize % UB_DMA_MAX_READ_WEITE_SIZE;
+    int numIterations = dataSize / maxSliceSize;
+    int remainingSize = dataSize % maxSliceSize;
 
     for (int i = 0; i < numIterations; ++i) {
         isLastWqe = false;
@@ -548,12 +560,12 @@ void UbConnLite::BatchProcessOneSlice(const RmaBufSliceLite &loc, const RmtRmaBu
 }
 
 void UbConnLite::BatchCommDataProcess(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
-                                      const SqeConfigLite &cfg, u32 opCode, const StreamLite &stream)
+                                      const SqeConfigLite &cfg, u32 maxSliceSize, u32 opCode, const StreamLite &stream)
 {
     u64 siliceSize = loc.size();
     // 按照UDMA能力切分数据, 组装wqe
     for (u64 i = 0; i < siliceSize; i++) {
-        BatchProcessOneSlice(loc[i], rmt[i], cfg, (i == (siliceSize - 1)), opCode, stream);
+        BatchProcessOneSlice(loc[i], rmt[i], cfg, maxSliceSize, (i == (siliceSize - 1)), opCode, stream);
     }
 
     return;
@@ -563,7 +575,7 @@ void UbConnLite::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, const vec
                                    const SqeConfigLite &cfg, const StreamLite &stream, ConnLiteOperationOut &out)
 {
     // 按照UDMA能力切分数据, 组装wqe
-    BatchCommDataProcess(loc, rmt, cfg, UdmaSqOpcode::UDMA_OPC_READ, stream);
+    BatchCommDataProcess(loc, rmt, cfg, maxReadSize, UdmaSqOpcode::UDMA_OPC_READ, stream);
 
     // 更新connlite的输出信息
     out.pi = pi;
@@ -574,7 +586,7 @@ void UbConnLite::BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc, const ve
                                     const SqeConfigLite &cfg, const StreamLite &stream, ConnLiteOperationOut &out)
 {
     // 按照UDMA能力切分数据, 组装wqe
-    BatchCommDataProcess(loc, rmt, cfg, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
+    BatchCommDataProcess(loc, rmt, cfg, maxWriteSize, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
 
     // 更新connlite的输出信息
     out.pi = pi;
@@ -605,6 +617,15 @@ UbConnLite::UbConnLite(const UbConnLiteParam &liteParam)
     jfcPollMode_     = liteParam.jfcPollMode;
     tpn_             = liteParam.tpn;
 
+    maxReadSize = liteParam.maxReadSize;
+    if (maxReadSize == 0) {
+        maxReadSize = UB_DMA_MAX_READ_WEITE_SIZE;
+    }
+    maxWriteSize = liteParam.maxWriteSize;
+    if (maxWriteSize == 0) {
+        maxWriteSize = UB_DMA_MAX_READ_WEITE_SIZE;
+    }
+
     (void)memcpy_sp(rmtEid_.raw, URMA_EID_LEN, liteParam.rmtEid.raw, URMA_EID_LEN);
     (void)memcpy_sp(locEid_.raw, URMA_EID_LEN, liteParam.locEid.raw, URMA_EID_LEN);
     HCCL_INFO("%s", Describe().c_str());
@@ -634,6 +655,8 @@ UbConnLiteParam::UbConnLiteParam(std::vector<char> &uniqueId)
     binaryStream >> tpn;
     binaryStream >> rmtEid.raw;
     binaryStream >> locEid.raw;
+    binaryStream >> maxReadSize;
+    binaryStream >> maxWriteSize;
 
     static auto lastPrintTime = std::chrono::steady_clock::now();
     const auto now = std::chrono::steady_clock::now();

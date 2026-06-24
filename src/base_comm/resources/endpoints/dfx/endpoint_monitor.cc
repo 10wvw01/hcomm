@@ -188,9 +188,12 @@ void EndpointMonitor::PrintUbAsyncEventsContext(u32 devPhyId, const struct Async
     HCCL_ERROR("*************************** ub async event ***************************");
     HCCL_ERROR("devPhyId[%u] resId[%u] eventType[%u] contextLen[%u]",
         devPhyId, event.resId, event.eventType, event.len);
-    HCCL_ERROR("  bytes   order  : high -> low");
     constexpr u32 bytesPerLine = 4;
     for (u32 i = 0; i < contextLen; i += bytesPerLine) {
+        if (i == 0) {
+            HCCL_ERROR("  bytes   order  : high -> low");
+        }
+
         u32 endIndex = std::min(i + bytesPerLine, contextLen);
         HCCL_ERROR("context[byte %3u]: %02x%02x%02x%02x", endIndex,
             (i + LAST_OFFSET < contextLen) ? event.context[i + LAST_OFFSET] : 0,
