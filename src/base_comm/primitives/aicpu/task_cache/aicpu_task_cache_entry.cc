@@ -13,7 +13,7 @@
 #include <cstring>
 
 #include "aicpu_task_cache_entry.h"
-#include "aicpu_task_cache_utils.h"
+#include "aicpu_task_utils.h"
 
 #include "log.h"
 #include "rma_buffer_lite.h"
@@ -609,7 +609,7 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
         if ((UNLIKELY(g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
             HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][RefreshSqeTasks_] %uth cached SQE in stream[%u]",
                 sqeIdx, rtsqA5Ptr->GetStreamId());
-            CHK_RET(AicpuTaskCacheUtils::DumpSqeContent(sqeArrayPtr));
+            CHK_RET(AicpuTaskUtils::DumpSqeContent(sqeArrayPtr));
         }
 
         // 切换至下一个SQE
@@ -808,7 +808,7 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const ui
                 wqeIdx, ubConnLitePtrs_[arrayIdx]->GetUbJettyLiteId().GetDieId(),
                 ubConnLitePtrs_[arrayIdx]->GetUbJettyLiteId().GetFuncId(),
                 ubConnLitePtrs_[arrayIdx]->GetUbJettyLiteId().GetJettyId());
-            CHK_RET(AicpuTaskCacheUtils::DumpWqeContent(reinterpret_cast<const uint8_t*>(&wqeTask)));
+            CHK_RET(AicpuTaskUtils::DumpWqeContent(reinterpret_cast<const uint8_t*>(&wqeTask)));
         }
     }
 

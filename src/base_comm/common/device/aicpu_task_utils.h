@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef HCOMM_AICPU_TASK_CACHE_UTILS_H
-#define HCOMM_AICPU_TASK_CACHE_UTILS_H
+#ifndef HCOMM_AICPU_TASK_UTILS_H
+#define HCOMM_AICPU_TASK_UTILS_H
 
 #include <cstdint>
 
@@ -52,10 +52,10 @@ constexpr u64 HCOMM_PLF_TASK = 0x1ULL << 1;
     }                                                                                         \
 } while(0)
 
-class AicpuTaskCacheUtils {
+class AicpuTaskUtils {
 public:
     // GLOBAL_LOG_LEVEL=0或者HCCL_DEBUG_CONFIG="TASK"时, 打印task内容
-    // 注意: 作为cache调试的关键DFX能力, 用于打印正常展开与cache刷新的task内容进行比对, 确保刷新数量与内容正确
+    // 注意: 底层调试的关键DFX能力, 例如打印正常展开与cache刷新的task内容并比对, 确保刷新数量与内容正确
     static HcclResult DumpSqeContent(const uint8_t *sqePtr);
     static HcclResult DumpWqeContent(const uint8_t *wqePtr);
 private:
