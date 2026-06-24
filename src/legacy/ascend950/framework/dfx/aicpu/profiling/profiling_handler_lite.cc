@@ -225,8 +225,8 @@ void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo *it, MsprofAicpuHcc
         taskDetailsInfos.stage        = 0;
     } else {
         HCCL_WARNING("[ProfilingHandlerLite::GetTaskDetailInfos] dfxOpInfo_ is nullptr!");
+        taskDetailsInfos.remoteRank = taskDetailsInfos.localRank;
     }
-    taskDetailsInfos.remoteRank = it->remoteRank_;
     taskDetailsInfos.stage = 0;
     const auto &taskPara = it->taskParam_.taskPara;
     switch (it->taskParam_.taskType) {
@@ -265,9 +265,10 @@ void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo *it, MsprofAicpuHcc
     taskDetailsInfos.taskId            = it->taskId_;
     taskDetailsInfos.streamId          = it->streamId_;
     taskDetailsInfos.planeID           = 0;
-    taskDetailsInfos.transportType     = static_cast<int32_t>(SimpleTaskType::LOCAL);
-    if (taskDetailsInfos.remoteRank != INVALID_VALUE_RANKID) {
-        taskDetailsInfos.transportType = static_cast<int32_t>(SimpleTaskType::UB);
+    taskDetailsInfos.transportType = static_cast<int32_t>(SimpleTaskType::UB);
+    if (taskDetailsInfos.remoteRank == INVALID_VALUE_RANKID) {
+        taskDetailsInfos.transportType     = static_cast<int32_t>(SimpleTaskType::LOCAL);
+        taskDetailsInfos.remoteRank = taskDetailsInfos.localRank;
     }
     taskDetailsInfos.role              = static_cast<uint32_t>(TaskRole::DST);
     taskDetailsInfos.workFlowMode      = static_cast<uint32_t>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);

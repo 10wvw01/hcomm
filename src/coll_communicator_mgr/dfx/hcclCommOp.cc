@@ -13,7 +13,7 @@
 
 namespace hccl {
 
-std::shared_ptr<Hccl::DfxOpInfo> ConvertToDfxOpInfo(const HcclDfxOpInfo& dfxOpInfo) {
+std::shared_ptr<Hccl::DfxOpInfo> ConvertToDfxOpInfo(const HcclDfxOpInfo& dfxOpInfo, uint64_t algTypeHashId) {
     auto dfxOpInfoOnce = std::make_shared<Hccl::DfxOpInfo>();
     dfxOpInfoOnce->op_.opMode = static_cast<Hccl::OpMode::Value>(dfxOpInfo.opMode);
     dfxOpInfoOnce->op_.oldOpType = dfxOpInfo.opType; // 存A3的类型
@@ -28,7 +28,8 @@ std::shared_ptr<Hccl::DfxOpInfo> ConvertToDfxOpInfo(const HcclDfxOpInfo& dfxOpIn
 
     dfxOpInfoOnce->algTag_ = dfxOpInfo.algTag;
     // dfxOpInfoOnce->algType_ = Hccl::AlgType{Hccl::AlgType::MESH}.Describe();
-    dfxOpInfoOnce->algTypeHashId_ = Hccl::ProfilingHandler::GetInstance().GetProfHashId("AlgType::MESH", strlen("AlgType::MESH"));
+    // dfxOpInfoOnce->algTypeHashId_ = Hccl::ProfilingHandler::GetInstance().GetProfHashId("AlgType::NHR", strlen("AlgType::NHR"));
+    dfxOpInfoOnce->algTypeHashId_ = algTypeHashId;
     dfxOpInfoOnce->beginTime_ = dfxOpInfo.beginTime;
     dfxOpInfoOnce->cpuWaitAicpuNotifyId_ = dfxOpInfo.cpuWaitAicpuNotifyId;
 
