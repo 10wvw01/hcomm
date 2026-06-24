@@ -9,7 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
     aicpu_task_cache_entry.cc
-    aicpu_task_cache_utils.cc
     aicpu_task_cache.cc
     aicpu_task_cache_manager.cc
 )
