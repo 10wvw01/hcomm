@@ -150,7 +150,8 @@ TEST_F(VectorQueueTest, Ut_Tail_When_NotEmpty_ReturnIsBegin)
 TEST_F(VectorQueueTest, Ut_Tail_When_IsEmpty_ReturnIsEnd)
 {
     // Then
-    EXPECT_THROW(fakeQueue.Tail(), InternalException);
+    auto it = fakeQueue.Tail();
+    EXPECT_EQ(*it, *fakeQueue.End());
 }
 
 TEST_F(VectorQueueTest, Ut_Iterator_When_PlusAndMinus_ReturnIsOk)
