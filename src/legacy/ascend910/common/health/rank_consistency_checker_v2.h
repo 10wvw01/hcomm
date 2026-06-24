@@ -58,8 +58,7 @@ private:
         const u32 *localArray,
         const u32 *remoteArray,
         const std::vector<CrcEntryV2> &nameSource,
-        const std::string &categoryLabel,
-        const std::string &countLabel);
+        const std::string &categoryLabel);
     HcclResult CompareVersionV2(const CheckFrameV2 &local, const CheckFrameV2 &remote, bool &isDiff);
     
     // cann 版本号

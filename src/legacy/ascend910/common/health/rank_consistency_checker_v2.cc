@@ -85,16 +85,16 @@ HcclResult RankConsistencyCheckerV2::RecordCannVersionV2(const std::string &vers
 {
     u32 strLen = version.length();
     s32 sRet = memset_s(cannVersion_, CANN_VERSION_MAX_LEN + 1, 0, CANN_VERSION_MAX_LEN + 1);
-    CHK_PRT_RET(sRet != EOK, HCCL_WARNING("[RankConsistentcyChecker][RecordVerInfo]memory set 0 fail for version str "
+    CHK_PRT_RET(sRet != EOK, HCCL_WARNING("[RankConsistencyCheckerV2::RecordCannVersionV2]memory set 0 fail for version str "
         "array. return[%d].", sRet), HCCL_SUCCESS);
 
-    CHK_PRT_RET(strLen == 0, HCCL_WARNING("[Record][CannVersion] version information str is empty."),
+    CHK_PRT_RET(strLen == 0, HCCL_WARNING("[RankConsistencyCheckerV2::RecordCannVersionV2] version information str is empty."),
         HCCL_SUCCESS);
 
-    CHK_PRT_RET(strLen >= CANN_VERSION_MAX_LEN + 1, HCCL_WARNING("[Record][CannVersion]"
+    CHK_PRT_RET(strLen >= CANN_VERSION_MAX_LEN + 1, HCCL_WARNING("[RankConsistencyCheckerV2::RecordCannVersionV2]"
         "length of version information str is too long."), HCCL_SUCCESS);
     sRet = strncpy_s(cannVersion_, CANN_VERSION_MAX_LEN + 1, version.c_str(), strLen);
-    CHK_PRT_RET(sRet != EOK, HCCL_WARNING("[Record][CannVersion] call strncpy_s failed, return [%d].", sRet),
+    CHK_PRT_RET(sRet != EOK, HCCL_WARNING("[RankConsistencyCheckerV2::RecordCannVersionV2] call strncpy_s failed, return [%d].", sRet),
         HCCL_SUCCESS);
     return HCCL_SUCCESS;
 }
@@ -144,17 +144,17 @@ HcclResult RankConsistencyCheckerV2::CompareCheckFrameV2(
     // 比对环境变量CRC
     isDiff |= CompareCrcArrayV2(
         local.envCrcArray, remote.envCrcArray,
-        envVarCrcsV2_, "env var", "env_var_count");
+        envVarCrcsV2_, "env var");
 
     // 比对ranktable CRC
     isDiff |= CompareCrcArrayV2(
         local.rankTableCrcArray, remote.rankTableCrcArray,
-        rankTableCrcsV2_, "ranktable", "ranktable_count");
+        rankTableCrcsV2_, "ranktable");
 
     // 比对子通信域参数CRC
     isDiff |= CompareCrcArrayV2(
         local.subCommCrcArray, remote.subCommCrcArray,
-        subCommParaCrcsV2_, "sub comm param", "sub_comm_param_count");
+        subCommParaCrcsV2_, "sub comm param");
         
     CompareVersionV2(local, remote, isDiff);
     return isDiff ? HCCL_E_INTERNAL : HCCL_SUCCESS;
@@ -179,8 +179,7 @@ bool RankConsistencyCheckerV2::GetInconsistentCheckFirstDone()
 bool RankConsistencyCheckerV2::CompareCrcArrayV2(const u32 *localArray,
     const u32 *remoteArray,
     const std::vector<CrcEntryV2> &nameSource,
-    const std::string &categoryLabel,
-    const std::string &countLabel)
+    const std::string &categoryLabel)
 {
     bool isDiff = false;
     for (u32 i = 0; i < nameSource.size(); i++) {
