@@ -117,8 +117,6 @@ static bool ApplyQosTpSlPolicy(const RaUbGetTpInfoParam &param, uint16_t slMask,
     const uint32_t slRawCnt = CalSlAvailableCnt(slMask);
     const uint32_t slAvailableCnt = ResolveSlAvailableCntForPolicy(slMask, param.slLevelCount);
     if (slAvailableCnt == 0U) {
-        HCCL_WARNING("[TpManager][ApplyQosTpSlPolicy] slAvailableCnt zero: slMask[0x%x] param[%s].",
-            static_cast<unsigned>(slMask), param.Describe().c_str());
         return false;
     }
     if (param.loopFirstTpLowestSl) {
@@ -130,9 +128,6 @@ static bool ApplyQosTpSlPolicy(const RaUbGetTpInfoParam &param, uint16_t slMask,
     const uint32_t groupIdx =
         (numGroups == 3U) ? (qos < 3U ? 0U : (qos < 5U ? 1U : 2U)) : ((qos * numGroups) / 8U);
     if (groupIdx >= numGroups) {
-        HCCL_WARNING("[TpManager][ApplyQosTpSlPolicy] groupIdx out of range: slAvailableCnt[%u] qos[%u] "
-                     "groupIdx[%u] slMask[0x%x] param[%s].",
-            slAvailableCnt, qos, groupIdx, static_cast<unsigned>(slMask), param.Describe().c_str());
         return false;
     }
 
