@@ -72,6 +72,7 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
  */
 CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle)
 {
+    HCCL_INFO("TESTFB HcommCcuInsDestroy");
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Destroy(insHandle));
 
