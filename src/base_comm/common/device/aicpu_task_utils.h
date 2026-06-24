@@ -43,7 +43,7 @@ extern u64 g_hcclDebugConfig;
 constexpr u64 HCOMM_PLF_TASK = 0x1ULL << 1;
 
 #define HCOMM_PLF_CONFIG_DEBUG(config, format,...) do {                                             \
-    if (UNLIKELY(g_hcclDebugConfig & config)) {                                   \
+    if (UNLIKELY(hcomm::g_hcclDebugConfig & config)) {                                   \
         const char* configName = #config;                                                     \
         LOG_FUNC(HCCL | RUN_LOG_MASK, HCCL_LOG_INFO, "[%s:%d] [%u] [%s]: " format,            \
             __FILE__, __LINE__, syscall(SYS_gettid), configName, ##__VA_ARGS__);              \

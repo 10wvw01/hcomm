@@ -263,7 +263,7 @@ private:
 
         // 校验是否需要打印WQE
         bool needDumpWqe = false;
-        if ((UNLIKELY(g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+        if ((UNLIKELY(hcomm::g_hcclDebugConfig & hcomm::HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
             needDumpWqe = true;
         }
 
@@ -294,7 +294,7 @@ private:
     {
         // 校验是否需要打印WQE
         bool needDumpWqe = false;
-        if ((UNLIKELY(g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+        if ((UNLIKELY(hcomm::g_hcclDebugConfig & hcomm::HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
             needDumpWqe = true;
         }
 
@@ -328,18 +328,18 @@ private:
             if (UNLIKELY(needDumpWqe)) {
                 const std::vector<WqeTask>& wqeTasks = ubConnLitePtr->GetWqeTasks();
                 const uint64_t wqeCount = wqeTasks.size();
-                HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[UbTransportLiteImpl][PostLaunchWqe] dump %llu generated WQEs "
+                HCOMM_PLF_CONFIG_DEBUG(hcomm::HCOMM_PLF_TASK, "[UbTransportLiteImpl][PostLaunchWqe] dump %llu generated WQEs "
                     "in jetty[%u, %u, %u]",
                     wqeCount, ubConnLitePtr->GetUbJettyLiteId().GetDieId(),
                     ubConnLitePtr->GetUbJettyLiteId().GetFuncId(),
                     ubConnLitePtr->GetUbJettyLiteId().GetJettyId());
                 for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
-                    HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[UbTransportLiteImpl][PostLaunchWqe] %uth cached WQE "
+                    HCOMM_PLF_CONFIG_DEBUG(hcomm::HCOMM_PLF_TASK, "[UbTransportLiteImpl][PostLaunchWqe] %uth cached WQE "
                         "in jetty[%u, %u, %u]",
                         wqeIdx, ubConnLitePtr->GetUbJettyLiteId().GetDieId(),
                         ubConnLitePtr->GetUbJettyLiteId().GetFuncId(),
                         ubConnLitePtr->GetUbJettyLiteId().GetJettyId());
-                    ret = AicpuTaskUtils::DumpWqeContent(reinterpret_cast<const uint8_t*>(&wqeTasks[wqeIdx]));
+                    ret = hcomm::AicpuTaskUtils::DumpWqeContent(reinterpret_cast<const uint8_t*>(&wqeTasks[wqeIdx]));
                     if (UNLIKELY(ret != HCCL_SUCCESS)) {
                         THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqe] "
                             "AicpuTaskUtils::DumpWqeContent failed, ret %d", ret);
