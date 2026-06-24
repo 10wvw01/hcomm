@@ -34,7 +34,14 @@ public:
     CcuResult SaveKernel(CcuKernelHandle kernelHandle);
     const std::vector<CcuKernelHandle> &GetUntranslatedKernels();
 
+    // 注册轮次状态管理：保证 Register 必须在 Start 与 End 之间调用
+    CcuResult BeginRegister();    // 对应 HcommCcuKernelRegisterStart
+    CcuResult CheckRegistering(); // 对应 HcommCcuKernelRegister 的前置校验
+    CcuResult EndRegister();      // 对应 HcommCcuKernelRegisterEnd
+
 private:
+    enum class RegisterState { IDLE, REGISTERING };
+    RegisterState registerState_{RegisterState::IDLE};
     CcuInstanceType insType_{CcuInstanceType::CCU_UNUSED};
     int32_t devLogicId_{INT32_MAX};
     std::shared_ptr<hcomm::CcuDrvHandle> ccuDrvHandle_{};
