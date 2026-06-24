@@ -40,7 +40,7 @@ protected:
         std::cout << "A Test TearDown" << std::endl;
     }
 
-    RankConsistencyCheckerV2 &checker_ = RankConsistencyCheckerV2::GetInstance(0xFF);
+    RankConsistencyCheckerV2 &checker_ = RankConsistencyCheckerV2::GetInstance(0);
 };
 
 TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_Env_Expect_Success)
