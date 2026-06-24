@@ -111,6 +111,8 @@ std::vector<char> DevUbConnection::GetUniqueId() const
     binaryStream << tpn;
     binaryStream << rmtEid.raw;
     binaryStream << locEid.raw;
+    binaryStream << maxReadSize;
+    binaryStream << maxWriteSize;
 
     std::vector<char> result;
     binaryStream.Dump(result);
@@ -1196,6 +1198,16 @@ HcclResult DevUbConnection::GetTpAttrAsync(uint32_t& attrBitmap, struct TpAttr& 
         tpAttr.sma[0], tpAttr.sma[1], tpAttr.sma[2], tpAttr.sma[3], tpAttr.sma[4], tpAttr.sma[5],
         tpAttr.dma[0], tpAttr.dma[1], tpAttr.dma[2], tpAttr.dma[3], tpAttr.dma[4], tpAttr.dma[5]);
     return HCCL_SUCCESS;
+}
+
+void DevUbConnection::SetMaxReadSize(u32 value)
+{
+    maxReadSize = value;
+}
+
+void DevUbConnection::SetMaxWriteSize(u32 value)
+{
+    maxWriteSize = value;
 }
 
 } // namespace Hccl
