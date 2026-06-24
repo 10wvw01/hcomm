@@ -96,6 +96,8 @@ HcclResult ValidateThreadAcquireParams(CommEngine engine, ThreadType type, const
 {
     CHK_PRT_RET(type == THREAD_TYPE_INVALID,  HCCL_ERROR("[%s] thread type[%d] is invalid",
         __func__, static_cast<int32_t>(type)), HCCL_E_PARA);
+    CHK_PRT_RET(!IsValidCommEngine(engine),
+        HCCL_ERROR("[%s] commEngine[%d] is invalid", __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
     CHK_PRT_RET(threadNum == 0,
         HCCL_ERROR("[%s] threadNum[%u] is invalid", __func__, threadNum), HCCL_E_PARA);
     CHK_PRT_RET(config == nullptr,  HCCL_ERROR("[%s] config is null", __func__), HCCL_E_PTR);
@@ -107,6 +109,9 @@ HcclResult ValidateThreadAcquireParams(CommEngine engine, ThreadType type, const
     CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_CPU_TS,
         HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use CPU/AICPU engine with THREAD_TYPE_TS instead",
         __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
+    CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AIV || engine == CommEngine::COMM_ENGINE_CCU,
+        HCCL_ERROR("[%s] commEngine[%d] AIV/CCU not supported, supported engines: CPU/AICPU",
+        __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
     return HCCL_SUCCESS;
 }
 
@@ -115,12 +120,7 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
 {
     CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(threads == nullptr,  HCCL_ERROR("[%s] threads is null", __func__), HCCL_E_PTR);
-    CHK_PRT_RET(!IsValidCommEngine(engine),
-        HCCL_ERROR("[%s] commEngine[%d] is invalid", __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
     CHK_RET(ValidateThreadAcquireParams(engine, type, config, threadNum));
-    CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AIV || engine == CommEngine::COMM_ENGINE_CCU,
-        HCCL_ERROR("[%s] commEngine[%d] AIV/CCU not supported, supported engines: CPU/AICPU",
-            __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
 
     u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);

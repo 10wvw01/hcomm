@@ -159,6 +159,7 @@ extern HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t t
  * @param[in] config 每线程的config
  * @param[out] threads 返回的线程句柄
  * @return HcclResult 执行结果状态码
+ * @note ThreadConfig *config 无法强约束，由调用者入参决定 
  */
 extern HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_t threadNum,
     ThreadType type, const ThreadConfig *config, ThreadHandle *threads);
