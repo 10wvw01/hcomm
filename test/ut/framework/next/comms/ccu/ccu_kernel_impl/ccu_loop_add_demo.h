@@ -85,3 +85,103 @@ CcuResult CcuLoopAddDemoKernel(CcuKernelArg arg)
 
     return CcuResult::CCU_SUCCESS;
 }
+
+// 960 三变量 LoopGroup demo：仅在资源版本为 CCU_V2 时可成功注册。
+CcuResult Ccu960LoopGroupDemoKernel(CcuKernelArg arg)
+{
+    using namespace ccu;
+    (void)arg;
+
+    Variable numA{}, numB{}, r1{};
+    numA = 3;
+    numB = 4;
+
+    Variable iter1{}, gsa1{}, ctx1{}, iter2{}, gsa2{}, ctx2{};
+    Variable parallel{}, offset{}, xnOffset{};
+
+    iter1 = 2;
+    gsa1 = 0;
+    ctx1 = 1;
+    iter2 = 4;
+    gsa2 = 4096;
+    ctx2 = 2;
+    parallel = 0x0002000100020000ULL;
+    offset = 0x1000000100010000ULL;
+    xnOffset = 0x0000000300040000ULL;
+
+    Func body1([&]() {
+        r1 = numA + numB;
+    });
+    Func body2([&]() {
+        r1 = numA + numB;
+    });
+
+    Loop loop1(iter1, gsa1, ctx1, body1);
+    Loop loop2(iter2, gsa2, ctx2, body2);
+
+    LoopGroup group(parallel, offset, xnOffset, /*maxLoopNum=*/2, {loop1, loop2});
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+// 旧双 Variable LoopGroup 在 960(V2) 下的兼容 demo：翻译期插入位重排指令
+CcuResult Ccu960CompatLoopGroupDemoKernel(CcuKernelArg arg)
+{
+    using namespace ccu;
+    (void)arg;
+
+    Variable numA{}, numB{}, r1{};
+    numA = 3;
+    numB = 4;
+
+    Variable varLoopParam1{}, varLoopParam2{}, varParallel{}, varOffset{};
+    varLoopParam1 = 0x0001000200030000ULL;
+    varLoopParam2 = 0x0002000300040000ULL;
+    varParallel   = 0x0002000100020000ULL;
+    varOffset     = 0x1000000100010000ULL;
+
+    Func body1([&]() {
+        r1 = numA + numB;
+    });
+    Func body2([&]() {
+        r1 = numA + numB;
+    });
+
+    Loop loop1(varLoopParam1, body1);
+    Loop loop2(varLoopParam2, body2);
+
+    LoopGroup group(varParallel, varOffset, /*maxLoopNum=*/2, {loop1, loop2});
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+// config 构造的 LoopGroup 在 960(V2) 下的翻译 demo：三寄存器拆分 + 960 位分布打包
+CcuResult Ccu960ConfigLoopGroupDemoKernel(CcuKernelArg arg)
+{
+    using namespace ccu;
+    (void)arg;
+
+    Variable numA{}, numB{}, r1{}, r2{};
+    numA = 3;
+    numB = 4;
+
+    Func body1([&]() {
+        r1 = numA + numB;
+    });
+    Func body2([&]() {
+        r2 = numA + numB;
+    });
+
+    LoopConfig cfg1 = {.addrOffset = 0, .iterNum = 2};
+    LoopConfig cfg2 = {.addrOffset = 4096, .iterNum = 4};
+    Loop loop1(cfg1, body1);
+    Loop loop2(cfg2, body2);
+
+    LoopGroupConfig grpCfg = {
+        .cloneNum = 3, .cloneLoopOffset = 1,
+        .addrOffset = 4096, .ccuBufferOffset = 1, .eventOffset = 1, .xnOffset = 7
+    };
+    LoopGroup group(grpCfg, /*maxLoopNum=*/2, {loop1, loop2});
+
+    return CcuResult::CCU_SUCCESS;
+}

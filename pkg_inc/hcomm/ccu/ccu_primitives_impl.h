@@ -130,10 +130,16 @@ extern CcuResult CcuLoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
     const CcuLoopGroupConfig *config);
 extern CcuResult CcuLoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoopNum,
     CcuVariableHandle parallelVar, CcuVariableHandle offsetVar);
+// 仅 960：三变量 LoopGroup 创建（parallel/offset/xnOffset）
+extern CcuResult CcuLoopGroupCreateFromVar960(CcuLoopGroup *group, uint32_t maxLoopNum,
+    CcuVariableHandle parallelVar, CcuVariableHandle offsetVar, CcuVariableHandle xnOffsetVar);
 extern CcuResult CcuLoopGroupAddLoop(CcuLoopGroup group,
     CcuLoop loop, const CcuLoopConfig *config);
 extern CcuResult CcuLoopGroupAddLoopFromVar(CcuLoopGroup group,
     CcuLoop loop, CcuVariableHandle loopParamVar);
+// 仅 960：三变量 loop 入组（iterNum/gsaOffset/ctxId）
+extern CcuResult CcuLoopGroupAddLoopFromVar960(CcuLoopGroup group,
+    CcuLoop loop, CcuVariableHandle iterNumVar, CcuVariableHandle gsaOffsetVar, CcuVariableHandle ctxIdVar);
 
 #ifdef __cplusplus
 }
