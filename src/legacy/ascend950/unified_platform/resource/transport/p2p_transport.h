@@ -70,20 +70,22 @@ private:
     std::vector<char> sendData;
     std::vector<char> recvData;
 
+    HcclResult StatusMachine();
+
     bool IsRmtPidValid() const;
-    void SendPid();
-    void RecvPid();
-    void Grant();
-    void PrepareSendData();
-    void RecvDataSize();
-    void SendExchangeData();
-    void RecvExchangeData();
-    void ProcessRecvData();
+    HcclResult SendPid();
+    HcclResult RecvPid();
+    HcclResult Grant();
+    HcclResult PrepareSendData();
+    HcclResult RecvDataSize();
+    HcclResult SendExchangeData();
+    HcclResult RecvExchangeData();
+    HcclResult ProcessRecvData();
 
     void BufferVecPack(BinaryStream &binaryStream);
 
-    void RmtNotifyVecUnpackProc(BinaryStream &binaryStream);
-    void RmtBufferVecUnpackProc(BinaryStream &binaryStream);
+    HcclResult RmtNotifyVecUnpackProc(BinaryStream &binaryStream);
+    HcclResult RmtBufferVecUnpackProc(BinaryStream &binaryStream);
 
     std::vector<char> GetSingleRmtNotifyUniqueId(u64 addr, u64 size, u32 notifyId) const;
     std::vector<char> GetSingleBufferUniqueId(u64 addr, u64 size) const;

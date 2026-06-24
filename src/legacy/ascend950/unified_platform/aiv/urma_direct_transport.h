@@ -43,22 +43,24 @@ private:
     using RemoteBufferVec = std::vector<std::unique_ptr<RemoteUbRmaBuffer>>;
     RemoteBufferVec rmtBufferVec;    // 远端 buffer
 
-    void SendExchangeData();
-    void RecvExchangeData();
+    HcclResult StatusMachine();
 
-    void SendFinish();
-    void RecvFinish();
+    HcclResult SendExchangeData();
+    HcclResult RecvExchangeData();
+
+    HcclResult SendFinish();
+    HcclResult RecvFinish();
 
     void BufferVecPack(BinaryStream &binaryStream);
 
-    void RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec);
-    bool ConnVecUnpackProc(BinaryStream &binaryStream);
+    HcclResult RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec);
+    HcclResult ConnVecUnpackProc(BinaryStream &binaryStream, bool &needSendFinish);
 
     std::vector<char> GetBufferUniqueId(RemoteBufferVec &bufferVec);
 
     bool IsResReady();
     bool IsConnsReady();
-    bool RecvDataProcess();
+    HcclResult RecvDataProcess(bool &needSendFinish);
 
     vector<char> sendData{};
     vector<char> recvData{};

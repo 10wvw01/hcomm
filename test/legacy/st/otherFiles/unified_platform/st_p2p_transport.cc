@@ -225,7 +225,7 @@ TEST(P2PTransportTest, P2PTransport_is_socket_ready)
     EXPECT_TRUE(transport.IsSocketReady()); // baseStatus 为 SOCKET_OK 时，直接返回 true
 
     transport.socket = nullptr;
-    EXPECT_THROW(transport.IsSocketReady(), InternalException);
+    EXPECT_FALSE(transport.IsSocketReady());
 }
 
 TEST(P2PTransportTest, P2PTransport_get_status)
@@ -241,11 +241,11 @@ TEST(P2PTransportTest, P2PTransport_get_status)
 
     P2PTransport transport(locRes, attr, link, fakeSocket);
 
-    MOCKER_CPP(&P2PTransport::SendPid).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::RecvPid).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::Grant).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::SendExchangeData).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::RecvExchangeData).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&P2PTransport::SendPid).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::RecvPid).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::Grant).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::SendExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
 
     SocketStatus socketStatusInit = SocketStatus::INIT;
     SocketStatus socketStatusOK   = SocketStatus::OK;
@@ -289,11 +289,11 @@ TEST(P2PTransportTest, P2PTransport_get_status)
     transport.socket = &fakeSocket;
     GlobalMockObject::verify();
     Mock();
-    MOCKER_CPP(&P2PTransport::SendPid).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::RecvPid).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::Grant).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::SendExchangeData).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::RecvExchangeData).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&P2PTransport::SendPid).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::RecvPid).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::Grant).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::SendExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(socketStatusInit)).then(returnValue(socketStatusOK));
 
     // 增量建链

@@ -16,6 +16,7 @@
 #include "exchange_ipc_notify_dto.h"
 #include "exchange_ipc_buffer_dto.h"
 #include "user_remote_mem_getter.h"
+#include "exception_util.h"
 
 namespace Hccl {
 
@@ -127,45 +128,66 @@ void P2PTransport::WriteReduce(const RmaBufferSlice &locSlice, const RmtRmaBuffe
                   stream);
 }
 
+HcclResult P2PTransport::StatusMachine()
+{
+    TRY_CATCH_RETURN(
+        if (socket == nullptr) {
+            HCCL_ERROR("[P2PTransport][StatusMachine]socket is nullptr, please check");
+            return HcclResult::HCCL_E_INTERNAL;
+        }
+        SocketStatus socketStatus = isHost_ ? socket->GetStatus() : socket->GetAsyncStatus();
+        if (socketStatus == Hccl::SocketStatus::INIT || socketStatus == Hccl::SocketStatus::TIMEOUT) {
+            HCCL_ERROR("[P2PTransport][StatusMachine]socket timeout or no link, please check");
+            return HcclResult::HCCL_E_INTERNAL;
+        }
+
+        if (socketStatus != Hccl::SocketStatus::OK) {
+            return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
+        }
+        switch (p2pStatus) {
+            case P2PStatus::INIT:
+                p2pStatus = P2PStatus::SOCKET_OK;
+                baseStatus = TransportStatus::SOCKET_OK;
+                break;
+            case P2PStatus::SOCKET_OK:
+                CHK_RET(PrepareSendData());
+                p2pStatus = P2PStatus::SEND_DATA_SIZE;
+                break;
+            case P2PStatus::SEND_DATA_SIZE:
+                CHK_RET(RecvDataSize());
+                p2pStatus = P2PStatus::RECV_DATA_SIZE;
+                break;
+            case P2PStatus::RECV_DATA_SIZE:
+                CHK_RET(SendExchangeData());
+                p2pStatus = P2PStatus::SEND_DATA;
+                break;
+            case P2PStatus::SEND_DATA:
+                CHK_RET(RecvExchangeData());
+                p2pStatus = P2PStatus::RECV_DATA;
+                break;
+            case P2PStatus::RECV_DATA:
+                CHK_RET(ProcessRecvData());
+                SetBaseStatusReady();
+                break;
+            default:
+                break;
+        }
+    );
+    return HCCL_SUCCESS;
+}
+
 TransportStatus P2PTransport::GetStatus()
 {
-    if (baseStatus == TransportStatus::READY) {
-        return baseStatus;
-    } else if (baseStatus == TransportStatus::INIT) {
-        p2pStatus = P2PStatus::INIT;
-    }
-
-    if (!IsSocketReady()) {
+    if (baseStatus == TransportStatus::READY
+        || baseStatus == TransportStatus::CONNECT_FAILED
+        || baseStatus == TransportStatus::SOCKET_TIMEOUT) {
         return baseStatus;
     }
 
-    switch (p2pStatus) {
-        case P2PStatus::INIT:
-            p2pStatus = P2PStatus::SOCKET_OK;
-            baseStatus = TransportStatus::SOCKET_OK;
-            break;
-        case P2PStatus::SOCKET_OK:
-            PrepareSendData();
-            p2pStatus = P2PStatus::SEND_DATA_SIZE;
-            break;
-        case P2PStatus::SEND_DATA_SIZE:
-            RecvDataSize();
-            p2pStatus = P2PStatus::RECV_DATA_SIZE;
-            break;
-        case P2PStatus::RECV_DATA_SIZE:
-            SendExchangeData();
-            p2pStatus = P2PStatus::SEND_DATA;
-            break;
-        case P2PStatus::SEND_DATA:
-            RecvExchangeData();
-            p2pStatus = P2PStatus::RECV_DATA;
-            break;
-        case P2PStatus::RECV_DATA:
-            ProcessRecvData();
-            SetBaseStatusReady(); 
-            break;
-        default:
-            break;
+    HcclResult ret = StatusMachine();
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[P2PTransport::GetStatus] StatusMachine failed, ret=%d", ret);
+        baseStatus = TransportStatus::CONNECT_FAILED;
     }
     HCCL_INFO("%s, baseStatus=%s, p2pStatus = %s", GetLinkDescInfo().c_str(), baseStatus.Describe().c_str(),
                p2pStatus.Describe().c_str());
@@ -178,7 +200,7 @@ bool P2PTransport::IsRmtPidValid() const
     return rmtPidValid;
 }
 
-void P2PTransport::SendPid()
+HcclResult P2PTransport::SendPid()
 {
     myPid = HrtDeviceGetBareTgid();
     HCCL_INFO("P2PTransport: send pid %u", myPid);
@@ -193,9 +215,10 @@ void P2PTransport::SendPid()
 
     HCCL_INFO("send pid %s, size=%llu, data=0x%s", GetLinkDescInfo().c_str(), data.size(),
                Bytes2hex(data.data(), data.size()).c_str());
+    return HCCL_SUCCESS;
 }
 
-void P2PTransport::RecvPid()
+HcclResult P2PTransport::RecvPid()
 {
     std::vector<char> data(pidMsgSize);
     socket->RecvAsync(reinterpret_cast<u8 *>(&data[0]), data.size());
@@ -205,12 +228,13 @@ void P2PTransport::RecvPid()
     BinaryStream binaryStream(data);
     binaryStream >> rmtPid;
     HCCL_INFO("P2PTransport: recv pid %u", rmtPid);
+    return HCCL_SUCCESS;
 }
 
-void P2PTransport::Grant()
+HcclResult P2PTransport::Grant()
 {
     // 暂时不做Grant处理
-    return;
+    return HCCL_SUCCESS;
 
     for (auto it : commonLocRes.notifyVec) {
         static_cast<IpcLocalNotify *>(it)->Grant(rmtPid);
@@ -221,9 +245,10 @@ void P2PTransport::Grant()
             static_cast<LocalIpcRmaBuffer *>(it)->Grant(rmtPid);
         }
     }
+    return HCCL_SUCCESS;
 }
 
-void P2PTransport::PrepareSendData()
+HcclResult P2PTransport::PrepareSendData()
 {
     notifyNum = commonLocRes.notifyVec.size(); // 需要交换的notify数量
     bufferNum = commonLocRes.bufferVec.size(); // 需要交换的buffer数量
@@ -243,50 +268,68 @@ void P2PTransport::PrepareSendData()
     socket->SendAsync(reinterpret_cast<u8 *>(&exchangeDataSize), sizeof(exchangeDataSize));
 
     HCCL_INFO("send datasize %s, size=%u", GetLinkDescInfo().c_str(), exchangeDataSize);
+    return HCCL_SUCCESS;
 }
 
-void P2PTransport::RecvDataSize()
+HcclResult P2PTransport::RecvDataSize()
 {
     socket->RecvAsync(reinterpret_cast<u8 *>(&exchangeDataSize), sizeof(exchangeDataSize));
     HCCL_INFO("P2PTransport: recv datasize %u", exchangeDataSize);
+    return HCCL_SUCCESS;
 }
 
-void P2PTransport::SendExchangeData()
+HcclResult P2PTransport::SendExchangeData()
 {
     socket->SendAsync(reinterpret_cast<u8 *>(&sendData[0]), sendData.size());
     HCCL_INFO("send data %s, size=%llu, data=0x%s", GetLinkDescInfo().c_str(), sendData.size(),
                Bytes2hex(sendData.data(), sendData.size()).c_str());
+    return HCCL_SUCCESS;
 }
 
-void P2PTransport::RecvExchangeData()
+HcclResult P2PTransport::RecvExchangeData()
 {
     recvData.resize(exchangeDataSize);
     socket->RecvAsync(reinterpret_cast<u8 *>(&recvData[0]), recvData.size());
     HCCL_INFO("RecvExchangeData recv data %s, size=%llu, data=%s", GetLinkDescInfo().c_str(), recvData.size(),
                Bytes2hex(recvData.data(), recvData.size()).c_str());
+    return HCCL_SUCCESS;
 }
 
-void P2PTransport::ProcessRecvData()
+HcclResult P2PTransport::ProcessRecvData()
 {
     HCCL_INFO("ProcessRecvData recv data %s, size=%llu, data=%s", GetLinkDescInfo().c_str(), recvData.size(),
                Bytes2hex(recvData.data(), recvData.size()).c_str());
 
     BinaryStream binaryStream(recvData);
-    HandshakeMsgUnpack(binaryStream);
-    RmtNotifyVecUnpackProc(binaryStream);
-    RmtBufferVecUnpackProc(binaryStream);
+    HcclResult ret = HandshakeMsgUnpack(binaryStream);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[P2PTransport::ProcessRecvData] HandshakeMsgUnpack failed, ret=%d", ret);
+        return ret;
+    }
+    ret = RmtNotifyVecUnpackProc(binaryStream);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[P2PTransport::ProcessRecvData] RmtNotifyVecUnpackProc failed, ret=%d", ret);
+        return ret;
+    }
+    ret = RmtBufferVecUnpackProc(binaryStream);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[P2PTransport::ProcessRecvData] RmtBufferVecUnpackProc failed, ret=%d", ret);
+        return ret;
+    }
 
     HCCL_INFO("%s unpack success", GetLinkDescInfo().c_str());
+    return HCCL_SUCCESS;
 }
 
-void P2PTransport::RmtNotifyVecUnpackProc(BinaryStream &binaryStream)
+HcclResult P2PTransport::RmtNotifyVecUnpackProc(BinaryStream &binaryStream)
 {
     u32 rmtNotifyNum;
     binaryStream >> rmtNotifyNum;
     HCCL_INFO("unpack notify %s locNum=%u, rmtNum=%u", GetLinkDescInfo().c_str(), notifyNum, rmtNotifyNum);
     if (rmtNotifyNum != notifyNum) {
-        MACRO_THROW(InvalidParamsException,
-                    StringFormat("notifyNum=%u is not equal to rmtNotifyNum=%u", notifyNum, rmtNotifyNum));
+        HCCL_ERROR("[P2PTransport::RmtNotifyVecUnpackProc] notifyNum=%u is not equal to rmtNotifyNum=%u",
+                   notifyNum, rmtNotifyNum);
+        return HCCL_E_PARA;
     }
 
     rmtNotifyVec.clear(); // 清空remote资源
@@ -299,6 +342,7 @@ void P2PTransport::RmtNotifyVecUnpackProc(BinaryStream &binaryStream)
         rmtNotifyVec.push_back(make_unique<IpcRemoteNotify>(dto));
         HCCL_INFO("unpack notify pos=%u, rmtNotify=%s", pos, rmtNotifyVec[i]->Describe().c_str());
     }
+    return HCCL_SUCCESS;
 }
 
 void P2PTransport::BufferVecPack(BinaryStream &binaryStream)
@@ -321,14 +365,15 @@ void P2PTransport::BufferVecPack(BinaryStream &binaryStream)
     }
 }
 
-void P2PTransport::RmtBufferVecUnpackProc(BinaryStream &binaryStream)
+HcclResult P2PTransport::RmtBufferVecUnpackProc(BinaryStream &binaryStream)
 {
     u32 rmtBufferNum;
     binaryStream >> rmtBufferNum;
     HCCL_INFO("unpack buffer %s locNum=%u rmtNum=%u", GetLinkDescInfo().c_str(), bufferNum, rmtBufferNum);
     if (rmtBufferNum != bufferNum) {
-        MACRO_THROW(InvalidParamsException,
-                    StringFormat("bufferNum=%u is not equal to rmtBufferNum=%u", bufferNum, rmtBufferNum));
+        HCCL_ERROR("[P2PTransport::RmtBufferVecUnpackProc] bufferNum=%u is not equal to rmtBufferNum=%u",
+                   bufferNum, rmtBufferNum);
+        return HCCL_E_PARA;
     }
 
     rmtBufferVec.clear();
@@ -350,6 +395,7 @@ void P2PTransport::RmtBufferVecUnpackProc(BinaryStream &binaryStream)
             HCCL_INFO("unpack buffer pos=%u, rmtRmaBuffer=%s", pos, rmtBufferVec.back()->Describe().c_str());
         }
     }
+    return HCCL_SUCCESS;
 }
 
 std::vector<char> P2PTransport::GetUniqueId()
