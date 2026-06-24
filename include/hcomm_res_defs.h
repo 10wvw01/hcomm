@@ -84,10 +84,11 @@ static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
     const HcommResult nullPointerErr = (HcommResult)2; // 对齐HCCL_E_PTR
     const HcommResult internalErr = (HcommResult)4; // 对齐HCCL_E_INTERNAL
 
+    if (config == NULL) {
+        return nullPointerErr;
+    }
+
     for (uint32_t idx = 0; idx < num; ++idx) {
-        if (config == NULL) {
-            return nullPointerErr;
-        }
         errno_t memRet = memset_s(config, sizeof(ThreadConfig), 0, sizeof(ThreadConfig));
         if (memRet != EOK) {
             return internalErr;

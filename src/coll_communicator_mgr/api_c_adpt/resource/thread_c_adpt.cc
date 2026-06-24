@@ -96,6 +96,8 @@ HcclResult ValidateThreadAcquireParams(CommEngine engine, ThreadType type, const
 {
     CHK_PRT_RET(type == THREAD_TYPE_INVALID,  HCCL_ERROR("[%s] thread type[%d] is invalid",
         __func__, static_cast<int32_t>(type)), HCCL_E_PARA);
+    CHK_PRT_RET(threadNum == 0,
+        HCCL_ERROR("[%s] threadNum[%u] is invalid", __func__, threadNum), HCCL_E_PARA);
     CHK_PRT_RET(config == nullptr,  HCCL_ERROR("[%s] config is null", __func__), HCCL_E_PTR);
     for (uint32_t i = 0; i < threadNum; ++i) {
         CHK_PRT_RET(config[i].header.magicWord != HCOMM_THREAD_CONFIG_MAGIC_WORD,
@@ -113,6 +115,8 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
 {
     CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(threads == nullptr,  HCCL_ERROR("[%s] threads is null", __func__), HCCL_E_PTR);
+    CHK_PRT_RET(!IsValidCommEngine(engine),
+        HCCL_ERROR("[%s] commEngine[%d] is invalid", __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
     CHK_RET(ValidateThreadAcquireParams(engine, type, config, threadNum));
     CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AIV || engine == CommEngine::COMM_ENGINE_CCU,
         HCCL_ERROR("[%s] commEngine[%d] AIV/CCU not supported, supported engines: CPU/AICPU",
@@ -162,7 +166,6 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
     return HCCL_SUCCESS;
 }
 
-
 static CommEngine ConvertEngineToTsType(CommEngine engine)
 {
     if (engine == COMM_ENGINE_CPU_TS) {
@@ -170,6 +173,9 @@ static CommEngine ConvertEngineToTsType(CommEngine engine)
     }
     if (engine == COMM_ENGINE_AICPU_TS) {
         return COMM_ENGINE_AICPU;
+    }
+    if (!IsValidCommEngine(engine)) {
+        return COMM_ENGINE_RESERVED;
     }
     return engine;
 }
@@ -179,8 +185,11 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
 {
     u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
+    CHK_PRT_RET(threads == nullptr,  HCCL_ERROR("[%s] threads is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(!IsValidCommEngine(engine),
         HCCL_ERROR("[%s] commEngine[%d] is invalid", __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
+    CHK_PRT_RET(threadNum == 0,
+        HCCL_ERROR("[%s] threadNum[%u] is invalid", __func__, threadNum), HCCL_E_PARA);
 
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();

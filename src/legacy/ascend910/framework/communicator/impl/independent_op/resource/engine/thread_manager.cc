@@ -125,8 +125,8 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, uint32_t threadNum, Th
             CHK_RET(CheckNotifyNum(engine, 1, supplementNotifyNum));
             ret = threads[i]->SupplementNotify(supplementNotifyNum);
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[ThreadMgr][SupplementNotify] Failed to supplement notify[%u] on thread index %u",
-                    supplementNotifyNum, i);
+                HCCL_ERROR("[ThreadMgr][%s] Failed to supplement notify[%u] on thread index[%u], ret[%d]",
+                    __func__, supplementNotifyNum, i, ret);
                 return ret;
             }
             needSupplementThread.push_back(threads[i]);

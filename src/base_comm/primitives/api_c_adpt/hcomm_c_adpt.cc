@@ -650,9 +650,11 @@ HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
         CHK_RET(hccl::ValidateThreadParams(1, config[i].notifyNumPerThread));
         std::shared_ptr<hccl::Thread> threadPtr;
         HcclResult ret = hccl::CreateThread(engine, streamType, config[i].notifyNumPerThread, notifyLoadType, threadPtr);
-        CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] Failed to create thread at index %u", __func__, i), (HcommResult)ret);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[%s] Failed to create thread at index[%u], ret[%d]", __func__, i, ret), (HcommResult)ret);
         ret = threadPtr->Init();
-        CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] Failed to init thread at index %u", __func__, i), (HcommResult)ret);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[%s] Failed to init thread at index[%u], ret[%d]", __func__, i, ret), (HcommResult)ret);
         newThreads.emplace_back(std::move(threadPtr));
     }
 
