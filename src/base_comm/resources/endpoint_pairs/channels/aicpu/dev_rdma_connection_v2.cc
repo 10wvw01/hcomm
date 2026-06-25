@@ -15,6 +15,7 @@
 namespace hcomm {
 constexpr uint32_t DEFAULT_CQN = 0;
 constexpr int8_t DB_MODE_HW = 0;
+constexpr int8_t DB_MODE_SW = 1;
 
 DevRdmaConnectionV2::DevRdmaConnectionV2(Hccl::Socket *socket, RdmaHandle rdmaHandle):
     socket_(socket), rdmaHandle_(rdmaHandle) {}
@@ -326,7 +327,7 @@ HcclResult DevRdmaConnectionV2::BuildCqContext(CqContext* context)
     context->contextInfo.roceCq.headAddr = reinterpret_cast<uint64_t >(CqPiMem_.ptr());
     context->contextInfo.roceCq.tailAddr = reinterpret_cast<uint64_t >(CqCiMem_.ptr());
     context->contextInfo.roceCq.dbVa = reinterpret_cast<uint64_t >(ndaCqInfo_.cqInfo.dbrCiVa.iovBase);
-    context->contextInfo.roceCq.dbMode = DB_MODE_HW;
+    context->contextInfo.roceCq.dbMode = DB_MODE_SW;
 
     HCCL_INFO(
         "[DevRdmaConnectionV2][%s] type=%u, CQN=%u, CQ_VA=0x%llx, CQE_SIZE=%u, CQ_DEPTH=%u, "
@@ -376,8 +377,8 @@ std::vector<char> DevRdmaConnectionV2::GetCqUniqueId() const
     binaryStream << ndaCqInfo_.cqInfo.qBuf.entryCnt;
     binaryStream << reinterpret_cast<uint64_t >(CqPiMem_.ptr());
     binaryStream << reinterpret_cast<uint64_t >(CqCiMem_.ptr());
-    binaryStream << reinterpret_cast<uint64_t >(ndaCqInfo_.cqInfo.dbHwVa.iovBase);
-    binaryStream << DB_MODE_HW;
+    binaryStream << reinterpret_cast<uint64_t >(ndaCqInfo_.cqInfo.dbrCiVa.iovBase);
+    binaryStream << DB_MODE_SW;
 
     std::vector<char> result;
     binaryStream.Dump(result);
