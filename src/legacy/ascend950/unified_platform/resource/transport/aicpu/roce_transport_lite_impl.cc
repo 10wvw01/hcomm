@@ -315,8 +315,8 @@ void RoceTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, c
     connVec_[0]->Write(
         GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt), dbAddr, dbValue);
 
-    // Ring Doorbell
-    BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+    // // Ring Doorbell
+    // BuildRdmaDbSendTask(stream, dbAddr, dbValue);
 }
 
 void RoceTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn, const StreamLite &stream)
