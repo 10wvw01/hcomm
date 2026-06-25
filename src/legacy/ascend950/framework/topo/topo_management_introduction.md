@@ -645,10 +645,8 @@ RankGraph 对外提供的接口定义于 `include/hccl/hccl_rank_graph.h`，具�
 ### 6.2 规格约束
 
 1. **网络层数**：最大支持 8 层网络（`MAX_NET_LEVEL_NUM`）。
-2. **rank 数量**：单通信域最大支持 8 个 rank（`MAX_RANK_NUM`，RootInfo 层级限制）。
-3. **地址数量**：每个网络层最大 32 个地址（`MAX_ADDR_NUM`），每个地址最大 32 个端口（`MAX_PORT_NUM`）。
-4. **拓扑文件**：需通过 `/etc/hccl_rootinfo.json` 或驱动安装目录下的 `driver/topo/950/*.json` 提供。
-5. **绕行（detour）**：需 ranktable 中 `detour` 字段为 `true` 且环境配置启用时才插入绕行链路。
+2. **拓扑文件**：需通过 `/etc/hccl_rootinfo.json` 或驱动安装目录下的 `driver/topo/950/*.json` 提供。
+3. **绕行（detour）**：需 ranktable 中 `detour` 字段为 `true` 且环境配置启用时才插入绕行链路。
 
 ### 6.3 64+1 场景说明
 
