@@ -624,7 +624,7 @@ std::map<OpType, std::vector<HcclAlgoType>> SetHcclAlgoConfig(const std::string 
 HcclAccelerator CastHcclAccelerator(const std::string &s)
 {
     HcclAccelerator mode;
-    if (s == "AI_CPU" || s == "AICPU_TS") {
+    if (s == "AI_CPU" || s == "AICPU_TS" || s == "AICPU_CacheDisable") {
         mode = HcclAccelerator::AICPU_TS;
     } else if (s == "AIV") {
         mode = HcclAccelerator::AIV;
@@ -632,8 +632,6 @@ HcclAccelerator CastHcclAccelerator(const std::string &s)
         mode = HcclAccelerator::CCU_MS;
     } else if (s == "CCU_SCHED") {
         mode = HcclAccelerator::CCU_SCHED;
-    } else if (s == "AICPU_CacheDisable") {
-        mode = HcclAccelerator::AICPU_CACHE_DISABLE;
     } else {
         HCCL_ERROR("Env HCCL_OP_EXPANSION_MODE config do not support %s, it should be one of [AI_CPU, AICPU_TS, AIV, CCU_MS, CCU_SCHED].", s.c_str());
         THROW<InvalidParamsException>(

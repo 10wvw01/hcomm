@@ -13,7 +13,7 @@
 #include <cstring>
 
 #include "aicpu_task_cache_entry.h"
-#include "aicpu_task_cache_utils.h"
+#include "aicpu_task_utils.h"
 
 #include "log.h"
 #include "rma_buffer_lite.h"
@@ -559,7 +559,7 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
     CHK_PTR_NULL(rtsqA5Ptr);
     const std::vector<AddrRefreshInfo>& sqeSrcAddrRefreshInfoArray = sqeSrcAddrRefreshInfoArrays_[arrayIdx];
     const std::vector<AddrRefreshInfo>& sqeDstAddrRefreshInfoArray = sqeDstAddrRefreshInfoArrays_[arrayIdx];
-    HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][RefreshSqeTasks_] dump %llu cached SQEs in stream[%u]",
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskCacheEntry][RefreshSqeTasks_] dump %llu cached SQEs in stream[%u]",
         sqeCount, rtsqA5Ptr->GetStreamId());
     for (size_t sqeIdx = 0; sqeIdx < sqeCount; ++sqeIdx) {
         // 获取当前SQE的信息
@@ -611,13 +611,16 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
 
         // 刷新streamId, taskId
         rtsqA5Ptr->RefreshSqeHeaderTaskField(sqeHeaderPtr);
-        sqeArrayPtr += AC_SQE_SIZE;
 
         // 按需打印刷新后的SQE内容
-        if ((UNLIKELY(g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
-            HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][RefreshSqeTasks_] %uth cached SQE", sqeIdx);
-            CHK_RET(AicpuTaskCacheUtils::DumpSqeContent(sqeArrayPtr));
+        if ((UNLIKELY(GetDebugConfig() & HCCL_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+            HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskCacheEntry][RefreshSqeTasks_] %uth cached SQE in stream[%u]",
+                sqeIdx, rtsqA5Ptr->GetStreamId());
+            CHK_RET(AicpuTaskUtils::DumpSqeContent(sqeArrayPtr));
         }
+
+        // 切换至下一个SQE
+        sqeArrayPtr += AC_SQE_SIZE;
     }
 
     return HCCL_SUCCESS;
@@ -660,7 +663,10 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const ui
     UbTransportLiteImpl* ubTransportLitePtr = ubTransportLiteImplPtrs_[arrayIdx];
     CHK_PTR_NULL(ubTransportLitePtr);
     const uint64_t wqeCount = wqeTasks.size();
-    HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][RefreshWqeTasks_] dump %llu cached WQEs", wqeCount);
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskCacheEntry][RefreshWqeTasks_] dump %llu cached WQEs in jetty[%u, %u, %u]",
+        wqeCount, ubConnLitePtrs_[arrayIdx]->GetUbJettyLiteId().GetDieId(),
+        ubConnLitePtrs_[arrayIdx]->GetUbJettyLiteId().GetFuncId(),
+        ubConnLitePtrs_[arrayIdx]->GetUbJettyLiteId().GetJettyId());
     for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
         WqeTask& wqeTask = wqeTasks[wqeIdx];
         const AddrRefreshInfo& locAddrRefreshInfo = wqeLocAddrRefreshInfoArray[wqeIdx];
@@ -806,9 +812,12 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const ui
         } // switch(wqeCode)
 
         // 按需打印刷新后的WQE内容
-        if ((UNLIKELY(g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
-            HCOMM_PLF_CONFIG_DEBUG(HCOMM_PLF_TASK, "[AicpuTaskCacheEntry][SubmitCacheEntry] %uth cached WQE", wqeIdx);
-            CHK_RET(AicpuTaskCacheUtils::DumpWqeContent(reinterpret_cast<const uint8_t*>(&wqeTask)));
+        if ((UNLIKELY(GetDebugConfig() & HCCL_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+            HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskCacheEntry][SubmitCacheEntry] %uth cached WQE in jetty[%u, %u, %u]",
+                wqeIdx, ubConnLitePtrs_[arrayIdx]->GetUbJettyLiteId().GetDieId(),
+                ubConnLitePtrs_[arrayIdx]->GetUbJettyLiteId().GetFuncId(),
+                ubConnLitePtrs_[arrayIdx]->GetUbJettyLiteId().GetJettyId());
+            CHK_RET(AicpuTaskUtils::DumpWqeContent(reinterpret_cast<const uint8_t*>(&wqeTask)));
         }
     }
 
@@ -820,7 +829,7 @@ HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(const size_t arrayIdx)
     FUNCTION_TRACE;
     // 校验arrayIdx
     CHK_PRT_RET(arrayIdx >= wqeTaskArrays_.size() || arrayIdx >= ubConnLitePtrs_.size(),
-        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeTasks_] arrayIdx[%u] >= wqeTaskArrays_.size[%u] / "
+        HCCL_ERROR("[AicpuTaskCacheEntry][LaunchWqeTasks_] arrayIdx[%u] >= wqeTaskArrays_.size[%u] / "
             "ubConnLitePtrs_.size[%u]",
             arrayIdx, wqeTaskArrays_.size(), ubConnLitePtrs_.size()),
         HCCL_E_PARA);
