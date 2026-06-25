@@ -2182,10 +2182,15 @@ RS_ATTRI_VISI_DEF int RsGetSecRandom(unsigned int *value)
     CHK_PRT_RETURN(ret, hccp_run_warn("[rs_get_random]get_linux_version unsuccessful ret(%d)", ret), ret);
 
     // linux_version > 5.18, urandom is secure
-
-    ret = RsDrvGetRandomNum((int *)value);
+    if (verInfo.major > SEC_LINUX_VERSION_MAJOR || (verInfo.major == SEC_LINUX_VERSION_MAJOR &&
+        verInfo.minor > SEC_LINUX_VERSION_MINOR) || (verInfo.major == SEC_LINUX_VERSION_MAJOR &&
+        verInfo.minor == SEC_LINUX_VERSION_MINOR && verInfo.patch > SEC_LINUX_VERSION_PATCH)) {
+        ret = RsDrvGetRandomNum((int *)value);
+    } else {
+        hccp_run_warn("[rs_get_random]linux_version is not secure version");
+        return -ENOTSUPP;
+    }
   
-
     if (ret != 0) {
         hccp_run_warn("[get][get_random]rs_get_sec_random unsuccessful, ret(%d)", ret);
     }
