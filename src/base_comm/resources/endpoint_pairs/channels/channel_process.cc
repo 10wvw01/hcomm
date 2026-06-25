@@ -109,6 +109,11 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
             g_ChannelD2HMap.emplace(key, handle);
         }
     }
+
+    for (auto &Iter : g_ChannelD2HMap) {
+        HCCL_INFO("TESTZJN --- ChannelProcess::ChannelGet handle[%llx], deviceId[%d], channel[%llx]",
+            Iter->second, Iter->first.deviceId, Iter->first.handle);
+    }
     return HCCL_SUCCESS;
 }
 
@@ -657,6 +662,12 @@ HcclResult ChannelProcess::ChannelGet(const ChannelHandle channelHandle, void **
 
     std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
     DeviceChannelKey key{deviceId, channelHandle};
+    for (auto &Iter : g_ChannelD2HMap) {
+        HCCL_INFO("TESTZJN --- ChannelProcess::ChannelGet handle[%llx], deviceId[%d], channel[%llx]",
+            Iter->second, Iter->first.deviceId, Iter->first.handle);
+    }
+    HCCL_INFO("TESTZJN --- ChannelProcess::ChannelGet deviceId[%d], channel[%llx]", deviceId, channelHandle);
+
     const auto &D2HhandleIter = g_ChannelD2HMap.find(key);
     if (D2HhandleIter == g_ChannelD2HMap.end()) {
         HCCL_ERROR("[ChannelProcess][%s] deviceId[%d], channel[%llx] not found.", __func__, deviceId, channelHandle);
