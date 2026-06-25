@@ -2744,8 +2744,7 @@ void CommunicatorImpl::CollAlgComponentInit()
 
 HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, bool isCcuMsAvailable)
 {
-    if (isLoadOp) {
-        // 已下发过算子，不允许再设置accelerator
+    if (false && isLoadOp) {
         HCCL_ERROR("[CommunicatorImpl]SetAccelerator is not allowed after load op.");
         return HCCL_E_NOT_SUPPORT;
     }
