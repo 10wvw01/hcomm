@@ -1677,7 +1677,8 @@ HcclResult TaskExceptionHandler::InsertTaskMap(u32 &streamID, TaskInfo &tmpTaskI
     auto it = taskMap[deviceLogicId_].find(streamID);
     if (it == taskMap[deviceLogicId_].end()) {
         // streamID 复用且不会超过最大stream数量，因此Map的size超过最大stream数量属于异常场景
-        CHK_PRT_RET(taskMap[deviceLogicId_].size() >= maxStrCount, HCCL_ERROR("[Insert][TaskMap]taskMap size is "
+        HCCL_INFO("deviceLogicId is [%u], taskMap size is [%u]",deviceLogicId_, taskMap[deviceLogicId_].size());
+        CHK_PRT_RET(taskMap[deviceLogicId_].size() > maxStrCount, HCCL_ERROR("[Insert][TaskMap]taskMap size is "
             "bigger than max stream count[%u]. stream add fail", maxStrCount), HCCL_E_INTERNAL);
         std::shared_ptr<deque<TaskInfo>> tmpTaskInfoQue = nullptr;
         EXCEPTION_CATCH((tmpTaskInfoQue = make_shared<deque<TaskInfo>>()), return HCCL_E_PTR);
