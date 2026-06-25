@@ -42,26 +42,26 @@ taskException/
 | `ccu_error_info_v1.h` | CCU 错误信息数据结构定义 | 被 `ccuTaskException.h/.cc` 引用；依赖 `ccu_rep_type_v1.h` 定义 CcuRepType 枚举 |
 | `hcclCommTaskExceptionLite.h/.cc` | AICPU 侧守护线程，检测 CQE 异常并上报 Host | 依赖 `coll_comm_aicpu.h` 获取 AICPU 通信域；依赖 `error_message_v2.h` 组织 ErrorMessageReport 并通过 HDC 上报 Host |
 
-### Host 与 AICPU 侧交互
+### TaskException文件交互
 
 ```mermaid
 graph TB
     subgraph 外部调用者
         HCCL[HCCL]
         Runtime[Runtime]
-        Daemon[DaemonFunc调度器]
+        BGThread[AICPU背景线程]
     end
 
     subgraph Host侧注册链路
-        api_c_adpt_H[api_c_adpt<br/>Host侧适配]
+        api_c_adpt_H[api_c_adpt]
         CollComm[CollComm]
-        TEHManager[TaskExceptionHostManager<br/>g_communicatorCallbackMapV2]
+        TEHManager[TaskExceptionHostManager]
         HcclCommDfx[HcclCommDfx]
-        MirrorTaskManager[MirrorTaskManager<br/>GlobalMirrorTasks]
+        MirrorTaskManager[MirrorTaskManager]
     end
 
     subgraph AICPU侧注册链路
-        api_c_adpt_D[api_c_adpt<br/>Device侧适配]
+        api_c_adpt_D[api_c_adpt]
         AicpuIndopProcess[AicpuIndopProcess]
         CollCommAicpu[CollCommAicpu]
         HcclCommDfxLite[HcclCommDfxLite]
@@ -69,41 +69,41 @@ graph TB
     end
 
     subgraph Host侧异常处理
-        TaskExceptionHost[TaskExceptionHost<br/>PrintAicpuErrorMessage<br/>ReportErrorMsg]
-        CcuTaskException[CcuTaskException<br/>ProcessCcuException<br/>GenErrorInfo]
+        TaskExceptionHost[TaskExceptionHost]
+        CcuTaskException[CcuTaskException]
         CcuKernelMgr[CcuKernelMgr]
         CcuRepContext[CcuRepContext]
-        HccpRaCustomChannel[HccpRaCustomChannel<br/>寄存器读取]
+        HccpRaCustomChannel[HccpRaCustomChannel]
     end
 
     subgraph AICPU侧异常检测
-        Lite[HcclCommTaskExceptionLite<br/>HandleExceptionCqe<br/>ReportErrMsg]
-        StreamLite[StreamLite<br/>GetThreadCqe]
+        Lite[HcclCommTaskExceptionLite]
+        StreamLite[StreamLite]
     end
 
     HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_H
     HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_D
-    Runtime -->|异常回调Process| TaskExceptionHost
-    Daemon -->|Call| Lite
+    Runtime -->|Process| TaskExceptionHost
+    BGThread -->|Call| Lite
 
-    api_c_adpt_H --> CollComm
-    CollComm --> TEHManager
-    api_c_adpt_H --> HcclCommDfx
-    HcclCommDfx --> MirrorTaskManager
+    api_c_adpt_H -->|RegisterAicpuTaskExceptionCallback| CollComm
+    CollComm -->|RegisterGetAicpuTaskExceptionCallBack| TEHManager
+    api_c_adpt_H -->|GetMirrorTaskManager| HcclCommDfx
+    HcclCommDfx -->|SetCurrDfxOpInfo/AddTaskInfo| MirrorTaskManager
 
-    api_c_adpt_D --> AicpuIndopProcess
-    AicpuIndopProcess --> CollCommAicpu
-    CollCommAicpu --> HcclCommDfxLite
-    HcclCommDfxLite --> MirrorTaskManagerLite
+    api_c_adpt_D -->|AicpuDfxOpInfoInit| AicpuIndopProcess
+    AicpuIndopProcess -->|GetHcclCommDfxLite| CollCommAicpu
+    CollCommAicpu -->|GetMirrorTaskManagerLite| HcclCommDfxLite
+    HcclCommDfxLite -->|SetCurrDfxOpInfo/AddTaskInfo| MirrorTaskManagerLite
 
-    TaskExceptionHost -->|taskType==TASK_CCU| CcuTaskException
+    TaskExceptionHost -->|ProcessCcuException| CcuTaskException
     CcuTaskException --> CcuKernelMgr
     CcuTaskException --> CcuRepContext
     CcuTaskException --> HccpRaCustomChannel
 
-    Lite --> StreamLite
+    Lite -->|GetThreadCqe| StreamLite
     Lite -->|HDC通道<br/>SendErrorMessageReportToHost| TaskExceptionHost
-    Lite -->|Mailbox<br/>SendTaskExceptionByMBox| TaskExceptionHost
+    Lite -->|Mailbox<br/>SendTaskExceptionByMBox| Runtime
 ```
 
 ---
