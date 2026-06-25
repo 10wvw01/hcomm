@@ -35,7 +35,7 @@ private:
     std::unordered_map<std::string, CollComm*> allCollComms_;
     std::array<hcomm::ClusterMonitor, MAX_MODULE_DEVICE_NUM> clusterMonitor_;
 
-    std::mutex mutex_;
+    std::mutex mutex_;  // 看护临界资源：allCollComms_
 };
 }
 #endif // COLL_COMM_MGR_H

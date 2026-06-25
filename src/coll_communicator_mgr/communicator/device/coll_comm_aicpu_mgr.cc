@@ -59,16 +59,12 @@ HcclResult CollCommAicpuMgr::NotifyAlloc(NotifyMgrAicpuParam *param)
 
 bool CollCommAicpuMgr::IsUsed()
 {
-    ReadWriteLock rwlock(isUsedMutex_);
-    rwlock.readLock();
-    return isUsed_;
+    return isUsed_.load();
 }
 
 void CollCommAicpuMgr::SetUsed(bool used) 
 {
-    ReadWriteLock rwlock(isUsedMutex_);
-    rwlock.writeLock();
-    isUsed_ = used;
+    isUsed_.store(used);
 }
 
 void CollCommAicpuMgr::SetOldA5Comm(void *oldA5Comm)
