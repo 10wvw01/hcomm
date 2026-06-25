@@ -23,6 +23,12 @@
 
 namespace Hccl {
 
+#ifdef OPEN_HCCL_TEST
+const u32 WAIT_ERROR_BROADCAST_TIME = 1;
+#else
+const u32 WAIT_ERROR_BROADCAST_TIME = 20;
+#endif
+
 class RankInfoDetectClient {
 public:
     RankInfoDetectClient(u32 devPhyId, u32 rankSize, u32 rankId, const std::shared_ptr<Socket> &clientSocket)
@@ -31,7 +37,7 @@ public:
     }
     ~RankInfoDetectClient();
 
-    void Setup(RankTableInfo &rankTable, u32 hostPort);
+    void Setup(RankTableInfo &rankTable);
 
 private:
     u32                             devPhyId_{0};
@@ -61,6 +67,7 @@ private:
         const std::string &tlsInconsistentTlsType, const std::string &tlsEnableRankStr,
         const std::string &tlsDisableRankStr, const std::string &tlsUnknownRankStr) const;
     void TearDown();
+    void HostListenPortDetect(NewRankInfo &rankInfo);
 };
 
 } // namespace Hccl

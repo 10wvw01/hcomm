@@ -347,6 +347,11 @@ aclError aclrtSetDeviceTaskAbortCallback(const char_t *moduleName, aclrtDeviceTa
     return RT_ERROR_NONE;
 }
 
+aclError aclrtRegDeviceStateCallback(const char *regName, aclrtDeviceStateCallback callback, void *args)
+{
+    return ACL_SUCCESS;
+}
+
 aclError aclrtGetLogicDevIdByPhyDevId(const int32_t phyDevId, int32_t *const logicDevId)
 {
     return RT_ERROR_NONE;
@@ -4808,6 +4813,13 @@ std::map<std::string, void*> dlRaFuntionPtrMap = {
     {"RaGetTlsEnable", (void*)&RaGetTlsEnable},
     {"RaSaveSnapshot", (void*)&RaSaveSnapshot},
     {"RaRestoreSnapshot", (void*)&RaRestoreSnapshot},
+    {"RaQpDestroyWithoutCQ", (void*)&RaQpDestroyWithoutCQ},
+    {"RaSendWrVerbs", (void*)&RaSendWrVerbs},
+    {"RaRecvWrVerbs", (void*)&RaRecvWrVerbs},
+    {"RaPollTypicalCq", (void*)&RaPollTypicalCq},
+    {"RaTypicalCqCreate", (void*)&RaTypicalCqCreate},
+    {"RaTypicalCqDestroy", (void*)&RaTypicalCqDestroy},
+    {"RaQpCreateWithCQWithAttrs", (void*)&RaQpCreateWithCQWithAttrs},
 };
 
 std::map<std::string, void*> dlTdtFuntionPtrMap = {
@@ -5531,6 +5543,7 @@ HcclResult LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType opt
 {
     return HCCL_SUCCESS;
 }
+
 
 HcclResult GetCustomKernelFilePath(std::string &binaryPath)
 {	 

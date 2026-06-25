@@ -66,13 +66,14 @@ set(rs_ut_abnormal_list
 add_executable(rs_ut_abnormal ${rs_ut_abnormal_list})
 
 set_property(TARGET rs_ut_abnormal PROPERTY C_STANDARD 11)
-target_include_directories(rs_ut_abnormal PRIVATE
+target_include_directories(rs_ut_abnormal BEFORE PRIVATE
+    ${SHADOW_OUT_DIR}
     ${SRC_DIR}/test/ut/platform/hccp/ut_include
     ${SRC_DIR}/test/ut/platform/hccp/rdma_service_normal/include
     ${SRC_DIR}/test/ut/platform/hccp/rdma_service_abnormal/stub
     ${SRC_DIR}/test/ut/platform/hccp/stub/
     ${SRC_DIR}/test/ut/platform/hccp/stub/roce_user
-    ${SRC_DIR}/test/ut/depends/include
+    ${SRC_DIR}/test/stub/depends/include
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_service/
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_service/tlv
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_service/ctx/product

@@ -50,7 +50,7 @@ HcclResult taskAppend(HcclComm comm, hcclOpInfo& info) {
 
     HcclResult ret = HCCL_SUCCESS;
     if (info.coll == HcclCMDType::HCCL_CMD_SEND || info.coll == HcclCMDType::HCCL_CMD_RECEIVE) {
-        hcclComm->SetGroupMode(true);
+        hcclComm->SetGroupMode(false);
         bool isSendOp = (info.coll == HcclCMDType::HCCL_CMD_SEND);
         HcclSendRecvItem item;
         item.sendRecvType = isSendOp ? HcclSendRecvType::HCCL_SEND : HcclSendRecvType::HCCL_RECV;
@@ -86,6 +86,7 @@ HcclResult taskAppend(HcclComm comm, hcclOpInfo& info) {
 HcclResult commInitTaskAppend(std::shared_ptr<struct hcclAsyncJob> job, HcclResult (*func)(struct hcclAsyncJob *), HcclComm* comm)
 {
     HCCL_INFO("[hcclAsyncJobEnqueue] add item to queue");
+    CHK_PRT_RET(!job, HCCL_ERROR("[commInitTaskAppend] job is nullptr"), HCCL_E_INTERNAL);
     /*hcclAsyncLaunch只是将job放入队列，并不等待执行完成。groupLaunch->asyncJobLaunch中给每个job起一个线程去执行*/
     job->func = func;
     job->comm = comm;
@@ -162,7 +163,7 @@ static HcclResult doLaunches(HcclComm comm)
     if (planner->nTasksP2p != 0) { 
         // 将所有send/recv的任务打包作为一个集合通信算子来执行
         HCCL_INFO("HcclBatchSendRecvGroup, sendRecvInfo.size()[%u]", static_cast<u32>(planner->sendRecvInfo.size()));
-        CHK_RET(HcclBatchSendRecvGroup(planner->sendRecvInfo.data(), planner->sendRecvInfo.size(), comm, planner->sendRecvMainStream));
+        CHK_RET(HcclBatchSendRecvInner(planner->sendRecvInfo.data(), planner->sendRecvInfo.size(), comm, planner->sendRecvMainStream));
     }
     HCCL_INFO("[doLaunches] take time [%lld]us.", DURATION_US(TIME_NOW() - startutime));
     if (planner->nTasksColl != 0) {

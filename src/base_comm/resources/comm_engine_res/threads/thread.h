@@ -103,9 +103,8 @@ public:
  	    callback_ = callback;
  	    return HCCL_SUCCESS;
  	}
- 	std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> GetCallback() {
- 	         return callback_;
- 	}
+ 	std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> GetCallback() { return callback_; }
+    virtual HcclResult SetCheckExecStatusCallback(std::function<HcclResult(bool)> callback) { return HCCL_SUCCESS; }
 protected:
     HcclResult ReportAicpuNotifyWaitTask(u64 notifyId, u64 beginTime, u32 taskId, u32 sqId) const;
     HcclResult ReportHostNotifyWaitTask(u64 notifyId, u64 beginTime, bool isMaster) const;
@@ -148,6 +147,8 @@ HcclResult CreateThread(CommEngine engine, StreamType streamType, uint32_t notif
 HcclResult CommEngineToNotifyLoadType(CommEngine engine, NotifyLoadType &type);
 HcclResult CommHostEngineToNotifyLoadType(CommEngine engine, NotifyLoadType &type);
 HcclResult CommEngineToStreamType(CommEngine engine, StreamType &type);
+HcclResult GetNotifyLoadType(CommEngine engine, ThreadType threadType, NotifyLoadType &type);
+HcclResult GetStreamType(CommEngine engine, ThreadType threadType, StreamType &type);
 HcclResult ValidateThreadParams(uint32_t threadNum, uint32_t notifyNumPerThread);
 HcclResult SaveThreads(const std::vector<std::shared_ptr<hccl::Thread>> &newThreads);
 HcclResult CreateAndInitThreads(const ThreadCreateParams& params,

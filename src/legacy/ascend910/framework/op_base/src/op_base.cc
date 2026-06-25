@@ -738,7 +738,7 @@ HcclResult HcclCommInitClusterInfoWrapper(struct hcclAsyncJob* job_){
         constexpr HcclCommConfig *config = nullptr; // 未配置为默认加速模式
         HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
         if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm faild.Destroy comv2");
+            HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm failed.Destroy comv2");
             CHK_RET(HcclCommDestroyV2(commV2));
             commV2 = nullptr;
             *comm = nullptr;
@@ -808,7 +808,7 @@ HcclResult HcclCommInitClusterInfo(const char *clusterInfo, uint32_t rank, HcclC
             constexpr HcclCommConfig *config = nullptr; // 未配置为默认加速模式
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm faild.Destroy comv2");
+                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm failed.Destroy comv2");
                 CHK_RET(HcclCommDestroyV2(commV2));
                 commV2 = nullptr;
                 *comm = nullptr;
@@ -1052,7 +1052,7 @@ HcclResult HcclCommInitClusterInfoConfig(const char *clusterInfo, uint32_t rank,
             CHK_RET(HcclCommInitClusterInfoConfigV2(clusterInfo, rank, config, &commV2));
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm faild.Destroy comv2");
+                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm failed.Destroy comv2");
                 CHK_RET(HcclCommDestroyV2(commV2));
                 commV2 = nullptr;
                 *comm = nullptr;
@@ -1841,7 +1841,7 @@ HcclResult HcclCommInitRootInfoInner(uint32_t nRanks, const HcclRootInfo *rootIn
             constexpr HcclCommConfig *config = nullptr; // 未配置为默认加速模式
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm faild.Destroy comv2");
+                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm failed.Destroy comv2");
                 CHK_RET(HcclCommDestroyV2(commV2));
                 commV2 = nullptr;
                 *comm = nullptr;
@@ -1965,7 +1965,7 @@ HcclResult HcclCommInitRootInfoConfigInner(uint32_t nRanks, const HcclRootInfo *
             CHK_RET(HcclCommInitRootInfoConfigV2(nRanks, rootInfo, rank, config, &commV2));
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, const_cast<HcclCommConfig *>(config), comm);
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm faild.Destroy comv2");
+                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm failed.Destroy comv2");
                 CHK_RET(HcclCommDestroyV2(commV2));
                 commV2 = nullptr;
                 *comm = nullptr;
@@ -2901,7 +2901,7 @@ HcclResult HcclAllGatherVInner(void *sendBuf, uint64_t sendCount, void *recvBuf,
         CHK_RET(HcclDeviceRefresh(deviceLogicId));
 
         s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
-            "tag[%s], sendBuf[%p], recvBuf[%p], sendCount[%llu], recvCounts[%llu], recvDispls[%llu], "
+            "tag[%s], sendBuf[%p], recvBuf[%p], sendCount[%llu], recvCounts[%u], recvDispls[%u], "
             "dataType[%s], localRank[%u], streamId[%d], deviceLogicId[%d]",
             tag.c_str(), sendBuf, recvBuf, sendCount, recvCounts, recvDispls,
             GetDataTypeEnumStr(dataType).c_str(), localRank, streamId, deviceLogicId);
@@ -2954,7 +2954,7 @@ HcclResult HcclSendInner(void* sendBuf, uint64_t count, HcclDataType dataType, u
                     HcclComm comm, aclrtStream stream)
 {
     // 入参合法性校验
-    CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return HcclSendInner success"), HCCL_SUCCESS);
+    CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return HcclSendInner success."), HCCL_SUCCESS);
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(sendBuf);
     CHK_PTR_NULL(stream);
@@ -3055,7 +3055,7 @@ HcclResult HcclRecvInner(void* recvBuf, uint64_t count, HcclDataType dataType, u
                     HcclComm comm, aclrtStream stream)
 {
     // 入参合法性校验
-    CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return HcclRecvInner success"), HCCL_SUCCESS);
+    CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return HcclRecvInner success."), HCCL_SUCCESS);
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(recvBuf);
     CHK_PTR_NULL(stream);
@@ -4710,7 +4710,7 @@ HcclResult HcclBatchSendRecvGroup(HcclSendRecvItem* sendRecvInfo, uint32_t itemN
         if (GetExternalInputHcclEnableEntryLog()) {
             char stackLogBuffer[LOG_TMPBUF_SIZE];
             s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
-                "SendRecvItem : SendRecvType[%d], remoteRank[%d], count[%llu], dataType[%d], buf[%p].",
+                "SendRecvItem : SendRecvType[%d], remoteRank[%u], count[%llu], dataType[%d], buf[%p].",
                 (sendRecvInfo + i)->sendRecvType, (sendRecvInfo + i)->remoteRank, (sendRecvInfo + i)->count,
                 (sendRecvInfo + i)->dataType, (sendRecvInfo + i)->buf);
             CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
@@ -4812,7 +4812,7 @@ HcclResult HcclBatchSendRecvInner(HcclSendRecvItem* sendRecvInfo, uint32_t itemN
         if (GetExternalInputHcclEnableEntryLog()) {
             char stackLogBuffer[LOG_TMPBUF_SIZE];
             s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
-                "SendRecvItem : SendRecvType[%d], remoteRank[%d], count[%llu], dataType[%d], buf[%p].",
+                "SendRecvItem : SendRecvType[%d], remoteRank[%u], count[%llu], dataType[%d], buf[%p].",
                 (sendRecvInfo + i)->sendRecvType, (sendRecvInfo + i)->remoteRank, (sendRecvInfo + i)->count,
                 (sendRecvInfo + i)->dataType, (sendRecvInfo + i)->buf);
             CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
@@ -5283,7 +5283,17 @@ HcclResult HcclCommSymWinRegister(HcclComm comm, void* addr, uint64_t size, Hccl
     CHK_PRT_RET(size == 0, HCCL_ERROR("[%s] size is 0, please check size value", __func__), HCCL_E_PARA);
     if (flag == HCCL_COMM_SYM_WINDOW_FLAG_COLL_SYMMETRIC) {
         hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
-        CHK_RET(hcclComm->RegisterWindow(addr, size, winHandle));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+        if (hcclComm->IsCommunicatorV2()) {
+            hccl::CollComm *collComm = hcclComm->GetCollComm();
+            CHK_PTR_NULL(collComm);
+            CHK_RET(collComm->RegisterWindow(addr, size, winHandle));
+        } else {
+#endif
+            CHK_RET(hcclComm->RegisterWindow(addr, size, winHandle));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+        }
+#endif
         HCCL_RUN_INFO("[%s]WindowRegister mem success, group[%s], handle ptr[%p], size[%llu]", __func__,
             hcclComm->GetIdentifier().c_str(), *winHandle, size);
         {
@@ -5314,7 +5324,17 @@ HcclResult HcclCommSymWinDeregister(HcclCommSymWindow winHandle)
     comm = it->second;
     CHK_PTR_NULL(comm);
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
-    CHK_RET(hcclComm->DeregisterWindow(winHandle));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+    if (hcclComm->IsCommunicatorV2()) {
+        hccl::CollComm *collComm = hcclComm->GetCollComm();
+        CHK_PTR_NULL(collComm);
+        CHK_RET(collComm->DeregisterWindow(winHandle));
+    } else {
+#endif
+        CHK_RET(hcclComm->DeregisterWindow(winHandle));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+    }
+#endif
     winHandle2comm.erase(it);
     HCCL_RUN_INFO("[%s]WindowDeregister mem success, group[%s]", __func__, hcclComm->GetIdentifier().c_str());
     return HCCL_SUCCESS;
@@ -5330,7 +5350,17 @@ HcclResult HcclCommSymWinGet(HcclComm comm, void *ptr, size_t size, HcclCommSymW
     CHK_PRT_RET(size == 0, HCCL_ERROR("[%s] size is 0, please check size value", __func__), HCCL_E_PARA);
 
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
-    CHK_RET(hcclComm->GetCommSymWin(ptr, size, winHandle, offset));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+    if (hcclComm->IsCommunicatorV2()) {
+        hccl::CollComm *collComm = hcclComm->GetCollComm();
+        CHK_PTR_NULL(collComm);
+        CHK_RET(collComm->GetCommSymWin(ptr, size, winHandle, offset));
+    } else {
+#endif
+        CHK_RET(hcclComm->GetCommSymWin(ptr, size, winHandle, offset));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+    }
+#endif
     HCCL_RUN_INFO("[%s]GetCommSymWin success, group[%s], handle ptr[%p], offset[%llu], size[%llu]", __func__,
         hcclComm->GetIdentifier().c_str(), *winHandle, *offset, size);
     return HCCL_SUCCESS;

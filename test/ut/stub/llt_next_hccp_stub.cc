@@ -143,17 +143,17 @@ int RaGetDevEidInfoNum(struct RaInfo info, unsigned int *num)
     *num = 2;
     return 0;
 }
- 
+
 int RaGetDevEidInfoList(struct RaInfo info, struct HccpDevEidInfo info_list[],
     unsigned int *num)
 {
-    if (info.phyId == 0) {
+    if (info.phyId != 1) {
         info_list[0].eid.in4.addr = 167772383;
     } else {
         info_list[0].eid.in4.addr = 469762271;
     }
     
-    info_list[0].dieId = 0;
+    info_list[0].dieId = 1;
     info_list[0].chipId = 0;
     info_list[0].funcId = 2;
  
@@ -257,3 +257,35 @@ int RaGetDevBaseAttr(void *ctxHandle, struct DevBaseAttr *attr)
 {
     return 0;
 }
+
+namespace Hccl {
+
+void HrtRaDeInit(HRaInitConfig &cfg)
+{
+}
+
+void HrtRaRdmaDeInit(RdmaHandle rdmaHandle, HrtNetworkMode netMode)
+{
+}
+
+void HrtRaUbCtxDestroy(RdmaHandle handle)
+{
+}
+
+void HrtRaUbDestroyJfc(RdmaHandle handle, JfcHandle jfcHandle)
+{
+}
+
+void HrtRaSocketDeInit(SocketHandle socketHandle)
+{
+}
+
+void HrtResetDevice(s32 deviceLogicId)
+{
+}
+
+void RaUbFreeTokenIdHandle(RdmaHandle handle, TokenIdHandle tokenIdHandle)
+{
+}
+
+} // namespace Hccl

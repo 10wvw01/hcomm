@@ -13,9 +13,7 @@
 #include <string>
 #include <vector>
 #include <set>
-#include <mutex>
 #include <unordered_map>
-#include <functional>
 #include <memory>
 
 #include "../../unified_platform/resource/socket/socket.h"
@@ -57,6 +55,8 @@ public:
     void ServerInit(PortData &localPort);
 
     static void ServerInitAll(NewRankInfo &rankInfo);
+    static void SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort);
+    static void TearDown(u32 devPhyId);
 
     bool ServerDeInit(PortData &localPort) const;
 
@@ -64,7 +64,7 @@ public:
 
     Socket *GetConnectedSocket(const SocketConfig &socketConfig) const;
 
-    bool CheckServerPortListening(const PortData &portData) const;
+    bool CheckServerPortListening(const PortData &portData, const uint32_t port) const;
 
     void DestroyAll();
 
@@ -109,6 +109,9 @@ private:
     std::set<LinkData>      availableLinks;
 
     std::string socketTag_{};
+    static std::mutex socketLock;
+    static shared_ptr<Socket> hostSocket_;
+    static std::mutex hostSocketLock_;
 };
 
 } // namespace Hccl

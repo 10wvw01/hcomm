@@ -13,6 +13,7 @@
 #include "drv_api_exception.h"
 #include "exception_util.h"
 #include "internal_exception.h"
+#include "sqe_v82.h"
 #include <unordered_map>
 namespace Hccl {
 RtsqBase::RtsqBase(u32 devPhyId, u32 streamId, u32 sqId) : devPhyId_(devPhyId), streamId_(streamId), sqId_(sqId)
@@ -45,7 +46,7 @@ void RtsqBase::Reset()
     HCCL_INFO("%s, %s", __func__, GetHwSqDescribe().c_str());
 }
 
-std::string RtsqBase::GetHwSqDescribe()
+std::string RtsqBase::GetHwSqDescribe() const
 {
     return StringFormat("devPhyId=%u, localDevId=%u, streamId=%u, sqId=%u, sqDepth=%u, sqBaseAddr=0x%llx, "
                         "currentHead=%u, currentTail=%u, cqeStatus=%u, taskId=%u",
@@ -53,7 +54,7 @@ std::string RtsqBase::GetHwSqDescribe()
                         taskId_);
 }
 
-u32 RtsqBase::QuerySqStatusByType(drvSqCqPropType_t givenType)
+u32 RtsqBase::QuerySqStatusByType(drvSqCqPropType_t givenType) const
 {
     halSqCqQueryInfo  queryInfo;
 
@@ -72,7 +73,7 @@ u32 RtsqBase::QuerySqStatusByType(drvSqCqPropType_t givenType)
     return queryInfo.value[0];
 }
 
-u64 RtsqBase::QuerySqBaseAddr()
+u64 RtsqBase::QuerySqBaseAddr() const
 {
     halSqCqQueryInfo queryInfo;
     queryInfo.tsId = 0;
@@ -92,19 +93,19 @@ u64 RtsqBase::QuerySqBaseAddr()
     return ((static_cast<u64>(queryInfo.value[1])) << 32) | queryInfo.value[0];
 }
 
-u32 RtsqBase::QuerySqHead()
+u32 RtsqBase::QuerySqHead() const
 {
     return QuerySqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_HEAD);
 }
-u32 RtsqBase::QuerySqTail()
+u32 RtsqBase::QuerySqTail() const
 {
     return QuerySqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_TAIL);
 }
-u32 RtsqBase::QuerySqDepth()
+u32 RtsqBase::QuerySqDepth() const
 {
     return QuerySqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_DEPTH);
 }
-u32 RtsqBase::QueryCqeStatus()
+u32 RtsqBase::QueryCqeStatus() const
 {
     return QuerySqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_CQE_STATUS);
 }
@@ -136,5 +137,20 @@ void RtsqBase::ConfigDisableToEnable(u32 value)
 {
     HCCL_INFO("RtsqBase::%s, value=%u", __func__, value);
     ConfigSqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_DISABLE_TO_ENABLE, value);
+}
+
+HcclResult RtsqBase::GetStreamIdAndTaskIdBySqIdx(u32 sqIdx, uint16_t& streamId, uint16_t& taskId)
+{
+    const u32 rtsqLength = 2048;
+    if (sqBaseAddr_ == 0 || sqIdx >= rtsqLength) {
+        HCCL_ERROR("[%s]fail, sqBaseAddr_[0x%llu], sqIdx[%u]", __func__, sqBaseAddr_, sqIdx);
+        return HCCL_E_PARA;
+    }
+
+    Rt91095StarsNotifySqe* sqe = (Rt91095StarsNotifySqe*)(sqBaseAddr_ + sqIdx * RTSQ_SQE_SIZE);
+    streamId = sqe->header.rtStreamId;
+    taskId = sqe->header.taskId;
+    HCCL_INFO("[%s]sqId:%u, streamId:%u, taskId:%u", __func__, sqId_, streamId, taskId);
+    return HCCL_SUCCESS;
 }
 } // namespace Hccl

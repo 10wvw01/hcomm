@@ -28,9 +28,9 @@ static std::vector<char> BuildSqUniqueId(const RdmaSqContextLite &sqCtx)
     bs << sqCtx.depth;
     bs << sqCtx.headAddr;
     bs << sqCtx.tailAddr;
-    bs << sqCtx.sl;
     bs << sqCtx.dbVa;
     bs << sqCtx.dbMode;
+    bs << sqCtx.sl;
     std::vector<char> result;
     bs.Dump(result);
     return result;
@@ -286,12 +286,12 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_Write_SmallSize_Expect_SingleSlice)
 
     // size < RDMA_DMA_MAX_SIZE，应只有 1 个分片(余数段)
     RmaBufSliceLite loc(0x1000, 4096, 0x11, 0);
-    RmtRmaBufSliceLite rmt(0x2000, 4096, 0x22, 0, 0);
+    RmtRmaBufSliceLite rmt(0x2000, 4096, 0x22, 0, 0, UINT32_MAX);
     u64 dbAddr = 0;
     u64 dbValue = 0;
 
     // 屏蔽对硬件 SQ 的真实读写
-    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
     EXPECT_NO_THROW(connLite.Write(loc, rmt, dbAddr, dbValue));
@@ -308,12 +308,12 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_Write_LargeSize_Expect_MultiSlice)
 
     u64 totalSize = 0x80000000ULL + 0x1000ULL;
     RmaBufSliceLite loc(0x100000, totalSize, 0x11, 0);
-    RmtRmaBufSliceLite rmt(0x200000, totalSize, 0x22, 0, 0);
+    RmtRmaBufSliceLite rmt(0x200000, totalSize, 0x22, 0, 0, UINT32_MAX);
     u64 dbAddr = 0;
     u64 dbValue = 0;
 
     // 屏蔽对硬件 SQ 的真实读写
-    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
     EXPECT_NO_THROW(connLite.Write(loc, rmt, dbAddr, dbValue));
@@ -333,17 +333,17 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_WriteWithNotify_Expect_Success)
 
     u64 totalSize = 0x80000000ULL;
     RmaBufSliceLite      loc(0x1000, totalSize, 0x11, 0);
-    RmtRmaBufSliceLite   rmt(0x2000, totalSize, 0x22, 0, 0);
+    RmtRmaBufSliceLite   rmt(0x2000, totalSize, 0x22, 0, 0, UINT32_MAX);
 
     // notify 地址段
     RmaBufSliceLite      locNotify(0x3000, 64, 0x33, 0);
-    RmtRmaBufSliceLite   notify(0x4000, 64, 0x44, 0, 0);
+    RmtRmaBufSliceLite   notify(0x4000, 64, 0x44, 0, 0, UINT32_MAX);
 
     u64 dbAddr  = 0;
     u64 dbValue = 0;
 
     // 屏蔽对硬件 SQ 的真实读写
-    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
     EXPECT_NO_THROW(connLite.WriteWithNotify(loc, rmt, locNotify, notify, dbAddr, dbValue));

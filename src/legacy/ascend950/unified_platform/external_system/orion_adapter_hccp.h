@@ -29,7 +29,7 @@ using namespace std;
 constexpr u32 kRaUbGetTpInfoParamDefaultQos = 4U;
 
 /// 单次向管控面查询 TP 列表条数上限（异步接口传入/返回 num；与 buffer 中 HccpTpInfo 条数一致）。
-constexpr uint32_t TP_HANDLE_REQUEST_NUM = 8U;
+constexpr uint32_t TP_HANDLE_REQUEST_NUM = 1U;
 
 constexpr u32 DEFAULT_INIT_PHY_ID  = 0;
 constexpr u32 DEFAULT_INIT_NIC_POS = 0;
@@ -71,7 +71,7 @@ using FdHandle     = void *;
 using MrHandle = void *;
 
 MAKE_ENUM(HrtNetworkMode, PEER, HDC)
-enum DeviceIdType {
+enum class DeviceIdType {
     DEVICE_ID_TYPE_PHY_ID = 0,
     DEVICE_ID_TYPE_SDID
 };
@@ -261,7 +261,7 @@ struct RaSocketFdHandleParam {
     {
     }
 };
-RaSocketFdHandleParam HrtRaBlockGetOneSocket(u32 role, RaSocketGetParam &param);
+RaSocketFdHandleParam HrtRaBlockGetOneSocket(u32 role, RaSocketGetParam &param, u32 timeout = 0);
 
 void HrtRaSocketBlockSend(const FdHandle fdHandle, const void *data, u32 sendSize);
 bool HrtRaSocketNonBlockSend(const FdHandle fdHandle, void *data, u64 size, u64 *sentSize);

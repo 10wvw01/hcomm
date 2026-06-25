@@ -18,6 +18,8 @@
 #include "communicator_impl.h"
 #include "ranktable_stub_clos.h"
 #include "preempt_port_manager.h"
+#include "host_socket_handle_manager.h"
+#include "phy_topo.h"
 #undef protected
 #undef private
 
@@ -37,11 +39,11 @@ protected:
         hccpSocketHandle = new int(0);
         MOCKER_CPP(&SocketHandleManager::Create)
             .stubs()
-            .with(any(), any())
+            .with(mockcpp::any(), mockcpp::any())
             .will(returnValue(hccpSocketHandle));
         MOCKER_CPP(&SocketHandleManager::Get)
             .stubs()
-            .with(any(), any())
+            .with(mockcpp::any(), mockcpp::any())
             .will(returnValue(hccpSocketHandle));
         MOCKER_CPP(&PreemptPortManager::ListenPreempt)
             .stubs()
@@ -181,4 +183,21 @@ TEST_F(SocketManagerTest, test_BatchCreateSockets_with_SocketConfig) {
     Hccl::SocketConfig socketConfig(link.GetRemoteRankId(), link, "test");
     socketMgr.BatchCreateSockets(socketConfig);
     socketMgr.GetConnectedSocket(socketConfig);
+}
+
+TEST_F(SocketManagerTest, Ut_TearDown_HostSocketNull_Expect_EarlyReturn)
+{
+    // Given: hostSocket_ is nullptr (default state, no HostListenPortDetect called)
+
+    // When & Then: TearDown should return immediately without any side effects
+    EXPECT_NO_THROW(SocketManager::TearDown(0));
+}
+
+TEST_F(SocketManagerTest, test_CheckServerPortListening_When_Port_Inconsistent_Expected_False) {
+    SocketManager socketMgr(localRank, devicePhyId, devicePhyId, "tmp");
+    auto link = links[0];
+    auto &serverSocketMap = SocketManager::GetServerSocketMap();
+    serverSocketMap[link.GetLocalPort()] = std::make_shared<Socket>(hccpSocketHandle, link.GetLocalPort().GetAddr(), 60001, link.GetRemotePort().GetAddr(), "test", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    bool isListen = socketMgr.CheckServerPortListening(link.GetLocalPort(), 60002);
+    EXPECT_FALSE(isListen);
 }

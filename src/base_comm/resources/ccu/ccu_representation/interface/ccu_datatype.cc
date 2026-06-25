@@ -9,7 +9,6 @@
 #include "ccu_kernel_resource.h"
 #include "ccu_interface_assist_v1.h"
 
-#include "exception_util.h"
 #include "ccu_api_exception.h"
 
 namespace hcomm {
@@ -171,11 +170,6 @@ Executor::Executor(CcuRepContext* context) : CcuVirRes(context)
 
 CompletedEvent::CompletedEvent(CcuRepContext* context) : CcuVirRes(context)
 {
-}
-
-void CompletedEvent::SetMask(uint32_t completedMask)
-{
-    mask = completedMask;
 }
 
 }; // namespace CcuRep
