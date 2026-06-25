@@ -39,8 +39,6 @@ CcuVarEventResMgr &CcuVarEventResMgr::GetInstance(const int32_t deviceLogicId)
 CcuResult CcuVarEventResMgr::AllocFromPool(std::vector<ResInfo> &pool, uint32_t num,
     std::vector<ResInfo> &out)
 {
-    // 从池中找到第一个连续块大小 >= num 的资源块，切出单块连续的 num 个，
-    // 以满足 GetVariableXnId/ComputeVariableAddr 对 resInfos.size()==1 的约束。
     for (auto it = pool.begin(); it != pool.end(); ++it) {
         if (it->num < num) {
             continue;
@@ -289,9 +287,6 @@ CcuResult CcuVarEventResMgr::ReleaseByInstance(CcuInsHandle insHandle)
         }
     }
 
-    // 归还到 insHandle 持有的资源池(resRepo)，供后续 Acquire / kernel 翻译复用。
-    // 该函数由 ~CcuInstance 调用，此时 resPack_(resRepo) 尚未释放，指针有效；
-    // 且不能反查 CcuInstanceMgr::Get(会与 Destroy 持有的写锁重入死锁)，故使用保存的 resRepo 指针。
     for (auto &res : toRelease) {
         if (res.resRepo == nullptr) {
             continue;
