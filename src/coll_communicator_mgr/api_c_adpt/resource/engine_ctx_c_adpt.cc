@@ -34,6 +34,15 @@ const std::unordered_map<CommEngine, std::string> COMMENGINE_STATUS_STR_MAP {
 
 HcclResult HcclEngineCtxCreate(HcclComm comm, const char *ctxTag, CommEngine engine, uint64_t size, void **ctx)
 {
+    if (engine == CommEngine::COMM_ENGINE_CCU) {
+        HCCL_INFO("[HcclEngineCtxCreate] DISABLED for CCU engine: alloc temp buffer instead of caching, ctxTag[%s], size[%llu]", 
+            ctxTag ? ctxTag : "null", size);
+        void *tmpBuf = malloc(size);
+        if (tmpBuf == nullptr) return HCCL_E_MEMORY;
+        memset(tmpBuf, 0, size);
+        *ctx = tmpBuf;
+        return HCCL_SUCCESS;
+    }
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(ctx);
     const char *ctxTagTmp = (ctxTag == nullptr) ? COMM_RESERVE_CTX_TAG : ctxTag;
@@ -81,6 +90,10 @@ HcclResult HcclEngineCtxCreate(HcclComm comm, const char *ctxTag, CommEngine eng
 
 HcclResult HcclEngineCtxGet(HcclComm comm, const char *ctxTag, CommEngine engine, void **ctx, uint64_t *size)
 {
+    if (engine == CommEngine::COMM_ENGINE_CCU) {
+        HCCL_INFO("[HcclEngineCtxGet] DISABLED for CCU engine: always return NOT_FOUND, ctxTag[%s]", ctxTag ? ctxTag : "null");
+        return HCCL_E_NOT_FOUND;
+    }
     // 性能关键路径，禁止打印算子粒度频次的日志
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(ctx);
