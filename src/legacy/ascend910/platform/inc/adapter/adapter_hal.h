@@ -14,8 +14,8 @@
 #include <hccl/hccl_types.h>
 #include "adapter_hal_pub.h"
 #include "driver/ascend_hal_define.h"
+#include "hccl/legacy/base.h"
 #include "dtype_common.h"
-#include "hccl/legacy/dtype_common.h"
 
 constexpr u32 HCCL_EVENT_RECV_REQUEST_MSG = static_cast<u32>(EVENT_ID::EVENT_USR_START);
 constexpr u32 HCCL_EVENT_SEND_COMPLETION_MSG = static_cast<u32>(EVENT_ID::EVENT_USR_START) + 1U;
