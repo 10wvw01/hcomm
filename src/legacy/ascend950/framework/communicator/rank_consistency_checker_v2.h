@@ -17,7 +17,6 @@
 #include <vector>
 #include <hccl/hccl_types.h>
 #include "log.h"
-#include "checkcrc.h"
 namespace hccl {
 constexpr u32 CANN_VERSION_MAX_LEN = 50;  // CANN版本最大长度
 static constexpr u32 MAX_CRC_LEN_V2 = 16; // A5最大CRC个数
@@ -68,8 +67,6 @@ private:
     std::vector<CrcEntryV2> rankTableCrcV2_;     // A5 ranktable CRC（带名称，用于精确报错）
     std::vector<CrcEntryV2> commIdCrcV2_;   // A5通信域标识符CRC（带名称，用于精确报错）
     bool inconsistentCheckFirstDone_ = false; // 是否完成首次校验
-
-    Hccl::CheckCrc checkCrc;
 };
 }
 #endif /* RANK_CONSISTENCY_CHECKER_V2_H */
