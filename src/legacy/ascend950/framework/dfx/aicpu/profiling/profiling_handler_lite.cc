@@ -160,6 +160,21 @@ bool ProfilingHandlerLite::FillBatchReporterData(uint32_t batchId, const MsprofA
     return true;
 }
 
+bool ProfilingHandlerLite::ReportBatchAddInfo(uint32_t batchId, MsprofAicpuHcclTaskInfo *taskInfos,
+    MsprofAdditionalInfo *addInfoVec, uint32_t &addInfoIndx, uint32_t maxBatchNum, bool isLastBatch) const
+{
+    if (!FillBatchReporterData(batchId, taskInfos, addInfoVec[addInfoIndx])) { return false; }
+    addInfoIndx++;
+    if (addInfoIndx == maxBatchNum || isLastBatch) {
+        if (reportBatchAdditionalInfo_(aging, addInfoVec, addInfoIndx * sizeof(MsprofAdditionalInfo)) != 0) {
+            HCCL_WARNING("[ProfilingHandlerLite][ReportHcclTaskDetails] reportBatchAdditionalInfo failed");
+            return false;
+        }
+        addInfoIndx = 0;
+    }
+    return true;
+}
+
 void ProfilingHandlerLite::ReportHcclTaskDetails(const std::vector<TaskInfo *> &taskInfo) const
 {
     ReportHcclTaskDetailsLog(taskInfo);
@@ -179,15 +194,8 @@ void ProfilingHandlerLite::ReportHcclTaskDetails(const std::vector<TaskInfo *> &
                 if (!FillBatchReporterData(batchId, taskInfos, reporterData)) { return; }
                 ReportAdditionInfo(reporterData);
             } else {
-                if (!FillBatchReporterData(batchId, taskInfos, addInfoVec[addInfoIndx])) { return; }
-                addInfoIndx++;
-                if (addInfoIndx == MAX_BATCH_REPORT_NUM || i == taskInfo.size() - 1) {
-                    if (reportBatchAdditionalInfo_(aging, addInfoVec, addInfoIndx * sizeof(MsprofAdditionalInfo)) != 0) {
-                        HCCL_WARNING("[ProfilingHandlerLite][ReportHcclTaskDetails] reportBatchAdditionalInfo failed");
-                        return;
-                    }
-                    addInfoIndx = 0;
-                }
+                if (!ReportBatchAddInfo(batchId, taskInfos, addInfoVec, addInfoIndx,
+                                        MAX_BATCH_REPORT_NUM, i == taskInfo.size() - 1)) { return; }
             }
             batchId = 0;
             memset_s(taskInfos, sizeof(taskInfos), 0, sizeof(taskInfos));

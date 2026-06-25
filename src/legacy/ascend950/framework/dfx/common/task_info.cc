@@ -141,7 +141,7 @@ string TaskInfo::GetOpInfo() const
 string TaskInfo::GetRemoteRankInfo(bool needConcise) const
 {
     string invRank = needConcise ? "/" : "local";
-    return (this->GetRemoteRankId() == UINT32_MAX) ? invRank : to_string(this->GetRemoteRankId());
+    return (this->GetRemoteRankId() == INVALID_VALUE_RANKID) ? invRank : to_string(this->GetRemoteRankId());
 }
 
 string TaskInfo::GetTaskConciseName() const
