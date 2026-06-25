@@ -421,6 +421,7 @@ classDiagram
 
     TaskExceptionHostManager o-- TaskExceptionHost : 按设备ID管理
     TaskExceptionHost ..> CcuTaskException : TASK_CCU时分派
+    HcclCommTaskExceptionLite ..> TaskExceptionHost : HDC通道/Mailbox上报
     CcuTaskException ..> CcuErrorInfo : 生成
     CcuTaskException ..> ErrorInfoBase : 使用
     CcuTaskException ..> CcuLoopContext : 读取寄存器
