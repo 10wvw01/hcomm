@@ -375,6 +375,10 @@ inline HcclResult CheckDataTypeAndReduceOp(HcommDataType dataType, HcommReduceOp
 // 设置notify wait的等待超时时间，默认单位为秒
 int32_t HcommSetNotifyWaitTimeOut(float timeOut)
 {
+    if (std::isnan(timeOut) || timeOut < 0.0f || timeOut > static_cast<float>(UINT32_MAX)) {
+        HCCL_ERROR("[%s] in aicpu_ts timeOut[%f] is invalid.", __func__, timeOut);
+        return HCCL_E_PARA;
+    }
     uint32_t timeOutInt = static_cast<uint32_t>(timeOut);
     HCCL_INFO("[%s] START in aicpu_ts. timeOut[%u].", __func__, timeOutInt);
     return g_threadLaunchCtx.SetNotifyWaitTimeOut(timeOutInt);
@@ -382,6 +386,10 @@ int32_t HcommSetNotifyWaitTimeOut(float timeOut)
 
 int32_t HcommThreadResAcquireTimeOut(float timeOut)
 {
+    if (std::isnan(timeOut) || timeOut < 0.0f || timeOut > static_cast<float>(UINT32_MAX)) {
+        HCCL_ERROR("[%s] in aicpu_ts timeOut[%f] is invalid.", __func__, timeOut);
+        return HCCL_E_PARA;
+    }
     uint32_t timeOutInt = static_cast<uint32_t>(timeOut);
     HCCL_INFO("[%s] START in aicpu_ts. timeOut[%u].", __func__, timeOutInt);
     return g_threadLaunchCtx.SetSqFullTimeOut(timeOutInt);

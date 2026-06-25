@@ -48,6 +48,10 @@ bool IsSupportReduce(HcommDataType dataType, HcommReduceOp op)
 
 int32_t HcommSetNotifyWaitTimeOut(float timeOut)
 {
+    if (std::isnan(timeOut) || timeOut < 0.0f || timeOut > static_cast<float>(UINT32_MAX)) {
+        HCCL_ERROR("[%s] in cpu timeOut[%f] is invalid.", __func__, timeOut);
+        return HCCL_E_PARA;
+    }
     uint32_t timeOutInt = static_cast<uint32_t>(timeOut);
     HCCL_INFO("[%s] START in cpu. timeOut[%u].", __func__, timeOutInt);
     return g_threadLaunchCtx.SetNotifyWaitTimeOut(timeOutInt);
