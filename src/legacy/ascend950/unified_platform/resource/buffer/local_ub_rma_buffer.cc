@@ -42,7 +42,7 @@ LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaH
 
 LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle,
     const LocalUbRmaBuffer &parent)
-    : LocalUbRmaBufferBase(buf),
+    : LocalUbRmaBufferBase(buf, true),
       rdmaHandle(rdmaHandle),
       tokenValue(parent.tokenValue),
       tokenId(parent.tokenId),
@@ -125,6 +125,21 @@ LocalUbRmaBuffer::~LocalUbRmaBuffer()
     }
 }
 
+u32 LocalUbRmaBuffer::GetTokenId() const
+{
+    return tokenId;
+}
+
+u32 LocalUbRmaBuffer::GetTokenValue() const
+{
+    return tokenValue;
+}
+
+TokenIdHandle LocalUbRmaBuffer::GetTokenIdHandle() const
+{
+    return tokenIdHandle;
+}
+
 static bool isInitialized = false;  // 标记是否已经初始化
 static u32 token = 0;  // 存储生成的随机数
 static std::mutex ubTokenMutex;
@@ -138,16 +153,6 @@ u32 GetUbToken()
         isInitialized = true;
     }
     return token;
-}
-
-u32 GetUbTokenUnique()
-{
-    std::lock_guard<std::mutex> lock(ubTokenMutex);
-    s32 devLogicId = HrtGetDevice();
-    u32 devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
-    u32 uniqueToken = 0;
-    HrtRaGetSecRandom(&uniqueToken, devPhyId);
-    return uniqueToken;
 }
 
 LocalUbAggregatedRmaBuffer::LocalUbAggregatedRmaBuffer(std::shared_ptr<Buffer> buf, const std::vector<RdmaHandle> &handles)
@@ -166,9 +171,8 @@ LocalUbAggregatedRmaBuffer::LocalUbAggregatedRmaBuffer(std::shared_ptr<Buffer> b
 
         PortAggregationContext ctx;
         ctx.rdmaHandle = handle;
-        ctx.tokenValue = GetUbTokenUnique();
+        ctx.tokenValue = GetUbToken();
 
-        // token id由urma自动分配
         HrtRaUbLocMemRegParam lmemReg{alignBuf.first, alignBuf.second, ctx.tokenValue, 0, 0};
         ctx.param = HrtRaUbLocalMemReg(handle, lmemReg);
         ctx.memHandle = ctx.param.handle;
@@ -183,8 +187,21 @@ LocalUbAggregatedRmaBuffer::LocalUbAggregatedRmaBuffer(std::shared_ptr<Buffer> b
     HCCL_INFO("[LocalUbAggregatedRmaBuffer::%s] end, handleCount[%zu]", __func__, handles.size());
 }
 
+LocalUbAggregatedRmaBuffer::LocalUbAggregatedRmaBuffer(std::shared_ptr<Buffer> buf, const std::vector<RdmaHandle> &handles,
+    const LocalUbAggregatedRmaBuffer &parent)
+    : LocalUbRmaBufferBase(buf, true), portCtxs_(parent.portCtxs_)
+{
+    if (portCtxs_.empty()) {
+        THROW<NullPtrException>("LocalUbAggregatedRmaBuffer alias portCtx is empty");
+    }
+    HCCL_INFO("[LocalUbRmaBuffer::%s] alias, port[0] rdmaHandle[%p]", __func__, portCtxs_[0].rdmaHandle);
+}
+
 LocalUbAggregatedRmaBuffer::~LocalUbAggregatedRmaBuffer()
 {
+    if (isAlias_) {
+        return;
+    }
     for (size_t i = 0; i < portCtxs_.size(); ++i) {
         const auto &ctx = portCtxs_[i];
         if (ctx.rdmaHandle != nullptr && ctx.memHandle != 0) {
@@ -207,7 +224,7 @@ std::unique_ptr<Serializable> LocalUbAggregatedRmaBuffer::GetExchangeDto()
         buf->GetAddr(),
         buf->GetSize(),
         buf->GetMemType(),
-        buf->GetMemInfo().c_str());
+		buf->GetMemInfo().c_str());
 
     dto->portDtos.reserve(portCtxs_.size());
 

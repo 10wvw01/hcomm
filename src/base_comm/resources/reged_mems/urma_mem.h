@@ -50,6 +50,8 @@ public:
     HcclResult GetParamsFromMemDesc(const void *memDesc, uint32_t descLen, 
                                         EndpointDesc &endpointDesc, Hccl::Serializable &dto);
  
+    std::vector<RdmaHandle> rdmaHandleList_{};
+
 private:
     UbBufferMode bufferMode_{UbBufferMode::NORMAL};
     std::unique_ptr<LocalUbRmaBufferMgr> localUbRmaBufferMgr_{};

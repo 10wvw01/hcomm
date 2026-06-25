@@ -152,9 +152,9 @@ HcclResult HostCpuUboeChannel::GetNotifyNum(uint32_t *notifyNum) const
     return HCCL_SUCCESS;
 }
 
-HcclResult HostCpuUboeChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
+HcclResult HostCpuUboeChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
-    HCCL_ERROR("[HostCpuUboeChannel][GetRemoteMem] not supported.");
+    HCCL_ERROR("[HostCpuUboeChannel][GetRemoteMems] not supported.");
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -547,7 +547,6 @@ HcclResult HostCpuUboeChannel::UrmaPostJettySendWr(urma_opcode_t opcode,
         urmaWriteWr.flag.bs.place_order = 0;
         urmaWriteWr.flag.bs.comp_order = 1;
         urmaWriteWr.flag.bs.complete_enable = 1;
-        // 必须一直为 1
         urmaWriteWr.flag.bs.fence = 0;
         urmaWriteWr.flag.bs.inline_flag = 0;
         urmaWriteWr.user_ctx = 0;
@@ -701,11 +700,6 @@ HcclResult HostCpuUboeChannel::Read(void *dst, const void *src, uint64_t len)
 {
     CHK_RET(UrmaPostJettySendWr(URMA_OPC_READ, dst, src, len));
     return HCCL_SUCCESS;
-}
-
-HcclResult HostCpuUboeChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
-{
-    return HCCL_E_NOT_SUPPORT;
 }
 
 } // namespace hcomm
