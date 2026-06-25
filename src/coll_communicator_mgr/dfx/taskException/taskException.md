@@ -58,112 +58,239 @@ AICPU 侧                                    Host 侧
 
 ## 3. 流程描述
 
-### 3.1 Host 侧异常处理主流程
+### 3.1 Aicpu模式Host侧信息注册流程
 
-@startuml
-participant "HCCL" as USER
-participant "api_c_adpt" as API
-participant "CollComm" as COMM
-participant "HcclCommDfx" as DFX
-participant "MirrorTaskManager" as MTM
-participant "GlobalMirrorTasks" as GMT
-participant "Thread/Channel" as TC
-participant "Runtime" as RT
-participant "TaskExceptionHost" as TEH
-participant "CcuTaskException" as CCU
-participant "Legacy" as LEG
+```mermaid
+sequenceDiagram
+    participant HCCL
+    participant api_c_adpt
+    participant CollComm
+    participant TaskExceptionHostManager
+    participant HcclCommDfx
+    participant MirrorTaskManager
 
-== 算子注册阶段：DfxOpInfo 注册 ==
-USER -> API : HcclDfxRegOpInfoByCommId
-API -> API : ConvertToDfxOpInfo\n设置 isIndop_=true
-API -> COMM : RegisterAicpuTaskExceptionCallback\n注册AICPU异常回调
-COMM -> TEH : RegisterGetAicpuTaskExceptionCallBack\n写入 g_communicatorCallbackMapV2
-API -> DFX : GetMirrorTaskManager()
-DFX --> API : mirrorTaskManager
-API -> MTM : SetCurrDfxOpInfo\n设置当前算子信息
+    Note over HCCL,MirrorTaskManager: 算子注册阶段：DfxOpInfo 注册
 
-== 任务下发阶段：TaskInfo 注册 ==
-TC -> DFX : AddTaskInfoCallback\n(通过Thread/Channel回调)
-DFX -> DFX : 创建 TaskInfo\n关联 DfxOpInfo
-DFX -> MTM : AddTaskInfo
-MTM -> GMT : 注册到全局任务镜像
+    HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId(commId, hcclDfxOpInfo)
+    api_c_adpt->>api_c_adpt: ConvertToDfxOpInfo()
+    Note right of api_c_adpt: 设置 isIndop_=true,<br/>填充 opType/reduceOp/dataType 等算子信息
 
-== 异常处理阶段 ==
-RT -> TEH : 异常回调 Process
-TEH -> TEH : 检查 IsMC2Exception
-alt MC2异常 - 回退旧流程
-    TEH -> LEG : TaskExceptionHandler::Process
-else 非MC2异常
-    TEH -> GMT : FindTaskInfo
-    GMT --> TEH : curTask
-    TEH -> TEH : 检查 isIndop_
-    alt 非Indop任务 - 回退旧流程
-        TEH -> LEG : TaskExceptionHandler::Process
-    else Indop任务
-        alt TASK_CCU类型
-            TEH -> CCU : ProcessCcuException
-        else 其他类型
-            TEH -> TEH : ProcessException
-        end
-    end
-end
-@enduml
+    api_c_adpt->>CollComm: RegisterAicpuTaskExceptionCallback(streamId)
+    CollComm->>TaskExceptionHostManager: RegisterGetAicpuTaskExceptionCallBack(streamId, deviceId, callback)
+    Note right of TaskExceptionHostManager: 写入 g_communicatorCallbackMapV2[deviceId][streamId]
 
-### 3.2 AICPU 侧异常检测流程
+    api_c_adpt->>HcclCommDfx: GetMirrorTaskManager()
+    HcclCommDfx-->>api_c_adpt: mirrorTaskManager
+    api_c_adpt->>MirrorTaskManager: SetCurrDfxOpInfo(dfxOpInfoOnce)
+    Note right of MirrorTaskManager: 设置当前算子信息,<br/>后续 AddTaskInfo 时关联到 TaskInfo
 
-@startuml
-participant "DaemonFunc\n调度器" as DAEMON
-participant "HcclCommTask\nExceptionLite" as LITE
-participant "CollCommAicpu" as COMM
-participant "StreamLite" as STREAM
-participant "Host侧" as HOST
+    Note over HCCL,MirrorTaskManager: 任务下发阶段：TaskInfo 注册
 
-DAEMON -> LITE : Call()
-LITE -> LITE : HandleExceptionCqe()
-loop 遍历所有通信域
-    LITE -> COMM : GetAllThread()
-    loop 遍历所有线程
-        LITE -> STREAM : GetThreadCqe()
-        STREAM --> LITE : cqeException, cqeStatus
-        alt 存在异常 CQE
-            LITE -> LITE : PrintTaskExceptionBySqeId()
-            LITE -> LITE : ReportErrMsg()
-            LITE -> HOST : SendErrorMessageReportToHost() (HDC)
-            LITE -> HOST : SendTaskExceptionByMBox() (Mailbox)
-            alt NotifyWait 超时
-                LITE -> COMM : PrintCommTaskException()
-                LITE -> LITE : PrintAllCommTaskException()
+    HCCL->>HcclCommDfx: AddTaskInfoCallback(streamId, taskId, taskParam, handle)
+    HcclCommDfx->>HcclCommDfx: 创建 TaskInfo<br/>关联 DfxOpInfo
+    HcclCommDfx->>MirrorTaskManager: AddTaskInfo(taskInfo)
+    MirrorTaskManager->>MirrorTaskManager: 注册到 GlobalMirrorTasks
+```
+
+### 3.2 Aicpu模式Host侧异常处理流程
+
+```mermaid
+sequenceDiagram
+    participant Runtime
+    participant TaskExceptionHost
+    participant GlobalMirrorTasks
+    participant HDC通道
+    participant Legacy
+
+    Runtime->>TaskExceptionHost: 异常回调 Process(exceptionInfo)
+
+    alt IsMC2Exception
+        TaskExceptionHost->>Legacy: TaskExceptionHandler::Process()
+        Note right of Legacy: 回退旧流程
+    else 非MC2异常
+        TaskExceptionHost->>GlobalMirrorTasks: FindTaskInfo(deviceId, streamId, taskId)
+        GlobalMirrorTasks-->>TaskExceptionHost: curTask
+
+        alt 非Indop任务
+            TaskExceptionHost->>Legacy: TaskExceptionHandler::Process()
+            Note right of Legacy: 回退旧流程
+        else Indop任务
+            TaskExceptionHost->>TaskExceptionHost: PrintAicpuErrorMessage()
+            TaskExceptionHost->>HDC通道: 回调 g_communicatorCallbackMapV2[deviceId][streamId]()
+            HDC通道-->>TaskExceptionHost: ErrorMessageReport
+
+            alt AICPU已上报错误(tag非空)
+                TaskExceptionHost->>TaskExceptionHost: 打印错误日志<br/>(BaseInfo/ParaInfo/GroupInfo/OpDataInfo)
+                TaskExceptionHost->>TaskExceptionHost: PrintUbDfxInfo() 打印UB寄存器
+                TaskExceptionHost->>TaskExceptionHost: ReportErrorMsg() 上报错误码(EI0002/EI0018)
+                TaskExceptionHost->>TaskExceptionHost: GetAicpuCqeErrInfo() 上报集群监控
+                Note right of TaskExceptionHost: 设置 g_commHadCallbackArrayV2[deviceId]=true<br/>防止重复上报
+            else AICPU无错误上报
+                TaskExceptionHost->>TaskExceptionHost: ProcessException()
+                Note right of TaskExceptionHost: Host侧自行打印错误信息<br/>不依赖AICPU上报
             end
         end
     end
-end
-@enduml
+```
 
-### 3.3 CCU 异常解析流程
+### 3.3 Aicpu模式Device侧信息注册流程
 
-@startuml
-participant "CcuTaskException" as CCU
-participant "CcuKernelMgr" as KM
-participant "HccpRaCustom\nChannel" as HCCP
-participant "CcuRepContext" as CTX
+```mermaid
+sequenceDiagram
+    participant HCCL
+    participant api_c_adpt
+    participant AicpuIndopProcess
+    participant CollCommAicpu
+    participant HcclCommDfxLite
+    participant MirrorTaskManagerLite
 
-CCU -> CCU : ProcessCcuException()
-CCU -> KM : InitChannelMap() - 初始化 channelId→handle 映射
-CCU -> CCU : 遍历 ccuMissionNum
-CCU -> CCU : PrintCcuErrorInfo()
-CCU -> HCCP : GetCcuMissionContext() - 读取 MissionContext 寄存器
-HCCP --> CCU : missionContext
-CCU -> KM : GetKernel() - 获取 CcuRepContext
-CCU -> CTX : GetRepByInstrId(currIns) - 查找异常指令对应的 Rep
-CCU -> CCU : GenStatusInfo() - 生成 Mission 状态信息
-CCU -> CCU : GenErrorInfoByRepType() / GenErrorInfoLoopGroup()
-note right: 根据 Rep 类型分派到不同的\nGenErrorInfo* 方法
-CCU -> HCCP : GetCcuCKEValue/GetCcuGSAValue/GetCcuXnValue - 读取寄存器
-HCCP --> CCU : 寄存器值
-CCU -> CCU : PrintCcuErrorLog() - 打印错误信息
-CCU -> CCU : PrintCcuUbRegisters() - 打印 UB 寄存器
-CCU -> CCU : GetCcuCqeErrorInfo() - 上报集群监控
-@enduml
+    HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId(commId, hcclDfxOpInfo)
+    Note right of api_c_adpt: aicpu_ts_primitives_c_adpt.cc 实现
+
+    api_c_adpt->>api_c_adpt: HcommThreadGetNotifyId()<br/>获取 cpuWaitAicpuNotifyId
+
+    api_c_adpt->>AicpuIndopProcess: AicpuDfxOpInfoInit(aicpuDfxInfo, commId)
+    AicpuIndopProcess->>AicpuIndopProcess: ConvertToDfxOpInfo()
+    Note right of AicpuIndopProcess: 设置 isIndop_=true,<br/>opIndex_ 自增,<br/>opTag 覆盖为通信域ID
+
+    AicpuIndopProcess->>CollCommAicpu: GetHcclCommDfxLite()
+    CollCommAicpu-->>AicpuIndopProcess: hcclCommDfxLite
+    AicpuIndopProcess->>HcclCommDfxLite: GetMirrorTaskManagerLite()
+    HcclCommDfxLite-->>AicpuIndopProcess: mirrorTaskManagerLite
+    AicpuIndopProcess->>MirrorTaskManagerLite: SetCurrDfxOpInfo(dfxOpInfoOnce)
+    Note right of MirrorTaskManagerLite: 设置当前算子信息,<br/>后续 AddTaskInfo 时关联到 TaskInfo
+```
+
+### 3.4 Aicpu模式Device侧异常处理流程
+
+```mermaid
+sequenceDiagram
+    participant DaemonFunc调度器
+    participant HcclCommTaskExceptionLite
+    participant CollCommAicpu
+    participant StreamLite
+    participant Host侧
+
+    DaemonFunc调度器->>HcclCommTaskExceptionLite: Call()
+
+    alt stopCall_==true
+        Note right of HcclCommTaskExceptionLite: 跳过,防止刷屏
+    else stopCall_==false
+        HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: HandleExceptionCqe()
+
+        loop 遍历所有通信域
+            HcclCommTaskExceptionLite->>CollCommAicpu: GetAllThread()
+            loop 遍历所有线程
+                HcclCommTaskExceptionLite->>StreamLite: GetThreadCqe()<br/>CqReportRecv()
+                StreamLite-->>HcclCommTaskExceptionLite: cqeException, cqeStatus
+
+                alt 存在异常CQE
+                    HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: PrintTaskExceptionBySqeId()<br/>打印Task信息/EID/Group/OpData
+                    HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: ReportErrMsg()
+                    HcclCommTaskExceptionLite->>Host侧: SendErrorMessageReportToHost()<br/>(HDC通道)
+                    HcclCommTaskExceptionLite->>Host侧: SendTaskExceptionByMBox()<br/>(Mailbox,UB/SDMA错误码转TS错误码)
+
+                    alt NotifyWait超时(sqeType==PLACE_HOLDER)
+                        HcclCommTaskExceptionLite->>CollCommAicpu: PrintCommTaskException()<br/>打印当前通信域所有流信息
+                        loop 遍历其他通信域
+                            HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: PrintAllCommTaskException()<br/>打印其他通信域信息
+                        end
+                    end
+                end
+            end
+        end
+
+        alt HandleExceptionCqe失败
+            Note right of HcclCommTaskExceptionLite: stopCall_=true<br/>停止后续调用防止刷屏
+        end
+    end
+```
+
+### 3.5 CCU模式信息注册流程
+
+```mermaid
+sequenceDiagram
+    participant HCCL
+    participant api_c_adpt
+    participant CollComm
+    participant HcclCommDfx
+    participant MirrorTaskManager
+
+    Note over HCCL,MirrorTaskManager: CCU模式算子注册与Aicpu模式共享 HcclDfxRegOpInfoByCommId 入口
+
+    HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId(commId, hcclDfxOpInfo)
+    Note right of api_c_adpt: engine==COMM_ENGINE_AICPU_TS 时<br/>跳过 RegAicpuTaskException
+
+    api_c_adpt->>api_c_adpt: ConvertToDfxOpInfo()
+    Note right of api_c_adpt: 设置 isIndop_=true
+
+    api_c_adpt->>HcclCommDfx: GetMirrorTaskManager()
+    HcclCommDfx-->>api_c_adpt: mirrorTaskManager
+    api_c_adpt->>MirrorTaskManager: SetCurrDfxOpInfo(dfxOpInfoOnce)
+
+    Note over HCCL,MirrorTaskManager: CCU任务下发阶段：TaskInfo 注册
+
+    HCCL->>HcclCommDfx: AddTaskInfoCallback(streamId, taskId, taskParam, handle)
+    Note right of HcclCommDfx: taskParam.taskType==TASK_CCU
+    HcclCommDfx->>HcclCommDfx: 遍历 ccuDetailInfo<br/>GetChannelRemoteRankId()<br/>填充 remoteRankId
+    HcclCommDfx->>HcclCommDfx: 创建 TaskInfo<br/>关联 DfxOpInfo
+    HcclCommDfx->>MirrorTaskManager: AddTaskInfo(taskInfo)
+    MirrorTaskManager->>MirrorTaskManager: 注册到 GlobalMirrorTasks
+```
+
+### 3.6 CCU模式异常处理流程
+
+```mermaid
+sequenceDiagram
+    participant Runtime
+    participant TaskExceptionHost
+    participant GlobalMirrorTasks
+    participant CcuTaskException
+    participant CcuKernelMgr
+    participant HccpRaCustomChannel
+    participant CcuRepContext
+
+    Runtime->>TaskExceptionHost: 异常回调 Process(exceptionInfo)
+    TaskExceptionHost->>GlobalMirrorTasks: FindTaskInfo()
+    GlobalMirrorTasks-->>TaskExceptionHost: curTask
+
+    alt curTask.taskType==TASK_CCU
+        TaskExceptionHost->>CcuTaskException: ProcessCcuException(exceptionInfo, taskInfo)
+    end
+
+    CcuTaskException->>CcuKernelMgr: InitChannelMap(deviceId, ccuKernelHandle)
+    Note right of CcuKernelMgr: 初始化 g_channelIdToHandle<br/>channelId→channelHandle 映射
+
+    CcuTaskException->>CcuTaskException: 遍历 ccuMissionNum
+    CcuTaskException->>CcuTaskException: PrintCcuErrorInfo(deviceId, status, taskInfo)
+
+    CcuTaskException->>HccpRaCustomChannel: GetCcuMissionContext()
+    HccpRaCustomChannel-->>CcuTaskException: missionContext
+    Note right of HccpRaCustomChannel: 读取 MissionContext 寄存器<br/>获取 currIns/startIns/endIns
+
+    CcuTaskException->>CcuKernelMgr: GetKernel(ccuKernelHandle)
+    CcuKernelMgr-->>CcuTaskException: kernel(CcuRepContext)
+    CcuTaskException->>CcuRepContext: GetRepByInstrId(currIns)
+    CcuRepContext-->>CcuTaskException: rep
+
+    CcuTaskException->>CcuTaskException: GenStatusInfo()<br/>生成Mission状态信息
+
+    alt Rep类型为LOOPGROUP
+        CcuTaskException->>CcuTaskException: GenErrorInfoLoopGroup()
+    else Rep类型为LOOP
+        CcuTaskException->>CcuTaskException: GenErrorInfoLoop()
+    else 其他Rep类型
+        CcuTaskException->>CcuTaskException: GenErrorInfoByRepType()
+        Note right of CcuTaskException: 通过 HANDLER_MAP 分派到<br/>GenErrorInfoRead/Write/...
+    end
+
+    CcuTaskException->>HccpRaCustomChannel: GetCcuCKEValue/GetCcuGSAValue/GetCcuXnValue()
+    HccpRaCustomChannel-->>CcuTaskException: 寄存器值
+
+    CcuTaskException->>CcuTaskException: PrintCcuErrorLog()<br/>打印错误信息
+    CcuTaskException->>CcuTaskException: PrintCcuUbRegisters()<br/>打印UB寄存器
+    CcuTaskException->>CcuTaskException: GetCcuCqeErrorInfo()<br/>上报集群监控
+```
 
 ---
 
