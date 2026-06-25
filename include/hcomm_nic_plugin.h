@@ -44,42 +44,18 @@ typedef struct HcommNicEndpointOps {
     int32_t (*memoryImport)(void *ctx, const void *desc, uint32_t descLen, CommMem *outMem);
     int32_t (*memoryUnimport)(void *ctx, const void *desc, uint32_t descLen);
     void (*destroy)(void *ctx);
-    int32_t (*startListen)(void *ctx, uint32_t port, HcommEndpointListenConfig *config);
-    int32_t (*stopListen)(void *ctx, uint32_t port);
     int32_t (*getListenPort)(void *ctx, uint32_t *port);
-    int32_t (*getAllMemoryHandles)(void *ctx, void **memHandles, uint32_t *memHandleNum);
-    int32_t (*grantMemory)(void *ctx, const HcommMemGrantInfo *remoteGrantInfo);
 } HcommNicEndpointOps;
 
 typedef struct HcommNicChannelOps {
     int32_t (*init)(void *ctx);
     int32_t (*getNotifyNum)(void *ctx, uint32_t *num);
-    int32_t (*getRemoteMem)(void *ctx, CommMem **mem, uint32_t *num, char **tags);
-    int32_t (*clean)(void *ctx);
-    int32_t (*write)(void *ctx, ThreadHandle thread, void *dst, const void *src, uint64_t len);
-    int32_t (*writeReduce)(void *ctx, ThreadHandle thread, void *dst, const void *src, uint64_t count,
-        int32_t dataType, int32_t reduceOp);
-    int32_t (*writeWithNotify)(void *ctx, ThreadHandle thread, void *dst, const void *src, uint64_t len,
-        uint32_t remoteNotifyIdx);
-    int32_t (*writeReduceWithNotify)(void *ctx, ThreadHandle thread, void *dst, const void *src, uint64_t count,
-        int32_t dataType, int32_t reduceOp, uint32_t remoteNotifyIdx);
-    int32_t (*read)(void *ctx, ThreadHandle thread, void *dst, const void *src, uint64_t len);
-    int32_t (*readReduce)(void *ctx, ThreadHandle thread, void *dst, const void *src, uint64_t count,
-        int32_t dataType, int32_t reduceOp);
-    int32_t (*writeNbi)(void *ctx, ThreadHandle thread, void *dst, const void *src, uint64_t len);
-    int32_t (*writeWithNotifyNbi)(void *ctx, ThreadHandle thread, void *dst, const void *src, uint64_t len,
-        uint32_t remoteNotifyIdx);
-    int32_t (*readNbi)(void *ctx, ThreadHandle thread, void *dst, const void *src, uint64_t len);
-    int32_t (*batchTransfer)(void *ctx, ThreadHandle thread, const HcommBatchTransferDesc *descs, uint32_t num);
-    int32_t (*notifyRecord)(void *ctx, ThreadHandle thread, uint32_t remoteNotifyIdx);
-    int32_t (*notifyWait)(void *ctx, ThreadHandle thread, uint32_t localNotifyIdx, uint32_t timeout);
-    int32_t (*fence)(void *ctx, ThreadHandle thread);
-    int32_t (*writeNbiNt)(void *ctx, void *dst, const void *src, uint64_t len);
-    int32_t (*writeWithNotifyNbiNt)(void *ctx, void *dst, const void *src, uint64_t len, uint32_t remoteNotifyIdx);
-    int32_t (*readNbiNt)(void *ctx, void *dst, const void *src, uint64_t len);
-    int32_t (*notifyRecordNt)(void *ctx, uint32_t remoteNotifyIdx);
-    int32_t (*notifyWaitNt)(void *ctx, uint32_t localNotifyIdx, uint32_t timeout);
-    int32_t (*fenceNt)(void *ctx);
+    int32_t (*writeNbi)(void *ctx, void *dst, const void *src, uint64_t len);
+    int32_t (*writeWithNotifyNbi)(void *ctx, void *dst, const void *src, uint64_t len, uint32_t remoteNotifyIdx);
+    int32_t (*readNbi)(void *ctx, void *dst, const void *src, uint64_t len);
+    int32_t (*notifyRecord)(void *ctx, uint32_t remoteNotifyIdx);
+    int32_t (*notifyWait)(void *ctx, uint32_t localNotifyIdx, uint32_t timeout);
+    int32_t (*fence)(void *ctx);
     void (*destroy)(void *ctx);
     int32_t (*getStatus)(void *ctx, int32_t *status);
     int32_t (*updateMemInfo)(void *ctx, HcommMemHandle *memHandles, uint32_t memHandleNum);
@@ -95,15 +71,15 @@ typedef struct HcommNicPluginInfo {
 
 typedef const HcommNicPluginInfo *(*HcommNicPluginGetInfo_t)(void);
 typedef int32_t (*HcommNicPluginCreateEndpoint_t)(
-    const void *endpointDescRaw, uint32_t epDescLen, void **outCtx, HcommNicEndpointOps **outOps);
+    const EndpointDesc *endpointDesc, void **outCtx, HcommNicEndpointOps **outOps);
 typedef int32_t (*HcommNicPluginCreateChannel_t)(
-    void *epCtx, const void *channelDescRaw, uint32_t chDescLen, void **outCtx, HcommNicChannelOps **outOps);
+    void *epCtx, const HcommChannelDesc *channelDesc, void **outCtx, HcommNicChannelOps **outOps);
 
 const HcommNicPluginInfo *HcommNicPluginGetInfo(void);
 int32_t HcommNicPluginCreateEndpoint(
-    const void *endpointDescRaw, uint32_t epDescLen, void **outCtx, HcommNicEndpointOps **outOps);
+    const EndpointDesc *endpointDesc, void **outCtx, HcommNicEndpointOps **outOps);
 int32_t HcommNicPluginCreateChannel(
-    void *epCtx, const void *channelDescRaw, uint32_t chDescLen, void **outCtx, HcommNicChannelOps **outOps);
+    void *epCtx, const HcommChannelDesc *channelDesc, void **outCtx, HcommNicChannelOps **outOps);
 
 #ifdef __cplusplus
 }

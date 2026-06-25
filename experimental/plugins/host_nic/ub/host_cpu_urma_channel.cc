@@ -233,6 +233,11 @@ HcclResult HostCpuUrmaChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNu
     return HCCL_SUCCESS;
 }
 
+HcclResult HostCpuUrmaChannel::GetUserRemoteMem(CommMem **remoteMem, char ***memTags, uint32_t *memNum)
+{
+    return memTransport_->GetRemoteMems(memNum, remoteMem, memTags);
+}
+
 ChannelStatus HostCpuUrmaChannel::GetStatus()
 {
     memTransport_->SetIsHost();
