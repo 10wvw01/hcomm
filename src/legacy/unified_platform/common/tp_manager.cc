@@ -109,12 +109,6 @@ HcclResult CheckTpProtocol(const TpProtocol tpProtocol) {
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult TpManager::FinishGetTpInfoFromReq(RequestCtx completedReqCtx, const RaUbGetTpInfoParam &param,
-    TpInfo &tpInfo, const bool withSlPolicy)
-{
-    return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, withSlPolicy);
-}
-
 HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx,
     ReqQosMap &qosReqMap, const ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo)
 {
@@ -135,7 +129,7 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
         RequestCtx completedReqCtx = std::move(it->second);
         qosReqMap.erase(it);
         reqCtxLock.unlock();
-        return FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, false);
+        return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false);
     }
     if (DeviceSupportsRaGetTpAttr(devPhyId)) {
         const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
@@ -152,7 +146,7 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
     RequestCtx completedReqCtx = std::move(it->second);
     qosReqMap.erase(it);
     reqCtxLock.unlock();
-    return FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, false);
+    return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false);
 }
 
 HcclResult TpManager::StoreTpInfoResult(const RaUbGetTpInfoParam &param, TpInfo &tpInfo)
@@ -249,13 +243,13 @@ HcclResult TpManager::RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo 
             RequestCtx completedReqCtx = std::move(it->second);
             qosReqMap.erase(it);
             reqCtxLock.unlock();
-            return FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, true);
+            return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, true);
         }
         default: {
             RequestCtx completedReqCtx = std::move(it->second);
             qosReqMap.erase(it);
             reqCtxLock.unlock();
-            return FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, false);
+            return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false);
         }
     }
 }
