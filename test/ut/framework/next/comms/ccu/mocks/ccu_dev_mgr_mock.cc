@@ -46,12 +46,6 @@ static HcclResult MockAllocResHandle(const int32_t deviceLogicId, const CcuResRe
     return CcuResBatchAllocator::GetInstance(deviceLogicId).AllocResHandle(resReq, handle);
 }
 
-static HcclResult MockAllocRes(const int32_t deviceLogicId, const uint8_t dieId,
-    const ResType resType, const uint32_t num, const bool consecutive, std::vector<ResInfo> &resInfos)
-{
-    return CcuComponent::GetInstance(deviceLogicId).AllocRes(dieId, resType, num, consecutive, resInfos);
-}
-
 static HcclResult MockGetLoopChannelId(const int32_t deviceLogicId, const uint8_t srcDieId,
     const uint8_t dstDieId, uint32_t &channIdx)
 {
@@ -190,7 +184,6 @@ void MockCcuDevMgr()
 {
     MOCKER(hcomm::CcuGetDieEnableInfo).stubs().will(invoke(hcomm::MockCcuGetDieEnableInfo));
     MOCKER(hcomm::CcuDevMgrImp::AllocResHandle).stubs().will(invoke(hcomm::MockAllocResHandle));
-    MOCKER(hcomm::CcuDevMgrImp::AllocRes).stubs().will(invoke(hcomm::MockAllocRes));
     MOCKER(hcomm::CcuDevMgrImp::GetLoopChannelId).stubs().will(invoke(hcomm::MockGetLoopChannelId));
     MOCKER(hcomm::CcuDevMgrImp::GetResource).stubs().will(invoke(hcomm::MockGetResource));
     MOCKER(hcomm::CcuDevMgrImp::ReleaseResHandle).stubs().will(invoke(hcomm::MockReleaseResHandle));

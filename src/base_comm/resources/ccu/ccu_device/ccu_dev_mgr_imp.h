@@ -274,8 +274,6 @@ public:
     static HcclResult AllocResHandle(const int32_t deviceLogicId, const CcuResReq resReq, CcuResHandle &resHandle);
     static HcclResult ReleaseResHandle(const int32_t deviceLogicId, const CcuResHandle resHandle);
 
-    static HcclResult AllocRes(const int32_t deviceLogicId, const uint8_t dieId, const ResType resType,
-        const uint32_t num, const bool consecutive, std::vector<ResInfo> &resInfos);
     static HcclResult AllocIns(const int32_t deviceLogicId, const uint8_t dieId, const uint32_t num, ResInfo &insInfo);
     static HcclResult ReleaseIns(const int32_t deviceLogicId, const uint8_t dieId, const ResInfo &insInfo);
     static HcclResult AllocCke(const int32_t deviceLogicId, const uint8_t dieId, const uint32_t num,

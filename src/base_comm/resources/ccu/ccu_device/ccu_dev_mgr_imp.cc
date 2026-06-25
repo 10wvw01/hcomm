@@ -390,16 +390,6 @@ HcclResult CcuDevMgrImp::ReleaseCke(const int32_t deviceLogicId, const uint8_t d
     return ret;
 }
 
-HcclResult CcuDevMgrImp::AllocRes(const int32_t deviceLogicId, const uint8_t dieId,
-    const ResType resType, const uint32_t num, const bool consecutive, std::vector<ResInfo> &resInfos)
-{
-    HcclResult ret;
-    EXCEPTION_HANDLE_BEGIN
-    ret = Hccl::CcuComponent::GetInstance(deviceLogicId).AllocRes(dieId, resType, num, consecutive, resInfos);
-    EXCEPTION_HANDLE_END
-    return ret;
-}
-
 HcclResult CcuDevMgrImp::AllocXn(const int32_t deviceLogicId, const uint8_t dieId,
     const uint32_t num, std::vector<ResInfo>& xnInfos)
 {
