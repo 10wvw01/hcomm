@@ -98,8 +98,8 @@ TEST_F(AicpuTsUbgChannelTest, Ut_GetChannelKind_Returns_AICPU_TS_UBG) {
 TEST_F(AicpuTsUbgChannelTest, Ut_BuildConnection_Creates_UbgConn) {
     FakeEndpoint fe;
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
-    auto fakeSock = new FakeSocket();
-    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock);
+    auto fakeSock = std::make_unique<FakeSocket>();
+    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock.get());
 
     AicpuTsUbgChannel ch(ep, desc);
     ch.localEp_ = fe.GetEndpointDesc();
@@ -119,8 +119,6 @@ TEST_F(AicpuTsUbgChannelTest, Ut_BuildConnection_Creates_UbgConn) {
     ASSERT_EQ(ch.commonRes_.connVec.size(), 1u);
     auto* conn = dynamic_cast<Hccl::DevUbUbgConnection*>(ch.commonRes_.connVec[0]);
     ASSERT_NE(conn, nullptr);
-
-    delete fakeSock;
 }
 
 static void stub_Socket_SendAsync(Hccl::Socket *self, const u8 *sendBuf, u32 size)
@@ -151,7 +149,7 @@ static void stub_Socket_RecvAsync(Hccl::Socket *self, u8 *recvBuf, u32 size)
 TEST_F(AicpuTsUbgChannelTest, Ut_ProcessUbgState_AllStates_Transitions) {
     FakeEndpoint fe;
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
-    auto fakeSock = new FakeSocket();
+    auto fakeSock = std::make_unique<FakeSocket>();
 
     MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
         .stubs()
@@ -163,7 +161,7 @@ TEST_F(AicpuTsUbgChannelTest, Ut_ProcessUbgState_AllStates_Transitions) {
         .will(invoke(stub_Socket_RecvAsync));
     MOCKER_CPP(&AicpuTsUbgChannel::BuildConnection).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock);
+    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock.get());
 
     AicpuTsUbgChannel ch(ep, desc);
 
@@ -172,8 +170,8 @@ TEST_F(AicpuTsUbgChannelTest, Ut_ProcessUbgState_AllStates_Transitions) {
     ch.localEp_ = localEp.GetEndpointDesc();
     ch.remoteEp_ = remoteEp.GetEndpointDesc();
 
-    ch.channelDesc_.socket = reinterpret_cast<void*>(fakeSock);
-    ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock);
+    ch.channelDesc_.socket = reinterpret_cast<void*>(fakeSock.get());
+    ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock.get());
 
     ch.channelDesc_.exchangeAllMems = false;
 
@@ -192,15 +190,13 @@ TEST_F(AicpuTsUbgChannelTest, Ut_ProcessUbgState_AllStates_Transitions) {
     }
 
     EXPECT_EQ(ch.channelStatus, ChannelStatus::READY);
-
-    delete fakeSock;
 }
 
 TEST_F(AicpuTsUbgChannelTest, Ut_H2DResPack_Packs_Data) {
     FakeEndpoint fe;
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
-    auto fakeSock = new FakeSocket();
-    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock);
+    auto fakeSock = std::make_unique<FakeSocket>();
+    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock.get());
 
     AicpuTsUbgChannel ch(ep, desc);
 
@@ -234,6 +230,4 @@ TEST_F(AicpuTsUbgChannelTest, Ut_H2DResPack_Packs_Data) {
     std::vector<char> out{};
     HcclResult ret = ch.H2DResPack(out);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-
-    delete fakeSock;
 }
