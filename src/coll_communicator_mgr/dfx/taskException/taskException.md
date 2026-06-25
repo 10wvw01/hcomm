@@ -65,23 +65,22 @@ participant "Runtime" as RT
 participant "TaskExceptionHost" as TEH
 participant "GlobalMirrorTasks" as GMT
 participant "CcuTaskException" as CCU
-participant "AICPU\n(HDC回调)" as AICPU
 
-RT -> TEH : 异常回调 Process(exceptionInfo)
+RT -> TEH : 异常回调 Process
 TEH -> TEH : 检查 IsMC2Exception
-alt MC2 异常
-    TEH -> RT : TaskExceptionHandler::Process (旧流程)
-else 非 MC2 异常
-    TEH -> GMT : FindTaskInfo(deviceId, streamId, taskId)
+alt MC2异常 - 回退旧流程
+    TEH -> RT : TaskExceptionHandler::Process
+else 非MC2异常
+    TEH -> GMT : FindTaskInfo
     GMT --> TEH : curTask
     TEH -> TEH : 检查 isIndop_
-    alt 非 Indop 任务
-        TEH -> RT : TaskExceptionHandler::Process (旧流程)
-    else Indop 任务
-        alt TASK_CCU 类型
-            TEH -> CCU : ProcessCcuException(exceptionInfo, curTask)
+    alt 非Indop任务 - 回退旧流程
+        TEH -> RT : TaskExceptionHandler::Process
+    else Indop任务
+        alt TASK_CCU类型
+            TEH -> CCU : ProcessCcuException
         else 其他类型
-            TEH -> TEH : ProcessException(exceptionInfo, curTask)
+            TEH -> TEH : ProcessException
         end
     end
 end
