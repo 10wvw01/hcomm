@@ -61,16 +61,28 @@ AICPU 侧                                    Host 侧
 ### 3.1 Host 侧异常处理主流程
 
 @startuml
-participant "Runtime" as RT
+participant "上层框架" as USER
+participant "HcclDfxRegOpInfo\nByCommId" as REG
+participant "CollComm" as COMM
 participant "HcclCommDfx" as DFX
 participant "MirrorTaskManager" as MTM
 participant "GlobalMirrorTasks" as GMT
+participant "Thread/Channel" as TC
+participant "Runtime" as RT
 participant "TaskExceptionHost" as TEH
 participant "CcuTaskException" as CCU
 participant "Legacy" as LEG
 
+== 算子注册阶段：DfxOpInfo 注册 ==
+USER -> REG : 注册算子信息
+REG -> REG : ConvertToDfxOpInfo\n设置 isIndop_=true
+REG -> COMM : RegisterAicpuTaskExceptionCallback\n注册AICPU异常回调
+COMM -> TEH : RegisterGetAicpuTaskExceptionCallBack\n写入 g_communicatorCallbackMapV2
+REG -> DFX : SetCurrDfxOpInfo\n设置当前算子信息
+
 == 任务下发阶段：TaskInfo 注册 ==
-DFX -> DFX : AddTaskInfoCallback\n创建 TaskInfo
+TC -> DFX : AddTaskInfoCallback\n(通过Thread/Channel回调)
+DFX -> DFX : 创建 TaskInfo\n关联 DfxOpInfo
 DFX -> MTM : AddTaskInfo
 MTM -> GMT : 注册到全局任务镜像
 
