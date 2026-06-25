@@ -554,7 +554,31 @@ Hccl::RankGraph::GetPaths(netLayer, src, dst)
 
 ### 10.1 RankGraph 接口调用时序图
 
-![RankGraph 接口调用时序图](diagrams/topo_mgmt/topo_mgmt_01.png)
+```mermaid
+sequenceDiagram
+    actor User as 用户
+    participant CAPI as C API<br/>hccl_rank_graph.h
+    participant Adapter as C API适配层<br/>coll_comm_rank_graph_a_adpt.cc
+    participant CollComm as CollComm
+    participant V2 as RankGraphV2<br/>rank_graph_v2.cc
+    participant IRG as IRankGraph<br/>rank_graph_interface.cc
+    participant Core as Hccl::RankGraph<br/>rank_gph.h
+
+    User->>CAPI: HcclRankGraphGetLinks(comm, layer, src, dst, ...)
+    CAPI->>Adapter: GetRankGraphFromComm(comm)
+    Adapter->>CollComm: GetRankGraph()
+    CollComm-->>Adapter: hccl::RankGraph* (实际为 RankGraphV2*)
+    Adapter->>V2: GetLinks(netLayer, src, dst, ...)
+    V2->>IRG: GetLinks(...)
+    IRG->>Core: static_cast<RankGraph*>(rankGraphPtr_)
+    IRG->>Core: GetPaths(netLayer, src, dst)
+    Core-->>IRG: vector<NetInstance::Path>
+    IRG->>IRG: InsertInnerLink / InsertClosLinks<br/>(转换 Path → CommLink)
+    IRG-->>V2: linkListVec_.data(), size
+    V2-->>Adapter: HCCL_SUCCESS
+    Adapter-->>CAPI: 返回
+    CAPI-->>User: links, linkNum
+```
 
 ### 10.2 拓扑管理模块分层架构图
 
