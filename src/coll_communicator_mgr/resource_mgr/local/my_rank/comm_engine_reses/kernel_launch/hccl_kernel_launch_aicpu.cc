@@ -29,6 +29,7 @@ constexpr uint32_t NUM_ZERO = 0;
 constexpr uint32_t NUM_ONE = 1;
 constexpr uint32_t NUM_TWO = 2;
 constexpr uint32_t NUM_THREE = 3;
+static uint32_t g_KernelLaunchTimeout = UINT16_MAX;
 
 static HcclResult LaunchNotifyWaitToThread(
     HcclComm comm, aclrtStream unfoldStream, ThreadHandle srcThread, uint32_t dstNotifyIdx)
@@ -69,7 +70,7 @@ static HcclResult LaunchNotifyWaitToThread(
     aclrtLaunchKernelCfg cfg;
     aclrtLaunchKernelAttr attr;
     attr.id = ACL_RT_LAUNCH_KERNEL_ATTR_TIMEOUT;
-    attr.value.timeout = NOTIFY_DEFAULT_WAIT_TIME;
+    attr.value.timeout = g_KernelLaunchTimeout;
     cfg.numAttrs = 1;
     cfg.attrs = &attr;
     constexpr u32 numBlocks = 1;
@@ -122,7 +123,7 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     aclrtLaunchKernelCfg cfg;
     aclrtLaunchKernelAttr attr;
     attr.id = ACL_RT_LAUNCH_KERNEL_ATTR_TIMEOUT;
-    attr.value.timeout = NOTIFY_DEFAULT_WAIT_TIME;
+    attr.value.timeout = g_KernelLaunchTimeout;
     cfg.numAttrs = 1;
     cfg.attrs = &attr;
     constexpr u32 numBlocks = 1;
@@ -180,7 +181,7 @@ static HcclResult LaunchNotifyRecordToThread(
     aclrtLaunchKernelCfg cfg;
     aclrtLaunchKernelAttr attr;
     attr.id = ACL_RT_LAUNCH_KERNEL_ATTR_TIMEOUT;
-    attr.value.timeout = NOTIFY_DEFAULT_WAIT_TIME;
+    attr.value.timeout = g_KernelLaunchTimeout;
     cfg.numAttrs = 1;
     cfg.attrs = &attr;
     constexpr u32 numBlocks = 1;
@@ -238,16 +239,18 @@ static HcclResult AicpuKernelLaunchDirect(HcclComm comm, const HcclKernelFuncInf
 }
 
 HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const HcclKernelFuncInfo *funcInfo,
-    ThreadHandle aicpuThreadHandle, aclrtStream userStream)
+    ThreadHandle aicpuThreadHandle, aclrtStream userStream, const HcclKernelLaunchCfg *kernelLaunchCfg)
 {
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(userStream);
     CHK_PTR_NULL(funcInfo);
     CHK_PTR_NULL(opInfo);
+    CHK_PTR_NULL(kernelLaunchCfg);
 
     uint32_t argSize = funcInfo->argSize;
     void *args = funcInfo->args;
 
+    g_KernelLaunchTimeout = kernelLaunchCfg->timeOut;
     if (argSize > 0 && args == nullptr) {
         HCCL_ERROR("[HcclAicpuKernelLaunch] args is null but argSize[%u] > 0", argSize);
         return HCCL_E_PTR;
@@ -300,7 +303,7 @@ static HcclResult GetStreams(CollComm *collComm, std::vector<HcclP2pTask> &sorte
 
 HcclResult groupLaunchA5()
 {
-    std::vector<HcclComm> hcclGroupCommListV2 = GetHcclGroupCommList();
+    std::vector<HcclComm> &hcclGroupCommListV2 = GetHcclGroupCommList();
     HCCL_INFO("[groupLaunchA5] to the start hcclGroupCommListV2.size[%u]", hcclGroupCommListV2.size());
 
     for (HcclComm comm : hcclGroupCommListV2) {
@@ -353,6 +356,7 @@ HcclResult groupLaunchA5()
     }
 
     SetHcclP2pTaskNums(0);
+    hcclGroupCommListV2.clear();
 
     return HCCL_SUCCESS;
 }
