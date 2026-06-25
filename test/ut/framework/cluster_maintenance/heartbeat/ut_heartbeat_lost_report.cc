@@ -26,8 +26,6 @@ protected:
     void TearDown() override {}
 };
 
-// 覆盖 heartbeat.h:226: ConnInfo::lostReportCnt 默认值为 0
-// 覆盖 heartbeat.cc:1590: threshold = lostThreshold_ << lostReportCnt
 TEST_F(HeartbeatLostReportTest, LostReportCnt_Default_Zero_Threshold_Equals_LostThreshold)
 {
     ConnInfo info;
@@ -35,7 +33,6 @@ TEST_F(HeartbeatLostReportTest, LostReportCnt_Default_Zero_Threshold_Equals_Lost
     EXPECT_EQ(HCCL_LOST_THRESHOLD << info.lostReportCnt, HCCL_LOST_THRESHOLD);
 }
 
-// 覆盖 heartbeat.cc:1593: lostReportCnt++ 后 threshold 翻倍
 TEST_F(HeartbeatLostReportTest, LostReportCnt_PlusPlus_Doubles_Threshold)
 {
     ConnInfo info;
@@ -49,8 +46,6 @@ TEST_F(HeartbeatLostReportTest, LostReportCnt_PlusPlus_Doubles_Threshold)
     EXPECT_EQ(HCCL_LOST_THRESHOLD << info.lostReportCnt, HCCL_LOST_THRESHOLD * 4);
 }
 
-// 覆盖 heartbeat.cc:1591: lostNum >= threshold 时触发 SetStatus
-// 覆盖 heartbeat.cc:1593: 触发后 lostReportCnt++
 TEST_F(HeartbeatLostReportTest, LostCondition_Threshold_Boundary)
 {
     ConnInfo info;
@@ -62,13 +57,12 @@ TEST_F(HeartbeatLostReportTest, LostCondition_Threshold_Boundary)
 
     info.lostNum = threshold;
     EXPECT_TRUE(info.lostNum >= threshold);
-    info.lostReportCnt++;  // 模拟 heartbeat.cc:1593
+    info.lostReportCnt++;
 
     threshold = HCCL_LOST_THRESHOLD << info.lostReportCnt;
     EXPECT_EQ(threshold, HCCL_LOST_THRESHOLD * 2);
 }
 
-// 覆盖 heartbeat.cc:1306: ParseFrame 收到 OK 帧时 lostReportCnt 清零
 TEST_F(HeartbeatLostReportTest, ParseFrame_OK_Resets_LostReportCnt)
 {
     Heartbeat &hb = Heartbeat::GetInstance(0);
@@ -88,9 +82,10 @@ TEST_F(HeartbeatLostReportTest, ParseFrame_OK_Resets_LostReportCnt)
 
     hb.ParseFrame(frame, srcUid);
     EXPECT_EQ(hb.rankId2SocketMap_[srcUid].lostReportCnt, 0u);
+
+    hb.rankId2SocketMap_.erase(srcUid);
 }
 
-// 覆盖 heartbeat.cc:1306: ParseFrame 收到 STUCK 帧时 lostReportCnt 也清零
 TEST_F(HeartbeatLostReportTest, ParseFrame_STUCK_Resets_LostReportCnt)
 {
     Heartbeat &hb = Heartbeat::GetInstance(0);
@@ -110,4 +105,6 @@ TEST_F(HeartbeatLostReportTest, ParseFrame_STUCK_Resets_LostReportCnt)
 
     hb.ParseFrame(frame, srcUid);
     EXPECT_EQ(hb.rankId2SocketMap_[srcUid].lostReportCnt, 0u);
+
+    hb.rankId2SocketMap_.erase(srcUid);
 }
