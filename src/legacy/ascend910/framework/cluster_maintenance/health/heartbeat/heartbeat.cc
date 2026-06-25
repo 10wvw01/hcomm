@@ -1303,7 +1303,7 @@ HcclResult Heartbeat::ParseFrame(HeartBeatFrame &bf, UIDType &src)
     // 能够收到进程卡住表示心跳是正常的
     if (bf.status == HeartBeatStatus::HEARTBEAT_OK || bf.status == HeartBeatStatus::HEARTBEAT_STUCK) {
         rankId2SocketMap_[src].lostNum = 0;
-        rankId2SocketMap_[rem].lostReportCnt = 0;
+        rankId2SocketMap_[src].lostReportCnt = 0;
     }
 
     // 只有心跳非正常时才需要打印TRACE
@@ -1330,7 +1330,7 @@ HcclResult Heartbeat::ParseFrameWithOpCheck(HeartBeatFrameWithOpCheck &bf, UIDTy
  
     if (bf.status == HeartBeatStatus::HEARTBEAT_OK || bf.status == HeartBeatStatus::HEARTBEAT_STUCK) {
         rankId2SocketMap_[src].lostNum = 0;
-        rankId2SocketMap_[rem].lostReportCnt = 0;
+        rankId2SocketMap_[src].lostReportCnt = 0;
     }
  
     if (bf.status != HeartBeatStatus::HEARTBEAT_OK) {
