@@ -278,9 +278,11 @@ void HostUbConnection::CreateJetty()
         0, // HOST展开与AICPU展开传入jetty id为0，申请一个新的jetty
         0, // va由底层分配，此处填0即可。
         size, 0, sqDepth}; // 非CCUv2不需要填写sqeBufIndex
-    req.qos = qos_;
+    if (tpInfo.hasMappedJettyPriority) {
+        req.qos = static_cast<u8>(tpInfo.mappedJettyPriority & 0xFU);
+    }
     HCCL_INFO("[HostUbConnection][%s] jetty create qos[%u] (maps to attr.ub.priority lower 4 bits).", __func__,
-        static_cast<unsigned int>(qos_));
+        static_cast<unsigned int>(req.qos));
 
     repJetty_ = HrtRaUbCreateJetty(rdmaHandle, req);
 }
@@ -309,15 +311,13 @@ bool HostUbConnection::GetTpInfo()
     p.locAddr = locAddr;
     p.rmtAddr = rmtAddr;
     p.tpProtocol = tpProtocol;
-    // TpManager 缓存键为首次 GetTpInfo 时的 qos；qos_ 在成功后被改写为 mapped SL 供 CreateJetty 使用
-    p.qos = tpMgrReleaseQosCaptured_ ? tpMgrReleaseQos_ : static_cast<uint32_t>(qos_);
+    p.qos = static_cast<uint32_t>(qos_);
     auto ret = TpManager::GetInstance(devLogicId).GetTpInfo(p, tpInfo, true);
 
     switch (ret) {
         case HcclResult::HCCL_E_AGAIN:
             return false;
         case HcclResult::HCCL_SUCCESS:
-            OnGetTpInfoSuccess(p, tpInfo, tpMgrReleaseQos_, tpMgrReleaseQosCaptured_, qos_);
             GenerateLocalPsn();
             return true;
         case HcclResult::HCCL_E_NOT_FOUND:
@@ -362,8 +362,7 @@ void HostUbConnection::SetImportInfo()
 
 void HostUbConnection::ReleaseTp()
 {
-    ReleaseUbConnectionTp(HrtGetDevice(), locAddr, rmtAddr, tpProtocol, tpInfo, tpMgrReleaseQos_,
-        tpMgrReleaseQosCaptured_);
+    ReleaseUbConnectionTp(HrtGetDevice(), locAddr, rmtAddr, tpProtocol, tpInfo, static_cast<uint32_t>(qos_));
 }
 
 void HostUbConnection::ReleaseResource()

@@ -186,13 +186,13 @@ private:
     HcclResult FindAndGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult RunSyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
-    HcclResult StoreTpInfoResult(const RaUbGetTpInfoParam &param, const TpInfo &tmpTpInfo, TpInfo &tpInfo);
-    HcclResult SyncGetBootstrapTpAttr(const RaUbGetTpInfoParam &param, uint64_t firstTpHandle, TpAttr &tpAttr,
+    HcclResult StoreTpInfoResult(const RaUbGetTpInfoParam &param, TpInfo &tpInfo);
+    HcclResult SyncGetFirstTpAttrForSlPolicy(const RaUbGetTpInfoParam &param, uint64_t firstTpHandle, TpAttr &tpAttr,
         uint32_t &attrBitmap) const;
     HcclResult AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosReqMap,
-        const ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
-    HcclResult FinishGetTpInfoFromReq(ReqQosMap &qosReqMap, const ReqQosMap::iterator it,
-        std::unique_lock<std::mutex> &reqCtxLock, const RaUbGetTpInfoParam &param, TpInfo &tpInfo, const bool withSlPolicy);
+        ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
+    HcclResult FinishGetTpInfoFromReq(RequestCtx completedReqCtx, const RaUbGetTpInfoParam &param, TpInfo &tpInfo,
+        const bool withSlPolicy);
     void StartGetTpInfoListRequest(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, bool isSync) const;
     HcclResult FindAndGetTpAttr(const TpHandle tpHandle, TpAttrInfo &tpAttrInfo);
     HcclResult StartGetTpAttrRequest(const GetTpAttrParam &param, TpAttrRequestCtx &reqCtx, RdmaHandle rdmaHandle) const;
@@ -212,34 +212,9 @@ private:
     std::mutex &GetReqCtxMutex(const TpProtocol tpProtocol);
 };
 
-/// UbConnection 释放 TpInfo：Release 键须与 GetTpInfo 成功时记录的 qos 一致
-inline void ReleaseUbConnectionTp(int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
-    TpProtocol tpProtocol, TpInfo &tpInfo, uint32_t tpMgrReleaseQos, bool &tpMgrReleaseQosCaptured)
-{
-    if (tpInfo.tpHandle == 0) {
-        return;
-    }
-    RaUbGetTpInfoParam relParam(locAddr, rmtAddr, tpProtocol);
-    if (tpMgrReleaseQosCaptured) {
-        relParam.qos = tpMgrReleaseQos;
-    }
-    (void)TpManager::GetInstance(devLogicId).ReleaseTpInfo(relParam, tpInfo);
-    tpInfo.tpHandle = 0;
-    tpMgrReleaseQosCaptured = false;
-}
-
-/// GetTpInfo 成功时记录 release qos，并将 mapped jetty priority 更新 qos
-inline void OnGetTpInfoSuccess(const RaUbGetTpInfoParam &p, const TpInfo &tpInfo, uint32_t &tpMgrReleaseQos,
-    bool &tpMgrReleaseQosCaptured, u8 &qos)
-{
-    if (!tpMgrReleaseQosCaptured) {
-        tpMgrReleaseQos = p.qos;
-        tpMgrReleaseQosCaptured = true;
-    }
-    if (tpInfo.hasMappedJettyPriority) {
-        qos = static_cast<u8>(tpInfo.mappedJettyPriority & 0xFU);
-    }
-}
+/// UbConnection 释放 TpInfo：Release 键须与 GetTpInfo 时的业务 QoS 一致
+void ReleaseUbConnectionTp(int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
+    TpProtocol tpProtocol, TpInfo &tpInfo, uint32_t requestQos);
 
 } // namespace Hccl
 

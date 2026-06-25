@@ -98,8 +98,6 @@ private:
     Eid          rmtEid{};
     Eid          locEid{};
     u8           qos_{static_cast<u8>(HCOMM_UB_QOS_DEFAULT)};
-    uint32_t     tpMgrReleaseQos_{0};
-    bool         tpMgrReleaseQosCaptured_{false};
 
     u32       dieId{0};
     u32       funcId{0};
