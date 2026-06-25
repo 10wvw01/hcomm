@@ -1398,7 +1398,7 @@ HcclResult PingMesh::HccnRpingGetPayload(u32 deviceId, void **payload, u32 *payl
         //     bufferInfo->bufferSize, HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST);
         aclRet = rtMemcpyEx(payload_, bufferInfo->bufferSize, reinterpret_cast<void *>(bufferInfo->bufferVa),
             bufferInfo->bufferSize, rtMemcpyKind_t::RT_MEMCPY_DEVICE_TO_HOST);
-        HCCL_INFO("[hrtMemSyncCopyEx] Call aclrtMemcpy, ret[%d], dstAddr[%p], destMax[%llu], srcAddr[%p], count[%llu], "
+        HCCL_INFO("[HccnRpingGetPayload] Call aclrtMemcpy, ret[%d], dstAddr[%p], destMax[%u], srcAddr[%p], count[%u], "
             "rtKind[%d] mode[%d]", aclRet, payload_, bufferInfo->bufferSize, bufferInfo->bufferVa, bufferInfo->bufferSize, rtMemcpyKind_t::RT_MEMCPY_DEVICE_TO_HOST, mode);
         CHK_PRT_BREAK(aclRet != RT_ERROR_NONE,
             HCCL_ERROR("[HCCN][HccnRpingGetPayload]Get payload from device[%u] failed, bufferSize[%u], bufferVa[%llu].", deviceId,
