@@ -1836,7 +1836,7 @@ RS_ATTRI_VISI_DEF int RsHdcSocketSend(int fd, const void *data, uint64_t size)
 
     ret = RsDrvSocketSend(fd, sendData, sendSize, MSG_DONTWAIT | MSG_NOSIGNAL);
 
-    hccp_dbg("send fd:%d, sendSize:%llu, send %dB", fd, sendSize, ret);
+    hccp_dbg("send fd:%d, sendSize:%llu, sendData:%pK send %dB", fd, sendSize, sendData, ret);
     return ret;
 }
 
