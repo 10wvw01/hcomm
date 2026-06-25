@@ -4,7 +4,7 @@
 
 - **分析日期**：2026-06-24
 - **分析版本**：v1.0
-- **代码路径**：`src/legacy/ascend950/framework/topo/`
+- **代码路径**：`src/legacy/ascend950/framework/topo/new_topo_builder`
 - **平台**：Ascend 950 (CANN)
 
 ---
