@@ -266,12 +266,13 @@ TEST_F(AicpuUboeEndpointTest, Ut_When_Double_Register_Unregister_Memory_Expect_R
 
     CommMem mem = CreateCommMem((void*)0x01, 10, COMM_MEM_TYPE_DEVICE);
     void *memHandle;
+    void *aliasMemHandles;
 
     ret = HcommMemReg(endpointHandle, "memTag", &mem, &memHandle);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    ret = HcommMemReg(endpointHandle, "memTag", &mem, &memHandle);
+    ret = HcommMemReg(endpointHandle, "memTag", &mem, &aliasMemHandles);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    ret = HcommMemUnreg(endpointHandle, memHandle);
+    ret = HcommMemUnreg(endpointHandle, aliasMemHandles);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     ret = HcommMemUnreg(endpointHandle, memHandle);
     EXPECT_EQ(ret, HCCL_SUCCESS);

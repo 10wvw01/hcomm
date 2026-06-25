@@ -5,10 +5,11 @@
 #include "cpu_uboe_endpoint.h"
 #include "hccl/hccl_res.h"
 #include "log.h"
-#include "reged_mems/urma_mem.h"
+#include "urma_mem.h"
 #include "adapter_rts_common.h"
 #include "hccp_peer_manager.h"
 #include "server_socket_manager.h"
+#include "hccp.h"
 
 using Hccl::HcclException;
 using std::exception;
@@ -88,7 +89,7 @@ HcclResult CpuUboeEndpoint::Init()
     s32 devId = 0;
     CHK_RET(hrtGetDevice(&devId));
 
-    Hccl::HrtRaSocketSetWhiteListStatus(1);
+    RaSocketSetWhiteListStatus(1);
     EXCEPTION_CATCH(Hccl::HccpPeerManager::GetInstance().Init(devId), return HCCL_E_INTERNAL);
 
     u32 devPhyId = 0;
