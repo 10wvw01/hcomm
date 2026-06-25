@@ -108,7 +108,8 @@ HrtRaUbJettyImportedOutParam RaUbCtpImportJetty(RdmaHandle handle, u8 *key, u32 
     return ImportJetty(handle, key, keyLen, tokenValue, cfg);
 }
 
-HrtRaUbJettyImportedOutParam RaUbImportJetty(RdmaHandle handle, u8 *key, u32 keyLen, u32 tokenValue)
+HrtRaUbJettyImportedOutParam RaUbImportJetty(
+    RdmaHandle handle, u8 *key, u32 keyLen, u32 tokenValue, TpProtocol protocol)
 {
     struct JettyImportExpCfg cfg = {};
     return ImportJetty(handle, key, keyLen, tokenValue, cfg);
