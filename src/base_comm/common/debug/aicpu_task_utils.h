@@ -13,16 +13,30 @@
 
 #include <cstdint>
 
-#include "config_log.h" // 注意: 编译hccl_v2时使用950代码, 编译ccl_kernel时使用910代码
+#include "config_log.h" // 注意: 编译hccl_v2时使用950代码, 编译hcomm/ccl_kernel/aicpu_custom时使用910代码
 #include "sqe_v82.h"
 #include "udma_data_struct.h"
 
 #ifndef CCL_KERNEL_AICPU // hccl_v2
+// config_log
 using Hccl::GetDebugConfig;
+using Hccl::HCCL_TASK;
+// log
 using Hccl::HcclCheckLogLevel;
 using Hccl::HCCL_LOG_DEBUG;
-using Hccl::HCCL_TASK;
+using Hccl::HCCL_LOG_INFO;
+using Hccl::HCCL_LOG_WARN;
+using Hccl::HCCL_LOG_ERROR;
+using Hccl::LOG_TMPBUF_SIZE;
+using Hccl::SYSTEM_RESERVE_ERROR;
+using Hccl::HCCL_MODULE_ID;
+using Hccl::HcclSubModuleID;
+using Hccl::CallDlogNoSzFormat;
+using Hccl::CallDlogMemError;
+using Hccl::CallDlogPrintError;
+using Hccl::CallDlog;
 #else // ccl_kernel
+// config_log
 using hccl::GetDebugConfig;
 using hccl::HCCL_TASK;
 #endif
