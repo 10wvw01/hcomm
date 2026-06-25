@@ -17,7 +17,11 @@
 #include "sqe_v82.h"
 #include "udma_data_struct.h"
 
-#ifndef CCL_KERNEL_AICPU // hccl_v2
+#ifdef HCCL_V2 // hccl_v2
+// config_log
+using hccl::GetDebugConfig;
+using hccl::HCCL_TASK;
+#else // hcomm/ccl_kernel/aicpu_custom
 // config_log
 using Hccl::GetDebugConfig;
 using Hccl::HCCL_TASK;
@@ -35,10 +39,6 @@ using Hccl::CallDlogNoSzFormat;
 using Hccl::CallDlogMemError;
 using Hccl::CallDlogPrintError;
 using Hccl::CallDlog;
-#else // ccl_kernel
-// config_log
-using hccl::GetDebugConfig;
-using hccl::HCCL_TASK;
 #endif
 
 // 确认ptr应该为空
