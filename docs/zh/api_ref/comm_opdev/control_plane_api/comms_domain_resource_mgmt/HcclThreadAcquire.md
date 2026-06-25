@@ -32,7 +32,31 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
 
 ## 约束说明
 
-返回的通信线程与同步资源由库内管理，调用者严禁释放。
+1. 返回的通信线程与同步资源由库内管理，调用者严禁释放。
+
+2. 当前各产品型号支持的CommEngine：
+
+  - Ascend 950PR/Ascend 950DT：
+    - COMM_ENGINE_CPU
+    - COMM_ENGINE_CPU_TS
+    - COMM_ENGINE_AICPU
+    - COMM_ENGINE_AICPU_TS
+    - COMM_ENGINE_AIV
+    - COMM_ENGINE_CCU
+
+  - Atlas A3 训练系列产品/Atlas A3 推理系列产品：
+    - COMM_ENGINE_CPU
+    - COMM_ENGINE_CPU_TS
+    - COMM_ENGINE_AICPU
+    - COMM_ENGINE_AICPU_TS
+    - COMM_ENGINE_AIV
+
+  - Atlas A2 训练系列产品/Atlas A2 推理系列产品：
+    - COMM_ENGINE_CPU
+    - COMM_ENGINE_CPU_TS
+    - COMM_ENGINE_AICPU
+    - COMM_ENGINE_AICPU_TS
+    - COMM_ENGINE_AIV
 
 ## 调用示例
 
