@@ -2696,7 +2696,7 @@ void CommunicatorImpl::ExecAlgSelect(const CollOpParams &opParams, const OpMode 
         algorithmType_ = collAlgComponent->GetAlgorithmTypeForMC2CCU(curAlgName);
     }
     auto opAcceStateCacheIt = opAcceStateCache.find({opParams.opType, curAlgName});
-    if (opAcceStateCacheIt != opAcceStateCache.end()) {
+    if (false && opAcceStateCacheIt != opAcceStateCache.end()) {
         HCCL_INFO("[CommunicatorImpl][%s] opAcceStateCache find, reset accelerator[%s], algName[%s]", __func__, opAcceStateCacheIt->second.first.Describe().c_str(), opAcceStateCacheIt->second.second.c_str());
         opExecuteConfig.accState = opAcceStateCacheIt->second.first;
         curAlgName = opAcceStateCacheIt->second.second;
@@ -3018,7 +3018,9 @@ HcclResult CommunicatorImpl::AcceleratorFallback()
     // 下一个算子下发时，做完算法选择后，查找上述加速模式缓存，
     // 若能命中，按照上述已缓存的加速模式下发算子(大概率也是资源不足，走回退)；
     // 否则，按照算法选择的加速模式下发算子。
+    if (false) {
     opAcceStateCache.insert({{curOpParams.opType, needFallBackAlgName}, {opExecuteConfig.accState, curAlgName}});
+    }
     HCCL_INFO("[CommunicatorImpl][%s] opAcceStateCache opType[%s], needFallBackAlgName[%s], accelerator[%s], curAlgName[%s]", __func__,
               curOpParams.opType.Describe().c_str(), needFallBackAlgName.c_str(), opExecuteConfig.accState.Describe().c_str(), curAlgName.c_str());
 
