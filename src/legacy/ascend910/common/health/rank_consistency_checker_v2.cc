@@ -60,7 +60,7 @@ HcclResult RankConsistencyCheckerV2::RecordCommIdV2(const std::string &commId)
 HcclResult RankConsistencyCheckerV2::RecordSubCommRankTableV2(uint32_t rankNum, const uint32_t *rankIds)
 {
     // 基于父通信域详细rankTable信息能够校验通过的前提,在子通信域场景校验rankIds是否一致
-    rankTableCrcsV2_.clear();
+    rankTableCrcV2_.clear();
     u32 rankIdsCrc = 0;
     CHK_RET(CalcRawDataCrc(rankIds, rankNum * sizeof(uint32_t), rankIdsCrc));
     CHK_RET(RecordRankTableCrcV2(rankIdsCrc));
