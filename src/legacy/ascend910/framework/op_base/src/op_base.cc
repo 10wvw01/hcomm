@@ -44,7 +44,6 @@
 #include "comm_configer.h"
 #include "hccl_group.h"
 #include "hostdpu/dpu_kernel_entrance.h"
-#include "rank_consistency_checker_v2.h"
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
 #include "hcomm_c_adpt.h"
 #endif
