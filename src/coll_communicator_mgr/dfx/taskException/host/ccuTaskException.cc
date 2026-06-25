@@ -234,22 +234,12 @@ HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
     CHK_PRT_RET(kernel == nullptr, HCCL_ERROR("[%s]GetKernel nullptr, deviceId[%u], ccuKernelHandle[0x%llx]",
         __func__, deviceId, ccuKernelHandle), HCCL_E_PARA);
 
-    const auto& ccuChannels = kernel->GetChannels();
-    for (const auto& it : ccuChannels) {
-        void *channelPtr = nullptr;
-        HcclResult ret = static_cast<HcclResult>(HcommChannelGet(it, &channelPtr));
-        if (ret != HcclResult::HCCL_SUCCESS) {
-            HCCL_ERROR("[%s]HcommChannelGet failed, channelHandle[0x%llx], skip.", __func__, it);
-            continue;
-        }
-        auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-        if (channelImpl == nullptr) {
-            HCCL_ERROR("[%s]dynamic_cast CcuUrmaChannel failed, channelHandle[0x%llx], skip.", __func__, it);
-            continue;
-        }
-        g_channelIdToHandle[channelImpl->GetChannelId()] = it;
+    g_channelIdToHandle.clear();
+    const auto& channelIdMap = kernel->GetChannelIdMap();
+    for (const auto& [channelId, channelHandle] : channelIdMap) {
+        g_channelIdToHandle[channelId] = channelHandle;
         HCCL_RUN_INFO("[%s]deviceId[%d], ccuKernelHandle[0x%llx], channelId[%u], channelHandle[0x%llx]",
-            __func__, deviceId, ccuKernelHandle, channelImpl->GetChannelId(), it);
+            __func__, deviceId, ccuKernelHandle, channelId, channelHandle);
     }
     return HCCL_SUCCESS;
 }
@@ -1486,6 +1476,7 @@ HcclResult CcuTaskException::GetCcuChannelHandleById(u16 channelId, u64& channel
     std::lock_guard<std::mutex> lock(g_channelMapMutex);
     auto it = g_channelIdToHandle.find(channelId);
     if (it == g_channelIdToHandle.end()) {
+        HCCL_ERROR("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
         HCCL_ERROR("[%s]channelId[%u] not found", __func__, channelId);
         for (auto info : g_channelIdToHandle) {
             HCCL_ERROR("[%s]g_channelIdToHandle[%u]=[0x%llx]", __func__, info.first, info.second);
