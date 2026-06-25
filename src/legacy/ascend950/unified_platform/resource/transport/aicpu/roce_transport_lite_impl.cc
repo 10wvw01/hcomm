@@ -308,15 +308,15 @@ void RoceTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, co
 
 void RoceTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
 {
-    u64 dbAddr = 0;
-    u64 dbValue = 0;
+    // u64 dbAddr = 0;
+    // u64 dbValue = 0;
 
-    // Post Wqe && return dbValue
-    connVec_[0]->Write(
-        GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt), dbAddr, dbValue);
+    // // Post Wqe && return dbValue
+    // connVec_[0]->Write(
+    //     GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt), dbAddr, dbValue);
 
-    // Ring Doorbell
-    BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+    // // Ring Doorbell
+    // BuildRdmaDbSendTask(stream, dbAddr, dbValue);
 }
 
 void RoceTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn, const StreamLite &stream)

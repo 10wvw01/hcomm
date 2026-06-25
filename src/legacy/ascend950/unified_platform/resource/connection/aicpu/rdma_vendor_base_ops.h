@@ -160,7 +160,7 @@ protected:
     // 搬运wqe(通用实现), 把 Wqe 写到 SQ
     HcclResult CommitWqe(const void *wqe, uint32_t wqeSize)
     {
-        HCCL_INFO("[RdmaBaseOps::%s] Memcpy wqe start, i[%u]", __func__, sqHead_);
+        HCCL_INFO("[RdmaBaseOps::%s] Memcpy wqe start, Now SQ PI: [%u]", __func__, sqHead_);
 
         // 写wqe到va
         auto sqDepth = sqContext_->depth;
@@ -174,7 +174,7 @@ protected:
         // pi维护用于传入DB Send用于Rtsq 敲door bell
         sqHead_ = sqHead_ + 1;
 
-        HCCL_INFO("[RdmaBaseOps::%s] Memcpy wqe end, pi[%u]", __func__, sqHead_);
+        HCCL_INFO("[RdmaBaseOps::%s] Memcpy wqe end, Now SQ PI: [%u]", __func__, sqHead_);
         return HCCL_SUCCESS;
     }
 
