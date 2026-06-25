@@ -110,9 +110,13 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
         }
     }
 
-    for (auto &Iter : g_ChannelD2HMap) {
-        HCCL_INFO("TESTZJN --- ChannelProcess::ChannelGet handle[%llx], deviceId[%d], channel[%llx]",
-            Iter->second, Iter->first.deviceId, Iter->first.handle);
+    for (const auto &Iter : g_ChannelD2HMap) {
+        HCCL_INFO("TESTZJN --- [ChannelProcess][%s] key{deviceId[%d], handle[0x%llx]} -> value[0x%llx]",
+            __func__,
+            Iter.first.deviceId,
+            Iter.first.handle,
+            Iter.second
+        );
     }
     return HCCL_SUCCESS;
 }
@@ -662,9 +666,13 @@ HcclResult ChannelProcess::ChannelGet(const ChannelHandle channelHandle, void **
 
     std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
     DeviceChannelKey key{deviceId, channelHandle};
-    for (auto &Iter : g_ChannelD2HMap) {
-        HCCL_INFO("TESTZJN --- ChannelProcess::ChannelGet handle[%llx], deviceId[%d], channel[%llx]",
-            Iter->second, Iter->first.deviceId, Iter->first.handle);
+    for (const auto &Iter : g_ChannelD2HMap) {
+        HCCL_INFO("TESTZJN --- [ChannelProcess][%s] key{deviceId[%d], handle[0x%llx]} -> value[0x%llx]",
+            __func__,
+            Iter.first.deviceId,
+            Iter.first.handle,
+            Iter.second
+        );
     }
     HCCL_INFO("TESTZJN --- ChannelProcess::ChannelGet deviceId[%d], channel[%llx]", deviceId, channelHandle);
 
