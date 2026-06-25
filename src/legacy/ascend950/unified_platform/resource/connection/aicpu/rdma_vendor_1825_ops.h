@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -64,10 +64,10 @@ inline uint64_t Htonll64(uint64_t x) {
 
 using Roce3CtrlSeg = struct {
     // Control Segment
-    uint8_t owner_sl;
-    uint8_t df_tsl;
-    uint16_t wf_bdsl;
-    uint32_t cl_pi;
+    uint8_t owner_sl;   /* ownerbit:ctrl_section_length:csl:dif_sl = 1:2:2:3; */
+    uint8_t df_tsl;     /* cr:df:va:tal = 1:1:1:5; */
+    uint16_t wf_bdsl;   /* cf:wf:wqe_msn:fde:fast:drvsl:bdsl = 1:1:2:1:1:2:8; */
+    uint32_t cl_pi;     /* cl:signature:mask_pi = 4:8:20; */
     uint64_t db;        /* used by direct wqe*/
 };
 
@@ -200,8 +200,8 @@ using Roce3DbEntry = struct {
 };
 
 enum class ROCE3_OPCODE : uint32_t {
-    ROCE_OPCODE_RDMA_WRITE  = 0U,
-    ROCE_OPCODE_RDMA_READ   = 4U
+    ROCE_OPCODE_RDMA_WRITE  = 4U,
+    ROCE_OPCODE_RDMA_READ   = 8U
 };
 
 
@@ -338,7 +338,7 @@ private:
         wqe->ctrl.owner_sl  = (owner << ROCE_WQE_OWNERBIT_SHIFT) | ROCE_WQE_CTRL_VALUE;
 
         // 不产生cqe + task字段的长度
-        wqe->ctrl.df_tsl    = 0U << ROCE_SQ_SIGNAL_SHIFT | ROCE_SQ_VA_VALUE;            
+        wqe->ctrl.df_tsl    = 1U << ROCE_SQ_SIGNAL_SHIFT | ROCE_SQ_VA_VALUE;
         wqe->ctrl.df_tsl    |= sizeof(Roce3TaskWqeSeg) / ROCE_TASK_SEG_ALIGN;
 
         // fast_dma + SSN + sge长度
@@ -363,6 +363,7 @@ private:
         wqe->task.tskSeg.dw0.fence  = 0;
         wqe->task.tskSeg.dw0.opType = params.opCode;
         wqe->task.tskSeg.dw0.se     = 0;
+        wqe->task.tskSeg.value      = Htonl32(wqe->task.tskSeg.value);
 
         wqe->task.dataLen   = Htonl32(params.loc.GetSize());
         wqe->task.immData   = 0;
@@ -390,7 +391,7 @@ private:
             HCCL_ERROR("[Rdma1825Ops::%s] DataType %u not support by inline reduce", __func__, dataTypeIdx);
             return HCCL_E_NOT_SUPPORT;
         }
-    
+
         uint32_t reduceOpIdx = static_cast<uint32_t>(reduceOp);
         if (reduceOpIdx >= sizeof(Roce3ReduceOpTypeMap) / sizeof(uint32_t)) {
             HCCL_ERROR("[Rdma1825Ops::%s] invalid ReduceOpType %u", __func__, reduceOpIdx);
@@ -419,7 +420,7 @@ private:
 
         // ----- Data Seg -----
         wqe->data.bufAddr   = Htonll64(static_cast<uint64_t>(params.loc.GetAddr()));
-        wqe->data.leKey     = Htonl32(params.loc.GetLkey() | ROCE_WQE_NEXT_SGE_INVALID);  // 当前sge就是最后一个
+        wqe->data.leKey     = Htonl32((params.loc.GetLkey() & (~ROCE_WQE_NEXT_SGE_INVALID)) | ROCE_WQE_NEXT_SGE_INVALID);  // 当前sge就是最后一个
         wqe->data.rLen      = Htonl32(params.loc.GetSize());
 
         HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillDataSeg OK", __func__);
@@ -437,7 +438,7 @@ private:
             if (rcqe == NULL) {
                 return CQ_EMPTY;
             }
-            
+
             ++cqHead_;
 
             uint32_t cqe_type = ((rcqe->op_sr_wqebb) >> ROCE_CQE_OPCODE_SHIFT) & ROCE_CQE_OPCODE_MASK;
