@@ -49,7 +49,7 @@ bool IsSupportReduce(HcommDataType dataType, HcommReduceOp op)
 int32_t HcommSetNotifyWaitTimeOut(float timeOut)
 {
     uint32_t timeOutInt = static_cast<uint32_t>(timeOut); // 后续支持小数配置后修改
-    HCCL_INFO("[%s] START. timeOut[%u].", __func__, timeOutInt);
+    HCCL_INFO("[%s] START in cpu. timeOut[%u].", __func__, timeOutInt);
     return g_threadLaunchCtx.SetNotifyWaitTimeOut(timeOutInt);
 }
 

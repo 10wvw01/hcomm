@@ -376,14 +376,14 @@ inline HcclResult CheckDataTypeAndReduceOp(HcommDataType dataType, HcommReduceOp
 int32_t HcommSetNotifyWaitTimeOut(float timeOut)
 {
     uint32_t timeOutInt = static_cast<uint32_t>(timeOut); // 后续支持小数配置后修改
-    HCCL_INFO("[%s] START. timeOut[%u].", __func__, timeOutInt);
+    HCCL_INFO("[%s] START in aicpu_ts. timeOut[%u].", __func__, timeOutInt);
     return g_threadLaunchCtx.SetNotifyWaitTimeOut(timeOutInt);
 }
 
 int32_t HcommThreadResAcquireTimeOut(float timeOut)
 {
     uint32_t timeOutInt = static_cast<uint32_t>(timeOut); // 后续支持小数配置后修改
-    HCCL_INFO("[%s] START. timeOut[%u].", __func__, timeOutInt);
+    HCCL_INFO("[%s] START in aicpu_ts. timeOut[%u].", __func__, timeOutInt);
     return g_threadLaunchCtx.SetSqFullTimeOut(timeOutInt);
 }
 
