@@ -11,14 +11,47 @@
 #include "string_util.h"
 #include "exception_util.h"
 #include "ccu_api_exception.h"
+#include "ccu_ins_generater_base.h"
+#include "ccu_ins_generater_v1.h"
+#include "ccu_ins_generater_v2.h"
+#include "ccu_kernel.h"
 
 namespace hcomm {
 namespace CcuRep {
 
-CcuRepLoop::CcuRepLoop(const std::string &label, const Variable &loopParam) : label(label), loopParam(loopParam)
+using namespace Hccl;
+
+CcuRepLoop::CcuRepLoop(CcuInsGeneraterBase* insGeneratorPtr, const std::string &label, const Variable &loopParam) :
+    insGeneratorPtr_(insGeneratorPtr), label(label), loopParam(loopParam)
 {
     type       = CcuRepType::LOOP;
-    instrCount = 1; // loop翻译需要1条指令
+    instrCount = insGeneratorPtr_->GetInstrCount(type);
+    supportCcuV1 = true;
+    supportCcuV2 = false;  // 缺少A6格式下必需的loop参数
+}
+
+CcuRepLoop::CcuRepLoop(CcuInsGeneraterBase* insGeneratorPtr, const std::string &label,
+    const Variable &loopParam, const Variable &loopIterNum, const Variable &loopGsaOffset) :
+    insGeneratorPtr_(insGeneratorPtr), label(label), loopParam(loopParam), loopIterNum(loopIterNum), loopGsaOffset(loopGsaOffset)
+{
+    type       = CcuRepType::LOOP;
+    instrCount = insGeneratorPtr_->GetInstrCount(type);
+    supportCcuV1 = false;  // loopParam按照A6格式填写，不适用A5
+    supportCcuV2 = true;
+}
+
+void CcuRepLoop::ValidateInsGeneratorForLoop()
+{
+    CcuInsGeneraterV1* tmpPtrV1 = dynamic_cast<CcuInsGeneraterV1*>(insGeneratorPtr_);
+    CcuInsGeneraterV2* tmpPtrV2 = dynamic_cast<CcuInsGeneraterV2*>(insGeneratorPtr_);
+    if (tmpPtrV1 && !supportCcuV1) {
+        // 在A5场景下没有使用A5的loop调用方式
+        Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepLoop for A5 when supportCcuV1 is false!");
+    }
+    if (tmpPtrV2 && !supportCcuV2) {
+        // 在A6场景下没有使用A6的loop调用方式
+        Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepLoop for A6 when supportCcuV2 is false!");
+    }
 }
 
 const std::string &CcuRepLoop::GetLabel() const
@@ -33,11 +66,14 @@ void CcuRepLoop::Reference(std::shared_ptr<CcuRepLoopBlock> refRep)
 
 std::shared_ptr<CcuRepBase> CcuRepLoop::SetLoopParam(Executor executor, Variable var)
 {
-    return std::make_shared<CcuRepSetLoop>(loopParam, executor, var);
+    return std::make_shared<CcuRepSetLoop>(insGeneratorPtr_, loopParam, executor, var);
 }
 
-bool CcuRepLoop::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
+bool CcuRepLoop::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
+    ValidateInsGeneratorForLoop();
+
     this->instrId = instrId;
     translated    = true;
 
@@ -47,6 +83,7 @@ bool CcuRepLoop::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &
         Hccl::THROW<Hccl::CcuApiException>("Reference To Invalid LoopBlock");
     }
 
+<<<<<<< HEAD
     uint16_t startInstrId = loopBlock->StartInstrId();
     uint16_t loopBlockInstrCount = loopBlock->InstrCount();
     if (loopBlockInstrCount == 0) {
@@ -70,6 +107,11 @@ bool CcuRepLoop::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &
     LoopInstr(instr++, startInstrId, endInstrId, loopParam.Id());
 
 
+=======
+    CHK_RET_THROW(Hccl::CcuApiException,
+        Hccl::StringFormat("[CcuRepLoop][%s] failed to translate repLoop for instrId[%u] ", __func__, instrId),
+            insGeneratorPtr_->CcuRepLoopTranslate(ccuKernel, instr, instrId, this));
+>>>>>>> d47561b1 (A6 push back to trunk, data plane & ccurep translate)
     instrId += instrCount;
 
     return translated;

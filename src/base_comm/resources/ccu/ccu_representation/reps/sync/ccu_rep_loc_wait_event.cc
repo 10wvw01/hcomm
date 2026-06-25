@@ -9,40 +9,35 @@
  */
 
 #include "ccu_rep_loc_wait_event.h"
-
 #include <climits>
-
+#include "ccu_rep_v1.h"
 #include "string_util.h"
 #include "exception_util.h"
 #include "ccu_api_exception.h"
-
+#include "ccu_ins_generater_v1.h"
+#include "ccu_ins_generater_v2.h"
+#include "ccu_kernel.h"
 namespace hcomm {
 namespace CcuRep {
 
-CcuRepLocWaitEvent::CcuRepLocWaitEvent(const CompletedEvent &event, uint32_t mask, bool isProfiling)
-    : event_(event), mask_(mask), isProfiling_(isProfiling)
+CcuRepLocWaitEvent::CcuRepLocWaitEvent(CcuInsGeneraterBase* insGenPtr, const CompletedEvent &event, uint32_t mask, bool isProfiling)
+    : insGenPtr(insGenPtr), event_(event), mask_(mask), isProfiling_(isProfiling)
 {
     type       = CcuRepType::LOC_WAIT_EVENT;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
-bool CcuRepLocWaitEvent::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
+bool CcuRepLocWaitEvent::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
     this->instrId = instrId;
     translated    = true;
 
-    // SetCKEInstr支持硬件profiling功能
-    if (isProfiling_) {
-        SetCKEInstr(instr++, 0, 0, event_.Id(), mask_, 1);
-    } else {
-        ClearCKEInstr(instr++, 0, 0, event_.Id(), mask_, 1);
-    }
-
+    insGenPtr->CcuRepLocWaitEventTranslate(ccuKernel, instr, this);
+    
     CHK_PRT_THROW((instrId > UINT16_MAX - instrCount),
         HCCL_ERROR("[CcuRepLocWaitEvent::Translate]uint16 integer overflow occurs, "
             "instrId = [%hu], instrCount = [%hu]", instrId, instrCount),
         Hccl::CcuApiException, "integer overflow");
-
     instrId += instrCount;
     return translated;
 }
