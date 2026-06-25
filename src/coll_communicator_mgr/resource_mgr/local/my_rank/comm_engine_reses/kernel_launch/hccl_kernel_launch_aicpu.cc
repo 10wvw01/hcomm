@@ -244,6 +244,7 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const 
     CHK_PTR_NULL(userStream);
     CHK_PTR_NULL(funcInfo);
     CHK_PTR_NULL(opInfo);
+    CHK_PTR_NULL(kernelLaunchCfg);
 
     uint32_t argSize = funcInfo->argSize;
     void *args = funcInfo->args;
@@ -300,7 +301,7 @@ static HcclResult GetStreams(CollComm *collComm, std::vector<HcclP2pTask> &sorte
 
 HcclResult groupLaunchA5()
 {
-    std::vector<HcclComm> hcclGroupCommListV2 = GetHcclGroupCommList();
+    std::vector<HcclComm> &hcclGroupCommListV2 = GetHcclGroupCommList();
     HCCL_INFO("[groupLaunchA5] to the start hcclGroupCommListV2.size[%u]", hcclGroupCommListV2.size());
 
     for (HcclComm comm : hcclGroupCommListV2) {
@@ -353,6 +354,7 @@ HcclResult groupLaunchA5()
     }
 
     SetHcclP2pTaskNums(0);
+    hcclGroupCommListV2.clear();
 
     return HCCL_SUCCESS;
 }
