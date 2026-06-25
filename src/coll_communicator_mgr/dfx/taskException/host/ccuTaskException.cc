@@ -237,9 +237,16 @@ HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
     const auto& ccuChannels = kernel->GetChannels();
     for (const auto& it : ccuChannels) {
         void *channelPtr = nullptr;
-        CHK_RET(static_cast<HcclResult>(HcommChannelGet(it, &channelPtr)));
+        HcclResult ret = static_cast<HcclResult>(HcommChannelGet(it, &channelPtr));
+        if (ret != HcclResult::HCCL_SUCCESS) {
+            HCCL_ERROR("[%s]HcommChannelGet failed, channelHandle[0x%llx], skip.", __func__, it);
+            continue;
+        }
         auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-        CHK_PTR_NULL(channelImpl);
+        if (channelImpl == nullptr) {
+            HCCL_ERROR("[%s]dynamic_cast CcuUrmaChannel failed, channelHandle[0x%llx], skip.", __func__, it);
+            continue;
+        }
         g_channelIdToHandle[channelImpl->GetChannelId()] = it;
         HCCL_RUN_INFO("[%s]deviceId[%d], ccuKernelHandle[0x%llx], channelId[%u], channelHandle[0x%llx]",
             __func__, deviceId, ccuKernelHandle, channelImpl->GetChannelId(), it);
