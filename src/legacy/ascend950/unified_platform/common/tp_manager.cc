@@ -159,7 +159,7 @@ static bool DeviceSupportsRaGetTpAttr(uint32_t phyId)
 static uint32_t BuildGetTpAttrBitmapForSlPolicy(TpProtocol tpProtocol)
 {
     uint32_t bitmap = (1U << kTpAttrSlAvailableBit) | kTpAttrBitmapSl;
-    if (tpProtocol == TpProtocol::UBOE) {
+    if (tpProtocol == TpProtocol::UBOE || tpProtocol == TpProtocol::UBG) {
         bitmap |= kTpAttrBitmapDscp | (1U << kTpAttrDscpConfigModeBit);
     }
     return bitmap;
@@ -263,11 +263,11 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
             __func__, devPhyId, static_cast<int>(isSync), param.locAddr.Describe().c_str());
         return HcclResult::HCCL_E_INTERNAL;
     }
-    // TP / UBOE：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
-    if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE) {
+    // TP / UBOE / UBG：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
+    if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE || param.tpProtocol == TpProtocol::UBG) {
         CHK_RET(CommitMappedSlToTpAttr(isSync, ctxHandle, tpHandle, mappedSl));
     }
-    if (param.tpProtocol == TpProtocol::UBOE && tpAttr.dscpConfigMode == 0) {
+    if ((param.tpProtocol == TpProtocol::UBOE || param.tpProtocol == TpProtocol::UBG) && tpAttr.dscpConfigMode == 0) {
         const uint8_t dscpBefore = static_cast<uint8_t>(tpAttr.dscp & 0x3FU);
         const uint8_t requestQos = static_cast<uint8_t>(param.qos & 0xFFU);
         const uint8_t dscpLookupQos = ResolveUboeDscpLookupQos(param, nTp, slMask);
@@ -330,7 +330,7 @@ bool TpManager::CheckRequestResult(RequestHandle &reqHandle) const
 }
 
 HcclResult CheckTpProtocol(const TpProtocol tpProtocol) {
-    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE) {
+    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE && tpProtocol != TpProtocol::UBG) {
         HCCL_WARNING("[TpManager][%s] failed, tpProtocol[%d] is not supported.",
             __func__, tpProtocol);
         return HcclResult::HCCL_E_NOT_SUPPORT;
