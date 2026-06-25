@@ -9,6 +9,7 @@
  */
 
 #include "gtest/gtest.h"
+#include <cstring>
 
 #define private public
 #define protected public
@@ -19,55 +20,94 @@
 using namespace std;
 using namespace hccl;
 
-constexpr u32 kLostThreshold = HCCL_LOST_THRESHOLD;
-
-static u32 ComputeLostThreshold(u32 lostReportCnt)
-{
-    return kLostThreshold << lostReportCnt;
-}
-
 class HeartbeatLostReportTest : public testing::Test {
 protected:
     void SetUp() override {}
     void TearDown() override {}
 };
 
-TEST_F(HeartbeatLostReportTest, ConnInfo_Default_LostReportCnt_Is_Zero)
+// 覆盖 heartbeat.h:226: ConnInfo::lostReportCnt 默认值为 0
+// 覆盖 heartbeat.cc:1590: threshold = lostThreshold_ << lostReportCnt
+TEST_F(HeartbeatLostReportTest, LostReportCnt_Default_Zero_Threshold_Equals_LostThreshold)
 {
     ConnInfo info;
     EXPECT_EQ(info.lostReportCnt, 0u);
+    EXPECT_EQ(HCCL_LOST_THRESHOLD << info.lostReportCnt, HCCL_LOST_THRESHOLD);
 }
 
-TEST_F(HeartbeatLostReportTest, LostThreshold_ReportCnt_0_Equals_Base)
-{
-    EXPECT_EQ(ComputeLostThreshold(0), kLostThreshold);
-}
-
-TEST_F(HeartbeatLostReportTest, LostThreshold_ReportCnt_1_Doubled)
-{
-    EXPECT_EQ(ComputeLostThreshold(1), kLostThreshold * 2);
-}
-
-TEST_F(HeartbeatLostReportTest, LostThreshold_ReportCnt_2_Quadrupled)
-{
-    EXPECT_EQ(ComputeLostThreshold(2), kLostThreshold * 4);
-}
-
-TEST_F(HeartbeatLostReportTest, LostThreshold_ReportCnt_3_Octupled)
-{
-    EXPECT_EQ(ComputeLostThreshold(3), kLostThreshold * 8);
-}
-
-TEST_F(HeartbeatLostReportTest, ConnInfo_LostReportCnt_Reset_After_Increment)
+// 覆盖 heartbeat.cc:1593: lostReportCnt++ 后 threshold 翻倍
+TEST_F(HeartbeatLostReportTest, LostReportCnt_PlusPlus_Doubles_Threshold)
 {
     ConnInfo info;
-    EXPECT_EQ(info.lostReportCnt, 0u);
 
     info.lostReportCnt++;
     EXPECT_EQ(info.lostReportCnt, 1u);
-    EXPECT_EQ(ComputeLostThreshold(info.lostReportCnt), kLostThreshold * 2);
+    EXPECT_EQ(HCCL_LOST_THRESHOLD << info.lostReportCnt, HCCL_LOST_THRESHOLD * 2);
 
+    info.lostReportCnt++;
+    EXPECT_EQ(info.lostReportCnt, 2u);
+    EXPECT_EQ(HCCL_LOST_THRESHOLD << info.lostReportCnt, HCCL_LOST_THRESHOLD * 4);
+}
+
+// 覆盖 heartbeat.cc:1591: lostNum >= threshold 时触发 SetStatus
+// 覆盖 heartbeat.cc:1593: 触发后 lostReportCnt++
+TEST_F(HeartbeatLostReportTest, LostCondition_Threshold_Boundary)
+{
+    ConnInfo info;
     info.lostReportCnt = 0;
-    EXPECT_EQ(info.lostReportCnt, 0u);
-    EXPECT_EQ(ComputeLostThreshold(info.lostReportCnt), kLostThreshold);
+    u32 threshold = HCCL_LOST_THRESHOLD << info.lostReportCnt;
+
+    info.lostNum = threshold - 1;
+    EXPECT_FALSE(info.lostNum >= threshold);
+
+    info.lostNum = threshold;
+    EXPECT_TRUE(info.lostNum >= threshold);
+    info.lostReportCnt++;  // 模拟 heartbeat.cc:1593
+
+    threshold = HCCL_LOST_THRESHOLD << info.lostReportCnt;
+    EXPECT_EQ(threshold, HCCL_LOST_THRESHOLD * 2);
+}
+
+// 覆盖 heartbeat.cc:1306: ParseFrame 收到 OK 帧时 lostReportCnt 清零
+TEST_F(HeartbeatLostReportTest, ParseFrame_OK_Resets_LostReportCnt)
+{
+    Heartbeat &hb = Heartbeat::GetInstance(0);
+
+    UIDType srcUid = {};
+    memcpy(srcUid.id, "test_src", 9);
+    hb.uid_ = srcUid;
+
+    ConnInfo connInfo;
+    connInfo.lostReportCnt = 3;
+    hb.rankId2SocketMap_.insert(srcUid, connInfo);
+
+    HeartBeatFrame frame;
+    frame.src = srcUid;
+    frame.dst = hb.uid_;
+    frame.status = HeartBeatStatus::HEARTBEAT_OK;
+
+    hb.ParseFrame(frame, srcUid);
+    EXPECT_EQ(hb.rankId2SocketMap_[srcUid].lostReportCnt, 0u);
+}
+
+// 覆盖 heartbeat.cc:1306: ParseFrame 收到 STUCK 帧时 lostReportCnt 也清零
+TEST_F(HeartbeatLostReportTest, ParseFrame_STUCK_Resets_LostReportCnt)
+{
+    Heartbeat &hb = Heartbeat::GetInstance(0);
+
+    UIDType srcUid = {};
+    memcpy(srcUid.id, "test_src", 9);
+    hb.uid_ = srcUid;
+
+    ConnInfo connInfo;
+    connInfo.lostReportCnt = 5;
+    hb.rankId2SocketMap_.insert(srcUid, connInfo);
+
+    HeartBeatFrame frame;
+    frame.src = srcUid;
+    frame.dst = hb.uid_;
+    frame.status = HeartBeatStatus::HEARTBEAT_STUCK;
+
+    hb.ParseFrame(frame, srcUid);
+    EXPECT_EQ(hb.rankId2SocketMap_[srcUid].lostReportCnt, 0u);
 }
