@@ -271,7 +271,7 @@ HcommResult CreatePluginEndpoint(const EndpointDesc *endpoint, EndpointHandle *e
     }
     void *pluginCtx = nullptr;
     HcommNicEndpointOps *ops = nullptr;
-    CHK_RET(static_cast<HcclResult>(entry->createEndpoint(endpoint, sizeof(*endpoint), &pluginCtx, &ops)));
+    CHK_RET(static_cast<HcclResult>(entry->createEndpoint(endpoint, &pluginCtx, &ops)));
     HcommResult ret = InitPluginCtxOrDestroy(ops, pluginCtx);
     if (ret != HCCL_SUCCESS) {
         return ret;
@@ -306,8 +306,8 @@ HcommResult CreatePluginChannel(EndpointHandle endpointHandle, const HcommChanne
     CHK_PTR_NULL(channelHandle);
     void *pluginCtx = nullptr;
     HcommNicChannelOps *ops = nullptr;
-    CHK_RET(static_cast<HcclResult>(endpointCtx->entry->createChannel(endpointCtx->ctx, channelDesc,
-        sizeof(*channelDesc), &pluginCtx, &ops)));
+    CHK_RET(static_cast<HcclResult>(
+        endpointCtx->entry->createChannel(endpointCtx->ctx, channelDesc, &pluginCtx, &ops)));
     HcommResult ret = InitPluginCtxOrDestroy(ops, pluginCtx);
     if (ret != HCCL_SUCCESS) {
         return ret;

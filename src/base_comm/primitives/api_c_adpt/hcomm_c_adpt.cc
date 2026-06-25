@@ -379,12 +379,6 @@ HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle)
 
 HcommResult HcommEndpointStartListen(EndpointHandle endpointHandle, uint32_t port, HcommEndpointListenConfig* config)
 {
-    bool handled = false;
-    CHK_RET(static_cast<HcclResult>(PluginEndpointStartListen(endpointHandle, port, config, handled)));
-    if (handled) {
-        return HCCL_SUCCESS;
-    }
-
     (void)config;
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
@@ -395,12 +389,6 @@ HcommResult HcommEndpointStartListen(EndpointHandle endpointHandle, uint32_t por
 
 HcommResult HcommEndpointStopListen(EndpointHandle endpointHandle, uint32_t port)
 {
-    bool handled = false;
-    CHK_RET(static_cast<HcclResult>(PluginEndpointStopListen(endpointHandle, port, handled)));
-    if (handled) {
-        return HCCL_SUCCESS;
-    }
-
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
@@ -539,11 +527,6 @@ HcommResult HcommMemGrant(EndpointHandle endpointHandle, const HcommMemGrantInfo
 {
     CHK_PTR_NULL(remoteGrantInfo);
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
-    bool handled = false;
-    CHK_RET(static_cast<HcclResult>(PluginMemGrant(endpointHandle, remoteGrantInfo, handled)));
-    if (handled) {
-        return HCCL_SUCCESS;
-    }
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
@@ -562,11 +545,6 @@ HcommResult HcommMemGetAllMemHandles(EndpointHandle endpointHandle, void **memHa
 {
     CHK_PTR_NULL(memHandles);
     CHK_PTR_NULL(memHandleNum);
-    bool handled = false;
-    CHK_RET(static_cast<HcclResult>(PluginMemGetAllMemHandles(endpointHandle, memHandles, memHandleNum, handled)));
-    if (handled) {
-        return HCCL_SUCCESS;
-    }
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
