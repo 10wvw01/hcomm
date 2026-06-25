@@ -21,7 +21,7 @@ namespace hccl {
 constexpr u32 CANN_VERSION_MAX_LEN = 50;  // CANN版本最大长度
 static constexpr u32 MAX_CRC_LEN_V2 = 16; // A5最大CRC个数
 struct CrcEntryV2 {
-    std::string name;  // A5环境变量名（如"HCCL_BUFFSIZE"）或子通信域参数名（如"sub_comm_rankNum"）或ranktable名
+    std::string name;  // 对比的crc名（如"HCCL_BUFFSIZE"）
     u32 crc = 0;
     CrcEntryV2(std::string n, u32 c) : name(n), crc(c) {}
 };
@@ -29,8 +29,8 @@ struct CrcEntryV2 {
 struct CheckFrameV2 {
     u32 envCrcNum = 0;                                   // 环境变量CRC个数
     u32 envCrcArray[MAX_CRC_LEN_V2] = {0};               // 环境变量CRC数组
-    u32 subCommCrcNum = 0;                            // 子通信域参数CRC个数
-    u32 subCommCrcArray[MAX_CRC_LEN_V2] = {0};        // 子通信域参数CRC数组
+    u32 commIdCrcNum = 0;                            // 子通信域参数commId个数
+    u32 commIdCrcArray[MAX_CRC_LEN_V2] = {0};        // 子通信域参数commId数组
     u32 rankTableCrcNum = 0;                          // ranktable CRC个数
     u32 rankTableCrcArray[MAX_CRC_LEN_V2] = {0};      // ranktable CRC数组
     char version[CANN_VERSION_MAX_LEN + 1] = {0};
@@ -43,8 +43,8 @@ public:
     
     HcclResult RecordEnvVarCrcV2(u64 buffSize);
     HcclResult RecordRankTableCrcV2(u32 crc);
-    HcclResult RecordSubCommParaV2(const std::string &parentIdentifier, uint32_t rankNum,
-        const uint32_t *rankIds, uint64_t subCommId);
+    HcclResult RecordCommIdV2(const std::string &commId);
+    HcclResult RecordSubCommRankTableV2(uint32_t rankNum, const uint32_t *rankIds)
     HcclResult RecordCannVersionV2(const std::string &version);
     HcclResult GenerateCheckFrameV2(CheckFrameV2 &localFrame);
     HcclResult CompareCheckFrameV2(const CheckFrameV2 &local, const CheckFrameV2 &remote);
@@ -64,8 +64,8 @@ private:
     // cann 版本号
     char cannVersion_[CANN_VERSION_MAX_LEN + 1] = {0};
     std::vector<CrcEntryV2> envVarCrcsV2_;        // A5环境变量CRC（带名称，用于精确报错）
-    std::vector<CrcEntryV2> rankTableCrcsV2_;     // A5 ranktable CRC（带名称，用于精确报错）
-    std::vector<CrcEntryV2> subCommParaCrcsV2_;   // A5子通信域参数CRC（带名称，用于精确报错）
+    std::vector<CrcEntryV2> rankTableCrcV2_;     // A5 ranktable CRC（带名称，用于精确报错）
+    std::vector<CrcEntryV2> commIdCrcV2_;   // A5通信域标识符CRC（带名称，用于精确报错）
     bool inconsistentCheckFirstDone_ = false; // 是否完成首次校验
 };
 }
