@@ -6309,7 +6309,7 @@ TEST_F(OpbaseTest, ut_HcclCommInitRootInfo_SetupTopoGroupLeader_error0)
     HcclIpAddress hostIP("127.0.0.1");
     HcclNetDevCtx netDevCtx;
 
-    topoDetectAgent.SetupTopoGroupLeader(0, 0, hostIP, 61111, whitelist, netDevCtx, socket, socket, false);
+    topoDetectAgent.SetupTopoGroupLeader(0, hostIP, 61111, whitelist, netDevCtx, socket, socket, false);
 
     GlobalMockObject::verify();
 }
@@ -6330,7 +6330,7 @@ TEST_F(OpbaseTest, ut_HcclCommInitRootInfo_SetupTopoGroupLeader_error1)
     HcclIpAddress hostIP("127.0.0.1");
     HcclNetDevCtx netDevCtx;
 
-    topoDetectAgent.SetupTopoGroupLeader(0, 0, hostIP, 61111, whitelist, netDevCtx, socket, socket, false);
+    topoDetectAgent.SetupTopoGroupLeader(0, hostIP, 61111, whitelist, netDevCtx, socket, socket, false);
 
     GlobalMockObject::verify();
 }
