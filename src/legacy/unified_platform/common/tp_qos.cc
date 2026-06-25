@@ -30,9 +30,8 @@ constexpr uint32_t kUboeEightTpPolicyCount = 8U;
 constexpr uint8_t kUboeDefaultDscp = 33U;
 
 // GetTpInfo 写 SL/DSCP 需在返回前完成。
-// Device：HrtRaSetTpAttrAsync 内部已 WaitRequestResult，返回时 SetTpAttr 已完成。
-// Host：RaCtxSetTpAttr 同步写回。
-static HcclResult SetTpAttrOnDevice(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
+// 异步路径：HrtRaSetTpAttrAsync 内部已 WaitRequestResult，返回时 SetTpAttr 已完成。
+static HcclResult SetTpAttrAsync(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
     struct TpAttr &attr, const char *logTag)
 {
     RequestHandle reqHandle = 0;
@@ -45,7 +44,7 @@ static HcclResult SetTpAttrOnDevice(RdmaHandle ctxHandle, uint64_t tpHandle, uin
     return hret;
 }
 
-static HcclResult SetTpAttrOnHost(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
+static HcclResult SetTpAttrSync(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
     struct TpAttr &attr, const char *logTag)
 {
     const s32 ret = RaCtxSetTpAttr(ctxHandle, tpHandle, attrBitmap, &attr);
@@ -61,9 +60,9 @@ static HcclResult SetTpAttrByPath(bool isSync, RdmaHandle ctxHandle, uint64_t tp
     struct TpAttr &attr, const char *logTag)
 {
     if (isSync) {
-        return SetTpAttrOnHost(ctxHandle, tpHandle, attrBitmap, attr, logTag);
+        return SetTpAttrSync(ctxHandle, tpHandle, attrBitmap, attr, logTag);
     }
-    return SetTpAttrOnDevice(ctxHandle, tpHandle, attrBitmap, attr, logTag);
+    return SetTpAttrAsync(ctxHandle, tpHandle, attrBitmap, attr, logTag);
 }
 
 static HcclResult CommitMappedSlToTpAttr(bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t mappedSl,
