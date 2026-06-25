@@ -34,6 +34,8 @@
 #include "env_config.h"
 #include "stream_utils.h"
 #include "socket_manager.h"
+#include "comm_engine_utils.h"
+
 
 #include "hostdpu/dpu_kernel_entrance.h"
 #include "hostdpu/flush_manager.h"
@@ -397,7 +399,7 @@ HcclResult HcclCommInitClusterInfoConfigV2(
     HcclUs startut = TIME_NOW();
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
-    HCCL_RUN_INFO("Entry-HcclCommInitClusterInfoConfig V950, commEngine[%u], commId[%s]", config->hcclOpExpansionMode,
+    HCCL_RUN_INFO("Entry-HcclCommInitClusterInfoConfig V950, commEngine[%s], commId[%s]", HcclAccelerator(static_cast<HcclAccelerator::Value>(config->hcclOpExpansionMode)).Describe().c_str(),
         config->hcclCommName);
 
     CHK_RET(CallSingletons()); // 临时规避，在初始化通信域前声明单例保证时序
@@ -852,8 +854,8 @@ HcclResult HcclCreateSubCommConfigV2(const HcclComm *comm, uint32_t rankNum, uin
         rankIdSet.insert(rankIds[i]);
     }
 
-    HCCL_RUN_INFO("Entry-HcclCreateSubCommConfig V950 rankIds[%s], subCommRankId[%u], commEngine[%u], hcclBufferSize[%u] MB",
-                printRankIds.str().c_str(), subCommRankId, config->hcclOpExpansionMode, config->hcclBufferSize);
+    HCCL_RUN_INFO("Entry-HcclCreateSubCommConfig V950 rankIds[%s], subCommRankId[%u], commEngine[%s], hcclBufferSize[%u] MB",
+                printRankIds.str().c_str(), subCommRankId, HcclAccelerator(static_cast<HcclAccelerator::Value>(config->hcclOpExpansionMode)).Describe().c_str(), config->hcclBufferSize);
 
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     if (opbasedCommInfoV2.status == DeviceStatus::DEVICE_RECOVERED) {
@@ -1504,7 +1506,7 @@ HcclResult HcclSetOpCommEngineV2(void *opArgs, uint8_t commEngine)
 {
     CHK_PTR_NULL(opArgs);
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
-        HCCL_RUN_INFO("Entry-HcclSetOpCommEngine V950, commEngine[%u]", commEngine);
+        HCCL_RUN_INFO("Entry-HcclSetOpCommEngine V950, commEngine[%s]", HcclAccelerator(static_cast<HcclAccelerator::Value>(commEngine)).Describe().c_str());
     }
     HcclOpArgs *opArgsPtr = static_cast<HcclOpArgs *>(opArgs);
     opArgsPtr->commEngine = HcclAccelerator(static_cast<HcclAccelerator::Value>(commEngine));
@@ -1787,7 +1789,7 @@ HcclResult HcclCommInitRootInfoConfigV2(uint32_t nRanks, const HcclRootInfo *roo
     HcclUs startut = TIME_NOW();
     CHK_PTR_NULL(rootInfo);
     CHK_PTR_NULL(config);
-    HCCL_RUN_INFO("Entry-HcclCommInitRootInfoConfig V950: nRanks[%u], rank[%u], commEngine[%u]", nRanks, rank, config->hcclOpExpansionMode);
+    HCCL_RUN_INFO("Entry-HcclCommInitRootInfoConfig V950: nRanks[%u], rank[%u], commEngine[%s]", nRanks, rank, HcclAccelerator(static_cast<HcclAccelerator::Value>(config->hcclOpExpansionMode)).Describe().c_str());
     // 获取rootHandle
     HcclRootHandleV2 rootHandle{};
     s32 sRet = memcpy_s(&rootHandle, sizeof(rootHandle), rootInfo->internal, sizeof(rootHandle));
