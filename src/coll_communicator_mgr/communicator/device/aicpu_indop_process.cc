@@ -17,7 +17,7 @@ using namespace hccl;
 
 namespace {
 struct CollCommAicpuInfo {
-    ReadWriteLockBase commAicpuMgrMapMutex;  // 读写锁单例，维护全局的读写信息
+    ReadWriteLockBase commAicpuMgrMapMutex;  // 读写锁单例，维护全局的读写信息；看护临界资源：commMgrMap
     std::unordered_map<std::string, std::unique_ptr<CollCommAicpuMgr>> commMgrMap;
 };
 CollCommAicpuInfo g_commAicpuInfo;

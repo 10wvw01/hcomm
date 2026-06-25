@@ -30,7 +30,7 @@ public:
     HcclResult DestroyEngineCtx(const std::string &tag, CommEngine engine);
 private:
     std::unordered_map<std::string, std::unordered_map<CommEngine, HcclMem, CommEngineHash>> contextMap_;
-    std::mutex mutex_;
+    std::mutex mutex_;  // 看护临界资源：contextMap_
 };
 }
 #endif  // ENGINE_CTXS_H
