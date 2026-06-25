@@ -36,6 +36,6 @@ private:
     std::unique_ptr<CcuResIdAllocator> idAllocator_{nullptr};
 };
 
-} // namespace hccl
+} // namespace hcomm
 
 #endif // CCU_WQEBB_MGR_H
