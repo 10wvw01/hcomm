@@ -122,39 +122,39 @@ public:
     {
         if (IsFull()) {
             head_ = (head_ + 1) % capacity_;
-            size_--;
+            this->size_--;
         }
         elems_[tail_] = std::move(value);
         tail_         = (tail_ + 1) % capacity_;
-        size_++;
+        this->size_++;
     }
 
     T& GetAndUpdate() override
     {
         if (IsFull()) {
             head_ = (head_ + 1) % capacity_;
-            size_--;
+            this->size_--;
         }
         auto curTail = tail_;
         tail_ = (tail_ + 1) % capacity_;
-        size_++;
+        this->size_++;
         return elems_[curTail];
     }
 
     void PopFront() override
     {
-        if (IsEmpty()) {
+        if (this->IsEmpty()) {
             THROW<InternalException>(StringFormat("CircularQueue<T>::PopFront Queue is empty!"));
         }
         head_ = (head_ + 1) % capacity_;
-        size_--;
+        this->size_--;
     }
 
     void Traverse(std::function<void(const T &)> action) override
     {
         size_t i     = head_;
         size_t count = 0;
-        while (count < size_) {
+        while (count < this->size_) {
             action(elems_[i]);
             i = (i + 1) % capacity_;
             count++;
@@ -163,7 +163,7 @@ public:
 
     bool IsFull() const override
     {
-        return size_ == Capacity();
+        return this->size_ == Capacity();
     }
 
     size_t Capacity() const override
@@ -175,7 +175,7 @@ public:
     {
         size_t i     = head_;
         size_t count = 0;
-        while (count < size_) {
+        while (count < this->size_) {
             if (cond(elems_[i])) {
                 return std::make_shared<Iterator>(elems_.begin() + i, this);
             }
@@ -187,7 +187,7 @@ public:
 
     std::shared_ptr<typename Queue<T>::Iterator> Begin() override
     {
-        if (IsEmpty()) {
+        if (this->IsEmpty()) {
             HCCL_WARNING("[CircularQueue][Begin] Queue is empty!");
             return std::make_shared<Iterator>(elems_.begin() + tail_, this);
         }
@@ -196,7 +196,7 @@ public:
 
     std::shared_ptr<typename Queue<T>::Iterator> Tail() override
     {
-        if (IsEmpty()) {
+        if (this->IsEmpty()) {
             HCCL_WARNING("[CircularQueue][Tail] Queue is empty!");
             return std::make_shared<Iterator>(elems_.begin() + tail_, this);
         }
