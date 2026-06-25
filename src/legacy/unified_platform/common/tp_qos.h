@@ -25,6 +25,10 @@ constexpr uint32_t kTpQosPcieStdMappedSl = 2U;
 constexpr uint32_t kTpQosAttrSlAvailableBit = 17U;
 constexpr uint32_t kTpQosAttrBitmapSl = (1U << 10U);
 constexpr uint32_t kTpQosAttrBitmapDscp = (1U << 8U);
+constexpr uint32_t kTpQosAttrBitmapSip = (1U << 2U);
+constexpr uint32_t kTpQosAttrBitmapDip = (1U << 3U);
+constexpr uint32_t kTpQosAttrBitmapUboeSipDip = kTpQosAttrBitmapSip | kTpQosAttrBitmapDip;
+constexpr uint32_t kTpQosAttrBitmapUboeDscpSipDip = kTpQosAttrBitmapDscp | kTpQosAttrBitmapUboeSipDip;
 constexpr uint32_t kTpQosAttrDscpConfigModeBit = 18U;
 
 using TpQosMapKey = uint32_t;
@@ -35,6 +39,8 @@ struct TpQosPolicyInput {
     uint32_t qos{kRaUbGetTpInfoParamDefaultQos};
     uint32_t slLevelCount{0U};
     bool loopFirstTpLowestSl{false};
+    IpAddress locIpv4Addr{};
+    IpAddress rmtIpv4Addr{};
 };
 
 inline TpQosMapKey TpQosMapKeyFromQos(uint32_t qos) noexcept
@@ -49,6 +55,8 @@ inline TpQosPolicyInput TpQosPolicyInputFrom(const RaUbGetTpInfoParam &param)
     out.qos = param.qos;
     out.slLevelCount = param.slLevelCount;
     out.loopFirstTpLowestSl = param.loopFirstTpLowestSl;
+    out.locIpv4Addr = param.locIpv4Addr;
+    out.rmtIpv4Addr = param.rmtIpv4Addr;
     return out;
 }
 
@@ -76,7 +84,9 @@ bool TpQosGetDscpByQosFromHccnCfg(uint32_t devPhyId, uint8_t qos, uint8_t &dscpO
 HcclResult TpQosCommitMappedSlToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, uint32_t mappedSl,
     const char *logTag = "TpQos");
 
-HcclResult TpQosCommitUboeDscpToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, uint8_t dscp,
+/// UBOE 第二次 SetTpAttr：与 DSCP 同次下发 sip/dip（commitDscp 为 false 时仅 sip/dip）
+HcclResult TpQosCommitUboeToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle,
+    const struct TpAttr &currentTpAttr, const TpQosPolicyInput &policy, uint8_t dscp, bool commitDscp,
     const char *logTag = "TpQos");
 
 /// 将 SL/DSCP 写回 TP（PCIe 标卡跳过；CTP 不写 SL）
