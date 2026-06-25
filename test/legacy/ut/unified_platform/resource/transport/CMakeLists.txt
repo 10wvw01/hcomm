@@ -10,7 +10,8 @@
 target_sources(hccl_v2_utest
         PUBLIC
         ut_ub_mem_transport.cc
-        # ut_p2p_transport.cc
+        ut_p2p_transport.cc
+        ut_urma_direct_transport.cc
         ut_ub_transport_lite_impl.cc
         ut_ub_transport_lite_impl_wait_with_timeout.cc
         ut_p2p_transport_lite_impl_wait_with_timeout.cc

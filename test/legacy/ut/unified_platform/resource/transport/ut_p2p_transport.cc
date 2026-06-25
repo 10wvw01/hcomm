@@ -14,9 +14,11 @@
 #include "virtual_topo.h"
 #include "p2p_connection.h"
 #include "task.h"
+#define private public
 #define protected public
 #include "p2p_transport.h"
 #undef protected
+#undef private
 #include "data_type.h"
 #include "reduce_op.h"
 #include "stream.h"
@@ -37,7 +39,7 @@ static int memcpy_stub(void *dest, int dest_max, const void *src, int count)
 
 class StubP2PRmaConnection : public P2PConnection {
 public:
-    StubP2PRmaConnection(const LinkData &linkData) : link(linkData), P2PConnection(nullptr, linkData, "tag")
+    StubP2PRmaConnection(const LinkData &linkData) : link(linkData), P2PConnection(nullptr, "tag")
     {
     }
 
@@ -225,80 +227,51 @@ TEST_F(P2PTransportTest, P2PTransport_get_status)
 
     P2PTransport transport(locRes, attr, link, fakeSocket);
 
-    MOCKER_CPP(&P2PTransport::SendPid).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::RecvPid).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::Grant).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::SendExchangeData).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::RecvExchangeData).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&P2PTransport::PrepareSendData).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::RecvDataSize).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::SendExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::ProcessRecvData).stubs().will(returnValue(HCCL_SUCCESS));
 
-    SocketStatus socketStatusInit = SocketStatus::INIT;
-    SocketStatus socketStatusOK   = SocketStatus::OK;
-    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(socketStatusInit)).then(returnValue(socketStatusOK));
+    SocketStatus socketStatusOK = SocketStatus::OK;
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(socketStatusOK));
 
     StubSocket stubSocket;
     transport.socket = &stubSocket;
 
-    // 首次建链
+    // 首次建链：INIT -> SOCKET_OK
     TransportStatus transStatus = transport.GetStatus();
-    EXPECT_EQ(transStatus, TransportStatus::INIT);
-    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::INIT);
-
-    transStatus = transport.GetStatus();
     EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
     EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::SOCKET_OK);
 
+    // SOCKET_OK -> SEND_DATA_SIZE
     transStatus = transport.GetStatus();
     EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
-    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::SEND_PID);
+    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::SEND_DATA_SIZE);
 
+    // SEND_DATA_SIZE -> RECV_DATA_SIZE
     transStatus = transport.GetStatus();
     EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
-    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::RECV_PID);
+    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::RECV_DATA_SIZE);
 
-    transStatus = transport.GetStatus();
-    EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
-    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::GRANT);
-
+    // RECV_DATA_SIZE -> SEND_DATA
     transStatus = transport.GetStatus();
     EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
     EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::SEND_DATA);
 
+    // SEND_DATA -> RECV_DATA
+    transStatus = transport.GetStatus();
+    EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
+    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::RECV_DATA);
+
+    // RECV_DATA -> READY
     transStatus = transport.GetStatus();
     EXPECT_EQ(transStatus, TransportStatus::READY);
     EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::RECV_DATA);
 
-    // 复位并重新打桩
-    transport.baseStatus = TransportStatus::INIT;
-    transport.p2pStatus = P2PTransport::P2PStatus::INIT;
-    transport.socket = &fakeSocket;
-    GlobalMockObject::verify();
-    MOCKER_CPP(&P2PTransport::SendPid).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::RecvPid).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::Grant).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::SendExchangeData).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&P2PTransport::RecvExchangeData).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&Socket::GetStatus).stubs().will(returnValue(socketStatusInit)).then(returnValue(socketStatusOK));
-
-    // 增量建链
-    transStatus = transport.GetStatus();
-    EXPECT_EQ(transStatus, TransportStatus::INIT);
-    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::INIT);
-
-    transStatus = transport.GetStatus();
-    EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
-    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::SOCKET_OK);
-
-    transStatus = transport.GetStatus();
-    EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
-    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::GRANT);
-
-    transStatus = transport.GetStatus();
-    EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
-    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::SEND_DATA);
-
+    // READY 状态下直接返回，不再调用 StatusMachine
     transStatus = transport.GetStatus();
     EXPECT_EQ(transStatus, TransportStatus::READY);
-    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::RECV_DATA);
 }
 
 TEST_F(P2PTransportTest, P2PTransport_send_recv_pid_and_grant)
@@ -325,14 +298,11 @@ TEST_F(P2PTransportTest, P2PTransport_send_recv_pid_and_grant)
     transport.socket = &stubSocket;
 
     // transport自己给自己发送
-    EXPECT_NO_THROW(transport.SendPid());
-    EXPECT_NO_THROW(transport.RecvPid());
+    EXPECT_EQ(transport.SendPid(), HCCL_SUCCESS);
+    EXPECT_EQ(transport.RecvPid(), HCCL_SUCCESS);
     EXPECT_EQ(transport.myPid, transport.rmtPid);
 
-    MOCKER_CPP(&IpcLocalNotify::Grant).stubs();
-    MOCKER_CPP(&LocalIpcRmaBuffer::Grant).stubs();
-
-    EXPECT_NO_THROW(transport.Grant());
+    EXPECT_EQ(transport.Grant(), HCCL_SUCCESS);
 }
 
 TEST_F(P2PTransportTest, P2PTransport_send_recv_exchange_data)
@@ -362,8 +332,8 @@ TEST_F(P2PTransportTest, P2PTransport_send_recv_exchange_data)
     transport.socket = &stubSocket;
 
     // transport自己给自己发送
-    EXPECT_NO_THROW(transport.SendExchangeData());
-    EXPECT_NO_THROW(transport.RecvExchangeData());
+    EXPECT_EQ(transport.SendExchangeData(), HCCL_SUCCESS);
+    EXPECT_EQ(transport.RecvExchangeData(), HCCL_SUCCESS);
     EXPECT_STREQ(transport.attr.handshakeMsg.data(), transport.rmtHandshakeMsg.data());
 }
 
@@ -410,4 +380,163 @@ TEST_F(P2PTransportTest, P2PTransport_post_wait)
 
     transport.Post(0, stream);
     transport.Wait(0, stream, 0);
+}
+
+TEST_F(P2PTransportTest, StatusMachine_WhenSocketNullptr_ReturnInternalError)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.socket = nullptr;
+
+    HcclResult ret = transport.StatusMachine();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(P2PTransportTest, StatusMachine_WhenSocketTimeout_ReturnInternalError)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+
+    StubSocket stubSocket;
+    transport.socket = &stubSocket;
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus::TIMEOUT));
+
+    HcclResult ret = transport.StatusMachine();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(P2PTransportTest, StatusMachine_WhenSocketInit_ReturnInternalError)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+
+    StubSocket stubSocket;
+    transport.socket = &stubSocket;
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus::INIT));
+
+    HcclResult ret = transport.StatusMachine();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(P2PTransportTest, GetStatus_WhenStatusMachineFail_SetConnectFailed)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.socket = nullptr;
+
+    TransportStatus transStatus = transport.GetStatus();
+    EXPECT_EQ(transStatus, TransportStatus::CONNECT_FAILED);
+    EXPECT_EQ(transport.baseStatus, TransportStatus::CONNECT_FAILED);
+}
+
+TEST_F(P2PTransportTest, ProcessRecvData_WhenHandshakeMsgUnpackFail_ReturnError)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.recvData = std::vector<char>(1, 0);
+
+    MOCKER_CPP(&BaseMemTransport::HandshakeMsgUnpack).stubs().will(returnValue(HCCL_E_PARA));
+
+    HcclResult ret = transport.ProcessRecvData();
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(P2PTransportTest, ProcessRecvData_WhenRmtNotifyVecUnpackProcFail_ReturnError)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.recvData = std::vector<char>(1, 0);
+
+    MOCKER_CPP(&BaseMemTransport::HandshakeMsgUnpack).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::RmtNotifyVecUnpackProc).stubs().will(returnValue(HCCL_E_PARA));
+
+    HcclResult ret = transport.ProcessRecvData();
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(P2PTransportTest, ProcessRecvData_WhenRmtBufferVecUnpackProcFail_ReturnError)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.recvData = std::vector<char>(1, 0);
+
+    MOCKER_CPP(&BaseMemTransport::HandshakeMsgUnpack).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::RmtNotifyVecUnpackProc).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&P2PTransport::RmtBufferVecUnpackProc).stubs().will(returnValue(HCCL_E_PARA));
+
+    HcclResult ret = transport.ProcessRecvData();
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(P2PTransportTest, RmtNotifyVecUnpackProc_WhenNumMismatch_ReturnParaError)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.notifyNum = 1;
+
+    BinaryStream binaryStream;
+    u32 rmtNotifyNum = 2;
+    binaryStream << rmtNotifyNum;
+
+    HcclResult ret = transport.RmtNotifyVecUnpackProc(binaryStream);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(P2PTransportTest, RmtBufferVecUnpackProc_WhenNumMismatch_ReturnParaError)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.bufferNum = 1;
+
+    BinaryStream binaryStream;
+    u32 rmtBufferNum = 2;
+    binaryStream << rmtBufferNum;
+
+    HcclResult ret = transport.RmtBufferVecUnpackProc(binaryStream);
+    EXPECT_EQ(ret, HCCL_E_PARA);
 }

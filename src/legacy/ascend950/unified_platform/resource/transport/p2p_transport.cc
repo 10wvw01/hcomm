@@ -10,9 +10,7 @@
 
 #include "p2p_transport.h"
 
-#include "ipc_local_notify.h"
 #include "orion_adapter_rts.h"
-#include "local_ipc_rma_buffer.h"
 #include "exchange_ipc_notify_dto.h"
 #include "exchange_ipc_buffer_dto.h"
 #include "user_remote_mem_getter.h"
@@ -234,17 +232,6 @@ HcclResult P2PTransport::RecvPid()
 HcclResult P2PTransport::Grant()
 {
     // 暂时不做Grant处理
-    return HCCL_SUCCESS;
-
-    for (auto it : commonLocRes.notifyVec) {
-        static_cast<IpcLocalNotify *>(it)->Grant(rmtPid);
-    }
-
-    for (auto it : commonLocRes.bufferVec) {
-        if (it != nullptr) {
-            static_cast<LocalIpcRmaBuffer *>(it)->Grant(rmtPid);
-        }
-    }
     return HCCL_SUCCESS;
 }
 

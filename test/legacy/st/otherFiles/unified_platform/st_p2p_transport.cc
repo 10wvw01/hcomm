@@ -344,9 +344,6 @@ TEST(P2PTransportTest, P2PTransport_send_recv_pid_and_grant)
     StubSocket stubSocket;
     transport.socket = &stubSocket;
 
-    MOCKER_CPP(&IpcLocalNotify::Grant).stubs();
-    MOCKER_CPP(&LocalIpcRmaBuffer::Grant).stubs();
-
     EXPECT_NO_THROW(transport.Grant());
 }
 
