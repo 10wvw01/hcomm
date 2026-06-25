@@ -1183,13 +1183,13 @@ HcclResult HostCpuRoceChannel::PostRdmaOp(const char *caller, ibv_wr_opcode opco
 HcclResult HostCpuRoceChannel::Write(void *dst, const void *src, const uint64_t len)
 {
     CHK_PRT_RET(maxMsgSize_ == 0,
-        HCCL_ERROR("[HostCpuRoceChannel::%s] maxMsgSize_ is 0, channel not initialized", __func__),
+        HCCL_ERROR("[HostCpuRoceChannel::Write] maxMsgSize_ is 0, channel not initialized."),
         HCCL_E_INTERNAL);
-    HCCL_INFO("[HostCpuRoceChannel::%s] START. dst[%p], src[%p], len[0x%llx].", __func__, dst, src, len);
+    HCCL_INFO("[HostCpuRoceChannel::Write] START. dst[%p], src[%p], len[0x%llx].", dst, src, len);
     int totalWqeBefore = 0;
     for (size_t i = 0; i < wqeNums_.size(); i++) {
         totalWqeBefore += wqeNums_[i];
-        HCCL_DEBUG("[HostCpuRoceChannel::%s] before qp[%zu] wqeNums_[%d].", __func__, i, wqeNums_[i]);
+        HCCL_DEBUG("[HostCpuRoceChannel::Write] before qp[%zu] wqeNums_[%d].", i, wqeNums_[i]);
     }
     uint64_t offset = 0;
     while (offset < len) {
@@ -1203,23 +1203,23 @@ HcclResult HostCpuRoceChannel::Write(void *dst, const void *src, const uint64_t 
     int totalWqeAfter = 0;
     for (size_t i = 0; i < wqeNums_.size(); i++) {
         totalWqeAfter += wqeNums_[i];
-        HCCL_DEBUG("[HostCpuRoceChannel::%s] after qp[%zu] wqeNums_[%d].", __func__, i, wqeNums_[i]);
+        HCCL_DEBUG("[HostCpuRoceChannel::Write] after qp[%zu] wqeNums_[%d].", i, wqeNums_[i]);
     }
-    HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. len[0x%llx], postedWqe[%d], pendingWqe[%d].",
-        __func__, len, totalWqeAfter - totalWqeBefore, totalWqeAfter);
+    HCCL_INFO("[HostCpuRoceChannel::Write] SUCCESS. len[0x%llx], postedWqe[%d], pendingWqe[%d].",
+        len, totalWqeAfter - totalWqeBefore, totalWqeAfter);
     return HCCL_SUCCESS;
 }
 
 HcclResult HostCpuRoceChannel::Read(void *dst, const void *src, const uint64_t len)
 {
     CHK_PRT_RET(maxMsgSize_ == 0,
-        HCCL_ERROR("[HostCpuRoceChannel::%s] maxMsgSize_ is 0, channel not initialized", __func__),
+        HCCL_ERROR("[HostCpuRoceChannel::Read] maxMsgSize_ is 0, channel not initialized."),
         HCCL_E_INTERNAL);
-    HCCL_INFO("[HostCpuRoceChannel::%s] START. dst[%p], src[%p], len[0x%llx].", __func__, dst, src, len);
+    HCCL_INFO("[HostCpuRoceChannel::Read] START. dst[%p], src[%p], len[0x%llx].", dst, src, len);
     int totalWqeBefore = 0;
     for (size_t i = 0; i < wqeNums_.size(); i++) {
         totalWqeBefore += wqeNums_[i];
-        HCCL_DEBUG("[HostCpuRoceChannel::%s] before qp[%zu] wqeNums_[%d].", __func__, i, wqeNums_[i]);
+        HCCL_DEBUG("[HostCpuRoceChannel::Read] before qp[%zu] wqeNums_[%d].", i, wqeNums_[i]);
     }
     uint64_t offset = 0;
     while (offset < len) {
@@ -1233,10 +1233,10 @@ HcclResult HostCpuRoceChannel::Read(void *dst, const void *src, const uint64_t l
     int totalWqeAfter = 0;
     for (size_t i = 0; i < wqeNums_.size(); i++) {
         totalWqeAfter += wqeNums_[i];
-        HCCL_DEBUG("[HostCpuRoceChannel::%s] after qp[%zu] wqeNums_[%d].", __func__, i, wqeNums_[i]);
+        HCCL_DEBUG("[HostCpuRoceChannel::Read] after qp[%zu] wqeNums_[%d].", i, wqeNums_[i]);
     }
-    HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. len[0x%llx], postedWqe[%d], pendingWqe[%d].",
-        __func__, len, totalWqeAfter - totalWqeBefore, totalWqeAfter);
+    HCCL_INFO("[HostCpuRoceChannel::Read] SUCCESS. len[0x%llx], postedWqe[%d], pendingWqe[%d].",
+        len, totalWqeAfter - totalWqeBefore, totalWqeAfter);
     return HCCL_SUCCESS;
 }
 
