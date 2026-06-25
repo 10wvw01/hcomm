@@ -394,18 +394,18 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
         CHK_RET(GetEndpointPairFromChannel(channelDescs[i], i, channelNum, remoteRankId_, endpointPair, rankPair));
 
         uint32_t listenPort = 0;
-        CHK_RET(QueryListenPort(localRankId_, remoteRankId_, channelDescs[i].localEndpoint, channelDescs[i].remoteEndpoint, listenPort, hcommDescs[i]));
+        CHK_RET(QueryListenPort(RankId_, remoteRankId_, channelDescs[i].localEndpoint, channelDescs[i].remoteEndpoint, listenPort, hcommDescs[i]));
 
         u32& reuseIdx = reuseSocketIdxMap[rankPair][endpointPair];
         uint32_t localDevicePhyId;
         uint32_t remoteDevicePhyId;
-        rankGraph_->GetDeviceId(localRankId_, &localDevicePhyId);
+        rankGraph_->GetDeviceId(rankId_, &devicePhyId);
         rankGraph_->GetDeviceId(remoteRankId_, &remoteDevicePhyId);
-        HCCL_INFO("[MyRank][BatchCreateSockets] localRankId_[%u] localDevicePhyId[%u] remoteRankId_[%u] remoteDevicePhyId[%u]",
-                 localRankId_, localDevicePhyId, remoteRankId_, remoteDevicePhyId);
+        HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u] remoteRankId_[%u] remoteDevicePhyId[%u]",
+                 rankId_, devicePhyId, remoteRankId_, remoteDevicePhyId);
         Hccl::Socket* socket = nullptr;
         const std::string socketTagAddProto = AddProtocolToSocketTag(socketTag, &channelDescs[i]);
-        auto ret = endpointPair->GetConnectedSocket(localRankId_, remoteRankId_, socketTagAddProto, reuseIdx, listenPort, socket, localDevicePhyId, remoteDevicePhyId);
+        auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRankId_, socketTagAddProto, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] failed to get socket, channelIndex[%u], remoteRankId_[%u], protocol[%d], reuseIdx[%u], tag[%s]",
                 __func__, i, remoteRankId_, channelDescs[i].localEndpoint.protocol, reuseIdx, socketTagAddProto.c_str()),
