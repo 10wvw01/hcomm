@@ -339,7 +339,7 @@ LocalUbAggregatedRmaBuffer::~LocalUbAggregatedRmaBuffer()
 {
 }
 
-std::string LocalUbAggregatedRmaBuffer::Describe()
+std::string LocalUbAggregatedRmaBuffer::Describe() const
 {
     return "";
 }
@@ -929,7 +929,7 @@ std::string RemoteUbAggregatedRmaBuffer::Describe() const
     return "";
 }
 
-std::vector<u64> RemoteUbAggregatedRmaBuffer::GetAllTargetSeg()
+std::vector<u64> RemoteUbAggregatedRmaBuffer::GetAllTargetSeg() const
 {
     return {};
 }
