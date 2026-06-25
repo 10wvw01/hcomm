@@ -1114,14 +1114,14 @@ bool DevUbConnection::IpArrayCompare(const uint8_t ipArrLeft[16U], const uint8_t
 HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct TpAttr& tpAttrCurrent)
 {
     TpHandle tpHandle = tpInfo.tpHandle;
-    /*  bitmap 至少配置为508，转2进制: 0011 1111 1000(前两位retry_times_init+at不用配置、后三位at_times+sl+ttl不用配置)，转10进制:508
+    /*
         0-retry_times_init: 3 bit   1-at: 5 bit             2-sip: 128 bit
         3-dip: 128 bit              4-sma: 48 bit           5-dma: 48 bit
         6-vlan_id: 12 bit           7-vlan_en: 1 bit        8-dscp: 6 bit
         9-at_times: 5 bit           10-sl: 4 bit             11-ttl: 8 bit
     */
-    uint32_t attrBitmap = 508;
-    struct TpAttr tpAttr = {0};
+    uint32_t attrBitmap = 252;
+    struct TpAttr tpAttr = tpAttrCurrent;
 
     // 填充本端IP
     // inet_pton: 将点分十进制IP转为网络字节序的二进制 sip: 128 bit->16字节，IPv4填充前4字节，后12字节留空
