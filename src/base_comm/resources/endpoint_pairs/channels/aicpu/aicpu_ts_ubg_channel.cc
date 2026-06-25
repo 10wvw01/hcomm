@@ -148,7 +148,7 @@ ChannelStatus AicpuTsUbgChannel::GetStatus()
     if (!IsSocketReady()) return channelStatus;
 
     ProcessUbgState();
-    if (channelStatus == ChannelStatus::READY && socket_ != nullptr) {
+    if (channelStatus == ChannelStatus::READY && channelDesc_.socket == nullptr && socket_ != nullptr) {
         SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
         socket_ = nullptr;
     }
