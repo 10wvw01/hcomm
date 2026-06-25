@@ -41,8 +41,6 @@ constexpr u32 SOCKET_CONNECTED       = 1;
 constexpr u32 SOCKET_CONNECT_TIMEOUT = 2;
 constexpr u32 SOCKET_CONNECTING      = 3;
 
-constexpr u32 UB_WQE_SIZE_64  = 64;
-constexpr u32 UB_WQE_SIZE_128 = 128;
 
 // QP CQ default attr
 constexpr u32 DEFAULT_OPBASE_MAX_SEND_WR = 32768;
@@ -733,6 +731,7 @@ HcclResult HrtGetCcuMemInfo(void* tlv_handle, uint32_t udieIdx, uint64_t memType
 
 HcclResult HrtRaGetEidByIp(RdmaHandle handle, const vector<IpAddress>& ipV4AddrList, vector<IpAddress>& eidAddrList);
 
+/// 发起 RaSetTpAttrAsync 后 WaitRequestResult 阻塞至完成；对调用方为同步语义。
 HcclResult HrtRaSetTpAttrAsync(RdmaHandle handle, uint64_t tpHandle, uint32_t attrBitmap, TpAttr& attr, RequestHandle& reqHandle);
 HcclResult HrtRaGetTpAttrAsync(u32 phyId, RdmaHandle handle, uint64_t tpHandle, uint32_t& attrBitmap, TpAttr& attr, RequestHandle& reqHandle);
 
