@@ -16,7 +16,8 @@
 #include "hcomm_res_defs.h"
 
 template <typename MapType>
-inline std::string GetEnumToString(const MapType& mappingMap, typename MapType::key_type enumValue) {
+inline std::string GetEnumToString(const MapType& mappingMap, typename MapType::key_type enumValue)
+{
     auto iter = mappingMap.find(enumValue);
     if (iter != mappingMap.end()) {
         return iter->second;
