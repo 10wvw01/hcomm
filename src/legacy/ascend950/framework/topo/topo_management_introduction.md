@@ -14,81 +14,37 @@
 - [1. 模块概述](#1-模块概述)
 - [2. 软件目录](#2-软件目录)
 - [3. 子模块说明](#3-子模块说明)
-- [4. 数据流](#4-数据流)
 
 ---
 
 ## 1. 模块概述
 
-`src/legacy/ascend950/framework/topo/` 是 HCCL 在 Ascend 950 平台的**拓扑管理框架**目录，负责物理拓扑发现、Rank 信息收集与交换、以及通信图构建。整个目录构成 HCCL 在 ascend950 的拓扑管理体系，涵盖从硬件地址发现到逻辑通信图构建的完整流程。
+`src/legacy/ascend950/framework/topo/` 是 HCCL 在 Ascend 950 平台的**拓扑管理框架**目录，负责rootInfo交换得到ranktable、基于ranktable文件和topo文件生成集合通信拓扑图（RankGraph）。
 
 ---
 
-## 2. 软件目录
+## 2. 软件目录介绍
 
 ```
 topo/
 ├── CMakeLists.txt                          # 顶层构建文件
-├── port.h                                  # 端口（Port）类型与数据结构定义
-├── virtual_topo.h                          # 虚拟拓扑 LinkData 类声明
-├── virtual_topo.cc                         # LinkData 反序列化实现
-├── topo_management_introduction.md         # 本文档
 │
-├── new_topo_builder/                       # 新拓扑构建器（核心模块）
+├── new_topo_builder/                       # 集合通信拓扑图构建器
 │   ├── CMakeLists.txt
-│   ├── common/                             # 公共基础组件（类型定义、图模板、连接接口）
+│   ├── common/                             # 公共基础组件（图模板类、连接接口模板类等）
 │   ├── phy_topo/                           # 物理拓扑数据结构（PhyTopo 单例）
-│   ├── phy_topo_builder/                   # 物理拓扑构建器（从 topo.json 构建 PhyTopo）
-│   ├── rank_graph/                         # Rank 图数据结构（RankGraph / NetInstance）
-│   ├── rank_graph_builder/                 # Rank 图构建器（detour 绕行、64+1 备份平面）
-│   ├── rank_table_info/                    # Rank Table 信息模型（JSON 反序列化 + 二进制序列化）
-│   └── topo_info/                          # 拓扑文件信息模型（TopoInfo / EdgeInfo / PeerInfo）
-│
-├── rank_info_detect/                       # Rank 信息检测与交换
-│   ├── CMakeLists.txt
-│   ├── rank_info_detect.h / .cc            # RankInfoDetect 主入口（服务端/客户端状态机）
-│   ├── rank_info_detect_service.h / .cc    # 服务端实现（收集各 rank 拓扑信息，汇总 RankTableInfo）
-│   ├── rank_info_detect_client.h / .cc     # 客户端实现（上报本地信息，接收汇总 rank table）
-│   ├── rank_info_dispatcher.h / .cc        # 拓扑信息分发器（并发分发 rank table 数据）
-│   ├── root_handle_v2.h                    # 根句柄 V2 结构体（ip/listenPort/网络模式等）
-│   ├── socket_agent.h / .cc                # Socket 封装（SendMsg/RecvMsg 消息收发）
-│   ├── bootstrap_ip.h / .cc               # 获取 NPU 引导 IP 地址
-│   └── preempt_port_manager.h / .cc        # 端口抢占管理器（IP+port 粒度端口占用计数）
-│
-└── topo_addr_info/                         # 拓扑地址信息生成（独立 C 共享库，仅 host 侧）
-    ├── CMakeLists.txt                      # 构建共享库 topoaddrinfo
-    ├── README.md                           # 模块说明（950 组网方式、网络层级、地址规划）
-    ├── include/
-    │   └── topo_addr_info.h                # 对外 C 接口（GetSize/GetTopoFilePath/Get）
-    └── src/
-        ├── topo_addr_info.c                # 核心实现（按 mainboard_id 分派到产品形态）
-        ├── topo.h / topo.c                 # 拓扑文件路径解析
-        ├── hal.h / hal.c                   # 硬件抽象层（EID 数据结构、硬件访问接口）
-        ├── rank_info_types.h / rank_info_types.c  # Rank 信息 C 层数据类型定义
-        ├── eid_util.h / eid_util.c         # EID 解析工具（128bit EID → 物理端口/die ID）
-        ├── host_rdma.h / host_rdma.c       # Host RDMA 地址获取
-        ├── pcie_nic.h / pcie_nic.c         # PCIe NIC / RoCE 地址获取
-        ├── product_card.h / product_card.c       # 单卡产品形态实现
-        ├── product_server.h / product_server.c   # 服务器产品形态实现（8P MESH/Type1/UBOE/UBX）
-        └── product_pod.h / product_pod.c         # POD 集群产品形态实现（CLOS 多平面组网）
+│   ├── phy_topo_builder/                   # 物理拓扑构建器（从topo.json构建PhyTopo）
+│   ├── rank_graph/                         # RankGraph数据结构（RankGraph/NetInstance等）
+│   ├── rank_graph_builder/                 # RankGraph构建器（从ranktable.json & topo.json构建RankGraph）
+│   ├── rank_table_info/                    # RankTable文件 信息模型（rankTable文件的软件数据结构）
+│   └── topo_info/                          # 拓扑文件 信息模型（topo文件的软件数据结构）
 ```
-
-### 2.1 根目录文件说明
-
-| 文件 | 用途说明 |
-|------|---------|
-| **CMakeLists.txt** | 顶层构建文件。添加 `new_topo_builder`、`rank_info_detect` 子目录；当 `PRODUCT_SIDE` 为 `host` 时添加 `topo_addr_info`；将 `virtual_topo.cc` 编译进 `hccl_v2` 和 `ccl_kernel` 目标。 |
-| **port.h** | 定义端口类型与数据结构。包含 `PortDeploymentType`（P2P/DEV_NET/HOST_NET）、`ConnectProtoType`（HCCS/PCIE/TCP/RDMA/UB/UBOE）、`LinkProtoType` 枚举，以及 `BasePortType`/`P2PPortType`/`DevNetPortType`/`HostNetPortType` 端口类型类和 `PortData` 端口数据类（封装 rankId、类型、协议、地址等），提供协议转换辅助函数和 `std::hash` 特化。 |
-| **virtual_topo.h** | 定义虚拟拓扑中的 `LinkData`（链路数据）类。封装一条通信链路的完整信息（端口类型、链路协议、本端/远端 RankId 与端口 ID、IP 地址、跳数 hop、方向、dieId、portGroupSize、fullmesh 标志、socket 复用索引等），可从 `NetInstance::Path` 构造，支持序列化比较和哈希。 |
-| **virtual_topo.cc** | `LinkData` 的实现，主要是从二进制流（`vector<char>`）反序列化构造 `LinkData` 的逻辑。 |
-
 ---
 
-## 3. 子模块说明
+## 3. new_topo_builder（集合通信通信拓扑构建）模块说明
 
-### 3.1 new_topo_builder/（新拓扑构建器）
 
-核心的拓扑构建模块，采用**两阶段构建管线**设计。顶层 `CMakeLists.txt` 添加了 7 个子模块：
+核心的拓扑构建模块，采用**两阶段构建**（phyTopoGraph --> rankGraph)设计，包含 7 个子模块：
 
 | 子模块 | 用途说明 |
 |--------|---------|
@@ -102,7 +58,7 @@ topo/
 
 > 详细分析见 `new_topo_builder_analysis.md`。
 
-### 3.2 rank_info_detect/（Rank 信息检测与交换）
+<!-- ### 3.2 rank_info_detect/（Rank 信息检测与交换）
 
 负责多 Rank 间通过 socket 进行拓扑地址信息的收集与交换，构建进 `hccl_v2` 目标。
 
@@ -115,33 +71,542 @@ topo/
 | **root_handle_v2.h** | 定义 `HcclRootHandleV2` 结构体（根句柄 V2），包含 ip、listenPort、网络模式、identifier 等字段。 |
 | **socket_agent.h / .cc** | `SocketAgent` 类，对 `Socket` 的封装，提供 `SendMsg`/`RecvMsg` 消息收发接口。 |
 | **bootstrap_ip.h / .cc** | 提供 `GetBootstrapIp(devPhyId)` 函数，获取 NPU 的引导 IP 地址。 |
-| **preempt_port_manager.h / .cc** | `PreemptPortManager` 单例类，以 IP+port 粒度管理已抢占的端口计数器，提供 `ListenPreempt`（抢占端口）和 `Release`（释放端口）。 |
-
-### 3.3 topo_addr_info/（拓扑地址信息生成）
-
-独立的 C 共享库（`topoaddrinfo`），仅在 `PRODUCT_SIDE` 为 `host` 时构建。根据产品形态（MESH/CLOS 组网）发现每条通信边的端点地址，按网络层级（0=MESH 板内/框级、1=CLOS 超节点 scale-up、2=CLOS/ROCE scale-out）规划地址。
-
-| 文件 | 用途说明 |
-|------|---------|
-| **include/topo_addr_info.h** | 对外 C 接口头文件。提供 `TopoAddrInfoGetSize`（获取 rankinfo 大小）、`TopoAddrInfoGetTopoFilePath`（获取拓扑文件路径）、`TopoAddrInfoGet`（获取 rankinfo JSON 内容）。 |
-| **src/topo_addr_info.c** | 核心实现。通过 `mainboard_id` 查表分派到不同产品形态的获取函数。 |
-| **src/topo.h / topo.c** | 拓扑文件路径解析。`GetTopoFilePathFromFile`（从文件解析）、`TopoGetFilePath`（按 mainboard id 选择拓扑文件）。 |
-| **src/hal.h / hal.c** | 硬件抽象层。定义 EID（128bit URMA 地址）数据结构、NPU 数量常量及硬件访问接口。 |
-| **src/rank_info_types.h / rank_info_types.c** | Rank 信息 C 层数据类型定义（地址、网络层级、端口、拓扑路径长度等）。 |
-| **src/eid_util.h / eid_util.c** | EID 解析工具。从 128bit EID 解析 UBEntityID、物理端口 ID、die ID 等。 |
-| **src/host_rdma.h / host_rdma.c** | Host RDMA 地址获取。`GetNpuHostRdmaIp` 获取 NPU 主机侧 RDMA IP。 |
-| **src/pcie_nic.h / pcie_nic.c** | PCIe NIC / RoCE 地址获取。`GetNpuRoceIp`（按 phy_id 获取 RoCE IP）、`GetIpByIfName`（按网卡接口名获取 IP）。 |
-| **src/product_card.h / product_card.c** | 单卡产品形态实现。`GetCardRankInfoLen`、`GetCardRankInfo`、`GetCardRankInfoNoMesh`。 |
-| **src/product_server.h / product_server.c** | 服务器产品形态实现。覆盖 8P MESH、Type1、UBOE、UBX 等多种 server 主板类型。 |
-| **src/product_pod.h / product_pod.c** | POD 集群产品形态实现。对应 CLOS 多平面组网场景。 |
+| **preempt_port_manager.h / .cc** | `PreemptPortManager` 单例类，以 IP+port 粒度管理已抢占的端口计数器，提供 `ListenPreempt`（抢占端口）和 `Release`（释放端口）。 | -->
 
 ---
 
-## 4. 数据流
+## 4.模块类图
+### 4.1 物理拓扑层类图（PhyTopo 及其内部类）
 
-整个 `topo/` 目录构成 HCCL 在 ascend950 的拓扑管理体系，数据流如下：
+```plantuml
+@startuml
+title 物理拓扑层类图（PhyTopo）
 
-1. **地址发现**（`topo_addr_info/`，C 库，host 侧）：根据产品形态从硬件/拓扑文件发现每条边的端点地址（EID/IP），生成 rankinfo JSON。
-2. **信息收集与交换**（`rank_info_detect/`，C++）：多 rank 间通过 socket 服务端/客户端架构收集各 rank 本地信息，汇总成统一的 `RankTableInfo`。
-3. **拓扑构建**（`new_topo_builder/`，C++）：解析物理拓扑文件（`topo_info`）构建物理拓扑图（`phy_topo`/`phy_topo_builder`），结合 `RankTableInfo`（`rank_table_info`）构建每个 rank 视角的通信图 `RankGraph`（`rank_graph`/`rank_graph_builder`），处理绕行（detour）和 64+1 备份平面等特殊组网逻辑。`common/` 提供公共类型与图模板。
-4. **虚拟拓扑抽象**（根目录 `port.h`/`virtual_topo.*`）：将构建好的图抽象为 `LinkData`/`PortData` 供上层通信使用。
+skinparam classAttributeIconSize 0
+
+class PhyTopo {
+    - {static} topos: map<u32, Graph>
+    - initFlag: bool
+    + {static} GetInstance(): PhyTopo
+    + AddTopoGraph(netLayer, graph)
+    + GetTopoGraph(netLayer): Graph
+    + InitFinish()
+    + IsInitFinished(): bool
+    + Clear()
+    + Dump()
+    + IsNetLayerExisted(netLayer): bool
+}
+
+class PhyTopo_ConnInterface << (U,#FFAAAA) >> {
+    - ports: set<string>
+    - pos: AddrPosition
+    - linkType: LinkType
+    - linkProtocols: set<LinkProtocol>
+    + GetPorts(): set<string>
+    + GetPos(): AddrPosition
+    + GetLinkType(): LinkType
+    + GetLinkProtocols(): set<LinkProtocol>
+    + Describe(): string
+}
+PhyTopo_ConnInterface ..> PhyTopo : PhyTopo::ConnInterface
+
+class PhyTopo_Node << (U,#AAFFAA) >> {
+    # type: NodeType
+    # interfaces: vector<ConnInterface>
+    + GetType(): NodeType
+    + AddConnInterface(iface)
+    + IterIfaces(): IfaceIterator
+    + {abstract} Describe(): string
+    ~ {static} GetId(): NodeId
+}
+PhyTopo_Node ..> PhyTopo : PhyTopo::Node
+
+class PhyTopo_Peer << (U,#AAFFAA) >> {
+    - localId: LocalId
+    + Peer(localId)
+    + GetLocalId(): LocalId
+    + {static} GetId(localId): NodeId
+    + Describe(): string
+}
+PhyTopo_Peer ..> PhyTopo : PhyTopo::Peer
+PhyTopo_Peer --|> PhyTopo_Node
+
+class PhyTopo_Fabric << (U,#AAFFAA) >> {
+    + Fabric()
+    + {static} GetId(): NodeId
+    + Describe(): string
+}
+PhyTopo_Fabric ..> PhyTopo : PhyTopo::Fabric
+PhyTopo_Fabric --|> PhyTopo_Node
+
+class LinkAttributes << (S,#AAAAFF) >> {
+    + linktype: LinkType
+    + protocols: set<LinkProtocol>
+}
+
+class PhyTopo_Link << (U,#FFFFAA) >> {
+    - sourceIface: ConnInterface
+    - targetIface: ConnInterface
+    - source: Node
+    - target: Node
+    - linkProtocols: set<LinkProtocol>
+    - linkType: LinkType
+    - direction: LinkDirection
+    - topoType: TopoType
+    - topoInstId: u32
+    - hop: u32
+    + GetSourceIFace() / GetTargetIFace()
+    + GetSourceNode() / GetTargetNode()
+    + GetType() / GetLinkProtocols()
+    + GetLinkDirection() / GetTopoType()
+    + GetTopoInstId() / GetHop()
+    + Describe(): string
+}
+PhyTopo_Link ..> PhyTopo : PhyTopo::Link
+PhyTopo_Link o--> PhyTopo_ConnInterface : sourceIface/targetIface
+PhyTopo_Link o--> PhyTopo_Node : source/target
+
+class Graph << (T,#DDDDDD) >> {
+    - edges: map<NodeId, ...>
+    - nodes: map<NodeId, NodeType>
+    + HasNode(id): bool
+    + HasEdge(src, dst): bool
+    + GetEdges(src, dst): vector<EdgeType>
+    + AddNode(id, node)
+    + AddEdge(src, dst, edge)
+    + DeleteEdge(src, dst)
+    + TraverseNode(fn)
+    + TraverseEdge(src, fn)
+}
+
+PhyTopo o--> "1..*" Graph : topos
+
+note right of PhyTopo_Peer
+  NodeId 编码:
+  Peer::GetId = localId (bit32=0)
+end note
+
+note right of PhyTopo_Fabric
+  NodeId 编码:
+  Fabric::GetId = 1 << 32 (bit32=1)
+end note
+
+@enduml
+```
+
+### 4.2 RankGraph层类图（RankGraph / NetInstance 及其内部类）
+
+```plantuml
+@startuml
+title 逻辑 Rank 图层类图（RankGraph / NetInstance）
+
+skinparam classAttributeIconSize 0
+
+class RankGraph {
+    - peers_: RankId2PeerMap
+    - netInsts_: Level2Id2NetInst
+    - innerRanks_: set<RankId>
+    - myRank_: RankId
+    - initFlag_: bool
+    + AddPeer(peer)
+    + AddNetInstance(level, netInstId, netInst)
+    + InitInnerRanks() / InitFinish()
+    + HasRank(rankId): bool
+    + GetRankSize(): u32
+    + GetMyRank(): RankId
+    + GetNetInstanceByNetInstId(level, id): NetInstance
+    + GetNetInstanceByRankId(rankId, level): NetInstance
+    + GetPaths(netLayer, sRank, dRank): vector<Path>
+    + GetLocalInstRanks(): set<RankId>
+    + CreateSubRankGraph(rankIds): RankGraph
+    + GetEndpointNum() / GetEndpointDesc() / GetEndpointInfo()
+    + GetPackedData(levelRankPairs)
+    + Dump()
+}
+
+abstract class NetInstance {
+    # netLayer: u32
+    # netInstId: string
+    # netType: NetType
+    # rankIds: set<RankId>
+    # peers: map<RankId, Peer>
+    # localIdsMap: map<LocalId, RankId>
+    # fabrics: vector<Fabric>
+    # vGraph: Graph
+    + GetNetLayer() / GetNetInstId() / GetNetType()
+    + GetRankIds() / GetRankSize() / HasNode()
+    + GetPeers() / GetFabrics() / GetGraph()
+    + AddRankId(rankId) / AddNode(node) / AddLink(link)
+    + UpdateTopoInst(...) / GetTopoInstsByLayer(...)
+    + {abstract} GetPaths(srcRankId, dstRankId): vector<Path>
+    + Describe()
+    # AddPeer(peer) / AddFabric(fabric)
+}
+RankGraph o--> "1..*" NetInstance : netInsts_
+
+class InnerNetInstance {
+    + GetPaths(srcRankId, dstRankId): vector<Path>
+}
+InnerNetInstance --|> NetInstance
+note right of InnerNetInstance
+  NetType = TOPO_FILE_DESC
+  GetPaths: 直连边 + 经Fabric两跳路径
+end note
+
+class ClosNetInstance {
+    + GetPaths(srcRankId, dstRankId): vector<Path>
+}
+ClosNetInstance --|> NetInstance
+note right of ClosNetInstance
+  NetType = CLOS
+  GetPaths: 仅经Fabric两跳路径
+end note
+
+class NetInstance_Node << (U,#AAFFAA) >> {
+    # nodeId_: NodeId
+    # interfacesMap_: map<u32, vector<ConnInterface>>
+    # endpointToIfaceMap_: map<pair, ConnInterface>
+    # type_: NodeType
+    + AddConnInterface(layer, iface)
+    + GetType() / GetIfacesByLayer(layer)
+    + GetNodeId() / GetInterfacesMap()
+    + SetEndpointToIface(...) / GetEndpointToIfaceMap()
+    + {abstract} Describe(): string
+}
+NetInstance_Node ..> NetInstance : NetInstance::Node
+
+class NetInstance_Peer << (U,#AAFFAA) >> {
+    - rankId_: RankId
+    - localId_: LocalId
+    - replacedLocalId_: LocalId
+    - deviceId_: DeviceId
+    - devicePort_: u32
+    - hostPort_: u32
+    - netLayers_: set<u32>
+    - portAddrMapLayer0_: map<string, IpAddress>
+    - netInsts_: vector<NetInstance>
+    + {static} GenerateNodeId(rankId): NodeId
+    + AddNetInstance(netInst)
+    + GetRankId() / GetLocalId() / GetDeviceId()
+    + GetNetInstance(idx) / GetLevels()
+    + Describe(): string
+}
+NetInstance_Peer ..> NetInstance : NetInstance::Peer
+NetInstance_Peer --|> NetInstance_Node
+
+class NetInstance_Fabric << (U,#AAFFAA) >> {
+    - fabricId_: FabricId
+    - planeId_: PlaneId
+    + {static} GenerateNodeId(fabricId): NodeId
+    + GetPlaneId(): PlaneId
+    + Describe(): string
+}
+NetInstance_Fabric ..> NetInstance : NetInstance::Fabric
+NetInstance_Fabric --|> NetInstance_Node
+
+class NetInstance_Link << (U,#FFFFAA) >> {
+    - source_: Node
+    - target_: Node
+    - sourceIface_: ConnInterface
+    - targetIface_: ConnInterface
+    - type_: LinkType
+    - linkProtocols_: set<LinkProtocol>
+    - direction_: LinkDirection
+    - hop_: u32
+    + GetSourceIface() / GetTargetIface()
+    + GetSourceNode() / GetTargetNode()
+    + GetType() / GetLinkProtocols()
+    + GetLinkDirection() / GetHop()
+    + Describe() / IsEmpty()
+}
+NetInstance_Link ..> NetInstance : NetInstance::Link
+NetInstance_Link o--> NetInstance_Node : source/target
+NetInstance_Link o--> NetInstance_ConnIface : iface
+
+class NetInstance_ConnIface << (U,#FFAAAA) >> {
+    - addr: IpAddress
+    - ports: set<string>
+    - pos: AddrPosition
+    - linkType: LinkType
+    - linkProtocols: set<LinkProtocol>
+    - localDieId_: u32
+    - topoType: TopoType
+    - topoInstId: u32
+    + GetAddr() / GetPorts() / GetPos()
+    + GetLinkType() / GetLinkProtocols()
+    + GetTopoType() / GetTopoInstId()
+    + Describe()
+}
+NetInstance_ConnIface ..> NetInstance : NetInstance::ConnInterface
+
+class Path << (S,#AAAAFF) >> {
+    + links: vector<Link>
+    + direction: LinkDirection
+}
+
+class TopoInstance << (S,#AAAAFF) >> {
+    + topoInstId: u32
+    + topoType: TopoType
+    + ranks: set<RankId>
+}
+
+NetInstance o--> Path : GetPaths 返回
+NetInstance o--> "1..*" TopoInstance : topoInsts_
+
+@enduml
+```
+
+### 4.3 RankGraph生成器类图
+
+```plantuml
+@startuml
+title 构建器与辅助类类图
+
+skinparam classAttributeIconSize 0
+
+class RankGraphBuilder {
+    - rankTable_: RankTableInfo
+    - rankGraph_: RankGraph
+    - peers_: RankId2PeerMap
+    - tempNetInsts_: Level2Id2NetInst
+    - myRank_: RankId
+    - topoInfo_: TopoInfo
+    - updaterFor64Plus1_: UpdaterFor64Plus1
+    + Build(ranktableM, topoPath, myRank): RankGraph
+    + Build(rankTableInfo, topoPath, myRank): RankGraph
+    + GetRankTableInfo(): RankTableInfo
+    + GetTopoInfo(): TopoInfo
+    + RecoverBuild(rankTableInfo, topoInfo, myRank): RankGraph
+    + SetEndpointDesc()
+    - CheckMyRankInRankTable()
+    - CheckNetLayerFromPhyTopo(...)
+    - BuildRankGraph()
+    - BuildFromRankTable()
+    - BuildPeer2PeerLinks()
+    - AddFabricInfo(level)
+    - AddPeer2NetLink(...)
+    - AddTopoDescFabricInfo()
+    - UpdateTopoInstForMyRankOnly()
+    - GetOrCreateNetInstance(...) / CreateNetInstance(...)
+}
+
+class PhyTopoBuilder {
+    - topoInfo_: TopoInfo
+    - phyTopoMutex_: mutex
+    + {static} GetInstance(): PhyTopoBuilder
+    + Build(topoPath: string)
+    + GetTopoInfo(): TopoInfo
+    + RecoverBuild(topoInfo: TopoInfo)
+    - LoadTopoInfo(topoPath)
+    - CreateGraph(edges: vector<EdgeInfo>)
+}
+
+class UpdaterFor64Plus1 {
+    - replaceInfo: map<string, pair<LocalId, LocalId>>
+    + SaveReplaceInfo(rankInfo: NewRankInfo)
+    + UpdateRankGraph(rankGraph: RankGraph, rankTable: RankTableInfo)
+    - UpdateNetInstance(...)
+    - GetPeer2PlaneEdges(...)
+    - AddPeer2BackupLinks(...)
+    - IsSameX(...) / IsSameY(...)
+    - GetLinkIndex(...)
+}
+
+class DetourService {
+    - phyTopo: PhyTopo
+    + {static} GetInstance(): DetourService
+    + InsertDetourLinks(rankGraph: RankGraph, rankTable: RankTableInfo)
+    - DetourService(phyTopo: PhyTopo)
+}
+
+class RankTableInfo {
+    + version: string
+    + rankCount: u32
+    + ranks: vector<NewRankInfo>
+    + detour: bool
+    + Deserialize(json, isCheck): HcclResult
+    + GetBinStream(): BinaryStream
+    + Check(): HcclResult
+    + UpdateRankTable(localRankInfo)
+    + Dump() / Describe()
+}
+
+class TopoInfo {
+    + version: string
+    + peerCount: u32
+    + edgeCount: u32
+    + peers: vector<PeerInfo>
+    + edges: map<u32, vector<EdgeInfo>>
+    + Deserialize(json): HcclResult
+    + GetBinStream(): BinaryStream
+    + Describe() / Dump()
+}
+
+class PhyTopo {
+    + {static} GetInstance()
+    + AddTopoGraph(netLayer, graph)
+    + GetTopoGraph(netLayer)
+    + IsInitFinished()
+}
+
+class RankGraph {
+    + AddPeer(...) / AddNetInstance(...)
+    + GetPaths(...) / GetLocalInstRanks()
+    + CreateSubRankGraph(rankIds)
+    + GetEndpointDesc()
+}
+
+RankGraphBuilder --> PhyTopoBuilder : 调用 Build / RecoverBuild
+RankGraphBuilder --> PhyTopo : 查询物理图
+RankGraphBuilder --> RankGraph : 构建产出
+RankGraphBuilder --> RankTableInfo : 解析输入
+RankGraphBuilder --> TopoInfo : 保留引用
+RankGraphBuilder *-- UpdaterFor64Plus1 : 组合
+RankGraphBuilder --> DetourService : 调用 InsertDetourLinks
+
+PhyTopoBuilder --> TopoInfo : 解析产出
+PhyTopoBuilder --> PhyTopo : 填充
+
+UpdaterFor64Plus1 --> RankGraph : 修改
+UpdaterFor64Plus1 --> PhyTopo : 查询
+UpdaterFor64Plus1 ..> RankTableInfo : 读取
+
+DetourService --> PhyTopo : 查询
+DetourService ..> RankTableInfo : 读取
+DetourService --> RankGraph : 插入绕行链路
+
+note bottom of RankGraphBuilder
+  编排器（Builder + 模板方法模式）
+  BuildRankGraph() 顺序执行:
+  1. BuildFromRankTable
+  2. BuildPeer2PeerLinks
+  3. UpdaterFor64Plus1.UpdateRankGraph
+  4. UpdateTopoInstForMyRankOnly
+  5. DetourService.InsertDetourLinks
+  6. SetEndpointDesc
+  7. InitFinish
+end note
+
+@enduml
+```
+
+## 5. RankGraph构建软件时序图
+
+```mermaid
+sequenceDiagram
+    actor Caller as CommunicatorImpl<br/>(外部调用方)
+    participant Builder as RankGraphBuilder<br/>(编排器)
+    participant PhyBuilder as PhyTopoBuilder<br/>(物理拓扑构建器)
+    participant PhyTopo as PhyTopo<br/>(物理拓扑单例)
+    participant RankGraph as RankGraph<br/>(逻辑Rank图)
+    participant Updater as UpdaterFor64Plus1<br/>(备用设备更新器)
+    participant Detour as DetourService<br/>(绕行链路服务)
+
+    Caller->>Builder: Build(ranktable, topoPath, myRank)
+
+    rect rgb(230, 245, 255)
+    Note over Caller,Detour: 阶段1：构建物理拓扑
+    Builder->>PhyBuilder: GetInstance().Build(topoPath)
+    alt PhyTopo 未初始化
+        PhyBuilder->>PhyBuilder: LoadTopoInfo(topoPath) → 解析 topo.json 产出 TopoInfo
+        loop 每个网络层 netLayer
+            PhyBuilder->>PhyBuilder: CreateGraph(edges) → 创建 Peer/Fabric 节点、Link 边
+            PhyBuilder->>PhyTopo: AddTopoGraph(netLayer, graph)
+        end
+        PhyBuilder->>PhyTopo: InitFinish()
+    else PhyTopo 已初始化
+        PhyBuilder-->>Builder: 跳过（幂等）
+    end
+    Builder->>PhyBuilder: GetTopoInfo()
+    PhyBuilder-->>Builder: topoInfo_
+    end
+
+    rect rgb(255, 245, 230)
+    Note over Caller,Detour: 阶段2：解析 Rank Table
+    Builder->>Builder: 解析 ranktable 字符串 → RankTableInfo
+    Builder->>Builder: rankTable_ = make_unique<RankTableInfo>()
+    end
+
+    rect rgb(240, 255, 240)
+    Note over Caller,Detour: 阶段3：构建逻辑 Rank 图
+    Builder->>RankGraph: new RankGraph(myRank_)
+    Builder->>Builder: BuildRankGraph()
+
+    Note over Builder,RankGraph: 步骤3a: BuildFromRankTable
+    loop 每个 NewRankInfo
+        Builder->>Updater: SaveReplaceInfo(rankInfo)
+        Builder->>RankGraph: AddPeer(NetInstance::Peer)
+        loop 每个 RankLevelInfo
+            Builder->>Builder: GetOrCreateNetInstance(netType)<br/>TOPO_FILE_DESC→InnerNetInstance / CLOS→ClosNetInstance
+            Builder->>RankGraph: AddNetInstance(level, netInstId, netInst)
+        end
+    end
+    loop myRank 的每个网络层
+        alt layer 0
+            Builder->>Builder: AddTopoDescFabricInfo() → 从 PhyTopo layer-0 构建 Fabric + peer2net
+        else 更高层
+            Builder->>Builder: AddFabricInfo(level) → CLOS 按 planeId 构建 Fabric + AddPeer2NetLink
+        end
+    end
+    Builder->>RankGraph: InitInnerRanks()
+
+    Note over Builder,RankGraph: 步骤3b: BuildPeer2PeerLinks
+    loop 每对内部 rank
+        Builder->>PhyTopo: GetTopoGraph(0) → 获取 peer2peer 边
+        Builder->>Builder: ConstructConnIFromPhyTopoConnIAndPortMap() → 端口→IP 映射
+        Builder->>RankGraph: innerNetInstance->AddLink(link)
+    end
+
+    Note over Builder,Updater: 步骤3c: 64+1 备用设备更新
+    Builder->>Updater: UpdateRankGraph(rankGraph_, rankTable_)
+    alt 存在备用设备 (localId=64)
+        Updater->>RankGraph: 修改 netInstance → 替换故障设备链路、添加 peer2backup、删除 backup→fabric
+    end
+
+    Note over Builder: 步骤3d: 更新拓扑实例
+    Builder->>Builder: UpdateTopoInstForMyRankOnly() → 记录 topoInstId/topoType
+
+    Note over Builder,Detour: 步骤3e: 插入绕行链路
+    Builder->>Detour: GetInstance().InsertDetourLinks(rankGraph_, rankTable_)
+    alt rankTable.detour && 环境配置启用
+        Detour->>Detour: 选择绕行规则表（按 inner ranks 行列布局选 DETOUR_2P/4P）
+        loop 每个 (src, dst) 对
+            Detour->>RankGraph: 添加2跳绕行链路（SEND_ONLY / RECV_ONLY，经中间 peer 转发）
+        end
+    end
+
+    Note over Builder: 步骤3f: 设置端点描述符
+    Builder->>Builder: SetEndpointDesc() → 为 myRank 的 peer 构建 EndpointDesc
+    Builder->>RankGraph: InitFinish()
+    Builder->>RankGraph: Dump()
+    end
+
+    Builder-->>Caller: return unique_ptr<RankGraph>
+```
+
+## 6. RankGraph使用软件时序图
+```mermaid
+sequenceDiagram
+    actor User as 用户（如HCCL算子开发人员）
+    participant CAPI as C API<br/>hccl_rank_graph.h
+    participant Adapter as C API适配层<br/>coll_comm_rank_graph_a_adpt.cc
+    participant CollComm as CollComm
+    participant V2 as RankGraphV2<br/>rank_graph_v2.cc
+    participant IRG as IRankGraph<br/>rank_graph_interface.cc
+    participant Core as Hccl::RankGraph<br/>rank_gph.h
+
+    User->>CAPI: HcclRankGraphGetLinks(comm, layer, src, dst, ...)
+    CAPI->>Adapter: GetRankGraphFromComm(comm)
+    Adapter->>CollComm: GetRankGraph()
+    CollComm-->>Adapter: hccl::RankGraph* (实际为 RankGraphV2*)
+    Adapter->>V2: GetLinks(netLayer, src, dst, ...)
+    V2->>IRG: GetLinks(...)
+    IRG->>Core: static_cast<RankGraph*>(rankGraphPtr_)
+    IRG->>Core: GetPaths(netLayer, src, dst)
+    Core-->>IRG: vector<NetInstance::Path>
+    IRG->>IRG: InsertInnerLink / InsertClosLinks<br/>(转换 Path → CommLink)
+    IRG-->>V2: linkListVec_.data(), size
+    V2-->>Adapter: HCCL_SUCCESS
+    Adapter-->>CAPI: 返回
+    CAPI-->>User: links, linkNum
+```
