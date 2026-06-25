@@ -21,6 +21,7 @@
 #include "ra_hdc_lite.h"
 #include "ra_hdc_rdma_notify.h"
 #include "ra_hdc_rdma.h"
+#include "ra_hdc_rdma_verbs.h"
 #include "ra_hdc_socket.h"
 #include "ra_hdc_ping.h"
 #include "ra_rs_comm.h"
