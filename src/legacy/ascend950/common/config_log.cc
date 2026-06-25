@@ -10,8 +10,15 @@
 
 #include "config_log.h"
 
-namespace hcomm {
+namespace Hccl {
+#ifndef CCL_KERNEL // ccl_kernel应该使用910代码
 
-u64 g_hcclDebugConfig = 0;
+static u64 g_debugConfig = 0ULL;
 
+u64 GetDebugConfig()
+{
+    return g_debugConfig;
+}
+
+#endif
 } // namespace hcomm

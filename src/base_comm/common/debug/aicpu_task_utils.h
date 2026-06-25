@@ -13,9 +13,19 @@
 
 #include <cstdint>
 
-#include "config_log.h"
+#include "config_log.h" // 注意: 编译hccl_v2时使用950代码, 编译ccl_kernel时使用910代码
 #include "sqe_v82.h"
 #include "udma_data_struct.h"
+
+#ifndef CCL_KERNEL_AICPU // hccl_v2
+using Hccl::GetDebugConfig;
+using Hccl::HcclCheckLogLevel;
+using Hccl::HCCL_LOG_DEBUG;
+using Hccl::HCCL_TASK;
+#else // ccl_kernel
+using hccl::GetDebugConfig;
+using hccl::HCCL_TASK;
+#endif
 
 // 确认ptr应该为空
 #define CHK_PTR_NOTNULL(ptr) \
