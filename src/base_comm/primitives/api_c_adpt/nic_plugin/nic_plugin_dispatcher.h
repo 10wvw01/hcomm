@@ -22,9 +22,6 @@ bool IsPluginChannel(ChannelHandle handle);
 HcommResult PluginEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *endpointHandle, bool &handled);
 HcommResult PluginEndpointGet(EndpointHandle handle, void **endpoint, bool &handled);
 HcommResult PluginEndpointDestroy(EndpointHandle handle, bool &handled);
-HcommResult PluginEndpointStartListen(EndpointHandle handle, uint32_t port,
-    HcommEndpointListenConfig *config, bool &handled);
-HcommResult PluginEndpointStopListen(EndpointHandle handle, uint32_t port, bool &handled);
 HcommResult PluginEndpointGetListenPort(EndpointHandle handle, uint32_t *port, bool &handled);
 
 HcommResult PluginMemReg(EndpointHandle handle, const char *memTag,
@@ -35,9 +32,6 @@ HcommResult PluginMemExport(EndpointHandle handle, HcommMemHandle memHandle,
 HcommResult PluginMemImport(EndpointHandle handle, const void *memDesc, uint32_t descLen,
     CommMem *outMem, bool &handled);
 HcommResult PluginMemUnimport(EndpointHandle handle, const void *memDesc, uint32_t descLen, bool &handled);
-HcommResult PluginMemGrant(EndpointHandle handle, const HcommMemGrantInfo *remoteGrantInfo, bool &handled);
-HcommResult PluginMemGetAllMemHandles(EndpointHandle handle, void **memHandles, uint32_t *memHandleNum,
-    bool &handled);
 
 HcommResult PluginChannelCreate(EndpointHandle endpointHandle, const HcommChannelDesc *channelDesc,
     ChannelHandle *channelHandle);
@@ -68,23 +62,15 @@ HcommResult PluginChannelReadReduce(ChannelHandle handle, ThreadHandle thread, v
     uint64_t count, HcommDataType dataType, HcommReduceOp reduceOp, bool &handled);
 HcommResult PluginChannelWriteNbi(ChannelHandle handle, ThreadHandle thread, void *dst, const void *src, uint64_t len,
     bool &handled);
-HcommResult PluginChannelWriteNbiNt(ChannelHandle handle, void *dst, const void *src, uint64_t len, bool &handled);
 HcommResult PluginChannelWriteWithNotifyNbi(ChannelHandle handle, ThreadHandle thread, void *dst, const void *src,
     uint64_t len, uint32_t remoteNotifyIdx, bool &handled);
-HcommResult PluginChannelWriteWithNotifyNbiNt(ChannelHandle handle, void *dst, const void *src, uint64_t len,
-    uint32_t remoteNotifyIdx, bool &handled);
 HcommResult PluginChannelReadNbi(ChannelHandle handle, ThreadHandle thread, void *dst, const void *src, uint64_t len,
     bool &handled);
-HcommResult PluginChannelReadNbiNt(ChannelHandle handle, void *dst, const void *src, uint64_t len, bool &handled);
 HcommResult PluginChannelNotifyRecord(ChannelHandle handle, ThreadHandle thread, uint32_t remoteNotifyIdx,
     bool &handled);
-HcommResult PluginChannelNotifyRecordNt(ChannelHandle handle, uint32_t remoteNotifyIdx, bool &handled);
 HcommResult PluginChannelNotifyWait(ChannelHandle handle, ThreadHandle thread, uint32_t localNotifyIdx,
     uint32_t timeOut, bool &handled);
-HcommResult PluginChannelNotifyWaitNt(ChannelHandle handle, uint32_t localNotifyIdx, uint32_t timeOut,
-    bool &handled);
 HcommResult PluginChannelFence(ChannelHandle handle, ThreadHandle thread, bool &handled);
-HcommResult PluginChannelFenceNt(ChannelHandle handle, bool &handled);
 
 } // namespace hcomm
 

@@ -154,19 +154,6 @@ public:
         return static_cast<ChannelT *>(channelCtx)->GetNotifyNum(notifyNum);
     }
 
-    static HcommResult GetRemoteMem(void *channelCtx, CommMem **remoteMem, uint32_t *memNum, char **memTags)
-    {
-        CHK_PTR_NULL(channelCtx);
-        return static_cast<ChannelT *>(channelCtx)->GetRemoteMem(reinterpret_cast<HcclMem **>(remoteMem),
-            memNum, memTags);
-    }
-
-    static HcommResult CleanChannel(void *channelCtx)
-    {
-        (void)channelCtx;
-        return HCCL_SUCCESS;
-    }
-
     static HcommResult GetUserRemoteMem(void *channelCtx, CommMem **remoteMem, char ***memTags, uint32_t *memNum)
     {
         return Traits::GetUserRemoteMem(static_cast<ChannelT *>(channelCtx), remoteMem, memTags, memNum);
@@ -178,99 +165,41 @@ public:
         return static_cast<ChannelT *>(channelCtx)->UpdateMemInfo(memHandles, memHandleNum);
     }
 
-    static HcommResult NotifyRecord(void *channelCtx, ThreadHandle thread, uint32_t remoteNotifyIdx)
+    static HcommResult NotifyRecord(void *channelCtx, uint32_t remoteNotifyIdx)
     {
-        (void)thread;
         CHK_PTR_NULL(channelCtx);
         return static_cast<ChannelT *>(channelCtx)->NotifyRecord(remoteNotifyIdx);
     }
 
-    static HcommResult NotifyWait(void *channelCtx, ThreadHandle thread, uint32_t localNotifyIdx, uint32_t timeout)
+    static HcommResult NotifyWait(void *channelCtx, uint32_t localNotifyIdx, uint32_t timeout)
     {
-        (void)thread;
         CHK_PTR_NULL(channelCtx);
         return static_cast<ChannelT *>(channelCtx)->NotifyWait(localNotifyIdx, timeout);
     }
 
-    static HcommResult WriteWithNotify(void *channelCtx, ThreadHandle thread, void *dst, const void *src, uint64_t len,
+    static HcommResult WriteWithNotify(void *channelCtx, void *dst, const void *src, uint64_t len,
         uint32_t remoteNotifyIdx)
     {
-        (void)thread;
         CHK_PTR_NULL(channelCtx);
         return static_cast<ChannelT *>(channelCtx)->WriteWithNotify(dst, src, len, remoteNotifyIdx);
     }
 
-    static HcommResult Write(void *channelCtx, ThreadHandle thread, void *dst, const void *src, uint64_t len)
+    static HcommResult Write(void *channelCtx, void *dst, const void *src, uint64_t len)
     {
-        (void)thread;
         CHK_PTR_NULL(channelCtx);
         return static_cast<ChannelT *>(channelCtx)->Write(dst, src, len);
     }
 
-    static HcommResult Read(void *channelCtx, ThreadHandle thread, void *dst, const void *src, uint64_t len)
+    static HcommResult Read(void *channelCtx, void *dst, const void *src, uint64_t len)
     {
-        (void)thread;
         CHK_PTR_NULL(channelCtx);
         return static_cast<ChannelT *>(channelCtx)->Read(dst, src, len);
     }
 
-    static HcommResult Fence(void *channelCtx, ThreadHandle thread)
+    static HcommResult Fence(void *channelCtx)
     {
-        (void)thread;
         CHK_PTR_NULL(channelCtx);
         return static_cast<ChannelT *>(channelCtx)->ChannelFence();
-    }
-
-    static HcommResult UnsupportedWriteReduce(void *, ThreadHandle, void *, const void *, uint64_t, int32_t, int32_t)
-    {
-        return HCCL_E_NOT_SUPPORT;
-    }
-
-    static HcommResult UnsupportedWriteReduceWithNotify(void *, ThreadHandle, void *, const void *, uint64_t, int32_t,
-        int32_t, uint32_t)
-    {
-        return HCCL_E_NOT_SUPPORT;
-    }
-
-    static HcommResult UnsupportedReadReduce(void *, ThreadHandle, void *, const void *, uint64_t, int32_t, int32_t)
-    {
-        return HCCL_E_NOT_SUPPORT;
-    }
-
-    static HcommResult UnsupportedBatch(void *, ThreadHandle, const HcommBatchTransferDesc *, uint32_t)
-    {
-        return HCCL_E_NOT_SUPPORT;
-    }
-
-    static HcommResult WriteNbiNt(void *channelCtx, void *dst, const void *src, uint64_t len)
-    {
-        return Write(channelCtx, 0, dst, src, len);
-    }
-
-    static HcommResult WriteWithNotifyNbiNt(void *channelCtx, void *dst, const void *src, uint64_t len,
-        uint32_t remoteNotifyIdx)
-    {
-        return WriteWithNotify(channelCtx, 0, dst, src, len, remoteNotifyIdx);
-    }
-
-    static HcommResult ReadNbiNt(void *channelCtx, void *dst, const void *src, uint64_t len)
-    {
-        return Read(channelCtx, 0, dst, src, len);
-    }
-
-    static HcommResult NotifyRecordNt(void *channelCtx, uint32_t remoteNotifyIdx)
-    {
-        return NotifyRecord(channelCtx, 0, remoteNotifyIdx);
-    }
-
-    static HcommResult NotifyWaitNt(void *channelCtx, uint32_t localNotifyIdx, uint32_t timeout)
-    {
-        return NotifyWait(channelCtx, 0, localNotifyIdx, timeout);
-    }
-
-    static HcommResult FenceNt(void *channelCtx)
-    {
-        return Fence(channelCtx, 0);
     }
 
     static HcommNicEndpointOps EndpointOps()
@@ -283,11 +212,7 @@ public:
             MemImport,
             MemUnimport,
             DestroyEndpoint,
-            StartListen,
-            StopListen,
-            GetListenPort,
-            MemGetAllHandles,
-            MemGrant
+            GetListenPort
         };
     }
 
@@ -296,27 +221,12 @@ public:
         return {
             InitChannel,
             GetNotifyNum,
-            GetRemoteMem,
-            CleanChannel,
-            Write,
-            UnsupportedWriteReduce,
-            WriteWithNotify,
-            UnsupportedWriteReduceWithNotify,
-            Read,
-            UnsupportedReadReduce,
             Write,
             WriteWithNotify,
             Read,
-            UnsupportedBatch,
             NotifyRecord,
             NotifyWait,
             Fence,
-            WriteNbiNt,
-            WriteWithNotifyNbiNt,
-            ReadNbiNt,
-            NotifyRecordNt,
-            NotifyWaitNt,
-            FenceNt,
             DestroyChannel,
             GetStatus,
             UpdateMemInfo,
@@ -324,29 +234,24 @@ public:
         };
     }
 
-    static int32_t CreateEndpointExport(const void *endpointDescRaw, uint32_t epDescLen, void **outCtx,
+    static int32_t CreateEndpointExport(const EndpointDesc *endpointDesc, void **outCtx,
         HcommNicEndpointOps **outOps, HcommNicEndpointOps *endpointOps)
     {
-        CHK_PTR_NULL(endpointDescRaw);
+        CHK_PTR_NULL(endpointDesc);
         CHK_PTR_NULL(outCtx);
         CHK_PTR_NULL(outOps);
-        CHK_PRT_RET(epDescLen < sizeof(EndpointDesc),
-            HCCL_ERROR("[%s] invalid endpoint desc len[%u].", Traits::LogTag(), epDescLen), HCCL_E_PARA);
-        CHK_RET(static_cast<HcclResult>(CreateEndpoint(static_cast<const EndpointDesc *>(endpointDescRaw), outCtx)));
+        CHK_RET(static_cast<HcclResult>(CreateEndpoint(endpointDesc, outCtx)));
         *outOps = endpointOps;
         return HCCL_SUCCESS;
     }
 
-    static int32_t CreateChannelExport(void *epCtx, const void *channelDescRaw, uint32_t chDescLen, void **outCtx,
+    static int32_t CreateChannelExport(void *epCtx, const HcommChannelDesc *channelDesc, void **outCtx,
         HcommNicChannelOps **outOps, HcommNicChannelOps *channelOps)
     {
-        CHK_PTR_NULL(channelDescRaw);
+        CHK_PTR_NULL(channelDesc);
         CHK_PTR_NULL(outCtx);
         CHK_PTR_NULL(outOps);
-        CHK_PRT_RET(chDescLen < sizeof(HcommChannelDesc),
-            HCCL_ERROR("[%s] invalid channel desc len[%u].", Traits::LogTag(), chDescLen), HCCL_E_PARA);
-        CHK_RET(static_cast<HcclResult>(
-            CreateChannel(epCtx, static_cast<const HcommChannelDesc *>(channelDescRaw), outCtx)));
+        CHK_RET(static_cast<HcclResult>(CreateChannel(epCtx, channelDesc, outCtx)));
         *outOps = channelOps;
         return HCCL_SUCCESS;
     }
@@ -360,17 +265,16 @@ extern "C" const HcommNicPluginInfo *HcommNicPluginGetInfo(void)                
     return &kPluginInfo;                                                                                  \
 }                                                                                                         \
                                                                                                           \
-extern "C" int32_t HcommNicPluginCreateEndpoint(const void *endpointDescRaw, uint32_t epDescLen,          \
+extern "C" int32_t HcommNicPluginCreateEndpoint(const EndpointDesc *endpointDesc,                        \
     void **outCtx, HcommNicEndpointOps **outOps)                                                          \
 {                                                                                                         \
-    return PluginOpsType::CreateEndpointExport(endpointDescRaw, epDescLen, outCtx, outOps, &kEndpointOps);\
+    return PluginOpsType::CreateEndpointExport(endpointDesc, outCtx, outOps, &kEndpointOps);              \
 }                                                                                                         \
                                                                                                           \
-extern "C" int32_t HcommNicPluginCreateChannel(void *epCtx, const void *channelDescRaw, uint32_t chDescLen,\
+extern "C" int32_t HcommNicPluginCreateChannel(void *epCtx, const HcommChannelDesc *channelDesc,          \
     void **outCtx, HcommNicChannelOps **outOps)                                                           \
 {                                                                                                         \
-    return PluginOpsType::CreateChannelExport(epCtx, channelDescRaw, chDescLen, outCtx, outOps,           \
-        &kChannelOps);                                                                                    \
+    return PluginOpsType::CreateChannelExport(epCtx, channelDesc, outCtx, outOps, &kChannelOps);          \
 }
 
 #endif // HCOMM_HOST_NIC_PLUGIN_OPS_H
