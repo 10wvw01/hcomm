@@ -743,4 +743,13 @@ CcuKernel *CcuKernelMgr::GetCurrentKernel() {
     return currKernel_.get();
 }
 
+std::vector<CcuKernel *> CcuKernelMgr::GetAllKernels() {
+    std::lock_guard<std::mutex> lock(kernelMapMutex_);
+    std::vector<CcuKernel *> kernels;
+    for (const auto &kv : kernelMap_) {
+        kernels.push_back(kv.second.get());
+    }
+    return kernels;
+}
+
 } // namespace hcomm
