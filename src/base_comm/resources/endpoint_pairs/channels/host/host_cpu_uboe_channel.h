@@ -34,7 +34,6 @@ public:
     HcclResult Init() override;
     HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
     HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
-    HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char** memTags);
     ChannelStatus GetStatus() override;
     HcclResult GetStatus(ChannelStatus &status);
 
