@@ -419,7 +419,6 @@ void DevUbConnection::CreateJetty(const bool devUsed)
         HCCL_INFO("[DevUbConnection][%s] HrtJettyMode is DEV_USED.", __func__);
     }
 
-    req.qos = qos_;
     if (tpInfo.hasMappedJettyPriority) {
         req.qos = static_cast<u8>(tpInfo.mappedJettyPriority & 0xFU);
     }
