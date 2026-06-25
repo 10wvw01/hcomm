@@ -10,7 +10,6 @@
 
 set(src_list
     aicpu_indop_env.cc
-    aicpu_task_utils.cc
 )
 
 if(TARGET ccl_kernel)
@@ -18,15 +17,6 @@ if(TARGET ccl_kernel)
         ${src_list}
     )
     target_include_directories(ccl_kernel PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}
-    )
-endif()
-
-if(TARGET hccl_v2)
-    target_sources(hccl_v2 PRIVATE
-        aicpu_task_utils.cc
-    )
-    target_include_directories(hccl_v2 PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()

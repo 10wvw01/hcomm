@@ -24,8 +24,6 @@ using Hccl::UdmaSqOpcode;
 
 namespace hcomm {
 
-u64 g_hcclDebugConfig = 0;
-
 HcclResult AicpuTaskUtils::DumpSqeContent(const uint8_t *sqePtr)
 {
     if ((UNLIKELY(g_hcclDebugConfig & HCOMM_PLF_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
