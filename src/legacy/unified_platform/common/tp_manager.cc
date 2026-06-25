@@ -258,6 +258,7 @@ HcclResult TpManager::GetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo,
 {
     CHK_RET(CheckTpProtocol(param.tpProtocol));
     if (FindAndGetTpInfo(param, tpInfo) == HcclResult::HCCL_SUCCESS) {
+        HCCL_INFO("[TpManager][%s] tpInfo found, param[%s].", __func__, param.Describe().c_str());
         return HcclResult::HCCL_SUCCESS;
     }
 
