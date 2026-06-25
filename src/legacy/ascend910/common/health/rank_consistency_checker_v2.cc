@@ -99,9 +99,9 @@ HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFra
     }
 
     // 填充ranktable CRC
-    localFrame.rankTableCrcNum = std::min(static_cast<u32>(rankTableCrcsV2_.size()), MAX_CRC_LEN_V2);
+    localFrame.rankTableCrcNum = std::min(static_cast<u32>(rankTableCrcV2_.size()), MAX_CRC_LEN_V2);
     for (u32 i = 0; i < localFrame.rankTableCrcNum; i++) {
-        localFrame.rankTableCrcArray[i] = rankTableCrcsV2_[i].crc;
+        localFrame.rankTableCrcArray[i] = rankTableCrcV2_[i].crc;
     }
 
     // 填充commId参数CRC
@@ -134,7 +134,7 @@ HcclResult RankConsistencyCheckerV2::CompareCheckFrameV2(
     // 比对ranktable CRC
     isDiff |= CompareCrcArrayV2(
         local.rankTableCrcArray, remote.rankTableCrcArray,
-        rankTableCrcsV2_, "ranktable");
+        rankTableCrcV2_, "ranktable");
 
     // 比对commId CRC
     isDiff |= CompareCrcArrayV2(
