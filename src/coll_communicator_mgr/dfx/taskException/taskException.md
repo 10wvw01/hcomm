@@ -62,20 +62,29 @@ AICPU 侧                                    Host 侧
 
 @startuml
 participant "Runtime" as RT
-participant "TaskExceptionHost" as TEH
+participant "HcclCommDfx" as DFX
+participant "MirrorTaskManager" as MTM
 participant "GlobalMirrorTasks" as GMT
+participant "TaskExceptionHost" as TEH
 participant "CcuTaskException" as CCU
+participant "Legacy" as LEG
 
+== 任务下发阶段：TaskInfo 注册 ==
+DFX -> DFX : AddTaskInfoCallback\n创建 TaskInfo
+DFX -> MTM : AddTaskInfo
+MTM -> GMT : 注册到全局任务镜像
+
+== 异常处理阶段 ==
 RT -> TEH : 异常回调 Process
 TEH -> TEH : 检查 IsMC2Exception
 alt MC2异常 - 回退旧流程
-    TEH -> RT : TaskExceptionHandler::Process
+    TEH -> LEG : TaskExceptionHandler::Process
 else 非MC2异常
     TEH -> GMT : FindTaskInfo
     GMT --> TEH : curTask
     TEH -> TEH : 检查 isIndop_
     alt 非Indop任务 - 回退旧流程
-        TEH -> RT : TaskExceptionHandler::Process
+        TEH -> LEG : TaskExceptionHandler::Process
     else Indop任务
         alt TASK_CCU类型
             TEH -> CCU : ProcessCcuException
@@ -324,16 +333,11 @@ CcuTaskException ..> CcuMissionContext : 读取寄存器
 
 ### 6.1 支持的场景
 
-| 场景 | Host 侧 | AICPU 侧 | 说明 |
-|------|---------|----------|------|
-| Indop 任务异常 | 支持 | 支持 | 仅 isIndop_=true 的任务走新流程，否则回退旧流程 TaskExceptionHandler |
-| CCU 任务异常 | 支持 | 不涉及 | TASK_CCU 类型任务由 CcuTaskException 专门处理 |
-| UB 类型任务异常 | 支持 | 支持 | TASK_WRITE_WITH_NOTIFY / TASK_WRITE_REDUCE_WITH_NOTIFY / TASK_UB_INLINE_WRITE / TASK_UB_REDUCE_INLINE / TASK_UB |
-| SDMA 任务异常 | 支持 | 支持 | TASK_SDMA 类型 |
-| NotifyWait 超时 | 支持 | 支持 | 打印前序 50 条 task 上下文 + 全通信域信息 |
-| MC2 异常 | 回退旧流程 | 不涉及 | RT_EXCEPTION_FUSION + RT_FUSION_AICORE_CCU 类型回退到 TaskExceptionHandler |
-| ReduceInline 任务 | 支持 | 支持 | TASK_REDUCE_INLINE 类型 |
-| NotifyRecord 任务 | 支持 | 支持 | TASK_NOTIFY_RECORD 类型 |
+| 芯片 | 模式 | Host 侧 | AICPU 侧 | 说明 |
+|------|------|---------|----------|------|
+| Ascend 950PR/Ascend 950DT | AICPU | 支持 | 支持 | Indop 任务走新流程，非 Indop 任务回退 legacy TaskExceptionHandler |
+| Ascend 950PR/Ascend 950DT | CCU | 支持 | 不涉及 | TASK_CCU 类型由 CcuTaskException 处理 |
+| Ascend 950PR/Ascend 950DT | MC2 | 回退 legacy | 不涉及 | 回退至 legacy 目录下的 TaskExceptionHandler |
 
 ### 6.2 规格约束
 
