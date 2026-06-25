@@ -9,7 +9,6 @@
  */
 #include "rank_consistency_checker_v2.h"
 #include "adapter_pub.h"
-#include "checkcrc.h"
 #include "adapter_error_manager_pub.h"
 
 namespace hccl {
