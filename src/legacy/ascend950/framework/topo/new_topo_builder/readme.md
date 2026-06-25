@@ -583,7 +583,42 @@ classDiagram
 
 RankGraph 对外提供的接口定义于 `include/hccl/hccl_rank_graph.h`，具体实现位于 `src/coll_communicator_mgr/api_c_adpt/coll_comm_rank_graph_a_adpt.cc`。以下接口均以 `HcclComm comm`（通信域句柄）为入参，返回 `HcclResult` 状态码。
 
-### 5.1 基础查询接口
+### 5.1 分层调用
+
+拓扑管理模块采用**分层委托**设计，对用户提供查询功能。从底层数据到用户 API 共 6 层：
+
+| 层次 | 类/文件 | 命名空间 | 职责 |
+|---|---|---|---|
+| ① 核心逻辑图 | `Hccl::RankGraph`<br>`rank_gph.h` | `Hccl` | 拓扑构建产物，持有 peers/netInstances/links，提供路径查找、子图创建等核心查询 |
+| ② 接口适配器 | `Hccl::IRankGraph`<br>`rank_graph_interface.h/.cc` | `Hccl` | 包装 `Hccl::RankGraph*`（void\*），将内部类型（NetType/TopoType/Path）转换为外部类型（CommTopo/CommLink） |
+| ③ 抽象基类 | `hccl::RankGraph`<br>`rank_graph_base.h` | `hccl` | 定义对外接口契约（纯虚函数），屏蔽平台差异 |
+| ④ 具体实现 | `hccl::RankGraphV2`<br>`rank_graph_v2.h/.cc` | `hccl` | A5/950 平台实现，pImpl 委托给 `Hccl::IRankGraph` |
+| ⑤ C API 适配 | `coll_comm_rank_graph_a_adpt.cc` | 全局 | 实现 `HcclRankGraph*` 系列 C 函数，从通信域获取 `RankGraph*` 并调用虚接口 |
+| ⑥ 用户 C API | `HcclRankGraphGet*`<br>`hccl_rank_graph.h` | extern "C" | 对外发布的拓扑查询 API |
+
+```
+用户代码
+   │  调用 HcclRankGraphGetLinks / HcclRankGraphGetLayers / ...
+   ▼
+⑥  HcclRankGraphGet* (include/hccl/hccl_rank_graph.h)
+   │
+   ▼
+⑤  coll_comm_rank_graph_a_adpt.cc   ── 从 HcclComm 取出 hccl::RankGraph*
+   │
+   ▼
+④  hccl::RankGraphV2 (rank_graph_v2.cc)   ── pImpl 转发
+   │
+   ▼
+③  hccl::RankGraph 抽象基类 (rank_graph_base.h)
+   │
+   ▼
+②  Hccl::IRankGraph (rank_graph_interface.cc)   ── void* 还原 + 类型转换
+   │
+   ▼
+①  Hccl::RankGraph (rank_gph.h)   ── new_topo_builder 产物，真正的图查询
+```
+
+### 5.2 基础查询接口
 
 | 接口 | 签名 | 输入 | 输出 | 说明 |
 |------|------|------|------|------|
@@ -594,7 +629,7 @@ RankGraph 对外提供的接口定义于 `include/hccl/hccl_rank_graph.h`，具�
 | `HcclRankGraphGetInstSizeListByLayer` | `HcclResult HcclRankGraphGetInstSizeListByLayer(HcclComm comm, uint32_t netLayer, uint32_t **instSizeList, uint32_t *listSize)` | `comm`、`netLayer` | `instSizeList`：各 netInstance 的 size 列表（库内托管）；`listSize`：netInstance 个数 | 查询指定层所有 netInstance 的 size 列表 |
 | `HcclRankGraphGetLinks` | `HcclResult HcclRankGraphGetLinks(HcclComm comm, uint32_t netLayer, uint32_t srcRank, uint32_t dstRank, CommLink **links, uint32_t *linkNum)` | `comm`、`netLayer`、`srcRank`、`dstRank` | `links`：`CommLink` 数组（库内托管）；`linkNum`：链路数 | 查询指定层两 rank 间的通信链路列表 |
 
-### 5.2 拓扑实例查询接口（experimental）
+### 5.3 拓扑实例查询接口（experimental）
 
 | 接口 | 签名 | 输入 | 输出 | 说明 |
 |------|------|------|------|------|
@@ -602,7 +637,7 @@ RankGraph 对外提供的接口定义于 `include/hccl/hccl_rank_graph.h`，具�
 | `HcclRankGraphGetTopoType` | `HcclResult HcclRankGraphGetTopoType(HcclComm comm, uint32_t netLayer, uint32_t topoInstId, CommTopo *topoType)` | `comm`、`netLayer`、`topoInstId` | `topoType`：`CommTopo` 枚举 | 查询指定拓扑实例的拓扑类型 |
 | `HcclRankGraphGetRanksByTopoInst` | `HcclResult HcclRankGraphGetRanksByTopoInst(HcclComm comm, uint32_t netLayer, uint32_t topoInstId, uint32_t **ranks, uint32_t *rankNum)` | `comm`、`netLayer`、`topoInstId` | `ranks`：rank ID 数组（库内托管）；`rankNum`：数量 | 查询指定拓扑实例包含的 rank 列表 |
 
-### 5.3 端点查询接口（experimental）
+### 5.4 端点查询接口（experimental）
 
 | 接口 | 签名 | 输入 | 输出 | 说明 |
 |------|------|------|------|------|
@@ -610,13 +645,13 @@ RankGraph 对外提供的接口定义于 `include/hccl/hccl_rank_graph.h`，具�
 | `HcclRankGraphGetEndpointDesc` | `HcclResult HcclRankGraphGetEndpointDesc(HcclComm comm, uint32_t layer, uint32_t topoInstId, uint32_t *descNum, EndpointDesc *endpointDesc)` | `comm`、`layer`、`topoInstId`、`descNum`（期望数量）、`endpointDesc`（调用方分配） | `descNum`：实际数量；`endpointDesc`：端点描述符数组 | 查询指定拓扑实例的端点描述符列表 |
 | `HcclRankGraphGetEndpointInfo` | `HcclResult HcclRankGraphGetEndpointInfo(HcclComm comm, uint32_t rankId, const EndpointDesc *endpointDesc, EndpointAttr endpointAttr, uint32_t infoLen, void *info)` | `comm`、`rankId`、`endpointDesc`、`endpointAttr`（BW_COEFF/DIE_ID/LOCATION）、`infoLen` | `info`：属性值缓冲区 | 查询指定端点的拓扑属性（带宽系数/Die ID/位置） |
 
-### 5.4 异构组网查询接口
+### 5.5 异构组网查询接口
 
 | 接口 | 签名 | 输入 | 输出 | 说明 |
 |------|------|------|------|------|
 | `HcclGetHeterogMode` | `HcclResult HcclGetHeterogMode(HcclComm comm, HcclHeterogMode *mode)` | `comm` | `mode`：`HcclHeterogMode` 枚举（HOMOGENEOUS/MIX_A2_A3） | 查询通信域的异构组网模式 |
 
-### 5.5 内存管理约定
+### 5.6 内存管理约定
 
 > **重要约束**：所有返回指针（`netLayers`、`ranks`、`links`、`topoInsts`、`instSizeList` 等）的内存由库内管理，调用者**严禁释放**。同一通信域重复调用可能使前次结果失效，调用方应及时复制返回数据。`HcclRankGraphGetEndpointDesc` 的 `endpointDesc` 数组除外，由调用方分配和管理。
 
@@ -626,7 +661,7 @@ RankGraph 对外提供的接口定义于 `include/hccl/hccl_rank_graph.h`，具�
 
 ### 6.1 支持的产品形态
 
-当前支持以下昇腾 950 产品形态的拓扑构建：
+当前支持以下昇腾 950 产品形态的拓扑构建（来源：topo_addr_info目录）：
 
 | 产品形态 | mainboard_id | 网络层规划 |
 |---------|-------------|-----------|
