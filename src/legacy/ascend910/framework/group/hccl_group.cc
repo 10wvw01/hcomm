@@ -19,7 +19,7 @@ thread_local s32 hcclGroupDepth = 0;
 thread_local std::deque<std::shared_ptr<struct hcclAsyncJob>> hcclInitJobs;
 thread_local std::vector<HcclComm> hcclGroupCommList;
 
-HcclResult HcclGroupStart()
+HcclResult HcclLegacyGroupStart()
 {
     hcclGroupDepth++;
     HCCL_INFO("[HcclGroupStart] hcclGroupDepth=[%d]", hcclGroupDepth);
@@ -50,7 +50,7 @@ HcclResult taskAppend(HcclComm comm, hcclOpInfo& info) {
 
     HcclResult ret = HCCL_SUCCESS;
     if (info.coll == HcclCMDType::HCCL_CMD_SEND || info.coll == HcclCMDType::HCCL_CMD_RECEIVE) {
-        hcclComm->SetGroupMode(true);
+        hcclComm->SetGroupMode(false);
         bool isSendOp = (info.coll == HcclCMDType::HCCL_CMD_SEND);
         HcclSendRecvItem item;
         item.sendRecvType = isSendOp ? HcclSendRecvType::HCCL_SEND : HcclSendRecvType::HCCL_RECV;
@@ -163,7 +163,7 @@ static HcclResult doLaunches(HcclComm comm)
     if (planner->nTasksP2p != 0) { 
         // 将所有send/recv的任务打包作为一个集合通信算子来执行
         HCCL_INFO("HcclBatchSendRecvGroup, sendRecvInfo.size()[%u]", static_cast<u32>(planner->sendRecvInfo.size()));
-        CHK_RET(HcclBatchSendRecvGroup(planner->sendRecvInfo.data(), planner->sendRecvInfo.size(), comm, planner->sendRecvMainStream));
+        CHK_RET(HcclBatchSendRecvInner(planner->sendRecvInfo.data(), planner->sendRecvInfo.size(), comm, planner->sendRecvMainStream));
     }
     HCCL_INFO("[doLaunches] take time [%lld]us.", DURATION_US(TIME_NOW() - startutime));
     if (planner->nTasksColl != 0) {
@@ -260,18 +260,8 @@ inline void groupLocalResetJobState()
     return;
 }
 
-HcclResult HcclGroupEnd()
+HcclResult HcclLegacyGroupEnd()
 {
-    if (hcclGroupDepth == 0) {
-        HCCL_ERROR("HcclGroupEnd: not in a group call. Didn't call HcclGroupStart before.");
-        return HCCL_E_NOT_SUPPORT;
-    }
-    if (--hcclGroupDepth > 0) {
-        return HCCL_SUCCESS;
-    }
-    HCCL_INFO("[HcclGroupEnd] hcclGroupDepth=[%d]", hcclGroupDepth);
-    /*遇到最后一个HcclGroupEnd才处理group内的所有任务*/
-
     groupLaunch();
     HCCL_INFO("[GroupEnd] done groupLaunch");
     groupLocalResetJobState();
