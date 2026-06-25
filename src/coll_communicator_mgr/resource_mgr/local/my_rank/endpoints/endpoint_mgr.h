@@ -46,7 +46,6 @@ private:
 private:
     std::unordered_map<EndpointDesc, EndpointHandle> endpointMap_{};
     std::unordered_map<EndpointHandle, std::vector<MemHandle>> endpointMemMap_{};
-    std::mutex mutex_{};
 };
 
 } // namespace hcomm
