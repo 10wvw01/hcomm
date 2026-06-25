@@ -14,7 +14,7 @@
 #include "semantics_utils.h"
 
 #include <map>
-#include "hccl/legacy/base.h"
+#include "base.h"
 #include "log.h"
 
 namespace checker {

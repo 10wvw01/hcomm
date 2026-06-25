@@ -39,7 +39,7 @@
 #include "framework/common/ge_types.h" // ge对外options
 #include "graph/ge_local_context.h"
 #include "hcom_pub.h"
-#include "hccl/legacy/hcom.h"
+#include "hcom.h"
 
 #include "graph/debug/ge_attr_define.h"
 #include "graph/utils/graph_utils.h"

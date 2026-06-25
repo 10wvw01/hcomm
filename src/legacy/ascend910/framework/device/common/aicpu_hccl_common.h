@@ -12,7 +12,7 @@
 #define __AICPU_HCCL_COMMON_H__
 
 #include "profiling_manager_device.h"
-#include "hccl/legacy/dtype_common.h"
+#include "dtype_common.h"
 #include "log.h"
 #include "sal_pub.h"
 

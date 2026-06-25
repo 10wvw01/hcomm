@@ -17,7 +17,7 @@
 #include "dltdt_function.h"
 #include "acl/acl.h"
 #include "hccl_comm.h"
-#include "hccl/legacy/hccl_inner.h"
+#include "hccl_inner.h"
 #define private public
 #define protected public
 #include "hccl_impl.h"
@@ -59,7 +59,7 @@
 #include "tbe_vector_reduce.h"
 #include "tbe_crack_cleared.h"
 #include "param_check_pub.h"
-#include "hccl/legacy/base.h"
+#include "base.h"
 #include "adapter_rts_common.h"
 #include "coll_all_reduce_ring_executor.h"
 #include "coll_all_gather_ring_executor.h"

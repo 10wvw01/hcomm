@@ -12,7 +12,7 @@
 #include <mockcpp/mockcpp.hpp>
 #include <mutex>
 #include "task_abort_handler_pub.h"
-#include "hccl/legacy/base.h"
+#include "base.h"
 #include <hccl/hccl_types.h>
 #include <stdio.h>
 #define private public
@@ -25,7 +25,7 @@
 #include "hccl_comm_pub.h"
 #include "adapter_rts.h"
 #include "adapter_rts_common.h"
-#include "hccl/legacy/base.h"
+#include "base.h"
 #include "task_abort_handler.h"
 
 

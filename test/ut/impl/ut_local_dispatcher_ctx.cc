@@ -48,12 +48,12 @@
 #include "heartbeat.h"
 #include "acl/acl.h"
 #include "hccl_comm.h"
-#include "hccl/legacy/hccl_inner.h"
+#include "hccl_inner.h"
 #undef private
 #undef protected
 #include "remote_notify.h"
 #include "profiling_manager.h"
-#include "hccl/legacy/base.h"
+#include "base.h"
 #include "adapter_rts_common.h"
 #include "hdc_pub.h"
 #include "aicpu_hdc_utils.h"

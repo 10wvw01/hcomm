@@ -1,7 +1,7 @@
 #ifndef HCCL_LLT_COMMON_H
 #define HCCL_LLT_COMMON_H
 
-#include "hccl/legacy/base.h"
+#include "base.h"
 #include <chrono>
 
 namespace checker {

@@ -50,7 +50,7 @@
 #include "framework/common/ge_types.h" // ge对外options
 #include "graph/ge_local_context.h"
 #include "hcom_pub.h"
-#include "hccl/legacy/hcom.h"
+#include "workflow.h"
 #include "hccl/legacy/workflow.h"
 
 #include "graph/debug/ge_attr_define.h"

@@ -15,7 +15,7 @@
 #include <unordered_map>
 #include "ccu_kernel_arg.h"
 #include "ccu_kernel_signature.h"
-#include "hccl/legacy/base.h"
+#include "base.h"
 #define private public
 #include "ccu_task_param_v1.h"
 #include "ccu_kernel.h"
