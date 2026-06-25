@@ -94,8 +94,8 @@ sequenceDiagram
 
     Note over HCCL,MirrorTaskManager: 任务下发阶段
 
-    HCCL->>HcclCommDfx: AddTaskInfoCallback
-    Note right of HcclCommDfx: 创建TaskInfo<br/>关联DfxOpInfo
+    HcclCommDfx->>HcclCommDfx: AddTaskInfoCallback
+    Note right of HcclCommDfx: Thread/Channel回调触发<br/>创建TaskInfo关联DfxOpInfo
     HcclCommDfx->>MirrorTaskManager: AddTaskInfo
     Note right of MirrorTaskManager: 注册到GlobalMirrorTasks
 ```
@@ -110,6 +110,8 @@ sequenceDiagram
     participant CollCommAicpu
     participant HcclCommDfxLite
     participant MirrorTaskManagerLite
+
+    Note over HCCL,MirrorTaskManagerLite: 算子注册阶段
 
     HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId
     Note right of api_c_adpt: aicpu_ts_primitives_c_adpt<br/>获取cpuWaitAicpuNotifyId
@@ -126,6 +128,13 @@ sequenceDiagram
     HcclCommDfxLite-->>AicpuIndopProcess: mirrorTaskManagerLite
     AicpuIndopProcess->>MirrorTaskManagerLite: SetCurrDfxOpInfo
     Note right of MirrorTaskManagerLite: 设置当前算子信息
+
+    Note over HCCL,MirrorTaskManagerLite: 任务下发阶段
+
+    HcclCommDfxLite->>HcclCommDfxLite: AddTaskInfoCallback
+    Note right of HcclCommDfxLite: Thread回调触发<br/>创建TaskInfo关联DfxOpInfo
+    HcclCommDfxLite->>MirrorTaskManagerLite: AddTaskInfo
+    Note right of MirrorTaskManagerLite: 注册到MirrorTaskManagerLite
 ```
 
 #### 3.1.3 CCU模式注册流程
@@ -151,8 +160,8 @@ sequenceDiagram
 
     Note over HCCL,MirrorTaskManager: CCU任务下发阶段
 
-    HCCL->>HcclCommDfx: AddTaskInfoCallback
-    Note right of HcclCommDfx: taskType==TASK_CCU<br/>遍历ccuDetailInfo填充remoteRankId
+    HcclCommDfx->>HcclCommDfx: AddTaskInfoCallback
+    Note right of HcclCommDfx: Thread/Channel回调触发<br/>taskType==TASK_CCU时<br/>遍历ccuDetailInfo填充remoteRankId
     HcclCommDfx->>HcclCommDfx: 创建TaskInfo关联DfxOpInfo
     HcclCommDfx->>MirrorTaskManager: AddTaskInfo
     Note right of MirrorTaskManager: 注册到GlobalMirrorTasks
