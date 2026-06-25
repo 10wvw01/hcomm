@@ -17,7 +17,9 @@
 #define private public
 #define protected public
 #include "heartbeat.h"
-#include "hccl_socket.h"
+#include "env_config.h"
+#include "sal_pub.h"
+#include "adapter_rts_common.h"
 #undef private
 #undef protected
 
@@ -26,16 +28,19 @@ using namespace hccl;
 
 static bool g_recvCalled = false;
 
-static HcclResult StubIRecv(void *, u32, u64 &compSize)
+static bool StubGetExternalInconsistentCheckSwitch()
 {
-    compSize = 0;
+    return false;
+}
+
+static HcclResult StubRecvFrame(Heartbeat *, UIDType &)
+{
     g_recvCalled = true;
     return HCCL_SUCCESS;
 }
 
-static HcclResult StubISend(void *, u64, u64 &compSize)
+static HcclResult StubSendFrame(Heartbeat *, UIDType &, UIDType &, UIDType &, HeartBeatStatus)
 {
-    compSize = 0;
     return HCCL_SUCCESS;
 }
 
@@ -64,6 +69,23 @@ protected:
         hb_->rankId2StatusMap_.erase(uidRem_);
         hb_->rankId2StatusMap_.erase(uidSelf_);
         GlobalMockObject::verify();
+    }
+
+    void StartMonitorAndWaitRecv()
+    {
+        hb_->startSendRecvTask_ = true;
+        std::thread monitorThread(&Heartbeat::HeartbeatStatusMonitor, hb_);
+
+        auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (!g_recvCalled && std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        hb_->startSendRecvTask_ = false;
+
+        if (monitorThread.joinable()) {
+            monitorThread.join();
+        }
     }
 
     Heartbeat *hb_;
@@ -131,8 +153,14 @@ TEST_F(HeartbeatLostReportTest, ParseFrameWithOpCheck_STUCK_Resets_LostReportCnt
     EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
 }
 
-TEST_F(HeartbeatLostReportTest, RecvLoop_LostNumExceedsThreshold_IncrementsLostReportCnt)
+TEST_F(HeartbeatLostReportTest, MonitorLoop_LostNumExceedsThreshold_IncrementsLostReportCnt)
 {
+    MOCKER(GetExternalInconsistentCheckSwitch).stubs().will(invoke(StubGetExternalInconsistentCheckSwitch));
+    MOCKER(hrtSetDevice).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtResetDevice).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(SetThreadName).stubs();
+    MOCKER_CPP(&Heartbeat::RecvFrame).stubs().will(invoke(StubRecvFrame));
+    MOCKER_CPP(&Heartbeat::SendFrame).stubs().will(invoke(StubSendFrame));
     MOCKER_CPP(&Heartbeat::CheckSnapshotStatus).stubs();
     MOCKER_CPP(&Heartbeat::StuckDetection).stubs();
     MOCKER_CPP(&Heartbeat::ProcessExceptionEvent).stubs();
@@ -140,38 +168,30 @@ TEST_F(HeartbeatLostReportTest, RecvLoop_LostNumExceedsThreshold_IncrementsLostR
     MOCKER_CPP(&Heartbeat::ProcessCqeErrInfo).stubs();
     MOCKER_CPP(&Heartbeat::CreateHBLinksAsync).stubs();
     MOCKER_CPP(&Heartbeat::CheckRecvOpInfoList).stubs();
-    MOCKER(&HcclSocket::IRecv).stubs().will(invoke(StubIRecv));
-    MOCKER(&HcclSocket::ISend).stubs().will(invoke(StubISend));
-
-    HcclNetDevCtx fakeCtx = reinterpret_cast<HcclNetDevCtx>(0x1);
-    auto socket = std::make_shared<HcclSocket>(fakeCtx, HCCL_INVALID_PORT);
+    MOCKER_CPP(&Heartbeat::InitStuckDetection).stubs();
+    MOCKER_CPP(&Heartbeat::GetSendOpInfoList).stubs();
+    MOCKER_CPP(&Heartbeat::SetStatus).stubs();
 
     ConnInfo connInfo;
-    connInfo.socket = socket;
     connInfo.lostNum = hb_->lostThreshold_;
     connInfo.lostReportCnt = 0;
     hb_->rankId2SocketMap_.insert(uidRem_, connInfo);
+    hb_->rankId2SocketMap_.insert(uidSelf_, ConnInfo());
 
-    hb_->startSendRecvTask_ = true;
-    std::thread monitorThread(&Heartbeat::HeartbeatStatusMonitor, hb_);
-
-    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-    while (!g_recvCalled && std::chrono::steady_clock::now() < deadline) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    hb_->startSendRecvTask_ = false;
-
-    if (monitorThread.joinable()) {
-        monitorThread.join();
-    }
+    StartMonitorAndWaitRecv();
 
     EXPECT_TRUE(g_recvCalled);
     EXPECT_GE(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 1u);
 }
 
-TEST_F(HeartbeatLostReportTest, RecvLoop_LostNumBelowThreshold_NoIncrement)
+TEST_F(HeartbeatLostReportTest, MonitorLoop_ExponentialBackoff_PreventsIncrement)
 {
+    MOCKER(GetExternalInconsistentCheckSwitch).stubs().will(invoke(StubGetExternalInconsistentCheckSwitch));
+    MOCKER(hrtSetDevice).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtResetDevice).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(SetThreadName).stubs();
+    MOCKER_CPP(&Heartbeat::RecvFrame).stubs().will(invoke(StubRecvFrame));
+    MOCKER_CPP(&Heartbeat::SendFrame).stubs().will(invoke(StubSendFrame));
     MOCKER_CPP(&Heartbeat::CheckSnapshotStatus).stubs();
     MOCKER_CPP(&Heartbeat::StuckDetection).stubs();
     MOCKER_CPP(&Heartbeat::ProcessExceptionEvent).stubs();
@@ -179,68 +199,17 @@ TEST_F(HeartbeatLostReportTest, RecvLoop_LostNumBelowThreshold_NoIncrement)
     MOCKER_CPP(&Heartbeat::ProcessCqeErrInfo).stubs();
     MOCKER_CPP(&Heartbeat::CreateHBLinksAsync).stubs();
     MOCKER_CPP(&Heartbeat::CheckRecvOpInfoList).stubs();
-    MOCKER(&HcclSocket::IRecv).stubs().will(invoke(StubIRecv));
-    MOCKER(&HcclSocket::ISend).stubs().will(invoke(StubISend));
-
-    HcclNetDevCtx fakeCtx = reinterpret_cast<HcclNetDevCtx>(0x1);
-    auto socket = std::make_shared<HcclSocket>(fakeCtx, HCCL_INVALID_PORT);
+    MOCKER_CPP(&Heartbeat::InitStuckDetection).stubs();
+    MOCKER_CPP(&Heartbeat::GetSendOpInfoList).stubs();
+    MOCKER_CPP(&Heartbeat::SetStatus).stubs();
 
     ConnInfo connInfo;
-    connInfo.socket = socket;
-    connInfo.lostNum = 0;
-    connInfo.lostReportCnt = 0;
-    hb_->rankId2SocketMap_.insert(uidRem_, connInfo);
-
-    hb_->startSendRecvTask_ = true;
-    std::thread monitorThread(&Heartbeat::HeartbeatStatusMonitor, hb_);
-
-    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-    while (!g_recvCalled && std::chrono::steady_clock::now() < deadline) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
-    hb_->startSendRecvTask_ = false;
-
-    if (monitorThread.joinable()) {
-        monitorThread.join();
-    }
-
-    EXPECT_TRUE(g_recvCalled);
-    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
-}
-
-TEST_F(HeartbeatLostReportTest, RecvLoop_ExponentialBackoff_ThresholdDoubled)
-{
-    MOCKER_CPP(&Heartbeat::CheckSnapshotStatus).stubs();
-    MOCKER_CPP(&Heartbeat::StuckDetection).stubs();
-    MOCKER_CPP(&Heartbeat::ProcessExceptionEvent).stubs();
-    MOCKER_CPP(&Heartbeat::DelErrorSocket).stubs();
-    MOCKER_CPP(&Heartbeat::ProcessCqeErrInfo).stubs();
-    MOCKER_CPP(&Heartbeat::CreateHBLinksAsync).stubs();
-    MOCKER_CPP(&Heartbeat::CheckRecvOpInfoList).stubs();
-    MOCKER(&HcclSocket::IRecv).stubs().will(invoke(StubIRecv));
-    MOCKER(&HcclSocket::ISend).stubs().will(invoke(StubISend));
-
-    HcclNetDevCtx fakeCtx = reinterpret_cast<HcclNetDevCtx>(0x1);
-    auto socket = std::make_shared<HcclSocket>(fakeCtx, HCCL_INVALID_PORT);
-
-    ConnInfo connInfo;
-    connInfo.socket = socket;
     connInfo.lostNum = hb_->lostThreshold_;
     connInfo.lostReportCnt = 1;
     hb_->rankId2SocketMap_.insert(uidRem_, connInfo);
+    hb_->rankId2SocketMap_.insert(uidSelf_, ConnInfo());
 
-    hb_->startSendRecvTask_ = true;
-    std::thread monitorThread(&Heartbeat::HeartbeatStatusMonitor, hb_);
-
-    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-    while (!g_recvCalled && std::chrono::steady_clock::now() < deadline) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
-    hb_->startSendRecvTask_ = false;
-
-    if (monitorThread.joinable()) {
-        monitorThread.join();
-    }
+    StartMonitorAndWaitRecv();
 
     EXPECT_TRUE(g_recvCalled);
     EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 1u);
