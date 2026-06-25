@@ -58,7 +58,9 @@ AICPU 侧                                    Host 侧
 
 ## 3. 流程描述
 
-### 3.1 Aicpu模式Host侧信息注册流程
+### 3.1 注册流程
+
+#### 3.1.1 Aicpu模式Host侧注册流程
 
 ```mermaid
 sequenceDiagram
@@ -96,7 +98,67 @@ sequenceDiagram
     Note right of MirrorTaskManager: 注册到GlobalMirrorTasks
 ```
 
-### 3.2 Aicpu模式Host侧异常处理流程
+#### 3.1.2 Aicpu模式Device侧注册流程
+
+```mermaid
+sequenceDiagram
+    participant HCCL
+    participant api_c_adpt
+    participant AicpuIndopProcess
+    participant CollCommAicpu
+    participant HcclCommDfxLite
+    participant MirrorTaskManagerLite
+
+    HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId
+    Note right of api_c_adpt: aicpu_ts_primitives_c_adpt<br/>获取cpuWaitAicpuNotifyId
+
+    api_c_adpt->>AicpuIndopProcess: AicpuDfxOpInfoInit
+    Note right of AicpuIndopProcess: 初始化AICPU侧算子信息
+
+    AicpuIndopProcess->>AicpuIndopProcess: ConvertToDfxOpInfo
+    Note right of AicpuIndopProcess: 设置isIndop_=true<br/>opIndex_自增
+
+    AicpuIndopProcess->>CollCommAicpu: GetHcclCommDfxLite
+    CollCommAicpu-->>AicpuIndopProcess: hcclCommDfxLite
+    AicpuIndopProcess->>HcclCommDfxLite: GetMirrorTaskManagerLite
+    HcclCommDfxLite-->>AicpuIndopProcess: mirrorTaskManagerLite
+    AicpuIndopProcess->>MirrorTaskManagerLite: SetCurrDfxOpInfo
+    Note right of MirrorTaskManagerLite: 设置当前算子信息
+```
+
+#### 3.1.3 CCU模式注册流程
+
+```mermaid
+sequenceDiagram
+    participant HCCL
+    participant api_c_adpt
+    participant HcclCommDfx
+    participant MirrorTaskManager
+
+    Note over HCCL,MirrorTaskManager: CCU与Aicpu共享HcclDfxRegOpInfoByCommId入口
+
+    HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId
+    Note right of api_c_adpt: AICPU_TS引擎时<br/>跳过RegAicpuTaskException
+
+    api_c_adpt->>api_c_adpt: ConvertToDfxOpInfo
+    Note right of api_c_adpt: 设置isIndop_=true
+
+    api_c_adpt->>HcclCommDfx: GetMirrorTaskManager
+    HcclCommDfx-->>api_c_adpt: mirrorTaskManager
+    api_c_adpt->>MirrorTaskManager: SetCurrDfxOpInfo
+
+    Note over HCCL,MirrorTaskManager: CCU任务下发阶段
+
+    HCCL->>HcclCommDfx: AddTaskInfoCallback
+    Note right of HcclCommDfx: taskType==TASK_CCU<br/>遍历ccuDetailInfo填充remoteRankId
+    HcclCommDfx->>HcclCommDfx: 创建TaskInfo关联DfxOpInfo
+    HcclCommDfx->>MirrorTaskManager: AddTaskInfo
+    Note right of MirrorTaskManager: 注册到GlobalMirrorTasks
+```
+
+### 3.2 异常处理流程
+
+#### 3.2.1 Aicpu模式Host侧异常处理流程
 
 ```mermaid
 sequenceDiagram
@@ -144,35 +206,7 @@ sequenceDiagram
     end
 ```
 
-### 3.3 Aicpu模式Device侧信息注册流程
-
-```mermaid
-sequenceDiagram
-    participant HCCL
-    participant api_c_adpt
-    participant AicpuIndopProcess
-    participant CollCommAicpu
-    participant HcclCommDfxLite
-    participant MirrorTaskManagerLite
-
-    HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId
-    Note right of api_c_adpt: aicpu_ts_primitives_c_adpt<br/>获取cpuWaitAicpuNotifyId
-
-    api_c_adpt->>AicpuIndopProcess: AicpuDfxOpInfoInit
-    Note right of AicpuIndopProcess: 初始化AICPU侧算子信息
-
-    AicpuIndopProcess->>AicpuIndopProcess: ConvertToDfxOpInfo
-    Note right of AicpuIndopProcess: 设置isIndop_=true<br/>opIndex_自增
-
-    AicpuIndopProcess->>CollCommAicpu: GetHcclCommDfxLite
-    CollCommAicpu-->>AicpuIndopProcess: hcclCommDfxLite
-    AicpuIndopProcess->>HcclCommDfxLite: GetMirrorTaskManagerLite
-    HcclCommDfxLite-->>AicpuIndopProcess: mirrorTaskManagerLite
-    AicpuIndopProcess->>MirrorTaskManagerLite: SetCurrDfxOpInfo
-    Note right of MirrorTaskManagerLite: 设置当前算子信息
-```
-
-### 3.4 Aicpu模式Device侧异常处理流程
+#### 3.2.2 Aicpu模式Device侧异常处理流程
 
 ```mermaid
 sequenceDiagram
@@ -203,7 +237,7 @@ sequenceDiagram
                     HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: ReportErrMsg
                     HcclCommTaskExceptionLite->>Host侧: SendErrorMessageReportToHost
                     Note right of Host侧: HDC通道上报
-                    HcclCommTaskExceptionLite->>Host侧: SendTaskExceptionByMBox
+                    HcclCommTaskExceptionLite->>Host側: SendTaskExceptionByMBox
                     Note right of Host侧: Mailbox上报<br/>UB/SDMA错误码转TS错误码
 
                     alt NotifyWait超时
@@ -223,37 +257,7 @@ sequenceDiagram
     end
 ```
 
-### 3.5 CCU模式信息注册流程
-
-```mermaid
-sequenceDiagram
-    participant HCCL
-    participant api_c_adpt
-    participant HcclCommDfx
-    participant MirrorTaskManager
-
-    Note over HCCL,MirrorTaskManager: CCU与Aicpu共享HcclDfxRegOpInfoByCommId入口
-
-    HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId
-    Note right of api_c_adpt: AICPU_TS引擎时<br/>跳过RegAicpuTaskException
-
-    api_c_adpt->>api_c_adpt: ConvertToDfxOpInfo
-    Note right of api_c_adpt: 设置isIndop_=true
-
-    api_c_adpt->>HcclCommDfx: GetMirrorTaskManager
-    HcclCommDfx-->>api_c_adpt: mirrorTaskManager
-    api_c_adpt->>MirrorTaskManager: SetCurrDfxOpInfo
-
-    Note over HCCL,MirrorTaskManager: CCU任务下发阶段
-
-    HCCL->>HcclCommDfx: AddTaskInfoCallback
-    Note right of HcclCommDfx: taskType==TASK_CCU<br/>遍历ccuDetailInfo填充remoteRankId
-    HcclCommDfx->>HcclCommDfx: 创建TaskInfo关联DfxOpInfo
-    HcclCommDfx->>MirrorTaskManager: AddTaskInfo
-    Note right of MirrorTaskManager: 注册到GlobalMirrorTasks
-```
-
-### 3.6 CCU模式异常处理流程
+#### 3.2.3 CCU模式异常处理流程
 
 ```mermaid
 sequenceDiagram
