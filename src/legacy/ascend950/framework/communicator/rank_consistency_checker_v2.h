@@ -67,6 +67,8 @@ private:
     std::vector<CrcEntryV2> rankTableCrcV2_;     // A5 ranktable CRC（带名称，用于精确报错）
     std::vector<CrcEntryV2> commIdCrcV2_;   // A5通信域标识符CRC（带名称，用于精确报错）
     bool inconsistentCheckFirstDone_ = false; // 是否完成首次校验
+
+    Hccl::CheckCrc checkCrc;
 };
 }
 #endif /* RANK_CONSISTENCY_CHECKER_V2_H */
