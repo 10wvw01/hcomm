@@ -133,6 +133,7 @@ TEST_F(ProfilingHandlerLiteTest, ReportHcclOpInfo1_test)
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
     ableNum = 1;
     handler.enableHcclL0_ = true;
+    handler.reportAdditionalInfo_ = AdprofReportAdditionalInfo;
     EXPECT_THROW(handler.ReportHcclOpInfo(*dfxOpInfo), InternalException);
 }
 
