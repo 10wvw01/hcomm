@@ -37,20 +37,18 @@
     <file_info value="include" copy_type="source" src_path="hcomm/src/legacy/ascend910/pub_inc" dst_path="$(TARGET_ENV)/include/hccl" install_path="$(TARGET_ENV)/include/hccl" install_type="devel" install_mod="440">
         <file value="hccn_rping.h"/>
     </file_info>
-    <file_info value="include" copy_type="source" src_path="hcomm/pkg_inc/hccl" dst_path="$(TARGET_ENV)/pkg_inc/hccl" install_path="$(TARGET_ENV)/pkg_inc/hccl" install_type="devel" install_mod="440">
-        <file value="hccl_res_expt.h"/>
-        <file value="hcomm_diag.h"/>
-        <file value="hccl_diag.h"/>
-    </file_info>
-    <file_info value="include" copy_type="source" src_path="hcomm/pkg_inc/hccl/legacy" dst_path="$(TARGET_ENV)/pkg_inc/hccl" install_path="$(TARGET_ENV)/pkg_inc/hccl" install_type="devel" install_mod="440">
+    <file_info value="include" copy_type="source" src_path="hcomm/pkg/hccl" dst_path="$(TARGET_ENV)/pkg_inc/hccl" install_path="$(TARGET_ENV)/pkg_inc/hccl" install_type="devel" install_mod="440">
         <file value="base.h"/>
         <file value="hccl_ex.h"/>
         <file value="hccl_one_sided_services.h"/>
+        <file value="hccl_res_expt.h"/>
         <file value="hcom.h"/>
         <file value="dtype_common.h"/>
         <file value="workflow.h"/>
         <file value="hccl_inner.h"/>
         <file value="hccl_ctrl_plane.h"/>
+        <file value="hcomm_diag.h"/>
+        <file value="hccl_diag.h"/>
     </file_info>
     <file_info value="include" copy_type="source" src_path="hcomm/include/ccu" dst_path="$(TARGET_ENV)/include/hcomm/ccu" install_path="$(TARGET_ENV)/include/hcomm/ccu" install_type="devel" install_mod="440">
         <file value="ccu_address.hpp"/>
