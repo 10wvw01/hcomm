@@ -65,15 +65,417 @@
 
 ### 4.1 物理拓扑层类图（PhyTopo 及其内部类）
 
-![物理拓扑层类图（PhyTopo）](diagrams/new_topo_builder/ntb_02_物理拓扑层类图_PhyTopo_.png)
+```plantuml
+@startuml
+title 物理拓扑层类图（PhyTopo）
+
+skinparam classAttributeIconSize 0
+
+class PhyTopo {
+    - {static} topos: map<u32, Graph>
+    - initFlag: bool
+    + {static} GetInstance(): PhyTopo
+    + AddTopoGraph(netLayer, graph)
+    + GetTopoGraph(netLayer): Graph
+    + InitFinish()
+    + IsInitFinished(): bool
+    + Clear()
+    + Dump()
+    + IsNetLayerExisted(netLayer): bool
+}
+
+class PhyTopo_ConnInterface << (U,#FFAAAA) >> {
+    - ports: set<string>
+    - pos: AddrPosition
+    - linkType: LinkType
+    - linkProtocols: set<LinkProtocol>
+    + GetPorts(): set<string>
+    + GetPos(): AddrPosition
+    + GetLinkType(): LinkType
+    + GetLinkProtocols(): set<LinkProtocol>
+    + Describe(): string
+}
+PhyTopo_ConnInterface ..> PhyTopo : PhyTopo::ConnInterface
+
+class PhyTopo_Node << (U,#AAFFAA) >> {
+    # type: NodeType
+    # interfaces: vector<ConnInterface>
+    + GetType(): NodeType
+    + AddConnInterface(iface)
+    + IterIfaces(): IfaceIterator
+    + {abstract} Describe(): string
+    ~ {static} GetId(): NodeId
+}
+PhyTopo_Node ..> PhyTopo : PhyTopo::Node
+
+class PhyTopo_Peer << (U,#AAFFAA) >> {
+    - localId: LocalId
+    + Peer(localId)
+    + GetLocalId(): LocalId
+    + {static} GetId(localId): NodeId
+    + Describe(): string
+}
+PhyTopo_Peer ..> PhyTopo : PhyTopo::Peer
+PhyTopo_Peer --|> PhyTopo_Node
+
+class PhyTopo_Fabric << (U,#AAFFAA) >> {
+    + Fabric()
+    + {static} GetId(): NodeId
+    + Describe(): string
+}
+PhyTopo_Fabric ..> PhyTopo : PhyTopo::Fabric
+PhyTopo_Fabric --|> PhyTopo_Node
+
+class LinkAttributes << (S,#AAAAFF) >> {
+    + linktype: LinkType
+    + protocols: set<LinkProtocol>
+}
+
+class PhyTopo_Link << (U,#FFFFAA) >> {
+    - sourceIface: ConnInterface
+    - targetIface: ConnInterface
+    - source: Node
+    - target: Node
+    - linkProtocols: set<LinkProtocol>
+    - linkType: LinkType
+    - direction: LinkDirection
+    - topoType: TopoType
+    - topoInstId: u32
+    - hop: u32
+    + GetSourceIFace() / GetTargetIFace()
+    + GetSourceNode() / GetTargetNode()
+    + GetType() / GetLinkProtocols()
+    + GetLinkDirection() / GetTopoType()
+    + GetTopoInstId() / GetHop()
+    + Describe(): string
+}
+PhyTopo_Link ..> PhyTopo : PhyTopo::Link
+PhyTopo_Link o--> PhyTopo_ConnInterface : sourceIface/targetIface
+PhyTopo_Link o--> PhyTopo_Node : source/target
+
+class Graph << (T,#DDDDDD) >> {
+    - edges: map<NodeId, ...>
+    - nodes: map<NodeId, NodeType>
+    + HasNode(id): bool
+    + HasEdge(src, dst): bool
+    + GetEdges(src, dst): vector<EdgeType>
+    + AddNode(id, node)
+    + AddEdge(src, dst, edge)
+    + DeleteEdge(src, dst)
+    + TraverseNode(fn)
+    + TraverseEdge(src, fn)
+}
+
+PhyTopo o--> "1..*" Graph : topos
+
+note right of PhyTopo_Peer
+  NodeId 编码:
+  Peer::GetId = localId (bit32=0)
+end note
+
+note right of PhyTopo_Fabric
+  NodeId 编码:
+  Fabric::GetId = 1 << 32 (bit32=1)
+end note
+
+@enduml
+```
 
 ### 4.2 逻辑 Rank 图层类图（RankGraph / NetInstance 及其内部类）
 
-![逻辑 Rank 图层类图（RankGraph / NetInstance）](diagrams/new_topo_builder/ntb_03_逻辑_Rank_图层类图_RankGraph___NetInstance_.png)
+```plantuml
+@startuml
+title 逻辑 Rank 图层类图（RankGraph / NetInstance）
+
+skinparam classAttributeIconSize 0
+
+class RankGraph {
+    - peers_: RankId2PeerMap
+    - netInsts_: Level2Id2NetInst
+    - innerRanks_: set<RankId>
+    - myRank_: RankId
+    - initFlag_: bool
+    + AddPeer(peer)
+    + AddNetInstance(level, netInstId, netInst)
+    + InitInnerRanks() / InitFinish()
+    + HasRank(rankId): bool
+    + GetRankSize(): u32
+    + GetMyRank(): RankId
+    + GetNetInstanceByNetInstId(level, id): NetInstance
+    + GetNetInstanceByRankId(rankId, level): NetInstance
+    + GetPaths(netLayer, sRank, dRank): vector<Path>
+    + GetLocalInstRanks(): set<RankId>
+    + CreateSubRankGraph(rankIds): RankGraph
+    + GetEndpointNum() / GetEndpointDesc() / GetEndpointInfo()
+    + GetPackedData(levelRankPairs)
+    + Dump()
+}
+
+abstract class NetInstance {
+    # netLayer: u32
+    # netInstId: string
+    # netType: NetType
+    # rankIds: set<RankId>
+    # peers: map<RankId, Peer>
+    # localIdsMap: map<LocalId, RankId>
+    # fabrics: vector<Fabric>
+    # vGraph: Graph
+    + GetNetLayer() / GetNetInstId() / GetNetType()
+    + GetRankIds() / GetRankSize() / HasNode()
+    + GetPeers() / GetFabrics() / GetGraph()
+    + AddRankId(rankId) / AddNode(node) / AddLink(link)
+    + UpdateTopoInst(...) / GetTopoInstsByLayer(...)
+    + {abstract} GetPaths(srcRankId, dstRankId): vector<Path>
+    + Describe()
+    # AddPeer(peer) / AddFabric(fabric)
+}
+RankGraph o--> "1..*" NetInstance : netInsts_
+
+class InnerNetInstance {
+    + GetPaths(srcRankId, dstRankId): vector<Path>
+}
+InnerNetInstance --|> NetInstance
+note right of InnerNetInstance
+  NetType = TOPO_FILE_DESC
+  GetPaths: 直连边 + 经Fabric两跳路径
+end note
+
+class ClosNetInstance {
+    + GetPaths(srcRankId, dstRankId): vector<Path>
+}
+ClosNetInstance --|> NetInstance
+note right of ClosNetInstance
+  NetType = CLOS
+  GetPaths: 仅经Fabric两跳路径
+end note
+
+class NetInstance_Node << (U,#AAFFAA) >> {
+    # nodeId_: NodeId
+    # interfacesMap_: map<u32, vector<ConnInterface>>
+    # endpointToIfaceMap_: map<pair, ConnInterface>
+    # type_: NodeType
+    + AddConnInterface(layer, iface)
+    + GetType() / GetIfacesByLayer(layer)
+    + GetNodeId() / GetInterfacesMap()
+    + SetEndpointToIface(...) / GetEndpointToIfaceMap()
+    + {abstract} Describe(): string
+}
+NetInstance_Node ..> NetInstance : NetInstance::Node
+
+class NetInstance_Peer << (U,#AAFFAA) >> {
+    - rankId_: RankId
+    - localId_: LocalId
+    - replacedLocalId_: LocalId
+    - deviceId_: DeviceId
+    - devicePort_: u32
+    - hostPort_: u32
+    - netLayers_: set<u32>
+    - portAddrMapLayer0_: map<string, IpAddress>
+    - netInsts_: vector<NetInstance>
+    + {static} GenerateNodeId(rankId): NodeId
+    + AddNetInstance(netInst)
+    + GetRankId() / GetLocalId() / GetDeviceId()
+    + GetNetInstance(idx) / GetLevels()
+    + Describe(): string
+}
+NetInstance_Peer ..> NetInstance : NetInstance::Peer
+NetInstance_Peer --|> NetInstance_Node
+
+class NetInstance_Fabric << (U,#AAFFAA) >> {
+    - fabricId_: FabricId
+    - planeId_: PlaneId
+    + {static} GenerateNodeId(fabricId): NodeId
+    + GetPlaneId(): PlaneId
+    + Describe(): string
+}
+NetInstance_Fabric ..> NetInstance : NetInstance::Fabric
+NetInstance_Fabric --|> NetInstance_Node
+
+class NetInstance_Link << (U,#FFFFAA) >> {
+    - source_: Node
+    - target_: Node
+    - sourceIface_: ConnInterface
+    - targetIface_: ConnInterface
+    - type_: LinkType
+    - linkProtocols_: set<LinkProtocol>
+    - direction_: LinkDirection
+    - hop_: u32
+    + GetSourceIface() / GetTargetIface()
+    + GetSourceNode() / GetTargetNode()
+    + GetType() / GetLinkProtocols()
+    + GetLinkDirection() / GetHop()
+    + Describe() / IsEmpty()
+}
+NetInstance_Link ..> NetInstance : NetInstance::Link
+NetInstance_Link o--> NetInstance_Node : source/target
+NetInstance_Link o--> NetInstance_ConnIface : iface
+
+class NetInstance_ConnIface << (U,#FFAAAA) >> {
+    - addr: IpAddress
+    - ports: set<string>
+    - pos: AddrPosition
+    - linkType: LinkType
+    - linkProtocols: set<LinkProtocol>
+    - localDieId_: u32
+    - topoType: TopoType
+    - topoInstId: u32
+    + GetAddr() / GetPorts() / GetPos()
+    + GetLinkType() / GetLinkProtocols()
+    + GetTopoType() / GetTopoInstId()
+    + Describe()
+}
+NetInstance_ConnIface ..> NetInstance : NetInstance::ConnInterface
+
+class Path << (S,#AAAAFF) >> {
+    + links: vector<Link>
+    + direction: LinkDirection
+}
+
+class TopoInstance << (S,#AAAAFF) >> {
+    + topoInstId: u32
+    + topoType: TopoType
+    + ranks: set<RankId>
+}
+
+NetInstance o--> Path : GetPaths 返回
+NetInstance o--> "1..*" TopoInstance : topoInsts_
+
+@enduml
+```
 
 ### 4.3 构建器与辅助类类图
 
-![构建器与辅助类类图](diagrams/new_topo_builder/ntb_04_构建器与辅助类类图.png)
+```plantuml
+@startuml
+title 构建器与辅助类类图
+
+skinparam classAttributeIconSize 0
+
+class RankGraphBuilder {
+    - rankTable_: RankTableInfo
+    - rankGraph_: RankGraph
+    - peers_: RankId2PeerMap
+    - tempNetInsts_: Level2Id2NetInst
+    - myRank_: RankId
+    - topoInfo_: TopoInfo
+    - updaterFor64Plus1_: UpdaterFor64Plus1
+    + Build(ranktableM, topoPath, myRank): RankGraph
+    + Build(rankTableInfo, topoPath, myRank): RankGraph
+    + GetRankTableInfo(): RankTableInfo
+    + GetTopoInfo(): TopoInfo
+    + RecoverBuild(rankTableInfo, topoInfo, myRank): RankGraph
+    + SetEndpointDesc()
+    - CheckMyRankInRankTable()
+    - CheckNetLayerFromPhyTopo(...)
+    - BuildRankGraph()
+    - BuildFromRankTable()
+    - BuildPeer2PeerLinks()
+    - AddFabricInfo(level)
+    - AddPeer2NetLink(...)
+    - AddTopoDescFabricInfo()
+    - UpdateTopoInstForMyRankOnly()
+    - GetOrCreateNetInstance(...) / CreateNetInstance(...)
+}
+
+class PhyTopoBuilder {
+    - topoInfo_: TopoInfo
+    - phyTopoMutex_: mutex
+    + {static} GetInstance(): PhyTopoBuilder
+    + Build(topoPath: string)
+    + GetTopoInfo(): TopoInfo
+    + RecoverBuild(topoInfo: TopoInfo)
+    - LoadTopoInfo(topoPath)
+    - CreateGraph(edges: vector<EdgeInfo>)
+}
+
+class UpdaterFor64Plus1 {
+    - replaceInfo: map<string, pair<LocalId, LocalId>>
+    + SaveReplaceInfo(rankInfo: NewRankInfo)
+    + UpdateRankGraph(rankGraph: RankGraph, rankTable: RankTableInfo)
+    - UpdateNetInstance(...)
+    - GetPeer2PlaneEdges(...)
+    - AddPeer2BackupLinks(...)
+    - IsSameX(...) / IsSameY(...)
+    - GetLinkIndex(...)
+}
+
+class DetourService {
+    - phyTopo: PhyTopo
+    + {static} GetInstance(): DetourService
+    + InsertDetourLinks(rankGraph: RankGraph, rankTable: RankTableInfo)
+    - DetourService(phyTopo: PhyTopo)
+}
+
+class RankTableInfo {
+    + version: string
+    + rankCount: u32
+    + ranks: vector<NewRankInfo>
+    + detour: bool
+    + Deserialize(json, isCheck): HcclResult
+    + GetBinStream(): BinaryStream
+    + Check(): HcclResult
+    + UpdateRankTable(localRankInfo)
+    + Dump() / Describe()
+}
+
+class TopoInfo {
+    + version: string
+    + peerCount: u32
+    + edgeCount: u32
+    + peers: vector<PeerInfo>
+    + edges: map<u32, vector<EdgeInfo>>
+    + Deserialize(json): HcclResult
+    + GetBinStream(): BinaryStream
+    + Describe() / Dump()
+}
+
+class PhyTopo {
+    + {static} GetInstance()
+    + AddTopoGraph(netLayer, graph)
+    + GetTopoGraph(netLayer)
+    + IsInitFinished()
+}
+
+class RankGraph {
+    + AddPeer(...) / AddNetInstance(...)
+    + GetPaths(...) / GetLocalInstRanks()
+    + CreateSubRankGraph(rankIds)
+    + GetEndpointDesc()
+}
+
+RankGraphBuilder --> PhyTopoBuilder : 调用 Build / RecoverBuild
+RankGraphBuilder --> PhyTopo : 查询物理图
+RankGraphBuilder --> RankGraph : 构建产出
+RankGraphBuilder --> RankTableInfo : 解析输入
+RankGraphBuilder --> TopoInfo : 保留引用
+RankGraphBuilder *-- UpdaterFor64Plus1 : 组合
+RankGraphBuilder --> DetourService : 调用 InsertDetourLinks
+
+PhyTopoBuilder --> TopoInfo : 解析产出
+PhyTopoBuilder --> PhyTopo : 填充
+
+UpdaterFor64Plus1 --> RankGraph : 修改
+UpdaterFor64Plus1 --> PhyTopo : 查询
+UpdaterFor64Plus1 ..> RankTableInfo : 读取
+
+DetourService --> PhyTopo : 查询
+DetourService ..> RankTableInfo : 读取
+DetourService --> RankGraph : 插入绕行链路
+
+note bottom of RankGraphBuilder
+  编排器（Builder + 模板方法模式）
+  BuildRankGraph() 顺序执行:
+  1. BuildFromRankTable
+  2. BuildPeer2PeerLinks
+  3. UpdaterFor64Plus1.UpdateRankGraph
+  4. UpdateTopoInstForMyRankOnly
+  5. DetourService.InsertDetourLinks
+  6. SetEndpointDesc
+  7. InitFinish
+end note
+
+@enduml
+```
 
 ---
 
