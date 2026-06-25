@@ -206,9 +206,9 @@ HcclResult TpMgr::AdvanceGetTpInfoWaitList(const GetTpInfoParam &param, RequestC
     return HcclResult::HCCL_E_AGAIN;
 }
 
-HcclResult TpMgr::PollGetTpInfoReqCtx(std::unique_lock<std::mutex> &reqCtxLock, const GetTpInfoParam &param,
-    TpInfo &tpInfo)
+HcclResult TpMgr::PollGetTpInfoReqCtx(const GetTpInfoParam &param, TpInfo &tpInfo)
 {
+    std::unique_lock<std::mutex> reqCtxLock(GetReqCtxMutex(param.tpProtocol));
     auto &reqCtxMap = GetReqCtxMap(param.tpProtocol);
     TpInfoAddrKey key{};
     CHK_RET(ResolveTpInfoAddrKey(param, key));
@@ -231,9 +231,8 @@ HcclResult TpMgr::PollGetTpInfoReqCtx(std::unique_lock<std::mutex> &reqCtxLock, 
 
     RequestCtx completedReqCtx = std::move(it->second);
     qosMap.erase(it);
-    const HcclResult completeRet = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
     reqCtxLock.unlock();
-    return completeRet;
+    return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
 }
 
 HcclResult TpMgr::GetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo)
@@ -243,8 +242,7 @@ HcclResult TpMgr::GetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo)
         return HcclResult::HCCL_SUCCESS;
     }
 
-    std::unique_lock<std::mutex> reqCtxLock(GetReqCtxMutex(param.tpProtocol));
-    return PollGetTpInfoReqCtx(reqCtxLock, param, tpInfo);
+    return PollGetTpInfoReqCtx(param, tpInfo);
 }
 
 HcclResult TpMgr::ReleaseTpInfo(const GetTpInfoParam &param, const TpInfo &tpInfo)
