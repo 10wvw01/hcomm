@@ -84,9 +84,14 @@ CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle)
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
-    // 拦截：上一轮注册未调用 HcommCcuKernelRegisterEnd 就再次 Start
     CCU_CHK_RET(ccuIns->BeginRegister());
-    CCU_CHK_RET(ccuIns->Reset());
+
+    CcuResult ret = ccuIns->Reset();
+    if (ret != CcuResult::CCU_SUCCESS) {
+        (void)ccuIns->EndRegister(); 
+        HCCL_ERROR("[%s] failed, Reset failed[%d], rollback register state.", __func__, ret);
+        return ret;
+    }
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -137,7 +142,6 @@ CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle)
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
-    // 拦截：未调用 HcommCcuKernelRegisterStart 就直接 End
     CCU_CHK_RET(ccuIns->EndRegister());
     const auto &newKernels = ccuIns->GetUntranslatedKernels();
 
@@ -296,7 +300,8 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     CHK_PRT_RET(threadHandle == 0,
         HCCL_ERROR("[%s] failed, thread handle is empty.", __func__),
         CcuResult::CCU_E_PARA);
-
+    CHK_PRT_RET(kernelHandle == 0,
+            HCCL_ERROR("[%s] failed, kernel handle is empty.", __func__), CcuResult::CCU_E_PARA);
     CHK_PRT_RET(argNum > 0 && taskArgs == nullptr,
         HCCL_ERROR("[%s] failed, taskArgs is nullptr while argNum[%u] > 0.", __func__, argNum),
         CcuResult::CCU_E_PTR);

@@ -103,7 +103,7 @@ CcuResult CcuInstance::BeginRegister()
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuInstance::CheckRegistering()
+CcuResult CcuInstance::CheckRegistering() const
 {
     if (registerState_ != RegisterState::REGISTERING) {
         HCCL_ERROR("[CcuInstance][%s] failed, HcommCcuKernelRegister must be called between "
