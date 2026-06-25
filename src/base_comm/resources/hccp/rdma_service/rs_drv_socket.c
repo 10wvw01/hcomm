@@ -404,8 +404,8 @@ int RsSslWriteInnerCheck(struct RsConnInfo *conn, int sslRet, uint64_t size)
         hccp_info("ssl_adp_write fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
     CHK_PRT_RETURN((err == SSL_ERROR_SYSCALL) && (errNo == EAGAIN || errNo == EWOULDBLOCK || errNo == EINTR),
         hccp_info("ssl_adp_write fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
-    hccp_run_warn("ssl_adp_write fd:%d ret:%d, size:%llu err:%d errno:%d", fd, sslRet, size, err, errNo);
 
+    hccp_run_warn("ssl_adp_write fd:%d ret:%d, size:%llu err:%d errno:%d", fd, sslRet, size, err, errNo);
     return sslRet;
 }
 
@@ -442,12 +442,27 @@ int RsDrvSocketSend(int fd, const void *data, uint64_t size, int flags)
     return ret;
 }
 
+int RsSslReadInnerCheck(struct RsConnInfo *conn, int sslRet, uint64_t size)
+{
+    int err = ssl_adp_get_error(conn->ssl, sslRet);
+    int fd = conn->connfd;
+    int errNo = errno;
+
+    rs_ssl_err_string(fd, err);
+    CHK_PRT_RETURN((err == SSL_ERROR_WANT_WRITE) || (err == SSL_ERROR_WANT_READ),
+        hccp_dbg("ssl_adp_read fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
+    CHK_PRT_RETURN((err == SSL_ERROR_SYSCALL) && (errNo == EAGAIN || errNo == EWOULDBLOCK || errNo == EINTR),
+        hccp_dbg("ssl_adp_read fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
+
+    hccp_run_warn("ssl_adp_read fd:%d ret:%d, size:%llu err:%d errno:%d", fd, sslRet, size, err, errNo);
+    return sslRet;
+}
+
 int RsDrvSocketRecv(int fd, void *data, uint64_t size, int flags)
 {
     struct RsConnInfo *conn = NULL;
     int ret = 0;
     int errNo;
-    int err;
 
     CHK_PRT_RETURN(fd < 0 || data == NULL || size == 0, hccp_err("param error ! fd:%d < 0 or data is NULL, size:%llu",
         fd, size), -EINVAL);
@@ -458,14 +473,7 @@ int RsDrvSocketRecv(int fd, void *data, uint64_t size, int flags)
             fd, ret), ret);
         ret = ssl_adp_read(conn->ssl, data, size);
         if (ret <= 0) {
-            err = ssl_adp_get_error(conn->ssl, ret);
-            errNo = errno;
-            rs_ssl_err_string(conn->connfd, err);
-            CHK_PRT_RETURN((err == SSL_ERROR_WANT_WRITE) || (err == SSL_ERROR_WANT_READ),
-                hccp_dbg("ssl_adp_read fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
-            CHK_PRT_RETURN((err == SSL_ERROR_SYSCALL) && (errNo == EAGAIN || errNo == EWOULDBLOCK || errNo == EINTR),
-                hccp_dbg("ssl_adp_read fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
-            hccp_run_warn("ssl_adp_read fd:%d ret:%d, size:%llu err:%d errno:%d", fd, ret, size, err, errNo);
+            ret = RsSslReadInnerCheck(conn, ret, size);
         }
     } else {
         ret = recv(fd, data, size, flags);
