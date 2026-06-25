@@ -46,8 +46,11 @@ taskException/
 
 ```mermaid
 graph TB
-    subgraph 外部调用者
+    subgraph 注册入口
         HCCL[HCCL]
+    end
+
+    subgraph 异常触发源
         Runtime[Runtime]
     end
 
@@ -82,7 +85,6 @@ graph TB
 
     HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_H
     HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_D
-    Runtime -->|Process| TaskExceptionHost
 
     api_c_adpt_H -->|RegisterAicpuTaskExceptionCallback| CollComm
     CollComm -->|RegisterGetAicpuTaskExceptionCallBack| TEHManager
@@ -94,11 +96,11 @@ graph TB
     CollCommAicpu -->|GetMirrorTaskManagerLite| HcclCommDfxLite
     HcclCommDfxLite -->|SetCurrDfxOpInfo/AddTaskInfo| MirrorTaskManagerLite
 
+    Runtime -->|Process| TaskExceptionHost
+    BGThread -->|Call| Lite
     TaskExceptionHost -->|ProcessCcuException| CcuTaskException
     CcuTaskException --> CcuKernelMgr
     CcuTaskException --> HccpRaCustomChannel
-
-    BGThread -->|Call| Lite
     Lite -->|GetThreadCqe| StreamLite
     Lite -->|HDC通道<br/>SendErrorMessageReportToHost| TaskExceptionHost
     Lite -->|Mailbox<br/>SendTaskExceptionByMBox| Runtime
