@@ -79,11 +79,16 @@ void CcuKernel::RegisterChannel(ChannelHandle channel)
     channels_.insert(channel);
     void *channelPtr{nullptr};
     auto ret = HcommChannelGet(channel, &channelPtr);
-    if (ret != HcclResult::HCCL_SUCCESS) {
+    if (ret != 0) {
+        HCCL_ERROR("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
+        HCCL_ERROR("[%s]HcommChannelGet failed for channel[0x%llx], ret[%d], channelIdMap_ not updated.",
+            __func__, channel, ret);
         return;
     }
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
     if (channelImpl == nullptr) {
+        HCCL_ERROR("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
+        HCCL_ERROR("[%s]dynamic_cast CcuUrmaChannel failed for channel[0x%llx].", __func__, channel);
         return;
     }
     channelIdMap_[static_cast<uint16_t>(channelImpl->GetChannelId())] = channel;
