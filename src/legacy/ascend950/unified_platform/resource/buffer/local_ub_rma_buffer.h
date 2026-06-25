@@ -26,36 +26,43 @@ MAKE_ENUM(UbBufferStatus, INIT, READY, RELEASED);
 
 class LocalUbRmaBufferBase : public LocalRmaBuffer {
 public:
-    explicit LocalUbRmaBufferBase(std::shared_ptr<Buffer> buf) : LocalRmaBuffer(buf, RmaType::UB, true)
+    explicit LocalUbRmaBufferBase(std::shared_ptr<Buffer> buf) : LocalRmaBuffer(buf, RmaType::UB)
     {}
 
-    ~LocalUbRmaBufferBase() = default;
+    LocalUbRmaBufferBase(std::shared_ptr<Buffer> buf, bool isAlias) : LocalRmaBuffer(buf, RmaType::UB, isAlias)
+    {}
 
-    u32 GetTokenId() const
+    virtual ~LocalUbRmaBufferBase() = default;
+
+    std::pair<uintptr_t, u64> GetBufferInfo() {return make_pair(buf->GetAddr(), buf->GetSize());}
+
+    virtual void *GetMemRegOutParam()
     {
-        return tokenId;
+        return nullptr;
     }
-    u32 GetTokenValue() const
+
+    virtual const void *GetMemRegOutParam() const
     {
-        return tokenValue;
+        return nullptr;
     }
-    TokenIdHandle GetTokenIdHandle() const
+
+    static bool IsSameMemRegOutParam(const void *lhs, const void *rhs)
     {
-        return tokenIdHandle;
-    }
-    std::pair<uintptr_t, u64> GetBufferInfo()
-    {
-        return make_pair(buf->GetAddr(), buf->GetSize());
+        if (lhs == nullptr || rhs == nullptr) {
+            return false;
+        }
+        const auto *left = static_cast<const HrtRaUbLocalMemRegOutParam *>(lhs);
+        const auto *right = static_cast<const HrtRaUbLocalMemRegOutParam *>(rhs);
+        if (left->keySize > HRT_UB_MEM_KEY_MAX_LEN) {
+            return false;
+        }
+        return left->handle == right->handle &&
+               left->keySize == right->keySize &&
+               left->targetSegVa == right->targetSegVa &&
+               memcmp(left->key, right->key, left->keySize) == 0;
     }
 
     std::vector<char> Desc;
-
-protected:
-    u8                   key[HRT_UB_MEM_KEY_MAX_LEN]{0};
-    u32                  tokenValue{0};
-    u32                  tokenId{0};
-    TokenIdHandle        tokenIdHandle{0};
-    u32                  keySize{0};
 };
 
 class LocalUbRmaBuffer : public LocalUbRmaBufferBase {
@@ -79,36 +86,21 @@ public:
     string Describe() const override;
 
     std::unique_ptr<Serializable> GetExchangeDto() override;
-    
+
+    u32 GetTokenId() const;
+    u32 GetTokenValue() const;
+    TokenIdHandle GetTokenIdHandle() const;
     u64 GetTargetSeg() const {return reqReg.targetSegVa;}
 
-    void *GetMemRegOutParam()
+    void *GetMemRegOutParam() override
     {
         return static_cast<void *>(&reqReg);
     }
 
-    const void *GetMemRegOutParam() const
+    const void *GetMemRegOutParam() const override
     {
         return static_cast<const void *>(&reqReg);
     }
-
-    static bool IsSameMemRegOutParam(const void *lhs, const void *rhs)
-    {
-        if (lhs == nullptr || rhs == nullptr) {
-            return false;
-        }
-        const auto *left = static_cast<const HrtRaUbLocalMemRegOutParam *>(lhs);
-        const auto *right = static_cast<const HrtRaUbLocalMemRegOutParam *>(rhs);
-        if (left->keySize > HRT_UB_MEM_KEY_MAX_LEN) {
-            return false;
-        }
-        return left->handle == right->handle &&
-               left->keySize == right->keySize &&
-               left->targetSegVa == right->targetSegVa &&
-               memcmp(left->key, right->key, left->keySize) == 0;
-    }
-
-    std::vector<char> Desc;
 
 private:
     RdmaHandle           rdmaHandle{nullptr};
@@ -117,14 +109,16 @@ private:
     u32                  tokenValue{0};
     u32                  tokenId{0};
     TokenIdHandle        tokenIdHandle{0};
-    void*                lmemHandle{nullptr};
-    u64                  segVa{0};
+
     HrtRaUbLocalMemRegOutParam reqReg{};
 };
 
 class LocalUbAggregatedRmaBuffer : public LocalUbRmaBufferBase {
 public:
     LocalUbAggregatedRmaBuffer(std::shared_ptr<Buffer> buf, const std::vector<RdmaHandle> &handles);
+
+    LocalUbAggregatedRmaBuffer(std::shared_ptr<Buffer> buf, const std::vector<RdmaHandle> &handles,
+        const LocalUbAggregatedRmaBuffer &parent);
 
     ~LocalUbAggregatedRmaBuffer() override;
 
@@ -135,6 +129,22 @@ public:
     string Describe() const override;
 
     std::unique_ptr<Serializable> GetExchangeDto() override;
+
+    void *GetMemRegOutParam() override
+    {
+        if (portCtxs_.empty()) {
+            return nullptr;
+        }
+        return static_cast<void *>(&portCtxs_[0].param);
+    }
+
+    const void *GetMemRegOutParam() const override
+    {
+        if (portCtxs_.empty()) {
+            return nullptr;
+        }
+        return static_cast<const void *>(&portCtxs_[0].param);
+    }
 
     u64 GetMemHandleByPortIdx(uint8_t idx);
 
@@ -156,7 +166,6 @@ private:
     std::vector<PortAggregationContext> portCtxs_{};
 };
 
-u32 GetUbToken(); // 生成伪随机数（所有调用返回相同值）
-u32 GetUbTokenUnique(); // 每次调用生成独立的随机数
+u32 GetUbToken(); // 生成伪随机数
 } // namespace Hccl
 #endif // HCCLV2_LOCAL_UB_RMA_BUFFER_H

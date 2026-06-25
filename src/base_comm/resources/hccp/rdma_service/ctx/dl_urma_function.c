@@ -16,6 +16,9 @@
 static pthread_mutex_t gUrmaApiLock = PTHREAD_MUTEX_INITIALIZER;
 static int gUrmaApiRefcnt = 0;
 void *gUrmaApiHandle = NULL;
+static bool gUrmaInitFlag = false;
+static pthread_mutex_t gUrmaInitLock = PTHREAD_MUTEX_INITIALIZER;
+
 #ifndef CA_CONFIG_LLT
 struct RsUrmaOps gUrmaOps;
 #else
@@ -84,9 +87,6 @@ struct RsUrmaOps gUrmaOps = {
     .rsUrmaFreeJfc = urma_free_jfc,
 };
 #endif
-
-static bool gUrmaInitFlag = false;
-static pthread_mutex_t gUrmaInitLock = PTHREAD_MUTEX_INITIALIZER;
 
 void RsUbApiDeinit(void)
 {
