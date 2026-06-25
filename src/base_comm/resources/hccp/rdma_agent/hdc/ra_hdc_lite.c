@@ -26,6 +26,7 @@
 #include "ra_rs_comm.h"
 #include "ra_rs_err.h"
 #include "ra_hdc_lite.h"
+#include "ra_hdc_rdma_verbs.h"
 
 struct RaCqeErrInfo gRaCqeErr[RA_MAX_PHY_ID_NUM];
 
