@@ -49,7 +49,6 @@ graph TB
     subgraph 外部调用者
         HCCL[HCCL]
         Runtime[Runtime]
-        BGThread[AICPU背景线程]
     end
 
     subgraph Host侧注册链路
@@ -72,11 +71,11 @@ graph TB
         TaskExceptionHost[TaskExceptionHost]
         CcuTaskException[CcuTaskException]
         CcuKernelMgr[CcuKernelMgr]
-        CcuRepContext[CcuRepContext]
         HccpRaCustomChannel[HccpRaCustomChannel]
     end
 
     subgraph AICPU侧异常检测
+        BGThread[AICPU背景线程]
         Lite[HcclCommTaskExceptionLite]
         StreamLite[StreamLite]
     end
@@ -84,7 +83,6 @@ graph TB
     HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_H
     HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_D
     Runtime -->|Process| TaskExceptionHost
-    BGThread -->|Call| Lite
 
     api_c_adpt_H -->|RegisterAicpuTaskExceptionCallback| CollComm
     CollComm -->|RegisterGetAicpuTaskExceptionCallBack| TEHManager
@@ -98,9 +96,9 @@ graph TB
 
     TaskExceptionHost -->|ProcessCcuException| CcuTaskException
     CcuTaskException --> CcuKernelMgr
-    CcuTaskException --> CcuRepContext
     CcuTaskException --> HccpRaCustomChannel
 
+    BGThread -->|Call| Lite
     Lite -->|GetThreadCqe| StreamLite
     Lite -->|HDC通道<br/>SendErrorMessageReportToHost| TaskExceptionHost
     Lite -->|Mailbox<br/>SendTaskExceptionByMBox| Runtime
