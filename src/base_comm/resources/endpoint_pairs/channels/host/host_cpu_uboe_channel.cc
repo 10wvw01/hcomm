@@ -61,7 +61,7 @@ HcclResult HostCpuUboeChannel::StartListen()
     HCCL_INFO("[HostCpuUboeChannel::%s] Start. EndpointHandle[0x%llx], port[%u]", __func__,
         reinterpret_cast<uint64_t>(endpointHandle_), port);
     if (port == 0) {
-        port = 61661;
+        port = Hccl::DEFAULT_LISTENING_PORT;
         HCCL_INFO("[HostCpuUboeChannel::%s] channelDesc port is 0, use default port [%u]", __func__, port);
     }
     CHK_RET(static_cast<HcclResult>(HcommEndpointStartListen(endpointHandle_, port, nullptr)));
@@ -80,7 +80,7 @@ HcclResult HostCpuUboeChannel::BuildSocket() // 需要解决ip和eid的转换问
     HCCL_INFO("[HostCpuUboeChannel::%s] built linkData: %s", __func__, linkData.Describe().c_str());
     uint16_t port = channelDesc_.port;
     if (port == 0) {
-        port = 61661;
+        port = Hccl::DEFAULT_LISTENING_PORT;
         HCCL_INFO("[HostCpuUboeChannel::%s] channelDesc port is 0, use default port [%u]", __func__, port);
     }
     std::string socketTag = "AUTOMATIC_SOCKET_TAG";
