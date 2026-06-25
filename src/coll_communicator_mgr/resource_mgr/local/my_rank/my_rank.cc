@@ -401,8 +401,8 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
         uint32_t remoteDevicePhyId;
         rankGraph_->GetDeviceId(rankId_, &devicePhyId);
         rankGraph_->GetDeviceId(remoteRank, &remoteDevicePhyId);
-        HCCL_INFO("[MyRank][BatchCreateSockets] localrankId_[%u] devicePhyId[%u] remoterankId_[%u] devicePhyId[%u]",
-                 rankId_, devicePhyId, remoteRank, remoteDevicePhyId);
+        HCCL_INFO("[MyRank][BatchCreateSockets] localRankId_[%u] localDevicePhyId[%u] remoteRankId_[%u] remoteDevicePhyId[%u]",
+                 localRankId_, localDevicePhyId, remoteRank_, remoteDevicePhyId);
         Hccl::Socket* socket = nullptr;
         const std::string socketTagAddProto = AddProtocolToSocketTag(socketTag, &channelDescs[i]);
         auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRank, socketTagAddProto, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
