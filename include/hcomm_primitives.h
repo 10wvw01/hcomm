@@ -37,6 +37,10 @@ typedef uint64_t ChannelHandle;
 typedef uint64_t ThreadHandle;
 #endif
 
+#ifndef HCOMM_TIMEOUT_FLOAT_TYPE
+#define HCOMM_TIMEOUT_FLOAT_TYPE 1
+#endif
+
 typedef enum {
     HCOMM_REDUCE_SUM = 0,    /**< sum */
     HCOMM_REDUCE_PROD = 1,   /**< prod */
