@@ -22,89 +22,131 @@ using namespace hccl;
 
 class HeartbeatLostReportTest : public testing::Test {
 protected:
-    void SetUp() override {}
-    void TearDown() override {}
+    void SetUp() override
+    {
+        hb_ = &Heartbeat::GetInstance(0);
+        uidSelf_ = {};
+        memcpy(uidSelf_.id, "self", 5);
+        hb_->uid_ = uidSelf_;
+
+        uidRem_ = {};
+        memcpy(uidRem_.id, "remote", 7);
+
+        hb_->initialized_ = true;
+    }
+    void TearDown() override
+    {
+        while (hb_->rankId2SocketMap_.erase(uidRem_)) {}
+        while (hb_->rankId2SocketMap_.erase(uidSelf_)) {}
+    }
+
+    Heartbeat *hb_;
+    UIDType uidSelf_;
+    UIDType uidRem_;
 };
 
-TEST_F(HeartbeatLostReportTest, LostReportCnt_Default_Zero_Threshold_Equals_LostThreshold)
+// 覆盖 heartbeat.cc:1306 — ParseFrame OK帧清零 lostReportCnt
+TEST_F(HeartbeatLostReportTest, ParseFrame_OK_Resets_LostReportCnt)
 {
     ConnInfo info;
-    EXPECT_EQ(info.lostReportCnt, 0u);
-    EXPECT_EQ(HCCL_LOST_THRESHOLD << info.lostReportCnt, HCCL_LOST_THRESHOLD);
+    info.lostReportCnt = 3;
+    hb_->rankId2SocketMap_.insert(uidRem_, info);
+
+    HeartBeatFrame frame;
+    frame.src = uidRem_;
+    frame.dst = uidSelf_;
+    frame.status = HeartBeatStatus::HEARTBEAT_OK;
+
+    hb_->ParseFrame(frame, uidRem_);
+    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
 }
 
-TEST_F(HeartbeatLostReportTest, LostReportCnt_PlusPlus_Doubles_Threshold)
+// 覆盖 heartbeat.cc:1306 — ParseFrame STUCK帧清零 lostReportCnt
+TEST_F(HeartbeatLostReportTest, ParseFrame_STUCK_Resets_LostReportCnt)
 {
     ConnInfo info;
+    info.lostReportCnt = 5;
+    hb_->rankId2SocketMap_.insert(uidRem_, info);
 
-    info.lostReportCnt++;
-    EXPECT_EQ(info.lostReportCnt, 1u);
-    EXPECT_EQ(HCCL_LOST_THRESHOLD << info.lostReportCnt, HCCL_LOST_THRESHOLD * 2);
+    HeartBeatFrame frame;
+    frame.src = uidRem_;
+    frame.dst = uidSelf_;
+    frame.status = HeartBeatStatus::HEARTBEAT_STUCK;
 
-    info.lostReportCnt++;
-    EXPECT_EQ(info.lostReportCnt, 2u);
-    EXPECT_EQ(HCCL_LOST_THRESHOLD << info.lostReportCnt, HCCL_LOST_THRESHOLD * 4);
+    hb_->ParseFrame(frame, uidRem_);
+    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
 }
 
-TEST_F(HeartbeatLostReportTest, LostCondition_Threshold_Boundary)
+// 覆盖 heartbeat.cc:1333 — ParseFrameWithOpCheck OK帧清零 lostReportCnt
+TEST_F(HeartbeatLostReportTest, ParseFrameWithOpCheck_OK_Resets_LostReportCnt)
 {
+    ConnInfo info;
+    info.lostReportCnt = 3;
+    hb_->rankId2SocketMap_.insert(uidRem_, info);
+
+    HeartBeatFrameWithOpCheck frame;
+    frame.src = uidRem_;
+    frame.dst = uidSelf_;
+    frame.status = HeartBeatStatus::HEARTBEAT_OK;
+
+    hb_->ParseFrameWithOpCheck(frame, uidRem_);
+    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
+}
+
+// 覆盖 heartbeat.cc:1333 — ParseFrameWithOpCheck STUCK帧清零 lostReportCnt
+TEST_F(HeartbeatLostReportTest, ParseFrameWithOpCheck_STUCK_Resets_LostReportCnt)
+{
+    ConnInfo info;
+    info.lostReportCnt = 5;
+    hb_->rankId2SocketMap_.insert(uidRem_, info);
+
+    HeartBeatFrameWithOpCheck frame;
+    frame.src = uidRem_;
+    frame.dst = uidSelf_;
+    frame.status = HeartBeatStatus::HEARTBEAT_STUCK;
+
+    hb_->ParseFrameWithOpCheck(frame, uidRem_);
+    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
+}
+
+// 覆盖 heartbeat.cc:1590-1591,1593 — threshold公式 + lostNum>=threshold 条件
+TEST_F(HeartbeatLostReportTest, LostThreshold_Shifts_With_LostReportCnt)
+{
+    hb_->lostThreshold_ = HCCL_LOST_THRESHOLD;
+
     ConnInfo info;
     info.lostReportCnt = 0;
-    u32 threshold = HCCL_LOST_THRESHOLD << info.lostReportCnt;
+    info.lostNum = HCCL_LOST_THRESHOLD;
+    hb_->rankId2SocketMap_.insert(uidRem_, info);
 
-    info.lostNum = threshold - 1;
-    EXPECT_FALSE(info.lostNum >= threshold);
+    // 模拟 heartbeat.cc:1590
+    uint32_t threshold = hb_->lostThreshold_ << hb_->rankId2SocketMap_[uidRem_].lostReportCnt;
+    EXPECT_EQ(threshold, HCCL_LOST_THRESHOLD);
+    // 模拟 heartbeat.cc:1591
+    EXPECT_TRUE(hb_->rankId2SocketMap_[uidRem_].lostNum >= threshold);
+    // 模拟 heartbeat.cc:1593
+    hb_->rankId2SocketMap_[uidRem_].lostReportCnt++;
+    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 1u);
 
-    info.lostNum = threshold;
-    EXPECT_TRUE(info.lostNum >= threshold);
-    info.lostReportCnt++;
-
-    threshold = HCCL_LOST_THRESHOLD << info.lostReportCnt;
+    // lostReportCnt=1 后 threshold 翻倍
+    threshold = hb_->lostThreshold_ << hb_->rankId2SocketMap_[uidRem_].lostReportCnt;
     EXPECT_EQ(threshold, HCCL_LOST_THRESHOLD * 2);
 }
 
-TEST_F(HeartbeatLostReportTest, ParseFrame_OK_Resets_LostReportCnt)
+// 覆盖 heartbeat.cc:1592 — SetStatus(rem, uid_, LOST) 触发后 rankId2StatusMap 更新
+TEST_F(HeartbeatLostReportTest, SetStatus_LOST_Updates_RankId2StatusMap)
 {
-    Heartbeat &hb = Heartbeat::GetInstance(0);
-
-    UIDType srcUid = {};
-    memcpy(srcUid.id, "test_src", 9);
-    hb.uid_ = srcUid;
+    hb_->lostThreshold_ = HCCL_LOST_THRESHOLD;
 
     ConnInfo connInfo;
-    connInfo.lostReportCnt = 3;
-    hb.rankId2SocketMap_.insert(srcUid, connInfo);
+    connInfo.lostNum = hb_->lostThreshold_;
+    connInfo.lostReportCnt = 0;
+    hb_->rankId2SocketMap_.insert(uidRem_, connInfo);
 
-    HeartBeatFrame frame;
-    frame.src = srcUid;
-    frame.dst = hb.uid_;
-    frame.status = HeartBeatStatus::HEARTBEAT_OK;
+    // 直接调用 SetStatus 模拟 heartbeat.cc:1592
+    hb_->SetStatus(uidRem_, uidSelf_, HeartBeatStatus::HEARTBEAT_LOST, true);
 
-    hb.ParseFrame(frame, srcUid);
-    EXPECT_EQ(hb.rankId2SocketMap_[srcUid].lostReportCnt, 0u);
-
-    hb.rankId2SocketMap_.erase(srcUid);
-}
-
-TEST_F(HeartbeatLostReportTest, ParseFrame_STUCK_Resets_LostReportCnt)
-{
-    Heartbeat &hb = Heartbeat::GetInstance(0);
-
-    UIDType srcUid = {};
-    memcpy(srcUid.id, "test_src", 9);
-    hb.uid_ = srcUid;
-
-    ConnInfo connInfo;
-    connInfo.lostReportCnt = 5;
-    hb.rankId2SocketMap_.insert(srcUid, connInfo);
-
-    HeartBeatFrame frame;
-    frame.src = srcUid;
-    frame.dst = hb.uid_;
-    frame.status = HeartBeatStatus::HEARTBEAT_STUCK;
-
-    hb.ParseFrame(frame, srcUid);
-    EXPECT_EQ(hb.rankId2SocketMap_[srcUid].lostReportCnt, 0u);
-
-    hb.rankId2SocketMap_.erase(srcUid);
+    EXPECT_TRUE(hb_->rankId2StatusMap_.has(uidRem_));
+    EXPECT_EQ(hb_->rankId2StatusMap_[uidRem_].status, HeartBeatStatus::HEARTBEAT_LOST);
+    EXPECT_TRUE(hb_->rankId2StatusMap_[uidRem_].needBroadcast);
 }
