@@ -72,6 +72,7 @@ typedef struct {
 // 用户自定义Kernel 函数，函数体内调用Ccu* 系列接口
 CcuResult MyKernel(CcuKernelArg arg)
 {
+    // CcuKernelArg 即 void*（见 ccu_types.h），用户可自定义入参结构体并通过 kernelArgs 传入
     MyKernelArg *myArg = (MyKernelArg *)arg;
     // 在此调用ccu数据面编程接口，例如LoadArg 等
     // ...
