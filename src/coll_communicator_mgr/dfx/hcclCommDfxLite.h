@@ -49,7 +49,7 @@ private:
     std::unordered_map<u64, u32> channelRemoteRankIdLite_;
     std::string commTag_;
     u32 deviceId_;
-    u32 rankSize_;
+    u32 rankSize_{0};
     std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> addTaskCallback_;
 };
 

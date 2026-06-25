@@ -463,7 +463,7 @@ bool CommunicatorImpl::TryFastCcuLaunch(const CollOpParams &opParams, aclrtStrea
 }
 
 static void FastCcuLaunchSaveDfxTaskInfo(const CommunicatorImpl &comm, const TaskParam &taskParam, bool isMaster,
-    const RankId remoteRankId = INVALID_RANKID)
+    const u32 remoteRankId = INVALID_VALUE_RANKID)
 {
     u32 taskId;
     u32 streamId;
