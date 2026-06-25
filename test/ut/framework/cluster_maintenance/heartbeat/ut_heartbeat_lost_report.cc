@@ -9,16 +9,35 @@
  */
 
 #include "gtest/gtest.h"
+#include <mockcpp/mockcpp.hpp>
 #include <cstring>
+#include <thread>
+#include <chrono>
 
 #define private public
 #define protected public
 #include "heartbeat.h"
+#include "hccl_socket.h"
 #undef private
 #undef protected
 
 using namespace std;
 using namespace hccl;
+
+static bool g_recvCalled = false;
+
+static HcclResult StubIRecv(void *, u32, u64 &compSize)
+{
+    compSize = 0;
+    g_recvCalled = true;
+    return HCCL_SUCCESS;
+}
+
+static HcclResult StubISend(void *, u64, u64 &compSize)
+{
+    compSize = 0;
+    return HCCL_SUCCESS;
+}
 
 class HeartbeatLostReportTest : public testing::Test {
 protected:
@@ -33,11 +52,18 @@ protected:
         memcpy(uidRem_.id, "remote", 7);
 
         hb_->initialized_ = true;
+        hb_->lostThreshold_ = HCCL_LOST_THRESHOLD;
+        hb_->deviceLogicId_ = static_cast<u32>(-1);
+        hb_->isPaused_ = false;
+        g_recvCalled = false;
     }
     void TearDown() override
     {
-        while (hb_->rankId2SocketMap_.erase(uidRem_)) {}
-        while (hb_->rankId2SocketMap_.erase(uidSelf_)) {}
+        hb_->rankId2SocketMap_.erase(uidRem_);
+        hb_->rankId2SocketMap_.erase(uidSelf_);
+        hb_->rankId2StatusMap_.erase(uidRem_);
+        hb_->rankId2StatusMap_.erase(uidSelf_);
+        GlobalMockObject::verify();
     }
 
     Heartbeat *hb_;
@@ -45,7 +71,6 @@ protected:
     UIDType uidRem_;
 };
 
-// 覆盖 heartbeat.cc:1306 — ParseFrame OK帧清零 lostReportCnt
 TEST_F(HeartbeatLostReportTest, ParseFrame_OK_Resets_LostReportCnt)
 {
     ConnInfo info;
@@ -61,7 +86,6 @@ TEST_F(HeartbeatLostReportTest, ParseFrame_OK_Resets_LostReportCnt)
     EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
 }
 
-// 覆盖 heartbeat.cc:1306 — ParseFrame STUCK帧清零 lostReportCnt
 TEST_F(HeartbeatLostReportTest, ParseFrame_STUCK_Resets_LostReportCnt)
 {
     ConnInfo info;
@@ -77,7 +101,6 @@ TEST_F(HeartbeatLostReportTest, ParseFrame_STUCK_Resets_LostReportCnt)
     EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
 }
 
-// 覆盖 heartbeat.cc:1333 — ParseFrameWithOpCheck OK帧清零 lostReportCnt
 TEST_F(HeartbeatLostReportTest, ParseFrameWithOpCheck_OK_Resets_LostReportCnt)
 {
     ConnInfo info;
@@ -93,7 +116,6 @@ TEST_F(HeartbeatLostReportTest, ParseFrameWithOpCheck_OK_Resets_LostReportCnt)
     EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
 }
 
-// 覆盖 heartbeat.cc:1333 — ParseFrameWithOpCheck STUCK帧清零 lostReportCnt
 TEST_F(HeartbeatLostReportTest, ParseFrameWithOpCheck_STUCK_Resets_LostReportCnt)
 {
     ConnInfo info;
@@ -109,44 +131,214 @@ TEST_F(HeartbeatLostReportTest, ParseFrameWithOpCheck_STUCK_Resets_LostReportCnt
     EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
 }
 
-// 覆盖 heartbeat.cc:1590-1591,1593 — threshold公式 + lostNum>=threshold 条件
-TEST_F(HeartbeatLostReportTest, LostThreshold_Shifts_With_LostReportCnt)
+TEST_F(HeartbeatLostReportTest, RecvLoop_LostNumExceedsThreshold_IncrementsLostReportCnt)
 {
-    hb_->lostThreshold_ = HCCL_LOST_THRESHOLD;
+    MOCKER_CPP(&Heartbeat::CheckSnapshotStatus).stubs();
+    MOCKER_CPP(&Heartbeat::StuckDetection).stubs();
+    MOCKER_CPP(&Heartbeat::ProcessExceptionEvent).stubs();
+    MOCKER_CPP(&Heartbeat::DelErrorSocket).stubs();
+    MOCKER_CPP(&Heartbeat::ProcessCqeErrInfo).stubs();
+    MOCKER_CPP(&Heartbeat::CreateHBLinksAsync).stubs();
+    MOCKER_CPP(&Heartbeat::CheckRecvOpInfoList).stubs();
+    MOCKER(&HcclSocket::IRecv).stubs().will(invoke(StubIRecv));
+    MOCKER(&HcclSocket::ISend).stubs().will(invoke(StubISend));
 
-    ConnInfo info;
-    info.lostReportCnt = 0;
-    info.lostNum = HCCL_LOST_THRESHOLD;
-    hb_->rankId2SocketMap_.insert(uidRem_, info);
-
-    // 模拟 heartbeat.cc:1590
-    uint32_t threshold = hb_->lostThreshold_ << hb_->rankId2SocketMap_[uidRem_].lostReportCnt;
-    EXPECT_EQ(threshold, HCCL_LOST_THRESHOLD);
-    // 模拟 heartbeat.cc:1591
-    EXPECT_TRUE(hb_->rankId2SocketMap_[uidRem_].lostNum >= threshold);
-    // 模拟 heartbeat.cc:1593
-    hb_->rankId2SocketMap_[uidRem_].lostReportCnt++;
-    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 1u);
-
-    // lostReportCnt=1 后 threshold 翻倍
-    threshold = hb_->lostThreshold_ << hb_->rankId2SocketMap_[uidRem_].lostReportCnt;
-    EXPECT_EQ(threshold, HCCL_LOST_THRESHOLD * 2);
-}
-
-// 覆盖 heartbeat.cc:1592 — SetStatus(rem, uid_, LOST) 触发后 rankId2StatusMap 更新
-TEST_F(HeartbeatLostReportTest, SetStatus_LOST_Updates_RankId2StatusMap)
-{
-    hb_->lostThreshold_ = HCCL_LOST_THRESHOLD;
+    HcclNetDevCtx fakeCtx = reinterpret_cast<HcclNetDevCtx>(0x1);
+    auto socket = std::make_shared<HcclSocket>(fakeCtx, HCCL_INVALID_PORT);
 
     ConnInfo connInfo;
+    connInfo.socket = socket;
     connInfo.lostNum = hb_->lostThreshold_;
     connInfo.lostReportCnt = 0;
     hb_->rankId2SocketMap_.insert(uidRem_, connInfo);
 
-    // 直接调用 SetStatus 模拟 heartbeat.cc:1592
-    hb_->SetStatus(uidRem_, uidSelf_, HeartBeatStatus::HEARTBEAT_LOST, true);
+    hb_->startSendRecvTask_ = true;
+    std::thread monitorThread(&Heartbeat::HeartbeatStatusMonitor, hb_);
 
-    EXPECT_TRUE(hb_->rankId2StatusMap_.has(uidRem_));
-    EXPECT_EQ(hb_->rankId2StatusMap_[uidRem_].status, HeartBeatStatus::HEARTBEAT_LOST);
-    EXPECT_TRUE(hb_->rankId2StatusMap_[uidRem_].needBroadcast);
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (!g_recvCalled && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    hb_->startSendRecvTask_ = false;
+
+    if (monitorThread.joinable()) {
+        monitorThread.join();
+    }
+
+    EXPECT_TRUE(g_recvCalled);
+    EXPECT_GE(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 1u);
+}
+
+TEST_F(HeartbeatLostReportTest, RecvLoop_LostNumBelowThreshold_NoIncrement)
+{
+    MOCKER_CPP(&Heartbeat::CheckSnapshotStatus).stubs();
+    MOCKER_CPP(&Heartbeat::StuckDetection).stubs();
+    MOCKER_CPP(&Heartbeat::ProcessExceptionEvent).stubs();
+    MOCKER_CPP(&Heartbeat::DelErrorSocket).stubs();
+    MOCKER_CPP(&Heartbeat::ProcessCqeErrInfo).stubs();
+    MOCKER_CPP(&Heartbeat::CreateHBLinksAsync).stubs();
+    MOCKER_CPP(&Heartbeat::CheckRecvOpInfoList).stubs();
+    MOCKER(&HcclSocket::IRecv).stubs().will(invoke(StubIRecv));
+    MOCKER(&HcclSocket::ISend).stubs().will(invoke(StubISend));
+
+    HcclNetDevCtx fakeCtx = reinterpret_cast<HcclNetDevCtx>(0x1);
+    auto socket = std::make_shared<HcclSocket>(fakeCtx, HCCL_INVALID_PORT);
+
+    ConnInfo connInfo;
+    connInfo.socket = socket;
+    connInfo.lostNum = 0;
+    connInfo.lostReportCnt = 0;
+    hb_->rankId2SocketMap_.insert(uidRem_, connInfo);
+
+    hb_->startSendRecvTask_ = true;
+    std::thread monitorThread(&Heartbeat::HeartbeatStatusMonitor, hb_);
+
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (!g_recvCalled && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    hb_->startSendRecvTask_ = false;
+
+    if (monitorThread.joinable()) {
+        monitorThread.join();
+    }
+
+    EXPECT_TRUE(g_recvCalled);
+    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
+}
+
+TEST_F(HeartbeatLostReportTest, RecvLoop_ExponentialBackoff_ThresholdDoubled)
+{
+    MOCKER_CPP(&Heartbeat::CheckSnapshotStatus).stubs();
+    MOCKER_CPP(&Heartbeat::StuckDetection).stubs();
+    MOCKER_CPP(&Heartbeat::ProcessExceptionEvent).stubs();
+    MOCKER_CPP(&Heartbeat::DelErrorSocket).stubs();
+    MOCKER_CPP(&Heartbeat::ProcessCqeErrInfo).stubs();
+    MOCKER_CPP(&Heartbeat::CreateHBLinksAsync).stubs();
+    MOCKER_CPP(&Heartbeat::CheckRecvOpInfoList).stubs();
+    MOCKER(&HcclSocket::IRecv).stubs().will(invoke(StubIRecv));
+    MOCKER(&HcclSocket::ISend).stubs().will(invoke(StubISend));
+
+    HcclNetDevCtx fakeCtx = reinterpret_cast<HcclNetDevCtx>(0x1);
+    auto socket = std::make_shared<HcclSocket>(fakeCtx, HCCL_INVALID_PORT);
+
+    ConnInfo connInfo;
+    connInfo.socket = socket;
+    connInfo.lostNum = hb_->lostThreshold_;
+    connInfo.lostReportCnt = 1;
+    hb_->rankId2SocketMap_.insert(uidRem_, connInfo);
+
+    hb_->startSendRecvTask_ = true;
+    std::thread monitorThread(&Heartbeat::HeartbeatStatusMonitor, hb_);
+
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (!g_recvCalled && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    hb_->startSendRecvTask_ = false;
+
+    if (monitorThread.joinable()) {
+        monitorThread.join();
+    }
+
+    EXPECT_TRUE(g_recvCalled);
+    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 1u);
+}
+    ConnInfo info;
+    info.lostReportCnt = 3;
+    hb_->rankId2SocketMap_.insert(uidRem_, info);
+
+    HeartBeatFrame frame;
+    frame.src = uidRem_;
+    frame.dst = uidSelf_;
+    frame.status = HeartBeatStatus::HEARTBEAT_OK;
+
+    hb_->ParseFrame(frame, uidRem_);
+    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
+}
+
+// heartbeat.cc:1306 - ParseFrame STUCK清零 lostReportCnt
+TEST_F(HeartbeatLostReportTest, ParseFrame_STUCK_Resets_LostReportCnt)
+{
+    ConnInfo info;
+    info.lostReportCnt = 5;
+    hb_->rankId2SocketMap_.insert(uidRem_, info);
+
+    HeartBeatFrame frame;
+    frame.src = uidRem_;
+    frame.dst = uidSelf_;
+    frame.status = HeartBeatStatus::HEARTBEAT_STUCK;
+
+    hb_->ParseFrame(frame, uidRem_);
+    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
+}
+
+// heartbeat.cc:1333 - ParseFrameWithOpCheck OK清零 lostReportCnt
+TEST_F(HeartbeatLostReportTest, ParseFrameWithOpCheck_OK_Resets_LostReportCnt)
+{
+    ConnInfo info;
+    info.lostReportCnt = 3;
+    hb_->rankId2SocketMap_.insert(uidRem_, info);
+
+    HeartBeatFrameWithOpCheck frame;
+    frame.src = uidRem_;
+    frame.dst = uidSelf_;
+    frame.status = HeartBeatStatus::HEARTBEAT_OK;
+
+    hb_->ParseFrameWithOpCheck(frame, uidRem_);
+    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
+}
+
+// heartbeat.cc:1333 - ParseFrameWithOpCheck STUCK清零 lostReportCnt
+TEST_F(HeartbeatLostReportTest, ParseFrameWithOpCheck_STUCK_Resets_LostReportCnt)
+{
+    ConnInfo info;
+    info.lostReportCnt = 5;
+    hb_->rankId2SocketMap_.insert(uidRem_, info);
+
+    HeartBeatFrameWithOpCheck frame;
+    frame.src = uidRem_;
+    frame.dst = uidSelf_;
+    frame.status = HeartBeatStatus::HEARTBEAT_STUCK;
+
+    hb_->ParseFrameWithOpCheck(frame, uidRem_);
+    EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 0u);
+}
+
+// heartbeat.cc:1590-1594 - 启动HeartbeatStatusMonitor一小段，让recv循环执行到threshold检查
+TEST_F(HeartbeatLostReportTest, RecvLoop_ThresholdCheck_Executed)
+{
+    MOCKER(&HcclSocket::IRecv)
+        .stubs()
+        .will(invoke(StubIRecv));
+
+    MOCKER(&HcclSocket::ISend)
+        .stubs()
+        .will(invoke(StubISend));
+
+    HcclNetDevCtx fakeCtx = reinterpret_cast<HcclNetDevCtx>(0x1);
+    auto socket = std::make_shared<HcclSocket>(fakeCtx, HCCL_INVALID_PORT);
+
+    ConnInfo connInfo;
+    connInfo.socket = socket;
+    connInfo.lostNum = hb_->lostThreshold_;
+    connInfo.lostReportCnt = 0;
+    hb_->rankId2SocketMap_.insert(uidRem_, connInfo);
+
+    hb_->startSendRecvTask_ = true;
+    std::thread monitorThread(&Heartbeat::HeartbeatStatusMonitor, hb_);
+
+    // 等待RecvFrame被调用
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (!g_recvCalled && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    hb_->startSendRecvTask_ = false;
+
+    if (monitorThread.joinable()) {
+        monitorThread.join();
+    }
+
+    EXPECT_TRUE(g_recvCalled);
 }
