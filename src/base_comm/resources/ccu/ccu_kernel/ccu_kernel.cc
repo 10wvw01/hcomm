@@ -74,6 +74,21 @@ CcuKernel::~CcuKernel()
 {
 }
 
+void CcuKernel::RegisterChannel(ChannelHandle channel)
+{
+    channels_.insert(channel);
+    void *channelPtr{nullptr};
+    auto ret = HcommChannelGet(channel, &channelPtr);
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        return;
+    }
+    auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
+    if (channelImpl == nullptr) {
+        return;
+    }
+    channelIdMap_[static_cast<uint16_t>(channelImpl->GetChannelId())] = channel;
+}
+
 static HcclResult GetDieIdByChannel(const ChannelHandle channel, uint32_t &dieId)
 {
     void *channelPtr{nullptr};
@@ -282,7 +297,7 @@ CcuResult CcuKernel::GeneTaskParams(const uint64_t *taskArgs, uint32_t argsNum,
 
 HcclResult CcuKernel::CreateVariable(const ChannelHandle channel, uint32_t varIndex, CcuRep::Variable *var)
 {
-    channels_.insert(channel);
+    RegisterChannel(channel);
 
     void *channelPtr{nullptr};
     CHK_RET(static_cast<HcclResult>(HcommChannelGet(channel, &channelPtr)));
@@ -567,13 +582,14 @@ CcuResult CcuKernel::LocalNotifyWait(const char *notifyTag, const uint32_t mask)
 CcuResult CcuKernel::NotifyRecord(const ChannelHandle channel,
     uint32_t remoteNotifyIdx, uint32_t mask)
 {
-    channels_.insert(channel);
+    RegisterChannel(channel);
     Append(std::make_shared<CcuRep::CcuRepRemPostSem>(channel, remoteNotifyIdx, mask));
     return CCU_SUCCESS;
 }
 
 CcuResult CcuKernel::NotifyWait(const ChannelHandle channel, uint32_t localNotifyIdx, uint32_t mask)
 {
+    RegisterChannel(channel);
     bool isProfiling = CurrentBlock()->Type() != CcuRep::CcuRepType::LOOP_BLOCK;
     if (isProfiling) {
         CCU_CHK_RET(static_cast<HcclResult>(AddProfiling(channel, "NotifyWait", localNotifyIdx, mask)));
@@ -585,7 +601,7 @@ CcuResult CcuKernel::NotifyWait(const ChannelHandle channel, uint32_t localNotif
 CcuResult CcuKernel::WriteVariableWithNotify(const ChannelHandle channel, CcuVariableHandle varHandle,
     uint32_t remoteVarIdx, uint32_t remoteNotifyIdx, uint32_t mask)
 {
-    channels_.insert(channel);
+    RegisterChannel(channel);
     CcuRep::Variable *var{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &var));
     Append(std::make_shared<CcuRep::CcuRepRemPostVar>(*var, channel, remoteVarIdx, remoteNotifyIdx, mask));
@@ -761,6 +777,7 @@ CcuResult CcuKernel::ResolveBufRemoteLenEvent(CcuBufferHandle bufHandle, CcuRemo
 CcuResult CcuKernel::ReadMemToMem(ChannelHandle channel, CcuLocalAddrHandle localHandle, CcuRemoteAddrHandle remoteHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
+    RegisterChannel(channel);
     CcuRep::LocalAddr *local{nullptr};
     CCU_CHK_RET(GetLocalAddrByHandle(localHandle, &local));
     CcuRep::RemoteAddr *remote{nullptr};
@@ -776,6 +793,7 @@ CcuResult CcuKernel::ReadMemToMem(ChannelHandle channel, CcuLocalAddrHandle loca
 CcuResult CcuKernel::ReadMemToBuffer(ChannelHandle channel, CcuBufferHandle localHandle, CcuRemoteAddrHandle remoteHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
+    RegisterChannel(channel);
     CcuRep::CcuBuf *local{nullptr};
     CcuRep::RemoteAddr *remote{nullptr};
     CcuRep::Variable *len{nullptr};
@@ -790,6 +808,7 @@ CcuResult CcuKernel::ReadMemToMemReduce(ChannelHandle channel, CcuLocalAddrHandl
     CcuVariableHandle lenHandle, HcclDataType dataType,
     HcclReduceOp opType, CcuEventHandle eventHandle, uint32_t mask)
 {
+    RegisterChannel(channel);
     CcuRep::LocalAddr *local{nullptr};
     CCU_CHK_RET(GetLocalAddrByHandle(localHandle, &local));
     CcuRep::RemoteAddr *remote{nullptr};
@@ -805,6 +824,7 @@ CcuResult CcuKernel::ReadMemToMemReduce(ChannelHandle channel, CcuLocalAddrHandl
 CcuResult CcuKernel::WriteMemToMem(ChannelHandle channel, CcuRemoteAddrHandle remoteHandle, CcuLocalAddrHandle localHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
+    RegisterChannel(channel);
     CcuRep::RemoteAddr *remote{nullptr};
     CCU_CHK_RET(GetRemoteAddrByHandle(remoteHandle, &remote));
     CcuRep::LocalAddr *local{nullptr};
@@ -820,6 +840,7 @@ CcuResult CcuKernel::WriteMemToMem(ChannelHandle channel, CcuRemoteAddrHandle re
 CcuResult CcuKernel::WriteBufferToMem(ChannelHandle channel, CcuRemoteAddrHandle remoteHandle, CcuBufferHandle localHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
+    RegisterChannel(channel);
     CcuRep::CcuBuf *local{nullptr};
     CcuRep::RemoteAddr *remote{nullptr};
     CcuRep::Variable *len{nullptr};
@@ -834,6 +855,7 @@ CcuResult CcuKernel::WriteMemToMemReduce(ChannelHandle channel, CcuRemoteAddrHan
     CcuVariableHandle lenHandle, HcclDataType dataType,
     HcclReduceOp opType, CcuEventHandle eventHandle, uint32_t mask)
 {
+    RegisterChannel(channel);
     CcuRep::RemoteAddr *remote{nullptr};
     CCU_CHK_RET(GetRemoteAddrByHandle(remoteHandle, &remote));
     CcuRep::LocalAddr *local{nullptr};
@@ -1332,7 +1354,7 @@ CcuResult CcuKernel::GetRemoteAddrByHandle(CcuRemoteAddrHandle handle, CcuRep::R
 HcclResult CcuKernel::ReadNb(const ChannelHandle channel, const CcuRep::CcuBuf &loc, const CcuRep::RemoteAddr &rem,
                       const CcuRep::Variable &len, CcuRep::CompletedEvent event, uint32_t mask)
 {
-    channels_.insert(channel);
+    RegisterChannel(channel);
     Append(std::make_shared<CcuRep::CcuRepBufRead>(channel, rem, loc, len, event, mask));
     return HCCL_SUCCESS;
 }
@@ -1341,7 +1363,7 @@ HcclResult CcuKernel::ReadNb(const ChannelHandle channel, const CcuRep::CcuBuf &
 HcclResult CcuKernel::WriteNb(const ChannelHandle channel, const CcuRep::RemoteAddr &rem, const CcuRep::CcuBuf &loc,
                        const CcuRep::Variable &len, CcuRep::CompletedEvent event, uint32_t mask)
 {
-    channels_.insert(channel);
+    RegisterChannel(channel);
     Append(std::make_shared<CcuRep::CcuRepBufWrite>(channel, loc, rem, len, event, mask));
     return HCCL_SUCCESS;
 }
@@ -1438,7 +1460,7 @@ HcclResult CcuKernel::LocalReduceNb(const CcuRep::CcuBuf *bufs, uint32_t count, 
 HcclResult CcuKernel::ReadNb(const ChannelHandle channel, const CcuRep::LocalAddr &loc, const CcuRep::RemoteAddr &rem,
                       const CcuRep::Variable &len, CcuRep::CompletedEvent event, uint32_t mask)
 {
-    channels_.insert(channel);
+    RegisterChannel(channel);
     Append(std::make_shared<CcuRep::CcuRepRead>(channel, loc, rem, len, event, mask));
     return HCCL_SUCCESS;
 }
@@ -1448,7 +1470,7 @@ HcclResult CcuKernel::ReadReduceNb(const ChannelHandle channel, const CcuRep::Lo
                             const CcuRep::Variable &len, HcclDataType dataType, HcclReduceOp opType,
                             CcuRep::CompletedEvent event, uint32_t mask)
 {
-    channels_.insert(channel);
+    RegisterChannel(channel);
     auto opType_ = HcommReduceOpToHcclReduceOp(opType);
     auto dataType_ = HcommDataTypeToHcclDataType(dataType);
 
@@ -1461,7 +1483,7 @@ HcclResult CcuKernel::ReadReduceNb(const ChannelHandle channel, const CcuRep::Lo
 HcclResult CcuKernel::WriteNb(const ChannelHandle channel, const CcuRep::RemoteAddr &rem, const CcuRep::LocalAddr &loc,
                        const CcuRep::Variable &len, CcuRep::CompletedEvent event, uint32_t mask)
 {
-    channels_.insert(channel);
+    RegisterChannel(channel);
     Append(std::make_shared<CcuRep::CcuRepWrite>(channel, rem, loc, len, event, mask));
     return HCCL_SUCCESS;
 }
@@ -1470,7 +1492,7 @@ HcclResult CcuKernel::WriteReduceNb(const ChannelHandle channel, const CcuRep::R
                              const CcuRep::Variable &len, HcclDataType dataType, HcclReduceOp opType,
                              CcuRep::CompletedEvent event, uint32_t mask)
 {
-    channels_.insert(channel);
+    RegisterChannel(channel);
     auto opType_ = HcommReduceOpToHcclReduceOp(opType);
     auto dataType_ = HcommDataTypeToHcclDataType(dataType);
 
@@ -2004,7 +2026,7 @@ CcuRep::RemoteAddr CcuKernel::CreateRemoteAddr()
 CcuRep::RemoteAddr CcuKernel::GetRemoteAddr(const ChannelHandle channel, uint32_t index)
 {
     (void)index;
-    channels_.insert(channel);
+    RegisterChannel(channel);
     auto mem = CcuRep::RemoteAddr(CreateAddress(), CreateVariable());
     Append(std::make_shared<CcuRep::CcuRepRemMem>(channel, mem));
     return mem;
