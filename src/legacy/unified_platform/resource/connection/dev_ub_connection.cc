@@ -1120,7 +1120,7 @@ HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct Tp
         6-vlan_id: 12 bit           7-vlan_en: 1 bit        8-dscp: 6 bit
         9-at_times: 5 bit           10-sl: 4 bit             11-ttl: 8 bit
     */
-    uint32_t attrBitmap = 508;
+    uint32_t attrBitmap = 252;
     struct TpAttr tpAttr = {0};
 
     // 填充本端IP
