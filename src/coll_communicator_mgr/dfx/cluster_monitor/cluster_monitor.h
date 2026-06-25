@@ -162,7 +162,7 @@ public:
     ClusterUIDType FormatUID(ClusterUIDCxt ctxt);
     std::string GetUID(const ClusterUIDType &uid) const;
     std::string FormatConnTag(HcommSocketRole role, std::pair<ClusterUIDType, ClusterUIDType> uidPair);
-    HcclResult InsertClusterMonitorCxt(HcclComm comm, UIDContext remoteCtx, std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank);
+    HcclResult InsertClusterMonitorCtx(HcclComm comm, UIDContext remoteCtx, std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank);
     HcclResult GetSocketDescFromRankInfo(HcclComm comm, uint32_t remoteRank,
         uint32_t netLayer, const ClusterUIDType &remoteUID, SocketDesc &socketDesc);
     HcclResult GetSamePlaneRank(HcclComm comm, std::vector<UIDContext> singlePlaneCtx, std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank);

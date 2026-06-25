@@ -175,7 +175,7 @@ HcclResult ClusterMonitor::GetSocketDescFromRankInfo(HcclComm comm, uint32_t rem
     return HCCL_SUCCESS;
 }
 
-HcclResult ClusterMonitor::InsertClusterMonitorCxt(HcclComm comm, UIDContext remoteCtx,
+HcclResult ClusterMonitor::InsertClusterMonitorCtx(HcclComm comm, UIDContext remoteCtx,
     std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank)
 {
     bool newConn = true;
@@ -196,7 +196,7 @@ HcclResult ClusterMonitor::InsertClusterMonitorCxt(HcclComm comm, UIDContext rem
     CHK_RET(GetSocketDescFromRankInfo(comm, remoteRank, netLayer, remoteUID, socketDesc));
     ClusterMonitorSocketCtx ctx(socketDesc, newConn);
     needConnectRank.insert(std::make_pair(remoteUID, ctx));
-    HCCL_INFO("[%s] InsertClusterMonitorCxt for myRankUID_[%s], remoteUID[%s], role[%s], localEndpoint[commAddr:0x%llx], "
+    HCCL_INFO("[%s] InsertClusterMonitorCtx for myRankUID_[%s], remoteUID[%s], role[%s], localEndpoint[commAddr:0x%llx], "
         "remoteEndpoint[commAddr:0x%llx], tag[%s], listenPort [%u], newConn[%d]", __func__, GetUID(myRankUID_).c_str(), GetUID(remoteUID).c_str(),
         (socketDesc.role == HcommSocketRole::HCOMM_SOCKET_ROLE_SERVER) ? "SERVER" : "CLIENT",
         hcomm::logger::CommAddrLogger::ToString(socketDesc.localEndpoint.commAddr).c_str(),
@@ -222,13 +222,13 @@ HcclResult ClusterMonitor::GetSamePlaneRank(HcclComm comm, std::vector<UIDContex
     } else if (singlePlaneSize == 2) { // 待连接的节点个数为2，不需要双ring环，一条边就够了
         uint32_t nextIndex = (index + 1) % singlePlaneSize; // 算出与本Rank相连，对端的节点
         HCCL_INFO("[%s] singlePlaneSize is 2, only connect nextIndex[%u]", __func__, nextIndex);
-        CHK_RET(InsertClusterMonitorCxt(comm, singlePlaneCtx[nextIndex], needConnectRank));
+        CHK_RET(InsertClusterMonitorCtx(comm, singlePlaneCtx[nextIndex], needConnectRank));
     } else {
         uint32_t nextIndex = (index + 1) % singlePlaneSize; // 算出与本Rank相连，右手的节点
         uint32_t preIndex = (index + singlePlaneSize - 1) % singlePlaneSize; // 算出与本Rank相连，左手或回绕环的节点
         HCCL_INFO("[%s] singlePlaneSize is %u, connect nextIndex[%u], preIndex[%u]", __func__, singlePlaneSize, nextIndex, preIndex);
-        CHK_RET(InsertClusterMonitorCxt(comm, singlePlaneCtx[nextIndex], needConnectRank)); //以本rank为起点，环的右手
-        CHK_RET(InsertClusterMonitorCxt(comm, singlePlaneCtx[preIndex], needConnectRank)); // 以本rank为起点，环的左手
+        CHK_RET(InsertClusterMonitorCtx(comm, singlePlaneCtx[nextIndex], needConnectRank)); //以本rank为起点，环的右手
+        CHK_RET(InsertClusterMonitorCtx(comm, singlePlaneCtx[preIndex], needConnectRank)); // 以本rank为起点，环的左手
     }
 
     return HCCL_SUCCESS;
