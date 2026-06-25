@@ -14,6 +14,7 @@
 #include "ra_hdc.h"
 #include "ra_hdc_ping.h"
 #include "ra_adp_async.h"
+#include "ra_hdc_lite.h"
 #include "rs.h"
 
 #define BUCKET_DEPTH    (1024 * 2)
