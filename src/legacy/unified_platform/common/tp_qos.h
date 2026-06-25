@@ -28,8 +28,6 @@ constexpr uint32_t kTpQosAttrBitmapSl = (1U << 10U);
 constexpr uint32_t kTpQosAttrBitmapDscp = (1U << 8U);
 constexpr uint32_t kTpQosAttrBitmapSip = (1U << 2U);
 constexpr uint32_t kTpQosAttrBitmapDip = (1U << 3U);
-constexpr uint32_t kTpQosAttrBitmapUboeSipDip = kTpQosAttrBitmapSip | kTpQosAttrBitmapDip;
-constexpr uint32_t kTpQosAttrBitmapUboeDscpSipDip = kTpQosAttrBitmapDscp | kTpQosAttrBitmapUboeSipDip;
 constexpr uint32_t kTpQosAttrDscpConfigModeBit = 18U;
 
 using TpQosMapKey = uint32_t;
