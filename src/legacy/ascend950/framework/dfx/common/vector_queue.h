@@ -115,31 +115,31 @@ public:
 
     void Append(T &value) override
     {
-        if (UNLIKELY(size_ >= VECTOR_QUEUE_SIZE)) {
-            THROW<InternalException>(StringFormat("VectorQueue<T>::Append size[%zu] is full", size_));
+        if (UNLIKELY(this->size_ >= VECTOR_QUEUE_SIZE)) {
+            THROW<InternalException>(StringFormat("VectorQueue<T>::Append size[%zu] is full", this->size_));
         }
-        elems_[size_] = std::move(value);
-        size_++;
+        elems_[this->size_] = std::move(value);
+        this->size_++;
     }
 
     T& GetAndUpdate() override
     {
-        if (UNLIKELY(size_ >= VECTOR_QUEUE_SIZE)) {
-            THROW<InternalException>(StringFormat("VectorQueue<T>::GetAndUpdate size[%zu] is full", size_));
+        if (UNLIKELY(this->size_ >= VECTOR_QUEUE_SIZE)) {
+            THROW<InternalException>(StringFormat("VectorQueue<T>::GetAndUpdate size[%zu] is full", this->size_));
         }
-        return elems_[size_++];
+        return elems_[this->size_++];
     }
 
     void Traverse(std::function<void(const T &)> action) override
     {
-        for (size_t i = 0; i < size_; ++i) {
+        for (size_t i = 0; i < this->size_; ++i) {
             action(elems_[i]);
         }
     }
 
     bool IsFull() const override
     {
-        return size_ >= VECTOR_QUEUE_SIZE;
+        return this->size_ >= VECTOR_QUEUE_SIZE;
     }
 
     size_t Capacity() const override
@@ -149,12 +149,12 @@ public:
 
     std::shared_ptr<typename Queue<T>::Iterator> Find(std::function<bool(const T &)> cond) override
     {
-        for (size_t i = 0; i < size_; ++i) {
+        for (size_t i = 0; i < this->size_; ++i) {
             if (cond(elems_[i])) {
                 return std::make_shared<Iterator>(this, static_cast<u32>(i));
             }
         }
-        return std::make_shared<Iterator>(this, static_cast<u32>(size_));
+        return std::make_shared<Iterator>(this, static_cast<u32>(this->size_));
     }
 
     std::shared_ptr<typename Queue<T>::Iterator> Begin() override
@@ -164,16 +164,16 @@ public:
 
     std::shared_ptr<typename Queue<T>::Iterator> Tail() override
     {
-        if (IsEmpty()) {
+        if (this->IsEmpty()) {
             HCCL_WARNING("[VectorQueue][Tail] Queue is empty!");
             return std::make_shared<Iterator>(this, 0);
         }
-        return std::make_shared<Iterator>(this, static_cast<u32>(size_ - 1));
+        return std::make_shared<Iterator>(this, static_cast<u32>(this->size_ - 1));
     }
 
     std::shared_ptr<typename Queue<T>::Iterator> End() override
     {
-        return std::make_shared<Iterator>(this, static_cast<u32>(size_));
+        return std::make_shared<Iterator>(this, static_cast<u32>(this->size_));
     }
 };
 
