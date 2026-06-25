@@ -69,7 +69,7 @@ void NsRecoveryHandlerFunc::HandleClean(CommunicatorImplLite *comm)
     HCCL_INFO("[NsRecovery][BackGround] send KfcStatus[CLEAN_DONE]");
 }
 
-constexpr u64 DEVICE_QUERY_TIMEOUT_NSEC = 5000000000U; // 5秒
+constexpr u64 DEVICE_QUERY_TIMEOUT_NSEC = 0U; // 不超时，与A3保持一致
 
 void NsRecoveryHandlerFunc::StreamClean(CommunicatorImplLite *comm)
 {

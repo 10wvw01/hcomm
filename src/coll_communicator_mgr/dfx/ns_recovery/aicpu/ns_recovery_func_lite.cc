@@ -79,7 +79,7 @@ void NsRecoveryFuncLite::HandleClean(CollCommAicpu *deviceComm)
     HCCL_INFO("[NsRecovery][BackGround] commId[%s] send KfcStatus[CLEAN_DONE]", deviceComm->GetIdentifier().c_str());
 }
 
-constexpr u64 DEVICE_QUERY_TIMEOUT_NSEC = 5000000000U; // 5秒
+constexpr u64 DEVICE_QUERY_TIMEOUT_NSEC = 0U; // 不超时，与A3保持一致
 
 void NsRecoveryFuncLite::StreamClean(CollCommAicpu *deviceComm)
 {
