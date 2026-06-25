@@ -44,7 +44,7 @@ public:
     HcclResult RecordEnvVarCrcV2(u64 buffSize);
     HcclResult RecordRankTableCrcV2(u32 crc);
     HcclResult RecordCommIdV2(const std::string &commId);
-    HcclResult RecordSubCommRankTableV2(uint32_t rankNum, const uint32_t *rankIds)
+    HcclResult RecordSubCommRankTableV2(uint32_t rankNum, const uint32_t *rankIds);
     HcclResult RecordCannVersionV2(const std::string &version);
     HcclResult GenerateCheckFrameV2(CheckFrameV2 &localFrame);
     HcclResult CompareCheckFrameV2(const CheckFrameV2 &local, const CheckFrameV2 &remote);
