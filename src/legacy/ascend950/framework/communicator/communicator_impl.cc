@@ -262,7 +262,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             SetCommStatus(CommStatus::COMM_READY);
             s32 deviceLogicId = 0;
             aclrtGetDevice(&deviceLogicId);
-            RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordSubCommRankTableV2(rankIdsVec.size(), rankIdsVec.data());
+            hccl::RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordSubCommRankTableV2(rankIdsVec.size(), rankIdsVec.data());
         } catch (HcclException &e) {
             HCCL_ERROR(e.what());
             PrintBackTrace(e);
@@ -320,7 +320,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             SnapShotParser::GetInstance().SerializeSubCommInfo(commParams, subConfig, rankIdsVec, staticBinaryInfo);
             s32 deviceLogicId = 0;
             aclrtGetDevice(&deviceLogicId);
-            RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordSubCommRankTableV2(rankIdsVec.size(), rankIdsVec.data());
+            hccl::RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordSubCommRankTableV2(rankIdsVec.size(), rankIdsVec.data());
         );
         return HcclResult::HCCL_SUCCESS;
     } else {
