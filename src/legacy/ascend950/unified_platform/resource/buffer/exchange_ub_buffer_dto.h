@@ -83,13 +83,13 @@ public:
 
     ExchangeAggregatedUbBufferDto() = default;
 
-    ExchangeAggregatedUbBufferDto(u64 addr, u64 size, HcclMemType memType, const char *memTag)
-        : addr(addr), size(size), memType(memType), memTag(memTag)
+    ExchangeAggregatedUbBufferDto(u64 addr, u64 size, HcclMemType memType, const char *memInfo)
+        : addr(addr), size(size), memType(memType), memInfo(memInfo)
     {}
 
     void Serialize(Hccl::BinaryStream &stream) override
     {
-        stream << addr << size << memType << memTag;
+        stream << addr << size << memType << memInfo;
         u32 portCount = static_cast<u32>(portDtos.size());
         stream << portCount;
         for (auto &portDto : portDtos) {
@@ -99,7 +99,7 @@ public:
 
     void Deserialize(Hccl::BinaryStream &stream) override
     {
-        stream >> addr >> size >> memType >> memTag;
+        stream >> addr >> size >> memType >> memInfo;
         u32 portCount = 0;
         stream >> portCount;
         portDtos.resize(portCount);
@@ -117,7 +117,7 @@ public:
     u64 addr{0};
     u64 size{0};
     HcclMemType memType{};
-    std::string memTag;
+    std::string memInfo;
     std::vector<PortDto> portDtos;
 };
 

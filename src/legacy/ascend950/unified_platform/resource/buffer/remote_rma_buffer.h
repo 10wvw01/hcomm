@@ -108,7 +108,7 @@ public:
 
     RemoteRdmaRmaBuffer &operator=(const RemoteRdmaRmaBuffer &that) = delete;
 
-    std::string Describe() const;
+    std::string Describe() const override;
 
     const u8 *GetKey() const
     {
@@ -130,20 +130,32 @@ private:
 
 class RemoteUbRmaBufferBase : public RemoteRmaBuffer {
 public:
-    RemoteUbRmaBufferBase() : RemoteRmaBuffer(RmaType::UB) {}
+    RemoteUbRmaBufferBase() : RemoteRmaBuffer(RmaType::UB)
+    {}
 
-    RemoteUbRmaBufferBase(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType,
-        const std::string &memInfo);
-
-    RemoteUbRmaBufferBase(RdmaHandle rdmaHandle1, const Serializable &rmtDto);
-
-    ~RemoteUbRmaBufferBase() override;
+    virtual ~RemoteUbRmaBufferBase() = default;
 
     RemoteUbRmaBufferBase(const RemoteUbRmaBufferBase &that) = delete;
 
     RemoteUbRmaBufferBase &operator=(const RemoteUbRmaBufferBase &that) = delete;
+};
 
-    std::string Describe() const override;
+class RemoteUbRmaBuffer : public RemoteUbRmaBufferBase {
+public:
+    explicit RemoteUbRmaBuffer(RdmaHandle rdmaHandle);
+
+    RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType,
+        const std::string &memInfo);
+
+    RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable &rmtDto);
+
+    ~RemoteUbRmaBuffer() override;
+
+    RemoteUbRmaBuffer(const RemoteUbRmaBuffer &that) = delete;
+
+    RemoteUbRmaBuffer &operator=(const RemoteUbRmaBuffer &that) = delete;
+
+    std::string Describe() const final;
 
     uint32_t GetTokenId() const
     {
@@ -165,7 +177,7 @@ public:
         return notifyId;
     }
 
-protected:
+private:
     RdmaHandle rdmaHandle{nullptr};
     u8         key[HRT_UB_MEM_KEY_MAX_LEN]{0};
     u32        tokenId{0};
@@ -173,24 +185,6 @@ protected:
     u32        keySize{0};
     u64        segVa{0};
     u32        notifyId{UINT32_MAX};
-};
-
-class RemoteUbRmaBuffer : public RemoteUbRmaBufferBase {
-public:
-    explicit RemoteUbRmaBuffer(RdmaHandle rdmaHandle);
-
-    RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable &rmtDto);
-
-    ~RemoteUbRmaBuffer() override;
-
-    RemoteUbRmaBuffer(const RemoteUbRmaBuffer &that) = delete;
-
-    RemoteUbRmaBuffer &operator=(const RemoteUbRmaBuffer &that) = delete;
-
-    std::string Describe() const override;
-
-private:
-    RdmaHandle rdmaHandle{nullptr};
 };
 
 class RemoteUbAggregatedRmaBuffer : public RemoteUbRmaBufferBase {
@@ -205,7 +199,7 @@ public:
 
     RemoteUbAggregatedRmaBuffer &operator=(const RemoteUbAggregatedRmaBuffer &that) = delete;
 
-    std::string Describe() const override;
+    std::string Describe() const final;
 
     u64 GetMemHandleByPortIdx(uint8_t idx);
 
