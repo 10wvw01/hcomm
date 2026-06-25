@@ -26,13 +26,39 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
 | notifyNumPerThread | 输入 | 每个通信线程中的同步资源（Notify）数量。一个通信域内最多申请640个同步资源。 |
 | threads | 输出 | 返回的通信线程句柄。需传入threadNum大小的ThreadHandle类型数组。<br>ThreadHandle类型的定义可参见[ThreadHandle](../../datatype_definition/ThreadHandle.md)。 |
 
+// TODO
+
 ## 返回值
 
 [HcclResult](../../../comm_mgr_c/data_type_definition/HcclResult.md)：接口成功返回HCCL_SUCCESS，其他失败。
 
 ## 约束说明
 
-返回的通信线程与同步资源由库内管理，调用者严禁释放。
+1. 返回的通信线程与同步资源由库内管理，调用者严禁释放。
+
+2. 当前各产品型号支持的CommEngine：
+
+  - Ascend 950PR/Ascend 950DT：
+    - COMM_ENGINE_CPU
+    - COMM_ENGINE_CPU_TS
+    - COMM_ENGINE_AICPU
+    - COMM_ENGINE_AICPU_TS
+    - COMM_ENGINE_AIV
+    - COMM_ENGINE_CCU
+
+  - Atlas A3 训练系列产品/Atlas A3 推理系列产品：
+    - COMM_ENGINE_CPU
+    - COMM_ENGINE_CPU_TS
+    - COMM_ENGINE_AICPU
+    - COMM_ENGINE_AICPU_TS
+    - COMM_ENGINE_AIV
+
+  - Atlas A2 训练系列产品/Atlas A2 推理系列产品：
+    - COMM_ENGINE_CPU
+    - COMM_ENGINE_CPU_TS
+    - COMM_ENGINE_AICPU
+    - COMM_ENGINE_AICPU_TS
+    - COMM_ENGINE_AIV
 
 ## 调用示例
 
