@@ -394,7 +394,7 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
         CHK_RET(GetEndpointPairFromChannel(channelDescs[i], i, channelNum, remoteRankId_, endpointPair, rankPair));
 
         uint32_t listenPort = 0;
-        CHK_RET(QueryListenPort(RankId_, remoteRankId_, channelDescs[i].localEndpoint, channelDescs[i].remoteEndpoint, listenPort, hcommDescs[i]));
+        CHK_RET(QueryListenPort(rankId_, remoteRankId_, channelDescs[i].localEndpoint, channelDescs[i].remoteEndpoint, listenPort, hcommDescs[i]));
 
         u32& reuseIdx = reuseSocketIdxMap[rankPair][endpointPair];
         uint32_t localDevicePhyId;
