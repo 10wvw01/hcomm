@@ -237,11 +237,15 @@ HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
     g_channelIdToHandle.clear();
 
     const auto& channelIdMap = kernel->GetChannelIdMap();
+    HCCL_ERROR("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
+    HCCL_ERROR("[%s]channelIdMap size[%zu], channels_ size[%zu], ccuKernelHandle[0x%llx]",
+        __func__, channelIdMap.size(), kernel->GetChannels().size(), ccuKernelHandle);
     if (!channelIdMap.empty()) {
         for (const auto& [channelId, channelHandle] : channelIdMap) {
             g_channelIdToHandle[channelId] = channelHandle;
-            HCCL_RUN_INFO("[%s]from channelIdMap: deviceId[%d], ccuKernelHandle[0x%llx], channelId[%u], channelHandle[0x%llx]",
-                __func__, deviceId, ccuKernelHandle, channelId, channelHandle);
+            HCCL_ERROR("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
+            HCCL_ERROR("[%s]from channelIdMap: channelId[%u], channelHandle[0x%llx]",
+                __func__, channelId, channelHandle);
         }
         return HCCL_SUCCESS;
     }

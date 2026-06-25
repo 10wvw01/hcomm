@@ -76,6 +76,7 @@ CcuKernel::~CcuKernel()
 
 void CcuKernel::RegisterChannel(ChannelHandle channel)
 {
+    bool isNew = channels_.find(channel) == channels_.end();
     channels_.insert(channel);
     void *channelPtr{nullptr};
     auto ret = HcommChannelGet(channel, &channelPtr);
@@ -91,7 +92,11 @@ void CcuKernel::RegisterChannel(ChannelHandle channel)
         HCCL_ERROR("[%s]dynamic_cast CcuUrmaChannel failed for channel[0x%llx].", __func__, channel);
         return;
     }
-    channelIdMap_[static_cast<uint16_t>(channelImpl->GetChannelId())] = channel;
+    auto cid = static_cast<uint16_t>(channelImpl->GetChannelId());
+    channelIdMap_[cid] = channel;
+    HCCL_ERROR("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
+    HCCL_ERROR("[%s]channel[0x%llx] channelId[%u] isNew[%d] mapSize[%zu]",
+        __func__, channel, cid, isNew, channelIdMap_.size());
 }
 
 static HcclResult GetDieIdByChannel(const ChannelHandle channel, uint32_t &dieId)
