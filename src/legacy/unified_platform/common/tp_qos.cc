@@ -425,7 +425,7 @@ HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd,
         const std::string rmtIp = policy.rmtIpv4Addr.GetIpStr();
         CHK_RET(Ipv4ToIpArray(localIp.c_str(), ipAttr.sip));
         CHK_RET(Ipv4ToIpArray(rmtIp.c_str(), ipAttr.dip));
-        CHK_RET(SetTpAttrSync(rdmaHandle, tpHandle, kTpQosAttrBitmapSip | kTpQosAttrBitmapDip, ipAttr, logTag));
+        CHK_RET(SetTpAttrSync(rdmaHandle, tpHandle, kTpQosAttrBitmapUboeSipDipMac, ipAttr, logTag));
     }
     return HcclResult::HCCL_SUCCESS;
 }
