@@ -13,7 +13,7 @@
 ## 函数原型
 
 ```c
-int32_t HcommThreadResAcquireTimeOut(uint32_t timeOut)
+int32_t HcommThreadResAcquireTimeOut(float timeOut)
 ```
 
 ## 参数说明
@@ -58,11 +58,11 @@ int32_t：接口成功返回0，其他失败。
 
 ```c
 // 1. 设置RTSQ队列满等待超时时间（例如设置为10分钟）
-uint32_t timeout = 600;  // 600秒 = 10分钟
+float timeout = 600;  // 600秒 = 10分钟
 HcommThreadResAcquireTimeOut(timeout);
 
 // 或者设置为永不超时（0表示永不超时）
-uint32_t timeoutNever = 0;
+float timeoutNever = 0;
 HcommThreadResAcquireTimeOut(timeoutNever);
 
 // 2. 申请通信线程资源

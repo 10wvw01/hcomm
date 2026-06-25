@@ -13,7 +13,7 @@
 ## 函数原型
 
 ```c
-int32_t HcommSetNotifyWaitTimeOut(uint32_t timeout)
+int32_t HcommSetNotifyWaitTimeOut(float timeOut)
 ```
 
 ## 参数说明
@@ -49,7 +49,7 @@ int32_t：接口成功返回0，其他失败。
 
 ```c
 // 1. 设置默认超时时间（例如设置为10分钟）
-uint32_t defaultTimeOut = 600;  // 600秒 = 10分钟
+float defaultTimeOut = 600;  // 600秒 = 10分钟
 HcommSetNotifyWaitTimeOut(defaultTimeOut);
 
 // 2. 申请通信线程资源
