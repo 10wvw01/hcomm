@@ -138,7 +138,7 @@ sequenceDiagram
     Note over HCCL,MirrorTaskManager: CCU与Aicpu共享HcclDfxRegOpInfoByCommId入口
 
     HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId
-    Note right of api_c_adpt: AICPU_TS引擎时<br/>跳过RegAicpuTaskException
+    Note right of api_c_adpt: 非AICPU_TS引擎时<br/>跳过RegAicpuTaskException
 
     api_c_adpt->>api_c_adpt: ConvertToDfxOpInfo
     Note right of api_c_adpt: 设置isIndop_=true
@@ -237,7 +237,7 @@ sequenceDiagram
                     HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: ReportErrMsg
                     HcclCommTaskExceptionLite->>Host侧: SendErrorMessageReportToHost
                     Note right of Host侧: HDC通道上报
-                    HcclCommTaskExceptionLite->>Host側: SendTaskExceptionByMBox
+                    HcclCommTaskExceptionLite->>Host侧: SendTaskExceptionByMBox
                     Note right of Host侧: Mailbox上报<br/>UB/SDMA错误码转TS错误码
 
                     alt NotifyWait超时
