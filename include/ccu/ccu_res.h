@@ -23,9 +23,9 @@ extern CcuResult HcommCcuVariableAcquire(CcuInsHandle insHandle, uint8_t dieId, 
 extern CcuResult HcommCcuEventAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
     CcuEventHandle *eventHandle);
 
-extern CcuResult HcommCcuVariableAddrGet(CcuVariableHandle varHandle, uint64_t *va);
+extern CcuResult HcommCcuVariableAddrGet(CcuVariableHandle varHandle, uint32_t index, uint64_t *va);
 
-extern CcuResult HcommCcuEventAddrGet(CcuEventHandle eventHandle, uint64_t *va);
+extern CcuResult HcommCcuEventAddrGet(CcuEventHandle eventHandle, uint32_t index, uint64_t *va);
 
 /**
  * @brief 查询/计算一段本端内存区域的 CCU 访问 token，供 host 端组装 LocalAddr/RemoteAddr 使用。

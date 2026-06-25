@@ -32,15 +32,16 @@ struct CcuVarEventRes {
     uint8_t dieId{0};
     CcuVarEventType type{CcuVarEventType::VARIABLE};
     std::vector<ResInfo> resInfos{};
+    CcuResRepository *resRepo{nullptr}; // 指向 insHandle 持有的资源池，释放时归还
 };
 
 class CcuVarEventResMgr {
 public:
     static CcuVarEventResMgr &GetInstance(const int32_t deviceLogicId);
 
-    CcuResult Acquire(CcuInsHandle insHandle, CcuVarEventType type, uint8_t dieId, uint32_t num,
-        uint64_t &handle);
-    CcuResult GetAddr(CcuVarEventType type, uint64_t handle, uint64_t &va) const;
+    CcuResult Acquire(CcuInsHandle insHandle, CcuResRepository &resRepo, CcuVarEventType type,
+        uint8_t dieId, uint32_t num, uint64_t &handle);
+    CcuResult GetAddr(CcuVarEventType type, uint64_t handle, uint32_t index, uint64_t &va) const;
     CcuResult GetVariableXnId(uint64_t handle, uint32_t index, uint8_t &dieId, uint32_t &xnId) const;
     CcuResult GetEventCkeId(uint64_t handle, uint32_t index, uint8_t &dieId, uint32_t &ckeId) const;
     CcuResult ReleaseByInstance(CcuInsHandle insHandle);
@@ -52,11 +53,11 @@ private:
     CcuVarEventResMgr(const CcuVarEventResMgr &that) = delete;
     CcuVarEventResMgr &operator=(const CcuVarEventResMgr &that) = delete;
 
-    CcuResult AllocPhyRes(CcuVarEventType type, uint8_t dieId, uint32_t num,
-        std::vector<ResInfo> &resInfos) const;
-    CcuResult ReleasePhyRes(const CcuVarEventRes &res) const;
-    CcuResult ComputeVariableAddr(const CcuVarEventRes &res, uint64_t &va) const;
-    static CcuResult ComputeEventAddr(const CcuVarEventRes &res, uint64_t &va);
+    static CcuResult AllocFromPool(std::vector<ResInfo> &pool, uint32_t num,
+        std::vector<ResInfo> &out);
+    static void ReturnToPool(std::vector<ResInfo> &pool, const std::vector<ResInfo> &res);
+    CcuResult ComputeVariableAddr(const CcuVarEventRes &res, uint32_t index, uint64_t &va) const;
+    static CcuResult ComputeEventAddr(const CcuVarEventRes &res, uint32_t index, uint64_t &va);
 
     int32_t devLogicId_{-1};
     uint64_t handleSeed_{0};
