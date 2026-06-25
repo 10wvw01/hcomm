@@ -18,6 +18,12 @@
 #include "data_type.h"
 #include "communicator_impl_lite_manager.h"
 
+#ifdef CCL_KERNEL_AICPU
+#include "timer.h"
+#define FUNCTION_TRACE FUNCTION_TRACE_AICPU
+#define MY_TIMER MY_TIMER_AICPU
+#endif
+
 constexpr u32 MAX_LOG_TIMEOUT_MS        = 500;
 namespace Hccl {
 constexpr u32 ADDR_BIT_OFFSET            = 32;
@@ -75,6 +81,7 @@ void UbConnLite::FillCommSqe(UdmaSqeCommon *sqe, const RmtRmaBufSliceLite &rmt, 
 
 void UbConnLite::FillCommSqeReduceInfo(UdmaSqeCommon &sqeComm, ReduceOp reduceOp, DataType dataType, u32 udfType) const
 {
+    MY_TIMER("FillWqe");
     HCCL_INFO("[UbConnLite::%s] start", __func__);
 
     sqeComm.inlinedata.udfData.udfType    = udfType; // 0代表inline reduce
@@ -189,6 +196,7 @@ void UbConnLite::ProcessSlicesWithNotify(
 void UbConnLite::FillOneSqeWrite(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,
                                  UdmaSqeWrite *sqe, UdmaSqOpcode opCode, u32 cqeEnable)
 {
+    MY_TIMER("FillWqe");
     HCCL_INFO("[UbConnLite::%s] start, loc size[%llu]", __func__, loc.GetSize());
 
     sqe->comm.inlineEn = 0;
@@ -203,6 +211,7 @@ void UbConnLite::FillOneSqeWrite(const RmaBufSliceLite &loc, const RmtRmaBufSlic
 
 void UbConnLite::LaunchOneWqe(UdmaSqeWrite *sqe, UdmaSqOpcode opCode)
 {
+    MY_TIMER("LaunchOneWqe");
     HCCL_INFO("[UbConnLite::%s] start, opCode[%s]", __func__, opCode.Describe().c_str());
 
     // sqOffset是用于计算Ubjetty中下wqe位置的偏移，小于sqDepth
@@ -229,6 +238,7 @@ void UbConnLite::LaunchOneWqe(UdmaSqeWrite *sqe, UdmaSqOpcode opCode)
 void UbConnLite::FillOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
     const SqeConfigLite &cfg, UdmaSqeWriteWithNotify *sqe, const RmtRmaBufSliceLite &notify, u64 notifyData, u32 opCode)
 {
+    MY_TIMER("FillWqe");
     HCCL_INFO("[UbConnLite::%s] start, locSize[%u], opCode[%u]", __func__, loc.GetSize(), opCode);
 
     // 填充sqe
@@ -247,6 +257,7 @@ void UbConnLite::FillOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRmaBu
 
 void UbConnLite::LaunchOneWqeWithNotify(UdmaSqeWriteWithNotify *sqe, u32 opCode)
 {
+    MY_TIMER("LaunchOneWqe");
     HCCL_INFO("[UbConnLite::%s] start, opCode[%u]", __func__, opCode);
 
     // sqOffset是用于计算Ubjetty中下wqe位置的偏移，小于sqDepth
