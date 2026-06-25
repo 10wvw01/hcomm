@@ -27,11 +27,8 @@ struct HostUbPluginTraits {
 
     static HcommResult GetUserRemoteMem(ChannelT *channel, CommMem **remoteMem, char ***memTags, uint32_t *memNum)
     {
-        (void)channel;
-        (void)remoteMem;
-        (void)memTags;
-        (void)memNum;
-        return HCCL_E_NOT_SUPPORT;
+        CHK_PTR_NULL(channel);
+        return channel->GetUserRemoteMem(remoteMem, memTags, memNum);
     }
 };
 
