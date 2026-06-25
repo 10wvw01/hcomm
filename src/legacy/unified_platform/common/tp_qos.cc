@@ -95,6 +95,28 @@ static HcclResult CommitMappedSlToTpAttr(bool isSync, RdmaHandle ctxHandle, uint
     return SetTpAttrByPath(isSync, ctxHandle, tpHandle, kTpQosAttrBitmapSl, tpSlAttr, logTag);
 }
 
+static HcclResult CommitUboeNetAttrsToTpAttr(bool isSync, RdmaHandle rdmaHandle, uint64_t tpHandle,
+    const TpAttr &tpAttr, const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, bool setDscp, uint8_t dscp,
+    const char *logTag)
+{
+    if (tpHandle == 0U || !rdmaHandle) {
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+    struct TpAttr netAttr = tpAttr;
+    const std::string localIp = locIpv4Addr.GetIpStr();
+    const std::string rmtIp = rmtIpv4Addr.GetIpStr();
+    CHK_RET(Ipv4ToIpArray(localIp.c_str(), netAttr.sip));
+    CHK_RET(Ipv4ToIpArray(rmtIp.c_str(), netAttr.dip));
+    if (setDscp) {
+        netAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
+    }
+    HCCL_INFO("[%s][CommitUboeNetAttrsToTpAttr] tpHandle[%llu] localIpv4[%s] rmtIpv4[%s] setDscp[%d] "
+              "dscp[%u] attrBitmap[0x%x].",
+        logTag, tpHandle, localIp.c_str(), rmtIp.c_str(), static_cast<int>(setDscp),
+        static_cast<unsigned>(netAttr.dscp & 0x3FU), kTpQosAttrBitmapUboeNetWithDscp);
+    return SetTpAttrByPath(isSync, rdmaHandle, tpHandle, kTpQosAttrBitmapUboeNetWithDscp, netAttr, logTag);
+}
+
 static uint32_t ResolveSlAvailableCntForPolicy(uint16_t slMask, uint32_t slLevelCount)
 {
     uint32_t slAvailableCnt = TpQosCalSlAvailableCnt(slMask);
@@ -454,47 +476,6 @@ HcclResult TpQosCommitMappedSlToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle,
     return CommitMappedSlToTpAttr(false, rdmaHandle, tpHandle, mappedSl, logTag);
 }
 
-HcclResult TpQosCommitUboeToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle,
-    const struct TpAttr &currentTpAttr, const TpQosPolicyInput &policy, uint8_t dscp, bool commitDscp,
-    const char *logTag, const bool isSync)
-{
-    if (tpHandle == 0U || !rdmaHandle) {
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-    const std::string localIp = policy.locIpv4Addr.GetIpStr();
-    const std::string rmtIp = policy.rmtIpv4Addr.GetIpStr();
-    if (localIp.empty() || rmtIp.empty()) {
-        HCCL_INFO("[%s] UBOE sip/dip: skip, empty locIpv4[%s] or rmtIpv4[%s] tpHandle[%llu].", logTag,
-            localIp.c_str(), rmtIp.c_str(), tpHandle);
-        return HcclResult::HCCL_SUCCESS;
-    }
-
-    struct TpAttr tpAttr {};
-    CHK_RET(Ipv4ToIpArray(localIp.c_str(), tpAttr.sip));
-    CHK_RET(Ipv4ToIpArray(rmtIp.c_str(), tpAttr.dip));
-    uint32_t attrBitmap = kTpQosAttrBitmapUboeSipDip;
-    if (commitDscp) {
-        tpAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
-        attrBitmap = kTpQosAttrBitmapUboeDscpSipDip;
-    }
-
-    const bool sipDipMatch =
-        IpArrayEqual(currentTpAttr.sip, tpAttr.sip) && IpArrayEqual(currentTpAttr.dip, tpAttr.dip);
-    const bool dscpMatch = !commitDscp || ((currentTpAttr.dscp & 0x3FU) == (tpAttr.dscp & 0x3FU));
-    if (sipDipMatch && dscpMatch) {
-        HCCL_INFO("[%s] UBOE dscp/sip/dip: already set, skip tpHandle[%llu] commitDscp[%d].", logTag, tpHandle,
-            static_cast<int>(commitDscp));
-        return HcclResult::HCCL_SUCCESS;
-    }
-
-    HCCL_INFO("[%s] UBOE dscp/sip/dip: loc[%s] sip[%u:%u:%u:%u] rmt[%s] dip[%u:%u:%u:%u] "
-              "dscp[%u] commitDscp[%d] attrBitmap[0x%x] tpHandle[%llu].",
-        logTag, localIp.c_str(), tpAttr.sip[12], tpAttr.sip[13], tpAttr.sip[14], tpAttr.sip[15], rmtIp.c_str(),
-        tpAttr.dip[12], tpAttr.dip[13], tpAttr.dip[14], tpAttr.dip[15], static_cast<unsigned>(tpAttr.dscp & 0x3FU),
-        static_cast<int>(commitDscp), attrBitmap, tpHandle);
-    return SetTpAttrByPath(isSync, rdmaHandle, tpHandle, attrBitmap, tpAttr, logTag);
-}
-
 HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd, const TpQosPolicyInput &policy,
     const struct TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp, uint16_t slMask,
     uint32_t devPhyId, const char *logTag, const bool isSync)
@@ -508,25 +489,22 @@ HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd,
         CHK_RET(CommitMappedSlToTpAttr(isSync, rdmaHandle, tpHandle, mappedSl, logTag));
     }
     if (policy.tpProtocol == TpProtocol::UBOE) {
-        const bool commitDscp = (tpAttr.dscpConfigMode == 0);
-        uint8_t dscp = kUboeDefaultDscp;
-        if (commitDscp) {
-            const uint8_t dscpBefore = static_cast<uint8_t>(tpAttr.dscp & 0x3FU);
-            const uint8_t requestQos = static_cast<uint8_t>(policy.qos & 0xFFU);
-            const uint8_t dscpLookupQos = TpQosResolveUboeDscpLookupQos(policy, nTp, slMask);
-            if (!TpQosGetDscpByQosFromHccnCfg(devPhyId, dscpLookupQos, dscp)) {
-                HCCL_WARNING("[%s] UBOE dscp: read HCCN_CFG_QOS_DSCP failed, use default dscp[%u] devPhyId[%u] "
-                             "dscpLookupQos[%u] tpHandle[%llu].",
-                    logTag, static_cast<unsigned>(kUboeDefaultDscp), devPhyId, static_cast<unsigned>(dscpLookupQos),
-                    tpHandle);
-                dscp = kUboeDefaultDscp;
-            }
-            HCCL_INFO("[%s] UBOE dscp/sip/dip commit: tpHandle[%llu] requestQos[%u] dscpLookupQos[%u] "
-                      "dscpBefore[%u] dscpAfter[%u].",
-                logTag, tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
-                static_cast<unsigned>(dscpBefore), static_cast<unsigned>(dscp));
+        if (tpAttr.dscpConfigMode == 1) {
+            CHK_RET(CommitUboeNetAttrsToTpAttr(isSync, rdmaHandle, tpHandle, tpAttr, policy.locIpv4Addr,
+                policy.rmtIpv4Addr, false, 0U, logTag));
+            return HcclResult::HCCL_SUCCESS;
         }
-        CHK_RET(TpQosCommitUboeToTpAttr(rdmaHandle, tpHandle, tpAttr, policy, dscp, commitDscp, logTag, isSync));
+        const uint8_t dscpBefore = static_cast<uint8_t>(tpAttr.dscp & 0x3FU);
+        const uint8_t requestQos = static_cast<uint8_t>(policy.qos & 0xFFU);
+        const uint8_t dscpLookupQos = TpQosResolveUboeDscpLookupQos(policy, nTp, slMask);
+        uint8_t dscp = kUboeDefaultDscp;
+        (void)TpQosGetDscpByQosFromHccnCfg(devPhyId, dscpLookupQos, dscp);
+        CHK_RET(CommitUboeNetAttrsToTpAttr(isSync, rdmaHandle, tpHandle, tpAttr, policy.locIpv4Addr,
+            policy.rmtIpv4Addr, true, dscp, logTag));
+        HCCL_INFO("[%s] UBOE net attrs updated: tpHandle[%llu] requestQos[%u] dscpLookupQos[%u] dscpBefore[%u] "
+                  "dscpAfter[%u].",
+            logTag, tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
+            static_cast<unsigned>(dscpBefore), static_cast<unsigned>(dscp));
     }
     return HcclResult::HCCL_SUCCESS;
 }

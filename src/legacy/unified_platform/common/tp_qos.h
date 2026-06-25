@@ -26,9 +26,9 @@ constexpr uint32_t kTpQosPcieStdMappedSl = 2U;
 constexpr uint32_t kTpQosAttrSlAvailableBit = 17U;
 constexpr uint32_t kTpQosAttrBitmapSl = (1U << 10U);
 constexpr uint32_t kTpQosAttrBitmapDscp = (1U << 8U);
-constexpr uint32_t kTpQosAttrBitmapSip = (1U << 2U);
-constexpr uint32_t kTpQosAttrBitmapDip = (1U << 3U);
 constexpr uint32_t kTpQosAttrDscpConfigModeBit = 18U;
+/// UBOE SetTpAttr 网络属性位图：bit2~8（0x1FC，sip/dip/smac/dmac/vlan + dscp，不含 sl）；HCCP 自动 urma_get_smac/get_dmac
+constexpr uint32_t kTpQosAttrBitmapUboeNetWithDscp = 0x1FCU;
 
 using TpQosMapKey = uint32_t;
 
@@ -93,13 +93,8 @@ HcclResult TpQosSyncGetTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, TpProtoc
 HcclResult TpQosCommitMappedSlToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, uint32_t mappedSl,
     const char *logTag = "TpQos");
 
-/// UBOE 第二次 SetTpAttr：与 DSCP 同次下发 sip/dip（commitDscp 为 false 时仅 sip/dip）
-HcclResult TpQosCommitUboeToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle,
-    const struct TpAttr &currentTpAttr, const TpQosPolicyInput &policy, uint8_t dscp, bool commitDscp,
-    const char *logTag = "TpQos", bool isSync = false);
-
-/// 将 SL/DSCP 写回 TP（PCIe 标卡跳过；CTP 不写 SL）
-/// isSync=true：Host 走 RaCtxSetTpAttr；false：Device 走 HrtRaSetTpAttrAsync
+/// 将 SL 写回 TP；UBOE 另一次 SetTpAttr（kTpQosAttrBitmapUboeNetWithDscp，sip/dip/dscp 等网络属性一并下发）
+/// isSync=true：Host 走 RaCtxSetTpAttr；false：Device 走 HrtRaSetTpAttrAsync（PCIe 标卡跳过；CTP 不写 SL）
 HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd, const TpQosPolicyInput &policy,
     const struct TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp, uint16_t slMask,
     uint32_t devPhyId, const char *logTag = "TpQos", bool isSync = false);
