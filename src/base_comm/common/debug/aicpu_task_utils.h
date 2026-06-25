@@ -13,15 +13,11 @@
 
 #include <cstdint>
 
-#include "config_log.h" // 注意: 编译hccl_v2时使用950代码, 编译hcomm/ccl_kernel/aicpu_custom时使用910代码
+#include "config_log.h" // 注意: 编译hccl_v2时使用950代码, 编译hcomm/ccl_kernel/aicpu_custom/hccl_alg时使用910代码
 #include "sqe_v82.h"
 #include "udma_data_struct.h"
 
 #ifdef HCCL_V2 // hccl_v2
-// config_log
-using hccl::GetDebugConfig;
-using hccl::HCCL_TASK;
-#else // hcomm/ccl_kernel/aicpu_custom
 // config_log
 using Hccl::GetDebugConfig;
 using Hccl::HCCL_TASK;
@@ -39,6 +35,10 @@ using Hccl::CallDlogNoSzFormat;
 using Hccl::CallDlogMemError;
 using Hccl::CallDlogPrintError;
 using Hccl::CallDlog;
+#else // hcomm/ccl_kernel/aicpu_custom/hccl_alg
+// config_log
+using hccl::GetDebugConfig;
+using hccl::HCCL_TASK;
 #endif
 
 // 确认ptr应该为空
