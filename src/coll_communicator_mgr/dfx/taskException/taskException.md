@@ -45,15 +45,65 @@ taskException/
 ### Host 与 AICPU 侧交互
 
 ```mermaid
-graph LR
-    subgraph AICPU侧
-        A1[HcclCommTaskExceptionLite<br/>HandleExceptionCqe<br/>ReportErrMsg<br/>SendTaskExceptionByMBox]
+graph TB
+    subgraph 外部调用者
+        HCCL[HCCL]
+        Runtime[Runtime]
+        Daemon[DaemonFunc调度器]
     end
-    subgraph Host侧
-        B1[TaskExceptionHost<br/>PrintAicpuErrorMessage<br/>ProcessException<br/>ReportErrorMsg]
+
+    subgraph Host侧注册链路
+        api_c_adpt_H[api_c_adpt<br/>Host侧适配]
+        CollComm[CollComm]
+        TEHManager[TaskExceptionHostManager<br/>g_communicatorCallbackMapV2]
+        HcclCommDfx[HcclCommDfx]
+        MirrorTaskManager[MirrorTaskManager<br/>GlobalMirrorTasks]
     end
-    A1 -->|HDC通道| B1
-    A1 -->|Mailbox| B1
+
+    subgraph AICPU侧注册链路
+        api_c_adpt_D[api_c_adpt<br/>Device侧适配]
+        AicpuIndopProcess[AicpuIndopProcess]
+        CollCommAicpu[CollCommAicpu]
+        HcclCommDfxLite[HcclCommDfxLite]
+        MirrorTaskManagerLite[MirrorTaskManagerLite]
+    end
+
+    subgraph Host侧异常处理
+        TaskExceptionHost[TaskExceptionHost<br/>PrintAicpuErrorMessage<br/>ReportErrorMsg]
+        CcuTaskException[CcuTaskException<br/>ProcessCcuException<br/>GenErrorInfo]
+        CcuKernelMgr[CcuKernelMgr]
+        CcuRepContext[CcuRepContext]
+        HccpRaCustomChannel[HccpRaCustomChannel<br/>寄存器读取]
+    end
+
+    subgraph AICPU侧异常检测
+        Lite[HcclCommTaskExceptionLite<br/>HandleExceptionCqe<br/>ReportErrMsg]
+        StreamLite[StreamLite<br/>GetThreadCqe]
+    end
+
+    HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_H
+    HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_D
+    Runtime -->|异常回调Process| TaskExceptionHost
+    Daemon -->|Call| Lite
+
+    api_c_adpt_H --> CollComm
+    CollComm --> TEHManager
+    api_c_adpt_H --> HcclCommDfx
+    HcclCommDfx --> MirrorTaskManager
+
+    api_c_adpt_D --> AicpuIndopProcess
+    AicpuIndopProcess --> CollCommAicpu
+    CollCommAicpu --> HcclCommDfxLite
+    HcclCommDfxLite --> MirrorTaskManagerLite
+
+    TaskExceptionHost -->|taskType==TASK_CCU| CcuTaskException
+    CcuTaskException --> CcuKernelMgr
+    CcuTaskException --> CcuRepContext
+    CcuTaskException --> HccpRaCustomChannel
+
+    Lite --> StreamLite
+    Lite -->|HDC通道<br/>SendErrorMessageReportToHost| TaskExceptionHost
+    Lite -->|Mailbox<br/>SendTaskExceptionByMBox| TaskExceptionHost
 ```
 
 ---
