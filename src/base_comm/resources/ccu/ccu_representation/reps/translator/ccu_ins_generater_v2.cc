@@ -1,0 +1,1341 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2026-2026. All rights reserved.
+ * Description: ccu representation implementation file
+ * Author: zhangxin
+ * Create: 2026-03-18
+ */
+#include "ccu_ins_generater_v2.h"
+#include "hcomm_c_adpt.h"
+#include "ccu_rep_base_v1.h"
+#include "../../../../endpoint_pairs/channels/ccu/ccu_urma_channel.h"
+#include "hcomm_c_adpt.h"
+#include "ccu_api_exception.h"
+#include "ccu_assist_v1.h"
+#include "hcom_common.h"
+
+#include <iostream>
+
+namespace hcomm {
+
+namespace CcuRep {
+#define UNUSED(x) (void)(x)
+
+uint32_t CcuInsGeneraterV2::GetInstrCount(CcuRepType repType)
+{
+    return repTypeInstrCount[repType];
+}
+
+void CcuInsGeneraterV2::CcuRepBufLocReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufLocRead* repBufLocRead, const TransDep &dep)
+{
+    CcuV2::CacheConfig config = {0};
+
+    TransLocMemToLocMS(instr++, repBufLocRead->GetDst().Id(), repBufLocRead->GetSrc().addr.Id(), repBufLocRead->GetSrc().token.Id(), repBufLocRead->GetLen().Id(), dep.reserveXnId,
+                       repBufLocRead->GetSem().Id(), repBufLocRead->GetMask(), config);
+}
+
+void CcuInsGeneraterV2::CcuRepBufLocWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufLocWrite* repBufLocWrite, const TransDep &dep)
+{
+    CcuV2::CacheConfig config = {0};
+
+    TransLocMSToLocMem(instr++, repBufLocWrite->GetDst().addr.Id(), repBufLocWrite->GetDst().token.Id(), repBufLocWrite->GetSrc().Id(), repBufLocWrite->GetLen().Id(), dep.reserveXnId,
+                       repBufLocWrite->GetSem().Id(), repBufLocWrite->GetMask(), config);
+}
+
+void CcuInsGeneraterV2::CcuRepBufReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufRead* repBufRead, const TransDep &dep)
+{
+    void *channelPtr{nullptr};
+    auto ret = static_cast<HcclResult>(HcommChannelGet(repBufRead->GetChannel(), &channelPtr));
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("failed to get ccu channel, type[%d]", repBufRead->Type());
+    }
+
+    auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
+    if (channelImpl == nullptr) {
+        Hccl::THROW<Hccl::CcuApiException>("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
+            __func__, repBufRead->GetChannel());
+    }
+
+    CcuV2::TransMemNotifyInfo notify = {};
+    CcuV2::TransMemReduceInfo reduce = {};
+    CcuV2::TransMemConfig     config = {};
+    config.dmaOpCode          = 0x6; // UB URMA WQEBB opcode: read
+    config.src_mode = 1;  
+    config.dst_mode = 0;
+    config.msIdMode = 1;
+    uint32_t channelId = channelImpl->GetChannelId();
+    auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
+    TransMem(instr++, repBufRead->GetDst().Id(), constValue2VarMap[dep.ccuResSpaceTokenInfo].Id(),
+             repBufRead->GetSrc().addr.Id(), repBufRead->GetSrc().token.Id(),
+             repBufRead->GetLen().Id(), constValue2VarMap[channelId].Id(), notify, reduce, config,
+             repBufRead->GetSem().Id(), repBufRead->GetMask());
+}
+
+void CcuInsGeneraterV2::CcuRepWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWrite* repWrite)
+{
+    void *channelPtr{nullptr};
+    if (static_cast<HcclResult>(HcommChannelGet(repWrite->GetChannel(), &channelPtr) != HcclResult::HCCL_SUCCESS)) {
+        Hccl::THROW<Hccl::CcuApiException>("failed to get ccu channel, type[%d]", repWrite->Type());
+    }
+    CcuV2::TransMemNotifyInfo notify = {};
+    CcuV2::TransMemReduceInfo reduce = {};
+    CcuV2::TransMemConfig     config = {};
+    config.dmaOpCode          = 0x3; // UB URMA WQEBB opcode: write
+    config.src_mode = 0;
+    config.dst_mode = 1;
+
+    if (repWrite->GetReduceFlag() == 1) {
+        config.udfEnable = 1;
+        reduce.udfType = 0;
+        reduce.reduceDataType = repWrite->GetDataType();
+        reduce.reduceOpCode = repWrite->GetOpType();
+    }
+    auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
+    if (channelImpl == nullptr) {
+        Hccl::THROW<Hccl::CcuApiException>("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
+            __func__, repWrite->GetChannel());
+    }
+    uint32_t channelId = channelImpl->GetChannelId();
+    auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
+    
+    uint64_t rmtCcuResToken{0};
+    channelImpl->GetRmtCcuBufferTokenInfo(rmtCcuResToken);
+    notify.xntId = constValue2VarMap[rmtCcuResToken].Id();
+    TransMem(instr++, repWrite->GetRem().addr.Id(), repWrite->GetRem().token.Id(), repWrite->GetLoc().addr.Id(), repWrite->GetLoc().token.Id(), repWrite->GetLen().Id(),
+             constValue2VarMap[channelId].Id(), notify, reduce, config, repWrite->GetSem().Id(), repWrite->GetMask());
+}
+
+HcclResult CcuInsGeneraterV2::CcuRepWriteWithArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWriteWithArriveNotify* repWriteNotify)
+{
+    HCCL_ERROR("Not Support!");
+    return HCCL_E_NOT_SUPPORT;
+}
+
+void CcuInsGeneraterV2::CcuRepReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRead* repRead)
+{
+    void *channelPtr{nullptr};
+    auto ret = static_cast<HcclResult>(HcommChannelGet(repRead->GetChannel(), &channelPtr));
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("failed to get ccu channel, type[%d]", repRead->Type());
+    }
+
+    auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
+    if (channelImpl == nullptr) {
+        Hccl::THROW<Hccl::CcuApiException>("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
+            __func__, repRead->GetChannel());
+    }
+
+    CcuV2::TransMemNotifyInfo notify = {};
+    CcuV2::TransMemReduceInfo reduce = {};
+    CcuV2::TransMemConfig     config = {};
+    config.dmaOpCode          = 0x6; // UB URMA WQEBB opcode: read
+
+    if (repRead->GetReduceFlag() == 1) {
+        config.udfEnable = 1;
+        reduce.udfType = 0;
+        reduce.reduceDataType = repRead->GetDataType();
+        reduce.reduceOpCode = repRead->GetOpType();
+    }
+    uint32_t channelId = channelImpl->GetChannelId();
+    auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
+    TransMem(instr++, repRead->GetLoc().addr.Id(), repRead->GetLoc().token.Id(), repRead->GetRem().addr.Id(), repRead->GetRem().token.Id(), repRead->GetLen().Id(),
+             constValue2VarMap[channelId].Id(), notify, reduce, config, repRead->GetSem().Id(), repRead->GetMask());
+}
+
+void CcuInsGeneraterV2::CcuRepRemMemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemMem* repRemMem)
+{
+    void *channelPtr{nullptr};
+    auto ret = static_cast<HcclResult>(HcommChannelGet(repRemMem->GetChannel(), &channelPtr));
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("failed to get ccu channel, type[%d]", repRemMem->Type());
+    }
+
+    uint64_t addr{0};
+    uint32_t size{0}, tokenId{0}, tokenValue{0};
+    auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
+    if (channelImpl == nullptr) {
+        Hccl::THROW<Hccl::CcuApiException>("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
+            __func__, repRemMem->GetChannel());
+    }
+    CHK_PRT_THROW(channelImpl->GetRmtBuffer(addr, size, tokenId, tokenValue) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("[CcuRepRemMem][%s] failed to get remote buffer, channelHandle[0x%llx].",
+            __func__, repRemMem->GetChannel()),
+        Hccl::InternalException, "get rmt buffer failed.");// 当前认为channel只持有一个buffer
+
+    auto tokenInfo = GetToken(tokenId, tokenValue, 1);
+
+    CcuV2::LoadImdToXn(instr++, repRemMem->GetRem().addr.Id(), addr);
+    CcuV2::LoadImdToXn(instr++, repRemMem->GetRem().token.Id(), tokenInfo);
+}
+
+void CcuInsGeneraterV2::CcuRepLocCpyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocCpy* repLocCpy, const TransDep &dep)
+{
+    if (repLocCpy->GetReduceFlag() == 0) {
+        CcuV2::CacheConfig cacheConfig{0x0, 0x0};
+        CcuV2::TransLocMemToLocMem(instr++, repLocCpy->GetDstAddrId(), repLocCpy->GetDstTokenId(), 
+                                   repLocCpy->GetSrcAddrId(), repLocCpy->GetSrcTokenId(), repLocCpy->GetLenId(),
+                                   repLocCpy->GetFirstBufId(), repLocCpy->GetUsedBufNum(),
+                                   repLocCpy->GetSemId(), repLocCpy->GetMask(), cacheConfig, cacheConfig);
+    } else {
+        CcuV2::TransMemNotifyInfo notify = {};
+        CcuV2::TransMemReduceInfo reduce = {};
+        CcuV2::TransMemConfig     config = {};
+        config.dmaOpCode          = 0x3; // UB URMA WQEBB opcode: write
+        config.udfEnable = 1;
+        reduce.udfType = 0;
+        reduce.reduceDataType = repLocCpy->GetDataType();
+        reduce.reduceOpCode = repLocCpy->GetOpType();
+
+        CcuV2::TransMem(instr++, repLocCpy->GetDstAddrId(), repLocCpy->GetDstTokenId(),
+                        repLocCpy->GetSrcAddrId(), repLocCpy->GetSrcTokenId(), repLocCpy->GetLenId(),
+                        dep.reserveChannalId[0], notify, reduce, config, repLocCpy->GetSemId(), repLocCpy->GetMask());
+    }
+}
+
+void CcuInsGeneraterV2::CcuRepBufWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufWrite* ccuRepBufWrite, const TransDep &dep)
+{
+    CcuV2::TransMemNotifyInfo notify = {};
+    CcuV2::TransMemReduceInfo reduce = {};
+    CcuV2::TransMemConfig     config = {};
+    config.dmaOpCode          = 0x3; // UB URMA WQEBB opcode: write
+    config.src_mode = 0;  // 不偏移
+    config.dst_mode = 1;  // 偏移 256K
+    config.msIdMode = 1;  // 使用msId模式
+    void *channelPtr{nullptr};
+    auto ret = static_cast<HcclResult>(HcommChannelGet(ccuRepBufWrite->GetChannel(), &channelPtr));
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("failed to get ccu channel, type[%d]", ccuRepBufWrite->Type());
+    }
+    auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
+    if (channelImpl == nullptr) {
+        Hccl::THROW<Hccl::CcuApiException>("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
+            __func__, ccuRepBufWrite->GetChannel());
+    }
+    uint32_t channelId = channelImpl->GetChannelId();
+    auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
+
+    uint64_t rmtCcuResToken{0};
+    channelImpl->GetRmtCcuBufferTokenInfo(rmtCcuResToken);
+    notify.xntId = constValue2VarMap[rmtCcuResToken].Id();
+    HCCL_INFO("DstTokenXnId[%u], NotifyTokenXnId[%u]", constValue2VarMap[dep.ccuResSpaceTokenInfo].Id(), notify.xntId);
+    TransMem(instr++, ccuRepBufWrite->GetDst().addr.Id(), ccuRepBufWrite->GetDst().token.Id(),
+            ccuRepBufWrite->GetSrc().Id(), constValue2VarMap[dep.ccuResSpaceTokenInfo].Id(),
+            ccuRepBufWrite->GetLen().Id(), constValue2VarMap[channelId].Id(), notify, reduce, config,
+            ccuRepBufWrite->GetSem().Id(), ccuRepBufWrite->GetMask());
+}
+
+void CcuInsGeneraterV2::CcuRepBufReduceTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufReduce* ccuRepBufReduce)
+{
+    uint16_t msId[CCU_REDUCE_MAX_MS] = {0};
+    auto mem = ccuRepBufReduce->GetMem();
+    for (uint16_t i = 0; i < mem.size(); i++) {
+        msId[i] = mem[i].Id();
+    }
+
+    if (ccuRepBufReduce->GetOpType() == CCU_REDUCE_SUM) {
+        if (ccuRepBufReduce->GetOutputDataType() == 1) { // 1是fp16
+            CcuV2::ReduceAdd(instr++, msId, ccuRepBufReduce->GetCount(), ccuRepBufReduce->GetOutputDataType(),
+                ccuRepBufReduce->GetDataType(), ccuRepBufReduce->GetSem().Id(), ccuRepBufReduce->GetMask(),
+                ccuRepBufReduce->GetXnIdLength().Id());
+        } else if (ccuRepBufReduce->GetOutputDataType() == 2) { // 2是bf16
+            CcuV2::ReduceAdd(instr++, msId, ccuRepBufReduce->GetCount(), ccuRepBufReduce->GetOutputDataType(),
+                ccuRepBufReduce->GetDataType(), ccuRepBufReduce->GetSem().Id(), ccuRepBufReduce->GetMask(),
+                ccuRepBufReduce->GetXnIdLength().Id());
+        } else {
+            CcuV2::ReduceAdd(instr++, msId, ccuRepBufReduce->GetCount(), 0, ccuRepBufReduce->GetDataType(),
+                ccuRepBufReduce->GetSem().Id(), ccuRepBufReduce->GetMask(), ccuRepBufReduce->GetXnIdLength().Id());
+        }
+    } else if (ccuRepBufReduce->GetOpType() == CCU_REDUCE_MAX) {
+        CcuV2::ReduceMax(instr++, msId, ccuRepBufReduce->GetCount(), ccuRepBufReduce->GetDataType(),
+            ccuRepBufReduce->GetSem().Id(), ccuRepBufReduce->GetMask(), ccuRepBufReduce->GetXnIdLength().Id());
+    } else if (ccuRepBufReduce->GetOpType() == CCU_REDUCE_MIN) {
+        CcuV2::ReduceMin(instr++, msId, ccuRepBufReduce->GetCount(), ccuRepBufReduce->GetDataType(),
+            ccuRepBufReduce->GetSem().Id(), ccuRepBufReduce->GetMask(), ccuRepBufReduce->GetXnIdLength().Id());
+    }
+}
+
+void CcuInsGeneraterV2::CcuRepLocRecordEventTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocRecordEvent* ccuRepLocRecordEvent)
+{
+    CcuV2::SetCKE(instr++, ccuRepLocRecordEvent->GetEvent().Id(), ccuRepLocRecordEvent->GetEvent().mask, 0, 0, 1);
+}
+
+void CcuInsGeneraterV2::CcuRepLocWaitEventTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocWaitEvent* ccuRepLocWaitEvent)
+{
+    // 需要profiling的使用SetCKEInstr, 否则使用ClearCKEInstr
+    if (ccuRepLocWaitEvent->GetIsProfiling()) {
+        CcuV2::SetCKE(instr++, 0, 0, ccuRepLocWaitEvent->GetEvent().Id(), ccuRepLocWaitEvent->GetEvent().mask, 1);
+    } else {
+        CcuV2::ClearCKE(instr++, 0, 0, ccuRepLocWaitEvent->GetEvent().Id(), ccuRepLocWaitEvent->GetEvent().mask, 1);
+    }
+}
+
+void CcuInsGeneraterV2::CcuRepLocWaitNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocWaitNotify* ccuRepLocWaitNotify)
+{
+    if (ccuRepLocWaitNotify->GetIsProfiling()) {
+        CcuV2::SetCKE(instr++, 0, 0,  ccuRepLocWaitNotify->GetNotify().Id(), ccuRepLocWaitNotify->GetMask(), 1);
+    } else {
+        CcuV2::ClearCKE(instr++, 0, 0, ccuRepLocWaitNotify->GetNotify().Id(), ccuRepLocWaitNotify->GetMask(), 1);
+    }
+}
+
+void CcuInsGeneraterV2::CcuRepRemWaitSemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemWaitSem* ccuRepRemWaitSem)
+{
+    void *channelPtr{nullptr};
+    auto ret = static_cast<HcclResult>(HcommChannelGet(ccuRepRemWaitSem->GetChannel(), &channelPtr));
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("failed to get ccu channel, type[%d]", ccuRepRemWaitSem->Type());
+    }
+
+    auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
+    if (channelImpl == nullptr) {
+        Hccl::THROW<Hccl::CcuApiException>("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
+            __func__, ccuRepRemWaitSem->GetChannel());
+    }
+    uint32_t locCkeId{0};
+    CHK_PRT_THROW(channelImpl->GetLocCkeByIndex(ccuRepRemWaitSem->GetSemIndex(), locCkeId) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("[CcuRepRemWaitSem][%s] failed to get to loc cke id.", __func__),
+        Hccl::InternalException, "failed to get resource");
+
+    // 需要profiling的使用SetCKEInstr, 否则使用ClearCKEInstr
+    if (ccuRepRemWaitSem->GetIsProfiling()) {
+        CcuV2::SetCKE(instr++, 0, 0, locCkeId, ccuRepRemWaitSem->GetMask(), 1);
+    } else {
+        CcuV2::ClearCKE(instr++, 0, 0, locCkeId, ccuRepRemWaitSem->GetMask(), 1);
+    }
+}
+
+void CcuInsGeneraterV2::CcuRepRemPostVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemPostVar* ccuRepRemPostVar)
+{
+    void *channelPtr{nullptr};
+    auto ret = static_cast<HcclResult>(HcommChannelGet(ccuRepRemPostVar->GetChannel(), &channelPtr));
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("failed to get ccu channel, type[%d]", ccuRepRemPostVar->Type());
+    }
+
+    auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
+    if (channelImpl == nullptr) {
+        Hccl::THROW<Hccl::CcuApiException>("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
+            __func__, ccuRepRemPostVar->GetChannel());
+    }
+
+    uint32_t channelId = channelImpl->GetChannelId();
+    uint64_t rmtSignalAddr{0};
+    uint64_t rmtToken{0};
+    uint64_t rmtVarAddr{0};
+    CHK_PRT_THROW(channelImpl->GetRmtSignalAddrByIndex(ccuRepRemPostVar->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
+            __func__, ccuRepRemPostVar->GetChannel()),
+        Hccl::InternalException, "get rmt signal addr failed.");
+    CHK_PRT_THROW(channelImpl->GetRmtVarAddrByIndex(ccuRepRemPostVar->GetParamIndex(), rmtVarAddr) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote var addr, channelHandle[0x%llx].",
+            __func__, ccuRepRemPostVar->GetChannel()),
+        Hccl::InternalException, "get rmt var addr failed.");
+    channelImpl->GetRmtCcuBufferTokenInfo(rmtToken);
+
+    auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
+    CcuV2::TransMemNotifyInfo notify = {0};
+    notify.xnId = constValue2VarMap[rmtSignalAddr].Id();
+    notify.xntId = constValue2VarMap[rmtToken].Id();
+    notify.value = ccuRepRemPostVar->GetMask();
+
+    SyncWtX(instr++, constValue2VarMap[rmtVarAddr].Id(), constValue2VarMap[rmtToken].Id(), 
+            ccuRepRemPostVar->GetParam().Id(), constValue2VarMap[channelId].Id(), notify, 0, 0);
+}
+
+void CcuInsGeneraterV2::CcuRepRemPostSemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemPostSem* ccuRepRemPostSem, const TransDep &dep)
+{
+    void *channelPtr{nullptr};
+    auto ret = static_cast<HcclResult>(HcommChannelGet(ccuRepRemPostSem->GetChannel(), &channelPtr));
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("failed to get ccu channel, type[%d]", ccuRepRemPostSem->Type());
+    }
+
+    auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
+    if (channelImpl == nullptr) {
+        Hccl::THROW<Hccl::CcuApiException>("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
+            __func__, ccuRepRemPostSem->GetChannel());
+    }
+
+    uint64_t rmtSignalAddr{0};
+    uint64_t rmtToken{0};
+    uint32_t channelId = channelImpl->GetChannelId();
+    CHK_PRT_THROW(channelImpl->GetRmtSignalAddrByIndex(ccuRepRemPostSem->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
+            __func__, ccuRepRemPostSem->GetChannel()),
+        Hccl::InternalException, "get rmt signal addr failed.");
+    channelImpl->GetRmtCcuBufferTokenInfo(rmtToken);
+
+    auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
+    CcuV2::TransMemNotifyInfo notify = {0};
+    notify.xnId = constValue2VarMap[rmtSignalAddr].Id();
+    notify.xntId = constValue2VarMap[rmtToken].Id();
+    notify.value = ccuRepRemPostSem->GetMask();
+
+    CcuV2::SyncWtX(instr++, notify, constValue2VarMap[channelId].Id(), 0, 0);
+}
+
+HcclResult CcuInsGeneraterV2::CcuRepRecordExpectCountTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRecordExpectCount* ccuRepRecordExpectCount, const TransDep &dep)
+{
+    HCCL_ERROR("Not Support!");
+    return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult CcuInsGeneraterV2::CcuRepWaitAllPeersArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWaitAllPeersArriveNotify* ccuRepWaitNotify, const TransDep &dep)
+{
+    HCCL_ERROR("Not Support!");
+    return HCCL_E_NOT_SUPPORT;
+}
+
+constexpr uint16_t CCU_RESOURCE_CKE_MASK_LENGTH = 2;
+void CcuInsGeneraterV2::CcuRepRecordSharedNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRecordSharedNotify* ccuRepRecordSharedNotify, const TransDep &dep)
+{
+    UNUSED(ccuKernel);
+    if (ccuRepRecordSharedNotify->GetNotify().DieId() != dep.dieId) {
+        // 计算对端cke地址，对端Xn基地址 + 256K + (ccuRepRecordSharedNotify->GetNotify().Id() * 8)
+        uint64_t ckeAddr = dep.xnBaseAddr[ccuRepRecordSharedNotify->GetNotify().DieId()] +
+            CCU_RESOURCE_XN_V2_RESERVE_SIZE + (ccuRepRecordSharedNotify->GetNotify().Id() * CCU_RESOURCE_CKE_PER_SIZE);
+        auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
+        CcuV2::CacheConfig cacheConfig{0x0, 0x0};
+        CcuV2::StoreXToMem(instr++,
+            constValue2VarMap[ckeAddr].Id(),  // 对端cke xn
+            constValue2VarMap[dep.memTokenInfo].Id(),  // 对端cke xn token
+            constValue2VarMap[ccuRepRecordSharedNotify->GetMask()].Id(),  // cke mask
+            constValue2VarMap[CCU_RESOURCE_CKE_MASK_LENGTH].Id(),  // cke mask，2字节
+            cacheConfig,
+            dep.commSignal, // store完成后同步的cke
+            1); // store完成后同步的cke mask
+        CcuV2::SetCKE(instr++, 0, 0, dep.commSignal, 1, 1);
+    } else {
+        CcuV2::SetCKE(instr++, ccuRepRecordSharedNotify->GetNotify().Id(),
+            ccuRepRecordSharedNotify->GetMask(), 0, 0, 1);
+    }
+}
+
+void CcuInsGeneraterV2::CcuRepAddTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAdd* ccuRepAdd, const TransDep &dep)
+{
+    UNUSED(dep);
+    switch (ccuRepAdd->GetSubType()) {
+        case AddSubType::VAR_PLUS_VAR_TO_VAR: {
+            CcuV2::Add(instr++, ccuRepAdd->GetVarC().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case AddSubType::VAR_PLUS_IMMED_TO_VAR: {
+            CcuV2::AddI(instr++, ccuRepAdd->GetVarC().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
+            break;
+        }
+        case AddSubType::SELF_ADD_VARIABLE: {
+            CcuV2::Add(instr++, ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case AddSubType::SELF_ADD_IMMED_VARIABLE: {
+            CcuV2::AddI(instr++, ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
+            break;
+        }
+        case AddSubType::ADDR_PLUS_VAR_TO_ADDR: {
+            CcuV2::Add(instr++, ccuRepAdd->GetAddrC().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case AddSubType::ADDR_PLUS_ADDR_TO_ADDR: {
+            CcuV2::Add(instr++, ccuRepAdd->GetAddrC().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetAddrB().Id(), 0, 0);
+            break;
+        }
+        case AddSubType::SELF_ADD_ADDRESS: {
+            CcuV2::Add(instr++, ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case AddSubType::ADDR_PLUS_IMMED_TO_ADDR: {
+            CcuV2::AddI(instr++, ccuRepAdd->GetAddrC().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
+            break;
+        }
+        case AddSubType::VAR_PLUS_VAR_TO_ADDR: {
+            CcuV2::Add(instr++, ccuRepAdd->GetAddrC().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case AddSubType::SELF_ADD_IMMED_ADDRESS: {
+            CcuV2::AddI(instr++, ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
+            break;
+        }
+        case AddSubType::VAR_PLUS_IMMED_TO_ADDR: {
+            CcuV2::AddI(instr++, ccuRepAdd->GetAddrC().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
+            break;
+        }
+        case AddSubType::ADDR_PLUS_IMMED_TO_VAR: {
+            CcuV2::AddI(instr++, ccuRepAdd->GetVarC().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::CcuApiException>("Invalid Add");
+        }
+    }
+}
+
+void CcuInsGeneraterV2::CcuRepAssignTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAssign* ccuRepAssign, const TransDep &dep)
+{
+    UNUSED(dep);
+    switch (ccuRepAssign->GetSubType()) {
+        case AssignSubType::IMD_TO_VARIABLE: {
+            CcuV2::AssignI(instr++, ccuRepAssign->GetVarA().Id(), ccuRepAssign->GetImmed());
+            break;
+        }
+        case AssignSubType::IMD_TO_ADDR: {
+            CcuV2::AssignI(instr++, ccuRepAssign->GetAddrA().Id(), ccuRepAssign->GetImmed());
+            break;
+        }
+        case AssignSubType::VAR_TO_ADDR: {
+            CcuV2::Assign(instr++, ccuRepAssign->GetAddrA().Id(), ccuRepAssign->GetVarA().Id());
+            break;
+        }
+        case AssignSubType::ADDR_TO_ADDR: {
+            CcuV2::Assign(instr++, ccuRepAssign->GetAddrB().Id(), ccuRepAssign->GetAddrA().Id());
+            break;
+        }
+        case AssignSubType::VAR_TO_VAR: {
+            CcuV2::Assign(instr++, ccuRepAssign->GetVarB().Id(), ccuRepAssign->GetVarA().Id());
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::CcuApiException>("Invalid Assign");
+        }
+    }
+}
+
+void CcuInsGeneraterV2::CcuRepMulTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepMul* ccuRepMul)
+{
+    switch (ccuRepMul->GetSubType()) {
+        case MulSubType::VAR_MUL_VAR_TO_VAR: {
+            CcuV2::Mul(instr++, ccuRepMul->GetVarC().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case MulSubType::VAR_MUL_IMMED_TO_VAR: {
+            CcuV2::MulI(instr++, ccuRepMul->GetVarC().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetImmedB(), 0, 0);
+            break;
+        }
+        case MulSubType::SELF_MUL_VAR_VARIABLE: {
+            CcuV2::Mul(instr++, ccuRepMul->GetVarA().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case MulSubType::SELF_MUL_IMMED_VARIABLE: {
+            CcuV2::MulI(instr++, ccuRepMul->GetVarA().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetImmedB(), 0, 0);
+            break;
+        }
+        case MulSubType::VAR_MUL_VAR_TO_ADDR: {
+            CcuV2::Mul(instr++, ccuRepMul->GetAddrC().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case MulSubType::VAR_MUL_ADDR_TO_ADDR: {
+            CcuV2::Mul(instr++, ccuRepMul->GetAddrC().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetAddrB().Id(), 0, 0);
+            break;
+        }
+        case MulSubType::VAR_MUL_IMMED_TO_ADDR: {
+            CcuV2::MulI(instr++, ccuRepMul->GetAddrC().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetImmedB(), 0, 0);
+            break;
+        }
+        case MulSubType::ADDR_MUL_IMMED_TO_ADDR: {
+            CcuV2::MulI(instr++, ccuRepMul->GetAddrC().Id(), ccuRepMul->GetAddrA().Id(), ccuRepMul->GetImmedB(), 0, 0);
+            break;
+        }
+        case MulSubType::SELF_MUL_VAR_ADDRESS: {
+            CcuV2::Mul(instr++, ccuRepMul->GetAddrA().Id(), ccuRepMul->GetAddrA().Id(), ccuRepMul->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case MulSubType::SELF_MUL_IMMED_ADDRESS: {
+            CcuV2::MulI(instr++, ccuRepMul->GetAddrA().Id(), ccuRepMul->GetAddrA().Id(), ccuRepMul->GetImmedB(), 0, 0);
+            break;
+        }
+        case MulSubType::ADDR_MUL_IMMED_TO_VAR: {
+            CcuV2::MulI(instr++, ccuRepMul->GetVarC().Id(), ccuRepMul->GetAddrA().Id(), ccuRepMul->GetImmedB(), 0, 0);
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::CcuApiException>("Invalid Mul");
+        }
+    }
+}
+
+void CcuInsGeneraterV2::CcuRepSubTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepSub* ccuRepSub)
+{
+    switch (ccuRepSub->GetSubType()) {
+        case MinusSubType::VAR_MINUS_VAR_TO_VAR: {
+            CcuV2::Sub(instr++, ccuRepSub->GetVarC().Id(), ccuRepSub->GetVarA().Id(), ccuRepSub->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case MinusSubType::VAR_MINUS_IMMED_TO_VAR: {
+            CcuV2::SubI(instr++, ccuRepSub->GetVarC().Id(), ccuRepSub->GetVarA().Id(), ccuRepSub->GetImmedB(), 0, 0);
+            break;
+        }
+        case MinusSubType::SELF_SUB_VAR_VARIABLE: {
+            CcuV2::Sub(instr++, ccuRepSub->GetVarA().Id(), ccuRepSub->GetVarA().Id(), ccuRepSub->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case MinusSubType::SELF_SUB_IMMED_VARIABLE: {
+            CcuV2::SubI(instr++, ccuRepSub->GetVarA().Id(), ccuRepSub->GetVarA().Id(), ccuRepSub->GetImmedB(), 0, 0);
+            break;
+        }
+        case MinusSubType::ADDR_MINUS_VAR_TO_ADDR: {
+            CcuV2::Sub(instr++, ccuRepSub->GetAddrC().Id(), ccuRepSub->GetAddrA().Id(), ccuRepSub->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case MinusSubType::ADDR_MINUS_IMMED_TO_ADDR: {
+            CcuV2::SubI(instr++, ccuRepSub->GetAddrC().Id(), ccuRepSub->GetAddrA().Id(), ccuRepSub->GetImmedB(), 0, 0);
+            break;
+        }
+        case MinusSubType::SELF_SUB_VAR_ADDRESS: {
+            CcuV2::Sub(instr++, ccuRepSub->GetAddrA().Id(), ccuRepSub->GetAddrA().Id(), ccuRepSub->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case MinusSubType::SELF_SUB_IMMED_ADDRESS: {
+            CcuV2::SubI(instr++, ccuRepSub->GetAddrA().Id(), ccuRepSub->GetAddrA().Id(), ccuRepSub->GetImmedB(), 0, 0);
+            break;
+        }
+        case MinusSubType::VAR_MINUS_IMMED_TO_ADDR: {
+            CcuV2::SubI(instr++, ccuRepSub->GetAddrC().Id(), ccuRepSub->GetVarA().Id(), ccuRepSub->GetImmedB(), 0, 0);
+            break;
+        }
+        case MinusSubType::ADDR_MINUS_IMMED_TO_VAR: {
+            CcuV2::SubI(instr++, ccuRepSub->GetVarC().Id(), ccuRepSub->GetAddrA().Id(), ccuRepSub->GetImmedB(), 0, 0);
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::CcuApiException>("Invalid Sub");
+        }
+    }
+}
+
+HcclResult CcuInsGeneraterV2::CcuRepAndTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAnd* ccuRepAnd, const TransDep &dep)
+{
+   switch (ccuRepAnd->GetSubType()) {
+        case AndSubType::VAR_AND_VAR_TO_VAR: {
+            CcuV2::And(instr++, ccuRepAnd->GetVarC().Id(), ccuRepAnd->GetVarA().Id(), ccuRepAnd->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case AndSubType::SELF_AND_VAR_VARIABLE: {
+            CcuV2::And(instr++, ccuRepAnd->GetVarC().Id(), ccuRepAnd->GetVarC().Id(), ccuRepAnd->GetVarB().Id(), 0, 0);
+            break;
+        }  
+        default: {
+            Hccl::THROW<Hccl::CcuApiException>("Invalid And");
+        }
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult CcuInsGeneraterV2::CcuRepNotTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepNot* ccuRepNot, const TransDep &dep)
+{
+    switch (ccuRepNot->GetSubType()) {
+        case NotSubType::VAR_EQUALS_NOT_VAR: {
+            CcuV2::Not(instr++, ccuRepNot->GetVarC().Id(), ccuRepNot->GetVarB().Id(), 0, 0);
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::CcuApiException>("Invalid Not");
+        }
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult CcuInsGeneraterV2::CcuRepOrTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepOr* ccuRepOr, const TransDep &dep)
+{
+   switch (ccuRepOr->GetSubType()) {
+        case OrSubType::VAR_OR_VAR_TO_VAR: {
+            CcuV2::Or(instr++, ccuRepOr->GetVarC().Id(), ccuRepOr->GetVarA().Id(), ccuRepOr->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case OrSubType::SELF_OR_VAR_VARIABLE: {
+            CcuV2::Or(instr++, ccuRepOr->GetVarC().Id(), ccuRepOr->GetVarC().Id(), ccuRepOr->GetVarB().Id(), 0, 0);
+            break;
+        }
+        default: {
+             Hccl::THROW<Hccl::CcuApiException>("Invalid Or");
+        }
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult CcuInsGeneraterV2::CcuRepXorTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepXor* ccuRepXor, const TransDep &dep)
+{
+    switch (ccuRepXor->GetSubType()) {
+        case XorSubType::VAR_XOR_VAR_TO_VAR: {
+            CcuV2::Xor(instr++, ccuRepXor->GetVarC().Id(), ccuRepXor->GetVarA().Id(), ccuRepXor->GetVarB().Id(), 0, 0);
+            break;
+        }
+        case XorSubType::SELF_XOR_VAR_VARIABLE: {
+            CcuV2::Xor(instr++, ccuRepXor->GetVarC().Id(), ccuRepXor->GetVarC().Id(), ccuRepXor->GetVarB().Id(), 0, 0);
+            break;
+        }
+        default: {
+             Hccl::THROW<Hccl::CcuApiException>("Invalid Xor");
+        }
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult CcuInsGeneraterV2::CcuRepShLTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepShL* ccuRepShL, const TransDep &dep)
+{
+    if (ccuRepShL->GetShiftType() == ShiftType::LOGICAL_SHIFT) {
+        switch (ccuRepShL->GetShiftSubType()) {
+            case ShiftSubType::VAR_EQUALS_VAR_SHIFT_VAR: {
+                CcuV2::SLL(instr++, ccuRepShL->GetVarD().Id(), ccuRepShL->GetVarN().Id(), ccuRepShL->GetVarM().Id(), 0, 0);
+                break;
+            }
+            case ShiftSubType::VAR_SHIFT_ASSIGN_VAR: {
+                CcuV2::SLL(instr++, ccuRepShL->GetVarD().Id(), ccuRepShL->GetVarD().Id(), ccuRepShL->GetVarM().Id(), 0, 0);
+                break;
+            }
+            case ShiftSubType::ADDR_EQUALS_VAR_SHIFT_VAR: {
+                CcuV2::SLL(instr++, ccuRepShL->GetAddressD().Id(), ccuRepShL->GetVarN().Id(), ccuRepShL->GetVarM().Id(), 0, 0);
+                break;
+            }
+            case ShiftSubType::ADDR_SHIFT_ASSIGN_VAR: {
+                CcuV2::SLL(instr++, ccuRepShL->GetAddressD().Id(), ccuRepShL->GetAddressD().Id(), ccuRepShL->GetVarM().Id(), 0, 0);
+                break;
+            }
+            default: {
+                Hccl::THROW<Hccl::CcuApiException>("Invalid Shift left");
+            }
+        }
+    } else {
+        Hccl::THROW<Hccl::CcuApiException>("Invalid Shift");
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult CcuInsGeneraterV2::CcuRepShRTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepShR* ccuRepShR, const TransDep &dep)
+{
+    if (ccuRepShR->GetShiftType() == ShiftType::LOGICAL_SHIFT) {
+        switch (ccuRepShR->GetShiftSubType()) {
+            case ShiftSubType::VAR_EQUALS_VAR_SHIFT_VAR: {
+                CcuV2::SRL(instr++, ccuRepShR->GetVarD().Id(), ccuRepShR->GetVarN().Id(), ccuRepShR->GetVarM().Id(), 0, 0);
+                break;
+            }
+            case ShiftSubType::VAR_SHIFT_ASSIGN_VAR: {
+                CcuV2::SRL(instr++, ccuRepShR->GetVarD().Id(), ccuRepShR->GetVarD().Id(), ccuRepShR->GetVarM().Id(), 0, 0);
+                break;
+            }
+             case ShiftSubType::ADDR_EQUALS_VAR_SHIFT_VAR: {
+                CcuV2::SRL(instr++, ccuRepShR->GetAddressD().Id(), ccuRepShR->GetVarN().Id(), ccuRepShR->GetVarM().Id(), 0, 0);
+                break;
+            }
+            case ShiftSubType::ADDR_SHIFT_ASSIGN_VAR: {
+                CcuV2::SRL(instr++, ccuRepShR->GetAddressD().Id(), ccuRepShR->GetAddressD().Id(), ccuRepShR->GetVarM().Id(), 0, 0);
+                break;
+            }
+            default: {
+                Hccl::THROW<Hccl::CcuApiException>("Invalid Shift right");
+            }
+        }
+    } else {
+        Hccl::THROW<Hccl::CcuApiException>("Invalid Shift");
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult CcuInsGeneraterV2::CcuRepFuncBlockTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
+    CcuRepFuncBlock* funcBlockPtr, const TransDep &dep, uint32_t step)
+{
+    std::vector<CcuRepArg>& inArgs = funcBlockPtr->GetInArgs();
+    std::vector<CcuRepArg>& outArgs = funcBlockPtr->GetOutArgs();
+    CcuRepReferenceManager* funcManager = funcBlockPtr->GetFuncManager();
+    uint16_t callLayer = funcBlockPtr->GetCallLayer();
+    if (step == 0) {
+        // 函数入口为nop
+        CcuV2::Nop(instr++);
+        curInstrId++;
+ 
+        // 处理输入的参数
+        uint32_t iInArg = 0;
+        for (uint32_t i = 0; i < inArgs.size(); i++) {
+            if (inArgs[i].type == CcuArgType::VARIABLE) {
+                CcuV2::Add(instr++, inArgs[i].var.Id(), funcManager->GetFuncIn()[iInArg++].Id(), dep.reserveXnId);
+                curInstrId++;
+            } else if (inArgs[i].type == CcuArgType::VARIABLE_LIST) {
+                for (uint32_t j = 0; j < inArgs[i].varList.size(); j++) {
+                    CcuV2::Add(instr++, inArgs[i].varList[j].Id(), funcManager->GetFuncIn()[iInArg++].Id(),
+                                dep.reserveXnId);
+                    curInstrId++;
+                }
+            }
+        }
+    } else if (step == 1) {
+        // 处理输出的参数
+        uint32_t iOutArg = 0;
+        for (uint32_t i = 0; i < outArgs.size(); i++) {
+            if (outArgs[i].type == CcuArgType::VARIABLE) {
+                CcuV2::Add(instr++, funcManager->GetFuncOut()[iOutArg++].Id(),
+                            outArgs[i].var.Id(), dep.reserveXnId);
+                curInstrId++;
+            } else if (outArgs[i].type == CcuArgType::VARIABLE_LIST) {
+                for (uint32_t j = 0; j < outArgs[i].varList.size(); j++) {
+                    CcuV2::Add(instr++, funcManager->GetFuncOut()[iOutArg++].Id(),
+                                outArgs[i].varList[j].Id(), dep.reserveXnId);
+                    curInstrId++;
+                }
+            }
+        }
+        
+        // 返回调用处
+        uint32_t relJmpInstrNum = 9;  // relJmp需要9条指令
+        CcuV2::RelJmp(instr, funcManager->GetFuncRet(callLayer).Id(), curInstrId + relJmpInstrNum, dep.commXn[0], dep.commXn[1]);
+        instr += relJmpInstrNum;
+        curInstrId += relJmpInstrNum;
+        CcuV2::Jump(instr++, funcManager->GetFuncRet(callLayer).Id(), dep.reserveXnId, dep.reserveXnId, 0);
+        curInstrId++;
+    } else {
+        Hccl::THROW<Hccl::CcuApiException>("Unsupported step[%d] for CcuRepFuncBlockTranslate", step);
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepFuncCallTranslate(CcuKernel* ccuKernel, CcuInstr *&curInstr, uint16_t &curInstrId,
+    CcuRepFuncCall* funcCallPtr, const TransDep &dep)
+{
+    (void)curInstr;
+    (void)curInstrId;
+    uint32_t iInArg = 0;
+    std::vector<CcuRepArg>& inArgs = funcCallPtr->GetInArgs();
+    std::vector<CcuRepArg>& outArgs = funcCallPtr->GetOutArgs();
+    uint32_t inArgCount = funcCallPtr->GetInArgCount();
+    CcuRepReferenceManager* funcManager = funcCallPtr->GetFuncManager();
+    std::shared_ptr<CcuRepFuncBlock>& funcBlock = funcCallPtr->GetFuncBlock();
+    CcuInstr* instr = funcCallPtr->GetInstr();
+    Variable funcAddrVar = funcCallPtr->GetFuncAddrVar();
+    int32_t callLayer = funcCallPtr->GetCallLayer();
+    uint16_t instrId = funcCallPtr->StartInstrId();
+ 
+    for (uint32_t i = 0; i < inArgs.size(); i++) {
+        if (inArgs[i].type == CcuArgType::VARIABLE) {
+            CcuV2::Add(instr + iInArg, funcManager->GetFuncIn()[iInArg].Id(), inArgs[i].var.Id(), dep.reserveXnId);
+            iInArg++;
+        } else if (inArgs[i].type == CcuArgType::VARIABLE_LIST) {
+            for (uint32_t j = 0; j < inArgs[i].varList.size(); j++) {
+                CcuV2::Add(instr + iInArg, funcManager->GetFuncIn()[iInArg].Id(), inArgs[i].varList[j].Id(), dep.reserveXnId);
+                iInArg++;
+            }
+        }
+    }
+ 
+    uint32_t locId = 0;
+    if (funcBlock != nullptr) {
+        CcuV2::LoadImdToXn(instr + inArgCount + locId++, funcManager->GetFuncCall().Id(), funcBlock->StartInstrId());
+    } else {
+        CcuV2::Add(instr + inArgCount + locId++, funcManager->GetFuncCall().Id(), funcAddrVar.Id(), dep.reserveXnId);
+    }
+    CcuV2::LoadImdToXn(instr + inArgCount + locId++, funcManager->GetFuncRet(callLayer).Id(),
+                        instrId + inArgCount + 12); // 需要指向函数返回位置，为输入指令Id + 12
+    CcuV2::RelJmp(instr + inArgCount + locId, funcManager->GetFuncCall().Id(),
+                  instrId + inArgCount + 11, // Jmp的目标指令为其后11条指令
+                  dep.commXn[0], dep.commXn[1]);
+    locId += 9;  // relJmp需要9条指令
+    CcuV2::Jump(instr + inArgCount + locId++, funcManager->GetFuncCall().Id(), dep.reserveXnId, dep.reserveXnId, 0);
+    CcuV2::Nop(instr + inArgCount + locId++);
+ 
+    uint32_t iOutArg = 0;
+    uint32_t extraInstrNum = GetInstrCount(funcCallPtr->Type());
+    for (uint32_t i = 0; i < outArgs.size(); i++) {
+        if (outArgs[i].type == CcuArgType::VARIABLE) {
+            CcuV2::Add(instr + inArgCount + extraInstrNum + iOutArg, outArgs[i].var.Id(),
+                        funcManager->GetFuncOut()[iOutArg].Id(), dep.reserveXnId);
+            iOutArg++;
+        } else if (outArgs[i].type == CcuArgType::VARIABLE_LIST) {
+            for (uint32_t j = 0; j < outArgs[i].varList.size(); j++) {
+                LoadXXInstr(instr + inArgCount + extraInstrNum + iOutArg,
+                            outArgs[i].varList[j].Id(), funcManager->GetFuncOut()[iOutArg].Id(), dep.reserveXnId);
+                CcuV2::Add(instr + inArgCount + extraInstrNum + iOutArg,
+                            outArgs[i].varList[j].Id(), funcManager->GetFuncOut()[iOutArg].Id(), dep.reserveXnId);
+                iOutArg++;
+            }
+        }
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+uint32_t GetRelativeInstrId(uint32_t currentInstrId, uint32_t targetInstrId)
+{
+    if (targetInstrId > currentInstrId) {
+        return targetInstrId - currentInstrId;
+    } else {
+        // CCU V121 确认Jmp反转条件
+        return 0x10000 - (currentInstrId - targetInstrId);
+    }
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepJumpTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJump* jumpPtr, const TransDep &dep)
+{
+    (void)instr;
+    (void)curInstrId;
+    (void)dep;
+    // 翻译直接跳转指令
+    uint16_t instrIdOffset = GetRelativeInstrId(jumpPtr->StartInstrId() + 1, jumpPtr->GetJumpLabel()->StartInstrId());
+    CcuV2::LoadImdToXn(jumpPtr->GetInstr() + 0, jumpPtr->GetTargetInstrId().Id(), instrIdOffset, 0, 0);
+    //  无条件跳转
+    CcuV2::Jump(jumpPtr->GetInstr() + 1, jumpPtr->GetTargetInstrId().Id(), 0, 0, static_cast<int>(ConditionType::DEFAULT));
+ 
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepJumpTranslateV2Base(CcuInstr *&curInstr, uint16_t &curInstrId, CcuRepJumpBase* jumpBasePtr,
+                                                    uint64_t expected, const Variable &condition, const Variable &expectedVar,
+                                                    ConditionType condType)
+{
+    (void)curInstr;
+    (void)curInstrId;
+    CcuInstr* instr = jumpBasePtr->GetInstr();
+    uint16_t instrId = jumpBasePtr->StartInstrId();
+    Variable& targetInstrId = jumpBasePtr->GetTargetInstrId();
+    std::shared_ptr<CcuRepJumpLabel> jumpLabel = jumpBasePtr->GetJumpLabel();
+ 
+    if (jumpBasePtr->IsComparedWithImmd()) {
+        CcuV2::LoadImdToXn(instr + 0, expectedVar.Id(), expected, 0, 0);
+        uint16_t instrIdOffset = GetRelativeInstrId(instrId + 2, jumpLabel->StartInstrId()); // 2: jump指令偏移
+        CcuV2::LoadImdToXn(instr + 1, targetInstrId.Id(), instrIdOffset, 0, 0);
+        CcuV2::Jump(instr + 2, targetInstrId.Id(), condition.Id(), expectedVar.Id(), // 2: jump指令偏移
+                    static_cast<int>(condType));
+    } else {
+        uint16_t instrIdOffset = GetRelativeInstrId(instrId + 1, jumpLabel->StartInstrId());
+        CcuV2::LoadImdToXn(instr + 0, targetInstrId.Id(), instrIdOffset, 0, 0);
+        CcuV2::Jump(instr + 1, targetInstrId.Id(), condition.Id(), expectedVar.Id(), static_cast<int>(condType));
+    }
+    
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepJumpNETranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpNE* jumpNEPtr, const TransDep &dep)
+{
+    (void)dep;
+    return CcuRepJumpTranslateV2Base(instr, curInstrId, jumpNEPtr, jumpNEPtr->GetExpectedNum(), jumpNEPtr->GetCondition(),
+                                    jumpNEPtr->GetExpectedVar(), ConditionType::NOT_EQUAL);
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepJumpEQTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpEQ* jumpEQPtr, const TransDep &dep)
+{
+    (void)dep;
+    return CcuRepJumpTranslateV2Base(instr, curInstrId, jumpEQPtr, jumpEQPtr->GetExpectedNum(), jumpEQPtr->GetCondition(),
+                                    jumpEQPtr->GetExpectedVar(), ConditionType::EQUAL);
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepJumpLETranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpLE* jumpLEPtr, const TransDep &dep)
+{
+    (void)dep;
+    return CcuRepJumpTranslateV2Base(instr, curInstrId, jumpLEPtr, jumpLEPtr->GetExpectedNum(), jumpLEPtr->GetCondition(),
+                                    jumpLEPtr->GetExpectedVar(), ConditionType::LESS_EQUAL);
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepJumpGETranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpGE* jumpGEPtr, const TransDep &dep)
+{
+    (void)dep;
+    return CcuRepJumpTranslateV2Base(instr, curInstrId, jumpGEPtr, jumpGEPtr->GetExpectedNum(), jumpGEPtr->GetCondition(),
+                                    jumpGEPtr->GetExpectedVar(), ConditionType::GREATER_EQUAL);
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepJumpGTTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpGT* jumpGTPtr, const TransDep &dep)
+{
+    (void)dep;
+    return CcuRepJumpTranslateV2Base(instr, curInstrId, jumpGTPtr, jumpGTPtr->GetExpectedNum(), jumpGTPtr->GetCondition(),
+                                    jumpGTPtr->GetExpectedVar(), ConditionType::GREATER_THAN);
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepJumpLTTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpLT* jumpLTPtr, const TransDep &dep)
+{
+    (void)dep;
+    return CcuRepJumpTranslateV2Base(instr, curInstrId, jumpLTPtr, jumpLTPtr->GetExpectedNum(), jumpLTPtr->GetCondition(),
+                                    jumpLTPtr->GetExpectedVar(), ConditionType::LESS_THAN);
+}
+
+#if 0
+HcclResult CcuInsGeneraterV2::CcuRepLoopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoop* loopPtr)
+{
+    (void)curInstrId;
+    std::shared_ptr<CcuRepLoopBlock> loopBlock = loopPtr->GetLoopBlock();
+    CcuV2::Loop(instr++, loopBlock->StartInstrId(), loopBlock->StartInstrId() + loopBlock->InstrCount() - 1,
+                loopPtr->GetLoopIterNum().Id(), loopPtr->GetLoopGsaOffset().Id(), loopPtr->GetLoopParam().Id());
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepLoopCallTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoopCall* loopCallPtr, const TransDep &dep)
+{
+    (void)curInstrId;
+    (void)dep;
+    std::vector<CcuRepArg> &inArgs = loopCallPtr->GetInArgs();
+    std::shared_ptr<CcuRepLoopBlock> loopBlock = loopCallPtr->GetLoopBlock();
+ 
+    for (uint32_t i = 0; i < inArgs.size(); i++) {
+        if (inArgs[i].type == CcuArgType::VARIABLE && loopBlock->GetArg(i).type == CcuArgType::VARIABLE) {
+            CcuV2::Assign(instr++, loopBlock->GetArg(i).var.Id(), inArgs[i].var.Id());
+        } else if (inArgs[i].type == CcuArgType::VARIABLE_LIST
+                   && loopBlock->GetArg(i).type == CcuArgType::VARIABLE_LIST) {
+            if (inArgs[i].varList.size() != loopBlock->GetArg(i).varList.size()) {
+                Hccl::THROW<Hccl::CcuApiException>("Mismatched Arg Size");
+            }
+            for (uint32_t j = 0; j < inArgs[i].varList.size(); j++) {
+                CcuV2::Assign(instr++, loopBlock->GetArg(i).varList[j].Id(), inArgs[i].varList[j].Id());
+            }
+        } else if (inArgs[i].type == CcuArgType::MEMORY && loopBlock->GetArg(i).type == CcuArgType::MEMORY) {
+            CcuV2::Assign(instr++, loopBlock->GetArg(i).mem.addr.Id(), inArgs[i].mem.addr.Id());
+            CcuV2::Assign(instr++, loopBlock->GetArg(i).mem.token.Id(), inArgs[i].mem.token.Id());
+        } else if (inArgs[i].type == CcuArgType::LOCAL_ADDR && loopBlock->GetArg(i).type == CcuArgType::LOCAL_ADDR) {
+            CcuV2::Assign(instr++, loopBlock->GetArg(i).localAddr.addr.Id(), inArgs[i].localAddr.addr.Id());
+            CcuV2::Assign(instr++, loopBlock->GetArg(i).localAddr.token.Id(), inArgs[i].localAddr.token.Id());
+        } else if (inArgs[i].type == CcuArgType::REMOTE_ADDR && loopBlock->GetArg(i).type == CcuArgType::REMOTE_ADDR) {
+            CcuV2::Assign(instr++, loopBlock->GetArg(i).remoteAddr.addr.Id(), inArgs[i].remoteAddr.addr.Id());
+            CcuV2::Assign(instr++, loopBlock->GetArg(i).remoteAddr.token.Id(), inArgs[i].remoteAddr.token.Id());
+        } else if (inArgs[i].type == CcuArgType::MEMORY_LIST && loopBlock->GetArg(i).type == CcuArgType::MEMORY_LIST) {
+            if (inArgs[i].memList.size() != loopBlock->GetArg(i).memList.size()) {
+                Hccl::THROW<Hccl::CcuApiException>("Mismatched Arg Size");
+            }
+            for (uint32_t j = 0; j < inArgs[i].memList.size(); j++) {
+                CcuV2::Assign(instr++, loopBlock->GetArg(i).memList[j].addr.Id(), inArgs[i].memList[j].addr.Id());
+                CcuV2::Assign(instr++, loopBlock->GetArg(i).memList[j].token.Id(), inArgs[i].memList[j].token.Id());
+            }
+        } else if (inArgs[i].type == CcuArgType::LOCAL_ADDR_LIST && loopBlock->GetArg(i).type == CcuArgType::LOCAL_ADDR_LIST) {
+            if (inArgs[i].localAddrList.size() != loopBlock->GetArg(i).localAddrList.size()) {
+                Hccl::THROW<Hccl::CcuApiException>("Mismatched Arg Size");
+            }
+            for (uint32_t j = 0; j < inArgs[i].localAddrList.size(); j++) {
+                CcuV2::Assign(instr++, loopBlock->GetArg(i).localAddrList[j].addr.Id(), inArgs[i].localAddrList[j].addr.Id());
+                CcuV2::Assign(instr++, loopBlock->GetArg(i).localAddrList[j].token.Id(), inArgs[i].localAddrList[j].token.Id());
+            }
+        } else if (inArgs[i].type == CcuArgType::REMOTE_ADDR_LIST && loopBlock->GetArg(i).type == CcuArgType::REMOTE_ADDR_LIST) {
+            if (inArgs[i].remoteAddrList.size() != loopBlock->GetArg(i).remoteAddrList.size()) {
+                Hccl::THROW<Hccl::CcuApiException>("Mismatched Arg Size");
+            }
+            for (uint32_t j = 0; j < inArgs[i].remoteAddrList.size(); j++) {
+                CcuV2::Assign(instr++, loopBlock->GetArg(i).remoteAddrList[j].addr.Id(), inArgs[i].remoteAddrList[j].addr.Id());
+                CcuV2::Assign(instr++, loopBlock->GetArg(i).remoteAddrList[j].token.Id(), inArgs[i].remoteAddrList[j].token.Id());
+            }
+        } else {
+            Hccl::THROW<Hccl::CcuApiException>("Mismatched Arg Type");
+        }
+    }
+ 
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepLoopGroupTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
+    CcuRepLoopGroup* loopGroupPtr, const TransDep &dep, uint32_t loopInsInterv)
+{
+    // 这是个非常危险的操作，需要谨慎使用
+    // 依赖于LoopGroupCall的实现
+    // LoopGroup所指向的Loop的位置为当前指令Id + 3
+    CcuV2::LoopGroup(instr++, curInstrId + loopInsInterv, loopGroupPtr->GetParallelParam().Id(),
+                     loopGroupPtr->GetOffsetParam().Id(), dep.reserveXnId);
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepSetLoopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepSetLoop* setLoopPtr)
+{
+    (void)curInstrId;
+    // CCU V121 将executorId赋值给loop指令的Xp，上层计算的loopContextId实际上没有用
+    CcuV2::LoadImdToXn(instr++, setLoopPtr->loopParam.Id(), setLoopPtr->executor.Id());
+    return HcclResult::HCCL_SUCCESS;
+}
+#endif
+ 
+HcclResult CcuInsGeneraterV2::CcuRepLoadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoad* loadPtr, const TransDep &dep)
+{
+    (void)curInstrId;
+    auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
+    CcuV2::CacheConfig cacheConfig{0x0, 0x0};
+
+    // var寄存器的真实id在常量准备阶段（Register）无法获取，故不记录在常量表中，单独赋值处理
+    CcuV2::LoadImdToXn(instr++, dep.commXn[0], loadPtr->GetVar().Id()); // dst xn id
+    CcuV2::LoadXFromMem(instr++,
+                        dep.commXn[0],
+                        constValue2VarMap[loadPtr->GetAddr()].Id(),
+                        constValue2VarMap[dep.memTokenInfo].Id(),
+                        constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE * loadPtr->GetNum()].Id(),
+                        cacheConfig, dep.commSignal, loadPtr->GetMask());
+    CcuV2::SetCKE(instr++, 0, 0, dep.commSignal, loadPtr->GetMask(), 1);
+ 
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepLoadVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoadVar* loadVarPtr, const TransDep &dep)
+{
+    (void)curInstrId;
+    auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
+    CcuV2::CacheConfig cacheConfig{0x0, 0x0};
+
+    // var寄存器的真实id在常量准备阶段（Register）无法获取，故不记录在常量表中，单独赋值处理
+    CcuV2::LoadImdToXn(instr++, dep.commXn[0], loadVarPtr->GetVar().Id()); // dst xn id
+    CcuV2::LoadXFromMem(instr++,
+                        dep.commXn[0],
+                        loadVarPtr->GetSrc().Id(),
+                        constValue2VarMap[dep.memTokenInfo].Id(),
+                        constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE].Id(),
+                        cacheConfig, dep.commSignal, loadVarPtr->GetMask());
+    CcuV2::SetCKE(instr++, 0, 0, dep.commSignal, loadVarPtr->GetMask(), 1);
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepLoadArgTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoadArg* loadArgPtr, const TransDep &dep)
+{
+    (void)curInstrId;
+    if (dep.isFuncBlock) {
+        // Xn(var) = Xn(loadXnId) + 0
+        CcuV2::Add(instr++, loadArgPtr->GetVar().Id(), dep.loadXnId, dep.reserveXnId);
+    } else {
+        CcuV2::LoadSqeArgsToX(instr++, loadArgPtr->GetVar().Id(), loadArgPtr->GetArgId());
+    }
+ 
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepNopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepNop* nopPtr, const TransDep &dep)
+{
+    (void)curInstrId;
+    (void)nopPtr;
+    (void)dep;
+    CcuV2::Nop(instr++);
+ 
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepStoreTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepStore* storePtr, const TransDep &dep)
+{
+    (void)curInstrId;
+    auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
+    CcuV2::CacheConfig cacheConfig{0x0, 0x0};
+
+    // var寄存器的真实id在常量准备阶段（Register）无法获取，故不记录在常量表中，单独赋值处理
+    CcuV2::LoadImdToXn(instr++, dep.commXn[0], storePtr->GetVar().Id()); // src xn id
+    CcuV2::StoreXToMem(instr++,
+                        constValue2VarMap[storePtr->GetAddr()].Id(),
+                        constValue2VarMap[dep.memTokenInfo].Id(),
+                        dep.commXn[0],
+                        constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE].Id(),
+                        cacheConfig, dep.commSignal, storePtr->GetMask());
+    CcuV2::SetCKE(instr++, 0, 0, dep.commSignal, storePtr->GetMask(), 1);
+ 
+    return HcclResult::HCCL_SUCCESS;
+}
+ 
+HcclResult CcuInsGeneraterV2::CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepStoreVar* storeVarPtr, const TransDep &dep)
+{
+    (void)curInstrId;   
+    CcuV2::CacheConfig cacheConfig{0x0, 0x0};
+
+    // var寄存器的真实id在常量准备阶段（Register）无法获取，故不记录在常量表中，单独赋值处理
+    CcuV2::LoadImdToXn(instr++, dep.commXn[0], storeVarPtr->GetVar().Id());
+    auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
+    if (storeVarPtr->GetHscbFlag()) {
+        CcuV2::HSCBStoreXToMem(instr++,
+                                storeVarPtr->GetDst().Id(),
+                                dep.commXn[0],
+                                constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE].Id(),
+                                cacheConfig, dep.commSignal, storeVarPtr->GetMask());
+        CcuV2::SetCKE(instr++, 0, 0, dep.commSignal, storeVarPtr->GetMask(), 1);
+    } else {
+        CcuV2::StoreXToMem(instr++,
+                            storeVarPtr->GetDst().Id(),
+                            constValue2VarMap[dep.memTokenInfo].Id(),
+                            dep.commXn[0],
+                            constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE].Id(),
+                            cacheConfig, dep.commSignal, storeVarPtr->GetMask());
+    }
+    CcuV2::SetCKE(instr++, 0, 0, dep.commSignal, storeVarPtr->GetMask(), 1);
+
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult CcuInsGeneraterV2::CcuRepClearAllPeersArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepClearAllPeersArriveNotify* clearNotifyPtr, const TransDep &dep)
+{
+    HCCL_ERROR("Not Support!");
+    return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const TransDep &dep, CcuKernel *ccuKernel)
+{
+    // 为每个需要翻译常量赋值指令的rep收集翻译需求
+    void *channelPtr{nullptr};
+    HCCL_INFO("CcuInsGeneraterV2::PrepareConstValue Current RepType[%d]", repPtr->Type());
+    switch(repPtr->Type()) {
+        case CcuRepType::LOAD: {
+            CcuRepLoad* loadPtr = const_cast<CcuRepLoad*>(dynamic_cast<const CcuRepLoad*>(repPtr));
+            CHK_PTR_NULL(loadPtr);
+            std::vector<uint64_t> values = {loadPtr->GetAddr(),  // src addr
+                                            dep.memTokenInfo,    // src token
+                                            CCU_RESOURCE_XN_PER_SIZE * loadPtr->GetNum()};  // length
+
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::LOAD_VAR: {
+            CcuRepLoadVar* loadVarPtr = const_cast<CcuRepLoadVar*>(dynamic_cast<const CcuRepLoadVar*>(repPtr));
+            CHK_PTR_NULL(loadVarPtr);
+            std::vector<uint64_t> values = {dep.memTokenInfo,  // src token
+                                            CCU_RESOURCE_XN_PER_SIZE};  // length
+
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::STORE: {
+            CcuRepStore* storePtr = const_cast<CcuRepStore*>(dynamic_cast<const CcuRepStore*>(repPtr));
+            CHK_PTR_NULL(storePtr);
+            std::vector<uint64_t> values = {storePtr->GetAddr(),  // dst addr
+                                            dep.memTokenInfo,     // dst token
+                                            CCU_RESOURCE_XN_PER_SIZE};  // length
+
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::STORE_VAR: {
+            CcuRepStoreVar* storeVarPtr = const_cast<CcuRepStoreVar*>(dynamic_cast<const CcuRepStoreVar*>(repPtr));
+            CHK_PTR_NULL(storeVarPtr);
+            std::vector<uint64_t> values = {CCU_RESOURCE_XN_PER_SIZE};     // length
+
+            if (!storeVarPtr->GetHscbFlag()) {values.push_back(dep.memTokenInfo);}
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::REM_POST_SEM: {
+            CcuRepRemPostSem* repRemPostSemPtr = const_cast<CcuRepRemPostSem*>(dynamic_cast<const CcuRepRemPostSem*>(repPtr));
+            CHK_PTR_NULL(repRemPostSemPtr);
+            CHK_RET(static_cast<HcclResult>(HcommChannelGet(repRemPostSemPtr->GetChannel(), &channelPtr)));
+            CcuUrmaChannel *channelImpl = dynamic_cast<CcuUrmaChannel*>(static_cast<Channel*>(channelPtr));
+            CHK_PTR_NULL(channelImpl);
+
+            uint64_t rmtSignalAddr{0};
+            uint64_t rmtToken{0};
+            uint32_t channelId = channelImpl->GetChannelId();
+
+            CHK_PRT_THROW(channelImpl->GetRmtSignalAddrByIndex(repRemPostSemPtr->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
+                HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
+                    __func__, repRemPostSemPtr->GetChannel()),
+                Hccl::InternalException, "get rmt signal addr failed.");
+
+            channelImpl->GetRmtCcuBufferTokenInfo(rmtToken);
+
+            std::vector<uint64_t> values = {channelId, rmtSignalAddr, rmtToken};
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::REM_POST_VAR: {
+            CcuRepRemPostVar* repRemPostVarPtr = const_cast<CcuRepRemPostVar*>(dynamic_cast<const CcuRepRemPostVar*>(repPtr));
+            CHK_PTR_NULL(repRemPostVarPtr);
+            CHK_RET(static_cast<HcclResult>(HcommChannelGet(repRemPostVarPtr->GetChannel(), &channelPtr)));
+            CcuUrmaChannel *channelImpl = dynamic_cast<CcuUrmaChannel*>(static_cast<Channel*>(channelPtr));
+            CHK_PTR_NULL(channelImpl);
+
+            uint32_t channelId = channelImpl->GetChannelId();
+            uint64_t rmtSignalAddr{0};
+            uint64_t rmtToken{0};
+            uint64_t rmtVarAddr{0};
+            CHK_PRT_THROW(channelImpl->GetRmtSignalAddrByIndex(repRemPostVarPtr->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
+                HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
+                    __func__, repRemPostVarPtr->GetChannel()),
+                Hccl::InternalException, "get rmt signal addr failed.");
+            CHK_PRT_THROW(channelImpl->GetRmtVarAddrByIndex(repRemPostVarPtr->GetParamIndex(), rmtVarAddr) != HcclResult::HCCL_SUCCESS,
+                HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote var addr, channelHandle[0x%llx].",
+                    __func__, repRemPostVarPtr->GetChannel()),
+                Hccl::InternalException, "get rmt var addr failed.");
+
+            channelImpl->GetRmtCcuBufferTokenInfo(rmtToken);
+
+            std::vector<uint64_t> values = {channelId, rmtSignalAddr, rmtToken, rmtVarAddr};
+
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::WRITE: {
+            CcuRepWrite* repWritePtr = const_cast<CcuRepWrite*>(dynamic_cast<const CcuRepWrite*>(repPtr));
+            CHK_PTR_NULL(repWritePtr);
+            CHK_RET(static_cast<HcclResult>(HcommChannelGet(repWritePtr->GetChannel(), &channelPtr)));
+            CcuUrmaChannel *channelImpl = dynamic_cast<CcuUrmaChannel*>(static_cast<Channel*>(channelPtr));
+            CHK_PTR_NULL(channelImpl);
+            uint64_t rmtCcuResToken{0};
+            CHK_RET(channelImpl->GetRmtCcuBufferTokenInfo(rmtCcuResToken));
+ 
+            std::vector<uint64_t> values = {channelImpl->GetChannelId(), rmtCcuResToken};
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::READ: {
+            CcuRepRead* repReadPtr = const_cast<CcuRepRead*>(dynamic_cast<const CcuRepRead*>(repPtr));
+            CHK_PTR_NULL(repReadPtr);
+            CHK_RET(static_cast<HcclResult>(HcommChannelGet(repReadPtr->GetChannel(), &channelPtr)));
+            CcuUrmaChannel *channelImpl = dynamic_cast<CcuUrmaChannel*>(static_cast<Channel*>(channelPtr));
+            CHK_PTR_NULL(channelImpl);
+            std::vector<uint64_t> values = {channelImpl->GetChannelId()};
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::BUF_WRITE: {
+            CcuRepBufWrite* repBufWritePtr = const_cast<CcuRepBufWrite*>(dynamic_cast<const CcuRepBufWrite*>(repPtr));
+            CHK_PTR_NULL(repBufWritePtr);
+            CHK_RET(static_cast<HcclResult>(HcommChannelGet(repBufWritePtr->GetChannel(), &channelPtr)));
+            CcuUrmaChannel *channelImpl = dynamic_cast<CcuUrmaChannel*>(static_cast<Channel*>(channelPtr));
+            CHK_PTR_NULL(channelImpl);
+            uint64_t rmtCcuResToken{0};
+            CHK_RET(channelImpl->GetRmtCcuBufferTokenInfo(rmtCcuResToken));
+ 
+            std::vector<uint64_t> values = {channelImpl->GetChannelId(), rmtCcuResToken, dep.ccuResSpaceTokenInfo};
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::BUF_READ: {
+            CcuRepBufRead* repBufReadPtr = const_cast<CcuRepBufRead*>(dynamic_cast<const CcuRepBufRead*>(repPtr));
+            CHK_PTR_NULL(repBufReadPtr);
+            CHK_RET(static_cast<HcclResult>(HcommChannelGet(repBufReadPtr->GetChannel(), &channelPtr)));
+            CcuUrmaChannel *channelImpl = dynamic_cast<CcuUrmaChannel*>(static_cast<Channel*>(channelPtr));
+            CHK_PTR_NULL(channelImpl);
+            std::vector<uint64_t> values = {channelImpl->GetChannelId(), dep.ccuResSpaceTokenInfo};
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::RECORD_SHARED_NOTIFY: {
+            CcuRepRecordSharedNotify* sharedNotifyPtr =
+                const_cast<CcuRepRecordSharedNotify*>(dynamic_cast<const CcuRepRecordSharedNotify*>(repPtr));
+            CHK_PTR_NULL(sharedNotifyPtr);
+            uint64_t ckeAddr = dep.xnBaseAddr[sharedNotifyPtr->GetNotify().DieId()] +
+                CCU_RESOURCE_XN_V2_RESERVE_SIZE + (sharedNotifyPtr->GetNotify().Id() * CCU_RESOURCE_CKE_PER_SIZE);
+            std::vector<uint64_t> values = {ckeAddr,  // dst addr
+                                            dep.memTokenInfo,     // dst token
+                                            CCU_RESOURCE_CKE_MASK_LENGTH,  // length
+                                            sharedNotifyPtr->GetMask()};  // src xn
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::WRITE_WITH_ARRIVE_NOTIFY: {
+            const CcuRepWriteWithArriveNotify* repWriteNotifyPtr = dynamic_cast<const CcuRepWriteWithArriveNotify*>(repPtr);
+            CHK_PTR_NULL(repWriteNotifyPtr);
+            CHK_RET(static_cast<HcclResult>(HcommChannelGet(repWriteNotifyPtr->GetChannel(), &channelPtr)));
+            CcuUrmaChannel *channelImpl = dynamic_cast<CcuUrmaChannel*>(static_cast<Channel*>(channelPtr));
+            CHK_PTR_NULL(channelImpl);
+            uint64_t rmtToken{0};
+            uint64_t wishCntXnAddr{0};
+
+            CHK_PRT_RET(channelImpl->GetRmtWishCntXnAddr(repWriteNotifyPtr->GetGroupTag(), wishCntXnAddr) != HcclResult::HCCL_SUCCESS,
+                HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote wishcnt addr, channelHandle[0x%llx].",
+                    __func__, repWriteNotifyPtr->GetChannel()),
+                HcclResult::HCCL_E_INTERNAL);
+
+            channelImpl->GetRmtCcuBufferTokenInfo(rmtToken);
+            std::vector<uint64_t> values = {wishCntXnAddr, rmtToken, channelImpl->GetChannelId()};
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        case CcuRepType::RECORD_EXPECT_COUNT: {
+            const CcuRepRecordExpectCount* repRecordCountPtr = dynamic_cast<const CcuRepRecordExpectCount*>(repPtr);
+            CHK_PTR_NULL(repRecordCountPtr);
+            CHK_RET(static_cast<HcclResult>(HcommChannelGet(repRecordCountPtr->GetChannel(), &channelPtr)));
+            CcuUrmaChannel *channelImpl = dynamic_cast<CcuUrmaChannel*>(static_cast<Channel*>(channelPtr));
+            CHK_PTR_NULL(channelImpl);
+            uint64_t rmtToken{0};
+            uint64_t wishCntXnIdAddr{0};
+            CHK_PRT_RET(channelImpl->GetRmtWishCntXnAddr(repRecordCountPtr->GetGroupTag(), wishCntXnIdAddr) != HcclResult::HCCL_SUCCESS,
+                HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote wishcnt addr, channelHandle[0x%llx].",
+                    __func__, repRecordCountPtr->GetChannel()),
+                HcclResult::HCCL_E_INTERNAL);
+
+            channelImpl->GetRmtCcuBufferTokenInfo(rmtToken);
+            std::vector<uint64_t> values = {wishCntXnIdAddr, rmtToken, channelImpl->GetChannelId()};
+            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
+            break;
+        }
+        default: {
+            break;
+        }
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
+}
+}  // namespace hcomm
