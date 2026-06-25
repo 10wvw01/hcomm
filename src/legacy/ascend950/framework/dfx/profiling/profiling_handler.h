@@ -191,6 +191,10 @@ private:
     void FillProfCommonInfo(const TaskInfo &taskInfo, MsprofAdditionalInfo &reporterData) const;
     void FillProfTaskSpecificInfo(const TaskInfo &taskInfo, MsprofHcclInfo *profInfo) const;
     void FillDpuProfInfo(const TaskInfo &taskInfo, MsprofAdditionalInfo &reporterData) const;
+    void FillDpuTaskParaDetails(const TaskInfo &taskInfo, MsprofDpuHcclTrack *dpuProfInfo) const;
+    void ConvertHcclInfoToDpuTrack(MsprofAdditionalInfo &reporterData) const;
+    void FillTaskAdditionInfo(const TaskInfo &taskInfo, MsprofAdditionalInfo &reporterData) const;
+    uint32_t GetTaskTypeValue(TaskParamType taskType) const;
     void CallAdditionInfo(MsprofAdditionalInfo &reporterData) const;
 
     void ReportCcuInfo(const TaskInfo &taskInfo) const;
@@ -210,6 +214,12 @@ private:
                                    const std::string &id, RankId myRank, u32 rankSize,
                                    RankId rankInParentComm) const;
     void ReportCcuInfoLog(const TaskInfo &taskInfo) const;
+    void LogCcuTaskInfo(const CcuProfilingInfo &info, const TaskInfo &taskInfo,
+                        uint64_t itemId, uint64_t groupName, u32 rankId, u32 ranksize) const;
+    void LogCcuWaitSignalInfo(const CcuProfilingInfo &info, const TaskInfo &taskInfo,
+                              uint64_t itemId, uint64_t groupName, u32 rankId, u32 ranksize) const;
+    void LogCcuGroupInfo(const CcuProfilingInfo &info, const TaskInfo &taskInfo,
+                         uint64_t itemId, uint64_t groupName, u32 rankId, u32 ranksize) const;
     void ReportHcclTaskDetailsBatchLog(const std::vector<TaskInfo> &taskInfos) const;
     void ReportStoragedAdditionInfoLog() const;
 
