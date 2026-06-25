@@ -68,13 +68,10 @@ TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_RankTable_Expect_Success)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_SubComm_Expect_Success)
+TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_CommId_Expect_Success)
 {
-    std::string parentIdentifier = "test";
-    uint32_t rankNum = 4;
-    uint32_t rankIds[] = {0, 1, 2, 3};
-    uint64_t subCommId = 100;
-    checker_.RecordSubCommParaV2(parentIdentifier, rankNum, rankIds, subCommId);
+    std::string commId = "test";
+    checker_.RecordCommIdV2(commId);
 
     CheckFrameV2 localFrame;
     checker_.GenerateCheckFrameV2(localFrame);
@@ -126,18 +123,16 @@ TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_RankTableMismatch_Expect_INT
 }
 
 // 异常：子通信域参数CRC不一致
-TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_SubCommMismatch_Expect_INTERNAL)
+TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_CommIdMismatch_Expect_INTERNAL)
 {
-    std::string parentIdentifier = "test";
+    std::string commId = "test";
     uint32_t rankNum = 4;
-    uint32_t rankIds[] = {0, 1, 2, 3};
-    uint64_t subCommId = 100;
-    checker_.RecordSubCommParaV2(parentIdentifier, rankNum, rankIds, subCommId);
+    checker_.RecordCommIdV2(commId);
 
     CheckFrameV2 localFrame;
     checker_.GenerateCheckFrameV2(localFrame);
     CheckFrameV2 remoteFrame = localFrame;
-    remoteFrame.subCommCrcArray[0] = 0xDEADBEEF;
+    remoteFrame.commIdCrcArray[0] = "test1";
 
     HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
