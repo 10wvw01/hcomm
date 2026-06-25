@@ -34,50 +34,37 @@ HcclResult RankConsistencyCheckerV2::RecordEnvVarCrcV2(u64 buffSize)
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[RankConsistencyCheckerV2::RecordEnvVarCrcV2] CalcStringCrc failed for HCCL_BUFFSIZE."), ret);
     envVarCrcsV2_.emplace_back(std::string("HCCL_BUFFSIZE"), crc);
-    HCCL_INFO("[RankConsistencyCheckerV2::RecordEnvVarCrcV2] HCCL_BUFFSIZE=[%s], crc[0x%08x] recorded.", buffSizeStr.c_str(), crc);
+    HCCL_INFO("[RankConsistencyCheckerV2::RecordEnvVarCrcV2] HCCL_BUFFSIZE=[%s], crc[%u] recorded.", buffSizeStr.c_str(), crc);
     return HCCL_SUCCESS;
 }
 
 HcclResult RankConsistencyCheckerV2::RecordRankTableCrcV2(u32 crc)
 {
-    rankTableCrcsV2_.clear();
-    rankTableCrcsV2_.emplace_back(std::string("ranktable_content"), crc);
-    HCCL_INFO("[RankConsistencyCheckerV2::RecordRankTableCrcV2] ranktable crc[0x%08x] recorded.", crc);
+    rankTableCrcV2_.clear();
+    rankTableCrcV2_.emplace_back(std::string("ranktable_content"), crc);
+    HCCL_INFO("[RankConsistencyCheckerV2::RecordRankTableCrcV2] ranktable crc[%u] recorded.", crc);
     return HCCL_SUCCESS;
 }
 
-HcclResult RankConsistencyCheckerV2::RecordSubCommParaV2(const std::string &parentIdentifier, uint32_t rankNum,
-    const uint32_t *rankIds, uint64_t subCommId)
+HcclResult RankConsistencyCheckerV2::RecordCommIdV2(const std::string &commId)
 {
-    subCommParaCrcsV2_.clear();
-    // 将子通信域四个关键参数计算CRC，带名称存入a5SubCommParaCrcs_
-    // 1. 父通信域identifier
-    u32 parentCommCrc = 0;
-    HcclResult ret = CalcCrc::HcclCalcCrc(parentIdentifier.c_str(), strlen(parentIdentifier.c_str()), parentCommCrc);
+    u32 commIdCrc = 0;
+    HcclResult ret = CalcCrc::HcclCalcCrc(commId.c_str(), strlen(commId.c_str()), commIdCrc);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[RankConsistencyCheckerV2::RecordSubCommParaV2] CalcStringCrc failed for parentIdentifier."), ret);
-    subCommParaCrcsV2_.emplace_back(std::string("sub_comm_parentIdentifier"), parentCommCrc);
-    HCCL_DEBUG("[RankConsistencyCheckerV2::RecordSubCommParaV2] parentIdentifier[%s] parentCommCrc[0x%08x] recorded.", parentIdentifier.c_str(), parentCommCrc);
+        HCCL_ERROR("[RankConsistencyCheckerV2::RecordCommIdV2] CalcStringCrc failed for commId."), ret);
+    commIdCrcV2_.emplace_back(std::string("comm_id"), commIdCrc);
+    HCCL_DEBUG("[RankConsistencyCheckerV2::RecordCommIdV2] commId[%s] commIdCrc[%u] recorded.", commId.c_str(), commIdCrc);
+    return HCCL_SUCCESS;
+}
 
-    // 2. rankNum的CRC
-    u32 rankNumCrc = 0;
-    CHK_RET(CalcRawDataCrc(&rankNum, sizeof(rankNum), rankNumCrc));
-    subCommParaCrcsV2_.emplace_back(std::string("sub_comm_rankNum"), rankNumCrc);
-    HCCL_DEBUG("[RankConsistencyCheckerV2::RecordSubCommParaV2] rankNum[%u], crc[0x%08x] recorded.", rankNum, rankNumCrc);
-
-    // 3. rankIds数组的CRC
+HcclResult RankConsistencyCheckerV2::RecordSubCommRankTableV2(uint32_t rankNum, const uint32_t *rankIds)
+{
+    // 基于父通信域详细rankTable信息能够校验通过的前提,在子通信域场景校验rankIds是否一致
+    rankTableCrcsV2_.clear();
     u32 rankIdsCrc = 0;
     CHK_RET(CalcRawDataCrc(rankIds, rankNum * sizeof(uint32_t), rankIdsCrc));
-    subCommParaCrcsV2_.emplace_back(std::string("sub_comm_rankIds"), rankIdsCrc);
-    HCCL_DEBUG("[RankConsistencyCheckerV2::RecordSubCommParaV2] rankIds crc[0x%08x] recorded.", rankIdsCrc);
-
-    // 4. subCommId的CRC
-    u32 subCommIdCrc = 0;
-    CHK_RET(CalcRawDataCrc(&subCommId, sizeof(subCommId), subCommIdCrc));
-    subCommParaCrcsV2_.emplace_back(std::string("sub_comm_subCommId"), subCommIdCrc);
-    HCCL_DEBUG("[RankConsistencyCheckerV2::RecordSubCommParaV2] subCommId[%llu], crc[0x%08x] recorded.", subCommId, subCommIdCrc);
-
-    HCCL_INFO("[RankConsistencyCheckerV2::RecordSubCommParaV2] success, SubCommParaCrcs count[%zu].", subCommParaCrcsV2_.size());
+    CHK_RET(RecordRankTableCrcV2(rankIdsCrc));
+    HCCL_DEBUG("[RankConsistencyCheckerV2::RecordSubCommRankTableV2] suc.");
     return HCCL_SUCCESS;
 }
 
@@ -117,10 +104,10 @@ HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFra
         localFrame.rankTableCrcArray[i] = rankTableCrcsV2_[i].crc;
     }
 
-    // 填充子通信域参数CRC
-    localFrame.subCommCrcNum = std::min(static_cast<u32>(subCommParaCrcsV2_.size()), MAX_CRC_LEN_V2);
-    for (u32 i = 0; i < localFrame.subCommCrcNum; i++) {
-        localFrame.subCommCrcArray[i] = subCommParaCrcsV2_[i].crc;
+    // 填充commId参数CRC
+    localFrame.commIdCrcNum = std::min(static_cast<u32>(commIdCrcV2_.size()), MAX_CRC_LEN_V2);
+    for (u32 i = 0; i < localFrame.commIdCrcNum; i++) {
+        localFrame.commIdCrcArray[i] = commIdCrcV2_[i].crc;
     }
 
     // 填充CANN版本
@@ -129,9 +116,7 @@ HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFra
     CHK_PRT_RET(sRet != EOK,
         HCCL_ERROR("[RankConsistencyCheckerV2::GenerateCheckFrameV2] memcpy version failed."), HCCL_E_INTERNAL);
 
-    HCCL_INFO("[RankConsistencyCheckerV2::GenerateCheckFrameV2] success, envCrcNum[%u], "
-        "rankTableCrcNum[%u], subCommCrcNum[%u], version[%s].",
-        localFrame.envCrcNum, localFrame.rankTableCrcNum, localFrame.subCommCrcNum, localFrame.version);
+    HCCL_INFO("[RankConsistencyCheckerV2::GenerateCheckFrameV2] success");
     return HCCL_SUCCESS;
 }
 
@@ -151,10 +136,10 @@ HcclResult RankConsistencyCheckerV2::CompareCheckFrameV2(
         local.rankTableCrcArray, remote.rankTableCrcArray,
         rankTableCrcsV2_, "ranktable");
 
-    // 比对子通信域参数CRC
+    // 比对commId CRC
     isDiff |= CompareCrcArrayV2(
-        local.subCommCrcArray, remote.subCommCrcArray,
-        subCommParaCrcsV2_, "sub comm param");
+        local.commIdCrcArray, remote.commIdCrcArray,
+        commIdCrcV2_, "sub comm param");
         
     CompareVersionV2(local, remote, isDiff);
     return isDiff ? HCCL_E_INTERNAL : HCCL_SUCCESS;
@@ -185,7 +170,7 @@ bool RankConsistencyCheckerV2::CompareCrcArrayV2(const u32 *localArray,
     for (u32 i = 0; i < nameSource.size(); i++) {
         if (localArray[i] != remoteArray[i]) {
             const std::string &name = nameSource[i].name;
-            HCCL_ERROR("[RankConsistencyCheckerV2::CompareCheckFrameV2] %s mismatch: [%s], local[0x%08x], remote[0x%08x].",
+            HCCL_ERROR("[RankConsistencyCheckerV2::CompareCheckFrameV2] %s mismatch: [%s], local[%u], remote[%u].",
                     categoryLabel.c_str(), name.c_str(), localArray[i], remoteArray[i]);
             RPT_INPUT_ERR(true, "EI0005",
                 std::vector<std::string>({"ccl_op", "group", "para_name", "local_para", "remote_para"}),
