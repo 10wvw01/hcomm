@@ -10,8 +10,6 @@
 
 #include "aicpu_task_utils.h"
 
-#include "log.h"
-
 using Hccl::Rt91095StarsSqeType;
 using Hccl::Rt91095StarsSqeHeader;
 using Hccl::Rt91095StarsUbdmaDBmodeSqe;
