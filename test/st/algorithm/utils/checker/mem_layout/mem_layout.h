@@ -13,7 +13,7 @@
 
 #include <vector>
 #include <map>
-#include "hccl/legacy/base.h"
+#include "base.h"
 #include "checker_data_slice.h"
 #include "topo_meta.h"
 #include "checker_def.h"

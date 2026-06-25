@@ -9,7 +9,7 @@
  */
 #ifndef SEND_RECV_EXECUTOR_H
 #define SEND_RECV_EXECUTOR_H
-#include "hccl/legacy/dtype_common.h"
+#include "dtype_common.h"
 #include "hccl_common.h"
 #include "adapter_hccp.h"
 #include "stream_pub.h"

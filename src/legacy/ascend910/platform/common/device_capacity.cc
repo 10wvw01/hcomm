@@ -13,7 +13,7 @@
 #include "log.h"
 #include "adapter_rts.h"
 #include "adapter_hccp.h"
-#include "hccl/legacy/dtype_common.h"
+#include "dtype_common.h"
 #include "externalinput.h"
 #include "network_manager_pub.h"
 #include "adapter_hal.h"

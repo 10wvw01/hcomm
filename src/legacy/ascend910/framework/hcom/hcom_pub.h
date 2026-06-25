@@ -17,7 +17,7 @@
 #include "hccl_comm_pub.h"
 #include "hcom_common.h"
 #include "workflow_pub.h"
-#include "hccl/legacy/hcom.h"
+#include "hcom.h"
 
 bool HcomIsNormalComm(const char *group);
 

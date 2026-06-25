@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <hccl/hccl_types.h>
 
-#include "hccl/legacy/base.h"
+#include "base.h"
 #include "log.h"
 #include "checker_data_slice.h"
 #include "task_ccu.h"

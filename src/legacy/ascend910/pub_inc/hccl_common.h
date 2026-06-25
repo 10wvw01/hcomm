@@ -21,7 +21,7 @@
 #include <unordered_map>
 #include <algorithm>
 
-#include "hccl/legacy/dtype_common.h"
+#include "dtype_common.h"
 #include "hccl_ip_address.h"
 #include "log.h"
 #include "../../pkg_inc/hccl/legacy/hcom.h"

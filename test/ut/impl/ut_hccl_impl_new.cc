@@ -17,7 +17,7 @@
 #include "dltdt_function.h"
 #include "acl/acl.h"
 #include "hccl_comm.h"
-#include "hccl/legacy/hccl_inner.h"
+#include "hccl_inner.h"
 #include "hccl_impl.h"
 #include "config.h"
 #include "hccl_communicator.h"

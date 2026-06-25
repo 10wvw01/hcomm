@@ -17,7 +17,7 @@
 #include <vector>
 #include <unordered_map>
 #include <map>
-#include "hccl/legacy/workflow.h"
+#include "dtype_common.h"
 #include "hccl/legacy/dtype_common.h"
 #include "hccl/hccl_rank_graph.h"
 

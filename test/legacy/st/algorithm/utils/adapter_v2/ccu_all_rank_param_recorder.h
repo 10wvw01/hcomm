@@ -5,7 +5,7 @@
 #include <set>
 #include <vector>
 #include <hccl/hccl_types.h>
-#include "hccl/legacy/base.h"
+#include "base.h"
 #include "log.h"
 #include "task_graph_generator.h"
 
