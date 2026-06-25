@@ -538,7 +538,7 @@ int32_t HcommWriteNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *
 int32_t HcommWriteNbi(ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
     bool handled = false;
-    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteNbiNt(channel, dst, src, len, handled)));
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteNbi(channel, 0, dst, src, len, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
@@ -582,7 +582,7 @@ int32_t HcommWriteWithNotifyNbi(ChannelHandle channel, void *dst, const void *sr
     uint64_t len, uint32_t remoteNotifyIdx)
 {
     bool handled = false;
-    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteWithNotifyNbiNt(channel, dst, src, len, remoteNotifyIdx,
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelWriteWithNotifyNbi(channel, 0, dst, src, len, remoteNotifyIdx,
         handled)));
     if (handled) {
         return HCCL_SUCCESS;
@@ -624,7 +624,7 @@ int32_t HcommReadNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *d
 int32_t HcommReadNbi(ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
     bool handled = false;
-    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelReadNbiNt(channel, dst, src, len, handled)));
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelReadNbi(channel, 0, dst, src, len, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
@@ -667,7 +667,7 @@ int32_t HcommChannelNotifyRecordOnThread(ThreadHandle thread, ChannelHandle chan
 int32_t HcommChannelNotifyRecord(ChannelHandle channel, uint32_t remoteNotifyIdx)
 {
     bool handled = false;
-    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelNotifyRecordNt(channel, remoteNotifyIdx, handled)));
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelNotifyRecord(channel, 0, remoteNotifyIdx, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
@@ -717,7 +717,7 @@ int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle channe
 int32_t HcommChannelNotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, uint32_t timeOut)
 {
     bool handled = false;
-    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelNotifyWaitNt(channel, localNotifyIdx, timeOut, handled)));
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelNotifyWait(channel, 0, localNotifyIdx, timeOut, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
@@ -866,7 +866,7 @@ int32_t HcommChannelFenceOnThread(ThreadHandle thread, ChannelHandle channel)
 int32_t HcommChannelFence(ChannelHandle channel)
 {
     bool handled = false;
-    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelFenceNt(channel, handled)));
+    CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelFence(channel, 0, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
