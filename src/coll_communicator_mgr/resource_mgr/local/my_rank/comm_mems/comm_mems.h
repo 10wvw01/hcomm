@@ -77,7 +77,7 @@ private:
     struct TagRegistry {
         Table table;                                        // 区间树 + ref 语义
     };
-    // 用户绑定内存
+    // 用户绑定内存，看护临界资源：tagRegs_、opBindings_
     std::mutex memMutex_;
     // 每个 tag 一份 registry
     std::unordered_map<std::string, TagRegistry> tagRegs_;
