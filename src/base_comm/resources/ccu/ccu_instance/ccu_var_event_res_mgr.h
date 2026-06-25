@@ -32,7 +32,7 @@ struct CcuVarEventRes {
     uint8_t dieId{0};
     CcuVarEventType type{CcuVarEventType::VARIABLE};
     std::vector<ResInfo> resInfos{};
-    CcuResRepository *resRepo{nullptr}; // 指向 insHandle 持有的资源池，释放时归还
+    CcuResRepository *resRepo{nullptr};
 };
 
 class CcuVarEventResMgr {
