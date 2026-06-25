@@ -44,14 +44,16 @@ taskException/
 
 ### Host 与 AICPU 侧交互
 
-```
-AICPU 侧                                    Host 侧
-┌───────────────────────────┐              ┌──────────────────────────────┐
-│ HcclCommTaskExceptionLite │              │ TaskExceptionHost            │
-│  - HandleExceptionCqe()   │──HDC通道──> │  - PrintAicpuErrorMessage()  │
-│  - ReportErrMsg()         │              │  - ProcessException()        │
-│  - SendTaskExceptionByMBox│──Mailbox──> │  - ReportErrorMsg()          │
-└───────────────────────────┘              └──────────────────────────────┘
+```mermaid
+graph LR
+    subgraph AICPU侧
+        A1[HcclCommTaskExceptionLite<br/>HandleExceptionCqe<br/>ReportErrMsg<br/>SendTaskExceptionByMBox]
+    end
+    subgraph Host侧
+        B1[TaskExceptionHost<br/>PrintAicpuErrorMessage<br/>ProcessException<br/>ReportErrorMsg]
+    end
+    A1 -->|HDC通道| B1
+    A1 -->|Mailbox| B1
 ```
 
 ---
@@ -317,112 +319,104 @@ sequenceDiagram
 
 ## 4. 接口描述（类图）
 
-@startuml
-skinparam classAttributeIconSize 0
-
-package "host 侧" {
+```mermaid
+classDiagram
     class TaskExceptionHost {
-        - isRegistered_ : bool
-        + Register() : HcclResult
-        + UnRegister() : HcclResult
-        + {static} Process(exceptionInfo : rtExceptionInfo_t*) : void
-        + {static} PrintAicpuErrorMessage(exceptionInfo : rtExceptionInfo_t*, taskInfo : TaskInfo&, isExistAicpuError : bool&) : void
-        + {static} ReportErrorMsg(exceptionTaskInfo : TaskInfo&, groupRankContent : string&, errorMessage : ErrorMessageReport&, exceptionInfo : rtExceptionInfo_t*) : void
-        - {static} GetGroupRankInfo(taskInfo : TaskInfo&) : string
-        - {static} ProcessException(exceptionInfo : rtExceptionInfo_t*, taskInfo : TaskInfo&) : void
-        - {static} PrintTaskContextInfo(deviceId : uint32_t, streamId : uint32_t, taskId : uint32_t) : void
-        - {static} PrintUbDfxInfo(exceptionInfo : rtExceptionInfo_t*, errorMessage : ErrorMessageReport&) : void
-        - {static} PrintGroupErrorMessage(...) : void
-        - {static} PrintOpDataErrorMessage(...) : void
-        - {static} PrintUbRegisters(devLogicId : s32, rdmaHandle : RdmaHandle) : HcclResult
-        - {static} GetAicpuCqeErrInfo(...) : void
-        - {static} ClusterMoniterGetAicpuCqeErrInfo(...) : void
+        -bool isRegistered_
+        +Register() HcclResult
+        +UnRegister() HcclResult
+        +Process(rtExceptionInfo_t*) void$
+        +PrintAicpuErrorMessage(rtExceptionInfo_t*, TaskInfo, bool) void$
+        +ReportErrorMsg(TaskInfo, string, ErrorMessageReport, rtExceptionInfo_t) void$
+        -GetGroupRankInfo(TaskInfo) string$
+        -ProcessException(rtExceptionInfo_t, TaskInfo) void$
+        -PrintTaskContextInfo(uint32_t, uint32_t, uint32_t) void$
+        -PrintUbDfxInfo(rtExceptionInfo_t, ErrorMessageReport) void$
+        -PrintGroupErrorMessage(...) void$
+        -PrintOpDataErrorMessage(...) void$
+        -PrintUbRegisters(s32, RdmaHandle) HcclResult$
+        -GetAicpuCqeErrInfo(...) void$
+        -ClusterMoniterGetAicpuCqeErrInfo(...) void$
     }
 
     class TaskExceptionHostManager {
-        + {static} GetHandler(devId : size_t) : TaskExceptionHost*
-        + {static} RegisterGetAicpuTaskExceptionCallBack(streamId : s32, deviceLogicId : u32, p1 : GetAicpuTaskExceptionCallBackHcomm) : void
-        + {static} UnregisterGetAicpuTaskExceptionCallBack(streamId : s32, deviceLogicId : u32) : void
+        +GetHandler(size_t devId) TaskExceptionHost*$
+        +RegisterGetAicpuTaskExceptionCallBack(s32, u32, callback) void$
+        +UnregisterGetAicpuTaskExceptionCallBack(s32, u32) void$
     }
 
     class CcuTaskException {
-        + {static} ProcessCcuException(exceptionInfo : rtExceptionInfo_t*, taskInfo : TaskInfo&) : void
-        - {static} InitChannelMap(deviceId : s32, ccuKernelHandle : u64) : HcclResult
-        - {static} GetCcuErrorMsg(deviceId, missionStatus, ccuTaskParam, errorInfo) : HcclResult
-        - {static} GenErrorInfoByRepType(baseInfo, repBase, errorInfo) : void
-        - {static} GenErrorInfoLoop(baseInfo, ctx, errorInfo) : HcclResult
-        - {static} GenErrorInfoLoopGroup(baseInfo, repBase, ctx, errorInfo) : HcclResult
-        - {static} GenStatusInfo(baseInfo, errorInfo) : void
-        - {static} PrintCcuErrorInfo(...) : void
-        - {static} PrintCcuErrorLog(...) : void
-        - {static} PrintCcuUbRegisters(...) : HcclResult
-        - {static} GetCcuJettys(...) : HcclResult
-        - {static} PrintUbRegisters(devLogicId, rdmaHandle) : HcclResult
-        - {static} GetCcuErrorMsgByType(...) : string
+        +ProcessCcuException(rtExceptionInfo_t, TaskInfo) void$
+        -InitChannelMap(s32, u64) HcclResult$
+        -GetCcuErrorMsg(deviceId, missionStatus, ccuTaskParam, errorInfo) HcclResult$
+        -GenErrorInfoByRepType(baseInfo, repBase, errorInfo) void$
+        -GenErrorInfoLoop(baseInfo, ctx, errorInfo) HcclResult$
+        -GenErrorInfoLoopGroup(baseInfo, repBase, ctx, errorInfo) HcclResult$
+        -GenStatusInfo(baseInfo, errorInfo) void$
+        -PrintCcuErrorInfo(...) void$
+        -PrintCcuErrorLog(...) void$
+        -PrintCcuUbRegisters(...) HcclResult$
+        -GetCcuJettys(...) HcclResult$
+        -PrintUbRegisters(s32, RdmaHandle) HcclResult$
+        -GetCcuErrorMsgByType(...) string$
+    }
+
+    class HcclCommTaskExceptionLite {
+        -bool stopCall_
+        -u32 devId_
+        -MirrorTaskManager* mirrorTaskManager_
+        -unordered_map threadsPrinted_
+        +GetInstance() HcclCommTaskExceptionLite&$
+        +Init(u32 devId) void
+        +Call() void
+        +PrintAllCommTaskException() HcclResult
+        +PrintCommTaskException(CollCommAicpu) HcclResult
+        -HandleExceptionCqe() HcclResult
+        -GetThreadCqe(thread, cqeException, cqeStatus) HcclResult
+        -ProcessCqe(aicpuComm, exceptionInfo, cqeStatus, aicpuCommInfo) HcclResult
+        -ReportErrMsg(aicpuComm, exceptionInfo) HcclResult
+        -GenerateErrorMessageReport(...) HcclResult
+        -SendTaskExceptionByMBox(notifyId, tsId, exceptionInfo) HcclResult
+    }
+
+    class CcuErrorInfo {
+        +CcuErrorType type
+        +CcuRepType repType
+        +uint8_t dieId
+        +uint8_t missionId
+        +uint16_t instrId
+        +union msg
+        +SetBaseInfo(...) void
+    }
+
+    class ErrorInfoBase {
+        +int32_t deviceId
+        +uint8_t dieId
+        +uint8_t missionId
+        +uint16_t currentInsId
+        +uint16_t status
+    }
+
+    class CcuLoopContext {
+        +GetCurrentIns() uint16_t
+        +GetCurrentCnt() uint16_t
+        +GetAddrStride() uint32_t
+    }
+
+    class CcuMissionContext {
+        +GetStatus() uint16_t
+        +GetCurrentIns() uint16_t
+        +GetStartIns() uint16_t
+        +GetEndIns() uint16_t
     }
 
     TaskExceptionHostManager o-- TaskExceptionHost : 按设备ID管理
     TaskExceptionHost ..> CcuTaskException : TASK_CCU时分派
-}
-
-package "aicpu 侧" {
-    class HcclCommTaskExceptionLite {
-        - stopCall_ : bool
-        - devId_ : u32
-        - mirrorTaskManager_ : MirrorTaskManager*
-        - threadsPrinted_ : unordered_map<u32, u32>
-        + {static} GetInstance() : HcclCommTaskExceptionLite&
-        + Init(devId : u32) : void
-        + Call() : void
-        + PrintAllCommTaskException() : HcclResult
-        + PrintCommTaskException(aicpuComm : CollCommAicpu*) : HcclResult
-        - HandleExceptionCqe() : HcclResult
-        - GetThreadCqe(thread, cqeException, cqeStatus) : HcclResult
-        - ProcessCqe(aicpuComm, exceptionInfo, cqeStatus, aicpuCommInfo) : HcclResult
-        - ReportErrMsg(aicpuComm, exceptionInfo) : HcclResult
-        - GenerateErrorMessageReport(...) : HcclResult
-        - SendTaskExceptionByMBox(notifyId, tsId, exceptionInfo) : HcclResult
-    }
-}
-
-package "数据结构" {
-    class CcuErrorInfo {
-        + type : CcuErrorType
-        + repType : CcuRepType
-        + dieId : uint8_t
-        + missionId : uint8_t
-        + instrId : uint16_t
-        + msg : union
-        + SetBaseInfo(...) : void
-    }
-
-    class ErrorInfoBase {
-        + deviceId : int32_t
-        + dieId : uint8_t
-        + missionId : uint8_t
-        + currentInsId : uint16_t
-        + status : uint16_t
-    }
-
-    class CcuLoopContext {
-        + GetCurrentIns() : uint16_t
-        + GetCurrentCnt() : uint16_t
-        + GetAddrStride() : uint32_t
-    }
-
-    class CcuMissionContext {
-        + GetStatus() : uint16_t
-        + GetCurrentIns() : uint16_t
-        + GetStartIns() : uint16_t
-        + GetEndIns() : uint16_t
-    }
-}
-
-CcuTaskException ..> CcuErrorInfo : 生成
-CcuTaskException ..> ErrorInfoBase : 使用
-CcuTaskException ..> CcuLoopContext : 读取寄存器
-CcuTaskException ..> CcuMissionContext : 读取寄存器
-@enduml
+    CcuTaskException ..> CcuErrorInfo : 生成
+    CcuTaskException ..> ErrorInfoBase : 使用
+    CcuTaskException ..> CcuLoopContext : 读取寄存器
+    CcuTaskException ..> CcuMissionContext : 读取寄存器
+```
 
 ---
 
