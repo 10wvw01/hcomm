@@ -1886,7 +1886,6 @@ RS_ATTRI_VISI_DEF int RsPeerSocketRecv(uint32_t sslEnable, int fd, void *data, u
     struct RsConnInfo *conn = NULL;
     int ret = 0;
     int errNo;
-    int err;
 
     CHK_PRT_RETURN(fd < 0 || data == NULL || size == 0, hccp_err("param error ! fd:%d < 0 or data is NULL, size:%llu",
         fd, size), -EINVAL);
@@ -1896,14 +1895,7 @@ RS_ATTRI_VISI_DEF int RsPeerSocketRecv(uint32_t sslEnable, int fd, void *data, u
             fd, ret), ret);
         ret = ssl_adp_read(conn->ssl, data, (int)size);
         if (ret <= 0) {
-            err = ssl_adp_get_error(conn->ssl, ret);
-            errNo = errno;
-            rs_ssl_err_string(conn->connfd, err);
-            CHK_PRT_RETURN((err == SSL_ERROR_WANT_WRITE) || (err == SSL_ERROR_WANT_READ),
-                hccp_dbg("ssl_adp_read fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
-            CHK_PRT_RETURN((err == SSL_ERROR_SYSCALL) && (errNo == EAGAIN || errNo == EWOULDBLOCK || errNo == EINTR),
-                hccp_dbg("ssl_adp_read fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
-            hccp_run_warn("ssl_adp_read fd:%d ret:%d, size:%llu err:%d errno:%d", fd, ret, size, err, errNo);
+            ret = RsSslReadInnerCheck(conn, ret, size);
         }
     } else {
         ret = (int)recv(fd, data, size, MSG_DONTWAIT);
