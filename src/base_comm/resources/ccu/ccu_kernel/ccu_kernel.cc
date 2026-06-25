@@ -878,6 +878,14 @@ CcuResult CcuKernel::IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
     CcuRep::Variable *variable{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &variable));
 
+    // 进入新的 CCU_IF 之前，先把上一轮已 markBodyDone 但还没来得及收尾的 if 闭合。
+    // 主要服务两类场景：
+    //   1) C++ for 循环内复用同一行 CCU_IF（同一编译期 label 反复进入）；
+    //   2) 上一条 CCU_IF 结束后紧跟另一条 CCU_IF，中间没有任何 Append 触发兜底 flush。
+    // 对嵌套 if 无副作用：嵌套时外层栈顶 bodyDone=false，FlushClosablePendingIfs()
+    // 不会动它。
+    FlushClosablePendingIfs();
+
     std::string labelStr(label);
     if (pendingIfCtx_.find(labelStr) != pendingIfCtx_.end()) {
         HCCL_ERROR("[%s] label '%s' already has a pending IfBegin without IfEnd", __func__, label);
