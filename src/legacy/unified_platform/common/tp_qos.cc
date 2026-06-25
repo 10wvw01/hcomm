@@ -399,9 +399,9 @@ HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd,
     }
     if (policy.tpProtocol == TpProtocol::UBOE) {
         const bool commitDscp = (tpAttr.dscpConfigMode == 0);
+        uint8_t dscp = static_cast<uint8_t>(tpAttr.dscp & 0x3FU);
         if (commitDscp) {
-            uint8_t dscp = kUboeDefaultDscp;
-            const uint8_t dscpBefore = static_cast<uint8_t>(tpAttr.dscp & 0x3FU);
+            const uint8_t dscpBefore = dscp;
             const uint8_t requestQos = static_cast<uint8_t>(policy.qos & 0xFFU);
             const uint8_t dscpLookupQos = TpQosResolveUboeDscpLookupQos(policy, nTp, slMask);
             if (!TpQosGetDscpByQosFromHccnCfg(devPhyId, dscpLookupQos, dscp)) {
@@ -416,16 +416,18 @@ HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd,
                 logTag, tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
                 static_cast<unsigned>(dscpBefore), static_cast<unsigned>(dscp));
             struct TpAttr dscpAttr {};
-            dscpAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
+            dscpAttr.dscp = dscp;
             CHK_RET(SetTpAttrSync(rdmaHandle, tpHandle, kTpQosAttrBitmapDscp, dscpAttr, logTag));
         }
 
-        struct TpAttr ipAttr {};
+        struct TpAttr netAttr = tpAttr;
         const std::string localIp = policy.locIpv4Addr.GetIpStr();
         const std::string rmtIp = policy.rmtIpv4Addr.GetIpStr();
-        CHK_RET(Ipv4ToIpArray(localIp.c_str(), ipAttr.sip));
-        CHK_RET(Ipv4ToIpArray(rmtIp.c_str(), ipAttr.dip));
-        CHK_RET(SetTpAttrSync(rdmaHandle, tpHandle, kTpQosAttrBitmapUboeSipDipMac, ipAttr, logTag));
+        CHK_RET(Ipv4ToIpArray(localIp.c_str(), netAttr.sip));
+        CHK_RET(Ipv4ToIpArray(rmtIp.c_str(), netAttr.dip));
+        HCCL_INFO("[%s] UBOE sip/dip commit: tpHandle[%llu] attrBitmap[0x%x].", logTag, tpHandle,
+            kTpQosAttrBitmapUboeSipDipNet);
+        CHK_RET(SetTpAttrSync(rdmaHandle, tpHandle, kTpQosAttrBitmapUboeSipDipNet, netAttr, logTag));
     }
     return HcclResult::HCCL_SUCCESS;
 }
