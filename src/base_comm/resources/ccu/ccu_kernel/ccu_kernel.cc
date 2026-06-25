@@ -22,6 +22,7 @@
 #include "ccu_rep_type_v1.h"
 
 #include "hcomm_c_adpt.h"
+#include "ccu_res_specs.h"
 
 #include "ccu_rep_context_v1.h"
 #include "ccu_rep_funccall_v1.h"
@@ -38,10 +39,15 @@
 #include "task_info.h"
 #include "task_param.h"
 
+#include "ccu_ins_generater_base.h"
+
 namespace hcomm {
 
 constexpr uint32_t TOKEN_VALUE_INDEX = 2;
 constexpr uint16_t INVALID_U16 = 65535;
+
+using CcuRep::CcuInsGeneraterBase;
+using CcuRep::CcuInsGeneraterV1;
 
 template <typename T>
 T CcuKernel::CreateResAssist(
@@ -84,6 +90,7 @@ static HcclResult GetDieIdByChannel(const ChannelHandle channel, uint32_t &dieId
         return HcclResult::HCCL_E_PTR;
     }
     dieId = channelImpl->GetDieId();
+    HCCL_INFO("[%s], channelHandle[0x%llx], dieId[%u]", __func__, channel, dieId);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -202,6 +209,11 @@ HcclResult CcuKernel::SelectDie()
     (void)UpdateProfilingInfo(profilingInfo, dieId, name_);
 
     return HcclResult::HCCL_SUCCESS;
+}
+
+void CcuKernel::SetInsGenerater(CcuInsGeneraterBase* insGeneraterBase)
+{
+    insGenerator = insGeneraterBase;
 }
 
 CcuResult CcuKernel::ValidateTaskArgs(const uint64_t *taskArgs, uint32_t argsNum) const
@@ -539,7 +551,7 @@ CcuResult CcuKernel::LocalNotifyRecord(const char *notifyTag, const uint32_t mas
         sharedNotifies.insert({tagKey, localNotify});
     }
 
-    Append(std::make_shared<CcuRep::CcuRepRecordSharedNotify>(sharedNotifies.at(tagKey), mask));
+    Append(std::make_shared<CcuRep::CcuRepRecordSharedNotify>(insGenerator, sharedNotifies.at(tagKey), mask));
 
     return CcuResult::CCU_SUCCESS;
 }
@@ -561,7 +573,7 @@ CcuResult CcuKernel::LocalNotifyWait(const char *notifyTag, const uint32_t mask)
 
     bool isProfiling = CurrentBlock()->Type() != CcuRep::CcuRepType::LOOP_BLOCK;
     Append(std::make_shared<CcuRep::CcuRepLocWaitNotify>(
-        exportedRes_.sharedNotifies.at(tagKey), mask, isProfiling));
+        insGenerator, exportedRes_.sharedNotifies.at(tagKey), mask, isProfiling));
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -569,7 +581,7 @@ CcuResult CcuKernel::NotifyRecord(const ChannelHandle channel,
     uint32_t remoteNotifyIdx, uint32_t mask)
 {
     channels_.insert(channel);
-    Append(std::make_shared<CcuRep::CcuRepRemPostSem>(channel, remoteNotifyIdx, mask));
+    Append(std::make_shared<CcuRep::CcuRepRemPostSem>(insGenerator, channel, remoteNotifyIdx, mask));
     return CCU_SUCCESS;
 }
 
@@ -580,7 +592,7 @@ CcuResult CcuKernel::NotifyWait(const ChannelHandle channel, uint32_t localNotif
     if (isProfiling) {
         CCU_CHK_RET(static_cast<HcclResult>(AddProfiling(channel, "NotifyWait", localNotifyIdx, mask)));
     }
-    Append(std::make_shared<CcuRep::CcuRepRemWaitSem>(channel, localNotifyIdx, mask, isProfiling));
+    Append(std::make_shared<CcuRep::CcuRepRemWaitSem>(insGenerator, channel, localNotifyIdx, mask, isProfiling));
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -590,7 +602,7 @@ CcuResult CcuKernel::WriteVariableWithNotify(const ChannelHandle channel, CcuVar
     channels_.insert(channel);
     CcuRep::Variable *var{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &var));
-    Append(std::make_shared<CcuRep::CcuRepRemPostVar>(*var, channel, remoteVarIdx, remoteNotifyIdx, mask));
+    Append(std::make_shared<CcuRep::CcuRepRemPostVar>(insGenerator, *var, channel, remoteVarIdx, remoteNotifyIdx, mask));
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -603,7 +615,7 @@ CcuResult  CcuKernel::LoadArg(CcuVariableHandle varHandle, uint32_t argId)
     CCU_CHK_RET(GetVariableByHandle(varHandle,&var));
     auto loadArgRep = std::make_shared<CcuRep::CcuRepLoadArg>(
         *var, argId % CCU_SQE_ARGS_LEN, static_cast<uint16_t>(argId));
-    Append(loadArgRep);
+    Append(insGenerator, loadArgRep);
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -630,7 +642,7 @@ CcuResult CcuKernel::LoadVar(uint64_t addr, CcuVariableHandle varHandle, uint32_
     CcuRep::Variable *var{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &var));
     CCU_CHK_RET(CheckContinuousVariables(varHandle, num, *var, "LoadVariable"));
-    Append(std::make_shared<CcuRep::CcuRepLoad>(addr, *var, num));
+    Append(std::make_shared<CcuRep::CcuRepLoad>(insGenerator, addr, *var, num));
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -641,7 +653,7 @@ CcuResult CcuKernel::CcuLoadVarFromVarAddr(CcuVariableHandle addrHandle, CcuVari
     CcuRep::Variable *var{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &var));
     CCU_CHK_RET(CheckContinuousVariables(varHandle, num, *var, "LoadVar dst"));
-    Append(std::make_shared<CcuRep::CcuRepLoadVar>(*addrVar, *var, num));
+    Append(std::make_shared<CcuRep::CcuRepLoadVar>(insGenerator, *addrVar, *var, num));
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -650,7 +662,7 @@ CcuResult CcuKernel::StoreVar(uint64_t addr, CcuVariableHandle varHandle, uint32
     CcuRep::Variable *var{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &var));
     CCU_CHK_RET(CheckContinuousVariables(varHandle, num, *var, "StoreVariable"));
-    Append(std::make_shared<CcuRep::CcuRepStore>(*var, addr, num));
+    Append(std::make_shared<CcuRep::CcuRepStore>(insGenerator, *var, addr, num));
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -661,7 +673,7 @@ CcuResult CcuKernel::CcuStoreVarToVarAddr(CcuVariableHandle addrHandle, CcuVaria
     CcuRep::Variable *var{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &var));
     CCU_CHK_RET(CheckContinuousVariables(varHandle, num, *var, "StoreVar src"));
-    Append(std::make_shared<CcuRep::CcuRepStoreVar>(*var, *addrVar, num));
+    Append(std::make_shared<CcuRep::CcuRepStoreVar>(insGenerator, *var, *addrVar, num));
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -921,10 +933,10 @@ CcuResult CcuKernel::IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
     std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
     if (condType == CCU_CONDITION_EQ) {
         jump = std::make_shared<CcuRep::CcuRepJumpNE>(
-            elseLabelStr, targetVar, *variable, immediate);
+            insGenerator, elseLabelStr, targetVar, *variable, immediate);
     } else if (condType == CCU_CONDITION_NE) {
         jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
-            elseLabelStr, targetVar, *variable, immediate);
+            insGenerator, elseLabelStr, targetVar, *variable, immediate);
     } else {
         HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
         return CcuResult::CCU_E_PARA;
@@ -966,7 +978,7 @@ CcuResult CcuKernel::IfElse(const char *label)
     std::string endLabelStr = labelStr + "_end";
     auto skipElseVar = CcuRep::CreateVariable(this);
     auto skipElseJump = std::make_shared<CcuRep::CcuRepJump>(
-        endLabelStr, skipElseVar);
+        insGenerator, endLabelStr, skipElseVar);
     skipElseJump->Reference(iter->second.endLabel);
     Append(skipElseJump);
 
@@ -1021,8 +1033,8 @@ CcuResult CcuKernel::WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
     std::string beginLabelStr = labelStr + "_begin";
     std::string endLabelStr = labelStr + "_end";
 
-    auto beginLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(beginLabelStr);
-    auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(endLabelStr);
+    auto beginLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, beginLabelStr);
+    auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, endLabelStr);
 
     Append(beginLabel);
 
@@ -1030,10 +1042,10 @@ CcuResult CcuKernel::WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
     std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
     if (condType == CCU_CONDITION_EQ) {
         jump = std::make_shared<CcuRep::CcuRepJumpNE>(
-            endLabelStr, targetVar, *variable, immediate);
+            insGenerator, endLabelStr, targetVar, *variable, immediate);
     } else if (condType == CCU_CONDITION_NE) {
         jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
-            endLabelStr, targetVar, *variable, immediate);
+            insGenerator, endLabelStr, targetVar, *variable, immediate);
     } else {
         HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
         return CcuResult::CCU_E_PARA;
@@ -1065,7 +1077,7 @@ CcuResult CcuKernel::WhileEnd(const char *label)
     std::string beginLabelStr = labelStr + "_begin";
     auto loopBackVar = CcuRep::CreateVariable(this);
     auto loopBackJump = std::make_shared<CcuRep::CcuRepJump>(
-        beginLabelStr, loopBackVar);
+        insGenerator, beginLabelStr, loopBackVar);
     loopBackJump->Reference(iter->second.beginLabel);
     Append(loopBackJump);
 
@@ -1091,7 +1103,7 @@ CcuResult CcuKernel::DoWhileBegin(const char *label)
     }
 
     std::string beginLabelStr = labelStr + "_begin";
-    auto beginLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(beginLabelStr);
+    auto beginLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, beginLabelStr);
     Append(beginLabel);
 
     PendingDoWhileContext ctx;
@@ -1121,10 +1133,10 @@ CcuResult CcuKernel::DoWhileEnd(CcuVariableHandle varHandle, uint64_t immediate,
     // "condition true => continue looping" means jump back to begin when condition holds
     if (condType == CCU_CONDITION_EQ) {
         jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
-            beginLabelStr, targetVar, *variable, immediate);
+            insGenerator, beginLabelStr, targetVar, *variable, immediate);
     } else if (condType == CCU_CONDITION_NE) {
         jump = std::make_shared<CcuRep::CcuRepJumpNE>(
-            beginLabelStr, targetVar, *variable, immediate);
+            insGenerator, beginLabelStr, targetVar, *variable, immediate);
     } else {
         HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
         return CcuResult::CCU_E_PARA;
@@ -1298,19 +1310,19 @@ CcuResult CcuKernel::AddressAddAssignAddr(CcuAddressHandle addrHandle, CcuAddres
 void CcuKernel::Load(const CcuRep::Variable &var)
 {
     auto loadArgRep = std::make_shared<CcuRep::CcuRepLoadArg>(
-        var, loadArgIndex_ % CCU_SQE_ARGS_LEN, static_cast<uint16_t>(loadArgIndex_));
+        insGenerator, var, loadArgIndex_ % CCU_SQE_ARGS_LEN, static_cast<uint16_t>(loadArgIndex_));
     Append(loadArgRep);
     loadArgIndex_++;
 }
 
 void CcuKernel::StoreVariable(const CcuRep::Variable &var, uint64_t addr)
 {
-    Append(std::make_shared<CcuRep::CcuRepStore>(var, addr));
+    Append(std::make_shared<CcuRep::CcuRepStore>(insGenerator, var, addr));
 }
 
 void CcuKernel::LoadVariable(const CcuRep::Variable &src, const CcuRep::Variable &var)
 {
-    Append(std::make_shared<CcuRep::CcuRepLoadVar>(src, var));
+    Append(std::make_shared<CcuRep::CcuRepLoadVar>(insGenerator, src, var));
 }
 
 HcclResult CcuKernel::RecordEvent(CcuRep::CompletedEvent event, uint32_t mask)
@@ -1320,14 +1332,14 @@ HcclResult CcuKernel::RecordEvent(CcuRep::CompletedEvent event, uint32_t mask)
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 
-    Append(std::make_shared<CcuRep::CcuRepLocRecordEvent>(event, mask));
+    Append(std::make_shared<CcuRep::CcuRepLocRecordEvent>(insGenerator, event, mask));
     return HCCL_SUCCESS;
 }
 
 HcclResult CcuKernel::WaitEvent(CcuRep::CompletedEvent event, uint32_t mask)
 {
     bool isProfiling = CurrentBlock()->Type() != CcuRep::CcuRepType::LOOP_BLOCK;
-    auto rep = std::make_shared<CcuRep::CcuRepLocWaitEvent>(event, mask, isProfiling);
+    auto rep = std::make_shared<CcuRep::CcuRepLocWaitEvent>(insGenerator, event, mask, isProfiling);
     if (isProfiling) {
         CHK_RET(static_cast<HcclResult>(AddProfiling("WaitEvent", rep->GetMask())));
     }
@@ -1359,7 +1371,7 @@ HcclResult CcuKernel::ReadNb(const ChannelHandle channel, const CcuRep::CcuBuf &
                       const CcuRep::Variable &len, CcuRep::CompletedEvent event, uint32_t mask)
 {
     channels_.insert(channel);
-    Append(std::make_shared<CcuRep::CcuRepBufRead>(channel, rem, loc, len, event, mask));
+    Append(std::make_shared<CcuRep::CcuRepBufRead>(insGenerator, channel, rem, loc, len, event, mask));
     return HCCL_SUCCESS;
 }
 
@@ -1368,7 +1380,7 @@ HcclResult CcuKernel::WriteNb(const ChannelHandle channel, const CcuRep::RemoteA
                        const CcuRep::Variable &len, CcuRep::CompletedEvent event, uint32_t mask)
 {
     channels_.insert(channel);
-    Append(std::make_shared<CcuRep::CcuRepBufWrite>(channel, loc, rem, len, event, mask));
+    Append(std::make_shared<CcuRep::CcuRepBufWrite>(insGenerator, channel, loc, rem, len, event, mask));
     return HCCL_SUCCESS;
 }
 
@@ -1454,7 +1466,7 @@ HcclResult CcuKernel::LocalReduceNb(const CcuRep::CcuBuf *bufs, uint32_t count, 
         ccuBufs[i] = bufs[i];
     }
 
-    Append(std::make_shared<CcuRep::CcuRepBufReduce>(ccuBufs, count, CcuRep::GetCcuDataType(dataType_, opType_),
+    Append(std::make_shared<CcuRep::CcuRepBufReduce>(insGenerator, ccuBufs, count, CcuRep::GetCcuDataType(dataType_, opType_),
                                                      CcuRep::GetCcuDataType(outputDataType_, opType_),
                                                      CcuRep::GetCcuReduceType(opType_), event, len, mask));
     return HCCL_SUCCESS;
@@ -1465,7 +1477,7 @@ HcclResult CcuKernel::ReadNb(const ChannelHandle channel, const CcuRep::LocalAdd
                       const CcuRep::Variable &len, CcuRep::CompletedEvent event, uint32_t mask)
 {
     channels_.insert(channel);
-    Append(std::make_shared<CcuRep::CcuRepRead>(channel, loc, rem, len, event, mask));
+    Append(std::make_shared<CcuRep::CcuRepRead>(insGenerator, channel, loc, rem, len, event, mask));
     return HCCL_SUCCESS;
 }
 
@@ -1478,17 +1490,17 @@ HcclResult CcuKernel::ReadReduceNb(const ChannelHandle channel, const CcuRep::Lo
     auto opType_ = HcommReduceOpToHcclReduceOp(opType);
     auto dataType_ = HcommDataTypeToHcclDataType(dataType);
 
-    Append(std::make_shared<CcuRep::CcuRepRead>(channel, loc, rem, len, CcuRep::GetUBDataType(dataType_),
+    Append(std::make_shared<CcuRep::CcuRepRead>(insGenerator, channel, loc, rem, len, CcuRep::GetUBDataType(dataType_),
                                                 CcuRep::GetUBReduceType(opType_), event, mask));
     return HCCL_SUCCESS;
 }
 
-
+/*Write新接口*/
 HcclResult CcuKernel::WriteNb(const ChannelHandle channel, const CcuRep::RemoteAddr &rem, const CcuRep::LocalAddr &loc,
                        const CcuRep::Variable &len, CcuRep::CompletedEvent event, uint32_t mask)
 {
     channels_.insert(channel);
-    Append(std::make_shared<CcuRep::CcuRepWrite>(channel, rem, loc, len, event, mask));
+    Append(std::make_shared<CcuRep::CcuRepWrite>(insGenerator, channel, rem, loc, len, event, mask));
     return HCCL_SUCCESS;
 }
 
@@ -1500,7 +1512,7 @@ HcclResult CcuKernel::WriteReduceNb(const ChannelHandle channel, const CcuRep::R
     auto opType_ = HcommReduceOpToHcclReduceOp(opType);
     auto dataType_ = HcommDataTypeToHcclDataType(dataType);
 
-    Append(std::make_shared<CcuRep::CcuRepWrite>(channel, rem, loc, len, CcuRep::GetUBDataType(dataType_),
+    Append(std::make_shared<CcuRep::CcuRepWrite>(insGenerator, channel, rem, loc, len, CcuRep::GetUBDataType(dataType_),
                                                  CcuRep::GetUBReduceType(opType_), event, mask));
     return HCCL_SUCCESS;
 }
@@ -1513,21 +1525,21 @@ CcuResult CcuKernel::GetBufferByHandle(CcuBufferHandle bufferHandle, CcuRep::Ccu
 HcclResult CcuKernel::LocalCopyNb(const CcuRep::LocalAddr &dst, const CcuRep::LocalAddr &src, const CcuRep::Variable &len,
                            CcuRep::CompletedEvent event, uint32_t mask)
 {
-    Append(std::make_shared<CcuRep::CcuRepLocCpy>(dst, src, len, event, mask));
+    Append(std::make_shared<CcuRep::CcuRepLocCpy>(insGenerator, dst, src, len, event, mask));
     return HCCL_SUCCESS;
 }
 
 HcclResult CcuKernel::LocalCopyNb(const CcuRep::CcuBuf &dst, const CcuRep::LocalAddr &src, const CcuRep::Variable &len,
                            CcuRep::CompletedEvent event, uint32_t mask)
 {
-    Append(std::make_shared<CcuRep::CcuRepBufLocRead>(src, dst, len, event, mask));
+    Append(std::make_shared<CcuRep::CcuRepBufLocRead>(insGenerator, src, dst, len, event, mask));
     return HCCL_SUCCESS;
 }
 
 HcclResult CcuKernel::LocalCopyNb(const CcuRep::LocalAddr &dst, const CcuRep::CcuBuf &src, const CcuRep::Variable &len,
                            CcuRep::CompletedEvent event, uint32_t mask)
 {
-    Append(std::make_shared<CcuRep::CcuRepBufLocWrite>(src, dst, len, event, mask));
+    Append(std::make_shared<CcuRep::CcuRepBufLocWrite>(insGenerator, src, dst, len, event, mask));
     return HCCL_SUCCESS;
 }
 
@@ -1537,7 +1549,7 @@ HcclResult CcuKernel::LocalReduceNb(const CcuRep::LocalAddr &dst, const CcuRep::
     auto opType_ = HcommReduceOpToHcclReduceOp(opType);
     auto dataType_ = HcommDataTypeToHcclDataType(dataType);
 
-    Append(std::make_shared<CcuRep::CcuRepLocCpy>(dst, src, len, CcuRep::GetUBDataType(dataType_), CcuRep::GetUBReduceType(opType_),
+    Append(std::make_shared<CcuRep::CcuRepLocCpy>(insGenerator, dst, src, len, CcuRep::GetUBDataType(dataType_), CcuRep::GetUBReduceType(opType_),
                                                   event, mask));
     return HCCL_SUCCESS;
 }
@@ -1992,7 +2004,13 @@ CcuRep::Variable CcuKernel::CreateVariable()
 
 CcuRep::Address CcuKernel::CreateAddress()
 {
-    return CreateResAssist(res_.address);
+    CcuInsGeneraterV1* tmpPtrV1 = dynamic_cast<CcuInsGeneraterV1*>(insGenerator);
+    if (tmpPtrV1) {
+        return CreateResAssist(res_.address);
+    } else {
+        // A6创建Address时，需要添加到Variable的列表中，但是仍以Address返回
+        return CcuRep::Address(CreateResAssist(res_.continuousVariable));
+    }
 }
 
 CcuRep::LocalNotify CcuKernel::CreateLocalNotify()
@@ -2004,8 +2022,6 @@ CcuRep::CompletedEvent CcuKernel::CreateCompletedEvent()
 {
     return CreateResAssist(res_.completedEvent);
 }
-
-
 
 CcuRep::CcuBuf CcuKernel::CreateCcuBuf()
 {
@@ -2032,7 +2048,7 @@ CcuRep::RemoteAddr CcuKernel::GetRemoteAddr(const ChannelHandle channel, uint32_
     (void)index;
     channels_.insert(channel);
     auto mem = CcuRep::RemoteAddr(CreateAddress(), CreateVariable());
-    Append(std::make_shared<CcuRep::CcuRepRemMem>(channel, mem));
+    Append(std::make_shared<CcuRep::CcuRepRemMem>(insGenerator, channel, mem));
     return mem;
 }
 
@@ -2076,7 +2092,6 @@ HcclResult CcuKernel::CreateBlockCompletedEvent(const uint32_t count, CcuRep::Co
 
     return HcclResult::HCCL_SUCCESS;
 }
-
 
 void CcuKernel::SetResRepository(const CcuResRepository &resRepo)
 {
@@ -2351,6 +2366,17 @@ HcclResult CcuKernel::AddCcuProfiling(const ChannelHandle *channels, uint32_t ch
 {
     CHK_PTR_NULL(channels);
     CHK_RET(AddProfilingInfo(channels, channelNum, dataType, outputDataType, opType, opName));
+    return HCCL_SUCCESS;
+}
+
+HcclResult CcuKernel::Add2ConstValue2VarMap(std::vector<uint64_t> &values)
+{
+    // 记录当前context所需的常量，仅A6场景适用
+    for (uint64_t value : values) {
+        if (constValue2VarMap.find(value) == constValue2VarMap.end()) {
+            constValue2VarMap[value] = CreateVariable();
+        }
+    }
     return HCCL_SUCCESS;
 }
 

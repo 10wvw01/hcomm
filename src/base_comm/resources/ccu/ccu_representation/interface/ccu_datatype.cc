@@ -9,6 +9,7 @@
 #include "ccu_kernel_resource.h"
 #include "ccu_interface_assist_v1.h"
 
+#include "exception_util.h"
 #include "ccu_api_exception.h"
 
 namespace hcomm {
@@ -79,22 +80,207 @@ void Variable::operator=(Variable&& other)
 
 void Variable::operator=(const Variable &other)
 {
-    AppendToContext(context, std::make_shared<CcuRepAssign>(*this, other));
+    AppendToContext(context, std::make_shared<CcuRepAssign>(context->GetInsGenerator(), *this, other));
 }
 
 void Variable::operator=(uint64_t immediate)
 {
-    AppendToContext(context, std::make_shared<CcuRepAssign>(*this, immediate));
+    AppendToContext(context, std::make_shared<CcuRepAssign>(context->GetInsGenerator(), *this, immediate));
+}
+
+void Variable::VarVarAppendToContext(CcuArithmeticOperator<Variable, Variable> op)
+{
+    switch (op.type) {
+        case CcuArithmeticOperatorType::ADDITION: {
+            AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::MULTIPLICATION: {
+            AppendToContext(context, std::make_shared<CcuRepMul>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::SUBTRACTION: {
+            AppendToContext(context, std::make_shared<CcuRepSub>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported Arithmetic operate between var and var.");
+        }
+    }
 }
 
 void Variable::operator=(CcuArithmeticOperator<Variable, Variable> op)
 {
-    AppendToContext(context, std::make_shared<CcuRepAdd>(*this, op.lhs, op.rhs));
+    VarVarAppendToContext(op);
+}
+
+void Variable::VarImmedAppendToContext(CcuArithmeticOperator<Variable, uint16_t> op)
+{
+    switch (op.type) {
+        case CcuArithmeticOperatorType::ADDITION: {
+            AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::MULTIPLICATION: {
+            AppendToContext(context, std::make_shared<CcuRepMul>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::SUBTRACTION: {
+            AppendToContext(context, std::make_shared<CcuRepSub>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported Arithmetic operate between var and immed.");
+        }
+    }
+}
+
+void Variable::operator=(CcuArithmeticOperator<Variable, uint16_t> op)
+{
+    VarImmedAppendToContext(op);
+}
+
+
+void Variable::AddrImmedAppendToContext(CcuArithmeticOperator<Address, uint16_t> op)
+{
+    switch (op.type) {
+        case CcuArithmeticOperatorType::ADDITION: {
+            AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::MULTIPLICATION: {
+            AppendToContext(context, std::make_shared<CcuRepMul>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::SUBTRACTION: {
+            AppendToContext(context, std::make_shared<CcuRepSub>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported Arithmetic operate between var and addr.");
+        }
+    }
+}
+
+void Variable::operator=(CcuArithmeticOperator<Address, uint16_t> op)
+{
+    AddrImmedAppendToContext(op);
 }
 
 void Variable::operator+=(const Variable &other)
 {
-    AppendToContext(context, std::make_shared<CcuRepAdd>(*this, other));
+    AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, other));
+}
+
+void Variable::operator+=(const uint16_t immediate)
+{
+    AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, immediate));
+}
+
+void Variable::operator*=(const Variable &other)
+{
+    AppendToContext(context, std::make_shared<CcuRepMul>(context->GetInsGenerator(), *this, other));
+}
+
+void Variable::operator*=(uint16_t immediate)
+{
+    AppendToContext(context, std::make_shared<CcuRepMul>(context->GetInsGenerator(), *this, immediate));
+}
+
+void Variable::operator-=(const Variable &other)
+{
+    AppendToContext(context, std::make_shared<CcuRepSub>(context->GetInsGenerator(), *this, other));
+}
+
+void Variable::operator-=(uint16_t immediate)
+{
+    AppendToContext(context, std::make_shared<CcuRepSub>(context->GetInsGenerator(), *this, immediate));
+}
+
+void Variable::operator&=(const Variable &other)
+{
+    AppendToContext(context, std::make_shared<CcuRepAnd>(*this, other, context->GetInsGenerator()));
+}
+
+void Variable::operator|=(const Variable &other)
+{
+    AppendToContext(context, std::make_shared<CcuRepOr>(*this, other, context->GetInsGenerator()));
+}
+
+void Variable::operator^=(const Variable &other)
+{
+    AppendToContext(context, std::make_shared<CcuRepXor>(*this, other, context->GetInsGenerator()));
+}
+
+void Variable::VarVarLogicAppendToContext(CcuLogicOperator<Variable, Variable> op)
+{
+    switch (op.type) {
+        case CcuLogicOperatorType::AND: {
+            AppendToContext(context, std::make_shared<CcuRepAnd>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            break;
+        }
+        case CcuLogicOperatorType::OR: {
+            AppendToContext(context, std::make_shared<CcuRepOr>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            break;
+        }
+        case CcuLogicOperatorType::XOR: {
+            AppendToContext(context, std::make_shared<CcuRepXor>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported Logic operate between var and var");
+        }
+    }
+}
+
+void Variable::AddrLogicAppendToContext(CcuLogicOperator<Variable> op)
+{
+    switch (op.type) {
+        case CcuLogicOperatorType::NOT: {
+            AppendToContext(context, std::make_shared<CcuRepNot>(*this, op.lhs, context->GetInsGenerator()));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported Logic operate between addr and immedB.");
+        }
+    }
+}
+
+void Variable::operator=(CcuLogicOperator<Variable, Variable> op)
+{
+    VarVarLogicAppendToContext(op);
+}
+
+void Variable::operator=(CcuLogicOperator<Variable> op)
+{
+    AddrLogicAppendToContext(op);
+}
+
+void Variable::operator=(CcuShiftOperator<Variable, Variable> op)
+{
+    switch (op.type) {
+        case CcuShiftType::RIGHT: {
+            AppendToContext(context, std::make_shared<CcuRepShR>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            break;
+        }
+        case CcuShiftType::LEFT: {
+            AppendToContext(context, std::make_shared<CcuRepShL>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported shift bit operate between var and immed.");
+        }
+    }
+}
+
+void Variable::operator<<=(const Variable &other) const
+{
+    AppendToContext(context, std::make_shared<CcuRepShL>(*this, other, context->GetInsGenerator()));
+}
+
+void Variable::operator>>=(const Variable &other) const
+{
+    AppendToContext(context, std::make_shared<CcuRepShR>(*this, other, context->GetInsGenerator()));
 }
 
 Address::Address(CcuRepContext* context) : CcuVirRes(context)
@@ -106,6 +292,11 @@ Address::Address(const Address& other): CcuVirRes(other.context)
     phyRes = other.phyRes;
 }
 
+Address::Address(Variable &&other): CcuVirRes(other.GetCurContext())
+{
+    phyRes = other.GetCurPhyRes();
+}
+
 void Address::operator=(Address&& other)
 {
     phyRes = other.phyRes;
@@ -114,38 +305,194 @@ void Address::operator=(Address&& other)
 
 void Address::operator=(const Address &other)
 {
-    AppendToContext(context, std::make_shared<CcuRepAssign>(*this, other));
+    AppendToContext(context, std::make_shared<CcuRepAssign>(context->GetInsGenerator(), *this, other));
 }
 
 void Address::operator=(const Variable &other)
 {
-    AppendToContext(context, std::make_shared<CcuRepAssign>(*this, other));
+    AppendToContext(context, std::make_shared<CcuRepAssign>(context->GetInsGenerator(), *this, other));
 }
 
 void Address::operator=(uint64_t immediate)
 {
-    AppendToContext(context, std::make_shared<CcuRepAssign>(*this, immediate));
+    AppendToContext(context, std::make_shared<CcuRepAssign>(context->GetInsGenerator(), *this, immediate));
 }
 
+void Address::VarAddrAppendToContext(CcuArithmeticOperator<Variable, Address> op)
+{
+    switch (op.type) {
+        case CcuArithmeticOperatorType::ADDITION: {
+            AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, op.rhs, op.lhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::MULTIPLICATION: {
+            AppendToContext(context, std::make_shared<CcuRepMul>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::SUBTRACTION: {
+            AppendToContext(context, std::make_shared<CcuRepSub>(context->GetInsGenerator(), *this, op.rhs, op.lhs));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported Arithmetic operate between var and addr.");
+        }
+    }
+}
 void Address::operator=(CcuArithmeticOperator<Variable, Address> op)
 {
-    AppendToContext(context, std::make_shared<CcuRepAdd>(*this, op.rhs, op.lhs));
+    VarAddrAppendToContext(op);
+}
+
+void Address::AddrAddrAppendToContext(CcuArithmeticOperator<Address, Address> op)
+{
+    switch (op.type) {
+        case CcuArithmeticOperatorType::ADDITION: {
+            AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported Arithmetic operate between var and addr.");
+        }
+    }
 }
 
 void Address::operator=(CcuArithmeticOperator<Address, Address> op)
 {
-    AppendToContext(context, std::make_shared<CcuRepAdd>(*this, op.lhs, op.rhs));
+    AddrAddrAppendToContext(op);
+}
+
+void Address::VarImmedAppendToContext(CcuArithmeticOperator<Variable, uint16_t> op)
+{
+    switch (op.type) {
+        case CcuArithmeticOperatorType::ADDITION: {
+            AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::MULTIPLICATION: {
+            AppendToContext(context, std::make_shared<CcuRepMul>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::SUBTRACTION: {
+            AppendToContext(context, std::make_shared<CcuRepSub>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported Arithmetic operate between var and immed.");
+        }
+    }
+}
+void Address::operator=(CcuArithmeticOperator<Variable, uint16_t> op)
+{
+    VarImmedAppendToContext(op);
+}
+
+void Address::AddrImmedAppendToContext(CcuArithmeticOperator<Address, uint16_t> op)
+{
+    switch (op.type) {
+        case CcuArithmeticOperatorType::ADDITION: {
+            AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::MULTIPLICATION: {
+            AppendToContext(context, std::make_shared<CcuRepMul>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::SUBTRACTION: {
+            AppendToContext(context, std::make_shared<CcuRepSub>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported Arithmetic operate between var and addr.");
+        }
+    }
+}
+void Address::operator=(CcuArithmeticOperator<Address, uint16_t> op)
+{
+    AddrImmedAppendToContext(op);
+}
+
+void Address::VarVarAppendToContext(CcuArithmeticOperator<Variable, Variable> op)
+{
+    switch (op.type) {
+        case CcuArithmeticOperatorType::ADDITION: {
+            AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        case CcuArithmeticOperatorType::MULTIPLICATION: {
+            AppendToContext(context, std::make_shared<CcuRepMul>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported Arithmetic operate between var and var.");
+        }
+    }
+}
+
+void Address::operator=(CcuArithmeticOperator<Variable, Variable> op)
+{
+    VarVarAppendToContext(op);
 }
 
 void Address::operator+=(const Variable &other)
 {
-    AppendToContext(context, std::make_shared<CcuRepAdd>(*this, other));
+    AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, other));
+}
+
+void Address::operator+=(const uint16_t immediate)
+{
+    AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, immediate));
+}
+
+void Address::operator*=(const Variable &other)
+{
+    AppendToContext(context, std::make_shared<CcuRepMul>(context->GetInsGenerator(), *this, other));
+}
+
+void Address::operator*=(const uint16_t immediate)
+{
+    AppendToContext(context, std::make_shared<CcuRepMul>(context->GetInsGenerator(), *this, immediate));
+}
+
+void Address::operator-=(const Variable &other)
+{
+    AppendToContext(context, std::make_shared<CcuRepSub>(context->GetInsGenerator(), *this, other));
+}
+
+void Address::operator-=(const uint16_t immediate)
+{
+    AppendToContext(context, std::make_shared<CcuRepSub>(context->GetInsGenerator(), *this, immediate));
+}
+
+void Address::operator=(CcuShiftOperator<Variable, Variable> op)
+{
+    switch (op.type) {
+        case CcuShiftType::RIGHT: {
+            AppendToContext(context, std::make_shared<CcuRepShR>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            break;
+        }
+        case CcuShiftType::LEFT: {
+            AppendToContext(context, std::make_shared<CcuRepShL>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported shift bit operate between var and var.");
+        }
+    }
+}
+
+void Address::operator<<=(const Variable &other)
+{
+    AppendToContext(context, std::make_shared<CcuRepShL>(*this, other, context->GetInsGenerator()));
+}
+
+void Address::operator>>=(const Variable &other)
+{
+    AppendToContext(context, std::make_shared<CcuRepShR>(*this, other, context->GetInsGenerator()));
 }
 
 LocalNotify::LocalNotify(CcuRepContext* context) : CcuVirRes(context)
 {
 }
-
 
 CcuBuffer::CcuBuffer(CcuRepContext* context) : CcuVirRes(context)
 {
@@ -170,6 +517,11 @@ Executor::Executor(CcuRepContext* context) : CcuVirRes(context)
 
 CompletedEvent::CompletedEvent(CcuRepContext* context) : CcuVirRes(context)
 {
+}
+
+void CompletedEvent::SetMask(uint32_t completedMask)
+{
+    mask = completedMask;
 }
 
 }; // namespace CcuRep

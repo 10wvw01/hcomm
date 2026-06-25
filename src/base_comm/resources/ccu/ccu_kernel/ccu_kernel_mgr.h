@@ -20,6 +20,8 @@
 #include "ccu_dev_mgr_imp.h"
 #include "../ccu_representation/reps/translator/ccu_rep_translator_v1.h"
 
+#include "ccu_ins_generater_base.h"
+
 namespace hcomm {
 
 using namespace CcuRep;
