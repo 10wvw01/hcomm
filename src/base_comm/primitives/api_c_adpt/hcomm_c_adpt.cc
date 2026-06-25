@@ -170,10 +170,30 @@ HcommResult ProcessHcommChannelDescs(const HcommChannelDesc &channelDesc, HcommC
             channelDesc.header.version, HCOMM_CHANNEL_VERSION);
     }
 
-    // v1：无 union 之后的通信域 qos；或 header.size 未覆盖当前结构体时，不解析传入的 qos 字节
-    if (channelDesc.header.version <= HCOMM_CHANNEL_VERSION_ONE ||
-        channelDesc.header.size < sizeof(HcommChannelDesc)) {
+    // qos：低版本时置默认值
+    if (channelDesc.header.version <= HCOMM_CHANNEL_VERSION_ONE) {
         channelDescFinal.qos = 0xFFFFFFFFU;
+    } else {
+        channelDescFinal.qos = channelDesc.qos;
+    }
+
+    // v3：channelName，低版本时置 NULL
+    if (channelDesc.header.version < HCOMM_CHANNEL_VERSION) {
+        channelDescFinal.channelName = nullptr;
+    } else {
+        channelDescFinal.channelName = channelDesc.channelName;
+        if (channelDescFinal.channelName != nullptr &&
+            reinterpret_cast<uintptr_t>(channelDescFinal.channelName) == static_cast<uintptr_t>(-1)) {
+            channelDescFinal.channelName = nullptr;
+        }
+    }
+
+    if (channelDescFinal.channelName != nullptr) {
+        size_t nameLen = strnlen(channelDescFinal.channelName, HCOMM_CHANNEL_NAME_MAX_LEN + 1);
+        if (nameLen > HCOMM_CHANNEL_NAME_MAX_LEN) {
+            HCCL_ERROR("[%s] channelName too long, max len[%u].", __func__, HCOMM_CHANNEL_NAME_MAX_LEN);
+            return HCCL_E_PARA;
+        }
     }
 
     return HCOMM_SUCCESS;
