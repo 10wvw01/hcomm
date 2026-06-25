@@ -81,11 +81,121 @@
 
 ### 5.1 整体构建流程时序图
 
-![new_topo_builder 整体构建流程时序图](diagrams/new_topo_builder/ntb_05_new_topo_builder_整体构建流程时序图.png)
+```mermaid
+sequenceDiagram
+    actor Caller as CommunicatorImpl<br/>(外部调用方)
+    participant Builder as RankGraphBuilder<br/>(编排器)
+    participant PhyBuilder as PhyTopoBuilder<br/>(物理拓扑构建器)
+    participant PhyTopo as PhyTopo<br/>(物理拓扑单例)
+    participant RankGraph as RankGraph<br/>(逻辑Rank图)
+    participant Updater as UpdaterFor64Plus1<br/>(备用设备更新器)
+    participant Detour as DetourService<br/>(绕行链路服务)
+
+    Caller->>Builder: Build(ranktable, topoPath, myRank)
+
+    rect rgb(230, 245, 255)
+    Note over Caller,Detour: 阶段1：构建物理拓扑
+    Builder->>PhyBuilder: GetInstance().Build(topoPath)
+    alt PhyTopo 未初始化
+        PhyBuilder->>PhyBuilder: LoadTopoInfo(topoPath) → 解析 topo.json 产出 TopoInfo
+        loop 每个网络层 netLayer
+            PhyBuilder->>PhyBuilder: CreateGraph(edges) → 创建 Peer/Fabric 节点、Link 边
+            PhyBuilder->>PhyTopo: AddTopoGraph(netLayer, graph)
+        end
+        PhyBuilder->>PhyTopo: InitFinish()
+    else PhyTopo 已初始化
+        PhyBuilder-->>Builder: 跳过（幂等）
+    end
+    Builder->>PhyBuilder: GetTopoInfo()
+    PhyBuilder-->>Builder: topoInfo_
+    end
+
+    rect rgb(255, 245, 230)
+    Note over Caller,Detour: 阶段2：解析 Rank Table
+    Builder->>Builder: 解析 ranktable 字符串 → RankTableInfo
+    Builder->>Builder: rankTable_ = make_unique<RankTableInfo>()
+    end
+
+    rect rgb(240, 255, 240)
+    Note over Caller,Detour: 阶段3：构建逻辑 Rank 图
+    Builder->>RankGraph: new RankGraph(myRank_)
+    Builder->>Builder: BuildRankGraph()
+
+    Note over Builder,RankGraph: 步骤3a: BuildFromRankTable
+    loop 每个 NewRankInfo
+        Builder->>Updater: SaveReplaceInfo(rankInfo)
+        Builder->>RankGraph: AddPeer(NetInstance::Peer)
+        loop 每个 RankLevelInfo
+            Builder->>Builder: GetOrCreateNetInstance(netType)<br/>TOPO_FILE_DESC→InnerNetInstance / CLOS→ClosNetInstance
+            Builder->>RankGraph: AddNetInstance(level, netInstId, netInst)
+        end
+    end
+    loop myRank 的每个网络层
+        alt layer 0
+            Builder->>Builder: AddTopoDescFabricInfo() → 从 PhyTopo layer-0 构建 Fabric + peer2net
+        else 更高层
+            Builder->>Builder: AddFabricInfo(level) → CLOS 按 planeId 构建 Fabric + AddPeer2NetLink
+        end
+    end
+    Builder->>RankGraph: InitInnerRanks()
+
+    Note over Builder,RankGraph: 步骤3b: BuildPeer2PeerLinks
+    loop 每对内部 rank
+        Builder->>PhyTopo: GetTopoGraph(0) → 获取 peer2peer 边
+        Builder->>Builder: ConstructConnIFromPhyTopoConnIAndPortMap() → 端口→IP 映射
+        Builder->>RankGraph: innerNetInstance->AddLink(link)
+    end
+
+    Note over Builder,Updater: 步骤3c: 64+1 备用设备更新
+    Builder->>Updater: UpdateRankGraph(rankGraph_, rankTable_)
+    alt 存在备用设备 (localId=64)
+        Updater->>RankGraph: 修改 netInstance → 替换故障设备链路、添加 peer2backup、删除 backup→fabric
+    end
+
+    Note over Builder: 步骤3d: 更新拓扑实例
+    Builder->>Builder: UpdateTopoInstForMyRankOnly() → 记录 topoInstId/topoType
+
+    Note over Builder,Detour: 步骤3e: 插入绕行链路
+    Builder->>Detour: GetInstance().InsertDetourLinks(rankGraph_, rankTable_)
+    alt rankTable.detour && 环境配置启用
+        Detour->>Detour: 选择绕行规则表（按 inner ranks 行列布局选 DETOUR_2P/4P）
+        loop 每个 (src, dst) 对
+            Detour->>RankGraph: 添加2跳绕行链路（SEND_ONLY / RECV_ONLY，经中间 peer 转发）
+        end
+    end
+
+    Note over Builder: 步骤3f: 设置端点描述符
+    Builder->>Builder: SetEndpointDesc() → 为 myRank 的 peer 构建 EndpointDesc
+    Builder->>RankGraph: InitFinish()
+    Builder->>RankGraph: Dump()
+    end
+
+    Builder-->>Caller: return unique_ptr<RankGraph>
+```
 
 ### 5.2 恢复构建路径时序图
 
-![new_topo_builder 恢复构建路径时序图](diagrams/new_topo_builder/ntb_06_new_topo_builder_恢复构建路径时序图.png)
+```mermaid
+sequenceDiagram
+    actor Caller as CommunicatorImpl<br/>RecoverRankGraphData
+    participant Builder as RankGraphBuilder
+    participant PhyBuilder as PhyTopoBuilder
+    participant PhyTopo as PhyTopo
+
+    Caller->>Builder: RecoverBuild(rankTableInfo, topoInfo, myRank)
+
+    Builder->>PhyBuilder: GetInstance().RecoverBuild(topoInfo)
+    Note right of PhyBuilder: 从内存中的 TopoInfo 重建 PhyTopo<br/>（不重新读取文件）
+
+    PhyBuilder->>PhyBuilder: CreateGraph(edges) [每个netLayer]
+    PhyBuilder->>PhyTopo: AddTopoGraph(netLayer, graph)
+    PhyBuilder->>PhyTopo: InitFinish()
+
+    Builder->>Builder: BuildRankGraph()
+    Note right of Builder: 与正常构建路径相同：<br/>BuildFromRankTable →<br/>BuildPeer2PeerLinks →<br/>UpdaterFor64Plus1 →<br/>UpdateTopoInstForMyRankOnly →<br/>InsertDetourLinks →<br/>SetEndpointDesc →<br/>InitFinish
+
+    Builder-->>Caller: return unique_ptr<RankGraph>
+```
 
 ---
 
