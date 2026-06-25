@@ -270,8 +270,6 @@ typedef struct {
 
 /** v1 描述符在内存中的长度（不含 union 之后的 trailing qos），用于兼容校验 */
 #define HCOMM_CHANNEL_DESC_ABI_V1_SIZE (offsetof(HcommChannelDesc, qos))
-/** v2 描述符在内存中的长度（不含 channelName 指针），用于兼容校验 */
-#define HCOMM_CHANNEL_DESC_ABI_V2_SIZE (offsetof(HcommChannelDesc, channelName))
 
 /**
  * @brief 初始化EndpointDesc结构体

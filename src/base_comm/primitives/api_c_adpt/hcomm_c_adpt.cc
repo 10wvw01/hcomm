@@ -131,6 +131,22 @@ HcommResult CheckRoceAttr(HcommChannelDesc &channelDesc)
 }
 
 namespace {
+void ApplyHcommChannelDescV1Fields(const HcommChannelDesc &channelDesc, HcommChannelDesc &channelDescFinal)
+{
+    if (channelDesc.header.version < HCOMM_CHANNEL_VERSION_ONE) {
+        return;
+    }
+
+    channelDescFinal.remoteEndpoint = channelDesc.remoteEndpoint;
+    channelDescFinal.notifyNum = channelDesc.notifyNum;
+    channelDescFinal.exchangeAllMems = channelDesc.exchangeAllMems;
+    channelDescFinal.memHandles = channelDesc.memHandles;
+    channelDescFinal.memHandleNum = channelDesc.memHandleNum;
+    channelDescFinal.socket = channelDesc.socket;
+    channelDescFinal.role = channelDesc.role;
+    channelDescFinal.port = channelDesc.port;
+}
+
 HcommResult ProcessHcommChannelDescs(const HcommChannelDesc &channelDesc, HcommChannelDesc &channelDescFinal)
 {
     if (channelDesc.header.size < sizeof(CommAbiHeader)) {
@@ -148,18 +164,7 @@ HcommResult ProcessHcommChannelDescs(const HcommChannelDesc &channelDesc, HcommC
         channelDescFinal.header.size : channelDesc.header.size) - sizeof(CommAbiHeader);
     CHK_SAFETY_FUNC_RET(memcpy_s(reinterpret_cast<uint8_t *>(&channelDescFinal) + sizeof(CommAbiHeader), copySize,
         reinterpret_cast<const uint8_t *>(&channelDesc) + sizeof(CommAbiHeader), copySize));
-
-    if (channelDesc.header.version >= HCOMM_CHANNEL_VERSION_ONE) {
-        channelDescFinal.remoteEndpoint = channelDesc.remoteEndpoint;
-        channelDescFinal.notifyNum = channelDesc.notifyNum;
-        channelDescFinal.exchangeAllMems = channelDesc.exchangeAllMems;
-        channelDescFinal.memHandles = channelDesc.memHandles;
-        channelDescFinal.memHandleNum = channelDesc.memHandleNum;
-        channelDescFinal.socket = channelDesc.socket;
-        channelDescFinal.role = channelDesc.role;
-        channelDescFinal.port = channelDesc.port;
-    }
-
+    ApplyHcommChannelDescV1Fields(channelDesc, channelDescFinal);
     if (channelDesc.header.version > HCOMM_CHANNEL_VERSION) {
         HCCL_RUN_WARNING("The version of provided [%u] is higher than the current version[%u], "
             "unsupported configuration will be ignored.",
