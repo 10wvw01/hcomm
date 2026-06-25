@@ -351,8 +351,11 @@ CcuResult HcommCcuVariableAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
+    auto *resPack = ccuIns->GetResPack();
+    CCU_CHK_PTR_NULL(resPack);
+
     CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).Acquire(
-        insHandle, hcomm::CcuVarEventType::VARIABLE, dieId, num, *varHandle));
+        insHandle, resPack->GetCcuResRepo(), hcomm::CcuVarEventType::VARIABLE, dieId, num, *varHandle));
 
     return CcuResult::CCU_SUCCESS;
 }
@@ -366,30 +369,33 @@ CcuResult HcommCcuEventAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_t n
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
+    auto *resPack = ccuIns->GetResPack();
+    CCU_CHK_PTR_NULL(resPack);
+
     CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).Acquire(
-        insHandle, hcomm::CcuVarEventType::EVENT, dieId, num, *eventHandle));
+        insHandle, resPack->GetCcuResRepo(), hcomm::CcuVarEventType::EVENT, dieId, num, *eventHandle));
 
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult HcommCcuVariableAddrGet(CcuVariableHandle varHandle, uint64_t *va)
+CcuResult HcommCcuVariableAddrGet(CcuVariableHandle varHandle, uint32_t index, uint64_t *va)
 {
     CCU_CHK_PTR_NULL(va);
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).GetAddr(
-        hcomm::CcuVarEventType::VARIABLE, varHandle, *va));
+        hcomm::CcuVarEventType::VARIABLE, varHandle, index, *va));
 
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult HcommCcuEventAddrGet(CcuEventHandle eventHandle, uint64_t *va)
+CcuResult HcommCcuEventAddrGet(CcuEventHandle eventHandle, uint32_t index, uint64_t *va)
 {
     CCU_CHK_PTR_NULL(va);
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).GetAddr(
-        hcomm::CcuVarEventType::EVENT, eventHandle, *va));
+        hcomm::CcuVarEventType::EVENT, eventHandle, index, *va));
 
     return CcuResult::CCU_SUCCESS;
 }

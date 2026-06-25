@@ -949,7 +949,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAcquireConsecutive_When_AllFin
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     uint64_t startVa = 0;
-    ccuRet = HcommCcuVariableAddrGet(varHandle, &startVa);
+    ccuRet = HcommCcuVariableAddrGet(varHandle, 0, &startVa);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     auto &resMgr = hcomm::CcuVarEventResMgr::GetInstance(fakeDeviceLogicId);
@@ -981,7 +981,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAcquireConsecutive_When_AllFin
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     uint64_t eventVa = 0;
-    ccuRet = HcommCcuEventAddrGet(eventHandle, &eventVa);
+    ccuRet = HcommCcuEventAddrGet(eventHandle, 0, &eventVa);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
     EXPECT_NE(eventVa, 0U);
 
