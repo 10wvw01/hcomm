@@ -1822,6 +1822,7 @@ RS_ATTRI_VISI_DEF int RsSocketSend(int fd, const void *data, uint64_t size)
 
 RS_ATTRI_VISI_DEF int RsHdcSocketSend(int fd, const void *data, uint64_t size)
 {
+    static __thread char buf[RS_BUF_SIZE] = {0};
     const void *sendData = data;
     uint64_t sendSize = size;
     int ret;
@@ -1829,8 +1830,8 @@ RS_ATTRI_VISI_DEF int RsHdcSocketSend(int fd, const void *data, uint64_t size)
     if (gRsCb->sslEnable == RS_SSL_ENABLE) {
         // reuse buf to fix SSL_write retry issue
         sendSize = (size > RS_BUF_SIZE) ? RS_BUF_SIZE : size;
-        (void)memcpy_s(gRsCb->buf, sendSize, data, sendSize);
-        sendData = gRsCb->buf;
+        (void)memcpy_s(buf, sendSize, data, sendSize);
+        sendData = buf;
     }
 
     ret = RsDrvSocketSend(fd, sendData, sendSize, MSG_DONTWAIT | MSG_NOSIGNAL);
@@ -1860,7 +1861,7 @@ RS_ATTRI_VISI_DEF int RsPeerSocketSend(uint32_t sslEnable, int fd, const void *d
                 hccp_info("ssl_adp_write fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
             CHK_PRT_RETURN((err == SSL_ERROR_SYSCALL) && (errNo == EAGAIN || errNo == EWOULDBLOCK || errNo == EINTR),
                 hccp_info("ssl_adp_write fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
-            hccp_warn("ssl_adp_write fd:%d ret:%d, size:%llu err:%d errno:%d", fd, ret, size, err, errNo);
+            hccp_run_warn("ssl_adp_write fd:%d ret:%d, size:%llu err:%d errno:%d", fd, ret, size, err, errNo);
         }
     } else {
         ret = (int)send(fd, data, size, MSG_DONTWAIT | MSG_NOSIGNAL);
@@ -1910,7 +1911,7 @@ RS_ATTRI_VISI_DEF int RsPeerSocketRecv(uint32_t sslEnable, int fd, void *data, u
                 hccp_dbg("ssl_adp_read fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
             CHK_PRT_RETURN((err == SSL_ERROR_SYSCALL) && (errNo == EAGAIN || errNo == EWOULDBLOCK || errNo == EINTR),
                 hccp_dbg("ssl_adp_read fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
-            hccp_dbg("ssl_adp_read fd:%d ret:%d, size:%llu err:%d errno:%d", fd, ret, size, err, errNo);
+            hccp_run_warn("ssl_adp_read fd:%d ret:%d, size:%llu err:%d errno:%d", fd, ret, size, err, errNo);
         }
     } else {
         ret = (int)recv(fd, data, size, MSG_DONTWAIT);
