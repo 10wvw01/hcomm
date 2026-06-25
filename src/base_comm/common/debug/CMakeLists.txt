@@ -10,7 +10,6 @@
 
 set(src_list
     aicpu_task_utils.cc
-    config_log.cc
 )
 
 if(TARGET ccl_kernel)
