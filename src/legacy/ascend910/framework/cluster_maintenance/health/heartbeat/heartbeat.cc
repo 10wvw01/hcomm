@@ -1586,11 +1586,12 @@ void Heartbeat::HeartbeatStatusMonitor()
             ret = !GetExternalInconsistentCheckSwitch()? RecvFrame(rem) : RecvFrameWithOpCheck(rem);
             if (ret == HCCL_E_INTERNAL) {
                 errorSocket_.push_back(rem);
-            } 
-            uint32_t threshold = lostThreshold_ << rankId2SocketMap_[rem].lostReportCnt; // LOST帧发送周期放长
-            if (rankId2SocketMap_[rem].lostNum >= threshold) {
-                SetStatus(rem, uid_, HeartBeatStatus::HEARTBEAT_LOST);
-                rankId2SocketMap_[rem].lostReportCnt++;
+            } else {
+                uint32_t threshold = lostThreshold_ << rankId2SocketMap_[rem].lostReportCnt;
+                if (rankId2SocketMap_[rem].lostNum >= threshold) {
+                    SetStatus(rem, uid_, HeartBeatStatus::HEARTBEAT_LOST);
+                    rankId2SocketMap_[rem].lostReportCnt++;
+                }
             }
         }
         CheckRecvOpInfoList();
