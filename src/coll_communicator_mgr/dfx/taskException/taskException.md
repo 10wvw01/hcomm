@@ -239,9 +239,9 @@ sequenceDiagram
     participant MirrorTaskManager
     participant TaskExceptionHostManager
     participant CcuTaskException
+    participant Legacy
     participant hccp组件
     participant error_manager组件
-    participant Legacy
 
     Runtime->>TaskExceptionHost: Process
     Note right of TaskExceptionHost: Runtime异常回调
@@ -347,8 +347,8 @@ sequenceDiagram
     participant MirrorTaskManager
     participant CcuTaskException
     participant CcuKernelMgr
-    participant hccp组件
     participant CcuComponent
+    participant hccp组件
 
     Runtime->>TaskExceptionHost: Process
     TaskExceptionHost->>MirrorTaskManager: FindTaskInfo
