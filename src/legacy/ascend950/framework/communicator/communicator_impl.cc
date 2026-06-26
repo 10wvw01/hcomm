@@ -2812,8 +2812,6 @@ void CommunicatorImpl::SetCommExecuteConfig(const OpExecuteConfig& inConfig)
         "[CommunicatorImpl][%s] update comm manager ccu status, comm id [%s], IsCommUsingCcuMs [%d], IsCommUsingCcuSched [%d]",
         __func__, GetId().c_str(), IsCommUsingCcuMs(), IsCommUsingCcuSched()); // 通信域粒度
 
-    TryInitCcuFeature(); // 单例结构整改前临时方案
-
     callback(GetId(), IsCommUsingCcuMs(), IsCommUsingCcuSched());
 }
 

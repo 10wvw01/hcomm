@@ -756,7 +756,6 @@ HcclResult CommManager::SetCommAcceleratorV2(Hccl::HcclCommunicator *communicato
     bool isMsAvailable = opbasedCommInfoV2.ccuStatus.IsMsAvailable(communicator->GetId());
     HCCL_INFO("[CommManager][%s] hcclAccelerator is [%s], isMsAvailable is [%d]", __func__, hcclAccelerator.Describe().c_str(), 
             isMsAvailable);
-    CHK_RET(communicator->SetAccelerator(hcclAccelerator, isMsAvailable));
     return HCCL_SUCCESS;
 }
 
