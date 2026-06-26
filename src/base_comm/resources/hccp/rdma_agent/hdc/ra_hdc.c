@@ -128,6 +128,7 @@ struct OpcodeInterfaceInfo gRaInterfaceInfoList[] = {
     {RA_RS_TLV_INIT, 0},
     {RA_RS_TLV_DEINIT, 0},
     {RA_RS_TLV_REQUEST, 0},
+    {RA_RS_TLV_REQUEST_V2, 0},
     {RA_RS_GET_TLS_ENABLE, 0},
     {RA_RS_GET_SEC_RANDOM, 0},
     {RA_RS_GET_HCCN_CFG, 0},

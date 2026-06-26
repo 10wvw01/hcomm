@@ -63,6 +63,18 @@ union OpTlvRequestData {
     } rxData;
 };
 
+union OpTlvRequestDataV2 {
+    struct {
+        struct TlvRequestMsgHead head;
+        char data[MAX_TLV_MSG_DATA_LEN_V2];
+    } txData;
+
+    struct {
+        unsigned int recvBytes;
+        char recvData[MAX_TLV_MSG_DATA_LEN_V2];
+    } rxData;
+};
+
 int RaHdcTlvInit(struct RaTlvHandle *tlvHandle);
 int RaHdcTlvDeinit(struct RaTlvHandle *tlvHandle);
 int RaHdcTlvRequest(struct RaTlvHandle *tlvHandle, unsigned int moduleType,
