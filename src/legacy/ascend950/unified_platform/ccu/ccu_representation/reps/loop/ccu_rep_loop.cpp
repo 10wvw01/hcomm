@@ -69,6 +69,10 @@ bool CcuRepLoop::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &
     }
     uint16_t endInstrId = startInstrId + loopInstrCount - 1;
 
+    HCCL_INFO("[CcuRepLoop::Translate][TRACE] curInstrId[%u], loopBlock->StartInstrId[%u], loopBlock->InstrCount[%u], "
+              "loopStart[%u], loopEnd[%u]",
+              instrId, startInstrId, loopInstrCount, startInstrId, endInstrId);
+
     LoopInstr(instr++, startInstrId, endInstrId, loopParam.Id());
 
     instrId += instrCount;
