@@ -12,6 +12,7 @@
 
 #include "rma_buffer.h"
 #include "exchange_ipc_buffer_dto.h"
+#include "orion_adapter_rts.h"
 
 namespace Hccl {
 
