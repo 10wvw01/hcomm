@@ -84,6 +84,15 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
 
     for (uint32_t i = 0; i < channelNum; ++i) {
         std::shared_ptr<Channel> tmpPtr = nullptr;
+        const bool hasChannelName = channelDescs[i].channelName != nullptr &&
+            reinterpret_cast<uintptr_t>(channelDescs[i].channelName) != static_cast<uintptr_t>(-1);
+        HCCL_INFO("[zc][%s] idx[%u], before CreateChannel engine[%d], protocol[%d], "
+            "channelNamePtr[%p], channelName[%s], socket[%p], role[%d], port[%u].",
+            __func__, i, static_cast<int>(engine), static_cast<int>(channelDescs[i].remoteEndpoint.protocol),
+            static_cast<void *>(channelDescs[i].channelName),
+            hasChannelName ? channelDescs[i].channelName : "<null>",
+            static_cast<void *>(channelDescs[i].socket), static_cast<int>(channelDescs[i].role),
+            channelDescs[i].port);
         CHK_RET_UNAVAIL(Channel::CreateChannel(endpointHandle, engine, channelDescs[i], tmpPtr));
         CHK_SMART_PTR_NULL(tmpPtr);
 

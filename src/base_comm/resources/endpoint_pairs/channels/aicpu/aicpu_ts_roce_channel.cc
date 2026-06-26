@@ -117,6 +117,11 @@ HcclResult AicpuTsRoceChannel::BuildSocketTagName(std::string &outTag) const
     if (channelDesc_.channelName != nullptr &&
         reinterpret_cast<uintptr_t>(channelDesc_.channelName) != static_cast<uintptr_t>(-1)) {
         outTag = std::string(channelDesc_.channelName);
+        HCCL_INFO("[zc][AicpuTsRoceChannel::%s] use channelName, channelNamePtr[%p], channelName[%s], "
+            "selected socketTag[%s], socket[%p], role[%d], port[%u].",
+            __func__, static_cast<void *>(channelDesc_.channelName), channelDesc_.channelName,
+            outTag.c_str(), static_cast<void *>(channelDesc_.socket), static_cast<int>(channelDesc_.role),
+            channelDesc_.port);
         if (outTag.size() + 1U > SOCK_CONN_TAG_SIZE) {
             HCCL_ERROR("[AicpuTsRoceChannel] channelName too long (max %u bytes)",
                 static_cast<unsigned int>(SOCK_CONN_TAG_SIZE - 1U));
@@ -133,6 +138,10 @@ HcclResult AicpuTsRoceChannel::BuildSocketTagName(std::string &outTag) const
     const std::string serverStr(isLocalIpClient_ ? remoteIp.GetReadableIP() : localIp.GetReadableIP());
     const uint32_t port = channelDesc_.port != 0 ? channelDesc_.port : kDefaultRocePort;
     outTag = clientStr + "_" + serverStr + ":" + std::to_string(port);
+    HCCL_INFO("[zc][AicpuTsRoceChannel::%s] channelName unavailable, channelNamePtr[%p], selected socketTag[%s], "
+        "socket[%p], role[%d], port[%u].",
+        __func__, static_cast<void *>(channelDesc_.channelName), outTag.c_str(),
+        static_cast<void *>(channelDesc_.socket), static_cast<int>(channelDesc_.role), channelDesc_.port);
     if (outTag.size() + 1U > SOCK_CONN_TAG_SIZE) {
         HCCL_ERROR("[AicpuTsRoceChannel] socketTag too long (max %u bytes)", static_cast<unsigned int>(SOCK_CONN_TAG_SIZE - 1U));
         return HCCL_E_PARA;

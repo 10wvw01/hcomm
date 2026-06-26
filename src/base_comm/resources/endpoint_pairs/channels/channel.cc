@@ -33,6 +33,14 @@ HcclResult Channel::CreateChannel(
 {
     DevType deviceType = DevType::DEV_TYPE_COUNT;
     CHK_RET(hrtGetDeviceType(deviceType));
+    const bool hasChannelName = channelDesc.channelName != nullptr &&
+        reinterpret_cast<uintptr_t>(channelDesc.channelName) != static_cast<uintptr_t>(-1);
+    HCCL_INFO("[zc][%s] engine[%d], protocol[%d], deviceType[%d], channelNamePtr[%p], "
+        "channelName[%s], socket[%p], role[%d], port[%u].",
+        __func__, static_cast<int>(engine), static_cast<int>(channelDesc.remoteEndpoint.protocol),
+        static_cast<int>(deviceType), static_cast<void *>(channelDesc.channelName),
+        hasChannelName ? channelDesc.channelName : "<null>", static_cast<void *>(channelDesc.socket),
+        static_cast<int>(channelDesc.role), channelDesc.port);
     std::shared_ptr<Channel> uniqueChannelPtr;
     switch (engine) {
         case COMM_ENGINE_CPU:

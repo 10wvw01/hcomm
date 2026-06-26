@@ -78,6 +78,13 @@ HcclResult AicpuTsRoceChannelV2::StartListen()
 HcclResult AicpuTsRoceChannelV2::BuildSocket()
 {
     if (socket_ != nullptr) {
+        const bool hasChannelName = channelDesc_.channelName != nullptr &&
+            reinterpret_cast<uintptr_t>(channelDesc_.channelName) != static_cast<uintptr_t>(-1);
+        HCCL_INFO("[zc][AicpuTsRoceChannelV2::%s] socket already exists, skip rebuild. "
+            "channelNamePtr[%p], channelName[%s], socket[%p], role[%d], port[%u].",
+            __func__, static_cast<void *>(channelDesc_.channelName),
+            hasChannelName ? channelDesc_.channelName : "<null>", static_cast<void *>(socket_),
+            static_cast<int>(channelDesc_.role), channelDesc_.port);
         return HCCL_SUCCESS;
     }
     HCCL_INFO("[AicpuTsRoceChannelV2::%s] socket ptr is NULL, rebuild Socket", __func__);
@@ -93,6 +100,13 @@ HcclResult AicpuTsRoceChannelV2::BuildSocket()
     std::string socketTag = (channelDesc_.channelName != nullptr &&
         reinterpret_cast<uintptr_t>(channelDesc_.channelName) != static_cast<uintptr_t>(-1))
         ? std::string(channelDesc_.channelName) : "AUTOMATIC_SOCKET_TAG";
+    HCCL_INFO("[zc][AicpuTsRoceChannelV2::%s] channelNamePtr[%p], channelName[%s], selected socketTag[%s], "
+        "socket[%p], role[%d], port[%u].",
+        __func__, static_cast<void *>(channelDesc_.channelName),
+        (channelDesc_.channelName != nullptr &&
+        reinterpret_cast<uintptr_t>(channelDesc_.channelName) != static_cast<uintptr_t>(-1)) ?
+            channelDesc_.channelName : "<null>",
+        socketTag.c_str(), static_cast<void *>(channelDesc_.socket), static_cast<int>(channelDesc_.role), port);
     bool isServer = (channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER);
     Hccl::SocketConfig socketConfig = Hccl::SocketConfig(linkData, port, socketTag, isServer);
     CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(socketConfig, socket_));
@@ -1024,4 +1038,3 @@ HcommChannelKind AicpuTsRoceChannelV2::GetChannelKind() const
     return HcommChannelKind::AICPU_TS_ROCE_V2;
 }
 } // namespace hcomm
-

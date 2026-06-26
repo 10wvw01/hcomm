@@ -361,6 +361,13 @@ HcclResult AivUrmaChannel::ParseInputParam()
 HcclResult AivUrmaChannel::BuildSocket()
 {
     if (socket_ != nullptr) {
+        const bool hasChannelName = channelDesc_.channelName != nullptr &&
+            reinterpret_cast<uintptr_t>(channelDesc_.channelName) != static_cast<uintptr_t>(-1);
+        HCCL_INFO("[zc][AivUrmaChannel::%s] socket already exists, skip rebuild. "
+            "channelNamePtr[%p], channelName[%s], socket[%p], role[%d], port[%u].",
+            __func__, static_cast<void *>(channelDesc_.channelName),
+            hasChannelName ? channelDesc_.channelName : "<null>", static_cast<void *>(socket_),
+            static_cast<int>(channelDesc_.role), channelDesc_.port);
         return HCCL_SUCCESS;
     }
     HCCL_INFO("[AivUrmaChannel][%s] socket ptr is NULL, rebuildSocket", __func__);
@@ -383,6 +390,14 @@ HcclResult AivUrmaChannel::BuildSocket()
     std::string socketTag = (channelDesc_.channelName != nullptr &&
         reinterpret_cast<uintptr_t>(channelDesc_.channelName) != static_cast<uintptr_t>(-1))
         ? std::string(channelDesc_.channelName) : "AUTOMATIC_SOCKET_TAG";
+    HCCL_INFO("[zc][AivUrmaChannel::%s] channelNamePtr[%p], channelName[%s], selected socketTag[%s], "
+        "socket[%p], role[%d], port[%u].",
+        __func__, static_cast<void *>(channelDesc_.channelName),
+        (channelDesc_.channelName != nullptr &&
+        reinterpret_cast<uintptr_t>(channelDesc_.channelName) != static_cast<uintptr_t>(-1)) ?
+            channelDesc_.channelName : "<null>",
+        socketTag.c_str(), static_cast<void *>(channelDesc_.socket), static_cast<int>(channelDesc_.role),
+        channelDesc_.port);
     bool noRankId = true;
     EXCEPTION_CATCH(socketConfigHolder_ = std::make_unique<Hccl::SocketConfig>(linkData, socketTag, noRankId),
         return HCCL_E_PTR);
