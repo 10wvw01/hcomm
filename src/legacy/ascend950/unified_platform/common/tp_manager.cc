@@ -36,6 +36,8 @@ constexpr uint32_t kTpAttrSlAvailableBit = 17U;
 constexpr uint32_t kTpAttrBitmapSl = (1U << 10U);
 constexpr uint32_t kTpAttrBitmapDscp = (1U << 8U);
 constexpr uint32_t kTpAttrDscpConfigModeBit = 18U;
+/// UBOE SetTpAttr 网络属性位图：bit2~8（0x1FC，sip/dip/smac/dmac/vlan + dscp，不含 sl）；HCCP 自动 urma_get_smac/get_dmac
+constexpr uint32_t kTpAttrBitmapUboeNetWithDscp = 0x1FCU;
 
 namespace {
 
@@ -269,10 +271,10 @@ static HcclResult CommitUboeNetAttrsToTpAttr(const bool isSync, RdmaHandle ctxHa
         netAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
     }
     HCCL_INFO("[TpManager][CommitUboeNetAttrsToTpAttr] tpHandle[%llu] localIpv4[%s] rmtIpv4[%s] setDscp[%d] "
-              "dscp[%u] attrBitmap[0x1fc].",
+              "dscp[%u] attrBitmap[0x%x].",
         tpHandle, localIp.c_str(), rmtIp.c_str(), static_cast<int>(setDscp),
-        static_cast<unsigned>(netAttr.dscp & 0x3FU));
-    return SetTpAttrByPath(isSync, ctxHandle, tpHandle, 0x1FCU, netAttr,
+        static_cast<unsigned>(netAttr.dscp & 0x3FU), kTpAttrBitmapUboeNetWithDscp);
+    return SetTpAttrByPath(isSync, ctxHandle, tpHandle, kTpAttrBitmapUboeNetWithDscp, netAttr,
         "CommitUboeNetAttrsToTpAttr");
 }
 
