@@ -27,19 +27,6 @@ extern "C" {
 #define HCOMM_NIC_CHANNEL_OPS_MAGIC_WORD 0x0fcf0f3fU
 #define HCOMM_NIC_CHANNEL_OPS_VERSION 1U
 
-typedef enum {
-    HCOMM_NIC_PROTO_HCCS = 0,
-    HCOMM_NIC_PROTO_ROCE = 1,
-    HCOMM_NIC_PROTO_PCIE = 2,
-    HCOMM_NIC_PROTO_SIO = 3,
-    HCOMM_NIC_PROTO_UBC_CTP = 4,
-    HCOMM_NIC_PROTO_UBC_TP = 5,
-    HCOMM_NIC_PROTO_UB_MEM = 6,
-    HCOMM_NIC_PROTO_UBOE = 7,
-    HCOMM_NIC_PROTO_HCCS_ONLY = 8,
-    HCOMM_NIC_PROTO_CUSTOM_BASE = 1000,
-} HcommNicProtocol;
-
 typedef struct {
     CommAbiHeader header;
     int32_t (*init)(void *ctx);
@@ -72,7 +59,7 @@ typedef struct {
     uint32_t abiVersion;
     const char *name;
     uint32_t protocolCount;
-    HcommNicProtocol protocols[HCOMM_NIC_PLUGIN_MAX_PROTOCOLS];
+    CommProtocol protocols[HCOMM_NIC_PLUGIN_MAX_PROTOCOLS];
 } HcommNicPluginInfo;
 
 typedef const HcommNicPluginInfo *(*HcommNicPluginGetInfoFunc)(void);

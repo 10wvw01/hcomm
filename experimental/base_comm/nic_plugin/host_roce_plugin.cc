@@ -38,7 +38,7 @@ const HcommNicPluginInfo kPluginInfo = {
     HCOMM_NIC_PLUGIN_ABI_VERSION,
     "hcomm_cpu_roce",
     1U,
-    {HCOMM_NIC_PROTO_ROCE, HCOMM_NIC_PROTO_HCCS, HCOMM_NIC_PROTO_HCCS, HCOMM_NIC_PROTO_HCCS}
+    {COMM_PROTOCOL_ROCE, COMM_PROTOCOL_HCCS, COMM_PROTOCOL_HCCS, COMM_PROTOCOL_HCCS}
 };
 
 HcommNicEndpointOps kEndpointOps = PluginOps::EndpointOps();

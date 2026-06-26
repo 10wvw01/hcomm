@@ -57,11 +57,6 @@ bool EndsWithSo(const std::string &path)
     return path.size() >= suffixLen && path.compare(path.size() - suffixLen, suffixLen, suffix) == 0;
 }
 
-CommProtocol ToCommProtocol(HcommNicProtocol protocol)
-{
-    return static_cast<CommProtocol>(static_cast<int32_t>(protocol));
-}
-
 bool ValidatePluginInfo(const char *soPath, const HcommNicPluginInfo *info,
     HcommNicPluginCreateEndpointFunc createEndpoint, HcommNicPluginCreateChannelFunc createChannel)
 {
@@ -83,7 +78,8 @@ bool ValidatePluginInfo(const char *soPath, const HcommNicPluginInfo *info,
         return false;
     }
     for (uint32_t idx = 0; idx < info->protocolCount; ++idx) {
-        if (info->protocols[idx] < HCOMM_NIC_PROTO_HCCS) {
+        const CommProtocol protocol = info->protocols[idx];
+        if (protocol < COMM_PROTOCOL_HCCS || protocol > COMM_PROTOCOL_HCCS_ONLY) {
             HCCL_RUN_WARNING("[NicPlugin] %s invalid protocol[%d].", soPath, info->protocols[idx]);
             return false;
         }
@@ -132,7 +128,7 @@ void RegisterPluginProtocols(const NicPluginEntry *plugin)
 {
     auto &protocolPlugins = ProtocolPlugins();
     for (uint32_t idx = 0; idx < plugin->info->protocolCount; ++idx) {
-        const CommProtocol protocol = ToCommProtocol(plugin->info->protocols[idx]);
+        const CommProtocol protocol = plugin->info->protocols[idx];
         auto iter = protocolPlugins.find(protocol);
         if (iter != protocolPlugins.end()) {
             HCCL_RUN_WARNING("[NicPlugin] protocol[%d] handler[%s] is overwritten by plugin[%s].",
