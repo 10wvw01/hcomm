@@ -405,7 +405,7 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
                  rankId_, devicePhyId, remoteRank, remoteDevicePhyId);
         Hccl::Socket* socket = nullptr;
         const std::string socketTagAddProto = AddProtocolToSocketTag(socketTag, &channelDescs[i]);
-        auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRankId_, socketTagAddProto, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
+        auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRank, socketTagAddProto, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] failed to get socket, channelIndex[%u], remoteRank[%u], protocol[%d], reuseIdx[%u], tag[%s]",
                 __func__, i, remoteRank, channelDescs[i].localEndpoint.protocol, reuseIdx, socketTagAddProto.c_str()),
