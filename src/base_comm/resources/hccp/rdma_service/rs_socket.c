@@ -321,90 +321,42 @@ out:
     /*lint +e593*/
 }
 
-STATIC int RsTcpRecvTagInHandle(struct RsListenInfo *listenInfo, int connfd, struct RsConnInfo *connTmp,
-    struct RsIpAddrInfo *remoteIp)
-{
-    int expSize = SOCK_CONN_TAG_SIZE + SOCK_CONN_DEV_ID_SIZE;
-    char *recvBuff = connTmp->tag;
-    struct timeval startTime, now;
-    float timeCost = 0.0;
-    int size = expSize;
-
-    RsGetCurTime(&startTime);
-    while (expSize > 0 && size != 0) {
-        connTmp->tagSyncTimes++;
-        size = recv(connfd, recvBuff, expSize, 0);
-        if ((size < 0) && (errno == EINTR)) {
-            connTmp->tagEintrTimes++;
-            continue;
-        }
-        // peer socket session has been closed
-        if (size == 0) {
-            hccp_run_info("session has been closed, server:{%s:%u} client:%s tagSyncTimes:%u tagEintrTimes:%u",
-                listenInfo->serverIpAddr.readAddr, listenInfo->sockPort, remoteIp->readAddr,
-                connTmp->tagSyncTimes, connTmp->tagEintrTimes);
-            return -ESOCKCLOSED;
-        }
-
-        expSize -= size;
-        recvBuff += size;
-        RsGetCurTime(&now);
-        HccpTimeInterval(&now, &startTime, &timeCost);
-        // enlarge the timeout threshold to make sure the connection can be established successfully
-        if (timeCost >= RS_RECV_TAG_MAX_TIME) {
-            hccp_run_info("recv tag time out, server:{%s:%u} client:%s tagSyncTimes:%u tagEintrTimes:%u",
-                listenInfo->serverIpAddr.readAddr, listenInfo->sockPort, remoteIp->readAddr,
-                connTmp->tagSyncTimes, connTmp->tagEintrTimes);
-            return -ETIME;
-        }
-
-        if (timeCost <= 0) {
-            RsGetCurTime(&startTime);
-        }
-    }
-
-    connTmp->serverIp = listenInfo->serverIpAddr;
-    connTmp->clientIp = *remoteIp;
-    connTmp->connfd = connfd;
-    connTmp->state = RS_CONN_STATE_TAG_SYNC;
-    connTmp->port = listenInfo->sockPort;
-    if (timeCost >= RS_RECV_MAX_TIME) {
-        hccp_run_info("recv tag success, server:{%s:%u} client:%s timeCost:%fms tagSyncTimes:%u tagEintrTimes:%u",
-            listenInfo->serverIpAddr.readAddr, listenInfo->sockPort, remoteIp->readAddr, timeCost,
-            connTmp->tagSyncTimes, connTmp->tagEintrTimes);
-        return 0;
-    }
-
-    hccp_info("recv tag success, server:{%s:%u} client:%s timeCost:%fms tagSyncTimes:%u tagEintrTimes:%u",
-        listenInfo->serverIpAddr.readAddr, listenInfo->sockPort, remoteIp->readAddr, timeCost,
-        connTmp->tagSyncTimes, connTmp->tagEintrTimes);
-    return 0;
-}
-
 STATIC void RsEpollEventTcpListenInHandle(struct rs_cb *rsCb, struct RsListenInfo *listenInfo, int connfd,
     struct RsIpAddrInfo *remoteIp)
 {
-    struct RsListenInfo listenInfoTmp = {0};
-    struct RsConnInfo connTmp = {0};
+    /* A2: 非 SSL accept 事件化——fd 加入 epoll(EPOLLIN|EPOLLRDHUP)、入 serverAcceptList 后立即返回，
+       tag 由后续 EPOLLIN 事件驱动收（RsEpollEventTcpAcceptInHandle，用 MSG_DONTWAIT 非阻塞 recv，
+       无需改 fd 阻塞模式，数据路径语义不变），不再就地阻塞 recv 卡住 epoll 线程。镜像 SSL 路径。 */
+    struct RsAcceptInfo *acceptInfo = NULL;
     int ret;
 
-    (void)memcpy_s(&listenInfoTmp, sizeof(struct RsListenInfo), listenInfo, sizeof(struct RsListenInfo));
-    // unlock mutex to prevent RsTcpRecvTagInHandle from blocking
-    RS_PTHREAD_MUTEX_ULOCK(&rsCb->mutex);
-    ret = RsTcpRecvTagInHandle(&listenInfoTmp, connfd, &connTmp, remoteIp);
-    RS_PTHREAD_MUTEX_LOCK(&rsCb->mutex);
-    if (ret != 0) {
-        hccp_warn("rs_tcp_recv_tag_in_handle unsuccessful, ret:%d", ret);
-        RS_CLOSE_RETRY_FOR_EINTR(ret, connfd);
-        return;
+    ret = RsEpollCtl(rsCb->connCb.epollfd, EPOLL_CTL_ADD, connfd, EPOLLIN | EPOLLRDHUP);
+    if (ret) {
+        hccp_err("[server]epoll ctl add accept fd %d failed", connfd);
+        goto out;
     }
 
-    ret = RsWlistCheckConnAdd(rsCb, &connTmp);
-    if (ret != 0) {
-        hccp_warn("rs_wlist_check_conn_add unsuccessful, ret %d", ret);
-        return;
+    acceptInfo = calloc(1, sizeof(struct RsAcceptInfo));
+    if (acceptInfo == NULL) {
+        hccp_err("[server]alloc mem for accept info failed, fd:%d", connfd);
+        goto out;
     }
 
+    acceptInfo->sockPort = listenInfo->sockPort;
+    acceptInfo->serverIpAddr = listenInfo->serverIpAddr;
+    acceptInfo->clientIpAddr = *remoteIp;
+    acceptInfo->connFd = connfd;
+    acceptInfo->tagRecvLen = 0;
+    RsGetCurTime(&acceptInfo->acceptStart);
+
+    RS_PTHREAD_MUTEX_LOCK(&rsCb->connCb.connMutex);
+    RsListAddTail(&acceptInfo->list, &rsCb->connCb.serverAcceptList);
+    RS_PTHREAD_MUTEX_ULOCK(&rsCb->connCb.connMutex);
+
+    return;
+
+out:
+    RS_CLOSE_RETRY_FOR_EINTR(ret, connfd);
     return;
 }
 
