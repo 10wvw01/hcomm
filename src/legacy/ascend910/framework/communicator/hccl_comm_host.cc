@@ -333,9 +333,6 @@ namespace hccl
         callbacks.kernelLaunchAicpuCommInit = [this]() {
             return this->KernelLaunchAicpuCommInit();
         };
-        callbacks.reportProfilingKernel = [this](uint64_t beginTime, std::string kernelName) {
-            return this->ReportProfilingKernel(beginTime, kernelName);
-        };
 
         // Aicpu通信域初始化参数
         auto ret = snprintf_s(commAicpuParam_.hcomId, HCOMID_MAX_SIZE, HCOMID_MAX_SIZE - 1, "%s", commName.c_str());
@@ -359,11 +356,14 @@ namespace hccl
             return HCCL_SUCCESS;
         }
 
-        CHK_RET(collComm_->GetHDCommunicate(commAicpuParam_.kfcControlTransferH2DParams, commAicpuParam_.kfcStatusTransferD2HParams));
+        CHK_RET(collComm_->GetHDCommunicate(commAicpuParam_.kfcControlTransferH2DParams,
+            commAicpuParam_.kfcStatusTransferD2HParams));
         commAicpuParam_.userRank = collComm_->GetMyRankId();
         commAicpuParam_.userRankSize = collComm_->GetRankSize();
-        commAicpuParam_.commConfig.taskExceptionEnable = Hccl::EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;
-        commAicpuParam_.commConfig.notifyWaitTimeout = Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
+        commAicpuParam_.commConfig.taskExceptionEnable =
+            Hccl::EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;
+        commAicpuParam_.commConfig.notifyWaitTimeout =
+            Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
         const auto opExpansionMode = GetCollCommOpExpansionMode(collComm_.get());
         HCCL_RUN_INFO("[%s]success, commId[%s], deviceLogicId[%u], devicePhyId[%u], devType[%u], "
             "userRank[%u], userRankSize[%u], opExpansionMode[%u], taskExceptionEnable[%d], notifyWaitTimeout[%u].",
@@ -442,16 +442,6 @@ namespace hccl
             HCCL_ERROR("[InitCollComm]errNo[0x%016llx]load aicpu file fail, path[%s] optionType[%u]"
                        "cpuKernelMode[%u].", retCode, jsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0),
             retCode);
-        // scatter_aicpu_kernel.so
-        std::string hcclJsonPath0;
-        CHK_RET(GetKernelFilePath(hcclJsonPath0));
-        hcclJsonPath0 += "libscatter_aicpu_kernel.json";
-   
-        retCode = LoadBinaryFromFile(hcclJsonPath0.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0, binHcclHandle_);
-        CHK_PRT_RET(retCode != HCCL_SUCCESS,
-            HCCL_ERROR("[InitCollComm]errNo[0x%016llx]load aicpu file fail, path[%s] optionType[%u]"
-                       "cpuKernelMode[%u].", retCode, hcclJsonPath0.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0),
-            retCode);
         return HCCL_SUCCESS;
     }
 
@@ -464,15 +454,6 @@ namespace hccl
                 HCCL_RUN_WARNING("[BinaryUnLoad]aclrtBinaryUnLoad binHandle failed");
             }
             binHandle_ = nullptr;
-        }
-
-        if (binHcclHandle_ != nullptr){
-            HCCL_INFO("[BinaryUnLoad]aclrtBinaryUnLoad binHcclHandle");
-            aclError ret = aclrtBinaryUnLoad(binHcclHandle_);
-            if (ret != 0) {
-                HCCL_RUN_WARNING("[BinaryUnLoad]aclrtBinaryUnLoad binHcclHandle faild");
-            }
-            binHcclHandle_ = nullptr;
         }
     }
 
@@ -516,16 +497,6 @@ namespace hccl
         return HCCL_SUCCESS;
     }
 
-    HcclResult hcclComm::ReportProfilingKernel(uint64_t beginTime, std::string kernelName)
-    {
-        CHK_PTR_NULL(collComm_);
-        HcclCommDfx* hcclComDfx = collComm_->GetHcclCommDfx();
-        CHK_PTR_NULL(hcclComDfx);
-        // 通信域初始化在op注册之前，这个地方一定是false，因为还不知道是不是图模式
-        CHK_RET(hcclComDfx->ReportKernel(beginTime, identifier_, kernelName, SalGetTid(), false));
-        return HCCL_SUCCESS;
-    }
-
     HcclComm hcclComm::GetCommunicatorV2()
     {
         if (collComm_ == nullptr) {
@@ -557,8 +528,6 @@ namespace hccl
     HcclResult hcclComm::GetCommStatus(HcclCommStatus &status)
     {
         if (IsCommunicatorV2()) {
-            status = collComm_->GetCommStatus();
-        } else if (devType_ == DevType::DEV_TYPE_910B && collComm_ != nullptr) {
             status = collComm_->GetCommStatus();
         } else {
             HCCL_ERROR("[%s] deviceType is not support", __func__);

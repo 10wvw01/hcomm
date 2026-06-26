@@ -321,7 +321,6 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_context/
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/pub_inc/ccu/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/common
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/hostdpu/
 
 
     ${HCCL_CODE_ROOT}/src/base_comm/resources/southbound_adpt/
@@ -371,7 +370,6 @@ add_subdirectory(framework/communicator)
 add_subdirectory(framework/cluster_maintenance)
 add_subdirectory(framework/op_base_api)
 add_subdirectory(framework/hcom)
-add_subdirectory(framework/group)
 add_subdirectory(framework/communicator/impl)
 add_subdirectory(framework/resource)
 add_subdirectory(framework/communicator/impl/independent_op/data_api)

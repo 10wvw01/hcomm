@@ -24,9 +24,6 @@
 #include "aicpu_ts_p2p_channel.h"
 #include "aiv_urma_channel.h"
 #include "mem_device_pub.h"
-#include "sal_pub.h"
-
-constexpr u32 MAX_MILLISECOND_OF_USLEEP = 1000;
 
 namespace hcomm {
 
@@ -164,12 +161,9 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
     for (uint32_t i = 0; i < listNum; ++i) {
         const ChannelHandle inHandle = channelList[i];
         int32_t status = 0;
-        // 当前通道状态如果已为FAILED/SOCKET_TIMEOUT，说明前面已经失败过，无需再重新获取状态，继续轮询下一个通道，避免日志刷屏
-        if (statusList[i] == ChannelStatus::FAILED || statusList[i] == ChannelStatus::SOCKET_TIMEOUT) {
-            continue;
-        }
+
         // 单锁：D2H 映射 + 查 map + 锁内调用 GetStatus()
-        HcclResult ret = WithChannelByHandleLocked(inHandle, [&status](Channel &channel) -> HcclResult {
+        HcclResult ret = WithChannelByHandleLocked(inHandle, [&](Channel &channel) -> HcclResult {
             status = channel.GetStatus();  // 锁内调用，防止 destroy 并发释放
             return HcclResult::HCCL_SUCCESS;
         });
@@ -177,20 +171,17 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
             HCCL_ERROR("[%s] Get ChannelHandle failed.", __func__);
             return ret;
         }
-        // 某一个channel状态为FAILED/SOCKET_TIMEOUT时不直接返回，否则后面的channel无法轮询完，状态无法到达终态；
-        if (status == ChannelStatus::FAILED) {
-            HCCL_ERROR("[%s] FAILED, channel idx[%u], status[%d]", __func__, i, status);
-        }
-        if (status == ChannelStatus::SOCKET_TIMEOUT) {
-            HCCL_ERROR("[%s] TIMEOUT, channel idx[%u], status[%d]", __func__, i, status);
-        }
+        CHK_PRT_RET(
+            status == ChannelStatus::FAILED, HCCL_ERROR("[%s] FAILED, status[%d]", __func__, status), HCCL_E_NETWORK);
+
+        CHK_PRT_RET(status == ChannelStatus::SOCKET_TIMEOUT,
+            HCCL_ERROR("[%s] TIMEOUT, status[%d]", __func__, status),
+            HCCL_E_TIMEOUT);
 
         readyCount += (status == ChannelStatus::READY) ? 1 : 0;
         statusList[i] = status;
     }
     if (readyCount != listNum) {
-        // 防止get sockets冲高CtrlCPU, 最大值取决于HCCP异步框架处理队列深度
- 	    SaluSleep(std::min(listNum - readyCount, MAX_MILLISECOND_OF_USLEEP) * ONE_MILLISECOND_OF_USLEEP);
         return HCCL_E_AGAIN;
     }
     EXCEPTION_HANDLE_END
@@ -639,7 +630,7 @@ HcclResult ChannelProcess::SaveAivChannels(ChannelHandle* targetChannels, Channe
 
 HcclResult ChannelProcess::ChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *notifyNum)
 {
-    return WithChannelByHandleLocked(channelHandle, [&notifyNum](Channel &channel) -> HcclResult {
+    return WithChannelByHandleLocked(channelHandle, [&](Channel &channel) -> HcclResult {
         // 锁内调用，避免 destroy 并发释放
         channel.GetNotifyNum(notifyNum);
         return HcclResult::HCCL_SUCCESS;
@@ -652,7 +643,7 @@ HcclResult ChannelProcess::ChannelGetRemoteMems(ChannelHandle channelHandle, uin
     CHK_PTR_NULL(memNum);
     CHK_PTR_NULL(memInfos);
 
-    return WithChannelByHandleLocked(channelHandle, [&memNum, &remoteMem, &memInfos](Channel &channel) -> HcclResult {
+    return WithChannelByHandleLocked(channelHandle, [&](Channel &channel) -> HcclResult {
         // 锁内调用，避免 destroy 并发释放
         return channel.GetRemoteMems(memNum, remoteMem, memInfos);
     });
@@ -781,7 +772,7 @@ HcclResult ChannelProcess::ChannelClean(const ChannelHandle *channelList, uint32
     for (uint32_t i = 0; i < listNum; ++i) {
         const ChannelHandle inHandle = channelList[i];
         // 单锁：D2H 映射 + 查 map + 锁内调用 Clean()
-        HcclResult ret = WithChannelByHandleLocked(inHandle, [](Channel &channel) -> HcclResult {
+        HcclResult ret = WithChannelByHandleLocked(inHandle, [&](Channel &channel) -> HcclResult {
             return channel.Clean();  
         });
         if (ret != HcclResult::HCCL_SUCCESS) {
@@ -797,7 +788,7 @@ HcclResult ChannelProcess::ChannelResumeConcurrency(const ChannelHandle *channel
 {
     for (uint32_t i = 0; i < channelNum; ++i) {
         const ChannelHandle inHandle = channelList[i];
-        HcclResult ret = WithChannelByHandleLocked(inHandle, [](Channel &channel) -> HcclResult {
+        HcclResult ret = WithChannelByHandleLocked(inHandle, [&](Channel &channel) -> HcclResult {
             return channel.Resume();
         });
         if (ret != HcclResult::HCCL_SUCCESS) {

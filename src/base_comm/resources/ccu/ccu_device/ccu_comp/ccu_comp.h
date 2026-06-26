@@ -11,13 +11,9 @@
 #ifndef CCU_COMP_H
 #define CCU_COMP_H
 
-#include <array>
-#include <cstdint>
 #include <memory>
-#include <mutex>
-#include <unordered_map>
-#include <utility>
 #include <vector>
+#include <unordered_map>
 
 #include "hccl_types.h"
 

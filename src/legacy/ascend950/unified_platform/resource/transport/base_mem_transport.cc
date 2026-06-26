@@ -19,11 +19,7 @@ BaseMemTransport::BaseMemTransport(CommonLocRes &commonLocRes, Attribution &attr
     : commonLocRes(commonLocRes), attr(attr), linkData(linkData), socket(const_cast<Socket *>(&socket)),
       transportType(type)
 {
-    HcclResult ret = CheckCommonLocRes(commonLocRes);
-    if (ret != HCCL_SUCCESS) {
-        THROW<InvalidParamsException>(
-            StringFormat("[BaseMemTransport::BaseMemTransport] CheckCommonLocRes failed, ret=%d", ret));
-    }
+    CheckCommonLocRes(commonLocRes);
 }
 
 BaseMemTransport::BaseMemTransport(CommonLocRes &commonLocRes, Attribution &attr, const LinkData &linkData,
@@ -31,11 +27,7 @@ BaseMemTransport::BaseMemTransport(CommonLocRes &commonLocRes, Attribution &attr
     : commonLocRes(commonLocRes), attr(attr), linkData(linkData), socket(const_cast<Socket *>(&socket)),
       transportType(type), callback(callback)
 {
-    HcclResult ret = CheckCommonLocRes(commonLocRes);
-    if (ret != HCCL_SUCCESS) {
-        THROW<InvalidParamsException>(
-            StringFormat("[BaseMemTransport::BaseMemTransport] CheckCommonLocRes failed, ret=%d", ret));
-    }
+    CheckCommonLocRes(commonLocRes);
 }
 
 void BaseMemTransport::Establish()
@@ -52,8 +44,7 @@ void BaseMemTransport::SetBaseStatusReady()
 bool BaseMemTransport::IsSocketReady()
 {
     if (socket == nullptr) {
-        HCCL_ERROR("[BaseMemTransport::IsSocketReady] %s socket is nullptr, please check", GetLinkDescInfo().c_str());
-        return false;
+        MACRO_THROW(InternalException, StringFormat("%s socket is nullptr, please check", GetLinkDescInfo().c_str()));
     }
 
     SocketStatus socketStatus = isHost_ ? socket->GetStatus() : socket->GetAsyncStatus();
@@ -104,7 +95,7 @@ void BaseMemTransport::HandshakeMsgPack(BinaryStream &binaryStream)
     binaryStream << attr.handshakeMsg;
 }
 
-HcclResult BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
+void BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
 {
     u32 rmtAccelerator{0};
     binaryStream >> rmtAccelerator;
@@ -112,29 +103,27 @@ HcclResult BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
     HCCL_INFO("[BaseMemTransport::%s] locOpAccelerator[%s], rmtOpAccelerator[%s]", 
         __func__, attr.opAcceState.Describe().c_str(), rmtOpAcceState.Describe().c_str());
     if (rmtOpAcceState != attr.opAcceState) {
-        HCCL_ERROR("[BaseMemTransport::HandshakeMsgUnpack] Accelerator information check fail. "
-                   "locOpAccelerator[%s], rmtOpAccelerator[%s]",
-                   attr.opAcceState.Describe().c_str(), rmtOpAcceState.Describe().c_str());
-        return HCCL_E_PARA;
+        THROW<InvalidParamsException>(
+            StringFormat("[BaseMemTransport::HandshakeMsgUnpack] Accelerator information check fail. "
+                         "locOpAccelerator[%s], rmtOpAccelerator[%s]",
+                         attr.opAcceState.Describe().c_str(), rmtOpAcceState.Describe().c_str()));
     }
 
     rmtHandshakeMsg.clear();
     binaryStream >> rmtHandshakeMsg;
 
     if (attr.handshakeMsg.size() != rmtHandshakeMsg.size()) {
-        HCCL_ERROR("[BaseMemTransport::HandshakeMsgUnpack] handshakeMsg size=%u is not equal to rmt=%u",
-                   attr.handshakeMsg.size(), rmtHandshakeMsg.size());
-        return HCCL_E_PARA;
+        MACRO_THROW(InvalidParamsException, StringFormat("handshakeMsg size=%u is not equal to rmt=%u",
+                                                         attr.handshakeMsg.size(), rmtHandshakeMsg.size()));
     }
 
     //单边通信情况下，handshakeMsg的size为0
     if (attr.handshakeMsg.size() == 0) {
-        return HCCL_SUCCESS;
+        return;
     }
     auto localCollOperator = CollOperator::GetPackedData(attr.handshakeMsg);
     auto remoteCollOperator = CollOperator::GetPackedData(rmtHandshakeMsg);
     CheckCollOperator(localCollOperator, remoteCollOperator); // 两端算子参数一致性校验
-    return HCCL_SUCCESS;
 }
 
 string BaseMemTransport::GetLinkDescInfo()
@@ -148,19 +137,18 @@ string BaseMemTransport::DescribeSocket() const
     return StringFormat("BaseMemTransport socket=[%s]", socket->Describe().c_str());
 }
 
-HcclResult BaseMemTransport::CheckLocNotify(CommonLocRes &res)
+void BaseMemTransport::CheckLocNotify(CommonLocRes &res)
 {
     HCCL_INFO("%s notify check start, notifyNum=%u", GetLinkDescInfo().c_str(), res.notifyVec.size());
     // notify 不允许出现空指针情况
     for (auto &it : res.notifyVec) {
         if (it == nullptr) {
-            HCCL_ERROR("[BaseMemTransport::CheckLocNotify] %s notify is nullptr", GetLinkDescInfo().c_str());
-            return HCCL_E_PARA;
+            string msg = StringFormat("%s notify is nullptr", GetLinkDescInfo().c_str());
+            MACRO_THROW(InvalidParamsException, msg);
         }
         HCCL_INFO("locNotify=%s", it->Describe().c_str());
     }
     HCCL_INFO("%s notify check ok, notifyNum=%u", GetLinkDescInfo().c_str(), res.notifyVec.size());
-    return HCCL_SUCCESS;
 }
 
 void BaseMemTransport::CheckLocBuffer(CommonLocRes &res)
@@ -179,34 +167,24 @@ void BaseMemTransport::CheckLocBuffer(CommonLocRes &res)
     HCCL_INFO("%s buffer check ok, bufferNum=%u", GetLinkDescInfo().c_str(), res.bufferVec.size());
 }
 
-HcclResult BaseMemTransport::CheckLocConn(CommonLocRes &res)
+void BaseMemTransport::CheckLocConn(CommonLocRes &res)
 {
     HCCL_INFO("%s connection check start, connNum=%u", GetLinkDescInfo().c_str(), res.connVec.size());
     for (auto &it : res.connVec) {
         if (it == nullptr) {
-            HCCL_ERROR("[BaseMemTransport::CheckLocConn] %s conn is nullptr", GetLinkDescInfo().c_str());
-            return HCCL_E_PARA;
+            string msg = StringFormat("%s conn is nullptr", GetLinkDescInfo().c_str());
+            MACRO_THROW(InvalidParamsException, msg);
         }
         HCCL_INFO("conn=%s", it->Describe().c_str());
     }
     HCCL_INFO("%s connection check ok, connNum=%u", GetLinkDescInfo().c_str(), res.connVec.size());
-    return HCCL_SUCCESS;
 }
 
-HcclResult BaseMemTransport::CheckCommonLocRes(CommonLocRes &res)
+void BaseMemTransport::CheckCommonLocRes(CommonLocRes &res)
 {
-    HcclResult ret = CheckLocNotify(res);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[BaseMemTransport::CheckCommonLocRes] CheckLocNotify failed, ret=%d", ret);
-        return ret;
-    }
+    CheckLocNotify(res);
     CheckLocBuffer(res);
-    ret = CheckLocConn(res);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[BaseMemTransport::CheckCommonLocRes] CheckLocConn failed, ret=%d", ret);
-        return ret;
-    }
-    return HCCL_SUCCESS;
+    CheckLocConn(res);
 }
 
 } // namespace Hccl

@@ -117,21 +117,6 @@ int RaCtxSetTpAttr(void *ctxHandle, uint64_t tpHandle, uint32_t attrBitmap, stru
     return 0;
 }
 
-int RaCtxGetTpAttr(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, struct TpAttr *attr)
-{
-    (void)ctxHandle;
-    (void)tpHandle;
-    if (attrBitmap != nullptr) {
-        *attrBitmap = 0x3U;
-    }
-    if (attr != nullptr) {
-        (void)std::memset(attr, 0, sizeof(struct TpAttr));
-        attr->slBitmap = 0x7U;
-        attr->dscpConfigMode = 1U;
-    }
-    return 0;
-}
-
 int RaGetHccnCfg(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned int *valueLen)
 {
     (void)info;
@@ -272,35 +257,3 @@ int RaGetDevBaseAttr(void *ctxHandle, struct DevBaseAttr *attr)
 {
     return 0;
 }
-
-namespace Hccl {
-
-void HrtRaDeInit(HRaInitConfig &cfg)
-{
-}
-
-void HrtRaRdmaDeInit(RdmaHandle rdmaHandle, HrtNetworkMode netMode)
-{
-}
-
-void HrtRaUbCtxDestroy(RdmaHandle handle)
-{
-}
-
-void HrtRaUbDestroyJfc(RdmaHandle handle, JfcHandle jfcHandle)
-{
-}
-
-void HrtRaSocketDeInit(SocketHandle socketHandle)
-{
-}
-
-void HrtResetDevice(s32 deviceLogicId)
-{
-}
-
-void RaUbFreeTokenIdHandle(RdmaHandle handle, TokenIdHandle tokenIdHandle)
-{
-}
-
-} // namespace Hccl
