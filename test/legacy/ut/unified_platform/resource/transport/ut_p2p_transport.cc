@@ -85,9 +85,10 @@ class StubSocket : public Socket {
 public:
     StubSocket() : Socket(nullptr, IpAddress("1.0.0.0"), 0, IpAddress("1.0.0.0"), "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE)
     {
-        socketStatus = SocketStatus::OK;
         MOCKER(HrtRaSocketBlockSend).stubs().will(invoke(Send));
         MOCKER(HrtRaSocketBlockRecv).stubs().will(invoke(Recv));
+        MOCKER_CPP(&Socket::SendAsync).stubs().will(invoke(SendAsyncStub));
+        MOCKER_CPP(&Socket::RecvAsync).stubs().will(invoke(RecvAsyncStub));
     }
 
     static bool Send(Socket *This, const u8 *sendBuf, u32 size)
@@ -105,6 +106,20 @@ public:
         }
         memcpy(recvBuf, buf.data(), size);
         return true;
+    }
+
+    static void SendAsyncStub(Socket *This, const u8 *sendBuf, u32 size)
+    {
+        buf.resize(size);
+        memcpy(buf.data(), sendBuf, size);
+    }
+
+    static void RecvAsyncStub(Socket *This, u8 *recvBuf, u32 size)
+    {
+        if (buf.size() < size) {
+            return;
+        }
+        memcpy(recvBuf, buf.data(), size);
     }
 
 private:
