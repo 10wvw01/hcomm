@@ -419,6 +419,9 @@ void CommunicatorImpl::SingleRankProc(const CollOpParams &opParams, void *stream
 
 bool CommunicatorImpl::TryFastCcuLaunch(const CollOpParams &opParams, aclrtStream const stream)
 {
+    HCCL_INFO("[TryFastCcuLaunch] DISABLED: always return false, skip colCcuParamMapping cache");
+    (void)opParams; (void)stream;
+    return false;
     InitCcuSuperFastLoad(); // 存在profiling开关在多次下发算子时动态变化的场景，每次下发流程中都需要更新开关
     superFasterLoad = (opParams.opType == OpType::ALLREDUCE || opParams.opType == OpType::ALLGATHER || 
                             opParams.opType == OpType::REDUCESCATTER || opParams.opType == OpType::BROADCAST || 
