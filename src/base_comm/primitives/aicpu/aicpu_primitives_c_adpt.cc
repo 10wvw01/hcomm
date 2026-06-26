@@ -16,13 +16,15 @@
 #include "dev_buffer.h"
 #include "orion_adapter_rts.h"
 
+#include <string>
+
 /**
  * @note 职责：aicpu通信引擎的数据面接口（通信原语）的C到C++适配
  */
 
 using namespace Hccl;
 
-HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevComm *devComm)
+HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, void **devComm)
 {
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(reqs);
@@ -40,7 +42,7 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
     devCommHost->rankSize = rankSize;
     devCommHost->rankId = rankId;
     HCCL_INFO("[%s] start, comm[%s], rankSize[%u], rankId[%u]",
-        __func__, collComm->GetCommId(), rankSize, rankId);
+        __func__, collComm->GetCommId().c_str(), rankSize, rankId);
 
     std::unordered_map<uint32_t, std::vector<ChannelHandle>> rankChannels;
     CHK_RET(collComm->GetAllSymmetricChannelHandles(rankChannels)); // 每次都会返回所有的channel
@@ -53,6 +55,7 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
     // 遍历所有的rank，把需要的channel收集起来
     // 1. 重复channel
     // 2. 无AIV URMA的channel
+    // 3. HrtMemcpy可能抛异常
     for (const auto &entry : rankChannels) {
         uint32_t remoteRank = entry.first;
         const std::vector<ChannelHandle> &channelHandles = entry.second;
@@ -79,77 +82,96 @@ HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevC
     }
 
     // 在device侧为每个rank开辟一段内存存放其channel handle数组(entity[rankId])，
-    // 并用hostEntityPtrArray记录每个rank对应device侧channel数组的起始地址
-    std::vector<std::shared_ptr<DevBuffer>> devEntityPerRank(rankSize, nullptr);
+    // 并用hostEntityPtrArray记录每个rank对应device侧channel数组的起始地址。
+    // 这些device内存需由collComm保活，避免函数返回后被释放
     std::vector<ChannelHandle *> hostEntityPtrArray(rankSize, nullptr);
     for (uint32_t r = 0; r < rankSize; ++r) {
+        // 重复创建时先删除该rank上次的旧buffer，释放device内存
+        std::string perRankKey = "entityPerRank_" + std::to_string(r);
+        collComm->RemoveDevCommDevBuffer(perRankKey);
         if (hostEntityNumPerRank[r] == 0) {
             continue;
         }
         size_t perRankSize = hostEntityNumPerRank[r] * sizeof(ChannelHandle);
-        devEntityPerRank[r] = std::make_shared<DevBuffer>(perRankSize);
-        CHK_SMART_PTR_NULL(devEntityPerRank[r]);
-        HrtMemcpy(reinterpret_cast<void *>(devEntityPerRank[r]->GetAddr()), perRankSize,
+        std::shared_ptr<DevBuffer> devEntityPerRank = std::make_shared<DevBuffer>(perRankSize);
+        CHK_SMART_PTR_NULL(devEntityPerRank);
+        HrtMemcpy(reinterpret_cast<void *>(devEntityPerRank->GetAddr()), perRankSize,
             hostEntityPerRank[r].data(), perRankSize, Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
-        hostEntityPtrArray[r] = reinterpret_cast<ChannelHandle *>(devEntityPerRank[r]->GetAddr());
+        hostEntityPtrArray[r] = reinterpret_cast<ChannelHandle *>(devEntityPerRank->GetAddr());
+        collComm->AddDevCommDevBuffer(perRankKey, devEntityPerRank);
     }
 
     // 在device侧开辟一段内存存放channel指针数组(entity)
+    collComm->RemoveDevCommDevBuffer("entityArray");
     size_t entityArraySize = rankSize * sizeof(ChannelHandle *);
     std::shared_ptr<DevBuffer> devEntityArray = std::make_shared<DevBuffer>(entityArraySize);
     CHK_SMART_PTR_NULL(devEntityArray);
     HrtMemcpy(reinterpret_cast<void *>(devEntityArray->GetAddr()), entityArraySize,
         hostEntityPtrArray.data(), entityArraySize, Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
+    collComm->AddDevCommDevBuffer("entityArray", devEntityArray);
 
     // 在device侧开辟一段内存存放entityNumPerRank数组
+    collComm->RemoveDevCommDevBuffer("entityNumPerRank");
     size_t entityNumPerRankSize = rankSize * sizeof(uint32_t);
     std::shared_ptr<DevBuffer> devEntityNumPerRank = std::make_shared<DevBuffer>(entityNumPerRankSize);
     CHK_SMART_PTR_NULL(devEntityNumPerRank);
     HrtMemcpy(reinterpret_cast<void *>(devEntityNumPerRank->GetAddr()), entityNumPerRankSize,
         hostEntityNumPerRank.data(), entityNumPerRankSize, Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
+    collComm->AddDevCommDevBuffer("entityNumPerRank", devEntityNumPerRank);
 
     if (hasAivChannel) {
         if (devCommHost->AivRes == nullptr) {
+            collComm->RemoveDevCommDevBuffer("aivRes");
             std::shared_ptr<DevBuffer> devAivRes = std::make_shared<DevBuffer>(sizeof(AivRes));
             CHK_SMART_PTR_NULL(devAivRes);
             devCommHost->AivRes = reinterpret_cast<void *>(devAivRes->GetAddr());
+            collComm->AddDevCommDevBuffer("aivRes", devAivRes);
         }
 
         // 开辟一段device侧的sizeof(uint64_t * rankSize)大的内存，地址指针赋给该Shadows
+        collComm->RemoveDevCommDevBuffer("ainSignalShadows");
         size_t ainSignalShadowsSize = sizeof(uint64_t) * rankSize;
         std::shared_ptr<DevBuffer> devAinSignalShadows = std::make_shared<DevBuffer>(ainSignalShadowsSize);
         CHK_SMART_PTR_NULL(devAinSignalShadows);
+        collComm->AddDevCommDevBuffer("ainSignalShadows", devAinSignalShadows);
+
+        uint32_t barrierSignalCount = reqs->worldBarrierCount * rankSize;
+        uint32_t signalTotalCount = barrierSignalCount + reqs->signalCount;
 
         // 申请一块device内存给barrier使用
-        size_t barrierBufferSize = (reqs->signalCount + reqs->counterCount) * sizeof(uint64_t);
+        collComm->RemoveDevCommDevBuffer("barrierBuffer");
+        size_t barrierBufferSize = signalTotalCount * sizeof(uint64_t);
         std::shared_ptr<DevBuffer> devBarrierBuffer = std::make_shared<DevBuffer>(barrierBufferSize);
         CHK_SMART_PTR_NULL(devBarrierBuffer);
+        collComm->AddDevCommDevBuffer("barrierBuffer", devBarrierBuffer);
 
         AivRes aivRes;
         aivRes.abiHeader = reqs->abiHeader;
         aivRes.entity = reinterpret_cast<ChannelHandle **>(devEntityArray->GetAddr());
         aivRes.entityNumPerRank = reinterpret_cast<uint32_t *>(devEntityNumPerRank->GetAddr());
-        aivRes.ainSignalCount = reqs->signalCount;
+        aivRes.ainSignalCount = signalTotalCount;
         aivRes.ainCounterCount = reqs->counterCount;
         aivRes.ainSignalShadows = reinterpret_cast<uint64_t *>(devAinSignalShadows->GetAddr());
         aivRes.symMemPool = reinterpret_cast<uint64_t *>(devBarrierBuffer->GetAddr());
 
         HrtMemcpy(devCommHost->AivRes, sizeof(AivRes), &aivRes, sizeof(AivRes),
             Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
+        
+        HCCL_RUN_INFO("[%s] Create AivRes success, AivRes[%p]", __func__, devCommHost->AivRes);
     }
 
     // 创建一块device内存存放HcclDevComm
-    if (devComm == nullptr) {
-        std::shared_ptr<DevBuffer> devMem = std::make_shared<DevBuffer>(sizeof(HcclDevComm));
-        CHK_SMART_PTR_NULL(devMem);
-        devComm = reinterpret_cast<HcclDevComm *>(devMem->GetAddr());
-    }
+    collComm->RemoveDevCommDevBuffer("devComm");
+    std::shared_ptr<DevBuffer> devMem = std::make_shared<DevBuffer>(sizeof(HcclDevComm));
+    CHK_SMART_PTR_NULL(devMem);
+    *devComm = reinterpret_cast<void *>(devMem->GetAddr());
+    collComm->AddDevCommDevBuffer("devComm", devMem);
 
     // 将devComm拷贝到device侧
-    HrtMemcpy(reinterpret_cast<void *>(devComm), sizeof(HcclDevComm), devCommHost, sizeof(HcclDevComm),
+    HrtMemcpy(*devComm, sizeof(HcclDevComm), devCommHost, sizeof(HcclDevComm),
         Hccl::rtMemcpyKind_t::RT_MEMCPY_HOST_TO_DEVICE);
 
-    HCCL_RUN_INFO("[%s] Create devComm success, devComm[%p]", __func__, devComm);
+    HCCL_RUN_INFO("[%s] Create devComm success, devComm[%p]", __func__, *devComm);
     return HCCL_SUCCESS;
 }
 
