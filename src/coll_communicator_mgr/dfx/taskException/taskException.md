@@ -54,29 +54,23 @@ graph TB
         Runtime[Runtime]
     end
 
-    subgraph Host侧注册链路
+    subgraph Host侧
         hcomm_c_adpt_H[hcomm_c_adpt]
         CollComm[CollComm]
         TEHManager[TaskExceptionHostManager]
         HcclCommDfx[HcclCommDfx]
         MirrorTaskManager[MirrorTaskManager]
-    end
-
-    subgraph AICPU侧注册链路
-        hcomm_c_adpt_D[hcomm_c_adpt]
-        AicpuIndopProcess[AicpuIndopProcess]
-        CollCommAicpu[CollCommAicpu]
-        HcclCommDfxLite[HcclCommDfxLite]
-        MirrorTaskManagerLite[MirrorTaskManagerLite]
-    end
-
-    subgraph Host侧异常处理
         TaskExceptionHost[TaskExceptionHost]
         CcuTaskException[CcuTaskException]
         CcuKernelMgr[CcuKernelMgr]
     end
 
-    subgraph AICPU侧异常检测
+    subgraph AICPU侧
+        hcomm_c_adpt_D[hcomm_c_adpt]
+        AicpuIndopProcess[AicpuIndopProcess]
+        CollCommAicpu[CollCommAicpu]
+        HcclCommDfxLite[HcclCommDfxLite]
+        MirrorTaskManagerLite[MirrorTaskManagerLite]
         BGThread[AICPU背景线程]
         Lite[HcclCommTaskExceptionLite]
         StreamLite[StreamLite]
@@ -91,25 +85,21 @@ graph TB
 
     HCCL -->|HcclDfxRegOpInfoByCommId| hcomm_c_adpt_H
     HCCL -->|HcclDfxRegOpInfoByCommId| hcomm_c_adpt_D
-
     hcomm_c_adpt_H -->|RegisterAicpuTaskExceptionCallback| CollComm
     CollComm -->|RegisterGetAicpuTaskExceptionCallBack| TEHManager
     hcomm_c_adpt_H -->|GetMirrorTaskManager| HcclCommDfx
     HcclCommDfx -->|SetCurrDfxOpInfo/AddTaskInfo| MirrorTaskManager
-
     hcomm_c_adpt_D -->|AicpuDfxOpInfoInit| AicpuIndopProcess
     AicpuIndopProcess -->|GetHcclCommDfxLite| CollCommAicpu
     CollCommAicpu -->|GetMirrorTaskManagerLite| HcclCommDfxLite
     HcclCommDfxLite -->|SetCurrDfxOpInfo/AddTaskInfo| MirrorTaskManagerLite
-
     Runtime -->|Process| TaskExceptionHost
     BGThread -->|Call| Lite
     TaskExceptionHost -->|ProcessCcuException| CcuTaskException
     CcuTaskException --> CcuKernelMgr
     Lite -->|GetThreadCqe| StreamLite
-    Lite -->|HDC通道<br/>SendErrorMessageReportToHost| TaskExceptionHost
-    Lite -->|Mailbox<br/>SendTaskExceptionByMBox| Runtime
-
+    Lite -->|HDC通道| TaskExceptionHost
+    Lite -->|Mailbox| Runtime
     TaskExceptionHost -->|adapter_error_manager_pub| error_manager
     CcuTaskException -->|HccpRaCustomChannel| hccp
     TaskExceptionHost -->|orion_adapter_hccp| hccp
@@ -319,7 +309,7 @@ sequenceDiagram
                     HcclCommTaskExceptionLite->>TaskExceptionHost: SendErrorMessageReportToHost
                     Note right of TaskExceptionHost: HDC通道上报
                     HcclCommTaskExceptionLite->>hal组件: SendTaskExceptionByMBox→dlHalEschedSubmitEvent
-                    Note right of hal组件: Mailbox上报<br/>UB/SDMA错误码转TS错误码
+                    Note right of hal组件: Mailbox上报<br/>错误码转换见下方表格
 
                     alt NotifyWait超时
                         HcclCommTaskExceptionLite->>CollCommAicpu: PrintCommTaskException
@@ -337,6 +327,20 @@ sequenceDiagram
         end
     end
 ```
+
+**SendTaskExceptionByMBox 错误码转换表**（源码：`hcclCommTaskExceptionLite.cc:462-471`）
+
+| CQE sqeType | CQE errorCode | TS 错误码 | 说明 |
+|-------------|--------------|-----------|------|
+| UB (sqeType=9) | 0x02 | TS_ERROR_HCCL_OP_UB_DDRC_FAILED | UB本端返回ERROR |
+| UB (sqeType=9) | 0x03 | TS_ERROR_HCCL_OP_UB_POISON_FAILED | UB远端返回ERROR |
+| UB (sqeType=9) | 0x05 | TS_ERROR_HCCL_OP_UB_LINK_FAILED | UB网络异常，taack超时 |
+| UB (sqeType=9) | 其他 | TS_ERROR_HCCL_OTHER_ERROR | UB其他错误 |
+| SDMA (sqeType=11) | 0x09 | TS_ERROR_HCCL_OP_SDMA_COMPERR | SDMA写拷贝超时代答或地址译码错误 |
+| SDMA (sqeType=11) | 0x0a | TS_ERROR_HCCL_OP_SDMA_COMPDATAERR | SDMA读拷贝超时代答或读HBM返回ERROR |
+| SDMA (sqeType=11) | 0x08 | TS_ERROR_HCCL_OP_SDMA_DATAERR | SDMA读HBM返回ERROR |
+| SDMA (sqeType=11) | 其他 | TS_ERROR_HCCL_OTHER_ERROR | SDMA其他错误 |
+| 其他sqeType | - | TS_ERROR_HCCL_OTHER_ERROR | 非UB/SDMA错误 |
 
 #### 3.2.3 CCU模式异常处理流程
 
