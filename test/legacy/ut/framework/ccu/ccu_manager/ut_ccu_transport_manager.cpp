@@ -466,7 +466,7 @@ TEST_F(CcuTransportMgrTest, Ut_RecoverTransportsFailed_When_RecoverMsgError_Expe
     EXPECT_THROW(transportMgr.RecoverConfirm(), InternalException);
 }
 
-TEST_F(CcuTransportMgrTest, Ut_Clean_And_Destory_Success_When_InterfaceOk_Expect_Return_Ok)
+TEST_F(CcuTransportMgrTest, Ut_Clean_And_Destroy_Success_When_InterfaceOk_Expect_Return_Ok)
 {
     const uint32_t baseIpAddrInt = 100;
     const uint32_t linkNum = 4;

@@ -694,7 +694,7 @@ struct BatchDeleteJettyInfo {
     std::unordered_map<RdmaHandle, std::unordered_set<JettyHandle>> deleteJettyList;
 };
 constexpr u32 MAX_DELETE_JETTY_NUMS = 768;
-HcclResult HrtRaCtxQpDestoryBatch(const RdmaHandle handle, const std::unordered_set<JettyHandle> &jettyHandles, std::vector<JettyHandle> &failJettyHandles);
+HcclResult HrtRaCtxQpDestroyBatch(const RdmaHandle handle, const std::unordered_set<JettyHandle> &jettyHandles, std::vector<JettyHandle> &failJettyHandles);
 
 enum CcuMemTypeBitmap : uint64_t {
     CCU_MEMTYPE_INVALID = 0,

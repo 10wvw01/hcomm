@@ -95,7 +95,7 @@ static bool AcquireRaSocketBufKeyByPairId(uint64_t pairId)
 }
 
 
-static bool DestoryRaSocketBufKeyByPairId(uint64_t pairId)
+static bool DestroyRaSocketBufKeyByPairId(uint64_t pairId)
 {
     std::string c2s = RA_SOCK_BUF_PREFIX + std::to_string(pairId) + "_c2s";
     std::string s2c = RA_SOCK_BUF_PREFIX + std::to_string(pairId) + "_s2c";
@@ -417,7 +417,7 @@ int RaSocketBatchClose(struct SocketCloseInfoT conn[], unsigned int num)
             HCCL_VM_INFO("[RASOCKET] delete pair:{:d} ref_cnt:{:d} sendBuf:{}, recvBuf:{}", pairId, pairRes->ref_cnt, sendBuf, recvBuf);
         }
 
-        DestoryRaSocketBufKeyByPairId(pairId);
+        DestroyRaSocketBufKeyByPairId(pairId);
     }
     return 0;
 }

@@ -625,19 +625,19 @@ TEST_F(LinkPcieTest, CloseIpcMem_Unavailable)
     EXPECT_FALSE(MemNameRepository::GetInstance(0)->unavailable());
 }
 
-TEST_F(LinkPcieTest, DestoryIpcMem_Nullptr)
+TEST_F(LinkPcieTest, DestroyIpcMem_Nullptr)
 {
     void* ptr = nullptr;
-    MemNameRepository::GetInstance(0)->DestoryIpcMem(ptr, 0, false);
+    MemNameRepository::GetInstance(0)->DestroyIpcMem(ptr, 0, false);
 }
 
-TEST_F(LinkPcieTest, DestoryIpcMem_Unavailable)
+TEST_F(LinkPcieTest, DestroyIpcMem_Unavailable)
 {
     void* ptr = reinterpret_cast<void*>(0x1234);
     u64 size = 1024;
     bool isSioToHccs = false;
 
     MemNameRepository::GetInstance(0)->SetDeviceUnavailable(true);
-    MemNameRepository::GetInstance(0)->DestoryIpcMem(ptr, size, isSioToHccs);
+    MemNameRepository::GetInstance(0)->DestroyIpcMem(ptr, size, isSioToHccs);
     EXPECT_FALSE(MemNameRepository::GetInstance(0)->unavailable());
 }
