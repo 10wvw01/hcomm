@@ -10,6 +10,7 @@
 
 #include "acl/acl_rt.h"
 #include "rt_external.h"
+#include "securec.h"
 
 #ifdef __cplusplus
 extern "C" {
