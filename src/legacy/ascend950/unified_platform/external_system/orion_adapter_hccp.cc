@@ -2231,6 +2231,7 @@ RequestHandle RaUbGetTpInfoAsync(const RdmaHandle rdmaHandle, const RaUbGetTpInf
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
+    // UBG与TP同属RTP传输，需使能rtp位；UBOE走独立uboe位
     cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
     cfg.flag.bs.uboe = (tpProtocol == TpProtocol::UBOE) ? 1 : 0;
@@ -2267,6 +2268,7 @@ void RaUbGetTpInfo(const RdmaHandle rdmaHandle, const RaUbGetTpInfoParam &param,
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
+    // UBG与TP同属RTP传输，需使能rtp位；UBOE走独立uboe位
     cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
     cfg.transMode = TransportModeT::CONN_RM; // 当前只使用RM Jetty
