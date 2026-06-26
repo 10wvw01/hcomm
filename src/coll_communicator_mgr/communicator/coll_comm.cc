@@ -64,6 +64,8 @@ CollComm::~CollComm()
     }
     aicpuStreamIds_.clear();
     (void)DestroyAicpuComm();
+    // 先释放保活的device内存，再释放devCommHost_，避免悬垂指针
+    ClearDevCommDevBuffers();
     if (devCommHost_ != nullptr) {
         free(devCommHost_);
         devCommHost_ = nullptr;
@@ -592,7 +594,7 @@ HcclResult CollComm::CreateDevCommHost() // DevComm的生命周期与CollComm相
     }
     devCommHost_ = static_cast<HcclDevComm *>(malloc(sizeof(HcclDevComm)));
     CHK_PTR_NULL(devCommHost_);
-    HcclDevComm devCommHost;
+    HcclDevComm devCommHost{};
     CHK_SAFETY_FUNC_RET(memcpy_s(devCommHost_, sizeof(HcclDevComm), &devCommHost, sizeof(HcclDevComm)));
     return HCCL_SUCCESS;
 }
@@ -600,6 +602,24 @@ HcclResult CollComm::CreateDevCommHost() // DevComm的生命周期与CollComm相
 HcclDevComm *CollComm::GetDevCommHost()
 {
     return devCommHost_;
+}
+
+void CollComm::AddDevCommDevBuffer(const std::string &key, std::shared_ptr<Hccl::DevBuffer> devBuffer)
+{
+    if (devBuffer != nullptr) {
+        // 同一类别已存在旧buffer时，赋值会释放旧的shared_ptr，从而释放对应device内存
+        devCommDevBuffers_[key] = std::move(devBuffer);
+    }
+}
+
+void CollComm::RemoveDevCommDevBuffer(const std::string &key)
+{
+    devCommDevBuffers_.erase(key);
+}
+
+void CollComm::ClearDevCommDevBuffers()
+{
+    devCommDevBuffers_.clear();
 }
 
 }  // namespace hccl
