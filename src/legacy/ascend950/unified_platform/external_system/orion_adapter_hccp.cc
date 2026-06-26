@@ -2670,7 +2670,7 @@ HcclResult RaBatchQueryJettyStatus(const std::vector<JettyHandle> &jettyHandles,
     return HCCL_SUCCESS;
 }
 
-HcclResult HrtRaCtxQpDestoryBatch(const RdmaHandle handle, const std::unordered_set<JettyHandle> &jettyHandles, std::vector<JettyHandle> &failJettyHandles)
+HcclResult HrtRaCtxQpDestroyBatch(const RdmaHandle handle, const std::unordered_set<JettyHandle> &jettyHandles, std::vector<JettyHandle> &failJettyHandles)
 {
     std::vector<void*> qp_handle;
     failJettyHandles.clear();

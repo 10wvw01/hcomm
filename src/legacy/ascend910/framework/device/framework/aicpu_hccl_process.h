@@ -28,7 +28,7 @@ public:
     static ReadWriteLockBase& AicpuGetCommMutex();
     static hccl::HcclCommAicpu *AicpuGetCommbyGroup(const std::string &group);
     static HcclResult AicpuGetCommAll(std::vector<std::pair<std::string, hccl::HcclCommAicpu *>> &aicpuCommInfo);
-    static void AicpuDestoryCommbyGroup(const std::string &group);
+    static void AicpuDestroyCommbyGroup(const std::string &group);
     static void AicpuReleaseCommbyGroup(const std::string &group);
     // aclgraph销毁时由host端通过KFC kernel(RunAicpuKfcClearOpRes)投递的tag清理入口
     static u32 AicpuRpcClearOpRes(const struct HcclKfcClearOpResTilingData *tilingData);

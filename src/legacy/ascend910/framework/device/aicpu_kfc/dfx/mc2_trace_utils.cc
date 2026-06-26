@@ -707,7 +707,7 @@ HcclResult MC2TraceUtils::Save()
     return HCCL_SUCCESS;
 }
 
-HcclResult MC2TraceUtils::DestoryHandles()
+HcclResult MC2TraceUtils::DestroyHandles()
 {
     if (g_soHandle == nullptr) {
         return HCCL_SUCCESS;

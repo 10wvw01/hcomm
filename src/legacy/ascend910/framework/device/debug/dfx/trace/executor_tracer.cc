@@ -91,7 +91,7 @@ void ExecutorTracer::HandleDestroyComm(AicpuComContext *const ctx)
 
     for (auto &groupName : destroyGroupName) {
         rwlock.writeLock();
-        AicpuHcclProcess::AicpuDestoryCommbyGroup(groupName);
+        AicpuHcclProcess::AicpuDestroyCommbyGroup(groupName);
         rwlock.writeUnlock();
     }
 }

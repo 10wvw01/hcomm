@@ -262,7 +262,7 @@ void MemNameRepository::DestroyIpcMem(void *ptr, u64 size, bool isSioToHccs)
     if(unavailable_) {
         ClearMemNameRepositoryImpl();
         unavailable_ = false;
-        HCCL_RUN_INFO("DestoryIpcMem unavailable_[%d]", unavailable_);
+        HCCL_RUN_INFO("DestroyIpcMem unavailable_[%d]", unavailable_);
         return;
     }
 

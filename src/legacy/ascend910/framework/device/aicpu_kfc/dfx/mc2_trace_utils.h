@@ -58,7 +58,7 @@ public:
     static HcclResult Submit(const char *traceStr);
     static HcclResult SubmitBatchSqeInfo();
     static HcclResult Save();
-    static HcclResult DestoryHandles();
+    static HcclResult DestroyHandles();
 
 private:
     static uint16_t GetMsgNum(size_t msgSize);
