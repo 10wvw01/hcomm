@@ -5559,7 +5559,7 @@ aclError aclrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)
 }
 
 namespace Hccl {
-int HcclCheckLogLever(int logLevel)
+int HcclCheckLogLevel(int logLevel)
 {
     return 1;
 }
