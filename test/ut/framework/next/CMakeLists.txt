@@ -118,7 +118,7 @@ target_link_libraries(hccl_utest_test_next_resource PRIVATE
     $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
-hccl_llt
+    hccl_llt
     -Wl,--whole-archive
     -Wl,--no-whole-archive
     -lgcov
