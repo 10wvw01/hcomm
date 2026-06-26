@@ -192,6 +192,15 @@ HcommResult ProcessHcommChannelDescs(const HcommChannelDesc &channelDesc, HcommC
             return HCCL_E_PARA;
         }
     }
+    const bool hasChannelName = channelDescFinal.channelName != nullptr &&
+        reinterpret_cast<uintptr_t>(channelDescFinal.channelName) != static_cast<uintptr_t>(-1);
+    HCCL_INFO("[zc][%s] input version[%u], size[%u], current version[%u], full size[%zu], "
+        "channelNamePtr[%p], channelName[%s], socket[%p], role[%d], port[%u], protocol[%d].",
+        __func__, channelDesc.header.version, channelDesc.header.size, HCOMM_CHANNEL_VERSION,
+        sizeof(HcommChannelDesc), static_cast<void *>(channelDescFinal.channelName),
+        hasChannelName ? channelDescFinal.channelName : "<null>", static_cast<void *>(channelDescFinal.socket),
+        static_cast<int>(channelDescFinal.role), channelDescFinal.port,
+        static_cast<int>(channelDescFinal.remoteEndpoint.protocol));
 
     return HCOMM_SUCCESS;
 }
@@ -223,6 +232,14 @@ HcommResult NormalizeHcommChannelDescs(HcommChannelDesc *channelDescs, uint32_t 
             return ret;
         }
 
+        const bool hasChannelName = channelDescFinal.channelName != nullptr &&
+            reinterpret_cast<uintptr_t>(channelDescFinal.channelName) != static_cast<uintptr_t>(-1);
+        HCCL_INFO("[zc][%s] idx[%u], normalized channelNamePtr[%p], channelName[%s], "
+            "socket[%p], role[%d], port[%u], protocol[%d].",
+            __func__, idx, static_cast<void *>(channelDescFinal.channelName),
+            hasChannelName ? channelDescFinal.channelName : "<null>",
+            static_cast<void *>(channelDescFinal.socket), static_cast<int>(channelDescFinal.role),
+            channelDescFinal.port, static_cast<int>(channelDescFinal.remoteEndpoint.protocol));
         channelDescFinals.push_back(channelDescFinal);
     }
     return HCOMM_SUCCESS;

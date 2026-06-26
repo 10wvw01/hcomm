@@ -162,6 +162,13 @@ HcclResult AicpuTsUboeChannel::BuildBuffer(std::vector<std::shared_ptr<Hccl::Buf
 HcclResult AicpuTsUboeChannel::BuildSocket()
 {
     if (socket_ != nullptr) {
+        const bool hasChannelName = channelDesc_.channelName != nullptr &&
+            reinterpret_cast<uintptr_t>(channelDesc_.channelName) != static_cast<uintptr_t>(-1);
+        HCCL_INFO("[zc][AicpuTsUboeChannel::%s] socket already exists, skip rebuild. "
+            "channelNamePtr[%p], channelName[%s], socket[%p], role[%d], port[%u].",
+            __func__, static_cast<void *>(channelDesc_.channelName),
+            hasChannelName ? channelDesc_.channelName : "<null>", static_cast<void *>(socket_),
+            static_cast<int>(channelDesc_.role), channelDesc_.port);
         return HCCL_SUCCESS;
     }
     HCCL_INFO("[AicpuTsUboeChannel][%s] socket ptr is NULL, rebuildSocket", __func__);
@@ -182,6 +189,14 @@ HcclResult AicpuTsUboeChannel::BuildSocket()
     std::string socketTag = (channelDesc_.channelName != nullptr &&
         reinterpret_cast<uintptr_t>(channelDesc_.channelName) != static_cast<uintptr_t>(-1))
         ? std::string(channelDesc_.channelName) : "AUTOMATIC_SOCKET_TAG";
+    HCCL_INFO("[zc][AicpuTsUboeChannel::%s] channelNamePtr[%p], channelName[%s], selected socketTag[%s], "
+        "socket[%p], role[%d], port[%u].",
+        __func__, static_cast<void *>(channelDesc_.channelName),
+        (channelDesc_.channelName != nullptr &&
+        reinterpret_cast<uintptr_t>(channelDesc_.channelName) != static_cast<uintptr_t>(-1)) ?
+            channelDesc_.channelName : "<null>",
+        socketTag.c_str(), static_cast<void *>(channelDesc_.socket), static_cast<int>(channelDesc_.role),
+        channelDesc_.port);
     bool noRankId = true;
     Hccl::SocketConfig socketConfig = Hccl::SocketConfig(linkData, socketTag, noRankId);
     CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(socketConfig, socket_));
