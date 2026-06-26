@@ -302,7 +302,8 @@ static HcclResult ConvertAivChannelHandlesToDevicePtrs(CommEngine engine, const 
 }
 static bool IsUbUrmaChannelProtocol(CommProtocol protocol)
 {
-    return protocol == COMM_PROTOCOL_UBC_CTP || protocol == COMM_PROTOCOL_UBC_TP || protocol == COMM_PROTOCOL_UBOE;
+    return protocol == COMM_PROTOCOL_UBC_CTP || protocol == COMM_PROTOCOL_UBC_TP || protocol == COMM_PROTOCOL_UBOE
+        || protocol == COMM_PROTOCOL_UBG;
 }
 
 static bool HasUbUrmaChannel(const std::vector<HcclChannelDesc> &channelDescFinals)
