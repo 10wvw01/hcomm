@@ -12,10 +12,10 @@
 #include <mockcpp/mockcpp.hpp>
 #include <mockcpp/MockObject.h>
 #include "virtual_topo.h"
-#include "p2p_connection.h"
 #include "task.h"
 #define private public
 #define protected public
+#include "p2p_connection.h"
 #include "p2p_transport.h"
 #undef protected
 #undef private
@@ -25,6 +25,7 @@
 #include "internal_exception.h"
 #include "timeout_exception.h"
 #include "socket_exception.h"
+#include "not_support_exception.h"
 #include "local_ipc_rma_buffer.h"
 #include "ipc_local_notify.h"
 #include "dev_buffer.h"
@@ -382,7 +383,7 @@ TEST_F(P2PTransportTest, P2PTransport_post_wait)
     transport.rmtNotifyVec.push_back(std::move(ipcRemoteNotify));
 
     transport.Post(0, stream);
-    transport.Wait(0, stream, 0);
+    EXPECT_THROW(transport.Wait(0, stream, 0), NotSupportException);
 }
 
 TEST_F(P2PTransportTest, StatusMachine_WhenSocketNullptr_ReturnInternalError)
