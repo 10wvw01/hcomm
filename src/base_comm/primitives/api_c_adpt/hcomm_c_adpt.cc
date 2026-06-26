@@ -43,6 +43,7 @@
 #include "channel_process.h"
 #include "launch_device.h"
 #include "endpoint_monitor.h"
+#include "hcomm_adapter_runtime.h"
 #include "adapter_rts_common.h"
 
 
