@@ -170,44 +170,62 @@ static HcclResult SetTpAttrAsync(const Hccl::RdmaHandle rdmaHandle, uint64_t tpH
     }
 }
 
-static HcclResult CommitMappedSlToTpAttr(const uint32_t devPhyId, const CommAddr &locCommAddr, uint64_t tpHandle,
-    uint32_t mappedSl)
+static HcclResult CommitMappedSlToTpAttr(const Hccl::RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t mappedSl)
 {
     if (tpHandle == 0U) {
         HCCL_ERROR("[TpMgr][CommitMappedSlToTpAttr] tpHandle is 0");
         return HcclResult::HCCL_E_INTERNAL;
     }
-    Hccl::IpAddress locAddr{};
-    CHK_RET(CommAddrToIpAddress(locCommAddr, locAddr));
-    const Hccl::RdmaHandle rdmaHandle = Hccl::RdmaHandleManager::GetInstance().GetByIp(devPhyId, locAddr);
-    CHK_PTR_NULL(rdmaHandle);
-
+    if (!ctxHandle) {
+        HCCL_ERROR("[TpMgr][CommitMappedSlToTpAttr] ctxHandle is null tpHandle[%llu]", tpHandle);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
     struct TpAttr tpSlAttr {};
     tpSlAttr.sl = static_cast<uint8_t>(mappedSl & 0xFU);
-    const HcclResult hret =
-        SetTpAttrAsync(rdmaHandle, tpHandle, kTpAttrBitmapSl, tpSlAttr, "CommitMappedSlToTpAttr");
-    if (hret == HcclResult::HCCL_SUCCESS) {
-        HCCL_INFO("[TpMgr][CommitMappedSlToTpAttr] ok tpHandle[%llu] sl[%u].", tpHandle,
-            static_cast<unsigned>(mappedSl & 0xFU));
-    }
-    return hret;
+    return SetTpAttrAsync(ctxHandle, tpHandle, kTpAttrBitmapSl, tpSlAttr, "CommitMappedSlToTpAttr");
 }
 
-static HcclResult CommitUboeTpAttrsAfterSlMapping(const GetTpInfoParam &param, const TpAttr &tpAttr,
-    uint64_t tpHandle, uint32_t nTp, uint16_t slMask, uint32_t devPhyId)
+static Hccl::RdmaHandle ResolveUbRdmaHandle(const uint32_t devPhyId, const CommAddr &locCommAddr)
 {
     Hccl::IpAddress locAddr{};
+    if (CommAddrToIpAddress(locCommAddr, locAddr) != HcclResult::HCCL_SUCCESS) {
+        return nullptr;
+    }
+    return Hccl::RdmaHandleManager::GetInstance().GetByIp(devPhyId, locAddr);
+}
+
+static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devPhyId, const GetTpInfoParam &param,
+    const TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp, uint16_t slMask)
+{
+    bool isPcieStd = false;
+    CHK_RET(IsPcieStdMainboardByPhyId(devPhyId, isPcieStd));
+    if (isPcieStd) {
+        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu] "
+                  "param[%s].",
+            __func__, devPhyId, param.tpProtocol.Describe().c_str(), tpHandle, param.Describe().c_str());
+        return HcclResult::HCCL_SUCCESS;
+    }
+    const Hccl::RdmaHandle ctxHandle = ResolveUbRdmaHandle(devPhyId, param.locAddr);
+    if (!ctxHandle) {
+        HCCL_ERROR("[TpMgr][%s] ctxHandle null devPhyId[%u] locAddr type[%u].", __func__, devPhyId,
+            static_cast<unsigned>(param.locAddr.type));
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+    // RTP / UBOE：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 TpManager 一致）
+    if (param.tpProtocol == TpProtocol::RTP || param.tpProtocol == TpProtocol::UBOE) {
+        CHK_RET(CommitMappedSlToTpAttr(ctxHandle, tpHandle, mappedSl));
+    }
+    if (param.tpProtocol != TpProtocol::UBOE) {
+        return HcclResult::HCCL_SUCCESS;
+    }
     Hccl::IpAddress locIpv4{};
     Hccl::IpAddress rmtIpv4{};
-    CHK_RET(CommAddrToIpAddress(param.locAddr, locAddr));
     CHK_RET(CommAddrToIpAddress(param.locIpv4Addr, locIpv4));
     CHK_RET(CommAddrToIpAddress(param.rmtIpv4Addr, rmtIpv4));
-    const Hccl::RdmaHandle rdmaHandle = Hccl::RdmaHandleManager::GetInstance().GetByIp(devPhyId, locAddr);
-    CHK_PTR_NULL(rdmaHandle);
-
     if (tpAttr.dscpConfigMode == 1) {
-        return Hccl::TpQosCommitUboeNetAttrsToTpAttr(false, rdmaHandle, tpHandle, tpAttr, locIpv4, rmtIpv4, false, 0U,
-            "TpMgr");
+        CHK_RET(Hccl::TpQosCommitUboeNetAttrsToTpAttr(false, ctxHandle, tpHandle, tpAttr, locIpv4, rmtIpv4, false, 0U,
+            "TpMgr"));
+        return HcclResult::HCCL_SUCCESS;
     }
 
     const uint8_t dscpBefore = static_cast<uint8_t>(tpAttr.dscp & 0x3FU);
@@ -215,11 +233,11 @@ static HcclResult CommitUboeTpAttrsAfterSlMapping(const GetTpInfoParam &param, c
     const uint8_t dscpLookupQos = ResolveUboeDscpLookupQos(param, nTp, slMask);
     uint8_t dscp = 33U;
     (void)Hccl::TpQosGetDscpByQosFromHccnCfg(devPhyId, dscpLookupQos, dscp);
-    CHK_RET(Hccl::TpQosCommitUboeNetAttrsToTpAttr(false, rdmaHandle, tpHandle, tpAttr, locIpv4, rmtIpv4, true, dscp,
+    CHK_RET(Hccl::TpQosCommitUboeNetAttrsToTpAttr(false, ctxHandle, tpHandle, tpAttr, locIpv4, rmtIpv4, true, dscp,
         "TpMgr"));
-    HCCL_INFO("[TpMgr][CommitUboeTpAttrsAfterSlMapping] UBOE net attrs updated: tpHandle[%llu] requestQos[%u] "
-              "dscpLookupQos[%u] dscpBefore[%u] dscpAfter[%u].",
-        tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
+    HCCL_INFO("[TpMgr][%s] UBOE net attrs updated: tpHandle[%llu] requestQos[%u] dscpLookupQos[%u] "
+              "dscpBefore[%u] dscpAfter[%u].",
+        __func__, tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
         static_cast<unsigned>(dscpBefore), static_cast<unsigned>(dscp));
     return HcclResult::HCCL_SUCCESS;
 }
@@ -704,20 +722,10 @@ HcclResult TpMgr::BuildTpInfoAndCommitQosAttr(const GetTpInfoParam &param, const
     tpInfo.mappedJettyPriority = mappedSl & 0xFU;
     tpInfo.hasMappedJettyPriority = true;
 
-    bool isPcieStd = false;
-    CHK_RET(IsPcieStdMainboardByPhyId(devPhyId_, isPcieStd));
-    if (isPcieStd) {
-        HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu] "
-                  "param[%s].",
-            __func__, devPhyId_, param.tpProtocol.Describe().c_str(), tpInfo.tpHandle, param.Describe().c_str());
-    } else if (param.tpProtocol == TpProtocol::RTP || param.tpProtocol == TpProtocol::UBOE) {
-        CHK_RET(CommitMappedSlToTpAttr(devPhyId_, param.locAddr, tpInfo.tpHandle, mappedSl));
-    }
-    if (!isPcieStd && param.tpProtocol == TpProtocol::UBOE) {
-        const uint16_t slMask = ReadSlAvailableMask16(reqCtx.tpAttr);
-        CHK_RET(CommitUboeTpAttrsAfterSlMapping(param, reqCtx.tpAttr, tpInfo.tpHandle, reqCtx.tpInfoNum, slMask,
-            devPhyId_));
-    }
+    const uint16_t slMask = ReadSlAvailableMask16(reqCtx.tpAttr);
+    CHK_RET(CommitTpAttrsAfterSlMapping(devPhyId_, param, reqCtx.tpAttr, tpInfo.tpHandle, mappedSl, reqCtx.tpInfoNum,
+        slMask));
+
     HCCL_INFO("[TpMgr][%s] tp qos mapping ok: tpHandle[%llu] tpListIndex[%u] mappedSl[%u] jettyPriority[%u] qos[%u] param[%s].",
         __func__, tpInfo.tpHandle, tpListIndex, static_cast<unsigned>(mappedSl & 0xFU), tpInfo.mappedJettyPriority,
         param.qos & 0xFFU, param.Describe().c_str());
