@@ -33,8 +33,12 @@
 #define DRIVER_TOPO_FILE_DIR_PATH "driver/topo/950"
 #define MAX_TOPO_FILENAME_LEN   (64)
 
-#define HAL_TURE  (1)
+#define HAL_TRUE  (1)
 #define HAL_FALSE (0)
+
+#define INVALID_LOGICID (0xFFFFFFFF)
+#define INVALID_MAINBOARD_ID (0xFFFFFFFF)
+#define MAX_NPU_NUM (128)   // OS中最大的npu数量,定义一个较大的值
 
 enum dcmi_main_cmd {
     DCMI_MAIN_CMD_DVPP = 0,
@@ -102,7 +106,7 @@ int load_dcmi()
     static void* dcmi = NULL;
     static int isInit = HAL_FALSE;
     pthread_mutex_lock(&mutex);
-    if (dcmi != NULL && isInit == HAL_TURE) {
+    if (dcmi != NULL && isInit == HAL_TRUE) {
         pthread_mutex_unlock(&mutex);
         return 0;
     }
@@ -133,23 +137,29 @@ int load_dcmi()
         return -1;
     }
     (void)dcmi_init(); //  dcmi_init可能已经调用过了
-    isInit = HAL_TURE;
+    isInit = HAL_TRUE;
     pthread_mutex_unlock(&mutex);
     return 0;
 }
 
-
 int hal_get_mainboard_id(int phyId, unsigned int* mainboardId)
 {
-#define INVALID_MAINBOARD_ID (0xFFFFFFFF)
     static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
-    static unsigned int mainboardIdCache = INVALID_MAINBOARD_ID;
+    static int isInit = HAL_FALSE;
+    static unsigned int mainboardIdCache[MAX_NPU_NUM] = {INVALID_MAINBOARD_ID};
     pthread_mutex_lock(&mutex);
-    if (mainboardIdCache != INVALID_MAINBOARD_ID) {
-        *mainboardId = mainboardIdCache;
+    if (isInit == HAL_FALSE) {
+        for (int i = 0; i < MAX_NPU_NUM; ++i) {
+            mainboardIdCache[i] = INVALID_MAINBOARD_ID;
+        }
+        isInit = HAL_TRUE;
+    }
+    if (mainboardIdCache[phyId] != INVALID_MAINBOARD_ID) {
+        *mainboardId = mainboardIdCache[phyId];
         pthread_mutex_unlock(&mutex);
         return 0;
     }
+
     unsigned int logicId = 0;
     if (hal_get_logicid_from_phyid((unsigned int)phyId, &logicId) != 0) {
         pthread_mutex_unlock(&mutex);
@@ -157,7 +167,7 @@ int hal_get_mainboard_id(int phyId, unsigned int* mainboardId)
     }
     int ret = dcmiv2_get_mainboard_id(logicId, mainboardId);
     if (ret == 0) {
-        mainboardIdCache = *mainboardId;
+        mainboardIdCache[phyId] = *mainboardId;
     }
     pthread_mutex_unlock(&mutex);
     return ret;
@@ -291,17 +301,15 @@ int hal_get_npu_count()
 
 int hal_get_logicid_from_phyid(unsigned int phyId, unsigned int* logicId)
 {
-#define INVALID_LOGICID (0xFFFFFFFF)
-#define MAX_ID_NUM (64)
-    if (phyId >= MAX_ID_NUM) {
+    if (phyId >= MAX_NPU_NUM) {
         return -1;
     }
-    static volatile unsigned int idCache[MAX_ID_NUM] = {0};
-    static volatile int isInit = 0;
+    static unsigned int idCache[MAX_NPU_NUM] = {0};
+    static int isInit = 0;
     static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
     pthread_mutex_lock(&mutex);
     if (isInit == 0) {
-        for (int i = 0; i < MAX_ID_NUM; ++i) {
+        for (int i = 0; i < MAX_NPU_NUM; ++i) {
             idCache[i] = INVALID_LOGICID;
         }
         isInit = 1;
