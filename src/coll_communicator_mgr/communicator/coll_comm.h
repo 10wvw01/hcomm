@@ -27,6 +27,7 @@
 #include "include/hccl_communicator.h"
 #include "hccl/hccl_res.h"
 #include "hccl_ain.h"
+#include "dev_buffer.h"
 
 namespace hccl {
 class SymmetricMemory;
@@ -122,6 +123,14 @@ public:
     HcclResult CreateDevCommHost();
     HcclDevComm *GetDevCommHost();
 
+    // 保活HcclDevCommCreate过程中申请的device内存，其生命周期与CollComm相同，
+    // 避免函数返回后shared_ptr引用计数归零导致device内存被提前释放。
+    // 以buffer的类别名(如"entityArray"、"entityPerRank_<rankId>"等)为key，
+    // 重复创建DevComm时先Remove旧buffer释放内存，再Add新buffer
+    void AddDevCommDevBuffer(const std::string &key, std::shared_ptr<Hccl::DevBuffer> devBuffer);
+    void RemoveDevCommDevBuffer(const std::string &key);
+    void ClearDevCommDevBuffers();
+
 private:
     HcclResult ValidateConfig(const HcclCommConfig *config);
     HcclResult DestroyAicpuComm();
@@ -180,6 +189,10 @@ private:
     std::unique_ptr<SymmetricMemory, SymmetricMemoryDeleter> symmetricMemory_{nullptr};
 
     HcclDevComm *devCommHost_{nullptr};
+
+    // 保活HcclDevCommCreate过程中申请的device内存，析构时随CollComm一起释放。
+    // key为buffer类别名，便于重复创建DevComm时按类别删除旧buffer
+    std::unordered_map<std::string, std::shared_ptr<Hccl::DevBuffer>> devCommDevBuffers_;
 };
 }  // namespace hccl
 
