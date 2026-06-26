@@ -52,10 +52,11 @@ set(ASCEND_CANN_INCLUDE_LIST
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/trace
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/runtime
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/profiling
+    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/driver
+    ${ASCEND_CANN_PACKAGE_PATH}/include/driver
     ${ASCEND_CANN_PACKAGE_PATH}/include
     ${ASCEND_CANN_PACKAGE_PATH}/include/hccl
     ${ASCEND_CANN_PACKAGE_PATH}/include/hcomm
-    ${ASCEND_CANN_PACKAGE_PATH}/include/driver
     ${ASCEND_CANN_PACKAGE_PATH}/include/mmpa
     ${ASCEND_CANN_PACKAGE_PATH}/include/toolchain
     ${ASCEND_CANN_PACKAGE_PATH}/include/experiment/metadef
@@ -159,6 +160,7 @@ set(legacy_platform_include_list
     ${HCOMM_LEGACY_PLATFORM}/resource/connection/ub_ci_updater
     ${HCOMM_LEGACY_PLATFORM}/resource/transport
     ${HCOMM_LEGACY_PLATFORM}/external_system
+    ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new
 )
 
 set(legacy_service_include_list

@@ -10,13 +10,17 @@
 #ifndef AICPU_TS_UBOE_CHANNEL_H
 #define AICPU_TS_UBOE_CHANNEL_H
 
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+
 #include "channel.h"
 #include "socket_mgr.h"
 
 // Orion
-#include "../../../../../../legacy/ascend950/unified_platform/resource/socket/socket.h"
-#include "../../../../../../legacy/ascend950/framework/resource_manager/socket/socket_manager.h"
-#include "../../../../../../legacy/ascend950/unified_platform/pub_inc/buffer_key.h"
+#include "../../../../../../src/legacy/ascend950/unified_platform/resource/socket/socket.h"
 #include "rma_connection.h"
 #include "ub_mem_transport.h"
 #include "dev_ub_connection.h"
@@ -102,7 +106,7 @@ private:
     std::vector<char> GetNotifyUniqueIds();
     std::vector<char> GetRmtBufferUniqueIds(RemoteBufferVec &bufferVec, UboeRmtBufType type) const;
     std::vector<char> GetLocBufferUniqueIds(LocalBufferVec &bufferVec, UboeRmtBufType type) const;
-    std::vector<char> GetSingleRmtBufferUniqueId(u64 addr, u64 size, u32 tokenId, u32 tokenValue) const;
+    std::vector<char> GetSingleRmtBufferUniqueId(u64 addr, u64 size, u32 tokenId, u32 tokenValue, u32 notifyId) const;
     std::vector<char> GetConnUniqueIds();
 private:
     // --------------------- 入参 ---------------------

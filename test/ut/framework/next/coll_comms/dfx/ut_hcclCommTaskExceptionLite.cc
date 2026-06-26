@@ -16,7 +16,7 @@
 #include "hcclCommTaskExceptionLite.h"
 #include "aicpu_ts_thread.h"
 #undef private
-#include "task_scheduler_error.h"
+#include "hcomm_task_scheduler_error.h"
 #include "aicpu_indop_env.h"
 #include "adapter_hal_pub.h"
 #include "dlhal_function_v2.h"
@@ -314,4 +314,10 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_PrintCommTaskException)
     MOCKER_CPP(&Hccl::MirrorTaskManagerLite::GetTaskInfo).stubs().will(returnValue(taskInfo));
 
     EXPECT_EQ(hcomm::HcclCommTaskExceptionLite::GetInstance().PrintCommTaskException(&aicpuComm), HCCL_SUCCESS);
+}
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_GetGroupInfo_When_AicpuCommNullptr_Expect_ReturnEmpty)
+{
+    std::string result = HcclCommTaskExceptionLite::GetInstance().GetGroupInfo(nullptr);
+    EXPECT_EQ(result, "");
 }
