@@ -66,6 +66,9 @@ using GetTpInfoParam = struct GetTpInfoParamDef {
     bool loopFirstTpLowestSl{false};
     /// 仅 CCU 设备环回 GetTpInfo：与通信域 hcclQos 解耦，SL 来自 GetTpAttr.slBitmap；写回 SL 经 HrtRaSetTpAttrAsync（HDC）
     bool ccuLoopbackGetTpInfo{false};
+    /// UBOE SetTpAttr sip/dip 用 IPv4 地址（GetTpInfo 写回 SL/DSCP 后再设置）
+    CommAddr locIpv4Addr{};
+    CommAddr rmtIpv4Addr{};
 
     explicit GetTpInfoParamDef() = default;
     GetTpInfoParamDef(const CommAddr &locAddr, const CommAddr &rmtAddr, TpProtocol tpProtocol)

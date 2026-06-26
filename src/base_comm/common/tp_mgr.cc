@@ -27,6 +27,7 @@
 #include "orion_adapter_rts.h"
 #include "env_config/env_config.h"
 #include "tp_qos.h"
+#include "securec.h"
 
 namespace hcomm {
 
@@ -192,27 +193,57 @@ static HcclResult CommitMappedSlToTpAttr(const uint32_t devPhyId, const CommAddr
     return hret;
 }
 
-static HcclResult CommitUboeDscpToTpAttr(const uint32_t devPhyId, const CommAddr &locCommAddr, uint64_t tpHandle,
-    uint8_t dscp)
+static HcclResult CommitUboeNetAttrsToTpAttr(const uint32_t devPhyId, const CommAddr &locCommAddr, uint64_t tpHandle,
+    const TpAttr &tpAttr, const CommAddr &locIpv4Addr, const CommAddr &rmtIpv4Addr, bool setDscp, uint8_t dscp)
 {
     if (tpHandle == 0U) {
-        HCCL_ERROR("[TpMgr][CommitUboeDscpToTpAttr] tpHandle is 0");
+        HCCL_ERROR("[TpMgr][CommitUboeNetAttrsToTpAttr] tpHandle is 0");
         return HcclResult::HCCL_E_INTERNAL;
     }
     Hccl::IpAddress locAddr{};
+    Hccl::IpAddress locIpv4{};
+    Hccl::IpAddress rmtIpv4{};
     CHK_RET(CommAddrToIpAddress(locCommAddr, locAddr));
+    CHK_RET(CommAddrToIpAddress(locIpv4Addr, locIpv4));
+    CHK_RET(CommAddrToIpAddress(rmtIpv4Addr, rmtIpv4));
     const Hccl::RdmaHandle rdmaHandle = Hccl::RdmaHandleManager::GetInstance().GetByIp(devPhyId, locAddr);
     CHK_PTR_NULL(rdmaHandle);
 
-    struct TpAttr tpDscpAttr {};
-    tpDscpAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
-    const HcclResult hret =
-        SetTpAttrAsync(rdmaHandle, tpHandle, kTpAttrBitmapDscp, tpDscpAttr, "CommitUboeDscpToTpAttr");
-    if (hret == HcclResult::HCCL_SUCCESS) {
-        HCCL_INFO("[TpMgr][CommitUboeDscpToTpAttr] ok tpHandle[%llu] dscp[%u].", tpHandle,
-            static_cast<unsigned>(tpDscpAttr.dscp));
+    struct TpAttr netAttr = tpAttr;
+    const std::string localIp = locIpv4.GetIpStr();
+    const std::string rmtIp = rmtIpv4.GetIpStr();
+    CHK_RET(Hccl::TpQosIpv4ToIpArray(localIp.c_str(), netAttr.sip));
+    CHK_RET(Hccl::TpQosIpv4ToIpArray(rmtIp.c_str(), netAttr.dip));
+    if (setDscp) {
+        netAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
     }
-    return hret;
+    HCCL_INFO("[TpMgr][CommitUboeNetAttrsToTpAttr] tpHandle[%llu] localIpv4[%s] rmtIpv4[%s] setDscp[%d] "
+              "dscp[%u] attrBitmap[0x1fc].",
+        tpHandle, localIp.c_str(), rmtIp.c_str(), static_cast<int>(setDscp),
+        static_cast<unsigned>(netAttr.dscp & 0x3FU));
+    return SetTpAttrAsync(rdmaHandle, tpHandle, 0x1FCU, netAttr, "CommitUboeNetAttrsToTpAttr");
+}
+
+static HcclResult CommitUboeTpAttrsAfterSlMapping(const GetTpInfoParam &param, const TpAttr &tpAttr,
+    uint64_t tpHandle, uint32_t nTp, uint16_t slMask, uint32_t devPhyId)
+{
+    if (tpAttr.dscpConfigMode == 1) {
+        return CommitUboeNetAttrsToTpAttr(devPhyId, param.locAddr, tpHandle, tpAttr, param.locIpv4Addr,
+            param.rmtIpv4Addr, false, 0U);
+    }
+
+    const uint8_t dscpBefore = static_cast<uint8_t>(tpAttr.dscp & 0x3FU);
+    const uint8_t requestQos = static_cast<uint8_t>(param.qos & 0xFFU);
+    const uint8_t dscpLookupQos = ResolveUboeDscpLookupQos(param, nTp, slMask);
+    uint8_t dscp = 33U;
+    (void)Hccl::TpQosGetDscpByQosFromHccnCfg(devPhyId, dscpLookupQos, dscp);
+    CHK_RET(CommitUboeNetAttrsToTpAttr(devPhyId, param.locAddr, tpHandle, tpAttr, param.locIpv4Addr,
+        param.rmtIpv4Addr, true, dscp));
+    HCCL_INFO("[TpMgr][CommitUboeTpAttrsAfterSlMapping] UBOE net attrs updated: tpHandle[%llu] requestQos[%u] "
+              "dscpLookupQos[%u] dscpBefore[%u] dscpAfter[%u].",
+        tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
+        static_cast<unsigned>(dscpBefore), static_cast<unsigned>(dscp));
+    return HcclResult::HCCL_SUCCESS;
 }
 
 } // namespace
@@ -295,6 +326,7 @@ HcclResult TpMgr::FindAndGetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo)
     if (lookupRet != HcclResult::HCCL_SUCCESS) {
         return lookupRet;
     }
+    // 复用缓存：useCnt 仅在此处（命中）递增
     qosIt->second.useCnt += 1;
     tpInfo = qosIt->second.tpInfo;
     return HcclResult::HCCL_SUCCESS;
@@ -411,10 +443,9 @@ HcclResult TpMgr::ReleaseTpInfo(const GetTpInfoParam &param, const TpInfo &tpInf
         return HcclResult::HCCL_E_NOT_FOUND;
     }
 
+    // 未入缓存的并发 GetTpInfo（CommitTpInfoToCache 已跳过写入）：tpHandle 与缓存不一致，无需减 useCnt。
     if (tpInfo.tpHandle != qosIt->second.tpInfo.tpHandle) {
-        HCCL_ERROR("[TpMgr][%s] failed, tp info[%llu] is not expected[%llu].", __func__, tpInfo.tpHandle,
-            qosIt->second.tpInfo.tpHandle);
-        return HcclResult::HCCL_E_PARA;
+        return HcclResult::HCCL_SUCCESS;
     }
 
     if (qosIt->second.useCnt > 1) {
@@ -704,19 +735,10 @@ HcclResult TpMgr::BuildTpInfoAndCommitQosAttr(const GetTpInfoParam &param, const
     } else if (param.tpProtocol == TpProtocol::RTP || param.tpProtocol == TpProtocol::UBOE) {
         CHK_RET(CommitMappedSlToTpAttr(devPhyId_, param.locAddr, tpInfo.tpHandle, mappedSl));
     }
-    if (!isPcieStd && param.tpProtocol == TpProtocol::UBOE &&
-        reqCtx.tpAttr.dscpConfigMode == 0) {
-        const uint8_t dscpBefore = static_cast<uint8_t>(reqCtx.tpAttr.dscp & 0x3FU);
-        const uint8_t requestQos = static_cast<uint8_t>(param.qos & 0xFFU);
+    if (!isPcieStd && param.tpProtocol == TpProtocol::UBOE) {
         const uint16_t slMask = ReadSlAvailableMask16(reqCtx.tpAttr);
-        const uint8_t dscpLookupQos = ResolveUboeDscpLookupQos(param, reqCtx.tpInfoNum, slMask);
-        uint8_t dscp = 33U;
-        (void)Hccl::TpQosGetDscpByQosFromHccnCfg(devPhyId_, dscpLookupQos, dscp);
-        CHK_RET(CommitUboeDscpToTpAttr(devPhyId_, param.locAddr, tpInfo.tpHandle, dscp));
-        HCCL_INFO("[TpMgr][%s] UBOE dscp updated: tpHandle[%llu] requestQos[%u] dscpLookupQos[%u] dscpBefore[%u] "
-                  "dscpAfter[%u].",
-            __func__, tpInfo.tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
-            static_cast<unsigned>(dscpBefore), static_cast<unsigned>(dscp));
+        CHK_RET(CommitUboeTpAttrsAfterSlMapping(param, reqCtx.tpAttr, tpInfo.tpHandle, reqCtx.tpInfoNum, slMask,
+            devPhyId_));
     }
     HCCL_INFO("[TpMgr][%s] tp qos mapping ok: tpHandle[%llu] tpListIndex[%u] mappedSl[%u] jettyPriority[%u] qos[%u] param[%s].",
         __func__, tpInfo.tpHandle, tpListIndex, static_cast<unsigned>(mappedSl & 0xFU), tpInfo.mappedJettyPriority,
@@ -724,6 +746,8 @@ HcclResult TpMgr::BuildTpInfoAndCommitQosAttr(const GetTpInfoParam &param, const
     return HcclResult::HCCL_SUCCESS;
 }
 
+// GetTpInfo 完成后写入缓存。useCnt 仅在 FindAndGetTpInfo 命中时 +1，此处不做引用计数。
+// 并发首次 GetTpInfo 时，先完成者写入缓存；后完成者若 tpHandle 不同则跳过写入
 HcclResult TpMgr::CommitTpInfoToCache(const GetTpInfoParam &param, TpInfo &tpInfo)
 {
     Hccl::IpAddress locAddr{};
@@ -735,7 +759,18 @@ HcclResult TpMgr::CommitTpInfoToCache(const GetTpInfoParam &param, TpInfo &tpInf
     std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
     auto &infoMap = GetInfoCtxMap(param.tpProtocol);
     auto &rmtMap = infoMap[locAddr][rmtAddr];
-    rmtMap[qosKey] = TpInfoCtx{tpInfo, 1U};
+    const auto qIt = rmtMap.find(qosKey);
+
+    if (qIt == rmtMap.end()) {
+        rmtMap[qosKey] = TpInfoCtx{tpInfo, 1U};
+        return HcclResult::HCCL_SUCCESS;
+    }
+
+    // 缓存已存在：不再覆盖（避免并发后写覆盖先写的 tpHandle）
+    if (qIt->second.tpInfo.tpHandle != tpInfo.tpHandle) {
+        HCCL_WARNING("[TpMgr][%s] skip cache store, cached tpHandle[%llu] != local tpHandle[%llu] param[%s].",
+            __func__, qIt->second.tpInfo.tpHandle, tpInfo.tpHandle, param.Describe().c_str());
+    }
     return HcclResult::HCCL_SUCCESS;
 }
 

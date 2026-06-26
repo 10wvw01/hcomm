@@ -11,7 +11,6 @@
 #include "tp_manager.h"
 
 #include <algorithm>
-#include <arpa/inet.h>
 #include <string>
 
 #include "exception_util.h"
@@ -234,26 +233,6 @@ static RdmaHandle ResolveUbRdmaHandle(const bool isSync, const uint32_t devPhyId
     return RdmaHandleManager::GetInstance().GetByIp(devPhyId, locAddr);
 }
 
-static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
-{
-    if (ipv4Str == nullptr || ipArr == nullptr) {
-        return HcclResult::HCCL_E_PARA;
-    }
-    struct in_addr addr {};
-    if (inet_pton(AF_INET, ipv4Str, &addr) != 1) {
-        return HcclResult::HCCL_E_PARA;
-    }
-    if (memset_s(ipArr, 16U, 0, 16U) != EOK) {
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-    const uint32_t ipNet = addr.s_addr;
-    ipArr[12] = static_cast<uint8_t>(ipNet & 0xFFU);
-    ipArr[13] = static_cast<uint8_t>((ipNet >> 8U) & 0xFFU);
-    ipArr[14] = static_cast<uint8_t>((ipNet >> 16U) & 0xFFU);
-    ipArr[15] = static_cast<uint8_t>((ipNet >> 24U) & 0xFFU);
-    return HcclResult::HCCL_SUCCESS;
-}
-
 static HcclResult CommitUboeNetAttrsToTpAttr(const bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle,
     const TpAttr &tpAttr, const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, bool setDscp, uint8_t dscp)
 {
@@ -263,8 +242,8 @@ static HcclResult CommitUboeNetAttrsToTpAttr(const bool isSync, RdmaHandle ctxHa
     struct TpAttr netAttr = tpAttr;
     const std::string localIp = locIpv4Addr.GetIpStr();
     const std::string rmtIp = rmtIpv4Addr.GetIpStr();
-    CHK_RET(Ipv4ToIpArray(localIp.c_str(), netAttr.sip));
-    CHK_RET(Ipv4ToIpArray(rmtIp.c_str(), netAttr.dip));
+    CHK_RET(TpQosIpv4ToIpArray(localIp.c_str(), netAttr.sip));
+    CHK_RET(TpQosIpv4ToIpArray(rmtIp.c_str(), netAttr.dip));
     if (setDscp) {
         netAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
     }
@@ -424,13 +403,26 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
     return FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, false);
 }
 
+// GetTpInfo 完成后写入缓存。useCnt 仅在 FindAndGetTpInfo 命中时 +1，此处不做引用计数。
+// 并发首次 GetTpInfo 时，先完成者写入缓存；后完成者若 tpHandle 不同则跳过写入
 HcclResult TpManager::StoreTpInfoResult(const RaUbGetTpInfoParam &param, TpInfo &tpInfo)
 {
     const QosKey qosKey = QosMapKey(param.qos);
     std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
     auto &infoMap = GetInfoCtxMap(param.tpProtocol);
     auto &qosMap = infoMap[param.locAddr][param.rmtAddr];
-    qosMap[qosKey] = TpInfoCtx{tpInfo, 1U};
+    const auto qIt = qosMap.find(qosKey);
+
+    if (qIt == qosMap.end()) {
+        qosMap[qosKey] = TpInfoCtx{tpInfo, 1U};
+        return HcclResult::HCCL_SUCCESS;
+    }
+
+    // 缓存已存在：不再覆盖（避免并发后写覆盖先写的 tpHandle）
+    if (qIt->second.tpInfo.tpHandle != tpInfo.tpHandle) {
+        HCCL_WARNING("[TpManager][%s] skip cache store, cached tpHandle[%llu] != local tpHandle[%llu] param[%s].",
+            __func__, qIt->second.tpInfo.tpHandle, tpInfo.tpHandle, param.Describe().c_str());
+    }
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -641,10 +633,9 @@ HcclResult TpManager::ReleaseTpInfo(const RaUbGetTpInfoParam &param, const TpInf
         return HcclResult::HCCL_E_NOT_FOUND;
     }
 
+    // 未入缓存的并发 GetTpInfo（StoreTpInfoResult 已跳过写入）：tpHandle 与缓存不一致，无需减 useCnt。
     if (tpInfo.tpHandle != qit->second.tpInfo.tpHandle) {
-        HCCL_ERROR("[TpManager][%s] failed, tp info[%llu] is not expected[%llu].",
-            __func__, tpInfo.tpHandle, qit->second.tpInfo.tpHandle);
-        return HcclResult::HCCL_E_PARA;
+        return HcclResult::HCCL_SUCCESS;
     }
 
     if (qit->second.useCnt > 1) {
@@ -769,6 +760,7 @@ HcclResult TpManager::FindAndGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &
     if (qit == rit->second.end()) {
         return HcclResult::HCCL_E_NOT_FOUND;
     }
+    // 复用缓存：useCnt 仅在此处（命中）递增
     qit->second.useCnt += 1;
     tpInfo = qit->second.tpInfo;
     return HcclResult::HCCL_SUCCESS;

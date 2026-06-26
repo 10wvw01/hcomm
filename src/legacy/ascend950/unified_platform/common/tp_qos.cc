@@ -10,12 +10,14 @@
 
 #include "tp_qos.h"
 
+#include <arpa/inet.h>
 #include <cctype>
 #include <string>
 #include <vector>
 
 #include "log.h"
 #include "hccp.h"
+#include "securec.h"
 
 namespace Hccl {
 
@@ -67,6 +69,26 @@ static bool ParseDscpFromCfgByQos(const std::string &cfg, uint8_t qos, uint8_t &
 }
 
 } // namespace
+
+HcclResult TpQosIpv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
+{
+    if (ipv4Str == nullptr || ipArr == nullptr) {
+        return HcclResult::HCCL_E_PARA;
+    }
+    struct in_addr addr {};
+    if (inet_pton(AF_INET, ipv4Str, &addr) != 1) {
+        return HcclResult::HCCL_E_PARA;
+    }
+    if (memset_s(ipArr, 16U, 0, 16U) != EOK) {
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+    const uint32_t ipNet = addr.s_addr;
+    ipArr[12] = static_cast<uint8_t>(ipNet & 0xFFU);
+    ipArr[13] = static_cast<uint8_t>((ipNet >> 8U) & 0xFFU);
+    ipArr[14] = static_cast<uint8_t>((ipNet >> 16U) & 0xFFU);
+    ipArr[15] = static_cast<uint8_t>((ipNet >> 24U) & 0xFFU);
+    return HcclResult::HCCL_SUCCESS;
+}
 
 bool TpQosGetDscpByQosFromHccnCfg(const uint32_t devPhyId, uint8_t qos, uint8_t &dscpOut)
 {

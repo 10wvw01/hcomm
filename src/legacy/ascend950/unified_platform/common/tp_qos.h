@@ -13,7 +13,12 @@
 
 #include <cstdint>
 
+#include "hccl_types.h"
+
 namespace Hccl {
+
+/// IPv4 点分十进制 → TpAttr.sip/dip 用的 16 字节数组（IPv4-mapped IPv6 布局）
+HcclResult TpQosIpv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U]);
 
 /// 从 HCCN_CFG_QOS_DSCP 配置中按 qos 解析 DSCP 值
 bool TpQosGetDscpByQosFromHccnCfg(uint32_t devPhyId, uint8_t qos, uint8_t &dscpOut);
