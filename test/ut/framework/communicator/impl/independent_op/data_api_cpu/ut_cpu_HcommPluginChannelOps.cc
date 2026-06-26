@@ -97,6 +97,8 @@ ChannelHandle MakeUnsupportedPluginChannelHandle()
 void InitFakeChannelOps()
 {
     g_fakeChannelOps = {};
+    g_fakeChannelOps.header = {HCOMM_NIC_CHANNEL_OPS_VERSION, HCOMM_NIC_CHANNEL_OPS_MAGIC_WORD,
+        sizeof(HcommNicChannelOps), 0};
     g_fakeChannelOps.writeNbi = FakeWriteNbi;
     g_fakeChannelOps.writeWithNotifyNbi = FakeWriteWithNotifyNbi;
     g_fakeChannelOps.readNbi = FakeReadNbi;
@@ -113,6 +115,8 @@ protected:
         g_fakeState = {};
         InitFakeChannelOps();
         g_unsupportedChannelOps = {};
+        g_unsupportedChannelOps.header = {HCOMM_NIC_CHANNEL_OPS_VERSION, HCOMM_NIC_CHANNEL_OPS_MAGIC_WORD,
+            sizeof(HcommNicChannelOps), 0};
     }
 
     char srcBuf[8]{};

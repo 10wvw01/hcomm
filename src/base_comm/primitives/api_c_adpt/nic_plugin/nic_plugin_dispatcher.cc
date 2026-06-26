@@ -11,6 +11,7 @@
 #include "nic_plugin_dispatcher.h"
 
 #include <chrono>
+#include <cstddef>
 #include <vector>
 
 #include "env_config/env_config.h"
@@ -90,6 +91,9 @@ HcommResult ConnectPluginChannels(ChannelHandle *channels, uint32_t channelNum)
 #define CHK_PLUGIN_ENDPOINT_OP(ctx, op) do { \
     CHK_PTR_NULL(ctx);                       \
     CHK_PTR_NULL((ctx)->ops);                \
+    if (!IsEndpointOpAvailable((ctx)->ops, offsetof(HcommNicEndpointOps, op), sizeof((ctx)->ops->op))) { \
+        return UnsupportedPluginOp(__func__);\
+    }                                        \
     if ((ctx)->ops->op == nullptr) {         \
         return UnsupportedPluginOp(__func__);\
     }                                        \
@@ -98,6 +102,9 @@ HcommResult ConnectPluginChannels(ChannelHandle *channels, uint32_t channelNum)
 #define CHK_PLUGIN_CHANNEL_OP(ctx, op) do {  \
     CHK_PTR_NULL(ctx);                       \
     CHK_PTR_NULL((ctx)->ops);                \
+    if (!IsChannelOpAvailable((ctx)->ops, offsetof(HcommNicChannelOps, op), sizeof((ctx)->ops->op))) { \
+        return UnsupportedPluginOp(__func__);\
+    }                                        \
     if ((ctx)->ops->op == nullptr) {         \
         return UnsupportedPluginOp(__func__);\
     }                                        \
