@@ -40,5 +40,11 @@ uint16_t CcuRepBase::InstrCount()
     return instrCount;
 }
 
+void CcuRepBase::ResetTranslationState()
+{
+    translated = false;
+    instrId = 0;
+}
+
 }; // namespace CcuRep
 }; // namespace Hccl
