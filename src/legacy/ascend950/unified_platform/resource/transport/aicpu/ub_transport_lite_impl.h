@@ -256,10 +256,14 @@ private:
     inline void PreLaunchWqe(UbConnLite*& ubConnLitePtr, bool& needCacheTask, RmaConnLite* connPtr)
     {
         // 校验needCacheTaskCallback_
+        // 注意: A5新流程下needCacheTaskCallback_一定非空; 但A5老流程下不支持aicpu task cache, needCacheTaskCallback_为空;
+        //     为避免A5老流程报错, 这里为空时跳过执行而非报错
+        needCacheTask = false;
         if (UNLIKELY(needCacheTaskCallback_ == nullptr)) {
-            THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqe] needCacheTaskCallback_ is null");
+            HCCL_WARNING("[UbTransportLiteImpl][PreLaunchWqe] needCacheTaskCallback_ is null, keep needCacheTask as false");
+        } else {
+            needCacheTask = needCacheTaskCallback_();
         }
-        needCacheTask = needCacheTaskCallback_();
 
         // 校验是否需要打印WQE
         bool needDumpWqe = false;
@@ -310,6 +314,7 @@ private:
             // 按需缓存WQE
             if (needCacheTask) {
                 // 校验addWqeArrayCallback_
+                // 注意: 如果needCacheTask为true, 一定是A5新流程, 所以addWqeArrayCallback_一定非空
                 if (UNLIKELY(addWqeArrayCallback_ == nullptr)) {
                     THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqe] addWqeArrayCallback_ is null");
                 }

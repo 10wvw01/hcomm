@@ -162,14 +162,20 @@ void RtsqA5::CopySqeBufToSq(u8 *sqeBuf)
 
 void RtsqA5::PreLaunchSqeForCache(bool &needCacheTask)
 {
+    // 校验needCacheTaskCallback_
+    // 注意: A5新流程下needCacheTaskCallback_一定非空; 但A5老流程下不支持aicpu task cache, needCacheTaskCallback_为空;
+    //     为避免A5老流程报错, 这里为空时跳过执行而非报错
+    needCacheTask = false;
     if (UNLIKELY(needCacheTaskCallback_ == nullptr)) {
-        THROW<InternalException>("[RtsqA5][PreLaunchSqeForCache] needCacheTaskCallback_ is null");
+        HCCL_WARNING("[RtsqA5][PreLaunchSqeForCache] needCacheTaskCallback_ is null, keep needCacheTask as false");
+    } else {
+        needCacheTask = needCacheTaskCallback_();
     }
-    needCacheTask = needCacheTaskCallback_();
 }
 
 void RtsqA5::PostLaunchSqeForCache()
 {
+    // 注意: 只有needCacheTask为true时才调用PostLaunchSqeForCache, 此时一定是A5新流程, 因此addSqeArrayCallback_一定非空
     if (UNLIKELY(aicpuTsThreadPtr_ == nullptr)) {
         THROW<InternalException>("[RtsqA5][PostLaunchSqeForCache] aicpuTsThreadPtr_ is null");
     }
