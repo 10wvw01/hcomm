@@ -37,12 +37,16 @@ typedef struct HcclDevResReq_t {
     HcclAinCounter_t *outCounterStart;
 } HcclDevResReq_t;
 
-typedef uint32_t HcclConnectType;
+typedef enum {
+    HCCL_AIN_CONNETCTION_NONE,
+    HCCL_AIN_CONNETCTION_FULL,
+    HCCL_AIN_CONNETCTION_RAIL,
+} HcclConnectType;
 
 typedef struct HcclDevCommReqDef {
     CommAbiHeader abiHeader;
     HcclDevResReq_t *resReqList; // 链表
-    uint32_t wordBarrierCount;
+    uint32_t worldBarrierCount;
     uint32_t railBarrierCount;
     uint32_t customBarrierCount;
     uint32_t signalCount; // 多少个uint64
@@ -119,7 +123,7 @@ typedef struct HcclTeamDef {
  * @param devComm A pointer identifying the created device communication resource.
  * @return HcclResult
  */
-extern HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, HcclDevComm *devComm);
+extern HcclResult HcclDevCommCreate(HcclComm comm, const HcclDevCommReq *reqs, void **devComm);
 
 /**
  * @brief Create a team containing all ranks in the communication domain.
