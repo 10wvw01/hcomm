@@ -84,7 +84,7 @@ TEST(ExperimentalNicPluginContract, PluginInfoUsesCpuNamesAndExpectedProtocols)
     ExpectContains(rocePlugin, "\"hcomm_cpu_roce\"");
     ExpectContains(rocePlugin, "1U");
     ExpectContains(rocePlugin,
-        "{HCOMM_NIC_PROTO_ROCE, HCOMM_NIC_PROTO_HCCS, HCOMM_NIC_PROTO_HCCS, HCOMM_NIC_PROTO_HCCS}");
+        "{COMM_PROTOCOL_ROCE, COMM_PROTOCOL_HCCS, COMM_PROTOCOL_HCCS, COMM_PROTOCOL_HCCS}");
     ExpectNotContains(rocePlugin, std::string("\"") + RetiredHostName("roce") + "\"");
 
     const std::string ubPlugin = ReadRepoFile("experimental/base_comm/nic_plugin/host_ub_plugin.cc");
@@ -92,7 +92,7 @@ TEST(ExperimentalNicPluginContract, PluginInfoUsesCpuNamesAndExpectedProtocols)
     ExpectContains(ubPlugin, "\"hcomm_cpu_ub\"");
     ExpectContains(ubPlugin, "2U");
     ExpectContains(ubPlugin,
-        "{HCOMM_NIC_PROTO_UBC_TP, HCOMM_NIC_PROTO_UBC_CTP, HCOMM_NIC_PROTO_HCCS, HCOMM_NIC_PROTO_HCCS}");
+        "{COMM_PROTOCOL_UBC_TP, COMM_PROTOCOL_UBC_CTP, COMM_PROTOCOL_HCCS, COMM_PROTOCOL_HCCS}");
     ExpectNotContains(ubPlugin, std::string("\"") + RetiredHostName("ub") + "\"");
 }
 

@@ -119,7 +119,7 @@ HcommNicPluginInfo g_fakePluginInfo = {
     HCOMM_NIC_PLUGIN_ABI_VERSION,
     "fake_plugin",
     1,
-    {HCOMM_NIC_PROTO_ROCE}
+    {COMM_PROTOCOL_ROCE}
 };
 
 NicPluginEntry g_fakePluginEntry = {
