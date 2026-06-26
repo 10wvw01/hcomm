@@ -2190,7 +2190,6 @@ RS_ATTRI_VISI_DEF int RsGetSecRandom(unsigned int *value)
         hccp_run_warn("[rs_get_random]linux_version is not secure version");
         return -ENOTSUPP;
     }
-  
     if (ret != 0) {
         hccp_run_warn("[get][get_random]rs_get_sec_random unsuccessful, ret(%d)", ret);
     }

@@ -512,6 +512,9 @@ HcclResult HostCpuUboeChannel::GetLocalAndRemoteSeg(urma_opcode_t opcode, void *
     } else if (opcode == URMA_OPC_READ) {
         CHK_RET(GetLocSeg(dst, len, localSegs));
         CHK_RET(GetRemoteSeg(src, len, remoteSegs));
+    } else {
+        HCCL_ERROR("[HostCpuUboeChannel::%s] only support URMA_OPC_WRITE and URMA_OPC_READ.", __func__);
+        return HCCL_E_INTERNAL;
     }
     return HCCL_SUCCESS;
 }
