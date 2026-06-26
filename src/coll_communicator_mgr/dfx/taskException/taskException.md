@@ -55,7 +55,7 @@ graph TB
     end
 
     subgraph Host侧注册链路
-        api_c_adpt_H[api_c_adpt]
+        hcomm_c_adpt_H[hcomm_c_adpt]
         CollComm[CollComm]
         TEHManager[TaskExceptionHostManager]
         HcclCommDfx[HcclCommDfx]
@@ -63,7 +63,7 @@ graph TB
     end
 
     subgraph AICPU侧注册链路
-        api_c_adpt_D[api_c_adpt]
+        hcomm_c_adpt_D[hcomm_c_adpt]
         AicpuIndopProcess[AicpuIndopProcess]
         CollCommAicpu[CollCommAicpu]
         HcclCommDfxLite[HcclCommDfxLite]
@@ -89,15 +89,15 @@ graph TB
         hal[hal组件]
     end
 
-    HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_H
-    HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_D
+    HCCL -->|HcclDfxRegOpInfoByCommId| hcomm_c_adpt_H
+    HCCL -->|HcclDfxRegOpInfoByCommId| hcomm_c_adpt_D
 
-    api_c_adpt_H -->|RegisterAicpuTaskExceptionCallback| CollComm
+    hcomm_c_adpt_H -->|RegisterAicpuTaskExceptionCallback| CollComm
     CollComm -->|RegisterGetAicpuTaskExceptionCallBack| TEHManager
-    api_c_adpt_H -->|GetMirrorTaskManager| HcclCommDfx
+    hcomm_c_adpt_H -->|GetMirrorTaskManager| HcclCommDfx
     HcclCommDfx -->|SetCurrDfxOpInfo/AddTaskInfo| MirrorTaskManager
 
-    api_c_adpt_D -->|AicpuDfxOpInfoInit| AicpuIndopProcess
+    hcomm_c_adpt_D -->|AicpuDfxOpInfoInit| AicpuIndopProcess
     AicpuIndopProcess -->|GetHcclCommDfxLite| CollCommAicpu
     CollCommAicpu -->|GetMirrorTaskManagerLite| HcclCommDfxLite
     HcclCommDfxLite -->|SetCurrDfxOpInfo/AddTaskInfo| MirrorTaskManagerLite
@@ -128,7 +128,7 @@ graph TB
 ```mermaid
 sequenceDiagram
     participant HCCL
-    participant api_c_adpt
+    participant hcomm_c_adpt
     participant CollComm
     participant TaskExceptionHostManager
     participant HcclCommDfx
@@ -136,21 +136,21 @@ sequenceDiagram
 
     Note over HCCL,MirrorTaskManager: 算子注册阶段
 
-    HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId
-    Note right of api_c_adpt: 注册算子DFX信息
+    HCCL->>hcomm_c_adpt: HcclDfxRegOpInfoByCommId
+    Note right of hcomm_c_adpt: 注册算子DFX信息
 
-    api_c_adpt->>api_c_adpt: ConvertToDfxOpInfo
-    Note right of api_c_adpt: 转换为内部DfxOpInfo<br/>设置isIndop_=true
+    hcomm_c_adpt->>hcomm_c_adpt: ConvertToDfxOpInfo
+    Note right of hcomm_c_adpt: 转换为内部DfxOpInfo<br/>设置isIndop_=true
 
-    api_c_adpt->>CollComm: RegisterAicpuTaskExceptionCallback
+    hcomm_c_adpt->>CollComm: RegisterAicpuTaskExceptionCallback
     Note right of CollComm: 注册AICPU异常回调
 
     CollComm->>TaskExceptionHostManager: RegisterGetAicpuTaskExceptionCallBack
     Note right of TaskExceptionHostManager: 写入全局回调映射表<br/>g_communicatorCallbackMapV2
 
-    api_c_adpt->>HcclCommDfx: GetMirrorTaskManager
-    HcclCommDfx-->>api_c_adpt: mirrorTaskManager
-    api_c_adpt->>MirrorTaskManager: SetCurrDfxOpInfo
+    hcomm_c_adpt->>HcclCommDfx: GetMirrorTaskManager
+    HcclCommDfx-->>hcomm_c_adpt: mirrorTaskManager
+    hcomm_c_adpt->>MirrorTaskManager: SetCurrDfxOpInfo
     Note right of MirrorTaskManager: 设置当前算子信息
 
     Note over HCCL,MirrorTaskManager: 任务下发阶段
@@ -166,7 +166,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant HCCL
-    participant api_c_adpt
+    participant hcomm_c_adpt
     participant AicpuIndopProcess
     participant CollCommAicpu
     participant HcclCommDfxLite
@@ -174,10 +174,10 @@ sequenceDiagram
 
     Note over HCCL,MirrorTaskManagerLite: 算子注册阶段
 
-    HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId
-    Note right of api_c_adpt: aicpu_ts_primitives_c_adpt<br/>获取cpuWaitAicpuNotifyId
+    HCCL->>hcomm_c_adpt: HcclDfxRegOpInfoByCommId
+    Note right of hcomm_c_adpt: aicpu_ts_primitives_c_adpt<br/>获取cpuWaitAicpuNotifyId
 
-    api_c_adpt->>AicpuIndopProcess: AicpuDfxOpInfoInit
+    hcomm_c_adpt->>AicpuIndopProcess: AicpuDfxOpInfoInit
     Note right of AicpuIndopProcess: 初始化AICPU侧算子信息
 
     AicpuIndopProcess->>AicpuIndopProcess: ConvertToDfxOpInfo
@@ -203,21 +203,21 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant HCCL
-    participant api_c_adpt
+    participant hcomm_c_adpt
     participant HcclCommDfx
     participant MirrorTaskManager
 
     Note over HCCL,MirrorTaskManager: CCU与Aicpu共享HcclDfxRegOpInfoByCommId入口
 
-    HCCL->>api_c_adpt: HcclDfxRegOpInfoByCommId
-    Note right of api_c_adpt: 非AICPU_TS引擎时<br/>跳过RegAicpuTaskException
+    HCCL->>hcomm_c_adpt: HcclDfxRegOpInfoByCommId
+    Note right of hcomm_c_adpt: 非AICPU_TS引擎时<br/>跳过RegAicpuTaskException
 
-    api_c_adpt->>api_c_adpt: ConvertToDfxOpInfo
-    Note right of api_c_adpt: 设置isIndop_=true
+    hcomm_c_adpt->>hcomm_c_adpt: ConvertToDfxOpInfo
+    Note right of hcomm_c_adpt: 设置isIndop_=true
 
-    api_c_adpt->>HcclCommDfx: GetMirrorTaskManager
-    HcclCommDfx-->>api_c_adpt: mirrorTaskManager
-    api_c_adpt->>MirrorTaskManager: SetCurrDfxOpInfo
+    hcomm_c_adpt->>HcclCommDfx: GetMirrorTaskManager
+    HcclCommDfx-->>hcomm_c_adpt: mirrorTaskManager
+    hcomm_c_adpt->>MirrorTaskManager: SetCurrDfxOpInfo
 
     Note over HCCL,MirrorTaskManager: CCU任务下发阶段
 
@@ -236,8 +236,8 @@ sequenceDiagram
 sequenceDiagram
     participant Runtime
     participant TaskExceptionHost
-    participant GlobalMirrorTasks
-    participant HDC通道
+    participant MirrorTaskManager
+    participant TaskExceptionHostManager
     participant Legacy
 
     Runtime->>TaskExceptionHost: Process
@@ -247,8 +247,8 @@ sequenceDiagram
         TaskExceptionHost->>Legacy: TaskExceptionHandler::Process
         Note right of Legacy: 回退旧流程
     else 非MC2异常
-        TaskExceptionHost->>GlobalMirrorTasks: FindTaskInfo
-        GlobalMirrorTasks-->>TaskExceptionHost: curTask
+        TaskExceptionHost->>MirrorTaskManager: FindTaskInfo
+        MirrorTaskManager-->>TaskExceptionHost: curTask
 
         alt 非Indop任务
             TaskExceptionHost->>Legacy: TaskExceptionHandler::Process
@@ -257,9 +257,9 @@ sequenceDiagram
             TaskExceptionHost->>TaskExceptionHost: PrintAicpuErrorMessage
             Note right of TaskExceptionHost: 尝试从AICPU读取错误信息
 
-            TaskExceptionHost->>HDC通道: 回调g_communicatorCallbackMapV2
-            Note right of HDC通道: 按deviceId+streamId查找回调
-            HDC通道-->>TaskExceptionHost: ErrorMessageReport
+            TaskExceptionHost->>TaskExceptionHostManager: 回调g_communicatorCallbackMapV2
+            Note right of TaskExceptionHostManager: 按deviceId+streamId查找回调
+            TaskExceptionHostManager-->>TaskExceptionHost: ErrorMessageReport
 
             alt AICPU已上报错误
                 TaskExceptionHost->>TaskExceptionHost: 打印错误日志
@@ -282,13 +282,13 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant DaemonFunc调度器
+    participant AICPU背景线程
     participant HcclCommTaskExceptionLite
     participant CollCommAicpu
     participant StreamLite
-    participant Host侧
+    participant TaskExceptionHost
 
-    DaemonFunc调度器->>HcclCommTaskExceptionLite: Call
+    AICPU背景线程->>HcclCommTaskExceptionLite: Call
 
     alt stopCall_为true
         Note right of HcclCommTaskExceptionLite: 跳过,防止刷屏
@@ -307,10 +307,10 @@ sequenceDiagram
                     HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: PrintTaskExceptionBySqeId
                     Note right of HcclCommTaskExceptionLite: 打印Task/EID/Group/OpData
                     HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: ReportErrMsg
-                    HcclCommTaskExceptionLite->>Host侧: SendErrorMessageReportToHost
-                    Note right of Host侧: HDC通道上报
-                    HcclCommTaskExceptionLite->>Host侧: SendTaskExceptionByMBox
-                    Note right of Host侧: Mailbox上报<br/>UB/SDMA错误码转TS错误码
+                    HcclCommTaskExceptionLite->>TaskExceptionHost: SendErrorMessageReportToHost
+                    Note right of TaskExceptionHost: HDC通道上报
+                    HcclCommTaskExceptionLite->>TaskExceptionHost: SendTaskExceptionByMBox
+                    Note right of TaskExceptionHost: Mailbox上报<br/>UB/SDMA错误码转TS错误码
 
                     alt NotifyWait超时
                         HcclCommTaskExceptionLite->>CollCommAicpu: PrintCommTaskException
@@ -335,15 +335,14 @@ sequenceDiagram
 sequenceDiagram
     participant Runtime
     participant TaskExceptionHost
-    participant GlobalMirrorTasks
+    participant MirrorTaskManager
     participant CcuTaskException
     participant CcuKernelMgr
-    participant HccpRaCustomChannel
-    participant CcuRepContext
+    participant hccp组件
 
     Runtime->>TaskExceptionHost: Process
-    TaskExceptionHost->>GlobalMirrorTasks: FindTaskInfo
-    GlobalMirrorTasks-->>TaskExceptionHost: curTask
+    TaskExceptionHost->>MirrorTaskManager: FindTaskInfo
+    MirrorTaskManager-->>TaskExceptionHost: curTask
     Note right of TaskExceptionHost: taskType==TASK_CCU时分派
 
     TaskExceptionHost->>CcuTaskException: ProcessCcuException
@@ -352,15 +351,15 @@ sequenceDiagram
     Note right of CcuKernelMgr: 初始化channelId到<br/>channelHandle映射
 
     CcuTaskException->>CcuTaskException: PrintCcuErrorInfo
-    CcuTaskException->>HccpRaCustomChannel: GetCcuMissionContext
-    Note right of HccpRaCustomChannel: 读取MissionContext寄存器<br/>获取currIns/startIns/endIns
-    HccpRaCustomChannel-->>CcuTaskException: missionContext
+    CcuTaskException->>hccp组件: HccpRaCustomChannel
+    Note right of hccp组件: 读取MissionContext寄存器<br/>获取currIns/startIns/endIns
+    hccp组件-->>CcuTaskException: missionContext
 
     CcuTaskException->>CcuKernelMgr: GetKernel
     CcuKernelMgr-->>CcuTaskException: kernel
-    CcuTaskException->>CcuRepContext: GetRepByInstrId
-    Note right of CcuRepContext: 查找异常指令对应的Rep
-    CcuRepContext-->>CcuTaskException: rep
+    CcuTaskException->>CcuKernelMgr: GetRepByInstrId
+    Note right of CcuKernelMgr: 查找异常指令对应的Rep
+    CcuKernelMgr-->>CcuTaskException: rep
 
     CcuTaskException->>CcuTaskException: GenStatusInfo
     Note right of CcuTaskException: 生成Mission状态信息
@@ -374,8 +373,9 @@ sequenceDiagram
         Note right of CcuTaskException: HANDLER_MAP分派到<br/>Read/Write等处理
     end
 
-    CcuTaskException->>HccpRaCustomChannel: 读取CKE/GSA/Xn寄存器
-    HccpRaCustomChannel-->>CcuTaskException: 寄存器值
+    CcuTaskException->>hccp组件: HccpRaCustomChannel
+    Note right of hccp组件: 读取CKE/GSA/Xn寄存器
+    hccp组件-->>CcuTaskException: 寄存器值
 
     CcuTaskException->>CcuTaskException: PrintCcuErrorLog
     Note right of CcuTaskException: 打印错误信息
