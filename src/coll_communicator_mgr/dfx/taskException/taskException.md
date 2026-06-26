@@ -86,6 +86,7 @@ graph TB
         hccp[hccp组件]
         rts[rts组件]
         error_manager[error_manager组件]
+        hal[hal组件]
     end
 
     HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_H
@@ -113,6 +114,7 @@ graph TB
     CcuTaskException -->|HccpRaCustomChannel| hccp
     TaskExceptionHost -->|orion_adapter_hccp| hccp
     TaskExceptionHost -->|orion_adapter_rts| rts
+    Lite -->|dlHalEschedSubmitEvent| hal
 ```
 
 ---
