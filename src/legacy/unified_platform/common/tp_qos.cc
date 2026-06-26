@@ -76,10 +76,10 @@ static HcclResult CommitUboeNetAttrsToTpAttr(RdmaHandle rdmaHandle, uint64_t tpH
         netAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
     }
     HCCL_INFO("[%s][CommitUboeNetAttrsToTpAttr] tpHandle[%llu] localIpv4[%s] rmtIpv4[%s] setDscp[%d] "
-              "dscp[%u] attrBitmap[0x1fc].",
+              "dscp[%u] attrBitmap[0x%x].",
         logTag, tpHandle, localIp.c_str(), rmtIp.c_str(), static_cast<int>(setDscp),
-        static_cast<unsigned>(netAttr.dscp & 0x3FU));
-    return SetTpAttrSync(rdmaHandle, tpHandle, 0x1FCU, netAttr, logTag);
+        static_cast<unsigned>(netAttr.dscp & 0x3FU), kTpQosAttrBitmapUboeNetWithDscp);
+    return SetTpAttrSync(rdmaHandle, tpHandle, kTpQosAttrBitmapUboeNetWithDscp, netAttr, logTag);
 }
 
 static uint32_t ResolveSlAvailableCntForPolicy(uint16_t slMask, uint32_t slLevelCount)

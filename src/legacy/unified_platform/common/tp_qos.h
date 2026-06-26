@@ -26,6 +26,8 @@ constexpr uint32_t kTpQosAttrSlAvailableBit = 17U;
 constexpr uint32_t kTpQosAttrBitmapSl = (1U << 10U);
 constexpr uint32_t kTpQosAttrBitmapDscp = (1U << 8U);
 constexpr uint32_t kTpQosAttrDscpConfigModeBit = 18U;
+/// UBOE SetTpAttr 网络属性位图：bit2~8（0x1FC，sip/dip/smac/dmac/vlan + dscp，不含 sl）；HCCP 自动 urma_get_smac/get_dmac
+constexpr uint32_t kTpQosAttrBitmapUboeNetWithDscp = 0x1FCU;
 
 using TpQosMapKey = uint32_t;
 
@@ -80,7 +82,7 @@ bool TpQosGetDscpByQosFromHccnCfg(uint32_t devPhyId, uint8_t qos, uint8_t &dscpO
 HcclResult TpQosCommitMappedSlToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, uint32_t mappedSl,
     const char *logTag = "TpQos");
 
-/// 将 SL 写回 TP；UBOE 另一次 SetTpAttr（0x1FC，sip/dip/dscp 等网络属性一并下发）（PCIe 标卡跳过；CTP 不写 SL）
+/// 将 SL 写回 TP；UBOE 另一次 SetTpAttr（kTpQosAttrBitmapUboeNetWithDscp，sip/dip/dscp 等网络属性一并下发）（PCIe 标卡跳过；CTP 不写 SL）
 HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd, const TpQosPolicyInput &policy,
     const struct TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp, uint16_t slMask,
     uint32_t devPhyId, const char *logTag = "TpQos");
