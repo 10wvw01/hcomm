@@ -246,16 +246,16 @@ protected:
 
     void HandshakeMsgPack(BinaryStream &binaryStream);
 
-    HcclResult HandshakeMsgUnpack(BinaryStream &binaryStream);
+    void HandshakeMsgUnpack(BinaryStream &binaryStream);
 
 private:
-    HcclResult CheckLocNotify(CommonLocRes &res);
+    void CheckLocNotify(CommonLocRes &res);
 
     void CheckLocBuffer(CommonLocRes &res);
 
-    HcclResult CheckLocConn(CommonLocRes &res);
+    void CheckLocConn(CommonLocRes &res);
 
-    HcclResult CheckCommonLocRes(CommonLocRes &res);
+    void CheckCommonLocRes(CommonLocRes &res);
 };
 
 } // namespace Hccl

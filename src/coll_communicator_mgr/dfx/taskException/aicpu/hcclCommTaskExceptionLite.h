@@ -43,15 +43,6 @@ private:
         const rtLogicCqReport_t &exceptionInfo, Hccl::ErrorMessageReport &errMsgInfo);
     void GenerateTaskErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
         const rtLogicCqReport_t &exceptionInfo);
-    void FillNotifyErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
-    void FillReduceErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
-        const rtLogicCqReport_t &exceptionInfo);
-    void FillDmaErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
-        const rtLogicCqReport_t &exceptionInfo);
-    void FillSdmaErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
-    void FillUbErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
-        const rtLogicCqReport_t &exceptionInfo);
-    void FillReduceInlineErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
     HcclResult SendTaskExceptionByMBox(const u32 notifyId, const u32 tsId, const rtLogicCqReport_t &exceptionInfo);
     uint16_t SwitchUBCqeErrCodeToTsErrCode(u32 cqeErrCode);
     uint16_t SwitchSdmaCqeErrCodeToTsErrCode(u32 cqeErrCode);
@@ -59,10 +50,8 @@ private:
     // 打印流上的task信息的方法函数
     HcclResult PrintTaskExceptionBySqeId(CollCommAicpu *aicpuComm, u32 sqId, u32 sqeId);
     HcclResult PrintTaskContextInfo(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId);
-    HcclResult CollectTaskContext(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId,
-        std::vector<std::shared_ptr<Hccl::TaskInfo>> &taskContext);
     void PrintEid(const Hccl::TaskInfo& taskInfo);
-    std::string GetGroupInfo(CollCommAicpu *aicpuComm);
+    std::string GetGroupInfo(const Hccl::TaskInfo& taskInfo);
     u32 GetSqeId(uint16_t taskId, uint16_t streamId);
 
 private:

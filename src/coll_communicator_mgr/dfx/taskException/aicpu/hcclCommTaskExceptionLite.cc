@@ -277,7 +277,7 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskExceptionBySqeId(CollCommAicpu *a
     // 2. UB任务打印EID信息
     PrintEid(*curTask);
     // 3. 打印group信息
-    HCCL_ERROR("[TaskException][AICPU]group information is %s.", GetGroupInfo(aicpuComm).c_str());
+    HCCL_ERROR("[TaskException][AICPU]group information is %s.", GetGroupInfo(*curTask).c_str());
     // 4. 打印算子信息和task序列
     if (curTask->taskParam_.taskType != Hccl::TaskParamType::TASK_NOTIFY_WAIT) { // 非notify场景，仅打印算子信息
         HCCL_ERROR("[TaskException][AICPU]opData information is %s.", curTask->GetIndopDataInfo().c_str());
@@ -301,11 +301,10 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
     errMsgInfo.opType = taskInfo.dfxOpInfo_->op_.opType;
     errMsgInfo.count = taskInfo.dfxOpInfo_->op_.dataCount;
     errMsgInfo.dataType = taskInfo.dfxOpInfo_->op_.dataType;
-    errMsgInfo.srcAddr = taskInfo.dfxOpInfo_->op_.inputMem == nullptr ? 0 :
-        static_cast<u64>(taskInfo.dfxOpInfo_->op_.inputMem->GetAddr());
-    errMsgInfo.dstAddr = taskInfo.dfxOpInfo_->op_.outputMem == nullptr ? 0 :
-        static_cast<u64>(taskInfo.dfxOpInfo_->op_.outputMem->GetAddr());
+    errMsgInfo.srcAddr = static_cast<u64>(taskInfo.dfxOpInfo_->op_.inputMem->GetAddr());
+    errMsgInfo.dstAddr = static_cast<u64>(taskInfo.dfxOpInfo_->op_.outputMem->GetAddr());
     errMsgInfo.taskType = taskInfo.taskParam_.taskType;
+    errMsgInfo.reduceType = taskInfo.taskParam_.taskPara.Reduce.reduceOp;
 
     errMsgInfo.rtCqErrorType = exceptionInfo.errorType;
     errMsgInfo.rtCqErrorCode = exceptionInfo.errorCode;
@@ -325,88 +324,50 @@ void HcclCommTaskExceptionLite::GenerateTaskErrMsg(const Hccl::TaskInfo& taskInf
     switch (taskInfo.taskParam_.taskType) {
         case Hccl::TaskParamType::TASK_NOTIFY_WAIT:
         case Hccl::TaskParamType::TASK_NOTIFY_RECORD:
-            FillNotifyErrMsg(taskInfo, errMsgInfo);
+            errMsgInfo.notifyId = taskInfo.taskParam_.taskPara.Notify.notifyID;
+            errMsgInfo.notifyValue = taskInfo.taskParam_.taskPara.Notify.value;
             break;
         case Hccl::TaskParamType::TASK_UB_REDUCE_INLINE:
         case Hccl::TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
-            FillReduceErrMsg(taskInfo, errMsgInfo, exceptionInfo);
-            break;
         case Hccl::TaskParamType::TASK_REDUCE_INLINE:
-            FillReduceInlineErrMsg(taskInfo, errMsgInfo);
+            errMsgInfo.notifyId = taskInfo.taskParam_.taskPara.Reduce.notifyID;
+            errMsgInfo.notifyValue = taskInfo.taskParam_.taskPara.Reduce.notifyValue;
+            errMsgInfo.locEid = taskInfo.taskParam_.taskPara.Reduce.locEid;
+            errMsgInfo.rmtEid = taskInfo.taskParam_.taskPara.Reduce.rmtEid;
+            errMsgInfo.ubCqeStatus = exceptionInfo.errorCode & 0xFF;
+            errMsgInfo.linkType = taskInfo.taskParam_.taskPara.Reduce.linkType;
+            errMsgInfo.size = taskInfo.taskParam_.taskPara.Reduce.size;
+            errMsgInfo.taskSrcAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.Reduce.src);
+            errMsgInfo.taskDstAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.Reduce.dst);
+            HCCL_ERROR("[TaskException][AICPU]ubCqeStatus[%u], localEid[%s], remoteEid[%s]. ",
+                errMsgInfo.ubCqeStatus, errMsgInfo.locEid.Describe().c_str(), errMsgInfo.rmtEid.Describe().c_str());
             break;
         case Hccl::TaskParamType::TASK_UB_INLINE_WRITE:
         case Hccl::TaskParamType::TASK_WRITE_WITH_NOTIFY:
-            FillDmaErrMsg(taskInfo, errMsgInfo, exceptionInfo);
-            break;
         case Hccl::TaskParamType::TASK_UB:
-            FillUbErrMsg(taskInfo, errMsgInfo, exceptionInfo);
+            errMsgInfo.notifyId = taskInfo.taskParam_.taskPara.DMA.notifyID;
+            errMsgInfo.notifyValue = taskInfo.taskParam_.taskPara.DMA.notifyValue;
+            errMsgInfo.locEid = taskInfo.taskParam_.taskPara.DMA.locEid;
+            errMsgInfo.rmtEid = taskInfo.taskParam_.taskPara.DMA.rmtEid;
+            errMsgInfo.ubCqeStatus = exceptionInfo.errorCode & 0xFF;
+            errMsgInfo.linkType = taskInfo.taskParam_.taskPara.DMA.linkType;
+            errMsgInfo.size = taskInfo.taskParam_.taskPara.DMA.size;
+            errMsgInfo.taskSrcAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.src);
+            errMsgInfo.taskDstAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.dst);
+            HCCL_ERROR("[TaskException][AICPU]ubCqeStatus[%u], localEid[%s], remoteEid[%s]. ",
+                errMsgInfo.ubCqeStatus, errMsgInfo.locEid.Describe().c_str(), errMsgInfo.rmtEid.Describe().c_str());
             break;
         case Hccl::TaskParamType::TASK_SDMA:
-            FillSdmaErrMsg(taskInfo, errMsgInfo);
-            break;
+            errMsgInfo.notifyId = taskInfo.taskParam_.taskPara.DMA.notifyID;
+            errMsgInfo.notifyValue = taskInfo.taskParam_.taskPara.DMA.notifyValue;
+            errMsgInfo.linkType = taskInfo.taskParam_.taskPara.DMA.linkType;
+            errMsgInfo.size = taskInfo.taskParam_.taskPara.DMA.size;
+            errMsgInfo.taskSrcAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.src);
+            errMsgInfo.taskDstAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.dst);
         default:
             HCCL_ERROR("[TaskException][AICPU]%s taskType[%d] is not support", __func__, taskInfo.taskParam_.taskType);
             return;
     }
-}
-
-void HcclCommTaskExceptionLite::FillNotifyErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo)
-{
-    errMsgInfo.notifyId = taskInfo.taskParam_.taskPara.Notify.notifyID;
-    errMsgInfo.notifyValue = taskInfo.taskParam_.taskPara.Notify.value;
-}
-
-void HcclCommTaskExceptionLite::FillReduceErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
-    const rtLogicCqReport_t &exceptionInfo)
-{
-    errMsgInfo.reduceType = taskInfo.taskParam_.taskPara.Reduce.reduceOp;
-    errMsgInfo.notifyId = taskInfo.taskParam_.taskPara.Reduce.notifyID;
-    errMsgInfo.notifyValue = taskInfo.taskParam_.taskPara.Reduce.notifyValue;
-    errMsgInfo.locEid = taskInfo.taskParam_.taskPara.Reduce.locEid;
-    errMsgInfo.rmtEid = taskInfo.taskParam_.taskPara.Reduce.rmtEid;
-    errMsgInfo.ubCqeStatus = exceptionInfo.errorCode & 0xFF;
-    errMsgInfo.linkType = taskInfo.taskParam_.taskPara.Reduce.linkType;
-    errMsgInfo.size = taskInfo.taskParam_.taskPara.Reduce.size;
-    errMsgInfo.taskSrcAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.Reduce.src);
-    errMsgInfo.taskDstAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.Reduce.dst);
-    HCCL_ERROR("[TaskException][AICPU]ubCqeStatus[%u], localEid[%s], remoteEid[%s]. ",
-        errMsgInfo.ubCqeStatus, errMsgInfo.locEid.Describe().c_str(), errMsgInfo.rmtEid.Describe().c_str());
-}
-
-void HcclCommTaskExceptionLite::FillDmaErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
-    const rtLogicCqReport_t &exceptionInfo)
-{
-    errMsgInfo.notifyId = taskInfo.taskParam_.taskPara.DMA.notifyID;
-    errMsgInfo.notifyValue = taskInfo.taskParam_.taskPara.DMA.notifyValue;
-    FillUbErrMsg(taskInfo, errMsgInfo, exceptionInfo);
-}
-
-void HcclCommTaskExceptionLite::FillSdmaErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo)
-{
-    errMsgInfo.linkType = taskInfo.taskParam_.taskPara.DMA.linkType;
-    errMsgInfo.size = taskInfo.taskParam_.taskPara.DMA.size;
-    errMsgInfo.taskSrcAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.src);
-    errMsgInfo.taskDstAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.dst);
-}
-
-void HcclCommTaskExceptionLite::FillUbErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
-    const rtLogicCqReport_t &exceptionInfo)
-{
-    errMsgInfo.locEid = taskInfo.taskParam_.taskPara.DMA.locEid;
-    errMsgInfo.rmtEid = taskInfo.taskParam_.taskPara.DMA.rmtEid;
-    errMsgInfo.ubCqeStatus = exceptionInfo.errorCode & 0xFF;
-    errMsgInfo.linkType = taskInfo.taskParam_.taskPara.DMA.linkType;
-    errMsgInfo.size = taskInfo.taskParam_.taskPara.DMA.size;
-    errMsgInfo.taskSrcAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.src);
-    errMsgInfo.taskDstAddr = reinterpret_cast<u64>(taskInfo.taskParam_.taskPara.DMA.dst);
-    HCCL_ERROR("[TaskException][AICPU]ubCqeStatus[%u], localEid[%s], remoteEid[%s]. ",
-        errMsgInfo.ubCqeStatus, errMsgInfo.locEid.Describe().c_str(), errMsgInfo.rmtEid.Describe().c_str());
-}
-
-void HcclCommTaskExceptionLite::FillReduceInlineErrMsg(const Hccl::TaskInfo& taskInfo,
-    Hccl::ErrorMessageReport &errMsgInfo)
-{
-    errMsgInfo.reduceType = taskInfo.taskParam_.taskPara.Reduce.reduceOp;
 }
 
 HcclResult HcclCommTaskExceptionLite::SendTaskExceptionByMBox(const u32 notifyId, const u32 tsId,
@@ -486,8 +447,7 @@ uint16_t HcclCommTaskExceptionLite::SwitchSdmaCqeErrCodeToTsErrCode(u32 cqeErrCo
     }
 }
 
-HcclResult HcclCommTaskExceptionLite::CollectTaskContext(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId,
-    std::vector<std::shared_ptr<Hccl::TaskInfo>> &taskContext)
+HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId)
 {
     auto queue = aicpuComm->GetHcclCommDfxLite()->GetMirrorTaskManagerLite()->GetQueue(sqId);
     CHK_PRT_RET(queue == nullptr,
@@ -500,6 +460,7 @@ HcclResult HcclCommTaskExceptionLite::CollectTaskContext(CollCommAicpu *aicpuCom
         HCCL_E_PARA);
 
     // 找到当前异常task的前50个task(至多)
+    std::vector<std::shared_ptr<Hccl::TaskInfo>> taskContext {};
     for (uint32_t i = 0; i < TASK_CONTEXT_SIZE && !queue->IsEmpty(); ++i, --(*taskIterPtr)) {
         if ((**taskIterPtr)->taskId_ > taskId) { // 回绕中止
             HCCL_ERROR("[%s]prev taskId[%u] is bigger than err taskId[%u], taskNum[%u], stop traversal",
@@ -514,35 +475,21 @@ HcclResult HcclCommTaskExceptionLite::CollectTaskContext(CollCommAicpu *aicpuCom
             break;
         }
     }
-    return HCCL_SUCCESS;
-}
-
-HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId)
-{
-    std::vector<std::shared_ptr<Hccl::TaskInfo>> taskContext {};
-    CHK_PRT_RET(CollectTaskContext(aicpuComm, sqId, taskId, taskContext) != HCCL_SUCCESS,
-        HCCL_ERROR("[%s]CollectTaskContext failed, devId[%u], sqId[%u], taskId[%u]", __func__, devId_, sqId, taskId),
-        HCCL_E_PARA);
 
     std::string taskContextInfo = "";
-    Hccl::TaskInfo* lastTask = nullptr;
+    Hccl::TaskInfo* lastTask = taskContext.empty() ? nullptr : taskContext[0].get();
     for (u32 i = 0; i < taskContext.size(); ++i) {
-        if (taskContext[i] == nullptr) {
-            HCCL_ERROR("[%s]taskContext[%u] is nullptr, skip!", __func__, i);
+        if (taskContext[i] == nullptr || taskContext[i]->dfxOpInfo_ == nullptr) {
+            HCCL_ERROR("[%s]taskContext nullptr, taskContext[%u]=%p", __func__, i, taskContext[i]);
             continue;
         }
-        if (lastTask == nullptr) {
-            lastTask = taskContext[i].get();
-        }
-        std::string conciseInfo = taskContext[i]->GetConciseBaseInfo() + ",";
+        std::string conciseInfo = taskContext[i]->GetConciseBaseInfo();
+        conciseInfo += ",";
 
-        u32 lastOpIndex = ((lastTask->dfxOpInfo_ == nullptr) ? UINT32_MAX : lastTask->dfxOpInfo_->opIndex_);
-        u32 curOpIndex = ((taskContext[i]->dfxOpInfo_ == nullptr) ? UINT32_MAX : taskContext[i]->dfxOpInfo_->opIndex_);
-        bool overSize = (taskContextInfo.size() + conciseInfo.size()) >= TASK_CONTEXT_INFO_SIZE; // 1. 字符串超过一定长度时，打印一次
-        // 2. 不同算子，新起一行打印
-        if (overSize || (lastOpIndex != curOpIndex)) {
+        if (taskContextInfo.size() + conciseInfo.size() >= TASK_CONTEXT_INFO_SIZE ||  // 1. 字符串超过一定长度时，打印一次
+            lastTask->dfxOpInfo_->opIndex_ != taskContext[i]->dfxOpInfo_->opIndex_) { // 2. 不同算子，新起一行打印
             HCCL_ERROR("[TaskException][AICPU]opData information is %s.", lastTask->GetIndopDataInfo().c_str());
-            HCCL_ERROR("[TaskException][AICPU]task sequence is OP(%u): %s", lastOpIndex, taskContextInfo.c_str());
+            HCCL_ERROR("[TaskException][AICPU]task sequence is OP(%u): %s", lastTask->dfxOpInfo_->opIndex_, taskContextInfo.c_str());
             taskContextInfo = "";
             lastTask = taskContext[i].get();
         }
@@ -551,22 +498,22 @@ HcclResult HcclCommTaskExceptionLite::PrintTaskContextInfo(CollCommAicpu *aicpuC
 
     // 3. 最后一个task，打印一次
     if (!taskContextInfo.empty() && lastTask != nullptr) {
-        u32 lastOpIndex = (lastTask->dfxOpInfo_ == nullptr) ? UINT32_MAX : lastTask->dfxOpInfo_->opIndex_;
         HCCL_ERROR("[TaskException][AICPU]opData information is %s.", lastTask->GetIndopDataInfo().c_str());
-        HCCL_ERROR("[TaskException][AICPU]task sequence is OP(%u): %s", lastOpIndex, taskContextInfo.c_str());
+        HCCL_ERROR("[TaskException][AICPU]task sequence is OP(%u): %s", lastTask->dfxOpInfo_->opIndex_, taskContextInfo.c_str());
     }
     HCCL_ERROR("[TaskException][AICPU]task sequence end.");
     return HCCL_SUCCESS;
 }
 
-std::string HcclCommTaskExceptionLite::GetGroupInfo(CollCommAicpu *aicpuComm)
+std::string HcclCommTaskExceptionLite::GetGroupInfo(const Hccl::TaskInfo& taskInfo)
 {
-    if (aicpuComm == nullptr) {
-        HCCL_ERROR("[%s]aicpuComm is nullptr, return empty string.", __func__);
+    if (taskInfo.dfxOpInfo_ == nullptr || taskInfo.dfxOpInfo_->comm_ == nullptr) {
+        HCCL_ERROR("[%s]TaskInfo communicator is nullptr.", __func__);
         return "";
     }
+    CollCommAicpu* aicpuComm = static_cast<CollCommAicpu*>(taskInfo.dfxOpInfo_->comm_);
     return Hccl::StringFormat("group:[%s], rankSize:[%u], localRank:[%d]",
-	    aicpuComm->GetIdentifier().c_str(), aicpuComm->GetTopoInfo().userRankSize, aicpuComm->GetTopoInfo().userRank);
+ 	    aicpuComm->GetIdentifier().c_str(), aicpuComm->GetTopoInfo().userRankSize, aicpuComm->GetTopoInfo().userRank);
 }
 
 void HcclCommTaskExceptionLite::PrintEid(const Hccl::TaskInfo& taskInfo)

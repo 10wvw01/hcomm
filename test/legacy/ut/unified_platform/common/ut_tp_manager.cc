@@ -69,10 +69,12 @@ void MockDeviceTpAttrAsyncSupport()
 RequestHandle StubRaUbGetTpInfoAsyncEight(const RdmaHandle, const RaUbGetTpInfoParam &, vector<char_t> &out,
     uint32_t &num)
 {
-    num = 1U;
+    num = 8U;
     out.resize(static_cast<size_t>(num) * sizeof(HccpTpInfo));
     auto *list = reinterpret_cast<HccpTpInfo *>(out.data());
-    list[0].tpHandle = 0x300ULL;
+    for (uint32_t i = 0; i < num; ++i) {
+        list[i].tpHandle = 0x300ULL + static_cast<uint64_t>(i);
+    }
     return static_cast<RequestHandle>(0x12345678ULL);
 }
 
@@ -532,7 +534,7 @@ TEST_F(TpManagerTest, tp_manager_device_uboe_dscp_from_hccn_success)
     result = TpManager::GetInstance(devLogicId).GetTpInfo(param, tpInfo);
     EXPECT_EQ(result, HCCL_SUCCESS);
     EXPECT_TRUE(tpInfo.hasMappedJettyPriority);
-    EXPECT_EQ(tpInfo.tpHandle, 0x300ULL);
+    EXPECT_EQ(tpInfo.tpHandle, 0x305ULL);
 }
 
 TEST_F(TpManagerTest, tp_manager_device_ctp_with_qos_success)

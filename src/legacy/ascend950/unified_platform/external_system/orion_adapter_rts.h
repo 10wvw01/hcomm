@@ -34,6 +34,7 @@ using RtEvent_t = void*;
 using RtCntNotify_t = void*;
 
 constexpr u32 RTS_IPC_MEM_NAME_LEN       = 65;
+constexpr u32 RTS_IPC_MEM_ALIGNMENT_BYTE = 32;
 constexpr u32 CHIP_VERSION_MAX_LEN       = 32;
 #ifdef __cplusplus
 extern "C" {
@@ -205,6 +206,9 @@ struct rtMemUbTokenInfo{
     uint32_t tokenId;
     uint32_t tokenValue;
 };
+constexpr uint32_t RT_STREAM_FAST_LAUNCH = 0x200U;
+constexpr uint32_t RT_STREAM_FAST_SYNC = 0x400U;
+constexpr uint32_t RT_STREAM_CP_PROCESS_USE = 0x800U; // RT_STREAM_CP_PROCESS_USE does not support OR with other flags
 constexpr uint32_t RT_NOTIFY_FLAG_DOWNLOAD_TO_DEV = 0x02U; // RT_NOTIFY_FLAG_DOWNLOAD_TO_DEV does not support OR with other flags
 constexpr uint64_t RT_NOTIFY_FLAG_DEFAULT = 0x00U;
 enum class HcclRtMemcpyKind {
@@ -345,7 +349,7 @@ std::pair<u32, u32> HrtUbDevQueryToken(u64 addr, u64 size);
 MAKE_ENUM(HrtDevResProcType, PROCESS_CP1, PROCESS_HCCP)
 MAKE_ENUM(HrtDevResType, RES_TYPE_STARS_NOTIFY_RECORD, RES_TYPE_CCU_CKE, RES_TYPE_CCU_XN,
           RES_TYPE_STARS_CNT_NOTIFY_BIT_WR)
-#define HRT_DEV_RES_FLAG_USE_UNIQUE_VA (1U << 7U)  // bit0, map to unified va, for RT_RES_TYPE_STARS_NOTIFY_RECORD
+#define RT_DEV_RES_FLAG_USE_UNIFIED_VA (1U << 0U)  // bit0, map to unified va, for RT_RES_TYPE_STARS_NOTIFY_RECORD
 struct HrtDevResInfo {
     u32               dieId{0}; // for ccu res need set devId, for others set 0
     HrtDevResProcType procType{HrtDevResProcType::PROCESS_CP1};

@@ -16,6 +16,9 @@
 #include <condition_variable>
 
 #include "../../../../../legacy/ascend950/unified_platform/resource/socket/socket.h"
+#include "virtual_topo.h"
+#include "socket_config.h"
+#include "orion_adapter_rts.h"
 
 namespace hcomm {
 
@@ -32,7 +35,6 @@ public:
     HcclResult UpdateSocketConfig(const Hccl::SocketConfig*& socketConfig, Hccl::Socket*& socket);
     HcclResult DeleteWhiteList(Hccl::Socket* socket);
     HcclResult DestroySocket(Hccl::Socket* socket);
-    static void DeInit(u32 devPhyId);
     static SocketMgr& GetInstance(s32 phyId);
 
 private:

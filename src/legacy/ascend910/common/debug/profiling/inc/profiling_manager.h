@@ -222,11 +222,11 @@ public:
         HCCL_INFO("[Check][Param]EsStopSubscribe.");
     }
 
-    bool GetFftsLaunchApiState() const
+    bool GetFftsLaunchApiState()
     {
         return isFftsLaunchSubscribe_;
     }
-    bool GetAdditionInfoState() const
+    bool GetAdditionInfoState()
     {
         return isAdditionInfoSubscribe_;
     }

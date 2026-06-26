@@ -10,10 +10,9 @@
 #ifndef AICPUTS_HCCS_ENDPOINT_H
 #define AICPUTS_HCCS_ENDPOINT_H
 
-#include <cstdint>
 #include <memory>
-#include <string>
 #include <vector>
+#include <string>
 #include "endpoint.h"
 #include "hccl_ip_address.h"
 #include "remote_ipc_rma_buffer.h"
