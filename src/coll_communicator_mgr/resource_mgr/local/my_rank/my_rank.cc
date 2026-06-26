@@ -27,7 +27,6 @@ using namespace hcomm;
 
 namespace MyRankUtils {
 
-namespace {
 uint32_t ResolveUbCommDomainQos(const hccl::CommConfig &commConfig)
 {
     if (commConfig.GetConfigHcclQos() == HCCL_COMM_QOS_CONFIG_NOT_SET) {
@@ -35,7 +34,6 @@ uint32_t ResolveUbCommDomainQos(const hccl::CommConfig &commConfig)
     }
     return commConfig.GetConfigHcclQos();
 }
-} // namespace
 
 HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc, const hccl::CommConfig &commConfig)
 {
@@ -51,9 +49,11 @@ HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc, const hc
         hcommDesc.roceAttr.retryInterval = hcclDesc.roceAttr.retryInterval;
         hcommDesc.roceAttr.sl = hcclDesc.roceAttr.sl;
         hcommDesc.roceAttr.tc = hcclDesc.roceAttr.tc;
-    } else if (hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_CTP ||
-               hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_TP ||
-               hcclDesc.channelProtocol == COMM_PROTOCOL_UBOE) {
+        return hcommDesc;
+    }
+    if (hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_CTP ||
+        hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_TP ||
+        hcclDesc.channelProtocol == COMM_PROTOCOL_UBOE) {
         hcommDesc.qos = ResolveUbCommDomainQos(commConfig);
     }
     return hcommDesc;
@@ -401,8 +401,8 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
         uint32_t remoteDevicePhyId;
         rankGraph_->GetDeviceId(rankId_, &devicePhyId);
         rankGraph_->GetDeviceId(remoteRank, &remoteDevicePhyId);
-        HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u]", rankId_, devicePhyId);
-        HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u]", remoteRank, remoteDevicePhyId);
+        HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u] remoteRank[%u] remoteDevicePhyId[%u]",
+                 rankId_, devicePhyId, remoteRank, remoteDevicePhyId);
         Hccl::Socket* socket = nullptr;
         const std::string socketTagAddProto = AddProtocolToSocketTag(socketTag, &channelDescs[i]);
         auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRank, socketTagAddProto, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
@@ -556,13 +556,12 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
         }
 
         u32& reuseIdx = reuseChannelIdxMap[rankPair][engine][endpointPair];
-        bool isNewChannel = endpointPair->IsChannelNotExist(engine, reuseIdx);
-
         u32 idx = reuseIdx;
-        /* hostNIC -- DeviceNic（transport不复用link/Channel） */
+        /* hostNIC -- DeviceNic（transport不复用link/Channel），此流程也是新创建channel，需要计入isNewChannel */
         if (localEndpointDesc.loc.locType != remoteEndpointDesc.loc.locType) {
             idx = UNREUSE_CHANNEL_IDX;
         }
+        bool isNewChannel = (endpointPair->IsChannelNotExist(engine, reuseIdx) || (idx == UNREUSE_CHANNEL_IDX));
 
         // CreateChannel 返回 HCCL_E_UNAVAIL 表示资源不足创建失败
         ret = endpointPair->CreateChannel(epHandle, engine, idx, &hcommDescs[i], channelHandles + i);
