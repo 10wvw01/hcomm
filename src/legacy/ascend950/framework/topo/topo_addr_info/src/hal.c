@@ -143,7 +143,7 @@ int hal_get_mainboard_id(int phyId, unsigned int* mainboardId)
 {
 #define INVALID_MAINBOARD_ID (0xFFFFFFFF)
     static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
-    static volatile unsigned int mainboardIdCache = INVALID_MAINBOARD_ID;
+    static unsigned int mainboardIdCache = INVALID_MAINBOARD_ID;
     pthread_mutex_lock(&mutex);
     if (mainboardIdCache != INVALID_MAINBOARD_ID) {
         *mainboardId = mainboardIdCache;
