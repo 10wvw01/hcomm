@@ -19,10 +19,15 @@
 
 namespace Hccl {
 
+constexpr uint32_t kTpQosAttrBitmapSl = (1U << 10U);
 constexpr uint32_t kTpQosAttrBitmapUboeNet = 0x1FCU;
 
 /// IPv4 点分十进制 → TpAttr.sip/dip 用的 16 字节数组（IPv4-mapped IPv6 布局）
 HcclResult TpQosIpv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U]);
+
+/// 将 QoS/SL 策略映射得到的 SL 写回 TP
+HcclResult TpQosCommitMappedSlToTpAttr(bool isSync, RdmaHandle rdmaHandle, uint64_t tpHandle, uint32_t mappedSl,
+    const char *logTag = "TpQos");
 
 /// UBOE SetTpAttr：sip/dip（及可选 dscp），bitmap kTpQosAttrBitmapUboeNet
 HcclResult TpQosCommitUboeNetAttrsToTpAttr(bool isSync, RdmaHandle rdmaHandle, uint64_t tpHandle,

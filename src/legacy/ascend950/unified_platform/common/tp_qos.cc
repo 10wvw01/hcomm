@@ -131,6 +131,22 @@ HcclResult TpQosIpv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
     return HcclResult::HCCL_SUCCESS;
 }
 
+HcclResult TpQosCommitMappedSlToTpAttr(const bool isSync, RdmaHandle rdmaHandle, uint64_t tpHandle,
+    const uint32_t mappedSl, const char *logTag)
+{
+    if (tpHandle == 0U) {
+        HCCL_ERROR("[%s][CommitMappedSlToTpAttr] tpHandle is 0", logTag);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+    if (!rdmaHandle) {
+        HCCL_ERROR("[%s][CommitMappedSlToTpAttr] rdmaHandle is null tpHandle[%llu]", logTag, tpHandle);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+    struct TpAttr tpSlAttr {};
+    tpSlAttr.sl = static_cast<uint8_t>(mappedSl & 0xFU);
+    return SetTpAttrByPath(isSync, rdmaHandle, tpHandle, kTpQosAttrBitmapSl, tpSlAttr, logTag);
+}
+
 HcclResult TpQosCommitUboeNetAttrsToTpAttr(const bool isSync, RdmaHandle rdmaHandle, uint64_t tpHandle,
     const struct TpAttr &tpAttr, const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, const bool setDscp,
     const uint8_t dscp, const char *logTag)

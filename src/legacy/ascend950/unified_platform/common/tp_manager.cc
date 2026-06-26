@@ -166,63 +166,6 @@ static uint32_t BuildGetTpAttrBitmapForSlPolicy(TpProtocol tpProtocol)
     return bitmap;
 }
 
-/// isSync=false（异步 GetTpInfo 写回 SL/DSCP）：HrtRaSetTpAttrAsync。
-/// 阻塞等待在 adapter 内（RaSetTpAttrAsync + WaitRequestResult），本函数返回时 Set 已生效。
-/// 不用 RaCtxSetTpAttr，避免 Rs 路径 phyId 无效。
-static HcclResult SetTpAttrAsync(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
-    struct TpAttr &attr, const char *logTag)
-{
-    RequestHandle reqHandle = 0;
-    HcclResult hret = HcclResult::HCCL_SUCCESS;
-    TRY_CATCH_RETURN(
-        hret = HrtRaSetTpAttrAsync(ctxHandle, tpHandle, attrBitmap, attr, reqHandle);
-    );
-    if (hret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("[TpManager][%s] HrtRaSetTpAttrAsync failed hcclRet[%d] tpHandle[%llu].", logTag,
-            static_cast<int>(hret), tpHandle);
-    }
-    return hret;
-}
-
-/// isSync=true（同步 GetTpInfo 写回 SL/DSCP）：RaCtxSetTpAttr，与 RaCtxGetTpAttr / RaUbGetTpInfo 成对。
-static HcclResult SetTpAttrSync(RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t attrBitmap,
-    struct TpAttr &attr, const char *logTag)
-{
-    const s32 ret = RaCtxSetTpAttr(ctxHandle, tpHandle, attrBitmap, &attr);
-    if (ret != 0) {
-        HCCL_ERROR("[TpManager][%s] RaCtxSetTpAttr failed ret[%d] tpHandle[%llu] attrBitmap[0x%x].", logTag, ret,
-            tpHandle, attrBitmap);
-        return HcclResult::HCCL_E_NETWORK;
-    }
-    return HcclResult::HCCL_SUCCESS;
-}
-
-/// 按 GetTpInfo 的 isSync 选择 SetTpAttr：true → SetTpAttrSync；false → SetTpAttrAsync。
-static HcclResult SetTpAttrByPath(const bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle,
-    uint32_t attrBitmap, struct TpAttr &attr, const char *logTag)
-{
-    if (isSync) {
-        return SetTpAttrSync(ctxHandle, tpHandle, attrBitmap, attr, logTag);
-    }
-    return SetTpAttrAsync(ctxHandle, tpHandle, attrBitmap, attr, logTag);
-}
-
-static HcclResult CommitMappedSlToTpAttr(const bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle,
-    uint32_t mappedSl)
-{
-    if (tpHandle == 0U) {
-        HCCL_ERROR("[TpManager][CommitMappedSlToTpAttr] tpHandle is 0");
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-    if (!ctxHandle) {
-        HCCL_ERROR("[TpManager][CommitMappedSlToTpAttr] ctxHandle is null tpHandle[%llu]", tpHandle);
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-    struct TpAttr tpSlAttr {};
-    tpSlAttr.sl = static_cast<uint8_t>(mappedSl & 0xFU);
-    return SetTpAttrByPath(isSync, ctxHandle, tpHandle, kTpAttrBitmapSl, tpSlAttr, "CommitMappedSlToTpAttr");
-}
-
 static RdmaHandle ResolveUbRdmaHandle(const bool isSync, const uint32_t devPhyId, const IpAddress &locAddr)
 {
     if (isSync) {
@@ -253,7 +196,7 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
     }
     // TP / UBOE：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
     if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE) {
-        CHK_RET(CommitMappedSlToTpAttr(isSync, ctxHandle, tpHandle, mappedSl));
+        CHK_RET(TpQosCommitMappedSlToTpAttr(isSync, ctxHandle, tpHandle, mappedSl, "TpManager"));
     }
     if (param.tpProtocol != TpProtocol::UBOE) {
         return HcclResult::HCCL_SUCCESS;

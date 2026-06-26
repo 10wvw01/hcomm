@@ -149,42 +149,6 @@ static uint8_t ResolveUboeDscpLookupQos(const GetTpInfoParam &param, uint32_t nT
     return static_cast<uint8_t>(param.qos & 0xFFU);
 }
 
-/// isSync=false（异步 GetTpInfo 写回 SL/DSCP）：HrtRaSetTpAttrAsync。
-/// 阻塞等待在 adapter 内（RaSetTpAttrAsync + WaitRequestResult），本函数返回时 Set 已生效。
-/// 不用 RaCtxSetTpAttr，避免 Rs 路径 phyId 无效（与 TpManager::SetTpAttrAsync 一致）。
-static HcclResult SetTpAttrAsync(const Hccl::RdmaHandle rdmaHandle, uint64_t tpHandle, uint32_t attrBitmap,
-    struct TpAttr &attr, const char *logTag)
-{
-    Hccl::RequestHandle reqHandle = 0;
-    try {
-        const HcclResult hret =
-            Hccl::HrtRaSetTpAttrAsync(rdmaHandle, tpHandle, attrBitmap, attr, reqHandle);
-        if (hret != HcclResult::HCCL_SUCCESS) {
-            HCCL_ERROR("[TpMgr][%s] HrtRaSetTpAttrAsync failed hcclRet[%d] tpHandle[%llu].", logTag,
-                static_cast<int>(hret), tpHandle);
-        }
-        return hret;
-    } catch (const Hccl::NetworkApiException &ex) {
-        HCCL_ERROR("[TpMgr][%s] HrtRaSetTpAttrAsync exception: %s tpHandle[%llu].", logTag, ex.what(), tpHandle);
-        return HcclResult::HCCL_E_NETWORK;
-    }
-}
-
-static HcclResult CommitMappedSlToTpAttr(const Hccl::RdmaHandle ctxHandle, uint64_t tpHandle, uint32_t mappedSl)
-{
-    if (tpHandle == 0U) {
-        HCCL_ERROR("[TpMgr][CommitMappedSlToTpAttr] tpHandle is 0");
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-    if (!ctxHandle) {
-        HCCL_ERROR("[TpMgr][CommitMappedSlToTpAttr] ctxHandle is null tpHandle[%llu]", tpHandle);
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-    struct TpAttr tpSlAttr {};
-    tpSlAttr.sl = static_cast<uint8_t>(mappedSl & 0xFU);
-    return SetTpAttrAsync(ctxHandle, tpHandle, kTpAttrBitmapSl, tpSlAttr, "CommitMappedSlToTpAttr");
-}
-
 static Hccl::RdmaHandle ResolveUbRdmaHandle(const uint32_t devPhyId, const CommAddr &locCommAddr)
 {
     Hccl::IpAddress locAddr{};
@@ -213,7 +177,7 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devPhyId, const Get
     }
     // RTP / UBOE：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 TpManager 一致）
     if (param.tpProtocol == TpProtocol::RTP || param.tpProtocol == TpProtocol::UBOE) {
-        CHK_RET(CommitMappedSlToTpAttr(ctxHandle, tpHandle, mappedSl));
+        CHK_RET(Hccl::TpQosCommitMappedSlToTpAttr(false, ctxHandle, tpHandle, mappedSl, "TpMgr"));
     }
     if (param.tpProtocol != TpProtocol::UBOE) {
         return HcclResult::HCCL_SUCCESS;
