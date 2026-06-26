@@ -29,6 +29,8 @@ bool CcuRepLoopGroup::Translate(CcuInstr *&instr, uint16_t &instrId, const Trans
     // 这是个非常危险的操作，需要谨慎使用
     // 依赖于LoopGroupCall的实现
     // LoopGroup所指向的Loop的位置为当前指令Id + 3
+    HCCL_INFO("[CcuRepLoopGroup::Translate][TRACE] curInstrId[%u], loopTargetInstrId[%u]",
+              instrId, instrId + 3);
     LoopGroupInstr(instr++, instrId + 3, parallelParam.Id(), offsetParam.Id(), 0);
 
     instrId += instrCount;
