@@ -18,13 +18,13 @@ public:
         // 将enableEntryLog默认返回为true
         MOCKER(GetExternalInputHcclEnableEntryLog)
             .stubs()
-            .with(mockcpp::any())
+            .with(any())
             .will(returnValue(true));
         // MOCK掉对communicator层的依赖，保证分层测试
         HcclCommunicator commun_mock;
         MOCKER_CPP_VIRTUAL(commun_mock, &HcclCommunicator::ReceiveOutPlace)
             .stubs()
-            .with(mockcpp::any())
+            .with(any())
             .will(returnValue(HCCL_SUCCESS));
     }
     void TearDown() override {
@@ -62,7 +62,7 @@ TEST_F(HcclRecvTest, Ut_HcclRecv_When_CountIsZero_Expect_ReturnIsHCCL_SUCCESS)
     UT_UNSET_RECVBUF_COMM_STREAM_WITHSTREAMSYNCHRONIZEFIRST(comm, stream);
 }
 
-TEST_F(HcclRecvTest, Ut_HcclRecv_When_RootIsInvalid_Expect_ReturnIsHCCL_SUCCESS)
+TEST_F(HcclRecvTest, Ut_HcclRecv_When_RootIsInvaild_Expect_ReturnIsHCCL_SUCCESS)
 {
     UT_SET_RECVBUF_COUNT(HCCL_COM_DATA_SIZE, HCCL_COM_DATA_SIZE);
     int destRank = 0xFFFFFFFF;
@@ -143,24 +143,5 @@ TEST_F(HcclRecvTest, Ut_HcclRecv_When_2Server4Rank_Expect_ReturnIsHCCL_SUCCESS)
     HcclResult ret = HcclRecvInner(recvBuf, count, HCCL_DATA_TYPE_INT8, destRank, comm, stream);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
-    UT_UNSET_RECVBUF_COMM_STREAM_WITHSTREAMSYNCHRONIZEFIRST(comm, stream);
-}
-
-TEST_F(HcclRecvTest, Ut_HcclRecv_When_GroupModeSuccess_Expect_ReturnIsHCCL_SUCCESS)
-{
-    MOCKER(taskAppend)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(HCCL_SUCCESS));
-    UT_SET_RECVBUF_COUNT(HCCL_COM_DATA_SIZE, HCCL_COM_DATA_SIZE);
-    int destRank = 1;
-    UT_COMM_CREATE_DEFAULT(comm);
-    UT_STREAM_CREATE_DEFAULT(stream);
-    hcclGroupDepth = 1;
-
-    HcclResult ret = HcclRecvInner(recvBuf, count, HCCL_DATA_TYPE_INT8, destRank, comm, stream);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-
-    hcclGroupDepth = 0;
     UT_UNSET_RECVBUF_COMM_STREAM_WITHSTREAMSYNCHRONIZEFIRST(comm, stream);
 }

@@ -8,62 +8,53 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 cmake_minimum_required(VERSION 3.16.0)
-option(BUILD_OPEN_PROJECT   "Build open hcomm project."     ON)
-option(ENABLE_BUILD_DEVICE  "Build hcomm device project."   OFF)
-option(ENABLE_BUILD_AARCH   "Build hcomm aarch project."    OFF)
-
-# 默认只编译 host 侧
-if(NOT DEFINED PRODUCT_SIDE)
-    set(PRODUCT_SIDE "host")
-endif()
-
-# 构建 Device 侧需设置 TOOLCHAIN_DIR 环境变量
-if(DEFINED ENV{TOOLCHAIN_DIR} AND ENABLE_BUILD_DEVICE)
-    set(ENABLE_DEVICE ON)
-else()
-    set(ENABLE_DEVICE OFF)
-endif()
-
-message(STATUS "ASCEND_CANN_PACKAGE_PATH=${ASCEND_CANN_PACKAGE_PATH}")
-message(STATUS "CANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}")
-message(STATUS "PRODUCT_SIDE=${PRODUCT_SIDE}")
+option(BUILD_OPEN_PROJECT "Build open hcomm project." ON)
+message(STATUS "DEVICE_MODE=${DEVICE_MODE}")
 message(STATUS "BUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}")
-message(STATUS "ENABLE_BUILD_DEVICE=${ENABLE_BUILD_DEVICE}")
-message(STATUS "ENABLE_BUILD_AARCH=${ENABLE_BUILD_AARCH}")
+message(STATUS "AARCH_MODE=${AARCH_MODE}")
 
-set(HCOMM_DIR         "${CMAKE_CURRENT_SOURCE_DIR}")
-set(HCC_TOOLCHAIN_DIR "${ASCEND_CANN_PACKAGE_PATH}/toolkit/toolchain/hcc")
-set(HCC_CXX_COMPILER  "${HCC_TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-g++")
-set(HCC_C_COMPILER    "${HCC_TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-gcc")
-set(HCC_C_AR          "${HCC_TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-ar")
+find_program(CCACHE_PROGRAM ccache)
+if(CCACHE_PROGRAM)
+    set(CMAKE_C_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
+    set(CMAKE_CXX_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
+endif()
 
-# 交叉编译场景（x86机器上编译arm包）
-if(ENABLE_BUILD_AARCH)
-    message(STATUS "TOOLCHAIN_DIR=${HCC_TOOLCHAIN_DIR}")
+if((BUILD_OPEN_PROJECT AND DEVICE_MODE) OR AARCH_MODE)
+    # need to switch
     set(CMAKE_SYSTEM_NAME Linux)
     set(CMAKE_SYSTEM_PROCESSOR aarch64)
-    set(TOOLCHAIN_DIR      ${HCC_TOOLCHAIN_DIR})
-    set(CMAKE_CXX_COMPILER ${HCC_CXX_COMPILER})
-    set(CMAKE_C_COMPILER   ${HCC_C_COMPILER})
+    #Change the path to the absolute path of the cross compilation tool after the toolkit package is decompressed
+    # set cross compile toolchain dir
+    set(TOOLCHAIN_DIR ${CUSTOM_ASCEND_CANN_PACKAGE_PATH}/toolkit/toolchain/hcc/)
+    message(STATUS "TOOLCHAIN_DIR: ${TOOLCHAIN_DIR}")
+    if (NOT "x${TOOLCHAIN_DIR}" STREQUAL "x")
+        if (NOT IS_DIRECTORY ${TOOLCHAIN_DIR})
+            message(FATAL_ERROR "specify cross compile toolchain directory(${TOOLCHAIN_DIR}) is not exist")
+        endif()
+    endif()
+    # endif()
+    set(CMAKE_CXX_COMPILER ${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-g++)
+    set(CMAKE_C_COMPILER   ${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-gcc)
 endif()
 
-# 引入CANN/cmake库
-include(cmake/fetch_cann_cmake.cmake)
+# 获取host架构
+execute_process(
+    COMMAND uname -m
+    OUTPUT_VARIABLE SYSTEM_ARCH
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+message(STATUS "当前系统架构: ${SYSTEM_ARCH}")
 project(hcomm)
 
-# 初始化 CANN 项目配置
-init_cann_project(PREPEND_MODULE_PATH)
-
-# 采用 C++17 标准
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_FLAGS_RELEASE "")
 set(CMAKE_CXX_FLAGS_RELEASE "")
 
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "12.0.0" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "13.0.0")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-error=stringop-overread")
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wno-error=stringop-overread")
-endif()
+set(CMAKE_CXX_COMPILE_OBJECT
+    "<CMAKE_CXX_COMPILER> <DEFINES> -D__FILE__='\"$(notdir $(abspath <SOURCE>))\"' -Wno-builtin-macro-redefined <INCLUDES> <FLAGS> -o <OBJECT> -c <SOURCE>"
+)
+set(CMAKE_C_COMPILE_OBJECT
+    "<CMAKE_C_COMPILER> <DEFINES> -D__FILE__='\"$(notdir $(abspath <SOURCE>))\"' -Wno-builtin-macro-redefined <INCLUDES> <FLAGS> -o <OBJECT> -c <SOURCE>"
+)
 
 # 获取 CPU 核心数
 if(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
@@ -71,7 +62,7 @@ if(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
         COMMAND nproc
         OUTPUT_VARIABLE CPU_CORES
         OUTPUT_STRIP_TRAILING_WHITESPACE
-    ) 
+    )
 elseif(${CMAKE_SYSTEM_NAME} STREQUAL "Windows")
     execute_process(
         COMMAND wmic cpu get NumberOfCores /value
@@ -91,129 +82,131 @@ set(CMAKE_JOB_POOL_COMPILE "${JOBS}")
 set(CMAKE_JOB_POOL_LINK "${JOBS}")
 
 if(ENABLE_TEST)
-    enable_testing()
     include(cmake/config.cmake)
+    include(cmake/function.cmake)
     include(cmake/intf_pub_gccnative.cmake)
-    # 三方件
-    include(cmake/third_party/mockcpp.cmake)
-    add_cann_third_party(json)
-    add_cann_third_party(gtest)
-    add_cann_third_party(rdma-core)
-    # 添加子目录
+    include(cmake/utils.cmake)
     add_subdirectory(test)
+    return()
+endif()
 
-elseif(BUILD_OPEN_PROJECT)
+if(BUILD_OPEN_PROJECT)
+    include(cmake/third_party/openssl.cmake)
+    include(cmake/third_party/json.cmake)
+    include(cmake/utils.cmake)
     include(cmake/config.cmake)
     include(cmake/package.cmake)
-    include(cmake/func.cmake)
-    include(version.cmake)
-    # 三方件
-    include(cmake/hcomm_utils.cmake)
-    include(cmake/third_party/ubengine.cmake)
-    add_cann_third_party(json)
-    add_cann_third_party(openssl)
-    add_cann_third_party(rdma-core)
-    # 查找依赖包
-    find_cann_package(acl_rt MODULE REQUIRED)
-    find_cann_package(asc_devkit MODULE REQUIRED)
-    find_cann_package(ascend_hal MODULE REQUIRED)
-    find_cann_package(atrace MODULE REQUIRED)
-    find_cann_package(error_manager MODULE REQUIRED)
-    find_cann_package(mmpa MODULE REQUIRED)
-    find_cann_package(msprof MODULE REQUIRED)
-    find_cann_package(runtime MODULE REQUIRED)
-    find_cann_package(securec MODULE REQUIRED)
-    find_cann_package(tsdclient MODULE REQUIRED)
-    find_cann_package(unified_dlog MODULE REQUIRED)
-    # 检查构建依赖
-    check_cann_pkg_build_deps("hcomm")
-    add_version_info_targets()
-    # 配置打包
     pack_built_in()
-    # 添加子目录
     add_subdirectory(src)
     add_subdirectory(python)
-
-    # Device 侧编译构建
-    if(ENABLE_DEVICE)
-        include(ExternalProject)
-        ExternalProject_Add(hcomm_device
-            SOURCE_DIR ${HCOMM_DIR}/cmake/device
-            BINARY_DIR ${HCOMM_DEVICE_BUILD_PATH}
-            CMAKE_ARGS
-                -DTOOLCHAIN_DIR=${HCC_TOOLCHAIN_DIR}
-                -DCMAKE_TOOLCHAIN_FILE=${HCOMM_DIR}/cmake/aarch64-hcc-toolchain.cmake
-                -DCMAKE_C_COMPILER=${HCC_C_COMPILER}
-                -DCMAKE_CXX_COMPILER=${HCC_CXX_COMPILER}
-                -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
-                -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
-                -DCMAKE_C_AR=${HCC_C_AR}
-                -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
-                -DCMAKE_INSTALL_PREFIX=${HCOMM_DEVICE_INSTALL_PATH}
-                -DASCEND_INSTALL_PATH=${ASCEND_INSTALL_PATH}
-                -DBUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}
-                -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}
-                -DENABLE_SIGN=${ENABLE_SIGN}
-                -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
-                -DVERSION_INFO=${VERSION_INFO}
-            INSTALL_COMMAND ${CMAKE_CPACK_COMMAND}
-            BUILD_ALWAYS TRUE
-        )
-
-        # 安装 device 侧编译产物
-        install(FILES
-            ${HCOMM_DEVICE_BUILD_PATH}/device-hcomm.tar.gz
-            DESTINATION .
-            COMPONENT hcomm
-        )
-    endif()
 
     set(HCCL_HEAD
         include/hccl/hccl_comm.h
         include/hccl/hccl_types.h
-        src/legacy/ascend910/pub_inc/hccn_rping.h
+        src/pub_inc/hccn_rping.h
         include/hccl/hccl_rank_graph.h
-        include/hccl/hccl_ccu_res.h
         include/hccl/hccl_res.h
-        include/hccl/hccl_sym_win.h
-        include/hccl/hccl_launch.h
+        include/hccl/hcomm_primitives.h
     )
 
-    set(HCOMM_HEAD
-        include/hcomm_primitives.h
+    set(HCCL_JSON
+        cmake/scripts/ccl_kernel.json
     )
+
+    if(DEVICE_MODE)
+        include(cmake/func.cmake)
+        set(HCCP_TAR_DIR ${CMAKE_CURRENT_SOURCE_DIR}/build_device/tar_pkg/)
+        set(CCL_KERNEL_TAR_DIR ${CMAKE_CURRENT_SOURCE_DIR}/build_device/ccl_kernel_tar_pkg/)
+        set(HCCD_TAR_DIR ${CMAKE_CURRENT_SOURCE_DIR}/build_hccd/hccd_tar_pkg/)
+
+        message(STATUS "Detected CUSTOM_SIGN_SCRIPT: ${CUSTOM_SIGN_SCRIPT}")
+        message(STATUS "Detected ENABLE_SIGN: ${ENABLE_SIGN}")
+        pack_targets_and_files(
+            OUTPUT_TARGET "generate_device_hccp_package"
+            OUTPUT "cann-hcomm-compat.tar.gz"
+            TARGETS hccp_service.bin
+            FILES  ${HCCP_TAR_DIR}/librs.so ${HCCP_TAR_DIR}/libra_adp.so ${HCCP_TAR_DIR}/libtls_adp.so ${HCCP_TAR_DIR}/libascend_kms.so
+            MANIFEST "hccp_compat_bin_hash.cfg"
+        )
+        add_dependencies(generate_device_hccp_package hccp_service.bin)
+
+        sign_file(
+            INPUT "cann-hcomm-compat.tar.gz"
+            CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/scripts/sign/hcomm_check_cfg.xml"
+            RESULT_VAR "cann-hcomm-compat_sign_file"
+            DEPENDS generate_device_hccp_package
+        )
+        add_dependencies(sign_cann_hcomm_compat generate_device_hccp_package)
+
+        add_custom_target(generate_device_hccd_package
+            COMMAND cd ${HCCD_TAR_DIR} && ls && tar czf ../cann-hccd-compat.tar.gz lib64
+            DEPENDS hccd
+            COMMENT "Creating cann-hccd-compat.tar.gz"
+        )
+        add_dependencies(generate_device_hccd_package hccd)
+
+        sign_file(
+            INPUT "cann-hccd-compat.tar.gz"
+            CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/scripts/sign/hcomm_check_cfg.xml"
+            RESULT_VAR "cann-hccd-compat_sign_file"
+            DEPENDS generate_device_hccd_package
+        )
+        add_dependencies(sign_cann_hccd_compat generate_device_hccd_package)
+
+        if(KERNEL_MODE)
+            add_custom_target(generate_device_aicpu_package
+                COMMAND cd ${CCL_KERNEL_TAR_DIR} && ls && tar czf ../aicpu_hcomm.tar.gz aicpu_kernels_device
+                DEPENDS ccl_kernel
+                COMMENT "Creating aicpu_hcomm.tar.gz"
+            )
+            add_dependencies(generate_device_aicpu_package ccl_kernel)
+            sign_file(
+                INPUT "aicpu_hcomm.tar.gz"
+                CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/scripts/sign/hcomm_check_cfg.xml"
+                RESULT_VAR "aicpu_hcomm_sign_file"
+                DEPENDS generate_device_aicpu_package
+            )
+            add_dependencies(sign_aicpu_hcomm generate_device_aicpu_package)
+        endif()
+    endif()
+
+    if (NOT DEVICE_MODE)
+        message(STATUS "Detected INSTALL_LIBRARY_DIR: ${INSTALL_LIBRARY_DIR}")
+
+        set(BUILD_DEVICE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/build_device/)
+        set(BUILD_HCCD_DIR ${CMAKE_CURRENT_SOURCE_DIR}/build_hccd/)
+        add_custom_target(install_tar DEPENDS
+            ${BUILD_DEVICE_DIR}/signatures/cann-hcomm-compat.tar.gz
+            ${BUILD_DEVICE_DIR}/signatures/aicpu_hcomm.tar.gz
+            ${BUILD_HCCD_DIR}/signatures/cann-hccd-compat.tar.gz
+            ${BUILD_DEVICE_DIR}/aicpu_custom/libaicpu_custom.so
+        )
+        install(FILES ${BUILD_DEVICE_DIR}/signatures/cann-hcomm-compat.tar.gz
+            DESTINATION ${INSTALL_DEVICE_TAR_DIR} OPTIONAL
+        )
+        install(FILES ${BUILD_DEVICE_DIR}/signatures/aicpu_hcomm.tar.gz
+            DESTINATION ${INSTALL_DEVICE_TAR_DIR} OPTIONAL
+        )
+        install(FILES ${BUILD_HCCD_DIR}/signatures/cann-hccd-compat.tar.gz
+            DESTINATION ${INSTALL_DEVICE_TAR_DIR} OPTIONAL
+        )
+        install(FILES ${BUILD_DEVICE_DIR}/aicpu_custom/libaicpu_custom.so
+            DESTINATION ${INSTALL_CCL_KERNEL_JSON_DIR} OPTIONAL
+        )
+        add_dependencies(install_tar hcomm)
+    endif()
 
     install(FILES
         ${HCCL_HEAD}
-        DESTINATION ${INSTALL_INCLUDE_DIR}/hccl/ ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
-    )
-    if(NOT BUILD_OPEN_PROJECT)
-        install(FILES 
-            ${HCOMM_HEAD} 
-            DESTINATION ${INSTALL_INCLUDE_DIR}/ ${INSTALL_OPTIONAL}
-            COMPONENT hcomm 
-        )
-    endif()
-    install(FILES
-        include/hcomm_primitives.h
-        DESTINATION ${INSTALL_INCLUDE_DIR}/hcomm/ ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
-    )
-    install(FILES
-        include/hcomm_res.h
-        include/hcomm_res_defs.h
-        DESTINATION ${INSTALL_INCLUDE_DIR}/hcomm/ ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
+        ${HCCL_JSON}
+        DESTINATION ${INSTALL_INCLUDE_DIR}/hccl/ OPTIONAL
     )
 
     set(HCCL_PKG_HEAD
         pkg_inc/hccl/base.h
         pkg_inc/hccl/hccl_ex.h
         pkg_inc/hccl/hccl_one_sided_services.h
-        pkg_inc/hccl/hccl_res_expt.h
         pkg_inc/hccl/hcom.h
-        pkg_inc/hccl/hccl_diag.h
         pkg_inc/hccl/hcomm_diag.h
         pkg_inc/hccl/dtype_common.h
         pkg_inc/hccl/workflow.h
@@ -222,48 +215,6 @@ elseif(BUILD_OPEN_PROJECT)
     )
     install(FILES
         ${HCCL_PKG_HEAD}
-        DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hccl/ ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
-    )
-    set(HCCL_INC_CCU_HEAD
-        include/ccu/ccu_address.hpp
-        include/ccu/ccu_array.hpp
-        include/ccu/ccu_buffer.hpp
-        include/ccu/ccu_control_flow_macro.h
-        include/ccu/ccu_event.hpp
-        include/ccu/ccu_func.hpp
-        include/ccu/ccu_launch.h
-        include/ccu/ccu_local_addr.hpp
-        include/ccu/ccu_loop.hpp
-        include/ccu/ccu_primitives.hpp
-        include/ccu/ccu_remote_addr.hpp
-        include/ccu/ccu_res.h
-        include/ccu/ccu_types.h
-        include/ccu/ccu_utils.hpp
-        include/ccu/ccu_variable.hpp
-    )
-    install(FILES
-        ${HCCL_INC_CCU_HEAD}
-        DESTINATION ${INSTALL_INCLUDE_DIR}/hcomm/ccu/ ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
-    )
-
-    set(HCCL_PKG_INC_CCU_HEAD
-        pkg_inc/hcomm/ccu/ccu_primitives_impl.h
-    )
-    install(FILES
-        ${HCCL_PKG_INC_CCU_HEAD}
-        DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hcomm/ccu/ ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
-    )
-
-    set(HCOMM_PKG_HEAD
-        pkg_inc/hcomm/hcomm_primitives_expt.h
-        pkg_inc/hcomm/hcomm_res_entity_defs.h
-    )
-    install(FILES
-        ${HCOMM_PKG_HEAD}
-        DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hcomm/ ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
+        DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hccl/ OPTIONAL
     )
 endif()

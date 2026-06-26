@@ -32,12 +32,59 @@
 #include "sal.h"
 
 #include "adapter_rts.h"
+#include "sub_inc/mmpa_typedef_linux.h"
 
 #undef private
 #undef protected
 
 using namespace std;
 using namespace hccl;
+
+#ifdef __cplusplus
+extern "C" {
+#endif // __cplusplus
+
+typedef enum tagRtClearStep {
+    RT_STREAM_STOP = 0,
+    RT_STREAM_CLEAR,
+} rtClearStep_t;
+
+rtError_t rtStreamClear(rtStream_t stm, rtClearStep_t step)
+{
+    return 0;
+}
+
+INT32 mmGetEnv(const CHAR *name, CHAR *value, UINT32 len)
+{
+    INT32 ret;
+    UINT32 envLen = 0;
+    if ((name == NULL) || (value == NULL) || (len == MMPA_ZERO)) {
+        return EN_INVALID_PARAM;
+    }
+    const CHAR *envPtr = getenv(name);
+    if (envPtr == NULL) {
+        return EN_ERROR;
+    }
+
+    UINT32 lenOfRet = (UINT32)strlen(envPtr);
+    if (lenOfRet < (UINT32)(MMPA_MEM_MAX_LEN - 1)) {
+        envLen = lenOfRet + 1U;
+    }
+
+    if ((envLen != MMPA_ZERO) && (len < envLen)) {
+        return EN_INVALID_PARAM;
+    } else {
+        ret = memcpy_s(value, len, envPtr, envLen); //lint !e613
+        if (ret != EN_OK) {
+            return EN_ERROR;
+        }
+    }
+    return EN_OK;
+}
+
+#ifdef __cplusplus
+}
+#endif // __cplusplus
 
 class NotifyAiCpu_UT : public testing::Test
 {
@@ -61,7 +108,7 @@ protected:
         s32 portNum = 7;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(mockcpp::any(), outBound(portNum))
+            .with(any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test SetUP" << std::endl;
     }

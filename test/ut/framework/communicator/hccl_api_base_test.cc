@@ -9,6 +9,53 @@
  */
 
 #include "hccl_api_base_test.h"
+#include "sub_inc/mmpa_typedef_linux.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif // __cplusplus
+
+typedef enum tagRtClearStep {
+    RT_STREAM_STOP = 0,
+    RT_STREAM_CLEAR,
+} rtClearStep_t;
+
+rtError_t rtStreamClear(rtStream_t stm, rtClearStep_t step)
+{
+    return 0;
+}
+
+INT32 mmGetEnv(const CHAR *name, CHAR *value, UINT32 len)
+{
+    INT32 ret;
+    UINT32 envLen = 0;
+    if ((name == NULL) || (value == NULL) || (len == MMPA_ZERO)) {
+        return EN_INVALID_PARAM;
+    }
+    const CHAR *envPtr = getenv(name);
+    if (envPtr == NULL) {
+        return EN_ERROR;
+    }
+
+    UINT32 lenOfRet = (UINT32)strlen(envPtr);
+    if (lenOfRet < (UINT32)(MMPA_MEM_MAX_LEN - 1)) {
+        envLen = lenOfRet + 1U;
+    }
+
+    if ((envLen != MMPA_ZERO) && (len < envLen)) {
+        return EN_INVALID_PARAM;
+    } else {
+        ret = memcpy_s(value, len, envPtr, envLen); //lint !e613
+        if (ret != EN_OK) {
+            return EN_ERROR;
+        }
+    }
+    return EN_OK;
+}
+
+#ifdef __cplusplus
+}
+#endif // __cplusplus
 
 void Ut_Device_Set(int devId) {
     HcclResult ret = hrtSetDevice(devId);
@@ -101,12 +148,12 @@ void When_Need_HcclGetRootInfo(void) {
 
     MOCKER_CPP(&HcclSocket::Listen, HcclResult (HcclSocket::*)(u32 port))
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&TopoInfoExchangeAgent::Connect)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(HCCL_E_INTERNAL));
 
     MOCKER(GetExternalInputHcclLinkTimeOut)
@@ -120,17 +167,17 @@ void Ut_MultiServer_MOCK_And_Clusterinfo_File_Create(const char *filename, nlohm
     void *pmockModel = &mockModel;    
     MOCKER(aclmdlRICaptureGetInfo)
         .stubs()
-        .with(mockcpp::any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
+        .with(any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
         .will(returnValue(0));
 
     MOCKER_CPP(&HcclCommunicator::StreamIsCapture)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(true));
 
     MOCKER(GetExternalInputHcclEnableEntryLog)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(true));
 
     MOCKER_CPP(&TransportManager::Alloc)
@@ -139,17 +186,13 @@ void Ut_MultiServer_MOCK_And_Clusterinfo_File_Create(const char *filename, nlohm
  
     MOCKER_CPP(&HcclCommunicator::ExecOp)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(HCCL_SUCCESS));
 
     DevType deviceType = DevType::DEV_TYPE_910B;
     MOCKER(hrtGetDeviceType)
         .stubs()
         .with(outBound(deviceType))
-        .will(returnValue(HCCL_SUCCESS));
-
-    MOCKER(hrtRaGetInterfaceVersion)
-        .stubs()
         .will(returnValue(HCCL_SUCCESS));
 
     Ut_Clusterinfo_File_Create(filename, rankTable);
@@ -162,7 +205,7 @@ void BaseInit::SetUp() {
     s32 portNum = 7;
     MOCKER(hrtGetHccsPortNum)
         .stubs()
-        .with(mockcpp::any(), outBound(portNum))
+        .with(any(), outBound(portNum))
         .will(returnValue(HCCL_SUCCESS));
     static s32  call_cnt = 0;
     string name = std::to_string(call_cnt++) +"_" + __PRETTY_FUNCTION__;
@@ -197,4 +240,5 @@ void BaseInit::SetUp() {
 }
 void BaseInit::TearDown() {
     rtCloseNetService();
+    remove(rankTableFileName);
 }

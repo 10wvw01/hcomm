@@ -1,13 +1,3 @@
-/**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
-
 #include "securec.h"
 #include <stdlib.h>
 
@@ -32,11 +22,6 @@ errno_t memcpy_sOptAsm(void *dest, size_t destMax, const void *src, size_t count
     return memcpy_s(dest, destMax, src, count);
 }
 
-errno_t memcpy_sOptTc(void *dest, size_t destMax, const void *src, size_t count)
-{
-    return memcpy_s(dest, destMax, src, count);
-}
-
 SECUREC_API errno_t memmove_s(void *dest, size_t destMax, const void *src, size_t count)
 {
 	memmove(dest, src, count);
@@ -52,12 +37,4 @@ int vsnprintf_s(char* strDest, size_t destMax, size_t count, const char* format,
     else {
         return -1;
     }
-}
-
-errno_t strcat_s(char *strDest, size_t destMax, const char *strSrc)
-{
-    if (strcat(strDest, strSrc) != strDest) {
-        return -1;
-    }
-    return 0;
 }

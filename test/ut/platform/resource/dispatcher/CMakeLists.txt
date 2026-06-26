@@ -10,7 +10,6 @@
 set(hccl_utest_platform_dispatcher_list
     main.cc
     ut_aicpu_dispatcher_utest.cc
-    ut_dispatcher_graph.cc
 )
 add_executable(hccl_utest_platform_dispatcher  ${hccl_utest_platform_dispatcher_list})
 
@@ -28,23 +27,24 @@ target_compile_definitions(hccl_utest_platform_dispatcher    PRIVATE
 target_compile_options(hccl_utest_platform_dispatcher   PRIVATE 
     -U_FORTIFY_SOURCE
     -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
-    $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++14>
 )
 
 
 target_link_libraries(hccl_utest_platform_dispatcher  PRIVATE
     $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
-    -pthread
+    -lpthread
     hccl_llt
     -Wl,--whole-archive
     -Wl,--no-whole-archi
     -lgcov
     -lrt
-    -pthread
+    -lpthread
 )
 
 add_dependencies(hccl_utest_platform_dispatcher hccl_llt)
 
-enable_testing()
-add_test(NAME hccl_utest_platform_dispatcher COMMAND hccl_utest_platform_dispatcher)
+run_llt_test(
+    TARGET  hccl_utest_platform_dispatcher
+    TASK_NUM 1
+)

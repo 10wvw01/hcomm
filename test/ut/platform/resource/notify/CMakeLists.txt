@@ -27,23 +27,24 @@ target_compile_definitions(hccl_utest_platform_notify    PRIVATE
 target_compile_options(hccl_utest_platform_notify   PRIVATE 
     -U_FORTIFY_SOURCE
     -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
-    $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++14>
 )
 
 
 target_link_libraries(hccl_utest_platform_notify  PRIVATE
     $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
-    -pthread
+    -lpthread
     hccl_llt
     -Wl,--whole-archive
     -Wl,--no-whole-archi
     -lgcov
     -lrt
-    -pthread
+    -lpthread
 )
 
 add_dependencies(hccl_utest_platform_notify hccl_llt)
 
-enable_testing()
-add_test(NAME hccl_utest_platform_notify COMMAND hccl_utest_platform_notify)
+run_llt_test(
+    TARGET  hccl_utest_platform_notify
+    TASK_NUM 1
+)

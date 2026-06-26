@@ -1,8 +1,0 @@
-{
-    "name": "runner",
-    "version": "1.0.0",
-    "entry": "./runner",
-    "dependency": {
-        "min_core_version": "1.0.0"
-    }
-}

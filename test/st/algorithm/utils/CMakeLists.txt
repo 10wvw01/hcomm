@@ -30,7 +30,6 @@ target_include_directories(hccl_alg_analyzer PRIVATE
 )
 
 target_compile_definitions(hccl_alg_analyzer PRIVATE
-    google=ascend_private
     -DOPEN_HCCL_TEST
     _GLIBCXX_USE_CXX11_ABI=0
 )
@@ -43,11 +42,10 @@ target_compile_options(hccl_alg_analyzer PRIVATE
 )
 
 target_link_libraries(hccl_alg_analyzer PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
     hccl_alg_adaption
-    -pthread
-    ascend_protobuf
+    ${THIRD_PARTY_PATH}/gtest_shared/lib/libgtest.so
+    -lpthread
+    ${PROTO_SOURCE_DIR}/libprotobuf.so
     ${ASCEND_CANN_PACKAGE_PATH}/lib64/libc_sec.so
     -lrt
     -ldl

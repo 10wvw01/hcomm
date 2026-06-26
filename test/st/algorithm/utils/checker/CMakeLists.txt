@@ -1,8 +1,15 @@
+# -----------------------------------------------------------------------------------------------------------
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# -----------------------------------------------------------------------------------------------------------
 get_filename_component(ALG_ANALYZER_UI_PROTO_DIR ${CMAKE_CURRENT_SOURCE_DIR}/ui/proto ABSOLUTE)
 
-add_custom_target(alg_analyzer_proto
-    DEPENDS host_protoc # 依赖 host_protoc
-)
+add_custom_target(alg_analyzer_proto)
 add_custom_command(TARGET alg_analyzer_proto
     COMMAND mkdir -p ${CMAKE_BINARY_DIR}/proto/alg_analyzer_proto/proto
     COMMAND cd ${ALG_ANALYZER_UI_PROTO_DIR} && ${PROTOC_PROGRAM} --cpp_out=${CMAKE_BINARY_DIR}/proto/alg_analyzer_proto/proto analysis_result.proto
@@ -19,9 +26,13 @@ target_include_directories(hccl_alg_analyzer PRIVATE
     ${HCOMM_ALGORITHM_INCLUDE_LIST}
     ${HCOMM_COMMON_INCLUDE_LIST}
     ${HCOMM_FRAMEWORK_INCLUDE_LIST}
-    ${HCOMM_LEGACY_INCLUDE_LIST}
 
+    ${THIRD_PARTY_PATH}/json/include
+    
     ${CMAKE_BINARY_DIR}/proto/alg_analyzer_proto/proto
+
+    # protobuf源码
+    ${THIRD_PARTY_PATH}/protobuf/include
 
     ${ASCEND_CANN_INCLUDE_LIST}
 )

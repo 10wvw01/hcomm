@@ -573,8 +573,8 @@ TEST_F(AllToAllTest, alltoall_superpod_asym_gcd)
 TEST_F(AllToAllTest, alltoall_test_91093_opbase_AlltoAllMeshAivExecutor)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
-    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
     gen.GenTopoMeta(topoMeta, 1, 1, 16);
@@ -603,8 +603,8 @@ TEST_F(AllToAllTest, alltoall_test_91093_opbase_AlltoAllMeshAivExecutor)
 TEST_F(AllToAllTest, alltoall_test_a2_opbase_AlltoAllStagedAIVRdmaExecutor)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
-    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
     gen.GenTopoMeta(topoMeta, 1, 2, 8);
@@ -632,8 +632,8 @@ TEST_F(AllToAllTest, alltoall_test_a2_opbase_AlltoAllStagedAIVRdmaExecutor)
 TEST_F(AllToAllTest, alltoall_test_91093_graph_AlltoAllMeshAivExecutor)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
-    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
     gen.GenTopoMeta(topoMeta, 1, 1, 16);
@@ -664,8 +664,8 @@ TEST_F(AllToAllTest, alltoall_test_91093_opbase_AlltoAllMeshAivFor91093Executor)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
     MOCKER_CPP(&AlltoAllOperator::IsSatisfyAlltoAllAivCondition).stubs().will(returnValue(true));
-    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
     gen.GenTopoMeta(topoMeta, 1, 2, 16);
@@ -716,58 +716,5 @@ TEST_F(AllToAllTest, alltoall_test_910B_opbase_RunAlltoAllTwoLevelPipeline_pingp
     HcclResult ret;
     ret = checker.Check(checkerOpParam, topoMeta);
 
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllToAllTest, alltoall_test_910_93_opbase_RunAlltoAllFullMeshSymmetricMemory)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 1, 16);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLTOALL;
-    checkerOpParam.tag = "AllToAll";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.algName = "RunAlltoAllFullMeshSymmetricMemory";
-
-    // 生成sendCountMatrix矩阵，alltoall的底层实现走alltoallvc
-    u32 rankNum = GetRankNumFormTopoMeta(topoMeta);
-    checkerOpParam.All2AllDataDes.sendCountMatrix = GenerateSendCountMatrix(100, rankNum);
-    checkerOpParam.All2AllDataDes.sendType = CheckerDataType::DATA_TYPE_FP16;
-    checkerOpParam.All2AllDataDes.recvType = CheckerDataType::DATA_TYPE_FP16;
-    checkerOpParam.All2AllDataDes.sendCount = 100;
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-}
-
-TEST_F(AllToAllTest, RunAlltoAllVPipelineFor91093)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 2, 1, 8);
-    setenv("HCCL_BUFFSIZE", "1", 1);
- 
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLTOALL;
-    checkerOpParam.tag = "AllToAll";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
- 
-    checkerOpParam.All2AllDataDes.sendType = CheckerDataType::DATA_TYPE_INT8;
-    checkerOpParam.All2AllDataDes.recvType = CheckerDataType::DATA_TYPE_INT8;
- 
-    // 生成sendCountMatrix矩阵，alltoall的底层实现走alltoallvc
-    u32 rankNum = GetRankNumFormTopoMeta(topoMeta);
-    checkerOpParam.All2AllDataDes.sendCountMatrix = GenerateSendCountMatrix(100, rankNum);
-    checkerOpParam.All2AllDataDes.sendType = CheckerDataType::DATA_TYPE_INT8;
-    checkerOpParam.All2AllDataDes.recvType = CheckerDataType::DATA_TYPE_INT8;
-    checkerOpParam.All2AllDataDes.sendCount = 100;
- 
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
 }

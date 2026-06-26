@@ -375,7 +375,7 @@ is_valid_path() {
                     exit 1
                 fi
                 if [ "${ret}" -ne 0 ]; then
-                    log "WARNING" "You are going to put run-files on a insecure install-path, do you want to continue? [y/n]"
+                    log "WARNING" "You are going to put run-files on a unsecure install-path, do you want to continue? [y/n]"
                     while true
                     do
                         read yn
@@ -662,9 +662,11 @@ prompt_set_env() {
     fi
     if [ "$hetero_arch" = "y" ]; then
         echo "Please make sure that
+            - PATH includes ${install_path}/share/info/hcomm/bin
             - LD_LIBRARY_PATH includes ${install_path}/lib64"
     else
         echo "Please make sure that
+            - PATH includes ${install_path}/share/info/hcomm/bin
             - LD_LIBRARY_PATH includes ${install_path}/lib64
             - PYTHONPATH includes ${install_path}/python/site-packages"
     fi
@@ -807,10 +809,6 @@ uninstall_run() {
         chmod_start "$upgrade_default_dir"
         new_echo "INFO" "uninstall ${hcomm_install_path_param} ${hcomm_install_type}"
         log "INFO" "uninstall ${hcomm_install_path_param} ${hcomm_install_type}"
-
-        # delete after toolkit upgraded
-        chmod u+w "$upgrade_default_dir/script"
-        sed -i '/libascend_kms\.so/d' "$upgrade_default_dir/script/filelist.csv"
 
         bash "$upgrade_default_dir/script/run_hcomm_uninstall.sh" "uninstall" "${hcomm_input_install_path}" "${hcomm_install_type}" "${is_quiet}" \
             "${is_docker_install}" "${docker_root}" "${is_recreate_softlink}" "$pkg_version_dir"
@@ -1175,7 +1173,7 @@ fi
  
 if [ "$docker_install" = "y" ]; then
     log "ERROR" "ERR_NO:0x0004;ERR_DES:Unsupported parameters, operation failed."
-    log "INFO" "--docker not used in hcomm"
+    log "INFO" "--docker not uesd in hcomm"
     exit 1
 fi
  
@@ -1309,7 +1307,7 @@ if [ "$input_install_for_all" = "n" ]; then
             usergroup_base=$(grep -i usergroup= "${install_info_old}" | cut -d"=" -f2-)
             check_group "${usergroup_base}" "${username}"
             if [ $? -ne 0 ]; then
-                log "ERROR" "ERR_NO:0x0093;ERR_DES:User is not belong to the driver or firmware's installed usergroup! Please add the user (${username}) to the group (${usergroup_base})."
+                log "ERROR" "ERR_NO:0x0093;ERR_DES:User is not belong to the dirver or firmware's installed usergroup! Please add the user (${username}) to the group (${usergroup_base})."
                 confirm=y
                 exit_install_log 1
             fi

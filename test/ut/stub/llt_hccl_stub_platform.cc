@@ -49,15 +49,10 @@ HcclResult HcclTbeReduceGenArgs(const TbeReduceParam *param, aclrtStream stream,
 
 void *GraphMgrInit()
 {
-    void *graphMgr = new u64(1);
-    return graphMgr;
 }
 
 void GraphMgrDeInit(void *graphMgr)
 {
-    if (graphMgr != nullptr) {
-        delete static_cast<u64*>(graphMgr);
-    }
 }
 
 void* GetGraphCtx(void *graphMgr, const char *key, uint32_t keyLen)
@@ -69,12 +64,6 @@ void* GetGraphCtxV2(void *graphMgr, const char *key, uint32_t keyLen)
 }
 
 HcclResult LaunchGraph(void *graphMgr, void *streamPtr, void *ctx, uint32_t timeout, uint32_t *ctxNum)
-{
-    return HCCL_SUCCESS;
-}
-
-HcclResult LaunchGraphAndGetGraphInfo(void *fftsPubInfo, void *streamPtr, void *ctx, uint32_t timeout, uint32_t *ctxNum,
-    void **descBuf, size_t *descBufLen)
 {
     return HCCL_SUCCESS;
 }
@@ -118,7 +107,7 @@ HcclResult GraphAddRdmaSendTask(void *graphMgr, void *ctx, uint32_t streamId, u3
 }
 
 HcclResult GraphAddVectorReduceTask(void *graphMgr, void *ctx, uint32_t streamId, int count, void *addrListDevMemPtr,
-    void *funcAddr, uint32_t numBlocks, uint32_t *ctxIdx)
+    void *funcAddr, uint32_t blockDim, uint32_t *ctxIdx)
 {
     return HCCL_SUCCESS;
 }

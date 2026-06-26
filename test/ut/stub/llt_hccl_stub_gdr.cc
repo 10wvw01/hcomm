@@ -19,6 +19,7 @@
 #include "llt_hccl_stub.h"
 #include "tsd/tsd_client.h"
 #define private public
+ #include "tcp_recv_task.h"
 #undef private
 #include "hccl_impl.h"
 #include <sys/epoll.h>
@@ -285,7 +286,7 @@ char g_shm_name[64] = {0};
 void ra_set_shm_name(const char* name)
 {
     sal_strncpy(g_shm_name, 64 - 1, name, SalStrLen(name));
-    // printf("ra_set_shm_name %s\n", name);
+    printf("ra_set_shm_name %s", name);
     g_shm_name[63] = 0;
 }
 
@@ -758,7 +759,6 @@ int RaSocketSend(const void* handle, const void* data, u64 size, u64 *sentSize)/
 
 int RaTlvInit(struct TlvInitInfo *init_info, unsigned int *buffer_size, void **tlv_handle)
 {
-    *tlv_handle = (void*)0x12345678;
     return 0;
 }
  
@@ -3165,12 +3165,12 @@ int RaEpollCtlDel(const void *fd_handle)
 
 int RaSocketGetVnicIpInfos(unsigned int phy_id, enum IdType type, unsigned int* ids, unsigned int num, struct IpInfo *infos)
 {
-    if (type == IdType::PHY_ID_VNIC_IP) {
-        infos[0].ip.addr.s_addr = 2;
-        infos[0].family = AF_INET;
+    if (type == DeviceIdType::DEVICE_ID_TYPE_PHY_ID) {
+            infos[0].ip.addr.s_addr = 2;
+            infos[0].family = AF_INET;
     } else {
-        infos[0].ip.addr.s_addr = 0x130007f;
-        infos[0].family = AF_INET;
+            infos[0].ip.addr.s_addr = 0x130007f;
+            infos[0].family = AF_INET;
     }
     return 0;
 }
@@ -3492,16 +3492,6 @@ int RaNormalQpDestroy(void *qp_handle)
     {
         return HCCL_E_PTR;
     }
-    return 0;
-}
-
-int RaGetLbMax(void *rdevHandle, int *lbMax)
-{
-    return 0;
-}
-
-int RaSetQpLbValue(void *qpHandle, int lbValue)
-{
     return 0;
 }
 
@@ -3845,6 +3835,13 @@ void TcpRecvDataCallbackFunc()
 {
     g_fdHandle.fd = 1;
     g_fdHandle.phy_id = 1;
+//    g_raSetTcpRecvCallbackPtr(&g_fdHandle);
+    std::unique_lock<std::mutex> lock(TcpRecvTask::GetRecvTaskInstance()->transportMapMutex_);
+    if (!TcpRecvTask::GetRecvTaskInstance()->fdTransportMap_.empty()) {
+        auto iter = TcpRecvTask::GetRecvTaskInstance()->fdTransportMap_.begin();
+        lock.unlock();
+        g_raSetTcpRecvCallbackPtr(iter->first);
+    }
 }
 
 // #ifdef __cplusplus
@@ -4212,45 +4209,6 @@ int RaQpBatchModify(RdmaHandle rdmaHandle, QpHandle qpHandle[], unsigned int num
     return 0;
 }
 
-int RaQpDestroyWithoutCQ(void *handle)
-{
-    return 0;
-}
-
-int RaSendWrVerbs(void *handle, struct SendWrVerbs *wr, struct SendWrRsp *opRsp)
-{
-    return 0;
-}
-
-int RaRecvWrVerbs(void *handle, struct RecvWrVerbs *wr)
-{
-    return 0;
-}
-
-int RaPollTypicalCq(void *cqHandle, unsigned int num, void *wc)
-{
-    return 0;
-}
-
-int RaTypicalCqCreate(void *rdevHandle, unsigned int cqDepth, unsigned int *cqn, void **cqHandle)
-{
-    *cqn = 0;
-    *cqHandle = (void *)0x1;
-    return 0;
-}
-
-int RaTypicalCqDestroy(void *rdevHandle, unsigned int cqn, void *cqHandle)
-{
-    return 0;
-}
-
-int RaQpCreateWithCQWithAttrs(void *rdevHandle, struct QpExtAttrs *extAttrs,
-    unsigned int sendCqn, unsigned int recvCqn, void **qpHandle)
-{
-    *qpHandle = (void *)0x1;
-    return 0;
-}
-
 HcclResult HcclSocketSendBuff(HcclSocket *obj, const void *data, u64 size)
 {
     HCCL_INFO("call HcclSocketSendBuff");
@@ -4331,22 +4289,4 @@ int RaRestoreSnapshot(struct RaInfo *info)
 {
     HCCL_INFO("call %s", __func__);
     return 0;
-}
-
-void ClearRdevNicInfo()
-{
-    std::unique_lock<std::mutex> lock(g_raNicMutex);
-    for (u32 i = 0; i < DEV_MAX; i++) {
-        gRdevNicInfo[i].dev_id = 0;
-        gRdevNicInfo[i].local_ip = 0;
-        gRdevNicInfo[i].idx = 0;
-        gRdevNicInfo[i].pid = 0;
-    }
-    for (u32 i = 0; i < DEV_MAX; i++) {
-        gRdevVnicInfo[i].dev_id = 0;
-        gRdevVnicInfo[i].local_ip = 0;
-        gRdevVnicInfo[i].idx = 0;
-        gRdevVnicInfo[i].pid = 0;
-    }
-    HCCL_INFO("ClearRdevNicInfo done");
 }

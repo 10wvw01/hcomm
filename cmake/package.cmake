@@ -1,16 +1,17 @@
-# -----------------------------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
+# This program is free software, you can redistribute it and/or modify it.
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-# CANN Open Software License Agreement Version 2.0 (the "License").
+# This file is a part of the CANN Open Software.
+# Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
+# BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# -----------------------------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
 #### CPACK to package run #####
 
 # download makeself package
-add_cann_third_party(makeself-fetch)
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/third_party/makeself-fetch.cmake)
 
 function(pack_custom)
   message(STATUS "System processor: ${CMAKE_SYSTEM_PROCESSOR}")
@@ -66,7 +67,7 @@ function(pack_built_in)
       message(WARNING "Unknown architecture: ${CMAKE_SYSTEM_PROCESSOR}")
   endif ()
 
-  set(script_prefix ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/hcomm/scripts)
+  set(script_prefix ${CMAKE_SOURCE_DIR}/scripts/package/hcomm/scripts)
   install(DIRECTORY ${script_prefix}/
       DESTINATION share/info/hcomm/script
       FILE_PERMISSIONS
@@ -77,52 +78,76 @@ function(pack_built_in)
       OWNER_READ OWNER_WRITE OWNER_EXECUTE  # 目录权限
       GROUP_READ GROUP_EXECUTE
       WORLD_READ WORLD_EXECUTE
-      COMPONENT hcomm
   )
 
   set(SCRIPTS_FILES
-      ${CANN_CMAKE_DIR}/scripts/install/check_version_required.awk
-      ${CANN_CMAKE_DIR}/scripts/install/common_func.inc
-      ${CANN_CMAKE_DIR}/scripts/install/common_interface.sh
-      ${CANN_CMAKE_DIR}/scripts/install/common_interface.csh
-      ${CANN_CMAKE_DIR}/scripts/install/common_interface.fish
-      ${CANN_CMAKE_DIR}/scripts/install/version_compatiable.inc
-      ${CANN_CMAKE_DIR}/scripts/package/merge_binary_info_config.py
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/check_version_required.awk
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/common_func.inc
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/common_interface.bash
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/common_interface.csh
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/common_interface.fish
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/version_compatiable.inc
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/py/merge_binary_info_config.py
   )
 
   install(FILES ${SCRIPTS_FILES}
       DESTINATION share/info/hcomm/script
-      COMPONENT hcomm
   )
   set(COMMON_FILES
-      ${CANN_CMAKE_DIR}/scripts/install/install_common_parser.sh
-      ${CANN_CMAKE_DIR}/scripts/install/common_func_v2.inc
-      ${CANN_CMAKE_DIR}/scripts/install/common_installer.inc
-      ${CANN_CMAKE_DIR}/scripts/install/script_operator.inc
-      ${CANN_CMAKE_DIR}/scripts/install/version_cfg.inc
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/install_common_parser.sh
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/common_func_v2.inc
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/common_installer.inc
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/script_operator.inc
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/version_cfg.inc
   )
 
   set(PACKAGE_FILES
       ${COMMON_FILES}
-      ${CANN_CMAKE_DIR}/scripts/install/multi_version.inc
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/multi_version.inc
+  )
+  set(LATEST_MANGER_FILES
+      ${COMMON_FILES}
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/common_func.inc
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/version_compatiable.inc
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/sh/check_version_required.awk
   )
   set(CONF_FILES
-      ${CANN_CMAKE_DIR}/scripts/package/cfg/path.cfg
+      ${CMAKE_SOURCE_DIR}/scripts/package/common/cfg/path.cfg
   )
 
-  install(FILES ${CMAKE_BINARY_DIR}/version.hcomm.info
+  set(HCOMM_VERSION_FILE ${CMAKE_CURRENT_BINARY_DIR}/version/version.info)
+  set(HOST_ONLY "false")
+  if (NOT FULL_MODE)
+    set(HOST_ONLY "true")
+  endif()
+  add_custom_command(
+    OUTPUT ${HCOMM_VERSION_FILE}
+    COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/scripts/update_version_info/update_version_info.sh
+            ${CMAKE_CURRENT_SOURCE_DIR}/version.info
+            ${HCOMM_VERSION_FILE}
+    COMMAND ${CMAKE_COMMAND} -E echo "host_only=${HOST_ONLY}" >> ${HCOMM_VERSION_FILE}
+    DEPENDS 
+        ${CMAKE_CURRENT_SOURCE_DIR}/version.info
+    VERBATIM
+  )
+  add_custom_target(version_info ALL
+    DEPENDS ${HCOMM_VERSION_FILE}
+  )
+
+ install(FILES ${HCOMM_VERSION_FILE}
       DESTINATION share/info/hcomm
-      RENAME version.info
-      ${INSTALL_OPTIONAL}
-      COMPONENT hcomm
   )
   install(FILES ${CONF_FILES}
-      DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/conf
-      COMPONENT hcomm
+      DESTINATION hcomm/conf
   )
   install(FILES ${PACKAGE_FILES}
       DESTINATION share/info/hcomm/script
-      COMPONENT hcomm
+  )
+  install(FILES ${LATEST_MANGER_FILES}
+      DESTINATION latest_manager
+  )
+  install(DIRECTORY ${CMAKE_SOURCE_DIR}/scripts/package/latest_manager/scripts/
+      DESTINATION latest_manager
   )
 
   string(FIND "${ASCEND_COMPUTE_UNIT}" ";" SEMICOLON_INDEX)
@@ -138,7 +163,25 @@ function(pack_built_in)
   message(STATUS "current compute_unit is: ${compute_unit}")
 
   # ============= CPack =============
-  if (NOT ENABLE_COV AND NOT ENABLE_UT)
- 	  set_cann_cpack_config(hcomm ENABLE_DEVICE ${ENABLE_DEVICE} SHARE_INFO_NAME hcomm)
-  endif()
+  set(CPACK_PACKAGE_NAME "${PROJECT_NAME}")
+  set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+  set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CMAKE_SYSTEM_NAME}")
+
+  set(CPACK_INSTALL_PREFIX "/")
+
+  set(CPACK_CMAKE_SOURCE_DIR "${CMAKE_SOURCE_DIR}")
+  set(CPACK_CMAKE_BINARY_DIR "${CMAKE_BINARY_DIR}")
+  set(CPACK_CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
+  set(CPACK_CMAKE_CURRENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+  # set(CPACK_COMPONENTS_ALL runtime documentation)
+  set(CPACK_SOC "${compute_unit}")
+  set(CPACK_ARCH "${ARCH}")
+  set(CPACK_SET_DESTDIR ON)
+  set(CPACK_GENERATOR External)
+  set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/makeself_built_in.cmake")
+  set(CPACK_EXTERNAL_ENABLE_STAGING true)
+  set(CPACK_PACKAGE_DIRECTORY "${CMAKE_INSTALL_PREFIX}")
+
+  message(STATUS "CMAKE_INSTALL_PREFIX = ${CMAKE_INSTALL_PREFIX}")
+  include(CPack)
 endfunction()

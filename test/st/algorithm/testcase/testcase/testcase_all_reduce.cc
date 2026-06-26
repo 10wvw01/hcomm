@@ -53,7 +53,6 @@ protected:
         std::string caseName = "analysis_result_" + std::string(test_info->test_case_name()) + "_" + std::string(test_info->name());
         Checker::SetDumpFileName(caseName);
         MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
-        MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
     }
 
     virtual void TearDown()
@@ -253,8 +252,8 @@ TEST_F(AllReduceTest, allreduce_allReduceComm_executor_test)
 
 TEST_F(AllReduceTest, allreduce_executor_test_loop)
 {
-    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
     gen.GenTopoMeta(topoMeta, 1, 1, 8);
@@ -275,7 +274,7 @@ TEST_F(AllReduceTest, allreduce_executor_test_loop)
         checker.CloseRankMemCheck();
         ret = checker.Check(checkerOpParam, topoMeta);
         if (ret == HcclResult::HCCL_SUCCESS) {
-            std::cout << allReduceAlgName[i] + " run succeeded" << std::endl;
+            std::cout << allReduceAlgName[i] + " run successed" << std::endl;
         } else {
             std::cout << allReduceAlgName[i] + " run failed" << std::endl;
         }
@@ -1304,8 +1303,8 @@ TEST_F(AllReduceTest, allreduce_mix_AllReduceMixExecutor_deter_comm)
 
 TEST_F(AllReduceTest, allreduce_aiv_a2_AllReduceMeshAivExecutor)
 {
-    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
@@ -1330,8 +1329,8 @@ TEST_F(AllReduceTest, allreduce_aiv_a2_AllReduceMeshAivExecutor)
 
 TEST_F(AllReduceTest, allreduce_aiv_a3_graph_AllReduceMeshAivSmallCountExecutor)
 {
-    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
@@ -1425,7 +1424,7 @@ TEST_F(AllReduceTest, allreduce_AllReduceRingFor91093Executor_Ring)
 TEST_F(AllReduceTest, allreduce_aiv_ax_AllReduceSmallCountAivRdmaExecutor)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
-    MOCKER(HcclD2DMemcpyAsync).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcclD2DMemcpyAsync).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     MOCKER(hccl::ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
 
     RankTable_For_LLT gen;
@@ -1450,7 +1449,7 @@ TEST_F(AllReduceTest, allreduce_aiv_ax_AllReduceSmallCountAivRdmaExecutor)
 TEST_F(AllReduceTest, allreduce_aiv_ax_AllReduceMidCountAivRdmaExecutor)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
-    MOCKER(HcclD2DMemcpyAsync).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcclD2DMemcpyAsync).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     MOCKER(hccl::ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
 
     RankTable_For_LLT gen;
@@ -1724,8 +1723,8 @@ TEST_F(AllReduceTest, allreduce_aiv_determinstic_small_test)
 
     setenv("HCCL_DETERMINISTIC", "true", 1);
     setenv("HCCL_OP_EXPANSION_MODE", "AIV", 1);
-    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
 
     CheckerOpParam checkerOpParam;
@@ -1753,8 +1752,8 @@ TEST_F(AllReduceTest, allreduce_aiv_determinstic_test)
 
     setenv("HCCL_DETERMINISTIC", "true", 1);
     setenv("HCCL_OP_EXPANSION_MODE", "AIV", 1);
-    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
 
     CheckerOpParam checkerOpParam;
@@ -1782,8 +1781,8 @@ TEST_F(AllReduceTest, allreduce_aiv_determinstic_mid_test)
 
     setenv("HCCL_DETERMINISTIC", "true", 1);
     setenv("HCCL_OP_EXPANSION_MODE", "AIV", 1);
-    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
 
     CheckerOpParam checkerOpParam;
@@ -1827,361 +1826,3 @@ TEST_F(AllReduceTest, allreduce_aiv_determinstic_priority_test)
 
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
 }
-
-constexpr int BIG_COUNT = 128 - 1;
-void AllReduceDeterCheckerFor910B(int serverNum, int intraRankNum, int count)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, serverNum, intraRankNum);
-    setenv("HCCL_DETERMINISTIC", "true", 1);
-    setenv("HCCL_ALGO", "level0:NA;level1:ring", 1);
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllReduce";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.DataDes.count = count;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_INT8;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "AllReduceDeterPipelineExecutor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, all_reduce_executor_deter_big_count_two_servers)
-{
-    AllReduceDeterCheckerFor910B(2, 8, 2 * 8 * BIG_COUNT);
-}
-
-TEST_F(AllReduceTest, all_reduce_executor_deter_big_count_normal)
-{
-    AllReduceDeterCheckerFor910B(3, 4, 3 * 4 * BIG_COUNT);
-}
-
-TEST_F(AllReduceTest, all_reduce_executor_deter_big_count_not_power_of_two_intraRanks)
-{
-    AllReduceDeterCheckerFor910B(4, 3, 4 * 3 * BIG_COUNT);
-}
-
-TEST_F(AllReduceTest, all_reduce_executor_deter_big_count_ax)
-{
-    TopoMeta topoMeta {{{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}}};
-    setenv("HCCL_DETERMINISTIC", "true", 1);
-    setenv("HCCL_ALGO", "level0:NA;level1:ring", 1);
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllReduce";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.DataDes.count = BIG_COUNT * 16;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_INT8;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "AllReduceDeterPipelineExecutor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, all_reduce_executor_deter_very_big_count)
-{
-    AllReduceDeterCheckerFor910B(2, 3, 1024 * 1024 * 30);
-}
-
-TEST_F(AllReduceTest, allreduce_A2_1Server16Rank_midcount_deterministic)
-{
-    TopoMeta topoMeta {{{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}}};
-    setenv("HCCL_DETERMINISTIC", "true", 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllReduce";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.algName = "AllReduceMeshOpbaseMidCountDeterministicExecutor";
-
-    Checker checker;
-    HcclResult ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, allreduce_A2_2Server8Rank_midcount_deterministic)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 2, 8);
-    setenv("HCCL_DETERMINISTIC", "true", 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllReduce";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.algName = "AllReduceMeshOpbaseMidCountDeterministicExecutor";
-
-    Checker checker;
-    HcclResult ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, allreduce_A3_AllReducemidcountExecutor)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 2, 2, 3);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllREDUCE";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_INT8;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.algName = "AllReduceMidCountFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, AllReduceOrderPreservedFor91093Executor1)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 1, 8);
-    //setenv("HCCL_DETERMINISTIC", "STRICT", 1);
-    setenv("HCCL_OP_EXPANSION_MODE", "AI_CPU", 1);
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllREDUCE";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "AllReduceOrderPreservedFor91093Executor";
-    checkerOpParam.aicpuUnfoldMode = true;
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, AllReduceOrderPreservedFor91093Executor2)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 4, 4);
-    //setenv("HCCL_DETERMINISTIC", "STRICT", 1);
-    setenv("HCCL_OP_EXPANSION_MODE", "AI_CPU", 1);
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllREDUCE";
-    checkerOpParam.opMode = CheckerOpMode::OFFLOAD;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "AllReduceOrderPreservedFor91093Executor";
-    checkerOpParam.aicpuUnfoldMode = true;
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, AllReduceOrderPreservedFor91093Executor3)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 2, 2, 8);
-    //setenv("HCCL_DETERMINISTIC", "STRICT", 1);
-    setenv("HCCL_OP_EXPANSION_MODE", "AI_CPU", 1);
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllREDUCE";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "AllReduceOrderPreservedFor91093Executor";
-    checkerOpParam.aicpuUnfoldMode = true;
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, allreduce_order_preserved_multi_node_single_rank_910b)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 4, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllReduce";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.algName = "AllReduceOrderPreservedExecutor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, allreduce_order_preserved_multi_node_single_rank_91093_opbase)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 4, 1, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllReduce";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.algName = "AllReduceOrderPreservedFor91093Executor";
-    checkerOpParam.aicpuUnfoldMode = true;
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, allreduce_order_preserved_multi_node_single_rank_91093_offload)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 4, 1, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllReduce";
-    checkerOpParam.opMode = CheckerOpMode::OFFLOAD;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.algName = "AllReduceOrderPreservedFor91093Executor";
-    checkerOpParam.aicpuUnfoldMode = true;
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, allreduce_order_preserved_multi_node_single_rank_small_count_910b)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 8, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllReduce";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 64;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.algName = "AllReduceOrderPreservedExecutor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, allreduce_order_preserved_multi_node_single_rank_small_count_91093)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 4, 1, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllReduce";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 100;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_INT32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.algName = "AllReduceOrderPreservedFor91093Executor";
-    checkerOpParam.aicpuUnfoldMode = true;
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, allreduce_order_preserved_multi_node_single_rank_fp16_910b)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 4, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllReduce";
-    checkerOpParam.opMode = CheckerOpMode::OFFLOAD;
-    checkerOpParam.DataDes.count = 512;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP16;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.algName = "AllReduceOrderPreservedExecutor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllReduceTest, allreduce_order_preserved_multi_node_16server_single_rank_910b)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 16, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLREDUCE;
-    checkerOpParam.tag = "AllReduce";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 2048;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.algName = "AllReduceOrderPreservedExecutor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-

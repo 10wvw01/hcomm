@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "transformer.h"
 
@@ -123,7 +123,7 @@ std::map<CheckerDevType, DevType> g_CheckerDevType2HcclDevType = {
     {CheckerDevType::DEV_TYPE_910B, DevType::DEV_TYPE_910B},
     {CheckerDevType::DEV_TYPE_310P1, DevType::DEV_TYPE_310P1},
     {CheckerDevType::DEV_TYPE_910_93, DevType::DEV_TYPE_910_93},
-    {CheckerDevType::DEV_TYPE_950, DevType::DEV_TYPE_950}
+    {CheckerDevType::DEV_TYPE_910_95, DevType::DEV_TYPE_910_95}
 };
 
 std::map<DevType, CheckerDevType> g_HcclDevType2CheckerDevType = {
@@ -133,7 +133,7 @@ std::map<DevType, CheckerDevType> g_HcclDevType2CheckerDevType = {
     {DevType::DEV_TYPE_310P1, CheckerDevType::DEV_TYPE_310P1},
     {DevType::DEV_TYPE_910_93, CheckerDevType::DEV_TYPE_910_93},
     {DevType::DEV_TYPE_NOSOC, CheckerDevType::DEV_TYPE_NOSOC},
-    {DevType::DEV_TYPE_950, CheckerDevType::DEV_TYPE_950},
+    {DevType::DEV_TYPE_910_95, CheckerDevType::DEV_TYPE_910_95},
     {DevType::DEV_TYPE_COUNT, CheckerDevType::DEV_TYPE_COUNT},
 };
 

@@ -19,13 +19,13 @@ public:
         // 将enableEntryLog默认返回为true
         MOCKER(GetExternalInputHcclEnableEntryLog)
             .stubs()
-            .with(mockcpp::any())
+            .with(any())
             .will(returnValue(true));
         // MOCK掉对communicator层的依赖，保证分层测试
         HcclCommunicator commun_mock;
         MOCKER_CPP_VIRTUAL(commun_mock, &HcclCommunicator::AllGatherOutPlace)
             .stubs()
-            .with(mockcpp::any())
+            .with(any())
             .will(returnValue(HCCL_SUCCESS));
     }
     void TearDown() override {
@@ -147,23 +147,5 @@ TEST_F(HcclAllGatherTest, Ut_HcclAllGather_When_2Server4Rank_Expect_ReturnIsHCCL
     HcclResult ret = HcclAllGatherInner(sendBuf, recvBuf, count, HCCL_DATA_TYPE_INT8, comm, stream);;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
-    UT_UNSET_SENDBUF_RECVBUF_COMM_STREAM_WITHSTREAMSYNCHRONIZEFIRST(comm, stream);
-}
-
-TEST_F(HcclAllGatherTest, Ut_HcclAllGather_When_GroupModeSuccess_Expect_ReturnIsHCCL_SUCCESS)
-{
-    MOCKER(taskAppend)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(HCCL_SUCCESS));
-    UT_SET_SENDBUF_RECVBUF_COUNT(HCCL_COM_DATA_SIZE, HCCL_COM_DATA_SIZE, HCCL_COM_DATA_SIZE);
-    UT_COMM_CREATE_DEFAULT(comm);
-    UT_STREAM_CREATE_DEFAULT(stream);
-    hcclGroupDepth = 1;
-
-    HcclResult ret = HcclAllGatherInner(sendBuf, recvBuf, count, HCCL_DATA_TYPE_INT8, comm, stream);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-
-    hcclGroupDepth = 0;
     UT_UNSET_SENDBUF_RECVBUF_COMM_STREAM_WITHSTREAMSYNCHRONIZEFIRST(comm, stream);
 }

@@ -12,8 +12,6 @@
 #define HCCL_COMM_H_
 
 #include <hccl/hccl_types.h>
-#include <hccl/hccl_res.h>
-#include <hccl/hccl_launch.h>
 #include <acl/acl.h>
 
 #ifndef HCOMM_WEAK_SYMBOL
@@ -102,7 +100,7 @@ extern HcclResult HcclCommInitRootInfoConfig(uint32_t nRanks, const HcclRootInfo
  * @brief Set deterministic calculate
  *
  * @param config A struct identifying the Config
- * @param configValue An integer identifying the identify for the config.
+ * @param configValue An interger identifying the identify for the config.
  */
 
 extern HcclResult HcclSetConfig(HcclConfig config, HcclConfigValue configValue) HCOMM_WEAK_SYMBOL;
@@ -118,15 +116,6 @@ extern HcclResult HcclGetConfig(HcclConfig config, HcclConfigValue *configValue)
  * @see HcclCommDestroy()
  */
 extern HcclResult HcclGetCommName(HcclComm comm, char* commName) HCOMM_WEAK_SYMBOL;
-
-/**
- * @brief get commhandle with commName.
- *
- * @param commName The name of commhandle.
- * @param comm A pointer identifying the initialized communication resource.
- * @return HcclResult
- */
-extern HcclResult HcclCommGetHandleWithName(const char* commName, HcclComm* comm);
 
 /**
  * @brief Get the rank size of this comm.
@@ -157,7 +146,7 @@ extern HcclResult HcclBarrier(HcclComm comm, aclrtStream stream) HCOMM_WEAK_SYMB
 /**
  * @brief Destroy HCCL comm
  *
- * @param comm A pointer identifying the communication resource targeting
+ * @param comm A pointer identifying the communication resource targetting
  * @return HcclResult
  * @see HcclCommInitClusterInfo()
  */
@@ -196,7 +185,7 @@ extern uint32_t HcclGetCommConfigCapability() HCOMM_WEAK_SYMBOL;
  * @brief Initialize the comm configuration.
  * @param config Pointer to the comm configuration that needs to be initialized.
 */
-static inline void HcclCommConfigInit(HcclCommConfig *config)
+inline void HcclCommConfigInit(HcclCommConfig *config)
 {
     if (config == nullptr) {
         return;
@@ -230,9 +219,6 @@ static inline void HcclCommConfigInit(HcclCommConfig *config)
     config->hcclAlgo[0] = '\0';
     config->hcclRetryEnable[0] = '\0';
     config->hcclRetryParams[0] = '\0';
-    config->hcclBufferName[0] = '\0';
-    config->hcclQos = HCCL_COMM_QOS_CONFIG_NOT_SET;
-    config->hcclSymWinMaxMemSizePerRank = HCCL_DEFAULT_SYMMETRIC_MEMORY_STRIDE;
 }
 
 /**
@@ -246,14 +232,6 @@ extern HcclResult HcclCommSuspend(HcclComm comm) HCOMM_WEAK_SYMBOL;
  * @param comm A pointer identifying the communication resource based on.
 */
 extern HcclResult HcclCommResume(HcclComm comm) HCOMM_WEAK_SYMBOL;
-
-/**
- * @brief Get the current status of the communication.
- * @param commId A pointer identifying the communication resource to query
- * @param status A pointer to store the retrieved communication status.
- * @return HcclResult
-*/
-extern HcclResult HcclCommGetStatus(const char *commId, HcclCommStatus *status);
 
 /**
  * @brief Set the virtual memory range to HCCL communicator
@@ -278,7 +256,7 @@ extern HcclResult HcclCommUnsetMemoryRange(HcclComm comm, void *baseVirPtr) HCOM
  * @param virPtr The virtual address memory range in @ref HcclCommSetMemoryRange()
  * @param size The length of activate memory
  * @param offset the offset of physical memory, now only support 0
- * @param handle the physical memory handle
+ * @param handle the physical memory hande
  * @param flags the flag of physical memory, now only support 0
  */
 extern HcclResult HcclCommActivateCommMemory(HcclComm comm, void *virPtr, size_t size, size_t offset, aclrtDrvMemHandle handle, uint64_t flags) HCOMM_WEAK_SYMBOL;
@@ -298,71 +276,6 @@ extern HcclResult HcclCommDeactivateCommMemory(HcclComm comm, void *virPtr) HCOM
  * @param nRanks A integer identifying the rank size of the ranks need switch.
  */
 extern HcclResult HcclCommWorkingDevNicSet(HcclComm comm, uint32_t *ranks, bool *useBackup, uint32_t nRanks) HCOMM_WEAK_SYMBOL;
-
-/**
- * @brief Group Start
- * WARNING: experimental API, No compatibility is currently guaranteed for this API
- */
-extern HcclResult HcclGroupStart();
-
-/**
- * @brief Group End
- * WARNING: experimental API, No compatibility is currently guaranteed for this API
- */
-extern HcclResult HcclGroupEnd();
-
-/**
- * @brief Register a memory window for HCCL communication.
- *
- * @param comm A pointer identifying the communication resource based on.
- * @param addr A pointer identifying the user memory address.
- * @param size A size_t identifying the size of memory window.
- * @param winHandle A pointer identifying the registered memory window handle.
- * @param flag The flag of this memory window, now only support 0
- * @return HcclResult
- */
-extern HcclResult HcclCommSymWinRegister(HcclComm comm, void *addr, uint64_t size, HcclCommSymWindow *winHandle, uint32_t flag);
-
-/**
- * @brief Deregister a memory window for HCCL communication.
- *
- * @param winHandle A pointer identifying the registered memory window handle.
- * @return HcclResult
- */
-extern HcclResult HcclCommSymWinDeregister(HcclCommSymWindow winHandle);
-
-/**
- * @brief Get symmetric memory offset and window for HCCL communication.
- *
- * @param comm A pointer identifying the communication resource based on.
- * @param ptr A pointer identifying the user memory address.
- * @param size A size_t identifying the size of memory window.
- * @param winHandle A pointer identifying the registered memory window handle.
- * @param offset A size_t identifying the offset of symmetric memory heap.
- * @return HcclResult
- */
-extern HcclResult HcclCommSymWinGet(HcclComm comm, void *ptr, size_t size, HcclCommSymWindow *winHandle, size_t *offset);
-
-typedef enum {
-    HCCL_OP_EXPANSION_MODE_INVALID = -1,
-    HCCL_OP_EXPANSION_MODE_AI_CPU = 0,
-    HCCL_OP_EXPANSION_MODE_AIV = 1,
-    HCCL_OP_EXPANSION_MODE_HOST = 2,
-    HCCL_OP_EXPANSION_MODE_HOST_TS = 3,
-    HCCL_OP_EXPANSION_CCU_MS = 4,
-    HCCL_OP_EXPANSION_CCU_SCHED = 5,
-    HCCL_OP_EXPANSION_AIV_ONLY = 6
-} HcclOpExpansionMode;
-
-typedef enum {
-    HCCL_CONFIG_TYPE_INVALID = -1,
-    HCCL_CONFIG_TYPE_OP_EXPANSION_MODE = 0
-} HcclConfigType;
-
-typedef HcclOpExpansionMode HcclConfigTypeOpExpansionMode;
-
-extern HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType,
-    uint32_t infoLen, void *info);
 
 #ifdef __cplusplus
 }

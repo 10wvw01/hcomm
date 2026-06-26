@@ -269,7 +269,7 @@ HcclResult hrtDevBinaryRegister(const rtDevBinary_t *bin, BinHandle *handle)
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtKernelLaunchWithFlagV2(const void *stubFunc, uint32_t numBlocks, rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc,
+HcclResult hrtKernelLaunchWithFlagV2(const void *stubFunc, uint32_t blockDim, rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc,
     rtStream_t stream, uint32_t flags, const rtTaskCfgInfo_t *cfgInfo)
 {
     return HCCL_SUCCESS;
@@ -336,7 +336,7 @@ aclError aclrtBinaryLoadFromFile(const char* binPath, aclrtBinaryLoadOptions *op
     return ACL_SUCCESS;
 }
 
-aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream, aclrtLaunchKernelCfg *cfg,
+aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t blockDim, aclrtStream stream, aclrtLaunchKernelCfg *cfg,
     void *hostArgs, size_t argsSize, aclrtPlaceHolderInfo *placeHolderArray, size_t placeHolderNum)
 {
     return RT_ERROR_NONE;
@@ -351,26 +351,4 @@ HcclResult hrtRaGetInterfaceVersion(unsigned int phyId, unsigned int interfaceOp
 aclError aclsysGetVersionStr(char *pkgName, char *versionStr)
 {
     return RT_ERROR_NONE;
-}
-
-aclError aclmdlRICaptureGetInfo(aclrtStream stream, aclmdlRICaptureStatus *captureStatus, aclmdlRI *rtModel)
-{
-    *captureStatus = aclmdlRICaptureStatus::ACL_MODEL_RI_CAPTURE_STATUS_NONE;
-    *rtModel = nullptr;
-    return ACL_SUCCESS;
-}
-
-aclError aclrtGetStreamAttribute(aclrtStream stream, aclrtStreamAttr stmAttrType, aclrtStreamAttrValue *value)
-{
-    return ACL_SUCCESS;
-}
-
-aclError aclrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)
-{
-    return ACL_SUCCESS;
-}
-
-HcclResult hrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)
-{
-    return HCCL_E_NOT_SUPPORT;
 }

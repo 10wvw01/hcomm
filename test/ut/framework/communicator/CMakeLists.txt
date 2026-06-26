@@ -10,40 +10,12 @@
 set(src_to_test_list
     main.cc
     hccl_api_base_test.cc
-    ut_HcclCommActivateCommMemory_API_test.cc
-    ut_HcclCommChannel_API_test.cc
-    ut_HcclCommConfigInit_API_test.cc
-    ut_HcclCommDeactivateCommMemory_API_test.cc
-    ut_HcclCommDestroy_API_test.cc
-    ut_HcclCommEngineCtx_API_test.cc
-    ut_HcclCommGetHandleWithName_API_test.cc
-    ut_HcclCommGetStatus_API_test.cc
-    ut_HcclCommInitAll_API_test.cc
-    ut_HcclCommInitClusterInfoConfig_API_test.cc
-    ut_HcclCommInitClusterInfo_API_test.cc
-    ut_HcclCommInitRootInfoConfig_API_test.cc
-    ut_HcclCommInitRootInfo_API_test.cc
-    ut_HcclCommResume_API_test.cc
-    ut_HcclCommSetMemoryRange_API_test.cc
-    ut_HcclCommSuspend_API_test.cc
-    ut_HcclCommUnsetMemoryRange_API_test.cc
-    ut_HcclCommWorkingDevNicSet_API_test.cc
-    ut_HcclCreateSubCommConfig_API_test.cc
-    ut_HcclGetCommAsyncError_API_test.cc
-    ut_HcclGetCommConfigCapability_API_test.cc
-    ut_HcclGetCommName_API_test.cc
+    ut_HcclSetConfig_API_test.cc
     ut_HcclGetConfig_API_test.cc
+    ut_HcclGetCommName_API_test.cc
+    ut_HcclCommInitAll_API_test.cc
     ut_HcclGetErrorString_API_test.cc
-    ut_HcclGetRankId_API_test.cc
-    ut_HcclGetRankSize_API_test.cc
-    ut_HcclGetRootInfo_API_test.cc
-    ut_HcclGetStreamNumforAivMode_API_test.cc
-    ut_HcclChannelGetHcclBuffer_API_test.cc
-    # ut_HcclSetConfig_API_test.cc
-    # ut_HcclTopoInfoDetect_API_test.cc
-    ut_hccl_comm_host.cc
-    ut_ind_op_transport_alloc.cc
-    ut_aclgraph_communicator.cc
+    ut_HcclGetCommConfigCapability_API_test.cc
 )
 
 add_executable(hccl_utest_framework_communicator ${src_to_test_list})
@@ -68,11 +40,13 @@ target_compile_options(hccl_utest_framework_communicator PRIVATE
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
 
+target_link_directories(hccl_utest_framework_communicator PRIVATE
+    ${ASCEND_CANN_PACKAGE_PATH}/lib64
+)
 target_link_libraries(hccl_utest_framework_communicator PRIVATE
     $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
-    -pthread
+    -lpthread
     hccl_llt
     -Wl,--whole-archive
     -Wl,--no-whole-archi
@@ -82,5 +56,7 @@ target_link_libraries(hccl_utest_framework_communicator PRIVATE
 )
 add_dependencies(hccl_utest_framework_communicator hccl_llt)
 
-enable_testing()
-add_test(NAME hccl_utest_framework_communicator COMMAND hccl_utest_framework_communicator)
+run_llt_test(
+   TARGET  hccl_utest_framework_communicator
+   TASK_NUM 1
+)

@@ -7,8 +7,8 @@
 ## 文件权限控制
 
 - 建议用户在主机（包括宿主机）及容器中设置运行系统 umask 值为 0027 及以上，保障新增文件夹默认最高权限为 750，新增文件默认最高权限为 640。
-- 建议用户对个人隐私数据、商业资产、源文件等敏感内容做好权限控制等安全措施。例如涉及本项目安装目录权限管控、输入公共数据文件权限管控，设定的权限建议参考[A-文件（夹）各场景权限管控推荐最大值](#a-文件夹各场景权限管控推荐最大值)。
-- 用户安装和使用过程需要做好权限控制，建议参考[A-文件（夹）各场景权限管控推荐最大值](#a-文件夹各场景权限管控推荐最大值)文件权限参考进行设置。
+- 建议用户对个人隐私数据、商业资产、源文件等敏感内容做好权限控制等安全措施。例如涉及本项目安装目录权限管控、输入公共数据文件权限管控，设定的权限建议参考[A-文件（夹）各场景权限管控推荐最大值](#A-文件（夹）各场景权限管控推荐最大值)。
+- 用户安装和使用过程需要做好权限控制，建议参考[A-文件（夹）各场景权限管控推荐最大值](#A-文件（夹）各场景权限管控推荐最大值)文件权限参考进行设置。
 
 ## 构建安全声明
 
@@ -26,18 +26,14 @@
 | :--: | :----------: | :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------- |
 | 依赖 |    不涉及    | cmake/third_party/makeself-fetch.cmake | https://gitcode.com/cann-src-third-party/makeself/releases/download/release-2.5.0-patch1.0/makeself-release-2.5.0-patch1.tar.gz | 从 gitcode 下载 makeself 源码，作为编译依赖   |
 | 依赖 |    不涉及    | cmake/third_party/json.cmake           | https://gitcode.com/cann-src-third-party/json/releases/download/v3.11.3/include.zip                                             | 从 gitcode 下载 json 源码，作为编译依赖       |
-| 依赖 |    不涉及    | cmake/third_party/openssl.cmake          |  https://gitcode.com/cann-src-third-party/openssl/releases/download/openssl-3.0.9/openssl-openssl-3.0.9.tar.gz                         | 从 gitcode 下载 openssl 源码，作为编译依赖 |
 | 依赖 |    不涉及    | cmake/third_party/gtest.cmake          | https://gitcode.com/cann-src-third-party/googletest/releases/download/v1.14.0/googletest-1.14.0.tar.gz                          | 从 gitcode 下载 googletest 源码，作为编译依赖 |
-| 依赖 |    不涉及    | cmake/third_party/mockcpp.cmake          |  https://gitcode.com/cann-src-third-party/mockcpp/releases/download/v2.7-h4/mockcpp-2.7.tar.gz                         | 从 gitcode 下载 mockcpp 源码，作为编译依赖 |
-| 依赖 |    不涉及    | cmake/third_party/protobuf.cmake          |  https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz                         | 从 gitcode 下载 protobuf 源码，作为编译依赖 |
-| 依赖 |    不涉及    | rdma-core      | https://gitcode.com/cann-src-third-party/rdma-core/releases/download/v42.7-h1/rdma-core-42.7.tar.gz                  | 从 gitcode 下载 rdma-core 源码，作为编译依赖 |                                                                                     |
-| 依赖 |    不涉及    | rdma-core-patch      | https://gitcode.com/cann-src-third-party/rdma-core/releases/download/v42.7-h1/rdma-core-42.7.patch                            | 从 gitcode 下载 rdma-core-patch 源码，作为编译依赖 |
+| 依赖 |    不涉及    | cmake/third_party/pybind11.cmake       | https://gitcode.com/cann-src-third-party/pybind11/releases/download/v2.13.6/pybind11-2.13.6.tar.gz                              | 从 gitcode 下载 pybind11 源码，作为编译依赖   |
 
 ---
 
 ## 端口声明
 
-HCCL 开放的端口、端口使用的传输层协议、认证方式以及用途等信息可参见[《CANN通信矩阵》](https://hiascend.com/document/redirect/CannCommunityCommMatrix)中的“HCCL”页签。
+HCCL 开放的端口、端口使用的传输层协议、认证方式以及用途等信息可参见[《CANN通信矩阵》](https://hiascend.com/document/redirect/CannCommunityCommMatrix)。
 
 ## 漏洞机制说明
 
