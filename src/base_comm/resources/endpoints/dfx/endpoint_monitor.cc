@@ -64,7 +64,8 @@ HcclResult EndpointMonitor::RunMonitorThread()
 {
     HCCL_INFO("[EndpointMonitor][%s] Start Thread.", __func__);
     endpointMonitorThreadFlag_ = true;
-    endpointMonitorThread_.reset(new (std::nothrow) std::thread(&EndpointMonitor::MonitorThread, this));
+    EXCEPTION_CATCH(endpointMonitorThread_ = std::make_unique<std::thread>(&EndpointMonitor::MonitorThread, this),
+        return HCCL_E_INTERNAL);
     CHK_SMART_PTR_NULL(endpointMonitorThread_);
     initialized_ = true;
     return HCCL_SUCCESS;
@@ -156,7 +157,7 @@ void EndpointMonitor::ProcessUbAsyncEvents()
     for (auto it = epHandleSet_.begin(); it != epHandleSet_.end();) {
         u32 num = ASYNC_EVENT_MAX_NUM;
         Endpoint *localEpPtr = reinterpret_cast<Endpoint *>(*it);
-        HcclResult ret = localEpPtr->GetAsyncEventsContext(devPhyId_, events_, num);
+        HcclResult ret = localEpPtr->GetAsyncEvents(devPhyId_, events_, num);
         if (ret != HCCL_SUCCESS) {
             it = epHandleSet_.erase(it);
             HCCL_ERROR("[EndpointMonitor][%s] devPhyId[%u] HcommGetAsyncEvents failed ret[%d], "
@@ -173,6 +174,8 @@ void EndpointMonitor::ProcessUbAsyncEvents()
     }
 }
 
+constexpr u32 SECOND_LAST_OFFSET  = 2; // 倒数第二个字节偏移
+constexpr u32 LAST_OFFSET         = 3; // 倒数第一个字节偏移
 void EndpointMonitor::PrintUbAsyncEventsContext(u32 devPhyId, const struct AsyncEvent &event)
 {
     u32 contextLen = event.len;
@@ -190,8 +193,8 @@ void EndpointMonitor::PrintUbAsyncEventsContext(u32 devPhyId, const struct Async
     for (u32 i = 0; i < contextLen; i += bytesPerLine) {
         u32 endIndex = std::min(i + bytesPerLine, contextLen);
         HCCL_ERROR("context[byte %3u]: %02x%02x%02x%02x", endIndex,
-            (i + 3 < contextLen) ? event.context[i + 3] : 0,
-            (i + 2 < contextLen) ? event.context[i + 2] : 0,
+            (i + LAST_OFFSET < contextLen) ? event.context[i + LAST_OFFSET] : 0,
+            (i + SECOND_LAST_OFFSET < contextLen) ? event.context[i + SECOND_LAST_OFFSET] : 0,
             (i + 1 < contextLen) ? event.context[i + 1] : 0,
             event.context[i]);
     }

@@ -411,7 +411,7 @@ namespace hccl
     {
         CHK_RET(InitCommParams(params));
         CHK_RET(attrCollector_.Init(params, rankList, groupCommonData, commConfig_.GetConfigHcclAlgoMap()));
-        CHK_RET(InitRankInfoSubGroup(rankList, groupCommonData));
+        CHK_RET(InitRankInfoSubGroup(groupCommonData));
         CHK_RET(InitDebugSubGroup());
         CHK_RET(InitNotifyManager());
         CHK_RET(InitDispatcher());
@@ -484,7 +484,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::InitOneSidedService(const RankTable_t &rankTable)
     {
-        EXECEPTION_CATCH((oneSideService_ = std::make_unique<HcclOneSidedService>(socketManager_, notifyPool_, commConfig_)),
+        EXCEPTION_CATCH((oneSideService_ = std::make_unique<HcclOneSidedService>(socketManager_, notifyPool_, commConfig_)),
                          return HCCL_E_INTERNAL);
         hcclRankLinkInfo_.userRank = userRank_;
         hcclRankLinkInfo_.devicePhyId = devicePhyId_;
@@ -1262,7 +1262,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::InitOpRetry()
     {
-        EXECEPTION_CATCH((opRetryStreamPtr_ = std::make_shared<HcclOpStreamRes>()), return HCCL_E_PTR);
+        EXCEPTION_CATCH((opRetryStreamPtr_ = std::make_shared<HcclOpStreamRes>()), return HCCL_E_PTR);
         if (retryEnable_) {
             opRetryManager_.reset(new (std::nothrow) OpRetryManager());
             CHK_SMART_PTR_NULL(opRetryManager_);
@@ -4250,7 +4250,7 @@ namespace hccl
         CHK_PRT_RET(mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_RESERVED, HCCL_ERROR("Invalid Workflow Mode[%d]", mode), HCCL_E_INTERNAL);
 
         // h to d
-        CHK_RET(SetInfoToDevice(opParam, preMetaInfo, mode, preProcessStream));
+        CHK_RET(SetInfoToDevice(preMetaInfo, preProcessStream));
         // opParam准备
         CHK_RET(alltoAllOperator->PreparePreOpParam(preProcessOpParam, preMetaInfo, preProcessStream));
 
@@ -4265,7 +4265,7 @@ namespace hccl
         // d to h
         HostMem hostCollectBuffer = HostMem::alloc(preMetaInfo->outputSize);
         CHK_PTR_NULL(hostCollectBuffer.ptr());
-        CHK_RET(GetInfoFromDevice(opParam, preMetaInfo, mode, preProcessStream, hostCollectBuffer));
+        CHK_RET(GetInfoFromDevice(preMetaInfo, mode, hostCollectBuffer));
 
         hostCollectBuffer_ = hostCollectBuffer;
         alltoAllOperator->SetPreProcessResult(std::move(hostCollectBuffer));
@@ -4790,7 +4790,9 @@ namespace hccl
         AlltoAllOperator *alltoAllOperator = dynamic_cast<AlltoAllOperator *>(algOperator.get());
         CHK_PTR_NULL(alltoAllOperator);
 
-        if (alltoAllOperator->IsSatisfyAlltoallContinuousPipelineCondition(opParam)) {
+        bool isSatisfyA2ACPForA3Condition = alltoAllOperator->IsSatisfyA2AContinuousPipelineFor91093Condition(opParam);
+        bool IsSatisfyA2ACPForA2Condition = alltoAllOperator->IsSatisfyAlltoallContinuousPipelineCondition(opParam);
+        if (IsSatisfyA2ACPForA2Condition || isSatisfyA2ACPForA3Condition) {
             opParam.aicpuUnfoldMode = true;
             opParam.aicpuCacheEnable = GetExternalInputAicpuCacheEnable();
         }
@@ -4981,7 +4983,8 @@ namespace hccl
                 "RunAlltoAllDirectFullmesh",
                 "RunAlltoAllVTwoLevelPipeline",
                 "RunAlltoAllFullMeshSymmetricMemory",
-                "RunAlltoAllVContinuousPipeline"
+                "RunAlltoAllVContinuousPipeline",
+                "RunAlltoAllVPipelineFor91093"
             };
             return aicpuAlgs.count(algName) > 0;
         };
@@ -5118,8 +5121,8 @@ namespace hccl
 
     HcclResult HcclCommunicator::CaptureSlaveStreams(rtStream_t mainStream, vector<Stream> &slaveStreams)
     {
-        if ((deviceType_ != DevType::DEV_TYPE_910_93) && (deviceType_ != DevType::DEV_TYPE_310P3)) {
-            HCCL_INFO("[HcclCommunicator][%s]Only 310P3 or A3 device in host expand mode need to capture slave streams.", __func__);
+        if ((deviceType_ != DevType::DEV_TYPE_910_93) && (deviceType_ != DevType::DEV_TYPE_310P3) && (deviceType_ != DevType::DEV_TYPE_910B || GetExternalInputHcclEnableFfts())) {
+            HCCL_INFO("[HcclCommunicator][%s]Only 310P3 or A2 or A3 device in host expand mode need to capture slave streams.", __func__);
             return HCCL_SUCCESS;
         }
         aclmdlRI rtModel = nullptr;
@@ -5360,7 +5363,7 @@ namespace hccl
             "tag[%s], curRankId[%u] rankNum[%u]", __func__, newTag.c_str(), aiRMAInfoPtr->curRankId,
             aiRMAInfoPtr->rankNum), HCCL_E_INTERNAL);
         
-        CHK_RET(GetAivQPInfoV2(tmpLinks, newTag, meshAggregationRankSize_));
+        CHK_RET(GetAivQPInfoV2(tmpLinks, newTag));
         u32 tmpQueueSize = aiRMAInfoPtr->rankNum * aiRMAInfoPtr->qpNum;
         u32 tmpMemSize = aiRMAInfoPtr->rankNum;
         u32 tmpMemDetailSize = aiRMAInfoPtr->rankNum * AiMemMaxNum;
@@ -6066,14 +6069,32 @@ namespace hccl
     {
         ListCommon *nextHostList = reinterpret_cast<ListCommon *>(headHostList->nextHost);
         ListCommon *nextDeviceList = reinterpret_cast<ListCommon *>(headHostList->nextDevice);
+        // 该tag已分配过资源，只需刷新单节点（精确匹配）；否则为首次分配，批量拷贝前N个节点
+        bool isRefreshSingleNode = (newTagResAlloced_.find(newTag) != newTagResAlloced_.end());
+        // ListCommonAddHead把新节点头插，原头节点的preHost/preDevice被改写，两节点都需要刷新到device
+        constexpr uint32_t UPDATE_NODE_NUM = 2;
+        uint32_t updateNodeCnt = 0;
 
-        while (nextHostList != headHostList) {
+        while (nextHostList != headHostList && updateNodeCnt < UPDATE_NODE_NUM) {
             HCCL_INFO(
                 "[HcclCommunicator][CopyHostListResToDeviceParam] remote resource, tag[%s], head Host List[%p], next "
                 "Host List[%p],next Device List[%p]",
                 newTag.c_str(), headHostList, nextHostList, nextDeviceList);
-            CHK_RET(hrtMemSyncCopy(reinterpret_cast<void *>(nextDeviceList), size, reinterpret_cast<void *>(nextHostList),
-                                   size, HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
+            if (isRefreshSingleNode) {
+                // 刷新已有资源：遍历链表找到匹配的tag，只拷贝该节点，避免全量刷新
+                std::string curTag = (size == sizeof(HccltagLocalResV2)) ? reinterpret_cast<HccltagLocalResV2 *>(nextHostList)->tag :
+                    reinterpret_cast<HccltagRemoteResV2 *>(nextHostList)->tag;
+                if (curTag == newTag) {
+                    CHK_RET(hrtMemSyncCopy(reinterpret_cast<void *>(nextDeviceList), size, reinterpret_cast<void *>(nextHostList),
+                        size, HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
+                    break;
+                }
+            } else {
+                // 首分配置：拷贝前UPDATE_NODE_NUM个节点到device，减少H2D次数
+                CHK_RET(hrtMemSyncCopy(reinterpret_cast<void *>(nextDeviceList), size, reinterpret_cast<void *>(nextHostList),
+                                    size, HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
+                updateNodeCnt++;
+            }
             nextDeviceList = reinterpret_cast<ListCommon *>(nextHostList->nextDevice);
             nextHostList = reinterpret_cast<ListCommon *>(nextHostList->nextHost);
         }
@@ -6292,8 +6313,8 @@ namespace hccl
         // 记录主流相关信息, 给profiling和task exception使用
         HCCL_PROFILER_ADD_STREAM_BY_STREAMID(param.stream.id(), param.tag, 0, algType);
         if (((GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) &&
-             hccl::ProfilingManagerPub::GetAdditionInfoState() &&
-             hccl::ProfilingManagerPub::GetTaskApiState()) &&
+             !hccl::ProfilingManagerPub::GetAdditionInfoState() &&
+             !hccl::ProfilingManagerPub::GetTaskApiState()) &&
              !param.isCapture) {
             return HCCL_SUCCESS;
         }
@@ -6756,7 +6777,7 @@ namespace hccl
             // 获取当前rdma相连的所有对端rankList
             std::vector<u32> rankList;
             CHK_RET(transportManager_->GetIncreRemoteRankList(resRequest.opTransport,
-                                                              algResResponse.opTransportResponse, rankList, TransportType::TRANS_TYPE_IBV_EXP));
+                                                              rankList, TransportType::TRANS_TYPE_IBV_EXP));
             std::string rankListStr = "";
             for (auto remoteRank : rankList)
             {
@@ -6800,7 +6821,7 @@ namespace hccl
 
         DeviceMem tmpBuffer;
         CHK_RET(DeviceMem::alloc(tmpBuffer, size));
-        EXECEPTION_CATCH((bufferPtr = std::make_shared<DeviceMem>(std::move(tmpBuffer))), return HCCL_E_PTR);
+        EXCEPTION_CATCH((bufferPtr = std::make_shared<DeviceMem>(std::move(tmpBuffer))), return HCCL_E_PTR);
 
         CHK_PRT_RET(size && !bufferPtr.get()->ptr(),
                     HCCL_ERROR("[HcclCommunicator][AllocAndClearDeviceMem]Create DeviceMem size[%llu] fail,"
@@ -6822,7 +6843,7 @@ namespace hccl
                     HCCL_E_PARA);
 
         HostMem tmpBuffer = HostMem::alloc(size);
-        EXECEPTION_CATCH((bufferPtr = std::make_shared<HostMem>(std::move(tmpBuffer))), return HCCL_E_PTR);
+        EXCEPTION_CATCH((bufferPtr = std::make_shared<HostMem>(std::move(tmpBuffer))), return HCCL_E_PTR);
 
         CHK_PRT_RET(size && !bufferPtr.get()->ptr(),
                     HCCL_ERROR("[HcclCommunicator][AllocAndClearHostMem]host memory space size[%llu] fail,"
@@ -7151,7 +7172,7 @@ namespace hccl
             return HCCL_SUCCESS;
         }
 
-        EXECEPTION_CATCH((localNotify = std::make_shared<LocalNotify>()), return HCCL_E_PTR);
+        EXCEPTION_CATCH((localNotify = std::make_shared<LocalNotify>()), return HCCL_E_PTR);
         CHK_RET(localNotify->Init(NotifyLoadType::DEVICE_NOTIFY));
         CHK_RET(localNotify->SetIpc());
 
@@ -8837,7 +8858,7 @@ namespace hccl
         // DeviceMem::create创建的DeviceMem对象为拷贝构造，析构时不释放内存，内存由上层管理
         DeviceMem userMem =  DeviceMem::create(addr, size);
         std::shared_ptr<DeviceMem> userMemPtr = nullptr;
-        EXECEPTION_CATCH((userMemPtr = std::make_shared<DeviceMem>(std::move(userMem))), return HCCL_E_PTR);
+        EXCEPTION_CATCH((userMemPtr = std::make_shared<DeviceMem>(std::move(userMem))), return HCCL_E_PTR);
         *handle = static_cast<void *>(userMemPtr.get());
         userMemMap_.insert(std::make_pair(*handle, userMemPtr));
         HCCL_INFO("[HcclCommunicator][%s]Register user mem success, group[%s], handle[%p], addr[%llu], size[%llu]",
@@ -9094,7 +9115,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::GetTopoType(uint32_t netLayer, uint32_t topoInstId, CommTopo *topoType)
     {
-        return rankGraph_.GetTopoType(netLayer, topoInstId, topoType);
+        return rankGraph_.GetTopoType(netLayer, topoType);
     }
 
     HcclResult HcclCommunicator::GetRanksByTopoInst(uint32_t netLayer, uint32_t topoInstId, uint32_t **ranks, uint32_t *rankNum)

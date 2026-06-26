@@ -30,10 +30,10 @@ constexpr u32 UB_MAX_TRANS_SIZE       = 256 * 1024 * 1024; // UB单次最大传�
 
 DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                                  const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
-                                 const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr)
+                                 const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, u8 qos)
     : RmaConnection(nullptr, RmaConnType::UB), rdmaHandle(rdmaHandle), locAddr(locAddr), rmtAddr(rmtAddr),
       opMode(opMode), jfcMode(jfcMode), locIpv4Addr(locIpv4Addr), rmtIpv4Addr(rmtIpv4Addr),
-      rmtEid(rmtAddr.GetReverseEid()), locEid(locAddr.GetReverseEid())
+      rmtEid(rmtAddr.GetReverseEid()), locEid(locAddr.GetReverseEid()), qos_(qos), devUsed_(devUsed)
 {
     HCCL_INFO("[DevUbConnection::DevUbConnection] rmtEid=%s", rmtEid.Describe().c_str());
     devLogicId = HrtGetDevice();
@@ -59,28 +59,34 @@ DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &l
     if (sqDepth > (UINT32_MAX / UB_SQ_WQEBB_SIZE / WQE_NUM_PER_SQE)) {
         THROW<InternalException>("integer overflow occurs");
     }
+
+    if (!devUsed_) {
+        CreateJetty(devUsed_);
+    } else {
+        HCCL_INFO("[DevUbConnection][Constructor] devUsed: defer CreateJetty until GetTpInfo maps qos.");
+    }
 }
 
 DevUbTpConnection::DevUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                                      const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
-                                     const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr)
-    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr)
+                                     const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, u8 qos)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
     tpProtocol = TpProtocol::TP;
 }
 
 DevUbCtpConnection::DevUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                                        const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
-                                       const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr)
-    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr)
+                                       const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, u8 qos)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
     tpProtocol = TpProtocol::CTP;
 }
 
 DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                                          const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
-                                         const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr)
-    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr)
+                                         const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, u8 qos)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
     tpProtocol = TpProtocol::UBOE;
     jettyTimeOut = 16; // UBoE场景的默认TA配置为16
@@ -123,7 +129,7 @@ std::vector<char> DevUbConnection::GetUniqueId() const
     return result;
 }
 
-void DevUbConnection::SetCqInfo(HcclAiRMACQ &cq)
+void DevUbConnection::SetCqInfo(HcclAiRMACQ &cq) const
 {
     cq.jfcId = cqInfo_.id;
     cq.cqVA = cqInfo_.va;
@@ -132,7 +138,7 @@ void DevUbConnection::SetCqInfo(HcclAiRMACQ &cq)
     cq.dbAddr = cqInfo_.swdbAddr;
 }
 
-void DevUbConnection::SetWqInfo(HcclAiRMAWQ &wq)
+void DevUbConnection::SetWqInfo(HcclAiRMAWQ &wq) const
 {
     wq.jettyId = jettyId;
     wq.dbAddr = dbAddr;
@@ -142,7 +148,7 @@ void DevUbConnection::SetWqInfo(HcclAiRMAWQ &wq)
     memcpy_s(wq.rmtEid, sizeof(wq.rmtEid), rmtEid.raw, sizeof(wq.rmtEid));
 }
 
-void DevUbConnection::SetSqContextInfo(SqContext &sq)
+void DevUbConnection::SetSqContextInfo(SqContext &sq) const
 {
     sq.contextInfo.ubJfs.jfsID = jettyId;
     sq.contextInfo.ubJfs.dbVa = dbAddr;
@@ -153,7 +159,7 @@ void DevUbConnection::SetSqContextInfo(SqContext &sq)
         sizeof(sq.contextInfo.ubJfs.remoteEID));
 }
  
-void DevUbConnection::SetCqContextInfo(CqContext &cq)
+void DevUbConnection::SetCqContextInfo(CqContext &cq) const
 {
     cq.contextInfo.ubJfc.jfcID = cqInfo_.id;
     cq.contextInfo.ubJfc.scqVa = cqInfo_.va;
@@ -227,7 +233,70 @@ void DevUbConnection::GetTimeOut() // 直接基于环境变量控制
             envTimeOut, tpTimeOut, envValue, envTimeOut);
     }
 
-    HCCL_INFO("%s final TA Timeout [%u] (%ums).", __func__, jettyTimeOut);
+    HCCL_INFO("%s final TA Timeout [%u] (%ums).", __func__, jettyTimeOut, envTimeOut);
+}
+
+void DevUbConnection::AdvanceUbConnAfterTpInfoReady()
+{
+    if (devUsed_) {
+        GetTimeOut();
+        CreateJetty(devUsed_);
+        ubConnStatus = UbConnStatus::JETTY_CREATING;
+        return;
+    }
+    GetTimeOut();
+    CreateJetty(isdevUsed);
+    if (!CheckRequestResult()) {
+        ubConnStatus = UbConnStatus::JETTY_CREATING;
+        return;
+    }
+    SetJettyInfo();
+    status       = RmaConnStatus::EXCHANGEABLE;
+    ubConnStatus = UbConnStatus::JETTY_CREATED;
+}
+
+void DevUbConnection::AdvanceUbConnFromInit()
+{
+    HCCL_INFO("[DevUbConnection][%s] start, status[%s], ubConnStatus[%s].", __func__, status.Describe().c_str(),
+              ubConnStatus.Describe().c_str());
+
+    if (!GetTpInfo()) {
+        ubConnStatus = UbConnStatus::TP_INFO_GETTING;
+        return;
+    }
+    AdvanceUbConnAfterTpInfoReady();
+}
+
+void DevUbConnection::AdvanceUbConnFromTpInfoGetting()
+{
+    if (!GetTpInfo()) {
+        return;
+    }
+    AdvanceUbConnAfterTpInfoReady();
+}
+
+void DevUbConnection::AdvanceUbConnFromJettyCreating()
+{
+    if (CheckRequestResult()) {
+        SetJettyInfo();
+        status       = RmaConnStatus::EXCHANGEABLE;
+        ubConnStatus = UbConnStatus::JETTY_CREATED;
+    }
+}
+
+void DevUbConnection::AdvanceUbConnFromJettyCreated()
+{
+    HCCL_INFO("[DevUbConnection][%s] status[%s] will not change, "
+              "should call ImportRmtDto to change status.",
+              __func__, status.Describe().c_str());
+}
+
+void DevUbConnection::AdvanceUbConnFromJettyImporting()
+{
+    SetImportInfo();
+
+    status       = RmaConnStatus::READY;
+    ubConnStatus = UbConnStatus::READY;
 }
 
 RmaConnStatus DevUbConnection::GetStatus()
@@ -237,47 +306,21 @@ RmaConnStatus DevUbConnection::GetStatus()
     }
 
     switch (ubConnStatus) {
-        case UbConnStatus::INIT: {
-            HCCL_INFO("[DevUbConnection][%s] start, status[%s], ubConnStatus[%s].", __func__, status.Describe().c_str(),
-                      ubConnStatus.Describe().c_str());
-
-            if (!GetTpInfo()) {
-                break;
-            }
-            GetTimeOut();
-            CreateJetty(isdevUsed);
- 
-            if (!CheckRequestResult()) {
-                ubConnStatus = UbConnStatus::JETTY_CREATING;
-                break;
-            }
-            SetJettyInfo();
-
-            status       = RmaConnStatus::EXCHANGEABLE;
-            ubConnStatus = UbConnStatus::JETTY_CREATED;
+        case UbConnStatus::INIT:
+            AdvanceUbConnFromInit();
             break;
-        }
-        case UbConnStatus::JETTY_CREATING: {
-            if (CheckRequestResult()) {
-                SetJettyInfo();
-                status       = RmaConnStatus::EXCHANGEABLE;
-                ubConnStatus = UbConnStatus::JETTY_CREATED;
-            }
+        case UbConnStatus::TP_INFO_GETTING:
+            AdvanceUbConnFromTpInfoGetting();
             break;
-        }
-        case UbConnStatus::JETTY_CREATED: {
-            HCCL_INFO("[DevUbConnection][%s] status[%s] will not change, "
-                      "should call ImportRmtDto to change status.",
-                      __func__, status.Describe().c_str());
+        case UbConnStatus::JETTY_CREATING:
+            AdvanceUbConnFromJettyCreating();
             break;
-        }
-        case UbConnStatus::JETTY_IMPORTING: {
-            SetImportInfo();
-
-            status       = RmaConnStatus::READY;
-            ubConnStatus = UbConnStatus::READY;
+        case UbConnStatus::JETTY_CREATED:
+            AdvanceUbConnFromJettyCreated();
             break;
-        }
+        case UbConnStatus::JETTY_IMPORTING:
+            AdvanceUbConnFromJettyImporting();
+            break;
         case UbConnStatus::READY:
             break;
         default:
@@ -411,6 +454,12 @@ void DevUbConnection::CreateJetty(const bool devUsed)
         HCCL_INFO("[DevUbConnection][%s] HrtJettyMode is DEV_USED.", __func__);
     }
 
+    if (tpInfo.hasMappedJettyPriority) {
+        req.qos = static_cast<u8>(tpInfo.mappedJettyPriority & 0xFU);
+    }
+    HCCL_INFO("[DevUbConnection][%s] jetty create qos[%u] (maps to attr.ub.priority lower 4 bits).", __func__,
+        static_cast<unsigned int>(req.qos));
+
     reqHandle = RaUbCreateJettyAsync(rdmaHandle, req, reqDataBuffer, jettyHandlePtr);
 }
 
@@ -438,9 +487,16 @@ bool DevUbConnection::GetTpInfo()
             __func__, tpProtocol.Describe().c_str());
         ThrowAbnormalStatus(std::string(__func__));
     }
-    
-    auto ret = TpManager::GetInstance(devLogicId).GetTpInfo(
-        {locAddr, rmtAddr, tpProtocol}, tpInfo);
+
+    RaUbGetTpInfoParam p{};
+    p.locAddr = locAddr;
+    p.rmtAddr = rmtAddr;
+    p.tpProtocol = tpProtocol;
+    p.qos = static_cast<uint32_t>(qos_);
+    p.slLevelCount = 0;
+    p.loopFirstTpLowestSl = false;
+
+    auto ret = TpManager::GetInstance(devLogicId).GetTpInfo(p, tpInfo);
 
     switch (ret) {
         case HcclResult::HCCL_SUCCESS:
@@ -452,6 +508,7 @@ bool DevUbConnection::GetTpInfo()
         default:
             HCCL_ERROR("[DevUbConnection][%s] failed, hccl result[%d]", __func__, ret);
             ThrowAbnormalStatus(std::string(__func__));
+            break;
     }
     return true;
 }
@@ -490,11 +547,7 @@ void DevUbConnection::SetImportInfo()
 
 void DevUbConnection::ReleaseTp()
 {
-    if (tpInfo.tpHandle != 0) {
-        (void)TpManager::GetInstance(devLogicId)
-            .ReleaseTpInfo({locAddr, rmtAddr, tpProtocol}, tpInfo);
-        tpInfo.tpHandle = 0;
-    }
+    ReleaseUbConnectionTp(devLogicId, locAddr, rmtAddr, tpProtocol, tpInfo, static_cast<uint32_t>(qos_));
 }
 
 void DevUbConnection::ReleaseResource()
@@ -1029,19 +1082,21 @@ bool IfNeedUpdatingUbCi(const std::vector<DevUbConnection *> &ubConns)
         u32 sqDepth = ubConn->GetSqDepth();
         // 考虑pi翻转场景
         u32 extra = pi >= ci ? 0 : sqDepth;
+        constexpr u32 thresholdDivisor = 2;
 
         if (static_cast<double>(pi + extra - ci)
-            >= static_cast<double>(sqDepth) / 2) { // 当pi和ci差距大于sqDepth/2时，更新ci
+            >= static_cast<double>(sqDepth) / thresholdDivisor) { // 当pi和ci差距大于sqDepth/2时，更新ci
             return true;
         }
     }
     return false;
 }
 
-HcclResult DevUbConnection::Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
+HcclResult DevUbConnection::Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U]) const
 {
-    if (ipv4Str == NULL || ipArr == NULL) {
-        HCCL_ERROR("[DevUbConnection::%s] ipv4Str or ipArr is null", __func__);
+    if (ipv4Str == nullptr || ipArr == nullptr) {
+        string nullParam = ipv4Str == nullptr ? "ipv4Str" : "ipArr";
+        HCCL_ERROR("[DevUbConnection::%s] %s is nullptr", __func__, nullParam.c_str());
         return HCCL_E_PARA;
     }
 
@@ -1053,20 +1108,24 @@ HcclResult DevUbConnection::Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U
         return HCCL_E_PARA;
     }
 
+    constexpr uint32_t ipAddrLen = 16;
     // 将ipArr清零
-    memset_s(&ipArr[0], 16, 0, 16);
+    (void)memset_s(&ipArr[0], ipAddrLen, 0, ipAddrLen);
 
+    constexpr uint32_t bitsPerByte = 8;
+    constexpr uint32_t bits2Bytes = 16;
+    constexpr uint32_t bits3Bytes = 24;
     uint32_t ipNet = addr.s_addr;   // 网络字节序的 IP 整数
     // 拆分网络序整数为4个字节，写入 ipArr 前4位（大端序）
     // ipArr[15] = 最高位字节（如 192.168.100.2 的 2）
-    ipArr[12] = ipNet & 0xFF;           // 192
-    ipArr[13] = (ipNet >> 8) & 0xFF;    // 168
-    ipArr[14] = (ipNet >> 16) & 0xFF;   // 100
-    ipArr[15] = (ipNet >> 24) & 0xFF;   // 2
+    ipArr[12] = ipNet & 0xFF;                     // 192
+    ipArr[13] = (ipNet >> bitsPerByte) & 0xFF;    // 168
+    ipArr[14] = (ipNet >> bits2Bytes) & 0xFF;     // 100
+    ipArr[15] = (ipNet >> bits3Bytes) & 0xFF;     // 2
     return HCCL_SUCCESS;
 }
 
-bool DevUbConnection::IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[16U])
+bool DevUbConnection::IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[16U]) const
 {
     for (unsigned int i = 0; i < 16U; i++) {
         if (ipArrLeft[i] != ipArrRight[i]) {
@@ -1126,6 +1185,7 @@ HcclResult DevUbConnection::GetTpAttrAsync(uint32_t& attrBitmap, struct TpAttr& 
     TpHandle tpHandle = tpInfo.tpHandle;
 
     u32 devicePhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+    // HrtRaGetTpAttrAsync 封装内已同步等待，返回 SUCCESS 时 tpAttr 已填充
     CHK_RET(HrtRaGetTpAttrAsync(devicePhyId, rdmaHandle, tpHandle, attrBitmap, tpAttr, reqHandle));
     HCCL_INFO("[DevUbConnection::%s] locIpv4Addr[%s], rmtIpv4Addr[%s], locAddr[%s], rmtAddr[%s]",
         __func__, locIpv4Addr.Describe().c_str(), rmtIpv4Addr.Describe().c_str(),

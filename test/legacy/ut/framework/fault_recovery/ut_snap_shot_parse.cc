@@ -302,8 +302,8 @@ TEST_F(SnapShotParserTest, SnapshotGenerate_test_3){
     char str[] = "hello world!";
     size_t usnapshotBufSize = sizeof(str);
     SnapShotBuf localBuff;
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     auto res = SnapShotParser::GetInstance().ParseSnapshotToLocalBuff(str, usnapshotBufSize, localBuff);
 }
 
@@ -409,7 +409,7 @@ TEST_F(SnapShotParserTest, DeAllSnapShotStaticBufTest){
 
     size_t groupNum = 0;
     buf << groupNum;
-    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     HcclResult ret = parser.DeAllSnapShotStaticBuf(buf, localBuff);
     EXPECT_EQ(HCCL_SUCCESS, ret);
     buf.Clear();
@@ -430,8 +430,8 @@ TEST_F(SnapShotParserTest, DeAllSnapShotStaticBufTest_2){
     size_t groupNum = 1;
     buf << groupNum;
     buf << a;
-    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&SnapShotParser::DeserializeSubCommInfo).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeserializeSubCommInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     
     HcclResult ret = parser.DeAllSnapShotStaticBuf(buf, localBuff);
     EXPECT_EQ(HCCL_SUCCESS, ret);
@@ -445,8 +445,8 @@ TEST_F(SnapShotParserTest, TestSuccessfulParse_ParseSnapshotToLocalBuff)
     uint32_t snapshotBufSize = 8; // Matching size
     SnapShotBuf localBuff;
     SnapShotParser& parser = SnapShotParser::GetInstance();
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     EXPECT_EQ(HCCL_SUCCESS, parser.ParseSnapshotToLocalBuff(snapshotBuf, snapshotBufSize, localBuff));
     delete[] static_cast<uint32_t*>(snapshotBuf);
 }
@@ -454,8 +454,8 @@ TEST_F(SnapShotParserTest, TestSuccessfulParse_ParseSnapshotToLocalBuff)
 TEST_F(SnapShotParserTest, test_binarystream_checkCrc)
 {
     BinaryStream bs;
-    char bytes[10] {0x92, 0x3e, 0x8e, 0x45, 0xa7, 0xc3, 0x4d, 0xff, 0x3e, 0xa3};
-    
+    unsigned char bytes[10] {0x92, 0x3e, 0x8e, 0x45, 0xa7, 0xc3, 0x4d, 0xff, 0x3e, 0xa3};
+
     SnapShotParser& parser = SnapShotParser::GetInstance();
     for (auto byte : bytes) {
         bs << byte;
@@ -522,8 +522,8 @@ TEST_F(SnapShotParserTest, Ut_ParseSnapshotToLocalBuff_When_Error_Expect_OK_Retu
     uint32_t snapshotBufSize = 8; // Matching size
     SnapShotBuf localBuff;
     SnapShotParser& parser = SnapShotParser::GetInstance();
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(any(), any()).will(throws(InternalException("")));
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(throws(InternalException("")));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     EXPECT_EQ(HCCL_E_INTERNAL, parser.ParseSnapshotToLocalBuff(snapshotBuf, snapshotBufSize, localBuff));
     delete[] static_cast<uint32_t*>(snapshotBuf);
 }

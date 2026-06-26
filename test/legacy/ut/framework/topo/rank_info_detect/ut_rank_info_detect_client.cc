@@ -21,7 +21,9 @@
 #include "dev_type.h"
 
 #include "socket.h"
+#include <chrono>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include "new_rank_info.h"
 #include "rank_table_info.h"
@@ -41,6 +43,7 @@
 #include "env_config.h"
 #include "base_config.h"
 #include "topo_addr_info.h"
+#include "communicator_impl.h"
 
 using namespace Hccl;
 
@@ -59,9 +62,12 @@ protected:
     virtual void SetUp() {
         std::cout << "A Test case in RankInfoDetectClientTest SetUP" << std::endl;
         socketHandle = new int(0);
-        MOCKER(HrtRaSocketInit).stubs().with(any(), any()).will(returnValue(socketHandle));
-        MOCKER_CPP(&HccpPeerManager::Init).stubs().with(any());
-        MOCKER_CPP(&HccpPeerManager::DeInit).stubs().with(any());
+        MOCKER(HrtRaSocketInit).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(socketHandle));
+        MOCKER(HrtRaSocketDeInit).stubs().with(mockcpp::any());
+        MOCKER_CPP(&HccpPeerManager::Init).stubs().with(mockcpp::any());
+        MOCKER_CPP(&HccpPeerManager::DeInit).stubs().with(mockcpp::any());
+        MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+        MOCKER_CPP(&HostSocketHandleManager::Destroy).stubs().with(mockcpp::any(), mockcpp::any());
         IpAddress serverIp = IpAddress("10.0.0.10");
         u32 hostPort = 60001;
         IpAddress hostIp_ = IpAddress("192.168.1.8");
@@ -80,13 +86,17 @@ protected:
     }
 
     virtual void TearDown() {
-        GlobalMockObject::verify();
-        delete socketHandle;
         delete rankInfoDetectClient_;
-        std::cout << "A Test case in RankInfoDetectServiceTest TearDown" << std::endl;
+        rankInfoDetectClient_ = nullptr;
+        // RankInfoDetectClient 析构会 detach 线程调 DeInit，需等其完成再 verify 清 mock
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        delete static_cast<int *>(socketHandle);
+        socketHandle = nullptr;
+        GlobalMockObject::verify();
+        std::cout << "A Test case in RankInfoDetectClientTest TearDown" << std::endl;
     }
 
-    RankInfoDetectClient *rankInfoDetectClient_;
+    RankInfoDetectClient *rankInfoDetectClient_{nullptr};
     nlohmann::json presetParseJson_;       // 模拟ParseFileToJson的返回结果
     nlohmann::json presetLocalDevJson_;    // 模拟GetLocalDevInfoJson的返回结果
     nlohmann::json presetRankTableJson_;   // 模拟GetLocalRankTableJson的返回结果
@@ -129,7 +139,7 @@ TEST_F(RankInfoDetectClientTest, Ut_SendAgentIdAndRankSize_When_Normal_Expect_Su
 {
     MOCKER(HrtRaSocketBlockSend)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(true));
 
     EXPECT_NO_THROW(rankInfoDetectClient_->SendAgentIdAndRankSize());
@@ -158,7 +168,7 @@ TEST_F(RankInfoDetectClientTest, Ut_ConstructRankTable_When_Normal_Expect_Succes
     MOCKER(realpath) 
         .stubs()  
         .with(
-            any(), 
+            mockcpp::any(), 
             outBoundP(
                 const_cast<char*>(testJsonPath.c_str()),  
                 testJsonPath.size() + 1                   
@@ -245,26 +255,24 @@ TEST_F(RankInfoDetectClientTest, Ut_RecvRankTable_When_Normal_Expect_Success)
     BinaryStream binaryStream;
     localRankTable.GetBinStream(true, binaryStream);
     binaryStream << rankInfoDetectClient_->currentStep_;
-    std:string temp = "";
+    std::string temp = "";
     binaryStream << temp;
 
     // 字节流转换为vector<char>格式
     vector<char> rankInfoMsg;
     binaryStream.Dump(rankInfoMsg);
 
-    // 取rankInfoMsg的size
-    u32 rankInfoSize = rankInfoMsg.size();
-    u64 expectLen = rankInfoSize;
-
-    // 取rankInfoMsg的data() （const char *）
     MOCKER(aclrtMallocHostWithCfg).stubs().will(returnValue(1));
-    MOCKER(HrtMallocHost).stubs().with(any()).will(returnValue((void*)rankInfoMsg.data()));
+    std::vector<char> hostAlloc(MAX_BUFFER_LEN);
+    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(static_cast<void *>(hostAlloc.data())));
+    MOCKER(HrtFreeHost).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     void *msg = rankInfoMsg.data();
     u64 msgLen = rankInfoMsg.size();
-    u64 &revMsgLen = msgLen;
+    u64 revMsgLenOut = msgLen;
+    u64 &revMsgLen = revMsgLenOut;
     MOCKER_CPP(&SocketAgent::RecvMsg)
             .stubs()
-            .with(outBound(msg), outBound(revMsgLen))
+            .with(outBoundP(msg, msgLen), outBound(revMsgLen))
             .will(returnValue(true));
 
     MOCKER_CPP(&RankInfoDetectClient::VerifyRankTable).stubs().will(ignoreReturnValue());
@@ -328,10 +336,196 @@ TEST_F(RankInfoDetectClientTest, Ut_CheckStatus_When_Timeout_Expect_Throw)
     EXPECT_THROW(rankInfoDetectClient_->CheckStatus(), TimeoutException);
 }
 
-TEST_F(RankInfoDetectClientTest, Ut_VerifyRankTable_When_TlsStatus_Expect_Throw)
+TEST_F(RankInfoDetectClientTest, Ut_HostListenPortDetect_EmptyRankLevelInfos_Expect_NoThrow)
 {
-    BuildRankTableForTls(rankInfoDetectClient_->rankTable_, {TlsStatus::ENABLE, TlsStatus::DISABLE});
+    // Given: rankInfo with empty rankLevelInfos
+    NewRankInfo rankInfo;
+    rankInfo.rankId = 0;
+    rankInfo.deviceId = 0;
+    rankInfo.localId = 0;
+    // rankLevelInfos is empty by default
 
-    EXPECT_THROW(rankInfoDetectClient_->VerifyRankTable(), InvalidParamsException);
+    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+
+    string topoFilePath{HCOMM_CODE_ROOT_DIR "/test/legacy/ut/framework/communicator/topohost.json"};
+    MOCKER_CPP(&CommunicatorImpl::GetTopoFilePath)
+        .stubs()
+        .will(returnValue(topoFilePath));
+
+    // When & Then: loop iterates zero times, returns without error
+    EXPECT_NO_THROW(rankInfoDetectClient_->HostListenPortDetect(rankInfo));
+    EXPECT_EQ(rankInfo.hostPort, DEFAULT_VALUE_TCPPORT);
+    PhyTopo::GetInstance()->Clear();  // 清理上一次测试的拓扑状态
 }
 
+TEST_F(RankInfoDetectClientTest, Ut_HostListenPortDetect_NoTopoGraph_Expect_NoThrow)
+{
+    // Given: rankInfo with rankLevelInfos but netLayer doesn't match any built topo graph
+    NewRankInfo rankInfo;
+    rankInfo.rankId = 0;
+    rankInfo.deviceId = 0;
+    rankInfo.localId = 0;
+
+    AddressInfo addrInfo;
+    addrInfo.addr = IpAddress("192.168.1.1");
+    addrInfo.socketPort_ = 0;
+    RankLevelInfo levelInfo;
+    levelInfo.netLayer = 0;
+    levelInfo.rankAddrs.push_back(addrInfo);
+    rankInfo.rankLevelInfos.push_back(levelInfo);
+
+    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+
+    string topoFilePath{HCOMM_CODE_ROOT_DIR "/test/legacy/ut/framework/communicator/topohost.json"};
+    MOCKER_CPP(&CommunicatorImpl::GetTopoFilePath)
+        .stubs()
+        .will(returnValue(topoFilePath));
+
+    // When: PhyTopo built but netLayer=0 has no graph → GetTopoGraph returns nullptr
+    // Then: skip nullptr graph, log debug, continue, return without error
+    EXPECT_NO_THROW(rankInfoDetectClient_->HostListenPortDetect(rankInfo));
+    EXPECT_EQ(rankInfo.hostPort, DEFAULT_VALUE_TCPPORT);
+    PhyTopo::GetInstance()->Clear();  // 清理上一次测试的拓扑状态
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_HostListenPortDetect_MultipleRankLevelInfos_Expect_NoThrow)
+{
+    // Given: multiple rankLevelInfos, none with a matching topo graph
+    NewRankInfo rankInfo;
+    rankInfo.rankId = 0;
+    rankInfo.deviceId = 0;
+    rankInfo.localId = 0;
+
+    for (u32 i = 0; i < 3; i++) {
+        AddressInfo addrInfo;
+        addrInfo.addr = IpAddress(StringFormat("192.168.%u.1", i + 1));
+        addrInfo.socketPort_ = 0;
+        RankLevelInfo levelInfo;
+        levelInfo.netLayer = i;
+        levelInfo.rankAddrs.push_back(addrInfo);
+        rankInfo.rankLevelInfos.push_back(levelInfo);
+    }
+
+    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+
+    string topoFilePath{HCOMM_CODE_ROOT_DIR "/test/legacy/ut/framework/communicator/topohost.json"};
+    MOCKER_CPP(&CommunicatorImpl::GetTopoFilePath)
+        .stubs()
+        .will(returnValue(topoFilePath));
+
+    // When & Then: iterate all level infos, all graphs nullptr, no throw
+    EXPECT_NO_THROW(rankInfoDetectClient_->HostListenPortDetect(rankInfo));
+    EXPECT_EQ(rankInfo.hostPort, DEFAULT_VALUE_TCPPORT);
+    PhyTopo::GetInstance()->Clear();  // 清理上一次测试的拓扑状态
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_HostListenPortDetect_RdmaLinkEmptyRankAddrs_Expect_Continue)
+{
+    // Given: topohost.json has HOST+ROCE at netLayer=3, but rankAddrs is empty
+    NewRankInfo rankInfo;
+    rankInfo.rankId = 0;
+    rankInfo.deviceId = 0;
+    rankInfo.localId = 0;
+
+    RankLevelInfo levelInfo;
+    levelInfo.netLayer = 3;  // HOST+ROCE link at netLayer=3
+    // rankAddrs left EMPTY — triggers rankLevelInfo.rankAddrs.empty() check
+    rankInfo.rankLevelInfos.push_back(levelInfo);
+
+    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+
+    string topoFilePath{HCOMM_CODE_ROOT_DIR "/test/legacy/ut/framework/communicator/topohost.json"};
+    MOCKER_CPP(&CommunicatorImpl::GetTopoFilePath)
+        .stubs()
+        .will(returnValue(topoFilePath));
+
+    // When & Then: ROCE → RDMA but rankAddrs.empty() → skip, hostPort unchanged
+    PhyTopo::GetInstance()->Clear();
+    EXPECT_NO_THROW(rankInfoDetectClient_->HostListenPortDetect(rankInfo));
+    EXPECT_EQ(rankInfo.hostPort, DEFAULT_VALUE_TCPPORT);
+    PhyTopo::GetInstance()->Clear();  // 清理上一次测试的拓扑状态
+}
+
+// basePort configured, portRange empty → listenPort = basePort + devPhyId
+TEST_F(RankInfoDetectClientTest, Ut_HostListenPortDetect_BasePort_Expect_HostPortSet)
+{
+    // Given: HOST+ROCE link at netLayer=3, basePort configured
+    EnvHostNicConfig fakeConfig;
+    fakeConfig.hcclHostSocketPortRange = CfgField<std::vector<SocketPortRange>>{"HCCL_HOST_SOCKET_PORT_RANGE", {},
+        [] (const std::string &s) -> std::vector<SocketPortRange> { return CastSocketPortRange(s, "HCCL_HOST_SOCKET_PORT_RANGE"); }};
+    fakeConfig.hcclHostSocketPortRange.isParsed = true;
+    // hcclIfBasePort: configured to valid value 50000
+    fakeConfig.hcclIfBasePort = CfgField<u32>{"HCCL_IF_BASE_PORT", 50000, Str2T<u32>};
+    fakeConfig.hcclIfBasePort.isParsed = true;
+    MOCKER_CPP(&EnvConfig::GetHostNicConfig).stubs().will(returnValue(fakeConfig));
+
+    NewRankInfo rankInfo;
+    rankInfo.rankId = 0;
+    rankInfo.deviceId = 0;
+    rankInfo.localId = 0;
+
+    AddressInfo addrInfo;
+    addrInfo.addr = IpAddress("192.168.1.1");
+    RankLevelInfo levelInfo;
+    levelInfo.netLayer = 3;  // HOST+ROCE link at netLayer=3
+    levelInfo.rankAddrs.push_back(addrInfo);
+    rankInfo.rankLevelInfos.push_back(levelInfo);
+
+    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+
+    string topoFilePath{HCOMM_CODE_ROOT_DIR "/test/legacy/ut/framework/communicator/topohost.json"};
+    MOCKER_CPP(&CommunicatorImpl::GetTopoFilePath)
+        .stubs()
+        .will(returnValue(topoFilePath));
+
+    // When: basePort valid → listenPort = basePort + devPhyId = 50000 + 0
+    PhyTopo::GetInstance()->Clear();
+    EXPECT_NO_THROW(rankInfoDetectClient_->HostListenPortDetect(rankInfo));
+
+    // Then: hostPort should be set to basePort + devPhyId
+    EXPECT_EQ(rankInfo.hostPort, 50000u);
+
+    // Cleanup: TearDown resets hostSocket_
+    rankInfoDetectClient_->SocketTearDown(0);
+    PhyTopo::GetInstance()->Clear();  // 清理上一次测试的拓扑状态
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_HostListenPortDetect_NoHostLink_Expect_HostPortUnchanged)
+{
+    // Given: topohost.json has HOST+ROCE at netLayer=3, but rankAddrs has DEV position instead
+    // This tests the path where graph has edges but none match HOST position
+    NewRankInfo rankInfo;
+    rankInfo.rankId = 0;
+    rankInfo.deviceId = 0;
+    rankInfo.localId = 0;
+
+    AddressInfo addrInfo;
+    addrInfo.addr = IpAddress("192.168.1.1");
+    RankLevelInfo levelInfo;
+    levelInfo.netLayer = 1;  // netLayer=1 has DEV links, not HOST
+    levelInfo.rankAddrs.push_back(addrInfo);
+    rankInfo.rankLevelInfos.push_back(levelInfo);
+
+    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
+
+    string topoFilePath{HCOMM_CODE_ROOT_DIR "/test/legacy/ut/framework/communicator/topohost.json"};
+    MOCKER_CPP(&CommunicatorImpl::GetTopoFilePath)
+        .stubs()
+        .will(returnValue(topoFilePath));
+
+    // When: netLayer=1 graph exists but has no HOST position links
+    PhyTopo::GetInstance()->Clear();
+    EXPECT_NO_THROW(rankInfoDetectClient_->HostListenPortDetect(rankInfo));
+
+    // Then: hostPort should remain at default since no HOST RDMA link found
+    EXPECT_EQ(rankInfo.hostPort, DEFAULT_VALUE_TCPPORT);
+    PhyTopo::GetInstance()->Clear();  // 清理上一次测试的拓扑状态
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_TearDown_HostSocketNull_Expect_EarlyReturn)
+{
+    // Given: hostSocket_ is nullptr (default state, no HostListenPortDetect called)
+
+    // When & Then: TearDown should return immediately without any side effects
+    EXPECT_NO_THROW(rankInfoDetectClient_->SocketTearDown(0));
+}

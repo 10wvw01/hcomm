@@ -13,6 +13,8 @@
 #include "rs_tlv.h"
 #include "ra_adp_tlv.h"
 #include "ra_rs_err.h"
+#include <stdlib.h>
+#include "securec.h"
 
 #define TC_TLV_HDC_MSG_SIZE    (32 * 1024)
 
@@ -21,8 +23,8 @@ void TcRaRsTlvInit()
     union OpTlvInitData dataIn;
     union OpTlvInitData dataOut;
     int rcvBufLen = 0;
-    int opResult;
-    int outLen;
+    int opResult = 0;
+    int outLen = 0;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpTlvInitData));
@@ -57,8 +59,8 @@ void TcRaRsTlvDeinit()
     union OpTlvDeinitData dataIn;
     union OpTlvDeinitData dataOut;
     int rcvBufLen = 0;
-    int opResult;
-    int outLen;
+    int opResult = 0;
+    int outLen = 0;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpTlvDeinitData));
@@ -88,8 +90,8 @@ void TcRaRsTlvRequest()
     union OpTlvRequestData dataIn;
     union OpTlvRequestData dataOut;
     int rcvBufLen = 0;
-    int opResult;
-    int outLen;
+    int opResult = 0;
+    int outLen = 0;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpTlvRequestData));

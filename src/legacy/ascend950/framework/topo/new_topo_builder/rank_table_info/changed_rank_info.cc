@@ -14,7 +14,6 @@
 #include <sstream>
 #include "sal.h"
 #include "json_parser.h"
-#include "invalid_params_exception.h"
 #include "orion_adapter_rts.h"
 #include "exception_util.h"
 #include "log.h"
@@ -40,7 +39,6 @@ void ChangedRankInfo::Dump() const
     }
 }
 
-constexpr int HCCL_DECIMAL = 10;
 void ChangedRankInfo::Deserialize(const nlohmann::json &changedRankInfoJson)
 {
     std::string msgVersion   = "[ChangedRankInfo] error occurs when parser object of propName \"version\"";

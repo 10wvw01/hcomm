@@ -85,9 +85,9 @@ typedef enum {
  */
 typedef struct {
     HcommTransferType transType;     ///< 传输类型
-    uint8_t reserved[4];
+    uint8_t reserved[4];             ///< 4字节保留字段
     union {
-        uint8_t raws[56];            ///< 通用数据
+        uint8_t raws[56];            ///< 通用数据,56字节
         struct {
             uint64_t len;
             void *dst;
@@ -500,6 +500,47 @@ extern int32_t HcommChannelFenceOnThread(ThreadHandle thread, ChannelHandle chan
  * WARNING: experimental API, No compatibility is currently guaranteed for this API
  */
 extern int32_t HcommChannelFence(ChannelHandle channel);
+
+/**
+ * @brief 设置通知等待超时时间
+ * @param[in] timeOut 通知等待超时时间(秒)
+ * @return int32_t 执行结果状态码
+ * @note 当前仅支持AICPU模式
+ */
+extern int32_t HcommSetNotifyWaitTimeOut(uint32_t timeOut);
+
+/**
+ * @brief 设置线程资源获取超时时间
+ * @param[in] timeOut 线程资源获取超时时间(秒)
+ * @return int32_t 执行结果状态码
+ * @note 当前仅支持AICPU模式
+ */
+extern int32_t HcommThreadResAcquireTimeOut(uint32_t timeOut);
+
+/**
+ * @brief 等待通知事件
+ * @param[in] thread 线程句柄
+ * @param[in] channel 通道句柄
+ * @param[in] localNotifyIdx 本地通知索引
+ * @return int32_t 执行结果状态码
+ */
+extern int32_t HcommChannelNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, ChannelHandle channel, uint32_t localNotifyIdx);
+
+/**
+ * @brief 等待通知事件
+ * @param[in] thread 线程句柄
+ * @param[in] notifyIdx 通知索引
+ * @return int32_t 执行结果状态码
+ */
+extern int32_t HcommThreadNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, uint32_t notifyIdx);
+
+/**
+ * @brief 单边阻塞等待所有任务完成
+ * @param[in] thread 线程句柄
+ * @param[in] channel 通道句柄
+ * @return int32_t 执行结果状态码
+ */
+extern int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel);
 
 /** @} */  // 算子编程接口
 #ifdef __cplusplus

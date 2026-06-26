@@ -12,7 +12,7 @@
 #define HCOMM_CCU_JETTY_H
 
 #include "ip_address.h"
-#include "ccu_dev_mgr_pub.h"
+#include "ccu_device_pub.h"
 #include "hcomm_adapter_hccp.h"
 #include "hccl_common.h"
 
@@ -24,6 +24,8 @@ public:
     ~CcuJetty();
 
     HcclResult Init();
+
+    HcclResult SetMappedJettyPriority(uint32_t priority);
 
     HcclResult CreateJetty(u8 errTimeout);
 
@@ -54,6 +56,8 @@ private:
 
     HrtRaUbCreateJettyParam inParam_{};
     HrtRaUbJettyCreatedOutParam outParam_{};
+    bool  mappedJettyPrioritySet_{false};
+    uint8_t mappedJettyPriority_{0};
 
     HcclResult HandleAsyncRequest();
     RdmaHandle rdmaHandle_{nullptr};

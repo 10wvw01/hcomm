@@ -11,6 +11,7 @@
 #include "dl_hal_function.h"
 #include "ascend_hal_error.h"
 #include <dlfcn.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define LLT_MAX_HDC_DATA	65536
@@ -20,8 +21,8 @@ int tc_host_hdc_len = 0;
 char tc_device_hdc_memory[LLT_MAX_HDC_DATA] = {0};
 int tc_device_hdc_len = 0;
 
-HDC_SESSION tc_host_hdc_session = 2;
-HDC_SESSION tc_device_hdc_session = 1;
+HDC_SESSION tc_host_hdc_session = (HDC_SESSION)(uintptr_t)2;
+HDC_SESSION tc_device_hdc_session = (HDC_SESSION)(uintptr_t)1;
 
 int tc_host_hdc_flag = 0;
 int tc_device_hdc_flag = 0;
@@ -280,6 +281,12 @@ drvError_t drvGetDevIDByLocalDevID(uint32_t localDevId, uint32_t *devId)
 	return 0;
 }
 
+drvError_t halGetPhyDevIdByudevId(uint32_t udevId, uint32_t *phyDevId)
+{
+	*phyDevId = udevId;
+	return 0;
+}
+
 DV_ONLINE DVresult halMemBindSibling(int hostPid, int aicpuPid, unsigned int vfid, unsigned int dev_id,
 	unsigned int flag)
 {
@@ -289,7 +296,18 @@ DV_ONLINE DVresult halMemBindSibling(int hostPid, int aicpuPid, unsigned int vfi
 DLLEXPORT drvError_t drvQueryProcessHostPid(int pid, unsigned int *chip_id, unsigned int *vfid,
     unsigned int *host_pid, unsigned int *cp_type)
 {
-	*host_pid = getpid();
+	if (chip_id != NULL) {
+		*chip_id = 0;
+	}
+	if (vfid != NULL) {
+		*vfid = 0;
+	}
+	if (host_pid != NULL) {
+		*host_pid = getpid();
+	}
+	if (cp_type != NULL) {
+		*cp_type = 0;
+	}
 	return 0;
 }
 
@@ -309,7 +327,7 @@ int AscendHalDlclose(void *handle)
     return 0;
 }
 int halSetUserConfig(unsigned int dev_id, const char *name, unsigned char *buf, unsigned int buf_size);
-void *hal_api_handle = 0xabcd;
+void *hal_api_handle = (void *)(uintptr_t)0xabcd;
 
 struct {
     const char *name;
@@ -320,6 +338,7 @@ struct {
     {"drvGetDevIDByLocalDevID", drvGetDevIDByLocalDevID},
     {"drvDeviceGetIndexByPhyId", drvDeviceGetIndexByPhyId},
     {"drvDeviceGetPhyIdByIndex", drvDeviceGetPhyIdByIndex},
+    {"halGetPhyDevIdByudevId", halGetPhyDevIdByudevId},
     {"halHdcGetSessionAttr", halHdcGetSessionAttr},
     {"drvHdcGetCapacity", drvHdcGetCapacity},
     {"drvHdcClientCreate", drvHdcClientCreate},

@@ -31,7 +31,7 @@ typedef signed int s32;
 
 extern int RaHdcInitApart(unsigned int phyId, unsigned int *logicId);
 extern int RaHdcSessionClose(unsigned int phyId);
-extern RaHdcProcessMsg(unsigned int opcode, unsigned int deviceId, char *data, unsigned int dataSize);
+extern int RaHdcProcessMsg(unsigned int opcode, unsigned int deviceId, char *data, unsigned int dataSize);
 extern int RaHdcNotifyCfgSet(unsigned int phyId, unsigned long long va, unsigned long long size);
 extern int RaHdcNotifyCfgGet(unsigned int phyId, unsigned long long *va, unsigned long long *size);
 extern STATIC int RaHdcNotifyBaseAddrInit(unsigned int notifyType, unsigned int phyId, unsigned long long **notifyVa);
@@ -67,16 +67,21 @@ extern int RaRdmaLiteInitMemPool(struct rdma_lite_context *liteCtx, struct rdma_
 extern int RaRdmaLiteDeinitMemPool(struct rdma_lite_context *liteCtx, u32 memIdx);
 extern int RaHdcGetCqeErrInfoNum(struct RaRdmaHandle *rdmaHandle, unsigned int *num);
 extern int RaRdmaLiteDestroyQp(struct rdma_lite_qp *liteQp);
+extern int RaHdcSendPid(unsigned int phyId, struct ProcessRaSign pRaSign);
 extern int RaHdcGetTlvRecvMsg(struct TlvMsg *recvMsg, char *recvData);
 extern int RaRdmaLiteRestoreSnapshot(struct rdma_lite_context *liteCtx);
 extern unsigned int RaRdmaLiteGetApiVersion(void);
+extern void RaHdcLitePeriodPollCqe(struct RaRdmaHandle *rdmaHandle);
+extern int RaHdcLiteCtxInit(struct RaRdmaHandle *rdmaHandle, unsigned int phyId, unsigned int rdevIndex);
+extern int RaIsFirstUsed(int insId);
+extern int RaIsLastUsed(int insId);
 
 struct MsgHead gMsgTmp;
 DLLEXPORT hdcError_t stub_drvHdcGetMsgBuffer_pid_error(struct drvHdcMsg *msg, int index,
                                              char **pBuf, int *pLen)
 {
     gMsgTmp.ret = -EPERM;
-    *pBuf = &gMsgTmp;
+    *pBuf = (char *)&gMsgTmp;
     *pLen = ((struct drvHdcMsgBuf *)(msg + 1))->len;
     return DRV_ERROR_NONE;
 }
@@ -89,7 +94,7 @@ static struct RaInitConfig gConfig = {
 };
 DLLEXPORT drvError_t StubSessionConnect(int peerNode, int peerDevid, HDC_CLIENT client, HDC_SESSION *session)
 {
-    static HDC_SESSION gHdcSession = 1;
+    static HDC_SESSION gHdcSession = (HDC_SESSION)1;
     *session = gHdcSession;
     return 0;
 }
@@ -224,7 +229,7 @@ void TcHdcDeinitFail()
 
 void TcHdcSocketBatchConnect()
 {
-    struct SocketConnectInfoT conn[1];
+    struct SocketConnectInfoT conn[1] = {{0}};
     mocker_clean();
     TcHdcTestEnvInit();
 
@@ -287,7 +292,7 @@ void TcHdcSocketListenStart()
 {
     int ret;
     struct RaSocketHandle socketHandle = {0};
-    struct SocketConnectInfoT conn[1] = {0};
+    struct SocketListenInfoT conn[1] = {0};
     conn[0].socketHandle = &socketHandle;
 
     mocker_clean();
@@ -351,7 +356,7 @@ void TcHdcSocketBatchAbort()
 
 void TcHdcSocketListenStop()
 {
-    struct SocketListenInfoT conn[1];
+    struct SocketListenInfoT conn[1] = {{0}};
     struct RaSocketHandle socketHandle = {0};
     conn[0].socketHandle = &socketHandle;
 
@@ -417,7 +422,7 @@ void TcHdcGetSockets()
 
 void TcHdcSocketSend()
 {
-    struct SocketHdcInfo socketInfo;
+    struct SocketHdcInfo socketInfo = {0};
     char sendBuf[16] = {0};
 
     mocker_clean();
@@ -460,7 +465,7 @@ void TcHdcSocketSend()
 
 void TcHdcSocketRecv()
 {
-    struct SocketHdcInfo socketInfo;
+    struct SocketHdcInfo socketInfo = {0};
     char sendBuf[16] = {0};
 
     mocker_clean();
@@ -527,7 +532,7 @@ void TcHdcGetQpStatus()
     TcHdcTestEnvDeinit();
 
     mocker_clean();
-    struct RaQpHandle testQpHandle;
+    struct RaQpHandle testQpHandle = {0};
     testQpHandle.phyId = gDevid;
     mocker((stub_fn_t)calloc, 1, NULL);
     ret = RaHdcGetQpStatus(&testQpHandle, &status);
@@ -552,7 +557,7 @@ void TcHdcQpConnectAsync()
 
     mocker_clean();
     mocker((stub_fn_t)calloc, 1, NULL);
-    struct RaQpHandle testQpHandle;
+    struct RaQpHandle testQpHandle = {0};
     ret = RaHdcQpConnectAsync(&testQpHandle, &socketHandle);
     EXPECT_INT_NE(ret, 0);
 }
@@ -567,7 +572,7 @@ void TcHdcMrDereg()
     char qpReg[16] = {0};
     ASSERT_ADDR_NE(qpHandle, NULL);
 
-    ret = RaHdcMrDereg(qpHandle, qpReg);
+    ret = RaHdcMrDereg(qpHandle, (struct MrInfoT *)qpReg);
     EXPECT_INT_EQ(ret, 0);
     ret = RaHdcQpDestroy(qpHandle);
     EXPECT_INT_EQ(ret, 0);
@@ -575,8 +580,8 @@ void TcHdcMrDereg()
 
     mocker_clean();
     mocker((stub_fn_t)calloc, 1, NULL);
-    struct RaQpHandle testQpHandle;
-    ret = RaHdcMrDereg(&testQpHandle, qpReg);
+    struct RaQpHandle testQpHandle = {0};
+    ret = RaHdcMrDereg(&testQpHandle, (struct MrInfoT *)qpReg);
     EXPECT_INT_NE(ret, 0);
 }
 
@@ -611,14 +616,14 @@ int StubRaHdcProcessMsgWrlist3(unsigned int opcode, int deviceId, char *data, un
 void TcHdcSendWrlistV2()
 {
     mocker_clean();
-    struct SendWrlistData wrlist[1];
-    struct SendWrRsp opRsp[1];
-    struct WrlistSendCompleteNum wrlistNum;
+    struct SendWrlistData wrlist[1] = {{0}};
+    struct SendWrRsp opRsp[1] = {{0}};
+    struct WrlistSendCompleteNum wrlistNum = {0};
     unsigned int completeNum = 0;
     wrlistNum.sendNum = 1;
     wrlistNum.completeNum = &completeNum;
 
-    struct RaQpHandle handle;
+    struct RaQpHandle handle = {0};
     handle.qpMode = 1;
 
     mocker_invoke((stub_fn_t)RaHdcProcessMsg, (stub_fn_t)StubRaHdcProcessMsgWrlist, 1);
@@ -673,14 +678,14 @@ void TcHdcSendWrlistV2()
 void TcHdcSendWrlist()
 {
     mocker_clean();
-    struct SendWrlistData wrlist[1];
-    struct SendWrRsp opRsp[1];
-    struct WrlistSendCompleteNum wrlistNum;
+    struct SendWrlistData wrlist[1] = {{0}};
+    struct SendWrRsp opRsp[1] = {{0}};
+    struct WrlistSendCompleteNum wrlistNum = {0};
     unsigned int completeNum = 0;
     wrlistNum.sendNum = 1;
     wrlistNum.completeNum = &completeNum;
 
-    struct RaQpHandle handle;
+    struct RaQpHandle handle = {0};
     handle.qpMode = 1;
 
     mocker_invoke((stub_fn_t)RaHdcProcessMsg, (stub_fn_t)StubRaHdcProcessMsgWrlist, 1);
@@ -713,13 +718,14 @@ void TcHdcSendWrlist()
     EXPECT_INT_EQ(ret, -ENOMEM);
     mocker_clean();
 
+    struct ProcessRaSign pRaSign = {0};
     mocker((stub_fn_t)strcpy_s, 1, -1);
-    ret = RaHdcSendPid(0, 0);
+    ret = RaHdcSendPid(0, pRaSign);
     EXPECT_INT_EQ(ret, -ESAFEFUNC);
     mocker_clean();
 
     mocker((stub_fn_t)RaHdcProcessMsg, 1, -1);
-    ret = RaHdcSendPid(0, 0);
+    ret = RaHdcSendPid(0, pRaSign);
     EXPECT_INT_EQ(ret, -1);
     mocker_clean();
 
@@ -736,7 +742,7 @@ void TcHdcSendWrlist()
     mocker_clean();
 
     mocker((stub_fn_t)drvDeviceGetIndexByPhyId, 1, -1);
-    unsigned long long logicId = 0;
+    unsigned int logicId = 0;
     ret = RaHdcInitApart(0, &logicId);
     EXPECT_INT_EQ(ret, -ENODEV);
     mocker_clean();
@@ -793,7 +799,7 @@ void TcHdcSendWr()
     mocker((stub_fn_t)halHdcRecv, 10, 0);
     TcHdcTestEnvDeinit();
 
-    struct RaQpHandle testQpHandle;
+    struct RaQpHandle testQpHandle = {0};
     mocker_clean();
     mocker((stub_fn_t)memcpy_s, 1, -1);
     ret = RaHdcSendWr(&testQpHandle, &wr, &rsp);
@@ -823,10 +829,10 @@ void TcHdcGetNotifyBaseAddr()
     EXPECT_INT_EQ(ret, 0);
     TcHdcTestEnvDeinit();
 
-    struct RaQpHandle testQpHandle;
+    struct RaQpHandle testQpHandle = {0};
     mocker_clean();
     mocker((stub_fn_t)calloc, 1, NULL);
-    ret = RaHdcGetNotifyBaseAddr(&testQpHandle, &va, &size);
+    ret = RaHdcGetNotifyBaseAddr((struct RaRdmaHandle *)&testQpHandle, &va, &size);
     EXPECT_INT_NE(ret, 0);
 }
 
@@ -899,7 +905,7 @@ int StubRaHdcProcessRdevInit(unsigned int opcode, int deviceId, char *data, unsi
     union OpLiteSupportData *liteSupportData;
 
     if (opcode == RA_RS_RDEV_INIT) {
-        rdevInitData = (union RdevInitData *)data;
+        rdevInitData = (union OpRdevInitData *)data;
         rdevInitData->rxData.rdevIndex = 0;
     } else if (opcode == RA_RS_GET_LITE_SUPPORT) {
         liteSupportData = (union OpLiteSupportData *)data;
@@ -921,7 +927,7 @@ int StubRaHdcProcessRdevInitError(unsigned int opcode, int deviceId, char *data,
     union OpRdevInitData *rdevInitData;
 
     if (opcode == RA_RS_RDEV_INIT) {
-        rdevInitData = (union RdevInitData *)data;
+        rdevInitData = (union OpRdevInitData *)data;
         rdevInitData->rxData.rdevIndex = 0;
     } else if (opcode == RA_RS_GET_LITE_SUPPORT) {
         return -EPROTONOSUPPORT;
@@ -1251,7 +1257,7 @@ void TcHdcMessageProcessFail()
 
 void TcHdcSocketRecvFail()
 {
-    struct SocketHdcInfo socketInfo;
+    struct SocketHdcInfo socketInfo = {0};
     char sendBuf[16] = {0};
 
     mocker_clean();
@@ -1276,21 +1282,25 @@ void TcHdcSocketRecvFail()
     TcHdcTestEnvDeinit();
 }
 
+extern void RaHdcSendWrlistExtInitV2(union OpSendWrlistDataExtV2 *sendWrlist, struct RaQpHandle *qpHdc,
+    unsigned int completeCnt, struct WrlistSendCompleteNum wrlistNum);
+extern void RaHdcSendWrlistExtInit(union OpSendWrlistDataExt *sendWrlist, struct RaQpHandle *qpHdc,
+    unsigned int completeCnt, struct WrlistSendCompleteNum wrlistNum);
 void TcRaHdcSendWrlistExtInitV2()
 {
     union OpSendWrlistDataExtV2 sendWrlist;
-    struct RaQpHandle qpHdc;
+    struct RaQpHandle qpHdc = {0};
     unsigned int completeCnt;
-    struct WrlistSendCompleteNum wrlistNum;
+    struct WrlistSendCompleteNum wrlistNum = {0};
     RaHdcSendWrlistExtInitV2(&sendWrlist, &qpHdc, completeCnt, wrlistNum);
 }
 
 void TcRaHdcSendWrlistExtInit()
 {
     union OpSendWrlistDataExt sendWrlist;
-    struct RaQpHandle qpHdc;
+    struct RaQpHandle qpHdc = {0};
     unsigned int completeCnt;
-    struct WrlistSendCompleteNum wrlistNum;
+    struct WrlistSendCompleteNum wrlistNum = {0};
     RaHdcSendWrlistExtInit(&sendWrlist, &qpHdc, completeCnt, wrlistNum);
 
     TcRaHdcSendWrlistExtInitV2();
@@ -1300,16 +1310,16 @@ void TcRaHdcSendWrlistExtV2()
 {
     mocker_clean();
 
-    struct RaQpHandle qpHandle;
+    struct RaQpHandle qpHandle = {0};
     int ret;
-    struct SendWrlistDataExt wr[1];
-    struct SendWrRsp opRsp[1];
-    struct WrlistSendCompleteNum wrlistNum;
+    struct SendWrlistDataExt wr[1] = {{0}};
+    struct SendWrRsp opRsp[1] = {{0}};
+    struct WrlistSendCompleteNum wrlistNum = {0};
     unsigned int completeNum = 0;
     wrlistNum.sendNum = 1;
     wrlistNum.completeNum = &completeNum;
 
-    struct RaQpHandle handle;
+    struct RaQpHandle handle = {0};
     handle.qpMode = 1;
 
     mocker_invoke((stub_fn_t)RaHdcProcessMsg, (stub_fn_t)StubRaHdcProcessMsgWrlist, 1);
@@ -1340,16 +1350,16 @@ void TcRaHdcSendWrlistExt()
 {
     mocker_clean();
 
-    struct RaQpHandle qpHandle;
+    struct RaQpHandle qpHandle = {0};
     int ret;
-    struct SendWrlistDataExt wr[1];
-    struct SendWrRsp opRsp[1];
-    struct WrlistSendCompleteNum wrlistNum;
+    struct SendWrlistDataExt wr[1] = {{0}};
+    struct SendWrRsp opRsp[1] = {{0}};
+    struct WrlistSendCompleteNum wrlistNum = {0};
     unsigned int completeNum = 0;
     wrlistNum.sendNum = 1;
     wrlistNum.completeNum = &completeNum;
 
-    struct RaQpHandle handle;
+    struct RaQpHandle handle = {0};
     handle.qpMode = 1;
 
     mocker_invoke((stub_fn_t)RaHdcProcessMsg, (stub_fn_t)StubRaHdcProcessMsgWrlist, 1);
@@ -1366,9 +1376,9 @@ void TcRaHdcSendWrlistExt()
 
 void TcRaHdcSendNormalWrlist()
 {
-    struct RaQpHandle qpHandle;
-    struct WrInfo wr[1];
-    struct SendWrRsp opRsp[1];
+    struct RaQpHandle qpHandle = {0};
+    struct WrInfo wr[1] = {{0}};
+    struct SendWrRsp opRsp[1] = {{0}};
     struct WrlistSendCompleteNum wrlistNum = { 0 };
     unsigned int completeNum = 0;
     wrlistNum.sendNum = 1;
@@ -1411,7 +1421,7 @@ void TcRaHdcSetQpAttrQos()
 
     mocker_clean();
     mocker((stub_fn_t)calloc, 1, NULL);
-    struct RaQpHandle testQpHandle;
+    struct RaQpHandle testQpHandle = {0};
     ret = RaHdcSetQpAttrQos(&testQpHandle, &attr);
     EXPECT_INT_NE(ret, 0);
     mocker_clean();
@@ -1437,7 +1447,7 @@ void TcRaHdcSetQpAttrTimeout()
 
     mocker_clean();
     mocker((stub_fn_t)calloc, 1, NULL);
-    struct RaQpHandle testQpHandle;
+    struct RaQpHandle testQpHandle = {0};
     ret = RaHdcSetQpAttrTimeout(&testQpHandle, &timeout);
     EXPECT_INT_NE(ret, 0);
     mocker_clean();
@@ -1463,7 +1473,7 @@ void TcRaHdcSetQpAttrRetryCnt()
 
     mocker_clean();
     mocker((stub_fn_t)calloc, 1, NULL);
-    struct RaQpHandle testQpHandle;
+    struct RaQpHandle testQpHandle = {0};
     ret = RaHdcSetQpAttrRetryCnt(&testQpHandle, &retryCnt);
     EXPECT_INT_NE(ret, 0);
     mocker_clean();
@@ -1478,7 +1488,7 @@ void TcRaHdcGetCqeErrInfo()
     ret = RaHdcGetCqeErrInfo(0, &info);
     EXPECT_INT_EQ(ret, 0);
 
-    struct RaQpHandle qpHdc;
+    struct RaQpHandle qpHdc = {0};
     qpHdc.phyId = 0;
     RaHdcLiteSaveCqeErrInfo(&qpHdc, 0x12);
     ret = RaHdcGetCqeErrInfo(0, &info);
@@ -1502,7 +1512,7 @@ int StubRaHdcGetCqeErrNum(unsigned int opcode, int deviceId, char *data, unsigne
         cqeErrInfoNumData->rxData.num = 10;
     } else if (dataSize == sizeof(union OpGetCqeErrInfoListData)) {
         union OpGetCqeErrInfoListData *cqeErrInfoList =
-            (union OpGetCqeEopGetCqeErrInfoListDatarrInfoNumData *)data;
+            (union OpGetCqeErrInfoListData *)data;
         cqeErrInfoList->rxData.num = 1;
     }
     return 0;
@@ -1615,7 +1625,7 @@ void TcRaHdcQpCreateOp()
     void* qpHandle = NULL;
     rdmaHandle.supportLite = 1;
     RA_INIT_LIST_HEAD(&rdmaHandle.qpList);
-	int ret = RaHdcQpCreate(&rdmaHandle, 0, 2, &qpHandle);
+	int ret = RaHdcQpCreate(&rdmaHandle, 0, 2, (void **)&qpHandle);
     EXPECT_INT_EQ(ret, 0);
     ASSERT_ADDR_NE(qpHandle, NULL);
     struct rdma_lite_qp_cap cap;
@@ -1628,23 +1638,23 @@ void TcRaHdcQpCreateOp()
 
     mocker((stub_fn_t)RaHdcProcessMsg, 10, 0);
     mocker((stub_fn_t)RaRdmaLiteCreateCq, 1, 0);
-    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, &qpHandle);
+    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, (void **)&qpHandle);
     EXPECT_INT_EQ(ret, -EFAULT);
     mocker_clean();
 
     mocker((stub_fn_t)RaHdcProcessMsg, 10, 0);
     mocker((stub_fn_t)RaRdmaLiteCreateQp, 1, 0);
-    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, &qpHandle);
+    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, (void **)&qpHandle);
     EXPECT_INT_EQ(ret, -EFAULT);
     mocker_clean();
 
     mocker((stub_fn_t)RaHdcProcessMsg, 10, 0);
     mocker((stub_fn_t)pthread_mutex_init, 1, -1);
-    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, &qpHandle);
+    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, (void **)&qpHandle);
     EXPECT_INT_EQ(ret, -1);
     mocker_clean();
 
-    struct RaQpHandle qpHdc;
+    struct RaQpHandle qpHdc = {0};
     qpHdc.supportLite = 1;
     qpHdc.qpMode = 2;
     cap.max_inline_data = QP_DEFAULT_MAX_CAP_INLINE_DATA;
@@ -1668,7 +1678,7 @@ void TcRaHdcGetQpStatusOp()
     void* qpHandle = NULL;
     rdmaHandle.supportLite = 1;
     RA_INIT_LIST_HEAD(&rdmaHandle.qpList);
-	int ret = RaHdcQpCreate(&rdmaHandle, 0, 2, &qpHandle);
+	int ret = RaHdcQpCreate(&rdmaHandle, 0, 2, (void **)&qpHandle);
     EXPECT_INT_EQ(ret, 0);
     ASSERT_ADDR_NE(qpHandle, NULL);
 
@@ -1689,7 +1699,7 @@ void TcRaHdcGetQpStatusOp()
 
     mocker_clean();
 
-    struct RaQpHandle qpHdc;
+    struct RaQpHandle qpHdc = {0};
     qpHdc.supportLite = 1;
     qpHdc.qpMode = 2;
     mocker((stub_fn_t)RaHdcProcessMsg, 10, -1);
@@ -1729,7 +1739,7 @@ void TcHdcSendWrOp()
     int ret = RaHdcRdevInit(&rdmaHandle, NOTIFY, rdevInfo, &rdevIndex);
     EXPECT_INT_EQ(ret, 0);
 
-	ret = RaHdcQpCreate(&rdmaHandle, 0, 2, &qpHandle);
+	ret = RaHdcQpCreate(&rdmaHandle, 0, 2, (void **)&qpHandle);
     EXPECT_INT_EQ(ret, 0);
 
     struct SendWr wr = {0};
@@ -1740,7 +1750,7 @@ void TcHdcSendWrOp()
 
     void *addr = malloc(10);
     struct SgList mem;
-    mem.addr = addr;
+    mem.addr = (uint64_t)(uintptr_t)addr;
 	mem.len = 10;
 	wr.bufList = &mem;
 	wr.dstAddr = 0x111;
@@ -1757,7 +1767,7 @@ void TcHdcSendWrOp()
     EXPECT_INT_EQ(ret, 0);
 
     unsigned int completeNum = 0;
-    struct WrlistSendCompleteNum wrlistNum;
+    struct WrlistSendCompleteNum wrlistNum = {0};
     wrlistNum.sendNum = 2;
     wrlistNum.completeNum = &completeNum;
     struct SendWrlistData wrlist[wrlistNum.sendNum];
@@ -1833,7 +1843,7 @@ void TcHdcLiteSendWrOp()
     int ret = RaHdcRdevInit(&rdmaHandle, NOTIFY, rdevInfo, &rdevIndex);
     EXPECT_INT_EQ(ret, 0);
 
-    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, &qpHandle);
+    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, (void **)&qpHandle);
     EXPECT_INT_EQ(ret, 0);
 
     struct SendWr wr = {0};
@@ -1845,7 +1855,7 @@ void TcHdcLiteSendWrOp()
 
     void *addr = malloc(10);
     struct SgList mem;
-    mem.addr = addr;
+    mem.addr = (uint64_t)(uintptr_t)addr;
     mem.len = 10;
     wr.bufList = &mem;
     wr.dstAddr = 0x111;
@@ -1863,7 +1873,7 @@ void TcHdcLiteSendWrOp()
     EXPECT_INT_EQ(ret, 0);
 
     unsigned int completeNum = 0;
-    struct WrlistSendCompleteNum wrlistNum;
+    struct WrlistSendCompleteNum wrlistNum = {0};
     wrlistNum.sendNum = 2;
     wrlistNum.completeNum = &completeNum;
     struct SendWrlistData wrlist[wrlistNum.sendNum];
@@ -1951,7 +1961,7 @@ void TcHdcRecvWrlist()
 
     revWr.wrId = 100;
     revWr.memList.lkey = 0xff;
-    revWr.memList.addr = addr;
+    revWr.memList.addr = (uint64_t)(uintptr_t)addr;
     revWr.memList.len = size;
 
     qpHandleTmp.qpMode = 0;
@@ -1962,7 +1972,7 @@ void TcHdcRecvWrlist()
     mocker_invoke((stub_fn_t)RaHdcProcessMsg, (stub_fn_t)StubRaHdcProcessRdevInit, 100);
     ret = RaHdcRdevInit(&rdmaHandle, NOTIFY, rdevInfo, &rdevIndex);
     EXPECT_INT_EQ(ret, 0);
-    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, &qpHandle);
+    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, (void **)&qpHandle);
     EXPECT_INT_EQ(ret, 0);
     ASSERT_ADDR_NE(qpHandle, NULL);
     qpHandle->supportLite = 1;
@@ -1999,7 +2009,7 @@ void TcHdcPollCq()
     rdmaHandle.disabledLiteThread = true;
     ret = RaHdcRdevInit(&rdmaHandle, NOTIFY, rdevInfo, &rdevIndex);
     EXPECT_INT_EQ(ret, 0);
-    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, &qpHandle);
+    ret = RaHdcQpCreate(&rdmaHandle, 0, 2, (void **)&qpHandle);
     EXPECT_INT_EQ(ret, 0);
     ASSERT_ADDR_NE(qpHandle, NULL);
     qpHandle->supportLite = 1;
@@ -2050,7 +2060,7 @@ void TcRaRdevGetSupportLite()
     int supportLite = 1;
     int ret;
 
-    ret = RaRdevGetSupportLite(NULL, NULL);
+    ret = RaRdevGetSupportLite(NULL, 0);
     EXPECT_INT_NE(ret, 0);
 
     ret = RaRdevGetSupportLite(&rdmaHandle, &supportLite);
@@ -2063,10 +2073,10 @@ void TcRaRdevGetHandle()
     void *rdmaHandle = NULL;
     int ret;
 
-    ret = RaRdevGetHandle(1024, NULL);
+    ret = RaRdevGetHandle(1024, 0);
     EXPECT_INT_EQ(ret, -EINVAL);
 
-    ret = RaRdevGetHandle(0, NULL);
+    ret = RaRdevGetHandle(0, 0);
     EXPECT_INT_EQ(ret, -EINVAL);
 
     ret = RaRdevGetHandle(0, &rdmaHandle);
@@ -2182,7 +2192,7 @@ void TcRaHdcLiteCtxInit()
 struct rdma_lite_cq *stub_RaRdmaLiteCreateCq(struct rdma_lite_context *liteCtx,
     struct rdma_lite_cq_attr *liteCqAttr)
 {
-    static cnt = 0;
+    static int cnt = 0;
     static struct rdma_lite_cq liteCq = {0};
 
     cnt++;
@@ -2288,7 +2298,7 @@ void RcRaHdcLiteQpCreate()
     mocker_clean();
     mocker(RaHdcProcessMsg, 10, 0);
     mocker(RaRdmaLiteInitMemPool, 10, 0);
-    ret = RaHdcLiteInitMemPool(&qpHdc, &cap, &liteSendCqAttr, &liteRecvCqAttr, &liteQpAttr);
+    ret = RaHdcLiteInitMemPool(&rdmaHandle, &qpHdc, &liteSendCqAttr, &liteRecvCqAttr, &liteQpAttr);
     EXPECT_INT_EQ(ret, 0);
 
     mocker_clean();

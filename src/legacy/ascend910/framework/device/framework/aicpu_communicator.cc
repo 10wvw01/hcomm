@@ -241,12 +241,12 @@ HcclResult HcclCommAicpu::InitOpRetry(const HcclOpResParam *commParam)
         retryIntervalTime_);
 
     if (commParam->kfcControlTransferH2DParams.buffLen != 0 && kfcControlTransferH2D_ == nullptr) {
-        EXECEPTION_CATCH((kfcControlTransferH2D_ = std::make_shared<hccl::HDCommunicate>()), return HCCL_E_PTR);
+        EXCEPTION_CATCH((kfcControlTransferH2D_ = std::make_shared<hccl::HDCommunicate>()), return HCCL_E_PTR);
         CHK_SMART_PTR_NULL(kfcControlTransferH2D_);
         CHK_RET(kfcControlTransferH2D_->InitDevice(commParam->kfcControlTransferH2DParams));
     }
     if (commParam->kfcStatusTransferD2HParams.buffLen != 0 && kfcStatusTransferD2H_ == nullptr) {
-        EXECEPTION_CATCH((kfcStatusTransferD2H_ = std::make_shared<hccl::HDCommunicate>()), return HCCL_E_PTR);
+        EXCEPTION_CATCH((kfcStatusTransferD2H_ = std::make_shared<hccl::HDCommunicate>()), return HCCL_E_PTR);
         CHK_SMART_PTR_NULL(kfcStatusTransferD2H_);
         CHK_RET(kfcStatusTransferD2H_->InitDevice(commParam->kfcStatusTransferD2HParams));
     }
@@ -277,7 +277,7 @@ HcclResult HcclCommAicpu::InitZeroCopyExchanger(const HcclOpResParam *commParam)
     u32 timeoutSec = commParam->config.notifyWaitTime;
     HCCL_INFO("[HcclCommAicpu][InitZeroCopyExchanger] set timeout is [%u s]", timeoutSec);
 
-    EXECEPTION_CATCH((ZeroCopyExchanger_ =
+    EXCEPTION_CATCH((ZeroCopyExchanger_ =
         std::make_shared<hccl::AicpuZeroCopyExchanger>(commParam->localUsrRankId, commParam->rankSize,
         commParam, nSecStopFunc, timeoutSec, topoInfo_.deviceNumPerAggregation, taskMonitorInterval_)), return HCCL_E_PTR);
 
@@ -930,7 +930,7 @@ HcclResult HcclCommAicpu::InitAndVerifySignal(const HcclSignalInfo &signalInfo, 
     }
 
     std::shared_ptr<T> notify;
-    EXECEPTION_CATCH((notify = std::make_shared<T>()), return HCCL_E_PTR);
+    EXCEPTION_CATCH((notify = std::make_shared<T>()), return HCCL_E_PTR);
     CHK_SMART_PTR_NULL(notify);
     CHK_RET(notify->Init(signalInfo, NotifyLoadType::DEVICE_NOTIFY));
     notifyVec.push_back(notify);
@@ -991,7 +991,7 @@ HcclResult HcclCommAicpu::InitLocalTagRes(const ListCommon &head, bool reAllocFl
             }
             DeviceMem loalScratchmem = DeviceMem::create(scratchMemPtr, tagRes->ScratchmemSize);
             std::shared_ptr<DeviceMem> loalScratchmemPtr;
-            EXECEPTION_CATCH(
+            EXCEPTION_CATCH(
                 (loalScratchmemPtr = std::make_shared<DeviceMem>(std::move(loalScratchmem))), return HCCL_E_PTR);
             CHK_SMART_PTR_NULL(loalScratchmemPtr);
             if (tagScratchMem_.find(tag) == tagScratchMem_.end()) {
@@ -1073,7 +1073,7 @@ HcclResult HcclCommAicpu::InitAndVerifySingleSignal(const HcclSignalInfo &signal
     }
     HcclSignalInfo tmpSignalInfo;
 
-    EXECEPTION_CATCH((notify = std::make_shared<T>()), return HCCL_E_PTR);
+    EXCEPTION_CATCH((notify = std::make_shared<T>()), return HCCL_E_PTR);
     CHK_SMART_PTR_NULL(notify);
     CHK_RET(notify->Init(signalInfo, NotifyLoadType::DEVICE_NOTIFY));
     CHK_RET(notify->GetNotifyData(tmpSignalInfo));
@@ -3701,7 +3701,7 @@ HcclResult HcclCommAicpu::WaitFinishWhileLoop(Stream &mainStream, std::vector<St
     uint32_t sqTail = 0;
     CHK_RET(QuerySqStatusByType(devId_, sqId, DRV_SQCQ_PROP_SQ_TAIL, sqTail));
     CHK_RET(QuerySqStatusByType(devId_, sqId, DRV_SQCQ_PROP_SQ_HEAD, sqHead));
-    do {
+    while (sqHead != sqTail) {
         HcclResult ret = CheckOpExecStatus(); // 检查执行状态，判断是否有异常cq或中断命令
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_RUN_INFO("[HcclCommAicpu][WaitFinishWhileLoop]CheckOpExecStatus exception, ret[%u]", ret), ret);
@@ -3725,7 +3725,7 @@ HcclResult HcclCommAicpu::WaitFinishWhileLoop(Stream &mainStream, std::vector<St
                 "group[%s] tag[%s]", devId_, sqId, sqHead, sqTail, identifier_.c_str(), tag.c_str());
         }
         CHK_RET(CheckTaskTimeout(mainStream, startUsec));
-    } while (sqHead != sqTail);
+    }
     return HCCL_SUCCESS;
 }
 
@@ -4206,6 +4206,7 @@ void HcclCommAicpu::PrintTaskExceptionTaskQue(u32 sqIdx, SqeRingBuffer *sqeConte
     std::string opTag = lastOpInfo->tagBuff;
     u32 lineCount = 0;
     u32 printedCount = 0;
+    u32 extraSlotPerLine = 2;
     std::vector<std::string> currentOpTasks;
     currentOpTasks.push_back("OP(" + std::to_string(opIndex) + ")");
     
@@ -4217,7 +4218,7 @@ void HcclCommAicpu::PrintTaskExceptionTaskQue(u32 sqIdx, SqeRingBuffer *sqeConte
         CHK_PRT_RET(newOpInfo == nullptr, HCCL_ERROR("%s fail, opInfo is nullptr", __func__),);
         
         u32 sizeAfterAdd = currentOpTasks.size() + 1;
-        if (sizeAfterAdd >= (maxTasksPerLine + 2) || (i > 0 && (newOpInfo->opIndex != opIndex || newOpInfo->tagBuff != opTag))) {
+        if (sizeAfterAdd >= (maxTasksPerLine + extraSlotPerLine) || (i > 0 && (newOpInfo->opIndex != opIndex || newOpInfo->tagBuff != opTag))) {
             // 打印算子信息（仅第一次）
             if (lineCount == 0) {
                 PrintOpDataInfo(sqIdx, sqeContextBuffer, isMonitor);
@@ -5314,12 +5315,12 @@ HcclResult HcclCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
     HCCL_INFO("[%s] Ctx_temp[%p]", __func__, (void*)Ctx_temp);
     (void)RegisterLoadTaskCallBack(Ctx_temp->GetDispatcher(), nullptr, dfx::TaskProfilingCallBack); //注册dispatcher
     if (commAicpuParam->kfcControlTransferH2DParams.buffLen != 0 && kfcControlTransferH2D_ == nullptr) {
-        EXECEPTION_CATCH((kfcControlTransferH2D_ = std::make_shared<hccl::HDCommunicate>()), return HCCL_E_PTR);
+        EXCEPTION_CATCH((kfcControlTransferH2D_ = std::make_shared<hccl::HDCommunicate>()), return HCCL_E_PTR);
         CHK_SMART_PTR_NULL(kfcControlTransferH2D_);
         CHK_RET(kfcControlTransferH2D_->InitDevice(commAicpuParam->kfcControlTransferH2DParams));
     }
     if (commAicpuParam->kfcStatusTransferD2HParams.buffLen != 0 && kfcStatusTransferD2H_ == nullptr) {
-        EXECEPTION_CATCH((kfcStatusTransferD2H_ = std::make_shared<hccl::HDCommunicate>()), return HCCL_E_PTR);
+        EXCEPTION_CATCH((kfcStatusTransferD2H_ = std::make_shared<hccl::HDCommunicate>()), return HCCL_E_PTR);
         CHK_SMART_PTR_NULL(kfcStatusTransferD2H_);
         CHK_RET(kfcStatusTransferD2H_->InitDevice(commAicpuParam->kfcStatusTransferD2HParams));
     }
@@ -5356,7 +5357,7 @@ HcclResult HcclCommAicpu::InitThreads(ThreadMgrAicpuParam *param)
             HCCL_INFO("[HcclCommAicpu][%s] %s", __func__, oss.str().c_str());
         }
         std::shared_ptr<AicpuTsThread> thread;
-        EXECEPTION_CATCH((thread = std::make_shared<AicpuTsThread>(thdUniqueId)), return HCCL_E_PTR);
+        EXCEPTION_CATCH((thread = std::make_shared<AicpuTsThread>(thdUniqueId)), return HCCL_E_PTR);
         HcclResult ret = thread->Init();
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[HcclCommAicpu][%s] comm identifier[%s], init threads num[%u] failed at index %u",

@@ -234,6 +234,7 @@ STATIC int RsPthreadMutexInit(struct rs_cb *rscb, struct RsInitConfig *cfg)
     RS_INIT_LIST_HEAD(&rscb->connCb.serverConnList);
     RS_INIT_LIST_HEAD(&rscb->connCb.whiteList);
     RS_INIT_LIST_HEAD(&rscb->rdevList);
+    RS_INIT_LIST_HEAD(&rscb->udevList);
     RS_INIT_LIST_HEAD(&rscb->heterogTcpFdList);
     rscb->connCb.wlistEnable = cfg->whiteListStatus;
     return 0;
@@ -282,7 +283,8 @@ STATIC int RsInitRscbCfg(struct rs_cb *rscb)
     CHK_PRT_RETURN(ret != 0, hccp_err("rs_get_chip_logic_id failed, ret[%d]", ret), ret);
 
     productType = RsGetProductType(rscb->logicId);
-    CHK_PRT_RETURN(productType == PRODUCT_TYPE_INVALID, hccp_err("rs get product type failed", ret), -EINVAL);
+    CHK_PRT_RETURN(productType == PRODUCT_TYPE_INVALID, hccp_err("RsGetProductType failed, logicId:%u", rscb->logicId),
+        -EINVAL);
 #ifdef CUSTOM_INTERFACE
     if (RsIsUdmaSupported() || RsIsRdmaSupported()) {
         ret = RsGetChipProtocol(rscb->chipId, rscb->hccpMode, &rscb->protocol, rscb->logicId);
@@ -642,8 +644,8 @@ int RsSetupSharemem(struct rs_cb *rsCb, bool backupFlag, unsigned int backupPhyi
 
     // use backup info to setup share mem
     if (backupFlag) {
-        ret = rsGetLocalDevIDByHostDevID(backupPhyid, &logicId);
-        CHK_PRT_RETURN(ret != 0, hccp_err("rsGetLocalDevIDByHostDevID failed, phyId(%u), ret(%d)",
+        ret = DlDrvGetLocalDevIdByHostDevId(backupPhyid, &logicId);
+        CHK_PRT_RETURN(ret != 0, hccp_err("DlDrvGetLocalDevIdByHostDevId failed, phyId(%u), ret(%d)",
             backupPhyid, ret), ret);
         hccp_dbg("setup sharemem with backup, phyId:%u logicId:%u", backupPhyid, logicId);
     }
@@ -1689,6 +1691,11 @@ STATIC void RsFreeRdevList(struct rs_cb *rsCb)
     unsigned int phyId = 0;
     int ret;
 
+    if (RsListEmpty(&rsCb->rdevList)) {
+        return;
+    }
+
+    hccp_run_warn("Rdev list is not empty!");
     ret = rsGetDevIDByLocalDevID(rsCb->chipId, &phyId);
     if (ret != 0) {
         hccp_err("chipId[%u] invalid, ret %d", rsCb->chipId, ret);
@@ -1713,8 +1720,13 @@ STATIC void RsFreeUdevList(struct rs_cb *rsCb)
     struct RsUbDevCb *udevCbNext = NULL;
     int ret;
 
-    RS_LIST_GET_HEAD_ENTRY(udevCbCurr, udevCbNext, &rsCb->rdevList, list, struct RsUbDevCb);
-    for (; (&udevCbCurr->list) != &rsCb->rdevList;
+    if (RsListEmpty(&rsCb->udevList)) {
+        return;
+    }
+
+    hccp_run_warn("Udev list is not empty!");
+    RS_LIST_GET_HEAD_ENTRY(udevCbCurr, udevCbNext, &rsCb->udevList, list, struct RsUbDevCb);
+    for (; (&udevCbCurr->list) != &rsCb->udevList;
         udevCbCurr = udevCbNext, udevCbNext = list_entry(udevCbNext->list.next, struct RsUbDevCb, list)) {
         ret = RsUbCtxDeinit(udevCbCurr);
         if (ret != 0) {
@@ -1722,27 +1734,6 @@ STATIC void RsFreeUdevList(struct rs_cb *rsCb)
         }
     }
 
-    return;
-}
-
-STATIC void RsFreeDevList(struct rs_cb *rsCb)
-{
-    if (RsListEmpty(&rsCb->rdevList)) {
-        return;
-    }
-
-    hccp_warn("dev list is not empty!");
-    switch (rsCb->protocol) {
-        case PROTOCOL_RDMA:
-            RsFreeRdevList(rsCb);
-            break;
-        case PROTOCOL_UDMA:
-            RsFreeUdevList(rsCb);
-            break;
-        default:
-            hccp_err("protocol[%d] not support", rsCb->protocol);
-            break;
-    }
     return;
 }
 
@@ -1811,7 +1802,8 @@ STATIC void RsDeinitFreeRscb(struct rs_cb *rscb)
     freeifaddrs(rscb->ifaddrList);
     rscb->ifaddrList = NULL;
     RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
-    RsFreeDevList(rscb);
+    RsFreeRdevList(rscb);
+    RsFreeUdevList(rscb);
     RsSslFree(rscb);
     RsFreeHeterogTcpFdList(rscb);
 #ifdef CONFIG_TLV
@@ -1968,7 +1960,8 @@ int rsGetLocalDevIDByHostDevID(unsigned int phyId, unsigned int *chipId)
         *chipId = phyId;
         return 0;
     } else {
-        return DlDrvGetLocalDevIdByHostDevId(phyId, chipId);
+        // to be compatible with mdev scenario: ignore phyId to get current devId(chipId)
+        return DlDrvQueryProcessHostPid(getpid(), chipId, NULL, NULL, NULL);
     }
 }
 

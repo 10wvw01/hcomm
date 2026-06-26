@@ -90,14 +90,15 @@ HcclResult AicpuThreadProcess::ResumeThread(ThreadMgrAicpuParam *param,
         if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {
             std::ostringstream oss;
             oss << "threadParam[" << i << "] raw bytes: ";
+            constexpr u32 HEX_WIDTH = 2;
             for (u32 j = 0; j < THREAD_UNIQUE_ID_MAX_SIZE; ++j) {
-                oss << std::hex << std::setw(2) << std::setfill('0')
+                oss << std::hex << std::setw(HEX_WIDTH) << std::setfill('0')
                     << static_cast<unsigned int>(static_cast<unsigned char>(param->threadParam[i][j])) << " ";
             }
             HCCL_INFO("[HcclCommAicpu][%s] %s", __func__, oss.str().c_str());
         }
         std::shared_ptr<AicpuTsThread> thread;
-        EXECEPTION_CATCH((thread = std::make_shared<AicpuTsThread>(thdUniqueId)), return HCCL_E_PTR);
+        EXCEPTION_CATCH((thread = std::make_shared<AicpuTsThread>(thdUniqueId)), return HCCL_E_PTR);
         u32 notifyNum = 0;
         std::string notifyDesc;
         CHK_RET(thread->GetNotifyByUniqueId(notifyNum, notifyDesc));

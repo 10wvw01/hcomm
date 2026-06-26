@@ -66,6 +66,7 @@
 
 #include "../../../legacy/ascend950/unified_platform/resource/buffer/local_ipc_rma_buffer.h"
 #include "../../../base_comm/resources/endpoint_pairs/channels/aicpu/device/aicpu_channel_process.h"
+#include "../../../legacy/ascend950/unified_platform/resource/buffer/exchange_ipc_buffer_dto.h"
 
 #include "../../../legacy/ascend950/framework/resource_manager/socket/socket_manager.h"
 
@@ -148,54 +149,6 @@ void HrtMemcpy(void *dst, uint64_t destMax, const void *src, uint64_t count, rtM
         return;
     }
     (void)memcpy_s(dst, destMax, src, count);
-}
-
-RdmaHandleManager::RdmaHandleManager()
-{
-}
-
-RdmaHandleManager::~RdmaHandleManager()
-{
-}
-
-RdmaHandle RdmaHandleManager::GetByIp(u32 devPhyId, const IpAddress &localIp)
-{
-    return (void *)0x12345678;
-}
-
-RdmaHandleManager &RdmaHandleManager::GetInstance()
-{
-    static RdmaHandleManager rdmaHandleManager;
-    return rdmaHandleManager;
-}
- 
-JfcHandle RdmaHandleManager::GetJfcHandle(RdmaHandle rdmaHandle, CqCreateInfo& cqInfo, HrtUbJfcMode jfcMode)
-{
-    return 0x12345678;
-}
-
-std::pair<TokenIdHandle, uint32_t> RdmaHandleManager::GetTokenIdInfo(
-    RdmaHandle rdmaHandle, const BufferKey<uintptr_t, u64> &bufKey)
-{
-    return {0x12345678, 12345678};
-}
-
-bool RdmaHandleManager::GetRtpEnable(RdmaHandle rdmaHandle)
-{
-    return true;
-}
-
-HcclResult RdmaHandleManager::GetEidByIpv4Addr(const IpAddress &addr, IpAddress &eidAddr)
-{
-    Hccl::IpAddress ip("0000:0000:0000:0000:0000:0000:c0a8:0367", AF_INET6);
-    eidAddr = ip;
-    return HCCL_SUCCESS;
-}
-
-void RdmaHandleManager::UboeIpv4ToEid(const IpAddress &ipV4Address, IpAddress &eidAddress, u32 devPhyId)
-{
-    Hccl::IpAddress ip("0000:0000:0000:0000:0000:0000:c0a8:0367", AF_INET6);
-    eidAddress = ip;
 }
 
 SocketStatus Socket::GetAsyncStatus()
@@ -322,6 +275,17 @@ LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaH
 {
 }
 
+LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle,
+    const LocalUbRmaBuffer &parent)
+    : LocalRmaBuffer(buf, RmaType::UB, true),
+      rdmaHandle(rdmaHandle),
+      tokenValue(parent.tokenValue),
+      tokenId(parent.tokenId),
+      tokenIdHandle(parent.tokenIdHandle),
+      reqReg(parent.reqReg)
+{
+}
+
 LocalUbRmaBuffer::~LocalUbRmaBuffer()
 {
 }
@@ -361,26 +325,6 @@ void SaluSleep(uint32_t usec)
     return;
 }
 
-SocketHandleManager::SocketHandleManager()
-{
-}
-
-SocketHandleManager::~SocketHandleManager()
-{
-}
-
-SocketHandleManager &SocketHandleManager::GetInstance()
-{
-    static SocketHandleManager mgr;
-    return mgr;
-}
-
-SocketHandle SocketHandleManager::Create(DevId devicePhyId, const PortData &localPort)
-{
-    int a = 0x12345678;
-    return (void *)&a;
-}
-
 std::shared_ptr<TopoInfo> RankGraphBuilder::GetTopoInfo()
 {
     return nullptr;
@@ -414,6 +358,13 @@ u32 HrtGetDevicePhyIdByIndex(s32 deviceLogicId)
 DevType HrtGetDeviceType()
 {
     return DevType::DEV_TYPE_950;
+}
+
+HcclResult HrtGetMainboardId(uint32_t deviceLogicId, HcclMainboardId &hcclMainboardId)
+{
+    (void)deviceLogicId;
+    hcclMainboardId = HcclMainboardId::MAINBOARD_OTHERS;
+    return HcclResult::HCCL_SUCCESS;
 }
 
 RdmaHandle HrtRaRdmaInit(HrtNetworkMode netMode, RaInterface &in)
@@ -459,7 +410,7 @@ HostSocketHandleManager::HostSocketHandleManager()
 {
 }
 
-SocketStatus Socket::GetStatus()
+SocketStatus Socket::GetStatus(u32 timeout)
 {
     return SocketStatus::OK;
 }
@@ -477,6 +428,11 @@ RtsqBase::RtsqBase(u32 devPhyId, u32 streamId, u32 sqId) : devPhyId_(devPhyId), 
 }
 void RtsqBase::Reset()
 {
+}
+
+HcclResult RtsqBase::GetStreamIdAndTaskIdBySqIdx(u32 sqIdx, uint16_t& streamId, uint16_t& taskId)
+{
+    return HCCL_SUCCESS;
 }
 
 StreamLite::StreamLite(u32 id, u32 sqIds, u32 phyId, u32 cqIds) : id(id), sqId(sqIds), devPhyId(phyId), cqId(cqIds)
@@ -504,12 +460,6 @@ u32 GetKernelExecTimeoutFromEnvConfig()
     return 0;
 }
 
-RdmaHandle RdmaHandleManager::GetByAddr(
-    unsigned int, Hccl::LinkProtoType const &, Hccl::IpAddress &, Hccl::PortDeploymentType)
-{
-    return (void *)0x12345678;
-}
-
 std::vector<ModuleData> AicpuResPackageHelper::ParsePackedData(std::vector<char, std::allocator<char>> &) const
 {
     std::vector<ModuleData> result;
@@ -527,7 +477,7 @@ std::vector<char> AicpuResPackageHelper::GetPackedData(
 
 DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
     const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, const IpAddress &locIpv4Addr,
-    const IpAddress &rmtIpv4Addr)
+    const IpAddress &rmtIpv4Addr, const u8 qos)
     : RmaConnection(nullptr, RmaConnType::UB),
       rdmaHandle(rdmaHandle),
       locAddr(locAddr),
@@ -536,28 +486,32 @@ DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &l
       jfcMode(jfcMode),
       locIpv4Addr(locIpv4Addr),
       rmtIpv4Addr(rmtIpv4Addr),
-      rmtEid(rmtAddr.GetReverseEid())
+      rmtEid(rmtAddr.GetReverseEid()),
+      locEid(locAddr.GetReverseEid()),
+      qos_(qos)
 {
 }
 
 DevUbTpConnection::DevUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
     const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, const IpAddress &locIpv4Addr,
-    const IpAddress &rmtIpv4Addr)
-    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr)
+    const IpAddress &rmtIpv4Addr, const u8 qos)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
+    tpProtocol = TpProtocol::TP;
 }
 
 DevUbCtpConnection::DevUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
     const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, const IpAddress &locIpv4Addr,
-    const IpAddress &rmtIpv4Addr)
-    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr)
+    const IpAddress &rmtIpv4Addr, const u8 qos)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
+    tpProtocol = TpProtocol::CTP;
 }
 
-DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr,
-    const IpAddress &rmtAddr, const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
-    const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr)
-    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr)
+DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+    const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, const IpAddress &locIpv4Addr,
+    const IpAddress &rmtIpv4Addr, const u8 qos)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
     tpProtocol = TpProtocol::UBOE;
 }
@@ -573,7 +527,7 @@ void DevUbConnection::Connect()
 {
 }
 
-void DevUbConnection::SetSqContextInfo(SqContext &sq)
+void DevUbConnection::SetSqContextInfo(SqContext &sq) const
 {
     sq.contextInfo.ubJfs.jfsID = jettyId;
     sq.contextInfo.ubJfs.dbVa = dbAddr;
@@ -584,7 +538,7 @@ void DevUbConnection::SetSqContextInfo(SqContext &sq)
         rmtEid.raw, sizeof(sq.contextInfo.ubJfs.remoteEID));
 }
 
-void DevUbConnection::SetCqContextInfo(CqContext &cq)
+void DevUbConnection::SetCqContextInfo(CqContext &cq) const
 {
     cq.contextInfo.ubJfc.jfcID = cqInfo_.id;
     cq.contextInfo.ubJfc.scqVa = cqInfo_.va;
@@ -896,6 +850,15 @@ RemoteUbRmaBuffer::RemoteUbRmaBuffer(RdmaHandle rdmaHandle) : RemoteRmaBuffer(Rm
 {
 }
 
+RemoteUbRmaBuffer::RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType,
+ 	    const std::string &memInfo) : RemoteRmaBuffer(RmaType::UB)
+{
+    this->addr = addr;
+    this->size = size;
+    this->memType = memType;
+    this->memInfo = memInfo;
+}
+
 RemoteUbRmaBuffer::RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable &rmtDto)
     : RemoteRmaBuffer(RmaType::UB),
       rdmaHandle(rdmaHandle1)
@@ -961,10 +924,6 @@ string RemoteUbRmaBuffer::Describe() const
     return "hello";
 }
 
-SocketHandle SocketHandleManager::Get(unsigned int, Hccl::PortData const &)
-{
-    return (void *)0x12345678;
-}
 UbLocalNotify::UbLocalNotify(RdmaHandle rdmaHandle, bool devUsed)
     : BaseLocalNotify(RmaType::UB, devUsed),
       rdmaHandle(rdmaHandle)
@@ -1018,12 +977,6 @@ UbMemTransport::UbMemTransport(CommonLocRes &commonLocRes, Attribution &attr, co
       rdmaHandle(rdmaHandle1),
       locCntNotifyRes(locCntNotifyRes1)
 {
-}
-
-HcclResult UbMemTransport::FillTagVec(
-    std::vector<LocalRmaBuffer *> &bufferVec, std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &localUserMemTag)
-{
-    return HCCL_SUCCESS;
 }
 
 std::string UbMemTransport::Describe() const
@@ -1111,28 +1064,73 @@ bool UbMemTransport::IsConnsReady()
     return true;
 }
 
+HcclResult UbMemTransport::HandleInitStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendSizeStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvSizeStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendDataStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvDataStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleProcessDataStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendFinStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvFinStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSetReadyStatus()
+{
+    return HCCL_SUCCESS;
+}
+
 TransportStatus UbMemTransport::GetStatus()
 {
     return TransportStatus::READY;
 }
 
-void UbMemTransport::SendExchangeData()
+HcclResult UbMemTransport::SendExchangeData()
 {
+    return HCCL_SUCCESS;
 }
 
-void UbMemTransport::RecvExchangeData()
+HcclResult UbMemTransport::RecvExchangeData()
 {
+    return HCCL_SUCCESS;
 }
 
-bool UbMemTransport::RecvDataProcess()
+HcclResult UbMemTransport::RecvDataProcess(bool &needSendFinish)
 {
     BinaryStream binaryStream(recvData);
-
-    return ConnVecUnpackProc(binaryStream);
+    return ConnVecUnpackProc(binaryStream, needSendFinish);
 }
 
-void UbMemTransport::BufferVecPack(BinaryStream &binaryStream, std::vector<LocalRmaBuffer *> &bufferVec,
-    std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &localUserMemTag)
+void UbMemTransport::BufferVecPack(BinaryStream &binaryStream, std::vector<LocalRmaBuffer *> &bufferVec)
 {
 }
 
@@ -1143,32 +1141,35 @@ void UbMemTransport::CntNotifyVecPack(BinaryStream &binaryStream)
 void UbMemTransport::CntNotifyDescPack(BinaryStream &binaryStream)
 {
 }
-void UbMemTransport::CntNotifyDescUnpack(BinaryStream &binaryStream)
+HcclResult UbMemTransport::CntNotifyDescUnpack(BinaryStream &binaryStream)
 {
+    return HCCL_SUCCESS;
 }
 
-void UbMemTransport::RmtBufferVecUnpackProc(
+HcclResult UbMemTransport::RmtBufferVecUnpackProc(
     u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec, UbRmtBufType type)
 {
+    return HCCL_SUCCESS;
 }
 
-bool UbMemTransport::ConnVecUnpackProc(BinaryStream &binaryStream)
+HcclResult UbMemTransport::ConnVecUnpackProc(BinaryStream &binaryStream, bool &needSendFinish)
 {
-    bool result = true; // 不需要发送 finish
-
-    return result;
+    needSendFinish = false;
+    return HCCL_SUCCESS;
 }
 
 void UbMemTransport::FillRmtRmaBufferVec(RemoteRmaBuffer *rmaBuffer, UbRmtBufType type)
 {
 }
 
-void UbMemTransport::SendFinish()
+HcclResult UbMemTransport::SendFinish()
 {
+    return HCCL_SUCCESS;
 }
 
-void UbMemTransport::RecvFinish()
+HcclResult UbMemTransport::RecvFinish()
 {
+    return HCCL_SUCCESS;
 }
 
 std::vector<char> UbMemTransport::GetUniqueId()
@@ -1185,7 +1186,7 @@ std::vector<char> UbMemTransport::GetUniqueIdV2()
     return result;
 }
 
-std::vector<char> UbMemTransport::GetSingleRmtBufferUniqueId(u64 addr, u64 size, u32 tokenId, u32 tokenValue) const
+std::vector<char> UbMemTransport::GetSingleRmtBufferUniqueId(u64 addr, u64 size, u32 tokenId, u32 tokenValue, u32 notifyId) const
 {
     std::vector<char> result;
 
@@ -1224,12 +1225,7 @@ void UbMemTransport::SaveDfxTaskInfo(const TaskParam &taskParam)
 {
 }
 
-HcclResult UbMemTransport::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
-{
-    return HCCL_SUCCESS;
-}
-
-HcclResult UbMemTransport::GetUserRemoteMem(CommMem **remoteMem, char ***memTags, uint32_t *memNum)
+HcclResult UbMemTransport::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
     return HCCL_SUCCESS;
 }
@@ -1280,6 +1276,15 @@ LocalRdmaRmaBuffer::LocalRdmaRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle r
     : LocalRmaBuffer(buf, RmaType::RDMA),
       rdmaHandle(rdmaHandle)
 {
+}
+
+LocalRdmaRmaBuffer::LocalRdmaRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle, u32 lkey, u32 rkey, MrHandle mrHandle)
+    : LocalRmaBuffer(buf, RmaType::RDMA, true)
+{
+    (void)rdmaHandle;
+    (void)lkey;
+    (void)rkey;
+    (void)mrHandle;
 }
 
 LocalRdmaRmaBuffer::~LocalRdmaRmaBuffer()
@@ -1343,8 +1348,9 @@ void BaseMemTransport::HandshakeMsgPack(BinaryStream &binaryStream)
 {
 }
 
-void BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
+HcclResult BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
 {
+    return HCCL_SUCCESS;
 }
 
 string BaseMemTransport::GetLinkDescInfo()
@@ -1357,20 +1363,23 @@ string BaseMemTransport::DescribeSocket() const
     return "hello";
 }
 
-void BaseMemTransport::CheckLocNotify(CommonLocRes &res)
+HcclResult BaseMemTransport::CheckLocNotify(CommonLocRes &res)
 {
+    return HCCL_SUCCESS;
 }
 
 void BaseMemTransport::CheckLocBuffer(CommonLocRes &res)
 {
 }
 
-void BaseMemTransport::CheckLocConn(CommonLocRes &res)
+HcclResult BaseMemTransport::CheckLocConn(CommonLocRes &res)
 {
+    return HCCL_SUCCESS;
 }
 
-void BaseMemTransport::CheckCommonLocRes(CommonLocRes &res)
+HcclResult BaseMemTransport::CheckCommonLocRes(CommonLocRes &res)
 {
+    return HCCL_SUCCESS;
 }
 HcclResult HrtRaCreateQpWithCq(
     RdmaHandle rdmaHandle, s32 sqEvent, s32 rqEvent, void *sendChannel, void *recvChannel, QpInfo &info, bool isHdcMode)
@@ -1383,20 +1392,6 @@ HcclResult HrtRaDestroyQpWithCq(const QpInfo &info, bool isHdcMode)
     return HCCL_SUCCESS;
 }
 
-HccpHdcManager &HccpHdcManager::GetInstance()
-{
-    static HccpHdcManager hccpHdcManager;
-    return hccpHdcManager;
-}
-
-void HccpHdcManager::Init(u32 deviceLogicId)
-{
-}
-
-HccpHdcManager::~HccpHdcManager()
-{
-}
-
 LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, void *netDevice, bool flag)
     : LocalRmaBuffer(buf, RmaType::UB)
 {
@@ -1404,6 +1399,15 @@ LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, void *netDevice,
 
 LocalIpcRmaBuffer::LocalIpcRmaBuffer(std::shared_ptr<Buffer> buf) : LocalRmaBuffer(buf, RmaType::IPC)
 {
+}
+
+LocalIpcRmaBuffer::LocalIpcRmaBuffer(std::shared_ptr<Buffer> buf, const LocalIpcRmaBuffer& parent)
+    : LocalRmaBuffer(buf, RmaType::IPC, true)
+{
+    (void)memcpy_s(name, RTS_IPC_MEM_NAME_LEN, parent.name, RTS_IPC_MEM_NAME_LEN);
+    ipcPtr   = parent.ipcPtr;
+    ipcOffset = parent.ipcOffset;
+    ipcSize   = parent.ipcSize;
 }
 
 LocalIpcRmaBuffer::~LocalIpcRmaBuffer()
@@ -1417,7 +1421,14 @@ string LocalIpcRmaBuffer::Describe() const
 
 std::unique_ptr<Serializable> LocalIpcRmaBuffer::GetExchangeDto()
 {
-    return nullptr;
+    auto dto = std::make_unique<ExchangeIpcBufferDto>(
+        static_cast<u64>(buf->GetAddr()),
+        static_cast<u64>(buf->GetSize()),
+        ipcOffset,
+        static_cast<u32>(0),
+        buf->GetMemInfo().c_str());
+    (void)memcpy_s(dto->name, RTS_IPC_MEM_NAME_LEN, name, RTS_IPC_MEM_NAME_LEN);
+    return std::unique_ptr<Serializable>(dto.release());
 }
 
 void LocalIpcRmaBuffer::Grant(u32 pid)
@@ -1454,7 +1465,7 @@ Socket *SocketManager::GetConnectedSocket(const SocketConfig &socketConfig) cons
     return nullptr;
 }
 
-bool SocketManager::CheckServerPortListening(const PortData &portData) const
+bool SocketManager::CheckServerPortListening(const PortData &portData, const uint32_t port) const
 {
     return true;
 }
@@ -1483,32 +1494,6 @@ HccpTlvHdcManager::~HccpTlvHdcManager()
 {
 }
 
-CcuComponent &CcuComponent::GetInstance(const int32_t deviceLogicId)
-{
-    static CcuComponent ccuComponent;
-    return ccuComponent;
-}
-
-CcuComponent::~CcuComponent()
-{
-}
-
-CcuResSpecifications &CcuResSpecifications::GetInstance(const int32_t deviceLogicId)
-{
-    static CcuResSpecifications ccuResSpecification;
-    return ccuResSpecification;
-}
-
-HcclResult CcuResSpecifications::GetGsaNum(const uint8_t dieId, uint32_t &gsaNum) const
-{
-    return HcclResult::HCCL_SUCCESS;
-}
-
-HcclResult CcuResSpecifications::GetInstructionNum(const uint8_t dieId, uint32_t &instrNum) const
-{
-    return HcclResult::HCCL_SUCCESS;
-}
-
 HccpPeerManager &HccpPeerManager::GetInstance()
 {
     static HccpPeerManager hccpPeerManager;
@@ -1523,40 +1508,6 @@ void HccpPeerManager::Init(s32 deviceLogicId)
 {
 }
 
-HcclResult CcuResSpecifications::GetXnNum(const uint8_t dieId, uint32_t &xnNum) const
-{
-    return HcclResult::HCCL_SUCCESS;
-}
-
-HcclResult CcuResSpecifications::GetLoopEngineNum(const uint8_t dieId, uint32_t &loopNum) const
-{
-    return HcclResult::HCCL_SUCCESS;
-}
-
-HcclResult CcuResSpecifications::GetMissionNum(const uint8_t dieId, uint32_t &missionNum) const
-{
-    return HcclResult::HCCL_SUCCESS;
-}
-
-HcclResult CcuResSpecifications::GetMsNum(const uint8_t dieId, uint32_t &msNum) const
-{
-    return HcclResult::HCCL_SUCCESS;
-}
-
-CtxMgrImp &CtxMgrImp::GetInstance(s32 deviceLogicId)
-{
-    static CtxMgrImp contextManager;
-    return contextManager;
-}
-
-CtxMgrImp::CtxMgrImp()
-{
-}
-
-CtxMgrImp::~CtxMgrImp()
-{
-}
-
 InnerNetDevManager &InnerNetDevManager::GetInstance()
 {
     static InnerNetDevManager instance;
@@ -1565,17 +1516,6 @@ InnerNetDevManager &InnerNetDevManager::GetInstance()
 
 InnerNetDev::~InnerNetDev()
 {
-}
-
-CcuResBatchAllocator &CcuResBatchAllocator::GetInstance(const int32_t deviceLogicId)
-{
-    static CcuResBatchAllocator ccuResBatchAllocator;
-    return ccuResBatchAllocator;
-}
-
-HcclResult CcuResSpecifications::GetCkeNum(const uint8_t dieId, uint32_t &ckeNum) const
-{
-    return HcclResult::HCCL_SUCCESS;
 }
 
 TpManager &TpManager::GetInstance(const int32_t deviceLogicId)
@@ -2242,6 +2182,17 @@ u32 Hccl::HcclCommunicator::GetRankInParentComm()
     return 0;
 }
 
+const std::string &Hccl::HcclCommunicator::GetId() const
+{
+    static const std::string id = "group";
+    return id;
+}
+
+u32 Hccl::HcclCommunicator::GetDeviceLogicId() const
+{
+    return 0;
+}
+
 HcclResult CcuCleanTaskKillState(const int32_t deviceLogicId)
 {
     return HCCL_SUCCESS;
@@ -2584,12 +2535,7 @@ P2PTransport::P2PTransport(
 {
 }
 
-HcclResult P2PTransport::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
-{
-    return HCCL_SUCCESS;
-}
-
-HcclResult P2PTransport::GetUserRemoteMem(CommMem **remoteMem, char ***memTags, uint32_t *memNum)
+HcclResult P2PTransport::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
     return HCCL_SUCCESS;
 }
@@ -2746,19 +2692,37 @@ HcclResult HcclGetRankGraphV2(HcclComm *comm, void **rankGraph)
 
 namespace Hccl {
 
-std::pair<uint32_t, uint32_t> RdmaHandleManager::GetDieAndFuncId(RdmaHandle rdmaHandle)
-{
-    return {0, 0};
-}
-
 HcclResult TpManager::GetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo, bool isSync)
 {
+    tpInfo.tpHandle = 1;
+    tpInfo.mappedJettyPriority = static_cast<uint32_t>(param.qos & 0xFU);
+    tpInfo.hasMappedJettyPriority = true;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult TpManager::ReleaseTpInfo(const RaUbGetTpInfoParam &param, const TpInfo &tpInfo)
 {
+    (void)param;
+    (void)tpInfo;
     return HcclResult::HCCL_SUCCESS;
+}
+
+void ReleaseUbConnectionTp(const int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
+    const TpProtocol tpProtocol, TpInfo &tpInfo, const uint32_t requestQos)
+{
+    (void)devLogicId;
+    (void)locAddr;
+    (void)rmtAddr;
+    (void)tpProtocol;
+    (void)requestQos;
+    tpInfo.tpHandle = 0;
+}
+
+HrtRaUbLocalMemRegOutParam HrtRaUbLocalMemReg(RdmaHandle handle, const HrtRaUbLocMemRegParam &in)
+{
+    (void)handle;
+    (void)in;
+    return HrtRaUbLocalMemRegOutParam{};
 }
 
 HrtRaUbJettyCreatedOutParam HrtRaUbCreateJetty(RdmaHandle handle, const HrtRaUbCreateJettyParam &in)
@@ -2795,7 +2759,73 @@ HrtRaUbSendWrRespParam HrtRaUbPostSend(JettyHandle jettyHandle, HrtRaUbSendWrReq
     return HrtRaUbSendWrRespParam{};
 }
 }
+
 int32_t HcommChannelRegisterDfx(ChannelHandle channel, std::function<HcclResult(unsigned int, unsigned int, const Hccl::TaskParam&, unsigned long long)> callback)
 {
     return 0;
 }
+
+namespace Hccl {
+    using namespace std;
+
+    RdmaHandle HrtRaUbCtxInit(const HrtRaUbCtxInitParamDef &in) 
+    {
+        return reinterpret_cast<RdmaHandle>(0x1);
+    }
+
+    u64 HrtRaUbCreateJfc(RdmaHandle handle, CqCreateInfo &cqInfo, HrtUbJfcMode jfcMode)
+    {
+        return 0x2;
+    }
+
+    u64 HrtRaUbCreateJfcUserCtl(RdmaHandle handle, CqCreateInfo &cqInfo)
+    {
+        return 0x3;
+    }
+
+    SocketHandle HrtRaSocketInit(HrtNetworkMode netMode, RaInterface &in)
+    {
+        return reinterpret_cast<SocketHandle>(0x04);
+    }
+
+    vector<HrtDevEidInfo> HrtRaGetDevEidInfoList(const HRaInfo &raInfo)
+    {
+        return {};
+    }
+
+    HcclResult HrtRaGetEidByIp(RdmaHandle handle, const vector<IpAddress> &ipV4Address, vector<IpAddress> &eidAddrList)
+    {
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult HrtGetUboeFlagEnable(u32 devPhyId)
+    {
+        return HCCL_E_NOT_FOUND;
+    }
+
+    bool HraGetRtpEnable(RdmaHandle handle)
+    {
+        return false;
+    }
+
+    pair<uint32_t, uint32_t> HraGetDieAndFuncId(RdmaHandle handle)
+    {
+        return make_pair(static_cast<uint32_t>(0), static_cast<uint32_t>(0));
+    }
+
+    pair<u64, uint32_t> RaUbAllocTokenIdHandle(RdmaHandle handle)
+    {
+        return make_pair(static_cast<u64>(0), static_cast<uint32_t>(0));
+    }
+
+    void HrtRaInit(HRaInitConfig &cfg)
+    {
+  
+    }
+
+    HcclResult HrtOpenTsdProcess(u32 deviceLogicId)
+    {
+        return HCCL_SUCCESS;
+    }
+
+} // namespace Hccl

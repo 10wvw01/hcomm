@@ -31,10 +31,6 @@ UbMemTransport::UbMemTransport(CommonLocRes &commonLocRes, Attribution &attr, co
       locCntNotifyRes(locCntNotifyRes1), isRecvFirst_(isRecvFirst)
 {
     HCCL_INFO("source: %s", locCntNotifyRes.Describe().c_str());
-    HcclResult result = FillTagVec(commonLocRes.bufferVec, localUserMemTag_);
-    CHK_RET_THROW(InternalException,
-        StringFormat("[UbMemTransport][UbMemTransport] failed to construct UbMemTransport."),
-        result);
 }
 
 UbMemTransport::UbMemTransport(CommonLocRes &commonLocRes, Attribution &attr, const LinkData &linkData,
@@ -44,44 +40,6 @@ UbMemTransport::UbMemTransport(CommonLocRes &commonLocRes, Attribution &attr, co
       locCntNotifyRes(locCntNotifyRes1)
 {
     HCCL_INFO("source: %s", locCntNotifyRes.Describe().c_str());
-    HcclResult result = FillTagVec(commonLocRes.bufferVec, localUserMemTag_);
-    CHK_RET_THROW(InternalException,
-        StringFormat("[UbMemTransport][UbMemTransport] failed to construct UbMemTransport."),
-        result);
-}
-
-HcclResult UbMemTransport::FillTagVec(std::vector<LocalRmaBuffer *> &bufferVec,
-    std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &tagVec)
-{
-    bufferNum += bufferVec.size();
-    if (bufferNum == 0) {
-        HCCL_WARNING("[UbMemTransport][FillTagVec] bufferNum is 0.");
-    }
-    if (UNLIKELY(bufferNum > MAX_BUFFER_NUM)) {
-        HCCL_ERROR("[UbMemTransport][FillTagVec] totalBufferNum[%u] exceeds limit[%u]", bufferNum, MAX_BUFFER_NUM);
-        return HCCL_E_PARA;
-    }
-    HCCL_INFO("[UbMemTransport][FillTagVec] bufferNum[%zu]", bufferVec.size());
-    localUserMemTag_.reserve(bufferNum);
-    uint32_t index = 0;
-    for (auto &localRmaBuffer : bufferVec) {
-        std::array<char, HCCL_RES_TAG_MAX_LEN> memTag{};
-        if (localRmaBuffer == nullptr) {
-            HCCL_WARNING("[UbMemTransport][FillTagVec] localRmaBuffer is nullptr. memHandleNum[%u]", index);
-        } else {
-            CHK_PTR_NULL(localRmaBuffer->GetBuf());
-            std::string tag = localRmaBuffer->GetBuf()->GetMemTag();
-            if (UNLIKELY(tag.size() >= HCCL_RES_TAG_MAX_LEN)) {
-                HCCL_ERROR("[UbMemTransport][FillTagVec] tagSize exceeds limit[%u]", HCCL_RES_TAG_MAX_LEN);
-                return HCCL_E_PARA;
-            }
-            CHK_SAFETY_FUNC_RET(memcpy_s(memTag.data(), memTag.size(), tag.c_str(), tag.size()));
-            HCCL_INFO("[UbMemTransport][FillTagVec] memHandleNum[%u] memTag[%s]", index, memTag.data());
-        }
-        tagVec.push_back(memTag);
-        index++;
-    }
-    return HCCL_SUCCESS;
 }
 
 std::string UbMemTransport::Describe() const
@@ -454,70 +412,147 @@ bool UbMemTransport::IsConnsReady()
     return true;
 }
 
+HcclResult UbMemTransport::StatusMachine()
+{
+    TRY_CATCH_RETURN(
+        if (socket == nullptr) {
+            HCCL_ERROR("[UbMemTransport][StatusMachine]socket is nullptr, please check");
+            return HcclResult::HCCL_E_INTERNAL;
+        }
+        SocketStatus socketStatus = isHost_ ? socket->GetStatus() : socket->GetAsyncStatus();
+        if (socketStatus == Hccl::SocketStatus::INIT || socketStatus == Hccl::SocketStatus::TIMEOUT) {
+            HCCL_ERROR("[UbMemTransport][StatusMachine]socket timeout or no link, please check");
+            return HcclResult::HCCL_E_INTERNAL;
+        }
+        
+        if (socketStatus != Hccl::SocketStatus::OK) {
+            return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
+        }
+        switch (ubStatus) {
+            case UbStatus::INIT:
+                CHK_RET(HandleInitStatus());
+                break;
+            case UbStatus::SEND_SIZE:
+                CHK_RET(HandleSendSizeStatus());
+                break;
+            case UbStatus::RECV_SIZE:
+                CHK_RET(HandleRecvSizeStatus());
+                break;
+            case UbStatus::SEND_DATA:
+                CHK_RET(HandleSendDataStatus());
+                break;
+            case UbStatus::RECV_DATA:
+                CHK_RET(HandleRecvDataStatus());
+                break;
+            case UbStatus::PROCESS_DATA:
+                CHK_RET(HandleProcessDataStatus());
+                break;
+            case UbStatus::SEND_FIN:
+                CHK_RET(HandleSendFinStatus());
+                break;
+            case UbStatus::RECV_FIN:
+                CHK_RET(HandleRecvFinStatus());
+                break;
+            case UbStatus::SET_READY:
+                CHK_RET(HandleSetReadyStatus());
+                break;
+            default:
+                break;
+        }
+    );
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleInitStatus()
+{
+    ubStatus = UbStatus::SEND_SIZE;
+    baseStatus = TransportStatus::SOCKET_OK;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendSizeStatus()
+{
+    if (IsResReady()) {
+        CHK_RET(SendDataSize());
+        ubStatus = UbStatus::RECV_SIZE;
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvSizeStatus()
+{
+    CHK_RET(RecvDataSize());
+    ubStatus = isRecvFirst_ ? UbStatus::RECV_DATA : UbStatus::SEND_DATA;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendDataStatus()
+{
+    CHK_RET(SendExchangeData());
+    ubStatus = isRecvFirst_ ? UbStatus::PROCESS_DATA : UbStatus::RECV_DATA;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvDataStatus()
+{
+    CHK_RET(RecvExchangeData());
+    ubStatus = isRecvFirst_ ? UbStatus::SEND_DATA : UbStatus::PROCESS_DATA;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleProcessDataStatus()
+{
+    bool needSendFinish = false;
+    CHK_RET(RecvDataProcess(needSendFinish));
+    if (needSendFinish) {
+        ubStatus = UbStatus::SEND_FIN;
+    } else {
+        SetBaseStatusReady();
+        ubStatus = UbStatus::READY;
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendFinStatus()
+{
+    if (IsConnsReady()) {
+        CHK_RET(SendFinish());
+        ubStatus = UbStatus::RECV_FIN;
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleRecvFinStatus()
+{
+    CHK_RET(RecvFinish());
+    ubStatus = UbStatus::SET_READY;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSetReadyStatus()
+{
+    SetBaseStatusReady();
+    ubStatus = UbStatus::READY;
+    return HCCL_SUCCESS;
+}
+
 TransportStatus UbMemTransport::GetStatus()
 {
-    if (baseStatus == TransportStatus::READY) {
-        return baseStatus;
-    } else if (baseStatus == TransportStatus::INIT) {
-        ubStatus = UbStatus::INIT;
-    }
-
-    if (!IsSocketReady()) {
+    if (baseStatus == TransportStatus::READY
+        || baseStatus == TransportStatus::CONNECT_FAILED
+        || baseStatus == TransportStatus::SOCKET_TIMEOUT) {
         return baseStatus;
     }
 
-    switch (ubStatus) {
-        case UbStatus::INIT:
-            ubStatus = UbStatus::SEND_SIZE;
-            baseStatus = TransportStatus::SOCKET_OK;
-            break;
-        case UbStatus::SEND_SIZE:
-            if (IsResReady()) {
-                SendDataSize();
-                ubStatus = UbStatus::RECV_SIZE;
-            }
-            break;
-        case UbStatus::RECV_SIZE:
-            RecvDataSize();
-            ubStatus = isRecvFirst_ ? UbStatus::RECV_DATA : UbStatus::SEND_DATA;
-            break;
-        case UbStatus::SEND_DATA:
-            SendExchangeData();
-            ubStatus = isRecvFirst_ ? UbStatus::PROCESS_DATA : UbStatus::RECV_DATA;
-            break;
-        case UbStatus::RECV_DATA:
-            RecvExchangeData();
-            ubStatus = isRecvFirst_ ? UbStatus::SEND_DATA : UbStatus::PROCESS_DATA;
-            break;
-        case UbStatus::PROCESS_DATA:
-            if (RecvDataProcess()) { // 收消息中，如果设置到connection的建链，则需要发送 finish
-                ubStatus = UbStatus::SEND_FIN;
-            } else { // 不需要发送finish，则将transport状态调整为 ready
-                SetBaseStatusReady();
-                ubStatus = UbStatus::READY;
-            }
-            break;
-        case UbStatus::SEND_FIN:
-            if (IsConnsReady()) {
-                SendFinish();
-                ubStatus = UbStatus::RECV_FIN;
-            }
-            break;
-        case UbStatus::RECV_FIN:
-            RecvFinish();
-            ubStatus = UbStatus::SET_READY;
-            break;
-        case UbStatus::SET_READY:
-            SetBaseStatusReady();
-            ubStatus = UbStatus::READY;
-            break;
-        default:
-            break;
+    HcclResult ret = StatusMachine();
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[UbMemTransport::GetStatus] StatusMachine failed, ret=%d", ret);
+        baseStatus = TransportStatus::CONNECT_FAILED;
     }
     return baseStatus;
 }
 
-void UbMemTransport::SendDataSize()
+HcclResult UbMemTransport::SendDataSize()
 {
     notifyNum    = commonLocRes.notifyVec.size(); // 需要交换的notify数量
     bufferNum    = commonLocRes.bufferVec.size(); // 需要交换的buffer数量
@@ -532,7 +567,7 @@ void UbMemTransport::SendDataSize()
     BinaryStream binaryStream;
     HandshakeMsgPack(binaryStream);
     NotifyVecPack(binaryStream);
-    BufferVecPack(binaryStream, commonLocRes.bufferVec, localUserMemTag_);
+    BufferVecPack(binaryStream, commonLocRes.bufferVec);
     CntNotifyVecPack(binaryStream);
     CntNotifyDescPack(binaryStream);
     ConnVecPack(binaryStream);
@@ -541,64 +576,122 @@ void UbMemTransport::SendDataSize()
     u32 sendSize = sendData.size();
 
     // 发送数据包尺寸
+    bool ret = false;
     if (isHost_) {
-        socket->Send(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+        ret = socket->Send(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
     } else {
         socket->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+        ret = true;
+    }
+    if (!ret) {
+        HCCL_ERROR("[UbMemTransport::SendDataSize] Send size failed");
+        return HCCL_E_INTERNAL;
     }
     HCCL_INFO("[UbMemTransport::%s] Send size[%u] of data success. [%zu] bytes sent.",
         __func__, sendSize, sizeof(sendSize));
+    return HCCL_SUCCESS;
 }
 
-void UbMemTransport::RecvDataSize()
+HcclResult UbMemTransport::RecvDataSize()
 {
     // 接收数据包尺寸
+    bool ret = false;
     if (isHost_) {
-        socket->Recv(reinterpret_cast<u8 *>(&exchangeDataSize), sizeof(exchangeDataSize));
+        ret = socket->Recv(reinterpret_cast<u8 *>(&exchangeDataSize), sizeof(exchangeDataSize));
     } else {
         socket->RecvAsync(reinterpret_cast<u8 *>(&exchangeDataSize), sizeof(exchangeDataSize));
+        ret = true;
+    }
+    if (!ret) {
+        HCCL_ERROR("[UbMemTransport::RecvDataSize] Recv size failed");
+        return HCCL_E_INTERNAL;
     }
     HCCL_INFO("[UbMemTransport::%s] Receive size[%u] of data success. [%zu] bytes received.",
         __func__, exchangeDataSize, sizeof(exchangeDataSize));
+    return HCCL_SUCCESS;
 }
 
-void UbMemTransport::SendExchangeData()
+HcclResult UbMemTransport::SendExchangeData()
 {
+    bool ret = false;
     if (isHost_) {
-        socket->Send(reinterpret_cast<u8 *>(sendData.data()), sendData.size());
+        ret = socket->Send(reinterpret_cast<u8 *>(sendData.data()), sendData.size());
     } else {
         socket->SendAsync(reinterpret_cast<u8 *>(sendData.data()), sendData.size());
+        ret = true;
+    }
+    if (!ret) {
+        HCCL_ERROR("[UbMemTransport::SendExchangeData] Send data failed");
+        return HCCL_E_INTERNAL;
     }
     HCCL_INFO("send data %s, size=%llu", GetLinkDescInfo().c_str(), sendData.size());
+    return HCCL_SUCCESS;
 }
 
-void UbMemTransport::RecvExchangeData()
+HcclResult UbMemTransport::RecvExchangeData()
 {
     recvData.resize(exchangeDataSize);
+    bool ret = false;
     if (isHost_) {
-        socket->Recv(reinterpret_cast<u8 *>(recvData.data()), recvData.size());
+        ret = socket->Recv(reinterpret_cast<u8 *>(recvData.data()), recvData.size());
     } else {
         socket->RecvAsync(reinterpret_cast<u8 *>(recvData.data()), recvData.size());
+        ret = true;
+    }
+    if (!ret) {
+        HCCL_ERROR("[UbMemTransport::RecvExchangeData] Recv data failed");
+        return HCCL_E_INTERNAL;
     }
 
     HCCL_INFO("recv data %s, size=%llu", GetLinkDescInfo().c_str(), recvData.size());
+    return HCCL_SUCCESS;
 }
 
-bool UbMemTransport::RecvDataProcess()
+HcclResult UbMemTransport::RecvDataProcess(bool &needSendFinish)
 {
     HCCL_INFO("RecvDataProcess: link=%s, size=%llu, exchangeDataSize=%u", GetLinkDescInfo().c_str(), recvData.size(),
                exchangeDataSize);
     BinaryStream binaryStream(recvData);
-    HandshakeMsgUnpack(binaryStream);
-    RmtBufferVecUnpackProc(notifyNum, binaryStream, rmtNotifyVec, UbRmtBufType::NOTIFY);
-    RmtBufferVecUnpackProc(bufferNum, binaryStream, rmtBufferVec, UbRmtBufType::BUFFER);
-    RmtBufferVecUnpackProc(cntNotifyNum, binaryStream, rmtCntNotifyVec, UbRmtBufType::CNT_NOTIFY);
-    CntNotifyDescUnpack(binaryStream);
-    return ConnVecUnpackProc(binaryStream);
+    HcclResult ret = HandshakeMsgUnpack(binaryStream);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[UbMemTransport::RecvDataProcess] HandshakeMsgUnpack failed, ret=%d", ret);
+        return ret;
+    }
+    
+    ret = RmtBufferVecUnpackProc(notifyNum, binaryStream, rmtNotifyVec, UbRmtBufType::NOTIFY);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[UbMemTransport::RecvDataProcess] RmtBufferVecUnpackProc notify failed, ret=%d", ret);
+        return ret;
+    }
+    
+    ret = RmtBufferVecUnpackProc(bufferNum, binaryStream, rmtBufferVec, UbRmtBufType::BUFFER);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[UbMemTransport::RecvDataProcess] RmtBufferVecUnpackProc buffer failed, ret=%d", ret);
+        return ret;
+    }
+    
+    ret = RmtBufferVecUnpackProc(cntNotifyNum, binaryStream, rmtCntNotifyVec, UbRmtBufType::CNT_NOTIFY);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[UbMemTransport::RecvDataProcess] RmtBufferVecUnpackProc cntNotify failed, ret=%d", ret);
+        return ret;
+    }
+    
+    ret = CntNotifyDescUnpack(binaryStream);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[UbMemTransport::RecvDataProcess] CntNotifyDescUnpack failed, ret=%d", ret);
+        return ret;
+    }
+    
+    ret = ConnVecUnpackProc(binaryStream, needSendFinish);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[UbMemTransport::RecvDataProcess] ConnVecUnpackProc failed, ret=%d", ret);
+        return ret;
+    }
+    
+    return HCCL_SUCCESS;
 }
 
-void UbMemTransport::BufferVecPack(BinaryStream &binaryStream, std::vector<LocalRmaBuffer *> &bufferVec,
-    std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &tagVec)
+void UbMemTransport::BufferVecPack(BinaryStream &binaryStream, std::vector<LocalRmaBuffer *> &bufferVec)
 {
     binaryStream << static_cast<u32>(bufferVec.size());
     HCCL_INFO("start pack %s bufferVec", transportType.Describe().c_str());
@@ -615,13 +708,6 @@ void UbMemTransport::BufferVecPack(BinaryStream &binaryStream, std::vector<Local
             HCCL_INFO("pack buffer pos=%u, dto is null %s", pos, exchangeDto.Describe().c_str());
         }
         pos++;
-    }
-
-    for (const auto& tag : tagVec) {
-        // 逐个字节传输
-        for (uint32_t i = 0; i < HCCL_RES_TAG_MAX_LEN; ++i) {
-            binaryStream << static_cast<u8>(tag[i]);
-        }
     }
 }
 
@@ -648,13 +734,13 @@ void UbMemTransport::CntNotifyDescPack(BinaryStream &binaryStream)
         binaryStream << it;
     }
 }
-void UbMemTransport::CntNotifyDescUnpack(BinaryStream &binaryStream)
+HcclResult UbMemTransport::CntNotifyDescUnpack(BinaryStream &binaryStream)
 {
     u32 descSize;
     binaryStream >> descSize;
     if (descSize != cntNotifyDescSize) {
-        MACRO_THROW(InvalidParamsException,
-                    StringFormat("CntNotifyDescUnpack size=%u is not equal to rmtNum=%u", descSize, cntNotifyDescSize));
+        HCCL_ERROR("[UbMemTransport::CntNotifyDescUnpack] size=%u is not equal to rmtNum=%u", descSize, cntNotifyDescSize);
+        return HCCL_E_PARA;
     }
     rmtCntNotifyDesc.clear();
     u32 pos = 0;
@@ -664,17 +750,18 @@ void UbMemTransport::CntNotifyDescUnpack(BinaryStream &binaryStream)
         rmtCntNotifyDesc.push_back(c);
     }
     HCCL_INFO("unpack cntNotify Desc=%s", Bytes2hex(rmtCntNotifyDesc.data(), rmtCntNotifyDesc.size()).c_str());
+    return HCCL_SUCCESS;
 }
 
-void UbMemTransport::RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec,
+HcclResult UbMemTransport::RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec,
                                             UbRmtBufType type)
 {
     u32 rmtNum;
     binaryStream >> rmtNum;
     if (UNLIKELY(type == UbRmtBufType::BUFFER && rmtNum > MAX_BUFFER_NUM)) {
-        MACRO_THROW(InvalidParamsException,
-            StringFormat("[UbMemTransport][RmtBufferVecUnpackProc] rmtNum[%u] exceeds limit[%u]",
-            rmtNum, MAX_BUFFER_NUM));
+        HCCL_ERROR("[UbMemTransport][RmtBufferVecUnpackProc] rmtNum[%u] exceeds limit[%u]",
+            rmtNum, MAX_BUFFER_NUM);
+        return HCCL_E_PARA;
     }
 
     // 允许本端和远端交换内存数量不一致
@@ -703,31 +790,20 @@ void UbMemTransport::RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStre
         }
     }
 
-    rmtMemTagTemp_.clear();
-    if (type == UbRmtBufType::BUFFER) {
-        rmtMemTagTemp_.resize(rmtNum);
-        for (auto& tag : rmtMemTagTemp_) {
-            for (uint32_t i = 0; i < HCCL_RES_TAG_MAX_LEN; ++i) {
-                u8 byte;
-                binaryStream >> byte;
-                tag[i] = static_cast<char>(byte);
-            }
-        }
-    }
-    remoteUserMemTag_.insert(remoteUserMemTag_.end(), rmtMemTagTemp_.begin(), rmtMemTagTemp_.end());
+    return HCCL_SUCCESS;
 }
 
-bool UbMemTransport::ConnVecUnpackProc(BinaryStream &binaryStream)
+HcclResult UbMemTransport::ConnVecUnpackProc(BinaryStream &binaryStream, bool &needSendFinish)
 {
     u32 rmtConnNum;
     binaryStream >> rmtConnNum;
     HCCL_INFO("start unpack conn %s connNum=%u, rmtConnNum=%u", GetLinkDescInfo().c_str(), connNum, rmtConnNum);
     if (connNum != rmtConnNum) {
-        MACRO_THROW(InvalidParamsException,
-                    StringFormat("connNum=%u is not equal to rmtConnNum=%u", connNum, rmtConnNum));
+        HCCL_ERROR("[UbMemTransport::ConnVecUnpackProc] connNum=%u is not equal to rmtConnNum=%u", connNum, rmtConnNum);
+        return HCCL_E_PARA;
     }
 
-    bool result = false; // 不需要发送 finish
+    needSendFinish = false; // 不需要发送 finish
     for (u32 i = 0; i < rmtConnNum; i++) {
         u32 pos;
         binaryStream >> pos;
@@ -739,10 +815,10 @@ bool UbMemTransport::ConnVecUnpackProc(BinaryStream &binaryStream)
                        commonLocRes.connVec[i]->Describe().c_str());
             commonLocRes.connVec[i]->ParseRmtExchangeDto(rmtDto);
             commonLocRes.connVec[i]->ImportRmtDto();
-            result = true; // connection 建链，需要发送finish
+            needSendFinish = true; // connection 建链，需要发送finish
         }
     }
-    return result;
+    return HCCL_SUCCESS;
 }
 
 void UbMemTransport::FillRmtRmaBufferVec(RemoteRmaBuffer *rmaBuffer, UbRmtBufType type)
@@ -752,28 +828,42 @@ void UbMemTransport::FillRmtRmaBufferVec(RemoteRmaBuffer *rmaBuffer, UbRmtBufTyp
     }
 }
 
-void UbMemTransport::SendFinish()
+HcclResult UbMemTransport::SendFinish()
 {
     HCCL_INFO("start send Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
     sendFinishMsg = std::vector<char>(FINISH_MSG, FINISH_MSG + FINISH_MSG_SIZE);
+    bool ret = false;
     if (isHost_) {
-        socket->Send(reinterpret_cast<u8 *>(sendFinishMsg.data()), FINISH_MSG_SIZE);
+        ret = socket->Send(reinterpret_cast<u8 *>(sendFinishMsg.data()), FINISH_MSG_SIZE);
     } else {
         socket->SendAsync(reinterpret_cast<u8 *>(sendFinishMsg.data()), FINISH_MSG_SIZE);
+        ret = true;
+    }
+    if (!ret) {
+        HCCL_ERROR("[UbMemTransport::SendFinish] Send finish msg failed");
+        return HCCL_E_INTERNAL;
     }
     HCCL_INFO("end send Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
+    return HCCL_SUCCESS;
 }
 
-void UbMemTransport::RecvFinish()
+HcclResult UbMemTransport::RecvFinish()
 {
     recvFinishMsg.resize(FINISH_MSG_SIZE);
     HCCL_INFO("start recv Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
+    bool ret = false;
     if (isHost_) {
-        socket->Recv(reinterpret_cast<u8 *>(recvFinishMsg.data()), FINISH_MSG_SIZE);
+        ret = socket->Recv(reinterpret_cast<u8 *>(recvFinishMsg.data()), FINISH_MSG_SIZE);
     } else {
         socket->RecvAsync(reinterpret_cast<u8 *>(recvFinishMsg.data()), FINISH_MSG_SIZE);
+        ret = true;
+    }
+    if (!ret) {
+        HCCL_ERROR("[UbMemTransport::RecvFinish] Recv finish msg failed");
+        return HCCL_E_INTERNAL;
     }
     HCCL_INFO("end recv Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
+    return HCCL_SUCCESS;
 }
 
 std::vector<char> UbMemTransport::GetUniqueId()
@@ -864,14 +954,16 @@ std::vector<char> UbMemTransport::PackConnData()
     return result;
 }
 
-std::vector<char> UbMemTransport::GetSingleRmtBufferUniqueId(u64 addr, u64 size, u32 tokenId, u32 tokenValue) const
+std::vector<char> UbMemTransport::GetSingleRmtBufferUniqueId(u64 addr, u64 size, u32 tokenId, u32 tokenValue,
+    u32 notifyId) const
 {
     BinaryStream binaryStream;
     binaryStream << addr;
     binaryStream << size;
     binaryStream << tokenId;
     binaryStream << tokenValue;
-    HCCL_INFO("UbMemTransport RmtBuffer[addr=0x%llx, size=0x%llx]", addr, size);
+    binaryStream << notifyId;
+    HCCL_INFO("UbMemTransport RmtBuffer[addr=0x%llx, size=0x%llx, notifyId=%u]", addr, size, notifyId);
     std::vector<char> result;
     binaryStream.Dump(result);
     return result;
@@ -896,10 +988,11 @@ std::vector<char> UbMemTransport::GetRmtBufferUniqueIds(RemoteBufferVec &bufferV
     for (auto &it : bufferVec) {
         std::vector<char> uniqueId;
         if (it != nullptr) {
-            uniqueId = GetSingleRmtBufferUniqueId(it->GetAddr(), it->GetSize(), it->GetTokenId(), it->GetTokenValue());
+            uniqueId = GetSingleRmtBufferUniqueId(it->GetAddr(), it->GetSize(), it->GetTokenId(), it->GetTokenValue(),
+                it->GetNotifyId());
             HCCL_INFO("UbMemTransport::GetRmtBufferUniqueIds, %s", it->Describe().c_str());
         } else {
-            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0); // 填充一个空的buffer
+            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0, UINT32_MAX); // 填充一个空的buffer
             HCCL_INFO("UbMemTransport::GetRmtBufferUniqueIds, null buffer");
         }
         result.insert(result.end(), uniqueId.begin(), uniqueId.end());
@@ -914,10 +1007,11 @@ std::vector<char> UbMemTransport::GetLocBufferUniqueIds(LocalBufferVec &bufferVe
     for (auto &it : bufferVec) {
         std::vector<char> uniqueId;
         if (it != nullptr) {
-            uniqueId = GetSingleRmtBufferUniqueId(it->GetAddr(), it->GetSize(), it->GetTokenId(), it->GetTokenValue());
+            uniqueId = GetSingleRmtBufferUniqueId(it->GetAddr(), it->GetSize(), it->GetTokenId(), it->GetTokenValue(),
+                UINT32_MAX);
             HCCL_INFO("UbMemTransport::GetLocBufferUniqueIds, %s", it->Describe().c_str());
         } else {
-            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0); // 填充一个空的buffer
+            uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0, UINT32_MAX); // 填充一个空的buffer
             HCCL_INFO("UbMemTransport::GetLocBufferUniqueIds, null buffer");
         }
         result.insert(result.end(), uniqueId.begin(), uniqueId.end());
@@ -946,71 +1040,12 @@ void UbMemTransport::SaveDfxTaskInfo(const TaskParam &taskParam)
     callback(streamId, taskId, taskParam);
 }
 
-HcclResult UbMemTransport::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) 
-{
-    CHK_PRT_RET(!remoteMem, HCCL_ERROR("[GetRemoteMem] remoteMem is nullptr"), HCCL_E_PARA);
-    CHK_PRT_RET(!memNum, HCCL_ERROR("[GetRemoteMem] memNum is nullptr"), HCCL_E_PARA);
- 
-    *remoteMem = nullptr;
-    *memNum = 0;
- 
-    std::lock_guard<std::mutex> lock(remoteMemsMutex_);
- 
-    uint32_t totalCount = rmtBufferVec.size();
-    if (totalCount == 0) {
-        HCCL_INFO("[GetRemoteMem] No remote memory regions available");
-        return HCCL_SUCCESS;
-    }
-    // 释放之前的内存
-    remoteMemsPtr_.reset();  
-    remoteMemsPtr_ = std::make_unique<HcclMem[]>(totalCount);
-    CHK_PTR_NULL(remoteMemsPtr_);
-
-    for (uint32_t i = 0; i < totalCount; i++) {
-        auto& rmtRmaBuffer = rmtBufferVec[i];
-        remoteMemsPtr_[i].type = rmtRmaBuffer->GetMemType();
-        remoteMemsPtr_[i].addr = reinterpret_cast<void *>(rmtRmaBuffer->GetAddr());
-        remoteMemsPtr_[i].size = rmtRmaBuffer->GetSize();
-        memTags[i] = const_cast<char*>(rmtRmaBuffer->GetMemTag().c_str());
-        HCCL_INFO("[%s] addr[%p] size[%zu] rmtRmaBuffer[%p]", 
-            __func__, reinterpret_cast<void *>(rmtRmaBuffer->GetAddr()), rmtRmaBuffer->GetSize(), rmtRmaBuffer.get());
-    }
-
-    *memNum = totalCount;
-    *remoteMem = remoteMemsPtr_.get();
-    return HCCL_SUCCESS;
-}
-
-HcclResult UbMemTransport::GetUserRemoteMem(CommMem **remoteMem, char ***memTags, uint32_t *memNum)
+HcclResult UbMemTransport::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
     std::lock_guard<std::mutex> lock(remoteMemsMutex_);
-    if (rmtBufferVec.size() == 0) {
-        HCCL_ERROR("[UbMemTransport][GetUserRemoteMem] bufferNum is 0.");
-        return HCCL_E_PARA;
-    }
-    uint32_t userMemCount = rmtBufferVec.size() - 1; // 默认 cclBuffer 数量为1，后续出现1的含义也是 cclBufferNum
-    auto cacheBuilder = [](RemoteMemCtx<std::unique_ptr<RemoteUbRmaBuffer>> &remoteMemCtx, uint32_t index) {
-        auto &rmtBuffer = remoteMemCtx.rmtBufferVec[index + 1];
-        if (rmtBuffer == nullptr) {
-            return;
-        }
-        switch (rmtBuffer->GetMemType()) {
-                case HCCL_MEM_TYPE_DEVICE:
-                    remoteMemCtx.remoteUserMems[index].type = COMM_MEM_TYPE_DEVICE;
-                    break;
-                case HCCL_MEM_TYPE_HOST:
-                    remoteMemCtx.remoteUserMems[index].type = COMM_MEM_TYPE_HOST;
-                    break;
-                default:
-                    remoteMemCtx.remoteUserMems[index].type = COMM_MEM_TYPE_INVALID;
-        }
-        remoteMemCtx.remoteUserMems[index].addr = reinterpret_cast<void *>(rmtBuffer->GetAddr());
-        remoteMemCtx.remoteUserMems[index].size = rmtBuffer->GetSize();
-    };
-    RemoteMemCtx<std::unique_ptr<RemoteUbRmaBuffer>> remoteMemCtx{
-        userMemCount, cacheValid_, rmtBufferVec, remoteUserMemTag_, remoteUserMems_, tagCopies_, tagPointers_,
-        cacheBuilder, remoteMem, memTags, memNum};
-    CHK_RET(GetRemoteUserMem(remoteMemCtx));
+    Hccl::RemoteMemCtx<std::unique_ptr<RemoteUbRmaBuffer>> remoteMemCtx{cacheValid_, rmtBufferVec,
+        remoteUserMems_, memInfoCopies_, memInfoPointers_, remoteMem, memInfos, memNum};
+    CHK_RET(GetRemoteUserMems(remoteMemCtx));
     return HCCL_SUCCESS;
 }
 
@@ -1048,20 +1083,18 @@ HcclResult UbMemTransport::UpdateMemInfo(std::vector<LocalRmaBuffer *> &bufferVe
         HCCL_WARNING("[UbMemTransport][UpdateMemInfo] bufferNum is 0.");
         return HCCL_SUCCESS;
     }
-    locMemTagTemp_.clear();
-    CHK_RET(FillTagVec(bufferVecTemp, locMemTagTemp_));
     HCCL_INFO("[UbMemTransport][UpdateMemInfo] bufferNum[%zu]", bufferVecTemp.size());
     sendData.clear();
     BinaryStream sendStream;
     std::vector<std::unique_ptr<RemoteUbRmaBuffer>> rmtBufferTemp{};
     TRY_CATCH_RETURN(
         [&]() -> void {
-            BufferVecPack(sendStream, bufferVecTemp, locMemTagTemp_);
+            BufferVecPack(sendStream, bufferVecTemp);
             sendStream.Dump(sendData);
             u32 sendSize = sendData.size();
             socket->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
             HCCL_INFO("[UbMemTransport][UpdateMemInfo] Send size[%u] of data success. [%zu] bytes sent.",
-                __func__, sendSize, sizeof(sendSize));
+                sendSize, sizeof(sendSize));
             HcclResult result = CheckSocketStatus("SendDataSize");
             CHK_RET_THROW(InternalException,
                 StringFormat("[UbMemTransport][UpdateMemInfo] failed to send dataSize."),
@@ -1087,7 +1120,6 @@ HcclResult UbMemTransport::UpdateMemInfo(std::vector<LocalRmaBuffer *> &bufferVe
     rmtBufferVec.insert(rmtBufferVec.end(), std::make_move_iterator(rmtBufferTemp.begin()),
         std::make_move_iterator(rmtBufferTemp.end()));
     commonLocRes.bufferVec.insert(commonLocRes.bufferVec.end(), bufferVecTemp.begin(), bufferVecTemp.end());
-    localUserMemTag_.insert(localUserMemTag_.end(), locMemTagTemp_.begin(), locMemTagTemp_.end());
     cacheValid_ = false;
     return HCCL_SUCCESS;
 }

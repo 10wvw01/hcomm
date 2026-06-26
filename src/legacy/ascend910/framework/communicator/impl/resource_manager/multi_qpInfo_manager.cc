@@ -89,14 +89,14 @@ HcclResult MulQpInfo::Init(const InitParams &params)
     std::unique_ptr<DevNslbMulQpInfoCache> devNslbMulQpInfoCache;
     std::unique_ptr<EnvConfigPathCache> envConfigPathCache;
     std::unique_ptr<EnvPerConnectionQpInfoCache> envPerConnectionQpInfoCache;
-    EXECEPTION_CATCH(
+    EXCEPTION_CATCH(
         (devCfgMulQpInfoCache = std::make_unique<DevCfgMulQpInfoCache>(params.GetNicDeployment(), params.GetPhyId())),
         return HCCL_E_INTERNAL);
-    EXECEPTION_CATCH(
+    EXCEPTION_CATCH(
         (devNslbMulQpInfoCache = std::make_unique<DevNslbMulQpInfoCache>(params.GetNicDeployment(), params.GetPhyId())),
         return HCCL_E_INTERNAL);
-    EXECEPTION_CATCH((envConfigPathCache = std::make_unique<EnvConfigPathCache>()), return HCCL_E_INTERNAL);
-    EXECEPTION_CATCH(
+    EXCEPTION_CATCH((envConfigPathCache = std::make_unique<EnvConfigPathCache>()), return HCCL_E_INTERNAL);
+    EXCEPTION_CATCH(
         (envPerConnectionQpInfoCache = std::make_unique<EnvPerConnectionQpInfoCache>()), return HCCL_E_INTERNAL);
     parseOrderQueue.emplace(std::move(devCfgMulQpInfoCache));
     parseOrderQueue.emplace(std::move(devNslbMulQpInfoCache));
@@ -482,7 +482,7 @@ HcclResult EnvConfigPathCache::LoadMultiQpSrcPortFromFile()
         if (cacheInfo_.find(ipPair) != cacheInfo_.end()) {
             const std::string  DUPLICATE_IPPAIR_ERROR = "[line: " + std::to_string(lineCnt) + "] ip pair: " + ipPair + " has existed";
             RPT_INPUT_ERR(true, "EI0001", std::vector<std::string>({"value", "env", "expect"}),
-                std::vector<std::string>({ipPair, "IP pair Key", "unique IP pair whitout duplicates"}));
+                std::vector<std::string>({ipPair, "IP pair Key", "unique IP pair without duplicates"}));
             HCCL_ERROR("[%s][%s][line: %u]ip pair[%s] has existed.[%s]",
                 LOG_KEYWORDS_INIT_GROUP.c_str(),
                 LOG_KEYWORDS_ENV_CONFIG.c_str(),

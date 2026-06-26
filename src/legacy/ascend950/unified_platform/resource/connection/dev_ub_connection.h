@@ -14,6 +14,7 @@
 #include "rma_connection.h"
 #include "op_mode.h"
 #include "orion_adapter_hccp.h"
+#include "../../../framework/env_config/env_config.h"
 #include "tp_manager.h"
 #include "local_ub_rma_buffer.h"
 #include "stream.h"
@@ -27,7 +28,8 @@ class DevUbConnection : public RmaConnection {
 public:
     DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                     const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
-                    const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress());
+                    const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
+                    u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
     void          Connect() override;
     RmaConnStatus GetStatus() override;
     bool          Suspend() override;
@@ -38,12 +40,12 @@ public:
 
     std::vector<char> GetUniqueId() const override;
 
-    void SetCqInfo(HcclAiRMACQ &cq);
+    void SetCqInfo(HcclAiRMACQ &cq) const;
  	 
- 	void SetWqInfo(HcclAiRMAWQ &wq);
+ 	void SetWqInfo(HcclAiRMAWQ &wq) const;
     
-    void SetCqContextInfo(CqContext &cq);
-    void SetSqContextInfo(SqContext &sq);
+    void SetCqContextInfo(CqContext &cq) const;
+    void SetSqContextInfo(SqContext &sq) const;
 
     unique_ptr<BaseTask> PrepareRead(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
                                      const SqeConfig &config) override;
@@ -111,6 +113,9 @@ private:
     u32          tokenValue{GetUbToken()};
     Eid          rmtEid{};
     Eid          locEid{};
+    u8           qos_{static_cast<u8>(UB_QOS_DEFAULT)}; // 业务 QoS，GetTpInfo / ReleaseTpInfo 缓存键
+
+    bool         devUsed_{false};
 
     int32_t   devLogicId{0};
     u32       dieId{0};
@@ -150,6 +155,12 @@ private:
 
     bool CheckRequestResult();
     void ThrowAbnormalStatus(std::string funcName);
+    void AdvanceUbConnFromInit();
+    void AdvanceUbConnFromTpInfoGetting();
+    void AdvanceUbConnAfterTpInfoReady();
+    void AdvanceUbConnFromJettyCreating();
+    void AdvanceUbConnFromJettyCreated();
+    void AdvanceUbConnFromJettyImporting();
 
     void         GenerateLocalPsn();
     void         CreateJetty(const bool devUsed);
@@ -176,8 +187,8 @@ private:
     void                      UpdateCiVal(u32 ci);
     HcclResult                SetTpAttrAsync(uint32_t attrBitmapCurrent, struct TpAttr& tpAttrCurrent);
     HcclResult                GetTpAttrAsync(uint32_t& attrBitmap, struct TpAttr& tpAttr);
-    HcclResult                Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U]);
-    bool                      IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[16U]);
+    HcclResult                Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U]) const;
+    bool                      IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[16U]) const;
     HcclResult                CalcTotalTimeout(uint32_t &outTotalTimeoutMs);
 };
 
@@ -185,21 +196,24 @@ class DevUbTpConnection : public DevUbConnection {
 public:
     DevUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                       const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
-                      const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress());
+                      const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
+                      u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
 };
 
 class DevUbCtpConnection : public DevUbConnection {
 public:
     DevUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                        const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
-                       const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress());
+                       const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
+                       u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
 };
 
 class DevUbUboeConnection : public DevUbConnection {
 public:
     DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                         const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
-                        const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress());
+                        const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
+                        u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
 };
 
 class DevUbUbgConnection : public DevUbConnection {

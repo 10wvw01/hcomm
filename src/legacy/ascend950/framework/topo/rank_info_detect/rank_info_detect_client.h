@@ -23,6 +23,12 @@
 
 namespace Hccl {
 
+#ifdef OPEN_HCCL_TEST
+const u32 WAIT_ERROR_BROADCAST_TIME = 1;
+#else
+const u32 WAIT_ERROR_BROADCAST_TIME = 20;
+#endif
+
 class RankInfoDetectClient {
 public:
     RankInfoDetectClient(u32 devPhyId, u32 rankSize, u32 rankId, const std::shared_ptr<Socket> &clientSocket)
@@ -31,7 +37,7 @@ public:
     }
     ~RankInfoDetectClient();
 
-    void Setup(RankTableInfo &rankTable, u32 hostPort);
+    void Setup(RankTableInfo &rankTable);
 
 private:
     u32                             devPhyId_{0};
@@ -41,7 +47,11 @@ private:
     u32                             currentStep_{0};
     RankTableInfo                   rankTable_{};
     SocketAgent                     socketAgent_;
+    std::mutex hostSocketLock_;
+    std::shared_ptr<Socket> hostSocket_ = nullptr;
     
+    void SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort);
+    void SocketTearDown(u32 devPhyId);
     void Connect();
     void CheckStatus();
     void SendAgentIdAndRankSize();
@@ -61,6 +71,7 @@ private:
         const std::string &tlsInconsistentTlsType, const std::string &tlsEnableRankStr,
         const std::string &tlsDisableRankStr, const std::string &tlsUnknownRankStr) const;
     void TearDown();
+    void HostListenPortDetect(NewRankInfo &rankInfo);
 };
 
 } // namespace Hccl

@@ -178,7 +178,7 @@ HcclResult AicpuTsThread::InitStream(HcclStreamParam &streamParam)
 HcclResult AicpuTsThread::InitStreamLite(HcclStreamInfo &streamParam, uint32_t hostPhyId)
 {
     // 在aicpu侧查询cqe时，需要使用logicCqids，而不是cqIds
-    EXECEPTION_CATCH(pImpl_ = std::make_unique<Hccl::IAicpuTsThread>(
+    EXCEPTION_CATCH(pImpl_ = std::make_unique<Hccl::IAicpuTsThread>(
                          streamParam.streamIds, streamParam.sqIds, hostPhyId, streamParam.logicCqids),
         return HCCL_E_PTR);
     return HCCL_SUCCESS;
@@ -192,8 +192,7 @@ uint32_t AicpuTsThread::GetNotifyNum() const
 LocalNotify *AicpuTsThread::GetNotify(uint32_t index) const
 {
     if (UNLIKELY(index >= notifyNum_)) {
-        HCCL_ERROR("[AicpuTsThread][GetNotify] notifyNum[%u], index[%u] out of range[0, %u)", notifyNum_, index,
-            notifyNum_ - 1);
+        HCCL_ERROR("[AicpuTsThread][GetNotify] notifyNum[%u], index[%u] out of range[0, %u)", notifyNum_, index, notifyNum_);
         return nullptr;
     }
     return notifys_[index].get();
@@ -270,7 +269,7 @@ HcclResult AicpuTsThread::LocalProcess(
     uint64_t dstAddr = reinterpret_cast<uint64_t>(dst);
     uint64_t srcAddr = reinterpret_cast<uint64_t>(src);
     uint8_t *dstByte = static_cast<uint8_t *>(dst);
-    uint8_t *srcByte = static_cast<uint8_t *>(const_cast<void *>(src));
+    const uint8_t *srcByte = static_cast<const uint8_t *>(src);
 
     uint64_t remainSize = sizeByte;
     uint64_t doneSize = 0;
@@ -526,6 +525,16 @@ HcclResult AicpuTsThread::SupplementNotify(u32 notifyNum, const std::string &not
         }
         notifyNum_++;
     }
+    return HCCL_SUCCESS;
+}
+
+HcclResult AicpuTsThread::SetCheckExecStatusCallback(std::function<HcclResult(bool)> callback)
+{
+    Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>(GetStreamLitePtr());
+    CHK_PTR_NULL(streamLite);
+    Hccl::RtsqBase *rtsq = streamLite->GetRtsq();
+    CHK_PTR_NULL(rtsq);
+    rtsq->SetCheckExecStatusCallback(callback);
     return HCCL_SUCCESS;
 }
 } // namespace hccl

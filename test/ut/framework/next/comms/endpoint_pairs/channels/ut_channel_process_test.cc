@@ -19,6 +19,11 @@ public:
         TestHcommCAdptBase::SetUp();
     }
     void TearDown() override {
+        {
+            std::lock_guard<std::mutex> lock(hcomm::ChannelProcess::g_ChannelMapMtx);
+            hcomm::ChannelProcess::g_ChannelMap.clear();
+            hcomm::ChannelProcess::g_ChannelD2HMap.clear();
+        }
         TestHcommCAdptBase::TearDown();
     }
 };
@@ -127,28 +132,28 @@ TEST_F(TestChannelProcess, Ut_TestSaveChannels_When_ChannelNumZero_Return_HCCL_E
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
-// ChannelGetUserRemoteMem 空指针测试
-TEST_F(TestChannelProcess, Ut_TestChannelGetUserRemoteMem_When_RemoteMemNullptr_Return_HCCL_E_PTR)
+// ChannelGetRemoteMems 空指针测试
+TEST_F(TestChannelProcess, Ut_TestChannelGetRemoteMems_When_RemoteMemNullptr_Return_HCCL_E_PTR)
 {
-    char** memTag = nullptr;
+    char** memInfos = nullptr;
     uint32_t memNum = 0;
-    HcclResult ret = hcomm::ChannelProcess::ChannelGetUserRemoteMem(0, nullptr, &memTag, &memNum);
+    HcclResult ret = hcomm::ChannelProcess::ChannelGetRemoteMems(0, &memNum, nullptr, &memInfos);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-TEST_F(TestChannelProcess, Ut_TestChannelGetUserRemoteMem_When_MemTagNullptr_Return_HCCL_E_PTR)
+TEST_F(TestChannelProcess, Ut_TestChannelGetRemoteMems_When_MemInfosNullptr_Return_HCCL_E_PTR)
 {
     CommMem* remoteMem = nullptr;
     uint32_t memNum = 0;
-    HcclResult ret = hcomm::ChannelProcess::ChannelGetUserRemoteMem(0, &remoteMem, nullptr, &memNum);
+    HcclResult ret = hcomm::ChannelProcess::ChannelGetRemoteMems(0, &memNum, &remoteMem, nullptr);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-TEST_F(TestChannelProcess, Ut_TestChannelGetUserRemoteMem_When_MemNumNullptr_Return_HCCL_E_PTR)
+TEST_F(TestChannelProcess, Ut_TestChannelGetRemoteMems_When_MemNumNullptr_Return_HCCL_E_PTR)
 {
     CommMem* remoteMem = nullptr;
-    char** memTag = nullptr;
-    HcclResult ret = hcomm::ChannelProcess::ChannelGetUserRemoteMem(0, &remoteMem, &memTag, nullptr);
+    char** memInfos = nullptr;
+    HcclResult ret = hcomm::ChannelProcess::ChannelGetRemoteMems(0, nullptr, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
@@ -170,7 +175,7 @@ TEST_F(TestChannelProcess, Ut_ChannelResume_When_ResumeConcurrencyFails_ReturnsE
     // Mock ChannelResumeConcurrency to return internal error
     MOCKER_CPP(&hcomm::ChannelProcess::ChannelResumeConcurrency, HcclResult(const ChannelHandle*, uint32_t))
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_INTERNAL));
 
     auto ret = hcomm::ChannelProcess::ChannelResume(list, 1);
@@ -197,7 +202,7 @@ TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsCh
         HcclResult GetNotifyNum(uint32_t *notifyNum) const override {
             return HCCL_SUCCESS;
         }
-        HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) override {
+        HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override {
             return HCCL_SUCCESS;
         }
         hcomm::ChannelStatus GetStatus() override {
@@ -235,7 +240,7 @@ TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsCh
     MOCKER_CPP(&hcomm::ChannelProcess::LaunchChannelKernelCommon,
         HcclResult(ChannelHandle*, ChannelHandle*, HcommChannelDesc*, uint32_t, const std::string&, aclrtBinHandle, const std::string&, bool))
         .stubs()
-        .with(any(), any(), any(), any(), any(), any(), any(), any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
 
     auto ret = hcomm::ChannelProcess::LaunchChannelKernel(deviceHandles, hostHandles, hcommDescs, 1, nullptr);
@@ -278,6 +283,7 @@ TEST_F(TestChannelProcess, Ut_SaveAivChannels_When_UbcCtp_Expect_BuildDevEntity)
     MOCKER_CPP(&hcomm::AivUrmaChannel::BuildChannelEntityToDevice, HcclResult(hcomm::AivUrmaChannel::*)(void **))
         .stubs()
         .will(invoke(StubAivBuildChannelEntityToDevice));
+    MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = hcomm::ChannelProcess::SaveAivChannels(targetChannels, userChannels, channelDescs, 1);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -300,6 +306,7 @@ TEST_F(TestChannelProcess, Ut_SaveAivChannels_When_Roce_Expect_BuildDevEntity)
     MOCKER_CPP(&hcomm::AicpuTsRoceChannelV2::BuildAndGetDevChannelEntity, HcclResult(hcomm::AicpuTsRoceChannelV2::*)(uint64_t*))
         .stubs()
         .will(invoke(StubRoceBuildAndGetDevChannelEntity));
+    MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = hcomm::ChannelProcess::SaveAivChannels(targetChannels, userChannels, channelDescs, 1);
     EXPECT_EQ(ret, HCCL_SUCCESS);

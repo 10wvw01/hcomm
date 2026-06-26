@@ -63,7 +63,7 @@ typedef struct {
     };
 } HcommEndpointListenConfig;
 
-HcommResult HcommResMgrInit(uint32_t devPhyId);
+HcommResult HcommResMgrInit(uint32_t devPhyId = UINT32_MAX);
 
 HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint);
 
@@ -89,19 +89,19 @@ extern HcommResult HcommEndpointStopListen(EndpointHandle endpointHandle, uint32
 
 extern HcommResult HcommChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *notifyNum);
 
-extern HcommResult HcommChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMems, char ***memTags);
-
 extern HcommResult HcommMemGrant(EndpointHandle endpointHandle, const HcommMemGrantInfo *remoteGrantInfo);
 
 HcommResult HcommChannelGet(ChannelHandle channelHandle, void **channel);
 
-HcommResult HcommChannelGetRemoteMem(ChannelHandle channelHandle, CommMem **remoteMem, uint32_t *memNum,
-    char **memTags);
+HcommResult HcommChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *memNum, CommMem **remoteMem, char ***memInfos);
 
 HcommResult HcommChannelKernelLaunch(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles, uint32_t listNum,
     const std::string &commTag, aclrtBinHandle binHandle);
 
 HcommResult HcommThreadAllocWithStream(CommEngine engine, rtStream_t stream, uint32_t notifyNum, ThreadHandle *thread);
+
+HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
+    ThreadType type, const ThreadConfig *config, ThreadHandle *threads);
 
 HcommResult HcommEngineCtxCreate(CommEngine engine, uint64_t size, void **ctx);
 

@@ -15,6 +15,7 @@
 #include "urma_mem.h"
 #include "adapter_rts_common.h"
 #include "server_socket_manager.h"
+#include "ra_rs_comm.h"
  
 namespace hcomm {
 
@@ -27,7 +28,7 @@ UrmaEndpoint::~UrmaEndpoint() noexcept
 {
     std::lock_guard<std::mutex> lock(portMutex_);
     if (dynamicPort_ != HCCL_INVALID_PORT) {
-        ServerSocketStopListen(dynamicPort_);
+        ServerSocketStopListenImpl(dynamicPort_);
     }
     dynamicPort_ = HCCL_INVALID_PORT;
 }
@@ -68,12 +69,12 @@ HcclResult UrmaEndpoint::Init()
     }
 
     auto &rdmaHandleMgr = Hccl::RdmaHandleManager::GetInstance();
-    EXECEPTION_CATCH(ctxHandle_ = static_cast<void *>(rdmaHandleMgr.GetByIp(endpointDesc_.loc.device.devPhyId, ipAddr)), return HCCL_E_PARA);
+    EXCEPTION_CATCH(ctxHandle_ = static_cast<void *>(rdmaHandleMgr.GetByIp(endpointDesc_.loc.device.devPhyId, ipAddr)), return HCCL_E_PARA);
     CHK_PTR_NULL(ctxHandle_);
     HCCL_INFO("%s success, devId[%u], ipAddr[%s], ctxHandle[%p]",
         __func__, devPhyId, ipAddr.Describe().c_str(), ctxHandle_);
 
-    EXECEPTION_CATCH(this->regedMemMgr_ = std::make_unique<UbRegedMemMgr>(), return HCCL_E_INTERNAL);
+    EXCEPTION_CATCH(this->regedMemMgr_ = std::make_unique<UbRegedMemMgr>(), return HCCL_E_INTERNAL);
     this->regedMemMgr_->rdmaHandle_ = this->ctxHandle_;
 
     // ccu模式专用的资源分配器
@@ -108,7 +109,7 @@ HcclResult UrmaEndpoint::ServerSocketListen(const uint32_t port)
     return HCCL_SUCCESS;
 }
 
-HcclResult UrmaEndpoint::ServerSocketStopListen(const uint32_t port)
+inline HcclResult UrmaEndpoint::ServerSocketStopListenImpl(const uint32_t port)
 {
     Hccl::IpAddress ipAddr{};
     CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
@@ -117,6 +118,11 @@ HcclResult UrmaEndpoint::ServerSocketStopListen(const uint32_t port)
 
     CHK_RET(ServerSocketManager::GetInstance().ServerSocketStopListen(localPort, Hccl::NicType::DEVICE_NIC_TYPE, port));
     return HCCL_SUCCESS;
+}
+
+HcclResult UrmaEndpoint::ServerSocketStopListen(const uint32_t port)
+{
+    return ServerSocketStopListenImpl(port);
 }
 
 HcclResult UrmaEndpoint::ServerSocketGetListenPort(uint32_t *port)
@@ -196,6 +202,33 @@ HcclResult UrmaEndpoint::GetAllMemHandles(void **memHandles, uint32_t *memHandle
 CcuChannelCtxPool *UrmaEndpoint::GetCcuChannelCtxPool()
 {
     return ccuChannelCtxPool_.get();
+}
+
+HcclResult UrmaEndpoint::GetAsyncEvents(uint32_t devPhyId, struct AsyncEvent events[], uint32_t &num)
+{
+    uint32_t interfaceVersion{0};
+
+    int ret;
+    // 对RaCtxGetAsyncEvents接口的版本检验
+    ret = RaGetInterfaceVersion(devPhyId, RA_RS_CTX_GET_ASYNC_EVENTS, &interfaceVersion);
+    if (ret != 0) {
+        HCCL_ERROR("[%s] devPhyId[%u] RaGetInterfaceVersion failed, ret[%d]", __func__, devPhyId, ret);
+        return HCCL_E_INTERNAL; 
+    }
+
+    if (interfaceVersion <= 1) {
+        HCCL_ERROR("[%s] devPhyId[%u] version[%u] not support", __func__, devPhyId, interfaceVersion);
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    CHK_PTR_NULL(ctxHandle_);
+    ret = RaCtxGetAsyncEvents(ctxHandle_, events, &num);
+    if (ret != 0) {
+        HCCL_ERROR("[%s] devPhyId[%u] RaCtxGetAsyncEvents failed, ctxHandle[%p] ret[%d]", __func__, devPhyId,
+            (void *)ctxHandle_, ret);
+        return HCCL_E_INTERNAL;
+    }
+    return HCCL_SUCCESS;
 }
 
 }

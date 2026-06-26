@@ -81,14 +81,7 @@ constexpr uint8_t DEVICE_SIGNAL_THIRD = 3;
 constexpr uint32_t TEMP_DEV_TYPE_DPU = 0; // 临时适配，后续rts接口上库之后使用rts的定义
 static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域数量
 
-struct DpuKernelLaunchParam {
-    u64         memorySize;
-    void       *shareHBM;
-    void       *hostMem;
-    int32_t     deviceId;
-    std::string commId;
-};
-DpuKernelLaunchParam hostArgsTemp;
+
 
 // 支持零拷贝算子的白名单
 std::set<OpType> opWhiteSet = {
@@ -980,8 +973,6 @@ HcclResult CommunicatorImpl::LoadOffloadCollOp(std::string &opTag, const CollOpP
     return HcclResult::HCCL_SUCCESS;
 }
 
-constexpr u32 CCL_COMM_DEFAULT_BUFFER_SIZE    = 200;
-constexpr u64 CCL_COMM_FIXED_CALC_BUFFER_SIZE = (1 * 1024 * 1024);
 void CommunicatorImpl::CalcA2ASendRecvMem(const CollOpParams &opParams, u64 &sendSize, u64 &recvSize, bool isHcomSelectAlg) const
 {
     u64 sendCount = 0;
@@ -1408,7 +1399,6 @@ void CommunicatorImpl::InitDataBufferManager()
         HCCL_INFO("[CommunicatorImpl][InitDataBufferManager] aivTagBufSize[%llu]M", aivTagBufSize / HCCL_CCL_COMM_FIXED_CALC_BUFFER_SIZE);
         aivTagBuffer = std::move(DevBuffer::CreateHugePageBuf(aivTagBufSize));
         HrtMemset(reinterpret_cast<void*>(aivTagBuffer->GetAddr()), aivTagBuffer->GetSize(), aivTagBuffer->GetSize());
-        CreateCommCclBuf();
     }
     dataBufferManager = std::make_unique<DataBufManager>();
 
@@ -1517,7 +1507,6 @@ void CommunicatorImpl::TryInitCcuFeature()
     if (ccuDrvHandle) { // 已开启ccu驱动时跳过
         return;
     }
-    // 打开ccu驱动后初始化ccu资源
     ccuDrvHandle = CommManager::GetInstance(devLogicId).GetCcuDriver();
     if (ccuDrvHandle == nullptr) {
         HCCL_WARNING("CCU not support reuse in single device multi-precess services, accelerator fallback AICPU_TS");
@@ -2446,7 +2435,13 @@ CommunicatorImpl::~CommunicatorImpl()
         free(hostShareBuf);
         hostShareBuf = nullptr;
     }
-    g_taskServiceMap.erase(id);
+    auto outerIt = g_taskServiceMap.find(id);
+    if (outerIt != g_taskServiceMap.end()) {
+        outerIt->second.erase(devLogicId);
+        if (outerIt->second.empty()) {
+            g_taskServiceMap.erase(id);
+        }
+    }
     (void)NotifyAicpuDestroyComm();
     ccuDrvHandle = nullptr;
 
@@ -3247,19 +3242,19 @@ HcclResult CommunicatorImpl::LaunchDpuKernel(aclrtFuncHandle &funcHandle)
     cfg.numAttrs             = 1;
     cfg.attrs                = &kernelAttr;
     constexpr u32 numBlocks   = 1;
-    hostArgsTemp.commId     = id;
-    hostArgsTemp.memorySize = SHARE_HBM_MEMORY_SIZE;
-    hostArgsTemp.hostMem    = hostShareBuf;
-    hostArgsTemp.shareHBM = accessVA_;
-    hostArgsTemp.deviceId = devLogicId;
+    hostArgs.commId     = id;
+    hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE;
+    hostArgs.hostMem    = hostShareBuf;
+    hostArgs.shareHBM = accessVA_;
+    hostArgs.deviceId = devLogicId;
     HCCL_INFO("[CommunicatorImpl::%s] DpuKernelLaunchParam{commId:%s; memorySize:%u; shareHBM:%p; hostMem:%p}",
-              __func__, hostArgsTemp.commId.c_str(), hostArgsTemp.memorySize, hostArgsTemp.shareHBM,
-              hostArgsTemp.hostMem);
+              __func__, hostArgs.commId.c_str(), hostArgs.memorySize, hostArgs.shareHBM,
+              hostArgs.hostMem);
     CHK_RET(SaveDpuStreamId());
-    size_t               argsSize = sizeof(hostArgsTemp);
+    size_t               argsSize = sizeof(hostArgs);
     aclrtPlaceHolderInfo placeHolderArrays;
     size_t               placeHolderNum = 0;
-    if (aclrtLaunchKernelWithHostArgs(funcHandle, numBlocks, dpuStream, &cfg, &hostArgsTemp, argsSize,
+    if (aclrtLaunchKernelWithHostArgs(funcHandle, numBlocks, dpuStream, &cfg, &hostArgs, argsSize,
                                       &placeHolderArrays, placeHolderNum)
         != ACL_SUCCESS) {
         HCCL_ERROR("[CommunicatorImpl::%s] Launch Dpu Kernel Failed", __func__);
@@ -3406,30 +3401,39 @@ HcclResult CommunicatorImpl::GetDevMemWorkSpace(const std::string &memTag, uint6
 
 HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
 {
-    CHK_RET(HrtHalGetDeviceInfo(devLogicId, MODULE_TYPE_SYSTEM, INFO_TYPE_HD_CONNECT_TYPE, &connectType_));
-    accessVA_ = nullptr;
-    drvError_t ret = DRV_ERROR_NONE;
+    if (accessVA_ != nullptr && va_ != nullptr) {
+        HCCL_WARNING("[HcclCommunicator::%s] accessVA_ is not nullptr, maybe already register, accessVA_: %p", __func__, accessVA_);
+        CHK_RET(DestroyKFCWorkSpaceVA());
+    }
+    int32_t deviceLogicId = 0;
+    aclError aclRet = aclrtGetLogicDevIdByUserDevId(devLogicId, &deviceLogicId);  // userDevId 转 logicDevId
+    if (aclRet != ACL_SUCCESS) {
+        HCCL_ERROR("[HcclCommunicator::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %u, ret: %d", __func__, devLogicId, aclRet);
+        return HCCL_E_RUNTIME;
+    }
+    CHK_RET(HrtHalGetDeviceInfo(deviceLogicId, MODULE_TYPE_SYSTEM, INFO_TYPE_HD_CONNECT_TYPE, &connectType_));
+    HcclResult ret = HCCL_SUCCESS;
     if (connectType_ == HOST_DEVICE_CONNECT_TYPE_PCIE) {
         va_ = HrtMalloc(size, ACL_MEM_TYPE_HIGH_BAND_WIDTH);
-        ret = halHostRegister(va_, size, DEV_SVM_MAP_HOST, devLogicId, &accessVA_);
+        ret = HrtHalHostRegister(va_, size, DEV_SVM_MAP_HOST, deviceLogicId, &accessVA_);
     } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
-        va_ = malloc(size);
-        CHK_PTR_NULL(va_);
-        ret = halHostRegister(va_, size, HOST_SVM_MAP_DEV, devLogicId, &accessVA_);
+        va_ = HrtMallocHost(size);
+        ret = HrtHalHostRegister(va_, size, HOST_MEM_MAP_DEV_PCIE_TH, deviceLogicId, &accessVA_);
     } else {
         return HCCL_E_NOT_SUPPORT;
     }
-    if (ret != DRV_ERROR_NONE) {
-        HCCL_ERROR("halHostRegister failed, ret: %d, connect type: %ld", ret, connectType_);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[HcclCommunicator::%s] HrtHalHostRegister failed, ret: %d, connect type: %ld", __func__, ret, connectType_);
         if (va_ != nullptr) {
             if (connectType_ == HOST_DEVICE_CONNECT_TYPE_PCIE) {
                 HrtFree(va_);
             } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
-                free(va_);
+                HrtFreeHost(va_);
             }
             va_ = nullptr;
         }
-        return HCCL_E_DRV;
+        accessVA_ = nullptr;
+        return ret;
     }
     return HCCL_SUCCESS;
 }
@@ -3470,19 +3474,26 @@ HcclResult CommunicatorImpl::DestroyKFCWorkSpaceVA()
         return HCCL_SUCCESS;
     }
 
+    int32_t deviceLogicId = 0;
+    aclError aclRet = aclrtGetLogicDevIdByUserDevId(devLogicId, &deviceLogicId); // userDevId 转 logicDevId
+    if (aclRet != ACL_SUCCESS) {
+        HCCL_ERROR("[HcclCommunicator::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %u, ret: %d", __func__, devLogicId, aclRet);
+        return HCCL_E_RUNTIME;
+    }
+
     // 必须先halHostUnregister解除映射，再释放设备内存，否则HrtFree会因内存被pin住而异常
     if (accessVA_ != nullptr) {
-        drvError_t drvRet = halHostUnregister(accessVA_, devLogicId);
-        if (drvRet != DRV_ERROR_NONE) {
-            HCCL_ERROR("halHostUnregister failed, drvRet[%d]", drvRet);
+        HcclResult ret = HrtHalHostUnregister(accessVA_, deviceLogicId);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[HcclCommunicator::%s] HrtHalHostUnregister failed, ret[%d]", __func__, ret);
         }
     }
 
     if (va_ != nullptr) {
         if (connectType_ == HOST_DEVICE_CONNECT_TYPE_PCIE) {
-            DECTOR_TRY_CATCH("KFCWorkSpace", HrtFree(va_));
+            DECTOR_TRY_CATCH("CommunicatorImpl", HrtFree(va_));
         } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
-            free(va_);
+            DECTOR_TRY_CATCH("CommunicatorImpl", HrtFreeHost(va_));
         }
     }
 

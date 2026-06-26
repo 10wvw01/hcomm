@@ -13,9 +13,7 @@
 #include <string>
 #include <vector>
 #include <set>
-#include <mutex>
 #include <unordered_map>
-#include <functional>
 #include <memory>
 
 #include "../../unified_platform/resource/socket/socket.h"
@@ -64,7 +62,7 @@ public:
 
     Socket *GetConnectedSocket(const SocketConfig &socketConfig) const;
 
-    bool CheckServerPortListening(const PortData &portData) const;
+    bool CheckServerPortListening(const PortData &portData, const uint32_t port) const;
 
     void DestroyAll();
 
@@ -109,6 +107,7 @@ private:
     std::set<LinkData>      availableLinks;
 
     std::string socketTag_{};
+    static std::mutex socketLock;
 };
 
 } // namespace Hccl

@@ -29,10 +29,10 @@
 namespace hccl {
 RankTable_t g_hcclDefaultRankTable;
 
-hcclComm::hcclComm(u64 inCCLbufferSize, u64 outCCLbufferSize, std::string identifier, std::string cclBufferName)
+hcclComm::hcclComm(u64 inCCLbufferSize, u64 outCCLbufferSize, std::string identifier, std::string cclBuffName)
     : barrierSendBuf(nullptr), barrierRecvBuf(nullptr),
       inCCLbufferSize_(inCCLbufferSize), outCCLbufferSize_(outCCLbufferSize),
-      deviceType_(DevType::DEV_TYPE_COUNT), isFirstBarrier_(true), identifier_(identifier), cclBuffName_(cclBufferName), isHeterogComm_(false),
+      deviceType_(DevType::DEV_TYPE_COUNT), isFirstBarrier_(true), identifier_(identifier), cclBuffName_(cclBuffName), isHeterogComm_(false),
       isResetDevice_(false), isSpecialType_(false), communicator_(nullptr)
 {
     indirectInCCLbuffer_ = DeviceMem();
@@ -1531,6 +1531,11 @@ HcclResult hcclComm::GetCommSymWin(void* ptr, size_t size, HcclCommSymWindow *wi
 aclrtBinHandle hcclComm::GetBinHandle()
 {
     return binHandle_;
+}
+
+aclrtBinHandle hcclComm::GetBinHcclHandle()
+{
+    return binHcclHandle_;
 }
 
 }  // namespace hccl

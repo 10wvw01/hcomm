@@ -131,7 +131,7 @@ public:
 
     RmaConnStatus GetStatus() override
     {
-        return RmaConnStatus::READY;
+        return status;
     }
 
 private:
@@ -183,30 +183,30 @@ protected:
     virtual void SetUp()
     {
         std::cout << "A Test case in UbMemTransportTest SetUP" << std::endl;
-        MOCKER(HrtMemAsyncCopy).stubs().with(any());
-        MOCKER(HrtReduceAsync).stubs().with(any());
+        MOCKER(HrtMemAsyncCopy).stubs().with(mockcpp::any());
+        MOCKER(HrtReduceAsync).stubs().with(mockcpp::any());
         std::pair<TokenIdHandle, uint32_t> fakeTokenInfo = std::make_pair(0x12345678, 1);
         MOCKER_CPP(&RdmaHandleManager::GetTokenIdInfo).stubs().will(returnValue(fakeTokenInfo));
-        MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
+        MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
         MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
         fakeLocalOutParam.handle       = fakeNotifyHandleAddr;
         memcpy_s(fakeLocalOutParam.key, HRT_UB_MEM_KEY_MAX_LEN, fakeKey, HRT_UB_MEM_KEY_MAX_LEN);
         fakeLocalOutParam.tokenId      = fakeTokenId;
         fakeLocalOutParam.targetSegVa  = fakeTargetSegVa;
         fakeLocalOutParam.keySize      = fakeKeySize;
-        MOCKER(HrtRaUbLocalMemReg).stubs().with(any(), any()).will(returnValue(fakeLocalOutParam));
+        MOCKER(HrtRaUbLocalMemReg).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(fakeLocalOutParam));
         fakeRemoteOutParam.handle      = fakeNotifyHandleAddr;
         fakeRemoteOutParam.targetSegVa = fakeTargetSegVa;
-        MOCKER(HrtRaUbRemoteMemImport).stubs().with(any(), any(), any(), any()).will(returnValue(fakeRemoteOutParam));
+        MOCKER(HrtRaUbRemoteMemImport).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(fakeRemoteOutParam));
         MOCKER(HrtDeviceGetBareTgid).stubs().will(returnValue(fakePid));
         MOCKER(HrtGetDevice).stubs().will(returnValue(0));
         MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
         MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-        MOCKER(HrtNotifyGetAddr).stubs().with(any()).will(returnValue(fakeAddress));
+        MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any()).will(returnValue(fakeAddress));
         MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
 
-        MOCKER(HrtNotifyRecord).stubs().with(any());
-        MOCKER(HrtNotifyWaitWithTimeOut).stubs().with(any());
+        MOCKER(HrtNotifyRecord).stubs().with(mockcpp::any());
+        MOCKER(HrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any());
     }
 
     virtual void TearDown()
@@ -247,6 +247,18 @@ TEST_F(UbMemTransportTest, UbMemTransport_describe)
     transport.Describe();
 }
 
+static HcclResult RecvDataProcessNeedFinishStub(UbMemTransport *, bool &needSendFinish)
+{
+    needSendFinish = true;
+    return HCCL_SUCCESS;
+}
+
+static HcclResult RecvDataProcessNoFinishStub(UbMemTransport *, bool &needSendFinish)
+{
+    needSendFinish = false;
+    return HCCL_SUCCESS;
+}
+
 TEST_F(UbMemTransportTest, UbMemTransport_get_status)
 {
     BaseMemTransport::CommonLocRes    locRes;
@@ -259,32 +271,30 @@ TEST_F(UbMemTransportTest, UbMemTransport_get_status)
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
 
-    MOCKER_CPP(&UbMemTransport::SendDataSize).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs();
-    MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs();
-    MOCKER_CPP(&UbMemTransport::RecvDataProcess).stubs().will(returnValue(true));
-    MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(ignoreReturnValue());
-
-    SocketStatus socketStatusInit = SocketStatus::INIT;
-    SocketStatus socketStatusOK   = SocketStatus::OK;
+    MOCKER_CPP(&UbMemTransport::SendDataSize).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvDataProcess).stubs().will(invoke(RecvDataProcessNeedFinishStub));
+    MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(returnValue(HCCL_SUCCESS));
 
     StubSocket stubSocket;
     transport.socket = &stubSocket;
 
-    // 需要发送 finish
-    TransportStatus transStatus = transport.GetStatus();
-    EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
-    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::SEND_SIZE);
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus(SocketStatus::OK)));
 
     int fakeFdStatus = SOCKET_CONNECTED;
     FdHandle fakeFdHandle = (void *)100;
     RaSocketFdHandleParam fakeParam(fakeFdHandle, fakeFdStatus);
 
     MOCKER(RaGetOneSocket).stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(fakeParam));
+
+    TransportStatus transStatus = transport.GetStatus();
+    EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::SEND_SIZE);
 
     transStatus = transport.GetStatus();
     EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
@@ -318,25 +328,24 @@ TEST_F(UbMemTransportTest, UbMemTransport_get_status)
     EXPECT_EQ(transStatus, TransportStatus::READY);
     EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::READY);
 
-    // 复位并重新打桩
     transport.baseStatus = TransportStatus::INIT;
     transport.ubStatus = UbMemTransport::UbStatus::INIT;
     transport.socket = &fakeSocket;
     GlobalMockObject::verify();
 
-    MOCKER_CPP(&UbMemTransport::SendDataSize).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs();
-    MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs();
-    MOCKER_CPP(&UbMemTransport::RecvDataProcess).stubs().will(returnValue(false));
-    MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&UbMemTransport::SendDataSize).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvDataProcess).stubs().will(invoke(RecvDataProcessNoFinishStub));
+    MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(returnValue(HCCL_SUCCESS));
     
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus(SocketStatus::OK)));
     MOCKER(RaGetOneSocket).stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(fakeParam));
 
-    // 不需要发送finish
     transStatus = transport.GetStatus();
     EXPECT_EQ(transStatus, TransportStatus::SOCKET_OK);
     EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::SEND_SIZE);
@@ -406,7 +415,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_send_recv_exchange_data)
     RaSocketFdHandleParam fakeParam(fakeFdHandle, fakeFdStatus);
 
     MOCKER(RaGetOneSocket).stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(fakeParam));
 
     int max_times = 10;
@@ -462,7 +471,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_send_recv_finish)
     RaSocketFdHandleParam fakeParam(fakeFdHandle, fakeFdStatus);
 
     MOCKER(RaGetOneSocket).stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(fakeParam));
 
     int max_times = 10;
@@ -683,10 +692,11 @@ TEST_F(UbMemTransportTest, UbMemTransport_ConnVecUnpackProc)
 
     ExchangeUbConnDto dto;
     dto.Serialize(binaryStream);
-    EXPECT_NO_THROW(transport.ConnVecUnpackProc(binaryStream));
+    bool temp = false;
+    EXPECT_NO_THROW(transport.ConnVecUnpackProc(binaryStream, temp));
 }
 
-TEST_F(UbMemTransportTest, ut_UbMemTransport_GetUserRemoteMem_When_Normal_Expect_ReturnIsHCCL_SUCCESS)
+TEST_F(UbMemTransportTest, ut_UbMemTransport_GetRemoteMems_When_Normal_Expect_ReturnIsHCCL_SUCCESS)
 {
     BaseMemTransport::CommonLocRes    locRes;
     BaseMemTransport::Attribution     attr;
@@ -697,13 +707,13 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_GetUserRemoteMem_When_Normal_Expect
     Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
 
     std::shared_ptr<DevBuffer> buffer0 = DevBuffer::Create(0x100, 0x100);
-    strcpy(buffer0->mem_Tag_, "cclBuffer");
+    strcpy(buffer0->memInfo_, "cclBuffer");
     LocalUbRmaBuffer     ubLocalRmaBuffer0(buffer0, rdmaHandle);
     LocalRmaBuffer      *validLocalRmaBuffer0 = &ubLocalRmaBuffer0;
     locRes.bufferVec.push_back(validLocalRmaBuffer0);
 
     std::shared_ptr<DevBuffer> buffer1 = DevBuffer::Create(0x101, 0x101);
-    strcpy(buffer1->mem_Tag_, "buffer1");
+    strcpy(buffer1->memInfo_, "buffer1");
     buffer1->memType_ = HcclMemType::HCCL_MEM_TYPE_HOST;
     LocalUbRmaBuffer     ubLocalRmaBuffer1(buffer1, rdmaHandle);
     LocalRmaBuffer      *validLocalRmaBuffer1 = &ubLocalRmaBuffer1;
@@ -712,24 +722,23 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_GetUserRemoteMem_When_Normal_Expect
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
 
     BinaryStream binaryStream;
-    EXPECT_NO_THROW(transport.BufferVecPack(binaryStream, transport.commonLocRes.bufferVec,
-        transport.localUserMemTag_));
+    EXPECT_NO_THROW(transport.BufferVecPack(binaryStream, transport.commonLocRes.bufferVec));
     EXPECT_NO_THROW(transport.RmtBufferVecUnpackProc(2, binaryStream, transport.rmtBufferVec,
         UbMemTransport::UbRmtBufType::BUFFER));
     
     CommMem *remoteMems;
-    char **memTags;
+    char **memInfos;
     u32 memNum;
-    HcclResult ret = transport.GetUserRemoteMem(&remoteMems, &memTags, &memNum);
+    HcclResult ret = transport.GetRemoteMems(&memNum, &remoteMems, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    std::string memTag = memTags[0];
-    EXPECT_EQ(memTag, "buffer1");
-    EXPECT_EQ(remoteMems[0].type, HcclMemType::HCCL_MEM_TYPE_HOST);
-    EXPECT_EQ(remoteMems[0].addr, (void *)0x101);
-    EXPECT_EQ(remoteMems[0].size, (uint64_t)0x101);
+    std::string memInfo = memInfos[1];
+    EXPECT_EQ(memInfo, "buffer1");
+    EXPECT_EQ(remoteMems[1].type, CommMemType::COMM_MEM_TYPE_HOST);
+    EXPECT_EQ(remoteMems[1].addr, (void *)0x101);
+    EXPECT_EQ(remoteMems[1].size, (uint64_t)0x101);
 }
 
-TEST_F(UbMemTransportTest, ut_UbMemTransport_GetUserRemoteMem_When_bufferNumIs0_Expect_ReturnIsHCCL_E_PARA)
+TEST_F(UbMemTransportTest, ut_UbMemTransport_GetRemoteMems_When_bufferNumIs0_Expect_ReturnIsHCCL_SUCCESS)
 {
     BaseMemTransport::CommonLocRes    locRes;
     BaseMemTransport::Attribution     attr;
@@ -742,42 +751,10 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_GetUserRemoteMem_When_bufferNumIs0_
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
 
     CommMem *remoteMems;
-    char **memTags;
+    char **memInfos;
     u32 memNum;
-    HcclResult ret = transport.GetUserRemoteMem(&remoteMems, &memTags, &memNum);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-}
-
-TEST_F(UbMemTransportTest, ut_UbMemTransport_GetUserRemoteMem_When_userMemCountIs0_Expect_ReturnIsHCCL_SUCCESS)
-{
-    BaseMemTransport::CommonLocRes    locRes;
-    BaseMemTransport::Attribution     attr;
-    BaseMemTransport::LocCntNotifyRes locCntRes;
-    LinkData                          link(BasePortType(PortDeploymentType::DEV_NET), 0, 1, 0, 1);
-    void                             *rdmaHandle = (void *)0x100;
-    IpAddress                         ipAddress("1.0.0.0");
-    Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
-
-    LocalUbRmaBuffer     ubLocalRmaBuffer(devBuf, rdmaHandle);
-    LocalRmaBuffer      *validLocalRmaBuffer = &ubLocalRmaBuffer;
-    locRes.bufferVec.push_back(validLocalRmaBuffer);
-
-    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
-
-    BinaryStream binaryStream;
-    EXPECT_NO_THROW(transport.BufferVecPack(binaryStream, transport.commonLocRes.bufferVec,
-        transport.localUserMemTag_));
-    EXPECT_NO_THROW(transport.RmtBufferVecUnpackProc(1, binaryStream, transport.rmtBufferVec,
-        UbMemTransport::UbRmtBufType::BUFFER));
-
-    CommMem *remoteMems;
-    char **memTags;
-    u32 memNum;
-    HcclResult ret = transport.GetUserRemoteMem(&remoteMems, &memTags, &memNum);
+    HcclResult ret = transport.GetRemoteMems(&memNum, &remoteMems, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(remoteMems, nullptr);
-    EXPECT_EQ(memTags, nullptr);
-    EXPECT_EQ(memNum, 0);
 }
 
 TEST_F(UbMemTransportTest, ut_UbMemTransport_UpdateMemInfo_When_Normal_Expect_ReturnIsHCCL_SUCCESS)
@@ -797,13 +774,12 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_UpdateMemInfo_When_Normal_Expect_Re
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
 
     BinaryStream stream0;
-    EXPECT_NO_THROW(transport.BufferVecPack(stream0, transport.commonLocRes.bufferVec,
-        transport.localUserMemTag_));
+    EXPECT_NO_THROW(transport.BufferVecPack(stream0, transport.commonLocRes.bufferVec));
     EXPECT_NO_THROW(transport.RmtBufferVecUnpackProc(1 , stream0, transport.rmtBufferVec,
         UbMemTransport::UbRmtBufType::BUFFER));
     
     std::shared_ptr<DevBuffer> buffer1 = DevBuffer::Create(0x101, 0x101);
-    strcpy(buffer1->mem_Tag_, "buffer1");
+    strcpy(buffer1->memInfo_, "buffer1");
     buffer1->memType_ = HcclMemType::HCCL_MEM_TYPE_HOST;
     LocalUbRmaBuffer     ubLocalRmaBuffer1(buffer1, rdmaHandle);
     LocalRmaBuffer      *validLocalRmaBuffer1 = &ubLocalRmaBuffer1;
@@ -812,15 +788,15 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_UpdateMemInfo_When_Normal_Expect_Re
 
     BinaryStream stream1;
     transport.sendData.clear();
-    EXPECT_NO_THROW(transport.BufferVecPack(stream1, bufferVecTemp, transport.localUserMemTag_));
+    EXPECT_NO_THROW(transport.BufferVecPack(stream1, bufferVecTemp));
     stream1.Dump(transport.sendData);
     transport.recvData = transport.sendData;
 
     SocketStatus fakeSocketStatus = SocketStatus::OK;
     MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(fakeSocketStatus));
     MOCKER_CPP(&Socket::SendAsync).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs();
-    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs();
+    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = transport.UpdateMemInfo(bufferVecTemp);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -828,12 +804,12 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_UpdateMemInfo_When_Normal_Expect_Re
     EXPECT_EQ(locBuffer1->GetAddr(), (uintptr_t)0x101);
     EXPECT_EQ(locBuffer1->GetSize(), (size_t)0x101);
     EXPECT_EQ(locBuffer1->GetBuf()->GetMemType(), HcclMemType::HCCL_MEM_TYPE_HOST);
-    EXPECT_EQ(locBuffer1->GetBuf()->GetMemTag(), "buffer1");
+    EXPECT_EQ(locBuffer1->GetBuf()->GetMemInfo(), "buffer1");
     auto rmtBuffer1 = transport.rmtBufferVec[1].get();
     EXPECT_EQ(rmtBuffer1->GetAddr(), (uintptr_t)0x101);
     EXPECT_EQ(rmtBuffer1->GetSize(), (u64)0x101);
     EXPECT_EQ(rmtBuffer1->GetMemType(), HcclMemType::HCCL_MEM_TYPE_HOST);
-    EXPECT_EQ(rmtBuffer1->GetMemTag(), "buffer1");
+    EXPECT_EQ(rmtBuffer1->GetMemInfo(), "buffer1");
 }
 
 TEST_F(UbMemTransportTest, ut_UbMemTransport_UpdateMemInfo_When_SocketTimeout_Expect_ReturnIsHCCL_E_INTERNAL)
@@ -849,7 +825,7 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_UpdateMemInfo_When_SocketTimeout_Ex
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
 
     std::shared_ptr<DevBuffer> buffer1 = DevBuffer::Create(0x101, 0x101);
-    strcpy(buffer1->mem_Tag_, "buffer1");
+    strcpy(buffer1->memInfo_, "buffer1");
     buffer1->memType_ = HcclMemType::HCCL_MEM_TYPE_HOST;
     LocalUbRmaBuffer     ubLocalRmaBuffer1(buffer1, rdmaHandle);
     LocalRmaBuffer      *validLocalRmaBuffer1 = &ubLocalRmaBuffer1;
@@ -879,4 +855,468 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_UpdateMemInfo_When_bufferNumIs0_Exp
 
     HcclResult ret = transport.UpdateMemInfo(bufferVecTemp);
     EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(UbMemTransportTest, HandleInitStatus_SetToSendSizeAndSocketOk)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::INIT;
+
+    HcclResult ret = transport.HandleInitStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::SEND_SIZE);
+    EXPECT_EQ(transport.baseStatus, TransportStatus::SOCKET_OK);
+}
+
+TEST_F(UbMemTransportTest, HandleSendSizeStatus_WhenResReady_SetToRecvSize)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    StubUbRmaConnection stubRmaConnection(link);
+    locRes.connVec.push_back(&stubRmaConnection);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::SEND_SIZE;
+
+    MOCKER_CPP(&UbMemTransport::SendDataSize).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = transport.HandleSendSizeStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::RECV_SIZE);
+}
+
+TEST_F(UbMemTransportTest, HandleSendSizeStatus_WhenResNotReady_StaySendSize)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    StubUbRmaConnection stubRmaConnection(link);
+    RmaConnection *conn = &stubRmaConnection;
+    conn->status = RmaConnStatus::INIT;
+    locRes.connVec.push_back(conn);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::SEND_SIZE;
+
+    HcclResult ret = transport.HandleSendSizeStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::SEND_SIZE);
+}
+
+TEST_F(UbMemTransportTest, HandleRecvSizeStatus_WhenNotRecvFirst_SetToSendData)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, false);
+    transport.ubStatus = UbMemTransport::UbStatus::RECV_SIZE;
+
+    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = transport.HandleRecvSizeStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::SEND_DATA);
+}
+
+TEST_F(UbMemTransportTest, HandleRecvSizeStatus_WhenRecvFirst_SetToRecvData)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, true);
+    transport.ubStatus = UbMemTransport::UbStatus::RECV_SIZE;
+
+    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = transport.HandleRecvSizeStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::RECV_DATA);
+}
+
+TEST_F(UbMemTransportTest, HandleSendDataStatus_WhenNotRecvFirst_SetToRecvData)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, false);
+    transport.ubStatus = UbMemTransport::UbStatus::SEND_DATA;
+
+    MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = transport.HandleSendDataStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::RECV_DATA);
+}
+
+TEST_F(UbMemTransportTest, HandleSendDataStatus_WhenRecvFirst_SetToProcessData)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, true);
+    transport.ubStatus = UbMemTransport::UbStatus::SEND_DATA;
+
+    MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = transport.HandleSendDataStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::PROCESS_DATA);
+}
+
+TEST_F(UbMemTransportTest, HandleRecvDataStatus_WhenNotRecvFirst_SetToProcessData)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, false);
+    transport.ubStatus = UbMemTransport::UbStatus::RECV_DATA;
+
+    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = transport.HandleRecvDataStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::PROCESS_DATA);
+}
+
+TEST_F(UbMemTransportTest, HandleRecvDataStatus_WhenRecvFirst_SetToSendData)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, true);
+    transport.ubStatus = UbMemTransport::UbStatus::RECV_DATA;
+
+    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = transport.HandleRecvDataStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::SEND_DATA);
+}
+
+TEST_F(UbMemTransportTest, HandleProcessDataStatus_WhenNeedSendFinish_SetToSendFin)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::PROCESS_DATA;
+
+    MOCKER_CPP(&UbMemTransport::RecvDataProcess).stubs().will(invoke(RecvDataProcessNeedFinishStub));
+
+    HcclResult ret = transport.HandleProcessDataStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::SEND_FIN);
+}
+
+TEST_F(UbMemTransportTest, HandleProcessDataStatus_WhenNoSendFinish_SetToReady)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::PROCESS_DATA;
+
+    MOCKER_CPP(&UbMemTransport::RecvDataProcess).stubs().will(invoke(RecvDataProcessNoFinishStub));
+
+    HcclResult ret = transport.HandleProcessDataStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::READY);
+    EXPECT_EQ(transport.baseStatus, TransportStatus::READY);
+}
+
+TEST_F(UbMemTransportTest, HandleSendFinStatus_WhenConnsReady_SetToRecvFin)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    StubUbRmaConnection stubRmaConnection(link);
+    locRes.connVec.push_back(&stubRmaConnection);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::SEND_FIN;
+
+    MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = transport.HandleSendFinStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::RECV_FIN);
+}
+
+TEST_F(UbMemTransportTest, HandleSendFinStatus_WhenConnsNotReady_StaySendFin)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    StubUbRmaConnection stubRmaConnection(link);
+    RmaConnection *conn = &stubRmaConnection;
+    conn->status = RmaConnStatus::INIT;
+    locRes.connVec.push_back(conn);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::SEND_FIN;
+    transport.connNum = 1;
+
+    HcclResult ret = transport.HandleSendFinStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::SEND_FIN);
+}
+
+TEST_F(UbMemTransportTest, HandleRecvFinStatus_SetToSetReady)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::RECV_FIN;
+
+    MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = transport.HandleRecvFinStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::SET_READY);
+}
+
+TEST_F(UbMemTransportTest, HandleSetReadyStatus_SetToReady)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::SET_READY;
+
+    HcclResult ret = transport.HandleSetReadyStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::READY);
+    EXPECT_EQ(transport.baseStatus, TransportStatus::READY);
+}
+
+TEST_F(UbMemTransportTest, StatusMachine_WhenAlreadyReady_ReturnSuccess)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.baseStatus = TransportStatus::READY;
+
+    HcclResult ret = transport.StatusMachine();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(UbMemTransportTest, StatusMachine_WhenSocketNotReady_ReturnInternalError)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.baseStatus = TransportStatus::INIT;
+    transport.socket = nullptr;
+
+    HcclResult ret = transport.StatusMachine();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(UbMemTransportTest, HandleRecvSizeStatus_WhenRecvDataSizeFail_ReturnError)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::RECV_SIZE;
+
+    MOCKER_CPP(&UbMemTransport::RecvDataSize).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    HcclResult ret = transport.HandleRecvSizeStatus();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(UbMemTransportTest, HandleSendDataStatus_WhenSendExchangeDataFail_ReturnError)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::SEND_DATA;
+
+    MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    HcclResult ret = transport.HandleSendDataStatus();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(UbMemTransportTest, HandleRecvDataStatus_WhenRecvExchangeDataFail_ReturnError)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::RECV_DATA;
+
+    MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    HcclResult ret = transport.HandleRecvDataStatus();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(UbMemTransportTest, HandleProcessDataStatus_WhenRecvDataProcessFail_ReturnError)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::PROCESS_DATA;
+
+    MOCKER_CPP(&UbMemTransport::RecvDataProcess).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    HcclResult ret = transport.HandleProcessDataStatus();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(UbMemTransportTest, HandleSendFinStatus_WhenSendFinishFail_ReturnError)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    StubUbRmaConnection stubRmaConnection(link);
+    locRes.connVec.push_back(&stubRmaConnection);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::SEND_FIN;
+
+    MOCKER_CPP(&UbMemTransport::SendFinish).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    HcclResult ret = transport.HandleSendFinStatus();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(UbMemTransportTest, HandleRecvFinStatus_WhenRecvFinishFail_ReturnError)
+{
+    BaseMemTransport::CommonLocRes    locRes;
+    BaseMemTransport::Attribution     attr;
+    BaseMemTransport::LocCntNotifyRes locCntRes;
+    LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    void                             *rdmaHandle = (void *)0x100;
+    IpAddress                         ipAddress("1.0.0.0");
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::RECV_FIN;
+
+    MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    HcclResult ret = transport.HandleRecvFinStatus();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
 }

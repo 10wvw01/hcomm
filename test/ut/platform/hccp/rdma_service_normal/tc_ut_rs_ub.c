@@ -47,6 +47,11 @@ extern uint32_t RsGenerateDevIndex(uint32_t devCnt, uint32_t dieId, uint32_t fun
 extern int RsUbGetRdevCb(struct rs_cb *rsCb, unsigned int rdevIndex, struct RsUbDevCb **devCb);
 extern int RsUrmaDeviceApiInit(void);
 extern int RsOpenUrmaSo(void);
+extern int RsUrmaApiInit(void);
+extern void RsUbCtxExtJettyCreateTaCache(struct RsCtxJettyCb *jettyCb, urma_jetty_cfg_t *jettyCfg);
+extern int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, struct rs_cb *rscb,
+    int *devIndex, struct DevBaseAttr *devAttr);
+extern void RsJfcCallbackProcess(struct RsCtxJettyCb *jettyCb, urma_cr_t *cr, urma_jfc_t *jfc);
 extern int RsUrmaJettyApiInit(void);
 extern int RsUrmaJfcApiInit(void);
 extern int RsUrmaSegmentApiInit(void);
@@ -57,6 +62,7 @@ extern void RsUrmaFreeDeviceList(urma_device_t **deviceList);
 extern void RsUrmaFreeEidList(urma_eid_info_t *eidList);
 extern int RsUrmaGetEidByIp(const urma_context_t *ctx, const urma_net_addr_t *netAddr, urma_eid_t *eid);
 extern void RsUbCtxExtJettyCreate(struct RsCtxJettyCb *jettyCb, urma_jetty_cfg_t *jettyCfg);
+extern void RsUbCtxExtJettyDelete(struct RsCtxJettyCb *jettyCb);
 extern int RsUbCtxRegJettyDb(struct RsCtxJettyCb *jettyCb, struct udma_u_jetty_info *jettyInfo);
 extern int RsInitRscbCfg(struct rs_cb *rscb, struct RsInitConfig *cfg);
 extern int RsUbCreateCtx(urma_device_t *urmaDev, unsigned int eidIndex, urma_context_t **urmaCtx);
@@ -126,14 +132,14 @@ void RsUbFreeJettyCbBatchStub(struct JettyDestroyBatchInfo *batchInfo,
 
 void TcRsUbGetRdevCb()
 {
-    struct RsUbDevCb *rdevCbOut;
+    struct RsUbDevCb *rdevCbOut = NULL;
     struct RsUbDevCb rdevCb = {0};
     unsigned int rdevIndex = 0;
-    struct rs_cb rsCb;
-    int ret;
+    struct rs_cb rsCb = {0};
+    int ret = 0;
 
-    RS_INIT_LIST_HEAD(&rsCb.rdevList);
-    RsListAddTail(&rdevCb.list, &rsCb.rdevList);
+    RS_INIT_LIST_HEAD(&rsCb.udevList);
+    RsListAddTail(&rdevCb.list, &rsCb.udevList);
 
     ret = RsUbGetDevCb(&rsCb, rdevIndex, &rdevCbOut);
     EXPECT_INT_EQ(ret, 0);
@@ -147,7 +153,7 @@ void TcRsUbGetRdevCb()
 
 void TcRsUrmaApiInitAbnormal()
 {
-    int ret;
+    int ret = 0;
 
     mocker(RsOpenUrmaSo, 100, 0);
     mocker(RsUrmaDeviceApiInit, 100, -1);
@@ -201,7 +207,7 @@ void TcRsUbV2()
     struct rs_cb rscb = {0};
     unsigned long long tokenIdAddr = 0;
     unsigned int tokenIdNum = 0;
-    unsigned int devIndex;
+    unsigned int devIndex = 0;
     int ret = 0;
 
     struct MemRegAttrT lmemAttr = {0};
@@ -217,7 +223,7 @@ void TcRsUbV2()
     ret = RsInit(&cfg);
     EXPECT_INT_EQ(ret, 0);
 
-    RS_INIT_LIST_HEAD(&rscb.rdevList);
+    RS_INIT_LIST_HEAD(&rscb.udevList);
     ret = RsUbCtxInit(&rscb, &info, &devIndex, &attr);
     EXPECT_INT_EQ(0, ret);
 
@@ -264,9 +270,9 @@ urma_device_t **TcRsUrmaGetDeviceListStub(int *numDevices)
 
 void TcRsUbGetDevEidInfoNum()
 {
-    int ret;
-    unsigned int phyId;
-    unsigned int num;
+    int ret = 0;
+    unsigned int phyId = 0;
+    unsigned int num = 0;
 
     phyId = RS_MAX_DEV_NUM;
     ret = RsUbGetDevEidInfoNum(phyId, &num);
@@ -286,7 +292,7 @@ void TcRsUbGetDevEidInfoNum()
     mocker_clean();
 
     mocker_invoke(RsUrmaGetDeviceList, TcRsUrmaGetDeviceListStub, 10);
-    mocker(RsUrmaGetEidList, 10, tcUrmaEidList);
+    mocker(RsUrmaGetEidList, 10, 0);
     mocker(RsUrmaFreeDeviceList, 10, 0);
     mocker(RsUrmaFreeEidList, 10, 0);
     ret = RsUbGetDevEidInfoNum(phyId, &num);
@@ -314,10 +320,10 @@ urma_eid_info_t *RsUrmaGetEidListStub2(urma_device_t *dev, uint32_t *cnt)
 
 void TcRsUbGetDevEidInfoList()
 {
-    int ret;
-    unsigned int phyId;
-    unsigned int startIndex;
-    unsigned int count;
+    int ret = 0;
+    unsigned int phyId = 0;
+    unsigned int startIndex = 0;
+    unsigned int count = 0;
     struct HccpDevEidInfo infoList[1] = {0};
 
     phyId = 0;
@@ -391,18 +397,18 @@ void TcRsUbGetDevEidInfoList()
 
 struct rs_cb *TcRsUbV2Init(int mode, unsigned int *devIndex)
 {
-    int ret;
+    int ret = 0;
     struct DevBaseAttr attr = {0};
     struct RsInitConfig cfg = {0};
     struct CtxInitAttr info = {0};
-    struct rs_cb *rsCb;
+    struct rs_cb *rsCb = NULL;
     cfg.hccpMode = mode;
 
     ret = RsInit(&cfg);
     EXPECT_INT_EQ(ret, 0);
     ret = RsGetRsCb(0, &rsCb);
     EXPECT_INT_EQ(ret, 0);
-    RS_INIT_LIST_HEAD(&rsCb->rdevList);
+    RS_INIT_LIST_HEAD(&rsCb->udevList);
 
     ret = RsUbCtxInit(rsCb, &info, devIndex, &attr);
     EXPECT_INT_EQ(0, ret);
@@ -412,7 +418,7 @@ struct rs_cb *TcRsUbV2Init(int mode, unsigned int *devIndex)
 
 void TcRsUbV2Deinit(struct rs_cb *rsCb, int mode, unsigned int devIndex)
 {
-    int ret;
+    int ret = 0;
     struct RsInitConfig cfg = {0};
     cfg.hccpMode = mode;
     struct RsUbDevCb *devCb = NULL;
@@ -439,9 +445,9 @@ void TcRsUbCtxTokenIdAlloc1()
     unsigned long long addr = 0;
     unsigned int devIndex = 0;
     unsigned int tokenId = 0;
-    struct rs_cb *tcRsCb;
+    struct rs_cb *tcRsCb = NULL;
     struct RsUbDevCb *devCb = NULL;
-    int ret;
+    int ret = 0;
 
     tcRsCb = TcRsUbV2Init(NETWORK_OFFLINE, &devIndex);
 
@@ -462,9 +468,9 @@ void TcRsUbCtxTokenIdAlloc2()
     unsigned long long addr = 0;
     unsigned int devIndex = 0;
     unsigned int tokenId = 0;
-    struct rs_cb *tcRsCb;
+    struct rs_cb *tcRsCb = NULL;
     struct RsUbDevCb *devCb = NULL;
-    int ret;
+    int ret = 0;
 
     tcRsCb = TcRsUbV2Init(NETWORK_OFFLINE, &devIndex);
 
@@ -485,9 +491,9 @@ void TcRsUbCtxTokenIdAlloc3()
     unsigned int devIndex = 0;
     unsigned int tokenId = 0;
     unsigned int tokenId1 = 0;
-    struct rs_cb *tcRsCb;
+    struct rs_cb *tcRsCb = NULL;
     struct RsUbDevCb *devCb = NULL;
-    int ret;
+    int ret = 0;
 
     tcRsCb = TcRsUbV2Init(NETWORK_OFFLINE, &devIndex);
 
@@ -511,13 +517,13 @@ void TcRsUbCtxTokenIdAlloc3()
 
 void TcRsUbCtxJfceCreate()
 {
-    union DataPlaneCstmFlag dataPlaneFlag;
+    union DataPlaneCstmFlag dataPlaneFlag = {0};
     struct RsUbDevCb *devCb = NULL;
     unsigned long long addr = 0;
     unsigned int devIndex = 0;
-    struct rs_cb *tcRsCb;
+    struct rs_cb *tcRsCb = NULL;
     int fd = 0;
-    int ret;
+    int ret = 0;
 
     mocker_clean();
     tcRsCb = TcRsUbV2Init(NETWORK_OFFLINE, &devIndex);
@@ -537,9 +543,9 @@ void TcRsUbCtxJfceCreate()
 
 void TcRsUbCtxJfcCreate()
 {
-    int ret;
+    int ret = 0;
     unsigned int devIndex = 0;
-    struct rs_cb *tcRsCb;
+    struct rs_cb *tcRsCb = NULL;
     struct CtxCqAttr attr = {0};
     struct CtxCqInfo info = {0};
     struct RsUbDevCb *devCb = NULL;
@@ -590,7 +596,7 @@ void TcRsUbCtxJfcCreateNormal()
     urma_jfc_cfg_t jfcCfg = {0};
     urma_jfc_t *outJfc = NULL;
     urma_jfce_t jfce = {0};
-    int ret;
+    int ret = 0;
 
     gJfceCb.jfceAddr = 1;
     jfcCfg.jfce = (urma_jfce_t *)(uintptr_t)gJfceCb.jfceAddr;
@@ -622,9 +628,9 @@ void TcRsUbCtxJfcCreateNormal()
 
 void TcRsUbCtxJettyCreate()
 {
-    int ret;
+    int ret = 0;
     unsigned int devIndex = 0;
-    struct rs_cb *tcRsCb;
+    struct rs_cb *tcRsCb = NULL;
     struct CtxQpAttr qpAttr = {0};
     struct QpCreateInfo qpInfo = {0};
     struct CtxCqAttr cqAttr = {0};
@@ -693,9 +699,9 @@ void TcRsUbCtxJettyCreate()
 
 void TcRsUbCtxJettyImport()
 {
-    int ret;
+    int ret = 0;
     unsigned int devIndex = 0;
-    struct rs_cb *tcRsCb;
+    struct rs_cb *tcRsCb = NULL;
     struct RsUbDevCb *devCb = NULL;
     struct CtxQpAttr qpAttr = {0};
     struct QpCreateInfo qpInfo = {0};
@@ -733,9 +739,9 @@ void TcRsUbCtxJettyImport()
 
 void TcRsUbCtxJettyBind()
 {
-    int ret;
+    int ret = 0;
     unsigned int devIndex = 0;
-    struct rs_cb *tcRsCb;
+    struct rs_cb *tcRsCb = NULL;
     struct RsUbDevCb *devCb = NULL;
     struct CtxQpAttr qpAttr = {0};
     struct QpCreateInfo qpInfo = {0};
@@ -827,9 +833,9 @@ void TcRsUbCtxJettyBind()
 
 void TcRsUbCtxBatchSendWr()
 {
-    int ret;
+    int ret = 0;
     unsigned int devIndex = 0;
-    struct rs_cb *tcRsCb;
+    struct rs_cb *tcRsCb = NULL;
     struct CtxQpAttr qpAttr = {0};
     struct QpCreateInfo qpInfo = {0};
     struct CtxCqAttr cqAttr = {0};
@@ -893,11 +899,11 @@ void TcRsUbCtxBatchSendWr()
     ret = RsUbCtxRmemImport(devCb, &memImportAttr, &memImportInfo);
     EXPECT_INT_EQ(0, ret);
 
-    wrData[0].devRmemHandle = memImportInfo.ub.targetSegHandle;
+    wrData[0].devRmemHandle = (uint64_t)(uintptr_t)memImportInfo.ub.targetSegHandle;
     wrData[0].numSge = 1;
-    wrData[0].sges[0].addr = addr;
+    wrData[0].sges[0].addr = (uint64_t)(uintptr_t)addr;
     wrData[0].sges[0].len = 1;
-    wrData[0].sges[0].devLmemHandle = memRegInfo.ub.targetSegHandle;
+    wrData[0].sges[0].devLmemHandle = (uint64_t)(uintptr_t)memRegInfo.ub.targetSegHandle;
 
     baseInfo.devIndex = devIndex;
     ret = RsUbCtxBatchSendWr(tcRsCb, &baseInfo, wrData, wrResp, &wrlistNum);
@@ -942,9 +948,9 @@ void TcRsUbCtxBatchSendWr()
 
 void TcRsUbFreeCbList()
 {
-    int ret;
+    int ret = 0;
     unsigned int devIndex = 0;
-    struct rs_cb *tcRsCb;
+    struct rs_cb *tcRsCb = NULL;
     struct CtxQpAttr qpAttr = {0};
     struct QpCreateInfo qpInfo = {0};
     struct CtxCqAttr cqAttr = {0};
@@ -961,7 +967,7 @@ void TcRsUbFreeCbList()
     unsigned int tokenId = 0;
     unsigned int completeNum = 0;
     struct RsUbDevCb *devCb = NULL;
-    union DataPlaneCstmFlag dataPlaneFlag;
+    union DataPlaneCstmFlag dataPlaneFlag = {0};
     int fd = 0;
 
     tcRsCb = TcRsUbV2Init(NETWORK_OFFLINE, &devIndex);
@@ -1032,7 +1038,7 @@ void TcRsUbCtxRmemImport()
     struct MemImportAttrT rmemAttr = {0};
     struct MemImportInfoT rmemInfo = {0};
     struct RsUbDevCb devCb = {0};
-    int ret;
+    int ret = 0;
 
     mocker(RsUbGetDevCb, 2, 0);
     mocker(memcpy_s, 2, -1);
@@ -1126,7 +1132,7 @@ void TcRsUbCtxExtJettyDelete()
 
 void TcRsUbCtxChanCreate()
 {
-    union DataPlaneCstmFlag dataPlaneFlag;
+    union DataPlaneCstmFlag dataPlaneFlag = {0};
     struct RsUbDevCb devCb = {0};
     unsigned long long addr = 0;
     struct rs_cb rsCb = {0};
@@ -1193,7 +1199,7 @@ void TcRsUbCtxLmemReg()
     mocker_clean();
 
     mocker(RsUrmaImportSeg, 1, NULL);
-    ret = RsUbCtxRmemImport(&devCb, &memAttr, &memInfo);
+    ret = RsUbCtxRmemImport(&devCb, (struct MemImportAttrT *)&memAttr, (struct MemImportInfoT *)&memInfo);
     EXPECT_INT_NE(0, ret);
     mocker_clean();
 }
@@ -1307,7 +1313,7 @@ void TcRsUbCtxJettyDestroyBatch()
     struct RsUbDevCb devCb = {0};
     unsigned int jettyIds[1] = {0};
     unsigned int num = 0;
-    int ret;
+    int ret = 0;
 
     ret = RsUbCtxJettyDestroyBatch(&devCb, jettyIds, &num);
     EXPECT_INT_EQ(-EINVAL, ret);
@@ -1393,11 +1399,11 @@ void TcRsUbCtxJettyDestroyBatch()
 
 void TcRsUbCtxQueryJettyBatch()
 {
-    struct RsUbDevCb devCb;
+    struct RsUbDevCb devCb = {0};
     unsigned int jettyIds[] = {1, 2, 3};
-    struct JettyAttr attr[3];
+    struct JettyAttr attr[3] = {{0}};
     unsigned int num = 3;
-    int ret;
+    int ret = 0;
 
     mocker(RsUbGetJettyCb, 1, -1);
     ret = RsUbCtxQueryJettyBatch(&devCb, jettyIds, attr, &num);
@@ -1518,7 +1524,7 @@ void TcRsUbGetTpAttr()
     unsigned int attrBitmap = 0b101010;
     uint64_t tpHandle = 12345;
     struct TpAttr attr = {0};
-    int ret;
+    int ret = 0;
 
     mocker(RsUrmaGetTpAttr, 1, -1);
     ret = RsUbGetTpAttr(&devCb, &attrBitmap, tpHandle, &attr);
@@ -1531,11 +1537,11 @@ void TcRsUbGetTpAttr()
 
 void TcRsUbSetTpAttr()
 {
-    struct RsUbDevCb devCb;
+    struct RsUbDevCb devCb = {0};
     unsigned int attrBitmap = 0b101010;
     uint64_t tpHandle = 12345;
-    struct TpAttr attr;
-    int ret;
+    struct TpAttr attr = {0};
+    int ret = 0;
 
     mocker(RsUrmaSetTpAttr, 1, -1);
     ret = RsUbSetTpAttr(&devCb, attrBitmap, tpHandle, &attr);
@@ -1557,12 +1563,12 @@ void TcRsEpollEventJfcInHandle()
     urma_jfce_t jfce2 = {0};
     int ret = 0;
 
-    RS_INIT_LIST_HEAD(&rsCb.rdevList);
+    RS_INIT_LIST_HEAD(&rsCb.udevList);
     ret = RsEpollEventJfcInHandle(&rsCb, -ENODEV);
     EXPECT_INT_EQ(-ENODEV, ret);
 
-    RsListAddTail(&devCb1.list, &rsCb.rdevList);
-    RsListAddTail(&devCb2.list, &rsCb.rdevList);
+    RsListAddTail(&devCb1.list, &rsCb.udevList);
+    RsListAddTail(&devCb2.list, &rsCb.udevList);
     RS_INIT_LIST_HEAD(&devCb1.jfceList);
     RS_INIT_LIST_HEAD(&devCb2.jfceList);
     RsListAddTail(&jfceCb1.list, &devCb2.jfceList);

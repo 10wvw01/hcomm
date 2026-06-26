@@ -117,11 +117,35 @@ HcclResult CollAlltoAllExecutor::CalcResRequest(const OpParam& param, AlgResourc
         std::vector<LevelNSubCommTransport>(static_cast<u32>(COMM_LEVEL_RESERVED))
     };
 
+    // AICPU aicpuUnfold展开模式下临时强制OP_BASE，使整个资源计算路径与AICPU侧一致
+    // CalcScratchMemSize走OP_BASE分支正确计算scratch
+    // CalcCommInfo走OP_BASE分支设outputMemType为CCL_OUTPUT而非SCRATCH
+    // 避免transport因scratch未分配而拿到nullptr
+    // AIV executor有独立的资源计算逻辑，不需要force OP_BASE
+    const bool needForceOpBase = param.aicpuUnfoldMode && !param.isZeroCopy && !desc_.isAivMode;
+    HCCL_INFO("[CollAlltoAllExecutor][CalcResRequest] aicpuUnfoldMode[%d] isZeroCopy[%d] "
+        "needForceOpBase[%d] workflowMode[%d] tag[%s]",
+        param.aicpuUnfoldMode, param.isZeroCopy, needForceOpBase,
+        workflowMode_, param.tag.c_str());
+    const HcclWorkflowMode savedWorkflowMode = workflowMode_;
+    if (needForceOpBase) {
+        HCCL_INFO("[CollAlltoAllExecutor][CalcResRequest] aicpuUnfoldMode force OpBase, "
+            "originalWorkflowMode[%d], tag[%s]",
+            savedWorkflowMode, param.tag.c_str());
+        workflowMode_ = HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE;
+    }
+
     CHK_RET(CalcScratchMemSize(scratchMemSize));
     CHK_RET(CalcStreamNum(streamNum));
     CHK_RET(CalcNotifyNum(streamNum, notifyNum));
     CHK_RET(CalcAivBufferRequest(aivBufferRequest));
     CHK_RET(CalcCommInfo(opTransport));
+
+    if (needForceOpBase) {
+        HCCL_DEBUG("[CollAlltoAllExecutor][CalcResRequest] restore workflowMode "
+            "after resource calc, scratchMemSize[%llu]", scratchMemSize);
+        workflowMode_ = savedWorkflowMode;
+    }
 
     CHK_RET(BuildResourceRequest(scratchMemSize, streamNum, notifyNum, aivBufferRequest, opTransport, resourceRequest));
     HCCL_INFO("[CollAlltoAllExecutor][%s] streamNum[%u], notifyNum[%u], sctrachMemSize[%llu], aivBufferRequest[%llu]",
@@ -372,11 +396,18 @@ u64 CollAlltoAllExecutor::CalAlltoAllVScratchMemSize(u64 &workSpaceMemSize)
     u64 scratchMemSize = 0U;
     if (workSpaceMemSize == 0) {
         scratchMemSize = TINY_MEM_SIZE;
+        HCCL_DEBUG("[CalAlltoAllVScratchMemSize] workSpaceMemSize==0, use TINY_MEM_SIZE[%llu]",
+            TINY_MEM_SIZE);
     } else {
         if (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
             scratchMemSize = std::max(std::max(workSpaceMemSize, inCCLbufferSize_), TINY_MEM_SIZE);
+            HCCL_DEBUG("[CalAlltoAllVScratchMemSize] OpBase mode, workSpaceMemSize[%llu], "
+                "inCCLbufferSize_[%llu], scratchMemSize[%llu]",
+                workSpaceMemSize, inCCLbufferSize_, scratchMemSize);
         } else {
             scratchMemSize = workSpaceMemSize;
+            HCCL_DEBUG("[CalAlltoAllVScratchMemSize] non-OpBase mode, workSpaceMemSize[%llu], "
+                "scratchMemSize[%llu]", workSpaceMemSize, scratchMemSize);
         }
     }
     return scratchMemSize;

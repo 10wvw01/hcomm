@@ -48,7 +48,7 @@ HcclResult HcclSocketManager::ServerInit(const HcclNetDevCtx netDevCtx, u32 port
     }
 
     std::shared_ptr<HcclSocket> tempSocket;
-    EXECEPTION_CATCH((tempSocket = std::make_shared<HcclSocket>(
+    EXCEPTION_CATCH((tempSocket = std::make_shared<HcclSocket>(
         netDevCtx, port)), return HCCL_E_PTR);
     CHK_RET(tempSocket->Init());
     CHK_RET(tempSocket->Listen());
@@ -139,7 +139,7 @@ HcclResult HcclSocketManager::ConstructWhiteList(const std::string &commTag,
         for (u32 i = 0; i < dstRankLinkInfo.socketsPerLink; i++) {
             // 使用Client Rank作为确定标识,保证Client和Server的Tag一致
             std::string tag;
-            if (connectMode) {
+            if (connectMode != 0) {
                 tag = commTag;
             } else {
                 tag = MakeUniqueConnTag(commTag, isInterLink, userRank, i);
@@ -698,11 +698,11 @@ HcclResult HcclSocketManager::ConstructSockets(const std::string &commTag, bool 
     for (u32 i = 0; i < socketsPerLink; i++) {
         std::string socketTag = MakeUniqueConnTag(commTag, isInterLink, clientRank, i);
         std::shared_ptr<HcclSocket> tempSocket;
-        if (connectMode) {
-            EXECEPTION_CATCH((tempSocket = std::make_shared<HcclSocket>(commTag,
+        if (connectMode > 0) {
+            EXCEPTION_CATCH((tempSocket = std::make_shared<HcclSocket>(commTag,
                 netDevCtx, remoteIp, remotePort, localRole)), return HCCL_E_PTR);
         } else {
-            EXECEPTION_CATCH((tempSocket = std::make_shared<HcclSocket>(socketTag,
+            EXCEPTION_CATCH((tempSocket = std::make_shared<HcclSocket>(socketTag,
                 netDevCtx, remoteIp, remotePort, localRole)), return HCCL_E_PTR);
         }
         CHK_RET(tempSocket->Init());

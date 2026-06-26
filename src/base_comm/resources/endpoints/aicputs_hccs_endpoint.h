@@ -10,9 +10,10 @@
 #ifndef AICPUTS_HCCS_ENDPOINT_H
 #define AICPUTS_HCCS_ENDPOINT_H
 
+#include <cstdint>
 #include <memory>
-#include <vector>
 #include <string>
+#include <vector>
 #include "endpoint.h"
 #include "hccl_ip_address.h"
 #include "remote_ipc_rma_buffer.h"
@@ -32,6 +33,7 @@ public:
     HcclResult Init() override;
     HcclResult ServerSocketListen(const uint32_t port) override;
     HcclResult ServerSocketStopListen(const uint32_t port) override;
+ 	inline HcclResult ServerSocketStopListenImpl(const uint32_t port);
     HcclResult RegisterMemory(HcommMem mem, const char *memTag, void **memHandle) override;
     HcclResult UnregisterMemory(void* memHandle) override;
     HcclResult MemoryExport(void *memHandle, void **memDesc, uint32_t *memDescLen) override;
@@ -44,7 +46,7 @@ public:
     HcclResult MemoryDisableP2P(const EndpointDesc &remoteEndpointDesc);
     HcclResult MemoryOpenRemoteIpc();
     HcclResult MemoryCloseRemoteIpc();
-    HcclResult GetRemoteIpcRmaBuffer(std::vector<HcclMem> &remoteIpcRmaBufferVec);
+    HcclResult GetRemoteIpcRmaBuffer(std::vector<CommMem> &remoteIpcRmaBufferVec);
     HcclResult GetRemoteIpcRmaBufferEx(std::vector<HcclMemEx> &remoteIpcRmaBufferVecEx);
     HcclResult GetLocalIpcRmaBufferEx(std::vector<HcclMemEx> &localIpcRmaBufferVecEx);
 

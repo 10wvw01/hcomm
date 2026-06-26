@@ -10,16 +10,43 @@
 #include "orion_adpt_utils.h"
 
 // Orion
+#include "adapter_rts_common.h"
+#include "orion_adapter_hccp.h"
+#include "tp_manager.h"
 #include "transport_status.h"
 #include "topo_common_types.h"
 #include "virtual_topo.h"
 
 namespace hcomm {
 
+const char *CommAddrTypeToStr(CommAddrType type)
+{
+    switch (type) {
+        case COMM_ADDR_TYPE_IP_V4:
+            return "COMM_ADDR_TYPE_IP_V4";
+        case COMM_ADDR_TYPE_IP_V6:
+            return "COMM_ADDR_TYPE_IP_V6";
+        case COMM_ADDR_TYPE_EID:
+            return "COMM_ADDR_TYPE_EID";
+        case COMM_ADDR_TYPE_ID:
+            return "COMM_ADDR_TYPE_ID";
+        case COMM_ADDR_TYPE_RESERVED:
+            return "COMM_ADDR_TYPE_RESERVED";
+        default:
+            return "UNKNOWN_COMM_ADDR_TYPE";
+    }
+}
+
 HcclResult CommAddrToIpAddress(const CommAddr &commAddr, Hccl::IpAddress &ipAddr)
 {
     if (commAddr.type != COMM_ADDR_TYPE_IP_V4 && commAddr.type != COMM_ADDR_TYPE_IP_V6 && commAddr.type != COMM_ADDR_TYPE_EID) {
-        HCCL_ERROR("[%s] failed, comm address type[%d] is not supported.", __func__, commAddr.type);
+        if (commAddr.type == COMM_ADDR_TYPE_ID || commAddr.type == COMM_ADDR_TYPE_RESERVED) {
+            HCCL_ERROR("[%s] failed, comm address type[%d][%s] is not supported.", __func__, commAddr.type,
+                CommAddrTypeToStr(commAddr.type));
+        } else {
+            HCCL_ERROR("[%s] failed, comm address type[%d][%s] is invalid.", __func__, commAddr.type,
+                CommAddrTypeToStr(commAddr.type));
+        }
         return HCCL_E_NOT_SUPPORT;
     }
 
@@ -198,6 +225,24 @@ HcclResult EndpointDescPairToLinkDataWithRankIds(const uint32_t myRank, const ui
     );
     linkData.UpdateIpAddrWithPCIE();
 
+    return HCCL_SUCCESS;
+}
+
+HcclResult PrepareUbConnBuildContext(const EndpointDesc &locEp, const EndpointDesc &rmtEp, uint32_t channelQos,
+    UbConnBuildContext &ctx)
+{
+    CHK_RET(CommProtocolToLinkProtocol(locEp.protocol, ctx.protocol));
+    CHK_RET(CommAddrToIpAddress(locEp.commAddr, ctx.locAddr));
+    CHK_RET(CommAddrToIpAddress(rmtEp.commAddr, ctx.rmtAddr));
+    CHK_RET(hrtGetDevice(&ctx.deviceLogicId));
+    Hccl::TpManager::GetInstance(ctx.deviceLogicId).Init();
+    if (channelQos > 7U) {
+        HCCL_WARNING("[PrepareUbConnBuildContext] invalid channelQos[%u], expect [0, 7], use default qos[%u].",
+            channelQos, Hccl::kRaUbGetTpInfoParamDefaultQos);
+        ctx.qosPre = static_cast<u8>(Hccl::kRaUbGetTpInfoParamDefaultQos);
+    } else {
+        ctx.qosPre = static_cast<u8>(channelQos);
+    }
     return HCCL_SUCCESS;
 }
 

@@ -66,6 +66,7 @@ struct OpcodeInterfaceInfo gRaInterfaceInfoList[] = {
     {RA_RS_AI_QP_CREATE_WITH_ATTRS, 0},
     {RA_RS_TYPICAL_QP_CREATE, 0},
     {RA_RS_QP_DESTROY, 0},
+    {RA_RS_QP_DESTROY_WITHOUT_CQ, 0},
     {RA_RS_QP_CONNECT, 0},
     {RA_RS_TYPICAL_QP_MODIFY, 0},
     {RA_RS_QP_STATUS, 0},
@@ -111,6 +112,7 @@ struct OpcodeInterfaceInfo gRaInterfaceInfoList[] = {
     {RA_RS_GET_LITE_SUPPORT, 0},
     {RA_RS_GET_LITE_RDEV_CAP, 0},
     {RA_RS_GET_LITE_QP_CQ_ATTR, 0},
+    {RA_RS_GET_LITE_QP_ATTR, 0},
     {RA_RS_GET_LITE_CONNECTED_INFO, 0},
     {RA_RS_GET_LITE_MEM_ATTR, 0},
     {RA_RS_PING_INIT, 0},
@@ -165,6 +167,10 @@ struct OpcodeInterfaceInfo gRaInterfaceInfoList[] = {
     {RA_RS_CTX_GET_AUX_INFO, 0},
     {RA_RS_CTX_GET_CR_ERR_INFO_LIST, 0},
     {RA_RS_CTX_GET_UB_CONTEXT, 0},
+    {RA_RS_TYPICAL_CQ_CREATE, 0},
+    {RA_RS_GET_LITE_CQ_ATTR, 0},
+    {RA_RS_QP_CREATE_WITH_CQ_WITH_ATTRS, 0},
+    {RA_RS_TYPICAL_CQ_DESTROY, 0},
 
     // inner opcode version
     {RA_RS_HDC_SESSION_CLOSE, 0},
@@ -512,8 +518,7 @@ out:
     return ret;
 }
 
-int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *sendBuf, unsigned int sendLen,
-    struct RaRequestHandle *reqHandle)
+int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *sendBuf, unsigned int sendLen)
 {
     struct drvHdcMsg *pMsgSnd = NULL;
     HDC_SESSION session = NULL;
@@ -545,8 +550,6 @@ int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *se
         goto msg_err;
     }
 
-    // make sure request has been added to req_list
-    RaListAddTail(&reqHandle->list, &asyncInfo->reqList);
 msg_err:
     RA_HDC_OPS.freeMsg(pMsgSnd);
 alloc_msg_err:

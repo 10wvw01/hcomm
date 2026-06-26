@@ -334,6 +334,14 @@ HcclResult TransportBase::GetLocalRdmaNotify(std::vector<HcclSignalInfo> &rdmaNo
     return HCCL_E_PARA;
 }
 
+HcclResult TransportBase::GetDrainLocalDataNotify(void* &localAddr, uint32_t& lkey, HcclSignalInfo &dataNotify)
+{
+    static_cast<void>(localAddr);
+    static_cast<void>(lkey);
+    static_cast<void>(dataNotify);
+    return HCCL_E_NOT_SUPPORT;
+}
+
 HcclResult TransportBase::GetRemoteRdmaNotifyAddrKey(std::vector<AddrKey> &rdmaNotifyAddr)
 {
     static_cast<void>(rdmaNotifyAddr);
@@ -760,7 +768,7 @@ HcclResult TransportBase::SignalInit(const std::shared_ptr<LocalNotify> &notify,
     CHK_SMART_PTR_NULL(notify);
     HcclSignalInfo signalInfo;
     CHK_RET(notify->GetNotifyData(signalInfo));
-    EXECEPTION_CATCH((ipcNotify = std::make_shared<LocalIpcNotify>()), return HCCL_E_PTR);
+    EXCEPTION_CATCH((ipcNotify = std::make_shared<LocalIpcNotify>()), return HCCL_E_PTR);
     CHK_RET(ipcNotify->Init(signalInfo, NotifyLoadType::DEVICE_NOTIFY));
     HCCL_INFO("%s notifyId_ [%u]", __func__, ipcNotify->notifyId_);
     return HCCL_SUCCESS;
@@ -944,7 +952,7 @@ HcclResult TransportBase::RecvAndCheckExchangeData(void)
 HcclResult TransportBase::OpenRemoteNotify(const std::vector<u8>& byteVector,
     std::shared_ptr<RemoteNotify> &remoteNotify)
 {
-    EXECEPTION_CATCH((remoteNotify = std::make_shared<RemoteNotify>()), return HCCL_E_PTR);
+    EXCEPTION_CATCH((remoteNotify = std::make_shared<RemoteNotify>()), return HCCL_E_PTR);
     CHK_SMART_PTR_NULL(remoteNotify);
 
     HcclResult ret = HCCL_SUCCESS;
@@ -1092,6 +1100,25 @@ HcclResult TransportBase::BatchTransferAsync(
 
 HcclResult TransportBase::Fence()
 {
+    return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult TransportBase::Drain(Stream &stream)
+{
+    static_cast<void>(stream);
+    return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult TransportBase::InitDrainNotifyInfo()
+{
+    return HCCL_E_NOT_SUPPORT;
+}
+
+HcclResult TransportBase::GetDrainRemSrcMem(void* &remoteAddr, uint32_t &remoteKey, uint32_t &size)
+{
+    (void)remoteAddr;
+    (void)remoteKey;
+    (void)size;
     return HCCL_E_NOT_SUPPORT;
 }
 }  // namespace hccl

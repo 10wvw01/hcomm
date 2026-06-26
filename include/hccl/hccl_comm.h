@@ -12,6 +12,8 @@
 #define HCCL_COMM_H_
 
 #include <hccl/hccl_types.h>
+#include <hccl/hccl_res.h>
+#include <hccl/hccl_launch.h>
 #include <acl/acl.h>
 
 #ifndef HCOMM_WEAK_SYMBOL
@@ -251,7 +253,7 @@ extern HcclResult HcclCommResume(HcclComm comm) HCOMM_WEAK_SYMBOL;
  * @param status A pointer to store the retrieved communication status.
  * @return HcclResult
 */
-extern HcclResult HcclCommGetStatus(const char * commId, HcclCommStatus *status);
+extern HcclResult HcclCommGetStatus(const char *commId, HcclCommStatus *status);
 
 /**
  * @brief Set the virtual memory range to HCCL communicator
@@ -297,6 +299,8 @@ extern HcclResult HcclCommDeactivateCommMemory(HcclComm comm, void *virPtr) HCOM
  */
 extern HcclResult HcclCommWorkingDevNicSet(HcclComm comm, uint32_t *ranks, bool *useBackup, uint32_t nRanks) HCOMM_WEAK_SYMBOL;
 
+#define HCCL_GROUP_FEATURE_SUPPORT
+
 /**
  * @brief Group Start
  * WARNING: experimental API, No compatibility is currently guaranteed for this API
@@ -308,6 +312,12 @@ extern HcclResult HcclGroupStart();
  * WARNING: experimental API, No compatibility is currently guaranteed for this API
  */
 extern HcclResult HcclGroupEnd();
+
+/**
+ * @brief get Group status
+ */
+
+extern HcclResult HcclGroupStatusGet(bool *isGroupEnabled);
 
 /**
  * @brief Register a memory window for HCCL communication.

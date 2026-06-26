@@ -11,11 +11,12 @@
 #define AICPUTS_ROCE_ENDPOINT_H
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
-#include <vector>
 #include <string>
 #include <unordered_map>
+#include <vector>
 #include "hccl_mem_defs.h"
 #include "endpoint.h"
 #include "hccl_socket.h"
@@ -74,18 +75,21 @@ public:
 private:
     static std::unordered_map<SocketMapKey, AicpuTsListenSocketSlot, SocketMapKeyHash> &GetServerSocketMap();
     static std::mutex &ListenSocketMapMutex();
+    bool ReuseListenSocketIfExist(const SocketMapKey &key, const char *logPrefix);
     void ReleaseListenSocketRefs();
 
     static std::unordered_map<uint32_t, AicpuTsNetDevSlot> &GetNetDevMap();
     static std::mutex &NetDevMapMutex();
     HcclResult AcquireSharedNetDev(uint32_t devicePhyId, const HcclNetDevInfos &info);
     void ReleaseSharedNetDev();
+    void ReleaseNicSocketHandle(HcclNetDev netDev);
     HcclResult AcquireRdmaContext(uint32_t devPhyId, const EndpointDesc &endpointDesc);
 
     HcclNetDev netDev_{nullptr};
     uint32_t netDevRefPhyId_{UINT32_MAX};
     std::shared_ptr<hccl::HcclSocket> serverSocket_{nullptr};
     std::vector<SocketMapKey> listenRefKeys_{};
+    bool hasListenSocketRef_{false};
 };
 }
 #endif // AICPUTS_ROCE_ENDPOINT_H

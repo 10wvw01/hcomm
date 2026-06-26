@@ -50,15 +50,15 @@ HcclResult ResgisterSnapshotCallback()
 {
     rtError_t ret = aclrtSnapShotCallbackRegister(ACL_RT_SNAPSHOT_LOCK_PRE, PreProcessCallback, nullptr);
     CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] regiter preprocess callback fail, ret[%d]",
+        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] register preprocess callback fail, ret[%d]",
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret), HCCL_E_RUNTIME);
     ret = aclrtSnapShotCallbackRegister(ACL_RT_SNAPSHOT_UNLOCK_POST, PostProcessCallback, nullptr);
     CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] regiter postprocess callback fail, ret[%d]",
+        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] register postprocess callback fail, ret[%d]",
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret), HCCL_E_RUNTIME);
     ret = aclrtSnapShotCallbackRegister(ACL_RT_SNAPSHOT_RESTORE_POST, RecoveryCallback, nullptr);
     CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] regiter recovery callback fail, ret[%d]",
+        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] register recovery callback fail, ret[%d]",
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 }
@@ -67,15 +67,15 @@ HcclResult UnResgisterSnapshotCallback()
 {
     rtError_t ret = aclrtSnapShotCallbackUnregister(ACL_RT_SNAPSHOT_LOCK_PRE, PreProcessCallback);
     CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] unregiter preprocess callback fail, ret[%d]",
+        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] unregister preprocess callback fail, ret[%d]",
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret), HCCL_E_RUNTIME);
     ret = aclrtSnapShotCallbackUnregister(ACL_RT_SNAPSHOT_UNLOCK_POST, PostProcessCallback);
     CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] unregiter postprocess callback fail, ret[%d]",
+        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] unregister postprocess callback fail, ret[%d]",
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret), HCCL_E_RUNTIME);
     ret = aclrtSnapShotCallbackUnregister(ACL_RT_SNAPSHOT_RESTORE_POST, RecoveryCallback);
     CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] unregiter recovery callback fail, ret[%d]",
+        HCCL_ERROR("[SnapshotControl]errNo[0x%016llx] unregister recovery callback fail, ret[%d]",
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 }
@@ -242,7 +242,7 @@ HcclResult SnapshotControl::PreProcess()
     CHK_RET(SetStatus(SnapshotStatus::PRE_SNAPSHOT));
     CHK_RET(CheckCommsPreProcess());
 
-    if (commCallbacks_.size()) {
+    if (commCallbacks_.size() != 0) {
         CHK_RET(DevicePreProcess());
     }
 
@@ -290,7 +290,7 @@ HcclResult SnapshotControl::DevicePostProcess()
 
 HcclResult SnapshotControl::PostProcess()
 {
-    if (commCallbacks_.size()) {
+    if (commCallbacks_.size() != 0) {
         CHK_RET(DevicePostProcess());
     }
 
@@ -342,7 +342,7 @@ HcclResult SnapshotControl::Recovery()
 {
     HCCL_ERROR("-------------------- THE ABOVE AND THIS ERROR LOG CAN BE IGNORED. --------------------");
 
-    if (commCallbacks_.size()) {
+    if (commCallbacks_.size() != 0) {
         CHK_RET(DeviceRestore());
     }
 

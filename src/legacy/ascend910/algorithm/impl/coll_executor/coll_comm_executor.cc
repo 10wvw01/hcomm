@@ -973,7 +973,7 @@ HcclResult CollCommExecutor::MultiRingGather(const std::string &tag, DeviceMem i
             HCCL_ERROR("[CommonOperator][MultiRingGather]invalid root rank[%u] to get user rank", root), ret);
 
         std::unique_ptr<AlgTemplateBase> tempAlg = nullptr;
-        EXECEPTION_CATCH(
+        EXCEPTION_CATCH(
             (tempAlg = AlgTemplateRegistry::Instance().GetAlgTemplate(TemplateType::TEMPLATE_GATHER_RING, dispatcher_)),
             return HCCL_E_PTR);
         HCCL_CONFIG_INFO(HCCL_ALG, "[%s] Run TEMPLATE_GATHER_RING in COMM_LEVEL0", __func__);
@@ -1912,25 +1912,25 @@ std::vector<std::vector<Slice> > CollCommExecutor::AnyPathPrepareMultiRingSlice(
     std::vector<u32> rankList;
 
     ringRankList.reserve(ringCount);
-    singleRingSlices.reserve(ringRanks);
     rankList.reserve(ringRanks);
+    singleRingSlices.reserve(ringRanks);
 
     for (u32 ringIndex = 0; ringIndex < ringCount; ringIndex++) {
-        for (u32 segsIndex = 0; segsIndex < ringRanks; segsIndex++) {
+        for (u32 segsIndex = 0; segsIndex < ringRanks; ++segsIndex) {
             u32 deviceIdx = multiRingsOrder[ringIndex][segsIndex];
             std::vector<u32>::iterator iterRank = std::find(nicList.begin(), nicList.end(), deviceIdx);
             if (iterRank != nicList.end()) {
-                rankList.push_back(segsIndex);
                 u32 nicPosition = distance(nicList.begin(), iterRank);
                 for (u32 chunkIdx = 0; chunkIdx < chunkSize; chunkIdx++) {
                     Slice tempSlice = mutliSegsSlices[nicPosition * chunkSize + chunkIdx][ringIndex];
                     singleRingSlices.push_back(tempSlice);
                 }
+                rankList.push_back(segsIndex);
             }
         }
         mutliRingsSlices.push_back(singleRingSlices);
-        ringRankList.push_back(rankList);
         singleRingSlices.clear();
+        ringRankList.push_back(rankList);
         rankList.clear();
     }
 

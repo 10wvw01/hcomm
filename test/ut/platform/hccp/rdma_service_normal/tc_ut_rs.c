@@ -17,6 +17,7 @@
 #include <sys/eventfd.h>
 #include <sys/socket.h>
 #include <netdb.h>
+#include <net/if.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <pthread.h>
@@ -138,7 +139,7 @@ struct RsRdevCb gRdevCb = {0};
 struct RsListenInfo gListenInfo = {0};
 struct RsListenInfo *gPlistenInfo = &gListenInfo;
 
-#define SLEEP_TIME 50000
+#define SLEEP_TIME 10000
 
 int RsConnInit(int index);
 void RsConnPrepare(void *arg);
@@ -180,6 +181,32 @@ extern int RsGetLinuxVersion(struct RsLinuxVersionInfo *verInfo);
 extern void freeifaddrs(struct ifaddrs *ifa);
 extern int DlHalSensorNodeUpdateState(uint32_t devid, uint64_t handle, int val, halGeneralEventType_t assertion);
 extern int RsQueryRdevCb(unsigned int phyId, unsigned int rdevIndex, struct RsRdevCb **rdevCb);
+extern int RsFindSockets(struct RsConnInfo *connTmp, struct SocketFdData conn[], int num, int role);
+extern void RsEpollEventInHandle(struct rs_cb *rsCb, struct epoll_event *events);
+extern void RsEpollEventHandleOne(struct rs_cb *rsCb, struct epoll_event *events);
+extern void RsCqeCallbackProcess(struct RsQpCb *qpCb, struct ibv_wc *wc, struct ibv_cq *evCq);
+extern int rs_get_pridata(struct rs_cb *rscb, struct RsSecPara *rsPara, struct tls_cert_mng_info *mngInfo);
+extern void RsSocketTagSync(struct RsConnInfo *conn);
+extern int RsRoceUserApiInit(void);
+extern int RsSendNormalWrlist(struct RsQpCb *qpCb, struct WrInfo *wrList, unsigned int sendNum, unsigned int *completeNum, unsigned int keyFlag);
+extern int RsSocketListenBindListen(int fd, struct RsConnCb *connCb, struct SocketListenInfo *conn, struct RsListenInfo *listenInfo, int port);
+extern int RsEpollTcpRecv(struct rs_cb *rsCb, unsigned int index);
+extern int RsInitMemPool(struct RsQpCb *qpCb);
+extern void RsDeinitMemPool(struct RsQpCb *qpCb);
+extern int RsGetVnicIpInfo(unsigned int phyId, unsigned int rdevIndex, unsigned int vnicIndex, struct IpInfo *info);
+extern void RsFreeUdevList(struct rs_cb *rscb);
+extern void RsFreeDevList(struct rs_cb *rscb);
+extern void RsFreeRdevList(struct rs_cb *rscb);
+extern void RsRdmaRetryTimeoutExceptionCheck(struct SensorNode *sensorNode, struct ibv_wc *wc);
+extern int RsSocketCheckCredit(struct RsConnCb *connCb, struct RsListenInfo *listenInfo);
+extern const char *RsIbvGetDeviceName(struct ibv_device *device);
+extern int RsGetHostRdevIndex(struct rdev rdevInfo, struct RsRdevCb *rdevCb, int *rdevIndex, int flag);
+extern int RsServerSendWlistCheckResult(struct RsConnInfo *conn, bool flag);
+
+const char *stub_RsIbvGetDeviceName(struct ibv_context *context)
+{
+	return "910B";
+}
 
 int RsQueryRdevCbStub(unsigned int phyId, unsigned int rdevIndex, struct RsRdevCb **rdevCb)
 {
@@ -191,11 +218,11 @@ int RsQueryRdevCbStub(unsigned int phyId, unsigned int rdevIndex, struct RsRdevC
 
 void TcRsAbnormal()
 {
-	int ret;
-	struct rs_cb *rsCb;
-	uint32_t qpn;
-	struct RsQpCb *qpCb;
-	struct RsQpCb qpCbTmp;
+	int ret = 0;
+	struct rs_cb *rsCb = NULL;
+	uint32_t qpn = 0;
+	struct RsQpCb *qpCb = NULL;
+	struct RsQpCb qpCbTmp = {0};
 	unsigned int phyId = 0;
 	unsigned int rdevIndex = 0;
 	rs_ut_msg("\n+++++++++ABNORMAL TC Start++++++++\n");
@@ -238,7 +265,7 @@ int DlHalQueryDevPidSharemem(struct halQueryDevpidInfo info, pid_t *devPid)
 extern int SprintfS(char *strDest, size_t destMax, const char *format, ...);
 void TcRsInit()
 {
-	int ret;
+	int ret = 0;
 	struct RsInitConfig cfg = {0};
 
 	rs_ut_msg("\n%s+++++++++ABNORMAL TC Start++++++++\n", __func__);
@@ -270,10 +297,10 @@ void TcRsInit()
 
 void TcRsDeinit()
 {
-	int ret;
+	int ret = 0;
 	uint32_t chipId = 0;
-	struct rs_cb *rsCb;
-	int eventfdTmp;
+	struct rs_cb *rsCb = NULL;
+	int eventfdTmp = 0;
 	struct RsInitConfig cfg = {0};
 
 	/* +++++Resource Prepare+++++ */
@@ -309,12 +336,12 @@ void TcRsDeinit()
 /* FREE server/client conn_info, listen_info AUTOMATICALLY */
 void TcRsDeinit2()
 {
-	int ret;
-	int i;
+	int ret = 0;
+	int i = 0;
 	struct RsInitConfig cfg = {0};
 	struct SocketListenInfo listen[2] = {0};
 	struct SocketConnectInfo conn[2] = {0};
-    struct SocketWlistInfoT whiteList;
+    struct SocketWlistInfoT whiteList = {0};
    	whiteList.remoteIp.addr.s_addr = inet_addr("127.0.0.1");
     whiteList.connLimit = 1;
 
@@ -368,8 +395,8 @@ void TcRsDeinit2()
 
 void TcRsSocketInit()
 {
-	int ret;
-	int i;
+	int ret = 0;
+	int i = 0;
 	unsigned int vnicIp[8] = {0};
 
 	ret = RsSocketInit(NULL, 0);
@@ -383,8 +410,8 @@ void TcRsSocketInit()
 
 void TcRsSocketDeinit1()
 {
-	int ret;
-	int i;
+	int ret = 0;
+	int i = 0;
 	struct RsInitConfig cfg = {0};
 	struct rs_cb *rsCb = NULL;
 	struct rdev rdevInfo = {0};
@@ -412,8 +439,8 @@ void TcRsSocketDeinit1()
 
 void TcRsSocketDeinit2()
 {
-	int ret;
-	int i;
+	int ret = 0;
+	int i = 0;
 	struct RsInitConfig cfg = {0};
 	struct rs_cb *rsCb = NULL;
 	struct rdev rdevInfo = {0};
@@ -443,7 +470,7 @@ void TcRsSocketDeinit2()
 
 void TcRsSocketListenIpv6()
 {
-	int ret;
+	int ret = 0;
 	struct RsInitConfig cfg = {0};
 	struct SocketListenInfo listen[2] = {0};
 
@@ -474,9 +501,9 @@ void TcRsSocketListenIpv6()
 
 void TcRsSocketListen()
 {
-	int ret;
+	int ret = 0;
 	struct RsInitConfig cfg = {0};
-	struct SocketListenInfo listen[2];
+	struct SocketListenInfo listen[2] = {{0}};
 
 	/* +++++Resource Prepare+++++ */
 	cfg.chipId = 0;
@@ -517,14 +544,14 @@ void TcRsSocketListen()
 
 void TcRsSocketConnect()
 {
-	int ret;
-	int i;
+	int ret = 0;
+	int i = 0;
 	struct RsInitConfig cfg = {0};
 	struct SocketListenInfo listen[2] = {0};
 	struct SocketConnectInfo conn[2] = {0};
 	struct RsSocketCloseInfoT sockClose[2] = {0};
 	struct SocketFdData socketInfo[3] = {0};
-    struct SocketWlistInfoT whiteList;
+    struct SocketWlistInfoT whiteList = {0};
 	whiteList.remoteIp.addr.s_addr = inet_addr("127.0.0.1");
     whiteList.connLimit = 1;
 	int tryNum = 10;
@@ -579,7 +606,7 @@ void TcRsSocketConnect()
 	ret = RsSocketBatchConnect(&conn[0], 0);
 
 	/* param error - device id error */
-	conn[0].phyId = 15;
+	conn[0].phyId = 64;
 	conn[0].port = 16666;
 	ret = RsSocketBatchConnect(&conn[0], 1);
 	/* >>>>>>> RsSocketBatchConnect test case end <<<<<<<<<<< */
@@ -594,7 +621,7 @@ void TcRsSocketConnect()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[0].fd:%d, status:%d\n", __func__, socketInfo[i].fd, socketInfo[i].status);
 
@@ -610,7 +637,7 @@ void TcRsSocketConnect()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[1].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -630,7 +657,7 @@ void TcRsSocketConnect()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_SERVER, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [server]socket_info[0].fd:%d, client if:0x%x, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].remoteIp.addr.s_addr, socketInfo[i].status);
@@ -650,14 +677,14 @@ void TcRsSocketConnect()
 
 void TcRsGetSockets()
 {
-	int ret;
-	int i;
+	int ret = 0;
+	int i = 0;
 	struct RsInitConfig cfg = {0};
 	struct SocketListenInfo listen[2] = {0};
 	struct SocketConnectInfo conn[2] = {0};
 	struct RsSocketCloseInfoT sockClose[2] = {0};
 	struct SocketFdData socketInfo[3] = {0};
-    struct SocketWlistInfoT whiteList;
+    struct SocketWlistInfoT whiteList = {0};
    	whiteList.remoteIp.addr.s_addr = inet_addr("127.0.0.1");
     whiteList.connLimit = 1;
 	int tryNum = 10;
@@ -706,7 +733,7 @@ void TcRsGetSockets()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 		rs_ut_msg(">>**RsGetSockets ret:%d\n", ret);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[0].fd:%d, status:%d\n", __func__, socketInfo[i].fd, socketInfo[i].status);
@@ -722,7 +749,7 @@ void TcRsGetSockets()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[1].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -756,7 +783,7 @@ void TcRsGetSockets()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_SERVER, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [server]socket_info[0].fd:%d, client if:0x%x, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].remoteIp.addr.s_addr, socketInfo[i].status);
@@ -764,7 +791,7 @@ void TcRsGetSockets()
 	socketInfo[i].localIp.addr.s_addr = inet_addr("127.0.0.3");
 	socketInfo[i].remoteIp.addr.s_addr = inet_addr("127.0.0.3");
 	socketInfo[i].status = RS_SOCK_STATUS_OK;
-	struct RsConnInfo connTmp;
+	struct RsConnInfo connTmp = {0};
 	connTmp.state = RS_CONN_STATE_VALID_SYNC;
 	RsFindSockets(&connTmp, &socketInfo[i], 1, RS_CONN_ROLE_CLIENT);
 	sockClose[i].fd = socketInfo[i].fd;
@@ -782,11 +809,11 @@ void TcRsGetSockets()
 
 void TcRsSetTsqpDepth()
 {
-	int ret;
+	int ret = 0;
 	unsigned int phyId = 0;
 	unsigned int rdevIndex = 0;
 	unsigned int tempDepth = 8;
-	unsigned int qpNum;
+	unsigned int qpNum = 0;
 	struct rdev rdevInfo = {0};
 	rdevInfo.phyId = 0;
 	rdevInfo.family = AF_INET;
@@ -814,11 +841,11 @@ void TcRsSetTsqpDepth()
 
 void TcRsGetTsqpDepth()
 {
-	int ret;
+	int ret = 0;
 	unsigned int phyId = 0;
 	unsigned int rdevIndex = 0;
 	unsigned int tempDepth = 8;
-	unsigned int qpNum;
+	unsigned int qpNum = 0;
 	struct rdev rdevInfo = {0};
 	rdevInfo.phyId = 0;
 	rdevInfo.family = AF_INET;
@@ -854,20 +881,20 @@ extern int ibv_query_port(struct ibv_context *context, uint8_t portNum,
 		   struct ibv_port_attr *portAttr);
 void TcRsQpCreate()
 {
-	int ret;
+	int ret = 0;
 	uint32_t phyId = 0;
 	unsigned int rdevIndex = 0;
 	int flag = 0; /* RC */
 	struct RsQpResp resp = {0};
 	struct RsQpResp resp2 = {0};
-	int i;
+	int i = 0;
 	int tryNum = 10;
 	struct RsInitConfig cfg = {0};
 	struct SocketListenInfo listen[2] = {0};
 	struct SocketConnectInfo conn[2] = {0};
 	struct RsSocketCloseInfoT sockClose[2] = {0};
 	struct SocketFdData socketInfo[3] = {0};
-    struct SocketWlistInfoT whiteList;
+    struct SocketWlistInfoT whiteList = {0};
  	struct RsQpNorm qpNorm = {0};
 
 	qpNorm.flag = flag;
@@ -922,7 +949,7 @@ void TcRsQpCreate()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[0].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -940,7 +967,7 @@ void TcRsQpCreate()
 	EXPECT_INT_NE(ret, 0);
 	ret = RsRdevGetPortStatus(rdevInfo.phyId, rdevIndex, NULL);
 	EXPECT_INT_NE(ret, 0);
-	ret = RsRdevGetPortStatus(15, rdevIndex, &status);
+	ret = RsRdevGetPortStatus(64, rdevIndex, &status);
 	EXPECT_INT_NE(ret, 0);
 	ret = RsRdevGetPortStatus(rdevInfo.phyId, 100000, &status);
 	EXPECT_INT_NE(ret, 0);
@@ -956,7 +983,7 @@ void TcRsQpCreate()
 	EXPECT_INT_EQ(ret, 0);
 	EXPECT_INT_EQ(supportLite, 1);
 
-	struct LiteRdevCapResp rdevResp;
+	struct LiteRdevCapResp rdevResp = {0};
 	ret = RsGetLiteRdevCap(rdevInfo.phyId, rdevIndex, &rdevResp);
 	EXPECT_INT_EQ(ret, 0);
 
@@ -964,11 +991,11 @@ void TcRsQpCreate()
 	EXPECT_INT_EQ(ret, 0);
 	rs_ut_msg("RsQpCreate: qpn %d, ret:%d\n", resp.qpn, ret);
 
-	struct LiteQpCqAttrResp qpResp;
+	struct LiteQpCqAttrResp qpResp = {0};
 	ret = RsGetLiteQpCqAttr(phyId, rdevIndex, resp.qpn, &qpResp);
 	EXPECT_INT_EQ(ret, 0);
 
-	struct LiteMemAttrResp memResp;
+	struct LiteMemAttrResp memResp = {0};
 	ret = RsGetLiteMemAttr(rdevInfo.phyId, rdevIndex, resp.qpn, &memResp);
 	EXPECT_INT_EQ(ret, 0);
 
@@ -996,10 +1023,10 @@ void TcRsQpCreate()
 	ret = RsQpConnectAsync(phyId, rdevIndex, resp.qpn, socketInfo[i].fd);
 	rs_ut_msg("***RsQpConnectAsync: %d****\n", ret);
 
-	struct RsQpCb *qpCb;
+	struct RsQpCb *qpCb = NULL;
 	ret = RsQpn2qpcb(phyId, rdevIndex, resp.qpn, &qpCb);
 	EXPECT_INT_EQ(ret, 0);
-	struct LiteConnectedInfoResp connectedResp;
+	struct LiteConnectedInfoResp connectedResp = {0};
 	qpCb->state = RS_QP_STATUS_CONNECTED;
 	ret = RsGetLiteConnectedInfo(phyId, rdevIndex, resp.qpn, &connectedResp);
 	EXPECT_INT_EQ(ret, 0);
@@ -1014,19 +1041,19 @@ void TcRsQpCreate()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_SERVER, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [server]socket_info[1].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
 
 	/* >>>>>>> RsQpCreate test case begin <<<<<<<<<<< */
 	/* param error - device id */
-	ret = RsQpCreate(15, rdevIndex, qpNorm, &resp2);
+	ret = RsQpCreate(64, rdevIndex, qpNorm, &resp2);
 	EXPECT_INT_NE(ret, 0);
 
 	/* qp number out of boundry */
-	struct rs_cb *rsCb;
-	struct RsRdevCb *rdevCb;
+	struct rs_cb *rsCb = NULL;
+	struct RsRdevCb *rdevCb = NULL;
 	struct RsAcceptInfo acceptTmp = {0};
 	struct RsAcceptInfo *accept = &acceptTmp;
 	uint32_t chipId = 0;
@@ -1143,18 +1170,18 @@ void QpExtAttrs(int qpMode, struct QpExtAttrs *extAttrs)
 
 void TcRsQpCreateWithAttrsV1()
 {
-	int ret;
+	int ret = 0;
 	uint32_t phyId = 0;
 	unsigned int rdevIndex = 0;
 	uint32_t qpn, qpn1, qpn2;
-	int i;
+	int i = 0;
 	int tryNum = 10;
 	struct RsInitConfig cfg = {0};
 	struct SocketListenInfo listen[2] = {0};
 	struct SocketConnectInfo conn[2] = {0};
 	struct RsSocketCloseInfoT sockClose[2] = {0};
 	struct SocketFdData socketInfo[3] = {0};
-    struct SocketWlistInfoT whiteList;
+    struct SocketWlistInfoT whiteList = {0};
  	struct RsQpNormWithAttrs  qpNorm = {0};
 	struct RsQpRespWithAttrs qpRespCreate = {0};
 
@@ -1210,7 +1237,7 @@ void TcRsQpCreateWithAttrsV1()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[0].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -1228,7 +1255,7 @@ void TcRsQpCreateWithAttrsV1()
 	EXPECT_INT_EQ(ret, 0);
 	EXPECT_INT_EQ(supportLite, 1);
 
-	struct LiteRdevCapResp rdevResp;
+	struct LiteRdevCapResp rdevResp = {0};
 	ret = RsGetLiteRdevCap(rdevInfo.phyId, rdevIndex, &rdevResp);
 	EXPECT_INT_EQ(ret, 0);
 
@@ -1239,11 +1266,11 @@ void TcRsQpCreateWithAttrsV1()
 	EXPECT_INT_EQ(ret, 0);
 	rs_ut_msg("RsQpCreateWithAttrs: qpn %d, ret:%d\n", qpn, ret);
 
-	struct LiteQpCqAttrResp qpResp;
+	struct LiteQpCqAttrResp qpResp = {0};
 	ret = RsGetLiteQpCqAttr(phyId, rdevIndex, qpn, &qpResp);
 	EXPECT_INT_EQ(ret, 0);
 
-	struct LiteMemAttrResp memResp;
+	struct LiteMemAttrResp memResp = {0};
 	ret = RsGetLiteMemAttr(rdevInfo.phyId, rdevIndex, qpn, &memResp);
 	EXPECT_INT_EQ(ret, 0);
 
@@ -1271,10 +1298,10 @@ void TcRsQpCreateWithAttrsV1()
 	ret = RsQpConnectAsync(phyId, rdevIndex, qpn, socketInfo[i].fd);
 	rs_ut_msg("***RsQpConnectAsync: %d****\n", ret);
 
-	struct RsQpCb *qpCb;
+	struct RsQpCb *qpCb = NULL;
 	ret = RsQpn2qpcb(phyId, rdevIndex, qpn, &qpCb);
 	EXPECT_INT_EQ(ret, 0);
-	struct LiteConnectedInfoResp connectedResp;
+	struct LiteConnectedInfoResp connectedResp = {0};
 	qpCb->state = RS_QP_STATUS_CONNECTED;
 	ret = RsGetLiteConnectedInfo(phyId, rdevIndex, qpn, &connectedResp);
 	EXPECT_INT_EQ(ret, 0);
@@ -1289,20 +1316,20 @@ void TcRsQpCreateWithAttrsV1()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_SERVER, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [server]socket_info[1].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
 
 	/* >>>>>>> RsQpCreate test case begin <<<<<<<<<<< */
 	/* param error - device id */
-	ret = RsQpCreateWithAttrs(15, rdevIndex, &qpNorm, &qpRespCreate);
+	ret = RsQpCreateWithAttrs(64, rdevIndex, &qpNorm, &qpRespCreate);
 	qpn2 = qpRespCreate.qpn;
 	EXPECT_INT_NE(ret, 0);
 
 	/* qp number out of boundry */
-	struct rs_cb *rsCb;
-	struct RsRdevCb *rdevCb;
+	struct rs_cb *rsCb = NULL;
+	struct RsRdevCb *rdevCb = NULL;
 	struct RsAcceptInfo acceptTmp = {0};
 	struct RsAcceptInfo *accept = &acceptTmp;
 	uint32_t chipId = 0;
@@ -1371,7 +1398,7 @@ void TcRsQpCreateWithAttrsV1()
 		rdevInfo.localIp.addr.s_addr = inet_addr("127.0.0.1");
 		ret = RsRdevInit(rdevInfo, NOTIFY, &rdevIndex);
 		EXPECT_INT_EQ(ret, 0);
-        int qpn1910;
+        int qpn1910 = 0;
 		ret = RsQpCreateWithAttrs(phyId, rdevIndex, &qpNorm, &qpRespCreate);
 		qpn1910 = qpRespCreate.qpn;
         EXPECT_INT_EQ(ret, 0);
@@ -1391,21 +1418,21 @@ void TcRsQpCreateWithAttrsV1()
 
 void TcRsMrSync()
 {
-	int ret;
+	int ret = 0;
 	uint32_t phyId = 0;
 	uint32_t rdevIndex = 0;
 	int flag = 0; /* RC */
 	int qpMode = 1;
 	struct RsQpResp resp = {0};
 	struct RsQpResp resp2 = {0};
-	int i;
+	int i = 0;
 	int tryNum = 10;
 	struct RsInitConfig cfg = {0};
 	struct SocketListenInfo listen[2] = {0};
 	struct SocketConnectInfo conn[2] = {0};
 	struct RsSocketCloseInfoT sockClose[2] = {0};
 	struct SocketFdData socketInfo[3] = {0};
-    struct SocketWlistInfoT whiteList;
+    struct SocketWlistInfoT whiteList = {0};
     whiteList.remoteIp.addr.s_addr = inet_addr("127.0.0.1");
     whiteList.connLimit = 1;
 
@@ -1450,7 +1477,7 @@ void TcRsMrSync()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[0].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -1470,7 +1497,7 @@ void TcRsMrSync()
 
 	/* >>>>>>> RsQpConnectAsync test case begin <<<<<<<<<<< */
 	struct RdmaMrRegInfo mrRegInfo = {0};
-	mrRegInfo.addr = 0xabcdef;
+	mrRegInfo.addr = (void *)0xabcdef;
 	mrRegInfo.len = RS_TEST_MEM_SIZE;
 	mrRegInfo.access = RS_ACCESS_LOCAL_WRITE;
 	ret = RsMrReg(phyId, rdevIndex, resp.qpn, &mrRegInfo);
@@ -1494,7 +1521,7 @@ void TcRsMrSync()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_SERVER, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [server]socket_info[1].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -1548,8 +1575,8 @@ void TcRsMrSync()
 /* create 2 socket & 2 qp, and connect them */
 static int TcRsSockQpCreateNormal(int *fd, uint32_t *qpn, int *fd2, uint32_t *qpn2)
 {
-	int ret;
-	int i;
+	int ret = 0;
+	int i = 0;
 	int tryNum = 10;
 	uint32_t phyId = 0;
 	uint32_t rdevIndex = 0;
@@ -1559,7 +1586,7 @@ static int TcRsSockQpCreateNormal(int *fd, uint32_t *qpn, int *fd2, uint32_t *qp
 	struct SocketListenInfo listen[1] = {0};
 	struct SocketConnectInfo conn[2] = {0};
 	struct SocketFdData socketInfo[3] = {0};
-    struct SocketWlistInfoT whiteList;
+    struct SocketWlistInfoT whiteList = {0};
 	struct RsQpResp resp = {0};
 	struct RsQpResp resp2 = {0};
     whiteList.remoteIp.addr.s_addr = inet_addr("127.0.0.1");
@@ -1611,7 +1638,7 @@ static int TcRsSockQpCreateNormal(int *fd, uint32_t *qpn, int *fd2, uint32_t *qp
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-        usleep(30000);
+        usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[0].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -1640,7 +1667,7 @@ static int TcRsSockQpCreateNormal(int *fd, uint32_t *qpn, int *fd2, uint32_t *qp
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_SERVER, &socketInfo[i], 1);
-        usleep(30000);
+        usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [server]socket_info[1].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -1663,8 +1690,8 @@ static int TcRsSockQpCreateNormal(int *fd, uint32_t *qpn, int *fd2, uint32_t *qp
 /* create 2 socket & 2 qp, and connect them */
 static int TcRsSockQpCreate(int *fd, uint32_t *qpn, int *fd2, uint32_t *qpn2)
 {
-	int ret;
-	int i;
+	int ret = 0;
+	int i = 0;
 	int tryNum = 10;
 	uint32_t phyId = 0;
 	int flag = 0; /* RC */
@@ -1673,7 +1700,7 @@ static int TcRsSockQpCreate(int *fd, uint32_t *qpn, int *fd2, uint32_t *qpn2)
 	struct SocketListenInfo listen[1] = {0};
 	struct SocketConnectInfo conn[2] = {0};
 	struct SocketFdData socketInfo[3] = {0};
-    struct SocketWlistInfoT whiteList;
+    struct SocketWlistInfoT whiteList = {0};
 	struct RsQpResp resp = {0};
 	struct RsQpResp resp2 = {0};
     whiteList.remoteIp.addr.s_addr = inet_addr("127.0.0.1");
@@ -1723,7 +1750,7 @@ static int TcRsSockQpCreate(int *fd, uint32_t *qpn, int *fd2, uint32_t *qpn2)
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[0].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -1754,7 +1781,7 @@ static int TcRsSockQpCreate(int *fd, uint32_t *qpn, int *fd2, uint32_t *qpn2)
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_SERVER, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [server]socket_info[1].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -1776,7 +1803,7 @@ static int TcRsSockQpCreate(int *fd, uint32_t *qpn, int *fd2, uint32_t *qpn2)
 
 static int TcRsSockQpDestroy(int fd, uint32_t qpn, int fd2, uint32_t qpn2)
 {
-	int ret;
+	int ret = 0;
 	uint32_t phyId = 0;
 	uint32_t rdevIndex = 0;
 	struct RsInitConfig cfg = {0};
@@ -1829,7 +1856,7 @@ static int TcRsSockQpDestroy(int fd, uint32_t qpn, int fd2, uint32_t qpn2)
 
 void TcRsMrCreate()
 {
-	int ret;
+	int ret = 0;
 	uint32_t phyId = 0;
 	uint32_t rdevIndex = 0;
 	int flag = 0; /* RC */
@@ -1910,7 +1937,7 @@ int StubRsGetMrcbA(struct RsQpCb *qpCb, uint64_t addr, struct RsMrCb **mrCb,
 
 void TcRsMrAbnormal()
 {
-	int ret;
+	int ret = 0;
 	uint32_t phyId = 0;
 	uint32_t rdevIndex = 0;
 	int flag = 0; /* RC */
@@ -1961,13 +1988,13 @@ void TcRsMrAbnormal()
 
 void TcRsAbnormal2()
 {
-		int ret;
+		int ret = 0;
 	int flag = 0; /* RC */
 	uint32_t qpn, qpn2;
 	int fd, fd2;
 	struct rs_cb *rsCb, *rsCb2;
 	char cmd, cmd2;
-	struct epoll_event events;
+	struct epoll_event events = {0};
 
 	/* +++++Resource Prepare+++++ */
 	ret = TcRsSockQpCreate(&fd, &qpn, &fd2, &qpn2);
@@ -1997,10 +2024,10 @@ void TcRsAbnormal2()
 struct RsQpCb *qpCb2;
 void TcRsCqHandle()
 {
-	int ret;
+	int ret = 0;
 	uint32_t qpn, qpn2;
 	int fd, fd2;
-	struct RsQpCb qpCb4;
+	struct RsQpCb qpCb4 = {0};
 	unsigned int phyId = 0;
 	unsigned int rdevIndex = 0;
 
@@ -2027,22 +2054,22 @@ void TcRsCqHandle()
 	RsCqeCallbackProcess(&qpcbTmp, &wc, &evCqSq);
 	RsCqeCallbackProcess(&qpcbTmp, &wc, &evCqSq);
 
-	RsCqeCallbackProcess(&qpcbTmp, &wc, evCqRq);
+	RsCqeCallbackProcess(&qpcbTmp, &wc, &evCqRq);
 
 	wc.status = IBV_WC_WR_FLUSH_ERR;
-	RsCqeCallbackProcess(&qpcbTmp, &wc, evCqRq);
+	RsCqeCallbackProcess(&qpcbTmp, &wc, &evCqRq);
 
 	wc.status = IBV_WC_WR_FLUSH_ERR;
-	RsCqeCallbackProcess(&qpcbTmp, &wc, evCqRq);
+	RsCqeCallbackProcess(&qpcbTmp, &wc, &evCqRq);
 
 	wc.status = IBV_WC_WR_FLUSH_ERR;
-	RsCqeCallbackProcess(&qpcbTmp, &wc, evCqRq);
+	RsCqeCallbackProcess(&qpcbTmp, &wc, &evCqRq);
 
 	wc.status = IBV_WC_SUCCESS;
-	RsCqeCallbackProcess(&qpcbTmp, &wc, evCqRq);
+	RsCqeCallbackProcess(&qpcbTmp, &wc, &evCqRq);
 
 	wc.status = IBV_WC_MW_BIND_ERR;
-	RsCqeCallbackProcess(&qpcbTmp, &wc, evCqRq);
+	RsCqeCallbackProcess(&qpcbTmp, &wc, &evCqRq);
 
 	/* +++++Resource Free+++++ */
 	ret = TcRsSockQpDestroy(fd, qpn, fd2, qpn2);
@@ -2053,10 +2080,10 @@ void TcRsCqHandle()
 
 void TcRsEpollHandle()
 {
-	int ret;
+	int ret = 0;
 	uint32_t qpn, qpn2;
 	int fd, fd2;
-	struct epoll_event events3;
+	struct epoll_event events3 = {0};
 
 	/* +++++Resource Prepare+++++ */
 	ret = TcRsSockQpCreate(&fd, &qpn, &fd2, &qpn2);
@@ -2079,15 +2106,15 @@ int stub_halGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, 
 
 void TcRsSocketOps()
 {
-	int ret;
-	int i;
+	int ret = 0;
+	int i = 0;
 	int tryNum = 10;
 	struct RsInitConfig cfg = {0};
 	struct SocketListenInfo listen[2] = {0};
 	struct SocketConnectInfo conn[2] = {0};
 	struct RsSocketCloseInfoT sockClose[2] = {0};
 	struct SocketFdData socketInfo[3] = {0};
-	struct SocketWlistInfoT whiteList;
+	struct SocketWlistInfoT whiteList = {0};
 	whiteList.remoteIp.addr.s_addr = inet_addr("127.0.0.1");
 	whiteList.connLimit = 1;
 
@@ -2119,7 +2146,7 @@ void TcRsSocketOps()
 	EXPECT_INT_NE(ret, 0);
 
 	/* param error - fd */
-	listen[0].phyId = 15;
+	listen[0].phyId = 64;
 	listen[0].port = 16666;
 	ret = RsSocketListenStart(&listen[0], 1);
 	listen[0].phyId = 0;
@@ -2162,7 +2189,7 @@ void TcRsSocketOps()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[0].fd:%d, status:%d\n", __func__, socketInfo[i].fd, socketInfo[i].status);
 
@@ -2177,7 +2204,7 @@ void TcRsSocketOps()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[1].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -2248,7 +2275,7 @@ void TcRsSocketOps()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_SERVER, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [server]socket_info[0].fd:%d, client if:0x%x, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].remoteIp.addr.s_addr, socketInfo[i].status);
@@ -2267,7 +2294,7 @@ void TcRsSocketOps()
 	EXPECT_INT_NE(ret, 0);
 
 	/* param error - fd */
-	listen[0].phyId = 15;
+	listen[0].phyId = 64;
 	listen[0].port = 16666;
 	ret = RsSocketListenStop(&listen[0], 1);
 	EXPECT_INT_NE(ret, 0);
@@ -2286,7 +2313,7 @@ void TcRsSocketOps()
 
 int ReplaceRsQpn2qpcb(unsigned int phyId, unsigned int rdevIndex, uint32_t qpn, struct RsQpCb **qpCb)
 {
-    static struct RsQpCb aQpCb;
+    static struct RsQpCb aQpCb = {0};
 
     *qpCb = &aQpCb;
     aQpCb.state = 1;
@@ -2295,16 +2322,16 @@ int ReplaceRsQpn2qpcb(unsigned int phyId, unsigned int rdevIndex, uint32_t qpn, 
 
 void TcRsGetQpStatus()
 {
-	int ret;
+	int ret = 0;
 	unsigned int phyId = 0;
 	unsigned int rdevIndex = 0;
 	uint32_t qpn, qpn2;
 	int fd, fd2;
-	struct RsQpStatusInfo status;
+	struct RsQpStatusInfo status = {0};
 
-	struct RsQpCb qpCb;
-	struct rs_cb rsCb;
-	struct RsRdevCb rdevCb;
+	struct RsQpCb qpCb = {0};
+	struct rs_cb rsCb = {0};
+	struct RsRdevCb rdevCb = {0};
 	qpCb.rdevCb = &rdevCb;
 
 	mocker((stub_fn_t)ibv_query_port, 1, 1);
@@ -2332,7 +2359,7 @@ void TcRsGetQpStatus()
 
 void TcRsGetNotifyBa()
 {
-	int ret;
+	int ret = 0;
 	uint32_t qpn, qpn2;
 	int fd, fd2;
 	unsigned int phyId = 0;
@@ -2362,7 +2389,7 @@ void TcRsSetupSharemem()
 {
 	struct RsRdevCb rdevCb = {0};
 	struct rs_cb rsCb = {0};
-	int ret;
+	int ret = 0;
 
 	DlHalInit();
 
@@ -2405,11 +2432,11 @@ void TcRsSetupSharemem()
 
 void TcRsPostRecv()
 {
-	int ret;
+	int ret = 0;
 	uint32_t qpn, qpn2;
 	int fd, fd2;
-	uint32_t size;
-	int tryNum;
+	uint32_t size = 0;
+	int tryNum = 0;
 	void *addr, *addr2;
 	struct RdmaMrRegInfo mrRegInfo = {0};
 	unsigned int phyId = 0;
@@ -2472,18 +2499,18 @@ void TcRsPostRecv()
 
 void TcRsSendWrlistExp()
 {
-	int ret;
+	int ret = 0;
 	uint32_t qpn, qpn2;
 	int fd, fd2;
-	uint32_t index;
-	struct SgList list;
-	struct WrInfo wrlist[1];
-	int tryNum;
+	uint32_t index = 0;
+	struct SgList list = {0};
+	struct WrInfo wrlist[1] = {{0}};
+	int tryNum = 0;
 	void *addr, *addr2;
-	struct SendWrRsp rsWrInfo[1];
+	struct SendWrRsp rsWrInfo[1] = {{0}};
 	uint32_t phyId = 0;
 	uint32_t rdevIndex = 0;
-	struct RsWrlistBaseInfo baseInfo;
+	struct RsWrlistBaseInfo baseInfo = {0};
 	unsigned int sendNum = 1;
 	unsigned int completeNum = 0;
 	/* +++++Resource Prepare+++++ */
@@ -2528,7 +2555,7 @@ void TcRsSendWrlistExp()
 	struct RsMrCb *addr2MrCb;
     addr2MrCb = calloc(1, sizeof(struct RsMrCb));
 	addr2MrCb->mrInfo.cmd = RS_CMD_MR_INFO;
-	addr2MrCb->mrInfo.addr = mrRegInfo.addr;
+	addr2MrCb->mrInfo.addr = (uint64_t)mrRegInfo.addr;
 	addr2MrCb->mrInfo.len = mrRegInfo.len;
 	addr2MrCb->mrInfo.rkey = mrRegInfo.lkey;
 
@@ -2538,10 +2565,10 @@ void TcRsSendWrlistExp()
 
 	usleep(1000);
 
-	list.addr = addr;
+	list.addr = (uint64_t)addr;
 	list.len = RS_TEST_MEM_SIZE;
 	wrlist[0].memList = list;
-	wrlist[0].dstAddr = addr2;
+	wrlist[0].dstAddr = (uint64_t)addr2;
 	wrlist[0].op = 0;
 	wrlist[0].sendFlags = RS_SEND_FENCE;
 
@@ -2554,7 +2581,7 @@ void TcRsSendWrlistExp()
 	} while(tryNum-- && ret == -2);
 	EXPECT_INT_EQ(ret, 0);
 
-	wrlist[0].dstAddr = NULL;
+	wrlist[0].dstAddr = 0;
 	tryNum = 3;
 	do {
 		ret =RsSendWrlist(baseInfo, wrlist, sendNum, rsWrInfo, &completeNum);
@@ -2563,9 +2590,9 @@ void TcRsSendWrlistExp()
 		usleep(SLEEP_TIME);
 	} while(tryNum-- && ret == -2);
 	EXPECT_INT_EQ(ret, -ENOENT);
-	wrlist[0].dstAddr = addr2;
+	wrlist[0].dstAddr = (uint64_t)addr2;
 
-	wrlist[0].memList.addr = NULL;
+	wrlist[0].memList.addr = 0;
 	tryNum = 3;
 	do {
 		ret =RsSendWrlist(baseInfo, wrlist, sendNum, rsWrInfo, &completeNum);
@@ -2574,7 +2601,7 @@ void TcRsSendWrlistExp()
 		usleep(SLEEP_TIME);
 	} while(tryNum-- && ret == -2);
 	EXPECT_INT_EQ(ret, -EFAULT);
-	wrlist[0].memList.addr = addr;
+	wrlist[0].memList.addr = (uint64_t)addr;
 
 	list.len = 2147483649;
 	wrlist[0].memList = list;
@@ -2605,18 +2632,18 @@ void TcRsSendWrlistExp()
 
 void TcRsSendWrlistNormal()
 {
-	int ret;
+	int ret = 0;
 	uint32_t qpn, qpn2;
 	int fd, fd2;
-	uint32_t index;
-	struct SgList list;
-	struct WrInfo wrlist[1];
-	int tryNum;
+	uint32_t index = 0;
+	struct SgList list = {0};
+	struct WrInfo wrlist[1] = {{0}};
+	int tryNum = 0;
 	void *addr, *addr2;
-	struct SendWrRsp rsWrInfo[1];
+	struct SendWrRsp rsWrInfo[1] = {{0}};
 	uint32_t phyId = 0;
 	uint32_t rdevIndex = 0;
-	struct RsWrlistBaseInfo baseInfo;
+	struct RsWrlistBaseInfo baseInfo = {0};
 	unsigned int sendNum = 1;
 	unsigned int completeNum = 0;
 	/* +++++Resource Prepare+++++ */
@@ -2661,7 +2688,7 @@ void TcRsSendWrlistNormal()
 	struct RsMrCb *addr2MrCb;
     addr2MrCb = calloc(1, sizeof(struct RsMrCb));
 	addr2MrCb->mrInfo.cmd = RS_CMD_MR_INFO;
-	addr2MrCb->mrInfo.addr = mrRegInfo.addr;
+	addr2MrCb->mrInfo.addr = (uint64_t)mrRegInfo.addr;
 	addr2MrCb->mrInfo.len = mrRegInfo.len;
 	addr2MrCb->mrInfo.rkey = mrRegInfo.lkey;
 
@@ -2671,12 +2698,12 @@ void TcRsSendWrlistNormal()
 
 	usleep(1000);
 
-	list.addr = addr;
+	list.addr = (uint64_t)addr;
 	list.len = RS_TEST_MEM_SIZE;
-	list.addr = addr;
+	list.addr = (uint64_t)addr;
 	list.len = RS_TEST_MEM_SIZE;
 	wrlist[0].memList = list;
-	wrlist[0].dstAddr = addr2;
+	wrlist[0].dstAddr = (uint64_t)addr2;
 	wrlist[0].op = 0;
 	wrlist[0].sendFlags = RS_SEND_FENCE;
 
@@ -2694,7 +2721,7 @@ void TcRsSendWrlistNormal()
 	} while(tryNum-- && ret == -2);
 	EXPECT_INT_EQ(ret, 0);
 
-	wrlist[0].dstAddr = NULL;
+	wrlist[0].dstAddr = 0;
 	tryNum = 3;
 	do {
 		ret =RsSendWrlist(baseInfo, wrlist, sendNum, rsWrInfo, &completeNum);
@@ -2704,8 +2731,8 @@ void TcRsSendWrlistNormal()
 	} while(tryNum-- && ret == -2);
 	EXPECT_INT_EQ(ret, -ENOENT);
 
-	wrlist[0].dstAddr = addr2;
-	wrlist[0].memList.addr = NULL;
+	wrlist[0].dstAddr = (uint64_t)addr2;
+	wrlist[0].memList.addr = 0;
 	tryNum = 3;
 	do {
 		ret =RsSendWrlist(baseInfo, wrlist, sendNum, rsWrInfo, &completeNum);
@@ -2714,7 +2741,7 @@ void TcRsSendWrlistNormal()
 		usleep(SLEEP_TIME);
 	} while(tryNum-- && ret == -2);
 	EXPECT_INT_EQ(ret, -EFAULT);
-	wrlist[0].memList.addr = addr;
+	wrlist[0].memList.addr = (uint64_t)addr;
 
 	tryNum = 3;
 	do {
@@ -2744,15 +2771,15 @@ void TcRsSendWrlistNormal()
 
 void TcRsSendWr()
 {
-	int ret;
+	int ret = 0;
 	uint32_t qpn, qpn2;
 	int fd, fd2;
-	uint32_t index;
-	struct SgList list[2];
-	struct SendWr wr;
-	int tryNum;
+	uint32_t index = 0;
+	struct SgList list[2] = {{0}};
+	struct SendWr wr = {0};
+	int tryNum = 0;
 	void *addr, *addr2;
-	struct wr_exp_rsp rsWrInfo;
+	struct wr_exp_rsp rsWrInfo = {0};
 	unsigned int phyId = 0;
 	unsigned int rdevIndex = 0;
 	struct RdmaMrRegInfo mrRegInfo = {0};
@@ -2793,7 +2820,7 @@ void TcRsSendWr()
 	struct RsMrCb *addr2MrCb;
     addr2MrCb = calloc(1, sizeof(struct RsMrCb));
 	addr2MrCb->mrInfo.cmd = RS_CMD_MR_INFO;
-	addr2MrCb->mrInfo.addr = mrRegInfo.addr;
+	addr2MrCb->mrInfo.addr = (uint64_t)mrRegInfo.addr;
 	addr2MrCb->mrInfo.len = mrRegInfo.len;
 	addr2MrCb->mrInfo.rkey = mrRegInfo.lkey;
 
@@ -2803,19 +2830,19 @@ void TcRsSendWr()
 
 	usleep(1000);
 
-	list[0].addr = addr;
+	list[0].addr = (uint64_t)addr;
 	list[0].len = RS_TEST_MEM_SIZE;
-	list[1].addr = addr;
+	list[1].addr = (uint64_t)addr;
 	list[1].len = RS_TEST_MEM_SIZE;
 	wr.bufList = list;
 	wr.bufNum = 2;
-	wr.dstAddr = addr2;
+	wr.dstAddr = (uint64_t)addr2;
 	wr.op = 0;
 	wr.sendFlag = RS_SEND_FENCE;
 
 	tryNum = 3;
 	do {
-		ret = RsSendWr(phyId, rdevIndex, qpn, &wr, &rsWrInfo);
+		ret = RsSendWr(phyId, rdevIndex, qpn, &wr, (struct SendWrRsp *)&rsWrInfo);
 		if (0 == ret)
 			break;
 		usleep(SLEEP_TIME);
@@ -2826,7 +2853,7 @@ void TcRsSendWr()
 	tryNum = 3;
 	wr.op = 0x16;
 	do {
-		ret = RsSendWr(phyId, rdevIndex, qpn, &wr, &rsWrInfo);
+		ret = RsSendWr(phyId, rdevIndex, qpn, &wr, (struct SendWrRsp *)&rsWrInfo);
 		if (ret == 0)
 			break;
 		usleep(SLEEP_TIME);
@@ -2834,32 +2861,32 @@ void TcRsSendWr()
 	EXPECT_INT_EQ(ret, 0);
 
 	/* qpn error */
-	ret = RsSendWr(phyId, rdevIndex, 44444, &wr, &rsWrInfo);
+	ret = RsSendWr(phyId, rdevIndex, 44444, &wr, (struct SendWrRsp *)&rsWrInfo);
 	EXPECT_INT_NE(ret, 0);
 
 	wr.bufNum = MAX_SGE_NUM + 1;
-	ret = RsSendWr(phyId, rdevIndex, qpn, &wr, &rsWrInfo);
+	ret = RsSendWr(phyId, rdevIndex, qpn, &wr, (struct SendWrRsp *)&rsWrInfo);
 	EXPECT_INT_NE(ret, 0);
 	wr.bufNum =  2;
 
 	list[0].len = 2147483649;
     list[1].len = 2147483649;
-	ret = RsSendWr(phyId, rdevIndex, qpn, &wr, &rsWrInfo);
+	ret = RsSendWr(phyId, rdevIndex, qpn, &wr, (struct SendWrRsp *)&rsWrInfo);
 	EXPECT_INT_NE(ret, 0);
 
 	list[0].len = RS_TEST_MEM_SIZE;
 	list[1].len = RS_TEST_MEM_SIZE;
 	/* addr error, cannot find mrcb */
 	list[0].addr = 5555;
-	ret = RsSendWr(phyId, rdevIndex, qpn, &wr, &rsWrInfo);
+	ret = RsSendWr(phyId, rdevIndex, qpn, &wr, (struct SendWrRsp *)&rsWrInfo);
 	EXPECT_INT_NE(ret, 0);
-	list[0].addr = addr;
+	list[0].addr = (uint64_t)addr;
 
 	/* addr error, cannot find remote mrcb */
 	wr.dstAddr = 5555;
-	ret = RsSendWr(phyId, rdevIndex, qpn, &wr, &rsWrInfo);
+	ret = RsSendWr(phyId, rdevIndex, qpn, &wr, (struct SendWrRsp *)&rsWrInfo);
 	EXPECT_INT_NE(ret, 0);
-	wr.dstAddr = addr2;
+	wr.dstAddr = (uint64_t)addr2;
 
 	/* free resource */
 	rs_ut_msg("RS MR dereg begin...\n");
@@ -2880,10 +2907,10 @@ void TcRsSendWr()
 
 void TcRsDfx()
 {
-	int ret;
+	int ret = 0;
 	uint32_t qpn, qpn2;
 	int fd, fd2;
-	struct RsQpCb qpCb4;
+	struct RsQpCb qpCb4 = {0};
 
 	/* +++++Resource Prepare+++++ */
 	ret = TcRsSockQpCreate(&fd, &qpn, &fd2, &qpn2);
@@ -2897,20 +2924,20 @@ void TcRsDfx()
 
 void TcRsWhiteList()
 {
-	int ret;
+	int ret = 0;
 	int tryNum = 10;
 	struct RsInitConfig cfg = {0};
-	struct SocketListenInfo listen;
-	struct SocketConnectInfo conn;
-	struct SocketConnectInfo conn1;
+	struct SocketListenInfo listen = {0};
+	struct SocketConnectInfo conn = {0};
+	struct SocketConnectInfo conn1 = {0};
 
-	struct RsSocketCloseInfoT sockClose;
-	struct RsSocketCloseInfoT sockClose1;
+	struct RsSocketCloseInfoT sockClose = {0};
+	struct RsSocketCloseInfoT sockClose1 = {0};
 
-	struct SocketFdData socketInfo;
-	struct SocketFdData socketInfo1;
-    struct SocketWlistInfoT whiteList;
-    struct SocketWlistInfoT whiteList1;
+	struct SocketFdData socketInfo = {0};
+	struct SocketFdData socketInfo1 = {0};
+    struct SocketWlistInfoT whiteList = {0};
+    struct SocketWlistInfoT whiteList1 = {0};
     u32 serverIp = inet_addr("127.0.0.1");
 
 	/* +++++Resource Prepare+++++ */
@@ -2963,7 +2990,7 @@ void TcRsWhiteList()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo, 1);
-        usleep(30000);
+        usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[0].fd:%d, status:%d\n", __func__, socketInfo.fd, socketInfo.status);
 
@@ -2988,18 +3015,18 @@ void TcRsWhiteList()
 
 void TcRsSslTest1()
 {
-    int ret;
+    int ret = 0;
 	int tryNum = 10;
     uint32_t devId = 0;
     int flag = 0; /* RC */
     uint32_t qpn, qpn2;
-    int i;
+    int i = 0;
     struct RsInitConfig cfg = {0};
     struct SocketListenInfo listen[2] = {0};
     struct SocketConnectInfo conn[2] = {0};
     struct RsSocketCloseInfoT sockClose[2] = {0};
    struct SocketFdData socketInfo[3] = {0};
-    struct SocketWlistInfoT whiteList;
+    struct SocketWlistInfoT whiteList = {0};
     whiteList.remoteIp.addr.s_addr = inet_addr("127.0.0.1");
     whiteList.connLimit = 1;
 	uint32_t sslEnable = 1;
@@ -3102,7 +3129,7 @@ void TcRsSslTest1()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-        usleep(30000);
+        usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[0].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -3117,7 +3144,7 @@ void TcRsSslTest1()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_SERVER, &socketInfo[i], 1);
-        usleep(30000);
+        usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [server]socket_info[1].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -3144,7 +3171,7 @@ extern int RsFillIfnum(unsigned int phyId, bool isAll, unsigned int *num, unsign
 
 void TcRsGetInterfaceVersion()
 {
-	int version;
+	int version = 0;
 	int ret = RsGetInterfaceVersion(0, NULL);
 	EXPECT_INT_EQ(ret, -EINVAL);
 
@@ -3179,7 +3206,7 @@ void TcRsGetIfaddrs()
 	DlHalInit();
 	gRsCb = malloc(sizeof(struct rs_cb));
 	gRsCb->hccpMode = 1;
-	int ret;
+	int ret = 0;
 	int phyId = 0;
 	unsigned int ifaddrNum = 4;
 	struct IfaddrInfo ifaddrInfos[4] = {0};
@@ -3271,10 +3298,12 @@ void TcRsGetIfaddrs()
 	return;
 }
 
+#ifndef IFF_UP
 enum {
 	IFF_UP = 1 << 0,
 	IFF_RUNNING = 1 << 6,
 };
+#endif
 
 int StubGetifaddrs(struct ifaddrs **ifap)
 {
@@ -3325,7 +3354,7 @@ void TcRsGetIfaddrsV2()
 	DlHalInit();
 	gRsCb = malloc(sizeof(struct rs_cb));
 	gRsCb->hccpMode = 1;
-	int ret;
+	int ret = 0;
 	int phyId = 0;
 	unsigned int ifaddrNum = 4;
 	struct InterfaceInfo interfaceInfos[4] = {0};
@@ -3391,7 +3420,7 @@ void TcRsGetIfaddrsV2()
 
 void TcRsPeerGetIfaddrs()
 {
-	int ret;
+	int ret = 0;
 	int phyId = 0;
 	unsigned int ifaddrNum = 1000;
 	unsigned int ifNum = 1000;
@@ -3404,7 +3433,7 @@ void TcRsPeerGetIfaddrs()
 	ret = RsPeerGetIfnum(phyId, &ifNum);
 	EXPECT_INT_EQ(ret, 0);
 
-	ret = RsPeerGetIfaddrs(&ifaddrInfos, &ifaddrNum, phyId);
+	ret = RsPeerGetIfaddrs(ifaddrInfos, &ifaddrNum, phyId);
 	EXPECT_INT_EQ(ret, 0);
 	EXPECT_INT_EQ(ifNum, ifaddrNum);
 
@@ -3417,7 +3446,7 @@ void TcRsGetIfnum()
 	DlHalInit();
 	gRsCb = malloc(sizeof(struct rs_cb));
 	gRsCb->hccpMode = 1;
-	int ret;
+	int ret = 0;
 	int phyId = 0;
 	unsigned int ifnum = 0;
 	bool isAll = false;
@@ -3451,7 +3480,7 @@ void TcRsGetIfnum()
 
 void TcRsGetCurTime()
 {
-	struct timeval time;
+	struct timeval time = {0};
 	mocker(gettimeofday, 20, 1);
 	mocker(memset_s, 20, 1);
 	RsGetCurTime(&time);
@@ -3461,7 +3490,7 @@ void TcRsGetCurTime()
 
 void tc_RsRdev2rdevCb()
 {
-	struct RsRdevCb *rdevCb;
+	struct RsRdevCb *rdevCb = NULL;
 	mocker(RsDev2rscb, 20, 0);
 	mocker(RsGetRdevCb, 20, 1);
 	RsRdev2rdevCb(1, 1, &rdevCb);
@@ -3471,8 +3500,8 @@ void tc_RsRdev2rdevCb()
 
 void TcRsCompareIpGid()
 {
-	struct rdev rdevInfo;
-	union ibv_gid gid;
+	struct rdev rdevInfo = {0};
+	union ibv_gid gid = {0};
 	rdevInfo.family = 10;
 	int ret = RsCompareIpGid(rdevInfo,  &gid);
 	EXPECT_INT_EQ(ret, -ENODEV);
@@ -3486,12 +3515,12 @@ void TcRsCompareIpGid()
 
 void TcRsQueryGid()
 {
-	struct ibv_context ibCtxTmp;
-	struct RsRdevCb rdevCb;
-	struct rdev rdevInfo;
+	struct ibv_context ibCtxTmp = {0};
+	struct RsRdevCb rdevCb = {0};
+	struct rdev rdevInfo = {0};
 	uint8_t ibPort = 1;
-	int gidIdx;
-	int ret;
+	int gidIdx = 0;
+	int ret = 0;
 
 	mocker(ibv_query_port, 20, 1);
 	ret = RsQueryGid(rdevInfo, &ibCtxTmp, ibPort, &gidIdx);
@@ -3520,13 +3549,13 @@ void TcRsGetHostRdevIndex()
 	struct rdev rdevInfo = {0};
 	struct rs_cb rsCb = {0};
 	int rdevIndex = 0;
-	int ret;
+	int ret = 0;
 
-	rdevCb.devList = ibv_get_device_list(&(rdevCb.devName));
+	rdevCb.devList = ibv_get_device_list(&(rdevCb.devNum));
 	rdevCb.rsCb = &rsCb;
 	mocker((stub_fn_t)pthread_mutex_lock, 20, 0);
 	mocker((stub_fn_t)pthread_mutex_unlock, 20, 0);
-	mocker(RsIbvGetDeviceName, 20, "910B");
+	mocker_invoke(RsIbvGetDeviceName, stub_RsIbvGetDeviceName, 20);
 	mocker(RsConvertIpAddr, 20, -EINVAL);
 	ret = RsGetHostRdevIndex(rdevInfo, &rdevCb, &rdevIndex, 0);
 	EXPECT_INT_EQ(ret, -EINVAL);
@@ -3538,9 +3567,9 @@ void TcRsGetIbCtxAndRdevIndex()
 	struct rdev rdevInfo = {0};
 	int rdevIndex = 0;
 	struct RsRdevCb rdevCb = {0};
-	int ret;
+	int ret = 0;
 
-	rdevCb.devList = ibv_get_device_list(&(rdevCb.devName));
+	rdevCb.devList = ibv_get_device_list(&(rdevCb.devNum));
 	mocker(ibv_open_device, 20, NULL);
 	ret = RsGetIbCtxAndRdevIndex(rdevInfo, &rdevCb, &rdevIndex);
     EXPECT_INT_EQ(ret, -ENODEV);
@@ -3563,7 +3592,7 @@ void TcRsRdevCbInit()
 	struct rdev rdevInfo = {0};
 	struct rs_cb rsCb = {0};
 	struct RsRdevCb rdevCb = {0};
-	int rdevIndex;
+	int rdevIndex = 0;
 	mocker(RsInetNtop, 20, 0);
 	mocker(pthread_mutex_init, 20, 1);
 	int ret = RsRdevCbInit(rdevInfo, &rdevCb, &rsCb, &rdevIndex);
@@ -3615,9 +3644,9 @@ void TcRsRdevCbInit()
 
 void TcRsRdevInit()
 {
-	struct rdev rdevInfo;
-	int rdevIndex;
-	int ret;
+	struct rdev rdevInfo = {0};
+	int rdevIndex = 0;
+	int ret = 0;
 	mocker(RsGetRsCb, 20, 0);
 	mocker_clean();
 
@@ -3663,7 +3692,7 @@ void TcRsDrvConnect()
 	gRsCb = malloc(sizeof(struct rs_cb));
 	gRsCb->hccpMode = 1;
 	mocker(connect, 20, 1);
-	RsDrvConnect(1, 1, 1, 1);
+	RsDrvConnect(1, NULL, NULL, 1);
 	mocker_clean();
 	free(gRsCb);
 	gRsCb = NULL;
@@ -3672,7 +3701,7 @@ void TcRsDrvConnect()
 
 void TcRsListenInvalidPort()
 {
-	int ret;
+	int ret = 0;
 	struct SocketListenInfo listen[2] = {0};
 	gRsCb = malloc(sizeof(struct rs_cb));
 	gRsCb->hccpMode = 0;
@@ -3689,14 +3718,14 @@ void TcRsListenInvalidPort()
 
 void TcRsQpn2qpcb()
 {
-	struct RsQpCb *qpCb;
+	struct RsQpCb *qpCb = NULL;
 	RsQpn2qpcb(1, 1, 1, &qpCb);
 	return;
 }
 
 void TcRsSslDeinit()
 {
-	struct rs_cb rscb;
+	struct rs_cb rscb = {0};
 	rscb.sslEnable = 1;
 	rscb.skidSubjectCb = malloc(sizeof(struct RsCertSkidSubjectCb));
 	mocker(SSL_CTX_free, 20, 1);
@@ -3708,7 +3737,7 @@ void TcRsSslDeinit()
 
 void Tcrs_tls_inner_enable()
 {
-	struct rs_cb rscb;
+	struct rs_cb rscb = {0};
 	rscb.sslEnable = 1;
 	mocker(rs_ssl_inner_init, 20, 1);
 	int ret = rs_tls_inner_enable(&rscb, 1);
@@ -3800,9 +3829,9 @@ void TcRsSslCaKyInit()
 void Tcrs_ssl_crl_init()
 {
 	SSL_CTX sslCtx;
-	struct rs_cb rscb;
-	struct tls_cert_mng_info mngInfo;
-	int ret;
+	struct rs_cb rscb = {0};
+	struct tls_cert_mng_info mngInfo = {0};
+	int ret = 0;
 
 	mocker(rs_ssl_get_crl_data, 20, 0);
 	mocker(SSL_CTX_get_cert_store, 20, NULL);
@@ -3834,9 +3863,9 @@ void Tcrs_ssl_crl_init()
 void Tcrs_check_pridata()
 {
 	SSL_CTX sslCtx;
-	struct rs_cb rscb;
-	struct tls_cert_mng_info mngInfo;
-	int ret;
+	struct rs_cb rscb = {0};
+	struct tls_cert_mng_info mngInfo = {0};
+	int ret = 0;
 	mocker(rs_get_pk, 20, 0);
 	mocker(SSL_CTX_use_PrivateKey, 20, 0);
 	rs_check_pridata(&sslCtx, &rscb, &mngInfo);
@@ -3859,9 +3888,9 @@ void Tcrs_check_pridata()
 void Tcrs_ssl_load_ca()
 {
 	SSL_CTX sslCtx;
-	struct rs_cb rscb;
-	struct tls_cert_mng_info mngInfo;
-	int ret;
+	struct rs_cb rscb = {0};
+	struct tls_cert_mng_info mngInfo = {0};
+	int ret = 0;
 
 	mocker(NetCommGetSelfHome, 20, 1);
 	ret = rs_ssl_load_ca(&sslCtx, &rscb, &mngInfo);
@@ -3896,9 +3925,9 @@ void Tcrs_ssl_load_ca()
 
 void Tcrs_ssl_get_ca_data()
 {
-	int ret;
-	char endFile;
-	char caFile;
+	int ret = 0;
+	char endFile = 0;
+	char caFile = 0;
 	struct rs_cb rscb = {0};
 	struct tls_cert_mng_info mngInfo = {0};
 
@@ -3930,11 +3959,11 @@ void Tcrs_ssl_get_ca_data()
 
 void Tcrs_ssl_get_crl_data1()
 {
-	struct rs_cb rscb;
+	struct rs_cb rscb = {0};
 	FILE *fp = NULL;
-	struct tls_cert_mng_info mngInfo;
+	struct tls_cert_mng_info mngInfo = {0};
 	X509_CRL *crl = NULL;
-	int ret;
+	int ret = 0;
 	mocker(tls_get_user_config, 20, -2);
 	ret = rs_ssl_get_crl_data(&rscb, fp, &mngInfo, &crl);
 	EXPECT_INT_EQ(-ENODEV, ret);
@@ -3943,11 +3972,11 @@ void Tcrs_ssl_get_crl_data1()
 
 void Tcrs_ssl_get_ca_data1()
 {
-	struct rs_cb rscb;
-	char endFile;
-	char caFile;
-	struct tls_cert_mng_info mngInfo;
-	int ret;
+	struct rs_cb rscb = {0};
+	char endFile = 0;
+	char caFile = 0;
+	struct tls_cert_mng_info mngInfo = {0};
+	int ret = 0;
 	mocker(tls_get_user_config, 20, -2);
 	ret = rs_ssl_get_ca_data(&rscb, &endFile, &caFile, &mngInfo);
 	EXPECT_INT_EQ(-EACCES, ret);
@@ -3957,28 +3986,28 @@ void Tcrs_ssl_get_ca_data1()
 
 void Tcrs_ssl_put_certs()
 {
-	int ret;
-	struct rs_cb rscb;
-	struct CertFile fileName;
-	struct tls_cert_mng_info mngInfo;
-	struct RsCerts certs;
-	struct tls_ca_new_certs newCerts[RS_SSL_NEW_CERT_CB_NUM];
+	int ret = 0;
+	struct rs_cb rscb = {0};
+	struct CertFile fileName = {0};
+	struct tls_cert_mng_info mngInfo = {0};
+	struct RsCerts certs = {0};
+	struct tls_ca_new_certs newCerts[RS_SSL_NEW_CERT_CB_NUM] = {{0}};
 
 	mocker(rs_ssl_check_mng_and_cert_chain, 20, -1);
-	ret = rs_ssl_put_certs(&rscb, &mngInfo, &certs, &newCerts, &fileName);
+	ret = rs_ssl_put_certs(&rscb, &mngInfo, &certs, newCerts, &fileName);
 	EXPECT_INT_EQ(-1, ret);
 	mocker_clean();
 
 	mocker(rs_ssl_check_mng_and_cert_chain, 20, 0);
 	mocker(rs_ssl_put_cert_end_pem, 20, -1);
-	ret = rs_ssl_put_certs(&rscb, &mngInfo, &certs, &newCerts, &fileName);
+	ret = rs_ssl_put_certs(&rscb, &mngInfo, &certs, newCerts, &fileName);
 	EXPECT_INT_EQ(-1, ret);
 	mocker_clean();
 
 	mocker(rs_ssl_check_mng_and_cert_chain, 20, 0);
 	mocker(rs_ssl_put_cert_end_pem, 20, 0);
 	mocker(rs_ssl_put_cert_ca_pem, 20, -1);
-	ret = rs_ssl_put_certs(&rscb, &mngInfo, &certs, &newCerts, &fileName);
+	ret = rs_ssl_put_certs(&rscb, &mngInfo, &certs, newCerts, &fileName);
 	EXPECT_INT_EQ(-1, ret);
 	mocker_clean();
 	return;
@@ -3986,7 +4015,7 @@ void Tcrs_ssl_put_certs()
 
 void Tcrs_ssl_check_cert_chain()
 {
-	int ret;
+	int ret = 0;
 	struct tls_cert_mng_info mngInfo = {0};
 	struct RsCerts certs = {0};
 	struct tls_ca_new_certs newCerts = {{0}};
@@ -4016,26 +4045,26 @@ void Tcrs_ssl_check_cert_chain()
 
 void Tcrs_ssl_skid_get_from_chain()
 {
-	struct tls_cert_mng_info mngInfo;
-	struct RsCerts certs;
-	struct rs_cb rscb;
+	struct tls_cert_mng_info mngInfo = {0};
+	struct RsCerts certs = {0};
+	struct rs_cb rscb = {0};
 	struct tls_ca_new_certs newCerts[RS_SSL_NEW_CERT_CB_NUM] = {{0}};
 	rscb.skidSubjectCb = NULL;
 
 	mocker(calloc, 20, NULL);
-	int ret = rs_ssl_skid_get_from_chain(&rscb, &mngInfo, &certs, &newCerts);
+	int ret = rs_ssl_skid_get_from_chain(&rscb, &mngInfo, &certs, newCerts);
 	EXPECT_INT_EQ(-ENOMEM, ret);
 	mocker_clean();
 
 	mngInfo.cert_count = 2;
 	mocker(tls_load_cert, 20, NULL);
-	ret = rs_ssl_skid_get_from_chain(&rscb, &mngInfo, &certs, &newCerts);
+	ret = rs_ssl_skid_get_from_chain(&rscb, &mngInfo, &certs, newCerts);
 	EXPECT_INT_EQ(-22, ret);
 	mocker_clean();
 
 	mocker(rs_ssl_skids_subjects_get, 20, -1);
     mocker(memset_s, 20, -1);
-	ret = rs_ssl_skid_get_from_chain(&rscb, &mngInfo, &certs, &newCerts);
+	ret = rs_ssl_skid_get_from_chain(&rscb, &mngInfo, &certs, newCerts);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 
@@ -4044,7 +4073,7 @@ void Tcrs_ssl_skid_get_from_chain()
 
 void Tcrs_ssl_verify_cert_chain()
 {
-	int ret;
+	int ret = 0;
 	X509_STORE_CTX ctx;
 	X509_STORE store;
 	struct RsCerts certs = {0};
@@ -4053,13 +4082,13 @@ void Tcrs_ssl_verify_cert_chain()
 
 	newCerts[0].ncert_count = 2;
 	mocker(tls_load_cert, 20, NULL);
-	ret = rs_ssl_verify_cert_chain(&ctx, &store, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_verify_cert_chain(&ctx, &store, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, -22);
 	mocker_clean();
 
 	newCerts[0].ncert_count = 0;
 	mocker(tls_load_cert, 20, NULL);
-	ret = rs_ssl_verify_cert_chain(&ctx, &store, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_verify_cert_chain(&ctx, &store, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, -22);
 	mocker_clean();
 
@@ -4069,10 +4098,10 @@ void Tcrs_ssl_verify_cert_chain()
 void Tctls_get_cert_chain()
 {
 	X509_STORE store;
-	struct RsCerts certs;
-	struct tls_cert_mng_info mngInfo;
+	struct RsCerts certs = {0};
+	struct tls_cert_mng_info mngInfo = {0};
 	mngInfo.cert_count = 2;
-	mocker(tls_load_cert, 20 ,NULL);
+	mocker(tls_load_cert, 20, 0);
 
 	int ret = tls_get_cert_chain(&store, &certs, &mngInfo);
 	EXPECT_INT_EQ(-EINVAL, ret);
@@ -4087,7 +4116,7 @@ void Tctls_get_cert_chain()
 
 void Tcrs_ssl_get_leaf_cert()
 {
-	struct RsCerts certs;
+	struct RsCerts certs = {0};
 	X509 *leafCert;
 	mocker(tls_load_cert, 20, NULL);
 	int ret = rs_ssl_get_leaf_cert(&certs, &leafCert);
@@ -4098,23 +4127,23 @@ void Tcrs_ssl_get_leaf_cert()
 
 void Tctls_load_cert()
 {
-	char inbuf;
+	char inbuf = 0;
 	mocker(BIO_new_mem_buf, 20, NULL);
-	int ret = tls_load_cert(&inbuf, 1, 1);
-	EXPECT_INT_EQ(NULL, ret);
+	X509 *ret = tls_load_cert(&inbuf, 1, 1);
+	EXPECT_ADDR_EQ(NULL, ret);
 	mocker_clean();
 
 	mocker(PEM_read_bio_X509, 20, NULL);
 	ret = tls_load_cert(&inbuf, 1, 1);
-	EXPECT_INT_EQ(NULL, ret);
+	EXPECT_ADDR_EQ(NULL, ret);
 	mocker_clean();
 
 	ret = tls_load_cert(&inbuf, 1, 0);
-    EXPECT_INT_EQ(NULL, ret);
+    EXPECT_ADDR_EQ(NULL, ret);
 
 	mocker(d2i_X509_bio, 20, NULL);
 	ret = tls_load_cert(&inbuf, 1, 2);
-	EXPECT_INT_EQ(NULL, ret);
+	EXPECT_ADDR_EQ(NULL, ret);
 	mocker_clean();
 	return;
 }
@@ -4126,16 +4155,16 @@ struct SSL {
 void Tcrs_tls_peer_cert_verify()
 {
 	SSL ssl;
-	int ret = rs_tls_peer_cert_verify(&ssl, &gRsCb);
+	int ret = rs_tls_peer_cert_verify(&ssl, gRsCb);
 	EXPECT_INT_EQ(0, ret);
 
 	mocker(SSL_get_verify_result, 20, 1);
-	ret = rs_tls_peer_cert_verify(&ssl, &gRsCb);
+	ret = rs_tls_peer_cert_verify(&ssl, gRsCb);
 	EXPECT_INT_EQ(-EINVAL, ret);
 	mocker_clean();
 
     mocker((stub_fn_t)SSL_get_verify_result, 10, X509_V_ERR_CERT_HAS_EXPIRED);
-    ret = rs_tls_peer_cert_verify(&ssl, &gRsCb);
+    ret = rs_tls_peer_cert_verify(&ssl, gRsCb);
     EXPECT_INT_EQ(0, ret);
 	mocker_clean();
 	return;
@@ -4150,7 +4179,7 @@ void Tcrs_ssl_err_string()
 void TcRsServerSendWlistCheckResult()
 {
 	struct RsConnInfo conn = {0};
-	int ret;
+	int ret = 0;
 
 	gRsCb = calloc(1, sizeof(struct rs_cb));
 
@@ -4165,7 +4194,7 @@ void TcRsServerSendWlistCheckResult()
 
 void TcRsDrvSslBindFd()
 {
-	struct RsConnInfo conn;
+	struct RsConnInfo conn = {0};
 	RsDrvSslBindFd(&conn, 1);
 	return;
 }
@@ -4186,7 +4215,7 @@ void TcRsGetVnicIp()
 {
 	unsigned int phyId = 0;
 	unsigned int vnicIp = 0;
-	int ret;
+	int ret = 0;
 
 	ret = RsGetVnicIp(phyId, &vnicIp);
 	EXPECT_INT_EQ(0, ret);
@@ -4203,7 +4232,7 @@ void TcRsNotifyCfgSet()
 	unsigned int devId = 0;
 	unsigned long long va = 0x10000;
 	unsigned long long size = 8192;
-	int ret;
+	int ret = 0;
 	mocker(rsGetLocalDevIDByHostDevID, 1, 0);
 	mocker_invoke(RsDev2rscb, RsDev2rscb_stub, 1);
 	ret = RsNotifyCfgSet(devId, va, size);
@@ -4228,7 +4257,7 @@ void TcRsNotifyCfgGet()
 	unsigned int devId = 0;
 	unsigned long long va = 0;
 	unsigned long long size = 0;
-	int ret;
+	int ret = 0;
 	mocker(rsGetLocalDevIDByHostDevID, 1, 0);
 	mocker_invoke(RsDev2rscb, RsDev2rscb_stub, 1);
 	ret = RsNotifyCfgGet(devId, &va, &size);
@@ -4256,7 +4285,7 @@ void TcRsDrvQpNormalFail()
 {
 	struct RsQpCb qpCb = {0};
 	struct ibv_qp ibQp = {0};
-	int ret;
+	int ret = 0;
 	qpCb.ibQp = &ibQp;
 
 	mocker(memset_s, 1, -1);
@@ -4309,7 +4338,7 @@ void tc_RsApiInit()
 
 void TcRsRecvWrlist()
 {
-	int ret;
+	int ret = 0;
 	struct RsWrlistBaseInfo baseInfo = {0};
 	struct RecvWrlistData wr = {0};
     unsigned int recvNum = 0;
@@ -4334,7 +4363,7 @@ void TcRsRecvWrlist()
 
 void TcRsDrvPostRecv()
 {
-	int ret;
+	int ret = 0;
 	struct RsQpCb qpCb = {0};
 	struct ibv_qp ibQp = {0};
 	struct RecvWrlistData wr = {0};
@@ -4371,7 +4400,7 @@ void TcRsDrvPostRecv()
 
 void TcRsDrvRegNotifyMr()
 {
-	int ret;
+	int ret = 0;
 	struct RsRdevCb rdevCb = {0};
 	rdevCb.notifyType = NO_USE;
 
@@ -4392,7 +4421,7 @@ void TcRsDrvRegNotifyMr()
 
 void TcRsDrvQueryNotifyAndAllocPd()
 {
-	int ret;
+	int ret = 0;
 	struct RsRdevCb rdevCb = {0};
 	rdevCb.notifyType = NOTIFY;
 	rdevCb.backupInfo.backupFlag = true;
@@ -4407,7 +4436,7 @@ void TcRsDrvQueryNotifyAndAllocPd()
 
 void TcRsSendNormalWrlist()
 {
-	int ret;
+	int ret = 0;
 	struct RsQpCb qpCb = {0};
 	struct WrInfo wrList = {0};
 	unsigned int sendNum = 1;
@@ -4453,7 +4482,7 @@ void TcRsDrvNormalQpCreateInit()
 	struct ibv_port_attr attr = {0};
 	struct rs_cb rsCb = {0};
 	struct RsRdevCb rdevCb = {0};
-	int ret;
+	int ret = 0;
 	qpCb.rdevCb = &rdevCb;
 	qpCb.rdevCb->rsCb = &rsCb;
 	qpCb.rdevCb->rsCb->hccpMode == NETWORK_PEER_ONLINE;
@@ -4473,7 +4502,7 @@ void TcRsDrvNormalQpCreateInit()
 
 void TcRsRegisterMr()
 {
-	int ret;
+	int ret = 0;
 	unsigned int phyId = 0;
 	unsigned int rdevIndex = 0;
 	unsigned int qpn = 0;
@@ -4487,20 +4516,22 @@ void TcRsRegisterMr()
 	cfg.hccpMode = NETWORK_OFFLINE;
 
 	struct RdmaMrRegInfo mrRegInfo = {0};
-	mrRegInfo.addr = 0xabcdef;
+	mrRegInfo.addr = (void *)0xabcdef;
 	mrRegInfo.len = RS_TEST_MEM_SIZE;
 	mrRegInfo.access = RS_ACCESS_LOCAL_WRITE;
 
 	struct RdmaMrRegInfo mrRegInfo1 = {0};
-	mrRegInfo1.addr = 0xabcdef;
+	mrRegInfo1.addr = (void *)0xabcdef;
 	mrRegInfo1.len = RS_TEST_MEM_SIZE;
 	mrRegInfo1.access = RS_ACCESS_LOCAL_WRITE;
 
 	gRsCb = malloc(sizeof(struct rs_cb));
+	memset(gRsCb, 0xff, sizeof(struct rs_cb));
 	struct rs_cb *temPtr = gRsCb;
 
 	ret = RsInit(&cfg);
 	EXPECT_INT_EQ(ret, 0);
+	gRsCb->chipId = cfg.chipId;
 	rs_ut_msg("RS INIT, ret:%d !\n", ret);
 
 	struct rdev rdevInfo = {0};
@@ -4516,7 +4547,7 @@ void TcRsRegisterMr()
 	ret =  RsRegisterMr(phyId, rdevIndex, &mrRegInfo, &mrHandle);
 	EXPECT_INT_EQ(0, ret);
 
-	ret =  RsRegisterMr(1, rdevIndex, &mrRegInfo, &mrHandle);
+	ret =  RsRegisterMr(64, rdevIndex, &mrRegInfo, &mrHandle);
 	EXPECT_INT_NE(0, ret);
 
 	mocker(RsDrvMrReg, 1, NULL);
@@ -4542,9 +4573,9 @@ void TcRsRegisterMr()
 
 void TcRsEpollCtlAdd()
 {
-    struct SocketPeerInfo fdHandle[1];
+    struct SocketPeerInfo fdHandle[1] = {{0}};
     struct RsConnCb connCb = {0};
-    int ret;
+    int ret = 0;
     struct RsListHead list = {0};
 
     fdHandle[0].phyId = 0;
@@ -4574,9 +4605,9 @@ void TcRsEpollCtlAdd()
 
 void TcRsEpollCtlAdd01()
 {
-    struct SocketPeerInfo fdHandle[1];
+    struct SocketPeerInfo fdHandle[1] = {{0}};
     struct RsConnCb connCb = {0};
-    int ret;
+    int ret = 0;
     struct RsListHead list = {0};
 
     fdHandle[0].phyId = 0;
@@ -4598,9 +4629,9 @@ void TcRsEpollCtlAdd01()
 
 void TcRsEpollCtlAdd02()
 {
-    struct SocketPeerInfo fdHandle[1];
+    struct SocketPeerInfo fdHandle[1] = {{0}};
     struct RsConnCb connCb = {0};
-    int ret;
+    int ret = 0;
     struct RsListHead list = {0};
 
     fdHandle[0].phyId = 0;
@@ -4626,9 +4657,9 @@ void TcRsEpollCtlAdd02()
 
 void TcRsEpollCtlAdd03()
 {
-    struct SocketPeerInfo fdHandle[1];
+    struct SocketPeerInfo fdHandle[1] = {{0}};
     struct RsConnCb connCb = {0};
-    int ret;
+    int ret = 0;
 
     fdHandle[0].phyId = 0;
     fdHandle[0].fd = 0;
@@ -4651,9 +4682,9 @@ void TcRsEpollCtlAdd03()
 
 void TcRsEpollCtlMod()
 {
-    struct SocketPeerInfo fdHandle[1];
+    struct SocketPeerInfo fdHandle[1] = {{0}};
     struct RsConnCb connCb = {0};
-    int ret;
+    int ret = 0;
     struct RsListHead list = {0};
 
     fdHandle[0].phyId = 0;
@@ -4678,9 +4709,9 @@ void TcRsEpollCtlMod()
 
 void TcRsEpollCtlMod01()
 {
-    struct SocketPeerInfo fdHandle[1];
+    struct SocketPeerInfo fdHandle[1] = {{0}};
     struct RsConnCb connCb = {0};
-    int ret;
+    int ret = 0;
     struct RsListHead list = {0};
 
     fdHandle[0].phyId = 0;
@@ -4702,9 +4733,9 @@ void TcRsEpollCtlMod01()
 
 void TcRsEpollCtlMod02()
 {
-    struct SocketPeerInfo fdHandle[1];
+    struct SocketPeerInfo fdHandle[1] = {{0}};
     struct RsConnCb connCb = {0};
-    int ret;
+    int ret = 0;
     struct RsListHead list = {0};
 
     fdHandle[0].phyId = 0;
@@ -4728,8 +4759,8 @@ void TcRsEpollCtlMod02()
 
 void TcRsEpollCtlMod03()
 {
-    struct SocketPeerInfo fdHandle[1];
-    int ret;
+    struct SocketPeerInfo fdHandle[1] = {{0}};
+    int ret = 0;
 
     fdHandle[0].phyId = 0;
     fdHandle[0].fd = 0;
@@ -4757,7 +4788,7 @@ void TcRsEpollCtlMod03()
 
 void TcRsEpollCtlDel()
 {
-    int ret;
+    int ret = 0;
     struct RsListHead list = {0};
 
     RS_INIT_LIST_HEAD(&list);
@@ -4776,7 +4807,7 @@ void TcRsEpollCtlDel()
 
 void TcRsEpollCtlDel01()
 {
-    int ret;
+    int ret = 0;
     struct RsListHead list = {0};
 
     RS_INIT_LIST_HEAD(&list);
@@ -4812,7 +4843,7 @@ void TcRsSetTcpRecvCallback()
 
 void TcRsEpollEventInHandle()
 {
-    int ret;
+    int ret = 0;
     struct rs_cb rsCb = {0};
     struct epoll_event events = {0};
     rsCb.sslEnable = 1;
@@ -4843,10 +4874,10 @@ int *stub__errno_location()
 
 void TcRsSocketListenBindListen()
 {
-    int ret;
-    struct RsConnCb connCb;
-    struct SocketListenInfo conn;
-    struct RsListenInfo listenInfo;
+    int ret = 0;
+    struct RsConnCb connCb = {0};
+    struct SocketListenInfo conn = {0};
+    struct RsListenInfo listenInfo = {0};
     conn.localIp.addr.s_addr = 1;
 
 	ret = RsSocketListenBindListen(-1, &connCb, &conn, &listenInfo, 0);
@@ -4891,7 +4922,7 @@ void TcRsSocketListenBindListen()
 
 void TcRsEpollEventInHandle01()
 {
-    int ret;
+    int ret = 0;
     struct rs_cb rsCb = {0};
     struct epoll_event events = {0};
     rsCb.sslEnable = 0;
@@ -4907,9 +4938,9 @@ void TcRsEpollEventInHandle01()
 
 void TcRsEpollTcpRecv()
 {
-    int ret;
+    int ret = 0;
     struct rs_cb rsCb = {0};
-    struct SocketPeerInfo fdHandle[1];
+    struct SocketPeerInfo fdHandle[1] = {{0}};
     int callback = 0;
 
     fdHandle[0].phyId = 0;
@@ -4933,7 +4964,7 @@ void TcRsEpollTcpRecv()
 
 void TcRsEpollEventSslAcceptInHandle()
 {
-    int ret;
+    int ret = 0;
     struct RsListHead list = {0};
     struct rs_cb *rsCb = NULL;
     struct RsConnCb connCb = {0};
@@ -4978,9 +5009,9 @@ void TcRsSendExpWrlist()
 {
 	DlHalInit();
 	struct RsQpCb qpCb = {0};
-	struct WrInfo wrlist[1];
+	struct WrInfo wrlist[1] = {{0}};
 	unsigned int sendNum = 1;
-	struct SendWrRsp rsWrInfo[1];
+	struct SendWrRsp rsWrInfo[1] = {{0}};
 	unsigned int completeNum = 0;
 	struct DbInfo db = {0};
 	struct ibv_qp ibQp = {0};
@@ -4988,7 +5019,7 @@ void TcRsSendExpWrlist()
 	struct SendWrRsp wrRsp = {0};
 	struct wr_exp_rsp expRsp = {0};
 
-	int ret;
+	int ret = 0;
 
 	gMrCb = malloc(sizeof(struct RsMrCb));
 	gIbMr = malloc(sizeof(struct ibv_mr));
@@ -5006,25 +5037,25 @@ void TcRsSendExpWrlist()
 	qpCb.qpMode = 3;
 	rsWrInfo[0].db = db;
 	rsWrInfo[0].wqeTmp = wqeTmp;
-	ret = RsSendExpWrlist(&qpCb, &wrlist, sendNum, &rsWrInfo, &completeNum);
+	ret = RsSendExpWrlist(&qpCb, wrlist, sendNum, rsWrInfo, &completeNum);
 	mocker_clean();
 
     mocker_invoke((stub_fn_t)RsGetMrcb, StubRsGetMrcb, 2);
     mocker(RsIbvExpPostSend, 1, -12);
-    ret = RsSendExpWrlist(&qpCb, &wrlist, sendNum, &rsWrInfo, &completeNum);
+    ret = RsSendExpWrlist(&qpCb, wrlist, sendNum, rsWrInfo, &completeNum);
     EXPECT_INT_EQ(ret, 0);
     mocker_clean();
 
     mocker_invoke((stub_fn_t)RsGetMrcb, StubRsGetMrcb, 2);
     mocker(RsIbvExpPostSend, 1, -1);
-    ret = RsSendExpWrlist(&qpCb, &wrlist, sendNum, &rsWrInfo, &completeNum);
+    ret = RsSendExpWrlist(&qpCb, wrlist, sendNum, rsWrInfo, &completeNum);
     EXPECT_INT_EQ(ret, -1);
     mocker_clean();
 
 	mocker_invoke((stub_fn_t)RsGetMrcb, StubRsGetMrcb, 2);
 	mocker_invoke(RsIbvExpPostSend, stub_RsIbvExpPostSend, 1);
 	wrlist[0].op = 0xf6;
-	ret = RsSendExpWrlist(&qpCb, &wrlist, sendNum, &rsWrInfo, &completeNum);
+	ret = RsSendExpWrlist(&qpCb, wrlist, sendNum, rsWrInfo, &completeNum);
 	mocker_clean();
 
 	free(gIbMr);
@@ -5044,14 +5075,14 @@ int StubIbvGetCqEvent(struct ibv_comp_channel *channel, struct ibv_cq **cq, void
 
 void TcRsDrvPollCqHandle()
 {
-	int ret;
+	int ret = 0;
 	uint32_t devId = 0;
 	uint32_t qpMode = 1;
 	unsigned int rdevIndex = 0;
 	int flag = 0; /* RC */
 	struct RsQpResp resp = {0};
 	struct RsQpResp resp2 = {0};
-	int i;
+	int i = 0;
 	struct RsInitConfig cfg = {0};
     struct RsQpCb *qpCb = NULL;
 	struct ibv_cq *ibSendCqT, *ibRecvCqT;
@@ -5131,14 +5162,14 @@ void TcRsDrvPollCqHandle()
 
 void TcRsQpCreateWithAttrsV2()
 {
-	int ret;
+	int ret = 0;
 	uint32_t phyId = 0;
 	unsigned int rdevIndex = 0;
 	struct RsQpNormWithAttrs  qpNorm = {0};
 	struct RsQpRespWithAttrs qpResp = {0};
 	qpNorm.isExp = 1;
 
-	ret = RsQpCreateWithAttrs(15, rdevIndex, &qpNorm, &qpResp);
+	ret = RsQpCreateWithAttrs(64, rdevIndex, &qpNorm, &qpResp);
 	EXPECT_INT_NE(ret, 0);
 	ret = RsQpCreateWithAttrs(phyId, rdevIndex, &qpNorm, NULL);
 	EXPECT_INT_NE(ret, 0);
@@ -5164,20 +5195,20 @@ void TcRsQpCreateWithAttrs()
 
 void TcRsNormalQpCreate()
 {
-	int ret;
+	int ret = 0;
 	uint32_t phyId = 0;
 	uint32_t rdevIndex = 0;
 	int flag = 0; /* RC */
 	int qpMode = 1;
 	uint32_t qpn, qpn2, qpn3;
-	int i;
+	int i = 0;
 	int tryNum = 10;
 	struct RsInitConfig cfg = {0};
 	struct SocketListenInfo listen[2] = {0};
 	struct SocketConnectInfo conn[2] = {0};
 	struct RsSocketCloseInfoT sockClose[2] = {0};
 	struct SocketFdData socketInfo[3] = {0};
-    struct SocketWlistInfoT whiteList;
+    struct SocketWlistInfoT whiteList = {0};
     whiteList.remoteIp.addr.s_addr = inet_addr("127.0.0.1");
     whiteList.connLimit = 1;
 
@@ -5222,7 +5253,7 @@ void TcRsNormalQpCreate()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_CLIENT, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [client]socket_info[0].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
@@ -5230,10 +5261,10 @@ void TcRsNormalQpCreate()
 	ret = RsRdevInit(rdevInfo, NOTIFY, &rdevIndex);
 	EXPECT_INT_EQ(ret, 0);
 
-    struct ibv_cq *ibSendCq;
-    struct ibv_cq *ibRecvCq;
-    void* context;
-    struct CqAttr attr;
+    struct ibv_cq *ibSendCq = NULL;
+    struct ibv_cq *ibRecvCq = NULL;
+    void *context = NULL;
+    struct CqAttr attr = {0};
     attr.qpContext = &context;
     attr.ibSendCq = &ibSendCq;
     attr.ibRecvCq = &ibRecvCq;
@@ -5248,7 +5279,7 @@ void TcRsNormalQpCreate()
 	struct RsQpResp qpResp = {0};
 	struct RsQpResp qpResp2 = {0};
 
-    struct ibv_qp_init_attr qpInitAttr;
+    struct ibv_qp_init_attr qpInitAttr = {0};
     qpInitAttr.qp_context = context;
     qpInitAttr.send_cq = ibSendCq;
     qpInitAttr.recv_cq = ibRecvCq;
@@ -5258,25 +5289,25 @@ void TcRsNormalQpCreate()
     qpInitAttr.cap.max_send_sge = 4096;
     qpInitAttr.cap.max_recv_wr = 4096;
     qpInitAttr.cap.max_recv_sge = 1;
-    struct ibv_qp* qp;
+    struct ibv_qp *qp = NULL;
 
     mocker((stub_fn_t)RsDrvNormalQpCreate, 10, -ENOMEM);
-    ret = RsNormalQpCreate(phyId, rdevIndex, &qpInitAttr, &qpResp, &qp);
+    ret = RsNormalQpCreate(phyId, rdevIndex, &qpInitAttr, &qpResp, (void **)&qp);
     EXPECT_INT_EQ(-ENOMEM, ret);
     mocker_clean();
 
-    ret = RsNormalQpCreate(phyId, rdevIndex, &qpInitAttr, &qpResp, &qp);
+    ret = RsNormalQpCreate(phyId, rdevIndex, &qpInitAttr, &qpResp, (void **)&qp);
     EXPECT_INT_EQ(0, ret);
 
     qpInitAttr.qp_context = NULL;
-    ret = RsNormalQpCreate(phyId, rdevIndex, &qpInitAttr, &qpResp, &qp);
+    ret = RsNormalQpCreate(phyId, rdevIndex, &qpInitAttr, &qpResp, (void **)&qp);
     EXPECT_INT_EQ(-22, ret);
 
 	rs_ut_msg("___________________after qp create:\n");
 
 	/* >>>>>>> RsQpConnectAsync test case begin <<<<<<<<<<< */
 	struct RdmaMrRegInfo mrRegInfo = {0};
-	mrRegInfo.addr = 0xabcdef;
+	mrRegInfo.addr = (void *)0xabcdef;
 	mrRegInfo.len = RS_TEST_MEM_SIZE;
 	mrRegInfo.access = RS_ACCESS_LOCAL_WRITE;
 	ret = RsMrReg(phyId, rdevIndex, qpResp.qpn, &mrRegInfo);
@@ -5300,15 +5331,15 @@ void TcRsNormalQpCreate()
 	tryNum = 10;
 	do {
 		ret = RsGetSockets(RS_CONN_ROLE_SERVER, &socketInfo[i], 1);
-		usleep(30000);
+		usleep(5000);
 	} while (ret != 1 && tryNum--);
 	rs_ut_msg("%s [server]socket_info[1].fd:%d, status:%d\n",
 		__func__, socketInfo[i].fd, socketInfo[i].status);
 
-    struct ibv_cq *ibSendCq2;
-    struct ibv_cq *ibRecvCq2;
-    void* context2;
-    struct CqAttr attr2;
+    struct ibv_cq *ibSendCq2 = NULL;
+    struct ibv_cq *ibRecvCq2 = NULL;
+    void *context2 = NULL;
+    struct CqAttr attr2 = {0};
     attr2.qpContext = &context2;
     attr2.ibSendCq = &ibSendCq2;
     attr2.ibRecvCq = &ibRecvCq2;
@@ -5321,7 +5352,7 @@ void TcRsNormalQpCreate()
     ret = RsCqCreate(phyId, rdevIndex, &attr2);
     EXPECT_INT_EQ(ret, 0);
 
-    struct ibv_qp_init_attr qpInitAttr2;
+    struct ibv_qp_init_attr qpInitAttr2 = {0};
     qpInitAttr2.qp_context = context2;
     qpInitAttr2.send_cq = ibSendCq2;
     qpInitAttr2.recv_cq = ibRecvCq2;
@@ -5331,8 +5362,8 @@ void TcRsNormalQpCreate()
     qpInitAttr2.cap.max_send_sge = 4096;
     qpInitAttr2.cap.max_recv_wr = 4096;
     qpInitAttr2.cap.max_recv_sge = 1;
-	struct ibv_qp* qp2;
-    ret = RsNormalQpCreate(phyId, rdevIndex, &qpInitAttr2, &qpResp2, &qp2);
+	struct ibv_qp *qp2 = NULL;
+    ret = RsNormalQpCreate(phyId, rdevIndex, &qpInitAttr2, &qpResp2, (void **)&qp2);
     EXPECT_INT_EQ(0, ret);
 
 	rs_ut_msg("___________________after qp2 create:\n");
@@ -5341,10 +5372,10 @@ void TcRsNormalQpCreate()
 
 	rs_ut_msg("___________________after qp2 connect async:\n");
 
-	struct ibv_cq *ibSendCq3;
-    struct ibv_cq *ibRecvCq3;
-    void* context3;
-    struct CqAttr attr3;
+	struct ibv_cq *ibSendCq3 = NULL;
+    struct ibv_cq *ibRecvCq3 = NULL;
+    void *context3 = NULL;
+    struct CqAttr attr3 = {0};
     attr3.qpContext = &context3;
     attr3.ibSendCq = &ibSendCq3;
     attr3.ibRecvCq = &ibSendCq3;
@@ -5358,10 +5389,10 @@ void TcRsNormalQpCreate()
     ret = RsCqCreate(phyId, rdevIndex, &attr3);
     EXPECT_INT_EQ(ret, 0);
 
-	struct ibv_cq *ibSendCq4;
-    struct ibv_cq *ibRecvCq4;
-    void* context4;
-    struct CqAttr attr4;
+	struct ibv_cq *ibSendCq4 = NULL;
+    struct ibv_cq *ibRecvCq4 = NULL;
+    void *context4 = NULL;
+    struct CqAttr attr4 = {0};
     attr4.qpContext = &context4;
     attr4.ibSendCq = &ibSendCq4;
     attr4.ibRecvCq = &ibSendCq4;
@@ -5420,9 +5451,9 @@ void TcRsNormalQpCreate()
 
 void TcRsQueryEvent()
 {
-	int ret;
+	int ret = 0;
 	int eventId = 1;
-	struct event_summary *sendEvent;
+	struct event_summary *sendEvent = NULL;
 
     mocker((stub_fn_t)calloc, 10, NULL);
 	ret = RsQueryEvent(eventId, &sendEvent);
@@ -5432,9 +5463,9 @@ void TcRsQueryEvent()
 
 void TcRsCreateCq()
 {
-	int ret;
+	int ret = 0;
 
-	struct RsRdevCb rdevCb;
+	struct RsRdevCb rdevCb = {0};
 	struct RsCqContext cqContext = {0};
 	struct CqAttr attr = {0};
 	cqContext.rdevCb = &rdevCb;
@@ -5466,9 +5497,9 @@ void TcRsCreateCq()
 
 void TcRsCreateNormalQp()
 {
-	int ret;
-	struct RsQpCb qpCb;
-	struct ibv_qp_init_attr qpInitAttr;
+	int ret = 0;
+	struct RsQpCb qpCb = {0};
+	struct ibv_qp_init_attr qpInitAttr = {0};
 
     mocker((stub_fn_t)RsIbvCreateQp, 10, NULL);
 	ret = RsDrvNormalQpCreate(&qpCb, &qpInitAttr);
@@ -5493,7 +5524,7 @@ void TcRsCreateNormalQp()
 
 void TcRsCreateCompChannel()
 {
-	int ret;
+	int ret = 0;
 	unsigned int phyId = 0;
 	unsigned int rdevIndex = 0;
 
@@ -5506,10 +5537,12 @@ void TcRsCreateCompChannel()
 	cfg.hccpMode = NETWORK_OFFLINE;
 
 	gRsCb = malloc(sizeof(struct rs_cb));
+	memset(gRsCb, 0xff, sizeof(struct rs_cb));
 	struct rs_cb *temPtr = gRsCb;
 
 	ret = RsInit(&cfg);
 	EXPECT_INT_EQ(ret, 0);
+	gRsCb->chipId = cfg.chipId;
 	rs_ut_msg("RS INIT, ret:%d !\n", ret);
 
 	struct rdev rdevInfo = {0};
@@ -5560,10 +5593,10 @@ void TcRsCreateCompChannel()
 
 void TcRsGetCqeErrInfo()
 {
-	int ret;
+	int ret = 0;
     struct RsCqeErrInfo *errInfo = &gRsCqeErr;
     struct CqeErrInfo *tempInfo = &errInfo->info;
-    struct CqeErrInfo cqeInfo;
+    struct CqeErrInfo cqeInfo = {0};
 
 	tempInfo->status = 0;
     mocker((stub_fn_t)pthread_mutex_lock, 1, 0);
@@ -5602,8 +5635,8 @@ void TcRsGetCqeErrInfo()
 void TcRsGetCqeErrInfoNum()
 {
     unsigned int num = 0;
-    unsigned int phyId;
-    int ret;
+    unsigned int phyId = 0;
+    int ret = 0;
 
     mocker((stub_fn_t)rsGetLocalDevIDByHostDevID, 10, 0);
     mocker((stub_fn_t)RsRdev2rdevCb, 10, 0);
@@ -5632,8 +5665,8 @@ void TcRsGetCqeErrInfoList()
     struct CqeErrInfo info = {0};
     struct RsQpCb qpCb = {0};
     unsigned int num = 1;
-    unsigned int phyId;
-    int ret;
+    unsigned int phyId = 0;
+    int ret = 0;
 
     mocker((stub_fn_t)rsGetLocalDevIDByHostDevID, 10, 0);
     mocker((stub_fn_t)RsRdev2rdevCb, 10, 0);
@@ -5664,10 +5697,10 @@ void TcRsGetCqeErrInfoList()
 
 void TcRsSaveCqeErrInfo()
 {
-	int ret;
+	int ret = 0;
     struct RsCqeErrInfo *errInfo = &gRsCqeErr;
     struct CqeErrInfo *tempInfo = &errInfo->info;
-	struct RsQpCb qpCb;
+	struct RsQpCb qpCb = {0};
 
 	tempInfo->status = 0;
     RsDrvSaveCqeErrInfo(0x15, &qpCb);
@@ -5692,13 +5725,13 @@ void TcRsCqeCallbackProcess()
 
 	wc.status = IBV_WC_MW_BIND_ERR;
     mocker((stub_fn_t)RsDrvSaveCqeErrInfo, 1, 0);
-	RsCqeCallbackProcess(&qpcbTmp, &wc, evCqRq);
+	RsCqeCallbackProcess(&qpcbTmp, &wc, &evCqRq);
     mocker_clean();
 }
 
 void TcRsCreateSrq()
 {
-	int ret;
+	int ret = 0;
 	unsigned int phyId = 0;
 	unsigned int rdevIndex = 0;
 
@@ -5711,10 +5744,12 @@ void TcRsCreateSrq()
 	cfg.hccpMode = NETWORK_OFFLINE;
 
 	gRsCb = malloc(sizeof(struct rs_cb));
+	memset(gRsCb, 0xff, sizeof(struct rs_cb));
 	struct rs_cb *temPtr = gRsCb;
 
 	ret = RsInit(&cfg);
 	EXPECT_INT_EQ(ret, 0);
+	gRsCb->chipId = cfg.chipId;
 	rs_ut_msg("RS INIT, ret:%d !\n", ret);
 
 	struct rdev rdevInfo = {0};
@@ -5737,10 +5772,10 @@ void TcRsCreateSrq()
     attr.srqDepth = 63;
     attr.cqDepth = 64;
 	struct SrqAttr attr1 = {0};
-	struct ibv_srq *ibSrq1 = 0xab;
-    struct ibv_cq *ibRecvCq1 = 0xab;
+	struct ibv_srq *ibSrq1 = (struct ibv_srq *)0xab;
+    struct ibv_cq *ibRecvCq1 = (struct ibv_cq *)0xab;
 	struct RsCqContext cqContext1 = {0};
-	cqContext1.ibSrqCq =  &ibRecvCq1;
+	cqContext1.ibSrqCq = ibRecvCq1;
     attr1.ibSrq = &ibSrq1;
     attr1.ibRecvCq = &ibRecvCq1;
     attr1.maxSge = 1;
@@ -5773,10 +5808,10 @@ void TcRsCreateSrq()
 	ret =  RsCreateSrq(phyId, rdevIndex, &attr);
 	EXPECT_INT_EQ(0, ret);
 
-	struct ibv_cq *ibSendCq;
-    struct ibv_cq *ibRecvCq3;
-    void* context2;
-    struct CqAttr attr2;
+	struct ibv_cq *ibSendCq = NULL;
+    struct ibv_cq *ibRecvCq3 = NULL;
+    void *context2 = NULL;
+    struct CqAttr attr2 = {0};
     attr2.qpContext = &context2;
     attr2.ibSendCq = &ibSendCq;
     attr2.ibRecvCq = &ibRecvCq;
@@ -5811,8 +5846,8 @@ void TcRsCreateSrq()
 
 void TcRsGetIpv6ScopeId()
 {
-	int ret;
-	struct in6_addr localIp;
+	int ret = 0;
+	struct in6_addr localIp = {0};
 
 	ret = RsGetIpv6ScopeId(localIp);
 	EXPECT_INT_EQ(-EINVAL, ret);
@@ -5824,8 +5859,8 @@ void TcRsGetIpv6ScopeId()
 
 void TcRsCreateEventHandle()
 {
-	int ret;
-	int fd;
+	int ret = 0;
+	int fd = 0;
 
 	ret = RsCreateEventHandle(NULL);
 	EXPECT_INT_EQ(-EINVAL, ret);
@@ -5838,9 +5873,9 @@ void TcRsCreateEventHandle()
 
 void TcRsCtlEventHandle()
 {
-	struct SocketPeerInfo fdHandle[1];
-	int ret;
-	int fd;
+	struct SocketPeerInfo fdHandle[1] = {{0}};
+	int ret = 0;
+	int fd = 0;
 
 	ret = RsCtlEventHandle(-1, NULL, 0, 100);
 	EXPECT_INT_EQ(-EINVAL, ret);
@@ -5866,10 +5901,10 @@ void TcRsCtlEventHandle()
 
 void TcRsWaitEventHandle()
 {
-	struct SocketEventInfoT eventInfo;
+	struct SocketEventInfoT eventInfo = {0};
 	unsigned int eventsNum = 0;
-	int ret;
-	int fd;
+	int ret = 0;
+	int fd = 0;
 
 	ret = RsWaitEventHandle(-1, NULL, -2, -1, NULL);
 	EXPECT_INT_EQ(-EINVAL, ret);
@@ -5891,7 +5926,7 @@ void TcRsWaitEventHandle()
 
 void TcRsDestroyEventHandle()
 {
-	int ret;
+	int ret = 0;
 
 	ret = RsDestroyEventHandle(NULL);
 	EXPECT_INT_EQ(-EINVAL, ret);
@@ -5899,7 +5934,7 @@ void TcRsDestroyEventHandle()
 
 void TcRsEpollCreateEpollfd()
 {
-	int ret;
+	int ret = 0;
 
 	ret = RsEpollCreateEpollfd(NULL);
 	EXPECT_INT_EQ(-EINVAL, ret);
@@ -5907,8 +5942,8 @@ void TcRsEpollCreateEpollfd()
 
 void TcRsEpollDestroyFd()
 {
-	int fd;
-	int ret;
+	int fd = 0;
+	int ret = 0;
 
 	ret = RsEpollDestroyFd(NULL);
 	EXPECT_INT_EQ(-EINVAL, ret);
@@ -5922,8 +5957,8 @@ void TcRsEpollDestroyFd()
 
 void TcRsEpollWaitHandle()
 {
-	int fd;
-	int ret;
+	int fd = 0;
+	int ret = 0;
 
 	ret = RsEpollWaitHandle(-1, NULL, 0, -1, 0);
 	EXPECT_INT_EQ(-EINVAL, ret);
@@ -5932,7 +5967,7 @@ void TcRsEpollWaitHandle()
 void TcSslverify_callback()
 {
 	X509_STORE_CTX ctx;
-	int ret;
+	int ret = 0;
 
 	mocker((stub_fn_t)X509_STORE_CTX_get_error, 10, X509_V_ERR_CERT_HAS_EXPIRED);
 	ret = verify_callback(0, &ctx);
@@ -5943,7 +5978,7 @@ void TcSslverify_callback()
 void Tcrs_ssl_verify_cert()
 {
 	X509_STORE_CTX ctx;
-	int ret;
+	int ret = 0;
 
 	mocker((stub_fn_t)X509_verify_cert, 10, 0);
 	mocker((stub_fn_t)X509_STORE_CTX_get_error, 10, X509_V_ERR_CERT_HAS_EXPIRED);
@@ -5964,7 +5999,7 @@ void TcRsMemPool()
     struct RsRdevCb rdevCb = {0};
     struct RsQpCb qpCb = {0};
     struct rs_cb rsCb = {0};
-    int ret;
+    int ret = 0;
 
     qpCb.qpMode = RA_RS_OP_QP_MODE;
     qpCb.memAlign = LITE_ALIGN_4KB;
@@ -5987,7 +6022,7 @@ void TcRsMemPool()
 
 void TcRsGetVnicIpInfo()
 {
-	int ret;
+	int ret = 0;
 	unsigned int ids[1] = {0};
 	struct IpInfo info[1] = {0};
 
@@ -6016,10 +6051,10 @@ void TcRsGetVnicIpInfo()
 
 void TcRsTypicalRegisterMr()
 {
-	int ret;
+	int ret = 0;
 	uint32_t phyId = 0;
 	uint32_t rdevIndex = 0;
-	void *addr;
+	void *addr = NULL;
 	struct RdmaMrRegInfo mrRegInfo = {0};
 	struct ibv_mr *raRsMrHandle = NULL;
 	struct RsInitConfig cfg = {0};
@@ -6039,13 +6074,13 @@ void TcRsTypicalRegisterMr()
 	ret = RsRdevInit(rdevInfo, NOTIFY, &rdevIndex);
 	EXPECT_INT_EQ(ret, 0);
 
-	ret = RsTypicalRegisterMrV1(phyId, rdevIndex, &mrRegInfo, &raRsMrHandle);
+	ret = RsTypicalRegisterMrV1(phyId, rdevIndex, &mrRegInfo, (void **)&raRsMrHandle);
 	EXPECT_INT_EQ(ret, 0);
 
 	ret = RsTypicalDeregisterMr(phyId, rdevIndex, (uint64_t)addr);
 	EXPECT_INT_EQ(ret, 0);
 
-	ret = RsTypicalRegisterMr(phyId, rdevIndex, &mrRegInfo, &raRsMrHandle);
+	ret = RsTypicalRegisterMr(phyId, rdevIndex, &mrRegInfo, (void **)&raRsMrHandle);
 	EXPECT_INT_EQ(ret, 0);
 
 	ret = RsTypicalDeregisterMr(phyId, rdevIndex, (uint64_t)raRsMrHandle);
@@ -6072,10 +6107,10 @@ int stub_RsIbvQueryQp_init(struct ibv_qp *qp, struct ibv_qp_attr *attr, int attr
 
 void TcRsTypicalQpModify()
 {
-	int ret;
+	int ret = 0;
 	uint32_t phyId = 0;
 	uint32_t rdevIndex = 0;
-	void *addr;
+	void *addr = NULL;
 	struct RdmaMrRegInfo mrRegInfo = {0};
 	struct ibv_mr *raRsMrHandle = NULL;
 	struct RsInitConfig cfg = {0};
@@ -6097,7 +6132,7 @@ void TcRsTypicalQpModify()
 
 	struct TypicalQp localQpInfo = {0};
 	struct TypicalQp remoteQpInfo = {0};
-	unsigned int udpSport;
+	unsigned int udpSport = 0;
 
 	struct RsQpNorm qpNorm = {0};
 	struct RsQpResp resp = {0};
@@ -6159,7 +6194,7 @@ void TcRsTypicalQpModify()
 }
 
 void Tcrs_ssl_get_cert() {
-	int ret;
+	int ret = 0;
 	struct tls_cert_mng_info mngInfo = {0};
 	struct rs_cb rscb = {0};
     struct RsCertSkidSubjectCb skidSubjectCb = {0};
@@ -6167,48 +6202,48 @@ void Tcrs_ssl_get_cert() {
 	struct tls_ca_new_certs newCerts[RS_SSL_NEW_CERT_CB_NUM] = {{0}};
 
 	mocker(tls_get_user_config, 10, -1);
-	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 
 	mocker(tls_get_user_config, 20, 0);
-	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, 0);
 	mocker_clean();
 
 	mocker_ret(tls_get_user_config, 0, 0, -1);
 	rscb.hccpMode = NETWORK_OFFLINE;
-	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 
 	mocker_ret(tls_get_user_config, 0, -2, -1);
 	rscb.hccpMode = NETWORK_OFFLINE;
-	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 
 	mocker_ret(tls_get_user_config, 0, -1, -1);
 	rscb.hccpMode = NETWORK_OFFLINE;
-	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 
-	mocker_ret_2(tls_get_user_config, 0, 0, 0, -1, 0);
+	mocker_ret(tls_get_user_config, 0, 0, -1);
 	rscb.hccpMode = NETWORK_OFFLINE;
-	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 
-	mocker_ret_2(tls_get_user_config, 0, 0, 0, -2, -1);
+	mocker_ret(tls_get_user_config, 0, -2, -1);
 	rscb.hccpMode = NETWORK_OFFLINE;
-	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 
-	mocker_ret_2(tls_get_user_config, 0, 0, 0, -2, -2);
+	mocker_ret(tls_get_user_config, -2, -2, -2);
 	rscb.hccpMode = NETWORK_OFFLINE;
-	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_get_cert(&rscb, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, 0);
 	mocker_clean();
 
@@ -6217,7 +6252,7 @@ void Tcrs_ssl_get_cert() {
 
 void tc_rs_ssl_X509_store_init()
 {
-	int ret;
+	int ret = 0;
 	X509_STORE_CTX ctx = {0};
 	X509_STORE store = {0};
 	struct tls_cert_mng_info mngInfo = {0};
@@ -6225,25 +6260,25 @@ void tc_rs_ssl_X509_store_init()
 	struct tls_ca_new_certs newCerts[RS_SSL_NEW_CERT_CB_NUM] = {{0}};
 
 	mocker(tls_get_cert_chain, 10, -1);
-	ret = rs_ssl_x509_store_init(&store, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_x509_store_init(&store, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 
 	mocker(tls_get_cert_chain, 10, 0);
-	ret = rs_ssl_x509_store_init(&store, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_x509_store_init(&store, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, 0);
 	mocker_clean();
 
 	newCerts[0].ncert_count = 1;
 	strcpy(newCerts[0].certs[0].ncert_info ,"pub cert");
-	ret = rs_ssl_x509_store_init(&store, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_x509_store_init(&store, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, 0);
 	mocker_clean();
 
 	newCerts[0].ncert_count = 2;
 	strcpy(newCerts[0].certs[1].ncert_info ,"root ca cert");
 	mocker(tls_load_cert, 10, NULL);
-	ret = rs_ssl_x509_store_init(&store, &certs, &mngInfo, &newCerts);
+	ret = rs_ssl_x509_store_init(&store, &certs, &mngInfo, newCerts);
 	EXPECT_INT_EQ(ret, -22);
 	mocker_clean();
 
@@ -6252,7 +6287,7 @@ void tc_rs_ssl_X509_store_init()
 
 void Tcrs_ssl_skids_subjects_get()
 {
-	int ret;
+	int ret = 0;
 	struct tls_cert_mng_info mngInfo = {0};
 	struct RsCerts certs = {0};
 	struct tls_ca_new_certs newCerts[RS_SSL_NEW_CERT_CB_NUM] = {{0}};
@@ -6260,14 +6295,14 @@ void Tcrs_ssl_skids_subjects_get()
 
 	mngInfo.cert_count = 2;
 	mocker(tls_load_cert, 10, NULL);
-	ret = rs_ssl_skids_subjects_get(&rscb, &mngInfo, &certs, &newCerts);
+	ret = rs_ssl_skids_subjects_get(&rscb, &mngInfo, &certs, newCerts);
 	EXPECT_INT_EQ(ret, -22);
 	mocker_clean();
 
 	newCerts[0].ncert_count = 2;
 	strcpy(newCerts[0].certs[1].ncert_info, "root ca cert");
 	mocker(tls_load_cert, 10, NULL);
-	ret = rs_ssl_skids_subjects_get(&rscb, &mngInfo, &certs, &newCerts);
+	ret = rs_ssl_skids_subjects_get(&rscb, &mngInfo, &certs, newCerts);
 	EXPECT_INT_EQ(ret, -22);
 	mocker_clean();
 
@@ -6276,7 +6311,7 @@ void Tcrs_ssl_skids_subjects_get()
 
 void Tcrs_ssl_put_cert_ca_pem()
 {
-	int ret;
+	int ret = 0;
 	char caFile[20];
 	struct tls_cert_mng_info mngInfo = {0};
 	struct RsCerts certs = {0};
@@ -6284,14 +6319,14 @@ void Tcrs_ssl_put_cert_ca_pem()
 
 	strcpy(caFile, "ca file name");
 	mocker(creat, 10, -1);
-	ret = rs_ssl_put_cert_ca_pem(&certs, &mngInfo, &newCerts, &caFile);
+	ret = rs_ssl_put_cert_ca_pem(&certs, &mngInfo, newCerts, caFile);
 	EXPECT_INT_EQ(ret, -EFILEOPER);
 	mocker_clean();
 
 	mocker(creat, 10, 0);
 	mngInfo.cert_count = 2;
 	mocker(write, 10, -1);
-	ret = rs_ssl_put_cert_ca_pem(&certs, &mngInfo, &newCerts, &caFile);
+	ret = rs_ssl_put_cert_ca_pem(&certs, &mngInfo, newCerts, caFile);
 	EXPECT_INT_EQ(ret, -22);
 	mocker_clean();
 
@@ -6300,7 +6335,7 @@ void Tcrs_ssl_put_cert_ca_pem()
 	strcpy(newCerts[0].certs[0].ncert_info, "pub cert");
 	strcpy(newCerts[0].certs[1].ncert_info, "root ca cert");
 	mocker(write, 10, 0);
-	ret = rs_ssl_put_cert_ca_pem(&certs, &mngInfo, &newCerts, &caFile);
+	ret = rs_ssl_put_cert_ca_pem(&certs, &mngInfo, newCerts, caFile);
 	EXPECT_INT_EQ(ret, -22);
 	mocker_clean();
 
@@ -6309,7 +6344,7 @@ void Tcrs_ssl_put_cert_ca_pem()
 
 void Tcrs_ssl_put_cert_end_pem()
 {
-	int ret;
+	int ret = 0;
 	char endFile[20];
 	struct RsCerts certs = {0};
 	struct tls_ca_new_certs newCerts[RS_SSL_NEW_CERT_CB_NUM] = {{0}};
@@ -6318,20 +6353,20 @@ void Tcrs_ssl_put_cert_end_pem()
 	newCerts[0].ncert_count = 2;
 	mocker(creat, 10, 0);
 	mocker(write, 10, -1);
-	ret = rs_ssl_put_cert_end_pem(&certs, &newCerts, &endFile);
+	ret = rs_ssl_put_cert_end_pem(&certs, newCerts, endFile);
 	EXPECT_INT_EQ(ret, -EFILEOPER);
 	mocker_clean();
 
 	strcpy(newCerts[0].certs[0].ncert_info, "pub cert");
 	mocker(creat, 10, 0);
 	mocker(write, 10, strlen(newCerts[0].certs[0].ncert_info));
-	ret = rs_ssl_put_cert_end_pem(&certs, &newCerts, &endFile);
+	ret = rs_ssl_put_cert_end_pem(&certs, newCerts, endFile);
 	EXPECT_INT_EQ(ret, 0);
 	mocker_clean();
 
 	newCerts[0].ncert_count = 0;
 	mocker(rs_ssl_put_end_cert, 10, -1);
-	ret = rs_ssl_put_cert_end_pem(&certs, &newCerts, &endFile);
+	ret = rs_ssl_put_cert_end_pem(&certs, newCerts, endFile);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 
@@ -6340,7 +6375,7 @@ void Tcrs_ssl_put_cert_end_pem()
 
 void Tcrs_ssl_check_mng_and_cert_chain()
 {
-	int ret;
+	int ret = 0;
 	struct rs_cb rscb = {0};
 	struct RsCerts certs = {0};
 	struct tls_cert_mng_info mngInfo = {0};
@@ -6350,25 +6385,25 @@ void Tcrs_ssl_check_mng_and_cert_chain()
 	mngInfo.cert_count = 1;
 	mngInfo.total_cert_len = 0;
 	strcpy(certs.certs[0].certInfo, "pub cert");
-	ret = rs_ssl_check_mng_and_cert_chain(&rscb, &mngInfo, &certs, &newCerts, &fileName);
+	ret = rs_ssl_check_mng_and_cert_chain(&rscb, &mngInfo, &certs, newCerts, &fileName);
 	EXPECT_INT_EQ(ret, -22);
 
 	newCerts[0].ncert_count = 2;
 	mocker(rs_remove_certs, 20, -1);
-	ret = rs_ssl_check_mng_and_cert_chain(&rscb, &mngInfo, &certs, &newCerts, &fileName);
+	ret = rs_ssl_check_mng_and_cert_chain(&rscb, &mngInfo, &certs, newCerts, &fileName);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 
 	mocker(rs_remove_certs, 20, 0);
 	mocker(rs_ssl_check_cert_chain, 20, -1);
-	ret = rs_ssl_check_mng_and_cert_chain(&rscb, &mngInfo, &certs, &newCerts, &fileName);
+	ret = rs_ssl_check_mng_and_cert_chain(&rscb, &mngInfo, &certs, newCerts, &fileName);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 
 	mocker(rs_remove_certs, 20, 0);
 	mocker(rs_ssl_check_cert_chain, 20, 0);
 	mocker(rs_ssl_skid_get_from_chain, 20, -1);
-	ret = rs_ssl_check_mng_and_cert_chain(&rscb, &mngInfo, &certs, &newCerts, &fileName);
+	ret = rs_ssl_check_mng_and_cert_chain(&rscb, &mngInfo, &certs, newCerts, &fileName);
 	EXPECT_INT_EQ(ret, -1);
 	mocker_clean();
 	return;
@@ -6376,12 +6411,12 @@ void Tcrs_ssl_check_mng_and_cert_chain()
 
 void Tcrs_remove_certs()
 {
-	int ret;
+	int ret = 0;
 	char endFile[20];
 	char caFile[20];
 
 	mocker(remove, 10, -1);
-	ret = rs_remove_certs(&endFile, &caFile);
+	ret = rs_remove_certs(endFile, caFile);
 	EXPECT_INT_EQ(ret, -EFILEOPER);
 	mocker_clean();
 
@@ -6390,12 +6425,12 @@ void Tcrs_remove_certs()
 
 void tc_rs_ssl_X509_store_add_cert()
 {
-	int ret;
+	int ret = 0;
 	char certInfo[20];
 	X509_STORE store;
 
 	mocker(tls_load_cert, 10, NULL);
-	ret = rs_ssl_X509_store_add_cert(&certInfo, &store);
+	ret = rs_ssl_X509_store_add_cert(certInfo, &store);
 	EXPECT_INT_EQ(ret, -22);
 	mocker_clean();
 
@@ -6557,7 +6592,7 @@ void TcRsRemapMr()
     struct MemRemapInfo memList[1] = {0};
     struct RsMrCb mrCb = {0};
     struct ibv_mr ibMr = {0};
-    int ret;
+    int ret = 0;
 
     mocker_clean();
     RS_INIT_LIST_HEAD(&gRdevCb.typicalMrList);
@@ -6622,9 +6657,9 @@ void tc_RsRoceGetApiVersion()
 
 void TcRsGetTlsEnable()
 {
-    unsigned int phyId;
-    bool tlsEnable;
-    int ret;
+    unsigned int phyId = 0;
+    bool tlsEnable = false;
+    int ret = 0;
 
     mocker(RsGetRsCb, 1, 1);
     ret = RsGetTlsEnable(phyId, &tlsEnable);
@@ -6670,10 +6705,10 @@ void TcRsGetSecRandom()
 
 void TcRsGetHccnCfg()
 {
-	char *value[2048] = {0};
+	char value[2048] = {0};
 	unsigned int valueLen = 2048;
 
-    int ret;
+    int ret = 0;
 
 	ret = RsGetHccnCfg(0, HCCN_CFG_UDP_PORT_MODE, value, &valueLen);
     EXPECT_INT_EQ(0, ret);
@@ -6685,10 +6720,10 @@ void TcRsFreeDevList(void)
     struct rs_cb rscb = {0};
 
     RS_INIT_LIST_HEAD(&rscb.rdevList);
-    RsFreeUdevList(&rscb);
+    RsFreeRdevList(&rscb);
 
-    rscb.protocol = PROTOCOL_UNSUPPORT;
-    RsFreeDevList(&rscb);
+    RS_INIT_LIST_HEAD(&rscb.udevList);
+    RsFreeUdevList(&rscb);
 }
 
 void TcRsFreeRdevList(void)
@@ -6719,9 +6754,9 @@ void TcRsFreeUdevList(void)
     struct RsUbDevCb udevCb = {0};
     struct rs_cb rscb = {0};
 
-	RS_INIT_LIST_HEAD(&rscb.rdevList);
+	RS_INIT_LIST_HEAD(&rscb.udevList);
     mocker(RsUbCtxDeinit, 1, -1);
-    RsListAddTail(&udevCb.list, &rscb.rdevList);
+    RsListAddTail(&udevCb.list, &rscb.udevList);
     RsFreeUdevList(&rscb);
     mocker_clean();
 
