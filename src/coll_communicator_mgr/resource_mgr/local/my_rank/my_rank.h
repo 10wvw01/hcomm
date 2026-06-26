@@ -11,6 +11,7 @@
 #define MY_RANK_H
 
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -132,6 +133,7 @@ private:
 
     CollCommConfigConsistency collCommConfigConsistency_;
     ExchangeInfoMgr exchangeInfoMgr_;
+    std::deque<std::string> channelNameStorage_;
 };
 
 } // namespace hccl
