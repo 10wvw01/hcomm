@@ -9,6 +9,7 @@
  */
 
 #include "socket_handle_manager.h"
+#include "host_socket_handle_manager.h"
 #include "orion_adapter_rts.h"
 #include "hccp_hdc_manager.h"
 #include "internal_exception.h"
@@ -36,6 +37,12 @@ SocketHandleManager &SocketHandleManager::GetInstance()
 
 SocketHandle SocketHandleManager::Create(DevId devicePhyId, const PortData &localPort)
 {
+    // HOST_NET 端口必须走 HostSocketHandleManager（PEER 模式 + 引用计数），
+    // 不能复用本类的 HDC 模式，否则会建成错误的 socket 类型。
+    if (localPort.GetType() == PortDeploymentType::HOST_NET) {
+        return HostSocketHandleManager::GetInstance().Create(devicePhyId, localPort.GetAddr());
+    }
+
     RaInterface intf{};
     intf.phyId = devicePhyId;
     if (localPort.GetType() == PortDeploymentType::P2P) {
@@ -70,6 +77,11 @@ SocketHandle SocketHandleManager::Create(DevId devicePhyId, const PortData &loca
 
 SocketHandle SocketHandleManager::Get(u32 devicePhyId, const PortData &localPort)
 {
+    // HOST_NET 端口的句柄由 HostSocketHandleManager 管理
+    if (localPort.GetType() == PortDeploymentType::HOST_NET) {
+        return HostSocketHandleManager::GetInstance().Get(devicePhyId, localPort.GetAddr());
+    }
+
     std::lock_guard<std::mutex> lock(socketHandleLock);
     if (devicePhyId > hccpSocketHandleMap.size() - 1
         || static_cast<u32>(localPort.GetProto()) > hccpSocketHandleMap[devicePhyId].size() - 1) {
