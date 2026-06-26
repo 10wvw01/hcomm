@@ -238,6 +238,9 @@ sequenceDiagram
     participant TaskExceptionHost
     participant MirrorTaskManager
     participant TaskExceptionHostManager
+    participant CcuTaskException
+    participant hccp组件
+    participant error_manager组件
     participant Legacy
 
     Runtime->>TaskExceptionHost: Process
@@ -254,25 +257,30 @@ sequenceDiagram
             TaskExceptionHost->>Legacy: TaskExceptionHandler::Process
             Note right of Legacy: 回退旧流程
         else Indop任务
-            TaskExceptionHost->>TaskExceptionHost: PrintAicpuErrorMessage
-            Note right of TaskExceptionHost: 尝试从AICPU读取错误信息
+            alt taskType==TASK_CCU
+                TaskExceptionHost->>CcuTaskException: ProcessCcuException
+                Note right of CcuTaskException: 转CCU异常处理流程
+            else 非CCU任务
+                TaskExceptionHost->>TaskExceptionHost: PrintAicpuErrorMessage
+                Note right of TaskExceptionHost: 尝试从AICPU读取错误信息
 
-            TaskExceptionHost->>TaskExceptionHostManager: 回调g_communicatorCallbackMapV2
-            Note right of TaskExceptionHostManager: 按deviceId+streamId查找回调
-            TaskExceptionHostManager-->>TaskExceptionHost: ErrorMessageReport
+                TaskExceptionHost->>TaskExceptionHostManager: 回调g_communicatorCallbackMapV2
+                Note right of TaskExceptionHostManager: 按deviceId+streamId查找回调
+                TaskExceptionHostManager-->>TaskExceptionHost: ErrorMessageReport
 
-            alt AICPU已上报错误
-                TaskExceptionHost->>TaskExceptionHost: 打印错误日志
-                Note right of TaskExceptionHost: BaseInfo/ParaInfo<br/>GroupInfo/OpDataInfo
-                TaskExceptionHost->>TaskExceptionHost: PrintUbDfxInfo
-                Note right of TaskExceptionHost: 打印UB寄存器
-                TaskExceptionHost->>TaskExceptionHost: ReportErrorMsg
-                Note right of TaskExceptionHost: 上报错误码EI0002/EI0018
-                TaskExceptionHost->>TaskExceptionHost: GetAicpuCqeErrInfo
-                Note right of TaskExceptionHost: 上报集群监控<br/>置位防重复上报
-            else AICPU无错误上报
-                TaskExceptionHost->>TaskExceptionHost: ProcessException
-                Note right of TaskExceptionHost: Host侧自行打印错误信息
+                alt AICPU已上报错误
+                    TaskExceptionHost->>TaskExceptionHost: 打印错误日志
+                    Note right of TaskExceptionHost: BaseInfo/ParaInfo<br/>GroupInfo/OpDataInfo
+                    TaskExceptionHost->>hccp组件: PrintUbDfxInfo→PrintUbRegisters→RaGetAuxInfo
+                    Note right of hccp组件: RaCtxGetAuxInfo读取UB寄存器
+                    TaskExceptionHost->>error_manager组件: ReportErrorMsg→RPT_INPUT_ERR
+                    Note right of error_manager组件: 上报错误码EI0002/EI0018
+                    TaskExceptionHost->>TaskExceptionHost: GetAicpuCqeErrInfo
+                    Note right of TaskExceptionHost: 上报集群监控<br/>置位防重复上报
+                else AICPU无错误上报
+                    TaskExceptionHost->>TaskExceptionHost: ProcessException
+                    Note right of TaskExceptionHost: Host侧自行打印错误信息
+                end
             end
         end
     end
@@ -287,6 +295,7 @@ sequenceDiagram
     participant CollCommAicpu
     participant StreamLite
     participant TaskExceptionHost
+    participant hal组件
 
     AICPU背景线程->>HcclCommTaskExceptionLite: Call
 
@@ -309,8 +318,8 @@ sequenceDiagram
                     HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: ReportErrMsg
                     HcclCommTaskExceptionLite->>TaskExceptionHost: SendErrorMessageReportToHost
                     Note right of TaskExceptionHost: HDC通道上报
-                    HcclCommTaskExceptionLite->>TaskExceptionHost: SendTaskExceptionByMBox
-                    Note right of TaskExceptionHost: Mailbox上报<br/>UB/SDMA错误码转TS错误码
+                    HcclCommTaskExceptionLite->>hal组件: SendTaskExceptionByMBox→dlHalEschedSubmitEvent
+                    Note right of hal组件: Mailbox上报<br/>UB/SDMA错误码转TS错误码
 
                     alt NotifyWait超时
                         HcclCommTaskExceptionLite->>CollCommAicpu: PrintCommTaskException
@@ -339,6 +348,7 @@ sequenceDiagram
     participant CcuTaskException
     participant CcuKernelMgr
     participant hccp组件
+    participant CcuComponent
 
     Runtime->>TaskExceptionHost: Process
     TaskExceptionHost->>MirrorTaskManager: FindTaskInfo
@@ -346,43 +356,63 @@ sequenceDiagram
     Note right of TaskExceptionHost: taskType==TASK_CCU时分派
 
     TaskExceptionHost->>CcuTaskException: ProcessCcuException
+    Note right of CcuTaskException: 打印baseInfo/groupRank/opData
 
     CcuTaskException->>CcuKernelMgr: InitChannelMap
-    Note right of CcuKernelMgr: 初始化channelId到<br/>channelHandle映射
+    Note right of CcuKernelMgr: GetInstance→GetKernel→GetChannels<br/>建立channelId→handle映射
 
-    CcuTaskException->>CcuTaskException: PrintCcuErrorInfo
+    loop 遍历ccuExDetailInfo.missionInfo
+        CcuTaskException->>CcuTaskException: PrintCcuErrorInfo
+        CcuTaskException->>CcuTaskException: PrintPanicLogInfo
+        Note right of CcuTaskException: 打印CCUM DFX寄存器
+    end
+
+    CcuTaskException->>CcuComponent: CleanTaskKillState
+    CcuTaskException->>CcuComponent: CleanDieCkes
+
+    Note over CcuTaskException,hccp组件: PrintCcuErrorInfo内部流程
+
+    CcuTaskException->>CcuTaskException: GetCcuErrorMsg
+    Note right of CcuTaskException: 生成CcuErrorInfo列表
+
     CcuTaskException->>hccp组件: HccpRaCustomChannel
-    Note right of hccp组件: 读取MissionContext寄存器<br/>获取currIns/startIns/endIns
+    Note right of hccp组件: GetCcuMissionContext<br/>读取MissionContext寄存器
     hccp组件-->>CcuTaskException: missionContext
 
     CcuTaskException->>CcuKernelMgr: GetKernel
     CcuKernelMgr-->>CcuTaskException: kernel
+
     CcuTaskException->>CcuKernelMgr: GetRepByInstrId
-    Note right of CcuKernelMgr: 查找异常指令对应的Rep
+    Note right of CcuKernelMgr: kernel强转为CcuRepContext<br/>查找异常指令对应的Rep
     CcuKernelMgr-->>CcuTaskException: rep
 
     CcuTaskException->>CcuTaskException: GenStatusInfo
-    Note right of CcuTaskException: 生成Mission状态信息
+    Note right of CcuTaskException: 生成Mission状态信息<br/>上报EI0002
 
     alt LOOPGROUP
         CcuTaskException->>CcuTaskException: GenErrorInfoLoopGroup
-    else LOOP
-        CcuTaskException->>CcuTaskException: GenErrorInfoLoop
+        Note right of CcuTaskException: 解析LoopGroup→遍历Loop→GenErrorInfoLoop
+    else LOC_WAIT_EVENT/LOC_WAIT_NOTIFY
+        CcuTaskException->>CcuTaskException: GenErrorInfoByRepType
+        Note right of CcuTaskException: 检查CKE期望值vs实际值
     else 其他Rep
         CcuTaskException->>CcuTaskException: GenErrorInfoByRepType
         Note right of CcuTaskException: HANDLER_MAP分派到<br/>Read/Write等处理
     end
 
-    CcuTaskException->>hccp组件: HccpRaCustomChannel
-    Note right of hccp组件: 读取CKE/GSA/Xn寄存器
-    hccp组件-->>CcuTaskException: 寄存器值
-
     CcuTaskException->>CcuTaskException: PrintCcuErrorLog
-    Note right of CcuTaskException: 打印错误信息
-    CcuTaskException->>CcuTaskException: PrintCcuUbRegisters
-    Note right of CcuTaskException: 打印UB寄存器
-    CcuTaskException->>CcuTaskException: GetCcuCqeErrorInfo
-    Note right of CcuTaskException: 上报集群监控
+    Note right of CcuTaskException: 按CcuErrorType打印错误信息
+
+    alt UB错误(missionStatus 0x01~0x05)
+        CcuTaskException->>hccp组件: PrintCcuUbRegisters→RaBatchQueryJettyStatus
+        Note right of hccp组件: 查询Jetty状态
+        CcuTaskException->>hccp组件: PrintUbRegisters→RaGetAuxInfo
+        Note right of hccp组件: RaCtxGetAuxInfo读取UB寄存器
+        alt repType为READ/WRITE/BUF_READ/BUF_WRITE
+            CcuTaskException->>CcuTaskException: GetCcuCqeErrorInfo
+            Note right of CcuTaskException: ClusterMoniterGetCcuCqeErrInfo<br/>上报集群监控
+        end
+    end
 ```
 
 ---
@@ -480,9 +510,20 @@ classDiagram
         +GetEndIns() uint16_t
     }
 
+    class CcuComponent {
+        +GetInstance(devLogicId) CcuComponent$
+        +CleanTaskKillState() HcclResult
+        +CleanDieCkes(dieId) HcclResult
+    }
+
     TaskExceptionHostManager o-- TaskExceptionHost : 按设备ID管理
     TaskExceptionHost ..> CcuTaskException : TASK_CCU时分派
-    HcclCommTaskExceptionLite ..> TaskExceptionHost : HDC通道/Mailbox上报
+    HcclCommTaskExceptionLite ..> TaskExceptionHost : HDC通道上报
+    HcclCommTaskExceptionLite ..> hal组件 : dlHalEschedSubmitEvent
+    TaskExceptionHost ..> hccp组件 : RaGetAuxInfo/HccpRaCustomChannel
+    TaskExceptionHost ..> error_manager组件 : RPT_INPUT_ERR
+    CcuTaskException ..> CcuComponent : 清理状态
+    CcuTaskException ..> hccp组件 : HccpRaCustomChannel/RaGetAuxInfo
     CcuTaskException ..> CcuErrorInfo : 生成
     CcuTaskException ..> ErrorInfoBase : 使用
     CcuTaskException ..> CcuLoopContext : 读取寄存器
