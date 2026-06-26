@@ -389,33 +389,33 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
     for (uint32_t i = 0; i < channelNum; ++i) {
         hcomm::EndpointPair* endpointPair = nullptr;
         RankPair* rankPair = nullptr;
-        uint32_t remoteRankId_ = 0;
+        uint32_t remoteRank = 0;
 
-        CHK_RET(GetEndpointPairFromChannel(channelDescs[i], i, channelNum, remoteRankId_, endpointPair, rankPair));
+        CHK_RET(GetEndpointPairFromChannel(channelDescs[i], i, channelNum, remoteRank, endpointPair, rankPair));
 
         uint32_t listenPort = 0;
-        CHK_RET(QueryListenPort(rankId_, remoteRankId_, channelDescs[i].localEndpoint, channelDescs[i].remoteEndpoint, listenPort, hcommDescs[i]));
+        CHK_RET(QueryListenPort(rankId_, remoteRank, channelDescs[i].localEndpoint, channelDescs[i].remoteEndpoint, listenPort, hcommDescs[i]));
 
         u32& reuseIdx = reuseSocketIdxMap[rankPair][endpointPair];
         uint32_t devicePhyId;
         uint32_t remoteDevicePhyId;
         rankGraph_->GetDeviceId(rankId_, &devicePhyId);
-        rankGraph_->GetDeviceId(remoteRankId_, &remoteDevicePhyId);
-        HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u] remoteRankId_[%u] remoteDevicePhyId[%u]",
-                 rankId_, devicePhyId, remoteRankId_, remoteDevicePhyId);
+        rankGraph_->GetDeviceId(remoteRank, &remoteDevicePhyId);
+        HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u] remoteRank[%u] remoteDevicePhyId[%u]",
+                 rankId_, devicePhyId, remoteRank, remoteDevicePhyId);
         Hccl::Socket* socket = nullptr;
         const std::string socketTagAddProto = AddProtocolToSocketTag(socketTag, &channelDescs[i]);
         auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRankId_, socketTagAddProto, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[%s] failed to get socket, channelIndex[%u], remoteRankId_[%u], protocol[%d], reuseIdx[%u], tag[%s]",
-                __func__, i, remoteRankId_, channelDescs[i].localEndpoint.protocol, reuseIdx, socketTagAddProto.c_str()),
+            HCCL_ERROR("[%s] failed to get socket, channelIndex[%u], remoteRank[%u], protocol[%d], reuseIdx[%u], tag[%s]",
+                __func__, i, remoteRank, channelDescs[i].localEndpoint.protocol, reuseIdx, socketTagAddProto.c_str()),
             ret);
         CHK_PTR_NULL(socket);
 
         hcommDescs[i].socket = reinterpret_cast<HcommSocket>(socket);
 
-        HCCL_INFO("[%s][%u/%u] socket created successfully, remoteRankId_[%u], socket[%p] reuseIdx[%u]",
-            __func__, i + 1, channelNum, remoteRankId_, socket, reuseIdx);
+        HCCL_INFO("[%s][%u/%u] socket created successfully, remoteRank[%u], socket[%p] reuseIdx[%u]",
+            __func__, i + 1, channelNum, remoteRank, socket, reuseIdx);
         reuseIdx++;
     }
     return HCCL_SUCCESS;
