@@ -49,7 +49,6 @@ protected:
         std::string caseName = "analysis_result_" + std::string(test_info->test_case_name()) + "_" + std::string(test_info->name());
         Checker::SetDumpFileName(caseName);
         MOCKER(ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
-        MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
     }
 
     virtual void TearDown()
@@ -1320,6 +1319,7 @@ TEST_F(ReduceScatterTest, reduce_scatter_mix_ReduceScatterMixExecutor_deter_comm
 TEST_F(ReduceScatterTest, reduce_scatter_aiv_a3_ReduceScatterMeshAivSmallCountExecutor)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
+    MOCKER(hccl::ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(hccl::ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
@@ -1345,6 +1345,7 @@ TEST_F(ReduceScatterTest, reduce_scatter_aiv_a3_ReduceScatterMeshAivSmallCountEx
 TEST_F(ReduceScatterTest, reduce_scatter_aiv_a3_ReduceScatterMeshAivExecutor)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
+    MOCKER(hccl::ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(hccl::ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
@@ -1370,6 +1371,7 @@ TEST_F(ReduceScatterTest, reduce_scatter_aiv_a3_ReduceScatterMeshAivExecutor)
 TEST_F(ReduceScatterTest, reduce_scatter_aiv_a3_ReduceScatterMeshAivFor91093Executor1)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
+    MOCKER(hccl::ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(hccl::ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
@@ -1380,7 +1382,7 @@ TEST_F(ReduceScatterTest, reduce_scatter_aiv_a3_ReduceScatterMeshAivFor91093Exec
     checkerOpParam.tag = "ReduceScatter";
     checkerOpParam.opMode = CheckerOpMode::OPBASE;
     checkerOpParam.DataDes.count = 100;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_INT8;
+    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP16;
     checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
     checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
     checkerOpParam.aicpuUnfoldMode = true;
@@ -1392,165 +1394,10 @@ TEST_F(ReduceScatterTest, reduce_scatter_aiv_a3_ReduceScatterMeshAivFor91093Exec
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
 }
 
-TEST_F(ReduceScatterTest, reduce_scatter_order_preserved_multi_node_single_rank_910b)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    // 4节点 × 1 rank/节点
-    gen.GenTopoMeta(topoMeta, 1, 4, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatterOrderPreserved";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.algName = "ReduceScatterOrderPreservedExecutor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(ReduceScatterTest, reduce_scatter_order_preserved_multi_node_single_rank_91093)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    // 4节点 × 1 rank/节点
-    gen.GenTopoMeta(topoMeta, 4, 1, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatterOrderPreserved";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.algName = "ReduceScatterOrderPreservedFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(ReduceScatterTest, reduce_scatter_order_preserved_multi_node_single_rank_91093_offload)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 4, 1, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatterOrderPreserved";
-    checkerOpParam.opMode = CheckerOpMode::OFFLOAD;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.algName = "ReduceScatterOrderPreservedFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(ReduceScatterTest, reduce_scatter_order_preserved_multi_node_8server_single_rank_910b)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 8, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatterOrderPreserved";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 2048;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.algName = "ReduceScatterOrderPreservedExecutor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(ReduceScatterTest, reduce_scatter_order_preserved_multi_node_single_rank_small_count_910b)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 8, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatterOrderPreserved";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 64;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.algName = "ReduceScatterOrderPreservedExecutor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(ReduceScatterTest, reduce_scatter_order_preserved_multi_node_single_rank_fp16_910b)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 4, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatterOrderPreserved";
-    checkerOpParam.opMode = CheckerOpMode::OFFLOAD;
-    checkerOpParam.DataDes.count = 512;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP16;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.algName = "ReduceScatterOrderPreservedExecutor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(ReduceScatterTest, reduce_scatter_order_preserved_multi_node_single_rank_int32_91093)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 4, 1, 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatterOrderPreserved";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 100;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_INT32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.algName = "ReduceScatterOrderPreservedFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
 TEST_F(ReduceScatterTest, reduce_scatter_aiv_a3_ReduceScatterMeshAivFor91093Executor2)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
+    MOCKER(hccl::ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(hccl::ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
@@ -1690,6 +1537,7 @@ TEST_F(ReduceScatterTest, reduce_scatter_aiv_a2_ReduceScatterAivRdmaExecutor_2_s
 TEST_F(ReduceScatterTest, reduce_scatter_aiv_ReduceScatterMeshAivSmallCountExecutor)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
+    MOCKER(hccl::ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(hccl::ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     RankTable_For_LLT gen;
     TopoMeta topoMeta;
@@ -1941,6 +1789,7 @@ TEST_F(ReduceScatterTest, reduce_scatter_910_93_offload_2die_hccs_sio)
 TEST_F(ReduceScatterTest, reduce_scatter_aiv_mesh_small_deter)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
+    MOCKER(hccl::ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(hccl::ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     setenv("HCCL_DETERMINISTIC", "true", 1);
     setenv("HCCL_OP_EXPANSION_MODE", "AIV", 1);
@@ -1968,6 +1817,7 @@ TEST_F(ReduceScatterTest, reduce_scatter_aiv_mesh_small_deter)
 TEST_F(ReduceScatterTest, reduce_scatter_aiv_mesh_deter)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
+    MOCKER(hccl::ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(hccl::ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     setenv("HCCL_DETERMINISTIC", "true", 1);
     setenv("HCCL_OP_EXPANSION_MODE", "AIV", 1);
@@ -1995,6 +1845,7 @@ TEST_F(ReduceScatterTest, reduce_scatter_aiv_mesh_deter)
 TEST_F(ReduceScatterTest, reduce_scatter_aiv_mesh_mid_deter)
 {
     MOCKER(GetExternalInputHcclAivMode).stubs().will(returnValue(true));
+    MOCKER(hccl::ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(hccl::ExecuteKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
     setenv("HCCL_DETERMINISTIC", "true", 1);
     setenv("HCCL_OP_EXPANSION_MODE", "AIV", 1);
@@ -2107,354 +1958,4 @@ TEST_F(ReduceScatterTest, reduce_scatter_executor_deter_big_count_ax)
     HcclResult ret;
     ret = checker.Check(checkerOpParam, topoMeta);
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(ReduceScatterTest, ReduceScatterOrderPreservedFor91093Executor1)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 1, 8);
-    //setenv("HCCL_DETERMINISTIC", "STRICT", 1);
-    setenv("HCCL_OP_EXPANSION_MODE", "AI_CPU", 1);
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "ReduceScatterOrderPreservedFor91093Executor";
-    checkerOpParam.aicpuUnfoldMode = true;
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(ReduceScatterTest, ReduceScatterOrderPreservedFor91093Executor2)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 4, 4);
-    //setenv("HCCL_DETERMINISTIC", "STRICT", 1);
-    setenv("HCCL_OP_EXPANSION_MODE", "AI_CPU", 1);
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OFFLOAD;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "ReduceScatterOrderPreservedFor91093Executor";
-    checkerOpParam.aicpuUnfoldMode = true;
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(ReduceScatterTest, ReduceScatterOrderPreservedFor91093Executor3)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 2, 2, 8);
-    //setenv("HCCL_DETERMINISTIC", "STRICT", 1);
-    setenv("HCCL_OP_EXPANSION_MODE", "AI_CPU", 1);
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 1024;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "ReduceScatterOrderPreservedFor91093Executor";
-    checkerOpParam.aicpuUnfoldMode = true;
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(ReduceScatterTest, ReduceScatterMeshOpbaseSmallCountDeterministicExecutor_NB_3Server)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 1, 3, 8);
-
-    setenv("HCCL_ALGO", "level0:NA;level1:NB;level2:NB", 1);
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.DataDes.count = 8;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910B;
-    checkerOpParam.algName = "ReduceScatterMeshOpbaseSmallCountDeterministicExecutor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-// Case 1: DR + RING + 多server; 4块等大(偶数), numLoopTotal=5
-TEST_F(ReduceScatterTest, reduce_scatter_910_93_pipeline_DR_2pod_2server_4blk_equal)
-{
-    constexpr u32 p = 2, s = 2, r = 8, rankSize = p * s * r;
-    constexpr u32 buffSizeMB = 1, unitSize = 4;
-    constexpr u64 countDataPerLoop = buffSizeMB * 1024 * 1024 / rankSize / 2 / 128 * 128 / unitSize; // 4096
-
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, p, s, r);
-
-    setenv("HCCL_BUFFSIZE", std::to_string(buffSizeMB).c_str(), 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 4 * countDataPerLoop; // 16384
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_INT32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "ReduceScatterPipelineFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-
-    unsetenv("HCCL_BUFFSIZE");
-}
-
-// Case 2: DR + 3SuperPod + 4rank + BFP16/MAX; 3块(奇数) 尾块小落bufferA, numLoopTotal=4
-TEST_F(ReduceScatterTest, reduce_scatter_910_93_pipeline_DR_3pod_4rank_bfp16_max_3blk_smallA)
-{
-    constexpr u32 p = 3, s = 1, r = 4, rankSize = p * s * r;
-    constexpr u32 buffSizeMB = 1, unitSize = 2;
-    constexpr u64 countDataPerLoop = buffSizeMB * 1024 * 1024 / rankSize / 2 / 128 * 128 / unitSize; // 21824
-    constexpr u64 numFullBlocks = 2;
-    constexpr u64 countDataLastLoop = countDataPerLoop / 4; // 5456
-
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, p, s, r);
-
-    setenv("HCCL_BUFFSIZE", std::to_string(buffSizeMB).c_str(), 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = numFullBlocks * countDataPerLoop + countDataLastLoop; // 49104
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_BFP16;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_MAX;
-    checkerOpParam.algName = "ReduceScatterPipelineFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-
-    unsetenv("HCCL_BUFFSIZE");
-}
-
-// Case 3: DR + FP32/MIN; 4块(偶数) 尾块小落bufferB, numLoopTotal=5
-TEST_F(ReduceScatterTest, reduce_scatter_910_93_pipeline_DR_fp32_min_4blk_smallB)
-{
-    constexpr u32 p = 2, s = 1, r = 8, rankSize = p * s * r;
-    constexpr u32 buffSizeMB = 1, unitSize = 4;
-    constexpr u64 countDataPerLoop = buffSizeMB * 1024 * 1024 / rankSize / 2 / 128 * 128 / unitSize; // 8192
-    constexpr u64 numFullBlocks = 3;
-    constexpr u64 countDataLastLoop = countDataPerLoop / 4; // 2048
-
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, p, s, r);
-
-    setenv("HCCL_BUFFSIZE", std::to_string(buffSizeMB).c_str(), 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = numFullBlocks * countDataPerLoop + countDataLastLoop; // 26624
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_MIN;
-    checkerOpParam.algName = "ReduceScatterPipelineFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-
-    unsetenv("HCCL_BUFFSIZE");
-}
-
-// Case 4: DR + force RING L1/L2 + INT8/SUM; 覆盖默认不覆盖的Level1/Level2 RING路径, numLoopTotal=4
-TEST_F(ReduceScatterTest, reduce_scatter_910_93_pipeline_DR_force_ring_int8_sum)
-{
-    constexpr u32 p = 2, s = 2, r = 8, rankSize = p * s * r;
-    constexpr u32 buffSizeMB = 1, unitSize = 1;
-    constexpr u64 countDataPerLoop = buffSizeMB * 1024 * 1024 / rankSize / 2 / 128 * 128 / unitSize; // 16384
-
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, p, s, r);
-
-    setenv("HCCL_BUFFSIZE", std::to_string(buffSizeMB).c_str(), 1);
-    setenv("HCCL_ALGO", "level1:ring;level2:ring", 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 3 * countDataPerLoop; // 49152
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_INT8;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "ReduceScatterPipelineFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-
-    unsetenv("HCCL_ALGO");
-    unsetenv("HCCL_BUFFSIZE");
-}
-
-// Case 5: DR + force NB L1/L2 + INT16/MAX; 覆盖Level1/Level2 NB路径, numLoopTotal=4
-TEST_F(ReduceScatterTest, reduce_scatter_910_93_pipeline_DR_force_nb_int16_max)
-{
-    constexpr u32 p = 2, s = 2, r = 8, rankSize = p * s * r;
-    constexpr u32 buffSizeMB = 1, unitSize = 2;
-    constexpr u64 countDataPerLoop = buffSizeMB * 1024 * 1024 / rankSize / 2 / 128 * 128 / unitSize; // 8192
-
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, p, s, r);
-
-    setenv("HCCL_BUFFSIZE", std::to_string(buffSizeMB).c_str(), 1);
-    setenv("HCCL_ALGO", "level1:NB;level2:NB", 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 3 * countDataPerLoop; // 24576
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_INT16;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_MAX;
-    checkerOpParam.algName = "ReduceScatterPipelineFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-
-    unsetenv("HCCL_ALGO");
-    unsetenv("HCCL_BUFFSIZE");
-}
-
-// Case 6: SR + 3SuperPod + 奇数rank(7) + BFP16/SUM; Level1默认RING(server=1) + Level2默认NHR, numLoopTotal=4
-TEST_F(ReduceScatterTest, reduce_scatter_910_93_pipeline_SR_3pod_7rank_bfp16_sum)
-{
-    constexpr u32 p = 3, s = 1, r = 7, rankSize = p * s * r;
-    constexpr u32 buffSizeMB = 1, unitSize = 2;
-    constexpr u64 countDataPerLoop = buffSizeMB * 1024 * 1024 / rankSize / 2 / 128 * 128 / unitSize; // 12480
-
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, p, s, r);
-
-    setenv("HCCL_BUFFSIZE", std::to_string(buffSizeMB).c_str(), 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 3 * countDataPerLoop; // 37440
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_BFP16;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "ReduceScatterPipelineFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-
-    unsetenv("HCCL_BUFFSIZE");
-}
-
-// Case 7: SR + 2pod + 3server + rank/server=1边界 + INT32/SUM; L0退化, L1默认RING(3server) + L2默认NHR, numLoopTotal=4
-TEST_F(ReduceScatterTest, reduce_scatter_910_93_pipeline_SR_2pod_3server_1rank_int32_sum)
-{
-    constexpr u32 p = 2, s = 3, r = 1, rankSize = p * s * r;
-    constexpr u32 buffSizeMB = 1, unitSize = 4;
-    constexpr u64 countDataPerLoop = buffSizeMB * 1024 * 1024 / rankSize / 2 / 128 * 128 / unitSize; // 21824
-
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, p, s, r);
-
-    setenv("HCCL_BUFFSIZE", std::to_string(buffSizeMB).c_str(), 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 3 * countDataPerLoop; // 65472
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_INT32;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "ReduceScatterPipelineFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-
-    unsetenv("HCCL_BUFFSIZE");
-}
-
-// Case 8: DR + 小数据量退化串行 + FP16/SUM; numBlockTotal=1, Pipeline内部单块无并行重叠
-TEST_F(ReduceScatterTest, reduce_scatter_910_93_pipeline_DR_one_block_degenerate_fp16_sum)
-{
-    constexpr u32 p = 2, s = 1, r = 8;
-    constexpr u32 buffSizeMB = 200;
-
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, p, s, r);
-
-    setenv("HCCL_BUFFSIZE", std::to_string(buffSizeMB).c_str(), 1);
-
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::REDUCE_SCATTER;
-    checkerOpParam.tag = "ReduceScatter";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-    checkerOpParam.DataDes.count = 8192;
-    checkerOpParam.DataDes.dataType = CheckerDataType::DATA_TYPE_FP16;
-    checkerOpParam.reduceType = CheckerReduceOp::REDUCE_SUM;
-    checkerOpParam.algName = "ReduceScatterPipelineFor91093Executor";
-
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-
-    unsetenv("HCCL_BUFFSIZE");
 }

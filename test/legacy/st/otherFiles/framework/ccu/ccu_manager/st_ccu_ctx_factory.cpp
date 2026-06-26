@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -94,7 +94,7 @@ TEST(CcuCtxFactoryTest, should_return_success_when_calling_register_create)
     // when
     GlobalMockObject::verify(); 
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(CcuDeviceManager::ReleaseCke).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(CcuDeviceManager::ReleaseCke).stubs().with(any(), any(), any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(GenerateCcuCtxSignature)
         .stubs()
         .will(returnValue(HcclResult::HCCL_SUCCESS));
@@ -119,8 +119,8 @@ TEST(CcuCtxFactoryTest, should_return_success_when_calling_register_create)
     transports.push_back(ccuTransport);
     std::unique_ptr<CcuTransportGroup> ccuTransportGrp = std::make_unique<CcuTransportGroup>(transports, 0);
     ccuTransportGrp->grpStatus = TransportGrpStatus::INIT;
-    MOCKER_CPP(&CcuTransportMgr::PrepareCreate).stubs().with(mockcpp::any(), outBound(ccuTransport)).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CcuTransportGroupMgr::PrepareCreate).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ccuTransportGrp.get()));
+    MOCKER_CPP(&CcuTransportMgr::PrepareCreate).stubs().with(any(), outBound(ccuTransport)).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER_CPP(&CcuTransportGroupMgr::PrepareCreate).stubs().with(any(), any()).will(returnValue(ccuTransportGrp.get()));
     
     //then
     std::unique_ptr<CcuInstructionAllGatherMesh1D> ccuIns = std::make_unique<CcuInstructionAllGatherMesh1D>();

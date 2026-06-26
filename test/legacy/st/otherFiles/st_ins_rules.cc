@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -128,14 +128,9 @@ public:
         return *remoteRmaBufManager.get();
     }
 
-    QueueNotifyManager &GetAicpuQueueNotifyManager() const override
+    QueueNotifyManager &GetQueueNotifyManager() const override
     {
-        return *aicpuQueueNotifyManager_.get();
-    }
-
-    QueueNotifyManager &GetCcuQueueNotifyManager() const override
-    {
-        return *ccuQueueNotifyManager_.get();
+        return *queueNotifyManager.get();
     }
 
     RmaConnManager &GetRmaConnManager() const override
@@ -305,13 +300,13 @@ protected:
     virtual void SetUp()
     {
         MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
-        MOCKER(HrtIpcOpenNotify).stubs().with(mockcpp::any()).will(returnValue((void *)fakeNotifyHandleAddr));
+        MOCKER(HrtIpcOpenNotify).stubs().with(any()).will(returnValue((void *)fakeNotifyHandleAddr));
         MOCKER(HrtDeviceGetBareTgid).stubs().will(returnValue(fakePid));
         MOCKER(HrtGetDevice).stubs().will(returnValue(0));
         MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-        MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
+        MOCKER(HrtIpcSetNotifyName).stubs().with(any(), outBoundP(fakeName, sizeof(fakeName)), any());
         MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-        MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any()).will(returnValue(fakeAddress));
+        MOCKER(HrtNotifyGetAddr).stubs().with(any()).will(returnValue(fakeAddress));
         MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
 
         std::cout << "A Test case in InsRulesTest SetUP" << std::endl;
@@ -346,7 +341,7 @@ TEST(InsRulesTest, Interpret_local_post_to)
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
     MOCKER(HrtCntNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
     MOCKER(HrtGetCntNotifyId).stubs().will(returnValue(fakeNotifyId));
-    MOCKER(HrtNotifyRecord).stubs().with(mockcpp::any(), mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtNotifyRecord).stubs().with(any(), any()).will(ignoreReturnValue());
 
     RtsNotify *nullLocalNotify = nullptr;
 
@@ -357,7 +352,7 @@ TEST(InsRulesTest, Interpret_local_post_to)
 
     MOCKER_CPP(&QueueNotifyManager::Get)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(nullLocalNotify))
         .then(returnValue(validLocalNotify));
 
@@ -365,10 +360,10 @@ TEST(InsRulesTest, Interpret_local_post_to)
     insLocalPostTo.SetPostQid(0);
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
 
@@ -404,7 +399,7 @@ TEST(InsRulesTest, Interpret_local_wait_from)
 
     MOCKER_CPP(&QueueNotifyManager::Get)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(nullLocalNotify))
         .then(returnValue(validLocalNotify));
 
@@ -412,10 +407,10 @@ TEST(InsRulesTest, Interpret_local_wait_from)
     insLocalWaitFrom.SetWaitQid(1);
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
 
@@ -433,13 +428,13 @@ TEST(InsRulesTest, Interpret_write_with_fin_dev_net_ub_slice_is_not_zero_one_tas
     u32  fakePid              = 100;
     char fakeName[65]         = "testRtsNotify";
     MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
-    MOCKER(HrtIpcOpenNotify).stubs().with(mockcpp::any()).will(returnValue((void *)fakeNotifyHandleAddr));
+    MOCKER(HrtIpcOpenNotify).stubs().with(any()).will(returnValue((void *)fakeNotifyHandleAddr));
     MOCKER(HrtDeviceGetBareTgid).stubs().will(returnValue(fakePid));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
     MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-    MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
+    MOCKER(HrtIpcSetNotifyName).stubs().with(any(), outBoundP(fakeName, sizeof(fakeName)), any());
     MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-    MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any()).will(returnValue(fakeAddress));
+    MOCKER(HrtNotifyGetAddr).stubs().with(any()).will(returnValue(fakeAddress));
     MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
 
     StubCommunicatorImpl fakeComm;
@@ -453,11 +448,10 @@ TEST(InsRulesTest, Interpret_write_with_fin_dev_net_ub_slice_is_not_zero_one_tas
     BaseMemTransport::Attribution     attr;
     void                             *rdmaHandle = (void *)0x100;
     BaseMemTransport::LocCntNotifyRes locCntRes;
-    bool isRecvFirst = false;
-    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
 
     BaseMemTransport *stubTransportPtr = &ubTransport;
-    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(stubTransportPtr));
+    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(any(), any()).will(returnValue(stubTransportPtr));
 
     u64 remote_addr     = 0x100;
     u64 remote_addr_len = 0x100;
@@ -475,14 +469,14 @@ TEST(InsRulesTest, Interpret_write_with_fin_dev_net_ub_slice_is_not_zero_one_tas
     MOCKER_CPP(&LocalRmaBufManager::Get,
                LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, const PortData &, BufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(localRmaBuffer));
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     Interpret(insWriteWithFin, fakeComm, stream, taskConfig);
@@ -502,11 +496,10 @@ TEST(InsRulesTest, Interpret_write_reduce_dev_net_ub_slice_is_not_zero_one_task)
     BaseMemTransport::Attribution     attr;
     void                             *rdmaHandle = (void *)0x100;
     BaseMemTransport::LocCntNotifyRes locCntRes;
-    bool isRecvFirst = false;
-    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
 
     BaseMemTransport *stubTransportPtr = &ubTransport;
-    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(stubTransportPtr));
+    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(any(), any()).will(returnValue(stubTransportPtr));
 
     u64 remote_addr     = 0x100;
     u64 remote_addr_len = 0x100;
@@ -524,14 +517,14 @@ TEST(InsRulesTest, Interpret_write_reduce_dev_net_ub_slice_is_not_zero_one_task)
     MOCKER_CPP(&LocalRmaBufManager::Get,
                LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, const PortData &, BufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(localRmaBuffer));
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     Interpret(insWriteReduce, fakeComm, stream, taskConfig);
@@ -547,13 +540,13 @@ TEST(InsRulesTest, Interpret_write_reduce_with_fin_dev_net_ub_slice_is_not_zero_
     u32  fakePid              = 100;
     char fakeName[65]         = "testRtsNotify";
     MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
-    MOCKER(HrtIpcOpenNotify).stubs().with(mockcpp::any()).will(returnValue((void *)fakeNotifyHandleAddr));
+    MOCKER(HrtIpcOpenNotify).stubs().with(any()).will(returnValue((void *)fakeNotifyHandleAddr));
     MOCKER(HrtDeviceGetBareTgid).stubs().will(returnValue(fakePid));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
     MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-    MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
+    MOCKER(HrtIpcSetNotifyName).stubs().with(any(), outBoundP(fakeName, sizeof(fakeName)), any());
     MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-    MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any()).will(returnValue(fakeAddress));
+    MOCKER(HrtNotifyGetAddr).stubs().with(any()).will(returnValue(fakeAddress));
     MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
     
     StubCommunicatorImpl fakeComm;
@@ -567,11 +560,10 @@ TEST(InsRulesTest, Interpret_write_reduce_with_fin_dev_net_ub_slice_is_not_zero_
     BaseMemTransport::Attribution     attr;
     void                             *rdmaHandle = (void *)0x100;
     BaseMemTransport::LocCntNotifyRes locCntRes;
-    bool isRecvFirst = false;
-    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
 
     BaseMemTransport *stubTransportPtr = &ubTransport;
-    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(stubTransportPtr));
+    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(any(), any()).will(returnValue(stubTransportPtr));
 
     u64 remote_addr     = 0x100;
     u64 remote_addr_len = 0x100;
@@ -589,14 +581,14 @@ TEST(InsRulesTest, Interpret_write_reduce_with_fin_dev_net_ub_slice_is_not_zero_
     MOCKER_CPP(&LocalRmaBufManager::Get,
                LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, const PortData &, BufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(localRmaBuffer));
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     Interpret(insWriteReduceWithFin, fakeComm, stream, taskConfig);
@@ -616,11 +608,10 @@ TEST(InsRulesTest, Interpret_write_with_fin_dev_net_ub_slice_is_zero_one_task)
     BaseMemTransport::Attribution     attr;
     void                             *rdmaHandle = (void *)0x100;
     BaseMemTransport::LocCntNotifyRes locCntRes;
-    bool isRecvFirst = false;
-    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
 
     BaseMemTransport *stubTransportPtr = &ubTransport;
-    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(stubTransportPtr));
+    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(any(), any()).will(returnValue(stubTransportPtr));
 
     u64 remote_addr     = 0x100;
     u64 remote_addr_len = 0x100;
@@ -637,14 +628,14 @@ TEST(InsRulesTest, Interpret_write_with_fin_dev_net_ub_slice_is_zero_one_task)
     MOCKER_CPP(&LocalRmaBufManager::Get,
                LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, const PortData &, BufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(localRmaBuffer));
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     Interpret(insWriteWithFin, fakeComm, stream, taskConfig);
@@ -664,11 +655,10 @@ TEST(InsRulesTest, Interpret_read_reduce_dev_net_ub_slice_is_not_zero_one_task)
     BaseMemTransport::Attribution     attr;
     void                             *rdmaHandle = (void *)0x100;
     BaseMemTransport::LocCntNotifyRes locCntRes;
-    bool isRecvFirst = false;
-    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
 
     BaseMemTransport *stubTransportPtr = &ubTransport;
-    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(stubTransportPtr));
+    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(any(), any()).will(returnValue(stubTransportPtr));
 
     u64 remote_addr     = 0x100;
     u64 remote_addr_len = 0x100;
@@ -685,14 +675,14 @@ TEST(InsRulesTest, Interpret_read_reduce_dev_net_ub_slice_is_not_zero_one_task)
     MOCKER_CPP(&LocalRmaBufManager::Get,
                LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, const PortData &, BufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(localRmaBuffer));
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     Interpret(insReadReduce, fakeComm, stream, taskConfig);
@@ -712,11 +702,10 @@ TEST(InsRulesTest, Interpret_read_dev_net_ub_slice_is_not_zero_one_task)
     BaseMemTransport::Attribution     attr;
     void                             *rdmaHandle = (void *)0x100;
     BaseMemTransport::LocCntNotifyRes locCntRes;
-    bool isRecvFirst = false;
-    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
 
     BaseMemTransport *stubTransportPtr = &ubTransport;
-    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(stubTransportPtr));
+    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(any(), any()).will(returnValue(stubTransportPtr));
 
     u64 remote_addr     = 0x100;
     u64 remote_addr_len = 0x100;
@@ -733,14 +722,14 @@ TEST(InsRulesTest, Interpret_read_dev_net_ub_slice_is_not_zero_one_task)
     MOCKER_CPP(&LocalRmaBufManager::Get,
                LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, const PortData &, BufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(localRmaBuffer));
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     Interpret(insRead, fakeComm, stream, taskConfig);
@@ -776,10 +765,10 @@ TEST(InsRulesTest, Interpret_wait_group_fin)
     comm.connLocalCntNotifyManager->ApplyFor(0, links);
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
 
@@ -800,11 +789,10 @@ TEST(InsRulesTest, Interpret_write_with_fin_dev_net_ub_slice_is_zero_one_task_cn
     BaseMemTransport::Attribution     attr;
     void                             *rdmaHandle = (void *)0x100;
     BaseMemTransport::LocCntNotifyRes locCntRes;
-    bool isRecvFirst = false;
-    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
 
     BaseMemTransport *stubTransportPtr = &ubTransport;
-    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(stubTransportPtr));
+    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(any(), any()).will(returnValue(stubTransportPtr));
 
     u64 remote_addr     = 0x100;
     u64 remote_addr_len = 0x100;
@@ -821,14 +809,14 @@ TEST(InsRulesTest, Interpret_write_with_fin_dev_net_ub_slice_is_zero_one_task_cn
     MOCKER_CPP(&LocalRmaBufManager::Get,
                LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, const PortData &, BufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(localRmaBuffer));
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     Interpret(insWriteWithFin, fakeComm, stream, taskConfig);
@@ -848,11 +836,10 @@ TEST(InsRulesTest, Interpret_write_reduce_with_fin_dev_net_ub_slice_is_zero_one_
     BaseMemTransport::Attribution     attr;
     void                             *rdmaHandle = (void *)0x100;
     BaseMemTransport::LocCntNotifyRes locCntRes;
-    bool isRecvFirst = false;
-    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    StubUbMemTransport                ubTransport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
 
     BaseMemTransport *stubTransportPtr = &ubTransport;
-    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(stubTransportPtr));
+    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(any(), any()).will(returnValue(stubTransportPtr));
 
     u64 remote_addr     = 0x100;
     u64 remote_addr_len = 0x100;
@@ -870,14 +857,14 @@ TEST(InsRulesTest, Interpret_write_reduce_with_fin_dev_net_ub_slice_is_zero_one_
     MOCKER_CPP(&LocalRmaBufManager::Get,
                LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, const PortData &, BufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(localRmaBuffer));
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     Interpret(insWriteReduceWithFin, fakeComm, stream, taskConfig);
@@ -898,7 +885,7 @@ TEST(InsRulesTest, Interpret_write_p2p)
     StubP2PTransport               p2pTransport(locRes, attr, link, fakeSocket);
 
     BaseMemTransport *stubTransportPtr = &p2pTransport;
-    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(stubTransportPtr));
+    MOCKER_CPP(&MemTransportManager::GetOpbasedTransport).stubs().with(any(), any()).will(returnValue(stubTransportPtr));
 
     u64 remote_addr     = 0x100;
     u64 remote_addr_len = 0x100;
@@ -912,13 +899,13 @@ TEST(InsRulesTest, Interpret_write_p2p)
     DevBuffer      devBuffer(100, 100);
     Buffer         *buffer = &devBuffer;
     DataBufManager dataBufManager;
-    MOCKER_CPP(&DataBufManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(buffer));
+    MOCKER_CPP(&DataBufManager::Get).stubs().with(any(), any()).will(returnValue(buffer));
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     Interpret(insWrite, fakeComm, stream, taskConfig);
@@ -949,10 +936,10 @@ TEST(InsRulesTest, Interpret_local_wait_group)
     insLocalWaitGroup.Append(1);
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     EXPECT_THROW(Interpret(insLocalWaitGroup, fakeComm, stream, taskConfig), NullPtrException);
@@ -984,10 +971,10 @@ TEST(InsRulesTest, Interpret_local_wait_from_cnt_notify)
         .then(returnValue(&rts1ToNCntNotify));
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     EXPECT_THROW(Interpret(insLocalWaitFrom, fakeComm, stream, taskConfig), NullPtrException);
@@ -1020,10 +1007,10 @@ TEST(InsRulesTest, Interpret_local_bcast_post)
     insLocalBcastPost.Append(1);
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     EXPECT_THROW(Interpret(insLocalBcastPost, fakeComm, stream, taskConfig), NullPtrException);
@@ -1039,14 +1026,14 @@ TEST(InsRulesTest, Interpret_LocalReduce)
     InsLocalReduce insLocalReduce(srcSlice, dstSlice, DataType::FP32, ReduceOp::SUM);
     
     void* ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream stream;
     OpTaskConfig taskConfig{};
     MOCKER(HrtMemAsyncCopy).stubs();
-    MOCKER(HrtReduceAsync).stubs().with(mockcpp::any());
+    MOCKER(HrtReduceAsync).stubs().with(any());
     // when
     Interpret(insLocalReduce, fakeComm, stream, taskConfig);
 }
@@ -1065,10 +1052,10 @@ TEST(InsRulesTest, Interpret_local_copy)
     InsLocalCopy insLocalCopy2(srcSlice2, dstSlice2);
 
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream       stream;
     OpTaskConfig taskConfig{};
     MOCKER(HrtMemAsyncCopy).stubs();
@@ -1146,8 +1133,8 @@ TEST(InsRulesTest, Interpret_ccu_instruction)
     comm.streamManager = std::make_unique<StreamManager>(&comm);
     MOCKER(CcuCtxMgr::GetTaskParam).stubs().will(invoke(GetTaskParamStub));
     MOCKER(CcuCtxMgr::GetProfilingInfo).stubs().will(invoke(GetProfilingInfoStub));
-    MOCKER_CPP(&Hccl::CcuJettyMgr::GetRemoteRankIdByChannelId).stubs().with(mockcpp::any()).will(returnValue(0x23));
-    MOCKER_CPP(&Hccl::MirrorTaskManager::AddTaskInfo).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&Hccl::CcuJettyMgr::GetRemoteRankIdByChannelId).stubs().with(any()).will(returnValue(0x23));
+    MOCKER_CPP(&Hccl::MirrorTaskManager::AddTaskInfo).stubs().with(any()).will(ignoreReturnValue());
     comm.streamManager->opbase = make_unique<OpbaseStreamManager>(&comm);
     comm.streamManager->opbase->master = make_unique<Stream>(&comm);
     comm.currentCollOperator = make_unique<CollOperator>();
@@ -1172,12 +1159,12 @@ TEST(InsRulesTest, Interpret_aiv_instruction)
     AivInstruction ins(links, aivOpArgs);
 
     rtStream_t fakePtr = nullptr;
-    MOCKER(aclrtCreateStreamWithConfig).stubs().with(outBoundP(&fakePtr, sizeof(fakePtr))).will(returnValue(ACL_SUCCESS));
+    MOCKER(rtStreamCreateWithFlags).stubs().with(outBoundP(&fakePtr, sizeof(fakePtr))).will(returnValue(RT_ERROR_NONE));
 
     s32 fakeStreamId = 123;
     MOCKER(aclrtStreamGetId)
         .stubs()
-        .with(mockcpp::any(), outBoundP(&fakeStreamId, sizeof(fakeStreamId)))
+        .with(any(), outBoundP(&fakeStreamId, sizeof(fakeStreamId)))
         .will(returnValue(ACL_SUCCESS));
 
     Stream       stream;

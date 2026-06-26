@@ -10,7 +10,7 @@
 
 set(hccl_utest_pingmesh_list
     main.cc
-    ut_ping_mesh.cc
+    # ut_ping_mesh.cc
     ut_hccn_rping.cc
 )
 add_executable(hccl_utest_pingmesh ${hccl_utest_pingmesh_list})
@@ -35,11 +35,14 @@ target_compile_options(hccl_utest_pingmesh PRIVATE
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
 
+target_link_directories(hccl_utest_pingmesh PRIVATE
+    ${ASCEND_CANN_PACKAGE_PATH}/lib64
+)
+
 target_link_libraries(hccl_utest_pingmesh PRIVATE
     $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
-    -pthread
+    -lpthread
     hccl_llt
     -Wl,--whole-archive
     -Wl,--no-whole-archi
@@ -49,5 +52,7 @@ target_link_libraries(hccl_utest_pingmesh PRIVATE
 )
 add_dependencies(hccl_utest_pingmesh hccl_llt)
 
-enable_testing()
-add_test(NAME hccl_utest_pingmesh COMMAND hccl_utest_pingmesh)
+run_llt_test(
+   TARGET hccl_utest_pingmesh
+   TASK_NUM 1
+)

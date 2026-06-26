@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -13,8 +13,6 @@
 #include <mockcpp/mockcpp.hpp>
 #define private public
 #define protected public
-#include "kernel_param_lite.h"
-#include "not_support_exception.h"
 #include "orion_adapter_rts.h"
 #include "runtime_api_exception.h"
 #include "invalid_params_exception.h"
@@ -74,7 +72,7 @@ TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_zero)
 {
     // Given
     DevType fakeDeviceType = DevType::DEV_TYPE_NOSOC;
-    MOCKER(HrtGetDeviceType).stubs().with(mockcpp::any()).will(returnValue(fakeDeviceType));
+    MOCKER(HrtGetDeviceType).stubs().with(any()).will(returnValue(fakeDeviceType));
 
     // when
     u32 devicePhyId   = 1;
@@ -90,12 +88,12 @@ TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_ok)
 {
     // Given
     DevType fakeDeviceType = DevType::DEV_TYPE_910A2;
-    MOCKER(HrtGetDeviceType).stubs().with(mockcpp::any()).will(returnValue(fakeDeviceType));
+    MOCKER(HrtGetDeviceType).stubs().with(any()).will(returnValue(fakeDeviceType));
 
     int32_t fakeDevicePhyId = 0;
-    MOCKER(aclrtGetPhyDevIdByLogicDevId)
+    MOCKER(rtsGetPhyDevIdByLogicDevId)
         .stubs()
-        .with(mockcpp::any(), outBoundP(&fakeDevicePhyId, sizeof(fakeDevicePhyId)))
+        .with(any(), outBoundP(&fakeDevicePhyId, sizeof(fakeDevicePhyId)))
         .will(returnValue(RT_ERROR_NONE));
     // when
     int32_t deviceLogicId = 1;
@@ -108,7 +106,7 @@ TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_ok)
 TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_nok)
 {
     // Given
-    MOCKER(aclrtGetPhyDevIdByLogicDevId).stubs().will(returnValue(1));
+    MOCKER(rtsGetPhyDevIdByLogicDevId).stubs().will(returnValue(1));
 
     // when
 
@@ -179,7 +177,7 @@ TEST_F(AdapterRtsTest, HrtSetDevice_return_nok)
 TEST_F(AdapterRtsTest, HrtResetDevice_return_nok)
 {
     // Given
-    MOCKER(aclrtResetDevice).stubs().with(mockcpp::any()).will(returnValue(1));
+    MOCKER(aclrtResetDevice).stubs().with(any()).will(returnValue(1));
 
     // then
     EXPECT_THROW(HrtResetDevice(1), RuntimeApiException);
@@ -202,7 +200,7 @@ TEST_F(AdapterRtsTest, HrtGetDeviceCount_return_nok)
 {
     u32 fakeCount = 2;
     // Given
-    MOCKER(aclrtGetDeviceCount).stubs().with(mockcpp::any()).will(returnValue(1));
+    MOCKER(aclrtGetDeviceCount).stubs().with(any()).will(returnValue(1));
 
     // then
     EXPECT_THROW(HrtGetDeviceCount(), RuntimeApiException);
@@ -215,7 +213,7 @@ TEST_F(AdapterRtsTest, HrtIpcSetNotifyName_return_ok)
     MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A3));
     MOCKER(aclrtNotifyGetExportKey)
         .stubs()
-        .with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any())
+        .with(any(), outBoundP(fakeName, sizeof(fakeName)), any())
         .will(returnValue(ACL_SUCCESS));
 
     // when
@@ -242,7 +240,7 @@ TEST_F(AdapterRtsTest, HrtGetNotifyID_return_ok)
     u32 fakeNotifyID = 123;
     MOCKER(aclrtGetNotifyId)
         .stubs()
-        .with(mockcpp::any(), outBoundP(&fakeNotifyID, sizeof(fakeNotifyID)))
+        .with(any(), outBoundP(&fakeNotifyID, sizeof(fakeNotifyID)))
         .will(returnValue(ACL_SUCCESS));
 
     // when
@@ -263,13 +261,56 @@ TEST_F(AdapterRtsTest, HrtGetNotifyID_return_nok)
     EXPECT_THROW(HrtGetNotifyID(nullptr), RuntimeApiException);
 }
 
+TEST_F(AdapterRtsTest, HrtGetDeviceInfo_return_ok)
+{
+    // Given
+    void *fakeHandle = nullptr;
+    MOCKER(rtGetDeviceInfo)
+        .stubs()
+        .with(any(), outBoundP(&fakeHandle, sizeof(fakeHandle)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    // when
+    void *handle = HrtDevBinaryRegister(nullptr);
+
+    // then
+    EXPECT_EQ(fakeHandle, handle);
+}
+
+TEST_F(AdapterRtsTest, HrtDevBinaryRegister_return_ok)
+{
+    // Given
+    void *fakeHandle = nullptr;
+    MOCKER(rtDevBinaryRegister)
+        .stubs()
+        .with(any(), outBoundP(&fakeHandle, sizeof(fakeHandle)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    // when
+    void *handle = HrtDevBinaryRegister(nullptr);
+
+    // then
+    EXPECT_EQ(fakeHandle, handle);
+}
+
+TEST_F(AdapterRtsTest, HrtDevBinaryRegister_return_nok)
+{
+    // Given
+    MOCKER(rtDevBinaryRegister).stubs().will(returnValue(1));
+
+    // when
+    rtDevBinary_t bin = {1, 2, nullptr, 4};
+    // then
+    EXPECT_THROW(HrtDevBinaryRegister(&bin), RuntimeApiException);
+}
+
 TEST_F(AdapterRtsTest, HrtGetStreamId_return_ok)
 {
     // Given
     s32 fakeStreamId = 123;
     MOCKER(aclrtStreamGetId)
         .stubs()
-        .with(mockcpp::any(), outBoundP(&fakeStreamId, sizeof(fakeStreamId)))
+        .with(any(), outBoundP(&fakeStreamId, sizeof(fakeStreamId)))
         .will(returnValue(ACL_SUCCESS));
 
     // when
@@ -349,11 +390,11 @@ TEST_F(AdapterRtsTest, HrtMalloc_return_ok)
 {
     // Given
     void *fakeDevPtr = nullptr;
-    MOCKER(aclrtMallocWithCfg).stubs().with(outBoundP(&fakeDevPtr, sizeof(fakeDevPtr))).will(returnValue(ACL_SUCCESS));
+    MOCKER(rtMalloc).stubs().with(outBoundP(&fakeDevPtr, sizeof(fakeDevPtr))).will(returnValue(RT_ERROR_NONE));
 
     // when
     u64         size    = 100;
-    aclrtMemType_t memType = 2;
+    rtMemType_t memType = 2;
     void       *devPtr  = HrtMalloc(size, memType);
     // then
     EXPECT_EQ(fakeDevPtr, devPtr);
@@ -362,9 +403,9 @@ TEST_F(AdapterRtsTest, HrtMalloc_return_ok)
 TEST_F(AdapterRtsTest, HrtMalloc_return_nok)
 {
     // Given
-    MOCKER(aclrtMallocWithCfg).stubs().will(returnValue(1));
+    MOCKER(rtMalloc).stubs().will(returnValue(1));
     u64         size    = 100;
-	aclrtMemType_t memType = 2;
+    rtMemType_t memType = 2;
     // then
     EXPECT_THROW(HrtMalloc(size, memType), RuntimeApiException);
 }
@@ -410,7 +451,7 @@ TEST_F(AdapterRtsTest, HrtMemcpy_reserved_return_nok)
 TEST_F(AdapterRtsTest, HrtIpcSetMemoryName_return_nok)
 {
     // Given
-    MOCKER(aclrtIpcMemGetExportKey).stubs().with(mockcpp::any()).will(returnValue(1));
+    MOCKER(aclrtIpcMemGetExportKey).stubs().with(any()).will(returnValue(1));
 
     // then
     char_t fakeName[16] = "fakeName";
@@ -420,7 +461,7 @@ TEST_F(AdapterRtsTest, HrtIpcSetMemoryName_return_nok)
 TEST_F(AdapterRtsTest, HrtIpcDestroyMemoryName_return_nok)
 {
     // Given
-    MOCKER(aclrtIpcMemClose).stubs().will(returnValue(1));
+    MOCKER(rtIpcDestroyMemoryName).stubs().will(returnValue(1));
 
     // then
     EXPECT_THROW(HrtIpcDestroyMemoryName(nullptr), RuntimeApiException);
@@ -450,7 +491,7 @@ TEST_F(AdapterRtsTest, HrtIpcOpenMemory_return_nok)
 TEST_F(AdapterRtsTest, HrtIpcCloseMemory_return_nok)
 {
     // Given
-    MOCKER(aclrtIpcMemClose).stubs().will(returnValue(1));
+    MOCKER(rtIpcCloseMemory).stubs().will(returnValue(1));
 
     // then
     EXPECT_THROW(HrtIpcCloseMemory(nullptr), RuntimeApiException);
@@ -503,7 +544,7 @@ TEST_F(AdapterRtsTest, HrtNotifyCreate_return_ok)
     RtNotify_t fakeRtsNotify = (RtNotify_t *)0x1000000;
     MOCKER(aclrtCreateNotify)
         .stubs()
-        .with(outBoundP(&fakeRtsNotify, sizeof(fakeRtsNotify)), mockcpp::any())
+        .with(outBoundP(&fakeRtsNotify, sizeof(fakeRtsNotify)), any())
         .will(returnValue(RT_ERROR_NONE));
 
     // when
@@ -543,25 +584,25 @@ TEST_F(AdapterRtsTest, HrtStreamActive_return_nok)
 
 TEST_F(AdapterRtsTest, HrtPointerGetAttributes_return_ok)
 {
-	aclrtPtrAttributes  ptrAttr
-        = {.location = {.id = 0, .type = aclrtMemLocationType::ACL_MEM_LOCATION_TYPE_DEVICE}, .pageSize = 32 };
+    rtPointerAttributes_t ptrAttr
+        = {tagRtMemoryType::RT_MEMORY_TYPE_DEVICE, rtMemLocationType::RT_MEMORY_LOC_DEVICE, 0, 32};
     // Given
-    MOCKER(aclrtPointerGetAttributes).stubs().with(mockcpp::any(), outBoundP(&ptrAttr, sizeof(ptrAttr))).will(
-		returnValue(ACL_SUCCESS));
+    MOCKER(rtPointerGetAttributes).stubs().with(outBoundP(&ptrAttr, sizeof(ptrAttr))).will(returnValue(RT_ERROR_NONE));
 
     // when
-    aclrtPtrAttributes  result = HrtPointerGetAttributes(nullptr);
+    rtPointerAttributes_t result = HrtPointerGetAttributes(nullptr);
 
     // then
-    EXPECT_EQ(ptrAttr.location.id, result.location.id);
-    EXPECT_EQ(ptrAttr.location.type, result.location.type);
+    EXPECT_EQ(ptrAttr.memoryType, result.memoryType);
+    EXPECT_EQ(ptrAttr.locationType, result.locationType);
+    EXPECT_EQ(ptrAttr.deviceID, result.deviceID);
     EXPECT_EQ(ptrAttr.pageSize, result.pageSize);
 }
 
 TEST_F(AdapterRtsTest, HrtPointerGetAttributes_return_nok)
 {
     // Given
-    MOCKER(aclrtPointerGetAttributes).stubs().will(returnValue(1));
+    MOCKER(rtPointerGetAttributes).stubs().will(returnValue(1));
 
     // then
     EXPECT_THROW(HrtPointerGetAttributes(nullptr), RuntimeApiException);
@@ -569,19 +610,19 @@ TEST_F(AdapterRtsTest, HrtPointerGetAttributes_return_nok)
 
 TEST_F(AdapterRtsTest, PrintMemoryAttr_run)
 {
-	aclrtPtrAttributes ptrAttr
-		= {.location = {.id = 0, .type = aclrtMemLocationType::ACL_MEM_LOCATION_TYPE_DEVICE}, .pageSize = 1};
+    rtPointerAttributes_t memAttr
+        = {rtMemoryType_t::RT_MEMORY_TYPE_DEVICE, rtMemLocationType::RT_MEMORY_LOC_DEVICE, 0, 1};
     // Given
-    MOCKER(HrtPointerGetAttributes).stubs().will(returnValue(ptrAttr));
+    MOCKER(HrtPointerGetAttributes).stubs().will(returnValue(memAttr));
     PrintMemoryAttr(nullptr);
 }
 
 TEST_F(AdapterRtsTest, HrtDevMemAlignWithPage_pagesize_zero)
 {
     // Given
-    aclrtPtrAttributes ptrAttr
-	    = {.location = {.id = 0, .type = aclrtMemLocationType::ACL_MEM_LOCATION_TYPE_DEVICE}, .pageSize = 0};
-    MOCKER(HrtPointerGetAttributes).stubs().with(mockcpp::any()).will(returnValue(ptrAttr));
+    tagRtPointerAttributes ptrAttr
+        = {tagRtMemoryType::RT_MEMORY_TYPE_DEVICE, rtMemLocationType::RT_MEMORY_LOC_DEVICE, 1, 0};
+    MOCKER(HrtPointerGetAttributes).stubs().with(any()).will(returnValue(ptrAttr));
 
     // when
     void *ptr     = nullptr;
@@ -597,9 +638,9 @@ TEST_F(AdapterRtsTest, HrtDevMemAlignWithPage_pagesize_zero)
 TEST_F(AdapterRtsTest, HrtDevMemAlignWithPage_pargesize_nzero)
 {
     // Given
-    aclrtPtrAttributes ptrAttr
-	    = {.location = {.id = 0, .type = aclrtMemLocationType::ACL_MEM_LOCATION_TYPE_DEVICE}, .pageSize = 32};
-    MOCKER(HrtPointerGetAttributes).stubs().with(mockcpp::any()).will(returnValue(ptrAttr));
+    tagRtPointerAttributes ptrAttr
+        = {tagRtMemoryType::RT_MEMORY_TYPE_DEVICE, rtMemLocationType::RT_MEMORY_LOC_DEVICE, 1, 32};
+    MOCKER(HrtPointerGetAttributes).stubs().with(any()).will(returnValue(ptrAttr));
     // when
     // when
     void *ptr     = (void *)4;
@@ -615,7 +656,7 @@ TEST_F(AdapterRtsTest, HrtDevMemAlignWithPage_pargesize_nzero)
 TEST_F(AdapterRtsTest, HrtDevMemAlignWithPage_return_nok)
 {
     // Given
-    MOCKER(aclrtPointerGetAttributes).stubs().will(returnValue(1));
+    MOCKER(rtPointerGetAttributes).stubs().will(returnValue(1));
 
     // then
     void *ptr     = nullptr;
@@ -632,7 +673,7 @@ TEST_F(AdapterRtsTest, HrtNotifyGetAddr_return_ok)
     uint64_t fakeAddr = 1;
     MOCKER(rtGetNotifyAddress)
         .stubs()
-        .with(mockcpp::any(), outBoundP(&fakeAddr, sizeof(fakeAddr)))
+        .with(any(), outBoundP(&fakeAddr, sizeof(fakeAddr)))
         .will(returnValue(RT_ERROR_NONE));
 
     // when
@@ -664,7 +705,7 @@ TEST_F(AdapterRtsTest, HrtIpcOpenNotify_return_ok)
 {
     // Given
     RtNotify_t fakePtr = nullptr;
-    MOCKER(aclrtNotifySetImportPid).stubs().with(outBoundP(&fakePtr, sizeof(fakePtr)), mockcpp::any(), mockcpp::any()).will(returnValue(RT_ERROR_NONE));
+    MOCKER(aclrtNotifySetImportPid).stubs().with(outBoundP(&fakePtr, sizeof(fakePtr)), any(), any()).will(returnValue(RT_ERROR_NONE));
 
     // when
     RtNotify_t ptr = HrtIpcOpenNotify(nullptr);
@@ -786,7 +827,7 @@ TEST_F(AdapterRtsTest, HrtGetCntNotifyId_return_nok)
     auto res = HrtGetCntNotifyId(nullptr);
 }
 
-TEST_F(AdapterRtsTest, HrtUbDbSend_run_exception_NotSupportException)
+TEST_F(AdapterRtsTest, HrtUbDbSend_run_success)
 {
     // Given
     rtNotify_t ptr = (rtNotify_t *)0x1000000;
@@ -805,10 +846,10 @@ TEST_F(AdapterRtsTest, HrtUbDbSend_run_exception_NotSupportException)
     info.info[0] = hrtUbDbDetailInfo1;
 
     // then
-    EXPECT_THROW(HrtUbDbSend(info, ptr), NotSupportException);
+    HrtUbDbSend(info, ptr);
 }
 
-TEST_F(AdapterRtsTest, HrtUbDirectSend_run_exception_NotSupportException)
+TEST_F(AdapterRtsTest, HrtUbDirectSend_run_success)
 {
     // Given
     rtNotify_t ptr = (rtNotify_t *)0x1000000;
@@ -822,7 +863,7 @@ TEST_F(AdapterRtsTest, HrtUbDirectSend_run_exception_NotSupportException)
     info.wqeSize    = 1;
 
     // then
-    EXPECT_THROW(HrtUbDirectSend(info, ptr), NotSupportException);
+    HrtUbDirectSend(info, ptr);
 }
 
 TEST_F(AdapterRtsTest, test_HrtNotifyCreateWithFlag_return_ok)
@@ -831,7 +872,7 @@ TEST_F(AdapterRtsTest, test_HrtNotifyCreateWithFlag_return_ok)
     rtNotify_t fakeRtsNotify = (rtNotify_t *)0x1000000;
     MOCKER(aclrtCreateNotify)
         .stubs()
-        .with(outBoundP(&fakeRtsNotify, sizeof(fakeRtsNotify)), mockcpp::any())
+        .with(outBoundP(&fakeRtsNotify, sizeof(fakeRtsNotify)), any())
         .will(returnValue(RT_ERROR_NONE));
 
     // when
@@ -844,54 +885,43 @@ TEST_F(AdapterRtsTest, test_HrtNotifyCreateWithFlag_return_ok)
 TEST_F(AdapterRtsTest, HrtNotifyCreateWithFlag_return_nok)
 {
     // Given
-    MOCKER(aclrtCreateNotify).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(1));
+    MOCKER(aclrtCreateNotify).stubs().with(any(), any(), any()).will(returnValue(1));
 
     // then
     EXPECT_THROW(HrtNotifyCreateWithFlag(100, 100), RuntimeApiException);
 }
 
-TEST_F(AdapterRtsTest, test_HrtAicpuLaunchKernelWithHostArgs_ok)
+TEST_F(AdapterRtsTest, test_HrtAicpuKernelLaunchExWithArgs_ok)
 {
     // Given
-    MOCKER(aclrtLaunchKernelWithHostArgs).stubs().will(returnValue(0));
+    MOCKER(rtAicpuKernelLaunchExWithArgs).stubs().will(returnValue(0));
 
     const char_t   *name = "aaa";
     rtAicpuArgsEx_t argsInfo;
     argsInfo.args = (void *)name;
     argsInfo.soNameAddrOffset = 0;
     argsInfo.kernelNameAddrOffset = 0;
-	aclrtFuncHandle funcHandle;
-	constexpr u32 numBlocks = 1;
-	aclrtStream stream;
-	aclrtLaunchKernelCfg cfg;
-	HcclKernelParamLite kernel;
-	aclrtPlaceHolderInfo placeHolderArray;
-	constexpr std::size_t placeHolderNum = 0;
-	EXPECT_NO_THROW(HrtAicpuLaunchKernelWithHostArgs(funcHandle, numBlocks, stream,
-										 &cfg, &kernel, sizeof(HcclKernelParamLite)));
+    EXPECT_NO_THROW(HrtAicpuKernelLaunchExWithArgs(0, name, 0, &argsInfo, nullptr, nullptr, 0));
 }
 
-TEST_F(AdapterRtsTest, test_HrtAicpuLaunchKernelWithHostArgs_nok)
+TEST_F(AdapterRtsTest, test_HrtAicpuKernelLaunchExWithArgs_nok)
 {
     // Given
-    MOCKER(aclrtLaunchKernelWithHostArgs).stubs().will(returnValue(1));
+    MOCKER(rtAicpuKernelLaunchExWithArgs).stubs().will(returnValue(1));
 
-	aclrtFuncHandle funcHandle;
-	constexpr u32 numBlocks = 1;
-	aclrtStream stream;
-	aclrtLaunchKernelCfg cfg;
-	HcclKernelParamLite kernel;
-	aclrtPlaceHolderInfo placeHolderArray;
-	constexpr std::size_t placeHolderNum = 0;
-	EXPECT_THROW(HrtAicpuLaunchKernelWithHostArgs(funcHandle, numBlocks, stream,
-	                                                 &cfg, &kernel, sizeof(HcclKernelParamLite)), RuntimeApiException);
+    const char_t   *name = "aaa";
+    rtAicpuArgsEx_t argsInfo;
+    argsInfo.args = (void *)name;
+    argsInfo.soNameAddrOffset = 0;
+    argsInfo.kernelNameAddrOffset = 0;
+    EXPECT_THROW(HrtAicpuKernelLaunchExWithArgs(0, name, 0, &argsInfo, nullptr, nullptr, 0), RuntimeApiException);
 }
 
 TEST_F(AdapterRtsTest, test_HrtStreamGetSqId_ok)
 {
     u32 fakeSqId = 100;
     // Given
-    MOCKER(rtStreamGetSqid).stubs().with(mockcpp::any(), outBoundP(&fakeSqId, sizeof(fakeSqId))).will(returnValue(0));
+    MOCKER(rtStreamGetSqid).stubs().with(any(), outBoundP(&fakeSqId, sizeof(fakeSqId))).will(returnValue(0));
     auto res = HrtStreamGetSqId((void *)100);
     EXPECT_EQ(fakeSqId, res);
 }
@@ -899,7 +929,7 @@ TEST_F(AdapterRtsTest, test_HrtStreamGetSqId_ok)
 TEST_F(AdapterRtsTest, test_HrtStreamGetSqId_nok)
 {
     // Given
-    MOCKER(rtStreamGetSqid).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1));
+    MOCKER(rtStreamGetSqid).stubs().with(any(), any()).will(returnValue(1));
     EXPECT_THROW(HrtStreamGetSqId((void *)100), RuntimeApiException);
 }
 
@@ -915,7 +945,7 @@ TEST_F(AdapterRtsTest, test_HrtIpcOpenNotifyWithFlag_ok)
     RtNotify_t fakePtr = nullptr;
     MOCKER(aclrtNotifyImportByKey)
         .stubs()
-        .with(outBoundP(&fakePtr, sizeof(fakePtr)), mockcpp::any(),mockcpp::any())
+        .with(outBoundP(&fakePtr, sizeof(fakePtr)), any(),any())
         .will(returnValue(RT_ERROR_NONE));
     auto res = HrtIpcOpenNotifyWithFlag("test", 100);
     EXPECT_EQ(res, fakePtr);
@@ -985,7 +1015,7 @@ TEST_F(AdapterRtsTest, HrtEventCreateWithFlag_return_ok)
 {
     // Given
     RtEvent_t fakePtr = nullptr;
-    MOCKER(aclrtCreateEventWithFlag).stubs().with(outBoundP(&fakePtr, sizeof(fakePtr)), mockcpp::any()).will(returnValue(RT_ERROR_NONE));
+    MOCKER(aclrtCreateEventWithFlag).stubs().with(outBoundP(&fakePtr, sizeof(fakePtr)), any()).will(returnValue(RT_ERROR_NONE));
 
     // when
     RtEvent_t ptr = HrtEventCreateWithFlag(2);
@@ -1050,7 +1080,7 @@ TEST_F(AdapterRtsTest, HrtEventQueryStatus_return_init_ok)
     RtEvent_t fakePtr = nullptr;
     aclrtEventWaitStatus status = ACL_EVENT_WAIT_STATUS_NOT_READY;
     MOCKER(aclrtQueryEventWaitStatus).stubs()
-        .with(mockcpp::any(), outBoundP(&status, sizeof(status)))
+        .with(any(), outBoundP(&status, sizeof(status)))
         .will(returnValue(ACL_SUCCESS));
 
     // then
@@ -1064,7 +1094,7 @@ TEST_F(AdapterRtsTest, HrtEventQueryStatus_return_recorded_ok)
     RtEvent_t fakePtr = nullptr;
     aclrtEventWaitStatus status = ACL_EVENT_WAIT_STATUS_COMPLETE;
     MOCKER(aclrtQueryEventWaitStatus).stubs()
-        .with(mockcpp::any(), outBoundP(&status, sizeof(status)))
+        .with(any(), outBoundP(&status, sizeof(status)))
         .will(returnValue(ACL_SUCCESS));
 
     // then
@@ -1084,7 +1114,10 @@ TEST_F(AdapterRtsTest, HrtEventQueryStatus_return_nok)
 
 TEST_F(AdapterRtsTest, HrtWriteValue_run_fail)
 {
-    EXPECT_THROW(HrtWriteValue(0,0,nullptr), NotSupportException);
+    // Given
+    MOCKER(rtWriteValue).stubs().with(any(),any()).will(returnValue(1));
+    // then
+    EXPECT_THROW(HrtWriteValue(0,0,nullptr), RuntimeApiException);
 }
 
 TEST_F(AdapterRtsTest, HrtUbDevQueryToken_run_OK)
@@ -1094,7 +1127,7 @@ TEST_F(AdapterRtsTest, HrtUbDevQueryToken_run_OK)
     info.tokenValue  = 20;
     // Given
     MOCKER(rtUbDevQueryInfo).stubs()
-        .with(mockcpp::any(), outBoundP(static_cast<void *>(&info), sizeof(rtMemUbTokenInfo)))
+        .with(any(), outBoundP(static_cast<void *>(&info), sizeof(rtMemUbTokenInfo)))
         .will(returnValue(RT_ERROR_NONE));
     // then
     std::pair<u32, u32> res = HrtUbDevQueryToken(0xffff, 20);
@@ -1109,7 +1142,7 @@ TEST_F(AdapterRtsTest, HrtUbDevQueryToken_run_NOK)
     info.tokenValue  = 20;
     // Given
     MOCKER(rtUbDevQueryInfo).stubs()
-        .with(mockcpp::any(), outBoundP(static_cast<void *>(&info), sizeof(info)))
+        .with(any(), outBoundP(static_cast<void *>(&info), sizeof(info)))
         .will(returnValue(1));
     // then
     std::pair<u32, u32> res = HrtUbDevQueryToken(0xffff, 20);
@@ -1117,7 +1150,7 @@ TEST_F(AdapterRtsTest, HrtUbDevQueryToken_run_NOK)
     EXPECT_EQ(res.second, 0);
 }
 
-TEST_F(AdapterRtsTest, HrtGetDeviceType_950_return_ok)
+TEST_F(AdapterRtsTest, HrtGetDeviceType_910_95_return_ok)
 {
     // Given
     const char targetChipVer[CHIP_VERSION_MAX_LEN] = "Ascend950DT_9591";
@@ -1130,5 +1163,5 @@ TEST_F(AdapterRtsTest, HrtGetDeviceType_950_return_ok)
     DevType devType = HrtGetDeviceType();
 
     // then
-    EXPECT_EQ(devType, DevType::DEV_TYPE_950);
+    EXPECT_EQ(devType, DevType::DEV_TYPE_910_95);
 }

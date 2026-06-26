@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -96,11 +96,10 @@ TEST(MemTransportManagerTest, MemTransportManager_get_transport_success)
     RdmaHandleManager::GetInstance().tokenInfoMap[rdmaHandle] = make_unique<TokenInfoManager>(0, rdmaHandle);
     IpAddress                         ipAddress("1.0.0.0");
     Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
-    bool                              isRecvFirst = false;
-    unique_ptr<UbMemTransport>        transportOpbase = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    unique_ptr<UbMemTransport>        transportOpbase = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes);
     BaseMemTransport                 *transportOpbasePtr = transportOpbase.get();
     transportManager.opTagOpbasedMap[linkData] = std::move(transportOpbase);
-    unique_ptr<UbMemTransport>        transportOffload = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    unique_ptr<UbMemTransport>        transportOffload = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes);
     BaseMemTransport                 *transportOffloadPtr = transportOffload.get();
     transportManager.opTagOffloadMap[opTag][linkData] = std::move(transportOffload);
 
@@ -125,9 +124,8 @@ TEST(MemTransportManagerTest, MemTransportManager_get_transport_nullptr)
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
     Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
-    bool                              isRecvFirst = false;
-    transportManager.opTagOpbasedMap[linkData] = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
-    transportManager.opTagOffloadMap[opTag][linkData] = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transportManager.opTagOpbasedMap[linkData] = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes);
+    transportManager.opTagOffloadMap[opTag][linkData] = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes);
 
     // opbase
     LinkData linkData1(BasePortType(PortDeploymentType::DEV_NET, ConnectProtoType::UB), 0, 2, 0, 2);
@@ -170,7 +168,7 @@ TEST(MemTransportManagerTest, MemTransportManager_batch_recover_transports)
 
     // 打桩 SocketManager::GetConnectedSocket
     IpAddress          ipAddress("1.0.0.0");
-    shared_ptr<Socket> fakeSocket = make_shared<Socket>(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    unique_ptr<Socket> fakeSocket = make_unique<Socket>(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
     SocketConfig       socketConfig(linkData.GetRemoteRankId(), linkData, comm.GetEstablishLinkSocketTag());
     comm.GetSocketManager().connectedSocketMap[socketConfig] = std::move(fakeSocket);
 

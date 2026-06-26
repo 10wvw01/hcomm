@@ -86,7 +86,7 @@ set(src_list_alg
     ${HCOMM_CODE_ALGORITHM}/impl/coll_executor/coll_comm_executor.cc
     ${HCOMM_CODE_ALGORITHM}/impl/coll_executor/alg_profiling.cc
 
-    # ${HCOMM_CODE_ALGORITHM}/base/alg_aiv_template/aiv_communication.h
+    ${HCOMM_CODE_ALGORITHM}/base/alg_aiv_template/aiv_communication.h
 
     ${ALL_REDUCE_EXECUTOR}
     ${ALL_REDUCE_EXECUTOR_310P}
@@ -118,11 +118,11 @@ set(src_list_alg
 
 add_library(hccl_alg_test SHARED ${src_list_alg})
 
-# set_source_files_properties(
-#     ${HCOMM_CODE_ALGORITHM}/base/alg_aiv_template/aiv_communication.h PROPERTIES
-#     LANGUAGE CXX
-#     COMPILE_OPTIONS "-std=c++17"
-# )
+set_source_files_properties(
+    ${HCOMM_CODE_ALGORITHM}/base/alg_aiv_template/aiv_communication.h PROPERTIES
+    LANGUAGE CXX
+    COMPILE_OPTIONS "-std=c++17"
+)
 
 set(UTILS_INNER_INCLUDE_LIST
     ${HCOMM_ALG_UTILS_ROOT}/checker
@@ -150,7 +150,6 @@ target_include_directories(hccl_alg_test PRIVATE
     ${HCOMM_COMMON_INCLUDE_LIST}
     ${HCOMM_LEGACY_INCLUDE_LIST}
     ${ASCEND_CANN_INCLUDE_LIST}
-    ${HCOMM_PLATFORM_INCLUDE_LIST}
 )
 
 target_compile_options(hccl_alg_test PRIVATE
@@ -158,7 +157,7 @@ target_compile_options(hccl_alg_test PRIVATE
     -fno-common
     -fno-strict-aliasing
     -pipe
-    -std=c++17
+    -std=c++14
     -Os
     -O2
     -x c++
@@ -173,26 +172,14 @@ target_compile_definitions(hccl_alg_test PRIVATE
 )
 
 target_link_libraries(hccl_alg_test PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
     -Wl,--no-as-needed
     -Wl,--no-as-needed
+    ${THIRD_PARTY_PATH}/gtest_shared/lib/libgtest.so
     pthread
     ${ASCEND_CANN_PACKAGE_PATH}/lib64/libc_sec.so
 )
 
-if("all" IN_LIST ST_TASKS OR "open_hccl_test" IN_LIST ST_TASKS)
-    add_subdirectory(testcase)
-endif()
-
-if("all" IN_LIST ST_TASKS OR "executor_hccl_test" IN_LIST ST_TASKS)
-    add_subdirectory(executor_testcase_generalization)
-endif()
-
-if("all" IN_LIST ST_TASKS OR "executor_reduce_hccl_test" IN_LIST ST_TASKS)
-    add_subdirectory(executor_reduce_testcase_generalization)
-endif()
-
-if("all" IN_LIST ST_TASKS OR "executor_pipeline_hccl_test" IN_LIST ST_TASKS)
-    add_subdirectory(executor_alltoall_A3_pipeline_testcase)
-endif()
+add_subdirectory(testcase)
+add_subdirectory(executor_testcase_generalization)
+add_subdirectory(executor_reduce_testcase_generalization)
+add_subdirectory(executor_alltoall_A3_pipeline_testcase)

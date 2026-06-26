@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -41,9 +41,9 @@ protected:
 
     virtual void SetUp()
     {
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
-        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
-        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(0)));
+        MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910_95));
+        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(static_cast<u32>(0)));
         MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
         std::cout << "A Test case in CommunicatorImplLiteTest SetUp" << std::endl;
     }
@@ -58,9 +58,9 @@ protected:
 
 TEST_F(CommunicatorImplLiteTest, test_load_with_hccl_exception)
 {
-    MOCKER_CPP(&InsExecutor::Execute).stubs().with(mockcpp::any()).will(throws(InternalException("")));
-    MOCKER_CPP(&PrimTranslator::Translate).stubs().with(mockcpp::any()).will(returnValue(std::make_shared<InsQueue>()));
-    MOCKER_CPP(&InsExecutor::ExecuteV82).stubs().with(mockcpp::any()).will(throws(InternalException("")));
+    MOCKER_CPP(&InsExecutor::Execute).stubs().with(any()).will(throws(InternalException("")));
+    MOCKER_CPP(&PrimTranslator::Translate).stubs().with(any()).will(returnValue(std::make_shared<InsQueue>()));
+    MOCKER_CPP(&InsExecutor::ExecuteV82).stubs().with(any()).will(throws(InternalException("")));
     MOCKER_CPP(&CommunicatorImplLite::RegisterRtsqCallback).stubs();
     CommunicatorImplLite service(0);
     service.primTranslator = std::make_unique<PrimTranslator>();
@@ -90,7 +90,7 @@ TEST_F(CommunicatorImplLiteTest, test_load_with_hccl_exception)
     
     HcclKernelParamLite param1;
     param1.op.algOperator.opMode = OpMode::OPBASE;
-    param1.comm.devType = DevType::DEV_TYPE_950;
+    param1.comm.devType = DevType::DEV_TYPE_910_95;
     param1.op.algOperator.batchSendRecvDataDes.sendRecvItemsPtr = items;
 
     service.UpdateCommParam(&param1);
@@ -111,7 +111,7 @@ TEST_F(CommunicatorImplLiteTest, test_load_with_hccl_exception)
 
 TEST_F(CommunicatorImplLiteTest, test_910A2)
 {
-    MOCKER_CPP(&CommunicatorImplLite::GetInsQueue).stubs().with(mockcpp::any()).will(returnValue(std::make_shared<InsQueue>()));
+    MOCKER_CPP(&CommunicatorImplLite::GetInsQueue).stubs().with(any()).will(returnValue(std::make_shared<InsQueue>()));
     CommunicatorImplLite service(0);
     service.primTranslator = std::make_unique<PrimTranslator>();
     service.insExecutor = std::make_unique<InsExecutor>(&service);
@@ -147,8 +147,8 @@ TEST_F(CommunicatorImplLiteTest, test_910A2)
 
 TEST_F(CommunicatorImplLiteTest, test_load_with_any_exception)
 {
-    MOCKER_CPP(&InsExecutor::Execute).stubs().with(mockcpp::any()).will(throws(1));
-    MOCKER_CPP(&PrimTranslator::Translate).stubs().with(mockcpp::any()).will(returnValue(std::make_shared<InsQueue>()));
+    MOCKER_CPP(&InsExecutor::Execute).stubs().with(any()).will(throws(1));
+    MOCKER_CPP(&PrimTranslator::Translate).stubs().with(any()).will(returnValue(std::make_shared<InsQueue>()));
     MOCKER_CPP(&CommunicatorImplLite::RegisterRtsqCallback).stubs();
     CommunicatorImplLite service(0);
     service.primTranslator = std::make_unique<PrimTranslator>();
@@ -196,12 +196,13 @@ TEST_F(CommunicatorImplLiteTest, test_update_comm_with_hccl_exception)
     CommunicatorImplLite service(0);
     service.isSuspended = false;
     HcclKernelParamLite param;
+    param.needUpdateRes = true;
 
     MOCKER(memcpy_s).stubs().will(returnValue(-1));
     auto ret = service.UpdateComm(&param);
     EXPECT_EQ(ret, 1);
     
-    MOCKER_CPP(&CommunicatorImplLite::UpdateTransports).stubs().with(mockcpp::any()).will(throws(InternalException("")));
+    MOCKER_CPP(&CommunicatorImplLite::UpdateTransports).stubs().with(any()).will(throws(InternalException("")));
     ret = service.UpdateComm(&param);
     EXPECT_EQ(ret, 1);
 
@@ -212,7 +213,7 @@ TEST_F(CommunicatorImplLiteTest, test_update_comm_with_hccl_exception)
 
 TEST_F(CommunicatorImplLiteTest, test_update_comm_with_any_exception)
 {
-    MOCKER_CPP(&CommunicatorImplLite::UpdateTransports).stubs().with(mockcpp::any()).will(throws(1));
+    MOCKER_CPP(&CommunicatorImplLite::UpdateTransports).stubs().with(any()).will(throws(1));
 
     CommunicatorImplLite service(0);
     service.isSuspended = true;
@@ -244,8 +245,8 @@ TEST_F(CommunicatorImplLiteTest, test_update_comm_success)
 
     // MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
     u8 mockSq[AC_SQE_SIZE * AC_SQE_MAX_CNT]{0};
-    MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
-    MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(0)));
+    MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+    MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(static_cast<u32>(0)));
     MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
 
     u32 fakeStreamId = 0;
@@ -259,17 +260,19 @@ TEST_F(CommunicatorImplLiteTest, test_update_comm_success)
     service.GetStreamLiteMgr()->streams.emplace_back(std::make_unique<StreamLite>(uniqueId));
 
     auto rtsq = static_cast<RtsqA5 *>(service.GetStreamLiteMgr()->GetMaster()->GetRtsq());
-    MOCKER_CPP_VIRTUAL(*rtsq, &RtsqA5::NotifyWait).stubs().with(mockcpp::any());
-    MOCKER_CPP_VIRTUAL(*rtsq, &RtsqA5::NotifyRecordLoc).stubs().with(mockcpp::any());
+    MOCKER_CPP_VIRTUAL(*rtsq, &RtsqA5::NotifyWait).stubs().with(any());
+    MOCKER_CPP_VIRTUAL(*rtsq, &RtsqA5::NotifyRecordLoc).stubs().with(any());
 
     // 不需要更新资源
     service.isSuspended = true;
     HcclKernelParamLite kernelParam;
+    kernelParam.needUpdateRes = false;
     auto ret = service.UpdateComm(&kernelParam);
     EXPECT_EQ(ret, 0);
 
     // 需要更新资源
     service.isSuspended = true;
+    kernelParam.needUpdateRes = true;
 
     std::vector<ModuleData> dataVec;
     dataVec.resize(AicpuResMgrType::__COUNT__);
@@ -279,7 +282,7 @@ TEST_F(CommunicatorImplLiteTest, test_update_comm_success)
     kernelParam.binaryResAddr = bufferAddress;
     kernelParam.binaryResSize = buffer.size();
 
-    MOCKER_CPP(&MemTransportLiteMgr::ParseAllPackedData).stubs().with(mockcpp::any());
+    MOCKER_CPP(&MemTransportLiteMgr::ParseAllPackedData).stubs().with(any());
     ret = service.UpdateComm(&kernelParam);
     EXPECT_EQ(ret, 0);
 }
@@ -293,7 +296,8 @@ TEST_F(CommunicatorImplLiteTest, test_UpdateLocBuffer_ranksize1_batchsendrecv)
  
     HcclKernelParamLite kernelParam;
  
-    kernelParam.comm.rankSize = 4;
+    kernelParam.comm.rankSie = 4;
+    kernelParam.needUpdateRes = true;
     strncpy(kernelParam.algName, "TestAlgorithm", MAX_NAME_LEN);
     strncpy(kernelParam.opTag, "TestTag", MAX_OP_TAG_LEN);
     kernelParam.op.algOperator.opType == OpType::BATCHSENDRECV;
@@ -376,7 +380,7 @@ TEST_F(CommunicatorImplLiteTest, test_UnfoldOneSidedOp)
 {
     HcclKernelParamLite kernelParamLite;
     kernelParamLite.comm.myRank = 3;
-    kernelParamLite.comm.rankSize = 10;
+    kernelParamLite.comm.rankSie = 10;
     kernelParamLite.comm.devPhyId = 1;
     kernelParamLite.comm.opBaseScratch.size = 3;
     kernelParamLite.comm.opCounterAddr = 0;

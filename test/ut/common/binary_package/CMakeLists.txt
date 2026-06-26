@@ -19,20 +19,21 @@ target_include_directories(hccl_ut_binary_package PRIVATE
 
 target_compile_options(hccl_ut_binary_package PRIVATE 
     -U_FORTIFY_SOURCE
-    $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++14>
 )
 
 target_compile_options(hccl_ut_binary_package PRIVATE 
     -U_FORTIFY_SOURCE
     -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
-    $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++14>
 )
 
 target_link_libraries(hccl_ut_binary_package PRIVATE
     $<BUILD_INTERFACE:intf_pub>
-    -pthread
     -lrt
 )
 
-enable_testing()
-add_test(NAME hccl_ut_binary_package COMMAND hccl_ut_binary_package)
+run_llt_test(
+    TARGET hccl_ut_binary_package
+    TASK_NUM 1
+)

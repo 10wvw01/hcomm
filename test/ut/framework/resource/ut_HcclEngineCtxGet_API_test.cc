@@ -9,7 +9,7 @@
  */
 
 #include "hccl_api_base_test.h"
-#include "hccl/hccl_res.h"
+#include "hccl_api.h"
 #include "independent_op_context_manager.h"
 #include "log.h"
 #include "hccl_comm_pub.h"
@@ -49,7 +49,8 @@ TEST_F(HcclEngineCtxGetTest, ut_HcclEngineCtxGet_When_Normal_Expect_ReturnIsHCCL
     result = HcclEngineCtxGet(comm, ctxTag, engine, &ctx, &size);
     EXPECT_EQ(result, HCCL_SUCCESS);
 
-    result = HcclEngineCtxDestroy(comm, ctxTag, engine);
+    HcclMem engineCtx = {HcclMemType::HCCL_MEM_TYPE_HOST, ctx, size}; 
+    result = HcommEngineCtxDestroy(comm, &engineCtx);
     EXPECT_EQ(result, HCCL_SUCCESS);
 }
 
@@ -63,17 +64,14 @@ TEST_F(HcclEngineCtxGetTest, ut_HcclEngineCtxGet_When_commNULL_Expect_ReturnIsHC
     EXPECT_EQ(result, HCCL_E_PTR);
 }
 
-TEST_F(HcclEngineCtxGetTest, ut_HcclEngineCtxGet_When_EngineTagIsNull_Expect_ReturnIsHCCL_SUCCESS)
+TEST_F(HcclEngineCtxGetTest, ut_HcclEngineCtxGet_When_EngineTagIsNull_Expect_ReturnIsHCCL_ERROR)
 {
     CommEngine engine = COMM_ENGINE_CPU;
     void * ctx;
     uint64_t size = 256;
 
-    HcclResult result = HcclEngineCtxCreate(comm, nullptr, engine, size, &ctx);
-    EXPECT_EQ(result, HCCL_SUCCESS);
-
-    result = HcclEngineCtxGet(comm, nullptr, engine, &ctx, &size);
-    EXPECT_EQ(result, HCCL_SUCCESS);
+    HcclResult result = HcclEngineCtxGet(comm, nullptr, engine, &ctx, &size);
+    EXPECT_EQ(result, HCCL_E_PTR);
 }
 
 TEST_F(HcclEngineCtxGetTest, ut_HcclEngineCtxGet_When_ctxIsNull_Expect_ReturnIsHCCL_ERROR)
@@ -123,7 +121,8 @@ TEST_F(HcclEngineCtxGetTest, ut_HcclEngineCtxGet_When_NotExistCtxwithTag_Expect_
 
     result = HcclEngineCtxGet(comm, "2", engine, &ctx, &size);
     EXPECT_EQ(result, HCCL_E_PARA);
-    result = HcclEngineCtxDestroy(comm, ctxTag, engine);
+    HcclMem engineCtx = {HcclMemType::HCCL_MEM_TYPE_HOST, ctx, size}; 
+    result = HcommEngineCtxDestroy(comm, &engineCtx);
     EXPECT_EQ(result, HCCL_SUCCESS);
 }
 
@@ -140,6 +139,7 @@ TEST_F(HcclEngineCtxGetTest, ut_HcclEngineCtxGet_When_NotExistCtxwithTagEngine_R
     result = HcclEngineCtxGet(comm, ctxTag, COMM_ENGINE_AICPU, &ctx, &size);
     EXPECT_EQ(result, HCCL_E_PARA);
 
-    result = HcclEngineCtxDestroy(comm, ctxTag, engine);
+    HcclMem engineCtx = {HcclMemType::HCCL_MEM_TYPE_HOST, ctx, size}; 
+    result = HcommEngineCtxDestroy(comm, &engineCtx);
     EXPECT_EQ(result, HCCL_SUCCESS);
 }

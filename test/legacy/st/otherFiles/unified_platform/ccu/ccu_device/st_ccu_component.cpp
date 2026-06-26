@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -21,7 +21,6 @@
 #include "hccl_common_v2.h"
 #include "ccu_res_specs.h"
 #include "rdma_handle_manager.h"
-#include "ccu_api_exception.h"
 
 #undef private
 #undef protected
@@ -65,7 +64,7 @@ constexpr uint32_t CCU_V1_MAX_CHANNEL_NUM = 128;
 // 为 ccu 两个die添加寄存器资源信息
 void MockCcuResources(const int32_t devLogicId, const CcuVersion ccuVersion)
 {
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
 
     auto &ccuResSpecs = CcuResSpecifications::GetInstance(devLogicId);
     ccuResSpecs.ccuVersion = ccuVersion;
@@ -92,8 +91,6 @@ void MockCcuResources(const int32_t devLogicId, const CcuVersion ccuVersion)
         ccuResSpecs.resSpecs[dieId].pfeNum = 10;
 
         ccuResSpecs.resSpecs[dieId].resourceAddr = 0xE7FFBF800000;
-
-        ccuResSpecs.resSpecs[dieId].memInfoList[0].memVa = 0xE7FFBF800000;
     }
 }
 
@@ -116,9 +113,8 @@ void MockCcuNetworkDevice(const int32_t devLogicId)
 
     MOCKER(HrtRaGetDevEidInfoList)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(eidInfoListStbu));
-    MOCKER(HraGetRtpEnable).stubs().with(mockcpp::any()).will(returnValue(true));
 
     MOCKER_CPP(&RdmaHandleManager::GetByIp).stubs().will(returnValue((void*)0x12345678));
     std::pair<uint32_t, uint32_t> fakeDieFuncPair = std::make_pair(1, 4);
@@ -140,7 +136,7 @@ TEST_F(CcuComponentTest, St_Init_When_CcuV1_Expect_Return_Ok)
     EXPECT_NO_THROW(ccuComponent.Init());
 }
 
-TEST_F(CcuComponentTest, St_Init_When_NoUsbleFeEid_Expect_Throw_CcuApiException)
+TEST_F(CcuComponentTest, St_Init_When_NoUsbleFeEid_Expect_Return_Ok)
 {
     const int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 2; // 避免影响其他用例
     const CcuVersion ccuVersion = CcuVersion::CCU_V1;
@@ -149,8 +145,7 @@ TEST_F(CcuComponentTest, St_Init_When_NoUsbleFeEid_Expect_Throw_CcuApiException)
     CcuComponent ccuComponent;
     ccuComponent.devLogicId = devLogicId;
 
-    // 没有可用EID时，两个die都表示为不启用
-    EXPECT_THROW(ccuComponent.Init(), CcuApiException);
+    EXPECT_NO_THROW(ccuComponent.Init());
 }
 
 TEST_F(CcuComponentTest, St_AllocInsAndCkeAndXn_When_ResNumIsOk_Expect_Return_Ok)
@@ -458,12 +453,12 @@ TEST_F(CcuComponentTest, St_AllocChannels_When_CcuV1AndParaError_Expect_Return_N
 
     EXPECT_NO_THROW(ccuComponent.Init());
 
-    ChannelPara channelPara{3, 3, 1}; // feId, jettyNum, sqSize
+    ChannelPara channelPara{3, 3, 1}; // feId, jettyNum, sqSize，提供错误的feId
     vector<ChannelInfo> channelInfos;
     ret = ccuComponent.AllocChannels(dieId, channelPara, channelInfos);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
+    EXPECT_NE(ret, HcclResult::HCCL_SUCCESS);
 
-    channelPara.feId = 4;
+    channelPara.feId = 4; // 修改为正确的feId
     ret = ccuComponent.AllocChannels(dieId, channelPara, channelInfos);
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
 

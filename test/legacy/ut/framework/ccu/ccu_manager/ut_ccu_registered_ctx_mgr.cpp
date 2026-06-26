@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -78,8 +78,8 @@ TEST_F(RegisteredCcuCtxMgrTest, should_return_fail_when_calling_hasregistered)
 TEST_F(RegisteredCcuCtxMgrTest, should_return_success_when_calling_register)
 {
     // when
-    MOCKER(InsExeQue::RegisterExtendInstruction).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(InsExeQue::DeregisterExtendInstruction).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(InsExeQue::RegisterExtendInstruction).stubs().with(any(), any(), any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(InsExeQue::DeregisterExtendInstruction).stubs().with(any(), any()).will(returnValue(HcclResult::HCCL_SUCCESS));
 
     RegisteredCcuCtxMgr registeredCcuCtxMgr(1);
     CcuCtxSignature ctxSignature;

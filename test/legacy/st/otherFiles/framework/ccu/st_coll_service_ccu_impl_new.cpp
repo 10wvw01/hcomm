@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -97,13 +97,13 @@ TEST(NewCollServiceCcuImplTest, should_return_success_when_calling_init)
 TEST(NewCollServiceCcuImplTest, should_return_success_when_calling_LoadWithOpBasedMode)
 {
     // when
-    MOCKER_CPP(&CollServiceBase::RegisterOpbasedStream).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&CollServiceBase::RegisterOpbasedStream).stubs().with(any()).will(ignoreReturnValue());
     shared_ptr<InsQueue> insQueue = make_shared<InsQueue>();
-    MOCKER_CPP(&NewCollServiceCcuImpl::Orchestrate).stubs().with(mockcpp::any()).will(returnValue(insQueue));
+    MOCKER_CPP(&NewCollServiceCcuImpl::Orchestrate).stubs().with(any()).will(returnValue(insQueue));
     vector<LinkData> links;
-    MOCKER_CPP(&NewCollServiceCcuImpl::GetCcuLinks).stubs().with(mockcpp::any()).will(returnValue(links));
-    MOCKER_CPP(&SocketManager::BatchCreateSockets).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CcuInsPreprocessor::Preprocess).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&NewCollServiceCcuImpl::GetCcuLinks).stubs().with(any()).will(returnValue(links));
+    MOCKER_CPP(&SocketManager::BatchCreateSockets).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER_CPP(&CcuInsPreprocessor::Preprocess).stubs().with(any()).will(ignoreReturnValue());
     MOCKER_CPP(&OffloadStreamManager::SizeOfSlaves).stubs();
     MOCKER_CPP(&Interpreter::Submit).stubs();
 
@@ -123,7 +123,7 @@ TEST(NewCollServiceCcuImplTest, should_return_success_when_calling_LoadWithOpBas
 
 class FakeCollAlgComponent : public CollAlgComponent {
 public:
-    FakeCollAlgComponent() : CollAlgComponent(nullptr, DevType::DEV_TYPE_950, 0, 1){};
+    FakeCollAlgComponent() : CollAlgComponent(nullptr, DevType::DEV_TYPE_910_95, 0, 1){};
     HcclResult Orchestrate(const CollAlgOperator &op, const CollAlgParams &params,
                                    const string &algName, InsQuePtr queue)
     {
@@ -189,7 +189,7 @@ TEST(NewCollServiceCcuImplTest, should_return_success_when_calling_getCcuTaskInf
     std::vector<CcuTaskParam> ccuTaskParam(1);
     ccuTaskParam[0].dieId = 0;
     ccuTaskParam[0].argSize = 13;
-    MOCKER_CPP(&Mc2Compont::GetCcuTaskInfo).stubs().with(mockcpp::any()).will(returnValue(ccuTaskParam));
+    MOCKER_CPP(&Mc2Compont::GetCcuTaskInfo).stubs().with(any()).will(returnValue(ccuTaskParam));
     std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();
     NewCollServiceCcuImpl collServiceCcuImpl(comm.get());
     rtCcuTaskGroup_t group;

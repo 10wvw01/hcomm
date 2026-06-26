@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -60,9 +60,7 @@ TEST_F(CcuDfxTest, get_ccu_error_msg_should_fail_when_param_error)
     ccuTaskParam.missionId = 0;
     ccuTaskParam.executeId = 0;
     vector<CcuErrorInfo> errorInfo{};
-    uint16_t status = 0;
-    uint16_t instrId = 0;
-    EXPECT_EQ(GetCcuErrorMsg(100, status, ccuTaskParam, errorInfo), HcclResult::HCCL_E_PARA);
+    EXPECT_EQ(GetCcuErrorMsg(100, ccuTaskParam, errorInfo), HcclResult::HCCL_E_PARA);
 }
 
 void GetCcuErrorMsgExcptionStub(int32_t deviceId, const ParaCcu &ccuTaskParam, vector<CcuErrorInfo> &errorInfo)
@@ -77,12 +75,14 @@ TEST_F(CcuDfxTest, get_ccu_error_msg_should_fail_when_throw_exception)
     ccuTaskParam.missionId = 0;
     ccuTaskParam.executeId = 0;
     vector<CcuErrorInfo> errorInfo{};
-    uint16_t status = 0xffff;
-    uint16_t instrId = 0;
 
     MOCKER_CPP(&CtxMgrImp::Init).stubs();
     CcuContext* ctx{nullptr};
-    MOCKER_CPP(&CtxMgrImp::GetCtx).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(ctx));
-    
-    EXPECT_EQ(GetCcuErrorMsg(1, status, ccuTaskParam, errorInfo), HcclResult::HCCL_E_INTERNAL);
+    MOCKER_CPP(&CtxMgrImp::GetCtx).stubs().with(any(), any(), any()).will(returnValue(ctx));
+    CcuMissionContext missionCtx{};
+    missionCtx.part2.value = 0xffff;
+    missionCtx.part3.value = 0xffff;
+    MOCKER(CcuErrorHandler::GetCcuMissionContext).stubs().with(any(), any(), any()).will(returnValue(missionCtx));
+
+    EXPECT_EQ(GetCcuErrorMsg(1, ccuTaskParam, errorInfo), HcclResult::HCCL_E_INTERNAL);
 }

@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -46,8 +46,8 @@ protected:
     virtual void SetUp()
     {
         MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
-        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
-        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(0)));
+        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(static_cast<u32>(0)));
         MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
 
         std::cout << "A Test case in InsExecutorTest SetUp" << std::endl;
@@ -148,9 +148,9 @@ public:
     Cnt1tonNotifyLiteMgr          cnt1tonNotifyLiteMgr;
     CntNto1NotifyLiteMgr          cntNto1NotifyLiteMgr;
     ConnectedLinkMgr              connectedLinkMgr;
-    std::unique_ptr<MirrorTaskManagerLite>           mirrorTaskMgrLite
-    = std::make_unique<MirrorTaskManagerLite>();
-    std::unique_ptr<MemTransportLiteMgr> transportLiteMgr = std::make_unique<MemTransportLiteMgr>(mirrorTaskMgrLite.get());
+    std::unique_ptr<MirrorTaskManager>           mirrorTaskMgr
+    = std::make_unique<MirrorTaskManager>(0, &GlobalMirrorTasks::Instance(), true);
+    std::unique_ptr<MemTransportLiteMgr> transportLiteMgr = std::make_unique<MemTransportLiteMgr>(mirrorTaskMgr.get());
     CollOperator                  currentOp;
     std::vector<std::unique_ptr<RmaBufferLite>> rmaBufferLiteVec;
     std::unordered_map<DataBuffer, SendRecvItemTokenInfo> sendRecvTokenMap;
@@ -159,9 +159,9 @@ public:
 
 TEST_F(InsExecutorTest, test_ins_executor)
 {
-    MOCKER_CPP(&SqeMgr::Begin).stubs().with(mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&SqeMgr::Add).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&SqeMgr::Commit).stubs().with(mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER_CPP(&SqeMgr::Begin).stubs().with(any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER_CPP(&SqeMgr::Add).stubs().with(any(), any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER_CPP(&SqeMgr::Commit).stubs().with(any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     LinkData link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
 
     MockDevIdProvider mockResMgrFetcher;
@@ -176,7 +176,7 @@ TEST_F(InsExecutorTest, test_ins_executor)
     RtsqA5     rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
     auto streamPtr = std::make_unique<StreamLite>(uniqueId);
     streamPtr->rtsq = std::make_unique<RtsqA5>(rtsq);
-    MOCKER_CPP_VIRTUAL(rtsq, &RtsqA5::SdmaCopy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER_CPP_VIRTUAL(rtsq, &RtsqA5::SdmaCopy).stubs().with(any(), any(), any(), any());
     mockResMgrFetcher.GetStreamLiteMgr()->streams.emplace_back(std::move(streamPtr));
 
     BinaryStream notifyStream1;
@@ -216,6 +216,6 @@ TEST_F(InsExecutorTest, test_ins_executor)
     slaves.push_back(slave);
     insQueue.slaves = slaves;
 
-    MOCKER_CPP(&InsExecutor::ExecuteSingleQue).stubs().with(mockcpp::any());
+    MOCKER_CPP(&InsExecutor::ExecuteSingleQue).stubs().with(any());
     EXPECT_NO_THROW(insExecutor.Execute(insQueue));
 }

@@ -4,7 +4,7 @@
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 target_include_directories(hccl_st_fwk PUBLIC
@@ -20,7 +20,7 @@ target_include_directories(hccl_st_fwk PUBLIC
         ${TOP_DIR}/ace/comop/inc/external/
         ${TOP_DIR}/ace/comop/inc/external/hccl
         ${TOP_DIR}/inc/external
-        ${TOP_DIR}/runtime/src/dfx/adump/inc/adump
+        ${TOP_DIR}/abl/adump/inc/adump
         ${TOP_DIR}/metadef/inc/external
         ${TOP_DIR}/metadef/pkg_inc
         ${TOP_DIR}/abl/mmpa/inc/mmpa

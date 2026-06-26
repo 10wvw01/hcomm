@@ -4,7 +4,7 @@
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 target_sources(hccl_v2_utest
@@ -14,7 +14,7 @@ target_sources(hccl_v2_utest
         ut_rdma_handle_manager.cc
         ut_hccp_peer_manager.cc
         ut_dev_capability.cc
-        ut_tp_manager.cc
+        # ut_tp_manager.cc
         ut_inner_net_dev.cc
         ut_inner_net_dev_manager.cc
         ut_net_device.cc

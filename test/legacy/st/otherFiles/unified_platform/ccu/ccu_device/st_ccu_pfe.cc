@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -58,14 +58,14 @@ TEST_F(CcuPfeTest, GetDevEidInfoListPass)
 {
     u32 num = 2;
 
-    MOCKER(RaGetDevEidInfoNum)
+    MOCKER(ra_get_dev_eid_info_num)
         .stubs()
-        .with(mockcpp::any(), outBoundP(&num, sizeof(num)))
+        .with(any(), outBoundP(&num, sizeof(num)))
         .will(returnValue(0));
 
-    MOCKER(RaGetDevEidInfoList)
+    MOCKER(ra_get_dev_eid_info_list)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBoundP(&num, sizeof(num)))
+        .with(any(), any(), outBoundP(&num, sizeof(num)))
         .will(returnValue(0));
 
     HRaInfo                      info(HrtNetworkMode::HDC, 0);
@@ -79,14 +79,14 @@ TEST_F(CcuPfeTest, GetDevEidInfoListFail)
 {
     u32 num = 2;
 
-    MOCKER(RaGetDevEidInfoNum)
+    MOCKER(ra_get_dev_eid_info_num)
         .stubs()
-        .with(mockcpp::any(), outBoundP(&num, sizeof(num)))
+        .with(any(), outBoundP(&num, sizeof(num)))
         .will(returnValue(1));
 
-    MOCKER(RaGetDevEidInfoList)
+    MOCKER(ra_get_dev_eid_info_list)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBoundP(&num, sizeof(num)))
+        .with(any(), any(), outBoundP(&num, sizeof(num)))
         .will(returnValue(0));
 
     HRaInfo                      info(HrtNetworkMode::HDC, 0);
@@ -97,14 +97,14 @@ TEST_F(CcuPfeTest, GetDevEidInfoListFail1)
 {
     u32 num = 2;
 
-    MOCKER(RaGetDevEidInfoNum)
+    MOCKER(ra_get_dev_eid_info_num)
         .stubs()
-        .with(mockcpp::any(), outBoundP(&num, sizeof(num)))
+        .with(any(), outBoundP(&num, sizeof(num)))
         .will(returnValue(0));
 
-    MOCKER(RaGetDevEidInfoList)
+    MOCKER(ra_get_dev_eid_info_list)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBoundP(&num, sizeof(num)))
+        .with(any(), any(), outBoundP(&num, sizeof(num)))
         .will(returnValue(1));
 
     HRaInfo                      info(HrtNetworkMode::HDC, 0);
@@ -125,11 +125,11 @@ TEST_F(CcuPfeTest, HcclEidInfoPass)
 
     MOCKER(HrtRaGetDevEidInfoList)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(eidInfoListStbu));
     MOCKER(HrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(0));
 
     vector<HrtDevEidInfo> eidInfoList = {};
@@ -156,11 +156,11 @@ TEST_F(CcuPfeTest, GetPfeJettyCtxCfg)
 
     MOCKER(HrtRaGetDevEidInfoList)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(eidInfoListStbu));
     MOCKER(HrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(0));
 
     CcuResSpecifications::GetInstance(phyDeviceId).dieEnableFlags[die_id] = true;
@@ -194,10 +194,10 @@ TEST_F(CcuPfeTest, GetPfeJettyStrategy)
 
     MOCKER(HrtRaCustomChannel)
         .stubs()
-        .with(mockcpp::any(), outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)), outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)));
+        .with(any(), outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)), outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)));
     MOCKER(HrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(0));
 
     MOCKER_CPP(&CcuPfeCfgGenerator::GetPfeJettyCtxCfg).stubs().will(returnValue(pfeJettyCtxCfgListStub));

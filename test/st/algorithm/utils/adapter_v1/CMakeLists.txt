@@ -10,15 +10,15 @@ set(adaption_to_test_list
     ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/slog_stub.cc
     ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/network_manager_stub.cc
     ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/error_manager_stub.cpp
-    # ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/hccl_aiv_stub.cc
+    ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/hccl_aiv_stub.cc
     ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/sal_stub.cc
 
     # #aiv业务代码
-    # ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/aiv/aiv_base_stub.cc
-    # ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/aiv/aiv_copy_stub.cc
-    # ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/aiv/aiv_memory_stub.cc
-    # ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/aiv/aiv_sync_stub.cc
-    # ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/aiv/sync_interface.cc
+    ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/aiv/aiv_base_stub.cc
+    ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/aiv/aiv_copy_stub.cc
+    ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/aiv/aiv_memory_stub.cc
+    ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/aiv/aiv_sync_stub.cc
+    ${HCOMM_ALG_UTILS_ROOT}/adapter_v1/aiv/sync_interface.cc
 
     ${HCOMM_CODE_PLATFORM}/resource/mem/mem_host.cc
     ${HCOMM_CODE_PLATFORM}/resource/mem/mem_device.cc
@@ -85,15 +85,16 @@ target_include_directories(hccl_alg_adaption PRIVATE
     ${HCOMM_FRAMEWORK_INCLUDE_LIST}
     ${HCOMM_LEGACY_INCLUDE_LIST}
 
+    ${THIRD_PARTY_PATH}/json/include
+
     ${CMAKE_BINARY_DIR}/proto/alg_analyzer_proto/proto
 
+    ${HCOMM_CODE_PLATFORM}/hccp/external_depends/rdma-core/include
+
     ${ASCEND_CANN_INCLUDE_LIST}
-    ${CMAKE_SOURCE_DIR}/test/legacy/depends/toolchain/
-    ${HCOMM_DIR}/test/stub/depends/pkg_inc/base
 )
 
 target_compile_definitions(hccl_alg_adaption PRIVATE
-    google=ascend_private
     -DOPEN_HCCL_TEST
     _GLIBCXX_USE_CXX11_ABI=0
 )
@@ -106,11 +107,10 @@ target_compile_options(hccl_alg_adaption PRIVATE
 )
 
 target_link_libraries(hccl_alg_adaption PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
     hccl_alg_test
-    -pthread
-    ascend_protobuf
+    ${THIRD_PARTY_PATH}/gtest_shared/lib/libgtest.so
+    -lpthread
+    ${PROTO_SOURCE_DIR}/libprotobuf.so
     ${ASCEND_CANN_PACKAGE_PATH}/lib64/libc_sec.so
     -lrt
     -ldl

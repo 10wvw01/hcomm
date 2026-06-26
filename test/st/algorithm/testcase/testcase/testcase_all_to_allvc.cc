@@ -376,6 +376,7 @@ TEST_F(AllToAllVCTest, alltoallvc_test_910_93_offload_RunAlltoAllDirectFullmesh)
 
 TEST_F(AllToAllVCTest, alltoallvc_test_91093_offload_AlltoAllMeshAivFor91093Executor)
 {
+    MOCKER(ClearAivSyncBuf).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(ExecuteKernelLaunch, HcclResult(const AivOpArgs&, const AivTopoArgs&,
     const AivResourceArgs&, const AivAlgArgs&, const ExtraArgsV2&,
     AivProfilingInfo&)).stubs().will(returnValue(HCCL_SUCCESS));
@@ -426,29 +427,5 @@ TEST_F(AllToAllVCTest, alltoallvc_test_910_93_opbase_2superpod_RunAlltoAllDirect
     HcclResult ret;
     ret = checker.Check(checkerOpParam, topoMeta);
 
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-}
-
-TEST_F(AllToAllVCTest, RunAlltoAllVPipelineFor91093)
-{
-    RankTable_For_LLT gen;
-    TopoMeta topoMeta;
-    gen.GenTopoMeta(topoMeta, 2, 1, 7);
-    setenv("HCCL_BUFFSIZE", "1", 1);
- 
-    CheckerOpParam checkerOpParam;
-    checkerOpParam.opType = CheckerOpType::ALLTOALLVC;
-    checkerOpParam.tag = "AllToAll";
-    checkerOpParam.opMode = CheckerOpMode::OPBASE;
-    checkerOpParam.devtype = CheckerDevType::DEV_TYPE_910_93;
-
-    u32 rankNum = GetRankNumFormTopoMeta(topoMeta);
-    checkerOpParam.All2AllDataDes.sendCountMatrix = GenerateSendCountMatrix(100, rankNum);
-    checkerOpParam.All2AllDataDes.sendType = CheckerDataType::DATA_TYPE_INT8;
-    checkerOpParam.All2AllDataDes.recvType = CheckerDataType::DATA_TYPE_INT8;
- 
-    Checker checker;
-    HcclResult ret;
-    ret = checker.Check(checkerOpParam, topoMeta);
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
 }

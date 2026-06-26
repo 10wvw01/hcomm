@@ -148,12 +148,12 @@ void When_Need_HcclGetRootInfo(void) {
 
     MOCKER_CPP(&HcclSocket::Listen, HcclResult (HcclSocket::*)(u32 port))
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&TopoInfoExchangeAgent::Connect)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(HCCL_E_INTERNAL));
 
     MOCKER(GetExternalInputHcclLinkTimeOut)
@@ -167,17 +167,17 @@ void Ut_MultiServer_MOCK_And_Clusterinfo_File_Create(const char *filename, nlohm
     void *pmockModel = &mockModel;    
     MOCKER(aclmdlRICaptureGetInfo)
         .stubs()
-        .with(mockcpp::any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
+        .with(any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
         .will(returnValue(0));
 
     MOCKER_CPP(&HcclCommunicator::StreamIsCapture)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(true));
 
     MOCKER(GetExternalInputHcclEnableEntryLog)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(true));
 
     MOCKER_CPP(&TransportManager::Alloc)
@@ -186,7 +186,7 @@ void Ut_MultiServer_MOCK_And_Clusterinfo_File_Create(const char *filename, nlohm
  
     MOCKER_CPP(&HcclCommunicator::ExecOp)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(HCCL_SUCCESS));
 
     DevType deviceType = DevType::DEV_TYPE_910B;
@@ -195,21 +195,17 @@ void Ut_MultiServer_MOCK_And_Clusterinfo_File_Create(const char *filename, nlohm
         .with(outBound(deviceType))
         .will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtRaGetInterfaceVersion)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-
     Ut_Clusterinfo_File_Create(filename, rankTable);
 }
 
 void BaseInit::SetUp() {
-    strcpy(rankTableFileName, "./fwk_resource.json");
+    strcpy(rankTableFileName, "./ut_opbase_test.json");
     comm = nullptr;
     stream = 0;
     s32 portNum = 7;
     MOCKER(hrtGetHccsPortNum)
         .stubs()
-        .with(mockcpp::any(), outBound(portNum))
+        .with(any(), outBound(portNum))
         .will(returnValue(HCCL_SUCCESS));
     static s32  call_cnt = 0;
     string name = std::to_string(call_cnt++) +"_" + __PRETTY_FUNCTION__;
@@ -244,4 +240,5 @@ void BaseInit::SetUp() {
 }
 void BaseInit::TearDown() {
     rtCloseNetService();
+    remove(rankTableFileName);
 }

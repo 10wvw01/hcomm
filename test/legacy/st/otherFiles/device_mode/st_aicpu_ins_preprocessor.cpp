@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -41,10 +41,10 @@ protected:
         MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
         MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
         MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
-        MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(fakeDevPhyId));
+        MOCKER(HrtIpcSetNotifyName).stubs().with(any(), outBoundP(fakeName, sizeof(fakeName)), any());
         MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_910_95)));
         std::cout << "A Test case in CommunicatorImplTest SetUP" << std::endl;
     }
 
@@ -87,7 +87,7 @@ TEST(AicpuInsPreprocessorTest, should_no_throw_when_calling_getAicpuResBuffer)
 
 TEST(AicpuInsPreprocessorTest, should_no_throw_when_calling_allocInterRankNotifies)
 {
-    MOCKER_CPP(&ConnLocalNotifyManager::ApplyFor).stubs().with(mockcpp::any(), mockcpp::any());
+    MOCKER_CPP(&ConnLocalNotifyManager::ApplyFor).stubs().with(any(), any());
     CommunicatorImpl comm;
     comm.InitNotifyManager();
     AicpuInsPreprocessor aicpuInsPreprocessor(&comm);
@@ -100,11 +100,11 @@ TEST(AicpuInsPreprocessorTest, should_no_throw_when_calling_allocInterRankNotifi
 
 TEST(AicpuInsPreprocessorTest, should_no_throw_when_calling_batchBuildTransports)
 {
-    MOCKER_CPP(&ConnectionsBuilder::BatchBuild).stubs().with(mockcpp::any(), mockcpp::any());
-    MOCKER_CPP(&MemTransportManager::BatchBuildOpbasedTransports).stubs().with(mockcpp::any());
-    MOCKER_CPP(&MemTransportManager::BatchBuildOffloadTransports).stubs().with(mockcpp::any(), mockcpp::any());
+    MOCKER_CPP(&ConnectionsBuilder::BatchBuild).stubs().with(any(), any());
+    MOCKER_CPP(&MemTransportManager::BatchBuildOpbasedTransports).stubs().with(any());
+    MOCKER_CPP(&MemTransportManager::BatchBuildOffloadTransports).stubs().with(any(), any());
     MOCKER_CPP(&MemTransportManager::IsAllOpbasedTransportReady).stubs().with().will(returnValue(true));
-    MOCKER_CPP(&MemTransportManager::IsAllOffloadTransportReady).stubs().with(mockcpp::any()).will(returnValue(true));
+    MOCKER_CPP(&MemTransportManager::IsAllOffloadTransportReady).stubs().with(any()).will(returnValue(true));
 
     CommunicatorImpl comm;
     comm.InitMemTransportManager();
@@ -126,9 +126,9 @@ TEST(AicpuInsPreprocessorTest, should_no_throw_when_calling_packResAndCopyToDev)
 {
     MOCKER_CPP(&AicpuInsPreprocessor::PackOpData)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(std::vector<char>{'1'}));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER(HrtMemcpy).stubs().with(any(), any(), any(), any(), any());
 
     CommunicatorImpl comm;
     comm.InitMemTransportManager();

@@ -82,7 +82,7 @@ typedef struct {
  * @param[in] linkNum link数量
  * @return HcclResult 执行结果状态码
  */
-static inline HcclResult CommLinkInit(CommLink *commLink, uint32_t linkNum)
+inline HcclResult CommLinkInit(CommLink *commLink, uint32_t linkNum)
 {
     for (uint32_t idx = 0; idx < linkNum; idx++) {
         if (commLink != nullptr) {
@@ -110,6 +110,28 @@ static inline HcclResult CommLinkInit(CommLink *commLink, uint32_t linkNum)
     }
     return HCCL_SUCCESS;
 }
+
+/**
+ * @brief 获取通信域中自己的rankId
+ * @param[in] comm 通信域句柄
+ * @param[out] rank 自己的rankId
+ * @return HcclResult 执行结果状态码
+ */
+extern HcclResult HcclGetRankId(HcclComm comm, uint32_t *rank);
+
+/**
+ * @brief 给定通信域，返回该通信域的rank数量
+ * @param[in] comm 通信域
+ * @param[out] rankSize 该通信域包含的rank数量
+ * @return HcclResult 执行结果状态码
+ * @code {.c}
+ * // 例如4个server(8卡)的通信域
+ * uint32_t rankSize;
+ * HcclGetRankSize(comm, &rankSize);
+ * // rankSize = 32
+ * @endcode
+ */
+extern HcclResult HcclGetRankSize(HcclComm comm, uint32_t *rankSize);
 
 /**
  * @brief 给定通信域，查询本rank在该通信域中的网络层次，返回分层信息
@@ -257,7 +279,7 @@ extern HcclResult HcclRankGraphGetLinks(HcclComm comm, uint32_t netLayer, uint32
  * 
  * WARNING: experimental API, No compatibility is currently guaranteed for this API
  */
-extern HcclResult HcclRankGraphGetTopoInstsByLayer(HcclComm comm, uint32_t netLayer, uint32_t **topoInsts, uint32_t *topoInstNum);
+extern HcclResult HcclGetTopoInstsByLayer(HcclComm comm, uint32_t netLayer, uint32_t **topoInsts, uint32_t *topoInstNum);
 
 /**
  * @brief 给定通信域和netLayer，myRank所在的指定topoInstId的topoInstance的topoType
@@ -269,13 +291,13 @@ extern HcclResult HcclRankGraphGetTopoInstsByLayer(HcclComm comm, uint32_t netLa
  * @code {.c}
  * commTp = CreateComm([0,1,2,..,31]);
  * uint32_t topoType;
- * HcclRankGraphGetTopoType(commTp, netLayer=0, topoInstId=0， &topoType); // topoType=1 (1DMesh)
- * HcclRankGraphGetTopoType(commTp, netLayer=1, topoInstId=0， &topoType); // topoType=0 (clos)
+ * HcclGetTopoType(commTp, netLayer=0, topoInstId=0， &topoType); // topoType=1 (1DMesh)
+ * HcclGetTopoType(commTp, netLayer=1, topoInstId=0， &topoType); // topoType=0 (clos)
  * @endcode
  * 
  * WARNING: experimental API, No compatibility is currently guaranteed for this API
  */
-extern HcclResult HcclRankGraphGetTopoType(HcclComm comm, uint32_t netLayer, uint32_t topoInstId, CommTopo *topoType);
+extern HcclResult HcclGetTopoType(HcclComm comm, uint32_t netLayer, uint32_t topoInstId, CommTopo *topoType);
 
 /**
  * @brief 给定通信域和netLayer，myRank所在的指定topoInstId的topoInstance中包含的rank信息
@@ -287,7 +309,7 @@ extern HcclResult HcclRankGraphGetTopoType(HcclComm comm, uint32_t netLayer, uin
  * @note 使用参考：
  * @code {.c}
  * 8卡通信域，同一个8p Mesh内
- * HcclRankGraphGetRanksByTopoInst( commTp, netLayer=0, topoInst=0,  &ranks, &rankNum )
+ * HcclGetInstRanksByNetLayer( commTp, netLayer=0, topoInst=0,  &ranks, &rankNum )
  * // ranks = [0,1,2,…,7],  rankNum=8
  * @endcode
  * @warning 重要约束：
@@ -296,7 +318,7 @@ extern HcclResult HcclRankGraphGetTopoType(HcclComm comm, uint32_t netLayer, uin
  * 
  * WARNING: experimental API, No compatibility is currently guaranteed for this API
  */
-extern HcclResult HcclRankGraphGetRanksByTopoInst(HcclComm comm, uint32_t netLayer, uint32_t topoInstId, uint32_t **ranks, uint32_t *rankNum);
+extern HcclResult HcclGetRanksByTopoInst(HcclComm comm, uint32_t netLayer, uint32_t topoInstId, uint32_t **ranks, uint32_t *rankNum);
 
 /**
  * @brief 获取通信域的异构组网模式

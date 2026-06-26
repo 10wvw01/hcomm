@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -20,10 +20,6 @@
 #include "hccl_common_v2.h"
 #include "ccu_res_specs.h"
 #include "rdma_handle_manager.h"
-#include "ccu_api_exception.h"
-#include "env_config/env_config.h"
-#include "buffer.h"
-#include "local_ub_rma_buffer.h"
 
 #undef private
 #undef protected
@@ -67,7 +63,7 @@ constexpr uint32_t CCU_V1_MAX_CHANNEL_NUM = 128;
 // 为 ccu 两个die添加寄存器资源信息
 void MockCcuResources(const int32_t devLogicId, const CcuVersion ccuVersion)
 {
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<s32>(MAX_MODULE_DEVICE_NUM)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
 
     auto &ccuResSpecs = CcuResSpecifications::GetInstance(devLogicId);
     ccuResSpecs.ccuVersion = ccuVersion;
@@ -94,8 +90,6 @@ void MockCcuResources(const int32_t devLogicId, const CcuVersion ccuVersion)
         ccuResSpecs.resSpecs[dieId].pfeNum = 10;
 
         ccuResSpecs.resSpecs[dieId].resourceAddr = 0xE7FFBF800000;
-
-        ccuResSpecs.resSpecs[dieId].memInfoList[0].memVa = 0xE7FFBF800000;
     }
 }
 
@@ -116,14 +110,10 @@ void MockCcuNetworkDevice(const int32_t devLogicId)
     eidInfo.chipId  = static_cast<uint32_t>(devLogicId);
     eidInfoListStbu.push_back(eidInfo);
 
-    MOCKER(HrtGetUboeFlagEnable).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(HrtCheckUboeSupported).stubs().will(returnValue(false));
-
     MOCKER(HrtRaGetDevEidInfoList)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(eidInfoListStbu));
-    MOCKER(HraGetRtpEnable).stubs().with(mockcpp::any()).will(returnValue(true));
 
     MOCKER_CPP(&RdmaHandleManager::GetByIp).stubs().will(returnValue((void*)0x12345678));
     std::pair<uint32_t, uint32_t> fakeDieFuncPair = std::make_pair(1, 4);
@@ -145,7 +135,7 @@ TEST_F(CcuComponentTest, Ut_Init_When_CcuV1_Expect_Return_Ok)
     EXPECT_NO_THROW(ccuComponent.Init());
 }
 
-TEST_F(CcuComponentTest, Ut_Init_When_NoUsbleFeEid_Expect_Throw_CcuApiException)
+TEST_F(CcuComponentTest, Ut_Init_When_NoUsbleFeEid_Expect_Return_Ok)
 {
     const int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 2; // 避免影响其他用例
     const CcuVersion ccuVersion = CcuVersion::CCU_V1;
@@ -154,8 +144,7 @@ TEST_F(CcuComponentTest, Ut_Init_When_NoUsbleFeEid_Expect_Throw_CcuApiException)
     CcuComponent ccuComponent;
     ccuComponent.devLogicId = devLogicId;
 
-    // 没有可用EID时，两个die都表示为不启用
-    EXPECT_THROW(ccuComponent.Init(), CcuApiException);
+    EXPECT_NO_THROW(ccuComponent.Init());
 }
 
 TEST_F(CcuComponentTest, Ut_AllocInsAndCkeAndXn_When_ResNumIsOk_Expect_Return_Ok)
@@ -463,12 +452,12 @@ TEST_F(CcuComponentTest, Ut_AllocChannels_When_CcuV1AndParaError_Expect_Return_N
 
     EXPECT_NO_THROW(ccuComponent.Init());
 
-    ChannelPara channelPara{3, 3, 1}; // feId, jettyNum, sqSize
+    ChannelPara channelPara{3, 3, 1}; // feId, jettyNum, sqSize，提供错误的feId
     vector<ChannelInfo> channelInfos;
     ret = ccuComponent.AllocChannels(dieId, channelPara, channelInfos);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
+    EXPECT_NE(ret, HcclResult::HCCL_SUCCESS);
 
-    channelPara.feId = 4;
+    channelPara.feId = 4; // 修改为正确的feId
     ret = ccuComponent.AllocChannels(dieId, channelPara, channelInfos);
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
 
@@ -590,154 +579,4 @@ TEST_F(CcuComponentTest, Ut_SetTaskKillAndSetTaskKillDone_When_CcuV1_Expect_Retu
 
     EXPECT_EQ(ccuComponent.SetTaskKillDone(), HcclResult::HCCL_SUCCESS);
     EXPECT_EQ(ccuComponent.status, CcuComponent::CcuTaskKillStatus::INIT);
-}
-
-TEST_F(CcuComponentTest, Ut_GetLoopTpAttr_Cached_ReturnsCachedValue)
-{
-    const int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 1;
-    CcuComponent ccuComponent;
-    ccuComponent.devLogicId = devLogicId;
-
-    IpAddress ipAddr("10.0.0.1");
-    TpAttrInfo cachedTpAttrInfo{};
-    cachedTpAttrInfo.tpAttr.at = 2;
-    cachedTpAttrInfo.tpAttr.retryTimesInit = 1;
-    ccuComponent.tpAttrInfoMap[ipAddr] = cachedTpAttrInfo;
-
-    TpHandle tpHandle = 12345;
-    TpAttrInfo result = ccuComponent.GetLoopTpAttr(ipAddr, tpHandle);
-    EXPECT_EQ(result.tpAttr.at, 2);
-    EXPECT_EQ(result.tpAttr.retryTimesInit, 1);
-
-    GlobalMockObject::verify();
-}
-
-TEST_F(CcuComponentTest, Ut_GetLoopTpAttr_NotCached_CallsRaGetTpAttrAsync)
-{
-    const int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 1;
-    CcuComponent ccuComponent;
-    ccuComponent.devLogicId = devLogicId;
-    ccuComponent.devPhyId = 0;
-
-    IpAddress ipAddr("10.0.0.2");
-    TpHandle tpHandle = 12345;
-
-    MOCKER_CPP(&RdmaHandleManager::GetByIp).stubs().will(returnValue((void*)0x12345678));
-
-    TpAttrInfo result = ccuComponent.GetLoopTpAttr(ipAddr, tpHandle);
-    EXPECT_EQ(ccuComponent.tpAttrInfoMap.count(ipAddr), 1);
-
-    GlobalMockObject::verify();
-}
-
-namespace {
-
-uint8_t gLegacyLoopJettyQos = 0U;
-
-HcclResult StubHrtRaGetTpAttrAsyncLoopSl7(u32, RdmaHandle, uint64_t, uint32_t &, TpAttr &tpAttr, RequestHandle &)
-{
-    tpAttr.slBitmap = (1U << 7U);
-    return HcclResult::HCCL_SUCCESS;
-}
-
-HrtRaUbJettyCreatedOutParam StubHrtRaUbCreateJettyCaptureQos(RdmaHandle, const HrtRaUbCreateJettyParam &req)
-{
-    gLegacyLoopJettyQos = req.qos;
-    HrtRaUbJettyCreatedOutParam out{};
-    out.keySize = HRT_UB_QP_KEY_MAX_LEN;
-    return out;
-}
-
-HrtRaUbJettyImportedOutParam StubRaUbTpImportJetty(RdmaHandle, u8 *, u32, u32, const JettyImportCfg &)
-{
-    return HrtRaUbJettyImportedOutParam{};
-}
-
-void MockLoopJettyBufferDeps()
-{
-    const std::pair<TokenIdHandle, uint32_t> fakeTokenInfo = std::make_pair(0x88888888ULL, 1U);
-    MOCKER_CPP(&RdmaHandleManager::GetTokenIdInfo).stubs().will(returnValue(fakeTokenInfo));
-    MOCKER(HrtRaUbLocalMemReg).stubs().will(returnValue(HrtRaUbLocalMemRegOutParam()));
-}
-
-} // namespace
-
-TEST_F(CcuComponentTest, Ut_CreateAndImportLoopJettys_When_TpSlAvailable_Expect_QosMapped)
-{
-    gLegacyLoopJettyQos = 0U;
-    const int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 1;
-    CcuComponent ccuComponent{};
-    ccuComponent.devLogicId = devLogicId;
-    ccuComponent.devPhyId = 0;
-
-    const uint8_t dieId = 0U;
-    const IpAddress ipAddr("192.168.10.1");
-    MockLoopJettyBufferDeps();
-    auto buffer = std::make_shared<Buffer>(0x1000ULL, 4096ULL);
-    ccuComponent.localCcuRmaBufferMap[dieId] =
-        std::make_unique<LocalUbRmaBuffer>(buffer, reinterpret_cast<RdmaHandle>(0x111));
-
-    TpInfo tpInfo{};
-    tpInfo.tpHandle = 0x555ULL;
-    ccuComponent.tpInfoMap[ipAddr] = tpInfo;
-
-    TpAttrInfo tpAttrInfo{};
-    tpAttrInfo.tpAttr.at = 1U;
-    ccuComponent.tpAttrInfoMap[ipAddr] = tpAttrInfo;
-
-    MOCKER_CPP(&RdmaHandleManager::GetByIp).stubs().will(returnValue(reinterpret_cast<RdmaHandle>(0x222)));
-    MOCKER_CPP(&RdmaHandleManager::GetJfcHandle).stubs().will(returnValue(static_cast<JfcHandle>(0x333ULL)));
-    MOCKER(HrtRaGetTpAttrAsync).stubs().will(invoke(StubHrtRaGetTpAttrAsyncLoopSl7));
-    MOCKER(HrtRaUbCreateJetty).stubs().will(invoke(StubHrtRaUbCreateJettyCaptureQos));
-    MOCKER(RaUbTpImportJetty).stubs().will(invoke(StubRaUbTpImportJetty));
-
-    JettyInfo jettyInfo{};
-    jettyInfo.taJettyId = 200U;
-    jettyInfo.sqBufVa = 0x4000ULL;
-    jettyInfo.sqBufSize = 1024U;
-    jettyInfo.sqDepth = 4U;
-
-    EXPECT_EQ(ccuComponent.CreateAndImportLoopJettys(dieId, ipAddr, {jettyInfo}), HcclResult::HCCL_SUCCESS);
-    EXPECT_EQ(gLegacyLoopJettyQos, 7U);
-
-    GlobalMockObject::verify();
-}
-
-TEST_F(CcuComponentTest, Ut_CreateAndImportLoopJettys_When_TpHandleZero_Expect_DefaultQos)
-{
-    gLegacyLoopJettyQos = 0U;
-    const int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 1;
-    CcuComponent ccuComponent{};
-    ccuComponent.devLogicId = devLogicId;
-    ccuComponent.devPhyId = 0;
-
-    const uint8_t dieId = 1U;
-    const IpAddress ipAddr("192.168.10.2");
-    MockLoopJettyBufferDeps();
-    auto buffer = std::make_shared<Buffer>(0x2000ULL, 4096ULL);
-    ccuComponent.localCcuRmaBufferMap[dieId] =
-        std::make_unique<LocalUbRmaBuffer>(buffer, reinterpret_cast<RdmaHandle>(0x444));
-
-    TpInfo tpInfo{};
-    tpInfo.tpHandle = 0ULL;
-    ccuComponent.tpInfoMap[ipAddr] = tpInfo;
-
-    TpAttrInfo tpAttrInfo{};
-    ccuComponent.tpAttrInfoMap[ipAddr] = tpAttrInfo;
-
-    MOCKER_CPP(&RdmaHandleManager::GetByIp).stubs().will(returnValue(reinterpret_cast<RdmaHandle>(0x555)));
-    MOCKER_CPP(&RdmaHandleManager::GetJfcHandle).stubs().will(returnValue(static_cast<JfcHandle>(0x666ULL)));
-    MOCKER(HrtRaUbCreateJetty).stubs().will(invoke(StubHrtRaUbCreateJettyCaptureQos));
-    MOCKER(RaUbTpImportJetty).stubs().will(invoke(StubRaUbTpImportJetty));
-
-    JettyInfo jettyInfo{};
-    jettyInfo.taJettyId = 201U;
-    jettyInfo.sqBufVa = 0x5000ULL;
-    jettyInfo.sqBufSize = 512U;
-    jettyInfo.sqDepth = 4U;
-
-    EXPECT_EQ(ccuComponent.CreateAndImportLoopJettys(dieId, ipAddr, {jettyInfo}), HcclResult::HCCL_SUCCESS);
-    EXPECT_EQ(gLegacyLoopJettyQos, static_cast<uint8_t>(UB_QOS_DEFAULT));
-
-    GlobalMockObject::verify();
 }

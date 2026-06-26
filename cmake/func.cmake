@@ -8,8 +8,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set(ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}/..")
-
 # =============================================================================
 # Function: pack_targets_and_files
 #
@@ -22,7 +20,6 @@ set(ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}/..")
 #       [TARGETS target1 [target2 ...]]
 #       [FILES file1 [file2 ...]]
 #       [MANIFEST <manifest_filename>]   # e.g., "aicpu_compat_bin_hash.cfg"
-#       [TAR_ROOT_DIR <directory>]       # e.g., "aicpu_kernels_device" (optional, default: ".")
 #   )
 #
 # Examples:
@@ -40,21 +37,12 @@ set(ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}/..")
 #       TARGETS app
 #       FILES "README.md"
 #   )
-#
-#   # With custom tar root directory
-#   pack_targets_and_files(
-#       OUTPUT aicpu_hcomm.tar.gz
-#       TARGETS ccl_kernel
-#       FILES ${CCL_KERNEL_TAR_LIBS}
-#       MANIFEST "bin_hash.cfg"
-#       TAR_ROOT_DIR "aicpu_kernels_device"
-#   )
 # =============================================================================
 set(_FUNC_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}")
 function(pack_targets_and_files)
     cmake_parse_arguments(ARG
         ""
-        "OUTPUT;MANIFEST;OUTPUT_TARGET;TAR_ROOT_DIR"
+        "OUTPUT;MANIFEST;OUTPUT_TARGET" 
         "TARGETS;FILES"
         ${ARGN}
     )
@@ -91,14 +79,6 @@ function(pack_targets_and_files)
         message(FATAL_ERROR "[pack_targets_and_files] No targets or files specified to pack")
     endif()
 
-    if(ARG_TAR_ROOT_DIR)
-        set(staging_subdir "${staging_dir}/${ARG_TAR_ROOT_DIR}")
-        set(tar_src ${ARG_TAR_ROOT_DIR})
-    else()
-        set(staging_subdir "${staging_dir}")
-        set(tar_src ".")
-    endif()
-
     set(manifest_arg "")
     if(ARG_MANIFEST)
         if("${ARG_MANIFEST}" STREQUAL "")
@@ -107,25 +87,25 @@ function(pack_targets_and_files)
         if(IS_ABSOLUTE "${ARG_MANIFEST}")
             message(FATAL_ERROR "[pack] MANIFEST must be relative (e.g., 'sha256sums.cfg')")
         endif()
-        set(manifest_arg -D_MANIFEST_FILE=${staging_subdir}/${ARG_MANIFEST})
+        set(manifest_arg -D_MANIFEST_FILE=${staging_dir}/${ARG_MANIFEST})
     endif()
 
     add_custom_command(
-        OUTPUT ${staging_subdir}
-        COMMAND ${CMAKE_COMMAND} -E make_directory "${staging_subdir}"
+        OUTPUT ${staging_dir}
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${staging_dir}"
         VERBATIM
     )
 
     add_custom_command(
         OUTPUT "${ARG_OUTPUT}"
         COMMAND ${CMAKE_COMMAND}
-            -D _STAGING_DIR=${staging_subdir}
+            -D _STAGING_DIR=${staging_dir}
             ${manifest_arg}
             -D "_ITEMS=$<JOIN:${src_items},;>"
             -P "${_FUNC_CMAKE_DIR}/_pack_stage.cmake"
-        COMMAND ${CMAKE_COMMAND} -E tar "czf" "${ARG_OUTPUT}" ${tar_src}
+        COMMAND ${CMAKE_COMMAND} -E tar "czf" "${ARG_OUTPUT}" .
         WORKING_DIRECTORY ${staging_dir}
-        DEPENDS ${ARG_TARGETS} ${staging_subdir}
+        DEPENDS ${ARG_TARGETS} ${staging_dir}
         COMMENT "Packing with ${ARG_OUTPUT}"
         VERBATIM
     )
@@ -151,7 +131,7 @@ function(sign_file)
     cmake_parse_arguments(
         ARG
         ""
-        "OUTPUT_TARGET;INPUT;CONFIG;RESULT_VAR"
+        "INPUT;CONFIG;RESULT_VAR"
         "DEPENDS"
         ${ARGN}
     )
@@ -195,8 +175,9 @@ function(sign_file)
         if(${EXT} STREQUAL ".sh")
             set(sign_cmd bash ${SIGN_SCRIPT} ${output_sig} ${ARG_CONFIG} ${sign_flag})
         elseif(${EXT} STREQUAL ".py")
+            set(root_dir ${CMAKE_SOURCE_DIR})
             message(STATUS "Detected +++VERSION_INFO: ${VERSION_INFO}")
-            set(sign_cmd python3 ${ROOT_DIR}/scripts/sign/add_header_sign.py ${signatures_dir} ${sign_flag} --bios_check_cfg=${ARG_CONFIG} --sign_script=${SIGN_SCRIPT} --version=${VERSION_INFO})
+            set(sign_cmd python3 ${root_dir}/scripts/sign/add_header_sign.py ${signatures_dir} ${sign_flag} --bios_check_cfg=${ARG_CONFIG} --sign_script=${SIGN_SCRIPT} --version=${VERSION_INFO})
         endif()
     else()
         set(sign_cmd )
@@ -208,12 +189,7 @@ function(sign_file)
     # Target name
     get_filename_component(sign_basename "${ARG_INPUT}" NAME_WE)
     string(MAKE_C_IDENTIFIER "${sign_basename}" safe_name)
-
-    if(ARG_OUTPUT_TARGET)
-        set(sign_target "${ARG_OUTPUT_TARGET}")
-    else()
-        set(sign_target "sign_${safe_name}")
-    endif()
+    set(sign_target "sign_${safe_name}")
 
     add_custom_command(
         OUTPUT "${output_sig}"
@@ -231,36 +207,4 @@ function(sign_file)
     if(ARG_RESULT_VAR)
         set(${ARG_RESULT_VAR} "${output_sig}" PARENT_SCOPE)
     endif()
-endfunction()
-
-# 检查构建依赖
-function(check_pkg_build_deps pkg_name)
-    execute_process(
-        COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_build_dependencies.py "$ENV{ASCEND_HOME_PATH}" ${CANN_VERSION_${pkg_name}_BUILD_DEPS}
-        RESULT_VARIABLE result
-    )
-    if(result)
-        message(FATAL_ERROR "Check ${pkg_name} build dependencies failed!")
-    endif()
-endfunction()
-
-# 添加生成version.info的目标
-# 目标名格式为：version_${包名}_info
-function(add_version_info_targets)
-    if(ENABLE_DEVICE)
-        set(HOST_ONLY "false")
-    else()
-        set(HOST_ONLY "true")
-    endif()
-
-    foreach(pkg_name ${CANN_VERSION_PACKAGES})
-        add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/version.${pkg_name}.info
-            COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_version_info.py --output ${CMAKE_BINARY_DIR}/version.${pkg_name}.info
-                    "${CANN_VERSION_${pkg_name}_VERSION}" ${CANN_VERSION_${pkg_name}_RUN_DEPS}
-            COMMAND ${CMAKE_COMMAND} -E echo "host_only=${HOST_ONLY}" >> ${CMAKE_BINARY_DIR}/version.${pkg_name}.info
-            DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/version.cmake ${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_version_info.py
-            VERBATIM
-        )
-        add_custom_target(version_${pkg_name}_info ALL DEPENDS ${CMAKE_BINARY_DIR}/version.${pkg_name}.info)
-    endforeach()
 endfunction()

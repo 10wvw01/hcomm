@@ -9,20 +9,22 @@
 # -----------------------------------------------------------------------------------------------------------
 cmake_minimum_required(VERSION 3.16.0)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(HCOMM_ALG_TC_ROOT    ${CMAKE_CURRENT_SOURCE_DIR}/testcase)
 set(HCOMM_ALG_UTILS_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/utils)
 
 set(HCOMM_CODE_ROOT      ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
-set(HCOMM_CODE_COMMON    ${HCOMM_CODE_ROOT}/src/legacy/ascend910/common)
-set(HCOMM_CODE_PLATFORM  ${HCOMM_CODE_ROOT}/src/legacy/ascend910/platform)
-set(HCOMM_CODE_ALGORITHM ${HCOMM_CODE_ROOT}/src/legacy/ascend910/algorithm)
-set(HCOMM_CODE_FRAMEWORK ${HCOMM_CODE_ROOT}/src/legacy/ascend910/framework)
-set(HCOMM_CODE_LEGACY    ${HCOMM_CODE_ROOT}/src/legacy/ascend950)
+set(HCOMM_CODE_COMMON    ${HCOMM_CODE_ROOT}/src/common)
+set(HCOMM_CODE_PLATFORM  ${HCOMM_CODE_ROOT}/src/platform)
+set(HCOMM_CODE_ALGORITHM ${HCOMM_CODE_ROOT}/src/algorithm)
+set(HCOMM_CODE_FRAMEWORK ${HCOMM_CODE_ROOT}/src/framework)
+set(HCOMM_CODE_LEGACY    ${HCOMM_CODE_ROOT}/src/legacy)
 
-set(PROTOC_PROGRAM     ${HOST_PROTOC_PATH}/protoc)
+set(THIRD_PARTY_PATH   ${HCOMM_CODE_ROOT}/output/third_party)
+set(PROTO_SOURCE_DIR   ${THIRD_PARTY_PATH}/protobuf/lib64)
+set(PROTOC_PROGRAM     ${THIRD_PARTY_PATH}/protobuf/bin/protoc)
 
 # Include List
 set(ASCEND_CANN_INCLUDE_LIST
@@ -31,6 +33,7 @@ set(ASCEND_CANN_INCLUDE_LIST
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/hccl
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/trace
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/runtime
+    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/runtime/runtime
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/profiling
     ${ASCEND_CANN_PACKAGE_PATH}/include
     ${ASCEND_CANN_PACKAGE_PATH}/include/driver
@@ -57,25 +60,19 @@ set(HCOMM_PUBLIC_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}
     ${HCOMM_CODE_ROOT}/include
     ${HCOMM_CODE_ROOT}/include/hccl
-    ${HCOMM_CODE_ROOT}/src/legacy/ascend910/pub_inc
-    ${HCOMM_CODE_ROOT}/src/legacy/ascend910/pub_inc/new
-    ${HCOMM_CODE_ROOT}/src/legacy/ascend910/pub_inc/inner
+    ${HCOMM_CODE_ROOT}/src/pub_inc
+    ${HCOMM_CODE_ROOT}/src/pub_inc/new
+    ${HCOMM_CODE_ROOT}/src/pub_inc/inner
     ${HCOMM_CODE_ROOT}/pub_inc
     ${HCOMM_CODE_ROOT}/pub_inc/hccl
-    ${HCOMM_CODE_ROOT}/pkg_inc
-    ${HCOMM_CODE_ROOT}/pkg_inc/hccl
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
 )
 
 set(HCOMM_PLATFORM_INCLUDE_LIST
-    ${HCOMM_CODE_PLATFORM}
     ${HCOMM_CODE_PLATFORM}/inc
     ${HCOMM_CODE_PLATFORM}/inc/adapter
     ${HCOMM_CODE_PLATFORM}/inc/adapter/host
     ${HCOMM_CODE_PLATFORM}/common
-    ${HCOMM_CODE_PLATFORM}/task/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp/external_depends/inc/log
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp/inc/network/
+    ${HCOMM_CODE_PLATFORM}/hccp/external_depends/inc/log
 )
 
 set(HCOMM_COMMON_INCLUDE_LIST
@@ -140,65 +137,30 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_FRAMEWORK}/communicator/impl/resource_manager
     ${HCOMM_CODE_FRAMEWORK}/communicator/impl/independent_op
     ${HCOMM_CODE_FRAMEWORK}/communicator/impl/independent_op/channel
+    ${HCOMM_CODE_FRAMEWORK}/communicator/impl/independent_op/rank_graph
     ${HCOMM_CODE_FRAMEWORK}/communicator/impl/independent_op/resource/engine
 
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/device/
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/communicator
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/communicator/device
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling/aicpu
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling/host
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/aicpu
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/host
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs
-    ${HCOMM_CODE_FRAMEWORK}/device/framework
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/slaves
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aicpu/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/sockets/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoints/
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mems
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/engine_ctxs
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoints/dfx
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/reged_mems/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/
-    ${HCOMM_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/
-    ${HCOMM_CODE_ROOT}/src/base_comm/common/
-    ${HCOMM_CODE_ROOT}/src/base_comm/common/device
-    ${HCOMM_CODE_ROOT}/src/legacy/ascend910/common/stream
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp/inc
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp/inc/network
-
-    # ccu 头文件
-    ${HCOMM_CODE_ROOT}/pkg_inc/hcomm/ccu/
-    ${HCOMM_CODE_ROOT}/include/ccu
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/ccu/southbound_adpt/
-    ${HCOMM_CODE_ROOT}/src/base_comm/common/
- 
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/ccu/pub_inc/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/ccu/ccu_transport/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/ccu/ccu_kernel/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/ccu/ccu_instance/
-
-    ${HCOMM_DIR}/src/legacy/ascend910/common
+    ${HCOMM_CODE_FRAMEWORK}/next/comms/comm_engine_res/threads
+    ${HCOMM_CODE_FRAMEWORK}/next/coll_comms
+    ${HCOMM_CODE_FRAMEWORK}/next/comms/comm_engine_res/threads
+    ${HCOMM_CODE_FRAMEWORK}/next/coll_comms
+    ${HCOMM_CODE_FRAMEWORK}/next/coll_comms/rank
+    ${HCOMM_CODE_FRAMEWORK}/next/coll_comms/rank_pairs
+    ${HCOMM_CODE_FRAMEWORK}/next/comms/endpoint_pairs
+    ${HCOMM_CODE_FRAMEWORK}/next/comms/endpoint_pairs/channels
+    ${HCOMM_CODE_FRAMEWORK}/next/comms/endpoint_pairs/channels/aicpu/
+    ${HCOMM_CODE_FRAMEWORK}/next/comms/endpoint_pairs/sockets/
+    ${HCOMM_CODE_FRAMEWORK}/next/comms/endpoints/
+    ${HCOMM_CODE_FRAMEWORK}/next/comms/endpoint_pairs/
+    ${HCOMM_CODE_FRAMEWORK}/next/comms/api_c_adpt/
+    ${HCOMM_CODE_FRAMEWORK}/next/comms/common/
+    ${HCOMM_CODE_FRAMEWORK}/../common/stream
+    ${HCOMM_CODE_FRAMEWORK}/../platform/hccp/inc
+    ${HCOMM_CODE_FRAMEWORK}/../platform/hccp/inc/network
+    ${HCOMM_CODE_FRAMEWORK}/../platform/hccp/external_depends/rdma-core/include
 )
 
 set(HCOMM_LEGACY_INCLUDE_LIST
-    ${HCOMM_CODE_LEGACY}
     ${HCOMM_CODE_LEGACY}/interface
     ${HCOMM_CODE_LEGACY}/common
     ${HCOMM_CODE_LEGACY}/common/utils
@@ -221,13 +183,7 @@ set(HCOMM_LEGACY_INCLUDE_LIST
     ${HCOMM_CODE_LEGACY}/unified_platform
     ${HCOMM_CODE_LEGACY}/unified_platform/external_system
     ${HCOMM_CODE_LEGACY}/unified_platform/common
-    ${HCOMM_CODE_LEGACY}/unified_platform/ccu/
-    ${HCOMM_CODE_LEGACY}/unified_platform/ccu/ccu_device/
-    ${HCOMM_CODE_LEGACY}/unified_platform/ccu/ccu_device/ccu_component/
-    ${HCOMM_CODE_LEGACY}/unified_platform/ccu/ccu_device/ccu_component/ccu_channel/
-    ${HCOMM_CODE_LEGACY}/unified_platform/ccu/ccu_context/
     ${HCOMM_CODE_LEGACY}/unified_platform/pub_inc
-    ${HCOMM_CODE_LEGACY}/unified_platform/pub_inc/ccu/
     ${HCOMM_CODE_LEGACY}/unified_platform/resource
     ${HCOMM_CODE_LEGACY}/unified_platform/resource/transport
     ${HCOMM_CODE_LEGACY}/unified_platform/resource/transport/aicpu
@@ -245,18 +201,6 @@ set(HCOMM_LEGACY_INCLUDE_LIST
     ${HCOMM_CODE_LEGACY}/unified_platform/resource/buffer
     ${HCOMM_CODE_LEGACY}/unified_platform/resource/channel/dpu_notify
     ${HCOMM_CODE_LEGACY}/unified_platform/resource/channel
-    ${HCOMM_CODE_LEGACY}/framework/dfx/aicpu/task_exception
- 	${HCOMM_CODE_LEGACY}/framework/dfx/aicpu/profiling
-    ${HCOMM_CODE_LEGACY}/framework/dfx/aicpu/common
-    ${HCOMM_CODE_LEGACY}/framework/dfx/aicpu
-    ${HCOMM_CODE_LEGACY}/framework/dfx/task_exception
-    ${HCOMM_CODE_LEGACY}/framework/dfx/profiling
-    ${HCOMM_CODE_LEGACY}/framework/dfx/common
-    ${HCOMM_CODE_LEGACY}/framework/dfx
-    ${HCOMM_CODE_LEGACY}/framework/resource_manager/stream
-
-    ${HCCL_CODE_ROOT}/src/common
-    
 )
 
 add_subdirectory(testcase)

@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -98,7 +98,7 @@ TEST_F(AicpuBufferTest, test_RmaBufSliceLite)
 
 TEST_F(AicpuBufferTest, test_RmtRmaBufSliceLite)
 {
-    RmtRmaBufSliceLite lite(1, 1, 1, 1, 1, UINT32_MAX);
+    RmtRmaBufSliceLite lite(1, 1, 1, 1, 1);
     EXPECT_EQ(1, lite.GetAddr());
     EXPECT_EQ(1, lite.GetSize());
     EXPECT_EQ(1, lite.GetRkey());

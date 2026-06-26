@@ -53,12 +53,10 @@ class MultiThreadNpuGpu : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        ClearRdevNicInfo();
         std::cout << "MultiThreadNpuGpu SetUP" << std::endl;
     }
     static void TearDownTestCase()
     {
-        ClearRdevNicInfo();
         std::cout << "MultiThreadNpuGpu TearDown" << std::endl;
     }
 
@@ -78,12 +76,6 @@ HcclResult stub_HrtRaGetNotifyBaseAddr_3(RdmaHandle handle, u64 *va, u64 *size)
 {
     *va = 0x20000000;
     *size = 4;
-    return HCCL_SUCCESS;
-}
-
-HcclResult stub_HrtRaGetHccnCfg(s32 networkMode, u32 devicePhyId, enum HccnCfgKeyT key, std::string &value)
-{
-    value = "0_1_128_4";
     return HCCL_SUCCESS;
 }
 
@@ -148,8 +140,8 @@ TEST_F(MultiThreadNpuGpu, EndtoEndOneProcess)
 
     MOCKER(hrtMemSyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(hrtRDMADBSend).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtRDMADBSend).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = HCCL_SUCCESS;
     EXPECT_EQ(hrtSetDevice(0), HCCL_SUCCESS);
@@ -372,8 +364,8 @@ TEST_F(MultiThreadNpuGpu, EndtoEndMutiThread)
 
     MOCKER(hrtMemSyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(hrtRDMADBSend).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtRDMADBSend).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
     sal_thread_t tid[DEV_NUM];
     for (int devId = 0; devId < DEV_NUM; devId++) {
@@ -407,8 +399,8 @@ TEST_F(MultiThreadNpuGpu, EndtoEndMutiThreadSwitchDevice)
 
     MOCKER(hrtMemSyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(hrtRDMADBSend).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtRDMADBSend).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
 
     for (int devId = 0; devId < 8; devId++) {
@@ -434,8 +426,8 @@ TEST_F(MultiThreadNpuGpu, EndtoEndOneProcessWithAttr)
 
     MOCKER(hrtMemSyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(hrtRDMADBSend).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtRDMADBSend).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
     for (int devId = 0; devId < 8; devId++) {
         ThreadHandleQPWithAttr((void*)&devId);
@@ -460,8 +452,8 @@ TEST_F(MultiThreadNpuGpu, EndtoEndOneProcessWithAttrMultiThread)
 
     MOCKER(hrtMemSyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(hrtRDMADBSend).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtRDMADBSend).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
     sal_thread_t tid[DEV_NUM];
     for (int devId = 0; devId < DEV_NUM; devId++) {
@@ -566,7 +558,7 @@ TEST_F(MultiThreadNpuGpu, OneSideEndtoEndOneProcess)
     MOCKER(hrtRaTypicalQpCreate).stubs().will(invoke(stub_hrtRaTypicalQpCreate));
     MOCKER(HrtRaQpDestroy).stubs().will(invoke(stub_hrtRaQpDestroy_1));
     MOCKER(HrtRaGetNotifyBaseAddr).stubs().will(invoke(stub_HrtRaGetNotifyBaseAddr_3));
-    MOCKER(HrtRaGetHccnCfg).stubs().will(invoke(stub_HrtRaGetHccnCfg));
+
     MOCKER(GetExternalInputRdmaTrafficClass).stubs().will(returnValue(1));
     MOCKER(GetExternalInputRdmaServerLevel).stubs().will(returnValue(1));
     MOCKER(GetExternalInputRdmaRetryCnt).stubs().will(returnValue(1));
@@ -574,8 +566,8 @@ TEST_F(MultiThreadNpuGpu, OneSideEndtoEndOneProcess)
 
     MOCKER(hrtMemSyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(hrtRDMADBSend).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtRDMADBSend).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = HCCL_SUCCESS;
     EXPECT_EQ(hrtSetDevice(0), HCCL_SUCCESS);
@@ -651,8 +643,8 @@ TEST_F(MultiThreadNpuGpu, OneSideEndtoEndOneProcessVerifyFailed)
 
     MOCKER(hrtMemSyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(hrtRDMADBSend).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtRDMADBSend).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = HCCL_SUCCESS;
     EXPECT_EQ(hrtSetDevice(0), HCCL_SUCCESS);
@@ -733,7 +725,6 @@ void* OneSideThreadHandleTypIcalQP(void* args)
     AscendQPInfo localQPInfo;
     EXPECT_EQ(hcclCreateAscendQP(&localQPInfo), HCCL_SUCCESS);
     AscendQPInfo remoteQpInfo;
-    EXPECT_EQ(hcclCreateAscendQP(&remoteQpInfo), HCCL_SUCCESS);
     AscendQPQos qpQos;
     qpQos.sl = 4;
     qpQos.tc = 4;
@@ -802,8 +793,8 @@ TEST_F(MultiThreadNpuGpu, OneSideEndtoEndMutiThreadSwitchDevice)
 
     MOCKER(hrtMemSyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(hrtRDMADBSend).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtRDMADBSend).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
 
     for (int devId = 0; devId < 8; devId++) {
@@ -825,8 +816,8 @@ TEST_F(MultiThreadNpuGpu, OneSideEndtoEndMutiThread)
 
     MOCKER(hrtMemSyncCopy).stubs().will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(hrtRDMADBSend).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtNotifyWaitWithTimeOut).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtRDMADBSend).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
 
     sal_thread_t tid[DEV_NUM];
     for (int devId = 0; devId < DEV_NUM; devId++) {

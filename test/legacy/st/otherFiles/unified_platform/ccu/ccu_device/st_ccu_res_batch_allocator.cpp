@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -124,7 +124,7 @@ void CheckRes(CcuResRepository &ccuResRepo)
         }
         std::cout << std::endl;
 
-        std::cout << "Mission: ReqType: " << (int)ccuResRepo.mission.reqType << " ";
+        std::cout << "Mission: ReqType: " << ccuResRepo.mission.reqType.Describe() << " ";
         auto missionInfos = ccuResRepo.mission.mission[i];
         for (int j = 0; j < missionInfos.size(); j++) {
             std::cout << missionInfos[j].Describe() << ", ";
@@ -176,7 +176,7 @@ TEST_F(CcuResBatchAllocatorTest, St_AllocResHandle_When_CcuV1_Expect_Return_Ok)
 
     resReq.gsaReq[0] = 1024;
 
-    resReq.missionReq.req[0] = {3};
+    resReq.missionReq.missionReq[0] = {3};
 
     CcuResHandle handle;
     ret = allocater.AllocResHandle(resReq, handle);
@@ -234,7 +234,7 @@ TEST_F(CcuResBatchAllocatorTest, St_AllocResHandle_When_CcuV1AndResNumIsMaxNum_E
     resReq.ckeReq[0] = 832; // {832, 832};
     resReq.gsaReq[0] = 3072; // {3072, 3072};
     resReq.xnReq[0] = 3072; // {3072, 3072};
-    resReq.missionReq.req[0] = 16; // {16, 16};
+    resReq.missionReq.missionReq[0] = 16; // {16, 16};
 
     CcuResHandle handle;
     ret = allocater.AllocResHandle(resReq, handle);
@@ -269,7 +269,7 @@ TEST_F(CcuResBatchAllocatorTest, St_AllocResHandle_When_CcuV1AndResNumExceedsLef
 
     resReq.blockLoopEngineReq[0] = 1;
     resReq.loopEngineReq[0] = 2;
-    resReq.missionReq.req[0] = 2;
+    resReq.missionReq.missionReq[0] = 2;
     
     resReq.blockCkeReq[0] = 65; // {65, 0};
     resReq.ckeReq[0] = 129; // {129, 0};
@@ -277,8 +277,8 @@ TEST_F(CcuResBatchAllocatorTest, St_AllocResHandle_When_CcuV1AndResNumExceedsLef
     // 1. 资源申请超过了一半，故第二次申请资源会不足
     resReq.blockMsReq[0] = 64 * 13; // {64 * 13, 0};
 
-    resReq.missionReq.req[0] = 3; // {3, 3};
-    resReq.missionReq.req[1] = 2; // 会选用较多的，即 3
+    resReq.missionReq.missionReq[0] = 3; // {3, 3};
+    resReq.missionReq.missionReq[1] = 2; // 会选用较多的，即 3
 
     CcuResHandle handle;
     ret = allocater.AllocResHandle(resReq, handle);
@@ -299,7 +299,7 @@ TEST_F(CcuResBatchAllocatorTest, St_AllocResHandle_When_CcuV1AndResNumExceedsLef
 
     // 3. 申请超过mission规格的mission
     resReq = {}; // 重置错误的请求
-    resReq.missionReq.req[0] = 17;
+    resReq.missionReq.missionReq[0] = 17;
     ret = allocater.AllocResHandle(resReq, errorHandle);
     EXPECT_NE(ret, HcclResult::HCCL_SUCCESS);
     EXPECT_EQ(errorHandle, nullptr);
@@ -310,7 +310,7 @@ TEST_F(CcuResBatchAllocatorTest, St_AllocResHandle_When_CcuV1AndResNumExceedsLef
 
     // 4. mission资源申请超过一半，故第二次申请资源会不足
     resReq = {};
-    resReq.missionReq.req[0] = 9;
+    resReq.missionReq.missionReq[0] = 9;
     ret = allocater.AllocResHandle(resReq, handle);
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
     EXPECT_NE(handle, nullptr);
@@ -354,7 +354,7 @@ TEST_F(CcuResBatchAllocatorTest, St_GetResourceAndReleaseResHandle_When_resHandl
 TEST_F(CcuResBatchAllocatorTest, St_AllocConsecutiveRes_When_AllocRes_fail_Expect_HCCL_E_PARA)
 {
     // 前置条件
-    MOCKER_CPP(&CcuComponent::AllocRes).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_E_PARA));
+    MOCKER_CPP(&CcuComponent::AllocRes).stubs().with(any(), any(), any(), any(), any()).will(returnValue(HCCL_E_PARA));
     CcuResReq resReq;
     resReq.continuousXnReq[0] = 1;
     auto resRepoPtr = std::make_unique<CcuResRepository>();
@@ -373,9 +373,9 @@ TEST_F(CcuResBatchAllocatorTest, St_AllocConsecutiveRes_When_AllocRes_fail_Expec
 TEST_F(CcuResBatchAllocatorTest, St_TryAllocResHandle_When_AllocContinuousRes_fail_Expect_HCCL_E_PARA)
 {
     // 前置条件
-    MOCKER_CPP(&CcuResBatchAllocator::AllocBlockRes).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&CcuResBatchAllocator::CcuMissionMgr::Alloc).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&CcuComponent::AllocRes).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_E_PARA));
+    MOCKER_CPP(&CcuResBatchAllocator::AllocBlockRes).stubs().with(any(), any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CcuResBatchAllocator::CcuMissionMgr::Alloc).stubs().with(any(), any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CcuComponent::AllocRes).stubs().with(any(), any(), any(), any(), any()).will(returnValue(HCCL_E_PARA));
     std::unique_ptr<CcuResRepository> resRepoPtr = std::make_unique<CcuResRepository>();
     uintptr_t handleKey  = reinterpret_cast<uintptr_t>(resRepoPtr.get());
     CcuResReq resReq;
@@ -395,7 +395,7 @@ TEST_F(CcuResBatchAllocatorTest, St_TryAllocResHandle_When_AllocContinuousRes_fa
 TEST_F(CcuResBatchAllocatorTest, St_AllocContinuousRes_When_AllocRes_success_Expect_HCCL_SUCCESS)
 {
     // 前置条件
-    MOCKER_CPP(&CcuComponent::AllocRes).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CcuComponent::AllocRes).stubs().with(any(), any(), any(), any(), any()).will(returnValue(HCCL_SUCCESS));
     CcuResReq resReq;
     auto resRepoPtr = std::make_unique<CcuResRepository>();
     CcuResBatchAllocator ccuResBatchAllocator;
@@ -412,9 +412,9 @@ TEST_F(CcuResBatchAllocatorTest, St_AllocContinuousRes_When_AllocRes_success_Exp
 TEST_F(CcuResBatchAllocatorTest, St_TryAllocResHandle_When_AllocContinuousRes_success_Expect_HCCL_SUCCESS)
 {
     // 前置条件
-    MOCKER_CPP(&CcuResBatchAllocator::AllocBlockRes).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&CcuResBatchAllocator::CcuMissionMgr::Alloc).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&CcuComponent::AllocRes).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CcuResBatchAllocator::AllocBlockRes).stubs().with(any(), any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CcuResBatchAllocator::CcuMissionMgr::Alloc).stubs().with(any(), any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CcuComponent::AllocRes).stubs().with(any(), any(), any(), any(), any()).will(returnValue(HCCL_SUCCESS));
     std::unique_ptr<CcuResRepository> resRepoPtr = std::make_unique<CcuResRepository>();
     uintptr_t handleKey  = reinterpret_cast<uintptr_t>(resRepoPtr.get());
     CcuResReq resReq;

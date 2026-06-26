@@ -4,9 +4,15 @@
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
+
+IF (DEFINED ENV{HCCL_LOCAL_BUILD})
+    cmake_minimum_required(VERSION 3.20.5)
+    project(hccl_v2_stest)
+    set(TOP_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../..)
+ENDIF ()
 
 set(HCCL_V2_CODE_ROOT ${TOP_DIR}/ace/comop/hccl/orion)
 set(HCCL_NEXT_CODE_ROOT ${TOP_DIR}/ace/comop/hccl/whole/hccl_next)
@@ -57,7 +63,7 @@ target_include_directories(hccl_v2_stest PUBLIC
     ${TOP_DIR}/ace/npuruntime/inc/runtime/
     ${TOP_DIR}/ace/npuruntime/acl/inc/external/
     ${TOP_DIR}/inc/external/
-    ${TOP_DIR}/runtime/src/dfx/adump/inc/adump
+    ${TOP_DIR}/abl/adump/inc/adump
     ${TOP_DIR}/metadef/inc/external
     ${TOP_DIR}/metadef/pkg_inc
     ${TOP_DIR}/abl/mmpa/inc/mmpa
@@ -66,7 +72,7 @@ target_include_directories(hccl_v2_stest PUBLIC
 
 
 target_compile_options(hccl_v2_stest PRIVATE
-        -std=c++17
+        -std=c++14
         -Werror
         -fno-common
         -fno-strict-aliasing
@@ -78,12 +84,49 @@ target_compile_options(hccl_v2_stest PRIVATE
 add_subdirectory(fwk)
 add_subdirectory(test_case)
 
+IF(NOT DEFINED ENV{HCCL_LOCAL_BUILD})
+# 这两个文件夹内的代码没有适配ide，不支持在ide内运行
 add_subdirectory(service/collective/alg)
 add_subdirectory(otherFiles)
+ENDIF ()
 
-target_link_libraries(hccl_v2_stest PRIVATE
-        $<BUILD_INTERFACE:intf_llt_pub>
-        $<BUILD_INTERFACE:hccl_headers>
-        -lrt
-        hccl_st_fwk
-)
+IF (DEFINED ENV{HCCL_LOCAL_BUILD})
+    target_include_directories(hccl_v2_stest PUBLIC
+        ${TOP_DIR}/ace/comop/inc/
+        ${TOP_DIR}/ace/comop/inc/hccl/
+        ${TOP_DIR}/ace/comop/inc/external/
+        ${TOP_DIR}/ace/comop/inc/external/hccl
+        ${TOP_DIR}/inc/external/
+    )
+
+    target_link_directories(hccl_v2_stest PRIVATE
+        ${TOP_DIR}/llt/third_party/googletest/lib/4.9
+        ${TOP_DIR}/llt/third_party/mockcpp/4.9/lib
+        ${TOP_DIR}/ace/comop/inc/
+        ${TOP_DIR}/ace/comop/inc/hccl/
+        ${TOP_DIR}/ace/comop/inc/external/
+        ${TOP_DIR}/ace/comop/inc/external/hccl
+        ${TOP_DIR}/inc/external/
+    )
+
+    target_link_libraries(hccl_v2_stest PRIVATE
+            $<BUILD_INTERFACE:hccl_headers>
+            hccl_st_fwk
+            hccl_headers
+            -lgtest
+            -lpthread
+    )
+else ()
+    target_link_libraries(hccl_v2_stest PRIVATE
+            $<BUILD_INTERFACE:intf_llt_pub>
+            $<BUILD_INTERFACE:hccl_headers>
+            -lrt
+            hccl_st_fwk
+            hccl_headers
+    )
+
+    run_llt_test(
+            TARGET hccl_v2_stest
+            TASK_NUM 1
+    )
+endif ()

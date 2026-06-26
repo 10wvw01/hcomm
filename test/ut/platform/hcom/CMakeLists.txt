@@ -32,13 +32,12 @@ target_compile_definitions(hccl_utest_platform_hcom PRIVATE
 target_compile_options(hccl_utest_platform_hcom PRIVATE
     -U_FORTIFY_SOURCE
     -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
-    $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++14>
 )
 
 target_link_libraries(hccl_utest_platform_hcom PRIVATE
     $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
-    -pthread
+    -lpthread
     hccl_llt
     -Wl,--whole-archive
     -Wl,--no-whole-archi
@@ -48,5 +47,7 @@ target_link_libraries(hccl_utest_platform_hcom PRIVATE
 
 add_dependencies(hccl_utest_platform_hcom hccl_llt)
 
-enable_testing()
-add_test(NAME hccl_utest_platform_hcom COMMAND hccl_utest_platform_hcom)
+run_llt_test(
+    TARGET hccl_utest_platform_hcom 
+    TASK_NUM 1
+)

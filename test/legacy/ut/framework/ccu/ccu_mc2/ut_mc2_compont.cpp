@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -23,9 +23,6 @@
 #include "mc2_compont.h"
 #include "communicator_impl.h"
 #include "ccu_ins_preprocessor.h"
-#include "dev_buffer.h"
-#include "rma_buffer.h"
-#include "internal_exception.h"
 #undef private
 #undef protected
 
@@ -60,7 +57,7 @@ protected:
 
 class FakeCollAlgComponent : public CollAlgComponent {
 public:
-    FakeCollAlgComponent() : CollAlgComponent(nullptr, DevType::DEV_TYPE_950, 0, 1){};
+    FakeCollAlgComponent() : CollAlgComponent(nullptr, DevType::DEV_TYPE_910_95, 0, 1){};
     HcclResult Orchestrate(const CollAlgOperator &op, const CollAlgParams &params,
                                    InsQuePtr queue, string &algName)
     {
@@ -94,17 +91,16 @@ TEST_F(Mc2CompontTest, should_success_when_calling_AllocCommResource_V2)
     MOCKER_CPP(&Mc2Compont::AllocV2).stubs();
     MOCKER_CPP(&Mc2Compont::GenerateAlgoTemplatesV2).stubs();
     MOCKER_CPP(&Mc2Compont::GenerateCcuServer).stubs();
-    void * commContext;
-    EXPECT_NO_THROW(mc2Compont.AllocCommResource((void *)&mc2Tiling, &commContext));
+    EXPECT_NO_THROW(mc2Compont.AllocCommResource((void *)&mc2Tiling, nullptr));
 }
 
 TEST_F(Mc2CompontTest, should_return_success_when_calling_Alloc)
 {
     // when
-    MOCKER(CcuRep::GetTokenInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1000));
+    MOCKER(CcuRep::GetTokenInfo).stubs().with(any(), any()).will(returnValue(1000));
     HcclCombinOpParam opParam;
-    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(static_cast<void *>(&opParam)));
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue((void *)0x10000));
+    MOCKER(HrtMallocHost).stubs().with(any()).will(returnValue(static_cast<void *>(&opParam)));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue((void *)0x10000));
 
     // then
     std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();
@@ -114,16 +110,17 @@ TEST_F(Mc2CompontTest, should_return_success_when_calling_Alloc)
 
     void *commContext;
     // check
-    EXPECT_NO_THROW(mc2Compont.Alloc());
+    EXPECT_NO_THROW(mc2Compont.Alloc(&commContext));
+    EXPECT_NE(nullptr, mc2Compont.combinOpParamBuffer);
 }
 
 TEST_F(Mc2CompontTest, should_return_success_when_calling_AllocV2)
 {
     // when
-    MOCKER(CcuRep::GetTokenInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1000));
+    MOCKER(CcuRep::GetTokenInfo).stubs().with(any(), any()).will(returnValue(1000));
     HcclCombinOpParam opParam;
-    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(static_cast<void *>(&opParam)));
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue((void *)0x10000));
+    MOCKER(HrtMallocHost).stubs().with(any()).will(returnValue(static_cast<void *>(&opParam)));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue((void *)0x10000));
 
     // then
     std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();
@@ -144,19 +141,20 @@ TEST_F(Mc2CompontTest, should_return_success_when_calling_AllocV2)
     commConfigPtr->srcDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
     commConfigPtr->dstDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
 
-    EXPECT_NO_THROW(mc2Compont.AllocV2());
+    EXPECT_NO_THROW(mc2Compont.AllocV2(&commContext));
+    EXPECT_NE(nullptr, mc2Compont.combinOpParamBuffer);
 
     free(mc2TilingPtr);
 }
 
 TEST_F(Mc2CompontTest, should_return_success_when_calling_generateCcuServer)
 {
-    MOCKER(CcuCtxMgr::AllocRes).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(CcuCtxMgr::AllocRes).stubs().with(any(), any(), any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(InsExeQue::RegisterExtendInstruction)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(InsExeQue::DeregisterExtendInstruction).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(InsExeQue::DeregisterExtendInstruction).stubs().with(any(), any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     // then
     std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();
     Mc2Compont mc2Compont(comm.get());
@@ -176,12 +174,12 @@ TEST_F(Mc2CompontTest, should_return_success_when_calling_generateCcuServer)
 
 TEST_F(Mc2CompontTest, should_return_success_when_calling_generateCcuServer_and_server_exist)
 {
-    MOCKER(CcuCtxMgr::AllocRes).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(CcuCtxMgr::AllocRes).stubs().with(any(), any(), any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(InsExeQue::RegisterExtendInstruction)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(InsExeQue::DeregisterExtendInstruction).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(InsExeQue::DeregisterExtendInstruction).stubs().with(any(), any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     // then
     std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();
     Mc2Compont mc2Compont(comm.get());
@@ -222,10 +220,10 @@ TEST_F(Mc2CompontTest, should_return_false_when_calling_CompareMissionMap)
 
 TEST_F(Mc2CompontTest, should_return_success_when_calling_generateCcuServer_and_server_exist_multiOp)
 {
-    MOCKER(CcuCtxMgr::AllocRes).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(CcuCtxMgr::AllocRes).stubs().with(any(), any(), any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(InsExeQue::RegisterExtendInstruction)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     // then
     std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();
@@ -265,7 +263,7 @@ TEST_F(Mc2CompontTest, should_return_success_when_calling_getCcuTaskInfo)
     taskParams[0].push_back(param);
     MOCKER(CcuCtxMgr::GetTaskParam)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskParams))
+        .with(any(), any(), any(), outBound(taskParams))
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     // then
     std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();
@@ -310,7 +308,7 @@ TEST_F(Mc2CompontTest, func_FillCollOperator_test)
     config.reduceType = HcclReduceOp::HCCL_REDUCE_SUM;
     config.dataType = HcclDataType::HCCL_DATA_TYPE_FP32;
     config.outputDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
-    MOCKER_CPP(&CommunicatorImpl::CovertToCurrentCollOperator).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER_CPP(&CommunicatorImpl::CovertToCurrentCollOperator).stubs().with(any(), any(), any());
     mc2Compont.FillCollOperator(config);
 }
 
@@ -331,9 +329,7 @@ TEST_F(Mc2CompontTest, should_skip_GenerateAlgoTemplatesV2_when_has_cache)
     commConfigPtr->srcDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
     commConfigPtr->dstDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
  
-    HcclAlgoInfo hcclAlgoInfo;
     mc2Compont.algoTemplateMap[0x0000000004010408] = {};    // mock algo template sign cache
-    mc2Compont.algoInfoMap_[0x0000000004010408] = hcclAlgoInfo;    // mock algo template sign cache
  
     EXPECT_NO_THROW(mc2Compont.GenerateAlgoTemplatesV2(mc2TilingPtr, algoTemplateRequire));
  
@@ -354,7 +350,7 @@ TEST_F(Mc2CompontTest, func_FillCollOperatorV2_test)
     config.reduceType = HcclReduceOp::HCCL_REDUCE_SUM;
     config.srcDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
     config.dstDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
-    MOCKER_CPP(&CommunicatorImpl::CovertToCurrentCollOperator).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER_CPP(&CommunicatorImpl::CovertToCurrentCollOperator).stubs().with(any(), any(), any());
     mc2Compont.FillCollOperatorV2(config);
 }
 
@@ -410,7 +406,7 @@ TEST_F(Mc2CompontTest, test_MC2Orchestrate)
 
     CollAlgParams collAlgParams;
     std::shared_ptr<InsQueue> insQueue = std::make_shared<InsQueue>();
-    EXPECT_THROW(mc2Compont.MC2Orchestrate(collAlgParams, insQueue, 0), InternalException);
+    EXPECT_THROW(mc2Compont.MC2Orchestrate(collAlgParams, insQueue), InternalException);
 }
 
 TEST_F(Mc2CompontTest, test_MC2AllocCommRes)
@@ -436,7 +432,7 @@ TEST_F(Mc2CompontTest, test_MC2AllocCommRes)
     HcclResult(CollAlgComponent::*)(
         const CollAlgOperator &op, const CollAlgParams &params, const string &algName, InsQuePtr queue))
     .stubs()
-    .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+    .with(any(), any(), any(), any())
     .will(returnValue(HcclResult::HCCL_SUCCESS));
 
     comm.currentCollOperator = std::make_unique<CollOperator>();
@@ -445,7 +441,7 @@ TEST_F(Mc2CompontTest, test_MC2AllocCommRes)
 
     CollAlgParams collAlgParams;
     std::shared_ptr<InsQueue> insQueue = std::make_shared<InsQueue>();
-    EXPECT_THROW(mc2Compont.MC2AllocCommRes(collAlgParams, insQueue, 0), InternalException); // mc2回退抛异常
+    EXPECT_THROW(mc2Compont.MC2AllocCommRes(collAlgParams, insQueue), InternalException); // mc2回退抛异常
 }
 
 TEST_F(Mc2CompontTest, Ut_GetCcuMc2ServerNum_Expect)
@@ -486,7 +482,7 @@ TEST_F(Mc2CompontTest, should_throw_error_when_calling_getCcuTaskInfo)
     taskParams[0].push_back(param);
     MOCKER(CcuCtxMgr::GetTaskParam)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskParams))
+        .with(any(), any(), any(), outBound(taskParams))
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     // then
     std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();

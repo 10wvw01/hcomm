@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -15,8 +15,6 @@
 #include "buffer_type.h"
 #include "phy_topo_builder.h"
 #define private public
-#include "dev_buffer.h"
-#include "rma_buffer.h"
 #include "ccu_alg_mesh_1D.h"
 #include "ccu_alg_mesh_2D.h"
 #include "env_config.h"
@@ -79,7 +77,7 @@ protected:
         MOCKER_CPP(&LocalRmaBufManager::Reg,
             LocalRmaBuffer * (LocalRmaBufManager::*)(std::shared_ptr<CcuBuffer> ccuBuffer, const PortData &portData))
             .stubs()
-            .with(mockcpp::any(), mockcpp::any())
+            .with(any(), any())
             .will(returnValue(rmaBuf));
         comm.rankSize = xDimSize * yDimSize;
         comm.myRank = myRank;
@@ -869,8 +867,8 @@ TEST_F(CCUAlgorithmTest, CCUGetMissionParams1D)
     InitComm(xDimSize, yDimSize, myRank, comm);
     void *rdmaHandle = (void *)0x100;
     RdmaHandleManager::GetInstance().tokenInfoMap[rdmaHandle] = make_unique<TokenInfoManager>(0, rdmaHandle);
-    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
-    MOCKER(HraGetDieAndFuncId).stubs().with(mockcpp::any()).will(returnValue(std::pair<uint32_t, uint32_t>(0, 0)));
+    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(any(), any()).will(returnValue(rdmaHandle));
+    MOCKER(HraGetDieAndFuncId).stubs().with(any()).will(returnValue(std::pair<uint32_t, uint32_t>(0, 0)));
     GenTopoFile();
     PhyTopoBuilder phyTopoBuilder;
     phyTopoBuilder.Build("topo.json");
@@ -904,8 +902,8 @@ TEST_F(CCUAlgorithmTest, CCUGetMissionParams2D_RS)
     CommunicatorImpl comm;
     InitComm(xDimSize, yDimSize, myRank, comm);
     void *rdmaHandle = (void *)0x100;
-    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
-    MOCKER(HraGetDieAndFuncId).stubs().with(mockcpp::any()).will(returnValue(std::pair<uint32_t, uint32_t>(0, 0)));
+    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(any(), any()).will(returnValue(rdmaHandle));
+    MOCKER(HraGetDieAndFuncId).stubs().with(any()).will(returnValue(std::pair<uint32_t, uint32_t>(0, 0)));
 
     CcuComponent ccuComponent(&comm);
 
@@ -942,8 +940,8 @@ TEST_F(CCUAlgorithmTest, CCUGetMissionParams2D_AG)
     CommunicatorImpl comm;
     InitComm(xDimSize, yDimSize, myRank, comm);
     void *rdmaHandle = (void *)0x100;
-    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
-    MOCKER(HraGetDieAndFuncId).stubs().with(mockcpp::any()).will(returnValue(std::pair<uint32_t, uint32_t>(0, 0)));
+    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(any(), any()).will(returnValue(rdmaHandle));
+    MOCKER(HraGetDieAndFuncId).stubs().with(any()).will(returnValue(std::pair<uint32_t, uint32_t>(0, 0)));
 
     CcuComponent ccuComponent(&comm);
 

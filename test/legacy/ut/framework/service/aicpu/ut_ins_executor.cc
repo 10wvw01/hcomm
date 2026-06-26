@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -45,9 +45,8 @@ protected:
     virtual void SetUp()
     {
         MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
-        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
-        MOCKER_CPP(&RtsqBase::QuerySqDepth).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(AC_SQE_MAX_CNT)));
-        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(0)));
+        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(static_cast<u32>(0)));
         MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
 
         std::cout << "A Test case in InsExecutorTest SetUp" << std::endl;
@@ -137,9 +136,9 @@ public:
          return rmaBufferLiteVec[type].get();
     }
 
-    MirrorTaskManagerLite *GetMirrorTaskMgrLite() override
+    MirrorTaskManager *GetMirrorTaskMgr() override
     {
-        return mirrorTaskMgrLite.get();
+        return mirrorTaskMgr.get();
     }
 
     HostDeviceSyncNotifyLiteMgr   hostDeviceSyncNotifyLiteMgr;
@@ -149,10 +148,10 @@ public:
     Cnt1tonNotifyLiteMgr          cnt1tonNotifyLiteMgr;
     ConnectedLinkMgr connectedLinkMgr;
 
-    std::unique_ptr<MirrorTaskManagerLite>           mirrorTaskMgrLite
-    = std::make_unique<MirrorTaskManagerLite>();
+    std::unique_ptr<MirrorTaskManager>           mirrorTaskMgr
+    = std::make_unique<MirrorTaskManager>(0, &GlobalMirrorTasks::Instance(), true);
 
-    std::unique_ptr<MemTransportLiteMgr> transportLiteMgr = std::make_unique<MemTransportLiteMgr>(mirrorTaskMgrLite.get());
+    std::unique_ptr<MemTransportLiteMgr> transportLiteMgr = std::make_unique<MemTransportLiteMgr>(mirrorTaskMgr.get());
     CollOperator                  currentOp;
     std::vector<std::unique_ptr<RmaBufferLite>> rmaBufferLiteVec;
     std::unordered_map<DataBuffer, SendRecvItemTokenInfo> sendRecvTokenMap;

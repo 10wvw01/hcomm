@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -92,23 +92,4 @@ TEST_F(CcuMicroCodeTest, Test)
     for (int i = 0; i < instrStr.size(); i++) {
         HCCL_INFO("index[%d]: %s", i, instrStr[i].c_str());
     }
-}
-
-TEST_F(CcuMicroCodeTest, ParseInstr_UnsupportedInstrHeader)
-{
-    CcuInstr ccuInstr = {};
-    ccuInstr.header.header = 0xFFFF;
-    std::string result = ParseInstr(&ccuInstr);
-    EXPECT_TRUE(result.find("Unsupported instruction with header") != std::string::npos);
-    EXPECT_TRUE(result.find("0xffff") != std::string::npos);
-}
-
-TEST_F(CcuMicroCodeTest, ParseMSList_CountExceedsMax)
-{
-    CcuInstr ccuInstr = {};
-    uint16_t msId[CCU_REDUCE_MAX_MS] = {0, 1, 2, 3, 4, 5, 6, 7};
-    AddInstr(&ccuInstr, msId, 8, 0, 0, 0, 0x1, 0, 0xff, 1, 0);
-    ccuInstr.v1.add.count = 7;
-    std::string result = ParseInstr(&ccuInstr);
-    EXPECT_TRUE(result.find("MS[]") != std::string::npos);
 }

@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -26,9 +26,6 @@
 #include "local_ipc_rma_buffer.h"
 #include "remote_rma_buffer.h"
 #include "communicator_impl.h"
-#include "dev_buffer.h"
-#include "rma_buffer.h"
-#include "internal_exception.h"
 #undef private
 
 using namespace Hccl;
@@ -109,7 +106,7 @@ TEST_F(UbMemoryTransportMgrTest, should_return_success_when_calling_TransportsCo
     linkDatas.push_back(linkData);
     cout<<1<<endl;
     IpAddress          ipAddress("1.0.0.0");
-    shared_ptr<Socket> fakeSocket = make_shared<Socket>(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    unique_ptr<Socket> fakeSocket = make_unique<Socket>(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
     SocketConfig       socketConfig(linkData.GetRemoteRankId(), linkData, comm.GetEstablishLinkSocketTag());
     comm.GetSocketManager().connectedSocketMap[socketConfig] = std::move(fakeSocket);
     cout<<2<<endl;
@@ -120,11 +117,11 @@ TEST_F(UbMemoryTransportMgrTest, should_return_success_when_calling_TransportsCo
     char* testStr = "test"; 
     transportManager.BatchCreateTransport(linkDatas);
     cout<<4<<endl;
-    MOCKER(HrtRaSocketBlockSend).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtRaSocketBlockSend).stubs().with(any(), any(), any()).will(ignoreReturnValue());
     MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue((SocketStatus)SocketStatus::OK));
     MOCKER_CPP(&UbMemoryTransport::SendMemInfo).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&UbMemoryTransport::RecvMemInfo).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&UbMemoryTransport::RecvMemProcess).stubs().will(ignoreReturnValue());
+
     u64 res = 1;
     MOCKER(&CheckCollOperator).stubs().with().will(ignoreReturnValue());
     MOCKER(&HrtGetDevicePhyIdByIndex).stubs().with().will(returnValue(1));

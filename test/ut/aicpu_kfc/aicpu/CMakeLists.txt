@@ -27,9 +27,8 @@ target_compile_options(aicpu_kfc_utest_aicpu PRIVATE
 
 target_link_libraries(aicpu_kfc_utest_aicpu  PRIVATE
     $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
-    -pthread
+    -lpthread
     hccl_llt
     -Wl,--whole-archive
     -Wl,--no-whole-archi
@@ -38,5 +37,8 @@ target_link_libraries(aicpu_kfc_utest_aicpu  PRIVATE
     -ldl
 )
 
-enable_testing()
-add_test(NAME aicpu_kfc_utest_aicpu COMMAND aicpu_kfc_utest_aicpu)
+add_dependencies(aicpu_kfc_utest_aicpu hccl_llt)
+run_llt_test(
+   TARGET aicpu_kfc_utest_aicpu
+   TASK_NUM 1
+)

@@ -67,15 +67,10 @@
 #include "topoinfo_exchange_dispatcher.h"
 #include "heartbeat.h"
 #include <dirent.h>
-#include "hccl/hccl_res.h"
+#include "hccl_api.h"
 using namespace std;
 
 using namespace hccl;
-
-inline void UtInitHcclCommConfig(HcclCommConfig &config)
-{
-    HcclCommConfigInit(&config);
-}
 
 // 1KB
 #define HCCL_COM_DATA_SIZE 1024
@@ -149,7 +144,7 @@ void When_Need_HcclGetRootInfo(void);
         .will(returnValue(HCCL_SUCCESS));                                                           \
         MOCKER_CPP(&HcclCommunicator::ExecOp)                                                       \
         .stubs()                                                                                    \
-        .with(mockcpp::any())                                                                                \
+        .with(any())                                                                                \
         .will(returnValue(HCCL_SUCCESS));                                                           \
         Ut_Clusterinfo_File_Create(rankTableFileName,                                               \
             rank_table_910_1server_2rank);                                                          \

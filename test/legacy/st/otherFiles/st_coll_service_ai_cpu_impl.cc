@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -60,10 +60,10 @@ protected:
         MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
         MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
         MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
-        MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(fakeDevPhyId));
+        MOCKER(HrtIpcSetNotifyName).stubs().with(any(), outBoundP(fakeName, sizeof(fakeName)), any());
         MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_910_95)));
     }
 
     virtual void TearDown()
@@ -421,10 +421,10 @@ TEST_F(CollServiceAiCpuImplTest, St_AllocOpMem_When_Op_ALLTOALLVC_Expect_Success
 
 TEST_F(CollServiceAiCpuImplTest, reg_port_ub_first_time_get_then_second_no_throw_aicpu)
 {
-    MOCKER(HrtIpcSetMemoryName).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtDevMemAlignWithPage).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtIpcDestroyMemoryName).stubs().with(mockcpp::any());
-    MOCKER(HrtUbDevQueryInfo).stubs().with(mockcpp::any(), mockcpp::any());
+    MOCKER(HrtIpcSetMemoryName).stubs().with(any(), any(), any(), any());
+    MOCKER(HrtDevMemAlignWithPage).stubs().with(any(), any(), any(), any(), any());
+    MOCKER(HrtIpcDestroyMemoryName).stubs().with(any());
+    MOCKER(HrtUbDevQueryInfo).stubs().with(any(), any());
     shared_ptr<DevBuffer> devBuffer = DevBuffer::Create(0x100, 0x100);
     BufferType bufferType = BufferType::SCRATCH;
 
@@ -437,9 +437,9 @@ TEST_F(CollServiceAiCpuImplTest, reg_port_ub_first_time_get_then_second_no_throw
 
     void *rdmaHandle = (void *)0x200;
 
-    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
+    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(any(), any()).will(returnValue(rdmaHandle));
 
-    auto res = localRmaBufManager.Reg(opTag, bufferType, devBuffer, port, LinkProtocol::UB_CTP);
+    auto res = localRmaBufManager.Reg(opTag, bufferType, devBuffer, port);
     EXPECT_NE(nullptr, res);
     EXPECT_EQ(RmaType::UB, res->GetRmaType());
     auto res2 = localRmaBufManager.Get(opTag, port, bufferType);
@@ -447,7 +447,7 @@ TEST_F(CollServiceAiCpuImplTest, reg_port_ub_first_time_get_then_second_no_throw
     std::cout << res->Describe() << std::endl;
 
     // 重复注册逻辑修改，不再抛异常，而是返回注册好的资源
-    EXPECT_NO_THROW(localRmaBufManager.Reg(opTag, bufferType, devBuffer, port, LinkProtocol::UB_CTP));
+    EXPECT_NO_THROW(localRmaBufManager.Reg(opTag, bufferType, devBuffer, port));
     auto res3 = localRmaBufManager.Get(opTag, port, bufferType);
     EXPECT_EQ(res, res3);
 }
@@ -506,12 +506,12 @@ TEST_F(CollServiceAiCpuImplTest, test_RecoverTransport)
 
     MOCKER_CPP(&LocalRmaBufManager::Reg,
                LocalRmaBuffer *
-                   (LocalRmaBufManager::*)(const std::string &, BufferType, std::shared_ptr<Buffer>, const PortData &, LinkProtocol))
+                   (LocalRmaBufManager::*)(const std::string &, BufferType, std::shared_ptr<Buffer>, const PortData &))
         .stubs()
         .will(returnValue(rmaBuffer));
 
     void *addr = reinterpret_cast<void *>(0x12345678);
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(addr));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(addr));
     MOCKER(HrtFree).stubs();
 
     CommunicatorImpl comm;
@@ -607,12 +607,12 @@ TEST_F(CollServiceAiCpuImplTest, test_register_ccl_buffer)
 
     MOCKER_CPP(&LocalRmaBufManager::Reg,
                LocalRmaBuffer *
-                   (LocalRmaBufManager::*)(const std::string &, BufferType, std::shared_ptr<Buffer>, const PortData &, LinkProtocol))
+                   (LocalRmaBufManager::*)(const std::string &, BufferType, std::shared_ptr<Buffer>, const PortData &))
         .stubs()
         .will(returnValue(rmaBuffer));
 
     void *addr = reinterpret_cast<void *>(0x12345678);
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(addr));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(addr));
     MOCKER(HrtFree).stubs();
 
     CommunicatorImpl comm;
@@ -683,7 +683,7 @@ TEST_F(CollServiceAiCpuImplTest, MemTransportManager_getpackeddata)
     // mock
     MOCKER_CPP(&MemTransportManager::IsAllOffloadTransportReady, bool(MemTransportManager::*)(const std::string &))
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(true));
 
     // when
@@ -748,15 +748,15 @@ TEST_F(CollServiceAiCpuImplTest, test_coll_service_aicpu_resume)
     service.connectionsBuilders.emplace(comm.GetId(), make_unique<ConnectionsBuilder>(comm));
     service.connectionsBuilders[comm.GetId()]->availableLinks.insert(linkData);
     MOCKER_CPP(&RmaConnManager::BatchCreate).stubs();
-    MOCKER_CPP(&MemTransportManager::BatchBuildOpbasedTransports).stubs().with(mockcpp::any());
+    MOCKER_CPP(&MemTransportManager::BatchBuildOpbasedTransports).stubs().with(any());
     MOCKER_CPP(&MemTransportManager::IsAllOpbasedTransportReady).stubs().with().will(returnValue(true));
-    MOCKER_CPP(&CollServiceAiCpuImpl::SetHcclKernelLaunchParam).stubs().with(mockcpp::any(), mockcpp::any());
+    MOCKER_CPP(&CollServiceAiCpuImpl::SetHcclKernelLaunchParam).stubs().with(any(), any());
     RtsNotify notify(false);
     RtsNotify notify1(false);
     MOCKER_CPP(&HostDeviceSyncNotifyManager::GetHostWaitNotify).stubs().with().will(returnValue(&notify));
     MOCKER_CPP(&HostDeviceSyncNotifyManager::GetDeviceWaitNotify).stubs().with().will(returnValue(&notify1));
-    MOCKER_CPP(&Hccl::MirrorTaskManager::AddTaskInfo).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(HrtNotifyRecord).stubs().with(mockcpp::any());
+    MOCKER_CPP(&Hccl::MirrorTaskManager::AddTaskInfo).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER(HrtNotifyRecord).stubs().with(any());
     MOCKER(HrtNotifyWaitWithTimeOut).stubs();
 
     service.Resume();
@@ -776,10 +776,10 @@ TEST_F(CollServiceAiCpuImplTest, test_init_LoadWithOpBasedMode)
     MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
     MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
     MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
-    MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(fakeDevPhyId));
+    MOCKER(HrtIpcSetNotifyName).stubs().with(any(), outBoundP(fakeName, sizeof(fakeName)), any());
     MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_910_95)));
 
     // 资源初始化
     MOCKER_CPP(&CcuInsPreprocessor::Preprocess).stubs().with().will(ignoreReturnValue());
@@ -787,12 +787,12 @@ TEST_F(CollServiceAiCpuImplTest, test_init_LoadWithOpBasedMode)
 
     Buffer *buf = nullptr;
     LocalRmaBuffer *rmaBuf = nullptr;
-    MOCKER_CPP(&DataBufManager::Get).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(buf));
+    MOCKER_CPP(&DataBufManager::Get).stubs().with(any(), any(), any()).will(returnValue(buf));
     MOCKER_CPP(
         &LocalRmaBufManager::Reg,
-        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, BufferType, std::shared_ptr<Buffer>, const PortData &, LinkProtocol))
+        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, BufferType, std::shared_ptr<Buffer>, const PortData &))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(rmaBuf));
     RtsNotify notify(false);
     RtsNotify notify1(false);
@@ -800,11 +800,11 @@ TEST_F(CollServiceAiCpuImplTest, test_init_LoadWithOpBasedMode)
     MOCKER_CPP(&HostDeviceSyncNotifyManager::GetDeviceWaitNotify).stubs().with().will(returnValue(&notify1));
     MOCKER_CPP(&HostDeviceSyncNotifyManager::GetPackedData)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(std::vector<char>{'1', '2'}));
     void *ptr1 = (void*)1;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr1));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr1));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
 
     fakeComm.cclBuffer = DevBuffer::Create(0x100, 0x100);
     fakeComm.status = CommStatus::COMM_READY;
@@ -860,7 +860,7 @@ TEST_F(CollServiceAiCpuImplTest, test_init_LoadWithOpBasedMode)
 
     fakeComm.InitCollService();
     fakeComm.CollAlgComponentInit();
-    MOCKER_CPP(&CollAlgComponent::ExecAlgSelect).stubs().with(mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER_CPP(&CollAlgComponent::ExecAlgSelect).stubs().with(any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     OpExecuteConfig opConfig;  // aicpu 展开
     opConfig.accState = AcceleratorState::AICPU_TS;
     fakeComm.opExecuteConfig = opConfig;
@@ -870,36 +870,36 @@ TEST_F(CollServiceAiCpuImplTest, test_init_LoadWithOpBasedMode)
     CollAlgOpReq collAlgOpReq;
     collAlgOpReq.algName = "testAlg";
     collAlgOpReq.resReq.primQueueNum = 1;
-    CollAlgComponent collAlgComponent(nullptr, DevType::DEV_TYPE_950, 0, 1);
+    CollAlgComponent collAlgComponent(nullptr, DevType::DEV_TYPE_910_95, 0, 1);
     MOCKER_CPP_VIRTUAL(collAlgComponent, &CollAlgComponent::Orchestrate,
                        HcclResult(CollAlgComponent::*)(const CollAlgOperator &op, const CollAlgParams &params,
                                                        const string &algName, InsQuePtr queue))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any(), any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER_CPP_VIRTUAL(collAlgComponent, &CollAlgComponent::CalcResOffload,
                        HcclResult(CollAlgComponent::*)(const OpType &opType, const u64 &dataSize, const HcclDataType &dataType,
                                                        const OpExecuteConfig &opConfig, CollOffloadOpResReq &resReq))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any(), any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER_CPP_VIRTUAL(collAlgComponent, &CollAlgComponent::GetCollAlgOpReq)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(collAlgOpReq));
     MOCKER_CPP(&Trace::Save).stubs();
     MOCKER_CPP(&CollServiceAiCpuImpl::AllocOpMem).stubs();
     MOCKER_CPP(&Stream::InitDevPhyId).stubs();
     MOCKER_CPP(&CollServiceBase::SaveMirrorDfxOpInfo).stubs();
-    MOCKER_CPP(&CollServiceAiCpuImpl::AddPostToUserStream).stubs().with(mockcpp::any());
-    MOCKER_CPP(&CollServiceAiCpuImpl::AddWaitToUserStream).stubs().with(mockcpp::any());
+    MOCKER_CPP(&CollServiceAiCpuImpl::AddPostToUserStream).stubs().with(any());
+    MOCKER_CPP(&CollServiceAiCpuImpl::AddWaitToUserStream).stubs().with(any());
     MOCKER_CPP(&HostDeviceSyncNotifyManager::GetPackedData)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(std::vector<char>{'1', '2'}));
     MOCKER_CPP(&Trace::Save).stubs();
-    MOCKER_CPP(&CollServiceAiCpuImpl::SetHcclKernelLaunchParam).stubs().with(mockcpp::any(), mockcpp::any());
-    MOCKER_CPP(&CollServiceAiCpuImpl::AicpuKernelEntranceLaunch).stubs().with(mockcpp::any());
+    MOCKER_CPP(&CollServiceAiCpuImpl::SetHcclKernelLaunchParam).stubs().with(any(), any());
+    MOCKER_CPP(&CollServiceAiCpuImpl::AicpuKernelEntranceLaunch).stubs().with(any());
 
     CollOperator op;
     op.inputMem = DevBuffer::Create(0x100, 10);
@@ -918,11 +918,11 @@ TEST_F(CollServiceAiCpuImplTest, test_init_LoadWithOpBasedMode)
 
 TEST_F(CollServiceAiCpuImplTest, test_GetSnapShotDynamicBuf)
 {
-    MOCKER_CPP(&ConnectionsBuilder::BatchBuild).stubs().with(mockcpp::any(), mockcpp::any());
-    MOCKER_CPP(&MemTransportManager::BatchBuildOpbasedTransports).stubs().with(mockcpp::any());
-    MOCKER_CPP(&MemTransportManager::BatchBuildOffloadTransports).stubs().with(mockcpp::any(), mockcpp::any());
+    MOCKER_CPP(&ConnectionsBuilder::BatchBuild).stubs().with(any(), any());
+    MOCKER_CPP(&MemTransportManager::BatchBuildOpbasedTransports).stubs().with(any());
+    MOCKER_CPP(&MemTransportManager::BatchBuildOffloadTransports).stubs().with(any(), any());
     MOCKER_CPP(&MemTransportManager::IsAllOpbasedTransportReady).stubs().with().will(returnValue(true));
-    MOCKER_CPP(&MemTransportManager::IsAllOffloadTransportReady).stubs().with(mockcpp::any()).will(returnValue(true));
+    MOCKER_CPP(&MemTransportManager::IsAllOffloadTransportReady).stubs().with(any()).will(returnValue(true));
 
     CommunicatorImpl comm;
     comm.InitMemTransportManager();
@@ -944,12 +944,12 @@ TEST_F(CollServiceAiCpuImplTest, test_GetSnapShotDynamicBuf)
     u32 utCntCke = 3;
 
     CollServiceAiCpuImpl service(&comm);
-    CollAlgComponent collAlgComponent(nullptr, DevType::DEV_TYPE_950, 0, 1);
+    CollAlgComponent collAlgComponent(nullptr, DevType::DEV_TYPE_910_95, 0, 1);
     MOCKER_CPP_VIRTUAL(collAlgComponent, &CollAlgComponent::GetCollAlgOpReq)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(collAlgOpReq));
-    comm.collAlgComponent = make_shared<CollAlgComponent>(nullptr, DevType::DEV_TYPE_950, 0, 1);
+    comm.collAlgComponent = make_shared<CollAlgComponent>(nullptr, DevType::DEV_TYPE_910_95, 0, 1);
     CollOperator op;
     BinaryStream bs{};
 
@@ -978,11 +978,11 @@ TEST_F(CollServiceAiCpuImplTest, st_GetAlgExecParam_When_Aicpu_Expect_ReturnNotS
     CollServiceAiCpuImpl service(&comm);
  
     bool clearEnable = true;
-    int32_t numBlocks = 2;
+    int32_t blockDim = 2;
     void* commContext = nullptr;
     u64 len = 0;
 
-    EXPECT_EQ(service.GetAlgExecParam(clearEnable, numBlocks, commContext, len), HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(service.GetAlgExecParam(clearEnable, blockDim, commContext, len), HCCL_E_NOT_SUPPORT);
 }
 
 TEST_F(CollServiceAiCpuImplTest, test_LoadWithOffloadMode_Success)
@@ -992,30 +992,30 @@ TEST_F(CollServiceAiCpuImplTest, test_LoadWithOffloadMode_Success)
 
     Buffer *buf = nullptr;
     LocalRmaBuffer *rmaBuf = nullptr;
-    MOCKER_CPP(&DataBufManager::Get).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(buf));
+    MOCKER_CPP(&DataBufManager::Get).stubs().with(any(), any(), any()).will(returnValue(buf));
     MOCKER_CPP(
         &LocalRmaBufManager::Reg,
-        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, BufferType, std::shared_ptr<Buffer>, const PortData &, LinkProtocol))
+        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, BufferType, std::shared_ptr<Buffer>, const PortData &))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(rmaBuf));
-    MOCKER_CPP(&CollServiceAiCpuImpl::SetHcclKernelLaunchParam).stubs().with(mockcpp::any(), mockcpp::any());
+    MOCKER_CPP(&CollServiceAiCpuImpl::SetHcclKernelLaunchParam).stubs().with(any(), any());
     MOCKER_CPP(&Trace::Save).stubs();
  
     CollAlgOpReq collAlgOpReq;
     collAlgOpReq.algName = "testAlg";
     collAlgOpReq.resReq.primQueueNum = 1;
-    CollAlgComponent collAlgComponent(nullptr, DevType::DEV_TYPE_950, 0, 1);
+    CollAlgComponent collAlgComponent(nullptr, DevType::DEV_TYPE_910_95, 0, 1);
     MOCKER_CPP_VIRTUAL(collAlgComponent, &CollAlgComponent::GetCollAlgOpReq)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(collAlgOpReq));
  
     vector<char> fakeBuffer{'0'};
     DevBuffer dataBuffer(8);
     RtsNotify notify(false);
     RtsNotify notify1(false);
-    MOCKER_CPP(&DataBufManager::Get).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(&dataBuffer));
+    MOCKER_CPP(&DataBufManager::Get).stubs().with(any(), any(), any()).will(returnValue(&dataBuffer));
     MOCKER_CPP(&HostDeviceSyncNotifyManager::GetHostWaitNotify).stubs().with().will(returnValue(&notify));
     MOCKER_CPP(&HostDeviceSyncNotifyManager::GetDeviceWaitNotify).stubs().with().will(returnValue(&notify1));
  
@@ -1059,7 +1059,7 @@ TEST_F(CollServiceAiCpuImplTest, test_LoadWithOffloadMode_Success)
  
     comm.InitCollService();
     comm.CollAlgComponentInit();
-    MOCKER_CPP(&CollAlgComponent::ExecAlgSelect).stubs().with(mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER_CPP(&CollAlgComponent::ExecAlgSelect).stubs().with(any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     OpExecuteConfig opConfig;  // aicpu 展开
     opConfig.accState = AcceleratorState::AICPU_TS;
     comm.opExecuteConfig = opConfig;
@@ -1085,7 +1085,7 @@ TEST_F(CollServiceAiCpuImplTest, test_LoadWithOffloadMode_Success)
     auto stream = std::make_unique<Stream>((void*)1);
     MOCKER_CPP(&HostDeviceSyncNotifyManager::GetPackedData)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(std::vector<char>{'1', '2'}));
     MOCKER_CPP(&Trace::Save).stubs();
     MOCKER_CPP(&CollServiceBase::SaveMirrorDfxOpInfo).stubs();

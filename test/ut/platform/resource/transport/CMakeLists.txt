@@ -10,8 +10,6 @@
 set(hccl_utest_platform_transport_list
     main.cc
     ut_aicpu_transport_device_p2p_utest.cc
-    ut_transport_ibverbs_utest.cc
-    ut_ub_transport_lite_impl_rmtbuffer_utest.cc
 )
 add_executable(hccl_utest_platform_transport  ${hccl_utest_platform_transport_list})
 
@@ -29,23 +27,24 @@ target_compile_definitions(hccl_utest_platform_transport    PRIVATE
 target_compile_options(hccl_utest_platform_transport   PRIVATE 
     -U_FORTIFY_SOURCE
     -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
-    $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++14>
 )
 
 
 target_link_libraries(hccl_utest_platform_transport  PRIVATE
     $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
-    -pthread
+    -lpthread
     hccl_llt
     -Wl,--whole-archive
     -Wl,--no-whole-archi
     -lgcov
     -lrt
-    -pthread
+    -lpthread
 )
 
 add_dependencies(hccl_utest_platform_transport hccl_llt)
 
-enable_testing()
-add_test(NAME hccl_utest_platform_transport COMMAND hccl_utest_platform_transport)
+run_llt_test(
+    TARGET  hccl_utest_platform_transport
+    TASK_NUM 1
+)

@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -73,39 +73,39 @@ TEST(UbLocalNotifyTest, ub_local_notify_initialize) {
     HrtDevResAddrInfo resAddrInfo;
     MOCKER(HrtGetDevResAddress)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(resAddrInfo));
 
     RequestHandle fakeReqHandle = 1;
 
     vector<char_t> out;
-    out.resize(sizeof(struct MrRegInfoT));
-    struct MrRegInfoT* info = reinterpret_cast<struct MrRegInfoT *>(out.data());
+    out.resize(sizeof(struct mr_reg_info_t));
+    struct mr_reg_info_t* info = reinterpret_cast<struct mr_reg_info_t *>(out.data());
     memcpy_s(info->out.key.value, HRT_UB_MEM_KEY_MAX_LEN, fakeKey, HRT_UB_MEM_KEY_MAX_LEN);
     info->out.key.size = HRT_UB_MEM_KEY_MAX_LEN;
-    info->out.ub.tokenId = fakeTokenId;
-    info->out.ub.targetSegHandle = fakeSegVa;
+    info->out.ub.token_id = fakeTokenId;
+    info->out.ub.target_seg_handle = fakeSegVa;
  
     MOCKER(RaUbLocalMemRegAsync).stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBound(out), outBound(reinterpret_cast<void*>(fakeMemHandle)))
+        .with(any(), any(), outBound(out), outBound(reinterpret_cast<void*>(fakeMemHandle)))
         .will(returnValue(fakeReqHandle));
     MOCKER(RaUbLocalMemUnregAsync).stubs().will(returnValue(fakeReqHandle));
 
-    MOCKER(HrtReleaseDevResAddress).stubs().with(mockcpp::any());
+    MOCKER(HrtReleaseDevResAddress).stubs().with(any());
 
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
+    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910_95));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
     MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
-    MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
+    MOCKER(HrtIpcSetNotifyName).stubs().with(any(), outBoundP(fakeName, sizeof(fakeName)), any());
     MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-    MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any()).will(returnValue(fakeAddress));
+    MOCKER(HrtNotifyGetAddr).stubs().with(any()).will(returnValue(fakeAddress));
     MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
     MOCKER(HrtDeviceGetBareTgid).stubs().will(returnValue(fakePid));
-    MOCKER(HrtNotifyCreateWithFlag).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(notifyInfo));
+    MOCKER(HrtNotifyCreateWithFlag).stubs().with(any(), any()).will(returnValue(notifyInfo));
 
     MOCKER(HrtRaGetNotifyBaseAddr)
         .stubs()
-        .with(mockcpp::any(), outBoundP(&fakeVa, sizeof(fakeVa)), outBoundP(&fakeSize, sizeof(fakeSize)))
+        .with(any(), outBoundP(&fakeVa, sizeof(fakeVa)), outBoundP(&fakeSize, sizeof(fakeSize)))
         .will(returnValue(1));
     pair<u64, u32> notifyInfoPair(fakeMemHandle, 0);
     MOCKER_CPP(&RdmaHandleManager::GetTokenIdInfo).stubs().will(returnValue(notifyInfoPair));

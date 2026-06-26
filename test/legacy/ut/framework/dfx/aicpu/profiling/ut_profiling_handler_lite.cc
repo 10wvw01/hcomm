@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -21,7 +21,6 @@
 #include "task_param.h"
 #include "mirror_task_manager.h"
 #include "communicator_impl_lite.h"
-#include "internal_exception.h"
 #undef private
 #undef protected
 
@@ -104,7 +103,7 @@ TEST_F(ProfilingHandlerLiteTest, ReportHcclOpInfo_test)
     op.staticAddr = false;
     dfxOpInfo->op_ = op;
     dfxOpInfo->tag_ = "testTag";
-    dfxOpInfo->commIndex_ = 0;
+    dfxOpInfo->index_ = 0;
     dfxOpInfo->beginTime_ = 0;
     dfxOpInfo->endTime_ = 1;
     dfxOpInfo->comm_ = &comm;
@@ -126,7 +125,7 @@ TEST_F(ProfilingHandlerLiteTest, ReportHcclOpInfo1_test)
     op.staticAddr = false;
     dfxOpInfo->op_ = op;
     dfxOpInfo->tag_ = "testTag";
-    dfxOpInfo->commIndex_ = 0;
+    dfxOpInfo->index_ = 0;
     dfxOpInfo->beginTime_ = 0;
     dfxOpInfo->endTime_ = 1;
     dfxOpInfo->comm_ = &comm;
@@ -147,7 +146,7 @@ TEST_F(ProfilingHandlerLiteTest, ReportHcclOpInfo2_test)
     op.staticAddr = false;
     dfxOpInfo->op_ = op;
     dfxOpInfo->tag_ = "testTag";
-    dfxOpInfo->commIndex_ = 0;
+    dfxOpInfo->index_ = 0;
     dfxOpInfo->beginTime_ = 0;
     dfxOpInfo->endTime_ = 1;
     dfxOpInfo->comm_ = &comm;
@@ -290,34 +289,4 @@ TEST_F(ProfilingHandlerLiteTest, SetProLevelOn_test)
     handler.SetProL0On(true);
     EXPECT_EQ(true, handler.enableHcclL0_);
     EXPECT_EQ(true, handler.enableHcclL1_);
-}
-
-TEST_F(ProfilingHandlerLiteTest, Ut_ReportHcclOpInfo_When_CommNullptr_Expect_NoThrow)
-{
-    ProfilingHandlerLite &handler = Hccl::ProfilingHandlerLite::GetInstance();
-    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
-    CollOperator op;
-    op.opType = OpType::ALLREDUCE;
-    op.staticAddr = false;
-    dfxOpInfo->op_ = op;
-    dfxOpInfo->tag_ = "testTag";
-    dfxOpInfo->commIndex_ = 0;
-    dfxOpInfo->beginTime_ = 0;
-    dfxOpInfo->endTime_ = 1;
-    dfxOpInfo->comm_ = nullptr;
-    dfxOpInfo->isIndop_ = false;
-    ableNum = 0;
-    handler.enableHcclL0_ = true;
-    EXPECT_NO_THROW(handler.ReportHcclOpInfo(*dfxOpInfo));
-}
-
-TEST_F(ProfilingHandlerLiteTest, Ut_ReportHcclTaskDetails_When_DfxOpInfoNullptr_Expect_NoCrash)
-{
-    ProfilingHandlerLite &handler = Hccl::ProfilingHandlerLite::GetInstance();
-    std::vector<TaskInfo> taskInfoVec;
-    TaskParam taskParam{};
-    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
-    taskInfoVec.push_back(taskInfo);
-    handler.enableHcclL1_ = true;
-    EXPECT_NO_THROW(handler.ReportHcclTaskDetails(taskInfoVec));
 }

@@ -20,12 +20,10 @@
 #include "externalinput.h"
 #include "adapter_rts.h"
 #include "env_config.h"
-#include "aicpu_indop_env.h"
 
 #define private public
 #define protected public
 #include "comm_config_pub.h"
-#include "hccl_communicator.h"
 #undef protected
 #undef private
 using namespace std;
@@ -222,7 +220,6 @@ TEST_F(CommConfigTest, utCommConfig_op_expansion)
     configHandle.opExpansionMode = 4;
     ret = commConfig.SetConfigByVersion(configHandle);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(commConfig.GetConfigIsOnlyAivMode(), true);
 
     g_externalInput.aicpuUnfold = false;
     ret = commConfig.SetConfigByVersion(configHandle);
@@ -287,49 +284,6 @@ TEST_F(CommConfigTest, utCommConfig_deterministic_strcit)
     GlobalMockObject::verify();
 }
 
-TEST_F(CommConfigTest, Ut_GetAicpuUnfoldConfig_When_SetConfigOpExpansionMode_Aicpu_A3_ReturnIsHCCL_SUCCESS)
-{
-    DevType deviceType = DevType::DEV_TYPE_910_93;
-    MOCKER(hrtGetDeviceType)
-    .stubs()
-    .with(outBound(deviceType))
-    .will(returnValue(HCCL_SUCCESS));
-
-    CommConfig commConfig("comm_ID");
-    CommConfigInfo configInfo = { sizeof(CommConfigHandle), COMM_CONFIG_MAGIC_WORD, 4, { 0 } };
-    CommConfigHandle configHandle = { configInfo, 300, 1, "comm_ID", "Unspecified", 3, 132, 4};
-    configHandle.opExpansionMode = 2;
-    HcclResult ret = commConfig.SetConfigOpExpansionMode(configHandle);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-
-    RankTable_t rankTable;
-    rankTable.collectiveId = "192.168.0.101-8000-8001";
-    vector<RankInfo_t> rankVec(2);
-    rankVec[0].rankId = 0;
-    rankVec[0].deviceInfo.devicePhyId = 0;
-    HcclIpAddress ipAddr1(1694542016);
-    rankVec[0].deviceInfo.deviceIp.push_back(ipAddr1); // 101.0.168.192
-    rankVec[0].serverIdx = 0;
-    rankVec[0].serverId = "192.168.0.101";
-    rankVec[1].rankId = 1;
-    rankVec[1].deviceInfo.devicePhyId = 0;
-    HcclIpAddress ipAddr2(1711319232);
-    rankVec[1].deviceInfo.deviceIp.push_back(ipAddr2); // 101.0.168.192
-    rankVec[1].serverIdx = 1;
-    rankVec[1].serverId = "192.168.0.102";
-    rankTable.rankList.assign(rankVec.begin(), rankVec.end());
-    rankTable.deviceNum = 2;
-    rankTable.serverNum = 2;
-    aclrtSetDevice(0);
-
-    HcclRtStream opStream;
-    rtStream_t stream;
-    HcclCommunicator communicator(commConfig);
-    bool flag = communicator.GetAicpuUnfoldConfig();
-    EXPECT_EQ(flag, true);
-    GlobalMockObject::verify();
-}
-
 #if 0
 
 TEST_F(CommConfigTest, utCommConfig_deterministic_strcit_fail)
@@ -354,137 +308,3 @@ TEST_F(CommConfigTest, utCommConfig_deterministic_strcit_fail)
 }
 
 #endif
-
-TEST_F(CommConfigTest, CheckRankIpFamily_ValidIPv4_Success)
-{
-    std::vector<RankInfo_t> rankList(2);
-    
-    HcclIpAddress ip1(0x7f000001);
-    rankList[0].hostIp = ip1;
-    rankList[0].serverId = "server1";
-    
-    HcclIpAddress ip2(0x7f000002);
-    rankList[1].hostIp = ip2;
-    rankList[1].serverId = "server2";
-    
-    HcclResult ret = CheckRankIpFamily(rankList);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(CommConfigTest, CheckRankIpFamily_ValidIPv6_Success)
-{
-    std::vector<RankInfo_t> rankList(2);
-    
-    HcclIpAddress ip1("::1");
-    rankList[0].hostIp = ip1;
-    rankList[0].serverId = "server1";
-    
-    HcclIpAddress ip2("::2");
-    rankList[1].hostIp = ip2;
-    rankList[1].serverId = "server2";
-    
-    HcclResult ret = CheckRankIpFamily(rankList);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(CommConfigTest, CheckRankIpFamily_InvalidHostIpFamily_ReturnParaError)
-{
-    std::vector<RankInfo_t> rankList(1);
-    
-    HcclIpAddress ip1(0x7f000001);
-    rankList[0].hostIp = ip1;
-    rankList[0].serverId = "server1";
-    
-    rankList[0].hostIp.family = 100;
-    
-    HcclResult ret = CheckRankIpFamily(rankList);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-}
-
-TEST_F(CommConfigTest, CheckRankIpFamily_InconsistentHostIpFamily_ReturnParaError)
-{
-    std::vector<RankInfo_t> rankList(2);
-    
-    HcclIpAddress ip1(0x7f000001);
-    rankList[0].hostIp = ip1;
-    rankList[0].serverId = "server1";
-    
-    HcclIpAddress ip2("::1");
-    rankList[1].hostIp = ip2;
-    rankList[1].serverId = "server2";
-    
-    HcclResult ret = CheckRankIpFamily(rankList);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-}
-
-TEST_F(CommConfigTest, CheckRankIpFamily_InvalidDeviceIpFamily_ReturnParaError)
-{
-    std::vector<RankInfo_t> rankList(1);
-    
-    HcclIpAddress ip1(0x7f000001);
-    rankList[0].hostIp = ip1;
-    rankList[0].serverId = "server1";
-    
-    HcclIpAddress deviceIp(0x7f000002);
-    deviceIp.family = 100;
-    rankList[0].deviceInfo.deviceIp.push_back(deviceIp);
-    
-    HcclResult ret = CheckRankIpFamily(rankList);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-}
-
-TEST_F(CommConfigTest, CheckRankIpFamily_InconsistentDeviceIpFamily_ReturnParaError)
-{
-    std::vector<RankInfo_t> rankList(2);
-    
-    HcclIpAddress ip1(0x7f000001);
-    rankList[0].hostIp = ip1;
-    rankList[0].serverId = "server1";
-    
-    HcclIpAddress deviceIp1(0x7f000002);
-    rankList[0].deviceInfo.deviceIp.push_back(deviceIp1);
-    
-    HcclIpAddress ip2(0x7f000003);
-    rankList[1].hostIp = ip2;
-    rankList[1].serverId = "server2";
-    
-    HcclIpAddress deviceIp2("::1");
-    rankList[1].deviceInfo.deviceIp.push_back(deviceIp2);
-    
-    HcclResult ret = CheckRankIpFamily(rankList);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-}
-
-TEST_F(CommConfigTest, CheckRankIpFamily_EmptyDeviceIp_Success)
-{
-    std::vector<RankInfo_t> rankList(1);
-    
-    HcclIpAddress ip1(0x7f000001);
-    rankList[0].hostIp = ip1;
-    rankList[0].serverId = "server1";
-    
-    HcclResult ret = CheckRankIpFamily(rankList);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(CommConfigTest, CheckRankIpFamily_InvalidDeviceIp_Success)
-{
-    std::vector<RankInfo_t> rankList(1);
-    
-    HcclIpAddress ip1(0x7f000001);
-    rankList[0].hostIp = ip1;
-    rankList[0].serverId = "server1";
-    
-    HcclIpAddress invalidIpDevice;
-    rankList[0].deviceInfo.deviceIp.push_back(invalidIpDevice);
-    
-    HcclResult ret = CheckRankIpFamily(rankList);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(CommConfigTest, Check_taskexception_enable)
-{
-    bool taskExceptionEnable = true;
-    hcomm::SetTaskExceptionEnable(taskExceptionEnable);
-    EXPECT_EQ(hcomm::GetTaskExceptionEnable(), taskExceptionEnable);
-}

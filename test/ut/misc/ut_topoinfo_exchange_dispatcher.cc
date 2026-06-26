@@ -75,7 +75,7 @@ TEST_F(TopoExchangeDispatcherTest, ut_processOneSendEvent_sendDataFail)
 
     MOCKER_CPP(&TopoInfoExchangeDispather::SendState::Send)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(1));
 
     HcclResult ret = HCCL_SUCCESS;
@@ -108,17 +108,17 @@ TEST_F(TopoExchangeDispatcherTest, ut_processOneSendEvent_sendDataSuccess)
 
     MOCKER_CPP(&TopoInfoExchangeDispather::SendState::Send)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(0));
 
     MOCKER_CPP(&TopoInfoExchangeDispather::SendState::IsOk)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     MOCKER(hrtRaCtlEventHandle)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));;
 
     HcclResult ret = HCCL_SUCCESS;
@@ -151,17 +151,17 @@ TEST_F(TopoExchangeDispatcherTest, ut_processOneSendEvent_sendAgain)
 
     MOCKER_CPP(&TopoInfoExchangeDispather::SendState::Send)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(0));
 
     MOCKER_CPP(&TopoInfoExchangeDispather::SendState::IsOk)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(false));
 
     MOCKER(hrtRaCtlEventHandle)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_NETWORK));;
 
     HcclResult ret = HCCL_SUCCESS;
@@ -184,14 +184,14 @@ TEST_F(TopoExchangeDispatcherTest, ut_sendHelper_ISendSuccess)
     TopoInfoExchangeDispather workers(&topoServer);
     // set params
     auto socketPtr = std::make_shared<HcclSocket>(netDevCtx, 5);
-    char *buf = reinterpret_cast<char *>(0x1234);
+    char *buf;
     size_t dataLen = 100;
     size_t sendedLen = 80;
     TopoInfoExchangeDispather::SendState txS;
 
     MOCKER_CPP(&HcclSocket::ISend)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(0));
 
     HcclResult ret = HCCL_SUCCESS;
@@ -213,14 +213,14 @@ TEST_F(TopoExchangeDispatcherTest, ut_sendHelper_networkError)
     TopoInfoExchangeDispather workers(&topoServer);
     // set params
     auto socketPtr = std::make_shared<HcclSocket>(netDevCtx, 5);
-    char *buf = reinterpret_cast<char *>(0x1234);
+    char *buf;
     size_t dataLen = 100;
     size_t sendedLen = 80;
     TopoInfoExchangeDispather::SendState txS;
 
     MOCKER_CPP(&HcclSocket::ISend)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_NETWORK));
 
     HcclResult ret = HCCL_SUCCESS;
@@ -242,14 +242,14 @@ TEST_F(TopoExchangeDispatcherTest, ut_sendHelper_internalError)
     TopoInfoExchangeDispather workers(&topoServer);
     // set params
     auto socketPtr = std::make_shared<HcclSocket>(netDevCtx, 5);
-    char *buf = reinterpret_cast<char *>(0x1234);
+    char *buf;
     size_t dataLen = 100;
     size_t sendedLen = 80;
     TopoInfoExchangeDispather::SendState txS;
 
     MOCKER_CPP(&HcclSocket::ISend)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_INTERNAL));
 
     HcclResult ret = HCCL_SUCCESS;
@@ -276,7 +276,7 @@ TEST_F(TopoExchangeDispatcherTest, ut_Teardown)
     std::map<u32, std::shared_ptr<HcclSocket>> connectSockets;
     ret = topoServer.GetConnections(connectSockets);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    ret = topoServer.StopSocketListen(whitelist, hostPort);
+    ret = topoServer.StopSocketListen(whitelist, hostIP, hostPort);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     ret = topoServer.StopNetwork(whitelist, hostIP, hostPort);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -309,7 +309,7 @@ TEST_F(TopoExchangeDispatcherTest, ut_processOneSendEvent_sendDataOnceFail)
 
     MOCKER_CPP(&TopoInfoExchangeDispather::SendState::Send)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(1));
 
     HcclResult ret = HCCL_SUCCESS;
@@ -322,27 +322,27 @@ TEST_F(TopoExchangeDispatcherTest, ut_broadcastgroupleaderinfo)
 {
     MOCKER_CPP(&TopoInfoExchangeDispather::SendState::Send)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(0));
  
     MOCKER_CPP(&TopoInfoExchangeDispather::SendState::IsOk)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
  
     MOCKER(hrtRaCtlEventHandle)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
  
     MOCKER(hrtRaCreateEventHandle)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
  
     MOCKER(hrtRaDestroyEventHandle)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
  
     // create dispatcher
@@ -378,27 +378,27 @@ TEST_F(TopoExchangeDispatcherTest, ut_broadcastgroupleaderPortinfo)
 {
     MOCKER_CPP(&TopoInfoExchangeDispather::SendState::Send)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(0));
  
     MOCKER_CPP(&TopoInfoExchangeDispather::SendState::IsOk)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
  
     MOCKER(hrtRaCtlEventHandle)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
  
     MOCKER(hrtRaCreateEventHandle)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
  
     MOCKER(hrtRaDestroyEventHandle)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
  
     // create dispatcher

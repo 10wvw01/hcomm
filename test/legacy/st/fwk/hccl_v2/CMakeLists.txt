@@ -41,7 +41,7 @@ target_include_directories(hccl_st_fwk PUBLIC
         ${TOP_DIR}/abl/atrace/inc/utrace
         ${TOP_DIR}/inc/common/util/error_manager/
         ${TOP_DIR}/metadef/inc/common/util/error_manager/
-        ${TOP_DIR}/runtime/src/dfx/adump/inc/adump
+        ${TOP_DIR}/abl/adump/inc/adump
         ${TOP_DIR}/metadef/inc/external
         ${TOP_DIR}/metadef/pkg_inc
         ${TOP_DIR}/ace/comop/inc/hccl/
@@ -83,7 +83,7 @@ target_compile_definitions(hccl_st_fwk PRIVATE
 
 # 编译选项
 target_compile_options(hccl_st_fwk PRIVATE
-        -std=c++17
+        -std=c++14
         -Werror
         -fno-common
         -fno-strict-aliasing

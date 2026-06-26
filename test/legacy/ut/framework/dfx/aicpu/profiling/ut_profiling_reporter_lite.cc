@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -52,7 +52,7 @@ protected:
 TEST_F(ProfilingReporterLiteTest, Call_profilingReporterLite_api_test)
 {
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
-    MirrorTaskManagerLite mirrorTaskManagerLite;
+    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
      // 初始化TaskParam
     TaskParam taskParam = {.taskType = TaskParamType::TASK_NOTIFY_RECORD,
         .beginTime = 0,
@@ -66,20 +66,14 @@ TEST_F(ProfilingReporterLiteTest, Call_profilingReporterLite_api_test)
     dfxOpInfo->op_ = op;
     CommunicatorImplLite* comm = new CommunicatorImplLite(0);
     dfxOpInfo->comm_ = comm;
-    mirrorTaskManagerLite.SetCurrDfxOpInfo(dfxOpInfo);
+    mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
     std::shared_ptr<TaskInfo> taskInfo1 = std::make_shared<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     std::shared_ptr<TaskInfo> taskInfo2 = std::make_shared<TaskInfo>(0, 1, 1, taskParam, dfxOpInfo);
-    mirrorTaskManagerLite.AddTaskInfo(taskInfo1);
-    mirrorTaskManagerLite.AddTaskInfo(taskInfo2);
-    ProfilingReporterLite profilingReporter(&mirrorTaskManagerLite, &ProfilingHandlerLite::GetInstance());
+    mirrorTaskManager.AddTaskInfo(taskInfo1);
+    mirrorTaskManager.AddTaskInfo(taskInfo2);
+    ProfilingReporterLite profilingReporter(&mirrorTaskManager, &ProfilingHandlerLite::GetInstance());
     profilingReporter.Init();
     profilingReporter.ReportAllTasks();
     profilingReporter.UpdateProfStat();
     delete comm;
-}
-
-TEST_F(ProfilingReporterLiteTest, Ut_MirrorTaskManagerLite_GetCurrDfxOpInfo_When_DefaultConstructed_Expect_ReturnNullptr)
-{
-    MirrorTaskManagerLite mirrorTaskManagerLite;
-    EXPECT_EQ(mirrorTaskManagerLite.GetCurrDfxOpInfo(), nullptr);
 }

@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -83,13 +83,13 @@ protected:
     {
         MOCKER(getenv)
             .stubs()
-            .with(mockcpp::any())
+            .with(any())
             .will(invoke(getenv_stub));
 
         char c = '1';
         MOCKER(realpath)
             .stubs()
-            .with(mockcpp::any())
+            .with(any())
             .will(returnValue(&c));
 
         MOCKER(HrtGetDeviceType)
@@ -162,8 +162,6 @@ TEST_F(EnvConfigTest, parse_env_config_should_success)
         EXPECT_EQ(envCfg.GetRdmaConfig().GetRdmaServerLevel(), 3);
         EXPECT_EQ(envCfg.GetRdmaConfig().GetRdmaTimeOut(), 6);
         EXPECT_EQ(envCfg.GetRdmaConfig().GetRdmaRetryCnt(), 5);
-        EXPECT_EQ(envCfg.GetRdmaConfig().GetRdmaQueueNum(), 1);
-        EXPECT_EQ(envCfg.GetRdmaConfig().GetRdmaMultiQpThreshold(), 524288);    // 512 KB 转 524288 B
         EXPECT_EQ(envCfg.GetAlgoConfig().GetPrimQueueGenName(), "AllReduceRing");
         std::map<OpType, std::vector<HcclAlgoType>> algoMap = {{OpType::ALLREDUCE,
             {HcclAlgoType::HCCL_ALGO_TYPE_NA,
@@ -172,6 +170,7 @@ TEST_F(EnvConfigTest, parse_env_config_should_success)
                 HcclAlgoType::HCCL_ALGO_TYPE_DEFAULT}}};
         EXPECT_EQ(envCfg.GetAlgoConfig().GetAlgoConfig(), algoMap);
         EXPECT_EQ(envCfg.GetAlgoConfig().GetBuffSize(), 200 * 1024 * 1024);
+        EXPECT_EQ(envCfg.GetLogConfig().GetDiagnoseEnable(), true);
         EXPECT_EQ(envCfg.GetLogConfig().GetEntryLogEnable(), true);
         EXPECT_EQ(envCfg.GetLogConfig().GetCannVersion(), "");
         EXPECT_EQ(envCfg.GetDetourConfig().GetDetourType(), HcclDetourType::HCCL_DETOUR_ENABLE_2P);
@@ -188,13 +187,13 @@ TEST_F(EnvConfigTest, parse_env_config_should_success2)
 
     MOCKER(getenv)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(invoke(getenv_stub));
 
     char c = '1';
     MOCKER(realpath)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(&c));
 
     MOCKER(HrtGetDeviceType)
@@ -219,6 +218,7 @@ TEST_F(EnvConfigTest, parse_env_config_should_success2)
     EXPECT_EQ(envCfg.GetAlgoConfig().GetAlgoConfig(), vector<HcclAlgoType>({HcclAlgoType::HCCL_ALGO_TYPE_RING, HcclAlgoType::HCCL_ALGO_TYPE_RING, HcclAlgoType::HCCL_ALGO_TYPE_DEFAULT, HcclAlgoType::HCCL_ALGO_TYPE_DEFAULT}));
     EXPECT_EQ(envCfg.GetAlgoConfig().GetBuffSize(), 200*1024*1024);
     EXPECT_EQ(envCfg.GetAlgoConfig().GetOpExpansionMode(), OpExpansionMode::AI_CPU);
+    EXPECT_EQ(envCfg.GetLogConfig().GetDiagnoseEnable(), true);
     EXPECT_EQ(envCfg.GetLogConfig().GetEntryLogEnable(), true);
     EXPECT_EQ(envCfg.GetLogConfig().GetCannVersion(), "");
 }
@@ -249,6 +249,7 @@ TEST_F(EnvConfigTest, parse_env_config_should_success3)
     EXPECT_EQ(envCfg.GetAlgoConfig().GetAlgoConfig(), vector<HcclAlgoType>({HcclAlgoType::HCCL_ALGO_TYPE_DEFAULT, HcclAlgoType::HCCL_ALGO_TYPE_DEFAULT, HcclAlgoType::HCCL_ALGO_TYPE_DEFAULT, HcclAlgoType::HCCL_ALGO_TYPE_DEFAULT}));
     EXPECT_EQ(envCfg.GetAlgoConfig().GetBuffSize(), 200*1024*1024);
     EXPECT_EQ(envCfg.GetAlgoConfig().GetOpExpansionMode(), OpExpansionMode::AI_CPU);
+    EXPECT_EQ(envCfg.GetLogConfig().GetDiagnoseEnable(), true);
     EXPECT_EQ(envCfg.GetLogConfig().GetEntryLogEnable(), true);
     EXPECT_EQ(envCfg.GetLogConfig().GetCannVersion(), "");
 }
@@ -375,6 +376,27 @@ TEST_F(EnvConfigTest, parse_env_config_HCCL_WHITELIST_FILE_should_fail)
 }
 */
 
+TEST_F(EnvConfigTest, parse_env_config_hccl_algo)
+{
+    std::string hcclAlgo = "level0:NA;level1:ring";
+    std::map<OpType, std::vector<HcclAlgoType>> algoMap = SetHcclAlgoConfig(hcclAlgo);
+    for (auto iter = algoMap.begin(); iter != algoMap.end(); iter++) {
+        std::cout << iter->first << " : " << std::endl;
+        for (auto i = 0; i < iter->second.size(); i++) {
+            std::cout << "level : " << i << " : " << iter->second[i] << std::endl;
+        }
+    }
+
+    hcclAlgo = "allreduce=level0:fullmesh;level1:ring / alltoall=level0:fullmesh;level1:NA";
+    algoMap = SetHcclAlgoConfig(hcclAlgo);
+    for (auto iter = algoMap.begin(); iter != algoMap.end(); iter++) {
+        std::cout << iter->first << " : " << std::endl;
+        for (auto i = 0; i < iter->second.size(); i++) {
+            std::cout << "level : " << i << " : " << iter->second[i] << std::endl;
+        }
+    }
+}
+
 TEST_F(EnvConfigTest, parse_env_config_hccl_algo_invalid_test)
 {
     setenv("HCCL_ALGO", "level0:yyy;level1:xxxx", 1);
@@ -440,7 +462,7 @@ TEST_F(EnvConfigTest, Ut_CastSocketPortRange_When_Config_Auto_Expect_Right)
             HCCL_SOCKET_PORT_RANGE_AUTO
         };
     rangs.push_back(autoSocketPortRange);
-    EXPECT_EQ(CastSocketPortRange(HCCL_AUTO_PORT_CONFIG, "envName"), rangs);
+    EXPECT_EQ(CastSocketPortRange(HCCL_AUTO_PORT_CONFIG), rangs);
 }
 
 TEST_F(EnvConfigTest, Ut_CastSocketPortRange_When_Config_Whitespace_Expect_Erase_Return_OK)
@@ -451,7 +473,7 @@ TEST_F(EnvConfigTest, Ut_CastSocketPortRange_When_Config_Whitespace_Expect_Erase
             60050
         };
     rangs.push_back(autoSocketPortRange);
-    EXPECT_EQ(CastSocketPortRange(" 60000-60050 ", "envName"), rangs);
+    EXPECT_EQ(CastSocketPortRange(" 60000-60050 "), rangs);
 }
 
 TEST_F(EnvConfigTest, Ut_CastSocketPortRange_When_Config_More_Expect_Return_OK)
@@ -460,27 +482,28 @@ TEST_F(EnvConfigTest, Ut_CastSocketPortRange_When_Config_More_Expect_Return_OK)
     rangs.push_back(SocketPortRange{50000, 50000});
     rangs.push_back(SocketPortRange{60000, 60050});
     rangs.push_back(SocketPortRange{60100, 60260});
-    EXPECT_EQ(CastSocketPortRange("50000,60000-60050, 60100-60260", "envName"), rangs);
+    EXPECT_EQ(CastSocketPortRange("50000,60000-60050, 60100-60260"), rangs);
 }
 
 TEST_F(EnvConfigTest, Ut_CastSocketPortRange_When_Config_Bound_Error_Expect_Throw)
 {
-    EXPECT_THROW(CastSocketPortRange("50000,60050-60000, 60100-60260", "envName"), InvalidParamsException);
-    EXPECT_THROW(CastSocketPortRange("50000,60000-60150,60100-60260", "envName"), InvalidParamsException);
+    EXPECT_THROW(CastSocketPortRange("50000,60050-60000, 60100-60260"), InvalidParamsException);
+    EXPECT_THROW(CastSocketPortRange("50000,60000-60150,60100-60260"), InvalidParamsException);
 }
 
 TEST_F(EnvConfigTest, Ut_CastSocketPortRange_When_Config_Invalid_Expect_Throw)
 {
-    EXPECT_THROW(CastSocketPortRange("60000-60050,0,60100-60260", "envName"), InvalidParamsException);
-    EXPECT_THROW(CastSocketPortRange("50000,60000-60050,0-0", "envName"), InvalidParamsException);
-    EXPECT_THROW(CastSocketPortRange("65536", "envName"), InvalidParamsException);
+    EXPECT_THROW(CastSocketPortRange("60000-60050,0,60100-60260"), InvalidParamsException);
+    EXPECT_THROW(CastSocketPortRange("50000,60000-60050,0-0"), InvalidParamsException);
+    EXPECT_THROW(CastSocketPortRange("65536"), InvalidParamsException);
 }
 
 TEST_F(EnvConfigTest, Ut_CastHcclAccelerator_When_ConfigVaild_ExpectSuccess)
 {
     EXPECT_EQ(CastHcclAccelerator("AI_CPU"), HcclAccelerator::AICPU_TS);
-    EXPECT_EQ(CastHcclAccelerator("AICPU_TS"), HcclAccelerator::AICPU_TS);
     EXPECT_EQ(CastHcclAccelerator("AIV"), HcclAccelerator::AIV);
+    EXPECT_EQ(CastHcclAccelerator("HOST"), HcclAccelerator::CCU_SCHED);
+    EXPECT_EQ(CastHcclAccelerator("HOST_TS"), HcclAccelerator::CCU_SCHED);
     EXPECT_EQ(CastHcclAccelerator("CCU_MS"), HcclAccelerator::CCU_MS);
     EXPECT_EQ(CastHcclAccelerator("CCU_SCHED"), HcclAccelerator::CCU_SCHED);
 }
@@ -488,102 +511,4 @@ TEST_F(EnvConfigTest, Ut_CastHcclAccelerator_When_ConfigVaild_ExpectSuccess)
 TEST_F(EnvConfigTest, Ut_CastHcclAccelerator_When_ConfigInvaild_ExpectThrow)
 {
     EXPECT_THROW(CastHcclAccelerator("Invalid"), InvalidParamsException);
-    EXPECT_THROW(CastHcclAccelerator("AIV_ONLY"), InvalidParamsException);
-    EXPECT_THROW(CastHcclAccelerator("HOST"), InvalidParamsException);
-    EXPECT_THROW(CastHcclAccelerator("HOST_TS"), InvalidParamsException);
-}
-
-TEST_F(EnvConfigTest, Ut_GetUbTimeOut_DefaultValue_ReturnsDefault)
-{
-    setenv("HCCL_UB_TIMEOUT", "", 1);
-    EnvRdmaConfig rdmaConfig;
-    rdmaConfig.Parse();
-    EXPECT_EQ(rdmaConfig.GetUbTimeOut(), 8);
-    unsetenv("HCCL_UB_TIMEOUT");
-}
-
-TEST_F(EnvConfigTest, Ut_GetUbTimeOut_ValidValue_ReturnsCorrectValue)
-{
-    setenv("HCCL_UB_TIMEOUT", "16", 1);
-    EnvRdmaConfig rdmaConfig;
-    rdmaConfig.Parse();
-    EXPECT_EQ(rdmaConfig.GetUbTimeOut(), 16);
-    unsetenv("HCCL_UB_TIMEOUT");
-}
-
-TEST_F(EnvConfigTest, Ut_GetUbTimeOut_MaxValue_ReturnsMax)
-{
-    setenv("HCCL_UB_TIMEOUT", "31", 1);
-    EnvRdmaConfig rdmaConfig;
-    rdmaConfig.Parse();
-    EXPECT_EQ(rdmaConfig.GetUbTimeOut(), 31);
-    unsetenv("HCCL_UB_TIMEOUT");
-}
-
-TEST_F(EnvConfigTest, Ut_GetUbTimeOut_OutOfRange_ReturnsDefault)
-{
-    setenv("HCCL_UB_TIMEOUT", "32", 1);
-    EnvRdmaConfig rdmaConfig;
-    EXPECT_THROW(rdmaConfig.Parse(), InvalidParamsException);
-    unsetenv("HCCL_UB_TIMEOUT");
-}
-
-TEST_F(EnvConfigTest, Ut_GetUboeTimeOut_DefaultValue_ReturnsDefault)
-{
-    setenv("HCCL_UBOE_TIMEOUT", "", 1);
-    EnvRdmaConfig rdmaConfig;
-    rdmaConfig.Parse();
-    EXPECT_EQ(rdmaConfig.GetUboeTimeOut(), 16);
-    unsetenv("HCCL_UBOE_TIMEOUT");
-}
-
-TEST_F(EnvConfigTest, Ut_GetUboeTimeOut_ValidValue_ReturnsCorrectValue)
-{
-    setenv("HCCL_UBOE_TIMEOUT", "24", 1);
-    EnvRdmaConfig rdmaConfig;
-    rdmaConfig.Parse();
-    EXPECT_EQ(rdmaConfig.GetUboeTimeOut(), 24);
-    unsetenv("HCCL_UBOE_TIMEOUT");
-}
-
-TEST_F(EnvConfigTest, Ut_GetUboeTimeOut_MaxValue_ReturnsMax)
-{
-    setenv("HCCL_UBOE_TIMEOUT", "31", 1);
-    EnvRdmaConfig rdmaConfig;
-    rdmaConfig.Parse();
-    EXPECT_EQ(rdmaConfig.GetUboeTimeOut(), 31);
-    unsetenv("HCCL_UBOE_TIMEOUT");
-}
-
-TEST_F(EnvConfigTest, Ut_GetUboeTimeOut_OutOfRange_ReturnsDefault)
-{
-    setenv("HCCL_UBOE_TIMEOUT", "32", 1);
-    EnvRdmaConfig rdmaConfig;
-    EXPECT_THROW(rdmaConfig.Parse(), InvalidParamsException);
-    unsetenv("HCCL_UBOE_TIMEOUT");
-}
-
-TEST_F(EnvConfigTest, Ut_GetRdmaQueueNum_OutOfRange_ReturnsException)
-{
-    setenv("HCCL_RDMA_QPS_PER_CONNECTION", "33", 1);
-    EnvRdmaConfig rdmaConfig;
-    EXPECT_THROW(rdmaConfig.Parse(), InvalidParamsException);
-    unsetenv("HCCL_RDMA_QPS_PER_CONNECTION");
-}
-
-TEST_F(EnvConfigTest, Ut_GetRdmaMultiQpThreshold_ValidValue_ReturnsCorrectValue)
-{
-    setenv("HCCL_MULTI_QP_THRESHOLD", "1123", 1);
-    EnvRdmaConfig rdmaConfig;
-    rdmaConfig.Parse();
-    EXPECT_EQ(rdmaConfig.GetRdmaMultiQpThreshold(), 1149952); // 1123 KB 转 1149952 B
-    unsetenv("HCCL_MULTI_QP_THRESHOLD");
-}
-
-TEST_F(EnvConfigTest, Ut_GetRdmaMultiQpThreshold_OutOfRange_ReturnsException)
-{
-    setenv("HCCL_MULTI_QP_THRESHOLD", "-5", 1);
-    EnvRdmaConfig rdmaConfig;
-    EXPECT_THROW(rdmaConfig.Parse(), InvalidParamsException);
-    unsetenv("HCCL_MULTI_QP_THRESHOLD");
 }

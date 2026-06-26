@@ -9,7 +9,7 @@
  */
 
 #include "hccl_api_base_test.h"
-#include "hccl/hccl_res.h"
+#include "hccl_api.h"
 #include "independent_op_context_manager.h"
 #include "log.h"
 #include "hccl_comm_pub.h"
@@ -47,7 +47,7 @@ TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_Normal_Expect_Return
     HcclResult result = HcclEngineCtxCreate(comm, ctxTag, engine, size, &ctx);
     EXPECT_EQ(result, HCCL_SUCCESS);
     HcclMem engineCtx = {HcclMemType::HCCL_MEM_TYPE_HOST, ctx, size}; 
-    result = HcclEngineCtxDestroy(comm, ctxTag, engine);
+    result = HcommEngineCtxDestroy(comm, &engineCtx);
     EXPECT_EQ(result, HCCL_SUCCESS);
 }
 
@@ -60,14 +60,14 @@ TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_commNULL_Expect_Retu
     EXPECT_EQ(result, HCCL_E_PTR);
 }
 
-TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_CtxTagIsNull_Expect_ReturnIsHCCL_SUCCESS)
+TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_CtxTagIsNull_Expect_ReturnIsHCCL_ERROR)
 {
     CommEngine engine = COMM_ENGINE_CPU;
     void * ctx;
     uint64_t size = 256;
 
     HcclResult result = HcclEngineCtxCreate(comm, nullptr, engine, size, &ctx);
-    EXPECT_EQ(result, HCCL_SUCCESS);
+    EXPECT_EQ(result, HCCL_E_PTR);
 }
 
 TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_CtxIsNull_Expect_ReturnIsHCCL_ERROR)
@@ -95,6 +95,30 @@ TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_EngineTagIslong_Expe
     EXPECT_EQ(result, HCCL_E_PARA);
 }
 
+constexpr uint64_t GB2E = 1024 * 1024 * 1024;
+constexpr uint64_t MAX_ENGINECTX_SIZE = 100 * GB2E;
+TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_Oversize_Expect_ReturnIsHCCL_ERROR1)
+{
+    const char *ctxTag = "1";
+    CommEngine engine = COMM_ENGINE_CPU;
+    void * ctx;
+    uint64_t size = MAX_ENGINECTX_SIZE + 1;
+
+    HcclResult result = HcclEngineCtxCreate(comm, ctxTag, engine, size, &ctx);
+    EXPECT_EQ(result, HCCL_E_PARA);
+}
+
+TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_Oversize_Expect_ReturnIsHCCL_ERROR2)
+{
+    const char *ctxTag = "1";
+    CommEngine engine = COMM_ENGINE_CPU;
+    void * ctx;
+    uint64_t size = 0;
+
+    HcclResult result = HcclEngineCtxCreate(comm, ctxTag, engine, size, &ctx);
+    EXPECT_EQ(result, HCCL_E_PARA);
+}
+
 TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_engineCtxExist_Expect_ReturnIsHCCL_ERROR)
 {
     const char *ctxTag = "1";
@@ -108,7 +132,7 @@ TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_engineCtxExist_Expec
     result = HcclEngineCtxCreate(comm, ctxTag, engine, size, &ctx);
     EXPECT_EQ(result, HCCL_E_PARA);
     HcclMem engineCtx = {HcclMemType::HCCL_MEM_TYPE_HOST, ctx, size}; 
-    result = HcclEngineCtxDestroy(comm, ctxTag, engine);
+    result = HcommEngineCtxDestroy(comm, &engineCtx);
     EXPECT_EQ(result, HCCL_SUCCESS);
 }
 
@@ -118,28 +142,22 @@ TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_Devicemallocfailed_E
     CommEngine engine = COMM_ENGINE_AICPU;
     void * ctx;
     uint64_t size = 256;
-    
+
     MOCKER(hrtMalloc)
         .expects(once())
         .will(returnValue(HCCL_E_RUNTIME));
-    
+
     HcclResult result = HcclEngineCtxCreate(comm, ctxTag, engine, size, &ctx);
     EXPECT_EQ(result, HCCL_E_RUNTIME);
 }
 
-TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_WithDifferentCommEngines_Expect_ReturnIsHCCL_SUCCESS)
+TEST_F(HcclEngineCtxCreateTest, ut_HcclEngineCtxCreate_When_NotSupportEngineType_Expect_ReturnIsHCCL_ERROR)
 {
-    const char *ctxTag = "test_ctx";
+    const char *ctxTag = "1";
+    CommEngine engine = COMM_ENGINE_CCU;
     void * ctx;
     uint64_t size = 256;
-    
-    HcclResult result;
-    
-    result = HcclEngineCtxCreate(comm, ctxTag, COMM_ENGINE_CPU, size, &ctx);
-    EXPECT_EQ(result, HCCL_SUCCESS);
-    HcclEngineCtxDestroy(comm, ctxTag, COMM_ENGINE_CPU);
-    
-    result = HcclEngineCtxCreate(comm, ctxTag, COMM_ENGINE_AICPU, size, &ctx);
-    EXPECT_EQ(result, HCCL_SUCCESS);
-    HcclEngineCtxDestroy(comm, ctxTag, COMM_ENGINE_AICPU);
+
+    HcclResult result = HcclEngineCtxCreate(comm, ctxTag, engine, size, &ctx);
+    EXPECT_EQ(result, HCCL_E_PARA);
 }

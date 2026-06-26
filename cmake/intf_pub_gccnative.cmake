@@ -20,7 +20,7 @@ target_compile_options(intf_pub_base INTERFACE
     -g
     --coverage
     -w
-    $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++14>
     $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address,all -fno-stack-protector -fno-omit-frame-pointer -g>
     $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
     -fPIC
@@ -42,8 +42,9 @@ add_library(intf_pub INTERFACE)
 
 target_link_libraries(intf_pub INTERFACE
     $<BUILD_INTERFACE:intf_pub_base>
-    $<BUILD_INTERFACE:json>
-    $<$<BOOL:${ENABLE_TEST}>:mockcpp>
-    $<$<BOOL:${ENABLE_TEST}>:GTest::gtest>
+    -Wl,--whole-archive
+    $<$<BOOL:${ENABLE_TEST}>:${ASCEND_3RD_LIB_PATH}/mockcpp_shared/lib/libmockcpp.a>
+    $<$<BOOL:${ENABLE_TEST}>:${ASCEND_3RD_LIB_PATH}/gtest_shared/lib/libgtest.so>
+    -Wl,--no-whole-archive
     -Wl,-rpath,${CMAKE_INSTALL_PREFIX}/lib
 )

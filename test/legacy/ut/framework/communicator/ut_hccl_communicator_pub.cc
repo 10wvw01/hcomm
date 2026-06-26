@@ -4,16 +4,16 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#define private public
+#define protected public
 
 #include "gtest/gtest.h"
 #include <mockcpp/mokc.h>
 #include <mockcpp/mockcpp.hpp>
-#define private public
-#define protected public
 #include "op_type.h"
 #include "hccl_communicator.h"
 #include "communicator_impl.h"
@@ -26,7 +26,7 @@
 #include "binary_stream.h"
 #include "mc2_type.h"
 #include <hccl/hccl_types.h>
-#include "hccl_comm.h"
+// #include "hccl.h"
 #undef private
 #undef protected
 
@@ -60,13 +60,13 @@ TEST_F(HcclCommunicatorTest, should_success_when_calling_init_with_valid_params)
 {
     MOCKER_CPP(static_cast<HcclResult (CommunicatorImpl::*)(const CommParams &, const std::string &, const HcclCommConfig &)>(&CommunicatorImpl::Init))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtGetDevice).stubs().with().will(returnValue(0));
     MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(0)));
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any());
-    MOCKER_CPP(&HccpHdcManager::Init).stubs().with(mockcpp::any());
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(0));
+    MOCKER(HrtSetDevice).stubs().with(any());
+    MOCKER_CPP(&HccpHdcManager::Init).stubs().with(any());
     DevType devType = DevType::DEV_TYPE_910A;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
  
@@ -82,13 +82,13 @@ TEST_F(HcclCommunicatorTest, should_failed_when_calling_init_with_invalid_params
 {
     MOCKER_CPP(static_cast<HcclResult (CommunicatorImpl::*)(const CommParams &, const std::string &, const HcclCommConfig &)>(&CommunicatorImpl::Init))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(HCCL_E_PARA));
     MOCKER(HrtGetDevice).stubs().with().will(returnValue(0));
     MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(0)));
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any());
-    MOCKER_CPP(&HccpHdcManager::Init).stubs().with(mockcpp::any());
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(0));
+    MOCKER(HrtSetDevice).stubs().with(any());
+    MOCKER_CPP(&HccpHdcManager::Init).stubs().with(any());
     DevType devType = DevType::DEV_TYPE_910A;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
  
@@ -104,8 +104,8 @@ TEST_F(HcclCommunicatorTest, should_failed_when_calling_init_with_invalid_params
 
 TEST_F(HcclCommunicatorTest, should_success_when_calling_collop_with_valid_params)
 {
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::LoadOpbasedCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CommunicatorImpl::LoadOpbasedCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     CommParams commParams;
     auto comm = new HcclCommunicator(commParams);
     comm->Init("ranktable.json");
@@ -117,8 +117,8 @@ TEST_F(HcclCommunicatorTest, should_success_when_calling_collop_with_valid_param
 
 TEST_F(HcclCommunicatorTest, should_failed_when_calling_collop_with_invalid_params)
 {
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::LoadOpbasedCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_E_PARA));
+    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CommunicatorImpl::LoadOpbasedCollOp).stubs().with(any(), any()).will(returnValue(HCCL_E_PARA));
     CommParams commParams;
     auto comm = new HcclCommunicator(commParams);
     comm->Init("ranktable.json");
@@ -130,7 +130,7 @@ TEST_F(HcclCommunicatorTest, should_failed_when_calling_collop_with_invalid_para
 
 TEST_F(HcclCommunicatorTest, should_success_when_calling_calc_coll_offload_op_res_with_valid_params)
 {
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::CalcCollOffloadOpRes).stubs().will(returnValue(HCCL_SUCCESS));
     CommParams commParams;
     auto comm = new HcclCommunicator(commParams);
@@ -144,7 +144,7 @@ TEST_F(HcclCommunicatorTest, should_success_when_calling_calc_coll_offload_op_re
 
 TEST_F(HcclCommunicatorTest, should_success_when_calling_set_coll_offload_slave_streams_with_valid_params)
 {
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::SetCollOffloadSlaveStreams).stubs().will(returnValue(HCCL_SUCCESS));
     CommParams commParams;
     auto comm = new HcclCommunicator(commParams);
@@ -159,7 +159,7 @@ TEST_F(HcclCommunicatorTest, should_success_when_calling_set_coll_offload_slave_
 
 TEST_F(HcclCommunicatorTest, should_success_when_calling_set_coll_offload_scratch_buf_with_valid_params)
 {
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::SetCollOffloadScratchBuf).stubs().will(returnValue(HCCL_SUCCESS));
     CommParams commParams;
     auto comm = new HcclCommunicator(commParams);
@@ -173,7 +173,7 @@ TEST_F(HcclCommunicatorTest, should_success_when_calling_set_coll_offload_scratc
 
 TEST_F(HcclCommunicatorTest, should_success_when_calling_colloffloadop_with_valid_params)
 {
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     CommParams commParams;
     auto comm = new HcclCommunicator(commParams);
@@ -187,10 +187,10 @@ TEST_F(HcclCommunicatorTest, should_success_when_calling_colloffloadop_with_vali
 
 TEST_F(HcclCommunicatorTest, should_return_success_when_calling_communicator_create_sub_group)
 {
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(static_cast<HcclResult (CommunicatorImpl::*)(const CommParams &subCommParams, const std::vector<u32> &rankIds, CommunicatorImpl *subCommImpl, HcclCommConfig &subConfig)>(&CommunicatorImpl::CreateSubComm))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(HCCL_SUCCESS));
     CommParams commParams;
     auto comm = new HcclCommunicator(commParams);
@@ -209,10 +209,10 @@ TEST_F(HcclCommunicatorTest, should_return_success_when_calling_communicator_cre
 
 TEST_F(HcclCommunicatorTest, should_return_success_when_calling_communicator_create_sub_group_1)
 {
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(static_cast<HcclResult (CommunicatorImpl::*)(const CommParams &subCommParams, const std::vector<u32> &rankIds, CommunicatorImpl *subCommImpl)>(&CommunicatorImpl::CreateSubComm))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(HCCL_SUCCESS));
     CommParams commParams;
     auto comm = new HcclCommunicator(commParams);
@@ -235,7 +235,7 @@ TEST_F(HcclCommunicatorTest, alloc_comm_resource_test)
     void *commContext = nullptr;
     MOCKER_CPP(&CommunicatorImpl::AllocCommResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
     Mc2Tiling tiling;
     HcclResult ret = hcclCommunicator.AllocCommResource(&tiling, &commContext);
@@ -292,7 +292,7 @@ TEST_F(HcclCommunicatorTest, should_get_rank_size_when_calling_communicator_get_
     HcclCommunicator comm(params, &config);
     MOCKER_CPP(static_cast<HcclResult (CommunicatorImpl::*)(const CommParams &, const std::string &, const HcclCommConfig &)>(&CommunicatorImpl::Init))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(HCCL_SUCCESS));
     u32 rankSize = 0;
     comm.GetRankSize(&rankSize);
@@ -360,6 +360,12 @@ TEST_F(HcclCommunicatorTest, CollOperator_CollOpToString)
         EXPECT_NO_THROW(CollOpToString(collOp));
     }
 }
+ 
+TEST_F(HcclCommunicatorTest, should_return_false_when_calling_CollOpToString_with_unknown_type)
+{
+    CollOperator collOp;
+    EXPECT_THROW(CollOpToString(collOp), NotSupportException);
+}
 
 TEST_F(HcclCommunicatorTest, is_comm_ready_should_success)
 {
@@ -395,7 +401,7 @@ TEST_F(HcclCommunicatorTest, recover_comm_should_success)
 
     MOCKER_CPP(static_cast<HcclResult (CommunicatorImpl::*)(SnapShotComm &, u32, const char *)>(&CommunicatorImpl::RecoverComm))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     SnapShotComm snapShotComm {};
     void* ptr = &snapShotComm;
@@ -412,7 +418,7 @@ TEST_F(HcclCommunicatorTest, recover_sub_comm_should_success)
 
     MOCKER_CPP(&CommunicatorImpl::RecoverSubComm)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     SnapShotSubComm snapShotSubComm {};
     void* ptr = &snapShotSubComm;
@@ -434,13 +440,13 @@ TEST_F(HcclCommunicatorTest, should_success_when_IsUsingCcu)
 {
     MOCKER_CPP(static_cast<HcclResult (CommunicatorImpl::*)(const CommParams &, const std::string &, const HcclCommConfig &)>(&CommunicatorImpl::Init))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtGetDevice).stubs().with().will(returnValue(0));
     MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(0)));
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any());
-    MOCKER_CPP(&HccpHdcManager::Init).stubs().with(mockcpp::any());
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(0));
+    MOCKER(HrtSetDevice).stubs().with(any());
+    MOCKER_CPP(&HccpHdcManager::Init).stubs().with(any());
     DevType devType = DevType::DEV_TYPE_910A;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
  
@@ -459,8 +465,8 @@ TEST_F(HcclCommunicatorTest, should_success_when_IsUsingCcu)
 TEST_F(HcclCommunicatorTest, Ut_GetLocalCclBuffer_When_Normal_Expect_OK)
 {
     void *bufAddr = reinterpret_cast<void *>(0x12345678);
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(bufAddr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(bufAddr));
+    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_910_95)));
  
     shared_ptr<DevBuffer> cclBuf = std::make_shared<DevBuffer>(10);
     GenRankTableFile1Ser8Dev();
@@ -480,7 +486,7 @@ TEST_F(HcclCommunicatorTest, Ut_GetLocalCclBuffer_When_Normal_Expect_OK)
 TEST_F(HcclCommunicatorTest, Ut_GetDevMemWorkSpace_When_Tag_Fill_Expect_OK)
 {
     void *bufAddr = reinterpret_cast<void *>(0x12345678);
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(bufAddr));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(bufAddr));
     GenRankTableFile1Ser8Dev();
     CommParams commParams;
     auto comm = std::make_unique<HcclCommunicator>(commParams);
@@ -500,7 +506,7 @@ TEST_F(HcclCommunicatorTest, Ut_GetDevMemWorkSpace_When_Tag_Fill_Expect_OK)
 TEST_F(HcclCommunicatorTest, Ut_GetDevMemWorkSpace_When_Tag_Empty_Expect_OK)
 {
     void *bufAddr = reinterpret_cast<void *>(0x12345678);
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(bufAddr));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(bufAddr));
     GenRankTableFile1Ser8Dev();
     CommParams commParams;
     auto comm = std::make_unique<HcclCommunicator>(commParams);
@@ -518,55 +524,4 @@ TEST_F(HcclCommunicatorTest, Ut_GetDevMemWorkSpace_When_Tag_Empty_Expect_OK)
     auto res2 = comm->GetDevMemWorkSpace(memTag, &size, &addr, nullptr);
     EXPECT_EQ(200, size);
     EXPECT_EQ(HCCL_E_PARA, res2);
-}
-
-// 测试 GetStreamId - 正常情况
-TEST_F(HcclCommunicatorTest, Ut_GetStreamId_When_Normal_Expect_ReturnSuccess)
-{
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::GetDpuStreamId).stubs().will(returnValue(12345U));
-    
-    CommParams commParams;
-    auto comm = std::make_unique<HcclCommunicator>(commParams);
-    comm->Init("ranktable.json");
-    
-    u32 streamId = 0;
-    auto res = comm->GetStreamId(streamId);
-    EXPECT_EQ(HCCL_SUCCESS, res);
-    EXPECT_EQ(12345U, streamId);
-}
-
-// 测试 GetStreamId - 多次调用
-TEST_F(HcclCommunicatorTest, Ut_GetStreamId_When_MultipleCalls_Expect_ReturnSameValue)
-{
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::GetDpuStreamId).stubs().will(returnValue(54321U));
-    
-    CommParams commParams;
-    auto comm = std::make_unique<HcclCommunicator>(commParams);
-    comm->Init("ranktable.json");
-    
-    u32 streamId1 = 0;
-    u32 streamId2 = 0;
-    comm->GetStreamId(streamId1);
-    comm->GetStreamId(streamId2);
-    
-    EXPECT_EQ(54321U, streamId1);
-    EXPECT_EQ(54321U, streamId2);
-}
-
-// 测试 GetStreamId - 流 ID 为 0
-TEST_F(HcclCommunicatorTest, Ut_GetStreamId_When_StreamIdZero_Expect_ReturnSuccess)
-{
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::GetDpuStreamId).stubs().will(returnValue(0U));
-    
-    CommParams commParams;
-    auto comm = std::make_unique<HcclCommunicator>(commParams);
-    comm->Init("ranktable.json");
-    
-    u32 streamId = 0;
-    auto res = comm->GetStreamId(streamId);
-    EXPECT_EQ(HCCL_SUCCESS, res);
-    EXPECT_EQ(0U, streamId);
 }

@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -18,7 +18,6 @@
 #include "ascend_hal.h"
 #include "drv_api_exception.h"
 #include "rtsq_base.h"
-#include "internal_exception.h"
 #undef protected
 #undef private
 
@@ -35,11 +34,9 @@ protected:
         std::cout << "RtsqA5 tests tear down." << std::endl;
     }
 
-    virtual void SetUp()
-    {
-        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
-        MOCKER_CPP(&RtsqBase::QuerySqDepth).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(AC_SQE_MAX_CNT)));
-        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(1)));
+    virtual void SetUp() {
+        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(static_cast<u32>(0)));
         MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
 
         std::cout << "A Test case in RtsqA5 SetUP" << std::endl;
@@ -59,8 +56,7 @@ protected:
 
 class IsRtsqQueueSpaceSufficientTest : public RtsqA5Test {
 protected:
-    void SetUp() override
-    {
+    void SetUp() override {
         RtsqA5Test::SetUp();
         // 初始化测试环境
         pendingSqeCnt = 5; // 假设pendingSqeCnt为5
@@ -68,8 +64,7 @@ protected:
     u32 pendingSqeCnt; // 模拟pendingSqeCnt的值
 };
 
-TEST_F(IsRtsqQueueSpaceSufficientTest, Ut_IsRtsqQueueSpaceSufficient_When_HeadEqualTail_ExpectFalse)
-{
+TEST_F(IsRtsqQueueSpaceSufficientTest, Ut_IsRtsqQueueSpaceSufficient_When_HeadEqualTail_ExpectFalse) {
     // 准备测试数据
     RtsqA5 fakeRtsqA5(fakedevPhyId, fakeStreamId, fakeSqId);
     fakeRtsqA5.pendingSqeCnt = pendingSqeCnt;
@@ -87,8 +82,7 @@ TEST_F(IsRtsqQueueSpaceSufficientTest, Ut_IsRtsqQueueSpaceSufficient_When_HeadEq
     EXPECT_FALSE(result);
 }
 
-TEST_F(IsRtsqQueueSpaceSufficientTest, Ut_IsRtsqQueueSpaceSufficient_When_HeadEqualTail_ExpectTrue)
-{
+TEST_F(IsRtsqQueueSpaceSufficientTest, Ut_IsRtsqQueueSpaceSufficient_When_HeadEqualTail_ExpectTrue) {
     // 准备测试数据
     RtsqA5 fakeRtsqA5(fakedevPhyId, fakeStreamId, fakeSqId);
     fakeRtsqA5.pendingSqeCnt = pendingSqeCnt;
@@ -116,7 +110,7 @@ TEST_F(RtsqA5Test, launch_task_no_loop_back)
     rtsq.sqTail_  = oldTail;
     rtsq.sqHead_  = oldHead;
     rtsq.sqDepth_ = AC_SQE_MAX_CNT;
-
+    
     rtsq.RefreshInfo();
     u32 newTail = (rtsq.sqTail_ + rtsq.pendingSqeCnt) % rtsq.sqDepth_;
     rtsq.LaunchTask();
@@ -135,7 +129,7 @@ TEST_F(RtsqA5Test, launch_task_with_loop_back)
     rtsq.sqHead_  = oldHead;
     rtsq.sqDepth_ = AC_SQE_MAX_CNT;
 
-    MOCKER_CPP(&RtsqBase::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(oldHead));
+    MOCKER_CPP(&RtsqBase::QuerySqHead).stubs().with(any()).will(returnValue(oldHead));
     rtsq.RefreshInfo();
     rtsq.RefreshInfo();
     u32 newTail = (rtsq.sqTail_ + rtsq.pendingSqeCnt) % rtsq.sqDepth_;
@@ -150,15 +144,6 @@ TEST_F(RtsqA5Test, notify_wait)
 
     u32 fakeNotifyId = 0;
     rtsq.NotifyWait(fakeNotifyId);
-}
-
-TEST_F(RtsqA5Test, notify_wait_with_timeout)
-{
-    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
-
-    u32 fakeNotifyId = 0;
-    u32 fakeTimeout = 68;
-    rtsq.NotifyWait(fakeNotifyId, fakeTimeout);
 }
 
 TEST_F(RtsqA5Test, notify_record_local)
@@ -277,8 +262,8 @@ TEST_F(RtsqA5Test, query_sq_status_by_type)
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
     GlobalMockObject::reset();
-    MOCKER(halSqCqQuery).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1));
-    EXPECT_THROW(rtsq.QuerySqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_CQE_STATUS), DrvApiException);
+    MOCKER(halSqCqQuery).stubs().with(any(), any()).will(returnValue(1));
+    EXPECT_THROW(rtsq.QuerySqStatusByType(RtsqBase::QueryDrvSqCqPtopType::CQE_STATUS), DrvApiException);
 }
 
 TEST_F(RtsqA5Test, query_sq_base_addr)
@@ -286,7 +271,7 @@ TEST_F(RtsqA5Test, query_sq_base_addr)
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
     GlobalMockObject::reset();
-    MOCKER(halSqCqQuery).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1));
+    MOCKER(halSqCqQuery).stubs().with(any(), any()).will(returnValue(1));
     EXPECT_THROW(rtsq.QuerySqBaseAddr(), DrvApiException);
 }
 
@@ -295,54 +280,38 @@ TEST_F(RtsqA5Test, config_sq_status_by_type)
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
     GlobalMockObject::reset();
-    MOCKER(halSqCqConfig).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1));
-    EXPECT_THROW(rtsq.ConfigSqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_TAIL, 1), DrvApiException);
+    MOCKER(halSqCqConfig).stubs().with(any(), any()).will(returnValue(1));
+    EXPECT_THROW(rtsq.ConfigSqStatusByType(RtsqBase::ConfigDrvSqCqPtopType::TAIL, 1), DrvApiException);
+}
+
+TEST_F(RtsqA5Test, Ut_MakeSureAvailableSpace_When_InputValue_Expect_NO_THROW)
+{
+    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
+
+    u64 dbAddr = 0;
+    u32 piVal = 0;
+    MOCKER_CPP(&RtsqBase::QuerySqHead).stubs().with(any()).will(throws(InternalException("")));
+    EXPECT_THROW(rtsq.MakeSureAvailableSpace(), InternalException);
 }
 
 TEST_F(RtsqA5Test, Ut_CopyLocBufToSq_THROW)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
-    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(2));
+    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(any()).will(returnValue(2));
     rtsq.sqTail_ = 6;
     rtsq.sqDepth_ = 16;
     rtsq.pendingSqeCnt = 8;
-    MOCKER(memcpy_s).stubs().with(mockcpp::any()).will(returnValue(1));
+    MOCKER(memcpy_s).stubs().with(any()).will(returnValue(1));
     EXPECT_THROW(rtsq.CopyLocBufToSq(), InternalException);
 
     rtsq.pendingSqeCnt = 11;
-    MOCKER(memcpy_s).stubs().with(mockcpp::any()).will(returnValue(1));
+    MOCKER(memcpy_s).stubs().with(any()).will(returnValue(1));
     EXPECT_THROW(rtsq.CopyLocBufToSq(), InternalException);
 
-    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(10));
+    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(any()).will(returnValue(10));
     rtsq.sqTail_ = 1;
     rtsq.sqDepth_ = 16;
     rtsq.pendingSqeCnt = 8;
-    MOCKER(memcpy_s).stubs().with(mockcpp::any()).will(returnValue(1));
+    MOCKER(memcpy_s).stubs().with(any()).will(returnValue(1));
     EXPECT_THROW(rtsq.CopyLocBufToSq(), InternalException);
-}
-
-TEST_F(RtsqA5Test, Ut_TryLaunchTask_When_PendingSqeCnt_IsZero_Expect_NoAction)
-{
-    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
-    rtsq.pendingSqeCnt = 0;
-
-    rtsq.TryLaunchTask();
-
-    EXPECT_EQ(rtsq.pendingSqeCnt, 0);
-}
-
-TEST_F(RtsqA5Test, Ut_TryLaunchTask_When_HasEnoughSpace_Expect_LaunchTask)
-{
-    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
-
-    rtsq.sqTail_ = 0;
-    rtsq.sqHead_ = 0;
-    rtsq.sqDepth_ = AC_SQE_MAX_CNT;
-    rtsq.pendingSqeCnt = 5;
-
-    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().will(returnValue(10));
-
-    rtsq.TryLaunchTask();
-
-    EXPECT_EQ(rtsq.pendingSqeCnt, 0);
 }

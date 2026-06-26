@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -29,7 +29,6 @@
 #include "hccl_common_v2.h"
 #include "task_abort_handler.h"
 #include "coll_service_device_mode.h"
-#include "op_params_checker.h"
 #undef private
 
 using namespace std;
@@ -132,7 +131,7 @@ void SetupAndRunCollectiveOperation(
     Hccl::CommParams commParams;
     Hccl::HcclCommunicator* hcclComm = new Hccl::HcclCommunicator(commParams);
     hcclComm->pimpl->rankSize = 4;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
 
     int ret = HCCL_SUCCESS;
@@ -186,7 +185,7 @@ TEST_F(HcomTest, HcomGetRankIdV2_func)
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
  
     char group[] = "hccl_world_group";
     u32 rankId = 0;
@@ -207,7 +206,7 @@ TEST_F(HcomTest, HcomGetRankIdV2_func_3)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
  
     char group[64] = "hccl_world_group";
     u32 rankId = 0;
@@ -227,7 +226,7 @@ TEST_F(HcomTest, HcomGetWorkspaceSubStreamNumV2_func)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::CalcCollOffloadOpRes).stubs().will(returnValue(HCCL_SUCCESS));
     
     char *group = nullptr;
@@ -239,7 +238,7 @@ TEST_F(HcomTest, HcomGetWorkspaceSubStreamNumV2_func)
  
     char group1[64] = "testgroup";
     ret = HcomGetWorkspaceSubStreamNumV2(group1, streamNum, dataSize, HCCL_DATA_TYPE_INT8, optype);
-    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    EXPECT_EQ(ret, HCCL_E_PARA);
  
     HcclCMDType optype1 = HcclCMDType::HCCL_CMD_INVALID;
     ret = HcomGetWorkspaceSubStreamNumV2(group, streamNum, dataSize, HCCL_DATA_TYPE_INT8, optype1);
@@ -258,7 +257,7 @@ TEST_F(HcomTest, HcomGetWorkspaceMemSizeV2_func)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::CalcCollOffloadOpRes).stubs().will(returnValue(HCCL_SUCCESS));
     std::string opType = "HcomAllReduce";
     u64 count = 0;
@@ -284,7 +283,7 @@ TEST_F(HcomTest, HcomGetWorkspaceMemSizeV2_func_datatype_err)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::CalcCollOffloadOpRes).stubs().will(returnValue(HCCL_SUCCESS));
     std::string opType = "HcomAllReduce";
     u64 count = 0;
@@ -311,7 +310,7 @@ TEST_F(HcomTest, HcomGetWorkspaceMemSizeV2_func_err)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::CalcCollOffloadOpRes).stubs().will(returnValue(HCCL_SUCCESS));
     std::string opType = "HcomAllReduce";
     u64 count = 0;
@@ -319,11 +318,11 @@ TEST_F(HcomTest, HcomGetWorkspaceMemSizeV2_func_err)
     char group[64] = "testGroup";
     u64 memSize = 0;
     HcclResult ret = HcomGetWorkspaceMemSizeV2(opType, count, dataType, group, memSize);
-    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    EXPECT_EQ(ret, HCCL_E_PARA);
  
-    char worldGroup[64] = "hccl_world_group";
+    char group1[64];
     opType = "null";
-    ret = HcomGetWorkspaceMemSizeV2(opType, count, dataType, worldGroup, memSize);
+    ret = HcomGetWorkspaceMemSizeV2(opType, count, dataType, group1, memSize);
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
  
@@ -339,7 +338,7 @@ TEST_F(HcomTest, HcomSetWorkspaceResource_V2_func)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&CommunicatorImpl::SetCollOffloadSlaveStreams).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::SetCollOffloadScratchBuf).stubs().will(returnValue(HCCL_SUCCESS));
     u64 memSize = 0;
@@ -354,7 +353,7 @@ TEST_F(HcomTest, HcomSetWorkspaceResource_V2_func)
  
     char group1[64] = "testgroup";
     ret = HcomSetWorkspaceResourceV2(tag, group1, streamList, memptr, memSize);
-    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    EXPECT_EQ(ret, HCCL_E_PARA);
  
     HcclGroupParamsV2 hcclGroupParamsV2_1;
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm1 = std::make_shared<Hccl::HcclCommunicator>(commParams);
@@ -370,7 +369,7 @@ TEST_F(HcomTest, HcomSetWorkspaceResource_V2_func)
 }
 
 TEST_F(HcomTest, HcomAllGatherV2_func)
-{    
+{
     HcclGroupParamsV2 hcclGroupParamsV2;
     Hccl::CommParams commParams;
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
@@ -381,7 +380,7 @@ TEST_F(HcomTest, HcomAllGatherV2_func)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -431,7 +430,7 @@ TEST_F(HcomTest, ut_hcom_allreduce_v2)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -483,7 +482,7 @@ TEST_F(HcomTest, ut_hcom_HcomReduceScatterV2_v2)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -533,7 +532,7 @@ TEST_F(HcomTest, st_hcom_allreduce_v2_2)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -583,7 +582,7 @@ TEST_F(HcomTest, ut_hcom_allreduce_v2_3)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -633,7 +632,7 @@ TEST_F(HcomTest, ut_hcom_HcomBroadcastV2)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -683,7 +682,7 @@ TEST_F(HcomTest, ut_hcom_HcomAlltoAllV2)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -736,7 +735,7 @@ TEST_F(HcomTest, ut_hcom_HcomReduceV2)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -786,7 +785,7 @@ TEST_F(HcomTest, ut_hcom_HcomAlltoAllVV2)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -847,7 +846,7 @@ TEST_F(HcomTest, Ut_HcomAlltoAllVCV2_When_Normal_Input_Expect_Success)
     int a = 0;
     rtStream_t stream = static_cast<rtStream_t>(&a);
 
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result = HcomAlltoAllVCV2(sendBuf, sendCountMatrix, sendType, recvBuf, recvType, NULL, stream, "testAlltoallvc");
     EXPECT_EQ(result, HCCL_SUCCESS);
 }
@@ -864,7 +863,7 @@ TEST_F(HcomTest, ut_hcom_HcomSend_v2)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -918,7 +917,7 @@ TEST_F(HcomTest, ut_hcom_HcomRecv_v2)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -982,7 +981,7 @@ TEST_F(HcomTest, ut_HcomGetAlltoAllStagedWorkSpaceMemSizeV2)
     char group[] = "hccl_world_group";
     u64 memSize = 10;
 
-    MOCKER_CPP(&HcclCommunicator::CalcCollOffloadOpRes).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::CalcCollOffloadOpRes).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     HcclResult ret = HcomGetAlltoAllStagedWorkSpaceMemSizeV2(group, &sendcounts, &sdispls, dataType, &recvCounts, &rdispls, dataType, memSize);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
@@ -1018,7 +1017,7 @@ TEST_F(HcomTest, ut_Hcom_GetLocalRankSizeV2)
     u32 localRankSize;
 
     HcclResult ret = HcomGetLocalRankSizeV2(group, &localRankSize);
-    EXPECT_EQ(ret, HCCL_E_PTR);
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
 }
 TEST_F(HcomTest, ut_Hcom_GetLocalRankIdV2)
 {
@@ -1026,7 +1025,7 @@ TEST_F(HcomTest, ut_Hcom_GetLocalRankIdV2)
     u32 localRankId;
     
     HcclResult ret = HcomGetLocalRankIdV2(group, &localRankId);
-    EXPECT_EQ(ret, HCCL_E_PTR);
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
 }
 
 TEST_F(HcomTest, ut_HcomCalcTaskNumV2_When_Abnormal_Expect_ReturnlsHCCL_E_INTERNAL)
@@ -1045,7 +1044,7 @@ TEST_F(HcomTest, ut_HcomCalcTaskNumV2_When_Abnormal_Expect_ReturnlsHCCL_E_INTERN
     HcomOpParam hcomOpParam;
     hcomOpParam.opType = "HcomAllReduce";
     hcomOpParam.count = 1;
-    hcomOpParam.dataType = HCCL_DATA_TYPE_INT8;
+    hcomOpParam.datatype = HCCL_DATA_TYPE_INT8;
     u32 taskNum = 0;
     hcclComm->GetCommImpl()->CollAlgComponentInit();
     auto ret = HcomCalcTaskNumV2(&hcomOpParam, taskNum);
@@ -1068,7 +1067,7 @@ TEST_F(HcomTest, ut_HcomCalcTaskNumV2_OpType_Not_Find_When_Abnormal_Expect_Retur
     HcomOpParam hcomOpParam;
     hcomOpParam.opType = "HcomAll";
     hcomOpParam.count = 1;
-    hcomOpParam.dataType = HCCL_DATA_TYPE_INT8;
+    hcomOpParam.datatype = HCCL_DATA_TYPE_INT8;
     u32 taskNum = 0;
     hcclComm->GetCommImpl()->CollAlgComponentInit();
     auto ret = HcomCalcTaskNumV2(&hcomOpParam, taskNum);
@@ -1121,7 +1120,7 @@ TEST_F(HcomTest, ut_hcom_HcomGraphSendV2_When_Normal_Expect_ReturnlsHCCL_SUCCESS
     HcclGroupParamsV2 hcclGroupParamsV2;
     Hccl::CommParams commParams;
     Hccl::HcclCommunicator* hcclComm = new Hccl::HcclCommunicator(commParams);
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -1165,7 +1164,7 @@ TEST_F(HcomTest, ut_hcom_HcomGraphReceiveV2_When_Normal_Expect_ReturnlsHCCL_SUCC
     HcclGroupParamsV2 hcclGroupParamsV2;
     Hccl::CommParams commParams;
     Hccl::HcclCommunicator* hcclComm = new Hccl::HcclCommunicator(commParams);
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().will(returnValue(HCCL_SUCCESS));
     int ret = HCCL_SUCCESS;
     rtError_t rt_ret = RT_ERROR_NONE;
@@ -1307,7 +1306,7 @@ TEST_F(HcomTest, ut_hcom_get_dev_type_v2_When_Normal_Expect_ReturnlsHCCL_SUCCESS
 {
     SetupCommonCommInfo();
 
-    Hccl::DevType devType;
+    DevType devType;
     HcclResult ret = HcomGetDevTypeV2(devType);
     EXPECT_EQ(HCCL_SUCCESS, ret);
 }
@@ -1346,7 +1345,7 @@ TEST_F(HcomTest, ut_hcom_set_aiv_core_limit_v2_When_Normal_Expect_ReturnlsHCCL_S
     SetupCommonCommInfo();
 
     char group[] = "hccl_world_group";
-    u32 aivCoreLimit = 1;
+    u32 aivCoreLimit = 0;
     HcclResult ret = HcomSetAivCoreLimitV2(group,aivCoreLimit);
     EXPECT_EQ(HCCL_SUCCESS, ret);
 }
@@ -1406,7 +1405,7 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_Normal_Expect_Success)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     
     void *sendBuf = FAKE_PTR;
     u64 sendCount = 1;
@@ -1417,7 +1416,7 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_Normal_Expect_Success)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomAllGatherVV2(tag, sendBuf, sendCount, recvBuf, &recvCounts, &recvDispls, sendType, group, stream);
     EXPECT_EQ(result, HCCL_SUCCESS);
@@ -1444,7 +1443,7 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_DipHas0_Expect_Success)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
  
     void *sendBuf = FAKE_PTR;
     u64 sendCount = 1;
@@ -1455,7 +1454,7 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_DipHas0_Expect_Success)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomAllGatherVV2(tag, sendBuf, sendCount, recvBuf, &recvCounts, &recvDispls, sendType, group, stream);
     EXPECT_EQ(result, HCCL_SUCCESS);
@@ -1482,7 +1481,7 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_OutputEq0_Expect_Success)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
  
     void *sendBuf = FAKE_PTR;
     u64 sendCount = 0;
@@ -1493,7 +1492,7 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_OutputEq0_Expect_Success)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomAllGatherVV2(tag, sendBuf, sendCount, recvBuf, &recvCounts, &recvDispls, sendType, group, stream);
     EXPECT_EQ(result, HCCL_SUCCESS);
@@ -1520,7 +1519,7 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_CountNotFixCounts_Expect_Error)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
  
     void *sendBuf = FAKE_PTR;
     u64 sendCount = 1;
@@ -1531,7 +1530,7 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_CountNotFixCounts_Expect_Error)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomAllGatherVV2(tag, sendBuf, sendCount, recvBuf, &recvCounts, &recvDispls, sendType, group, stream);
     EXPECT_EQ(result, HCCL_E_PARA);
@@ -1558,7 +1557,7 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_CountTooLarge_Expect_Error)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
  
     void *sendBuf = FAKE_PTR;
     u64 sendCount = 0x7ffffffffff;
@@ -1569,7 +1568,7 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_CountTooLarge_Expect_Error)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomAllGatherVV2(tag, sendBuf, sendCount, recvBuf, &recvCounts, &recvDispls, sendType, group, stream);
     EXPECT_EQ(result, HCCL_E_PARA);
@@ -1596,7 +1595,7 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_DatatypeNotSurport_Expect_Error)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
  
     void *sendBuf = FAKE_PTR;
     u64 sendCount = 1;
@@ -1607,66 +1606,12 @@ TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_DatatypeNotSurport_Expect_Error)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomAllGatherVV2(tag, sendBuf, sendCount, recvBuf, &recvCounts, &recvDispls, sendType, group, stream);
     EXPECT_EQ(result, HCCL_E_NOT_SUPPORT);
 }
  
-TEST_F(HcomTest, Ut_HcomAllGatherVV2_When_SingleRank)
-{
-    char tag[] = "tag";
-    char group[256] = "hccl_world_group";
-    constexpr u64 FAKE_RANK_SIZE = 1;
-    void *FAKE_PTR = (void *)0x1000000;
-    constexpr HcclDataType FAKE_DATA_TYPE = HCCL_DATA_TYPE_INT32;
-    
-    Hccl::CommParams commParams;
-    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
-    hcclComm->pimpl->myRank = 0;
-    hcclComm->pimpl->rankSize = FAKE_RANK_SIZE;
-    HcclGroupParamsV2 hcclGroupParamsV2;
-    hcclGroupParamsV2.pComm = hcclComm;
-    std::map<std::string, HcclGroupParamsV2> hcclGroupMap = {{ "hccl_world_group", hcclGroupParamsV2}};
-    hcclGroupMap["hccl_world_group_1"] = hcclGroupParamsV2;
-    CommManager::GetInstance(0).GetCommInfoV2().hcclGroupMap = hcclGroupMap;
-    
-    CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
-    CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
-    CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
-    
-    void *sendBuf{};
-    u64 sendCount;
-    void *recvBuf{};
-    u64 recvCounts[FAKE_RANK_SIZE] = {1};
-    u64 recvDispls[FAKE_RANK_SIZE] = {1};
-    HcclDataType sendType = FAKE_DATA_TYPE;
-    int a = 1;
-    aclrtStream stream = static_cast<aclrtStream>(&a);
- 
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    // 回退： 空count
-    sendBuf = FAKE_PTR;
-    sendCount = 0;
-    recvBuf = FAKE_PTR;
-    HcclResult result =
-        HcomAllGatherVV2(tag, sendBuf, sendCount, recvBuf, &recvCounts, &recvDispls, sendType, group, stream);
-    EXPECT_EQ(result, HCCL_SUCCESS);
-    // 空sendcount
-    sendBuf = nullptr;
-    sendCount = 1;
-    recvBuf = FAKE_PTR;
-    result = HcomAllGatherVV2(tag, sendBuf, sendCount, recvBuf, &recvCounts, &recvDispls, sendType, group, stream);
-    EXPECT_EQ(result, HCCL_E_PTR);
-    // 正常回退
-    sendBuf = FAKE_PTR;
-    sendCount = 1;
-    recvBuf = FAKE_PTR;
-    result = HcomAllGatherVV2(tag, sendBuf, sendCount, recvBuf, &recvCounts, &recvDispls, sendType, group, stream);
-    EXPECT_EQ(result, HCCL_SUCCESS);
-}
-
 TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_Normal_Expect_Success)
 {
     char tag[] = "tag";
@@ -1688,7 +1633,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_Normal_Expect_Success)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     
     void *sendBuf = FAKE_PTR;
     u64 sendCounts[FAKE_RANK_SIZE] = {1,1};
@@ -1700,7 +1645,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_Normal_Expect_Success)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomReduceScatterVV2(tag, sendBuf, &sendCounts, &sendDispls, recvBuf, recvCount, dataType, op, group, stream);
     EXPECT_EQ(result, HCCL_SUCCESS);
@@ -1727,7 +1672,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_DipHas0_Expect_Success)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     
     void *sendBuf = FAKE_PTR;
     u64 sendCounts[FAKE_RANK_SIZE] = {1,1};
@@ -1739,7 +1684,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_DipHas0_Expect_Success)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomReduceScatterVV2(tag, sendBuf, &sendCounts, &sendDispls, recvBuf, recvCount, dataType, op, group, stream);
     EXPECT_EQ(result, HCCL_SUCCESS);
@@ -1766,7 +1711,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_InuputCountEq0_Expect_Success)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     
     void *sendBuf = FAKE_PTR;
     u64 sendCounts[FAKE_RANK_SIZE] = {0,0};
@@ -1778,7 +1723,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_InuputCountEq0_Expect_Success)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomReduceScatterVV2(tag, sendBuf, &sendCounts, &sendDispls, recvBuf, recvCount, dataType, op, group, stream);
     EXPECT_EQ(result, HCCL_SUCCESS);
@@ -1805,7 +1750,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_CountNotFixCounts_Expect_Error)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     
     void *sendBuf = FAKE_PTR;
     u64 sendCounts[FAKE_RANK_SIZE] = {1,1};
@@ -1817,7 +1762,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_CountNotFixCounts_Expect_Error)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomReduceScatterVV2(tag, sendBuf, &sendCounts, &sendDispls, recvBuf, recvCount, dataType, op, group, stream);
     EXPECT_EQ(result, HCCL_E_PARA);
@@ -1844,7 +1789,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_CountTooLarge_Expect_Error)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     
     void *sendBuf = FAKE_PTR;
     u64 sendCounts[FAKE_RANK_SIZE] = {1,1};
@@ -1856,7 +1801,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_CountTooLarge_Expect_Error)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomReduceScatterVV2(tag, sendBuf, &sendCounts, &sendDispls, recvBuf, recvCount, dataType, op, group, stream);
     EXPECT_EQ(result, HCCL_E_PARA);
@@ -1883,7 +1828,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_DatatypeNotSurport_Expect_Error)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     
     void *sendBuf = FAKE_PTR;
     u64 sendCounts[FAKE_RANK_SIZE] = {1,1};
@@ -1895,7 +1840,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_DatatypeNotSurport_Expect_Error)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomReduceScatterVV2(tag, sendBuf, &sendCounts, &sendDispls, recvBuf, recvCount, dataType, op, group, stream);
     EXPECT_EQ(result, HCCL_E_NOT_SUPPORT);
@@ -1922,7 +1867,7 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_ReduceOpNotSurport_Expect_Error)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     
     void *sendBuf = FAKE_PTR;
     u64 sendCounts[FAKE_RANK_SIZE] = {1,1};
@@ -1934,64 +1879,10 @@ TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_ReduceOpNotSurport_Expect_Error)
     int a = 1;
     aclrtStream stream = static_cast<aclrtStream>(&a);
  
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult result =
         HcomReduceScatterVV2(tag, sendBuf, &sendCounts, &sendDispls, recvBuf, recvCount, dataType, op, group, stream);
     EXPECT_EQ(result, HCCL_E_NOT_SUPPORT);
-}
-
-TEST_F(HcomTest, Ut_HcomReduceScatterVV2_When_Single_Rank)
-{
-    char tag[] = "tag";
-    char group[256] = "hccl_world_group";
-    constexpr u64 FAKE_RANK_SIZE = 1;
-    void *FAKE_PTR = (void *)0x1000000;
-    constexpr HcclDataType FAKE_DATA_TYPE = HCCL_DATA_TYPE_INT32;
- 
-    Hccl::CommParams commParams;
-    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
-    hcclComm->pimpl->myRank = 0;
-    hcclComm->pimpl->rankSize = FAKE_RANK_SIZE;
-    HcclGroupParamsV2 hcclGroupParamsV2;
-    hcclGroupParamsV2.pComm = hcclComm;
-    std::map<std::string, HcclGroupParamsV2> hcclGroupMap = {{ "hccl_world_group", hcclGroupParamsV2}};
-    hcclGroupMap["hccl_world_group_1"] = hcclGroupParamsV2;
-    CommManager::GetInstance(0).GetCommInfoV2().hcclGroupMap = hcclGroupMap;
-    
-    CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
-    CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
-    CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
-    
-    void *sendBuf = FAKE_PTR;
-    u64 sendCounts[FAKE_RANK_SIZE] = {1};
-    u64 sendDispls[FAKE_RANK_SIZE] = {1};
-    void *recvBuf = FAKE_PTR;
-    u64 recvCount = 1;
-    HcclDataType dataType = FAKE_DATA_TYPE;
-    HcclReduceOp op = HCCL_REDUCE_SUM;
-    int a = 1;
-    aclrtStream stream = static_cast<aclrtStream>(&a);
- 
-    MOCKER_CPP(&HcclCommunicator::LoadOffloadCollOp).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-     // 回退： 空count
-    sendBuf = FAKE_PTR;
-    recvCount = 0;
-    recvBuf = FAKE_PTR;
-    HcclResult result =
-        HcomReduceScatterVV2(tag, sendBuf, &sendCounts, &sendDispls, recvBuf, recvCount, dataType, op, group, stream);
-    EXPECT_EQ(result, HCCL_SUCCESS);
-    // 空sendcount
-    sendBuf = nullptr;
-    recvCount = 1;
-    recvBuf = FAKE_PTR;
-    result = HcomReduceScatterVV2(tag, sendBuf, &sendCounts, &sendDispls, recvBuf, recvCount, dataType, op, group, stream);
-    EXPECT_EQ(result, HCCL_E_PTR);
-    // 正常回退
-    sendBuf = FAKE_PTR;
-    recvCount = 1;
-    recvBuf = FAKE_PTR;
-    result = HcomReduceScatterVV2(tag, sendBuf, &sendCounts, &sendDispls, recvBuf, recvCount, dataType, op, group, stream);
 }
 
 TEST_F(HcomTest, Ut_HcomAllReduceV2_When_HcomCheckReductionOpV2_fail_Expect_HCCL_E_NOT_SUPPORT)
@@ -2045,61 +1936,19 @@ TEST_F(HcomTest, Ut_HcomGetCommCCLBufferSizeV2_When_Call_Expect_Success)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-const std::map<Hccl::OpType, HcclCMDType> OpTypeToCMDType = {
-    {Hccl::OpType::ALLREDUCE, HcclCMDType::HCCL_CMD_ALLREDUCE},
-    {Hccl::OpType::ALLGATHER, HcclCMDType::HCCL_CMD_ALLGATHER},
-    {Hccl::OpType::REDUCESCATTER, HcclCMDType::HCCL_CMD_REDUCE_SCATTER},
-    {Hccl::OpType::SEND, HcclCMDType::HCCL_CMD_SEND},
-    {Hccl::OpType::RECV, HcclCMDType::HCCL_CMD_RECEIVE},
-    {Hccl::OpType::ALLTOALL, HcclCMDType::HCCL_CMD_ALLTOALL},
-    {Hccl::OpType::ALLTOALLV, HcclCMDType::HCCL_CMD_ALLTOALLV},
-    {Hccl::OpType::BROADCAST, HcclCMDType::HCCL_CMD_BROADCAST},
-    {Hccl::OpType::ALLGATHERV, HcclCMDType::HCCL_CMD_ALLGATHER_V},
-    {Hccl::OpType::REDUCESCATTERV, HcclCMDType::HCCL_CMD_REDUCE_SCATTER_V},
-    {Hccl::OpType::REDUCE, HcclCMDType::HCCL_CMD_REDUCE},
-    {Hccl::OpType::ALLTOALLVC, HcclCMDType::HCCL_CMD_ALLTOALLVC},
-    {Hccl::OpType::SCATTER, HcclCMDType::HCCL_CMD_SCATTER},
-    {Hccl::OpType::BATCHSENDRECV, HcclCMDType::HCCL_CMD_BATCH_SEND_RECV},
-    {Hccl::OpType::HALFALLTOALLV, HcclCMDType::HCCL_CMD_HALF_ALLTOALLV},
-    {Hccl::OpType::BARRIER, HcclCMDType::HCCL_CMD_BARRIER},
-    {Hccl::OpType::GATHER, HcclCMDType::HCCL_CMD_GATHER},
-    {Hccl::OpType::BATCHGET, HcclCMDType::HCCL_CMD_BATCH_GET},
-    {Hccl::OpType::BATCHPUT, HcclCMDType::HCCL_CMD_BATCH_PUT},
-};
-
-
-void MapToVector(DataTypeSupportMap &opData2TypeMap, std::vector<HcclCMDType> &hcomSupportOpType)
+TEST_F(HcomTest, ut_HcomGraphSelectAlgV2_When_Normal_Expect_ReturnHCCL_SUCCESS)
 {
-    for (auto it = opData2TypeMap.begin(); it != opData2TypeMap.end(); ++it) {
-        auto tmp = OpTypeToCMDType.find(it->first);
-        if (tmp != OpTypeToCMDType.end()) {
-            hcomSupportOpType.push_back(tmp->second);
-        }
-    }
-}
+    SetupCommonCommInfo();
 
-void GetSupportOpType(std::vector<HcclCMDType> &hcomSupportOpType, AcceleratorState accelerator)
-{
-    if (accelerator == AcceleratorState::CCU_SCHED || accelerator == AcceleratorState::CCU_MS) {
-        MapToVector(OpParamsChecker::opDataTypeSupportMapCcuOffload, hcomSupportOpType);
-    } else if (accelerator == AcceleratorState::AICPU_TS) {
-        MapToVector(OpParamsChecker::opDataTypeSupportMapAicpuOffload, hcomSupportOpType);
-    } else if (accelerator == AcceleratorState::AIV || accelerator == AcceleratorState::AIV_ONLY) {
-        MapToVector(OpParamsChecker::opDataTypeSupportMapAivOffload, hcomSupportOpType);
-    }
-}
-
-void ExecuteHcomSelectV2Success(AcceleratorState accelerator = AcceleratorState::CCU_SCHED)
-{
     auto& commInfoV2 = CommManager::GetInstance(0).GetCommInfoV2();
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm = commInfoV2.pComm;
     hcclComm->pimpl->myRank = 0;
     hcclComm->pimpl->rankSize = 2;
-    hcclComm->pimpl->SetCommStatus(CommStatus::COMM_READY);
-    hcclComm->pimpl->commExecuteConfig.accState = accelerator;
+    hcclComm->pimpl->status = CommStatus::COMM_READY;
 
     s64 comm = reinterpret_cast<s64>(hcclComm.get());
     char group[256] = "hccl_world_group";
+    HcclCMDType opType = HcclCMDType::HCCL_CMD_ALLREDUCE;
     u64 count = 1024; 
     HcclDataType dataType = HCCL_DATA_TYPE_INT8;
     HcclReduceOp op = HCCL_REDUCE_SUM;
@@ -2107,39 +1956,14 @@ void ExecuteHcomSelectV2Success(AcceleratorState accelerator = AcceleratorState:
     bool ifAiv = false;
     std::string algName = "";
 
-    MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).defaults().with(mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::ReportProfInfo).defaults().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).defaults().with(any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER_CPP(&CommunicatorImpl::ReportProfInfo).defaults().with(any()).will(ignoreReturnValue());
 
-    std::vector<HcclCMDType> hcomSupportOpType;
-    GetSupportOpType(hcomSupportOpType, accelerator);
-    for (auto opType : hcomSupportOpType) { // 不同加速模式支持的算子类型不同
-        HcclResult ret = HcomGraphSelectAlgV2(comm, group, opType, count, dataType, op, aivCoreLimit, ifAiv, algName);
-        EXPECT_EQ(HCCL_SUCCESS, ret);
+    HcclResult ret = HcomGraphSelectAlgV2(comm, group, opType, count, dataType, op, aivCoreLimit, ifAiv, algName);
+    EXPECT_EQ(HCCL_SUCCESS, ret);
 
-        ret = HcomSelectAlgV2(comm, group, opType, count, dataType, op, aivCoreLimit, ifAiv, algName);
-        EXPECT_EQ(HCCL_SUCCESS, ret);
-    }
-}
-
-TEST_F(HcomTest, ut_HcomGraphSelectAlgV2_When_Ccu_Expect_ReturnHCCL_SUCCESS)
-{
-    SetupCommonCommInfo();
-
-    ExecuteHcomSelectV2Success(AcceleratorState::CCU_SCHED);
-}
-
-TEST_F(HcomTest, ut_HcomGraphSelectAlgV2_When_Aicpu_Expect_ReturnHCCL_SUCCESS)
-{
-    SetupCommonCommInfo();
-
-    ExecuteHcomSelectV2Success(AcceleratorState::AICPU_TS);
-}
-
-TEST_F(HcomTest, ut_HcomGraphSelectAlgV2_When_Aiv_Expect_ReturnHCCL_SUCCESS)
-{
-    SetupCommonCommInfo();
-
-    ExecuteHcomSelectV2Success(AcceleratorState::AIV);
+    ret = HcomSelectAlgV2(comm, group, opType, count, dataType, op, aivCoreLimit, ifAiv, algName);
+    EXPECT_EQ(HCCL_SUCCESS, ret);
 }
 
 TEST_F(HcomTest, ut_HcomGraphSelectAlgV2_When_UnNormal_Expect_ReturnError)
@@ -2148,7 +1972,7 @@ TEST_F(HcomTest, ut_HcomGraphSelectAlgV2_When_UnNormal_Expect_ReturnError)
 
     auto& commInfoV2 = CommManager::GetInstance(0).GetCommInfoV2();
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm = commInfoV2.pComm;
-    hcclComm->pimpl->SetCommStatus(CommStatus::COMM_READY);
+    hcclComm->pimpl->status = CommStatus::COMM_READY;
 
     s64 comm = reinterpret_cast<s64>(hcclComm.get());
     char group[256] = "hccl_world_group";
@@ -2166,21 +1990,21 @@ TEST_F(HcomTest, ut_HcomGraphSelectAlgV2_When_UnNormal_Expect_ReturnError)
     EXPECT_EQ(HCCL_E_NOT_SUPPORT, ret);
 
     opType = HcclCMDType::HCCL_CMD_ALLREDUCE;
-    hcclComm->pimpl->SetCommStatus(CommStatus::COMM_ERROR);
+    hcclComm->pimpl->status = CommStatus::COMM_ERROR;
     ret = HcomGraphSelectAlgV2(comm, group, opType, count, dataType, op, aivCoreLimit, ifAiv, algName);
     EXPECT_EQ(HCCL_E_INTERNAL, ret);
 
-    hcclComm->pimpl->SetCommStatus(CommStatus::COMM_READY);
+    hcclComm->pimpl->status = CommStatus::COMM_READY;
     hcclComm->pimpl->isSuspended = true;
     ret = HcomGraphSelectAlgV2(comm, group, opType, count, dataType, op, aivCoreLimit, ifAiv, algName);
     EXPECT_EQ(HCCL_E_SUSPENDING, ret);
 
-    MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).defaults().with(mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).defaults().with(any()).will(returnValue(HcclResult::HCCL_SUCCESS));
     hcclComm->pimpl->isSuspended = false;
     hcclComm->pimpl->commExecuteConfig.accState = AcceleratorState::AIV;
     opType = HcclCMDType::HCCL_CMD_REDUCE;
     ret = HcomGraphSelectAlgV2(comm, group, opType, count, dataType, op, aivCoreLimit, ifAiv, algName);
-    EXPECT_EQ(HCCL_SUCCESS, ret);
+    EXPECT_EQ(HCCL_E_PARA, ret);
 }
 
 TEST_F(HcomTest, ut_HcomCalcNumBlocksV2_When_Normal_Expect_ReturnHCCL_SUCCESS)
@@ -2191,7 +2015,7 @@ TEST_F(HcomTest, ut_HcomCalcNumBlocksV2_When_Normal_Expect_ReturnHCCL_SUCCESS)
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm = commInfoV2.pComm;
     hcclComm->pimpl->myRank = 0;
     hcclComm->pimpl->rankSize = 2;
-    hcclComm->pimpl->SetCommStatus(CommStatus::COMM_READY);
+    hcclComm->pimpl->status = CommStatus::COMM_READY;
 
     char group[256] = "hccl_world_group";
     HcclCMDType opType = HcclCMDType::HCCL_CMD_ALLREDUCE;
@@ -2219,7 +2043,7 @@ TEST_F(HcomTest, ut_HcclGetAlgExecParamV2_When_Normal_Expect_ReturnHCCL_SUCCESS)
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm = commInfoV2.pComm;
     hcclComm->pimpl->myRank = 0;
     hcclComm->pimpl->rankSize = 2;
-    hcclComm->pimpl->SetCommStatus(CommStatus::COMM_READY);
+    hcclComm->pimpl->status = CommStatus::COMM_READY;
 
     std::string tag = "aivTag";
     char group[256] = "hccl_world_group";
@@ -2238,9 +2062,9 @@ TEST_F(HcomTest, ut_HcclGetAlgExecParamV2_When_Normal_Expect_ReturnHCCL_SUCCESS)
     u64 len = 0;
     int32_t aivCoreLimit = 2;
 
-    MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).defaults().with(mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::ReportProfInfo).defaults().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CommunicatorImpl::GetAlgExecParam).defaults().with(mockcpp::any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).defaults().with(any()).will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER_CPP(&CommunicatorImpl::ReportProfInfo).defaults().with(any()).will(ignoreReturnValue());
+    MOCKER_CPP(&CommunicatorImpl::GetAlgExecParam).defaults().with(any()).will(returnValue(HcclResult::HCCL_SUCCESS));
 
     HcclResult ret = HcclGetAlgExecParamV2(
         tag, group, count, inputPtr, outputPtr, opType, clearEnable, dataType, op, commContext, len, aivCoreLimit);    

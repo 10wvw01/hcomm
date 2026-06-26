@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -49,22 +49,22 @@ protected:
         memset_s(hostBufH2d, sizeof(hostBufH2d), 0, sizeof(hostBufH2d));
         memset_s(hostBufD2h, sizeof(hostBufD2h), 0, sizeof(hostBufD2h));
         memset_s(hostCacheD2h, sizeof(hostCacheD2h), 0, sizeof(hostCacheD2h));
-        MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(static_cast<void *>(hostBufH2d)))
+        MOCKER(HrtMallocHost).stubs().with(any()).will(returnValue(static_cast<void *>(hostBufH2d)))
                                                 .then(returnValue(static_cast<void *>(hostBufD2h)))
                                                 .then(returnValue(static_cast<void *>(hostCacheD2h)));
-        MOCKER(HrtFreeHost).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        MOCKER(HrtFreeHost).stubs().with(any()).will(ignoreReturnValue());
         memset_s(devBufH2d, sizeof(devBufH2d), 0, sizeof(devBufH2d));
         memset_s(devCacheH2d, sizeof(devCacheH2d), 0, sizeof(devCacheH2d));
         memset_s(devBufD2h, sizeof(devBufD2h), 0, sizeof(devBufD2h));
-        MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(static_cast<void *>(devBufH2d)))
+        MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(static_cast<void *>(devBufH2d)))
                                                     .then(returnValue(static_cast<void *>(devCacheH2d)))
                                                     .then(returnValue(static_cast<void *>(devBufD2h)));
-        MOCKER(HrtFree).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        MOCKER(HrtFree).stubs().with(any()).will(ignoreReturnValue());
         MOCKER(HrtDrvMemCpy).stubs().with().will(invoke(HrtDrvMemCpyStub));
 
         MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
-        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
-        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(mockcpp::any()).will(returnValue(0));
+        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(0));
         MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
         
         std::cout << "A Test case in AicpuCommDestroyFuncTest SetUp" << std::endl;

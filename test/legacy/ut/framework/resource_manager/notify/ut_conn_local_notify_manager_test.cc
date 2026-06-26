@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -201,7 +201,7 @@ TEST_F(ConnLocalNotifyManagerTest, apply_for_ub_notify_ok) {
                 .stubs();
         MOCKER(HrtGetDeviceType)
                 .stubs()
-                .will(returnValue((DevType)DevType::DEV_TYPE_950));
+                .will(returnValue((DevType)DevType::DEV_TYPE_910_95));
         
         pair<TokenIdHandle, uint32_t> fakeTokenInfo = make_pair(0x12345678, 1);
         MOCKER_CPP(&RdmaHandleManager::GetTokenIdInfo).stubs().will(returnValue(fakeTokenInfo));

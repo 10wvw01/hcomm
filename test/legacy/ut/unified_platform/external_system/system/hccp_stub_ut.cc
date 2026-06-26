@@ -4,18 +4,15 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-
-#include <cstring>
 
 #include "hccp.h"
 #include "hccp_async.h"
 #include "hccp_ctx.h"
 #include "hccp_async_ctx.h"
 #include "hccp_tlv.h"
-#include "hccp_nda.h"
 
 /**
  * @ingroup libsocket
@@ -383,14 +380,6 @@ int RaGetInterfaceVersion(unsigned int phy_id, unsigned int interface_opcode, un
     return 0;
 }
 
-int RaGetTlsEnable(struct RaInfo *info, bool *tlsEnable)
-{
-    if (tlsEnable != nullptr) {
-        *tlsEnable = false;
-    }
-    return 0;
-}
-
 int RaQpCreate(void *rdev_handle, int flag, int qp_mode, void **qp_handle)
 {
     return 0;
@@ -462,114 +451,113 @@ int RaSendWr(void *qp_handle, struct SendWr *wr, struct SendWrRsp *op_rsp)
     return 0;
 }
 
-int RaCtxInit(struct CtxInitCfg *cfg, struct CtxInitAttr *info, void **ctx_handle)
-{
-    *ctx_handle = reinterpret_cast<void *>(0x12345678);
-    return 0;
-}
-
-int RaCtxDeinit(void *ctx_handle)
+int ra_ctx_init(struct ctx_init_cfg *cfg, struct ctx_init_attr *info, void **ctx_handle)
 {
     return 0;
 }
 
-int RaCtxTokenIdAlloc(void *ctx_handle, struct HccpTokenId *info, void **token_id_handle)
+int ra_ctx_deinit(void *ctx_handle)
 {
     return 0;
 }
 
-int RaCtxTokenIdFree(void *ctx_handle, void *token_id_handle)
+int ra_ctx_token_id_alloc(void *ctx_handle, struct hccp_token_id *info, void **token_id_handle)
 {
     return 0;
 }
 
-int RaCtxLmemRegister(void *ctx_handle, struct MrRegInfoT *lmem_info, void **lmem_handle)
+int ra_ctx_token_id_free(void *ctx_handle, void *token_id_handle)
 {
     return 0;
 }
 
-int RaCtxLmemUnregister(void *ctx_handle, void *lmem_handle)
+int ra_ctx_lmem_register(void *ctx_handle, struct mr_reg_info_t *lmem_info, void **lmem_handle)
 {
     return 0;
 }
 
-int RaCtxRmemImport(void *ctx_handle, struct MrImportInfoT *rmem_info, void **rmem_handle)
+int ra_ctx_lmem_unregister(void *ctx_handle, void *lmem_handle)
 {
     return 0;
 }
 
-int RaCtxRmemUnimport(void *ctx_handle, void *rmem_handle)
+int ra_ctx_rmem_import(void *ctx_handle, struct mr_import_info_t *rmem_info, void **rmem_handle)
 {
     return 0;
 }
 
-int RaCtxCqCreate(void *ctx_handle, struct CqInfoT *info, void **cq_handle)
+int ra_ctx_rmem_unimport(void *ctx_handle, void *rmem_handle)
 {
     return 0;
 }
 
-int RaCtxCqDestroy(void *ctx_handle, void *cq_handle)
+int ra_ctx_cq_create(void *ctx_handle, struct cq_info_t *info, void **cq_handle)
 {
     return 0;
 }
 
-int RaCtxQpCreate(void *ctx_handle, struct QpCreateAttr *attr, struct QpCreateInfo *info, void **qp_handle)
+int ra_ctx_cq_destroy(void *ctx_handle, void *cq_handle)
 {
     return 0;
 }
 
-int RaCtxQpDestroy(void *qp_handle)
+int ra_ctx_qp_create(void *ctx_handle, struct qp_create_attr *attr, struct qp_create_info *info, void **qp_handle)
 {
     return 0;
 }
 
-int RaCtxQpImport(void *ctx_handle, struct QpImportInfoT *qp_info, void **rem_qp_handle)
+int ra_ctx_qp_destroy(void *qp_handle)
 {
     return 0;
 }
 
-int RaCtxQpUnimport(void *ctx_handle, void *rem_qp_handle)
+int ra_ctx_qp_import(void *ctx_handle, struct qp_import_info_t *qp_info, void **rem_qp_handle)
 {
     return 0;
 }
 
-int RaCtxQpBind(void *qp_handle, void *rem_qp_handle)
+int ra_ctx_qp_unimport(void *ctx_handle, void *rem_qp_handle)
 {
     return 0;
 }
 
-int RaCtxQpUnbind(void *qp_handle)
+int ra_ctx_qp_bind(void *qp_handle, void *rem_qp_handle)
 {
     return 0;
 }
 
-int RaBatchSendWr(void *qp_handle, struct SendWrData wr_list[], struct SendWrResp op_resp[], unsigned int num,
+int ra_ctx_qp_unbind(void *qp_handle)
+{
+    return 0;
+}
+
+int ra_batch_send_wr(void *qp_handle, struct send_wr_data wr_list[], struct send_wr_resp op_resp[], unsigned int num,
     unsigned int *complete_num)
 {
     return 0;
 }
 
-int RaGetDevEidInfoNum(struct RaInfo info, unsigned int *num)
+int ra_get_dev_eid_info_num(struct RaInfo info, unsigned int *num)
 {
     return 0;
 }
 
-int RaGetDevEidInfoList(struct RaInfo info, struct HccpDevEidInfo info_list[], unsigned int *num)
+int ra_get_dev_eid_info_list(struct RaInfo info, struct dev_eid_info info_list[], unsigned int *num)
 {
     return 0;
 }
 
-int RaGetDevBaseAttr(void *ctx_handle, struct DevBaseAttr *attr)
+int ra_get_dev_base_attr(void *ctx_handle, struct dev_base_attr *attr)
 {
     return 0;
 }
 
-int RaCustomChannel(struct RaInfo info, struct CustomChanInfoIn *in, struct CustomChanInfoOut *out)
+int ra_custom_channel(struct RaInfo info, struct custom_chan_info_in *in, struct custom_chan_info_out *out)
 {
     return 0;
 }
 
-int RaCtxUpdateCi(void *qp_handle, uint16_t ci)
+int ra_ctx_update_ci(void *qp_handle, uint16_t ci)
 {
     return 0;
 }
@@ -619,49 +607,49 @@ int RaSocketRecvAsync(const void *fd_handle, void *data, unsigned long long size
     return 0;
 }
 
-int RaCtxLmemRegisterAsync(void *ctx_handle, struct MrRegInfoT *lmem_info, void **lmem_handle,
+int ra_ctx_lmem_register_async(void *ctx_handle, struct mr_reg_info_t *lmem_info, void **lmem_handle,
     void **req_handle)
 {
     *req_handle = reinterpret_cast<void *>(0x12345678);
     return 0;
 }
 
-int RaCtxLmemUnregisterAsync(void *ctx_handle, void *lmem_handle, void **req_handle)
+int ra_ctx_lmem_unregister_async(void *ctx_handle, void *lmem_handle, void **req_handle)
 {
     *req_handle = reinterpret_cast<void *>(0x12345678);
     return 0;
 }
 
-int RaCtxQpCreateAsync(void *ctx_handle, struct QpCreateAttr *attr, struct QpCreateInfo *info,
+int ra_ctx_qp_create_async(void *ctx_handle, struct qp_create_attr *attr, struct qp_create_info *info,
     void **qp_handle, void **req_handle)
 {
     *req_handle = reinterpret_cast<void *>(0x12345678);
     return 0;
 }
 
-int RaCtxQpDestroyAsync(void *qp_handle, void **req_handle)
+int ra_ctx_qp_destroy_async(void *qp_handle, void **req_handle)
 {
     *req_handle = reinterpret_cast<void *>(0x12345678);
     return 0;
 }
 
-int RaCtxQpImportAsync(void *ctx_handle, struct QpImportInfoT *info, void **rem_qp_handle, void **req_handle)
+int ra_ctx_qp_import_async(void *ctx_handle, struct qp_import_info_t *info, void **rem_qp_handle, void **req_handle)
 {
     *req_handle = reinterpret_cast<void *>(0x12345678);
     return 0;
 }
 
-int RaCtxQpUnimportAsync(void *rem_qp_handle, void **req_handle)
+int ra_ctx_qp_unimport_async(void *rem_qp_handle, void **req_handle)
 {
     *req_handle = reinterpret_cast<void *>(0x12345678);
     return 0;
 }
 
-int RaGetTpInfoListAsync(void *ctx_handle, struct GetTpCfg *cfg, struct HccpTpInfo info_list[],
+int ra_get_tp_info_list_async(void *ctx_handle, struct get_tp_cfg *cfg, struct tp_info info_list[],
     unsigned int *num, void **req_handle)
 {
     *req_handle = reinterpret_cast<void *>(0x12345678);
-    info_list[0] = HccpTpInfo{0x12345, 0};
+    info_list[0] = tp_info{0x12345, 0};
     *num = 1; // hccl预期调用1，随意调整可能越界
     return 0;
 }
@@ -702,143 +690,7 @@ int RaEpollCtlDel(const void *fd_handle)
     return 0;
 }
 
-int RaGetSecRandom(struct RaInfo *info, uint32_t *value)
+int ra_get_sec_random(struct RaInfo *info, uint32_t *value)
 {
-    return 0;
-}
-
-int RaCtxGetAuxInfo(void *ctx_handle, struct HccpAuxInfoIn *in, struct HccpAuxInfoOut *out) {
-    return 0;
-}
-
-int RaCtxQpQueryBatch(void *qp_handle[], struct JettyAttr attr[], unsigned int *num) {
-    return 0;
-}
-
-int RaGetLbMax(void *rdevHandle, int *lbMax)
-{
-    return 0;
-}
-
-int RaCtxQpDestroyBatchAsync(void *ctx_handle, void*qp_handle[], unsigned int *num, void **req_handle)
-{
-    return 0;
-}
-
-int RaSocketGetVnicIpInfos(unsigned int phyId, enum IdType type, unsigned int ids[],
-    unsigned int num, struct IpInfo infos[])
-{
-    return 0;
-}
-
-int RaGetEidByIp(void *ctxHandle, struct IpInfo ip[], union HccpEid eid[], unsigned int *num)
-{
-    return 0;
-}
-
-int RaGetHccnCfg(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned int *valueLen)
-{
-    (void)info;
-    (void)key;
-    if (value != nullptr && valueLen != nullptr && *valueLen > 0U) {
-        value[0] = '\0';
-    }
-    if (valueLen != nullptr) {
-        *valueLen = 0U;
-    }
-    return -1;
-}
-
-int RaSetTpAttrAsync(void *ctxHandle, uint64_t tpHandle, uint32_t attrBitmap, struct TpAttr *attr, void **reqHandle)
-{
-    static char kStubRaSetTpAttrReq{};
-    (void)ctxHandle;
-    (void)tpHandle;
-    (void)attrBitmap;
-    (void)attr;
-    if (reqHandle != nullptr) {
-        *reqHandle = &kStubRaSetTpAttrReq;
-    }
-    return 0;
-}
-
-int RaGetTpAttrAsync(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, struct TpAttr *attr, void **reqHandle)
-{
-    static char kStubRaTpAttrReq{};
-    (void)ctxHandle;
-    (void)tpHandle;
-    (void)attrBitmap;
-    if (attr != nullptr) {
-        (void)std::memset(attr, 0, sizeof(struct TpAttr));
-        attr->slBitmap = 0x7U;
-        attr->dscpConfigMode = 1U;
-    }
-    if (reqHandle != nullptr) {
-        *reqHandle = &kStubRaTpAttrReq;
-    }
-    return 0;
-}
-
-int RaCtxGetTpInfoList(void *ctxHandle, struct GetTpCfg *cfg, struct HccpTpInfo infoList[],
-    unsigned int *num)
-{
-    return 0;
-}
-
-int RaCtxGetTpAttr(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, struct TpAttr *attr)
-{
-    (void)ctxHandle;
-    (void)tpHandle;
-    if (attrBitmap != nullptr) {
-        *attrBitmap = 0x3U;
-    }
-    if (attr != nullptr) {
-        (void)std::memset(attr, 0, sizeof(struct TpAttr));
-        attr->slBitmap = 0x7U;
-        attr->dscpConfigMode = 1U;
-    }
-    return 0;
-}
-
-int RaCtxSetTpAttr(void *ctxHandle, uint64_t tpHandle, uint32_t attrBitmap, struct TpAttr *attr)
-{
-    (void)ctxHandle;
-    (void)tpHandle;
-    (void)attrBitmap;
-    (void)attr;
-    return 0;
-}
-
-
-int RaNdaGetDirectFlag(void *rdmaHandle, int *directFlag)
-{
-    if (directFlag != nullptr) {
-        *directFlag = 1;
-    }
-    return 0;
-}
-
-int RaNdaCqCreate(void *rdmaHandle, struct NdaCqInitAttr *attr, struct NdaCqInfo *info, void **cqHandle)
-{
-    return 0;
-}
-
-int RaNdaCqDestroy(void *rdmaHandle, void *cqHandle)
-{
-    return 0;
-}
-
-int RaNdaQpCreate(void *rdmaHandle, struct NdaQpInitAttr *attr, struct NdaQpInfo *info, void **qpHandle)
-{
-    return 0;
-}
-
-int RaGetQpAttr(void *qpHandle, struct QpAttr *attr)
-{
-    if (attr != nullptr) {
-        attr->qpn = 1;
-        attr->psn = 1;
-        attr->gidIdx = 0;
-    }
     return 0;
 }

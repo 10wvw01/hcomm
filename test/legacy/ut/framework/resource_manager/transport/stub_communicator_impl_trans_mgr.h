@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -34,9 +34,7 @@ public:
         
         connLocalCntNotifyManager = std::make_unique<ConnLocalCntNotifyManager>(this);
 
-        aicpuQueueNotifyManager_ = std::make_unique<QueueNotifyManager>(*this);
-
-        ccuQueueNotifyManager_ = std::make_unique<QueueNotifyManager>(*this);
+        queueNotifyManager = std::make_unique<QueueNotifyManager>(*this);
 
         queueWaitGroupCntNotifyManager = std::make_unique<QueueWaitGroupCntNotifyManager>();
 
@@ -79,14 +77,9 @@ public:
         return *remoteRmaBufManager.get();
     }
 
-    QueueNotifyManager &GetAicpuQueueNotifyManager() const override
+    QueueNotifyManager &GetQueueNotifyManager() const override
     {
-        return *aicpuQueueNotifyManager_.get();
-    }
-
-    QueueNotifyManager &GetCcuQueueNotifyManager() const override
-    {
-        return *ccuQueueNotifyManager_.get();
+        return *queueNotifyManager.get();
     }
 
     RmaConnManager &GetRmaConnManager() const override
@@ -135,8 +128,7 @@ private:
     std::unique_ptr<DataBufManager>            dataBufferManager;
     std::unique_ptr<LocalRmaBufManager>        localRmaBufManager;
     std::unique_ptr<RemoteRmaBufManager>       remoteRmaBufManager;
-    unique_ptr<QueueNotifyManager>             aicpuQueueNotifyManager_;
-    unique_ptr<QueueNotifyManager>             ccuQueueNotifyManager_;
+    std::unique_ptr<QueueNotifyManager>        queueNotifyManager;
     std::unique_ptr<ConnLocalNotifyManager>    connLocalNotifyManager;
     std::unique_ptr<ConnLocalCntNotifyManager> connLocalCntNotifyManager;
     std::unique_ptr<StreamManager>             streamManager;

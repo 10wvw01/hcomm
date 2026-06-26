@@ -4,13 +4,18 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "rt_external.h"
+#include <runtime/stream.h>
+#include <runtime/rt.h>
+#include <runtime/base.h>
+#include "runtime/rts/rts_device.h"
+#include "runtime/rts/rts_event.h"
+
+// #include "rt_external.h"
 #include "acl/acl_rt.h"
-#include <mutex>
 
 aclError aclrtDeviceGetBareTgid(int32_t *pid)
 {
@@ -32,6 +37,12 @@ aclError aclrtGetStreamAttribute(aclrtStream stream, aclrtStreamAttr stmAttrType
     return ACL_SUCCESS;
 }
 
+rtError_t rtStreamCreateWithFlags(rtStream_t *stream, int32_t priority, uint32_t flag)
+{
+    return RT_ERROR_NONE;
+}
+
+
 int rtModelFake = 0;
 aclError aclmdlRICaptureGetInfo(aclrtStream stream, aclmdlRICaptureStatus *status, aclmdlRI *modelRI)
 {   
@@ -49,7 +60,8 @@ aclError aclrtGetDeviceInfo(uint32_t deviceId, aclrtDevAttr attr, int64_t *value
     return ACL_SUCCESS;
 }
 
-aclError aclrtSetDeviceTaskAbortCallback(const char *regName, aclrtDeviceTaskAbortCallback callback, void *args)
+typedef int32_t (*rtsDeviceTaskAbortCallback)(uint32_t devId, rtDeviceTaskAbortStage stage, uint32_t timeout, void *args);
+rtError_t rtsSetDeviceTaskAbortCallback(const char_t *regName, rtsDeviceTaskAbortCallback callback, void *args)
 {
     return ACL_SUCCESS;
 }
@@ -74,11 +86,11 @@ aclError aclrtMemcpy(void *dst, size_t destMax, const void *src, size_t count, a
     return ACL_SUCCESS;
 }
 
-aclError aclrtPointerGetAttributes(const void *ptr, aclrtPtrAttributes *attributes)
+aclError rtPointerGetAttributes(const void *ptr, aclrtPtrAttributes *attributes)
 {
     //桩函数固定反回2M的页表大小
     attributes->pageSize = 1;
-    attributes->location.type = aclrtMemLocationType::ACL_MEM_LOCATION_TYPE_HOST;
+
     return ACL_SUCCESS;
 }
 
@@ -104,30 +116,30 @@ aclError aclrtReduceAsync(void *dst, const void *src, uint64_t count, aclrtReduc
     return ACL_SUCCESS;
 }
 
-aclError aclrtCntNotifyCreate(aclrtCntNotify * const cntNotify, uint64_t flags)
+rtError_t rtCntNotifyCreateServer(rtCntNotify_t * const cntNotify, uint64_t flags)
 {
     return ACL_SUCCESS;
 }
 
-aclError aclrtCntNotifyGetId(aclrtCntNotify cntNotify, uint32_t *notifyId)
+rtError_t rtsCntNotifyGetId(rtCntNotify_t cntNotify, uint32_t *notifyId)
 {
     return ACL_SUCCESS;
 }
 
-aclError aclrtCntNotifyRecord(aclrtCntNotify cntNotify, aclrtStream stream,
-                              aclrtCntNotifyRecordInfo *info)
+rtError_t rtsCntNotifyRecord(rtCntNotify_t cntNotify, rtStream_t stm,
+                                     rtCntNotifyRecordInfo_t *info)
 {
     return ACL_SUCCESS;
 }
 
-aclError aclrtCntNotifyWaitWithTimeout(aclrtCntNotify cntNotify, aclrtStream stream,aclrtCntNotifyWaitInfo *info)
+rtError_t rtsCntNotifyWaitWithTimeout(rtCntNotify_t cntNotify, rtStream_t stm,
+                                              rtCntNotifyWaitInfo_t *info)
 {
     return ACL_SUCCESS;
 }
 
 aclError aclrtCreateStream(aclrtStream *stream)
 {
-    *stream = reinterpret_cast<void *>(0x12345678);
     return ACL_SUCCESS;
 }
 
@@ -167,7 +179,7 @@ rtError_t rtGetDeviceIndexByPhyId(uint32_t phyId, uint32_t *devIndex)
     return RT_ERROR_NONE;
 }
 
-aclError aclrtGetPhyDevIdByLogicDevId(const int32_t logicDevId, int32_t *const phyDevId)
+rtError_t rtsGetPhyDevIdByLogicDevId(int32_t logicDevId, int32_t * const phyDevId)
 {
     return RT_ERROR_NONE;
 }
@@ -207,6 +219,11 @@ rtError_t rtGetP2PStatus(uint32_t devIdDes, uint32_t phyIdSrc, uint32_t *status)
     return RT_ERROR_NONE;
 }
 
+rtError_t rtMalloc(void **devPtr, uint64_t size, rtMemType_t type, const uint16_t moduleId)
+{
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclrtFree(void *devPtr)
 {
     return RT_ERROR_NONE;
@@ -217,12 +234,13 @@ rtError_t aclrtMallocHost(void **hostPtr, size_t size)
     return RT_ERROR_NONE;
 }
 
-aclError aclrtMallocWithCfg(void **devPtr, size_t size, aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
+rtError_t rtPointerGetAttributes(rtPointerAttributes_t *attributes, const void *ptr)
 {
-    return ACL_SUCCESS;
+    attributes->memoryType = rtMemoryType_t::RT_MEMORY_TYPE_HOST;
+    return RT_ERROR_NONE;
 }
 
-aclError aclrtIpcMemClose(const char_t *name)
+rtError_t rtIpcDestroyMemoryName(const char_t *name)
 {
     return RT_ERROR_NONE;
 }
@@ -232,9 +250,19 @@ aclError aclrtIpcMemGetExportKey(void *devPtr, size_t size, char *key, size_t le
     return ACL_SUCCESS;
 }
 
+rtError_t rtIpcCloseMemory(const char_t *name)
+{
+    return RT_ERROR_NONE;
+}
+
 aclError aclrtIpcMemImportByKey(void **devPtr, const char *key, uint64_t flag)
 {
     return ACL_SUCCESS;
+}
+
+rtError_t rtIpcCloseMemory(const void *ptr)
+{
+    return RT_ERROR_NONE;
 }
 
 aclError aclrtIpcMemSetImportPid(const char *key, int32_t *pid, size_t num)
@@ -379,6 +407,18 @@ rtError_t rtMemcpyAsyncWithCfgV2(void *dst, uint64_t destMax, const void *src, u
     return RT_ERROR_NONE;
 }
 
+rtError_t rtReduceAsyncV2(void *dst, uint64_t destMax, const void *src, uint64_t count, rtRecudeKind_t kind,
+    rtDataType_t type, rtStream_t stm, void *overflowAddr)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtReduceAsync(
+    void *dst, uint64_t destMax, const void *src, uint64_t cnt, rtRecudeKind_t kind, rtDataType_t type, rtStream_t stm)
+{
+    return RT_ERROR_NONE;
+}
+
 rtError_t rtRDMASend(uint32_t sqIndex, uint32_t wqeIndex, rtStream_t stm)
 {
     return RT_ERROR_NONE;
@@ -394,18 +434,34 @@ rtError_t rtGetDeviceSatMode(rtFloatOverflowMode_t *floatOverflowMode)
     return RT_ERROR_NONE;
 }
 
-aclError aclrtLaunchKernelWithHostArgs(const void *stubFunc, uint32_t numBlocks, rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc,
+rtError_t rtFunctionRegister(void *binHandle, const void *stubFunc, const char *stubName, const void *devFunc,
+                                uint32_t funcMode)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtKernelLaunchWithFlagV2(const void *stubFunc, uint32_t numBlocks, rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc,
     rtStream_t stream, uint32_t flags, const rtTaskCfgInfo_t *cfgInfo)
 {
     return RT_ERROR_NONE;
 }
 
-aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEntry, aclrtFuncHandle *funcHandle)
+rtError_t rtGetDeviceInfo(uint32_t deviceId, int32_t moduleType, int32_t infoType, int64_t *val)
 {
-	return ACL_SUCCESS;
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtDevBinaryRegister(const rtDevBinary_t *bin, void **hdl)
+{
+    return RT_ERROR_NONE;
 }
 
 rtError_t rtGetNotifyAddress(rtNotify_t notify, uint64_t *const notifyAddres)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtDevBinaryUnRegister(void *hdl)
 {
     return RT_ERROR_NONE;
 }
@@ -422,6 +478,12 @@ rtError_t rtAicpuKernelLaunch(const rtKernelLaunchNames_t *launchNames, uint32_t
     return RT_ERROR_NONE;
 }
 
+rtError_t rtReduceAsyncWithCfgV2(void *dst, uint64_t destMax, const void *src, uint64_t cnt, rtRecudeKind_t kind,
+    rtDataType_t type, rtStream_t stm, const rtTaskCfgInfo_t *cfgInfo)
+{
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclrtStreamGetId(rtStream_t const stm, uint64_t *const stmMode)
 {
     return RT_ERROR_NONE;
@@ -432,19 +494,24 @@ aclError aclrtDestroyStreamForce(aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-rtError_t rtCntNotifyCreate(const int32_t deviceId, aclrtCntNotify *const cntNotify)
+rtError_t rtUbDbSend(rtUbDbInfo_t *dbInfo, rtStream_t stm)
 {
     return RT_ERROR_NONE;
 }
 
-rtError_t rtGetCntNotifyId(aclrtCntNotify inCntNotify, uint32_t *const notifyId)
+rtError_t rtCntNotifyCreate(const int32_t deviceId, rtCntNotify_t *const cntNotify)
 {
     return RT_ERROR_NONE;
 }
 
-aclError aclrtCntNotifyDestroy(aclrtCntNotify cntNotify)
+rtError_t rtGetCntNotifyId(rtCntNotify_t inCntNotify, uint32_t *const notifyId)
 {
-	return ACL_SUCCESS;
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtCntNotifyDestroy(rtCntNotify_t const inCntNotify)
+{
+    return RT_ERROR_NONE;
 }
 
 // rtError_t rtCntNotifyRecord(
@@ -464,7 +531,25 @@ rtError_t rtCCULaunch(rtCcuTaskInfo_t *taskInfo, rtStream_t const stm)
     return RT_ERROR_NONE;
 }
 
+rtError_t rtUbDirectSend(rtUbWqeInfo_t *wqeInfo, rtStream_t stm)
+{
+    return RT_ERROR_NONE;
+}
+
 rtError_t rtUbDevQueryInfo(rtUbDevQueryCmd cmd, void *devInfo)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtGetDevResAddress(rtDevResInfo *const resInfo, uint64_t *const resAddress)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const char_t *const opName, const uint32_t numBlocks,
+                                        const rtAicpuArgsEx_t *argsInfo, rtSmDesc_t *const smDesc, const rtStream_t stm,
+                                        const uint32_t flags)
+
 {
     return RT_ERROR_NONE;
 }
@@ -524,6 +609,21 @@ aclError aclrtQueryEventWaitStatus(aclrtEvent event, aclrtEventWaitStatus *statu
     return ACL_SUCCESS;
 }
 
+rtError_t rtWriteValue(rtWriteValueInfo_t * const info, rtStream_t const stm)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtSetTaskAbortCallBack(const char *moduleName, rtTaskAbortCallBack callback, void *args)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus * const status, rtModel_t *captureMdl)
+{
+    return RT_ERROR_NONE;
+}
+
 rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl)
 {
     return RT_ERROR_NONE;
@@ -568,7 +668,7 @@ aclError aclrtBinaryLoadFromFile(const char* binPath, aclrtBinaryLoadOptions *op
     return ACL_SUCCESS;
 }
  
-aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream,
+aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t blockDim, aclrtStream stream,
                                        aclrtLaunchKernelCfg *cfg, void *hostArgs, size_t argsSize,
                                        aclrtPlaceHolderInfo *placeHolderArray, size_t placeHolderNum)
 {
@@ -585,45 +685,23 @@ aclError aclrtBinaryUnLoad(aclrtBinHandle binHandle)
     return ACL_SUCCESS;
 }
 
-aclError aclrtMemP2PMap(void *devPtr, size_t size, int32_t dstDevId, uint64_t flags)
-{
-	return ACL_SUCCESS;
-}
-
-aclError aclrtGetLogicDevIdByUserDevId(const int32_t userDevid, int32_t *const logicDevId)
+aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEntry,
+    aclrtFuncHandle *funcHandle)
 {
     return ACL_SUCCESS;
 }
-
-aclError aclrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)
+ 
+rtError_t rtResetXpuDevice(rtXpuDevType devType, const uint32_t devId)
 {
-	return ACL_SUCCESS;
+    return RT_ERROR_NONE;
+}
+ 
+rtError_t rtSetXpuDevice(rtXpuDevType devType, const uint32_t devId)
+{
+    return RT_ERROR_NONE;
 }
 
-aclError aclrtRegDeviceStateCallback(const char *regName, aclrtDeviceStateCallback callback, void *args)
+rtError_t rtMemPrefetchToDevice(void *devPtr, uint64_t len, int32_t devId)
 {
-	return ACL_SUCCESS;
+    return RT_ERROR_NONE;
 }
-
-namespace aicpu {
-std::mutex g_sqeIdMtx;
-constexpr uint32_t INITAL_SQE_ID = 0x80000000U;
-uint32_t g_sqeId = INITAL_SQE_ID;
-void GetSqeId(const uint32_t num, uint32_t &start, uint32_t &end)
-{
-    std::lock_guard<std::mutex> lk(g_sqeIdMtx);
-    start = g_sqeId;
-    g_sqeId += num;
-    end = g_sqeId;
-    if (start > end) {
-        g_sqeId = INITAL_SQE_ID;
-        start  = g_sqeId;
-        g_sqeId += num;
-        if (start >= end) {
-            g_sqeId = INITAL_SQE_ID;
-            return;
-        }
-    }
-    return;
-}
-} // aicpu

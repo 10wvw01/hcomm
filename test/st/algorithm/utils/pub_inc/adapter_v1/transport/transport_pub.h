@@ -1,11 +1,6 @@
-/**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2023-2023. All rights reserved.
+ * Description: TransportPub 头文件
  */
 
 #ifndef TESTS_STUB_TRANSPORT_PUB_H
@@ -267,6 +262,8 @@ struct TransportPara {
     HcclIpAddress* peerIp;
     u32 peerPort;
     u32 selfPort;
+    const void* transportResourceInfoAddr;
+    size_t transportResourceInfoSize;
     u32 index;
     dev_t shmDev;
     bool isRootRank;

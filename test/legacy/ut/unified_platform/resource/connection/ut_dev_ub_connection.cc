@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -21,11 +21,8 @@
 #include "rma_conn_exception.h"
 #include "rdma_handle_manager.h"
 #include "tp_manager.h"
-#include "hccp_async.h"
-#include "env_config/env_config.h"
 #undef protected
 #undef private
-#include "hccp_async_ctx.h"
 
 using namespace Hccl;
 
@@ -64,7 +61,6 @@ protected:
 
 TEST_F(DevUbConnectionTest, rma_ub_connection_get_status_return_exchanging_and_ok)
 {
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
     // Given
     RdmaHandle rdmaHandle = (void *)0x1000000;
 
@@ -101,7 +97,6 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_get_status_return_exchanging_and_o
 
     string msg = devUbConnection.Describe();
     EXPECT_NE(0, msg.length());
-    GlobalMockObject::verify();
 }
 
 TEST_F(DevUbConnectionTest, rma_ub_connection_get_rma_conn_lite)
@@ -139,7 +134,6 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_get_rma_conn_lite)
 
 TEST_F(DevUbConnectionTest, rma_ub_connection_getstatus_change_status_ready)
 {
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
     // construct DevUbConnection
     RdmaHandle rdmaHandle = (void *)0x1000000;
 
@@ -174,7 +168,6 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_getstatus_change_status_ready)
 
     string msg = devUbConnection.Describe();
     EXPECT_NE(0, msg.length());
-    GlobalMockObject::verify();
 }
 
 TEST_F(DevUbConnectionTest, rma_ub_connection_getstatus_change_status_invalid)
@@ -207,9 +200,9 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_suspend_change_status_suspend)
     DevUbConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
     
     //  When:
-    MOCKER(HrtFree).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtFree).stubs().with(any()).will(ignoreReturnValue());
     devUbConnection.jettyHandle = 1;
-    devUbConnection.sqBuffVa = 0x1000000;
+    devUbConnection.sqPtr = (void *)0x1000000;
     devUbConnection.status = RmaConnStatus::READY;
     devUbConnection.ubConnStatus = DevUbConnection::UbConnStatus::READY;
     
@@ -229,7 +222,7 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_suspend_change_status_invalid)
     DevUbConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
     
     //  When:
-    MOCKER(HrtFree).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtFree).stubs().with(any()).will(ignoreReturnValue());
      
     // Then
     devUbConnection.status = RmaConnStatus::CLOSE;
@@ -250,7 +243,7 @@ TEST_F(DevUbConnectionTest, rma_net_connection_prepare_write_task_with_db_send)
     BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
     LinkData     linkData(portType, 0, 1, 0, 1);
 
-    MOCKER(HrtRaQpCreate).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(fakeQpHandle));
+    MOCKER(HrtRaQpCreate).stubs().with(any(), any(), any()).will(returnValue(fakeQpHandle));
 
     DevUbConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
 
@@ -285,12 +278,12 @@ TEST_F(DevUbConnectionTest, rma_net_connection_prepare_write_task_with_dwqe)
     BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
     LinkData     linkData(portType, 0, 1, 0, 1);
 
-    MOCKER(HrtRaQpCreate).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(fakeQpHandle));
+    MOCKER(HrtRaQpCreate).stubs().with(any(), any(), any()).will(returnValue(fakeQpHandle));
     HrtRaUbSendWrRespParam postSendRes;
     postSendRes.dwqeSize = 128;
     MOCKER(HrtRaUbPostSend)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(postSendRes));
 
     DevUbConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
@@ -351,7 +344,7 @@ TEST_F(DevUbConnectionTest, rma_net_connection_prepare_read_task_with_dwqe)
     postSendRes.dwqeSize = 128;
     MOCKER(HrtRaUbPostSend)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(postSendRes));
 
     // When
@@ -401,7 +394,7 @@ TEST_F(DevUbConnectionTest, rma_net_connection_prepare_read_reduce_task_with_dwq
     postSendRes.dwqeSize = 128;
     MOCKER(HrtRaUbPostSend)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(postSendRes));
 
     // When
@@ -451,7 +444,7 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_prepare_write_reduce_task_with_dwq
     postSendRes.dwqeSize = 128;
     MOCKER(HrtRaUbPostSend)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(postSendRes));
 
     // When
@@ -477,7 +470,7 @@ TEST_F(DevUbConnectionTest, rma_net_connection_prepare_write_with_notify_task_wi
     BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
     LinkData     linkData(portType, 0, 1, 0, 1);
 
-    MOCKER(HrtRaQpCreate).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(fakeQpHandle));
+    MOCKER(HrtRaQpCreate).stubs().with(any(), any(), any()).will(returnValue(fakeQpHandle));
 
     DevUbConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
 
@@ -503,12 +496,12 @@ TEST_F(DevUbConnectionTest, rma_net_connection_prepare_write_with_notify_task_wi
     BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
     LinkData     linkData(portType, 0, 1, 0, 1);
 
-    MOCKER(HrtRaQpCreate).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(fakeQpHandle));
+    MOCKER(HrtRaQpCreate).stubs().with(any(), any(), any()).will(returnValue(fakeQpHandle));
     HrtRaUbSendWrRespParam postSendRes;
     postSendRes.dwqeSize = 128;
     MOCKER(HrtRaUbPostSend)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(postSendRes));
 
     DevUbConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
@@ -562,7 +555,7 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_prepare_write_reduce_with_notify_t
     postSendRes.dwqeSize = 128;
     MOCKER(HrtRaUbPostSend)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(postSendRes));
 
     // When
@@ -637,7 +630,7 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_prepare_inline_write_task_with_dwq
     postSendRes.dwqeSize = 128;
     MOCKER(HrtRaUbPostSend)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(postSendRes));
 
     // When
@@ -662,7 +655,7 @@ TEST_F(DevUbConnectionTest, rma_net_connection_prepare_write_task_in_offload_mod
     BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
     LinkData     linkData(portType, 0, 1, 0, 1);
 
-    MOCKER(HrtRaQpCreate).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(fakeQpHandle));
+    MOCKER(HrtRaQpCreate).stubs().with(any(), any(), any()).will(returnValue(fakeQpHandle));
     HrtRaUbSendWrRespParam postSendRes1;
     postSendRes1.dwqeSize = 64;
     HrtRaUbSendWrRespParam postSendRes2;
@@ -672,7 +665,7 @@ TEST_F(DevUbConnectionTest, rma_net_connection_prepare_write_task_in_offload_mod
     postSendRes3.dwqeSize = 100;
     MOCKER(HrtRaUbPostSend)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(postSendRes1))
         .then(returnValue(postSendRes2))
         .then(returnValue(postSendRes3));
@@ -705,10 +698,10 @@ TEST_F(DevUbConnectionTest, rma_net_connection_prepare_write_task_in_offload_mod
     MemoryBuffer remoteMemBuffer10(2000, 10, 0);
     EXPECT_THROW(devUbConnection.PrepareWriteReduce(remoteMemBuffer10, localMemBuffer10, DataType::INT8, ReduceOp::SUM, config), InvalidParamsException);
 
-    MOCKER(HrtRaUbPostNops).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtUbDbSend).stubs().with(mockcpp::any(), mockcpp::any());
+    MOCKER(HrtRaUbPostNops).stubs().with(any(), any(), any());
+    MOCKER(HrtUbDbSend).stubs().with(any(), any());
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream stream;
     devUbConnection.AddNop(stream);
 
@@ -736,7 +729,7 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_get_pi_ci_sqDepth_ok)
     // Then
     EXPECT_EQ(devUbConnection.GetPiVal(), 0);
     EXPECT_EQ(devUbConnection.GetCiVal(), 0);
-    EXPECT_EQ(devUbConnection.GetSqDepth(), 8192);
+    EXPECT_EQ(devUbConnection.GetSqDepth(), 32768);
 }
 
 TEST_F(DevUbConnectionTest, rma_ub_connection_get_jfcMode_and_jettyHandle_ok)
@@ -859,8 +852,7 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_ready_import_jetty)
 
 TEST_F(DevUbConnectionTest, tp_import_test)
 {
-    MOCKER(HrtGetDevicePhyIdByIndex).defaults().will(returnValue(static_cast<s32>(0)));
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtGetDevicePhyIdByIndex).defaults().will(returnValue(0));
     // construct DevUbConnection
     RdmaHandle rdmaHandle = (void *)0x1000000;
 
@@ -883,12 +875,10 @@ TEST_F(DevUbConnectionTest, tp_import_test)
 
     EXPECT_EQ(devUbConnection.GetStatus(), RmaConnStatus::READY);
     EXPECT_EQ(DevUbConnection::UbConnStatus::READY, devUbConnection.ubConnStatus);
-    GlobalMockObject::verify();
 }
 
 TEST_F(DevUbConnectionTest, ctp_import_test)
 {
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
     // construct DevUbConnection
     RdmaHandle rdmaHandle = (void *)0x1000000;
 
@@ -914,162 +904,4 @@ TEST_F(DevUbConnectionTest, ctp_import_test)
 
     devUbConnection.tpInfo.tpHandle = 1; // 控制非0
     EXPECT_NO_THROW(devUbConnection.ReleaseResource()); // 释放tp报错但是不影响流程
-    GlobalMockObject::verify();
-}
-
-constexpr uint64_t expectSqBuffVa = 10;
-RequestHandle RaUbCreateJettyAsync_stub(const RdmaHandle handle, const HrtRaUbCreateJettyParam &in,
-    vector<char_t> &out, void *&jettyHandle)
-{
-    struct QpCreateInfo info;
-    info.ub.sqBuffVa = expectSqBuffVa;
-    info.ub.id = 1;
-    info.key.size = 0;
-    info.key.value[0] = 0;
-    info.ub.dbAddr = 0;
-    out.resize(sizeof(info));
-    memcpy(out.data(), &info, sizeof(info));
-    jettyHandle = reinterpret_cast<void *>(0x12345678ULL);
-    return static_cast<RequestHandle>(0x12345678ULL);
-}
-TEST_F(DevUbConnectionTest, Ut_CreateJetty_When_CorrectParams_ReturnIsOk)
-{
-    // construct DevUbConnection
-    RdmaHandle rdmaHandle = (void *)0x1000000;
-    BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
-    LinkData     linkData(portType, 10, 11, 10, 11);
-    linkData.remoteAddr_ = IpAddress("11.0.0.2");
-    linkData.linkProtocol_ = LinkProtocol::UB_CTP;
-    std::string tag = "test";
-
-    // When
-    MOCKER(RaUbCreateJettyAsync).stubs().will(invoke(RaUbCreateJettyAsync_stub));
-    DevUbCtpConnection devUbCtpConn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
-
-    // Then
-    devUbCtpConn.CreateJetty(false);
-    devUbCtpConn.SetJettyInfo();
-    EXPECT_EQ(devUbCtpConn.sqBuffVa, expectSqBuffVa);
-}
-
-TEST_F(DevUbConnectionTest, Ut_Describe_Tp_Mode)
-{
-    // construct DevUbConnection
-    RdmaHandle rdmaHandle = (void *)0x1000000;
-
-    BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
-    LinkData     linkData(portType, 10, 11, 10, 11);
-    linkData.localAddr_ = IpAddress("10.0.0.1");
-    linkData.remoteAddr_ = IpAddress("10.0.0.2");
-    linkData.linkProtocol_ = LinkProtocol::UB_TP;
-    std::string tag = "test";
-
-    DevUbTpConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
-
-    MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-
-    std::string testDfx = "";
-    HcclResult ret = devUbConnection.Describe(testDfx);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
-
-    GlobalMockObject::verify();
-}
-
-TEST_F(DevUbConnectionTest, Ut_ImportRmtDto)
-{
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_E_NOT_FOUND));
-    MOCKER_CPP(&DevUbConnection::ThrowAbnormalStatus).stubs();
-    // Given
-    RdmaHandle rdmaHandle = (void *)0x1000000;
-
-    BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
-    LinkData     linkData(portType, 0, 1, 0, 1);
-    std::string tag = "test";
-
-    // construct DevUbConnection
-    DevUbConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE);
-    devUbConnection.ubConnStatus = DevUbConnection::UbConnStatus::JETTY_CREATED;
-    devUbConnection.tpProtocol = TpProtocol::UBOE;
-    devUbConnection.ImportRmtDto();
-    GlobalMockObject::verify();
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&DevUbConnection::ThrowAbnormalStatus).stubs();
-    devUbConnection.ImportRmtDto();
-    GlobalMockObject::verify();
-}
-
-static HcclResult StubGetTpInfoWithMappedQos(TpManager *, const RaUbGetTpInfoParam &, TpInfo &tpInfo, bool)
-{
-    tpInfo.tpHandle = 0x555ULL;
-    tpInfo.hasMappedJettyPriority = true;
-    tpInfo.mappedJettyPriority = 6U;
-    return HCCL_SUCCESS;
-}
-
-static u8 gCapturedJettyCreateQos = 0U;
-RequestHandle CaptureQosRaUbCreateJettyAsync(const RdmaHandle handle, const HrtRaUbCreateJettyParam &in,
-    vector<char_t> &out, void *&jettyHandle)
-{
-    gCapturedJettyCreateQos = in.qos;
-    struct QpCreateInfo info{};
-    info.ub.sqBuffVa = expectSqBuffVa;
-    info.ub.id = 1;
-    info.key.size = 0;
-    out.resize(sizeof(info));
-    memcpy(out.data(), &info, sizeof(info));
-    jettyHandle = reinterpret_cast<void *>(0x12345678ULL);
-    return static_cast<RequestHandle>(0x12345678ULL);
-}
-
-TEST_F(DevUbConnectionTest, Ut_DevUsed_DeferJettyUntilTpReady_And_MapQos)
-{
-    GlobalMockObject::verify();
-    gCapturedJettyCreateQos = 0U;
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER(RaUbCreateJettyAsync).stubs().will(invoke(CaptureQosRaUbCreateJettyAsync));
-    MOCKER_CPP(&TpManager::GetTpInfo)
-        .stubs()
-        .will(returnValue(HCCL_E_AGAIN))
-        .then(invoke(StubGetTpInfoWithMappedQos));
-
-    RdmaHandle rdmaHandle = reinterpret_cast<void *>(0x1000000);
-    BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
-    LinkData linkData(portType, 20, 21, 20, 21);
-    linkData.localAddr_ = IpAddress("12.0.0.1");
-    linkData.remoteAddr_ = IpAddress("12.0.0.2");
-    linkData.linkProtocol_ = LinkProtocol::UB_CTP;
-
-    const u8 requestQos = 3U;
-    DevUbCtpConnection devUbConnection(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE,
-        true, HrtUbJfcMode::STARS_POLL, IpAddress(), IpAddress(), requestQos);
-    devUbConnection.tpProtocol = TpProtocol::CTP;
-
-    EXPECT_EQ(devUbConnection.GetStatus(), RmaConnStatus::INIT);
-    EXPECT_EQ(devUbConnection.ubConnStatus, DevUbConnection::UbConnStatus::TP_INFO_GETTING);
-    EXPECT_EQ(devUbConnection.GetStatus(), RmaConnStatus::INIT);
-    EXPECT_EQ(devUbConnection.ubConnStatus, DevUbConnection::UbConnStatus::JETTY_CREATING);
-    EXPECT_EQ(devUbConnection.qos_, requestQos);
-    EXPECT_EQ(gCapturedJettyCreateQos, static_cast<u8>(6U));
-    EXPECT_EQ(devUbConnection.GetStatus(), RmaConnStatus::EXCHANGEABLE);
-    GlobalMockObject::verify();
-}
-
-TEST_F(DevUbConnectionTest, Ut_CreateJetty_PassesConfiguredQos)
-{
-    gCapturedJettyCreateQos = 0U;
-    MOCKER(RaUbCreateJettyAsync).stubs().will(invoke(CaptureQosRaUbCreateJettyAsync));
-
-    RdmaHandle rdmaHandle = reinterpret_cast<void *>(0x1000000);
-    BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
-    LinkData linkData(portType, 10, 11, 10, 11);
-    linkData.linkProtocol_ = LinkProtocol::UB_CTP;
-
-    DevUbCtpConnection devUbCtpConn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE,
-        false, HrtUbJfcMode::STARS_POLL, IpAddress(), IpAddress(), 5U);
-    devUbCtpConn.tpInfo.tpHandle = 0x100ULL;
-    devUbCtpConn.tpInfo.hasMappedJettyPriority = true;
-    devUbCtpConn.tpInfo.mappedJettyPriority = 5U;
-    devUbCtpConn.CreateJetty(false);
-    EXPECT_EQ(gCapturedJettyCreateQos, static_cast<u8>(5U));
-    GlobalMockObject::verify();
 }

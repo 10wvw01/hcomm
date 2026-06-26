@@ -2,8 +2,7 @@
 # Perform custom_install script for hcomm package
 # Copyright (c) Huawei Technologies Co., Ltd. 2022. All rights reserved.
 
-arch=$(uname -m 2>&1 | awk '{print tolower($0)}')
-sourcedir="$PWD/${arch}-linux"
+sourcedir="$PWD/hcomm"
 curpath=$(dirname $(readlink -f "$0"))
 common_func_path="${curpath}/common_func.inc"
 unset PYTHONPATH
@@ -96,10 +95,6 @@ hcomm_install_package() {
     local _package="$1"
     local _pythonlocalpath="$2"
     log "INFO" "install python module package in ${_package}"
-    if ! command -v pip3 >/dev/null 2>&1; then
-        log "ERROR" "install ${_package} failed, pip3 is not installed."
-        exit 1
-    fi
     if [ -f "$_package" ]; then
         if [ "$pylocal" = "y" ]; then
             pip3 install --disable-pip-version-check --upgrade --no-deps --force-reinstall "${_package}" -t "${_pythonlocalpath}" 1> /dev/null

@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -253,8 +253,8 @@ TEST_F(OneSidedUtV2, ut_HcclBatchPutV2_func)
     desc[0].remoteAddr = remotebuf;
     
     char* rank_table_file = "./ut_opbase_test.json";
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&CommManager::SetCommAcceleratorV2).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(SetCommAcceleratorV2).stubs().will(returnValue(HCCL_SUCCESS));
     CommManager::GetInstance(0).GetCommInfoV2().hcclGroupMap.clear();
     CommManager::GetInstance(0).GetCommInfoV2().pComm = nullptr;
     HcclResult ret = HcclCommInitClusterInfoV2(rank_table_file, 0, &comm);
@@ -286,7 +286,7 @@ TEST_F(OneSidedUtV2, ut_HcclBatchPutV2_func)
 
     MOCKER(&HcomCheckUserRankV2)
         .stubs()
-        .with(mockcpp::any(),mockcpp::any())
+        .with(any(),any())
         .will(returnValue(HCCL_SUCCESS));
     Hccl::CommParams commParams;
     std::unique_ptr<Hccl::HcclCommunicator> communicator = std::make_unique<Hccl::HcclCommunicator>(commParams);

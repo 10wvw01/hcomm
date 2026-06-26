@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -68,7 +68,7 @@ TEST(StreamManagerTest, opbase_register_master_and_get)
     MOCKER(HrtStreamCreateWithFlags).stubs().will(returnValue(temp));
     MOCKER(HrtGetStreamId).stubs().will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     MOCKER(HrtStreamDestroy).stubs();
 
     auto stream = std::make_unique<Stream>(temp);
@@ -91,7 +91,7 @@ TEST(StreamManagerTest, opbase_register_master_two_same_stream_and_get)
     MOCKER(HrtStreamCreateWithFlags).stubs().will(returnValue(temp));
     MOCKER(HrtGetStreamId).stubs().will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     MOCKER(HrtStreamDestroy).stubs();
 
     auto stream  = std::make_unique<Stream>(temp);
@@ -117,7 +117,7 @@ TEST(StreamManagerTest, opbase_register_master_two_diff_stream_and_get)
     MOCKER(HrtStreamCreateWithFlags).stubs().will(returnValue(temp));
     MOCKER(HrtGetStreamId).stubs().will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     MOCKER(HrtStreamDestroy).stubs();
 
     auto stream  = std::make_unique<Stream>(temp);
@@ -140,7 +140,7 @@ TEST(StreamManagerTest, clear_slaves)
     MOCKER(HrtStreamCreateWithFlags).stubs().will(returnValue(temp));
     MOCKER(HrtGetStreamId).stubs().will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     MOCKER(HrtStreamDestroy).stubs();
 
     MOCKER(HrtStreamDestroy).stubs();
@@ -159,7 +159,7 @@ TEST(StreamManagerTest, offload_register_master_and_get)
     MOCKER(HrtStreamCreateWithFlags).stubs().will(returnValue(temp));
     MOCKER(HrtGetStreamId).stubs().will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     MOCKER(HrtStreamDestroy).stubs();
 
     auto stream = std::make_unique<Stream>(nullptr);
@@ -186,7 +186,7 @@ TEST(StreamManagerTest, offload_register_master_two_diff_stream_and_get)
     MOCKER(HrtStreamCreateWithFlags).stubs().will(returnValue(temp));
     MOCKER(HrtGetStreamId).stubs().will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     MOCKER(HrtStreamDestroy).stubs();
 
     auto stream = std::make_unique<Stream>(nullptr);
@@ -213,14 +213,13 @@ TEST(StreamManagerTest, offload_register_two_diff_slave_stream_and_get)
     MOCKER(HrtStreamCreateWithFlags).stubs().will(returnValue(temp));
     MOCKER(HrtGetStreamId).stubs().will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     MOCKER(HrtStreamDestroy).stubs();
 
     std::string opTag = "test";
     std::vector<void *> slaveStreams = {(void*)1234, (void*)5678}; 
     // when
     streamManager.offload->RegisterSlaves(opTag, slaveStreams);
-    streamManager->offload->currOpTag = opTag;
 
     auto res1 = streamManager.offload->GetSlave(opTag);
     auto res2 = streamManager.offload->GetSlave(opTag);
@@ -244,7 +243,7 @@ TEST(StreamManagerTest, St_ClearOpStream_When_Normal_Expect_Success)
     MOCKER(HrtStreamCreateWithFlags).stubs().will(returnValue(temp));
     MOCKER(HrtGetStreamId).stubs().will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     MOCKER(HrtStreamDestroy).stubs();
     MOCKER(HrtStreamActive).stubs();
 

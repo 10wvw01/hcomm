@@ -20,14 +20,10 @@ set(src_to_test_list
     ut_HcclRecv_API_test.cc
     ut_HcclSend_API_test.cc
     ut_HcclAlltoAllV_API_test.cc
-    ut_HcclAlltoAllVC_API_test.cc
     ut_HcclReduce_API_test.cc
     ut_HcclAllGather_API_test.cc
     ut_HcclBarrier_API_test.cc
     ut_HcclReduceScatter_API_test.cc
-    ut_HcomGetCommHandleByGroup_API_test.cc
-    ut_op_base_misc_test.cc
-    # ut_op_base_v2_test.cc
 )
 
 add_executable(hccl_utest_framework_op_base_api ${src_to_test_list})
@@ -52,11 +48,13 @@ target_compile_options(hccl_utest_framework_op_base_api PRIVATE
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
 
+target_link_directories(hccl_utest_framework_op_base_api PRIVATE
+    ${ASCEND_CANN_PACKAGE_PATH}/lib64
+)
 target_link_libraries(hccl_utest_framework_op_base_api PRIVATE
     $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
-    -pthread
+    -lpthread
     hccl_llt
     -Wl,--whole-archive
     -Wl,--no-whole-archi
@@ -66,5 +64,7 @@ target_link_libraries(hccl_utest_framework_op_base_api PRIVATE
 )
 add_dependencies(hccl_utest_framework_op_base_api hccl_llt)
 
-enable_testing()
-add_test(NAME hccl_utest_framework_op_base_api COMMAND hccl_utest_framework_op_base_api)
+run_llt_test(
+   TARGET  hccl_utest_framework_op_base_api
+   TASK_NUM 1
+)

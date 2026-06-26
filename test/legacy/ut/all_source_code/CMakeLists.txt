@@ -22,8 +22,6 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/framework/communicator/aicpu/aicpu_mc2_handler.cc
         ${HCCL_V2_CODE_ROOT}/framework/communicator/aicpu/hccl_mc2_ex.cc
         ${HCCL_V2_CODE_ROOT}/framework/communicator/aicpu/aicpu_utils.cc
-        ${HCCL_V2_CODE_ROOT}/framework/communicator/aicpu/launch_device.cc
-
 
         ${HCCL_V2_CODE_ROOT}/framework/service/coll_service_base.cc
         ${HCCL_V2_CODE_ROOT}/framework/service/coll_service_ai_cpu_impl.cc
@@ -36,6 +34,7 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/framework/service/aicpu/ins_executor.cc
         ${HCCL_V2_CODE_ROOT}/framework/service/aicpu/ins_to_sqe_rule.cc
         ${HCCL_V2_CODE_ROOT}/framework/service/aicpu/ins_to_sqe_rule_v82.cc
+
         ${HCCL_V2_CODE_ROOT}/framework/resource_manager/stream/aicpu/stream_lite_mgr.cc
 
         ${HCCL_V2_CODE_ROOT}/framework/resource_manager/notify/queue_notify_manager.cc
@@ -83,7 +82,6 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/framework/resource_manager/transport/ub_memory_transport_mgr.cc
 
         ${HCCL_V2_CODE_ROOT}/unified_platform/aiv/ub_memory_transport.cc
-        ${HCCL_V2_CODE_ROOT}/unified_platform/aiv/urma_direct_transport.cc
 
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/rdma_handle_manager.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/hccp_hdc_manager.cc
@@ -94,7 +92,6 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/dev_capability.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/dlprof_func.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/tp_manager.cc
-        ${HCCL_V2_CODE_ROOT}/unified_platform/common/tp_qos.cc
         
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/inner_net_dev_manager.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/inner_net_dev.cc
@@ -109,14 +106,12 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/connection/rma_connection.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/connection/dev_rdma_connection.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/connection/p2p_connection.cc
-        ${HCCL_V2_CODE_ROOT}/unified_platform/resource/connection/host_ub_connection.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/connection/dev_ub_connection.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/connection/rma_connection.cc
 
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/connection/aicpu/rma_conn_lite.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/connection/aicpu/ub_conn_lite.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/connection/aicpu/ub_conn_lite_mgr.cc
-        ${HCCL_V2_CODE_ROOT}/unified_platform/resource/connection/aicpu/rdma_conn_lite_v2.cc
 
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/connection/ub_ci_updater/ub_ci_updater.cc
 
@@ -141,7 +136,7 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/notify/ipc_local_notify.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/notify/rdma_local_notify.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/notify/ub_local_notify.cc
-        ${HCCL_V2_CODE_ROOT}/unified_platform/resource/notify/ipc_remote_notify.cc
+        ${HCCL_V2_CODE_ROOT}/unified_platform/resource/notify/remote_notify.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/notify/local_cnt_notify.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/notify/rts_notify.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/notify/rts_cnt_notify.cc
@@ -160,12 +155,9 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/transport/base_mem_transport.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/transport/p2p_transport.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/transport/ub_mem_transport.cc
-        ${CMAKE_CURRENT_SOURCE_DIR}/exception_handler_stub.cc
 
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/transport/aicpu/mem_transport_lite.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/transport/aicpu/ub_transport_lite_impl.cc
-        ${HCCL_V2_CODE_ROOT}/unified_platform/resource/transport/aicpu/p2p_transport_lite_impl.cc
-        ${HCCL_V2_CODE_ROOT}/unified_platform/resource/transport/aicpu/roce_transport_lite_impl.cc
 
         ${HCCL_V2_CODE_ROOT}/unified_platform/ccu/ccu_device/ccu_device_manager.cpp
         ${HCCL_V2_CODE_ROOT}/unified_platform/ccu/ccu_device/ccu_res_specs.cpp
@@ -244,7 +236,6 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/framework/dfx/common/task_info.cc
         ${HCCL_V2_CODE_ROOT}/framework/dfx/common/global_mirror_tasks.cc
         ${HCCL_V2_CODE_ROOT}/framework/dfx/common/mirror_task_manager.cc
-        ${HCCL_V2_CODE_ROOT}/framework/dfx/aicpu/common/mirror_task_manager_lite.cc
         ${HCCL_V2_CODE_ROOT}/framework/dfx/common/mc2_global_mirror_tasks.cc
 
         ${HCCL_V2_CODE_ROOT}/framework/resource_manager/transport/mem_transport_callback.cc
@@ -254,7 +245,6 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/framework/device_mode/aicpu_kernel_launcher.cpp
         ${HCCL_V2_CODE_ROOT}/framework/device_mode/aicpu_ins_preprocessor.cpp
         ${HCCL_V2_CODE_ROOT}/framework/resource_manager/stream/aicpu_stream_manager.cpp
-        ${HCCL_V2_CODE_ROOT}/framework/resource_manager/transport/aicpu/mem_transport_callback_lite.cc
         ${HCCL_V2_CODE_ROOT}/framework/dfx/aicpu/task_exception/task_exception_func.cpp
         ${HCCL_V2_CODE_ROOT}/framework/dfx/aicpu/task_exception/task_exception_handler_lite.cpp
         ${HCCL_V2_CODE_ROOT}/framework/dfx/aicpu/profiling/profiling_handler_lite.cc
@@ -292,22 +282,9 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/framework/topo/rank_info_detect/rank_info_dispatcher.cc
         ${HCCL_V2_CODE_ROOT}/framework/topo/rank_info_detect/socket_agent.cc
 
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/eid_util.c
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/hal.c
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/host_rdma.c
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/pcie_nic.c
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/product_card.c
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/product_server.c
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/product_pod.c
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/rank_info_types.c
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/topo_addr_info.c
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/topo.c
-
         ${HCCL_V2_CODE_ROOT}/framework/aiv/aiv_ins_preprocessor.cpp
         ${HCCL_V2_CODE_ROOT}/framework/aiv/aiv_ins/aiv_ins.cc
         ${HCCL_V2_CODE_ROOT}/framework/aiv/aiv_ins/hccl_aiv_utils.cc
         ${HCCL_V2_CODE_ROOT}/framework/aiv/aiv_mc2/aiv_mc2_compont.cpp
         ${HCCL_V2_CODE_ROOT}/framework/resource_manager/notify/ccu_stream_sync_notify_manager.cc
-        ${HCCL_V2_CODE_ROOT}/unified_platform/common/orion_adapter_hal.cc
-        ${HCCL_V2_CODE_ROOT}/unified_platform/common/dlhal_function_v2.cc
 )

@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -23,12 +23,9 @@
 #include "hccl_common_v2.h"
 #include "ccu_connection.h"
 #include "socket_exception.h"
-#include "invalid_params_exception.h"
-#include "internal_exception.h"
 #include "orion_adapter_rts.h"
 #include "orion_adapter_hccp.h"
 #include "rdma_handle_manager.h"
-#include "log.h"
 
 #undef private
 #undef protected
@@ -82,7 +79,7 @@ constexpr uint32_t DEFAULT_CCU_RESOURCE_NUM = 16; // 根据业务代码调整
 using TransportTuple = tuple<unique_ptr<CcuTransport>, unique_ptr<Socket>, vector<unique_ptr<CcuJetty>>>;
 TransportTuple MockMakeCcuTransport(bool allocCkeUnavailFlag, bool allocXnUnavailFlag)
 {
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<s32>(MAX_MODULE_DEVICE_NUM - 1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(static_cast<s32>(MAX_MODULE_DEVICE_NUM - 1)));
     
     HcclResult OkResult = HcclResult::HCCL_SUCCESS;
     HcclResult AgainResult = HcclResult::HCCL_E_AGAIN;
@@ -138,10 +135,9 @@ TransportTuple MockMakeCcuTransport(bool allocCkeUnavailFlag, bool allocXnUnavai
         ccuJettyPtrs.emplace_back(ccuJetty.get());
         ccuJettys.emplace_back(std::move(ccuJetty));
     }
-    SocketHandle socketHandle = reinterpret_cast<SocketHandle>(0x123);
-    unique_ptr<Socket> socket = make_unique<Socket>(socketHandle, locAddr, 65001, rmtAddr,
+
+    unique_ptr<Socket> socket = make_unique<Socket>(nullptr, locAddr, 65001, rmtAddr,
         string(), SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
-    socket->fdHandle = socketHandle;
     // 模拟CTP即可
     unique_ptr<CcuConnection> connection = make_unique<CcuCtpConnection>(
         locAddr, rmtAddr, channelInfo, ccuJettyPtrs);
@@ -219,44 +215,25 @@ TEST_F(CcuTransportTest, Ut_InitFailed_When_InterfaceError_Expect_Return_Error)
 
 TEST_F(CcuTransportTest, Ut_GetStatusFailed_When_ConnectionError_Expect_Return_Error)
 {
-    CcuTransport::TransStatus status = CcuTransport::TransStatus::INIT;
-    try {
-        CcuConnStatus fakeConnStatus = CcuConnStatus::CONN_INVALID;
-        MOCKER_CPP(&CcuConnection::GetStatus).stubs().will(returnValue(fakeConnStatus));
-        auto transportRes = MockMakeCcuTransport(true, true);
-        auto transport = get<0>(transportRes).get();
+    CcuConnStatus fakeConnStatus = CcuConnStatus::CONN_INVALID;
+    MOCKER_CPP(&CcuConnection::GetStatus).stubs().will(returnValue(fakeConnStatus));
+    auto transportRes = MockMakeCcuTransport(true, true);
+    auto transport = get<0>(transportRes).get();
+    EXPECT_EQ(transport->Init(), HcclResult::HCCL_SUCCESS);
+    EXPECT_EQ(transport->transStatus, CcuTransport::TransStatus::INIT);
 
-        EXPECT_EQ(transport->Init(), HcclResult::HCCL_SUCCESS);
-        EXPECT_EQ(transport->transStatus, CcuTransport::TransStatus::INIT);
-        status = transport->GetStatus();
-    } catch (InternalException &e) {
-        EXPECT_EQ(CcuTransport::TransStatus::CONNECT_FAILED, status);
-    } catch (exception &e) {
-        HCCL_ERROR(e.what());
-    } catch (...) {
-        HCCL_ERROR("Unknown error occurs!");
-    }
+    EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::CONNECT_FAILED);
 }
 
 TEST_F(CcuTransportTest, Ut_GetStatusFailed_When_SocketError_Expect_Return_Error)
 {
-    CcuTransport::TransStatus status = CcuTransport::TransStatus::INIT;
-    try {
-        SocketStatus fakeSocketStatus = SocketStatus::INIT; // 当前用该状态表示socket初始化失败
-        MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(fakeSocketStatus));
-        auto transportRes = MockMakeCcuTransport(true, true);
-        auto transport = get<0>(transportRes).get();
-
-        EXPECT_EQ(transport->Init(), HcclResult::HCCL_SUCCESS);
-        EXPECT_EQ(transport->transStatus, CcuTransport::TransStatus::INIT);
-        status = transport->GetStatus();
-    } catch (InternalException &e) {
-        EXPECT_EQ(CcuTransport::TransStatus::CONNECT_FAILED, status);
-    } catch (exception &e) {
-        HCCL_ERROR(e.what());
-    } catch (...) {
-        HCCL_ERROR("Unknown error occurs!");
-    }
+    SocketStatus fakeSocketStatus = SocketStatus::INIT; // 当前用该状态表示socket初始化失败
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(fakeSocketStatus));
+    auto transportRes = MockMakeCcuTransport(true, true);
+    auto transport = get<0>(transportRes).get();
+    EXPECT_EQ(transport->Init(), HcclResult::HCCL_SUCCESS);
+    EXPECT_EQ(transport->transStatus, CcuTransport::TransStatus::INIT);
+    EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::CONNECT_FAILED);
 }
 
 TEST_F(CcuTransportTest, Ut_GetStatusTimeOut_When_SocketTimeOut_Expect_Return_TimeOut)
@@ -272,61 +249,43 @@ TEST_F(CcuTransportTest, Ut_GetStatusTimeOut_When_SocketTimeOut_Expect_Return_Ti
 
 TEST_F(CcuTransportTest, Ut_GetStatusError_When_SocketSendError_Expect_Return_Error)
 {
-    CcuTransport::TransStatus status = CcuTransport::TransStatus::INIT;
-    try {
-        MOCKER_CPP(&Socket::SendAsync).stubs().will(throws(SocketException("")));
-        auto transportRes = MockMakeCcuTransport(true, true);
-        auto transport = get<0>(transportRes).get();
-
-        EXPECT_EQ(transport->Init(), HcclResult::HCCL_SUCCESS);
-        for (uint32_t i = 0; i < 2; i++) { // Connection切换2步
-            status = transport->GetStatus();
-        }
-    } catch (SocketException &e) {
-        EXPECT_EQ(CcuTransport::TransStatus::CONNECT_FAILED, status);
-    } catch (exception &e) {
-        HCCL_ERROR(e.what());
-    } catch (...) {
-        HCCL_ERROR("Unknown error occurs!");
+    MOCKER_CPP(&Socket::SendAsync).stubs().will(throws(SocketException("")));
+    auto transportRes = MockMakeCcuTransport(true, true);
+    auto transport = get<0>(transportRes).get();
+    EXPECT_EQ(transport->Init(), HcclResult::HCCL_SUCCESS);
+    for (uint32_t i = 0; i < 2; i++) { // Connection切换2步
+        EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::INIT);
     }
+
+    EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::CONNECT_FAILED);
 }
 
 TEST_F(CcuTransportTest, Ut_GetStatusError_When_HandshakeMsgInvalid_Expect_Return_Error)
 {
-    CcuTransport::TransStatus status = CcuTransport::TransStatus::INIT;
-    try {
-        auto transportRes = MockMakeCcuTransport(true, true);
-        auto transport = get<0>(transportRes).get();
+    auto transportRes = MockMakeCcuTransport(true, true);
+    auto transport = get<0>(transportRes).get();
+    EXPECT_EQ(transport->Init(), HcclResult::HCCL_SUCCESS);
+    EXPECT_EQ(transport->transStatus, CcuTransport::TransStatus::INIT);
+    EXPECT_EQ(transport->locRes.ckes.size(), DEFAULT_CCU_RESOURCE_NUM);
+    EXPECT_EQ(transport->locRes.xns.size(), DEFAULT_CCU_RESOURCE_NUM);
+    
+    const vector<uint32_t> cntCkes(DEFAULT_CCU_RESOURCE_NUM);
+    transport->SetCntCke(cntCkes);
 
-        EXPECT_EQ(transport->Init(), HcclResult::HCCL_SUCCESS);
-        EXPECT_EQ(transport->transStatus, CcuTransport::TransStatus::INIT);
-        EXPECT_EQ(transport->locRes.ckes.size(), DEFAULT_CCU_RESOURCE_NUM);
-        EXPECT_EQ(transport->locRes.xns.size(), DEFAULT_CCU_RESOURCE_NUM);
-        
-        const vector<uint32_t> cntCkes(DEFAULT_CCU_RESOURCE_NUM);
-        transport->SetCntCke(cntCkes);
+    const vector<char> handshakeMsg(128);
+    transport->SetHandshakeMsg(handshakeMsg);
 
-        const vector<char> handshakeMsg(128);
-        transport->SetHandshakeMsg(handshakeMsg);
+    EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::INIT);
+    EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::INIT);
 
-        EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::INIT);
-        EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::INIT);
+    EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::SEND_ALL_INFO);
 
-        EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::SEND_ALL_INFO);
+    transport->recvData = transport->sendData;
 
-        transport->recvData = transport->sendData;
+    EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::RECV_ALL_INFO);
 
-        EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::RECV_ALL_INFO);
-
-        transport->attr.handshakeMsg.push_back('a');
-        status = transport->GetStatus();
-    } catch (InvalidParamsException &e) {
-        EXPECT_EQ(CcuTransport::TransStatus::CONNECT_FAILED, status);
-    } catch (exception &e) {
-        HCCL_ERROR(e.what());
-    } catch (...) {
-        HCCL_ERROR("Unknown error occurs!");
-    }
+    transport->attr.handshakeMsg.push_back('a');
+    EXPECT_EQ(transport->GetStatus(), CcuTransport::TransStatus::CONNECT_FAILED);
 }
 
 TEST_F(CcuTransportTest, Ut_Init_UNAVAIL_When_AppendCkes_Return_UNAVAIL)

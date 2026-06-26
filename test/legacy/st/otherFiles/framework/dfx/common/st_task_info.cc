@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -130,16 +130,16 @@ TEST_F(TaskInfoTest, test_get_notify_info)
     EXPECT_EQ(taskInfo.GetNotifyInfo(), "/");
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_RDMA;
-    taskInfo.taskParam_.taskPara.DMA.notifyID = UINT64_MAX;
-    EXPECT_EQ(taskInfo.GetNotifyInfo(), "/");
+    taskInfo.taskParam_.taskPara.DMA.notifyID = 0xaaaabbbbcccc;
+    EXPECT_EQ(taskInfo.GetNotifyInfo(), "bbbbcccc");
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_NOTIFY_WAIT;
-    taskInfo.taskParam_.taskPara.Notify.notifyID = 222;
-    EXPECT_EQ(taskInfo.GetNotifyInfo(), "222");
+    taskInfo.taskParam_.taskPara.Notify.notifyID = 0x111122223333;
+    EXPECT_EQ(taskInfo.GetNotifyInfo(), "22223333");
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_NOTIFY_RECORD;
-    taskInfo.taskParam_.taskPara.Notify.notifyID = 333;
-    EXPECT_EQ(taskInfo.GetNotifyInfo(), "333");
+    taskInfo.taskParam_.taskPara.Notify.notifyID = 0xffffffffffffffff;
+    EXPECT_EQ(taskInfo.GetNotifyInfo(), "/");
 }
 
 TEST_F(TaskInfoTest, test_get_base_info)
@@ -169,15 +169,15 @@ TEST_F(TaskInfoTest, test_get_concise_base_info)
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_NOTIFY_RECORD;
     taskInfo.remoteRank_ = 3;
-    taskInfo.taskParam_.taskPara.Notify.notifyID = 123;
-    EXPECT_EQ(taskInfo.GetConciseBaseInfo(), "NR(3,123)");
+    taskInfo.taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
+    EXPECT_EQ(taskInfo.GetConciseBaseInfo(), "NR(3,bbbbcccc)");
 }
 
 TEST_F(TaskInfoTest, test_get_para_ccu)
 {
     TaskInfo taskInfo = InitTaskInfo();
     taskInfo.taskParam_.taskType = TaskParamType::TASK_CCU;
-    EXPECT_EQ(taskInfo.GetParaInfo(), "TaskParamType::TASK_CCU");
+    EXPECT_EQ(taskInfo.GetParaInfo(), "unknown task");
 }
 
 TEST_F(TaskInfoTest, test_get_para_dma)
@@ -214,7 +214,7 @@ TEST_F(TaskInfoTest, test_get_op_info)
 {
     TaskInfo taskInfo = InitTaskInfo();
 
-    taskInfo.dfxOpInfo_->commIndex_ = 3;
+    taskInfo.dfxOpInfo_->index_ = 3;
     taskInfo.dfxOpInfo_->op_.dataCount = 0xaaaabbbbcccc;
     taskInfo.dfxOpInfo_->op_.reduceOp = ReduceOp::SUM;
     taskInfo.dfxOpInfo_->op_.dataType = DataType::UINT64;

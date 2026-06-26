@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -183,7 +183,7 @@ const std::string RankTable4p = R"(
 const std::string Topo1Ser8Dev = R"(
     {
         "version": "2.0",
-        "hardware_type" : "950-2D-Fullmsh_64_plus_1",
+        "hardware_type" : "910D-2D-Fullmsh_64_plus_1",
         "peer_count" : 4,
         "peer_list" :[
             { "id" : 0},
@@ -305,27 +305,27 @@ static void DelTopoFile()
 TEST(CollServiceDefaultImplTest, test_base_register_offload_buf)
 {
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
-    DevType devType = DevType::DEV_TYPE_950;
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
+    DevType devType = DevType::DEV_TYPE_910_95;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
     MOCKER(HrtIpcSetMemoryName).stubs();
     MOCKER(HrtDevMemAlignWithPage).stubs();
     MOCKER(HrtIpcDestroyMemoryName).stubs();
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtMemset).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(devPtr));
+    MOCKER(HrtMemset).stubs().with(any(), any(), any(), any());
     MOCKER_CPP(&CommunicatorImpl::InitNotifyFixedValue).stubs().will(ignoreReturnValue());
     GenRankTableFile4p();
     GenTopoFile();
 
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtSetDevice).stubs().with(any()).will(ignoreReturnValue());
 
     std::shared_ptr<DevBuffer> devBuf = DevBuffer::Create(0x100, 0x100);
     LocalIpcRmaBuffer localRmaBuf(devBuf);
     MOCKER_CPP(&HcclOneSidedService::AddOpCounterMems).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&LocalRmaBufManager::Reg,
-        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, BufferType, std::shared_ptr<Buffer>, const PortData &, LinkProtocol))
+        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &, BufferType, std::shared_ptr<Buffer>, const PortData &))
         .stubs()
         .will(returnValue(dynamic_cast<LocalRmaBuffer *>(&localRmaBuf)));
 
@@ -336,7 +336,7 @@ TEST(CollServiceDefaultImplTest, test_base_register_offload_buf)
     HcclCommConfigInit(&config);
     commParams.myRank = 1;
     commParams.rankSize = 4;
-    commParams.devType = DevType::DEV_TYPE_950;
+    commParams.devType = DevType::DEV_TYPE_910_95;
     comm.rankGraph = make_unique<RankGraph>(0);
     comm.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     comm.Init(commParams, RankTable4p, config);
@@ -390,7 +390,7 @@ TEST(CollServiceDefaultImplTest, test_calc_coll_offload_op_res_with_hccl_success
 
     CollAlgComponentBuilder collAlgComponentBuilder;
     std::shared_ptr<CollAlgComponent> collAlgComponent = collAlgComponentBuilder.SetRankGraph(&virtTopo)
-                                   .SetDevType(DevType::DEV_TYPE_950)
+                                   .SetDevType(DevType::DEV_TYPE_910_95)
                                    .SetMyRank(myRank)
                                    .SetRankSize(rankSize)
                                    .Build();
@@ -405,7 +405,7 @@ TEST(CollServiceDefaultImplTest, test_calc_coll_offload_op_res_with_hccl_success
 
 class FakeCollAlgComponent : public CollAlgComponent {
 public:
-    FakeCollAlgComponent() : CollAlgComponent(nullptr, DevType::DEV_TYPE_950, 0, 1){};
+    FakeCollAlgComponent() : CollAlgComponent(nullptr, DevType::DEV_TYPE_910_95, 0, 1){};
     HcclResult Orchestrate(
         const CollAlgOperator &op, const CollAlgParams &params, const string &algName, InsQuePtr queue) override
     {
@@ -421,7 +421,7 @@ public:
 
 class FakeCollAlgComponentWithError : public CollAlgComponent {
 public:
-    FakeCollAlgComponentWithError() : CollAlgComponent(nullptr, DevType::DEV_TYPE_950, 0, 1)
+    FakeCollAlgComponentWithError() : CollAlgComponent(nullptr, DevType::DEV_TYPE_910_95, 0, 1)
     {}
     HcclResult Orchestrate(
         const CollAlgOperator &op, const CollAlgParams &params, const string &algName, InsQuePtr queue) override
@@ -450,7 +450,7 @@ TEST(CollServiceDefaultImplTest, test_orchestrate_with_ins)
     HcclResult(CollAlgComponent::*)(
         const CollAlgOperator &op, const CollAlgParams &params, const string &algName, InsQuePtr queue))
     .stubs()
-    .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+    .with(any(), any(), any(), any())
     .will(returnValue(HcclResult::HCCL_SUCCESS));
     EXPECT_NO_THROW(service.OrchestrateWithIns(op));
 }
@@ -514,7 +514,7 @@ TEST(CollServiceDefaultImplTest, test_communicator_impl_hostDeviceSyncNotifyMana
     MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(1)));
     MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(1)));
     MOCKER(HrtGetNotifyID).stubs().will(returnValue(1));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
 
     CommunicatorImpl comm;
     comm.hostDeviceSyncNotifyManager = std::make_unique<HostDeviceSyncNotifyManager>();
@@ -565,7 +565,7 @@ TEST(CollServiceDefaultImplTest, coll_service_default_impl_orchestrate_with_ins_
     HcclResult(CollAlgComponent::*)(
         const CollAlgOperator &op, const CollAlgParams &params, const string &algName, InsQuePtr queue))
     .stubs()
-    .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+    .with(any(), any(), any(), any())
     .will(returnValue(HcclResult::HCCL_SUCCESS));
     service.connectionsBuilders[comm.id] = std::make_unique<ConnectionsBuilder>(comm);
 
@@ -590,7 +590,7 @@ TEST(CollServiceDefaultImplTest, coll_service_default_impl_orchestrate_with_ins_
     op.outputMem = DevBuffer::Create(0x100, 1);
     op.scratchMem = DevBuffer::Create(0x100, 1);
     s32 fakeStreamId = 123;
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     auto stream = std::make_unique<Stream>(nullptr);
     comm.streamManager->opbase->master = make_unique<Stream>(&comm);
     comm.currentCollOperator->opMode = OpMode::OPBASE;
@@ -605,7 +605,7 @@ TEST(CollServiceDefaultImplTest, coll_service_default_impl_orchestrate_with_ins_
         });
     algoCfg.bufferSize.isParsed = true;
     MOCKER_CPP(&EnvConfig::GetAlgoConfig).stubs().will(returnValue(algoCfg));
-    MOCKER_CPP(&CollServiceBase::SaveMirrorDfxOpInfo).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&CollServiceBase::SaveMirrorDfxOpInfo).stubs().with(any()).will(ignoreReturnValue());
     EXPECT_NO_THROW(service.LoadWithOpBasedMode(op, std::move(stream)));
 }
 
@@ -672,32 +672,32 @@ TEST(CollServiceDefaultImplTest, col_service_default_impl_update_ub_ci_if_need_s
     CollServiceDefaultImpl service(&comm);
     service.updatingUbCiEvent = nullptr;
     MOCKER(IfNeedUpdatingUbCi).stubs().will(returnValue(true));
-    MOCKER_CPP(&UbCiUpdaterManager::SaveConnsCi).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&UbCiUpdaterManager::SaveConnsCi).stubs().with(any()).will(ignoreReturnValue());
     CollOperator op;
     op.opTag = "test";
     service.UpdateUbCiIfNeed(op.opTag);
     service.updatingUbCiEvent = make_unique<MaskEvent>();
     RtEvent_t fakePtr = nullptr;
     aclrtEventWaitStatus status = ACL_EVENT_WAIT_STATUS_COMPLETE;
-    MOCKER(aclrtQueryEventWaitStatus).stubs().with(mockcpp::any(), outBoundP(&status, sizeof(status))).will(returnValue(ACL_SUCCESS));
-    MOCKER_CPP(&UbCiUpdaterManager::UpdateConnsCi).stubs().with(mockcpp::any());
+    MOCKER(aclrtQueryEventWaitStatus).stubs().with(any(), outBoundP(&status, sizeof(status))).will(returnValue(ACL_SUCCESS));
+    MOCKER_CPP(&UbCiUpdaterManager::UpdateConnsCi).stubs().with(any());
     service.UpdateUbCiIfNeed(op.opTag);
 }
 
 TEST(CollServiceDefaultImplTest, AddCountTask)
 {
     GlobalMockObject::verify();
-    MOCKER(HrtStreamDestroy).stubs().with(mockcpp::any());
+    MOCKER(HrtStreamDestroy).stubs().with(any());
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     DevType devType = DevType::DEV_TYPE_910A;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
-    MOCKER(HrtReduceAsync).stubs().with(mockcpp::any());
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER(HrtReduceAsync).stubs().with(any());
+    MOCKER(HrtMemcpy).stubs().with(any(), any(), any(), any(), any());
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtMemset).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(devPtr));
+    MOCKER(HrtMemset).stubs().with(any(), any(), any(), any());
  
     CommunicatorImpl comm;
     comm.streamManager = make_unique<StreamManager>(&comm);
@@ -717,7 +717,7 @@ TEST(CollServiceDefaultImplTest, Test_RecoverTransport)
     CollServiceDefaultImpl collServiceDefaultImpl(comm.get());
  
     MOCKER_CPP(&RdmaHandleManager::GetDieAndFuncId).stubs().will(returnValue(make_pair<uint32_t,uint32_t>(0,0)));
-    DevType devType = DevType::DEV_TYPE_950;
+    DevType devType = DevType::DEV_TYPE_910_95;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
     
     vector<LinkData> links;

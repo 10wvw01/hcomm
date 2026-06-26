@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -49,7 +49,7 @@ TEST_F(ResPackagerTest, test_package_res)
     CommunicatorImpl impl;
 
     impl.connLocalNotifyManager = std::make_unique<ConnLocalNotifyManager>(&impl);
-    impl.aicpuQueueNotifyManager_      = std::make_unique<QueueNotifyManager>(impl);
+    impl.queueNotifyManager      = std::make_unique<QueueNotifyManager>(impl);
     impl.queueWaitGroupCntNotifyManager = std::make_unique<QueueWaitGroupCntNotifyManager>();
     impl.queueBcastPostCntNotifyManager = std::make_unique<QueueBcastPostCntNotifyManager>();
     impl.localRmaBufManager      = std::make_unique<LocalRmaBufManager>(impl);

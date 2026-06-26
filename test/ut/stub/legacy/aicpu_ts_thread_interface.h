@@ -17,21 +17,16 @@ namespace Hccl {
 
 class IAicpuTsThread {
 public:
-    IAicpuTsThread(uint32_t id, uint32_t sqIds, uint32_t phyId, uint32_t cqIds)
-    {
-        streamLiteVoidPtr_ = reinterpret_cast<void *>(0x3344);
-    }
+    IAicpuTsThread() {}
 
-    ~IAicpuTsThread()
+    ~IAicpuTsThread() {}
+
+    void StreamLiteInit(uint32_t id, uint32_t sqIds, uint32_t phyId, uint32_t cqIds)
     {
+        streamLiteVoidPtr_  = reinterpret_cast<void *>(0x3344);
     }
 
     HcclResult NotifyWait(uint32_t notifyId) const
-    {
-        return HCCL_SUCCESS;
-    }
-
-    HcclResult NotifyWait(uint32_t notifyId, uint32_t timeout) const
     {
         return HCCL_SUCCESS;
     }
@@ -52,28 +47,18 @@ public:
         return HCCL_SUCCESS;
     }
 
-    inline void *GetStreamLitePtr() const
+    HcclResult GetStreamLitePtr(void **streamLitePtrPtr)
     {
-        return streamLiteVoidPtr_;
+        *streamLitePtrPtr = streamLiteVoidPtr_;
+        return HCCL_SUCCESS;
     }
 
-    void LaunchTask() const
-    {
-    }
-
-    void TryLaunchTask() const
-    {
-    }
-
-    inline uint32_t GetSqId() const
-    {
-        return 0;
-    }
+    void LaunchTask() {}
 
 private:
     void *streamLiteVoidPtr_ = nullptr;
 };
 
-} // namespace Hccl
+}  // namespace Hccl
 
 #endif

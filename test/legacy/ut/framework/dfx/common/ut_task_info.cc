@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -59,22 +59,22 @@ TEST_F(TaskInfoTest, test_get_alg_type_name)
 {
     TaskInfo taskInfo = InitTaskInfo();
 
-    taskInfo.dfxOpInfo_->algType_ = AlgType{AlgType::RING}.Describe();
+    taskInfo.dfxOpInfo_->algType_ = AlgType::RING;
     EXPECT_EQ(taskInfo.GetAlgTypeName(), "AlgType::RING");
 
-    taskInfo.dfxOpInfo_->algType_ = AlgType{AlgType::MULTI_RING}.Describe();
+    taskInfo.dfxOpInfo_->algType_ = AlgType::MULTI_RING;
     EXPECT_EQ(taskInfo.GetAlgTypeName(), "AlgType::MULTI_RING");
 
-    taskInfo.dfxOpInfo_->algType_ = AlgType{AlgType::MESH}.Describe();
+    taskInfo.dfxOpInfo_->algType_ = AlgType::MESH;
     EXPECT_EQ(taskInfo.GetAlgTypeName(), "AlgType::MESH");
 
-    taskInfo.dfxOpInfo_->algType_ = AlgType{AlgType::RECURSIVE_HD}.Describe();
+    taskInfo.dfxOpInfo_->algType_ = AlgType::RECURSIVE_HD;
     EXPECT_EQ(taskInfo.GetAlgTypeName(), "AlgType::RECURSIVE_HD");
 
-    taskInfo.dfxOpInfo_->algType_ = AlgType{AlgType::BINARY_HD}.Describe();
+    taskInfo.dfxOpInfo_->algType_ = AlgType::BINARY_HD;
     EXPECT_EQ(taskInfo.GetAlgTypeName(), "AlgType::BINARY_HD");
 
-    taskInfo.dfxOpInfo_->algType_ = AlgType{AlgType::PAIR_WISE}.Describe();
+    taskInfo.dfxOpInfo_->algType_ = AlgType::PAIR_WISE;
     EXPECT_EQ(taskInfo.GetAlgTypeName(), "AlgType::PAIR_WISE");
 
     taskInfo.dfxOpInfo_ = shared_ptr<DfxOpInfo>(nullptr);
@@ -130,16 +130,16 @@ TEST_F(TaskInfoTest, test_get_notify_info)
     EXPECT_EQ(taskInfo.GetNotifyInfo(), "/");
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_RDMA;
-    taskInfo.taskParam_.taskPara.DMA.notifyID = UINT64_MAX;
-    EXPECT_EQ(taskInfo.GetNotifyInfo(), "/");
+    taskInfo.taskParam_.taskPara.DMA.notifyID = 0xaaaabbbbcccc;
+    EXPECT_EQ(taskInfo.GetNotifyInfo(), "bbbbcccc");
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_NOTIFY_WAIT;
-    taskInfo.taskParam_.taskPara.Notify.notifyID = 222;
-    EXPECT_EQ(taskInfo.GetNotifyInfo(), "222");
+    taskInfo.taskParam_.taskPara.Notify.notifyID = 0x111122223333;
+    EXPECT_EQ(taskInfo.GetNotifyInfo(), "22223333");
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_NOTIFY_RECORD;
-    taskInfo.taskParam_.taskPara.Notify.notifyID = 333;
-    EXPECT_EQ(taskInfo.GetNotifyInfo(), "333");
+    taskInfo.taskParam_.taskPara.Notify.notifyID = 0xffffffffffffffff;
+    EXPECT_EQ(taskInfo.GetNotifyInfo(), "/");
 }
 
 TEST_F(TaskInfoTest, test_get_base_info)
@@ -150,7 +150,7 @@ TEST_F(TaskInfoTest, test_get_base_info)
     taskInfo.taskId_ = 7;
     taskInfo.taskParam_.taskType = TaskParamType::TASK_SDMA;
     taskInfo.dfxOpInfo_->tag_ = "tag_name";
-    taskInfo.dfxOpInfo_->algType_ = AlgType{AlgType::MESH}.Describe();
+    taskInfo.dfxOpInfo_->algType_ = AlgType::MESH;
     EXPECT_EQ(taskInfo.GetBaseInfo(), "streamID(sqId):[1], taskID(sqeId):[7], taskType:[TaskParamType::TASK_SDMA], tag:[tag_name], algType:[AlgType::MESH]");
 
     taskInfo.dfxOpInfo_ = shared_ptr<DfxOpInfo>(nullptr);
@@ -167,15 +167,15 @@ TEST_F(TaskInfoTest, test_get_concise_base_info)
 
     taskInfo.taskParam_.taskType = TaskParamType::TASK_NOTIFY_RECORD;
     taskInfo.remoteRank_ = 3;
-    taskInfo.taskParam_.taskPara.Notify.notifyID = 123;
-    EXPECT_EQ(taskInfo.GetConciseBaseInfo(), "NR(3,123)");
+    taskInfo.taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
+    EXPECT_EQ(taskInfo.GetConciseBaseInfo(), "NR(3,bbbbcccc)");
 }
 
 TEST_F(TaskInfoTest, test_get_para_ccu)
 {
     TaskInfo taskInfo = InitTaskInfo();
     taskInfo.taskParam_.taskType = TaskParamType::TASK_CCU;
-    EXPECT_EQ(taskInfo.GetParaInfo(), "TaskParamType::TASK_CCU");
+    EXPECT_EQ(taskInfo.GetParaInfo(), "unknown task");
 }
 
 TEST_F(TaskInfoTest, test_get_para_dma)
@@ -183,7 +183,7 @@ TEST_F(TaskInfoTest, test_get_para_dma)
     TaskInfo taskInfo = InitTaskInfo();
     taskInfo.taskParam_.taskType = TaskParamType::TASK_RDMA;
     taskInfo.remoteRank_ = 3;
-    ParaDMA paraDMA {(void*)0xaaaa, (void*)0xbbbb, 0xa, 0xaaaabbbbcccc, 1, DfxLinkType::ONCHIP};
+    ParaDMA paraDMA {(void*)0xaaaa, (void*)0xbbbb, 0xa, 0xaaaabbbbcccc, DfxLinkType::ONCHIP};
     taskInfo.taskParam_.taskPara.DMA = paraDMA;
     EXPECT_EQ(taskInfo.GetParaInfo(), "src:[0xaaaa], dst:[0xbbbb], size:[0xa], notify id:[0x0000aaaabbbbcccc], link type:[DfxLinkType::ONCHIP], remote rank:[3]");
 }
@@ -193,7 +193,7 @@ TEST_F(TaskInfoTest, test_get_para_reduce)
     TaskInfo taskInfo = InitTaskInfo();
     taskInfo.taskParam_.taskType = TaskParamType::TASK_REDUCE_TBE;
     taskInfo.remoteRank_ = UINT32_MAX;
-    ParaReduce paraReduce {(void*)0xaaaa, (void*)0xbbbb, 0xa, 0xaaaabbbbcccc, 1, DfxLinkType::HCCS, HcclReduceOp::HCCL_REDUCE_SUM, HcclDataType::HCCL_DATA_TYPE_INT32};
+    ParaReduce paraReduce {(void*)0xaaaa, (void*)0xbbbb, 0xa, 0xaaaabbbbcccc, DfxLinkType::HCCS, HcclReduceOp::HCCL_REDUCE_SUM, HcclDataType::HCCL_DATA_TYPE_INT32};
     taskInfo.taskParam_.taskPara.Reduce = paraReduce;
     EXPECT_EQ(taskInfo.GetParaInfo(), "src:[0xaaaa], dst:[0xbbbb], size:[0xa], notify id:[0x0000aaaabbbbcccc], op:[0], data type:[2], link type:[DfxLinkType::HCCS], remote rank:[local]");
 }
@@ -208,68 +208,20 @@ TEST_F(TaskInfoTest, test_get_para_notify)
     EXPECT_EQ(taskInfo.GetParaInfo(), "notify id:[0x0000aaaabbbbcccc], value:[10], remote rank:[3]");
 }
 
-TEST_F(TaskInfoTest, test_GetIndopBaseInfo)
+TEST_F(TaskInfoTest, test_get_op_info)
 {
     TaskInfo taskInfo = InitTaskInfo();
-    taskInfo.streamId_ = 1;
-    taskInfo.taskId_ = 7;
-    taskInfo.taskParam_.taskType = TaskParamType::TASK_SDMA;
-    EXPECT_EQ(taskInfo.GetIndopBaseInfo(), "streamID(sqId):[1], taskID(sqeId):[7], taskType:[TaskParamType::TASK_SDMA]");
-}
 
-TEST_F(TaskInfoTest, test_GetIndopDataInfo)
-{
-    TaskInfo taskInfo = InitTaskInfo();
-    taskInfo.dfxOpInfo_->opIndex_ = 1;
-    taskInfo.dfxOpInfo_->algTag_ = "allreduce_test";
-    taskInfo.dfxOpInfo_->op_.dataCount = 1024;
+    taskInfo.dfxOpInfo_->index_ = 3;
+    taskInfo.dfxOpInfo_->op_.dataCount = 0xaaaabbbbcccc;
     taskInfo.dfxOpInfo_->op_.reduceOp = ReduceOp::SUM;
-    taskInfo.dfxOpInfo_->op_.dataType = DataType::INT32;
-    taskInfo.dfxOpInfo_->op_.inputMem = std::make_shared<Hccl::Buffer>(0x1, 11);
-    taskInfo.dfxOpInfo_->op_.outputMem = std::make_shared<Hccl::Buffer>(0x2, 22);
-    EXPECT_EQ(taskInfo.GetIndopDataInfo(), "opIndex[1], algTag[allreduce_test], count[1024], reduceType[ReduceOp::SUM], dataType[DataType::INT32], "\
-        "input: ptr[0x1] size[11], output: ptr[0x2] size[22]");
+    taskInfo.dfxOpInfo_->op_.dataType = DataType::UINT64;
+    EXPECT_EQ(taskInfo.GetOpInfo(), "index[3], count[187650270809292], reduceType[ReduceOp::SUM], dataType[DataType::UINT64]");
 
-    taskInfo.dfxOpInfo_ = nullptr;
-    EXPECT_EQ(taskInfo.GetIndopDataInfo(), "");
-}
+    taskInfo.dfxOpInfo_->op_.inputMem = make_shared<Buffer>(0x111122223333, 0);
+    taskInfo.dfxOpInfo_->op_.outputMem = make_shared<Buffer>(0xaaaabbbbcccc, 0);
+    EXPECT_EQ(taskInfo.GetOpInfo(), "index[3], count[187650270809292], reduceType[ReduceOp::SUM], src:[0x111122223333], dst:[0xaaaabbbbcccc], dataType[DataType::UINT64]");
 
-TEST_F(TaskInfoTest, Ut_Describe_When_DfxOpInfoNullptr_Expect_ReturnNullptrDesc)
-{
-    TaskParam taskParam{};
-    TaskInfo taskInfo{0, 0, 0, taskParam, nullptr};
-    std::string desc = taskInfo.Describe();
-    EXPECT_NE(desc.find("dfxOpInfo:[nullptr]"), std::string::npos);
-    EXPECT_NE(desc.find("streamId(sqId):[0]"), std::string::npos);
-    EXPECT_NE(desc.find("taskId(sqeId):[0]"), std::string::npos);
-}
-
-TEST_F(TaskInfoTest, Ut_Describe_When_DfxOpInfoValid_Expect_ReturnFullDesc)
-{
-    TaskInfo taskInfo = InitTaskInfo();
-    taskInfo.streamId_ = 1;
-    taskInfo.taskId_ = 2;
-    taskInfo.dfxOpInfo_->tag_ = "test_tag";
-    std::string desc = taskInfo.Describe();
-    EXPECT_NE(desc.find("dfxOpInfo:[DfxOpInfo:"), std::string::npos);
-    EXPECT_NE(desc.find("streamId(sqId):[1]"), std::string::npos);
-    EXPECT_NE(desc.find("taskId(sqeId):[2]"), std::string::npos);
-}
-
-TEST_F(TaskInfoTest, Ut_GetOpInfo_When_DfxOpInfoNullptr_Expect_ReturnEmpty)
-{
-    TaskParam taskParam{};
-    TaskInfo taskInfo{0, 0, 0, taskParam, nullptr};
+    taskInfo.dfxOpInfo_ = shared_ptr<DfxOpInfo>(nullptr);
     EXPECT_EQ(taskInfo.GetOpInfo(), "");
-}
-
-TEST_F(TaskInfoTest, Ut_GetOpInfo_When_DfxOpInfoValid_Expect_ReturnOpInfo)
-{
-    TaskInfo taskInfo = InitTaskInfo();
-    taskInfo.dfxOpInfo_->commIndex_ = 5;
-    taskInfo.dfxOpInfo_->op_.opType = OpType::ALLREDUCE;
-    taskInfo.dfxOpInfo_->op_.dataCount = 100;
-    std::string result = taskInfo.GetOpInfo();
-    EXPECT_NE(result.find("commIndex[5]"), std::string::npos);
-    EXPECT_NE(result.find("count[100]"), std::string::npos);
 }

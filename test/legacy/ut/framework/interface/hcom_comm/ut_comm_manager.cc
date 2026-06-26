@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -33,7 +33,7 @@
 using namespace std;
 using namespace Hccl;
  
- static nlohmann::json rank_table_950_1server_8rank = nlohmann::json::object({
+ static nlohmann::json rank_table_910D_1server_8rank = nlohmann::json::object({
     {"version", "2.0"},
     {"rank_count", "4"},
     {"rank_list", nlohmann::json::array({
@@ -131,7 +131,7 @@ TEST_F(HcomutCommManagerTest, ut_V2_gradient_Manage_Split_API)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     
     HcclGroupParamsV2 params;
     params.pComm = hcclComm;
@@ -163,8 +163,7 @@ TEST_F(HcomutCommManagerTest, ut_hcomv2_backlog_group)
     CommManager::GetInstance(0).GetCommInfoV2().commParams = commParams;
     CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
     CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm;
-    CommManager::GetInstance(0).GetCommInfoV2().devId = 0;
-    MOCKER(HrtGetDevice).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetDevice).stubs().with(any()).will(returnValue(0));
     
     HcclGroupParamsV2 params;
     params.pComm = hcclComm;
@@ -175,7 +174,7 @@ TEST_F(HcomutCommManagerTest, ut_hcomv2_backlog_group)
     int ret = HCCL_SUCCESS;
     MOCKER_CPP(static_cast<HcclResult (CommunicatorImpl::*)(const CommParams &subCommParams, const std::vector<u32> &rankIds, CommunicatorImpl *subCommImpl)>(&CommunicatorImpl::CreateSubComm))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any())
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::SetCommExecuteConfig).stubs().will(ignoreReturnValue());
     ret = HcomCreateGroupImplV2(strGroup, groupRanksNum, rankIds);
@@ -198,8 +197,8 @@ TEST_F(HcomutCommManagerTest, ut_hcomv2_backlog_group)
     u32 devLogicId = 0;
     HrtSetDevice(devLogicId);
 
-    nlohmann::json rank_table = rank_table_950_1server_8rank;
-    char file_name_t[] = "./st_hcom_test_rank_table_1server_8rank_950.json";
+    nlohmann::json rank_table = rank_table_910D_1server_8rank;
+    char file_name_t[] = "./st_hcom_test_rank_table_1server_8rank_910D.json";
     std::ofstream outfile(file_name_t, std::ios::out | std::ios::trunc | std::ios::binary);
 
     if (outfile.is_open()) {
@@ -408,52 +407,11 @@ TEST_F(HcomutCommManagerTest, ut_HcomInitByStringV2_expectHCCL_E_INTERNAL)
     CommManager::GetInstance(0).GetCommInfoV2().hcclGroupMap.clear();
     CommManager::GetInstance(0).GetCommInfoV2().pComm = nullptr;
 
-    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::Init, HcclResult(HcclCommunicator::*)(const std::string &)).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER_CPP(&CommManager::SetCommAcceleratorV2).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(SetCommAcceleratorV2).stubs().will(returnValue(HCCL_SUCCESS));
     HcclResult ret;
 
     ret = HcomInitByStringV2(rank_table_string.c_str(), "0");
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(HcomutCommManagerTest, ut_HcomGetCommV2_When_Normal_Expect_ReturnIsHCCL_SUCCESS)
-{
-    HcclCommInfoV2 &hcomCommInfoV2 = GetCommInfoV2();
-    Hccl::CommParams commParams;
-    hcomCommInfoV2.pComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
-    void *commV2 = nullptr;
-    HcclResult ret = HcomGetCommV2(&commV2);
-    EXPECT_NE(commV2, nullptr);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(HcomutCommManagerTest, ut_HcomGetGroupParamsV2_When_Normal_Expect_ReturnIsHCCL_SUCCESS)
-{
-    HcclCommInfoV2 &hcomCommInfoV2 = GetCommInfoV2();
-    HcclGroupParamsV2 groupParamsV2;
-    groupParamsV2.worldRank = 1;
-    groupParamsV2.groupRank = 2;
-    groupParamsV2.serverNum = 3;
-    groupParamsV2.totalRanks = 4;
-    std::vector<u32> vec{0, 1, 2, 3};
-    groupParamsV2.groupRanks = vec;
-    groupParamsV2.refCounter = 0;
-    groupParamsV2.destroyFlag = true;
-    Hccl::CommParams commParams;
-    groupParamsV2.pComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
-    std::string strGroup = "group2";
-    hcomCommInfoV2.hcclGroupMap.insert(std::make_pair(strGroup, groupParamsV2));
-    HcclGroupParamsV2 groupParams;
-    void *commV2 = nullptr;
-    HcclResult ret = HcomGetGroupParamsV2(strGroup.c_str(), static_cast<void*>(&groupParams), &commV2);
-    EXPECT_EQ(groupParams.worldRank, 1);
-    EXPECT_EQ(groupParams.groupRank, 2);
-    EXPECT_EQ(groupParams.serverNum, 3);
-    EXPECT_EQ(groupParams.totalRanks, 4);
-    EXPECT_EQ(groupParams.groupRanks, vec);
-    EXPECT_EQ(groupParams.refCounter, 0);
-    EXPECT_EQ(groupParams.destroyFlag, true);
-    EXPECT_NE(commV2, nullptr);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }

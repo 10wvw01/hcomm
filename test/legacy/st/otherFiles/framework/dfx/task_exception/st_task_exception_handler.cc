@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -186,7 +186,7 @@ TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_loc_wait_sem)
 TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_rem_post_sem)
 {
     shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
-    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), mockcpp::any()).will(returnValue(100));
+    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), any()).will(returnValue(100));
 
     CcuErrorInfo ccuErrorInfo{};
     ccuErrorInfo.type = CcuErrorType::WAIT_SIGNAL;
@@ -202,7 +202,7 @@ TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_rem_post_sem)
 TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_rem_wait_sem)
 {
     shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
-    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), mockcpp::any()).will(returnValue(100));
+    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), any()).will(returnValue(100));
 
     CcuErrorInfo ccuErrorInfo{};
     ccuErrorInfo.type = CcuErrorType::WAIT_SIGNAL;
@@ -218,7 +218,7 @@ TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_rem_wait_sem)
 TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_rem_post_var)
 {
     shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
-    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), mockcpp::any()).will(returnValue(100));
+    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), any()).will(returnValue(100));
 
     CcuErrorInfo ccuErrorInfo{};
     ccuErrorInfo.type = CcuErrorType::WAIT_SIGNAL;
@@ -236,7 +236,7 @@ TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_rem_post_var)
 TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_rem_wait_group)
 {
     shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
-    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(mockcpp::any(), mockcpp::any())
+    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(any(), any())
         .will(returnValue(100)).then(returnValue(200)).then(returnValue(300)).then(returnValue(400));
 
     CcuErrorInfo ccuErrorInfo{};
@@ -291,7 +291,7 @@ TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_post_shared_sem
 TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_read)
 {
     shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
-    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), mockcpp::any()).will(returnValue(100));
+    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), any()).will(returnValue(100));
 
     CcuErrorInfo ccuErrorInfo{};
     ccuErrorInfo.type = CcuErrorType::TRANS_MEM;
@@ -311,7 +311,7 @@ TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_read)
 TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_write)
 {
     shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
-    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), mockcpp::any()).will(returnValue(100));
+    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), any()).will(returnValue(100));
 
     CcuErrorInfo ccuErrorInfo{};
     ccuErrorInfo.type = CcuErrorType::TRANS_MEM;
@@ -369,7 +369,7 @@ TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_local_reduce)
 TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_buf_read)
 {
     shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
-    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), mockcpp::any()).will(returnValue(100));
+    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), any()).will(returnValue(100));
 
     CcuErrorInfo ccuErrorInfo{};
     ccuErrorInfo.type = CcuErrorType::BUF_TRANS_MEM;
@@ -388,7 +388,7 @@ TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_buf_read)
 TEST_F(TaskExceptionHandlerTest, test_ccu_error_msg_when_type_is_buf_write)
 {
     shared_ptr<TaskInfo> taskInfo = InitTaskInfo();
-    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), mockcpp::any()).will(returnValue(100));
+    MOCKER(TaskExceptionHandler::GetRankIdByChannelId).stubs().with(eq(static_cast<uint16_t>(1)), any()).will(returnValue(100));
 
     CcuErrorInfo ccuErrorInfo{};
     ccuErrorInfo.type = CcuErrorType::BUF_TRANS_MEM;
@@ -513,7 +513,7 @@ TEST_F(TaskExceptionHandlerTest, test_process_when_task_more_than_50)
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 1);  // diveceId 0
     shared_ptr<DfxOpInfo> dfxOpInfo = make_shared<DfxOpInfo>();
-    dfxOpInfo->commIndex_ = 3;
+    dfxOpInfo->index_ = 3;
     dfxOpInfo->op_.dataCount = 0xff;
     dfxOpInfo->op_.reduceOp = ReduceOp::PROD;
     dfxOpInfo->op_.dataType = DataType::FP64;
@@ -564,7 +564,7 @@ TEST_F(TaskExceptionHandlerTest, test_process_when_task_less_than_50)
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 1);  // diveceId 0
     shared_ptr<DfxOpInfo> dfxOpInfo = make_shared<DfxOpInfo>();
-    dfxOpInfo->commIndex_ = 3;
+    dfxOpInfo->index_ = 3;
     dfxOpInfo->op_.dataCount = 0xff;
     dfxOpInfo->op_.reduceOp = ReduceOp::PROD;
     dfxOpInfo->op_.dataType = DataType::FP64;
@@ -626,7 +626,7 @@ TEST_F(TaskExceptionHandlerTest, test_process_when_task_less_than_50)
     globalMirrorTasks.DestroyQueue(0, 0);   // diveceId 0, streamId 0
 }
 
-HcclResult MockGetCcuErrorMsg(s32 deviceId, uint16_t missionStatus, uint16_t currIns, const ParaCcu &ccuTaskParam, std::vector<CcuErrorInfo> &errorInfo)
+HcclResult MockGetCcuErrorMsg(s32 deviceId, const ParaCcu &ccuTaskParam, std::vector<CcuErrorInfo> &errorInfo)
 {
     CcuErrorInfo loopGroupErrorInfo{};
     loopGroupErrorInfo.type = CcuErrorType::LOOP_GROUP;
@@ -667,7 +667,7 @@ TEST_F(TaskExceptionHandlerTest, test_process_ccu)
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 1);  // diveceId 0
     shared_ptr<DfxOpInfo> dfxOpInfo = make_shared<DfxOpInfo>();
-    dfxOpInfo->commIndex_ = 3;
+    dfxOpInfo->index_ = 3;
     dfxOpInfo->op_.dataCount = 0xff;
     dfxOpInfo->op_.reduceOp = ReduceOp::PROD;
     dfxOpInfo->op_.dataType = DataType::FP64;
@@ -754,10 +754,10 @@ TEST_F(TaskExceptionHandlerTest, test_process_mc2)
     exceptionInfo.expandInfo.type = RT_EXCEPTION_FUSION;
     exceptionInfo.expandInfo.u.fusionInfo.type = RT_FUSION_AICORE_CCU;
     exceptionInfo.deviceid = 10;
-    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.ccuDetailMsg.ccuMissionNum = 1;
-    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.ccuDetailMsg.missionInfo[0].dieId = 0;
-    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.ccuDetailMsg.missionInfo[0].missionId = 1;
-    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.ccuDetailMsg.missionInfo[0].instrId = 2;
+    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.ccuDetailMsg.ccuTaskNum = 1;
+    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.ccuDetailMsg.sqeInfo[0].dieId = 0;
+    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.ccuDetailMsg.sqeInfo[0].missionId = 1;
+    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.ccuDetailMsg.sqeInfo[0].instrId = 2;
 
     MOCKER(GetCcuErrorMsg).stubs().will(returnValue(HcclResult::HCCL_SUCCESS)).then(invoke(MockGetCcuErrorMsg));
     CcuTaskParam ccuTaskParam{};

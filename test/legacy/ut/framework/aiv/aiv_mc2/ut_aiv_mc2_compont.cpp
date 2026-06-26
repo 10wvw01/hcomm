@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -23,9 +23,6 @@
 #include "mc2_compont.h"
 #include "communicator_impl.h"
 #include "ccu_ins_preprocessor.h"
-#include "dev_buffer.h"
-#include "rma_buffer.h"
-#include "internal_exception.h"
 #undef private
 #undef protected
 
@@ -60,7 +57,7 @@ protected:
 
 class FakeCollAlgComponent : public CollAlgComponent {
 public:
-    FakeCollAlgComponent() : CollAlgComponent(nullptr, DevType::DEV_TYPE_950, 0, 1){};
+    FakeCollAlgComponent() : CollAlgComponent(nullptr, DevType::DEV_TYPE_910_95, 0, 1){};
     HcclResult Orchestrate(const CollAlgOperator &op, const CollAlgParams &params,
                                    InsQuePtr queue, string &algName)
     {
@@ -97,10 +94,10 @@ TEST_F(AivMc2CompontTest, should_return_fail_when_calling_AllocCommResource_tili
 TEST_F(AivMc2CompontTest, should_return_success_when_calling_GenerateCommContext)
 {
     // when
-    MOCKER(CcuRep::GetTokenInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1000));
+    MOCKER(CcuRep::GetTokenInfo).stubs().with(any(), any()).will(returnValue(1000));
     HcclCombinOpParam opParam;
-    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(static_cast<void *>(&opParam)));
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue((void *)0x10000));
+    MOCKER(HrtMallocHost).stubs().with(any()).will(returnValue(static_cast<void *>(&opParam)));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue((void *)0x10000));
 
     // then
     CommunicatorImpl comm{};
@@ -109,11 +106,6 @@ TEST_F(AivMc2CompontTest, should_return_success_when_calling_GenerateCommContext
     AivMc2Compont aivMc2Compont(&comm);
     comm.cclBuffer = DevBuffer::Create(0x100, 0x100);
     comm.ubMemoryTransportMgr = std::make_unique<UbMemoryTransportMgr>(comm);
-
-    auto tmp = std::make_shared<CollServiceDeviceMode>(&comm);
-    comm.collService = tmp.get();
-    auto collService = dynamic_cast<CollServiceDeviceMode *>(comm.GetCollService());
-    collService->GetAivInsPreprocessor()->SetProtocol(0);
 
     void *commContext;
     // check
@@ -128,21 +120,16 @@ TEST_F(AivMc2CompontTest, should_return_success_when_calling_GenerateCommContext
 TEST_F(AivMc2CompontTest, should_throw_InternalException_when_calling_GenerateCommContext_CclBuffer_Null)
 {
     // when
-    MOCKER(CcuRep::GetTokenInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1000));
+    MOCKER(CcuRep::GetTokenInfo).stubs().with(any(), any()).will(returnValue(1000));
     HcclCombinOpParam opParam;
-    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(static_cast<void *>(&opParam)));
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue((void *)0x10000));
+    MOCKER(HrtMallocHost).stubs().with(any()).will(returnValue(static_cast<void *>(&opParam)));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue((void *)0x10000));
 
     // then
     std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();
     comm->rankSize = 1;
     AivMc2Compont aivMc2Compont(comm.get());
     comm->cclBuffer = nullptr;
-
-    auto tmp = std::make_shared<CollServiceDeviceMode>(comm.get());
-    comm->collService = tmp.get();
-    auto collService = dynamic_cast<CollServiceDeviceMode *>(comm->GetCollService());
-    collService->GetAivInsPreprocessor()->SetProtocol(0);
 
     void *commContext;
     // check

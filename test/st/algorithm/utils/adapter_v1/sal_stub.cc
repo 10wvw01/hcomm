@@ -1,11 +1,8 @@
-/**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2017-2022. All rights reserved.
+ * Description: 系统抽象层实现
+ * Author: xiaoshizhong
+ * Create: 2017-07-26
  */
 
 #include "sal.h"
@@ -591,12 +588,6 @@ bool IsGeneralServer()
     return false;
 }
 
-bool g_isHdcMode = true;
-void SetHostUseDevNicFlag(bool isHdcMode)
-{
-    g_isHdcMode = isHdcMode;
-}
-
 // 判断host侧是否需要使用device网卡
 HcclResult IsHostUseDevNic(bool &isHdcMode)
 {
@@ -618,7 +609,7 @@ HcclResult IsHostUseDevNic(bool &isHdcMode)
     }
 
     // 在aiserver上判断该环境变量是否设置
-    isHdcMode = g_isHdcMode;
+    isHdcMode = true;
     HCCL_INFO("IsHostUseDevNic[%u]", isHdcMode);
 
     return HCCL_SUCCESS;

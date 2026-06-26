@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -25,7 +25,6 @@
 #include "orion_adapter_rts.h"
 #include "invalid_params_exception.h"
 #include "host_ip_not_found_exception.h"
-#include "internal_exception.h"
 #include "null_ptr_exception.h"
 #include "env_config.h"
 #include "env_func.h"
@@ -42,6 +41,10 @@ using namespace Hccl;
 
 string whitelistFilePath{HCOMM_CODE_ROOT_DIR "/test/legacy/ut/framework/topo/rank_info_detect/whitelist.json"};
 
+const u32 RANKINFO_DETECT_SERVER_STATUS_IDLE = 0;
+const u32 RANKINFO_DETECT_SERVER_STATUS_RUNING = 1;
+const u32 RANKINFO_DETECT_SERVER_STATUS_ERROR = 2;
+
 class RankInfoDetectTest : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -56,24 +59,24 @@ protected:
 
     virtual void SetUp()
     {
-        MOCKER(HrtRaSocketInit).stubs().with(mockcpp::any(), mockcpp::any()).will(ignoreReturnValue());
-        MOCKER_CPP(&HccpPeerManager::Init).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-        MOCKER_CPP(&HccpPeerManager::DeInit).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        MOCKER(HrtRaSocketInit).stubs().with(any(), any()).will(ignoreReturnValue());
+        MOCKER_CPP(&HccpPeerManager::Init).stubs().with(any()).will(ignoreReturnValue());
+        MOCKER_CPP(&HccpPeerManager::DeInit).stubs().with(any()).will(ignoreReturnValue());
         SocketHandle hostSocketHandle;
-        MOCKER_CPP(&HostSocketHandleManager::Create).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(hostSocketHandle));
-        MOCKER(HrtRaSocketWhiteListAdd).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(ignoreReturnValue());
+        MOCKER_CPP(&HostSocketHandleManager::Create).stubs().with(any(), any()).will(returnValue(hostSocketHandle));
+        MOCKER(HrtRaSocketWhiteListAdd).stubs().with(any(), any(), any()).will(ignoreReturnValue());
         MOCKER(HrtGetDevice).stubs().with().will(returnValue(0));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(0)));
-        MOCKER(HrtRaInit).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-        MOCKER(HrtRaDeInit).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(0));
+        MOCKER(HrtRaInit).stubs().with(any()).will(ignoreReturnValue());
+        MOCKER(HrtRaDeInit).stubs().with(any()).will(ignoreReturnValue());
+        MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910_95));
         std::vector<std::pair<std::string, IpAddress>> hostIfInfos;
         hostIfInfos.push_back(std::make_pair("lo", IpAddress("127.0.0.1")));
-        MOCKER(HrtGetHostIf).stubs().with(mockcpp::any()).will(returnValue(hostIfInfos));
-        MOCKER(HrtRaSocketTryListenOneStart).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(true));
+        MOCKER(HrtGetHostIf).stubs().with(any()).will(returnValue(hostIfInfos));
+        MOCKER(HrtRaSocketTryListenOneStart).stubs().with(any()).will(returnValue(true));
         MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
-        MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-        MOCKER(HrtResetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        MOCKER(HrtSetDevice).stubs().with(any()).will(ignoreReturnValue());
+        MOCKER(HrtResetDevice).stubs().with(any()).will(ignoreReturnValue());
         std::cout << "A Test case in RankInfoDetectTest SetUP" << std::endl;
     }
 
@@ -91,12 +94,12 @@ protected:
 TEST_F(RankInfoDetectTest, Ut_SetupServer_When_Invalid_Ip_Expect_THROW)
 {
     // when
-    MOCKER(GetBootstrapIp).stubs().with(mockcpp::any()).will(returnValue(IpAddress()));
+    MOCKER(GetBootstrapIp).stubs().with(any()).will(returnValue(IpAddress()));
     MOCKER_CPP(&RankInfoDetect::GetHostListenPort).stubs().with().will(returnValue(60000));
     SocketHandle socketHandle;
     MOCKER_CPP(&RankInfoDetect::GetHostSocketHandle).stubs().with().will(returnValue(socketHandle));
-    MOCKER_CPP(&RankInfoDetect::SetupRankInfoDetectService).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&RankInfoDetect::GetRootHandle).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDetect::SetupRankInfoDetectService).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDetect::GetRootHandle).stubs().with(any()).will(ignoreReturnValue());
 
     // check
     shared_ptr<RankInfoDetect> rankInfoDetect = make_shared<RankInfoDetect>();
@@ -108,8 +111,8 @@ TEST_F(RankInfoDetectTest, Ut_GetHostSocketHandle_When_Whitelist_Expect_AddHost_
 {
     // when
     MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
-    MOCKER(HrtRaSocketWhiteListAdd).stubs().with(mockcpp::any(), mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(HrtRaSocketSetWhiteListStatus).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtRaSocketWhiteListAdd).stubs().with(any(), any()).will(ignoreReturnValue());
+    MOCKER(HrtRaSocketSetWhiteListStatus).stubs().with(any()).will(ignoreReturnValue());
     EnvHostNicConfig envConfig;
     EnvHostNicConfig &fakeEnvConfig = envConfig;
     fakeEnvConfig.whitelistDisable = CfgField<bool>{"HCCL_WHITELIST_DISABLE", false, CastBin2Bool};
@@ -140,20 +143,19 @@ TEST_F(RankInfoDetectTest, Ut_ClientInit_When_Input_Expect_NO_THROW)
 TEST_F(RankInfoDetectTest, Ut_ServerInit_When_Invalid_Port_Expect_ListenPreempt)
 {
     // when
-    MOCKER_CPP(&PreemptPortManager::ListenPreempt).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(throws(InternalException("aaa")));
+    MOCKER_CPP(&PreemptPortManager::ListenPreempt).stubs().with(any(), any(), any()).will(throws(InternalException("aaa")));
 
     // check
     shared_ptr<RankInfoDetect> rankInfoDetect = make_shared<RankInfoDetect>();
     rankInfoDetect->hostPort_ = HCCL_INVALID_PORT;
-    EXPECT_THROW(rankInfoDetect->ServerInit(), std::exception);
+    EXPECT_THROW(rankInfoDetect->ServerInit(), InternalException);
 }
 
 TEST_F(RankInfoDetectTest, Ut_SetupAgent_When_Input_Expect_NO_THROW)
 {
     // when
-    MOCKER_CPP(&RankInfoDetectClient::Setup).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&IpAddress::InitBinaryAddr).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&RankInfoDetectClient::TearDown).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDetectClient::Setup).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER_CPP(&IpAddress::InitBinaryAddr).stubs().with(any()).will(ignoreReturnValue());
     
     // check
     RankInfoDetect rankInfoDetect;
@@ -164,7 +166,7 @@ TEST_F(RankInfoDetectTest, Ut_SetupAgent_When_Input_Expect_NO_THROW)
 TEST_F(RankInfoDetectTest, Ut_SetupRankInfoDetectService_When_Input_Expect_NO_THROW)
 {
     // when
-    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(ignoreReturnValue());
 
     // check
     RankInfoDetect rankInfoDetect;
@@ -177,7 +179,7 @@ TEST_F(RankInfoDetectTest, Ut_SetupRankInfoDetectService_When_Input_Expect_NO_TH
 TEST_F(RankInfoDetectTest, Ut_SetupRankInfoDetectService_When_Setup_Fail_Expect_THROW)
 {
     // when
-    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(mockcpp::any()).will(throws(InternalException("aaa")));
+    MOCKER_CPP(&RankInfoDetectService::Setup).stubs().with(any()).will(throws(InternalException("aaa")));
 
     // check
     RankInfoDetect rankInfoDetect;
@@ -194,47 +196,7 @@ TEST_F(RankInfoDetectTest, Ut_GetHostListenPort_When_Input_Expect_NO_THROW)
 {
     // check
     RankInfoDetect rankInfoDetect;
-    EXPECT_EQ(rankInfoDetect.GetHostListenPort(), HCCL_INVALID_PORT);
-}
-
-TEST_F(RankInfoDetectTest, Ut_ServerInit_When_AutoPort_Expect_Right)
-{
-     MOCKER_CPP(&Socket::Listen, bool(Socket::*)(u32 &port))
-        .stubs()
-        .with(mockcpp::any())
-        .will(returnValue(false)) // 第1次调用: 60000 端口失败
-        .then(returnValue(true)); // 第2次调用: 60001 端口成功   
-
-    // Mock Socket::GetListenPort 返回实际监听端口
-    MOCKER_CPP(&Socket::GetListenPort)
-        .stubs()
-        .will(returnValue(static_cast<u32>(60001)));
-
-    RankInfoDetect rankInfoDetect;
-    u32 listenPort = rankInfoDetect.GetHostListenPort();
-
-    EXPECT_EQ(listenPort, HCCL_INVALID_PORT);
-
-    rankInfoDetect.hostPort_ = listenPort;
-    shared_ptr<Socket> serverSocket;
-    EXPECT_NO_THROW(serverSocket = rankInfoDetect.ServerInit());
-
-    EXPECT_TRUE(serverSocket != nullptr);
-    EXPECT_EQ(rankInfoDetect.hostPort_, 60001);
-}
-
-TEST_F(RankInfoDetectTest, Ut_ServerInit_When_AllDefaultPortsOccupied_Expect_THROW)
-{
-    MOCKER_CPP(&Socket::Listen, bool(Socket::*)(u32 &port))
-        .stubs()
-        .with(mockcpp::any())
-        .will(returnValue(false));
-
-    RankInfoDetect rankInfoDetect;
-    u32 listenPort = rankInfoDetect.GetHostListenPort();
-    EXPECT_EQ(listenPort, HCCL_INVALID_PORT);
-    rankInfoDetect.hostPort_ = listenPort;
-    EXPECT_THROW(rankInfoDetect.ServerInit(), InvalidParamsException);
+    EXPECT_EQ(rankInfoDetect.GetHostListenPort(), 60000); // HOST_CONTROL_BASE_PORT
 }
 
 TEST_F(RankInfoDetectTest, Ut_GetHostListenPort_When_Config_PORT_RANGE_Expect_Right)
@@ -244,9 +206,8 @@ TEST_F(RankInfoDetectTest, Ut_GetHostListenPort_When_Config_PORT_RANGE_Expect_Ri
     EnvHostNicConfig &fakeEnvConfig = envConfig;
     std::vector<SocketPortRange> range;
     range.push_back(SocketPortRange{50000, 50001});
-    fakeEnvConfig.hcclHostSocketPortRange = CfgField<std::vector<SocketPortRange>>{"HCCL_HOST_SOCKET_PORT_RANGE", range, 
-        [] (const std::string &s) -> std::vector<SocketPortRange> { return CastSocketPortRange(s, "HCCL_HOST_SOCKET_PORT_RANGE"); }};
-    fakeEnvConfig.hcclHostSocketPortRange.isParsed = true;
+    fakeEnvConfig.hcclSocketPortRange = CfgField<std::vector<SocketPortRange>>{"HCCL_HOST_SOCKET_PORT_RANGE", range, CastSocketPortRange};
+    fakeEnvConfig.hcclSocketPortRange.isParsed = true;
     MOCKER_CPP(&EnvConfig::GetHostNicConfig).stubs().will(returnValue(fakeEnvConfig));
 
     // check
@@ -261,7 +222,7 @@ TEST_F(RankInfoDetectTest, Ut_GetHostListenPort_When_Config_PORT_BASE_Expect_Rig
     EnvHostNicConfig &fakeEnvConfig = envConfig;
     fakeEnvConfig.hcclIfBasePort = CfgField<u32>{"HCCL_IF_BASE_PORT", 40000, Str2T<u32>};
     fakeEnvConfig.hcclIfBasePort.isParsed = true;
-    fakeEnvConfig.hcclHostSocketPortRange.isParsed = true;
+    fakeEnvConfig.hcclSocketPortRange.isParsed = true;
     MOCKER_CPP(&EnvConfig::GetHostNicConfig).stubs().will(returnValue(fakeEnvConfig));
 
     // check
@@ -282,6 +243,7 @@ TEST_F(RankInfoDetectTest, Ut_WaitComplete_When_Input_Expect_Right)
     // when
     const u32 RANKINFO_DETECT_SERVER_STATUS_IDLE = 0;
     const u32 RANKINFO_DETECT_SERVER_STATUS_RUNING = 1;
+    const u32 RANKINFO_DETECT_SERVER_STATUS_ERROR = 2;
     RankInfoDetect::g_detectServerStatus_[5000] = RANKINFO_DETECT_SERVER_STATUS_ERROR;
     RankInfoDetect::g_detectServerStatus_[6000] = RANKINFO_DETECT_SERVER_STATUS_IDLE;
     RankInfoDetect::g_detectServerStatus_[4000] = RANKINFO_DETECT_SERVER_STATUS_RUNING;
@@ -289,8 +251,8 @@ TEST_F(RankInfoDetectTest, Ut_WaitComplete_When_Input_Expect_Right)
     // check
     RankInfoDetect rankInfoDetect;
     HcclRootHandleV2 rootHandle;
-    EXPECT_THROW(rankInfoDetect.WaitComplete(5000, RANKINFO_DETECT_SERVER_STATUS_IDLE), InternalException);
-    EXPECT_NO_THROW(rankInfoDetect.WaitComplete(6000, RANKINFO_DETECT_SERVER_STATUS_IDLE));
+    EXPECT_THROW(rankInfoDetect.WaitComplete(5000), InternalException);
+    EXPECT_NO_THROW(rankInfoDetect.WaitComplete(6000));
 
     // when
     EnvSocketConfig envConfig;
@@ -300,6 +262,6 @@ TEST_F(RankInfoDetectTest, Ut_WaitComplete_When_Input_Expect_Right)
     MOCKER_CPP(&EnvConfig::GetSocketConfig).stubs().will(returnValue(fakeEnvConfig));
 
     // check
-    EXPECT_THROW(rankInfoDetect.WaitComplete(4000, RANKINFO_DETECT_SERVER_STATUS_IDLE), TimeoutException);
+    EXPECT_THROW(rankInfoDetect.WaitComplete(4000), TimeoutException);
 }
 

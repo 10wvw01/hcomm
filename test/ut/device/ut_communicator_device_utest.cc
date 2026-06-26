@@ -18,9 +18,6 @@
 #include "launch_aicpu.h"
 #include "hccl_communicator.h"
 #include "hccl_communicator_attrs.h"
-#include "framework/aicpu_hccl_process.h"
-#include "framework/aicpu_kfc_process.h"
-#include "aicpu_hccl_common.h"
 #undef private
 #undef protected
 
@@ -43,7 +40,7 @@ protected:
         s32 portNum = -1;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(mockcpp::any(), outBound(portNum))
+            .with(any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test SetUP" << std::endl;
     }
@@ -220,6 +217,9 @@ TEST_F(Communicator_Device_UT, CommunicatorTest) {
     HcclResult result = HCCL_SUCCESS;
     hcclCommunicator.GetCqeError(result);
 
+    hcclCommunicator.MrManagerInit();
+    hcclCommunicator.MrManagerDeInit();
+
     hcclCommunicator.SupportDeterministicOptim(findTag);
 
     hcclCommunicator.GetHccsLinkNum(buffer);
@@ -326,7 +326,7 @@ TEST_F(Communicator_Device_UT, CommunicatorTest) {
     hcclCommunicator.CopyHostListResToDeviceParam(tag, headHostList, 0);
     hcclCommunicator.CopyHostOpResToDeviceParam(tag);
 
-    hcclCommunicator.BuildOpResParam(tag, algResource, tag, HcclCMDType::HCCL_CMD_ALL, stream_t);
+    hcclCommunicator.BuildOpResParam(tag, algResource, tag, HcclCMDType::HCCL_CMD_ALL);
     hcclCommunicator.BuildCustomOpResParam();
     hcclCommunicator.RegisterDfxInfo(opParam, algType, slaveStreams, true);
     hcclCommunicator.GetReportHcclMC2Info(stream, slaveStreams);
@@ -341,6 +341,8 @@ TEST_F(Communicator_Device_UT, CommunicatorTest) {
     hcclCommunicator.AllocAlgResource(tag, HcclCMDType::HCCL_CMD_ALL, opParam, resRequest, algResource);
     hcclCommunicator.IncreAllocLink(tag, opParam, resRequest, algResource);
 
+    hcclCommunicator.InitRecvMsgAndRequestBuffer();
+    hcclCommunicator.InitMemBlocksAndRecvWrMem();
     hcclCommunicator.SetDevicePid(0);
     hcclCommunicator.ReleaseWorkSpacebuffer();
 
@@ -500,19 +502,4 @@ TEST_F(Communicator_Device_UT, CommunicatorAttrsTest) {
     HcclAlgoAttr algoAttr;
     commAttrs.GetAlgoAttr(algoAttr);
     commAttrs.GetLocalNicPort(NicType::VNIC_TYPE);
-}
-
-TEST_F(Communicator_Device_UT, Ut_WaitAsyncFlag_When_ParamIsNullptr_Expect_ReturnIsHCCL_E_PTR)
-{
-    MOCKER(GetCurCpuTimestamp)
-        .stubs()
-        .will(returnValue(static_cast<u64>(0)));
-    HcclResult ret = AicpuHcclProcess::WaitAsyncFlag(nullptr, 1, 0);
-    EXPECT_EQ(ret, HCCL_E_PTR);
-}
-
-TEST_F(Communicator_Device_UT, Ut_AicpuIndOpNotifyInit_When_ParamIsNullptr_Expect_ReturnIsHCCL_E_PTR)
-{
-    HcclResult ret = AicpuHcclProcess::AicpuIndOpNotifyInit(nullptr);
-    EXPECT_EQ(ret, HCCL_E_PTR);
 }

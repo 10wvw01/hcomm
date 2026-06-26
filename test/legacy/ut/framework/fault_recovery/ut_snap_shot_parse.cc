@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -84,7 +84,7 @@ TEST_F(SnapShotParserTest, SerializeCommonInfoTest) {
     Snapshot snapShot;
     
     // 创建示例输入参数
-    CommParams commParams("test_comm_id", 0, 4, 0, DevType::DEV_TYPE_950, false, true);
+    CommParams commParams("test_comm_id", 0, 4, 0, DevType::DEV_TYPE_910_95, false, true);
     HcclCommConfig config;
     strcpy(config.reserved, "test_reserved");
     config.hcclBufferSize = 1024;
@@ -175,7 +175,7 @@ TEST_F(SnapShotParserTest, SerializeSubCommInfoTest) {
         // 初始化快照解析器实例
     SnapShotParser& parser = SnapShotParser::GetInstance();
     // 创建示例输入参数
-    CommParams commParams("test_comm_id", 0, 4, 0, DevType::DEV_TYPE_950, false, true);
+    CommParams commParams("test_comm_id", 0, 4, 0, DevType::DEV_TYPE_910_95, false, true);
     HcclCommConfig config;
     strcpy(config.reserved, "test_reserved");
     config.hcclBufferSize = 1024;
@@ -302,8 +302,8 @@ TEST_F(SnapShotParserTest, SnapshotGenerate_test_3){
     char str[] = "hello world!";
     size_t usnapshotBufSize = sizeof(str);
     SnapShotBuf localBuff;
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     auto res = SnapShotParser::GetInstance().ParseSnapshotToLocalBuff(str, usnapshotBufSize, localBuff);
 }
 
@@ -373,7 +373,7 @@ TEST_F(SnapShotParserTest, DeSerializeSubCommInfoTest2) {
     SnapShotParser& parser = SnapShotParser::GetInstance();
     
     // 创建示例输入参数
-    CommParams commParams("test_comm_id", 0, 4, 0, DevType::DEV_TYPE_950, false, true);
+    CommParams commParams("test_comm_id", 0, 4, 0, DevType::DEV_TYPE_910_95, false, true);
     HcclCommConfig config; 
     strcpy(config.reserved, "t");
     config.hcclBufferSize = 1024;
@@ -409,7 +409,7 @@ TEST_F(SnapShotParserTest, DeAllSnapShotStaticBufTest){
 
     size_t groupNum = 0;
     buf << groupNum;
-    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     HcclResult ret = parser.DeAllSnapShotStaticBuf(buf, localBuff);
     EXPECT_EQ(HCCL_SUCCESS, ret);
     buf.Clear();
@@ -430,8 +430,8 @@ TEST_F(SnapShotParserTest, DeAllSnapShotStaticBufTest_2){
     size_t groupNum = 1;
     buf << groupNum;
     buf << a;
-    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&SnapShotParser::DeserializeSubCommInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeserializeSubCommInfo).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     
     HcclResult ret = parser.DeAllSnapShotStaticBuf(buf, localBuff);
     EXPECT_EQ(HCCL_SUCCESS, ret);
@@ -445,8 +445,8 @@ TEST_F(SnapShotParserTest, TestSuccessfulParse_ParseSnapshotToLocalBuff)
     uint32_t snapshotBufSize = 8; // Matching size
     SnapShotBuf localBuff;
     SnapShotParser& parser = SnapShotParser::GetInstance();
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     EXPECT_EQ(HCCL_SUCCESS, parser.ParseSnapshotToLocalBuff(snapshotBuf, snapshotBufSize, localBuff));
     delete[] static_cast<uint32_t*>(snapshotBuf);
 }
@@ -454,8 +454,8 @@ TEST_F(SnapShotParserTest, TestSuccessfulParse_ParseSnapshotToLocalBuff)
 TEST_F(SnapShotParserTest, test_binarystream_checkCrc)
 {
     BinaryStream bs;
-    unsigned char bytes[10] {0x92, 0x3e, 0x8e, 0x45, 0xa7, 0xc3, 0x4d, 0xff, 0x3e, 0xa3};
-
+    char bytes[10] {0x92, 0x3e, 0x8e, 0x45, 0xa7, 0xc3, 0x4d, 0xff, 0x3e, 0xa3};
+    
     SnapShotParser& parser = SnapShotParser::GetInstance();
     for (auto byte : bytes) {
         bs << byte;
@@ -472,9 +472,9 @@ TEST_F(SnapShotParserTest, DeserializeCcuStatusBufTest) {
     BinaryStream buf;
 
     // 写入useMsCommIds的大小和内容
-    size_t useMsCommIdsSize = 1;
+    size_t useMsCommIdsSize = 2;
     buf << useMsCommIdsSize;
-    std::vector<std::string> useMsCommIds = {"comm1"};
+    std::vector<std::string> useMsCommIds = {"comm1", "comm2"};
     for (const auto &id : useMsCommIds) {
         buf << id;
     }
@@ -522,8 +522,8 @@ TEST_F(SnapShotParserTest, Ut_ParseSnapshotToLocalBuff_When_Error_Expect_OK_Retu
     uint32_t snapshotBufSize = 8; // Matching size
     SnapShotBuf localBuff;
     SnapShotParser& parser = SnapShotParser::GetInstance();
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(throws(InternalException("")));
-    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotStaticBuf).stubs().with(any(), any()).will(throws(InternalException("")));
+    MOCKER_CPP(&SnapShotParser::DeAllSnapShotDynamicBuf).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
     EXPECT_EQ(HCCL_E_INTERNAL, parser.ParseSnapshotToLocalBuff(snapshotBuf, snapshotBufSize, localBuff));
     delete[] static_cast<uint32_t*>(snapshotBuf);
 }

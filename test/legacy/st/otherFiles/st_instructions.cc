@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -56,7 +56,7 @@ protected:
         dstSlice = new DataSlice(BufferType::SCRATCH, sliceSize, sliceSize);
 
         localRmaSlice = new RmaBufSliceLite(100, 200, 300, 400);
-        remoteRmaSlice = new RmtRmaBufSliceLite(100, 200, 300, 400, 500, UINT32_MAX);
+        remoteRmaSlice = new RmtRmaBufSliceLite(100, 200, 300, 400, 500);
 
         insAicpuReduce = new InsAicpuReduce(*srcSlice, *dstSlice, dataType, reduceOp);
         insStreamSync = new InsStreamSync();
@@ -427,7 +427,7 @@ TEST(InstructionTest, test_ins_BatchOneSidedRead)
     BasePortType portType(PortDeploymentType::P2P, ConnectProtoType::PCIE);
     LinkData *linkData = new LinkData(portType, localRank, remoteRank, 0, 1);
     RmaBufSliceLite * localRmaSlice = new RmaBufSliceLite(100, 200, 300, 400);
-    RmtRmaBufSliceLite * remoteRmaSlice = new RmtRmaBufSliceLite(100, 200, 300, 400, 500, UINT32_MAX);
+    RmtRmaBufSliceLite * remoteRmaSlice = new RmtRmaBufSliceLite(100, 200, 300, 400, 500);
     InsBatchOneSidedRead * insBatchOneSidedRead = new InsBatchOneSidedRead(remoteRank, *linkData, {*localRmaSlice}, {*remoteRmaSlice});
     cout << insBatchOneSidedRead->Describe() << endl;
     EXPECT_EQ(remoteRank, insBatchOneSidedRead->GetRemoteRank());
@@ -447,7 +447,7 @@ TEST(InstructionTest, test_ins_BatchOneSidedWrite)
     BasePortType portType(PortDeploymentType::P2P, ConnectProtoType::PCIE);
     LinkData *linkData = new LinkData(portType, localRank, remoteRank, 0, 1);
     RmaBufSliceLite * localRmaSlice = new RmaBufSliceLite(100, 200, 300, 400);
-    RmtRmaBufSliceLite * remoteRmaSlice = new RmtRmaBufSliceLite(100, 200, 300, 400, 500, UINT32_MAX);
+    RmtRmaBufSliceLite * remoteRmaSlice = new RmtRmaBufSliceLite(100, 200, 300, 400, 500);
     InsBatchOneSidedWrite *insBatchOneSidedWrite = new InsBatchOneSidedWrite(remoteRank, *linkData, {*localRmaSlice}, {*remoteRmaSlice});
     cout << insBatchOneSidedWrite->Describe() << endl;
     EXPECT_EQ(remoteRank, insBatchOneSidedWrite->GetRemoteRank());

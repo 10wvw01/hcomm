@@ -39,7 +39,6 @@
 
 #include "adapter_rts.h"
 #include "adapter_hal.h"
-#include "hcomm_res_defs.h"
 
 #include "runtime/rt_error_codes.h"
 #include "mmpa_api.h"
@@ -50,7 +49,6 @@
 #include "acl/acl_rt.h"
 #include "adapter_tdt.h"
 #include "acl/acl_rt.h"
-#include "urma_api.h"
 
 /*----------------------------------------------*
  * 外部变量说明                                 *
@@ -84,24 +82,12 @@ static s32 chip_type_stub[256] = {0}; /*最大为16，下面不再做判断*/
 /*----------------------------------------------*
  * 常量定义                                     *
  *----------------------------------------------*/
-constexpr u64 GIGABYTE_TO_BYTE = 1024ULL * 1024ULL * 1024ULL;
 
 /*----------------------------------------------*
  * 宏定义                                       *
  *----------------------------------------------*/
 
-static s32 GetLogLevelFromEnv()
-{
-    const char* env = getenv("HCCL_UT_LOG_LEVEL");
-    if (env != nullptr) {
-        int val = atoi(env);
-        if (val >= 0 && val <= 3) {
-            return val;
-        }
-    }
-    return DLOG_ERROR;
-}
-static s32 stub_log_level = GetLogLevelFromEnv();
+static s32 stub_log_level = DLOG_ERROR;
 static u32 FailureDeviceId = 0xFFFFFFFF;
 static tasktype_e FailureTaskType = TASK_TYPE_RESERVED;
 static std::mutex taskFailCallbackMapMutex;
@@ -345,11 +331,6 @@ aclError aclrtSetDeviceTaskAbortCallback(const char_t *moduleName, aclrtDeviceTa
     taskAbortCallbackMap.clear();
     taskAbortCallbackMap.insert({tmpStr, callback});
     return RT_ERROR_NONE;
-}
-
-aclError aclrtRegDeviceStateCallback(const char *regName, aclrtDeviceStateCallback callback, void *args)
-{
-    return ACL_SUCCESS;
 }
 
 aclError aclrtGetLogicDevIdByPhyDevId(const int32_t phyDevId, int32_t *const logicDevId)
@@ -1183,19 +1164,6 @@ s32 sal_create_name_map(const char* name, rt_name_map_stub_t** name_map)
 aclError aclrtMallocForTaskScheduler(void **devPtr, size_t size, aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
 {
     return aclrtMallocWithCfg(devPtr, size, policy, cfg);
-}
-
-aclError aclrtMalloc(void **devPtr, size_t size, aclrtMemMallocPolicy policy)
-{
-    if (devPtr == nullptr) {
-        return ACL_ERROR_RT_PARAM_INVALID;
-    }
-    if (policy > ACL_MEM_ACCESS_USER_SPACE_READONLY) {
-        return ACL_ERROR_RT_PARAM_INVALID;
-    }
-
-    *devPtr = malloc(size);
-    return (*devPtr == nullptr) ? ACL_ERROR_RT_MEMORY_ALLOCATION : ACL_ERROR_NONE;
 }
 
 aclError aclrtMallocWithCfg(void **devPtr, size_t size, aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
@@ -2080,16 +2048,6 @@ aclError aclrtReserveMemAddress(void **virPtr, size_t size, size_t alignment, vo
     return ACL_SUCCESS;;
 }
 
-aclError aclrtReserveMemAddressNoUCMemory(void **virPtr, size_t size, size_t alignment, void *expectPtr, uint64_t flags)
-{
-    (void)virPtr;
-    (void)size;
-    (void)alignment;
-    (void)expectPtr;
-    (void)flags;
-    return ACL_SUCCESS;;
-}
-
 aclError aclrtReleaseMemAddress(void *virPtr)
 {
     (void)virPtr;
@@ -2098,32 +2056,6 @@ aclError aclrtReleaseMemAddress(void *virPtr)
 
 aclError aclrtFreePhysical(aclrtDrvMemHandle handle)
 {
-    (void)handle;
-    return ACL_SUCCESS;
-}
-
-aclError aclrtMallocPhysical(aclrtDrvMemHandle *handle, size_t size, const aclrtPhysicalMemProp *prop, uint64_t flags)
-{
-    (void)handle;
-    (void)size;
-    (void)prop;
-    (void)flags;
-    return ACL_SUCCESS;
-}
-
-aclError aclrtMemGetAllocationGranularity(aclrtPhysicalMemProp *prop, aclrtMemGranularityOptions option, size_t *granularity)
-{
-    (void)prop;
-    (void)option;
-    if(granularity != nullptr) {
-        *granularity = 2097152;
-    }
-    return ACL_SUCCESS;
-}
-
-aclError aclrtMemRetainAllocationHandle(void *virPtr, aclrtDrvMemHandle *handle)
-{
-    (void)virPtr;
     (void)handle;
     return ACL_SUCCESS;
 }
@@ -3545,6 +3477,7 @@ stream_class::stream_class(s32 device_id) : deviceId_(device_id), streamId_(-1),
  */
 stream_class::~stream_class()
 {
+    HCCL_INFO("HCCL TEST stream_class xigou1");
     try
     {
         // 退出信息记录, 方便问题定位
@@ -4653,6 +4586,16 @@ void UtraceDestroy(int32_t handle)
     return;
 }
 
+typedef struct TraceAttr {
+    bool exitSave;          // exec save when AtraceDestroy
+} TraceAttr;
+
+typedef struct TraceGlobalAttr {
+    uint8_t saveMode;   // 0: local save; 1: send to remote and save
+    uint8_t deviceId;   // 0: default; 32~63:vf
+    uint32_t pid;       // 0: default; if saveMode=1, means host pid
+    uint8_t reserve[32];
+} TraceGlobalAttr;
 
 int32_t AtraceCreateWithAttr(int32_t tracerType, const char *objName, const TraceAttr *attr)
 {
@@ -4681,6 +4624,13 @@ int32_t AtraceSetGlobalAttr(const TraceGlobalAttr *attr)
     (void)(attr);
     return 0;
 }
+
+typedef enum TracerType {
+    TRACER_TYPE_SCHEDULE   = 0,
+    TRACER_TYPE_PROGRESS   = 1,
+    TRACER_TYPE_STATISTICS = 2,
+    TRACER_TYPE_MAX,
+} TracerType;
 
 int32_t AtraceSave(TracerType tracerType, bool syncFlag)
 {
@@ -4712,17 +4662,6 @@ int stub_ibv_exp_post_send(struct ibv_qp *qp, struct ibv_send_wr *wr, struct ibv
     struct wr_exp_rsp *exp_rsp)
 {
     return -12;
-}
-
-urma_status_t stub_urma_post_jetty_send_wr(urma_jetty_t *jetty, urma_jfs_wr_t *wr, urma_jfs_wr_t **bad_wr)
-{
-    return URMA_SUCCESS;
-}
-
-int stub_urma_poll_jfc(urma_jfc_t *jfc, int cr_cnt, urma_cr_t *cr)
-{
-    cr->status = URMA_CR_SUCCESS;
-    return 1;
 }
 
 namespace hccl
@@ -4813,13 +4752,6 @@ std::map<std::string, void*> dlRaFuntionPtrMap = {
     {"RaGetTlsEnable", (void*)&RaGetTlsEnable},
     {"RaSaveSnapshot", (void*)&RaSaveSnapshot},
     {"RaRestoreSnapshot", (void*)&RaRestoreSnapshot},
-    {"RaQpDestroyWithoutCQ", (void*)&RaQpDestroyWithoutCQ},
-    {"RaSendWrVerbs", (void*)&RaSendWrVerbs},
-    {"RaRecvWrVerbs", (void*)&RaRecvWrVerbs},
-    {"RaPollTypicalCq", (void*)&RaPollTypicalCq},
-    {"RaTypicalCqCreate", (void*)&RaTypicalCqCreate},
-    {"RaTypicalCqDestroy", (void*)&RaTypicalCqDestroy},
-    {"RaQpCreateWithCQWithAttrs", (void*)&RaQpCreateWithCQWithAttrs},
 };
 
 std::map<std::string, void*> dlTdtFuntionPtrMap = {
@@ -4901,13 +4833,6 @@ std::map<std::string, void*> dlrdmaFuntionPtrMap = {
     {"ibv_exp_post_send", (void*)&stub_ibv_exp_post_send}
 };
 
-std::map<std::string, void*> dlurmaFuntionPtrMap = {
-    {"urma_post_jetty_send_wr", (void*)&stub_urma_post_jetty_send_wr},
-    {"urma_poll_jfc", (void*)&stub_urma_poll_jfc}
-};
-
-std::map<std::string, void*> dlAclFuntionPtrMap;
-
 static int dlRaHandle;
 static int dlTdtHandle;
 static int dlHalHandle;
@@ -4919,8 +4844,6 @@ static int dlUtraceHandle;
 static int dlHnsRdmav17Handle;
 static int dlHnsRdmav25Handle;
 static int dlHrn0Rdmav17Handle;
-static int dlUrmaHandle;
-static int dlAclHandle;
 void* __HcclDlopenSub(const char *libName, int mode)
 {
     HCCL_INFO("run dlopen(const char*[%s], int[%d])", libName, mode);
@@ -4947,10 +4870,6 @@ void* __HcclDlopenSub(const char *libName, int mode)
         return &dlHnsRdmav25Handle;
     } else if (LibName == "libhrn0-rdmav17.so") {
         return &dlHrn0Rdmav17Handle;
-    } else if (LibName == "liburma.so.0") {
-        return &dlUrmaHandle;
-    } else if (LibName == "libascendcl.so") {
-        return &dlAclHandle;
     }
 
     return nullptr;
@@ -5000,10 +4919,6 @@ void* __HcclDlsymSub(void* handle, const char* funcName)
         return dlrdmaFuntionPtrMap[tempName];
     } else if(handle == &dlHrn0Rdmav17Handle) {
         return dlrdmaFuntionPtrMap[tempName];
-    } else if (handle == &dlUrmaHandle) {
-        return dlurmaFuntionPtrMap[tempName];
-    } else if (handle == &dlAclHandle) {
-        return dlAclFuntionPtrMap[tempName];
     }
     return nullptr;
 }
@@ -5012,9 +4927,6 @@ strong_alias(__HcclDlcloseSub, HcclDlclose);
 strong_alias(__HcclDlsymSub, HcclDlsym);
 strong_alias(__hrtOpenNetServiceSub, hrtOpenNetService);
 strong_alias(__hrtCloseNetServiceSub, hrtCloseNetService);
-strong_alias(__HcclDlopenSub, HcclNextDlopen);
-strong_alias(__HcclDlcloseSub, HcclNextDlclose);
-strong_alias(__HcclDlsymSub, HcclNextDlsym);
 }
 
 HcclResult __hrtGetDeviceTypeStub(DevType &devType)
@@ -5435,15 +5347,6 @@ aclError aclrtSnapShotCallbackUnregister(aclrtSnapShotStage stage, aclrtSnapShot
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIBindStream(aclmdlRI modelRI, aclrtStream stream, uint32_t flag)
-{
-    return ACL_SUCCESS;
-}
-
-aclError aclmdlRIUnbindStream(aclmdlRI modelRI, aclrtStream stream)
-{
-    return ACL_SUCCESS;
-}
 
 const char *aclrtGetSocName()
 {
@@ -5459,13 +5362,13 @@ const char *aclrtGetSocName()
     return "Ascend910";
 }
 
-extern "C" ACL_FUNC_VISIBILITY aclError aclsysGetVersionStr(char* pkgNname, char* versionStr)
+ACL_FUNC_VISIBILITY aclError aclsysGetVersionStr(char* pkgNname, char* versionStr) 
 {
     sal_memcpy(versionStr, sizeof("8.5.0"), "8.5.0", sizeof("8.5.0"));
-    return ACL_SUCCESS;
+    return ACL_SUCCESS; 
 }
 
-extern "C" ACL_FUNC_VISIBILITY aclError aclsysGetVersionNum(char* pkgNname, int32_t* versionNum)
+ACL_FUNC_VISIBILITY aclError aclsysGetVersionNum(char* pkgNname, int32_t* versionNum)
 {
     *versionNum = 80500;
     return ACL_SUCCESS;
@@ -5500,60 +5403,4 @@ rtError_t rtGetP2PStatus(uint32_t devIdDes, uint32_t phyIdSrc, uint32_t *status)
 {
     *status = 1;
     return RT_ERROR_NONE;
-}
-
-rtError_t aclrtMemExportToShareableHandleV2(aclrtDrvMemHandle handle, uint64_t flags,  aclrtMemSharedHandleType shareType, void *shareableHandle)
-{
-    return RT_ERROR_NONE;
-}
-
-rtError_t aclrtMemSetPidToShareableHandleV2(void *shareableHandle, aclrtMemSharedHandleType shareType, int32_t *pid, size_t pidNum)
-{
-    return RT_ERROR_NONE;
-}
-
-rtError_t aclrtMemImportFromShareableHandleV2(void *shareableHandle, aclrtMemSharedHandleType shareType, uint64_t flags, aclrtDrvMemHandle *handle)
-{
-    return RT_ERROR_NONE;
-}
-
-aclError aclrtMemGetAddressRange(void *ptr, void **baseUserVa, size_t *baseVaSize)
-{
-    (void)ptr;
-    (void)baseUserVa;
-    (void)baseVaSize;
-    return ACL_SUCCESS;
-}
-
-aclError aclrtGetMemInfo(aclrtMemAttr attr, size_t *free, size_t *total)
-{
-    *total = 64 * GIGABYTE_TO_BYTE;
-    *free = 50 * GIGABYTE_TO_BYTE;
-    return ACL_SUCCESS;
-}
-
-aclError aclmdlRIDestroyRegisterCallback(aclmdlRI modelRI, aclrtCallback func, void *ptr)
-{
-    return ACL_SUCCESS;
-}
-
-namespace hccl {
-HcclResult LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType optionType, uint32_t cpuKernelMode,
-    aclrtBinHandle &binHandle)
-{
-    return HCCL_SUCCESS;
-}
-
-
-HcclResult GetCustomKernelFilePath(std::string &binaryPath)
-{	 
-    binaryPath = "./";	 
-    return HCCL_SUCCESS; 
-}
-
-}
-
-aclError aclrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)
-{
-    return ACL_SUCCESS;
 }

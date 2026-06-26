@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -188,11 +188,11 @@ static u32               fakeKeySize          = 10;
 
 static void Mock()
 {
-    MOCKER(HrtMemAsyncCopy).stubs().with(mockcpp::any());
-    MOCKER(HrtReduceAsync).stubs().with(mockcpp::any());
+    MOCKER(HrtMemAsyncCopy).stubs().with(any());
+    MOCKER(HrtReduceAsync).stubs().with(any());
     std::pair<TokenIdHandle, uint32_t> fakeTokenInfo = std::make_pair(0x12345678, 1);
     MOCKER_CPP(&RdmaHandleManager::GetTokenIdInfo).stubs().will(returnValue(fakeTokenInfo));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtStreamDestroy).stubs();
     MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
     fakeLocalOutParam.handle       = fakeNotifyHandleAddr;
@@ -200,19 +200,19 @@ static void Mock()
     fakeLocalOutParam.tokenId      = fakeTokenId;
     fakeLocalOutParam.targetSegVa  = fakeTargetSegVa;
     fakeLocalOutParam.keySize      = fakeKeySize;
-    MOCKER(HrtRaUbLocalMemReg).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(fakeLocalOutParam));
+    MOCKER(HrtRaUbLocalMemReg).stubs().with(any(), any()).will(returnValue(fakeLocalOutParam));
     fakeRemoteOutParam.handle      = fakeNotifyHandleAddr;
     fakeRemoteOutParam.targetSegVa = fakeTargetSegVa;
-    MOCKER(HrtRaUbRemoteMemImport).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(fakeRemoteOutParam));
+    MOCKER(HrtRaUbRemoteMemImport).stubs().with(any(), any(), any(), any()).will(returnValue(fakeRemoteOutParam));
     MOCKER(HrtDeviceGetBareTgid).stubs().will(returnValue(fakePid));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
     MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
     MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-    MOCKER(HrtNotifyGetAddr).stubs().with(mockcpp::any()).will(returnValue(fakeAddress));
+    MOCKER(HrtNotifyGetAddr).stubs().with(any()).will(returnValue(fakeAddress));
     MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
 
-    MOCKER(HrtNotifyRecord).stubs().with(mockcpp::any());
-    MOCKER(HrtNotifyWaitWithTimeOut).stubs().with(mockcpp::any());
+    MOCKER(HrtNotifyRecord).stubs().with(any());
+    MOCKER(HrtNotifyWaitWithTimeOut).stubs().with(any());
     MOCKER(GetUbToken).stubs().will(returnValue(1));
 }
 
@@ -252,8 +252,8 @@ TEST(UbMemTransportTest, UbMemTransport_describe)
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
     Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
-    bool                              isRecvFirst = false;                
-    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
     transport.Describe();
 }
 
@@ -269,8 +269,8 @@ TEST(UbMemTransportTest, UbMemTransport_get_status)
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
     Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
-    bool                              isRecvFirst = false;   
-    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
 
     MOCKER_CPP(&UbMemTransport::SendExchangeData).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&UbMemTransport::RecvExchangeData).stubs();
@@ -289,7 +289,7 @@ TEST(UbMemTransportTest, UbMemTransport_get_status)
     RaSocketFdHandleParam fakeParam(fakeFdHandle, fakeFdStatus);
 
     MOCKER(RaGetOneSocket).stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(fakeParam));
 
     // 需要发送 finish
@@ -334,7 +334,7 @@ TEST(UbMemTransportTest, UbMemTransport_get_status)
     MOCKER_CPP(&UbMemTransport::RecvFinish).stubs().will(ignoreReturnValue());
     
     MOCKER(RaGetOneSocket).stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(fakeParam));
 
     // 不需要发送finish
@@ -383,8 +383,8 @@ TEST(UbMemTransportTest, UbMemTransport_send_recv_exchange_data)
     locCntRes.vec.push_back(&localCntNotify);
     locCntRes.desc.push_back('0');
     locCntRes.desc.push_back(0);
-    bool isRecvFirst = false;   
-    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
     EXPECT_THROW(transport.GetUniqueId(), InternalException);
     MOCKER(memcpy_s).stubs().with().will(invoke(memcpy_stub));
     MOCKER(HrtDeviceGetBareTgid).stubs().will(returnValue(100));
@@ -399,7 +399,7 @@ TEST(UbMemTransportTest, UbMemTransport_send_recv_exchange_data)
     RaSocketFdHandleParam fakeParam(fakeFdHandle, fakeFdStatus);
 
     MOCKER(RaGetOneSocket).stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(fakeParam));
 
     int max_times = 10;
@@ -440,8 +440,8 @@ TEST(UbMemTransportTest, UbMemTransport_send_recv_finish)
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
     Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
-    bool                              isRecvFirst = false;  
-    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
 
     MOCKER(memcpy_s).stubs().will(returnValue(-1));
     EXPECT_THROW(transport.SendFinish(), SocketException);
@@ -458,7 +458,7 @@ TEST(UbMemTransportTest, UbMemTransport_send_recv_finish)
     RaSocketFdHandleParam fakeParam(fakeFdHandle, fakeFdStatus);
 
     MOCKER(RaGetOneSocket).stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(fakeParam));
 
     int max_times = 10;
@@ -509,7 +509,7 @@ TEST(UbMemTransportTest, UbMemTransport_read_write_read_reduce_write_reduce)
     StubCommunicatorImplTransMgr comm;
     MemTransportCallback callback(link, comm.GetMirrorTaskManager());
     MOCKER_CPP(&DlProfFunc::isStubMode).stubs().will(returnValue(true));
-
+ 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, callback);
     transport.Read(locSlice, rmtSlice, stream);
     transport.Write(locSlice, rmtSlice, stream);
@@ -545,7 +545,7 @@ TEST(UbMemTransportTest, UbMemTransport_post_wait)
     StubCommunicatorImplTransMgr comm;
     MemTransportCallback callback(link, comm.GetMirrorTaskManager());
     MOCKER_CPP(&DlProfFunc::isStubMode).stubs().will(returnValue(true));
-
+ 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, callback);
 
     std::unique_ptr<RemoteUbRmaBuffer> remoteUbRmaBuffer = std::make_unique<RemoteUbRmaBuffer>(rdmaHandle);
@@ -587,7 +587,7 @@ TEST(UbMemTransportTest, UbMemTransport_write_with_notify_write_reduce_with_noti
     StubCommunicatorImplTransMgr comm;
     MemTransportCallback callback(link, comm.GetMirrorTaskManager());
     MOCKER_CPP(&DlProfFunc::isStubMode).stubs().will(returnValue(true));
-
+ 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, callback);
 
     std::unique_ptr<RemoteUbRmaBuffer> remoteUbRmaBuffer0 = std::make_unique<RemoteUbRmaBuffer>(rdmaHandle);
@@ -653,8 +653,8 @@ TEST(UbMemTransportTest, UbMemTransport_wait)
     locCntRes.vec.push_back(&localCntNotify);
     locCntRes.desc.push_back('0');
     locCntRes.desc.push_back(0);
-    bool isRecvFirst = false;  
-    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
     transport.IsResReady();
 }
 
@@ -670,8 +670,8 @@ TEST(UbMemTransportTest, UbMemTransport_ConnVecUnpackProc)
     StubUbRmaConnection  stubRmaConnection(link);
     RmaConnection       *rmaConnection    = &stubRmaConnection;
     locRes.connVec.push_back(rmaConnection);
-    bool isRecvFirst = false;  
-    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
     u32 connNum = 1;
     transport.connNum = connNum;
 

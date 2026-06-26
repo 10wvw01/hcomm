@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -45,7 +45,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
 
     std::string topoString = R"({
 	    "version": "2.0",
-	    "hardware_type" : "950-2D-Fullmsh_64_plus_1",
+	    "hardware_type" : "910D-2D-Fullmsh_64_plus_1",
 	    "peer_count" : 3,
         "peer_list" :[
 		    { "local_id" : 0 },
@@ -103,7 +103,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
 		    {
                 "net_layer": 2,
                 "link_type": "PEER2NET",
-			    "protocols": ["ROCE"],   
+			    "protocols": ["RDMA"],   
 			    "local_a": 0,
 			    "local_a_ports": ["0/0"],
 			    "position": "DEVICE"
@@ -233,7 +233,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_NeededFieldMissing_Expect_Exception) 
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
 
     std::string topoString = R"({
-	    "hardware_type" : "950-2D-Fullmsh_64_plus_1"
+	    "hardware_type" : "910D-2D-Fullmsh_64_plus_1"
         })"; 
 
     JsonParser topoParser;
@@ -248,7 +248,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_InvalidVersion_Expect_Exception) {
 
     std::string topoString = R"({
 	    "version": "1.0",
-	    "hardware_type" : "950-2D-Fullmsh_64_plus_1",
+	    "hardware_type" : "910D-2D-Fullmsh_64_plus_1",
 	    "peer_count" : 3,
         "peer_list" :[
 		    { "id" : 0 },
@@ -399,7 +399,7 @@ DevType devType = DevType::DEV_TYPE_910A;
 
      std::string topoString = R"({
 	    "version": "2.0",
-	    "hardware_type" : "950-2D-Fullmsh_64_plus_1",
+	    "hardware_type" : "910D-2D-Fullmsh_64_plus_1",
 	    "peer_count" : 3,
         "peer_list" :[
 		    { "local_id" : 0 },
@@ -447,7 +447,7 @@ DevType devType = DevType::DEV_TYPE_910A;
 
      std::string topoString = R"({
 	    "version": "2.0",
-	    "hardware_type" : "950-2D-Fullmsh_64_plus_1",
+	    "hardware_type" : "910D-2D-Fullmsh_64_plus_1",
 	    "peer_count" : 3,
         "peer_list" :[
 		    { "local_id" : 0 },
@@ -495,7 +495,7 @@ DevType devType = DevType::DEV_TYPE_910A;
 
      std::string topoString = R"({
 	    "version": "2.0",
-	    "hardware_type" : "950-2D-Fullmsh_64_plus_1",
+	    "hardware_type" : "910D-2D-Fullmsh_64_plus_1",
 	    "peer_count" : 3,
         "peer_list" :[
 		    { "local_id" : 0 },
@@ -543,7 +543,7 @@ DevType devType = DevType::DEV_TYPE_910A;
 
      std::string topoString = R"({
 	    "version": "2.0",
-	    "hardware_type" : "950-2D-Fullmsh_64_plus_1",
+	    "hardware_type" : "910D-2D-Fullmsh_64_plus_1",
 	    "peer_count" : 3,
         "peer_list" :[
 		    { "local_id" : 0 },
@@ -611,7 +611,7 @@ TEST_F(TopoParserTest, Ut_Deserialize_When_InvalidTopoInstId_Expect_Exception) {
 
     std::string topoString = R"({
 	    "version": "2.0",
-	    "hardware_type" : "950-2D-Fullmsh_64_plus_1",
+	    "hardware_type" : "910D-2D-Fullmsh_64_plus_1",
 	    "peer_count" : 3,
         "peer_list" :[
 		    { "local_id" : 0 },

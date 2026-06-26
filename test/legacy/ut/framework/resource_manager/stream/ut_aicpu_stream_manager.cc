@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -43,7 +43,7 @@ protected:
         MOCKER(HrtStreamGetSqId).stubs().will(returnValue(fakeSqId));
         MOCKER(HrtStreamDestroy).stubs();
         MOCKER(HrtGetDevice).stubs().will(returnValue(fakeDevLogId));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<s32>(fakeDevPhyId)));
 
         streamManager->AllocStreams(1);
         streamManager->AllocFreeStream();
@@ -58,7 +58,7 @@ protected:
         std::cout << "A Test case in AicpuStreamManager TearDown" << std::endl;
     }
 
-    s32              fakeId       = 1;
+    u32              fakeId       = 1;
     s32              fakeDevLogId = 1;
     u32              fakeDevPhyId = 1;
     u32              fakeSqId     = 2;
@@ -102,7 +102,7 @@ TEST_F(AicpuStreamManagerTest, Ut_AclGraphCaptureFreeStream_When_GetModelId_ERRO
     bool isCapture = true;
     MOCKER(&GetStreamCaptureInfo)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBound(isCapture))
+        .with(any(), any(), outBound(isCapture))
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(&GetModelId).stubs().will(returnValue(HCCL_E_RUNTIME));
 
@@ -118,7 +118,7 @@ TEST_F(AicpuStreamManagerTest, Ut_AclGraphCaptureFreeStream_When_AddStreamToMode
     bool isCapture = true;
     MOCKER(&GetStreamCaptureInfo)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBound(isCapture))
+        .with(any(), any(), outBound(isCapture))
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(&GetModelId).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(&AddStreamToModel).stubs().will(returnValue(HCCL_E_RUNTIME));
@@ -135,7 +135,7 @@ TEST_F(AicpuStreamManagerTest, Ut_AclGraphCaptureFreeStream_When_AddStreamToMode
     bool isCapture = true;
     MOCKER(&GetStreamCaptureInfo)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBound(isCapture))
+        .with(any(), any(), outBound(isCapture))
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(&GetModelId).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(&AddStreamToModel).stubs().will(returnValue(HCCL_SUCCESS));

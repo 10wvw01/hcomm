@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -224,27 +224,4 @@ TEST_F(MirrorTaskManagerTest, MirrorTaskManager_RegFullyCallBack_1)
     
     // 注册回调
     mirrorTaskManager.RegFullyCallBack(testCallBack);
-}
-
-TEST_F(MirrorTaskManagerTest, Ut_GetCurrDfxOpInfo_When_DefaultConstructed_Expect_ReturnNullptr)
-{
-    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
-    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
-    EXPECT_EQ(mirrorTaskManager.GetCurrDfxOpInfo(), nullptr);
-}
-
-TEST_F(MirrorTaskManagerTest, Ut_GetQueueType_When_CurrDfxOpInfoNullptr_Expect_ReturnCircularQueue)
-{
-    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
-    for (auto &taskMap : globalMirrorTasks.taskMaps_) {
-        taskMap.clear();
-    }
-    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
-    TaskParam taskParam = {.taskType = TaskParamType::TASK_NOTIFY_RECORD,
-        .beginTime = 0,
-        .endTime = 0,
-        .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(0, 0, 0, taskParam, nullptr);
-    EXPECT_NO_THROW(mirrorTaskManager.AddTaskInfo(taskInfo));
-    EXPECT_EQ(mirrorTaskManager.GetQueueType(), QueueType::Circular_Queue);
 }

@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -18,8 +18,6 @@
 #include "rdma_handle_manager.h"
 #include "invalid_params_exception.h"
 #include "internal_exception.h"
-#include "dev_buffer.h"
-#include "rma_buffer.h"
 #undef protected
 #undef private
 using namespace Hccl;
@@ -38,9 +36,9 @@ protected:
 
     virtual void SetUp()
     {
-        MOCKER(HrtIpcSetMemoryName).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-        MOCKER(HrtDevMemAlignWithPage).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-        MOCKER(HrtIpcDestroyMemoryName).stubs().with(mockcpp::any());
+        MOCKER(HrtIpcSetMemoryName).stubs().with(any(), any(), any(), any());
+        MOCKER(HrtDevMemAlignWithPage).stubs().with(any(), any(), any(), any(), any());
+        MOCKER(HrtIpcDestroyMemoryName).stubs().with(any());
         MOCKER(GetUbToken).stubs().will(returnValue(1));
 
         devBuffer = DevBuffer::Create(0x100, 0x100);
@@ -76,7 +74,7 @@ TEST_F(LocalRmaBufManagerTest, reg_invalid_port)
     PortData           port(0, basePortType, 0, IpAddress());
     string             opTag = "optag";
 
-    EXPECT_THROW(localRmaBufManager.Reg(opTag, bufferType, devBuffer, port, LinkProtocol::UB_CTP), InternalException);
+    EXPECT_THROW(localRmaBufManager.Reg(opTag, bufferType, devBuffer, port), InternalException);
 }
 
 TEST_F(LocalRmaBufManagerTest, reg_port_ub_first_time_get_then_second_throw)
@@ -89,11 +87,11 @@ TEST_F(LocalRmaBufManagerTest, reg_port_ub_first_time_get_then_second_throw)
 
     void *rdmaHandle = (void *)0x200;
 
-    MOCKER(HrtRaUbCtxInit).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
-    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
+    MOCKER(HrtRaUbCtxInit).stubs().with(any(), any()).will(returnValue(rdmaHandle));
+    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(any(), any()).will(returnValue(rdmaHandle));
     RdmaHandleManager::GetInstance().tokenInfoMap[rdmaHandle] = make_unique<TokenInfoManager>(0, rdmaHandle);
 
-    auto res = localRmaBufManager.Reg(opTag, bufferType, devBuffer, port, LinkProtocol::UB_CTP);
+    auto res = localRmaBufManager.Reg(opTag, bufferType, devBuffer, port);
     EXPECT_NE(nullptr, res);
     EXPECT_EQ(RmaType::UB, res->GetRmaType());
 
@@ -104,7 +102,7 @@ TEST_F(LocalRmaBufManagerTest, reg_port_ub_first_time_get_then_second_throw)
 
 TEST_F(LocalRmaBufManagerTest, reg_port_ub_first_time_get_then_second_no_throw_aicpu)
 {
-    MOCKER(HrtUbDevQueryInfo).stubs().with(mockcpp::any(), mockcpp::any());
+    MOCKER(HrtUbDevQueryInfo).stubs().with(any(), any());
 
     CommunicatorImpl comm;
     LocalRmaBufManager localRmaBufManager(comm);
@@ -114,17 +112,17 @@ TEST_F(LocalRmaBufManagerTest, reg_port_ub_first_time_get_then_second_no_throw_a
  
     void *rdmaHandle = (void *)0x200;
  
-    MOCKER(HrtRaUbCtxInit).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
-    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
+    MOCKER(HrtRaUbCtxInit).stubs().with(any(), any()).will(returnValue(rdmaHandle));
+    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(any(), any()).will(returnValue(rdmaHandle));
  
-    auto res = localRmaBufManager.Reg(opTag, bufferType, devBuffer, port, LinkProtocol::UB_CTP);
+    auto res = localRmaBufManager.Reg(opTag, bufferType, devBuffer, port);
     EXPECT_NE(nullptr, res);
     EXPECT_EQ(RmaType::UB, res->GetRmaType());
     auto res2 = localRmaBufManager.Get(opTag, port, bufferType);
     EXPECT_EQ(res, res2);
 
     // 重复注册逻辑修改，不再抛异常，而是返回注册好的资源
-    EXPECT_NO_THROW(localRmaBufManager.Reg(opTag, bufferType, devBuffer, port, LinkProtocol::UB_CTP));
+    EXPECT_NO_THROW(localRmaBufManager.Reg(opTag, bufferType, devBuffer, port));
     auto res3 = localRmaBufManager.Get(opTag, port, bufferType);
     EXPECT_EQ(res, res3);
 }

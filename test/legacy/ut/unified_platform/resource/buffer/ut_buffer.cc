@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -33,10 +33,10 @@ protected:
 
     virtual void SetUp()
     {
-        MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue((void *)fakeAddr));
-        MOCKER(HrtFreeHost).stubs().with(mockcpp::any());
-        MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue((void *)fakeAddr));
-        MOCKER(HrtFree).stubs().with(mockcpp::any());
+        MOCKER(HrtMallocHost).stubs().with(any()).will(returnValue((void *)fakeAddr));
+        MOCKER(HrtFreeHost).stubs().with(any());
+        MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue((void *)fakeAddr));
+        MOCKER(HrtFree).stubs().with(any());
         std::cout << "A Test case in DataBufManager SetUP" << std::endl;
     }
 

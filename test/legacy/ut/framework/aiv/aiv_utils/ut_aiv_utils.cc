@@ -4,14 +4,13 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 #include "gtest/gtest.h"
 #include <mockcpp/mokc.h>
 #include <mockcpp/mockcpp.hpp>
-#include "aicpu/launch_device.h"
 #define private public
 #define protected public
 #include "hccl_aiv_utils.h"
@@ -54,7 +53,7 @@ TEST_F(AivUtilsTest, aiv_utils_test)
     char* returnValueChar = returnValueVec;
     MOCKER(realpath)
     .stubs()
-    .with(mockcpp::any(), outBound(path))
+    .with(any(), outBound(path))
     .will(returnValue(returnValueChar));
     RegisterKernel();
 
@@ -63,16 +62,17 @@ TEST_F(AivUtilsTest, aiv_utils_test)
 
     MOCKER(getenv)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(libPathPtr));
 
     MOCKER(LoadBinaryFromFile)
     .stubs()
-    .with(mockcpp::any());
+    .with(any())
+    .will(returnValue(0));
 
     MOCKER(realpath)
     .stubs()
-    .with(mockcpp::any(), outBound(path))
+    .with(any(), outBound(path))
     .will(returnValue(nullptr));
     RegisterKernel();
 
@@ -80,7 +80,7 @@ TEST_F(AivUtilsTest, aiv_utils_test)
     path = resolvePath2;
     MOCKER(realpath)
     .stubs()
-    .with(mockcpp::any(), outBound(path))
+    .with(any(), outBound(path))
     .will(returnValue(returnValueChar));
     RegisterKernel();
 

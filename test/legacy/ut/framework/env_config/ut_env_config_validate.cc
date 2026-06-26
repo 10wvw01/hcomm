@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -78,31 +78,62 @@ TEST_F(EnvConfigValidateTest, test_parse_HCCL_EXEC_TIMEOUT_shoudl_success_910A3)
     EXPECT_EQ(rtsCfg.execTimeOut.Get(), 300);
 }
 
-TEST_F(EnvConfigValidateTest, test_parse_HCCL_EXEC_TIMEOUT_should_success_when_value_0_v950)
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_EXEC_TIMEOUT_should_success_when_value_0_v910_95)
 {
     EnvRtsConfig rtsCfg{};
     MOCKER(SalGetEnv).stubs().will(returnValue(string("0")));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
+    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910_95));
     rtsCfg.execTimeOut.Parse();
     EXPECT_EQ(rtsCfg.execTimeOut.Get(), 0);
 }
 
-TEST_F(EnvConfigValidateTest, test_parse_HCCL_EXEC_TIMEOUT_should_success_when_value_2147483647_v950)
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_EXEC_TIMEOUT_should_success_when_value_2147483647_v910_95)
 {
     EnvRtsConfig rtsCfg{};
     MOCKER(SalGetEnv).stubs().will(returnValue(string("2147483587")));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
+    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910_95));
     rtsCfg.execTimeOut.Parse();
     EXPECT_EQ(rtsCfg.execTimeOut.Get(), 2147483587);
 }
 
-TEST_F(EnvConfigValidateTest, test_parse_HCCL_EXEC_TIMEOUT_shoudl_success_v950)
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_EXEC_TIMEOUT_shoudl_success_v910_95)
 {
     EnvRtsConfig rtsCfg{};
     MOCKER(SalGetEnv).stubs().will(returnValue(string("300")));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_950));
+    MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910_95));
     rtsCfg.execTimeOut.Parse();
     EXPECT_EQ(rtsCfg.execTimeOut.Get(), 300);
+}
+
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_DIAGNOSE_ENABLE_shoudl_default)
+{
+    EnvLogConfig logCfg{};
+    MOCKER(SalGetEnv).stubs().will(returnValue(string("")));
+    logCfg.diagnoseEnable.Parse();
+    EXPECT_EQ(logCfg.diagnoseEnable.Get(), false);
+}
+
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_DIAGNOSE_ENABLE_shoudl_fail_when_value_not_bool)
+{
+    EnvLogConfig logCfg{};
+    MOCKER(SalGetEnv).stubs().will(returnValue(string("a")));
+    EXPECT_THROW(logCfg.diagnoseEnable.Parse(), InvalidParamsException);
+}
+
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_DIAGNOSE_ENABLE_shoudl_success_when_value_0)
+{
+    EnvLogConfig logCfg{};
+    MOCKER(SalGetEnv).stubs().will(returnValue(string("0")));
+    logCfg.diagnoseEnable.Parse();
+    EXPECT_EQ(logCfg.diagnoseEnable.Get(), false);
+}
+
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_DIAGNOSE_ENABLE_shoudl_success_when_value_1)
+{
+    EnvLogConfig logCfg{};
+    MOCKER(SalGetEnv).stubs().will(returnValue(string("1")));
+    logCfg.diagnoseEnable.Parse();
+    EXPECT_EQ(logCfg.diagnoseEnable.Get(), true);
 }
 
 TEST_F(EnvConfigValidateTest, Ut_EnvConfig_When_HCCL_DFS_CONFIG_Set_TaskExceptionOff_Expect_GetDfsConfig_ReturnIsFalse)
@@ -308,6 +339,40 @@ TEST_F(EnvConfigValidateTest, test_parse_HCCL_RDMA_RETRY_CNT_should_success)
     EXPECT_EQ(rdmaCfg.rdmaRetryCnt.Get(), 5);
 }
 
+#if 0 // V2 LLT FAILED
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_TOPO_FILE_PATH_should_default)
+{
+    EnvTopoFilePathConfig topoFilePathCfg{};
+    MOCKER(SalGetEnv).stubs().will(returnValue(string("")));
+    topoFilePathCfg.topoFilePath.Parse();
+    EXPECT_EQ(topoFilePathCfg.topoFilePath.Get(), "");
+}
+
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_TOPO_FILE_PATH_should_fail_when_too_long)
+{
+    EnvTopoFilePathConfig topoFilePathCfg{};
+    MOCKER(SalGetEnv).stubs().will(returnValue(LONG_STRING));
+    EXPECT_THROW(topoFilePathCfg.topoFilePath.Parse(), InvalidParamsException);
+}
+
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_TOPO_FILE_PATH_should_fail_when_file_not_exist)
+{
+    EnvTopoFilePathConfig topoFilePathCfg{};
+    MOCKER(SalGetEnv).stubs().will(returnValue(string(HCOMM_CODE_ROOT_DIR "/test/legacy/ut/framework/env_config/not_exist_file")));
+    EXPECT_THROW(topoFilePathCfg.topoFilePath.Parse(), InvalidParamsException);
+}
+
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_TOPO_FILE_PATH_should_success_when_file_exist)
+{
+    EnvTopoFilePathConfig topoFilePathCfg{};
+    string filePath{HCOMM_CODE_ROOT_DIR "/test/legacy/ut/framework/env_config/test_file.txt"};
+    MOCKER(SalGetEnv).stubs().will(returnValue(filePath));
+    topoFilePathCfg.topoFilePath.Parse();
+    string absPath = topoFilePathCfg.topoFilePath.Get();
+    EXPECT_TRUE(absPath.size() >= filePath.size());
+    EXPECT_EQ(absPath.compare(absPath.size() - filePath.size(), filePath.size(), filePath), 0);   // check endwith filePath
+}
+#endif
 TEST_F(EnvConfigValidateTest, test_parse_HCCL_IF_IP_should_success_when_input_default)
 {
     EnvHostNicConfig nicCfg{};

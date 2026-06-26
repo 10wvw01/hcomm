@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -58,13 +58,13 @@ protected:
     {
         MOCKER(getenv)
             .stubs()
-            .with(mockcpp::any())
+            .with(any())
             .will(invoke(getenv_stub_func1));
 
         char c = '1';
         MOCKER(realpath)
             .stubs()
-            .with(mockcpp::any())
+            .with(any())
             .will(returnValue(&c));
 
         MOCKER(HrtGetDeviceType)
@@ -115,7 +115,7 @@ const u64 SDMA_SEND_MAX_SIZE = 0x100000000; // 节点内单个SDMA任务发送�
 
 TEST_F(DevCapabilityTest, test_dev_cap_v82)
 {
-    DevType devType = DevType::DEV_TYPE_950;
+    DevType devType = DevType::DEV_TYPE_910_95;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
 
     ResetEnvCfgMap();

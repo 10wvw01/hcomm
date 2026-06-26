@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -20,7 +20,6 @@
 #include "mem_transport_manager.h"
 #include "base_config.h"
 #include "ub_mem_transport.h"
-#include "internal_exception.h"
 
 #undef protected
 #undef private
@@ -47,10 +46,10 @@ protected:
         // 初始化memTransportManager
         comm.InitMemTransportManager();
         // 向transport map添加transport
-        unique_ptr<UbMemTransport> transportOpbase = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+        unique_ptr<UbMemTransport> transportOpbase = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes);
         comm.memTransportManager->opTagOpbasedMap[linkData] = std::move(transportOpbase);
         comm.memTransportManager->newOpbasedTransports[linkData] = 0;
-        unique_ptr<UbMemTransport> transportOffload = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+        unique_ptr<UbMemTransport> transportOffload = make_unique<UbMemTransport>(locRes, attr, linkData, fakeSocket, rdmaHandle, locCntRes);
         comm.memTransportManager->opTagOffloadMap[opTag][linkData] = std::move(transportOffload);
         comm.memTransportManager->newOffloadTransports[opTag][linkData] = 0;
 
@@ -78,7 +77,6 @@ protected:
     IpAddress                         ipAddress{"1.0.0.0"};
     Socket                            fakeSocket{nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE};
     RdmaHandle                        rdmaHandle = (void *)0x100;
-    bool                              isRecvFirst = false;
 };
 
 TEST_F(CollServiceBaseTest, Ut_WaitOpbasedTransportReady_When_TransportReady_Expect_NoException)
@@ -100,7 +98,7 @@ TEST_F(CollServiceBaseTest, Ut_WaitOpbasedTransportReady_When_Timeout_Expect_Exc
 TEST_F(CollServiceBaseTest, Ut_WaitOffloadTransportReady_When_TransportReady_Expect_NoException)
 {
     CollServiceAiCpuImpl collService(&comm);
-    MOCKER_CPP(&MemTransportManager::IsAllOffloadTransportReady).stubs().with(mockcpp::any()).will(returnValue(true));
+    MOCKER_CPP(&MemTransportManager::IsAllOffloadTransportReady).stubs().with(any()).will(returnValue(true));
 
     EXPECT_NO_THROW(collService.WaitOffloadTransportReady(opTag));
 }
@@ -108,7 +106,7 @@ TEST_F(CollServiceBaseTest, Ut_WaitOffloadTransportReady_When_TransportReady_Exp
 TEST_F(CollServiceBaseTest, Ut_WaitOffloadTransportReady_When_Timeout_Expect_Exception)
 {
     CollServiceAiCpuImpl collService(&comm);
-    MOCKER_CPP(&MemTransportManager::IsAllOffloadTransportReady).stubs().with(mockcpp::any()).will(returnValue(false));
+    MOCKER_CPP(&MemTransportManager::IsAllOffloadTransportReady).stubs().with(any()).will(returnValue(false));
 
     EXPECT_THROW(collService.WaitOffloadTransportReady(opTag), InternalException);
 }

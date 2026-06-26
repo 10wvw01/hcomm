@@ -11,11 +11,8 @@ set(src_to_test_list
     main.cc
     # ut_hccl_independent_rank_graph.cc
     ut_hccl_independent_op_engine.cc
-    ut_hccl_independent_op_channel.cc
-    ut_rank_graph_v1.cc
     ${HCCL_CODE_ROOT}/test/ut/framework/communicator/hccl_api_base_test.cc
     ut_hccl_independent_op_mem.cc
-    ut_thread_manager.cc
 )
 
 add_executable(hccl_utest_framework_independent_op ${src_to_test_list})
@@ -41,11 +38,13 @@ target_compile_options(hccl_utest_framework_independent_op PRIVATE
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
 )
 
+target_link_directories(hccl_utest_framework_independent_op PRIVATE
+    ${ASCEND_CANN_PACKAGE_PATH}/lib64
+)
 target_link_libraries(hccl_utest_framework_independent_op PRIVATE
     $<BUILD_INTERFACE:intf_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
-    -pthread
+    -lpthread
     hccl_llt
     -Wl,--whole-archive
     -Wl,--no-whole-archi
@@ -55,5 +54,7 @@ target_link_libraries(hccl_utest_framework_independent_op PRIVATE
 )
 add_dependencies(hccl_utest_framework_independent_op hccl_llt)
 
-enable_testing()
-add_test(NAME hccl_utest_framework_independent_op COMMAND hccl_utest_framework_independent_op)
+run_llt_test(
+   TARGET  hccl_utest_framework_independent_op
+   TASK_NUM 1
+)

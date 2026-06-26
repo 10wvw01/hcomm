@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -156,23 +156,12 @@ TEST_F(ProfilingHandlerTest, ReportHcclTaskDetails_test)
     delete comm;
 }
 
-TEST_F(ProfilingHandlerTest, ut_CommandHandle_When_ParamIsNullptr_Expect_ReturnHCCL_E_PARA){
+TEST_F(ProfilingHandlerTest, CommandHandle_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     uint32_t rtType = 0;
     void* data = nullptr; 
     uint32_t len = 0;
     auto ret = handler.CommandHandle(rtType, data, len);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-}
-
-TEST_F(ProfilingHandlerTest, ut_CommandHandle_When_TypeIsUnexpected_Expect_ReturnHCCL_SUCCESS){
-    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
-    uint32_t rtType = 1;
-    rtProfCommandHandle_t data{};
-    data.type = 0;
-    uint32_t len = 0;
-    auto ret = handler.CommandHandle(rtType, static_cast<void*>(&data), len);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(ProfilingHandlerTest, GetHCCLReportData_test){
@@ -344,114 +333,6 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData4_test){
     delete comm;
 }
 
-// 测试 GetHCCLReportData - TASK_DPU_INLINE_WRITE 类型
-TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuInlineWrite_test){
-    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
-    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
-    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
-    // 初始化TaskParam - TASK_DPU_INLINE_WRITE 使用 DMA 参数
-    TaskParam taskParam = {.taskType = TaskParamType::TASK_DPU_INLINE_WRITE,
-        .beginTime = 100,
-        .endTime = 200,
-        .aicpuTaskId = 12345,
-        .npuDevId = 0,
-        .taskPara = {.DMA = {.src = (void*)0x1000, .dst = (void*)0x2000, .size = 1024, .notifyID = 1, .linkType = Hccl::DfxLinkType::PCIE}}};
-    // 初始化dfxOpInfo
-    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
-    CollOperator op;
-    op.opType = OpType::ALLREDUCE;
-    op.staticAddr = false;
-    dfxOpInfo->op_ = op;
-    CommunicatorImpl* comm  = new CommunicatorImpl;
-    dfxOpInfo->comm_ = comm;
-    mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
-    HCCLReportData hcclReportData;
-    handler.GetHCCLReportData(*taskInfo, hcclReportData);
-    delete comm;
-}
-
-// 测试 GetHCCLReportData - TASK_DPU_WRITE_WITH_NOTIFY 类型
-TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuWriteWithNotify_test){
-    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
-    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
-    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
-    // 初始化TaskParam - TASK_DPU_WRITE_WITH_NOTIFY 使用 DMA 参数
-    TaskParam taskParam = {.taskType = TaskParamType::TASK_DPU_WRITE_WITH_NOTIFY,
-        .beginTime = 100,
-        .endTime = 200,
-        .aicpuTaskId = 12346,
-        .npuDevId = 1,
-        .taskPara = {.DMA = {.src = (void*)0x3000, .dst = (void*)0x4000, .size = 2048, .notifyID = 2, .linkType = Hccl::DfxLinkType::ROCE}}};
-    // 初始化dfxOpInfo
-    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
-    CollOperator op;
-    op.opType = OpType::ALLREDUCE;
-    op.staticAddr = false;
-    dfxOpInfo->op_ = op;
-    CommunicatorImpl* comm  = new CommunicatorImpl;
-    dfxOpInfo->comm_ = comm;
-    mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(4, 1, 0, taskParam, dfxOpInfo);
-    HCCLReportData hcclReportData;
-    handler.GetHCCLReportData(*taskInfo, hcclReportData);
-    delete comm;
-}
-
-// 测试 GetHCCLReportData - TASK_DPU_NOTIFY_WAIT 类型
-TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuNotifyWait_test){
-    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
-    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
-    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
-    // 初始化TaskParam - TASK_DPU_NOTIFY_WAIT 使用 Notify 参数
-    TaskParam taskParam = {.taskType = TaskParamType::TASK_DPU_NOTIFY_WAIT,
-        .beginTime = 100,
-        .endTime = 200,
-        .aicpuTaskId = 12347,
-        .npuDevId = 2,
-        .taskPara = {.Notify = {.notifyID = 3, .value = 456}}};
-    // 初始化dfxOpInfo
-    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
-    CollOperator op;
-    op.opType = OpType::ALLREDUCE;
-    op.staticAddr = false;
-    dfxOpInfo->op_ = op;
-    CommunicatorImpl* comm  = new CommunicatorImpl;
-    dfxOpInfo->comm_ = comm;
-    mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(5, 2, 0, taskParam, dfxOpInfo);
-    HCCLReportData hcclReportData;
-    handler.GetHCCLReportData(*taskInfo, hcclReportData);
-    delete comm;
-}
-
-// 测试 GetHCCLReportData - TASK_DPU_CHANNEL_FENCE 类型
-TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuChannelFence_test){
-    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
-    GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
-    MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
-    // 初始化TaskParam - TASK_DPU_CHANNEL_FENCE 使用 Notify 参数
-    TaskParam taskParam = {.taskType = TaskParamType::TASK_DPU_CHANNEL_FENCE,
-        .beginTime = 100,
-        .endTime = 200,
-        .aicpuTaskId = 12348,
-        .npuDevId = 3,
-        .taskPara = {.Notify = {.notifyID = 4, .value = 789}}};
-    // 初始化dfxOpInfo
-    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
-    CollOperator op;
-    op.opType = OpType::ALLREDUCE;
-    op.staticAddr = false;
-    dfxOpInfo->op_ = op;
-    CommunicatorImpl* comm  = new CommunicatorImpl;
-    dfxOpInfo->comm_ = comm;
-    mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(6, 3, 0, taskParam, dfxOpInfo);
-    HCCLReportData hcclReportData;
-    handler.GetHCCLReportData(*taskInfo, hcclReportData);
-    delete comm;
-}
-
 TEST_F(ProfilingHandlerTest, GetCcuWaitSignalInfo_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     bool cachedReq = true;
@@ -517,7 +398,7 @@ TEST_F(ProfilingHandlerTest, ReportNodeApi_test){
     uint64_t cmdItemId = 0;
     uint32_t threadId = 0;
     handler.enableHostApi_ = true;
-    handler.ReportNodeApi(beginTime, endTime, cmdItemId, threadId, false);
+    handler.ReportNodeApi(beginTime, endTime, cmdItemId, threadId);
 }
 
 TEST_F(ProfilingHandlerTest, ReportNodeBasicInfo_test){
@@ -526,7 +407,7 @@ TEST_F(ProfilingHandlerTest, ReportNodeBasicInfo_test){
     uint64_t cmdItemId = 0;
     uint32_t threadId = 0;
     handler.enableHcclL1_ = true;
-    handler.ReportNodeBasicInfo(timeStamp, cmdItemId, threadId, false);
+    handler.ReportNodeBasicInfo(timeStamp, cmdItemId, threadId);
 }
 
 TEST_F(ProfilingHandlerTest, ReportHcclOpInfo_test){
@@ -545,7 +426,7 @@ TEST_F(ProfilingHandlerTest, ReportHcclOpInfo_test){
     dfxOpInfo->op_ = op;
     handler.enableHcclL0_ = true;
     u32 ranksize = comm->GetRankSize();
-    handler.ReportHcclOpInfo(timeStamp, *dfxOpInfo, threadId, false);
+    handler.ReportHcclOpInfo(timeStamp, *dfxOpInfo, threadId);
     delete comm;
 }
 
@@ -565,19 +446,13 @@ TEST_F(ProfilingHandlerTest, ReportHcclOpInfo_alltoallv_test){
     dfxOpInfo->op_ = op;
     handler.enableHcclL0_ = true;
     u32 ranksize = comm->GetRankSize();
-    handler.ReportHcclOpInfo(timeStamp, *dfxOpInfo, threadId, false);
+    handler.ReportHcclOpInfo(timeStamp, *dfxOpInfo, threadId);
     delete comm;
 }
 
 TEST_F(ProfilingHandlerTest, StartSubscribe_test){
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
     uint64_t profconfig = 0;
-    handler.StartSubscribe(profconfig);
-    profconfig = PROF_ACL_API_MASK;
-    handler.StartSubscribe(profconfig);
-    profconfig = PROF_TASK_TIME_MASK;
-    handler.StartSubscribe(profconfig);
-    profconfig = PROF_TASK_TIME_L1_MASK;
     handler.StartSubscribe(profconfig);
 }
 
@@ -589,8 +464,8 @@ TEST_F(ProfilingHandlerTest, GetInitCacheData_test){
     handler.StartHostApiSubscribe();
     handler.StartHostHcclOpSubscribe();
     handler.StartTaskApiSubscribe();
-    handler.StartAdditionInfoSubscribe();
-    handler.StartCcuSubscribe();
+    handler.StartAddtionInfoSubscribe();
+    handler.StartL2Subscribe();
     handler.StopSubscribe();
 }
 
@@ -601,71 +476,6 @@ TEST_F(ProfilingHandlerTest, GetProfState_test)
     EXPECT_EQ(false, handler.GetHcclNodeState());
     EXPECT_EQ(false, handler.GetHcclL0State());
     EXPECT_EQ(false, handler.GetHcclL1State());
+    EXPECT_EQ(false, handler.GetHcclL2State());
 }
 
-TEST_F(ProfilingHandlerTest, Ut_ReportCcuInfo_When_ReportAllType)
-{
-    MOCKER_CPP(&Hccl::ProfilingHandler::GetCcuTaskInfo).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&Hccl::ProfilingHandler::GetCcuWaitSignalInfo).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&Hccl::ProfilingHandler::GetCcuGroupInfo).stubs().will(ignoreReturnValue());
-    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
-    handler.enableHcclL1_ = true;
-    std::shared_ptr<std::vector<CcuProfilingInfo>> ccuDetailInfo = std::make_shared<std::vector<CcuProfilingInfo>>();
-    CcuProfilingInfo info0{};
-    CcuProfilingInfo info1{};
-    CcuProfilingInfo infoCcu{};
-    info0.type = 0;
-    info1.type = 1;
-    infoCcu.type = 2;
-    ccuDetailInfo->push_back(info0);
-    ccuDetailInfo->push_back(info1);
-    ccuDetailInfo->push_back(infoCcu);
-    TaskParam fakeTaskParam{};
-    TaskInfo fakeTaskInfo(0, 0, 0, fakeTaskParam, nullptr, true);
-    fakeTaskInfo.taskParam_.ccuDetailInfo = ccuDetailInfo;
-    handler.ReportCcuInfo(fakeTaskInfo);
-}
-
-TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetails_When_DfxOpInfoNullptr_Expect_ReturnNormally)
-{
-    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
-    handler.enableHcclL1_ = true;
-    TaskParam taskParam{};
-    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
-    bool cachedReq = true;
-    EXPECT_NO_THROW(handler.ReportHcclTaskDetails(taskInfo, cachedReq));
-}
-
-TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetails_When_CommNullptr_Expect_ReturnNormally)
-{
-    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
-    handler.enableHcclL1_ = true;
-    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
-    dfxOpInfo->comm_ = nullptr;
-    CollOperator op;
-    op.opType = OpType::ALLREDUCE;
-    op.staticAddr = false;
-    dfxOpInfo->op_ = op;
-    TaskParam taskParam{};
-    TaskInfo taskInfo(0, 0, 0, taskParam, dfxOpInfo);
-    bool cachedReq = true;
-    EXPECT_NO_THROW(handler.ReportHcclTaskDetails(taskInfo, cachedReq));
-}
-
-TEST_F(ProfilingHandlerTest, Ut_GetHCCLReportData_When_DfxOpInfoNullptr_Expect_ReturnNormally)
-{
-    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
-    TaskParam taskParam{};
-    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
-    HCCLReportData hcclReportData;
-    EXPECT_NO_THROW(handler.GetHCCLReportData(taskInfo, hcclReportData));
-}
-
-TEST_F(ProfilingHandlerTest, Ut_ReportCcuInfo_When_DfxOpInfoNullptr_Expect_ReturnNormally)
-{
-    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
-    handler.enableHcclL1_ = true;
-    TaskParam taskParam{};
-    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
-    EXPECT_NO_THROW(handler.ReportCcuInfo(taskInfo));
-}

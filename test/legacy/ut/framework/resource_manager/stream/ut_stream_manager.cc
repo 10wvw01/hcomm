@@ -5,7 +5,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -45,7 +45,7 @@ protected:
         MOCKER(HrtStreamGetSqId).stubs().will(returnValue(fakeSqId));
         MOCKER(HrtStreamDestroy).stubs();
         MOCKER(HrtGetDevice).stubs().will(returnValue(fakeDevLogId));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<s32>(fakeDevPhyId)));
 
         std::cout << "A Test case in StreamManager SetUP" << std::endl;
     }
@@ -170,7 +170,6 @@ TEST_F(StreamManagerTest, offload_register_two_diff_slave_stream_and_get)
     std::vector<void *> slaveStreams = {(void*)1234, (void*)5678}; 
     // when
     streamManager->offload->RegisterSlaves(opTag, slaveStreams);
-    streamManager->offload->currOpTag = opTag;
 
     auto res1 = streamManager->offload->GetSlave(opTag);
     auto res2 = streamManager->offload->GetSlave(opTag);
@@ -208,7 +207,7 @@ TEST_F(StreamManagerTest, Ut_CaptureSlaveStream_When_rtModel_Null_Expect_NullPtr
     rtModel_t rtModel = nullptr;
     MOCKER(&GetStreamCaptureInfo)
         .stubs()
-        .with(mockcpp::any(), outBound(rtModel), outBound(isCapture))
+        .with(any(), outBound(rtModel), outBound(isCapture))
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(&GetModelId).stubs().will(returnValue(HCCL_E_RUNTIME));
 
@@ -231,7 +230,7 @@ TEST_F(StreamManagerTest, Ut_CaptureSlaveStream_When_GetModelId_ERROR_Expect_Int
     rtModel_t rtModel = (void *)0x100;
     MOCKER(&GetStreamCaptureInfo)
         .stubs()
-        .with(mockcpp::any(), outBound(rtModel), outBound(isCapture))
+        .with(any(), outBound(rtModel), outBound(isCapture))
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(&GetModelId).stubs().will(returnValue(HCCL_E_RUNTIME));
 
@@ -254,7 +253,7 @@ TEST_F(StreamManagerTest, Ut_CaptureSlaveStream_When_AddStreamToModel_ERROR_Inte
     rtModel_t rtModel = (void *)0x100;
     MOCKER(&GetStreamCaptureInfo)
         .stubs()
-        .with(mockcpp::any(), outBound(rtModel), outBound(isCapture))
+        .with(any(), outBound(rtModel), outBound(isCapture))
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(&GetModelId).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(&AddStreamToModel).stubs().will(returnValue(HCCL_E_RUNTIME));
@@ -277,7 +276,7 @@ TEST_F(StreamManagerTest, Ut_CaptureSlaveStream_Expect_no_throw)
     rtModel_t rtModel = (void *)0x100;
     MOCKER(&GetStreamCaptureInfo)
         .stubs()
-        .with(mockcpp::any(), outBound(rtModel), outBound(isCapture))
+        .with(any(), outBound(rtModel), outBound(isCapture))
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(&GetModelId).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(&AddStreamToModel).stubs().will(returnValue(HCCL_SUCCESS));

@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -55,7 +55,7 @@ protected:
         std::cout << "A Test case in RankInfoDetectService SetUP" << std::endl;
         // 初始化模拟 Socket 句柄
         hccpSocketHandle = new int(0);
-        MOCKER(HrtRaSocketInit).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(hccpSocketHandle)); 
+        MOCKER(HrtRaSocketInit).stubs().with(any(), any()).will(returnValue(hccpSocketHandle)); 
 
         // 1. 构造测试所需参数
         u32 devPhyId_ = 0;
@@ -70,9 +70,9 @@ protected:
             serverSocketTag_, SocketRole::SERVER, NicType::DEVICE_NIC_TYPE
         );
 
-        MOCKER_CPP(&HccpPeerManager::Init).stubs().with(mockcpp::any());
-        MOCKER_CPP(&HccpPeerManager::DeInit).stubs().with(mockcpp::any());
-        MOCKER_CPP(&HostSocketHandleManager::Create).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(hccpSocketHandle));
+        MOCKER_CPP(&HccpPeerManager::Init).stubs().with(any());
+        MOCKER_CPP(&HccpPeerManager::DeInit).stubs().with(any());
+        MOCKER_CPP(&HostSocketHandleManager::Create).stubs().with(any(), any()).will(returnValue(hccpSocketHandle));
 
         serverSocket_->Listen(); // 启动监听（模拟真实场景）
 
@@ -133,7 +133,7 @@ TEST_F(RankInfoDetectServiceTest, Ut_GetConnections_When_Timeout_Expect_fail)
     fakeEnvSocketConfig.linkTimeOut.isParsed = true;
     MOCKER_CPP(&EnvConfig::GetSocketConfig).stubs().will(returnValue(fakeEnvSocketConfig));
 
-    MOCKER_CPP(&HostSocketHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(hccpSocketHandle));
+    MOCKER_CPP(&HostSocketHandleManager::Get).stubs().with(any(), any()).will(returnValue(hccpSocketHandle));
 
     MOCKER_CPP(&Socket::GetStatus)
         .stubs()
@@ -148,7 +148,7 @@ TEST_F(RankInfoDetectServiceTest, Ut_GetConnections_When_Timeout_Expect_fail)
 
 TEST_F(RankInfoDetectServiceTest, Ut_GetConnections_When_Normal_Expect_Success)
 {
-    MOCKER_CPP(&HostSocketHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(hccpSocketHandle));
+    MOCKER_CPP(&HostSocketHandleManager::Get).stubs().with(any(), any()).will(returnValue(hccpSocketHandle));
 
     MOCKER_CPP(&Socket::GetStatus)
         .stubs()
@@ -219,7 +219,7 @@ TEST_F(RankInfoDetectServiceTest, Ut_GetRankTable_When_Normal_Expect_Success) {
 
     // 取rankInfoMsg的data() （const char *）
     MOCKER(aclrtMallocHostWithCfg).stubs().will(returnValue(1));
-    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue((void*)rankInfoMsg.data()));
+    MOCKER(HrtMallocHost).stubs().with(any()).will(returnValue((void*)rankInfoMsg.data()));
     char *rankInfoMsgToSend = rankInfoMsg.data();
     void *msg = rankInfoMsg.data();
     u64 msgLen = rankInfoMsg.size();
@@ -236,7 +236,7 @@ TEST_F(RankInfoDetectServiceTest, Ut_BroadcastRankTable_When_Normal_Expect_Succe
 {
     MOCKER_CPP(&RankInfoDispather::BroadcastRankTable)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any(), any())
         .will(returnValue(true));
 
     EXPECT_NO_THROW(rankInfoDetectService_->BroadcastRankTable());
@@ -307,129 +307,13 @@ TEST_F(RankInfoDetectServiceTest, Ut_ParseRankTable_When_Normal_Expect_Success)
     // Mock UpdateRankTable方法
     MOCKER_CPP(&RankTableInfo::UpdateRankTable)
         .expects(exactly(1))
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(true));
     
     // 6. 执行测试
     EXPECT_NO_THROW(rankInfoDetectService_->ParseRankTable(rankInfoMsg));
 }
 
-bool RecvRemoteAgentIdStub(RankInfoDetectService* thisPtr, SocketAgent &connSocketAgent, std::string &agentId)
-{
-    static int nextRank = 0;
-    agentId = std::to_string(nextRank);
-    nextRank ++;
-    return true;
-}
 
-TEST_F(RankInfoDetectServiceTest, Ut_GetConnections_When_Last_Fail_Expect_Print_Connected_Socket)
-{
-    MOCKER_CPP(&HostSocketHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(hccpSocketHandle));
 
-    MOCKER_CPP(&std::chrono::steady_clock::now)
-        .stubs()
-        // start time
-        .will(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(0))))
-        // execute time
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(10))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(20))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(30))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(40))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(50))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(60))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(70))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(80))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(90))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(100))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(100000))));
 
-    MOCKER_CPP(&Socket::GetStatus)
-        .stubs()
-        // 第一次连接中成功
-        .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
-        .then(returnValue((SocketStatus)SocketStatus::OK))
-        // 第二次成功
-        .then(returnValue((SocketStatus)SocketStatus::OK))
-        // 第三次超时后成功
-        .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
-        .then(returnValue((SocketStatus)SocketStatus::TIMEOUT))
-        .then(returnValue((SocketStatus)SocketStatus::TIMEOUT))
-        .then(returnValue((SocketStatus)SocketStatus::TIMEOUT))
-        .then(returnValue((SocketStatus)SocketStatus::OK))
-        // 第四次异常
-        .then(throws(InternalException("Internal Error Happens")));
-
-    u32 rankSize = 4;
-    void *msg = &rankSize;
-    u64 msgLen = sizeof(u32);
-    u64 &revMsgLen = msgLen;
-    MOCKER_CPP(&SocketAgent::RecvMsg)
-            .stubs()
-            .with(outBound(msg), outBound(revMsgLen))
-            .will(returnValue(true));
-
-    string agentId{"0"};
-    MOCKER_CPP(&RankInfoDetectService::RecvRemoteAgentId)
-            .stubs()
-            .with(mockcpp::any(), outBound(agentId))
-            .will(invoke(RecvRemoteAgentIdStub));
-    
-    MOCKER_CPP(&RankInfoDetectService::RecvRemoteRankSize)
-            .stubs()
-            .with(mockcpp::any(), outBound(rankSize))
-            .will(returnValue(true));
-
-    rankInfoDetectService_->GetConnections();
-}
-
-TEST_F(RankInfoDetectServiceTest, Ut_GetConnections_When_Sudden_Fail)
-{
-    MOCKER_CPP(&HostSocketHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(hccpSocketHandle));
-
-    MOCKER_CPP(&Socket::GetStatus)
-        .stubs()
-        // 第一次连接中成功
-        .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
-        .then(returnValue((SocketStatus)SocketStatus::OK))
-        // 第二次先超时，后失败
-        .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
-        .then(returnValue((SocketStatus)SocketStatus::TIMEOUT))
-        .then(throws(InternalException("Internal Error Happens")));
-
-    MOCKER_CPP(&std::chrono::steady_clock::now)
-        .stubs()
-        // start time
-        .will(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(0))))
-        // execute time
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(20))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(40))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(60))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(80))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(100))))
-        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(100000))));
-
-    u32 rankSize = 4;
-    void *msg = &rankSize;
-    u64 msgLen = sizeof(u32);
-    u64 &revMsgLen = msgLen;
-    MOCKER_CPP(&SocketAgent::RecvMsg)
-            .stubs()
-            .with(outBound(msg), outBound(revMsgLen))
-            .will(returnValue(true));
-
-    string agentId{"0"};
-    MOCKER_CPP(&RankInfoDetectService::RecvRemoteAgentId)
-            .stubs()
-            .with(mockcpp::any(), outBound(agentId))
-            .will(invoke(RecvRemoteAgentIdStub));
-    
-    MOCKER_CPP(&RankInfoDetectService::RecvRemoteRankSize)
-            .stubs()
-            .with(mockcpp::any(), outBound(rankSize))
-            .will(returnValue(true));
-
-    rankInfoDetectService_->GetConnections();
-
-    auto res1 = rankInfoDetectService_->connSockets_.size();
-    EXPECT_EQ(1, res1);
-}

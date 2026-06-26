@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -79,13 +79,13 @@ void MockDoOnce() // 提供给其他用例使用的ccu资源打桩，使用后�
 
     MOCKER(HrtRaCustomChannel)
         .stubs()
-        .with(mockcpp::any(), outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)),
+        .with(any(), outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)),
             outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)));
     MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
     MOCKER(HrtGetSocVer).stubs().with().will(returnValue(0));
     MOCKER(HrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(0));
     DevType deviceType = DevType::DevType::DEV_TYPE_910A3;
     MOCKER(HrtGetDeviceType)
@@ -96,7 +96,7 @@ void MockDoOnce() // 提供给其他用例使用的ccu资源打桩，使用后�
     RdmaHandle handlePtr = handle.get();
     MOCKER(HrtRaUbCtxInit)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(handlePtr));
     // 避免RdmaHandle空指针
     
@@ -110,7 +110,7 @@ void MockDoOnce() // 提供给其他用例使用的ccu资源打桩，使用后�
 
     MOCKER(HrtRaGetDevEidInfoList)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(eidInfoListStbu));
 
     for (int i = 0; i < 2; i++) {
@@ -141,9 +141,9 @@ void MockCcuOneDieResource(CcuResSpecifications &ccuResSpecs,
     const int32_t devLogicId, const uint8_t dieId,
     const CcuVersion ccuVersion)
 {
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
 
-    ccuResSpecs.Init();
+    ccuResSpecs.Init(devLogicId);
     ccuResSpecs.ccuVersion = ccuVersion;
     ccuResSpecs.dieEnableFlags[dieId] = true;
 
@@ -175,15 +175,15 @@ void MockCcuOneDieResource(CcuResSpecifications &ccuResSpecs,
 void PrepareInitMocker()
 {
     MOCKER(HrtRaCustomChannel).stubs().will(invoke(MockCcuDriverInterfaceReturnDieEnableStub));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
 }
 
 void MockRtGetDeviceInfo(int64_t outVal)
 {
-    MOCKER(aclrtGetDeviceInfo)
+    MOCKER(rtGetDeviceInfo)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBoundP(&outVal, sizeof(outVal)))
-        .will(returnValue(ACL_SUCCESS));
+        .with(any(), any(), any(), outBoundP(&outVal, sizeof(outVal)))
+        .will(returnValue(RT_ERROR_NONE));
 }
 
 TEST_F(CcuResSpecsTest, Ut_Init_When_CcuDriverOk_Expect_Return_Ok)
@@ -192,7 +192,7 @@ TEST_F(CcuResSpecsTest, Ut_Init_When_CcuDriverOk_Expect_Return_Ok)
 
     CcuResSpecifications ccuResSpecs;
     const int32_t devLogicId = MAX_MODULE_DEVICE_NUM; // 避免影响其他用例
-    ccuResSpecs.Init();
+    ccuResSpecs.Init(devLogicId);
     for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
         EXPECT_EQ(ccuResSpecs.dieEnableFlags[dieId], true);
     }
@@ -206,7 +206,7 @@ TEST_F(CcuResSpecsTest, Ut_Init_When_AX_Mainboard_Expect_IsAX_Equals_To_True)
     MockRtGetDeviceInfo(outVal);
 
     CcuResSpecifications ccuResSpecs;
-    ccuResSpecs.Init();
+    ccuResSpecs.Init(devLogicId);
     EXPECT_EQ(ccuResSpecs.isAX, true);
 }
 
@@ -218,7 +218,7 @@ TEST_F(CcuResSpecsTest, Ut_Init_When_Not_AX_Mainboard_Expect_IsAX_Equals_To_Fals
     MockRtGetDeviceInfo(outVal);
 
     CcuResSpecifications ccuResSpecs;
-    ccuResSpecs.Init();
+    ccuResSpecs.Init(devLogicId);
     EXPECT_EQ(ccuResSpecs.isAX, false);
 }
 

@@ -24,19 +24,11 @@
 
 ### 环境要求
 
-本样例支持以下产品，集群拓扑为单机 2 卡：
+本样例支持以下昇腾产品，集群拓扑为单机 8 卡：
 
-- <term>Ascend 950PR</term> / <term>Ascend 950DT</term>
-
-本样例支持以下产品，集群拓扑为单机 8 卡：
-
-- <term>Atlas A3 训练系列产品</term> / <term>Atlas A3 推理系列产品</term>
-- <term>Atlas A2 训练系列产品</term>
 - <term>Atlas 训练系列产品</term> / <term>Atlas 推理系列产品</term>
-
-### 软件依赖
-
-本样例运行依赖安装CANN ops算子包，详细安装步骤可参见 [源码构建](../../../docs/zh/build/build.md) 中的 “安装CANN软件包” 章节。
+- <term>Atlas A2 训练系列产品</term>
+- <term>Atlas A3 训练系列产品</term> / <term>Atlas A3 推理系列产品</term>
 
 ### 安装 MPI
 
@@ -44,20 +36,11 @@
 
 [1]: https://hiascend.com/document/redirect/CannCommunityToolHcclTest
 
-### 关闭验签
-
-本源码仓编译生成的`cann-hcomm_<version>_linux-<arch>.run`软件包中包含如下tar.gz子包：
-  - `cann-hcomm-compat.tar.gz`: HCOMM兼容升级包。
-  - `cann-hccd-compat.tar.gz`: DataFlow兼容升级包。
-  - `aicpu_hcomm.tar.gz`: AI CPU通信基础包。
-
-上述tar.gz包会在业务启动时加载至Device，加载过程中默认会由驱动进行安全验签，确保包可信。由于开发者通过本源码仓自行编译生成的tar.gz包中并不含签名头，所以需要关闭驱动安全验签的机制。关闭验签方式参考[关闭验签](../../../docs/zh/build/build.md) 中的 “关闭验签” 章节。
-
 ### 配置环境变量
 
 ```bash
 # 设置 CANN 环境变量，以 root 用户默认安装路径为例
-source /usr/local/Ascend/cann/set_env.sh
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
 # 设置 MPI 安装目录，请根据实际情况进行设置
 export MPI_HOME=/usr/local/mpich
 ```
@@ -68,17 +51,8 @@ export MPI_HOME=/usr/local/mpich
 
 ```bash
 make
-make test N=${RANK_SIZE}
+make test
 ```
-
-其中，`RANK_SIZE` 为集群设备数量。<term>Ascend 950PR</term>、<term>Ascend 950DT</term> 系列产品 `RANK_SIZE` 为 2，其他系列产品为 8
-
-> 注意：可通过设置 `HCCL_OP_EXPANSION_MODE` 环境变量配置通信算子的展开模式，不同产品型号支持的范围可参考[环境变量列表](https://hiascend.com/document/redirect/CannCommunityEnvRef) 中该环境变量的使用方法。
->
-> ```bash
-> # 设置通信算子的展开模式为AI CPU通信引擎
-> export HCCL_OP_EXPANSION_MODE=AI_CPU
-> ```
 
 ## 结果示例
 

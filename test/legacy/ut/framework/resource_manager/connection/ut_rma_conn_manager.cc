@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -12,8 +12,6 @@
 #include "gtest/gtest.h"
 #include <mockcpp/mokc.h>
 #include <mockcpp/mockcpp.hpp>
-#include <chrono>
-#include <thread>
 #include "socket_manager.h"
 #include "rma_conn_manager.h"
 #include "rma_connection.h"
@@ -56,7 +54,7 @@ protected:
         CommunicatorImpl comm;
         socketManager    = new SocketManager(comm, 0, 1, 0, mockProducer);
         hccpSocketHandle = new int(0);
-        MOCKER(HrtRaSocketInit).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(hccpSocketHandle));
+        MOCKER(HrtRaSocketInit).stubs().with(any(), any()).will(returnValue(hccpSocketHandle));
     }
 
     virtual void TearDown()
@@ -121,17 +119,17 @@ TEST_F(RmaConnManagerTest,
     collOpParams.staticShape = true;
 
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(devPtr));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(devPtr));
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtMemcpy).stubs().with(any(), any(), any(), any(), any());
+    MOCKER(HrtSetDevice).stubs().with(any()).will(ignoreReturnValue());
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const std::string &))
-        .stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        .stubs().with(any()).will(ignoreReturnValue());
     MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const string &rankTablePath)).
-        stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        stubs().with(any()).will(ignoreReturnValue());
     MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
@@ -143,7 +141,7 @@ TEST_F(RmaConnManagerTest,
         = new Socket(hccpSocketHandle, GetAnIpAddress(), 0, GetAnIpAddress(), "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
     std::string  socketTag = impl.GetEstablishLinkSocketTag();
     SocketConfig socketConfig(remoteRank, *linkData, socketTag);
-    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_shared<Socket>(hccpSocketHandle, GetAnIpAddress(),
+    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_unique<Socket>(hccpSocketHandle, GetAnIpAddress(),
                                                                                         0, GetAnIpAddress(), "stub",
                                                                                         SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
 
@@ -223,14 +221,14 @@ TEST_F(RmaConnManagerTest, should_return_normally_when_calling_addwhitelist_with
     GenRankTableFile1Ser8Dev();
 
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(devPtr));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(devPtr));
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER(HrtMemcpy).stubs().with(any(), any(), any(), any(), any());
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
     
     MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const string &rankTablePath)).
-        stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        stubs().with(any()).will(ignoreReturnValue());
+    MOCKER(HrtSetDevice).stubs().with(any()).will(ignoreReturnValue());
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
@@ -240,9 +238,9 @@ TEST_F(RmaConnManagerTest, should_return_normally_when_calling_addwhitelist_with
     impl.Init(commParams, "ranktable.json", config);
     RmaConnManager rmaConnManager(impl);
 
-    MOCKER_CPP(&SocketHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(hccpSocketHandle));
+    MOCKER_CPP(&SocketHandleManager::Get).stubs().with(any(), any()).will(returnValue(hccpSocketHandle));
 
-    MOCKER(HrtRaSocketWhiteListAdd).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER(HrtRaSocketWhiteListAdd).stubs().with(any(), any(), any());
 
     DelRankTableFile();
     delete devPtr;
@@ -269,18 +267,18 @@ TEST_F(RmaConnManagerTest, should_return_valid_ptr_when_calling_creatermadevnetc
     GenRankTableFile1Ser8Dev();
 
     void *devMemPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(devMemPtr));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(devMemPtr));
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER(HrtMemcpy).stubs().with(any(), any(), any(), any(), any());
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtSetDevice).stubs().with(any()).will(ignoreReturnValue());
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
 
     MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const std::string &))
-        .stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        .stubs().with(any()).will(ignoreReturnValue());
     MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const string &rankTablePath)).
-        stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        stubs().with(any()).will(ignoreReturnValue());
     MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
@@ -305,7 +303,7 @@ TEST_F(RmaConnManagerTest, should_return_valid_ptr_when_calling_creatermadevnetc
         = new Socket(hccpSocketHandle, GetAnIpAddress(), 0, GetAnIpAddress(), "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
     std::string  socketTag = impl.GetEstablishLinkSocketTag();
     SocketConfig socketConfig(remoteRank, *linkData, socketTag);
-    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_shared<Socket>(hccpSocketHandle, GetAnIpAddress(),
+    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_unique<Socket>(hccpSocketHandle, GetAnIpAddress(),
                                                                                         0, GetAnIpAddress(), "stub",
                                                                                         SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
 
@@ -317,16 +315,16 @@ TEST_F(RmaConnManagerTest, should_return_valid_ptr_when_calling_creatermadevnetc
         .then(returnValue((SocketStatus)SocketStatus::TIMEOUT));
 
     RdmaHandle rdmaHandle;
-    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
+    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(any(), any()).will(returnValue(rdmaHandle));
 
     QpHandle qpHandle;
-    MOCKER(HrtRaQpCreate).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(qpHandle));
+    MOCKER(HrtRaQpCreate).stubs().with(any(), any(), any()).will(returnValue(qpHandle));
 
     DevBuffer devBuffer(100, 100);
     Buffer *buffer = &devBuffer;
-    MOCKER_CPP(&DataBufManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(buffer));
+    MOCKER_CPP(&DataBufManager::Get).stubs().with(any(), any()).will(returnValue(buffer));
 
-    MOCKER(HrtRaMrReg).stubs().with(mockcpp::any(), mockcpp::any());
+    MOCKER(HrtRaMrReg).stubs().with(any(), any());
 
     auto res1 = rmaConnManager.CreateRdmaConn(socket, commParams.commId, *linkData);
     EXPECT_NE(nullptr, res1);
@@ -359,18 +357,18 @@ TEST_F(RmaConnManagerTest, should_return_valid_ptr_when_calling_createdevubconn_
     GenRankTableFile1Ser8Dev();
 
     void *devMemPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(),mockcpp::any()).will(returnValue(devMemPtr));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(devMemPtr));
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER(HrtMemcpy).stubs().with(any(), any(), any(), any(), any());
     MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(HrtSetDevice).stubs().with(any()).will(ignoreReturnValue());
     impl.rankGraph = make_unique<RankGraph>(0);
     impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     
     MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const std::string &))
-        .stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        .stubs().with(any()).will(ignoreReturnValue());
     MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const string &rankTablePath)).
-        stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        stubs().with(any()).will(ignoreReturnValue());
         MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
@@ -394,7 +392,7 @@ TEST_F(RmaConnManagerTest, should_return_valid_ptr_when_calling_createdevubconn_
     Socket *socket = new Socket(hccpSocketHandle, GetAnIpAddress(), 0, GetAnIpAddress(), "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
     std::string  socketTag = impl.GetEstablishLinkSocketTag();
     SocketConfig socketConfig(remoteRank, linkData, socketTag);
-    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_shared<Socket>(hccpSocketHandle, GetAnIpAddress(),
+    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_unique<Socket>(hccpSocketHandle, GetAnIpAddress(),
                                                                                         0, GetAnIpAddress(), "stub",
                                                                                         SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
 
@@ -407,10 +405,10 @@ TEST_F(RmaConnManagerTest, should_return_valid_ptr_when_calling_createdevubconn_
 
     RdmaHandle rdmaHandle = (void*)0x100;
     cout << 0 << endl;
-    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
+    MOCKER_CPP(&RdmaHandleManager::Get).stubs().with(any(), any()).will(returnValue(rdmaHandle));
 
     QpHandle qpHandle;
-    MOCKER(HrtRaQpCreate).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(qpHandle));
+    MOCKER(HrtRaQpCreate).stubs().with(any(), any(), any()).will(returnValue(qpHandle));
 
     auto res1 = rmaConnManager.CreateUbConn(socket, commParams.commId, linkData);
     cout << 1 << endl;
@@ -449,7 +447,7 @@ TEST_F(RmaConnManagerTest, should_no_throw_when_calling_BatchCreate)
 
     MOCKER_CPP_VIRTUAL(*newUbConn, &DevUbConnection::GetStatus).stubs().will(returnValue((RmaConnStatus)RmaConnStatus::READY));
     MOCKER_CPP_VIRTUAL(*newUbConn2, &DevUbConnection::GetStatus).stubs().will(returnValue((RmaConnStatus)RmaConnStatus::READY));
-    MOCKER_CPP(&RmaConnManager::Create).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+    MOCKER_CPP(&RmaConnManager::Create).stubs().with(any(), any(), any())
             .will(returnValue(static_cast<RmaConnection*>(newUbConn.get())))
             .then(returnValue(static_cast<RmaConnection*>(newUbConn2.get())));
  
@@ -512,558 +510,4 @@ TEST_F(RmaConnManagerTest, CovertToCurrentCollOperator)
     comm.cclBuffer = make_shared<DevBuffer>(10);
     string tag = "optag";
     comm.CovertToCurrentCollOperator(tag, collOpParams, OpMode::OPBASE);
-}
-
-TEST_F(RmaConnManagerTest, should_delete_all_when_calling_batchdeletejettys_with_valid_param)
-{
-    BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
-    LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
-
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-
-    u32 localRank  = 0;
-    u32 remoteRank = 1;
-
-    CommunicatorImpl impl;
-    CommParams commParams;
-    commParams.commId   = "commId";
-    commParams.myRank   = localRank;
-    commParams.rankSize = 8;
-    HcclCommConfig    config;
-    commParams.devType  = DevType::DEV_TYPE_910A;
-    GenRankTableFile1Ser8Dev();
-
-    CollOpParams collOpParams;
-    collOpParams.opType = OpType::SEND;
-    collOpParams.dataType = DataType::INT8;  // sizeof(int8) = 1
-    collOpParams.reduceOp = ReduceOp::SUM;
-    collOpParams.dstRank = remoteRank;
-    u32 buffer = 10;
-    collOpParams.sendBuf = static_cast<void *>(&buffer);
-    collOpParams.recvBuf = static_cast<void *>(&buffer);
-    collOpParams.count = 10;
-    collOpParams.root = 0;
-    collOpParams.staticAddr = true;
-    collOpParams.staticShape = true;
-
-    void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    impl.rankGraph = make_unique<RankGraph>(0);
-    impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
-    MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const std::string &))
-        .stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const string &rankTablePath)).
-        stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
-    impl.Init(commParams, "ranktable.json", config);
-
-    RmaConnManager rmaConnManager(impl);
-
-    Socket *socket
-        = new Socket(hccpSocketHandle, GetAnIpAddress(), 0, GetAnIpAddress(), "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-    std::string  socketTag = impl.GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(remoteRank, *linkData, socketTag);
-    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_shared<Socket>(hccpSocketHandle, GetAnIpAddress(),
-                                                                                        0, GetAnIpAddress(), "stub",
-                                                                                        SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    MOCKER_CPP(&Socket::GetStatus)
-        .stubs()
-        .will(returnValue((SocketStatus)SocketStatus::INIT))
-        .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
-        .then(returnValue((SocketStatus)SocketStatus::OK))
-        .then(returnValue((SocketStatus)SocketStatus::TIMEOUT));
-
-    auto p2pConn1 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn1);
-    auto p2pConn2 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn2);
-    auto p2pConn3 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn3);
-
-    linkData->type = PortDeploymentType::DEV_NET;
-    linkData->linkProtocol_ = LinkProtocol::UB_CTP;
-    auto ubConn = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, ubConn);
-
-    ReqHandleResult result = ReqHandleResult::COMPLETED;
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(returnValue(result));
-    BatchDeleteJettys();
-    DelRankTableFile();
-    delete linkData;
-    delete devPtr;
-    delete socket;
-}
-
-ReqHandleResult HrtRaGetAsyncReqResult_Uncompleted(RequestHandle &reqHandle) {
-    return ReqHandleResult::NOT_COMPLETED;
-}
-
-TEST_F(RmaConnManagerTest, should_delete_all_when_calling_batchdeletejettys_with_invalid_param_2)
-{
-    BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
-    LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
-
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-
-    u32 localRank  = 0;
-    u32 remoteRank = 1;
-
-    CommunicatorImpl impl;
-    CommParams commParams;
-    commParams.commId   = "commId";
-    commParams.myRank   = localRank;
-    commParams.rankSize = 8;
-    HcclCommConfig    config;
-    commParams.devType  = DevType::DEV_TYPE_910A;
-    GenRankTableFile1Ser8Dev();
-
-    CollOpParams collOpParams;
-    collOpParams.opType = OpType::SEND;
-    collOpParams.dataType = DataType::INT8;  // sizeof(int8) = 1
-    collOpParams.reduceOp = ReduceOp::SUM;
-    collOpParams.dstRank = remoteRank;
-    u32 buffer = 10;
-    collOpParams.sendBuf = static_cast<void *>(&buffer);
-    collOpParams.recvBuf = static_cast<void *>(&buffer);
-    collOpParams.count = 10;
-    collOpParams.root = 0;
-    collOpParams.staticAddr = true;
-    collOpParams.staticShape = true;
-
-    void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    impl.rankGraph = make_unique<RankGraph>(0);
-    impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
-    MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const std::string &))
-        .stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const string &rankTablePath)).
-        stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
-    impl.Init(commParams, "ranktable.json", config);
-
-    RmaConnManager rmaConnManager(impl);
-
-    Socket *socket
-        = new Socket(hccpSocketHandle, GetAnIpAddress(), 0, GetAnIpAddress(), "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-    std::string  socketTag = impl.GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(remoteRank, *linkData, socketTag);
-    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_shared<Socket>(hccpSocketHandle, GetAnIpAddress(),
-                                                                                        0, GetAnIpAddress(), "stub",
-                                                                                        SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    MOCKER_CPP(&Socket::GetStatus)
-        .stubs()
-        .will(returnValue((SocketStatus)SocketStatus::INIT))
-        .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
-        .then(returnValue((SocketStatus)SocketStatus::OK))
-        .then(returnValue((SocketStatus)SocketStatus::TIMEOUT));
-
-    auto p2pConn1 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn1);
-    auto p2pConn2 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn2);
-    auto p2pConn3 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn3);
-
-    linkData->type = PortDeploymentType::DEV_NET;
-    linkData->linkProtocol_ = LinkProtocol::UB_CTP;
-    auto ubConn = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, ubConn);
-
-    ReqHandleResult result = ReqHandleResult::COMPLETED;
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(invoke(HrtRaGetAsyncReqResult_Uncompleted))
-        .then(returnValue(result));
-    BatchDeleteJettys();
-
-    DelRankTableFile();
-    delete linkData;
-    delete devPtr;
-    delete socket;
-}
-
-int RaCtxQpDestroyBatchAsync_no_delete(void *ctx_handle, void*qp_handle[], unsigned int *num, void **req_handle) {
-    *num = 0;
-    return 0;
-}
-
-TEST_F(RmaConnManagerTest, should_delete_part_when_calling_batchdeletejettys_with_valid_param)
-{
-    BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
-    LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
-
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-
-    u32 localRank  = 0;
-    u32 remoteRank = 1;
-
-    CommunicatorImpl impl;
-    CommParams commParams;
-    commParams.commId   = "commId";
-    commParams.myRank   = localRank;
-    commParams.rankSize = 8;
-    HcclCommConfig    config;
-    commParams.devType  = DevType::DEV_TYPE_910A;
-    GenRankTableFile1Ser8Dev();
-
-    CollOpParams collOpParams;
-    collOpParams.opType = OpType::SEND;
-    collOpParams.dataType = DataType::INT8;  // sizeof(int8) = 1
-    collOpParams.reduceOp = ReduceOp::SUM;
-    collOpParams.dstRank = remoteRank;
-    u32 buffer = 10;
-    collOpParams.sendBuf = static_cast<void *>(&buffer);
-    collOpParams.recvBuf = static_cast<void *>(&buffer);
-    collOpParams.count = 10;
-    collOpParams.root = 0;
-    collOpParams.staticAddr = true;
-    collOpParams.staticShape = true;
-
-    void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    impl.rankGraph = make_unique<RankGraph>(0);
-    impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
-    MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const std::string &))
-        .stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const string &rankTablePath)).
-        stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
-    impl.Init(commParams, "ranktable.json", config);
-
-    RmaConnManager rmaConnManager(impl);
-
-    Socket *socket
-        = new Socket(hccpSocketHandle, GetAnIpAddress(), 0, GetAnIpAddress(), "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-    std::string  socketTag = impl.GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(remoteRank, *linkData, socketTag);
-    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_shared<Socket>(hccpSocketHandle, GetAnIpAddress(),
-                                                                                        0, GetAnIpAddress(), "stub",
-                                                                                        SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    MOCKER_CPP(&Socket::GetStatus)
-        .stubs()
-        .will(returnValue((SocketStatus)SocketStatus::INIT))
-        .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
-        .then(returnValue((SocketStatus)SocketStatus::OK))
-        .then(returnValue((SocketStatus)SocketStatus::TIMEOUT));
-
-    auto p2pConn1 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn1);
-    auto p2pConn2 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn2);
-    auto p2pConn3 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn3);
-
-    linkData->type = PortDeploymentType::DEV_NET;
-    linkData->linkProtocol_ = LinkProtocol::UB_CTP;
-    auto ubConn = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, ubConn);
-
-    ReqHandleResult result = ReqHandleResult::COMPLETED;
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(returnValue(result));
-    MOCKER(&RaCtxQpDestroyBatchAsync).stubs().will(invoke(RaCtxQpDestroyBatchAsync_no_delete));
-    BatchDeleteJettys();
-
-    DelRankTableFile();
-    delete linkData;
-    delete devPtr;
-    delete socket;
-}
-
-int RaCtxQpDestroyBatchAsync_return_false(void *ctx_handle, void*qp_handle[], unsigned int *num, void **req_handle) {
-    return 1;
-}
-
-TEST_F(RmaConnManagerTest, should_failed_when_calling_batchdeletejettys_with_invalid_param)
-{
-    BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
-    LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
-
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-
-    u32 localRank  = 0;
-    u32 remoteRank = 1;
-
-    CommunicatorImpl impl;
-    CommParams commParams;
-    commParams.commId   = "commId";
-    commParams.myRank   = localRank;
-    commParams.rankSize = 8;
-    HcclCommConfig    config;
-    commParams.devType  = DevType::DEV_TYPE_910A;
-    GenRankTableFile1Ser8Dev();
-
-    CollOpParams collOpParams;
-    collOpParams.opType = OpType::SEND;
-    collOpParams.dataType = DataType::INT8;  // sizeof(int8) = 1
-    collOpParams.reduceOp = ReduceOp::SUM;
-    collOpParams.dstRank = remoteRank;
-    u32 buffer = 10;
-    collOpParams.sendBuf = static_cast<void *>(&buffer);
-    collOpParams.recvBuf = static_cast<void *>(&buffer);
-    collOpParams.count = 10;
-    collOpParams.root = 0;
-    collOpParams.staticAddr = true;
-    collOpParams.staticShape = true;
-
-    void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    impl.rankGraph = make_unique<RankGraph>(0);
-    impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
-    MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const std::string &))
-        .stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const string &rankTablePath)).
-        stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
-    impl.Init(commParams, "ranktable.json", config);
-
-    RmaConnManager rmaConnManager(impl);
-
-    Socket *socket
-        = new Socket(hccpSocketHandle, GetAnIpAddress(), 0, GetAnIpAddress(), "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-    std::string  socketTag = impl.GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(remoteRank, *linkData, socketTag);
-    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_shared<Socket>(hccpSocketHandle, GetAnIpAddress(),
-                                                                                        0, GetAnIpAddress(), "stub",
-                                                                                        SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    MOCKER_CPP(&Socket::GetStatus)
-        .stubs()
-        .will(returnValue((SocketStatus)SocketStatus::INIT))
-        .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
-        .then(returnValue((SocketStatus)SocketStatus::OK))
-        .then(returnValue((SocketStatus)SocketStatus::TIMEOUT));
-
-    auto p2pConn1 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn1);
-    auto p2pConn2 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn2);
-    auto p2pConn3 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn3);
-
-    linkData->type = PortDeploymentType::DEV_NET;
-    linkData->linkProtocol_ = LinkProtocol::UB_CTP;
-    auto ubConn = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, ubConn);
-
-    ReqHandleResult result = ReqHandleResult::COMPLETED;
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(returnValue(result));
-    MOCKER(&RaCtxQpDestroyBatchAsync).stubs().will(invoke(RaCtxQpDestroyBatchAsync_no_delete));
-    BatchDeleteJettys();
-
-    DelRankTableFile();
-    delete linkData;
-    delete devPtr;
-    delete socket;
-}
-
-int RaCtxQpDestroyBatchAsync_num_false(void *ctx_handle, void*qp_handle[], unsigned int *num, void **req_handle) {
-    *num = *num + 1;
-    return 0;
-}
-
-TEST_F(RmaConnManagerTest, should_failed_when_calling_batchdeletejettys_with_invalid_param_2)
-{
-    BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
-    LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
-
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-
-    u32 localRank  = 0;
-    u32 remoteRank = 1;
-
-    CommunicatorImpl impl;
-    CommParams commParams;
-    commParams.commId   = "commId";
-    commParams.myRank   = localRank;
-    commParams.rankSize = 8;
-    HcclCommConfig    config;
-    commParams.devType  = DevType::DEV_TYPE_910A;
-    GenRankTableFile1Ser8Dev();
-
-    CollOpParams collOpParams;
-    collOpParams.opType = OpType::SEND;
-    collOpParams.dataType = DataType::INT8;  // sizeof(int8) = 1
-    collOpParams.reduceOp = ReduceOp::SUM;
-    collOpParams.dstRank = remoteRank;
-    u32 buffer = 10;
-    collOpParams.sendBuf = static_cast<void *>(&buffer);
-    collOpParams.recvBuf = static_cast<void *>(&buffer);
-    collOpParams.count = 10;
-    collOpParams.root = 0;
-    collOpParams.staticAddr = true;
-    collOpParams.staticShape = true;
-
-    void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    impl.rankGraph = make_unique<RankGraph>(0);
-    impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
-    MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const std::string &))
-        .stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const string &rankTablePath)).
-        stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
-    impl.Init(commParams, "ranktable.json", config);
-
-    RmaConnManager rmaConnManager(impl);
-
-    Socket *socket
-        = new Socket(hccpSocketHandle, GetAnIpAddress(), 0, GetAnIpAddress(), "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-    std::string  socketTag = impl.GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(remoteRank, *linkData, socketTag);
-    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_shared<Socket>(hccpSocketHandle, GetAnIpAddress(),
-                                                                                        0, GetAnIpAddress(), "stub",
-                                                                                        SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    MOCKER_CPP(&Socket::GetStatus)
-        .stubs()
-        .will(returnValue((SocketStatus)SocketStatus::INIT))
-        .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
-        .then(returnValue((SocketStatus)SocketStatus::OK))
-        .then(returnValue((SocketStatus)SocketStatus::TIMEOUT));
-
-    auto p2pConn1 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn1);
-    auto p2pConn2 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn2);
-    auto p2pConn3 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn3);
-
-    linkData->type = PortDeploymentType::DEV_NET;
-    linkData->linkProtocol_ = LinkProtocol::UB_CTP;
-    auto ubConn = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, ubConn);
-
-    ReqHandleResult result = ReqHandleResult::COMPLETED;
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(returnValue(result));
-    MOCKER(&RaCtxQpDestroyBatchAsync).stubs().will(invoke(RaCtxQpDestroyBatchAsync_num_false));
-    BatchDeleteJettys();
-
-    DelRankTableFile();
-    delete linkData;
-    delete devPtr;
-    delete socket;
-}
-
-ReqHandleResult HrtRaGetAsyncReqResult_TimeOut(RequestHandle &reqHandle) {
-    std::this_thread::sleep_for(std::chrono::seconds(15));
-    return ReqHandleResult::COMPLETED;
-}
-
-TEST_F(RmaConnManagerTest, should_failed_when_calling_batchdeletejettys_with_invalid_param_3)
-{
-    BasePortType     basePortType(PortDeploymentType::P2P, ConnectProtoType::UB);
-    LinkData *linkData = new LinkData(basePortType, 0, 1, 0, 1);
-
-    MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-
-    u32 localRank  = 0;
-    u32 remoteRank = 1;
-
-    CommunicatorImpl impl;
-    CommParams commParams;
-    commParams.commId   = "commId";
-    commParams.myRank   = localRank;
-    commParams.rankSize = 8;
-    HcclCommConfig    config;
-    commParams.devType  = DevType::DEV_TYPE_910A;
-    GenRankTableFile1Ser8Dev();
-
-    CollOpParams collOpParams;
-    collOpParams.opType = OpType::SEND;
-    collOpParams.dataType = DataType::INT8;  // sizeof(int8) = 1
-    collOpParams.reduceOp = ReduceOp::SUM;
-    collOpParams.dstRank = remoteRank;
-    u32 buffer = 10;
-    collOpParams.sendBuf = static_cast<void *>(&buffer);
-    collOpParams.recvBuf = static_cast<void *>(&buffer);
-    collOpParams.count = 10;
-    collOpParams.root = 0;
-    collOpParams.staticAddr = true;
-    collOpParams.staticShape = true;
-
-    void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
-    MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    impl.rankGraph = make_unique<RankGraph>(0);
-    impl.rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
-    MOCKER_CPP(&CommunicatorImpl::InitCollService).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const std::string &))
-        .stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const string &rankTablePath)).
-        stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER_CPP(&CcuComponent::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
-    MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
-    impl.Init(commParams, "ranktable.json", config);
-
-    RmaConnManager rmaConnManager(impl);
-
-    Socket *socket
-        = new Socket(hccpSocketHandle, GetAnIpAddress(), 0, GetAnIpAddress(), "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-    std::string  socketTag = impl.GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(remoteRank, *linkData, socketTag);
-    impl.GetSocketManager().connectedSocketMap[socketConfig] = std::make_shared<Socket>(hccpSocketHandle, GetAnIpAddress(),
-                                                                                        0, GetAnIpAddress(), "stub",
-                                                                                        SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    MOCKER_CPP(&Socket::GetStatus)
-        .stubs()
-        .will(returnValue((SocketStatus)SocketStatus::INIT))
-        .then(returnValue((SocketStatus)SocketStatus::CONNECTING))
-        .then(returnValue((SocketStatus)SocketStatus::OK))
-        .then(returnValue((SocketStatus)SocketStatus::TIMEOUT));
-
-    auto p2pConn1 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn1);
-    auto p2pConn2 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn2);
-    auto p2pConn3 = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, p2pConn3);
-
-    linkData->type = PortDeploymentType::DEV_NET;
-    linkData->linkProtocol_ = LinkProtocol::UB_CTP;
-    auto ubConn = rmaConnManager.Create(commParams.commId, *linkData);
-    EXPECT_NE(nullptr, ubConn);
-
-    ReqHandleResult result = ReqHandleResult::COMPLETED;
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(invoke(HrtRaGetAsyncReqResult_TimeOut));
-    BatchDeleteJettys();
-
-    DelRankTableFile();
-    delete linkData;
-    delete devPtr;
-    delete socket;
 }

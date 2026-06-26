@@ -4,19 +4,16 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 #include "gtest/gtest.h"
 #include <mockcpp/mokc.h>
 #include <mockcpp/mockcpp.hpp>
-#include <chrono>
-#include <thread>
 #include "memory"
 
 #define private public
-#include "hccp_stub.h"
 #include "ccu_transport_manager.h"
 
 
@@ -34,7 +31,6 @@
 #include "ccu_context_mgr_imp.h"
 #include "coll_operator_check.h"
 #include "recover_info.h"
-#include "internal_exception.h"
 
 #undef private
 
@@ -85,15 +81,15 @@ std::unique_ptr<CommunicatorImpl> MockCommImpl()
     GenRankTableFile1Ser8Dev();
 
     void *devPtr = nullptr;
-    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(devPtr));
+    MOCKER(HrtMalloc).stubs().with(any(), any()).will(returnValue(devPtr));
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(commParams.devType));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    MOCKER(memset_s).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtMemcpy).stubs().with(any(), any(), any(), any(), any());
+    MOCKER(HrtSetDevice).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER(memset_s).stubs().with(any()).will(returnValue(0));
     impl->rankGraph = make_unique<RankGraph>(0);
     impl->rankGraph->peers_[0] = make_shared<NetInstance::Peer>(0, 0, 0, 0);
     MOCKER_CPP(&CommunicatorImpl::InitRankGraph, void(CommunicatorImpl::*)(const std::string &))
-        .stubs().with(mockcpp::any()).will(ignoreReturnValue());
+        .stubs().with(any()).will(ignoreReturnValue());
  
     MOCKER_CPP(&CcuComponent::Init).stubs();
     MOCKER_CPP(&CcuResBatchAllocator::Init).stubs();
@@ -127,9 +123,8 @@ HcclResult CcuJettyMgrPrepareCreateStub(CcuJettyMgr *self, const std::vector<Lin
 
 void MockCcuTransportMgrDevs()
 {
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<DevId>(MAX_MODULE_DEVICE_NUM -
-	    1)));
-
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(MAX_MODULE_DEVICE_NUM - 1));
+    
     HcclResult OkResult = HcclResult::HCCL_SUCCESS;
     HcclResult AgainResult = HcclResult::HCCL_E_AGAIN;
     MOCKER(CcuDeviceManager::AllocCke).stubs().will(invoke(AllocCcuResStub));
@@ -154,8 +149,6 @@ void MockCcuTransportMgrDevs()
 
     MOCKER_CPP(&CcuTransport::Init).stubs().will(returnValue(OkResult));
     MOCKER_CPP(&CcuConnection::Init).stubs().will(returnValue(OkResult));
-
-    MOCKER(HrtRaUbUnimportJetty).stubs().with(mockcpp::any(), mockcpp::any()).will(ignoreReturnValue());
 }
 
 TEST_F(CcuTransportMgrTest, Ut_PrepareCreate_When_InterfaceOk_Expect_Return_Ok)
@@ -170,14 +163,14 @@ TEST_F(CcuTransportMgrTest, Ut_PrepareCreate_When_InterfaceOk_Expect_Return_Ok)
     std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
     SocketConfig socketConfig(1, link, socketTag);
     commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
+        std::make_unique<Socket>(nullptr, IpAddress(), 0, IpAddress(),
             "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
 
     unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
     MOCKER_CPP(&LocalRmaBufManager::Get,
         LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(fakeBuffer.get()));
 
     CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
@@ -229,14 +222,14 @@ TEST_F(CcuTransportMgrTest, Ut_PrepareCreateFailAndFallback_When_InterfaceUnavai
     std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
     SocketConfig socketConfig(1, link, socketTag);
     commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
+        std::make_unique<Socket>(nullptr, IpAddress(), 0, IpAddress(),
             "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
 
     unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
     MOCKER_CPP(&LocalRmaBufManager::Get,
         LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(fakeBuffer.get()));
 
     CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
@@ -270,14 +263,14 @@ TEST_F(CcuTransportMgrTest, Ut_CleanAndResume_When_InterfaceOk_Expect_Return_Ok)
     std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
     SocketConfig socketConfig(1, link, socketTag);
     commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
+        std::make_unique<Socket>(nullptr, IpAddress(), 0, IpAddress(),
             "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
 
     unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
     MOCKER_CPP(&LocalRmaBufManager::Get,
         LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(fakeBuffer.get()));
 
     CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
@@ -325,14 +318,14 @@ TEST_F(CcuTransportMgrTest, Ut_CleanAndResumeFailed_When_InterfaceError_Expect_R
     std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
     SocketConfig socketConfig(1, link, socketTag);
     commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
+        std::make_unique<Socket>(nullptr, IpAddress(), 0, IpAddress(),
             "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
 
     unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
     MOCKER_CPP(&LocalRmaBufManager::Get,
         LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(fakeBuffer.get()));
 
     CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
@@ -378,14 +371,14 @@ TEST_F(CcuTransportMgrTest, Ut_RecoverTransports_When_InterfaceOk_Expect_Return_
     std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
     SocketConfig socketConfig(1, link, socketTag);
     commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
+        std::make_unique<Socket>(nullptr, IpAddress(), 0, IpAddress(),
             "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
 
     unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
     MOCKER_CPP(&LocalRmaBufManager::Get,
         LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(fakeBuffer.get()));
 
     CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
@@ -438,14 +431,14 @@ TEST_F(CcuTransportMgrTest, Ut_RecoverTransportsFailed_When_RecoverMsgError_Expe
     std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
     SocketConfig socketConfig(1, link, socketTag);
     commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
+        std::make_unique<Socket>(nullptr, IpAddress(), 0, IpAddress(),
             "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
 
     unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
     MOCKER_CPP(&LocalRmaBufManager::Get,
         LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(fakeBuffer.get()));
 
     CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
@@ -464,569 +457,4 @@ TEST_F(CcuTransportMgrTest, Ut_RecoverTransportsFailed_When_RecoverMsgError_Expe
         .will(returnValue((CcuTransport::TransStatus)CcuTransport::TransStatus::CONNECT_FAILED));
 
     EXPECT_THROW(transportMgr.RecoverConfirm(), InternalException);
-}
-
-TEST_F(CcuTransportMgrTest, Ut_Clean_And_Destory_Success_When_InterfaceOk_Expect_Return_Ok)
-{
-    const uint32_t baseIpAddrInt = 100;
-    const uint32_t linkNum = 4;
-    const auto &links = MockMultiLinkData(baseIpAddrInt, linkNum);
-    const auto &link = links[0];
-    auto commImpl = MockCommImpl();
-    MockCcuTransportMgrDevs();
-    ReqHandleResult result = ReqHandleResult::COMPLETED;
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(returnValue(result));
-
-    std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(1, link, socketTag);
-    commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
-            "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
-    MOCKER_CPP(&LocalRmaBufManager::Get,
-        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(fakeBuffer.get()));
-
-    CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
-        ->GetCcuInsPreprocessor()->GetCcuComm()->GetCcuJettyMgr();
-    (void)ccuJettyMgr->PrepareCreate(links); // GetChannelJettys是const不能打桩
-
-    int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 1;
-    CcuTransportMgr transportMgr(*commImpl, devLogicId);
-
-    CcuTransport *transport;
-    EXPECT_EQ(transportMgr.PrepareCreate(link, transport), HcclResult::HCCL_SUCCESS);
-    EXPECT_NE(transport, nullptr);
-    EXPECT_EQ(transportMgr.tempTransport.empty(), false);
-    EXPECT_EQ(transportMgr.ccuLink2TransportMap.empty(), false);
-
-    constexpr uint32_t CCU_JETTY_GOURP_SIZE = 2; // 真实环境，ccu v1 默认为 1，可变，ccu v2 根据配比关系确定
-    static uint32_t channelCnt = 0;
-    static uint32_t jettyCnt = 0;
-    constexpr uint64_t fakeMemAddr = 0x12345678;
-
-    const uint32_t startTaJettyId = 1024;
-    const uint64_t fakeSqBufVa = fakeMemAddr;
-    const uint32_t fakeSqBufSize = 1024;
-    const uint32_t fakeSqDepth = 4;
-    const IpAddress locAddr{"1.1.1.1"};
-    const IpAddress rmtAddr{"2.2.2.2"};
-
-    vector<unique_ptr<CcuJetty>> ccuJettys;
-    vector<CcuJetty *> ccuJettyPtrs;
-    for (uint32_t i = 0; i < CCU_JETTY_GOURP_SIZE; i++) {
-        CcuJettyInfo jettyInfo;
-        jettyInfo.jettyCtxId = 0 + jettyCnt + i; // 保证同一组channel jetty编号一致
-        jettyInfo.taJettyId = 0 + jettyCnt + startTaJettyId + i;
-        jettyInfo.sqDepth = fakeSqDepth;
-        jettyInfo.wqeBBStartId = 16;
-        jettyInfo.sqBufVa = fakeSqBufVa + i;
-        jettyInfo.sqBufSize = fakeSqBufSize + i;
-        unique_ptr<CcuJetty> ccuJetty = nullptr;
-        CcuCreateJetty(locAddr, jettyInfo, ccuJetty);
-        ccuJettyPtrs.emplace_back(ccuJetty.get());
-        ccuJettys.emplace_back(std::move(ccuJetty));
-    }
-
-    for (auto &linkTransPair : transportMgr.ccuLink2TransportMap) {
-        linkTransPair.second->ccuConnection->importJettyCtxs.resize(2);
-        linkTransPair.second->ccuConnection->ccuJettys_ = ccuJettyPtrs;
-        int handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->importJettyCtxs) {
-            item.outParam.handle = ++handleId;
-        }
-        handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->ccuJettys_) {
-            item->isCreated_ = true;
-            item->outParam_.handle = ++handleId;
-        }
-    }
-    transportMgr.Clean();
-
-    CcuTransport *transport2;
-    EXPECT_EQ(transportMgr.PrepareCreate(link, transport2), HcclResult::HCCL_SUCCESS);
-    EXPECT_NE(transport2, nullptr);
-    EXPECT_EQ(transportMgr.tempTransport.empty(), false);
-    EXPECT_EQ(transportMgr.ccuLink2TransportMap.empty(), false);
-
-    ccuJettys.clear();
-    ccuJettyPtrs.clear();
-    for (uint32_t i = 0; i < CCU_JETTY_GOURP_SIZE; i++) {
-        CcuJettyInfo jettyInfo;
-        jettyInfo.jettyCtxId = 0 + jettyCnt + i; // 保证同一组channel jetty编号一致
-        jettyInfo.taJettyId = 0 + jettyCnt + startTaJettyId + i;
-        jettyInfo.sqDepth = fakeSqDepth;
-        jettyInfo.wqeBBStartId = 16;
-        jettyInfo.sqBufVa = fakeSqBufVa + i;
-        jettyInfo.sqBufSize = fakeSqBufSize + i;
-        unique_ptr<CcuJetty> ccuJetty = nullptr;
-        CcuCreateJetty(locAddr, jettyInfo, ccuJetty);
-        ccuJettyPtrs.emplace_back(ccuJetty.get());
-        ccuJettys.emplace_back(std::move(ccuJetty));
-    }
-
-    for (auto &linkTransPair : transportMgr.ccuLink2TransportMap) {
-        linkTransPair.second->ccuConnection->importJettyCtxs.resize(2);
-        linkTransPair.second->ccuConnection->ccuJettys_.resize(2);
-        int handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->importJettyCtxs) {
-            item.outParam.handle = ++handleId;
-        }
-        handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->ccuJettys_) {
-            item->isCreated_ = true;
-            item->outParam_.handle = ++handleId;
-        }
-    }
-    transportMgr.Destroy();
-}
-
-ReqHandleResult HrtRaGetAsyncReqResult_Uncompleted_CCU(RequestHandle &reqHandle) {
-    return ReqHandleResult::NOT_COMPLETED;
-}
-
-TEST_F(CcuTransportMgrTest, Ut_Clean_Error_When_InterfaceOk_Expect_Return_Error_1)
-{
-    const uint32_t baseIpAddrInt = 100;
-    const uint32_t linkNum = 4;
-    const auto &links = MockMultiLinkData(baseIpAddrInt, linkNum);
-    const auto &link = links[0];
-    auto commImpl = MockCommImpl();
-    MockCcuTransportMgrDevs();
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(invoke(HrtRaGetAsyncReqResult_Uncompleted_CCU));
-
-    std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(1, link, socketTag);
-    commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
-            "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
-    MOCKER_CPP(&LocalRmaBufManager::Get,
-        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(fakeBuffer.get()));
-
-    CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
-        ->GetCcuInsPreprocessor()->GetCcuComm()->GetCcuJettyMgr();
-    (void)ccuJettyMgr->PrepareCreate(links); // GetChannelJettys是const不能打桩
-
-    int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 1;
-    CcuTransportMgr transportMgr(*commImpl, devLogicId);
-
-    CcuTransport *transport;
-    EXPECT_EQ(transportMgr.PrepareCreate(link, transport), HcclResult::HCCL_SUCCESS);
-    EXPECT_NE(transport, nullptr);
-    EXPECT_EQ(transportMgr.tempTransport.empty(), false);
-    EXPECT_EQ(transportMgr.ccuLink2TransportMap.empty(), false);
-
-    constexpr uint32_t CCU_JETTY_GOURP_SIZE = 2; // 真实环境，ccu v1 默认为 1，可变，ccu v2 根据配比关系确定
-    static uint32_t channelCnt = 0;
-    static uint32_t jettyCnt = 0;
-    constexpr uint64_t fakeMemAddr = 0x12345678;
-
-    const uint32_t startTaJettyId = 1024;
-    const uint64_t fakeSqBufVa = fakeMemAddr;
-    const uint32_t fakeSqBufSize = 1024;
-    const uint32_t fakeSqDepth = 4;
-    const IpAddress locAddr{"1.1.1.1"};
-    const IpAddress rmtAddr{"2.2.2.2"};
-
-    vector<unique_ptr<CcuJetty>> ccuJettys;
-    vector<CcuJetty *> ccuJettyPtrs;
-    for (uint32_t i = 0; i < CCU_JETTY_GOURP_SIZE; i++) {
-        CcuJettyInfo jettyInfo;
-        jettyInfo.jettyCtxId = 0 + jettyCnt + i; // 保证同一组channel jetty编号一致
-        jettyInfo.taJettyId = 0 + jettyCnt + startTaJettyId + i;
-        jettyInfo.sqDepth = fakeSqDepth;
-        jettyInfo.wqeBBStartId = 16;
-        jettyInfo.sqBufVa = fakeSqBufVa + i;
-        jettyInfo.sqBufSize = fakeSqBufSize + i;
-        unique_ptr<CcuJetty> ccuJetty = nullptr;
-        CcuCreateJetty(locAddr, jettyInfo, ccuJetty);
-        ccuJettyPtrs.emplace_back(ccuJetty.get());
-        ccuJettys.emplace_back(std::move(ccuJetty));
-    }
-
-    for (auto &linkTransPair : transportMgr.ccuLink2TransportMap) {
-        linkTransPair.second->ccuConnection->importJettyCtxs.resize(2);
-        linkTransPair.second->ccuConnection->ccuJettys_ = ccuJettyPtrs;
-        int handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->importJettyCtxs) {
-            item.outParam.handle = ++handleId;
-        }
-        handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->ccuJettys_) {
-            item->isCreated_ = true;
-            item->outParam_.handle = ++handleId;
-        }
-    }
-    transportMgr.Clean();
-}
-
-int RaCtxQpDestroyBatchAsync_no_delete_CCU(void *ctx_handle, void*qp_handle[], unsigned int *num, void **req_handle) {
-    *num = 0;
-    return 0;
-}
-
-TEST_F(CcuTransportMgrTest, Ut_Clean_Error_When_InterfaceOk_Expect_Return_Error_2)
-{
-    const uint32_t baseIpAddrInt = 100;
-    const uint32_t linkNum = 4;
-    const auto &links = MockMultiLinkData(baseIpAddrInt, linkNum);
-    const auto &link = links[0];
-    auto commImpl = MockCommImpl();
-    MockCcuTransportMgrDevs();
-    ReqHandleResult result = ReqHandleResult::COMPLETED;
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(returnValue(result));
-    MOCKER(&RaCtxQpDestroyBatchAsync).stubs().with().will(invoke(RaCtxQpDestroyBatchAsync_no_delete_CCU));
-
-    std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(1, link, socketTag);
-    commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
-            "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
-    MOCKER_CPP(&LocalRmaBufManager::Get,
-        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(fakeBuffer.get()));
-
-    CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
-        ->GetCcuInsPreprocessor()->GetCcuComm()->GetCcuJettyMgr();
-    (void)ccuJettyMgr->PrepareCreate(links); // GetChannelJettys是const不能打桩
-
-    int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 1;
-    CcuTransportMgr transportMgr(*commImpl, devLogicId);
-
-    CcuTransport *transport;
-    EXPECT_EQ(transportMgr.PrepareCreate(link, transport), HcclResult::HCCL_SUCCESS);
-    EXPECT_NE(transport, nullptr);
-    EXPECT_EQ(transportMgr.tempTransport.empty(), false);
-    EXPECT_EQ(transportMgr.ccuLink2TransportMap.empty(), false);
-
-    constexpr uint32_t CCU_JETTY_GOURP_SIZE = 2; // 真实环境，ccu v1 默认为 1，可变，ccu v2 根据配比关系确定
-    static uint32_t channelCnt = 0;
-    static uint32_t jettyCnt = 0;
-    constexpr uint64_t fakeMemAddr = 0x12345678;
-
-    const uint32_t startTaJettyId = 1024;
-    const uint64_t fakeSqBufVa = fakeMemAddr;
-    const uint32_t fakeSqBufSize = 1024;
-    const uint32_t fakeSqDepth = 4;
-    const IpAddress locAddr{"1.1.1.1"};
-    const IpAddress rmtAddr{"2.2.2.2"};
-
-    vector<unique_ptr<CcuJetty>> ccuJettys;
-    vector<CcuJetty *> ccuJettyPtrs;
-    for (uint32_t i = 0; i < CCU_JETTY_GOURP_SIZE; i++) {
-        CcuJettyInfo jettyInfo;
-        jettyInfo.jettyCtxId = 0 + jettyCnt + i; // 保证同一组channel jetty编号一致
-        jettyInfo.taJettyId = 0 + jettyCnt + startTaJettyId + i;
-        jettyInfo.sqDepth = fakeSqDepth;
-        jettyInfo.wqeBBStartId = 16;
-        jettyInfo.sqBufVa = fakeSqBufVa + i;
-        jettyInfo.sqBufSize = fakeSqBufSize + i;
-        unique_ptr<CcuJetty> ccuJetty = nullptr;
-        CcuCreateJetty(locAddr, jettyInfo, ccuJetty);
-        ccuJettyPtrs.emplace_back(ccuJetty.get());
-        ccuJettys.emplace_back(std::move(ccuJetty));
-    }
-
-    for (auto &linkTransPair : transportMgr.ccuLink2TransportMap) {
-        linkTransPair.second->ccuConnection->importJettyCtxs.resize(2);
-        linkTransPair.second->ccuConnection->ccuJettys_ = ccuJettyPtrs;
-        int handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->importJettyCtxs) {
-            item.outParam.handle = ++handleId;
-        }
-        handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->ccuJettys_) {
-            item->isCreated_ = true;
-            item->outParam_.handle = ++handleId;
-        }
-    }
-    transportMgr.Clean();
-}
-
-
-int RaCtxQpDestroyBatchAsync_return_false_CCU(void *ctx_handle, void*qp_handle[], unsigned int *num, void **req_handle) {
-    return 1;
-}
-
-TEST_F(CcuTransportMgrTest, Ut_Clean_Error_When_InterfaceOk_Expect_Return_Error_3)
-{
-    const uint32_t baseIpAddrInt = 100;
-    const uint32_t linkNum = 4;
-    const auto &links = MockMultiLinkData(baseIpAddrInt, linkNum);
-    const auto &link = links[0];
-    auto commImpl = MockCommImpl();
-    MockCcuTransportMgrDevs();
-    ReqHandleResult result = ReqHandleResult::COMPLETED;
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(returnValue(result));
-    MOCKER(&RaCtxQpDestroyBatchAsync).stubs().with().will(invoke(RaCtxQpDestroyBatchAsync_return_false_CCU));
-
-    std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(1, link, socketTag);
-    commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
-            "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
-    MOCKER_CPP(&LocalRmaBufManager::Get,
-        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(fakeBuffer.get()));
-
-    CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
-        ->GetCcuInsPreprocessor()->GetCcuComm()->GetCcuJettyMgr();
-    (void)ccuJettyMgr->PrepareCreate(links); // GetChannelJettys是const不能打桩
-
-    int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 1;
-    CcuTransportMgr transportMgr(*commImpl, devLogicId);
-
-    CcuTransport *transport;
-    EXPECT_EQ(transportMgr.PrepareCreate(link, transport), HcclResult::HCCL_SUCCESS);
-    EXPECT_NE(transport, nullptr);
-    EXPECT_EQ(transportMgr.tempTransport.empty(), false);
-    EXPECT_EQ(transportMgr.ccuLink2TransportMap.empty(), false);
-
-    constexpr uint32_t CCU_JETTY_GOURP_SIZE = 2; // 真实环境，ccu v1 默认为 1，可变，ccu v2 根据配比关系确定
-    static uint32_t channelCnt = 0;
-    static uint32_t jettyCnt = 0;
-    constexpr uint64_t fakeMemAddr = 0x12345678;
-
-    const uint32_t startTaJettyId = 1024;
-    const uint64_t fakeSqBufVa = fakeMemAddr;
-    const uint32_t fakeSqBufSize = 1024;
-    const uint32_t fakeSqDepth = 4;
-    const IpAddress locAddr{"1.1.1.1"};
-    const IpAddress rmtAddr{"2.2.2.2"};
-
-    vector<unique_ptr<CcuJetty>> ccuJettys;
-    vector<CcuJetty *> ccuJettyPtrs;
-    for (uint32_t i = 0; i < CCU_JETTY_GOURP_SIZE; i++) {
-        CcuJettyInfo jettyInfo;
-        jettyInfo.jettyCtxId = 0 + jettyCnt + i; // 保证同一组channel jetty编号一致
-        jettyInfo.taJettyId = 0 + jettyCnt + startTaJettyId + i;
-        jettyInfo.sqDepth = fakeSqDepth;
-        jettyInfo.wqeBBStartId = 16;
-        jettyInfo.sqBufVa = fakeSqBufVa + i;
-        jettyInfo.sqBufSize = fakeSqBufSize + i;
-        unique_ptr<CcuJetty> ccuJetty = nullptr;
-        CcuCreateJetty(locAddr, jettyInfo, ccuJetty);
-        ccuJettyPtrs.emplace_back(ccuJetty.get());
-        ccuJettys.emplace_back(std::move(ccuJetty));
-    }
-
-    for (auto &linkTransPair : transportMgr.ccuLink2TransportMap) {
-        linkTransPair.second->ccuConnection->importJettyCtxs.resize(2);
-        linkTransPair.second->ccuConnection->ccuJettys_ = ccuJettyPtrs;
-        int handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->importJettyCtxs) {
-            item.outParam.handle = ++handleId;
-        }
-        handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->ccuJettys_) {
-            item->isCreated_ = true;
-            item->outParam_.handle = ++handleId;
-        }
-    }
-    transportMgr.Clean();
-}
-
-int RaCtxQpDestroyBatchAsync_num_false_CCU(void *ctx_handle, void*qp_handle[], unsigned int *num, void **req_handle) {
-    *num = *num + 1;
-    return 0;
-}
-
-TEST_F(CcuTransportMgrTest, Ut_Clean_Error_When_InterfaceOk_Expect_Return_Error_4)
-{
-    const uint32_t baseIpAddrInt = 100;
-    const uint32_t linkNum = 4;
-    const auto &links = MockMultiLinkData(baseIpAddrInt, linkNum);
-    const auto &link = links[0];
-    auto commImpl = MockCommImpl();
-    MockCcuTransportMgrDevs();
-    ReqHandleResult result = ReqHandleResult::COMPLETED;
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(returnValue(result));
-    MOCKER(&RaCtxQpDestroyBatchAsync).stubs().with().will(invoke(RaCtxQpDestroyBatchAsync_num_false_CCU));
-
-    std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(1, link, socketTag);
-    commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
-            "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
-    MOCKER_CPP(&LocalRmaBufManager::Get,
-        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(fakeBuffer.get()));
-
-    CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
-        ->GetCcuInsPreprocessor()->GetCcuComm()->GetCcuJettyMgr();
-    (void)ccuJettyMgr->PrepareCreate(links); // GetChannelJettys是const不能打桩
-
-    int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 1;
-    CcuTransportMgr transportMgr(*commImpl, devLogicId);
-
-    CcuTransport *transport;
-    EXPECT_EQ(transportMgr.PrepareCreate(link, transport), HcclResult::HCCL_SUCCESS);
-    EXPECT_NE(transport, nullptr);
-    EXPECT_EQ(transportMgr.tempTransport.empty(), false);
-    EXPECT_EQ(transportMgr.ccuLink2TransportMap.empty(), false);
-
-    constexpr uint32_t CCU_JETTY_GOURP_SIZE = 2; // 真实环境，ccu v1 默认为 1，可变，ccu v2 根据配比关系确定
-    static uint32_t channelCnt = 0;
-    static uint32_t jettyCnt = 0;
-    constexpr uint64_t fakeMemAddr = 0x12345678;
-
-    const uint32_t startTaJettyId = 1024;
-    const uint64_t fakeSqBufVa = fakeMemAddr;
-    const uint32_t fakeSqBufSize = 1024;
-    const uint32_t fakeSqDepth = 4;
-    const IpAddress locAddr{"1.1.1.1"};
-    const IpAddress rmtAddr{"2.2.2.2"};
-
-    vector<unique_ptr<CcuJetty>> ccuJettys;
-    vector<CcuJetty *> ccuJettyPtrs;
-    for (uint32_t i = 0; i < CCU_JETTY_GOURP_SIZE; i++) {
-        CcuJettyInfo jettyInfo;
-        jettyInfo.jettyCtxId = 0 + jettyCnt + i; // 保证同一组channel jetty编号一致
-        jettyInfo.taJettyId = 0 + jettyCnt + startTaJettyId + i;
-        jettyInfo.sqDepth = fakeSqDepth;
-        jettyInfo.wqeBBStartId = 16;
-        jettyInfo.sqBufVa = fakeSqBufVa + i;
-        jettyInfo.sqBufSize = fakeSqBufSize + i;
-        unique_ptr<CcuJetty> ccuJetty = nullptr;
-        CcuCreateJetty(locAddr, jettyInfo, ccuJetty);
-        ccuJettyPtrs.emplace_back(ccuJetty.get());
-        ccuJettys.emplace_back(std::move(ccuJetty));
-    }
-
-    for (auto &linkTransPair : transportMgr.ccuLink2TransportMap) {
-        linkTransPair.second->ccuConnection->importJettyCtxs.resize(2);
-        linkTransPair.second->ccuConnection->ccuJettys_ = ccuJettyPtrs;
-        int handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->importJettyCtxs) {
-            item.outParam.handle = ++handleId;
-        }
-        handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->ccuJettys_) {
-            item->isCreated_ = true;
-            item->outParam_.handle = ++handleId;
-        }
-    }
-    transportMgr.Clean();
-}
-
-ReqHandleResult HrtRaGetAsyncReqResult_TimeOut_CCU(RequestHandle &reqHandle) {
-    std::this_thread::sleep_for(std::chrono::seconds(15));
-    return ReqHandleResult::COMPLETED;
-}
-
-TEST_F(CcuTransportMgrTest, Ut_Clean_Error_When_InterfaceOk_Expect_Return_Error_5)
-{
-    const uint32_t baseIpAddrInt = 100;
-    const uint32_t linkNum = 4;
-    const auto &links = MockMultiLinkData(baseIpAddrInt, linkNum);
-    const auto &link = links[0];
-    auto commImpl = MockCommImpl();
-    MockCcuTransportMgrDevs();
-    MOCKER(&HrtRaGetAsyncReqResult).stubs().with().will(invoke(HrtRaGetAsyncReqResult_TimeOut_CCU));
-
-    std::string  socketTag = commImpl->GetEstablishLinkSocketTag();
-    SocketConfig socketConfig(1, link, socketTag);
-    commImpl->GetSocketManager().connectedSocketMap[socketConfig] =
-        std::make_shared<Socket>(nullptr, IpAddress(), 0, IpAddress(),
-            "stub", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
-
-    unique_ptr<LocalRmaBuffer> fakeBuffer = make_unique<LocalUbRmaBuffer>(commImpl->cclBuffer);
-    MOCKER_CPP(&LocalRmaBufManager::Get,
-        LocalRmaBuffer * (LocalRmaBufManager::*)(const string &opTag, const PortData &portData, BufferType bufferType))
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(fakeBuffer.get()));
-
-    CcuJettyMgr *ccuJettyMgr = dynamic_cast<CollServiceDeviceMode *>(commImpl->GetCollService())
-        ->GetCcuInsPreprocessor()->GetCcuComm()->GetCcuJettyMgr();
-    (void)ccuJettyMgr->PrepareCreate(links); // GetChannelJettys是const不能打桩
-
-    int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 1;
-    CcuTransportMgr transportMgr(*commImpl, devLogicId);
-
-    CcuTransport *transport;
-    EXPECT_EQ(transportMgr.PrepareCreate(link, transport), HcclResult::HCCL_SUCCESS);
-    EXPECT_NE(transport, nullptr);
-    EXPECT_EQ(transportMgr.tempTransport.empty(), false);
-    EXPECT_EQ(transportMgr.ccuLink2TransportMap.empty(), false);
-
-    constexpr uint32_t CCU_JETTY_GOURP_SIZE = 2; // 真实环境，ccu v1 默认为 1，可变，ccu v2 根据配比关系确定
-    static uint32_t channelCnt = 0;
-    static uint32_t jettyCnt = 0;
-    constexpr uint64_t fakeMemAddr = 0x12345678;
-
-    const uint32_t startTaJettyId = 1024;
-    const uint64_t fakeSqBufVa = fakeMemAddr;
-    const uint32_t fakeSqBufSize = 1024;
-    const uint32_t fakeSqDepth = 4;
-    const IpAddress locAddr{"1.1.1.1"};
-    const IpAddress rmtAddr{"2.2.2.2"};
-
-    vector<unique_ptr<CcuJetty>> ccuJettys;
-    vector<CcuJetty *> ccuJettyPtrs;
-    for (uint32_t i = 0; i < CCU_JETTY_GOURP_SIZE; i++) {
-        CcuJettyInfo jettyInfo;
-        jettyInfo.jettyCtxId = 0 + jettyCnt + i; // 保证同一组channel jetty编号一致
-        jettyInfo.taJettyId = 0 + jettyCnt + startTaJettyId + i;
-        jettyInfo.sqDepth = fakeSqDepth;
-        jettyInfo.wqeBBStartId = 16;
-        jettyInfo.sqBufVa = fakeSqBufVa + i;
-        jettyInfo.sqBufSize = fakeSqBufSize + i;
-        unique_ptr<CcuJetty> ccuJetty = nullptr;
-        CcuCreateJetty(locAddr, jettyInfo, ccuJetty);
-        ccuJettyPtrs.emplace_back(ccuJetty.get());
-        ccuJettys.emplace_back(std::move(ccuJetty));
-    }
-
-    for (auto &linkTransPair : transportMgr.ccuLink2TransportMap) {
-        linkTransPair.second->ccuConnection->importJettyCtxs.resize(2);
-        linkTransPair.second->ccuConnection->ccuJettys_ = ccuJettyPtrs;
-        int handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->importJettyCtxs) {
-            item.outParam.handle = ++handleId;
-        }
-        handleId = 0;
-        for (auto &item : linkTransPair.second->ccuConnection->ccuJettys_) {
-            item->isCreated_ = true;
-            item->outParam_.handle = ++handleId;
-        }
-    }
-    transportMgr.Clean();
-}
-TEST_F(CcuTransportMgrTest, Ut_DumpNotReadyTransport)
-{
-    MOCKER_CPP(&Socket::Describe).stubs().will(returnValue(StringFormat("Socket[role=...]")));
-    Socket socket{nullptr,IpAddress(),0,IpAddress(),"stub",SocketRole::CLIENT,NicType::DEVICE_NIC_TYPE};
-    CcuTransport::CclBufferInfo locCclBufInfo{};
-    CcuTransport ccuTransport{&socket, nullptr, locCclBufInfo}; 
-    BasePortType portType(PortDeploymentType::P2P, ConnectProtoType::UB);
-    LinkData fakeLinkData(portType,0,1,0,1);
-
-    auto transport = std::make_pair(&ccuTransport, fakeLinkData);
-    vector<std::pair<CcuTransport*, LinkData>> transports{transport};
-
-    int32_t devLogicId = MAX_MODULE_DEVICE_NUM - 1;
-    auto commImpl = MockCommImpl();
-    CcuTransportMgr transportMgr(*commImpl, devLogicId);
-    transportMgr.DumpNotReadyTransports(transports);
 }

@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -44,13 +44,9 @@ protected:
         communicatorImplLite = new CommunicatorImplLite(0);
         kernelParam->envConfig.taskExceptionEnable = true;
         kernelParam->comm.idIndex = 0;
-        kernelParam->comm.devType = DevType::DEV_TYPE_950;
+        kernelParam->comm.devType = DevType::DEV_TYPE_910_95;
         kernelParam->op.algOperator.opMode = OpMode::OPBASE;
-
-        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
-        MOCKER_CPP(&RtsqBase::QuerySqDepth).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(AC_SQE_MAX_CNT)));
-        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(0)));
-        MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
+        kernelParam->needUpdateRes = false;
         std::cout << "A Test case in HcclMc2ExTest SetUp" << std::endl;
     }
 
@@ -125,8 +121,6 @@ TEST_F(HcclMc2ExTest, Ut_HcclLaunchOp_When_DataIsNull_Expect_ReturnError) {
 TEST_F(HcclMc2ExTest, Ut_HcclGetCommHandleByCtx_When_CommIsFree_Expect_ReturnSuccess) {
     auto* ctx = reinterpret_cast<void*>(kernelParam);
     void* comm = reinterpret_cast<void*>(communicatorImplLite);
-    
-    MOCKER_CPP(&CommunicatorImplLite::CheckNeedUpdateRes).stubs().will(returnValue(false));
     MOCKER_CPP(&CommunicatorImplLiteMgr::Get).stubs().with().will(returnValue(communicatorImplLite));
     MOCKER_CPP(&CommunicatorImplLite::SetDfxOpInfo).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&CommunicatorImplLite::UpdateHDCommnicate).stubs().will(ignoreReturnValue());
@@ -202,6 +196,9 @@ TEST_F(HcclMc2ExTest, Ut_HcclGetTaskStatus_When_TaskIsNormal_Expect_ReturnNormal
 
 // HcclCheckFinishByStream
 TEST_F(HcclMc2ExTest, Ut_HcclCheckFinishByStream_When_StreamIsFinished_Expect_ReturnSuccess) {
+    MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+    MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(static_cast<u32>(0)));
+    MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
     void* comm = reinterpret_cast<void*>(communicatorImplLite);
     vector<char> masterBuff = {
         0x00, 0x00, 0x00, 0x00,  // id
@@ -218,7 +215,7 @@ TEST_F(HcclMc2ExTest, Ut_HcclCheckFinishByStream_When_StreamIsFinished_Expect_Re
     StreamLite master(masterBuff);
     StreamLite slave(slaveBuff);
     MOCKER_CPP(&StreamLiteMgr::GetMaster).stubs().with().will(returnValue(&master));
-    MOCKER_CPP(&StreamLiteMgr::GetSlave).stubs().with(mockcpp::any()).will(returnValue(&slave));
+    MOCKER_CPP(&StreamLiteMgr::GetSlave).stubs().with(any()).will(returnValue(&slave));
 
     halSqCqQueryInfo queryInfo;
     queryInfo.tsId     = 0;
@@ -229,14 +226,16 @@ TEST_F(HcclMc2ExTest, Ut_HcclCheckFinishByStream_When_StreamIsFinished_Expect_Re
     queryInfo.value[0] = 0;
     queryInfo.value[1] = 0;
 
-    MOCKER(halSqCqQuery).stubs().with(mockcpp::any(), outBoundP(&queryInfo, sizeof(queryInfo))).will(returnValue(0));
-    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(u32(0)));
-    MOCKER_CPP(&RtsqA5::QuerySqTail).stubs().with(mockcpp::any()).will(returnValue(u32(0)));
+    MOCKER(halSqCqQuery).stubs().with(any(), outBoundP(&queryInfo, sizeof(queryInfo))).will(returnValue(0));
+    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(any()).will(returnValue(u32(0)));
+    MOCKER_CPP(&RtsqA5::QuerySqTail).stubs().with(any()).will(returnValue(u32(0)));
     EXPECT_EQ(HCCL_SUCCESS, ::HcclCheckFinishByStream(comm));
 }
 
 TEST_F(HcclMc2ExTest, Ut_HcclCheckFinishByStream_When_StreamIsRunning_Expect_ReturnUnavail) {
-
+    MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+    MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(static_cast<u32>(0)));
+    MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
     void* comm = reinterpret_cast<void*>(communicatorImplLite);
     vector<char> masterBuff = {
         0x00, 0x00, 0x00, 0x00,  // id
@@ -253,7 +252,7 @@ TEST_F(HcclMc2ExTest, Ut_HcclCheckFinishByStream_When_StreamIsRunning_Expect_Ret
     StreamLite master(masterBuff);
     StreamLite slave(slaveBuff);
     MOCKER_CPP(&StreamLiteMgr::GetMaster).stubs().with().will(returnValue(&master));
-    MOCKER_CPP(&StreamLiteMgr::GetSlave).stubs().with(mockcpp::any()).will(returnValue(&slave));
+    MOCKER_CPP(&StreamLiteMgr::GetSlave).stubs().with(any()).will(returnValue(&slave));
 
     halSqCqQueryInfo queryInfo;
     queryInfo.tsId     = 0;
@@ -264,14 +263,17 @@ TEST_F(HcclMc2ExTest, Ut_HcclCheckFinishByStream_When_StreamIsRunning_Expect_Ret
     queryInfo.value[0] = 0;
     queryInfo.value[1] = 0;
 
-    MOCKER(halSqCqQuery).stubs().with(mockcpp::any(), outBoundP(&queryInfo, sizeof(queryInfo))).will(returnValue(0));
-    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(u32(0)));
-    MOCKER_CPP(&RtsqA5::QuerySqTail).stubs().with(mockcpp::any()).will(returnValue(u32(8)));
+    MOCKER(halSqCqQuery).stubs().with(any(), outBoundP(&queryInfo, sizeof(queryInfo))).will(returnValue(0));
+    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(any()).will(returnValue(u32(0)));
+    MOCKER_CPP(&RtsqA5::QuerySqTail).stubs().with(any()).will(returnValue(u32(8)));
     EXPECT_EQ(HCCL_E_UNAVAIL, ::HcclCheckFinishByStream(comm));
 }
 
 // HcclLaunchCcoreWait
 TEST_F(HcclMc2ExTest, Ut_HcclLaunchCcoreWait_When_ValidParams_Expect_ReturnSuccess) {
+    MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+    MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(static_cast<u32>(0)));
+    MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
     void* comm = reinterpret_cast<void*>(communicatorImplLite);
     vector<char> masterBuff = {
         0x00, 0x00, 0x00, 0x00,  // id
@@ -296,7 +298,7 @@ TEST_F(HcclMc2ExTest, Ut_HcclLaunchCcoreWait_When_ValidParams_Expect_ReturnSucce
     queryInfo.value[0] = 0;
     queryInfo.value[1] = 0;
 
-    MOCKER(halSqCqQuery).stubs().with(mockcpp::any(), outBoundP(&queryInfo, sizeof(queryInfo))).will(returnValue(0));
+    MOCKER(halSqCqQuery).stubs().with(any(), outBoundP(&queryInfo, sizeof(queryInfo))).will(returnValue(0));
     MOCKER_CPP(&StreamLiteMgr::GetMaster).stubs().with().will(returnValue(&master));
     auto rtsq = static_cast<RtsqA5 *>(master.GetRtsq());
     MOCKER_CPP_VIRTUAL(*rtsq, &RtsqA5::CCoreNotifyWait).stubs().will(ignoreReturnValue());
@@ -307,6 +309,9 @@ TEST_F(HcclMc2ExTest, Ut_HcclLaunchCcoreWait_When_ValidParams_Expect_ReturnSucce
 
 // HcclLaunchCcorePost
 TEST_F(HcclMc2ExTest, Ut_HcclLaunchCcorePost_When_ValidParams_Expect_ReturnSuccess) {
+    MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+    MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(static_cast<u32>(0)));
+    MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
     void* comm = reinterpret_cast<void*>(communicatorImplLite);
     vector<char> masterBuff = {
         0x00, 0x00, 0x00, 0x00,  // id
@@ -331,7 +336,7 @@ TEST_F(HcclMc2ExTest, Ut_HcclLaunchCcorePost_When_ValidParams_Expect_ReturnSucce
     queryInfo.value[0] = 0;
     queryInfo.value[1] = 0;
 
-    MOCKER(halSqCqQuery).stubs().with(mockcpp::any(), outBoundP(&queryInfo, sizeof(queryInfo))).will(returnValue(0));
+    MOCKER(halSqCqQuery).stubs().with(any(), outBoundP(&queryInfo, sizeof(queryInfo))).will(returnValue(0));
     MOCKER_CPP(&StreamLiteMgr::GetMaster).stubs().with().will(returnValue(&master));
     auto rtsq = static_cast<RtsqA5 *>(master.GetRtsq());
     MOCKER_CPP_VIRTUAL(*rtsq, &RtsqA5::CCoreNotifyRecord).stubs().will(ignoreReturnValue());

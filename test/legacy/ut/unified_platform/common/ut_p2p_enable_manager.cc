@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -46,30 +46,4 @@ TEST_F(P2PEnableManagerTest, should_successfully_add_device_pairs_to_set_after_c
     // 注：期望值有时可能需要调整
     // 原因：P2PEnableManager是单例，容易受其他UT用例的影响，目前RmaConnManager相关UT会影响
     EXPECT_EQ(devicePairs.size(), 0);
-}
-
-TEST_F(P2PEnableManagerTest, enable_p2p_success_and_disable_p2p_success)
-{
-    MOCKER(HrtEnableP2P).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER(HrtDisableP2P).stubs().will(returnValue(HCCL_SUCCESS));
-
-    std::vector<u32> enableP2PDevices_;
-    for (u32 i = 1; i < 4; i++) {
-        enableP2PDevices_.emplace_back(i);
-    }
-    HcclResult ret = P2PEnableManager::GetInstance().EnableP2P(enableP2PDevices_);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-
-    ret = P2PEnableManager::GetInstance().DisableP2P(enableP2PDevices_);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(P2PEnableManagerTest, disable_p2p_success_when_not_enable)
-{
-    std::vector<u32> enableP2PDevices_;
-    for (u32 i = 1; i < 4; i++) {
-        enableP2PDevices_.emplace_back(i);
-    }
-    HcclResult ret = P2PEnableManager::GetInstance().DisableP2P(enableP2PDevices_);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
 }

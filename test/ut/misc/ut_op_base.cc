@@ -68,7 +68,6 @@
 #include "exception_handler.h"
 #include "plugin_runner_pub.h"
 #include "task_exception_handler_pub.h"
-#include "hccl_group.h"
 
 using namespace std;
 using namespace hccl;
@@ -95,7 +94,7 @@ protected:
         s32 portNum = 7;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(mockcpp::any(), outBound(portNum))
+            .with(any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test SetUP" << std::endl;
     }
@@ -112,7 +111,7 @@ TEST_P(OpbaseTest, ut_hcclBroadcast)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     nlohmann::json rank_table =
     {
@@ -249,7 +248,7 @@ TEST_F(OpbaseTest, ut_hcclAllReduce)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     nlohmann::json rank_table =
     {
@@ -392,17 +391,17 @@ TEST_F(OpbaseTest, ut_PluginRunner_not_support) {
     void *pmockModel = &mockModel;
     MOCKER(aclmdlRICaptureGetInfo)
     .stubs()
-    .with(mockcpp::any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
+    .with(any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
     .will(returnValue(207000));
 
     MOCKER(GetExternalInputHcclEnableFfts)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     MOCKER(GetWorkflowMode)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE));
 
     MOCKER(GetExternalInputTaskExceptionSwitch)
@@ -438,12 +437,12 @@ TEST_F(OpbaseTest, ut_hcclAllReduce_capture)
     void *pmockModel = &mockModel;
     MOCKER(aclmdlRICaptureGetInfo)
     .stubs()
-    .with(mockcpp::any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
+    .with(any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
     .will(returnValue(207000));
 
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     nlohmann::json rank_table =
     {
@@ -587,33 +586,33 @@ TEST_F(OpbaseTest, ut_hcclAllReduce_capture_rdma)
     void *pmockModel = &mockModel;
     MOCKER(aclmdlRICaptureGetInfo)
     .stubs()
-    .with(mockcpp::any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
+    .with(any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
     .will(returnValue(207000));
 
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     nlohmann::json rank_table = rank_table_910_2server_4rank;
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::AllocAlgResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::ExecOp)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::StreamIsCapture)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     char file_name_t[] = "./st_opbase_test.json";
@@ -694,7 +693,7 @@ TEST_F(OpbaseTest, ut_hcclReducescatter)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     nlohmann::json rank_table =
     {
@@ -828,12 +827,12 @@ TEST_F(OpbaseTest, ut_hcclReducescatter_capture)
     void *pmockModel = &mockModel;
     MOCKER(aclmdlRICaptureGetInfo)
     .stubs()
-    .with(mockcpp::any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
+    .with(any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
     .will(returnValue(0));
 
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     nlohmann::json rank_table =
     {
@@ -965,7 +964,7 @@ TEST_F(OpbaseTest, ut_hcclScatter_Ring_1rank)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     nlohmann::json rank_table = rank_table_910_1server_1rank;
 
@@ -1131,7 +1130,7 @@ TEST_P(OpbaseTest, ut_HcclReduce_inptr_EQ_outPtr)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     bool fftsSwitch = GetParam();
     if (fftsSwitch) {
@@ -1237,7 +1236,7 @@ TEST_F(OpbaseTest, ut_HcclAllGatherOutPlace310P_ranksize_1)
     .will(returnValue(HCCL_SUCCESS));
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     s8* sendBuf;
     s8* recvBuf;
@@ -1328,16 +1327,16 @@ TEST_F(OpbaseTest, ut_HcclAllGatherOutPlace_mix_ranksize_1_capture)
     .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HcclCallbackTask::CallbackRegStream)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
     s32 portNum = -1;
     MOCKER(hrtGetHccsPortNum)
     .stubs()
-    .with(mockcpp::any(), outBound(portNum))
+    .with(any(), outBound(portNum))
     .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HcclCommunicator::RegisterToHeartBeat, HcclResult(HcclCommunicator::*)())
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = HCCL_SUCCESS;
@@ -1380,7 +1379,7 @@ TEST_F(OpbaseTest, ut_HcclAllGatherOutPlace_mix_ranksize_1_capture)
     void *pmockModel = &mockModel;
     MOCKER(aclmdlRICaptureGetInfo)
     .stubs()
-    .with(mockcpp::any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
+    .with(any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
     .will(returnValue(0));
 
     HcclCommunicator impl;
@@ -1434,7 +1433,7 @@ TEST_F(OpbaseTest, ut_hcclAllGather)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     nlohmann::json rank_table =
     {
@@ -1565,14 +1564,14 @@ TEST_F(OpbaseTest, ut_hcclAllGather_capture)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     aclmdlRICaptureStatus captureStatus = aclmdlRICaptureStatus::ACL_MODEL_RI_CAPTURE_STATUS_ACTIVE;
     int mockModel = 0;
     void *pmockModel = &mockModel;
     MOCKER(aclmdlRICaptureGetInfo)
     .stubs()
-    .with(mockcpp::any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
+    .with(any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
     .will(returnValue(207000));
 
     nlohmann::json rank_table =
@@ -1704,7 +1703,7 @@ TEST_F(OpbaseTest, ut_hcclAllGather_capture_rdma)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     aclmdlRICaptureStatus captureStatus = aclmdlRICaptureStatus::ACL_MODEL_RI_CAPTURE_STATUS_ACTIVE;
@@ -1712,12 +1711,12 @@ TEST_F(OpbaseTest, ut_hcclAllGather_capture_rdma)
     void *pmockModel = &mockModel;
     MOCKER(aclmdlRICaptureGetInfo)
     .stubs()
-    .with(mockcpp::any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
+    .with(any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
     .will(returnValue(207000));
 
     MOCKER_CPP(&HcclCommunicator::StreamIsCapture)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     DevType deviceType = DevType::DEV_TYPE_910B;
@@ -1732,7 +1731,7 @@ TEST_F(OpbaseTest, ut_hcclAllGather_capture_rdma)
 
     MOCKER_CPP(&HcclCommunicator::ExecOp)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     nlohmann::json rank_table = rank_table_910_2server_4rank;
@@ -1810,7 +1809,7 @@ TEST_F(OpbaseTest, ut_hcclAllGatherV)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     DevType deviceType = DevType::DEV_TYPE_910B;
@@ -1821,17 +1820,17 @@ TEST_F(OpbaseTest, ut_hcclAllGatherV)
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::AllocAlgResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::ExecOp)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     nlohmann::json rank_table =
@@ -1982,7 +1981,7 @@ TEST_F(OpbaseTest, ut_hcomAllGatherV)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     DevType deviceType = DevType::DEV_TYPE_910B;
@@ -1997,7 +1996,7 @@ TEST_F(OpbaseTest, ut_hcomAllGatherV)
 
     MOCKER_CPP(&HcclCommunicator::ExecOp)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
 
@@ -2095,7 +2094,7 @@ TEST_F(OpbaseTest, ut_HcclReduceScatterV)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     DevType deviceType = DevType::DEV_TYPE_910B;
@@ -2106,17 +2105,17 @@ TEST_F(OpbaseTest, ut_HcclReduceScatterV)
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::AllocAlgResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::ExecOp)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     nlohmann::json rank_table =
@@ -2270,7 +2269,7 @@ TEST_F(OpbaseTest, ut_hcomReduceScatterV)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     DevType deviceType = DevType::DEV_TYPE_910B;
@@ -2285,7 +2284,7 @@ TEST_F(OpbaseTest, ut_hcomReduceScatterV)
 
     MOCKER_CPP(&HcclCommunicator::ExecOp)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     nlohmann::json rank_table = rank_table_910_1server_2rank;
@@ -2377,7 +2376,7 @@ TEST_F(OpbaseTest, ut_hcclAllGatherVFor310P3)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     DevType deviceType = DevType::DEV_TYPE_310P3;
@@ -2388,17 +2387,17 @@ TEST_F(OpbaseTest, ut_hcclAllGatherVFor310P3)
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::AllocAlgResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::ExecOp)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     nlohmann::json rank_table =
@@ -2549,7 +2548,7 @@ TEST_F(OpbaseTest, ut_HcclReduceScatterVFor310P3)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     DevType deviceType = DevType::DEV_TYPE_310P3;
@@ -2560,17 +2559,17 @@ TEST_F(OpbaseTest, ut_HcclReduceScatterVFor310P3)
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::AllocAlgResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::ExecOp)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     nlohmann::json rank_table =
@@ -3479,7 +3478,7 @@ TEST_F(OpbaseTest, ut_hcclsend_hcclrecv)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     nlohmann::json rank_table = rank_table_1server_8rank;
 
@@ -3529,14 +3528,14 @@ TEST_F(OpbaseTest, ut_hcclsend_hcclrecv)
     }
     MOCKER_CPP(&hcclComm::SendOutPlace)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(0));
     ret = HcclSendInner(sendbuf, count, HCCL_DATA_TYPE_INT8, 1, comm, stream);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     MOCKER_CPP(&hcclComm::ReceiveOutPlace)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(0));
     ret = HcclRecvInner(recvbuf, count, HCCL_DATA_TYPE_INT8, 0, comm, stream);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -3575,48 +3574,6 @@ TEST_F(OpbaseTest, ut_HcclCommInitClusterInfo)
     unsetenv("HCCL_WHITELIST_DISABLE");
     SalSleep(1);
     GlobalMockObject::verify();
-}
-
-TEST_F(OpbaseTest, ut_HcclGroupCommInitClusterInfo)
-{
-    MOCKER(GetExternalInputHcclEnableEntryLog)
-    .stubs()
-    .with(mockcpp::any())
-    .will(returnValue(true));
-    nlohmann::json rank_table = rank_table_1server_8rank;
-
-    char file_name_t[] = "./st_opbase_test.json";
-    std::ofstream outfile(file_name_t, std::ios::out | std::ios::trunc | std::ios::binary);
-
-    if (outfile.is_open())
-    {
-        outfile << std::setw(1) << rank_table << std::endl;
-        HCCL_INFO("open %s success", file_name_t);
-    }
-    else
-    {
-        HCCL_ERROR("open %s failed", file_name_t);
-    }
-
-    outfile.close();
-
-    int ret = HCCL_SUCCESS;
-    rtError_t rt_ret = RT_ERROR_NONE;
-    ret = hrtSetDevice(0);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    void* comm;
-
-    // 走1910 8pring
-    const char* rank_table_file = "./st_opbase_test.json";
-
-    ret = HcclGroupStart();
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-
-    ret = HcclCommInitClusterInfo(rank_table_file, 0, comm);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-
-    ret = HcclGroupEnd();
-    EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(OpbaseTest, ut_check_alltoallv_external_mem)
@@ -3691,7 +3648,7 @@ TEST_F(OpbaseTest, ut_gather_alltoallv)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     nlohmann::json rank_table = rank_table_910_1server_1rank;
 
@@ -3810,7 +3767,7 @@ TEST_P(OpbaseTest, ut_HcclAlltoAll)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     bool fftsSwitch = GetParam();
     if (fftsSwitch) {
@@ -3995,7 +3952,7 @@ TEST_F(OpbaseTest, ut_HcclCommGetAsyncError)
 
     MOCKER_CPP(&hcclComm::CommCheckErrorCqe)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     HcclResult result = HCCL_SUCCESS;
@@ -4082,7 +4039,7 @@ TEST_F(OpbaseTest, ut_HcclAiCpuResource91093)
     .will(returnValue(HCCL_SUCCESS));
 	MOCKER(hrtRaGetSingleSocketVnicIpInfo)
 	.stubs()
-	.with(mockcpp::any())
+	.with(any())
 	.will(invoke(stub_hrtRaGetSingleSocketVnicIpInfo));
     MOCKER_CPP(&HcclCommunicator::HcclGetCmdTimeout)
     .stubs()
@@ -4357,7 +4314,7 @@ TEST_F(OpbaseTest, ut_GetHcclOpInfoCtx_cover_bottom_false)
     HcclResult ret = HCCL_SUCCESS;
     MOCKER(hrtGetDevice)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_INTERNAL));
     const char *group = "group";
     std::shared_ptr<hccl::hcclComm> comm;
@@ -4377,7 +4334,7 @@ TEST_F(OpbaseTest, ut_GetHcclOpInfoCtx_cover_bottom_true)
     HcclResult ret = HCCL_SUCCESS;
     MOCKER(hrtGetDevice)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
     const char *group = "group";
     std::shared_ptr<hccl::hcclComm> comm;
@@ -4424,7 +4381,7 @@ TEST_F(OpbaseTest, ut_BatchSendRecv_self)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     nlohmann::json rank_table = rank_table_910_1server_1rank;
 
@@ -4644,7 +4601,7 @@ TEST_F(OpbaseTest, ut_BatchSendRecv_2rank_send_91093_aicpu_bigsize)
     .will(returnValue(true));
     MOCKER(&hrtAicpuKernelLaunchExWithArgs)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&CollBatchSendRecvExecutor::GetSendTargetLink)
@@ -5061,7 +5018,7 @@ TEST_F(OpbaseTest, ut_HcclAiCpuUnfold310P)
 
     MOCKER_CPP(&HcclCommunicator::RegisterToHeartBeat, HcclResult(HcclCommunicator::*)())
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = HcclGetRootInfo(&id);
@@ -5177,7 +5134,7 @@ TEST_F(OpbaseTest, ut_HcclAiCpuUnfold910B)
 
     MOCKER_CPP(&HcclCommunicator::RegisterToHeartBeat, HcclResult(HcclCommunicator::*)())
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = HcclGetRootInfo(&id);
@@ -5521,7 +5478,7 @@ TEST_F(OpbaseTest, ut_CheckDataTypeAllBranch)
 {
     MOCKER(Is310P3Common)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     HcclCommunicator impl;
@@ -5540,11 +5497,11 @@ TEST_F(OpbaseTest, ut_310P3CommonFrontLogPrint)
 {
     MOCKER(Is310P3Common)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
     MOCKER_CPP(&HcclCommunicator::IsAtomicInit)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     HcclCommunicator impl;
@@ -5695,11 +5652,11 @@ TEST_F(OpbaseTest, ut_topoInfoExchangeServer_timeout)
     .will(returnValue(5));
     MOCKER_CPP(&HcclSocket::Accept)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_TIMEOUT));
     MOCKER_CPP(&TopoInfoExchangeServer::DisplayConnectedRank)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     HcclIpAddress hostIP("127.0.0.1");
@@ -5728,11 +5685,11 @@ TEST_F(OpbaseTest, ut_topoInfoExchangeServer_ErrTCP)
     .will(returnValue(5));
     MOCKER_CPP(&HcclSocket::Accept)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_TCP_CONNECT));
     MOCKER_CPP(&TopoInfoExchangeServer::DisplayConnectedRank)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
 
@@ -5797,12 +5754,12 @@ TEST_F(OpbaseTest, ut_hcclAllGatherV_capture)
     void *pmockModel = &mockModel;
     MOCKER(aclmdlRICaptureGetInfo)
     .stubs()
-    .with(mockcpp::any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
+    .with(any(), outBoundP(&captureStatus, sizeof(captureStatus)), outBoundP(&pmockModel, sizeof(pmockModel)))
     .will(returnValue(0));
 
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     DevType deviceType = DevType::DEV_TYPE_910B;
@@ -5813,17 +5770,17 @@ TEST_F(OpbaseTest, ut_hcclAllGatherV_capture)
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::AllocAlgResource)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclCommunicator::ExecOp)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     nlohmann::json rank_table =
@@ -5981,11 +5938,11 @@ TEST_F(OpbaseTest, ut_topoInfoExchangeServer_PreemptPortManager_releaseSocket)
 
     const std::string identifier = "releaseSocket";
     TopoInfoExchangeServer topoExServer(hostIP, hostPort, whitelist, netDevCtx, listenSocket, identifier);
-    MOCKER_CPP(&PreemptPortManager::Release).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&PreemptPortManager::Release).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     bool portSwitch = 1;
     MOCKER(GetExternalInputHostPortSwitch).stubs().will(returnValue(portSwitch));
 
-    EXPECT_EQ(topoExServer.StopSocketListen(whitelist, hostPort), HCCL_SUCCESS);
+    EXPECT_EQ(topoExServer.StopSocketListen(whitelist, hostIP, hostPort), HCCL_SUCCESS);
     GlobalMockObject::verify();
 }
 
@@ -6033,7 +5990,7 @@ TEST_F(OpbaseTest, ut_hcomAllGatherV_91093)
 {
     MOCKER(GetExternalInputHcclEnableEntryLog)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     DevType deviceType = DevType::DEV_TYPE_910_93;
@@ -6048,7 +6005,7 @@ TEST_F(OpbaseTest, ut_hcomAllGatherV_91093)
 
     MOCKER_CPP(&HcclCommunicator::ExecOp)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
 
@@ -6142,7 +6099,7 @@ TEST_F(OpbaseTest, ut_hcclGetRootInfo_hierarchical_rank_0)
 
      MOCKER_CPP(&TopoInfoExchangeAgent::Connect)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_INTERNAL));
 
     MOCKER(GetExternalInputHcclLinkTimeOut)
@@ -6182,7 +6139,7 @@ TEST_F(OpbaseTest, ut_hcclGetRootInfo_hierarchical_rank_1)
 
     MOCKER_CPP(&TopoInfoExchangeBase::RecvClusterJson)
     .stubs()
-    .with(mockcpp::any(), outBound(GroupLeaderJson))
+    .with(any(), outBound(GroupLeaderJson))
     .will(returnValue(0));
 
     MOCKER(GetExternalInputHcclLinkTimeOut)
@@ -6218,12 +6175,12 @@ TEST_F(OpbaseTest, ut_hcclGetRootInfo_hierarchical_root)
 
     MOCKER_CPP(&HcclSocket::Send, HcclResult(HcclSocket::*)(const void *, u64))
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclSocket::Recv, HcclResult(HcclSocket::*)(void *, u32))
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     std::map<std::string, std::shared_ptr<HcclSocket>> connectSockets;
@@ -6268,18 +6225,18 @@ TEST_F(OpbaseTest, ut_HcclCommInitRootInfo_SetupGroupMember)
 
     MOCKER_CPP(&HcclSocket::Send, HcclResult(HcclSocket::*)(const void *, u64))
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&HcclSocket::Recv, HcclResult(HcclSocket::*)(void *, u32))
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     // 用例本身走超时分支 由于超时时间过长影响线上运行时长且超时时间无法修改只能选择打桩临时
     MOCKER_CPP(&TopoInfoExchangeAgent::GetConnection, HcclResult(TopoInfoExchangeAgent::*)(HcclIpAddress &, u32, std::shared_ptr<HcclSocket> &))
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_TIMEOUT));
 
     ret = topoDetectAgent.SetupGroupMember(nRanks, myRank, rootHandle);
@@ -6295,12 +6252,12 @@ TEST_F(OpbaseTest, ut_HcclCommInitRootInfo_SetupTopoGroupLeader_error0)
 
     MOCKER_CPP(&TopoInfoExchangeServer::SetupGroupLeader)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_INTERNAL));
 
     MOCKER(hrtResetDevice)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_INTERNAL));
 
     std::vector<HcclIpAddress> whitelist;
@@ -6321,7 +6278,7 @@ TEST_F(OpbaseTest, ut_HcclCommInitRootInfo_SetupTopoGroupLeader_error1)
 
     MOCKER(hrtSetDevice)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_INTERNAL));
 
     std::vector<HcclIpAddress> whitelist;
@@ -6544,11 +6501,11 @@ TEST_F(OpbaseTest, ut_GroupLeaderAccept_When_Accept_E_Connect_Then_ReturnE_Conne
     HcclResult ret = HCCL_SUCCESS;
     MOCKER_CPP(&HcclSocket::Accept)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_E_TCP_CONNECT));
     MOCKER_CPP(&TopoInfoExchangeServer::DisplayConnectedRank)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HCCL_SUCCESS));
 
     HcclIpAddress hostIP("127.0.0.1");
@@ -6606,106 +6563,6 @@ TEST_F(OpbaseTest, ut_HcclGetCommConfig_HCCL_SUCCESS)
 
     auto ret = HcclGetCommConfig(newcomm, config, &configValue);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    GlobalMockObject::verify();
-}
-
-TEST_F(OpbaseTest, ut_HcclCollCommInitAll_When_Normal_Expect_Success)
-{
-    u32 ndev = 1;
-    s32 devices[1] = {0};
-    HcclComm comms[1] = {nullptr};
-
-    MOCKER(hrtSetDevice)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-
-    MOCKER(hrtResetDevice)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-
-    HcclResult ret = HcclCollCommInitAll(ndev, devices, comms);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    GlobalMockObject::verify();
-}
-
-TEST_F(OpbaseTest, ut_HcclCollCommInitAll_When_NdevZero_Expect_E_PARA)
-{
-    u32 ndev = 0;
-    s32 devices[1] = {0};
-    HcclComm comms[1] = {nullptr};
-
-    HcclResult ret = HcclCollCommInitAll(ndev, devices, comms);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-    GlobalMockObject::verify();
-}
-
-TEST_F(OpbaseTest, ut_HcclCollCommInitAll_When_CommsNull_Expect_E_PARA)
-{
-    u32 ndev = 1;
-    s32 devices[1] = {0};
-
-    HcclResult ret = HcclCollCommInitAll(ndev, devices, nullptr);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-    GlobalMockObject::verify();
-}
-
-TEST_F(OpbaseTest, ut_HcclCollCommInitAll_When_DevicesNull_Expect_E_PARA)
-{
-    u32 ndev = 1;
-    HcclComm comms[1] = {nullptr};
-
-    HcclResult ret = HcclCollCommInitAll(ndev, nullptr, comms);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-    GlobalMockObject::verify();
-}
-
-TEST_F(OpbaseTest, ut_HcclGetCollCommAll_When_Normal_Expect_Success)
-{
-    u32 ndev = 1;
-    s32 devices[1] = {0};
-    HcclComm comms[1] = {nullptr};
-
-    MOCKER(hrtSetDevice)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-
-    MOCKER(hrtResetDevice)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-
-    HcclResult ret = HcclGetCollCommAll(ndev, devices, comms);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    GlobalMockObject::verify();
-}
-
-TEST_F(OpbaseTest, ut_HcclGetCollCommAll_When_NdevZero_Expect_E_PARA)
-{
-    u32 ndev = 0;
-    s32 devices[1] = {0};
-    HcclComm comms[1] = {nullptr};
-
-    HcclResult ret = HcclGetCollCommAll(ndev, devices, comms);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-    GlobalMockObject::verify();
-}
-
-TEST_F(OpbaseTest, ut_HcclGetCollCommAll_When_CommsNull_Expect_E_PARA)
-{
-    u32 ndev = 1;
-    s32 devices[1] = {0};
-
-    HcclResult ret = HcclGetCollCommAll(ndev, devices, nullptr);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-    GlobalMockObject::verify();
-}
-
-TEST_F(OpbaseTest, ut_HcclGetCollCommAll_When_DevicesNull_Expect_E_PARA)
-{
-    u32 ndev = 1;
-    HcclComm comms[1] = {nullptr};
-
-    HcclResult ret = HcclGetCollCommAll(ndev, nullptr, comms);
-    EXPECT_EQ(ret, HCCL_E_PARA);
     GlobalMockObject::verify();
 }
 #endif

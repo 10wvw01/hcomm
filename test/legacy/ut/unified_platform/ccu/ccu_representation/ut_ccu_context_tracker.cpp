@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -139,8 +139,8 @@ TEST_F(CcuContextTrackerTest, TrackerTest)
 {
     MOCKER(HrtGetDevice).defaults().will(returnValue(0));
     MOCKER(CcuDeviceManager::ReleaseCke).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CcuTransportGroup::CheckTransports).stubs().with(mockcpp::any()).will(returnValue(true));
-    MOCKER_CPP(&CcuTransportGroup::CheckTransportCntCke).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER_CPP(&CcuTransportGroup::CheckTransports).stubs().with(any()).will(returnValue(true));
+    MOCKER_CPP(&CcuTransportGroup::CheckTransportCntCke).stubs().will(returnValue(true));
     MOCKER_CPP(&CcuTransportGroup::Destroy).stubs();
     MOCKER_CPP(&CcuTransport::ReleaseTransRes).stubs();
     MOCKER_CPP(&CcuConnection::ReleaseConnRes).stubs().will(returnValue((HcclResult)HcclResult::HCCL_SUCCESS));
@@ -148,7 +148,7 @@ TEST_F(CcuContextTrackerTest, TrackerTest)
     MOCKER(CcuDeviceManager::AllocXn).stubs().will(invoke(CtxAllocXnStub));
     MOCKER(&CcuDeviceManager::GetLoopChannelId)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any(), any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(CcuDeviceManager::GetXnBaseAddr).stubs().will(returnValue((HcclResult)HcclResult::HCCL_SUCCESS));
 
@@ -203,10 +203,6 @@ TEST_F(CcuContextTrackerTest, TrackerTest)
         ctx->SetCcuInstrInfo(instrInfo);
 
         CcuTaskArgTest taskArg(0, 0, 100);
-        std::vector<CcuTaskParam> tmp;
-        auto ret = ctx->GeneTaskParam(taskArg, tmp);
-        if (ret != HcclResult::HCCL_SUCCESS) {
-            THROW<CcuApiException>("GeneTaskParam is failed!");
-        }
+        auto taskParam = ctx->GeneTaskParam(taskArg);
     }
 }

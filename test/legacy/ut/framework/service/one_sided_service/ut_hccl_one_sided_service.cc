@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -28,8 +28,7 @@
 #include "rank_table.h"
 #include "kfc.h"
 #include "transport_urma_mem.h"
-#include "dev_buffer.h"
-#include "rma_buffer.h"
+
 #undef protected
 #undef private
  
@@ -58,10 +57,10 @@ protected:
         MOCKER(HrtNotifyCreate).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
         MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
         MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
-        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
-        MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
+        MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(fakeDevPhyId));
+        MOCKER(HrtIpcSetNotifyName).stubs().with(any(), outBoundP(fakeName, sizeof(fakeName)), any());
         MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
-        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
+        MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_910_95)));
     }
  
     virtual void TearDown()
@@ -132,15 +131,12 @@ TEST_F(HcclOneSidedServiceTest, test_ExchangeMemDesc)
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
     Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER,
-    NicType::DEVICE_NIC_TYPE); 
-    bool isRecvFirst = false;
-    std::unique_ptr<UbMemTransport> transport = make_unique<UbMemTransport>(locRes, attr, link,
-        fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    NicType::DEVICE_NIC_TYPE); std::unique_ptr<UbMemTransport> transport = make_unique<UbMemTransport>(locRes, attr, link,
+    fakeSocket, rdmaHandle, locCntRes);
 
     oneSidedServiceA.linkDataMap_.emplace(RankIdB, linkData1);
     MOCKER_CPP(&ConnectionsBuilder::BatchBuild).stubs().will(returnValue(0));
-    MOCKER_CPP(&SocketManager::BatchCreateSockets, void(SocketManager::*)(const std::vector<LinkData>&))
-        .stubs().will(returnValue(0));
+    MOCKER_CPP(&SocketManager::BatchCreateSockets).stubs().will(returnValue(0));
     MOCKER_CPP(&ConnLocalNotifyManager::ApplyFor).stubs().will(returnValue(0));
     MOCKER_CPP(&MemTransportManager::BatchBuildOneSidedTransports).stubs().will(returnValue(0));
     fakeCommA.memTransportManager = std::move(std::make_unique<MemTransportManager>(fakeCommA));
@@ -148,8 +144,8 @@ TEST_F(HcclOneSidedServiceTest, test_ExchangeMemDesc)
     MOCKER_CPP(&MemTransportManager::IsAllOneSidedTransportReady).stubs().will(returnValue(true));
 
     // // 打桩 SocketManager::GetConnectedSocket
-    shared_ptr<Socket> fakeSocketPtr =
-        make_shared<Socket>(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    unique_ptr<Socket> fakeSocketPtr =
+        make_unique<Socket>(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
     SocketConfig socketConfig(linkData1.GetRemoteRankId(), linkData1, fakeCommA.GetEstablishLinkSocketTag());
     fakeCommA.GetSocketManager().connectedSocketMap[socketConfig] = std::move(fakeSocketPtr);
 
@@ -206,7 +202,6 @@ TEST_F(HcclOneSidedServiceTest, test_BatchGet_BatchPut)
     LinkData linkData1(BasePortType(PortDeploymentType::DEV_NET, ConnectProtoType::UB), RankIdA, RankIdB, 0, 1);
     StubCommunicatorImplTransMgr fakeCommA;
     fakeCommA.commExecuteConfig.accState = AcceleratorState::AICPU_TS;
-    fakeCommA.RegisterAicpuKernel();
     HcclOneSidedService oneSidedServiceA(fakeCommA);
     HcclMemDesc MemDescA;
     HcclMemDesc MemDescB;
@@ -219,22 +214,20 @@ TEST_F(HcclOneSidedServiceTest, test_BatchGet_BatchPut)
     void *rdmaHandle = (void *)0x100;
     IpAddress ipAddress("1.0.0.0");
     Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
-    bool isRecvFirst = false;
     std::unique_ptr<UbMemTransport> transport =
-        make_unique<UbMemTransport>(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+        make_unique<UbMemTransport>(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes);
     transport->baseStatus = TransportStatus::READY;
 
     oneSidedServiceA.linkDataMap_.emplace(RankIdB, linkData1);
     MOCKER_CPP(&ConnectionsBuilder::BatchBuild).stubs().will(returnValue(0));
-    MOCKER_CPP(&SocketManager::BatchCreateSockets, void(SocketManager::*)(const std::vector<LinkData>&))
-        .stubs().will(returnValue(0));
+    MOCKER_CPP(&SocketManager::BatchCreateSockets).stubs().will(returnValue(0));
     MOCKER_CPP(&ConnLocalNotifyManager::ApplyFor).stubs().will(returnValue(0));
     MOCKER_CPP(&MemTransportManager::BatchBuildOneSidedTransports).stubs().will(returnValue(0));
     fakeCommA.memTransportManager = std::move(std::make_unique<MemTransportManager>(fakeCommA));
     fakeCommA.GetMemTransportManager()->oneSidedMap[linkData1] = std::move(transport);
     MOCKER_CPP(&MemTransportManager::IsAllOneSidedTransportReady).stubs().will(returnValue(true));
-    shared_ptr<Socket> fakeSocketPtr =
-        make_shared<Socket>(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    unique_ptr<Socket> fakeSocketPtr =
+        make_unique<Socket>(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
     SocketConfig socketConfig(linkData1.GetRemoteRankId(), linkData1, fakeCommA.GetEstablishLinkSocketTag());
     fakeCommA.GetSocketManager().connectedSocketMap[socketConfig] = std::move(fakeSocketPtr);
 
@@ -265,6 +258,7 @@ TEST_F(HcclOneSidedServiceTest, test_BatchGet_BatchPut)
     u32 descNum = 1;
 
     rtStream_t stream = nullptr;
+    MOCKER(rtStreamCreateWithFlags).stubs().with(outBoundP(&stream, sizeof(stream))).will(returnValue(RT_ERROR_NONE));
     fakeCommA.hostDeviceSyncNotifyManager = std::make_unique<HostDeviceSyncNotifyManager>();
 
     fakeCommA.InitStreamManager();

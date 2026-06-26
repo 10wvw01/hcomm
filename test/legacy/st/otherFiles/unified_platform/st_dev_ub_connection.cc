@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -98,7 +98,7 @@ TEST(DevUbConnectionTest, rma_net_connection_prepare_write_tasks_in_offload_mode
     BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
     LinkData     linkData(portType, 0, 1, 0, 1);
  
-    MOCKER(HrtRaQpCreate).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(fakeQpHandle));
+    MOCKER(HrtRaQpCreate).stubs().with(any(), any(), any()).will(returnValue(fakeQpHandle));
     HrtRaUbSendWrRespParam postSendRes1;
     postSendRes1.dwqeSize = 64;
     HrtRaUbSendWrRespParam postSendRes2;
@@ -108,7 +108,7 @@ TEST(DevUbConnectionTest, rma_net_connection_prepare_write_tasks_in_offload_mode
     postSendRes3.dwqeSize = 100;
     MOCKER(HrtRaUbPostSend)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(postSendRes1))
         .then(returnValue(postSendRes2))
         .then(returnValue(postSendRes3));
@@ -141,13 +141,13 @@ TEST(DevUbConnectionTest, rma_net_connection_prepare_write_tasks_in_offload_mode
     MemoryBuffer remoteMemBuffer10(2000, 10, 0);
     EXPECT_THROW(devUbConnection.PrepareWriteReduce(remoteMemBuffer10, localMemBuffer10, DataType::INT8, ReduceOp::SUM, config), InvalidParamsException);
  
-    MOCKER(HrtRaUbPostNops).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any());
-    MOCKER(HrtUbDbSend).stubs().with(mockcpp::any(), mockcpp::any());
+    MOCKER(HrtRaUbPostNops).stubs().with(any(), any(), any());
+    MOCKER(HrtUbDbSend).stubs().with(any(), any());
     void* ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(1));
     Stream stream;
     devUbConnection.AddNop(stream);
  
@@ -181,7 +181,7 @@ TEST(DevUbConnectionTest, rma_ub_connection_get_pi_ci_sqDepth_ok)
     // Then
     EXPECT_EQ(devUbConnection.GetPiVal(), 0);
     EXPECT_EQ(devUbConnection.GetCiVal(), 0);
-    EXPECT_EQ(devUbConnection.GetSqDepth(), 8192);
+    EXPECT_EQ(devUbConnection.GetSqDepth(), 32768);
 }
  
 TEST(DevUbConnectionTest, rma_ub_connection_get_jfcMode_and_jettyHandle_ok)
@@ -300,7 +300,7 @@ TEST(DevUbConnectionTest, IfNeedUpdatingUbCi_true)
 
 TEST(DevUbConnectionTest, tp_import_test)
 {
-    MOCKER(HrtGetDevicePhyIdByIndex).defaults().will(returnValue(static_cast<DevId>(0)));
+    MOCKER(HrtGetDevicePhyIdByIndex).defaults().will(returnValue(0));
     // construct DevUbConnection
     RdmaHandle rdmaHandle = (void *)0x1000000;
 

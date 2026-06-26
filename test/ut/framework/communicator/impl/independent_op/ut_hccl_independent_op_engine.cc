@@ -9,17 +9,12 @@
  */
 
 #include <gtest/gtest.h>
-#include "hccl/hccl_res.h"
-#include "hccl/hccl_res_expt.h"
+#include "hccl_api.h"
 #include "../../hccl_api_base_test.h"
 #include "hccl_tbe_task.h"
 #include "adapter_hal.h"
 #include "dispatcher_ctx.h"
 #include "hcomm_primitives.h"
-#include "launch_aicpu.h"
-#include "hccl_rank_graph.h"
-#include "aicpu_launch_manager.h"
-#include "llt_hccl_stub_rank_graph.h"
 
 using namespace hccl;
 static const char* RANKTABLE_FILE_NAME = nullptr;
@@ -61,11 +56,10 @@ TEST_F(HcclIndependentOpEngineTest, Ut_HcclThreadAcquire_When_Param_Is_Invalid_E
     EXPECT_EQ(ret, HCCL_E_PARA);
     ret = HcclThreadAcquire(comm, CommEngine::COMM_ENGINE_CPU_TS , 2, 1, threads);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquire).stubs().will(returnValue(HCCL_E_UNAVAIL));
-    ret = HcclThreadAcquire(comm, CommEngine::COMM_ENGINE_CPU_TS , 199, 1, threads);
+    ret = HcclThreadAcquire(comm, CommEngine::COMM_ENGINE_CPU_TS , 39, 1, threads);
     EXPECT_EQ(ret, HCCL_E_UNAVAIL);
-    ret = HcclThreadAcquire(comm, CommEngine::COMM_ENGINE_CPU_TS , 1, 65537, threads);
-    EXPECT_EQ(ret, HCCL_E_PARA);
+    ret = HcclThreadAcquire(comm, CommEngine::COMM_ENGINE_CPU_TS , 1, 64, threads);
+    EXPECT_EQ(ret, HCCL_E_UNAVAIL);
 }
 
 // -----HcclThreadAcquire接口host侧用例-------
@@ -82,7 +76,7 @@ void LocalCopyFfts(ThreadHandle thread) {
 
     MOCKER(GetExternalInputHcclEnableFfts)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(true));
 
     DevType deviceType = DevType::DEV_TYPE_910B;
@@ -93,12 +87,12 @@ void LocalCopyFfts(ThreadHandle thread) {
 
     MOCKER(GetExternalInputHcclAicpuUnfold)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(false));
 
     MOCKER(GetWorkflowMode)
     .stubs()
-    .with(mockcpp::any())
+    .with(any())
     .will(returnValue(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE));
 
     DispatcherCtxPtr ctx;
@@ -152,7 +146,7 @@ TEST_F(HcclIndependentOpEngineTest, Ut_HcclThreadAcquire_When_Alloced_Threads_Mo
     }
 
     ThreadHandle thread3[2] = {0};
-    ret = HcclThreadAcquire(comm, g_hostEngine, 1, 65535, thread3);
+    ret = HcclThreadAcquire(comm, g_hostEngine, 1, 61, thread3);
     EXPECT_EQ(ret, HCCL_E_UNAVAIL);
 }
 
@@ -160,8 +154,8 @@ TEST_F(HcclIndependentOpEngineTest, Ut_HcclThreadAcquire_When_Alloced_Threads_Mo
 TEST_F(HcclIndependentOpEngineTest, Ut_HcclThreadAcquire_When_Alloced_Notify_Morethan_Quota_Expect_Unavailable)
 {
     ThreadHandle thread1[2] = {0};
-    HcclResult ret = HcclThreadAcquire(comm, g_hostEngine, 2, 100000, thread1);
-    EXPECT_EQ(ret, HCCL_E_PARA);
+    HcclResult ret = HcclThreadAcquire(comm, g_hostEngine, 2, 100, thread1);
+    EXPECT_EQ(ret, HCCL_E_UNAVAIL);
 }
 
 // -----CommGetNotifyNumInThread接口host侧用例-------
@@ -200,116 +194,4 @@ TEST_F(HcclIndependentOpEngineTest, Ut_CommGetNotifyNumInThread_When_Param_Is_In
 
     ret = HcclGetNotifyNumInThread(comm, thread1[0], CommEngine::COMM_ENGINE_RESERVED, &getNotifyNum);
     EXPECT_EQ(ret, HCCL_E_PARA);
-}
-
-// -----HcclThreadExportToCommEngine接口host侧用例-------
-TEST_F(HcclIndependentOpEngineTest, Ut_HcclThreadExportToCommEngine_When_Param_Is_Invalid)
-{
-    ThreadHandle threads[1] = {0};
-    ThreadHandle exportedThreads[1] = {0};
-
-    // 通信域为空
-    HcclResult ret = HcclThreadExportToCommEngine(nullptr, 1, threads, CommEngine::COMM_ENGINE_CPU, exportedThreads);
-    EXPECT_EQ(ret, HCCL_E_PTR);
-
-    // 需要转换的thread为0
-    ret = HcclThreadExportToCommEngine(comm, 0, threads, CommEngine::COMM_ENGINE_CPU, exportedThreads);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-    // 需要转换的thread超过40
-    ret = HcclThreadExportToCommEngine(comm, 41, threads, CommEngine::COMM_ENGINE_CPU, exportedThreads);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-
-    // 需要导入的地址为空
-    ret = HcclThreadExportToCommEngine(comm, 1, nullptr, CommEngine::COMM_ENGINE_CPU, exportedThreads);
-    EXPECT_EQ(ret, HCCL_E_PTR);
-
-    // 目标引擎非法
-    ret = HcclThreadExportToCommEngine(comm, 1, threads, CommEngine::COMM_ENGINE_RESERVED, exportedThreads);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-
-    // 导出地址为空
-    ret = HcclThreadExportToCommEngine(comm, 1, threads, CommEngine::COMM_ENGINE_CPU, nullptr);
-    EXPECT_EQ(ret, HCCL_E_PTR);
-}
-
-TEST_F(HcclIndependentOpEngineTest, Ut_HcclThreadExportToCommEngine_When_Engine_Is_Cpu)
-{
-    ThreadHandle threads[1] = {1};
-    ThreadHandle exportedThreads[1] = {2};
-
-    // 未知threadHandle
-    HcclResult ret = HcclThreadExportToCommEngine(comm, 1, threads, CommEngine::COMM_ENGINE_CPU, exportedThreads);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-
-    // 添加thread 
-    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
-    auto &threadMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr().threadMgr_;
-    threadMgr->threadHandleOthersToCpu_[threads[0]] = exportedThreads[0];
-    ret = HcclThreadExportToCommEngine(comm, 1, threads, CommEngine::COMM_ENGINE_CPU, exportedThreads);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(HcclIndependentOpEngineTest, Ut_HcclThreadExportToCommEngine_When_Engine_Is_Aicpu)
-{
-    ThreadHandle threads[1] = {1};
-    ThreadHandle exportedThreads[1] = {2};
-
-    // 未知threadHandle
-    HcclResult ret = HcclThreadExportToCommEngine(comm, 1, threads, CommEngine::COMM_ENGINE_AICPU_TS, exportedThreads);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-
-    // 添加thread 
-    MOCKER(AicpuAclKernelLaunch).stubs().will(returnValue(HCCL_SUCCESS));
-
-    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
-    auto &threadMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr().threadMgr_;
-    threadMgr->HcclThreadAcquireWithStream(CommEngine::COMM_ENGINE_CPU, nullptr, 1, threads);
-    ret = HcclThreadExportToCommEngine(comm, 1, threads, CommEngine::COMM_ENGINE_AICPU_TS, exportedThreads);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-
-    // A5流程
-    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
-    bool isDeviceSide{false};
-    MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&hcclComm::GetAicpuCommState).stubs().will(returnValue(true));
-    MOCKER_CPP(&AicpuLaunchMgr::ThreadKernelLaunchForComm).stubs().will(returnValue(0));
-    MOCKER_CPP(&HcclCommProfiling::ReportKernel).stubs().will(returnValue(0));
-    MOCKER_CPP(&CommEngineResMgr::HcclThreadExportToCommEngine).stubs().will(returnValue(HCCL_SUCCESS));
-
-    void *commV2 = (void *)0x2000;
-    RankGraphStub rankGraphStub;
-    std::shared_ptr<Hccl::RankGraph> rankGraphV2 = rankGraphStub.Create2PGraph();
-    u32 rank = 1;
-    HcclMem cclBuffer;
-    cclBuffer.size = 1;
-    cclBuffer.type = HcclMemType::HCCL_MEM_TYPE_HOST;
-    cclBuffer.addr = (void *)0x1000;
-
-    char commName[ROOTINFO_INDENTIFIER_MAX_LENGTH] = {};
-    HcclCommConfig config;
-    UtInitHcclCommConfig(config);
-    config.hcclOpExpansionMode = 1;           // 非CCU模式，避免拉起CCU平台层
-    config.hcclRdmaTrafficClass = 0xFFFFFFFF; // 不配置RDMA Traffic Class
-    config.hcclRdmaServiceLevel = 0xFFFFFFFF; // 不配置RDMA Service Level
-    ret = hcclComm->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    comm = static_cast<HcclComm>(hcclComm);
-    ret = HcclThreadExportToCommEngine(comm, 1, threads, CommEngine::COMM_ENGINE_AICPU_TS, exportedThreads);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(HcclIndependentOpEngineTest, Ut_PrintLinksInfo)
-{
-    RankGraphV1 rankGraph_;
-    CommLink link;
-    CommLinkInit(&link, 1);
-    link.srcEndpointDesc.loc.device.devPhyId = 0;
-    link.srcEndpointDesc.loc.device.superDevId = 0;
-    link.srcEndpointDesc.loc.device.serverIdx = 0;
-    link.srcEndpointDesc.loc.device.superPodIdx = 0;
-    link.dstEndpointDesc.loc.device.devPhyId = 1;
-    link.dstEndpointDesc.loc.device.superDevId = 1;
-    link.dstEndpointDesc.loc.device.serverIdx = 1;
-    link.dstEndpointDesc.loc.device.superPodIdx = 1;
-    rankGraph_.PrintLinksInfo(link);
 }

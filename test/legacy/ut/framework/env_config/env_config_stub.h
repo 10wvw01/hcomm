@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -31,8 +31,6 @@ const std::map<std::string, std::string> defaultEnvCfgMap = {
         {"HCCL_RDMA_SL", "3"},
         {"HCCL_RDMA_TIMEOUT", "6"},
         {"HCCL_RDMA_RETRY_CNT", "5"},
-        {"HCCL_RDMA_QPS_PER_CONNECTION", "1"},
-        {"HCCL_MULTI_QP_THRESHOLD", "512"},
         {"HCCL_INTRA_PCIE_ENABLE", "1"},
         {"HCCL_INTRA_ROCE_ENABLE", "0"},
         {"HCCL_INTER_HCCS_DISABLE", "FALSE"},

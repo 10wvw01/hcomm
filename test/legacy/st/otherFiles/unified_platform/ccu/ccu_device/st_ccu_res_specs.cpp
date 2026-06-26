@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -81,13 +81,13 @@ void MockDoOnce() // 提供给其他用例使用的ccu资源打桩，使用后�
 
     MOCKER(HrtRaCustomChannel)
         .stubs()
-        .with(mockcpp::any(), outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)),
+        .with(any(), outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)),
             outBoundP(reinterpret_cast<void *>(&inBuff), sizeof(inBuff)));
     MOCKER(HrtGetDeviceCount).stubs().with().will(returnValue(8));
     MOCKER(HrtGetSocVer).stubs().with().will(returnValue(0));
     MOCKER(HrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(0));
     DevType deviceType = DevType::DevType::DEV_TYPE_910A3;
     MOCKER(HrtGetDeviceType)
@@ -98,7 +98,7 @@ void MockDoOnce() // 提供给其他用例使用的ccu资源打桩，使用后�
     RdmaHandle handlePtr = handle.get();
     MOCKER(HrtRaUbCtxInit)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(handlePtr));
     // 避免RdmaHandle空指针
     
@@ -112,7 +112,7 @@ void MockDoOnce() // 提供给其他用例使用的ccu资源打桩，使用后�
 
     MOCKER(HrtRaGetDevEidInfoList)
         .stubs()
-        .with(mockcpp::any())
+        .with(any())
         .will(returnValue(eidInfoListStbu));
     MOCKER(GetUbToken).stubs().will(returnValue(1));
 
@@ -144,7 +144,7 @@ void MockCcuOneDieResource(CcuResSpecifications &ccuResSpecs,
     const int32_t devLogicId, const uint8_t dieId,
     const CcuVersion ccuVersion)
 {
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
 
     ccuResSpecs.Init(devLogicId);
     ccuResSpecs.ccuVersion = ccuVersion;
@@ -179,7 +179,7 @@ TEST_F(CcuResSpecsTest, St_Init_When_CcuDriverOk_Expect_Return_Ok)
 {
     MOCKER(HrtRaCustomChannel).stubs().will(invoke(MockCcuDriverInterfaceReturnDieEnableStub));
 
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(MAX_MODULE_DEVICE_NUM));
     CcuResSpecifications ccuResSpecs;
     const int32_t devLogicId = MAX_MODULE_DEVICE_NUM; // 避免影响其他用例
     ccuResSpecs.Init(devLogicId);
