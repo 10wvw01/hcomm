@@ -47,6 +47,12 @@ bool CcuRepLoop::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &
         THROW<CcuApiException>("Reference To Invalid LoopBlock");
     }
 
+    HCCL_INFO("[CcuRepLoop::Translate][TRACE] curInstrId[%u], loopBlock->StartInstrId[%u], loopBlock->InstrCount[%u], "
+              "loopStart[%u], loopEnd[%u], loopBlockTranslated[%d]",
+              instrId, loopBlock->StartInstrId(), loopBlock->InstrCount(),
+              loopBlock->StartInstrId(), loopBlock->StartInstrId() + loopBlock->InstrCount() - 1,
+              static_cast<int>(loopBlock->Translated()));
+
     LoopInstr(instr++, loopBlock->StartInstrId(), loopBlock->StartInstrId() + loopBlock->InstrCount() - 1,
               loopParam.Id());
 

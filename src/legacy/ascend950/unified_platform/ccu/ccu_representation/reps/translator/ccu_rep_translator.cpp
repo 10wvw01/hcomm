@@ -186,6 +186,13 @@ CcuInstrInfo CcuRepTranslator::Translate(const std::vector<std::shared_ptr<CcuRe
     CcuInstr *instr      = instrInfo.instrVec.data();
     uint16_t  curInstrId = startInstrId;
 
+    HCCL_INFO("[CcuRepTranslator::Translate][TRACE_ENTER] startInstrId[%u], isFuncBlock[%d], repVec.size[%zu]",
+              startInstrId, static_cast<int>(isFuncBlock), repVec.size());
+    for (uint32_t i = 0; i < repVec.size(); i++) {
+        HCCL_INFO("[CcuRepTranslator::Translate][TRACE_REP] repIdx[%u], type[%d], label[%s]",
+                  i, static_cast<int>(repVec[i]->Type()), repVec[i]->Describe().c_str());
+    }
+
     BindResource(isFuncBlock);
 
     // 翻译LoopBlock
@@ -220,6 +227,11 @@ CcuInstrInfo CcuRepTranslator::Translate(const std::vector<std::shared_ptr<CcuRe
     instrInfo.missionStartInstrId = missionStartInstrId;
     instrInfo.missionInstrCount   = curInstrId - missionStartInstrId;
     instrInfo.instrVec.resize(instrInfo.instrCount);
+
+    HCCL_INFO("[CcuRepTranslator::Translate][TRACE_EXIT] startInstrId[%u], instrCount[%u], "
+              "missionStartInstrId[%u], missionInstrCount[%u], endInstrId[%u]",
+              instrInfo.startInstrId, instrInfo.instrCount,
+              instrInfo.missionStartInstrId, instrInfo.missionInstrCount, curInstrId);
 
     DumpInstruction(instrInfo);
     DumpRep(repVec, instrInfo);
