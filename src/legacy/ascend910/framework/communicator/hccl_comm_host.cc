@@ -370,6 +370,9 @@ namespace hccl
             __func__, collComm_->GetCommId().c_str(), commAicpuParam_.deviceLogicId, commAicpuParam_.devicePhyId,
             commAicpuParam_.deviceType, commAicpuParam_.userRank, commAicpuParam_.userRankSize, opExpansionMode,
             commAicpuParam_.commConfig.taskExceptionEnable, commAicpuParam_.commConfig.notifyWaitTimeout);
+            
+            return HCCL_SUCCESS; 
+    }
 
     HcclResult hcclComm::InitCollCommInner(uint32_t userRank)
     {
