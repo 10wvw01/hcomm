@@ -1452,15 +1452,15 @@ HcclResult TaskExceptionHandler::Init()
     if (communicatorCount_.fetch_add(1) == 0){
         HCCL_RUN_INFO("[TaskExceptionHandler][%s] register taskFailCallback", __func__);
         CHK_RET(hrtRegTaskFailCallbackByModule(Callback));
-    }
 
-    maxStrCount = STREAM_COUNT_UPPER_LIMIT;
-    maxTaskCount = TASK_COUNT_UPPER_LIMIT;
-    // 单算子模式task过多的特殊处理
-    if (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
-        maxTaskCount = TASK_COUNT_UPPER_LIMIT_OP_BASE;
+        maxStrCount = STREAM_COUNT_UPPER_LIMIT;
+        maxTaskCount = TASK_COUNT_UPPER_LIMIT;
+        // 单算子模式task过多的特殊处理
+        if (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
+            maxTaskCount = TASK_COUNT_UPPER_LIMIT_OP_BASE;
+        }
+        HCCL_INFO("get from RTS the max stream count[%u] the max task count[%u]", maxStrCount, maxTaskCount);
     }
-    HCCL_INFO("get from RTS the max stream count[%u] the max task count[%u]", maxStrCount, maxTaskCount);
 
     if (GetExternalInputHcclEnableFfts() &&
         GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE &&
