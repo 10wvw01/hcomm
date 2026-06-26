@@ -1136,8 +1136,8 @@ HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct Tp
     HCCL_INFO("[DevUbConnection::%s] rmtIpv4Str[%s], dip[%u:%u:%u:%u]",
         __func__, rmtIp, tpAttr.dip[12], tpAttr.dip[13], tpAttr.dip[14], tpAttr.dip[15]);
 
-    if (attrBitmapCurrent == attrBitmap &&
-        IpArrayCompare(tpAttrCurrent.sip, tpAttr.sip) && IpArrayCompare(tpAttrCurrent.dip, tpAttr.dip)) {
+    if (IpArrayCompare(tpAttrCurrent.sip, tpAttr.sip) && IpArrayCompare(tpAttrCurrent.dip, tpAttr.dip)) {
+        HCCL_INFO("[DevUbConnection::%s] tpAttr already set, skip set.", __func__);
         return HCCL_SUCCESS;
     }
 
