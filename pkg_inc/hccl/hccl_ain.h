@@ -42,7 +42,7 @@ typedef uint32_t HcclConnectType;
 typedef struct HcclDevCommReqDef {
     CommAbiHeader abiHeader;
     HcclDevResReq_t *resReqList; // 链表
-    uint32_t wordBarrierCount;
+    uint32_t worldBarrierCount;
     uint32_t railBarrierCount;
     uint32_t customBarrierCount;
     uint32_t signalCount; // 多少个uint64
