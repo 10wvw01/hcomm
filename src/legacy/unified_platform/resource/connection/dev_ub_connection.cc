@@ -205,6 +205,20 @@ void DevUbConnection::GetTimeOut() // 直接基于环境变量控制
 
 void DevUbConnection::AdvanceUbConnAfterTpInfoReady()
 {
+    if (tpProtocol == TpProtocol::UBOE) {
+        struct TpAttr tpAttr = {0};
+        uint32_t attrBitmap = 0xFCU;
+        // 获取tp attr，检查是否已经填过相同的tp attr
+        if (GetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
+            HCCL_ERROR("[DevUbConnection::%s] GetTpAttrAsync failed, %s", __func__, Describe().c_str());
+            ThrowAbnormalStatus(std::string(__func__));
+        }
+        // 设置tp attr(sip dip等)
+        if (SetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
+            HCCL_ERROR("[DevUbConnection::%s] SetTpAttrAsync failed, %s", __func__, Describe().c_str());
+            ThrowAbnormalStatus(std::string(__func__));
+        }
+    }
     if (isdevUsed) {
         GetTimeOut();
         CreateJetty(isdevUsed);
@@ -335,9 +349,6 @@ void DevUbConnection::ParseRmtExchangeDto(const Serializable &rmtDto)
 
 void DevUbConnection::ImportRmtDto()
 {
-    struct TpAttr tpAttr = {0};
-    uint32_t attrBitmap = (tpProtocol == TpProtocol::UBOE) ? 0xFCU : 0U;
-
     if (ubConnStatus == UbConnStatus::READY) {
         HCCL_WARNING("[DevUbConnection][%s] import jetty already, %s.",
                      __func__, Describe().c_str());
@@ -347,18 +358,6 @@ void DevUbConnection::ImportRmtDto()
     if (ubConnStatus != UbConnStatus::JETTY_CREATED) {
         HCCL_ERROR("[DevUbConnection][%s] failed, ubConnStatus[%s] is not expected.",
             __func__, ubConnStatus.Describe().c_str());
-        ThrowAbnormalStatus(std::string(__func__));
-    }
-
-    // 获取tp attr，检查是否已经填过相同的tp attr
-    if ((tpProtocol == TpProtocol::UBOE) && GetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
-        HCCL_ERROR("[DevUbConnection::%s] GetTpAttrAsync failed, %s", __func__, Describe().c_str());
-        ThrowAbnormalStatus(std::string(__func__));
-    }
-
-    // 设置tp attr(sip dip等)
-    if ((tpProtocol == TpProtocol::UBOE) && SetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
-        HCCL_ERROR("[DevUbConnection::%s] SetTpAttrAsync failed, %s", __func__, Describe().c_str());
         ThrowAbnormalStatus(std::string(__func__));
     }
 
