@@ -336,7 +336,7 @@ void DevUbConnection::ParseRmtExchangeDto(const Serializable &rmtDto)
 void DevUbConnection::ImportRmtDto()
 {
     struct TpAttr tpAttr = {0};
-    uint32_t attrBitmap = 0;
+    uint32_t attrBitmap = (tpProtocol == TpProtocol::UBOE) ? 0xFCU : 0U;
 
     if (ubConnStatus == UbConnStatus::READY) {
         HCCL_WARNING("[DevUbConnection][%s] import jetty already, %s.",
@@ -1120,8 +1120,8 @@ HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct Tp
         6-vlan_id: 12 bit           7-vlan_en: 1 bit        8-dscp: 6 bit
         9-at_times: 5 bit           10-sl: 4 bit             11-ttl: 8 bit
     */
-    uint32_t attrBitmap = 252;
-    struct TpAttr tpAttr = tpAttrCurrent;
+    uint32_t attrBitmap = 0xFCU;
+    struct TpAttr tpAttr = {0};
 
     // 填充本端IP
     // inet_pton: 将点分十进制IP转为网络字节序的二进制 sip: 128 bit->16字节，IPv4填充前4字节，后12字节留空
