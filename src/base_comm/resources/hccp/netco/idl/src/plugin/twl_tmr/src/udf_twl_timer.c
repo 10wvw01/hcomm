@@ -211,7 +211,7 @@ UdfTwlTimerWheel *UdfTwlTimerGetRunningWheel(UdfTwlTimerWheelCtrl *wheelCtrl, Ud
     return timerWheel;
 }
 
-void UdfTwlTimerDestoryWheelInst(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimerWheel *timerWheel)
+void UdfTwlTimerDestroyWheelInst(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimerWheel *timerWheel)
 {
     UdfTwlTimerInst *timerInst = NULL;
     uint32_t uiIndex;
@@ -236,7 +236,7 @@ void UdfTwlTimerDestoryWheelInst(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimerWhe
     Timer_MemFree(&wheelCtrl->appInfo, timerWheel);
 }
 
-void UdfTwlTimerDestoryWheel(void *param)
+void UdfTwlTimerDestroyWheel(void *param)
 {
     UdfTwlTimerWheelCtrl *wheelCtrl = (UdfTwlTimerWheelCtrl *)param;
     if (wheelCtrl == NULL || wheelCtrl->magic != UDF_TWL_TIMER_MAGIC) {
@@ -244,7 +244,7 @@ void UdfTwlTimerDestoryWheel(void *param)
     }
 
     for (uint32_t i = 0; i < (uint32_t)UDF_TWL_TIMER_WHEEL_BUTT; i++) {
-        UdfTwlTimerDestoryWheelInst(wheelCtrl, wheelCtrl->wheelList[i]);
+        UdfTwlTimerDestroyWheelInst(wheelCtrl, wheelCtrl->wheelList[i]);
     }
 
     Timer_MemFree(&wheelCtrl->appInfo, wheelCtrl);
@@ -494,7 +494,7 @@ UdfTwlTimerWheel *UdfTwlTimerInitWheelInst(UdfTwlTimerWheelCtrl *wheelCtrl, uint
     ret = UdfTwlTimerCheckWheelValid(wheelCtrl, level);
     if (ret != UDF_OK) {
         LOG_INNER_ERR("UDF init timer wheel, wheel create invalid.");
-        UdfTwlTimerDestoryWheelInst(wheelCtrl, timerWheel);
+        UdfTwlTimerDestroyWheelInst(wheelCtrl, timerWheel);
         wheelCtrl->wheelList[level] = NULL;
         return NULL;
     }
@@ -540,7 +540,7 @@ uint32_t UdfTwlTimerInitWheel(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimerWheelT
     ret = UdfTwlTimerResizeBaseTimer(wheelCtrl, interval, type);
     if (ret != UDF_OK) {
         LOG_INNER_ERR("UDF init timer wheel reset timeout interval unsuccessfully.");
-        UdfTwlTimerDestoryWheelInst(wheelCtrl, timerWheel);
+        UdfTwlTimerDestroyWheelInst(wheelCtrl, timerWheel);
         wheelCtrl->wheelList[type] = NULL;
         return UDF_ERROR;
     }
@@ -932,7 +932,7 @@ BaseTimerAttr UdfTwlTimerCreateBaseAttr(TimerAppInfo *appInfo, char *name)
     }
 
     ret = BASE_TimerSetAttr(attr, BASE_TIMER_ATTR_USRPARAM_DESTRUCTOR,
-        (void *)(uintptr_t)UdfTwlTimerDestoryWheel, sizeof(void *));
+        (void *)(uintptr_t)UdfTwlTimerDestroyWheel, sizeof(void *));
     if (ret != BASE_TIMER_ERRNO_OK) {
         BASE_TimerDestroyAttr(appInfo, attr);
         return NULL;

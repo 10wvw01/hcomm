@@ -409,7 +409,7 @@ HcclResult AicpuHcclProcess::AicpuGetCommAll(std::vector<std::pair<std::string, 
     return HCCL_SUCCESS;
 }
 
-void AicpuHcclProcess::AicpuDestoryCommbyGroup(const std::string &group)
+void AicpuHcclProcess::AicpuDestroyCommbyGroup(const std::string &group)
 {
     auto iter = g_commAicpuInfo.commMap.find(group);
     if (iter == g_commAicpuInfo.commMap.end()) {

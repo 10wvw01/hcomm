@@ -292,16 +292,16 @@ void CcuTransportMgr::Clean()
     for (auto& tmp : batchDeleteJettyInfo.deleteJettyList) {
         auto& rdmaHandle = tmp.first;
         auto& delJettys = tmp.second;
-        auto ret = HrtRaCtxQpDestoryBatch(rdmaHandle, delJettys, failJettyHandles);
+        auto ret = HrtRaCtxQpDestroyBatch(rdmaHandle, delJettys, failJettyHandles);
         for (u64 failJetty : failJettyHandles) {
             HCCL_ERROR("[%s]delete jetty[%llu] fail", __func__, failJetty);
         }
         if (ret == HCCL_E_INTERNAL || ret == HCCL_E_TIMEOUT) {
-            HCCL_ERROR("[%s]HrtRaCtxQpDestoryBatch finish, ret[%u], rdmaHandle[%p], originalJettyCount[%u], undeleteJettyCount[%u]",
+            HCCL_ERROR("[%s]HrtRaCtxQpDestroyBatch finish, ret[%u], rdmaHandle[%p], originalJettyCount[%u], undeleteJettyCount[%u]",
                 __func__, ret, rdmaHandle, delJettys.size(), failJettyHandles.size());
             continue;
         } else {
-            HCCL_INFO("[%s]HrtRaCtxQpDestoryBatch finish, ret[%u], rdmaHandle[%p], originalJettyCount[%u], undeleteJettyCount[%u]",
+            HCCL_INFO("[%s]HrtRaCtxQpDestroyBatch finish, ret[%u], rdmaHandle[%p], originalJettyCount[%u], undeleteJettyCount[%u]",
                 __func__, ret, rdmaHandle, delJettys.size(), failJettyHandles.size());
         }
         failJettyHandles.clear();
