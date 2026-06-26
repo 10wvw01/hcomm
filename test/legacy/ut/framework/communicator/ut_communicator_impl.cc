@@ -171,7 +171,6 @@ protected:
         MOCKER_CPP(&CcuResBatchAllocator::Init).stubs().will(ignoreReturnValue());
         MOCKER_CPP(&CtxMgrImp::Init).stubs().will(ignoreReturnValue());
         fakeComm.devLogicId = 0;
-        MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
         fakeComm.myRank = 0;
         fakeComm.id = "testTag";
         fakeComm.streamManager->opbase = make_unique<OpbaseStreamManager>(&fakeComm);
@@ -1028,7 +1027,6 @@ TEST_F(CommunicatorImplTest, RecoverComm_NormalCase)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     MOCKER(memset_s).stubs().with(mockcpp::any()).will(returnValue(0));
     CommunicatorImpl comm;
     comm.RegisterAcceStateCallBack(CommunicatorCallback());
@@ -1077,7 +1075,6 @@ TEST_F(CommunicatorImplTest, RecoverComm_StdException)
     SnapShotComm snapShotComm;
     u32 step = 0;
     const char *filePath = "test";
-    MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     HcclResult result = fakeComm.RecoverComm(snapShotComm, step, filePath);
     EXPECT_EQ(result, HcclResult::HCCL_E_INTERNAL);
     EXPECT_EQ(fakeComm.GetCommStatus(), CommStatus::COMM_IDLE);
@@ -1092,7 +1089,6 @@ TEST_F(CommunicatorImplTest, RecoverSubComm_InitFlagTrue)
     u32 step = 0;
 
     const char *filePath = "test";
-    MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     HcclResult result = comm.RecoverComm(snapShotComm, step, filePath);
     EXPECT_EQ(result, HcclResult::HCCL_E_INTERNAL);
     EXPECT_TRUE(comm.initFlag);
@@ -1126,7 +1122,6 @@ TEST_F(CommunicatorImplTest, RecoverComm_SubCommNormalCase)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     MOCKER(memset_s).stubs().with(mockcpp::any()).will(returnValue(0));
 
     s32 myRank = 0;
@@ -1158,10 +1153,8 @@ TEST_F(CommunicatorImplTest, RecoverComm_SubComStdException)
     u32 step = 1;
 
     fakeComm.initFlag = false;
-    fakeComm.SetCommStatus(CommStatus::COMM_IDLE);
-    MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    fakeComm.SetCommStatus(CommStatus::COMM_IDLE)
     HcclResult result = fakeComm.RecoverComm(snapShotComm, virtualTopo, step);
-
     // 检查结果
     EXPECT_EQ(result, HcclResult::HCCL_E_PARA);
     EXPECT_EQ(fakeComm.GetCommStatus(), CommStatus::COMM_IDLE);
@@ -1178,7 +1171,6 @@ TEST_F(CommunicatorImplTest, RecoverComm_SubComInitFlagTrue)
     std::unique_ptr<RankGraph> virtualTopo = std::make_unique<RankGraph>(myRank);
     u32 step = 0;
 
-    MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     HcclResult result = comm.RecoverComm(snapShotComm, virtualTopo, step);
     EXPECT_EQ(result, HcclResult::HCCL_E_INTERNAL);
     EXPECT_EQ(comm.GetCommStatus(), CommStatus::COMM_IDLE);
@@ -1194,7 +1186,6 @@ TEST_F(CommunicatorImplTest, RecoverSubComm_InitFlagFalse)
     u32 step = 10;
 
     comm.initFlag = false;
-    MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     HcclResult result = comm.RecoverSubComm(snapShotSubComm, subCommImpl.get(), step);
     EXPECT_EQ(result, HcclResult::HCCL_E_INTERNAL);
     EXPECT_EQ(comm.GetCommStatus(), CommStatus::COMM_IDLE);
@@ -1217,7 +1208,6 @@ TEST_F(CommunicatorImplTest, should_no_throw_exception_when_only_ccu_enabled)
     MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
     MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
-    MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     Buffer *buf = nullptr;
     LocalRmaBuffer *rmaBuf = nullptr;
     MOCKER_CPP(&DataBufManager::Get).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(buf));
@@ -2058,7 +2048,6 @@ TEST_F(CommunicatorImplTest, Ut_CommunicatorImpl_When_EnableSuperFastLoad_Expect
     MOCKER(RaTlvRequest).stubs().will(returnValue(0));
     void* mockTlvHandle = reinterpret_cast<void*>(0x1234);
     MOCKER_CPP(&HccpTlvHdcManager::GetTlvHandle).stubs().will(returnValue(mockTlvHandle));
-    MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     MOCKER(rtCCULaunch).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&CommunicatorImpl::ReportProfInfo).stubs();
     MOCKER(CcuCtxMgr::GetProfilingInfo).stubs().will(invoke(GetProfilingInfoStub));
@@ -3088,17 +3077,6 @@ TEST_F(CommunicatorImplTest, Ut_GetRanksByTopoInst_When_ErrorNetType_Expect_Retu
     auto ret = comm.GetRanksByTopoInst(netLayer, topoInstId, &ranks, &rankNum);
     EXPECT_EQ(ret, HCCL_E_PARA);
 
-}
-
-TEST_F(CommunicatorImplTest, Ut_TryInitCcuFeature_When_AccStateIsNotCcu_Expect_OK)
-{
-    GlobalMockObject::verify();
-    MOCKER_CPP(&TpManager::Init).stubs();
-    CommunicatorImpl comm;
-    comm.devLogicId = 40; // 40: 避免影响其他用例
-    comm.rankSize = 2;
-    comm.commExecuteConfig.accState = AcceleratorState::AICPU_TS;
-    comm.isAicpuKernelLaunched = false;
 }
 
 class FakeAivCollAlgComponent : public CollAlgComponent {

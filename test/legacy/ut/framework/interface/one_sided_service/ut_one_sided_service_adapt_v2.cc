@@ -256,7 +256,6 @@ TEST_F(OneSidedUtV2, ut_HcclBatchPutV2_func)
     EXPECT_EQ(rt_ret, RT_ERROR_NONE);
     char* rank_table_file = "./ut_opbase_test.json";
     MOCKER(RaTlvRequest).stubs().will(returnValue(0));
-    MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     MOCKER_CPP(static_cast<HcclResult (HcclCommunicator::*)(const std::string &)>(&HcclCommunicator::Init))
         .stubs()
         .with(mockcpp::any())
