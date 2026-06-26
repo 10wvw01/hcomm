@@ -22,6 +22,10 @@ extern "C" {
 
 #define HCOMM_NIC_PLUGIN_ABI_VERSION 1U
 #define HCOMM_NIC_PLUGIN_MAX_PROTOCOLS 4U
+#define HCOMM_NIC_ENDPOINT_OPS_MAGIC_WORD 0x0fcf0f2fU
+#define HCOMM_NIC_ENDPOINT_OPS_VERSION 1U
+#define HCOMM_NIC_CHANNEL_OPS_MAGIC_WORD 0x0fcf0f3fU
+#define HCOMM_NIC_CHANNEL_OPS_VERSION 1U
 
 typedef enum {
     HCOMM_NIC_PROTO_HCCS = 0,
@@ -36,7 +40,8 @@ typedef enum {
     HCOMM_NIC_PROTO_CUSTOM_BASE = 1000,
 } HcommNicProtocol;
 
-typedef struct HcommNicEndpointOps {
+typedef struct {
+    CommAbiHeader header;
     int32_t (*init)(void *ctx);
     int32_t (*registerMemory)(void *ctx, const CommMem *mem, const char *tag, void **handle);
     int32_t (*unregisterMemory)(void *ctx, void *handle);
@@ -47,7 +52,8 @@ typedef struct HcommNicEndpointOps {
     int32_t (*getListenPort)(void *ctx, uint32_t *port);
 } HcommNicEndpointOps;
 
-typedef struct HcommNicChannelOps {
+typedef struct {
+    CommAbiHeader header;
     int32_t (*init)(void *ctx);
     int32_t (*getNotifyNum)(void *ctx, uint32_t *num);
     int32_t (*writeNbi)(void *ctx, void *dst, const void *src, uint64_t len);
@@ -62,17 +68,17 @@ typedef struct HcommNicChannelOps {
     int32_t (*getUserRemoteMem)(void *ctx, CommMem **mem, char ***tags, uint32_t *num);
 } HcommNicChannelOps;
 
-typedef struct HcommNicPluginInfo {
+typedef struct {
     uint32_t abiVersion;
     const char *name;
     uint32_t protocolCount;
     HcommNicProtocol protocols[HCOMM_NIC_PLUGIN_MAX_PROTOCOLS];
 } HcommNicPluginInfo;
 
-typedef const HcommNicPluginInfo *(*HcommNicPluginGetInfo_t)(void);
-typedef int32_t (*HcommNicPluginCreateEndpoint_t)(
+typedef const HcommNicPluginInfo *(*HcommNicPluginGetInfoFunc)(void);
+typedef int32_t (*HcommNicPluginCreateEndpointFunc)(
     const EndpointDesc *endpointDesc, void **outCtx, HcommNicEndpointOps **outOps);
-typedef int32_t (*HcommNicPluginCreateChannel_t)(
+typedef int32_t (*HcommNicPluginCreateChannelFunc)(
     void *epCtx, const HcommChannelDesc *channelDesc, void **outCtx, HcommNicChannelOps **outOps);
 
 const HcommNicPluginInfo *HcommNicPluginGetInfo(void);

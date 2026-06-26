@@ -11,6 +11,7 @@
 #ifndef HCOMM_NIC_PLUGIN_MANAGER_H
 #define HCOMM_NIC_PLUGIN_MANAGER_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "hcomm_c_adpt.h"
@@ -21,8 +22,8 @@ namespace hcomm {
 struct NicPluginEntry {
     void *soHandle;
     const HcommNicPluginInfo *info;
-    HcommNicPluginCreateEndpoint_t createEndpoint;
-    HcommNicPluginCreateChannel_t createChannel;
+    HcommNicPluginCreateEndpointFunc createEndpoint;
+    HcommNicPluginCreateChannelFunc createChannel;
 };
 
 struct PluginEndpointCtx {
@@ -61,6 +62,8 @@ HcommResult CreatePluginChannel(EndpointHandle endpointHandle, const HcommChanne
 HcommResult DestroyPluginChannel(ChannelHandle channelHandle);
 
 HcommResult UnsupportedPluginOp(const char *opName);
+bool IsEndpointOpAvailable(const HcommNicEndpointOps *ops, size_t opOffset, size_t opSize);
+bool IsChannelOpAvailable(const HcommNicChannelOps *ops, size_t opOffset, size_t opSize);
 
 } // namespace hcomm
 

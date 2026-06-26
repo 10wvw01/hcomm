@@ -14,6 +14,7 @@
 #include <dirent.h>
 #include <dlfcn.h>
 #include <algorithm>
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -62,7 +63,7 @@ CommProtocol ToCommProtocol(HcommNicProtocol protocol)
 }
 
 bool ValidatePluginInfo(const char *soPath, const HcommNicPluginInfo *info,
-    HcommNicPluginCreateEndpoint_t createEndpoint, HcommNicPluginCreateChannel_t createChannel)
+    HcommNicPluginCreateEndpointFunc createEndpoint, HcommNicPluginCreateChannelFunc createChannel)
 {
     if (info == nullptr) {
         HCCL_RUN_WARNING("[NicPlugin] %s exports null plugin info.", soPath);
@@ -88,6 +89,43 @@ bool ValidatePluginInfo(const char *soPath, const HcommNicPluginInfo *info,
         }
     }
     return true;
+}
+
+bool IsOpsHeaderValid(const CommAbiHeader &header, uint32_t magicWord, uint32_t version, const char *opsName)
+{
+    if (header.magicWord != magicWord) {
+        HCCL_RUN_WARNING("[NicPlugin] %s magicWord[0x%08x] mismatch, expected[0x%08x].",
+            opsName, header.magicWord, magicWord);
+        return false;
+    }
+    if (header.version != version) {
+        HCCL_RUN_WARNING("[NicPlugin] %s version[%u] mismatch, expected[%u].", opsName, header.version, version);
+        return false;
+    }
+    if (header.size < sizeof(CommAbiHeader)) {
+        HCCL_RUN_WARNING("[NicPlugin] %s size[%u] is smaller than ABI header[%zu].",
+            opsName, header.size, sizeof(CommAbiHeader));
+        return false;
+    }
+    return true;
+}
+
+bool ValidateEndpointOps(const HcommNicEndpointOps *ops)
+{
+    return ops != nullptr && IsOpsHeaderValid(ops->header, HCOMM_NIC_ENDPOINT_OPS_MAGIC_WORD,
+        HCOMM_NIC_ENDPOINT_OPS_VERSION, "endpoint ops");
+}
+
+bool ValidateChannelOps(const HcommNicChannelOps *ops)
+{
+    return ops != nullptr && IsOpsHeaderValid(ops->header, HCOMM_NIC_CHANNEL_OPS_MAGIC_WORD,
+        HCOMM_NIC_CHANNEL_OPS_VERSION, "channel ops");
+}
+
+template <typename PluginOps>
+bool IsPluginOpAvailable(const PluginOps *ops, size_t opOffset, size_t opSize)
+{
+    return ops != nullptr && ops->header.size >= opOffset + opSize;
 }
 
 void RegisterPluginProtocols(const NicPluginEntry *plugin)
@@ -132,11 +170,11 @@ void LoadOnePlugin(const std::string &path)
         return;
     }
 
-    auto getInfo = reinterpret_cast<HcommNicPluginGetInfo_t>(
+    auto getInfo = reinterpret_cast<HcommNicPluginGetInfoFunc>(
         LoadSymbol(soHandle, path.c_str(), "HcommNicPluginGetInfo"));
-    auto createEndpoint = reinterpret_cast<HcommNicPluginCreateEndpoint_t>(
+    auto createEndpoint = reinterpret_cast<HcommNicPluginCreateEndpointFunc>(
         LoadSymbol(soHandle, path.c_str(), "HcommNicPluginCreateEndpoint"));
-    auto createChannel = reinterpret_cast<HcommNicPluginCreateChannel_t>(
+    auto createChannel = reinterpret_cast<HcommNicPluginCreateChannelFunc>(
         LoadSymbol(soHandle, path.c_str(), "HcommNicPluginCreateChannel"));
     if (getInfo == nullptr || createEndpoint == nullptr || createChannel == nullptr) {
         dlclose(soHandle);
@@ -222,7 +260,8 @@ void LoadPluginsOnce()
 template <typename PluginOps>
 void DestroyPluginCtx(PluginOps *ops, void *pluginCtx)
 {
-    if (ops != nullptr && ops->destroy != nullptr) {
+    if (ops != nullptr && IsPluginOpAvailable(ops, offsetof(PluginOps, destroy), sizeof(ops->destroy)) &&
+        ops->destroy != nullptr) {
         ops->destroy(pluginCtx);
     }
 }
@@ -232,7 +271,7 @@ HcommResult InitPluginCtxOrDestroy(PluginOps *ops, void *pluginCtx)
 {
     CHK_PTR_NULL(pluginCtx);
     CHK_PTR_NULL(ops);
-    if (ops->init == nullptr) {
+    if (!IsPluginOpAvailable(ops, offsetof(PluginOps, init), sizeof(ops->init)) || ops->init == nullptr) {
         return HCCL_SUCCESS;
     }
     HcommResult ret = ops->init(pluginCtx);
@@ -272,6 +311,7 @@ HcommResult CreatePluginEndpoint(const EndpointDesc *endpoint, EndpointHandle *e
     void *pluginCtx = nullptr;
     HcommNicEndpointOps *ops = nullptr;
     CHK_RET(static_cast<HcclResult>(entry->createEndpoint(endpoint, &pluginCtx, &ops)));
+    CHK_PRT_RET(!ValidateEndpointOps(ops), HCCL_ERROR("[NicPlugin] invalid endpoint ops."), HCCL_E_PARA);
     HcommResult ret = InitPluginCtxOrDestroy(ops, pluginCtx);
     if (ret != HCCL_SUCCESS) {
         return ret;
@@ -289,9 +329,7 @@ HcommResult DestroyPluginEndpoint(EndpointHandle endpointHandle)
 {
     PluginEndpointCtx *ctx = PLUGIN_EP_CTX(endpointHandle);
     CHK_PTR_NULL(ctx);
-    if (ctx->ops != nullptr && ctx->ops->destroy != nullptr) {
-        ctx->ops->destroy(ctx->ctx);
-    }
+    DestroyPluginCtx(ctx->ops, ctx->ctx);
     delete ctx;
     return HCCL_SUCCESS;
 }
@@ -308,6 +346,7 @@ HcommResult CreatePluginChannel(EndpointHandle endpointHandle, const HcommChanne
     HcommNicChannelOps *ops = nullptr;
     CHK_RET(static_cast<HcclResult>(
         endpointCtx->entry->createChannel(endpointCtx->ctx, channelDesc, &pluginCtx, &ops)));
+    CHK_PRT_RET(!ValidateChannelOps(ops), HCCL_ERROR("[NicPlugin] invalid channel ops."), HCCL_E_PARA);
     HcommResult ret = InitPluginCtxOrDestroy(ops, pluginCtx);
     if (ret != HCCL_SUCCESS) {
         return ret;
@@ -325,9 +364,7 @@ HcommResult DestroyPluginChannel(ChannelHandle channelHandle)
 {
     PluginChannelCtx *ctx = PLUGIN_CH_CTX(channelHandle);
     CHK_PTR_NULL(ctx);
-    if (ctx->ops != nullptr && ctx->ops->destroy != nullptr) {
-        ctx->ops->destroy(ctx->ctx);
-    }
+    DestroyPluginCtx(ctx->ops, ctx->ctx);
     delete ctx;
     return HCCL_SUCCESS;
 }
@@ -336,6 +373,16 @@ HcommResult UnsupportedPluginOp(const char *opName)
 {
     HCCL_RUN_WARNING("[NicPlugin] plugin operation[%s] is not supported.", opName == nullptr ? "unknown" : opName);
     return HCCL_E_NOT_SUPPORT;
+}
+
+bool IsEndpointOpAvailable(const HcommNicEndpointOps *ops, size_t opOffset, size_t opSize)
+{
+    return ValidateEndpointOps(ops) && IsPluginOpAvailable(ops, opOffset, opSize);
+}
+
+bool IsChannelOpAvailable(const HcommNicChannelOps *ops, size_t opOffset, size_t opSize)
+{
+    return ValidateChannelOps(ops) && IsPluginOpAvailable(ops, opOffset, opSize);
 }
 
 } // namespace hcomm

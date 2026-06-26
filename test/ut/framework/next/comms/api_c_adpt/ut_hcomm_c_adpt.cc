@@ -84,6 +84,7 @@ int32_t FakePluginGetUserRemoteMem(void *ctx, CommMem **mem, char ***tags, uint3
 void FakePluginDestroyChannel(void *ctx);
 
 HcommNicEndpointOps g_fakeEndpointOps = {
+    {HCOMM_NIC_ENDPOINT_OPS_VERSION, HCOMM_NIC_ENDPOINT_OPS_MAGIC_WORD, sizeof(HcommNicEndpointOps), 0},
     FakePluginEndpointInit,
     FakePluginRegisterMemory,
     FakePluginUnregisterMemory,
@@ -94,9 +95,12 @@ HcommNicEndpointOps g_fakeEndpointOps = {
     nullptr
 };
 
-HcommNicEndpointOps g_fakeUnsupportedEndpointOps = {};
+HcommNicEndpointOps g_fakeUnsupportedEndpointOps = {
+    {HCOMM_NIC_ENDPOINT_OPS_VERSION, HCOMM_NIC_ENDPOINT_OPS_MAGIC_WORD, sizeof(HcommNicEndpointOps), 0}
+};
 
 HcommNicChannelOps g_fakeChannelOps = {
+    {HCOMM_NIC_CHANNEL_OPS_VERSION, HCOMM_NIC_CHANNEL_OPS_MAGIC_WORD, sizeof(HcommNicChannelOps), 0},
     nullptr,
     nullptr,
     nullptr,
@@ -609,7 +613,9 @@ TEST_F(HcommCAdptTest, ut_NicPluginDispatcher_When_OpUnsupported_Expect_NotSuppo
     EXPECT_EQ(PluginEndpointGetListenPort(endpointHandle, &port, handled), HCCL_E_NOT_SUPPORT);
     EXPECT_TRUE(handled);
 
-    HcommNicChannelOps unsupportedChannelOps = {};
+    HcommNicChannelOps unsupportedChannelOps = {
+        {HCOMM_NIC_CHANNEL_OPS_VERSION, HCOMM_NIC_CHANNEL_OPS_MAGIC_WORD, sizeof(HcommNicChannelOps), 0}
+    };
     PluginChannelCtx pluginChannel = {
         &unsupportedChannelOps,
         &endpointCtx,

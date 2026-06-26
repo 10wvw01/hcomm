@@ -269,7 +269,7 @@ elseif(BUILD_OPEN_PROJECT)
         COMPONENT hcomm
     )
 
-    if(ENABLE_EXPERIMENTAL AND EXISTS "${HCOMM_DIR}/experimental/plugins/host_nic/CMakeLists.txt")
-        add_subdirectory(experimental/plugins/host_nic)
+    if(ENABLE_EXPERIMENTAL AND EXISTS "${HCOMM_DIR}/experimental/base_comm/nic_plugin/CMakeLists.txt")
+        add_subdirectory(experimental/base_comm/nic_plugin)
     endif()
 endif()
