@@ -132,7 +132,7 @@ TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_CommIdMismatch_Expect_INTERN
     CheckFrameV2 localFrame;
     checker_.GenerateCheckFrameV2(localFrame);
     CheckFrameV2 remoteFrame = localFrame;
-    remoteFrame.commIdCrcArray[0] = "test1";
+    remoteFrame.commIdCrcArray[0] = 0xDEADBEEF;
 
     HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
