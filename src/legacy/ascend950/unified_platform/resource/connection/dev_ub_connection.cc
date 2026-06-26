@@ -1130,7 +1130,7 @@ bool DevUbConnection::IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[
 
 HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct TpAttr& tpAttrCurrent)
 {
-TpHandle tpHandle = tpInfo.tpHandle;
+    TpHandle tpHandle = tpInfo.tpHandle;
     uint32_t attrBitmap = (tpProtocol == TpProtocol::UBG) ? TP_ATTR_BITMAP_UBG : TP_ATTR_BITMAP_UBOE;
     struct TpAttr tpAttr = {0};
 

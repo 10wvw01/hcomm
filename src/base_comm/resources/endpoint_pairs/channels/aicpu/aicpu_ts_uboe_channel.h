@@ -60,7 +60,7 @@ public:
     HcclResult ChannelFence() override;
 
 protected:
-     MAKE_ENUM(UboeRmtBufType, NOTIFY, BUFFER)
+    MAKE_ENUM(UboeRmtBufType, NOTIFY, BUFFER)
     using RemoteBufferVec = std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>>;
     using LocalBufferVec = std::vector<Hccl::LocalUbRmaBuffer *>;
 
