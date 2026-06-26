@@ -21,6 +21,7 @@
 #include "task.h"
 #include "mc2_type.h"
 #include "hcomm/hcomm_res_entity_defs.h"
+#include <chrono>
 
 namespace Hccl {
 
@@ -102,6 +103,11 @@ private:
         CONN_INVALID);
 
     UbConnStatus ubConnStatus{UbConnStatus::INIT};
+
+    // Phase 3-B+: UbConnStatus 每状态停留观测（env HCCL_LINK_TRACE_ENABLE）。
+    // 用于拆 device URMA op（TP_INFO=RaUbGetTpInfo per-对端缓存 / JETTY_CRE=建jetty / JETTY_IMP=import jetty）的次数+耗时。
+    std::chrono::steady_clock::time_point ubConnEnterTs_{};
+    bool ubConnTraceInited_{false};
 
     RdmaHandle   rdmaHandle{nullptr};
     IpAddress    locAddr{};
