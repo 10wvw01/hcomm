@@ -228,7 +228,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
 {
     if (!initFlag) {
         initFlag = true;
-        try {
+        TRY_CATCH_RETURN(
             HrtSetDevice(inputDevLogicId);
             InitCommonData(commParams);
             InitRankGraph(inputRankGraph);
@@ -262,17 +262,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             s32 deviceLogicId = 0;
             aclrtGetDevice(&deviceLogicId);
             hccl::RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordSubCommRankTableV2(rankIdsVec.size(), rankIdsVec.data());
-        } catch (HcclException &e) {
-            HCCL_ERROR(e.what());
-            PrintBackTrace(e);
-            return e.GetErrorCode();
-        } catch (exception &e) {
-            HCCL_ERROR(e.what());
-            return HcclResult::HCCL_E_INTERNAL;
-        } catch (...) {
-            HCCL_ERROR("Unknown error occurs!");
-            return HcclResult::HCCL_E_INTERNAL;
-        }
+        );
         return HcclResult::HCCL_SUCCESS;
     }
     HCCL_ERROR("Repeated calling init method!");
