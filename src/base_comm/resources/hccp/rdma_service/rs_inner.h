@@ -322,6 +322,11 @@ struct RsAcceptInfo {
     SSL *ssl;
     uint32_t state;
 
+    /* A2: 非 SSL 路径事件驱动收 tag 的累积状态 + 入队时刻(90s 超时清扫) */
+    char tagBuf[SOCK_CONN_TAG_SIZE + SOCK_CONN_DEV_ID_SIZE];
+    int tagRecvLen;
+    struct timeval acceptStart;
+
     struct RsListHead list;
 };
 
@@ -354,6 +359,7 @@ struct RsConnCb {
     int eventfd;
     int epollfd;
     int scopeId;
+    int timerfd; /* A2: 周期触发清扫 serverAcceptList 里超时未收完 tag 的 accept */
 
     pthread_mutex_t connMutex;
     struct rs_cb *rscb;
