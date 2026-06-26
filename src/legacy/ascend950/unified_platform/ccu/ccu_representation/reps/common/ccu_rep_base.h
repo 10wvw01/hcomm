@@ -48,6 +48,7 @@ public:
     bool       Translated() const;
     uint16_t StartInstrId() const;
     virtual uint16_t InstrCount();
+    virtual void ResetTranslationState();
 
 protected:
     CcuRepType type{CcuRepType::BASE};
