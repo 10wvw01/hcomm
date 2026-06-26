@@ -1,12 +1,12 @@
-/**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+﻿/**
+聽* Copyright (c) 2025 Huawei Technologies Co., Ltd.
+聽* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+聽* CANN Open Software License Agreement Version 2.0 (the "License").
+聽* Please refer to the License for details. You may not use this file except in compliance with the License.
+聽* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+聽* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+聽* See LICENSE in the root of the software repository for the full text of the License.
+聽*/
 
 #ifndef HCCL_HEARTBEAT_H
 #define HCCL_HEARTBEAT_H
@@ -28,29 +28,29 @@
 #include "comm_config_pub.h"
 namespace hccl {
 using RankId = u32;
-constexpr u32 BROADCAST_INTERVAL = 50; // 背景线程执行周期为50 ms
-constexpr u32 BROADCAST_INTERVAL_WITH_CHECK = 25; // 背景线程执行周期为25 ms
-constexpr u32 STUCK_INTERVAL = 300000; // 5min监控一次,默认 300000 ms
+constexpr u32 BROADCAST_INTERVAL = 50; // 鑳屾櫙绾跨▼鎵ц鍛ㄦ湡涓?0 ms
+constexpr u32 BROADCAST_INTERVAL_WITH_CHECK = 25; // 鑳屾櫙绾跨▼鎵ц鍛ㄦ湡涓?5 ms
+constexpr u32 STUCK_INTERVAL = 300000; // 5min鐩戞帶涓€娆?榛樿 300000 ms
 constexpr u32 STUCK_COUNT = STUCK_INTERVAL / BROADCAST_INTERVAL;
-constexpr u32 OPINFO_SEND_NUM_BY_TAG = 500;   // 一次心跳帧发送的算子信息个数
-constexpr u32 OPINFO_TAG_QUEUE_NUM = 10;   // 一次心跳帧发送的算子信息个数
-constexpr u32 HEARTBEAT_INTERVAL = 1000;                                 // 心跳帧发送周期为1000 ms
-constexpr u32 HEARTBEAT_COUNT = HEARTBEAT_INTERVAL / BROADCAST_INTERVAL; // 心跳帧发送间隔数
+constexpr u32 OPINFO_SEND_NUM_BY_TAG = 500;   // 涓€娆″績璺冲抚鍙戦€佺殑绠楀瓙淇℃伅涓暟
+constexpr u32 OPINFO_TAG_QUEUE_NUM = 10;   // 涓€娆″績璺冲抚鍙戦€佺殑绠楀瓙淇℃伅涓暟
+constexpr u32 HEARTBEAT_INTERVAL = 1000;                                 // 蹇冭烦甯у彂閫佸懆鏈熶负1000 ms
+constexpr u32 HEARTBEAT_COUNT = HEARTBEAT_INTERVAL / BROADCAST_INTERVAL; // 蹇冭烦甯у彂閫侀棿闅旀暟
 constexpr u32 BASE_NUMBER = 2;
-constexpr u32 RETRY_CQE_ARRAY_SIZE = 128; // 重执行时获取的CQE数组的最大数量，最大128
-constexpr u32 JITTER_TIME = 300; // 关键事件允许的误差事件范围±300s。误差来源：EVENT和NOTIFY差异、传播耗时、计时误差
-constexpr u32 EVENT_MAX_CNT = 5000;          // 防止内存泄漏，同时不能太短，防止正常事件被冲掉
+constexpr u32 RETRY_CQE_ARRAY_SIZE = 128; // 閲嶆墽琛屾椂鑾峰彇鐨凜QE鏁扮粍鐨勬渶澶ф暟閲忥紝鏈€澶?28
+constexpr u32 JITTER_TIME = 300; // 鍏抽敭浜嬩欢鍏佽鐨勮宸簨浠惰寖鍥绰?00s銆傝宸潵婧愶細EVENT鍜孨OTIFY宸紓銆佷紶鎾€楁椂銆佽鏃惰宸?
+constexpr u32 EVENT_MAX_CNT = 5000;          // 闃叉鍐呭瓨娉勬紡锛屽悓鏃朵笉鑳藉お鐭紝闃叉姝ｅ父浜嬩欢琚啿鎺?
 constexpr u32 THROUND_MILS = 1000;           // 1000ms
-constexpr u32 OPINFO_QUEUE_MAX_SIZE = 131072; // 算子下发校验队列最大算子个数，防止内存占用
-constexpr u32 MAX_SENDBUFF_SIZE = 3072;      // SendBuff[dst] 最大数量
+constexpr u32 OPINFO_QUEUE_MAX_SIZE = 131072; // 绠楀瓙涓嬪彂鏍￠獙闃熷垪鏈€澶х畻瀛愪釜鏁帮紝闃叉鍐呭瓨鍗犵敤
+constexpr u32 MAX_SENDBUFF_SIZE = 3072;      // SendBuff[dst] 鏈€澶ф暟閲?
 constexpr u32 SR_TAG_MAP_MAX_NUM = 65536;
 constexpr u32 HBFRAME_SEND_LOOP_MAX_NUM = 120;
-constexpr s32 HCCL_STUCK_DETECT_TIME_MIN = 60; // 卡住检测最短时间
-constexpr s32 HCCL_STUCK_DETECT_TIME_BASE = 3; // 卡住检测时间为execTime/3
-constexpr s32 HCCL_LOST_THRESHOLD = 30; // 心跳丢失阈值为30s
+constexpr s32 HCCL_STUCK_DETECT_TIME_MIN = 60; // 鍗′綇妫€娴嬫渶鐭椂闂?
+constexpr s32 HCCL_STUCK_DETECT_TIME_BASE = 3; // 鍗′綇妫€娴嬫椂闂翠负execTime/3
+constexpr s32 HCCL_LOST_THRESHOLD = 30; // 蹇冭烦涓㈠け闃堝€间负30s
 
 using UIDType = struct HcclHeartBeatUid {
-    char id[512] = {0}; // ip[IP_ADDRESS_BUFFER_LEN] + ifname[MAX_INTERFACE_NAME_LEN] + devid 最大不超过512字节
+    char id[512] = {0}; // ip[IP_ADDRESS_BUFFER_LEN] + ifname[MAX_INTERFACE_NAME_LEN] + devid 鏈€澶т笉瓒呰繃512瀛楄妭
     bool operator == (const HcclHeartBeatUid &that) const
     {
         return std::string(this->id) == std::string(that.id);
@@ -273,9 +273,9 @@ public:
     HcclResult AddOpInfoToHeartBeat(const std::string &identifier, const OpInfoDesc &opInfo, const std::string &newTag);
     HcclResult DeleteOpInfoToHeartBeat(const std::string &identifier, const std::string &newTag);
     HcclResult UnRegisterRanks(const std::string& group = HCCL_WORLD_GROUP);
-    // 集合通信，解开注册
+    // 闆嗗悎閫氫俊锛岃В寮€娉ㄥ唽
     void UnRegisterToHeartBeat(DevType devType, const std::string &commIdentifier);
-    // 非点对点通信，解开注册
+    // 闈炵偣瀵圭偣閫氫俊锛岃В寮€娉ㄥ唽
     void UnRegisterToHeartBeat(DevType devType, const std::string &commIdentifier, const std::string &tag);
     HcclResult CheckErrorCqe(const std::string &identifier, HcclResult &result);
     HcclResult  CheckOpInconsistentError(const std::string &identifier, HcclResult &result);
@@ -422,7 +422,7 @@ private:
     std::mutex inconsistentOpMutex_;
     std::map<std::string, OpInconsistentInfo> inconsistentOpMap_;
     std::mutex srTagMutex_;
-    std::map<std::string, std::string> srTagMap_;//SR算子tag->identifier映射
+    std::map<std::string, std::string> srTagMap_;//SR绠楀瓙tag->identifier鏄犲皠
     bool isPaused_ { false }; // heartbeat need to be paused when snapshot
 };
 } // namespace hccl
