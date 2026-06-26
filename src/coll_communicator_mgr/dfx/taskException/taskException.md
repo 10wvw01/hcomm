@@ -74,13 +74,18 @@ graph TB
         TaskExceptionHost[TaskExceptionHost]
         CcuTaskException[CcuTaskException]
         CcuKernelMgr[CcuKernelMgr]
-        HccpRaCustomChannel[HccpRaCustomChannel]
     end
 
     subgraph AICPU侧异常检测
         BGThread[AICPU背景线程]
         Lite[HcclCommTaskExceptionLite]
         StreamLite[StreamLite]
+    end
+
+    subgraph 外部组件
+        hccp[hccp组件]
+        rts[rts组件]
+        error_manager[error_manager组件]
     end
 
     HCCL -->|HcclDfxRegOpInfoByCommId| api_c_adpt_H
@@ -100,10 +105,14 @@ graph TB
     BGThread -->|Call| Lite
     TaskExceptionHost -->|ProcessCcuException| CcuTaskException
     CcuTaskException --> CcuKernelMgr
-    CcuTaskException --> HccpRaCustomChannel
     Lite -->|GetThreadCqe| StreamLite
     Lite -->|HDC通道<br/>SendErrorMessageReportToHost| TaskExceptionHost
     Lite -->|Mailbox<br/>SendTaskExceptionByMBox| Runtime
+
+    TaskExceptionHost -->|adapter_error_manager_pub| error_manager
+    CcuTaskException -->|HccpRaCustomChannel| hccp
+    TaskExceptionHost -->|orion_adapter_hccp| hccp
+    TaskExceptionHost -->|orion_adapter_rts| rts
 ```
 
 ---
