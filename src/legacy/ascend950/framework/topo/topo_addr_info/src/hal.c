@@ -22,6 +22,7 @@
 #include <net/if.h>
 #include <net/if_arp.h>
 #include <errno.h>
+#include <pthread.h>
 #include <syslog.h>
 #include "securec.h"
 
@@ -97,22 +98,19 @@ void* hal_dlsym(void *handle, const char *symbol)
 
 int load_dcmi()
 {
+    static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
     static void* dcmi = NULL;
-    static volatile int isInit = HAL_FALSE;
-    const int maxWaitTime = 10;
-    if (dcmi != NULL) {
-        for (int i = 0; i < maxWaitTime; i++) {
-            if (isInit == HAL_TURE) {
-                return 0;
-            }
-            sleep(1);
-        }
+    static int isInit = HAL_FALSE;
+    pthread_mutex_lock(&mutex);
+    if (dcmi != NULL && isInit == HAL_TURE) {
+        pthread_mutex_unlock(&mutex);
         return 0;
     }
     if(dcmi == NULL) {
-        dcmi=hal_dlopen("libdcmi.so", RTLD_LAZY);
+        dcmi = hal_dlopen("libdcmi.so", RTLD_LAZY);
     }
     if(dcmi == NULL) {
+        pthread_mutex_unlock(&mutex);
         return -1;
     }
     dcmi_init = hal_dlsym(dcmi, "dcmiv2_init");
@@ -131,21 +129,38 @@ int load_dcmi()
      || (dcmiv2_get_eid_list_by_urma_dev_index == NULL) || (dcmiv2_get_mainboard_id == NULL)
      || (dcmiv2_get_device_pcie_info ==NULL) || (dcmiv2_get_device_info == NULL)
      || (get_logicid_from_phyid == NULL)) {
+        pthread_mutex_unlock(&mutex);
         return -1;
     }
     (void)dcmi_init(); //  dcmi_init可能已经调用过了
     isInit = HAL_TURE;
+    pthread_mutex_unlock(&mutex);
     return 0;
 }
 
 
 int hal_get_mainboard_id(int phyId, unsigned int* mainboardId)
 {
+#define INVALID_MAINBOARD_ID (0xFFFFFFFF)
+    static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+    static unsigned int mainboardIdCache = INVALID_MAINBOARD_ID;
+    pthread_mutex_lock(&mutex);
+    if (mainboardIdCache != INVALID_MAINBOARD_ID) {
+        *mainboardId = mainboardIdCache;
+        pthread_mutex_unlock(&mutex);
+        return 0;
+    }
     unsigned int logicId = 0;
     if (hal_get_logicid_from_phyid((unsigned int)phyId, &logicId) != 0) {
+        pthread_mutex_unlock(&mutex);
         return -1;
     }
-    return dcmiv2_get_mainboard_id(logicId, mainboardId);
+    int ret = dcmiv2_get_mainboard_id(logicId, mainboardId);
+    if (ret == 0) {
+        mainboardIdCache = *mainboardId;
+    }
+    pthread_mutex_unlock(&mutex);
+    return ret;
 }
 
 
@@ -276,10 +291,37 @@ int hal_get_npu_count()
 
 int hal_get_logicid_from_phyid(unsigned int phyId, unsigned int* logicId)
 {
-    if (load_dcmi() != 0) {
+#define INVALID_LOGICID (0xFFFFFFFF)
+#define MAX_ID_NUM (64)
+    if (phyId >= MAX_ID_NUM) {
         return -1;
     }
-    return get_logicid_from_phyid(phyId, logicId);
+    static volatile unsigned int idCache[MAX_ID_NUM] = {0};
+    static volatile int isInit = 0;
+    static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+    pthread_mutex_lock(&mutex);
+    if (isInit == 0) {
+        for (int i = 0; i < MAX_ID_NUM; ++i) {
+            idCache[i] = INVALID_LOGICID;
+        }
+        isInit = 1;
+    }
+
+    if (idCache[phyId] != INVALID_LOGICID) {
+        *logicId = idCache[phyId];
+        pthread_mutex_unlock(&mutex);
+        return 0;
+    }
+    if (load_dcmi() != 0) {
+        pthread_mutex_unlock(&mutex);
+        return -1;
+    }
+    int ret = get_logicid_from_phyid(phyId, logicId);
+    if (ret == 0) {
+        idCache[phyId] = *logicId;
+    }
+    pthread_mutex_unlock(&mutex);
+    return ret;
 }
 
 
