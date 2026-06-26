@@ -33,7 +33,6 @@ HcclResult RankConsistencyCheckerV2::RecordEnvVarCrcV2(u64 buffSize)
     u32 crc = 0;
     Hccl::CheckCrc checkCrc;
     HcclResult ret = checkCrc.CalcStringCrc(buffSizeStr.c_str(), &crc);
-    // HcclResult ret = CalcCrc::HcclCalcCrc(buffSizeStr.c_str(), strlen(buffSizeStr.c_str()), crc);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[RankConsistencyCheckerV2::RecordEnvVarCrcV2] CalcStringCrc failed for HCCL_BUFFSIZE."), ret);
     envVarCrcsV2_.emplace_back(std::string("HCCL_BUFFSIZE"), crc);
@@ -52,7 +51,6 @@ HcclResult RankConsistencyCheckerV2::RecordRankTableCrcV2(u32 crc)
 HcclResult RankConsistencyCheckerV2::RecordCommIdV2(const std::string &commId)
 {
     u32 commIdCrc = 0;
-    // HcclResult ret = CalcCrc::HcclCalcCrc(commId.c_str(), strlen(commId.c_str()), commIdCrc);
     Hccl::CheckCrc checkCrc;
     HcclResult ret = checkCrc.CalcStringCrc(commId.c_str(), &commIdCrc);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
@@ -211,7 +209,6 @@ HcclResult RankConsistencyCheckerV2::CalcRawDataCrc(const void *ptr, u64 length,
     // 计算内存数据块CRC
     Hccl::CheckCrc checkCrc;
     HcclResult ret = checkCrc.CalcStringCrc(static_cast<const char*>(ptr), &crc);
-    // HcclResult ret = CalcCrc::HcclCalcCrc(static_cast<const char*>(ptr), length, crc);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[RankConsistencyCheckerV2::CalcRawDataCrc] errNo[0x%016llx] calc string crc error",
         HCCL_ERROR_CODE(HCCL_E_INTERNAL)), HCCL_E_INTERNAL);
