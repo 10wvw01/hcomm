@@ -24,6 +24,7 @@ public:
     bool        Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep) override;
     std::string Describe() override;
     uint16_t InstrCount() override;
+    void ResetTranslationState() override;
  
     void SetFuncManager(CcuRepReferenceManager *funcManager);
  

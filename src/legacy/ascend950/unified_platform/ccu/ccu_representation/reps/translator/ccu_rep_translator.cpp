@@ -180,6 +180,10 @@ void CcuRepTranslator::Translate(const std::vector<std::shared_ptr<CcuRepBase>> 
 
 CcuInstrInfo CcuRepTranslator::Translate(const std::vector<std::shared_ptr<CcuRepBase>> &repVec, uint16_t startInstrId, bool isFuncBlock)
 {
+    if (refManager != nullptr) {
+        refManager->ResetFuncBlockState();
+    }
+    
     constexpr uint32_t defaultInstrCapacity = 32 * 1024; // 默认最大容量32 * 1024条
     CcuInstrInfo       instrInfo;
     instrInfo.instrVec.resize(defaultInstrCapacity);

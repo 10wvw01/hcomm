@@ -164,5 +164,10 @@ bool CcuRepFuncBlock::Translate(CcuInstr *&instr, uint16_t &instrId, const Trans
     return translated;
 }
 
+void CcuRepFuncBlock::ResetTranslationState()
+{
+    CcuRepBlock::ResetTranslationState();
+}
+
 }; // namespace CcuRep
 }; // namespace Hccl

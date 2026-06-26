@@ -73,5 +73,13 @@ std::shared_ptr<CcuRepBase> CcuRepBlock::GetRepByInstrId(uint16_t instrId)
     return nullptr;
 }
 
+void CcuRepBlock::ResetTranslationState()
+{
+    CcuRepBase::ResetTranslationState();
+    for (auto &rep : repVec) {
+        rep->ResetTranslationState();
+    }
+}
+
 }; // namespace CcuRep
 }; // namespace Hccl

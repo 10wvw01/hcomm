@@ -29,6 +29,7 @@ public:
     std::vector<std::shared_ptr<CcuRepBase>> &GetReps();
     void                                      Append(std::shared_ptr<CcuRepBase> rep);
     std::shared_ptr<CcuRepBase> GetRepByInstrId(uint16_t instrId);
+    void ResetTranslationState() override;
 
 private:
     std::string label;

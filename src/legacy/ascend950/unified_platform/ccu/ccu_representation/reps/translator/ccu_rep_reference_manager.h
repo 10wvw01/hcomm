@@ -40,6 +40,7 @@ public:
     const std::vector<Variable> &GetFuncOut();
     void                         Dump() const;
     void                         ClearRepReference();
+    void                         ResetFuncBlockState();
 
 private:
     bool CheckValid(const std::string &label);
