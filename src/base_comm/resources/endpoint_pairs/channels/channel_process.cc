@@ -16,6 +16,7 @@
 #include "channel_param.h"
 #include "channel.h"
 #include "aicpu_ts_urma_channel.h"
+#include "aicpu_ts_ub_channel_base.h"
 #include "aicpu_ts_uboe_channel.h"
 #include "aicpu_ts_roce_channel_v2.h"
 #include "launch_aicpu.h"
@@ -369,8 +370,8 @@ HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandl
             auto aicpuTsRoceChannelV2 = reinterpret_cast<AicpuTsRoceChannelV2 *>(hostChannelHandles[index]);
             CHK_PRT(aicpuTsRoceChannelV2->H2DResPack(hostPackBuffers[index]));
         } else {
-            auto aicpuTsUrmaChannel = reinterpret_cast<AicpuTsUrmaChannel *>(hostChannelHandles[index]);
-            CHK_PRT(aicpuTsUrmaChannel->H2DResPack(hostPackBuffers[index]));
+            auto aicpuTsUbChannel = reinterpret_cast<AicpuTsUbChannelBase *>(hostChannelHandles[index]);
+            CHK_PRT(aicpuTsUbChannel->H2DResPack(hostPackBuffers[index]));
         }
         totalListNum += hostPackBuffers[index].size();
         channelSizeVec.push_back(hostPackBuffers[index].size());
@@ -552,6 +553,7 @@ HcclResult ChannelProcess::LaunchChannelKernel(ChannelHandle *channelHandles,
     auto *ch = reinterpret_cast<Channel *>(hostChannelHandles[0]);
     CHK_PTR_NULL(ch);
     if (ch->GetChannelKind() == HcommChannelKind::AICPU_TS_URMA
+        || ch->GetChannelKind() == HcommChannelKind::AICPU_TS_UBG
         || ch->GetChannelKind() == HcommChannelKind::AICPU_TS_UBOE) {
         return ChannelKernelLaunchForBase(channelHandles, hostChannelHandles, hcommDesc, listNum, binHandle);
     }
@@ -873,8 +875,8 @@ HcclResult ChannelProcess::ChannelUpdateKernelLaunch(ChannelHandle* deviceChanne
     uint32_t totalListNum = 0;
     std::vector<u32> channelSizeVec{};
     for (uint32_t index = 0; index < listNum; index++) {
-        auto aicpuTsUrmaChannel = reinterpret_cast<AicpuTsUrmaChannel *>(hostChannelHandles[index]);
-        CHK_PRT(aicpuTsUrmaChannel->H2DResPack(hostPackBuffers[index]));   // todo:后续只打包connction
+        auto aicpuTsUbChannel = reinterpret_cast<AicpuTsUbChannelBase *>(hostChannelHandles[index]);
+        CHK_PRT(aicpuTsUbChannel->H2DResPack(hostPackBuffers[index]));   // todo:后续只打包connction
         totalListNum += hostPackBuffers[index].size();
         channelSizeVec.push_back(hostPackBuffers[index].size());
     }

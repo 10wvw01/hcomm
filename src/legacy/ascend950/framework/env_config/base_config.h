@@ -122,6 +122,7 @@ public:
     u32  GetRdmaRetryCnt() const;
     u32  GetUboeTimeOut() const;
     u32  GetUbTimeOut() const;
+    u32  GetUbgTimeOut() const;
     u32  GetRdmaQueueNum() const;
     u32  GetRdmaMultiQpThreshold() const;
 
@@ -146,6 +147,10 @@ private:
     static constexpr u32 HCCL_UB_TIMEOUT_MIN         = 0;   // UB TIMEOUT最小值为0
     static constexpr u32 HCCL_UB_TIMEOUT_MAX         = 31;  // UB TIMEOUT最大值为31
 
+    static constexpr u32 HCCL_UBG_TIMEOUT_DEFAULT    = 8;   // UBG默认TIMEOUT为8(对应1s)
+    static constexpr u32 HCCL_UBG_TIMEOUT_MIN        = 0;   // UBG TIMEOUT最小值为0
+    static constexpr u32 HCCL_UBG_TIMEOUT_MAX        = 31;  // UBG TIMEOUT最大值为31
+
     CfgField<u32> rdmaTrafficClass{"HCCL_RDMA_TC", u32(HCCL_RDMA_TC_DEFAULT), Str2T<u32>,
                                    CHK_RANGE_CLOSED<u32>(HCCL_RDMA_TC_MIN, HCCL_RDMA_TC_MAX), CheckRDMATrafficClass};
     CfgField<u32> rdmaServerLevel{"HCCL_RDMA_SL", u32(HCCL_RDMA_SL_DEFAULT), Str2T<u32>,
@@ -158,6 +163,8 @@ private:
                               CHK_RANGE_CLOSED<u32>(HCCL_UBOE_TIMEOUT_MIN, HCCL_UBOE_TIMEOUT_MAX)};
     CfgField<u32> ubTimeOut{"HCCL_UB_TIMEOUT", u32(HCCL_UB_TIMEOUT_DEFAULT), Str2T<u32>,
                             CHK_RANGE_CLOSED<u32>(HCCL_UB_TIMEOUT_MIN, HCCL_UB_TIMEOUT_MAX)};
+    CfgField<u32> ubgTimeOut{"HCCL_UBG_TIMEOUT", u32(HCCL_UBG_TIMEOUT_DEFAULT), Str2T<u32>,
+                             CHK_RANGE_CLOSED<u32>(HCCL_UBG_TIMEOUT_MIN, HCCL_UBG_TIMEOUT_MAX)};
     CfgField<u32> queueNum{"HCCL_RDMA_QPS_PER_CONNECTION", u32(1), Str2T<u32>,
                                CHK_RANGE_CLOSED<u32>(1, 32)};
     CfgField<u32> multiQpThreshold{"HCCL_MULTI_QP_THRESHOLD", u32(512), Str2T<u32>,

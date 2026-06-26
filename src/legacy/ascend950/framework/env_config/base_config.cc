@@ -164,6 +164,10 @@ void EnvRdmaConfig::Parse()
     HCCL_RUN_INFO("[HCCL_ENV] HCCL_UB_TIMEOUT set by %s to [%u]", ubTimeOut.GetSource(),
         GetUbTimeOut());
 
+    ubgTimeOut.Parse();
+    HCCL_RUN_INFO("[HCCL_ENV] HCCL_UBG_TIMEOUT set by %s to [%u]", ubgTimeOut.GetSource(),
+        GetUbgTimeOut());
+
     queueNum.Parse();
     HCCL_RUN_INFO("[HCCL_ENV] HCCL_RDMA_QPS_PER_CONNECTION set by %s to [%u]", queueNum.GetSource(),
         GetRdmaQueueNum());
@@ -201,6 +205,10 @@ u32 EnvRdmaConfig::GetUboeTimeOut() const
 u32 EnvRdmaConfig::GetUbTimeOut() const
 {
     return ubTimeOut.Get();
+}
+u32 EnvRdmaConfig::GetUbgTimeOut() const
+{
+    return ubgTimeOut.Get();
 }
 u32 EnvRdmaConfig::GetRdmaQueueNum() const
 {

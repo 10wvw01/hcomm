@@ -143,7 +143,7 @@ using HrtRaUbJettyImportedOutParam = struct HrtRaUbJettyImportedOutParamDef {
     u32               tpn{0};
 };
 
-MAKE_ENUM(TpProtocol, CTP, RTP);
+MAKE_ENUM(TpProtocol, CTP, RTP, UBG);
 
 struct JettyImportCfg {
     u64 localTpHandle{0};

@@ -5,6 +5,7 @@
 #define private public
 #define protected public
 #include "aicpu/aicpu_ts_urma_channel.h"
+#include "aicpu/aicpu_ts_ub_channel_base.h"
 #undef private
 #undef protected
 using namespace hcomm;
@@ -32,17 +33,17 @@ TEST_F(AicpuTsUrmaChannelTest, Ut_Resume_MockedBuilds_Returns_SUCCESS) {
     AicpuTsUrmaChannel ch(ep, desc);
 
     // Mock private helper methods BuildConnection and BuildUbMemTransport
-    MOCKER_CPP(&AicpuTsUrmaChannel::BuildSocket, HcclResult(AicpuTsUrmaChannel::*)())
+    MOCKER_CPP(&AicpuTsUrmaChannel::BuildSocket, HcclResult(AicpuTsUbChannelBase::*)())
         .stubs()
         .with(any())
         .will(returnValue(HCCL_SUCCESS));
 
-    MOCKER_CPP(&AicpuTsUrmaChannel::BuildConnection, HcclResult(AicpuTsUrmaChannel::*)())
+    MOCKER_CPP(&AicpuTsUrmaChannel::BuildConnection, HcclResult(AicpuTsUbChannelBase::*)())
         .stubs()
         .with(any())
         .will(returnValue(HCCL_SUCCESS));
 
-    MOCKER_CPP(&AicpuTsUrmaChannel::BuildUbMemTransport, HcclResult(AicpuTsUrmaChannel::*)())
+    MOCKER_CPP(&AicpuTsUrmaChannel::BuildUbMemTransport, HcclResult(AicpuTsUbChannelBase::*)())
         .stubs()
         .with(any())
         .will(returnValue(HCCL_SUCCESS));
