@@ -14,11 +14,20 @@
 #include <cstdint>
 
 #include "hccl_types.h"
+#include "hccp_tp.h"
+#include "orion_adapter_hccp.h"
 
 namespace Hccl {
 
+constexpr uint32_t kTpQosAttrBitmapUboeNet = 0x1FCU;
+
 /// IPv4 点分十进制 → TpAttr.sip/dip 用的 16 字节数组（IPv4-mapped IPv6 布局）
 HcclResult TpQosIpv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U]);
+
+/// UBOE SetTpAttr：sip/dip（及可选 dscp），bitmap kTpQosAttrBitmapUboeNet
+HcclResult TpQosCommitUboeNetAttrsToTpAttr(bool isSync, RdmaHandle rdmaHandle, uint64_t tpHandle,
+    const struct TpAttr &tpAttr, const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, bool setDscp,
+    uint8_t dscp, const char *logTag = "TpQos");
 
 /// 从 HCCN_CFG_QOS_DSCP 配置中按 qos 解析 DSCP 值
 bool TpQosGetDscpByQosFromHccnCfg(uint32_t devPhyId, uint8_t qos, uint8_t &dscpOut);
