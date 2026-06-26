@@ -116,7 +116,6 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
-    // 拦截：未调用 HcommCcuKernelRegisterStart 就直接注册
     CCU_CHK_RET(ccuIns->CheckRegistering());
 
     auto *resPack = ccuIns->GetResPack();
