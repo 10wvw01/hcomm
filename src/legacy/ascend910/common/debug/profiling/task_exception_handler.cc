@@ -1454,9 +1454,7 @@ HcclResult TaskExceptionHandler::Init()
         CHK_RET(hrtRegTaskFailCallbackByModule(Callback));
     }
 
-    CHK_RET(hrtGetStreamAvailableNum(maxStrCount));
-
-    maxStrCount = (maxStrCount < STREAM_COUNT_UPPER_LIMIT) ? maxStrCount : STREAM_COUNT_UPPER_LIMIT;
+    maxStrCount = STREAM_COUNT_UPPER_LIMIT;
     maxTaskCount = TASK_COUNT_UPPER_LIMIT;
     // 单算子模式task过多的特殊处理
     if (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
