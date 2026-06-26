@@ -89,7 +89,6 @@ enum OpType {
     RA_RS_CTX_BATCH_SEND_WR = 66,
     RA_RS_QP_BATCH_MODIFY = 67,
     RA_RS_AI_QP_CREATE = 68,
-    RA_RS_CUSTOM_CHANNEL = 69,
     RA_RS_RDEV_GET_PORT_STATUS = 70,
     RA_RS_PING_INIT = 71,
     RA_RS_PING_ADD = 72,
@@ -138,6 +137,7 @@ enum OpType {
     RA_RS_TYPICAL_CQ_DESTROY = 115,
     RA_RS_QP_DESTROY_WITHOUT_CQ = 116,
     RA_RS_GET_LITE_QP_ATTR = 117,
+    RA_RS_TLV_REQUEST_V2 = 118,
     RA_RS_EXTER_OP_MAX_NUM,
 
     // 上面opcode是对部opcode,下面是内部opcode
