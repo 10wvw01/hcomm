@@ -29,6 +29,8 @@ public:
     }
 };
 
+extern HcclOpInfoCtx &GetOpHcomInfo(uint32_t devId);
+
 TEST_F(OpBaseMiscTest, Ut_HcclConfigGetInfo_When_CollCommIsNotInit_Expect_ReturnIsHCCL_E_PTR)
 {
     UT_COMM_CREATE_DEFAULT(comm);
@@ -37,4 +39,20 @@ TEST_F(OpBaseMiscTest, Ut_HcclConfigGetInfo_When_CollCommIsNotInit_Expect_Return
     HcclResult ret = HcclConfigGetInfo(comm, HcclConfigType::HCCL_CONFIG_TYPE_OP_EXPANSION_MODE, sizeof(HcclOpExpansionMode), &opExpansionMode);
     EXPECT_EQ(ret, HCCL_E_PTR);
     Ut_Comm_Destroy(comm);
+}
+
+TEST_F(OpBaseMiscTest, Ut_GetHcclOpInfoCtx_When_DeviceNotSetAndEntryUsed_Expect_ReturnUsedEntry)
+{
+    auto &opInfo = GetOpHcomInfo(0);
+    opInfo.isUsed = true;
+
+    MOCKER(hrtGetDevice)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(HCCL_E_INTERNAL));
+
+    auto &result = GetHcclOpInfoCtx();
+
+    EXPECT_TRUE(result.isUsed);
+    EXPECT_EQ(&result, &opInfo);
 }
