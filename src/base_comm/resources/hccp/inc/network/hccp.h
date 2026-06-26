@@ -289,7 +289,7 @@ HCCP_ATTRI_VISI_DEF int RaGetQpLbValue(void *qpHandle, int *lbValue);
 /**
  * @ingroup librdma
  * @brief Build QP chain by socket(exchange qp and mr info by socket)
- * revoke ra_get_qp_status to get qp async status
+ * revoke ra_get_qp_status to get qp aget status
  * @param qp_handle [IN] QP handle
  * @param fd_handle [IN] fd handle
  * @see ra_get_qp_status

@@ -11,7 +11,6 @@
 #define _GNU_SOURCE
 #include <unistd.h>
 #include <stdlib.h>
-#include <errno.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -19,6 +18,7 @@
 #include <sys/epoll.h>
 #include <sys/eventfd.h>
 #include <sys/socket.h>
+#include <time.h>
 
 #include "securec.h"
 #include "dl_hal_function.h"
@@ -293,6 +293,18 @@ out:
     return -EINVAL;
 }
 
+/* env HCCL_LINK_TRACE_ENABLE 开启时统计 connect() 调用→返回耗时，用于确认 SO_SNDTIMEO
+   是否对 connect 生效（生效则单次 connect ≤100ms，含失败；不生效则失败时可达 SYN 重传超时）。
+   env 关闭时仅一次缓存 flag 判断，零热路径开销。 */
+static int RsConnTimeEnabled(void)
+{
+    static int en = -1;
+    if (en < 0) {
+        en = (getenv("HCCL_LINK_TRACE_ENABLE") != NULL) ? 1 : 0;
+    }
+    return en;
+}
+
 int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *clientIp, uint16_t port)
 {
     union RsSocketaddr clientAddr = { 0 };
@@ -302,6 +314,11 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
     int ret;
 
     hccp_info("IP(%s) port %d family %d fd:%d begin", serverIp->readAddr, port, clientIp->family, fd);
+    struct timespec __ct0, __ct1;
+    int __timed = RsConnTimeEnabled();
+    if (__timed) {
+        (void)clock_gettime(CLOCK_MONOTONIC, &__ct0);
+    }
     if (clientIp->family == AF_INET) {
         struct sockaddr_in addr = {0};
         addr.sin_family = clientIp->family;
@@ -315,21 +332,30 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
         addr.sin6_addr = serverIp->binAddr.addr6;
         ret = connect(fd, &addr, sizeof(addr));
     }
+    if (__timed) {
+        (void)clock_gettime(CLOCK_MONOTONIC, &__ct1);
+        double __costMs = (double)(__ct1.tv_sec - __ct0.tv_sec) * 1000.0 +
+                          (double)(__ct1.tv_nsec - __ct0.tv_nsec) / 1000000.0;
+        int __err = (ret != 0) ? errno : 0;
+        hccp_run_info("[ConnTime] port=%u cost=%.3fms ret=%d errno=%d fd=%d", port, __costMs, ret, __err, fd);
+    }
 
-    if (ret != 0) {
+    if (ret) {
         errNo = errno;
-        /* A6 fix: 原判断 errNo == -EISCONN 恒假(errNo 正、-EISCONN 负) */
-        if (errNo == EISCONN) {
+        if (errNo == -EISCONN) {
             goto out;
         }
-        /* A1: 非阻塞 connect 进行中，正常返回，交由 hccp_connect scan 轮询 poll(POLLOUT) 检测完成 */
-        if (errNo == EINPROGRESS) {
-            return -EINPROGRESS;
-        }
-        hccp_warn("connect not success, server IP:%s, port:%d, fd:%d, ret:%d, errNo:%d",
+
+        /*
+         * if the errno is EINTR, it can not retry directly,
+         * otherwise it will directly return an error
+         */
+        hccp_warn("connect not success, need to try again! server IP:%s, port:%d, fd:%d, ret:%d, errNo:%d",
             serverIp->readAddr, port, fd, ret, errNo);
+
         return -errNo;
     }
+
 out:
     clientAddrLen = (clientIp->family == AF_INET) ? sizeof(struct sockaddr_in) : sizeof(struct sockaddr_in6);
     getsockname(fd, (struct sockaddr *)&clientAddr, &clientAddrLen);

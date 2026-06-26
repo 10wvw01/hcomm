@@ -22,7 +22,6 @@
 #include <sys/eventfd.h>
 #include <sys/socket.h>
 #include <errno.h>
-#include <poll.h>
 #include <netinet/tcp.h>
 #include "user_log.h"
 #include "rs_tls.h"
@@ -1089,47 +1088,33 @@ STATIC int RsSocketStateConnected(struct RsConnInfo *conn, uint32_t sslEnable, s
 STATIC int RsSocketStateInit(unsigned int chipId, struct RsConnInfo *conn, uint32_t sslEnable, struct rs_cb *rscb)
 {
     int ret;
-    struct pollfd pfd;
-    int sockErr = 0;
-    socklen_t errLen = sizeof(sockErr);
 
-    (void)chipId;
     conn->tag[SOCK_CONN_TAG_SIZE + SOCK_CONN_DEV_ID_SIZE - 1] = '\0';
 
-    /* A1: 非阻塞 connect 完成检测——poll(POLLOUT, timeout=0) 非阻塞查可写，再 getsockopt(SO_ERROR) 确认。
-       未就绪则返回 0 保持 INIT，由 hccp_connect 下一轮 scan 再查（不阻塞、不持锁卡住）。 */
-    pfd.fd = conn->connfd;
-    pfd.events = POLLOUT;
-    pfd.revents = 0;
-    ret = poll(&pfd, 1, 0);
-    if (ret == 0) {
-        return 0; /* 仍 INIT，下一轮 scan 再查 */
-    }
-    if (ret < 0) {
-        if (errno == EINTR) {
-            return 0;
-        }
-        RsSocketSaveErrInfo(RS_CONN_STATE_INIT, -errno, &conn->errInfo);
-        return -errno;
-    }
-    /* ret > 0: 可写，查 SO_ERROR 确认连接结果 */
-    ret = getsockopt(conn->connfd, SOL_SOCKET, SO_ERROR, &sockErr, &errLen);
+    ret = RsDrvConnect(conn->connfd, &conn->serverIp, &conn->clientIp, conn->port);
     if (ret != 0) {
-        RsSocketSaveErrInfo(RS_CONN_STATE_INIT, -errno, &conn->errInfo);
-        return -errno;
-    }
-    if (sockErr != 0) {
-        RsSocketSaveErrInfo(RS_CONN_STATE_INIT, -sockErr, &conn->errInfo);
-        return -sockErr;
+        RsSocketSaveErrInfo(RS_CONN_STATE_INIT, ret, &conn->errInfo);
+        hccp_warn("[client]rs_socket_state_init conn unsuccessful! client_ip:%s server_ip:%s server_port:%u tag:%s, "
+            "fd:%d, ret:%d", conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag,
+            conn->connfd, ret);
+        return ret;
     }
 
-    /* A1: connect 完成，恢复 fd 阻塞语义，后续 tag/valid 收发保持原行为。 */
-    int fdFlags = fcntl(conn->connfd, F_GETFL);
-    if (fdFlags != -1) {
-        (void)fcntl(conn->connfd, F_SETFL, (unsigned int)fdFlags & ~O_NONBLOCK);
+    // should set back tcp socket send/recv timeout to OS default when ssl is disabled
+    if (sslEnable == RS_SSL_DISABLE) {
+        ret = RsSocketSetFdTimeoutUsec(conn->connfd, 0);
+        if (ret != 0) {
+            hccp_warn("[client]rs_socket_set_fd_timeout_usec conn unsuccessful!, clientIp:%s serverIp:%s "
+                "serverPort:%u tag:%s, fd:%d, ret:%d", conn->clientIp.readAddr, conn->serverIp.readAddr,
+                conn->port, conn->tag, conn->connfd, ret);
+        }
     }
 
     conn->state = RS_CONN_STATE_CONNECTED;
+    /*
+     * ssl will connect again and again, HCCL get socke timeout after period time,
+     * so there is no log info to prevent over log
+     */
     ret = RsSocketStateConnected(conn, sslEnable, rscb);
     if (ret) {
         return ret;
@@ -1230,11 +1215,11 @@ STATIC int RsSocketStateReset(unsigned int chipId, struct RsConnInfo *conn, uint
         goto err_connect_reset;
     }
 
-    /* A1: client connect fd 一律设非阻塞，使 connect() 返回 EINPROGRESS 不阻塞 hccp_connect。
-       连接完成后再恢复阻塞(见 RsSocketStateInit)，后续 tag/valid 收发保持原行为。 */
-    ret = RsSetFdNonblock(connFd);
-    if (ret) {
-        goto err_connect_reset;
+    if (sslEnable == RS_SSL_ENABLE) {
+        ret = RsSetFdNonblock(connFd);
+        if (ret) {
+            goto err_connect_reset;
+        }
     }
 
     /* set tcp socket tos RS_TCP_DSCP_0 */
@@ -1251,16 +1236,25 @@ STATIC int RsSocketStateReset(unsigned int chipId, struct RsConnInfo *conn, uint
         goto err_socket_option;
     }
 
-    /* A4: 删除原对 connect 无效的 100ms SO_SNDTIMEO 设置(Linux 上 SO_SNDTIMEO 不作用于 connect())。 */
+    // should set tcp socket send/recv timeout when ssl is disabled
+    if (sslEnable == RS_SSL_DISABLE) {
+        ret = RsSocketSetFdTimeoutUsec(connFd, RS_SOCKET_CONNECT_TIMEOUT_USECS);
+        if (ret != 0) {
+            goto err_connect_reset;
+        }
+    }
 
     conn->connfd = connFd;
-    /* A1: 在此下发非阻塞 connect；返回 -EINPROGRESS 为正常(进行中)，完成检测移到 RsSocketStateInit
-       由 hccp_connect scan 轮询 poll(POLLOUT)，多条 link 的 connect 可并发推进，不再一条条阻塞。 */
-    ret = RsDrvConnect(connFd, &conn->serverIp, &conn->clientIp, conn->port);
-    if (ret != 0 && ret != -EINPROGRESS) {
-        goto err_connect_reset;
-    }
     conn->state = RS_CONN_STATE_INIT;
+    /*
+     * ssl will connect again and again, HCCL get socke timeout after period time,
+     * so there is no log info to prevent over log
+     */
+    ret = RsSocketStateInit(chipId, conn, sslEnable, rscb);
+    if (ret) {
+        return ret;
+    }
+
     return 0;
 
 err_socket_option:
