@@ -113,7 +113,9 @@ if (regStartRet != CCU_SUCCESS) {
     return ConvertCcuToHccl(regStartRet);
 }
 CcuKernelHandle kernelHandle;
-CcuResult regRet = HcommCcuKernelRegister(insHandle, kernelFuncName, reinterpret_cast<void*>(kernelFunc), kernelArg, &kernelHandle); // 注册kernel
+constexpr uint32_t dieId = 0;
+constexpr uint32_t kernelArgNum = 1;
+CcuResult regRet = HcommCcuKernelRegister(insHandle, dieId, kernelFuncName, reinterpret_cast<void*>(kernelFunc), kernelArg, kernelArgNum, &kernelHandle); // 注册kernel
 if (regRet != CCU_SUCCESS) {
     HCCL_ERROR("ccu kernel register failed: ccuRet -> %d", regRet);
     return ConvertCcuToHccl(regRet);
