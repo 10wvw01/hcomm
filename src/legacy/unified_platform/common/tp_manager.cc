@@ -149,16 +149,6 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
     return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false);
 }
 
-HcclResult TpManager::StoreTpInfoResult(const RaUbGetTpInfoParam &param, TpInfo &tpInfo)
-{
-    const QosKey qosKey = TpQosMapKeyFromQos(param.qos);
-    std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
-    auto &infoMap = GetInfoCtxMap(param.tpProtocol);
-    auto &qosMap = infoMap[param.locAddr][param.rmtAddr];
-    qosMap[qosKey] = TpInfoCtx{tpInfo, 1U};
-    return HcclResult::HCCL_SUCCESS;
-}
-
 HcclResult TpManager::SyncGetFirstTpAttrForSlPolicy(const RaUbGetTpInfoParam &param, const uint64_t firstTpHandle,
     TpAttr &tpAttr, uint32_t &attrBitmap) const
 {
