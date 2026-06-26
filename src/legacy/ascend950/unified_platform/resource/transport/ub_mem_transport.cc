@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "ub_mem_transport.h"
+#include <cstdlib>
+#include <atomic>
 #include "serializable.h"
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
@@ -20,6 +22,31 @@
 #include "env_config/env_config.h"
 
 namespace Hccl {
+// Phase 3-B: UB 握手轮询全局聚合（env HCCL_LINK_TRACE_ENABLE）。所有 channel 的 GetStatus
+// 累加到这里，由 my_rank 的 [LinkTrace] dumper 读取并清零，每次建链只出 1 行 [LinkTrace.UB]。
+namespace {
+struct UbTraceAgg {
+    std::atomic<u64> polls{0};
+    std::atomic<u64> socketWait{0};
+    std::atomic<u64> statePolls[10];  // 下标按 UbStatus 枚举值
+};
+UbTraceAgg g_ubTrace;
+}
+bool UbTraceEnabled()
+{
+    static const bool en = (std::getenv("HCCL_LINK_TRACE_ENABLE") != nullptr);
+    return en;
+}
+// 供 my_rank.cc 调用（跨 so：libhcomm -> libhccl_v2）：读取并清零 UB 聚合统计。
+void LinkTraceUbGetAndReset(u64 &polls, u64 &socketWait, u64 statePolls[10])
+{
+    polls = g_ubTrace.polls.exchange(0, std::memory_order_relaxed);
+    socketWait = g_ubTrace.socketWait.exchange(0, std::memory_order_relaxed);
+    for (int i = 0; i < 10; i++) {
+        statePolls[i] = g_ubTrace.statePolls[i].exchange(0, std::memory_order_relaxed);
+    }
+}
+
 constexpr u32    FINISH_MSG_SIZE             = 128;
 constexpr char_t FINISH_MSG[FINISH_MSG_SIZE] = "Ub Comm Pipe ready!";
 constexpr u32 ONE_MILLISECOND_OF_USLEEP      = 1000;
@@ -426,6 +453,9 @@ HcclResult UbMemTransport::StatusMachine()
         }
         
         if (socketStatus != Hccl::SocketStatus::OK) {
+            if (UbTraceEnabled()) {
+                g_ubTrace.socketWait.fetch_add(1, std::memory_order_relaxed);
+            }
             return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
         }
         switch (ubStatus) {
@@ -538,6 +568,11 @@ HcclResult UbMemTransport::HandleSetReadyStatus()
 
 TransportStatus UbMemTransport::GetStatus()
 {
+    /* Phase 3-B: [LinkTrace.UB] 每次 GetStatus 轮询计数 + 按 ubStatus 计数 */
+    if (UbTraceEnabled()) {
+        g_ubTrace.polls.fetch_add(1, std::memory_order_relaxed);
+        g_ubTrace.statePolls[static_cast<size_t>(ubStatus)].fetch_add(1, std::memory_order_relaxed);
+    }
     if (baseStatus == TransportStatus::READY
         || baseStatus == TransportStatus::CONNECT_FAILED
         || baseStatus == TransportStatus::SOCKET_TIMEOUT) {
