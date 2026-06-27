@@ -142,7 +142,7 @@ public:
                                  bool ignoreLevel = false); 
 
     void ReportHcclTaskDetails(const TaskInfo &taskInfo, bool cachedReq);
-    void ReportHcclTaskDetailsBatch(const std::vector<TaskInfo> &taskInfo, bool cachedReq);
+    void ReportHcclTaskDetailsBatch(const std::vector<TaskInfo*> &taskInfo, bool cachedReq);
 
     bool GetHostApiState() const;
     bool GetHcclNodeState() const;
@@ -167,7 +167,7 @@ private:
                             uint32_t threadId) const;
 
     void ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opInfo, uint32_t threadId, bool cachedReq);
-    void ReportAdditionInfo(const MsprofAdditionalInfo& reporterData) const;
+    void ReportAdditionInfo(MsprofAdditionalInfo& reporterData) const;
 
     void StartSubscribe(uint64_t profconfig);
     void StartTaskApiSubscribe();
@@ -221,7 +221,7 @@ private:
                               uint64_t itemId, uint64_t groupName, u32 rankId, u32 ranksize) const;
     void LogCcuGroupInfo(const CcuProfilingInfo &info, const TaskInfo &taskInfo,
                          uint64_t itemId, uint64_t groupName, u32 rankId, u32 ranksize) const;
-    void ReportHcclTaskDetailsBatchLog(const std::vector<TaskInfo> &taskInfos) const;
+    void ReportHcclTaskDetailsBatchLog(const std::vector<TaskInfo*> &taskInfos) const;
     void ReportStoragedAdditionInfoLog() const;
 
 private:
@@ -239,7 +239,6 @@ private:
     std::queue<MsprofAdditionalInfo>  cacheHcclAdditionInfo_{};
     std::unordered_map<std::string, uint64_t> str2HashId_{};
     uint64_t cachedAlgTypeHashId_{0};
-    std::map<uint32_t, uint64_t> cachedOldCclTag_{};
     std::map<uint32_t, uint64_t> cachedNewCclTag_{};
     mutable std::mutex cacheTaskInfosMutex_;
     std::mutex cachedTaskApiInfoMutex_;

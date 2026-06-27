@@ -36,7 +36,7 @@ public:
     void RegFullyCallBack(std::function<void()> callBack);
     void RegGetRemoteRankCallBack(std::function<u32(u64)> callBack);
     HcclResult AddTaskInfo(u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u64 handle);
-    void AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo);
+    void AddTaskInfo(std::unique_ptr<TaskInfo> &&taskInfo);
     HcclResult SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo);
 
     std::shared_ptr<DfxOpInfo> GetCurrDfxOpInfo() const;

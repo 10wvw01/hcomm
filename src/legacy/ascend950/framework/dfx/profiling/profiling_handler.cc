@@ -41,7 +41,7 @@ ProfilingHandler &ProfilingHandler::GetInstance()
 
 void ProfilingHandler::InitLog() const
 {
-    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
     for (auto i = 0; i < TaskParamType::__COUNT__; ++i) {
@@ -75,9 +75,9 @@ HcclResult ProfilingHandler::Init()
         uint64_t    hashId   = GetProfHashId(nameInfo.c_str(), nameInfo.length());
         str2HashId_[nameInfo] = hashId;
     }
-    initializedFlag_ = true;
     SetCachedCclTag();
     cachedAlgTypeHashId_ = GetProfHashId("AlgType::NHR", strlen("AlgType::NHR"));
+    initializedFlag_ = true;
     return HCCL_SUCCESS;
 }
 
@@ -147,7 +147,6 @@ void ProfilingHandler::SetCachedCclTag()
         if (cachedNewCclTag_.find(tag) == cachedNewCclTag_.end()) {
             const std::string &cclTag = item.second.second;
             auto hashId = GetProfHashId(cclTag.c_str(), cclTag.length());
-            cachedOldCclTag_[tag] = hashId;
             cachedNewCclTag_[item.second.first] = hashId;
         }
     }
@@ -215,24 +214,24 @@ void ProfilingHandler::ReportHcclTaskDetails(const TaskInfo &taskInfo, bool cach
     CallAdditionInfo(reporterData);
 }
 
-void ProfilingHandler::ReportHcclTaskDetailsBatchLog(const std::vector<TaskInfo> &taskInfos) const
+void ProfilingHandler::ReportHcclTaskDetailsBatchLog(const std::vector<TaskInfo*> &taskInfos) const
 {
-    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
     for (const auto &taskInfo : taskInfos) {
-        HCCL_INFO("ReportHcclTaskDetailsBatchLog, taskType[%u]", GetTaskTypeValue(taskInfo.taskParam_.taskType));
+        HCCL_INFO("ReportHcclTaskDetailsBatchLog, taskType[%u]", GetTaskTypeValue(taskInfo->taskParam_.taskType));
     }
 }
 
-void ProfilingHandler::ReportHcclTaskDetailsBatch(const std::vector<TaskInfo> &taskInfos, bool cachedReq)
+void ProfilingHandler::ReportHcclTaskDetailsBatch(const std::vector<TaskInfo*> &taskInfos, bool cachedReq)
 {
     if (taskInfos.empty()) {
         HCCL_WARNING("[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfos is empty!");
         return;
     }
-    CHECK_NULLPTR(taskInfos[0].dfxOpInfo_, "[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfo.dfxOpInfo_ is nullptr!");
-    CHECK_NULLPTR(taskInfos[0].dfxOpInfo_->comm_,
+    CHECK_NULLPTR(taskInfos[0]->dfxOpInfo_, "[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfo.dfxOpInfo_ is nullptr!");
+    CHECK_NULLPTR(taskInfos[0]->dfxOpInfo_->comm_,
                       "[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfo.dfxOpInfo_->comm_ is nullptr!");
     if (enableHcclL1_ == false && !cachedReq) {
         return;
@@ -240,7 +239,7 @@ void ProfilingHandler::ReportHcclTaskDetailsBatch(const std::vector<TaskInfo> &t
     if (cachedReq) {
         std::lock_guard<std::mutex> lock(cacheTaskInfosMutex_);
         for (const auto &taskInfo : taskInfos) {
-             cacheTaskInfos_.push_back(taskInfo);
+             cacheTaskInfos_.push_back(*taskInfo);
         }
     }
     if (enableHcclL1_ == false) {
@@ -249,7 +248,7 @@ void ProfilingHandler::ReportHcclTaskDetailsBatch(const std::vector<TaskInfo> &t
     ReportHcclTaskDetailsBatchLog(taskInfos);
     for (const auto &taskInfo : taskInfos) {
         MsprofAdditionalInfo reporterData{};
-        FillTaskAdditionInfo(taskInfo, reporterData);
+        FillTaskAdditionInfo(*taskInfo, reporterData);
         CallAdditionInfo(reporterData);
     }
 }
@@ -651,7 +650,7 @@ void ProfilingHandler::LogCcuGroupInfo(const CcuProfilingInfo &info, const TaskI
 
 void ProfilingHandler::ReportCcuInfoLog(const TaskInfo &taskInfo) const
 {
-    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
     if (!enableHcclL1_) {
@@ -779,7 +778,7 @@ void ProfilingHandler::GetCcuGroupInfo(const TaskInfo &taskInfo, const CcuProfil
 
 void ProfilingHandler::DumpCcuGroupInfo(const MsprofCcuGroupInfo &ccuGroupInfo) const
 {
-    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
     // HCCL_INFOs migrated to ReportCcuInfoLog
@@ -950,10 +949,10 @@ void ProfilingHandler::ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opI
     }
 }
 
-void ProfilingHandler::ReportAdditionInfo(const MsprofAdditionalInfo& reporterData) const
+void ProfilingHandler::ReportAdditionInfo(MsprofAdditionalInfo& reporterData) const
 {
     s32 ret
-        = DlProfFunction::GetInstance().dlMsprofReportAdditionalInfo(0, const_cast<MsprofAdditionalInfo*>(&reporterData), sizeof(MsprofAdditionalInfo));
+        = DlProfFunction::GetInstance().dlMsprofReportAdditionalInfo(0, &reporterData, sizeof(MsprofAdditionalInfo));
     HCCL_INFO("[ProfilingHandler][ReportAdditionInfo], level[%u], type[%u], threadId[%u], dataLen[%u], "
               "timeStamp[%llu], return value[%d]",
               reporterData.level, reporterData.type, reporterData.threadId, reporterData.dataLen,
@@ -1148,7 +1147,7 @@ void ProfilingHandler::StartHostHcclOpSubscribe() {
     enableHcclL0_ = true;
     CallProfRegHcclOpApi();
     ReportStoragedCompactInfo();
-    HCCL_RUN_INFO("StartHostHcclOpSubscribe:[%d]", enableHcclNode_);
+    HCCL_RUN_INFO("StartHostHcclOpSubscribe:enableHcclNode_[%d],enableHcclL0_[%d]", enableHcclNode_, enableHcclL0_);
 }
 
 void ProfilingHandler::CallProfRegHcclOpApi() const
@@ -1177,12 +1176,12 @@ void ProfilingHandler::StartAdditionInfoSubscribe()
 {
     enableHcclL1_ = true;
     ReportStoragedAdditionInfo();
-    HCCL_RUN_INFO("StartAdditionInfoSubscribe:[%d]", enableHcclL1_);
+    HCCL_RUN_INFO("StartAdditionInfoSubscribe:enableHcclL1_[%d]", enableHcclL1_);
 }
 
 void ProfilingHandler::ReportStoragedAdditionInfoLog() const
 {
-    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
     if (cacheTaskInfos_.empty()) {
@@ -1278,7 +1277,7 @@ void ProfilingHandler::ReportHcclMC2CommInfoLog(const Stream &kfcStream, Stream 
                                              const std::vector<Stream *> &aicpuStreams, const std::string &id,
                                              RankId myRank, u32 rankSize, RankId rankInParentComm) const
 {
-    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
     if (aicpuStreams.empty()) {
@@ -1331,7 +1330,7 @@ void ProfilingHandler::ReportHcclMC2CommInfoLog(const u32 kfcStreamId,
                             const std::vector<u32> &aicpuStreamsId, const std::string &id,
                             RankId myRank, u32 rankSize, RankId rankInParentComm) const
 {
-    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
     uint64_t groupName = GetProfHashId(id.c_str(), id.length());

@@ -57,7 +57,6 @@ HcclResult ProfilingHandlerLite::Init()
         return HCCL_SUCCESS;
     }
     cachedTid_ = SalGetTid();
-    SetCachedCclTag();
     if (MsprofReportBatchAdditionalInfo == nullptr) {
         if (AdprofReportAdditionalInfo != nullptr) {
             reportAdditionalInfo_ = AdprofReportAdditionalInfo;
@@ -95,6 +94,7 @@ HcclResult ProfilingHandlerLite::Init()
         taskTypeHashCache_[static_cast<uint32_t>(i)] = GetProfHashId(nameInfo.c_str(), nameInfo.length());
     }
     cachedAlgTypeHashId_ = GetProfHashId("AlgType::NHR", strlen("AlgType::NHR"));
+    SetCachedCclTag();
     initializedFlag_ = true;
     return HCCL_SUCCESS;
 }
@@ -141,7 +141,7 @@ void ProfilingHandlerLite::ReportHcclOpInfo(const DfxOpInfo &opInfo) const
 
 void ProfilingHandlerLite::ReportHcclTaskDetailsLog(const std::vector<TaskInfo *> &taskInfo) const
 {
-    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
     for (std::vector<Hccl::TaskInfo *>::size_type i = 0; i < taskInfo.size(); i++) {

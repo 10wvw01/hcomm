@@ -113,7 +113,7 @@ public:
         HCCL_INFO("[VectorQueue]Destroy");
     }
 
-    void Append(T &value) override
+    void Append(T &&value) override
     {
         if (UNLIKELY(this->size_ >= VECTOR_QUEUE_SIZE)) {
             THROW<InternalException>(StringFormat("VectorQueue<T>::Append size[%zu] is full", this->size_));

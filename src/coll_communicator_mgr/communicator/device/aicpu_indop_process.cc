@@ -277,7 +277,6 @@ HcclResult AicpuIndopProcess::AicpuDestroyCommbyGroup(const std::string &group)
 
 HcclResult AicpuIndopProcess::AicpuDfxOpInfoInit(HcclDfxOpInfo *aicpuDfxInfo, const std::string& commTag)
 {
-    CHK_PTR_NULL(aicpuDfxInfo);
     HCCL_INFO("[%s]group[%s], algTag[%s], profiling L0[%d], L1[%d]", __func__, commTag.c_str(), aicpuDfxInfo->algTag,
         Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State(),
         Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State());
@@ -310,9 +309,7 @@ HcclResult AicpuIndopProcess::ProfilingReportDeviceOp()
     CHK_PTR_NULL(collCommAicpu);
     // 注册
     HcclCommDfxLite* hcclCommDfxLite = collCommAicpu->GetHcclCommDfxLite();
-    CHK_PTR_NULL(hcclCommDfxLite);
     Hccl::MirrorTaskManagerLite* mirrorTaskMgrLite = hcclCommDfxLite->GetMirrorTaskManagerLite();
-    CHK_PTR_NULL(mirrorTaskMgrLite);
     auto currDfxOpInfo = mirrorTaskMgrLite->GetCurrDfxOpInfo();
     if (currDfxOpInfo == nullptr) {
         HCCL_WARNING("[%s] no op info registered , skip ProfilingReportDeviceOp.", __func__);

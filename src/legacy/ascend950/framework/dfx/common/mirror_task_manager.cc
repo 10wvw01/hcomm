@@ -36,7 +36,7 @@ QueueType MirrorTaskManager::GetQueueType() const
     return queueType;
 }
 
-void MirrorTaskManager::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
+void MirrorTaskManager::AddTaskInfo(std::unique_ptr<TaskInfo> &&taskInfo)
 {
     if (UNLIKELY(taskInfo == nullptr)) {
         THROW<InternalException>(
@@ -64,9 +64,14 @@ void MirrorTaskManager::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
         fullyCallBack_();
         lock.lock();
         auto queueIt = streamQueues_.find(taskInfo->streamId_);
+        if (queueIt == streamQueues_.end()) {
+            THROW<InternalException>(
+                StringFormat("MirrorTaskManager::AddTaskInfo streamId[%u] not found after callback", taskInfo->streamId_));
+        }
         entryPtr = &queueIt->second;
     }
-    entryPtr->queue->Append(taskInfo);
+    auto& slot = entryPtr->queue->GetAndUpdate();
+    slot = std::move(taskInfo);
     entryPtr->taskNum++;
     return;
 }
@@ -97,6 +102,10 @@ HcclResult MirrorTaskManager::AddTaskInfo(u32 streamId, u32 taskId, u32 remoteRa
         fullyCallBack_();
         lock.lock();
         auto queueIt = streamQueues_.find(streamId);
+        if (queueIt == streamQueues_.end()) {
+            HCCL_ERROR("[MirrorTaskManager][AddTaskInfo] streamId[%u] not found after callback", streamId);
+            return HCCL_E_INTERNAL;
+        }
         entryPtr = &queueIt->second;
     }
 
