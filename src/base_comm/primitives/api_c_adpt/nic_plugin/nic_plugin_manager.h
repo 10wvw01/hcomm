@@ -54,6 +54,8 @@ constexpr uintptr_t HCOMM_PLUGIN_HANDLE_FLAG = (static_cast<uintptr_t>(1) << 63)
 
 void LoadAllNicPlugins();
 const NicPluginEntry *FindHostNicPlugin(CommProtocol protocol);
+bool ValidatePluginInfo(const char *soPath, const HcommNicPluginInfo *info,
+    HcommNicPluginCreateEndpointFunc createEndpoint, HcommNicPluginCreateChannelFunc createChannel);
 
 HcommResult CreatePluginEndpoint(const EndpointDesc *endpoint, EndpointHandle *endpointHandle);
 HcommResult DestroyPluginEndpoint(EndpointHandle endpointHandle);

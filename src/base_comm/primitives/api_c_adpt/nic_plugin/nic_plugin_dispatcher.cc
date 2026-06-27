@@ -121,6 +121,33 @@ HcommResult ConnectPluginChannels(ChannelHandle *channels, uint32_t channelNum)
     }                                                     \
 } while (0)
 
+#define DISPATCH_PLUGIN_ENDPOINT_OP(handle, handled, op, args) do { \
+    PluginEndpointCtx *ctx = GetPluginEndpointCtx((handle), (handled)); \
+    if (!(handled)) {                                           \
+        return HCCL_SUCCESS;                                    \
+    }                                                           \
+    CHK_PLUGIN_ENDPOINT_OP(ctx, op);                            \
+    return ctx->ops->op args;                                   \
+} while (0)
+
+#define DISPATCH_PLUGIN_CHANNEL_OP(handle, handled, op, args) do { \
+    PluginChannelCtx *ctx = GetPluginChannelCtx((handle), (handled)); \
+    if (!(handled)) {                                         \
+        return HCCL_SUCCESS;                                  \
+    }                                                         \
+    CHK_PLUGIN_CHANNEL_OP(ctx, op);                           \
+    return ctx->ops->op args;                                 \
+} while (0)
+
+#define DISPATCH_PLUGIN_CHANNEL_OP_NAME(handle, handled, op, opName, args) do { \
+    PluginChannelCtx *ctx = GetPluginChannelCtx((handle), (handled)); \
+    if (!(handled)) {                                                \
+        return HCCL_SUCCESS;                                         \
+    }                                                                \
+    CHK_PLUGIN_CHANNEL_OP_NAME(ctx, op, opName);                     \
+    return ctx->ops->op args;                                        \
+} while (0)
+
 HcommResult UnsupportedPluginChannelOp(ChannelHandle handle, bool &handled, const char *opName)
 {
     handled = IsPluginChannel(handle);
@@ -145,34 +172,20 @@ HcommResult UnsupportedPluginChannelReduceOp(ChannelHandle handle, ThreadHandle 
 HcommResult DispatchPluginChannelWriteNbi(ChannelHandle handle, void *dst, const void *src, uint64_t len,
     bool &handled, const char *opName)
 {
-    PluginChannelCtx *ctx = GetPluginChannelCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_CHANNEL_OP_NAME(ctx, writeNbi, opName);
-    return ctx->ops->writeNbi(ctx->ctx, dst, src, len);
+    DISPATCH_PLUGIN_CHANNEL_OP_NAME(handle, handled, writeNbi, opName, (ctx->ctx, dst, src, len));
 }
 
 HcommResult DispatchPluginChannelWriteWithNotifyNbi(ChannelHandle handle, void *dst, const void *src, uint64_t len,
     uint32_t remoteNotifyIdx, bool &handled, const char *opName)
 {
-    PluginChannelCtx *ctx = GetPluginChannelCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_CHANNEL_OP_NAME(ctx, writeWithNotifyNbi, opName);
-    return ctx->ops->writeWithNotifyNbi(ctx->ctx, dst, src, len, remoteNotifyIdx);
+    DISPATCH_PLUGIN_CHANNEL_OP_NAME(handle, handled, writeWithNotifyNbi, opName,
+        (ctx->ctx, dst, src, len, remoteNotifyIdx));
 }
 
 HcommResult DispatchPluginChannelReadNbi(ChannelHandle handle, void *dst, const void *src, uint64_t len,
     bool &handled, const char *opName)
 {
-    PluginChannelCtx *ctx = GetPluginChannelCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_CHANNEL_OP_NAME(ctx, readNbi, opName);
-    return ctx->ops->readNbi(ctx->ctx, dst, src, len);
+    DISPATCH_PLUGIN_CHANNEL_OP_NAME(handle, handled, readNbi, opName, (ctx->ctx, dst, src, len));
 }
 } // namespace
 
@@ -217,65 +230,36 @@ HcommResult PluginEndpointDestroy(EndpointHandle handle, bool &handled)
 
 HcommResult PluginEndpointGetListenPort(EndpointHandle handle, uint32_t *port, bool &handled)
 {
-    PluginEndpointCtx *ctx = GetPluginEndpointCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_ENDPOINT_OP(ctx, getListenPort);
-    return ctx->ops->getListenPort(ctx->ctx, port);
+    DISPATCH_PLUGIN_ENDPOINT_OP(handle, handled, getListenPort, (ctx->ctx, port));
 }
 
 HcommResult PluginMemReg(EndpointHandle handle, const char *memTag,
     const CommMem *mem, HcommMemHandle *memHandle, bool &handled)
 {
-    PluginEndpointCtx *ctx = GetPluginEndpointCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_ENDPOINT_OP(ctx, registerMemory);
-    return ctx->ops->registerMemory(ctx->ctx, mem, memTag, reinterpret_cast<void **>(memHandle));
+    DISPATCH_PLUGIN_ENDPOINT_OP(handle, handled, registerMemory,
+        (ctx->ctx, mem, memTag, reinterpret_cast<void **>(memHandle)));
 }
 
 HcommResult PluginMemUnreg(EndpointHandle handle, HcommMemHandle memHandle, bool &handled)
 {
-    PluginEndpointCtx *ctx = GetPluginEndpointCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_ENDPOINT_OP(ctx, unregisterMemory);
-    return ctx->ops->unregisterMemory(ctx->ctx, memHandle);
+    DISPATCH_PLUGIN_ENDPOINT_OP(handle, handled, unregisterMemory, (ctx->ctx, memHandle));
 }
 
 HcommResult PluginMemExport(EndpointHandle handle, HcommMemHandle memHandle,
     void **memDesc, uint32_t *memDescLen, bool &handled)
 {
-    PluginEndpointCtx *ctx = GetPluginEndpointCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_ENDPOINT_OP(ctx, memoryExport);
-    return ctx->ops->memoryExport(ctx->ctx, memHandle, memDesc, memDescLen);
+    DISPATCH_PLUGIN_ENDPOINT_OP(handle, handled, memoryExport, (ctx->ctx, memHandle, memDesc, memDescLen));
 }
 
 HcommResult PluginMemImport(EndpointHandle handle, const void *memDesc, uint32_t descLen,
     CommMem *outMem, bool &handled)
 {
-    PluginEndpointCtx *ctx = GetPluginEndpointCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_ENDPOINT_OP(ctx, memoryImport);
-    return ctx->ops->memoryImport(ctx->ctx, memDesc, descLen, outMem);
+    DISPATCH_PLUGIN_ENDPOINT_OP(handle, handled, memoryImport, (ctx->ctx, memDesc, descLen, outMem));
 }
 
 HcommResult PluginMemUnimport(EndpointHandle handle, const void *memDesc, uint32_t descLen, bool &handled)
 {
-    PluginEndpointCtx *ctx = GetPluginEndpointCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_ENDPOINT_OP(ctx, memoryUnimport);
-    return ctx->ops->memoryUnimport(ctx->ctx, memDesc, descLen);
+    DISPATCH_PLUGIN_ENDPOINT_OP(handle, handled, memoryUnimport, (ctx->ctx, memDesc, descLen));
 }
 
 HcommResult PluginChannelCreate(EndpointHandle endpointHandle, const HcommChannelDesc *channelDesc,
@@ -328,22 +312,12 @@ HcommResult PluginChannelGet(ChannelHandle handle, void **channel, bool &handled
 
 HcommResult PluginChannelGetStatus(ChannelHandle handle, int32_t *status, bool &handled)
 {
-    PluginChannelCtx *ctx = GetPluginChannelCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_CHANNEL_OP(ctx, getStatus);
-    return ctx->ops->getStatus(ctx->ctx, status);
+    DISPATCH_PLUGIN_CHANNEL_OP(handle, handled, getStatus, (ctx->ctx, status));
 }
 
 HcommResult PluginChannelGetNotifyNum(ChannelHandle handle, uint32_t *notifyNum, bool &handled)
 {
-    PluginChannelCtx *ctx = GetPluginChannelCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_CHANNEL_OP(ctx, getNotifyNum);
-    return ctx->ops->getNotifyNum(ctx->ctx, notifyNum);
+    DISPATCH_PLUGIN_CHANNEL_OP(handle, handled, getNotifyNum, (ctx->ctx, notifyNum));
 }
 
 HcommResult PluginChannelDestroy(ChannelHandle handle, bool &handled)
@@ -355,23 +329,13 @@ HcommResult PluginChannelDestroy(ChannelHandle handle, bool &handled)
 HcommResult PluginChannelUpdateMemInfo(ChannelHandle handle, HcommMemHandle *memHandles, uint32_t memHandleNum,
     bool &handled)
 {
-    PluginChannelCtx *ctx = GetPluginChannelCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_CHANNEL_OP(ctx, updateMemInfo);
-    return ctx->ops->updateMemInfo(ctx->ctx, memHandles, memHandleNum);
+    DISPATCH_PLUGIN_CHANNEL_OP(handle, handled, updateMemInfo, (ctx->ctx, memHandles, memHandleNum));
 }
 
 HcommResult PluginChannelGetRemoteMems(ChannelHandle handle, uint32_t *memNum, CommMem **remoteMem,
     char ***memInfos, bool &handled)
 {
-    PluginChannelCtx *ctx = GetPluginChannelCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_CHANNEL_OP(ctx, getUserRemoteMem);
-    return ctx->ops->getUserRemoteMem(ctx->ctx, remoteMem, memInfos, memNum);
+    DISPATCH_PLUGIN_CHANNEL_OP(handle, handled, getUserRemoteMem, (ctx->ctx, remoteMem, memInfos, memNum));
 }
 
 HcommResult PluginChannelWrite(ChannelHandle handle, ThreadHandle thread, void *dst, const void *src, uint64_t len,
@@ -454,35 +418,20 @@ HcommResult PluginChannelNotifyRecord(ChannelHandle handle, ThreadHandle thread,
     bool &handled)
 {
     (void)thread;
-    PluginChannelCtx *ctx = GetPluginChannelCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_CHANNEL_OP(ctx, notifyRecord);
-    return ctx->ops->notifyRecord(ctx->ctx, remoteNotifyIdx);
+    DISPATCH_PLUGIN_CHANNEL_OP(handle, handled, notifyRecord, (ctx->ctx, remoteNotifyIdx));
 }
 
 HcommResult PluginChannelNotifyWait(ChannelHandle handle, ThreadHandle thread, uint32_t localNotifyIdx,
     uint32_t timeOut, bool &handled)
 {
     (void)thread;
-    PluginChannelCtx *ctx = GetPluginChannelCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_CHANNEL_OP(ctx, notifyWait);
-    return ctx->ops->notifyWait(ctx->ctx, localNotifyIdx, timeOut);
+    DISPATCH_PLUGIN_CHANNEL_OP(handle, handled, notifyWait, (ctx->ctx, localNotifyIdx, timeOut));
 }
 
 HcommResult PluginChannelFence(ChannelHandle handle, ThreadHandle thread, bool &handled)
 {
     (void)thread;
-    PluginChannelCtx *ctx = GetPluginChannelCtx(handle, handled);
-    if (!handled) {
-        return HCCL_SUCCESS;
-    }
-    CHK_PLUGIN_CHANNEL_OP(ctx, fence);
-    return ctx->ops->fence(ctx->ctx);
+    DISPATCH_PLUGIN_CHANNEL_OP(handle, handled, fence, (ctx->ctx));
 }
 
 } // namespace hcomm

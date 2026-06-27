@@ -80,17 +80,11 @@ private:
     Hccl::BaseMemTransport::CommonLocRes                        commonRes_{};
     std::vector<std::unique_ptr<Hccl::HostUbConnection>>        connections_{};
     std::vector<std::unique_ptr<Hccl::LocalUbRmaBuffer>>        localRmaBuffers_{};
-    std::unique_ptr<Hccl::Socket>                               serverSocket_{nullptr};
 
-    urma_jfc_t jfc_{};
-    urma_jetty_t jetty_{};
-    urma_target_jetty_t tjetty_{};
     uint32_t wqeNum_{0};
     bool fenceFlag_{false};
 
-    std::mutex jfcMutex_;
     std::mutex fenceMutex_;
-    bool Onetime_{false};
     DevBaseAttr devBaseAttr_{};
     uint32_t devicePhyId_{};
 };

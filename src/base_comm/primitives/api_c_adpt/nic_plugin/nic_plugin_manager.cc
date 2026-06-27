@@ -57,36 +57,6 @@ bool EndsWithSo(const std::string &path)
     return path.size() >= suffixLen && path.compare(path.size() - suffixLen, suffixLen, suffix) == 0;
 }
 
-bool ValidatePluginInfo(const char *soPath, const HcommNicPluginInfo *info,
-    HcommNicPluginCreateEndpointFunc createEndpoint, HcommNicPluginCreateChannelFunc createChannel)
-{
-    if (info == nullptr) {
-        HCCL_RUN_WARNING("[NicPlugin] %s exports null plugin info.", soPath);
-        return false;
-    }
-    if (info->abiVersion != HCOMM_NIC_PLUGIN_ABI_VERSION) {
-        HCCL_RUN_WARNING("[NicPlugin] %s abi version[%u] mismatch, expected[%u].",
-            soPath, info->abiVersion, HCOMM_NIC_PLUGIN_ABI_VERSION);
-        return false;
-    }
-    if (info->protocolCount == 0 || info->protocolCount > HCOMM_NIC_PLUGIN_MAX_PROTOCOLS) {
-        HCCL_RUN_WARNING("[NicPlugin] %s invalid protocolCount[%u].", soPath, info->protocolCount);
-        return false;
-    }
-    if (createEndpoint == nullptr || createChannel == nullptr) {
-        HCCL_RUN_WARNING("[NicPlugin] %s missing create endpoint/channel symbol.", soPath);
-        return false;
-    }
-    for (uint32_t idx = 0; idx < info->protocolCount; ++idx) {
-        const CommProtocol protocol = info->protocols[idx];
-        if (protocol < COMM_PROTOCOL_HCCS || protocol > COMM_PROTOCOL_HCCS_ONLY) {
-            HCCL_RUN_WARNING("[NicPlugin] %s invalid protocol[%d].", soPath, info->protocols[idx]);
-            return false;
-        }
-    }
-    return true;
-}
-
 bool IsOpsHeaderValid(const CommAbiHeader &header, uint32_t magicWord, uint32_t version, const char *opsName)
 {
     if (header.magicWord != magicWord) {
@@ -278,6 +248,42 @@ HcommResult InitPluginCtxOrDestroy(PluginOps *ops, void *pluginCtx)
 }
 } // namespace
 
+bool ValidatePluginInfo(const char *soPath, const HcommNicPluginInfo *info,
+    HcommNicPluginCreateEndpointFunc createEndpoint, HcommNicPluginCreateChannelFunc createChannel)
+{
+    if (info == nullptr) {
+        HCCL_RUN_WARNING("[NicPlugin] %s exports null plugin info.", soPath);
+        return false;
+    }
+    if (!IsOpsHeaderValid(info->header, HCOMM_NIC_PLUGIN_INFO_MAGIC_WORD,
+        HCOMM_NIC_PLUGIN_INFO_VERSION, "plugin info")) {
+        return false;
+    }
+    constexpr size_t requiredSize = offsetof(HcommNicPluginInfo, protocols) +
+        sizeof(static_cast<HcommNicPluginInfo *>(nullptr)->protocols);
+    if (info->header.size < requiredSize) {
+        HCCL_RUN_WARNING("[NicPlugin] %s plugin info size[%u] is smaller than required[%zu].",
+            soPath, info->header.size, requiredSize);
+        return false;
+    }
+    if (info->protocolCount == 0 || info->protocolCount > HCOMM_NIC_PLUGIN_MAX_PROTOCOLS) {
+        HCCL_RUN_WARNING("[NicPlugin] %s invalid protocolCount[%u].", soPath, info->protocolCount);
+        return false;
+    }
+    if (createEndpoint == nullptr || createChannel == nullptr) {
+        HCCL_RUN_WARNING("[NicPlugin] %s missing create endpoint/channel symbol.", soPath);
+        return false;
+    }
+    for (uint32_t idx = 0; idx < info->protocolCount; ++idx) {
+        const CommProtocol protocol = info->protocols[idx];
+        if (protocol < COMM_PROTOCOL_HCCS || protocol > COMM_PROTOCOL_HCCS_ONLY) {
+            HCCL_RUN_WARNING("[NicPlugin] %s invalid protocol[%d].", soPath, info->protocols[idx]);
+            return false;
+        }
+    }
+    return true;
+}
+
 void LoadAllNicPlugins()
 {
     std::call_once(LoadOnce(), LoadPluginsOnce);
@@ -289,8 +295,6 @@ const NicPluginEntry *FindHostNicPlugin(CommProtocol protocol)
     const auto &protocolPlugins = ProtocolPlugins();
     auto iter = protocolPlugins.find(protocol);
     const NicPluginEntry *entry = iter == protocolPlugins.end() ? nullptr : iter->second;
-    HCCL_RUN_WARNING("[NicPluginDebug][FindHostNicPlugin] protocol[%d], entry[%p], mapSize[%zu].",
-        protocol, entry, protocolPlugins.size());
     return entry;
 }
 
@@ -299,8 +303,6 @@ HcommResult CreatePluginEndpoint(const EndpointDesc *endpoint, EndpointHandle *e
     CHK_PTR_NULL(endpoint);
     CHK_PTR_NULL(endpointHandle);
     const NicPluginEntry *entry = FindHostNicPlugin(endpoint->protocol);
-    HCCL_RUN_WARNING("[NicPluginDebug][CreatePluginEndpoint] protocol[%d], entry[%p].",
-        endpoint->protocol, entry);
     if (entry == nullptr) {
         return HCCL_E_NOT_FOUND;
     }
