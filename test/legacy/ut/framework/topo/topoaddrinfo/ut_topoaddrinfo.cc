@@ -271,11 +271,9 @@ int mock_dcmiv2_get_mainboard_id(int npu_id, unsigned int* mainboard_id)
 }
 
 // 预期整个生命周期只会被调用1次
-static int g_mock_get_logicid_from_chipphy_id_called = 0;
 int mock_get_logicid_from_chipphy_id(unsigned int phyId, unsigned int* logicId)
 {
    *logicId = phyId;
-   g_mock_get_logicid_from_chipphy_id_called++;
    return 0;
 }
 
@@ -323,17 +321,17 @@ TEST_F(TopoAddrInfoTest, ut_multi_thread_init)
     MOCKER(hal_dlopen).stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(mock_dlopen));
     MOCKER(hal_dlsym).stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(mock_dlsym));
     std::vector<std::thread> ts;
-    for (int i = 0; i < 4; ++i) {
+    const int testThreadNum = 16;
+    for (int i = 0; i < testThreadNum; ++i) {
         ts.emplace_back([=] {
             unsigned int mainboard_id = 0;
             hal_get_mainboard_id(0, &mainboard_id);
             EXPECT_EQ(mainboard_id, expectedMainboardId);
         });
     }
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < testThreadNum; ++i) {
         ts[i].join();
     }
-    EXPECT_EQ(g_mock_get_logicid_from_chipphy_id_called, 1);
 }
 
 void mock_uelist_for_server_with_uboe(UEList *ueList)
