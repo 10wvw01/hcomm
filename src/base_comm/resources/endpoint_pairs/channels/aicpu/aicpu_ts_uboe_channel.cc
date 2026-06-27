@@ -41,9 +41,9 @@ HcclResult AicpuTsUboeChannel::BuildConnection()
 
     Hccl::OpMode opMode = Hccl::OpMode::OPBASE;
     bool devUsed = true; // aicpu 为 true
-    HCCL_INFO("[AicpuTsUboeChannel][%s] LinkProtocol[%s], locIpv4Addr[%s], rmtIpv4Addr[%s]",
+    HCCL_INFO("[AicpuTsUboeChannel::%s] LinkProtocol[%s], locIpv4Addr[%s], rmtIpv4Addr[%s]",
         __func__, ctx.protocol.Describe().c_str(), ctx.locAddr.Describe().c_str(), ctx.rmtAddr.Describe().c_str());
-    HCCL_INFO("[AicpuTsUboeChannel][%s] locAddr_[%s], rmtAddr_[%s]",
+    HCCL_INFO("[AicpuTsUboeChannel::%s] locAddr_[%s], rmtAddr_[%s]",
         __func__, locAddr_.Describe().c_str(), rmtAddr_.Describe().c_str());
 
     std::unique_ptr<Hccl::DevUbConnection> ubConn = std::make_unique<Hccl::DevUbUboeConnection>(rdmaHandle_,
@@ -64,7 +64,7 @@ void AicpuTsUboeChannel::EidPack()
     CommAddrToIpAddress(localEp_.commAddr, locIpv4Addr);
     Hccl::RdmaHandleManager::GetInstance().GetEidByIpv4Addr(locIpv4Addr, locAddr_);
     sendEidData_ = locAddr_.GetUniqueId();
-    HCCL_INFO("[AicpuTsUboeChannel][%s] locIpv4Addr[%s], locAddr_[%s], sendEidData_ size[%u]",
+    HCCL_INFO("[AicpuTsUboeChannel::%s] locIpv4Addr[%s], locAddr_[%s], sendEidData_ size[%u]",
         __func__, locIpv4Addr.Describe().c_str(), locAddr_.Describe().c_str(), sendEidData_.size());
 }
 
@@ -72,14 +72,14 @@ void AicpuTsUboeChannel::SendEidData()
 {
     EidPack();
     socket_->SendAsync(reinterpret_cast<u8 *>(sendEidData_.data()), sendEidData_.size());
-    HCCL_INFO("[AicpuTsUboeChannel][%s] send eid data, size=%llu", __func__, sendEidData_.size());
+    HCCL_INFO("[AicpuTsUboeChannel::%s] send eid data, size=%llu", __func__, sendEidData_.size());
 }
 
 void AicpuTsUboeChannel::RecvEidData()
 {
     recvEidData_.resize(sendEidData_.size());
     socket_->RecvAsync(reinterpret_cast<u8 *>(recvEidData_.data()), recvEidData_.size());
-    HCCL_INFO("[AicpuTsUboeChannel][%s] recv eid data, size=%llu", __func__, recvEidData_.size());
+    HCCL_INFO("[AicpuTsUboeChannel::%s] recv eid data, size=%llu", __func__, recvEidData_.size());
 }
 
 void AicpuTsUboeChannel::RecvEidDataProcess()
@@ -91,7 +91,7 @@ void AicpuTsUboeChannel::RmtEidUnpackProc(Hccl::IpAddress& rmtAddr)
 {
     Hccl::IpAddress rmtEidAddr(recvEidData_);
     rmtAddr = rmtEidAddr;
-    HCCL_INFO("[AicpuTsUboeChannel][%s] rmtAddr[%s]", __func__, rmtAddr.Describe().c_str());
+    HCCL_INFO("[AicpuTsUboeChannel::%s] rmtAddr[%s]", __func__, rmtAddr.Describe().c_str());
 }
 
 void AicpuTsUboeChannel::SendFinish()
