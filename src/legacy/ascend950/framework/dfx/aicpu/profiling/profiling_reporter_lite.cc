@@ -12,19 +12,28 @@
 namespace Hccl {
 ProfilingReporterLite::ProfilingReporterLite(MirrorTaskManagerLite *mirrorTaskMgrLite,
                                              ProfilingHandlerLite *profilingHandlerLite, [[maybe_unused]] bool isIndop)
+    : mirrorTaskMgrLite_(mirrorTaskMgrLite), profilingHandlerLite_(profilingHandlerLite)
 {
-    if (UNLIKELY(mirrorTaskMgrLite == nullptr || profilingHandlerLite == nullptr)) {
-        THROW<InternalException>("[ProfilingHandler] ProfilingReporterLite is nullptr.");
-    }
-    mirrorTaskMgrLite_        = mirrorTaskMgrLite;
-    profilingHandlerLite_ = profilingHandlerLite;
-    mirrorTaskMgrLite_->RegFullyCallBack([this]() {
-        ReportAllTasks();
-    });
 }
 
 ProfilingReporterLite::~ProfilingReporterLite()
 {
+}
+
+HcclResult ProfilingReporterLite::Init()
+{
+    if (initializedFlag_) {
+        return HCCL_SUCCESS;
+    }
+    if (UNLIKELY(mirrorTaskMgrLite_ == nullptr || profilingHandlerLite_ == nullptr)) {
+        HCCL_ERROR("[ProfilingReporterLite][Init] mirrorTaskMgrLite or profilingHandlerLite is nullptr.");
+        return HCCL_E_PTR;
+    }
+    mirrorTaskMgrLite_->RegFullyCallBack([this]() {
+        ReportAllTasks();
+    });
+    initializedFlag_ = true;
+    return HCCL_SUCCESS;
 }
 
 /*

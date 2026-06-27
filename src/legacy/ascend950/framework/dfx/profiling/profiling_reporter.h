@@ -41,6 +41,7 @@ private:
     static std::array<lastPosesMap, REPORTER_MAX_MODULE_DEVICE_NUM> allLastPoses_;
     ProfilingHandler*                               profilingHandler_{nullptr};
     s32 deviceLogicId_;
+    bool initializedFlag_{false};
 };
 } // namespace Hccl
  

@@ -28,7 +28,6 @@ ProfilingHandler ProfilingHandler::instance_;
 
 ProfilingHandler::ProfilingHandler()
 {
-    Init();
 }
 
 ProfilingHandler::~ProfilingHandler()
@@ -53,21 +52,22 @@ void ProfilingHandler::InitLog() const
     }
 }
 
-void ProfilingHandler::Init()
+HcclResult ProfilingHandler::Init()
 {
     if (initializedFlag_) {
-        return;
+        return HCCL_SUCCESS;
     }
     InitLog();
     if (Hccl::DlProfFunction::GetInstance().DlProfFunctionInit() != HCCL_SUCCESS) {
-        THROW<InternalException>("[ProfilingHandler] DlProfFunctionInit failed.");
+        HCCL_ERROR("[ProfilingHandler][Init] DlProfFunctionInit failed.");
+        return HCCL_E_INTERNAL;
     }
     ProfCommandHandle callback = CommandHandleWrapper;
     auto ret                        = DlProfFunction::GetInstance().dlMsprofRegisterCallback(HCCL, callback);
     if (ret != 0) {
-        THROW<InternalException>("[ProfilingHandler][Init]errNo[0x%016llx] Prof Register CtrlCallback"
-                                 " fail, return[%d]",
+        HCCL_ERROR("[ProfilingHandler][Init]errNo[0x%016llx] Prof Register CtrlCallback fail, return[%d]",
                                  HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret);
+        return HCCL_E_RUNTIME;
     }
     for (auto i = 0; i < TaskParamType::__COUNT__; ++i) {
         TaskParamType type(static_cast<TaskParamType::Value>(i));
@@ -78,6 +78,7 @@ void ProfilingHandler::Init()
     initializedFlag_ = true;
     SetCachedCclTag();
     cachedAlgTypeHashId_ = GetProfHashId("AlgType::NHR", strlen("AlgType::NHR"));
+    return HCCL_SUCCESS;
 }
 
 int32_t ProfilingHandler::CommandHandleWrapper(uint32_t rtType, void *data, uint32_t len)

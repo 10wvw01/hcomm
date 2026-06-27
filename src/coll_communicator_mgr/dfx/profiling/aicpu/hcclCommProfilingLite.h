@@ -26,6 +26,7 @@ public:
 private:
     Hccl::MirrorTaskManagerLite* mirrorTaskManagerLite_;
     std::unique_ptr<Hccl::ProfilingReporterLite> profilingReporterLite_;
+    bool initializedFlag_{false};
 };
 }
 

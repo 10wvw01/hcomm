@@ -13,17 +13,8 @@
 namespace Hccl {
 std::array<ProfilingReporter::lastPosesMap, MAX_MODULE_DEVICE_NUM> ProfilingReporter::allLastPoses_{};
 ProfilingReporter::ProfilingReporter(MirrorTaskManager *mirrorTaskMgr, ProfilingHandler* profilingHandler) 
+    : mirrorTaskMgr_(mirrorTaskMgr), profilingHandler_(profilingHandler)
 {
-    if (mirrorTaskMgr == nullptr || profilingHandler == nullptr) {
-        THROW<InternalException>("[ProfilingReporter] mirrorTaskMgr or profilingHandler is nullptr.");
-    }
-    profilingHandler_ = profilingHandler;
-    mirrorTaskMgr_ = mirrorTaskMgr;
-    mirrorTaskMgr_->RegFullyCallBack([this]() { ReportCallBackAllTasks(); });
-    HcclResult ret = Init();
-    if (ret != HCCL_SUCCESS) {
-        THROW<InternalException>(StringFormat("[ProfilingReporter] Init failed, ret[%d]", static_cast<s32>(ret)));
-    }
 }
 
 ProfilingReporter::~ProfilingReporter()
@@ -32,11 +23,20 @@ ProfilingReporter::~ProfilingReporter()
 
 HcclResult ProfilingReporter::Init()
 {
+    if (initializedFlag_) {
+        return HCCL_SUCCESS;
+    }
+    if (mirrorTaskMgr_ == nullptr || profilingHandler_ == nullptr) {
+        HCCL_ERROR("[ProfilingReporter][Init] mirrorTaskMgr or profilingHandler is nullptr.");
+        return HCCL_E_PTR;
+    }
+    mirrorTaskMgr_->RegFullyCallBack([this]() { ReportCallBackAllTasks(); });
     deviceLogicId_ = HrtGetDevice();
     if (deviceLogicId_ >= static_cast<s32>(MAX_MODULE_DEVICE_NUM) || deviceLogicId_ < 0) {
         HCCL_ERROR("[ProfilingReporter][Init] deviceLogicId_[%d] out of range", deviceLogicId_);
         return HCCL_E_INTERNAL;
     }
+    initializedFlag_ = true;
     return HCCL_SUCCESS;
 }
 

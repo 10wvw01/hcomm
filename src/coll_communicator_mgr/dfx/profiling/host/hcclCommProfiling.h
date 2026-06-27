@@ -29,6 +29,7 @@ class HcclCommProfiling {
 public:
     // 构造函数
     HcclCommProfiling(u32  deviceId, Hccl::MirrorTaskManager* mirrorTaskManager);
+    HcclResult Init();
     
     // 上报所有任务
     void ReportAllTasks(bool cachedReq = false);
@@ -52,6 +53,7 @@ public:
 private:
     Hccl::MirrorTaskManager* mirrorTaskManager_;
     std::unique_ptr<Hccl::ProfilingReporter> profilingReporter_;
+    bool initializedFlag_{false};
 };
 }// namespace hccl
 #endif // HCCL_COMM_PROFILING_H
