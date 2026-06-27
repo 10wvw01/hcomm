@@ -608,6 +608,7 @@ TransportStatus UbMemTransport::GetStatus()
            使 [UBConnTrace] 与 [UBTrace] 同一条 link 索引一致 */
         if (!ubLinkPropagated_) {
             ubLinkPropagated_ = true;
+            HCCL_RUN_INFO("[UBSock] link=%u socket=%p", ubLinkIdx_, (void *)socket);
             for (auto *c : commonLocRes.connVec) {
                 if (c != nullptr) {
                     c->SetTraceLinkIdx(ubLinkIdx_);
