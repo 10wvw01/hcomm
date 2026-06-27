@@ -230,9 +230,6 @@ HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
     std::lock_guard<std::mutex> lock(g_channelMapMutex);
 
     auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(deviceId);
-    auto *kernel = kernelMgr.GetKernel(ccuKernelHandle);
-    CHK_PRT_RET(kernel == nullptr, HCCL_ERROR("[%s]GetKernel nullptr, deviceId[%u], ccuKernelHandle[0x%llx]",
-        __func__, deviceId, ccuKernelHandle), HCCL_E_PARA);
 
     g_channelIdToHandle.clear();
     const auto& channelIdMap = kernel->GetChannelIdMap();
@@ -1478,6 +1475,7 @@ HcclResult CcuTaskException::GetCcuChannelHandleById(u16 channelId, u64& channel
     if (it == g_channelIdToHandle.end()) {
         HCCL_ERROR("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
         HCCL_ERROR("[%s]channelId[%u] not found", __func__, channelId);
+        HCCL_ERROR("----------------------------------------------------------------------");
         for (auto info : g_channelIdToHandle) {
             HCCL_ERROR("[%s]g_channelIdToHandle[%u]=[0x%llx]", __func__, info.first, info.second);
         }

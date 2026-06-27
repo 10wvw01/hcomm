@@ -74,21 +74,6 @@ CcuKernel::~CcuKernel()
 {
 }
 
-void CcuKernel::RegisterChannel(ChannelHandle channel)
-{
-    channels_.insert(channel);
-    void *channelPtr{nullptr};
-    auto ret = HcommChannelGet(channel, &channelPtr);
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        return;
-    }
-    auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-    if (channelImpl == nullptr) {
-        return;
-    }
-    channelIdMap_[static_cast<uint16_t>(channelImpl->GetChannelId())] = channel;
-}
-
 static HcclResult GetDieIdByChannel(const ChannelHandle channel, uint32_t &dieId)
 {
     void *channelPtr{nullptr};
