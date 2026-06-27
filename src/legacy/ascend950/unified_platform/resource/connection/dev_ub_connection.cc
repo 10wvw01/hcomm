@@ -89,7 +89,16 @@ DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAd
     : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
     tpProtocol = TpProtocol::UBOE;
-    jettyTimeOut = 16; // UBoE场景的默认TA配置为16
+    jettyTimeOut = 16; // UBOE Jetty异步创建超时16秒
+}
+
+DevUbUbgConnection::DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+                                        const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
+                                        const IpAddress &locAddrEid, const IpAddress &rmtAddrEid)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locAddrEid, rmtAddrEid)
+{
+    tpProtocol = TpProtocol::UBG;
+    jettyTimeOut = 16; // UBG Jetty异步创建超时16秒
 }
 
 std::vector<char> DevUbConnection::GetUniqueId() const
@@ -199,7 +208,7 @@ void DevUbConnection::GetTimeOut() // 直接基于环境变量控制
         return;
     }
 
-    if (tpProtocol == TpProtocol::UBOE) {
+    if (tpProtocol == TpProtocol::UBOE || tpProtocol == TpProtocol::UBG) {
         envValue = static_cast<uint8_t>(EnvConfig::GetInstance().GetRdmaConfig().GetUboeTimeOut());
         envTimeOut = TpManager::TaHwValueToMs(envValue);
         HCCL_INFO("%s [UBoE] Env Value [%u] (%ums).", __func__, envValue, envTimeOut);
@@ -370,16 +379,15 @@ void DevUbConnection::ImportRmtDto()
         ThrowAbnormalStatus(std::string(__func__));
     }
 
-    // 获取tp attr，检查是否已经填过相同的tp attr
-    if ((tpProtocol == TpProtocol::UBOE) && GetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
-        HCCL_ERROR("[DevUbConnection::%s] GetTpAttrAsync failed, %s", __func__, Describe().c_str());
-        ThrowAbnormalStatus(std::string(__func__));
-    }
-
-    // 设置tp attr(sip dip等)
-    if ((tpProtocol == TpProtocol::UBOE) && SetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
-        HCCL_ERROR("[DevUbConnection::%s] SetTpAttrAsync failed, %s", __func__, Describe().c_str());
-        ThrowAbnormalStatus(std::string(__func__));
+    if (tpProtocol == TpProtocol::UBOE || tpProtocol == TpProtocol::UBG) {
+        if (GetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
+            HCCL_ERROR("[DevUbConnection::%s] GetTpAttrAsync failed, %s", __func__, Describe().c_str());
+            ThrowAbnormalStatus(std::string(__func__));
+        }
+        if (SetTpAttrAsync(attrBitmap, tpAttr) != HCCL_SUCCESS) {
+            HCCL_ERROR("[DevUbConnection::%s] SetTpAttrAsync failed, %s", __func__, Describe().c_str());
+            ThrowAbnormalStatus(std::string(__func__));
+        }
     }
 
     ImportJetty();
@@ -512,7 +520,8 @@ void DevUbConnection::ImportJetty()
     in.jettyImportCfg = jettyImportCfg;
     in.jettyImportCfg.protocol = tpProtocol;
 
-    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE) {
+    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE
+        && tpProtocol != TpProtocol::UBG) {
         HCCL_ERROR("[DevUbConnection][%s] failed, tp protocol[%s] is not expected, %s.",
             __func__, tpProtocol.Describe().c_str(), Describe().c_str());
         ThrowAbnormalStatus(std::string(__func__));
@@ -1122,27 +1131,35 @@ bool DevUbConnection::IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[
 HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct TpAttr& tpAttrCurrent)
 {
     TpHandle tpHandle = tpInfo.tpHandle;
-    /*  bitmap 至少配置为1FC，转2进制: 0011 1111 1000(前两位retry_times_init+at不用配置、后三位at_times+sl+ttl不用配置)，转10进制:508 
-        0-retry_times_init: 3 bit   1-at: 5 bit             2-sip: 128 bit
-        3-dip: 128 bit              4-sma: 48 bit           5-dma: 48 bit
-        6-vlan_id: 12 bit           7-vlan_en: 1 bit        8-dscp: 6 bit
-        9-at_times: 5 bit           10-sl: 4 bit             11-ttl: 8 bit
-    */
-    uint32_t attrBitmap = 508;
+    uint32_t attrBitmap = (tpProtocol == TpProtocol::UBG) ? TP_ATTR_BITMAP_UBG : TP_ATTR_BITMAP_UBOE;
     struct TpAttr tpAttr = {0};
 
-    // 填充本端IP
-    // inet_pton: 将点分十进制IP转为网络字节序的二进制(sip: 128 bit->16字节，IPv4填充前4字节，后12字节留0)
-    const char* localIp = locIpv4Addr.GetIpStr().c_str();
-    CHK_RET(Ipv4ToIpArray(localIp, tpAttr.sip));
-    HCCL_INFO("[DevUbConnection::%s] localIpv4Str[%s], sip[%u:%u:%u:%u]",
-        __func__, localIp, tpAttr.sip[12], tpAttr.sip[13], tpAttr.sip[14], tpAttr.sip[15]);
+    if (tpProtocol == TpProtocol::UBG) {
+        // UBG 使用 EID 地址，直接将 EID 原始字节填入 sip/dip（均为 16 字节）
+        const Eid &locTpEid = locIpv4Addr.GetEid();
+        const Eid &rmtTpEid = rmtIpv4Addr.GetEid();
+        s32 sret = memcpy_s(tpAttr.sip, sizeof(tpAttr.sip), locTpEid.raw, URMA_EID_LEN);
+        CHK_PRT_RET(sret != EOK,
+            HCCL_ERROR("[DevUbConnection::%s] memcpy_s locEid to sip failed, ret=%d", __func__, sret), HCCL_E_MEMORY);
+        sret = memcpy_s(tpAttr.dip, sizeof(tpAttr.dip), rmtTpEid.raw, URMA_EID_LEN);
+        CHK_PRT_RET(sret != EOK,
+            HCCL_ERROR("[DevUbConnection::%s] memcpy_s rmtEid to dip failed, ret=%d", __func__, sret), HCCL_E_MEMORY);
+        HCCL_INFO("[DevUbConnection::%s] UBG locEid[%s], rmtEid[%s]",
+            __func__, locTpEid.Describe().c_str(), rmtTpEid.Describe().c_str());
+    } else {
+        // 填充本端IP
+        // inet_pton: 将点分十进制IP转为网络字节序的二进制(sip: 128 bit->16字节，IPv4填充前4字节，后12字节留0)
+        const char* localIp = locIpv4Addr.GetIpStr().c_str();
+        CHK_RET(Ipv4ToIpArray(localIp, tpAttr.sip));
+        HCCL_INFO("[DevUbConnection::%s] localIpv4Str[%s], sip[%u:%u:%u:%u]",
+            __func__, localIp, tpAttr.sip[12], tpAttr.sip[13], tpAttr.sip[14], tpAttr.sip[15]);
 
-    // 填充对端IP
-    const char* rmtIp = rmtIpv4Addr.GetIpStr().c_str();
-    CHK_RET(Ipv4ToIpArray(rmtIp, tpAttr.dip));
-    HCCL_INFO("[DevUbConnection::%s] rmtIpv4Str[%s], dip[%u:%u:%u:%u]",
-        __func__, rmtIp, tpAttr.dip[12], tpAttr.dip[13], tpAttr.dip[14], tpAttr.dip[15]);
+        // 填充对端IP
+        const char* rmtIp = rmtIpv4Addr.GetIpStr().c_str();
+        CHK_RET(Ipv4ToIpArray(rmtIp, tpAttr.dip));
+        HCCL_INFO("[DevUbConnection::%s] rmtIpv4Str[%s], dip[%u:%u:%u:%u]",
+            __func__, rmtIp, tpAttr.dip[12], tpAttr.dip[13], tpAttr.dip[14], tpAttr.dip[15]);
+    }
 
     if (attrBitmapCurrent == attrBitmap &&
         IpArrayCompare(tpAttrCurrent.sip, tpAttr.sip) && IpArrayCompare(tpAttrCurrent.dip, tpAttr.dip)) {
