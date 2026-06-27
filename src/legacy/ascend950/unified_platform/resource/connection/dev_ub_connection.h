@@ -22,6 +22,9 @@
 #include "mc2_type.h"
 #include "hcomm/hcomm_res_entity_defs.h"
 
+/*  TP attr bitmap bit位定义:
+    bit0:  retry_times_init  bit1:  at
+    bit2:  sip               bit3:  dip
 namespace Hccl {
 
 class DevUbConnection : public RmaConnection {
@@ -210,6 +213,13 @@ public:
                         const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
                         const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
                         u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+};
+
+class DevUbUbgConnection : public DevUbConnection {
+public:
+    DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+                       const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
+                       const IpAddress &locAddrEid = IpAddress(), const IpAddress &rmtAddrEid = IpAddress());
 };
 
 std::vector<DevUbConnection *> GetStarsPollUbConns(const std::vector<RmaConnection *> &rmaConns);
