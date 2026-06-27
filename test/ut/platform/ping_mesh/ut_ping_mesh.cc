@@ -629,7 +629,7 @@ TEST_F(PingMesh_UT, ut_PingMeshStartStopPing)
 
 TEST_F(PingMesh_UT, ut_PingMeshGetResult)
 {
-    MOCKER(hrtMemSyncCopyEx)
+    MOCKER(hrtMemcpyEx)
     .stubs()
     .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
@@ -695,7 +695,7 @@ TEST_F(PingMesh_UT, ut_PingMeshGetResult)
 
 TEST_F(PingMesh_UT, ut_PingMeshGetResultFail)
 {
-    MOCKER(hrtMemSyncCopyEx)
+    MOCKER(hrtMemcpyEx)
     .stubs()
     .with(mockcpp::any())
     .will(returnValue(HCCL_E_NOT_SUPPORT));
@@ -881,7 +881,7 @@ TEST_F(PingMesh_UT, ut_PingMeshSendRecvInfoPatch1)
 
 TEST_F(PingMesh_UT, ut_PingMeshGetPayload)
 {
-    MOCKER(hrtMemSyncCopyEx)
+    MOCKER(hrtMemcpyEx)
     .stubs()
     .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
