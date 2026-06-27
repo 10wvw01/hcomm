@@ -633,18 +633,16 @@ TransportStatus UbMemTransport::GetStatus()
                 ubTransSeqLen_++;
             }
         }
-        auto usSince = [](const std::chrono::steady_clock::time_point &t) -> long long {
-            return std::chrono::duration_cast<std::chrono::microseconds>(t - g_ubConnectStart).count();
+        auto usAbs = [](const std::chrono::steady_clock::time_point &t) -> long long {
+            return std::chrono::duration_cast<std::chrono::microseconds>(t.time_since_epoch()).count();
         };
         static const char *names[10] = {"INIT", "SND_SZ", "RCV_SZ", "SND_D", "RCV_D",
                                         "SND_FIN", "RCV_FIN", "PROC", "SET_RDY", "READY"};
-        std::string s = StringFormat("[UBTrace] link=%u tFirstPoll=%lldus |",
-            ubLinkIdx_, ubTransSeqLen_ > 0 ? usSince(ubTransSeqTs_[0]) : -1);
+        std::string s = StringFormat("[UBTrace] link=%u firstPoll=%lldus |",
+            ubLinkIdx_, ubTransSeqLen_ > 0 ? usAbs(ubTransSeqTs_[0]) : -1);
         for (int i = 0; i < ubTransSeqLen_; i++) {
-            long long off = usSince(ubTransSeqTs_[i]);
-            long long dw = (i + 1 < ubTransSeqLen_) ? (usSince(ubTransSeqTs_[i + 1]) - off) : 0;
-            s += StringFormat(" %s+%lldus[dw%lldus]",
-                names[static_cast<size_t>(ubTransSeqState_[i])], off, dw);
+            s += StringFormat(" %s@%lldus", names[static_cast<size_t>(ubTransSeqState_[i])],
+                usAbs(ubTransSeqTs_[i]));
         }
         HCCL_RUN_INFO("%s", s.c_str());
     }
