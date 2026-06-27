@@ -1479,7 +1479,9 @@ HcclResult CcuTaskException::GetCcuChannelHandleById(u16 channelId, u64& channel
     std::lock_guard<std::mutex> lock(g_channelMapMutex);
     auto it = g_channelIdToHandle.find(channelId);
     if (it == g_channelIdToHandle.end()) {
+        HCCL_ERROR("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
         HCCL_ERROR("[%s]channelId[%u] not found", __func__, channelId);
+        HCCL_ERROR("--------------------------------------------------------------");
         for (auto info : g_channelIdToHandle) {
             HCCL_ERROR("[%s]g_channelIdToHandle[%u]=[0x%llx]", __func__, info.first, info.second);
         }
