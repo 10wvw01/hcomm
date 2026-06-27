@@ -34,6 +34,7 @@ public:
                     u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
     void          Connect() override;
     RmaConnStatus GetStatus() override;
+    void SetTraceLinkIdx(uint32_t idx) override { ubConnLinkIdx_ = idx; }
     bool          Suspend() override;
 
     std::unique_ptr<Serializable> GetExchangeDto() override;

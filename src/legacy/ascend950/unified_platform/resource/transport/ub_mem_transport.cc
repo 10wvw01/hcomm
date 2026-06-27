@@ -595,6 +595,16 @@ TransportStatus UbMemTransport::GetStatus()
             ubTransTs_[st] = std::chrono::steady_clock::now();
             ubTransRecorded_[st] = true;
         }
+        /* 统一 link 索引：把本 UbMemTransport 的 linkIdx 传给所属 UbConn，
+           使 [UBConnTrace] 与 [UBTrace] 同一条 link 索引一致 */
+        if (!ubLinkPropagated_) {
+            ubLinkPropagated_ = true;
+            for (auto *c : commonLocRes.connVec) {
+                if (c != nullptr) {
+                    c->SetTraceLinkIdx(ubLinkIdx_);
+                }
+            }
+        }
     }
     if (baseStatus == TransportStatus::READY
         || baseStatus == TransportStatus::CONNECT_FAILED
