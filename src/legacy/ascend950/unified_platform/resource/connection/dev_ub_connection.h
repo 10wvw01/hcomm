@@ -18,6 +18,7 @@
 #include "tp_manager.h"
 #include "local_ub_rma_buffer.h"
 #include "stream.h"
+#include <chrono>
 #include "task.h"
 #include "mc2_type.h"
 #include "hcomm/hcomm_res_entity_defs.h"
@@ -108,6 +109,13 @@ private:
     // 用于拆 device URMA op（TP_INFO=RaUbGetTpInfo per-对端缓存 / JETTY_CRE=建jetty / JETTY_IMP=import jetty）的次数+耗时。
     std::chrono::steady_clock::time_point ubConnEnterTs_{};
     bool ubConnTraceInited_{false};
+
+    // [UBConnTrace] per-connection：UbConnStatus 每状态首次进入时间戳 + 驻留耗时
+    static constexpr size_t UB_CONN_STATE_NUM = 7;
+    std::chrono::steady_clock::time_point ubConnTransTs_[UB_CONN_STATE_NUM]{};
+    bool ubConnTransRecorded_[UB_CONN_STATE_NUM]{false};
+    bool ubConnTraceDumped_{false};
+    uint32_t ubConnLinkIdx_{0};
 
     RdmaHandle   rdmaHandle{nullptr};
     IpAddress    locAddr{};
