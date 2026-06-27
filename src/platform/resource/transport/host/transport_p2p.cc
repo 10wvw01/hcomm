@@ -12,12 +12,21 @@
 #include <securec.h>
 #include <sys/socket.h>
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <cerrno>
+#include <cstdlib>
+#include <cctype>
+#include <string>
+#include <thread>
+#include <chrono>
 
 #include "mem_name_repository_pub.h"
 #include "adapter_rts.h"
 #include "device_capacity.h"
+#include "externalinput.h"
 
 namespace hccl {
 std::array<DeviceMem, MAX_MODULE_DEVICE_NUM> TransportP2p::notifyValueMem_;
@@ -115,18 +124,44 @@ HcclResult TransportP2p::Init()
     CHK_RET(CheckDeviceId());
     CHK_RET(CheckExchangeData());
     SetMemIncludeFlag();
-    // 上层初始化时保证 machinePara_.sockets 非空
+
+    rcShareMode_ = IsRcShareMode();
+    // 上层初始化时保证 machinePara_.sockets 非空; 2RC 共享池模式不建 socket, 走文件握手.
     if (machinePara_.sockets.size() == 0) {
-        HCCL_ERROR("machinePara sockets is empty.");
-        return HCCL_E_INTERNAL;
+        if (!rcShareMode_) {
+            HCCL_ERROR("machinePara sockets is empty.");
+            return HCCL_E_INTERNAL;
+        }
+        HCCL_RUN_INFO("[TransportP2p][Init][RcShareMode]no link socket, exchange via file handshake. "
+            "localUserrank[%u], remoteUserrank[%u]", machinePara_.localUserrank, machinePara_.remoteUserrank);
+    } else {
+        defaultSocket_ = machinePara_.sockets[0];
+        CHK_PTR_NULL(defaultSocket_);
     }
-    defaultSocket_ = machinePara_.sockets[0];
-    CHK_PTR_NULL(defaultSocket_);
 
     CHK_RET(CheckLinkMode());
 
     /* 本端与远端交换tgid 信息 */
-    CHK_RET(ExchangeTgidMesg()); // tgid 无法合并交换，因为依赖对端的tgid判定是同一个进程还是跨进程
+    if (rcShareMode_) {
+        // 共享池: 对端 buffer/notify 地址在本进程直接可用(HCCS SDMA), 按"同进程"语义处理,
+        // 跳过 IPC(rtIpcOpenMemory/rtIpcOpenNotify). 把 recvPid_ 置为本进程 pid, 即可让下游所有
+        // (sendPid != recvPid_) 分支统一走裸地址路径; recvSdid_ 置 INVALID_INT(非超节点)。
+        s32 localPid = 0;
+        CHK_RET(SalGetBareTgid(&localPid));
+        recvPid_ = localPid;
+        recvSdid_ = INVALID_INT;
+        HCCL_RUN_INFO("[TransportP2p][Init][RcShareMode]force intra-proc semantics, recvPid_[%d], recvSdid_[%d]",
+            recvPid_, recvSdid_);
+        // 内存走裸 VA(intra-proc), 但 notify 仍是真正的跨进程 IPC: 必须拿到对端真实 pid 做白名单授权,
+        // 否则对端 rtIpcOpenNotify/rtGetNotifyAddress 会因 notify 未授权而报 notify type error(0x7060003).
+        s32 peerPid = localPid;
+        CHK_RET(RcExchangePeerPid(localPid, peerPid));
+        peerRealPid_ = peerPid;
+        HCCL_RUN_INFO("[TransportP2p][Init][RcShareMode]exchanged peer real pid[%d] (local[%d]) for notify ipc grant",
+            peerRealPid_, localPid);
+    } else {
+        CHK_RET(ExchangeTgidMesg()); // tgid 无法合并交换，因为依赖对端的tgid判定是同一个进程还是跨进程
+    }
 
     CHK_RET(SetLinkType()); // 需要在交换sdid之后调用，确定是否超节点内节点间HCCS场景
 
@@ -134,18 +169,26 @@ HcclResult TransportP2p::Init()
 
     CHK_RET(ConstructExchangeForSend());
 
-    HcclResult ret = defaultSocket_->Send(exchangeDataForSend_.data(), exchangeDataTotalSize_);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[TransportP2p][Init] failed to send exchangeData exchangeDataTotalSize[%llu], custom exchange data "
-            "size [%llu].", exchangeDataTotalSize_, machinePara_.exchangeInfo.size()), ret);
-
+    HcclResult ret = HCCL_SUCCESS;
     exchangeDataForRecv_.resize(exchangeDataTotalSize_);
-    ret = defaultSocket_->Recv(exchangeDataForRecv_.data(), exchangeDataTotalSize_);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[TransportP2p][Init] failed to recv exchangeData exchangeDataTotalSize[%llu], custom exchange data "
-            "size [%llu].", exchangeDataTotalSize_, machinePara_.exchangeInfo.size()), ret);
+    if (rcShareMode_) {
+        ret = RcFileExchange(exchangeDataForSend_, exchangeDataForRecv_, exchangeDataTotalSize_);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[TransportP2p][Init][RcShareMode] failed to exchange exchangeData via file, size[%llu].",
+                exchangeDataTotalSize_), ret);
+    } else {
+        ret = defaultSocket_->Send(exchangeDataForSend_.data(), exchangeDataTotalSize_);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[TransportP2p][Init] failed to send exchangeData exchangeDataTotalSize[%llu], custom exchange data "
+                "size [%llu].", exchangeDataTotalSize_, machinePara_.exchangeInfo.size()), ret);
 
-    HCCL_DEBUG("[TransportP2p][Init] Socket Data Received");
+        ret = defaultSocket_->Recv(exchangeDataForRecv_.data(), exchangeDataTotalSize_);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[TransportP2p][Init] failed to recv exchangeData exchangeDataTotalSize[%llu], custom exchange data "
+                "size [%llu].", exchangeDataTotalSize_, machinePara_.exchangeInfo.size()), ret);
+    }
+
+    HCCL_DEBUG("[TransportP2p][Init] Exchange Data Received");
 
     CHK_RET(ParseReceivedExchangeData());
 
@@ -170,6 +213,132 @@ HcclResult TransportP2p::Init()
         "transporttype[%s]", machinePara_.tag.c_str(), machinePara_.localUserrank, 
         machinePara_.remoteUserrank, GetLinkTypeEnumStr(GetLinkType()).c_str());
 
+    return HCCL_SUCCESS;
+}
+
+// 2RC 单卡双芯: 用文件握手在两个进程间双向交换 exchangeData(替代 socket Send/Recv).
+// 协议: 各自把自己的数据原子落盘到 <dir>/p2p_<tag>_<me>_to_<peer>.bin, 并轮询读取对端的
+// <dir>/p2p_<tag>_<peer>_to_<me>.bin; 读到后删除该文件以便复用并减少跨次运行脏读.
+// 目录可由 HCCL_RC_EXCHANGE_DIR 配置, 默认 /tmp/hccl_rc_exchange. 建议每次运行前清空该目录.
+HcclResult TransportP2p::RcFileExchange(const std::vector<u8> &sendData, std::vector<u8> &recvData, u64 size,
+    const std::string &channel)
+{
+    const char *dirEnv = std::getenv("HCCL_RC_EXCHANGE_DIR");
+    std::string dir = (dirEnv != nullptr && dirEnv[0] != '\0') ? std::string(dirEnv)
+                                                               : std::string("/tmp/hccl_rc_exchange");
+    if (mkdir(dir.c_str(), 0700) != 0 && errno != EEXIST) {
+        HCCL_ERROR("[TransportP2p][RcFileExchange]mkdir dir[%s] failed, errno[%d]", dir.c_str(), errno);
+        return HCCL_E_INTERNAL;
+    }
+
+    std::string safeTag = machinePara_.tag;
+    for (auto &ch : safeTag) {
+        if (std::isalnum(static_cast<unsigned char>(ch)) == 0) {
+            ch = '_';
+        }
+    }
+    u32 me = machinePara_.localWorldRank;
+    u32 peer = machinePara_.remoteWorldRank;
+    std::string myFile =
+        dir + "/p2p_" + safeTag + channel + "_" + std::to_string(me) + "_to_" + std::to_string(peer) + ".bin";
+    std::string peerFile =
+        dir + "/p2p_" + safeTag + channel + "_" + std::to_string(peer) + "_to_" + std::to_string(me) + ".bin";
+
+    // 写本端数据(先写 tmp 再 rename, 保证对端只会读到完整文件); 写前清理本端历史残留.
+    (void)unlink(myFile.c_str());
+    std::string tmpFile = myFile + ".tmp." + std::to_string(getpid());
+    int fd = open(tmpFile.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0) {
+        HCCL_ERROR("[TransportP2p][RcFileExchange]open tmp[%s] failed, errno[%d]", tmpFile.c_str(), errno);
+        return HCCL_E_INTERNAL;
+    }
+    u64 woff = 0;
+    bool writeOk = true;
+    while (woff < size) {
+        ssize_t w = write(fd, sendData.data() + woff, static_cast<size_t>(size - woff));
+        if (w <= 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            writeOk = false;
+            break;
+        }
+        woff += static_cast<u64>(w);
+    }
+    (void)fsync(fd);
+    (void)close(fd);
+    if (!writeOk) {
+        (void)unlink(tmpFile.c_str());
+        HCCL_ERROR("[TransportP2p][RcFileExchange]write tmp[%s] failed, errno[%d]", tmpFile.c_str(), errno);
+        return HCCL_E_INTERNAL;
+    }
+    if (rename(tmpFile.c_str(), myFile.c_str()) != 0) {
+        (void)unlink(tmpFile.c_str());
+        HCCL_ERROR("[TransportP2p][RcFileExchange]rename[%s -> %s] failed, errno[%d]",
+            tmpFile.c_str(), myFile.c_str(), errno);
+        return HCCL_E_INTERNAL;
+    }
+    HCCL_INFO("[TransportP2p][RcFileExchange]wrote myFile[%s] size[%llu]", myFile.c_str(), size);
+
+    // 轮询等待对端文件 ready(原子 rename 后出现即为完整), 读取后删除.
+    s32 timeoutSec = GetExternalInputHcclLinkTimeOut();
+    if (timeoutSec <= 0) {
+        timeoutSec = 120; // 默认 120s, 与 socket 建链超时保持一致
+    }
+    const u64 spinUs = 1000;                                            // 1ms
+    const u64 timeoutUs = static_cast<u64>(timeoutSec) * 1000000ULL;
+    u64 waited = 0;
+    while (waited < timeoutUs) {
+        struct stat st;
+        if (stat(peerFile.c_str(), &st) == 0 && static_cast<u64>(st.st_size) >= size) {
+            int rfd = open(peerFile.c_str(), O_RDONLY);
+            if (rfd >= 0) {
+                u64 roff = 0;
+                bool readOk = true;
+                while (roff < size) {
+                    ssize_t r = read(rfd, recvData.data() + roff, static_cast<size_t>(size - roff));
+                    if (r < 0) {
+                        if (errno == EINTR) {
+                            continue;
+                        }
+                        readOk = false;
+                        break;
+                    }
+                    if (r == 0) {
+                        break;
+                    }
+                    roff += static_cast<u64>(r);
+                }
+                (void)close(rfd);
+                if (readOk && roff >= size) {
+                    (void)unlink(peerFile.c_str());
+                    HCCL_INFO("[TransportP2p][RcFileExchange]read peerFile[%s] size[%llu] done", peerFile.c_str(), size);
+                    return HCCL_SUCCESS;
+                }
+            } else if (errno != ENOENT) {
+                HCCL_ERROR("[TransportP2p][RcFileExchange]open peerFile[%s] failed, errno[%d]", peerFile.c_str(), errno);
+                return HCCL_E_INTERNAL;
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::microseconds(spinUs));
+        waited += spinUs;
+    }
+
+    HCCL_ERROR("[TransportP2p][RcFileExchange]wait peerFile[%s] timeout[%d s], localUserrank[%u], remoteUserrank[%u]",
+        peerFile.c_str(), timeoutSec, machinePara_.localUserrank, machinePara_.remoteUserrank);
+    return HCCL_E_TIMEOUT;
+}
+
+// 2RC 共享池: 经独立文件通道("_pid")交换两进程的真实 pid. notify 走 IPC 时, 本端创建的 notify
+// 需要 hrtSetIpcNotifyPid(对端真实 pid) 把对端加进白名单, 对端才能 rtIpcOpenNotify + rtGetNotifyAddress.
+// 不能复用 recvPid_(rcShareMode 下已被强制成本进程 pid 给内存裸 VA 路径用).
+HcclResult TransportP2p::RcExchangePeerPid(s32 localPid, s32 &peerPid)
+{
+    std::vector<u8> sendData(sizeof(s32), 0);
+    std::vector<u8> recvData(sizeof(s32), 0);
+    CHK_SAFETY_FUNC_RET(memcpy_s(sendData.data(), sendData.size(), &localPid, sizeof(s32)));
+    CHK_RET(RcFileExchange(sendData, recvData, sizeof(s32), "_pid"));
+    CHK_SAFETY_FUNC_RET(memcpy_s(&peerPid, sizeof(s32), recvData.data(), sizeof(s32)));
     return HCCL_SUCCESS;
 }
 
@@ -602,10 +771,13 @@ HcclResult TransportP2p::ParseCheckDataLen(ExchangeInfoSize &remoteInfoSize, u8*
 
 HcclResult TransportP2p::ConstructNotifyInfoForSend(u8*& exchangeDataPtr, u64& exchangeDataBlankSize)
 {
+    // rcShareMode 下 recvPid_ 被强制成本进程 pid(给内存裸 VA 路径用); notify 是真正跨进程 IPC,
+    // 必须用对端真实 pid 授权, 否则对端取 notify 地址会报 notify type error.
+    s32 notifyGrantPid = rcShareMode_ ? peerRealPid_ : recvPid_;
     if (machinePara_.isAicpuModeEn) {
         if ((machinePara_.linkMode != LinkMode::LINK_SIMPLEX_MODE ||
             machinePara_.machineType == MachineType::MACHINE_CLIENT_TYPE)) {
-            RemoteRankInfo info(machinePara_.remoteDeviceId, machinePara_.remoteWorldRank, recvPid_, recvSdid_);
+            RemoteRankInfo info(machinePara_.remoteDeviceId, machinePara_.remoteWorldRank, notifyGrantPid, recvSdid_);
             CHK_RET(notifyPool_->Alloc(machinePara_.tag, info, localSendReadyDeviceNotify_, NotifyLoadType::DEVICE_NOTIFY));
             std::vector<u8> data(NOTIFY_INFO_LENGTH, 0);
             CHK_RET(localSendReadyDeviceNotify_->Serialize(data));
@@ -616,7 +788,7 @@ HcclResult TransportP2p::ConstructNotifyInfoForSend(u8*& exchangeDataPtr, u64& e
 
         if ((machinePara_.linkMode != LinkMode::LINK_SIMPLEX_MODE ||
             machinePara_.machineType == MachineType::MACHINE_SERVER_TYPE)) {
-            RemoteRankInfo info(machinePara_.remoteDeviceId, machinePara_.remoteWorldRank, recvPid_, recvSdid_);
+            RemoteRankInfo info(machinePara_.remoteDeviceId, machinePara_.remoteWorldRank, notifyGrantPid, recvSdid_);
             CHK_RET(notifyPool_->Alloc(machinePara_.tag, info, localSendDoneDeviceNotify_, NotifyLoadType::DEVICE_NOTIFY));
             std::vector<u8> data(NOTIFY_INFO_LENGTH, 0);
             CHK_RET(localSendDoneDeviceNotify_->Serialize(data));
@@ -627,7 +799,7 @@ HcclResult TransportP2p::ConstructNotifyInfoForSend(u8*& exchangeDataPtr, u64& e
     } else {
         if (machinePara_.linkMode != LinkMode::LINK_SIMPLEX_MODE ||
             machinePara_.machineType == MachineType::MACHINE_CLIENT_TYPE) {
-            RemoteRankInfo info(machinePara_.remoteDeviceId, machinePara_.remoteWorldRank, recvPid_, recvSdid_);
+            RemoteRankInfo info(machinePara_.remoteDeviceId, machinePara_.remoteWorldRank, notifyGrantPid, recvSdid_);
             CHK_RET(notifyPool_->Alloc(machinePara_.tag, info, localSendReadyNotify_));
             std::vector<u8> data(NOTIFY_INFO_LENGTH, 0);
             CHK_RET(localSendReadyNotify_->Serialize(data));
@@ -638,7 +810,7 @@ HcclResult TransportP2p::ConstructNotifyInfoForSend(u8*& exchangeDataPtr, u64& e
 
         if (machinePara_.linkMode != LinkMode::LINK_SIMPLEX_MODE ||
             machinePara_.machineType == MachineType::MACHINE_SERVER_TYPE) {
-            RemoteRankInfo info(machinePara_.remoteDeviceId, machinePara_.remoteWorldRank, recvPid_, recvSdid_);
+            RemoteRankInfo info(machinePara_.remoteDeviceId, machinePara_.remoteWorldRank, notifyGrantPid, recvSdid_);
             CHK_RET(notifyPool_->Alloc(machinePara_.tag, info, localSendDoneNotify_));
             std::vector<u8> data(NOTIFY_INFO_LENGTH, 0);
             CHK_RET(localSendDoneNotify_->Serialize(data));
@@ -652,9 +824,11 @@ HcclResult TransportP2p::ConstructNotifyInfoForSend(u8*& exchangeDataPtr, u64& e
 
 HcclResult TransportP2p::ConstructNotifyVectorInfoForSend(u8*& exchangeDataPtr, u64& exchangeDataBlankSize)
 {
+    // 见 ConstructNotifyInfoForSend 注释: rcShareMode 下 notify 用对端真实 pid 授权.
+    s32 notifyGrantPid = rcShareMode_ ? peerRealPid_ : recvPid_;
     NotifyLoadType notifyLoadType = machinePara_.isAicpuModeEn? NotifyLoadType::DEVICE_NOTIFY: NotifyLoadType::HOST_NOTIFY;
     for (u32 i = 0; i < notifyNum_; i++) {
-        RemoteRankInfo info(machinePara_.remoteDeviceId, machinePara_.remoteWorldRank, recvPid_, recvSdid_);
+        RemoteRankInfo info(machinePara_.remoteDeviceId, machinePara_.remoteWorldRank, notifyGrantPid, recvSdid_);
         CHK_RET(notifyPool_->Alloc(machinePara_.tag, info, userLocalNotify_[i], notifyLoadType));
         std::vector<u8> data(NOTIFY_INFO_LENGTH, 0);
         CHK_RET(userLocalNotify_[i]->Serialize(data));

@@ -31,6 +31,10 @@ constexpr u32 MAX_DEVICE_NUM_SIXTEEN = 16;
     HcclResult CheckDeviceType(const DevType deviceType);
     bool IsOverFlowInfNanMode();
     bool Is310PDevice();
+    // 2RC 单卡双芯(offline RC)模式: 两进程共享 RcSharePool(rtMemGrp 共享池),
+    // 通信 buffer/notify 地址跨进程一致, P2P 走 HCCS SDMA, 不再依赖 HDC/socket 建链.
+    // 穿刺(probe)用: 当前硬编码常开(见 device_capacity.cc), 不再依赖环境变量.
+    bool IsRcShareMode();
     bool IsUseSdidForDeviceId(const u32 superDeviceId = INVALID_UINT);  // deprecated
     HcclResult IsSuperPodMode(bool &useSuperPodMode);
     bool IsSupportRDMALite(const s32 deviceLogicId);                    // 是否支持rdma lite

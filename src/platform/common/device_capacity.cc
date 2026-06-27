@@ -10,6 +10,8 @@
 
 #include <unordered_set>
 #include <mutex>
+#include <string>
+#include <cstdlib>
 #include "log.h"
 #include "adapter_rts.h"
 #include "adapter_hccp.h"
@@ -204,6 +206,14 @@ bool IsOverFlowInfNanMode()
 bool Is310PDevice()
 {
     HCCL_WARNING("[impl][Is310PDevice] always true! ");
+    return true;
+}
+
+bool IsRcShareMode()
+{
+    // 穿刺(probe)用: 硬编码常开, 不再依赖 HCCL_RC_SHAREPOOL/ASCEND_RC_SHAREPOOL 环境变量.
+    // 2RC 共享池场景下所有 TransportP2p 走文件握手 + 裸 VA(绕开 rtIpcOpenMemory/rtIpcOpenNotify).
+    HCCL_WARNING("[impl][IsRcShareMode] hardcoded true (probe build)!");
     return true;
 }
 

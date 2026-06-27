@@ -140,6 +140,17 @@ protected:
         u64 exchangeDataBlankSize);
     void SetUseSdmaToSignalRecord();
 
+    // 2RC 单卡双芯: 用文件握手替代 socket 交换 exchangeData(双向, 按 tag+rank 配对)
+    // channel: 同一对 rank 间可能需要多次独立交换(如 pid 预交换 + 正式 exchangeData),
+    //          用 channel 区分文件名, 避免互相覆盖. 默认空串保持原有文件名兼容.
+    HcclResult RcFileExchange(const std::vector<u8> &sendData, std::vector<u8> &recvData, u64 size,
+        const std::string &channel = "");
+    // 2RC 共享池: notify 走 IPC, 必须把"对端真实 pid"加进白名单(hrtSetIpcNotifyPid). rcShareMode 下
+    // recvPid_ 被强制成本进程 pid(供内存裸 VA 路径用), 故另用文件交换拿对端真实 pid 专供 notify 授权.
+    HcclResult RcExchangePeerPid(s32 localPid, s32 &peerPid);
+    bool rcShareMode_{false};
+    s32 peerRealPid_{-1}; // rcShareMode 下经文件交换得到的对端真实 pid; 仅用于 notify ipc grant
+
     void *remoteInputPtr_;
     void *remoteOutputPtr_;
     std::vector<void*> remoteIpcMemPtrVector_;

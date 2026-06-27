@@ -726,6 +726,28 @@ HcclResult TransportManager::CreateDestSockets(const std::string &tag, RankId re
     HCCL_INFO("[Create][DestSockets]UpdateIsInterRdma finished. local rank[%u], remote rank[%u],"
         "isInterRdma[%d], forceRdma[%d]", userRank_, remoteRank, isInterRdma, forceRdma);
 
+    // 2RC 单卡双芯(offline RC): 两进程共享 RcSharePool, P2P 直接走 HCCS SDMA,
+    // 不建立任何建链 socket(RC 下 HDC/ra 网络栈不可用), 句柄交换改由 TransportP2p 文件握手完成.
+    if (IsRcShareMode() && !isInterRdma) {
+        std::vector<u32> p2pDevices;
+        p2pDevices.push_back(rankInfoList_[remoteRank].devicePhyId);
+        HcclResult enableRet = P2PMgmtPub::EnableP2P(p2pDevices);
+        if (enableRet != HCCL_SUCCESS) {
+            HCCL_WARNING("[Create][DestSockets][RcShareMode]EnableP2P warn, src devPhyId[%d], dst devPhyId[%d], ret[%u]. "
+                "若共享池已开启 peer access 可忽略.",
+                rankInfoList_[userRank_].devicePhyId, rankInfoList_[remoteRank].devicePhyId, enableRet);
+        } else {
+            enableP2PDevices_.push_back(rankInfoList_[remoteRank].devicePhyId);
+            (void)P2PMgmtPub::WaitP2PEnabled(p2pDevices, [this]() -> bool { return this->GetStopFlag(); });
+        }
+        connectSockets.clear();
+        netDevCtx = nullptr;
+        HCCL_RUN_INFO("[Create][DestSockets][RcShareMode]skip link socket, use shared-pool HCCS P2P. "
+            "local rank[%u], remote rank[%u], remoteDevPhyId[%d]",
+            userRank_, remoteRank, rankInfoList_[remoteRank].devicePhyId);
+        return HCCL_SUCCESS;
+    }
+
     u32 socketsPerLink = 1;
     if (isInterRdma) {
         if (!mulQpinfo_) {
@@ -937,9 +959,11 @@ HcclResult TransportManager::CreateLink(const std::string &tag, const ErrContext
             HCCL_ERROR("[%s][%s]%s", LOG_KEYWORDS_INIT_CHANNEL.c_str(), LOG_KEYWORDS_RUN_FAILED.c_str(), err_str.c_str());
         }
 
-        NicType nicType = sockets[0]->GetSocketType();
-        DetectConnectionAnomalies::GetInstance(deviceLogicId_).AddIpQueue(loaclRankInfo, remoteRankInfo, nicType,
-            deviceLogicId_);
+        if (!sockets.empty() && sockets[0] != nullptr) {
+            NicType nicType = sockets[0]->GetSocketType();
+            DetectConnectionAnomalies::GetInstance(deviceLogicId_).AddIpQueue(loaclRankInfo, remoteRankInfo, nicType,
+                deviceLogicId_);
+        }
 
         char errorLogBuffer[LOG_TMPBUF_SIZE];
         s32 stringRet = snprintf_s(errorLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
