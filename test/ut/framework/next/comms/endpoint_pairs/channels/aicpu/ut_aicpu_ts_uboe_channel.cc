@@ -15,6 +15,7 @@
 #include "aicpu/aicpu_ts_uboe_channel.h"
 
 #define private public
+#define protected public
 using namespace hcomm;
 
 class AicpuTsUboeChannelTest : public testing::Test {
