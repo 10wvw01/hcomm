@@ -216,7 +216,7 @@ private:
     }
 
     inline void FillTaskParamDmaPub(TaskParam &taskParam, void *dst, u64 size, DmaOp dmaOp,
-                                    DbSqeProfInfo& dbSqeProfInfo)
+                                    DbSqeProfInfo& dbSqeProfInfo) const
     {
         taskParam.taskPara.DMA.dst      = dst;
         taskParam.taskPara.DMA.size     = size;
