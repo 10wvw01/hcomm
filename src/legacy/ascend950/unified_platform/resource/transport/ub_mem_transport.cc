@@ -10,6 +10,11 @@
 #include "ub_mem_transport.h"
 #include <cstdlib>
 #include <atomic>
+#include <vector>
+#include <algorithm>
+#include <utility>
+#include <string>
+#include "../connection/dev_ub_connection.h"
 #include "serializable.h"
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
@@ -638,11 +643,25 @@ TransportStatus UbMemTransport::GetStatus()
         };
         static const char *names[10] = {"INIT", "SND_SZ", "RCV_SZ", "SND_D", "RCV_D",
                                         "SND_FIN", "RCV_FIN", "PROC", "SET_RDY", "READY"};
-        std::string s = StringFormat("[UBTrace] link=%u firstPoll=%lldus |",
-            ubLinkIdx_, ubTransSeqLen_ > 0 ? usAbs(ubTransSeqTs_[0]) : -1);
+        /* 合并本 UbMemTransport(u.) + 所属 UbConn(c.) 的跳转序列，按时间戳排序，打一行 */
+        std::vector<std::pair<std::string, std::chrono::steady_clock::time_point>> merged;
         for (int i = 0; i < ubTransSeqLen_; i++) {
-            s += StringFormat(" %s@%lldus", names[static_cast<size_t>(ubTransSeqState_[i])],
-                usAbs(ubTransSeqTs_[i]));
+            merged.push_back({std::string("u.") + names[static_cast<size_t>(ubTransSeqState_[i])],
+                              ubTransSeqTs_[i]});
+        }
+        for (auto *c : commonLocRes.connVec) {
+            if (c != nullptr && c->GetRmaConnType() == RmaConnType::UB) {
+                static_cast<DevUbConnection *>(c)->AppendTransSeq(merged);
+            }
+        }
+        std::sort(merged.begin(), merged.end(),
+            [](const std::pair<std::string, std::chrono::steady_clock::time_point> &a,
+               const std::pair<std::string, std::chrono::steady_clock::time_point> &b) {
+                return a.second < b.second;
+            });
+        std::string s = StringFormat("[UBTrace] link=%u n=%zu |", ubLinkIdx_, merged.size());
+        for (auto &e : merged) {
+            s += StringFormat(" %s@%lldus", e.first.c_str(), usAbs(e.second));
         }
         HCCL_RUN_INFO("%s", s.c_str());
     }

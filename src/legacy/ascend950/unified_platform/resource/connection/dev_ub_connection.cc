@@ -379,7 +379,7 @@ RmaConnStatus DevUbConnection::GetStatus()
             }
         }
     }
-    /* per-connection：UbConn 状态机到 READY 时 dump 跳转时间戳 + 每状态驻留 */
+    /* 记录 READY 进入序列（不单独 dump，由所属 UbMemTransport 合并成一行） */
     if (trace && ubConnStatus == UbConnStatus::READY && !ubConnTraceDumped_) {
         ubConnTraceDumped_ = true;
         size_t rdy = static_cast<size_t>(UbConnStatus::READY);
@@ -391,20 +391,19 @@ RmaConnStatus DevUbConnection::GetStatus()
                 ubConnTransSeqLen_++;
             }
         }
-        auto usAbs = [](const std::chrono::steady_clock::time_point &t) -> long long {
-            return std::chrono::duration_cast<std::chrono::microseconds>(t.time_since_epoch()).count();
-        };
-        static const char *names[7] = {"INIT", "TP_INFO", "JET_CRE", "JET_CRE_OK", "JET_IMP", "READY", "INVALID"};
-        std::string s = StringFormat("[UBConnTrace] link=%u firstPoll=%lldus |",
-            ubConnLinkIdx_, ubConnTransSeqLen_ > 0 ? usAbs(ubConnTransSeqTs_[0]) : -1);
-        for (int i = 0; i < ubConnTransSeqLen_; i++) {
-            s += StringFormat(" %s@%lldus", names[static_cast<size_t>(ubConnTransSeqState_[i])],
-                usAbs(ubConnTransSeqTs_[i]));
-        }
-        HCCL_RUN_INFO("%s", s.c_str());
     }
 
     return status;
+}
+
+void DevUbConnection::AppendTransSeq(
+    std::vector<std::pair<std::string, std::chrono::steady_clock::time_point>> &out) const
+{
+    static const char *names[7] = {"INIT", "TP_INFO", "JET_CRE", "JET_CRE_OK", "JET_IMP", "READY", "INVALID"};
+    for (int i = 0; i < ubConnTransSeqLen_; i++) {
+        out.push_back({std::string("c.") + names[static_cast<size_t>(ubConnTransSeqState_[i])],
+                       ubConnTransSeqTs_[i]});
+    }
 }
 
 std::unique_ptr<Serializable> DevUbConnection::GetExchangeDto()

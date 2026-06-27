@@ -19,6 +19,9 @@
 #include "local_ub_rma_buffer.h"
 #include "stream.h"
 #include <chrono>
+#include <vector>
+#include <string>
+#include <utility>
 #include "task.h"
 #include "mc2_type.h"
 #include "hcomm/hcomm_res_entity_defs.h"
@@ -35,6 +38,8 @@ public:
     void          Connect() override;
     RmaConnStatus GetStatus() override;
     void SetTraceLinkIdx(uint32_t idx) override { ubConnLinkIdx_ = idx; }
+    // 把本 UbConn 的状态机跳转序列(label+时间戳)追加到 out，供所属 UbMemTransport 合并成一行
+    void AppendTransSeq(std::vector<std::pair<std::string, std::chrono::steady_clock::time_point>> &out) const;
     bool          Suspend() override;
 
     std::unique_ptr<Serializable> GetExchangeDto() override;
