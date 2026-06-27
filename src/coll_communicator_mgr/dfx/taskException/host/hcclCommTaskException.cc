@@ -98,14 +98,11 @@ TaskExceptionHost::~TaskExceptionHost()
 
 void TaskExceptionHost::ProcessCallback(rtExceptionInfo_t *exceptionInfo)
 {
-    if (exceptionInfo == nullptr) {
-        HCCL_ERROR("[%s]fail, exceptionInfo is nullptr", __func__);
-        return;
-    }
+    CHK_PRT_RET(exceptionInfo == nullptr, HCCL_ERROR("[%s]fail, exceptionInfo is nullptr", __func__),);
+
     TaskExceptionHost *handler = TaskExceptionHostManager::GetHandler(exceptionInfo->deviceid);
-    if (handler != nullptr) {
-        handler->Process(exceptionInfo);
-    }
+    CHK_PRT_RET(handler == nullptr, HCCL_ERROR("[%s]fail, TaskExceptionHost is nullptr", __func__),);
+    handler->Process(exceptionInfo);
 }
 
 HcclResult TaskExceptionHost::Register(u64 commHandle)
@@ -197,10 +194,6 @@ bool IsMC2Exception(rtExceptionInfo_t* exceptionInfo)
 
 void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
 {
-    if (exceptionInfo == nullptr) {
-        HCCL_ERROR("[%s]fail, exceptionInfo is nullptr", __func__);
-        return;
-    }
     HCCL_RUN_INFO("[TaskExceptionHost][%s], taskid[%u], streamid[%u], tid[%u], deviceid[%u], retcode[%u], type[%d]",
         __func__, exceptionInfo->taskid, exceptionInfo->streamid, exceptionInfo->tid, exceptionInfo->deviceid,
         exceptionInfo->retcode, exceptionInfo->expandInfo.type);
@@ -220,17 +213,11 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
         HCCL_ERROR("[%s]FindTaskInfo fail, curTask[%p], ret[%d], deviceid[%u], streamid[%u], taskid[%u].",
             __func__, curTask.get(), ret, exceptionInfo->deviceid, exceptionInfo->streamid, exceptionInfo->taskid),);
 
-    if (curTask->dfxOpInfo_ == nullptr) {
-        HCCL_ERROR("[%s]fail, dfxOpInfo is nullptr", __func__);
-        return;
-    }
-    if (curTask->dfxOpInfo_->comm_ == nullptr) {
-        HCCL_ERROR("[%s]fail, comm is nullptr", __func__);
-        return;
-    }
-
+    CHK_PRT_RET(curTask->dfxOpInfo_ == nullptr, HCCL_ERROR("[%s]fail, dfxOpInfo is nullptr", __func__),);
     bool isIndop_ = curTask->dfxOpInfo_->isIndop_;
     HCCL_INFO("[%s]isIndop_[%d], taskType[%s]", __func__, isIndop_, curTask->taskParam_.taskType.Describe().c_str());
+
+    // 老流程TaskException打印
     if (!isIndop_) {
         Hccl::TaskExceptionHandler::Process(exceptionInfo);
         return;
@@ -239,7 +226,7 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
     // 新流程支持的TaskException打印
     std::unique_lock<std::mutex> lock(taskExceptionMutex_);
     u64 commHandle = reinterpret_cast<u64>(curTask->dfxOpInfo_->comm_);
-    if (CommRegisterMap_.find(commHandle) == CommRegisterMap_.end()) {
+    if (curTask->dfxOpInfo_->comm_ == nullptr || CommRegisterMap_.find(commHandle) == CommRegisterMap_.end()) {
         HCCL_ERROR("[TaskExceptionHost][%s] commHandle[0x%llx] not exist, "
             "the comm may have been destroyed or was never registered", __func__, commHandle);
         return;
