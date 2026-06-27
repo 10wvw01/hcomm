@@ -20,6 +20,7 @@
 #include "heartbeat.h"
 #include "comm_addr_logger.h"
 
+constexpr u32 ONE_SECOND_OF_SLEEP = 1; // 1s
 namespace hcomm {
 
 ClusterMonitor::~ClusterMonitor()
@@ -42,6 +43,43 @@ std::string ClusterMonitor::GetUID(const ClusterUIDType &uid) const
     return uid.id;
 }
 
+void ClusterMonitor::GetRemEndpointDescsPerLayer(uint32_t netLayer, HcclComm comm, Hccl::RankGraph *rankGraph,
+    hccl::CollComm* collComm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs, std::set<uint32_t> &rankIdsSet)
+{
+    uint32_t *ranksPerLayer = nullptr;
+    uint32_t rankNum = 0;
+    auto myRankId = collComm->GetMyRankId();
+    HcclRankGraphGetRanksByLayer(comm, netLayer, &ranksPerLayer, &rankNum); // 获取每层netLayer的所有rank
+    for (uint32_t rankIdx = 0; rankIdx < rankNum; rankIdx++) {
+        uint32_t rankId = ranksPerLayer[rankIdx];
+        if (rankIdsSet.find(rankId) != rankIdsSet.end()) {
+            continue; // rankSet维护了所有的ranks，如果已经加到Set说明该rank已经在更低的netLayer层级加入
+        }
+        rankIdsSet.insert(rankId);
+        auto *netInstance = rankGraph->GetNetInstanceByRankId(0, rankId); // 查询对应rankId在netLayer=0的netInsId
+        if (netInstance == nullptr) {
+            continue; // 如果没有查询到netInstance，不报错，不把该rank加入needConnectRank，直接跳过该rank
+        }
+        auto netInstanceId = netInstance->GetNetInstId();
+        auto localId = rankGraph->GetLocalId(rankId); // 根据rank查localId
+        ClusterUIDCxt uidcxt(netInstanceId, localId);
+        ClusterUIDType uid = FormatUID(uidcxt);
+        if (myRankId == rankId) {
+            myRankUID_ = uid;
+            myRankLocalId_ = localId;
+            myRankNetInstId_ = netInstanceId;
+        }
+        uid2FrameStatusMap_.insert(uid, FrameStatus());
+        commIdMap_[collComm->GetCommId()].insert(std::make_pair(uid, false)); //初始状态均为未连接，包含自己
+        if (uidCtxs.find(netLayer) == uidCtxs.end()) {
+            uidCtxs.insert(std::make_pair(netLayer, std::vector<UIDContext>()));
+        }
+        UIDContext uidCtx(uid, netLayer, rankId, localId, netInstanceId);
+        uidCtxs[netLayer].emplace_back(uidCtx);
+        HCCL_INFO("commId[%s] insert remoteUID[%s]", collComm->GetCommId().c_str(), GetUID(uid).c_str());
+    }
+}
+
 HcclResult ClusterMonitor::GetRemEndpointDescs(HcclComm comm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs,
     std::vector<uint32_t> &netLayersVector)
 {
@@ -55,6 +93,7 @@ HcclResult ClusterMonitor::GetRemEndpointDescs(HcclComm comm, std::map<uint32_t,
     void *rankGraphPtr = nullptr;
     CHK_RET(commV2->GetRankGraphV2(rankGraphPtr));
     CHK_PTR_NULL(rankGraphPtr);
+    Hccl::RankGraph *rankGraph = static_cast<Hccl::RankGraph*>(rankGraphPtr);
 
     // 获取netLayer信息存入到netLayersVector中
     uint32_t *netLayers = nullptr;
@@ -66,42 +105,9 @@ HcclResult ClusterMonitor::GetRemEndpointDescs(HcclComm comm, std::map<uint32_t,
     }
     netLayersVector.assign(netLayers, netLayers + netLayerNum);
     std::sort(netLayersVector.begin(), netLayersVector.end());
-
-    auto myRankId = collComm->GetMyRankId();
-    Hccl::RankGraph *rankGraph = static_cast<Hccl::RankGraph*>(rankGraphPtr);
     std::set<uint32_t> rankIdsSet; // 存放通信域的唯一标识ranks，防止在netLayer>=1的时候，查到了netLayer=0已经存放的ranks
     for (auto netLayer : netLayersVector) {
-        uint32_t *RanksPerLayer = nullptr;
-        uint32_t rankNum = 0;
-        HcclRankGraphGetRanksByLayer(comm, netLayer, &RanksPerLayer, &rankNum); // 获取每层netLayer的所有rank
-        for (uint32_t rankIdx = 0; rankIdx < rankNum; rankIdx++) {
-            uint32_t rankId = RanksPerLayer[rankIdx];
-            if (rankIdsSet.find(rankId) != rankIdsSet.end()) {
-                continue; // rankSet维护了所有的ranks，如果已经加到Set说明该rank已经在更低的netLayer层级加入
-            }
-            rankIdsSet.insert(rankId);
-            auto *netInstance = rankGraph->GetNetInstanceByRankId(0, rankId); // 查询对应rankId在netLayer=0的netInsId
-            if (netInstance == nullptr) {
-                continue; // 如果没有查询到netInstance，不报错，不把该rank加入needConnectRank，直接跳过该rank
-            }
-            auto netInstanceId = netInstance->GetNetInstId();
-            auto localId = rankGraph->GetLocalId(rankId); // 根据rank查localId
-            ClusterUIDCxt uidcxt(netInstanceId, localId);
-            ClusterUIDType uid = FormatUID(uidcxt);
-            if (myRankId == rankId) {
-                myRankUID_ = uid;
-                myRankLocalId_ = localId;
-                myRankNetInstId_ = netInstanceId;
-            }
-            uid2FrameStatusMap_.insert(uid, FrameStatus());
-            commIdMap_[collComm->GetCommId()].insert(std::make_pair(uid, false)); //初始状态均为未连接，包含自己
-            if (uidCtxs.find(netLayer) == uidCtxs.end()) {
-                uidCtxs.insert(std::make_pair(netLayer, std::vector<UIDContext>()));
-            }
-            UIDContext uidCtx(uid, netLayer, rankId, localId);
-            uidCtxs[netLayer].emplace_back(uidCtx);
-            HCCL_INFO("commId[%s] insert remoteUID[%s]", collComm->GetCommId().c_str(), GetUID(uid).c_str());
-        }
+        GetRemEndpointDescsPerLayer(netLayer, comm, rankGraph, collComm, uidCtxs, rankIdsSet);
     }
 
     return HCCL_SUCCESS;
@@ -120,24 +126,9 @@ std::string ClusterMonitor::FormatConnTag(HcommSocketRole role,
     return tag;
 }
 
-HcclResult ClusterMonitor::InsertClusterMonitorCxt(HcclComm comm, UIDContext remoteCtx,
-    std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank)
+HcclResult ClusterMonitor::GetSocketDescFromRankInfo(HcclComm comm, uint32_t remoteRank,
+ 	     uint32_t netLayer, const ClusterUIDType &remoteUID, SocketDesc &socketDesc)
 {
-    bool newConn = true;
-    SocketDesc socketDesc{};
-    auto remoteUID = remoteCtx.uid;
-    auto remoteRank = remoteCtx.rankId;
-    auto netLayer = remoteCtx.netLayer;
-
-    std::unique_lock<std::mutex> lock(threadLock_);
-    if (monitorLinkStatusMap_.find(remoteUID) == monitorLinkStatusMap_.end()) {
-        monitorLinkStatusMap_[remoteUID] = MonitorLinkStatus::MONITOR_LINK_NOT_START;
-    } else if (monitorLinkStatusMap_[remoteUID] == MonitorLinkStatus::MONITOR_LINK_BUILDING ||
-        monitorLinkStatusMap_[remoteUID] == MonitorLinkStatus::MONITOR_LINK_COMPLETED) {
-        newConn = false;// 说明之前已经有remoteUID在建链
-    }
-
-    // 获取端口号用来建链
     uint32_t rmtPort = 0;
     uint32_t listenPort = 0;
     hccl::CollComm* collComm = static_cast<hccl::hcclComm*>(comm)->GetCollComm();
@@ -151,10 +142,14 @@ HcclResult ClusterMonitor::InsertClusterMonitorCxt(HcclComm comm, UIDContext rem
     }
     CommLink *links = nullptr;
     uint32_t linkNum = 0;
-    CHK_RET(HcclRankGraphGetLinks(comm, netLayer, myRankId, remoteRank, &links, &linkNum));
+    HcclResult result = HcclRankGraphGetLinks(comm, netLayer, myRankId, remoteRank, &links, &linkNum);
+    if (result != HCCL_SUCCESS) {
+        HCCL_WARNING("[%s] Get links between myRank[%u] and remoteRank[%u] failed, ret:%d", __func__, myRankId, remoteRank, result);
+        return HCCL_E_NOT_FOUND;
+    }
     if (linkNum == 0) { // 如果没有查询到任何链接，不报错，不把该link加入needConnectRank，直接返回成功
         HCCL_INFO("[%s] no link between myRank[%u] and remoteRank[%u]", __func__, myRankId, remoteRank);
-        return HCCL_SUCCESS;
+        return HCCL_E_NOT_FOUND;
     }
     // 查询该socket链接的server端监听的端口（监听方的选择策略需要跟SocketConfig中保持一致）
     Hccl::IpAddress localIpAddr{};
@@ -181,10 +176,35 @@ HcclResult ClusterMonitor::InsertClusterMonitorCxt(HcclComm comm, UIDContext rem
         HCCL_ERROR("[%s] memcpy_s failed, errno:%d, error:%s", __func__, errno, strerror(errno)), HCCL_E_SYSCALL);
     socketDesc.localEndpoint = links[0].srcEndpointDesc;
     socketDesc.remoteEndpoint = links[0].dstEndpointDesc;
+    return HCCL_SUCCESS;
+}
+
+HcclResult ClusterMonitor::InsertClusterMonitorCtx(HcclComm comm, UIDContext remoteCtx,
+    std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank)
+{
+    bool newConn = true;
+    SocketDesc socketDesc{};
+    auto remoteUID = remoteCtx.uid;
+    auto remoteRank = remoteCtx.rankId;
+    auto netLayer = remoteCtx.netLayer;
+
+    std::unique_lock<std::mutex> lock(threadLock_);
+    if (monitorLinkStatusMap_.find(remoteUID) == monitorLinkStatusMap_.end()) {
+        monitorLinkStatusMap_[remoteUID] = MonitorLinkStatus::MONITOR_LINK_NOT_START;
+    } else if (monitorLinkStatusMap_[remoteUID] == MonitorLinkStatus::MONITOR_LINK_BUILDING ||
+        monitorLinkStatusMap_[remoteUID] == MonitorLinkStatus::MONITOR_LINK_COMPLETED) {
+        newConn = false;// 说明之前已经有remoteUID在建链
+    }
+
+    // 获取端口号用来建链
+    HcclResult ret = GetSocketDescFromRankInfo(comm, remoteRank, netLayer, remoteUID, socketDesc);
+    if (ret == HCCL_E_NOT_FOUND) {
+        return HCCL_SUCCESS; // 本rank无有效链接，不加入needConnectRank
+    }
     ClusterMonitorSocketCtx ctx(socketDesc, newConn);
     needConnectRank.insert(std::make_pair(remoteUID, ctx));
-    HCCL_DEBUG("[%s] InsertClusterMonitorCxt for remoteUID[%s], role[%s], localEndpoint[commAddr:0x%llx], "
-        "remoteEndpoint[commAddr:0x%llx], tag[%s], listenPort [%u], newConn[%d]", __func__, GetUID(remoteUID).c_str(),
+    HCCL_INFO("[%s] InsertClusterMonitorCtx for myRankUID_[%s], remoteUID[%s], role[%s], localEndpoint[commAddr:0x%llx], "
+        "remoteEndpoint[commAddr:0x%llx], tag[%s], listenPort [%u], newConn[%d]", __func__, GetUID(myRankUID_).c_str(), GetUID(remoteUID).c_str(),
         (socketDesc.role == HcommSocketRole::HCOMM_SOCKET_ROLE_SERVER) ? "SERVER" : "CLIENT",
         hcomm::logger::CommAddrLogger::ToString(socketDesc.localEndpoint.commAddr).c_str(),
         hcomm::logger::CommAddrLogger::ToString(socketDesc.remoteEndpoint.commAddr).c_str(),
@@ -209,13 +229,13 @@ HcclResult ClusterMonitor::GetSamePlaneRank(HcclComm comm, std::vector<UIDContex
     } else if (singlePlaneSize == 2) { // 待连接的节点个数为2，不需要双ring环，一条边就够了
         uint32_t nextIndex = (index + 1) % singlePlaneSize; // 算出与本Rank相连，对端的节点
         HCCL_INFO("[%s] singlePlaneSize is 2, only connect nextIndex[%u]", __func__, nextIndex);
-        CHK_RET(InsertClusterMonitorCxt(comm, singlePlaneCtx[nextIndex], needConnectRank));
+        CHK_RET(InsertClusterMonitorCtx(comm, singlePlaneCtx[nextIndex], needConnectRank));
     } else {
         uint32_t nextIndex = (index + 1) % singlePlaneSize; // 算出与本Rank相连，右手的节点
         uint32_t preIndex = (index + singlePlaneSize - 1) % singlePlaneSize; // 算出与本Rank相连，左手或回绕环的节点
         HCCL_INFO("[%s] singlePlaneSize is %u, connect nextIndex[%u], preIndex[%u]", __func__, singlePlaneSize, nextIndex, preIndex);
-        CHK_RET(InsertClusterMonitorCxt(comm, singlePlaneCtx[nextIndex], needConnectRank)); //以本rank为起点，环的右手
-        CHK_RET(InsertClusterMonitorCxt(comm, singlePlaneCtx[preIndex], needConnectRank)); // 以本rank为起点，环的左手
+        CHK_RET(InsertClusterMonitorCtx(comm, singlePlaneCtx[nextIndex], needConnectRank)); //以本rank为起点，环的右手
+        CHK_RET(InsertClusterMonitorCtx(comm, singlePlaneCtx[preIndex], needConnectRank)); // 以本rank为起点，环的左手
     }
 
     return HCCL_SUCCESS;
@@ -242,10 +262,7 @@ HcclResult ClusterMonitor::GetConnectRank(HcclComm comm,
     // 从layer=1开始，将commLinks存入vector中，找到所有与当前localId相同的节点
     std::vector<UIDContext> highLayerCommLinks;
     for (uint32_t netLayer : netLayersVector) {
-        if (netLayer == 0) {
-            continue; // netLayer=0的节点已经处理过了
-        }
-        for (auto it = uidCtxs[netLayersVector[netLayer]].begin(); it != uidCtxs[netLayersVector[netLayer]].end(); ++it) {
+        for (auto it = uidCtxs[netLayer].begin(); it != uidCtxs[netLayer].end(); ++it) {
             if (it->localId == this->myRankLocalId_) {
                 // 在跨server、跨pod、跨超节点的场景，统一拿到local，打平处理为同一个平面，类似layer=0的情况
                 // 由于A5上的devPhyId在64卡的场景下8个[0,7]，所以使用localId
@@ -253,6 +270,9 @@ HcclResult ClusterMonitor::GetConnectRank(HcclComm comm,
             }
         }
     }
+    std::sort(highLayerCommLinks.begin(), highLayerCommLinks.end(), [&](const UIDContext& a, const UIDContext& b) {
+        return a.netInstId < b.netInstId;
+    });
 
     // 每个平面都分别成环
     CHK_RET(GetSamePlaneRank(comm, layer0CommLinks, needConnectRank));
@@ -356,37 +376,14 @@ void ClusterMonitor::CreateLinkWithRemotePonit(
             SocketDestroy(needConnectRank.socketHandler);
             break;
         } else if (status == SocketStates::SOCKET_CONNECTING) {
-            SaluSleep(ONE_MILLISECOND_OF_USLEEP);
+            SalSleep(ONE_SECOND_OF_SLEEP);
             continue;
         }
 
-        std::unique_lock<std::mutex> lock(threadLock_);
-        if (commIdMap_.find(commId) == commIdMap_.end()) {
-            HCCL_RUN_WARNING(
-                "establish rank[%s] to rank[%s] connection failed. Reason: commId[%s] has been Unregistered.",
-                GetUID(myRankUID_).c_str(), GetUID(rem).c_str(), commId.c_str());
-            SocketDestroy(needConnectRank.socketHandler);
-            lock.unlock();
-            break;
-        }
-        needConnectRank.newConn = false;
-        uid2SocketRefMap_.insert(rem, needConnectRank);
-        // 心跳socket建链完成后，需要立即及激活其心跳收发能力
-        auto frameSize = sizeof(ClusterMonitorFrame);
-        if (uid2SocketRefMap_[rem].recvBuffer.Init(hccl::BASE_NUMBER * frameSize) != HCCL_SUCCESS) { // 2倍帧长，确保不会溢出
-            HCCL_RUN_WARNING(
-                "establish rank[%s] to rank[%s] connection failed. Reason: socket recv buffer init failed. commId[%s].",
-                GetUID(myRankUID_).c_str(), GetUID(rem).c_str(), commId.c_str());
-            SocketDestroy(needConnectRank.socketHandler);
-            uid2SocketRefMap_.erase(rem);
-            lock.unlock();
-            break;
-        }
-        monitorLinkStatusMap_[rem] = MonitorLinkStatus::MONITOR_LINK_COMPLETED;
-        commIdMap_[commId][rem] = true; // 更新状态为已连接
-        lock.unlock();
-        HCCL_RUN_INFO("commId:[%s], establish rank[%s] to rank[%s] heartbeat connection success.", commId.c_str(),
-            GetUID(myRankUID_).c_str(), GetUID(rem).c_str());
+        ret = OnConnectionEstablished(commId, rem, needConnectRank);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_RUN_WARNING("OnConnectionEstablished not success, ret[%d]", ret);
+ 	    }
         break;
     }
     hrtResetDevice(deviceLogicId_);
@@ -395,37 +392,76 @@ void ClusterMonitor::CreateLinkWithRemotePonit(
     return;
 }
 
+HcclResult ClusterMonitor::OnConnectionEstablished(
+ 	     const std::string &commId, const ClusterUIDType &rem, ClusterMonitorSocketCtx &needConnectRank)
+{
+    std::unique_lock<std::mutex> lock(threadLock_);
+    if (commIdMap_.find(commId) == commIdMap_.end()) {
+        HCCL_RUN_WARNING(
+            "establish rank[%s] to rank[%s] connection failed. Reason: commId[%s] has been Unregistered.",
+            GetUID(myRankUID_).c_str(), GetUID(rem).c_str(), commId.c_str());
+        SocketDestroy(needConnectRank.socketHandler);
+        lock.unlock();
+        return HCCL_E_INTERNAL;
+    }
+    needConnectRank.newConn = false;
+    uid2SocketRefMap_.insert(rem, needConnectRank);
+    // 心跳socket建链完成后，需要立即及激活其心跳收发能力
+    auto frameSize = sizeof(ClusterMonitorFrame);
+    if (uid2SocketRefMap_[rem].recvBuffer.Init(hccl::BASE_NUMBER * frameSize) != HCCL_SUCCESS) { // 2倍帧长，确保不会溢出
+        HCCL_RUN_WARNING(
+            "establish rank[%s] to rank[%s] connection failed. Reason: socket recv buffer init failed. commId[%s].",
+            GetUID(myRankUID_).c_str(), GetUID(rem).c_str(), commId.c_str());
+        SocketDestroy(needConnectRank.socketHandler);
+        uid2SocketRefMap_.erase(rem);
+        lock.unlock();
+        return HCCL_E_INTERNAL;
+    }
+    monitorLinkStatusMap_[rem] = MonitorLinkStatus::MONITOR_LINK_COMPLETED;
+    commIdMap_[commId][rem] = true; // 更新状态为已连接
+    lock.unlock();
+    HCCL_RUN_INFO("commId:[%s], establish rank[%s] to rank[%s] heartbeat connection success.", commId.c_str(),
+        GetUID(myRankUID_).c_str(), GetUID(rem).c_str());
+    return HCCL_SUCCESS;
+}
+
+HcclResult ClusterMonitor::SendFrameFromBuffer(ClusterUIDType &dst, ClusterMonitorFrame &cmFrame)
+{
+    if (cmFrame.status != ClusterMonitorStatus::CLUSTER_MONITOR_OK
+        && uid2SocketRefMap_[dst].sendBuffer.size() < hccl::MAX_SENDBUFF_SIZE) {
+        uid2SocketRefMap_[dst].sendBuffer.push(cmFrame);
+    }
+    while (uid2SocketRefMap_[dst].sendBuffer.size() > 0) {
+        ClusterMonitorFrame hbf = uid2SocketRefMap_[dst].sendBuffer.front();
+        u64 sendDis = sizeof(ClusterMonitorFrame) - uid2SocketRefMap_[dst].restSize;
+        u64 compSize = 0;
+        HcclResult ret = SocketSendNb(uid2SocketRefMap_[dst].socketHandler,
+            (reinterpret_cast<char *>(&hbf) + sendDis), uid2SocketRefMap_[dst].restSize,
+            (reinterpret_cast<uint64_t *>(&compSize)));
+        if (ret != HCCL_SUCCESS) {
+            HCCL_WARNING("[CreateTransportHandle] SocketSendNb failed, ret[%d]", ret);
+            return ret;
+        }
+        if (uid2SocketRefMap_[dst].restSize == compSize) {
+            uid2SocketRefMap_[dst].sendBuffer.pop();
+            uid2SocketRefMap_[dst].restSize = sizeof(ClusterMonitorFrame);
+            HCCL_DEBUG("[Heartbeat][SendFrame] Send Success, from [%s] to [%s] about [%s] by [%s] status[%d]",
+                GetUID(myRankUID_).c_str(), GetUID(dst).c_str(), GetUID(cmFrame.crimer).c_str(),
+                GetUID(cmFrame.informer).c_str(), cmFrame.status);
+        } else {
+            uid2SocketRefMap_[dst].restSize = uid2SocketRefMap_[dst].restSize - compSize;
+            break;
+        }
+    }
+    return HCCL_SUCCESS;
+}
+
 HcclResult ClusterMonitor::SendFrame(
     ClusterUIDType &dst, ClusterUIDType &crimer, ClusterUIDType &informer, ClusterMonitorStatus status)
 {
     ClusterMonitorFrame cmFrame(myRankUID_, dst, crimer, informer, status);
     if (uid2SocketRefMap_[dst].sendBuffer.size() > 0) {
-        if (status != ClusterMonitorStatus::CLUSTER_MONITOR_OK
-            && uid2SocketRefMap_[dst].sendBuffer.size() < hccl::MAX_SENDBUFF_SIZE) {
-            uid2SocketRefMap_[dst].sendBuffer.push(cmFrame);
-        }
-        while (uid2SocketRefMap_[dst].sendBuffer.size() > 0) {
-            ClusterMonitorFrame hbf = uid2SocketRefMap_[dst].sendBuffer.front();
-            u64 sendDis = sizeof(ClusterMonitorFrame) - uid2SocketRefMap_[dst].restSize;
-            u64 compSize = 0;
-            HcclResult ret = SocketSendNb(uid2SocketRefMap_[dst].socketHandler,
-                (reinterpret_cast<char *>(&hbf) + sendDis), uid2SocketRefMap_[dst].restSize,
-                (reinterpret_cast<uint64_t *>(&compSize)));
-            if (ret != HCCL_SUCCESS) {
-                HCCL_WARNING("[CreateTransportHandle] SocketSendNb failed, ret[%d]", ret);
-                return ret;
-            }
-            if (uid2SocketRefMap_[dst].restSize == compSize) {
-                uid2SocketRefMap_[dst].sendBuffer.pop();
-                uid2SocketRefMap_[dst].restSize = sizeof(ClusterMonitorFrame);
-                HCCL_DEBUG("[Heartbeat][SendFrame] Send Success, from [%s] to [%s] about [%s] by [%s] status[%d]",
-                    GetUID(myRankUID_).c_str(), GetUID(dst).c_str(), GetUID(crimer).c_str(), GetUID(informer).c_str(),
-                    status);
-            } else {
-                uid2SocketRefMap_[dst].restSize = uid2SocketRefMap_[dst].restSize - compSize;
-                break;
-            }
-        }
+        CHK_RET(SendFrameFromBuffer(dst, cmFrame));
     } else {
         u64 compSize = 0;
         u64 expectSize = sizeof(ClusterMonitorFrame);
@@ -538,6 +574,39 @@ void ClusterMonitor::SetStatus(ClusterUIDType &crimer, ClusterUIDType &informer,
             LOG_KEYWORDS_TASK_EXEC.c_str(), LOG_KEYWORDS_HEARTBEAT_EVETN.c_str(), GetUID(myRankUID_).c_str(),
             GetUID(crimer).c_str(), GetClusterMonitorStatusStr(status).c_str(), GetUID(informer).c_str());
     }
+}
+
+HcclResult ClusterMonitor::ProcessConnectRanks(const std::string &commId,
+ 	std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank)
+{
+    // 将双ring环的pair放入clusterLinkContext_管理多个通信域
+    std::unique_lock<std::mutex> linkCtxlock(clusertMonitorLinkMtx_);
+    for (auto &item : needConnectRank) {
+        if (item.second.newConn == true) {
+            // 一旦放入clusterLinkContext_中，就会被后台的异步建链线程推动建链
+            clusterLinkContext_[commId].push(std::move(item));
+        }
+    }
+    linkCtxlock.unlock();
+
+    std::unique_lock<std::mutex> lock(threadLock_);
+    for (auto &item : needConnectRank) {
+        if (item.second.newConn == true) {
+            // 由于newConn==true的item已经入队，后台推动异步建链，所以状态迁移为建链中
+            monitorLinkStatusMap_[item.first] = MonitorLinkStatus::MONITOR_LINK_BUILDING;
+        } else if (commIdMap_[commId].find(item.first) == commIdMap_[commId].end() ||
+            (commIdMap_[commId].count(item.first) && !commIdMap_[commId][item.first])) {
+            // 若newConn=false，说明不是新增的连接
+            // 1. 通信域找不到，2.通信域内能找到但还没有连接，计数++
+            uid2SocketRefMap_.ref(item.first);
+            HCCL_RUN_INFO("commId:[%s], establish rank[%s] to rank[%s] heartbeat connection success.", commId.c_str(),
+                GetUID(myRankUID_).c_str(), GetUID(item.first).c_str());
+            commIdMap_[commId][item.first] = true; // 认为通信域中对应的连接已经建立
+        }
+    }
+    lock.unlock();
+
+    return HCCL_SUCCESS;
 }
 
 void ClusterMonitor::MonitorThread()
@@ -656,32 +725,8 @@ HcclResult ClusterMonitor::RegisterToClusterMonitor(HcclComm comm)
     std::map<ClusterUIDType, ClusterMonitorSocketCtx> needConnectRank;
     CHK_RET(GetConnectRank(comm, needConnectRank, uidCtxs, netLayersVector));
 
-    // 将双ring环的pair放入clusterLinkContext_管理多个通信域
-    std::unique_lock<std::mutex> linkCtxlock(clusertMonitorLinkMtx_);
-    for (auto &item : needConnectRank) {
-        if (item.second.newConn == true) {
-            // 一旦放入clusterLinkContext_中，就会被后台的异步建链线程推动建链
-            clusterLinkContext_[commId].push(std::move(item));
-        }
-    }
-    linkCtxlock.unlock();
-
-    lock.lock();
-    for (auto &item : needConnectRank) {
-        if (item.second.newConn == true) {
-            // 由于newConn==true的item已经入队，后台推动异步建链，所以状态迁移为建链中
-            monitorLinkStatusMap_[item.first] = MonitorLinkStatus::MONITOR_LINK_BUILDING;
-        } else if (commIdMap_[commId].find(item.first) == commIdMap_[commId].end() ||
-            (commIdMap_[commId].count(item.first) && !commIdMap_[commId][item.first])) {
-            // 若newConn=false，说明不是新增的连接
-            // 1. 通信域找不到，2.通信域内能找到但还没有连接，计数++
-            uid2SocketRefMap_.ref(item.first);
-            HCCL_RUN_INFO("commId:[%s], establish rank[%s] to rank[%s] heartbeat connection success.", commId.c_str(),
-                GetUID(myRankUID_).c_str(), GetUID(item.first).c_str());
-            commIdMap_[commId][item.first] = true; // 认为通信域中对应的连接已经建立
-        }
-    }
-    lock.unlock();
+    // 处理双ring环的连接（入队、更新状态、更新引用计数等）
+ 	CHK_RET(ProcessConnectRanks(commId, needConnectRank));
 
     HCCL_INFO("[%s] commId[%s] RegisterRanks Completed", __func__, commId.c_str());
     return HCCL_SUCCESS;
@@ -706,7 +751,10 @@ HcclResult ClusterMonitor::DeInit()
     {
         std::unique_lock<std::mutex> lock(threadLock_);
         for (auto iter = uid2SocketRefMap_.begin(); iter != uid2SocketRefMap_.end(); iter++) {
-            CHK_RET(SocketDestroy(iter->second.socketHandler));
+            HcclResult ret = (SocketDestroy(iter->second.socketHandler)); // 销毁socket句柄不判断返回值
+            if (ret != HCCL_SUCCESS) {
+                HCCL_WARNING("[DeInit] SocketDestroy failed, ret[%d]", ret);
+            }
         }
         uid2SocketRefMap_.clear();
         uid2FrameStatusMap_.clear();
@@ -791,7 +839,7 @@ void ClusterMonitor::ProcessExceptionEvent()
     return;
 }
 
-
+constexpr u32 BASE_YEAR = 1900;
 void GetCqeErrInfoFromTaskException(unsigned int remoteLocalId, unsigned int locDeviceId, unsigned short int status,
     std::string localEid, std::string remoteEid, std::string remoteInsId)
 {
@@ -821,8 +869,7 @@ void ClusterMonitor::GetCqeErrInfoFromTaskException(u32 remoteLocalId, uint16_t 
     auto total_us = duration_us.count();
     // 分离秒和微秒部分
     auto microseconds = total_us % 1000000;
-    struct tm *now;
-    now = localtime(&tmpt);
+    struct tm *now = localtime(&tmpt);
     char errorLinkLogBuffer[LOG_TMPBUF_SIZE];
 
     s32 stringRet = snprintf_s(errorLinkLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE- 1U,
@@ -835,7 +882,7 @@ void ClusterMonitor::GetCqeErrInfoFromTaskException(u32 remoteLocalId, uint16_t 
         HCCL_ERROR("[%s][%s][%s]localtime fail, cqe error status[%u], %s", LOG_KEYWORDS_TASK_EXEC.c_str(), LOG_KEYWORDS_HEARTBEAT_EVETN.c_str(), LOG_KEYWORDS_CQE_ERROR.c_str(), cqeErrInfo_.cqeStatus, errorLinkLogBuffer);
     } else {
         HCCL_ERROR("[%s][%s][%s]cqe error status[%u], time:[%04u-%02d-%02d %02d:%0d:%02d.%06u], %s", LOG_KEYWORDS_TASK_EXEC.c_str(), LOG_KEYWORDS_HEARTBEAT_EVETN.c_str(), LOG_KEYWORDS_CQE_ERROR.c_str(), 
-        cqeErrInfo_.cqeStatus, now->tm_year + 1900, now->tm_mon + 1, now->tm_mday, now->tm_hour,
+        cqeErrInfo_.cqeStatus, now->tm_year + BASE_YEAR, now->tm_mon + 1, now->tm_mday, now->tm_hour,
         now->tm_min, now->tm_sec, microseconds, errorLinkLogBuffer);
     }   
     return;

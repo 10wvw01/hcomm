@@ -23,7 +23,6 @@
 
 namespace hcomm {
 constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒
-constexpr u32 MEMORY_BLOCK_SIZE = 128;
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 
 HostCpuUrmaChannel::HostCpuUrmaChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc):
@@ -119,35 +118,28 @@ HcclResult HostCpuUrmaChannel::BuildSocket()
 
 HcclResult HostCpuUrmaChannel::BuildConnection()
 {
-    Hccl::OpMode        opMode = Hccl::OpMode::OPBASE;
-    Hccl::LinkProtocol  protocol;
-    CHK_RET(CommProtocolToLinkProtocol(localEp_.protocol, protocol));
+    UbConnBuildContext ctx;
+    CHK_RET(PrepareUbConnBuildContext(localEp_, remoteEp_, channelDesc_.qos, ctx));
 
-    Hccl::IpAddress     locAddr;
-    Hccl::IpAddress     rmtAddr;
-    CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locAddr));
-    CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtAddr));
-
-    s32 deviceLogicId;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    Hccl::TpManager::GetInstance(deviceLogicId).Init();
-
+    Hccl::OpMode opMode = Hccl::OpMode::OPBASE;
     std::unique_ptr<Hccl::HostUbConnection> ubConn = nullptr;
-    switch (protocol) {
+    switch (ctx.protocol) {
         case Hccl::LinkProtocol::UB_TP:
             EXCEPTION_CATCH(
-                ubConn = std::make_unique<Hccl::HostUbTpConnection>(rdmaHandle_, locAddr, rmtAddr, opMode),
+                ubConn = std::make_unique<Hccl::HostUbTpConnection>(rdmaHandle_, ctx.locAddr, ctx.rmtAddr, opMode,
+                    Hccl::HrtUbJfcMode::NORMAL, ctx.qosPre),
                 return HCCL_E_PTR
             );
             break;
         case Hccl::LinkProtocol::UB_CTP:
             EXCEPTION_CATCH(
-                ubConn = std::make_unique<Hccl::HostUbCtpConnection>(rdmaHandle_, locAddr, rmtAddr, opMode),
+                ubConn = std::make_unique<Hccl::HostUbCtpConnection>(rdmaHandle_, ctx.locAddr, ctx.rmtAddr, opMode,
+                    Hccl::HrtUbJfcMode::NORMAL, ctx.qosPre),
                 return HCCL_E_PTR
             );
             break;
         default:
-            HCCL_ERROR("%s No LinkProtocol protocol[%s] to match", __func__, protocol.Describe().c_str());
+            HCCL_ERROR("%s No LinkProtocol protocol[%s] to match", __func__, ctx.protocol.Describe().c_str());
             break;
     }
     CHK_SMART_PTR_NULL(ubConn);
@@ -305,12 +297,14 @@ HcclResult HostCpuUrmaChannel::GetLocalAndRemoteSeg(urma_opcode_t opcode, void *
     return HCCL_SUCCESS;
 }
 
+constexpr u32 RELAX_ORDER       = 1; // Relax Order
+constexpr u32 STRONG_ORDER      = 2; // Strong Order
 HcclResult HostCpuUrmaChannel::UrmaPostJettySendWr(urma_opcode_t opcode, void *dst, const void *src, uint64_t len)
 {
     // 构造urma的wr
     urma_jfs_wr_t urmaWriteWr{};
     urmaWriteWr.opcode = opcode;
-    urmaWriteWr.flag.bs.place_order = (fenceFlag_ == true ? 2 : 1);
+    urmaWriteWr.flag.bs.place_order = (fenceFlag_ == true ? STRONG_ORDER : RELAX_ORDER);
     urmaWriteWr.flag.bs.comp_order = 1;     // comp_order要一直保持为1,
     urmaWriteWr.flag.bs.fence = (fenceFlag_ == true ? 1 : 0);
     urmaWriteWr.flag.bs.complete_enable = 0;
@@ -351,7 +345,7 @@ HcclResult HostCpuUrmaChannel::UrmaPostJettySendWr(urma_opcode_t opcode, void *d
         // 只有最后一个wr上报cqe
         if (i == splitNum - 1) {
             urmaWriteWr.flag.bs.complete_enable = 1;
-            urmaWriteWr.flag.bs.place_order = 2; // 最后一个wr设置为strong order
+            urmaWriteWr.flag.bs.place_order = STRONG_ORDER; // 最后一个wr设置为strong order
         }
         CHK_RET(HrtUrmaPostJettySendWr(reinterpret_cast<urma_jetty_t*>(connections_[0]->GetJettyVa()), &urmaWriteWr, &badWr));
         offset += chunkLen;

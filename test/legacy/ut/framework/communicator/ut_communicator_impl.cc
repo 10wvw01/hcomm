@@ -3626,6 +3626,7 @@ TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_UbPath_Expect_Success)
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(halHostRegister).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&stubRegAddr))
         .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(HrtMallocHost).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<void *>(0x3000)));
 
     auto ret = fakeComm.GetKFCWorkSpaceVA(tag, &size, &addr, &newCreated);
 
@@ -3635,7 +3636,6 @@ TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_UbPath_Expect_Success)
     EXPECT_TRUE(fakeComm.tagWorkspaceVAMap_.find(tag) != fakeComm.tagWorkspaceVAMap_.end());
     EXPECT_NE(fakeComm.va_, nullptr);
     // free the malloc'd memory allocated by GetKFCWorkSpaceVA in UB path
-    free(fakeComm.va_);
     fakeComm.va_ = nullptr;
 }
 
@@ -3737,6 +3737,23 @@ TEST_F(CommunicatorImplTest, Ut_SaveDpuStreamId_When_Normal_Expect_ReturnSuccess
     HcclResult ret = comm.SaveDpuStreamId();
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(comm.GetDpuStreamId(), static_cast<u32>(fakeStreamId));
+}
+
+// 测试 LaunchDpuKernel - aclrtLaunchKernelWithHostArgs 返回成功
+TEST_F(CommunicatorImplTest, Ut_LaunchDpuKernel_When_aclrtLaunchKernelWithHostArgsSuccess_Expect_ReturnSuccess)
+{
+    CommunicatorImpl comm;
+    comm.id = "test_comm";
+    comm.devLogicId = 0;
+    aclrtStream fakeStream = reinterpret_cast<aclrtStream>(0x11111111);
+    comm.dpuStream = fakeStream;
+    aclrtFuncHandle fakeFuncHandle = reinterpret_cast<aclrtFuncHandle>(0x22222222);
+
+    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(aclrtLaunchKernelWithHostArgs).stubs().will(returnValue(ACL_SUCCESS));
+
+    HcclResult ret = comm.LaunchDpuKernel(fakeFuncHandle);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(TryFastCcuLaunchTest, GetJsonPorperty_When_MissingProperty_Expect_Throw)

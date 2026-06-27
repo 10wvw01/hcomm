@@ -25,14 +25,15 @@ set(hccp_utest_list
 add_executable(hccp_utest ${hccp_utest_list})
 
 set_property(TARGET hccp_utest PROPERTY C_STANDARD 11)
-target_include_directories(hccp_utest PRIVATE
+target_include_directories(hccp_utest BEFORE PRIVATE
+    ${SHADOW_OUT_DIR}
     stub
     ${SRC_DIR}/test/ut/platform/hccp/ut_include
-    ${SRC_DIR}/test/ut/depends/include
-    ${SRC_DIR}/test/ut/depends/pkg_inc/aicpu/tsd
-    ${SRC_DIR}/test/ut/depends/pkg_inc/aicpu/
+    ${SRC_DIR}/test/stub/depends/include
+    ${SRC_DIR}/test/stub/depends/pkg_inc/aicpu/tsd
+    ${SRC_DIR}/test/stub/depends/pkg_inc/aicpu/
     ${SRC_DIR}/test/ut/hccp/rdma_service_normal/rdma_service_normal/include
-    ${SRC_DIR}/test/ut/depends/include
+    ${SRC_DIR}/test/stub/depends/include
     ${SRC_DIR}/src/base_comm/resources/hccp/hccp_service
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/adapter
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/adapter/async
@@ -43,6 +44,7 @@ target_include_directories(hccp_utest PRIVATE
     ${SRC_DIR}/src/base_comm/resources/hccp/inc/private/network
     ${SRC_DIR}/src/base_comm/resources/hccp/inc/network
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/inc
+    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/driver/
     ${ASCEND_CANN_PACKAGE_PATH}/include/driver/
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/host_lite
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/rdma-core/providers/hns
@@ -64,7 +66,6 @@ target_compile_options(hccp_utest PRIVATE
 target_compile_definitions(hccp_utest PRIVATE
     HNS_ROCE_LLT
     USE_DISPATCH_EXPECT
-    CONFIG_CGROUP
     CONFIG_HCCP_LLT
 )
 
