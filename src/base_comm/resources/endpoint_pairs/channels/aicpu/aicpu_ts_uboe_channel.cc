@@ -40,7 +40,7 @@ HcclResult AicpuTsUboeChannel::BuildConnection()
     CHK_RET(PrepareUbConnBuildContext(localEp_, remoteEp_, channelDesc_.qos, ctx));
 
     Hccl::OpMode opMode = Hccl::OpMode::OPBASE;
-    bool devUsed = true;
+    bool devUsed = true; // aicpu 为 true
     HCCL_INFO("[AicpuTsUboeChannel][%s] LinkProtocol[%s], locIpv4Addr[%s], rmtIpv4Addr[%s]",
         __func__, ctx.protocol.Describe().c_str(), ctx.locAddr.Describe().c_str(), ctx.rmtAddr.Describe().c_str());
     HCCL_INFO("[AicpuTsUboeChannel][%s] locAddr_[%s], rmtAddr_[%s]",
