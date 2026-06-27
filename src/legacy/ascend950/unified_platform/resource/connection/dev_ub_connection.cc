@@ -335,8 +335,10 @@ RmaConnStatus DevUbConnection::GetStatus()
     if (trace && !ubConnTraceInited_) {
         ubConnTraceInited_ = true;
         ubConnEnterTs_ = std::chrono::steady_clock::now();
-        ubConnTransTs_[static_cast<size_t>(UbConnStatus::INIT)] = ubConnEnterTs_;
         ubConnTransRecorded_[static_cast<size_t>(UbConnStatus::INIT)] = true;
+        ubConnTransSeqState_[ubConnTransSeqLen_] = UbConnStatus::INIT;
+        ubConnTransSeqTs_[ubConnTransSeqLen_] = ubConnEnterTs_;
+        ubConnTransSeqLen_++;
     }
     UbConnStatus __prev = ubConnStatus;
 
@@ -369,8 +371,12 @@ RmaConnStatus DevUbConnection::GetStatus()
         ubConnEnterTs_ = std::chrono::steady_clock::now();
         size_t ni = static_cast<size_t>(ubConnStatus);
         if (ni < UB_CONN_STATE_NUM && !ubConnTransRecorded_[ni]) {
-            ubConnTransTs_[ni] = ubConnEnterTs_;
             ubConnTransRecorded_[ni] = true;
+            if (ubConnTransSeqLen_ < static_cast<int>(UB_CONN_STATE_NUM)) {
+                ubConnTransSeqState_[ubConnTransSeqLen_] = ubConnStatus;
+                ubConnTransSeqTs_[ubConnTransSeqLen_] = ubConnEnterTs_;
+                ubConnTransSeqLen_++;
+            }
         }
     }
     /* per-connection：UbConn 状态机到 READY 时 dump 跳转时间戳 + 每状态驻留 */
@@ -378,24 +384,28 @@ RmaConnStatus DevUbConnection::GetStatus()
         ubConnTraceDumped_ = true;
         size_t rdy = static_cast<size_t>(UbConnStatus::READY);
         if (!ubConnTransRecorded_[rdy]) {
-            ubConnTransTs_[rdy] = std::chrono::steady_clock::now();
             ubConnTransRecorded_[rdy] = true;
+            if (ubConnTransSeqLen_ < static_cast<int>(UB_CONN_STATE_NUM)) {
+                ubConnTransSeqState_[ubConnTransSeqLen_] = UbConnStatus::READY;
+                ubConnTransSeqTs_[ubConnTransSeqLen_] = std::chrono::steady_clock::now();
+                ubConnTransSeqLen_++;
+            }
         }
         auto base = LinkTraceUbGetConnectStart();
         if (base == std::chrono::steady_clock::time_point{}) {
-            base = ubConnTransTs_[0]; // 兜底：UbConn 早于 BatchConnectColumns 启动时用首次轮询做基准
+            base = ubConnTransSeqTs_[0]; // 兜底：UbConn 早于 BatchConnectChannels 启动时用首次轮询做基准
         }
         auto usSince = [&base](const std::chrono::steady_clock::time_point &t) -> long long {
             return std::chrono::duration_cast<std::chrono::microseconds>(t - base).count();
         };
         static const char *names[7] = {"INIT", "TP_INFO", "JET_CRE", "JET_CRE_OK", "JET_IMP", "READY", "INVALID"};
         std::string s = StringFormat("[UBConnTrace] link=%u tFirstPoll=%lldus |",
-            ubConnLinkIdx_, ubConnTransRecorded_[0] ? usSince(ubConnTransTs_[0]) : -1);
-        for (size_t i = 0; i < 6; i++) { // 0..READY，跳过 CONN_INVALID
-            if (!ubConnTransRecorded_[i]) { continue; }
-            long long off = usSince(ubConnTransTs_[i]);
-            long long dw = (i + 1 <= 5 && ubConnTransRecorded_[i + 1]) ? (usSince(ubConnTransTs_[i + 1]) - off) : 0;
-            s += StringFormat(" %s+%lldus[dw%lldus]", names[i], off, dw);
+            ubConnLinkIdx_, ubConnTransSeqLen_ > 0 ? usSince(ubConnTransSeqTs_[0]) : -1);
+        for (int i = 0; i < ubConnTransSeqLen_; i++) {
+            long long off = usSince(ubConnTransSeqTs_[i]);
+            long long dw = (i + 1 < ubConnTransSeqLen_) ? (usSince(ubConnTransSeqTs_[i + 1]) - off) : 0;
+            s += StringFormat(" %s+%lldus[dw%lldus]",
+                names[static_cast<size_t>(ubConnTransSeqState_[i])], off, dw);
         }
         HCCL_RUN_INFO("%s", s.c_str());
     }

@@ -592,8 +592,12 @@ TransportStatus UbMemTransport::GetStatus()
         /* per-link：记录每个状态首次进入的时间戳（相对 BatchConnectChannels 入口） */
         size_t st = static_cast<size_t>(ubStatus);
         if (!ubTransRecorded_[st]) {
-            ubTransTs_[st] = std::chrono::steady_clock::now();
             ubTransRecorded_[st] = true;
+            if (ubTransSeqLen_ < static_cast<int>(UB_STATE_NUM)) {
+                ubTransSeqState_[ubTransSeqLen_] = ubStatus;
+                ubTransSeqTs_[ubTransSeqLen_] = std::chrono::steady_clock::now();
+                ubTransSeqLen_++;
+            }
         }
         /* 统一 link 索引：把本 UbMemTransport 的 linkIdx 传给所属 UbConn，
            使 [UBConnTrace] 与 [UBTrace] 同一条 link 索引一致 */
@@ -622,8 +626,12 @@ TransportStatus UbMemTransport::GetStatus()
         ubTraceDumped_ = true;
         size_t rdy = static_cast<size_t>(UbStatus::READY);
         if (!ubTransRecorded_[rdy]) {
-            ubTransTs_[rdy] = std::chrono::steady_clock::now();
             ubTransRecorded_[rdy] = true;
+            if (ubTransSeqLen_ < static_cast<int>(UB_STATE_NUM)) {
+                ubTransSeqState_[ubTransSeqLen_] = UbStatus::READY;
+                ubTransSeqTs_[ubTransSeqLen_] = std::chrono::steady_clock::now();
+                ubTransSeqLen_++;
+            }
         }
         auto usSince = [](const std::chrono::steady_clock::time_point &t) -> long long {
             return std::chrono::duration_cast<std::chrono::microseconds>(t - g_ubConnectStart).count();
@@ -631,15 +639,12 @@ TransportStatus UbMemTransport::GetStatus()
         static const char *names[10] = {"INIT", "SND_SZ", "RCV_SZ", "SND_D", "RCV_D",
                                         "SND_FIN", "RCV_FIN", "PROC", "SET_RDY", "READY"};
         std::string s = StringFormat("[UBTrace] link=%u tFirstPoll=%lldus |",
-            ubLinkIdx_, ubTransRecorded_[0] ? usSince(ubTransTs_[0]) : -1);
-        for (size_t i = 0; i < 10; i++) {
-            if (!ubTransRecorded_[i]) {
-                continue;
-            }
-            long long off = usSince(ubTransTs_[i]);
-            long long dw = (i + 1 < 10 && ubTransRecorded_[i + 1])
-                           ? (usSince(ubTransTs_[i + 1]) - off) : 0;
-            s += StringFormat(" %s+%lldus[dw%lldus]", names[i], off, dw);
+            ubLinkIdx_, ubTransSeqLen_ > 0 ? usSince(ubTransSeqTs_[0]) : -1);
+        for (int i = 0; i < ubTransSeqLen_; i++) {
+            long long off = usSince(ubTransSeqTs_[i]);
+            long long dw = (i + 1 < ubTransSeqLen_) ? (usSince(ubTransSeqTs_[i + 1]) - off) : 0;
+            s += StringFormat(" %s+%lldus[dw%lldus]",
+                names[static_cast<size_t>(ubTransSeqState_[i])], off, dw);
         }
         HCCL_RUN_INFO("%s", s.c_str());
     }
