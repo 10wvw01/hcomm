@@ -51,6 +51,7 @@ private:
     u32 deviceId_;
     u32 rankSize_{0};
     std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> addTaskCallback_;
+    bool initializedFlag_{false};
 };
 
 }

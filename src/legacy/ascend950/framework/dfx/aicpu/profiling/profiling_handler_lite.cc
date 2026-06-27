@@ -53,6 +53,9 @@ void ProfilingHandlerLite::SetCachedGroupName(const std::string &groupName, u32 
 
 HcclResult ProfilingHandlerLite::Init()
 {
+    if (initializedFlag_) {
+        return HCCL_SUCCESS;
+    }
     cachedTid_ = SalGetTid();
     SetCachedCclTag();
     if (MsprofReportBatchAdditionalInfo == nullptr) {
@@ -92,6 +95,7 @@ HcclResult ProfilingHandlerLite::Init()
         taskTypeHashCache_[static_cast<uint32_t>(i)] = GetProfHashId(nameInfo.c_str(), nameInfo.length());
     }
     cachedAlgTypeHashId_ = GetProfHashId("AlgType::NHR", strlen("AlgType::NHR"));
+    initializedFlag_ = true;
     return HCCL_SUCCESS;
 }
 
@@ -320,10 +324,6 @@ void ProfilingHandlerLite::ReportMainStreamTask(const FlagTaskInfo &flagTaskInfo
 
 void ProfilingHandlerLite::ReportAdditionInfo(const MsprofAdditionalInfo& reporterData) const
 {
-    if (reportAdditionalInfo_ == nullptr) {
-        HCCL_WARNING("[ProfilingHandlerLite][ReportAdditionInfo] reportAdditionalInfo_ is nullptr.");
-        return;
-    }
     if (reportAdditionalInfo_(aging, &reporterData, sizeof(MsprofAdditionalInfo)) != 0) {
         THROW<InternalException>("[ProfilingHandler] ReportAdditionalInfo failed.");
     }
@@ -392,9 +392,6 @@ uint64_t ProfilingHandlerLite::GetProfHashId(const char *name, uint32_t len) con
 {
     if (name == nullptr || len == 0) {
         HCCL_WARNING("HashData is empty.  name:%s, len:%u", name, len);
-        return INVALID_U64;
-    }
-    if (getProfHashId_ == nullptr) {
         return INVALID_U64;
     }
     return getProfHashId_(name, len);

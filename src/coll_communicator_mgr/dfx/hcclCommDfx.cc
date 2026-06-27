@@ -26,6 +26,9 @@ HcclCommDfx::~HcclCommDfx() {
 }
 
 HcclResult HcclCommDfx::Init(u32 deviceId, const std::string& comTag, u32 myRankId) {
+    if (initializedFlag_) {
+        return HCCL_SUCCESS;
+    }
     HCCL_INFO("[%s]deviceId[%u], comTag[%s], myRankId[%u]", __func__, deviceId, comTag.c_str(), myRankId);
     deviceId_ = deviceId;
     commTag_ = comTag;
@@ -37,6 +40,7 @@ HcclResult HcclCommDfx::Init(u32 deviceId, const std::string& comTag, u32 myRank
     
     // 2. 创建Profiling管理类
     EXCEPTION_CATCH(profiling_ = std::make_unique<HcclCommProfiling>(deviceId_, mirrorTaskManager_.get()), return HCCL_E_PTR);
+    CHK_RET(profiling_->Init());
     
     // 3. 注册回调
     setAddTaskCallback_ = [this](u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u64 handle) {
@@ -45,6 +49,7 @@ HcclResult HcclCommDfx::Init(u32 deviceId, const std::string& comTag, u32 myRank
     setAddDpuTaskCallback_ = [this](const Hccl::TaskParam &taskParam, u64 handle) {
         return this->AddDpuTaskInfoCallback(taskParam, handle);
     };
+    initializedFlag_ = true;
     return HCCL_SUCCESS; // 初始化成功返回成功码
 }
 

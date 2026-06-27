@@ -31,8 +31,8 @@ HcclResult MirrorTaskManagerLite::AddTaskInfo(u32 streamId, u32 taskId, const Hc
 {
     auto it = streamQueues_.find(streamId);
     if (UNLIKELY(it == streamQueues_.end())) {
-        auto cq = std::make_unique<CircularQueue<std::unique_ptr<TaskInfo>>>(MAX_CIRCULAR_QUEUE_LENGTH);
-        auto entry = StreamQueueEntry{std::move(cq), MAX_CIRCULAR_QUEUE_LENGTH, 0};
+        auto cq = std::make_unique<CircularQueue<std::unique_ptr<TaskInfo>>>(MAX_AICPU_CIRCULAR_QUEUE_LENGTH);
+        auto entry = StreamQueueEntry{std::move(cq), MAX_AICPU_CIRCULAR_QUEUE_LENGTH, 0};
         it = streamQueues_.emplace(streamId, std::move(entry)).first;
     }
 
@@ -70,8 +70,8 @@ void MirrorTaskManagerLite::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
 
     auto it = streamQueues_.find(taskInfo->streamId_);
     if (UNLIKELY(it == streamQueues_.end())) {
-        auto cq = std::make_unique<CircularQueue<std::unique_ptr<TaskInfo>>>(MAX_CIRCULAR_QUEUE_LENGTH);
-        auto entry = StreamQueueEntry{std::move(cq), MAX_CIRCULAR_QUEUE_LENGTH, 0};
+        auto cq = std::make_unique<CircularQueue<std::unique_ptr<TaskInfo>>>(MAX_AICPU_CIRCULAR_QUEUE_LENGTH);
+        auto entry = StreamQueueEntry{std::move(cq), MAX_AICPU_CIRCULAR_QUEUE_LENGTH, 0};
         it = streamQueues_.emplace(taskInfo->streamId_, std::move(entry)).first;
     }
 

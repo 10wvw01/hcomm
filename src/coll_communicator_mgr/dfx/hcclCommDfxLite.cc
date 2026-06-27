@@ -18,6 +18,9 @@ HcclCommDfxLite::HcclCommDfxLite() {
 
 // HcclCommDfxLite初始化流程 - 修改为返回HcclResult类型
 HcclResult HcclCommDfxLite::Init(u32 deviceId, const std::string& commTag, u32 rankSize) {
+    if (initializedFlag_) {
+        return HCCL_SUCCESS;
+    }
     HCCL_INFO("[HcclCommDfxLite][Init] Init begin deviceId[%u], commTag[%s]", deviceId, commTag.c_str());
     deviceId_ = deviceId;
     commTag_ = commTag;
@@ -38,6 +41,7 @@ HcclResult HcclCommDfxLite::Init(u32 deviceId, const std::string& commTag, u32 r
     };
 
     Hccl::ProfilingHandlerLite::GetInstance().SetCachedGroupName(commTag_, rankSize_);
+    initializedFlag_ = true;
     return HCCL_SUCCESS; // 初始化成功返回成功码
 }
 

@@ -87,6 +87,7 @@ private:
     static ProfilingHandlerLite instance_;
     bool                        enableHcclL0_{false};
     bool                        enableHcclL1_{false};
+    bool                        initializedFlag_{false};
     uint64_t                    cachedGroupName_{INVALID_U64};
     uint64_t                    cachedAlgTypeHashId_{0};
     u32                         cachedRankSize_{0};
