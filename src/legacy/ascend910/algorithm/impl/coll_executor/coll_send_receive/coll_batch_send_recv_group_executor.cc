@@ -118,19 +118,19 @@ HcclResult CollBatchSendRecvGroupExecutor::MainPostSubWait(Stream& mainStream)
 {
     // 主流通知所有从流开始
     for (u32 i  = 0; i < sendStreamNum_; i++){
-        if (!sendDataSilcesBySendStream_[i].empty()){ // 只对有任务的流进行同步，减少开销
+        // if (!sendDataSilcesBySendStream_[i].empty()){ // 只对有任务的流进行同步，减少开销
             CHK_RET(LocalNotify::Post(mainStream, dispatcher_, algResResp_->notifiesAux[i], PROF_STAGE_0));
             CHK_RET(LocalNotify::Wait(algResResp_->slaveStreams[i], dispatcher_, algResResp_->notifiesAux[i], PROF_STAGE_0));
             HCCL_INFO("MainPost, Send[%u] Wait", i);
-        }
+        // }
     }
 
     for (u32 i  = 0; i < recvStreamNum_; i++){
-        if (!recvDataSilcesByRecvStream_[i].empty()){
+        // if (!recvDataSilcesByRecvStream_[i].empty()){
             CHK_RET(LocalNotify::Post(mainStream, dispatcher_, algResResp_->notifiesAux[i + sendStreamNum_], PROF_STAGE_0));
             CHK_RET(LocalNotify::Wait(algResResp_->slaveStreams[i + sendStreamNum_], dispatcher_, algResResp_->notifiesAux[i + sendStreamNum_], PROF_STAGE_0));
             HCCL_INFO("MainPost, Recv[%u] Wait", i);
-        }
+        // }
     }
 
     return HCCL_SUCCESS;
@@ -140,36 +140,19 @@ HcclResult CollBatchSendRecvGroupExecutor::MainWaitSubPost(Stream& mainStream)
 {
     // 最后主流等待所有从流结束
     for (u32 i  = 0; i < sendStreamNum_; i++){
-        if (!sendDataSilcesBySendStream_[i].empty()){ // 只对有任务的流进行同步，减少开销
+        // if (!sendDataSilcesBySendStream_[i].empty()){ // 只对有任务的流进行同步，减少开销
             CHK_RET(LocalNotify::Post(algResResp_->slaveStreams[i], dispatcher_, algResResp_->notifiesMain[i], PROF_STAGE_0));
             CHK_RET(LocalNotify::Wait(mainStream, dispatcher_, algResResp_->notifiesMain[i], PROF_STAGE_0));
             HCCL_INFO("MainWait, Send[%u] Post", i);
-        }
+        // }
     }
 
     for (u32 i  = 0; i < recvStreamNum_; i++){
-        if (!recvDataSilcesByRecvStream_[i].empty()){
+        // if (!recvDataSilcesByRecvStream_[i].empty()){
             CHK_RET(LocalNotify::Post(algResResp_->slaveStreams[i + sendStreamNum_], dispatcher_, algResResp_->notifiesMain[i + sendStreamNum_], PROF_STAGE_0));
             CHK_RET(LocalNotify::Wait(mainStream, dispatcher_, algResResp_->notifiesMain[i + sendStreamNum_], PROF_STAGE_0));
             HCCL_INFO("MainWait, Recv[%u] Post", i);
-        }
-    }
-    return HCCL_SUCCESS;
-}
-
-HcclResult CollBatchSendRecvGroupExecutor::CopyLocalDataForARound(Stream& mainStream)
-{
-    for (u32 i = 0; i < sendStreamNum_; i++){
-        if (sendDataSilcesBySendStream_[i].empty()) {
-            continue;
-        }
-        SendRecvSlice& slice = sendDataSilcesBySendStream_[i].front();
-        DeviceMem inMem(slice.addr, slice.size);
-        u64 offset = bufferSliceSize_ * (slice.remoteRank % sendStreamNum_);
-        DeviceMem inCommMem = algResResp_->cclInputMem.range(offset, slice.size);
-        HCCL_INFO("[CopyLocalDataForARound] inMem ptr[%p], size[%llu]", inMem.ptr(), inMem.size());
-        HCCL_INFO("[CopyLocalDataForARound] inCommMem ptr[%p], size[%llu]", inCommMem.ptr(), inCommMem.size());
-        CHK_RET(HcclD2DMemcpyAsync(dispatcher_, inCommMem, inMem, mainStream));
+        // }
     }
     return HCCL_SUCCESS;
 }
@@ -185,22 +168,23 @@ HcclResult CollBatchSendRecvGroupExecutor::RunTasksBig(OpParam& param)
         if (!recvDataSilcesByRecvStream_[i].empty()) nonEmptyRecvStream++;
     }
 
+    CHK_RET(MainPostSubWait(param.stream));
+
     while (nonEmptySendStream > 0 || nonEmptyRecvStream > 0) {
-        CHK_RET(CopyLocalDataForARound(param.stream));
         HCCL_INFO("nonEmptySendStream[%u], nonEmptyRecvStream[%u]", nonEmptySendStream, nonEmptyRecvStream);
-        CHK_RET(MainPostSubWait(param.stream));
 
         for (u32 i = 0; i < sendStreamNum_; i++){
             if (!sendDataSilcesBySendStream_[i].empty()) {
+                HCCL_INFO("SendStream[%u]", i);
                 CHK_RET(ProcessSendStreamDataSlice(algResResp_->slaveStreams[i], false, false, true, i));
             }
         }
         for (u32 i = 0; i < recvStreamNum_; i++){
             if (!recvDataSilcesByRecvStream_[i].empty()) {
+                HCCL_INFO("RecvStream[%u]", i);
                 CHK_RET(ProcessRecvStreamDataSlice(algResResp_->slaveStreams[i + sendStreamNum_], false, false, true, i));
             }
         }
-        CHK_RET(MainWaitSubPost(param.stream));
 
         // 更新DataSlices
         for (u32 i = 0; i < sendStreamNum_; i++){
@@ -223,6 +207,7 @@ HcclResult CollBatchSendRecvGroupExecutor::RunTasksBig(OpParam& param)
         }
         CHK_RET(LaunchTaskExtend(dispatcher_, param.stream, algResResp_->slaveStreams));
     }
+    CHK_RET(MainWaitSubPost(param.stream));
     return HCCL_SUCCESS;
 }
 
@@ -458,10 +443,8 @@ HcclResult CollBatchSendRecvGroupExecutor::SubNotifyMain(Stream& stream, u32 str
     u64 offset = bufferSliceSize_ * (slice.remoteRank % sendStreamNum_);
     DeviceMem inCommMem = algResResp_->cclInputMem.range(offset, slice.size);
     HCCL_INFO("[ProcessSendStreamDataSlice] inCommMem ptr[%p], size[%llu]", inCommMem.ptr(), inCommMem.size());
-    if (!isSendStream) {
- 	    DeviceMem inMem(slice.addr, slice.size);
- 	    CHK_RET(HcclD2DMemcpyAsync(dispatcher_, inCommMem, inMem, stream));
- 	}
+    DeviceMem inMem(slice.addr, slice.size);
+    CHK_RET(HcclD2DMemcpyAsync(dispatcher_, inCommMem, inMem, stream));
     if (needStreamSync) {
         if (isSendStream) {
             CHK_RET(SubNotifyMain(stream, sendStreamId));
