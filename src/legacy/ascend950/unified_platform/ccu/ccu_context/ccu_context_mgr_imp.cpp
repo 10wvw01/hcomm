@@ -20,7 +20,9 @@
 #include "exception_util.h"
 #include "ccu_api_exception.h"
 #include "orion_adapter_hccp.h"
+#ifdef HCCL_ALG_ANALYZER_DAVID
 #include "instruction.h"
+#endif
 #include "ccu_assist.h"
 #include "dev_buffer.h"
 namespace Hccl {
