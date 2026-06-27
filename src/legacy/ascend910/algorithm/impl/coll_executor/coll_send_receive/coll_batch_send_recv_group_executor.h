@@ -34,7 +34,6 @@ protected:
     HcclResult CalcRecvSlices();
     HcclResult CalcSendSlicesSmall();
     HcclResult CalcRecvSlicesSmall();
-    HcclResult CopyLocalDataForARound(Stream& mainStream);
     HcclResult OrganizeSendSlices();
     HcclResult OrganizeRecvSlices();
     HcclResult OrganizeSendItemByStream();
