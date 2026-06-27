@@ -109,7 +109,7 @@ HcclResult GenerateErrorMessageReport(const CommunicatorImplLite *aicpuComm, Tas
         errMsgInfo.reduceType = taskInfo->taskParam_.taskPara.Reduce.reduceOp;
     }
 
-    memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag), taskInfo->dfxOpInfo_->op_.opTag.c_str(), taskInfo->dfxOpInfo_->op_.opTag.size());
+    memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag), aicpuComm->GetId().c_str(), aicpuComm->GetId().size());
     memcpy_s(errMsgInfo.group, sizeof(errMsgInfo.group), aicpuComm->GetId().c_str(), aicpuComm->GetId().size());
 
     GetUbErrMsgInfo(taskInfo, errMsgInfo, exceptionInfo);

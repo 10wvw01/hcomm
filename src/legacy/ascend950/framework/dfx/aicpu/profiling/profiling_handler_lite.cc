@@ -91,6 +91,7 @@ HcclResult ProfilingHandlerLite::Init()
         std::string nameInfo = GetProfTaskOpNameV2(type);
         taskTypeHashCache_[static_cast<uint32_t>(i)] = GetProfHashId(nameInfo.c_str(), nameInfo.length());
     }
+    cachedAlgTypeHashId_ = GetProfHashId("AlgType::NHR", strlen("AlgType::NHR"));
     return HCCL_SUCCESS;
 }
 
@@ -119,7 +120,7 @@ void ProfilingHandlerLite::ReportHcclOpInfo(const DfxOpInfo &opInfo) const
     reporterData.dataLen   = sizeof(MsprofAicpuHCCLOPInfo);
     reporterData.timeStamp = ProfGetCurCpuTimestamp();
     auto *hcclOpInfo       = reinterpret_cast<MsprofAicpuHCCLOPInfo *>(reporterData.data);
-    hcclOpInfo->algType    = opInfo.algTypeHashId_;
+    hcclOpInfo->algType    = cachedAlgTypeHashId_;
 
     hcclOpInfo->taskId     = static_cast<uint32_t>(taskId);
     hcclOpInfo->streamId   = streamId;

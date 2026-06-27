@@ -56,6 +56,7 @@ public:
     void                         ReportMainStreamTask(const FlagTaskInfo &flagTaskInfo) const;
     void                         SetCachedCclTag();
     void                         SetCachedGroupName(const std::string &groupName, u32 rankSize);
+    uint64_t                     GetCachedAlgTypeHashId() const { return cachedAlgTypeHashId_; }
     void                         UpdateProfSwitch();
     void                         SetProL0On(bool val);
     void                         SetProL1On(bool val);
@@ -87,6 +88,7 @@ private:
     bool                        enableHcclL0_{false};
     bool                        enableHcclL1_{false};
     uint64_t                    cachedGroupName_{INVALID_U64};
+    uint64_t                    cachedAlgTypeHashId_{0};
     u32                         cachedRankSize_{0};
     uint32_t                    cachedTid_{0};
     std::unordered_map<uint32_t, uint64_t> taskTypeHashCache_;

@@ -13,7 +13,7 @@
 
 namespace hccl {
 
-std::shared_ptr<Hccl::DfxOpInfo> ConvertToDfxOpInfo(const HcclDfxOpInfo& dfxOpInfo, uint64_t algTypeHashId) {
+std::shared_ptr<Hccl::DfxOpInfo> ConvertToDfxOpInfo(const HcclDfxOpInfo& dfxOpInfo) {
     auto dfxOpInfoOnce = std::make_shared<Hccl::DfxOpInfo>();
     dfxOpInfoOnce->op_.opMode = static_cast<Hccl::OpMode::Value>(dfxOpInfo.opMode);
     dfxOpInfoOnce->op_.oldOpType = dfxOpInfo.opType; // 存A3的类型
@@ -27,7 +27,6 @@ std::shared_ptr<Hccl::DfxOpInfo> ConvertToDfxOpInfo(const HcclDfxOpInfo& dfxOpIn
     dfxOpInfoOnce->op_.newOutputMem = dfxOpInfo.outputMemAddr;
 
     dfxOpInfoOnce->algTag_ = dfxOpInfo.algTag;
-    dfxOpInfoOnce->algTypeHashId_ = algTypeHashId;
     dfxOpInfoOnce->beginTime_ = dfxOpInfo.beginTime;
     dfxOpInfoOnce->cpuWaitAicpuNotifyId_ = dfxOpInfo.cpuWaitAicpuNotifyId;
 

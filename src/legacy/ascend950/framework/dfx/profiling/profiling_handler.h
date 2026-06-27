@@ -159,6 +159,7 @@ public:
     void ReportNodeApi(uint64_t beginTime, uint64_t endTime, uint64_t cmdItemId, uint32_t threadId, bool cachedReq);
     void ReportNodeBasicInfo(uint64_t timeStamp, uint64_t cmdItemId, uint32_t threadId, bool cachedReq);
     uint64_t GetProfHashId(const char *name, uint32_t len) const;
+    uint64_t GetCachedAlgTypeHashId() const { return cachedAlgTypeHashId_; }
 private:
     explicit ProfilingHandler();
 
@@ -237,6 +238,7 @@ private:
     std::queue<MsprofCompactInfo>   cacheHcclOpInfo_{};
     std::queue<MsprofAdditionalInfo>  cacheHcclAdditionInfo_{};
     std::unordered_map<std::string, uint64_t> str2HashId_{};
+    uint64_t cachedAlgTypeHashId_{0};
     std::map<uint32_t, uint64_t> cachedOldCclTag_{};
     std::map<uint32_t, uint64_t> cachedNewCclTag_{};
     mutable std::mutex cacheTaskInfosMutex_;
