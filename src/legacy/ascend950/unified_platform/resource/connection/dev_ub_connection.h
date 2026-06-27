@@ -112,9 +112,12 @@ private:
     bool ubConnTraceInited_{false};
 
     // [UBConnTrace] per-connection：UbConnStatus 每状态首次进入时间戳 + 驻留耗时
+    // 按实际跳转顺序记录（TP_INFO 等状态可能被跳过/cache hit，不能按枚举下标算 dwell）
     static constexpr size_t UB_CONN_STATE_NUM = 7;
-    std::chrono::steady_clock::time_point ubConnTransTs_[UB_CONN_STATE_NUM]{};
     bool ubConnTransRecorded_[UB_CONN_STATE_NUM]{false};
+    UbConnStatus ubConnTransSeqState_[UB_CONN_STATE_NUM]{};
+    std::chrono::steady_clock::time_point ubConnTransSeqTs_[UB_CONN_STATE_NUM]{};
+    int ubConnTransSeqLen_{0};
     bool ubConnTraceDumped_{false};
     uint32_t ubConnLinkIdx_{0};
 
