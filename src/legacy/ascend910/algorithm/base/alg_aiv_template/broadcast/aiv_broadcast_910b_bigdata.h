@@ -42,12 +42,14 @@ __aicore__ inline void AivBroadcastBig910B::WaitRecordSync(int32_t tag, uint32_t
         }
         PipeBarrier<PIPE_ALL>();
         Record(tag, root, AivNotifyType::DataSignal, 0, ifPingpong);  // 告诉root数据拿过来了，确保root卡最后推出
+        Wait(tag, root, AivNotifyType::Done, 0, ifPingpong);
     } else if(rank_ != root){
         Record(tag, targetRank, AivNotifyType::DataSignal, 0, ifPingpong);
         PipeBarrier<PIPE_ALL>();
     } else {
         Wait(tag, targetRank, AivNotifyType::DataSignal, 0, ifPingpong);  // 等待对应卡的数据拿走
         PipeBarrier<PIPE_ALL>();
+        Record(tag, targetRank, AivNotifyType::Done, 0, ifPingpong);
     }
 }
 
