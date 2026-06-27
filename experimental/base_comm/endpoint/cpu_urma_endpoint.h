@@ -17,7 +17,6 @@
 #include "endpoint.h"
 #include "ccu_channel_ctx_pool.h"
 #include "externalinput_pub.h"
-#include "socket/socket.h"
 
 namespace hcomm_experimental {
 class CpuUrmaEndpoint : public Endpoint {
@@ -30,8 +29,6 @@ public:
     HcclResult ServerSocketListen(const uint32_t port) override;
     HcclResult ServerSocketStopListen(const uint32_t port) override;
     HcclResult ServerSocketGetListenPort(uint32_t *port) override;
-
-    static std::unordered_map<Hccl::PortData, std::unique_ptr<Hccl::Socket>> &GetServerSocketMap();
 
     std::shared_ptr<RegedMemMgr> GetRegedMemMgr() override {
         return regedMemMgr_;
