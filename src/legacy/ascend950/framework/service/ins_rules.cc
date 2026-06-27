@@ -193,7 +193,7 @@ static void SaveDfxTaskInfo(const CommunicatorImpl &comm, const TaskParam &taskP
         comm.GetMirrorTaskManager().GetCurrDfxOpInfo(), isMaster);
  
     HCCL_INFO("Begin to AddTaskInfo: streamId[%lu], taskId[%lu], remoteRankId[%u].", streamId, taskId, remoteRankId);
-    comm.GetMirrorTaskManager().AddTaskInfo(taskInfo);
+    comm.GetMirrorTaskManager().AddTaskInfo(std::move(taskInfo));
 }
 
 void Interpret(const InsPostReady &insPostReady, CommunicatorImpl &comm, const Stream &stream,

@@ -703,7 +703,7 @@ void CollServiceAiCpuImpl::SaveDfxTaskInfo(const TaskParam &taskParam, const Ran
     std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(streamId, taskId, remoteRankId, taskParam,
         comm->GetMirrorTaskManager().GetCurrDfxOpInfo(), isMaster);
  
-    comm->GetMirrorTaskManager().AddTaskInfo(taskInfo);
+    comm->GetMirrorTaskManager().AddTaskInfo(std::move(taskInfo));
 }
 
 void CollServiceAiCpuImpl::Resume()

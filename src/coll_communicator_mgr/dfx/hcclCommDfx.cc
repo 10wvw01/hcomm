@@ -65,7 +65,7 @@ HcclResult HcclCommDfx::IsOpBase(bool &isOpBase) {
 // 回调注册实现
 void HcclCommDfx::AddTaskInfoCallbackLog(const Hccl::TaskParam &taskParam, const std::unordered_map<u64, u32> &handleMap) const
 {
-    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
     for (size_t i = 0; i < taskParam.ccuDetailInfo->size(); ++i) {

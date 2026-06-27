@@ -47,7 +47,7 @@ HcclResult ProfilingReporterLite::Init()
 // 所有的迭代器都是make_shared 永不为空  底层修改之后 需求再看下
 void ProfilingReporterLite::ReportAllTasksLog()
 {
-    if (HcclCheckLogLevel(HCCL_LOG_INFO) == 0) {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
     for (auto it = mirrorTaskMgrLite_->Begin(); it != mirrorTaskMgrLite_->End(); ++it) {

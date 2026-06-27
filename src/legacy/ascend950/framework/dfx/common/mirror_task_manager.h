@@ -33,7 +33,7 @@ public:
     MirrorTaskManager(u32 devId, GlobalMirrorTasks *globalMirrorTasks, bool devUsed);
 
     void RegFullyCallBack(std::function<void()> callBack);
-    void AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo);
+    void AddTaskInfo(std::unique_ptr<TaskInfo> &&taskInfo);
     HcclResult AddTaskInfo(u32 streamId, u32 taskId, u32 remoteRankId,
                            const TaskParam &taskParam, std::shared_ptr<DfxOpInfo> dfxOpInfo, bool isMaster);
     void SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo);

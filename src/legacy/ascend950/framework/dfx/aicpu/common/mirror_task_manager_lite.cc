@@ -61,7 +61,7 @@ HcclResult MirrorTaskManagerLite::AddTaskInfo(u32 streamId, u32 taskId, const Hc
     return HCCL_SUCCESS;
 }
 
-void MirrorTaskManagerLite::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
+void MirrorTaskManagerLite::AddTaskInfo(std::unique_ptr<TaskInfo> &&taskInfo)
 {
     if (UNLIKELY(taskInfo == nullptr)) {
         THROW<InternalException>(
@@ -81,7 +81,7 @@ void MirrorTaskManagerLite::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
         entry.taskNum = 0;
     }
 
-    entry.queue->Append(taskInfo);
+    entry.queue->Append(std::move(taskInfo));
     entry.taskNum++;
     return;
 }

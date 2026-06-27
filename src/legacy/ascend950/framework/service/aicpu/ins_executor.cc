@@ -61,7 +61,7 @@ void InsExecutor::AddOpCounter(const StreamLite &stream, bool isHead) const
     taskParam.taskPara.Reduce.reduceOp = HcclReduceOp::HCCL_REDUCE_SUM;
     taskParam.taskPara.Reduce.dataType = HcclDataType::HCCL_DATA_TYPE_FP32;
     auto taskInfo = std::make_unique<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-    resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
+    resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
 }
 
 void InsExecutor::ExecuteV82(const InsQueue &insQueue, bool isMc2)
@@ -94,7 +94,7 @@ void InsExecutor::ExecuteV82(const InsQueue &insQueue, bool isMc2)
         taskParam.taskPara.Notify.notifyID = deviceWaitNotifyId;
         taskParam.taskPara.Notify.value    = 1;
         auto taskInfo = std::make_unique<TaskInfo>(masterStream->GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-        resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
+        resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
     }
     AddOpCounter(*masterStream, true);
 
@@ -115,7 +115,7 @@ void InsExecutor::ExecuteV82(const InsQueue &insQueue, bool isMc2)
         taskParam.taskPara.Notify.notifyID = hostWaitNotifyId;
         taskParam.taskPara.Notify.value    = 1;
         auto taskInfo = std::make_unique<TaskInfo>(masterStream->GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-        resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
+        resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
     }
     masterStream->GetRtsq()->LaunchTask();
 }
