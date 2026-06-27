@@ -405,7 +405,8 @@ int RsSslWriteInnerCheck(struct RsConnInfo *conn, int sslRet, uint64_t size)
     CHK_PRT_RETURN((err == SSL_ERROR_SYSCALL) && (errNo == EAGAIN || errNo == EWOULDBLOCK || errNo == EINTR),
         hccp_info("ssl_adp_write fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
 
-    hccp_run_warn("ssl_adp_write fd:%d ret:%d, size:%llu err:%d errno:%d", fd, sslRet, size, err, errNo);
+    // degrade log level to prevent false alarms and log flooding in heartbeat monitor scenario
+    hccp_warn("ssl_adp_write fd:%d ret:%d, size:%llu err:%d errno:%d", fd, sslRet, size, err, errNo);
     return sslRet;
 }
 
@@ -454,7 +455,8 @@ int RsSslReadInnerCheck(struct RsConnInfo *conn, int sslRet, uint64_t size)
     CHK_PRT_RETURN((err == SSL_ERROR_SYSCALL) && (errNo == EAGAIN || errNo == EWOULDBLOCK || errNo == EINTR),
         hccp_dbg("ssl_adp_read fd:%d need to retry, err:%d errno:%d", fd, err, errNo), -EAGAIN);
 
-    hccp_run_warn("ssl_adp_read fd:%d ret:%d, size:%llu err:%d errno:%d", fd, sslRet, size, err, errNo);
+    // degrade log level to prevent false alarms and log flooding in heartbeat monitor scenario
+    hccp_warn("ssl_adp_read fd:%d ret:%d, size:%llu err:%d errno:%d", fd, sslRet, size, err, errNo);
     return sslRet;
 }
 
