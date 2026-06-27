@@ -111,8 +111,9 @@ HcclResult ClusterMonitor::GetRemEndpointDescs(HcclComm comm, std::map<uint32_t,
     for (auto netLayer : netLayersVector) {
         GetRemEndpointDescsPerLayer(netLayer, comm, rankGraph, collComm, uidCtxs, rankIdsSet);
         HCCL_INFO("rankIdsSet.size()[%u]",rankIdsSet.size());
-        for(uint32_t count=0;count<rankIdsSet.size();count++){
-            HCCL_INFO("nln=[%u],rankIdsSet[%u]=[%u]",nln,count,rankIdsSet[count]);
+        std::vector<uint32_t> vc(rankIdsSet.begin(),rankIdsSet.end());
+        for(uint32_t count=0;count<vc.size();count++){
+            HCCL_INFO("nln=[%u],rankIdsSet[%u]=[%u]",nln,count,vc[count]);
         }
         nln++;
     }
