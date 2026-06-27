@@ -10,15 +10,18 @@
 #ifndef AICPU_TS_UBG_CHANNEL_H
 #define AICPU_TS_UBG_CHANNEL_H
 
-#include "aicpu_ts_uboe_channel.h"
+#include "aicpu_ts_uboe_ubg_channel_helper.h"
 
 namespace hcomm {
 
 constexpr char_t UBG_FINISH_MSG[FINISH_MSG_SIZE] = "Ubg Comm Pipe ready!";
 
-class AicpuTsUbgChannel : public AicpuTsUboeChannel {
+class AicpuTsUbgChannel : public AicpuTsUboeUbgChannelHelper {
 public:
-    AicpuTsUbgChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc);
+    AicpuTsUbgChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc)
+        : AicpuTsUboeUbgChannelHelper(endpointHandle, channelDesc) {}
+
+    ~AicpuTsUbgChannel() = default;
 
     HcommChannelKind GetChannelKind() const override
     {
@@ -30,9 +33,11 @@ public:
 
 protected:
     HcclResult BuildConnection() override;
+    void SendFinish() override;
+    void RecvFinish() override;
+
+private:
     void ProcessUbgState();
-    void SendFinish();
-    void RecvFinish();
 
     MAKE_ENUM(UbgStatus, INIT, BUILD_CONN, SEND_SIZE, RECV_SIZE, SEND_DATA,
         RECV_DATA, SEND_FIN, RECV_FIN, PROCESS_DATA, SET_READY, READY)
