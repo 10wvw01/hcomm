@@ -2594,7 +2594,7 @@ HcclResult hrtMemcpyEx(void *dst, uint32_t destMax, void *src, uint32_t count, r
         "rtKind[%d]", ret, dst, destMax, src, count, kind);
     rtError_t ret = rtMemcpyEx(dst, destMax, src, count, kind);
     CHK_PRT_RET(ret != RT_ERROR_NONE,
-        HCCL_ERROR("[hrtMemcpyEx] rtMemcpyEx failed, return[%d], dstAddr[%p], destMax[%llu], srcAddr[%p], count[%llu], "
+        HCCL_ERROR("[hrtMemcpyEx] rtMemcpyEx failed, return[%d], dstAddr[%p], destMax[%u], srcAddr[%p], count[%u], "
         "rtKind[%d].", ret, dst, destMax, src, count, kind), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
