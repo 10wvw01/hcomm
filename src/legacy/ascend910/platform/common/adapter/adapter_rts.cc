@@ -2586,6 +2586,10 @@ __attribute__((constructor)) void CallBackInitRts()
 HcclResult hrtMemcpyEx(void *dst, uint64_t destMax, void *src, uint64_t count, rtMemcpyKind_t kind)
 {
 #ifndef HCCD
+    CHK_PTR_NULL(dst);
+    CHK_PTR_NULL(src);
+    CHK_PRT_RET(count > destMax, HCCL_ERROR("[hrtMemcpyEx] count[%llu] exceeds destMax[%llu].",
+        count, destMax), HCCL_E_PARA);
     rtError_t ret = rtMemcpyEx(dst, destMax, src, count, kind);
     HCCL_DEBUG("[hrtMemcpyEx] Call rtMemcpyEx, ret[%d], dstAddr[%p], destMax[%llu], srcAddr[%p], count[%llu], "
         "rtKind[%d]", ret, dst, destMax, src, count, kind);
