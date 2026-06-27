@@ -316,8 +316,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             for (size_t i= 0; i < rankIdsVec.size(); i++) {
                 rankIdStr += std::to_string(rankIdsVec[i]);
             }
-            HCCL_INFO("CommunicatorImpl::Init rankIds[%s]", __func__, rankIds.size(), 
-                subCommImpl->rankIdsVec.size(), rankIdStr.c_str());
+            HCCL_INFO("CommunicatorImpl::Init rankIds[%s]", rankIdStr.c_str());
         );
         return HcclResult::HCCL_SUCCESS;
     } else {
