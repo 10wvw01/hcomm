@@ -17,11 +17,12 @@
 #include "config_log.h"
 
 // Orion
+#include "adapter_rts_common.h"
 #include "coll_alg_param.h"
 #include "topo_common_types.h"
 #include "virtual_topo.h"
 #include "aicpu_res_package_helper.h"
-#include "tp_manager.h"
+#include "makebufs_helper.h"
 
 namespace hcomm {
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
@@ -31,7 +32,7 @@ AicpuTsUbChannelBase::AicpuTsUbChannelBase(EndpointHandle endpointHandle, const 
 
 AicpuTsUbChannelBase::~AicpuTsUbChannelBase()
 {
-    if (socket_ != nullptr) {
+    if (channelDesc_.socket == nullptr && socket_ != nullptr) {
         SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
         socket_ = nullptr;
     }
@@ -40,16 +41,7 @@ AicpuTsUbChannelBase::~AicpuTsUbChannelBase()
 HcclResult AicpuTsUbChannelBase::Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
     std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
 {
-    bufs.clear();
-    for (uint32_t i = 0; i < memHandleNum; ++i) {
-        auto locMemInfo = reinterpret_cast<CommMemInfo *>(memHandles[i]);
-        HCCL_INFO("[AicpuTsUbChannelBase][%s] tag[%s]", __func__, locMemInfo->memTag);
-        bufs.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
-            reinterpret_cast<uintptr_t>(locMemInfo->mem.addr), locMemInfo->mem.size,
-            hccl::ConvertCommToHcclMemType(locMemInfo->mem.type), locMemInfo->memTag)
-        ));
-    }
-    return HCCL_SUCCESS;
+    return MakebufsFromLocalRmaBuffer(memHandles, memHandleNum, bufs, "AicpuTsUbChannelBase");
 }
 
 HcclResult AicpuTsUbChannelBase::ParseInputParam()
@@ -78,10 +70,15 @@ HcclResult AicpuTsUbChannelBase::ParseInputParam()
         HCCL_INFO("[AicpuTsUbChannelBase][%s] Got memHandleNum[%u].", __func__, memHandleNum);
         for (uint32_t i = 0; i < memHandleNum; ++i) {
             std::shared_ptr<Hccl::LocalUbRmaBuffer> &localUbRmaBuffer = memHandles[i];
-            HCCL_INFO("[AicpuTsUbChannelBase][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memTag[%s].",
-                __func__, i, localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(), localUbRmaBuffer->GetBuf()->GetMemTag().c_str());
+            HCCL_INFO("[AicpuTsUbChannelBase][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], type[%d], memInfo[%s].",
+                __func__, i, static_cast<unsigned long long>(localUbRmaBuffer->GetAddr()),
+                static_cast<unsigned long long>(localUbRmaBuffer->GetSize()),
+                static_cast<int>(localUbRmaBuffer->GetBuf()->GetMemType()),
+                localUbRmaBuffer->GetBuf()->GetMemInfo().c_str());
             bufs_.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
-                localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(), localUbRmaBuffer->GetBuf()->GetMemTag().c_str())
+                localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(),
+                localUbRmaBuffer->GetBuf()->GetMemType(),
+                localUbRmaBuffer->GetBuf()->GetMemInfo().c_str())
             ));
         }
     } else {
@@ -107,7 +104,7 @@ HcclResult AicpuTsUbChannelBase::BuildNotify()
     bool devUsed = true;
     for (uint32_t i = 0; i < notifyNum_; ++i) {
         std::unique_ptr<Hccl::UbLocalNotify> notifyPtr = nullptr;
-        EXECEPTION_CATCH(
+        EXCEPTION_CATCH(
             notifyPtr = std::make_unique<Hccl::UbLocalNotify>(rdmaHandle_, devUsed),
             return HCCL_E_PTR
         );
@@ -123,7 +120,7 @@ HcclResult AicpuTsUbChannelBase::BuildBuffer(std::vector<std::shared_ptr<Hccl::B
     bufferVecTemp_.clear();
     for (size_t i = 0; i < bufs.size(); i++) {
         std::unique_ptr<Hccl::LocalUbRmaBuffer> bufferPtr = nullptr;
-        EXECEPTION_CATCH(
+        EXCEPTION_CATCH(
             bufferPtr = std::make_unique<Hccl::LocalUbRmaBuffer>(bufs[i], rdmaHandle_),
             return HCCL_E_PTR
         );
@@ -147,7 +144,7 @@ HcclResult AicpuTsUbChannelBase::BuildUbMemTransport()
     bool isRecvFirst = socket.GetRole() == Hccl::SocketRole::CLIENT ? true : false;
 
     // make_unique / make_shared / release 包一层抛异常的宏
-    EXECEPTION_CATCH(
+    EXCEPTION_CATCH(
         memTransport_ = std::make_unique<Hccl::UbMemTransport>(
             commonRes_, attr_, linkData, socket, rdmaHandle_, locCntNotifyRes, isRecvFirst
         ),
@@ -169,11 +166,11 @@ HcclResult AicpuTsUbChannelBase::BuildSocket()
     if (channelDesc_.role == HCOMM_SOCKET_ROLE_RESERVED) {
         Hccl::SocketHandle socketHandle
             = Hccl::SocketHandleManager::GetInstance().Create(localEp_.loc.device.devPhyId, localPort);
-        EXECEPTION_CATCH(serverSocket_ = std::make_unique<Hccl::Socket>(socketHandle, ipaddr, DEFAULT_LISTENING_PORT, ipaddr, "server",
+        EXCEPTION_CATCH(serverSocket_ = std::make_unique<Hccl::Socket>(socketHandle, ipaddr, DEFAULT_LISTENING_PORT, ipaddr, "server",
                              Hccl::SocketRole::SERVER, Hccl::NicType::DEVICE_NIC_TYPE),
             return HCCL_E_PARA);
         HCCL_INFO("[AicpuTsUbChannelBase][%s] listen_socket_info[%s]", __func__, serverSocket_->Describe().c_str());
-        EXECEPTION_CATCH(serverSocket_->Listen(), return HCCL_E_INTERNAL);
+        EXCEPTION_CATCH(serverSocket_->Listen(), return HCCL_E_INTERNAL);
         Hccl::LinkData linkData = BuildDefaultLinkData();
         CHK_RET(EndpointDescPairToLinkData(localEp_, remoteEp_, linkData));
         HCCL_INFO("[AicpuTsUbChannelBase][%s] built linkData: %s", __func__, linkData.Describe().c_str());
@@ -228,9 +225,9 @@ HcclResult AicpuTsUbChannelBase::GetNotifyNum(uint32_t *notifyNum) const
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsUbChannelBase::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
+HcclResult AicpuTsUbChannelBase::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
-    return memTransport_->GetRemoteMem(remoteMem, memNum, memTags);
+    return memTransport_->GetRemoteMems(memNum, remoteMem, memInfos);
 }
 
 ChannelStatus AicpuTsUbChannelBase::GetStatus()
@@ -252,7 +249,7 @@ ChannelStatus AicpuTsUbChannelBase::GetStatus()
         isFirstPrintChannelInfo_ = false;
     }
     
-    if (out == ChannelStatus::READY && socket_ != nullptr) {
+    if (out == ChannelStatus::READY && channelDesc_.socket == nullptr && socket_ != nullptr) {
         SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
     }
     return out;
@@ -311,11 +308,6 @@ HcclResult AicpuTsUbChannelBase::Resume()
     BuildConnection();
     BuildUbMemTransport();
     return HCCL_SUCCESS;
-}
-
-HcclResult AicpuTsUbChannelBase::GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum)
-{
-    return memTransport_->GetUserRemoteMem(remoteMem, memTag, memNum);
 }
 
 HcclResult AicpuTsUbChannelBase::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum)

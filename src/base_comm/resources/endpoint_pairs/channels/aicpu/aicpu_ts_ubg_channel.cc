@@ -11,33 +11,28 @@
 #include "aicpu_ts_ubg_channel.h"
 #include "orion_adpt_utils.h"
 
+// Orion
+#include "adapter_rts_common.h"
+#include "topo_common_types.h"
+
 namespace hcomm {
 
 HcclResult AicpuTsUbgChannel::BuildConnection()
 {
-    Hccl::OpMode opMode = Hccl::OpMode::OPBASE;
-    bool devUsed = true;
-    Hccl::LinkProtocol protocol;
-    CHK_RET(CommProtocolToLinkProtocol(localEp_.protocol, protocol));
-
-    Hccl::IpAddress locAddr;
-    Hccl::IpAddress rmtAddr;
-    CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locAddr));
-    CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtAddr));
+    UbConnBuildContext ctx;
+    CHK_RET(PrepareUbConnBuildContext(localEp_, remoteEp_, channelDesc_.qos, ctx));
 
     Hccl::IpAddress locIpv4Addr;
     Hccl::IpAddress rmtIpv4Addr;
     CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locIpv4Addr));
     CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtIpv4Addr));
 
-    s32 deviceLogicId;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    Hccl::TpManager::GetInstance(deviceLogicId).Init();
-
+    Hccl::OpMode opMode = Hccl::OpMode::OPBASE;
+    bool devUsed = true; // aicpu 为 true
     std::unique_ptr<Hccl::DevUbConnection> ubConn = nullptr;
-    EXECEPTION_CATCH(
-        ubConn = std::make_unique<Hccl::DevUbUbgConnection>(rdmaHandle_, locAddr, rmtAddr, opMode, devUsed,
-            Hccl::HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr),
+    EXCEPTION_CATCH(
+        ubConn = std::make_unique<Hccl::DevUbUbgConnection>(rdmaHandle_, ctx.locAddr, ctx.rmtAddr, opMode,
+            devUsed, Hccl::HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr, ctx.qosPre),
         return HCCL_E_PTR
     );
     CHK_SMART_PTR_NULL(ubConn);
