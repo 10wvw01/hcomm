@@ -14,6 +14,7 @@
 #include "local_ub_rma_buffer.h"
 #include "hcomm_adapter_urma.h"
 #include "exchange_ub_buffer_dto.h"
+#include "host_socket_handle_manager.h"
 
 using namespace Hccl;
 
@@ -87,6 +88,8 @@ HcclResult HostCpuUboeChannel::BuildSocket() // 需要解决ip和eid的转换问
     Hccl::SocketConfig socketConfig = (channelDesc_.role != HCOMM_SOCKET_ROLE_RESERVED)
         ? Hccl::SocketConfig(linkData, port, socketTag, channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER)
         : Hccl::SocketConfig(linkData, port, socketTag);
+    // 确保HostSocketHandleManager在SocketMgr之后析构，否则可能导致Socket析构时异常
+    (void)Hccl::HostSocketHandleManager::GetInstance(); 
     CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(socketConfig, socket_));
     HCCL_INFO("[HostCpuUboeChannel::%s] SUCCESS. port[%u].", __func__, port);
     return HCCL_SUCCESS;
