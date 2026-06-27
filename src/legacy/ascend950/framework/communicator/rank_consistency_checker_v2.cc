@@ -212,7 +212,6 @@ HcclResult RankConsistencyCheckerV2::CalcRawDataCrc(const void *ptr, u64 length,
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[RankConsistencyCheckerV2::CalcRawDataCrc] errNo[0x%016llx] calc string crc error",
         HCCL_ERROR_CODE(HCCL_E_INTERNAL)), HCCL_E_INTERNAL);
-
     HCCL_DEBUG("[RankConsistencyCheckerV2::CalcRawDataCrc] result crc[%u].", crc);
     return HCCL_SUCCESS;
 }
