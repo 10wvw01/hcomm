@@ -1059,6 +1059,40 @@ TEST_F(DevUbConnectionTest, Ut_UbgConnection_Constructor_SetsTpProtocol)
     EXPECT_EQ(ubgConn.jettyTimeOut, 16);
 }
 
+TEST_F(DevUbConnectionTest, Ut_SetTpAttrAsync_Ubg_FillsSipDipWithEid)
+{
+    Hccl::Eid locEid{};
+    locEid.raw[8] = 0x12; locEid.raw[9] = 0x34;
+    Hccl::Eid rmtEid{};
+    rmtEid.raw[8] = 0xAB; rmtEid.raw[9] = 0xCD;
+
+    RdmaHandle rdmaHandle = (void *)0x1000000;
+    BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
+    LinkData linkData(portType, 0, 1, 0, 1);
+    DevUbUbgConnection ubgConn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(),
+        OpMode::OPBASE, true, HrtUbJfcMode::STARS_POLL, IpAddress(locEid), IpAddress(rmtEid));
+
+    static uint32_t sBitmap = 0;
+    static uint8_t sSip[16] = {0};
+    static uint8_t sDip[16] = {0};
+    MOCKER(HrtRaSetTpAttrAsync).stubs().will(invoke(
+        [](RdmaHandle, uint64_t, uint32_t bitmap, TpAttr& attr, RequestHandle&) {
+            sBitmap = bitmap;
+            memcpy(sSip, attr.sip, 16);
+            memcpy(sDip, attr.dip, 16);
+            return HCCL_SUCCESS;
+        }));
+
+    uint32_t attrBitmapCurrent = 0;
+    struct TpAttr tpAttrCurrent = {0};
+    EXPECT_EQ(ubgConn.SetTpAttrAsync(attrBitmapCurrent, tpAttrCurrent), HCCL_SUCCESS);
+    EXPECT_EQ(sBitmap, TP_ATTR_BITMAP_UBG);
+    EXPECT_EQ(memcmp(sSip, locEid.raw, URMA_EID_LEN), 0);
+    EXPECT_EQ(memcmp(sDip, rmtEid.raw, URMA_EID_LEN), 0);
+
+    GlobalMockObject::verify();
+}
+
 static HcclResult StubGetTpInfoWithMappedQos(TpManager *, const RaUbGetTpInfoParam &, TpInfo &tpInfo, bool)
 {
     tpInfo.tpHandle = 0x555ULL;
