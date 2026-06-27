@@ -55,6 +55,11 @@ void LinkTraceUbSetConnectStart(std::chrono::steady_clock::time_point t)
 {
     g_ubConnectStart = t;
 }
+// 供 dev_ub_connection.cc 调用：取 BatchConnectChannels 入口时刻做 per-connection 时间戳基准
+std::chrono::steady_clock::time_point LinkTraceUbGetConnectStart()
+{
+    return g_ubConnectStart;
+}
 
 constexpr u32    FINISH_MSG_SIZE             = 128;
 constexpr char_t FINISH_MSG[FINISH_MSG_SIZE] = "Ub Comm Pipe ready!";
