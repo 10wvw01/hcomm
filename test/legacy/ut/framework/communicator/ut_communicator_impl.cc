@@ -1075,6 +1075,8 @@ TEST_F(CommunicatorImplTest, RecoverComm_StdException)
     SnapShotComm snapShotComm;
     u32 step = 0;
     const char *filePath = "test";
+    HcclResult result = fakeComm.RecoverComm(snapShotComm, step, filePath);
+    EXPECT_EQ(result, HcclResult::HCCL_E_INTERNAL);
     EXPECT_EQ(fakeComm.GetCommStatus(), CommStatus::COMM_IDLE);
 }
 
@@ -1087,6 +1089,8 @@ TEST_F(CommunicatorImplTest, RecoverSubComm_InitFlagTrue)
     u32 step = 0;
 
     const char *filePath = "test";
+    HcclResult result = comm.RecoverComm(snapShotComm, step, filePath);
+    EXPECT_EQ(result, HcclResult::HCCL_E_INTERNAL);
     EXPECT_TRUE(comm.initFlag);
 }
 
@@ -1149,7 +1153,7 @@ TEST_F(CommunicatorImplTest, RecoverComm_SubComStdException)
     u32 step = 1;
 
     fakeComm.initFlag = false;
-    fakeComm.SetCommStatus(CommStatus::COMM_IDLE)
+    fakeComm.SetCommStatus(CommStatus::COMM_IDLE);
     HcclResult result = fakeComm.RecoverComm(snapShotComm, virtualTopo, step);
     // 检查结果
     EXPECT_EQ(result, HcclResult::HCCL_E_PARA);
