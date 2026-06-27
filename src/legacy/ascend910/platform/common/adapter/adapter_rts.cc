@@ -2590,9 +2590,9 @@ HcclResult hrtMemcpyEx(void *dst, uint32_t destMax, void *src, uint32_t count, r
     CHK_PTR_NULL(src);
     CHK_PRT_RET(count > destMax, HCCL_ERROR("[hrtMemcpyEx] count[%u] exceeds destMax[%u].",
         count, destMax), HCCL_E_PARA);
+    rtError_t ret = rtMemcpyEx(dst, destMax, src, count, kind);
     HCCL_DEBUG("[hrtMemcpyEx] Call rtMemcpyEx, ret[%d], dstAddr[%p], destMax[%u], srcAddr[%p], count[%u], "
         "rtKind[%d]", ret, dst, destMax, src, count, kind);
-    rtError_t ret = rtMemcpyEx(dst, destMax, src, count, kind);
     CHK_PRT_RET(ret != RT_ERROR_NONE,
         HCCL_ERROR("[hrtMemcpyEx] rtMemcpyEx failed, return[%d], dstAddr[%p], destMax[%u], srcAddr[%p], count[%u], "
         "rtKind[%d].", ret, dst, destMax, src, count, kind), HCCL_E_RUNTIME);
