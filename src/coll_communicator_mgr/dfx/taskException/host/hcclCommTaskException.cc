@@ -97,24 +97,50 @@ TaskExceptionHost::~TaskExceptionHost()
     (void)UnRegister();
 }
 
-HcclResult TaskExceptionHost::Register()
+void TaskExceptionHost::ProcessCallback(rtExceptionInfo_t *exceptionInfo)
 {
-    CHK_PRT_RET(isRegistered_, HCCL_DEBUG("[%s]has been registered, skip", __func__), HCCL_SUCCESS);
-    aclError ret = aclrtSetExceptionInfoCallback(Process);
-    CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[%s]aclrtSetExceptionInfoCallback failed, ret = [%u]", __func__, ret), HCCL_E_RUNTIME);
-    isRegistered_ = true;
-    HCCL_INFO("[TaskExceptionHost] registered success.");
+    if (exceptionInfo == nullptr) {
+        HCCL_ERROR("[%s]fail, exceptionInfo is nullptr", __func__);
+        return;
+    }
+    TaskExceptionHost *handler = TaskExceptionHostManager::GetHandler(exceptionInfo->deviceid);
+    if (handler != nullptr) {
+        handler->Process(exceptionInfo);
+    }
+}
+
+HcclResult TaskExceptionHost::Register(u64 commHandle, u32 streamId)
+{
+    std::unique_lock<std::mutex> lock(taskExceptionMutex_);
+    if (CommRegisterMap_.empty()) {
+        aclError ret = aclrtSetExceptionInfoCallback(ProcessCallback);
+        CHK_PRT_RET(ret != ACL_SUCCESS,
+            HCCL_ERROR("[%s]aclrtSetExceptionInfoCallback failed, ret = [%u]", __func__, ret), HCCL_E_RUNTIME);
+        HCCL_RUN_INFO("[TaskExceptionHost] aclrtSetExceptionInfoCallback ProcessCallback success");
+    }
+
+    CommRegisterMap_.insert(commHandle);
+    HCCL_INFO("[TaskExceptionHost][%s] success, commHandle[0x%llx], streamId[%u]", __func__, commHandle, streamId);
     return HCCL_SUCCESS;
 }
 
-HcclResult TaskExceptionHost::UnRegister()
+HcclResult TaskExceptionHost::UnRegister(u64 commHandle)
 {
-    aclError ret = aclrtSetExceptionInfoCallback(nullptr);
-    CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[%s]aclrtSetExceptionInfoCallback failed, ret[%u]", __func__, ret), HCCL_E_RUNTIME);
-    isRegistered_ = false;
-    HCCL_INFO("[TaskExceptionHost]%s success.", __func__);
+    std::unique_lock<std::mutex> lock(taskExceptionMutex_);
+    if (CommRegisterMap_.find(commHandle) == CommRegisterMap_.end()) {
+        HCCL_INFO("[TaskExceptionHost][%s] commHandle[0x%llx] has not registered, skip", __func__, commHandle);
+        return HCCL_SUCCESS;
+    }
+
+    CommRegisterMap_.erase(commHandle);
+    if (CommRegisterMap_.empty()) {
+        aclError ret = aclrtSetExceptionInfoCallback(nullptr);
+        CHK_PRT_RET(ret != ACL_SUCCESS,
+            HCCL_ERROR("[%s]aclrtSetExceptionInfoCallback failed, ret[%u]", __func__, ret), HCCL_E_RUNTIME);
+        HCCL_RUN_INFO("[TaskExceptionHost] aclrtSetExceptionInfoCallback nullptr success");
+    }
+
+    HCCL_INFO("[TaskExceptionHost][%s] success, commHandle[0x%llx]", __func__, commHandle);
     return HCCL_SUCCESS;
 }
 
@@ -240,6 +266,15 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
         return;
     }
 
+    // 新流程支持的TaskException打印
+    std::unique_lock<std::mutex> lock(taskExceptionMutex_);
+    u64 commHandle = reinterpret_cast<u64>(curTask->dfxOpInfo_->comm_);
+    if (CommRegisterMap_.find(commHandle) == CommRegisterMap_.end()) {
+        HCCL_ERROR("[TaskExceptionHost][%s] commHandle[0x%llx] not exist, "
+            "the comm may have been destroyed or was never registered", __func__, commHandle);
+        return;
+    }
+
     if (curTask->taskParam_.taskType == Hccl::TaskParamType::TASK_CCU) {
         CcuTaskException::ProcessCcuException(exceptionInfo, *curTask); 
     } else {
@@ -334,13 +369,9 @@ void TaskExceptionHost::ProcessException(rtExceptionInfo_t* exceptionInfo, const
 {
     HCCL_RUN_INFO("[TaskExceptionHost][%s]begin to execute hccl task exception callback function.", __func__);
     bool isExistAicpuError = false;
-    if (exceptionInfo == nullptr) {
-        HCCL_ERROR("[TaskExceptionHost][ProcessException] exceptionInfo is nullptr.");
-        return;
-    }
     PrintAicpuErrorMessage(exceptionInfo, taskInfo, isExistAicpuError);
     if (isExistAicpuError) {
-        // 如果已经有AICPU上报的task exception, 则host侧无需再次重复上报
+        // 如果是AICPU上报的task exception, 则host侧无需再次重复上报
         return;
     }
     HCCL_ERROR("[TaskExceptionHost][%s]Task from HCCL run failed.", __func__);
@@ -683,28 +714,21 @@ void TaskExceptionHost::PrintAicpuErrorMessage(rtExceptionInfo_t *exceptionInfo,
     const Hccl::TaskInfo& taskInfo, bool &isExistAicpuError)
 {
     Hccl::ErrorMessageReport errorMessage;
-    unique_lock<std::mutex> lock(g_commHadCallbackArrayMutexV2);
-    if (g_commHadCallbackArrayV2[exceptionInfo->deviceid]) {
+    if (hasAicpuReport_) {
         // 防止同一个device上出现通信主流和kernel流均出现task exception时runtime调用两次callback
         // HDC通道信息不是读清，防止aicpu task exception重复上报
         HCCL_WARNING("aicpu error message been reported. deviceid[%u]", exceptionInfo->deviceid);
         return;
     }
-    lock.unlock();
-    if (g_communicatorCallbackMapV2[exceptionInfo->deviceid].find(exceptionInfo->streamid) !=\
-        g_communicatorCallbackMapV2[exceptionInfo->deviceid].end()) {
-        // 找到对应的通信域，并调用回调函数从HDC通道获取AICPU异常信息
-        errorMessage = (g_communicatorCallbackMapV2[exceptionInfo->deviceid])[exceptionInfo->streamid]();
-        if (strlen(errorMessage.tag) > 0) {
-            isExistAicpuError = true;
-            HandleAicpuErrorReport(exceptionInfo, errorMessage, taskInfo);
-            lock.lock();
-            g_commHadCallbackArrayV2[exceptionInfo->deviceid] = true;
-        } else {
-            HCCL_WARNING("PrintAicpuErrorMessage No Valid errorMessage!");
-        }
+
+    hccl::CollComm *communicator = static_cast<hccl::CollComm*>(taskInfo.dfxOpInfo_->comm_);
+    errorMessage = communicator->GetAicpuTaskException();
+    if (strlen(errorMessage.tag) > 0) {
+        isExistAicpuError = true;
+        HandleAicpuErrorReport(exceptionInfo, errorMessage, taskInfo);
+        hasAicpuReport_ = true;
     } else {
-        HCCL_INFO("PrintAicpuErrorMessage streamId[%u] is not found.", exceptionInfo->streamid);
+        HCCL_WARNING("[%s]comm[%s]has no valid errorMessage!", __func__, communicator->GetCommId().c_str());
     }
 }
 

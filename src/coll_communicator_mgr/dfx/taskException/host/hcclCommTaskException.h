@@ -38,29 +38,33 @@ public:
     TaskExceptionHost() = default;
     ~TaskExceptionHost();
 
-    HcclResult        Register() ;                                // 向rts注册异常处理方法
-    HcclResult        UnRegister() ;                              // 向rts注销异常处理方法
-    static void Process(rtExceptionInfo_t *exceptionInfo); // 处理异常信息
-    static void PrintAicpuErrorMessage(rtExceptionInfo_t *exceptionInfo, const Hccl::TaskInfo& taskInfo, bool &isExistAicpuError);
-    static void HandleAicpuErrorReport(rtExceptionInfo_t *exceptionInfo, const Hccl::ErrorMessageReport &errorMessage, const Hccl::TaskInfo &taskInfo);
-    static void ReportErrorMsg(const Hccl::TaskInfo &exceptionTaskInfo, const std::string &groupRankContent,
+    HcclResult Register(u64 commHandle, u32 streamId);
+    HcclResult UnRegister(u64 commHandle);
+    static void ProcessCallback(rtExceptionInfo_t *exceptionInfo);
+
+private:
+    void Process(rtExceptionInfo_t *exceptionInfo);
+    void PrintAicpuErrorMessage(rtExceptionInfo_t *exceptionInfo, const Hccl::TaskInfo& taskInfo, bool &isExistAicpuError);
+    void HandleAicpuErrorReport(rtExceptionInfo_t *exceptionInfo, const Hccl::ErrorMessageReport &errorMessage, const Hccl::TaskInfo &taskInfo);
+    void ReportErrorMsg(const Hccl::TaskInfo &exceptionTaskInfo, const std::string &groupRankContent,
         const Hccl::ErrorMessageReport &errorMessage, rtExceptionInfo_t *exceptionInfo);
 
-private:
-    static std::string GetGroupRankInfo(const Hccl::TaskInfo& taskInfo);
-    static void ProcessException(rtExceptionInfo_t* exceptionInfo, const Hccl::TaskInfo& taskInfo);
-    static void PrintTaskContextInfo(uint32_t deviceId, uint32_t streamId, uint32_t taskId);
-    static void PrintUbDfxInfo(rtExceptionInfo_t *exceptionInfo, const Hccl::ErrorMessageReport &errorMessage);
-    static void PrintGroupErrorMessage(const Hccl::ErrorMessageReport &errorMessage, Hccl::TaskInfo &exceptionTaskInfo, std::string &groupRankContent, std::string &stageErrInfo);
-    static void PrintOpDataErrorMessage(u32 deviceId, const Hccl::ErrorMessageReport &errorMessage, std::string &stageErrInfo);
-    static HcclResult PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHandle);
-    static void ClusterMoniterGetAicpuCqeErrInfo(u32 RemoteDeviceId, u32 LocDeviceId, uint16_t status, std::string LocalEid, std::string RemoteEid, std::string RemoteInsId);
-    static void GetAicpuCqeErrInfo(rtExceptionInfo_t* exceptionInfo, const Hccl::ErrorMessageReport &errorMessage, const Hccl::TaskInfo& taskInfo);
-    static void GetAicpuCqeErrRemoteLocalIdByRankId(hccl::CollComm* collComm, uint32_t rankid, u32 &remoteLocalId);
-    static void GetAicpuCqeErrNetInstanceByRankId(hccl::CollComm* collComm, uint32_t rankid, std::string &netInstanceId);
+    std::string GetGroupRankInfo(const Hccl::TaskInfo& taskInfo);
+    void ProcessException(rtExceptionInfo_t* exceptionInfo, const Hccl::TaskInfo& taskInfo);
+    void PrintTaskContextInfo(uint32_t deviceId, uint32_t streamId, uint32_t taskId);
+    void PrintUbDfxInfo(rtExceptionInfo_t *exceptionInfo, const Hccl::ErrorMessageReport &errorMessage);
+    void PrintGroupErrorMessage(const Hccl::ErrorMessageReport &errorMessage, Hccl::TaskInfo &exceptionTaskInfo, std::string &groupRankContent, std::string &stageErrInfo);
+    void PrintOpDataErrorMessage(u32 deviceId, const Hccl::ErrorMessageReport &errorMessage, std::string &stageErrInfo);
+    HcclResult PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHandle);
+    void ClusterMoniterGetAicpuCqeErrInfo(u32 RemoteDeviceId, u32 LocDeviceId, uint16_t status, std::string LocalEid, std::string RemoteEid, std::string RemoteInsId);
+    void GetAicpuCqeErrInfo(rtExceptionInfo_t* exceptionInfo, const Hccl::ErrorMessageReport &errorMessage, const Hccl::TaskInfo& taskInfo);
+    void GetAicpuCqeErrRemoteLocalIdByRankId(hccl::CollComm* collComm, uint32_t rankid, u32 &remoteLocalId);
+    void GetAicpuCqeErrNetInstanceByRankId(hccl::CollComm* collComm, uint32_t rankid, std::string &netInstanceId);
 
 private:
-    bool isRegistered_ {false};
+    std::mutex taskExceptionMutex_;
+    std::unordered_set<u64> CommRegisterMap_;
+    bool hasAicpuReport_{false};
 };
 
 class TaskExceptionHostManager {
