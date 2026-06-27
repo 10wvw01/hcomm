@@ -10,6 +10,7 @@
 #include "dev_ub_connection.h"
 
 #include <cstdlib>
+#include <atomic>
 #include <arpa/inet.h> // 用于 inet_pton 函数(IP 转换)
 
 #include "hccp_ctx.h"
@@ -21,6 +22,43 @@
 #include "env_config/env_config.h"
 
 namespace Hccl {
+
+// Phase 3-B+: UbConnStatus 每状态 count+dwell 全局聚合（env HCCL_LINK_TRACE_ENABLE）。
+// 状态下标：INIT=0 TP_INFO_GETTING=1 JETTY_CREATING=2 JETTY_CREATED=3 JETTY_IMPORTING=4 READY=5。
+// TP_INFO_GETTING 仅在 TpManager cache miss（真调 RaUbGetTpInfo）时进入 → 其 count = 对端数。
+namespace {
+struct UbConnTraceAgg {
+    std::atomic<u64> cnt[7]{};
+    std::atomic<u64> dwellNs[7]{};
+    std::atomic<u64> maxNs[7]{};
+};
+UbConnTraceAgg g_ubConnTrace;
+static std::atomic<uint32_t> g_ubConnLinkIdx{0};
+inline bool UbConnTraceEnabled()
+{
+    static const bool en = (std::getenv("HCCL_LINK_TRACE_ENABLE") != nullptr);
+    return en;
+}
+inline void UbConnTraceAcc(size_t idx, u64 ns)
+{
+    if (idx >= 7) { return; }
+    g_ubConnTrace.cnt[idx].fetch_add(1, std::memory_order_relaxed);
+    g_ubConnTrace.dwellNs[idx].fetch_add(ns, std::memory_order_relaxed);
+    u64 cur = g_ubConnTrace.maxNs[idx].load(std::memory_order_relaxed);
+    while (ns > cur && !g_ubConnTrace.maxNs[idx].compare_exchange_weak(cur, ns, std::memory_order_relaxed)) {}
+}
+}
+// 供 my_rank.cc 跨 so 读取+清零（libhcomm -> libhccl_v2）。
+void LinkTraceUbConnGetAndReset(u64 cnt[7], u64 dwellNs[7], u64 maxNs[7])
+{
+    for (int i = 0; i < 7; i++) {
+        cnt[i] = g_ubConnTrace.cnt[i].exchange(0, std::memory_order_relaxed);
+        dwellNs[i] = g_ubConnTrace.dwellNs[i].exchange(0, std::memory_order_relaxed);
+        maxNs[i] = g_ubConnTrace.maxNs[i].exchange(0, std::memory_order_relaxed);
+    }
+}
+// 取 BatchConnectChannels 入口时刻做 per-connection 时间戳基准（定义在 ub_mem_transport.cc，同 hccl_v2）
+std::chrono::steady_clock::time_point LinkTraceUbGetConnectStart();
 
 constexpr u32 OPBASED_UB_SQ_DEPTH_MAX = 8192;
 constexpr u32 UB_SQ_OFFLOAD_DEPTH     = 128;
@@ -35,6 +73,7 @@ DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &l
       opMode(opMode), jfcMode(jfcMode), locIpv4Addr(locIpv4Addr), rmtIpv4Addr(rmtIpv4Addr),
       rmtEid(rmtAddr.GetReverseEid()), locEid(locAddr.GetReverseEid()), qos_(qos), devUsed_(devUsed)
 {
+    ubConnLinkIdx_ = g_ubConnLinkIdx.fetch_add(1, std::memory_order_relaxed);
     HCCL_INFO("[DevUbConnection::DevUbConnection] rmtEid=%s", rmtEid.Describe().c_str());
     devLogicId = HrtGetDevice();
 
@@ -292,6 +331,17 @@ RmaConnStatus DevUbConnection::GetStatus()
         return status;
     }
 
+    bool trace = UbConnTraceEnabled();
+    if (trace && !ubConnTraceInited_) {
+        ubConnTraceInited_ = true;
+        ubConnEnterTs_ = std::chrono::steady_clock::now();
+        ubConnTransRecorded_[static_cast<size_t>(UbConnStatus::INIT)] = true;
+        ubConnTransSeqState_[ubConnTransSeqLen_] = UbConnStatus::INIT;
+        ubConnTransSeqTs_[ubConnTransSeqLen_] = ubConnEnterTs_;
+        ubConnTransSeqLen_++;
+    }
+    UbConnStatus __prev = ubConnStatus;
+
     switch (ubConnStatus) {
         case UbConnStatus::INIT:
             AdvanceUbConnFromInit();
@@ -314,7 +364,46 @@ RmaConnStatus DevUbConnection::GetStatus()
             ThrowAbnormalStatus(std::string(__func__));
     }
 
+    if (trace && ubConnStatus != __prev) {
+        u64 ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - ubConnEnterTs_).count();
+        UbConnTraceAcc(static_cast<size_t>(__prev), ns);
+        ubConnEnterTs_ = std::chrono::steady_clock::now();
+        size_t ni = static_cast<size_t>(ubConnStatus);
+        if (ni < UB_CONN_STATE_NUM && !ubConnTransRecorded_[ni]) {
+            ubConnTransRecorded_[ni] = true;
+            if (ubConnTransSeqLen_ < static_cast<int>(UB_CONN_STATE_NUM)) {
+                ubConnTransSeqState_[ubConnTransSeqLen_] = ubConnStatus;
+                ubConnTransSeqTs_[ubConnTransSeqLen_] = ubConnEnterTs_;
+                ubConnTransSeqLen_++;
+            }
+        }
+    }
+    /* 记录 READY 进入序列（不单独 dump，由所属 UbMemTransport 合并成一行） */
+    if (trace && ubConnStatus == UbConnStatus::READY && !ubConnTraceDumped_) {
+        ubConnTraceDumped_ = true;
+        size_t rdy = static_cast<size_t>(UbConnStatus::READY);
+        if (!ubConnTransRecorded_[rdy]) {
+            ubConnTransRecorded_[rdy] = true;
+            if (ubConnTransSeqLen_ < static_cast<int>(UB_CONN_STATE_NUM)) {
+                ubConnTransSeqState_[ubConnTransSeqLen_] = UbConnStatus::READY;
+                ubConnTransSeqTs_[ubConnTransSeqLen_] = std::chrono::steady_clock::now();
+                ubConnTransSeqLen_++;
+            }
+        }
+    }
+
     return status;
+}
+
+void DevUbConnection::AppendTransSeq(
+    std::vector<std::pair<std::string, std::chrono::steady_clock::time_point>> &out) const
+{
+    static const char *names[7] = {"INIT", "TP_INFO", "JET_CRE", "JET_CRE_OK", "JET_IMP", "READY", "INVALID"};
+    for (int i = 0; i < ubConnTransSeqLen_; i++) {
+        out.push_back({std::string("c.") + names[static_cast<size_t>(ubConnTransSeqState_[i])],
+                       ubConnTransSeqTs_[i]});
+    }
 }
 
 std::unique_ptr<Serializable> DevUbConnection::GetExchangeDto()
