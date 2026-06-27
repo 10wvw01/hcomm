@@ -41,6 +41,7 @@ public:
     CcuResult UnRegister(CcuKernelHandle kernelHandle);
 
     CcuKernel *GetCurrentKernel();
+    std::vector<CcuKernel *> GetAllKernels();
 
 private:
     explicit CcuKernelMgr() = default;

@@ -232,12 +232,46 @@ HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
     auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(deviceId);
 
     g_channelIdToHandle.clear();
-    const auto& channelIdMap = kernel->GetChannelIdMap();
-    for (const auto& [channelId, channelHandle] : channelIdMap) {
-        g_channelIdToHandle[channelId] = channelHandle;
-        HCCL_RUN_INFO("[%s]deviceId[%d], ccuKernelHandle[0x%llx], channelId[%u], channelHandle[0x%llx]",
-            __func__, deviceId, ccuKernelHandle, channelId, channelHandle);
+
+    auto allKernels = kernelMgr.GetAllKernels();
+    HCCL_ERROR("++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
+    HCCL_ERROR("[%s]total kernels[%zu], ccuKernelHandle[0x%llx]",
+        __func__, allKernels.size(), ccuKernelHandle);
+
+    for (auto *kernel : allKernels) {
+        if (kernel == nullptr) {
+            continue;
+        }
+        const auto& channelIdMap = kernel->GetChannelIdMap();
+        if (!channelIdMap.empty()) {
+            for (const auto& [channelId, channelHandle] : channelIdMap) {
+                g_channelIdToHandle[channelId] = channelHandle;
+                HCCL_ERROR("[%s]from kernel channelIdMap: channelId[%u], channelHandle[0x%llx]",
+                    __func__, channelId, channelHandle);
+            }
+            continue;
+        }
+
+        const auto& ccuChannels = kernel->GetChannels();
+        for (const auto& it : ccuChannels) {
+            void *channelPtr = nullptr;
+            HcclResult ret = static_cast<HcclResult>(HcommChannelGet(it, &channelPtr));
+            if (ret != HcclResult::HCCL_SUCCESS) {
+                HCCL_ERROR("[%s]HcommChannelGet failed, channelHandle[0x%llx], skip.", __func__, it);
+                continue;
+            }
+            auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
+            if (channelImpl == nullptr) {
+                HCCL_ERROR("[%s]dynamic_cast CcuUrmaChannel failed, channelHandle[0x%llx], skip.", __func__, it);
+                continue;
+            }
+            g_channelIdToHandle[static_cast<uint16_t>(channelImpl->GetChannelId())] = it;
+            HCCL_ERROR("[%s]from kernel channels_: channelId[%u], channelHandle[0x%llx]",
+                __func__, channelImpl->GetChannelId(), it);
+        }
     }
+
+    HCCL_ERROR("[%s]g_channelIdToHandle total[%zu] entries", __func__, g_channelIdToHandle.size());
     return HCCL_SUCCESS;
 }
 
