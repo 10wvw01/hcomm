@@ -797,8 +797,7 @@ HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
     CHK_RET(RegAicpuTaskException(dfxOpInfo, collComm));
 
     //HcclDfxOpInfo转为DfxOpInfo
-    uint64_t algtypeHashId =  Hccl::ProfilingHandler::GetInstance().GetProfHashId("AlgType::NHR", strlen("AlgType::NHR"));
-    auto dfxOpInfoOnce = ConvertToDfxOpInfo(*dfxOpInfo, algtypeHashId);
+    auto dfxOpInfoOnce = ConvertToDfxOpInfo(*dfxOpInfo);
     CHK_SMART_PTR_NULL(dfxOpInfoOnce);
     dfxOpInfoOnce->comm_ = static_cast<void*>(collComm);
     dfxOpInfoOnce->isIndop_ = true;

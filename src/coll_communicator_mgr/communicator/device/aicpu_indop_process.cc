@@ -288,18 +288,11 @@ HcclResult AicpuIndopProcess::AicpuDfxOpInfoInit(HcclDfxOpInfo *aicpuDfxInfo, co
     CHK_PTR_NULL(collComm);
 
     // HcclDfxOpInfo 转为DfxOpInfo
-    uint64_t algtypeHashId = Hccl::ProfilingHandlerLite::GetInstance().GetProfHashId("AlgType::NHR", strlen("AlgType::NHR"));
-    std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfoOnce = ConvertToDfxOpInfo(*aicpuDfxInfo, algtypeHashId);
+    std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfoOnce = ConvertToDfxOpInfo(*aicpuDfxInfo);
     dfxOpInfoOnce->opIndex_ = collComm->UpdateIndex();
     dfxOpInfoOnce->comm_ = reinterpret_cast<void *>(collComm);
     dfxOpInfoOnce->isIndop_ = true;
-    dfxOpInfoOnce->groupName_ = collComm->GetIdentifier();
     dfxOpInfoOnce->rankSize_ = collComm->GetTopoInfo().userRankSize;
-    //单算子模式，覆盖opTag
-    bool opBased = true;
-    if (opBased) {
-        dfxOpInfoOnce->op_.opTag = collComm->GetIdentifier();
-    }
     dfxOpInfoOnce->op_.myRank = static_cast<Hccl::RankId>(collComm->GetTopoInfo().userRank);
 
     // 注册
