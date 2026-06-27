@@ -38,3 +38,4 @@ typedef enum {
 | `CCU_E_DRV_INIT_FAILED` | 4097 | 驱动初始化失败。 |
 | `CCU_E_DRV_BUSY` | 4098 | 驱动忙。 |
 | `CCU_E_DRV_END` | 4224 | 驱动层错误码段结束标记（不作为实际错误码返回）。 |
+| `CCU_E_RESERVED` | 9216 | 保留错误码段起始标记（不作为实际错误码返回，预留用于后续扩展）。 |
