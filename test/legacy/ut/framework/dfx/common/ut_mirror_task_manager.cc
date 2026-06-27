@@ -69,7 +69,7 @@ TEST_F(MirrorTaskManagerTest, MirrorTaskManager_AddTaskInfo_1)
 
     auto taskInfo = std::make_unique<TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
 
-    mirrorTaskManager.AddTaskInfo(taskInfo);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo));
 
     mirrorTaskManager.GetCurrDfxOpInfo();
 
@@ -85,7 +85,7 @@ TEST_F(MirrorTaskManagerTest, MirrorTaskManager_AddTaskInfo_2)
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 0);
 
     std::unique_ptr<TaskInfo> nullTaskInfo = nullptr;
-    EXPECT_THROW(mirrorTaskManager.AddTaskInfo(nullTaskInfo), InternalException);
+    EXPECT_THROW(mirrorTaskManager.AddTaskInfo(std::move(nullTaskInfo)), InternalException);
 }
 
 TEST_F(MirrorTaskManagerTest, MirrorTaskManager_GetQueue_1)
@@ -122,8 +122,8 @@ TEST_F(MirrorTaskManagerTest, MirrorTaskManager_Iterator_1)
     auto taskInfo1 = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     auto taskInfo2 = std::make_unique<TaskInfo>(0, 1, 1, taskParam, dfxOpInfo);
 
-    mirrorTaskManager.AddTaskInfo(taskInfo1);
-    mirrorTaskManager.AddTaskInfo(taskInfo2);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo1));
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo2));
 
     // 枚举所有streamId
     for (auto queueIter = mirrorTaskManager.Begin(); queueIter != mirrorTaskManager.End(); queueIter++) {
@@ -170,11 +170,11 @@ TEST_F(MirrorTaskManagerTest, MirrorTaskManager_Iterator_2)
 
     auto taskInfo1 = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
 
-    mirrorTaskManager.AddTaskInfo(taskInfo1);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo1));
     mirrorTaskManager.GetQueue(3)->PopFront();
     for(int i = 0; i < 10000; i++) {
         auto taskInfo = std::make_unique<TaskInfo>(0, 1, i, taskParam, dfxOpInfo);
-        mirrorTaskManager.AddTaskInfo(taskInfo);
+        mirrorTaskManager.AddTaskInfo(std::move(taskInfo));
     }
     EXPECT_EQ(callBackCalled, true);
 
@@ -246,6 +246,6 @@ TEST_F(MirrorTaskManagerTest, Ut_GetQueueType_When_CurrDfxOpInfoNullptr_Expect_R
         .endTime = 0,
         .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
     std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(0, 0, 0, taskParam, nullptr);
-    EXPECT_NO_THROW(mirrorTaskManager.AddTaskInfo(taskInfo));
+    EXPECT_NO_THROW(mirrorTaskManager.AddTaskInfo(std::move(taskInfo)));
     EXPECT_EQ(mirrorTaskManager.GetQueueType(), QueueType::Circular_Queue);
 }
