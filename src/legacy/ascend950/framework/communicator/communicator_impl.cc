@@ -1212,6 +1212,9 @@ void CommunicatorImpl::InitCommonDataNotInitDevType(const CommParams &commParams
 void CommunicatorImpl::InitCommonData(const CommParams &commParams)
 {
     id      = commParams.commId;
+    s32 deviceLogicId = 0;
+    aclrtGetDevice(&deviceLogicId);
+    hccl::RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordCommIdV2(id);
     idIndex = globalIndex.fetch_add(1);
     establishLinkSocketTag = id + "_establish_link" + "_" + "exchanger";
     myRank                 = commParams.myRank;
