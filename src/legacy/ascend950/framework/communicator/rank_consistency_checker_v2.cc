@@ -65,7 +65,7 @@ HcclResult RankConsistencyCheckerV2::RecordSubCommRankTableV2(uint32_t rankNum, 
     // 基于父通信域详细rankTable信息能够校验通过的前提,在子通信域场景校验rankIds是否一致
     rankTableCrcV2_.clear();
     u32 rankIdsCrc = 0;
-    CHK_RET(CalcRawDataCrc(rankIds, rankNum * sizeof(uint32_t), &rankIdsCrc));
+    CHK_RET(CalcRawDataCrc(rankIds, rankNum * sizeof(uint32_t), rankIdsCrc));
     CHK_RET(RecordRankTableCrcV2(rankIdsCrc));
     HCCL_DEBUG("[RankConsistencyCheckerV2::RecordSubCommRankTableV2] suc.");
     return HCCL_SUCCESS;
@@ -208,7 +208,7 @@ HcclResult RankConsistencyCheckerV2::CalcRawDataCrc(const void *ptr, u64 length,
 {
     // 计算内存数据块CRC
     Hccl::CheckCrc checkCrc;
-    HcclResult ret = checkCrc.CalcStringCrc(static_cast<const char*>(ptr), &crc);
+    HcclResult ret = checkCrc.Calc32Crc(static_cast<const char*>(ptr), length, &crc);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[RankConsistencyCheckerV2::CalcRawDataCrc] errNo[0x%016llx] calc string crc error",
         HCCL_ERROR_CODE(HCCL_E_INTERNAL)), HCCL_E_INTERNAL);
