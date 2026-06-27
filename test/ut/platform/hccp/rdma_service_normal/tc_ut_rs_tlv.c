@@ -104,6 +104,12 @@ int StubFileReadCfg(const char *filePath, int devId, const char *confName, char 
     return 0;
 }
 
+int StubRsCcuTlvRequest(unsigned int type, char *dataIn, char *dataOut, unsigned int dataInlength, unsigned int *dataOutLength)
+{
+    *dataOutLength = 4096U;
+    return 0;
+}
+
 void FreeRsCb() {
     pthread_mutex_destroy(&stubRsCb.tlvCb.mutex);
     free(stubRsCb.tlvCb.bufInfo.buf);
@@ -168,13 +174,13 @@ void TcRsNslbRequest()
     head.offset = 0;
     mocker_invoke(RsGetTlvCb, StubRsGetNslbCb, 10);
     mocker_invoke(RsTlvAssembleSendData, StubRsTlvAssembleSendData, 10);
-    ret = RsTlvRequest(&head, dataIn, dataOut, &bufferSize, 3072);
+    ret = RsTlvRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_EQ(0, ret);
     FreeRsCb();
 
     head.offset = 1U;
     head.totalBytes = 16U;
-    ret = RsTlvRequest(&head, dataIn, dataOut, &bufferSize, 3072);
+    ret = RsTlvRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_EQ(0, ret);
     mocker_clean();
     FreeRsCb();
@@ -290,35 +296,40 @@ void TcRsNslbApiInit()
 void TcRsCcuRequest()
 {
     struct TlvRequestMsgHead head = {0};
-    char dataOut[MAX_TLV_MSG_DATA_LEN];
-    char dataIn[MAX_TLV_MSG_DATA_LEN];
+    char dataOut[MAX_TLV_MSG_DATA_LEN_V2];
+    char dataIn[MAX_TLV_MSG_DATA_LEN_V2];
     unsigned int bufferSize = 0;
     int ret = 0;
 
     head.type = MSG_TYPE_CCU_INIT;
     mocker(RsCcuInit, 10, -1);
+    mocker(isCcuTlvReqExist, 10, false)
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_NE(0, ret);
     mocker_clean();
 
     mocker(RsCcuInit, 10, 0);
+    mocker(isCcuTlvReqExist, 10, false)
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_EQ(0, ret);
     mocker_clean();
 
     head.type = MSG_TYPE_CCU_UNINIT;
     mocker(RsCcuUninit, 10, -1);
+    mocker(isCcuTlvReqExist, 10, false)
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_NE(0, ret);
     mocker_clean();
 
     mocker(RsCcuUninit, 10, 0);
+    mocker(isCcuTlvReqExist, 10, false)
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_EQ(0, ret);
     mocker_clean();
 
     head.type = MSG_TYPE_CCU_GET_MEM_INFO;
     mocker(RsCcuGetMemInfo, 10, -1);
+    mocker(isCcuTlvReqExist, 10, false)
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_EQ(-1, ret);
     mocker_clean();
@@ -327,9 +338,41 @@ void TcRsCcuRequest()
     EXPECT_INT_EQ(0, ret);
     mocker_clean();
 
+    head.type = MSG_TYPE_CCU_DISPATCH_CMD;
+    mocker(RsCcuCustomChannel, 10, -1);
+    mocker(isCcuTlvReqExist, 10, false)
+    ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
+    EXPECT_INT_NE(0, ret);
+    mocker_clean();
+
+    mocker(RsCcuCustomChannel, 10, 0);
+    mocker(isCcuTlvReqExist, 10, false)
+    ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
+    EXPECT_INT_EQ(0, ret);
+    mocker_clean();
+
     head.type = MSG_TYPE_CCU_MAX;
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_NE(0, ret);
+
+    head.type = MSG_TYPE_CCU_DISPATCH_CMD;
+    mocker(isCcuTlvReqExist, 10, true)
+    mocker(RsCcuTlvRequest, 10, -1);
+    ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
+    EXPECT_INT_NE(0, ret);
+    mocker_clean();
+
+    mocker(isCcuTlvReqExist, 10, true)
+    mocker(RsCcuTlvRequest, 10, 0);
+    ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
+    EXPECT_INT_EQ(0, ret);
+    mocker_clean();
+
+    mocker(isCcuTlvReqExist, 10, true)
+    mocker_invoke(RsCcuTlvRequest, StubRsCcuTlvRequest, 1);
+    ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
+    EXPECT_INT_NE(0, ret);
+    mocker_clean();
 }
 
 void tc_RsNslbNetcoInitDeinit()
