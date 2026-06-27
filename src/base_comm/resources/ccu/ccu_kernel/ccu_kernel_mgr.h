@@ -57,7 +57,7 @@ private:
     };
 
 private:
-    CcuResult AllocRes(CcuResPack &resPack);
+    CcuResult AllocRes(std::unique_ptr<CcuKernel> &kernel, CcuResPack &resPack);
 
     HcclResult InstantiationTranslator(const uint16_t dieId);
     HcclResult TransRepSequenceToMicrocode(const std::vector<CcuKernel *> &kernels,
@@ -76,12 +76,12 @@ private:
     std::unordered_map<CcuKernelHandle, std::unique_ptr<CcuKernel>> kernelMap_{};
     void *instructionLoadDevMem_{nullptr};
 
-    std::unordered_map<uint16_t, std::unordered_map<uint16_t, std::shared_ptr<CcuRepTranslator>>> translators;
-    std::unordered_map<uint16_t, std::unordered_map<uint16_t, std::shared_ptr<CcuRepReferenceManager>>> referenceMgrs;
+    std::unordered_map<uint16_t, std::unordered_map<uint16_t, std::shared_ptr<CcuRep::CcuRepTranslator>>> translators;
+    std::unordered_map<uint16_t, std::unordered_map<uint16_t, std::shared_ptr<CcuRep::CcuRepReferenceManager>>> referenceMgrs;
     CcuTranslatResPack translatorResPack{};
-
     std::unique_ptr<CcuKernel> currKernel_{nullptr};
+    std::shared_ptr<CcuInsGeneraterBase> insGenePtr;
+    CcuVersion ccuVersion_{CcuVersion::CCU_INVALID};
 };
 }; // namespace hcomm
-
 #endif // HCOMM_CCU_KERNEL_MGR_IMP_H

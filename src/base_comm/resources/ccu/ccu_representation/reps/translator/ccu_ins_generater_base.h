@@ -33,8 +33,7 @@ public:
     virtual void CcuRepReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRead* repRemMem) = 0;
     virtual void CcuRepRemMemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemMem* repRemMem) = 0;
     virtual void CcuRepWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWrite* repWrite) = 0;
-    virtual HcclResult CcuRepWriteWithArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWriteWithArriveNotify* repWriteNotify) = 0;
-
+    
     // sync
     virtual void CcuRepLocRecordEventTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocRecordEvent* ccuRepLocRecordEvent) = 0;
     virtual void CcuRepLocWaitEventTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocWaitEvent* ccuRepLocWaitEvent) = 0;
@@ -43,9 +42,6 @@ public:
     virtual void CcuRepRemWaitSemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemWaitSem* cuRepRemWaitSem) = 0;
     virtual void CcuRepRemPostVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemPostVar* ccuRepRemPostVar) = 0;
     virtual void CcuRepRemPostSemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemPostSem* ccuRepRemPostSem, const TransDep &dep) = 0;
-    virtual HcclResult CcuRepRecordExpectCountTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRecordExpectCount* ccuRepRecordExpectCount, const TransDep &dep) = 0;
-    virtual HcclResult CcuRepWaitAllPeersArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWaitAllPeersArriveNotify* ccuRepWaitNotify, const TransDep &dep) = 0;
-
     // logical
     virtual HcclResult CcuRepAndTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAnd* ccuRepAnd, const TransDep &dep) = 0;
     virtual HcclResult CcuRepNotTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepNot* ccuRepNot, const TransDep &dep) = 0;
@@ -97,7 +93,6 @@ public:
     virtual HcclResult CcuRepNopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepNop* nopPtr, const TransDep &dep) = 0;
     virtual HcclResult CcuRepStoreTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepStore* storePtr, const TransDep &dep) = 0;
     virtual HcclResult CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepStoreVar* storeVarPtr, const TransDep &dep) = 0;
-    virtual HcclResult CcuRepClearAllPeersArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepClearAllPeersArriveNotify* clearNotifyPtr, const TransDep &dep) = 0;
 
     virtual uint32_t GetInstrCount(CcuRepType repType) = 0;
 

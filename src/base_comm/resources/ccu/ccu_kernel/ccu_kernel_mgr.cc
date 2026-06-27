@@ -144,9 +144,9 @@ CcuResult CcuKernelMgr::Register(
     CCU_CHK_RET(currKernel_->SelectDie()); // 先处理rep，后选择die
     
     // 初始化翻译器
-    kernel->SetInsGenerater(insGenePtr.get());
+    currKernel_->SetInsGenerater(insGenePtr.get());
 
-    CcuResult ret = AllocRes(resPack);
+    CcuResult ret = AllocRes(currKernel_, resPack);
     if (ret != CcuResult::CCU_SUCCESS) {
         HCCL_WARNING("[%s] AllocRes failed, maybe resource not enough, please check ret[%d]",
             __func__, ret);
@@ -307,7 +307,7 @@ static void LoadRes(std::unique_ptr<CcuKernel> &kernel, CcuResPack &resPack)
 
 static CcuResult AllocInstrRes(std::unique_ptr<CcuKernel> &kernel, const int32_t devLogicId)
 {
-    const uint32_t instrCount = kernel->GetInstrCount() + CcuRep::CcuRepTranslator::GetInstrNum() + kernel->GetConstValue2VarMap().size());
+    const uint32_t instrCount = kernel->GetInstrCount() + CcuRep::CcuRepTranslator::GetInstrNum() + kernel->GetConstValue2VarMap().size();
     const uint32_t dieId = kernel->GetDieId();
     ResInfo insInfo(0, 0);
     CCU_CHK_RET(CcuDevMgrImp::AllocIns(devLogicId, dieId, instrCount, insInfo));
@@ -318,7 +318,7 @@ static CcuResult AllocInstrRes(std::unique_ptr<CcuKernel> &kernel, const int32_t
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuKernelMgr::AllocRes(CcuResPack &resPack)
+CcuResult CcuKernelMgr::AllocRes(std::unique_ptr<CcuKernel> &kernel, CcuResPack &resPack)
 {
     // insGenerator统计rep中常量，并填写当前kernel的常量表
     auto repVec = kernel->GetRepSequence();
@@ -329,7 +329,8 @@ CcuResult CcuKernelMgr::AllocRes(CcuResPack &resPack)
         CcuRep::CcuRepBase* curRepPtr = repVec[index].get();
         HCCL_INFO("Current rep[%d] ptr[%p] repType[%d]", index, curRepPtr, curRepType);
  
-        CHK_RET(insGenePtr->PrepareConstValue(curRepPtr, transDep, kernel.get()));
+        // CHK_RET(insGenePtr->PrepareConstValue(curRepPtr, transDep, kernel.get()));
+        insGenePtr->PrepareConstValue(curRepPtr, transDep, kernel.get());
         if (curRepType == CcuRep::CcuRepType::BLOCK || curRepType == CcuRep::CcuRepType::FUNC_BLOCK ||
             curRepType == CcuRep::CcuRepType::LOOP_BLOCK)
         {
@@ -580,7 +581,7 @@ CcuResult CcuKernelMgr::Translate(const std::vector<CcuKernelHandle> &kernelHand
 
 static HcclResult ReleaseInstrRes(CcuKernel *kernel, const int32_t devLogicId)
 {
-    const uint32_t instrCount = kernel->GetInstrCount() + CcuRep::CcuRepTranslator::GetInstrNum() + kernel->GetConstValue2VarMap().size());
+    const uint32_t instrCount = kernel->GetInstrCount() + CcuRep::CcuRepTranslator::GetInstrNum() + kernel->GetConstValue2VarMap().size();
     const ResInfo insInfo{kernel->GetInstrId(), instrCount};
     const uint8_t dieId = static_cast<uint8_t>(kernel->GetDieId());
     HCCL_INFO("[CcuKernelMgr][%s] devLogicId[%d], dieId[%u], startId[%u], count[%u]",
