@@ -254,19 +254,6 @@ int32_t HcommAclrtNotifyWaitOnThread(ThreadHandle thread, uint64_t notifyId, uin
     return HCCL_SUCCESS;
 }
 
-HcclResult CommTaskPrepare(char *key, uint32_t keyLen) // host ffts+使用
-{
-    std::string keyStr = "temp_key";
-    if (key != nullptr && keyLen != 0) {
-        keyStr = std::string(key, keyLen);
-        HCCL_DEBUG("[CommTaskPrepare]key[%s], keyLen[%u]", key, keyLen);
-    } else {
-        HCCL_DEBUG("[CommTaskPrepare]disable cache, key[0x%llx], keyLen[%u]", key, keyLen);
-    }
-
-    return HcclTaskPrepare(const_cast<char_t*>(keyStr.c_str()), keyStr.length());
-}
-
 HcclResult CommTaskLaunch(ThreadHandle *threads, uint32_t threadNum) // host ffts+或aicpu stars使用"
 {
     CHK_PTR_NULL(threads);
