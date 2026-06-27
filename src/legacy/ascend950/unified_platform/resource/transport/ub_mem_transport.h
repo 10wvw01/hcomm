@@ -14,6 +14,7 @@
 #include "local_ub_rma_buffer.h"
 #include "task_param.h"
 #include "virtual_topo.h"
+#include <chrono>
 
 namespace Hccl {
 
@@ -97,6 +98,13 @@ private:
     MAKE_ENUM(UbStatus, INIT, SEND_SIZE, RECV_SIZE, SEND_DATA, RECV_DATA, SEND_FIN, RECV_FIN, PROCESS_DATA, SET_READY, READY)
     UbStatus ubStatus{UbStatus::INIT};
     bool isRecvFirst_{false};
+
+    // [UBTrace] per-link 状态机跳转时间戳 + 每状态驻留耗时（env HCCL_LINK_TRACE_ENABLE）
+    static constexpr size_t UB_STATE_NUM = 10;
+    std::chrono::steady_clock::time_point ubTransTs_[UB_STATE_NUM]{};
+    bool ubTransRecorded_[UB_STATE_NUM]{false};
+    bool ubTraceDumped_{false};
+    uint32_t ubLinkIdx_{0};
 
     u32          cntNotifyNum{0};
     u32          cntNotifyDescSize{0};

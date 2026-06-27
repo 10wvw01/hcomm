@@ -47,6 +47,15 @@ void LinkTraceUbGetAndReset(u64 &polls, u64 &socketWait, u64 statePolls[10])
     }
 }
 
+// [UBTrace] per-link：BatchConnectChannels 入口时刻（由 my_rank.cc 在入口处设置），
+// 用于算"入口→首次跳转"以及各状态进入时间戳的偏移基准。
+static std::atomic<uint32_t> g_ubLinkIdx{0};
+static std::chrono::steady_clock::time_point g_ubConnectStart{};
+void LinkTraceUbSetConnectStart(std::chrono::steady_clock::time_point t)
+{
+    g_ubConnectStart = t;
+}
+
 constexpr u32    FINISH_MSG_SIZE             = 128;
 constexpr char_t FINISH_MSG[FINISH_MSG_SIZE] = "Ub Comm Pipe ready!";
 constexpr u32 ONE_MILLISECOND_OF_USLEEP      = 1000;
@@ -57,15 +66,17 @@ UbMemTransport::UbMemTransport(CommonLocRes &commonLocRes, Attribution &attr, co
     : BaseMemTransport(commonLocRes, attr, linkData, socket, TransportType::UB), rdmaHandle(rdmaHandle1),
       locCntNotifyRes(locCntNotifyRes1), isRecvFirst_(isRecvFirst)
 {
+    ubLinkIdx_ = g_ubLinkIdx.fetch_add(1, std::memory_order_relaxed);
     HCCL_INFO("source: %s", locCntNotifyRes.Describe().c_str());
 }
 
 UbMemTransport::UbMemTransport(CommonLocRes &commonLocRes, Attribution &attr, const LinkData &linkData,
-                               const Socket &socket, RdmaHandle rdmaHandle1, LocCntNotifyRes &locCntNotifyRes1, 
+                               const Socket &socket, RdmaHandle rdmaHandle1, LocCntNotifyRes &locCntNotifyRes1,
                                std::function<void(u32 streamId, u32 taskId, const TaskParam &taskParam)> callback)
     : BaseMemTransport(commonLocRes, attr, linkData, socket, TransportType::UB, callback), rdmaHandle(rdmaHandle1),
       locCntNotifyRes(locCntNotifyRes1)
 {
+    ubLinkIdx_ = g_ubLinkIdx.fetch_add(1, std::memory_order_relaxed);
     HCCL_INFO("source: %s", locCntNotifyRes.Describe().c_str());
 }
 
@@ -569,9 +580,16 @@ HcclResult UbMemTransport::HandleSetReadyStatus()
 TransportStatus UbMemTransport::GetStatus()
 {
     /* Phase 3-B: [LinkTrace.UB] 每次 GetStatus 轮询计数 + 按 ubStatus 计数 */
-    if (UbTraceEnabled()) {
+    bool ubTrace = UbTraceEnabled();
+    if (ubTrace) {
         g_ubTrace.polls.fetch_add(1, std::memory_order_relaxed);
         g_ubTrace.statePolls[static_cast<size_t>(ubStatus)].fetch_add(1, std::memory_order_relaxed);
+        /* per-link：记录每个状态首次进入的时间戳（相对 BatchConnectChannels 入口） */
+        size_t st = static_cast<size_t>(ubStatus);
+        if (!ubTransRecorded_[st]) {
+            ubTransTs_[st] = std::chrono::steady_clock::now();
+            ubTransRecorded_[st] = true;
+        }
     }
     if (baseStatus == TransportStatus::READY
         || baseStatus == TransportStatus::CONNECT_FAILED
@@ -583,6 +601,32 @@ TransportStatus UbMemTransport::GetStatus()
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[UbMemTransport::GetStatus] StatusMachine failed, ret=%d", ret);
         baseStatus = TransportStatus::CONNECT_FAILED;
+    }
+    /* per-link：状态机到 READY 时 dump 一行跳转时间戳 + 每状态驻留耗时 */
+    if (ubTrace && ubStatus == UbStatus::READY && !ubTraceDumped_) {
+        ubTraceDumped_ = true;
+        size_t rdy = static_cast<size_t>(UbStatus::READY);
+        if (!ubTransRecorded_[rdy]) {
+            ubTransTs_[rdy] = std::chrono::steady_clock::now();
+            ubTransRecorded_[rdy] = true;
+        }
+        auto usSince = [](const std::chrono::steady_clock::time_point &t) -> long long {
+            return std::chrono::duration_cast<std::chrono::microseconds>(t - g_ubConnectStart).count();
+        };
+        static const char *names[10] = {"INIT", "SND_SZ", "RCV_SZ", "SND_D", "RCV_D",
+                                        "SND_FIN", "RCV_FIN", "PROC", "SET_RDY", "READY"};
+        std::string s = StringFormat("[UBTrace] link=%u tFirstPoll=%lldus |",
+            ubLinkIdx_, ubTransRecorded_[0] ? usSince(ubTransTs_[0]) : -1);
+        for (size_t i = 0; i < 10; i++) {
+            if (!ubTransRecorded_[i]) {
+                continue;
+            }
+            long long off = usSince(ubTransTs_[i]);
+            long long dw = (i + 1 < 10 && ubTransRecorded_[i + 1])
+                           ? (usSince(ubTransTs_[i + 1]) - off) : 0;
+            s += StringFormat(" %s+%lldus[dw%lldus]", names[i], off, dw);
+        }
+        HCCL_RUN_INFO("%s", s.c_str());
     }
     return baseStatus;
 }
