@@ -18,7 +18,6 @@
 #include "ccu_assist_v1.h"
 
 #include "ccu_dev_mgr_imp.h"
-#include "./ccu_opt/ccu_opt_tools.h"
 #include "dtype_common.h"
 
 #include "ccu_ins_generater_base.h"

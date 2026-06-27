@@ -104,11 +104,6 @@ void CcuInsGeneraterV2::CcuRepWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&in
              constValue2VarMap[channelId].Id(), notify, reduce, config, repWrite->GetSem().Id(), repWrite->GetMask());
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepWriteWithArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWriteWithArriveNotify* repWriteNotify)
-{
-    HCCL_ERROR("Not Support!");
-    return HCCL_E_NOT_SUPPORT;
-}
 
 void CcuInsGeneraterV2::CcuRepReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRead* repRead)
 {
@@ -371,18 +366,6 @@ void CcuInsGeneraterV2::CcuRepRemPostSemTranslate(CcuKernel* ccuKernel, CcuInstr
     notify.value = ccuRepRemPostSem->GetMask();
 
     CcuV2::SyncWtX(instr++, notify, constValue2VarMap[channelId].Id(), 0, 0);
-}
-
-HcclResult CcuInsGeneraterV2::CcuRepRecordExpectCountTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRecordExpectCount* ccuRepRecordExpectCount, const TransDep &dep)
-{
-    HCCL_ERROR("Not Support!");
-    return HCCL_E_NOT_SUPPORT;
-}
-
-HcclResult CcuInsGeneraterV2::CcuRepWaitAllPeersArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWaitAllPeersArriveNotify* ccuRepWaitNotify, const TransDep &dep)
-{
-    HCCL_ERROR("Not Support!");
-    return HCCL_E_NOT_SUPPORT;
 }
 
 constexpr uint16_t CCU_RESOURCE_CKE_MASK_LENGTH = 2;
@@ -1135,12 +1118,6 @@ HcclResult CcuInsGeneraterV2::CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuI
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepClearAllPeersArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepClearAllPeersArriveNotify* clearNotifyPtr, const TransDep &dep)
-{
-    HCCL_ERROR("Not Support!");
-    return HCCL_E_NOT_SUPPORT;
-}
-
 HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const TransDep &dep, CcuKernel *ccuKernel)
 {
     // 为每个需要翻译常量赋值指令的rep收集翻译需求
@@ -1290,43 +1267,6 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
                                             dep.memTokenInfo,     // dst token
                                             CCU_RESOURCE_CKE_MASK_LENGTH,  // length
                                             sharedNotifyPtr->GetMask()};  // src xn
-            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
-            break;
-        }
-        case CcuRepType::WRITE_WITH_ARRIVE_NOTIFY: {
-            const CcuRepWriteWithArriveNotify* repWriteNotifyPtr = dynamic_cast<const CcuRepWriteWithArriveNotify*>(repPtr);
-            CHK_PTR_NULL(repWriteNotifyPtr);
-            CHK_RET(static_cast<HcclResult>(HcommChannelGet(repWriteNotifyPtr->GetChannel(), &channelPtr)));
-            CcuUrmaChannel *channelImpl = dynamic_cast<CcuUrmaChannel*>(static_cast<Channel*>(channelPtr));
-            CHK_PTR_NULL(channelImpl);
-            uint64_t rmtToken{0};
-            uint64_t wishCntXnAddr{0};
-
-            CHK_PRT_RET(channelImpl->GetRmtWishCntXnAddr(repWriteNotifyPtr->GetGroupTag(), wishCntXnAddr) != HcclResult::HCCL_SUCCESS,
-                HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote wishcnt addr, channelHandle[0x%llx].",
-                    __func__, repWriteNotifyPtr->GetChannel()),
-                HcclResult::HCCL_E_INTERNAL);
-
-            channelImpl->GetRmtCcuBufferTokenInfo(rmtToken);
-            std::vector<uint64_t> values = {wishCntXnAddr, rmtToken, channelImpl->GetChannelId()};
-            CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
-            break;
-        }
-        case CcuRepType::RECORD_EXPECT_COUNT: {
-            const CcuRepRecordExpectCount* repRecordCountPtr = dynamic_cast<const CcuRepRecordExpectCount*>(repPtr);
-            CHK_PTR_NULL(repRecordCountPtr);
-            CHK_RET(static_cast<HcclResult>(HcommChannelGet(repRecordCountPtr->GetChannel(), &channelPtr)));
-            CcuUrmaChannel *channelImpl = dynamic_cast<CcuUrmaChannel*>(static_cast<Channel*>(channelPtr));
-            CHK_PTR_NULL(channelImpl);
-            uint64_t rmtToken{0};
-            uint64_t wishCntXnIdAddr{0};
-            CHK_PRT_RET(channelImpl->GetRmtWishCntXnAddr(repRecordCountPtr->GetGroupTag(), wishCntXnIdAddr) != HcclResult::HCCL_SUCCESS,
-                HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote wishcnt addr, channelHandle[0x%llx].",
-                    __func__, repRecordCountPtr->GetChannel()),
-                HcclResult::HCCL_E_INTERNAL);
-
-            channelImpl->GetRmtCcuBufferTokenInfo(rmtToken);
-            std::vector<uint64_t> values = {wishCntXnIdAddr, rmtToken, channelImpl->GetChannelId()};
             CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
             break;
         }

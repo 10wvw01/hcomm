@@ -31,7 +31,6 @@ public:
     void CcuRepReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRead* repRemMem) override;
     void CcuRepRemMemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemMem* repRemMem) override;
     void CcuRepWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWrite* repWrite) override;
-    HcclResult CcuRepWriteWithArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWriteWithArriveNotify* repWriteNotify) override;
 
     // sync
     void CcuRepLocRecordEventTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocRecordEvent* ccuRepLocRecordEvent) override;
@@ -41,8 +40,6 @@ public:
     void CcuRepRemWaitSemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemWaitSem* cuRepRemWaitSem) override;
     void CcuRepRemPostVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemPostVar* ccuRepRemPostVar) override;
     void CcuRepRemPostSemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemPostSem* ccuRepRemPostSem, const TransDep &dep) override;
-    HcclResult CcuRepRecordExpectCountTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRecordExpectCount* ccuRepRecordExpectCount, const TransDep &dep) override;
-    HcclResult CcuRepWaitAllPeersArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWaitAllPeersArriveNotify* ccuRepWaitNotify, const TransDep &dep) override;
 
     // logical
     HcclResult CcuRepAndTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAnd* ccuRepAnd, const TransDep &dep) override;
@@ -86,7 +83,6 @@ public:
     HcclResult CcuRepNopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepNop* nopPtr, const TransDep &dep) override;
     HcclResult CcuRepStoreTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepStore* storePtr, const TransDep &dep) override;
     HcclResult CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepStoreVar* storeVarPtr, const TransDep &dep) override;
-    HcclResult CcuRepClearAllPeersArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepClearAllPeersArriveNotify* clearNotifyPtr, const TransDep &dep) override;
 
     uint32_t GetInstrCount(CcuRepType repType) override;
 

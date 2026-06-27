@@ -391,6 +391,9 @@ private:
     std::vector<GroupInfo> groupOpSizeInfo_;
     std::vector<CcuProfilingInfo> allCcuProfilingInfos_;
 
+    // 记录每个kernel所需常量，适用于A6场景
+    std::unordered_map<uint64_t, CcuRep::Variable> constValue2VarMap;
+
     struct LoopDescriptor {
         std::string label;
         std::shared_ptr<CcuRep::CcuRepLoopBlock> repLoopBlock;

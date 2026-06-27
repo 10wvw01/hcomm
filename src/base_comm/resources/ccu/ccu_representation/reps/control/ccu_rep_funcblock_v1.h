@@ -30,7 +30,7 @@ public:
  
     void     SetCallLayer(uint16_t callLayer);
     uint16_t GetCallLayer() const;
-    std::vector<Variable> GetInArgVars() const
+    std::vector<Variable> GetInArgVars() const;
 
     CcuRepReferenceManager* GetFuncManager()
     {

@@ -83,7 +83,6 @@ bool CcuRepLoop::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &ins
         Hccl::THROW<Hccl::CcuApiException>("Reference To Invalid LoopBlock");
     }
 
-<<<<<<< HEAD
     uint16_t startInstrId = loopBlock->StartInstrId();
     uint16_t loopBlockInstrCount = loopBlock->InstrCount();
     if (loopBlockInstrCount == 0) {
@@ -107,11 +106,6 @@ bool CcuRepLoop::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &ins
     LoopInstr(instr++, startInstrId, endInstrId, loopParam.Id());
 
 
-=======
-    CHK_RET_THROW(Hccl::CcuApiException,
-        Hccl::StringFormat("[CcuRepLoop][%s] failed to translate repLoop for instrId[%u] ", __func__, instrId),
-            insGeneratorPtr_->CcuRepLoopTranslate(ccuKernel, instr, instrId, this));
->>>>>>> d47561b1 (A6 push back to trunk, data plane & ccurep translate)
     instrId += instrCount;
 
     return translated;

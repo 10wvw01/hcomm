@@ -828,40 +828,5 @@ HcclResult CcuInsGeneraterV1::CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuI
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult CcuInsGeneraterV1::CcuRepWriteWithArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWriteWithArriveNotify* repWriteNotify)
-{
-    UNUSED(ccuKernel);
-    (void)instr;
-    HCCL_ERROR("CcuInsGeneraterV1 does not support CcuRepWriteWithArriveNotify.");
-    return HCCL_E_NOT_SUPPORT;
-}
-
-HcclResult CcuInsGeneraterV1::CcuRepRecordExpectCountTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRecordExpectCount* ccuRepRecordExpectCount, const TransDep &dep)
-{
-    UNUSED(ccuKernel);
-    (void)instr;
-    (void)dep;
-    HCCL_ERROR("CcuInsGeneraterV1 does not support CcuRepRecordExpectCount.");
-    return HCCL_E_NOT_SUPPORT;
-}
-HcclResult CcuInsGeneraterV1::CcuRepWaitAllPeersArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWaitAllPeersArriveNotify* ccuRepWaitNotify, const TransDep &dep)
-{
-    UNUSED(ccuKernel);
-    (void)instr;
-    (void)dep;
-    HCCL_ERROR("CcuInsGeneraterV1 does not support CcuRepWaitAllPeersArriveNotify.");
-    return HCCL_E_NOT_SUPPORT;
-}
-
-HcclResult CcuInsGeneraterV1::CcuRepClearAllPeersArriveNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepClearAllPeersArriveNotify* clearNotifyPtr, const TransDep &dep)
-{
-    UNUSED(ccuKernel);
-    (void)instr;
-    (void)curInstrId;
-    (void)dep;
-    HCCL_ERROR("CcuInsGeneraterV1 does not support CcuRepClearAllPeersArriveNotify.");
-    return HCCL_E_NOT_SUPPORT;
-}
-
 }
 }  // namespace hcomm

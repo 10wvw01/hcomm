@@ -64,7 +64,7 @@ uint16_t CcuRepLoopGroupBundle::InstrCount()
     return instrCount;
 }
 
-bool CcuRepLoopGroupBundle::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
+bool CcuRepLoopGroupBundle::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
     for (const auto &loop : loops_) {
         if (!loop.repLoopBlock->Translated()) {
