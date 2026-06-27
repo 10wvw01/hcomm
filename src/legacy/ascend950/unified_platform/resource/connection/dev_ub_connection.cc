@@ -1134,18 +1134,32 @@ HcclResult DevUbConnection::SetTpAttrAsync(uint32_t attrBitmapCurrent, struct Tp
     uint32_t attrBitmap = (tpProtocol == TpProtocol::UBG) ? TP_ATTR_BITMAP_UBG : TP_ATTR_BITMAP_UBOE;
     struct TpAttr tpAttr = {0};
 
-    // 填充本端IP
-    // inet_pton: 将点分十进制IP转为网络字节序的二进制(sip: 128 bit->16字节，IPv4填充前4字节，后12字节留0)
-    const char* localIp = locIpv4Addr.GetIpStr().c_str();
-    CHK_RET(Ipv4ToIpArray(localIp, tpAttr.sip));
-    HCCL_INFO("[DevUbConnection::%s] localIpv4Str[%s], sip[%u:%u:%u:%u]",
-        __func__, localIp, tpAttr.sip[12], tpAttr.sip[13], tpAttr.sip[14], tpAttr.sip[15]);
+    if (tpProtocol == TpProtocol::UBG) {
+        // UBG 使用 EID 地址，直接将 EID 原始字节填入 sip/dip（均为 16 字节）
+        const Eid &locTpEid = locIpv4Addr.GetEid();
+        const Eid &rmtTpEid = rmtIpv4Addr.GetEid();
+        s32 sret = memcpy_s(tpAttr.sip, sizeof(tpAttr.sip), locTpEid.raw, URMA_EID_LEN);
+        CHK_PRT_RET(sret != EOK,
+            HCCL_ERROR("[DevUbConnection::%s] memcpy_s locEid to sip failed, ret=%d", __func__, sret), HCCL_E_MEMORY);
+        sret = memcpy_s(tpAttr.dip, sizeof(tpAttr.dip), rmtTpEid.raw, URMA_EID_LEN);
+        CHK_PRT_RET(sret != EOK,
+            HCCL_ERROR("[DevUbConnection::%s] memcpy_s rmtEid to dip failed, ret=%d", __func__, sret), HCCL_E_MEMORY);
+        HCCL_INFO("[DevUbConnection::%s] UBG locEid[%s], rmtEid[%s]",
+            __func__, locTpEid.Describe().c_str(), rmtTpEid.Describe().c_str());
+    } else {
+        // 填充本端IP
+        // inet_pton: 将点分十进制IP转为网络字节序的二进制(sip: 128 bit->16字节，IPv4填充前4字节，后12字节留0)
+        const char* localIp = locIpv4Addr.GetIpStr().c_str();
+        CHK_RET(Ipv4ToIpArray(localIp, tpAttr.sip));
+        HCCL_INFO("[DevUbConnection::%s] localIpv4Str[%s], sip[%u:%u:%u:%u]",
+            __func__, localIp, tpAttr.sip[12], tpAttr.sip[13], tpAttr.sip[14], tpAttr.sip[15]);
 
-    // 填充对端IP
-    const char* rmtIp = rmtIpv4Addr.GetIpStr().c_str();
-    CHK_RET(Ipv4ToIpArray(rmtIp, tpAttr.dip));
-    HCCL_INFO("[DevUbConnection::%s] rmtIpv4Str[%s], dip[%u:%u:%u:%u]",
-        __func__, rmtIp, tpAttr.dip[12], tpAttr.dip[13], tpAttr.dip[14], tpAttr.dip[15]);
+        // 填充对端IP
+        const char* rmtIp = rmtIpv4Addr.GetIpStr().c_str();
+        CHK_RET(Ipv4ToIpArray(rmtIp, tpAttr.dip));
+        HCCL_INFO("[DevUbConnection::%s] rmtIpv4Str[%s], dip[%u:%u:%u:%u]",
+            __func__, rmtIp, tpAttr.dip[12], tpAttr.dip[13], tpAttr.dip[14], tpAttr.dip[15]);
+    }
 
     if (attrBitmapCurrent == attrBitmap &&
         IpArrayCompare(tpAttrCurrent.sip, tpAttr.sip) && IpArrayCompare(tpAttrCurrent.dip, tpAttr.dip)) {
