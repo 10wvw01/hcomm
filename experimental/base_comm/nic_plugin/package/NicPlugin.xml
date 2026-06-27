@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<block name="ExperimentalNicPlugin" copy_type="delivery" src_path="" dst_path="" install_path="" install_own="$username:$usergroup" install_mod="550" install_type="run;devel">
+    <dir_info install_mod="550">
+        <path value="hcomm_plugin"/>
+    </dir_info>
+    <file_info value="lib64" copy_type="delivery" src_path="build" dst_path="hcomm_plugin" install_path="hcomm_plugin" install_type="all" install_mod="440" optional="true">
+        <file value="libhcomm_cpu_roce_plugin.so" file_type="shared"/>
+        <file value="libhcomm_cpu_ub_plugin.so" file_type="shared"/>
+    </file_info>
+</block>

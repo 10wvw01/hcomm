@@ -318,6 +318,7 @@ HcclResult HostCpuUrmaChannel::GetLocalAndRemoteSeg(urma_opcode_t opcode, void *
 
 HcclResult HostCpuUrmaChannel::UrmaPostJettySendWr(urma_opcode_t opcode, void *dst, const void *src, uint64_t len)
 {
+    std::lock_guard<std::mutex> lock(fenceMutex_);
     // 构造urma的wr
     urma_jfs_wr_t urmaWriteWr{};
     urmaWriteWr.opcode = opcode;

@@ -9,25 +9,15 @@
 # -----------------------------------------------------------------------------------------------------------
 
 add_subdirectory(ccu)
-
-set(src_list
-    hcomm_c_adpt.cc
-    endpoint_map.cc
-    hccl_comm_socket_c_adpt.cc
-)
-
-add_subdirectory(nic_plugin)
  
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
-        ${src_list}
         cpu_primitives_c_adpt.cc
     )
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
-        ${CMAKE_CURRENT_SOURCE_DIR}/nic_plugin
-        ${PROJECT_SOURCE_DIR}/src/base_comm/resources/endpoint_pairs/channels/aiv
-        ${PROJECT_SOURCE_DIR}/src/base_comm/resources/endpoints/dfx
+        ${PROJECT_SOURCE_DIR}/src/base_comm/resources/api_c_adpt
+        ${PROJECT_SOURCE_DIR}/src/base_comm/resources/api_c_adpt/nic_plugin
     )
 endif()
 

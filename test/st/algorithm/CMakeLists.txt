@@ -171,7 +171,8 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoints/dfx
     ${HCOMM_CODE_ROOT}/src/base_comm/resources/reged_mems/
     ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/
-    ${HCOMM_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resources/api_c_adpt/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resources/api_c_adpt/nic_plugin/
     ${HCOMM_CODE_ROOT}/src/base_comm/common/
     ${HCOMM_CODE_ROOT}/src/base_comm/common/device
     ${HCOMM_CODE_ROOT}/src/legacy/ascend910/common/stream

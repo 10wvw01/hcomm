@@ -1250,11 +1250,10 @@ TEST_F(HostCpuRoceChannelTest, Ut_NotifyWaitHybrid_Timeout_Expect_HCCL_E_TIMEOUT
     impl_->isHybridMode_ = true;
     impl_->connections_.clear(); // 清空connections_避免析构函数调用无效的HrtRaMrDereg
 
-    // 使用malloc分配内存，设置为0（不是expectedValue=1），会一直等到超时
-    auto notifyMem = malloc(sizeof(std::atomic<uint32_t>));
-    *reinterpret_cast<std::atomic<uint32_t> *>(notifyMem) = 0;
+    // 使用uint32_t notify内存，设置为0（不是expectedValue=1），会一直等到超时
+    auto notifyMem = new uint32_t(0);
     impl_->localMemMsg_[hccl::DATA_NOTIFY_MEM].addr = notifyMem;
-    impl_->localMemMsg_[hccl::DATA_NOTIFY_MEM].len = sizeof(std::atomic<uint32_t>);
+    impl_->localMemMsg_[hccl::DATA_NOTIFY_MEM].len = sizeof(uint32_t);
     impl_->localMemMsg_[hccl::DATA_NOTIFY_MEM].lkey = 0;
 
     // 使用很短的超时时间（1ms）触发超时
@@ -1262,7 +1261,7 @@ TEST_F(HostCpuRoceChannelTest, Ut_NotifyWaitHybrid_Timeout_Expect_HCCL_E_TIMEOUT
     EXPECT_EQ(ret, HCCL_E_TIMEOUT);
 
     impl_->isHybridMode_ = false; // 析构前设置为false避免调用HrtRaMrDereg
-    free(notifyMem);
+    delete notifyMem;
 }
 
 // NotifyWaitHybrid: 内存未分配时仍然会超时（因为没有空指针检查）
@@ -1276,10 +1275,9 @@ TEST_F(HostCpuRoceChannelTest, Ut_NotifyWaitHybrid_NullMemAddr_Expect_HCCL_E_TIM
     impl_->connections_.clear(); // 清空connections_避免析构函数调用无效的HrtRaMrDereg
 
     // 由于代码没有空指针检查，必须使用有效的可访问内存
-    auto notifyMem = malloc(sizeof(std::atomic<uint32_t>));
-    *reinterpret_cast<std::atomic<uint32_t> *>(notifyMem) = 0;
+    auto notifyMem = new uint32_t(0);
     impl_->localMemMsg_[hccl::ACK_NOTIFY_MEM].addr = notifyMem;
-    impl_->localMemMsg_[hccl::ACK_NOTIFY_MEM].len = sizeof(std::atomic<uint32_t>);
+    impl_->localMemMsg_[hccl::ACK_NOTIFY_MEM].len = sizeof(uint32_t);
     impl_->localMemMsg_[hccl::ACK_NOTIFY_MEM].lkey = 0;
 
     // 使用1ms超时
@@ -1287,7 +1285,28 @@ TEST_F(HostCpuRoceChannelTest, Ut_NotifyWaitHybrid_NullMemAddr_Expect_HCCL_E_TIM
     EXPECT_EQ(ret, HCCL_E_TIMEOUT);
 
     impl_->isHybridMode_ = false; // 析构前设置为false避免调用HrtRaMrDereg
-    free(notifyMem);
+    delete notifyMem;
+}
+
+TEST_F(HostCpuRoceChannelTest, Ut_NotifyWaitHybrid_ReadyValue_Expect_ClearNotifyAndReturnSuccess)
+{
+    SetupSuccessfulConnectionMocks();
+    auto impl_ = CreateInitAndConnect();
+
+    impl_->isHybridMode_ = true;
+    impl_->connections_.clear();
+
+    auto notifyMem = new uint32_t(1);
+    impl_->localMemMsg_[hccl::DATA_NOTIFY_MEM].addr = notifyMem;
+    impl_->localMemMsg_[hccl::DATA_NOTIFY_MEM].len = sizeof(uint32_t);
+    impl_->localMemMsg_[hccl::DATA_NOTIFY_MEM].lkey = 0;
+
+    HcclResult ret = impl_->NotifyWaitHybrid(1, 1);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(__atomic_load_n(notifyMem, __ATOMIC_ACQUIRE), 0U);
+
+    impl_->isHybridMode_ = false;
+    delete notifyMem;
 }
 
 // GetStatus: 混合模式下调用 ExchangeDataHybird
@@ -1566,9 +1585,12 @@ TEST_F(HostCpuRoceChannelTest, Ut_CreateNotifyHybird_MrRegSuccess_Expect_HCCL_SU
     // 验证 localMemMsg_ 已正确设置（因为 connections_ 被清空，析构函数不会 delete 内存）
     EXPECT_NE(impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].addr, nullptr);
     EXPECT_EQ(impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].notifyId, 1u);
-    EXPECT_EQ(impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].len, 4u);
+    EXPECT_EQ(impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].len, sizeof(uint32_t));
+    EXPECT_EQ(reinterpret_cast<uintptr_t>(impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].addr) %
+        alignof(uint32_t), 0U);
     // 释放内存（模拟析构函数行为，因为 connections_ 已清空不会自动释放）
-    delete[] reinterpret_cast<int8_t *>(impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].addr);
+    delete reinterpret_cast<uint32_t *>(impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].addr);
+    impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].addr = nullptr;
     impl_->isHybridMode_ = false; // 析构前设置为 false 避免调用 HrtRaMrDereg
 }
 
@@ -1626,6 +1648,8 @@ TEST_F(HostCpuRoceChannelTest, Ut_CreateNotifyHybird_MemsetFailed_Expect_HCCL_E_
     HcclResult ret = impl_->CreateNotifyHybird(hccl::MemType::DATA_NOTIFY_MEM, 2);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
+    delete reinterpret_cast<uint32_t *>(impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].addr);
+    impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].addr = nullptr;
     impl_->isHybridMode_ = false;
 }
 
@@ -1649,8 +1673,11 @@ TEST_F(HostCpuRoceChannelTest, Ut_CreateNotifyValueBufferHybird_Success_Expect_H
 
     HcclResult ret = impl_->CreateNotifyValueBufferHybird();
     EXPECT_EQ(ret, HCCL_SUCCESS);
+    auto notifyAddr = reinterpret_cast<uint32_t *>(impl_->localMemMsg_[hccl::MemType::NOTIFY_SRC_MEM].addr);
+    EXPECT_EQ(__atomic_load_n(notifyAddr, __ATOMIC_ACQUIRE), 1U);
 
-    delete[] reinterpret_cast<int8_t *>(impl_->localMemMsg_[hccl::MemType::NOTIFY_SRC_MEM].addr);
+    delete notifyAddr;
+    impl_->localMemMsg_[hccl::MemType::NOTIFY_SRC_MEM].addr = nullptr;
     impl_->isHybridMode_ = false;
 }
 
@@ -1683,7 +1710,7 @@ TEST_F(HostCpuRoceChannelTest, Ut_CreateNotifyBufferHybird_Success_Expect_HCCL_S
     EXPECT_EQ(size, kBufSize - sizeof(hccl::MemMsg));
 
     if (impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].addr != nullptr) {
-        delete[] reinterpret_cast<int8_t *>(impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].addr);
+        delete reinterpret_cast<uint32_t *>(impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].addr);
         impl_->localMemMsg_[hccl::MemType::DATA_NOTIFY_MEM].addr = nullptr;
     }
     impl_->isHybridMode_ = false;
@@ -1741,6 +1768,10 @@ TEST_F(HostCpuRoceChannelTest, Ut_RegisterUserMemHybird_Success_Expect_HCCL_SUCC
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(impl_->localMemMsg_[hccl::USER_OUTPUT_MEM].addr, reinterpret_cast<void *>(localRdmaRmaBuffer->GetAddr()));
     EXPECT_EQ(impl_->localMemMsg_[hccl::USER_OUTPUT_MEM].notifyId, INVALID_DPU_NOTIFY_ID);
+    EXPECT_EQ(impl_->localMemMsg_[hccl::USER_INPUT_MEM].addr, reinterpret_cast<void *>(localRdmaRmaBuffer->GetAddr()));
+    EXPECT_EQ(impl_->localMemMsg_[hccl::USER_INPUT_MEM].lkey, impl_->localMemMsg_[hccl::USER_OUTPUT_MEM].lkey);
+    EXPECT_EQ(impl_->localMemMsg_[hccl::USER_INPUT_MEM].memType, hccl::USER_INPUT_MEM);
+    EXPECT_EQ(impl_->localMemMsg_[hccl::USER_INPUT_MEM].notifyId, INVALID_DPU_NOTIFY_ID);
 
     impl_->isHybridMode_ = false;
 }
@@ -1765,9 +1796,19 @@ TEST_F(HostCpuRoceChannelTest, Ut_BuildExchangeDataHybird_Success_Expect_HCCL_SU
     impl_->localMemMsg_[hccl::USER_OUTPUT_MEM].addr = reinterpret_cast<void *>(localRdmaRmaBuffer->GetAddr());
     impl_->localMemMsg_[hccl::USER_OUTPUT_MEM].len = localRdmaRmaBuffer->GetSize();
     impl_->localMemMsg_[hccl::USER_OUTPUT_MEM].lkey = 1;
+    impl_->localMemMsg_[hccl::USER_OUTPUT_MEM].memType = hccl::USER_OUTPUT_MEM;
+    impl_->localMemMsg_[hccl::USER_INPUT_MEM].addr = reinterpret_cast<void *>(localRdmaRmaBuffer->GetAddr());
+    impl_->localMemMsg_[hccl::USER_INPUT_MEM].len = localRdmaRmaBuffer->GetSize();
+    impl_->localMemMsg_[hccl::USER_INPUT_MEM].lkey = 1;
+    impl_->localMemMsg_[hccl::USER_INPUT_MEM].memType = hccl::USER_INPUT_MEM;
 
     HcclResult ret = impl_->BuildExchangeDataHybird();
     EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    u8 *data = impl_->exchangeDataForSend_.data() + sizeof(u32) + sizeof(hccl::MemMsg);
+    hccl::MemMsg inputMemMsg{};
+    EXPECT_EQ(memcpy_s(&inputMemMsg, sizeof(inputMemMsg), data, sizeof(inputMemMsg)), EOK);
+    EXPECT_EQ(inputMemMsg.memType, hccl::USER_INPUT_MEM);
 
     impl_->isHybridMode_ = false;
 }

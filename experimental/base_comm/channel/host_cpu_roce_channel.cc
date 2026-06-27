@@ -39,6 +39,62 @@ constexpr u32 HYBRID_QP_STATUS_POLL_SLEEP_US = 1000;
 constexpr u32 DEFAULT_NOTIFY_POLL_TIMEOUT_MS = 30000;
 constexpr uint32_t kHostResourceId = 0U;
 
+struct QpSliceInfo {
+    uint64_t useQpNum = 0;
+    uint64_t tileLen = 0;
+    uint64_t tileLenTail = 0;
+};
+
+HcclResult CalculateQpSliceInfo(const char *caller, uint64_t totalLen, uint64_t qpNum, uint32_t qpThreshold,
+    QpSliceInfo &sliceInfo)
+{
+    if (qpNum == 0) {
+        HCCL_ERROR("[HostCpuRoceChannel::%s] qpInfos is Empty", caller);
+        return HCCL_E_ROCE_CONNECT;
+    }
+    if (qpThreshold == 0) {
+        HCCL_ERROR("[HostCpuRoceChannel::%s] qpThreshold is 0.", caller);
+        return HCCL_E_PARA;
+    }
+
+    auto updateSliceInfo = [&](uint64_t useQpNum) -> HcclResult {
+        sliceInfo.useQpNum = useQpNum;
+        sliceInfo.tileLen = totalLen / useQpNum;
+
+        uint64_t prefixLen = 0;
+        if (__builtin_mul_overflow(useQpNum - 1, sliceInfo.tileLen, &prefixLen)) {
+            HCCL_ERROR("[HostCpuRoceChannel::%s] slice length multiplication overflow. useQpNum[%llu], "
+                "tileLen[%llu].", caller, useQpNum, sliceInfo.tileLen);
+            return HCCL_E_PARA;
+        }
+        if (prefixLen > totalLen) {
+            HCCL_ERROR("[HostCpuRoceChannel::%s] invalid slice length. prefixLen[%llu], totalLen[%llu].",
+                caller, prefixLen, totalLen);
+            return HCCL_E_PARA;
+        }
+        sliceInfo.tileLenTail = totalLen - prefixLen;
+        if (sliceInfo.tileLen > UINT32_MAX || sliceInfo.tileLenTail > UINT32_MAX) {
+            HCCL_ERROR("[HostCpuRoceChannel::%s] slice length exceeds u32. tileLen[%llu], tileLenTail[%llu].",
+                caller, sliceInfo.tileLen, sliceInfo.tileLenTail);
+            return HCCL_E_PARA;
+        }
+        return HCCL_SUCCESS;
+    };
+
+    CHK_RET(updateSliceInfo(qpNum));
+    if ((sliceInfo.tileLen != 0) && (sliceInfo.tileLen < qpThreshold)) {
+        uint64_t useQpNum = (totalLen - 1) / qpThreshold + 1;
+        if (useQpNum > qpNum) {
+            useQpNum = qpNum;
+        }
+        CHK_RET(updateSliceInfo(useQpNum));
+        HCCL_INFO("[HostCpuRoceChannel::%s] The data allocated to each Qp (%llu) is below the Qp Threshold (%u). "
+                  "the count of Qp for data sending is adaptively adjusted to %llu.",
+                  caller, sliceInfo.tileLen, qpThreshold, sliceInfo.useQpNum);
+    }
+    return HCCL_SUCCESS;
+}
+
 static inline CommMemType HcclMemTypeToCommMemType(HcclMemType type)
 {
     switch (type) {
@@ -60,9 +116,22 @@ HostCpuRoceChannel::~HostCpuRoceChannel() {
     if (isHybridMode_ && connections_.size() != 0) {
         auto qpInfo = connections_[0]->GetQpInfo();
         struct MrInfoT mrInfo = {nullptr};
+        std::vector<void *> deregisteredAddrs;
 
         for (uint32_t i = 0; i < hccl::MEM_TYPE_RESERVED; i++) {
             if (localMemMsg_[i].addr == nullptr) {
+                continue;
+            }
+
+            bool alreadyDeregistered = false;
+            for (void *addr : deregisteredAddrs) {
+                if (addr == localMemMsg_[i].addr) {
+                    alreadyDeregistered = true;
+                    break;
+                }
+            }
+            if (alreadyDeregistered) {
+                localMemMsg_[i].addr = nullptr;
                 continue;
             }
 
@@ -74,9 +143,10 @@ HostCpuRoceChannel::~HostCpuRoceChannel() {
             }
 
             if (localMemMsg_[i].notifyId != INVALID_DPU_NOTIFY_ID) {
-                delete[] (int8_t *)localMemMsg_[i].addr;
+                delete reinterpret_cast<uint32_t *>(localMemMsg_[i].addr);
             }
             localMemMsg_[i].addr = nullptr;
+            deregisteredAddrs.push_back(mrInfo.addr);
 
             HCCL_INFO("[~HostCpuRoceChannel] Dereg mem, type=%d, addr:%p, lkey:%d, size:%llu, access:%d",
                 i, mrInfo.addr, mrInfo.lkey, mrInfo.size, mrInfo.access);
@@ -96,38 +166,56 @@ HostCpuRoceChannel::~HostCpuRoceChannel() {
 
 HcclResult HostCpuRoceChannel::ParseInputParam()
 {
-    // 1. 从 endpointHandle_，获得 localEp_ 和 rdmaHandle_
+    Endpoint *localEpPtr = nullptr;
+    CHK_RET(ParseEndpointParam(localEpPtr));
+    ParseChannelParam();
+    CHK_RET(ParseLocalMemHandles(localEpPtr));
+    CHK_RET(ParseRoceCapabilities(localEpPtr));
+    return HCCL_SUCCESS;
+}
+
+HcclResult HostCpuRoceChannel::ParseEndpointParam(Endpoint *&localEpPtr)
+{
+    constexpr const char *caller = "ParseInputParam";
     CHK_PTR_NULL(endpointHandle_);
-    HCCL_INFO("[HostCpuRoceChannel][%s] Start. endpointHandle[0x%llx]", __func__, reinterpret_cast<uint64_t>(endpointHandle_));
-    Endpoint* localEpPtr = reinterpret_cast<Endpoint*>(endpointHandle_);
+    HCCL_INFO("[HostCpuRoceChannel][%s] Start. endpointHandle[0x%llx]", caller,
+        reinterpret_cast<uint64_t>(endpointHandle_));
+    localEpPtr = reinterpret_cast<Endpoint*>(endpointHandle_);
     localEp_ = localEpPtr->GetEndpointDesc();
     rdmaHandle_ = localEpPtr->GetRdmaHandle();
     CHK_PTR_NULL(rdmaHandle_);
+    return HCCL_SUCCESS;
+}
 
-    // 2. 从 channelDesc_，获得 remoteEp_, socket_ 和 notifyNum
+void HostCpuRoceChannel::ParseChannelParam()
+{
     remoteEp_ = channelDesc_.remoteEndpoint;
     socket_ = reinterpret_cast<Hccl::Socket*>(channelDesc_.socket);
     // If HIXL, socket is nullptr for now, will be built later.
     notifyNum_ = channelDesc_.notifyNum;
+}
 
+HcclResult HostCpuRoceChannel::ParseLocalMemHandles(Endpoint *localEpPtr)
+{
+    constexpr const char *caller = "ParseInputParam";
     if (channelDesc_.exchangeAllMems) {  // true for HIXL, false for HCCL
         // 3. Get memHandles from endpoint
-        HCCL_INFO("[HostCpuRoceChannel][%s] exchangeAllMems == True. Get memHandles from endpoint.", __func__);
+        HCCL_INFO("[HostCpuRoceChannel][%s] exchangeAllMems == True. Get memHandles from endpoint.", caller);
         std::shared_ptr<Hccl::LocalRdmaRmaBuffer> *memHandles = nullptr;
         uint32_t memHandleNum = 0;
         CHK_RET(localEpPtr->GetAllMemHandles(reinterpret_cast<void**>(&memHandles), &memHandleNum));
-        HCCL_INFO("[HostCpuRoceChannel][%s] Got memHandleNum[%u].", __func__, memHandleNum);
+        HCCL_INFO("[HostCpuRoceChannel][%s] Got memHandleNum[%u].", caller, memHandleNum);
         for (uint32_t i = 0; i < memHandleNum; ++i) {
             std::shared_ptr<Hccl::LocalRdmaRmaBuffer> &localRdmaBuffer = memHandles[i];
             auto buf = localRdmaBuffer->GetBuf();
             CHK_PTR_NULL(buf);
             HCCL_INFO("[HostCpuRoceChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memInfo[%s].",
-                __func__, i, localRdmaBuffer->GetAddr(), localRdmaBuffer->GetSize(), buf->GetMemInfo().c_str());
+                caller, i, localRdmaBuffer->GetAddr(), localRdmaBuffer->GetSize(), buf->GetMemInfo().c_str());
             localRmaBuffers_.emplace_back(localRdmaBuffer.get());
         }
     } else {
         // 3. 从 channelDesc 的 memHandle，获得 bufs_
-        HCCL_INFO("[HostCpuRoceChannel][%s] exchangeAllMems == false. Get memHandles from channelDesc.", __func__);
+        HCCL_INFO("[HostCpuRoceChannel][%s] exchangeAllMems == false. Get memHandles from channelDesc.", caller);
         CHK_PTR_NULL(channelDesc_.memHandles);
         for (uint32_t i = 0; i < channelDesc_.memHandleNum; ++i) {
             CHK_PTR_NULL(channelDesc_.memHandles[i]);
@@ -135,10 +223,15 @@ HcclResult HostCpuRoceChannel::ParseInputParam()
             localRmaBuffers_.emplace_back(localRdmaBuffer);
         }
     }
+    return HCCL_SUCCESS;
+}
 
+HcclResult HostCpuRoceChannel::ParseRoceCapabilities(Endpoint *localEpPtr)
+{
+    constexpr const char *caller = "ParseInputParam";
     auto* localCpuRoceEpPtr = dynamic_cast<CpuRoceEndpoint *>(localEpPtr);
     if (localCpuRoceEpPtr == nullptr) {
-        HCCL_ERROR("[HostCpuRoceChannel][%s] endpointHandle_ is not CpuRoceEndpoint.", __func__);
+        HCCL_ERROR("[HostCpuRoceChannel][%s] endpointHandle_ is not CpuRoceEndpoint.", caller);
         return HCCL_E_INTERNAL;
     }
     CpuRoceEndpoint::Capabilities caps{};
@@ -148,10 +241,9 @@ HcclResult HostCpuRoceChannel::ParseInputParam()
     constexpr uint64_t TWO_GB = 0x80000000ULL; // 2GB
     if (maxMsgSize_ > TWO_GB) {
         HCCL_RUN_WARNING("[HostCpuRoceChannel][%s] maxMsgSize_[0x%llx] exceeds 2GB, value may be incorrect.",
-            __func__, maxMsgSize_);
+            caller, maxMsgSize_);
     }
-    HCCL_INFO("[HostCpuRoceChannel][%s] maxMsgSize_[0x%llx].", __func__, maxMsgSize_);
-
+    HCCL_INFO("[HostCpuRoceChannel][%s] maxMsgSize_[0x%llx].", caller, maxMsgSize_);
     return HCCL_SUCCESS;
 }
 
@@ -190,6 +282,7 @@ HcclResult HostCpuRoceChannel::BuildSocket()
         ? Hccl::SocketConfig(linkData, port, socketTag, channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER)
         : Hccl::SocketConfig(linkData, port, socketTag);
     CHK_RET(hcomm::SocketMgr::GetInstance(devicePhyId_).GetSocket(socketConfig, socket_));
+    CHK_RET(hcomm::SocketMgr::GetInstance(devicePhyId_).UpdateSocketConfig(socketConfig_, socket_));
     HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. port[%u].", __func__, port);
     return HCCL_SUCCESS;
 }
@@ -373,54 +466,71 @@ HcclResult HostCpuRoceChannel::ExchangeData()
     HCCL_INFO("[HostCpuRoceChannel::%s] Start to SendExchangeData, notifyNum=%u, bufferNum=%u, connNum=%u",
         __func__, notifyNum_, bufferNum_, connNum_);
 
-    // 同步数据打包
+    std::vector<char> sendData{};
+    std::vector<char> recvData{};
+    uint64_t sendSize = 0;
+    CHK_RET(BuildLocalExchangeData(sendData, sendSize));
+    CHK_RET(ExchangePackedData(sendData, sendSize, recvData));
+    CHK_RET(ParseRemoteExchangeData(recvData));
+
+    HCCL_INFO("[HostCpuRoceChannel::%s] Unpack exchange Data success.", __func__);
+    return HCCL_SUCCESS;
+}
+
+HcclResult HostCpuRoceChannel::BuildLocalExchangeData(std::vector<char> &sendData, uint64_t &sendSize)
+{
     Hccl::BinaryStream binaryStream;
     NotifyVecPack(binaryStream);
     CHK_RET(BufferVecPack(binaryStream));
     CHK_RET(ConnVecPack(binaryStream));
-
-    std::vector<char> sendData{};
     binaryStream.Dump(sendData);
-    uint64_t sendSize = sendData.size();
-    std::vector<char> recvData{};
+    sendSize = sendData.size();
+    return HCCL_SUCCESS;
+}
+
+HcclResult HostCpuRoceChannel::ExchangePackedData(std::vector<char> &sendData, uint64_t sendSize,
+    std::vector<char> &recvData)
+{
+    constexpr const char *caller = "ExchangeData";
     uint64_t recvSize = 0;
 
     EXCEPTION_HANDLE_BEGIN
     // 同步发送数据包尺寸
     CHK_PRT_RET(!socket_->Send(reinterpret_cast<void *>(&sendSize), sizeof(sendSize)),
-        HCCL_ERROR("[HostCpuRoceChannel::%s] Send sendSize failed", __func__), HCCL_E_NETWORK);
+        HCCL_ERROR("[HostCpuRoceChannel::%s] Send sendSize failed", caller), HCCL_E_NETWORK);
     HCCL_INFO("[HostCpuRoceChannel::%s] Send size[%llu] of data success. [%llu] bytes sent.",
-        __func__, sendSize, sizeof(sendSize));
+        caller, sendSize, sizeof(sendSize));
 
     // 同步接收数据包尺寸
     CHK_PRT_RET(!socket_->Recv(reinterpret_cast<void *>(&recvSize), sizeof(recvSize)),
-        HCCL_ERROR("[HostCpuRoceChannel::%s] Recv recvSize failed", __func__), HCCL_E_NETWORK);
+        HCCL_ERROR("[HostCpuRoceChannel::%s] Recv recvSize failed", caller), HCCL_E_NETWORK);
     HCCL_INFO("[HostCpuRoceChannel::%s] Receive size[%llu] of data success. [%llu] bytes received.",
-        __func__, recvSize, sizeof(recvSize));
+        caller, recvSize, sizeof(recvSize));
 
     // 同步发送数据
     CHK_PRT_RET(!socket_->Send(reinterpret_cast<void *>(sendData.data()), sendSize),
-        HCCL_ERROR("[HostCpuRoceChannel::%s] Send exchange data failed", __func__), HCCL_E_NETWORK);
+        HCCL_ERROR("[HostCpuRoceChannel::%s] Send exchange data failed", caller), HCCL_E_NETWORK);
     HCCL_INFO("[HostCpuRoceChannel::%s] Send Exchange Data success. [%llu] bytes sent.",
-        __func__, sendSize);
+        caller, sendSize);
 
     // 同步接收数据
-    HCCL_INFO("[HostCpuRoceChannel::%s] Start to Receive Exchange Data", __func__);
+    HCCL_INFO("[HostCpuRoceChannel::%s] Start to Receive Exchange Data", caller);
     recvData.resize(recvSize);
     CHK_PRT_RET(!socket_->Recv(reinterpret_cast<void *>(recvData.data()), recvSize),
-        HCCL_ERROR("[HostCpuRoceChannel::%s] Recv exchange data failed", __func__), HCCL_E_NETWORK);
+        HCCL_ERROR("[HostCpuRoceChannel::%s] Recv exchange data failed", caller), HCCL_E_NETWORK);
     HCCL_INFO("[HostCpuRoceChannel::%s] Receive Exchange Data success. [%llu] bytes received.",
-        __func__, recvSize);
+        caller, recvSize);
     EXCEPTION_HANDLE_END
+    return HCCL_SUCCESS;
+}
 
-    // 同步数据解包
+HcclResult HostCpuRoceChannel::ParseRemoteExchangeData(std::vector<char> &recvData)
+{
     Hccl::BinaryStream recvBinStream(recvData);
     // CHK_RET(HandshakeMsgUnpack(recvBinStream));
     CHK_RET(NotifyVecUnpack(recvBinStream));
     CHK_RET(RmtBufferVecUnpackProc(recvBinStream));
     CHK_RET(ConnVecUnpackProc(recvBinStream));
-
-    HCCL_INFO("[HostCpuRoceChannel::%s] Unpack exchange Data success.", __func__);
     return HCCL_SUCCESS;
 }
  
@@ -600,6 +710,8 @@ HcclResult HostCpuRoceChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNu
     std::lock_guard<std::mutex> lock(remoteMemsMutex_);
  
     uint32_t totalCount = rmtRmaBuffers_.size();
+    rmtTagCopies_.clear();
+    rmtTagCopies_.reserve(totalCount);
     if (totalCount == 0) {
         HCCL_INFO("[GetRemoteMem] No remote memory regions available");
         return HCCL_SUCCESS;
@@ -614,7 +726,8 @@ HcclResult HostCpuRoceChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNu
         remoteMemsPtr_[i].type = rmtRmaBuffer->GetMemType();
         remoteMemsPtr_[i].addr = reinterpret_cast<void *>(rmtRmaBuffer->GetAddr());
         remoteMemsPtr_[i].size = rmtRmaBuffer->GetSize();
-        memTags[i] = const_cast<char*>(rmtRmaBuffer->GetMemInfo().c_str());
+        rmtTagCopies_.emplace_back(rmtRmaBuffer->GetMemInfo());
+        memTags[i] = const_cast<char*>(rmtTagCopies_.back().c_str());
         HCCL_INFO("[%s] addr[%p] size[%zu] rmtRmaBuffer[%p]", 
             __func__, reinterpret_cast<void *>(rmtRmaBuffer->GetAddr()), rmtRmaBuffer->GetSize(), rmtRmaBuffer.get());
     }
@@ -643,41 +756,50 @@ HcclResult HostCpuRoceChannel::GetUserRemoteMem(CommMem **remoteMem, char ***mem
     }
 
     uint32_t userMemCount = static_cast<uint32_t>(rmtRmaBuffers_.size() - 1);
-
     if (!userRemoteMemCacheValid_) {
-        userRemoteMems_.resize(userMemCount);
-        tagCopies_.clear();
-        tagCopies_.reserve(userMemCount);
-        tagPointers_.clear();
-        tagPointers_.reserve(userMemCount);
-
-        for (uint32_t i = 0; i < userMemCount; ++i) {
-            auto &rmtBuffer = rmtRmaBuffers_[i + 1]; // skip cclBuffer at index 0
-            if (rmtBuffer == nullptr) {
-                userRemoteMems_[i].type = COMM_MEM_TYPE_INVALID;
-                userRemoteMems_[i].addr = nullptr;
-                userRemoteMems_[i].size = 0;
-                tagCopies_.emplace_back();
-                tagPointers_.push_back(const_cast<char *>(tagCopies_.back().c_str()));
-                continue;
-            }
-
-            userRemoteMems_[i].type = HcclMemTypeToCommMemType(rmtBuffer->GetMemType());
-            userRemoteMems_[i].addr = reinterpret_cast<void *>(rmtBuffer->GetAddr());
-            userRemoteMems_[i].size = rmtBuffer->GetSize();
-
-            tagCopies_.emplace_back(rmtBuffer->GetMemInfo());
-            tagPointers_.push_back(const_cast<char *>(tagCopies_.back().c_str()));
-        }
-
-        userRemoteMemCacheValid_ = true;
+        CHK_RET(PopulateUserRemoteMemCache(userMemCount));
     }
 
+    SetUserRemoteMemOutput(remoteMem, memTag, memNum, userMemCount);
+    return HCCL_SUCCESS;
+}
+
+HcclResult HostCpuRoceChannel::PopulateUserRemoteMemCache(uint32_t userMemCount)
+{
+    userRemoteMems_.resize(userMemCount);
+    tagCopies_.clear();
+    tagCopies_.reserve(userMemCount);
+    tagPointers_.clear();
+    tagPointers_.reserve(userMemCount);
+
+    for (uint32_t i = 0; i < userMemCount; ++i) {
+        auto &rmtBuffer = rmtRmaBuffers_[i + 1]; // skip cclBuffer at index 0
+        if (rmtBuffer == nullptr) {
+            userRemoteMems_[i].type = COMM_MEM_TYPE_INVALID;
+            userRemoteMems_[i].addr = nullptr;
+            userRemoteMems_[i].size = 0;
+            tagCopies_.emplace_back();
+            tagPointers_.push_back(const_cast<char *>(tagCopies_.back().c_str()));
+            continue;
+        }
+
+        userRemoteMems_[i].type = HcclMemTypeToCommMemType(rmtBuffer->GetMemType());
+        userRemoteMems_[i].addr = reinterpret_cast<void *>(rmtBuffer->GetAddr());
+        userRemoteMems_[i].size = rmtBuffer->GetSize();
+        tagCopies_.emplace_back(rmtBuffer->GetMemInfo());
+        tagPointers_.push_back(const_cast<char *>(tagCopies_.back().c_str()));
+    }
+
+    userRemoteMemCacheValid_ = true;
+    return HCCL_SUCCESS;
+}
+
+void HostCpuRoceChannel::SetUserRemoteMemOutput(CommMem **remoteMem, char ***memTag, uint32_t *memNum,
+    uint32_t userMemCount)
+{
     *remoteMem = userRemoteMems_.data();
     *memTag = tagPointers_.data();
     *memNum = userMemCount;
-
-    return HCCL_SUCCESS;
 }
 
 std::vector<Hccl::QpInfo> HostCpuRoceChannel::GetQpInfos() const
@@ -727,6 +849,18 @@ HcclResult HostCpuRoceChannel::IbvPostRecv() const {
                 HCCL_E_ROCE_CONNECT);
     CHK_PRT_RET(rmtRmaBuffers_.empty(), HCCL_ERROR("[HostCpuRoceChannel::%s] rmtRmaBuffers is Empty", __func__),
                 HCCL_E_ROCE_CONNECT);
+
+    uint64_t requiredRecvSize = 0;
+    CHK_PRT_RET(__builtin_mul_overflow(static_cast<uint64_t>(MEM_BLOCK_SIZE), static_cast<uint64_t>(qpInfo.size()),
+        &requiredRecvSize),
+        HCCL_ERROR("[HostCpuRoceChannel::%s] recv buffer size calculation overflow. blockSize[%u], qpNum[%zu].",
+            __func__, MEM_BLOCK_SIZE, qpInfo.size()),
+        HCCL_E_INTERNAL);
+    uint64_t localBufferSize = localRmaBuffers_[0]->GetSize();
+    CHK_PRT_RET(localBufferSize < requiredRecvSize,
+        HCCL_ERROR("[HostCpuRoceChannel::%s] local recv buffer is too small. bufSize[%llu], required[%llu], "
+            "qpNum[%zu], blockSize[%u].", __func__, localBufferSize, requiredRecvSize, qpInfo.size(), MEM_BLOCK_SIZE),
+        HCCL_E_INTERNAL);
 
     // 准备wr
     HCCL_INFO("[HostCpuRoceChannel::%s] call ibv_post_recv", __func__);
@@ -894,57 +1028,64 @@ HcclResult HostCpuRoceChannel::NotifyWait(const uint32_t localNotifyIdx, const u
 {
     Hccl::TaskParam taskParam{};
     taskParam.beginTime                = hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();    
-
     if (isHybridMode_) {
         return NotifyWaitHybrid(localNotifyIdx, timeout);
     }
-
     CHK_PRT_RET(localNotifyIdx >= localDpuNotifyIds_.size(), HCCL_ERROR("[HostCpuRoceChannel::%s] localNotifyIdx[%u] out of the range of localDpuNotifyIds_[%zu].",
         __func__, localNotifyIdx, localDpuNotifyIds_.size()), HCCL_E_PARA);
 
     uint32_t dpuNotifyId = localDpuNotifyIds_[localNotifyIdx];
-
-    // 1. 准备WR
-    struct ibv_wc wc{};
     std::lock_guard<std::mutex> lock(cq_mutex);
     std::vector<Hccl::QpInfo> qpInfo = GetQpInfos();
     CHK_PRT_RET(qpInfo.empty(), HCCL_ERROR("[HostCpuRoceChannel::%s] qpInfos is Empty", __func__), HCCL_E_ROCE_CONNECT);
     HCCL_INFO("[HostCpuRoceChannel::NotifyWait] poll recvCq = %p, localNotifyIdx = %u, notifyId = %u.",
         qpInfo[0].recvCq, localNotifyIdx, dpuNotifyId);
 
-    // 2.轮询rq_cq
+    CHK_RET(PollNotifyCq(qpInfo, dpuNotifyId, timeout));
+    CHK_RET(IbvPostRecv());
+    return CompleteNotifyWait(taskParam, dpuNotifyId);
+}
+
+HcclResult HostCpuRoceChannel::PollNotifyCq(const std::vector<Hccl::QpInfo> &qpInfo, uint32_t dpuNotifyId,
+    uint32_t timeout)
+{
+    constexpr const char *caller = "NotifyWait";
+    struct ibv_wc wc{};
     auto startTime = std::chrono::steady_clock::now();
     auto waitTime = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::milliseconds(timeout));
     for (uint32_t i = 0; i < qpInfo.size(); i++) {
-        CHK_PRT_RET(qpInfo[i].recvCq == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] recvCq[%u] is null", i, __func__), HCCL_E_INTERNAL);
-        CHK_PRT_RET(qpInfo[i].qp == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] is null", i, __func__), HCCL_E_INTERNAL);
-        CHK_PRT_RET(qpInfo[i].recvCq->context == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] recvCq[%u]->context is null", i, __func__), HCCL_E_INTERNAL);
+        CHK_PRT_RET(qpInfo[i].recvCq == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] recvCq[%u] is null", caller, i), HCCL_E_INTERNAL);
+        CHK_PRT_RET(qpInfo[i].qp == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] is null", caller, i), HCCL_E_INTERNAL);
+        CHK_PRT_RET(qpInfo[i].recvCq->context == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] recvCq[%u]->context is null", caller, i), HCCL_E_INTERNAL);
 
         while (true) {
             auto actualNum = ibv_poll_cq(qpInfo[i].recvCq, 1, &wc);
-            CHK_PRT_RET(actualNum < 0, HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq err. actualNum=%d", __func__, actualNum),
+            CHK_PRT_RET(actualNum < 0, HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq err. actualNum=%d", caller, actualNum),
                         HCCL_E_NETWORK);
 
             if (actualNum > 0 && wc.imm_data == dpuNotifyId) {
                 if (wc.status != IBV_WC_SUCCESS) {
-                    HCCL_ERROR("[HostCpuRoceChannel][%s] ibv_poll_cq return wc.status[%d].", __func__, wc.status);
+                    HCCL_ERROR("[HostCpuRoceChannel][%s] ibv_poll_cq return wc.status[%d].", caller, wc.status);
                     return ReportWcStatusError(wc.status);
                 }
                 HCCL_INFO("[HostCpuRoceChannel::NotifyWait] poll cq success");
                 break;
             } else if (actualNum > 0) {
                 CHK_PRT_RET(true, HCCL_ERROR("[HostCpuRoceChannel::%s] polled cq unexpected. imm_data[%u] != dpuNotifyId[%u]",
-                    __func__, wc.imm_data, dpuNotifyId), HCCL_E_NETWORK);
+                    caller, wc.imm_data, dpuNotifyId), HCCL_E_NETWORK);
             }
 
             if ((std::chrono::steady_clock::now() - startTime) >= waitTime) {
-                CHK_PRT_RET(true, HCCL_ERROR("[HostCpuRoceChannel][%s] call ibv_poll_cq timeout. actualNum=%d", __func__, actualNum),
+                CHK_PRT_RET(true, HCCL_ERROR("[HostCpuRoceChannel][%s] call ibv_poll_cq timeout. actualNum=%d", caller, actualNum),
                             HCCL_E_TIMEOUT);
             }
         }
     }
+    return HCCL_SUCCESS;
+}
 
-    CHK_RET(IbvPostRecv());
+HcclResult HostCpuRoceChannel::CompleteNotifyWait(Hccl::TaskParam &taskParam, uint32_t dpuNotifyId)
+{
     taskParam.taskType                 = Hccl::TaskParamType::TASK_DPU_NOTIFY_WAIT;
     taskParam.taskPara.Notify.notifyID = dpuNotifyId;
     taskParam.taskPara.Notify.value    = 1;
@@ -1063,36 +1204,26 @@ HcclResult HostCpuRoceChannel::WriteWithNotify(
 
     // 计算每个qp需要发送的数据量
     std::vector<Hccl::QpInfo> qpInfo = GetQpInfos();
-    uint32_t useQpNum = qpInfo.size();
-    uint32_t tileLen = tailLen / useQpNum;
-    uint32_t tileLenTail = tailLen - (useQpNum - 1) * tileLen;
-    if ((qpInfo.size() != 1) && (tileLen != 0) && (tileLen < channelDesc_.roceAttr.qpThreshold)) {
-        useQpNum = (tailLen - 1) / channelDesc_.roceAttr.qpThreshold + 1; // 自适应选择QP数发送数据，保证每个qp分担的数据量满足最小阈值
-        if (useQpNum > qpInfo.size()) {
-            useQpNum = qpInfo.size();
-        }
-        tileLen = tailLen / useQpNum;
-        tileLenTail = tailLen - (useQpNum - 1) * tileLen;
-        HCCL_INFO("[HostCpuRoceChannel::%s] The data allocated to each Qp (%u) is below the Qp Threshold (%u). "
-                  "the count of Qp for data sending is adaptively adjusted to %u.",
-                  __func__, tileLen, channelDesc_.roceAttr.qpThreshold, useQpNum);
-    }
+    QpSliceInfo sliceInfo{};
+    CHK_RET(CalculateQpSliceInfo(__func__, tailLen, qpInfo.size(), channelDesc_.roceAttr.qpThreshold, sliceInfo));
 
     // 构造 WR
     Hccl::TaskParam taskParam{};
-    uint32_t wrLen;
+    uint64_t wrLen = 0;
     for (uint32_t i = 0; i < qpInfo.size(); i++) {
-        if (i < useQpNum - 1) {
-            wrLen = tileLen;
-        } else if (i == useQpNum - 1) {
-            wrLen = tileLenTail;
+        if (i < sliceInfo.useQpNum - 1) {
+            wrLen = sliceInfo.tileLen;
+        } else if (i == sliceInfo.useQpNum - 1) {
+            wrLen = sliceInfo.tileLenTail;
         } else {
             wrLen = 0;
         }
         struct ibv_send_wr writeWithNotifyWr{};
         struct ibv_sge sgList{};
         writeWithNotifyWr.sg_list = &sgList;
-        CHK_RET(PrepareWriteWrResource(static_cast<char *>(tailDst) + tileLen * i, static_cast<const char *>(tailSrc) + tileLen * i, wrLen, remoteNotifyIdx, writeWithNotifyWr, taskParam));
+        CHK_RET(PrepareWriteWrResource(static_cast<char *>(tailDst) + sliceInfo.tileLen * i,
+            static_cast<const char *>(tailSrc) + sliceInfo.tileLen * i, wrLen, remoteNotifyIdx,
+            writeWithNotifyWr, taskParam));
         CHK_RET(PostAndCheckSend(qpInfo[i].qp, i, __func__, writeWithNotifyWr));
         HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. qp[%u], wrlen[0x%llx], newWqe[%u], wqeNums_[%u].",
                   __func__, i, wrLen, wqeNums_[i] - wqeNumBefore[i], wqeNums_[i]);
@@ -1178,33 +1309,22 @@ HcclResult HostCpuRoceChannel::PostRdmaOp(const char *caller, ibv_wr_opcode opco
 
     // 2. 构造 WR 并发送
     std::vector<Hccl::QpInfo> qpInfo = GetQpInfos();
-    uint32_t useQpNum = qpInfo.size();
-    uint32_t tileLen = len / useQpNum;
-    uint32_t tileLenTail = len - (useQpNum - 1) * tileLen;
-    if ((tileLen != 0) && (tileLen < channelDesc_.roceAttr.qpThreshold)) {
-        useQpNum = (len - 1) / channelDesc_.roceAttr.qpThreshold + 1; // 自适应选择QP数发送数据，保证每个qp分担的数据量满足最小阈值
-        if (useQpNum > qpInfo.size()) {
-            useQpNum = qpInfo.size();
-        }
-        tileLen = len / useQpNum;
-        tileLenTail = len - (useQpNum - 1) * tileLen;
-        HCCL_INFO("[HostCpuRoceChannel::%s] The data allocated to each Qp (%u) is below the Qp Threshold (%u). "
-                  "the count of Qp for data sending is adaptively adjusted to %u.",
-                  __func__, tileLen, channelDesc_.roceAttr.qpThreshold, useQpNum);
-    }
+    QpSliceInfo sliceInfo{};
+    CHK_RET(CalculateQpSliceInfo(caller, len, qpInfo.size(), channelDesc_.roceAttr.qpThreshold, sliceInfo));
 
-    uint32_t wrLen;
+    uint64_t wrLen = 0;
     for (uint32_t i = 0; i < qpInfo.size(); i++) {
-        if (i < useQpNum - 1) {
-            wrLen = tileLen;
-        } else if (i == useQpNum - 1) {
-            wrLen = tileLenTail;
+        if (i < sliceInfo.useQpNum - 1) {
+            wrLen = sliceInfo.tileLen;
+        } else if (i == sliceInfo.useQpNum - 1) {
+            wrLen = sliceInfo.tileLenTail;
         } else {
             wrLen = 0;
         }
         struct ibv_send_wr wr{};
         struct ibv_sge sg;
-        BuildRdmaWr(caller, opcode, static_cast<char*>(localAddr) + tileLen * i, static_cast<const char*>(remoteAddr) + tileLen * i, wrLen, localIdx, rmtIdx, wr, sg);
+        BuildRdmaWr(caller, opcode, static_cast<char*>(localAddr) + sliceInfo.tileLen * i,
+            static_cast<const char*>(remoteAddr) + sliceInfo.tileLen * i, wrLen, localIdx, rmtIdx, wr, sg);
         CHK_RET(PostAndCheckSend(qpInfo[i].qp, i, caller, wr));
         HCCL_INFO("[HostCpuRoceChannel::%s] Slice SUCCESS. qp[%u] wrLen[0x%llx], wqeNums_[%u]=%d", caller, i, wrLen, i, wqeNums_[i]);
     }
@@ -1298,6 +1418,7 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
 {
     const std::vector<Hccl::QpInfo> qpInfo = GetQpInfos();
     CHK_PRT_RET(qpInfo.empty(), HCCL_ERROR("[HostCpuRoceChannel::%s] qpInfos is Empty", __func__), HCCL_E_ROCE_CONNECT);
+
     uint32_t fenceCount = 0;
     for (uint32_t i = 0; i < qpInfo.size(); i++) {
         if (wqeNums_[i] == 0) {
@@ -1309,49 +1430,66 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
         HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. elements in wqeNums_ are 0.", __func__);
         return HCCL_SUCCESS;
     }
-    
-    auto timeout = std::chrono::milliseconds(FENCE_TIMEOUT_MS);
+
     for (uint32_t i = 0; i < qpInfo.size(); i++) {
-        std::vector<struct ibv_wc> wc(wqeNums_[i]);
-        CHK_PRT_RET(qpInfo[i].sendCq == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] sendCq is null", __func__, i), HCCL_E_INTERNAL);
-        CHK_PRT_RET(qpInfo[i].qp == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] is null", __func__, i), HCCL_E_INTERNAL);
-        CHK_PRT_RET(qpInfo[i].sendCq->context == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] sendCq->context is null", __func__, i), HCCL_E_INTERNAL);
-
-        auto startTime = std::chrono::steady_clock::now();
-        while (true) {
-            int actualNum = IbvPollCq(qpInfo[i].sendCq, wqeNums_[i], wc.data());
-            if (actualNum < 0) {
-                HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] ibv_poll_cq failed. actualNum: %d.", __func__, i, actualNum);
-                return HCCL_E_NETWORK;
-            }
-
-            if (actualNum > wqeNums_[i]) {
-                HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] ibv_poll_cq polled more completions (%d) than expected (%d).",
-                    __func__, i, actualNum, wqeNums_[i]);
-                return HCCL_E_INTERNAL;
-            } else if (actualNum > 0) {
-                for (int j = 0; j < actualNum; j++) {
-                    if (wc[j].status != IBV_WC_SUCCESS) {
-                        HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%d] status: %d.", __func__, j, wc[j].status);
-                        return HCCL_E_NETWORK;
-                    }
-                }
-                wqeNums_[i] -= actualNum; // 减去已经完成的数量，继续等待剩余的完成
-                if (wqeNums_[i] == 0) {
-                    break; // 所有的wqe都已经完成，退出循环
-                }
-                startTime = std::chrono::steady_clock::now(); // 有进展，重置超时计时
-            }
-
-            if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
-                HCCL_ERROR("[HostCpuRoceChannel][%s] qp[%u] call ibv_poll_cq timeout, remaining wqeNum[%u].", __func__, i, wqeNums_[i]);
-                return HCCL_E_TIMEOUT;
-            }
-        }
-        wqeNums_[i] = 0; // 所有的wqe都已经完成，重置计数器
-        HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. wqeNums_[%u]=%d.", __func__, i, wqeNums_[i]);
+        CHK_RET(WaitForQpFenceCompletion(qpInfo, i));
     }
     fenceFlag_ = true;
+    return HCCL_SUCCESS;
+}
+
+HcclResult HostCpuRoceChannel::WaitForQpFenceCompletion(const std::vector<Hccl::QpInfo> &qpInfo, uint32_t qpIdx)
+{
+    constexpr const char *caller = "WaitForFenceCompletion";
+    auto timeout = std::chrono::milliseconds(FENCE_TIMEOUT_MS);
+    std::vector<struct ibv_wc> wc(wqeNums_[qpIdx]);
+    CHK_PRT_RET(qpInfo[qpIdx].sendCq == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] sendCq is null", caller, qpIdx), HCCL_E_INTERNAL);
+    CHK_PRT_RET(qpInfo[qpIdx].qp == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] is null", caller, qpIdx), HCCL_E_INTERNAL);
+    CHK_PRT_RET(qpInfo[qpIdx].sendCq->context == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] sendCq->context is null", caller, qpIdx), HCCL_E_INTERNAL);
+
+    auto startTime = std::chrono::steady_clock::now();
+    while (true) {
+        int actualNum = IbvPollCq(qpInfo[qpIdx].sendCq, wqeNums_[qpIdx], wc.data());
+        CHK_RET(CheckFenceCompletions(wc, actualNum, qpIdx));
+        if (actualNum > 0) {
+            wqeNums_[qpIdx] -= actualNum; // 减去已经完成的数量，继续等待剩余的完成
+            if (wqeNums_[qpIdx] == 0) {
+                break; // 所有的wqe都已经完成，退出循环
+            }
+            startTime = std::chrono::steady_clock::now(); // 有进展，重置超时计时
+        }
+
+        if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
+            HCCL_ERROR("[HostCpuRoceChannel][%s] qp[%u] call ibv_poll_cq timeout, remaining wqeNum[%u].",
+                caller, qpIdx, wqeNums_[qpIdx]);
+            return HCCL_E_TIMEOUT;
+        }
+    }
+    wqeNums_[qpIdx] = 0; // 所有的wqe都已经完成，重置计数器
+    HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. wqeNums_[%u]=%d.", caller, qpIdx, wqeNums_[qpIdx]);
+    return HCCL_SUCCESS;
+}
+
+HcclResult HostCpuRoceChannel::CheckFenceCompletions(const std::vector<struct ibv_wc> &wc, int actualNum,
+    uint32_t qpIdx)
+{
+    constexpr const char *caller = "WaitForFenceCompletion";
+    if (actualNum < 0) {
+        HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] ibv_poll_cq failed. actualNum: %d.", caller, qpIdx, actualNum);
+        return HCCL_E_NETWORK;
+    }
+
+    if (actualNum > wqeNums_[qpIdx]) {
+        HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] ibv_poll_cq polled more completions (%d) than expected (%d).",
+            caller, qpIdx, actualNum, wqeNums_[qpIdx]);
+        return HCCL_E_INTERNAL;
+    }
+    for (int j = 0; j < actualNum; j++) {
+        if (wc[j].status != IBV_WC_SUCCESS) {
+            HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%d] status: %d.", caller, j, wc[j].status);
+            return HCCL_E_NETWORK;
+        }
+    }
     return HCCL_SUCCESS;
 }
 
@@ -1408,16 +1546,10 @@ HcclResult HostCpuRoceChannel::Resume()
 HcclResult HostCpuRoceChannel::CreateNotifyHybird(hccl::MemType notifyType, uint32_t notifyId)
 {
     localNotifyAccess_ = 7;
-    localNotifySize_ = 4;
+    localNotifySize_ = sizeof(uint32_t);
 
-    int8_t *ptr = new (std::nothrow) int8_t[localNotifySize_];
+    uint32_t *ptr = new (std::nothrow) uint32_t(0);
     CHK_PTR_NULL(ptr);
-
-    if (memset_s(ptr, localNotifySize_, 0, localNotifySize_) < 0) {
-        HCCL_ERROR("[HostCpuRoceChannel::CreateNotifyHybird] memset_s failed");
-        delete[] ptr;
-        return HCCL_E_MEMORY;
-    }
 
     struct MrInfoT mrInfo = {nullptr};
     mrInfo.addr = ptr;
@@ -1426,7 +1558,7 @@ HcclResult HostCpuRoceChannel::CreateNotifyHybird(hccl::MemType notifyType, uint
     auto qpInfo = connections_[0]->GetQpInfo();
     if (HrtRaMrReg(qpInfo.qpHandle, &mrInfo) != HCCL_SUCCESS) {
         HCCL_ERROR("[HostCpuRoceChannel::CreateNotifyHybird] MrReg failed");
-        delete[] ptr;
+        delete ptr;
         return HCCL_E_MEMORY;
     }
 
@@ -1446,7 +1578,8 @@ HcclResult HostCpuRoceChannel::CreateNotifyValueBufferHybird()
             hccl::MemType::NOTIFY_SRC_MEM);
         return HCCL_E_MEMORY;
     }
-    *reinterpret_cast<uint32_t *>(localMemMsg_[hccl::MemType::NOTIFY_SRC_MEM].addr) = 1;
+    auto notifyAddr = reinterpret_cast<uint32_t *>(localMemMsg_[hccl::MemType::NOTIFY_SRC_MEM].addr);
+    __atomic_store_n(notifyAddr, 1U, __ATOMIC_RELEASE);
     return HCCL_SUCCESS;
 }
 
@@ -1469,35 +1602,52 @@ HcclResult HostCpuRoceChannel::ExchangeCapability()
 {
     HCCL_INFO("[Hybrid][HostCpuRoceChannel] Starting capability exchange");
 
-    // 1. 构造本地能力信息（使用公共头文件中的默认值）
-    RoCECapability localCap;
+    RoCECapability localCap{};
+    RoCECapability recvCap{};
+    BuildLocalCapability(localCap);
+    CHK_RET(ExchangeCapabilityData(localCap, recvCap));
+    CHK_RET(ParseRemoteCapability(recvCap));
+    if (remoteCap_.magic == 0) {
+        return HCCL_SUCCESS;
+    }
+    NegotiateHybridMode(localCap);
+
+    HCCL_INFO("[Hybrid][HostCpuRoceChannel] Capability exchange success, "
+              "remote commStack=%u, version=%u, mode=%s",
+              static_cast<uint8_t>(remoteCap_.commStack), remoteCap_.version, isHybridMode_ ? "hybrid" : "normal");
+    return HCCL_SUCCESS;
+}
+
+void HostCpuRoceChannel::BuildLocalCapability(RoCECapability &localCap)
+{
     localCap.InitDefaults();
     localCap.nicDeploy = NICDeployment::NIC_DEPLOYMENT_HOST;
     localCap.commStack = CommStackType::COMM_STACK_HOST_CPU_ROCE;
+}
 
-    // 2. 发送本地能力（合并为单次发送：totalLength已包含结构体大小）
+HcclResult HostCpuRoceChannel::ExchangeCapabilityData(const RoCECapability &localCap, RoCECapability &recvCap)
+{
+    constexpr const char *caller = "ExchangeCapability";
     CHK_PRT_RET(!socket_->Send(&localCap, sizeof(localCap)),
-        HCCL_ERROR("[HostCpuRoceChannel::%s] Send exchange localCap failed", __func__), HCCL_E_NETWORK);
+        HCCL_ERROR("[HostCpuRoceChannel::%s] Send exchange localCap failed", caller), HCCL_E_NETWORK);
     HCCL_INFO("[Hybrid][HostCpuRoceChannel] Sent capability, version=%u", localCap.version);
 
-    // 3. 接收对端能力（单次接收）
-    RoCECapability recvCap;
     CHK_PRT_RET(!socket_->Recv(&recvCap, sizeof(recvCap)),
-        HCCL_ERROR("[HostCpuRoceChannel::%s] Recv recvCap failed", __func__), HCCL_E_NETWORK);
+        HCCL_ERROR("[HostCpuRoceChannel::%s] Recv recvCap failed", caller), HCCL_E_NETWORK);
     HCCL_INFO("[Hybrid][HostCpuRoceChannel] recvCap success");
+    return HCCL_SUCCESS;
+}
 
-    // 4. 先检查魔数，如果不对可能是旧版本，需要回退
+HcclResult HostCpuRoceChannel::ParseRemoteCapability(RoCECapability &recvCap)
+{
     if (!RoCECapability::CheckMagic(reinterpret_cast<uint8_t*>(&recvCap), sizeof(recvCap))) {
         HCCL_WARNING("[Hybrid][HostCpuRoceChannel] Magic mismatch, peer may be old version. "
                      "Falling back to native mode.");
-        // 回退到原生模式
         isHybridMode_ = false;
-        // 标记为"跳过混合模式协商"，后续流程继续使用原生模式
         remoteCap_.magic = 0;  // 标记为无效
         return HCCL_SUCCESS;
     }
 
-    // 5. 魔数正确，解析对端能力
     if (!remoteCap_.Deserialize(reinterpret_cast<uint8_t*>(&recvCap), sizeof(recvCap))) {
         HCCL_ERROR("[Hybrid][HostCpuRoceChannel] Failed to deserialize capability");
         return HCCL_E_PARA;
@@ -1508,28 +1658,29 @@ HcclResult HostCpuRoceChannel::ExchangeCapability()
         HCCL_ERROR("[Hybrid][HostCpuRoceChannel] Capability validation failed");
         return HCCL_E_INTERNAL;
     }
+    return HCCL_SUCCESS;
+}
 
-    // 7. 版本兼容性处理（高版本兼容低版本）
+void HostCpuRoceChannel::NegotiateHybridMode(const RoCECapability &localCap)
+{
     if (remoteCap_.version > ROCE_CAPABILITY_VERSION) {
         // 对端版本更高，使用本地版本的功能集（最小公分母）
         HCCL_INFO("[Hybrid][HostCpuRoceChannel] Remote version %u > local %u, using local version features",
-            remoteCap_.version, ROCE_CAPABILITY_VERSION);
+            remoteCap_.version, localCap.version);
     } else if (remoteCap_.version < ROCE_CAPABILITY_VERSION) {
         // 对端版本更低，使用对端版本的功能集（向下兼容）
         HCCL_INFO("[Hybrid][HostCpuRoceChannel] Remote version %u < local %u, using remote version features",
-            remoteCap_.version, ROCE_CAPABILITY_VERSION);
+            remoteCap_.version, localCap.version);
     }
 
     isHybridMode_ = (remoteCap_.commStack == CommStackType::COMM_STACK_TRANSPORT_IBVERBS) ? true : false;
-
-    HCCL_INFO("[Hybrid][HostCpuRoceChannel] Capability exchange success, "
-              "remote commStack=%u, version=%u, mode=%s",
-              static_cast<uint8_t>(remoteCap_.commStack), remoteCap_.version, isHybridMode_ ? "hybrid" : "normal");
-    return HCCL_SUCCESS;
 }
 
 HcclResult HostCpuRoceChannel::RegisterUserMemHybird()
 {
+    CHK_PRT_RET(localRmaBuffers_.empty(), HCCL_ERROR("[Hybrid] localRmaBuffers_ is empty"), HCCL_E_INTERNAL);
+    CHK_PTR_NULL(localRmaBuffers_[0]);
+
     struct MrInfoT mrInfo = {nullptr};
     mrInfo.addr = reinterpret_cast<void *>(localRmaBuffers_[0]->GetAddr());
     mrInfo.size = localRmaBuffers_[0]->GetSize();
@@ -1542,6 +1693,24 @@ HcclResult HostCpuRoceChannel::RegisterUserMemHybird()
     localMemMsg_[hccl::USER_OUTPUT_MEM].memType = hccl::USER_OUTPUT_MEM;
     localMemMsg_[hccl::USER_OUTPUT_MEM].len = localRmaBuffers_[0]->GetSize();
     localMemMsg_[hccl::USER_OUTPUT_MEM].notifyId = INVALID_DPU_NOTIFY_ID;
+
+    Hccl::LocalRdmaRmaBuffer *inputRmaBuffer = localRmaBuffers_.size() > 1 ? localRmaBuffers_[1] : localRmaBuffers_[0];
+    CHK_PTR_NULL(inputRmaBuffer);
+    localMemMsg_[hccl::USER_INPUT_MEM].addr = reinterpret_cast<void *>(inputRmaBuffer->GetAddr());
+    localMemMsg_[hccl::USER_INPUT_MEM].memType = hccl::USER_INPUT_MEM;
+    localMemMsg_[hccl::USER_INPUT_MEM].len = inputRmaBuffer->GetSize();
+    localMemMsg_[hccl::USER_INPUT_MEM].notifyId = INVALID_DPU_NOTIFY_ID;
+    if (inputRmaBuffer == localRmaBuffers_[0]) {
+        localMemMsg_[hccl::USER_INPUT_MEM].lkey = localMemMsg_[hccl::USER_OUTPUT_MEM].lkey;
+        return HCCL_SUCCESS;
+    }
+
+    struct MrInfoT inputMrInfo = {nullptr};
+    inputMrInfo.addr = reinterpret_cast<void *>(inputRmaBuffer->GetAddr());
+    inputMrInfo.size = inputRmaBuffer->GetSize();
+    inputMrInfo.access = 7;
+    CHK_RET(HrtRaMrReg(qpInfo.qpHandle, &inputMrInfo));
+    localMemMsg_[hccl::USER_INPUT_MEM].lkey = inputMrInfo.lkey;
 
     return HCCL_SUCCESS;
 }
@@ -1574,7 +1743,7 @@ HcclResult HostCpuRoceChannel::BuildExchangeDataHybird()
     CHK_SAFETY_FUNC_RET(memcpy_s(data, size, reinterpret_cast<void *>(&localMemMsg_[hccl::USER_OUTPUT_MEM]), sizeof(hccl::MemMsg)));
     data += sizeof(hccl::MemMsg);
     size -= sizeof (hccl::MemMsg);
-    CHK_SAFETY_FUNC_RET(memcpy_s(data, size, reinterpret_cast<void *>(&localMemMsg_[hccl::USER_OUTPUT_MEM]), sizeof(hccl::MemMsg)));
+    CHK_SAFETY_FUNC_RET(memcpy_s(data, size, reinterpret_cast<void *>(&localMemMsg_[hccl::USER_INPUT_MEM]), sizeof(hccl::MemMsg)));
     data += sizeof(hccl::MemMsg);
     size -= sizeof (hccl::MemMsg);
 
@@ -1641,6 +1810,7 @@ HcclResult HostCpuRoceChannel::ConnectSingleQpHybrid(std::function<bool()> needS
     auto qpInfo = connections_[0]->GetQpInfo();
     bool hasSocket = (socket_ != nullptr);
     if (!hasSocket) {
+        CHK_PTR_NULL(socketConfig_);
         CHK_RET(hcomm::SocketMgr::GetInstance(devicePhyId_).GetSocket(*socketConfig_, socket_));
     }
     CHK_RET(HrtRaQpConnectAsync(qpInfo.qpHandle, socket_->GetFdHandle(), needStop));
@@ -1781,19 +1951,17 @@ HcclResult HostCpuRoceChannel::NotifyWaitHybrid(uint32_t localNotifyIdx, uint32_
     uint32_t pollTimeout = (timeout == 0) ? DEFAULT_NOTIFY_POLL_TIMEOUT_MS : timeout;
     uint32_t pollInterval = 1;
     
-    // 使用原子操作读取 Notify 内存
-    std::atomic<uint32_t>* notifyAddr =
-        reinterpret_cast<std::atomic<uint32_t>*>(localMemMsg_[type].addr);
-    const uint64_t expectedValue = 1;
+    uint32_t *notifyAddr = reinterpret_cast<uint32_t *>(localMemMsg_[type].addr);
+    const uint32_t expectedValue = 1U;
     
     auto startTime = std::chrono::steady_clock::now();
     auto waitTime = std::chrono::milliseconds(pollTimeout);
     
     while (true) {
         // 使用原子操作读取，确保内存可见性
-        if (notifyAddr->load(std::memory_order_acquire) == expectedValue) {
+        if (__atomic_load_n(notifyAddr, __ATOMIC_ACQUIRE) == expectedValue) {
             // 读取成功后清零，为下一次通知做准备
-            notifyAddr->store(0, std::memory_order_release);
+            __atomic_store_n(notifyAddr, 0U, __ATOMIC_RELEASE);
             HCCL_INFO("[Hybrid] NotifyWaitHybrid success");
             return HCCL_SUCCESS;
         }
