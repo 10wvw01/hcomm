@@ -89,9 +89,19 @@ HcclResult UbRegedMemMgr::UnregisterMemory(void* memHandle)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     CHK_PTR_NULL(this->localUbRmaBufferMgr_);
+    CHK_PTR_NULL(memHandle);
 
     Hccl::LocalUbRmaBuffer* buffer = static_cast<Hccl::LocalUbRmaBuffer*>(memHandle);
-    CHK_PTR_NULL(buffer);
+    auto it = std::find_if(allRegisteredBuffers_.begin(), allRegisteredBuffers_.end(),
+            [buffer](const std::shared_ptr<Hccl::LocalUbRmaBuffer>& ptr) {
+                return ptr.get() == buffer;
+            });
+
+    if (it == allRegisteredBuffers_.end()) {
+        HCCL_ERROR("[UbRegedMemMgr][UnregisterMemory] Memory not found in vector!");
+        return HCCL_E_NOT_FOUND;
+    }
+
     auto bufferInfo = buffer->GetBufferInfo();
 
     // 从LocalRamBuffer计数器删除
@@ -106,21 +116,13 @@ HcclResult UbRegedMemMgr::UnregisterMemory(void* memHandle)
     }
     
     // 删除vector中的LocalUbRmaBuffer
-    auto it = std::find_if(allRegisteredBuffers_.begin(), allRegisteredBuffers_.end(),
-            [buffer](const std::shared_ptr<Hccl::LocalUbRmaBuffer>& ptr) {
-                return ptr.get() == buffer;
-            });
-
-    if (it == allRegisteredBuffers_.end()) {
-        HCCL_ERROR("[UbRegedMemMgr][UnregisterMemory] Memory not found in vector!");
-        return HCCL_E_NOT_FOUND;
-    }
-
+    exportedMemDescs_.erase(buffer);
     allRegisteredBuffers_.erase(it);
     return HCCL_SUCCESS;
 }
 
-HcclResult UbRegedMemMgr::GetMemDesc(const EndpointDesc endpointDesc, Hccl::LocalUbRmaBuffer *localUbRmaBuffer) 
+HcclResult UbRegedMemMgr::BuildMemDesc(const EndpointDesc endpointDesc, Hccl::LocalUbRmaBuffer *localUbRmaBuffer,
+    std::vector<char> &memDesc)
 {
     auto                      dto = localUbRmaBuffer->GetExchangeDto();
     Hccl::BinaryStream        localUbRmaBufferStream;
@@ -145,23 +147,36 @@ HcclResult UbRegedMemMgr::GetMemDesc(const EndpointDesc endpointDesc, Hccl::Loca
                        tempLocalEndpointDesc.begin(), 
                        tempLocalEndpointDesc.end());
 
-    // 内存描述符拷贝
-    localUbRmaBuffer->Desc = std::move(tempLocalMemDesc);
+    memDesc = std::move(tempLocalMemDesc);
     return HCCL_SUCCESS;
 }
 
 HcclResult UbRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc, void *memHandle, void **memDesc, uint32_t *memDescLen)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
+    CHK_PTR_NULL(memHandle);
+    CHK_PTR_NULL(memDesc);
+    CHK_PTR_NULL(memDescLen);
+
+    auto it = std::find_if(allRegisteredBuffers_.begin(), allRegisteredBuffers_.end(),
+        [memHandle](const std::shared_ptr<Hccl::LocalUbRmaBuffer> &buffer) {
+            return buffer != nullptr && buffer.get() == memHandle;
+        });
+    if (it == allRegisteredBuffers_.end()) {
+        HCCL_ERROR("[UbRegedMemMgr][MemoryExport] memHandle[%p] is not registered.", memHandle);
+        return HCCL_E_NOT_FOUND;
+    }
 
     // 获取序列化信息
-    Hccl::LocalUbRmaBuffer *localUbRmaBuffer = reinterpret_cast<Hccl::LocalUbRmaBuffer *>(memHandle);
-    
-    // 获取序列化信息
-    CHK_RET(GetMemDesc(endpointDesc, localUbRmaBuffer));
+    Hccl::LocalUbRmaBuffer *localUbRmaBuffer = it->get();
+    std::shared_ptr<std::vector<char>> exportedMemDesc;
+    EXCEPTION_CATCH((exportedMemDesc = std::make_shared<std::vector<char>>()), return HCCL_E_PTR);
+    CHK_SMART_PTR_NULL(exportedMemDesc);
+    CHK_RET(BuildMemDesc(endpointDesc, localUbRmaBuffer, *exportedMemDesc));
 
-    *memDescLen = static_cast<uint32_t>(localUbRmaBuffer->Desc.size());
-    *memDesc = static_cast<void *>(localUbRmaBuffer->Desc.data());
+    exportedMemDescs_[localUbRmaBuffer].push_back(exportedMemDesc);
+    *memDescLen = static_cast<uint32_t>(exportedMemDesc->size());
+    *memDesc = static_cast<void *>(exportedMemDesc->data());
 
     return HCCL_SUCCESS;
 }

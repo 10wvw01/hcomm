@@ -100,7 +100,8 @@ function(hcomm_experimental_plugin_common target_name output_name)
         ${HCOMM_SOURCE_DIR}/src/framework/op_base/src
         ${HCOMM_SOURCE_DIR}/src/base_comm/common
         ${HCOMM_SOURCE_DIR}/src/base_comm/common/device
-        ${HCOMM_SOURCE_DIR}/src/base_comm/primitives/api_c_adpt
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/api_c_adpt
+        ${HCOMM_SOURCE_DIR}/src/base_comm/resources/api_c_adpt/nic_plugin
         ${HCOMM_SOURCE_DIR}/src/base_comm/resources/ccu/pub_inc
         ${HCOMM_SOURCE_DIR}/src/base_comm/resources/ccu/ccu_device
         ${HCOMM_SOURCE_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp

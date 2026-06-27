@@ -73,7 +73,7 @@ HcclResult DpuNotifyManager::AllocNotifyIds(uint32_t notifyNum,
         return HCCL_E_PARA;
     }
 
-    std::lock_guard<std::mutex> lock(mtxAlloc_);
+    std::lock_guard<std::mutex> lock(mtx_);
 
     notifyIds.resize(notifyNum);
 
@@ -81,7 +81,7 @@ HcclResult DpuNotifyManager::AllocNotifyIds(uint32_t notifyNum,
         int notifyId = AllocSingleNotifyId();
         if (notifyId == -1) {
             // 空间不足，释放之前的申请，并报错
-            FreeNotifyIds(i, notifyIds);
+            FreeNotifyIdsUnlocked(i, notifyIds);
             HCCL_ERROR("[DpuNotifyManager::%s] no free notify to alloc.", __func__);
             return HCCL_E_MEMORY;
         }
@@ -119,12 +119,17 @@ HcclResult DpuNotifyManager::FreeNotifyIds(uint32_t notifyNum, std::vector<uint3
         return HCCL_E_PARA;
     }
 
-    std::lock_guard<std::mutex> lock(mtxFree_);
+    std::lock_guard<std::mutex> lock(mtx_);
 
+    FreeNotifyIdsUnlocked(notifyNum, notifyIds);
+    return HCCL_SUCCESS;
+}
+
+void DpuNotifyManager::FreeNotifyIdsUnlocked(uint32_t notifyNum, std::vector<uint32_t> &notifyIds)
+{
     for (uint32_t i = 0; i < notifyNum; ++i) {
         FreeSingleNotifyId(notifyIds[i]);
     }
-    return HCCL_SUCCESS;
 }
 
 }  // namespace Hccl

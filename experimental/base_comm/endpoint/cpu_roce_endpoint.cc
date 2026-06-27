@@ -67,7 +67,7 @@ HcclResult CpuRoceEndpoint::Init()
         ctxHandle_);
 
     EXCEPTION_CATCH(regedMemMgr_ = std::make_unique<RoceRegedMemMgr>(), return HCCL_E_PARA);
-    this->regedMemMgr_->rdmaHandle_ = this->ctxHandle_;
+    regedMemMgr_->SetRdmaHandle(ctxHandle_);
     return HCCL_SUCCESS;
 }
 
@@ -174,11 +174,12 @@ HcclResult CpuRoceEndpoint::GetCapabilities(Capabilities &caps)
     if (!isCapabilitiesAvailable_) {
         // 待 HCCP 提供查询设备支持的最大发送消息的接口后，查询设备实际值。
         capabilities_.maxMsgSize = RDMA_MAX_WR_LENGTH;
-        uint32_t ret = RaGetLbMax(this->regedMemMgr_->rdmaHandle_, &(capabilities_.lbMax));
+        RdmaHandle rdmaHandle = regedMemMgr_->GetRdmaHandle();
+        uint32_t ret = RaGetLbMax(rdmaHandle, &(capabilities_.lbMax));
         CHK_PRT_RET(ret != 0,
             HCCL_ERROR("[CpuRoceEndpoint::GetCapabilities][GetLbMax]errNo[0x%016llx] RaGetLbMax fail. "
             "return[%d], params: rdmaHandle[%p], lbMax[%d]",
-            HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, this->regedMemMgr_->rdmaHandle_, capabilities_.lbMax),
+            HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, rdmaHandle, capabilities_.lbMax),
             HCCL_E_NETWORK);
         isCapabilitiesAvailable_ = true;
     }

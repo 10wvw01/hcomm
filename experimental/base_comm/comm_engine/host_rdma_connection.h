@@ -66,6 +66,7 @@ public:
 
 private:
     HcclResult DestroyQp();
+    void CleanupCreateQpFailure(bool qpCreated);
     bool isValidQpAttr();
 
     Hccl::Socket        *socket_{nullptr};

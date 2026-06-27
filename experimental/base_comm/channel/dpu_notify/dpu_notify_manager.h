@@ -37,9 +37,9 @@ private:
 
     int AllocSingleNotifyId();                   // 申请单个notify
     void FreeSingleNotifyId(uint32_t notifyId);  // 回收单个notify
+    void FreeNotifyIdsUnlocked(uint32_t notifyNum, std::vector<uint32_t> &notifyIds);
 
-    std::mutex mtxAlloc_;
-    std::mutex mtxFree_;
+    std::mutex mtx_;
 };
 }  // namespace hcomm_experimental
 

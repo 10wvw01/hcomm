@@ -48,6 +48,17 @@ public:
         return HCCL_SUCCESS;
     }
 
+    void SetRdmaHandle(RdmaHandle rdmaHandle)
+    {
+        rdmaHandle_ = rdmaHandle;
+    }
+
+    RdmaHandle GetRdmaHandle() const
+    {
+        return rdmaHandle_;
+    }
+
+protected:
     RdmaHandle rdmaHandle_{nullptr};
 };
 }

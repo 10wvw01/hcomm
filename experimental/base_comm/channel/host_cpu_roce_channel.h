@@ -30,6 +30,8 @@
 
 namespace hcomm_experimental {
 
+class Endpoint;
+
 class HostCpuRoceChannel final : public Channel {
 public:
     MAKE_ENUM(RdmaStatus, INIT, SOCKET_OK, CAP_EXCHANGED, QP_CREATED, DATA_EXCHANGE, QP_MODIFIED, CONN_OK)
@@ -83,6 +85,10 @@ private:
 
 private:
     HcclResult ParseInputParam();
+    HcclResult ParseEndpointParam(Endpoint *&localEpPtr);
+    void ParseChannelParam();
+    HcclResult ParseLocalMemHandles(Endpoint *localEpPtr);
+    HcclResult ParseRoceCapabilities(Endpoint *localEpPtr);
     HcclResult StartListen();
     HcclResult BuildSocket();
     HcclResult BuildConnection();
@@ -92,6 +98,9 @@ private:
     HcclResult CheckSocketStatus();
     HcclResult CreateQp();
     HcclResult ExchangeData();
+    HcclResult BuildLocalExchangeData(std::vector<char> &sendData, uint64_t &sendSize);
+    HcclResult ExchangePackedData(std::vector<char> &sendData, uint64_t sendSize, std::vector<char> &recvData);
+    HcclResult ParseRemoteExchangeData(std::vector<char> &recvData);
     HcclResult ModifyQp();
 
     void NotifyVecPack(Hccl::BinaryStream &binaryStream);
@@ -119,6 +128,16 @@ private:
     HcclResult FindLocalBuffer(const uint64_t addr, const uint64_t len, size_t &targetIdx) const;
     HcclResult FindRemoteBuffer(const uint64_t addr, const uint64_t len, size_t &targetIdx) const;
     HcclResult ReportWcStatusError(enum ibv_wc_status status);
+    HcclResult PopulateUserRemoteMemCache(uint32_t userMemCount);
+    void SetUserRemoteMemOutput(CommMem **remoteMem, char ***memTag, uint32_t *memNum, uint32_t userMemCount);
+    HcclResult PollNotifyCq(const std::vector<Hccl::QpInfo> &qpInfo, uint32_t dpuNotifyId, uint32_t timeout);
+    HcclResult CompleteNotifyWait(Hccl::TaskParam &taskParam, uint32_t dpuNotifyId);
+    HcclResult WaitForQpFenceCompletion(const std::vector<Hccl::QpInfo> &qpInfo, uint32_t qpIdx);
+    HcclResult CheckFenceCompletions(const std::vector<struct ibv_wc> &wc, int actualNum, uint32_t qpIdx);
+    void BuildLocalCapability(RoCECapability &localCap);
+    HcclResult ExchangeCapabilityData(const RoCECapability &localCap, RoCECapability &recvCap);
+    HcclResult ParseRemoteCapability(RoCECapability &recvCap);
+    void NegotiateHybridMode(const RoCECapability &localCap);
 
     // Wrapper for stub
     int IbvPollCq(ibv_cq *sendCq, uint32_t numEntries, ibv_wc *wc) const
@@ -158,6 +177,7 @@ private:
     // GetUserRemoteMem 缓存
     bool userRemoteMemCacheValid_{false};
     std::vector<CommMem> userRemoteMems_;
+    std::vector<std::string> rmtTagCopies_;
     std::vector<std::string> tagCopies_;
     std::vector<char*> tagPointers_;
 
