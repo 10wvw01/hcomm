@@ -103,7 +103,6 @@ public:
     const std::vector<CcuProfilingInfo> &GetAllCcuProfilingInfo() { return allCcuProfilingInfos_; };
 
     const std::unordered_set<ChannelHandle> &GetChannels() { return channels_; }
-    const std::unordered_map<uint16_t, ChannelHandle> &GetChannelIdMap() { return channelIdMap_; }
 
 public:
 
@@ -361,7 +360,6 @@ protected:
 private:
     CcuRep::Address CreateAddress();
     CcuRep::LocalAddr CreateLocalAddr(const CcuRep::Variable &token);
-    void RegisterChannel(ChannelHandle channel);
 
 protected:
     GroupOpConfig       moConfig_{0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF};
@@ -376,7 +374,6 @@ private:
     CcuResRepository  resRepo_{};
 
     std::unordered_set<ChannelHandle> channels_{};
-    std::unordered_map<uint16_t, ChannelHandle> channelIdMap_{};
 
     CcuRep::CcuInstrInfo instrInfo_{};
 
