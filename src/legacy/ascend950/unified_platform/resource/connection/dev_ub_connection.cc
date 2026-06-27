@@ -391,21 +391,15 @@ RmaConnStatus DevUbConnection::GetStatus()
                 ubConnTransSeqLen_++;
             }
         }
-        auto base = LinkTraceUbGetConnectStart();
-        if (base == std::chrono::steady_clock::time_point{}) {
-            base = ubConnTransSeqTs_[0]; // 兜底：UbConn 早于 BatchConnectChannels 启动时用首次轮询做基准
-        }
-        auto usSince = [&base](const std::chrono::steady_clock::time_point &t) -> long long {
-            return std::chrono::duration_cast<std::chrono::microseconds>(t - base).count();
+        auto usAbs = [](const std::chrono::steady_clock::time_point &t) -> long long {
+            return std::chrono::duration_cast<std::chrono::microseconds>(t.time_since_epoch()).count();
         };
         static const char *names[7] = {"INIT", "TP_INFO", "JET_CRE", "JET_CRE_OK", "JET_IMP", "READY", "INVALID"};
-        std::string s = StringFormat("[UBConnTrace] link=%u tFirstPoll=%lldus |",
-            ubConnLinkIdx_, ubConnTransSeqLen_ > 0 ? usSince(ubConnTransSeqTs_[0]) : -1);
+        std::string s = StringFormat("[UBConnTrace] link=%u firstPoll=%lldus |",
+            ubConnLinkIdx_, ubConnTransSeqLen_ > 0 ? usAbs(ubConnTransSeqTs_[0]) : -1);
         for (int i = 0; i < ubConnTransSeqLen_; i++) {
-            long long off = usSince(ubConnTransSeqTs_[i]);
-            long long dw = (i + 1 < ubConnTransSeqLen_) ? (usSince(ubConnTransSeqTs_[i + 1]) - off) : 0;
-            s += StringFormat(" %s+%lldus[dw%lldus]",
-                names[static_cast<size_t>(ubConnTransSeqState_[i])], off, dw);
+            s += StringFormat(" %s@%lldus", names[static_cast<size_t>(ubConnTransSeqState_[i])],
+                usAbs(ubConnTransSeqTs_[i]));
         }
         HCCL_RUN_INFO("%s", s.c_str());
     }
