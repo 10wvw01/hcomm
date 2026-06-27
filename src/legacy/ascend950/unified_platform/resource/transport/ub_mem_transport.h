@@ -105,6 +105,7 @@ private:
     bool ubTransRecorded_[UB_STATE_NUM]{false};
     bool ubTraceDumped_{false};
     uint32_t ubLinkIdx_{0};
+    bool ubLinkPropagated_{false}; // [UBConnTrace] 是否已把 linkIdx 传给所属 UbConn
 
     u32          cntNotifyNum{0};
     u32          cntNotifyDescSize{0};
