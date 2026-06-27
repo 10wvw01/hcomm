@@ -57,7 +57,7 @@ HcclResult AicpuTsUbgChannel::BuildConnection()
 
     s32 deviceLogicId;
     CHK_RET(hrtGetDevice(&deviceLogicId));
-    Hccl::TpManager::GetInstance(deviceLogicId).Init();
+    CHK_RET(Hccl::TpManager::GetInstance(deviceLogicId).Init());
 
     // UBG 使用 DevUbUbgConnection，locAddr_/rmtAddr_ 作为 EID 地址
     std::unique_ptr<Hccl::DevUbConnection> ubConn = std::make_unique<Hccl::DevUbUbgConnection>(rdmaHandle_,
