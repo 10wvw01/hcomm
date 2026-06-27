@@ -35,7 +35,8 @@ __pycache__/
 # Agent
 .claude/
 .opencode/
-CLAUDE.md
+# CLAUDE.md 作为 Claude Code 兼容入口提交（薄包装，仅 @AGENTS.md）；个人临时偏好放 CLAUDE.local.md
+CLAUDE.local.md
 
 # Logs
 /logs/
