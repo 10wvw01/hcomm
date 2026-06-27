@@ -94,8 +94,8 @@ TEST_F(ProfilingReporterTest, Call_profilingReporter_api_test)
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
     auto taskInfo1 = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     auto taskInfo2 = std::make_unique<TaskInfo>(0, 1, 1, taskParam, dfxOpInfo);
-    mirrorTaskManager.AddTaskInfo(taskInfo1);
-    mirrorTaskManager.AddTaskInfo(taskInfo2);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo1));
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo2));
 
     ProfilingReporter profilingReporter(&mirrorTaskManager, &ProfilingHandler::GetInstance());
     profilingReporter.Init();
@@ -137,7 +137,7 @@ TEST_F(ProfilingReporterTest, Ut_ReportOp_When_CommImpNullptr_Expect_ReturnNorma
         .endTime = 0,
         .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
     std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
-    mirrorTaskManager.AddTaskInfo(taskInfo);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo));
     ProfilingReporter profilingReporter(&mirrorTaskManager, &ProfilingHandler::GetInstance());
     profilingReporter.Init();
     EXPECT_NO_THROW(profilingReporter.ReportOp(0, true, true));

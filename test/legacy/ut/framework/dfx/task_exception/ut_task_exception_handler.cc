@@ -565,19 +565,19 @@ TEST_F(TaskExceptionHandlerTest, test_process_when_task_more_than_50)
         preTaskInfo->dfxOpInfo_ = shared_ptr<DfxOpInfo>(nullptr);
         preTaskInfo->taskParam_.taskType = TaskParamType::TASK_NOTIFY_WAIT;
         preTaskInfo->taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
-        mirrorTaskManager.AddTaskInfo(preTaskInfo);
+        mirrorTaskManager.AddTaskInfo(std::move(preTaskInfo));
     }
     // 加入当前异常 Task
     auto taskInfo = InitTaskInfo(0, 60); // streamId 0, taskId 60
     taskInfo->dfxOpInfo_ = shared_ptr<DfxOpInfo>(nullptr);
     taskInfo->taskParam_.taskType = TaskParamType::TASK_NOTIFY_WAIT;
     taskInfo->taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
-    mirrorTaskManager.AddTaskInfo(taskInfo);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo));
     // 在异常 Task 后加入10个 Task
     for (uint32_t i = 0; i < 10; ++i) {
         auto postTaskInfo = InitTaskInfo(0, i + 61); // streamId 0, taskId 61-70
         postTaskInfo->taskParam_.taskType = TaskParamType::TASK_NOTIFY_WAIT;
-        mirrorTaskManager.AddTaskInfo(postTaskInfo);
+        mirrorTaskManager.AddTaskInfo(std::move(postTaskInfo));
     }
 
     // 调用 TaskExceptionHandler::Process() 打印异常DFX信息
@@ -613,59 +613,59 @@ TEST_F(TaskExceptionHandlerTest, test_process_when_task_less_than_50)
     // 在异常 Task 前加入一些 Task
     auto taskInfo0 = InitTaskInfo(0, 0);
     taskInfo0->taskParam_.taskType = TaskParamType::TASK_SDMA;
-    mirrorTaskManager.AddTaskInfo(taskInfo0);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo0));
     // TASK_SDMA
     auto taskInfo1 = InitTaskInfo(0, 1);
     taskInfo1->taskParam_.taskType = TaskParamType::TASK_SDMA;
-    mirrorTaskManager.AddTaskInfo(taskInfo1);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo1));
     // TASK_RDMA
     auto taskInfo2 = InitTaskInfo(0, 2);
     taskInfo2->taskParam_.taskType = TaskParamType::TASK_RDMA;
     taskInfo2->taskParam_.taskPara.DMA.notifyID = 0xaaaabbbbcccc;
-    mirrorTaskManager.AddTaskInfo(taskInfo2);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo2));
     // TASK_SEND_PAYLOAD
     auto taskInfo3 = InitTaskInfo(0, 3);
     taskInfo3->taskParam_.taskType = TaskParamType::TASK_SEND_PAYLOAD;
-    mirrorTaskManager.AddTaskInfo(taskInfo3);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo3));
     // TASK_REDUCE_INLINE
     auto taskInfo4 = InitTaskInfo(0, 4);
     taskInfo4->taskParam_.taskType = TaskParamType::TASK_REDUCE_INLINE;
-    mirrorTaskManager.AddTaskInfo(taskInfo4);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo4));
     // TASK_REDUCE_TBE
     auto taskInfo5 = InitTaskInfo(0, 5);
     taskInfo5->taskParam_.taskType = TaskParamType::TASK_REDUCE_TBE;
-    mirrorTaskManager.AddTaskInfo(taskInfo5);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo5));
     // TASK_NOTIFY_RECORD
     auto taskInfo6 = InitTaskInfo(0, 6);
     taskInfo6->taskParam_.taskType = TaskParamType::TASK_NOTIFY_RECORD;
     taskInfo6->taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
-    mirrorTaskManager.AddTaskInfo(taskInfo6);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo6));
     // TASK_NOTIFY_WAIT
     auto taskInfo7 = InitTaskInfo(0, 7);
     taskInfo7->taskParam_.taskType = TaskParamType::TASK_NOTIFY_WAIT;
     taskInfo7->taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
-    mirrorTaskManager.AddTaskInfo(taskInfo7);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo7));
     // TASK_SEND_NOTIFY
     auto taskInfo8 = InitTaskInfo(0, 8);
     taskInfo8->taskParam_.taskType = TaskParamType::TASK_SEND_NOTIFY;
     taskInfo8->taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
-    mirrorTaskManager.AddTaskInfo(taskInfo8);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo8));
     // TASK_WRITE_WITH_NOTIFY
     auto taskInfo9 = InitTaskInfo(0, 9);
     taskInfo9->taskParam_.taskType = TaskParamType::TASK_WRITE_WITH_NOTIFY;
     taskInfo9->taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
-    mirrorTaskManager.AddTaskInfo(taskInfo9);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo9));
     // TASK_WRITE_REDUCE_WITH_NOTIFY
     auto taskInfo10 = InitTaskInfo(0, 10);
     taskInfo10->taskParam_.taskType = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
     taskInfo10->taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
-    mirrorTaskManager.AddTaskInfo(taskInfo10);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo10));
     // 加入当前异常 Task
     auto curTaskInfo = InitTaskInfo(0, 11); // streamId 0, taskId 11
     curTaskInfo->dfxOpInfo_ = shared_ptr<DfxOpInfo>(nullptr);
     curTaskInfo->taskParam_.taskType = TaskParamType::TASK_NOTIFY_WAIT;
     curTaskInfo->taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
-    mirrorTaskManager.AddTaskInfo(curTaskInfo);
+    mirrorTaskManager.AddTaskInfo(std::move(curTaskInfo));
 
     MOCKER(TaskExceptionHandler::PrintAicpuErrorMessage).stubs();
     // 调用 TaskExceptionHandler::Process() 打印异常DFX信息
@@ -736,7 +736,7 @@ TEST_F(TaskExceptionHandlerTest, test_process_ccu)
     auto curTaskInfo = InitTaskInfo(0, 0); // streamId 0, taskId 0
     curTaskInfo->dfxOpInfo_ = shared_ptr<DfxOpInfo>(nullptr);
     curTaskInfo->taskParam_.taskType = TaskParamType::TASK_CCU;
-    mirrorTaskManager.AddTaskInfo(curTaskInfo);
+    mirrorTaskManager.AddTaskInfo(std::move(curTaskInfo));
 
     MOCKER(GetCcuErrorMsg).stubs().will(invoke(MockGetCcuErrorMsg));
 
@@ -877,7 +877,7 @@ TEST_F(TaskExceptionHandlerTest, Ut_ProcessAivException_When_Normal_Expect_Print
     // 打桩GlobalMirrorTasks
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 1);
-    mirrorTaskManager.AddTaskInfo(taskInfo);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo));
 
     // 清理
     globalMirrorTasks.DestroyQueue(0, 0);
@@ -910,7 +910,7 @@ TEST_F(TaskExceptionHandlerTest, Ut_ProcessAivException_When_MallocFailure_Expec
     // 打桩GlobalMirrorTasks
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 1);
-    mirrorTaskManager.AddTaskInfo(taskInfo);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo));
 
     // 清理
     globalMirrorTasks.DestroyQueue(0, 0);
@@ -942,7 +942,7 @@ TEST_F(TaskExceptionHandlerTest, Ut_ProcessAivException_When_MemcpyFailure_Expec
     // 打桩GlobalMirrorTasks
     GlobalMirrorTasks &globalMirrorTasks = GlobalMirrorTasks::Instance();
     MirrorTaskManager mirrorTaskManager(0, &globalMirrorTasks, 1);
-    mirrorTaskManager.AddTaskInfo(taskInfo);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo));
 
     // 清理
     globalMirrorTasks.DestroyQueue(0, 0);
