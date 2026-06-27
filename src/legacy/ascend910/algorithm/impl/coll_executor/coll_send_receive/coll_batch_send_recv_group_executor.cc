@@ -22,9 +22,30 @@ CollBatchSendRecvGroupExecutor::CollBatchSendRecvGroupExecutor(const HcclDispatc
 HcclResult CollBatchSendRecvGroupExecutor::CalcBufferSliceSize()
 {
     u32 bufferSliceNum = GROUP_MAX_CONCURRENT;
-    u32 alignSize = HCCL_MIN_SLICE_ALIGN_910B; // 对齐
-    bufferSliceSize_ = algResResp_->cclInputMem.size() / alignSize / bufferSliceNum * alignSize; // cclInp
-    HCCL_INFO("[CollBatchSendRecvGroupExecutor][CalcBufferSliceSize] bufferSliceSize_[%llu]", bufferSliceSize_);
+    u32 alignSize = HCCL_MIN_SLICE_ALIGN_910B;
+    bufferSliceSize_ = algResResp_->cclInputMem.size() / alignSize / bufferSliceNum * alignSize;
+    // RDMA uses CCLOutput exclusively: split into two halves A(send scratch) / B(recv scratch),
+    // then each half split into X/Y for ping-pong double buffering
+    rdmaDataBlockSize_ = algResResp_->cclOutputMem.size() / alignSize / RDMA_STREAM_NUM * alignSize;
+    rdmaPingPongHalfSize_ = rdmaDataBlockSize_ / alignSize / 2 * alignSize;
+    HCCL_INFO("[CollBatchSendRecvGroupExecutor][CalcBufferSliceSize] bufferSliceSize_[%llu] "
+        "rdmaDataBlockSize_[%llu] rdmaPingPongHalfSize_[%llu]",
+        bufferSliceSize_, rdmaDataBlockSize_, rdmaPingPongHalfSize_);
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollBatchSendRecvGroupExecutor::CalcPingPongHalfSize()
+{
+    u32 pingPongSliceNum = GROUP_MAX_CONCURRENT * 2;
+    u32 alignSize = HCCL_MIN_SLICE_ALIGN_910B;
+    bufferSliceSize_ = algResResp_->cclInputMem.size() / alignSize / pingPongSliceNum * alignSize;
+    // RDMA uses CCLOutput exclusively: split into two halves A(send scratch) / B(recv scratch),
+    // then each half split into X/Y for ping-pong double buffering
+    rdmaDataBlockSize_ = algResResp_->cclOutputMem.size() / alignSize / RDMA_STREAM_NUM * alignSize;
+    rdmaPingPongHalfSize_ = rdmaDataBlockSize_ / alignSize / 2 * alignSize;
+    HCCL_INFO("[CollBatchSendRecvGroupExecutor][CalcPingPongHalfSize] pingPong halfSize[%llu] "
+        "rdmaDataBlockSize_[%llu] rdmaPingPongHalfSize_[%llu]",
+        bufferSliceSize_, rdmaDataBlockSize_, rdmaPingPongHalfSize_);
     return HCCL_SUCCESS;
 }
 
@@ -53,6 +74,57 @@ HcclResult CollBatchSendRecvGroupExecutor::OrganizeRecvItemByStream()
         recvDeque_.pop_front();
     }
     HCCL_INFO("OrganizeRecvItemByStream Done!");
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollBatchSendRecvGroupExecutor::SeparateRdmaTasks()
+{
+    // Determine pod (server/supernode) membership — same approach as alltoallv_direct_fullmesh
+    u32 devNumInlocalPod = INVALID_VALUE_RANKSIZE;
+    u32 rankIdxInPod = INVALID_VALUE_RANKID;
+    bool isA2MultiModule = topoAttr_.deviceType == DevType::DEV_TYPE_910B &&
+                            !topoAttr_.isSingleMeshAggregation;
+    if (static_cast<bool>(topoMatcher_->GetExternalInputInterHccsDisable()) || isA2MultiModule) {
+        CHK_RET(topoMatcher_->GetLocalServerRankSize(topoAttr_.userRank, devNumInlocalPod, rankIdxInPod));
+    } else {
+        CHK_RET(topoMatcher_->GetLocalSuperPodRankSize(topoAttr_.userRank, devNumInlocalPod, rankIdxInPod));
+    }
+
+    u32 podStartRank = topoAttr_.userRank - rankIdxInPod;
+    u32 podEndRank = podStartRank + devNumInlocalPod - 1;
+    HCCL_INFO("[SeparateRdmaTasks] userRank[%u] pod[%u-%u] devNumInlocalPod[%u] rankIdxInPod[%u]",
+        topoAttr_.userRank, podStartRank, podEndRank, devNumInlocalPod, rankIdxInPod);
+
+    // Separate send items: same pod stays in sendDeque_ (SDMA), cross-pod goes to rdmaSendDeque_
+    std::deque<HcclSendRecvItem*> sdmaSendDeque;
+    while (!sendDeque_.empty()) {
+        HcclSendRecvItem* item = sendDeque_.front();
+        sendDeque_.pop_front();
+        if (item->remoteRank >= podStartRank && item->remoteRank <= podEndRank) {
+            sdmaSendDeque.push_back(item);
+        } else {
+            rdmaSendDeque_.push_back(item);
+            HCCL_INFO("[SeparateRdmaTasks] Send item remoteRank[%u] is RDMA (cross-pod)", item->remoteRank);
+        }
+    }
+    sendDeque_ = std::move(sdmaSendDeque);
+
+    // Separate recv items: same pod stays in recvDeque_ (SDMA), cross-pod goes to rdmaRecvDeque_
+    std::deque<HcclSendRecvItem*> sdmaRecvDeque;
+    while (!recvDeque_.empty()) {
+        HcclSendRecvItem* item = recvDeque_.front();
+        recvDeque_.pop_front();
+        if (item->remoteRank >= podStartRank && item->remoteRank <= podEndRank) {
+            sdmaRecvDeque.push_back(item);
+        } else {
+            rdmaRecvDeque_.push_back(item);
+            HCCL_INFO("[SeparateRdmaTasks] Recv item remoteRank[%u] is RDMA (cross-pod)", item->remoteRank);
+        }
+    }
+    recvDeque_ = std::move(sdmaRecvDeque);
+
+    HCCL_INFO("[SeparateRdmaTasks] Done! SDMA send[%zu] recv[%zu], RDMA send[%zu] recv[%zu]",
+        sendDeque_.size(), recvDeque_.size(), rdmaSendDeque_.size(), rdmaRecvDeque_.size());
     return HCCL_SUCCESS;
 }
 
@@ -90,22 +162,30 @@ HcclResult CollBatchSendRecvGroupExecutor::Orchestrate(OpParam& param, AlgResour
             param.tag.c_str(), DURATION_US(TIME_NOW() - startut));
         return HCCL_SUCCESS;
     }
-    CHK_RET(CalcBufferSliceSize());
-
     bool isBig = false;
     CHK_RET(isGroupBigCount(param.BatchSendRecvDataDes.sendRecvItemsPtr, param.BatchSendRecvDataDes.itemNum, isBig));
+    CHK_RET(SeparateRdmaTasks());
     if (isBig) {
+        CHK_RET(CalcPingPongHalfSize()); // 10 halves for ping-pong double buffering + RDMA
         CHK_RET(OrganizeSendItemByStream());
         CHK_RET(OrganizeRecvItemByStream());
 
         CHK_RET(CalcSendSlices());
         CHK_RET(CalcRecvSlices());
 
+        CHK_RET(CalcRdmaSendSlices());
+        CHK_RET(CalcRdmaRecvSlices());
+
         CHK_RET(RunLoopBig(param));
     } else {
         // 不用按照streamId入队
+        CHK_RET(CalcBufferSliceSize()); // 8 slices for small data path
         CHK_RET(CalcSendSlicesSmall());
         CHK_RET(CalcRecvSlicesSmall());
+
+        CHK_RET(CalcRdmaSendSlices());
+        CHK_RET(CalcRdmaRecvSlices());
+
         CHK_RET(RunLoopSmall(param));
     }
 
@@ -118,19 +198,35 @@ HcclResult CollBatchSendRecvGroupExecutor::MainPostSubWait(Stream& mainStream)
 {
     // 主流通知所有从流开始
     for (u32 i  = 0; i < sendStreamNum_; i++){
-        if (!sendDataSilcesBySendStream_[i].empty()){ // 只对有任务的流进行同步，减少开销
+        // if (!sendDataSilcesBySendStream_[i].empty()){ // 只对有任务的流进行同步，减少开销
             CHK_RET(LocalNotify::Post(mainStream, dispatcher_, algResResp_->notifiesAux[i], PROF_STAGE_0));
             CHK_RET(LocalNotify::Wait(algResResp_->slaveStreams[i], dispatcher_, algResResp_->notifiesAux[i], PROF_STAGE_0));
             HCCL_INFO("MainPost, Send[%u] Wait", i);
-        }
+        // }
     }
 
     for (u32 i  = 0; i < recvStreamNum_; i++){
-        if (!recvDataSilcesByRecvStream_[i].empty()){
+        // if (!recvDataSilcesByRecvStream_[i].empty()){
             CHK_RET(LocalNotify::Post(mainStream, dispatcher_, algResResp_->notifiesAux[i + sendStreamNum_], PROF_STAGE_0));
             CHK_RET(LocalNotify::Wait(algResResp_->slaveStreams[i + sendStreamNum_], dispatcher_, algResResp_->notifiesAux[i + sendStreamNum_], PROF_STAGE_0));
             HCCL_INFO("MainPost, Recv[%u] Wait", i);
-        }
+        // }
+    }
+
+    // RDMA stream sync
+    u32 rdmaSendStreamIdx = sendStreamNum_ + recvStreamNum_;
+    u32 rdmaRecvStreamIdx = sendStreamNum_ + recvStreamNum_ + 1;
+    if (!rdmaSendSlices_.empty()) {
+        CHK_RET(LocalNotify::Post(mainStream, dispatcher_, algResResp_->notifiesAux[rdmaSendStreamIdx], PROF_STAGE_0));
+        CHK_RET(LocalNotify::Wait(algResResp_->slaveStreams[rdmaSendStreamIdx], dispatcher_,
+            algResResp_->notifiesAux[rdmaSendStreamIdx], PROF_STAGE_0));
+        HCCL_INFO("MainPost, RdmaSend Wait");
+    }
+    if (!rdmaRecvSlices_.empty()) {
+        CHK_RET(LocalNotify::Post(mainStream, dispatcher_, algResResp_->notifiesAux[rdmaRecvStreamIdx], PROF_STAGE_0));
+        CHK_RET(LocalNotify::Wait(algResResp_->slaveStreams[rdmaRecvStreamIdx], dispatcher_,
+            algResResp_->notifiesAux[rdmaRecvStreamIdx], PROF_STAGE_0));
+        HCCL_INFO("MainPost, RdmaRecv Wait");
     }
 
     return HCCL_SUCCESS;
@@ -140,42 +236,44 @@ HcclResult CollBatchSendRecvGroupExecutor::MainWaitSubPost(Stream& mainStream)
 {
     // 最后主流等待所有从流结束
     for (u32 i  = 0; i < sendStreamNum_; i++){
-        if (!sendDataSilcesBySendStream_[i].empty()){ // 只对有任务的流进行同步，减少开销
+        // if (!sendDataSilcesBySendStream_[i].empty()){ // 只对有任务的流进行同步，减少开销
             CHK_RET(LocalNotify::Post(algResResp_->slaveStreams[i], dispatcher_, algResResp_->notifiesMain[i], PROF_STAGE_0));
             CHK_RET(LocalNotify::Wait(mainStream, dispatcher_, algResResp_->notifiesMain[i], PROF_STAGE_0));
             HCCL_INFO("MainWait, Send[%u] Post", i);
-        }
+        // }
     }
 
     for (u32 i  = 0; i < recvStreamNum_; i++){
-        if (!recvDataSilcesByRecvStream_[i].empty()){
+        // if (!recvDataSilcesByRecvStream_[i].empty()){
             CHK_RET(LocalNotify::Post(algResResp_->slaveStreams[i + sendStreamNum_], dispatcher_, algResResp_->notifiesMain[i + sendStreamNum_], PROF_STAGE_0));
             CHK_RET(LocalNotify::Wait(mainStream, dispatcher_, algResResp_->notifiesMain[i + sendStreamNum_], PROF_STAGE_0));
             HCCL_INFO("MainWait, Recv[%u] Post", i);
-        }
+        // }
     }
-    return HCCL_SUCCESS;
-}
 
-HcclResult CollBatchSendRecvGroupExecutor::CopyLocalDataForARound(Stream& mainStream)
-{
-    for (u32 i = 0; i < sendStreamNum_; i++){
-        if (sendDataSilcesBySendStream_[i].empty()) {
-            continue;
-        }
-        SendRecvSlice& slice = sendDataSilcesBySendStream_[i].front();
-        DeviceMem inMem(slice.addr, slice.size);
-        u64 offset = bufferSliceSize_ * (slice.remoteRank % sendStreamNum_);
-        DeviceMem inCommMem = algResResp_->cclInputMem.range(offset, slice.size);
-        HCCL_INFO("[CopyLocalDataForARound] inMem ptr[%p], size[%llu]", inMem.ptr(), inMem.size());
-        HCCL_INFO("[CopyLocalDataForARound] inCommMem ptr[%p], size[%llu]", inCommMem.ptr(), inCommMem.size());
-        CHK_RET(HcclD2DMemcpyAsync(dispatcher_, inCommMem, inMem, mainStream));
-    }
+    // RDMA streams: Post on sub-stream, Wait on main (same pattern as SDMA)
+    u32 rdmaSendStreamIdx = sendStreamNum_ + recvStreamNum_;
+    u32 rdmaRecvStreamIdx = sendStreamNum_ + recvStreamNum_ + 1;
+    // if (!rdmaSendSlices_.empty()) {
+        CHK_RET(LocalNotify::Post(algResResp_->slaveStreams[rdmaSendStreamIdx], dispatcher_,
+            algResResp_->notifiesMain[rdmaSendStreamIdx], PROF_STAGE_0));
+        CHK_RET(LocalNotify::Wait(mainStream, dispatcher_,
+            algResResp_->notifiesMain[rdmaSendStreamIdx], PROF_STAGE_0));
+        HCCL_INFO("MainWait, RdmaSend Post");
+    // }
+    // if (!rdmaRecvSlices_.empty()) {
+        CHK_RET(LocalNotify::Post(algResResp_->slaveStreams[rdmaRecvStreamIdx], dispatcher_,
+            algResResp_->notifiesMain[rdmaRecvStreamIdx], PROF_STAGE_0));
+        CHK_RET(LocalNotify::Wait(mainStream, dispatcher_,
+            algResResp_->notifiesMain[rdmaRecvStreamIdx], PROF_STAGE_0));
+        HCCL_INFO("MainWait, RdmaRecv Post");
+    // }
     return HCCL_SUCCESS;
 }
 
 HcclResult CollBatchSendRecvGroupExecutor::RunTasksBig(OpParam& param)
 {
+    // Count send/recv streams with work
     u32 nonEmptySendStream = 0;
     u32 nonEmptyRecvStream = 0;
     for (u32 i = 0; i < sendStreamNum_; i++) {
@@ -185,44 +283,317 @@ HcclResult CollBatchSendRecvGroupExecutor::RunTasksBig(OpParam& param)
         if (!recvDataSilcesByRecvStream_[i].empty()) nonEmptyRecvStream++;
     }
 
-    while (nonEmptySendStream > 0 || nonEmptyRecvStream > 0) {
-        CHK_RET(CopyLocalDataForARound(param.stream));
-        HCCL_INFO("nonEmptySendStream[%u], nonEmptyRecvStream[%u]", nonEmptySendStream, nonEmptyRecvStream);
-        CHK_RET(MainPostSubWait(param.stream));
+    CHK_RET(MainPostSubWait(param.stream));
 
-        for (u32 i = 0; i < sendStreamNum_; i++){
-            if (!sendDataSilcesBySendStream_[i].empty()) {
-                CHK_RET(ProcessSendStreamDataSlice(algResResp_->slaveStreams[i], false, false, true, i));
-            }
-        }
-        for (u32 i = 0; i < recvStreamNum_; i++){
-            if (!recvDataSilcesByRecvStream_[i].empty()) {
-                CHK_RET(ProcessRecvStreamDataSlice(algResResp_->slaveStreams[i + sendStreamNum_], false, false, true, i));
-            }
-        }
-        CHK_RET(MainWaitSubPost(param.stream));
+    // Queue RDMA tasks on dedicated RDMA streams, to run in parallel with SDMA
+    CHK_RET(QueueRdmaTasksBig());
 
-        // 更新DataSlices
-        for (u32 i = 0; i < sendStreamNum_; i++){
-            if (!sendDataSilcesBySendStream_[i].empty()) {
+    // Initialize ping-pong state
+    sendCurPhase_.resize(sendStreamNum_, 0);
+    sendLoadedSize_.resize(sendStreamNum_, 0);
+    sendLoadedRemoteRank_.resize(sendStreamNum_, 0);
+    recvCurPhase_.resize(recvStreamNum_, 0);
+    recvCurRemoteRank_.resize(recvStreamNum_, 0);
+
+    // pendingSendCount: streams that have data pre-loaded (ready to Record next iteration)
+    u32 pendingSendCount = 0;
+
+    while (pendingSendCount > 0 || nonEmptySendStream > 0 || nonEmptyRecvStream > 0) {
+        HCCL_INFO("[RunTasksBig] pendingSendCount[%u] nonEmptySendStream[%u] nonEmptyRecvStream[%u]",
+            pendingSendCount, nonEmptySendStream, nonEmptyRecvStream);
+
+        // ============ SEND streams ============
+        for (u32 i = 0; i < sendStreamNum_; i++) {
+            if (sendLoadedSize_[i] > 0) {
+                // Case A: data was pre-loaded in previous round → Record → [D2D next] → Wait
+                u32 curPhase = sendCurPhase_[i];
+                u32 loadedRank = sendLoadedRemoteRank_[i];
+                u64 loadedSize = sendLoadedSize_[i];
+                u64 kernelOffset = bufferSliceSize_ * (i * 2 + curPhase);
+                u64 phaseOffset = bufferSliceSize_ * curPhase;
+
+                HCCL_INFO("[RunTasksBig] SendStream[%u](loaded) phase[%u] offset[%llu] size[%llu] rank[%u]",
+                    i, curPhase, kernelOffset, loadedSize, loadedRank);
+
+                // Step A.1: Record — notify remote data ready (TxPrepare + TxData)
+                LINK sendTargetLink;
+                CHK_RET(GetSendTargetLink(loadedRank, sendTargetLink));
+                DeviceMem inCommMem = algResResp_->cclInputMem.range(kernelOffset, loadedSize);
+                CHK_RET(sendTargetLink->TxPrepare(algResResp_->slaveStreams[i]));
+                CHK_RET(sendTargetLink->TxData(UserMemType::OUTPUT_MEM, phaseOffset,
+                    inCommMem.ptr(), loadedSize, algResResp_->slaveStreams[i]));
+
+                sendLoadedSize_[i] = 0;
+                pendingSendCount--;
+
+                // Step A.2: D2D next slice to OTHER half (only if same rank)
+                // Last slice of current rank → do NOT fetch next rank's slice
+                if (!sendDataSilcesBySendStream_[i].empty()) {
+                    SendRecvSlice& nextSlice = sendDataSilcesBySendStream_[i].front();
+                    if (nextSlice.remoteRank == loadedRank) {
+                        u32 nextPhase = 1 - curPhase;
+                        u64 d2dOffset = bufferSliceSize_ * (i * 2 + nextPhase);
+                        DeviceMem d2dCommMem = algResResp_->cclInputMem.range(d2dOffset, nextSlice.size);
+                        DeviceMem inMem(nextSlice.addr, nextSlice.size);
+                        HCCL_INFO("[RunTasksBig] SendStream[%u] load next to phase[%u] offset[%llu] size[%llu]",
+                            i, nextPhase, d2dOffset, nextSlice.size);
+                        CHK_RET(HcclD2DMemcpyAsync(dispatcher_, d2dCommMem, inMem,
+                            algResResp_->slaveStreams[i]));
+                        sendLoadedSize_[i] = nextSlice.size;
+                        sendLoadedRemoteRank_[i] = nextSlice.remoteRank;
+                        sendCurPhase_[i] = nextPhase;
+                        sendDataSilcesBySendStream_[i].pop_front();
+                        pendingSendCount++;
+                        if (sendDataSilcesBySendStream_[i].empty()) {
+                            nonEmptySendStream--;
+                            HCCL_INFO("[RunTasksBig] nonEmptySendStream[%u]", nonEmptySendStream);
+                        }
+                    }
+                }
+
+                // Step A.3: Wait for remote ack (TxDone)
+                CHK_RET(sendTargetLink->TxDone(algResResp_->slaveStreams[i]));
+            } else if (!sendDataSilcesBySendStream_[i].empty()) {
+                // Case B: new rank (or first time) — preload first slice to A inline
+                SendRecvSlice& firstSlice = sendDataSilcesBySendStream_[i].front();
+                u32 newRank = firstSlice.remoteRank;
+
+                // Step B.1: D2D first slice to half A (phase 0)
+                u64 offsetA = bufferSliceSize_ * (i * 2 + 0);
+                DeviceMem commMemA = algResResp_->cclInputMem.range(offsetA, firstSlice.size);
+                DeviceMem inMem(firstSlice.addr, firstSlice.size);
+                HCCL_INFO("[RunTasksBig] SendStream[%u] preload rank[%u] to A offset[%llu] size[%llu]",
+                    i, newRank, offsetA, firstSlice.size);
+                CHK_RET(HcclD2DMemcpyAsync(dispatcher_, commMemA, inMem,
+                    algResResp_->slaveStreams[i]));
+
                 sendDataSilcesBySendStream_[i].pop_front();
-                if (sendDataSilcesBySendStream_[i].empty()) {
-                    --nonEmptySendStream;
-                    HCCL_INFO("[RunLoopBig] nonEmptySendStream[%u]", nonEmptySendStream);
+
+                // Step B.2: Record from A
+                LINK sendTargetLink;
+                CHK_RET(GetSendTargetLink(newRank, sendTargetLink));
+                CHK_RET(sendTargetLink->TxPrepare(algResResp_->slaveStreams[i]));
+                CHK_RET(sendTargetLink->TxData(UserMemType::OUTPUT_MEM, 0, // phaseOffset=0 for A
+                    commMemA.ptr(), firstSlice.size, algResResp_->slaveStreams[i]));
+
+                // Step B.3: D2D next to B (only if same rank)
+                sendLoadedSize_[i] = 0;
+                sendLoadedRemoteRank_[i] = newRank;
+                sendCurPhase_[i] = 0;
+                if (!sendDataSilcesBySendStream_[i].empty()) {
+                    SendRecvSlice& nextSlice = sendDataSilcesBySendStream_[i].front();
+                    if (nextSlice.remoteRank == newRank) {
+                        u64 offsetB = bufferSliceSize_ * (i * 2 + 1);
+                        DeviceMem commMemB = algResResp_->cclInputMem.range(offsetB, nextSlice.size);
+                        DeviceMem inMemB(nextSlice.addr, nextSlice.size);
+                        HCCL_INFO("[RunTasksBig] SendStream[%u] load next to B offset[%llu] size[%llu]",
+                            i, offsetB, nextSlice.size);
+                        CHK_RET(HcclD2DMemcpyAsync(dispatcher_, commMemB, inMemB,
+                            algResResp_->slaveStreams[i]));
+                        sendLoadedSize_[i] = nextSlice.size;
+                        sendLoadedRemoteRank_[i] = nextSlice.remoteRank;
+                        sendCurPhase_[i] = 1;
+                        sendDataSilcesBySendStream_[i].pop_front();
+                        pendingSendCount++;
+                        if (sendDataSilcesBySendStream_[i].empty()) {
+                            nonEmptySendStream--;
+                            HCCL_INFO("[RunTasksBig] nonEmptySendStream[%u]", nonEmptySendStream);
+                        }
+                    }
+                } else {
+                    // Deque became empty after first pop (only 1 slice for this rank)
+                    nonEmptySendStream--;
+                    HCCL_INFO("[RunTasksBig] nonEmptySendStream[%u]", nonEmptySendStream);
                 }
+
+                // Step B.4: Wait for remote ack (TxDone)
+                CHK_RET(sendTargetLink->TxDone(algResResp_->slaveStreams[i]));
             }
         }
-        for (u32 i = 0; i < recvStreamNum_; i++){
-            if (!recvDataSilcesByRecvStream_[i].empty()) {
-                recvDataSilcesByRecvStream_[i].pop_front();
-                if (recvDataSilcesByRecvStream_[i].empty()) {
-                    --nonEmptyRecvStream;
-                    HCCL_INFO("[RunLoopBig] nonEmptyRecvStream[%u]", nonEmptyRecvStream);
-                }
+
+        // ============ RECV streams ============
+        for (u32 i = 0; i < recvStreamNum_; i++) {
+            if (recvDataSilcesByRecvStream_[i].empty()) {
+                continue;
+            }
+
+            SendRecvSlice& slice = recvDataSilcesByRecvStream_[i].front();
+
+            // Reset phase to 0 when encountering a new rank
+            if (slice.remoteRank != recvCurRemoteRank_[i]) {
+                recvCurPhase_[i] = 0;
+                recvCurRemoteRank_[i] = slice.remoteRank;
+            }
+
+            u32 curPhase = recvCurPhase_[i];
+            u64 offset = bufferSliceSize_ * (i * 2 + curPhase);
+            u64 phaseOffset = bufferSliceSize_ * curPhase;
+            HCCL_INFO("[RunTasksBig] RecvStream[%u] phase[%u] offset[%llu] phaseOffset[%llu] size[%llu] rank[%u]",
+                i, curPhase, offset, phaseOffset, slice.size, slice.remoteRank);
+
+            LINK recvTargetLink;
+            CHK_RET(GetRecvTargetLink(slice.remoteRank, recvTargetLink));
+
+            // Data flows from src CCLIn to dst UserOut via RDMA, no intermediate CCL buffer
+            CHK_RET(recvTargetLink->RxPrepare(algResResp_->slaveStreams[i + sendStreamNum_]));
+
+            DeviceMem outMem(slice.addr, slice.size);
+            CHK_RET(recvTargetLink->RxData(UserMemType::INPUT_MEM, phaseOffset,
+                outMem.ptr(), slice.size, algResResp_->slaveStreams[i + sendStreamNum_]));
+            HCCL_INFO("[RunTasksBig] RecvStream[%u] direct, outMem ptr[%p], size[%llu]",
+                i, outMem.ptr(), outMem.size());
+
+            CHK_RET(recvTargetLink->RxDone(algResResp_->slaveStreams[i + sendStreamNum_]));
+            
+
+            // Toggle phase for next slice of same rank
+            recvCurPhase_[i] = 1 - curPhase;
+            recvDataSilcesByRecvStream_[i].pop_front();
+            if (recvDataSilcesByRecvStream_[i].empty()) {
+                nonEmptyRecvStream--;
+                HCCL_INFO("[RunTasksBig] nonEmptyRecvStream[%u]", nonEmptyRecvStream);
             }
         }
+
         CHK_RET(LaunchTaskExtend(dispatcher_, param.stream, algResResp_->slaveStreams));
     }
+    CHK_RET(MainWaitSubPost(param.stream));
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollBatchSendRecvGroupExecutor::QueueRdmaTasksBig()
+{
+    if (rdmaSendSlices_.empty() && rdmaRecvSlices_.empty()) {
+        HCCL_INFO("[QueueRdmaTasksBig] No RDMA tasks, skip.");
+        return HCCL_SUCCESS;
+    }
+
+    u32 rdmaSendStreamIdx = sendStreamNum_ + recvStreamNum_;
+    u32 rdmaRecvStreamIdx = sendStreamNum_ + recvStreamNum_ + 1;
+    Stream& rdmaSendStream = algResResp_->slaveStreams[rdmaSendStreamIdx];
+    Stream& rdmaRecvStream = algResResp_->slaveStreams[rdmaRecvStreamIdx];
+
+    const u64 halfSize = rdmaPingPongHalfSize_;
+    const u64 recvScratchBase = rdmaDataBlockSize_;
+    // CCLOutput layout: [CCLInX][CCLInY][CCLOutX][CCLOutY]
+    //            offset: 0      half    dataSize  dataSize+half
+
+    // Send stream ping-pong state
+    u32 sendPhase = 0;
+    u32 sendCurRank = INVALID_VALUE_RANKID;
+    bool sendPreloaded = false;
+
+    // Recv stream ping-pong state
+    u32 recvPhase = 0;
+    u32 recvCurRank = INVALID_VALUE_RANKID;
+
+    // Interleave send/recv round submission for better hardware pipelining
+    while (!rdmaSendSlices_.empty() || !rdmaRecvSlices_.empty()) {
+        // ====== Send round: one slice via ping-pong on RDMA send stream ======
+        if (!rdmaSendSlices_.empty()) {
+            auto& slice = rdmaSendSlices_.front();
+            u32 remoteRank = slice.remoteRank;
+
+            // Reset ping-pong state when switching to a different remote rank
+            if (remoteRank != sendCurRank) {
+                sendCurRank = remoteRank;
+                sendPhase = 0;
+                sendPreloaded = false;
+            }
+
+            LINK sendTargetLink;
+            CHK_RET(GetSendTargetLink(remoteRank, sendTargetLink));
+
+            u64 localOff = sendPhase * halfSize;
+            u64 remoteOff = recvScratchBase + sendPhase * halfSize;
+
+            if (!sendPreloaded) {
+                // First slice for this rank: preload user data to CCLIn[phase]
+                DeviceMem sendBuf = algResResp_->cclOutputMem.range(localOff, slice.size);
+                DeviceMem inMem(slice.addr, slice.size);
+                HCCL_INFO("[QueueRdmaTasksBig] Send preload: user[%p] -> CCLIn%c size[%llu] rank[%u]",
+                    inMem.ptr(), sendPhase == 0 ? 'X' : 'Y', slice.size, remoteRank);
+                CHK_RET(HcclD2DMemcpyAsync(dispatcher_, sendBuf, inMem, rdmaSendStream));
+                sendPreloaded = true;
+            }
+
+            // Tx: local CCLIn[phase] → remote CCLOut[phase]
+            {
+                DeviceMem sendBuf = algResResp_->cclOutputMem.range(localOff, slice.size);
+                HCCL_INFO("[QueueRdmaTasksBig] Send Tx: CCLIn%c[%p] -> rank[%u] CCLOut%c size[%llu]",
+                    sendPhase == 0 ? 'X' : 'Y', sendBuf.ptr(), remoteRank,
+                    sendPhase == 0 ? 'X' : 'Y', slice.size);
+                CHK_RET(sendTargetLink->TxPrepare(rdmaSendStream));
+                CHK_RET(sendTargetLink->TxData(UserMemType::OUTPUT_MEM, remoteOff,
+                    sendBuf.ptr(), slice.size, rdmaSendStream));
+                CHK_RET(sendTargetLink->TxDone(rdmaSendStream));
+            }
+            rdmaSendSlices_.pop_front();
+
+            // Preload next slice to the OTHER buffer (next phase)
+            sendPhase = 1 - sendPhase;
+            if (!rdmaSendSlices_.empty() && rdmaSendSlices_.front().remoteRank == sendCurRank) {
+                auto& nextSlice = rdmaSendSlices_.front();
+                u64 nextLocalOff = sendPhase * halfSize;
+                DeviceMem nextBuf = algResResp_->cclOutputMem.range(nextLocalOff, nextSlice.size);
+                DeviceMem nextIn(nextSlice.addr, nextSlice.size);
+                HCCL_INFO("[QueueRdmaTasksBig] Send preload next: user[%p] -> CCLIn%c size[%llu] rank[%u]",
+                    nextIn.ptr(), sendPhase == 0 ? 'X' : 'Y', nextSlice.size, sendCurRank);
+                CHK_RET(HcclD2DMemcpyAsync(dispatcher_, nextBuf, nextIn, rdmaSendStream));
+                sendPreloaded = true;
+            } else {
+                sendPreloaded = false;
+                sendPhase = 0;
+            }
+        }
+
+        // ====== Recv round: one slice via ping-pong on RDMA recv stream ======
+        if (!rdmaRecvSlices_.empty()) {
+            auto& slice = rdmaRecvSlices_.front();
+            u32 remoteRank = slice.remoteRank;
+
+            // Reset ping-pong state when switching to a different remote rank
+            if (remoteRank != recvCurRank) {
+                recvCurRank = remoteRank;
+                recvPhase = 0;
+            }
+
+            LINK recvTargetLink;
+            CHK_RET(GetRecvTargetLink(remoteRank, recvTargetLink));
+
+            u64 localOff = recvScratchBase + recvPhase * halfSize;
+            u64 remoteOff = recvPhase * halfSize; // sender's CCLIn[phase] offset
+
+            // Rx: remote CCLIn[phase] → local CCLOut[phase]
+            {
+                DeviceMem recvBuf = algResResp_->cclOutputMem.range(localOff, slice.size);
+                HCCL_INFO("[QueueRdmaTasksBig] Recv Rx: rank[%u] CCLIn%c -> CCLOut%c[%p] size[%llu]",
+                    remoteRank, recvPhase == 0 ? 'X' : 'Y',
+                    recvPhase == 0 ? 'X' : 'Y', recvBuf.ptr(), slice.size);
+                CHK_RET(recvTargetLink->RxPrepare(rdmaRecvStream));
+                CHK_RET(recvTargetLink->RxData(UserMemType::OUTPUT_MEM, remoteOff,
+                    recvBuf.ptr(), slice.size, rdmaRecvStream));
+                CHK_RET(recvTargetLink->RxDone(rdmaRecvStream));
+            }
+
+            // D2D: CCLOut[phase] → user output
+            {
+                DeviceMem recvBuf = algResResp_->cclOutputMem.range(localOff, slice.size);
+                DeviceMem outMem(slice.addr, slice.size);
+                HCCL_INFO("[QueueRdmaTasksBig] Recv D2D: CCLOut%c[%p] -> user[%p] size[%llu]",
+                    recvPhase == 0 ? 'X' : 'Y', recvBuf.ptr(), outMem.ptr(), slice.size);
+                CHK_RET(HcclD2DMemcpyAsync(dispatcher_, outMem, recvBuf, rdmaRecvStream));
+            }
+            rdmaRecvSlices_.pop_front();
+
+            recvPhase = 1 - recvPhase;
+            if (rdmaRecvSlices_.empty() || rdmaRecvSlices_.front().remoteRank != recvCurRank) {
+                recvPhase = 0;
+            }
+        }
+    }
+
+    HCCL_INFO("[QueueRdmaTasksBig] Done! RDMA ping-pong completed.");
     return HCCL_SUCCESS;
 }
 
@@ -303,6 +674,39 @@ HcclResult CollBatchSendRecvGroupExecutor::RunLoopSmall(OpParam& param)
 
     CHK_RET(ProcessDataSliceSmall(param));
 
+    // Process RDMA tasks on dedicated RDMA streams (simple serial polling)
+    if (!rdmaSendSlices_.empty() || !rdmaRecvSlices_.empty()) {
+        u32 rdmaSendStreamIdx = sendStreamNum_ + recvStreamNum_;
+        u32 rdmaRecvStreamIdx = sendStreamNum_ + recvStreamNum_ + 1;
+
+        // Main notifies RDMA streams to start
+        if (!rdmaSendSlices_.empty()) {
+            CHK_RET(LocalNotify::Post(param.stream, dispatcher_,
+                algResResp_->notifiesAux[rdmaSendStreamIdx], PROF_STAGE_0));
+            CHK_RET(LocalNotify::Wait(algResResp_->slaveStreams[rdmaSendStreamIdx], dispatcher_,
+                algResResp_->notifiesAux[rdmaSendStreamIdx], PROF_STAGE_0));
+        }
+        if (!rdmaRecvSlices_.empty()) {
+            CHK_RET(LocalNotify::Post(param.stream, dispatcher_,
+                algResResp_->notifiesAux[rdmaRecvStreamIdx], PROF_STAGE_0));
+            CHK_RET(LocalNotify::Wait(algResResp_->slaveStreams[rdmaRecvStreamIdx], dispatcher_,
+                algResResp_->notifiesAux[rdmaRecvStreamIdx], PROF_STAGE_0));
+        }
+
+        CHK_RET(QueueRdmaTasksBig());
+        CHK_RET(LaunchTaskExtend(dispatcher_, param.stream, algResResp_->slaveStreams));
+
+        // Wait for RDMA completion
+        if (!rdmaSendSlices_.empty()) {
+            CHK_RET(LocalNotify::Wait(param.stream, dispatcher_,
+                algResResp_->notifiesMain[rdmaSendStreamIdx], PROF_STAGE_0));
+        }
+        if (!rdmaRecvSlices_.empty()) {
+            CHK_RET(LocalNotify::Wait(param.stream, dispatcher_,
+                algResResp_->notifiesMain[rdmaRecvStreamIdx], PROF_STAGE_0));
+        }
+    }
+
     if (static_cast<bool>(topoMatcher_->GetExternalInputHcclEnableFfts())) {
         // 多流子图前后需加空拷贝
         CHK_RET(AlgTemplateBase::ExecEmptyTask(algResResp_->cclInputMem,
@@ -317,29 +721,19 @@ HcclResult CollBatchSendRecvGroupExecutor::CalcSendSlices()
 {
     sendDataSilcesBySendStream_.resize(sendStreamNum_);
     for (u32 i = 0; i < sendStreamNum_; i++) { // 一个个stream处理
-        auto sendQueueInner = sendQueueBySendstream_[i]; 
-        // 遍历这个stream对应的queue中的所有item，每次取一个slice，然后再重新遍历，直到所有的itemcount减为0
-        u32 emptyItem = 0;
-        while (emptyItem < sendQueueInner.size()) {
-            u32 preRank = INVALID_VALUE_RANKID;
-            for (u32 j = 0; j < sendQueueInner.size(); j++){
-                HcclSendRecvItem* sendRecvItem = sendQueueInner[j];
-                if (sendRecvItem->count == 0 || sendRecvItem->remoteRank == preRank) { // 同一个rank不连续取两个slice
-                    continue;
-                }
-                preRank = sendRecvItem->remoteRank;
-                u32 unitSize = SIZE_TABLE[sendRecvItem->dataType];
-                u64 maxCountPerLoop = CalcSendLoopMaxCount(unitSize);
+        auto sendQueueInner = sendQueueBySendstream_[i];
+        for (u32 j = 0; j < sendQueueInner.size(); j++) {
+            HcclSendRecvItem* sendRecvItem = sendQueueInner[j];
+            u32 unitSize = SIZE_TABLE[sendRecvItem->dataType];
+            u64 maxCountPerLoop = CalcSendLoopMaxCount(unitSize);
+            while (sendRecvItem->count > 0) {
                 u8 *curInputPtr = static_cast<u8 *>(sendRecvItem->buf);
                 CHK_PTR_NULL(curInputPtr);
                 u64 curCount = (sendRecvItem->count > maxCountPerLoop) ? maxCountPerLoop : sendRecvItem->count;
                 u64 curSize = curCount * unitSize; // 单位：字节
                 sendDataSilcesBySendStream_[i].emplace_back(curInputPtr, curSize, sendRecvItem->remoteRank);
-                sendRecvItem->count -= curCount; // 更新剩余的count, 若sendRecvItem->count <= maxCountPerLoop，sendRecvItem->count会更新为0
-                sendRecvItem->buf = static_cast<u8 *>(sendRecvItem->buf) + curSize; // 更新usrIn，下一次从新的地址取数据
-                if (sendRecvItem->count == 0){
-                    emptyItem++;
-                }
+                sendRecvItem->count -= curCount;
+                sendRecvItem->buf = static_cast<u8 *>(sendRecvItem->buf) + curSize;
             }
         }
     }
@@ -357,28 +751,18 @@ HcclResult CollBatchSendRecvGroupExecutor::CalcRecvSlices()
     recvDataSilcesByRecvStream_.resize(recvStreamNum_);
     for (u32 i = 0; i < recvStreamNum_; i++) { // 按recvStream来放入dataSlice
         auto recvQueueInner = recvQueueByRecvstream_[i];
-        // 遍历这个stream对应的queue中的所有item，每次取一个slice，然后再重新遍历，直到所有的itemcount减为0
-        u32 emptyItem = 0;
-        while (emptyItem < recvQueueInner.size()) {
-            u32 preRank = INVALID_VALUE_RANKID;
-            for (u32 j = 0; j < recvQueueInner.size(); j++){
-                HcclSendRecvItem* sendRecvItem = recvQueueInner[j];
-                if (sendRecvItem->count == 0 || sendRecvItem->remoteRank == preRank) { // 同一个rank不连续取两个slice
-                    continue;
-                }
-                preRank = sendRecvItem->remoteRank;
-                u32 unitSize = SIZE_TABLE[sendRecvItem->dataType];
-                u64 maxCountPerLoop = CalcRecvLoopMaxCount(unitSize);
+        for (u32 j = 0; j < recvQueueInner.size(); j++) {
+            HcclSendRecvItem* sendRecvItem = recvQueueInner[j];
+            u32 unitSize = SIZE_TABLE[sendRecvItem->dataType];
+            u64 maxCountPerLoop = CalcRecvLoopMaxCount(unitSize);
+            while (sendRecvItem->count > 0) {
                 u8 *curOutputPtr = static_cast<u8 *>(sendRecvItem->buf);
                 CHK_PTR_NULL(curOutputPtr);
                 u64 curCount = (sendRecvItem->count > maxCountPerLoop) ? maxCountPerLoop : sendRecvItem->count;
                 u64 curSize = curCount * unitSize; // 单位：字节
                 recvDataSilcesByRecvStream_[i].emplace_back(curOutputPtr, curSize, sendRecvItem->remoteRank);
-                sendRecvItem->count -= curCount; // 更新剩余的count, 若sendRecvItem->count <= maxCountPerLoop，sendRecvItem->count会更新为0
-                sendRecvItem->buf = static_cast<u8 *>(sendRecvItem->buf) + curSize; // 更新usrOut，下一次从新的地址取数据
-                if (sendRecvItem->count == 0){
-                    emptyItem++;
-                }
+                sendRecvItem->count -= curCount;
+                sendRecvItem->buf = static_cast<u8 *>(sendRecvItem->buf) + curSize;
             }
         }
     }
@@ -388,6 +772,62 @@ HcclResult CollBatchSendRecvGroupExecutor::CalcRecvSlices()
             HCCL_INFO("[CalcRecvSlices] recvstream[%u] slice.addr[%p], slice.size[%llu] slice.remoteRank[%u]", i, slice.addr, slice.size, slice.remoteRank);
         }
     }
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollBatchSendRecvGroupExecutor::CalcRdmaSendSlices()
+{
+    while (!rdmaSendDeque_.empty()) {
+        HcclSendRecvItem* sendRecvItem = rdmaSendDeque_.front();
+        HCCL_INFO("[CollBatchSendRecvGroupExecutor][CalcRdmaSendSlices] tag[%s], remoteRank[%u], buf[%p], count[%llu],"
+            "dataType[%s].", tag_.c_str(), sendRecvItem->remoteRank, sendRecvItem->buf,
+            sendRecvItem->count, GetDataTypeEnumStr(sendRecvItem->dataType).c_str());
+        u8 *curInputPtr = static_cast<u8 *>(sendRecvItem->buf);
+        CHK_PTR_NULL(curInputPtr);
+        u32 unitSize = SIZE_TABLE[sendRecvItem->dataType];
+        u64 maxCountPerLoop = rdmaPingPongHalfSize_ / unitSize; // RDMA ping-pong X/Y half
+
+        for (u64 countLeft = sendRecvItem->count, curCount = 0, curOffset = 0; countLeft > 0;
+            countLeft -= curCount) {
+            curInputPtr += curOffset;
+            curCount = (countLeft > maxCountPerLoop) ? maxCountPerLoop : countLeft;
+            u64 curSize = curCount * unitSize;
+            rdmaSendSlices_.emplace_back(curInputPtr, curSize, sendRecvItem->remoteRank);
+            HCCL_INFO("[CalcRdmaSendSlices] slice userAddr[%p], size[%llu], remoteRank[%u]",
+                curInputPtr, curSize, sendRecvItem->remoteRank);
+            curOffset = curSize;
+        }
+        rdmaSendDeque_.pop_front();
+    }
+    HCCL_INFO("[CalcRdmaSendSlices] Done! total slices[%zu]", rdmaSendSlices_.size());
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollBatchSendRecvGroupExecutor::CalcRdmaRecvSlices()
+{
+    while (!rdmaRecvDeque_.empty()) {
+        HcclSendRecvItem* sendRecvItem = rdmaRecvDeque_.front();
+        HCCL_INFO("[CollBatchSendRecvGroupExecutor][CalcRdmaRecvSlices] tag[%s], remoteRank[%u], buf[%p], count[%llu],"
+            "dataType[%s].", tag_.c_str(), sendRecvItem->remoteRank, sendRecvItem->buf,
+            sendRecvItem->count, GetDataTypeEnumStr(sendRecvItem->dataType).c_str());
+        u8 *curOutputPtr = static_cast<u8*>(sendRecvItem->buf);
+        CHK_PTR_NULL(curOutputPtr);
+        u32 unitSize = SIZE_TABLE[sendRecvItem->dataType];
+        u64 maxCountPerLoop = rdmaPingPongHalfSize_ / unitSize; // RDMA ping-pong X/Y half
+
+        for (u64 countLeft = sendRecvItem->count, curCount = 0, curOffset = 0; countLeft > 0;
+            countLeft -= curCount) {
+            curOutputPtr += curOffset;
+            curCount = (countLeft > maxCountPerLoop) ? maxCountPerLoop : countLeft;
+            u64 curSize = curCount * unitSize;
+            rdmaRecvSlices_.emplace_back(curOutputPtr, curSize, sendRecvItem->remoteRank);
+            HCCL_INFO("[CalcRdmaRecvSlices] slice userAddr[%p], size[%llu], remoteRank[%u]",
+                curOutputPtr, curSize, sendRecvItem->remoteRank);
+            curOffset = curSize;
+        }
+        rdmaRecvDeque_.pop_front();
+    }
+    HCCL_INFO("[CalcRdmaRecvSlices] Done! total slices[%zu]", rdmaRecvSlices_.size());
     return HCCL_SUCCESS;
 }
 
@@ -458,10 +898,8 @@ HcclResult CollBatchSendRecvGroupExecutor::SubNotifyMain(Stream& stream, u32 str
     u64 offset = bufferSliceSize_ * (slice.remoteRank % sendStreamNum_);
     DeviceMem inCommMem = algResResp_->cclInputMem.range(offset, slice.size);
     HCCL_INFO("[ProcessSendStreamDataSlice] inCommMem ptr[%p], size[%llu]", inCommMem.ptr(), inCommMem.size());
-    if (!isSendStream) {
- 	    DeviceMem inMem(slice.addr, slice.size);
- 	    CHK_RET(HcclD2DMemcpyAsync(dispatcher_, inCommMem, inMem, stream));
- 	}
+    DeviceMem inMem(slice.addr, slice.size);
+    CHK_RET(HcclD2DMemcpyAsync(dispatcher_, inCommMem, inMem, stream));
     if (needStreamSync) {
         if (isSendStream) {
             CHK_RET(SubNotifyMain(stream, sendStreamId));
@@ -588,7 +1026,7 @@ HcclResult CollBatchSendRecvGroupExecutor::CalcStreamNum(u32& streamNum)
     }
     sendStreamNum_ = GROUP_MAX_CONCURRENT;
     recvStreamNum_ = GROUP_MAX_CONCURRENT;
-    streamNum = sendStreamNum_ + recvStreamNum_; // 有限度并发
+    streamNum = sendStreamNum_ + recvStreamNum_ + RDMA_STREAM_NUM; // SDMA streams + RDMA send/recv streams
     HCCL_INFO("[CollBatchSendRecvGroupExecutor][CalcStreamNum] tag_[%s], streamNum[%u].", tag_.c_str(), streamNum);
     return HCCL_SUCCESS;
 }
