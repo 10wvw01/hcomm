@@ -69,7 +69,7 @@ TEST_F(MirrorTaskManagerTest, MirrorTaskManager_AddTaskInfo_1)
 
     auto taskInfo = std::make_unique<TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
 
-    mirrorTaskManager.AddTaskInfo(taskInfo);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo));
 
     mirrorTaskManager.GetCurrDfxOpInfo();
 

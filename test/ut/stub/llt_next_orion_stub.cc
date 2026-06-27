@@ -1630,7 +1630,7 @@ void MirrorTaskManager::RegFullyCallBack(std::function<void()> callBack)
 {
 }
 
-void MirrorTaskManager::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
+void MirrorTaskManager::AddTaskInfo(std::unique_ptr<TaskInfo> &&taskInfo)
 {
 }
 
@@ -1691,7 +1691,7 @@ HcclResult MirrorTaskManagerLite::AddTaskInfo(u32 streamId, u32 taskId, const Hc
     return HCCL_SUCCESS;
 }
 
-void MirrorTaskManagerLite::AddTaskInfo(std::unique_ptr<TaskInfo> &taskInfo)
+void MirrorTaskManagerLite::AddTaskInfo(std::unique_ptr<TaskInfo> &&taskInfo)
 {
 }
 
@@ -1751,8 +1751,9 @@ ProfilingHandler &ProfilingHandler::GetInstance()
     return instance;
 }
 
-void ProfilingHandler::Init()
+HcclResult ProfilingHandler::Init()
 {
+    return HCCL_SUCCESS;
 }
 
 // 回调注册
@@ -1836,7 +1837,7 @@ void ProfilingHandler::ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opI
     (void)cachedReq;
 }
 
-void ProfilingHandler::ReportAdditionInfo(const MsprofAdditionalInfo& reporterData) const
+void ProfilingHandler::ReportAdditionInfo(MsprofAdditionalInfo& reporterData) const
 {
 }
 
@@ -2077,6 +2078,11 @@ ProfilingReporterLite::ProfilingReporterLite(
 
 ProfilingReporterLite::~ProfilingReporterLite()
 {
+}
+
+HcclResult ProfilingReporterLite::Init()
+{
+    return HCCL_SUCCESS;
 }
 
 void ProfilingReporterLite::ReportAllTasks()
