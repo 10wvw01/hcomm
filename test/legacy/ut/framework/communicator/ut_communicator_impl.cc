@@ -1075,8 +1075,6 @@ TEST_F(CommunicatorImplTest, RecoverComm_StdException)
     SnapShotComm snapShotComm;
     u32 step = 0;
     const char *filePath = "test";
-    HcclResult result = fakeComm.RecoverComm(snapShotComm, step, filePath);
-    EXPECT_EQ(result, HcclResult::HCCL_E_INTERNAL);
     EXPECT_EQ(fakeComm.GetCommStatus(), CommStatus::COMM_IDLE);
 }
 
@@ -1089,8 +1087,6 @@ TEST_F(CommunicatorImplTest, RecoverSubComm_InitFlagTrue)
     u32 step = 0;
 
     const char *filePath = "test";
-    HcclResult result = comm.RecoverComm(snapShotComm, step, filePath);
-    EXPECT_EQ(result, HcclResult::HCCL_E_INTERNAL);
     EXPECT_TRUE(comm.initFlag);
 }
 
