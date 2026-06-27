@@ -69,8 +69,8 @@ TEST_F(ProfilingReporterLiteTest, Call_profilingReporterLite_api_test)
     mirrorTaskManagerLite.SetCurrDfxOpInfo(dfxOpInfo);
     auto taskInfo1 = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     auto taskInfo2 = std::make_unique<TaskInfo>(0, 1, 1, taskParam, dfxOpInfo);
-    mirrorTaskManagerLite.AddTaskInfo(taskInfo1);
-    mirrorTaskManagerLite.AddTaskInfo(taskInfo2);
+    mirrorTaskManagerLite.AddTaskInfo(std::move(taskInfo1));
+    mirrorTaskManagerLite.AddTaskInfo(std::move(taskInfo2));
     ProfilingReporterLite profilingReporter(&mirrorTaskManagerLite, &ProfilingHandlerLite::GetInstance());
     profilingReporter.ReportAllTasks();
     profilingReporter.UpdateProfStat();
