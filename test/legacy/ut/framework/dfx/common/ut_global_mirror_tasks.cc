@@ -48,7 +48,7 @@ private:
         std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
         auto taskInfo = std::make_unique<TaskInfo>(streamId, taskId, 0, taskParam, dfxOpInfo);
         globalMirrorTasks.CreateQueue(devId, streamId, type);
-        globalMirrorTasks.GetQueue(devId, streamId)->Append(taskInfo);
+        globalMirrorTasks.GetQueue(devId, streamId)->Append(std::move(taskInfo));
     }
 
     void CheckFindTaskInfoSuccess(u32 devId, u32 streamId, u32 taskId, QueueType type, GlobalMirrorTasks &globalMirrorTasks)
