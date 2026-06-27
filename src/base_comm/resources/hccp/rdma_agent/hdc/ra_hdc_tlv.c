@@ -123,7 +123,7 @@ int RaHdcTlvRequest(struct RaTlvHandle *tlvHandle, unsigned int moduleType,
     union OpTlvRequestDataCommon opTlvCommon = {0};
 
     RaHdcGetInterfaceVersion(phyId, RA_RS_TLV_REQUEST_V2, &interfaceVersion);
-    tlvData = calloc(interfaceVersion == 0 ? sizeof(union OpTlvRequestData) : sizeof(union OpTlvRequestDataV2));
+    tlvData = calloc(1, (interfaceVersion == 0) ? sizeof(union OpTlvRequestData) : sizeof(union OpTlvRequestDataV2));
     CHK_PRT_RETURN(tlvData == NULL, hccp_err("[ra_hdc_tlv_request]calloc op tlv request data failed! phyId(%u)", phyId), -ENOMEM);
     TLV_SETUP_TX(interfaceVersion == 0, tlvData, opTlvCommon)
     RaHdcTlvRequestHeadInit(tlvHandle, moduleType, sendMsg, &head);
