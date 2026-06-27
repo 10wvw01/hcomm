@@ -605,7 +605,7 @@ private:
     HcclResult ReLoadOpbasedOp();
     HcclResult ReLoadOffloadOp();
 
-    HcclResult SetAccelerator(HcclAccelerator hcclAccelerator, bool isCcuMsAvailable);
+    void TryInitCcuFeature(); // 根据通信域加速模式和rank信息，选择打开ccu功能，依赖hdc通道
 
     template<typename BufferType>
     static std::shared_ptr<BufferType> BarrierAllocBuffer(std::size_t size);
