@@ -20,8 +20,9 @@
 extern "C" {
 #endif
 
-#define HCOMM_NIC_PLUGIN_ABI_VERSION 1U
 #define HCOMM_NIC_PLUGIN_MAX_PROTOCOLS 4U
+#define HCOMM_NIC_PLUGIN_INFO_MAGIC_WORD 0x0fcf0f1fU
+#define HCOMM_NIC_PLUGIN_INFO_VERSION 1U
 #define HCOMM_NIC_ENDPOINT_OPS_MAGIC_WORD 0x0fcf0f2fU
 #define HCOMM_NIC_ENDPOINT_OPS_VERSION 1U
 #define HCOMM_NIC_CHANNEL_OPS_MAGIC_WORD 0x0fcf0f3fU
@@ -56,10 +57,11 @@ typedef struct {
 } HcommNicChannelOps;
 
 typedef struct {
-    uint32_t abiVersion;
+    CommAbiHeader header;
     const char *name;
     uint32_t protocolCount;
     CommProtocol protocols[HCOMM_NIC_PLUGIN_MAX_PROTOCOLS];
+    uint64_t reserved[8];
 } HcommNicPluginInfo;
 
 typedef const HcommNicPluginInfo *(*HcommNicPluginGetInfoFunc)(void);

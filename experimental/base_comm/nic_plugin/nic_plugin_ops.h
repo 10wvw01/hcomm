@@ -49,19 +49,6 @@ public:
         delete static_cast<EndpointT *>(endpointCtx);
     }
 
-    static HcommResult StartListen(void *endpointCtx, uint32_t port, HcommEndpointListenConfig *config)
-    {
-        (void)config;
-        CHK_PTR_NULL(endpointCtx);
-        return static_cast<EndpointT *>(endpointCtx)->ServerSocketListen(port);
-    }
-
-    static HcommResult StopListen(void *endpointCtx, uint32_t port)
-    {
-        CHK_PTR_NULL(endpointCtx);
-        return static_cast<EndpointT *>(endpointCtx)->ServerSocketStopListen(port);
-    }
-
     static HcommResult GetListenPort(void *endpointCtx, uint32_t *port)
     {
         CHK_PTR_NULL(endpointCtx);
@@ -98,19 +85,6 @@ public:
     {
         CHK_PTR_NULL(endpointCtx);
         return static_cast<EndpointT *>(endpointCtx)->MemoryUnimport(memDesc, descLen);
-    }
-
-    static HcommResult MemGetAllHandles(void *endpointCtx, void **memHandles, uint32_t *memHandleNum)
-    {
-        CHK_PTR_NULL(endpointCtx);
-        return static_cast<EndpointT *>(endpointCtx)->GetAllMemHandles(memHandles, memHandleNum);
-    }
-
-    static HcommResult MemGrant(void *endpointCtx, const HcommMemGrantInfo *remoteGrantInfo)
-    {
-        (void)endpointCtx;
-        (void)remoteGrantInfo;
-        return HCCL_SUCCESS;
     }
 
     static int32_t InitChannel(void *channelCtx)

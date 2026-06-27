@@ -35,6 +35,8 @@ constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒
 constexpr u32 MEM_BLOCK_SIZE = 128;
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 constexpr u32 SEND_RQE_COUNT = 16;
+constexpr u32 HYBRID_QP_STATUS_POLL_SLEEP_US = 1000;
+constexpr u32 DEFAULT_NOTIFY_POLL_TIMEOUT_MS = 30000;
 constexpr uint32_t kHostResourceId = 0U;
 
 static inline CommMemType HcclMemTypeToCommMemType(HcclMemType type)
@@ -1665,7 +1667,7 @@ HcclResult HostCpuRoceChannel::ConnectSingleQpHybrid(std::function<bool()> needS
             HCCL_INFO("In link ibv, QP get status success.");
             break;
         } else {
-            SaluSleep(1000);
+            SaluSleep(HYBRID_QP_STATUS_POLL_SLEEP_US);
         }
     }
     if (!hasSocket) {
@@ -1776,7 +1778,7 @@ HcclResult HostCpuRoceChannel::NotifyWaitHybrid(uint32_t localNotifyIdx, uint32_
     hccl::MemType type = NotifyIdToMemtypeHybird(localNotifyIdx);
 
     // 使用配置的超时时间和轮询间隔
-    uint32_t pollTimeout = (timeout == 0) ? 30000 : timeout;
+    uint32_t pollTimeout = (timeout == 0) ? DEFAULT_NOTIFY_POLL_TIMEOUT_MS : timeout;
     uint32_t pollInterval = 1;
     
     // 使用原子操作读取 Notify 内存

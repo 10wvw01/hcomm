@@ -10,6 +10,7 @@
 
 #include "gtest/gtest.h"
 #include "mockcpp/mokc.h"
+#include <cstddef>
 #include <cstdlib>
 #include <mockcpp/mockcpp.hpp>
 #include <string>
@@ -116,7 +117,7 @@ HcommNicChannelOps g_fakeChannelOps = {
 };
 
 HcommNicPluginInfo g_fakePluginInfo = {
-    HCOMM_NIC_PLUGIN_ABI_VERSION,
+    {HCOMM_NIC_PLUGIN_INFO_VERSION, HCOMM_NIC_PLUGIN_INFO_MAGIC_WORD, sizeof(HcommNicPluginInfo), 0},
     "fake_plugin",
     1,
     {COMM_PROTOCOL_ROCE}
@@ -631,6 +632,29 @@ TEST_F(HcommCAdptTest, ut_NicPluginDispatcher_When_OpUnsupported_Expect_NotSuppo
     char **memInfos = nullptr;
     EXPECT_EQ(PluginChannelGetRemoteMems(channelHandle, &memNum, &remoteMem, &memInfos, handled), HCCL_E_NOT_SUPPORT);
     EXPECT_TRUE(handled);
+}
+
+TEST_F(HcommCAdptTest, ut_NicPluginValidateInfo_When_HeaderInvalid_Expect_Fail)
+{
+    HcommNicPluginInfo info = {
+        {HCOMM_NIC_PLUGIN_INFO_VERSION, HCOMM_NIC_PLUGIN_INFO_MAGIC_WORD, sizeof(HcommNicPluginInfo), 0},
+        "fake_plugin",
+        1,
+        {COMM_PROTOCOL_ROCE}
+    };
+
+    EXPECT_TRUE(ValidatePluginInfo("fake_plugin.so", &info, FakePluginCreateEndpoint, FakePluginCreateChannel));
+
+    info.header.magicWord = 0U;
+    EXPECT_FALSE(ValidatePluginInfo("fake_plugin.so", &info, FakePluginCreateEndpoint, FakePluginCreateChannel));
+
+    info.header.magicWord = HCOMM_NIC_PLUGIN_INFO_MAGIC_WORD;
+    info.header.version = HCOMM_NIC_PLUGIN_INFO_VERSION + 1U;
+    EXPECT_FALSE(ValidatePluginInfo("fake_plugin.so", &info, FakePluginCreateEndpoint, FakePluginCreateChannel));
+
+    info.header.version = HCOMM_NIC_PLUGIN_INFO_VERSION;
+    info.header.size = offsetof(HcommNicPluginInfo, protocols);
+    EXPECT_FALSE(ValidatePluginInfo("fake_plugin.so", &info, FakePluginCreateEndpoint, FakePluginCreateChannel));
 }
 
 TEST_F(HcommCAdptTest, ut_HcommEndpointCreate_Plugin_When_HostProtocolRegistered_Expect_PluginHandle)
