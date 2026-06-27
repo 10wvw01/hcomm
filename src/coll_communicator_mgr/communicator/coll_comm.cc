@@ -47,6 +47,12 @@ CollComm::~CollComm()
         return;
     }
 
+    // 先注销TaskException，再销毁通信域资源，防止通信域资源销毁后rts回调TaskException
+    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHostManager::GetHandler(static_cast<size_t>(deviceLogicId_));
+    if (handler != nullptr) {
+        (void)handler->UnRegister(reinterpret_cast<u64>(this));
+    }
+
     // fullMode collComm正常析构，rankgraph_在fullMode下是自己new的，需要释放
     if (rankgraph_ != nullptr) {
         delete rankgraph_;
