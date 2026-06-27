@@ -24,6 +24,7 @@ if(TARGET hcomm)
     target_sources(hcomm PRIVATE
         ${src_list}
         cpu_primitives_c_adpt.cc
+        primitives_c_adpt.cc
     )
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
@@ -43,6 +44,7 @@ if(TARGET ccl_kernel)
         aicpu_ts_primitives_c_adpt.cc
         aicpu_ts_sync_data_c_adpt.cc
         aicpu_ts_diag_c_adapt.cc
+        primitives_c_adpt.cc
     )
     target_include_directories(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
