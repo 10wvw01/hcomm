@@ -14,16 +14,10 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <sys/types.h>
-#include <sys/socket.h>
 #include <sys/eventfd.h>
 #include <sys/epoll.h>
-#include <sys/timerfd.h>
 #include <sys/syscall.h>
 #include <sys/prctl.h>
-
-/* A2: accept 超时清扫周期。RS_RECV_TAG_MAX_TIME=90s 是单次收 tag 的硬上限，
-   事件化后用 timerfd 按此周期清扫 serverAcceptList 里超时未收满的 accept。 */
-#define RS_ACCEPT_SWEEP_INTERVAL_SEC 5
 
 #include "rs_tls.h"
 #include "ssl_adp.h"
@@ -324,142 +318,10 @@ STATIC int RsEpollEventHeterogTcpRecvInHandle(struct rs_cb *rsCb, int fd)
     return -ENODEV;
 }
 
-/* A2: 非 SSL accept fd 事件驱动收 tag。非阻塞 recv，分片累积到 acceptInfo->tagBuf。
-   返回: 1=收满(已填 connTmp), 0=未收满等下次 EPOLLIN, <0=出错/对端关。 */
-STATIC int RsTcpRecvTagNonblock(struct RsAcceptInfo *acceptInfo, struct RsConnInfo *connTmp)
-{
-    int expTotal = SOCK_CONN_TAG_SIZE + SOCK_CONN_DEV_ID_SIZE;
-
-    while (acceptInfo->tagRecvLen < expTotal) {
-        int n = recv(acceptInfo->connFd, acceptInfo->tagBuf + acceptInfo->tagRecvLen,
-                     (size_t)(expTotal - acceptInfo->tagRecvLen), MSG_DONTWAIT);
-        if (n > 0) {
-            acceptInfo->tagRecvLen += n;
-            continue;
-        }
-        if (n == 0) {
-            return -ESOCKCLOSED; /* 对端关闭 */
-        }
-        if (errno == EINTR) {
-            continue;
-        }
-        if ((errno == EAGAIN) || (errno == EWOULDBLOCK)) {
-            return 0; /* 暂无更多数据，等下次 EPOLLIN */
-        }
-        return -errno;
-    }
-
-    /* 收满，组 connTmp（与原 RsTcpRecvTagInHandle 出口一致） */
-    connTmp->serverIp = acceptInfo->serverIpAddr;
-    connTmp->clientIp = acceptInfo->clientIpAddr;
-    connTmp->connfd = acceptInfo->connFd;
-    connTmp->state = RS_CONN_STATE_TAG_SYNC;
-    connTmp->port = acceptInfo->sockPort;
-    if (memcpy_s(connTmp->tag, sizeof(connTmp->tag), acceptInfo->tagBuf, (size_t)expTotal) != EOK) {
-        return -EFILEOPER;
-    }
-    connTmp->tag[expTotal - 1] = '\0';
-    return 1;
-}
-
-/* A2: 非 SSL accepted fd 的 EPOLLIN 处理。按 fd 在 serverAcceptList 查 acceptInfo，
-   非阻塞收 tag；收满则 epoll DEL + 出队 + RsWlistCheckConnAdd 交所有权。
-   返回 0=已处理, -ENODEV=不是 accept fd(交给后续分支)。 */
-STATIC int RsEpollEventTcpAcceptInHandle(struct rs_cb *rsCb, int fd)
-{
-    struct RsAcceptInfo *acceptInfo = NULL;
-    struct RsAcceptInfo *acceptInfo2 = NULL;
-    struct RsConnInfo connTmp = {0};
-    int ret, retClose;
-    bool found = false;
-
-    RS_PTHREAD_MUTEX_LOCK(&rsCb->connCb.connMutex);
-    RS_LIST_GET_HEAD_ENTRY(acceptInfo, acceptInfo2, &rsCb->connCb.serverAcceptList, list, struct RsAcceptInfo);
-    for (; (&acceptInfo->list) != &rsCb->connCb.serverAcceptList;
-        acceptInfo = acceptInfo2, acceptInfo2 = list_entry(acceptInfo2->list.next, struct RsAcceptInfo, list)) {
-        if (acceptInfo->connFd == fd) {
-            found = true;
-            break;
-        }
-    }
-    if (!found) {
-        RS_PTHREAD_MUTEX_ULOCK(&rsCb->connCb.connMutex);
-        return -ENODEV; /* 不是 server accept fd，交给后续分支 */
-    }
-    RS_PTHREAD_MUTEX_ULOCK(&rsCb->connCb.connMutex);
-
-    /* epoll 线程单线程派发，acceptInfo 在此期间不会被他人移除，可安全持有 */
-    ret = RsTcpRecvTagNonblock(acceptInfo, &connTmp);
-    if (ret > 0) {
-        /* 收满：交所有权（与原就地路径一致，在 connMutex 外做） */
-        (void)RsWlistCheckConnAdd(rsCb, &connTmp);
-        RS_PTHREAD_MUTEX_LOCK(&rsCb->connCb.connMutex);
-        (void)RsEpollCtl(rsCb->connCb.epollfd, EPOLL_CTL_DEL, acceptInfo->connFd, EPOLLIN | EPOLLRDHUP);
-        RsListDel(&acceptInfo->list);
-        free(acceptInfo);
-        acceptInfo = NULL;
-        RS_PTHREAD_MUTEX_ULOCK(&rsCb->connCb.connMutex);
-        return 0;
-    }
-    if (ret == 0) {
-        return 0; /* 未收满，保留等下次 EPOLLIN */
-    }
-
-    /* 出错/对端关：清理 */
-    hccp_warn("[server]accept recv tag fail fd:%d ret:%d, client:%s", fd, ret, acceptInfo->clientIpAddr.readAddr);
-    RS_PTHREAD_MUTEX_LOCK(&rsCb->connCb.connMutex);
-    (void)RsEpollCtl(rsCb->connCb.epollfd, EPOLL_CTL_DEL, acceptInfo->connFd, EPOLLIN | EPOLLRDHUP);
-    RsListDel(&acceptInfo->list);
-    RS_CLOSE_RETRY_FOR_EINTR(retClose, acceptInfo->connFd);
-    free(acceptInfo);
-    acceptInfo = NULL;
-    RS_PTHREAD_MUTEX_ULOCK(&rsCb->connCb.connMutex);
-    return 0;
-}
-
-/* A2: 周期清扫 serverAcceptList，关闭超过 RS_RECV_TAG_MAX_TIME 仍没收满 tag 的 accept。
-   事件化后没有阻塞 recv 的 90s 兜底，用 timerfd 周期触发此处补上。 */
-STATIC void RsAcceptSweepTimeout(struct rs_cb *rsCb)
-{
-    struct RsListHead *head = &rsCb->connCb.serverAcceptList;
-    struct RsListHead *pos = head->next;
-    struct RsAcceptInfo *acceptInfo = NULL;
-    struct timeval now;
-    float cost = 0.0;
-    int retClose;
-
-    RsGetCurTime(&now);
-    RS_PTHREAD_MUTEX_LOCK(&rsCb->connCb.connMutex);
-    while (pos != head) {
-        struct RsListHead *next = pos->next;
-        acceptInfo = list_entry(pos, struct RsAcceptInfo, list);
-        HccpTimeInterval(&now, &acceptInfo->acceptStart, &cost);
-        if (cost >= RS_RECV_TAG_MAX_TIME) {
-            hccp_warn("[server]accept recv tag timeout %.0fms, close fd:%d client:%s",
-                cost, acceptInfo->connFd, acceptInfo->clientIpAddr.readAddr);
-            (void)RsEpollCtl(rsCb->connCb.epollfd, EPOLL_CTL_DEL, acceptInfo->connFd, EPOLLIN | EPOLLRDHUP);
-            RsListDel(&acceptInfo->list);
-            RS_CLOSE_RETRY_FOR_EINTR(retClose, acceptInfo->connFd);
-            free(acceptInfo);
-            acceptInfo = NULL;
-        }
-        pos = next;
-    }
-    RS_PTHREAD_MUTEX_ULOCK(&rsCb->connCb.connMutex);
-}
-
 STATIC void RsEpollEventInHandle(struct rs_cb *rsCb, struct epoll_event *events)
 {
     int fd = events->data.fd;
     int ret;
-
-    /* A2: timerfd 周期触发，清扫超时未收满 tag 的 accept */
-    if (fd == rsCb->connCb.timerfd) {
-        uint64_t exp;
-        (void)read(fd, &exp, sizeof(exp));
-        RsAcceptSweepTimeout(rsCb);
-        return;
-    }
 
     ret = RsEpollEventPingHandle(rsCb, fd);
     if (ret != -ENODEV) {
@@ -477,13 +339,6 @@ STATIC void RsEpollEventInHandle(struct rs_cb *rsCb, struct epoll_event *events)
         ret = RsEpollEventSslAcceptInHandle(rsCb, fd);
         if (ret != -ENODEV) {
             hccp_info("the fd:%d is ssl accept, no need to go on, ret:%d", fd, ret);
-            return;
-        }
-    } else {
-        /* A2: 非 SSL accepted fd 事件驱动收 tag */
-        ret = RsEpollEventTcpAcceptInHandle(rsCb, fd);
-        if (ret != -ENODEV) {
-            hccp_info("the fd:%d is tcp accept, no need to go on, ret:%d", fd, ret);
             return;
         }
     }
@@ -751,24 +606,6 @@ STATIC int RsCreateEpoll(struct rs_cb *rsCb)
         return ret;
     }
 
-    /* A2: 创建 timerfd 用于周期清扫超时未收满 tag 的 accept；非致命，失败仅缺超时兜底 */
-    connCb->timerfd = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
-    if (connCb->timerfd < 0) {
-        hccp_err("create timerfd for accept sweep failed, errno:%d", errno);
-        connCb->timerfd = RS_FD_INVALID;
-    } else {
-        struct itimerspec its = {0};
-        its.it_interval.tv_sec = RS_ACCEPT_SWEEP_INTERVAL_SEC;
-        its.it_value.tv_sec = RS_ACCEPT_SWEEP_INTERVAL_SEC;
-        if (timerfd_settime(connCb->timerfd, 0, &its, NULL) != 0) {
-            hccp_err("timerfd_settime failed, errno:%d", errno);
-        }
-        ret = RsEpollCtl(connCb->epollfd, EPOLL_CTL_ADD, connCb->timerfd, EPOLLIN);
-        if (ret) {
-            hccp_err("epoll ctl add timerfd failed, ret:%d", ret);
-        }
-    }
-
     return 0;
 }
 
@@ -786,12 +623,6 @@ void RsDestroyEpoll(struct rs_cb *rsCb)
 
     RS_CLOSE_RETRY_FOR_EINTR(ret, connCb->eventfd);
     connCb->eventfd = RS_FD_INVALID;
-
-    if (connCb->timerfd != RS_FD_INVALID) {
-        (void)RsEpollCtl(connCb->epollfd, EPOLL_CTL_DEL, connCb->timerfd, EPOLLIN);
-        RS_CLOSE_RETRY_FOR_EINTR(ret, connCb->timerfd);
-        connCb->timerfd = RS_FD_INVALID;
-    }
 
     RS_CLOSE_RETRY_FOR_EINTR(ret, connCb->epollfd);
     connCb->epollfd = RS_FD_INVALID;
