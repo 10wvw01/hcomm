@@ -152,6 +152,7 @@ std::unique_ptr<CommunicatorImpl> MockCommImpl()
     MOCKER_CPP(&CcuResBatchAllocator::Init).stubs();
     MOCKER_CPP(&CtxMgrImp::Init).stubs();
     MOCKER_CPP(&HccpTlvHdcManager::Init).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     impl->Init(commParams, "ranktable.json", config);
     impl->SelectCollService();
     impl->currentCollOperator = std::make_unique<CollOperator>();

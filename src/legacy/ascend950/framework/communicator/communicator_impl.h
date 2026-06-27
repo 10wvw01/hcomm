@@ -298,6 +298,7 @@ public:
 
     std::map<AivOpCacheArgs, std::shared_ptr<InsQueue>> hcclCacheMap_; //存储aiv cache信息
     HcclResult GetCacheMap(AivOpCacheArgs& opCacheParam , std::shared_ptr<InsQueue>& tempInsQue);
+    HcclResult SetAccelerator(HcclAccelerator hcclAccelerator, bool isCcuMsAvailable);
     HcclResult GetAccelerator(int32_t* accelerator) const;
     void ExecAlgSelect(const CollOpParams &opParams, const OpMode &opMode);
 
@@ -603,6 +604,8 @@ private:
     void OpAcceleratorStateFallback(); // 算子粒度加速模式状态回退
     HcclResult ReLoadOpbasedOp();
     HcclResult ReLoadOffloadOp();
+
+    HcclResult SetAccelerator(HcclAccelerator hcclAccelerator, bool isCcuMsAvailable);
 
     template<typename BufferType>
     static std::shared_ptr<BufferType> BarrierAllocBuffer(std::size_t size);
