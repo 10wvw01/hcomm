@@ -430,7 +430,7 @@ void RtsqBase::Reset()
 {
 }
 
-HcclResult RtsqBase::GetStreamIdAndTaskIdBySqIdx(u32 sqIdx, uint16_t& streamId, uint16_t& taskId)
+HcclResult RtsqBase::GetStreamIdAndTaskIdBySqIdx(u32 sqIdx, uint16_t& streamId, uint16_t& taskId) const
 {
     return HCCL_SUCCESS;
 }
@@ -2125,6 +2125,17 @@ aclError aclrtSetExceptionInfoCallback(aclrtExceptionInfoCallback callback)
 }
 
 u32 Hccl::HcclCommunicator::GetRankInParentComm()
+{
+    return 0;
+}
+
+const std::string &Hccl::HcclCommunicator::GetId() const
+{
+    static const std::string id = "group";
+    return id;
+}
+
+u32 Hccl::HcclCommunicator::GetDeviceLogicId() const
 {
     return 0;
 }
