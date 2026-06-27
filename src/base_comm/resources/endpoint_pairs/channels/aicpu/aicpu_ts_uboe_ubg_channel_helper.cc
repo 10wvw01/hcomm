@@ -45,7 +45,7 @@ AicpuTsUboeUbgChannelHelper::~AicpuTsUboeUbgChannelHelper()
 HcclResult AicpuTsUboeUbgChannelHelper::Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
     std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
 {
-    return MakebufsFromLocalRmaBuffer(memHandles, memHandleNum, bufs, "AicpuTsUboeUbgChannelHelper");
+    return MakebufsFromLocalRmaBuffer(memHandles, memHandleNum, bufs, "AicpuTsUboeChannel");
 }
 
 HcclResult AicpuTsUboeUbgChannelHelper::ParseInputParam()
@@ -56,7 +56,7 @@ HcclResult AicpuTsUboeUbgChannelHelper::ParseInputParam()
     localEp_ = localEpPtr->GetEndpointDesc();
     rdmaHandle_ = localEpPtr->GetRdmaHandle();
 
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper][%s] localProtocol[%d]", __func__, localEp_.protocol);
+    HCCL_INFO("[AicpuTsUboeChannel][%s] localProtocol[%d]", __func__, localEp_.protocol);
 
     // 2. 从 channelDesc_，获得 remoteEp_, socket_ 和 notifyNum
     remoteEp_ = channelDesc_.remoteEndpoint;
@@ -65,18 +65,18 @@ HcclResult AicpuTsUboeUbgChannelHelper::ParseInputParam()
 
     if (channelDesc_.exchangeAllMems) {
         // 3. Get memHandles from endpoint
-        HCCL_INFO("[AicpuTsUboeUbgChannelHelper][%s] exchangeAllMems == True. Get memHandles from endpoint.", __func__);
+        HCCL_INFO("[AicpuTsUboeChannel][%s] exchangeAllMems == True. Get memHandles from endpoint.", __func__);
         std::shared_ptr<Hccl::LocalUbRmaBuffer> *memHandles = nullptr;
         uint32_t memHandleNum = 0;
         CHK_RET(static_cast<HcclResult>(HcommMemGetAllMemHandles(
             endpointHandle_, reinterpret_cast<void**>(&memHandles), &memHandleNum)));
-        HCCL_INFO("[AicpuTsUboeUbgChannelHelper][%s] Got memHandleNum[%u].", __func__, memHandleNum);
+        HCCL_INFO("[AicpuTsUboeChannel][%s] Got memHandleNum[%u].", __func__, memHandleNum);
         for (uint32_t i = 0; i < memHandleNum; ++i) {
             std::shared_ptr<Hccl::LocalUbRmaBuffer> &localUbRmaBuffer = memHandles[i];
             CHK_SMART_PTR_NULL(localUbRmaBuffer);
             auto buf = localUbRmaBuffer->GetBuf();
             CHK_PTR_NULL(buf);
-            HCCL_INFO("[AicpuTsUboeUbgChannelHelper][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], "
+            HCCL_INFO("[AicpuTsUboeChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], "
                 "memType[%d], memInfo[%s].",
                 __func__, i, static_cast<unsigned long long>(localUbRmaBuffer->GetAddr()),
                 static_cast<unsigned long long>(localUbRmaBuffer->GetSize()), static_cast<int>(buf->GetMemType()),
@@ -88,7 +88,7 @@ HcclResult AicpuTsUboeUbgChannelHelper::ParseInputParam()
         }
     } else {
         // 3. 从 channelDesc 的 memHandle，获得 bufs_
-        HCCL_INFO("[AicpuTsUboeUbgChannelHelper][%s] exchangeAllMems == false. Get memHandles from channelDesc.", __func__);
+        HCCL_INFO("[AicpuTsUboeChannel][%s] exchangeAllMems == false. Get memHandles from channelDesc.", __func__);
         CHK_RET(Makebufs(channelDesc_.memHandles, channelDesc_.memHandleNum, bufs_));
     }
 
@@ -98,7 +98,7 @@ HcclResult AicpuTsUboeUbgChannelHelper::ParseInputParam()
 void AicpuTsUboeUbgChannelHelper::BuildConn()
 {
     if (BuildConnection() != HCCL_SUCCESS) {
-        HCCL_ERROR("[AicpuTsUboeUbgChannelHelper::%s] BuildConnection failed", __func__);
+        HCCL_ERROR("[AicpuTsUboeChannel::%s] BuildConnection failed", __func__);
     }
 }
 
@@ -141,7 +141,7 @@ HcclResult AicpuTsUboeUbgChannelHelper::BuildSocket()
     if (socket_ != nullptr) {
         return HCCL_SUCCESS;
     }
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper][%s] socket ptr is NULL, rebuildSocket", __func__);
+    HCCL_INFO("[AicpuTsUboeChannel][%s] socket ptr is NULL, rebuildSocket", __func__);
 
     Hccl::IpAddress ipaddr{};
     CHK_RET(CommAddrToIpAddress(localEp_.commAddr, ipaddr));
@@ -150,12 +150,12 @@ HcclResult AicpuTsUboeUbgChannelHelper::BuildSocket()
     Hccl::SocketHandle socketHandle = Hccl::SocketHandleManager::GetInstance().Create(localEp_.loc.device.devPhyId, localPort);
     EXCEPTION_CATCH(serverSocket_ = std::make_unique<Hccl::Socket>(socketHandle, ipaddr, 60001, 
         ipaddr, "server", Hccl::SocketRole::SERVER, Hccl::NicType::DEVICE_NIC_TYPE), return HCCL_E_PARA);
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper][%s] listen_socket_info[%s]", __func__, serverSocket_->Describe().c_str());
+    HCCL_INFO("[AicpuTsUboeChannel][%s] listen_socket_info[%s]", __func__, serverSocket_->Describe().c_str());
     EXCEPTION_CATCH(serverSocket_->Listen(), return HCCL_E_INTERNAL);
 
     Hccl::LinkData linkData = BuildDefaultLinkData();
     CHK_RET(EndpointDescPairToLinkData(localEp_, remoteEp_, linkData));
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper][%s] built linkData: %s", __func__, linkData.Describe().c_str());
+    HCCL_INFO("[AicpuTsUboeChannel][%s] built linkData: %s", __func__, linkData.Describe().c_str());
     std::string socketTag = "AUTOMATIC_SOCKET_TAG";
     bool noRankId = true;
     Hccl::SocketConfig socketConfig = Hccl::SocketConfig(linkData, socketTag, noRankId);
@@ -204,11 +204,11 @@ bool AicpuTsUboeUbgChannelHelper::IsResReady()
 {
     for (auto &it : commonRes_.connVec) {
         if (it == nullptr) {
-            Hccl::THROW<Hccl::InternalException>("[AicpuTsUboeUbgChannelHelper::%s] failed, connection pointer is nullptr", __func__);
+            Hccl::THROW<Hccl::InternalException>("[AicpuTsUboeChannel::%s] failed, connection pointer is nullptr", __func__);
         }
         Hccl::RmaConnType connType = it->GetRmaConnType();
         if (connType != Hccl::RmaConnType::UB) {
-            Hccl::THROW<Hccl::InternalException>("[AicpuTsUboeUbgChannelHelper::%s] connection type[%s] is not ub",
+            Hccl::THROW<Hccl::InternalException>("[AicpuTsUboeChannel::%s] connection type[%s] is not ub",
                 __func__, connType.Describe().c_str());
         }
 
@@ -218,7 +218,7 @@ bool AicpuTsUboeUbgChannelHelper::IsResReady()
             return false;
         }
     }
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] all resources ready.", __func__);
+    HCCL_INFO("[AicpuTsUboeChannel::%s] all resources ready.", __func__);
     return true;
 }
 
@@ -229,7 +229,7 @@ bool AicpuTsUboeUbgChannelHelper::IsConnsReady()
             return false;
         }
     }
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] conns are ready.", __func__);
+    HCCL_INFO("[AicpuTsUboeChannel::%s] conns are ready.", __func__);
     return true;
 }
 
@@ -237,12 +237,12 @@ void AicpuTsUboeUbgChannelHelper::NotifyVecPack(Hccl::BinaryStream &binaryStream
 {
     binaryStream << notifyNum_;
     u32 pos = 0;
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack notify size[%d]", __func__, commonRes_.notifyVec.size());
+    HCCL_INFO("[AicpuTsUboeChannel::%s] pack notify size[%d]", __func__, commonRes_.notifyVec.size());
     for (auto &it : commonRes_.notifyVec) {
         binaryStream << pos;
         std::unique_ptr<Hccl::Serializable> dto = it->GetExchangeDto();
         dto->Serialize(binaryStream);
-        HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack notify pos=%u, dto %s", 
+        HCCL_INFO("[AicpuTsUboeChannel::%s] pack notify pos=%u, dto %s", 
             __func__, pos, dto->Describe().c_str());
         pos++;
     }
@@ -252,18 +252,18 @@ void AicpuTsUboeUbgChannelHelper::BufferVecPack(Hccl::BinaryStream &binaryStream
 {
     binaryStream << static_cast<u32>(bufferVec.size());
     u32 pos = 0;
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack buffer size[%d]", __func__, bufferVec.size());
+    HCCL_INFO("[AicpuTsUboeChannel::%s] pack buffer size[%d]", __func__, bufferVec.size());
     for (auto &it : bufferVec) {
         binaryStream << pos;
         if (it != nullptr) {
             std::unique_ptr<Hccl::Serializable> dto = it->GetExchangeDto();
             dto->Serialize(binaryStream);
-            HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack buffer pos=%u dto %s", 
+            HCCL_INFO("[AicpuTsUboeChannel::%s] pack buffer pos=%u dto %s", 
                 __func__, pos, dto->Describe().c_str());
         } else {
             Hccl::ExchangeUbBufferDto exchangeDto;
             exchangeDto.Serialize(binaryStream);
-            HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack buffer pos=%u, dto is null %s", 
+            HCCL_INFO("[AicpuTsUboeChannel::%s] pack buffer pos=%u, dto is null %s", 
                 __func__, pos, exchangeDto.Describe().c_str());
         }
         pos++;
@@ -274,12 +274,12 @@ void AicpuTsUboeUbgChannelHelper::ConnVecPack(Hccl::BinaryStream &binaryStream)
 {
     binaryStream << connNum_;
     u32 pos = 0;
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack conn size[%d]", __func__, commonRes_.connVec.size());
+    HCCL_INFO("[AicpuTsUboeChannel::%s] pack conn size[%d]", __func__, commonRes_.connVec.size());
     for (auto &it : commonRes_.connVec) {
         binaryStream << pos;
         std::unique_ptr<Hccl::Serializable> dto = it->GetExchangeDto();
         dto->Serialize(binaryStream);
-        HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack connection pos=%u, dto %s", 
+        HCCL_INFO("[AicpuTsUboeChannel::%s] pack connection pos=%u, dto %s", 
             __func__, pos, dto->Describe().c_str());
         pos++;
     }
@@ -303,7 +303,7 @@ void AicpuTsUboeUbgChannelHelper::SendDataSize()
 
     // 发送数据包尺寸
     socket_->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] Send size[%u] of data success. [%zu] bytes sent.",
+    HCCL_INFO("[AicpuTsUboeChannel::%s] Send size[%u] of data success. [%zu] bytes sent.",
         __func__, sendSize, sizeof(sendSize));
 }
 
@@ -311,20 +311,20 @@ void AicpuTsUboeUbgChannelHelper::RecvDataSize()
 {
     // 接收数据包尺寸
     socket_->RecvAsync(reinterpret_cast<u8 *>(&recvDataSize_), sizeof(recvDataSize_));
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] Receive Data Size", __func__);
+    HCCL_INFO("[AicpuTsUboeChannel::%s] Receive Data Size", __func__);
 }
 
 void AicpuTsUboeUbgChannelHelper::SendExchangeData()
 {
     socket_->SendAsync(reinterpret_cast<u8 *>(sendData_.data()), sendData_.size());
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] send data, size=%llu", __func__, sendData_.size());
+    HCCL_INFO("[AicpuTsUboeChannel::%s] send data, size=%llu", __func__, sendData_.size());
 }
 
 void AicpuTsUboeUbgChannelHelper::RecvExchangeData()
 {
     recvData_.resize(recvDataSize_);
     socket_->RecvAsync(reinterpret_cast<u8 *>(recvData_.data()), recvData_.size());
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] recv data", __func__);
+    HCCL_INFO("[AicpuTsUboeChannel::%s] recv data", __func__);
 }
 
 bool AicpuTsUboeUbgChannelHelper::RecvDataProcess()
@@ -343,7 +343,7 @@ void AicpuTsUboeUbgChannelHelper::RmtBufferVecUnpackProc(u32 locNum, Hccl::Binar
     binaryStream >> rmtNum;
     if (type == UboeRmtBufType::BUFFER && rmtNum > MAX_BUFFER_NUM) {
         MACRO_THROW(Hccl::InvalidParamsException,
-            Hccl::StringFormat("[AicpuTsUboeUbgChannelHelper][RmtBufferVecUnpackProc] rmtNum[%u] exceeds limit[%u]",
+            Hccl::StringFormat("[AicpuTsUboeChannel][RmtBufferVecUnpackProc] rmtNum[%u] exceeds limit[%u]",
             rmtNum, MAX_BUFFER_NUM));
     }
 
@@ -411,7 +411,7 @@ std::vector<char> AicpuTsUboeUbgChannelHelper::GetNotifyUniqueIds()
     HCCL_INFO("start packing all notify uniqueIds");
     std::vector<char> result(0);
     for (auto &it : commonRes_.notifyVec) {
-        HCCL_INFO("AicpuTsUboeUbgChannelHelper Notify %s", it->Describe().c_str());
+        HCCL_INFO("AicpuTsUboeChannel Notify %s", it->Describe().c_str());
         auto uniqueId = it->GetUniqueId();
         result.insert(result.end(), uniqueId.begin(), uniqueId.end());
     }
@@ -427,7 +427,7 @@ std::vector<char> AicpuTsUboeUbgChannelHelper::GetSingleRmtBufferUniqueId(u64 ad
     binaryStream << tokenId;
     binaryStream << tokenValue;
     binaryStream << notifyId;
-    HCCL_INFO("AicpuTsUboeUbgChannelHelper RmtBuffer[addr=0x%llx, size=0x%llx, notifyId=%u]", addr, size, notifyId);
+    HCCL_INFO("AicpuTsUboeChannel RmtBuffer[addr=0x%llx, size=0x%llx, notifyId=%u]", addr, size, notifyId);
     std::vector<char> result;
     binaryStream.Dump(result);
     return result;
@@ -478,7 +478,7 @@ std::vector<char> AicpuTsUboeUbgChannelHelper::GetConnUniqueIds()
     HCCL_INFO("start packing all conn uniqueIds");
     std::vector<char> result(0);
     for (auto &it : commonRes_.connVec) {
-        HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] conn[%s]", __func__, it->Describe().c_str());
+        HCCL_INFO("[AicpuTsUboeChannel::%s] conn[%s]", __func__, it->Describe().c_str());
         auto uniqueId = it->GetUniqueId();
         result.insert(result.end(), uniqueId.begin(), uniqueId.end());
     }
@@ -529,7 +529,7 @@ HcclResult AicpuTsUboeUbgChannelHelper::H2DResPack(std::vector<char>& buffer)
     dataVec.resize(Hccl::AicpuResMgrType::__COUNT__);
 
     Hccl::AicpuResMgrType resType = Hccl::AicpuResMgrType::STREAM;
-    CHK_RET(SetUboeModuleDataName(dataVec[resType], "AicpuTsUboeUbgChannelHelper"));
+    CHK_RET(SetUboeModuleDataName(dataVec[resType], "AicpuTsUboeChannel"));
 
     std::vector<char> result;
     Hccl::BinaryStream      binaryStream;
@@ -541,7 +541,7 @@ HcclResult AicpuTsUboeUbgChannelHelper::H2DResPack(std::vector<char>& buffer)
 
     Hccl::AicpuResPackageHelper helper;
     buffer = helper.GetPackedData(dataVec);
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper][%s] Pack Buffer data[%p], Pack Buffer size[%zu].",
+    HCCL_INFO("[AicpuTsUboeChannel][%s] Pack Buffer data[%p], Pack Buffer size[%zu].",
         __func__, buffer.data(), buffer.size());
     return HCCL_SUCCESS;
 }
@@ -558,38 +558,38 @@ HcclResult AicpuTsUboeUbgChannelHelper::Resume()
 
 HcclResult AicpuTsUboeUbgChannelHelper::NotifyRecord(const uint32_t remoteNotifyIdx)
 {
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] not supported yet.", __func__);
+    HCCL_INFO("[AicpuTsUboeChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUboeUbgChannelHelper::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
 {
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] not supported yet.", __func__);
+    HCCL_INFO("[AicpuTsUboeChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUboeUbgChannelHelper::WriteWithNotify(void *dst, const void *src, const uint64_t len,
     uint32_t remoteNotifyIdx)
 {
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] not supported yet.", __func__);
+    HCCL_INFO("[AicpuTsUboeChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUboeUbgChannelHelper::Write(void *dst, const void *src, uint64_t len)
 {
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] not supported yet.", __func__);
+    HCCL_INFO("[AicpuTsUboeChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUboeUbgChannelHelper::Read(void *dst, const void *src, uint64_t len)
 {
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] not supported yet.", __func__);
+    HCCL_INFO("[AicpuTsUboeChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUboeUbgChannelHelper::ChannelFence()
 {
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] not supported yet.", __func__);
+    HCCL_INFO("[AicpuTsUboeChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
