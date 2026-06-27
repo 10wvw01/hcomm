@@ -3,7 +3,7 @@
 ## 产品支持情况
 
 <!-- npu="950" id1 -->
-- Ascend 950PR/Ascend 950DT：不支持
+- Ascend 950PR/Ascend 950DT：支持（仅A5 URMA场景）
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - Atlas A3 训练系列产品/Atlas A3 推理系列产品：支持
@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-根据对称内存窗口资源句柄和偏移，获取指定rank ID在对称内存上的虚拟地址指针。
+根据对称内存窗口资源句柄和偏移，获取指定rank ID在对称内存窗口中对应位置的地址指针。
 
 ## 函数原型
 
@@ -35,7 +35,7 @@ HcclResult HcclSymWinGetPeerPointer(HcclCommSymWindow winHandle, size_t offset, 
 | winHandle | 输入 | 对称内存窗口资源句柄。 |
 | offset | 输入 | 使用[HcclCommSymWinGet](HcclCommSymWinGet.md)获取到的偏移量。 |
 | peerRank | 输入 | rank ID，取值范围：[0, rankSize)。 |
-| ptr | 输出 | 指向“对称内存上的虚拟地址”的指针。 |
+| ptr | 输出 | 指向“对称内存窗口中对应地址”的指针。 |
 
 ## 返回值
 
@@ -43,9 +43,10 @@ HcclResult HcclSymWinGetPeerPointer(HcclCommSymWindow winHandle, size_t offset, 
 
 ## 约束说明
 
-- 仅支持Atlas A3 训练系列产品/Atlas A3 推理系列产品的超节点内通信。
+- 支持Atlas A3 HCCS场景，以及Ascend 950PR/Ascend 950DT A5 URMA场景。
 - 仅支持通信算子展开模式为AI CPU的场景。
 - 该接口仅支持在Device侧调用。
+- Ascend 950PR/Ascend 950DT A5 URMA场景下，需确保对称内存窗口已通过集合通信内部的UB/URMA通信通道完成远端内存信息更新。
 
 ## 调用示例
 
