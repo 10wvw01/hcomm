@@ -34,7 +34,6 @@ protected:
     HcclResult CalcRecvSlices();
     HcclResult CalcSendSlicesSmall();
     HcclResult CalcRecvSlicesSmall();
-    HcclResult CopyLocalDataForARound(Stream& mainStream);
     HcclResult OrganizeSendSlices();
     HcclResult OrganizeRecvSlices();
     HcclResult OrganizeSendItemByStream();
@@ -54,10 +53,12 @@ protected:
 private:
     HcclResult RunLoopBig(OpParam& param);
     HcclResult RunTasksBig(OpParam& param);
+    HcclResult PreloadSendBuffers(OpParam& param);
     HcclResult RunLoopSmall(OpParam& param);
     HcclResult CalcStreamNum(u32& streamNum) override;
     HcclResult isGroupBigCount(HcclSendRecvItem *sendRecvInfo, u32 itemNum, bool& isBig) const;
     HcclResult CalcBufferSliceSize();
+    HcclResult CalcPingPongHalfSize();
 
     HcclResult MainPostSubWait(Stream& mainStream);
     HcclResult MainWaitSubPost(Stream& mainStream);
@@ -72,6 +73,13 @@ private:
     u32 sendStreamNum_ = 0;
     u32 recvStreamNum_ = 0;
     u64 bufferSliceSize_ = 0;
+    // Ping-pong state
+    std::vector<u32> sendCurPhase_;        // which half has loaded data, ready for SendKernelRun (0=A, 1=B)
+    std::vector<u64> sendLoadedSize_;      // size of data loaded in current sendCurPhase_ half (0 = nothing loaded)
+    std::vector<u32> sendLoadedRemoteRank_; // remote rank for the data loaded in current sendCurPhase_ half
+    std::vector<u32> recvCurPhase_;        // which half to use for recv this round (0=A, 1=B)
+    std::vector<u32> sendPrevRemoteRank_;  // remote rank from previous send round, used to detect rank change
+    std::vector<u32> recvPrevRemoteRank_;  // remote rank from previous recv round, used to detect rank change
 };
 } // namespace hccl
 
