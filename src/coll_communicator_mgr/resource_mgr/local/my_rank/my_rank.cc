@@ -36,6 +36,7 @@ void LinkTraceUbGetAndReset(unsigned long long &polls, unsigned long long &socke
 void LinkTraceRpcGetAndReset(unsigned long long &gsCnt, unsigned long long &gsNs, unsigned long long &gsMax,
                              unsigned long long &arCnt, unsigned long long &arNs, unsigned long long &arMax);
 void LinkTraceUbConnGetAndReset(unsigned long long cnt[7], unsigned long long dwellNs[7], unsigned long long maxNs[7]);
+void LinkTraceUbSetConnectStart(std::chrono::steady_clock::time_point t);
 }
 
 namespace {
@@ -773,6 +774,10 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
 {
     auto timeout = std::chrono::seconds(Hccl::EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut());
     auto startTime = std::chrono::steady_clock::now();
+    /* [UBTrace] 记录 BatchConnectChannels 入口时刻，供 per-link 状态机时间戳做偏移基准 */
+    if (LinkTraceEnabled()) {
+        Hccl::LinkTraceUbSetConnectStart(startTime);
+    }
 
     HCCL_INFO("[%s] start connecting channels, channelNum[%u], timeout[%lld]sec",
         __func__, channelNum, timeout);
