@@ -38,7 +38,7 @@ public:
     TaskExceptionHost() = default;
     ~TaskExceptionHost();
 
-    HcclResult Register(u64 commHandle, u32 streamId);
+    HcclResult Register(u64 commHandle);
     HcclResult UnRegister(u64 commHandle);
     static void ProcessCallback(rtExceptionInfo_t *exceptionInfo);
 
@@ -46,6 +46,7 @@ private:
     void Process(rtExceptionInfo_t *exceptionInfo);
     void PrintAicpuErrorMessage(rtExceptionInfo_t *exceptionInfo, const Hccl::TaskInfo& taskInfo, bool &isExistAicpuError);
     void HandleAicpuErrorReport(rtExceptionInfo_t *exceptionInfo, const Hccl::ErrorMessageReport &errorMessage, const Hccl::TaskInfo &taskInfo);
+    void HandleHostErrorReport(rtExceptionInfo_t *exceptionInfo, const Hccl::TaskInfo &taskInfo);
     void ReportErrorMsg(const Hccl::TaskInfo &exceptionTaskInfo, const std::string &groupRankContent,
         const Hccl::ErrorMessageReport &errorMessage, rtExceptionInfo_t *exceptionInfo);
 
@@ -71,8 +72,6 @@ class TaskExceptionHostManager {
 public:
     // 获取指定位置的异常处理器
     static TaskExceptionHost *GetHandler(size_t devId);
-    static void RegisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 deviceLogicId, GetAicpuTaskExceptionCallBackHcomm p1);
-    static void UnregisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 deviceLogicId);
 
 private:
     TaskExceptionHostManager();
