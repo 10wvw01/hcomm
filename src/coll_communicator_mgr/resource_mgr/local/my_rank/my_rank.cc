@@ -27,6 +27,7 @@ using namespace hcomm;
 
 namespace MyRankUtils {
 
+namespace {
 uint32_t ResolveUbCommDomainQos(const hccl::CommConfig &commConfig)
 {
     if (commConfig.GetConfigHcclQos() == HCCL_COMM_QOS_CONFIG_NOT_SET) {
@@ -34,6 +35,7 @@ uint32_t ResolveUbCommDomainQos(const hccl::CommConfig &commConfig)
     }
     return commConfig.GetConfigHcclQos();
 }
+} // namespace
 
 HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc, const hccl::CommConfig &commConfig)
 {
@@ -49,11 +51,9 @@ HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc, const hc
         hcommDesc.roceAttr.retryInterval = hcclDesc.roceAttr.retryInterval;
         hcommDesc.roceAttr.sl = hcclDesc.roceAttr.sl;
         hcommDesc.roceAttr.tc = hcclDesc.roceAttr.tc;
-        return hcommDesc;
-    }
-    if (hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_CTP ||
-        hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_TP ||
-        hcclDesc.channelProtocol == COMM_PROTOCOL_UBOE) {
+    } else if (hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_CTP ||
+               hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_TP ||
+               hcclDesc.channelProtocol == COMM_PROTOCOL_UBOE) {
         hcommDesc.qos = ResolveUbCommDomainQos(commConfig);
     }
     return hcommDesc;
@@ -548,12 +548,13 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
         }
 
         u32& reuseIdx = reuseChannelIdxMap[rankPair][engine][endpointPair];
+        bool isNewChannel = endpointPair->IsChannelNotExist(engine, reuseIdx);
+
         u32 idx = reuseIdx;
-        /* hostNIC -- DeviceNic（transport不复用link/Channel），此流程也是新创建channel，需要计入isNewChannel */
+        /* hostNIC -- DeviceNic（transport不复用link/Channel） */
         if (localEndpointDesc.loc.locType != remoteEndpointDesc.loc.locType) {
             idx = UNREUSE_CHANNEL_IDX;
         }
-        bool isNewChannel = (endpointPair->IsChannelNotExist(engine, reuseIdx) || (idx == UNREUSE_CHANNEL_IDX));
 
         // CreateChannel 返回 HCCL_E_UNAVAIL 表示资源不足创建失败
         ret = endpointPair->CreateChannel(epHandle, engine, idx, &hcommDescs[i], channelHandles + i);
@@ -749,7 +750,7 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
                 channelDescs[i].remoteEndpoint.loc.device.devPhyId, MyRankUtils::GetCommEngineEnumStr(engine).c_str());
         } else {
             HCCL_CONFIG_DEBUG(HCCL_RES, "create channel info:channel handle[%s] comm tag[%s] protocol[%s]"
-                " local rank[%u] remote rank[%u] engine[%s]",
+                " local rank[%u]  remote rank[%u]  engine[%s]",
                 std::to_string(reinterpret_cast<uint64_t>(hostChannelHandleList[i])).c_str(), commTag.c_str(),
                 MyRankUtils::GetCommProtocolEnumStr(channelDescs[i].localEndpoint.protocol).c_str(), rankId_,
                 remoteRank, MyRankUtils::GetCommEngineEnumStr(engine).c_str());
