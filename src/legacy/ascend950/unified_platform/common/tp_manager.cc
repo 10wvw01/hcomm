@@ -38,6 +38,8 @@ constexpr uint32_t kTpAttrBitmapDscp = (1U << 8U);
 constexpr uint32_t kTpAttrDscpConfigModeBit = 18U;
 /// UBOE SetTpAttr 网络属性位图：bit2~8（0x1FC，sip/dip/smac/dmac/vlan + dscp，不含 sl）；HCCP 自动 urma_get_smac/get_dmac
 constexpr uint32_t kTpAttrBitmapUboeNetWithDscp = 0x1FCU;
+/// UBG SetTpAttr 网络属性位图：bit2,3,6,7,8（0x1DC，sip/dip/vlan + dscp，不含 smac/dmac）
+constexpr uint32_t kTpAttrBitmapUbgNetWithDscp = 0x1DCU;
 
 namespace {
 
@@ -163,7 +165,7 @@ static bool DeviceSupportsRaGetTpAttr(uint32_t phyId)
 static uint32_t BuildGetTpAttrBitmapForSlPolicy(TpProtocol tpProtocol)
 {
     uint32_t bitmap = (1U << kTpAttrSlAvailableBit) | kTpAttrBitmapSl;
-    if (tpProtocol == TpProtocol::UBOE) {
+    if (tpProtocol == TpProtocol::UBOE || tpProtocol == TpProtocol::UBG) {
         bitmap |= kTpAttrBitmapDscp | (1U << kTpAttrDscpConfigModeBit);
     }
     return bitmap;
@@ -257,7 +259,8 @@ static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
 }
 
 static HcclResult CommitUboeNetAttrsToTpAttr(const bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle,
-    const TpAttr &tpAttr, const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, bool setDscp, uint8_t dscp)
+    const TpAttr &tpAttr, const IpAddress &locIpv4Addr, const IpAddress &rmtIpv4Addr, bool setDscp, uint8_t dscp,
+    uint32_t attrBitmap)
 {
     if (tpHandle == 0U || !ctxHandle) {
         return HcclResult::HCCL_E_INTERNAL;
@@ -273,8 +276,8 @@ static HcclResult CommitUboeNetAttrsToTpAttr(const bool isSync, RdmaHandle ctxHa
     HCCL_INFO("[TpManager][CommitUboeNetAttrsToTpAttr] tpHandle[%llu] localIpv4[%s] rmtIpv4[%s] setDscp[%d] "
               "dscp[%u] attrBitmap[0x%x].",
         tpHandle, localIp.c_str(), rmtIp.c_str(), static_cast<int>(setDscp),
-        static_cast<unsigned>(netAttr.dscp & 0x3FU), kTpAttrBitmapUboeNetWithDscp);
-    return SetTpAttrByPath(isSync, ctxHandle, tpHandle, kTpAttrBitmapUboeNetWithDscp, netAttr,
+        static_cast<unsigned>(netAttr.dscp & 0x3FU), attrBitmap);
+    return SetTpAttrByPath(isSync, ctxHandle, tpHandle, attrBitmap, netAttr,
         "CommitUboeNetAttrsToTpAttr");
 }
 
@@ -301,12 +304,14 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
         param.tpProtocol == TpProtocol::UBG) {
         CHK_RET(CommitMappedSlToTpAttr(isSync, ctxHandle, tpHandle, mappedSl));
     }
-    if (param.tpProtocol != TpProtocol::UBOE) {
+    if (param.tpProtocol != TpProtocol::UBOE && param.tpProtocol != TpProtocol::UBG) {
         return HcclResult::HCCL_SUCCESS;
     }
+    const uint32_t netAttrBitmap = (param.tpProtocol == TpProtocol::UBG)
+        ? kTpAttrBitmapUbgNetWithDscp : kTpAttrBitmapUboeNetWithDscp;
     if (tpAttr.dscpConfigMode == 1) {
         CHK_RET(CommitUboeNetAttrsToTpAttr(isSync, ctxHandle, tpHandle, tpAttr, param.locIpv4Addr,
-            param.rmtIpv4Addr, false, 0U));
+            param.rmtIpv4Addr, false, 0U, netAttrBitmap));
         return HcclResult::HCCL_SUCCESS;
     }
 
@@ -316,7 +321,7 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
     uint8_t dscp = 33U;
     (void)TpQosGetDscpByQosFromHccnCfg(devPhyId, dscpLookupQos, dscp);
     CHK_RET(CommitUboeNetAttrsToTpAttr(isSync, ctxHandle, tpHandle, tpAttr, param.locIpv4Addr,
-        param.rmtIpv4Addr, true, dscp));
+        param.rmtIpv4Addr, true, dscp, netAttrBitmap));
     HCCL_INFO("[TpManager][%s] UBOE net attrs updated: tpHandle[%llu] requestQos[%u] dscpLookupQos[%u] "
               "dscpBefore[%u] dscpAfter[%u].",
         __func__, tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
@@ -928,6 +933,8 @@ TpManager::InfoCtxMap& TpManager::GetInfoCtxMap(const TpProtocol tpProtocol)
             return tpInfoMap;
         case TpProtocol::UBOE:
             return uboeInfoMap;
+        case TpProtocol::UBG:
+            return ubgInfoMap;
         default:
             return tpInfoMap;
     }
@@ -942,6 +949,8 @@ TpManager::ReqCtxMap& TpManager::GetReqCtxMap(const TpProtocol tpProtocol)
             return tpReqMap;
         case TpProtocol::UBOE:
             return uboeReqMap;
+        case TpProtocol::UBG:
+            return ubgReqMap;
         default:
             return tpReqMap;
     }
@@ -956,6 +965,8 @@ std::mutex& TpManager::GetInfoCtxMutex(const TpProtocol tpProtocol)
             return tpInfoMutex;
         case TpProtocol::UBOE:
             return uboeInfoMutex;
+        case TpProtocol::UBG:
+            return ubgInfoMutex;
         default:
             return tpInfoMutex;
     }
@@ -970,6 +981,8 @@ std::mutex& TpManager::GetReqCtxMutex(const TpProtocol tpProtocol)
             return tpReqMutex;
         case TpProtocol::UBOE:
             return uboeReqMutex;
+        case TpProtocol::UBG:
+            return ubgReqMutex;
         default:
             return tpReqMutex;
     }
