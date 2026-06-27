@@ -313,7 +313,9 @@ TEST_F(TopoAddrInfoTest, ut_multi_init)
 }
 
 
-
+/**
+ * 验证多线程并发调用
+ */
 TEST_F(TopoAddrInfoTest, ut_multi_thread_init)
 {
     // mock data
@@ -321,18 +323,19 @@ TEST_F(TopoAddrInfoTest, ut_multi_thread_init)
     MOCKER(hal_dlopen).stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(mock_dlopen));
     MOCKER(hal_dlsym).stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(mock_dlsym));
     std::vector<std::thread> ts;
-    const int testThreadNum = 16;
-    for (int i = 0; i < testThreadNum; ++i) {
-        ts.emplace_back([=] {
-            unsigned int mainboard_id = 0;
-            hal_get_mainboard_id(0, &mainboard_id);
-            EXPECT_EQ(mainboard_id, expectedMainboardId);
+    constexpr int testThreadNum = 16;
+    unsigned int mids[testThreadNum];
+    for (int i = 0; i < testThreadNum; i++) {
+        ts.emplace_back([i, &mids] {
+            hal_get_mainboard_id(0, &mids[i]);
         });
     }
-    for (int i = 0; i < testThreadNum; ++i) {
+    for (int i = 0; i < testThreadNum; i++) {
         ts[i].join();
+        EXPECT_EQ(mids[i], expectedMainboardId);
     }
 }
+
 
 void mock_uelist_for_server_with_uboe(UEList *ueList)
 {
