@@ -330,16 +330,15 @@ STATIC void RsEpollEventTcpListenInHandle(struct rs_cb *rsCb, struct RsListenInf
     struct RsAcceptInfo *acceptInfo = NULL;
     int ret;
 
-    hccp_run_info("[A2] accept fd=%d enter, epoll add", connfd);
     ret = RsEpollCtl(rsCb->connCb.epollfd, EPOLL_CTL_ADD, connfd, EPOLLIN | EPOLLRDHUP);
     if (ret) {
-        hccp_err("[A2] accept fd=%d epoll ctl add failed", connfd);
+        hccp_err("[server]epoll ctl add accept fd %d failed", connfd);
         goto out;
     }
 
     acceptInfo = calloc(1, sizeof(struct RsAcceptInfo));
     if (acceptInfo == NULL) {
-        hccp_err("[A2] accept fd=%d alloc acceptInfo failed", connfd);
+        hccp_err("[server]alloc mem for accept info failed, fd:%d", connfd);
         goto out;
     }
 
@@ -353,7 +352,6 @@ STATIC void RsEpollEventTcpListenInHandle(struct rs_cb *rsCb, struct RsListenInf
     RS_PTHREAD_MUTEX_LOCK(&rsCb->connCb.connMutex);
     RsListAddTail(&acceptInfo->list, &rsCb->connCb.serverAcceptList);
     RS_PTHREAD_MUTEX_ULOCK(&rsCb->connCb.connMutex);
-    hccp_run_info("[A2] accept fd=%d queued, client=%s", connfd, remoteIp->readAddr);
 
     return;
 

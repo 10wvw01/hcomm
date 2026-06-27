@@ -338,7 +338,6 @@ STATIC int RsTcpRecvTagNonblock(struct RsAcceptInfo *acceptInfo, struct RsConnIn
             continue;
         }
         if (n == 0) {
-            hccp_run_info("[A2] recv fd=%d n=0 peer closed, got=%d/%d", acceptInfo->connFd, acceptInfo->tagRecvLen, expTotal);
             return -ESOCKCLOSED; /* 对端关闭 */
         }
         if (errno == EINTR) {
@@ -347,11 +346,9 @@ STATIC int RsTcpRecvTagNonblock(struct RsAcceptInfo *acceptInfo, struct RsConnIn
         if ((errno == EAGAIN) || (errno == EWOULDBLOCK)) {
             return 0; /* 暂无更多数据，等下次 EPOLLIN */
         }
-        hccp_run_info("[A2] recv fd=%d err errno=%d", acceptInfo->connFd, errno);
         return -errno;
     }
 
-    hccp_run_info("[A2] recv fd=%d tag complete %d bytes", acceptInfo->connFd, expTotal);
     /* 收满，组 connTmp（与原 RsTcpRecvTagInHandle 出口一致） */
     connTmp->serverIp = acceptInfo->serverIpAddr;
     connTmp->clientIp = acceptInfo->clientIpAddr;
@@ -391,21 +388,17 @@ STATIC int RsEpollEventTcpAcceptInHandle(struct rs_cb *rsCb, int fd)
     }
     RS_PTHREAD_MUTEX_ULOCK(&rsCb->connCb.connMutex);
 
-    hccp_run_info("[A2] accept-fd fd=%d EPOLLIN, tagRecvLen=%d", fd, acceptInfo->tagRecvLen);
     /* epoll 线程单线程派发，acceptInfo 在此期间不会被他人移除，可安全持有 */
     ret = RsTcpRecvTagNonblock(acceptInfo, &connTmp);
     if (ret > 0) {
         /* 收满：交所有权（与原就地路径一致，在 connMutex 外做） */
-        hccp_run_info("[A2] fd=%d tag done -> RsWlistCheckConnAdd", fd);
-        ret = RsWlistCheckConnAdd(rsCb, &connTmp);
-        hccp_run_info("[A2] fd=%d RsWlistCheckConnAdd ret=%d", fd, ret);
+        (void)RsWlistCheckConnAdd(rsCb, &connTmp);
         RS_PTHREAD_MUTEX_LOCK(&rsCb->connCb.connMutex);
         (void)RsEpollCtl(rsCb->connCb.epollfd, EPOLL_CTL_DEL, acceptInfo->connFd, EPOLLIN | EPOLLRDHUP);
         RsListDel(&acceptInfo->list);
         free(acceptInfo);
         acceptInfo = NULL;
         RS_PTHREAD_MUTEX_ULOCK(&rsCb->connCb.connMutex);
-        hccp_run_info("[A2] fd=%d complete done", fd);
         return 0;
     }
     if (ret == 0) {
@@ -413,7 +406,7 @@ STATIC int RsEpollEventTcpAcceptInHandle(struct rs_cb *rsCb, int fd)
     }
 
     /* 出错/对端关：清理 */
-    hccp_run_info("[A2] fd=%d recv fail ret=%d -> cleanup", fd, ret);
+    hccp_warn("[server]accept recv tag fail fd:%d ret:%d, client:%s", fd, ret, acceptInfo->clientIpAddr.readAddr);
     RS_PTHREAD_MUTEX_LOCK(&rsCb->connCb.connMutex);
     (void)RsEpollCtl(rsCb->connCb.epollfd, EPOLL_CTL_DEL, acceptInfo->connFd, EPOLLIN | EPOLLRDHUP);
     RsListDel(&acceptInfo->list);
@@ -436,7 +429,6 @@ STATIC void RsAcceptSweepTimeout(struct rs_cb *rsCb)
     int retClose;
 
     RsGetCurTime(&now);
-    hccp_run_info("[A2] sweep enter, timerfd=%d", rsCb->connCb.timerfd);
     RS_PTHREAD_MUTEX_LOCK(&rsCb->connCb.connMutex);
     while (pos != head) {
         struct RsListHead *next = pos->next;
@@ -465,7 +457,6 @@ STATIC void RsEpollEventInHandle(struct rs_cb *rsCb, struct epoll_event *events)
     if (fd == rsCb->connCb.timerfd) {
         uint64_t exp;
         (void)read(fd, &exp, sizeof(exp));
-        hccp_run_info("[A2] timerfd event fd=%d", fd);
         RsAcceptSweepTimeout(rsCb);
         return;
     }
@@ -773,7 +764,9 @@ STATIC int RsCreateEpoll(struct rs_cb *rsCb)
             hccp_err("timerfd_settime failed, errno:%d", errno);
         }
         ret = RsEpollCtl(connCb->epollfd, EPOLL_CTL_ADD, connCb->timerfd, EPOLLIN);
-        hccp_run_info("[A2] timerfd create ok fd=%d, epoll add ret=%d", connCb->timerfd, ret);
+        if (ret) {
+            hccp_err("epoll ctl add timerfd failed, ret:%d", ret);
+        }
     }
 
     return 0;
