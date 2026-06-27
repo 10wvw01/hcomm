@@ -7,5 +7,5 @@
   - [基础资源管理<a name="sub_menu"></a>](./control_plane_api/basic_resource_mgmt/README.md)
   - [CCU Kernel生命周期与内存Token管理<a name="sub_menu"></a>](./control_plane_api/ccu_kernel_launch_execution/index.md)
 - [数据面接口](./_dump_node_data.md)
-  - [CPU-CPU_TS-AICPU_TS<a name="sub_menu"></a>](./data_plane_api/cpu-cpu_ts-aicpu_ts/README.md)
-  - [CCU接口<a name="sub_menu"></a>](./data_plane_api/ccu/index.md)
+  - [CPU-CPU_TS-AICPU_TS<a name="sub_menu"></a>](./data_plan_api/cpu-cpu_ts-aicpu_ts/README.md)
+  - [CCU接口<a name="sub_menu"></a>](./data_plan_api/ccu/index.md)
