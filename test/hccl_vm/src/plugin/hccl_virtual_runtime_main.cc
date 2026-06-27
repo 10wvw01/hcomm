@@ -255,7 +255,10 @@ int main(int argc, char* argv[])
     (void) argc;
     (void) argv;
     init_lock();
-    LogConfig config = LoadLogConfig("runner");
+    LogConfig config;
+    config.fileBaseName = "runner";
+    config.consoleLevel = 6;
+    config.fileLevel = 2;
     InitLogger(config);
     HcclSim::StorageManager& storage = HcclSim::StorageManager::GetInstance();
     storage.SetDataId("runner");

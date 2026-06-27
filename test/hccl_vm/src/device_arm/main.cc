@@ -26,7 +26,7 @@ namespace sim {
 
 int main(int argc, char *argv[])
 {
-    LogConfig config = LoadLogConfig("device_aarch64");
+    LogConfig config;
     InitLogger(config);
 
     RegisterSignalHandler();

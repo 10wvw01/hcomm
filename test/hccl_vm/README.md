@@ -4,8 +4,6 @@
 
 HCCL-VM是面向华为昇腾NPU卡的高性能集合通信的虚拟执行环境，该工具旨在无真实昇腾硬件的条件下，实现HCCL集合通信算子的开发和功能验证。
 
-![hccl-vm GIF](docs/hccl-vm.gif)
-
 ## 2. 前置依赖
 
 |          |               |
@@ -42,13 +40,13 @@ cd /home/workspace
 # 2. 下载依赖源码
 git clone https://gitcode.com/cann/hccl.git
 git clone https://gitcode.com/cann/hcomm.git
+git clone https://gitcode.com/zhupc158/CheckerL2.git
 
 # 3. 安装第三方依赖
 sudo apt-get update
 sudo apt install build-essential cmake libsqlite3-dev rdma-core libibverbs-dev pkg-config gcc-aarch64-linux-gnu g++-aarch64-linux-gnu qemu-user-static binfmt-support
 
-# 4. 编译HCCL-VM工具，下载hcomm代码之后，工具源码所在路径：/home/workspace/hcomm/test/hccl_vm
-cd /home/workspace/hcomm/test/hccl_vm
+# 4. 编译HCCL-VM工具
 source /home/Ascend/cann/set_env.sh
 export HCCL_CODE_HOME=/home/workspace/hccl
 export HCOMM_CODE_HOME=/home/workspace/hcomm
@@ -67,22 +65,18 @@ export HCOMM_CODE_HOME=/home/workspace/hcomm
 
 ```bash
 # 进入工具安装目录
-cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install
+cd /home/workspace/CheckerL2/hccl_vm_install
 source /home/Ascend/cann/set_env.sh
 export LD_LIBRARY_PATH=$ASCEND_HOME_PATH/lib64:$ASCEND_HOME_PATH/devlib:$LD_LIBRARY_PATH
-export RANK_TABLE_FILE=$(pwd)/data/ranktable.json
+export RANK_TABLE_FILE=$(pwd)/ranktable.json
 export HCCL_OP_EXPANSION_MODE="CCU_SCHED"
 ```
 
 2. 执行
 
-
 ```bash
 # 进入工具安装目录
-cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install
-
-# 需要进入到新的bin文件目录下执行hccl-vm
-cd ./bin
+cd /home/workspace/CheckerL2/hccl_vm_install
 
 # 选择昇腾集群拓扑配置文件，启动工具，初始化集群环境，进入工具命令行
 ./hccl-vm start ascend950_cluster_32_server_normal.yaml
@@ -112,7 +106,7 @@ AICPU展开模式需要将算法展开步骤放到设备侧执行，因此hccl-v
 1. HCCL设备侧符号编译、安装、拷贝等
 
 ```bash
-cd /home/workspace/hcomm/test/hccl_vm/
+cd /home/workspace/CheckerL2
 bash ./build_pkg.sh
 ```
 
@@ -120,10 +114,10 @@ bash ./build_pkg.sh
 
 ```bash
 # 进入工具安装目录
-cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install
+cd /home/workspace/CheckerL2/hccl_vm_install
 source /home/Ascend/cann/set_env.sh
 export LD_LIBRARY_PATH=$ASCEND_HOME_PATH/lib64:$ASCEND_HOME_PATH/devlib:$LD_LIBRARY_PATH
-export RANK_TABLE_FILE=$(pwd)/data/ranktable.json
+export RANK_TABLE_FILE=$(pwd)/ranktable.json
 export HCCL_OP_EXPANSION_MODE="AI_CPU"
 ```
 
@@ -131,10 +125,7 @@ export HCCL_OP_EXPANSION_MODE="AI_CPU"
 
 ```bash
 # 进入工具安装目录
-cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install
-
-# 需要进入到新的bin文件目录下执行hccl-vm
-cd ./bin
+cd /home/workspace/CheckerL2/hccl_vm_install
 
 # 选择昇腾集群拓扑配置文件，启动工具，初始化集群环境，进入工具命令行
 ./hccl-vm start ascend950_cluster_32_server_normal.yaml
@@ -163,10 +154,10 @@ cd ./bin
 
 ```bash
 # 进入工具安装目录
-cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install
+cd /home/workspace/CheckerL2/hccl_vm_install
 source /home/Ascend/cann/set_env.sh
 export LD_LIBRARY_PATH=$ASCEND_HOME_PATH/lib64:$ASCEND_HOME_PATH/devlib:$LD_LIBRARY_PATH
-export RANK_TABLE_FILE=$(pwd)/data/ranktable.json
+export RANK_TABLE_FILE=$(pwd)/ranktable.json
 export HCCL_OP_EXPANSION_MODE="AIV"
 ```
 
@@ -174,10 +165,7 @@ export HCCL_OP_EXPANSION_MODE="AIV"
 
 ```bash
 # 进入工具安装目录
-cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install
-
-# 需要进入到新的bin文件目录下执行hccl-vm
-cd ./bin
+cd /home/workspace/CheckerL2/hccl_vm_install
 
 # 选择昇腾集群拓扑配置文件，启动工具，初始化集群环境，进入工具命令行
 ./hccl-vm start ascend950_cluster_32_server_normal.yaml
@@ -385,7 +373,7 @@ server_list:
 
 用户在昇腾集群环境中，需要根据待执行算子所需的通信域不同，选择不同的通信域配置文件。
 
-工具提供了hccl-vm mock-comm命令读取和配置算子通信域配置文件。通信域配置文件格式为yaml，路径为hccl_vm_install/config/topo_meta。若目录中没有对应的通信域配置文件，则用户需要先创建一个。
+工具提供了hccl-vm mock-comm命令读取和配置算子通信域配置文件。通信域配置文件格式为yaml，路径为hccl_vm_install/cluster_model/topo_meta。若目录中没有对应的通信域配置文件，则用户需要先创建一个。
 
 hccl-vm工具支持非对称拓扑通信域配置。如下所示：
 
@@ -551,37 +539,19 @@ remove_files_by_prefix() {
   return 0
 }
 
-# 清理 data/ 目录的冗余文件（CCU 模式下生成的临时文件）
-cd "${HCCL_VM_INSTALL_DIR}/data" 2>/dev/null && {
-  remove_files_by_prefix "sqe_info_rank_"
-  remove_files_by_prefix "mc_instr_info_rank_"
-  rm -f "all_rank_input_output.txt"
-  cd "${HCCL_VM_INSTALL_DIR}"
-}
+# 清理执行目录的冗余文件
+remove_files_by_prefix "sqe_info_rank_"
+remove_files_by_prefix "mc_instr_info_rank_"
+rm -f "all_rank_input_output.txt"
 
 # 设置CANN环境变量
 source /home/Ascend/cann/set_env.sh
 
-# 关闭hccl心跳功能
-export HCCL_DFS_CONFIG=cluster_heartbeat:off
-
-# 设置 HCCL-VM 安装路径，基于脚本自身位置推断（兼容 bin/ 与 script/ 子目录）
-_INSTALL_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-case "$(basename "${_INSTALL_SCRIPT_DIR}")" in
-    bin|script)
-        export HCCL_VM_INSTALL_DIR="$(dirname "${_INSTALL_SCRIPT_DIR}")"
-        ;;
-    *)
-        export HCCL_VM_INSTALL_DIR="${_INSTALL_SCRIPT_DIR}"
-        ;;
-esac
-unset _INSTALL_SCRIPT_DIR
-
 # 配置LD_LIBRARY_PATH
 export LD_LIBRARY_PATH=$ASCEND_HOME_PATH/lib64:$ASCEND_HOME_PATH/devlib:$LD_LIBRARY_PATH
 
-# 设置 ranktable.json文件路径 (与 mock-comm 生成路径保持一致)
-export RANK_TABLE_FILE=${HCCL_VM_INSTALL_DIR}/data/ranktable.json
+# 设置 ranktable.json文件路径
+export RANK_TABLE_FILE=$(pwd)/ranktable.json
 
 # 设置日志级别
 export ASCEND_GLOBAL_LOG_LEVEL=1
@@ -650,8 +620,7 @@ Checker插件，即算法分析器插件：功能是将hccl生成的所有task�
 Checker插件正处于新旧交替阶段，Checker V3为原Checker的重构版，主要提高了校验性能，在默认情况下将会运行新Checker（Checker V3），可以通过修改Checker的`manifest.json`文件中的配置参数进行调整。
 
 ```bash
-
-# 配置文件位于 /pathto/hccl_vm_install/plugin/checker/manifest.json
+# 配置文件位于 /pathto/hccl_vm_install/plugin/validate/checker/manifest.json
 
 {
   "name": "checker",        // Checker插件名
@@ -677,7 +646,7 @@ Checker插件正处于新旧交替阶段，Checker V3为原Checker的重构版�
 ```json
 {
   "version": "2.0",
-  "topo_file_path": "/home/myuser/workspace/CheckerL2/hccl_vm_install/data/topo.json"
+  "topo_file_path": "/home/myuser/workspace/CheckerL2/hccl_vm_install/topo.json"
 }
 ```
 
@@ -742,19 +711,6 @@ data_size(Bytes): | aveg_time(us): | alg_bandwidth(GB/s): | check_result:
 ```
 
 ---
-### 4.10 大块内存复用（仅校验模式）
-
-仅校验模式用于大规模集群仅运行 Checker 校验的场景。开启后，单块 200MB 到 4GB 的大内存申请复用同一块 4GB 共享区 `HcclCommPool`，各 rank 共享、允许互相覆盖，以此大幅降低 `/dev/shm` 占用。此时大块内容不保证正确，仅适用于不读取缓冲区数据的 Checker V3 校验链路，需要数值正确的结果时请勿开启。
-
-仅校验模式是会话级开关，在 `start` 子命令后追加 `--check-only` 显式开启；不加时为默认的普通模式，大块走真实独立分配，正确性无损。小于 200MB 的申请始终走真实分配，单块大于 4GB 在仅校验模式下直接报错拒绝。仅校验模式与 Runner 不互斥，但在仅校验模式开启时安装 Runner，大块复用仍会生效、可能覆盖 Runner 数据，工具会打印告警。
-
-```bash
-
-# 启动工具时开启仅校验模式
-./hccl-vm start ascend950_cluster_32_server_normal.yaml --check-only
-```
-
-***
 
 ## 5 附录
 
@@ -786,4 +742,4 @@ data_size(Bytes): | aveg_time(us): | alg_bandwidth(GB/s): | check_result:
 ---
 
 **文档版本**：v1.0
-**最后更新**：2026-06-26
+**最后更新**：2026-06-22

@@ -1637,9 +1637,8 @@ namespace hccl
         return HCCL_SUCCESS;
     }
 
-    bool HcclCommunicator::EnableAicpuUnfold(bool isCapture)
+    bool HcclCommunicator::EnableAicpuUnfold()
     {
-        (void)isCapture;
         return false;
     }
 

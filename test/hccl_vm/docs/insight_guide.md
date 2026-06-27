@@ -18,7 +18,7 @@ HVRM Insight 是一个分布式算子可视化分析工具，用于对 HCCL 集�
 
 HVRM Insight 依赖 Checker 插件输出的数据文件。使用前，请确保已完整运行过 Checker，并在 Checker 的配置文件中开启以下两个数据输出开关：
 
-Checker配置文件默认位于`/path/to/hccl_vm_install/plugin/checker/manifest.json`
+Checker配置文件默认位于`/path/to/hccl_vm_install/plugin/validate/checker/manifest.json`
 
 ```json
 "setting": {
@@ -83,19 +83,13 @@ python3 serve.py
 
 浏览所有数据集，点击选择目标数据集，查看算子信息和统计数据，然后进入关联分析页面。
 
-![Dashboard 操作演示](insight_image/dashboard.gif)
-
 ### 场景二：联动分析内存与任务图（MemView）
 
 通过内存时间线和 DAG 任务图的联动，定位某个 Step 的内存操作、查看节点详情、追溯数据来源。
 
-![MemView 操作演示](insight_image/memView.gif)
-
 ### 场景三：查看报错并跳转到问题现场（Analytic）
 
 在 Analytic 页面或 MemView 左侧报错列表中查看错误详情，然后一键跳转到关联的 DAG 节点或内存上下文。
-
-![错误定位操作演示](insight_image/error.gif)
 
 ---
 
@@ -109,11 +103,7 @@ Dashboard 是使用工具的起点，页面从左到右分为三个区域：
 - **中间**：数据集列表。点击某一行选中数据集，左侧和右侧同步刷新
 - **右侧**：选中数据集的详情面板，展示统计信息和跳转按钮
 
-![Dashboard 总览](insight_image/dashboard_overview.png)
-
 选中数据集后，右侧展示详细统计：
-
-![Dashboard 已选数据集](insight_image/dashboard_selected.png)
 
 详情面板底部提供两个跳转入口：
 
@@ -124,16 +114,12 @@ Dashboard 是使用工具的起点，页面从左到右分为三个区域：
 
 MemView 将内存时间线和 DAG 任务图放在同一视图中联动展示，是排查问题的核心页面。
 
-![MemView 总览](insight_image/memview_overview.png)
-
 **页面布局：**
 
 - **左侧**：Rank 选择树、报错列表（Issues）、搜索面板
 - **上半区**：内存时间线 —— 按 Step 展示各 Rank 的 buffer 状态演化
 - **下半区**：DAG 任务图 —— 按 Rank / Stream 泳道展示任务节点和依赖关系
 - **右侧**：详情栏 —— 展示当前选中 Step 或节点的详细信息
-
-![DAG 节点视图](insight_image/memview_dag_node.png)
 
 #### 核心联动机制：Step、Rank、Task 三者联动
 
@@ -157,8 +143,6 @@ MemView 将内存时间线和 DAG 任务图放在同一视图中联动展示，�
 ### Analytic 页面
 
 Analytic 集中展示校验过程中发现的所有错误，页面分为三个区域：
-
-![Analytic 报错详情](insight_image/analytic_issue_detail.png)
 
 - **左侧**：数据集与 Rank 选择
 - **中间**：报错列表，每条错误展示标题、严重程度标签（颜色区分）、关键字段摘要和原始错误码

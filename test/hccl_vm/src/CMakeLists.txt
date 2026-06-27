@@ -71,22 +71,13 @@ target_include_directories(hccl-vm PUBLIC
 
 target_link_libraries(hccl-vm
     PRIVATE
-    -Wl,--whole-archive
-    cmd
     common
-    store
-    topo
-    loader
     runnerdb
-    modeldb
+    store
     log
-    -Wl,--no-whole-archive
-    dl
-    rt
+    cmd
+    modeldb
     sqlite3
-    yaml-cpp::yaml-cpp
-    CLI11::CLI11
-    JSON::JSON
 )
 
 target_compile_options(hccl-vm PRIVATE
@@ -116,7 +107,7 @@ if(TARGET third_party_yaml_cpp)
 endif()
 
 install(TARGETS hccl-vm
-    DESTINATION "bin"
+    DESTINATION "."
     # 文件的权限 (755)
     PERMISSIONS 
         OWNER_READ OWNER_WRITE OWNER_EXECUTE 
