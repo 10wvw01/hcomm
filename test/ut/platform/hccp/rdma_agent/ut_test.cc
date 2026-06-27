@@ -343,6 +343,7 @@ TEST_M(RdmaAgent, TcRaHdcTlvRequest);
 TEST_M(RdmaAgent, TcRaRsTlvInit);
 TEST_M(RdmaAgent, TcRaRsTlvDeinit);
 TEST_M(RdmaAgent, TcRaRsTlvRequest);
+TEST_M(RdmaAgent, TcRaRsTlvRequestV2);
 TEST_M(RdmaAgent, TcRaGetTpInfoListAsync);
 TEST_M(RdmaAgent, TcRaHdcGetTpInfoListAsync);
 TEST_M(RdmaAgent, TcRaRsGetTpInfoList);
