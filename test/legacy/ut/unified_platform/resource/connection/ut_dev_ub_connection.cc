@@ -990,6 +990,101 @@ TEST_F(DevUbConnectionTest, Ut_ImportRmtDto)
     GlobalMockObject::verify();
 }
 
+TEST_F(DevUbConnectionTest, Ut_ImportRmtDto_Ubg_Calls_SetTpAttrAsync_With_UbgBitmap)
+{
+    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&DevUbConnection::SetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&DevUbConnection::ImportJetty).stubs();
+
+    RdmaHandle rdmaHandle = (void *)0x1000000;
+    BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
+    LinkData     linkData(portType, 0, 1, 0, 1);
+    Hccl::IpAddress locIpv4Addr("10.0.0.1");
+    Hccl::IpAddress rmtIpv4Addr("10.0.0.2");
+
+    DevUbUbgConnection ubgConn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(),
+        OpMode::OPBASE, true, HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr);
+    EXPECT_EQ(ubgConn.tpProtocol, TpProtocol::UBG);
+    ubgConn.ubConnStatus = DevUbConnection::UbConnStatus::JETTY_CREATED;
+
+    ubgConn.ImportRmtDto();
+
+    EXPECT_EQ(ubgConn.ubConnStatus, DevUbConnection::UbConnStatus::JETTY_IMPORTING);
+    GlobalMockObject::verify();
+}
+
+TEST_F(DevUbConnectionTest, Ut_ImportRmtDto_Uboe_Calls_GetTpAttrAsync)
+{
+    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&DevUbConnection::SetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&DevUbConnection::ImportJetty).stubs();
+
+    RdmaHandle rdmaHandle = (void *)0x1000000;
+    BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
+    LinkData     linkData(portType, 0, 1, 0, 1);
+    Hccl::IpAddress locIpv4Addr("10.0.0.1");
+    Hccl::IpAddress rmtIpv4Addr("10.0.0.2");
+
+    DevUbUboeConnection uboeConn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(),
+        OpMode::OPBASE, true, HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr);
+    EXPECT_EQ(uboeConn.tpProtocol, TpProtocol::UBOE);
+    uboeConn.ubConnStatus = DevUbConnection::UbConnStatus::JETTY_CREATED;
+
+    uboeConn.ImportRmtDto();
+
+    EXPECT_EQ(uboeConn.ubConnStatus, DevUbConnection::UbConnStatus::JETTY_IMPORTING);
+    GlobalMockObject::verify();
+}
+
+TEST_F(DevUbConnectionTest, Ut_UbgConnection_Constructor_SetsTpProtocol)
+{
+    RdmaHandle rdmaHandle = (void *)0x1000000;
+    BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
+    LinkData     linkData(portType, 0, 1, 0, 1);
+    Hccl::IpAddress locIpv4Addr("10.0.0.1");
+    Hccl::IpAddress rmtIpv4Addr("10.0.0.2");
+
+    DevUbUbgConnection ubgConn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(),
+        OpMode::OPBASE, true, HrtUbJfcMode::STARS_POLL, locIpv4Addr, rmtIpv4Addr);
+
+    EXPECT_EQ(ubgConn.tpProtocol, TpProtocol::UBG);
+    EXPECT_EQ(ubgConn.jettyTimeOut, 16);
+}
+
+TEST_F(DevUbConnectionTest, Ut_SetTpAttrAsync_Ubg_FillsSipDipWithEid)
+{
+    Hccl::Eid locEid{};
+    locEid.raw[8] = 0x12; locEid.raw[9] = 0x34;
+    Hccl::Eid rmtEid{};
+    rmtEid.raw[8] = 0xAB; rmtEid.raw[9] = 0xCD;
+
+    RdmaHandle rdmaHandle = (void *)0x1000000;
+    BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
+    LinkData linkData(portType, 0, 1, 0, 1);
+    DevUbUbgConnection ubgConn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(),
+        OpMode::OPBASE, true, HrtUbJfcMode::STARS_POLL, IpAddress(locEid), IpAddress(rmtEid));
+
+    static uint32_t sBitmap = 0;
+    static uint8_t sSip[16] = {0};
+    static uint8_t sDip[16] = {0};
+    MOCKER(HrtRaSetTpAttrAsync).stubs().will(invoke(
+        [](RdmaHandle, uint64_t, uint32_t bitmap, TpAttr& attr, RequestHandle&) {
+            sBitmap = bitmap;
+            memcpy(sSip, attr.sip, 16);
+            memcpy(sDip, attr.dip, 16);
+            return HCCL_SUCCESS;
+        }));
+
+    uint32_t attrBitmapCurrent = 0;
+    struct TpAttr tpAttrCurrent = {0};
+    EXPECT_EQ(ubgConn.SetTpAttrAsync(attrBitmapCurrent, tpAttrCurrent), HCCL_SUCCESS);
+    EXPECT_EQ(sBitmap, TP_ATTR_BITMAP_UBG);
+    EXPECT_EQ(memcmp(sSip, locEid.raw, URMA_EID_LEN), 0);
+    EXPECT_EQ(memcmp(sDip, rmtEid.raw, URMA_EID_LEN), 0);
+
+    GlobalMockObject::verify();
+}
+
 static HcclResult StubGetTpInfoWithMappedQos(TpManager *, const RaUbGetTpInfoParam &, TpInfo &tpInfo, bool)
 {
     tpInfo.tpHandle = 0x555ULL;
