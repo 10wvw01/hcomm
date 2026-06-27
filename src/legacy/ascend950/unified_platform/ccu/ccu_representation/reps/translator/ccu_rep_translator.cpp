@@ -180,11 +180,25 @@ void CcuRepTranslator::Translate(const std::vector<std::shared_ptr<CcuRepBase>> 
 
 CcuInstrInfo CcuRepTranslator::Translate(const std::vector<std::shared_ptr<CcuRepBase>> &repVec, uint16_t startInstrId, bool isFuncBlock)
 {
+    if (!isFuncBlock) {
+        for (auto &rep : repVec) {
+            if (rep->Type() != CcuRepType::LOOP_BLOCK) {
+                rep->SetTranslated(false);
+            }
+        }
+        if (refManager != nullptr) {
+            refManager->ResetAllBlockState();
+        }
+    }
+
     constexpr uint32_t defaultInstrCapacity = 32 * 1024; // 默认最大容量32 * 1024条
     CcuInstrInfo       instrInfo;
     instrInfo.instrVec.resize(defaultInstrCapacity);
     CcuInstr *instr      = instrInfo.instrVec.data();
     uint16_t  curInstrId = startInstrId;
+
+    HCCL_INFO("[CcuRepTranslator::Translate][TRACE_ENTER] startInstrId[%u], isFuncBlock[%d], repVec.size[%zu]",
+              startInstrId, static_cast<int>(isFuncBlock), repVec.size());
 
     BindResource(isFuncBlock);
 
@@ -220,6 +234,11 @@ CcuInstrInfo CcuRepTranslator::Translate(const std::vector<std::shared_ptr<CcuRe
     instrInfo.missionStartInstrId = missionStartInstrId;
     instrInfo.missionInstrCount   = curInstrId - missionStartInstrId;
     instrInfo.instrVec.resize(instrInfo.instrCount);
+
+    HCCL_INFO("[CcuRepTranslator::Translate][TRACE_EXIT] startInstrId[%u], instrCount[%u], "
+              "missionStartInstrId[%u], missionInstrCount[%u], endInstrId[%u]",
+              instrInfo.startInstrId, instrInfo.instrCount,
+              instrInfo.missionStartInstrId, instrInfo.missionInstrCount, curInstrId);
 
     DumpInstruction(instrInfo);
     DumpRep(repVec, instrInfo);

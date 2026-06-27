@@ -110,5 +110,18 @@ void CcuRepReferenceManager::ClearRepReference()
     referenceMap.clear();
 }
 
+void CcuRepReferenceManager::ResetAllBlockState()
+{
+    for (auto &kv : referenceMap) {
+        auto block = std::dynamic_pointer_cast<CcuRepBlock>(kv.second);
+        if (block != nullptr) {
+            block->SetTranslated(false);
+            for (auto &rep : block->GetReps()) {
+                rep->SetTranslated(false);
+            }
+        }
+    }
+}
+
 }; // namespace CcuRep
 }; // namespace Hccl
