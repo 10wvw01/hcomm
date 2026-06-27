@@ -106,8 +106,15 @@ HcclResult ClusterMonitor::GetRemEndpointDescs(HcclComm comm, std::map<uint32_t,
     netLayersVector.assign(netLayers, netLayers + netLayerNum);
     std::sort(netLayersVector.begin(), netLayersVector.end());
     std::set<uint32_t> rankIdsSet; // 存放通信域的唯一标识ranks，防止在netLayer>=1的时候，查到了netLayer=0已经存放的ranks
+    HCCL_INFO("netLayersVector.size()[%d]",netLayersVector.size());
+    int nln=0;
     for (auto netLayer : netLayersVector) {
         GetRemEndpointDescsPerLayer(netLayer, comm, rankGraph, collComm, uidCtxs, rankIdsSet);
+        HCCL_INFO("rankIdsSet.size()[%d]",rankIdsSet.size());
+        for(int count=0;count<rankIdsSet.size();count++){
+            HCCL_INFO("nln=[%d],rankIdsSet[%d]=[%d]",nln,count,rankIdsSet[count]);
+        }
+        nln++;
     }
 
     return HCCL_SUCCESS;
