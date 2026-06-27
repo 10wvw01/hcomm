@@ -40,7 +40,7 @@ public:
     void SetRepeatLoopIdx(uint64_t idx) { repeatLoopIdx_ = idx; }
     void SetTotalLoopNum(uint64_t num) { totalLoopNum_ = num; }
 
-    bool        Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep) override;
+    bool        Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep) override;
     uint16_t    InstrCount() override;
     std::string Describe() override;
 
