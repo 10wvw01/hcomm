@@ -163,7 +163,7 @@ static bool DeviceSupportsRaGetTpAttr(uint32_t phyId)
 static uint32_t BuildGetTpAttrBitmapForSlPolicy(TpProtocol tpProtocol)
 {
     uint32_t bitmap = (1U << kTpAttrSlAvailableBit) | kTpAttrBitmapSl;
-    if (tpProtocol == TpProtocol::UBOE) {
+    if (tpProtocol == TpProtocol::UBOE || tpProtocol == TpProtocol::UBG) {
         bitmap |= kTpAttrBitmapDscp | (1U << kTpAttrDscpConfigModeBit);
     }
     return bitmap;
@@ -278,6 +278,37 @@ static HcclResult CommitUboeNetAttrsToTpAttr(const bool isSync, RdmaHandle ctxHa
         "CommitUboeNetAttrsToTpAttr");
 }
 
+/// UBG SetTpAttr 网络属性位图：bit2~3 + bit6~8（sip/dip/vlan + dscp，不含 sma/dma）
+constexpr uint32_t kTpAttrBitmapUbgNetWithDscp = 0x1D4U;
+
+static HcclResult CommitUbgNetAttrsToTpAttr(const bool isSync, RdmaHandle ctxHandle, uint64_t tpHandle,
+    const TpAttr &tpAttr, const IpAddress &locEidAddr, const IpAddress &rmtEidAddr, bool setDscp, uint8_t dscp)
+{
+    if (tpHandle == 0U || !ctxHandle) {
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+    struct TpAttr netAttr = tpAttr;
+    const Eid &locEid = locEidAddr.GetEid();
+    const Eid &rmtEid = rmtEidAddr.GetEid();
+    errno_t sret = memcpy_s(netAttr.sip, sizeof(netAttr.sip), locEid.raw, URMA_EID_LEN);
+    CHK_PRT_RET(sret != EOK,
+        HCCL_ERROR("[TpManager][CommitUbgNetAttrsToTpAttr] memcpy_s locEid to sip failed, ret=%d", sret),
+        HcclResult::HCCL_E_MEMORY);
+    sret = memcpy_s(netAttr.dip, sizeof(netAttr.dip), rmtEid.raw, URMA_EID_LEN);
+    CHK_PRT_RET(sret != EOK,
+        HCCL_ERROR("[TpManager][CommitUbgNetAttrsToTpAttr] memcpy_s rmtEid to dip failed, ret=%d", sret),
+        HcclResult::HCCL_E_MEMORY);
+    if (setDscp) {
+        netAttr.dscp = static_cast<uint8_t>(dscp & 0x3FU);
+    }
+    HCCL_INFO("[TpManager][CommitUbgNetAttrsToTpAttr] tpHandle[%llu] locEid[%s] rmtEid[%s] setDscp[%d] "
+              "dscp[%u] attrBitmap[0x%x].",
+        tpHandle, locEid.Describe().c_str(), rmtEid.Describe().c_str(), static_cast<int>(setDscp),
+        static_cast<unsigned>(netAttr.dscp & 0x3FU), kTpAttrBitmapUbgNetWithDscp);
+    return SetTpAttrByPath(isSync, ctxHandle, tpHandle, kTpAttrBitmapUbgNetWithDscp, netAttr,
+        "CommitUbgNetAttrsToTpAttr");
+}
+
 static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const uint32_t devPhyId, const bool isSync,
     const RaUbGetTpInfoParam &param, const TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp,
     uint16_t slMask)
@@ -296,10 +327,26 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
             __func__, devPhyId, static_cast<int>(isSync), param.locAddr.Describe().c_str());
         return HcclResult::HCCL_E_INTERNAL;
     }
-    // TP / UBOE：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
-    if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE) {
+    // TP / UBOE / UBG：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
+    if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE || param.tpProtocol == TpProtocol::UBG) {
         CHK_RET(CommitMappedSlToTpAttr(isSync, ctxHandle, tpHandle, mappedSl));
     }
+    // UBG：提交 EID + DSCP（bitmap 不含 SMA/DMA），不走 UBOE NetAttrs
+    if (param.tpProtocol == TpProtocol::UBG && tpAttr.dscpConfigMode == 0) {
+        const uint8_t dscpBefore = static_cast<uint8_t>(tpAttr.dscp & 0x3FU);
+        const uint8_t requestQos = static_cast<uint8_t>(param.qos & 0xFFU);
+        const uint8_t dscpLookupQos = ResolveUboeDscpLookupQos(param, nTp, slMask);
+        uint8_t dscp = 33U;
+        (void)TpQosGetDscpByQosFromHccnCfg(devPhyId, dscpLookupQos, dscp);
+        CHK_RET(CommitUbgNetAttrsToTpAttr(isSync, ctxHandle, tpHandle, tpAttr, param.locIpv4Addr,
+            param.rmtIpv4Addr, true, dscp));
+        HCCL_INFO("[TpManager][%s] UBG net attrs updated: tpHandle[%llu] requestQos[%u] dscpLookupQos[%u] "
+                  "dscpBefore[%u] dscpAfter[%u].",
+            __func__, tpHandle, static_cast<unsigned>(requestQos), static_cast<unsigned>(dscpLookupQos),
+            static_cast<unsigned>(dscpBefore), static_cast<unsigned>(dscp));
+        return HcclResult::HCCL_SUCCESS;
+    }
+
     if (param.tpProtocol != TpProtocol::UBOE) {
         return HcclResult::HCCL_SUCCESS;
     }
@@ -371,7 +418,7 @@ bool TpManager::CheckRequestResult(RequestHandle &reqHandle) const
 }
 
 HcclResult CheckTpProtocol(const TpProtocol tpProtocol) {
-    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE) {
+    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE && tpProtocol != TpProtocol::UBG) {
         HCCL_WARNING("[TpManager][%s] failed, tpProtocol[%d] is not supported.",
             __func__, tpProtocol);
         return HcclResult::HCCL_E_NOT_SUPPORT;
