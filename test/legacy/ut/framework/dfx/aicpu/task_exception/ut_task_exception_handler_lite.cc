@@ -119,7 +119,7 @@ TEST_F(TaskExceptionHandlerLiteTest, test_process_when_task_more_than_50)
     taskInfo->dfxOpInfo_ = shared_ptr<DfxOpInfo>(nullptr);
     taskInfo->taskParam_.taskType = TaskParamType::TASK_NOTIFY_WAIT;
     taskInfo->taskParam_.taskPara.Notify.notifyID = 0xaaaabbbbcccc;
-    mirrorTaskManager.AddTaskInfo(taskInfo);
+    mirrorTaskManager.AddTaskInfo(std::move(taskInfo));
 
     // 调用 TaskExceptionHandler::Process() 打印异常DFX信息
     rtLogicCqReport_t exceptionInfo{};
