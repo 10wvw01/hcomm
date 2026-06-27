@@ -147,6 +147,9 @@ int hal_get_mainboard_id(int phyId, unsigned int* mainboardId)
     static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
     static int isInit = HAL_FALSE;
     static unsigned int mainboardIdCache[MAX_NPU_NUM] = {INVALID_MAINBOARD_ID};
+    if (phyId < 0 || phyId >= MAX_NPU_NUM) {
+        return -1;
+    }
     pthread_mutex_lock(&mutex);
     if (isInit == HAL_FALSE) {
         for (int i = 0; i < MAX_NPU_NUM; ++i) {
