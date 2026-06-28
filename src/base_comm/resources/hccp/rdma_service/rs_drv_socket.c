@@ -532,6 +532,8 @@ int RsGetConnInfo(struct RsConnCb *connCb, struct SocketConnectInfo *conn,
             ret = strcmp(connTmp->tag, conn->tag);
             if (ret == 0) {
                 *connInfo = connTmp;
+                hccp_run_info("[ConnInfo] REUSE connInfo=%p connfd=%d tag=%s ip=%s port=%u",
+                    (void *)connTmp, connTmp->connfd, connTmp->tag, ipAddr.readAddr, serverPort);
                 RS_PTHREAD_MUTEX_ULOCK(&connCb->connMutex);
                 return 0;
             }
