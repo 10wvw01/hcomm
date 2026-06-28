@@ -304,8 +304,8 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
     int ret;
 
     hccp_info("IP(%s) port %d family %d fd:%d begin", serverIp->readAddr, port, clientIp->family, fd);
-    struct timespec __ct0, __ct1;
-    (void)clock_gettime(CLOCK_MONOTONIC, &__ct0);
+    /* [ConnTime] ENTER/EXIT：connect 耗时由脚本解析两行前缀差算出（统一用日志时间戳） */
+    hccp_run_info("[ConnTime] dir=ENTER port=%u fd=%d", port, fd);
     if (clientIp->family == AF_INET) {
         struct sockaddr_in addr = {0};
         addr.sin_family = clientIp->family;
@@ -319,11 +319,8 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
         addr.sin6_addr = serverIp->binAddr.addr6;
         ret = connect(fd, &addr, sizeof(addr));
     }
-    (void)clock_gettime(CLOCK_MONOTONIC, &__ct1);
-    double __costMs = (double)(__ct1.tv_sec - __ct0.tv_sec) * 1000.0 +
-                      (double)(__ct1.tv_nsec - __ct0.tv_nsec) / 1000000.0;
     int __err = (ret != 0) ? errno : 0;
-    hccp_run_info("[ConnTime] port=%u cost=%.3fms ret=%d errno=%d fd=%d", port, __costMs, ret, __err, fd);
+    hccp_run_info("[ConnTime] dir=EXIT port=%u ret=%d errno=%d fd=%d", port, ret, __err, fd);
 
     if (ret) {
         errNo = errno;

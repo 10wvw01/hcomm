@@ -52,19 +52,8 @@ void LinkTraceUbGetAndReset(u64 &polls, u64 &socketWait, u64 statePolls[10])
     }
 }
 
-// [UBTrace] per-link：BatchConnectChannels 入口时刻（由 my_rank.cc 在入口处设置），
-// 用于算"入口→首次跳转"以及各状态进入时间戳的偏移基准。
+// [UBTrace] per-link 统一 link 索引（由 UbMemTransport 构造时 fetch_add 分配）。
 static std::atomic<uint32_t> g_ubLinkIdx{0};
-static std::chrono::system_clock::time_point g_ubConnectStart{};
-void LinkTraceUbSetConnectStart(std::chrono::system_clock::time_point t)
-{
-    g_ubConnectStart = t;
-}
-// 供 dev_ub_connection.cc 调用：取 BatchConnectChannels 入口时刻做 per-connection 时间戳基准
-std::chrono::system_clock::time_point LinkTraceUbGetConnectStart()
-{
-    return g_ubConnectStart;
-}
 
 constexpr u32    FINISH_MSG_SIZE             = 128;
 constexpr char_t FINISH_MSG[FINISH_MSG_SIZE] = "Ub Comm Pipe ready!";
@@ -590,22 +579,23 @@ HcclResult UbMemTransport::HandleSetReadyStatus()
 TransportStatus UbMemTransport::GetStatus()
 {
     /* Phase 3-B: [LinkTrace.UB] 每次 GetStatus 轮询计数 + 按 ubStatus 计数 */
+    static const char *ubStateNames[10] = {"INIT", "SND_SZ", "RCV_SZ", "SND_D", "RCV_D",
+                                           "SND_FIN", "RCV_FIN", "PROC", "SET_RDY", "READY"};
+    auto logUbStateIfNew = [&]() {
+        size_t st = static_cast<size_t>(ubStatus);
+        if (st < UB_STATE_NUM && !ubTransRecorded_[st]) {
+            ubTransRecorded_[st] = true;
+            /* 每个状态首次进入打一行日志，时间戳由日志前缀给（host/device 统一墙钟） */
+            HCCL_RUN_INFO("[UBTrace] link=%u u=%s", ubLinkIdx_, ubStateNames[st]);
+        }
+    };
     bool ubTrace = UbTraceEnabled();
     if (ubTrace) {
         g_ubTrace.polls.fetch_add(1, std::memory_order_relaxed);
         g_ubTrace.statePolls[static_cast<size_t>(ubStatus)].fetch_add(1, std::memory_order_relaxed);
-        /* per-link：记录每个状态首次进入的时间戳（相对 BatchConnectChannels 入口） */
-        size_t st = static_cast<size_t>(ubStatus);
-        if (!ubTransRecorded_[st]) {
-            ubTransRecorded_[st] = true;
-            if (ubTransSeqLen_ < static_cast<int>(UB_STATE_NUM)) {
-                ubTransSeqState_[ubTransSeqLen_] = ubStatus;
-                ubTransSeqTs_[ubTransSeqLen_] = std::chrono::system_clock::now();
-                ubTransSeqLen_++;
-            }
-        }
+        logUbStateIfNew();
         /* 统一 link 索引：把本 UbMemTransport 的 linkIdx 传给所属 UbConn，
-           使 [UBConnTrace] 与 [UBTrace] 同一条 link 索引一致 */
+           使 [UBTrace] 的 u./c. 同一条 link 索引一致 */
         if (!ubLinkPropagated_) {
             ubLinkPropagated_ = true;
             HCCL_RUN_INFO("[UBSock] link=%u socket=%p fdHandle=%p", ubLinkIdx_, (void *)socket,
@@ -628,44 +618,9 @@ TransportStatus UbMemTransport::GetStatus()
         HCCL_ERROR("[UbMemTransport::GetStatus] StatusMachine failed, ret=%d", ret);
         baseStatus = TransportStatus::CONNECT_FAILED;
     }
-    /* per-link：状态机到 READY 时 dump 一行跳转时间戳 + 每状态驻留耗时 */
-    if (ubTrace && ubStatus == UbStatus::READY && !ubTraceDumped_) {
-        ubTraceDumped_ = true;
-        size_t rdy = static_cast<size_t>(UbStatus::READY);
-        if (!ubTransRecorded_[rdy]) {
-            ubTransRecorded_[rdy] = true;
-            if (ubTransSeqLen_ < static_cast<int>(UB_STATE_NUM)) {
-                ubTransSeqState_[ubTransSeqLen_] = UbStatus::READY;
-                ubTransSeqTs_[ubTransSeqLen_] = std::chrono::system_clock::now();
-                ubTransSeqLen_++;
-            }
-        }
-        auto usAbs = [](const std::chrono::system_clock::time_point &t) -> long long {
-            return std::chrono::duration_cast<std::chrono::microseconds>(t.time_since_epoch()).count();
-        };
-        static const char *names[10] = {"INIT", "SND_SZ", "RCV_SZ", "SND_D", "RCV_D",
-                                        "SND_FIN", "RCV_FIN", "PROC", "SET_RDY", "READY"};
-        /* 合并本 UbMemTransport(u.) + 所属 UbConn(c.) 的跳转序列，按时间戳排序，打一行 */
-        std::vector<std::pair<std::string, std::chrono::system_clock::time_point>> merged;
-        for (int i = 0; i < ubTransSeqLen_; i++) {
-            merged.push_back({std::string("u.") + names[static_cast<size_t>(ubTransSeqState_[i])],
-                              ubTransSeqTs_[i]});
-        }
-        for (auto *c : commonLocRes.connVec) {
-            if (c != nullptr && c->GetRmaConnType() == RmaConnType::UB) {
-                static_cast<DevUbConnection *>(c)->AppendTransSeq(merged);
-            }
-        }
-        std::sort(merged.begin(), merged.end(),
-            [](const std::pair<std::string, std::chrono::system_clock::time_point> &a,
-               const std::pair<std::string, std::chrono::system_clock::time_point> &b) {
-                return a.second < b.second;
-            });
-        std::string s = StringFormat("[UBTrace] link=%u n=%zu |", ubLinkIdx_, merged.size());
-        for (auto &e : merged) {
-            s += StringFormat(" %s@%lldus", e.first.c_str(), usAbs(e.second));
-        }
-        HCCL_RUN_INFO("%s", s.c_str());
+    /* 状态机本次轮询推进到的新状态（如 READY）也立即打一行 */
+    if (ubTrace) {
+        logUbStateIfNew();
     }
     return baseStatus;
 }

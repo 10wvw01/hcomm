@@ -35,8 +35,6 @@ void LinkTraceUbGetAndReset(unsigned long long &polls, unsigned long long &socke
                             unsigned long long statePolls[10]);
 void LinkTraceRpcGetAndReset(unsigned long long &gsCnt, unsigned long long &gsNs, unsigned long long &gsMax,
                              unsigned long long &arCnt, unsigned long long &arNs, unsigned long long &arMax);
-void LinkTraceUbConnGetAndReset(unsigned long long cnt[7], unsigned long long dwellNs[7], unsigned long long maxNs[7]);
-void LinkTraceUbSetConnectStart(std::chrono::system_clock::time_point t);
 }
 
 namespace {
@@ -139,16 +137,6 @@ struct LinkTraceDumper {
             HCCL_RUN_INFO(
                 "[LinkTrace.RPC] getSockets[cnt=%llu sumNs=%llu maxNs=%llu] asyncReq[cnt=%llu sumNs=%llu maxNs=%llu]",
                 gsCnt, gsNs, gsMax, arCnt, arNs, arMax);
-        }
-        // [LinkTrace.UBConn]: device URMA op 次数+耗时（TP_INFO=RaUbGetTpInfo per-对端缓存 / JETTY_CRE / JETTY_IMP）。
-        unsigned long long ubcCnt[7] = {0}, ubcDwell[7] = {0}, ubcMax[7] = {0};
-        Hccl::LinkTraceUbConnGetAndReset(ubcCnt, ubcDwell, ubcMax);
-        if (ubcCnt[1] > 0 || ubcCnt[2] > 0 || ubcCnt[4] > 0) {
-            HCCL_RUN_INFO(
-                "[LinkTrace.UBConn] TP_INFO[cnt=%llu sumNs=%llu maxNs=%llu] JETTY_CRE[cnt=%llu sumNs=%llu maxNs=%llu] "
-                "JETTY_IMP[cnt=%llu sumNs=%llu maxNs=%llu]",
-                ubcCnt[1], ubcDwell[1], ubcMax[1], ubcCnt[2], ubcDwell[2], ubcMax[2],
-                ubcCnt[4], ubcDwell[4], ubcMax[4]);
         }
     }
 };
@@ -774,10 +762,6 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
 {
     auto timeout = std::chrono::seconds(Hccl::EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut());
     auto startTime = std::chrono::steady_clock::now();
-    /* [UBTrace] 记录 BatchConnectChannels 入口时刻(system_clock 墙钟，与 device 对齐)，供 per-link 状态机时间戳做偏移基准 */
-    if (LinkTraceEnabled()) {
-        Hccl::LinkTraceUbSetConnectStart(std::chrono::system_clock::now());
-    }
 
     HCCL_INFO("[%s] start connecting channels, channelNum[%u], timeout[%lld]sec",
         __func__, channelNum, timeout);

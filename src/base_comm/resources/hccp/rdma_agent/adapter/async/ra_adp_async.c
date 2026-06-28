@@ -52,16 +52,13 @@ STATIC int RaHdcHandleSendPkt(unsigned int chipId, void *recvBuf, unsigned int r
     int ret;
     struct MsgHead *recvMsgHead = (struct MsgHead *)recvBuf;
     unsigned int opcode = recvMsgHead->opcode;
-    struct timespec __t0, __t1;
 
     RsSetCtx(chipId);
 
-    clock_gettime(CLOCK_REALTIME, &__t0);
+    /* ENTER/EXIT 两行：时间戳由日志前缀给（host/device 统一墙钟），dur/idle 由脚本解析两行前缀差算出 */
+    hccp_run_info("[WorkerTask] dir=ENTER reqId=%u opcode=%u", recvMsgHead->asyncReqId, opcode);
     ret = RaHandle(&gHdcAsync[chipId].opSec, recvBuf, recvLen, (char **)&sendBuf, &sendLen, &closeSession);
-    clock_gettime(CLOCK_REALTIME, &__t1);
-    long long startNs = (long long)__t0.tv_sec * 1000000000LL + (long long)__t0.tv_nsec;
-    long long durNs = (long long)(__t1.tv_sec - __t0.tv_sec) * 1000000000LL + (long long)(__t1.tv_nsec - __t0.tv_nsec);
-    hccp_run_info("[WorkerTask] opcode=%u reqId=%u start=%lldns dur=%lldns", opcode, recvMsgHead->asyncReqId, startNs, durNs);
+    hccp_run_info("[WorkerTask] dir=EXIT reqId=%u opcode=%u", recvMsgHead->asyncReqId, opcode);
 
     if (ret != 0) {
         hccp_err("ra_handle failed, ret:%d", ret);

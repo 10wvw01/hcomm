@@ -99,16 +99,12 @@ private:
     UbStatus ubStatus{UbStatus::INIT};
     bool isRecvFirst_{false};
 
-    // [UBTrace] per-link 状态机跳转时间戳 + 每状态驻留耗时（env HCCL_LINK_TRACE_ENABLE）
-    // 按实际跳转顺序记录（isRecvFirst_ 等会调换 SEND_DATA/RECV_DATA 顺序，不能按枚举下标算 dwell）
+    // [UBTrace] per-link 状态机跳转：每个状态首次进入打一行日志（时间戳由日志前缀给）。
+    // ubTransRecorded_ 用于去重（轮询模型下同状态会被多次观测）。
     static constexpr size_t UB_STATE_NUM = 10;
     bool ubTransRecorded_[UB_STATE_NUM]{false};            // 该状态是否已记(去重)
-    UbStatus ubTransSeqState_[UB_STATE_NUM]{};             // 实际跳转顺序
-    std::chrono::system_clock::time_point ubTransSeqTs_[UB_STATE_NUM]{}; // 每步时间戳
-    int ubTransSeqLen_{0};
-    bool ubTraceDumped_{false};
     uint32_t ubLinkIdx_{0};
-    bool ubLinkPropagated_{false}; // [UBConnTrace] 是否已把 linkIdx 传给所属 UbConn
+    bool ubLinkPropagated_{false}; // 是否已把 linkIdx 传给所属 UbConn（c. 行用同一 link 索引）
 
     u32          cntNotifyNum{0};
     u32          cntNotifyDescSize{0};

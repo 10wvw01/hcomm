@@ -159,15 +159,8 @@ STATIC int HdcAsyncAddResponse(unsigned int phyId, void *recvBuf, unsigned int r
     int ret = 0;
 
     recvMsgHead = (struct MsgHead *)recvBuf;
-    // [ClockProbe] t2: host 收到响应的时刻（host CLOCK_REALTIME，与 device CLOCK_REALTIME
-    // 同为墙上时钟但未对时，脚本按 reqId 与 device 的 [WorkerTask] start 配对算 offset Δ）
-    {
-        struct timespec __cp_ts2;
-        (void)clock_gettime(CLOCK_REALTIME, &__cp_ts2);
-        long long __cp_t2 = (long long)__cp_ts2.tv_sec * 1000000000LL + (long long)__cp_ts2.tv_nsec;
-        hccp_run_info("[ClockProbe] dir=RECV reqId=%u opcode=%u t2=%lldns",
-            recvMsgHead->asyncReqId, recvMsgHead->opcode, __cp_t2);
-    }
+    // [ClockProbe] RECV: host 收到响应。时间戳由日志前缀给（与 device 前缀同源墙钟），脚本按 reqId 配对
+    hccp_run_info("[ClockProbe] dir=RECV reqId=%u opcode=%u", recvMsgHead->asyncReqId, recvMsgHead->opcode);
     // check recv msg: req_id, opcode, msg_data_len and get req_handle
     if (!HdcAsyncIsMsgValid(phyId, recvMsgHead, recvLen, &reqHandleTmp)) {
         return -EINVAL;
@@ -258,14 +251,8 @@ int RaHdcSendMsgAsync(unsigned int opcode, unsigned int phyId, char *data, unsig
         goto out;
     }
 
-    // [ClockProbe] t1: host 下发请求的时刻（host CLOCK_REALTIME）；t1/t2 与 device 的
-    // [WorkerTask] start 按 reqId 配对，NTP 式算 offset Δ = dev_start - (t1+t2)/2
-    {
-        struct timespec __cp_ts1;
-        (void)clock_gettime(CLOCK_REALTIME, &__cp_ts1);
-        long long __cp_t1 = (long long)__cp_ts1.tv_sec * 1000000000LL + (long long)__cp_ts1.tv_nsec;
-        hccp_run_info("[ClockProbe] dir=SEND reqId=%u opcode=%u t1=%lldns", asyncReqId, opcode, __cp_t1);
-    }
+    // [ClockProbe] SEND: host 下发请求。时间戳由日志前缀给，脚本按 reqId 与 device [WorkerTask] 配对
+    hccp_run_info("[ClockProbe] dir=SEND reqId=%u opcode=%u", asyncReqId, opcode);
 
     ret = HdcAsyncSendPkt(&gRaHdcAsync[phyId], phyId, sendBuf, sendLen);
     if (ret != 0) {
