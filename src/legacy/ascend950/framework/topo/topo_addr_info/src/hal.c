@@ -37,10 +37,12 @@
 #define HAL_TRUE  (1)
 #define HAL_FALSE (0)
 
-#define INVALID_LOGICID (0xFFFFFFFF)
-#define INVALID_MAINBOARD_ID (0xFFFFFFFF)
-#define MAX_NPU_NUM (128)   // OS中最大的npu数量,定义一个较大的值
-#define MAX_RETRY_TIME (5)
+#define MODULE_TYPE_SYSTEM (0)
+#define INFO_TYPE_SERVER_ID (27)
+#define INFO_TYPE_SPOD_ID (29)
+#define INFO_TYPE_MAINBOARD_ID (39)
+#define INFO_TYPE_CHASSI_ID (48)
+#define INFO_TYPE_SPOD_TYPE (49)
 
 enum dcmi_main_cmd {
     DCMI_MAIN_CMD_DVPP = 0,
@@ -148,8 +150,6 @@ int hal_get_mainboard_id(int phyId, unsigned int* mainboardId)
     if (hal_get_logicid_from_phyid((unsigned int)phyId, &logicId) != 0) {
         return -1;
     }
-    #define MODULE_TYPE_SYSTEM (0)
-    #define INFO_TYPE_MAINBOARD_ID (39)
     int64_t value = 0;
     int ret = halGetDeviceInfo(logicId, MODULE_TYPE_SYSTEM, INFO_TYPE_MAINBOARD_ID, &value);
     if (ret == 0) {
@@ -264,10 +264,6 @@ int hal_get_spod_info(int phyId, struct dcmi_spod_info* spodInfo)
     if (hal_get_logicid_from_phyid((unsigned int)phyId, &logicId) != 0) {
         return -1;
     }
-    #define INFO_TYPE_SERVER_ID (27)
-    #define INFO_TYPE_SPOD_ID (29)
-    #define INFO_TYPE_CHASSI_ID (48)
-    #define INFO_TYPE_SPOD_TYPE (49)
     int64_t spodId = 0;
     int64_t serverId = 0;
     int64_t chassisId = 0;
@@ -303,6 +299,9 @@ int hal_get_npu_count()
 
 int hal_get_logicid_from_phyid(unsigned int phyId, unsigned int* logicId)
 {
+    if (load_dcmi() != 0) {
+        return -1;
+    }
     int value = -1;
     int ret = get_logicid_from_phyid((int)phyId, &value);
     if (ret == 0) {
