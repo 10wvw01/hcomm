@@ -163,22 +163,23 @@ int hal_get_mainboard_id(int phyId, unsigned int* mainboardId)
         pthread_mutex_unlock(&mutex);
         return 0;
     }
+    pthread_mutex_unlock(&mutex);
 
     unsigned int logicId = 0;
     if (hal_get_logicid_from_phyid((unsigned int)phyId, &logicId) != 0) {
-        pthread_mutex_unlock(&mutex);
         return -1;
     }
     int ret = -1;
     for (int i = 0; i < MAX_RETRY_TIME; ++i) {
         ret = dcmiv2_get_mainboard_id(logicId, mainboardId);
         if (ret == 0) {
+            pthread_mutex_lock(&mutex);
             mainboardIdCache[phyId] = *mainboardId;
+            pthread_mutex_unlock(&mutex);
             break;
         }
         sleep(1);
     }
-    pthread_mutex_unlock(&mutex);
     return ret;
 }
 
@@ -329,20 +330,21 @@ int hal_get_logicid_from_phyid(unsigned int phyId, unsigned int* logicId)
         pthread_mutex_unlock(&mutex);
         return 0;
     }
+    pthread_mutex_unlock(&mutex);
     if (load_dcmi() != 0) {
-        pthread_mutex_unlock(&mutex);
         return -1;
     }
     int ret = -1;
     for (int i = 0; i < MAX_RETRY_TIME; ++i) {
         ret = get_logicid_from_phyid(phyId, logicId);
         if (ret == 0) {
+            pthread_mutex_lock(&mutex);
             idCache[phyId] = *logicId;
+            pthread_mutex_unlock(&mutex);
             break;
         }
         sleep(1);
     }
-    pthread_mutex_unlock(&mutex);
     return ret;
 }
 
