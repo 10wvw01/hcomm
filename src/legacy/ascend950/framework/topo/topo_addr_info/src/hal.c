@@ -39,6 +39,7 @@
 #define INVALID_LOGICID (0xFFFFFFFF)
 #define INVALID_MAINBOARD_ID (0xFFFFFFFF)
 #define MAX_NPU_NUM (128)   // OS中最大的npu数量,定义一个较大的值
+#define MAX_RETRY_TIME (5)
 
 enum dcmi_main_cmd {
     DCMI_MAIN_CMD_DVPP = 0,
@@ -168,9 +169,14 @@ int hal_get_mainboard_id(int phyId, unsigned int* mainboardId)
         pthread_mutex_unlock(&mutex);
         return -1;
     }
-    int ret = dcmiv2_get_mainboard_id(logicId, mainboardId);
-    if (ret == 0) {
-        mainboardIdCache[phyId] = *mainboardId;
+    int ret = -1;
+    for (int i = 0; i < MAX_RETRY_TIME; ++i) {
+        ret = dcmiv2_get_mainboard_id(logicId, mainboardId);
+        if (ret == 0) {
+            mainboardIdCache[phyId] = *mainboardId;
+            break;
+        }
+        sleep(1);
     }
     pthread_mutex_unlock(&mutex);
     return ret;
@@ -327,9 +333,14 @@ int hal_get_logicid_from_phyid(unsigned int phyId, unsigned int* logicId)
         pthread_mutex_unlock(&mutex);
         return -1;
     }
-    int ret = get_logicid_from_phyid(phyId, logicId);
-    if (ret == 0) {
-        idCache[phyId] = *logicId;
+    int ret = -1;
+    for (int i = 0; i < MAX_RETRY_TIME; ++i) {
+        ret = get_logicid_from_phyid(phyId, logicId);
+        if (ret == 0) {
+            idCache[phyId] = *logicId;
+            break;
+        }
+        sleep(1);
     }
     pthread_mutex_unlock(&mutex);
     return ret;
