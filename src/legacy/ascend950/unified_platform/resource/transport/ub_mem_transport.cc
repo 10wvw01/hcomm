@@ -55,13 +55,13 @@ void LinkTraceUbGetAndReset(u64 &polls, u64 &socketWait, u64 statePolls[10])
 // [UBTrace] per-link：BatchConnectChannels 入口时刻（由 my_rank.cc 在入口处设置），
 // 用于算"入口→首次跳转"以及各状态进入时间戳的偏移基准。
 static std::atomic<uint32_t> g_ubLinkIdx{0};
-static std::chrono::steady_clock::time_point g_ubConnectStart{};
-void LinkTraceUbSetConnectStart(std::chrono::steady_clock::time_point t)
+static std::chrono::system_clock::time_point g_ubConnectStart{};
+void LinkTraceUbSetConnectStart(std::chrono::system_clock::time_point t)
 {
     g_ubConnectStart = t;
 }
 // 供 dev_ub_connection.cc 调用：取 BatchConnectChannels 入口时刻做 per-connection 时间戳基准
-std::chrono::steady_clock::time_point LinkTraceUbGetConnectStart()
+std::chrono::system_clock::time_point LinkTraceUbGetConnectStart()
 {
     return g_ubConnectStart;
 }
@@ -600,7 +600,7 @@ TransportStatus UbMemTransport::GetStatus()
             ubTransRecorded_[st] = true;
             if (ubTransSeqLen_ < static_cast<int>(UB_STATE_NUM)) {
                 ubTransSeqState_[ubTransSeqLen_] = ubStatus;
-                ubTransSeqTs_[ubTransSeqLen_] = std::chrono::steady_clock::now();
+                ubTransSeqTs_[ubTransSeqLen_] = std::chrono::system_clock::now();
                 ubTransSeqLen_++;
             }
         }
@@ -636,17 +636,17 @@ TransportStatus UbMemTransport::GetStatus()
             ubTransRecorded_[rdy] = true;
             if (ubTransSeqLen_ < static_cast<int>(UB_STATE_NUM)) {
                 ubTransSeqState_[ubTransSeqLen_] = UbStatus::READY;
-                ubTransSeqTs_[ubTransSeqLen_] = std::chrono::steady_clock::now();
+                ubTransSeqTs_[ubTransSeqLen_] = std::chrono::system_clock::now();
                 ubTransSeqLen_++;
             }
         }
-        auto usAbs = [](const std::chrono::steady_clock::time_point &t) -> long long {
+        auto usAbs = [](const std::chrono::system_clock::time_point &t) -> long long {
             return std::chrono::duration_cast<std::chrono::microseconds>(t.time_since_epoch()).count();
         };
         static const char *names[10] = {"INIT", "SND_SZ", "RCV_SZ", "SND_D", "RCV_D",
                                         "SND_FIN", "RCV_FIN", "PROC", "SET_RDY", "READY"};
         /* 合并本 UbMemTransport(u.) + 所属 UbConn(c.) 的跳转序列，按时间戳排序，打一行 */
-        std::vector<std::pair<std::string, std::chrono::steady_clock::time_point>> merged;
+        std::vector<std::pair<std::string, std::chrono::system_clock::time_point>> merged;
         for (int i = 0; i < ubTransSeqLen_; i++) {
             merged.push_back({std::string("u.") + names[static_cast<size_t>(ubTransSeqState_[i])],
                               ubTransSeqTs_[i]});
@@ -657,8 +657,8 @@ TransportStatus UbMemTransport::GetStatus()
             }
         }
         std::sort(merged.begin(), merged.end(),
-            [](const std::pair<std::string, std::chrono::steady_clock::time_point> &a,
-               const std::pair<std::string, std::chrono::steady_clock::time_point> &b) {
+            [](const std::pair<std::string, std::chrono::system_clock::time_point> &a,
+               const std::pair<std::string, std::chrono::system_clock::time_point> &b) {
                 return a.second < b.second;
             });
         std::string s = StringFormat("[UBTrace] link=%u n=%zu |", ubLinkIdx_, merged.size());
@@ -1171,21 +1171,21 @@ HcclResult UbMemTransport::CheckSocketStatus(std::string socketOpreator)
 {
     CHK_PTR_NULL(socket);
     auto timeout = std::chrono::seconds(Hccl::EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut());
-    auto startTime = std::chrono::steady_clock::now();
+    auto startTime = std::chrono::system_clock::now();
     uint32_t retryCount = 0;
     while(true) {
         SocketStatus socketStatus = socket->GetAsyncStatus();
         if (socketStatus == SocketStatus::OK) {
             auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::steady_clock::now() - startTime).count();
+                std::chrono::system_clock::now() - startTime).count();
             HCCL_INFO("[UbMemTransport][%s] socket transport operation[%s] success, elapsed[%lld]ms, retryCount[%u]",
                 __func__, socketOpreator.c_str(), elapsed, retryCount);
             break;
         }
-        if ((std::chrono::steady_clock::now() - startTime) >= timeout ||
+        if ((std::chrono::system_clock::now() - startTime) >= timeout ||
             socketStatus == Hccl::SocketStatus::TIMEOUT) {
             auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::steady_clock::now() - startTime).count();
+                std::chrono::system_clock::now() - startTime).count();
             HCCL_ERROR("[UbMemTransport][%s] socket transport operation[%s] timeout after %lld sec, elapsed[%lld]ms, retryCount[%u]",
                 __func__, socketOpreator.c_str(), timeout, elapsed, retryCount);
             return HCCL_E_TIMEOUT;

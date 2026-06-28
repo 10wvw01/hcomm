@@ -39,7 +39,7 @@ public:
     RmaConnStatus GetStatus() override;
     void SetTraceLinkIdx(uint32_t idx) override { ubConnLinkIdx_ = idx; }
     // 把本 UbConn 的状态机跳转序列(label+时间戳)追加到 out，供所属 UbMemTransport 合并成一行
-    void AppendTransSeq(std::vector<std::pair<std::string, std::chrono::steady_clock::time_point>> &out) const;
+    void AppendTransSeq(std::vector<std::pair<std::string, std::chrono::system_clock::time_point>> &out) const;
     bool          Suspend() override;
 
     std::unique_ptr<Serializable> GetExchangeDto() override;
@@ -113,7 +113,7 @@ private:
 
     // Phase 3-B+: UbConnStatus 每状态停留观测（env HCCL_LINK_TRACE_ENABLE）。
     // 用于拆 device URMA op（TP_INFO=RaUbGetTpInfo per-对端缓存 / JETTY_CRE=建jetty / JETTY_IMP=import jetty）的次数+耗时。
-    std::chrono::steady_clock::time_point ubConnEnterTs_{};
+    std::chrono::system_clock::time_point ubConnEnterTs_{};
     bool ubConnTraceInited_{false};
 
     // [UBConnTrace] per-connection：UbConnStatus 每状态首次进入时间戳 + 驻留耗时
@@ -121,7 +121,7 @@ private:
     static constexpr size_t UB_CONN_STATE_NUM = 7;
     bool ubConnTransRecorded_[UB_CONN_STATE_NUM]{false};
     UbConnStatus ubConnTransSeqState_[UB_CONN_STATE_NUM]{};
-    std::chrono::steady_clock::time_point ubConnTransSeqTs_[UB_CONN_STATE_NUM]{};
+    std::chrono::system_clock::time_point ubConnTransSeqTs_[UB_CONN_STATE_NUM]{};
     int ubConnTransSeqLen_{0};
     bool ubConnTraceDumped_{false};
     uint32_t ubConnLinkIdx_{0};

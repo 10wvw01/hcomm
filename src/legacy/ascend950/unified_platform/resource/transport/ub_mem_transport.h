@@ -104,7 +104,7 @@ private:
     static constexpr size_t UB_STATE_NUM = 10;
     bool ubTransRecorded_[UB_STATE_NUM]{false};            // 该状态是否已记(去重)
     UbStatus ubTransSeqState_[UB_STATE_NUM]{};             // 实际跳转顺序
-    std::chrono::steady_clock::time_point ubTransSeqTs_[UB_STATE_NUM]{}; // 每步时间戳
+    std::chrono::system_clock::time_point ubTransSeqTs_[UB_STATE_NUM]{}; // 每步时间戳
     int ubTransSeqLen_{0};
     bool ubTraceDumped_{false};
     uint32_t ubLinkIdx_{0};

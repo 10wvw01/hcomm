@@ -58,7 +58,7 @@ void LinkTraceUbConnGetAndReset(u64 cnt[7], u64 dwellNs[7], u64 maxNs[7])
     }
 }
 // 取 BatchConnectChannels 入口时刻做 per-connection 时间戳基准（定义在 ub_mem_transport.cc，同 hccl_v2）
-std::chrono::steady_clock::time_point LinkTraceUbGetConnectStart();
+std::chrono::system_clock::time_point LinkTraceUbGetConnectStart();
 
 constexpr u32 OPBASED_UB_SQ_DEPTH_MAX = 8192;
 constexpr u32 UB_SQ_OFFLOAD_DEPTH     = 128;
@@ -334,7 +334,7 @@ RmaConnStatus DevUbConnection::GetStatus()
     bool trace = UbConnTraceEnabled();
     if (trace && !ubConnTraceInited_) {
         ubConnTraceInited_ = true;
-        ubConnEnterTs_ = std::chrono::steady_clock::now();
+        ubConnEnterTs_ = std::chrono::system_clock::now();
         ubConnTransRecorded_[static_cast<size_t>(UbConnStatus::INIT)] = true;
         ubConnTransSeqState_[ubConnTransSeqLen_] = UbConnStatus::INIT;
         ubConnTransSeqTs_[ubConnTransSeqLen_] = ubConnEnterTs_;
@@ -366,9 +366,9 @@ RmaConnStatus DevUbConnection::GetStatus()
 
     if (trace && ubConnStatus != __prev) {
         u64 ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
-            std::chrono::steady_clock::now() - ubConnEnterTs_).count();
+            std::chrono::system_clock::now() - ubConnEnterTs_).count();
         UbConnTraceAcc(static_cast<size_t>(__prev), ns);
-        ubConnEnterTs_ = std::chrono::steady_clock::now();
+        ubConnEnterTs_ = std::chrono::system_clock::now();
         size_t ni = static_cast<size_t>(ubConnStatus);
         if (ni < UB_CONN_STATE_NUM && !ubConnTransRecorded_[ni]) {
             ubConnTransRecorded_[ni] = true;
@@ -387,7 +387,7 @@ RmaConnStatus DevUbConnection::GetStatus()
             ubConnTransRecorded_[rdy] = true;
             if (ubConnTransSeqLen_ < static_cast<int>(UB_CONN_STATE_NUM)) {
                 ubConnTransSeqState_[ubConnTransSeqLen_] = UbConnStatus::READY;
-                ubConnTransSeqTs_[ubConnTransSeqLen_] = std::chrono::steady_clock::now();
+                ubConnTransSeqTs_[ubConnTransSeqLen_] = std::chrono::system_clock::now();
                 ubConnTransSeqLen_++;
             }
         }
@@ -397,7 +397,7 @@ RmaConnStatus DevUbConnection::GetStatus()
 }
 
 void DevUbConnection::AppendTransSeq(
-    std::vector<std::pair<std::string, std::chrono::steady_clock::time_point>> &out) const
+    std::vector<std::pair<std::string, std::chrono::system_clock::time_point>> &out) const
 {
     static const char *names[7] = {"INIT", "TP_INFO", "JET_CRE", "JET_CRE_OK", "JET_IMP", "READY", "INVALID"};
     for (int i = 0; i < ubConnTransSeqLen_; i++) {

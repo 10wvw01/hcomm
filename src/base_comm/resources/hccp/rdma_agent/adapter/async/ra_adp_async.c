@@ -56,9 +56,9 @@ STATIC int RaHdcHandleSendPkt(unsigned int chipId, void *recvBuf, unsigned int r
 
     RsSetCtx(chipId);
 
-    clock_gettime(CLOCK_MONOTONIC, &__t0);
+    clock_gettime(CLOCK_REALTIME, &__t0);
     ret = RaHandle(&gHdcAsync[chipId].opSec, recvBuf, recvLen, (char **)&sendBuf, &sendLen, &closeSession);
-    clock_gettime(CLOCK_MONOTONIC, &__t1);
+    clock_gettime(CLOCK_REALTIME, &__t1);
     long long startNs = (long long)__t0.tv_sec * 1000000000LL + (long long)__t0.tv_nsec;
     long long durNs = (long long)(__t1.tv_sec - __t0.tv_sec) * 1000000000LL + (long long)(__t1.tv_nsec - __t0.tv_nsec);
     hccp_run_info("[WorkerTask] opcode=%u start=%lldns dur=%lldns", opcode, startNs, durNs);
