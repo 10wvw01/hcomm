@@ -9,6 +9,7 @@
  */
 
 #include <sys/prctl.h>
+#include <time.h>
 #include "securec.h"
 #include "user_log.h"
 #include "dl_hal_function.h"
@@ -49,10 +50,18 @@ STATIC int RaHdcHandleSendPkt(unsigned int chipId, void *recvBuf, unsigned int r
     void *sendBuf = NULL;
     int sendLen = 0;
     int ret;
+    struct MsgHead *recvMsgHead = (struct MsgHead *)recvBuf;
+    unsigned int opcode = recvMsgHead->opcode;
+    struct timespec __t0, __t1;
 
     RsSetCtx(chipId);
 
+    clock_gettime(CLOCK_MONOTONIC, &__t0);
     ret = RaHandle(&gHdcAsync[chipId].opSec, recvBuf, recvLen, (char **)&sendBuf, &sendLen, &closeSession);
+    clock_gettime(CLOCK_MONOTONIC, &__t1);
+    long long durNs = (long long)(__t1.tv_sec - __t0.tv_sec) * 1000000000LL + (long long)(__t1.tv_nsec - __t0.tv_nsec);
+    hccp_run_info("[WorkerTask] opcode=%u dur=%lldns", opcode, durNs);
+
     if (ret != 0) {
         hccp_err("ra_handle failed, ret:%d", ret);
         goto out;
