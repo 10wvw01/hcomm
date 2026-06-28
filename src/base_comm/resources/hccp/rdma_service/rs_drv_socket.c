@@ -293,17 +293,7 @@ out:
     return -EINVAL;
 }
 
-/* env HCCL_LINK_TRACE_ENABLE 开启时统计 connect() 调用→返回耗时，用于确认 SO_SNDTIMEO
-   是否对 connect 生效（生效则单次 connect ≤100ms，含失败；不生效则失败时可达 SYN 重传超时）。
-   env 关闭时仅一次缓存 flag 判断，零热路径开销。 */
-static int RsConnTimeEnabled(void)
-{
-    static int en = -1;
-    if (en < 0) {
-        en = (getenv("HCCL_LINK_TRACE_ENABLE") != NULL) ? 1 : 0;
-    }
-    return en;
-}
+/* [ConnTime] 统计 connect() 调用→返回耗时。device 侧不门控（env 不一定传到 device），无条件打印。 */
 
 int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *clientIp, uint16_t port)
 {
@@ -315,10 +305,7 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
 
     hccp_info("IP(%s) port %d family %d fd:%d begin", serverIp->readAddr, port, clientIp->family, fd);
     struct timespec __ct0, __ct1;
-    int __timed = RsConnTimeEnabled();
-    if (__timed) {
-        (void)clock_gettime(CLOCK_MONOTONIC, &__ct0);
-    }
+    (void)clock_gettime(CLOCK_MONOTONIC, &__ct0);
     if (clientIp->family == AF_INET) {
         struct sockaddr_in addr = {0};
         addr.sin_family = clientIp->family;
@@ -332,13 +319,11 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
         addr.sin6_addr = serverIp->binAddr.addr6;
         ret = connect(fd, &addr, sizeof(addr));
     }
-    if (__timed) {
-        (void)clock_gettime(CLOCK_MONOTONIC, &__ct1);
-        double __costMs = (double)(__ct1.tv_sec - __ct0.tv_sec) * 1000.0 +
-                          (double)(__ct1.tv_nsec - __ct0.tv_nsec) / 1000000.0;
-        int __err = (ret != 0) ? errno : 0;
-        hccp_run_info("[ConnTime] port=%u cost=%.3fms ret=%d errno=%d fd=%d", port, __costMs, ret, __err, fd);
-    }
+    (void)clock_gettime(CLOCK_MONOTONIC, &__ct1);
+    double __costMs = (double)(__ct1.tv_sec - __ct0.tv_sec) * 1000.0 +
+                      (double)(__ct1.tv_nsec - __ct0.tv_nsec) / 1000000.0;
+    int __err = (ret != 0) ? errno : 0;
+    hccp_run_info("[ConnTime] port=%u cost=%.3fms ret=%d errno=%d fd=%d", port, __costMs, ret, __err, fd);
 
     if (ret) {
         errNo = errno;
