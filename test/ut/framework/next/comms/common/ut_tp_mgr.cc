@@ -17,6 +17,7 @@
 #include <mockcpp/mockcpp.hpp>
 
 #include "tp_mgr.h"
+#include "tp_qos.h"
 #include "orion_adpt_utils.h"
 #include "rdma_handle_manager.h"
 #include "hccp.h"
@@ -260,7 +261,7 @@ int StubRaGetHccnCfgDscp(struct RaInfo *info, enum HccnCfgKey key, char *value, 
     if (value == nullptr || valueLen == nullptr) {
         return -1;
     }
-    const char *cfg = "0,10,1,20,2,30";
+    const char *cfg = "0:10,1:20,2:30";
     const unsigned int len = static_cast<unsigned int>(std::strlen(cfg));
     if (*valueLen < len) {
         return -1;
@@ -277,7 +278,58 @@ int StubRaGetHccnCfgDscpKeyValue(struct RaInfo *info, enum HccnCfgKey key, char 
     if (value == nullptr || valueLen == nullptr) {
         return -1;
     }
-    const char *cfg = "2,30,5,40";
+    const char *cfg = "2:30,5:40";
+    const unsigned int len = static_cast<unsigned int>(std::strlen(cfg));
+    if (*valueLen < len) {
+        return -1;
+    }
+    (void)std::memcpy(value, cfg, len);
+    *valueLen = len;
+    return 0;
+}
+
+int StubRaGetHccnCfgDscpProduction(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned int *valueLen)
+{
+    (void)info;
+    (void)key;
+    if (value == nullptr || valueLen == nullptr) {
+        return -1;
+    }
+    const char *cfg = "0:33,1:65";
+    const unsigned int len = static_cast<unsigned int>(std::strlen(cfg));
+    if (*valueLen < len) {
+        return -1;
+    }
+    (void)std::memcpy(value, cfg, len);
+    *valueLen = len;
+    return 0;
+}
+
+int StubRaGetHccnCfgDscpEightPairs(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned int *valueLen)
+{
+    (void)info;
+    (void)key;
+    if (value == nullptr || valueLen == nullptr) {
+        return -1;
+    }
+    const char *cfg = "0:10,1:11,2:12,3:13,4:14,5:15,6:16,7:17";
+    const unsigned int len = static_cast<unsigned int>(std::strlen(cfg));
+    if (*valueLen < len) {
+        return -1;
+    }
+    (void)std::memcpy(value, cfg, len);
+    *valueLen = len;
+    return 0;
+}
+
+int StubRaGetHccnCfgDscpNinePairs(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned int *valueLen)
+{
+    (void)info;
+    (void)key;
+    if (value == nullptr || valueLen == nullptr) {
+        return -1;
+    }
+    const char *cfg = "0:10,1:11,2:12,3:13,4:14,5:15,6:16,7:17,8:18";
     const unsigned int len = static_cast<unsigned int>(std::strlen(cfg));
     if (*valueLen < len) {
         return -1;
@@ -588,10 +640,67 @@ TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Uboe_DscpKeyValueCfg_Expect_Success)
     MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgDscpKeyValue));
 
     TpMgr &mgr = TpMgr::GetInstance(0);
-    const GetTpInfoParam param = MakeParam("10.10.16.3", "10.10.16.4", TpProtocol::UBOE, 5U);
+    const GetTpInfoParam param = MakeParam("10.10.16.3", "10.10.16.4", TpProtocol::UBOE, 2U);
     TpInfo tpInfo{};
     EXPECT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
     EXPECT_EQ(tpInfo.tpHandle, 0x100ULL);
+}
+
+TEST_F(TpMgrTest, Ut_TpQos_ParseDscp_KeyValueCfg_Qos2_Expect_Dscp30)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgDscpKeyValue));
+
+    uint8_t dscp = 0U;
+    EXPECT_TRUE(Hccl::TpQosGetDscpByQosFromHccnCfg(0U, 2U, dscp));
+    EXPECT_EQ(dscp, 30U);
+}
+
+TEST_F(TpMgrTest, Ut_TpQos_ParseDscp_PairCfg_Qos2_Expect_Dscp30)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgDscp));
+
+    uint8_t dscp = 0U;
+    EXPECT_TRUE(Hccl::TpQosGetDscpByQosFromHccnCfg(0U, 2U, dscp));
+    EXPECT_EQ(dscp, 30U);
+}
+
+TEST_F(TpMgrTest, Ut_TpQos_ParseDscp_ProductionCfg_Qos0_Expect_Dscp33)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgDscpProduction));
+
+    uint8_t dscp = 0U;
+    EXPECT_TRUE(Hccl::TpQosGetDscpByQosFromHccnCfg(0U, 0U, dscp));
+    EXPECT_EQ(dscp, 33U);
+}
+
+TEST_F(TpMgrTest, Ut_TpQos_ParseDscp_ProductionCfg_Qos1_Expect_Dscp65)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgDscpProduction));
+
+    uint8_t dscp = 0U;
+    EXPECT_TRUE(Hccl::TpQosGetDscpByQosFromHccnCfg(0U, 1U, dscp));
+    EXPECT_EQ(dscp, 65U);
+}
+
+TEST_F(TpMgrTest, Ut_TpQos_ParseDscp_EightPairs_AllQos_Expect_Match)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgDscpEightPairs));
+
+    for (uint32_t qos = 0U; qos < 8U; ++qos) {
+        uint8_t dscp = 0U;
+        ASSERT_TRUE(Hccl::TpQosGetDscpByQosFromHccnCfg(0U, static_cast<uint8_t>(qos), dscp));
+        EXPECT_EQ(dscp, static_cast<uint8_t>(10U + qos));
+    }
+}
+
+TEST_F(TpMgrTest, Ut_TpQos_ParseDscp_NinePairs_Qos8_Expect_NotFound)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgDscpNinePairs));
+
+    uint8_t dscp = 0U;
+    EXPECT_FALSE(Hccl::TpQosGetDscpByQosFromHccnCfg(0U, 8U, dscp));
+    EXPECT_TRUE(Hccl::TpQosGetDscpByQosFromHccnCfg(0U, 7U, dscp));
+    EXPECT_EQ(dscp, 17U);
 }
 
 TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Ctp_WithQos_Expect_SuccessWithoutSlCommit)
