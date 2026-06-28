@@ -324,14 +324,16 @@ TEST_F(TopoAddrInfoTest, ut_multi_thread_init)
     MOCKER(hal_dlsym).stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(mock_dlsym));
     std::vector<std::thread> ts;
     constexpr int testThreadNum = 16;
-    unsigned int mids[testThreadNum];
+    std::vector<unsigned int> mids(testThreadNum, 0);
+    std::vector<int> rets(testThreadNum, 0);
     for (int i = 0; i < testThreadNum; i++) {
-        ts.emplace_back([i, &mids] {
-            hal_get_mainboard_id(0, &mids[i]);
+        ts.emplace_back([i, &mids, &rets] {
+            rets[i] = hal_get_mainboard_id(0, &mids[i]);
         });
     }
     for (int i = 0; i < testThreadNum; i++) {
         ts[i].join();
+        EXPECT_EQ(rets[i], 0);
         EXPECT_EQ(mids[i], expectedMainboardId);
     }
 }
