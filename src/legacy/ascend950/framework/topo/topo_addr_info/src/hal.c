@@ -143,9 +143,6 @@ int load_dcmi()
 
 int hal_get_mainboard_id(int phyId, unsigned int* mainboardId)
 {
-    if (load_dcmi() != 0) {
-        return -1;
-    }
     unsigned int logicId = 0;
     if (hal_get_logicid_from_phyid((unsigned int)phyId, &logicId) != 0) {
         return -1;
