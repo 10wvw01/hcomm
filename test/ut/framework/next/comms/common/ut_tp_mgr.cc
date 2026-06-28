@@ -305,6 +305,40 @@ int StubRaGetHccnCfgDscpProduction(struct RaInfo *info, enum HccnCfgKey key, cha
     return 0;
 }
 
+int StubRaGetHccnCfgDscpEightPairs(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned int *valueLen)
+{
+    (void)info;
+    (void)key;
+    if (value == nullptr || valueLen == nullptr) {
+        return -1;
+    }
+    const char *cfg = "0:10,1:11,2:12,3:13,4:14,5:15,6:16,7:17";
+    const unsigned int len = static_cast<unsigned int>(std::strlen(cfg));
+    if (*valueLen < len) {
+        return -1;
+    }
+    (void)std::memcpy(value, cfg, len);
+    *valueLen = len;
+    return 0;
+}
+
+int StubRaGetHccnCfgDscpNinePairs(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned int *valueLen)
+{
+    (void)info;
+    (void)key;
+    if (value == nullptr || valueLen == nullptr) {
+        return -1;
+    }
+    const char *cfg = "0:10,1:11,2:12,3:13,4:14,5:15,6:16,7:17,8:18";
+    const unsigned int len = static_cast<unsigned int>(std::strlen(cfg));
+    if (*valueLen < len) {
+        return -1;
+    }
+    (void)std::memcpy(value, cfg, len);
+    *valueLen = len;
+    return 0;
+}
+
 int StubRaGetTpAttrAsyncUboeDscpMode0(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, struct TpAttr *attr,
     void **reqHandle)
 {
@@ -646,6 +680,27 @@ TEST_F(TpMgrTest, Ut_TpQos_ParseDscp_ProductionCfg_Qos1_Expect_Dscp65)
     uint8_t dscp = 0U;
     EXPECT_TRUE(Hccl::TpQosGetDscpByQosFromHccnCfg(0U, 1U, dscp));
     EXPECT_EQ(dscp, 65U);
+}
+
+TEST_F(TpMgrTest, Ut_TpQos_ParseDscp_EightPairs_AllQos_Expect_Match)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgDscpEightPairs));
+
+    for (uint32_t qos = 0U; qos < 8U; ++qos) {
+        uint8_t dscp = 0U;
+        ASSERT_TRUE(Hccl::TpQosGetDscpByQosFromHccnCfg(0U, static_cast<uint8_t>(qos), dscp));
+        EXPECT_EQ(dscp, static_cast<uint8_t>(10U + qos));
+    }
+}
+
+TEST_F(TpMgrTest, Ut_TpQos_ParseDscp_NinePairs_Qos8_Expect_NotFound)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgDscpNinePairs));
+
+    uint8_t dscp = 0U;
+    EXPECT_FALSE(Hccl::TpQosGetDscpByQosFromHccnCfg(0U, 8U, dscp));
+    EXPECT_TRUE(Hccl::TpQosGetDscpByQosFromHccnCfg(0U, 7U, dscp));
+    EXPECT_EQ(dscp, 17U);
 }
 
 TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Ctp_WithQos_Expect_SuccessWithoutSlCommit)

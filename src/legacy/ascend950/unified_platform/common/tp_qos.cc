@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -22,6 +22,8 @@ namespace Hccl {
 namespace {
 
 constexpr size_t kMaxQosDscpPairs = 8U;
+constexpr uint32_t kDecimalBase = 10U;
+constexpr unsigned int kHccnCfgValueBufLen = 2048U;
 
 static bool ParseUint32Field(const std::string &cfg, size_t &pos, uint32_t &out)
 {
@@ -30,7 +32,7 @@ static bool ParseUint32Field(const std::string &cfg, size_t &pos, uint32_t &out)
     }
     uint32_t val = 0U;
     while (pos < cfg.size() && std::isdigit(static_cast<unsigned char>(cfg[pos])) != 0) {
-        val = val * 10U + static_cast<uint32_t>(cfg[pos] - '0');
+        val = val * kDecimalBase + static_cast<uint32_t>(cfg[pos] - '0');
         ++pos;
     }
     out = val;
@@ -55,8 +57,8 @@ static bool ParseDscpFromCfgByQos(const std::string &cfg, uint8_t qos, uint8_t &
             return false;
         }
 
-        if (static_cast<uint8_t>(cfgQos & 0xFFU) == qos) {
-            dscpOut = static_cast<uint8_t>(cfgDscp & 0xFFU);
+        if (static_cast<uint8_t>(cfgQos) == qos) {
+            dscpOut = static_cast<uint8_t>(cfgDscp);
             return true;
         }
 
@@ -79,13 +81,12 @@ bool TpQosGetDscpByQosFromHccnCfg(const uint32_t devPhyId, uint8_t qos, uint8_t 
     info.mode = NETWORK_OFFLINE;
     info.phyId = devPhyId;
 
-    constexpr unsigned int kCfgBufLen = 2048U;
-    std::vector<char> value(kCfgBufLen, 0);
-    unsigned int valueLen = kCfgBufLen;
+    std::vector<char> value(kHccnCfgValueBufLen, 0);
+    unsigned int valueLen = kHccnCfgValueBufLen;
     const int ret = RaGetHccnCfg(&info, HCCN_CFG_QOS_DSCP, value.data(), &valueLen);
     unsigned int logLen = valueLen;
-    if (logLen > kCfgBufLen) {
-        logLen = kCfgBufLen;
+    if (logLen > kHccnCfgValueBufLen) {
+        logLen = kHccnCfgValueBufLen;
     }
     const std::string cfgLog(value.data(), logLen);
     HCCL_INFO("[TpQos][%s] RaGetHccnCfg ret[%d] phyId[%u] valueLen[%u] qos_dscp[%s].", __func__, ret, devPhyId,
@@ -93,8 +94,8 @@ bool TpQosGetDscpByQosFromHccnCfg(const uint32_t devPhyId, uint8_t qos, uint8_t 
     if (ret != 0 || valueLen == 0U) {
         return false;
     }
-    if (valueLen > kCfgBufLen) {
-        valueLen = kCfgBufLen;
+    if (valueLen > kHccnCfgValueBufLen) {
+        valueLen = kHccnCfgValueBufLen;
     }
     const std::string cfg(value.data(), valueLen);
     return ParseDscpFromCfgByQos(cfg, qos, dscpOut);
