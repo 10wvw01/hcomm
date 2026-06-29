@@ -153,6 +153,11 @@ void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo &it, MsprofAicpuHcc
     taskDetailsInfos.streamId          = it.streamId_;
     taskDetailsInfos.planeID           = 0;
     taskDetailsInfos.transportType     = static_cast<int32_t>(SimpleTaskType::UB);
+    if (taskDetailsInfos.remoteRank == INVALID_VALUE_RANKID) {
+        taskDetailsInfos.transportType = static_cast<int32_t>(SimpleTaskType::LOCAL);
+        taskDetailsInfos.remoteRank = taskDetailsInfos.localRank;
+        taskDetailsInfos.linkType = 0; // OnChip
+    }
     taskDetailsInfos.role              = static_cast<uint32_t>(TaskRole::DST);
     taskDetailsInfos.workFlowMode      = static_cast<uint32_t>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
 }

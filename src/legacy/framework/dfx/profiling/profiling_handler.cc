@@ -251,6 +251,7 @@ void ProfilingHandler::GetProfCommonInfo(const TaskInfo &taskInfo, HCCLReportDat
     hcclReportData.profInfo.transportType     = static_cast<int32_t>(SimpleTaskType::UB);
     if (hcclReportData.profInfo.remoteRank == INVALID_VALUE_RANKID) {
         hcclReportData.profInfo.transportType = static_cast<int32_t>(SimpleTaskType::LOCAL);
+        hcclReportData.profInfo.remoteRank = hcclReportData.profInfo.localRank;
         hcclReportData.profInfo.linkType = 0; // OnChip
     }
 }
@@ -308,6 +309,7 @@ void ProfilingHandler::GetDpuProfInfo(const TaskInfo &taskInfo, HCCLReportData &
     hcclReportData.dpuProfInfo.linkType = static_cast<uint16_t>(taskPara.DMA.linkType);
     if (hcclReportData.dpuProfInfo.remoteRank == INVALID_VALUE_RANKID) {
         hcclReportData.dpuProfInfo.transportType = static_cast<uint32_t>(SimpleTaskType::LOCAL);
+        hcclReportData.dpuProfInfo.remoteRank = hcclReportData.dpuProfInfo.localRank;
         hcclReportData.dpuProfInfo.linkType = 0; // OnChip
     }
     hcclReportData.dpuProfInfo.taskId = taskInfo.taskId_;

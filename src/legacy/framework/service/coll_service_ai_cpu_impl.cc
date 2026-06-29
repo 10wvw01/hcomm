@@ -433,7 +433,7 @@ void CollServiceAiCpuImpl::AicpuKernelLaunch(HcclKernelLaunchParam &param, Strea
     taskParam.taskType = TaskParamType::TASK_AICPU_KERNEL;
     taskParam.endTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
 
-    SaveDfxTaskInfo(taskParam, -1, mStream.IsMaster());
+    SaveDfxTaskInfo(taskParam, INVALID_VALUE_RANKID, mStream.IsMaster());
     AddWaitToUserStream(stream);
 }
 
@@ -486,7 +486,7 @@ void CollServiceAiCpuImpl::AddPostToUserStream(const Stream &stream)
     taskParam.taskPara.Notify.notifyID = postNotify->GetId();
     taskParam.taskPara.Notify.value = 1;
  
-    SaveDfxTaskInfo(taskParam, -1, stream.IsMaster());
+    SaveDfxTaskInfo(taskParam, INVALID_VALUE_RANKID, stream.IsMaster());
 }
 
 void CollServiceAiCpuImpl::AddWaitToUserStream(const Stream &stream)
@@ -507,7 +507,7 @@ void CollServiceAiCpuImpl::AddWaitToUserStream(const Stream &stream)
     taskParam.endTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     taskParam.taskPara.Notify.notifyID = waitNotify->GetId();
     taskParam.taskPara.Notify.value = 1;
-    SaveDfxTaskInfo(taskParam, -1, stream.IsMaster());
+    SaveDfxTaskInfo(taskParam, INVALID_VALUE_RANKID, stream.IsMaster());
 }
 
 void CollServiceAiCpuImpl::AllocWorkStream(u32 primQueueNum) const
@@ -698,7 +698,7 @@ std::vector<char> CollServiceAiCpuImpl::PackOpData(const std::string &opTag, con
     return helper.GetPackedData(dataVec);
 }
 
-void CollServiceAiCpuImpl::SaveDfxTaskInfo(const TaskParam &taskParam, const RankId remoteRankId, const bool isMaster) const
+void CollServiceAiCpuImpl::SaveDfxTaskInfo(const TaskParam &taskParam, u32 remoteRankId, const bool isMaster) const
 {
     u32 taskId;
     u32 streamId;
