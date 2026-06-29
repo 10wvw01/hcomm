@@ -25,6 +25,7 @@
 #ifdef CCL_KERNEL_AICPU
 #include "timer.h"
 #define FUNCTION_TRACE FUNCTION_TRACE_AICPU
+#define MY_TIMER MY_TIMER_AICPU
 #endif
 
 using Hccl::Rt91095StarsSqeType;

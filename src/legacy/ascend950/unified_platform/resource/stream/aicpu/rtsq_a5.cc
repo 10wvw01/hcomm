@@ -25,6 +25,12 @@
 #endif
 #include "aicpu_task_utils.h"
 
+#ifdef CCL_KERNEL_AICPU
+#include "timer.h"
+#define FUNCTION_TRACE FUNCTION_TRACE_AICPU
+#define MY_TIMER MY_TIMER_AICPU
+#endif
+
 namespace Hccl {
 using namespace std;
 constexpr u32 RTSQ_A5_PART_ID   = 0;
@@ -192,6 +198,7 @@ void RtsqA5::PostLaunchSqeForCache()
 // 向芯片RTSQ VA中写入 SQE，并触发芯片执行
 void RtsqA5::LaunchTask()
 {
+    FUNCTION_TRACE;
     HCCL_INFO("RtsqA5::%s: START, pendingSqeCnt[%u]", __func__, pendingSqeCnt);
 
     if (pendingSqeCnt == 0) { // 没有SQE ，直接返回
@@ -338,6 +345,7 @@ void RtsqA5::NotifyWait(u32 notifyId)
 
 void RtsqA5::NotifyWait(u32 notifyId, u32 timeout)
 {
+    MY_TIMER("BuildA5Sqe");
     BuildA5SqeNotifyWait(streamId_, taskId_, notifyId, timeout, GetCurrSqeBuffer());
     HCCL_INFO("RtsqA5::NotifyWait: streamId %u, taskId %u, notifyId %u, timeout %u", streamId_, taskId_, notifyId, timeout);
     RefreshInfo();
@@ -345,6 +353,7 @@ void RtsqA5::NotifyWait(u32 notifyId, u32 timeout)
 
 void RtsqA5::NotifyRecordLoc(u32 notifyId)
 {
+    MY_TIMER("BuildA5Sqe");
     BuildA5SqeNotifyRecord(streamId_, taskId_, notifyId, GetCurrSqeBuffer());
     HCCL_INFO("RtsqA5::NotifyRecordLoc: streamId %u, taskId %u, notifyId %u", streamId_, taskId_, notifyId);
     RefreshInfo();
@@ -352,6 +361,7 @@ void RtsqA5::NotifyRecordLoc(u32 notifyId)
 
 void RtsqA5::Cnt1toNNotifyWait(u32 notifyId, u32 value)
 {
+    MY_TIMER("BuildA5Sqe");
     BuildA5SqeCnt1toNNotifyWait(streamId_, taskId_, notifyId, value, GetCurrSqeBuffer());
     HCCL_INFO("RtsqA5::Cnt1toNNotifyWait: streamId %u, taskId %u, notifyId %u", streamId_, taskId_, notifyId);
     RefreshInfo();
@@ -359,6 +369,7 @@ void RtsqA5::Cnt1toNNotifyWait(u32 notifyId, u32 value)
 
 void RtsqA5::Cnt1toNNotifyRecord(u32 notifyId, u32 value)
 {
+    MY_TIMER("BuildA5Sqe");
     BuildA5SqeCnt1toNNotifyRecord(streamId_, taskId_, notifyId, value, GetCurrSqeBuffer());
     HCCL_INFO("RtsqA5::Cnt1toNNotifyWait: streamId %u, taskId %u, notifyId %u", streamId_, taskId_, notifyId);
     RefreshInfo();
@@ -366,6 +377,7 @@ void RtsqA5::Cnt1toNNotifyRecord(u32 notifyId, u32 value)
 
 void RtsqA5::CntNto1NotifyWait(u32 notifyId, u32 value)
 {
+    MY_TIMER("BuildA5Sqe");
     BuildA5SqeCntNto1NotifyWait(streamId_, taskId_, notifyId, value, GetCurrSqeBuffer());
     HCCL_INFO("RtsqA5::CntNto1NotifyWait: streamId %u, taskId %u, notifyId %u", streamId_, taskId_, notifyId);
     RefreshInfo();
@@ -373,6 +385,7 @@ void RtsqA5::CntNto1NotifyWait(u32 notifyId, u32 value)
 
 void RtsqA5::CntNto1NotifyRecord(u32 notifyId, u32 value)
 {
+    MY_TIMER("BuildA5Sqe");
     BuildA5SqeCntNto1NotifyRecord(streamId_, taskId_, notifyId, value, GetCurrSqeBuffer());
     HCCL_INFO("RtsqA5::CntNto1NotifyRecord: streamId %u, taskId %u, notifyId %u", streamId_, taskId_, notifyId);
     RefreshInfo();
@@ -380,6 +393,7 @@ void RtsqA5::CntNto1NotifyRecord(u32 notifyId, u32 value)
 
 void RtsqA5::SdmaCopy(u64 srcAddr, u64 dstAddr, u32 size, u32 partId)
 {
+    MY_TIMER("BuildA5Sqe");
     // 不带reduce的拷贝，opcode填0
     (void)partId;
     BuildA5SqeSdmaCopy(streamId_, taskId_, dstAddr, srcAddr, size, RTSQ_A5_PART_ID, 0, GetCurrSqeBuffer());
@@ -404,6 +418,7 @@ const std::unordered_map<DataType, RtStarsMemcpyAsyncDataType, EnumClassHash> Da
 
 void RtsqA5::SdmaReduce(u64 srcAddr, u64 dstAddr, u32 size, u32 partId, const ReduceIn &reduceIn)
 {
+    MY_TIMER("BuildA5Sqe");
     (void)partId;
     if (UNLIKELY(ReduceOpToStarsOpKindMap.find(reduceIn.reduceOp) == ReduceOpToStarsOpKindMap.end()
         || DataTypeToStarsDataTypeMap.find(reduceIn.dataType) == DataTypeToStarsDataTypeMap.end())) {
@@ -455,6 +470,7 @@ bool RtsqA5::GetPreStreamSyncStatus()
 
 void RtsqA5::UbDbSend(const UbJettyLiteId &jettyLiteId, u16 piValue)
 {
+    MY_TIMER("BuildA5Sqe");
     // piValue需要使用u16数据类型，保证自然增长，用于判断是否翻转
     BuildA5SqeUbDbSend(streamId_, taskId_, jettyLiteId, piValue, GetCurrSqeBuffer());
     HCCL_INFO("RtsqA5::UbDbSend: streamId %u, taskId %u, piValue(UbPi):%u, SqTail(Rtsq Pi):%u",
@@ -464,6 +480,7 @@ void RtsqA5::UbDbSend(const UbJettyLiteId &jettyLiteId, u16 piValue)
 
 void RtsqA5::RdmaDbSend(const uint64_t &dbAddr, const uint64_t &dbValue)
 {
+    MY_TIMER("BuildA5Sqe");
     BuildA5SqeRdmaDbSend(streamId_, taskId_, dbAddr, dbValue, GetCurrSqeBuffer());
     HCCL_INFO("RtsqA5::RdmaDbSend: RdmaDbSend Sqe: %s, dbValue(dbValue):%llx, SqTail(Rtsq Pi):%u",
         Bytes2hex(GetCurrSqeBuffer(), RTSQ_SQE_SIZE).c_str(), dbAddr, sqTail_);
@@ -472,6 +489,7 @@ void RtsqA5::RdmaDbSend(const uint64_t &dbAddr, const uint64_t &dbValue)
 
 void RtsqA5::CCoreNotifyWait(u64 waitAddr, u64 curTurnCntAddr, bool last)
 {
+    MY_TIMER("BuildA5Sqe");
     BuildA5SqeCCoreNotifyWait(streamId_, taskId_, waitAddr, curTurnCntAddr, last, GetCurrSqeBuffer());
     HCCL_INFO("RtsqA5::CCoreNotifyWait: streamId %u, taskId %u, waitAddr %llu, curTurnCntAddr %llu, last %d", streamId_,
               taskId_, waitAddr, curTurnCntAddr, last);
@@ -480,6 +498,7 @@ void RtsqA5::CCoreNotifyWait(u64 waitAddr, u64 curTurnCntAddr, bool last)
 
 void RtsqA5::CCoreNotifyRecord(u64 recordAddr, u64 curTurnCntAddr)
 {
+    MY_TIMER("BuildA5Sqe");
     BuildA5SqeCCoreNotifyRecord(streamId_, taskId_, recordAddr, curTurnCntAddr, GetCurrSqeBuffer());
     HCCL_INFO("RtsqA5::CCoreNotifyRecord: streamId %u, taskId %u, recordAddr %llu, curTurnCntAddr %llu", streamId_, taskId_,
               recordAddr, curTurnCntAddr);
@@ -488,6 +507,7 @@ void RtsqA5::CCoreNotifyRecord(u64 recordAddr, u64 curTurnCntAddr)
 
 void RtsqA5::P2PWriteValue(u64 remoteAddr, u32 writeValue)
 {
+    MY_TIMER("BuildA5Sqe");
     BuildA5SqeP2pWriteValue(streamId_, taskId_, remoteAddr, writeValue, GetCurrSqeBuffer());
     HCCL_INFO("RtsqA5::P2PWriteValue: streamId %u, taskId %u, remoteAddr %llu, writeValue %llu",
         streamId_, taskId_, remoteAddr, writeValue);
