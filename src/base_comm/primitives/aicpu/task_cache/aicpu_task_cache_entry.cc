@@ -19,7 +19,6 @@
 #include "rma_buffer_lite.h"
 #include "buffer.h"
 #include "rmt_rma_buf_slice_lite.h"
-#include "sqe.h"
 #include "sqe_v82.h"
 
 #ifdef CCL_KERNEL_AICPU
@@ -38,7 +37,6 @@ using Hccl::UdmaSqeCommon;
 using Hccl::UdmaSqeWriteWithNotify;
 using Hccl::UdmaSqeWrite;
 using Hccl::UdmaSqeRead;
-using Hccl::AC_SQE_SIZE;
 
 namespace hcomm {
 
