@@ -117,7 +117,7 @@ HcclResult UbRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc, void *me
         return HCCL_E_NOT_FOUND;
     }
 
-    Hccl::LocalUbRmaBuffer *localUbRmaBuffer = dynamic_cast<Hccl::LocalUbRmaBuffer*>(it->get());
+    Hccl::LocalUbRmaBufferBase *localUbRmaBuffer = it->get();
     
     // 获取序列化信息
     CHK_RET(GetMemDesc(endpointDesc, localUbRmaBuffer));
