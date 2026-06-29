@@ -12,7 +12,7 @@
 
 | 重载  | 数据通路                                      | 归约方式                                                                                                                                                                                                                                                     |
 | --- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 重载1 | 本端HBM（`src`）→本端HBM（`dst`）                 | `dst = reduce(dst, src, opType)`，输入输出类型相同                                                                                                                                                                                                                |
+| 重载1 | 本端片上内存（`src`）→本端片上内存（`dst`）                 | `dst = reduce(dst, src, opType)`，输入输出类型相同                                                                                                                                                                                                                |
 | 重载2 | N 个本端MS Buffer → `buffers[0]`（2 ≤ N ≤ 8） | `buffers[0] = reduce(buffers[0..N-1], opType)`，硬件一次性归约N 路MS 到 `buffers[0]`。输入数据类型可以为（`HCCL_DATA_TYPE_UINT8`/`HCCL_DATA_TYPE_INT16`/`HCCL_DATA_TYPE_INT32`/`HCCL_DATA_TYPE_FP16`/`HCCL_DATA_TYPE_BF16`/`HCCL_DATA_TYPE_FP32`），输出数据类型支持与输入同精度，或在 `HCCL_REDUCE_SUM` 下升精度输出（详见 `outputDataType` 参数说明）。 |
 
 > [!NOTE]说明
@@ -23,7 +23,7 @@
 ```cpp
 namespace AscendC {
 namespace ccu {
-// 重载1：本端HBM→本端HBM归约
+// 重载1：本端片上内存→本端片上内存归约
 CcuResult LocalReduce(LocalAddr dst, LocalAddr src, Variable len,
                       HcclDataType dataType, HcclReduceOp opType,
                       Event event, uint16_t mask = 1);
@@ -42,8 +42,8 @@ CcuResult LocalReduce(CcuBuffer* buffers, uint32_t count,
 
 | 参数名            | 输入/输出 | 描述                                                                                                                                                                                            |
 | -------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| dst            | 输入/输出 | 目标HBM地址（`LocalAddr`）。调用前须写入有效初值；硬件完成后更新为归约结果。                                                                                                                                                 |
-| src            | 输入    | 源HBM地址（`LocalAddr`）。                                                                                                                                                                          |
+| dst            | 输入/输出 | 目标片上内存地址（`LocalAddr`）。调用前须写入有效初值；硬件完成后更新为归约结果。                                                                                                                                                 |
+| src            | 输入    | 源片上内存地址（`LocalAddr`）。                                                                                                                                                                          |
 | len            | 输入    | 操作字节数，类型为`Variable`（运行期可变长度）。                                                                                                                                                                 |
 | dataType       | 输入    | 数据类型，取值见`HcclDataType`枚举。仅支持以下6种：`HCCL_DATA_TYPE_UINT8`、`HCCL_DATA_TYPE_INT16`、`HCCL_DATA_TYPE_INT32`、`HCCL_DATA_TYPE_FP16`、`HCCL_DATA_TYPE_FP32`、`HCCL_DATA_TYPE_BF16`；其他取值会被拒绝并抛出异常（携带错误码）。 |
 | opType         | 输入    | 归约算子，取值见`HcclReduceOp`枚举。仅支持`HCCL_REDUCE_SUM`（求和）、`HCCL_REDUCE_MAX`（最大值）、`HCCL_REDUCE_MIN`（最小值）；`HCCL_REDUCE_PROD`不支持，传入会被拒绝并抛出异常（携带错误码）。 当采用SUM操作时低精度输入数据的求和结果会先进行精度上升然后再进行精度调整为与输入数据精度相同    |
@@ -90,7 +90,7 @@ CcuResult LocalReduce(CcuBuffer* buffers, uint32_t count,
 ```cpp
 using namespace AscendC::ccu;
 
-// 场景1：本端HBM→本端HBM归约（FP16 SUM）
+// 场景1：本端片上内存→本端片上内存归约（FP16 SUM）
 CcuResult MyKernel(CcuKernelArg arg) {
     LocalAddr dst, src;
     Variable len;
