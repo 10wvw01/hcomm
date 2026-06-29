@@ -108,8 +108,21 @@ HcclResult UbRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc, void *me
     CHK_PTR_NULL(memDesc);
     CHK_PTR_NULL(memDescLen);
 
+<<<<<<< HEAD
     Hccl::LocalUbRmaBuffer *localUbRmaBuffer = nullptr;
     CHK_RET(ValidateMemExportHandle(memHandle, allRegisteredBuffers_, localUbRmaBuffer));
+=======
+    auto it = std::find_if(allRegisteredBuffers_.begin(), allRegisteredBuffers_.end(),
+        [memHandle](const std::shared_ptr<Hccl::LocalUbRmaBufferBase>& buffer) {
+            return buffer != nullptr && buffer.get() == memHandle;
+    });
+    if (it == allRegisteredBuffers_.end()) {
+        HCCL_ERROR("[UbRegedMemMgr][MemoryExport] memHandle[%p] is not registered.", memHandle);
+        return HCCL_E_NOT_FOUND;
+    }
+
+    Hccl::LocalUbRmaBufferBase *localUbRmaBuffer = it->get();
+>>>>>>> 7f56c17a (fix for type matching)
     
     // 获取序列化信息
     CHK_RET(GetMemDesc(endpointDesc, localUbRmaBuffer));
