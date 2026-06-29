@@ -1235,7 +1235,7 @@ TEST_F(CcuTaskExceptionTest, GetGroupRankInfo_WithValidComm) {
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_ExceptionInfo_Nullptr)
 {
     rtExceptionInfo_t* exceptionInfo = nullptr;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->Process(exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->ProcessCallback(exceptionInfo));
 }
 
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_NotFound_DeviceId)
