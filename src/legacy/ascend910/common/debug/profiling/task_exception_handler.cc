@@ -1455,10 +1455,11 @@ HcclResult TaskExceptionHandler::Init()
         CHK_RET(hrtGetStreamAvailableNum(maxStrCount));	 
         maxStrCount = (maxStrCount < STREAM_COUNT_UPPER_LIMIT) ? maxStrCount : STREAM_COUNT_UPPER_LIMIT; 
         maxTaskCount = TASK_COUNT_UPPER_LIMIT;
-        // 单算子模式task过多的特殊处理
-        if (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
-            maxTaskCount = TASK_COUNT_UPPER_LIMIT_OP_BASE;
-        }
+    }
+
+    // 单算子模式task过多的特殊处理
+    if (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
+        maxTaskCount = TASK_COUNT_UPPER_LIMIT_OP_BASE;
     }
 
     HCCL_INFO("get from RTS the max stream count[%u] the max task count[%u]", maxStrCount, maxTaskCount);
