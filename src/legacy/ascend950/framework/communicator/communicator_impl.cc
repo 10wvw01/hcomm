@@ -83,7 +83,14 @@ constexpr uint8_t DEVICE_SIGNAL_THIRD = 3;
 constexpr uint32_t TEMP_DEV_TYPE_DPU = 0; // 临时适配，后续rts接口上库之后使用rts的定义
 static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域数量
 
-
+struct DpuKernelLaunchParam {
+    u64         memorySize;
+    void       *shareHBM;
+    void       *hostMem;
+    int32_t     deviceId;
+    std::string commId;
+};
+DpuKernelLaunchParam hostArgsTemp;
 
 // 支持零拷贝算子的白名单
 std::set<OpType> opWhiteSet = {
@@ -229,7 +236,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
 {
     if (!initFlag) {
         initFlag = true;
-        TRY_CATCH_RETURN(
+        try {
             HrtSetDevice(inputDevLogicId);
             InitCommonData(commParams);
             InitRankGraph(inputRankGraph);
@@ -260,7 +267,17 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             RegisterKernel();
             InitDpuKernel();
             SetCommStatus(CommStatus::COMM_READY);
-        );
+        } catch (HcclException &e) {
+            HCCL_ERROR(e.what());
+            PrintBackTrace(e);
+            return e.GetErrorCode();
+        } catch (exception &e) {
+            HCCL_ERROR(e.what());
+            return HcclResult::HCCL_E_INTERNAL;
+        } catch (...) {
+            HCCL_ERROR("Unknown error occurs!");
+            return HcclResult::HCCL_E_INTERNAL;
+        }
         return HcclResult::HCCL_SUCCESS;
     }
     HCCL_ERROR("Repeated calling init method!");
@@ -305,6 +322,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             InitDpuKernel();
             SetCommStatus(CommStatus::COMM_READY);
             SnapShotParser::GetInstance().SerializeSubCommInfo(commParams, subConfig, rankIdsVec, staticBinaryInfo);
+             rankIdsVec.data();
         );
         return HcclResult::HCCL_SUCCESS;
     } else {
@@ -321,6 +339,7 @@ HcclResult CommunicatorImpl::CreateSubComm(const CommParams &subCommParams, cons
             // 创建子虚拟拓扑
             std::unique_ptr<RankGraph> subRankGraph = rankGraph->CreateSubRankGraph(rankIds);
             // 初始化子通信域
+            subCommImpl->rankIdsVec = rankIds;
             CHK_RET(subCommImpl->Init(subCommParams, subRankGraph, devLogicId));
             auto rankIpPortMap = GetSocketManager().GetSubCommDeviceServerListenPortMap(rankIds);
             RankIpPortMapPtr rankIpPortMapPtr = std::make_shared<decltype(rankIpPortMap)>(std::move(rankIpPortMap));
@@ -965,6 +984,8 @@ HcclResult CommunicatorImpl::LoadOffloadCollOp(std::string &opTag, const CollOpP
     return HcclResult::HCCL_SUCCESS;
 }
 
+constexpr u32 CCL_COMM_DEFAULT_BUFFER_SIZE    = 200;
+constexpr u64 CCL_COMM_FIXED_CALC_BUFFER_SIZE = (1 * 1024 * 1024);
 void CommunicatorImpl::CalcA2ASendRecvMem(const CollOpParams &opParams, u64 &sendSize, u64 &recvSize, bool isHcomSelectAlg) const
 {
     u64 sendCount = 0;
@@ -2430,13 +2451,7 @@ CommunicatorImpl::~CommunicatorImpl()
         free(hostShareBuf);
         hostShareBuf = nullptr;
     }
-    auto outerIt = g_taskServiceMap.find(id);
-    if (outerIt != g_taskServiceMap.end()) {
-        outerIt->second.erase(devLogicId);
-        if (outerIt->second.empty()) {
-            g_taskServiceMap.erase(id);
-        }
-    }
+    g_taskServiceMap.erase(id);
     (void)NotifyAicpuDestroyComm();
     ccuDrvHandle = nullptr;
 
@@ -3237,20 +3252,29 @@ HcclResult CommunicatorImpl::LaunchDpuKernel(aclrtFuncHandle &funcHandle)
                                 std::numeric_limits<uint16_t>::max() : NOTIFY_DEFAULT_WAIT_TIME;
     cfg.numAttrs             = 1;
     cfg.attrs                = &kernelAttr;
+<<<<<<< HEAD
     constexpr u32 numBlocks  = 1;
     hostArgs.commId     = id;
     hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE;
     hostArgs.hostMem    = hostShareBuf;
     hostArgs.shareHBM   = connectType_ == HOST_DEVICE_CONNECT_TYPE_UB ? va_ : accessVA_;
     hostArgs.deviceId   = devLogicId;
+=======
+    constexpr u32 numBlocks   = 1;
+    hostArgsTemp.commId     = id;
+    hostArgsTemp.memorySize = SHARE_HBM_MEMORY_SIZE;
+    hostArgsTemp.hostMem    = hostShareBuf;
+    hostArgsTemp.shareHBM = accessVA_;
+    hostArgsTemp.deviceId = devLogicId;
+>>>>>>> 186ba6f3 (hcomm一致性校验)
     HCCL_INFO("[CommunicatorImpl::%s] DpuKernelLaunchParam{commId:%s; memorySize:%u; shareHBM:%p; hostMem:%p}",
-              __func__, hostArgs.commId.c_str(), hostArgs.memorySize, hostArgs.shareHBM,
-              hostArgs.hostMem);
+              __func__, hostArgsTemp.commId.c_str(), hostArgsTemp.memorySize, hostArgsTemp.shareHBM,
+              hostArgsTemp.hostMem);
     CHK_RET(SaveDpuStreamId());
-    size_t               argsSize = sizeof(hostArgs);
+    size_t               argsSize = sizeof(hostArgsTemp);
     aclrtPlaceHolderInfo placeHolderArrays;
     size_t               placeHolderNum = 0;
-    if (aclrtLaunchKernelWithHostArgs(funcHandle, numBlocks, dpuStream, &cfg, &hostArgs, argsSize,
+    if (aclrtLaunchKernelWithHostArgs(funcHandle, numBlocks, dpuStream, &cfg, &hostArgsTemp, argsSize,
                                       &placeHolderArrays, placeHolderNum)
         != ACL_SUCCESS) {
         HCCL_ERROR("[CommunicatorImpl::%s] Launch Dpu Kernel Failed", __func__);
@@ -3404,7 +3428,7 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
     int32_t deviceLogicId = 0;
     aclError aclRet = aclrtGetLogicDevIdByUserDevId(devLogicId, &deviceLogicId);  // userDevId 转 logicDevId
     if (aclRet != ACL_SUCCESS) {
-        HCCL_ERROR("[HcclCommunicator::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %u, ret: %d", __func__, devLogicId, aclRet);
+        HCCL_ERROR("[HcclCommunicator::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %d, ret: %d", __func__, devLogicId, aclRet);
         return HCCL_E_RUNTIME;
     }
     CHK_RET(HrtHalGetDeviceInfo(deviceLogicId, MODULE_TYPE_SYSTEM, INFO_TYPE_HD_CONNECT_TYPE, connectType_));
@@ -3477,7 +3501,7 @@ HcclResult CommunicatorImpl::DestroyKFCWorkSpaceVA()
     int32_t deviceLogicId = 0;
     aclError aclRet = aclrtGetLogicDevIdByUserDevId(devLogicId, &deviceLogicId); // userDevId 转 logicDevId
     if (aclRet != ACL_SUCCESS) {
-        HCCL_ERROR("[HcclCommunicator::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %u, ret: %d", __func__, devLogicId, aclRet);
+        HCCL_ERROR("[HcclCommunicator::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %d, ret: %d", __func__, devLogicId, aclRet);
         return HCCL_E_RUNTIME;
     }
 
