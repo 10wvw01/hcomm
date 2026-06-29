@@ -279,6 +279,13 @@ void InsExecutor::CheckPreStreamSync(StreamLiteMgr *streamLiteMgr, u32 slaveQueu
     if (preStreamSyncValue == slaveQueuesSize + 1) {
         for (u32 slaveStreamIndex = 0; slaveStreamIndex < slaveQueuesSize; ++slaveStreamIndex) {
             StreamLite *slaveStream = streamLiteMgr->GetSlave(slaveStreamIndex);
+            if (UNLIKELY(slaveStream == nullptr)) {
+                THROW<NullPtrException>(StringFormat("InsExecutor::%s slaveStream is null,", __func__));
+            }
+            if (slaveStream->GetRtsq() == nullptr) {
+                THROW<NullPtrException>(StringFormat("InsExecutor::%s GetRtsq returned null for slaveStream Id(%u)",
+                    __func__, slaveStream->GetId()));
+            }
             CHK_RET_THROW(InternalException,
                 StringFormat("[InsExecutor][%s] SetPreStreamSyncFin", __func__),
                         slaveStream->GetRtsq()->SetPreStreamSyncFin());
