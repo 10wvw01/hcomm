@@ -2302,7 +2302,7 @@ HcclResult HcclCommunicator::SetAccelerator(HcclAccelerator hcclAccelerator, boo
 {
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclCommunicator::SetAccelerator(int32_t accelerator, bool isCcuMsAvailable)
 {
     return HCCL_SUCCESS;

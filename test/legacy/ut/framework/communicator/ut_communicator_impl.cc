@@ -1652,7 +1652,7 @@ TEST_F(CommunicatorImplTest, should_throw_exception_when_not_support_service)
     comm.opExecuteConfig.accState = AcceleratorState::AICPU;
     EXPECT_THROW(comm.SelectCollService(), NotSupportException);
 }
- 
+
 HcclResult HrtGetMainboardIdStub(uint32_t deviceLogicId, HcclMainboardId &hcclMainboardId)
 {
     hcclMainboardId = HcclMainboardId::MAINBOARD_PCIE_STD;

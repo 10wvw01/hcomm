@@ -341,7 +341,7 @@ HcclResult HcclCommunicator::SetAccelerator(HcclAccelerator hcclAccelerator, boo
     CHK_RET(pimpl->SetAccelerator(hcclAccelerator, isCcuMsAvailable));
     return HcclResult::HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclCommunicator::SetAccelerator(int32_t accelerator, bool isCcuMsAvailable)
 {
     if (accelerator < static_cast<int32_t>(HcclAccelerator::DEFAULT) || accelerator > static_cast<int32_t>(HcclAccelerator::AICPU)) {

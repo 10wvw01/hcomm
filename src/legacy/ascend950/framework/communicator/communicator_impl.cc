@@ -1488,15 +1488,14 @@ void CommunicatorImpl::TryInitCcuFeature()
         HCCL_RUN_INFO("[CommunicatorImpl][%s] rank size is 1, init steps passed.", __func__);
         return;
     }
- 
+
     TpManager::GetInstance(devLogicId).Init(); // 感知tp场景依赖，ranksize 1 不调用避免影响单p场景 
     if (commExecuteConfig.accState != AcceleratorState::CCU_MS && commExecuteConfig.accState != AcceleratorState::CCU_SCHED) {
         HCCL_RUN_INFO("[CommunicatorImpl][%s] communicator accstate[%s] doesn't use ccu, init steps passed.",
             __func__, commExecuteConfig.accState.Describe().c_str());
         return;
     }
- 
- 
+
     if (ccuDrvHandle) { // 已开启ccu驱动时跳过 
         return;
     }
@@ -1508,7 +1507,7 @@ void CommunicatorImpl::TryInitCcuFeature()
         SetOpExecuteConfig(opExeCfg);
         return;
     }
- }
+}
 
 void CommunicatorImpl::InitCcuSuperFastLoad()
 {
@@ -2735,23 +2734,23 @@ void CommunicatorImpl::CollAlgComponentInit()
 }
 
 HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, bool isCcuMsAvailable)
-{ 
+{
     if (isLoadOp) {
-        // 已下发过算子，不允许再设置accelerator 
+        // 已下发过算子，不允许再设置accelerator
         HCCL_ERROR("[CommunicatorImpl]SetAccelerator is not allowed after load op.");
         return HCCL_E_NOT_SUPPORT;
-    } 
+    }
     AcceleratorState commAccelerator;
     if (hcclAccelerator == HcclAccelerator::DEFAULT) { // 用户没有配，读环境变量 
         hcclAccelerator = EnvConfig::GetInstance().GetAlgoConfig().GetHcclAccelerator(); // 环境变量默认值是CCU_SCHED 
         HCCL_RUN_INFO("[CommunicatorImpl][%s] env OpExpansionMode is [%s]", __func__, hcclAccelerator.Describe().c_str());
-    } 
+    }
     HcclMainboardId hcclMainboardId;
     CHK_RET(HrtGetMainboardId(devLogicId, hcclMainboardId));
- 
+
     switch (hcclAccelerator) {
         case HcclAccelerator::CCU_MS:
-            if (hcclMainboardId == HcclMainboardId::MAINBOARD_PCIE_STD) { // 标卡环境下配置CCU_MS加速模式拦截报错 
+            if (hcclMainboardId == HcclMainboardId::MAINBOARD_PCIE_STD) { // 标卡环境下配置CCU_MS加速模式拦截报错
                 HCCL_ERROR("[SetAccelerator] hcclAccelerator[%s] not support in %s", hcclAccelerator.Describe().c_str(), hcclMainboardId.Describe().c_str());
                 return HCCL_E_NOT_SUPPORT;
             }
@@ -2786,8 +2785,8 @@ HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, boo
     OpExecuteConfig inCommExecuteConfig;
     inCommExecuteConfig.accState = commAccelerator;
     HCCL_DEBUG("[CommunicatorImpl][%s] inCommExecuteConfig[%s]", __func__, inCommExecuteConfig.accState.Describe().c_str());
-    TRY_CATCH_RETURN(SetCommExecuteConfig(inCommExecuteConfig)); // 设置通信域粒度加速模式，ccu模式需打开ccu驱动 
-    SetOpExecuteConfig(inCommExecuteConfig); // 算子粒度加速模式 同步为 通信域粒度加速模式 
+    TRY_CATCH_RETURN(SetCommExecuteConfig(inCommExecuteConfig)); // 设置通信域粒度加速模式，ccu模式需打开ccu驱动
+    SetOpExecuteConfig(inCommExecuteConfig); // 算子粒度加速模式 同步为 通信域粒度加速模式
     HCCL_DEBUG("[CommunicatorImpl][%s] comm accelerator [%s], isCcuMsAvailable is [%d]", __func__, GetCommExecuteConfig().accState.Describe().c_str(), isCcuMsAvailable);
     return HCCL_SUCCESS;
 }
@@ -2898,7 +2897,7 @@ void CommunicatorImpl::SetCommExecuteConfig(const OpExecuteConfig& inConfig)
         "[CommunicatorImpl][%s] update comm manager ccu status, comm id [%s], IsCommUsingCcuMs [%d], IsCommUsingCcuSched [%d]",
         __func__, GetId().c_str(), IsCommUsingCcuMs(), IsCommUsingCcuSched()); // 通信域粒度
 
-        TryInitCcuFeature(); // 单例结构整改前临时方案
+    TryInitCcuFeature(); // 单例结构整改前临时方案
 
     callback(GetId(), IsCommUsingCcuMs(), IsCommUsingCcuSched());
 }

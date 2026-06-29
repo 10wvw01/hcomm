@@ -688,7 +688,7 @@ TEST_F(CcuTransportGroupTest, Test_CcuTransportGroup_006)
         .stubs().with(mockcpp::any()).will(ignoreReturnValue());
     MOCKER_CPP(&HccpTlvHdcManager::Init).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     MOCKER_CPP(&CommunicatorImpl::TryInitCcuFeature).stubs().with(mockcpp::any()).will(ignoreReturnValue());
-    
+
     MockerCcuFeature();
 
     impl.Init(commParams, "ranktable.json", config);

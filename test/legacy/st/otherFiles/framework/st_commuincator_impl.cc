@@ -2025,7 +2025,7 @@ TEST(CommunicatorImplTest, st_should_success_when_GetSnapShotDynamicBuf)
 }
 
 TEST(CommunicatorImplTest, should_no_throw_exception_SetAccelerator_GetAccelerator)
-{ 
+{
     CommunicatorImpl comm;
     comm.rankSize = 1;
     comm.rankGraph = make_unique<RankGraph>(0);
@@ -2033,50 +2033,50 @@ TEST(CommunicatorImplTest, should_no_throw_exception_SetAccelerator_GetAccelerat
     string groupId = "groupId";
     shared_ptr<NetInstance> fabGroup = make_shared<InnerNetInstance>(level, groupId);
     comm.rankGraph->netInsts_[level].emplace(groupId, fabGroup);
- 
+
     comm.RegisterAcceStateCallBack(CommunicatorCallback());
     HcclAccelerator accelerator{HcclAccelerator::DEFAULT};  // DEFAULT 
     bool isCcuMsAvailable = true;
     comm.SetAccelerator(accelerator, isCcuMsAvailable);
- 
+
     accelerator = HcclAccelerator::HOSTCPU_TS;  // HOSTCPU_TS 
     isCcuMsAvailable = false;
     comm.SetAccelerator(accelerator, isCcuMsAvailable);
- 
+
     accelerator = HcclAccelerator::AICPU_TS;  // AICPU_TS 
     isCcuMsAvailable = false;
     comm.SetAccelerator(accelerator, isCcuMsAvailable);
- 
+
     accelerator = HcclAccelerator::AIV;  // AIV 
     isCcuMsAvailable = false;
     comm.SetAccelerator(accelerator, isCcuMsAvailable);
- 
+
     accelerator = HcclAccelerator::AIV_ONLY;  // AIV_ONLY 
     isCcuMsAvailable = false;
     EXPECT_EQ(comm.SetAccelerator(accelerator, isCcuMsAvailable), HCCL_E_NOT_SUPPORT);
- 
+
     accelerator = HcclAccelerator::CCU_MS;  // CCU_MS 
     isCcuMsAvailable = false;
     comm.SetAccelerator(accelerator, isCcuMsAvailable);
- 
+
     accelerator = HcclAccelerator::CCU_SCHED;  // CCU_SCHED 
     isCcuMsAvailable = false;
     comm.SetAccelerator(accelerator, isCcuMsAvailable);
- 
+
     accelerator = HcclAccelerator::AICPU;  // AICPU 
     isCcuMsAvailable = false;
     EXPECT_EQ(comm.SetAccelerator(accelerator, isCcuMsAvailable), HCCL_E_NOT_SUPPORT);
- 
+
     comm.rankGraph = nullptr;
     accelerator = static_cast<HcclAccelerator::Value>(8); // other 
     isCcuMsAvailable = true;
     EXPECT_EQ(comm.SetAccelerator(accelerator, isCcuMsAvailable), HCCL_E_NOT_SUPPORT);
- 
+
     comm.rankGraph = make_unique<RankGraph>(0);
     accelerator = static_cast<HcclAccelerator::Value>(8); // other
     isCcuMsAvailable = false;
     EXPECT_EQ(comm.SetAccelerator(accelerator, isCcuMsAvailable), HCCL_E_NOT_SUPPORT);
- 
+
     comm.commExecuteConfig.accState = AcceleratorState::HOSTCPU_TS;
     HcclResult ret = comm.GetAccelerator(&accelerator);
     EXPECT_EQ(accelerator, 1);
@@ -2084,24 +2084,24 @@ TEST(CommunicatorImplTest, should_no_throw_exception_SetAccelerator_GetAccelerat
     comm.commExecuteConfig.accState = AcceleratorState::AICPU_TS;
     ret = comm.GetAccelerator(&accelerator);
     EXPECT_EQ(accelerator, 2);
- 
+
     comm.commExecuteConfig.accState = AcceleratorState::AIV;
     ret = comm.GetAccelerator(&accelerator);
     EXPECT_EQ(accelerator, 3);
- 
+
     comm.commExecuteConfig.accState = AcceleratorState::CCU_MS;
     ret = comm.GetAccelerator(&accelerator);
     EXPECT_EQ(accelerator, 5);
- 
+
     comm.commExecuteConfig.accState = AcceleratorState::CCU_SCHED;
     ret = comm.GetAccelerator(&accelerator);
     EXPECT_EQ(accelerator, 6);
- 
+
     comm.commExecuteConfig.accState = AcceleratorState::AICPU;
     ret = comm.GetAccelerator(&accelerator);
     EXPECT_EQ(accelerator, 7);
     EXPECT_EQ(ret, HCCL_SUCCESS);
- 
+
     comm.commExecuteConfig.accState = AcceleratorState::CCU_FALLBACK;
     ret = comm.GetAccelerator(&accelerator);
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
