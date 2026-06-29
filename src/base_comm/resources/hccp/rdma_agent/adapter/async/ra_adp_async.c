@@ -83,6 +83,12 @@ STATIC void RaAsyncHandlePkt(unsigned int chipId, void *recvBuf, unsigned int re
     struct MsgHead *recvMsgHead = (struct MsgHead *)recvBuf;
     bool closeSession = false;
 
+    // [RecvTask] 接收线程收到包的时刻（入队 worker 之前），prefix=时刻；
+    // 脚本按 reqId 与 [WorkerTask] ENTER 配对，算"接收→worker 执行"的排队时差
+    if (recvLen >= sizeof(struct MsgHead)) {
+        hccp_run_info("[RecvTask] reqId=%u opcode=%u", recvMsgHead->asyncReqId, recvMsgHead->opcode);
+    }
+
     // should handle RA_RS_HDC_SESSION_CLOSE on recv thread
     if (recvLen < sizeof(struct MsgHead) || recvMsgHead->opcode == RA_RS_HDC_SESSION_CLOSE) {
         closeSession = true;
