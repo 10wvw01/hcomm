@@ -40,6 +40,7 @@
 #include "task_param.h"
 
 #include "ccu_ins_generater_base.h"
+#include "ccu_ins_generater_v1.h"
 
 namespace hcomm {
 
@@ -614,8 +615,8 @@ CcuResult  CcuKernel::LoadArg(CcuVariableHandle varHandle, uint32_t argId)
     CcuRep::Variable *var{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle,&var));
     auto loadArgRep = std::make_shared<CcuRep::CcuRepLoadArg>(
-        *var, argId % CCU_SQE_ARGS_LEN, static_cast<uint16_t>(argId));
-    Append(insGenerator, loadArgRep);
+        insGenerator, *var, argId % CCU_SQE_ARGS_LEN, static_cast<uint16_t>(argId));
+    Append(loadArgRep);
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -925,18 +926,19 @@ CcuResult CcuKernel::IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
     std::string elseLabelStr = labelStr + "_else";
     std::string endLabelStr = labelStr + "_end";
 
-    auto elseLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(elseLabelStr);
-    auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(endLabelStr);
+    auto elseLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, elseLabelStr);
+    auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, endLabelStr);
     auto targetVar = CcuRep::CreateVariable(this);
+    auto expectVar = CcuRep::CreateVariable(this);
 
     // Invert condition: "if EQ, execute block" means "jump over block when NE"
     std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
     if (condType == CCU_CONDITION_EQ) {
         jump = std::make_shared<CcuRep::CcuRepJumpNE>(
-            insGenerator, elseLabelStr, targetVar, *variable, immediate);
+            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
     } else if (condType == CCU_CONDITION_NE) {
         jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
-            insGenerator, elseLabelStr, targetVar, *variable, immediate);
+            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
     } else {
         HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
         return CcuResult::CCU_E_PARA;
@@ -1039,13 +1041,14 @@ CcuResult CcuKernel::WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
     Append(beginLabel);
 
     auto targetVar = CcuRep::CreateVariable(this);
+    auto expectVar = CcuRep::CreateVariable(this);
     std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
     if (condType == CCU_CONDITION_EQ) {
         jump = std::make_shared<CcuRep::CcuRepJumpNE>(
-            insGenerator, endLabelStr, targetVar, *variable, immediate);
+            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
     } else if (condType == CCU_CONDITION_NE) {
         jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
-            insGenerator, endLabelStr, targetVar, *variable, immediate);
+            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
     } else {
         HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
         return CcuResult::CCU_E_PARA;
@@ -1128,15 +1131,16 @@ CcuResult CcuKernel::DoWhileEnd(CcuVariableHandle varHandle, uint64_t immediate,
 
     std::string beginLabelStr = labelStr + "_begin";
     auto targetVar = CcuRep::CreateVariable(this);
+    auto expectVar = CcuRep::CreateVariable(this);
     std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
 
     // "condition true => continue looping" means jump back to begin when condition holds
     if (condType == CCU_CONDITION_EQ) {
         jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
-            insGenerator, beginLabelStr, targetVar, *variable, immediate);
+            insGenerator, beginLabelStr, targetVar, expectVar, *variable, immediate);
     } else if (condType == CCU_CONDITION_NE) {
         jump = std::make_shared<CcuRep::CcuRepJumpNE>(
-            insGenerator, beginLabelStr, targetVar, *variable, immediate);
+            insGenerator, beginLabelStr, targetVar, expectVar, *variable, immediate);
     } else {
         HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
         return CcuResult::CCU_E_PARA;
@@ -1590,7 +1594,7 @@ CcuResult CcuKernel::LoopCreate(CcuLoop *loop)
 
     LoopDescriptor desc;
     desc.label = label;
-    desc.repLoopBlock = std::make_shared<CcuRep::CcuRepLoopBlock>(label);
+    desc.repLoopBlock = std::make_shared<CcuRep::CcuRepLoopBlock>(insGenerator, label);
 
     loopMap_[handle] = std::move(desc);
     *loop = handle;
@@ -1679,7 +1683,7 @@ CcuResult CcuKernel::FuncBlockBegin(const void *funcPtr, uint64_t *outHandle)
     FuncDescriptor desc;
     desc.funcPtr = funcPtr;
     desc.label = label;
-    desc.repFuncBlock = std::make_shared<CcuRep::CcuRepFuncBlock>(label);
+    desc.repFuncBlock = std::make_shared<CcuRep::CcuRepFuncBlock>(insGenerator, label);
     desc.prevActiveBlock = CurrentBlock();
 
     funcMap_[handle] = desc;
@@ -1749,7 +1753,7 @@ CcuResult CcuKernel::FuncCall(uint64_t handle, const CcuVariableHandle *inArgs, 
         return CcuResult::CCU_E_PARA;
     }
 
-    auto repFuncCall = std::make_shared<CcuRep::CcuRepFuncCall>(it->second.label);
+    auto repFuncCall = std::make_shared<CcuRep::CcuRepFuncCall>(insGenerator, it->second.label);
     for (uint32_t i = 0; i < numIn; i++) {
         CcuRep::Variable *actual = nullptr;
         CCU_CHK_RET(GetVariableByHandle(inArgs[i], &actual));
@@ -2254,7 +2258,7 @@ HcclResult CcuKernel::BuildLoopGroupVarIdMaps(std::unordered_map<uint16_t, uint3
             return HCCL_E_PTR;
         }
         auto assignRep = dynamic_cast<CcuRep::CcuRepAssign*>(iter.get());
-        varId2VarIdMap[assignRep->varB.Id()] = assignRep->varA.Id();
+        varId2VarIdMap[assignRep->GetVarB().Id()] = assignRep->GetVarA().Id();
     }
     return HCCL_SUCCESS;
 }
