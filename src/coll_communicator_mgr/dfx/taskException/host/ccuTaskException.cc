@@ -232,6 +232,8 @@ HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
 
     auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(deviceId);
     auto kernels = kernelMgr.GetAllKernels();
+    HCCL_ERROR("[%s]deviceId[%d], kernelCount[%zu], ccuKernelHandle[0x%llx]",
+        __func__, deviceId, kernels.size(), ccuKernelHandle);
     if (kernels.empty()) {
         HCCL_WARNING("[%s]no kernel found, deviceId[%u], ccuKernelHandle[0x%llx]",
             __func__, deviceId, ccuKernelHandle);
@@ -242,6 +244,8 @@ HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
             continue;
         }
         const auto& ccuChannels = kernel->GetChannels();
+        HCCL_ERROR("[%s]kernel[%p] channelCount[%zu], deviceId[%d]",
+            __func__, kernel, ccuChannels.size(), deviceId);
         for (const auto& it : ccuChannels) {
             void *channelPtr = nullptr;
             if (static_cast<HcclResult>(HcommChannelGet(it, &channelPtr)) != HCCL_SUCCESS) {
@@ -253,9 +257,9 @@ HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
                 HCCL_WARNING("[%s]dynamic_cast CcuUrmaChannel failed, channelHandle[0x%llx], skip", __func__, it);
                 continue;
             }
-            g_channelIdToHandle[channelImpl->GetChannelId()] = it;
-            HCCL_RUN_INFO("[%s]deviceId[%d], channelId[%u], channelHandle[0x%llx]",
+            HCCL_ERROR("[%s]deviceId[%d], channelId[%u], channelHandle[0x%llx]",
                 __func__, deviceId, channelImpl->GetChannelId(), it);
+            g_channelIdToHandle[channelImpl->GetChannelId()] = it;
         }
     }
     return HCCL_SUCCESS;
