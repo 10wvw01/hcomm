@@ -20,13 +20,42 @@
 #include "store_sim_store_pub.h"
 #include "sim_log.h"
 #include "rt_external_mem.h"
+#include "store_sim_comm_pool_policy.h"
 #include "store_sim_device_memory_manager.h"
+#include "store_sim_memory_manager.h"
+#include "store_sim_run_mode.h"
 #include "sim_models.h"
 #include "db_sim_runner_ops.h"
 
+#define MEM_STUB_ERROR(format, ...) HCCL_VM_ERROR("[MEM STUB]" format, ##__VA_ARGS__)
+#define MEM_STUB_DEBUG(format, ...) HCCL_VM_DEBUG("[MEM STUB]" format, ##__VA_ARGS__)
+#define MEM_STUB_INFO(format, ...) HCCL_VM_INFO("[MEM STUB]" format, ##__VA_ARGS__)
+#define MEM_STUB_WARN(format, ...) HCCL_VM_WARN("[MEM STUB]" format, ##__VA_ARGS__)
+
+// rank 进程加载本库时先于 main 预热仅校验模式缓存，使后续引流判定拿到确定值。
+// 只读 DB、不打日志（此刻日志组件可能尚未初始化）。
 #ifdef __cplusplus
 extern "C" {
 #endif  // __cplusplus
+
+// 主机侧大块复用区句柄（懒加载缓存，与设备侧共用同一块 HcclCommPool）
+static std::atomic<void*> g_commPoolBase{nullptr};
+
+// 记下复用区在本进程的地址，首个大块申请时由 CAS 保证只有一个线程写入。
+// 首次记录时多 acquire 一次复用区且进程内不释放，使复用区在进程退出前保持映射、地址不变，
+// 后续用地址判断一块内存是否在复用区时地址不会失效。
+static void CacheCommPoolBase(void* base)
+{
+    if (base == nullptr) {
+        return;
+    }
+    void* expected = nullptr;
+    // 写入用 release、IsInCommPool 读取用 acquire 配对，保证其它线程读到的地址是有效的。
+    if (g_commPoolBase.compare_exchange_strong(expected, base,
+                                               std::memory_order_release, std::memory_order_relaxed)) {
+        sim::MemoryManager::GetInstance().AcquireMemByName(sim::CommPoolPolicy::kPoolName);
+    }
+}
 
 std::string GenDevMemName(int deviceId)
 {
@@ -44,14 +73,14 @@ bool GetPtrNameByVirPtr(const void* virPtr, uint32_t& offset, sim::PhyMemBlock &
                     (devPtr < (virMem.start_ptr + virMem.size)) &&
                     (virMem.src_type == (uint8_t)sim::VIR_MEM_TYPE_DEV)); });
     if (!virMemRes.second) {
-        HCCL_VM_ERROR("can not find this buff offset ptr:{:p}", virPtr);
+        MEM_STUB_ERROR("can not find this buff offset ptr:{:p}", virPtr);
         return false;
     }
 
     auto phyMemId = virMemRes.first.phy_mem_id;
     auto phyMemRes = RunnerDB::GetById<sim::PhyMemBlock>(phyMemId);
     if (!phyMemRes.has_value()) {
-        HCCL_VM_ERROR("can not find phy Mem id:{:d}", phyMemId);
+        MEM_STUB_ERROR(" can not find phy Mem id:{:d}", phyMemId);
         return false;
     };
     offset = (uint32_t)(devPtr - virMemRes.first.start_ptr);
@@ -70,7 +99,7 @@ uint32_t GetRankIdByVirAddr(const void* virAddr)
     uint32_t deviceId = phyMem.device_id;
     auto rank = RunnerDB::GetOneByPred<sim::Rank>([deviceId](const sim::Rank &rank) { return rank.device_id == deviceId; });
     if (!rank.second) {
-        HCCL_VM_ERROR("cannot find rank by device id[{}]", deviceId);
+        MEM_STUB_ERROR(" cannot find rank by device id[{}]", deviceId);
         return 0;
     }
 
@@ -86,14 +115,14 @@ void* GetRealPtrByAddr(const void* virPtr)
                     (devPtr < (virMem.start_ptr + virMem.size)) &&
                     (virMem.src_type == (uint8_t)sim::VIR_MEM_TYPE_DEV)); });
     if (!virMemRes.second) {
-        HCCL_VM_ERROR("can not find this buff offset ptr:{:p}", virPtr);
+        MEM_STUB_ERROR(" can not find this buff offset ptr:{:p}", virPtr);
         return nullptr;
     }
 
     void* devStartPtr = (void*)(uintptr_t)virMemRes.first.start_ptr;
     auto hostPtr = sim::DeviceMemoryManager::GetInstance().GetHostPtrByDevPtr(devStartPtr);
     if (hostPtr == nullptr) {
-        HCCL_VM_ERROR("can not find host ptr by dev ptr:{:p}", devStartPtr);
+        MEM_STUB_ERROR(" can not find host ptr by dev ptr:{:p}", devStartPtr);
         return nullptr;
     }
 
@@ -101,10 +130,42 @@ void* GetRealPtrByAddr(const void* virPtr)
     return hostPtr;
 }
 
+// 判断一个真实内存地址是否落在复用区内，主机侧和设备侧共用。
+// 设备侧传进来的是设备指针对应的真实地址（用 GetHostPtrByDevPtr 取得）。
+// 地址在 [基址, 基址+kPoolSize) 范围内，说明这块内存是引流到复用区的大块。
+static bool IsInCommPool(const void* ptr)
+{
+    void* base = g_commPoolBase.load(std::memory_order_acquire);
+    return base != nullptr &&
+           ptr >= base &&
+           ptr < static_cast<char *>(base) + sim::CommPoolPolicy::kPoolSize;
+}
+
 aclError aclrtMallocHost(void **hostPtr, size_t size)
 {
-    *hostPtr = malloc(size);
-    HCCL_VM_INFO("[MEM] malloc host addr:{:p}, size:{:d}", *hostPtr, size);
+    bool checkOnlyMode = sim::IsCheckOnlyMode();
+    // 超过复用区上界直接报错，不回退真实分配。
+    if (sim::CommPoolPolicy::ExceedsCeiling(size, checkOnlyMode)) {
+        MEM_STUB_ERROR(" malloc host size:{:d} exceeds pool ceiling, reject", size);
+        return ACL_ERROR_INTERNAL_ERROR;
+    }
+    // 仅校验模式下大块引流到共享复用区 HcclCommPool
+    if (sim::CommPoolPolicy::ShouldRedirect(size, checkOnlyMode)) {
+        void* base = g_commPoolBase.load(std::memory_order_acquire);
+        if (base == nullptr) {
+            base = sim::MemoryManager::GetInstance().AcquireMemByName(sim::CommPoolPolicy::kPoolName);
+            if (base == nullptr) {
+                MEM_STUB_ERROR(" malloc host acquire HcclCommPool failed, size:{:d}", size);
+                return ACL_ERROR_INTERNAL_ERROR;
+            }
+            CacheCommPoolBase(base);
+        }
+        *hostPtr = base;
+        MEM_STUB_INFO(" malloc host (SHM) addr:{:p}, size:{:d}", *hostPtr, size);
+    } else {
+        *hostPtr = malloc(size);
+        MEM_STUB_INFO(" malloc host addr:{:p}, size:{:d}", *hostPtr, size);
+    }
     return ACL_SUCCESS;
 }
 
@@ -117,6 +178,11 @@ aclError aclrtMallocHostWithCfg(void **ptr, uint64_t size, aclrtMallocConfig *cf
 aclError aclrtFreeHost(void *hostPtr)
 {
     HCCL_VM_INFO("[MEM] free host addr:{:p}", hostPtr);
+    // 池内地址：空操作（复用区生命周期由主进程管理，不在此 free）
+    if (IsInCommPool(hostPtr)) {
+        MEM_STUB_INFO(" free host (SHM noop) addr:{:p}", hostPtr);
+        return ACL_SUCCESS;
+    }
     free(hostPtr);
     return ACL_SUCCESS;
 }
@@ -129,7 +195,7 @@ aclError aclrtMalloc(void **devPtr, size_t size, aclrtMemMallocPolicy policy)
     }
     auto currCtx = RunnerDB::GetById<sim::Context>(runner.current_ctx_id);
     if (!currCtx.has_value()) {
-        HCCL_VM_ERROR("can not find current context:{:d}", runner.current_ctx_id);
+        MEM_STUB_ERROR(" can not find current context:{:d}", runner.current_ctx_id);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
@@ -137,7 +203,7 @@ aclError aclrtMalloc(void **devPtr, size_t size, aclrtMemMallocPolicy policy)
 
     auto dev = RunnerDB::GetById<sim::Device>(deviceId);
     if (!dev.has_value()) {
-        HCCL_VM_ERROR("can not find device id:{:d}", deviceId);
+        MEM_STUB_ERROR(" can not find device id:{:d}", deviceId);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
@@ -145,7 +211,7 @@ aclError aclrtMalloc(void **devPtr, size_t size, aclrtMemMallocPolicy policy)
 
     auto virPtr = sim::DeviceMemoryManager::GetInstance().AllocVirMem(rankId, size);
     if (virPtr == nullptr) {
-        HCCL_VM_ERROR("can not alloc vir mem deviceId:{:d}, phyMemId:{:d}, size:{:d}", deviceId, rankId, size);
+        MEM_STUB_ERROR(" can not alloc vir mem deviceId:{:d}, phyMemId:{:d}, size:{:d}", deviceId, rankId, size);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
@@ -153,8 +219,12 @@ aclError aclrtMalloc(void **devPtr, size_t size, aclrtMemMallocPolicy policy)
     auto hostPtr = sim::DeviceMemoryManager::GetInstance().AllocPhyMem(memName.c_str(), deviceId, size);
     if (hostPtr == nullptr) {
         sim::DeviceMemoryManager::GetInstance().FreeVirMem(rankId, devPtr);
-        HCCL_VM_ERROR("can not alloc phy mem deviceId:{:d}, size:{:d}", deviceId, size);
+        HCCL_VM_ERROR("[RAMEM] can not alloc phy mem deviceId:{:d}, size:{:d}", deviceId, size);
         return ACL_ERROR_INTERNAL_ERROR;
+    }
+    // 大块引流到复用区时缓存池基址，供 IsInCommPool 判定（与主机侧共用同一基址）。
+    if (sim::CommPoolPolicy::ShouldRedirect(size, sim::IsCheckOnlyMode())) {
+        CacheCommPoolBase(hostPtr);
     }
 
     // 记录物理内存信息到数据库
@@ -179,18 +249,20 @@ aclError aclrtMalloc(void **devPtr, size_t size, aclrtMemMallocPolicy policy)
     *devPtr = virPtr;
     // 缓存设备地址到host地址
     sim::DeviceMemoryManager::GetInstance().MapDevPtrHostPtr(virPtr, hostPtr);
-    HCCL_VM_INFO("malloc dev addr:{:p}, memName:{}, size:{:d}", virPtr, memName, size);
+    MEM_STUB_INFO(" malloc dev addr:{:p}, memName:{}, size:{:d}", virPtr, memName, size);
     return ACL_SUCCESS;
 }
 
 aclError aclrtMallocAlign32(void **devPtr, size_t size, aclrtMemMallocPolicy policy)
 {
+    MEM_STUB_INFO(" ..");
     size_t realSize = ((size + 31) / 32) * 32;
     return aclrtMalloc(devPtr, realSize, policy);
 }
 
 aclError aclrtMallocCached(void **devPtr, size_t size, aclrtMemMallocPolicy policy)
 {
+    MEM_STUB_INFO(" ..");
     return aclrtMalloc(devPtr, size, policy);
 }
 
@@ -198,6 +270,7 @@ aclError aclrtMemFlush(void *devPtr, size_t size)
 {
     (void) devPtr;
     (void) size;
+    MEM_STUB_INFO(" do nothing");
     return ACL_SUCCESS;
 }
 
@@ -205,18 +278,21 @@ aclError aclrtMemInvalidate(void *devPtr, size_t size)
 {
     (void) devPtr;
     (void) size;
+    MEM_STUB_INFO(" do nothing");
     return ACL_SUCCESS;
 }
 
 aclError aclrtMallocWithCfg(void **devPtr, size_t size, aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
 {
     (void) cfg;
+    MEM_STUB_INFO(" ..");
     return aclrtMalloc(devPtr, size, policy);
 }
 
 aclError aclrtMallocForTaskScheduler(void **devPtr, size_t size, aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
 {
     (void) cfg;
+    MEM_STUB_INFO(" ..");
     return aclrtMalloc(devPtr, size, policy);
 }
 
@@ -227,38 +303,46 @@ aclError aclrtFree(void* devPtr)
         [startPtr](const sim::VirtualMemBlock &virMem)
         { return virMem.start_ptr == startPtr && virMem.src_type == (uint8_t)sim::VIR_MEM_TYPE_DEV; });
     if (!virMemRes.second) {
-        HCCL_VM_ERROR("can not find this buff offset ptr:0x{:x}", startPtr);
+        MEM_STUB_ERROR(" can not find this buff offset ptr:0x{:x}", startPtr);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
     auto phyMemId = virMemRes.first.phy_mem_id;
     auto phyMemRes = RunnerDB::GetById<sim::PhyMemBlock>(phyMemId);
     if (!phyMemRes.has_value()) {
-        HCCL_VM_ERROR("can not find phy Mem id:{:d}", phyMemId);
+        MEM_STUB_ERROR(" can not find phy Mem id:{:d}", phyMemId);
         return ACL_ERROR_INTERNAL_ERROR;
     };
 
     auto deviceId = phyMemRes->device_id;
     auto dev = RunnerDB::GetById<sim::Device>(deviceId);
     if (!dev.has_value()) {
-        HCCL_VM_ERROR("can not find device id:{:d}", deviceId);
+        MEM_STUB_ERROR(" can not find device id:{:d}", deviceId);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
     auto devPhyId = dev->physical_id;
+
+    // 先取这块内存的真实地址，判断它是否在复用区（必须在 Unmap 之前取）。
+    // 第二次释放时映射已删、取不到地址，就按非复用区处理，天然幂等。
+    void* backing = sim::DeviceMemoryManager::GetInstance().GetHostPtrByDevPtr(devPtr);
 
     // 去缓存设备地址到host地址
     sim::DeviceMemoryManager::GetInstance().UnmapDevPtrHostPtr(devPtr);
 
     // 删除内存
     sim::DeviceMemoryManager::GetInstance().FreeVirMem(devPhyId, devPtr);
-    sim::DeviceMemoryManager::GetInstance().FreePhyMem(phyMemRes->name, deviceId);
+    if (IsInCommPool(backing)) {
+        sim::MemoryManager::GetInstance().ReleaseMemByName(sim::CommPoolPolicy::kPoolName);
+    } else {
+        sim::DeviceMemoryManager::GetInstance().FreePhyMem(phyMemRes->name, deviceId);
+    }
 
     // 更新数据库记录，标记为已释放
     RunnerDB::Update<sim::PhyMemBlock>(phyMemId, [](sim::PhyMemBlock &memBlock) { memBlock.is_freed = 1; });
     RunnerDB::Update<sim::VirtualMemBlock>(virMemRes.first.id, [](sim::VirtualMemBlock &virtMemBlock) { virtMemBlock.is_freed = 1; });
 
-    HCCL_VM_INFO("free dev addr:{:p}, memName:{}, size:{:d}", devPtr, phyMemRes->name, virMemRes.first.size);
+    MEM_STUB_INFO(" free dev addr:{:p}, memName:{}, size:{:d}", devPtr, phyMemRes->name, virMemRes.first.size);
     return ACL_SUCCESS;
 }
 
@@ -268,25 +352,36 @@ aclError aclrtMemset(void *devPtr, size_t maxCount, int32_t value, size_t count)
     uint32_t offset = 0;
     if (!GetPtrNameByVirPtr(devPtr, offset, phyMem)) {
         memset(devPtr, value, count);
-        HCCL_VM_INFO("[MEM] sys mem memset ptr:{:p}, maxCount: {:d}, value: {:d}, count: {:d}", devPtr, maxCount, value, count);
+        MEM_STUB_INFO(" sys mem memset ptr:{:p}, maxCount: {:d}, value: {:d}, count: {:d}", devPtr, maxCount, value, count);
         return ACL_SUCCESS;
     }
 
     char* hostPtr = (char*)sim::DeviceMemoryManager::GetInstance().AcquirePhyMem(phyMem.name, phyMem.device_id, phyMem.size);
     if (hostPtr == nullptr) {
-        HCCL_VM_INFO("[MEM] dev mem memset ptr:{:p} name:{} can not get host ptr", devPtr, phyMem.name);
+        MEM_STUB_INFO(" dev mem memset ptr:{:p} name:{} can not get host ptr", devPtr, phyMem.name);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
-    memset(hostPtr + offset, value, count);
-    sim::DeviceMemoryManager::GetInstance().ReleasePhyMem(phyMem.name, phyMem.device_id);
-    HCCL_VM_INFO("[MEM] dev mem memset ptr:{:p}, memName:{}, count: {:d}", devPtr, phyMem.name, count);
+    // 目的设备块按 size 判是否在复用区，与申请一致，命中则跳过实际写入并按池释放。
+    bool pooled = sim::CommPoolPolicy::ShouldRedirect(phyMem.size, sim::IsCheckOnlyMode());
+    if (pooled) {
+        MEM_STUB_INFO(" memset skip (pool) ptr:{:p}, size:{:d}, count:{:d}", devPtr, phyMem.size, count);
+    } else {
+        memset(hostPtr + offset, value, count);
+    }
+    if (pooled) {
+        sim::MemoryManager::GetInstance().ReleaseMemByName(sim::CommPoolPolicy::kPoolName);
+    } else {
+        sim::DeviceMemoryManager::GetInstance().ReleasePhyMem(phyMem.name, phyMem.device_id);
+    }
+    MEM_STUB_INFO(" dev mem memset ptr:{:p}, memName:{}, count: {:d}", devPtr, phyMem.name, count);
     return ACL_SUCCESS;
 }
 
 aclError aclrtMemsetAsync(void *devPtr, size_t maxCount, int32_t value, size_t count, aclrtStream stream)
 {
     (void) stream;
+    MEM_STUB_INFO(" ..");
     // 当前先不生成任务，后续有需要再根据实际情况生成任务
     return aclrtMemset(devPtr, maxCount, value, count);
 }
@@ -308,42 +403,62 @@ aclError aclrtMemcpy(void *dst, size_t destMax, const void *src, size_t count, a
     } else if (kind == ACL_MEMCPY_DEVICE_TO_DEVICE) {
         auto dstAddr =  GetRealPtrByAddr(dst);
         if (dstAddr == nullptr) {
-            HCCL_VM_WARN("[aclrtMemcpy D2D] only support self D2D memcpy");
+            MEM_STUB_WARN(" only support self D2D memcpy");
             return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
         }
         auto srcAddr =  GetRealPtrByAddr(src);
         if (srcAddr == nullptr) {
-            HCCL_VM_WARN("[aclrtMemcpy D2D] only support self D2D memcpy");
+            MEM_STUB_WARN(" only support self D2D memcpy");
             return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
         }
-        memcpy(dstAddr, srcAddr, count);
+        // 目的设备块按 size 判是否在复用区，与申请一致，命中则跳过实际拷贝。
+        if (IsInCommPool(dstAddr)) {
+            MEM_STUB_INFO(" memcpy D2D skip (dst big->pool) count:{:d}", count);
+        } else {
+            memcpy(dstAddr, srcAddr, count);
+        }
         return ACL_SUCCESS;
     } else {
-        HCCL_VM_INFO("src:{:p} to dst:{:p}, size:{:d} type: {:d} not support", src, dst, count, (int)kind);
+        MEM_STUB_INFO(" src:{:p} to dst:{:p}, size:{:d} type: {:d} not support", src, dst, count, (int)kind);
         return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
     }
 
     sim::PhyMemBlock phyMem{};
     uint32_t offset = 0;
     if (!GetPtrNameByVirPtr(devPtr, offset, phyMem)) {  
-        HCCL_VM_INFO("[MEM] dev mem memcpy ptr:{:p}, count: {:d}", devPtr, count);
+        MEM_STUB_INFO(" dev mem memcpy ptr:{:p}, count: {:d}", devPtr, count);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
-    HCCL_VM_INFO("host:{:p} dev:{:p} memName:{} size:{:d} type:{:d}", hostPtr, devPtr, phyMem.name, count, (int)kind);
+    MEM_STUB_INFO(" host:{:p} dev:{:p} memName:{} size:{:d} type:{:d}", hostPtr, devPtr, phyMem.name, count, (int)kind);
     char* hostDevPtr = (char*)sim::DeviceMemoryManager::GetInstance().AcquirePhyMem(phyMem.name, phyMem.device_id, phyMem.size);
     if (hostDevPtr == nullptr) {
-        HCCL_VM_INFO("[MEM] dev mem memcpy ptr:{:p} name:{} can not get host ptr", devPtr, phyMem.name);
+        MEM_STUB_INFO(" dev mem memcpy ptr:{:p} name:{} can not get host ptr", devPtr, phyMem.name);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
+    // 目的设备块按 size 判是否在复用区，与申请一致，命中则跳过实际拷贝并按池释放。
+    // D2H 的目的是主机缓冲，仍按地址判断主机缓冲是否在复用区。
+    bool devPooled = sim::CommPoolPolicy::ShouldRedirect(phyMem.size, sim::IsCheckOnlyMode());
     if (kind == ACL_MEMCPY_HOST_TO_DEVICE) {
-        memcpy(hostDevPtr + offset, hostPtr, count);
+        if (devPooled) {
+            MEM_STUB_INFO(" memcpy H2D skip (dst big->pool) count:{:d}", count);
+        } else {
+            memcpy(hostDevPtr + offset, hostPtr, count);
+        }
     } else if (kind == ACL_MEMCPY_DEVICE_TO_HOST) {
-        memcpy(hostPtr, hostDevPtr + offset, count);
+        if (IsInCommPool(hostPtr)) {
+            MEM_STUB_INFO(" memcpy D2H skip (dst host pool) count:{:d}", count);
+        } else {
+            memcpy(hostPtr, hostDevPtr + offset, count);
+        }
     }
 
-    sim::DeviceMemoryManager::GetInstance().ReleasePhyMem(phyMem.name, phyMem.device_id);
+    if (devPooled) {
+        sim::MemoryManager::GetInstance().ReleaseMemByName(sim::CommPoolPolicy::kPoolName);
+    } else {
+        sim::DeviceMemoryManager::GetInstance().ReleasePhyMem(phyMem.name, phyMem.device_id);
+    }
 
     return ACL_SUCCESS;
 }
@@ -392,32 +507,47 @@ aclError aclrtMemcpyAsync(void *dst, size_t destMax, const void *src, size_t cou
         auto taskId = RunnerDB::Add<sim::Task>(task);
         return ACL_SUCCESS;
     } else {
-        HCCL_VM_INFO("src:{:p} to dst:{:p}, size:{:d} type: {:d} not support", src, dst, count, (int)kind);
+        MEM_STUB_INFO(" src:{:p} to dst:{:p}, size:{:d} type: {:d} not support", src, dst, count, (int)kind);
         return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
     }
 
     sim::PhyMemBlock phyMem{};
     uint32_t offset = 0;
     if (!GetPtrNameByVirPtr(devPtr, offset, phyMem)) {
-        HCCL_VM_INFO("[MEM] dev mem memcpy ptr:{:p}, count: {:d}", devPtr, count);
+        MEM_STUB_INFO(" dev mem memcpy ptr:{:p}, count: {:d}", devPtr, count);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
-    HCCL_VM_INFO("host:{:p} dev:{:p} memName:{} size:{:d} type:{:d}", hostPtr, devPtr, phyMem.name, count, (int)kind);
+    MEM_STUB_INFO(" host:{:p} dev:{:p} memName:{} size:{:d} type:{:d}", hostPtr, devPtr, phyMem.name, count, (int)kind);
 
     char* hostDevPtr = (char*)sim::DeviceMemoryManager::GetInstance().AcquirePhyMem(phyMem.name, phyMem.device_id, phyMem.size);
     if (hostDevPtr == nullptr) {
-        HCCL_VM_INFO("[MEM] dev mem memcpy ptr:{:p} name:{} can not get host ptr", devPtr, phyMem.name);
+        MEM_STUB_INFO(" dev mem memcpy ptr:{:p} name:{} can not get host ptr", devPtr, phyMem.name);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
+    // 目的设备块按 size 判是否在复用区，与申请一致，命中则跳过实际拷贝并按池释放。
+    // D2H 的目的是主机缓冲，仍按地址判断主机缓冲是否在复用区。
+    bool devPooled = sim::CommPoolPolicy::ShouldRedirect(phyMem.size, sim::IsCheckOnlyMode());
     if (kind == ACL_MEMCPY_HOST_TO_DEVICE) {
-        memcpy(hostDevPtr + offset, hostPtr, count);
+        if (devPooled) {
+            MEM_STUB_INFO(" memcpy H2D skip (dst big->pool) count:{:d}", count);
+        } else {
+            memcpy(hostDevPtr + offset, hostPtr, count);
+        }
     } else if (kind == ACL_MEMCPY_DEVICE_TO_HOST) {
-        memcpy(hostPtr, hostDevPtr + offset, count);
+        if (IsInCommPool(hostPtr)) {
+            MEM_STUB_INFO(" memcpy D2H skip (dst host pool) count:{:d}", count);
+        } else {
+            memcpy(hostPtr, hostDevPtr + offset, count);
+        }
     }
 
-    sim::DeviceMemoryManager::GetInstance().ReleasePhyMem(phyMem.name, phyMem.device_id);
+    if (devPooled) {
+        sim::MemoryManager::GetInstance().ReleaseMemByName(sim::CommPoolPolicy::kPoolName);
+    } else {
+        sim::DeviceMemoryManager::GetInstance().ReleasePhyMem(phyMem.name, phyMem.device_id);
+    }
 
     return ACL_SUCCESS;
 }
@@ -517,7 +647,7 @@ aclError aclrtMallocPhysical(aclrtDrvMemHandle *handle, size_t size, const aclrt
     }
     auto currCtx = RunnerDB::GetById<sim::Context>(runner.current_ctx_id);
     if (!currCtx.has_value()) {
-        HCCL_VM_ERROR("can not find current context:{:d}", runner.current_ctx_id);
+        MEM_STUB_ERROR(" can not find current context:{:d}", runner.current_ctx_id);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
@@ -526,8 +656,12 @@ aclError aclrtMallocPhysical(aclrtDrvMemHandle *handle, size_t size, const aclrt
     std::string memName = GenDevMemName(deviceId);
     auto hostPtr = sim::DeviceMemoryManager::GetInstance().AllocPhyMem(memName.c_str(), deviceId, size);
     if (hostPtr == nullptr) {
-        HCCL_VM_ERROR("can not alloc phy mem deviceId:{:d}, size:{:d}", deviceId, size);
+        MEM_STUB_ERROR(" can not alloc phy mem deviceId:{:d}, size:{:d}", deviceId, size);
         return ACL_ERROR_INTERNAL_ERROR;
+    }
+    // 大块物理内存同样引流到复用区，缓存池基址，使其被 map 后的 memcpy/memset 能按地址判定。
+    if (sim::CommPoolPolicy::ShouldRedirect(size, sim::IsCheckOnlyMode())) {
+        CacheCommPoolBase(hostPtr);
     }
 
     // 记录物理内存信息到数据库
@@ -538,7 +672,7 @@ aclError aclrtMallocPhysical(aclrtDrvMemHandle *handle, size_t size, const aclrt
     phyMem.ref_count = 1;
     auto phyMemId = RunnerDB::Add<sim::PhyMemBlock>(phyMem);
 
-    HCCL_VM_INFO("malloc phy mem name:{}, size:{:d}, id:{:d}", memName, size, phyMemId);
+    MEM_STUB_INFO(" malloc phy mem name:{}, size:{:d}, id:{:d}", memName, size, phyMemId);
     *handle = (aclrtDrvMemHandle)phyMemId;
     return ACL_SUCCESS;
 }
@@ -548,15 +682,19 @@ aclError aclrtFreePhysical(aclrtDrvMemHandle handle)
     auto phyMemId = (uint64_t)(uintptr_t)handle;
     auto phyMemRes = RunnerDB::GetById<sim::PhyMemBlock>(phyMemId);
     if (!phyMemRes.has_value()) {
-        HCCL_VM_ERROR("can not find phy Mem id:{:d}", phyMemId);
+        MEM_STUB_ERROR(" can not find phy Mem id:{:d}", phyMemId);
         return ACL_ERROR_INTERNAL_ERROR;
     };
 
-    // 删除内存
-    sim::DeviceMemoryManager::GetInstance().FreePhyMem(phyMemRes->name, phyMemRes->device_id);
+    // 物理内存无 devPtr→host 映射，按 size 判定是否走了复用区（与申请同一判据）
+    if (sim::CommPoolPolicy::ShouldRedirect(phyMemRes->size, sim::IsCheckOnlyMode())) {
+        sim::MemoryManager::GetInstance().ReleaseMemByName(sim::CommPoolPolicy::kPoolName);
+    } else {
+        sim::DeviceMemoryManager::GetInstance().FreePhyMem(phyMemRes->name, phyMemRes->device_id);
+    }
     // 删除数据库记录
     RunnerDB::Delete<sim::PhyMemBlock>(phyMemId);
-    HCCL_VM_INFO("free phy mem, id:{:d}", phyMemId);
+    MEM_STUB_INFO(" free phy mem, id:{:d}", phyMemId);
     
     return ACL_SUCCESS;
 }
@@ -572,7 +710,7 @@ aclError aclrtReserveMemAddress(void **virPtr, size_t size, size_t alignment, vo
     }
     auto currCtx = RunnerDB::GetById<sim::Context>(runner.current_ctx_id);
     if (!currCtx.has_value()) {
-        HCCL_VM_ERROR("can not find current context:{:d}", runner.current_ctx_id);
+        MEM_STUB_ERROR(" can not find current context:{:d}", runner.current_ctx_id);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
@@ -580,7 +718,7 @@ aclError aclrtReserveMemAddress(void **virPtr, size_t size, size_t alignment, vo
 
     auto dev = RunnerDB::GetById<sim::Device>(deviceId);
     if (!dev.has_value()) {
-        HCCL_VM_ERROR("can not find device id:{:d}", deviceId);
+        MEM_STUB_ERROR(" can not find device id:{:d}", deviceId);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
@@ -589,7 +727,7 @@ aclError aclrtReserveMemAddress(void **virPtr, size_t size, size_t alignment, vo
     std::string memName = GenDevMemName(deviceId);
     auto devPtr = sim::DeviceMemoryManager::GetInstance().AllocVirMem( devPhyId, size);
     if (devPtr == nullptr) {
-        HCCL_VM_ERROR("can not alloc vir mem deviceId:{:d}, phyMemId:{:d}, size:{:d}", deviceId, devPhyId, size);
+        MEM_STUB_ERROR(" can not alloc vir mem deviceId:{:d}, phyMemId:{:d}, size:{:d}", deviceId, devPhyId, size);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
@@ -603,7 +741,7 @@ aclError aclrtReserveMemAddress(void **virPtr, size_t size, size_t alignment, vo
     virMem.src_type = (uint8_t)sim::VIR_MEM_TYPE_DEV;
     virMem.policy = 0;
     RunnerDB::Add<sim::VirtualMemBlock>(virMem);
-    HCCL_VM_INFO("reserve vir mem, size:{:d}, devPtr:{:p}", size, devPtr);
+    MEM_STUB_INFO(" reserve vir mem, size:{:d}, devPtr:{:p}", size, devPtr);
     *virPtr = devPtr;
     return ACL_SUCCESS;
 }
@@ -615,13 +753,13 @@ aclError aclrtReleaseMemAddress(void *virPtr)
         [devPtr](const sim::VirtualMemBlock &virMem)
         { return virMem.start_ptr == devPtr && virMem.src_type == (uint8_t)sim::VIR_MEM_TYPE_DEV; });
     if (!virMemRes.second) {
-        HCCL_VM_ERROR("can not find this buff offset ptr:{:p}", devPtr);
+        MEM_STUB_ERROR(" can not find this buff offset ptr:{:p}", devPtr);
         return ACL_ERROR_INTERNAL_ERROR;
     }
     auto ctxId = virMemRes.first.ctx_id;
     auto currCtx = RunnerDB::GetById<sim::Context>(ctxId);
     if (!currCtx.has_value()) {
-        HCCL_VM_ERROR("can not find current context:{:d}", ctxId);
+        MEM_STUB_ERROR(" can not find current context:{:d}", ctxId);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
@@ -629,7 +767,7 @@ aclError aclrtReleaseMemAddress(void *virPtr)
 
     auto dev = RunnerDB::GetById<sim::Device>(deviceId);
     if (!dev.has_value()) {
-        HCCL_VM_ERROR("can not find device id:{:d}", deviceId);
+        MEM_STUB_ERROR(" can not find device id:{:d}", deviceId);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
@@ -637,7 +775,7 @@ aclError aclrtReleaseMemAddress(void *virPtr)
 
     sim::DeviceMemoryManager::GetInstance().FreeVirMem(devPhyId, virPtr);
     RunnerDB::Delete<sim::VirtualMemBlock>(virMemRes.first.id);
-    HCCL_VM_INFO("release vir mem, devPtr:{:p}", virPtr);
+    MEM_STUB_INFO(" release vir mem, devPtr:{:p}", virPtr);
     
     return ACL_SUCCESS;
 }
@@ -653,13 +791,13 @@ aclError aclrtMapMem(void *virPtr, size_t size, size_t offset, aclrtDrvMemHandle
         [devPtr](const sim::VirtualMemBlock &virMem)
         { return virMem.start_ptr == devPtr && virMem.src_type == (uint8_t)sim::VIR_MEM_TYPE_DEV; });
     if (!virMemRes.second) {
-        HCCL_VM_ERROR("can not find this buff offset ptr:{:p}", devPtr);
+        MEM_STUB_ERROR(" can not find this buff offset ptr:{:p}", devPtr);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
     auto phyMemRes = RunnerDB::GetById<sim::PhyMemBlock>(phyMemId);
     if (!phyMemRes.has_value()) {
-        HCCL_VM_ERROR("can not find phy Mem id:{:d}", phyMemId);
+        MEM_STUB_ERROR(" can not find phy Mem id:{:d}", phyMemId);
         return ACL_ERROR_INTERNAL_ERROR;
     };
 
@@ -678,14 +816,14 @@ aclError aclrtUnmapMem(void *virPtr)
         [devPtr](const sim::VirtualMemBlock &virMem)
         { return virMem.start_ptr == devPtr && virMem.src_type == (uint8_t)sim::VIR_MEM_TYPE_DEV; });
     if (!virMemRes.second) {
-        HCCL_VM_ERROR("can not find this buff offset ptr:{:p}", devPtr);
+        MEM_STUB_ERROR(" can not find this buff offset ptr:{:p}", devPtr);
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
     auto phyMemId = virMemRes.first.phy_mem_id;
     auto phyMemRes = RunnerDB::GetById<sim::PhyMemBlock>(phyMemId);
     if (!phyMemRes.has_value()) {
-        HCCL_VM_ERROR("can not find phy Mem id:{:d}", phyMemId);
+        MEM_STUB_ERROR(" can not find phy Mem id:{:d}", phyMemId);
         return ACL_ERROR_INTERNAL_ERROR;
     };
 
@@ -1083,7 +1221,7 @@ aclError aclrtReduceAsync(void *dst, const void *src, uint64_t count, aclrtReduc
     HCCL_VM_DEBUG("[aclstub][aclrtReduceAsync] Get reduce task, streamId={:d}", streamId);
     auto ret = InsertTaskToCollection(&taskMetaData, &index);
     if (ret != HcclSim::HcclVmResult::HCCL_SIM_SUCCESS) {
-        HCCL_VM_ERROR("[{}] InsertTaskToCollection fail", __func__);
+        HCCL_VM_ERROR("[aclstub] InsertTaskToCollection fail");
         return ACL_ERROR_INTERNAL_ERROR;
     }
 

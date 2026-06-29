@@ -44,14 +44,14 @@ extern "C" {
 int RaIsFirstUsed(int insId)
 {
     (void) insId;
-    HCCL_VM_ERROR("[HCCP] [{}] stub", __func__);
+    HCCL_VM_ERROR("[HCCP] stub");
     return 0;
 }
 
 int RaIsLastUsed(int insId)
 {
     (void) insId;
-    HCCL_VM_ERROR("[HCCP] [{}] stub", __func__);
+    HCCL_VM_ERROR("[HCCP] stub");
     return 0;
 }
 
@@ -59,7 +59,7 @@ int ibv_get_cq_event_stub(struct ibv_comp_channel *channel, struct ibv_cq **cq, 
 {
     (void) cq;
     (void) cq_context;
-    HCCL_VM_TRACE("[{}] Stub", __func__);
+    HCCL_VM_TRACE("[HCCP] Stub");
     if (!channel) {
         return -1;
     }
@@ -70,7 +70,7 @@ void ibv_ack_cq_events_stub(struct ibv_cq *cq, unsigned int nevents)
 {
     (void) cq;
     (void) nevents;
-    HCCL_VM_TRACE("[{}] Stub", __func__);
+    HCCL_VM_TRACE("[HCCP] Stub");
     return;
 }
 
@@ -80,7 +80,7 @@ void ibv_query_qp_stub(struct ibv_qp *qp, struct ibv_qp_attr *attr, int attr_mas
     (void) attr;
     (void) attr_mask;
     (void) init_attr;
-    HCCL_VM_TRACE("[{}] Stub", __func__);
+    HCCL_VM_TRACE("[HCCP] Stub");
     return;
 }
 
@@ -143,14 +143,14 @@ int ibv_ext_post_send_stub(struct ibv_qp *qp, struct ibv_send_wr *wr, struct ibv
 
 HcclResult hrtTsdCapabilityGet(uint32_t deviceLogicId, int32_t type, uint64_t ptr)
 {
-    printf("[STUB][hrtTsdCapabilityGet] deviceLogicId:%u type:%u ptr:%lu\n", deviceLogicId, type, ptr);
+    HCCL_VM_INFO("[STUB] deviceLogicId:[{}] type:[{}]], ptr:[{}]\n", deviceLogicId, type, ptr);
     return (HcclResult)0;
 }
 
 HcclResult hrtGetDeviceInfo(u32 deviceId, HcclRtDeviceModuleType hcclModuleType, HcclRtDeviceInfoType hcclInfoType,
                             s64 &val)
 {
-    printf("[STUB][hrtGetDeviceInfo] deviceId:%u hcclModuleType:%d HcclRtDeviceInfoType:%d\n", deviceId,
+    HCCL_VM_INFO("[STUB] deviceId:[{}] hcclModuleType:[{}], HcclRtDeviceInfoType:[{}]\n", deviceId,
            (int)hcclModuleType, (int)hcclInfoType);
     return (HcclResult)0;
 }
