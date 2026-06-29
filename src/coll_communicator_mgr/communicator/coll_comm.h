@@ -10,10 +10,22 @@
 #ifndef COLL_COMM_H
 #define COLL_COMM_H
 
+#include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <memory>
-#include <string>
-#include <vector>
 #include <mutex>
+#include <string>
+#include <unordered_set>
+#include <vector>
+#include "hccl/hccl_types.h"
+#include "hccl/base.h"
+#include "hccl_mem_defs.h"
+#include "acl/acl_rt.h"
+#include "socket_manager.h"
+#include "hcomm_res_defs.h"
+#include "manager_common.h"
+#include "hdc_pub.h"
 #include "my_rank.h"
 #include "rank_graph.h"
 #include "comm_config_pub.h"
@@ -26,7 +38,6 @@
 #include "error_message_v2.h"
 #include "include/hccl_communicator.h"
 #include "hccl/hccl_res.h"
-#include "acl/acl_rt.h"
 
 namespace hccl {
 class SymmetricMemory;
