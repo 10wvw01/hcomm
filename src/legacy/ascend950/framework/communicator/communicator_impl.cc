@@ -3277,7 +3277,7 @@ HcclResult CommunicatorImpl::LaunchDpuKernel(aclrtFuncHandle &funcHandle)
 >>>>>>> 82e0845a (hcomm一致性校验)
 =======
     hostArgs.commId     = id;
-    hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE; 
+    hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE;
     hostArgs.hostMem    = hostShareBuf;
     hostArgs.shareHBM = accessVA_;
     hostArgs.deviceId = devLogicId;
