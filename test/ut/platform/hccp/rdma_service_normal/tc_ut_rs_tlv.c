@@ -104,12 +104,6 @@ int StubFileReadCfg(const char *filePath, int devId, const char *confName, char 
     return 0;
 }
 
-int StubRsCcuTlvRequest(unsigned int type, char *dataIn, char *dataOut, unsigned int dataInlength, unsigned int *dataOutLength)
-{
-    *dataOutLength = 4096U;
-    return 0;
-}
-
 void FreeRsCb() {
     pthread_mutex_destroy(&stubRsCb.tlvCb.mutex);
     free(stubRsCb.tlvCb.bufInfo.buf);
@@ -352,8 +346,10 @@ void TcRsCcuRequest()
     mocker_clean();
 
     head.type = MSG_TYPE_CCU_MAX;
+    mocker(isCcuTlvReqExist, 10, false);
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_NE(0, ret);
+    mocker_clean();
 
     head.type = MSG_TYPE_CCU_DISPATCH_CMD;
     mocker(isCcuTlvReqExist, 10, true);
@@ -369,7 +365,8 @@ void TcRsCcuRequest()
     mocker_clean();
 
     mocker(isCcuTlvReqExist, 10, true);
-    mocker_invoke(RsCcuTlvRequest, StubRsCcuTlvRequest, 1);
+    mocker(RsCcuTlvRequest, 10, 0);
+    bufferSize = 4096U;
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_NE(0, ret);
     mocker_clean();
