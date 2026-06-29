@@ -178,6 +178,35 @@ TEST_F(ClusterMonitorTest, Ut_SendMonitorFrame_When_NormalInput_Expect_SendFrame
     }
 }
 
+// 覆盖 SendFrame 中 sendBuffer 非空分支：SendFrameFromBuffer 内部 SocketSendNb 失败时，
+// SendFrame 应打 WARNING 并返回该错误码（新增错误处理分支）。
+TEST_F(ClusterMonitorTest, Ut_SendMonitorFrame_When_SendFrameFromBufferFail_Expect_ReturnError)
+{
+    for (auto iter = g_monitor.uid2SocketRefMap_.begin(); iter != g_monitor.uid2SocketRefMap_.end(); iter++) {
+        ClusterUIDType rem = iter->first;
+        // 让 sendBuffer 非空，迫使 SendFrame 走 SendFrameFromBuffer 分支
+        ClusterMonitorFrame bufferedFrame(rem, g_monitor.myRankUID_, g_monitor.myRankUID_,
+            g_monitor.myRankUID_, ClusterMonitorStatus::CLUSTER_MONITOR_STUCK);
+        g_monitor.uid2SocketRefMap_[rem].sendBuffer.push(bufferedFrame);
+        g_monitor.uid2SocketRefMap_[rem].restSize = sizeof(ClusterMonitorFrame);
+
+        // 桩 SocketSendNb 返回失败，触发 SendFrameFromBuffer 提前返回错误
+        MOCKER(SocketSendNb)
+            .stubs()
+            .will(returnValue(HCCL_E_INTERNAL));
+
+        HcclResult ret = g_monitor.SendFrame(rem, g_monitor.myRankUID_, g_monitor.myRankUID_,
+            ClusterMonitorStatus::CLUSTER_MONITOR_STUCK);
+        EXPECT_NE(ret, HCCL_SUCCESS);
+
+        GlobalMockObject::verify();
+        // 用例间清理：清空本端 sendBuffer，避免影响后续用例
+        std::queue<ClusterMonitorFrame> emptyQueue;
+        g_monitor.uid2SocketRefMap_[rem].sendBuffer.swap(emptyQueue);
+        g_monitor.uid2SocketRefMap_[rem].restSize = 0;
+    }
+}
+
 TEST_F(ClusterMonitorTest, Ut_RecvMonitorFrame_When_NormalInput_Expect_RecvFrame)
 {
     MOCKER_CPP(&ClusterMonitor::ParseFrame)
