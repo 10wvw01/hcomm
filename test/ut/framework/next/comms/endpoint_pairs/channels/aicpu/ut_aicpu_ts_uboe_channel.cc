@@ -15,6 +15,7 @@
 #include "aicpu/aicpu_ts_uboe_channel.h"
 
 #define private public
+#define protected public
 using namespace hcomm;
 
 class AicpuTsUboeChannelTest : public testing::Test {
@@ -227,7 +228,7 @@ TEST_F(AicpuTsUboeChannelTest, Ut_ProcessUboeState_AllStates_Transitions) {
     ch.bufferNum_ = 0;
 
     ch.channelStatus = ChannelStatus::SOCKET_OK;
-    ch.uboeStatus = AicpuTsUboeChannel::UboeStatus::INIT;
+    ch.uboeStatus = AicpuTsUboeChannel::UboeStatus::BUILD_CONN;
 
     // Drive through the state machine by repeatedly calling GetStatus to cover IsResReady() and SendDataSize().
     int iter = 0;
