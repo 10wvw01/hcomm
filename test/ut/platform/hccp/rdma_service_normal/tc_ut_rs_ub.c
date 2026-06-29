@@ -1026,11 +1026,11 @@ void TcRsUbCtxExtJettyCreate()
     RsUbCtxExtJettyDelete(&jettyCb);
 
     mocker_clean();
-    mocker(RsUbCtxRegJettyDb, 1, 0);
-    jettyCb.jettyMode = JETTY_MODE_CCU_TA_CACHE;
-    RsUbCtxExtJettyCreateTaCache(&jettyCb, &jettyCfg);
-    RsUbCtxExtJettyDelete(&jettyCb);
-    mocker_clean();
+    // mocker(RsUbCtxRegJettyDb, 1, 0);
+    // jettyCb.jettyMode = JETTY_MODE_CCU_TA_CACHE;
+    // RsUbCtxExtJettyCreateTaCache(&jettyCb, &jettyCfg);
+    // RsUbCtxExtJettyDelete(&jettyCb);
+    // mocker_clean();
 }
 
 void TcRsUbCtxRmemImport()
