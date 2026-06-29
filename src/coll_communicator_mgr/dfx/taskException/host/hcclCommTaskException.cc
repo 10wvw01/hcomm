@@ -654,7 +654,7 @@ void TaskExceptionHost::HandleAicpuErrorReport(rtExceptionInfo_t *exceptionInfo,
     std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = std::make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->tag_ = tag;
     dfxOpInfo->algType_ = errorMessage.algType;
-    dfxOpInfo->comm_ = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->comm_ : nullptr;
+    dfxOpInfo->comm_ = taskInfo.dfxOpInfo_->comm_;
     Hccl::TaskInfo exceptionTaskInfo(streamId, errorMessage.taskId, errorMessage.remoteUserRank, taskParam, dfxOpInfo);
     auto logKeywordL2 = exceptionTaskInfo.taskParam_.taskType ==
         Hccl::TaskParamType::TASK_NOTIFY_WAIT ? Hccl::LOG_KEYWORDS_TIMEOUT : Hccl::LOG_KEYWORDS_RUN_FAILED;
@@ -673,28 +673,6 @@ void TaskExceptionHost::HandleAicpuErrorReport(rtExceptionInfo_t *exceptionInfo,
     ReportErrorMsg(exceptionTaskInfo, groupRankContent, errorMessage, exceptionInfo);
     if (errorMessage.ubCqeStatus != 0) {
         GetAicpuCqeErrInfo(exceptionInfo, errorMessage, taskInfo);
-    }
-}
-
-void TaskExceptionHost::PrintAicpuErrorMessage(rtExceptionInfo_t *exceptionInfo,
-    const Hccl::TaskInfo& taskInfo, bool &isExistAicpuError)
-{
-    Hccl::ErrorMessageReport errorMessage;
-    if (hasAicpuReport_) {
-        // 防止同一个device上出现通信主流和kernel流均出现task exception时runtime调用两次callback
-        // HDC通道信息不是读清，防止aicpu task exception重复上报
-        HCCL_WARNING("aicpu error message been reported. deviceid[%u]", exceptionInfo->deviceid);
-        return;
-    }
-
-    hccl::CollComm *communicator = static_cast<hccl::CollComm*>(taskInfo.dfxOpInfo_->comm_);
-    errorMessage = communicator->GetAicpuTaskException();
-    if (strlen(errorMessage.tag) > 0) {
-        isExistAicpuError = true;
-        HandleAicpuErrorReport(exceptionInfo, errorMessage, taskInfo);
-        hasAicpuReport_ = true;
-    } else {
-        HCCL_WARNING("[%s]comm[%s]has no valid errorMessage!", __func__, communicator->GetCommId().c_str());
     }
 }
 
