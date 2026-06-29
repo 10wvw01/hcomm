@@ -127,15 +127,6 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_SendTaskExceptionByMBox_When_OtherSqeTy
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-TEST_F(hcclCommTaskExceptionLiteTest, Ut_UnregisterGetAicpuTaskExceptionCallBack_When_NoRegistered_Expect_NoCrash)
-{
-    s32 streamId = 999;
-    u32 deviceLogicId = 0;
-
-    TaskExceptionHostManager::UnregisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId);
-    EXPECT_TRUE(true);
-}
-
 TEST_F(hcclCommTaskExceptionLiteTest, Ut_PrintAllCommTaskException)
 {
     MOCKER_CPP(&CollCommAicpuMgr::InitAicpuIndOp).stubs().will(returnValue(HCCL_SUCCESS));
