@@ -31,7 +31,6 @@ using Hccl::UdmaSqeCommon;
 using Hccl::UdmaSqeWriteWithNotify;
 using Hccl::UdmaSqeWrite;
 using Hccl::UdmaSqeRead;
-using Hccl::AC_SQE_SIZE;
 
 namespace hcomm {
 

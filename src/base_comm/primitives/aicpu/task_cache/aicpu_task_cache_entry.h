@@ -30,6 +30,7 @@ using Hccl::UbTransportLiteImpl;
 using Hccl::WqeTask;
 using Hccl::DbSqeProfInfo;
 using Hccl::TaskParamType;
+using Hccl::AC_SQE_SIZE;
 
 namespace hcomm {
 
