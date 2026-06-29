@@ -93,9 +93,9 @@ void ProfilingHandler::ReportHostApi(OpType opType, uint64_t beginTime, uint64_t
         profName += "AicpuKernel";
     }
     uint64_t          cmdItemId  = DlProfFunction::GetInstance().dlMsprofStr2Id(profName.c_str(), profName.length());
-    if (enableHostApi_) {
+    // if (enableHostApi_) {
         ReportAclApi(opType, beginTime, endTime, cmdItemId, threadId);
-    }
+    // }
     ReportNodeApi(beginTime, endTime, cmdItemId, threadId, cachedReq);
     ReportNodeBasicInfo(endTime, cmdItemId, threadId, cachedReq);
     HCCL_INFO("[ProfilingHandler]ReportHostApi end.");
@@ -602,9 +602,9 @@ void ProfilingHandler::ReportNodeApi(uint64_t beginTime, uint64_t endTime, uint6
         std::lock_guard<std::mutex> lock(cachedTaskApiInfoMutex_);
         cachedTaskApiInfo_.push(reporterData);
     } 
-    if (!enableHostApi_) {
-        return;
-    }
+    // if (!enableHostApi_) {
+    //     return;
+    // }
 
     // 数据上报
     HCCL_INFO("[ProfilingHandler][ReportNodeApi], reporterData data is: level[%u], type[%u], threadId[%u],"
@@ -780,7 +780,7 @@ void ProfilingHandler::StartSubscribe(uint64_t profconfig)
 void ProfilingHandler::StartHostApiSubscribe()
 {
     enableHostApi_ = true;
-    HCCL_INFO("tid %u StartHostApiSubscribe enableHostApi_[%d]",gettid(),enableHostApi_);
+    // HCCL_INFO("PRINTF StartHostApiSubscribe enableHostApi_[%d]",enableHostApi_);
     CallProfRegHostApi();
     ReportStoragedCompactInfo(); // 缓存信息上报
     ReportMc2AdditionInfo();
@@ -1000,7 +1000,7 @@ void ProfilingHandler::ProfilingHandler::StopSubscribe()
     enableHcclNode_ = false;
     enableHcclL0_   = false;
     enableHcclL1_   = false;
-    HCCL_INFO("tid %u StopSubscribe enableHostApi_[%d]",gettid(),enableHostApi_);
+    // HCCL_INFO("PRINTF StopSubscribe enableHostApi_[%d]",enableHostApi_);
     HCCL_RUN_INFO("[ProfilingHandler]StopSubscribe.");
 }
 
