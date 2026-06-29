@@ -3250,7 +3250,7 @@ HcclResult CommunicatorImpl::LaunchDpuKernel(aclrtFuncHandle &funcHandle)
     cfg.attrs                = &kernelAttr;
     constexpr u32 numBlocks   = 1;
     hostArgs.commId     = id;
-    hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE; 
+    hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE;
     hostArgs.hostMem    = hostShareBuf;
     hostArgs.shareHBM = accessVA_;
     hostArgs.deviceId = devLogicId;
