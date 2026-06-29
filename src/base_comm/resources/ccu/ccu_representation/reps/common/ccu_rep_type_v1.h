@@ -39,10 +39,10 @@ enum class CcuRepType {
     JUMP,
     JUMP_NE,
     JUMP_EQ,
-    JUMP_GT,
-    JUMP_GE,
     JUMP_LT,
     JUMP_LE,
+    JUMP_GT,
+    JUMP_GE,
     JUMP_LABEL,
 
     FUNC_CALL,
