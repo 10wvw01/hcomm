@@ -63,7 +63,6 @@ function(hcomm_experimental_plugin_common target_name output_name)
         ${CMAKE_CURRENT_LIST_DIR}/../channel
         ${CMAKE_CURRENT_LIST_DIR}/../channel/dpu_notify
         ${CMAKE_CURRENT_LIST_DIR}/../comm_mem
-        ${CMAKE_CURRENT_LIST_DIR}/../comm_engine
         ${HCOMM_SOURCE_DIR}/include
         ${HCOMM_SOURCE_DIR}/include/ccu
         ${HCOMM_SOURCE_DIR}/include/hccl
@@ -267,7 +266,7 @@ add_library(hcomm_cpu_roce_plugin SHARED
     ../endpoint/cpu_roce_endpoint.cc
     ../comm_mem/roce_mem.cc
     ../channel/host_cpu_roce_channel.cc
-    ../comm_engine/host_rdma_connection.cc
+    ../channel/host_rdma_connection.cc
     ../channel/dpu_notify/dpu_notify_manager.cc
 )
 hcomm_experimental_plugin_common(hcomm_cpu_roce_plugin hcomm_cpu_roce_plugin)
