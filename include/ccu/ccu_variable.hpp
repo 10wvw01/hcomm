@@ -87,6 +87,22 @@ public:
         return CondExpr{this, immediate, CCU_CONDITION_NE};
     }
 
+    CondExpr operator<(uint64_t immediate) {
+        return CondExpr{this, immediate, CCU_CONDITION_LT};
+    }
+
+    CondExpr operator<=(uint64_t immediate) {
+        return CondExpr{this, immediate, CCU_CONDITION_LE};
+    }
+
+    CondExpr operator>(uint64_t immediate) {
+        return CondExpr{this, immediate, CCU_CONDITION_GT};
+    }
+
+    CondExpr operator>=(uint64_t immediate) {
+        return CondExpr{this, immediate, CCU_CONDITION_GE};
+    }
+
     CcuVariableHandle handle{0};
 
 private:
