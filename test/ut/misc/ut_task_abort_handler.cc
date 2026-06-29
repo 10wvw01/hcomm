@@ -12,7 +12,7 @@
 #include <mockcpp/mockcpp.hpp>
 #include <mutex>
 #include "task_abort_handler_pub.h"
-#include "base.h"
+#include "hccl/legacy/base.h"
 #include <hccl/hccl_types.h>
 #include <stdio.h>
 #define private public
