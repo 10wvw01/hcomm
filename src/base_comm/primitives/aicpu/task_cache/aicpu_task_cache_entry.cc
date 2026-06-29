@@ -274,25 +274,26 @@ HcclResult AicpuTaskCacheEntry::SubmitCacheEntry(const uint64_t* baseAddrs, cons
 
     // 更新每段SQE数组的AddrRefreshInfo
     for (size_t arrayIdx = 0; arrayIdx < sqeArrayInfos_.size(); arrayIdx++) {
-        const uint64_t sqeCount = sqeArrayInfos_[arrayIdx].sqeCount;
-        sqeArrayInfos_[arrayIdx].srcAddrRefreshInfoArray.resize(sqeCount);
+        SqeArrayInfo &sqeArrayInfo = sqeArrayInfos_[arrayIdx];
+        const uint64_t sqeCount = sqeArrayInfo.sqeCount;
+        sqeArrayInfo.srcAddrRefreshInfoArray.resize(sqeCount);
         entryBytes_ += sqeCount * sizeof(AddrRefreshInfo);
-        sqeArrayInfos_[arrayIdx].dstAddrRefreshInfoArray.resize(sqeCount);
+        sqeArrayInfo.dstAddrRefreshInfoArray.resize(sqeCount);
         entryBytes_ += sqeCount * sizeof(AddrRefreshInfo);
-        const uint8_t* sqePtr = sqeArrayInfos_[arrayIdx].sqeArray;
+        const uint8_t* sqePtr = sqeArrayInfo.sqeArray;
         CHK_PTR_NULL(sqePtr);
         for (size_t sqeIdx = 0; sqeIdx < sqeCount; sqeIdx++) {
-            CHK_RET(UpdateSqeAddrRefreshInfo_(sqePtr, sqeArrayInfos_[arrayIdx].srcAddrRefreshInfoArray[sqeIdx],
-                sqeArrayInfos_[arrayIdx].dstAddrRefreshInfoArray[sqeIdx]));
+            CHK_RET(UpdateSqeAddrRefreshInfo_(sqePtr, sqeArrayInfo.srcAddrRefreshInfoArray[sqeIdx],
+                sqeArrayInfo.dstAddrRefreshInfoArray[sqeIdx]));
             
             // 打印SQE AddrRefreshInfo
             HCCL_INFO("[AicpuTaskCacheEntry][SubmitCacheEntry] sqeArrayInfos_[%u][%u]: "
                 "srcAddrRefreshInfo[needRefresh-%d memIdx-%u] "
                 "dstAddrRefreshInfo[needRefresh-%d memIdx-%u]",
-                arrayIdx, sqeIdx, sqeArrayInfos_[arrayIdx].srcAddrRefreshInfoArray[sqeIdx].needRefresh,
-                sqeArrayInfos_[arrayIdx].srcAddrRefreshInfoArray[sqeIdx].memIdx,
-                sqeArrayInfos_[arrayIdx].dstAddrRefreshInfoArray[sqeIdx].needRefresh,
-                sqeArrayInfos_[arrayIdx].dstAddrRefreshInfoArray[sqeIdx].memIdx);
+                arrayIdx, sqeIdx, sqeArrayInfo.srcAddrRefreshInfoArray[sqeIdx].needRefresh,
+                sqeArrayInfo.srcAddrRefreshInfoArray[sqeIdx].memIdx,
+                sqeArrayInfo.dstAddrRefreshInfoArray[sqeIdx].needRefresh,
+                sqeArrayInfo.dstAddrRefreshInfoArray[sqeIdx].memIdx);
             
             sqePtr += AC_SQE_SIZE;
         }
@@ -300,24 +301,25 @@ HcclResult AicpuTaskCacheEntry::SubmitCacheEntry(const uint64_t* baseAddrs, cons
 
     // 更新每段WQE数组的AddrRefreshInfo
     for (size_t arrayIdx = 0; arrayIdx < wqeTaskArrayInfos_.size(); arrayIdx++) {
-        const uint32_t wqeCount = wqeTaskArrayInfos_[arrayIdx].wqeTaskArray.size();
-        wqeTaskArrayInfos_[arrayIdx].locAddrRefreshInfoArray.resize(wqeCount);
+        WqeTaskArrayInfo &wqeTaskArrayInfo = wqeTaskArrayInfos_[arrayIdx];
+        const uint32_t wqeCount = wqeTaskArrayInfo.wqeTaskArray.size();
+        wqeTaskArrayInfo.locAddrRefreshInfoArray.resize(wqeCount);
         entryBytes_ += wqeCount * sizeof(AddrRefreshInfo);
-        wqeTaskArrayInfos_[arrayIdx].rmtAddrRefreshInfoArray.resize(wqeCount);
+        wqeTaskArrayInfo.rmtAddrRefreshInfoArray.resize(wqeCount);
         entryBytes_ += wqeCount * sizeof(AddrRefreshInfo);
-        std::vector<WqeTask>& wqeTasks = wqeTaskArrayInfos_[arrayIdx].wqeTaskArray;
+        std::vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
         for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
-            CHK_RET(UpdateWqeAddrRefreshInfo_(wqeTasks[wqeIdx], wqeTaskArrayInfos_[arrayIdx].locAddrRefreshInfoArray[wqeIdx],
-                wqeTaskArrayInfos_[arrayIdx].rmtAddrRefreshInfoArray[wqeIdx]));
+            CHK_RET(UpdateWqeAddrRefreshInfo_(wqeTasks[wqeIdx], wqeTaskArrayInfo.locAddrRefreshInfoArray[wqeIdx],
+                wqeTaskArrayInfo.rmtAddrRefreshInfoArray[wqeIdx]));
 
             // 打印WQE AddrRefreshInfo
             HCCL_INFO("[AicpuTaskCacheEntry][SubmitCacheEntry] wqeTaskArrayInfos_[%u][%u]: "
                 "srcAddrRefreshInfo[needRefresh-%d memIdx-%u] "
                 "dstAddrRefreshInfo[needRefresh-%d memIdx-%u]",
-                arrayIdx, wqeIdx, wqeTaskArrayInfos_[arrayIdx].locAddrRefreshInfoArray[wqeIdx].needRefresh,
-                wqeTaskArrayInfos_[arrayIdx].locAddrRefreshInfoArray[wqeIdx].memIdx,
-                wqeTaskArrayInfos_[arrayIdx].rmtAddrRefreshInfoArray[wqeIdx].needRefresh,
-                wqeTaskArrayInfos_[arrayIdx].rmtAddrRefreshInfoArray[wqeIdx].memIdx);
+                arrayIdx, wqeIdx, wqeTaskArrayInfo.locAddrRefreshInfoArray[wqeIdx].needRefresh,
+                wqeTaskArrayInfo.locAddrRefreshInfoArray[wqeIdx].memIdx,
+                wqeTaskArrayInfo.rmtAddrRefreshInfoArray[wqeIdx].needRefresh,
+                wqeTaskArrayInfo.rmtAddrRefreshInfoArray[wqeIdx].memIdx);
         }
     }
 
@@ -364,7 +366,7 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
                 HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] arrayIdx[%u] >= sqeArrayInfos_.size[%u]",
                     sqeArrayIdx, sqeArrayInfos_.size()),
                 HCCL_E_PARA);
-            SqeArrayInfo sqeArrayInfo = sqeArrayInfos_[sqeArrayIdx];
+            SqeArrayInfo &sqeArrayInfo = sqeArrayInfos_[sqeArrayIdx];
             // 刷新SQE数组
             u64 beginTime = ProfGetCurCpuTimestamp();
             HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] refresh sqe array[%u]", sqeArrayIdx);
