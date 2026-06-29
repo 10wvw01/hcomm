@@ -780,7 +780,7 @@ void ProfilingHandler::StartSubscribe(uint64_t profconfig)
 void ProfilingHandler::StartHostApiSubscribe()
 {
     enableHostApi_ = true;
-    HCCL_INFO("tid %u StartHostApiSubscribe enableHostApi_[%d]",gettid(),enableHostApi_);
+    HCCL_INFO("PRINTF StartHostApiSubscribe enableHostApi_[%d]",enableHostApi_);
     CallProfRegHostApi();
     ReportStoragedCompactInfo(); // 缓存信息上报
     ReportMc2AdditionInfo();
@@ -1000,7 +1000,7 @@ void ProfilingHandler::ProfilingHandler::StopSubscribe()
     enableHcclNode_ = false;
     enableHcclL0_   = false;
     enableHcclL1_   = false;
-    HCCL_INFO("tid %u StopSubscribe enableHostApi_[%d]",gettid(),enableHostApi_);
+    HCCL_INFO("PRINTF StopSubscribe enableHostApi_[%d]",enableHostApi_);
     HCCL_RUN_INFO("[ProfilingHandler]StopSubscribe.");
 }
 
