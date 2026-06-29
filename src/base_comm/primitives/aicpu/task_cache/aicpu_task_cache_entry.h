@@ -21,6 +21,7 @@
 #include "rtsq_a5.h"
 #include "profiling_handler_lite.h"
 #include "aicpu_ts_thread.h"
+#include "sqe.h"
 
 using Hccl::RtsqA5;
 using hccl::AicpuTsThread;
@@ -29,6 +30,7 @@ using Hccl::UbTransportLiteImpl;
 using Hccl::WqeTask;
 using Hccl::DbSqeProfInfo;
 using Hccl::TaskParamType;
+using Hccl::AC_SQE_SIZE;
 
 namespace hcomm {
 
@@ -81,6 +83,11 @@ struct SqeArrayInfo {
     uint64_t sqeCount = 0;
     std::vector<AddrRefreshInfo> srcAddrRefreshInfoArray;
     std::vector<AddrRefreshInfo> dstAddrRefreshInfoArray;
+
+    uint64_t GetSize() const {
+        return sqeCount * AC_SQE_SIZE + sizeof(RtsqA5*) + sizeof(AicpuTsThread*) + sizeof(uint64_t) +
+            sizeof(AddrRefreshInfo) * sqeCount + sizeof(AddrRefreshInfo) * sqeCount;
+    }
 };
 
 struct WqeTaskArrayInfo {
@@ -90,6 +97,12 @@ struct WqeTaskArrayInfo {
     DbSqeLocation dbSqeLocation;
     std::vector<AddrRefreshInfo> locAddrRefreshInfoArray;
     std::vector<AddrRefreshInfo> rmtAddrRefreshInfoArray;
+
+    uint64_t GetSize() const {
+        return wqeTaskArray.size() * sizeof(WqeTask) + sizeof(UbConnLite*) + sizeof(UbTransportLiteImpl*) +
+            sizeof(DbSqeLocation) + sizeof(AddrRefreshInfo) * wqeTaskArray.size() +
+            sizeof(AddrRefreshInfo) * wqeTaskArray.size();
+    }
 };
 
 // DbSqe的临时信息, 用于cache miss时构造DbSqeLocation (DbSqe所在的SQE数组插入缓存时才能确定)
@@ -178,9 +191,9 @@ private:
     HcclResult UpdateAddrRefreshInfo_(const uint64_t addr, AddrRefreshInfo& addrRefreshInfo) const;
 
     // 刷新下发SQE
-    HcclResult RefreshSqeTasks_(const size_t arrayIdx, const uint64_t *baseAddrs, const uint64_t *memSizes,
+    HcclResult RefreshSqeTasks_(const SqeArrayInfo &sqeArrayInfo, const uint64_t *baseAddrs, const uint64_t *memSizes,
         const uint32_t count);
-    HcclResult LaunchSqeTasks_(const size_t arrayIdx);
+    HcclResult LaunchSqeTasks_(const SqeArrayInfo &sqeArrayInfo);
 
     // 刷新下发WQE, 并刷新对应的DbSqe
     HcclResult RefreshWqeTasks_(const size_t arrayIdx, const uint64_t* baseAddrs, const uint64_t* memSizes,
