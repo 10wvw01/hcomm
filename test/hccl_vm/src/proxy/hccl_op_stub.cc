@@ -31,7 +31,10 @@
 #include "hccl_rank_graph.h"
 #include "store_sim_store_pub.h"
 #include "sim_log.h"
+#include "store_sim_comm_pool_policy.h"
 #include "store_sim_device_memory_manager.h"
+#include "store_sim_memory_manager.h"
+#include "store_sim_run_mode.h"
 #include "db_sim_op_db_ops.h"
 #include "db_sim_runner_ops.h"
  
@@ -169,7 +172,7 @@ uint8_t GetOpExpansionMode()
     sim::SimOpExpansionMode mode = sim::SimOpExpansionMode::SIM_OP_EXPANSION_MODE_RESERVED;
     const char *expanEnv = std::getenv("HCCL_OP_EXPANSION_MODE");
     if (expanEnv == nullptr) {
-        printf("[GetOpExpansionMode] HCCL_OP_EXPANSION_MODE env is not set, use default value: %d\n", mode);
+        HCCL_VM_INFO("[STUB] HCCL_OP_EXPANSION_MODE env is not set, use default value: [{}]\n", static_cast<uint8_t>(mode));
         return static_cast<uint8_t>(mode);
     }
 
@@ -182,22 +185,22 @@ uint8_t GetOpExpansionMode()
         mode = sim::SimOpExpansionMode::SIM_OP_EXPANSION_MODE_CCU;
     }
 
-    printf("[GetOpExpansionMode] HCCL_OP_EXPANSION_MODE = %s\n", expanEnv);
+    HCCL_VM_INFO("[STUB] HCCL_OP_EXPANSION_MODE = [{}]\n", expanEnv);
     return static_cast<uint8_t>(mode);
 }
  
 HcclResult HcclAlltoAll(const void *sendBuf, uint64_t sendCount, HcclDataType sendType, const void *recvBuf,
     uint64_t recvCount, HcclDataType recvType, HcclComm comm, aclrtStream stream)
 {
-    printf("HcclAlltoAll called with parameters:\n");
-    printf("  sendBuf = %p\n", sendBuf);
-    printf("  recvBuf = %p\n", recvBuf);
-    printf("  sendCount = %lu\n", sendCount);
-    printf("  recvCount = %lu\n", recvCount);
-    printf("  sendType = %d\n", sendType);
-    printf("  recvType = %d\n", recvType);
-    printf("  comm = %p\n", comm);
-    printf("  stream = %p\n", stream);
+    HCCL_VM_INFO("[STUB] HcclAlltoAll called with parameters:\n");
+    HCCL_VM_INFO("[STUB]  sendBuf = {:p}\n", sendBuf);
+    HCCL_VM_INFO("[STUB]  recvBuf = {:p}\n", recvBuf);
+    HCCL_VM_INFO("[STUB]  sendCount = {}\n", sendCount);
+    HCCL_VM_INFO("[STUB]  recvCount = {}\n", recvCount);
+    HCCL_VM_INFO("[STUB]  sendType = {}\n", static_cast<int>(sendType));
+    HCCL_VM_INFO("[STUB]  recvType = {}\n", static_cast<int>(recvType));
+    HCCL_VM_INFO("[STUB]  comm = {:p}\n", comm);
+    HCCL_VM_INFO("[STUB]  stream = {:p}\n", stream);
  
     uint32_t curRank = (uint32_t)sim::GetCurrRankId();
     uint32_t rankSize = sim::GetRankSize();
@@ -226,10 +229,10 @@ HcclResult HcclAlltoAll(const void *sendBuf, uint64_t sendCount, HcclDataType se
     if (RecordOpDbInfo(HcclCMDType::HCCL_CMD_ALLTOALL, curRank, reinterpret_cast<uint64_t>(stream),
                    sendBuf, inputSize, recvBuf, outputSize, alltoallDetails,
                    0, rankSize, curRank, curRank, alltoallExtInfo) != 0) {
-        HCCL_VM_ERROR("[HcclAlltoAll] record op db info failed");
+        HCCL_VM_ERROR("[STUB] record op db info failed");
         return HcclResult::HCCL_E_PARA;
     }
-    printf("HcclAlltoAll get op info: allRank= %u, curRank= %u.\n", rankSize, curRank);
+    HCCL_VM_INFO("[STUB] get op info: allRank= {}, curRank= {}.\n", rankSize, curRank);
 
     using HcclAlltoAllFunc = HcclResult (*)(
         const void *, uint64_t, HcclDataType, const void *, uint64_t, HcclDataType, HcclComm, aclrtStream);
@@ -237,7 +240,7 @@ HcclResult HcclAlltoAll(const void *sendBuf, uint64_t sendCount, HcclDataType se
     if (hcclAlltoAllFunc != nullptr) {
         return hcclAlltoAllFunc(sendBuf, sendCount, sendType, recvBuf, recvCount, recvType, comm, stream);
     } else {
-        printf("[ERROR] dlsym %s failed\n", __func__);
+        HCCL_VM_ERROR("[STUB] dlsym failed");
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 }
@@ -246,13 +249,13 @@ HcclResult HcclAlltoAllV(const void *sendBuf, const void *sendCounts, const void
                          const void *recvBuf, const void *recvCounts, const void *rdispls, HcclDataType recvType,
                          HcclComm comm, aclrtStream stream)
 {
-    printf("HcclAlltoAllV called with parameters:\n");
-    printf("  sendBuf = %p\n", sendBuf);
-    printf("  recvBuf = %p\n", recvBuf);
-    printf("  sendType = %d\n", sendType);
-    printf("  recvType = %d\n", recvType);
-    printf("  comm = %p\n", comm);
-    printf("  stream = %p\n", stream);
+    HCCL_VM_INFO("[STUB] HcclAlltoAllV called with parameters:\n");
+    HCCL_VM_INFO("[STUB]  sendBuf = {:p}\n", sendBuf);
+    HCCL_VM_INFO("[STUB]  recvBuf = {:p}\n", recvBuf);
+    HCCL_VM_INFO("[STUB]  sendType = {}\n", static_cast<int>(sendType));
+    HCCL_VM_INFO("[STUB]  recvType = {}\n", static_cast<int>(recvType));
+    HCCL_VM_INFO("[STUB]  comm = {:p}\n", comm);
+    HCCL_VM_INFO("[STUB]  stream = {:p}\n", stream);
  
     uint32_t curRank = (uint32_t)sim::GetCurrRankId();
     uint32_t rankSize = sim::GetRankSize();
@@ -297,11 +300,11 @@ HcclResult HcclAlltoAllV(const void *sendBuf, const void *sendCounts, const void
     if (RecordOpDbInfo(HcclCMDType::HCCL_CMD_ALLTOALLV, curRank, reinterpret_cast<uint64_t>(stream),
                    sendBuf, inputSize, recvBuf, outputSize, alltoallvDetails,
                    0, rankSize, curRank, curRank, alltoallvExtInfo) != 0) {
-        HCCL_VM_ERROR("[HcclAlltoAllV] record op db info failed");
+        HCCL_VM_ERROR("[STUB] record op db info failed");
         return HcclResult::HCCL_E_PARA;
     }
 
-    printf("HcclAlltoAllV get op info: allRank= %u, curRank= %u.\n", rankSize, curRank);
+    HCCL_VM_INFO("[STUB] get op info: allRank= {}, curRank= {}.\n", rankSize, curRank);
  
     using HcclAlltoAllVFunc = HcclResult (*)(const void *,
         const void *,
@@ -318,7 +321,7 @@ HcclResult HcclAlltoAllV(const void *sendBuf, const void *sendCounts, const void
         return hcclAlltoAllVFunc(
             sendBuf, sendCounts, sdispls, sendType, recvBuf, recvCounts, rdispls, recvType, comm, stream);
     } else {
-        printf("[ERROR] dlsym %s failed\n", __func__);
+        HCCL_VM_ERROR("[STUB] dlsym failed");
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 }
@@ -326,13 +329,13 @@ HcclResult HcclAlltoAllV(const void *sendBuf, const void *sendCounts, const void
 HcclResult HcclAllGather(void *sendBuf, void *recvBuf, uint64_t sendCount, HcclDataType dataType,
     HcclComm comm, aclrtStream stream)
 {
-    printf("HcclAllGather called with parameters:\n");
-    printf("  sendBuf = %p\n", sendBuf);
-    printf("  recvBuf = %p\n", recvBuf);
-    printf("  sendCount = %lu\n", sendCount);
-    printf("  dataType = %d\n", dataType);
-    printf("  comm = %p\n", comm);
-    printf("  stream = %p\n", stream);
+    HCCL_VM_INFO("[STUB] HcclAllGather called with parameters:\n");
+    HCCL_VM_INFO("[STUB]  sendBuf = {:p}\n", sendBuf);
+    HCCL_VM_INFO("[STUB]  recvBuf = {:p}\n", recvBuf);
+    HCCL_VM_INFO("[STUB]  sendCount = {}\n", sendCount);
+    HCCL_VM_INFO("[STUB]  dataType = {}\n", static_cast<int>(dataType));
+    HCCL_VM_INFO("[STUB]  comm = {:p}\n", comm);
+    HCCL_VM_INFO("[STUB]  stream = {:p}\n", stream);
  
     uint32_t curRank = (uint32_t)sim::GetCurrRankId();
     uint32_t rankSize = sim::GetRankSize();
@@ -355,14 +358,14 @@ HcclResult HcclAllGather(void *sendBuf, void *recvBuf, uint64_t sendCount, HcclD
         return HcclResult::HCCL_E_PARA;
     }
     
-    printf("HcclAllGather get op info: allRank= %u, curRank= %u.\n", rankSize, curRank);
+    HCCL_VM_INFO("[STUB] get op info: allRank= {}, curRank= {}.\n", rankSize, curRank);
  
     using HcclAllGatherFunc = HcclResult (*)(void *, void *, uint64_t, HcclDataType, HcclComm, aclrtStream);
     HcclAllGatherFunc hcclAllGatherFunc = reinterpret_cast<HcclAllGatherFunc>(dlsym(RTLD_NEXT, __func__));
     if (hcclAllGatherFunc != nullptr) {
         return hcclAllGatherFunc(sendBuf, recvBuf, sendCount, dataType, comm, stream);
     } else {
-        printf("[ERROR] dlsym %s failed\n", __func__);
+        HCCL_VM_ERROR("[STUB] dlsym failed");
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 }
@@ -370,13 +373,13 @@ HcclResult HcclAllGather(void *sendBuf, void *recvBuf, uint64_t sendCount, HcclD
 HcclResult HcclBroadcast(
     void *buf, uint64_t count, HcclDataType dataType, uint32_t root, HcclComm comm, aclrtStream stream)
 {
-    printf("HcclBroadcast called with parameters:\n");
-    printf("  buf = %p\n", buf);
-    printf("  count = %lu\n", count);
-    printf("  dataType = %d\n", dataType);
-    printf("  root = %u\n", root);
-    printf("  comm = %p\n", comm);
-    printf("  stream = %p\n", stream);
+    HCCL_VM_INFO("[STUB] HcclBroadcast called with parameters:\n");
+    HCCL_VM_INFO("[STUB]  buf = {:p}\n", buf);
+    HCCL_VM_INFO("[STUB]  count = {}\n", count);
+    HCCL_VM_INFO("[STUB]  dataType = {}\n", static_cast<int>(dataType));
+    HCCL_VM_INFO("[STUB]  root = {}\n", root);
+    HCCL_VM_INFO("[STUB]  comm = {:p}\n", comm);
+    HCCL_VM_INFO("[STUB]  stream = {:p}\n", stream);
  
     uint32_t curRank = (uint32_t)sim::GetCurrRankId();
     uint32_t rankSize = sim::GetRankSize();
@@ -398,14 +401,14 @@ HcclResult HcclBroadcast(
         return HcclResult::HCCL_E_PARA;
     }
 
-    printf("HcclBroadcast get op info: allRank= %u, curRank= %u.\n", rankSize, curRank);
+    HCCL_VM_INFO("[STUB] get op info: allRank= {}, curRank= {}.\n", rankSize, curRank);
  
     using HcclBroadcastFunc = HcclResult (*)(void *, uint64_t, HcclDataType, uint32_t, HcclComm, aclrtStream);
     HcclBroadcastFunc hcclBroadcastFunc = reinterpret_cast<HcclBroadcastFunc>(dlsym(RTLD_NEXT, __func__));
     if (hcclBroadcastFunc != nullptr) {
         return hcclBroadcastFunc(buf, count, dataType, root, comm, stream);
     } else {
-        printf("[ERROR] dlsym %s failed\n", __func__);
+        HCCL_VM_ERROR("[STUB] dlsym failed");
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 }
@@ -413,14 +416,14 @@ HcclResult HcclBroadcast(
 HcclResult HcclAllReduce(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType dataType, HcclReduceOp op,
     HcclComm comm, aclrtStream stream)
 {
-    printf("HcclAllReduce called with parameters:\n");
-    printf("  sendBuf = %p\n", sendBuf);
-    printf("  recvBuf = %p\n", recvBuf);
-    printf("  count = %lu\n", count);
-    printf("  dataType = %d\n", dataType);
-    printf("  op = %d\n", op);
-    printf("  comm = %p\n", comm);
-    printf("  stream = %p\n", stream);
+    HCCL_VM_INFO("[STUB] HcclAllReduce called with parameters:\n");
+    HCCL_VM_INFO("[STUB]  sendBuf = {:p}\n", sendBuf);
+    HCCL_VM_INFO("[STUB]  recvBuf = {:p}\n", recvBuf);
+    HCCL_VM_INFO("[STUB]  count = {}\n", count);
+    HCCL_VM_INFO("[STUB]  dataType = {}\n", static_cast<int>(dataType));
+    HCCL_VM_INFO("[STUB]  op = {}\n", static_cast<int>(op));
+    HCCL_VM_INFO("[STUB]  comm = {:p}\n", comm);
+    HCCL_VM_INFO("[STUB]  stream = {:p}\n", stream);
  
     uint32_t curRank = (uint32_t)sim::GetCurrRankId();
     uint32_t rankSize = sim::GetRankSize();
@@ -440,14 +443,14 @@ HcclResult HcclAllReduce(void *sendBuf, void *recvBuf, uint64_t count, HcclDataT
         HCCL_VM_ERROR("[HcclAllReduce] record op db info failed");
         return HcclResult::HCCL_E_PARA;
     }
-    printf("HcclAllReduce get op info: allRank= %u, curRank= %u.\n", rankSize, curRank);
+    HCCL_VM_INFO("[STUB] get op info: allRank= {}, curRank= {}.\n", rankSize, curRank);
 
     using HcclAddreduceFunc = HcclResult (*)(void *, void *, uint64_t, HcclDataType, HcclReduceOp, HcclComm, aclrtStream);
     HcclAddreduceFunc hcclAddreduceFunc = reinterpret_cast<HcclAddreduceFunc>(dlsym(RTLD_NEXT, __func__));
     if (hcclAddreduceFunc != nullptr) {
         return hcclAddreduceFunc(sendBuf, recvBuf, count, dataType, op, comm, stream);
     } else {
-        printf("[ERROR] dlsym %s failed\n", __func__);
+        HCCL_VM_ERROR("[STUB] dlsym failed");
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 }
@@ -455,14 +458,14 @@ HcclResult HcclAllReduce(void *sendBuf, void *recvBuf, uint64_t count, HcclDataT
 HcclResult HcclScatter(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclDataType dataType, uint32_t root,
     HcclComm comm, aclrtStream stream)
 {
-    printf("HcclScatter called with parameters:\n");
-    printf("  sendBuf = %p\n", sendBuf);
-    printf("  recvBuf = %p\n", recvBuf);
-    printf("  recvCount = %lu\n", recvCount);
-    printf("  dataType = %d\n", dataType);
-    printf("  root = %u\n", root);
-    printf("  comm = %p\n", comm);
-    printf("  stream = %p\n", stream);
+    HCCL_VM_INFO("[STUB] HcclScatter called with parameters:\n");
+    HCCL_VM_INFO("[STUB]  sendBuf = {:p}\n", sendBuf);
+    HCCL_VM_INFO("[STUB]  recvBuf = {:p}\n", recvBuf);
+    HCCL_VM_INFO("[STUB]  recvCount = {}\n", recvCount);
+    HCCL_VM_INFO("[STUB]  dataType = {}\n", static_cast<int>(dataType));
+    HCCL_VM_INFO("[STUB]  root = {}\n", root);
+    HCCL_VM_INFO("[STUB]  comm = {:p}\n", comm);
+    HCCL_VM_INFO("[STUB]  stream = {:p}\n", stream);
  
     uint32_t curRank = (uint32_t)sim::GetCurrRankId();
     uint32_t rankSize = sim::GetRankSize();
@@ -489,21 +492,21 @@ HcclResult HcclScatter(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclDat
         return HcclResult::HCCL_E_PARA;
     }
     
-    printf("HcclScatter get op info: allRank= %u, curRank= %u.\n", rankSize, curRank);
+    HCCL_VM_INFO("[STUB] get op info: allRank= {}, curRank= {}.\n", rankSize, curRank);
  
     using HcclScatterFunc = HcclResult (*)(void *, void *, uint64_t, HcclDataType, uint32_t, HcclComm, aclrtStream);
     HcclScatterFunc hcclScatterFunc = reinterpret_cast<HcclScatterFunc>(dlsym(RTLD_NEXT, __func__));
     if (hcclScatterFunc != nullptr) {
         return hcclScatterFunc(sendBuf, recvBuf, recvCount, dataType, root, comm, stream);
     } else {
-        printf("[ERROR] dlsym %s failed\n", __func__);
+        HCCL_VM_ERROR("[STUB] dlsym failed");
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 }
  
 HcclResult HcclGetHcclBuffer(HcclComm comm, void **buffer, uint64_t *size)
 {
-    printf("HcclGetHcclBufferNew called with parameters: buffer= %p, %lu\n", *buffer, *size);
+    HCCL_VM_INFO("[STUB] HcclGetHcclBufferNew called with parameters: buffer= {:p}, {}\n", *buffer, *size);
     uint32_t curRank = (uint32_t)sim::GetCurrRankId();
  
     using HcclGetHcclBufferFunc = HcclResult (*)(HcclComm, void**, uint64_t*);
@@ -511,10 +514,10 @@ HcclResult HcclGetHcclBuffer(HcclComm comm, void **buffer, uint64_t *size)
     if (hcclGetHcclBufferFunc != nullptr) {
         auto ret = hcclGetHcclBufferFunc(comm, buffer, size);
         sim::UpdateOpMemCclBuffer(reinterpret_cast<uint64_t>(*buffer), *size);
-        printf("HcclGetHcclBufferNew get rank%u ccl buffer= %p, %lx\n", curRank, *buffer, *size);
+        HCCL_VM_INFO("[STUB] get rank{} ccl buffer= {:p}, {}\n", curRank, *buffer, *size);
         return ret;
     } else {
-        printf("[ERROR] dlsym %s failed\n", __func__);
+        HCCL_VM_ERROR("[STUB] dlsym failed");
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 }
@@ -522,15 +525,15 @@ HcclResult HcclGetHcclBuffer(HcclComm comm, void **buffer, uint64_t *size)
 HcclResult HcclReduce(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType dataType, HcclReduceOp op,
     uint32_t root, HcclComm comm, aclrtStream stream)
 {
-    printf("HcclReduce called with parameters:\n");
-    printf("  sendBuf = %p\n", sendBuf);
-    printf("  recvBuf = %p\n", recvBuf);
-    printf("  count = %lu\n", count);
-    printf("  dataType = %d\n", dataType);
-    printf("  reduce op = %u\n", static_cast<int>(op));
-    printf("  root = %d\n", root);
-    printf("  comm = %p\n", comm);
-    printf("  stream = %p\n", stream);
+    HCCL_VM_INFO("[STUB] HcclReduce called with parameters:\n");
+    HCCL_VM_INFO("[STUB]  sendBuf = {:p}\n", sendBuf);
+    HCCL_VM_INFO("[STUB]  recvBuf = {:p}\n", recvBuf);
+    HCCL_VM_INFO("[STUB]  count = {}\n", count);
+    HCCL_VM_INFO("[STUB]  dataType = {}\n", static_cast<int>(dataType));
+    HCCL_VM_INFO("[STUB]  reduce op = {}\n", static_cast<int>(op));
+    HCCL_VM_INFO("[STUB]  root = {}\n", root);
+    HCCL_VM_INFO("[STUB]  comm = {:p}\n", comm);
+    HCCL_VM_INFO("[STUB]  stream = {:p}\n", stream);
  
     uint32_t curRank = (uint32_t)sim::GetCurrRankId();
     uint32_t rankSize = sim::GetRankSize();
@@ -552,7 +555,7 @@ HcclResult HcclReduce(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType
         return HcclResult::HCCL_E_PARA;
     }
 
-    printf("HcclReduce get op info: allRank= %u, curRank= %u.\n", rankSize, curRank);
+    HCCL_VM_INFO("[STUB] get op info: allRank= {}, curRank= {}.\n", rankSize, curRank);
  
     using HcclReduceFunc =
         HcclResult (*)(void *, void *, uint64_t, HcclDataType, HcclReduceOp, uint32_t, HcclComm, aclrtStream);
@@ -560,7 +563,7 @@ HcclResult HcclReduce(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType
     if (hcclReduceFunc != nullptr) {
         return hcclReduceFunc(sendBuf, recvBuf, count, dataType, op, root, comm, stream);
     } else {
-        printf("[ERROR] dlsym %s failed\n", __func__);
+        HCCL_VM_ERROR("[STUB] dlsym failed");
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 }
@@ -568,14 +571,14 @@ HcclResult HcclReduce(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType
 HcclResult HcclReduceScatter(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclDataType dataType, HcclReduceOp op,
     HcclComm comm, aclrtStream stream)
 {
-    printf("HcclReduceScatter called with parameters:\n");
-    printf("  sendBuf = %p\n", sendBuf);
-    printf("  recvBuf = %p\n", recvBuf);
-    printf("  recvCount = %lu\n", recvCount);
-    printf("  dataType = %d\n", dataType);
-    printf("  reduce op = %u\n", static_cast<int>(op));
-    printf("  comm = %p\n", comm);
-    printf("  stream = %p\n", stream);
+    HCCL_VM_INFO("[STUB] HcclReduceScatter called with parameters:\n");
+    HCCL_VM_INFO("[STUB]  sendBuf = {:p}\n", sendBuf);
+    HCCL_VM_INFO("[STUB]  recvBuf = {:p}\n", recvBuf);
+    HCCL_VM_INFO("[STUB]  recvCount = {}\n", recvCount);
+    HCCL_VM_INFO("[STUB]  dataType = {}\n", static_cast<int>(dataType));
+    HCCL_VM_INFO("[STUB]  reduce op = {}\n", static_cast<int>(op));
+    HCCL_VM_INFO("[STUB]  comm = {:p}\n", comm);
+    HCCL_VM_INFO("[STUB]  stream = {:p}\n", stream);
  
     uint32_t curRank = (uint32_t)sim::GetCurrRankId();
     uint32_t rankSize = sim::GetRankSize();
@@ -597,14 +600,14 @@ HcclResult HcclReduceScatter(void *sendBuf, void *recvBuf, uint64_t recvCount, H
         return HcclResult::HCCL_E_PARA;
     }
 
-    printf("HcclReduceScatter get op info: allRank= %u, curRank= %u.\n", rankSize, curRank);
+    HCCL_VM_INFO("[STUB] get op info: allRank= {}, curRank= {}.\n", rankSize, curRank);
 
     using HcclReduceScatterFunc = HcclResult (*)(void *, void *, uint64_t, HcclDataType, HcclReduceOp, HcclComm, aclrtStream);
     auto hcclReduceScatterFunc = reinterpret_cast<HcclReduceScatterFunc>(dlsym(RTLD_NEXT, __func__));
     if (hcclReduceScatterFunc != nullptr) {
         return hcclReduceScatterFunc(sendBuf, recvBuf, recvCount, dataType, op, comm, stream);
     } else {
-        printf("[ERROR] dlsym %s failed\n", __func__);
+        HCCL_VM_ERROR("[STUB] dlsym failed");
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 }
@@ -628,16 +631,16 @@ constexpr int32_t AIV_STUB_TOPO_LEN = 128;
 constexpr uint64_t AIV_STUB_GM_IN_TABLE_OFFSET = 0;
 constexpr uint64_t AIV_STUB_GM_OUT_TABLE_OFFSET = 16 * 1024;
 constexpr uint64_t AIV_STUB_TOPO_OFFSET = 32 * 1024;
-constexpr uint64_t AIV_STUB_FLAG_OFFSET = 40 * 1024;
-constexpr uint64_t AIV_STUB_TAG_CLEAR_OFFSET = 16 * 1024 * 1024;
-constexpr uint64_t AIV_STUB_FLAG_EMPTY_OFFSET = 17 * 1024 * 1024;
-constexpr uint64_t AIV_STUB_COMM_INFO_SIZE = 33 * 1024 * 1024;
+constexpr uint64_t AIV_STUB_FLAG1_OFFSET = 1 * 1024 * 1024;
+constexpr uint64_t AIV_STUB_FLAG2_OFFSET = 5 * 1024 * 1024;
+constexpr uint64_t AIV_STUB_TAG_CLEAR_OFFSET = 512 * 1024;
+constexpr uint64_t AIV_STUB_BASE_FLAG_OFFSET = 9 * 1024 * 1024;
+constexpr uint64_t AIV_STUB_FLAG_EMPTY_OFFSET = 10 * 1024 * 1024;
+constexpr uint64_t AIV_STUB_GM_OUT_PING_OFFSET = 18 * 1024 * 1024;
+constexpr uint64_t AIV_STUB_GM_OUT_PONG_OFFSET = 34 * 1024 * 1024;
+constexpr uint64_t AIV_STUB_COMM_INFO_SIZE = 65 * 1024 * 1024;
 constexpr uint64_t AIV_STUB_UB_ALIGN_SIZE = 32;
 constexpr uint64_t AIV_STUB_FLAG_SLOT_SIZE = 128;
-constexpr uint64_t AIV_STUB_BASE_FLAG_OFFSET =
-    (AIV_STUB_TAG_CLEAR_OFFSET - AIV_STUB_FLAG_OFFSET) -
-    AIV_STUB_MAX_RANK_SIZE * AIV_STUB_FLAG_SLOT_SIZE;
-constexpr uint32_t AIV_STUB_DEVICE_MAX_NUM_BLOCKS = 48;
 constexpr uint32_t AIV_STUB_FLAG_SLOT_PRINT_NUM = 16;
 constexpr uint32_t AIV_STUB_TAG_PRINT_NUM = 16;
 
@@ -718,6 +721,7 @@ struct AivKernelArgs {
     uint64_t repeatNum = 0;
     uint64_t inputRepeatStride = 0;
     uint64_t outputRepeatStride = 0;
+    uint32_t numBlocks = 0;
     bool isOpBase = false;
     const void *headCountMem = nullptr;
     const void *tailCountMem = nullptr;
@@ -746,6 +750,7 @@ struct AivExtraKernelArgs {
     uint64_t repeatNum = 0;
     uint64_t inputRepeatStride = 0;
     uint64_t outputRepeatStride = 0;
+    uint32_t numBlocks = 0;
     bool isOpBase = false;
     const void *headCountMem = nullptr;
     const void *tailCountMem = nullptr;
@@ -775,6 +780,7 @@ struct AivHostLaunchArgs {
     uint64_t repeatNum = 0;
     uint64_t inputRepeatStride = 0;
     uint64_t outputRepeatStride = 0;
+    uint32_t numBlocks = 0;
     bool isOpBase = false;
     const void *headCountMem = nullptr;
     const void *tailCountMem = nullptr;
@@ -810,6 +816,7 @@ using AivOpKernelFunc = void (*)(
     uint64_t repeatNum,
     uint64_t inputRepeatStride,
     uint64_t outputRepeatStride,
+    uint32_t numBlocks,
     bool isOpBase,
     uint8_t *headCountMem,
     uint8_t *tailCountMem,
@@ -836,6 +843,7 @@ using AivExtraOpKernelFunc = void (*)(
     uint64_t repeatNum,
     uint64_t inputRepeatStride,
     uint64_t outputRepeatStride,
+    uint32_t numBlocks,
     bool isOpBase,
     uint8_t *headCountMem,
     uint8_t *tailCountMem,
@@ -924,7 +932,6 @@ static ResolvedHostPtrHandle ResolveHostPtr(const void *devPtr)
         handle.phyMem = phyMem;
         handle.needRelease = true;
     }
-
     handle.hostPtr = hostBasePtr + offset;
     return handle;
 }
@@ -935,7 +942,12 @@ static void ReleaseHostPtr(ResolvedHostPtrHandle &handle)
         return;
     }
 
-    sim::DeviceMemoryManager::GetInstance().ReleasePhyMem(handle.phyMem.name, handle.phyMem.device_id);
+    // needRelease 仅在走 AcquirePhyMem 时置位；按 size 判定是否走了复用区（与申请同一判据）
+    if (sim::CommPoolPolicy::ShouldRedirect(handle.phyMem.size, sim::IsCheckOnlyMode())) {
+        sim::MemoryManager::GetInstance().ReleaseMemByName(sim::CommPoolPolicy::kPoolName);
+    } else {
+        sim::DeviceMemoryManager::GetInstance().ReleasePhyMem(handle.phyMem.name, handle.phyMem.device_id);
+    }
     handle.hostPtr = nullptr;
     handle.phyMem = {};
     handle.needRelease = false;
@@ -1020,19 +1032,31 @@ static void DumpBuffersInParsedDeviceView(const void *buffersInDev, uint32_t ran
     const auto *gmInTable = reinterpret_cast<const uint64_t *>(buffersInHost + AIV_STUB_GM_IN_TABLE_OFFSET);
     const auto *gmOutTable = reinterpret_cast<const uint64_t *>(buffersInHost + AIV_STUB_GM_OUT_TABLE_OFFSET);
     const auto *topoTable = reinterpret_cast<const uint64_t *>(buffersInHost + AIV_STUB_TOPO_OFFSET);
-    const auto *flagBase = buffersInHost + AIV_STUB_FLAG_OFFSET;
+    const auto *flag1Base = buffersInHost + AIV_STUB_FLAG1_OFFSET;
     const auto *tagTable = reinterpret_cast<const int32_t *>(buffersInHost + AIV_STUB_TAG_CLEAR_OFFSET);
     const auto *emptyClearTable = reinterpret_cast<const int32_t *>(buffersInHost + AIV_STUB_FLAG_EMPTY_OFFSET);
+    const uint64_t nonPingpongBaseFlagOffset = AIV_STUB_BASE_FLAG_OFFSET - AIV_STUB_FLAG1_OFFSET;
 
     oss << "  [buffersIn-parse] device-side parsed results from buffersIn (not a raw buffersIn pointer dump):\n";
     oss << "    AIV comm layout: commInfoSize=0x" << std::hex
         << static_cast<unsigned long long>(AIV_STUB_COMM_INFO_SIZE)
         << ", GM_OUT_TABLE=0x" << static_cast<unsigned long long>(AIV_STUB_GM_OUT_TABLE_OFFSET)
         << ", TOPO=0x" << static_cast<unsigned long long>(AIV_STUB_TOPO_OFFSET)
-        << ", FLAG=0x" << static_cast<unsigned long long>(AIV_STUB_FLAG_OFFSET)
         << ", TAG/CLEAR=0x" << static_cast<unsigned long long>(AIV_STUB_TAG_CLEAR_OFFSET)
+        << ", FLAG1=0x" << static_cast<unsigned long long>(AIV_STUB_FLAG1_OFFSET)
+        << ", FLAG2=0x" << static_cast<unsigned long long>(AIV_STUB_FLAG2_OFFSET)
+        << ", BASE_FLAG=0x" << static_cast<unsigned long long>(AIV_STUB_BASE_FLAG_OFFSET)
         << ", EMPTY_CLEAR=0x" << static_cast<unsigned long long>(AIV_STUB_FLAG_EMPTY_OFFSET)
+        << ", PING=0x" << static_cast<unsigned long long>(AIV_STUB_GM_OUT_PING_OFFSET)
+        << ", PONG=0x" << static_cast<unsigned long long>(AIV_STUB_GM_OUT_PONG_OFFSET)
         << std::dec << '\n';
+    oss << "    Compatibility note: not support pingpong yet; AllGather pingpong data"
+        << " slots are dumped for layout visibility only.\n";
+    oss << "    Legacy host DFX flag offset remains 0x" << std::hex
+        << static_cast<unsigned long long>(40 * 1024)
+        << ", but device-side non-pingpong GM_OUT uses FLAG1_OFFSET(0x"
+        << static_cast<unsigned long long>(AIV_STUB_FLAG1_OFFSET) << ").\n"
+        << std::dec;
     oss << "    GM_IN parsed entries count=" << parsedRankSize
         << " from +0x" << std::hex << static_cast<unsigned long long>(AIV_STUB_GM_IN_TABLE_OFFSET) << std::dec
         << '\n';
@@ -1046,11 +1070,11 @@ static void DumpBuffersInParsedDeviceView(const void *buffersInDev, uint32_t ran
 
     oss << "    GM_OUT parsed entries count=" << parsedRankSize
         << " from (+0x" << std::hex << static_cast<unsigned long long>(AIV_STUB_GM_OUT_TABLE_OFFSET)
-        << " table) + FLAG_OFFSET(0x" << static_cast<unsigned long long>(AIV_STUB_FLAG_OFFSET) << ')'
+        << " table) + FLAG1_OFFSET(0x" << static_cast<unsigned long long>(AIV_STUB_FLAG1_OFFSET) << ')'
         << std::dec << '\n';
     for (uint32_t i = 0; i < parsedRankSize; ++i) {
         const uint64_t commInfoDev = gmOutTable[i];
-        const uint64_t flagDev = (commInfoDev == 0) ? 0 : (commInfoDev + AIV_STUB_FLAG_OFFSET);
+        const uint64_t flagDev = (commInfoDev == 0) ? 0 : (commInfoDev + AIV_STUB_FLAG1_OFFSET);
         oss << "      GM_OUT[" << i << "] dev=0x" << std::hex << static_cast<unsigned long long>(flagDev)
             << " (src commInfoDev=0x" << std::hex << static_cast<unsigned long long>(commInfoDev)
             << std::dec << ")\n";
@@ -1067,29 +1091,29 @@ static void DumpBuffersInParsedDeviceView(const void *buffersInDev, uint32_t ran
 
     const uint32_t barrierSlotPrintNum =
         (rankSize < AIV_STUB_MAX_RANK_SIZE) ? rankSize : AIV_STUB_MAX_RANK_SIZE;
-    const uint32_t deviceNumBlocks =
-        (numBlocks < AIV_STUB_DEVICE_MAX_NUM_BLOCKS) ? numBlocks : AIV_STUB_DEVICE_MAX_NUM_BLOCKS;
-
     oss << "  [buffersIn-parse] follow-up work areas derived from the same base:\n";
-    oss << "    FLAG work area @ +0x" << std::hex << static_cast<unsigned long long>(AIV_STUB_FLAG_OFFSET)
-        << ", bytes=[0x0, 0x"
-        << static_cast<unsigned long long>(AIV_STUB_TAG_CLEAR_OFFSET - AIV_STUB_FLAG_OFFSET) << ')'
+    oss << "    FLAG1 non-pingpong GM_OUT @ +0x" << std::hex
+        << static_cast<unsigned long long>(AIV_STUB_FLAG1_OFFSET)
         << ", flagSlotSize=" << std::dec << AIV_STUB_FLAG_SLOT_SIZE
-        << ", baseFlagOffset=0x" << std::hex << static_cast<unsigned long long>(AIV_STUB_BASE_FLAG_OFFSET)
+        << ", baseFlagOffset relative to GM_OUT=0x" << std::hex
+        << static_cast<unsigned long long>(nonPingpongBaseFlagOffset)
+        << ", absoluteBaseFlag=0x" << static_cast<unsigned long long>(AIV_STUB_BASE_FLAG_OFFSET)
         << std::dec << '\n';
-    DumpFlagSlots(oss, flagBase, 0, AIV_STUB_FLAG_SLOT_PRINT_NUM, "operator slots[0..15]");
-    DumpFlagSlots(oss, flagBase, AIV_STUB_BASE_FLAG_OFFSET, barrierSlotPrintNum, "BASE_FLAG_OFFSET barrier slots");
+    oss << "    FLAG2 pingpong alt @ +0x" << std::hex << static_cast<unsigned long long>(AIV_STUB_FLAG2_OFFSET)
+        << ", PING data @ +0x" << static_cast<unsigned long long>(AIV_STUB_GM_OUT_PING_OFFSET)
+        << ", PONG data @ +0x" << static_cast<unsigned long long>(AIV_STUB_GM_OUT_PONG_OFFSET)
+        << std::dec << '\n';
+    oss << "    FLAG1 bytes=[0x0, 0x"
+        << std::hex << static_cast<unsigned long long>(AIV_STUB_FLAG_EMPTY_OFFSET - AIV_STUB_FLAG1_OFFSET) << ')'
+        << ", flagSlotSize=" << std::dec << AIV_STUB_FLAG_SLOT_SIZE
+        << std::dec << '\n';
+    DumpFlagSlots(oss, flag1Base, 0, AIV_STUB_FLAG_SLOT_PRINT_NUM, "FLAG1 operator slots[0..15]");
+    DumpFlagSlots(oss, flag1Base, nonPingpongBaseFlagOffset, barrierSlotPrintNum,
+        "BASE_FLAG_OFFSET - FLAG1_OFFSET barrier slots");
 
     oss << "    TAG/CLEAR ints[0.." << (AIV_STUB_TAG_PRINT_NUM - 1)
         << "] @ +0x" << std::hex << static_cast<unsigned long long>(AIV_STUB_TAG_CLEAR_OFFSET) << std::dec << '\n';
-    if (deviceNumBlocks == 0) {
-        oss << "      numBlocks is 0, skip GetTag block mapping summary.\n";
-    } else {
-        oss << "      GetTag uses deviceMaxBlocks=" << AIV_STUB_DEVICE_MAX_NUM_BLOCKS
-            << ", numBlocks=" << deviceNumBlocks
-            << ", baseSetBlockNum=" << (AIV_STUB_DEVICE_MAX_NUM_BLOCKS / deviceNumBlocks)
-            << ", remainder=" << (AIV_STUB_DEVICE_MAX_NUM_BLOCKS % deviceNumBlocks) << '\n';
-    }
+    oss << "      non-pingpong model currently keeps tag_ fixed at 1; real HCCL reads/writes this slot.\n";
     for (uint32_t i = 0; i < AIV_STUB_TAG_PRINT_NUM; ++i) {
         oss << "      TAG_CLEAR[" << i << "] = " << tagTable[i] << '\n';
     }
@@ -1201,6 +1225,7 @@ static void CopyCommonKernelArgsToHostArgs(const AivKernelArgs &src, AivHostLaun
     dst.repeatNum = src.repeatNum;
     dst.inputRepeatStride = src.inputRepeatStride;
     dst.outputRepeatStride = src.outputRepeatStride;
+    dst.numBlocks = src.numBlocks;
     dst.isOpBase = src.isOpBase;
     dst.headCountMem = src.headCountMem;
     dst.tailCountMem = src.tailCountMem;
@@ -1230,6 +1255,7 @@ static void CopyCommonKernelArgsToHostArgs(const AivExtraKernelArgs &src, AivHos
     dst.repeatNum = src.repeatNum;
     dst.inputRepeatStride = src.inputRepeatStride;
     dst.outputRepeatStride = src.outputRepeatStride;
+    dst.numBlocks = src.numBlocks;
     dst.isOpBase = src.isOpBase;
     dst.headCountMem = src.headCountMem;
     dst.tailCountMem = src.tailCountMem;
@@ -1312,6 +1338,7 @@ static void DumpHostLaunchArgs(const AivHostLaunchArgs *hostArgs, size_t argsSiz
     oss << "  hostArgs.repeatNum = " << static_cast<unsigned long long>(hostArgs->repeatNum) << '\n';
     oss << "  hostArgs.inputRepeatStride = " << static_cast<unsigned long long>(hostArgs->inputRepeatStride) << '\n';
     oss << "  hostArgs.outputRepeatStride = " << static_cast<unsigned long long>(hostArgs->outputRepeatStride) << '\n';
+    oss << "  hostArgs.numBlocks = " << hostArgs->numBlocks << '\n';
     oss << "  hostArgs.isOpBase = " << static_cast<int>(hostArgs->isOpBase) << '\n';
     oss << "  hostArgs.headCountMem = " << hostArgs->headCountMem << '\n';
     oss << "  hostArgs.tailCountMem = " << hostArgs->tailCountMem << '\n';
@@ -1494,7 +1521,7 @@ static std::string GetAivLibraryPath(const std::string &soName, const std::strin
 
     std::error_code ec;
     const fs::path installDir = fs::path(installDirEnv);
-    const fs::path soPath = installDir / soName;
+    const fs::path soPath = installDir / "lib" / "x86_64" / soName;
     if (!fs::exists(soPath, ec)) {
         if (ec) {
             HCCL_VM_ERROR("[virtual-aiv] failed to stat aiv library path, kernel={}, HCCL_VM_INSTALL_DIR={}, so={}, err={}",
@@ -1769,7 +1796,7 @@ static void ResolveVirtualAivBufferSizes(const std::string &kernelName,
     }
 
     cclBufferSize = 0;
-    flagBufferSize = AIV_STUB_COMM_INFO_SIZE - AIV_STUB_FLAG_OFFSET;
+    flagBufferSize = AIV_STUB_COMM_INFO_SIZE - AIV_STUB_FLAG1_OFFSET;
 
     if (resolvedArgs.args.buffersIn == nullptr) {
         return;
@@ -1888,6 +1915,8 @@ static void DumpVirtualKernelFuncArgs(
     oss << "    kernelFunc.outputRepeatStride = "
         << static_cast<unsigned long long>(resolvedArgs.args.outputRepeatStride)
         << " <- aclrtLaunchKernelWithHostArgs(hostArgs->outputRepeatStride)\n";
+    oss << "    kernelFunc.numBlocks = " << resolvedArgs.args.numBlocks
+        << " <- aclrtLaunchKernelWithHostArgs(hostArgs->numBlocks)\n";
     oss << "    kernelFunc.isOpBase = " << (resolvedArgs.args.isOpBase ? "true" : "false")
         << " <- aclrtLaunchKernelWithHostArgs(hostArgs->isOpBase)\n";
     oss << "    kernelFunc.headCountMem = " << resolvedArgs.args.headCountMem
@@ -2150,6 +2179,7 @@ static aclError VirtualExecuteAivKernel(
                 resolvedArgs.args.repeatNum,
                 resolvedArgs.args.inputRepeatStride,
                 resolvedArgs.args.outputRepeatStride,
+                resolvedArgs.args.numBlocks,
                 resolvedArgs.args.isOpBase,
                 const_cast<uint8_t *>(static_cast<const uint8_t *>(resolvedArgs.args.headCountMem)),
                 const_cast<uint8_t *>(static_cast<const uint8_t *>(resolvedArgs.args.tailCountMem)),
@@ -2179,6 +2209,7 @@ static aclError VirtualExecuteAivKernel(
                 resolvedArgs.args.repeatNum,
                 resolvedArgs.args.inputRepeatStride,
                 resolvedArgs.args.outputRepeatStride,
+                resolvedArgs.args.numBlocks,
                 resolvedArgs.args.isOpBase,
                 const_cast<uint8_t *>(static_cast<const uint8_t *>(resolvedArgs.args.headCountMem)),
                 const_cast<uint8_t *>(static_cast<const uint8_t *>(resolvedArgs.args.tailCountMem)),
