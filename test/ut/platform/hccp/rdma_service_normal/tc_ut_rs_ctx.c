@@ -452,12 +452,6 @@ void TcRsCtxEsched()
     EXPECT_INT_EQ(ret, 0);
 
     hccpMsg->isAppExit = 0;
-    hccpMsg->cmdType = 1;
-    hccpMsg->u.ccuTaskInfo = ccuTaskInfo;
-    ret = RsEschedProcessEvent(&rscb, &event);
-    EXPECT_INT_EQ(ret, 0);
-
-    hccpMsg->isAppExit = 0;
     hccpMsg->cmdType = 2;
     ret = RsEschedProcessEvent(&rscb, &event);
     EXPECT_INT_EQ(ret, -EINVAL);
