@@ -154,6 +154,7 @@ STATIC int RsSetJettyOpt(struct RsCtxJettyCb *jettyCb)
 {
     uint8_t dbCstm = jettyCb->extMode.cstmFlag.bs.dbCstm;
     uint16_t piType = jettyCb->extMode.piType;
+    void *ccuJettySqBuff = NULL;
     int ret = 0;
 
     hccp_dbg("sq.buff:0x%llx, sq.buffSize:%u, piType:%u, sqebbNum:%u, dbCstm:%u, txDepth:%u",
@@ -168,11 +169,13 @@ STATIC int RsSetJettyOpt(struct RsCtxJettyCb *jettyCb)
         ret, errno), -EOPENSRC);
 
     if (jettyCb->jettyMode == JETTY_MODE_CCU) {
-        ret = RsUrmaSetJettyOpt(jettyCb->jetty, URMA_JFS_SQE_BASE_ADDR,
-            (void *)&jettyCb->extMode.sq.buffVa, sizeof(uint64_t));
-        CHK_PRT_RETURN(ret != 0, hccp_err("rs_urma_set_jetty_opt URMA_JFS_SQE_BASE_ADDR failed, ret:%d, errno:%d",
-            ret, errno), -EOPENSRC);
+        ccuJettySqBuff = (void *)&jettyCb->extMode.sq.buffVa;
+    } else if (jettyCb->jettyMode == JETTY_MODE_CCU_TA_CACHE) {
+        ccuJettySqBuff = (void *)&jettyCb->taCacheMode.sqeBufIdx;
     }
+    ret = RsUrmaSetJettyOpt(jettyCb->jetty, URMA_JFS_SQE_BASE_ADDR, ccuJettySqBuff, sizeof(uint64_t));
+    CHK_PRT_RETURN(ret != 0, hccp_err("rs_urma_set_jetty_opt URMA_JFS_SQE_BASE_ADDR failed, ret:%d, errno:%d",
+        ret, errno), -EOPENSRC);
 
     return ret;
 }
@@ -219,7 +222,8 @@ STATIC int RsJettyAttrInit(struct RsCtxJettyCb *jettyCb, urma_jetty_cfg_t *jetty
 {
     int ret = 0;
 
-    CHK_PRT_RETURN(jettyCb->extMode.cstmFlag.bs.sqCstm == 1 && jettyCb->jettyMode != JETTY_MODE_CCU,
+    CHK_PRT_RETURN(jettyCb->extMode.cstmFlag.bs.sqCstm == 1 &&
+        jettyCb->jettyMode != JETTY_MODE_CCU && jettyCb->jettyMode != JETTY_MODE_CCU_TA_CACHE,
         hccp_err("Non-CCU jetty cannot be created by specifying va, sqCstm:%u jettyMode:%u",
         jettyCb->extMode.cstmFlag.bs.sqCstm, jettyCb->jettyMode), -EINVAL);
 
@@ -244,7 +248,7 @@ STATIC int RsCcuJettyDbReg(struct RsCtxJettyCb *jettyCb)
     struct udma_u_jetty_info jettyInfo = {0};
     int ret = 0;
 
-    if (jettyCb->jettyMode != JETTY_MODE_CCU) {
+    if (jettyCb->jettyMode != JETTY_MODE_CCU && jettyCb->jettyMode != JETTY_MODE_CCU_TA_CACHE) {
         return 0;
     }
 
