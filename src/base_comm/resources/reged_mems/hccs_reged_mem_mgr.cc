@@ -456,7 +456,7 @@ HcclResult HccsRegedMemMgr::GetRemoteIpcRmaBuffer(std::vector<CommMem> &remoteIp
     return HCCL_SUCCESS;
 }
 
-HcclResult HccsRegedMemMgr::GetRemoteIpcRmaBufferEx(std::vector<HcclMemEx> &remoteIpcRmaBufferVecEx)
+HcclResult HccsRegedMemMgr::GetRemoteIpcRmaBufferEx(std::vector<HcclMemEx> &remoteIpcRmaBufferVec)
 {
     HcclMemEx mem;
     for (auto it = remoteIpcRmaBufferMgr_.Begin(); it != remoteIpcRmaBufferMgr_.End();) {
@@ -466,7 +466,7 @@ HcclResult HccsRegedMemMgr::GetRemoteIpcRmaBufferEx(std::vector<HcclMemEx> &remo
         mem.type = remoteIpcRmaBuffer->GetMemType() == RmaMemType::DEVICE ? HcclMemType::HCCL_MEM_TYPE_DEVICE :
             HcclMemType::HCCL_MEM_TYPE_HOST;
         mem.devAddr = remoteIpcRmaBuffer->GetDevAddr();
-        remoteIpcRmaBufferVecEx.emplace_back(mem);
+        remoteIpcRmaBufferVec.emplace_back(mem);
         HCCL_INFO("[HccsRegedMemMgr][GetRemoteIpcRmaBufferEx]remote addr:%p, size[%lu], type[%u], devAddr[%p]",
             mem.addr, mem.size, static_cast<u32>(mem.type), mem.devAddr);
         it = remoteIpcRmaBufferMgr_.Next(it);
