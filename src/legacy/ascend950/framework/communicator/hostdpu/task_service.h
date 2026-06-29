@@ -16,7 +16,6 @@
 #include <string>
 #include "hccl_types.h"
 #include "task_param.h"
-#include "profiling/dlprof_function.h"
 
 namespace Hccl {
 using CallbackTemplate = std::function<int32_t(uint64_t, int32_t)>;
