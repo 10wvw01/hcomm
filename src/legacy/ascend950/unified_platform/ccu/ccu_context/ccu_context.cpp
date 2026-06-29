@@ -84,6 +84,11 @@ HcclResult CcuContext::GeneTaskParam(const CcuTaskArg &arg, std::vector<CcuTaskP
         HCCL_INFO("[GeneTaskParam]task Param, dieId[%u] missionId[%u] instStartId[%u] instCnt[%u], argSize[%u]",
                   taskParams[index].dieId, taskParams[index].missionId, taskParams[index].instStartId,
                   taskParams[index].instCnt, taskParams[index].argSize);
+        for (uint32_t i = 0; i < taskParams[index].argSize && i < CCU_SQE_ARGS_LEN; i++) {
+            HCCL_INFO("[GeneTaskParam][ADDR_TRACE] missionId[%u] instStartId[%u] arg[%u]=%llu (0x%llx)",
+                      taskParams[index].missionId, taskParams[index].instStartId,
+                      i, taskParams[index].args[i], taskParams[index].args[i]);
+        }
     }
     return HCCL_SUCCESS;
 }

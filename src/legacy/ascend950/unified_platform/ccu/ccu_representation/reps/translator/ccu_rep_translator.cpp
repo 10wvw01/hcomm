@@ -293,6 +293,9 @@ void CcuRepTranslator::BindResource(bool isFuncBlock)
               "innerDieChannelId = %u, interDieChannelId = %u",
               transDep.logicalId, transDep.dieId, transDep.reserveXnId, transDep.reserveGsaId, transDep.reserveCkeId,
               transDep.reserveChannalId[0], transDep.reserveChannalId[1]);
+    HCCL_INFO("[BindResource][XN_TRACE] reserveXnId[%u] var0Id[%u] addr0Id[%u] signal0Id[%u] commXn0[%u] commXn1[%u] commXn2[%u]",
+              transDep.reserveXnId, var[0].Id(), addr[0].Id(), signal[0].Id(),
+              transDep.commXn[0], transDep.commXn[1], transDep.commXn[2]);
 }
 }; // namespace CcuRep
 }; // namespace Hccl
