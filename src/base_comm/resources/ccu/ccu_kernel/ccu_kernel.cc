@@ -2325,6 +2325,9 @@ HcclResult CcuKernel::AddCcuProfiling(const ChannelHandle *channels, uint32_t ch
                                 HcclDataType outputDataType, HcclReduceOp opType, const std::string& opName)
 {
     CHK_PTR_NULL(channels);
+    for (uint32_t i = 0; i < channelNum; i++) {
+        channels_.insert(channels[i]);
+    }
     CHK_RET(AddProfilingInfo(channels, channelNum, dataType, outputDataType, opType, opName));
     return HCCL_SUCCESS;
 }
