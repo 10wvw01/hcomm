@@ -40,3 +40,4 @@ CLAUDE.md
 # Logs
 /logs/
 *.log
+*:Zone.Identifier
