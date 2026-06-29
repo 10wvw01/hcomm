@@ -1489,14 +1489,14 @@ void CommunicatorImpl::TryInitCcuFeature()
         return;
     }
 
-    TpManager::GetInstance(devLogicId).Init(); // 感知tp场景依赖，ranksize 1 不调用避免影响单p场景 
+    TpManager::GetInstance(devLogicId).Init(); // 感知tp场景依赖，ranksize 1 不调用避免影响单p场景
     if (commExecuteConfig.accState != AcceleratorState::CCU_MS && commExecuteConfig.accState != AcceleratorState::CCU_SCHED) {
         HCCL_RUN_INFO("[CommunicatorImpl][%s] communicator accstate[%s] doesn't use ccu, init steps passed.",
             __func__, commExecuteConfig.accState.Describe().c_str());
         return;
     }
 
-    if (ccuDrvHandle) { // 已开启ccu驱动时跳过 
+    if (ccuDrvHandle) { // 已开启ccu驱动时跳过
         return;
     }
     ccuDrvHandle = CommManager::GetInstance(devLogicId).GetCcuDriver();
@@ -2741,8 +2741,8 @@ HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, boo
         return HCCL_E_NOT_SUPPORT;
     }
     AcceleratorState commAccelerator;
-    if (hcclAccelerator == HcclAccelerator::DEFAULT) { // 用户没有配，读环境变量 
-        hcclAccelerator = EnvConfig::GetInstance().GetAlgoConfig().GetHcclAccelerator(); // 环境变量默认值是CCU_SCHED 
+    if (hcclAccelerator == HcclAccelerator::DEFAULT) { // 用户没有配，读环境变量
+        hcclAccelerator = EnvConfig::GetInstance().GetAlgoConfig().GetHcclAccelerator(); // 环境变量默认值是CCU_SCHED
         HCCL_RUN_INFO("[CommunicatorImpl][%s] env OpExpansionMode is [%s]", __func__, hcclAccelerator.Describe().c_str());
     }
     HcclMainboardId hcclMainboardId;
@@ -2759,7 +2759,7 @@ HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, boo
         case HcclAccelerator::CCU_SCHED:
             commAccelerator = AcceleratorState::CCU_SCHED;
             if (IsCommWithPCIEProtocol()) {
-                // 若当前通信域存在PCIE链路,不支持ccu展开,默认切换为aicpu展开,在大于8卡不支持aicpu场景由后续算法选择部分切换至aiv展开 
+                // 若当前通信域存在PCIE链路,不支持ccu展开,默认切换为aicpu展开,在大于8卡不支持aicpu场景由后续算法选择部分切换至aiv展开
                 commAccelerator = AcceleratorState::AICPU_TS;
             }
             break;

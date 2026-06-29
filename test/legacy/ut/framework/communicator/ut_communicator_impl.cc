@@ -3089,7 +3089,7 @@ TEST_F(CommunicatorImplTest, Ut_GetRanksByTopoInst_When_ErrorNetType_Expect_Retu
     EXPECT_EQ(ret, HCCL_E_PARA);
 
 }
- 
+
 class FakeAivCollAlgComponent : public CollAlgComponent {
 public:
     FakeAivCollAlgComponent() : CollAlgComponent(nullptr, DevType::DEV_TYPE_950, 0, 1){};
