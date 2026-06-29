@@ -46,6 +46,7 @@ struct HcclP2pSendRecvQueue {
 std::vector<HcclComm> &GetHcclGroupCommList();
 int32_t GetHcclP2pTaskNums();
 void SetHcclP2pTaskNums(int32_t targetP2pTaskNums);
+void ClearHcclGroupCommList();
 
 class GroupScheduleMgr {
 public:

@@ -34,6 +34,10 @@ uint32_t pow2Up(uint32_t n)
 } // namespace
 
 namespace hccl {
+void ClearHcclGroupCommList()
+{
+    hcclGroupCommListV2.clear();
+}
 
 std::vector<HcclComm> &GetHcclGroupCommList()
 {
