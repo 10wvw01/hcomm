@@ -160,8 +160,8 @@ bool RankConsistencyCheckerV2::CompareCrcArrayV2(const u32 *localArray,
     const std::string &categoryLabel)
 {
     bool isDiff = false;
-    const u32 count = std::min(static_cast<u32>(nameSource.size()), MAX_CRC_LEN_V2);
-    for (u32 i = 0; i < count.size(); i++) {
+    u32 count = std::min(static_cast<u32>(nameSource.size()), MAX_CRC_LEN_V2);
+    for (u32 i = 0; i < count; i++) {
         if (localArray[i] != remoteArray[i]) {
             const std::string &name = nameSource[i].name;
             HCCL_ERROR("[RankConsistencyCheckerV2::CompareCheckFrameV2] %s mismatch: [%s], local[%u], remote[%u].",
