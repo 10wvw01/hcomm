@@ -944,6 +944,7 @@ HcclResult AicpuTaskCacheEntry::RefreshTaskAddr_(uint32_t& addrLow, uint32_t& ad
 HcclResult AicpuTaskCacheEntry::RefreshWqeLocTokenId_(uint32_t& tokenId, const AddrRefreshInfo& addrRefreshInfo,
     const uint64_t newLocAddr, const uint32_t len, UbTransportLiteImpl* ubTransportLitePtr) const
 {
+    FUNCTION_TRACE;
     CHK_PRT_RET(!addrRefreshInfo.needRefresh,
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeLocTokenId_] addrRefreshInfo.needRefresh[%u] should be true",
             addrRefreshInfo.needRefresh),
@@ -975,6 +976,7 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId,
     const AddrRefreshInfo& addrRefreshInfo, const uint64_t newRmtAddr, const uint32_t len,
     UbTransportLiteImpl* ubTransportLitePtr) const
 {
+    FUNCTION_TRACE;
     CHK_PRT_RET(!addrRefreshInfo.needRefresh,
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeRmtTokenIdAndValue_] addrRefreshInfo.needRefresh[%u] should be true",
             addrRefreshInfo.needRefresh),
