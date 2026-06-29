@@ -100,14 +100,14 @@ public:
     void BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
                             const SqeConfigLite &cfg, const StreamLite &stream, ConnLiteOperationOut &out) override;
 
-    // 用于aicpu task cache
-    inline HcclResult EnableCacheContext() {
-        isCacheEnabled_ = true;
+    // 用于aicpu task cache或者WQE打印
+    inline HcclResult EnableWqeTasks() {
+        isTrackWqeTasks_ = true;
         wqeTasks_.clear();
         return HCCL_SUCCESS;
     }
-    inline HcclResult DisableCacheContext() {
-        isCacheEnabled_ = false;
+    inline HcclResult DisableWqeTasks() {
+        isTrackWqeTasks_ = false;
         wqeTasks_.clear();
         return HCCL_SUCCESS;
     }
@@ -149,16 +149,16 @@ private:
                          UdmaSqeWrite *sqe, UdmaSqOpcode opCode, u32 cqeEnable = 1);
     void MemorySetAndCopy(u8 *va, u32 sqeSize, void *sqe);
 
-    // 用于aicpu task cache
-    bool isCacheEnabled_{false};
+    // 用于aicpu task cache或者WQE打印
+    bool isTrackWqeTasks_{false};
     std::vector<WqeTask> wqeTasks_;
-    inline void UpdateCacheContext(UdmaSqeWrite& sqe) {
-        if (isCacheEnabled_) {
+    inline void UpdateWqeTasks(UdmaSqeWrite& sqe) {
+        if (isTrackWqeTasks_) {
             wqeTasks_.emplace_back(sqe);
         }
     }
-    inline void UpdateCacheContext(UdmaSqeWriteWithNotify& sqe) {
-        if (isCacheEnabled_) {
+    inline void UpdateWqeTasks(UdmaSqeWriteWithNotify& sqe) {
+        if (isTrackWqeTasks_) {
             wqeTasks_.emplace_back(sqe);
         }
     }

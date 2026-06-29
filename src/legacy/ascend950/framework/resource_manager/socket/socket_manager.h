@@ -13,7 +13,6 @@
 #include <string>
 #include <vector>
 #include <set>
-#include <mutex>
 #include <unordered_map>
 #include <memory>
 
@@ -108,6 +107,7 @@ private:
     std::set<LinkData>      availableLinks;
 
     std::string socketTag_{};
+    static std::mutex socketLock;
 };
 
 } // namespace Hccl

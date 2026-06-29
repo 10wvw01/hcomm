@@ -23,6 +23,7 @@
 #include "aicpu_ts_primitives_c_adpt.h"
 #include "aicpu_indop_env.h"
 #endif
+#include "aicpu_task_utils.h"
 
 namespace Hccl {
 using namespace std;
@@ -161,14 +162,20 @@ void RtsqA5::CopySqeBufToSq(u8 *sqeBuf)
 
 void RtsqA5::PreLaunchSqeForCache(bool &needCacheTask)
 {
+    // 校验needCacheTaskCallback_
+    // 注意: A5新流程下needCacheTaskCallback_一定非空; 但A5老流程下不支持aicpu task cache, needCacheTaskCallback_为空;
+    //     为避免A5老流程报错, 这里为空时跳过执行而非报错
+    needCacheTask = false;
     if (UNLIKELY(needCacheTaskCallback_ == nullptr)) {
-        THROW<InternalException>("[RtsqA5][PreLaunchSqeForCache] needCacheTaskCallback_ is null");
+        HCCL_WARNING("[RtsqA5][PreLaunchSqeForCache] needCacheTaskCallback_ is null, keep needCacheTask as false");
+    } else {
+        needCacheTask = needCacheTaskCallback_();
     }
-    needCacheTask = needCacheTaskCallback_();
 }
 
 void RtsqA5::PostLaunchSqeForCache()
 {
+    // 注意: 只有needCacheTask为true时才调用PostLaunchSqeForCache, 此时一定是A5新流程, 因此addSqeArrayCallback_一定非空
     if (UNLIKELY(aicpuTsThreadPtr_ == nullptr)) {
         THROW<InternalException>("[RtsqA5][PostLaunchSqeForCache] aicpuTsThreadPtr_ is null");
     }
@@ -202,6 +209,25 @@ void RtsqA5::LaunchTask()
     PreLaunchSqeForCache(needCacheTask);
     // localBuffer拷贝到 RTSQ
     CopySqeBufToSq(locBuf);
+
+    // 正常展开按需打印SQE
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[RtsqA5][LaunchTask] dump %llu generated SQEs in stream[%u]",
+        pendingSqeCnt, streamId_);
+    if ((UNLIKELY(GetDebugConfig() & HCCL_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+        int ret = HCCL_SUCCESS;
+        uint8_t* sqePtr = locBuf;
+        for (size_t sqeIdx = 0; sqeIdx < pendingSqeCnt; sqeIdx++) {
+            HCCL_CONFIG_DEBUG(HCCL_TASK, "[RtsqA5][LaunchTask] %uth cached SQE in stream[%u]",
+                sqeIdx, streamId_);
+            ret = hcomm::AicpuTaskUtils::DumpSqeContent(sqePtr);
+            if (UNLIKELY(ret != HCCL_SUCCESS)) {
+                THROW<InternalException>(
+                    StringFormat("RtsqA5::%s DumpSqeContent failed, ret = %d", __func__, ret));
+            }
+
+            sqePtr += RTSQ_SQE_SIZE;
+        }
+    }
 
     // 更新tail，触发芯片执行
     u32 newTail = (sqTail_ + pendingSqeCnt) % sqDepth_;
