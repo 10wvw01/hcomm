@@ -503,10 +503,9 @@ HcclResult DetectConnectionAnomalies::CreateClient(struct ErrInfo errInfo)
     localServerId[errInfo.localRankInfo.serverId.size()] = '\0';
 
     // 保存clientSocket，在析构时join
-    {
- 	    std::lock_guard<std::mutex> lock(clientResourcesMutex_);
- 	    clientSockets_.push_back(clientSocket);
- 	}
+    clientResourcesMutex_.lock();
+    clientSockets_.push_back(clientSocket);
+    clientResourcesMutex_.unlock();
 
     // 开始计时
     auto waitTime = std::chrono::seconds(GetExternalInputDfsConnectionFaultDetectionTime()) +
