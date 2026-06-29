@@ -32,10 +32,10 @@ using Hccl::TaskParamType;
 
 namespace hcomm {
 
-// 记录wqeTaskArrays_中的每一段WQE数组, 对应的DbSqe在sqeArrays_中的位置
+// 记录wqeTaskArrayInfos_中的每一段WQE数组, 对应的DbSqe在sqeArrayInfos_中的位置
 struct DbSqeLocation {
-    uint32_t sqeArrayIdx = 0; // sqeArrays_中第几个SQE数组
-    uint32_t dbSqeIdx = 0; // sqeArrays_[sqeArrayIdx]数组中第几个SQE是DbSqe
+    uint32_t sqeArrayIdx = 0; // sqeArrayInfos_中第几个SQE数组
+    uint32_t dbSqeIdx = 0; // sqeArrayInfos_[sqeArrayIdx]数组中第几个SQE是DbSqe
 
     bool operator==(const DbSqeLocation& other) const
     {
@@ -72,6 +72,24 @@ struct AddrRefreshInfo {
 
     bool needRefresh = false; // false: fixed memory (例如硬件地址, ccl buffer); true: dynamic memory (e.g., user memory)
     uint32_t memIdx = 0; // 第几个memory range (cachedBaseAddrs_ + cachedSizes_)
+};
+
+struct SqeArrayInfo {
+    uint8_t* sqeArray = nullptr;
+    RtsqA5* rtsqPtr = nullptr;
+    AicpuTsThread* aicpuTsThreadPtr = nullptr;
+    uint64_t sqeCount = 0;
+    std::vector<AddrRefreshInfo> srcAddrRefreshInfoArray;
+    std::vector<AddrRefreshInfo> dstAddrRefreshInfoArray;
+};
+
+struct WqeTaskArrayInfo {
+    std::vector<WqeTask> wqeTaskArray;
+    UbConnLite* ubConnLitePtr = nullptr;
+    UbTransportLiteImpl* ubTransportLiteImplPtr = nullptr;
+    DbSqeLocation dbSqeLocation;
+    std::vector<AddrRefreshInfo> locAddrRefreshInfoArray;
+    std::vector<AddrRefreshInfo> rmtAddrRefreshInfoArray;
 };
 
 // DbSqe的临时信息, 用于cache miss时构造DbSqeLocation (DbSqe所在的SQE数组插入缓存时才能确定)
@@ -193,27 +211,17 @@ private:
     uint64_t entryBytes_ = 0;
 
     // AddWqeArray时临时记录该段WQE数组对应的DbSqe的streamId, sqeIdx, 和profInfo;
-    // 后续AddSqeArray时, 根据streamId才能确定对应的DbSqe在sqeArrays_中的arrayIdx,
-    //     从而确定DbSqeLocation并更新dbSqeLocations_和dbSqeLocInfoMap_;
+    // 后续AddSqeArray时, 根据streamId才能确定对应的DbSqe在sqeArrayInfos_中的arrayIdx,
+    //     从而确定DbSqeLocation并更新dbSqeLocInfoMap_;
     // 注意: 只有第一次cache miss时, 才会使用该map; 第一次算子展开完成后, 该map一定为空, 因此无需更新entryBytes_
     std::unordered_map<uint32_t, std::vector<DbSqeTmpInfo>> streamIdToDbSqeTmpInfoMap_;
 
     // 多段SQE数组: 每段SQE数组对应一次LaunchTask, 以及相应的RtsqA5指针
-    std::vector<uint8_t*> sqeArrays_;
-    std::vector<RtsqA5*> rtsqPtrs_;
-    std::vector<AicpuTsThread*> aicpuTsThreadPtrs_;
-    std::vector<uint64_t> sqeCounts_;
-    std::vector<std::vector<AddrRefreshInfo>> sqeSrcAddrRefreshInfoArrays_; // 每段每个SQE中srcAddr (if any)对应的刷新信息
-    std::vector<std::vector<AddrRefreshInfo>> sqeDstAddrRefreshInfoArrays_; // 每段每个SQE中dstAddr (if any)对应的刷新信息
+    std::vector<SqeArrayInfo> sqeArrayInfos_;
 
     // 多段WQE数组: 每段WQE数组对应多次ProcessOneWqe/ProcessOneWqeWithNotify (按256MiB切分, 但始终只对应**一个**DbSqe),
     //     以及相应的ubConnLite指针和DbSqeLocation
-    std::vector<std::vector<WqeTask>> wqeTaskArrays_;
-    std::vector<UbConnLite*> ubConnLitePtrs_;
-    std::vector<UbTransportLiteImpl*> ubTransportLiteImplPtrs_;
-    std::vector<DbSqeLocation> dbSqeLocations_; // AddSqeArray时更新
-    std::vector<std::vector<AddrRefreshInfo>> wqeLocAddrRefreshInfoArrays_; // 每段每个WQE中locAddr (if any)对应的刷新信息
-    std::vector<std::vector<AddrRefreshInfo>> wqeRmtAddrRefreshInfoArrays_; // 每段每个WQE中RmtAddr (if any)对应的刷新信息
+    std::vector<WqeTaskArrayInfo> wqeTaskArrayInfos_;
 
     // 维护DbSqeLocation-DbSqeProfAndRefreshInfo的映射 (只有profiling使能时, 才需要维护)
     // 注意: dbSqeLocInfoMap_不计入entryBytes_, 避免开启profiling与关闭profiling时aicpu task cache行为不一致
