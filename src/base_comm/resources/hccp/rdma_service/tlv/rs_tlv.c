@@ -85,7 +85,7 @@ RS_ATTRI_VISI_DEF int RsTlvDeinit(unsigned int phyId)
 }
 
 STATIC int RsTlvAssembleSendData(struct TlvBufInfo *bufInfo, struct TlvRequestMsgHead *head, char *data,
-    bool *isSendFinish, int dataMaxLength)
+    bool *isSendFinish, unsigned int dataMaxLength)
 {
     int ret = 0;
 
@@ -144,7 +144,7 @@ STATIC int RsCcuRequest(struct TlvRequestMsgHead *head, char *dataIn, char *data
                 ret, head->moduleType, head->type, head->phyId), ret);
             break;
         case MSG_TYPE_CCU_DISPATCH_CMD:
-            ret = RsCcuCustomChannel((struct channel_info_in *)dataIn, (struct channel_info_out *)dataOut)
+            ret = RsCcuCustomChannel((struct channel_info_in *)dataIn, (struct channel_info_out *)dataOut);
             *bufferSize = sizeof(struct channel_info_out);
             CHK_PRT_RETURN(ret != 0, hccp_err("RsCcuDispatchCmd failed, ret(%d) module_type(%u) msg_type(%u) phyId(%u)",
                 ret, head->moduleType, head->type, head->phyId), ret);
@@ -159,7 +159,7 @@ STATIC int RsCcuRequest(struct TlvRequestMsgHead *head, char *dataIn, char *data
 }
 
 RS_ATTRI_VISI_DEF int RsTlvRequest(struct TlvRequestMsgHead *head, char *dataIn, char *dataOut,
-    unsigned int *bufferSize, int dataMaxLength)
+    unsigned int *bufferSize, unsigned int dataMaxLength)
 {
     struct RsTlvCb *tlvCb = NULL;
     bool isSendFinish = false;

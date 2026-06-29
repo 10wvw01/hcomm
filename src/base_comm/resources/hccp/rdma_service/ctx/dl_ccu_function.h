@@ -19,7 +19,7 @@ struct RsCcuOps {
     int (*rsCcuCustomChannel)(const struct channel_info_in *in, struct channel_info_out *out);
     unsigned long long (*rsCcuGetCqeBaseAddr)(unsigned int dieId);
     int (*rsCcuGetMemInfo)(unsigned int dieId, unsigned long long memTypeBitmap, struct ccu_mem_rsp *rsp);
-    int (*rsCcuTlvRequest)(struct *ccu_tlv_request_info);
+    int (*rsCcuTlvRequest)(struct ccu_tlv_request_info *tlvRequestInfo);
 };
 
 int RsCcuApiInit(void);
