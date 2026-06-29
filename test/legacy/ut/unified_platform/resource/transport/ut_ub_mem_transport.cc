@@ -899,7 +899,7 @@ TEST_F(UbMemTransportTest, HandleSendSizeStatus_WhenResReady_SetToRecvSize)
     EXPECT_EQ(transport.ubStatus, UbMemTransport::UbStatus::RECV_SIZE);
 }
 
-TEST_F(UbMemTransportTest, HandleSendSizeStatus_WhenResNotReady_StaySendSize)
+ TEST_F(UbMemTransportTest, HandleSendSizeStatus_WhenResNotReady_StaySendSize)
 {
     BaseMemTransport::CommonLocRes    locRes;
     BaseMemTransport::Attribution     attr;
@@ -909,16 +909,13 @@ TEST_F(UbMemTransportTest, HandleSendSizeStatus_WhenResNotReady_StaySendSize)
     IpAddress                         ipAddress("1.0.0.0");
     Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
 
-    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
-    transport.ubStatus = UbMemTransport::UbStatus::SEND_SIZE;
-
     StubUbRmaConnection stubRmaConnection(link);
     RmaConnection *conn = &stubRmaConnection;
     conn->status = RmaConnStatus::INIT;
     locRes.connVec.push_back(conn);
-    transport.commonLocRes.connVec.push_back(conn);
 
-    MOCKER_CPP(&DevUbConnection::GetStatus).stubs().will(returnValue(RmaConnStatus::INIT));
+    UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
+    transport.ubStatus = UbMemTransport::UbStatus::SEND_SIZE;
 
     HcclResult ret = transport.HandleSendSizeStatus();
     EXPECT_EQ(ret, HCCL_SUCCESS);
