@@ -1392,6 +1392,8 @@ JfcHandle HrtRaUbCreateJfc(RdmaHandle handle, CqCreateInfo& cqInfo, HrtUbJfcMode
     info.in.chanHandle = nullptr;
     if (mode == HrtUbJfcMode::CCU_POLL) {
         info.in.depth = CCU_CQ_DEPTH;
+    } else if (mode == HrtUbJfcMode::NORMAL){
+        info.in.depth = cqInfo.cqDepth != 0 ? cqInfo.cqDepth : CQ_DEPTH;
     } else {
         info.in.depth = CQ_DEPTH;
     }

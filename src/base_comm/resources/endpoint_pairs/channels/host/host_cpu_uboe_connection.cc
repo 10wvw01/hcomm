@@ -53,6 +53,7 @@ std::string HostCpuUboeConnection::Describe() const
     return Hccl::StringFormat("HostCpuUboeConnection[status=%s]", urmaConnStatus_.Describe().c_str());
 }
 
+constexpr u32 HOST_CPU_UBOE_CQ_DEPTH = 16 * 1024;
 HcclResult HostCpuUboeConnection::CreateJetty()
 {
     if (rdmaHandle_ == nullptr) {
@@ -66,6 +67,7 @@ HcclResult HostCpuUboeConnection::CreateJetty()
 
     // 创建JFC
     HCCL_INFO("HostCpuUboeConnection CreateJfc");
+    cqInfo_.cqDepth = HOST_CPU_UBOE_CQ_DEPTH;
     jfcHandle_ = RdmaHandleManager::GetInstance().GetJfcHandle(rdmaHandle_, cqInfo_, HrtUbJfcMode::NORMAL);
 
     sqDepth_ = OPBASED_UB_SQ_DEPTH_MAX;
