@@ -739,7 +739,7 @@ HcclResult ParseDFSConfig()
         g_envConfig.inconsistentCheckSwitch = InconsistentCheckMode::OFF;
     } else if (inconsistentCheckSwitch == "on") {
         g_envConfig.inconsistentCheckSwitch = InconsistentCheckMode::ON;
-    }  else if (inconsistentCheckSwitch == "first") {
+    } else if (inconsistentCheckSwitch == "first") {
         g_envConfig.inconsistentCheckSwitch = InconsistentCheckMode::FIRST;
     } else {
         HCCL_RUN_WARNING("[ParseDFSConfig] HCCL_DFS_CONFIG-inconsistent_check was configured to [%s], please configured to"\
