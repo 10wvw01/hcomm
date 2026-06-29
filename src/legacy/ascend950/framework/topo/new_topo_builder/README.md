@@ -35,7 +35,7 @@ HCCL拓扑模块采用**两阶段构建**（`PhyTopo → RankGraph`）设计，�
     - **输入**：topo文件（`topo.json`）
     - **输出**：物理拓扑实例（`PhyTopo`，进程粒度的单例）
     - **调用时机**：通信域初始化阶段
-2. **RankGraph构建**：结合 `ranktable.json`（rank 表）和 `PhyTopo`（物理图），构建包含通信地址的 `RankGraph` 逻辑图。构建过程依次完成：基础图构建（包含节点构建和layer-1及以上层级的鹏儿net链路构建）、layer-0的peer2peer链路构建、64+1 备用设备更新（当前无场景使用）、`TopoInstance`更新、绕行链路插入、`EndpointDesc`设置。
+2. **RankGraph构建**：结合 `ranktable.json`（rank 表）和 `PhyTopo`（物理图），构建包含通信地址的 `RankGraph` 逻辑图。构建过程依次完成：基础图构建（包含节点构建和layer-1及以上层级的Peer2Net链路构建）、layer-0的peer2peer链路构建、64+1 备用设备更新（当前无场景使用）、`TopoInstance`更新、绕行链路插入、`EndpointDesc`设置。
     - **输入**：`ranktable.json`文件、`PhyTopo`实例
     - **输出**：`RankGraph`对象（通信域粒度）
     - **调用时机**：通信域初始化阶段
