@@ -10,6 +10,8 @@
 
 #include <stdlib.h>
 #include <time.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include <sys/prctl.h>
 #include "securec.h"
 #include "user_log.h"
@@ -27,6 +29,38 @@
 #include "ra_hdc_async.h"
 
 struct HdcAsyncInfo gRaHdcAsync[RA_MAX_PHY_ID_NUM] = { 0 };
+
+/* 攒批打印（deferred 版）：[ClockProbe] 先攒进线程局部缓冲，攒满才打，降低热路径 I/O。
+   时间戳用 clock_gettime 抓(in-band)随消息攒批输出。 */
+#define CP_BUFSZ 8192
+static __thread char g_cpBuf[CP_BUFSZ];
+static __thread int g_cpLen = 0;
+static void CpFlush(void)
+{
+    if (g_cpLen > 0) {
+        g_cpBuf[CP_BUFSZ - 1] = '\0';
+        hccp_run_info("[DiagBatch] %s", g_cpBuf);
+        g_cpBuf[0] = '\0';
+        g_cpLen = 0;
+    }
+}
+static void CpLog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void CpLog(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(g_cpBuf + g_cpLen, CP_BUFSZ - (size_t)g_cpLen, fmt, ap);
+    va_end(ap);
+    if (n > 0) {
+        g_cpLen += n;
+        if (g_cpLen >= CP_BUFSZ) {
+            g_cpLen = CP_BUFSZ - 1;
+        }
+    }
+    if (g_cpLen > CP_BUFSZ - 1024) {
+        CpFlush();
+    }
+}
 
 struct RaAsyncOpHandle gRaAsyncOpHandle[] = {
     {RA_RS_GET_EID_BY_IP, RDMA_OP, RaHdcAsyncHandleGetEidByIp, sizeof(union OpGetEidByIpData)},
@@ -159,8 +193,14 @@ STATIC int HdcAsyncAddResponse(unsigned int phyId, void *recvBuf, unsigned int r
     int ret = 0;
 
     recvMsgHead = (struct MsgHead *)recvBuf;
-    // [ClockProbe] RECV: host 收到响应。时间戳由日志前缀给（与 device 前缀同源墙钟），脚本按 reqId 配对
-    hccp_run_info("[ClockProbe] dir=RECV reqId=%u opcode=%u", recvMsgHead->asyncReqId, recvMsgHead->opcode);
+    // [ClockProbe] RECV: host 收到响应；deferred 版 clock 抓 ts 攒批打印
+    {
+        struct timespec __cp2;
+        (void)clock_gettime(CLOCK_REALTIME, &__cp2);
+        long long __cp2Ns = (long long)__cp2.tv_sec * 1000000000LL + (long long)__cp2.tv_nsec;
+        CpLog("[ClockProbe] dir=RECV reqId=%u opcode=%u ts=%lldns\n",
+              recvMsgHead->asyncReqId, recvMsgHead->opcode, __cp2Ns);
+    }
     // check recv msg: req_id, opcode, msg_data_len and get req_handle
     if (!HdcAsyncIsMsgValid(phyId, recvMsgHead, recvLen, &reqHandleTmp)) {
         return -EINVAL;
@@ -278,8 +318,14 @@ int RaHdcSendMsgAsync(unsigned int opcode, unsigned int phyId, char *data, unsig
         goto out;
     }
 
-    // [ClockProbe] SEND: host 下发请求。时间戳由日志前缀给，脚本按 reqId 与 device [WorkerTask] 配对
-    hccp_run_info("[ClockProbe] dir=SEND reqId=%u opcode=%u iface=%s", asyncReqId, opcode, RaAsyncIfaceName(opcode));
+    // [ClockProbe] SEND: host 下发请求；deferred 版 clock 抓 ts 攒批打印
+    {
+        struct timespec __cp1;
+        (void)clock_gettime(CLOCK_REALTIME, &__cp1);
+        long long __cp1Ns = (long long)__cp1.tv_sec * 1000000000LL + (long long)__cp1.tv_nsec;
+        CpLog("[ClockProbe] dir=SEND reqId=%u opcode=%u iface=%s ts=%lldns\n",
+              asyncReqId, opcode, RaAsyncIfaceName(opcode), __cp1Ns);
+    }
 
     ret = HdcAsyncSendPkt(&gRaHdcAsync[phyId], phyId, sendBuf, sendLen);
     if (ret != 0) {
@@ -639,6 +685,7 @@ STATIC void *RaHdcRecvMsgAsync(void *arg)
     }
 
     hccp_info("[async][ra_hdc_recv]thread[%d] phyId[%u] is out", getpid(), phyId);
+    CpFlush();  /* 退出前把攒批缓冲里剩余的诊断打出来 */
     RaHwAsyncSetThreadStatus(phyId, THREAD_HALT);
     free(recvBuf);
     recvBuf = NULL;

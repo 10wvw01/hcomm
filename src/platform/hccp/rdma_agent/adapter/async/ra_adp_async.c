@@ -10,6 +10,8 @@
 
 #include <sys/prctl.h>
 #include <time.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include "securec.h"
 #include "user_log.h"
 #include "dl_hal_function.h"
@@ -23,6 +25,39 @@
 struct RaHdcAsyncInfo gHdcAsync[RA_MAX_PHY_ID_NUM] = { 0 };
 struct RaHdcInitPara gHdcAsyncInitPara = { 0 };
 struct RsPthreadInfo gRaAsyncThreadInfo = { 0 };
+
+/* 攒批打印（deferred 版）：每条诊断先 vsnprintf 进线程局部缓冲，攒满才 hccp_run_info 一次，
+   降低热路径 I/O。时间戳在事件发生时用 clock_gettime 抓（in-band）随消息一起攒批输出。
+   用于和"每事件立即打印"版本对比建链性能。 */
+#define DIAG_BUFSZ 8192
+static __thread char g_diagBuf[DIAG_BUFSZ];
+static __thread int g_diagLen = 0;
+static void DiagFlush(void)
+{
+    if (g_diagLen > 0) {
+        g_diagBuf[DIAG_BUFSZ - 1] = '\0';
+        hccp_run_info("[DiagBatch] %s", g_diagBuf);
+        g_diagBuf[0] = '\0';
+        g_diagLen = 0;
+    }
+}
+static void DiagLog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void DiagLog(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(g_diagBuf + g_diagLen, DIAG_BUFSZ - (size_t)g_diagLen, fmt, ap);
+    va_end(ap);
+    if (n > 0) {
+        g_diagLen += n;
+        if (g_diagLen >= DIAG_BUFSZ) {
+            g_diagLen = DIAG_BUFSZ - 1;
+        }
+    }
+    if (g_diagLen > DIAG_BUFSZ - 1024) {
+        DiagFlush();
+    }
+}
 
 int RaHwAsyncInit(unsigned int chipId, pid_t pid)
 {
@@ -55,10 +90,15 @@ STATIC int RaHdcHandleSendPkt(unsigned int chipId, void *recvBuf, unsigned int r
 
     RsSetCtx(chipId);
 
-    /* ENTER/EXIT 两行：时间戳由日志前缀给（host/device 统一墙钟），dur/idle 由脚本解析两行前缀差算出 */
-    hccp_run_info("[WorkerTask] dir=ENTER reqId=%u opcode=%u", recvMsgHead->asyncReqId, opcode);
+    /* deferred 版：clock 抓 enter/exit 时间戳(in-band)，攒批打印（不每事件立即打） */
+    struct timespec __wt0, __wt1;
+    (void)clock_gettime(CLOCK_REALTIME, &__wt0);
     ret = RaHandle(&gHdcAsync[chipId].opSec, recvBuf, recvLen, (char **)&sendBuf, &sendLen, &closeSession);
-    hccp_run_info("[WorkerTask] dir=EXIT reqId=%u opcode=%u", recvMsgHead->asyncReqId, opcode);
+    (void)clock_gettime(CLOCK_REALTIME, &__wt1);
+    long long __wtEn = (long long)__wt0.tv_sec * 1000000000LL + (long long)__wt0.tv_nsec;
+    long long __wtEx = (long long)__wt1.tv_sec * 1000000000LL + (long long)__wt1.tv_nsec;
+    DiagLog("[WorkerTask] reqId=%u opcode=%u enter=%lldns exit=%lldns\n",
+            recvMsgHead->asyncReqId, opcode, __wtEn, __wtEx);
 
     if (ret != 0) {
         hccp_err("ra_handle failed, ret:%d", ret);
@@ -83,10 +123,13 @@ STATIC void RaAsyncHandlePkt(unsigned int chipId, void *recvBuf, unsigned int re
     struct MsgHead *recvMsgHead = (struct MsgHead *)recvBuf;
     bool closeSession = false;
 
-    // [RecvTask] 接收线程收到包的时刻（入队 worker 之前），prefix=时刻；
-    // 脚本按 reqId 与 [WorkerTask] ENTER 配对，算"接收→worker 执行"的排队时差
+    // [RecvTask] 接收线程收到包的时刻（入队 worker 之前）；deferred 版攒批打印
     if (recvLen >= sizeof(struct MsgHead)) {
-        hccp_run_info("[RecvTask] reqId=%u opcode=%u", recvMsgHead->asyncReqId, recvMsgHead->opcode);
+        struct timespec __rv;
+        (void)clock_gettime(CLOCK_REALTIME, &__rv);
+        long long __rvNs = (long long)__rv.tv_sec * 1000000000LL + (long long)__rv.tv_nsec;
+        DiagLog("[RecvTask] reqId=%u opcode=%u ts=%lldns\n",
+                recvMsgHead->asyncReqId, recvMsgHead->opcode, __rvNs);
     }
 
     // should handle RA_RS_HDC_SESSION_CLOSE on recv thread
@@ -148,6 +191,7 @@ STATIC void *RaAsyncPthread(void *arg)
     }
 
     hccp_info("thread [%d] is out, cleaning resources", getpid());
+    DiagFlush();  /* 退出前把攒批缓冲里剩余的诊断打出来 */
     RA_PTHREAD_MUTEX_LOCK(&gHdcAsyncInitPara.mutex);
     gHdcAsyncInitPara.threadStatus = THREAD_HALT;
     RA_PTHREAD_MUTEX_UNLOCK(&gHdcAsyncInitPara.mutex);
