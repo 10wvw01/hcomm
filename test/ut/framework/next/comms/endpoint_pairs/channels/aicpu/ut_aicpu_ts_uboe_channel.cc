@@ -15,6 +15,7 @@
 #include "aicpu/aicpu_ts_uboe_channel.h"
 
 #define private public
+#define protected public
 using namespace hcomm;
 
 class AicpuTsUboeChannelTest : public testing::Test {
@@ -195,6 +196,11 @@ TEST_F(AicpuTsUboeChannelTest, Ut_ProcessUboeState_AllStates_Transitions) {
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
     auto fakeSock = new FakeSocket();
 
+    MOCKER_CPP(&Hccl::Socket::GetAsyncStatus, Hccl::SocketStatus(Hccl::Socket::*)())
+        .stubs()
+        .will(returnValue(Hccl::SocketStatus::OK));
+    MOCKER_CPP(&Hccl::Socket::Destroy, void(Hccl::Socket::*)())
+        .stubs();
     MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
         .stubs()
         .with(mockcpp::any(), mockcpp::any())
@@ -227,7 +233,7 @@ TEST_F(AicpuTsUboeChannelTest, Ut_ProcessUboeState_AllStates_Transitions) {
     ch.bufferNum_ = 0;
 
     ch.channelStatus = ChannelStatus::SOCKET_OK;
-    ch.uboeStatus = AicpuTsUboeChannel::UboeStatus::INIT;
+    ch.uboeStatus = AicpuTsUboeChannel::UboeStatus::BUILD_CONN;
 
     // Drive through the state machine by repeatedly calling GetStatus to cover IsResReady() and SendDataSize().
     int iter = 0;
