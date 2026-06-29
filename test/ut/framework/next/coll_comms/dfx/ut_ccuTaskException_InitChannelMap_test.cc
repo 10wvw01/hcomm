@@ -4,7 +4,7 @@
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
@@ -86,24 +86,13 @@ TEST_F(InitChannelMapTest, Ut_GetChannels_When_AddDuplicateChannel_Expect_SetSiz
     EXPECT_EQ(channels.size(), 2u);
 }
 
-TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_KernelNullptr_Expect_ReturnParaError)
+TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_NoKernels_Expect_SuccessAndEmptyMap)
 {
-    MOCKER_CPP(&hcomm::CcuKernelMgr::GetKernel)
+    std::vector<hcomm::CcuKernel *> emptyKernels;
+
+    MOCKER_CPP(&hcomm::CcuKernelMgr::GetAllKernels)
         .stubs()
-        .will(returnValue(static_cast<hcomm::CcuKernel *>(nullptr)));
-
-    HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
-    EXPECT_EQ(ret, HCCL_E_PARA);
-}
-
-TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelsEmpty_Expect_SuccessAndEmptyMap)
-{
-    hcomm::CcuKernel kernel;
-    kernel.channels_.clear();
-
-    MOCKER_CPP(&hcomm::CcuKernelMgr::GetKernel)
-        .stubs()
-        .will(returnValue(&kernel));
+        .will(returnValue(emptyKernels));
 
     HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -112,14 +101,32 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelsEmpty_Expect_SuccessAn
     EXPECT_TRUE(g_channelIdToHandle.empty());
 }
 
-TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_HcommChannelGetFail_Expect_ReturnError)
+TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelsEmpty_Expect_SuccessAndEmptyMap)
+{
+    hcomm::CcuKernel kernel;
+    kernel.channels_.clear();
+    std::vector<hcomm::CcuKernel *> kernels = {&kernel};
+
+    MOCKER_CPP(&hcomm::CcuKernelMgr::GetAllKernels)
+        .stubs()
+        .will(returnValue(kernels));
+
+    HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    std::lock_guard<std::mutex> lock(g_channelMapMutex);
+    EXPECT_TRUE(g_channelIdToHandle.empty());
+}
+
+TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_HcommChannelGetFail_Expect_ChannelSkipped)
 {
     hcomm::CcuKernel kernel;
     kernel.channels_ = {0xABCD};
+    std::vector<hcomm::CcuKernel *> kernels = {&kernel};
 
-    MOCKER_CPP(&hcomm::CcuKernelMgr::GetKernel)
+    MOCKER_CPP(&hcomm::CcuKernelMgr::GetAllKernels)
         .stubs()
-        .will(returnValue(&kernel));
+        .will(returnValue(kernels));
 
     MOCKER(HcommChannelGet)
         .stubs()
@@ -127,19 +134,23 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_HcommChannelGetFail_Expect_Ret
         .will(returnValue(static_cast<HcommResult>(HCCL_E_PARA)));
 
     HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
-    EXPECT_NE(ret, HCCL_SUCCESS);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    std::lock_guard<std::mutex> lock(g_channelMapMutex);
+    EXPECT_TRUE(g_channelIdToHandle.empty());
 }
 
-TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelPtrNull_Expect_ReturnPtrError)
+TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelPtrNull_Expect_ChannelSkipped)
 {
     hcomm::CcuKernel kernel;
     kernel.channels_ = {0xABCD};
+    std::vector<hcomm::CcuKernel *> kernels = {&kernel};
 
     void *nullPtr = nullptr;
 
-    MOCKER_CPP(&hcomm::CcuKernelMgr::GetKernel)
+    MOCKER_CPP(&hcomm::CcuKernelMgr::GetAllKernels)
         .stubs()
-        .will(returnValue(&kernel));
+        .will(returnValue(kernels));
 
     MOCKER(HcommChannelGet)
         .stubs()
@@ -147,7 +158,10 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelPtrNull_Expect_ReturnPt
         .will(returnValue(static_cast<HcommResult>(0)));
 
     HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
-    EXPECT_EQ(ret, HCCL_E_PTR);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    std::lock_guard<std::mutex> lock(g_channelMapMutex);
+    EXPECT_TRUE(g_channelIdToHandle.empty());
 }
 
 TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_NormalSingleChannel_Expect_ChannelMapPopulated)
@@ -155,14 +169,15 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_NormalSingleChannel_Expect_Cha
     hcomm::CcuKernel kernel;
     ChannelHandle handle = 0xAAA;
     kernel.channels_ = {handle};
+    std::vector<hcomm::CcuKernel *> kernels = {&kernel};
 
     HcommChannelDesc desc{};
     CcuUrmaChannel channel(nullptr, desc);
     void *channelPtr = static_cast<Channel *>(&channel);
 
-    MOCKER_CPP(&hcomm::CcuKernelMgr::GetKernel)
+    MOCKER_CPP(&hcomm::CcuKernelMgr::GetAllKernels)
         .stubs()
-        .will(returnValue(&kernel));
+        .will(returnValue(kernels));
 
     MOCKER(HcommChannelGet)
         .stubs()
@@ -184,6 +199,7 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_MultipleChannels_Expect_Channe
     ChannelHandle handle1 = 0x100;
     ChannelHandle handle2 = 0x200;
     kernel.channels_ = {handle1, handle2};
+    std::vector<hcomm::CcuKernel *> kernels = {&kernel};
 
     HcommChannelDesc desc1{};
     HcommChannelDesc desc2{};
@@ -193,9 +209,9 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_MultipleChannels_Expect_Channe
     void *channelPtr1 = static_cast<Channel *>(&channel1);
     void *channelPtr2 = static_cast<Channel *>(&channel2);
 
-    MOCKER_CPP(&hcomm::CcuKernelMgr::GetKernel)
+    MOCKER_CPP(&hcomm::CcuKernelMgr::GetAllKernels)
         .stubs()
-        .will(returnValue(&kernel));
+        .will(returnValue(kernels));
 
     MOCKER(HcommChannelGet)
         .stubs()
@@ -222,4 +238,78 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_MultipleChannels_Expect_Channe
     }
     EXPECT_NE(values.find(handle1), values.end());
     EXPECT_NE(values.find(handle2), values.end());
+}
+
+TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_MultipleKernels_Expect_AllChannelsMapped)
+{
+    hcomm::CcuKernel kernel1;
+    hcomm::CcuKernel kernel2;
+    ChannelHandle handle1 = 0x100;
+    ChannelHandle handle2 = 0x200;
+    kernel1.channels_ = {handle1};
+    kernel2.channels_ = {handle2};
+    std::vector<hcomm::CcuKernel *> kernels = {&kernel1, &kernel2};
+
+    HcommChannelDesc desc1{};
+    HcommChannelDesc desc2{};
+    CcuUrmaChannel channel1(nullptr, desc1);
+    CcuUrmaChannel channel2(nullptr, desc2);
+
+    void *channelPtr1 = static_cast<Channel *>(&channel1);
+    void *channelPtr2 = static_cast<Channel *>(&channel2);
+
+    MOCKER_CPP(&hcomm::CcuKernelMgr::GetAllKernels)
+        .stubs()
+        .will(returnValue(kernels));
+
+    MOCKER(HcommChannelGet)
+        .stubs()
+        .with(eq(handle1), outBoundP(&channelPtr1))
+        .will(returnValue(static_cast<HcommResult>(0)));
+    MOCKER(HcommChannelGet)
+        .stubs()
+        .with(eq(handle2), outBoundP(&channelPtr2))
+        .will(returnValue(static_cast<HcommResult>(0)));
+
+    MOCKER_CPP(&CcuUrmaChannel::GetChannelId)
+        .stubs()
+        .will(returnValue(1u))
+        .then(returnValue(5u));
+
+    HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    std::lock_guard<std::mutex> lock(g_channelMapMutex);
+    EXPECT_EQ(g_channelIdToHandle.size(), 2u);
+    EXPECT_NE(g_channelIdToHandle.find(1), g_channelIdToHandle.end());
+    EXPECT_NE(g_channelIdToHandle.find(5), g_channelIdToHandle.end());
+    EXPECT_EQ(g_channelIdToHandle[1], handle1);
+    EXPECT_EQ(g_channelIdToHandle[5], handle2);
+}
+
+TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_NullptrKernelInList_Expect_Skipped)
+{
+    hcomm::CcuKernel kernel1;
+    ChannelHandle handle1 = 0x100;
+    kernel1.channels_ = {handle1};
+    std::vector<hcomm::CcuKernel *> kernels = {&kernel1, nullptr};
+
+    HcommChannelDesc desc{};
+    CcuUrmaChannel channel1(nullptr, desc);
+    void *channelPtr1 = static_cast<Channel *>(&channel1);
+
+    MOCKER_CPP(&hcomm::CcuKernelMgr::GetAllKernels)
+        .stubs()
+        .will(returnValue(kernels));
+
+    MOCKER(HcommChannelGet)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&channelPtr1))
+        .will(returnValue(static_cast<HcommResult>(0)));
+
+    HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    std::lock_guard<std::mutex> lock(g_channelMapMutex);
+    EXPECT_EQ(g_channelIdToHandle.size(), 1u);
 }

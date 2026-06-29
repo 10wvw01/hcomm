@@ -42,6 +42,8 @@ public:
 
     CcuKernel *GetCurrentKernel();
 
+    std::vector<CcuKernel *> GetAllKernels();
+
 private:
     explicit CcuKernelMgr() = default;
     ~CcuKernelMgr();
