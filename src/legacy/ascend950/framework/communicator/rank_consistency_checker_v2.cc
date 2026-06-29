@@ -50,6 +50,7 @@ HcclResult RankConsistencyCheckerV2::RecordRankTableCrcV2(u32 crc)
 
 HcclResult RankConsistencyCheckerV2::RecordCommIdV2(const std::string &commId)
 {
+    commIdCrcV2_.clear();
     u32 commIdCrc = 0;
     Hccl::CheckCrc checkCrc;
     HcclResult ret = checkCrc.CalcStringCrc(commId.c_str(), &commIdCrc);
@@ -159,7 +160,8 @@ bool RankConsistencyCheckerV2::CompareCrcArrayV2(const u32 *localArray,
     const std::string &categoryLabel)
 {
     bool isDiff = false;
-    for (u32 i = 0; i < nameSource.size(); i++) {
+    const u32 count = std::min(static_cast<u32>(nameSource.size()), MAX_CRC_LEN_V2);
+    for (u32 i = 0; i < count.size(); i++) {
         if (localArray[i] != remoteArray[i]) {
             const std::string &name = nameSource[i].name;
             HCCL_ERROR("[RankConsistencyCheckerV2::CompareCheckFrameV2] %s mismatch: [%s], local[%u], remote[%u].",

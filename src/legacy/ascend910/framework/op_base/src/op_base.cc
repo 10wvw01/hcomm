@@ -1295,10 +1295,6 @@ HcclResult HcclCreateSubCommConfig(HcclComm *comm, uint32_t rankNum, uint32_t *r
             CheckCcuMc2CompatMode();
             hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(*comm);
             CHK_PTR_NULL(hcclComm);
-            
-            const std::string &parentIdentifier = hcclComm->GetIdentifier();
-            s32 deviceLogicId = 0;
-            (void)hrtGetDeviceRefresh(&deviceLogicId);
             void* commV2 = hcclComm->GetCommunicatorV2();
             CHK_PTR_NULL(commV2);
             void* subCommV2 = nullptr;
