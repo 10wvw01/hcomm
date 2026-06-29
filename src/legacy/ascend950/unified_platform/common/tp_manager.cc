@@ -382,12 +382,6 @@ HcclResult CheckTpProtocol(const TpProtocol tpProtocol) {
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult TpManager::FinishGetTpInfoFromReq(RequestCtx completedReqCtx, const RaUbGetTpInfoParam &param,
-    TpInfo &tpInfo, const bool withSlPolicy)
-{
-    return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, withSlPolicy);
-}
-
 HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx,
     ReqQosMap &qosReqMap, ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo)
 {
@@ -408,9 +402,10 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
             static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
         RequestCtx completedReqCtx = std::move(it->second);
         qosReqMap.erase(it);
-        const HcclResult ret = FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, false);
         reqCtxLock.unlock();
-        return ret;
+        const HcclResult completeRet =
+            HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false);
+        return completeRet;
     }
     if (DeviceSupportsRaGetTpAttr(devPhyId)) {
         const struct HccpTpInfo *list = static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
@@ -426,9 +421,10 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
     }
     RequestCtx completedReqCtx = std::move(it->second);
     qosReqMap.erase(it);
-    const HcclResult ret = FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, false);
     reqCtxLock.unlock();
-    return ret;
+    const HcclResult completeRet =
+        HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false);
+    return completeRet;
 }
 
 // GetTpInfo 完成后写入缓存。useCnt 仅在 FindAndGetTpInfo 命中时 +1，此处不做引用计数。
@@ -537,16 +533,18 @@ HcclResult TpManager::RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo 
             case RequestCtx::ReqPhase::WAIT_TP_ATTR: {
                 RequestCtx completedReqCtx = std::move(it->second);
                 qosReqMap.erase(it);
-                const HcclResult ret = FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, true);
                 reqCtxLock.unlock();
-                return ret;
+                const HcclResult completeRet =
+                    HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, true);
+                return completeRet;
             }
             default: {
                 RequestCtx completedReqCtx = std::move(it->second);
                 qosReqMap.erase(it);
-                const HcclResult ret = FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, false);
                 reqCtxLock.unlock();
-                return ret;
+                const HcclResult completeRet =
+                    HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false);
+                return completeRet;
             }
         }
     }
@@ -601,9 +599,10 @@ HcclResult TpManager::GetTpAttr(const GetTpAttrParam &param, TpAttrInfo &tpAttrI
 
     TpAttrRequestCtx completedReqCtx = std::move(reqCtx);
     tpAttrReqCtxMap.erase(tpHandle);
-    const HcclResult ret = HandleCompletedTpAttrRequest(std::move(completedReqCtx), tpHandle, tpAttrInfo);
     reqCtxLock.unlock();
-    return ret;
+    const HcclResult completeRet =
+        HandleCompletedTpAttrRequest(std::move(completedReqCtx), tpHandle, tpAttrInfo);
+    return completeRet;
 }
 
 HcclResult TpManager::StartGetTpAttrRequest(const GetTpAttrParam &param,
