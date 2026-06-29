@@ -365,13 +365,28 @@ void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     conn->InlineWrite(reinterpret_cast<u8 *>(&inlineData), UB_INLINE_WRITE_SIZE, rmtBuffSliceLite,
                             cfg, stream, connOut);
 
+    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    // 注意: 一定要在展开下发DbSqe前调用, 否则如果下发DbSqe触发LaunchTask, AicpuTaskCache找不到当前WQE数组, 无法正确更新DbSqeLocation
+    const bool isReportTask = IsReportTask();
+    DbSqeProfInfo dbSqeProfInfo;
+    if (isReportTask) {
+        // 构造DbSqeProfInfo
+        dbSqeProfInfo.isValid = true;
+        dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_INLINE_WRITE;
+        dbSqeProfInfo.dstAddr = rmtBuffSliceLite.GetAddr();
+        dbSqeProfInfo.size = rmtBuffSliceLite.GetSize();
+        dbSqeProfInfo.locEid = GetLocEid();
+        dbSqeProfInfo.rmtEid = GetRmtEid();
+        dbSqeProfInfo.notifyId = rmtBuffSliceLite.GetAddr();
+    }
+    PostLaunchWqe(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
+
     // 构建rts 的 sqe
     BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
     HCCL_INFO("UbTransportLiteImpl::Post notifyId[0x%llx], pi=%u", rmtBuffSliceLite.GetAddr(), connOut.pi);
 
-    const bool isReportTask = IsReportTask();
-    DbSqeProfInfo dbSqeProfInfo;
     if (isReportTask) {
         TaskParam taskParam{};
         taskParam.taskType                 = TaskParamType::TASK_UB_INLINE_WRITE;
@@ -388,20 +403,7 @@ void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
         HCCL_INFO("[UbTransportLiteImpl::%s] locEid[%s], rmtEid[%s]", __func__, GetLocEid().Describe().c_str(), GetRmtEid().Describe().c_str());
 
         AddTaskCallback(stream, taskId, taskParam);
-
-        // 构造DbSqeProfInfo
-        dbSqeProfInfo.isValid = true;
-        dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_INLINE_WRITE;
-        dbSqeProfInfo.dstAddr = rmtBuffSliceLite.GetAddr();
-        dbSqeProfInfo.size = rmtBuffSliceLite.GetSize();
-        dbSqeProfInfo.locEid = GetLocEid();
-        dbSqeProfInfo.rmtEid = GetRmtEid();
-        dbSqeProfInfo.notifyId = rmtBuffSliceLite.GetAddr();
     }
-
-    // 展开下发WQE后, 按需缓存wqe及DbSqeIdx
-    // 注意: pendingSqeCnt在下发DbSqe前已备份
-    PostLaunchWqe(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
 }
 
 void UbTransportLiteImpl::Wait(u32 index, const StreamLite &stream)
