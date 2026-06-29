@@ -15,6 +15,7 @@ namespace CcuRep {
 class CcuRepRemPostSem : public CcuRepBase {
 public:
     CcuRepRemPostSem(const ChannelHandle channel, uint16_t semIndex, uint16_t mask);
+    ~CcuRepRemPostSem() override = default;
     bool        Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep) override;
     std::string Describe() override;
     uint32_t    GetMask() { return mask; }
