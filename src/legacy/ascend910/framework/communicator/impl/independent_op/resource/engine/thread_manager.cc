@@ -100,8 +100,8 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, std::vector<std::share
     return HCCL_SUCCESS;
 }
 
-HcclResult ThreadMgr::SupplementNotify(CommEngine engine, uint32_t threadNum, ThreadType type,
-    const ThreadConfig *config)
+HcclResult ThreadMgr::SupplementNotify(CommEngine engine, uint32_t threadNum, HcommThreadType type,
+    const HcommThreadConfig *config)
 {
     NotifyLoadType notifyLoadType;
     CHK_RET(GetNotifyLoadType(engine, type, notifyLoadType));
@@ -162,8 +162,8 @@ HcclResult ThreadMgr::SupplementThread(CommEngine engine, std::vector<std::share
     return HCCL_SUCCESS;
 }
 
-HcclResult ThreadMgr::SupplementThread(CommEngine engine, uint32_t supplementThreadNum, ThreadType type,
-    const ThreadConfig *config)
+HcclResult ThreadMgr::SupplementThread(CommEngine engine, uint32_t supplementThreadNum, HcommThreadType type,
+    const HcommThreadConfig *config)
 {
     NotifyLoadType notifyLoadType;
     StreamType streamType;
@@ -216,8 +216,8 @@ HcclResult ThreadMgr::SupplementThread(CommEngine engine, uint32_t supplementThr
     return HCCL_SUCCESS;
 }
 
-HcclResult ThreadMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum, ThreadType type,
-    const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
+HcclResult ThreadMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum, HcommThreadType type,
+    const HcommThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_PTR_NULL(threads);
     CHK_PTR_NULL(config);
@@ -276,7 +276,7 @@ HcclResult ThreadMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum,
 }
 
 HcclResult ThreadMgr::CreateAndInitThreads(CommEngine engine, StreamType streamType,
-    NotifyLoadType notifyLoadType, uint32_t threadNum, const ThreadConfig *config,
+    NotifyLoadType notifyLoadType, uint32_t threadNum, const HcommThreadConfig *config,
     std::vector<std::shared_ptr<Thread>> &newThreads)
 {
     for (uint32_t i = 0; i < threadNum; ++i) {
@@ -335,8 +335,8 @@ HcclResult ThreadMgr::StoreThreadsAndBuildHandleMap(CommEngine engine,
     return HCCL_SUCCESS;
 }
 
-HcclResult ThreadMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, ThreadType type,
-    const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
+HcclResult ThreadMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, HcommThreadType type,
+    const HcommThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_PTR_NULL(threads);
     CHK_PTR_NULL(config);

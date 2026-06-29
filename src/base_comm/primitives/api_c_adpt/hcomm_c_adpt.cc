@@ -614,14 +614,14 @@ HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, uint32_t not
 }
 
 HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
-    ThreadType type, const ThreadConfig *config, ThreadHandle *threads)
+    HcommThreadType type, const HcommThreadConfig *config, ThreadHandle *threads)
 {
     CHK_PTR_NULL(threads);
     CHK_PTR_NULL(config);
-    CHK_PRT_RET(type == THREAD_TYPE_INVALID, HCCL_ERROR("[%s] thread type[%d] is invalid",
+    CHK_PRT_RET(type == HCOMM_THREAD_TYPE_INVALID, HCCL_ERROR("[%s] thread type[%d] is invalid",
         __func__, static_cast<int32_t>(type)), (HcommResult)HCCL_E_PARA);
     CHK_PRT_RET(engine == COMM_ENGINE_AICPU_TS || engine == COMM_ENGINE_CPU_TS,
-        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use engine with ThreadType instead",
+        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use engine with HcommThreadType instead",
         __func__, static_cast<int32_t>(engine)), (HcommResult)HCCL_E_PARA);
     CHK_PRT_RET(engine == COMM_ENGINE_AIV || engine == COMM_ENGINE_CCU,
         HCCL_ERROR("[%s] commEngine[%d] AIV/CCU not supported, supported engines: CPU/AICPU",
@@ -645,7 +645,7 @@ HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
     newThreads.reserve(threadNum);
     for (uint32_t i = 0; i < threadNum; ++i) {
         CHK_PRT_RET(config[i].header.magicWord != HCOMM_THREAD_CONFIG_MAGIC_WORD,
-            HCCL_ERROR("[%s] config[%u] magicWord[0x%x] mismatch, expected[0x%x], call ThreadConfigInit first",
+            HCCL_ERROR("[%s] config[%u] magicWord[0x%x] mismatch, expected[0x%x], call HcommThreadConfigInit first",
                 __func__, i, config[i].header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), (HcommResult)HCCL_E_PARA);
         CHK_RET(hccl::ValidateThreadParams(1, config[i].notifyNumPerThread));
         std::shared_ptr<hccl::Thread> threadPtr;

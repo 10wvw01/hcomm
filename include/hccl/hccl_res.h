@@ -162,7 +162,7 @@ extern HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t t
  * @note config 的大小需要保证与 threadNum 长度一致
  */
 extern HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_t threadNum,
-    ThreadType type, const ThreadConfig *config, ThreadHandle *threads);
+    HcommThreadType type, const HcommThreadConfig *config, ThreadHandle *threads);
 
 /**
  * @brief 基于已有rts stream获取指定notifyNum的通信线程资源

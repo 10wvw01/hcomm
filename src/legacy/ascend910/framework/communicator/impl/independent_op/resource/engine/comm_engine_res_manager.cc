@@ -30,8 +30,8 @@ HcclResult CommEngineResMgr::Init(uint32_t threadNum, uint32_t notifyNumPerThrea
     return HCCL_SUCCESS;
 }
 
-HcclResult CommEngineResMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum, ThreadType type,
-    const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
+HcclResult CommEngineResMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum, HcommThreadType type,
+    const HcommThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_SMART_PTR_NULL(threadMgr_);
     uint32_t setThreadNum = threadMgr_->GetThreadNum();
@@ -40,8 +40,8 @@ HcclResult CommEngineResMgr::HcclThreadAcquireV2(CommEngine engine, uint32_t thr
     return threadMgr_->HcclThreadAcquireV2(engine, threadNum, type, config, threads, threadId);
 }
 
-HcclResult CommEngineResMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, ThreadType type,
-    const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
+HcclResult CommEngineResMgr::HcclThreadAcquire(CommEngine engine, uint32_t threadNum, HcommThreadType type,
+    const HcommThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId)
 {
     CHK_SMART_PTR_NULL(threadMgr_);
     uint32_t setThreadNum = threadMgr_->GetThreadNum();

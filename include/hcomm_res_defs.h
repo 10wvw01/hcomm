@@ -59,9 +59,9 @@ typedef uint64_t ThreadHandle;
  * @brief 线程类型枚举
  */
 typedef enum {
-    THREAD_TYPE_INVALID = -1,
-    THREAD_TYPE_TS = 0,
-} ThreadType;
+    HCOMM_THREAD_TYPE_INVALID = -1,
+    HCOMM_THREAD_TYPE_TS = 0,
+} HcommThreadType;
 
 static const uint32_t HCOMM_THREAD_CONFIG_MAGIC_WORD = 0x0f0f0f2f;
 static const uint32_t HCOMM_THREAD_CONFIG_VERSION = 1;
@@ -77,9 +77,9 @@ typedef struct {
     CommAbiHeader header;
     uint16_t notifyNumPerThread;
     uint8_t reserved[14];
-} ThreadConfig;
+} HcommThreadConfig;
 
-static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
+static inline HcommResult HcommThreadConfigInit(HcommThreadConfig *config, uint32_t num)
 {
     const HcommResult nullPointerErr = (HcommResult)2; // 对齐HCCL_E_PTR
     const HcommResult internalErr = (HcommResult)4; // 对齐HCCL_E_INTERNAL
@@ -89,13 +89,13 @@ static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
     }
 
     for (uint32_t idx = 0; idx < num; ++idx) {
-        errno_t memRet = memset_s(config, sizeof(ThreadConfig), 0, sizeof(ThreadConfig));
+        errno_t memRet = memset_s(config, sizeof(HcommThreadConfig), 0, sizeof(HcommThreadConfig));
         if (memRet != EOK) {
             return internalErr;
         }
         config->header.version = HCOMM_THREAD_CONFIG_VERSION;
         config->header.magicWord = HCOMM_THREAD_CONFIG_MAGIC_WORD;
-        config->header.size = sizeof(ThreadConfig);
+        config->header.size = sizeof(HcommThreadConfig);
         config->header.reserved = 0;
         config->notifyNumPerThread = 0;
         ++config;

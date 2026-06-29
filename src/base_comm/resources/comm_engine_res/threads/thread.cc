@@ -124,21 +124,21 @@ struct EnumPairHash {
     }
 };
 
-const std::unordered_map<std::pair<CommEngine, ThreadType>, NotifyLoadType, EnumPairHash> NOTIFY_TYPE_CONVERT = {
-    {{COMM_ENGINE_CPU, THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
-    {{COMM_ENGINE_CCU, THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
-    {{COMM_ENGINE_AIV, THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
-    {{COMM_ENGINE_AICPU, THREAD_TYPE_TS}, NotifyLoadType::DEVICE_NOTIFY},
+const std::unordered_map<std::pair<CommEngine, HcommThreadType>, NotifyLoadType, EnumPairHash> NOTIFY_TYPE_CONVERT = {
+    {{COMM_ENGINE_CPU, HCOMM_THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
+    {{COMM_ENGINE_CCU, HCOMM_THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
+    {{COMM_ENGINE_AIV, HCOMM_THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
+    {{COMM_ENGINE_AICPU, HCOMM_THREAD_TYPE_TS}, NotifyLoadType::DEVICE_NOTIFY},
 };
 
-const std::unordered_map<std::pair<CommEngine, ThreadType>, StreamType, EnumPairHash> STREAM_TYPE_CONVERT = {
-    {{COMM_ENGINE_CPU, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
-    {{COMM_ENGINE_CCU, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
-    {{COMM_ENGINE_AIV, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
-    {{COMM_ENGINE_AICPU, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_DEVICE},
+const std::unordered_map<std::pair<CommEngine, HcommThreadType>, StreamType, EnumPairHash> STREAM_TYPE_CONVERT = {
+    {{COMM_ENGINE_CPU, HCOMM_THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
+    {{COMM_ENGINE_CCU, HCOMM_THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
+    {{COMM_ENGINE_AIV, HCOMM_THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
+    {{COMM_ENGINE_AICPU, HCOMM_THREAD_TYPE_TS}, StreamType::STREAM_TYPE_DEVICE},
 };
 
-HcclResult GetNotifyLoadType(CommEngine engine, ThreadType threadType, NotifyLoadType &type)
+HcclResult GetNotifyLoadType(CommEngine engine, HcommThreadType threadType, NotifyLoadType &type)
 {
     auto iter = NOTIFY_TYPE_CONVERT.find(std::make_pair(engine, threadType));
     if (iter == NOTIFY_TYPE_CONVERT.end()) {
@@ -149,7 +149,7 @@ HcclResult GetNotifyLoadType(CommEngine engine, ThreadType threadType, NotifyLoa
     return HCCL_SUCCESS;
 }
 
-HcclResult GetStreamType(CommEngine engine, ThreadType threadType, StreamType &type)
+HcclResult GetStreamType(CommEngine engine, HcommThreadType threadType, StreamType &type)
 {
     auto iter = STREAM_TYPE_CONVERT.find(std::make_pair(engine, threadType));
     if (iter == STREAM_TYPE_CONVERT.end()) {
