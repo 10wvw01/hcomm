@@ -1198,6 +1198,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshDbSqe_(WqeTaskArrayInfo &wqeTaskAr
 HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam)
 {
+    FUNCTION_TRACE;
+    
     // 注意: 参考ub_transport_lite_impl.cc构造并上报TaskParam
 
     // 获取DbSqe对应的taskId
@@ -1336,7 +1338,7 @@ HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arra
     const uint64_t *memSizes, const uint32_t count, u64 beginTime)
 {
     FUNCTION_TRACE;
-    
+
     // 注意: 参考aicpu_ts_thread.cc构造并上报TaskParam
 
     // 获取SQE对应的sqeType和taskId
