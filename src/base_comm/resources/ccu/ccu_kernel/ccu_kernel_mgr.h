@@ -37,7 +37,7 @@ public:
 
     CcuResult Translate(const std::vector<CcuKernelHandle> &kernelHandles);
 
-    CcuKernel *GetKernel(CcuKernelHandle kernelHandle);
+    CcuKernel *GetKernel(const CcuKernelHandle kernelHandle);
     CcuResult UnRegister(CcuKernelHandle kernelHandle);
 
     CcuKernel *GetCurrentKernel();

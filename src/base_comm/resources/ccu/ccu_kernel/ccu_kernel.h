@@ -149,7 +149,7 @@ public:
 
     //运算重载 相关接口
     CcuResult VariableAssignImm(CcuVariableHandle var, uint64_t immediate);
-    CcuResult VariableAssignVar(CcuVariableHandle var, CcuVariableHandle varA);
+    CcuResult VariableAssignVar(CcuVariableHandle varHandle, CcuVariableHandle varA);
     CcuResult VariableAddVarToVar(CcuVariableHandle resVar,CcuVariableHandle varA, CcuVariableHandle varB);
     CcuResult AddressAssignImm(CcuAddressHandle addr, uint64_t immediate);
     CcuResult AddressAssignVar(CcuAddressHandle addr, CcuVariableHandle var);
@@ -203,7 +203,7 @@ public:
     CcuResult LoopGroupAddLoop(CcuLoopGroup group,
         CcuLoop loop, const CcuLoopConfig *config);
     CcuResult LoopGroupAddLoopFromVar(CcuLoopGroup group,
-        CcuLoop loop, CcuVariableHandle loopParamVar);
+        CcuLoop loop, CcuVariableHandle loopParamVarHandle);
 
     CcuResult FuncBlockLookup(const void *funcPtr, uint64_t *outHandle);
     CcuResult FuncBlockBegin(const void *funcPtr, uint64_t *outHandle);
