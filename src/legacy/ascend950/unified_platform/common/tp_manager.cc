@@ -236,7 +236,9 @@ static RdmaHandle ResolveUbRdmaHandle(const bool isSync, const uint32_t devPhyId
     return RdmaHandleManager::GetInstance().GetByIp(devPhyId, locAddr);
 }
 
-static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
+static constexpr size_t kIpArraySize = 16U;
+
+static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[kIpArraySize])
 {
     if (ipv4Str == nullptr || ipArr == nullptr) {
         return HcclResult::HCCL_E_PARA;
@@ -245,7 +247,7 @@ static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
     if (inet_pton(AF_INET, ipv4Str, &addr) != 1) {
         return HcclResult::HCCL_E_PARA;
     }
-    if (memset_s(ipArr, 16U, 0, 16U) != EOK) {
+    if (memset_s(ipArr, kIpArraySize, 0, kIpArraySize) != EOK) {
         return HcclResult::HCCL_E_INTERNAL;
     }
     const uint32_t ipNet = addr.s_addr;
@@ -434,17 +436,16 @@ HcclResult TpManager::StoreTpInfoResult(const RaUbGetTpInfoParam &param, TpInfo 
     std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
     auto &infoMap = GetInfoCtxMap(param.tpProtocol);
     auto &qosMap = infoMap[param.locAddr][param.rmtAddr];
-    const auto qIt = qosMap.find(qosKey);
-
-    if (qIt == qosMap.end()) {
+    if (qosMap.find(qosKey) == qosMap.end()) {
         qosMap[qosKey] = TpInfoCtx{tpInfo, 1U};
         return HcclResult::HCCL_SUCCESS;
     }
 
     // 缓存已存在：不再覆盖（避免并发后写覆盖先写的 tpHandle）；tpInfo 保持 GetTpInfo 本地结果。
-    if (qIt->second.tpInfo.tpHandle != tpInfo.tpHandle) {
+    const TpInfoCtx &cached = qosMap[qosKey];
+    if (cached.tpInfo.tpHandle != tpInfo.tpHandle) {
         HCCL_WARNING("[TpManager][%s] skip cache store, cached tpHandle[%llu] != local tpHandle[%llu] param[%s].",
-            __func__, qIt->second.tpInfo.tpHandle, tpInfo.tpHandle, param.Describe().c_str());
+            __func__, cached.tpInfo.tpHandle, tpInfo.tpHandle, param.Describe().c_str());
     }
     return HcclResult::HCCL_SUCCESS;
 }

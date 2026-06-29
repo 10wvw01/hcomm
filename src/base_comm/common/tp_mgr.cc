@@ -737,17 +737,16 @@ HcclResult TpMgr::CommitTpInfoToCache(const GetTpInfoParam &param, TpInfo &tpInf
     std::lock_guard<std::mutex> lock(GetInfoCtxMutex(param.tpProtocol));
     auto &infoMap = GetInfoCtxMap(param.tpProtocol);
     auto &rmtMap = infoMap[locAddr][rmtAddr];
-    const auto qIt = rmtMap.find(qosKey);
-
-    if (qIt == rmtMap.end()) {
+    if (rmtMap.find(qosKey) == rmtMap.end()) {
         rmtMap[qosKey] = TpInfoCtx{tpInfo, 1U};
         return HcclResult::HCCL_SUCCESS;
     }
 
     // 缓存已存在：不再覆盖（避免并发后写覆盖先写的 tpHandle）；tpInfo 保持 GetTpInfo 本地结果。
-    if (qIt->second.tpInfo.tpHandle != tpInfo.tpHandle) {
+    const TpInfoCtx &cached = rmtMap[qosKey];
+    if (cached.tpInfo.tpHandle != tpInfo.tpHandle) {
         HCCL_WARNING("[TpMgr][%s] skip cache store, cached tpHandle[%llu] != local tpHandle[%llu] param[%s].",
-            __func__, qIt->second.tpInfo.tpHandle, tpInfo.tpHandle, param.Describe().c_str());
+            __func__, cached.tpInfo.tpHandle, tpInfo.tpHandle, param.Describe().c_str());
     }
     return HcclResult::HCCL_SUCCESS;
 }
