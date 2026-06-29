@@ -584,14 +584,12 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
                 Rt91095StarsMemcpySqe *memcpySqePtr = (Rt91095StarsMemcpySqe *)sqeArrayPtr;
                 // 刷新地址
                 if (srcAddrRefreshInfo.needRefresh) {
-                    uint64_t newLocAddr = 0;
                     CHK_RET(RefreshTaskAddr_(memcpySqePtr->u.strideMode0.srcAddrLow, memcpySqePtr->u.strideMode0.srcAddrHigh,
-                        srcAddrRefreshInfo, baseAddrs, memSizes, count, &newLocAddr));
+                        srcAddrRefreshInfo, baseAddrs, memSizes, count, nullptr));
                 }
                 if (dstAddrRefreshInfo.needRefresh) {
-                    uint64_t newLocAddr = 0;
                     CHK_RET(RefreshTaskAddr_(memcpySqePtr->u.strideMode0.dstAddrLow, memcpySqePtr->u.strideMode0.dstAddrHigh,
-                        dstAddrRefreshInfo, baseAddrs, memSizes, count, &newLocAddr));
+                        dstAddrRefreshInfo, baseAddrs, memSizes, count, nullptr));
                 }
                 break;
             }
@@ -599,11 +597,10 @@ HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
                 Rt91095StarsWriteValueSqe *writeValueSqePtr = (Rt91095StarsWriteValueSqe *)sqeArrayPtr;
                 // 刷新地址
                 if (dstAddrRefreshInfo.needRefresh) {
-                    uint64_t newLocAddr = 0;
                     uint32_t addrLow = writeValueSqePtr->writeAddrLow;
                     uint32_t addrHigh = writeValueSqePtr->writeAddrHigh;
                     CHK_RET(RefreshTaskAddr_(addrLow, addrHigh,
-                        dstAddrRefreshInfo, baseAddrs, memSizes, count, &newLocAddr));
+                        dstAddrRefreshInfo, baseAddrs, memSizes, count, nullptr));
                     writeValueSqePtr->writeAddrLow = addrLow;
                     writeValueSqePtr->writeAddrHigh = addrHigh;
                 }                
