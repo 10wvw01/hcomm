@@ -79,34 +79,24 @@ public:
     }
 
     SocketConfig(const LinkData &link, const uint32_t listenPort, const std::string &tag)
-        : link(link), listeningPort(listenPort), tag(tag)
-    {
-        remoteRank = link.GetRemoteRankId();
-        role = link.GetLocalAddr() < link.GetRemoteAddr() ? SocketRole::SERVER : SocketRole::CLIENT;
- 
-        if (role == SocketRole::SERVER) { // server: tag_local_remote
-            hccpTag = tag + "_" + link.GetLocalAddr().GetIpStr() + "_" + link.GetRemoteAddr().GetIpStr() + 
-                      "_" + to_string(listenPort);
-        } else { // client: tag_remote_local
-            hccpTag = tag + "_" + link.GetRemoteAddr().GetIpStr() + "_" + link.GetLocalAddr().GetIpStr() + 
-                      "_" + to_string(listenPort);
-        }
-    }
+        : remoteRank(link.GetRemoteRankId()), link(link), listeningPort(listenPort), tag(tag),
+          role(link.GetLocalAddr() < link.GetRemoteAddr() ? SocketRole::SERVER : SocketRole::CLIENT),
+          hccpTag(role == SocketRole::SERVER
+                      ? tag + "_" + link.GetLocalAddr().GetIpStr() + "_" + link.GetRemoteAddr().GetIpStr() +
+                        "_" + to_string(listenPort)
+                      : tag + "_" + link.GetRemoteAddr().GetIpStr() + "_" + link.GetLocalAddr().GetIpStr() +
+                        "_" + to_string(listenPort))
+    {}
 
     SocketConfig(const LinkData &link, const uint32_t listenPort, const std::string &tag, const bool isServer)
-        : link(link), listeningPort(listenPort), tag(tag)
-    {
-        remoteRank = link.GetRemoteRankId();
-        role = isServer ? SocketRole::SERVER : SocketRole::CLIENT;
-
-        if (role == SocketRole::SERVER) { // server: tag_local_remote
-            hccpTag = tag + "_" + link.GetLocalAddr().GetIpStr() + "_" + link.GetRemoteAddr().GetIpStr() +
-                      "_" + to_string(listenPort);
-        } else { // client: tag_remote_local
-            hccpTag = tag + "_" + link.GetRemoteAddr().GetIpStr() + "_" + link.GetLocalAddr().GetIpStr() +
-                      "_" + to_string(listenPort);
-        }
-    }
+        : remoteRank(link.GetRemoteRankId()), link(link), listeningPort(listenPort), tag(tag),
+          role(isServer ? SocketRole::SERVER : SocketRole::CLIENT),
+          hccpTag(isServer
+                      ? tag + "_" + link.GetLocalAddr().GetIpStr() + "_" + link.GetRemoteAddr().GetIpStr() +
+                        "_" + to_string(listenPort)
+                      : tag + "_" + link.GetRemoteAddr().GetIpStr() + "_" + link.GetLocalAddr().GetIpStr() +
+                        "_" + to_string(listenPort))
+    {}
 
     SocketRole GetRole() const
     {
