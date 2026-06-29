@@ -5601,6 +5601,8 @@ namespace hccl
             HCCL_DEBUG("[HcclCommunicator][BuildCommPlanRank] comm plane ranks tlv length[%lu], ptr[%p], group[%s], "
                        "local user rankId[%u] ",
                        tlvLen, complanRankDevice_.ptr(), identifier_.c_str(), userRank_);
+            HCCL_RUN_INFO("[%s]build comm plane ranks success, group[%s], commPlaneRanks.size[%u]",
+                __func__, identifier_.c_str(), commPlaneRanks.size());
         }
         return HCCL_SUCCESS;
     }
