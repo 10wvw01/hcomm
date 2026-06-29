@@ -21,6 +21,11 @@ thread_local s32 hcclGroupDepth = 0;
 thread_local std::deque<std::shared_ptr<struct hcclAsyncJob>> hcclInitJobs;
 thread_local std::vector<HcclComm> hcclGroupCommList;
 
+HcclResult HcclAsyncJobLaunch()
+{
+    return asyncJobLaunch();
+}
+
 HcclResult HcclLegacyGroupStart()
 {
     hcclGroupDepth++;

@@ -20,6 +20,7 @@ extern "C" {
 
 HcclResult HcclLegacyGroupStart();
 HcclResult HcclLegacyGroupEnd();
+HcclResult HcclAsyncJobLaunch();
 
 #ifdef __cplusplus
 }
