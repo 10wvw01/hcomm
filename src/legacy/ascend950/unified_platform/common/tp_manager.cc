@@ -330,7 +330,8 @@ bool TpManager::CheckRequestResult(RequestHandle &reqHandle) const
 }
 
 HcclResult CheckTpProtocol(const TpProtocol tpProtocol) {
-    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP && tpProtocol != TpProtocol::UBOE) {
+    if (tpProtocol != TpProtocol::CTP && tpProtocol != TpProtocol::TP &&
+        tpProtocol != TpProtocol::UBOE && tpProtocol != TpProtocol::UBG) {
         HCCL_WARNING("[TpManager][%s] failed, tpProtocol[%d] is not supported.",
             __func__, tpProtocol);
         return HcclResult::HCCL_E_NOT_SUPPORT;
@@ -868,6 +869,7 @@ TpManager::InfoCtxMap& TpManager::GetInfoCtxMap(const TpProtocol tpProtocol)
         case TpProtocol::CTP:
             return ctpInfoMap;
         case TpProtocol::TP:
+        case TpProtocol::UBG:
             return tpInfoMap;
         case TpProtocol::UBOE:
             return uboeInfoMap;
@@ -882,6 +884,7 @@ TpManager::ReqCtxMap& TpManager::GetReqCtxMap(const TpProtocol tpProtocol)
         case TpProtocol::CTP:
             return ctpReqMap;
         case TpProtocol::TP:
+        case TpProtocol::UBG:
             return tpReqMap;
         case TpProtocol::UBOE:
             return uboeReqMap;
@@ -896,6 +899,7 @@ std::mutex& TpManager::GetInfoCtxMutex(const TpProtocol tpProtocol)
         case TpProtocol::CTP:
             return ctpInfoMutex;
         case TpProtocol::TP:
+        case TpProtocol::UBG:
             return tpInfoMutex;
         case TpProtocol::UBOE:
             return uboeInfoMutex;
@@ -910,6 +914,7 @@ std::mutex& TpManager::GetReqCtxMutex(const TpProtocol tpProtocol)
         case TpProtocol::CTP:
             return ctpReqMutex;
         case TpProtocol::TP:
+        case TpProtocol::UBG:
             return tpReqMutex;
         case TpProtocol::UBOE:
             return uboeReqMutex;

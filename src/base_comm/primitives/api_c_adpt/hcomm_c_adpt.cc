@@ -84,7 +84,8 @@ HcommResult CheckUbAttr(HcommChannelDesc &channelDesc)
 {
     if (channelDesc.remoteEndpoint.protocol != COMM_PROTOCOL_UBC_TP
         && channelDesc.remoteEndpoint.protocol != COMM_PROTOCOL_UBOE
-        && channelDesc.remoteEndpoint.protocol != COMM_PROTOCOL_UBC_CTP) {
+        && channelDesc.remoteEndpoint.protocol != COMM_PROTOCOL_UBC_CTP
+        && channelDesc.remoteEndpoint.protocol != COMM_PROTOCOL_UBG) {
         return HCCL_SUCCESS;
     }
 
@@ -298,7 +299,8 @@ HcommResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *en
     *endpointHandle = handle;
 
     if ((endpoint->loc.locType == ENDPOINT_LOC_TYPE_DEVICE)
-        && ((endpoint->protocol == COMM_PROTOCOL_UBC_CTP) || (endpoint->protocol == COMM_PROTOCOL_UBC_TP))) {
+        && ((endpoint->protocol == COMM_PROTOCOL_UBC_CTP) || (endpoint->protocol == COMM_PROTOCOL_UBC_TP)
+            || (endpoint->protocol == COMM_PROTOCOL_UBG))) {
         s32 devLogicIdSigned = HcclGetThreadDeviceId();
         CHK_PRT_RET(devLogicIdSigned < 0,
             HCCL_ERROR("[%s] HcclGetThreadDeviceId failed, ret[%d]", __func__, devLogicIdSigned), HCCL_E_INTERNAL);

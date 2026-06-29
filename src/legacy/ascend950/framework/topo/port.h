@@ -54,7 +54,8 @@ inline LinkProtoType LinkProtocol2LinkProtoType(LinkProtocol linkProtocol)
 {
     LinkProtoType linkType{};
     if (linkProtocol == LinkProtocol::UB_CTP || linkProtocol == LinkProtocol::UB_TP
-        || linkProtocol == LinkProtocol::UB_MEM || linkProtocol == LinkProtocol::UBOE) {
+        || linkProtocol == LinkProtocol::UB_MEM || linkProtocol == LinkProtocol::UBOE
+        || linkProtocol == LinkProtocol::UB_UBG) {
         linkType = LinkProtoType::UB;
     } else if (linkProtocol == LinkProtocol::ROCE) {
         linkType = LinkProtoType::RDMA;

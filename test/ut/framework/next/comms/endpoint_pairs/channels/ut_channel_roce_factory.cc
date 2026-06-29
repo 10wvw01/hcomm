@@ -29,7 +29,7 @@ namespace {
  * Init is invoked through Channel* / unique_ptr<Channel> inside Channel::CreateChannel. */
 using HostCpuRoceChannelInitFp = HcclResult (HostCpuRoceChannel::*)();
 using AicpuTsRoceChannelInitFp = HcclResult (AicpuTsRoceChannel::*)();
-using AicpuTsUrmaChannelInitFp = HcclResult (AicpuTsUrmaChannel::*)();
+using AicpuTsUrmaChannelInitFp = HcclResult (AicpuTsUbChannelBase::*)();
 using AivUbMemChannelInitFp = HcclResult (AivUbMemChannel::*)();
 using CcuUrmaChannelInitFp = HcclResult (CcuUrmaChannel::*)();
 

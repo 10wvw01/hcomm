@@ -1601,12 +1601,13 @@ static HrtRaUbJettyImportedOutParam ImportJetty(RdmaHandle handle, u8 *key, u32 
 
     info.in.ub.expImportCfg = cfg;
 
-    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE) {
+    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP &&
+        protocol != TpProtocol::UBOE && protocol != TpProtocol::UBG) {
         MACRO_THROW(NetworkApiException, StringFormat("[%s] failed, tp protocol[%s] is not expected.",
             __func__, protocol.Describe().c_str()));
     }
-    // tpType: 0->RTP, 1->CTP
-    info.in.ub.tpType = protocol == TpProtocol::TP ? 0 : 1;
+    // tpType: 0->RTP, 1->CTP (UBG uses RTP)
+    info.in.ub.tpType = (protocol == TpProtocol::TP || protocol == TpProtocol::UBG) ? 0 : 1;
 
     void *remQpHandle = nullptr;
     s32   ret         = RaCtxQpImport(handle, &info, &remQpHandle);
@@ -2230,7 +2231,7 @@ RequestHandle RaUbGetTpInfoAsync(const RdmaHandle rdmaHandle, const RaUbGetTpInf
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
-    cfg.flag.bs.rtp = tpProtocol == TpProtocol::TP ? 1 : 0;
+    cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
     cfg.flag.bs.uboe = tpProtocol == TpProtocol::UBOE ? 1 : 0;
     cfg.transMode = TransportModeT::CONN_RM; // 当前只使用RM Jetty
@@ -2266,8 +2267,9 @@ void RaUbGetTpInfo(const RdmaHandle rdmaHandle, const RaUbGetTpInfoParam &param,
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
-    cfg.flag.bs.rtp = tpProtocol == TpProtocol::TP ? 1 : 0;
+    cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
+    cfg.flag.bs.uboe = tpProtocol == TpProtocol::UBOE ? 1 : 0;
     cfg.transMode = TransportModeT::CONN_RM; // 当前只使用RM Jetty
     cfg.localEid = IpAddressToHccpEid(locAddr);
     HCCL_INFO("RaUbGetTpInfo cfg.localEid=%s", HccpEidDesc(cfg.localEid).c_str());
@@ -2318,12 +2320,13 @@ static RequestHandle ImportJettyAsync(RdmaHandle rdmaHandle, const HrtRaUbJettyI
 
     info->in.ub.expImportCfg = cfg;
 
-    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE) {
+    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP &&
+        protocol != TpProtocol::UBOE && protocol != TpProtocol::UBG) {
         MACRO_THROW(NetworkApiException, StringFormat("[%s] failed, tp protocol[%s] is not expected, %s.",
         __func__, protocol.Describe().c_str()));
     }
-    // tpType: 0->RTP, 1->CTP
-    info->in.ub.tpType = protocol == TpProtocol::TP ? 0 : 1;
+    // tpType: 0->RTP, 1->CTP (UBG uses RTP)
+    info->in.ub.tpType = (protocol == TpProtocol::TP || protocol == TpProtocol::UBG) ? 0 : 1;
 
     void *raReqHandle = nullptr;
     ret = RaCtxQpImportAsync(rdmaHandle, info, &remQpHandle, &raReqHandle);

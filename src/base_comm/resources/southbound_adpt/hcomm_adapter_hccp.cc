@@ -342,8 +342,8 @@ static HcclResult ImportJetty(const CtxHandle ctxHandle, u8 *key,
     info.in.ub.flag.bs.tokenPolicy = TOKEN_POLICY_PLAIN_TEXT;
 
     info.in.ub.expImportCfg = cfg;
-    // tp_type: 0->RTP, 1->CTP
-    info.in.ub.tpType = protocol == TpProtocol::RTP ? 0 : 1;
+    // tp_type: 0->RTP, 1->CTP (UBG uses RTP)
+    info.in.ub.tpType = (protocol == TpProtocol::RTP || protocol == TpProtocol::UBG) ? 0 : 1;
 
     void *remQpHandle = nullptr;
     int32_t ret = RaCtxQpImport(ctxHandle, &info, &remQpHandle);
@@ -420,8 +420,8 @@ static HcclResult ImportJettyAsync(CtxHandle ctxHandle, const HccpUbJettyImporte
         __func__, protocol.Describe().c_str());
         return HcclResult::HCCL_E_PARA;
     }
-    // tp_type: 0->RTP, 1->CTP
-    info->in.ub.tpType = protocol == TpProtocol::RTP ? 0 : 1;
+    // tp_type: 0->RTP, 1->CTP (UBG uses RTP)
+    info->in.ub.tpType = (protocol == TpProtocol::RTP || protocol == TpProtocol::UBG) ? 0 : 1;
 
     void *raReqHandle = nullptr;
     ret = RaCtxQpImportAsync(ctxHandle, info, &remQpHandle, &raReqHandle);
