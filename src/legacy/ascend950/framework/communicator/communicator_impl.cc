@@ -259,9 +259,6 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             RegisterKernel();
             InitDpuKernel();
             SetCommStatus(CommStatus::COMM_READY);
-            s32 deviceLogicId = 0;
-            aclrtGetDevice(&deviceLogicId);
-            hccl::RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordSubCommRankTableV2(rankIdsVec.size(), rankIdsVec.data());
         );
         return HcclResult::HCCL_SUCCESS;
     }
@@ -307,9 +304,6 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             InitDpuKernel();
             SetCommStatus(CommStatus::COMM_READY);
             SnapShotParser::GetInstance().SerializeSubCommInfo(commParams, subConfig, rankIdsVec, staticBinaryInfo);
-            s32 deviceLogicId = 0;
-            aclrtGetDevice(&deviceLogicId);
-            hccl::RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordSubCommRankTableV2(rankIdsVec.size(), rankIdsVec.data());
         );
         return HcclResult::HCCL_SUCCESS;
     } else {
@@ -326,7 +320,6 @@ HcclResult CommunicatorImpl::CreateSubComm(const CommParams &subCommParams, cons
             // 创建子虚拟拓扑
             std::unique_ptr<RankGraph> subRankGraph = rankGraph->CreateSubRankGraph(rankIds);
             // 初始化子通信域
-            subCommImpl->rankIdsVec = rankIds;
             CHK_RET(subCommImpl->Init(subCommParams, subRankGraph, devLogicId));
             auto rankIpPortMap = GetSocketManager().GetSubCommDeviceServerListenPortMap(rankIds);
             RankIpPortMapPtr rankIpPortMapPtr = std::make_shared<decltype(rankIpPortMap)>(std::move(rankIpPortMap));
