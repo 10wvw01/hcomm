@@ -19,7 +19,6 @@
 #include "rma_buffer_lite.h"
 #include "buffer.h"
 #include "rmt_rma_buf_slice_lite.h"
-#include "sqe.h"
 #include "sqe_v82.h"
 
 using Hccl::Rt91095StarsSqeType;
