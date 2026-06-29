@@ -80,12 +80,11 @@ static HcclResult PrepareThreadMgrParam(const std::vector<std::shared_ptr<Thread
     // 拷贝每个线程的 unique id
     for (u32 i = 0; i < opParam.threadNum; ++i) {
         const std::string &uid = newThreads[i]->GetUniqueId();
-        CHK_PRT_RET(uid.size() > THREAD_UNIQUE_ID_MAX_SIZE,
+        CHK_PRT_RET(uid.size() >= THREAD_UNIQUE_ID_MAX_SIZE,
             HCCL_ERROR("[%s] uid.size()[%llu] exceeds limitation[%u], return [%d].", __func__,
             static_cast<u64>(uid.size()), THREAD_UNIQUE_ID_MAX_SIZE, HCCL_E_MEMORY),
         HCCL_E_MEMORY);
-        size_t copyLen = std::min(uid.size(), static_cast<size_t>(THREAD_UNIQUE_ID_MAX_SIZE));
-        sRet = memcpy_s(opParam.threadParam[i], THREAD_UNIQUE_ID_MAX_SIZE, uid.c_str(), copyLen);
+        sRet = memcpy_s(opParam.threadParam[i], static_cast<size_t>(THREAD_UNIQUE_ID_MAX_SIZE), uid.c_str(), static_cast<size_t>(uid.size()));
         CHK_PRT_RET(sRet != EOK,
             HCCL_ERROR("[%s] memcpy_s failed, return [%d].", __func__, sRet),
             HCCL_E_MEMORY);
@@ -316,8 +315,7 @@ HcclResult AicpuLaunchMgr::NotifyKernelLaunchAlloc(std::vector<std::unique_ptr<L
         HCCL_ERROR("[AicpuLaunchMgr][%s] uid.size()[%llu] exceeds limitation[%u], return [%d].",
         __func__, static_cast<u64>(uid.size()), NOTIFY_UNIQUE_ID_MAX_SIZE, HCCL_E_MEMORY),
     HCCL_E_MEMORY);
-    size_t copyLen = std::min(uid.size(), static_cast<size_t>(NOTIFY_UNIQUE_ID_MAX_SIZE));
-    errno_t sRet = memcpy_s(opParam.notifyParam, NOTIFY_UNIQUE_ID_MAX_SIZE, uid.c_str(), copyLen);
+    errno_t sRet = memcpy_s(opParam.notifyParam, static_cast<size_t>(NOTIFY_UNIQUE_ID_MAX_SIZE), uid.c_str(), static_cast<size_t>(uid.size()));
     CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[AicpuLaunchMgr][%s] call memcpy_s failed, return [%d].", __func__, sRet),
         HCCL_E_MEMORY);
     // 打印每个字节
