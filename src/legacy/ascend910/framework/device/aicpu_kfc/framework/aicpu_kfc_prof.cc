@@ -78,7 +78,7 @@ void AicpuKfcProf::AddProfLoopCnt(u32 addCnt)
     HCCL_INFO("g_curLoopCnt set to %u", g_curLoopCnt);
 }
 
-void AicpuKfcProf::OutputProfLog(bool debugFlag, AicpuComProf *profInfo, AicpuComProf *backupProfInfo)
+void AicpuKfcProf::OutputProfLog(bool debugFlag, AicpuComProf *profInfo, AicpuComProf *backupProfInfo = nullptr)
 {
     if (!debugFlag || g_curLoopCnt < AC_MAX_PROF_LOOP - 1) {
         return;
