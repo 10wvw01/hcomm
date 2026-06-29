@@ -21,6 +21,7 @@
 #include "rtsq_a5.h"
 #include "profiling_handler_lite.h"
 #include "aicpu_ts_thread.h"
+#include "sqe.h"
 
 using Hccl::RtsqA5;
 using hccl::AicpuTsThread;
