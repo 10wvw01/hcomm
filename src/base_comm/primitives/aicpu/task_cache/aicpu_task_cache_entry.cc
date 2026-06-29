@@ -840,6 +840,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshOneSqe_(uint8_t *sqeArrayPtr, cons
 
 inline HcclResult AicpuTaskCacheEntry::LaunchSqeTasks_(const SqeArrayInfo &sqeArrayInfo)
 {
+    FUNCTION_TRACE;
+
     // 注意: rtsqPtr和sqeArray在AddSqeArray时已校验, 这里无需再校验
     RtsqA5 *rtsqA5Ptr = sqeArrayInfo.rtsqPtr;
     rtsqA5Ptr->LaunchNewTask(sqeArrayInfo.sqeArray, (u32)sqeArrayInfo.sqeCount);
@@ -1153,6 +1155,8 @@ inline HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(WqeTaskArrayInfo &wqeTask
 
 inline HcclResult AicpuTaskCacheEntry::RefreshDbSqe_(WqeTaskArrayInfo &wqeTaskArrayInfo)
 {
+    FUNCTION_TRACE;
+
     // 获取pi
     UbConnLite* ubConnLitePtr = wqeTaskArrayInfo.ubConnLitePtr; // 注意: AddWqeArray时已校验非空
     const uint16_t pi = ubConnLitePtr->GetPi();
@@ -1331,6 +1335,8 @@ inline HcclResult AicpuTaskCacheEntry::FillTaskParamReduce_(Hccl::TaskParam *tas
 HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arrayIdx, uint32_t sqeIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, u64 beginTime)
 {
+    FUNCTION_TRACE;
+    
     // 注意: 参考aicpu_ts_thread.cc构造并上报TaskParam
 
     // 获取SQE对应的sqeType和taskId
