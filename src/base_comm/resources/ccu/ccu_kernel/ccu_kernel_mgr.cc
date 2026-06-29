@@ -725,8 +725,10 @@ HcclResult CcuKernelMgr::LoadInstruction(const CcuRep::CcuInstrInfo &instrInfo, 
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devLogicId_), devPhyId));
 
     const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId};
-    struct CustomChannelInfoIn  inBuff{};
-    struct CustomChannelInfoOut outBuff{};
+    // struct CustomChannelInfoIn  inBuff{};
+    // struct CustomChannelInfoOut outBuff{};
+    CustomChannelInfoIn  inBuff{};
+    CustomChannelInfoOut outBuff{};
 
     // 设置操作码和通道数据
     inBuff.op                          = CcuOpcodeType::CCU_U_OP_SET_INSTRUCTION;
@@ -761,7 +763,7 @@ HcclResult CcuKernelMgr::TransRepSequenceToMicrocode(
         
         EXCEPTION_HANDLE_BEGIN
         const auto &instrInfo = translators[dieId][missionId]->Translate(
-            kernel->GetRepSequence(), kernel->GetInstrId(), isFuncBlock);
+            kernel, kernel->GetRepSequence(), kernel->GetInstrId(), isFuncBlock);
 
         CHK_RET(LoadInstruction(instrInfo, dieId));
 
