@@ -830,7 +830,7 @@ namespace hccl
         isShareComm_ = !cclBuffName_.empty();
 
         HCCL_DEBUG(
-            " userRank_: %u realUserRank_: %u userRankSize_: %u deviceLogicId_: %u deviceType_: %u commWorkMode_: %u.",
+            " userRank_: %u realUserRank_: %u userRankSize_: %u deviceLogicId_: %u deviceType_: %u commWorkMode_: %u",
             userRank_,
             realUserRank_,
             userRankSize_,
@@ -5601,6 +5601,8 @@ namespace hccl
             HCCL_DEBUG("[HcclCommunicator][BuildCommPlanRank] comm plane ranks tlv length[%lu], ptr[%p], group[%s], "
                        "local user rankId[%u] ",
                        tlvLen, complanRankDevice_.ptr(), identifier_.c_str(), userRank_);
+            HCCL_RUN_INFO("[%s]build comm plane ranks success, group[%s], commPlaneRanks.size[%u]",
+                __func__, identifier_.c_str(), commPlaneRanks.size());
         }
         return HCCL_SUCCESS;
     }
