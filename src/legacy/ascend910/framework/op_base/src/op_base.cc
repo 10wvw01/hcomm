@@ -76,9 +76,13 @@ HcclResult CallMsprofReportHostApi(hccl::hcclComm* hcclComm, HcclCMDType cmdType
 
         u32 numBlocks = 0;
         hcclComm->GetNumBlocks(numBlocks);
-
-        uint64_t groupName = hrtMsprofGetHashId(hcclComm->GetIdentifier().c_str(), hcclComm->GetIdentifier().length());
-        HCCL_INFO("[%s] groupName[%llu], groupNameStr[%s]", __func__, groupName, hcclComm->GetIdentifier().c_str());
+        std::string identifierWithUdi = hcclComm->GetIdentifier(); // 若用户自定义了udi，groupname拼接udi
+        std::string udi = hcclComm->GetUdi();
+        if (!udi.empty() && udi != "Unspecified") {
+            identifierWithUdi = udi + identifierWithUdi;
+        }
+        uint64_t groupName = hrtMsprofGetHashId(identifierWithUdi.c_str(), identifierWithUdi.length());
+        HCCL_INFO("[%s] groupName[%llu], groupNameStr[%s]", __func__, groupName, identifierWithUdi.c_str());
         CHK_RET_AND_PRINT_IDE(ProfilingManagerPub::CallMsprofReportHostApi(cmdType, beginTime, count, dataType, algType,
             groupName, numBlocks), tag.c_str());
     }
@@ -160,7 +164,7 @@ HcclOpInfoCtx &GetHcclOpInfoCtx(void)
         auto &opHcomInfo = GetOpHcomInfo(i);
         if (opHcomInfo.isUsed) {
             g_hcclDeviceId = i;
-            HCCL_INFO("[GetHcclOpInfoCtx] Not set device, Used g_hcclDeviceId[%u] ", i);
+            HCCL_INFO("[GetHcclOpInfoCtx] Not set device, Used g_hcclDeviceId[%d] ", i);
             return opHcomInfo;
         }
     }
@@ -2954,7 +2958,7 @@ HcclResult HcclSendInner(void* sendBuf, uint64_t count, HcclDataType dataType, u
                     HcclComm comm, aclrtStream stream)
 {
     // 入参合法性校验
-    CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return HcclSendInner success"), HCCL_SUCCESS);
+    CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return HcclSendInner success."), HCCL_SUCCESS);
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(sendBuf);
     CHK_PTR_NULL(stream);
@@ -3055,7 +3059,7 @@ HcclResult HcclRecvInner(void* recvBuf, uint64_t count, HcclDataType dataType, u
                     HcclComm comm, aclrtStream stream)
 {
     // 入参合法性校验
-    CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return HcclRecvInner success"), HCCL_SUCCESS);
+    CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return HcclRecvInner success."), HCCL_SUCCESS);
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(recvBuf);
     CHK_PTR_NULL(stream);
@@ -4868,10 +4872,8 @@ int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb)
             HCCL_ERROR_CODE(ret)), ret);
     } else {
         std::string commId = hcclComm->GetIdentifier();
-        if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-            return HCCL_E_NOT_FOUND;
-        }
-        ret =  g_taskServiceMap[commId]->TaskRegister(msgTag, cb);
+        CHK_RET(HcclCheckTaskServiceExist(commId, g_hcclDeviceId));
+        ret = g_taskServiceMap[commId][g_hcclDeviceId]->TaskRegister(msgTag, cb);
         CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HcclTaskRegister] TaskRegister failed, ret[0x%016llx]",
             HCCL_ERROR_CODE(ret)), ret);
         return HCCL_SUCCESS;
@@ -4906,10 +4908,8 @@ int32_t HcclTaskUnRegister(HcclComm comm,  const char *msgTag)
         return HcclTaskUnRegisterV2(commV2, msgTag);
     } else {
         std::string commId = hcclComm->GetIdentifier();
-        if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-            return HCCL_E_NOT_FOUND;
-        }
-        return g_taskServiceMap[commId]->TaskUnRegister(msgTag);
+        CHK_RET(HcclCheckTaskServiceExist(commId, g_hcclDeviceId));
+        return g_taskServiceMap[commId][g_hcclDeviceId]->TaskUnRegister(msgTag);
     }
 #endif
     return HCCL_E_NOT_SUPPORT;
