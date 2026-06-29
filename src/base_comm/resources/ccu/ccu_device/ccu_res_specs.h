@@ -164,10 +164,6 @@ private:
     int32_t devLogicId_{0};
     uint32_t devPhyId_{0};
     ServeMode serveMode_{ServeMode::ARMX86}; // 默认按a+x模式，规避使用部分ccua
-    CcuVersion ccuVersion_{CcuVersion::CCU_INVALID};
-    std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags_{}; // 根据资源规格的记录可用的die
-    std::array<CcuResSpecInfo, CCU_MAX_IODIE_NUM> resSpecs_{};
-};
 
 HcclResult CheckDieValid(const std::string &funcName, const int32_t devLogicId, const uint8_t dieId,
     bool dieEnableFlag);
