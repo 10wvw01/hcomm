@@ -13,6 +13,8 @@
 #include <thread>
 #include <chrono>
 
+#include "env_config.h"
+
 #define private public
 #define protected public
 #include "detect_connect_anomalies.h"
