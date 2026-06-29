@@ -15,7 +15,7 @@
 5. **异常状态传播**：节点 `LOST` 或 `CQE_ERR` 状态通过 Ring 链路向其他邻居广播（`SetStatus` → `errRankQueue_` → `ProcessExceptionEvent` → `SendFrame`）。
 6. **错误信息上抛**：通过 `__attribute__((constructor))` 注册的 `GetCqeErrInfoFromTaskException` 回调，将 AICPU/CCU 任务的 CQE 错误归集到 `cqeErrInfo_`，并以 `SetStatus(..., CLUSTER_MONITOR_CQE_ERR, true)` 触发广播；查询接口 `GetErrStatusVecFromCluserMonitor` 按优先级（CQE_ERR > LOST）格式化错误描述返回给上层。
 
-模块整体属于 DFX（Design For X）范畴，是 HCCL 在集群级提供"进程卡住 / 网络断连 / 对端 CoreDump"可观测性的关键组件。
+模块整体属于 DFX（Design For X）范畴，是 HCCL 在集群级提供"网络断连 / 对端 CoreDump"可观测性的关键组件。
 
 ---
 
