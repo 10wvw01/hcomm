@@ -102,13 +102,24 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
             ret, funcInfo->kernelFuncName), HCCL_E_RUNTIME);
 
     // 3. 准备参数并 append
-    HcclP2pKernelParam params;
-    params.sendRecvThread = sendRecvThread;
-    memset_s(params.opParams, P2P_MAX_ARG_SIZE, 0, P2P_MAX_ARG_SIZE);
-    memcpy_s(params.opParams, P2P_MAX_ARG_SIZE, funcArgs, argSize);
+    // HcclP2pKernelParam params;
+    // params.sendRecvThread = sendRecvThread;
+    // memset_s(params.opParams, P2P_MAX_ARG_SIZE, 0, P2P_MAX_ARG_SIZE);
+    // memcpy_s(params.opParams, P2P_MAX_ARG_SIZE, funcArgs, argSize);
 
-    aclrtParamHandle paraHandle;
-    ret = aclrtKernelArgsAppend(argsHandle, &params, sizeof(HcclP2pKernelParam), &paraHandle);
+    // aclrtParamHandle paraHandle;
+    // ret = aclrtKernelArgsAppend(argsHandle, &params, sizeof(HcclP2pKernelParam), &paraHandle);
+    // CHK_PRT_RET(ret != ACL_SUCCESS,
+    //     HCCL_ERROR("[aclrtKernelArgsAppend]errNo[0x%016llx] args append failed, kernelName:%s",
+    //         ret, funcInfo->kernelFuncName), HCCL_E_RUNTIME);
+    
+    aclrtParamHandle paraHandleOp, paraHandleThread;
+    void *opParams = const_cast<void*>(funcArgs);
+    ret = aclrtKernelArgsAppend(argsHandle, &sendRecvThread, sizeof(ThreadHandle), &paraHandleThread);
+    CHK_PRT_RET(ret != ACL_SUCCESS,
+        HCCL_ERROR("[aclrtKernelArgsAppend]errNo[0x%016llx] args append failed, kernelName:%s",
+            ret, funcInfo->kernelFuncName), HCCL_E_RUNTIME);
+    ret = aclrtKernelArgsAppend(argsHandle, opParams, argSize, &paraHandleOp);
     CHK_PRT_RET(ret != ACL_SUCCESS,
         HCCL_ERROR("[aclrtKernelArgsAppend]errNo[0x%016llx] args append failed, kernelName:%s",
             ret, funcInfo->kernelFuncName), HCCL_E_RUNTIME);
