@@ -227,7 +227,7 @@ void CcuConnection::Serialize(std::vector<char> &dtoData)
         (void)memcpy_s(patchedKey, sizeof(patchedKey), outParam.key, outParam.keySize);
         // RsJettyKeyInfo 布局中 jettyId.eid 位于 key 起始，patch 为链路 EID
         if (outParam.keySize >= URMA_EID_LEN) {
-            (void)memcpy_s(patchedKey, outParam.keySize, locAddr_.GetEid().raw, URMA_EID_LEN);
+            (void)memcpy_s(patchedKey, HRT_UB_QP_KEY_MAX_LEN, locAddr_.GetEid().raw, URMA_EID_LEN);
         }
         dtoStream << patchedKey;
         dtoStream << outParam.keySize;

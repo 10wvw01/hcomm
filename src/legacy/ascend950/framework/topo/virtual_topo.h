@@ -165,11 +165,8 @@ public:
         if (rhs.portGroupSize < portGroupSize) {
             return false;
         }
-        if (fullmesh < rhs.fullmesh) {
-            return true;
-        }
-        if (rhs.fullmesh < fullmesh) {
-            return false;
+        if (fullmesh != rhs.fullmesh) {
+            return !fullmesh;
         }
         if (localPortId_ < rhs.localPortId_) {
             return true;
