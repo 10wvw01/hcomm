@@ -930,13 +930,25 @@ CcuResult CcuKernel::IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
     auto targetVar = CcuRep::CreateVariable(this);
     auto expectVar = CcuRep::CreateVariable(this);
 
-    // Invert condition: "if EQ, execute block" means "jump over block when NE"
+    // Invert condition: "if <cond>, execute block" means "jump over block when !<cond>"
     std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
     if (condType == CCU_CONDITION_EQ) {
         jump = std::make_shared<CcuRep::CcuRepJumpNE>(
             insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
     } else if (condType == CCU_CONDITION_NE) {
         jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
+            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_LT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGE>(
+            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_LE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGT>(
+            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_GT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLE>(
+            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_GE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLT>(
             insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
     } else {
         HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
@@ -1048,6 +1060,18 @@ CcuResult CcuKernel::WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
     } else if (condType == CCU_CONDITION_NE) {
         jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
             insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_LT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGE>(
+            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_LE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGT>(
+            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_GT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLE>(
+            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_GE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLT>(
+            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
     } else {
         HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
         return CcuResult::CCU_E_PARA;
@@ -1139,6 +1163,18 @@ CcuResult CcuKernel::DoWhileEnd(CcuVariableHandle varHandle, uint64_t immediate,
             insGenerator, beginLabelStr, targetVar, expectVar, *variable, immediate);
     } else if (condType == CCU_CONDITION_NE) {
         jump = std::make_shared<CcuRep::CcuRepJumpNE>(
+            insGenerator, beginLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_LT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLT>(
+            insGenerator, beginLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_LE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLE>(
+            insGenerator, beginLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_GT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGT>(
+            insGenerator, beginLabelStr, targetVar, expectVar, *variable, immediate);
+    } else if (condType == CCU_CONDITION_GE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGE>(
             insGenerator, beginLabelStr, targetVar, expectVar, *variable, immediate);
     } else {
         HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
