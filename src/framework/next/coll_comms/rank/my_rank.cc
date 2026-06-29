@@ -308,6 +308,12 @@ HcclResult MyRank::GetEndpointPairFromChannel(const HcclChannelDesc &channelDesc
     return HCCL_SUCCESS;
 }
 
+inline std::string AddProtocolToSocketTag(const std::string &socketTag, const HcclChannelDesc* channelDescs)
+{
+    std::string newSocketTag = socketTag + "_protocol_" + std::to_string(channelDescs->channelProtocol);
+ 	return newSocketTag;
+}
+
 HcclResult MyRank::BatchServerInitForChannels(const HcclChannelDesc* channelDescs, uint32_t channelNum,
     const std::string &socketTag, ReuseSocketIdxMap &reuseSocketIdxMap)
 {
@@ -333,7 +339,8 @@ HcclResult MyRank::BatchServerInitForChannels(const HcclChannelDesc* channelDesc
         rankGraph_->GetDeviceId(rankId_, &devicePhyId);
         rankGraph_->GetDeviceId(remoteRank, &remoteDevicePhyId);
 
-        auto ret = endpointPair->ServerInit(rankId_, remoteRank, socketTag, reuseIdx, devicePhyId, remoteDevicePhyId);
+        const std::string socketTagAddProto = AddProtocolToSocketTag(socketTag, &channelDescs[i]);
+ 	    auto ret = endpointPair->ServerInit(rankId_, remoteRank, socketTagAddProto, reuseIdx, devicePhyId, remoteDevicePhyId);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] ServerInitFailed, channelIndex[%u], remoteRank[%u], protocol[%d] reuseIdx[%u]",
                 __func__, i, remoteRank, channelDescs[i].localEndpoint.protocol, reuseIdx),
@@ -367,10 +374,11 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
         HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u]", rankId_, devicePhyId);
         HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u]", remoteRank, remoteDevicePhyId);
         Hccl::Socket* socket = nullptr;
-        auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRank, socketTag, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
+        const std::string socketTagAddProto = AddProtocolToSocketTag(socketTag, &channelDescs[i]);
+        auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRank, socketTagAddProto, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] failed to get socket, channelIndex[%u], remoteRank[%u], protocol[%d], reuseIdx[%u], tag[%s]",
-                __func__, i, remoteRank, channelDescs[i].localEndpoint.protocol, reuseIdx, socketTag.c_str()),
+                __func__, i, remoteRank, channelDescs[i].localEndpoint.protocol, reuseIdx, socketTagAddProto.c_str()),
             ret);
         CHK_PTR_NULL(socket);
 
@@ -657,13 +665,15 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
     return HCCL_SUCCESS;
 }
 
+constexpr u32 CCU_MS_SQDEPTH = 128;    // CCU_MS的sqDepth
+constexpr u32 CCU_SCHED_SQDEPTH = 16;  // CCU_SCHED的sqDepth
 HcclResult MyRank::ConfigSqDepthByExpansionMode(CommEngine engine, HcommChannelDesc& hcommDesc) const
 {
     if (engine == COMM_ENGINE_CCU) {
         if (opExpansionMode_ == CCU_MS_MODE) {
-            hcommDesc.ubAttr.sqDepth = 128;
+            hcommDesc.ubAttr.sqDepth = CCU_MS_SQDEPTH;
         } else if (opExpansionMode_ == CCU_SCHED_MODE) {
-            hcommDesc.ubAttr.sqDepth = 16;
+            hcommDesc.ubAttr.sqDepth = CCU_SCHED_SQDEPTH;
         } else {
             HCCL_ERROR("[%s] unexpected op expansion mode[%u] for ccu,", __func__, opExpansionMode_);
             return HCCL_E_INTERNAL;
@@ -760,6 +770,7 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     return HCCL_E_NOT_SUPPORT;
 }
 
+constexpr u32 TEMP_VECTOR_SIZE = 500;
 HcclResult MyRank::ChannelGetHcclBuffer(ChannelHandle channel, void **buffer, uint64_t *size)
 {
     CHK_PTR_NULL(buffer);
@@ -768,8 +779,8 @@ HcclResult MyRank::ChannelGetHcclBuffer(ChannelHandle channel, void **buffer, ui
     u32 memNum = 0;  // 接收内存块数量
     /* 实现获取buffer Num的接口，此处Size为500的vector暂存 */
     // 临时方案，暂时写死大小，后续需定下正式修改方案整改
-    std::vector<CommMem *> remoteMemList(500);
-    std::vector<char *> memTags(500);
+    std::vector<CommMem *> remoteMemList(TEMP_VECTOR_SIZE);
+    std::vector<char *> memTags(TEMP_VECTOR_SIZE);
     CHK_RET(static_cast<HcclResult>(HcommChannelGetRemoteMem(channel, remoteMemList.data(), &memNum, memTags.data())));
 
     for (u32 i = 0; i < memNum; i++) {

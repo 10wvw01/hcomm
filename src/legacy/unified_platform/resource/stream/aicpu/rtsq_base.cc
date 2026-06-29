@@ -108,7 +108,7 @@ u32 RtsqBase::QueryCqeStatus() const
     return QuerySqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_CQE_STATUS);
 }
 
-void RtsqBase::ConfigSqStatusByType(drvSqCqPropType_t givenType, u32 value)
+void RtsqBase::ConfigSqStatusByType(drvSqCqPropType_t givenType, u32 value) const
 {
     halSqCqConfigInfo configInfo;
     configInfo.tsId     = 0;
@@ -126,12 +126,12 @@ void RtsqBase::ConfigSqStatusByType(drvSqCqPropType_t givenType, u32 value)
     }
 }
 
-void RtsqBase::ConfigSqTail(u32 value)
+void RtsqBase::ConfigSqTail(u32 value) const
 {
     HCCL_INFO("RtsqBase::%s, value=%u", __func__, value);
     ConfigSqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_TAIL, value);
 }
-void RtsqBase::ConfigDisableToEnable(u32 value)
+void RtsqBase::ConfigDisableToEnable(u32 value) const
 {
     HCCL_INFO("RtsqBase::%s, value=%u", __func__, value);
     ConfigSqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_DISABLE_TO_ENABLE, value);

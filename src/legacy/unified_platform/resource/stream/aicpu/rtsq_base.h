@@ -232,8 +232,8 @@ protected:
 
     std::string GetHwSqDescribe() const;
 
-    void ConfigSqTail(u32 value);
-    void ConfigDisableToEnable(u32 value);
+    void ConfigSqTail(u32 value) const;
+    void ConfigDisableToEnable(u32 value) const;
 
     inline void SetTaskIdBySqeId()
     {
@@ -251,7 +251,7 @@ private:
     u32 QueryCqeStatus() const;
 
     u32 QuerySqStatusByType(drvSqCqPropType_t givenType) const;
-    void ConfigSqStatusByType(drvSqCqPropType_t givenType, u32 value);
+    void ConfigSqStatusByType(drvSqCqPropType_t givenType, u32 value) const;
 };
 
 } // namespace Hccl

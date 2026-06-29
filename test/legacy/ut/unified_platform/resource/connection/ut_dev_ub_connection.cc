@@ -64,7 +64,7 @@ protected:
 
 TEST_F(DevUbConnectionTest, rma_ub_connection_get_status_return_exchanging_and_ok)
 {
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
     // Given
     RdmaHandle rdmaHandle = (void *)0x1000000;
 
@@ -139,7 +139,7 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_get_rma_conn_lite)
 
 TEST_F(DevUbConnectionTest, rma_ub_connection_getstatus_change_status_ready)
 {
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
     // construct DevUbConnection
     RdmaHandle rdmaHandle = (void *)0x1000000;
 
@@ -860,7 +860,7 @@ TEST_F(DevUbConnectionTest, rma_ub_connection_ready_import_jetty)
 TEST_F(DevUbConnectionTest, tp_import_test)
 {
     MOCKER(HrtGetDevicePhyIdByIndex).defaults().will(returnValue(static_cast<s32>(0)));
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
     // construct DevUbConnection
     RdmaHandle rdmaHandle = (void *)0x1000000;
 
@@ -888,7 +888,7 @@ TEST_F(DevUbConnectionTest, tp_import_test)
 
 TEST_F(DevUbConnectionTest, ctp_import_test)
 {
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
     // construct DevUbConnection
     RdmaHandle rdmaHandle = (void *)0x1000000;
 
@@ -977,7 +977,7 @@ TEST_F(DevUbConnectionTest, Ut_Describe_Tp_Mode)
 
 TEST_F(DevUbConnectionTest, Ut_ImportRmtDto)
 {
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_E_NOT_FOUND));
+    MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HCCL_E_NOT_FOUND));
     MOCKER_CPP(&DevUbConnection::ThrowAbnormalStatus).stubs();
     // Given
     RdmaHandle rdmaHandle = (void *)0x1000000;
@@ -992,7 +992,7 @@ TEST_F(DevUbConnectionTest, Ut_ImportRmtDto)
     devUbConnection.tpProtocol = TpProtocol::UBOE;
     devUbConnection.ImportRmtDto();
     GlobalMockObject::verify();
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&DevUbConnection::ThrowAbnormalStatus).stubs();
     devUbConnection.ImportRmtDto();
     GlobalMockObject::verify();
@@ -1025,7 +1025,7 @@ TEST_F(DevUbConnectionTest, Ut_DevUsed_DeferJettyUntilTpReady_And_MapQos)
 {
     GlobalMockObject::verify();
     gCapturedJettyCreateQos = 0U;
-    MOCKER_CPP(&DevUbConnection::GetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtRaGetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(RaUbCreateJettyAsync).stubs().will(invoke(CaptureQosRaUbCreateJettyAsync));
     MOCKER_CPP(&TpManager::GetTpInfo)
         .stubs()
@@ -1048,7 +1048,7 @@ TEST_F(DevUbConnectionTest, Ut_DevUsed_DeferJettyUntilTpReady_And_MapQos)
     EXPECT_EQ(devUbConnection.ubConnStatus, DevUbConnection::UbConnStatus::TP_INFO_GETTING);
     EXPECT_EQ(devUbConnection.GetStatus(), RmaConnStatus::INIT);
     EXPECT_EQ(devUbConnection.ubConnStatus, DevUbConnection::UbConnStatus::JETTY_CREATING);
-    EXPECT_EQ(devUbConnection.qos_, static_cast<u8>(6U));
+    EXPECT_EQ(devUbConnection.qos_, requestQos);
     EXPECT_EQ(gCapturedJettyCreateQos, static_cast<u8>(6U));
     EXPECT_EQ(devUbConnection.GetStatus(), RmaConnStatus::EXCHANGEABLE);
     GlobalMockObject::verify();
@@ -1067,6 +1067,8 @@ TEST_F(DevUbConnectionTest, Ut_CreateJetty_PassesConfiguredQos)
     DevUbCtpConnection devUbCtpConn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(), OpMode::OPBASE,
         false, HrtUbJfcMode::STARS_POLL, IpAddress(), IpAddress(), 5U);
     devUbCtpConn.tpInfo.tpHandle = 0x100ULL;
+    devUbCtpConn.tpInfo.hasMappedJettyPriority = true;
+    devUbCtpConn.tpInfo.mappedJettyPriority = 5U;
     devUbCtpConn.CreateJetty(false);
     EXPECT_EQ(gCapturedJettyCreateQos, static_cast<u8>(5U));
     GlobalMockObject::verify();

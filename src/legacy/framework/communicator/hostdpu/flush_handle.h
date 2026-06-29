@@ -17,7 +17,7 @@
 #include "rdma_handle_manager.h"
 
 namespace Hccl {
-constexpr u64 FLUSH_BUFFER_SIZE = 8;  // 每次读取8字节
+constexpr u64 FLUSH_BUFFER_SIZE = 4096U;  // 每次读取4096字节
 class FlushHandle {
 public:
     FlushHandle();
@@ -45,8 +45,8 @@ public:
 
 private:
     bool           flushOpcodeSupport_{false};
-    bool           flushIsInitialied{false};
-    void*          hostMem{nullptr};
+    bool           flushIsInitialized{false};
+    void*          localMem{nullptr};
     void*          deviceMem{nullptr};
     MrHandle       localMrHandle{nullptr};
     MrHandle       remoteMrHandle{nullptr};
@@ -57,7 +57,7 @@ private:
     HcclResult GetRdmaHandle(IpAddress ip, u32 devPhyId, void **rdmaHandle) const;
     HcclResult GetLbMax(int *lbMax) const;
     HcclResult AllocateDeviceMemory();
-    HcclResult AllocateHostMemory();
+    HcclResult AllocateLocalMemory();
     HcclResult CreateLoopbackQp();
     HcclResult RegisterLocalMr();
     HcclResult RegisterRemoteMr();
@@ -65,7 +65,7 @@ private:
     // 销毁方法
     HcclResult DeregisterMr(MrHandle &mrHandle, std::string logTag) const;
     HcclResult DestroyLoopbackQp();
-    HcclResult FreeHostMemory();
+    HcclResult FreeLocalMemory();
     HcclResult FreeDeviceMemory();
 };
 

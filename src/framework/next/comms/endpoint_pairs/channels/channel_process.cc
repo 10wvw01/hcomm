@@ -21,6 +21,9 @@
 #include "env_config/env_config.h"
 #include "aicpu_ts_p2p_channel.h"
 #include "mem_device_pub.h"
+#include "sal_pub.h"
+
+constexpr u32 MAX_MILLISECOND_OF_USLEEP = 1000;
 
 namespace hcomm {
 
@@ -179,6 +182,8 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
         statusList[i] = status;
     }
     if (readyCount != listNum) {
+        // 防止get socekts冲高CtrlCPU, 最大值取决于HCCP异步框架处理队列深度
+        SaluSleep(std::min(listNum - readyCount, MAX_MILLISECOND_OF_USLEEP) * ONE_MILLISECOND_OF_USLEEP);
         return HCCL_E_AGAIN;
     }
     EXCEPTION_HANDLE_END
@@ -301,6 +306,7 @@ static HcclResult FillChannelParam(HcclChannelUrmaRes &channelParam,
     return HCCL_SUCCESS;
 }
 
+constexpr u32 STREAM_SYNCHRONIZE_TIMEOUT = 60;
 template<typename T>
 static HcclResult LaunchKernelDeviceParam(const T &channelParam, aclrtBinHandle binHandle, const std::string &kernelName)
 {
@@ -327,7 +333,7 @@ static HcclResult LaunchKernelDeviceParam(const T &channelParam, aclrtBinHandle 
         true,
         NOTIFY_DEFAULT_WAIT_TIME));
 
-    CHK_RET(hcclStreamSynchronize(localStream.ptr(), 60));
+    CHK_RET(hcclStreamSynchronize(localStream.ptr(), STREAM_SYNCHRONIZE_TIMEOUT));
 
     HCCL_INFO("[%s] kernel[%s] launch success.", __func__, kernelName.c_str());
     return HCCL_SUCCESS;
