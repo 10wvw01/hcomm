@@ -134,6 +134,11 @@ public:
         return status;
     }
 
+    void SetStatus(RmaConnStatus s)
+    {
+        status = s;
+    }
+
 private:
     LinkData link;
 };
@@ -1120,11 +1125,10 @@ TEST_F(UbMemTransportTest, HandleSendFinStatus_WhenConnsNotReady_StaySendFin)
     transport.ubStatus = UbMemTransport::UbStatus::SEND_FIN;
 
     StubUbRmaConnection stubRmaConnection(link);
+    stubRmaConnection.SetStatus(RmaConnStatus::INIT);
     RmaConnection *conn = &stubRmaConnection;
     transport.commonLocRes.connVec.push_back(conn);
     transport.connNum = 1;
-
-    MOCKER_CPP(&DevUbConnection::GetStatus).stubs().will(returnValue(RmaConnStatus::INIT));
 
     HcclResult ret = transport.HandleSendFinStatus();
     EXPECT_EQ(ret, HCCL_SUCCESS);
