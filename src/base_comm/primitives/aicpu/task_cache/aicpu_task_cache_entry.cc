@@ -168,7 +168,7 @@ HcclResult AicpuTaskCacheEntry::AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicp
     sqeArrayInfo.aicpuTsThreadPtr = aicpuTsThreadPtr;
     sqeArrayInfo.sqeCount = sqeCount;
     sqeArrayInfos_.emplace_back(sqeArrayInfo);
-    entryBytes_ += sqeBytes + sizeof(SqeArrayInfo);
+    entryBytes_ += sqeArrayInfo.GetSize();
 
     // 更新下发顺序
     launchOrder_.emplace_back(TaskArrayType::kTaskArrayTypeSqe);
@@ -217,7 +217,7 @@ HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTranspo
     wqeTaskArrayInfo.ubTransportLiteImplPtr = ubTransportLiteImplPtr;
     wqeTaskArrayInfo.dbSqeLocation.dbSqeIdx = dbSqeIdx;
     wqeTaskArrayInfos_.emplace_back(wqeTaskArrayInfo);
-    entryBytes_ += wqeCount * sizeof(WqeTask) + sizeof(WqeTaskArrayInfo);
+    entryBytes_ += wqeTaskArrayInfo.GetSize();
 
     // 更新下发顺序
     launchOrder_.emplace_back(TaskArrayType::kTaskArrayTypeWqe);
