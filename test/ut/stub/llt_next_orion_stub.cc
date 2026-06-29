@@ -2654,8 +2654,8 @@ HcclResult TpManager::ReleaseTpInfo(const RaUbGetTpInfoParam &param, const TpInf
     return HcclResult::HCCL_SUCCESS;
 }
 
-void ReleaseUbConnectionTp(const int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
-    const TpProtocol tpProtocol, TpInfo &tpInfo, const uint32_t requestQos)
+void ReleaseUbConnectionTp(int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
+    TpProtocol tpProtocol, TpInfo &tpInfo, uint32_t requestQos)
 {
     (void)devLogicId;
     (void)locAddr;

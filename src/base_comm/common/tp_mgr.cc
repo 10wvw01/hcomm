@@ -267,17 +267,20 @@ HcclResult TpMgr::LookupInfoCtxEntry(InfoCtxMap &infoMap, const Hccl::IpAddress 
     const Hccl::IpAddress &rmtAddr, const QosKey qosKey, InfoCtxMap::iterator &lit, InfoRmtMap::iterator &rit,
     InfoQosMap::iterator &qosIt) const
 {
-    lit = infoMap.find(locAddr);
-    if (lit == infoMap.end()) {
+    if (auto locIt = infoMap.find(locAddr); locIt == infoMap.end()) {
         return HcclResult::HCCL_E_NOT_FOUND;
-    }
-    rit = lit->second.find(rmtAddr);
-    if (rit == lit->second.end()) {
-        return HcclResult::HCCL_E_NOT_FOUND;
-    }
-    qosIt = rit->second.find(qosKey);
-    if (qosIt == rit->second.end()) {
-        return HcclResult::HCCL_E_NOT_FOUND;
+    } else {
+        lit = locIt;
+        if (auto rmtIt = lit->second.find(rmtAddr); rmtIt == lit->second.end()) {
+            return HcclResult::HCCL_E_NOT_FOUND;
+        } else {
+            rit = rmtIt;
+            if (auto qosItFound = rit->second.find(qosKey); qosItFound == rit->second.end()) {
+                return HcclResult::HCCL_E_NOT_FOUND;
+            } else {
+                qosIt = qosItFound;
+            }
+        }
     }
     return HcclResult::HCCL_SUCCESS;
 }
@@ -323,17 +326,18 @@ HcclResult TpMgr::AdvanceGetTpInfoWaitList(const GetTpInfoParam &param, RequestC
     bool isPcieStd = false;
     CHK_RET(IsPcieStdMainboardByPhyId(devPhyId_, isPcieStd));
     if (isPcieStd) {
-        const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+        const struct HccpTpInfo *list = static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
         HCCL_INFO("[TpMgr][%s] pcie std mainboard: skip GetTpAttr, devPhyId[%u] tpInfoNum[%u] mappedSl[%u] "
                   "tpHandle[%llu] param[%s].",
             __func__, devPhyId_, reqCtx.tpInfoNum, kPcieStdMappedSl,
             static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
         RequestCtx completedReqCtx = std::move(it->second);
         qosMap.erase(it);
+        const HcclResult ret = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
         reqCtxLock.unlock();
-        return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
+        return ret;
     }
-    const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+    const struct HccpTpInfo *list = static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
     HCCL_INFO("[TpMgr][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
         devPhyId_, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
     try {
@@ -355,28 +359,27 @@ HcclResult TpMgr::PollGetTpInfoReqCtx(std::unique_lock<std::mutex> &reqCtxLock, 
     TpInfoAddrKey key{};
     CHK_RET(ResolveTpInfoAddrKey(param, key));
     auto &qosMap = reqCtxMap[key.locAddr][key.rmtAddr];
-    auto it = qosMap.find(key.qosKey);
-    if (it == qosMap.end()) {
+    if (auto it = qosMap.find(key.qosKey); it == qosMap.end()) {
         return BeginGetTpInfoListRequest(param, qosMap, key.qosKey);
-    }
+    } else {
+        RequestCtx &reqCtx = it->second;
+        const auto ret = CheckRequestResult(reqCtx.handle);
+        if (ret == HcclResult::HCCL_E_AGAIN) {
+            return ret;
+        }
+        CHK_RET(ret);
 
-    RequestCtx &reqCtx = it->second;
-    const auto ret = CheckRequestResult(reqCtx.handle);
-    if (ret == HcclResult::HCCL_E_AGAIN) {
-        return ret;
-    }
-    CHK_RET(ret);
+        if (reqCtx.phase == ReqPhase::WAIT_LIST) {
+            return AdvanceGetTpInfoWaitList(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
+        }
 
-    if (reqCtx.phase == ReqPhase::WAIT_LIST) {
-        return AdvanceGetTpInfoWaitList(param, reqCtx, qosMap, it, reqCtxLock, tpInfo);
+        // 先 move 出槽位再 erase，避免 erase 析构槽内对象后再 move（UB / double free）
+        RequestCtx completedReqCtx = std::move(it->second);
+        qosMap.erase(it);
+        const HcclResult completeRet = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
+        reqCtxLock.unlock();
+        return completeRet;
     }
-
-    // 先 move 出槽位再 erase，避免 erase 析构槽内对象后再 move（UB / double free）
-    RequestCtx completedReqCtx = std::move(it->second);
-    qosMap.erase(it);
-    const HcclResult completeRet = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
-    reqCtxLock.unlock();
-    return completeRet;
 }
 
 HcclResult TpMgr::GetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo)
@@ -455,7 +458,7 @@ static HcclResult GetTpInfoListAsync(const CtxHandle ctxHandle, const GetTpInfoP
 
     // buffer 须至少容纳本次请求的个数，避免 RS 按 num 写多条 HccpTpInfo 时越界破坏堆
     out.resize(static_cast<size_t>(Hccl::TP_HANDLE_REQUEST_NUM) * sizeof(struct HccpTpInfo));
-    struct HccpTpInfo *info = reinterpret_cast<struct HccpTpInfo *>(out.data());
+    struct HccpTpInfo *info = static_cast<struct HccpTpInfo *>(static_cast<void *>(out.data()));
 
     void *raReqHandle = nullptr;
     num = Hccl::TP_HANDLE_REQUEST_NUM; // 指定需要从管控面申请 tp handle 的上限；完成后 num 为实际个数
@@ -498,7 +501,7 @@ HcclResult TpMgr::StartGetTpAttrForFirstTp(const GetTpInfoParam &param, RequestC
         reqCtx.tpAttrBitmap |= kTpAttrBitmapDscp | (1U << kTpAttrDscpConfigModeBit);
     }
 
-    const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+    const struct HccpTpInfo *list = static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
     const uint64_t firstTpHandle = list[0].tpHandle;
 
     Hccl::IpAddress ipAddr{};
@@ -524,8 +527,7 @@ HcclResult TpMgr::StartGetTpAttrForFirstTp(const GetTpInfoParam &param, RequestC
 HcclResult TpMgr::FindAndGetTpAttr(const TpHandle tpHandle, TpAttrInfo &tpAttrInfo)
 {
     std::lock_guard<std::mutex> lock(tpAttrCtxMutex_);
-    auto attrIter = tpAttrCtxMap_.find(tpHandle);
-    if (attrIter != tpAttrCtxMap_.end()) {
+    if (auto attrIter = tpAttrCtxMap_.find(tpHandle); attrIter != tpAttrCtxMap_.end()) {
         attrIter->second.useCnt += 1;
         tpAttrInfo = attrIter->second.tpAttrInfo;
         return HcclResult::HCCL_SUCCESS;
@@ -542,8 +544,7 @@ HcclResult TpMgr::GetTpAttr(const GetTpAttrParam &param, TpAttrInfo &tpAttrInfo,
     }
 
     std::unique_lock<std::mutex> reqCtxLock(tpAttrReqMutex_);
-    auto reqCtxIter = tpAttrReqCtxMap_.find(tpHandle);
-    if (reqCtxIter == tpAttrReqCtxMap_.end()) {
+    if (tpAttrReqCtxMap_.find(tpHandle) == tpAttrReqCtxMap_.end()) {
         HCCL_INFO("[TpMgr][%s] get new tpAttr, param[%s].", __func__,
             param.Describe().c_str());
 
@@ -552,18 +553,18 @@ HcclResult TpMgr::GetTpAttr(const GetTpAttrParam &param, TpAttrInfo &tpAttrInfo,
         return HcclResult::HCCL_E_AGAIN;
     }
 
-    auto &reqCtx = reqCtxIter->second;
+    auto &reqCtx = tpAttrReqCtxMap_[tpHandle];
     auto ret = CheckRequestResult(reqCtx.handle);
     if (ret == HcclResult::HCCL_E_AGAIN) {
         return ret;
     }
     CHK_RET(ret);
 
-    TpAttrRequestCtx completedReqCtx = reqCtxIter->second;
-    tpAttrReqCtxMap_.erase(reqCtxIter);
+    TpAttrRequestCtx completedReqCtx = std::move(reqCtx);
+    tpAttrReqCtxMap_.erase(tpHandle);
+    const HcclResult completeRet = HandleCompletedTpAttrRequest(std::move(completedReqCtx), tpHandle, tpAttrInfo);
     reqCtxLock.unlock();
-
-    return HandleCompletedTpAttrRequest(std::move(completedReqCtx), tpHandle, tpAttrInfo);
+    return completeRet;
 }
 
 HcclResult TpMgr::StartGetTpAttrRequest(const GetTpAttrParam &param,
@@ -600,19 +601,18 @@ HcclResult TpMgr::HandleCompletedTpAttrRequest(const TpMgr::TpAttrRequestCtx req
 HcclResult TpMgr::ReleaseTpAttr(const TpHandle tpHandle, const TpAttrInfo &tpAttrInfo)
 {
     std::lock_guard<std::mutex> lock(tpAttrCtxMutex_);
-    auto attrIter = tpAttrCtxMap_.find(tpHandle);
-    if (attrIter == tpAttrCtxMap_.end()) {
+    if (auto attrIter = tpAttrCtxMap_.find(tpHandle); attrIter == tpAttrCtxMap_.end()) {
         HCCL_ERROR("[TpMgr][%s] failed, tp attr is not found, "
             "tpHandle[0x%llx].", __func__, tpHandle);
         return HcclResult::HCCL_E_NOT_FOUND;
-    }
+    } else {
+        if (attrIter->second.useCnt > 1) {
+            attrIter->second.useCnt -= 1;
+            return HcclResult::HCCL_SUCCESS;
+        }
 
-    if (attrIter->second.useCnt > 1) {
-        attrIter->second.useCnt -= 1;
-        return HcclResult::HCCL_SUCCESS;
+        tpAttrCtxMap_.erase(attrIter);
     }
-
-    tpAttrCtxMap_.erase(attrIter);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -762,7 +762,7 @@ HcclResult TpMgr::HandleCompletedRequest(RequestCtx reqCtx, const GetTpInfoParam
 
     tpInfo = TpInfo{};
 
-    const struct HccpTpInfo *baseInfoPtr = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+    const struct HccpTpInfo *baseInfoPtr = static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
     bool isPcieStd = false;
     CHK_RET(IsPcieStdMainboardByPhyId(devPhyId_, isPcieStd));
     if (isPcieStd) {
