@@ -69,29 +69,31 @@ STATIC void RaHdcTlvRequestHeadInit(struct RaTlvHandle *tlvHandle, unsigned int 
     head->offset = 0;
 }
 
-STATIC int RaHdTlvRequestForSendNullMsg(unsigned int phyId, OpTlvRequestDataCommon opTlvCommon,
+STATIC int RaHdTlvRequestForSendNullMsg(unsigned int phyId, union OpTlvRequestDataCommon opTlvCommon,
     struct TlvRequestMsgHead *head, struct TlvMsg *recvMsg)
 {
     int ret = 0;
+    void *tlvData = opTlvCommon.txData.tlvData;
     
     (void)memcpy_s(opTlvCommon.txData.head, sizeof(struct TlvRequestMsgHead), head, sizeof(struct TlvRequestMsgHead));
 
-    ret = RaHdcProcessMsg(opTlvCommon.txData.opcode, phyId, opTlvCommon.txData.tlvData, opTlvCommon.txData.size);
+    ret = RaHdcProcessMsg(opTlvCommon.txData.opcode, phyId, tlvData, opTlvCommon.txData.size);
     CHK_PRT_RETURN(ret == -EUSERS || ret == -ENOTSUPP, hccp_warn("[request][ra_hdc_tlv]hdc message process unsuccessful ret(%d) phy_id(%u)",
         ret, phyId), ret);
     CHK_PRT_RETURN(ret != 0, hccp_err("[request][ra_hdc_tlv]hdc message process failed ret(%d) phy_id(%u)",
         ret, phyId), ret);
 
-    TLV_SETUP_RX(opTlvCommon.txData.opcode == RA_RS_TLV_REQUEST, opTlvCommon.txData.tlvData, opTlvCommon)
+    TLV_SETUP_RX(opTlvCommon.txData.opcode == RA_RS_TLV_REQUEST, tlvData, opTlvCommon);
     recvMsg->type = head->type;
     recvMsg->length = *opTlvCommon.rxData.recvBytes;
     return ret;
 }
 
-STATIC int RaTlvRequestGetTlvMsg(struct TlvRequestMsgHead *head, OpTlvRequestDataCommon opTlvCommon, struct TlvMsg *recvMsg)
+STATIC int RaTlvRequestGetTlvMsg(struct TlvRequestMsgHead *head, union OpTlvRequestDataCommon opTlvCommon, struct TlvMsg *recvMsg)
 {
     int ret = 0;
-    TLV_SETUP_RX(opTlvCommon.txData.opcode == RA_RS_TLV_REQUEST, opTlvCommon.txData.tlvData, opTlvCommon)
+    void *tlvData = opTlvCommon.txData.tlvData;
+    TLV_SETUP_RX(opTlvCommon.txData.opcode == RA_RS_TLV_REQUEST, tlvData, opTlvCommon);
     
     if (recvMsg->data == NULL || recvMsg->length == 0) {
         *opTlvCommon.rxData.recvBytes = 0;
@@ -125,7 +127,7 @@ int RaHdcTlvRequest(struct RaTlvHandle *tlvHandle, unsigned int moduleType,
     RaHdcGetInterfaceVersion(phyId, RA_RS_TLV_REQUEST_V2, &interfaceVersion);
     tlvData = calloc(1, (interfaceVersion == 0) ? sizeof(union OpTlvRequestData) : sizeof(union OpTlvRequestDataV2));
     CHK_PRT_RETURN(tlvData == NULL, hccp_err("[ra_hdc_tlv_request]calloc op tlv request data failed! phyId(%u)", phyId), -ENOMEM);
-    TLV_SETUP_TX(interfaceVersion == 0, tlvData, opTlvCommon)
+    TLV_SETUP_TX(interfaceVersion == 0, tlvData, opTlvCommon);
     RaHdcTlvRequestHeadInit(tlvHandle, moduleType, sendMsg, &head);
     if (sendMsg->length == 0) {
         ret = RaHdTlvRequestForSendNullMsg(phyId, opTlvCommon, &head, recvMsg);
@@ -146,7 +148,7 @@ int RaHdcTlvRequest(struct RaTlvHandle *tlvHandle, unsigned int moduleType,
             goto out;
         }
 
-        ret = RaHdcProcessMsg(opTlvCommon.txData.opCode, phyId, opTlvCommon.txData.tlvData, opTlvCommon.txData.size);
+        ret = RaHdcProcessMsg(opTlvCommon.txData.opcode, phyId, opTlvCommon.txData.tlvData, opTlvCommon.txData.size);
         if (ret == -EUSERS || ret == -ENOTSUPP) {
             hccp_warn("[request][ra_hdc_tlv]hdc message process unsuccessful ret(%d) phy_id(%u)", ret, phyId);
             ret = -ESAFEFUNC;

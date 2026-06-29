@@ -101,7 +101,7 @@ union OpTlvRequestDataCommon {
                                     offsetof(union OpTlvRequestDataV2, txData.head) ; \
         unsigned int dataoff = (isV1) ? offsetof(union OpTlvRequestData, txData.data) : \
                                     offsetof(union OpTlvRequestDataV2, txData.data) ; \
-        (commonData).txData.tlvData =  (tlvData); \                          
+        (commonData).txData.tlvData =  (tlvData); \
         (commonData).txData.head = (tlvData) + headoff; \
         (commonData).txData.data = (tlvData) + dataoff; \
         (commonData).txData.dataLength = (isV1) ? MAX_TLV_MSG_DATA_LEN : MAX_TLV_MSG_DATA_LEN_V2; \
@@ -115,7 +115,7 @@ union OpTlvRequestDataCommon {
                                     offsetof(union OpTlvRequestDataV2, rxData.recvBytes) ; \
         unsigned int recvDataoff = (isV1) ? offsetof(union OpTlvRequestData, rxData.recvData) : \
                                     offsetof(union OpTlvRequestDataV2, rxData.recvData) ; \
-        (commonData).rxData.tlvData =  (tlvData); \     
+        (commonData).rxData.tlvData =  (tlvData); \
         (commonData).rxData.recvBytes = (tlvData) + recvBytesoff; \
         (commonData).rxData.recvData = (tlvData) + recvDataoff; \
         (commonData).rxData.recvDataLength = (isV1) ? MAX_TLV_MSG_DATA_LEN : MAX_TLV_MSG_DATA_LEN_V2; \
