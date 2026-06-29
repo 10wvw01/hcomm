@@ -151,6 +151,10 @@ HcclResult ClusterMonitor::GetSocketDescFromRankInfo(HcclComm comm, uint32_t rem
         HCCL_INFO("[%s] no link between myRank[%u] and remoteRank[%u]", __func__, myRankId, remoteRank);
         return HCCL_E_NOT_FOUND;
     }
+    if (links[0].srcEndpointDesc.loc.locType == EndpointLocType::ENDPOINT_LOC_TYPE_HOST || links[0].dstEndpointDesc.loc.locType == EndpointLocType::ENDPOINT_LOC_TYPE_HOST) { // 如果是host端口，直接返回成功
+        HCCL_INFO("[%s] no device link between myRank[%u] and remoteRank[%u]", __func__, myRankId, remoteRank);
+        return HCCL_E_NOT_FOUND;
+    }
     // 查询该socket链接的server端监听的端口（监听方的选择策略需要跟SocketConfig中保持一致）
     Hccl::IpAddress localIpAddr{};
     Hccl::IpAddress remoteIpAddr{};
