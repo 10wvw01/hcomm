@@ -38,6 +38,8 @@ constexpr uint32_t kTpAttrBitmapDscp = (1U << 8U);
 constexpr uint32_t kTpAttrDscpConfigModeBit = 18U;
 /// UBOE SetTpAttr 网络属性位图：bit2~8（0x1FC，sip/dip/smac/dmac/vlan + dscp，不含 sl）；HCCP 自动 urma_get_smac/get_dmac
 constexpr uint32_t kTpAttrBitmapUboeNetWithDscp = 0x1FCU;
+/// UBG SetTpAttr 网络属性位图：bit2~3 + bit6~8（0x1CC，sip/dip/vlan + dscp，不含 sma/dma）
+constexpr uint32_t kTpAttrBitmapUbgNetWithDscp = 0x1CCU;
 
 namespace {
 
@@ -296,9 +298,14 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
             __func__, devPhyId, static_cast<int>(isSync), param.locAddr.Describe().c_str());
         return HcclResult::HCCL_E_INTERNAL;
     }
-    // TP / UBOE：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
-    if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE) {
+    // TP / UBOE / UBG：将 TP QoS/SL 策略得到的 mapped SL 写回 TP；CTP 不向 TP 写 SL（与 Next TpMgr 一致）
+    if (param.tpProtocol == TpProtocol::TP || param.tpProtocol == TpProtocol::UBOE ||
+        param.tpProtocol == TpProtocol::UBG) {
         CHK_RET(CommitMappedSlToTpAttr(isSync, ctxHandle, tpHandle, mappedSl));
+    }
+    // UBG：只下发 SL，不配置网络属性（无 sip/dip/sma/dma/dscp）
+    if (param.tpProtocol == TpProtocol::UBG) {
+        return HcclResult::HCCL_SUCCESS;
     }
     if (param.tpProtocol != TpProtocol::UBOE) {
         return HcclResult::HCCL_SUCCESS;
