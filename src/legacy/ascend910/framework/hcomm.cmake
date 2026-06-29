@@ -24,10 +24,10 @@ target_compile_options(hcomm PRIVATE
     -fno-common
     -fno-strict-aliasing
     -pipe
-    -O3
+    -O0
     -std=c++17
     -fstack-protector-all
-    $<$<CONFIG:Debug>:-g>
+    -g
 )
 
 # 链接选项
