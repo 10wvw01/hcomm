@@ -81,6 +81,11 @@ struct SqeArrayInfo {
     uint64_t sqeCount = 0;
     std::vector<AddrRefreshInfo> srcAddrRefreshInfoArray;
     std::vector<AddrRefreshInfo> dstAddrRefreshInfoArray;
+
+    uint64_t GetSize() const {
+        return sqeCount * AC_SQE_SIZE + sizeof(RtsqA5*) + sizeof(AicpuTsThread*) + sizeof(uint64_t) +
+            sizeof(AddrRefreshInfo) * sqeCount + sizeof(AddrRefreshInfo) * sqeCount;
+    }
 };
 
 struct WqeTaskArrayInfo {
@@ -90,6 +95,12 @@ struct WqeTaskArrayInfo {
     DbSqeLocation dbSqeLocation;
     std::vector<AddrRefreshInfo> locAddrRefreshInfoArray;
     std::vector<AddrRefreshInfo> rmtAddrRefreshInfoArray;
+
+    uint64_t GetSize() const {
+        return wqeTaskArray.size() * sizeof(WqeTask) + sizeof(UbConnLite*) + sizeof(UbTransportLiteImpl*) +
+            sizeof(DbSqeLocation) + sizeof(AddrRefreshInfo) * wqeTaskArray.size() +
+            sizeof(AddrRefreshInfo) * wqeTaskArray.size();
+    }
 };
 
 // DbSqe的临时信息, 用于cache miss时构造DbSqeLocation (DbSqe所在的SQE数组插入缓存时才能确定)
