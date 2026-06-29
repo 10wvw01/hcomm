@@ -56,10 +56,10 @@ HcclResult CommMems::GetHcclBuffer(void *&addr, uint64_t &len)
     return HCCL_SUCCESS;
 }
 
-HcclResult CommMems::HcclBufferMemset(void *&addr, uint64_t &len, bool clearFlag)
+HcclResult CommMems::ClearHcclBuffer(void *&addr, uint64_t &len, bool clearFlag)
 {
     if (!clearFlag) {
-        HCCL_DEBUG("[CommMems][HcclBufferMemset] clearFlag[%d] is false, skip memset.", clearFlag);
+        HCCL_DEBUG("[CommMems][ClearHcclBuffer] clearFlag[%d] is false, skip memset.", clearFlag);
         return HCCL_SUCCESS;
     }
 
@@ -68,7 +68,7 @@ HcclResult CommMems::HcclBufferMemset(void *&addr, uint64_t &len, bool clearFlag
         return HCCL_SUCCESS;
     }
 
-    HCCL_ERROR("[CommMems][HcclBufferMemset] buffer[%p] is null or size[%llu] is 0, skip.", addr, len);
+    HCCL_ERROR("[CommMems][ClearHcclBuffer] buffer[%p] is null or size[%llu] is 0, skip.", addr, len);
     return HCCL_E_PARA;
 }
 
