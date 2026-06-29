@@ -1779,8 +1779,15 @@ STATIC int RecvHandleSendPkt(HDC_SESSION session, unsigned int *closeSession, un
         return 0;
     }
 
-    ret = RaHandle(&gHdcServer[chipId].opSec, recvBuf, rcvBufLen, (char **)&sendBuf, &sndBufLen,
-        closeSession);
+    /* [SyncTask] sync 线程(hccp_ra)执行 sync opcode 的 ENTER/EXIT，prefix=时刻；
+       dur 由脚本解析两行前缀差算出。与 async 的 [WorkerTask] 区分。 */
+    {
+        struct MsgHead *__syncHead = (struct MsgHead *)recvBuf;
+        hccp_run_info("[SyncTask] dir=ENTER reqId=%u opcode=%u", __syncHead->asyncReqId, __syncHead->opcode);
+        ret = RaHandle(&gHdcServer[chipId].opSec, recvBuf, rcvBufLen, (char **)&sendBuf, &sndBufLen,
+            closeSession);
+        hccp_run_info("[SyncTask] dir=EXIT reqId=%u opcode=%u", __syncHead->asyncReqId, __syncHead->opcode);
+    }
     if (ret) {
         hccp_err("ra_handle failed.");
         goto out;

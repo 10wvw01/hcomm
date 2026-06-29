@@ -9,6 +9,7 @@
  */
 
 #include <sys/prctl.h>
+#include <time.h>
 #include "securec.h"
 #include "user_log.h"
 #include "dl_hal_function.h"
@@ -49,10 +50,16 @@ STATIC int RaHdcHandleSendPkt(unsigned int chipId, void *recvBuf, unsigned int r
     void *sendBuf = NULL;
     int sendLen = 0;
     int ret;
+    struct MsgHead *recvMsgHead = (struct MsgHead *)recvBuf;
+    unsigned int opcode = recvMsgHead->opcode;
 
     RsSetCtx(chipId);
 
+    /* ENTER/EXIT 两行：时间戳由日志前缀给（host/device 统一墙钟），dur/idle 由脚本解析两行前缀差算出 */
+    hccp_run_info("[WorkerTask] dir=ENTER reqId=%u opcode=%u", recvMsgHead->asyncReqId, opcode);
     ret = RaHandle(&gHdcAsync[chipId].opSec, recvBuf, recvLen, (char **)&sendBuf, &sendLen, &closeSession);
+    hccp_run_info("[WorkerTask] dir=EXIT reqId=%u opcode=%u", recvMsgHead->asyncReqId, opcode);
+
     if (ret != 0) {
         hccp_err("ra_handle failed, ret:%d", ret);
         goto out;
@@ -75,6 +82,12 @@ STATIC void RaAsyncHandlePkt(unsigned int chipId, void *recvBuf, unsigned int re
 {
     struct MsgHead *recvMsgHead = (struct MsgHead *)recvBuf;
     bool closeSession = false;
+
+    // [RecvTask] 接收线程收到包的时刻（入队 worker 之前），prefix=时刻；
+    // 脚本按 reqId 与 [WorkerTask] ENTER 配对，算"接收→worker 执行"的排队时差
+    if (recvLen >= sizeof(struct MsgHead)) {
+        hccp_run_info("[RecvTask] reqId=%u opcode=%u", recvMsgHead->asyncReqId, recvMsgHead->opcode);
+    }
 
     // should handle RA_RS_HDC_SESSION_CLOSE on recv thread
     if (recvLen < sizeof(struct MsgHead) || recvMsgHead->opcode == RA_RS_HDC_SESSION_CLOSE) {

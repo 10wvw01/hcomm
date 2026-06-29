@@ -9,6 +9,7 @@
  */
 
 #include <stdlib.h>
+#include <time.h>
 #include <sys/prctl.h>
 #include "securec.h"
 #include "user_log.h"
@@ -158,6 +159,8 @@ STATIC int HdcAsyncAddResponse(unsigned int phyId, void *recvBuf, unsigned int r
     int ret = 0;
 
     recvMsgHead = (struct MsgHead *)recvBuf;
+    // [ClockProbe] RECV: host 收到响应。时间戳由日志前缀给（与 device 前缀同源墙钟），脚本按 reqId 配对
+    hccp_run_info("[ClockProbe] dir=RECV reqId=%u opcode=%u", recvMsgHead->asyncReqId, recvMsgHead->opcode);
     // check recv msg: req_id, opcode, msg_data_len and get req_handle
     if (!HdcAsyncIsMsgValid(phyId, recvMsgHead, recvLen, &reqHandleTmp)) {
         return -EINVAL;
@@ -207,6 +210,33 @@ void HdcAsyncDelResponse(struct RaRequestHandle *reqHandle)
     HdcAsyncDelReqHandle(reqHandle, &gRaHdcAsync[reqHandle->phyId].rspMutex);
 }
 
+/* opcode → host RA 接口名（async 路径，对应 RaHdc*Async 调用 RaHdcSendMsgAsync 的那个接口） */
+static const char *RaAsyncIfaceName(unsigned int opcode)
+{
+    switch (opcode) {
+        case RA_RS_SOCKET_CONN:
+            return "RaHdcSocketBatchConnectAsync";
+        case RA_RS_SOCKET_SEND:
+            return "RaHdcSocketSendAsync";
+        case RA_RS_SOCKET_RECV:
+            return "RaHdcSocketRecvAsync";
+        case RA_RS_CTX_QP_CREATE:
+            return "RaHdcCtxQpCreateAsync(RaUbCreateJettyAsync)";
+        case RA_RS_CTX_QP_IMPORT:
+            return "RaHdcCtxQpImportAsync(RaUbTpImportJettyAsync)";
+        case RA_RS_GET_TP_INFO_LIST:
+            return "RaHdcGetTpInfoListAsync(RaUbGetTpInfoAsync)";
+        case RA_RS_GET_TP_ATTR:
+            return "RaHdcGetTpAttrAsync(RaUbGetTpAttrAsync)";
+        case RA_RS_GET_EID_BY_IP:
+            return "RaHdcGetEidByIpAsync";
+        case RA_RS_LMEM_REG:
+            return "RaHdcCtxLmemRegisterAsync";
+        default:
+            return "Unknown";
+    }
+}
+
 int RaHdcSendMsgAsync(unsigned int opcode, unsigned int phyId, char *data, unsigned int dataSize,
     struct RaRequestHandle *reqHandle)
 {
@@ -247,6 +277,9 @@ int RaHdcSendMsgAsync(unsigned int opcode, unsigned int phyId, char *data, unsig
         ret = -ESAFEFUNC;
         goto out;
     }
+
+    // [ClockProbe] SEND: host 下发请求。时间戳由日志前缀给，脚本按 reqId 与 device [WorkerTask] 配对
+    hccp_run_info("[ClockProbe] dir=SEND reqId=%u opcode=%u iface=%s", asyncReqId, opcode, RaAsyncIfaceName(opcode));
 
     ret = HdcAsyncSendPkt(&gRaHdcAsync[phyId], phyId, sendBuf, sendLen);
     if (ret != 0) {

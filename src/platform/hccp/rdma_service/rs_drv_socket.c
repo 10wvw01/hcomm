@@ -18,6 +18,7 @@
 #include <sys/epoll.h>
 #include <sys/eventfd.h>
 #include <sys/socket.h>
+#include <time.h>
 
 #include "securec.h"
 #include "dl_hal_function.h"
@@ -292,6 +293,8 @@ out:
     return -EINVAL;
 }
 
+/* [ConnTime] 统计 connect() 调用→返回耗时。device 侧不门控（env 不一定传到 device），无条件打印。 */
+
 int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *clientIp, uint16_t port)
 {
     union RsSocketaddr clientAddr = { 0 };
@@ -301,6 +304,8 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
     int ret;
 
     hccp_info("IP(%s) port %d family %d fd:%d begin", serverIp->readAddr, port, clientIp->family, fd);
+    /* [ConnTime] ENTER/EXIT：connect 耗时由脚本解析两行前缀差算出（统一用日志时间戳） */
+    hccp_run_info("[ConnTime] dir=ENTER port=%u fd=%d", port, fd);
     if (clientIp->family == AF_INET) {
         struct sockaddr_in addr = {0};
         addr.sin_family = clientIp->family;
@@ -314,6 +319,8 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
         addr.sin6_addr = serverIp->binAddr.addr6;
         ret = connect(fd, &addr, sizeof(addr));
     }
+    int __err = (ret != 0) ? errno : 0;
+    hccp_run_info("[ConnTime] dir=EXIT port=%u ret=%d errno=%d fd=%d", port, ret, __err, fd);
 
     if (ret) {
         errNo = errno;
@@ -507,6 +514,8 @@ int RsGetConnInfo(struct RsConnCb *connCb, struct SocketConnectInfo *conn,
             ret = strcmp(connTmp->tag, conn->tag);
             if (ret == 0) {
                 *connInfo = connTmp;
+                hccp_run_info("[ConnInfo] REUSE connInfo=%p connfd=%d tag=%s ip=%s port=%u",
+                    (void *)connTmp, connTmp->connfd, connTmp->tag, ipAddr.readAddr, serverPort);
                 RS_PTHREAD_MUTEX_ULOCK(&connCb->connMutex);
                 return 0;
             }
