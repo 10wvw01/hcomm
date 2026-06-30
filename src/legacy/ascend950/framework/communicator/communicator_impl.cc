@@ -1484,12 +1484,7 @@ void CommunicatorImpl::InitHccpHdc() const
 
 void CommunicatorImpl::TryInitCcuFeature()
 {
-    if(ccuFeatureInitialized_){
-        return;
-    }
-    
     TpManager::GetInstance(devLogicId).Init();
-    ccuFeatureInitialized_ = true;
     HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
         "will use open source ccu feature.", __func__);
 
