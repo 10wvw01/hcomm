@@ -23,6 +23,7 @@
 #include "ra_hdc_rdma_notify.h"
 #include "ra_hdc_rdma.h"
 #include "ra_hdc_socket.h"
+#include "ra_hdc_async_socket.h"
 #include "ra_peer.h"
 #include "ra_peer_socket.h"
 #include "ra_rs_comm.h"
@@ -904,6 +905,41 @@ HCCP_ATTRI_VISI_DEF int RaGetSockets(unsigned int role, struct SocketInfoT conn[
 
     *connectedNum = 0;
     return ConverReturnCode(SOCKET_OP, ret);
+}
+
+/*
+ * RaGetSocketsMemorize：memorize 查询 host 侧入口（异步）。
+ * 只 HDC 模式用（PEER 走同步 RaGetSockets）。直接调 RaHdcGetSocketsMemorize（异步发 + reqHandle）。
+ * 不走 socketOps 派发（memorize 只 HDC 用，PEER 不需要）。
+ */
+HCCP_ATTRI_VISI_DEF int RaGetSocketsMemorize(unsigned int role, struct SocketInfoT conn[], unsigned int num,
+    void **reqHandle)
+{
+    struct RaSocketHandle *socketHandle = NULL;
+    unsigned int phyId;
+    int ret;
+
+    CHK_PRT_RETURN(conn == NULL || reqHandle == NULL || num == 0 || num > MAX_SOCKET_NUM,
+        hccp_err("[memorize][ra_socket]param NULL or num[%u] invalid", num), ConverReturnCode(SOCKET_OP, -EINVAL));
+
+    socketHandle = (struct RaSocketHandle *)conn[0].socketHandle;
+    CHK_PRT_RETURN(socketHandle == NULL || socketHandle->socketOps == NULL,
+        hccp_err("[memorize][ra_socket]socket_handle or socketOps is NULL"),
+        ConverReturnCode(SOCKET_OP, -EINVAL));
+
+    phyId = socketHandle->rdevInfo.phyId;
+    CHK_PRT_RETURN(phyId >= RA_MAX_PHY_ID_NUM,
+        hccp_err("[memorize][ra_socket]phyId(%u) must smaller than %u", phyId, RA_MAX_PHY_ID_NUM),
+        ConverReturnCode(SOCKET_OP, -EINVAL));
+
+    /* memorize 只 HDC 用，直接调 RaHdcGetSocketsMemorize（异步发 RA_RS_GET_SOCKET_MEMORIZE + reqHandle） */
+    ret = RaHdcGetSocketsMemorize(phyId, role, conn, num, reqHandle);
+    if (ret != 0) {
+        hccp_err("[memorize][ra_socket]RaHdcGetSocketsMemorize failed ret(%d) phyId(%u)", ret, phyId);
+        return ConverReturnCode(SOCKET_OP, ret);
+    }
+
+    return 0;
 }
 
 HCCP_ATTRI_VISI_DEF int RaSocketRecv(const void *fdHandle, void *data, unsigned long long size,
