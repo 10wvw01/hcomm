@@ -228,6 +228,7 @@ void CcuTaskException::ProcessCcuException(const rtExceptionInfo_t* exceptionInf
 HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
 {
     std::lock_guard<std::mutex> lock(g_channelMapMutex);
+    g_channelIdToHandle.clear();
 
     auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(deviceId);
     auto *kernel = kernelMgr.GetKernel(ccuKernelHandle);
@@ -237,9 +238,16 @@ HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
     const auto& ccuChannels = kernel->GetChannels();
     for (const auto& it : ccuChannels) {
         void *channelPtr = nullptr;
-        CHK_RET(static_cast<HcclResult>(HcommChannelGet(it, &channelPtr)));
+        HcclResult ret = static_cast<HcclResult>(HcommChannelGet(it, &channelPtr));
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s]HcommChannelGet fail, channelHandle[0x%llx], ret[%d], skip", __func__, it, ret);
+            continue;
+        }
         auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-        CHK_PTR_NULL(channelImpl);
+        if (channelImpl == nullptr) {
+            HCCL_ERROR("[%s]dynamic_cast CcuUrmaChannel fail, channelHandle[0x%llx], skip", __func__, it);
+            continue;
+        }
         g_channelIdToHandle[channelImpl->GetChannelId()] = it;
         HCCL_RUN_INFO("[%s]deviceId[%d], ccuKernelHandle[0x%llx], channelId[%u], channelHandle[0x%llx]",
             __func__, deviceId, ccuKernelHandle, channelImpl->GetChannelId(), it);
@@ -1039,8 +1047,9 @@ void CcuTaskException::GetCcuCqeErrNetInstanceByRankId(hccl::CollComm* collComm,
 
 void CcuTaskException::GetCcuCqeErrorInfo(const CcuErrorInfo &ccuErrorInfo, const Hccl::TaskInfo &taskInfo, u32 locDeviceId, uint8_t missionStatus)
 {
-    auto pair = GetAddrPairByChannelId(ccuErrorInfo.msg.waitSignal.channelId[0], taskInfo, locDeviceId);
-    RankId remoteRankId = GetRankIdByChannelId(ccuErrorInfo.msg.waitSignal.channelId[0], taskInfo, locDeviceId);
+    uint16_t channelId = GetChannleIdByCcuErrorInfo(ccuErrorInfo);
+    auto pair = GetAddrPairByChannelId(channelId, taskInfo, locDeviceId);
+    RankId remoteRankId = GetRankIdByChannelId(channelId, taskInfo, locDeviceId);
     hccl::CollComm *collComm = static_cast<hccl::CollComm*>(taskInfo.dfxOpInfo_->comm_);
     u32 remoteLocalId = INVALID_VALUE_RANKID;
     GetCcuCqeErrRemoteLocalIdByRankId(collComm, remoteRankId, remoteLocalId);

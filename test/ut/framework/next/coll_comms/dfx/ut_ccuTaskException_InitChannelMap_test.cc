@@ -112,7 +112,7 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelsEmpty_Expect_SuccessAn
     EXPECT_TRUE(g_channelIdToHandle.empty());
 }
 
-TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_HcommChannelGetFail_Expect_ReturnError)
+TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_HcommChannelGetFail_Expect_SuccessAndSkipFailedChannel)
 {
     hcomm::CcuKernel kernel;
     kernel.channels_ = {0xABCD};
@@ -127,10 +127,13 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_HcommChannelGetFail_Expect_Ret
         .will(returnValue(static_cast<HcommResult>(HCCL_E_PARA)));
 
     HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
-    EXPECT_NE(ret, HCCL_SUCCESS);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    std::lock_guard<std::mutex> lock(g_channelMapMutex);
+    EXPECT_TRUE(g_channelIdToHandle.empty());
 }
 
-TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelPtrNull_Expect_ReturnPtrError)
+TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelPtrNull_Expect_SuccessAndSkipFailedChannel)
 {
     hcomm::CcuKernel kernel;
     kernel.channels_ = {0xABCD};
@@ -147,7 +150,10 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelPtrNull_Expect_ReturnPt
         .will(returnValue(static_cast<HcommResult>(0)));
 
     HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
-    EXPECT_EQ(ret, HCCL_E_PTR);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    std::lock_guard<std::mutex> lock(g_channelMapMutex);
+    EXPECT_TRUE(g_channelIdToHandle.empty());
 }
 
 TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_NormalSingleChannel_Expect_ChannelMapPopulated)
@@ -222,4 +228,79 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_MultipleChannels_Expect_Channe
     }
     EXPECT_NE(values.find(handle1), values.end());
     EXPECT_NE(values.find(handle2), values.end());
+}
+
+TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_PartialHcommChannelGetFail_Expect_SuccessAndOnlyValidChannelMapped)
+{
+    hcomm::CcuKernel kernel;
+    ChannelHandle handle1 = 0x100;
+    ChannelHandle handle2 = 0x200;
+    kernel.channels_ = {handle1, handle2};
+
+    HcommChannelDesc desc{};
+    CcuUrmaChannel channel1(nullptr, desc);
+
+    void *channelPtr1 = static_cast<Channel *>(&channel1);
+
+    MOCKER_CPP(&hcomm::CcuKernelMgr::GetKernel)
+        .stubs()
+        .will(returnValue(&kernel));
+
+    MOCKER(HcommChannelGet)
+        .stubs()
+        .with(eq(handle1), outBoundP(&channelPtr1))
+        .will(returnValue(static_cast<HcommResult>(0)));
+    MOCKER(HcommChannelGet)
+        .stubs()
+        .with(eq(handle2), mockcpp::any())
+        .will(returnValue(static_cast<HcommResult>(HCCL_E_NOT_FOUND)));
+
+    MOCKER_CPP(&CcuUrmaChannel::GetChannelId)
+        .stubs()
+        .will(returnValue(5u));
+
+    HcclResult ret = CcuTaskException::InitChannelMap(0, 0x1234);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    std::lock_guard<std::mutex> lock(g_channelMapMutex);
+    EXPECT_EQ(g_channelIdToHandle.size(), 1u);
+    EXPECT_EQ(g_channelIdToHandle[5u], handle1);
+}
+
+TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_CalledTwice_Expect_OldMapClearedBeforeRepopulate)
+{
+    hcomm::CcuKernel kernel;
+    ChannelHandle handle = 0x100;
+    kernel.channels_ = {handle};
+
+    HcommChannelDesc desc{};
+    CcuUrmaChannel channel1(nullptr, desc);
+    void *channelPtr1 = static_cast<Channel *>(&channel1);
+
+    MOCKER_CPP(&hcomm::CcuKernelMgr::GetKernel)
+        .stubs()
+        .will(returnValue(&kernel));
+
+    MOCKER(HcommChannelGet)
+        .stubs()
+        .with(eq(handle), outBoundP(&channelPtr1))
+        .will(returnValue(static_cast<HcommResult>(0)));
+
+    MOCKER_CPP(&CcuUrmaChannel::GetChannelId)
+        .stubs()
+        .will(returnValue(1u));
+
+    CcuTaskException::InitChannelMap(0, 0x1234);
+    {
+        std::lock_guard<std::mutex> lock(g_channelMapMutex);
+        EXPECT_EQ(g_channelIdToHandle.size(), 1u);
+        EXPECT_NE(g_channelIdToHandle.find(1u), g_channelIdToHandle.end());
+    }
+
+    kernel.channels_.clear();
+    CcuTaskException::InitChannelMap(0, 0x1234);
+    {
+        std::lock_guard<std::mutex> lock(g_channelMapMutex);
+        EXPECT_TRUE(g_channelIdToHandle.empty());
+    }
 }
