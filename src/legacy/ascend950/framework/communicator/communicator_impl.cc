@@ -1493,7 +1493,6 @@ void CommunicatorImpl::TryInitCcuFeature()
         return;
     }
 
-    TpManager::GetInstance(devLogicId).Init(); // 感知tp场景依赖，ranksize 1 不调用避免影响单p场景
     if (commExecuteConfig.accState != AcceleratorState::CCU_MS && commExecuteConfig.accState != AcceleratorState::CCU_SCHED) {
         HCCL_RUN_INFO("[CommunicatorImpl][%s] communicator accstate[%s] doesn't use ccu, init steps passed.",
             __func__, commExecuteConfig.accState.Describe().c_str());
