@@ -413,3 +413,51 @@ void RaHdcAsyncHandleSocketBatchClose(struct RaRequestHandle *reqHandle)
     }
     return;
 }
+
+/*
+ * RaHdcAsyncHandleSocketGetMemorize：memorize 查询收到 device 回传后的 Handle 函数。
+ * 从 recvBuf 解析 rxData（num + SocketFdData[]），把 fd/status/IP 回填到 privData->conn[]。
+ * 跟 RaGetRecvSockets 逻辑一致（ra_hdc_socket.c:358）。
+ */
+void RaHdcAsyncHandleSocketGetMemorize(struct RaRequestHandle *reqHandle)
+{
+    union OpSocketInfoData *asyncData = NULL;
+    struct RaResponseSocketGetMemorize *asyncRsp = NULL;
+    struct RaSocketHandle *socketHandle = NULL;
+    unsigned int i;
+    int ret;
+
+    asyncData = (union OpSocketInfoData *)reqHandle->recvBuf;
+    asyncRsp = (struct RaResponseSocketGetMemorize *)reqHandle->privData;
+
+    /* 把 rxData.conn[i] 的 fd/phyId/IP/status 回填到调用方 conn[] */
+    for (i = 0; i < asyncRsp->num; i++) {
+        if (asyncRsp->conn[i].fdHandle != NULL) {
+            ((struct SocketHdcInfo *)asyncRsp->conn[i].fdHandle)->phyId = asyncData->rxData.conn[i].phyId;
+            ((struct SocketHdcInfo *)asyncRsp->conn[i].fdHandle)->fd = asyncData->rxData.conn[i].fd;
+            socketHandle = (struct RaSocketHandle *)asyncRsp->conn[i].socketHandle;
+            ((struct SocketHdcInfo *)asyncRsp->conn[i].fdHandle)->socketHandle = socketHandle;
+            ret = memcpy_s(&(socketHandle->rdevInfo.localIp), sizeof(union HccpIpAddr),
+                &(asyncData->rxData.conn[i].localIp), sizeof(union HccpIpAddr));
+            if (ret != 0) {
+                hccp_err("[memorize][handle]memcpy_s local_ip failed, ret(%d)", ret);
+                reqHandle->opRet = -ESAFEFUNC;
+                goto out;
+            }
+            ret = memcpy_s(&(asyncRsp->conn[i].remoteIp), sizeof(union HccpIpAddr),
+                &(asyncData->rxData.conn[i].remoteIp), sizeof(union HccpIpAddr));
+            if (ret != 0) {
+                hccp_err("[memorize][handle]memcpy_s remote_ip failed, ret(%d)", ret);
+                reqHandle->opRet = -ESAFEFUNC;
+                goto out;
+            }
+            asyncRsp->conn[i].status = asyncData->rxData.conn[i].status;
+        }
+    }
+    return;
+
+out:
+    free(reqHandle->privData);
+    reqHandle->privData = NULL;
+    return;
+}

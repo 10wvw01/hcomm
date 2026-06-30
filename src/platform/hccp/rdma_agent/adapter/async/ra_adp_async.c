@@ -241,6 +241,9 @@ int RaRsAsyncHdcSessionConnect(char *inBuf, char *outBuf, int *outLen, int *opRe
         return 0;
     }
 
+    /* 注册 memorize 回传回调（rdma_service 层建链完成时经此回传 host） */
+    RsMemorizeRegisterSendCallback(RaMemorizeSendCallback);
+
     *opResult = 0;
     return 0;
 }
