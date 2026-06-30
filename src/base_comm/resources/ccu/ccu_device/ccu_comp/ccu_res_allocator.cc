@@ -12,7 +12,7 @@
 
 #include <climits>
 
-#include "../../../ccu_res_specs.h"
+#include "ccu_res_specs.h"
 
 namespace hcomm {
 
@@ -26,13 +26,14 @@ HcclResult CcuResIdAllocator::Alloc(const uint32_t num, const bool consecutive,
     std::unique_lock<std::mutex> lock(innerMutex_);
     // 快速判断是否可以分配
     const uint32_t freeSize = capacity_ - allocatedSize_;
-    if (num > freeSize) {
-        HCCL_WARNING("[CcuResIdAllocator][%s] failed, resType[%s], requeste num[%u] exceeds "
-                     "currently free size[%u].",
-            __func__, dfxInfo.c_str(), num, freeSize);
-        HCCL_RUN_INFO("Insufficient CCU Resource: %s, requestNum[%u], freeNum[%u].", dfxInfo.c_str(), num, freeSize);
-        return HcclResult::HCCL_E_UNAVAIL;
-    }
+    CHK_PRT_RET(num > freeSize,
+        {
+            HCCL_WARNING("[CcuResIdAllocator][%s] failed, requeste num[%u] exceeds "
+                "currently free size[%u].", __func__, num, freeSize);
+            HCCL_RUN_WARNING("Insufficient CCU Resource: %s, requestNum[%u], freeNum[%u].",
+                dfxInfo.c_str(), num, freeSize);
+        },
+        HcclResult::HCCL_E_UNAVAIL);
 
     std::vector<ResInfo> newResInfos;
     uint32_t leftNum = num;
@@ -56,13 +57,14 @@ HcclResult CcuResIdAllocator::Alloc(const uint32_t num, const bool consecutive,
     }
     resInfos_.pop_back(); // 删除临时添加的尾资源
     // 只有连续要求的资源才可能剩余，此时分配失败，新块为空
-    if (leftNum != 0) {
-        HCCL_WARNING("[CcuResIdAllocator][%s] failed, no enough consecutive free "
+    CHK_PRT_RET(leftNum != 0,
+        {
+            HCCL_WARNING("[CcuResIdAllocator][%s] failed, no enough consecutive free "
             "resource ids for requested num[%u].", __func__, num);
-        HCCL_RUN_INFO("Insufficient CCU Resource: consecutived %s, requestNum[%u], freeNum[%u].",
-            dfxInfo.c_str(), num, freeSize);
-        return HcclResult::HCCL_E_UNAVAIL;
-    }
+            HCCL_RUN_INFO("Insufficient CCU Resource: consecutived %s, requestNum[%u], freeNum[%u].",
+                dfxInfo.c_str(), num, freeSize);
+        },
+        HcclResult::HCCL_E_UNAVAIL);
 
     allocatedSize_ += num;
     AllocResInfo(newResInfos); // 将分配的所有资源记录
@@ -214,10 +216,15 @@ HcclResult CcuResAllocator::Init()
         const GetResSpecFunc getFunc = pair.second;
         (void)(ccuResSpecs.*getFunc)(dieId_, capacity); // 获取失败时容量为 0，后续分配按资源不足处理
         std::unique_ptr<CcuResIdAllocator> allocatorPtr = nullptr;
+        HCCL_RUN_INFO("[CcuResAllocator][%s] resType[%s], capacity[%u]",
+            __func__, resType.Describe().c_str(), capacity);
         allocatorPtr.reset((new (std::nothrow) CcuResIdAllocator(capacity)));
         CHK_PTR_NULL(allocatorPtr);
         idAllocatorMap_[static_cast<uint8_t>(resType)] = std::move(allocatorPtr);
     }
+
+    (void)ccuResSpecs.GetXnNum(dieId_, xnSpecNum_);
+    (void)ccuResSpecs.GetCountXnNum(dieId_, countXnSpecNum_);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -257,4 +264,49 @@ std::string CcuResAllocator::Describe() const
         "idAllocatorSize=[%u]]", devLogicId_, dieId_, idAllocatorMap_.size());
 }
 
+
+HcclResult CcuResAllocator::AllocCountXn(const uint32_t num, ResInfo &resInfo)
+{
+    constexpr ResType resType = ResType::COUNT_XN;
+    auto resTypeIter = idAllocatorMap_.find(static_cast<uint8_t>(resType));
+    if (resTypeIter == idAllocatorMap_.end()) {
+        HCCL_ERROR("[CcuResAllocator][%s] failed, invalid resource type[%s].",
+            __func__, resType.Describe().c_str());
+        return HcclResult::HCCL_E_PARA;
+    }
+ 
+    std::vector<ResInfo> resInfos;
+    auto ret = resTypeIter->second->Alloc(num, true, resInfos);
+    if (ret == HcclResult::HCCL_E_UNAVAIL) {
+        HCCL_WARNING("[CcuResAllocator][%s] failed, count xn resoures are unavailable, ",
+            "retry to allocate with normal xn resources, num[%u], devLogicId[%d].",
+            __func__, num, devLogicId_);
+        ret = Alloc(ResType::XN, num, true, resInfos);
+        if (ret == HcclResult::HCCL_SUCCESS) {
+            resInfo = resInfos[0]; // 连续分配成功时，一定只有一个元素
+        }
+        return ret;
+    }
+    CHK_RET(ret);
+    // CountXn编号切换为全局Xn编号
+    resInfo.startId = resInfos[0].startId + xnSpecNum_;
+    resInfo.num = resInfos[0].num;
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult CcuResAllocator::ReleaseCountXn(const uint32_t startId, const uint32_t num)
+{
+    if (startId < xnSpecNum_) { // 未超过Xn规格则为普通Xn
+        return Release(ResType::XN, startId, num);
+    }
+ 
+    constexpr ResType resType = ResType::COUNT_XN;
+    auto resTypeIter = idAllocatorMap_.find(static_cast<uint8_t>(resType));
+    if (resTypeIter == idAllocatorMap_.end()) {
+        HCCL_ERROR("[CcuResAllocator][%s] failed, invalid resource type[%s].",
+            __func__, resType.Describe().c_str());
+        return HcclResult::HCCL_E_PARA;
+    }
+    return resTypeIter->second->Release(startId - xnSpecNum_, num);
+}
 } // namespace hcomm
