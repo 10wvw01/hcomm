@@ -39,12 +39,6 @@ AicpuTsUrmaChannel::~AicpuTsUrmaChannel()
     }
 }
 
-HcclResult AicpuTsUrmaChannel::Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
-    std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
-{
-    return MakebufsFromLocalRmaBuffer(memHandles, memHandleNum, bufs, "AicpuTsUrmaChannel");
-}
-
 HcclResult AicpuTsUrmaChannel::ParseInputParam() 
 {
     // 1. 从 endpointHandle_，获得 localEp_ 和 rdmaHandle_
@@ -60,6 +54,7 @@ HcclResult AicpuTsUrmaChannel::ParseInputParam()
     remoteEp_ = channelDesc_.remoteEndpoint;
     socket_ = reinterpret_cast<Hccl::Socket*>(channelDesc_.socket);
     notifyNum_ = channelDesc_.notifyNum;
+    commonRes_.bufferVec.clear();
 
     if (channelDesc_.exchangeAllMems) {
         // 3. Get memHandles from endpoint
@@ -76,16 +71,12 @@ HcclResult AicpuTsUrmaChannel::ParseInputParam()
                 static_cast<unsigned long long>(localUbRmaBuffer->GetSize()),
                 static_cast<int>(localUbRmaBuffer->GetBuf()->GetMemType()),
                 localUbRmaBuffer->GetBuf()->GetMemInfo().c_str());
-            bufs_.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
-                localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(),
-                localUbRmaBuffer->GetBuf()->GetMemType(),
-                localUbRmaBuffer->GetBuf()->GetMemInfo().c_str())
-            ));
+            commonRes_.bufferVec.push_back(localUbRmaBuffer.get());
         }
     } else {
-        // 3. 从 channelDesc 的 memHandle，获得 bufs_
         HCCL_INFO("[AicpuTsUrmaChannel][%s] exchangeAllMems == false. Get memHandles from channelDesc.", __func__);
-        CHK_RET(Makebufs(channelDesc_.memHandles, channelDesc_.memHandleNum, bufs_));
+        CHK_RET(MakeRmaBufferVecFromMemHandles(
+            channelDesc_.memHandles, channelDesc_.memHandleNum, commonRes_.bufferVec, "AicpuTsUrmaChannel"));
     }
 
     return HCCL_SUCCESS;
@@ -160,23 +151,6 @@ HcclResult AicpuTsUrmaChannel::BuildNotify()
         );
         commonRes_.notifyVec.push_back(notifyPtr.get());
         localNotifies_.push_back(std::move(notifyPtr));
-    }
-    return HCCL_SUCCESS;
-}
-
-// TODO: to be deleted
-HcclResult AicpuTsUrmaChannel::BuildBuffer(std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
-{
-    bufferVecTemp_.clear();
-    for (size_t i = 0; i < bufs.size(); i++) {
-        std::unique_ptr<Hccl::LocalUbRmaBuffer> bufferPtr = nullptr;
-        EXCEPTION_CATCH(
-            bufferPtr = std::make_unique<Hccl::LocalUbRmaBuffer>(bufs[i], rdmaHandle_),
-            return HCCL_E_PTR
-        );
-        bufferVecTemp_.push_back(bufferPtr.get());
-        commonRes_.bufferVec.push_back(bufferPtr.get());
-        localRmaBuffers_.push_back(std::move(bufferPtr));
     }
     return HCCL_SUCCESS;
 }
@@ -261,9 +235,6 @@ HcclResult AicpuTsUrmaChannel::Init()
     CHK_RET(BuildAttr());
     CHK_RET(BuildConnection());
     CHK_RET(BuildNotify());
-    localRmaBuffers_.clear();
-    commonRes_.bufferVec.clear();
-    CHK_RET(BuildBuffer(bufs_));
     CHK_RET(BuildUbMemTransport());
 
     return HCCL_SUCCESS;
@@ -362,10 +333,9 @@ HcclResult AicpuTsUrmaChannel::Resume()
 
 HcclResult AicpuTsUrmaChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum)
 {
-    CHK_RET(Makebufs(memHandles, memHandleNum, bufsTemp));
-    CHK_RET(BuildBuffer(bufsTemp));
-    bufs_.insert(bufs_.end(), bufsTemp.begin(), bufsTemp.end());
-    return memTransport_->UpdateMemInfo(bufferVecTemp_);
+    std::vector<Hccl::LocalRmaBuffer *> bufferVecTemp;
+    CHK_RET(MakeRmaBufferVecFromMemHandles(memHandles, memHandleNum, bufferVecTemp, "AicpuTsUrmaChannel"));
+    return memTransport_->UpdateMemInfo(bufferVecTemp);
 }
 
 // 返回当前 channel 类型，供上层区分不同 channel 的能力和行为
