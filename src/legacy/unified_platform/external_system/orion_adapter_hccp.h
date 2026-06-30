@@ -576,6 +576,9 @@ RaSocketFdHandleParam RaGetOneSocket(u32 role, RaSocketGetParam &param);
 
 using RequestHandle = u64;
 
+/* memorize 查询：异步下发 + 返回 reqHandle，socketInfo 结果由 Handle 异步回填 */
+RequestHandle RaGetOneSocketMemorize(u32 role, RaSocketGetParam &param, struct SocketInfoT &socketInfo);
+
 MAKE_ENUM(ReqHandleResult, COMPLETED, NOT_COMPLETED, SOCK_E_AGAIN, INVALID_PARA);
 
 ReqHandleResult HrtRaGetAsyncReqResult(RequestHandle &reqHandle);

@@ -1532,6 +1532,7 @@ struct RaOpHandle gRaOpHandle[] = {
     {RA_RS_SOCKET_LISTEN_START, RaRsSocketListenStart, sizeof(union OpSocketListenData)},
     {RA_RS_SOCKET_LISTEN_STOP, RaRsSocketListenStop, sizeof(union OpSocketListenData)},
     {RA_RS_GET_SOCKET, RaRsGetSockets, sizeof(union OpSocketInfoData)},
+    {RA_RS_GET_SOCKET_MEMORIZE, RaRsGetSocketsMemorize, sizeof(union OpSocketInfoData)},
     {RA_RS_SOCKET_SEND, RaRsSocketSend, sizeof(union OpSocketSendData)},
     {RA_RS_SOCKET_RECV, RaRsSocketRecv, sizeof(union OpSocketRecvData)},
     {RA_RS_QP_CREATE, RaRsQpCreate, sizeof(union OpQpCreateData)},
@@ -1711,6 +1712,12 @@ int RaHandle(struct RaHdcOpSec *opSec, char *recvBuf, int rcvBufLen, char **send
     for (i = 0; i < num; i++) {
         if (gRaOpHandle[i].opcode == recvMsgHead->opcode) {
             ret = gRaOpHandle[i].opHandle(recvBuf, *sendBuf, sndBufLen, &opRet, rcvBufLen);
+            if (ret == MEMORIZE_DEFERRED) {
+                /* memorize 查询：正在建链，sendBuf 已转交 memorizeCtx，RaHandle 不回传不 free */
+                *sendBuf = NULL;
+                *sndBufLen = 0;
+                return 0;
+            }
             if (ret) {
                 hccp_err("ra handle failed. ret:[%d]", ret);
                 goto out;

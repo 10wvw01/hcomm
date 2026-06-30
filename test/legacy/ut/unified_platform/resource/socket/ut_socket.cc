@@ -32,7 +32,10 @@ protected:
 
     virtual void SetUp() {
         socketServer = new Socket(nullptr, localIp, listenPort, remoteIp, tag, SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
-        socketClient = new Socket(nullptr, localIp, listenPort, remoteIp, tag, SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
+        /* socketClient 用 HOST_NIC_TYPE 走 PEER 老路径（RaGetOneSocket stub 一次返回 CONNECTED→OK）。
+           这些 async listen/connect 用例测的是 listen/connect 异步语义，不关心 memorize；
+           socketServer 仍 DEVICE_NIC_TYPE（server_connect_* 用例走 memorize）。 */
+        socketClient = new Socket(nullptr, localIp, listenPort, remoteIp, tag, SocketRole::CLIENT, NicType::HOST_NIC_TYPE);
         std::cout << "A Test case in Socket SetUP" << std::endl;
     }
 
@@ -132,13 +135,10 @@ TEST_F(SocketTest, server_connect_init)
 TEST_F(SocketTest, server_connect_ok_then_async_send_recv_close)
 {
     // Given
-    int fakeFdStatus = SOCKET_CONNECTED;
-    RaSocketFdHandleParam fakeParam(fakeFdHandle, fakeFdStatus);
-
-    MOCKER(RaGetOneSocket).stubs()
-        .with(any(), any())
-        .will(returnValue(fakeParam));
-    
+    /* DEVICE_NIC_TYPE 走 memorize：首次 GetAsyncStatus 调 RaGetOneSocketMemorize（真实实现 +
+       RaGetSocketsMemorize stub 填 status=CONNECTED）→ CONNECTING；二次 GetAsyncStatus 走
+       HrtRaGetAsyncReqResult（stub 返回 COMPLETED）→ 读 memorizeSocketInfo.status=CONNECTED → OK。
+       不再 mock RaGetOneSocket（memorize 分支不调它）。 */
     u8 buf[32] = {0};
     RequestHandle fakeReqHandle = 1;
     unsigned long long dataSize = 32;
@@ -154,7 +154,8 @@ TEST_F(SocketTest, server_connect_ok_then_async_send_recv_close)
 
     // when
     socketServer->Connect();
-    auto status = socketServer->GetAsyncStatus();
+    socketServer->GetAsyncStatus();  // memorize 首次：CONNECTING
+    auto status = socketServer->GetAsyncStatus();  // memorize 二次：COMPLETED → OK
     // then
     EXPECT_EQ(status, SocketStatus::OK);
 
@@ -275,13 +276,9 @@ TEST_F(SocketTest, async_connect_error)
 TEST_F(SocketTest, server_connect_async_ok_then_async_send_recv_close)
 {
     // Given
-    int fakeFdStatus = SOCKET_CONNECTED;
-    RaSocketFdHandleParam fakeParam(fakeFdHandle, fakeFdStatus);
-
-    MOCKER(RaGetOneSocket).stubs()
-        .with(any(), any())
-        .will(returnValue(fakeParam));
-    
+    /* SERVER 角色 ConnectAsync 直接 return，socketStatus=INIT。GetAsyncStatus 命中
+       INIT→GetOneSocket→memorize：首次 CONNECTING，二次 HrtRaGetAsyncReqResult(stub)→COMPLETED→OK。
+       不再 mock RaGetOneSocket（memorize 分支不调它）。 */
     u8 buf[32] = {0};
     RequestHandle fakeReqHandle = 1;
     unsigned long long dataSize = 32;
@@ -299,7 +296,8 @@ TEST_F(SocketTest, server_connect_async_ok_then_async_send_recv_close)
     socketServer->ConnectAsync();
 
     // then
-    auto status = socketServer->GetAsyncStatus();
+    socketServer->GetAsyncStatus();  // memorize 首次：CONNECTING
+    auto status = socketServer->GetAsyncStatus();  // memorize 二次：COMPLETED → OK
     EXPECT_EQ(status, SocketStatus::OK);
 
     socketServer->SendAsync(buf, dataSize);
@@ -324,10 +322,9 @@ TEST_F(SocketTest, server_connect_async_ok_then_async_send_recv_egain_close)
     int fakeFdStatus = SOCKET_CONNECTED;
     RaSocketFdHandleParam fakeParam(fakeFdHandle, fakeFdStatus);
 
-    MOCKER(RaGetOneSocket).stubs()
-        .with(any(), any())
-        .will(returnValue(fakeParam));
-    
+    /* SERVER 角色 ConnectAsync 直接 return，socketStatus=INIT。GetAsyncStatus→memorize：
+       首次 CONNECTING，二次 HrtRaGetAsyncReqResult(序列第1个 COMPLETED)→OK。
+       不再 mock RaGetOneSocket（memorize 分支不调它）。 */
     u8 buf[32] = {0};
     RequestHandle fakeReqHandle = 1;
     unsigned long long dataSize = 32;
@@ -350,7 +347,8 @@ TEST_F(SocketTest, server_connect_async_ok_then_async_send_recv_egain_close)
     ReqHandleResult sockEAagainResult = ReqHandleResult::SOCK_E_AGAIN;
     ReqHandleResult completedResult = ReqHandleResult::COMPLETED;
     MOCKER(HrtRaGetAsyncReqResult).stubs()
-        .will(returnValue(notCompletedResult)) // send wait
+        .will(returnValue(completedResult))    // memorize done
+        .then(returnValue(notCompletedResult)) // send wait
         .then(returnValue(sockEAagainResult))  // send retry
         .then(returnValue(completedResult))    // send done
         .then(returnValue(notCompletedResult)) // recv wait
@@ -358,7 +356,8 @@ TEST_F(SocketTest, server_connect_async_ok_then_async_send_recv_egain_close)
         .then(returnValue(completedResult));   // recv done
 
     // then
-    status = socketServer->GetAsyncStatus();
+    socketServer->GetAsyncStatus();  // memorize 首次：CONNECTING
+    status = socketServer->GetAsyncStatus();  // memorize 二次：COMPLETED → OK
     EXPECT_EQ(status, SocketStatus::OK);
  
     // send test

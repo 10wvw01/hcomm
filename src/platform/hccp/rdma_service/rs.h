@@ -279,6 +279,17 @@ enum RsSocketStatus {
 };
 
 RS_ATTRI_VISI_DEF int RsGetSockets(uint32_t role, struct SocketFdData conn[], uint32_t num);
+/* memorize 查询：已建好返回 >0（已连接数）；正在建链关联 memorizeCtx 返回 0（sendBuf 所有权转交
+   rdma_service 层）；没建链/出错返回 <0。adapter 层据此决定立即回传还是 MEMORIZE_DEFERRED。
+   chipId 由 rdma_service 层从 gRsCb->chipId 取（device 侧全局唯一），asyncInfo = gHdcAsync[chipId]，
+   建链完成时回调用它经 RaHdcAsyncSendPkt 主动回传 host。 */
+RS_ATTRI_VISI_DEF int RsMemorizeSocketQuery(uint32_t role, struct SocketFdData conn[], uint32_t num,
+    void *sendBuf, unsigned int sendLen, void *asyncInfo);
+/* 注册 memorize 回传回调：adapter 层初始化 async session 时调。
+   回调签名 int (*)(void *asyncInfo, unsigned int chipId, void *sendBuf, unsigned int sendLen)，
+   rdma_service 层建链完成时经此回调让 adapter 填结果 + RaHdcAsyncSendPkt 回传 host。 */
+RS_ATTRI_VISI_DEF void RsMemorizeRegisterSendCallback(
+    int (*callback)(void *, unsigned int, void *, unsigned int));
 RS_ATTRI_VISI_DEF int RsGetSslEnable(uint32_t *sslEnable);
 RS_ATTRI_VISI_DEF int RsSocketSend(int fd, const void *data, uint64_t size);
 RS_ATTRI_VISI_DEF int RsPeerSocketSend(uint32_t sslEnable, int fd, const void *data, uint64_t size);

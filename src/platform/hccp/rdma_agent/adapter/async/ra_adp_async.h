@@ -33,8 +33,19 @@ struct RaHdcAsyncInfo {
     struct RaHdcThreadPool *pool;
 };
 
+extern struct RaHdcAsyncInfo gHdcAsync[RA_MAX_PHY_ID_NUM];
+
+/* gHdcAsyncInitPara 在 ra_adp_async.c 定义，存当前 chipId（device 侧全局唯一）。
+   struct RaHdcInitPara 定义在 ra_adp.h（本头被其 include），此处仅 extern 声明变量。 */
+struct RaHdcInitPara;
+extern struct RaHdcInitPara gHdcAsyncInitPara;
+
 int RaHwAsyncInit(unsigned int chipId, pid_t pid);
 void RaHwAsyncDeinit(void);
 int RaRsAsyncHdcSessionConnect(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
 int RaRsAsyncHdcSessionClose(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
+
+/* memorize 回传回调：rdma_service 层建链完成时经此回调填结果+回传 host。
+   从 sendBuf 解析 tag/role → RsGetSockets 取 fd/status 填 rxData → 填 MsgHead.ret → RaHdcAsyncSendPkt 回传 */
+int RaMemorizeSendCallback(void *asyncInfo, unsigned int chipId, void *sendBuf, unsigned int sendLen);
 #endif // RA_ADP_ASYNC_H

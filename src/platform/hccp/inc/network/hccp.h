@@ -86,6 +86,11 @@ HCCP_ATTRI_VISI_DEF int RaSocketListenStop(struct SocketListenInfoT conn[], unsi
 HCCP_ATTRI_VISI_DEF int RaGetSockets(unsigned int role, struct SocketInfoT conn[], unsigned int num,
     unsigned int *connectedNum);
 
+/* memorize 查询：异步下发 + 返回 reqHandle，device 建链完成主动回传。
+   仅 HDC 模式用（PEER 走 RaGetSockets 同步查）。host 后续查 reqHandle.isDone。 */
+HCCP_ATTRI_VISI_DEF int RaGetSocketsMemorize(unsigned int role, struct SocketInfoT conn[], unsigned int num,
+    void **reqHandle);
+
 /**
  * @ingroup libsocket
  * @brief Send data by fd handle
