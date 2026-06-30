@@ -1653,10 +1653,33 @@ TEST_F(CommunicatorImplTest, should_throw_exception_when_not_support_service)
     EXPECT_THROW(comm.SelectCollService(), NotSupportException);
 }
 
+TEST_F(CommunicatorImplTest, should_throw_exception_SetAccelerator_when_isLoadOp_is_true)
+{
+    CommunicatorImpl comm;
+    comm.isLoadOp = true;
+    HcclAccelerator accelerator{HcclAccelerator::DEFAULT};
+    bool isCcuMsAvailable = false;
+    EXPECT_EQ(comm.SetAccelerator(accelerator, isCcuMsAvailable), HCCL_E_NOT_SUPPORT);
+}
+
 HcclResult HrtGetMainboardIdStub(uint32_t deviceLogicId, HcclMainboardId &hcclMainboardId)
 {
     hcclMainboardId = HcclMainboardId::MAINBOARD_PCIE_STD;
     return HCCL_SUCCESS;
+}
+TEST_F(CommunicatorImplTest, Ut_SetAccelerator_When_CcumsAndPciestd_Return_HCCL_E_NOT_SUPPORT)
+{
+    // 前置条件
+    CommunicatorImpl comm;
+    MOCKER(HrtGetMainboardId).stubs().will(invoke(HrtGetMainboardIdStub));
+
+
+    HcclAccelerator accelerator{HcclAccelerator::CCU_MS};
+    bool isCcuMsAvailable = true;
+
+
+    // 后置验证
+    EXPECT_EQ(comm.SetAccelerator(accelerator, isCcuMsAvailable), HCCL_E_NOT_SUPPORT);
 }
 
 TEST_F(CommunicatorImplTest, ut_RefreshSubmittedOpcnt_1)
@@ -3087,7 +3110,18 @@ TEST_F(CommunicatorImplTest, Ut_GetRanksByTopoInst_When_ErrorNetType_Expect_Retu
     uint32_t rankNum;
     auto ret = comm.GetRanksByTopoInst(netLayer, topoInstId, &ranks, &rankNum);
     EXPECT_EQ(ret, HCCL_E_PARA);
+}
 
+TEST_F(CommunicatorImplTest, Ut_TryInitCcuFeature_When_AccStateIsNotCcu_Expect_OK)
+{
+    GlobalMockObject::verify();
+    MOCKER_CPP(&TpManager::Init).stubs();
+    CommunicatorImpl comm;
+    comm.devLogicId = 40; // 40: 避免影响其他用例
+    comm.rankSize = 2;
+    comm.commExecuteConfig.accState = AcceleratorState::AICPU_TS;
+    comm.TryInitCcuFeature();
+    comm.isAicpuKernelLaunched = false;
 }
 
 class FakeAivCollAlgComponent : public CollAlgComponent {

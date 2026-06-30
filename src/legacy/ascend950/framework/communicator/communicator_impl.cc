@@ -1484,6 +1484,11 @@ void CommunicatorImpl::InitHccpHdc() const
 
 void CommunicatorImpl::TryInitCcuFeature()
 {
+    TpManager::GetInstance(devLogicId).Init();
+
+    HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
+        "will use open source ccu feature.", __func__);
+
     if (rankSize == 1) {
         HCCL_RUN_INFO("[CommunicatorImpl][%s] rank size is 1, init steps passed.", __func__);
         return;
