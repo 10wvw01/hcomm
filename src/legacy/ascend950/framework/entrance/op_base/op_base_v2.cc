@@ -42,9 +42,6 @@ using namespace std;
 using namespace Hccl;
 
 #ifndef CCL_KERNEL_AICPU
-bool HcclTimer::startTrack = false;
-uint64_t HcclTimer::timerCounter = 0;
-std::vector<TimerEntry> HcclTimer::timerEntries;
 HcclTimerDumper g_TimerDumper;
 #endif
 
