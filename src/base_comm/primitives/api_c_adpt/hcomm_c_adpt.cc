@@ -30,7 +30,9 @@
 #include "comm_configer.h"
 #include "env_config/env_config.h"
 #include "endpoint_map.h"
+#ifdef ENABLE_EXPERIMENTAL
 #include "nic_plugin_dispatcher.h"
+#endif
 
 #include "../hcomm_res_mgr.h"
 
@@ -319,11 +321,13 @@ static HcclResult EnsureKernelBinLoaded(CommEngine engine) {
 HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint)  // 根据endpointHandle返回Endpoint对象指针
 {
     CHK_PTR_NULL(endpoint);
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginEndpointGet(endpointHandle, endpoint, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
 
     auto it = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(it == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
@@ -339,6 +343,7 @@ HcommResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *en
     EXCEPTION_HANDLE_BEGIN
     (void)HcommResMgrInit();
     CHK_RET(ValidateEndpointDesc(endpoint, endpointHandle));
+#ifdef ENABLE_EXPERIMENTAL
     bool pluginHandled = false;
     CHK_RET(static_cast<HcclResult>(PluginEndpointCreate(endpoint, endpointHandle, pluginHandled)));
     if (pluginHandled) {
@@ -346,6 +351,7 @@ HcommResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *en
             __func__, endpoint->protocol, *endpointHandle);
         return HCCL_SUCCESS;
     }
+#endif
     CHK_RET(CreateBuiltinEndpoint(endpoint, endpointHandle));
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
@@ -355,11 +361,13 @@ HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle)
 {
     (void)HcommResMgrInit();
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginEndpointDestroy(endpointHandle, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     if (endpoint != nullptr) {
@@ -401,11 +409,13 @@ HcommResult HcommEndpointGetListenPort(EndpointHandle endpointHandle, uint32_t *
 {
     CHK_PTR_NULL(port);
     (void)HcommResMgrInit();
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginEndpointGetListenPort(endpointHandle, port, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
@@ -423,11 +433,13 @@ HcommResult HcommMemReg(EndpointHandle endpointHandle, const char *memTag, const
     CHK_PTR_NULL(memHandle);
     (void)HcommResMgrInit();
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginMemReg(endpointHandle, memTag, mem, memHandle, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
@@ -444,11 +456,13 @@ HcommResult HcommMemUnreg(EndpointHandle endpointHandle, HcommMemHandle memHandl
     (void)HcommResMgrInit();
     EXCEPTION_HANDLE_BEGIN
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginMemUnreg(endpointHandle, memHandle, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
@@ -467,11 +481,13 @@ HcommResult HcommMemExport(EndpointHandle endpointHandle, HcommMemHandle memHand
     CHK_PTR_NULL(memDescLen);
     (void)HcommResMgrInit();
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginMemExport(endpointHandle, memHandle, memDesc, memDescLen, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
@@ -487,11 +503,13 @@ HcommResult HcommMemImport(EndpointHandle endpointHandle, const void *memDesc, u
     CHK_PTR_NULL(outMem);
     (void)HcommResMgrInit();
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginMemImport(endpointHandle, memDesc, descLen, outMem, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
@@ -509,11 +527,13 @@ HcommResult HcommMemUnimport(EndpointHandle endpointHandle, const void *memDesc,
     CHK_PTR_NULL(memDesc);
     (void)HcommResMgrInit();
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginMemUnimport(endpointHandle, memDesc, descLen, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
@@ -575,11 +595,13 @@ HcommResult HcommChannelUpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHa
     CHK_PTR_NULL(memHandles);
     CHK_PRT_RET((memHandleNum == 0), HCCL_ERROR("[%s]Invalid memHandleNum, memHandleNum is 0.", __func__),
         HCCL_E_PARA);
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginChannelUpdateMemInfo(channelHandle, memHandles, memHandleNum, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
 
     return ChannelProcess::ChannelUpdateMemInfo(memHandles, memHandleNum, channelHandle);
 }
@@ -601,12 +623,14 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
     std::vector<HcommChannelDesc> channelDescFinals;
     CHK_RET(static_cast<HcclResult>(NormalizeHcommChannelDescs(channelDescs, channelNum, channelDescFinals)));
 
+#ifdef ENABLE_EXPERIMENTAL
     bool pluginHandled = false;
     CHK_RET(static_cast<HcclResult>(PluginChannelCreate(endpointHandle, engine,
         channelDescFinals.data(), channelNum, channels, pluginHandled)));
     if (pluginHandled) {
         return HCCL_SUCCESS;
     }
+#endif
 
     std::vector<ChannelHandle> hostChannelHandles(channelNum);
     ChannelHandle* targetChannels = hostChannelHandles.data();
@@ -624,11 +648,13 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
 HcommResult HcommChannelGet(ChannelHandle channelHandle, void **channel)
 {
     CHK_PTR_NULL(channel);
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginChannelGet(channelHandle, channel, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
     return ChannelProcess::ChannelGet(channelHandle, channel);
 }
 
@@ -643,11 +669,13 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
     (void)HcommResMgrInit();
     // 为每个通道设置成功状态
     for (uint32_t i = 0; i < listNum; i++) {
+#ifdef ENABLE_EXPERIMENTAL
         bool handled = false;
         CHK_RET(static_cast<HcclResult>(PluginChannelGetStatus(channelList[i], &statusList[i], handled)));
         if (handled) {
             continue;
         }
+#endif
         statusList[i] = 0;
     }
     return HCCL_SUCCESS;
@@ -656,11 +684,13 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
 HcommResult HcommChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *notifyNum)
 {
     CHK_PTR_NULL(notifyNum);
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginChannelGetNotifyNum(channelHandle, notifyNum, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
     return ChannelProcess::ChannelGetNotifyNum(channelHandle, notifyNum);
 }
 
@@ -673,11 +703,13 @@ HcommResult HcommChannelDestroy(const ChannelHandle *channels, uint32_t channelN
     std::vector<ChannelHandle> builtinChannels;
     builtinChannels.reserve(channelNum);
     for (uint32_t idx = 0; idx < channelNum; ++idx) {
+#ifdef ENABLE_EXPERIMENTAL
         bool handled = false;
         CHK_RET(static_cast<HcclResult>(PluginChannelDestroy(channels[idx], handled)));
         if (handled) {
             continue;
         }
+#endif
         builtinChannels.push_back(channels[idx]);
     }
     if (builtinChannels.empty()) {
@@ -691,11 +723,13 @@ HcommResult HcommChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *mem
     CHK_PTR_NULL(remoteMem);
     CHK_PTR_NULL(memNum);
     CHK_PTR_NULL(memInfos);
+#ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginChannelGetRemoteMems(channelHandle, memNum, remoteMem, memInfos, handled)));
     if (handled) {
         return HCCL_SUCCESS;
     }
+#endif
 
     return ChannelProcess::ChannelGetRemoteMems(channelHandle, memNum, remoteMem, memInfos);
 }

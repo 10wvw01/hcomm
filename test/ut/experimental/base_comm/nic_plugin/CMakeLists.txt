@@ -17,6 +17,7 @@ add_executable(hccl_ut_experimental_nic_plugin ${hccl_ut_experimental_nic_plugin
 
 target_include_directories(hccl_ut_experimental_nic_plugin PRIVATE
     ${UT_COMMON_INCLUDE_LIST}
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/nic_plugin
     ${HCCL_CODE_ROOT}/experimental/base_comm/nic_plugin
 )
 

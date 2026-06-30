@@ -33,6 +33,7 @@ target_compile_definitions(hcomm_utest_api_data_cpu PRIVATE
     google=ascend_private
     -DOPEN_HCCL_TEST
     OPEN_BUILD_PROJECT
+    ENABLE_EXPERIMENTAL
 )
 
 target_compile_options(hcomm_utest_api_data_cpu PRIVATE
