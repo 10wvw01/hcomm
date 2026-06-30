@@ -225,6 +225,7 @@ STATIC void *RsNdaDbMmapHostVa(struct RsNdaCb *ndaCb, struct doorbell_map_desc *
 {
     uint64_t alignHva = AlignDown(desc->hva, (uint64_t)RA_RS_4K_PAGE_SIZE);
     uint64_t alignSize = AlignUp(desc->size, (uint64_t)RA_RS_4K_PAGE_SIZE);
+    uint64_t offset = desc->hva - alignHva;
     unsigned int logicId = gRsCb->logicId;
     struct NdaPcieDbCb *ndaDbCb = NULL;
     void *dbDva = NULL;
@@ -233,7 +234,7 @@ STATIC void *RsNdaDbMmapHostVa(struct RsNdaCb *ndaCb, struct doorbell_map_desc *
     ret = RsGetNdaPcieDbCb(ndaCb, alignHva, &ndaDbCb);
     if (ret == 0) {
         ndaDbCb->refCnt++;
-        return (void *)(uintptr_t)ndaDbCb->dva;
+        return (void *)(uintptr_t)(ndaDbCb->dva + offset);
     }
 
     ndaDbCb = (struct NdaPcieDbCb *)calloc(1, sizeof(struct NdaPcieDbCb));
@@ -252,7 +253,7 @@ STATIC void *RsNdaDbMmapHostVa(struct RsNdaCb *ndaCb, struct doorbell_map_desc *
     ndaDbCb->dva = (uint64_t )(uintptr_t)dbDva;
     ndaDbCb->refCnt++;
     RsListAddTail(&ndaDbCb->list, &ndaCb->ndaPcieCb.ndaDbList);
-    return (void *)(uintptr_t)ndaDbCb->dva;
+    return (void *)(uintptr_t)(ndaDbCb->dva + offset);
 }
 
 STATIC void RsNdaMapPrivPrepare(struct doorbell_map_desc *desc, struct NdaUbResMapPrivInfo *resMapIn)
@@ -518,11 +519,14 @@ STATIC int RsNdaCqCreateEx(struct RsRdevCb *rdevCb, struct ibv_cq_init_attr_exte
     struct NdaCqInfo *info, void **ibvCqExt)
 {
     struct ibv_cq_extend *cqExt = NULL;
+    int ret = 0;
 
     cqExt = RsNdaIbvCreateCqExtend(rdevCb->ibCtxEx, cqInitAttrEx);
     CHK_PRT_RETURN(cqExt == NULL, hccp_err("RsNdaCreateCqExtend failed, errno:%d", errno), -ENOMEM);
 
     RsNdaFillQueueInfo(&cqExt->cq_info, &info->cqInfo);
+    ret = memcpy_s(info->resv, sizeof(info->resv), cqExt->resv, sizeof(cqExt->resv));
+    CHK_PRT_RETURN(ret != 0, hccp_err("memcpy_s failed, ret:%d", ret), -ESAFEFUNC);
     info->cq = cqExt->cq;
     *ibvCqExt = cqExt;
     return 0;
