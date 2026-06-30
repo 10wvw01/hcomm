@@ -328,6 +328,7 @@ HcclResult DevRdmaConnectionV2::BuildCqContext(CqContext* context)
     context->contextInfo.roceCq.tailAddr = reinterpret_cast<uint64_t >(CqCiMem_.ptr());
     // 云脉网卡使用硬DB，1825网卡使用软DB
     if (dmaMode_ == QBUF_DMA_MODE_DEFAULT) {
+        context->contextInfo.roceCq.cqn = ndaCqInfo_.resv[0];
         context->contextInfo.roceCq.dbVa = reinterpret_cast<uint64_t >(ndaCqInfo_.cqInfo.dbHwVa.iovBase);
         context->contextInfo.roceCq.dbMode = DB_MODE_HW;
     } else {
