@@ -9,5 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 if(TARGET hccl_v2)
     target_sources(hccl_v2 PRIVATE
+        cmd_op_type_info_map.cc
     )
 endif()
