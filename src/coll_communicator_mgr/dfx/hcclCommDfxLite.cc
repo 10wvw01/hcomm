@@ -48,8 +48,8 @@ HcclResult HcclCommDfxLite::Init(u32 deviceId, const std::string& commTag, u32 r
 // HcclCommDfxLite接口实现 - 修改为返回HcclResult类型
 HcclResult HcclCommDfxLite::SetCurrDfxOpInfo(std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfo)
 {
-    auto it = Hccl::CMD_OP_TYPE_INFO_MAP.find(static_cast<HcclCMDType>(dfxOpInfo->op_.oldOpType));
-    if (it == Hccl::CMD_OP_TYPE_INFO_MAP.end()) {
+    auto it = Hccl::GetCmdOpTypeInfoMap().find(static_cast<HcclCMDType>(dfxOpInfo->op_.oldOpType));
+    if (it == Hccl::GetCmdOpTypeInfoMap().end()) {
         HCCL_WARNING("[%s] dfxOpInfo.opType[%u] not supported.", __func__, dfxOpInfo->op_.oldOpType);
     } else {
         dfxOpInfo->op_.opType = it->second.first;

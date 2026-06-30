@@ -36,7 +36,7 @@ ProfilingHandlerLite &ProfilingHandlerLite::GetInstance()
 
 void ProfilingHandlerLite::SetCachedCclTag()
 {
-    for (const auto &item : CMD_OP_TYPE_INFO_MAP) {
+    for (const auto &item : GetCmdOpTypeInfoMap()) {
         const string &tag = item.second.second;
         if (cachedCclTag_.find(tag) == cachedCclTag_.end()) {
             const std::string &cclTag = item.second.second;

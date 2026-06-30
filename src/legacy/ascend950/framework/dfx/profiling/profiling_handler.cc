@@ -142,7 +142,7 @@ void ProfilingHandler::ReportHcclTaskApi(TaskParamType taskType, uint64_t beginT
 
 void ProfilingHandler::SetCachedCclTag()
 {
-    for (const auto &item : CMD_OP_TYPE_INFO_MAP) {
+    for (const auto &item : GetCmdOpTypeInfoMap()) {
         uint32_t tag = static_cast<uint32_t>(item.first);
         if (cachedNewCclTag_.find(tag) == cachedNewCclTag_.end()) {
             const std::string &cclTag = item.second.second;
