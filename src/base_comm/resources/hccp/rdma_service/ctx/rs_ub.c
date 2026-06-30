@@ -336,7 +336,7 @@ STATIC int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, stru
     }
 
     jfcAttr.depth = 64;
-    jfcAttr.ub.mode = JFC_MODE_NORMAL;
+    jfcAttr.ub.mode = JFC_MODE_USER_CTL_NORMAL;
     jfcAttr.ub.ceqn = 0;
     jfcAttr.ub.flag.value = 0;
     jfcAttr.ub.userCtx = (uint64_t)NULL;
