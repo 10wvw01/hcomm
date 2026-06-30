@@ -17,10 +17,9 @@
 #include "hccp.h"
 #include "hccp_ctx.h"
 
-#include "enum_factory.h"
 #include "env_config.h"
+#include "enum_factory.h"
 #include "hccl_rank_graph.h"
-
 // orion 暂时复用
 #include "ip_address.h"
 
@@ -31,8 +30,8 @@ constexpr uint32_t URMA_EID_LEN = 16;
 MAKE_ENUM(HrtNetworkMode, PEER, HDC);
 
 using Eid = HccpEid; // 使用hccp定义的union表示eid
-
 // 当前支持编译定义，后续考虑直接使用hccp数据结构
+
 struct DevEidInfo {
     std::string name{};
     CommAddr commAddr{};
@@ -72,7 +71,8 @@ MAKE_ENUM(HrtTransportMode, RM, RC);
 // DEV_USED: 在Dev的APICPU展开算子，STARS不能使用UB DirectWQE的task，可以使用UB DbSend task，不需要指定sqeBbNum
 // CACHE_LOCK_DWQE: 该模式下，      STARS仅能使用UB DirectWQE的task，不能使用UB DbSend task,，需要指定sqeBbNum
 // CCU_CCUM_CACHE: 不需要指定sqeBbNum
-MAKE_ENUM(HrtJettyMode, STANDARD, HOST_OFFLOAD, HOST_OPBASE, DEV_USED, CACHE_LOCK_DWQE, CCU_CCUM_CACHE);
+// CCU_TA_CACHE: A6 CCU专用
+MAKE_ENUM(HrtJettyMode, STANDARD, HOST_OFFLOAD, HOST_OPBASE, DEV_USED, CACHE_LOCK_DWQE, CCU_CCUM_CACHE, CCU_TA_CACHE);
 MAKE_ENUM(HrtUbJfcMode, NORMAL, STARS_POLL, CCU_POLL, USER_CTL);
 using HrtRaUbCreateJettyParam = struct HrtRaUbJettyCreateParamDef {
     JfcHandle sjfcHandle{nullptr};
@@ -108,7 +108,7 @@ using HrtRaUbCreateJettyParam = struct HrtRaUbJettyCreateParamDef {
 
     HrtRaUbJettyCreateParamDef(JfcHandle sjfcHandle, JfcHandle rjfcHandle,
         u32 tokenValue, TokenIdHandle tokenIdHandle, HrtJettyMode jettyMode,
-        u32 jettyId, u64 sqBufVa, u32 sqBufSize, u32 sqeBufIndex, u32 sqDepth, u8 errTimeout = 16)
+        u32 jettyId, u64 sqBufVa, u32 sqBufSize, u32 sqeBufIndex, u32 sqDepth, u8 errTimeout=16)
         : sjfcHandle(sjfcHandle), rjfcHandle(rjfcHandle), tokenValue(tokenValue),
           tokenIdHandle(tokenIdHandle), jettyMode(jettyMode), jettyId(jettyId),
           sqBufVa(sqBufVa), sqBufSize(sqBufSize), sqeBufIndex(sqeBufIndex),
@@ -173,7 +173,6 @@ HcclResult HccpUbTpImportJettyAsync(const CtxHandle ctxHandle,
     void *&remQpHandle, RequestHandle &reqHandle);
 
 HcclResult HccpRaCustomChannel(HrtNetworkMode mode, uint32_t phyId, void *customIn, void *customOut);
-
 HcclResult HccpRaGetDevBaseAttr(void *ctxHandle, struct DevBaseAttr *attr);
 
 constexpr u32 GET_UBOE_FLAG_ENABLE_OPCODE = 57;
@@ -187,5 +186,6 @@ inline bool HccpCheckUboeSupported(const u32 devFeature)
     // 设备特性位掩码, 右移取UBOE标志位, 值为1表示支持
     return (devFeature >> UBOE_DEV_FLAG_RIGHT_SHIFT) & 1;
 }
+
 } // namespace hcomm
 #endif // HCOMM_ADAPTER_HCCP_H

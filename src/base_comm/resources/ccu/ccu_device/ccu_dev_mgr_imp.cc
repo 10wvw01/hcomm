@@ -30,12 +30,14 @@
 #include "ccu_types.h"
 #include "ccu_log.h"
 
+#include "dev_type.h"
+
 namespace hcomm {
 
 static std::unordered_map<int32_t, std::shared_ptr<CcuDrvHandle>> ccuDrvHandleMap;
 static std::mutex ccuDrvHandleMutex;
 static bool ccuDriverInitAgainFlag = false; // 记录每个进程CCU驱动是否重复拉起
-static thread_local HcclMainboardId mainBoardType = HcclMainboardId::MAINBOARD_OTHERS; // 记录本卡的主板类型
+static thread_local Hccl::HcclMainboardId mainBoardType = Hccl::HcclMainboardId::MAINBOARD_OTHERS; // 记录本卡的主板类型
 
 inline bool CheckCcuOpenSourceEnable()
 {
@@ -133,7 +135,7 @@ constexpr u32 CCU_MS_DEFAULT_BLOCK_CKE_REQ = 8 * 8 * 2;
 constexpr u32 CCU_MS_DEFAULT_CONTINUOUS_XN_REQ = 400;
 constexpr u32 CCU_MS_DEFAULT_GSA_REQ = 400;
 constexpr u32 CCU_MS_DEFAULT_MISSIONREQ_REQ = 2;
-inline void ConfigCcuResReqCcuMs(CcuResReq &resReq, uint8_t dieId)
+inline void ConfigCcuResReqCcuMs(CcuResReq &resReq, uint8_t dieId, CcuVersion version)
 {
     resReq.loopEngineReq[dieId] = 0;
     resReq.blockLoopEngineReq[dieId] = CCU_MS_DEFAULT_BLOCK_LOOP_ENGINE_REQ;
@@ -141,9 +143,14 @@ inline void ConfigCcuResReqCcuMs(CcuResReq &resReq, uint8_t dieId)
     resReq.blockMsReq[dieId] = CCU_MS_DEFAULT_BLOCK_MS_REQ;
     resReq.ckeReq[dieId] = CCU_MS_DEFAULT_CKE_REQ;
     resReq.blockCkeReq[dieId] = CCU_MS_DEFAULT_BLOCK_CKE_REQ;
-    resReq.continuousXnReq[dieId] = CCU_MS_DEFAULT_CONTINUOUS_XN_REQ;
     resReq.xnReq[dieId] = 0;
-    resReq.gsaReq[dieId] = CCU_MS_DEFAULT_GSA_REQ;
+    if (version == CcuVersion::CCU_V2) {
+        resReq.continuousXnReq[dieId] = CCU_MS_DEFAULT_CONTINUOUS_XN_REQ * 2;
+        resReq.gsaReq[dieId] = 0;
+    } else {
+        resReq.continuousXnReq[dieId] = CCU_MS_DEFAULT_CONTINUOUS_XN_REQ;
+        resReq.gsaReq[dieId] = CCU_MS_DEFAULT_GSA_REQ;
+    }
     resReq.missionReq.reqType = MissionReqType::FUSION_MULTIPLE_DIE;
     resReq.missionReq.req[dieId] = CCU_MS_DEFAULT_MISSIONREQ_REQ;
 }
@@ -155,7 +162,7 @@ constexpr u32 CCU_SCHED_DEFAULT_BLOCK_CKE_REQ = 16;
 constexpr u32 CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ = 400;
 constexpr u32 CCU_SCHED_DEFAULT_GSA_REQ = 400;
 constexpr u32 CCU_SCHED_DEFAULT_MISSIONREQ_REQ = 2;
-inline void ConfigCcuResReqCcuSched(CcuResReq &resReq, uint8_t dieId)
+inline void ConfigCcuResReqCcuSched(CcuResReq &resReq, uint8_t dieId, CcuVersion version)
 {
     resReq.loopEngineReq[dieId] = 0;
     resReq.blockLoopEngineReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_LOOP_ENGINE_REQ;
@@ -163,9 +170,15 @@ inline void ConfigCcuResReqCcuSched(CcuResReq &resReq, uint8_t dieId)
     resReq.blockMsReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_MS_REQ;
     resReq.ckeReq[dieId] = CCU_SCHED_DEFAULT_CKE_REQ;
     resReq.blockCkeReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_CKE_REQ;
-    resReq.continuousXnReq[dieId] = CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ;
     resReq.xnReq[dieId] = 0;
-    resReq.gsaReq[dieId] = CCU_SCHED_DEFAULT_GSA_REQ;
+    if (version == CcuVersion::CCU_V2) {
+        resReq.continuousXnReq[dieId] = CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ * 2;
+        resReq.gsaReq[dieId] = 0;
+    } else {
+        resReq.continuousXnReq[dieId] = CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ;
+        resReq.gsaReq[dieId] = CCU_SCHED_DEFAULT_GSA_REQ;
+    }
+
     resReq.missionReq.reqType = MissionReqType::FUSION_MULTIPLE_DIE;
     resReq.missionReq.req[dieId] = CCU_SCHED_DEFAULT_MISSIONREQ_REQ;
 }
@@ -191,6 +204,13 @@ CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
         return CcuResult::CCU_E_INTERNAL;
     }
 
+    auto ccuVersion = CcuResSpecifications::GetInstance(deviceLogicId).GetCcuVersion();
+    if (ccuVersion == CcuVersion::INVALID) {
+        HCCL_RUN_WARNING("[%s] failed, deviceLogicId[%d] ccu version is invalid, "
+            "should fallback to aicpu.", __func__, deviceLogicId);
+        return CcuResult::CCU_E_UNAVAIL;
+    }
+
     CcuResReq resReq{};
     for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
         if (!dieEnableFlags[dieId]) {
@@ -198,17 +218,17 @@ CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
         }
 
         if (ccuInsType == CcuInstanceType::CCU_MS) {
-            ConfigCcuResReqCcuMs(resReq, dieId);
+            ConfigCcuResReqCcuMs(resReq, dieId, ccuVersion);
         } else {
-            ConfigCcuResReqCcuSched(resReq, dieId);
+            ConfigCcuResReqCcuSched(resReq, dieId, ccuVersion);
         }
     }
 
-    if (mainBoardType == HcclMainboardId::MAINBOARD_OTHERS) {
+    if (mainBoardType == Hccl::HcclMainboardId::MAINBOARD_OTHERS) {
         CCU_CHK_RET(CcuGetMainboardId(deviceLogicId, mainBoardType));
     }
 
-    if (mainBoardType == HcclMainboardId::MAINBOARD_PCIE_STD &&
+    if (mainBoardType == Hccl::HcclMainboardId::MAINBOARD_PCIE_STD &&
         ccuInsType == CcuInstanceType::CCU_MS) { // 标卡环境下配置CCU_MS拦截报错
         HCCL_ERROR("[%s] ccuInstanceType[%d] not support in %s", __func__,
             ccuInsType, mainBoardType.Describe().c_str());
@@ -466,6 +486,42 @@ HcclResult CcuDevMgrImp::ReleaseXn(const int32_t deviceLogicId, const uint8_t di
     return ret;
 }
 
+HcclResult CcuDevMgrImp::AllocWishCntXn(const int32_t deviceLogicId, const uint8_t dieId, const std::string &resGroupTag,
+    uint32_t &wishCntXn)
+{
+    // todo: 添加拦截
+    HCCL_INFO("[%s] new alloc count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
+        __func__, deviceLogicId, dieId, resGroupTag.c_str());
+    return CcuComponent::GetInstance(deviceLogicId).AllocWishCntXn(dieId, resGroupTag, wishCntXn);
+}
+
+HcclResult CcuDevMgrImp::ReleaseWishCntXn(const int32_t deviceLogicId, const uint8_t dieId,
+    const std::string &resGroupTag, uint32_t wishCntXn)
+{
+    // todo: 添加拦截
+    HCCL_INFO("[%s] new release count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s], wishCntXn[%u].",
+        __func__, deviceLogicId, dieId, resGroupTag.c_str(), wishCntXn);
+    return CcuComponent::GetInstance(deviceLogicId).ReleaseWishCntXn(dieId, resGroupTag, wishCntXn);
+}
+
+HcclResult CcuDevMgrImp::GetCntXnBlock(const int32_t deviceLogicId, const uint8_t dieId,
+    const std::string &resGroupTag, std::pair<uint32_t, uint32_t> &cntXnPair)
+{
+    // todo: 添加拦截
+    HCCL_INFO("[%s] get count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
+        __func__, deviceLogicId, dieId, resGroupTag.c_str());
+    return CcuComponent::GetInstance(deviceLogicId).GetCntXnBlock(dieId, resGroupTag, cntXnPair);
+}
+
+HcclResult CcuDevMgrImp::GetTotalCntXn(const int32_t deviceLogicId, const uint8_t dieId,
+    const std::string &resGroupTag, uint32_t &totalCntXn)
+{
+    // todo: 添加拦截
+    HCCL_INFO("[%s] get count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
+        __func__, deviceLogicId, dieId, resGroupTag.c_str());
+    return CcuComponent::GetInstance(deviceLogicId).GetTotalCntXn(dieId, resGroupTag, totalCntXn);
+}
+
 HcclResult CcuDevMgrImp::GetMissionKey(const int32_t deviceLogicId, const uint8_t dieId,
     uint32_t &missionKey)
 {
@@ -506,6 +562,26 @@ HcclResult CcuDevMgrImp::GetXnBaseAddr(const uint32_t devLogicId, const uint8_t 
             .GetXnBaseAddr(dieId, xnBaseAddr);
     EXCEPTION_HANDLE_END
     return ret;
+}
+HcclResult CcuDevMgrImp::GetCkeBaseAddr(const uint32_t devLogicId, const uint8_t dieId,
+    uint64_t& ckeBaseAddr)
+{
+    // todo: 添加拦截
+    return CcuResSpecifications::GetInstance(devLogicId).GetCkeBaseAddr(dieId, ckeBaseAddr);
+}
+
+HcclResult CcuDevMgrImp::GetXnOffsetCcumAddrById(const uint8_t devLogicId, const uint8_t dieId, uint16_t id,
+    uint64_t& xnAddr)
+{
+    // todo: 添加拦截
+    return CcuResSpecifications::GetInstance(devLogicId).GetXnOffsetCcumAddrById(dieId, id, xnAddr);
+}
+
+HcclResult CcuDevMgrImp::GetCkeOffsetCcumAddrById(const uint8_t devLogicId, const uint8_t dieId, uint16_t id,
+    uint64_t& ckeAddr)
+{
+    // todo: 添加拦截
+    return CcuResSpecifications::GetInstance(devLogicId).GetCkeOffsetCcumAddrById(dieId, id, ckeAddr);
 }
 
 HcclResult CheckDieValid(const char *funcName, const int32_t devLogicId, const uint8_t dieId,
