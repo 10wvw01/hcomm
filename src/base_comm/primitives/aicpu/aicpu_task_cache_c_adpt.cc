@@ -20,12 +20,12 @@
 
 using namespace hcomm;
 
-HcommResult HcommTimerStartTrack()
+HcommResult HcommTimerStartTrack(bool startTrack)
 {
 #ifdef CCL_KERNEL_AICPU
-    HcclTimerAICPU::startTrack = true;
+    HcclTimerAICPU::startTrack = startTrack;
 #else
-    HcclTimer::startTrack = true;
+    HcclTimer::startTrack = startTrack;
 #endif
     return HCCL_SUCCESS;
 }
