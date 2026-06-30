@@ -83,6 +83,8 @@ constexpr uint8_t DEVICE_SIGNAL_THIRD = 3;
 constexpr uint32_t TEMP_DEV_TYPE_DPU = 0; // 临时适配，后续rts接口上库之后使用rts的定义
 static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域数量
 
+
+
 // 支持零拷贝算子的白名单
 std::set<OpType> opWhiteSet = {
     OpType::BROADCAST,
@@ -2449,6 +2451,9 @@ CommunicatorImpl::~CommunicatorImpl()
     ccuDrvHandle = nullptr;
 
     DeInitPreResource();
+    s32 deviceLogicId = 0;
+    aclrtGetDevice(&deviceLogicId);
+    hccl::RankConsistencyCheckerV2::GetInstance(deviceLogicId).RemoveCommIdV2(id);
     HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
 }
 
