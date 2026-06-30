@@ -98,7 +98,7 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
     if (mode == 1 || isFirst) {
         // ====== 生成本端CheckFrameV2 ======
         CheckFrameV2 localFrame;
-        CHK_RET(checker.GenerateCheckFrameV2(localFrame));
+        CHK_RET(checker.GenerateCheckFrameV2(localFrame, commId));
 
         // ====== 交换CheckFrameV2（定长，批量并发交换）======
         std::vector<CheckFrameV2> remoteFrames;
