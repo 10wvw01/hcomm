@@ -6,7 +6,7 @@
 
 #include "ccu_jetty_ctx_mgr_v1.h"
 
-#include "../../../ccu_res_specs.h"
+#include "ccu_res_specs.h"
 
 namespace hcomm {
 
@@ -16,7 +16,7 @@ HcclResult CcuJettyCtxMgrV1::Init()
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetJettyNum(dieId_, jettySpecNum_);
     // 获取地址为0在使用处校验
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetResourceAddr(dieId_, ccuResBaseVa_);
-    CHK_RET(wqeBBMgr_.Init());
+    CHK_RET(wqeBBMgr_->Init());
     CHK_RET(pfeMgr_.Init());
     return HcclResult::HCCL_SUCCESS;
 }
@@ -32,7 +32,7 @@ HcclResult CcuJettyCtxMgrV1::Alloc(const uint32_t feId, const uint32_t jettyNum,
         HcclResult::HCCL_E_INTERNAL);
 
     std::vector<ResInfo> jettyResInfos; // jettys分配必须要求连续，故返回一个元素
-    ret = allocatorHandle->idAllocator->Alloc(jettyNum, true, jettyResInfos, "ResType::Jetty");
+    ret = allocatorHandle->idAllocator->Alloc(jettyNum, true, jettyResInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuJettyCtxMgrV1][%s] failed, allocator failed to allocate, "
             "devLogicId[%d], dieId[%u], feId[%u].", __func__, devLogicId_, dieId_, feId),

@@ -20,7 +20,7 @@
 
 namespace hcomm {
 
-CcuResSpecifications &CcuResSpecifications::GetInstance(const int32_t deviceLogicId)
+    CcuResSpecifications &CcuResSpecifications::GetInstance(const int32_t deviceLogicId)
 {
     static CcuResSpecifications ccuResSpecifications[MAX_MODULE_DEVICE_NUM + 1];
     int32_t devLogicId = deviceLogicId;
@@ -33,9 +33,37 @@ CcuResSpecifications &CcuResSpecifications::GetInstance(const int32_t deviceLogi
     return ccuResSpecifications[devLogicId];
 }
 
-static CcuVersion CheckCcuVersion()
+static CcuVersion CheckCcuVersion(const uint32_t devPhyId)
 {
-    return CcuVersion::CCU_V1; // 当前仅有CCU V1
+    const RaInfo info {NetworkMode::NETWORK_OFFLINE, devPhyId};
+    CustomChannelInfoIn  inBuff;
+    CustomChannelInfoOut outBuff;
+    inBuff.op                    = CcuOpcodeType::CCU_U_OP_GET_VERSION;
+    inBuff.offsetStartIdx        = 0;
+    inBuff.data.dataInfo.udieIdx = 0; // 查询版本访问任意die均可
+ 
+    int ret = RaCustomChannel(info,
+        reinterpret_cast<CustomChanInfoIn *>(&inBuff),
+        reinterpret_cast<CustomChanInfoOut *>(&outBuff));
+    if (ret != 0) {
+        HCCL_ERROR("[%s] failed to call ccu driver, "
+            "devPhyId[%u]]  op[%s].", __func__, devPhyId, "GET_CCU_VERSION");
+        return CcuVersion::CCU_INVALID;
+    }
+    const CcuVersionEnum ccuVersionEnum = outBuff.data.dataInfo.dataArray[0].ccuVersion;
+
+    static const std::unordered_map<int, CcuVersion> ccuVersionMap = {
+        {static_cast<int>(CcuVersionEnum::CCU_V1), CcuVersion::CCU_V1},
+        {static_cast<int>(CcuVersionEnum::CCU_V2), CcuVersion::CCU_V2}};
+
+    const auto &iter = ccuVersionMap.find(static_cast<int>(ccuVersionEnum));
+    if (iter == ccuVersionMap.end()) {
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, ccu driver version[%d] "
+            "is invalid.", __func__, static_cast<int>(ccuVersionEnum));
+        return CcuVersion::CCU_INVALID;
+    }
+
+    return iter->second;
 }
 
 static bool CheckDieEnable(const uint32_t devPhyId, const uint8_t dieId)
@@ -75,9 +103,9 @@ static CcuBaseInfoData ParseOutBuffToBaseInfoData(const CustomChannelInfoOut &ou
     return baseInfoData;
 }
 
-static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, const CustomChannelInfoOut &outBuff)
+static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, const ServeMode serveMode, const CustomChannelInfoOut &outBuff)
 {
-    if (ccuVersion != CcuVersion::CCU_V1) {
+    if (ccuVersion == CcuVersion::INVALID) {
         HCCL_WARNING("[CcuResSpecifications][%s] failed to parse out buff, ccu driver "
             "version[%s] is not expected.", __func__, ccuVersion.Describe().c_str());
         return {};
@@ -86,6 +114,8 @@ static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, con
     const auto &baseInfoData = ParseOutBuffToBaseInfoData(outBuff);
 
     CcuResSpecInfo ccuResSpecInfo{};
+
+    // todo：需要check msid
     ccuResSpecInfo.msId         = baseInfoData.msId;
     ccuResSpecInfo.resourceAddr = baseInfoData.resourceAddr;
     ccuResSpecInfo.missionKey   = baseInfoData.missionKey;
@@ -98,14 +128,42 @@ static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, con
     ccuResSpecInfo.channelNum     = (baseInfoData.caps.cap3 & 0x0000FFFF) + 1;
     ccuResSpecInfo.pfeNum         = (baseInfoData.caps.cap4 & 0x000000FF) + 1;
 
-    ccuResSpecInfo.missionNum     = ((baseInfoData.caps.cap0 >> MOVE_16_BITS) & 0x000000FF) + 1;
-    ccuResSpecInfo.loopEngineNum  = ((baseInfoData.caps.cap0 >> MOVE_24_BITS) & 0x000000FF) + 1;
-    ccuResSpecInfo.gsaNum         = (baseInfoData.caps.cap1 & 0x0000FFFF) + 1;
+    if (ccuVersion == CcuVersion::CCU_V1) {
+        ccuResSpecInfo.missionNum     = ((baseInfoData.caps.cap0 >> MOVE_16_BITS) & 0x000000FF) + 1;
+        ccuResSpecInfo.loopEngineNum  = ((baseInfoData.caps.cap0 >> MOVE_24_BITS) & 0x000000FF) + 1;
+        ccuResSpecInfo.gsaNum         = (baseInfoData.caps.cap1 & 0x0000FFFF) + 1;
+        return ccuResSpecInfo;
+    }
+
+    ccuResSpecInfo.loopEngineNum  = ((baseInfoData.caps.cap0 >> MOVE_20_BITS) & 0x00000FFF) + 1;
+    ccuResSpecInfo.missionNum     = ((baseInfoData.caps.cap0 >> MOVE_16_BITS) & 0x0000000F) + 1;
+    ccuResSpecInfo.gsaNum         = 0; // v2废弃字段，固定为0;
+
+    // loop cke 数量与loop一致，与cke数量寄存器隔离
+    // loop cke 从全局 cke 划分后半部分，资源不足时cke为0
+    HCCL_INFO("ParseOutBuffToResSpecInfo, loopEngineNum[%llu], ckeNum[%u]", ccuResSpecInfo.loopEngineNum, ccuResSpecInfo.ckeNum);
+    if (ccuResSpecInfo.loopEngineNum < ccuResSpecInfo.ckeNum) {
+        HCCL_INFO("ccuResSpecInfo.loopEngineNum < ccuResSpecInfo.ckeNum");
+        ccuResSpecInfo.loopCkeNum = ccuResSpecInfo.loopEngineNum; // ccu v2 loop cke要求与loop静态对应
+    } else {
+        HCCL_INFO("ccuResSpecInfo.loopEngineNum >= ccuResSpecInfo.ckeNum");
+        ccuResSpecInfo.ckeNum = 0; // cke资源信息错误
+    }
+
+    // count xn 从全局xn划分后半部分，资源不足时count xn为0
+    if (ccuResSpecInfo.xnNum > CCU_V2_COUNT_XN_NUM) {
+        ccuResSpecInfo.xnNum -= CCU_V2_COUNT_XN_NUM;
+        ccuResSpecInfo.countXnNum = CCU_V2_COUNT_XN_NUM;
+    }
+
+    HCCL_INFO("[CcuResSpecifications][%s] msId[%u] resourceAddr[%llx] channelJettyMap[%u, %u].",
+        __func__, ccuResSpecInfo.msId, ccuResSpecInfo.resourceAddr,
+        ccuResSpecInfo.channelJettyMap.channelNum, ccuResSpecInfo.channelJettyMap.jettyNum);   
     return ccuResSpecInfo;
 }
 
 static HcclResult CheckResSpecifications(const uint32_t devPhyId, const uint8_t dieId,
-    const CcuVersion ccuVersion, CcuResSpecInfo &resSpecs)
+    const CcuVersion ccuVersion, ServeMode serveMode, CcuResSpecInfo &resSpecs)
 {
     const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId};
     CustomChannelInfoIn  inBuff{};
@@ -123,8 +181,7 @@ static HcclResult CheckResSpecifications(const uint32_t devPhyId, const uint8_t 
             "GET_BASIC_INFO");
         return HcclResult::HCCL_E_NETWORK;
     }
-
-    resSpecs = ParseOutBuffToResSpecInfo(ccuVersion, outBuff);
+    resSpecs = ParseOutBuffToResSpecInfo(ccuVersion, serveMode, outBuff);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -160,18 +217,19 @@ constexpr uint64_t RSV1_MAINBOARD = 0x4;
 constexpr uint64_t RSV2_MAINBOARD = 0x5;
 constexpr uint64_t EQUIP_MAINBOARD = 0x6;
 constexpr uint64_t EVB_MAINBOARD = 0x7;
-const std::unordered_map<uint64_t, HcclMainboardId> rtMainboardIdToHcclMainboardId = {
-    {POD_MAINBOARD, HcclMainboardId::MAINBOARD_POD},
-    {A_K_SERVER_MAINBOARD, HcclMainboardId::MAINBOARD_A_K_SERVER},
-    {A_X_SERVER_MAINBOARD, HcclMainboardId::MAINBOARD_A_X_SERVER},
-    {PCIE_STD_MAINBOARD, HcclMainboardId::MAINBOARD_PCIE_STD},
-    {RSV1_MAINBOARD, HcclMainboardId::MAINBOARD_RSV},
-    {RSV2_MAINBOARD, HcclMainboardId::MAINBOARD_RSV},
-    {EQUIP_MAINBOARD, HcclMainboardId::MAINBOARD_EQUIPMENT},
-    {EVB_MAINBOARD, HcclMainboardId::MAINBOARD_EVB}
+const std::unordered_map<uint64_t, Hccl::HcclMainboardId> rtMainboardIdToHcclMainboardId = {
+    {POD_MAINBOARD, Hccl::HcclMainboardId::MAINBOARD_POD},
+    {A_K_SERVER_MAINBOARD, Hccl::HcclMainboardId::MAINBOARD_A_K_SERVER},
+    {A_X_SERVER_MAINBOARD, Hccl::HcclMainboardId::MAINBOARD_A_X_SERVER},
+    {PCIE_STD_MAINBOARD, Hccl::HcclMainboardId::MAINBOARD_PCIE_STD},
+    {RSV1_MAINBOARD, Hccl::HcclMainboardId::MAINBOARD_RSV},
+    {RSV2_MAINBOARD, Hccl::HcclMainboardId::MAINBOARD_RSV},
+    {EQUIP_MAINBOARD, Hccl::HcclMainboardId::MAINBOARD_EQUIPMENT},
+    {EVB_MAINBOARD, Hccl::HcclMainboardId::MAINBOARD_EVB}
 };
 
-HcclResult CcuGetMainboardId(uint32_t deviceLogicId, HcclMainboardId &hcclMainboardId)
+HcclResult CcuGetMainboardId(uint32_t deviceLogicId,
+    Hccl::HcclMainboardId &hcclMainboardId)
 {
     constexpr aclrtDevAttr devAttr = aclrtDevAttr::ACL_DEV_ATTR_MAINBOARD_ID;
     constexpr uint64_t BITS_5 = 5;
@@ -180,15 +238,15 @@ HcclResult CcuGetMainboardId(uint32_t deviceLogicId, HcclMainboardId &hcclMainbo
     auto ret = aclrtGetDeviceInfo(deviceLogicId, devAttr, &val);
     if (ret != RT_ERROR_NONE) {
         HCCL_ERROR("[%s]errNo[0x%016llx] rt get device info failed, "
-                   "deviceLogicId=%u, devAttr=%d", __func__,
-                   HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME),
-                   deviceLogicId, devAttr);
+            "deviceLogicId=%u, devAttr=%d", __func__,
+            HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME),
+            deviceLogicId, devAttr);
         return HcclResult::HCCL_E_RUNTIME;
     }
 
     HCCL_INFO("[%s] deviceLogicId[%d] val[%ld].", __func__, deviceLogicId, val);
     uint64_t mainboardId = (static_cast<uint64_t>(val) >> BITS_5) & MASK_7; // 提取val的5-7位，判断整机形态
-    hcclMainboardId = HcclMainboardId::MAINBOARD_OTHERS;
+    hcclMainboardId = Hccl::HcclMainboardId::MAINBOARD_OTHERS;
     auto it = rtMainboardIdToHcclMainboardId.find(mainboardId);
     if (it != rtMainboardIdToHcclMainboardId.end()) {
         hcclMainboardId = it->second;
@@ -198,16 +256,20 @@ HcclResult CcuGetMainboardId(uint32_t deviceLogicId, HcclMainboardId &hcclMainbo
     return HcclResult::HCCL_SUCCESS;
 }
 
-static HcclResult CheckArmX86Flag(int32_t devLogicId, bool &armX86Flag)
+static HcclResult CheckServeMode(int32_t devLogicId, ServeMode &serveMode)
 {
-    HcclMainboardId hcclMainboardId{HcclMainboardId::MAINBOARD_RSV};
+    Hccl::HcclMainboardId hcclMainboardId{Hccl::HcclMainboardId::MAINBOARD_RSV};
     CHK_RET(CcuGetMainboardId(devLogicId, hcclMainboardId));
-
-    armX86Flag = hcclMainboardId == HcclMainboardId::MAINBOARD_A_X_SERVER
-        || hcclMainboardId == HcclMainboardId::MAINBOARD_PCIE_STD;
+    // todo: 改成switch
+    if (hcclMainboardId == Hccl::HcclMainboardId::MAINBOARD_A_X_SERVER
+        || hcclMainboardId == Hccl::HcclMainboardId::MAINBOARD_PCIE_STD) {
+        serveMode = ServeMode::ARMX86;
+    } else {
+        serveMode = ServeMode::NORMAL;
+    }
     HCCL_INFO("[CcuResSpecifications][%s] devLogicId[%d] "
-        "hcclMainboardId[%s] armX86Flag_[%d].", __func__, devLogicId,
-        hcclMainboardId.Describe().c_str(), static_cast<int>(armX86Flag));
+        "hcclMainboardId[%s] serveMode_[%d].", __func__, devLogicId,
+        hcclMainboardId.Describe().c_str(), static_cast<int>(serveMode));
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -218,8 +280,12 @@ HcclResult CcuResSpecifications::Init()
     }
 
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devLogicId_), devPhyId_));
-    CHK_RET(CheckArmX86Flag(devLogicId_, armX86Flag_));
-    ccuVersion_ = CheckCcuVersion();
+    CHK_RET(CheckServeMode(devLogicId_, serveMode_));
+    ccuVersion_ = CheckCcuVersion(devLogicId_);
+    if (ccuVersion_ == CcuVersion::CCU_INVALID) {
+        HCCL_WARNING("[CcuResSpecifications][%s] check ccu version failed.", __func__);
+        return HcclResult::HCCL_E_UNAVAIL;
+    }
     for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
         dieEnableFlags_[dieId] = CheckDieEnable(devPhyId_, dieId);
         if (!dieEnableFlags_[dieId]) {
@@ -227,7 +293,7 @@ HcclResult CcuResSpecifications::Init()
             continue;
         }
 
-        CHK_RET(CheckResSpecifications(devPhyId_, dieId, ccuVersion_, resSpecs_[dieId]));
+        CHK_RET(CheckResSpecifications(devPhyId_, dieId, ccuVersion_, serveMode_, resSpecs_[dieId]));
     }
 
     initFlag_ = true;
@@ -241,7 +307,7 @@ HcclResult CcuResSpecifications::Deinit()
         resSpecs_[i] = CcuResSpecInfo{};
     }
 
-    armX86Flag_ = true;
+    serveMode_ = ServeMode::ARMX86;
     initFlag_ = false;
     return HcclResult::HCCL_SUCCESS;
 }
@@ -259,9 +325,9 @@ HcclResult CcuResSpecifications::GetDieEnableFlag(const uint8_t dieId, bool &die
     return HcclResult::HCCL_SUCCESS;
 }
 
-bool CcuResSpecifications::GetArmX86Flag() const
+ServeMode CcuResSpecifications::GetServeMode() const
 {
-    return armX86Flag_;
+    return serveMode_;
 }
 
 HcclResult CcuResSpecifications::GetResourceAddr(const uint8_t dieId, uint64_t &resourceAddr) const
@@ -285,8 +351,18 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
     // xn位于ins与gsa之后，xn偏移 = CCUM偏移 + 指令空间大小 + GSA大小，常量计算不会溢出
     constexpr uint64_t instrRevserveSize = CCU_RESOURCE_INS_RESERVE_SIZE;
     constexpr uint64_t gsaReserveSize = CCU_V1_RESOURCE_GSA_RESERVE_SIZE;
-    constexpr uint64_t ccum_offset = CCU_V1_CCUM_OFFSET;
-    constexpr uint32_t ccuXnOffset = ccum_offset + instrRevserveSize + gsaReserveSize;
+    uint64_t ccum_offset = 0;
+    uint32_t ccuXnOffset = 0;
+    if (ccuVersion_ == CcuVersion::CCU_V1) {
+        ccum_offset = CCU_V1_CCUM_OFFSET;
+        ccuXnOffset = ccum_offset + instrRevserveSize + gsaReserveSize;
+    } else if (ccuVersion_ == CcuVersion::CCU_V2) {
+        ccum_offset = CCU_V2_CCUM_OFFSET;
+        ccuXnOffset = ccum_offset + instrRevserveSize;
+    } else {
+        HCCL_ERROR("[CcuResSpecifications][%s]current version[%s] not support", __func__, ccuVersion_.Describe().c_str());
+        return HCCL_E_INTERNAL;
+    }
     if (ccuResAddr > UINT64_MAX - ccuXnOffset) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llu] is "
             "greater then expected, ccu xn offset[%llu], their sum will exceeds the range "
@@ -294,6 +370,103 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
     }
 
     xnBaseAddr = ccuResAddr + ccuXnOffset;
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult CcuResSpecifications::GetCkeBaseAddr(const uint8_t dieId, uint64_t &ckeBaseAddr) const
+{
+    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
+    const uint64_t ccuResAddr = resSpecs_[dieId].resourceAddr;
+    if (ccuResAddr == 0) {
+        HCCL_WARNING("[CcuResSpecifications][%s] failed, CCU resource base address is 0, "
+            "devLogicId[%d] dieId[%u].", __func__, devLogicId_, dieId);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+    constexpr uint64_t instrRevserveSize = CCU_RESOURCE_INS_RESERVE_SIZE;
+    constexpr uint64_t gsaReserveSize = CCU_V1_RESOURCE_GSA_RESERVE_SIZE;
+    constexpr uint64_t xnReserveSizeV1 = CCU_RESOURCE_XN_V1_RESERVE_SIZE;
+    constexpr uint64_t xnReserveSizeV2 = CCU_RESOURCE_XN_V2_RESERVE_SIZE;
+    uint64_t ccum_offset = CCU_V1_CCUM_OFFSET;
+    uint32_t ccuCkeOffset = 0;
+    // todo: 需要处理防止溢出
+    if (ccuVersion_ == CcuVersion::CCU_V1) {
+        ccuCkeOffset = ccum_offset + instrRevserveSize + gsaReserveSize + xnReserveSizeV1;
+    } else if (ccuVersion_ == CcuVersion::CCU_V2) {
+        ccum_offset = CCU_V2_CCUM_OFFSET;
+        ccuCkeOffset = ccum_offset + instrRevserveSize + xnReserveSizeV2;
+    } else {
+        HCCL_ERROR("[CcuResSpecifications][%s]current version[%s] not support", __func__, ccuVersion_.Describe().c_str());
+        return HCCL_E_INTERNAL;
+    }
+    if (ccuResAddr > UINT64_MAX - ccuCkeOffset) {
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llu] is "
+            "greater then expected, ccu xn offset[%llu], their sum will exceeds the range "
+            "of uint64_t.", __func__, ccuResAddr, ccuCkeOffset);
+    }
+    ckeBaseAddr = ccuResAddr + ccuCkeOffset;
+    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx]", __func__, devLogicId_, dieId,
+        ckeBaseAddr);
+    return HcclResult::HCCL_SUCCESS;
+}
+
+uint64_t CcuResSpecifications::GetXnOffsetCcumBaseAddr(const uint8_t dieId) const
+{
+    CHK_PRT_RET(
+        dieId >= CCU_MAX_IODIE_NUM || !dieEnableFlags_[dieId],
+        HCCL_ERROR("[CcuResSpecifications][GetCcuMBaseAddr] devLogicId[%d], dieId[%u] is invalid.",
+            devLogicId_, dieId),
+        INVALID_ADDR);
+    uint64_t xnOffsetCcumBaseAddr{0};
+    if (ccuVersion_ == CcuVersion::CCU_V1) {
+        xnOffsetCcumBaseAddr = CCU_RESOURCE_INS_RESERVE_SIZE + CCU_V1_RESOURCE_GSA_RESERVE_SIZE; // CCUM + 1M Instruction + 32K GSA
+    } else if (ccuVersion_ == CcuVersion::CCU_V2) {
+        xnOffsetCcumBaseAddr = CCU_RESOURCE_INS_RESERVE_SIZE; // CCUM + 1M Instruction
+    } else {
+        // THROW<NotSupportException>("devLogicId[%d], dieId[%u] current version not support", devLogicId_, dieId);
+    }
+    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], xnOffsetCcumBaseAddr[0x%llx]", __func__,
+        devLogicId_, dieId, xnOffsetCcumBaseAddr);
+    return xnOffsetCcumBaseAddr;
+}
+
+HcclResult CcuResSpecifications::GetXnOffsetCcumAddrById(const uint8_t dieId, uint16_t id, uint64_t &xnAddr) const
+{
+    uint64_t xnBaseAddr = GetXnOffsetCcumBaseAddr(dieId);
+    xnAddr = xnBaseAddr + id * CCU_RESOURCE_XN_PER_SIZE;
+    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], xnBaseAddr[0x%llx], xn[%d][0x%llx]", __func__,
+        devLogicId_, dieId, xnBaseAddr, id, xnAddr);
+    return HcclResult::HCCL_SUCCESS;
+}
+
+uint64_t CcuResSpecifications::GetCkeOffsetCcumBaseAddr(const uint8_t dieId) const
+{
+    CHK_PRT_RET(
+        dieId >= CCU_MAX_IODIE_NUM || !dieEnableFlags_[dieId],
+        HCCL_ERROR("[CcuResSpecifications][GetCcuMBaseAddr] devLogicId[%d], dieId[%u] is invalid.",
+            devLogicId_, dieId),
+        INVALID_ADDR);
+    uint64_t ckeBaseAddr{0};
+    // todo: 需要处理溢出和返回值判断
+    if (ccuVersion_ ==CcuVersion::CCU_V1) {
+        ckeBaseAddr = CCU_RESOURCE_INS_RESERVE_SIZE + CCU_V1_RESOURCE_GSA_RESERVE_SIZE + CCU_RESOURCE_XN_V1_RESERVE_SIZE; // CCUM + 1M Instruction + 32K GSA + 32K Xn
+    } else if (ccuVersion_ ==CcuVersion::CCU_V2) {
+        ckeBaseAddr = CCU_RESOURCE_INS_RESERVE_SIZE + CCU_RESOURCE_XN_V2_RESERVE_SIZE; // CCUM + 1M Instruction + 256K Xn
+    } else {
+        // todo:
+        // THROW<NotSupportException>("devLogicId[%d], dieId[%u] current version not support", devLogicId_, dieId);
+    }
+    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx]", __func__, devLogicId_, dieId,
+        ckeBaseAddr);
+    return ckeBaseAddr;
+}
+
+HcclResult CcuResSpecifications::GetCkeOffsetCcumAddrById(const uint8_t dieId, uint16_t id, uint64_t &ckeAddr) const
+{
+    uint64_t ckeBaseAddr = GetCkeOffsetCcumBaseAddr(dieId);
+    // todo：需要处理溢出
+    ckeAddr = ckeBaseAddr + id * CCU_RESOURCE_CKE_PER_SIZE;
+    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx], ckeAddr[%d][0x%llx]", __func__,
+        devLogicId_, dieId, ckeBaseAddr, id, ckeAddr);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -346,10 +519,24 @@ HcclResult CcuResSpecifications::GetXnNum(const uint8_t dieId, uint32_t &xnNum) 
     return HcclResult::HCCL_SUCCESS;
 }
 
+HcclResult CcuResSpecifications::GetCountXnNum(const uint8_t dieId, uint32_t &countXnNum) const
+{
+    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
+    countXnNum = resSpecs_[dieId].countXnNum;
+    return HcclResult::HCCL_SUCCESS;
+}
+
 HcclResult CcuResSpecifications::GetCkeNum(const uint8_t dieId, uint32_t &ckeNum) const
 {
     CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
     ckeNum = resSpecs_[dieId].ckeNum;
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult CcuResSpecifications::GetLoopCkeNum(const uint8_t dieId, uint32_t &loopCkeNum) const
+{
+    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
+    loopCkeNum = resSpecs_[dieId].loopCkeNum;
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -377,7 +564,11 @@ HcclResult CcuResSpecifications::GetJettyNum(const uint8_t dieId, uint32_t &jett
 HcclResult CcuResSpecifications::GetPfeReservedNum(const uint8_t dieId, uint32_t &pfeNum) const
 {
     CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
-    pfeNum = CCU_V1_PER_DIE_PFE_RESERVED_NUM;
+    if (ccuVersion_ == CcuVersion::CCU_V1) {
+        pfeNum = CCU_V1_PER_DIE_PFE_RESERVED_NUM;
+        return HcclResult::HCCL_SUCCESS;
+    }
+    pfeNum = CCU_V2_PER_DIE_PFE_RESERVED_NUM;
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -395,4 +586,11 @@ HcclResult CcuResSpecifications::GetWqeBBNum(const uint8_t dieId, uint32_t &wqeB
     return HcclResult::HCCL_SUCCESS;
 }
 
+HcclResult CcuResSpecifications::GetChannelJettyMap(const uint8_t dieId,
+    CcuChannelJettyMap &channelJettyMap) const
+{
+    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
+    channelJettyMap = resSpecs_[dieId].channelJettyMap;
+    return HcclResult::HCCL_SUCCESS;
+}
 } // namespace hcomm
