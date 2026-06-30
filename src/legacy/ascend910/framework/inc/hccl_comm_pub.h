@@ -460,7 +460,6 @@ private:
     bool isAicpuCommInit_ = false;
     CommAicpuParam commAicpuParam_;
     aclrtBinHandle binHandle_ = nullptr;
-    aclrtBinHandle binHcclHandle_ = nullptr;
     DevType devType_ = DevType::DEV_TYPE_COUNT;
     u32 hcclQos_;
 #ifndef CCL_KERNEL_AICPU

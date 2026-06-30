@@ -11,6 +11,8 @@
 #include "ns_recovery/task_abort_handler.h"
 #include "cluster_monitor.h"
 
+#include "launch_aicpu.h"
+
 namespace hccl {
 
 CollCommMgr* CollCommMgr::instance_ = nullptr;
@@ -54,6 +56,23 @@ void CollCommMgr::UnRegisteCollComm(CollComm* collComm)
 std::unordered_map<std::string, CollComm*> CollCommMgr::GetAllCollComms()
 {
     return allCollComms_;
+}
+
+HcclResult GetHcclBinHandle(aclrtBinHandle &soHandle)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (this->hcclbinHandle_ == nullptr) {
+        std::string jsonPath;
+        CHK_RET(GetKernelFilePath(jsonPath));
+        jsonPath += "libscatter_aicpu_kernel.json";
+        retCode = LoadBinaryFromFile(jsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0, this->hcclbinHandle_);
+        CHK_PRT_RET(retCode != HCCL_SUCCESS,
+            HCCL_ERROR("[InitCollComm]errNo[0x%016llx]load aicpu file fail, path[%s] optionType[%u]"
+                        "cpuKernelMode[%u].", retCode, jsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0),
+            retCode);
+    }
+    soHandle = this->hcclbinHandle_;
+    return HCCL_SUCCESS;
 }
 
 }

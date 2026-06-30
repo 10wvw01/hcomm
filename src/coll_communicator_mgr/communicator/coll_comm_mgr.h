@@ -30,10 +30,12 @@ public:
     std::unordered_map<std::string, CollComm*> GetAllCollComms();
     hcomm::ClusterMonitor &GetClusterMonitor(s32 deviceLogicId);
 
+    HcclResult GetHcclBinHandle(aclrtBinHandle &soHandle);
 private:
     static CollCommMgr* instance_;
     std::unordered_map<std::string, CollComm*> allCollComms_;
     std::array<hcomm::ClusterMonitor, MAX_MODULE_DEVICE_NUM> clusterMonitor_;
+    aclrtBinHandle hcclbinHandle_{nullptr};
 
     std::mutex mutex_;
 };
