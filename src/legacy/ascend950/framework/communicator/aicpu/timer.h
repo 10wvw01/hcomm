@@ -28,9 +28,22 @@ struct TimerEntryAICPU {
  
 class HcclTimerAICPU {
   public:
-    static bool startTrack;
-    static uint64_t timerCounterAicpu;
-    static std::vector<TimerEntryAICPU> timerEntriesAicpu;
+    static bool& startTrack() {
+        static bool startTrack = false;
+        return startTrack;
+    }
+    
+    static uint64_t& timerCounterAicpu() {
+        static uint64_t timerCounterAicpu = 0;
+        return timerCounterAicpu;
+    }
+    
+    // 注意: 局部静态变量一定在全局静态变量析构后再析构
+    static std::vector<TimerEntryAICPU>& timerEntriesAicpu() {
+        static std::vector<TimerEntryAICPU> timerEntriesAicpu;
+        return timerEntriesAicpu;
+    }
+
     uint64_t GetCurAicpuTimestamp()
     {
         struct timespec timestamp;
@@ -39,27 +52,27 @@ class HcclTimerAICPU {
     }
     explicit HcclTimerAICPU(const std::string &name)
     {
-        if (startTrack) {
-            timerCounterAicpu++;
-            timerIdx = timerEntriesAicpu.size();
-            timerEntriesAicpu.emplace_back(GetCurAicpuTimestamp(), timerCounterAicpu, name);
+        if (startTrack()) {
+            timerCounterAicpu()++;
+            timerIdx = timerEntriesAicpu().size();
+            timerEntriesAicpu().emplace_back(GetCurAicpuTimestamp(), timerCounterAicpu(), name);
         }
     }
  
     ~HcclTimerAICPU()
     {
-        if (timerIdx < timerEntriesAicpu.size()) {
-            timerEntriesAicpu[timerIdx].endTime = GetCurAicpuTimestamp();
-            timerCounterAicpu--;
+        if (timerIdx < timerEntriesAicpu().size()) {
+            timerEntriesAicpu()[timerIdx].endTime = GetCurAicpuTimestamp();
+            timerCounterAicpu()--;
         }
     }
  
     static void DumpTimerLogs() {
-        HCCL_ERROR("Dump timer log %s",  std::to_string(timerEntriesAicpu.size()).c_str());
-        for (auto &entry : timerEntriesAicpu) {
+        HCCL_ERROR("Dump timer log %s",  std::to_string(timerEntriesAicpu().size()).c_str());
+        for (auto &entry : timerEntriesAicpu()) {
             entry.PrintLog();
         }
-        timerEntriesAicpu.clear();
+        timerEntriesAicpu().clear();
     }
  
   private:
@@ -70,7 +83,7 @@ class HcclTimerDumperAICPU {
   public:
     HcclTimerDumperAICPU() {
         HCCL_ERROR("Dump timer");
-        HcclTimerAICPU::timerEntriesAicpu.reserve(20000);
+        HcclTimerAICPU::timerEntriesAicpu().reserve(20000);
     };
 
     static HcclTimerDumperAICPU &GetInstance()

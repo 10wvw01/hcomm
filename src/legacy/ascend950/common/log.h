@@ -167,9 +167,22 @@ struct TimerEntry {
  
 class HcclTimer {
   public:
-    static bool startTrack;
-    static uint64_t timerCounter;
-    static std::vector<TimerEntry> timerEntries;
+    static bool& startTrack() {
+        static bool startTrack = false;
+        return startTrack;
+    }
+    
+    static uint64_t& timerCounter() {
+        static uint64_t timerCounter = 0;
+        return timerCounter;
+    }
+
+    // 注意: 局部静态变量一定在全局静态变量析构后再析构
+    static std::vector<TimerEntry>& timerEntries() {
+        static std::vector<TimerEntry> timerEntries;
+        return timerEntries;
+    }
+
     uint64_t GetCurAicpuTimestamp()
     {
         struct timespec timestamp;
@@ -178,27 +191,27 @@ class HcclTimer {
     }
     explicit HcclTimer(const std::string &name)
     {
-        if (!startTrack) {
+        if (!startTrack()) {
             return;
         }
-        timerCounter++;
-        timerIdx = timerEntries.size();
-        timerEntries.emplace_back(GetCurAicpuTimestamp(), timerCounter, name);
+        timerCounter()++;
+        timerIdx = timerEntries().size();
+        timerEntries().emplace_back(GetCurAicpuTimestamp(), timerCounter(), name);
     }
  
     ~HcclTimer()
     {
-        if (timerIdx < timerEntries.size()) {
-            timerEntries[timerIdx].endTime = GetCurAicpuTimestamp();
-            timerCounter--;
+        if (timerIdx < timerEntries().size()) {
+            timerEntries()[timerIdx].endTime = GetCurAicpuTimestamp();
+            timerCounter()--;
         }
     }
  
     static void DumpTimerLogs() {
-        for (auto &entry : timerEntries) {
+        for (auto &entry : timerEntries()) {
             entry.PrintLog();
         }
-        timerEntries.clear();
+        timerEntries().clear();
     }
  
   private:
@@ -208,7 +221,7 @@ class HcclTimer {
 class HcclTimerDumper {
   public:
     HcclTimerDumper() {
-        HcclTimer::timerEntries.reserve(20000);
+        HcclTimer::timerEntries().reserve(20000);
     };
     ~HcclTimerDumper()
     {
