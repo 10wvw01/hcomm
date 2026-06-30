@@ -81,9 +81,9 @@ static HcclResult PrepareThreadMgrParam(const std::vector<std::shared_ptr<Thread
     for (u32 i = 0; i < opParam.threadNum; ++i) {
         const std::string &uid = newThreads[i]->GetUniqueId();
         CHK_PRT_RET(uid.size() >= THREAD_UNIQUE_ID_MAX_SIZE,
-            HCCL_ERROR("[%s] uid.size()[%u] exceeds limitation[%u], return [%d].", __func__,
+            HCCL_ERROR("[%s] uid.size()[%zu] exceeds limitation[%u], return [%d].", __func__,
             uid.size(), THREAD_UNIQUE_ID_MAX_SIZE, HCCL_E_MEMORY),
-        HCCL_E_MEMORY);
+            HCCL_E_MEMORY);
         sRet = memcpy_s(opParam.threadParam[i], static_cast<size_t>(THREAD_UNIQUE_ID_MAX_SIZE), uid.c_str(), uid.size());
         CHK_PRT_RET(sRet != EOK,
             HCCL_ERROR("[%s] memcpy_s failed, return [%d].", __func__, sRet),
@@ -311,10 +311,6 @@ HcclResult AicpuLaunchMgr::NotifyKernelLaunchAlloc(std::vector<std::unique_ptr<L
         HCCL_ERROR("[AicpuLaunchMgr][%s] uid is empty.", __func__, HCCL_E_MEMORY);
         return HCCL_E_MEMORY;
     }
-    CHK_PRT_RET(uid.size() > NOTIFY_UNIQUE_ID_MAX_SIZE,
-        HCCL_ERROR("[AicpuLaunchMgr][%s] uid.size()[%u] exceeds limitation[%u], return [%d].",
-        __func__, uid.size(), NOTIFY_UNIQUE_ID_MAX_SIZE, HCCL_E_MEMORY),
-    HCCL_E_MEMORY);
     errno_t sRet = memcpy_s(opParam.notifyParam, static_cast<size_t>(NOTIFY_UNIQUE_ID_MAX_SIZE), uid.c_str(), uid.size());
     CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[AicpuLaunchMgr][%s] call memcpy_s failed, return [%d].", __func__, sRet),
         HCCL_E_MEMORY);
