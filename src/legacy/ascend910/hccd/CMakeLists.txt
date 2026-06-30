@@ -104,6 +104,7 @@ target_include_directories(hccd PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/resource_manager
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op
     ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs
+    ${HCOMM_DIR}/src/coll_communicator_mgr/communicator
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel/device
