@@ -140,6 +140,7 @@ protected:
         binaryStream << type;
         binaryStream << notifyNum;
         binaryStream << buffeNum;
+        binaryStream << buffeNum; // rmtbufferNum
         binaryStream << connNum;
 
         std::vector<char> data0;
@@ -151,6 +152,9 @@ protected:
         data1.insert(data1.end(), rmtNotify0.begin(), rmtNotify0.end());
         data1.insert(data1.end(), rmtNotify1.begin(), rmtNotify1.end());
         binaryStream << data1;
+
+        std::vector<char> emptyData;
+        binaryStream << emptyData; // locBufferUniqueIds
 
         std::vector<char> data2;
         data2.insert(data2.end(), rmtBuffer0.begin(), rmtBuffer0.end());

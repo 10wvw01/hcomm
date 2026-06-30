@@ -23,7 +23,7 @@ public:
     bool        Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep) override;
     std::string Describe() override;
     uint16_t GetEventId() { return event_.Id(); }
-    uint32_t GetMask() { return event_.mask; }
+    uint32_t GetMask() { return mask_; }
 
     CompletedEvent GetEvent()
     {
