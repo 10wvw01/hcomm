@@ -13,8 +13,22 @@
 #include "dtype_common.h"
 #include "aicpu_task_cache_manager.h"
 #include "log.h"
+#ifdef CCL_KERNEL_AICPU
+#include "timer.h"
+#endif
+
 
 using namespace hcomm;
+
+HcommResult HcommTimerStartTrack()
+{
+#ifdef CCL_KERNEL_AICPU
+    HcclTimerAICPU::startTrack = true;
+#else
+    HcclTimer::startTrack = true;
+#endif
+    return HCCL_SUCCESS;
+}
 
 HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isCacheMiss)
 {

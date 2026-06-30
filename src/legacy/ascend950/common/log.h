@@ -167,6 +167,7 @@ struct TimerEntry {
  
 class HcclTimer {
   public:
+    static bool startTrack;
     static uint64_t timerCounter;
     static std::vector<TimerEntry> timerEntries;
     uint64_t GetCurAicpuTimestamp()
@@ -177,6 +178,9 @@ class HcclTimer {
     }
     explicit HcclTimer(const std::string &name)
     {
+        if (!startTrack) {
+            return;
+        }
         timerCounter++;
         timerIdx = timerEntries.size();
         timerEntries.emplace_back(GetCurAicpuTimestamp(), timerCounter, name);
@@ -184,8 +188,10 @@ class HcclTimer {
  
     ~HcclTimer()
     {
-        timerEntries[timerIdx].endTime = GetCurAicpuTimestamp();
-        timerCounter--;
+        if (timerIdx < timerEntries.size()) {
+            timerEntries[timerIdx].endTime = GetCurAicpuTimestamp();
+            timerCounter--;
+        }
     }
  
     static void DumpTimerLogs() {
@@ -196,7 +202,7 @@ class HcclTimer {
     }
  
   private:
-    size_t timerIdx;
+    size_t timerIdx = 0;
 };
  
 class HcclTimerDumper {
