@@ -12,9 +12,13 @@
 #include "mockcpp/mokc.h"
 #include <mockcpp/mockcpp.hpp>
 
-#include "aicpu/aicpu_ts_uboe_channel.h"
-
 #define private public
+#define protected public
+#include "aicpu/aicpu_ts_uboe_channel.h"
+#undef protected
+#undef private
+#include "endpoint.h"
+
 using namespace hcomm;
 
 class AicpuTsUboeChannelTest : public testing::Test {
@@ -25,24 +29,55 @@ protected:
     void TearDown() override { GlobalMockObject::verify(); }
 };
 
-// Lightweight fakes for external dependencies used by AicpuTsUboeChannel
-struct FakeEndpoint { // will be used as EndpointHandle (void*)
-    EndpointDesc desc;
-    void* rdmaHandle{reinterpret_cast<void*>(0xDEADBEEF)};
-    FakeEndpoint() {
-        memset(&desc, 0, sizeof(desc));
-        // Provide a valid, non-reserved endpoint description so code paths that
-        // log or parse network addresses do not fail in unit tests.
-        Hccl::IpAddress localIp("127.0.0.1");
-        desc.protocol = COMM_PROTOCOL_UBOE;
-        desc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
-        desc.commAddr.addr = localIp.GetBinaryAddress().addr;
-        desc.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+namespace {
+EndpointDesc MakeUboeEndpointDesc()
+{
+    EndpointDesc desc{};
+    Hccl::IpAddress localIp("127.0.0.1");
+    desc.protocol = COMM_PROTOCOL_UBOE;
+    desc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    desc.commAddr.addr = localIp.GetBinaryAddress().addr;
+    desc.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+    return desc;
+}
+
+// Lightweight fake for external dependencies used by AicpuTsUboeChannel.
+class FakeEndpoint : public Endpoint {
+public:
+    FakeEndpoint() : Endpoint(MakeUboeEndpointDesc())
+    {
+        ctxHandle_ = reinterpret_cast<void*>(0xDEADBEEF);
     }
-    EndpointDesc GetEndpointDesc() { return desc; }
-    void* GetRdmaHandle() { return rdmaHandle; }
+
+    HcclResult Init() override { return HCCL_SUCCESS; }
+    HcclResult ServerSocketListen(const uint32_t) override { return HCCL_SUCCESS; }
+    HcclResult RegisterMemory(HcommMem, const char *, void **) override { return HCCL_SUCCESS; }
+    HcclResult UnregisterMemory(void *) override { return HCCL_SUCCESS; }
+    HcclResult MemoryExport(void *, void **, uint32_t *) override { return HCCL_SUCCESS; }
+    HcclResult MemoryImport(const void *, uint32_t, HcommMem *) override { return HCCL_SUCCESS; }
+    HcclResult MemoryUnimport(const void *, uint32_t) override { return HCCL_SUCCESS; }
+    HcclResult GetAllMemHandles(void **, uint32_t *) override { return HCCL_SUCCESS; }
     Hccl::IpAddress GetIpAddress() const { return Hccl::IpAddress("127.0.0.1"); }
 };
+
+std::shared_ptr<Hccl::LocalUbRmaBuffer> MakeUboeLocalBuffer(uintptr_t addr, u64 size, const char *tag)
+{
+    auto buffer = std::make_shared<Hccl::Buffer>(addr, size, HCCL_MEM_TYPE_DEVICE, tag);
+    return std::make_shared<Hccl::LocalUbRmaBuffer>(buffer);
+}
+
+HcommResult StubUboeGetAllMemHandlesOne(EndpointHandle, void **memHandles, uint32_t *memHandleNum)
+{
+    static std::shared_ptr<Hccl::Buffer> buffer =
+        std::make_shared<Hccl::Buffer>(0x520000U, 0x1000U, HCCL_MEM_TYPE_DEVICE, "uboe_all");
+    static std::shared_ptr<Hccl::LocalUbRmaBuffer> localBuffer =
+        std::make_shared<Hccl::LocalUbRmaBuffer>(buffer);
+    static std::shared_ptr<Hccl::LocalUbRmaBuffer> localBuffers[1] = {localBuffer};
+    *memHandles = localBuffers;
+    *memHandleNum = 1;
+    return HCCL_SUCCESS;
+}
+} // namespace
 
 class FakeSocket : public Hccl::Socket {
 public:
@@ -116,14 +151,58 @@ TEST_F(AicpuTsUboeChannelTest, Ut_Init_MockedHelpers_Returns_SUCCESS) {
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
     auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
     HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock);
+    auto localBuffer = MakeUboeLocalBuffer(0x510000U, 0x1000U, "uboe_init");
+    HcommMemHandle memHandles[1] = { reinterpret_cast<HcommMemHandle>(localBuffer.get()) };
+    desc.memHandles = memHandles;
+    desc.memHandleNum = 1;
     AicpuTsUboeChannel ch(ep, desc);
 
-    // Call Init() to exercise real ParseInputParam/BuildSocket/BuildNotify/BuildBuffer paths with fakes.
+    // Call Init() to exercise real ParseInputParam/BuildSocket/BuildNotify paths with fakes.
     // We don't enforce a strict success code here because deeper system deps may not be available in unit test env.
     ch.Init();
 
-    // If no crash, consider test successful
-    SUCCEED();
+    ASSERT_EQ(ch.commonRes_.bufferVec.size(), 1U);
+    EXPECT_EQ(ch.commonRes_.bufferVec[0], localBuffer.get());
+
+    delete fakeSock;
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_ParseInputParam_WhenExchangeAllMemsFalse_Expect_FillCommonRes)
+{
+    FakeEndpoint fe;
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
+    auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
+    auto localBuffer = MakeUboeLocalBuffer(0x530000U, 0x1000U, "uboe_desc");
+    HcommMemHandle memHandles[1] = { reinterpret_cast<HcommMemHandle>(localBuffer.get()) };
+    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock);
+    desc.exchangeAllMems = false;
+    desc.memHandles = memHandles;
+    desc.memHandleNum = 1;
+    AicpuTsUboeChannel ch(ep, desc);
+
+    ASSERT_EQ(ch.ParseInputParam(), HCCL_SUCCESS);
+    ASSERT_EQ(ch.commonRes_.bufferVec.size(), 1U);
+    EXPECT_EQ(ch.commonRes_.bufferVec[0], localBuffer.get());
+
+    delete fakeSock;
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_ParseInputParam_WhenExchangeAllMemsTrue_Expect_FillCommonRes)
+{
+    FakeEndpoint fe;
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
+    auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
+    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock);
+    desc.exchangeAllMems = true;
+    AicpuTsUboeChannel ch(ep, desc);
+
+    MOCKER(HcommMemGetAllMemHandles)
+        .stubs()
+        .will(invoke(StubUboeGetAllMemHandlesOne));
+
+    ASSERT_EQ(ch.ParseInputParam(), HCCL_SUCCESS);
+    ASSERT_EQ(ch.commonRes_.bufferVec.size(), 1U);
+    EXPECT_EQ(ch.commonRes_.bufferVec[0]->GetAddr(), 0x520000U);
 
     delete fakeSock;
 }

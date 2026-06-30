@@ -248,7 +248,8 @@ HcclResult HostCpuUrmaChannel::GetLocSeg(const void *addr, const size_t size, u6
         CHK_PTR_NULL(it);
         Hccl::Buffer iterBuf(it->GetAddr(), it->GetSize());
         if (iterBuf.Contains(reinterpret_cast<uintptr_t>(addr), size)) {
-            auto localUbRmaBuffer = static_cast<Hccl::LocalUbRmaBuffer *>(it);
+            auto localUbRmaBuffer = dynamic_cast<Hccl::LocalUbRmaBuffer *>(it);
+            CHK_PTR_NULL(localUbRmaBuffer);
             *seg = localUbRmaBuffer->GetTargetSeg();
             isAddrInRange = true;
             break;
