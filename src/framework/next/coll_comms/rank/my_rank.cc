@@ -863,21 +863,31 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     }
     LinkTraceDumper linkTraceDumper{g_linkTrace.enabled, start, commTag.c_str(), rankId_};
 
+    if (LinkTraceEnabled()) {
+        HCCL_RUN_INFO("[LinkPhase] CreateChannels begin channelNum=%u", channelNum);
+    }
+
     std::string socketTag = commTag + "_engine_" + std::to_string(engine);
     auto socketsStart = std::chrono::steady_clock::now();
+    if (LinkTraceEnabled()) { HCCL_RUN_INFO("[LinkPhase] BatchCreateSockets begin"); }
     CHK_RET(BatchCreateSockets(channelDescs, channelNum, socketTag, hcommDescs));
+    if (LinkTraceEnabled()) { HCCL_RUN_INFO("[LinkPhase] BatchCreateSockets end"); }
     if (g_linkTrace.enabled) {
         g_linkTrace.socketsUs = LinkTraceUsSince(socketsStart);
     }
     auto channelsStart = std::chrono::steady_clock::now();
+    if (LinkTraceEnabled()) { HCCL_RUN_INFO("[LinkPhase] BatchCreateChannels begin"); }
     CHK_RET_UNAVAIL(BatchCreateChannels(engine, channelDescs, channelNum, hcommDescs, hostChannelHandleList));
+    if (LinkTraceEnabled()) { HCCL_RUN_INFO("[LinkPhase] BatchCreateChannels end"); }
     if (g_linkTrace.enabled) {
         g_linkTrace.channelsUs = LinkTraceUsSince(channelsStart);
         g_linkTrace.newChannelNum = static_cast<uint32_t>(newChannels_.size());
     }
 
     if (!newChannels_.empty()) {
+        if (LinkTraceEnabled()) { HCCL_RUN_INFO("[LinkPhase] BatchConnectChannels begin"); }
         CHK_RET(BatchConnectChannels(channelDescs, hostChannelHandleList, channelNum));
+        if (LinkTraceEnabled()) { HCCL_RUN_INFO("[LinkPhase] BatchConnectChannels end"); }
         auto end = std::chrono::steady_clock::now();
         auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
         HCCL_RUN_INFO("[MyRank][CreateChannels] CreateChannels Time Elapsed [%llu]us, channelNum [%u]", duration, channelNum);
@@ -975,6 +985,7 @@ HcclResult MyRank::ChannelGetHcclBuffer(ChannelHandle channel, void **buffer, ui
             break;  // 找到后立即退出循环
         }
     }
+    if (LinkTraceEnabled()) { HCCL_RUN_INFO("[LinkPhase] CreateChannels end"); }
     return HCCL_SUCCESS;
 }
 
