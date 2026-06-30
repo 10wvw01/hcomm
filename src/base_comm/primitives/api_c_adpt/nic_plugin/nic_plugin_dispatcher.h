@@ -22,7 +22,6 @@ bool IsPluginChannel(ChannelHandle handle);
 HcommResult PluginEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *endpointHandle, bool &handled);
 HcommResult PluginEndpointGet(EndpointHandle handle, void **endpoint, bool &handled);
 HcommResult PluginEndpointDestroy(EndpointHandle handle, bool &handled);
-HcommResult PluginEndpointGetListenPort(EndpointHandle handle, uint32_t *port, bool &handled);
 
 HcommResult PluginMemReg(EndpointHandle handle, const char *memTag,
     const CommMem *mem, HcommMemHandle *memHandle, bool &handled);

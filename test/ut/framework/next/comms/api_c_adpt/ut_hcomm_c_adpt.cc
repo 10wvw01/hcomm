@@ -92,8 +92,7 @@ HcommNicEndpointOps g_fakeEndpointOps = {
     FakePluginMemoryExport,
     FakePluginMemoryImport,
     FakePluginMemoryUnimport,
-    FakePluginEndpointDestroy,
-    nullptr
+    FakePluginEndpointDestroy
 };
 
 HcommNicEndpointOps g_fakeUnsupportedEndpointOps = {
@@ -602,18 +601,7 @@ TEST_F(HcommCAdptTest, ut_NicPluginDispatcherChannelCreate_When_NonPluginEndpoin
 TEST_F(HcommCAdptTest, ut_NicPluginDispatcher_When_OpUnsupported_Expect_NotSupport)
 {
     static int endpointCtx = 0;
-    PluginEndpointCtx pluginEndpoint = {
-        &g_fakeUnsupportedEndpointOps,
-        &endpointCtx,
-        &g_fakePluginEntry
-    };
-    EndpointHandle endpointHandle = MAKE_PLUGIN_EP_HANDLE(&pluginEndpoint);
-
     bool handled = false;
-    uint32_t port = 0;
-    EXPECT_EQ(PluginEndpointGetListenPort(endpointHandle, &port, handled), HCCL_E_NOT_SUPPORT);
-    EXPECT_TRUE(handled);
-
     HcommNicChannelOps unsupportedChannelOps = {
         {HCOMM_NIC_CHANNEL_OPS_VERSION, HCOMM_NIC_CHANNEL_OPS_MAGIC_WORD, sizeof(HcommNicChannelOps), 0}
     };
@@ -709,7 +697,6 @@ TEST_F(HcommCAdptTest, ut_HcommEndpoint_Plugin_When_OpUnsupported_Expect_NotSupp
     EndpointHandle endpointHandle = MAKE_PLUGIN_EP_HANDLE(&pluginEndpoint);
     uint32_t port = 0;
 
-    EXPECT_EQ(HcommEndpointGetListenPort(endpointHandle, &port), HCCL_E_NOT_SUPPORT);
     void *memDesc = nullptr;
     uint32_t memDescLen = 0;
     char desc[8] = {};
@@ -724,6 +711,20 @@ TEST_F(HcommCAdptTest, ut_HcommEndpoint_Plugin_When_OpUnsupported_Expect_NotSupp
     EXPECT_EQ(HcommMemGrant(endpointHandle, &grantInfo), HCCL_E_NOT_FOUND);
     EXPECT_EQ(HcommMemGetAllMemHandles(endpointHandle, reinterpret_cast<void **>(&endpointCtx), &port),
         HCCL_E_NOT_FOUND);
+}
+
+TEST_F(HcommCAdptTest, ut_HcommEndpointGetListenPort_Plugin_When_OpsProvided_Expect_NotSupport)
+{
+    static int endpointCtx = 0;
+    PluginEndpointCtx pluginEndpoint = {
+        &g_fakeEndpointOps,
+        &endpointCtx,
+        &g_fakePluginEntry
+    };
+    EndpointHandle endpointHandle = MAKE_PLUGIN_EP_HANDLE(&pluginEndpoint);
+    uint32_t port = 0;
+
+    EXPECT_EQ(HcommEndpointGetListenPort(endpointHandle, &port), HCCL_E_NOT_SUPPORT);
 }
 
 TEST_F(HcommCAdptTest, ut_HcommEndpoint_PluginMemOps_When_Normal_Expect_DispatchToPluginOps)

@@ -37,7 +37,6 @@ typedef struct {
     int32_t (*memoryImport)(void *ctx, const void *desc, uint32_t descLen, CommMem *outMem);
     int32_t (*memoryUnimport)(void *ctx, const void *desc, uint32_t descLen);
     void (*destroy)(void *ctx);
-    int32_t (*getListenPort)(void *ctx, uint32_t *port);
 } HcommNicEndpointOps;
 
 typedef struct {

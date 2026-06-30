@@ -228,11 +228,6 @@ HcommResult PluginEndpointDestroy(EndpointHandle handle, bool &handled)
     return handled ? DestroyPluginEndpoint(handle) : HCCL_SUCCESS;
 }
 
-HcommResult PluginEndpointGetListenPort(EndpointHandle handle, uint32_t *port, bool &handled)
-{
-    DISPATCH_PLUGIN_ENDPOINT_OP(handle, handled, getListenPort, (ctx->ctx, port));
-}
-
 HcommResult PluginMemReg(EndpointHandle handle, const char *memTag,
     const CommMem *mem, HcommMemHandle *memHandle, bool &handled)
 {

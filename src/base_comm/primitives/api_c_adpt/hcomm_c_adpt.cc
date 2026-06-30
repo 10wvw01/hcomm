@@ -412,10 +412,8 @@ HcommResult HcommEndpointGetListenPort(EndpointHandle endpointHandle, uint32_t *
     CHK_PTR_NULL(port);
     (void)HcommResMgrInit();
 #ifdef ENABLE_EXPERIMENTAL
-    bool handled = false;
-    CHK_RET(static_cast<HcclResult>(PluginEndpointGetListenPort(endpointHandle, port, handled)));
-    if (handled) {
-        return HCCL_SUCCESS;
+    if (IsPluginEndpoint(endpointHandle)) {
+        return HCCL_E_NOT_SUPPORT;
     }
 #endif
 

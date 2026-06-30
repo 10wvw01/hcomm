@@ -49,12 +49,6 @@ public:
         delete static_cast<EndpointT *>(endpointCtx);
     }
 
-    static HcommResult GetListenPort(void *endpointCtx, uint32_t *port)
-    {
-        CHK_PTR_NULL(endpointCtx);
-        return static_cast<EndpointT *>(endpointCtx)->ServerSocketGetListenPort(port);
-    }
-
     static HcommResult MemReg(void *endpointCtx, const CommMem *mem, const char *memTag, void **memHandle)
     {
         CHK_PTR_NULL(endpointCtx);
@@ -186,8 +180,7 @@ public:
             MemExport,
             MemImport,
             MemUnimport,
-            DestroyEndpoint,
-            GetListenPort
+            DestroyEndpoint
         };
     }
 
