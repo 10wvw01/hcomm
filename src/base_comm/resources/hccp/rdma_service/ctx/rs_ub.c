@@ -770,7 +770,7 @@ STATIC int RsUbDestroyJettyCbBatch(struct JettyDestroyBatchInfo *batchInfo, unsi
 
     RsUbFreeJettyIdBatch(batchInfo->jettyCbArr, *num);
     RsUbFreeJettyCbBatch(batchInfo, num, badJetty, badJfr);
-    return jettyDestroyRet + jfrDestroyRet;
+    return jettyDestroyRet;
 }
 
 STATIC void RsUbDestroyJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *jettyList)
