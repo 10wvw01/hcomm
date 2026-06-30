@@ -31,6 +31,8 @@ struct CrcEntryV2 {
 };
 
 struct CheckFrameV2 {
+    u32 envCrcNum = 0;                                   // 环境变量CRC个数
+    u32 envCrcArray[MAX_CRC_LEN_V2] = {0};               // 环境变量CRC数组
     u32 rankTableCrcNum = 0;                          // ranktable CRC个数
     u32 rankTableCrcArray[MAX_CRC_LEN_V2] = {0};      // ranktable CRC数组
     char version[CANN_VERSION_MAX_LEN + 1] = {0};
