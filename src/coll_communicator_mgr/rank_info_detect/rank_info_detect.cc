@@ -31,6 +31,22 @@ namespace Hccl {
 
 constexpr u32 HOST_SOCKET_CONN_LIMIT = 8;  // HCCL_AISERVER_DEVICE_NUM (8)
 
+namespace {
+u64 GetRootInfoTimestamp()
+{
+#ifdef HCOMM_HCCL_INC_SAL_PUB_H
+    u64 timestamp = 0;
+    HcclResult ret = SalGetCurrentTimestamp(timestamp);
+    CHK_PRT_THROW(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[GetRootInfoTimestamp] get timestamp failed, ret[0x%016llx].", HCCL_ERROR_CODE(ret)),
+        InternalException, "get timestamp failed");
+    return timestamp;
+#else
+    return SalGetCurrentTimestamp();
+#endif
+}
+} // namespace
+
 UniversalConcurrentMap<u32, volatile u32> RankInfoDetect::g_detectServerStatus_;
 
 RankInfoDetect::RankInfoDetect()
@@ -214,7 +230,7 @@ void RankInfoDetect::SetupRankInfoDetectService(shared_ptr<Socket> serverSocket,
 
 void RankInfoDetect::GetRootHandle(HcclRootHandleV2 &rootHandle)
 {
-    u64 timestamp = SalGetCurrentTimestamp();
+    u64 timestamp = GetRootInfoTimestamp();
     identifier_ = hostIp_.GetIpStr();
     identifier_.append("_");
     identifier_.append(to_string(hostPort_));
@@ -254,8 +270,8 @@ void RankInfoDetect::WaitComplete(u32 listenPort, u32 listenStatus) const
     // 若server拓扑探测已正常结束则退出
     auto iter = g_detectServerStatus_.Find(listenPort);
     HCCL_INFO("[RankInfoDetect::%s] detect server listenPort[%u] status[%u].", __func__, listenPort, iter.second);
-    CHK_PRT_RET_NULL(!iter.second,
-        HCCL_INFO("[RankInfoDetect::%s] detect server listenPort[%u] status idle.", __func__, listenPort));
+    CHK_PRT_RET(!iter.second,
+        HCCL_INFO("[RankInfoDetect::%s] detect server listenPort[%u] status idle.", __func__, listenPort),);
 
     const auto start = chrono::steady_clock::now();
     const auto timeout = std::chrono::seconds(EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut());

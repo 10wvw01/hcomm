@@ -270,10 +270,11 @@ void RankInfoDetectService::FailedConnectionAgentIdString(u32 rankSize)
     std::vector<bool> connectedRank(rankSize, false);
     for (auto it : connSockets_) {
         u32 rankid = 0;
-        CHK_PRT_RET_NULL(SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid),
-            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str()));
-        CHK_PRT_RET_NULL(rankid >= rankSize,
-            HCCL_ERROR("[RankInfoDetectService::%s] invalid rank id[%u], rankSize[%u].", __func__, rankid, rankSize));
+        HcclResult ret = SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str()),);
+        CHK_PRT_RET(rankid >= rankSize,
+            HCCL_ERROR("[RankInfoDetectService::%s] invalid rank id[%u], rankSize[%u].", __func__, rankid, rankSize),);
         connectedRank[rankid] = true;
     }
 
@@ -374,10 +375,11 @@ void RankInfoDetectService::DisplayConnectingStatus(u32 totalSockets, u32 waitSo
     std::vector<bool> rankinfos(totalSockets, false);
     for (auto it : connSockets_) {  // 建立映射
         u32 rankid = 0;
-        CHK_PRT_RET_NULL(SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid),
-            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str()));
-        CHK_PRT_RET_NULL(rankid >= totalSockets,
-            HCCL_ERROR("[RankInfoDetectService::%s] invalid rankid[%u], rankSize[%u].", __func__, rankid, totalSockets));
+        HcclResult ret = SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str()),);
+        CHK_PRT_RET(rankid >= totalSockets,
+            HCCL_ERROR("[RankInfoDetectService::%s] invalid rankid[%u], rankSize[%u].", __func__, rankid, totalSockets),);
         rankinfos[rankid] = true;
     }
 
@@ -412,8 +414,7 @@ void RankInfoDetectService::TearDown()
 {
     HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
 
-    CHK_PRT_RET_NULL(!serverSocket_,
-        HCCL_INFO("[RankInfoDetectService::%s] serverSocket is null", __func__));
+    CHK_PRT_RET(!serverSocket_, HCCL_INFO("[RankInfoDetectService::%s] serverSocket is null", __func__),);
 
     // close socket
     Disconnect();
