@@ -45,26 +45,28 @@ protected:
 
 TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_Env_Expect_Success)
 {
+    std::string commId = "test";
     u64 buff_size = 8;
     checker_.RecordEnvVarCrcV2(buff_size);
     CheckFrameV2 localFrame;
-    checker_.GenerateCheckFrameV2(localFrame);
+    checker_.GenerateCheckFrameV2(localFrame, commId);
     CheckFrameV2 remoteFrame = localFrame;
 
-    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
+    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame, commId);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_RankTable_Expect_Success)
 {
+    std::string commId = "test";
     u32 rankTableCrc = 0x1234;
     checker_.RecordRankTableCrcV2(rankTableCrc);
 
     CheckFrameV2 localFrame;
-    checker_.GenerateCheckFrameV2(localFrame);
+    checker_.GenerateCheckFrameV2(localFrame, commId);
     CheckFrameV2 remoteFrame = localFrame;
 
-    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
+    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame, commId);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
@@ -74,51 +76,56 @@ TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_CommId_Expect_Success)
     checker_.RecordCommIdV2(commId);
 
     CheckFrameV2 localFrame;
-    checker_.GenerateCheckFrameV2(localFrame);
+    checker_.GenerateCheckFrameV2(localFrame, commId);
     CheckFrameV2 remoteFrame = localFrame;
 
-    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
+    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame, commId);
     EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    HcclResult ret2 = checker_.RemoveCommIdV2(commId);
+    EXPECT_EQ(ret2, HCCL_SUCCESS);
 }
 
 TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_Version_Expect_Success)
 {
     strncpy_s(checker_.cannVersion_, CANN_VERSION_MAX_LEN + 1, "8.0.RC1", strlen("8.0.RC1"));
-
+    std::string commId = "test";
     CheckFrameV2 localFrame;
-    checker_.GenerateCheckFrameV2(localFrame);
+    checker_.GenerateCheckFrameV2(localFrame, commId);
     CheckFrameV2 remoteFrame = localFrame;
 
-    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
+    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame, commId);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 // 异常：环境变量CRC不一致
 TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_EnvVarMismatch_Expect_INTERNAL)
 {
+    std::string commId = "test";
     u64 buff_size = 8;
     checker_.RecordEnvVarCrcV2(buff_size);
     CheckFrameV2 localFrame;
-    checker_.GenerateCheckFrameV2(localFrame);
+    checker_.GenerateCheckFrameV2(localFrame, commId);
     CheckFrameV2 remoteFrame = localFrame;
     remoteFrame.envCrcArray[0] = 0xDEADBEEF;
 
-    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
+    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame, commId);
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
 }
 
 // 异常：ranktable CRC不一致
 TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_RankTableMismatch_Expect_INTERNAL)
 {
+    std::string commId = "test";
     u32 rankTableCrc = 0x1234;
     checker_.RecordRankTableCrcV2(rankTableCrc);
 
     CheckFrameV2 localFrame;
-    checker_.GenerateCheckFrameV2(localFrame);
+    checker_.GenerateCheckFrameV2(localFrame, commId);
     CheckFrameV2 remoteFrame = localFrame;
     remoteFrame.rankTableCrcArray[0] = 0xDEADBEEF;
 
-    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
+    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame, commId);
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
 }
 
@@ -130,11 +137,11 @@ TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_CommIdMismatch_Expect_INTERN
     checker_.RecordCommIdV2(commId);
 
     CheckFrameV2 localFrame;
-    checker_.GenerateCheckFrameV2(localFrame);
+    checker_.GenerateCheckFrameV2(localFrame, commId);
     CheckFrameV2 remoteFrame = localFrame;
     remoteFrame.commIdCrcArray[0] = 0xDEADBEEF;
 
-    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
+    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame, commId);
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
 }
 
@@ -142,12 +149,12 @@ TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_CommIdMismatch_Expect_INTERN
 TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_VersionMismatch_Expect_INTERNAL)
 {
     strncpy_s(checker_.cannVersion_, CANN_VERSION_MAX_LEN + 1, "8.0.RC1", strlen("8.0.RC1"));
-
+    std::string commId = "test";
     CheckFrameV2 localFrame;
-    checker_.GenerateCheckFrameV2(localFrame);
+    checker_.GenerateCheckFrameV2(localFrame, commId);
     CheckFrameV2 remoteFrame = localFrame;
     strncpy_s(remoteFrame.version, CANN_VERSION_MAX_LEN + 1, "8.0.RC2", strlen("8.0.RC2"));
 
-    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
+    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame, commId);
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
 }
