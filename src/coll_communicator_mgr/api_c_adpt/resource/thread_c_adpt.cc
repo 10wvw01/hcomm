@@ -10,7 +10,6 @@
 
 #include <atomic>
 #include <unordered_map>
-#include <mutex>
 #include <memory>
 #include <vector>
 #include <string>
@@ -23,6 +22,7 @@
 #include "coll_comm_profiling.h"
 #include "aicpu_operator_pub.h"
 #include "comm_engine_utils.h"
+
 using namespace hccl;
 constexpr u32 MAX_EXPORT_THREAD_NUM = 40U;
 

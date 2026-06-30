@@ -11,7 +11,6 @@
 #define RANK_PAIR_MGR_H
 
 #include <memory>
-#include <mutex>
 #include <unordered_map>
 #include "rank_pair.h"
 
