@@ -2579,13 +2579,13 @@ HcclResult HrtRaNdaCqCreate(RdmaHandle rdmaHandle, NdaOps *ndaOps, uint32_t dmaM
 
     struct ibv_cq_init_attr_ex ibCqAttr;
     CHK_SAFETY_FUNC_RET(memset_s(&ibCqAttr, sizeof(ibv_cq_init_attr_ex), 0, sizeof(ibv_cq_init_attr_ex)));
-    ibCqAttr.cqe = NDA_CQ_DEPTH;
+    ibCqAttr.cqe = 32 * 1024;
     ibCqAttr.cq_context = nullptr;
     ibCqAttr.channel = nullptr;
     ibCqAttr.comp_vector = 0;
     ibCqAttr.wc_flags = 0;
     ibCqAttr.comp_mask = 0;
-    ibCqAttr.flags = 0;
+    ibCqAttr.flags = 2;
 
     struct NdaCqInitAttr cqAttr;
     cqAttr.attr = ibCqAttr;

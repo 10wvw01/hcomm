@@ -47,7 +47,7 @@ using namespace std;
     } while (0)
 
 constexpr u32 MAX_NUM_OF_BATCH_CONN = 16;
-constexpr u32 MAX_CQ_DEPTH = 65535;
+constexpr u32 MAX_CQ_DEPTH = 65536;
 constexpr u32 MAX_INLINE_DATA = 128;
 constexpr u32 MAX_WR_NUM = 1024;
 constexpr u32 MAX_RECV_SGE_NUM = 1;
