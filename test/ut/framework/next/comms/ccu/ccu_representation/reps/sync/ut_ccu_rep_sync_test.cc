@@ -13,6 +13,7 @@
 #include <string>
 #include <climits>
 
+#include "ccu_ins_generater_v1.h"
 #include "ccu_rep_loc_wait_event.h"
 #include "ccu_rep_loc_wait_notify.h"
 #include "ccu_rep_loc_record_event.h"
@@ -30,42 +31,49 @@ namespace {
 class CcuRepLocWaitEventTest : public ::testing::Test {
 protected:
     void SetUp() override {}
+    CcuInsGeneraterV1 insGen {};
 };
 
 class CcuRepLocWaitNotifyTest : public ::testing::Test {
 protected:
     void SetUp() override {}
+    CcuInsGeneraterV1 insGen {};
 };
 
 class CcuRepLocRecordEventTest : public ::testing::Test {
 protected:
+    CcuInsGeneraterV1 insGen {};
     void SetUp() override {}
 };
 
 class CcuRepRecordSharedNotifyTest : public ::testing::Test {
 protected:
     void SetUp() override {}
+    CcuInsGeneraterV1 insGen {};
 };
 
 class CcuRepRemPostSemTest : public ::testing::Test {
 protected:
+    CcuInsGeneraterV1 insGen {};
     void SetUp() override {}
 };
 
 class CcuRepRemPostVarTest : public ::testing::Test {
 protected:
+    CcuInsGeneraterV1 insGen {};
     void SetUp() override {}
 };
 
 class CcuRepRemWaitSemTest : public ::testing::Test {
 protected:
+    CcuInsGeneraterV1 insGen {};
     void SetUp() override {}
 };
 
 TEST_F(CcuRepLocWaitEventTest, ConstructorInitializesCorrectly)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0xF, true);
+    CcuRepLocWaitEvent rep(&insGen, event, 0xF, true);
 
     EXPECT_EQ(rep.Type(), CcuRepType::LOC_WAIT_EVENT);
     EXPECT_EQ(rep.InstrCount(), 1);
@@ -75,7 +83,7 @@ TEST_F(CcuRepLocWaitEventTest, ConstructorInitializesCorrectly)
 TEST_F(CcuRepLocWaitEventTest, ConstructorWithProfilingDisabled)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0xA, false);
+    CcuRepLocWaitEvent rep(&insGen, event, 0xA, false);
 
     EXPECT_EQ(rep.Type(), CcuRepType::LOC_WAIT_EVENT);
     EXPECT_EQ(rep.InstrCount(), 1);
@@ -85,14 +93,14 @@ TEST_F(CcuRepLocWaitEventTest, ConstructorWithProfilingDisabled)
 TEST_F(CcuRepLocWaitEventTest, TranslateWithProfilingEnabled)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0xF, true);
+    CcuRepLocWaitEvent rep(&insGen, event, 0xF, true);
 
     CcuInstr instr;
     CcuInstr* instrPtr = &instr;
     uint16_t instrId = 0;
     TransDep dep = {};
 
-    bool result = rep.Translate(instrPtr, instrId, dep);
+    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_TRUE(rep.Translated());
@@ -105,14 +113,14 @@ TEST_F(CcuRepLocWaitEventTest, TranslateWithProfilingEnabled)
 TEST_F(CcuRepLocWaitEventTest, TranslateWithProfilingDisabled)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0x5, false);
+    CcuRepLocWaitEvent rep(&insGen, event, 0x5, false);
 
     CcuInstr instr;
     CcuInstr* instrPtr = &instr;
     uint16_t instrId = 10;
     TransDep dep = {};
 
-    bool result = rep.Translate(instrPtr, instrId, dep);
+    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_TRUE(rep.Translated());
@@ -124,7 +132,7 @@ TEST_F(CcuRepLocWaitEventTest, TranslateWithProfilingDisabled)
 TEST_F(CcuRepLocWaitEventTest, Describe)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0xABCD, true);
+    CcuRepLocWaitEvent rep(&insGen, event, 0xABCD, true);
 
     std::string desc = rep.Describe();
 
@@ -136,9 +144,9 @@ TEST_F(CcuRepLocWaitNotifyTest, ConstructorInitializesCorrectly)
 {
     LocalNotify notify;
     uint32_t mask = 0xFF;
-    CcuRepLocWaitNotify rep(notify, mask, true);
+    CcuRepLocWaitNotify rep(&insGen, notify, mask, true);
 
-    EXPECT_EQ(rep.Type(), CcuRepType::LOC_WAIT_EVENT);
+    EXPECT_EQ(rep.Type(), CcuRepType::LOC_WAIT_NOTIFY);
     EXPECT_EQ(rep.InstrCount(), 1);
     EXPECT_EQ(rep.GetMask(), 0xFF);
 }
@@ -147,9 +155,9 @@ TEST_F(CcuRepLocWaitNotifyTest, ConstructorWithProfilingDisabled)
 {
     LocalNotify notify;
     uint32_t mask = 0x0F;
-    CcuRepLocWaitNotify rep(notify, mask, false);
+    CcuRepLocWaitNotify rep(&insGen, notify, mask, false);
 
-    EXPECT_EQ(rep.Type(), CcuRepType::LOC_WAIT_EVENT);
+    EXPECT_EQ(rep.Type(), CcuRepType::LOC_WAIT_NOTIFY);
     EXPECT_FALSE(rep.Translated());
 }
 
@@ -157,14 +165,14 @@ TEST_F(CcuRepLocWaitNotifyTest, TranslateWithProfilingEnabled)
 {
     LocalNotify notify;
     uint32_t mask = 0xF;
-    CcuRepLocWaitNotify rep(notify, mask, true);
+    CcuRepLocWaitNotify rep(&insGen, notify, mask, true);
 
     CcuInstr instr;
     CcuInstr* instrPtr = &instr;
     uint16_t instrId = 0;
     TransDep dep = {};
 
-    bool result = rep.Translate(instrPtr, instrId, dep);
+    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_TRUE(rep.Translated());
@@ -177,14 +185,14 @@ TEST_F(CcuRepLocWaitNotifyTest, TranslateWithProfilingDisabled)
 {
     LocalNotify notify;
     uint32_t mask = 0xA;
-    CcuRepLocWaitNotify rep(notify, mask, false);
+    CcuRepLocWaitNotify rep(&insGen, notify, mask, false);
 
     CcuInstr instr;
     CcuInstr* instrPtr = &instr;
     uint16_t instrId = 5;
     TransDep dep = {};
 
-    bool result = rep.Translate(instrPtr, instrId, dep);
+    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_TRUE(rep.Translated());
@@ -197,7 +205,7 @@ TEST_F(CcuRepLocWaitNotifyTest, Describe)
 {
     LocalNotify notify;
     uint32_t mask = 0x1234;
-    CcuRepLocWaitNotify rep(notify, mask, true);
+    CcuRepLocWaitNotify rep(&insGen, notify, mask, true);
 
     std::string desc = rep.Describe();
 
@@ -207,7 +215,7 @@ TEST_F(CcuRepLocWaitNotifyTest, Describe)
 TEST_F(CcuRepLocRecordEventTest, ConstructorInitializesCorrectly)
 {
     CompletedEvent event;
-    CcuRepLocRecordEvent rep(event, 0xF);
+    CcuRepLocRecordEvent rep(&insGen, event, 0xF);
 
     EXPECT_EQ(rep.Type(), CcuRepType::LOC_RECORD_EVENT);
     EXPECT_EQ(rep.InstrCount(), 1);
@@ -216,15 +224,16 @@ TEST_F(CcuRepLocRecordEventTest, ConstructorInitializesCorrectly)
 
 TEST_F(CcuRepLocRecordEventTest, Translate)
 {
+    CcuInsGeneraterV1 insGen;
     CompletedEvent event;
-    CcuRepLocRecordEvent rep(event, 0xABCD);
+    CcuRepLocRecordEvent rep(&insGen, event, 0xABCD);
 
     CcuInstr instr;
     CcuInstr* instrPtr = &instr;
     uint16_t instrId = 100;
     TransDep dep = {};
 
-    bool result = rep.Translate(instrPtr, instrId, dep);
+    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_TRUE(rep.Translated());
@@ -237,7 +246,7 @@ TEST_F(CcuRepLocRecordEventTest, Translate)
 TEST_F(CcuRepLocRecordEventTest, Describe)
 {
     CompletedEvent event;
-    CcuRepLocRecordEvent rep(event, 0xABCD);
+    CcuRepLocRecordEvent rep(&insGen, event, 0xABCD);
 
     std::string desc = rep.Describe();
 
@@ -249,7 +258,7 @@ TEST_F(CcuRepRecordSharedNotifyTest, ConstructorInitializesCorrectly)
 {
     LocalNotify notify;
     uint16_t mask = 0xFF;
-    CcuRepRecordSharedNotify rep(notify, mask);
+    CcuRepRecordSharedNotify rep(&insGen, notify, mask);
 
     EXPECT_EQ(rep.Type(), CcuRepType::RECORD_SHARED_NOTIFY);
     EXPECT_EQ(rep.InstrCount(), 1);
@@ -260,7 +269,7 @@ TEST_F(CcuRepRecordSharedNotifyTest, TranslateSameDie)
 {
     LocalNotify notify;
     uint16_t mask = 0xF;
-    CcuRepRecordSharedNotify rep(notify, mask);
+    CcuRepRecordSharedNotify rep(&insGen, notify, mask);
 
     CcuInstr instr;
     CcuInstr* instrPtr = &instr;
@@ -268,7 +277,7 @@ TEST_F(CcuRepRecordSharedNotifyTest, TranslateSameDie)
     TransDep dep = {};
     dep.dieId = 0;
 
-    bool result = rep.Translate(instrPtr, instrId, dep);
+    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_TRUE(rep.Translated());
@@ -281,7 +290,7 @@ TEST_F(CcuRepRecordSharedNotifyTest, TranslateDifferentDie)
 {
     LocalNotify notify;
     uint16_t mask = 0xA;
-    CcuRepRecordSharedNotify rep(notify, mask);
+    CcuRepRecordSharedNotify rep(&insGen, notify, mask);
 
     CcuInstr instr;
     CcuInstr* instrPtr = &instr;
@@ -291,7 +300,7 @@ TEST_F(CcuRepRecordSharedNotifyTest, TranslateDifferentDie)
     dep.reserveCkeId = 2;
     dep.reserveChannalId[1] = 3;
 
-    bool result = rep.Translate(instrPtr, instrId, dep);
+    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_TRUE(rep.Translated());
@@ -304,7 +313,7 @@ TEST_F(CcuRepRecordSharedNotifyTest, Describe)
 {
     LocalNotify notify;
     uint16_t mask = 0x1234;
-    CcuRepRecordSharedNotify rep(notify, mask);
+    CcuRepRecordSharedNotify rep(&insGen, notify, mask);
 
     std::string desc = rep.Describe();
 
