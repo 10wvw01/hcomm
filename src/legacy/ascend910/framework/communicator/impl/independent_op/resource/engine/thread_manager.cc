@@ -12,7 +12,6 @@
 #include <cstring>
 #include "aicpu_launch_manager.h"
 #include "aicpu_operator_pub.h"
-#include "independent_op.h"
 #include "comm_engine_utils.h"
 
 namespace hccl {

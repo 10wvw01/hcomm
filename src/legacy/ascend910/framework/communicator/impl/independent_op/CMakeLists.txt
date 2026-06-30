@@ -9,7 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
     ${CMAKE_CURRENT_SOURCE_DIR}/independent_op_context_manager.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/independent_op.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/reg_mem_manager.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/comm_mem_manager.cc
 )
