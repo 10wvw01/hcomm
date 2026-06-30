@@ -696,3 +696,17 @@ int RsGetLbMax(unsigned int phyId, unsigned int rdevIndex, int *lbMax)
 {
 	return 0;
 }
+
+/* memorize 查询 stub：rdma_agent_utest 用 stub/rs.c 替代真实 rs_socket.c，
+   ra_adp_socket.c/ra_adp_async.c 调 RsMemorizeSocketQuery/RsMemorizeRegisterSendCallback，
+   此处提供空实现满足链接。UT 用例不测 memorize 真实路径。 */
+int RsMemorizeSocketQuery(uint32_t role, struct SocketFdData conn[], uint32_t num,
+    void *sendBuf, unsigned int sendLen, void *asyncInfo)
+{
+	return num;  /* 打桩：已建好，返回已连接数 */
+}
+
+void RsMemorizeRegisterSendCallback(int (*callback)(void *, unsigned int, void *, unsigned int))
+{
+	return;
+}

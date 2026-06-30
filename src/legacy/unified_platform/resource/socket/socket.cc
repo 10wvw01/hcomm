@@ -391,7 +391,61 @@ SocketStatus Socket::GetAsyncStatus()
 void Socket::GetOneSocket()
 {
     RaSocketGetParam param(socketHandle, remoteIp, tag, fdHandle);
-    
+
+    /* HDC 模式（DEVICE_NIC_TYPE）CLIENT 用 memorize 异步查询：首次下发 + 后续查本地 isDone，减少 HDC 往返。
+       SERVER 走 PEER 同步查询（ConnectAsync 是 no-op，靠同步轮询 accept 队列）。
+       CLIENT + INIT 跳过（ConnectAsync 尚未调用，等启动后再查）。
+       PEER 模式（HOST_NIC_TYPE）走老逻辑（同步 RaGetOneSocket）。 */
+    if (nicType == NicType::DEVICE_NIC_TYPE && role != SocketRole::SERVER) {
+        if (socketStatus == SocketStatus::INIT) {
+            return;  /* CLIENT 未启动（ConnectAsync 未调），跳过等启动 */
+        }
+        HCCL_INFO("[memorize_debug][GetOneSocket] entry socketStatus[%s] memorizeReqHandle[%llu] fdHandle[%p]",
+            socketStatus.Describe().c_str(), memorizeReqHandle, fdHandle);
+        if (memorizeReqHandle == 0) {
+            /* 首次：下发异步 memorize 查询，创建 reqHandle */
+            HCCL_INFO("[memorize_debug][GetOneSocket] first-send role[%u] paramFdHandle[%p]",
+                static_cast<u32>(role), param.fdHandle);
+            EXECEPTION_CATCH(memorizeReqHandle = RaGetOneSocketMemorize(static_cast<u32>(role), param,
+                memorizeSocketInfo), return);
+            socketStatus = SocketStatus::CONNECTING;
+            return;
+        }
+        /* 后续：查本地 reqHandle.isDone（0 次 HDC） */
+        ReqHandleResult result = ReqHandleResult::INVALID_PARA;
+        EXECEPTION_CATCH(result = HrtRaGetAsyncReqResult(memorizeReqHandle),
+            socketStatus = SocketStatus::TIMEOUT; return);
+        HCCL_INFO("[memorize_debug][GetOneSocket] after-poll result[%d] memorizeReqHandle[%llu]",
+            static_cast<int>(result), memorizeReqHandle);
+        if (result == ReqHandleResult::NOT_COMPLETED) {
+            /* isDone=false，还在建链 */
+            if (CheckLogTime(lastLogTime)) {
+                HCCL_INFO("[Socket][%s] memorize socket is connecting, [%s]", __func__, this->Describe().c_str());
+            }
+            socketStatus = SocketStatus::CONNECTING;
+            return;
+        }
+        /* COMPLETED：建链完成（或失败），Handle 已把结果填进 memorizeSocketInfo */
+        HCCL_INFO("[memorize_debug] COMPLETED memStatus[%d] memFdHandle[%p]",
+            memorizeSocketInfo.status, memorizeSocketInfo.fdHandle);
+        if (memorizeSocketInfo.status == SOCKET_CONNECTED) {
+            fdHandle = memorizeSocketInfo.fdHandle;
+            socketStatus = SocketStatus::OK;
+            isConnected = true;
+            lastLogTime = {};
+        } else if (memorizeSocketInfo.status == SOCKET_CONNECT_TIMEOUT) {
+            socketStatus = SocketStatus::TIMEOUT;
+        } else if (memorizeSocketInfo.status == SOCKET_CONNECTING) {
+            socketStatus = SocketStatus::CONNECTING;
+        } else {
+            socketStatus = SocketStatus::CONNECTING;
+        }
+        HCCL_INFO("[memorize_debug][GetOneSocket] post-branch socketStatus[%s] isConnected[%d]",
+            socketStatus.Describe().c_str(), static_cast<int>(isConnected));
+        return;
+    }
+
+    /* PEER 模式：老逻辑（同步 RaGetOneSocket） */
     RaSocketFdHandleParam fdHandleParam(nullptr, 0);
  	EXECEPTION_CATCH(fdHandleParam = RaGetOneSocket(static_cast<u32>(role), param), return);
     // socket status:0 not connected 1:connected 2:connect timeout 3:connecting

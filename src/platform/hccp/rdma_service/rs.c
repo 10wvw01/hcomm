@@ -1422,6 +1422,10 @@ STATIC void RsFreeConnOneNode(struct rs_cb *rscb, struct RsConnInfo *conn)
     conn->connfd = RS_FD_INVALID;
     conn->state = RS_CONN_STATE_RESET;
 
+    if (conn->memorizeCtx != NULL) {
+        RsMemorizeSignalFailed(conn);
+    }
+
     free(conn);
     conn = NULL;
 }

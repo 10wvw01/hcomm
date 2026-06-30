@@ -117,6 +117,11 @@ private:
 
     RequestHandle reqHandle{0};
 
+    /* memorize 查询：首次下发异步查询创建 reqHandle，后续查本地 isDone。
+       memorizeSocketInfo 存查询条件 + device 回传结果（Handle 异步回填 fd/status）。 */
+    RequestHandle memorizeReqHandle{0};
+    struct SocketInfoT memorizeSocketInfo{};
+
     void *sendDataBuff{nullptr};         // 发送缓冲区的起始地址，需要调用方保证内存生命周期
     unsigned long long sendSize{0};      // 调用Send接口入参，返回接口调用后实际发送的数据量
     u32                sendLeftSize{0};  // 发送缓冲区剩余待发送数据量
