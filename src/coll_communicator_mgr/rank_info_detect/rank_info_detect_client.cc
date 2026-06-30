@@ -235,7 +235,7 @@ void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
     HCCL_INFO("[RankInfoDetectClient::%s] start.", __func__);
 
     // 单P场景处理
-    CHK_PRT_RET_NULL((rankSize_ == 1), ConstructSingleRank(localRankTable));
+    CHK_PRT_RET((rankSize_ == 1), ConstructSingleRank(localRankTable),);
 
     // 1. 解析文件topoInfo.json
     std::string filePath = "/etc/hccl_rootinfo.json";
