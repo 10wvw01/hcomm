@@ -14,7 +14,7 @@
 #include <mutex>
 #include <unordered_map>
 #include <vector>
-#include "env_config.h"
+#include "env_config/env_config.h"
 #include "host_socket_handle_manager.h"
 #include "port.h"
 #ifdef HCOMM_ROOTINFO_USE_SERVER_SOCKET_MANAGER
