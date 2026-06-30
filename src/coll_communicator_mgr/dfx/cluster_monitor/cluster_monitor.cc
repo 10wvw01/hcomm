@@ -154,11 +154,13 @@ HcclResult ClusterMonitor::InsertClusterMonitorCxt(HcclComm comm, UIDContext rem
     CommLink *links = nullptr;
     uint32_t linkNum = 0;
     HcclResult result = HcclRankGraphGetLinks(comm, netLayer, myRankId, remoteRank, &links, &linkNum);
-	if (result != HCCL_SUCCESS) {
-	    HCCL_WARNING("[%s] Get links between myRank[%u] and remoteRank[%u] failed, ret:%d", __func__, myRankId, remoteRank, result);
-	    return HCCL_SUCCESS;
-	}
-    if (linkNum == 0) { // 如果没有查询到任何链接，不报错，不把该link加入needConnectRank，直接返回成功
+    if (result != HCCL_SUCCESS) {
+        HCCL_WARNING("[%s] Get links between myRank[%u] and remoteRank[%u] failed, ret:%d", __func__, myRankId, remoteRank, result);
+        return HCCL_E_NOT_FOUND;
+    }
+    // 如果没有查询到任何链接，不报错，不把该link加入needConnectRank，直接返回成功
+    if (linkNum == 0 || links[0].srcEndpointDesc.loc.locType == EndpointLocType::ENDPOINT_LOC_TYPE_HOST || 
+        links[0].dstEndpointDesc.loc.locType == EndpointLocType::ENDPOINT_LOC_TYPE_HOST) {
         HCCL_INFO("[%s] no link between myRank[%u] and remoteRank[%u]", __func__, myRankId, remoteRank);
         return HCCL_SUCCESS;
     }
