@@ -11,6 +11,9 @@
 #define _GNU_SOURCE
 #include <unistd.h>
 #include <stdlib.h>
+#include <time.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <sys/types.h>
@@ -504,6 +507,38 @@ STATIC void RsSocketSaveEpollWaitErrInfo(int eventNum, int errNo, struct SocketE
     RsSocketSaveErrInfo(RS_CONN_STATE_RESET, errNo, epollErrInfo);
 }
 
+/* 攒批打印（deferred 版）：connect/epoll 线程的诊断先攒进线程局部缓冲，攒满才打，降低热路径 I/O。
+   时间戳用 clock_gettime 抓(in-band)随消息攒批输出。 */
+#define RS_DIAG_BUFSZ 8192
+static __thread char g_rsDiagBuf[RS_DIAG_BUFSZ];
+static __thread int g_rsDiagLen = 0;
+static void RsDiagFlush(void)
+{
+    if (g_rsDiagLen > 0) {
+        g_rsDiagBuf[RS_DIAG_BUFSZ - 1] = '\0';
+        hccp_run_info("[DiagBatch] %s", g_rsDiagBuf);
+        g_rsDiagBuf[0] = '\0';
+        g_rsDiagLen = 0;
+    }
+}
+static void RsDiagLog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void RsDiagLog(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(g_rsDiagBuf + g_rsDiagLen, RS_DIAG_BUFSZ - (size_t)g_rsDiagLen, fmt, ap);
+    va_end(ap);
+    if (n > 0) {
+        g_rsDiagLen += n;
+        if (g_rsDiagLen >= RS_DIAG_BUFSZ) {
+            g_rsDiagLen = RS_DIAG_BUFSZ - 1;
+        }
+    }
+    if (g_rsDiagLen > RS_DIAG_BUFSZ - 1024) {
+        RsDiagFlush();
+    }
+}
+
 STATIC void *RsEpollHandle(void *arg)
 {
     struct RsConnCb *connCb = NULL;
@@ -567,13 +602,22 @@ STATIC void *RsEpollHandle(void *arg)
         RS_PTHREAD_MUTEX_LOCK(&rsCb->mutex);
         /* events handle one by one */
         for (i = 0; i < num; i++) {
+            struct timespec __et0, __et1;
+            (void)clock_gettime(CLOCK_REALTIME, &__et0);
             RsEpollEventHandleOne(rsCb, &events[i]);
+            (void)clock_gettime(CLOCK_REALTIME, &__et1);
+            long long __etDur = (long long)(__et1.tv_sec - __et0.tv_sec) * 1000000000LL +
+                                (long long)(__et1.tv_nsec - __et0.tv_nsec);
+            long long __etTs = (long long)__et0.tv_sec * 1000000000LL + (long long)__et0.tv_nsec;
+            RsDiagLog("[EpollTask] ts=%lldns fd=%d events=0x%x dur=%lldns\n",
+                      __etTs, events[i].data.fd, events[i].events, __etDur);
         }
 
         RS_PTHREAD_MUTEX_ULOCK(&rsCb->mutex);
     }
     RsDrvDeinitCqeErrInfo();
     hccp_info("<EPOLL> QUIT thread_id:%lu, pid:%d, read num:%d", pthread_self(), getpid(), num);
+    RsDiagFlush();  /* 退出前把攒批缓冲里剩余的诊断打出来 */
 
     return NULL;
 }
@@ -686,7 +730,16 @@ STATIC void *RsConnectHandle(void *arg)
         RS_LIST_GET_HEAD_ENTRY(connTmp, connTmp2, &rsCb->connCb.clientConnList, list, struct RsConnInfo);
         for (; (&connTmp->list) != &rsCb->connCb.clientConnList;
             connTmp = connTmp2, connTmp2 = list_entry(connTmp2->list.next, struct RsConnInfo, list)) {
+            struct timespec __ct0, __ct1;
+            (void)clock_gettime(CLOCK_REALTIME, &__ct0);
             ret = RsSocketConnectAsync(connTmp, rsCb);
+            (void)clock_gettime(CLOCK_REALTIME, &__ct1);
+            long long __ctDur = (long long)(__ct1.tv_sec - __ct0.tv_sec) * 1000000000LL +
+                                (long long)(__ct1.tv_nsec - __ct0.tv_nsec);
+            long long __ctTs = (long long)__ct0.tv_sec * 1000000000LL + (long long)__ct0.tv_nsec;
+            /* deferred 版：connect 线程每条链接的推进时刻+耗时，攒批打印。tag 带 link id。 */
+            RsDiagLog("[ConnThread] ts=%lldns tag=%s fd=%d port=%u dur=%lldns\n",
+                      __ctTs, connTmp->tag, connTmp->connfd, connTmp->port, __ctDur);
             if (ret != 0 && connTmp->state == RS_CONN_STATE_RESET) {
                 connTmp->state = RS_CONN_STATE_ERR;
                 hccp_err("[client]rs_socket_connect_async failed at RS_CONN_STATE_RESET state, ret:%d, clientIp:%s "
@@ -709,6 +762,7 @@ STATIC void *RsConnectHandle(void *arg)
     sem_destroy(&rsCb->connectTrigSem);
     rsCb->connFlag = RS_CONN_EXIT_FLAG;
     hccp_info("<SOCKET> QUIT thread_id:%lu, pid:%d", pthread_self(), getpid());
+    RsDiagFlush();  /* 退出前把攒批缓冲里剩余的诊断打出来 */
 
     return NULL;
 }
