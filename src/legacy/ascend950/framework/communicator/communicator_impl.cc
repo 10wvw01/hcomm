@@ -1488,17 +1488,6 @@ void CommunicatorImpl::TryInitCcuFeature()
     HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
         "will use open source ccu feature.", __func__);
 
-    if (ccuDrvHandle) { // 已开启ccu驱动时跳过
-        return;
-    }
-    ccuDrvHandle = CommManager::GetInstance(devLogicId).GetCcuDriver();
-    if (ccuDrvHandle == nullptr) {
-        HCCL_WARNING("CCU not support reuse in single device multi-precess services, accelerator fallback AICPU_TS");
-        OpExecuteConfig opExeCfg{AcceleratorState::AICPU_TS};
-        SetCommExecuteConfig(opExeCfg);
-        SetOpExecuteConfig(opExeCfg);
-        return;
-    }
     return;
 }
 
