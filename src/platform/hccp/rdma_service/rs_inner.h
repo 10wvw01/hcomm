@@ -262,6 +262,28 @@ enum RsConnState {
     RS_CONN_STATE_MAX,
 };
 
+/*
+ * RsMemorizeCtx: device 侧"记住"首次查询请求的上下文。
+ * 当 host 首次下发 RA_RS_GET_SOCKET_MEMORIZE 查询时，若 conn 正在建链（未到 TAG_SYNC/VALID_SYNC），
+ * device worker 创建此 ctx 关联到 RsConnInfo，并立即返回（不回传、不阻塞）。
+ * 建链完成时 hccp_connect 线程回调点 RsMemorizeSignalIfDone 用此 ctx 主动经 async session 回传 host。
+ * 回传所需信息（reqId 在 sendBuf 的 MsgHead 里、chipId、asyncInfo）全部存在此 ctx 中。
+ * 生命周期：worker 首次查询创建 → 建链完成回传后销毁。
+ */
+struct RsMemorizeCtx {
+    pthread_mutex_t mutex;
+    volatile uint32_t doneCount;   /* 已完成建链的连接数 */
+    uint32_t targetCount;          /* 目标连接数 */
+    volatile bool failed;          /* 建链失败标志 */
+    volatile bool signaled;        /* 防重复 signal 标志 */
+
+    /* 回传 host 所需信息（device TSD 进程内） */
+    unsigned int chipId;           /* 哪个设备（回传用哪条 async session） */
+    void *sendBuf;                 /* 预构造回传缓冲（含 MsgHead+reqId，等待填 rxData） */
+    unsigned int sendLen;
+    void *asyncInfo;               /* = gHdcAsync[chipId]，RaHdcAsyncSendPkt 入参 */
+};
+
 struct RsConnInfo {
     struct RsIpAddrInfo serverIp;
     struct RsIpAddrInfo clientIp;
@@ -285,6 +307,8 @@ struct RsConnInfo {
     uint32_t tagEintrTimes;
 
     struct SocketErrInfo errInfo;
+
+    struct RsMemorizeCtx *memorizeCtx;  /* memorize 查询上下文，默认 NULL，不侵入现有逻辑 */
 
     struct RsListHead list;
 };
@@ -364,6 +388,7 @@ struct RsConnCb {
     struct RsListHead serverConnList;
     struct RsListHead clientConnList;
     struct RsListHead whiteList;
+    struct RsListHead memorizePendingList;  /* memorize pending 链表（SERVER 等 accept） */
 };
 
 struct RsQpCb {
@@ -556,6 +581,11 @@ struct rs_cb {
 
     void (*tcpRecvCallback)(const void *fdHandle);
     const void **fdMap;
+
+    /* memorize 回传回调：adapter 层注册，rdma_service 层经此回调填结果+发回 host。
+       adapter 层在回调里: 从 sendBuf 解析 tag/role → 调 RsGetSockets 取 fd/status 填 rxData
+       → 填 MsgHead.ret → RaHdcAsyncSendPkt 回传（成功/失败靠 RsGetSockets 返回值判断） */
+    int (*memorizeSendCallback)(void *asyncInfo, unsigned int chipId, void *sendBuf, unsigned int sendLen);
 
     struct ifaddrs *ifaddrList;
 

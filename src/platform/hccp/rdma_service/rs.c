@@ -233,6 +233,7 @@ STATIC int RsPthreadMutexInit(struct rs_cb *rscb, struct RsInitConfig *cfg)
     RS_INIT_LIST_HEAD(&rscb->connCb.clientConnList);
     RS_INIT_LIST_HEAD(&rscb->connCb.serverConnList);
     RS_INIT_LIST_HEAD(&rscb->connCb.whiteList);
+    RS_INIT_LIST_HEAD(&rscb->connCb.memorizePendingList);
     RS_INIT_LIST_HEAD(&rscb->rdevList);
     RS_INIT_LIST_HEAD(&rscb->udevList);
     RS_INIT_LIST_HEAD(&rscb->heterogTcpFdList);
@@ -1421,6 +1422,10 @@ STATIC void RsFreeConnOneNode(struct rs_cb *rscb, struct RsConnInfo *conn)
 
     conn->connfd = RS_FD_INVALID;
     conn->state = RS_CONN_STATE_RESET;
+
+    if (conn->memorizeCtx != NULL) {
+        RsMemorizeSignalFailed(conn);
+    }
 
     free(conn);
     conn = NULL;
