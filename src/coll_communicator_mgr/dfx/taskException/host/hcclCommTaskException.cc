@@ -130,7 +130,7 @@ HcclResult TaskExceptionHost::UnRegister(u64 commHandle)
 
     CommRegisterMap_.erase(commHandle);
     if (CommRegisterMap_.empty()) {
-        aclError ret = aclrtSetExceptionInfoCallback(nullptr);
+        aclError ret = aclrtSetExceptionInfoCallback(nullptr); // 把注册给rts的TaskException回调函数指针置空
         CHK_PRT_RET(ret != ACL_SUCCESS,
             HCCL_ERROR("[%s]aclrtSetExceptionInfoCallback failed, ret[%u]", __func__, ret), HCCL_E_RUNTIME);
         HCCL_RUN_INFO("[%s]aclrtSetExceptionInfoCallback set nullptr success", __func__);
