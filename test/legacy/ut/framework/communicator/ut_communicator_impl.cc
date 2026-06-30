@@ -1673,10 +1673,8 @@ TEST_F(CommunicatorImplTest, Ut_SetAccelerator_When_CcumsAndPciestd_Return_HCCL_
     CommunicatorImpl comm;
     MOCKER(HrtGetMainboardId).stubs().will(invoke(HrtGetMainboardIdStub));
 
-
     HcclAccelerator accelerator{HcclAccelerator::CCU_MS};
     bool isCcuMsAvailable = true;
-
 
     // 后置验证
     EXPECT_EQ(comm.SetAccelerator(accelerator, isCcuMsAvailable), HCCL_E_NOT_SUPPORT);
