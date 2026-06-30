@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <mutex>
 #include <vector>
+#include <unordered_map>
 #include <hccl/hccl_types.h>
 #include "hccl/base.h"
 
@@ -46,9 +47,10 @@ public:
     HcclResult RecordEnvVarCrcV2(u64 buffSize);
     HcclResult RecordRankTableCrcV2(u32 crc);
     HcclResult RecordCommIdV2(const std::string &commId);
+    HcclResult RemoveCommIdV2(const std::string &commId);
     HcclResult RecordCannVersionV2(const std::string &version);
-    HcclResult GenerateCheckFrameV2(CheckFrameV2 &localFrame);
-    HcclResult CompareCheckFrameV2(const CheckFrameV2 &local, const CheckFrameV2 &remote);
+    HcclResult GenerateCheckFrameV2(CheckFrameV2 &localFrame, const std::string &commId);
+    HcclResult CompareCheckFrameV2(const CheckFrameV2 &local, const CheckFrameV2 &remote, const std::string &commId);
     u64 GetCheckFrameLengthV2();
 
     void SetInconsistentCheckFirstDone(bool inconsistentCheckFirstDone); // 用于标识env_config中InconsistentCheckModel::FIRST时是否已校验
@@ -65,8 +67,8 @@ private:
     // cann 版本号
     char cannVersion_[CANN_VERSION_MAX_LEN + 1] = {0};
     std::vector<CrcEntryV2> envVarCrcsV2_;        // A5环境变量CRC（带名称，用于精确报错）
-    std::vector<CrcEntryV2> rankTableCrcV2_;     // A5 ranktable CRC（带名称，用于精确报错）
-    std::vector<CrcEntryV2> commIdCrcV2_;   // A5通信域标识符CRC（带名称，用于精确报错）
+    std::vector<CrcEntryV2> rankTableCrcV2_;     // A5 ranktable CRC
+    std::unordred_map<std::string, CrcEntryV2> commIdCrcV2Map_;   // A5子通信域标识符CRC
     bool inconsistentCheckFirstDone_ = false; // 是否完成首次校验
 };
 }
