@@ -17,16 +17,31 @@ target_compile_definitions(ccl_kernel PRIVATE
     CCL_KERNEL_AICPU
 )
 
-# 编译选项
-target_compile_options(ccl_kernel PRIVATE
-    -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
-    -fno-common
-    -fno-strict-aliasing
-    $<$<CONFIG:Debug>:-Og -g>
-    $<$<CONFIG:Release>:-O3>
-)
+
+if(BUILD_OPEN_PROJECT)
+    # 编译选项
+    target_compile_options(ccl_kernel PRIVATE
+        -Werror
+        -Wno-unused-parameter
+        -Wno-missing-field-initializers
+        -fno-common
+        -fno-strict-aliasing
+        $<$<CONFIG:Debug>:-Og -g>
+        $<$<CONFIG:Release>:-O3>
+    )
+else()
+    # 编译选项
+    target_compile_options(ccl_kernel PRIVATE
+        -Werror
+        -fno-common
+        -fno-strict-aliasing
+        -O3
+    )
+    # 链接选项
+    target_link_options(ccl_kernel PRIVATE
+        -s
+    )
+endif()
 
 # 头文件搜索路径
 target_include_directories(ccl_kernel PRIVATE
