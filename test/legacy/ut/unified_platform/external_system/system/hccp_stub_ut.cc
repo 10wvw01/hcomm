@@ -89,6 +89,16 @@ int RaGetSockets(unsigned int role, struct SocketInfoT conn[], unsigned int num,
     return 0;
 }
 
+/* memorize 查询 stub：复用 RaGetSockets stub 语义，填已连接 + 返回假 reqHandle。
+   hccl_v2_utest 不编 ra_host.c，用此桩提供符号；UT 用例行为由 mock 控制。
+   conn[0].status 填已连接，落到调用方 Socket::memorizeSocketInfo.status。 */
+int RaGetSocketsMemorize(unsigned int role, struct SocketInfoT conn[], unsigned int num, void **reqHandle)
+{
+    conn[0].status = 1;       //打桩已连接
+    *reqHandle = (void *)1;   //打桩 reqHandle
+    return 0;
+}
+
 /**
  * @ingroup libsocket
  * @brief get socket num

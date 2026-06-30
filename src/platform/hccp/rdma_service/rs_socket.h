@@ -37,4 +37,14 @@ int RsSocketNodeid2vnic(uint32_t nodeId, uint32_t *ipAddr);
 int RsSocketConnectAsync(struct RsConnInfo *conn, struct rs_cb *rscb);
 int RsGetSocketConnectState(struct RsConnInfo *conn);
 void RsSocketSaveErrInfo(int action, int errNo, struct SocketErrInfo *errInfo);
+
+/* RsMemorizeCtx 内部 API（memorize 查询：device 侧建链完成主动回传 host）。
+   仅 rdma_service 层内部使用（参数含 RsMemorizeCtx、RsConnInfo 内部类型）。
+   adapter 层跨层入口为 RsMemorizeSocketQuery（rs.h）+ RsMemorizeRegisterSendCallback（rs.h）。 */
+void RsMemorizeCtxInit(struct RsMemorizeCtx *ctx, uint32_t targetCount, unsigned int chipId,
+    void *sendBuf, unsigned int sendLen, void *asyncInfo);
+int RsMemorizeCtxAssociate(struct RsMemorizeCtx *ctx, const char *tag);
+void RsMemorizeCtxCleanup(struct RsMemorizeCtx *ctx, const char *tag);
+void RsMemorizeSignalIfDone(struct RsConnInfo *conn);
+void RsMemorizeSignalFailed(struct RsConnInfo *conn);
 #endif // RS_SOCKET_H
