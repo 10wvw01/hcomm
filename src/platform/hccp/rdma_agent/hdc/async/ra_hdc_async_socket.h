@@ -31,6 +31,12 @@ struct RaResponseSocketBatchClose {
     unsigned int num;
 };
 
+/* memorize 查询的响应载体：持有调用方 SocketInfoT 数组，Handle 函数把 rxData 的 fd/status 回填到这 */
+struct RaResponseSocketGetMemorize {
+    struct SocketInfoT *conn;
+    unsigned int num;
+};
+
 int RaHdcSocketSendAsync(const struct SocketHdcInfo *fdHandle, const void *data, unsigned long long size,
     unsigned long long *sentSize, void **reqHandle);
 void RaHdcAsyncHandleSocketSend(struct RaRequestHandle *reqHandle);
@@ -47,4 +53,7 @@ int RaHdcSocketBatchConnectAsync(unsigned int phyId, struct SocketConnectInfoT c
 int RaHdcSocketBatchCloseAsync(unsigned int phyId, struct SocketCloseInfoT conn[], unsigned int num,
     void **reqHandle);
 void RaHdcAsyncHandleSocketBatchClose(struct RaRequestHandle *reqHandle);
+int RaHdcGetSocketsMemorize(unsigned int phyId, unsigned int role, struct SocketInfoT conn[], unsigned int num,
+    void **reqHandle);
+void RaHdcAsyncHandleSocketGetMemorize(struct RaRequestHandle *reqHandle);
 #endif // RA_ASYNC_SOCKET_H
