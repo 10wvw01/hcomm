@@ -151,11 +151,18 @@ void RankInfoDispather::CleanResource()
 void RankInfoDispather::ProcessOneSendEvent(s32 epollFd, FdHandle &fdHanlde)
 {
     std::unique_lock<std::mutex> lckForMap(fdHandleMapMutex_);
-    CHK_PRT_RET_NULL(fdHandleToFdContextMap_.find(fdHanlde) == fdHandleToFdContextMap_.end(),
-        stop_ = true;HCCL_ERROR("[RankInfoDispather::%s]no fdhandle[%p]", __func__, fdHanlde));
+    bool noFdHandle = (fdHandleToFdContextMap_.find(fdHanlde) == fdHandleToFdContextMap_.end());
+    if (noFdHandle) {
+        stop_ = true;
+    }
+    CHK_PRT_RET(noFdHandle, HCCL_ERROR("[RankInfoDispather::%s]no fdhandle[%p]", __func__, fdHanlde),);
     auto ctx = &(fdHandleToFdContextMap_.at(fdHanlde));
-    CHK_PRT_RET_NULL(!ctx->txState.Send(ctx->socket),
-        stop_ = true;HCCL_ERROR("[RankInfoDispather::%s]send data to rank[%u] failed.", __func__, ctx->txState.rankId));
+    bool sendFailed = !ctx->txState.Send(ctx->socket);
+    if (sendFailed) {
+        stop_ = true;
+    }
+    CHK_PRT_RET(sendFailed,
+        HCCL_ERROR("[RankInfoDispather::%s]send data to rank[%u] failed.", __func__, ctx->txState.rankId),);
 
     s32 ctlType = EPOLL_CTL_DEL;
     if (ctx->txState.IsOk()) {
@@ -165,7 +172,11 @@ void RankInfoDispather::ProcessOneSendEvent(s32 epollFd, FdHandle &fdHanlde)
     }
     // EPOLLOUT_LET_ONESHOT -> EPOLLOUT | EPOLLET | EPOLLONESHOT, 防止多个线程同时操作同一个fd（fd重复触发）
     s32 ret = RaCtlEventHandle(epollFds_, fdHanlde, ctlType, RaEpollEvent::RA_EPOLLOUT_LET_ONESHOT);
-    CHK_PRT_RET_NULL(ret != 0, stop_ = true;HCCL_ERROR("[RankInfoDispather::%s]epoll_ctl failed, ctlType[%d]", __func__, ctlType));
+    bool ctlFailed = (ret != 0);
+    if (ctlFailed) {
+        stop_ = true;
+    }
+    CHK_PRT_RET(ctlFailed, HCCL_ERROR("[RankInfoDispather::%s]epoll_ctl failed, ctlType[%d]", __func__, ctlType),);
 }
 
 void RankInfoDispather::SendOnce()
@@ -223,9 +234,9 @@ void RankInfoDispather::ProcessSend()
         ret = HrtRaWaitEventHandle(epollFds_, eventInfos, epollTimeout, sendEvsCount, eventsNum);
 
         // 最后一轮epoll_wait结束, 等待超时，epoll池内无事件
-        CHK_PRT_RET_NULL((eventsNum == 0 && ret == HCCL_SUCCESS && sendDoneCount_ == rankNum_),
+        CHK_PRT_RET((eventsNum == 0 && ret == HCCL_SUCCESS && sendDoneCount_ == rankNum_),
             HCCL_WARNING("[RankInfoDispather::%s]hrtRaWaitEventHandle is timeout[%d] ms, eventsNum[%u], "
-                         "sendDoneCount_[%d]", __func__, epollTimeout, eventsNum, sendDoneCount_.load()));
+                         "sendDoneCount_[%d]", __func__, epollTimeout, eventsNum, sendDoneCount_.load()),);
         
         // epoll wait事件失败
         // 可能出现ret==HCCL_SUCCESS但eventsNum==0的情况，属于正常情况，不报错退出，需要继续循环
