@@ -68,7 +68,7 @@ private:
     char cannVersion_[CANN_VERSION_MAX_LEN + 1] = {0};
     std::vector<CrcEntryV2> envVarCrcsV2_;        // A5环境变量CRC（带名称，用于精确报错）
     std::vector<CrcEntryV2> rankTableCrcV2_;     // A5 ranktable CRC
-    std::unordred_map<std::string, CrcEntryV2> commIdCrcV2Map_;   // A5子通信域标识符CRC
+    std::unordered_map<std::string, CrcEntryV2> commIdCrcV2Map_;   // A5子通信域标识符CRC
     bool inconsistentCheckFirstDone_ = false; // 是否完成首次校验
 };
 }
