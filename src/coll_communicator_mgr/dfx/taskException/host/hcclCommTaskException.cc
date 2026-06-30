@@ -91,7 +91,7 @@ TaskExceptionHost::~TaskExceptionHost()
     std::unique_lock<std::mutex> lock(taskExceptionMutex_);
     if (!CommRegisterMap_.empty()) {
         CommRegisterMap_.clear();
-        aclError ret = aclrtSetExceptionInfoCallback(nullptr);
+        aclError ret = aclrtSetExceptionInfoCallback(nullptr); // 把注册给rts的TaskException回调函数指针置空
         HCCL_RUN_INFO("[%s]aclrtSetExceptionInfoCallback set nullptr, ret[%d]", __func__, ret);
     }
 }
