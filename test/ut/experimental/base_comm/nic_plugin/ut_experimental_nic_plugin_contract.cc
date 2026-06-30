@@ -70,11 +70,22 @@ TEST(ExperimentalNicPluginContract, CmakeTargetsAndOutputNamesUseCpuEndpointNami
 
 TEST(ExperimentalNicPluginContract, PackageManifestUsesCpuPluginSharedObjects)
 {
-    const std::string manifest = ReadRepoFile("scripts/package/module/ascend/CommLib.xml");
-    ExpectContains(manifest, "libhcomm_cpu_roce_plugin.so");
-    ExpectContains(manifest, "libhcomm_cpu_ub_plugin.so");
-    ExpectNotContains(manifest, RetiredHostSharedObject("roce"));
-    ExpectNotContains(manifest, RetiredHostSharedObject("ub"));
+    const std::string pluginManifest = ReadRepoFile("experimental/ExperimentalNicPlugin.xml");
+    ExpectContains(pluginManifest, "<block name=\"ExperimentalNicPlugin\"");
+    ExpectContains(pluginManifest, "hcomm_plugin");
+    ExpectContains(pluginManifest, "libhcomm_cpu_roce_plugin.so");
+    ExpectContains(pluginManifest, "libhcomm_cpu_ub_plugin.so");
+    ExpectNotContains(pluginManifest, RetiredHostSharedObject("roce"));
+    ExpectNotContains(pluginManifest, RetiredHostSharedObject("ub"));
+
+    const std::string commLibManifest = ReadRepoFile("scripts/package/module/ascend/CommLib.xml");
+    ExpectNotContains(commLibManifest, "hcomm_plugin");
+    ExpectNotContains(commLibManifest, "libhcomm_cpu_roce_plugin.so");
+    ExpectNotContains(commLibManifest, "libhcomm_cpu_ub_plugin.so");
+
+    const std::string hcommManifest = ReadRepoFile("scripts/package/hcomm/hcomm.xml");
+    ExpectContains(hcommManifest, "block_conf_path=\"../../../experimental\"");
+    ExpectContains(hcommManifest, "<block name=\"ExperimentalNicPlugin\"/>");
 }
 
 TEST(ExperimentalNicPluginContract, PluginInfoUsesCpuNamesAndExpectedProtocols)
