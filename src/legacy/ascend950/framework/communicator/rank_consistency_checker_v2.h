@@ -44,8 +44,8 @@ public:
     HcclResult RecordEnvVarCrcV2(u64 buffSize);
     HcclResult RecordRankTableCrcV2(u32 crc);
     HcclResult RecordCannVersionV2(const std::string &version);
-    HcclResult GenerateCheckFrameV2(CheckFrameV2 &localFrame, const std::string &commId);
-    HcclResult CompareCheckFrameV2(const CheckFrameV2 &local, const CheckFrameV2 &remote, const std::string &commId);
+    HcclResult GenerateCheckFrameV2(CheckFrameV2 &localFrame);
+    HcclResult CompareCheckFrameV2(const CheckFrameV2 &local, const CheckFrameV2 &remote);
     u64 GetCheckFrameLengthV2();
 
     void SetInconsistentCheckFirstDone(bool inconsistentCheckFirstDone); // 用于标识env_config中InconsistentCheckModel::FIRST时是否已校验
@@ -61,6 +61,7 @@ private:
     
     // cann 版本号
     char cannVersion_[CANN_VERSION_MAX_LEN + 1] = {0};
+    std::vector<CrcEntryV2> envVarCrcsV2_;        // A5环境变量CRC（带名称，用于精确报错）
     std::vector<CrcEntryV2> rankTableCrcV2_;     // A5 ranktable CRC
     bool inconsistentCheckFirstDone_ = false; // 是否完成首次校验
 };
