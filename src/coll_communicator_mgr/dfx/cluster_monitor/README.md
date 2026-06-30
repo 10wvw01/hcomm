@@ -1,25 +1,25 @@
-# ClusterMonitor 集群心跳检测功能说明
+# ClusterMonitor集群心跳检测功能说明
 
 ---
 
-## 1. 功能描述
+## 功能描述
 
-`ClusterMonitor` 是 HCCL（华为集合通信库）在 `coll_communicator_mgr/dfx` 路径下的集群级心跳监控模块，主要用于 **在集合通信域（Communicator）建立后，对所有参与节点进行可达性与存活状态的持续探测和异常扩散**。
+`ClusterMonitor` 是HCCL（华为集合通信库）在 `coll_communicator_mgr/dfx` 路径下的集群级心跳监控模块，主要用于 **在集合通信域（Communicator）建立后，对所有参与节点进行可达性与存活状态的持续探测和异常扩散**。
 
 核心能力包括：
 
-1. **节点 UID 标识**：将每个 Rank 通过 `netInstId + localId` 编码为唯一的 `ClusterUIDType`（最大 2048 字节），用于跨层（device / server / pod / superPod）标识节点。
-2. **双 Ring 建链**：在每个 `netLayer` 平面内，对节点按 `localId` 或 `netInstId` 排序后构成 Ring 拓扑；每个 Rank 与环上"左手"和"右手"两个邻居建立心跳 socket 连接（仅 2 个节点时只连一个邻居）。
-3. **异步建链**：每个远端 UID 启动独立线程 `CreateLinkWithRemotePonit` 进行 `SocketCreate` + 状态轮询，受 `HCCL_CONNECT_TIMEOUT` 控制超时。
-4. **周期心跳收发**：后台 `MonitorThread` 以 `BROADCAST_INTERVAL` 周期遍历所有 socket，先 `SocketSendNb` 发心跳再 `SocketRecvNb` 收心跳；每 `HEARTBEAT_COUNT` 个周期累加 `lostNum`，达到 `HCCL_LOST_THRESHOLD`（30s）即判定 `LOST`。
-5. **异常状态传播**：节点 `LOST` 或 `CQE_ERR` 状态通过 Ring 链路向其他邻居广播（`SetStatus` → `errRankQueue_` → `ProcessExceptionEvent` → `SendFrame`）。
-6. **错误信息上抛**：通过 `__attribute__((constructor))` 注册的 `GetCqeErrInfoFromTaskException` 回调，将 AICPU/CCU 任务的 CQE 错误归集到 `cqeErrInfo_`，并以 `SetStatus(..., CLUSTER_MONITOR_CQE_ERR, true)` 触发广播；查询接口 `GetErrStatusVecFromCluserMonitor` 按优先级（CQE_ERR > LOST）格式化错误描述返回给上层。
+1. **节点UID标识**：将每个Rank通过 `netInstId + localId` 编码为唯一的 `ClusterUIDType`（最大2048字节），用于跨层（device / server / pod / superPod）标识节点。
+2. **双Ring建链**：在每个 `netLayer` 平面内，对节点按 `localId` 或 `netInstId` 排序后构成Ring拓扑；每个Rank与环上"左手"和"右手"两个邻居建立心跳socket连接（仅2个节点时只连一个邻居）。
+3. **异步建链**：每个远端UID启动独立线程 `CreateLinkWithRemotePonit` 进行 `SocketCreate` + 状态轮询，受 `HCCL_CONNECT_TIMEOUT` 控制超时。
+4. **周期心跳收发**：后台 `MonitorThread` 以 `BROADCAST_INTERVAL` 周期遍历所有socket，先 `SocketSendNb` 发心跳再 `SocketRecvNb` 收心跳；每 `HEARTBEAT_COUNT` 个周期累加 `lostNum`，达到 `HCCL_LOST_THRESHOLD`（30s）即判定 `LOST`。
+5. **异常状态传播**：节点 `LOST` 或 `CQE_ERR` 状态通过Ring链路向其他邻居广播（`SetStatus` → `errRankQueue_` → `ProcessExceptionEvent` → `SendFrame`）。
+6. **错误信息上抛**：通过 `__attribute__((constructor))` 注册的 `GetCqeErrInfoFromTaskException` 回调，将AICPU/CCU任务的CQE错误归集到 `cqeErrInfo_`，并以 `SetStatus(..., CLUSTER_MONITOR_CQE_ERR, true)` 触发广播；查询接口 `GetErrStatusVecFromCluserMonitor` 按优先级（CQE_ERR > LOST）格式化错误描述返回给上层。
 
-模块整体属于 DFX（Design For X）范畴，是 HCCL 在集群级提供"网络断连 / 对端 CoreDump"可观测性的关键组件。
+模块整体属于DFX（Design For X）范畴，是HCCL在集群级提供"网络断连 / 对端CoreDump"可观测性的关键组件。
 
 ---
 
-## 2. 目录描述
+## 目录描述
 
 ```
 cluster_monitor/
@@ -30,15 +30,15 @@ cluster_monitor/
 
 **目录特征**：
 
-- 位于 `coll_communicator_mgr/dfx/`，隶属 DFX 监控类功能；
+- 位于 `coll_communicator_mgr/dfx/`，隶属DFX监控类功能；
 - 模块自治：单例（`GetInstance(u32 deviceId)`），不依赖目录内其它文件；
 - 依赖外部：`ring_buffer`、`reference_map`、`hcclCommSocket`、`hccl_communicator`、`hcclCommDfx`、`coll_comm`、`log`、`comm_addr_logger` 等。
 
 ---
 
-## 3. 流程描述（Mermaid 时序图）
+## 流程描述（Mermaid时序图）
 
-### 3.1 整体注册 / 建链 / 心跳 / 注销主流程
+### 整体注册 / 建链 / 心跳 / 注销主流程
 
 ```mermaid
 sequenceDiagram
@@ -108,7 +108,7 @@ sequenceDiagram
     end
 ```
 
-### 3.2 CQE 异常上抛与广播时序
+### CQE异常上抛与广播时序
 
 ```mermaid
 sequenceDiagram
@@ -148,7 +148,7 @@ sequenceDiagram
 
 ---
 
-## 4. 数据描述（Mermaid 类图）
+## 数据描述（Mermaid类图）
 
 ```mermaid
 classDiagram
@@ -293,41 +293,41 @@ classDiagram
 
 ---
 
-## 5. 接口描述
+## 接口描述
 
-### 5.1 公共 API（对外）
+### 公共API（对外）
 
 | 接口 | 说明 |
 |------|------|
-| `static ClusterMonitor& GetInstance(u32 deviceId)` | 按 device 取模块单例（通过 `CollCommMgr` 间接持有）。 |
-| `HcclResult RegisterToClusterMonitor(HcclComm comm)` | 注册一个通信域：建立 UID 上下文、计算 Ring 待连接集合、推入 `clusterLinkContext_` 等待后台建链；首次注册会启动 `MonitorThread`。 |
-| `HcclResult UnRegisterToClusterMonitor(hccl::CollComm* collComm)` | 注销一个通信域：清空该 commId 在 `clusterLinkContext_`、`commIdMap_`、`monitorLinkStatusMap_`、`uid2SocketRefMap_` 中的引用计数；最后一个 commId 注销时触发 `DeInit`。 |
-| `void GetCqeErrInfoFromTaskException(u32 remoteLocalId, uint16_t status, std::string localEid, std::string remoteEid, std::string remoteInsId)` | 由 AICPU/CCU CQE 错误回调调用，记录 CQE 错误并以广播形式扩散。 |
+| `static ClusterMonitor& GetInstance(u32 deviceId)` | 按device取模块单例（通过 `CollCommMgr` 间接持有）。 |
+| `HcclResult RegisterToClusterMonitor(HcclComm comm)` | 注册一个通信域：建立UID上下文、计算Ring待连接集合、推入 `clusterLinkContext_` 等待后台建链；首次注册会启动 `MonitorThread`。 |
+| `HcclResult UnRegisterToClusterMonitor(hccl::CollComm* collComm)` | 注销一个通信域：清空该commId在 `clusterLinkContext_`、`commIdMap_`、`monitorLinkStatusMap_`、`uid2SocketRefMap_` 中的引用计数；最后一个commId注销时触发 `DeInit`。 |
+| `void GetCqeErrInfoFromTaskException(u32 remoteLocalId, uint16_t status, std::string localEid, std::string remoteEid, std::string remoteInsId)` | 由AICPU/CCU CQE错误回调调用，记录CQE错误并以广播形式扩散。 |
 | `std::vector<std::string> GetErrStatusVecFromCluserMonitor()` | 排空 `errStatusQueue_`，按优先级（CQE_ERR > LOST）格式化错误描述，供上层查询。 |
 | `HcclResult RunMonitorThread()` | 显式启动后台心跳线程（`MonitorThread`）。 |
-| `HcclResult DeInit()` | 停止心跳线程、销毁 socket、清理所有内部容器；幂等。 |
+| `HcclResult DeInit()` | 停止心跳线程、销毁socket、清理所有内部容器；幂等。 |
 | `void SetStatus(crimer, informer, status, needBroadcast=true)` | 设置 / 更新某节点的状态，必要时压入 `errRankQueue_` 触发广播。 |
-| `ClusterUIDType FormatUID(ClusterUIDCxt cxt)` | 用 `netInstId/localId` 拼装 UID。 |
-| `std::string FormatConnTag(role, uidPair)` | 生成形如 `HeartBeat_<src>_to_<dst>` 的 socket tag。 |
+| `ClusterUIDType FormatUID(ClusterUIDCxt cxt)` | 用 `netInstId/localId` 拼装UID。 |
+| `std::string FormatConnTag(role, uidPair)` | 生成形如 `HeartBeat_<src>_to_<dst>` 的socket tag。 |
 
-### 5.2 内部 / 私有接口
+### 内部 / 私有接口
 
 | 接口 | 说明 |
 |------|------|
-| `GetRemEndpointDescs / GetRemEndpointDescsPerLayer` | 从 `RankGraph` 枚举各 `netLayer` 全部 rank，生成 `UIDContext`，初始化 `uid2FrameStatusMap_`、`commIdMap_`。 |
-| `InsertClusterMonitorCxt` | 给定对端 UID，查询 RankGraph 得到 link、devicePort，决策 SERVER/CLIENT 角色并构造 `SocketDesc`。 |
-| `GetSamePlaneRank` | 同一平面按 Ring 拓扑选出左右邻居（size==2 时仅一个邻居）。 |
-| `GetConnectRank` | 合并 netLayer=0 平面（按 `localId` 排序）与 `>=1` 平面（按 `netInstId` 排序），分别成环。 |
-| `CreateHBLinksAsync` | 后台线程入口，遍历 `clusterLinkContext_` 为每个 remUID 启动 / 重启独立建链线程。 |
-| `CreateLinkWithRemotePonit` | 单个 remUID 的建链线程入口：`SocketCreate` → 轮询 `SocketGetStatus` → 初始化 `recvBuffer` → 注册到 `uid2SocketRefMap_`。 |
+| `GetRemEndpointDescs / GetRemEndpointDescsPerLayer` | 从 `RankGraph` 枚举各 `netLayer` 全部rank，生成 `UIDContext`，初始化 `uid2FrameStatusMap_`、`commIdMap_`。 |
+| `InsertClusterMonitorCxt` | 给定对端UID，查询RankGraph得到link、devicePort，决策SERVER/CLIENT角色并构造 `SocketDesc`。 |
+| `GetSamePlaneRank` | 同一平面按Ring拓扑选出左右邻居（size==2时仅一个邻居）。 |
+| `GetConnectRank` | 合并netLayer=0平面（按 `localId` 排序）与 `>=1` 平面（按 `netInstId` 排序），分别成环。 |
+| `CreateHBLinksAsync` | 后台线程入口，遍历 `clusterLinkContext_` 为每个remUID启动 / 重启独立建链线程。 |
+| `CreateLinkWithRemotePonit` | 单个remUID的建链线程入口：`SocketCreate` → 轮询 `SocketGetStatus` → 初始化 `recvBuffer` → 注册到 `uid2SocketRefMap_`。 |
 | `CreateTransportHandle` | 包装 `SocketCreate`，避免重复创建。 |
 | `SendFrame` / `RecvFrame` / `ParseFrame` | 心跳帧的非阻塞发送（含部分发送续传）、非阻塞接收（含环形缓冲区）、合法性校验与状态更新。 |
 | `MonitorThread` | 后台主循环：`CreateHBLinksAsync` → 每 `HEARTBEAT_COUNT` 周期发心跳 + 累加 `lostNum` → 收心跳 → 处理 `lostNum` 超阈 → `ProcessExceptionEvent`。 |
-| `DelErrorSocket` | 销毁 `errorSocket_` 中标记为异常的 socket。 |
-| `ProcessExceptionEvent` | 消费 `errRankQueue_`，对所有"非 informer 且状态 OK"的邻居广播异常帧。 |
+| `DelErrorSocket` | 销毁 `errorSocket_` 中标记为异常的socket。 |
+| `ProcessExceptionEvent` | 消费 `errRankQueue_`，对所有"非informer且状态OK"的邻居广播异常帧。 |
 | `PrintEvents / MakeErrMsg` | 把 `ClusterMonitorFrame` 队列格式化为可读字符串向量。 |
 
-### 5.3 跨模块回调注册（`__attribute__((constructor))`）
+### 跨模块回调注册（`__attribute__((constructor))`）
 
 ```cpp
 ClusterMonitorCallBackInit() {
@@ -338,39 +338,39 @@ ClusterMonitorCallBackInit() {
 }
 ```
 
-模块在加载时即向 AICPU/CCU 框架注册两个回调：**异常入口**（错误上抛）和 **错误查询**（错误格式化导出），是模块与上层 Task 异常系统的唯一耦合点。
+模块在加载时即向AICPU/CCU框架注册两个回调：**异常入口**（错误上抛）和 **错误查询**（错误格式化导出），是模块与上层Task异常系统的唯一耦合点。
 
 ---
 
-## 6. 使用限制（支持场景与约束规格）
+## 使用限制（支持场景与约束规格）
 
-### 6.1 支持场景
+### 支持场景
 
-1. **多 Rank 通信域**：rankSize >= 2 的通信域；rankSize == 1 时 `RegisterToClusterMonitor` 直接返回 `HCCL_SUCCESS` 并打 `WARNING`，不会建链。
-2. **多平面拓扑**：支持 `netLayer = 0`（同 server/device 内，按 `localId` 排序）与 `netLayer >= 1`（跨 server/pod/superPod，按 `netInstId` 排序）的双 Ring 建链。
-3. **跨通信域共享 socket**：通过 `hccl::ReferenceMap` 计数，多个通信域连接同一远端时只创建一份 socket；注销时引用计数 `--`，归零才真正销毁。
-4. **环形故障传播**：单点 `LOST` / `CQE_ERR` 状态可沿 Ring 链路向其他节点扩散，便于在任意节点上查询到全集群异常。
-5. **CQE 错误捕获**：通过 AICPU/CCU 回调接收 `Task` 异常，格式化为带本地 / 远端 `instanceId / localId / Eid` 的可读日志。
-6. **可关闭开关**：通过环境变量 `HCCL_DFS_CONFIG.cluster_heartbeat` 关闭心跳注册 / CQE 错误捕获链路。
-7. **HCCL v2 通信域**：依赖 `HcclCommunicator::GetRankGraphV2` 与 `RankGraph`，仅当 `CommunicatorV2` 存在时生效；否则在 `GetRemEndpointDescs` 中 `CHK_PTR_NULL` 失败。
+1. **多Rank通信域**：rankSize >= 2的通信域；rankSize == 1时 `RegisterToClusterMonitor` 直接返回 `HCCL_SUCCESS` 并打 `WARNING`，不会建链。
+2. **多平面拓扑**：支持 `netLayer = 0`（同server/device内，按 `localId` 排序）与 `netLayer >= 1`（跨server/pod/superPod，按 `netInstId` 排序）的双Ring建链。
+3. **跨通信域共享socket**：通过 `hccl::ReferenceMap` 计数，多个通信域连接同一远端时只创建一份socket；注销时引用计数 `--`，归零才真正销毁。
+4. **环形故障传播**：单点 `LOST` / `CQE_ERR` 状态可沿Ring链路向其他节点扩散，便于在任意节点上查询到全集群异常。
+5. **CQE错误捕获**：通过AICPU/CCU回调接收 `Task` 异常，格式化为带本地 / 远端 `instanceId / localId / Eid` 的可读日志。
+6. **可关闭开关**：通过环境变量 `HCCL_DFS_CONFIG.cluster_heartbeat` 关闭心跳注册 / CQE错误捕获链路。
+7. **HCCL v2通信域**：依赖 `HcclCommunicator::GetRankGraphV2` 与 `RankGraph`，仅当 `CommunicatorV2` 存在时生效；否则在 `GetRemEndpointDescs` 中 `CHK_PTR_NULL` 失败。
 
-### 6.2 约束规格
+### 约束规格
 
 | 类别 | 约束 |
 |------|------|
-| **线程模型** | 1 个 `MonitorThread`（Hccl_HeartBeat）+ N 个 `LinkThread`（hb<UID>）；`threadLock_` 保护 `commIdMap_ / uid2SocketRefMap_ / uid2FrameStatusMap_ / monitorLinkStatusMap_ / errRankQueue_ / errStatusQueue_`；`clusertMonitorLinkMtx_` 保护 `clusterLinkContext_`。 |
-| **生命周期** | 模块单例随 `CollCommMgr` 持有；`DeInit` 由最后一个 commId 注销或 `~ClusterMonitor` 触发，幂等（`isDeInit_` 守护）。 |
+| **线程模型** | 1个 `MonitorThread`（Hccl_HeartBeat）+ N个 `LinkThread`（hb<UID>）；`threadLock_` 保护 `commIdMap_ / uid2SocketRefMap_ / uid2FrameStatusMap_ / monitorLinkStatusMap_ / errRankQueue_ / errStatusQueue_`；`clusertMonitorLinkMtx_` 保护 `clusterLinkContext_`。 |
+| **生命周期** | 模块单例随 `CollCommMgr` 持有；`DeInit` 由最后一个commId注销或 `~ClusterMonitor` 触发，幂等（`isDeInit_` 守护）。 |
 | **超时控制** | 建链超时取自 `EnvConfig::GetSocketConfig().GetLinkTimeOut()`（即 `HCCL_CONNECT_TIMEOUT`）；心跳丢失阈值 `lostThreshold_ = HCCL_LOST_THRESHOLD`（30s）。 |
 | **端口合法性** | `devicePort` / `rmtPort` 必须 `<= Hccl::MAX_VALUE_TCPPORT`，否则返回 `HCCL_E_PARA`。 |
-| **帧大小** | `ClusterMonitorFrame` 含 4 个 2048 字节 UID + 状态 + 双时间戳 + 256 字节预留，总长固定（`sizeof(ClusterMonitorFrame)`）；`recvBuffer.Init` 容量为 `BASE_NUMBER * frameSize`（约 2 倍）。 |
-| **UID 长度** | `HcclClusterMonitorUID.id` 固定 2048 字节，要求 `netInstId + "/" + localId` 不超过 2048 字节。 |
-| **角色决策** | SERVER/CLIENT 由 `localIpAddr < remoteIpAddr` 决定；本地为 SERVER 时填本地 `listenPort`，否则填对端 `rmtPort`，需与 SocketConfig 中监听方策略一致。 |
-| **广播策略** | `ProcessExceptionEvent` 仅向 "`rem != informer` 且 `status == OK`" 的邻居广播，避免回环风暴；非 OK 邻居已自感知。 |
+| **帧大小** | `ClusterMonitorFrame` 含4个2048字节UID + 状态 + 双时间戳 + 256字节预留，总长固定（`sizeof(ClusterMonitorFrame)`）；`recvBuffer.Init` 容量为 `BASE_NUMBER * frameSize`（约2倍）。 |
+| **UID长度** | `HcclClusterMonitorUID.id` 固定2048字节，要求 `netInstId + "/" + localId` 不超过2048字节。 |
+| **角色决策** | SERVER/CLIENT由 `localIpAddr < remoteIpAddr` 决定；本地为SERVER时填本地 `listenPort`，否则填对端 `rmtPort`，需与SocketConfig中监听方策略一致。 |
+| **广播策略** | `ProcessExceptionEvent` 仅向 "`rem != informer` 且 `status == OK`" 的邻居广播，避免回环风暴；非OK邻居已自感知。 |
 | **状态优先级** | 错误查询顺序：CQE_ERR > LOST（`PrintEvents` 内调用顺序）。 |
-| **设备范围** | 仅按 device 维护单例；多 device 场景下每个 device 独立心跳，互不影响。 |
-| **平台依赖** | 依赖 `HcclCommunicator`（v2）、`RankGraph`、Socket 抽象层（`SocketCreate/SendNb/RecvNb/GetStatus/Destroy`）；v1 communicator 路径不受支持。 |
-| **环境开关** | `clusterHeartBeatEnable = false` 时，注册阶段不发起新 socket（保留 commIdMap_ 标记），CQE 错误回调直接 `return`。 |
-| **错误传播路径** | 异常帧通过 Ring 链路逐步扩散，传播延迟 ≈ `BROADCAST_INTERVAL` × Ring 跳数；非即时同步。 |
+| **设备范围** | 仅按device维护单例；多device场景下每个device独立心跳，互不影响。 |
+| **平台依赖** | 依赖 `HcclCommunicator`（v2）、`RankGraph`、Socket抽象层（`SocketCreate/SendNb/RecvNb/GetStatus/Destroy`）；v1 communicator路径不受支持。 |
+| **环境开关** | `clusterHeartBeatEnable = false` 时，注册阶段不发起新socket（保留commIdMap_标记），CQE错误回调直接 `return`。 |
+| **错误传播路径** | 异常帧通过Ring链路逐步扩散，传播延迟 ≈ `BROADCAST_INTERVAL` × Ring跳数；非即时同步。 |
 | **资源释放** | `DeInit` / `UnRegister` 中均会 `SocketDestroy` 并清空引用映射；多次调用安全（`isDeInit_` 守护、`while(uid2SocketRefMap_.erase(rem)) {}` 自旋）。 |
 
 ---
