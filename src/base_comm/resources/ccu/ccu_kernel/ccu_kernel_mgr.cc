@@ -18,7 +18,7 @@
 #include "ccu_ins_generater_v1.h"
 #include "ccu_ins_generater_v2.h"
 #include "ccu_dev_mgr_imp.h"
-#include "ccu_res_specs.h"
+#include "../ccu_device/ccu_res_specs.h"
 
 #include "ccu_rep_base_v1.h"
 #include "ccu_rep_block_v1.h"
@@ -128,6 +128,9 @@ CcuResult CcuKernelMgr::Register(
     currKernel_ = std::make_unique<CcuKernel>(); // 重置待注册kernel
     CCU_CHK_RET(currKernel_->SetupProfilingInfo(kernelFuncName));
 
+    // 初始化翻译器（需在执行kernel func前设置，因为func执行时会创建rep对象）
+    currKernel_->SetInsGenerater(insGenePtr.get());
+
     if (argNum == 0) {
         auto ccuKernelFunc = reinterpret_cast<CcuKernelFuncNoArg>(kernelFunc);
         CCU_CHK_RET(ccuKernelFunc()); // 执行算法流程，生成rep和计算资源占用
@@ -142,9 +145,6 @@ CcuResult CcuKernelMgr::Register(
 
     currKernel_->FlushClosablePendingIfs(); // 处理未闭合的if
     CCU_CHK_RET(currKernel_->SelectDie()); // 先处理rep，后选择die
-    
-    // 初始化翻译器
-    currKernel_->SetInsGenerater(insGenePtr.get());
 
     CcuResult ret = AllocRes(currKernel_, resPack);
     if (ret != CcuResult::CCU_SUCCESS) {

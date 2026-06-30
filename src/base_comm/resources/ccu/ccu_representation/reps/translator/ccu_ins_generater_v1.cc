@@ -454,20 +454,6 @@ HcclResult CcuInsGeneraterV1::CcuRepFuncBlockTranslate(CcuKernel* ccuKernel, Ccu
         // 函数入口为nop
         LoadImdToXnInstr(instr++, dep.reserveXnId, 0);  // 向记录常量0的Xn再次赋值0作为nop操作
         curInstrId++;
- 
-        // 处理输入的参数
-        uint32_t iInArg = 0;
-        for (uint32_t i = 0; i < inArgs.size(); i++) {
-            if (inArgs[i].type == CcuArgType::VARIABLE) {
-                LoadXXInstr(instr++, inArgs[i].var.Id(), funcManager->GetFuncIn()[iInArg++].Id(), dep.reserveXnId);
-                curInstrId++;
-            } else if (inArgs[i].type == CcuArgType::VARIABLE_LIST) {
-                for (uint32_t j = 0; j < inArgs[i].varList.size(); j++) {
-                    LoadXXInstr(instr++, inArgs[i].varList[j].Id(), funcManager->GetFuncIn()[iInArg++].Id(), dep.reserveXnId);
-                    curInstrId++;
-                }
-            }
-        }
     } else if (step == 1) {
         // 处理输出的参数
         uint32_t iOutArg = 0;
@@ -507,13 +493,22 @@ HcclResult CcuInsGeneraterV1::CcuRepFuncCallTranslate(CcuKernel* ccuKernel, CcuI
     std::shared_ptr<CcuRepFuncBlock>& funcBlock = funcCallPtr->GetFuncBlock();
     CcuInstr* instr = funcCallPtr->GetInstr();
  
+    std::vector<Variable> formalIns;
+    if (funcBlock != nullptr) {
+        formalIns = funcBlock->GetInArgVars();
+        if (static_cast<uint32_t>(formalIns.size()) != inArgCount) {
+            Hccl::THROW<Hccl::CcuApiException>("FuncCall arg count mismatch: caller = %u, callee formal = %u",
+                                               inArgCount, static_cast<uint32_t>(formalIns.size()));
+        }
+    }
+
     for (uint32_t i = 0; i < inArgs.size(); i++) {
         if (inArgs[i].type == CcuArgType::VARIABLE) {
-            LoadXXInstr(instr + iInArg, funcManager->GetFuncIn()[iInArg].Id(), inArgs[i].var.Id(), dep.reserveXnId);
+            LoadXXInstr(instr + iInArg, formalIns[iInArg].Id(), inArgs[i].var.Id(), dep.reserveXnId);
             iInArg++;
         } else if (inArgs[i].type == CcuArgType::VARIABLE_LIST) {
             for (uint32_t j = 0; j < inArgs[i].varList.size(); j++) {
-                LoadXXInstr(instr + iInArg, funcManager->GetFuncIn()[iInArg].Id(), inArgs[i].varList[j].Id(), dep.reserveXnId);
+                LoadXXInstr(instr + iInArg, formalIns[iInArg].Id(), inArgs[i].varList[j].Id(), dep.reserveXnId);
                 iInArg++;
             }
         }
@@ -820,12 +815,19 @@ HcclResult CcuInsGeneraterV1::CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuI
     CcuRepStoreVar* storeVarPtr, const TransDep &dep)
 {
     UNUSED(ccuKernel);
-    (void)instr;
     (void)curInstrId;
-    (void)storeVarPtr;
-    (void)dep;
-    HCCL_ERROR("Unsupported Jump CcuRepStoreVar for CcuV1: %s", storeVarPtr->Describe().c_str());
-    return HCCL_E_NOT_SUPPORT;
+    uint64_t varAddr = dep.xnBaseAddr[dep.dieId] + CCU_RESOURCE_XN_PER_SIZE * storeVarPtr->GetVar().Id();
+
+    LoadImdToGSAInstr(instr++, dep.commGsa[0], varAddr);
+    LoadGSAXnInstr(instr++, dep.commGsa[1], dep.reserveGsaId, storeVarPtr->GetDst().Id());
+    LoadImdToXnInstr(instr++, dep.commXn[0], dep.memTokenInfo, CCU_LOAD_TO_XN_SEC_INFO);
+    LoadImdToXnInstr(instr++, dep.commXn[1], dep.ccuResSpaceTokenInfo, CCU_LOAD_TO_XN_SEC_INFO);
+    LoadImdToXnInstr(instr++, dep.commXn[2], CCU_RESOURCE_XN_PER_SIZE);
+    TransLocMemToLocMemInstr(instr++, dep.commGsa[1], dep.commXn[1], dep.commGsa[0], dep.commXn[0], dep.commXn[2],
+                             dep.reserveChannalId[0], dep.commSignal, storeVarPtr->GetMask(), 0, 0, 1, 1);
+    SetCKEInstr(instr++, 0, 0, dep.commSignal, storeVarPtr->GetMask(), 1);
+
+    return HcclResult::HCCL_SUCCESS;
 }
 
 }
