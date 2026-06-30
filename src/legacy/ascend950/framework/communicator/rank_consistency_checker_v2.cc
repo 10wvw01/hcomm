@@ -48,28 +48,6 @@ HcclResult RankConsistencyCheckerV2::RecordRankTableCrcV2(u32 crc)
     return HCCL_SUCCESS;
 }
 
-HcclResult RankConsistencyCheckerV2::RecordCommIdV2(const std::string &commId)
-{
-    u32 commIdCrc = 0;
-    Hccl::CheckCrc checkCrc;
-    HcclResult ret = checkCrc.CalcStringCrc(commId.c_str(), &commIdCrc);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[RankConsistencyCheckerV2::RecordCommIdV2] CalcStringCrc failed for commId."), ret);
-    commIdCrcV2Map_[commId] = CrcEntryV2(std::string("comm_id"), commIdCrc);
-    HCCL_DEBUG("[RankConsistencyCheckerV2::RecordCommIdV2] commId[%s] commIdCrc[%u] recorded.", commId.c_str(), commIdCrc);
-    return HCCL_SUCCESS;
-}
-
-HcclResult RankConsistencyCheckerV2::RemoveCommIdV2(const std::string &commId)
-{
-    auto it = commIdCrcV2Map_.find(commId);
-    if (it != commIdCrcV2Map_.end()) {
-        commIdCrcV2Map_.erase(it);
-        HCCL_DEBUG("[RankConsistencyCheckerV2::RemoveCommIdV2] commId[%s] removed.", commId.c_str());
-    }
-    return HCCL_SUCCESS;
-}
-
 HcclResult RankConsistencyCheckerV2::RecordCannVersionV2(const std::string &version)
 {
     u32 strLen = version.length();
@@ -106,13 +84,6 @@ HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFra
         localFrame.rankTableCrcArray[i] = rankTableCrcV2_[i].crc;
     }
 
-    // 填充commId参数CRC
-    auto it = commIdCrcV2Map_.find(commId);
-    if (it != commIdCrcV2Map_.end()) {
-        localFrame.commIdCrcArray[0] = it->second.crc;
-        localFrame.commIdCrcNum = 1;
-    }
-
     // 填充CANN版本
     sRet = memcpy_s(localFrame.version, CANN_VERSION_MAX_LEN + 1,
         cannVersion_, CANN_VERSION_MAX_LEN + 1);
@@ -138,16 +109,6 @@ HcclResult RankConsistencyCheckerV2::CompareCheckFrameV2(const CheckFrameV2 &loc
     isDiff |= CompareCrcArrayV2(
         local.rankTableCrcArray, remote.rankTableCrcArray,
         rankTableCrcV2_, "ranktable");
-
-    // 比对commId CRC
-    std::vector<CrcEntryV2> commIdNameSource;
-    auto it = commIdCrcV2Map_.find(commId);
-    if (it != commIdCrcV2Map_.end()) {
-        commIdNameSource.emplace_back(it->second);
-    }
-    isDiff |= CompareCrcArrayV2(
-        local.commIdCrcArray, remote.commIdCrcArray,
-        commIdNameSource, "sub commId param");
         
     CompareVersionV2(local, remote, isDiff);
     return isDiff ? HCCL_E_INTERNAL : HCCL_SUCCESS;

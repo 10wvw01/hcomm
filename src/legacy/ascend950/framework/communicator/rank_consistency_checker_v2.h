@@ -31,10 +31,6 @@ struct CrcEntryV2 {
 };
 
 struct CheckFrameV2 {
-    u32 envCrcNum = 0;                                   // 环境变量CRC个数
-    u32 envCrcArray[MAX_CRC_LEN_V2] = {0};               // 环境变量CRC数组
-    u32 commIdCrcNum = 0;                            // 子通信域参数commId个数
-    u32 commIdCrcArray[MAX_CRC_LEN_V2] = {0};        // 子通信域参数commId数组
     u32 rankTableCrcNum = 0;                          // ranktable CRC个数
     u32 rankTableCrcArray[MAX_CRC_LEN_V2] = {0};      // ranktable CRC数组
     char version[CANN_VERSION_MAX_LEN + 1] = {0};
@@ -47,8 +43,6 @@ public:
     
     HcclResult RecordEnvVarCrcV2(u64 buffSize);
     HcclResult RecordRankTableCrcV2(u32 crc);
-    HcclResult RecordCommIdV2(const std::string &commId);
-    HcclResult RemoveCommIdV2(const std::string &commId);
     HcclResult RecordCannVersionV2(const std::string &version);
     HcclResult GenerateCheckFrameV2(CheckFrameV2 &localFrame, const std::string &commId);
     HcclResult CompareCheckFrameV2(const CheckFrameV2 &local, const CheckFrameV2 &remote, const std::string &commId);
@@ -67,9 +61,7 @@ private:
     
     // cann 版本号
     char cannVersion_[CANN_VERSION_MAX_LEN + 1] = {0};
-    std::vector<CrcEntryV2> envVarCrcsV2_;        // A5环境变量CRC（带名称，用于精确报错）
     std::vector<CrcEntryV2> rankTableCrcV2_;     // A5 ranktable CRC
-    std::unordered_map<std::string, CrcEntryV2> commIdCrcV2Map_;   // A5子通信域标识符CRC
     bool inconsistentCheckFirstDone_ = false; // 是否完成首次校验
 };
 }
