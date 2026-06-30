@@ -23,8 +23,9 @@ target_compile_options(ccl_kernel PRIVATE
     -Wno-unused-parameter
     -Wno-missing-field-initializers
     -fno-strict-aliasing
-    $<$<CONFIG:Debug>:-Og -g>
-    $<$<CONFIG:Release>:-O3>
+    -O3
+    # $<$<CONFIG:Debug>:-Og -g>
+    # $<$<CONFIG:Release>:-O3>
 )
 
 # 头文件搜索路径
