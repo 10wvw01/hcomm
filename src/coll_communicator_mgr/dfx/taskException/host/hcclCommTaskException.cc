@@ -653,7 +653,6 @@ void TaskExceptionHost::HandleAicpuErrorReport(rtExceptionInfo_t *exceptionInfo,
     GetTaskParam(taskParam, errorMessage);
     std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = std::make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->tag_ = tag;
-    dfxOpInfo->algType_ = errorMessage.algType;
     dfxOpInfo->comm_ = taskInfo.dfxOpInfo_->comm_;
     Hccl::TaskInfo exceptionTaskInfo(streamId, errorMessage.taskId, errorMessage.remoteUserRank, taskParam, dfxOpInfo);
     auto logKeywordL2 = exceptionTaskInfo.taskParam_.taskType ==
