@@ -66,7 +66,7 @@ HcclResult RankConsistencyCheckerV2::RecordCannVersionV2(const std::string &vers
     return HCCL_SUCCESS;
 }
 
-HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFrame, const std::string &commId)
+HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFrame)
 {
     s32 sRet = memset_s(&localFrame, sizeof(CheckFrameV2), 0, sizeof(CheckFrameV2));
     CHK_PRT_RET(sRet != EOK,
@@ -95,7 +95,7 @@ HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFra
 }
 
 HcclResult RankConsistencyCheckerV2::CompareCheckFrameV2(const CheckFrameV2 &local, 
-    const CheckFrameV2 &remote, const std::string &commId)
+    const CheckFrameV2 &remote)
 {
     // 默认值是false表示相同，只有不同才会赋值true代表校验参数不一致，后续比对方法不会再赋值false
     bool isDiff = false;

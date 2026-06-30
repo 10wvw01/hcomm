@@ -4,7 +4,6 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/unified_platform/external_system/orion_adapter_rts.cc
 
         ${HCCL_V2_CODE_ROOT}/framework/communicator/communicator_impl.cc
-        ${HCCL_V2_CODE_ROOT}/framework/communicator/rank_consistency_checker_v2.cc
         ${HCCL_V2_CODE_ROOT}/framework/communicator/hccl_communicator.cc
         ${HCCL_V2_CODE_ROOT}/framework/communicator/hccl_params_pub.cc
         ${HCCL_V2_CODE_ROOT}/framework/communicator/hdc.cc
