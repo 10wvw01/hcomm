@@ -1,0 +1,66 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Description: ccu device channel manager v2 define file
+ * Create: 2025-02-08
+ */
+
+#ifndef CCU_CHANNEL_CTX_MGR_V2_H
+#define CCU_CHANNEL_CTX_MGR_V2_H
+
+#include <vector>
+
+#include "ccu_channel_ctx_mgr.h"
+
+#include "ccu_jetty_ctx_mgr_v2.h"
+
+namespace hcomm {
+
+#pragma pack(push, 1)
+struct ChannelDataV2 {
+    uint8_t eidRaw[URMA_EID_LEN] = {0};
+    /********16 Bytes**********/
+
+    uint16_t vtpLow{0};
+    /********18 Bytes**********/
+
+    uint16_t vtpHigh   : 8;
+    uint16_t ioDieId   : 1;
+    uint16_t rsv3Bits  : 7;
+    /********20 Bytes**********/
+
+    uint16_t rsv[6] = {0};
+    /********32 Bytes**********/
+    
+    ChannelDataV2()
+        : vtpHigh(0), ioDieId{0}, rsv3Bits{0}
+    {
+    }
+};
+#pragma pack(pop)
+
+class CcuChannelCtxMgrV2 : public CcuChannelCtxMgr {
+public:
+    CcuChannelCtxMgrV2(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId);
+
+    CcuChannelCtxMgrV2() = default;
+    ~CcuChannelCtxMgrV2() override = default;
+
+    HcclResult Init() override;
+    HcclResult Alloc(const ChannelPara &channelPara, std::vector<ChannelInfo> &channelInfos) final;
+    HcclResult Config(const ChannelCfg &channelCfg) final;
+    HcclResult Release(const uint32_t channelId) final;
+
+private:
+    uint32_t strategy{0};
+    CcuChannelJettyMap channelJettyMap{8, 1}; // 默认配比8:1
+
+    CcuJettyCtxMgrV2 jettyCtxMgr{};
+
+    void AllocateChannelResources(const ChannelPara &channelPara,
+        const std::vector<CcuJettyInfo> &jettyInfos, uint32_t startChannelId,
+        std::vector<ChannelInfo> &channelInfos);
+};
+
+}; // namespace hcomm
+
+#endif

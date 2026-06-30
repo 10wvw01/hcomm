@@ -10,12 +10,10 @@
 
 #include "ccu_wqebb_mgr.h"
 
-#include "../../ccu_res_specs.h"
-
 namespace hcomm {
 
 // 计算 num 的以 2 为底的对数后移位，相当于向上最接近的 2 的整数次幂
-static uint32_t RoundUpToNextPowerOfTwo(uint32_t num)
+uint32_t CcuWqeBBMgr::RoundUpToNextPowerOfTwo(uint32_t num)
 {
     if (num == 0) {
         return 1;
@@ -30,7 +28,7 @@ static uint32_t RoundUpToNextPowerOfTwo(uint32_t num)
     return num + 1;
 }
 
-static uint32_t GetWqeBBReqSizeBySqSize(uint32_t sqSize)
+uint32_t CcuWqeBBMgr::GetWqeBBReqSizeBySqSize(uint32_t sqSize)
 {
     if (sqSize < CCU_MIN_SQ_DEPTH) {
         HCCL_WARNING("[CcuJettyCtxMgr][%s] sqSize[%u] is too small, reset to [%u].",
@@ -54,41 +52,5 @@ static uint32_t GetWqeBBReqSizeBySqSize(uint32_t sqSize)
     return wqeBBReqNum;
 }
 
-HcclResult CcuWqeBBMgr::Init()
-{
-    uint32_t wqeBBNum = 0; // 获取失败或为0场景，分配将按资源不足操作
-    (void)CcuResSpecifications::GetInstance(devLogicId_).GetWqeBBNum(dieId_, wqeBBNum);
-    idAllocator_.reset(new (std::nothrow) CcuResIdAllocator(wqeBBNum));
-    CHK_PTR_NULL(idAllocator_);
-    return HcclResult::HCCL_SUCCESS;
-}
-
-HcclResult CcuWqeBBMgr::Alloc(const uint32_t sqSize, ResInfo &wqeBBInfo)
-{
-    uint32_t wqeBBReqSize = GetWqeBBReqSizeBySqSize(sqSize);
-    std::vector<ResInfo> resInfo;
-    // 成员变量认为调用时已初始化，wqebb资源要求连续
-    auto ret = idAllocator_->Alloc(wqeBBReqSize, true, resInfo, "ResType::WqeBB"); // wqebb资源要求连续
-    if (ret == HcclResult::HCCL_E_UNAVAIL) {
-        HCCL_WARNING("[CcuWqeBBMgr][%s] failed, left resources are enough, "
-            "sqSize[%u], wqeBBSize[%u]", __func__, sqSize, wqeBBReqSize);
-        return ret;
-    }
-    CHK_RET(ret);
-
-    wqeBBInfo = resInfo[0]; // 分配连续资源仅包含1个元素
-    return ret;
-}
-
-HcclResult CcuWqeBBMgr::Release(const ResInfo &wqeBBInfo)
-{
-    auto ret = idAllocator_->Release(wqeBBInfo.startId, wqeBBInfo.num);
-    CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
-        HCCL_ERROR("[CcuWqeBBMgr][%s] failed, wqe basic block resource info[%s]",
-            __func__, wqeBBInfo.Describe().c_str()),
-        ret);
-
-    return HcclResult::HCCL_SUCCESS;
-}
 
 }; // namespace hcomm
