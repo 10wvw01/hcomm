@@ -359,6 +359,8 @@ HcclResult AicpuTaskCacheEntry::SubmitCacheEntry(const uint64_t* baseAddrs, cons
 
 HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count)
 {
+    FUNCTION_TRACE;
+    
     CHK_PRT_RET(cachedBaseAddrs_.size() != count || cachedMemSizes_.size() != count,
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] cachedBaseAddrs_.size[%u] / cachedMemSizes_.size[%u] "
             "!= count[%u]", cachedBaseAddrs_.size(), cachedMemSizes_.size(), count),
