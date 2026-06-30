@@ -722,21 +722,6 @@ HcclResult CcuInsGeneraterV2::CcuRepFuncBlockTranslate(CcuKernel* ccuKernel, Ccu
         // 函数入口为nop
         CcuV2::Nop(instr++);
         curInstrId++;
- 
-        // 处理输入的参数
-        uint32_t iInArg = 0;
-        for (uint32_t i = 0; i < inArgs.size(); i++) {
-            if (inArgs[i].type == CcuArgType::VARIABLE) {
-                CcuV2::Add(instr++, inArgs[i].var.Id(), funcManager->GetFuncIn()[iInArg++].Id(), dep.reserveXnId);
-                curInstrId++;
-            } else if (inArgs[i].type == CcuArgType::VARIABLE_LIST) {
-                for (uint32_t j = 0; j < inArgs[i].varList.size(); j++) {
-                    CcuV2::Add(instr++, inArgs[i].varList[j].Id(), funcManager->GetFuncIn()[iInArg++].Id(),
-                                dep.reserveXnId);
-                    curInstrId++;
-                }
-            }
-        }
     } else if (step == 1) {
         // 处理输出的参数
         uint32_t iOutArg = 0;
@@ -783,13 +768,22 @@ HcclResult CcuInsGeneraterV2::CcuRepFuncCallTranslate(CcuKernel* ccuKernel, CcuI
     int32_t callLayer = funcCallPtr->GetCallLayer();
     uint16_t instrId = funcCallPtr->StartInstrId();
  
+    std::vector<Variable> formalIns;
+    if (funcBlock != nullptr) {
+        formalIns = funcBlock->GetInArgVars();
+        if (static_cast<uint32_t>(formalIns.size()) != inArgCount) {
+            Hccl::THROW<Hccl::CcuApiException>("FuncCall arg count mismatch: caller = %u, callee formal = %u",
+                                               inArgCount, static_cast<uint32_t>(formalIns.size()));
+        }
+    }
+
     for (uint32_t i = 0; i < inArgs.size(); i++) {
         if (inArgs[i].type == CcuArgType::VARIABLE) {
-            CcuV2::Add(instr + iInArg, funcManager->GetFuncIn()[iInArg].Id(), inArgs[i].var.Id(), dep.reserveXnId);
+            CcuV2::Add(instr + iInArg, formalIns[iInArg].Id(), inArgs[i].var.Id(), dep.reserveXnId);
             iInArg++;
         } else if (inArgs[i].type == CcuArgType::VARIABLE_LIST) {
             for (uint32_t j = 0; j < inArgs[i].varList.size(); j++) {
-                CcuV2::Add(instr + iInArg, funcManager->GetFuncIn()[iInArg].Id(), inArgs[i].varList[j].Id(), dep.reserveXnId);
+                CcuV2::Add(instr + iInArg, formalIns[iInArg].Id(), inArgs[i].varList[j].Id(), dep.reserveXnId);
                 iInArg++;
             }
         }
