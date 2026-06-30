@@ -46,15 +46,20 @@ bool IsSupportReduce(HcommDataType dataType, HcommReduceOp op)
     return checkDataType && checkReduceType;
 }
 
-int32_t HcommSetNotifyWaitTimeOut(uint32_t timeOut)
+int32_t HcommSetNotifyWaitTimeOut(float timeOut)
 {
-    HCCL_INFO("[%s] START. timeOut[%u].", __func__, timeOut);
-    return g_threadLaunchCtx.SetNotifyWaitTimeOut(timeOut);
+    if (std::isnan(timeOut) || timeOut < 0.0f || timeOut > static_cast<float>(UINT32_MAX)) {
+        HCCL_ERROR("[%s] in cpu timeOut[%f] is invalid.", __func__, timeOut);
+        return HCCL_E_PARA;
+    }
+    uint32_t timeOutInt = static_cast<uint32_t>(timeOut);
+    HCCL_INFO("[%s] START in cpu. timeOut[%u].", __func__, timeOutInt);
+    return g_threadLaunchCtx.SetNotifyWaitTimeOut(timeOutInt);
 }
 
-int32_t HcommThreadResAcquireTimeOut(uint32_t timeOut)
+int32_t HcommThreadResAcquireTimeOut(float timeOut)
 {
-    HCCL_ERROR("[%s] timeOut[%u], not support in cpu.", __func__, timeOut);
+    HCCL_ERROR("[%s] timeOut[%f], not support in cpu.", __func__, timeOut);
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -753,11 +758,6 @@ HcclResult HcclDfxRegOpInfo(HcclComm comm, void* hcclDfxOpInfo) // 兼容性接�
 HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
 {
     EXCEPTION_HANDLE_BEGIN
-    bool l0State = Hccl::ProfilingHandler::GetInstance().GetHcclL0State();
-    bool l1State = Hccl::ProfilingHandler::GetInstance().GetHcclL1State();
-    if (l0State == false || l1State == false) {
-        HCCL_INFO("[%s] profiling State is down l0State %d l1State %d", __func__, l0State, l1State);
-    }
     HcclComm commHandle = nullptr;
     CHK_RET(HcomGetCommHandleByGroup(commId, &commHandle));
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm*>(commHandle);
@@ -794,9 +794,7 @@ HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
     HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
     CHK_PTR_NULL(hcclCommDfx);
     CHK_RET(hcclCommDfx->UpdateProfStat());
-    Hccl::MirrorTaskManager* mirrorTaskManage = hcclCommDfx->GetMirrorTaskManager();
-    CHK_PTR_NULL(mirrorTaskManage);
-    mirrorTaskManage->SetCurrDfxOpInfo(dfxOpInfoOnce);
+    CHK_RET(hcclCommDfx->SetCurrDfxOpInfo(dfxOpInfoOnce));
     bool isOpBase = dfxOpInfoOnce->op_.opMode == Hccl::OpMode::OPBASE;
     Hccl::ProfilingHandler::GetInstance().SetIsOpbase(isOpBase);
     HCCL_INFO("[%s] Register DfxOpInfo success, commId[%s], opMode[%d], isOpBase[%d].", __func__, collComm->GetCommId().c_str(), dfxOpInfoOnce->op_.opMode, isOpBase);

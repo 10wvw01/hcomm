@@ -21,12 +21,12 @@ set(COMMON_INCLUDE_DIRS
     ${CMAKE_SOURCE_DIR}/src/plugin/checker/header/external
     ${CMAKE_SOURCE_DIR}/third_party/CLI11
     ${CMAKE_BINARY_DIR}/_deps/yaml-cpp-src/include
-    ${CMAKE_SOURCE_DIR}/third_party/nlohmann_json
+    ${CMAKE_SOURCE_DIR}/third_party
     $ENV{HCCL_CODE_HOME}/src/ops/op_common/inc
     $ENV{HCCL_CODE_HOME}/src/common
     $ENV{HCCL_CODE_HOME}/src/common/hcomm_dlsym
-    $ENV{ASCEND_TOOLKIT_HOME}/x86_64-linux/pkg_inc/driver
     $ENV{ASCEND_TOOLKIT_HOME}/x86_64-linux/include/driver
+    $ENV{ASCEND_TOOLKIT_HOME}/x86_64-linux/pkg_inc/driver
     $ENV{ASCEND_TOOLKIT_HOME}/x86_64-linux/pkg_inc/runtime
     $ENV{ASCEND_TOOLKIT_HOME}/x86_64-linux/pkg_inc/toolchain
     $ENV{ASCEND_TOOLKIT_HOME}/x86_64-linux/pkg_inc/profiling
