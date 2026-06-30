@@ -80,9 +80,10 @@ static HcclResult PrepareThreadMgrParam(const std::vector<std::shared_ptr<Thread
     // 拷贝每个线程的 unique id
     for (u32 i = 0; i < opParam.threadNum; ++i) {
         const std::string &uid = newThreads[i]->GetUniqueId();
+        // 不同于notify路径中uid边界条件，此处采用 >=， 最后一位留给'\0'
         CHK_PRT_RET(uid.size() >= THREAD_UNIQUE_ID_MAX_SIZE,
             HCCL_ERROR("[%s] uid.size()[%zu] exceeds limitation[%u], return [%d].", __func__,
-            uid.size(), THREAD_UNIQUE_ID_MAX_SIZE-1, HCCL_E_MEMORY),
+            uid.size(), THREAD_UNIQUE_ID_MAX_SIZE - 1, HCCL_E_MEMORY),
             HCCL_E_MEMORY);
         sRet = memcpy_s(opParam.threadParam[i], static_cast<size_t>(THREAD_UNIQUE_ID_MAX_SIZE), uid.c_str(), uid.size());
         CHK_PRT_RET(sRet != EOK,
