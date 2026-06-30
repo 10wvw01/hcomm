@@ -12,6 +12,7 @@
 #include <time.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 #include "securec.h"
 #include "user_log.h"
 #include "dl_hal_function.h"
@@ -36,7 +37,16 @@ static void DiagFlush(void)
 {
     if (g_diagLen > 0) {
         g_diagBuf[DIAG_BUFSZ - 1] = '\0';
-        hccp_run_info("[DiagBatch] %s", g_diagBuf);
+        /* 循环逐条打(每条一行), 避免一条太长被 dlog 截断。每条带自己的 dlog 前缀(flush 时刻)，
+           事件时刻用 in-band ts(在消息里)。 */
+        char *p = g_diagBuf;
+        char *nl;
+        while ((nl = strchr(p, '\n')) != NULL) {
+            *nl = '\0';
+            if (*p != '\0') { hccp_run_info("%s", p); }
+            p = nl + 1;
+        }
+        if (*p != '\0') { hccp_run_info("%s", p); }
         g_diagBuf[0] = '\0';
         g_diagLen = 0;
     }

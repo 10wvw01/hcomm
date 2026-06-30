@@ -12,6 +12,7 @@
 #include <time.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 #include <sys/prctl.h>
 #include "securec.h"
 #include "user_log.h"
@@ -39,7 +40,14 @@ static void CpFlush(void)
 {
     if (g_cpLen > 0) {
         g_cpBuf[CP_BUFSZ - 1] = '\0';
-        hccp_run_info("[DiagBatch] %s", g_cpBuf);
+        char *p = g_cpBuf;
+        char *nl;
+        while ((nl = strchr(p, '\n')) != NULL) {
+            *nl = '\0';
+            if (*p != '\0') { hccp_run_info("%s", p); }
+            p = nl + 1;
+        }
+        if (*p != '\0') { hccp_run_info("%s", p); }
         g_cpBuf[0] = '\0';
         g_cpLen = 0;
     }

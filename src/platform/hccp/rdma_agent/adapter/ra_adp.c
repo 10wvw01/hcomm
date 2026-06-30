@@ -15,6 +15,7 @@
 #include <time.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 #include "securec.h"
 #include "user_log.h"
 #include "dl_hal_function.h"
@@ -1761,7 +1762,14 @@ static void SyncDiagFlush(void)
 {
     if (g_syncDiagLen > 0) {
         g_syncDiagBuf[SYNC_DIAG_BUFSZ - 1] = '\0';
-        hccp_run_info("[DiagBatch] %s", g_syncDiagBuf);
+        char *p = g_syncDiagBuf;
+        char *nl;
+        while ((nl = strchr(p, '\n')) != NULL) {
+            *nl = '\0';
+            if (*p != '\0') { hccp_run_info("%s", p); }
+            p = nl + 1;
+        }
+        if (*p != '\0') { hccp_run_info("%s", p); }
         g_syncDiagBuf[0] = '\0';
         g_syncDiagLen = 0;
     }
