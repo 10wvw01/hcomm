@@ -28,6 +28,13 @@ target_compile_options(ccl_kernel PRIVATE
     $<$<CONFIG:Release>:-O3>
 )
 
+if(!BUILD_OPEN_PROJECT)
+    # 链接选项
+    target_link_options(ccl_kernel PRIVATE
+        $<$<CONFIG:Debug>:-s>
+    )
+endif()
+
 # 头文件搜索路径
 target_include_directories(ccl_kernel PRIVATE
     ${HCOMM_DIR}/include
