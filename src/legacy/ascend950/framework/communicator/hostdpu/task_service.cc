@@ -14,6 +14,7 @@
 #include "log.h"
 #include <thread>
 #include <chrono>
+#include <atomic>
 
 namespace Hccl {
 constexpr uint32_t CTRL_HDR_FLAG_LENGTH    = 1;
@@ -176,7 +177,12 @@ HcclResult TaskService::SynchronizeControlInfo([[maybe_unused]] uint8_t *ctrlHdr
 {
     CHK_PTR_NULL(npu2dpuMem_);
     CHK_PTR_NULL(dpu2npuMem_);
-    // npu2dpu -> dpu2npu
+
+    // 获取 NPU 侧写入 npu2dpuMem_ 的数据：acquire 屏障确保观测到 NPU 在设置 flag=TASK_OK 之前的所有写入
+    // （与 NPU 侧的 release 操作配对，防止读到过期的 taskType/msgId 等控制信息）
+    std::atomic_thread_fence(std::memory_order_acquire);
+
+    // npu2dpu -> dpu2npu: 将 NPU 下发的控制信息（flag/taskType/msgId）回写至 dpu2npu 通道
     int32_t controlDataSize = sizeof(uint8_t) + sizeof(char) * TASKTYPE_ADDR_LENGTH + sizeof(uint32_t);
     HCCL_INFO("[TaskService::TaskRun] Send response: npu2dpu -> dpu2npu memcpy");
     errno_t ret = memcpy_s(dpu2npuMem_, controlDataSize, npu2dpuMem_, controlDataSize);
@@ -185,13 +191,13 @@ HcclResult TaskService::SynchronizeControlInfo([[maybe_unused]] uint8_t *ctrlHdr
         return HCCL_E_INTERNAL;
     }
 
+    // seq_cst 屏障：确保上述 dpu2npuMem_ 控制数据写入对 NPU 全局可见后，再写 flag
+    // （与 NPU 侧的 acquire 操作配对，保证 NPU 看到 flag=1 时一定能读到完整的控制信息）
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+
     uint8_t newFlag = 1;
     HCCL_INFO("[TaskService::TaskRun] Send response: Set dpu2npu flag -> 1");
-    ret = memcpy_s(dpu2npuMem_, sizeof(newFlag), &newFlag, sizeof(newFlag));
-    if (ret != EOK) {
-        HCCL_ERROR("[TaskService::TaskRun] set flag failed: %d", ret);
-        return HCCL_E_INTERNAL;
-    }
+    reinterpret_cast<std::atomic<uint8_t> *>(dpu2npuMem_)->store(newFlag, std::memory_order_release);
     return HCCL_SUCCESS;
 }
 
