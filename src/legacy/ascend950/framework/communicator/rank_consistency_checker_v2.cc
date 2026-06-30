@@ -50,14 +50,23 @@ HcclResult RankConsistencyCheckerV2::RecordRankTableCrcV2(u32 crc)
 
 HcclResult RankConsistencyCheckerV2::RecordCommIdV2(const std::string &commId)
 {
-    commIdCrcV2_.clear();
     u32 commIdCrc = 0;
     Hccl::CheckCrc checkCrc;
     HcclResult ret = checkCrc.CalcStringCrc(commId.c_str(), &commIdCrc);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[RankConsistencyCheckerV2::RecordCommIdV2] CalcStringCrc failed for commId."), ret);
-    commIdCrcV2_.emplace_back(std::string("comm_id"), commIdCrc);
+    commIdCrcV2Map_[commId] = CrcEntryV2(std::string("comm_id"), commIdCrc);
     HCCL_DEBUG("[RankConsistencyCheckerV2::RecordCommIdV2] commId[%s] commIdCrc[%u] recorded.", commId.c_str(), commIdCrc);
+    return HCCL_SUCCESS;
+}
+
+HcclResult RankConsistencyCheckerV2::RemoveCommIdV2(const std::string &commId)
+{
+    auto it = commIdCrcV2Map_.find(commId);
+    if (it != commIdCrcV2Map_.end()) {
+        commIdCrcV2Map_.earse(it);
+        HCCL_DEBUG("[RankConsistencyCheckerV2::RemoveCommIdV2] commId[%s] removed.", commId.c_str());
+    }
     return HCCL_SUCCESS;
 }
 
@@ -79,7 +88,7 @@ HcclResult RankConsistencyCheckerV2::RecordCannVersionV2(const std::string &vers
     return HCCL_SUCCESS;
 }
 
-HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFrame)
+HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFrame, const std::string &commId)
 {
     s32 sRet = memset_s(&localFrame, sizeof(CheckFrameV2), 0, sizeof(CheckFrameV2));
     CHK_PRT_RET(sRet != EOK,
@@ -98,9 +107,10 @@ HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFra
     }
 
     // 填充commId参数CRC
-    localFrame.commIdCrcNum = std::min(static_cast<u32>(commIdCrcV2_.size()), MAX_CRC_LEN_V2);
-    for (u32 i = 0; i < localFrame.commIdCrcNum; i++) {
-        localFrame.commIdCrcArray[i] = commIdCrcV2_[i].crc;
+    auto it = commIdCrcV2Map_.find(commId);
+    if (it != commIdCrcV2Map_.end()) {
+        localFrame.commIdCrcArray[0] = it->second.crc;
+        localFrame.commIdCrcNum = 1;
     }
 
     // 填充CANN版本
@@ -113,8 +123,8 @@ HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFra
     return HCCL_SUCCESS;
 }
 
-HcclResult RankConsistencyCheckerV2::CompareCheckFrameV2(
-    const CheckFrameV2 &local, const CheckFrameV2 &remote)
+HcclResult RankConsistencyCheckerV2::CompareCheckFrameV2(const CheckFrameV2 &local, 
+    const CheckFrameV2 &remote, const std::string &commId)
 {
     // 默认值是false表示相同，只有不同才会赋值true代表校验参数不一致，后续比对方法不会再赋值false
     bool isDiff = false;
@@ -130,9 +140,14 @@ HcclResult RankConsistencyCheckerV2::CompareCheckFrameV2(
         rankTableCrcV2_, "ranktable");
 
     // 比对commId CRC
+    std::vector<CrcEntryV2> commIdNameSource;
+    auto it = commIdCrcV2Map_.find(commId);
+    if (it != commIdCrcV2Map_.end()) {
+        commIdNameSource.emplace(it->second);
+    }
     isDiff |= CompareCrcArrayV2(
         local.commIdCrcArray, remote.commIdCrcArray,
-        commIdCrcV2_, "sub comm param");
+        commIdNameSource, "sub commId param");
         
     CompareVersionV2(local, remote, isDiff);
     return isDiff ? HCCL_E_INTERNAL : HCCL_SUCCESS;
