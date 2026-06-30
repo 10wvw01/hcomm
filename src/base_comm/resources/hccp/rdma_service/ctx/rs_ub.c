@@ -73,8 +73,8 @@ ub_api_deinit:
 STATIC int RsUbCreateCtx(urma_device_t *urmaDev, unsigned int eidIndex, urma_context_t **urmaCtx)
 {
     *urmaCtx = RsUrmaCreateContext(urmaDev, eidIndex);
-    CHK_PRT_RETURN(*urmaCtx == NULL, hccp_err("rs_urma_create_context failed! errno:%d, eidIndex:%u",
-        errno, eidIndex), -ENODEV);
+    CHK_PRT_RETURN(
+        *urmaCtx == NULL, hccp_err("rs_urma_create_context failed! errno:%d, eidIndex:%u", errno, eidIndex), -ENODEV);
 
     return 0;
 }
@@ -101,8 +101,8 @@ int RsUbGetUeInfo(urma_context_t *urmaCtx, struct DevBaseAttr *devAttr)
     return 0;
 }
 
-STATIC int RsUbFillDevEidInfoList(struct HccpDevEidInfo *totalList, unsigned int index, urma_device_t *device,
-    urma_eid_info_t *eidInfo)
+STATIC int RsUbFillDevEidInfoList(
+    struct HccpDevEidInfo *totalList, unsigned int index, urma_device_t *device, urma_eid_info_t *eidInfo)
 {
     struct DevBaseAttr devAttr = {0};
     urma_context_t *urmaCtx = NULL;
@@ -111,8 +111,8 @@ STATIC int RsUbFillDevEidInfoList(struct HccpDevEidInfo *totalList, unsigned int
     totalList[index].eidIndex = eidInfo->eid_index;
     totalList[index].type = device->type;
 
-    (void)memcpy_s(totalList[index].eid.raw, sizeof(totalList[index].eid.raw), eidInfo->eid.raw,
-        sizeof(eidInfo->eid.raw));
+    (void)memcpy_s(
+        totalList[index].eid.raw, sizeof(totalList[index].eid.raw), eidInfo->eid.raw, sizeof(eidInfo->eid.raw));
 
     ret = strcpy_s(totalList[index].name, DEV_EID_INFO_MAX_NAME, device->name);
     CHK_PRT_RETURN(ret != 0, hccp_err("strcpy device name failed, ret:%d", ret), -ESAFEFUNC);
@@ -135,8 +135,8 @@ free_ctx:
     return ret;
 }
 
-STATIC int RsUbFillInfoByEidList(urma_device_t *currDev, unsigned int *index, struct HccpDevEidInfo *totalList,
-    unsigned int totalNum)
+STATIC int RsUbFillInfoByEidList(
+    urma_device_t *currDev, unsigned int *index, struct HccpDevEidInfo *totalList, unsigned int totalNum)
 {
     urma_eid_info_t *eidList = NULL;
     urma_device_attr_t attr = {0};
@@ -174,8 +174,8 @@ free_eid_list:
     return ret;
 }
 
-int RsUbGetDevEidInfoList(unsigned int phyId, struct HccpDevEidInfo infoList[], unsigned int startIndex,
-    unsigned int count)
+int RsUbGetDevEidInfoList(
+    unsigned int phyId, struct HccpDevEidInfo infoList[], unsigned int startIndex, unsigned int count)
 {
     struct HccpDevEidInfo *totalList = NULL;
     urma_device_t **devList = NULL;
@@ -189,7 +189,8 @@ int RsUbGetDevEidInfoList(unsigned int phyId, struct HccpDevEidInfo infoList[], 
     ret = RsUbGetDevEidInfoNum(phyId, &totalNum);
     if ((ret != 0) || (startIndex > UINT_MAX - count) || (startIndex + count > totalNum)) {
         hccp_err("rs_ub_get_dev_eid_info_num failed ret:%d data size exceeds the max offset range "
-            "or start_index:%u + count:%u > total_num:%u", ret, startIndex, count, totalNum);
+                 "or start_index:%u + count:%u > total_num:%u",
+            ret, startIndex, count, totalNum);
         ret = -EINVAL;
         goto ub_api_deinit;
     }
@@ -216,8 +217,8 @@ int RsUbGetDevEidInfoList(unsigned int phyId, struct HccpDevEidInfo infoList[], 
     }
 
     // start_index + count <= total_num make sure count is valid
-    (void)memcpy_s(infoList, sizeof(struct HccpDevEidInfo) * count,
-        totalList + startIndex, sizeof(struct HccpDevEidInfo) * count);
+    (void)memcpy_s(
+        infoList, sizeof(struct HccpDevEidInfo) * count, totalList + startIndex, sizeof(struct HccpDevEidInfo) * count);
 
 free_dev_list:
     RsUrmaFreeDeviceList(devList);
@@ -236,8 +237,7 @@ int RsUbGetDevCb(struct rs_cb *rscb, unsigned int devIndex, struct RsUbDevCb **d
 
     RS_LIST_GET_HEAD_ENTRY(devCbCurr, devCbNext, &rscb->udevList, list, struct RsUbDevCb);
     for (; (&devCbCurr->list) != &rscb->udevList;
-         devCbCurr = devCbNext,
-         devCbNext = list_entry(devCbNext->list.next, struct RsUbDevCb, list)) {
+         devCbCurr = devCbNext, devCbNext = list_entry(devCbNext->list.next, struct RsUbDevCb, list)) {
         if (devCbCurr->index == devIndex) {
             *devCb = devCbCurr;
             return 0;
@@ -284,14 +284,58 @@ STATIC int RsUbGetDevAttr(struct RsUbDevCb *devCb, struct DevBaseAttr *devAttr, 
     devCb->index = *devIndex;
 
     hccp_info("max_jetty:%u, maxJfsInlineLen:%u, sqMaxDepth:%u, rqMaxDepth:%u, sqMaxSge:%u, rqMaxSge:%u "
-        "maxReadSize:%u maxWriteSize:%u maxMsgSize:%llu", attr.dev_cap.max_jetty,
-        devAttr->ub.maxJfsInlineLen, devAttr->sqMaxDepth, devAttr->rqMaxDepth, devAttr->sqMaxSge, devAttr->rqMaxSge,
-        devAttr->maxReadSize, devAttr->maxWriteSize, devAttr->maxMsgSize);
+              "maxReadSize:%u maxWriteSize:%u maxMsgSize:%llu",
+        attr.dev_cap.max_jetty, devAttr->ub.maxJfsInlineLen, devAttr->sqMaxDepth, devAttr->rqMaxDepth,
+        devAttr->sqMaxSge, devAttr->rqMaxSge, devAttr->maxReadSize, devAttr->maxWriteSize, devAttr->maxMsgSize);
     return 0;
 }
 
-STATIC int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, struct rs_cb *rscb,
-    unsigned int *devIndex, struct DevBaseAttr *devAttr)
+STATIC int RsUbDevShareJfrInit(struct RsUbDevCb *devCb)
+{
+    urma_jfc_cfg_t jfcCfg = {0};
+    urma_jfr_cfg_t jfrCfg = {0};
+    int ret;
+
+    jfcCfg.depth = 64;
+    jfcCfg.flag.value = 0;
+    jfcCfg.ceqn = 0;
+    jfcCfg.jfce = NULL;
+    jfcCfg.user_ctx = (uint64_t)NULL;
+    devCb->jfc = RsUrmaCreateJfc(devCb->urmaCtx, &jfcCfg);
+    if (devCb->jfc == NULL) {
+        hccp_err("rs_urma_create_jfc failed, errno:%d", errno);
+        return -ENOMEM;
+    }
+    ret = RsUrmaRearmJfc(devCb->jfc, false);
+    if (ret != 0) {
+        hccp_err("rs_urma_rearm_jfc failed, ret:%d", ret);
+        RsUrmaDeleteJfc(devCb->jfc);
+        devCb->jfc = NULL;
+        return ret;
+    }
+
+    jfrCfg.id = 0;
+    jfrCfg.depth = 64;
+    jfrCfg.flag.bs.tag_matching = URMA_NO_TAG_MATCHING;
+    jfrCfg.trans_mode = URMA_TM_RM;
+    jfrCfg.max_sge = 1;
+    jfrCfg.min_rnr_timer = URMA_TYPICAL_MIN_RNR_TIMER;
+    jfrCfg.jfc = devCb->jfc;
+    jfrCfg.token_value.token = 0;
+    jfrCfg.user_ctx = (uint64_t)NULL;
+    devCb->jfr = RsUrmaCreateJfr(devCb->urmaCtx, &jfrCfg);
+    if (devCb->jfr == NULL) {
+        hccp_err("rs_urma_create_jfr failed, errno:%d", errno);
+        RsUrmaDeleteJfc(devCb->jfc);
+        devCb->jfc = NULL;
+        return -ENOMEM;
+    }
+
+    return 0;
+}
+
+STATIC int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, struct rs_cb *rscb, unsigned int *devIndex,
+    struct DevBaseAttr *devAttr)
 {
     int ret;
 
@@ -299,6 +343,8 @@ STATIC int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, stru
     devCb->phyId = attr->phyId;
     devCb->eidIndex = attr->ub.eidIndex;
     devCb->eid = attr->ub.eid;
+
+    hccp_run_info("[0703Debug Test]");
 
     ret = pthread_mutex_init(&devCb->mutex, NULL);
     CHK_PRT_RETURN(ret != 0, hccp_err("mutex_init failed ret:%d", ret), -ESYSFUNC);
@@ -330,6 +376,9 @@ STATIC int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, stru
         goto epoll_del;
     }
 
+    ret = RsUbDevShareJfrInit(devCb);
+    CHK_PRT_RETURN(ret != 0, hccp_err("rs_ub_dev_share_jfr_init failed, ret:%d", ret), ret);
+
     return 0;
 
 epoll_del:
@@ -341,8 +390,7 @@ destroy_mutex:
     return ret;
 }
 
-int RsUbCtxInit(struct rs_cb *rsCb, struct CtxInitAttr *attr, unsigned int *devIndex,
-    struct DevBaseAttr *devAttr)
+int RsUbCtxInit(struct rs_cb *rsCb, struct CtxInitAttr *attr, unsigned int *devIndex, struct DevBaseAttr *devAttr)
 {
     struct RsUbDevCb *devCb = NULL;
     urma_eid_t eid;
@@ -386,8 +434,8 @@ int RsUbCtxInit(struct rs_cb *rsCb, struct CtxInitAttr *attr, unsigned int *devI
     RsListAddTail(&devCb->list, &rsCb->udevList);
     RS_PTHREAD_MUTEX_ULOCK(&rsCb->mutex);
 
-    hccp_run_info("[init][rs_ctx]phy_id:%u, eidIndex:%u, devIndex:0x%x init success", attr->phyId,
-        attr->ub.eidIndex, *devIndex);
+    hccp_run_info(
+        "[init][rs_ctx]phy_id:%u, eidIndex:%u, devIndex:0x%x init success", attr->phyId, attr->ub.eidIndex, *devIndex);
 
     return 0;
 
@@ -416,8 +464,8 @@ int RsUbGetEidByIp(struct RsUbDevCb *devCb, struct IpInfo ip[], union HccpEid ei
             netAddr.in6 = ip[i].ip.addr6;
         }
         ret = RsUrmaGetEidByIp(devCb->urmaCtx, &netAddr, &urmaEid);
-        CHK_PRT_RETURN(ret != 0, hccp_err("rs_urma_get_eid_by_ip failed, ret:%d devIndex:0x%x", ret, devCb->index),
-            -EOPENSRC);
+        CHK_PRT_RETURN(
+            ret != 0, hccp_err("rs_urma_get_eid_by_ip failed, ret:%d devIndex:0x%x", ret, devCb->index), -EOPENSRC);
         (void)memcpy_s(eid[i].raw, sizeof(union HccpEid), urmaEid.raw, sizeof(urma_eid_t));
         (*num)++;
     }
@@ -433,8 +481,7 @@ STATIC int RsUbGetJfcCb(struct RsUbDevCb *devCb, unsigned long long addr, struct
 
     RS_LIST_GET_HEAD_ENTRY(jfcCbCurr, jfcCbNext, &devCb->jfcList, list, struct RsCtxJfcCb);
     for (; (&jfcCbCurr->list) != &devCb->jfcList;
-        jfcCbCurr = jfcCbNext,
-        jfcCbNext = list_entry(jfcCbNext->list.next, struct RsCtxJfcCb, list)) {
+         jfcCbCurr = jfcCbNext, jfcCbNext = list_entry(jfcCbNext->list.next, struct RsCtxJfcCb, list)) {
         if (jfcCbCurr->jfcAddr == addr) {
             *tempJfcCb = jfcCbCurr;
             return 0;
@@ -455,8 +502,8 @@ STATIC int RsUbFreeJfcCb(struct RsUbDevCb *devCb, struct RsCtxJfcCb *jfcCb)
     RsListDel(&jfcCb->list);
     devCb->jfcCnt--;
 
-    if (jfcCb->jfcType == JFC_MODE_STARS_POLL || jfcCb->jfcType == JFC_MODE_CCU_POLL ||
-        jfcCb->jfcType == JFC_MODE_USER_CTL_NORMAL) {
+    if (jfcCb->jfcType == JFC_MODE_STARS_POLL || jfcCb->jfcType == JFC_MODE_CCU_POLL
+        || jfcCb->jfcType == JFC_MODE_USER_CTL_NORMAL) {
         (void)RsUbDeleteJfcExt(devCb, jfcCb);
         hccp_info("[deinit][rs_jfc]destroy success, dev jfcCnt:%u", devCb->jfcCnt);
     } else if (jfcCb->jfcType == JFC_MODE_NORMAL) {
@@ -504,7 +551,7 @@ STATIC void RsUbFreeJfcCbList(struct RsUbDevCb *devCb, struct RsListHead *jfcLis
         hccp_warn("jfc list do not empty!");
         RS_LIST_GET_HEAD_ENTRY(jfcCurr, jfcNext, jfcList, list, struct RsCtxJfcCb);
         for (; (&jfcCurr->list) != jfcList;
-            jfcCurr = jfcNext, jfcNext = list_entry(jfcNext->list.next, struct RsCtxJfcCb, list)) {
+             jfcCurr = jfcNext, jfcNext = list_entry(jfcNext->list.next, struct RsCtxJfcCb, list)) {
             ret = RsUbFreeJfcCb(devCb, jfcCurr);
             if (ret != 0) {
                 hccp_err("rs_ub_free_jfc_cb failed, ret:%d", ret);
@@ -529,8 +576,7 @@ STATIC int RsUbFreeSegCb(struct RsUbDevCb *devCb, struct RsSegCb *segCb)
     return 0;
 }
 
-STATIC void RsUbFreeSegCbList(struct RsUbDevCb *devCb, struct RsListHead *lsegList,
-                                   struct RsListHead *rsegList)
+STATIC void RsUbFreeSegCbList(struct RsUbDevCb *devCb, struct RsListHead *lsegList, struct RsListHead *rsegList)
 {
     struct RsSegCb *segCurr = NULL;
     struct RsSegCb *segNext = NULL;
@@ -541,7 +587,7 @@ STATIC void RsUbFreeSegCbList(struct RsUbDevCb *devCb, struct RsListHead *lsegLi
         hccp_warn("lseg list do not empty!");
         RS_LIST_GET_HEAD_ENTRY(segCurr, segNext, lsegList, list, struct RsSegCb);
         for (; (&segCurr->list) != lsegList;
-            segCurr = segNext, segNext = list_entry(segNext->list.next, struct RsSegCb, list)) {
+             segCurr = segNext, segNext = list_entry(segNext->list.next, struct RsSegCb, list)) {
             ret = RsUbFreeSegCb(devCb, segCurr);
             if (ret != 0) {
                 hccp_err("rs_ub_free_seg_cb failed, ret:%d", ret);
@@ -555,7 +601,7 @@ STATIC void RsUbFreeSegCbList(struct RsUbDevCb *devCb, struct RsListHead *lsegLi
         hccp_warn("rseg list do not empty!");
         RS_LIST_GET_HEAD_ENTRY(segCurr, segNext, rsegList, list, struct RsSegCb);
         for (; (&segCurr->list) != rsegList;
-            segCurr = segNext, segNext = list_entry(segNext->list.next, struct RsSegCb, list)) {
+             segCurr = segNext, segNext = list_entry(segNext->list.next, struct RsSegCb, list)) {
             (void)RsUrmaUnimportSeg(segCurr->segment);
             RsListDel(&segCurr->list);
             free(segCurr);
@@ -594,8 +640,6 @@ STATIC void RsUbCtxDrvJettyDelete(struct RsCtxJettyCb *jettyCb)
     if (jettyCb->jettyMode == JETTY_MODE_CCU || jettyCb->jettyMode == JETTY_MODE_CCU_TA_CACHE) {
         (void)RsUbCtxLmemUnreg(jettyCb->devCb, jettyCb->dbSegHandle);
     }
-
-    (void)RsUrmaDeleteJfr(jettyCb->jfr);
 }
 
 STATIC int RsUbFreeRemJettyCb(struct RsUbDevCb *devCb, struct RsCtxRemJettyCb *rjettyCb)
@@ -608,8 +652,9 @@ STATIC int RsUbFreeRemJettyCb(struct RsUbDevCb *devCb, struct RsCtxRemJettyCb *r
     devCb->rjettyCnt--;
 
     ret = RsUrmaUnimportJetty(rjettyCb->tjetty);
-    CHK_PRT_RETURN(ret != 0, hccp_err("rs_urma_unimport_jetty failed, ret:%d, devIndex:0x%x, remJettyId %u",
-        ret, devIndex, remJettyId), -EOPENSRC);
+    CHK_PRT_RETURN(ret != 0,
+        hccp_err("rs_urma_unimport_jetty failed, ret:%d, devIndex:0x%x, remJettyId %u", ret, devIndex, remJettyId),
+        -EOPENSRC);
 
     free(rjettyCb);
     rjettyCb = NULL;
@@ -627,7 +672,7 @@ STATIC void RsUbUnbindJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *je
         hccp_warn("jetty list do not empty! start to unbind");
         RS_LIST_GET_HEAD_ENTRY(jettyCurr, jettyNext, jettyList, list, struct RsCtxJettyCb);
         for (; (&jettyCurr->list) != jettyList;
-            jettyCurr = jettyNext, jettyNext = list_entry(jettyNext->list.next, struct RsCtxJettyCb, list)) {
+             jettyCurr = jettyNext, jettyNext = list_entry(jettyNext->list.next, struct RsCtxJettyCb, list)) {
             // no need to unbind
             if (jettyCurr->state != RS_JETTY_STATE_BIND) {
                 continue;
@@ -635,8 +680,8 @@ STATIC void RsUbUnbindJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *je
             hccp_info("jetty_id[%u] will be unbind", jettyCurr->jetty->jetty_id.id);
             ret = RsUrmaUnbindJetty(jettyCurr->jetty);
             if (ret != 0) {
-                hccp_err("rs_urma_unbind_jetty failed, ret:%d errno:%d devIndex:0x%x jetty_id:%u",
-                    ret, errno, devCb->index, jettyCurr->jetty->jetty_id.id);
+                hccp_err("rs_urma_unbind_jetty failed, ret:%d errno:%d devIndex:0x%x jetty_id:%u", ret, errno,
+                    devCb->index, jettyCurr->jetty->jetty_id.id);
             }
             jettyCurr->state = RS_JETTY_STATE_CREATED;
         }
@@ -653,8 +698,8 @@ STATIC void RsUbUnimportJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *
         hccp_warn("rjetty list do not empty! start to unimport");
         RS_LIST_GET_HEAD_ENTRY(remJettyCurr, remJettyNext, rjettyList, list, struct RsCtxRemJettyCb);
         for (; (&remJettyCurr->list) != rjettyList;
-            remJettyCurr = remJettyNext, remJettyNext = list_entry(remJettyNext->list.next,
-            struct RsCtxRemJettyCb, list)) {
+             remJettyCurr = remJettyNext,
+             remJettyNext = list_entry(remJettyNext->list.next, struct RsCtxRemJettyCb, list)) {
             // no need to unimport
             if (remJettyCurr->state != RS_JETTY_STATE_IMPORTED) {
                 continue;
@@ -696,8 +741,8 @@ STATIC void RsUbFreeJettyBatchInfo(struct JettyDestroyBatchInfo *batchInfo)
     }
 }
 
-STATIC void RsUbFreeJettyCbBatch(struct JettyDestroyBatchInfo *batchInfo, unsigned int *num,
-    urma_jetty_t *badJetty, urma_jfr_t *badJfr)
+STATIC void RsUbFreeJettyCbBatch(
+    struct JettyDestroyBatchInfo *batchInfo, unsigned int *num, urma_jetty_t *badJetty, urma_jfr_t *badJfr)
 {
     unsigned int jettyDestroyNum = *num;
     unsigned int jfrDestroyNum = *num;
@@ -705,8 +750,8 @@ STATIC void RsUbFreeJettyCbBatch(struct JettyDestroyBatchInfo *batchInfo, unsign
 
     for (i = 0; i < *num; ++i) {
         // ccu jetty unreg db addr
-        if (batchInfo->jettyCbArr[i]->jettyMode == JETTY_MODE_CCU ||
-            batchInfo->jettyCbArr[i]->jettyMode == JETTY_MODE_CCU_TA_CACHE) {
+        if (batchInfo->jettyCbArr[i]->jettyMode == JETTY_MODE_CCU
+            || batchInfo->jettyCbArr[i]->jettyMode == JETTY_MODE_CCU_TA_CACHE) {
             (void)RsUbCtxLmemUnreg(batchInfo->jettyCbArr[i]->devCb, batchInfo->jettyCbArr[i]->dbSegHandle);
         }
         RsUbCtxFreeJettyCb(batchInfo->jettyCbArr[i]);
@@ -714,11 +759,11 @@ STATIC void RsUbFreeJettyCbBatch(struct JettyDestroyBatchInfo *batchInfo, unsign
         if (batchInfo->jettyArr[i] == badJetty) {
             jettyDestroyNum = i;
         }
-        if (batchInfo->jfrArr[i] == badJfr) {
+        if (batchInfo->jfrArr[i] != NULL && batchInfo->jfrArr[i] == badJfr) {
             jfrDestroyNum = i;
         }
     }
-    *num = jettyDestroyNum < jfrDestroyNum ? jettyDestroyNum: jfrDestroyNum;
+    *num = jettyDestroyNum < jfrDestroyNum ? jettyDestroyNum : jfrDestroyNum;
 }
 
 STATIC int RsUbDestroyJettyCbBatch(struct JettyDestroyBatchInfo *batchInfo, unsigned int *num)
@@ -726,7 +771,6 @@ STATIC int RsUbDestroyJettyCbBatch(struct JettyDestroyBatchInfo *batchInfo, unsi
     urma_jetty_t *badJetty = NULL;
     urma_jfr_t *badJfr = NULL;
     int jettyDestroyRet = 0;
-    int jfrDestroyRet = 0;
 
     RsUbVaMunmapBatch(batchInfo->jettyCbArr, *num);
     jettyDestroyRet = RsUrmaDeleteJettyBatch(batchInfo->jettyArr, (int)*num, &badJetty);
@@ -734,14 +778,11 @@ STATIC int RsUbDestroyJettyCbBatch(struct JettyDestroyBatchInfo *batchInfo, unsi
         hccp_err("rs_urma_delete_jetty_batch failed, jettyDestroyRet:%d, num:%u", jettyDestroyRet, *num);
     }
 
-    jfrDestroyRet = RsUrmaDeleteJfrBatch(batchInfo->jfrArr, (int)*num, &badJfr);
-    if (jfrDestroyRet != 0) {
-        hccp_err("rs_urma_delete_jfr_batch failed, jfrDestroyRet:%d, num:%u", jfrDestroyRet, *num);
-    }
+    /* JFR 设备级共享，不在此批量销毁，由 RsUbCtxDeinit 统一释放 */
 
     RsUbFreeJettyIdBatch(batchInfo->jettyCbArr, *num);
     RsUbFreeJettyCbBatch(batchInfo, num, badJetty, badJfr);
-    return jettyDestroyRet + jfrDestroyRet;
+    return jettyDestroyRet;
 }
 
 STATIC void RsUbDestroyJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *jettyList)
@@ -765,7 +806,7 @@ STATIC void RsUbDestroyJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *j
 
     RS_LIST_GET_HEAD_ENTRY(jettyCurr, jettyNext, jettyList, list, struct RsCtxJettyCb);
     for (; (&jettyCurr->list) != jettyList;
-        jettyCurr = jettyNext, jettyNext = list_entry(jettyNext->list.next, struct RsCtxJettyCb, list)) {
+         jettyCurr = jettyNext, jettyNext = list_entry(jettyNext->list.next, struct RsCtxJettyCb, list)) {
         // no need to destroy
         if (jettyCurr->state != RS_JETTY_STATE_CREATED) {
             continue;
@@ -773,7 +814,7 @@ STATIC void RsUbDestroyJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *j
         hccp_info("jetty_id[%u] will be destroyed", jettyCurr->jetty->jetty_id.id);
         batchInfo.jettyCbArr[i] = jettyCurr;
         batchInfo.jettyArr[i] = jettyCurr->jetty;
-        batchInfo.jfrArr[i] = jettyCurr->jfr;
+        batchInfo.jfrArr[i] = NULL; /* JFR 设备级共享，不在此销毁，由 RsUbCtxDeinit 统一释放 */
 
         RsListDel(&jettyCurr->list);
         devCb->jettyCnt--;
@@ -793,8 +834,7 @@ free_batch_info:
     RsUbFreeJettyBatchInfo(&batchInfo);
 }
 
-void RsUbFreeJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *jettyList,
-    struct RsListHead *rjettyList)
+void RsUbFreeJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *jettyList, struct RsListHead *rjettyList)
 {
     // free jetty step: unbind -> unimport -> delete
     RS_PTHREAD_MUTEX_LOCK(&devCb->mutex);
@@ -810,8 +850,7 @@ void RsUbFreeJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *jettyList,
     RS_PTHREAD_MUTEX_ULOCK(&devCb->mutex);
 }
 
-int RsUbCtxChanCreate(struct RsUbDevCb *devCb, union DataPlaneCstmFlag dataPlaneFlag,
-    unsigned long long *addr, int *fd)
+int RsUbCtxChanCreate(struct RsUbDevCb *devCb, union DataPlaneCstmFlag dataPlaneFlag, unsigned long long *addr, int *fd)
 {
     struct RsCtxJfceCb *jfceCb = NULL;
     urma_jfce_t *outJfce = NULL;
@@ -865,8 +904,7 @@ STATIC int RsUbGetJfceCb(struct RsUbDevCb *devCb, unsigned long long addr, struc
 
     RS_LIST_GET_HEAD_ENTRY(jfceCbCurr, jfceCbNext, &devCb->jfceList, list, struct RsCtxJfceCb);
     for (; (&jfceCbCurr->list) != (&devCb->jfceList);
-        jfceCbCurr = jfceCbNext,
-        jfceCbNext = list_entry(jfceCbNext->list.next, struct RsCtxJfceCb, list)) {
+         jfceCbCurr = jfceCbNext, jfceCbNext = list_entry(jfceCbNext->list.next, struct RsCtxJfceCb, list)) {
         if (jfceCbCurr->jfceAddr == addr) {
             *tempJfceCb = jfceCbCurr;
             return 0;
@@ -901,8 +939,9 @@ int RsUbCtxChanDestroy(struct RsUbDevCb *devCb, unsigned long long addr)
     }
 
     ret = RsUrmaDeleteJfce(jfce);
-    CHK_PRT_RETURN(ret != 0, hccp_err("rs_urma_delete_jfce failed, ret:%d errno:%d jfce addr:0x%llx", ret, errno,
-        jfceCb->jfceAddr), -EOPENSRC);
+    CHK_PRT_RETURN(ret != 0,
+        hccp_err("rs_urma_delete_jfce failed, ret:%d errno:%d jfce addr:0x%llx", ret, errno, jfceCb->jfceAddr),
+        -EOPENSRC);
 
     free(jfceCb);
     jfceCb = NULL;
@@ -919,8 +958,8 @@ STATIC int RsUbFreeJfceCb(struct RsUbDevCb *devCb, struct RsCtxJfceCb *jfceCb)
     devCb->jfceCnt--;
 
     ret = RsUrmaDeleteJfce((urma_jfce_t *)(uintptr_t)jfceCb->jfceAddr);
-    CHK_PRT_RETURN(ret != 0, hccp_err("[rs_ctx_chan]rs_ub_delete_jfce failed, ret:%d, jfce addr:0x%llx",
-        ret, jfceCb->jfceAddr), -EOPENSRC);
+    CHK_PRT_RETURN(ret != 0,
+        hccp_err("[rs_ctx_chan]rs_ub_delete_jfce failed, ret:%d, jfce addr:0x%llx", ret, jfceCb->jfceAddr), -EOPENSRC);
 
     free(jfceCb);
     jfceCb = NULL;
@@ -939,7 +978,7 @@ STATIC void RsUbFreeJfceCbList(struct RsUbDevCb *devCb, struct RsListHead *jfceL
         hccp_warn("jfce list do not empty!");
         RS_LIST_GET_HEAD_ENTRY(jfceCurr, jfceNext, jfceList, list, struct RsCtxJfceCb);
         for (; (&jfceCurr->list) != jfceList;
-            jfceCurr = jfceNext, jfceNext = list_entry(jfceNext->list.next, struct RsCtxJfceCb, list)) {
+             jfceCurr = jfceNext, jfceNext = list_entry(jfceNext->list.next, struct RsCtxJfceCb, list)) {
             ret = RsUbFreeJfceCb(devCb, jfceCurr);
             if (ret != 0) {
                 hccp_err("rs_ub_free_jfce_cb failed, ret:%d", ret);
@@ -949,8 +988,7 @@ STATIC void RsUbFreeJfceCbList(struct RsUbDevCb *devCb, struct RsListHead *jfceL
     RS_PTHREAD_MUTEX_ULOCK(&devCb->mutex);
 }
 
-int RsUbCtxTokenIdAlloc(struct RsUbDevCb *devCb, unsigned long long *addr,
-    unsigned int *tokenId)
+int RsUbCtxTokenIdAlloc(struct RsUbDevCb *devCb, unsigned long long *addr, unsigned int *tokenId)
 {
     struct RsTokenIdCb *tokenIdCb = NULL;
 
@@ -980,8 +1018,7 @@ free_ctx_token_id_cb:
     return -EOPENSRC;
 }
 
-STATIC int RsUbGetTokenIdCb(struct RsUbDevCb *devCb, unsigned long long addr,
-    struct RsTokenIdCb **tokenIdCb)
+STATIC int RsUbGetTokenIdCb(struct RsUbDevCb *devCb, unsigned long long addr, struct RsTokenIdCb **tokenIdCb)
 {
     struct RsTokenIdCb **tempTokenIdCb = tokenIdCb;
     struct RsTokenIdCb *tokenIdCbCurr = NULL;
@@ -989,8 +1026,8 @@ STATIC int RsUbGetTokenIdCb(struct RsUbDevCb *devCb, unsigned long long addr,
 
     RS_LIST_GET_HEAD_ENTRY(tokenIdCbCurr, tokenIdCbNext, &devCb->tokenIdList, list, struct RsTokenIdCb);
     for (; (&tokenIdCbCurr->list) != (&devCb->tokenIdList);
-        tokenIdCbCurr = tokenIdCbNext,
-        tokenIdCbNext = list_entry(tokenIdCbNext->list.next, struct RsTokenIdCb, list)) {
+         tokenIdCbCurr = tokenIdCbNext,
+         tokenIdCbNext = list_entry(tokenIdCbNext->list.next, struct RsTokenIdCb, list)) {
         if ((uint64_t)(uintptr_t)tokenIdCbCurr->tokenId == addr) {
             *tempTokenIdCb = tokenIdCbCurr;
             return 0;
@@ -1011,8 +1048,10 @@ STATIC int RsUbFreeTokenIdCb(struct RsUbDevCb *devCb, struct RsTokenIdCb *tokenI
     devCb->tokenIdCnt--;
 
     ret = RsUrmaFreeTokenId(tokenIdCb->tokenId);
-    CHK_PRT_RETURN(ret != 0, hccp_err("rs_urma_free_token_id failed, ret:%d, devIndex:0x%x, tokenId addr:0x%llx",
-        ret, devCb->index, (uint64_t)(uintptr_t)tokenIdCb->tokenId), -EOPENSRC);
+    CHK_PRT_RETURN(ret != 0,
+        hccp_err("rs_urma_free_token_id failed, ret:%d, devIndex:0x%x, tokenId addr:0x%llx", ret, devCb->index,
+            (uint64_t)(uintptr_t)tokenIdCb->tokenId),
+        -EOPENSRC);
 
     free(tokenIdCb);
     tokenIdCb = NULL;
@@ -1035,8 +1074,8 @@ int RsUbCtxTokenIdFree(struct RsUbDevCb *devCb, unsigned long long addr)
         hccp_err("free_token_id_cb failed, ret:%d, devIndex:0x%x, tokenId addr:0x%llx", ret, devCb->index, addr);
         goto free_lock;
     }
-    hccp_info("rs token id free success, dev tokenId num is %u, devIndex:0x%x, tokenId addr:0x%llx",
-        devCb->tokenIdCnt, devCb->index, addr);
+    hccp_info("rs token id free success, dev tokenId num is %u, devIndex:0x%x, tokenId addr:0x%llx", devCb->tokenIdCnt,
+        devCb->index, addr);
 
 free_lock:
     RS_PTHREAD_MUTEX_ULOCK(&devCb->mutex);
@@ -1052,8 +1091,8 @@ STATIC void RsUbFreeTokenIdCbList(struct RsUbDevCb *devCb, struct RsListHead *to
     if (!RsListEmpty(tokenIdList)) {
         hccp_warn("token_id list do not empty!");
         RS_LIST_GET_HEAD_ENTRY(tokenIdCurr, tokenIdNext, tokenIdList, list, struct RsTokenIdCb);
-        for (; (&tokenIdCurr->list) != tokenIdList; tokenIdCurr = tokenIdNext,
-            tokenIdNext = list_entry(tokenIdNext->list.next, struct RsTokenIdCb, list)) {
+        for (; (&tokenIdCurr->list) != tokenIdList;
+             tokenIdCurr = tokenIdNext, tokenIdNext = list_entry(tokenIdNext->list.next, struct RsTokenIdCb, list)) {
             (void)RsUbFreeTokenIdCb(devCb, tokenIdCurr);
         }
     }
@@ -1079,10 +1118,10 @@ STATIC void RsUbFreeAsyncEventCbList(struct RsUbDevCb *devCb, struct RsListHead 
     (void)RsEpollCtl(devCb->rscb->connCb.epollfd, EPOLL_CTL_DEL, devCb->urmaCtx->async_fd, EPOLLIN | EPOLLRDHUP);
     if (!RsListEmpty(asyncEventList)) {
         hccp_run_warn("async_event list do not empty!");
-        RS_LIST_GET_HEAD_ENTRY(asyncEventCurr, asyncEventNext, asyncEventList, list,
-            struct RsCtxAsyncEventCb);
-        for (; (&asyncEventCurr->list) != asyncEventList; asyncEventCurr = asyncEventNext,
-            asyncEventNext = list_entry(asyncEventNext->list.next, struct RsCtxAsyncEventCb, list)) {
+        RS_LIST_GET_HEAD_ENTRY(asyncEventCurr, asyncEventNext, asyncEventList, list, struct RsCtxAsyncEventCb);
+        for (; (&asyncEventCurr->list) != asyncEventList;
+             asyncEventCurr = asyncEventNext,
+             asyncEventNext = list_entry(asyncEventNext->list.next, struct RsCtxAsyncEventCb, list)) {
             RsUbFreeAsyncEventCb(devCb, asyncEventCurr);
         }
     }
@@ -1097,6 +1136,13 @@ int RsUbCtxDeinit(struct RsUbDevCb *devCb)
 
     RsUbFreeSegCbList(devCb, &devCb->lsegList, &devCb->rsegList);
     RsUbFreeJettyCbList(devCb, &devCb->jettyList, &devCb->rjettyList);
+
+    /* 销毁设备级共享 JFR + JFC：所有 Jetty 已销毁，urmaCtx 仍有效 */
+    (void)RsUrmaDeleteJfr(devCb->jfr);
+    devCb->jfr = NULL;
+    (void)RsUrmaDeleteJfc(devCb->jfc);
+    devCb->jfc = NULL;
+
     RsUbFreeJfcCbList(devCb, &devCb->jfcList);
     RsUbFreeJfceCbList(devCb, &devCb->jfceList);
     RsUbFreeTokenIdCbList(devCb, &devCb->tokenIdList);
@@ -1122,8 +1168,7 @@ int RsUbCtxDeinit(struct RsUbDevCb *devCb)
     return ret;
 }
 
-STATIC int RsUbQuerySegCb(struct RsUbDevCb *devCb, uint64_t addr, struct RsSegCb **segCb,
-    struct RsListHead *segList)
+STATIC int RsUbQuerySegCb(struct RsUbDevCb *devCb, uint64_t addr, struct RsSegCb **segCb, struct RsListHead *segList)
 {
     struct RsSegCb *segCurr = NULL;
     struct RsSegCb *segNext = NULL;
@@ -1131,7 +1176,7 @@ STATIC int RsUbQuerySegCb(struct RsUbDevCb *devCb, uint64_t addr, struct RsSegCb
     RS_PTHREAD_MUTEX_LOCK(&devCb->mutex);
     RS_LIST_GET_HEAD_ENTRY(segCurr, segNext, segList, list, struct RsSegCb);
     for (; (&segCurr->list) != segList;
-        segCurr = segNext, segNext = list_entry(segNext->list.next, struct RsSegCb, list)) {
+         segCurr = segNext, segNext = list_entry(segNext->list.next, struct RsSegCb, list)) {
         if ((segCurr->segInfo.addr <= addr) && (addr < segCurr->segInfo.addr + segCurr->segInfo.len)) {
             *segCb = segCurr;
             RS_PTHREAD_MUTEX_ULOCK(&devCb->mutex);
@@ -1207,8 +1252,8 @@ int RsUbCtxLmemReg(struct RsUbDevCb *devCb, struct MemRegAttrT *memAttr, struct 
 
     CHK_PRT_RETURN(memAttr->mem.size == 0, hccp_err("[init][rs_ctx_lmem]mem_attr->mem.size is 0"), -EINVAL);
 
-    hccp_run_info("[init][rs_ctx_lmem]devIndex:0x%x addr:0x%llx, len[0x%llx], access[0x%x]",
-        devCb->index, memAttr->mem.addr, memAttr->mem.size, memAttr->ub.flags.bs.access);
+    hccp_run_info("[init][rs_ctx_lmem]devIndex:0x%x addr:0x%llx, len[0x%llx], access[0x%x]", devCb->index,
+        memAttr->mem.addr, memAttr->mem.size, memAttr->ub.flags.bs.access);
 
     lsegCb = calloc(1, sizeof(struct RsSegCb));
     CHK_PRT_RETURN(lsegCb == NULL, hccp_err("[init][rs_ctx_lmem]calloc lseg_cb failed"), -ENOMEM);
@@ -1231,8 +1276,8 @@ int RsUbCtxLmemReg(struct RsUbDevCb *devCb, struct MemRegAttrT *memAttr, struct 
     memInfo->ub.tokenId = lsegCb->segment->token_id->token_id;
     memInfo->ub.targetSegHandle = (uintptr_t)lsegCb->segment;
 
-    hccp_info("[init][rs_ctx_lmem]reg succ, devIndex:0x%x addr:0x%llx, len[0x%llx], access[0x%x]",
-        devCb->index, memAttr->mem.addr, memAttr->mem.size, memAttr->ub.flags.bs.access);
+    hccp_info("[init][rs_ctx_lmem]reg succ, devIndex:0x%x addr:0x%llx, len[0x%llx], access[0x%x]", devCb->index,
+        memAttr->mem.addr, memAttr->mem.size, memAttr->ub.flags.bs.access);
     return 0;
 
 reg_err:
@@ -1266,8 +1311,7 @@ int RsUbCtxLmemUnreg(struct RsUbDevCb *devCb, unsigned long long addr)
     return 0;
 }
 
-int RsUbCtxRmemImport(struct RsUbDevCb *devCb, struct MemImportAttrT *memAttr,
-    struct MemImportInfoT *memInfo)
+int RsUbCtxRmemImport(struct RsUbDevCb *devCb, struct MemImportAttrT *memAttr, struct MemImportInfoT *memInfo)
 {
     struct RsSegCb *remSegCb = NULL;
     urma_import_seg_flag_t flag = {0};
@@ -1291,8 +1335,7 @@ int RsUbCtxRmemImport(struct RsUbDevCb *devCb, struct MemImportAttrT *memAttr,
     if (memAttr->ub.flags.bs.mapping == 1) {
         mappingAddr = memAttr->ub.mappingAddr;
     }
-    remSegCb->segment = RsUrmaImportSeg(devCb->urmaCtx, &remSegCb->segInfo.seg, &tokenValue, mappingAddr,
-        flag);
+    remSegCb->segment = RsUrmaImportSeg(devCb->urmaCtx, &remSegCb->segInfo.seg, &tokenValue, mappingAddr, flag);
     if (remSegCb->segment == NULL) {
         hccp_err("[init][rs_ctx_rmem]rs_urma_import_seg failed, errno:%d", errno);
         ret = -EOPENSRC;
@@ -1392,10 +1435,10 @@ int RsUbCtxJfcCreate(struct RsUbDevCb *devCb, struct CtxCqAttr *attr, struct Ctx
     jfcCfg.user_ctx = attr->ub.userCtx;
     jfcCfg.ceqn = attr->ub.ceqn;
     jfcCfg.jfce = attr->chanAddr == 0 ? NULL : (urma_jfce_t *)(uintptr_t)attr->chanAddr;
-    if (attr->ub.mode == JFC_MODE_STARS_POLL || attr->ub.mode == JFC_MODE_CCU_POLL ||
-        attr->ub.mode == JFC_MODE_USER_CTL_NORMAL) {
+    if (attr->ub.mode == JFC_MODE_STARS_POLL || attr->ub.mode == JFC_MODE_CCU_POLL
+        || attr->ub.mode == JFC_MODE_USER_CTL_NORMAL) {
         CcuExtCfgSetValid(devCb->rscb->logicId, attr);
-    
+
         if (attr->ub.mode == JFC_MODE_CCU_POLL && attr->ub.ccuExCfg.valid) {
             jfcCb->ccuExCfg.valid = attr->ub.ccuExCfg.valid;
             jfcCb->ccuExCfg.cqeFlag = attr->ub.ccuExCfg.cqeFlag;
@@ -1445,8 +1488,7 @@ STATIC bool RsUbIsJettyModeValid(int jettyMode, bool lockFlag)
     return true;
 }
 
-STATIC int RsUbJettyCbInit(struct RsUbDevCb *devCb, struct CtxQpAttr *jettyAttr,
-    struct RsCtxJettyCb *jettyCb)
+STATIC int RsUbJettyCbInit(struct RsUbDevCb *devCb, struct CtxQpAttr *jettyAttr, struct RsCtxJettyCb *jettyCb)
 {
     bool lockFlag = jettyAttr->ub.taCacheMode.lockFlag;
     int jettyMode = jettyAttr->ub.mode;
@@ -1496,8 +1538,7 @@ STATIC int RsUbJettyCbBuffAlloc(struct RsUbDevCb *devCb, struct RsCtxJettyCb *je
     }
 
     ret = rsGetLocalDevIDByHostDevID(devCb->phyId, &logicDevid);
-    CHK_PRT_RETURN(ret != 0, hccp_err("rsGetLocalDevIDByHostDevID failed, phyId(%u), ret(%d)",
-        devCb->phyId, ret), ret);
+    CHK_PRT_RETURN(ret != 0, hccp_err("rsGetLocalDevIDByHostDevID failed, phyId(%u), ret(%d)", devCb->phyId, ret), ret);
 
     flag = ((unsigned long)logicDevid << BUFF_FLAGS_DEVID_OFFSET) | BUFF_SP_SVM;
     ret = DlHalBuffAllocAlignEx(sizeof(struct CtxQpShareInfo), CI_ADDR_BUFFER_ALIGN_4K_PAGE_SIZE, flag,
@@ -1511,8 +1552,7 @@ STATIC int RsUbJettyCbBuffAlloc(struct RsUbDevCb *devCb, struct RsCtxJettyCb *je
 }
 #endif
 
-STATIC int RsUbCtxInitJettyCb(struct RsUbDevCb *devCb, struct CtxQpAttr *attr,
-    struct RsCtxJettyCb **jettyCb)
+STATIC int RsUbCtxInitJettyCb(struct RsUbDevCb *devCb, struct CtxQpAttr *attr, struct RsCtxJettyCb **jettyCb)
 {
     struct RsCtxJettyCb *tmpJettyCb = NULL;
     int ret;
@@ -1552,8 +1592,7 @@ pthread_mutex_init_err:
     return ret;
 }
 
-STATIC void RsUbCtxFillJfsCfg(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb *sendJfcCb,
-    urma_jfs_cfg_t *jfsCfg)
+STATIC void RsUbCtxFillJfsCfg(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb *sendJfcCb, urma_jfs_cfg_t *jfsCfg)
 {
     jfsCfg->depth = (uint32_t)jettyCb->txDepth;
     jfsCfg->flag.value = jettyCb->jfsFlag.value;
@@ -1568,24 +1607,10 @@ STATIC void RsUbCtxFillJfsCfg(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb *s
     jfsCfg->user_ctx = (uint64_t)NULL;
 }
 
-STATIC void RsUbCtxFillJfrCfg(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb *recvJfcCb,
-    urma_jfr_cfg_t *jfrCfg)
-{
-    jfrCfg->id = 0;  // the system will randomly assign a non-0 value
-    jfrCfg->depth = (uint32_t)jettyCb->rxDepth;
-    jfrCfg->flag.bs.tag_matching = URMA_NO_TAG_MATCHING;
-    jfrCfg->trans_mode = jettyCb->transportMode;
-    jfrCfg->max_sge = (uint8_t)jettyCb->devCb->devAttr.rqMaxSge;
-    jfrCfg->min_rnr_timer = URMA_TYPICAL_MIN_RNR_TIMER;
-    jfrCfg->jfc = (urma_jfc_t *)(uintptr_t)recvJfcCb->jfcAddr;
-    jfrCfg->token_value.token = jettyCb->tokenValue;
-    jfrCfg->user_ctx = (uint64_t)NULL;
-}
-
 int RsUbCtxRegJettyDb(struct RsCtxJettyCb *jettyCb, struct udma_u_jetty_info *jettyInfo)
 {
-    struct MemRegAttrT memAttr = { 0 };
-    struct MemRegInfoT memInfo = { 0 };
+    struct MemRegAttrT memAttr = {0};
+    struct MemRegInfoT memInfo = {0};
     int ret;
 
     // register dwqe_addr with page size 4096, return db_addr to use, specify ub to alloc token id
@@ -1647,22 +1672,18 @@ STATIC void RsUbCtxExtJettyCreateTaCache(struct RsCtxJettyCb *jettyCb, urma_jett
     }
 }
 
-STATIC int RsUbCtxDrvJettyCreate(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb *sendJfcCb,
-    struct RsCtxJfcCb *recvJfcCb)
+STATIC int RsUbCtxDrvJettyCreate(
+    struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb *sendJfcCb, struct RsCtxJfcCb *recvJfcCb)
 {
     urma_jetty_cfg_t jettyInitCfg = {0};
     urma_jfs_cfg_t jfsCfg = {0};
-    urma_jfr_cfg_t jfrCfg = {0};
-    int ret = 0;
 
     jettyInitCfg.id = jettyCb->jettyId;
     jettyInitCfg.flag = jettyCb->flag;
     RsUbCtxFillJfsCfg(jettyCb, sendJfcCb, &jfsCfg);
     jettyInitCfg.jfs_cfg = jfsCfg;
 
-    RsUbCtxFillJfrCfg(jettyCb, recvJfcCb, &jfrCfg);
-    jettyCb->jfr = RsUrmaCreateJfr(jettyCb->devCb->urmaCtx, &jfrCfg);
-    CHK_PRT_RETURN(jettyCb->jfr == NULL, hccp_err("rs_urma_create_jfr failed, errno=%d", errno), -ENOMEM);
+    jettyCb->jfr = jettyCb->devCb->jfr;
 
     jettyInitCfg.shared.jfr = jettyCb->jfr;
     jettyInitCfg.shared.jfc = (urma_jfc_t *)(uintptr_t)recvJfcCb->jfcAddr;
@@ -1678,10 +1699,8 @@ STATIC int RsUbCtxDrvJettyCreate(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb
         RsUbCtxExtJettyCreate(jettyCb, &jettyInitCfg);
     }
 
-    // create jetty failed, should delete jfr
+    /* JFR 设备级共享，创建失败时不销毁 JFR，但需提前返回防止空指针解引用 */
     if (jettyCb->jetty == NULL) {
-        ret = RsUrmaDeleteJfr(jettyCb->jfr);
-        CHK_PRT_RETURN(ret != 0, hccp_err("rs_urma_delete_jfr failed, ret:%d", ret), -EOPENSRC);
         return -ENOMEM;
     }
 
@@ -1718,7 +1737,7 @@ STATIC int RsUbFillJettyInfo(struct RsCtxJettyCb *jettyCb, struct QpCreateInfo *
 }
 
 STATIC int RsUbQueryJfcCb(struct RsUbDevCb *devCb, unsigned long long scqIndex, unsigned long long rcqIndex,
-                              struct RsCtxJfcCb **sendJfcCb, struct RsCtxJfcCb **recvJfcCb)
+    struct RsCtxJfcCb **sendJfcCb, struct RsCtxJfcCb **recvJfcCb)
 {
     int ret;
 
@@ -1743,8 +1762,7 @@ int RsUbCtxJettyCreate(struct RsUbDevCb *devCb, struct CtxQpAttr *attr, struct Q
 
     ret = RsUbQueryJfcCb(devCb, attr->scqIndex, attr->rcqIndex, &sendJfcCb, &recvJfcCb);
     if (ret != 0) {
-        hccp_err("query jfc_cb scq_index:0x%llx rcq_index:0x%llx failed, ret:%d", attr->scqIndex, attr->rcqIndex,
-            ret);
+        hccp_err("query jfc_cb scq_index:0x%llx rcq_index:0x%llx failed, ret:%d", attr->scqIndex, attr->rcqIndex, ret);
         goto free_jetty_cb;
     }
 
@@ -1775,8 +1793,8 @@ int RsUbCtxJettyCreate(struct RsUbDevCb *devCb, struct CtxQpAttr *attr, struct Q
     devCb->jettyCnt++;
     RS_PTHREAD_MUTEX_ULOCK(&devCb->mutex);
 
-    hccp_run_info("[init][rs_ctx]devIndex:0x%x qp_id:%u create success, jettyCnt:%u",
-        devCb->index, info->ub.id, devCb->jettyCnt);
+    hccp_run_info(
+        "[init][rs_ctx]devIndex:0x%x qp_id:%u create success, jettyCnt:%u", devCb->index, info->ub.id, devCb->jettyCnt);
 
     return 0;
 
@@ -1796,8 +1814,7 @@ int RsUbGetJettyCb(struct RsUbDevCb *devCb, unsigned int jettyId, struct RsCtxJe
 
     RS_LIST_GET_HEAD_ENTRY(jettyCbCurr, jettyCbNext, &devCb->jettyList, list, struct RsCtxJettyCb);
     for (; (&jettyCbCurr->list) != &devCb->jettyList;
-         jettyCbCurr = jettyCbNext,
-         jettyCbNext = list_entry(jettyCbNext->list.next, struct RsCtxJettyCb, list)) {
+         jettyCbCurr = jettyCbNext, jettyCbNext = list_entry(jettyCbNext->list.next, struct RsCtxJettyCb, list)) {
         if (jettyCbCurr->jetty != NULL && jettyCbCurr->jetty->jetty_id.id == jettyId) {
             *tempJettyCb = jettyCbCurr;
             return 0;
@@ -1829,8 +1846,8 @@ int RsUbCtxJettyDestroy(struct RsUbDevCb *devCb, unsigned int jettyId)
 
     RsUbCtxFreeJettyCb(jettyCb);
 
-    hccp_run_info("[deinit][rs_ctx]devIndex:0x%x qp_id:%u destroy success, jettyCnt:%u",
-        devCb->index, jettyId, devCb->jettyCnt);
+    hccp_run_info(
+        "[deinit][rs_ctx]devIndex:0x%x qp_id:%u destroy success, jettyCnt:%u", devCb->index, jettyId, devCb->jettyCnt);
 
     return 0;
 }
@@ -1879,8 +1896,8 @@ jetty_found:
     return 0;
 }
 
-STATIC int RsUbCtxInitRjettyCb(struct RsUbDevCb *devCb, struct RsJettyImportAttr *importAttr,
-    struct RsCtxRemJettyCb **rjettyCb)
+STATIC int RsUbCtxInitRjettyCb(
+    struct RsUbDevCb *devCb, struct RsJettyImportAttr *importAttr, struct RsCtxRemJettyCb **rjettyCb)
 {
     struct RsCtxRemJettyCb *tmpRjettyCb = NULL;
 
@@ -1901,8 +1918,7 @@ STATIC int RsUbCtxInitRjettyCb(struct RsUbDevCb *devCb, struct RsJettyImportAttr
     return 0;
 }
 
-STATIC void RsUbCtxExpJettyImport(struct RsCtxRemJettyCb *rjettyCb, urma_rjetty_t *rjetty,
-    urma_token_t *tokenValue)
+STATIC void RsUbCtxExpJettyImport(struct RsCtxRemJettyCb *rjettyCb, urma_rjetty_t *rjetty, urma_token_t *tokenValue)
 {
     urma_import_jetty_ex_cfg_t expCfg = {0};
 
@@ -1935,13 +1951,13 @@ STATIC int RsUbCtxDrvJettyImport(struct RsCtxRemJettyCb *rjettyCb)
     } else { // rjetty_cb->mode == JETTY_IMPORT_MODE_EXP
         RsUbCtxExpJettyImport(rjettyCb, &rjetty, &tokenValue);
     }
-    CHK_PRT_RETURN(rjettyCb->tjetty == NULL, hccp_err("import_jetty failed, mode:%d errno:%d", rjettyCb->mode, errno),
-        -EOPENSRC);
+    CHK_PRT_RETURN(
+        rjettyCb->tjetty == NULL, hccp_err("import_jetty failed, mode:%d errno:%d", rjettyCb->mode, errno), -EOPENSRC);
     return 0;
 }
 
-int RsUbCtxJettyImport(struct RsUbDevCb *devCb, struct RsJettyImportAttr *importAttr,
-    struct RsJettyImportInfo *importInfo)
+int RsUbCtxJettyImport(
+    struct RsUbDevCb *devCb, struct RsJettyImportAttr *importAttr, struct RsJettyImportInfo *importInfo)
 {
     struct RsCtxRemJettyCb *rjettyCb = NULL;
     int ret;
@@ -1966,8 +1982,8 @@ int RsUbCtxJettyImport(struct RsUbDevCb *devCb, struct RsJettyImportAttr *import
 
     rjettyCb->state = RS_JETTY_STATE_IMPORTED;
 
-    hccp_run_info("[init][rs_ctx]devIndex:0x%x rem_qp_id:%u mode:%d import success, rjettyCnt:%u",
-        devCb->index, importInfo->remJettyId, importAttr->attr.mode, devCb->rjettyCnt);
+    hccp_run_info("[init][rs_ctx]devIndex:0x%x rem_qp_id:%u mode:%d import success, rjettyCnt:%u", devCb->index,
+        importInfo->remJettyId, importAttr->attr.mode, devCb->rjettyCnt);
 
     return 0;
 
@@ -1978,8 +1994,7 @@ free_rjetty_cb:
     return ret;
 }
 
-STATIC int RsUbGetRemJettyCb(struct RsUbDevCb *devCb, unsigned int remJettyId,
-                                  struct RsCtxRemJettyCb **rjettyCb)
+STATIC int RsUbGetRemJettyCb(struct RsUbDevCb *devCb, unsigned int remJettyId, struct RsCtxRemJettyCb **rjettyCb)
 {
     struct RsCtxRemJettyCb **tempJettyCb = rjettyCb;
     struct RsCtxRemJettyCb *jettyCbCurr = NULL;
@@ -1987,8 +2002,7 @@ STATIC int RsUbGetRemJettyCb(struct RsUbDevCb *devCb, unsigned int remJettyId,
 
     RS_LIST_GET_HEAD_ENTRY(jettyCbCurr, jettyCbNext, &devCb->rjettyList, list, struct RsCtxRemJettyCb);
     for (; (&jettyCbCurr->list) != &devCb->rjettyList;
-         jettyCbCurr = jettyCbNext,
-         jettyCbNext = list_entry(jettyCbNext->list.next, struct RsCtxRemJettyCb, list)) {
+         jettyCbCurr = jettyCbNext, jettyCbNext = list_entry(jettyCbNext->list.next, struct RsCtxRemJettyCb, list)) {
         if (jettyCbCurr->tjetty == NULL) {
             hccp_warn("rem_jetty_id:%u jetty_cb_curr->tjetty is NULL", remJettyId);
             continue;
@@ -2013,8 +2027,11 @@ int RsUbCtxJettyUnimport(struct RsUbDevCb *devCb, unsigned int remJettyId)
 
     ret = RsUbGetRemJettyCb(devCb, remJettyId, &rjettyCb);
     CHK_PRT_RETURN(ret != 0, hccp_err("get rjetty_cb failed, ret:%d remJettyId:%u", ret, remJettyId), ret);
-    CHK_PRT_RETURN(rjettyCb->state != RS_JETTY_STATE_IMPORTED, hccp_err("rjetty_cb->state:%u not support to "
-        "unimport, jettyId:%u", rjettyCb->state, remJettyId), -EINVAL);
+    CHK_PRT_RETURN(rjettyCb->state != RS_JETTY_STATE_IMPORTED,
+        hccp_err("rjetty_cb->state:%u not support to "
+                 "unimport, jettyId:%u",
+            rjettyCb->state, remJettyId),
+        -EINVAL);
 
     RS_PTHREAD_MUTEX_LOCK(&devCb->mutex);
     RsListDel(&rjettyCb->list);
@@ -2029,16 +2046,15 @@ int RsUbCtxJettyUnimport(struct RsUbDevCb *devCb, unsigned int remJettyId)
         goto out;
     }
 
-    hccp_run_info("[deinit][rs_qp]unimport jetty_id:%u success, rjettyCnt:%u, devIndex:0x%x",
-        remJettyId, rjettyCnt, devCb->index);
+    hccp_run_info("[deinit][rs_qp]unimport jetty_id:%u success, rjettyCnt:%u, devIndex:0x%x", remJettyId, rjettyCnt,
+        devCb->index);
 out:
     free(rjettyCb);
     rjettyCb = NULL;
     return ret;
 }
 
-int RsUbCtxJettyBind(struct RsUbDevCb *devCb, struct RsCtxQpInfo *jettyInfo,
-    struct RsCtxQpInfo *rjettyInfo)
+int RsUbCtxJettyBind(struct RsUbDevCb *devCb, struct RsCtxQpInfo *jettyInfo, struct RsCtxQpInfo *rjettyInfo)
 {
     struct RsCtxRemJettyCb *rjettyCb = NULL;
     struct RsCtxJettyCb *jettyCb = NULL;
@@ -2051,8 +2067,8 @@ int RsUbCtxJettyBind(struct RsUbDevCb *devCb, struct RsCtxQpInfo *jettyInfo,
     CHK_PRT_RETURN(ret != 0, hccp_err("get rjetty_cb failed, ret:%d, remJettyId %u", ret, rjettyInfo->id), ret);
 
     if (jettyCb->state != RS_JETTY_STATE_CREATED || rjettyCb->state != RS_JETTY_STATE_IMPORTED) {
-        hccp_err("local jetty id:%u state:%u or remote jetty id:%u state:%u not support to bind",
-            jettyInfo->id, jettyCb->state, rjettyInfo->id, rjettyCb->state);
+        hccp_err("local jetty id:%u state:%u or remote jetty id:%u state:%u not support to bind", jettyInfo->id,
+            jettyCb->state, rjettyInfo->id, rjettyCb->state);
         return -EINVAL;
     }
 
@@ -2061,8 +2077,8 @@ int RsUbCtxJettyBind(struct RsUbDevCb *devCb, struct RsCtxQpInfo *jettyInfo,
 
     jettyCb->state = RS_JETTY_STATE_BIND;
 
-    hccp_run_info("rs ctx local jetty %u bind rem_jetty %u success, devIndex:0x%x",
-        jettyInfo->id, rjettyInfo->id, devCb->index);
+    hccp_run_info(
+        "rs ctx local jetty %u bind rem_jetty %u success, devIndex:0x%x", jettyInfo->id, rjettyInfo->id, devCb->index);
 
     return 0;
 }
@@ -2089,8 +2105,8 @@ int RsUbCtxJettyUnbind(struct RsUbDevCb *devCb, unsigned int jettyId)
     return 0;
 }
 
-STATIC int RsUbCtxFillLsge(struct RsUbDevCb *devCb, urma_sge_t *lsge, struct BatchSendWrData *wrData,
-    unsigned int *totalLen, bool isInline)
+STATIC int RsUbCtxFillLsge(
+    struct RsUbDevCb *devCb, urma_sge_t *lsge, struct BatchSendWrData *wrData, unsigned int *totalLen, bool isInline)
 {
     struct RsSegCb *segCb = NULL;
     unsigned int totalLenTmp = 0;
@@ -2103,8 +2119,8 @@ STATIC int RsUbCtxFillLsge(struct RsUbDevCb *devCb, urma_sge_t *lsge, struct Bat
             lsge[i].len = wrData->sges[i].len;
             totalLenTmp += lsge[i].len;
             ret = RsUbQuerySegCb(devCb, wrData->sges[i].devLmemHandle, &segCb, &devCb->lsegList);
-            CHK_PRT_RETURN(ret != 0, hccp_err("[send][rs_ub_ctx]can not find lmem seg cb for addr:0x%llx",
-                lsge[i].addr), ret);
+            CHK_PRT_RETURN(
+                ret != 0, hccp_err("[send][rs_ub_ctx]can not find lmem seg cb for addr:0x%llx", lsge[i].addr), ret);
             lsge[i].tseg = segCb->segment;
         }
     } else {
@@ -2126,24 +2142,23 @@ STATIC int RsUbCtxFillRsge(struct RsUbDevCb *devCb, urma_sge_t *rsge, struct Bat
     rsge[0].addr = wrData->remoteAddr;
     rsge[0].len = totalLen;
     ret = RsUbQuerySegCb(devCb, wrData->devRmemHandle, &segCb, &devCb->rsegList);
-    CHK_PRT_RETURN(ret != 0, hccp_err("[send][rs_ub_ctx]can not find rmem seg cb for addr:0x%llx",
-        rsge[0].addr), ret);
+    CHK_PRT_RETURN(ret != 0, hccp_err("[send][rs_ub_ctx]can not find rmem seg cb for addr:0x%llx", rsge[0].addr), ret);
     rsge[0].tseg = segCb->segment;
 
     if (opcode == URMA_OPC_WRITE_NOTIFY) {
         rsge[1].addr = wrData->ub.notifyInfo.notifyAddr;
         rsge[1].len = 8; /* notify data is fixed 8 bytes */
         ret = RsUbQuerySegCb(devCb, wrData->ub.notifyInfo.notifyHandle, &segCb, &devCb->rsegList);
-        CHK_PRT_RETURN(ret != 0, hccp_err("[send][rs_ub_ctx]can not find rmem seg cb for addr:0x%llx",
-            rsge[1].addr), ret);
+        CHK_PRT_RETURN(
+            ret != 0, hccp_err("[send][rs_ub_ctx]can not find rmem seg cb for addr:0x%llx", rsge[1].addr), ret);
         rsge[1].tseg = segCb->segment;
     }
 
     return 0;
 }
 
-STATIC int RsUbCtxInitRwWr(struct RsUbDevCb *devCb, urma_jfs_wr_t *ubWr, struct BatchSendWrData *wrData,
-    urma_sge_t *lsge, urma_sge_t *rsge)
+STATIC int RsUbCtxInitRwWr(
+    struct RsUbDevCb *devCb, urma_jfs_wr_t *ubWr, struct BatchSendWrData *wrData, urma_sge_t *lsge, urma_sge_t *rsge)
 {
     unsigned int lsgeNum, rsgeNum;
     unsigned int totalLen = 0;
@@ -2180,8 +2195,8 @@ STATIC int RsUbCtxInitRwWr(struct RsUbDevCb *devCb, urma_jfs_wr_t *ubWr, struct 
     return 0;
 }
 
-STATIC int RsUbCtxInitJfsWr(struct RsCtxJettyCb *jettyCb, struct udma_u_jfs_wr_ex *ubWr,
-    struct BatchSendWrData *wrData, urma_sge_t *lsge, urma_sge_t *rsge)
+STATIC int RsUbCtxInitJfsWr(struct RsCtxJettyCb *jettyCb, struct udma_u_jfs_wr_ex *ubWr, struct BatchSendWrData *wrData,
+    urma_sge_t *lsge, urma_sge_t *rsge)
 {
     urma_opcode_t opcode = (urma_opcode_t)wrData->ub.opcode;
     struct RsCtxRemJettyCb *rjettyCb = NULL;
@@ -2205,14 +2220,15 @@ STATIC int RsUbCtxInitJfsWr(struct RsCtxJettyCb *jettyCb, struct udma_u_jfs_wr_e
         ubWr->reduce_en = wrData->ub.reduceInfo.reduceEn;
         ubWr->reduce_opcode = wrData->ub.reduceInfo.reduceOpcode;
         ubWr->reduce_data_type = wrData->ub.reduceInfo.reduceDataType;
-        hccp_dbg("[send][rs_ub_ctx]opcode[%d] reduce_en[%d] reduce_opcode[%d] reduce_data_type[%d]",
-            opcode, ubWr->reduce_en, ubWr->reduce_opcode, ubWr->reduce_data_type);
+        hccp_dbg("[send][rs_ub_ctx]opcode[%d] reduce_en[%d] reduce_opcode[%d] reduce_data_type[%d]", opcode,
+            ubWr->reduce_en, ubWr->reduce_opcode, ubWr->reduce_data_type);
     }
 
-    if (opcode == URMA_OPC_READ || opcode == URMA_OPC_WRITE || opcode == URMA_OPC_WRITE_NOTIFY ||
-        opcode == URMA_OPC_WRITE_IMM) {
+    if (opcode == URMA_OPC_READ || opcode == URMA_OPC_WRITE || opcode == URMA_OPC_WRITE_NOTIFY
+        || opcode == URMA_OPC_WRITE_IMM) {
         ret = RsUbGetRemJettyCb(jettyCb->devCb, (unsigned int)wrData->ub.remJetty, &rjettyCb);
-        CHK_PRT_RETURN(ret != 0, hccp_err("[send][rs_ub_ctx]get rjetty_cb failed, ret:%d remJettyId:%llu", ret, wrData->ub.remJetty), ret);
+        CHK_PRT_RETURN(ret != 0,
+            hccp_err("[send][rs_ub_ctx]get rjetty_cb failed, ret:%d remJettyId:%llu", ret, wrData->ub.remJetty), ret);
 
         ubWr->wr.tjetty = rjettyCb->tjetty;
         return RsUbCtxInitRwWr(jettyCb->devCb, &ubWr->wr, wrData, lsge, rsge);
@@ -2225,7 +2241,7 @@ STATIC int RsUbCtxInitJfsWr(struct RsCtxJettyCb *jettyCb, struct udma_u_jfs_wr_e
 STATIC int RsUbCtxBatchSendWrExt(struct RsCtxJettyCb *jettyCb, struct BatchSendWrData *wrData,
     struct SendWrResp *wrResp, struct WrlistSendCompleteNum *wrlistNum)
 {
-#define UB_DWQE_BB_NUM  2U
+#define UB_DWQE_BB_NUM 2U
 #define UB_DWQE_BB_SIZE 64U
     unsigned int sendNum = wrlistNum->sendNum;
     struct udma_u_jfs_wr_ex *badWr = NULL;
@@ -2260,8 +2276,8 @@ STATIC int RsUbCtxBatchSendWrExt(struct RsCtxJettyCb *jettyCb, struct BatchSendW
 
         ret = RsUrmaUserCtl(jettyCb->devCb->urmaCtx, &in, &out);
         if (ret != 0) {
-            hccp_err("rs_urma_user_ctl batch send wr failed, ret:%d, wr[%u], sendNum[%u] errno:%d",
-                ret, i, sendNum, errno);
+            hccp_err(
+                "rs_urma_user_ctl batch send wr failed, ret:%d, wr[%u], sendNum[%u] errno:%d", ret, i, sendNum, errno);
             ret = -EOPENSRC;
             break;
         }
@@ -2273,8 +2289,8 @@ STATIC int RsUbCtxBatchSendWrExt(struct RsCtxJettyCb *jettyCb, struct BatchSendW
         // prepare dwqe doorbell info, only support 2BB, each BB size is 64B
         if (wrOut.pi - jettyCb->lastPi <= UB_DWQE_BB_NUM) {
             wrResp[i].doorbellInfo.dwqeSize = (uint16_t)(wrOut.pi - jettyCb->lastPi) * UB_DWQE_BB_SIZE;
-            ret = memcpy_s(wrResp[i].doorbellInfo.dwqe, wrResp[i].doorbellInfo.dwqeSize,
-                wrOut.ctrl, wrResp[i].doorbellInfo.dwqeSize);
+            ret = memcpy_s(wrResp[i].doorbellInfo.dwqe, wrResp[i].doorbellInfo.dwqeSize, wrOut.ctrl,
+                wrResp[i].doorbellInfo.dwqeSize);
             if (ret != 0) {
                 hccp_err("[send][rs_ub_ctx]memcpy_s failed, ret:%d, wr[%u], sendNum[%u]", ret, i, sendNum);
                 ret = -ESAFEFUNC;
@@ -2284,16 +2300,16 @@ STATIC int RsUbCtxBatchSendWrExt(struct RsCtxJettyCb *jettyCb, struct BatchSendW
         jettyCb->lastPi = wrOut.pi;
 
         // record doorbell info
-        hccp_dbg("jetty_id %u post info: dwqe_addr:%pK, dbAddr:%pK, ctrl:%pK, pi:%u",
-            jettyCb->jetty->jetty_id.id, wrOut.dwqe_addr, wrOut.db_addr, wrOut.ctrl, wrOut.pi);
+        hccp_dbg("jetty_id %u post info: dwqe_addr:%pK, dbAddr:%pK, ctrl:%pK, pi:%u", jettyCb->jetty->jetty_id.id,
+            wrOut.dwqe_addr, wrOut.db_addr, wrOut.ctrl, wrOut.pi);
     }
 
     *wrlistNum->completeNum = i;
     return ret;
 }
 
-int RsUbCtxBatchSendWr(struct rs_cb *rsCb, struct WrlistBaseInfo *baseInfo,
-    struct BatchSendWrData *wrData, struct SendWrResp *wrResp, struct WrlistSendCompleteNum *wrlistNum)
+int RsUbCtxBatchSendWr(struct rs_cb *rsCb, struct WrlistBaseInfo *baseInfo, struct BatchSendWrData *wrData,
+    struct SendWrResp *wrResp, struct WrlistSendCompleteNum *wrlistNum)
 {
     struct RsCtxJettyCb *jettyCb = NULL;
     struct RsUbDevCb *devCb = NULL;
@@ -2305,14 +2321,18 @@ int RsUbCtxBatchSendWr(struct rs_cb *rsCb, struct WrlistBaseInfo *baseInfo,
     }
 
     ret = RsUbGetDevCb(rsCb, baseInfo->devIndex, &devCb);
-    CHK_PRT_RETURN(ret != 0, hccp_err("[send][rs_ub_ctx]get dev_cb failed, ret:%d, devIndex:0x%x", ret, baseInfo->devIndex), ret);
+    CHK_PRT_RETURN(
+        ret != 0, hccp_err("[send][rs_ub_ctx]get dev_cb failed, ret:%d, devIndex:0x%x", ret, baseInfo->devIndex), ret);
 
     ret = RsUbGetJettyCb(devCb, baseInfo->qpn, &jettyCb);
-    CHK_PRT_RETURN(ret != 0, hccp_err("[send][rs_ub_ctx]get jetty_cb failed, ret:%d, jettyId[%u]", ret, baseInfo->qpn), ret);
+    CHK_PRT_RETURN(
+        ret != 0, hccp_err("[send][rs_ub_ctx]get jetty_cb failed, ret:%d, jettyId[%u]", ret, baseInfo->qpn), ret);
 
     ret = RsUbCtxBatchSendWrExt(jettyCb, wrData, wrResp, wrlistNum);
-    CHK_PRT_RETURN(ret != 0, hccp_err("[send][rs_ub_ctx]send wr ext failed, ret:%d, sendNum[%u], completeNum[%u]",
-        ret, wrlistNum->sendNum, *wrlistNum->completeNum), ret);
+    CHK_PRT_RETURN(ret != 0,
+        hccp_err("[send][rs_ub_ctx]send wr ext failed, ret:%d, sendNum[%u], completeNum[%u]", ret, wrlistNum->sendNum,
+            *wrlistNum->completeNum),
+        ret);
 
     return 0;
 }
@@ -2320,9 +2340,9 @@ int RsUbCtxBatchSendWr(struct rs_cb *rsCb, struct WrlistBaseInfo *baseInfo,
 int RsUbCtxJettyUpdateCi(struct RsUbDevCb *devCb, unsigned int jettyId, uint16_t ci)
 {
     struct RsCtxJettyCb *jettyCb = NULL;
-    struct udma_u_update_ci ciData = { 0 };
-    urma_user_ctl_out_t out = { 0 };
-    urma_user_ctl_in_t in = { 0 };
+    struct udma_u_update_ci ciData = {0};
+    urma_user_ctl_out_t out = {0};
+    urma_user_ctl_in_t in = {0};
     int ret;
 
     ret = RsUbGetJettyCb(devCb, jettyId, &jettyCb);
@@ -2335,16 +2355,17 @@ int RsUbCtxJettyUpdateCi(struct RsUbDevCb *devCb, unsigned int jettyId, uint16_t
     in.len = (uint32_t)sizeof(struct udma_u_update_ci);
     in.opcode = UDMA_U_USER_CTL_UPDATE_CI;
     ret = RsUrmaUserCtl(jettyCb->devCb->urmaCtx, &in, &out);
-    CHK_PRT_RETURN(ret != 0, hccp_err("rs_urma_user_ctl update ci failed, ret:%d errno:%d jettyId:%u ci:%u",
-        ret, errno, jettyId, ci), -EOPENSRC);
+    CHK_PRT_RETURN(ret != 0,
+        hccp_err("rs_urma_user_ctl update ci failed, ret:%d errno:%d jettyId:%u ci:%u", ret, errno, jettyId, ci),
+        -EOPENSRC);
 
     hccp_info("[update_ci]devIndex:0x%x jetty_id:%u update ci:%u success", devCb->index, jettyId, ci);
 
     return 0;
 }
 
-STATIC int RsUbGetJettyDestroyBatchInfo(struct RsUbDevCb *devCb, unsigned int jettyIds[],
-    struct JettyDestroyBatchInfo *batchInfo, unsigned int *num)
+STATIC int RsUbGetJettyDestroyBatchInfo(
+    struct RsUbDevCb *devCb, unsigned int jettyIds[], struct JettyDestroyBatchInfo *batchInfo, unsigned int *num)
 {
     unsigned int i;
     int ret = 0;
@@ -2352,8 +2373,11 @@ STATIC int RsUbGetJettyDestroyBatchInfo(struct RsUbDevCb *devCb, unsigned int je
     for (i = 0; i < *num; ++i) {
         ret = RsUbGetJettyCb(devCb, jettyIds[i], &batchInfo->jettyCbArr[i]);
         CHK_PRT_RETURN(ret != 0, hccp_err("get jetty_cb[%u] failed, jettyId:%u, ret:%d", i, jettyIds[i], ret), ret);
-        CHK_PRT_RETURN(batchInfo->jettyCbArr[i]->state != RS_JETTY_STATE_CREATED, hccp_err("jetty_cb[%u]->state:%u "
-        "not support to destroy, jettyId:%u", i, batchInfo->jettyCbArr[i]->state, jettyIds[i]), -EINVAL);
+        CHK_PRT_RETURN(batchInfo->jettyCbArr[i]->state != RS_JETTY_STATE_CREATED,
+            hccp_err("jetty_cb[%u]->state:%u "
+                     "not support to destroy, jettyId:%u",
+                i, batchInfo->jettyCbArr[i]->state, jettyIds[i]),
+            -EINVAL);
 
         RS_PTHREAD_MUTEX_LOCK(&devCb->mutex);
         RsListDel(&batchInfo->jettyCbArr[i]->list);
@@ -2398,8 +2422,7 @@ free_batch_info:
     return ret;
 }
 
-int RsUbCtxQueryJettyBatch(struct RsUbDevCb *devCb, unsigned int jettyIds[], struct JettyAttr attr[],
-    unsigned int *num)
+int RsUbCtxQueryJettyBatch(struct RsUbDevCb *devCb, unsigned int jettyIds[], struct JettyAttr attr[], unsigned int *num)
 {
     struct RsCtxJettyCb *jettyCb = NULL;
     urma_jetty_attr_t attrTmp = {0};
