@@ -16,6 +16,7 @@
 #include "hccl_api_base_test.h"
 #include "ccu_comp.h"
 #include "hcomm_c_adpt.h"
+#include "adapter_rts_common.h"
 
 #define private public
 #define protected public
@@ -25,6 +26,27 @@
 #include "ccuTaskException.h"
 #undef private
 #undef protected
+
+using namespace hccl;
+using namespace hcomm;
+
+namespace hcomm {
+extern std::mutex g_channelMapMutex;
+extern std::unordered_map<uint16_t, uint64_t> g_channelIdToHandle;
+}
+
+static void MockDeviceContext()
+{
+    static s32 mockDeviceId = 0;
+    MOCKER(hrtGetDevice)
+        .stubs()
+        .with(outBoundP(&mockDeviceId))
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtSetDevice)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+}
 
 using namespace hccl;
 using namespace hcomm;
@@ -88,6 +110,8 @@ TEST_F(InitChannelMapTest, Ut_GetChannels_When_AddDuplicateChannel_Expect_SetSiz
 
 TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_KernelNullptr_Expect_ReturnParaError)
 {
+    MockDeviceContext();
+
     MOCKER_CPP(&hcomm::CcuKernelMgr::GetKernel)
         .stubs()
         .will(returnValue(static_cast<hcomm::CcuKernel *>(nullptr)));
@@ -98,6 +122,8 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_KernelNullptr_Expect_ReturnPar
 
 TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelsEmpty_Expect_SuccessAndEmptyMap)
 {
+    MockDeviceContext();
+
     hcomm::CcuKernel kernel;
     kernel.channels_.clear();
 
@@ -114,6 +140,8 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelsEmpty_Expect_SuccessAn
 
 TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_HcommChannelGetFail_Expect_SuccessAndSkipFailedChannel)
 {
+    MockDeviceContext();
+
     hcomm::CcuKernel kernel;
     kernel.channels_ = {0xABCD};
 
@@ -135,6 +163,8 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_HcommChannelGetFail_Expect_Suc
 
 TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelPtrNull_Expect_SuccessAndSkipFailedChannel)
 {
+    MockDeviceContext();
+
     hcomm::CcuKernel kernel;
     kernel.channels_ = {0xABCD};
 
@@ -158,6 +188,8 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_ChannelPtrNull_Expect_SuccessA
 
 TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_NormalSingleChannel_Expect_ChannelMapPopulated)
 {
+    MockDeviceContext();
+
     hcomm::CcuKernel kernel;
     ChannelHandle handle = 0xAAA;
     kernel.channels_ = {handle};
@@ -186,6 +218,8 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_NormalSingleChannel_Expect_Cha
 
 TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_MultipleChannels_Expect_ChannelMapPopulated)
 {
+    MockDeviceContext();
+
     hcomm::CcuKernel kernel;
     ChannelHandle handle1 = 0x100;
     ChannelHandle handle2 = 0x200;
@@ -232,6 +266,8 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_MultipleChannels_Expect_Channe
 
 TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_PartialHcommChannelGetFail_Expect_SuccessAndOnlyValidChannelMapped)
 {
+    MockDeviceContext();
+
     hcomm::CcuKernel kernel;
     ChannelHandle handle1 = 0x100;
     ChannelHandle handle2 = 0x200;
@@ -269,6 +305,8 @@ TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_PartialHcommChannelGetFail_Exp
 
 TEST_F(InitChannelMapTest, Ut_InitChannelMap_When_CalledTwice_Expect_OldMapClearedBeforeRepopulate)
 {
+    MockDeviceContext();
+
     hcomm::CcuKernel kernel;
     ChannelHandle handle = 0x100;
     kernel.channels_ = {handle};

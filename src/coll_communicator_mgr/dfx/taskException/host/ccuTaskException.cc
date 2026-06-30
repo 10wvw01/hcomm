@@ -230,10 +230,23 @@ HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
     std::lock_guard<std::mutex> lock(g_channelMapMutex);
     g_channelIdToHandle.clear();
 
+    s32 origDeviceId = -1;
+    (void)hrtGetDevice(&origDeviceId);
+    HcclResult setRet = hrtSetDevice(deviceId);
+    if (setRet != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s]hrtSetDevice fail, deviceId[%d], ret[%d]", __func__, deviceId, setRet);
+        return HCCL_E_INTERNAL;
+    }
+
     auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(deviceId);
     auto *kernel = kernelMgr.GetKernel(ccuKernelHandle);
-    CHK_PRT_RET(kernel == nullptr, HCCL_ERROR("[%s]GetKernel nullptr, deviceId[%u], ccuKernelHandle[0x%llx]",
-        __func__, deviceId, ccuKernelHandle), HCCL_E_PARA);
+    if (kernel == nullptr) {
+        HCCL_ERROR("[%s]GetKernel nullptr, deviceId[%u], ccuKernelHandle[0x%llx]", __func__, deviceId, ccuKernelHandle);
+        if (origDeviceId >= 0) {
+            (void)hrtSetDevice(origDeviceId);
+        }
+        return HCCL_E_PARA;
+    }
 
     const auto& ccuChannels = kernel->GetChannels();
     for (const auto& it : ccuChannels) {
@@ -251,6 +264,10 @@ HcclResult CcuTaskException::InitChannelMap(s32 deviceId, u64 ccuKernelHandle)
         g_channelIdToHandle[channelImpl->GetChannelId()] = it;
         HCCL_RUN_INFO("[%s]deviceId[%d], ccuKernelHandle[0x%llx], channelId[%u], channelHandle[0x%llx]",
             __func__, deviceId, ccuKernelHandle, channelImpl->GetChannelId(), it);
+    }
+
+    if (origDeviceId >= 0) {
+        (void)hrtSetDevice(origDeviceId);
     }
     return HCCL_SUCCESS;
 }
