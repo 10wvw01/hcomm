@@ -124,6 +124,10 @@ int RsWlistCheckConnAdd(struct rs_cb *rsCb, struct RsConnInfo* connTmp)
     RsListAddTail(&conn->list, &rsCb->connCb.serverConnList);
     RS_PTHREAD_MUTEX_ULOCK(&rsCb->connCb.connMutex);
 
+    /* memorize 通知：server conn 入链表时 state 已是 TAG_SYNC(非白名单)/VALID_SYNC(白名单)，
+       覆盖 server TCP/SSL/白名单/非白名单所有完成路径 */
+    RsMemorizeSignalIfDone(conn);
+
     hccp_info("[Server]chip_id %u, fd %d accept, server ip:%s, client ip:%s, state:%d, tag:%s",
         rsCb->chipId, connTmp->connfd, connTmp->serverIp.readAddr, connTmp->clientIp.readAddr,
         connTmp->state, connTmp->tag);
@@ -692,6 +696,7 @@ STATIC void *RsConnectHandle(void *arg)
                 hccp_err("[client]rs_socket_connect_async failed at RS_CONN_STATE_RESET state, ret:%d, clientIp:%s "
                     "serverIp:%s server_port:%u tag:%s", ret, connTmp->clientIp.readAddr,
                     connTmp->serverIp.readAddr, connTmp->port, connTmp->tag);
+                RsMemorizeSignalFailed(connTmp);  /* memorize 通知：建链失败，快速唤醒 host */
                 continue;
             }
             if ((promoteConnect == false) && (RsGetSocketConnectState(connTmp) == 0)) {
