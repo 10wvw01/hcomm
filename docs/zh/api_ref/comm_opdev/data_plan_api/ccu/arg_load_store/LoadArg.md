@@ -19,7 +19,7 @@
 本接口是让同一份已注册kernel运行期可配置的核心机制：注册时只写入模板逻辑，由`LoadArg`声明哪些Variable的值在每次Launch时由host注入，从而避免重复注册。
 
 > [!NOTE]说明
-> `LoadArg`在注册阶段并不执行实际加载。实际加载发生在`HcommCcuKernelLaunch`后、CCU kernel开始执行前，由硬件自动从`taskArgs[argId]`取值写入Variable对应的硬件寄存器。
+> `LoadArg`在注册阶段并不执行实际加载。实际加载发生在`HcommCcuKernelLaunch`后、CCU kernel开始执行前，由硬件自动从`taskArgs[argId]`取值写入对应的Variable。
 
 ## 函数原型
 
@@ -35,7 +35,7 @@ CcuResult LoadArg(Variable v, uint32_t argId);
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| v | 输入 | 目标Variable对象。运行期硬件将`taskArgs[argId]`（`uint64_t`）写入该Variable对应的硬件寄存器。 |
+| v | 输入 | 目标Variable对象。运行期硬件将`taskArgs[argId]`（`uint64_t`）写入该Variable。 |
 | argId | 输入 | `taskArgs`数组的索引（从0起）。同一kernel内所有`LoadArg`调用的`argId`须全局唯一且从0连续编号。 |
 
 ## 返回值
