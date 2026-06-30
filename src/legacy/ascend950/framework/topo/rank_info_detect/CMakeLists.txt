@@ -1,11 +1,2 @@
-if(TARGET hccl_v2)
-    target_sources(hccl_v2 PRIVATE
-        rank_info_detect_service.cc
-        rank_info_detect_client.cc
-        rank_info_detect.cc
-        bootstrap_ip.cc
-        preempt_port_manager.cc
-        rank_info_dispatcher.cc
-        socket_agent.cc
-    )
-endif()
+# RootInfoDetect host owner moved to src/coll_communicator_mgr/rank_info_detect.
+# Keep this legacy directory as source history only; do not add it to hccl_v2.

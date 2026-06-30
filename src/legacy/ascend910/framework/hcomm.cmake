@@ -113,6 +113,7 @@ target_include_directories(hcomm PRIVATE
 
     ${HCOMM_DIR}/src/
     ${HCOMM_DIR}
+    ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/topo_addr_info/include
 
     # src/legacy 头文件 (legacy/ascend950)
     ${LEGACY_ASCEND950_INCLUDE_LIST}
