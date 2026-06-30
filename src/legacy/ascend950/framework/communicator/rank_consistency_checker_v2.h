@@ -26,6 +26,7 @@ static constexpr u32 MAX_CRC_LEN_V2 = 16; // A5最大CRC个数
 struct CrcEntryV2 {
     std::string name;  // 对比的crc名（如"HCCL_BUFFSIZE"）
     u32 crc = 0;
+    CrcEntryV2() = default;
     CrcEntryV2(std::string n, u32 c) : name(n), crc(c) {}
 };
 
