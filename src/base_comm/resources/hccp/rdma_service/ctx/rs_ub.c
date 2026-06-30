@@ -290,6 +290,50 @@ STATIC int RsUbGetDevAttr(struct RsUbDevCb *devCb, struct DevBaseAttr *devAttr, 
     return 0;
 }
 
+STATIC int RsUbDevShareJfrInit(struct RsUbDevCb *devCb)
+{
+    urma_jfc_cfg_t jfcCfg = {0};
+    urma_jfr_cfg_t jfrCfg = {0};
+    int ret;
+
+    jfcCfg.depth = 64;
+    jfcCfg.flag.value = 0;
+    jfcCfg.ceqn = 0;
+    jfcCfg.jfce = NULL;
+    jfcCfg.user_ctx = (uint64_t)NULL;
+    devCb->jfc = RsUrmaCreateJfc(devCb->urmaCtx, &jfcCfg);
+    if (devCb->jfc == NULL) {
+        hccp_err("rs_urma_create_jfc failed, errno:%d", errno);
+        return -ENOMEM;
+    }
+    ret = RsUrmaRearmJfc(devCb->jfc, false);
+    if (ret != 0) {
+        hccp_err("rs_urma_rearm_jfc failed, ret:%d", ret);
+        RsUrmaDeleteJfc(devCb->jfc);
+        devCb->jfc = NULL;
+        return ret;
+    }
+
+    jfrCfg.id = 0;
+    jfrCfg.depth = 64;
+    jfrCfg.flag.bs.tag_matching = URMA_NO_TAG_MATCHING;
+    jfrCfg.trans_mode = URMA_TM_RM;
+    jfrCfg.max_sge = 1;
+    jfrCfg.min_rnr_timer = URMA_TYPICAL_MIN_RNR_TIMER;
+    jfrCfg.jfc = devCb->jfc;
+    jfrCfg.token_value.token = 0;
+    jfrCfg.user_ctx = (uint64_t)NULL;
+    devCb->jfr = RsUrmaCreateJfr(devCb->urmaCtx, &jfrCfg);
+    if (devCb->jfr == NULL) {
+        hccp_err("rs_urma_create_jfr failed, errno:%d", errno);
+        RsUrmaDeleteJfc(devCb->jfc);
+        devCb->jfc = NULL;
+        return -ENOMEM;
+    }
+
+    return 0;
+}
+
 STATIC int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, struct rs_cb *rscb,
     unsigned int *devIndex, struct DevBaseAttr *devAttr)
 {
@@ -299,6 +343,8 @@ STATIC int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, stru
     devCb->phyId = attr->phyId;
     devCb->eidIndex = attr->ub.eidIndex;
     devCb->eid = attr->ub.eid;
+
+    hccp_run_info("[0703Debug Test]");
 
     ret = pthread_mutex_init(&devCb->mutex, NULL);
     CHK_PRT_RETURN(ret != 0, hccp_err("mutex_init failed ret:%d", ret), -ESYSFUNC);
@@ -329,6 +375,9 @@ STATIC int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, stru
         hccp_err("rs_ub_get_dev_attr failed, ret:%d", ret);
         goto epoll_del;
     }
+
+    ret = RsUbDevShareJfrInit(devCb);
+    CHK_PRT_RETURN(ret != 0, hccp_err("rs_ub_dev_share_jfr_init failed, ret:%d", ret), ret);
 
     return 0;
 
@@ -594,8 +643,6 @@ STATIC void RsUbCtxDrvJettyDelete(struct RsCtxJettyCb *jettyCb)
     if (jettyCb->jettyMode == JETTY_MODE_CCU || jettyCb->jettyMode == JETTY_MODE_CCU_TA_CACHE) {
         (void)RsUbCtxLmemUnreg(jettyCb->devCb, jettyCb->dbSegHandle);
     }
-
-    (void)RsUrmaDeleteJfr(jettyCb->jfr);
 }
 
 STATIC int RsUbFreeRemJettyCb(struct RsUbDevCb *devCb, struct RsCtxRemJettyCb *rjettyCb)
@@ -714,7 +761,7 @@ STATIC void RsUbFreeJettyCbBatch(struct JettyDestroyBatchInfo *batchInfo, unsign
         if (batchInfo->jettyArr[i] == badJetty) {
             jettyDestroyNum = i;
         }
-        if (batchInfo->jfrArr[i] == badJfr) {
+        if (batchInfo->jfrArr[i] != NULL && batchInfo->jfrArr[i] == badJfr) {
             jfrDestroyNum = i;
         }
     }
@@ -726,7 +773,6 @@ STATIC int RsUbDestroyJettyCbBatch(struct JettyDestroyBatchInfo *batchInfo, unsi
     urma_jetty_t *badJetty = NULL;
     urma_jfr_t *badJfr = NULL;
     int jettyDestroyRet = 0;
-    int jfrDestroyRet = 0;
 
     RsUbVaMunmapBatch(batchInfo->jettyCbArr, *num);
     jettyDestroyRet = RsUrmaDeleteJettyBatch(batchInfo->jettyArr, (int)*num, &badJetty);
@@ -734,14 +780,11 @@ STATIC int RsUbDestroyJettyCbBatch(struct JettyDestroyBatchInfo *batchInfo, unsi
         hccp_err("rs_urma_delete_jetty_batch failed, jettyDestroyRet:%d, num:%u", jettyDestroyRet, *num);
     }
 
-    jfrDestroyRet = RsUrmaDeleteJfrBatch(batchInfo->jfrArr, (int)*num, &badJfr);
-    if (jfrDestroyRet != 0) {
-        hccp_err("rs_urma_delete_jfr_batch failed, jfrDestroyRet:%d, num:%u", jfrDestroyRet, *num);
-    }
+    /* JFR 设备级共享，不在此批量销毁，由 RsUbCtxDeinit 统一释放 */
 
     RsUbFreeJettyIdBatch(batchInfo->jettyCbArr, *num);
     RsUbFreeJettyCbBatch(batchInfo, num, badJetty, badJfr);
-    return jettyDestroyRet + jfrDestroyRet;
+    return jettyDestroyRet;
 }
 
 STATIC void RsUbDestroyJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *jettyList)
@@ -773,7 +816,7 @@ STATIC void RsUbDestroyJettyCbList(struct RsUbDevCb *devCb, struct RsListHead *j
         hccp_info("jetty_id[%u] will be destroyed", jettyCurr->jetty->jetty_id.id);
         batchInfo.jettyCbArr[i] = jettyCurr;
         batchInfo.jettyArr[i] = jettyCurr->jetty;
-        batchInfo.jfrArr[i] = jettyCurr->jfr;
+        batchInfo.jfrArr[i] = NULL; /* JFR 设备级共享，不在此销毁，由 RsUbCtxDeinit 统一释放 */
 
         RsListDel(&jettyCurr->list);
         devCb->jettyCnt--;
@@ -1097,6 +1140,13 @@ int RsUbCtxDeinit(struct RsUbDevCb *devCb)
 
     RsUbFreeSegCbList(devCb, &devCb->lsegList, &devCb->rsegList);
     RsUbFreeJettyCbList(devCb, &devCb->jettyList, &devCb->rjettyList);
+
+    /* 销毁设备级共享 JFR + JFC：所有 Jetty 已销毁，urmaCtx 仍有效 */
+    (void)RsUrmaDeleteJfr(devCb->jfr);
+    devCb->jfr = NULL;
+    (void)RsUrmaDeleteJfc(devCb->jfc);
+    devCb->jfc = NULL;
+
     RsUbFreeJfcCbList(devCb, &devCb->jfcList);
     RsUbFreeJfceCbList(devCb, &devCb->jfceList);
     RsUbFreeTokenIdCbList(devCb, &devCb->tokenIdList);
@@ -1652,7 +1702,6 @@ STATIC int RsUbCtxDrvJettyCreate(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb
 {
     urma_jetty_cfg_t jettyInitCfg = {0};
     urma_jfs_cfg_t jfsCfg = {0};
-    urma_jfr_cfg_t jfrCfg = {0};
     int ret = 0;
 
     jettyInitCfg.id = jettyCb->jettyId;
@@ -1660,9 +1709,7 @@ STATIC int RsUbCtxDrvJettyCreate(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb
     RsUbCtxFillJfsCfg(jettyCb, sendJfcCb, &jfsCfg);
     jettyInitCfg.jfs_cfg = jfsCfg;
 
-    RsUbCtxFillJfrCfg(jettyCb, recvJfcCb, &jfrCfg);
-    jettyCb->jfr = RsUrmaCreateJfr(jettyCb->devCb->urmaCtx, &jfrCfg);
-    CHK_PRT_RETURN(jettyCb->jfr == NULL, hccp_err("rs_urma_create_jfr failed, errno=%d", errno), -ENOMEM);
+    jettyCb->jfr = jettyCb->devCb->jfr;
 
     jettyInitCfg.shared.jfr = jettyCb->jfr;
     jettyInitCfg.shared.jfc = (urma_jfc_t *)(uintptr_t)recvJfcCb->jfcAddr;
@@ -1678,10 +1725,8 @@ STATIC int RsUbCtxDrvJettyCreate(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb
         RsUbCtxExtJettyCreate(jettyCb, &jettyInitCfg);
     }
 
-    // create jetty failed, should delete jfr
+    /* JFR 设备级共享，创建失败时不销毁 JFR，但需提前返回防止空指针解引用 */
     if (jettyCb->jetty == NULL) {
-        ret = RsUrmaDeleteJfr(jettyCb->jfr);
-        CHK_PRT_RETURN(ret != 0, hccp_err("rs_urma_delete_jfr failed, ret:%d", ret), -EOPENSRC);
         return -ENOMEM;
     }
 
