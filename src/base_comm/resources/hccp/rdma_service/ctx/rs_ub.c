@@ -296,7 +296,8 @@ STATIC int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, stru
     unsigned int *devIndex, struct DevBaseAttr *devAttr)
 {
     urma_jfr_cfg_t jfrCfg = {0};
-    urma_jfc_cfg_t jfcCfg = {0};
+    struct CtxCqAttr jfcAttr = {0};
+    struct CtxCqInfo jfcInfo = {0};
     int ret;
 
     devCb->rscb = rscb;
@@ -334,12 +335,15 @@ STATIC int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, stru
         goto epoll_del;
     }
 
-    jfcCfg.depth = 64;
-    jfcCfg.flag.value = 0;
-    jfcCfg.ceqn = 0;
-    jfcCfg.jfce = NULL;
-    jfcCfg.user_ctx = (uint64_t)NULL;
-    devCb->jfc = RsUbCtxJfcCreate(devCb, &jfcCfg);
+    jfcAttr.depth = 64;
+    jfcAttr.ub.mode = JFC_MODE_NORMAL;
+    jfcAttr.ub.ceqn = 0;
+    jfcAttr.ub.flag.value = 0;
+    jfcAttr.ub.userCtx = (uint64_t)NULL;
+    jfcAttr.chanAddr = 0;
+    ret = RsUbCtxJfcCreate(devCb, &jfcAttr, &jfcInfo);
+    CHK_PRT_RETURN(ret != 0, hccp_err("rs_ub_ctx_jfc_create failed, ret:%d", ret), ret);
+    devCb->jfc = (urma_jfc_t *)(uintptr_t)jfcInfo.addr;
 
     jfrCfg.id = 0;  // the system will randomly assign a non-0 value
     jfrCfg.depth = 64;
@@ -1710,12 +1714,10 @@ STATIC int RsUbCtxDrvJettyCreate(struct RsCtxJettyCb *jettyCb, struct RsCtxJfcCb
         RsUbCtxExtJettyCreate(jettyCb, &jettyInitCfg);
     }
 
-    // create jetty failed, should delete jfr
-    // if (jettyCb->jetty == NULL) {
-    //     ret = RsUrmaDeleteJfr(jettyCb->jfr);
-    //     CHK_PRT_RETURN(ret != 0, hccp_err("rs_urma_delete_jfr failed, ret:%d", ret), -EOPENSRC);
-    //     return -ENOMEM;
-    // }
+    /* JFR 设备级共享，创建失败时不销毁 JFR，但需提前返回防止空指针解引用 */
+    if (jettyCb->jetty == NULL) {
+        return -ENOMEM;
+    }
 
     jettyCb->state = RS_JETTY_STATE_CREATED;
 
