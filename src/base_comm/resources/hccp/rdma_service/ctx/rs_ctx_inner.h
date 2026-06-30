@@ -55,6 +55,9 @@ struct RsUbDevCb {
     struct RsListHead lsegList;
     struct RsListHead rsegList;
     struct RsListHead list;
+
+    urma_jfc_t *jfc;
+    urma_jfr_t *jfr;
 };
 
 struct RsCtxAsyncEventCb {
