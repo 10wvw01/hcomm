@@ -1499,6 +1499,7 @@ void CommunicatorImpl::TryInitCcuFeature()
         SetOpExecuteConfig(opExeCfg);
         return;
     }
+    return;
 }
 
 void CommunicatorImpl::InitCcuSuperFastLoad()
