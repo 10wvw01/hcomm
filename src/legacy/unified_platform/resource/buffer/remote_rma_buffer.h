@@ -17,6 +17,8 @@
 #include "serializable.h"
 #include <hcomm_res_defs.h>
 #include "hccl_mem_defs.h"
+#include <memory>
+#include <vector>
 namespace Hccl {
 
 class RemoteRmaBuffer {
@@ -132,7 +134,7 @@ class RemoteUbRmaBuffer : public RemoteRmaBuffer {
 public:
     explicit RemoteUbRmaBuffer(RdmaHandle rdmaHandle);
 
-    RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable &rmtDto);
+    RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable &rmtDto, bool batchRegister = false);
 
     ~RemoteUbRmaBuffer() override;
 
@@ -141,6 +143,9 @@ public:
     RemoteUbRmaBuffer &operator=(const RemoteUbRmaBuffer &that) = delete;
 
     std::string Describe() const final;
+
+    static HcclResult BatchMemImport(RdmaHandle rdmaHandle, std::vector<RemoteUbRmaBuffer*> &rmtBufs,
+        const std::vector<HrtRaUbRemMemImportParam> &params);
 
     uint32_t GetTokenId() const
     {
@@ -157,6 +162,11 @@ public:
         return segVa;
     }
 
+    const HrtRaUbRemMemImportParam &GetImportParam() const
+    {
+        return importParam_;
+    }
+
 private:
     RdmaHandle rdmaHandle{nullptr};
     u8         key[HRT_UB_MEM_KEY_MAX_LEN]{0};
@@ -164,6 +174,9 @@ private:
     u32        tokenId{0};
     u32        keySize{0};
     u64        segVa{0};
+
+    void SetMemInfo(const HrtRaUbRemMemImportedOutParam &res);
+    HrtRaUbRemMemImportParam      importParam_{nullptr, 0, 0};
 };
 
 } // namespace Hccl
