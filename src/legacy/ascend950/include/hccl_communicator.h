@@ -25,6 +25,8 @@
 namespace Hccl {
 class CommunicatorImpl;
 class HcclOneSidedService;
+class RankGraph;
+class TopoInfo;
 class HcclCommunicator {
 public:
     explicit HcclCommunicator(const CommParams &commParams);
@@ -33,6 +35,8 @@ public:
  
     HcclResult Init(const std::string &ranktableM);
     HcclResult Init(const RankTableInfo &ranktable);
+    HcclResult Init(std::unique_ptr<RankGraph> &rankGraph,
+        std::unique_ptr<RankTableInfo> &rankTableInfo, std::shared_ptr<TopoInfo> topoInfo);
  
     HcclResult CreateSubComm(const CommParams &subCommParams, const std::vector<u32> &rankIds,
         std::shared_ptr<HcclCommunicator> &subHcclComm);

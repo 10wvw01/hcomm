@@ -223,6 +223,34 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const RankTableI
     return HcclResult::HCCL_E_INTERNAL;
 }
 
+HcclResult CommunicatorImpl::Init(const CommParams &commParams,
+    std::unique_ptr<RankGraph> &inputRankGraph, std::unique_ptr<RankTableInfo> &inputRankTableInfo,
+    std::shared_ptr<TopoInfo> inputTopoInfo, const HcclCommConfig &config)
+{
+    if (!initFlag) {
+        initFlag = true;
+        try {
+            InitCommonData(commParams, config);
+            InitHccpHdc();
+            InitRankGraph(inputRankGraph, inputRankTableInfo, std::move(inputTopoInfo));
+            InitCommResource(commParams);
+        } catch (HcclException &e) {
+            HCCL_ERROR(e.what());
+            PrintBackTrace(e);
+            return e.GetErrorCode();
+        } catch (exception &e) {
+            HCCL_ERROR(e.what());
+            return HcclResult::HCCL_E_INTERNAL;
+        } catch (...) {
+            HCCL_ERROR("Unknown error occurs!");
+            return HcclResult::HCCL_E_INTERNAL;
+        }
+        return HcclResult::HCCL_SUCCESS;
+    }
+    HCCL_ERROR("Repeated calling init method!");
+    return HcclResult::HCCL_E_INTERNAL;
+}
+
 HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph, DevId inputDevLogicId)
 {
     if (!initFlag) {
@@ -1369,6 +1397,33 @@ void CommunicatorImpl::InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph)
     }
     CheckRankGraph();
     SaveTopoDesc(id);
+}
+
+void CommunicatorImpl::InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph,
+    std::unique_ptr<RankTableInfo> &inputRankTableInfo, std::shared_ptr<TopoInfo> inputTopoInfo)
+{
+    if (inputRankGraph == nullptr) {
+        THROW<NullPtrException>("Init RankGraph failed, inputRankGraph is nullptr");
+    }
+    if (inputRankTableInfo == nullptr) {
+        THROW<NullPtrException>("Init RankGraph failed, inputRankTableInfo is nullptr");
+    }
+    if (inputTopoInfo == nullptr) {
+        THROW<NullPtrException>("Init RankGraph failed, inputTopoInfo is nullptr");
+    }
+
+    rankGraph = std::move(inputRankGraph);
+    ranktableInfo = std::move(inputRankTableInfo);
+    HCCL_RUN_INFO("[CommunicatorImpl::%s] rankTableInfo: %s", __func__, ranktableInfo->Describe().c_str());
+    topoInfo = std::move(inputTopoInfo);
+    HCCL_RUN_INFO("[CommunicatorImpl][%s] topoInfo[%s]", __func__, topoInfo->Describe().c_str());
+    rankSize = rankGraph->GetRankSize();
+    CheckRankGraph();
+    SaveTopoDesc(id);
+    std::vector<LinkData> fullLinks = GetFullMeshLinks();
+    for (auto link : fullLinks) {
+        HCCL_RUN_INFO("[CommunicatorImpl][%s] link[%s]", __func__, link.Describe().c_str());
+    }
 }
 
 void CommunicatorImpl::InitDataBufferManager()

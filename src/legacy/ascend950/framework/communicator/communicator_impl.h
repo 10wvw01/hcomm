@@ -60,6 +60,9 @@ public:
     HcclResult Init(const CommParams &commParams, const std::string &rankTablePath);
     HcclResult Init(const CommParams &commParams, const std::string &ranktableM, const HcclCommConfig &config);
     HcclResult Init(const CommParams &commParams, const RankTableInfo &ranktable, const HcclCommConfig &config);
+    HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph,
+        std::unique_ptr<RankTableInfo> &inputRankTableInfo, std::shared_ptr<TopoInfo> inputTopoInfo,
+        const HcclCommConfig &config);
 
     HcclResult CreateSubComm(const CommParams &subCommParams, const std::vector<u32> &rankIds,
                              CommunicatorImpl *subCommImpl);
@@ -531,6 +534,8 @@ private:
     void InitCommonData(const CommParams &commParams, const HcclCommConfig &commConfig);
     void InitRankGraph(const string &ranktableM);
     void InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph);
+    void InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph,
+        std::unique_ptr<RankTableInfo> &inputRankTableInfo, std::shared_ptr<TopoInfo> inputTopoInfo);
     void InitRankGraph(const RankTableInfo &ranktable);
     void CheckRankGraph() const;
     void CheckRankGraphAddrs() const;
