@@ -15,6 +15,7 @@
 #include "aicpu_task_cache_entry.h"
 #include "aicpu_task_utils.h"
 
+#include "aicpu_indop_env.h"
 #include "log.h"
 #include "rma_buffer_lite.h"
 #include "buffer.h"
