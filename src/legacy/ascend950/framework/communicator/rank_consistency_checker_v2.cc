@@ -64,7 +64,7 @@ HcclResult RankConsistencyCheckerV2::RemoveCommIdV2(const std::string &commId)
 {
     auto it = commIdCrcV2Map_.find(commId);
     if (it != commIdCrcV2Map_.end()) {
-        commIdCrcV2Map_.earse(it);
+        commIdCrcV2Map_.erase(it);
         HCCL_DEBUG("[RankConsistencyCheckerV2::RemoveCommIdV2] commId[%s] removed.", commId.c_str());
     }
     return HCCL_SUCCESS;
@@ -143,7 +143,7 @@ HcclResult RankConsistencyCheckerV2::CompareCheckFrameV2(const CheckFrameV2 &loc
     std::vector<CrcEntryV2> commIdNameSource;
     auto it = commIdCrcV2Map_.find(commId);
     if (it != commIdCrcV2Map_.end()) {
-        commIdNameSource.emplace(it->second);
+        commIdNameSource.emplace_back(it->second);
     }
     isDiff |= CompareCrcArrayV2(
         local.commIdCrcArray, remote.commIdCrcArray,
