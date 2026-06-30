@@ -348,7 +348,7 @@ STATIC int RsUbDevCbInit(struct CtxInitAttr *attr, struct RsUbDevCb *devCb, stru
     jfrCfg.id = 0;  // the system will randomly assign a non-0 value
     jfrCfg.depth = 64;
     jfrCfg.flag.bs.tag_matching = URMA_NO_TAG_MATCHING;
-    jfrCfg.trans_mode = CONN_RM;
+    jfrCfg.trans_mode = URMA_TM_RM;
     jfrCfg.max_sge = 1;
     jfrCfg.min_rnr_timer = URMA_TYPICAL_MIN_RNR_TIMER;
     jfrCfg.jfc = devCb->jfc;
