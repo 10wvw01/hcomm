@@ -1487,6 +1487,29 @@ void CommunicatorImpl::TryInitCcuFeature()
     TpManager::GetInstance(devLogicId).Init();
     HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
         "will use open source ccu feature.", __func__);
+
+    if (rankSize == 1) {
+        HCCL_RUN_INFO("[CommunicatorImpl][%s] rank size is 1, init steps passed.", __func__); 
+        return; 
+    }
+
+    if (commExecuteConfig.accState != AcceleratorState::CCU_MS && commExecuteConfig.accState != AcceleratorState::CCU_SCHED) {
+        HCCL_RUN_INFO("[CommunicatorImpl][%s] communicator accstate[%s] doesn't use ccu, init steps passed.",
+             __func__, commExecuteConfig.accState.Describe().c_str());
+        return;
+    }
+
+    if (ccuDrvHandle) { // 已开启ccu驱动时跳过
+        return;
+    }
+    ccuDrvHandle = CommManager::GetInstance(devLogicId).GetCcuDriver();
+    if (ccuDrvHandle == nullptr) {
+        HCCL_WARNING("CCU not support reuse in single device multi-precess services, accelerator fallback AICPU_TS"); 
+        OpExecuteConfig opExeCfg{AcceleratorState::AICPU_TS};
+        SetCommExecuteConfig(opExeCfg);
+        SetOpExecuteConfig(opExeCfg);
+        return;
+    }
 }
 
 void CommunicatorImpl::InitCcuSuperFastLoad()
