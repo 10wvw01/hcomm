@@ -1488,11 +1488,14 @@ void CommunicatorImpl::TryInitCcuFeature()
     HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
         "will use open source ccu feature.", __func__);
 
+    return;
+
     if (rankSize == 1) {
         HCCL_RUN_INFO("[CommunicatorImpl][%s] rank size is 1, init steps passed.", __func__);
         return;
     }
-
+    
+    HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
     if (commExecuteConfig.accState != AcceleratorState::CCU_MS && commExecuteConfig.accState != AcceleratorState::CCU_SCHED) {
         HCCL_RUN_INFO("[CommunicatorImpl][%s] communicator accstate[%s] doesn't use ccu, init steps passed.",
             __func__, commExecuteConfig.accState.Describe().c_str());
@@ -1508,7 +1511,7 @@ void CommunicatorImpl::TryInitCcuFeature()
         OpExecuteConfig opExeCfg{AcceleratorState::AICPU_TS};
         SetCommExecuteConfig(opExeCfg);
         SetOpExecuteConfig(opExeCfg);
-        return;
+        src/legacy/ascend950/framework/communicator/communicator_impl.cc
     }
 }
 
