@@ -26,8 +26,7 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
     const std::vector<HcommChannelDesc> &hcommDescs,
     uint32_t channelNum,
     const std::vector<std::pair<u32, u32>> &newChannels,
-    CollCommConfigConsistency &collCommConfigConsistency,
-    const std::string &commTag)
+    CollCommConfigConsistency &collCommConfigConsistency)
 {
     std::vector<Hccl::Socket*> sockets;
     std::vector<u32> remoteRanks;
@@ -52,7 +51,7 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
     }
 
     // 校验HComm信息
-    CHK_RET(CheckHcommInfo(channelDescs, hcommDescs, sockets, remoteRanks, roles, newChannels, commTag));
+    CHK_RET(CheckHcommInfo(channelDescs, hcommDescs, sockets, remoteRanks, roles, newChannels));
     // 交换HCCL算子信息 ======
     CHK_RET(ExchangeUserInfo(sockets, remoteRanks, roles, collCommConfigConsistency));
     CHK_RET(collCommConfigConsistency.ResetExchangeInfo());
@@ -66,8 +65,7 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
     const std::vector<Hccl::Socket*> &sockets,
     const std::vector<u32> &remoteRanks,
     const std::vector<HcommSocketRole> &roles,
-    const std::vector<std::pair<u32, u32>> &newChannels,
-    const std::string &commId)
+    const std::vector<std::pair<u32, u32>> &newChannels)
 {
     s32 deviceLogicId = 0;
     (void)hrtGetDeviceRefresh(&deviceLogicId);
@@ -98,7 +96,7 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
     if (mode == 1 || isFirst) {
         // ====== 生成本端CheckFrameV2 ======
         CheckFrameV2 localFrame;
-        CHK_RET(checker.GenerateCheckFrameV2(localFrame, commId));
+        CHK_RET(checker.GenerateCheckFrameV2(localFrame));
 
         // ====== 交换CheckFrameV2（定长，批量并发交换）======
         std::vector<CheckFrameV2> remoteFrames;
@@ -118,7 +116,7 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
        
         // ====== 逐个比对CheckFrameV2（精确报错：环境变量名/子通信域参数名等）======
         for (u32 i = 0; i < checkSocketSize; i++) {
-            CHK_RET(checker.CompareCheckFrameV2(localFrame, remoteFrames[i], commId));
+            CHK_RET(checker.CompareCheckFrameV2(localFrame, remoteFrames[i]));
         }
         HCCL_INFO("[BatchExchangeAndCheckConsistency] hcomm compare check suc.");
         checker.SetInconsistentCheckFirstDone(true);
