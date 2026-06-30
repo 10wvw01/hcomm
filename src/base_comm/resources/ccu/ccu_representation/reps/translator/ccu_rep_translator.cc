@@ -23,7 +23,7 @@
 #include "ccu_ins_generater_base.h"
 #include "ccu_ins_generater_v1.h"
 #include "ccu_ins_generater_v2.h"
-#include "ccu_res_specs.h"
+#include "../../../ccu_device/ccu_res_specs.h"
 
 namespace hcomm {
 namespace CcuRep {
