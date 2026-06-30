@@ -19,7 +19,7 @@
 #include "hccl_group.h"
 #include "hccl_res_expt.h"
 #include "hccl_aicpu_interface.h"
-
+#include "coll_comm_mgr.h"
 #include "hccl_independent_common.h"
 #include "group_schedule_mgr.h"
 
@@ -30,6 +30,21 @@ constexpr uint32_t NUM_ONE = 1;
 constexpr uint32_t NUM_TWO = 2;
 constexpr uint32_t NUM_THREE = 3;
 static uint32_t g_KernelLaunchTimeout = UINT16_MAX;
+
+
+
+// HcclResult UnloadBinHanle()
+// {
+//     if (binHcclHandle_ != nullptr){
+//         HCCL_INFO("[BinaryUnLoad]aclrtBinaryUnLoad binHcclHandle");
+//         aclError ret = aclrtBinaryUnLoad(binHcclHandle_);
+//         if (ret != 0) {
+//             HCCL_RUN_WARNING("[BinaryUnLoad]aclrtBinaryUnLoad binHcclHandle faild");
+//         }
+//         binHcclHandle_ = nullptr;
+//     }
+// }
+
 
 static HcclResult LaunchNotifyWaitToThread(
     HcclComm comm, aclrtStream unfoldStream, ThreadHandle srcThread, uint32_t dstNotifyIdx)
@@ -89,7 +104,13 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     aclrtArgsHandle argsHandle;
     // 1. 获取 function handle
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
-    auto binKernelHandle = hcclComm->GetBinHcclHandle();
+    aclError ret = ACL_SUCCESS;
+    aclrtBinHandle binKernelHandle;
+    ret = CollCommMgr::GetInstance()->GetHcclBinHandle(binKernelHandle);
+    CHK_PRT_RET(ret != ACL_SUCCESS,
+        HCCL_ERROR("[aclrtBinaryGetFunction]errNo[0x%016llx] get bin handle failed, kernelName:%s",
+            ret, funcInfo->kernelFuncName), HCCL_E_RUNTIME);
+            
     aclError ret = aclrtBinaryGetFunction(binKernelHandle, funcInfo->kernelFuncName, &funcHandle);
     CHK_PRT_RET(ret != ACL_SUCCESS,
         HCCL_ERROR("[aclrtBinaryGetFunction]errNo[0x%016llx] get func handle failed, kernelName:%s",
