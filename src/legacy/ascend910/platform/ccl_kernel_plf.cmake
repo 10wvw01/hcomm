@@ -25,16 +25,27 @@ set(CCL_KERNEL_PLF_COMPILE_DEFINITIONS
 target_compile_definitions(ccl_kernel_plf PRIVATE ${CCL_KERNEL_PLF_COMPILE_DEFINITIONS})
 target_compile_definitions(ccl_kernel_plf_a PRIVATE ${CCL_KERNEL_PLF_COMPILE_DEFINITIONS})
 
-# 编译选项
-set(CCL_KERNEL_PLF_COMPILE_OPTIONS
-    -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
-    -fno-common
-    -fno-strict-aliasing
-    $<$<CONFIG:Debug>:-Og -g>
-    $<$<CONFIG:Release>:-O2 -D_FORTIFY_SOURCE=2>
-)
+if(BUILD_OPEN_PROJECT)
+    # 编译选项
+    set(CCL_KERNEL_PLF_COMPILE_OPTIONS
+        -Werror
+        -Wno-unused-parameter
+        -Wno-missing-field-initializers
+        -fno-common
+        -fno-strict-aliasing
+        $<$<CONFIG:Debug>:-Og -g>
+        $<$<CONFIG:Release>:-O2 -D_FORTIFY_SOURCE=2>
+    )
+else()
+    # 编译选项
+    set(CCL_KERNEL_PLF_COMPILE_OPTIONS
+        -Werror
+        -fno-common
+        -fno-strict-aliasing
+        -D_FORTIFY_SOURCE=2 -O2
+    )
+endif()
+
 target_compile_options(ccl_kernel_plf PRIVATE
     ${CCL_KERNEL_PLF_COMPILE_OPTIONS}
 )
@@ -44,17 +55,24 @@ target_compile_options(ccl_kernel_plf_a PRIVATE
     -ftrapv
 )
 
-# 链接选项
-set(CCL_KERNEL_PLF_LINK_OPTIONS
-    -Wl,-Bsymbolic
-    -Wl,--exclude-libs,ALL
-)
-target_link_options(ccl_kernel_plf PRIVATE
-    ${CCL_KERNEL_PLF_LINK_OPTIONS}
-)
-target_link_options(ccl_kernel_plf_a PRIVATE
-    ${CCL_KERNEL_PLF_LINK_OPTIONS}
-)
+if(BUILD_OPEN_PROJECT)
+    target_link_options(ccl_kernel_plf PRIVATE
+        ${CCL_KERNEL_PLF_LINK_OPTIONS}
+    )
+    target_link_options(ccl_kernel_plf_a PRIVATE
+        ${CCL_KERNEL_PLF_LINK_OPTIONS}
+    )
+else()
+    target_link_options(ccl_kernel_plf PRIVATE
+        ${CCL_KERNEL_PLF_LINK_OPTIONS}
+        -s
+    )
+    target_link_options(ccl_kernel_plf_a PRIVATE
+        ${CCL_KERNEL_PLF_LINK_OPTIONS}
+    )
+endif()
+
+
 
 # 头文件搜索路径
 set(CCL_KERNEL_PLF_INCLUDE_LIST
