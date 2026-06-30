@@ -2081,6 +2081,35 @@ RaSocketFdHandleParam RaGetOneSocket(u32 role, RaSocketGetParam &param)
     return RaSocketFdHandleParam(socketInfo.fdHandle, socketInfo.status);
 }
 
+/*
+ * RaGetOneSocketMemorize（⑩）：memorize 查询的 C++ 包装。
+ * 调 RaGetSocketsMemorize（异步）返回 reqHandle，conn[] 的结果由 Handle 异步回填。
+ * Socket 类存 reqHandle，后续用 HrtRaGetAsyncReqResult 查 isDone，完成后从 conn[] 取 status。
+ */
+RequestHandle RaGetOneSocketMemorize(u32 role, RaSocketGetParam &param, struct SocketInfoT &socketInfo)
+{
+    socketInfo.socketHandle = param.socketHandle;
+    socketInfo.fdHandle     = param.fdHandle;
+    socketInfo.remoteIp     = IpAddressToHccpIpAddr(param.remoteIp);
+    socketInfo.status        = SOCKET_NOT_CONNECTED;
+
+    int sret = strcpy_s(socketInfo.tag, sizeof(socketInfo.tag), param.tag.c_str());
+    if (sret != 0) {
+        MACRO_THROW(NetworkApiException, StringFormat("[%s] failed, copy tag[%s] failed, ret=%d",
+            __func__, param.tag.c_str(), sret));
+    }
+
+    void *raReqHandle = nullptr;
+    s32 sockRet = RaGetSocketsMemorize(role, &socketInfo, SOCKET_NUM_ONE, &raReqHandle);
+    if (sockRet != 0) {
+        MACRO_THROW(NetworkApiException, StringFormat("[%s] failed, RaGetSocketsMemorize error[%d]",
+            __func__, sockRet));
+    }
+
+    HCCL_INFO("[memorize][host] async query sent, role[%u]", role);
+    return reinterpret_cast<RequestHandle>(raReqHandle);
+}
+
 RequestHandle HrtRaSocketSendAsync(const FdHandle fdHandle, const void *data, u32 size,
     unsigned long long &sentSize)
 {
