@@ -12,7 +12,7 @@
 #include <mutex>
 #include <algorithm>
 #include "whitelist.h"
-#include "env_config.h"
+#include "env_config/env_config.h"
 #include "exception_util.h"
 #include "invalid_params_exception.h"
 #include "host_ip_not_found_exception.h"

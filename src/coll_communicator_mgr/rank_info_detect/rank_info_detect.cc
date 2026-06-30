@@ -21,7 +21,7 @@
 #include "whitelist.h"
 #include "socket.h"
 #include "host_socket_handle_manager.h"
-#include "env_config.h"
+#include "env_config/env_config.h"
 #include "root_handle_v2.h"
 #include "bootstrap_ip.h"
 #include "root_info_listen.h"

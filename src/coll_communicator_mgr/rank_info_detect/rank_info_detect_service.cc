@@ -12,7 +12,7 @@
 
 #include <stdio.h>
 #include "rank_info_dispatcher.h"
-#include "env_config.h"
+#include "env_config/env_config.h"
 #include "host_buffer.h"
 #include "root_handle_v2.h"
 #include "hccp_peer_manager.h"
