@@ -88,8 +88,8 @@ public:
         socketStatus = SocketStatus::OK;
         MOCKER(HrtRaSocketBlockSend).stubs().will(invoke(Send));
         MOCKER(HrtRaSocketBlockRecv).stubs().will(invoke(Recv));
-        MOCKER_CPP(&Socket::SendAsync).stubs().will(invoke(SendAsyncStub));
-        MOCKER_CPP(&Socket::RecvAsync).stubs().will(invoke(RecvAsyncStub));
+        MOCKER(HrtRaSocketSendAsync).stubs().will(invoke(SendAsyncCStub));
+        MOCKER(HrtRaSocketRecvAsync).stubs().will(invoke(RecvAsyncCStub));
     }
 
     static bool Send(Socket *This, const u8 *sendBuf, u32 size)
@@ -109,18 +109,28 @@ public:
         return true;
     }
 
-    static void SendAsyncStub(Socket *This, const u8 *sendBuf, u32 size)
+    static RequestHandle SendAsyncCStub(FdHandle fdHandle, const void *data, u32 size, unsigned long long &sentSize)
     {
         buf.resize(size);
-        memcpy(buf.data(), sendBuf, size);
+        memcpy(buf.data(), data, size);
+        sentSize = size;
+        return 0;
     }
 
-    static void RecvAsyncStub(Socket *This, u8 *recvBuf, u32 size)
+    static RequestHandle RecvAsyncCStub(FdHandle fdHandle, void *data, u32 size, unsigned long long &recvSize)
     {
         if (buf.size() < size) {
-            return;
+            recvSize = 0;
+            return 0;
         }
-        memcpy(recvBuf, buf.data(), size);
+        memcpy(data, buf.data(), size);
+        recvSize = size;
+        return 0;
+    }
+
+    void ResetStatus()
+    {
+        socketStatus = SocketStatus::OK;
     }
 
 private:
@@ -318,8 +328,12 @@ TEST_F(P2PTransportTest, P2PTransport_send_recv_pid_and_grant)
     transport.socket = &stubSocket;
 
     // transport自己给自己发送
+    // Socket::SendAsync/RecvAsync内部会修改socketStatus(OK->SENDING/RECVING)，
+    // 每次收发后需重置为OK，否则下次收发会因状态检查失败抛异常
     EXPECT_EQ(transport.SendPid(), HCCL_SUCCESS);
+    stubSocket.ResetStatus();
     EXPECT_EQ(transport.RecvPid(), HCCL_SUCCESS);
+    stubSocket.ResetStatus();
     EXPECT_EQ(transport.myPid, transport.rmtPid);
 
     EXPECT_EQ(transport.Grant(), HCCL_SUCCESS);
@@ -352,9 +366,13 @@ TEST_F(P2PTransportTest, P2PTransport_send_recv_exchange_data)
     transport.socket = &stubSocket;
 
     // transport自己给自己发送
+    transport.sendData = std::vector<char>{'t', 'e', 's', 't'};
+    transport.exchangeDataSize = transport.sendData.size();
+
     EXPECT_EQ(transport.SendExchangeData(), HCCL_SUCCESS);
+    stubSocket.ResetStatus();
     EXPECT_EQ(transport.RecvExchangeData(), HCCL_SUCCESS);
-    EXPECT_STREQ(transport.attr.handshakeMsg.data(), transport.rmtHandshakeMsg.data());
+    EXPECT_EQ(transport.sendData, transport.recvData);
 }
 
 TEST_F(P2PTransportTest, P2PTransport_read_write_read_reduce_write_reduce)
