@@ -1167,10 +1167,12 @@ HcclResult AicpuTaskCacheEntry::ReportTaskCacheProfiling_(size_t arrayIdx, uint3
 HcclResult AicpuTaskCacheEntry::ReportTaskProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, u64 beginTime)
 {
+    const bool enableTaskException = hcomm::GetTaskExceptionEnable();
     const bool l0State = Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State();
     const bool l1State = Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State();
-    if (!(l0State || l1State)) {
-        HCCL_INFO("[%s] l0State[%d], l1State[%d], skip aicpu profiling", __func__, l0State, l1State);
+    if (!(l0State || l1State || enableTaskException)) {
+        HCCL_INFO("[%s] l0State[%d] l1State[%d] enableTaskException[%d], skip aicpu profiling",
+            __func__, l0State, l1State, enableTaskException);
         return HCCL_SUCCESS;
     }
 
