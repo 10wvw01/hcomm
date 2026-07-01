@@ -398,6 +398,8 @@ target_include_directories(hccl_llt  PRIVATE
     ${ASCEND_CANN_PACKAGE_PATH}/include/ascendc/
     ${ASCEND_CANN_PACKAGE_PATH}/include/ascendc/highlevel_api/
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/asc/hccl/internal/
+    ${ASCEND_CANN_PACKAGE_PATH}/include/adv_api/hccl/internal/
+    ${ASCEND_CANN_PACKAGE_PATH}/x86_64-linux/asc/include/adv_api/hccl/internal/
 
     #next
     ${HCCL_CODE_ROOT}/src/

@@ -14,7 +14,7 @@
 #include <string>
 #define private public
 #define protected public
-#include "hccl_common_v2.h"
+#include "root_handle_v2.h"
 #include "preempt_port_manager.h"
 #undef private
 #undef protected

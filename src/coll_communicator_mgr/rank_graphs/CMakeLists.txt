@@ -14,6 +14,7 @@ set(src_list
 
 set(v2_rank_graph_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/common/conn_interface.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/common/json_parser.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/phy_topo/phy_topo.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/phy_topo_builder/phy_topo_builder.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/rank_graph/net_instance.cc
