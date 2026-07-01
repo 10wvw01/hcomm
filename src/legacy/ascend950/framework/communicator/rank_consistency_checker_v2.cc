@@ -26,20 +26,6 @@ RankConsistencyCheckerV2& RankConsistencyCheckerV2::GetInstance(const s32 &devic
     return instance[deviceLogicId];
 }
 
-HcclResult RankConsistencyCheckerV2::RecordEnvVarCrcV2(u64 buffSize)
-{
-    envVarCrcsV2_.clear();
-    std::string buffSizeStr = std::to_string(buffSize);
-    u32 crc = 0;
-    Hccl::CheckCrc checkCrc;
-    HcclResult ret = checkCrc.CalcStringCrc(buffSizeStr.c_str(), &crc);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[RankConsistencyCheckerV2::RecordEnvVarCrcV2] CalcStringCrc failed for HCCL_BUFFSIZE."), ret);
-    envVarCrcsV2_.emplace_back(std::string("HCCL_BUFFSIZE"), crc);
-    HCCL_INFO("[RankConsistencyCheckerV2::RecordEnvVarCrcV2] HCCL_BUFFSIZE=[%s], crc[%u] recorded.", buffSizeStr.c_str(), crc);
-    return HCCL_SUCCESS;
-}
-
 HcclResult RankConsistencyCheckerV2::RecordRankTableCrcV2(u32 crc)
 {
     rankTableCrcV2_.clear();
@@ -72,12 +58,6 @@ HcclResult RankConsistencyCheckerV2::GenerateCheckFrameV2(CheckFrameV2 &localFra
     CHK_PRT_RET(sRet != EOK,
         HCCL_ERROR("[RankConsistencyCheckerV2::GenerateCheckFrameV2] memset failed."), HCCL_E_INTERNAL);
 
-    // 填充环境变量CRC
-    localFrame.envCrcNum = std::min(static_cast<u32>(envVarCrcsV2_.size()), MAX_CRC_LEN_V2);
-    for (u32 i = 0; i < localFrame.envCrcNum; i++) {
-        localFrame.envCrcArray[i] = envVarCrcsV2_[i].crc;
-    }
-
     // 填充ranktable CRC
     localFrame.rankTableCrcNum = std::min(static_cast<u32>(rankTableCrcV2_.size()), MAX_CRC_LEN_V2);
     for (u32 i = 0; i < localFrame.rankTableCrcNum; i++) {
@@ -100,11 +80,6 @@ HcclResult RankConsistencyCheckerV2::CompareCheckFrameV2(const CheckFrameV2 &loc
     // 默认值是false表示相同，只有不同才会赋值true代表校验参数不一致，后续比对方法不会再赋值false
     bool isDiff = false;
     // dfx日志处理在下面函数的内部，外部不处理日志
-    // 比对环境变量CRC
-    isDiff |= CompareCrcArrayV2(
-        local.envCrcArray, remote.envCrcArray,
-        envVarCrcsV2_, "env var");
-
     // 比对ranktable CRC
     isDiff |= CompareCrcArrayV2(
         local.rankTableCrcArray, remote.rankTableCrcArray,
