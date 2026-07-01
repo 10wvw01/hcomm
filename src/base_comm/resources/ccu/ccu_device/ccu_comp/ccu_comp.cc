@@ -452,7 +452,7 @@ HcclResult CcuComponent::CreateAndImportLoopJettys(const uint8_t dieId,
 
     TpAttrInfo tpAttrInfo{};
     CHK_RET(GetLoopTpAttr(dieId, commAddr, tpAttrInfo));
-    const uint8_t errTimeout = TpMgr::CalcTaTimeout(tpAttrInfo);\
+    const uint8_t errTimeout = TpMgr::CalcTaTimeout(tpAttrInfo);
 
     for (const auto &jettyInfo : jettyInfos) {
         const auto jettyMode = jettyInfo.jettyType == CcuJettyType::CCUM_CACHED_JETTY ?
