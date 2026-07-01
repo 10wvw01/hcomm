@@ -13,9 +13,12 @@ set(rootinfo_detect_sources
     rank_info_detect_client.cc
     rank_info_detect.cc
     bootstrap_ip.cc
-    preempt_port_manager.cc
     rank_info_dispatcher.cc
     socket_agent.cc
+)
+
+set(rootinfo_detect_legacy_sources
+    ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.cc
 )
 
 set(rootinfo_detect_include_dirs
@@ -28,18 +31,23 @@ set(rootinfo_detect_include_dirs
     ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/rank_graph_builder
     ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/rank_table_info
     ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/topo_info
+    ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/rank_info_detect
     ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/topo_addr_info/include
 )
 
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
         ${rootinfo_detect_sources}
+        ${rootinfo_detect_legacy_sources}
         whitelist.cc
     )
-    target_include_directories(hcomm BEFORE PRIVATE ${rootinfo_detect_include_dirs})
+    target_include_directories(hcomm PRIVATE ${rootinfo_detect_include_dirs})
 endif()
 
 if(TARGET hccl_v2)
-    target_sources(hccl_v2 PRIVATE ${rootinfo_detect_sources})
-    target_include_directories(hccl_v2 BEFORE PRIVATE ${rootinfo_detect_include_dirs})
+    target_sources(hccl_v2 PRIVATE
+        ${rootinfo_detect_sources}
+        ${rootinfo_detect_legacy_sources}
+    )
+    target_include_directories(hccl_v2 PRIVATE ${rootinfo_detect_include_dirs})
 endif()

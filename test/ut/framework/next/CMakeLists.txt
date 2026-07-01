@@ -102,7 +102,6 @@ set(src_to_test_list
     coll_comms/rank_graphs/topo_info/ut_peer_info.cc
     coll_comms/rank_graphs/topo_info/ut_topo_info.cc
     coll_comms/rank_info_detect/ut_bootstrap_ip.cc
-    coll_comms/rank_info_detect/ut_preempt_port_manager.cc
     coll_comms/rank_info_detect/ut_rank_info_detect.cc
     coll_comms/rank_info_detect/ut_rank_info_detect_client.cc
     coll_comms/rank_info_detect/ut_rank_info_detect_service.cc
@@ -126,6 +125,7 @@ target_include_directories(hccl_utest_test_next_resource PRIVATE
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/rank_table_info
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/topo_info
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/topo/rank_info_detect
     ${HCCL_CODE_ROOT}/test/legacy/ut/framework/env_config
     ${CMAKE_CURRENT_SOURCE_DIR}/coll_comms/rank_graphs/common
     ${CMAKE_CURRENT_SOURCE_DIR}/coll_comms/rank_graphs/rank_graph_64_plus_1
