@@ -433,7 +433,7 @@ HcclResult CcuComponent::CreateAndImportLoopJettys(const uint8_t dieId,
 
     const auto &rmaBufferIter = ccuRmaBufferMap_.find(dieId);
     CHK_PRT_RET(rmaBufferIter == ccuRmaBufferMap_.end(),
-        HCCL_WARNING("[CcuComponent][%s] failed, ccu rma buffer of die[%u] is not existed, "
+        HCCL_RUN_WARNING("[CcuComponent][%s] failed, ccu rma buffer of die[%u] is not existed, "
             "devLogicId[%d].", __func__, dieId, devLogicId_),
         HcclResult::HCCL_E_NOT_FOUND);
 
@@ -452,7 +452,7 @@ HcclResult CcuComponent::CreateAndImportLoopJettys(const uint8_t dieId,
 
     TpAttrInfo tpAttrInfo{};
     CHK_RET(GetLoopTpAttr(dieId, commAddr, tpAttrInfo));
-    const uint8_t errTimeout = TpMgr::CalcTaTimeout(tpAttrInfo);
+    const uint8_t errTimeout = TpMgr::CalcTaTimeout(tpAttrInfo);\
 
     for (const auto &jettyInfo : jettyInfos) {
         const auto jettyMode = jettyInfo.jettyType == CcuJettyType::CCUM_CACHED_JETTY ?
