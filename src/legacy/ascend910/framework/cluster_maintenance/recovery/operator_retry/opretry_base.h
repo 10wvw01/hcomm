@@ -313,8 +313,8 @@ public:
     ActiveSwitchInfo switchInfo_;
     bool isAgentStateWaitResume_ = false;
     
-    bool isRecivedCmdToRunning = false;
-    bool isRecivedCmdToCheckLink = false;
+    bool isReceivedCmdToRunning = false;
+    bool isReceivedCmdToCheckLink = false;
     // server状态机储存信息
     std::map<u32, HcclAgentRetryInfo> serverSockets_;
     std::vector<u32> needRetryServerRanks_;

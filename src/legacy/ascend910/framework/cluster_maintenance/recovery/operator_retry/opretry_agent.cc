@@ -744,15 +744,15 @@ HcclResult OpRetryAgentWaitResume::ProcessEvent(RetryContext* retryCtx)
         GetReadableCmd(commandInfo.command), retryCtx->group_.c_str(), retryCtx->isAgentStateWaitResume_);
     }
     if (commandInfo.command == RESUME_CMD_RUNNING) {
-        retryCtx->isRecivedCmdToRunning = true;
+        retryCtx->isReceivedCmdToRunning = true;
     } else if (commandInfo.command == RESUME_CMD_CHECK_LINK) {
-        retryCtx->isRecivedCmdToCheckLink = true;
+        retryCtx->isReceivedCmdToCheckLink = true;
     }
-    if (!retryCtx->isAgentStateWaitResume_ && retryCtx->isRecivedCmdToRunning) {
+    if (!retryCtx->isAgentStateWaitResume_ && retryCtx->isReceivedCmdToRunning) {
         CHK_RET(CreateOpRetryAgentByState(RETRY_STATE_AGENT_RUNNING, retryCtx));
-        retryCtx->isRecivedCmdToRunning = false;
+        retryCtx->isReceivedCmdToRunning = false;
         HCCL_RUN_INFO("[OpRetry][Agent]OpRetryAgentWaitResume, set state to running");
-    } else if (!retryCtx->isAgentStateWaitResume_ && retryCtx->isRecivedCmdToCheckLink) {
+    } else if (!retryCtx->isAgentStateWaitResume_ && retryCtx->isReceivedCmdToCheckLink) {
         CHK_RET(CreateOpRetryAgentByState(RETRY_RESUME_STATE_AGENT_CHECK_LINK, retryCtx));
         HCCL_RUN_INFO("[OpRetry][Agent]OpRetryAgentWaitResume, set state to check link");
     }
