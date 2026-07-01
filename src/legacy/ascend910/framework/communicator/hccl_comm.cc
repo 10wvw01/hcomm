@@ -1544,4 +1544,9 @@ aclrtBinHandle hcclComm::GetBinHcclHandle()
     return binHcclHandle_;
 }
 
+void hcclComm::SetBinHcclHandle(aclrtBinHandle soHandle)
+{
+    binHcclHandle_ = soHandle;
+}
+
 }  // namespace hccl
