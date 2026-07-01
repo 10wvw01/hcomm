@@ -30,6 +30,7 @@ VERSION_INFO="8.5.0"
 MOCK_FWK_HLT="0"
 
 BUILD_CB_TEST="false"
+SKIP_BUILD_DEPS="off"
 
 ENABLE_UT="off"
 ENABLE_ST="off"
@@ -292,6 +293,8 @@ function usage() {
   echo "    -u, --ut       Run all unit tests (UT)"
   echo "    -s, --st       Run all system tests (ST)"
   echo "    --noexec       Run build and skip executing tests"
+  echo "    --skip-build-deps"
+  echo "                   Skip build dependency version check (apt/python tools)"
   echo ""
 }
 
@@ -334,6 +337,10 @@ while [[ $# -gt 0 ]]; do
         ;;
     --noexec)
         ENABLE_NO_EXEC="on"
+        shift
+        ;;
+    --skip-build-deps)
+        SKIP_BUILD_DEPS="on"
         shift
         ;;
     -u|--ut)
@@ -480,6 +487,13 @@ fi
 
 if [ "${COV}" == "true" ];then
     CUSTOM_OPTION="${CUSTOM_OPTION} -DENABLE_GCOV=ON"
+fi
+
+# 检查构建依赖（apt/python 包版本），依据 scripts/build_deps.json
+if [ "${SKIP_BUILD_DEPS}" != "on" ]; then
+    python3 "${CURRENT_DIR}/scripts/check_build_deps.py" \
+        ${COV:+--cov} ${CCACHE_PROGRAM:+--ccache} \
+        || { log "Error: build dependency check failed, use --skip-build-deps to bypass"; exit 1; }
 fi
 
 if [ -n "${ascend_package_path}" ];then
