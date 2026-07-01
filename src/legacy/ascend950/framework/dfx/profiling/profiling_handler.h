@@ -175,15 +175,15 @@ private:
     void StopSubscribe();
 
     void CallProfRegHostApi() const;
-    void ReportStoragedCompactInfo();
+    void ReportStoredCompactInfo();
     void ReportMc2AdditionInfo();
 
     void CallProfRegTaskTypeApi() const;
-    void ReportStoragedTaskApi();
+    void ReportStoredTaskApi();
 
     void CallProfRegHcclOpApi() const;
 
-    void ReportStoragedAdditionInfo();
+    void ReportStoredAdditionInfo();
 
     void GetHCCLReportData(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const;
     void GetProfCommonInfo(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const;

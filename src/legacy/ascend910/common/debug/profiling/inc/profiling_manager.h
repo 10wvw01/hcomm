@@ -86,12 +86,12 @@ public:
     Prof_Status GetHashKey(MsprofHashData &data) const;
     Prof_Status PluginInit() const;
     Prof_Status PluginUnInit() const;
-    HcclResult ReportStoragedTaskApi();
-    HcclResult ReportStoragedAdditionInfo();
-    HcclResult ReportStoragedCompactInfo();
-    HcclResult ClearStoragedProfilingInfo();
-    HcclResult ReportStoragedFftsInfo();
-    HcclResult ReportStoragedOpApi();
+    HcclResult ReportStoredTaskApi();
+    HcclResult ReportStoredAdditionInfo();
+    HcclResult ReportStoredCompactInfo();
+    HcclResult ClearStoredProfilingInfo();
+    HcclResult ReportStoredFftsInfo();
+    HcclResult ReportStoredOpApi();
     HcclResult CallMsprofReportNodeInfo(uint64_t beginTime, uint64_t endTime,
         const std::string profName, uint32_t threadId);
     void SetMsprofReporterCallback(MsprofReporterCallback func)
@@ -117,7 +117,7 @@ public:
     {
         isHostApiSubscribe_ = true;
         CallMsprofRegHostApi();
-        ReportStoragedCompactInfo();
+        ReportStoredCompactInfo();
         HCCL_RUN_INFO("SetHostApiSubscribe:[%d]", isHostApiSubscribe_);
     }
 
@@ -131,7 +131,7 @@ public:
     void StartAdditionInfoSubscribe()
     {
         isAdditionInfoSubscribe_ = true;
-        ReportStoragedAdditionInfo();
+        ReportStoredAdditionInfo();
         HCCL_RUN_INFO("StartAdditionInfoSubscribe:[%d]", isAdditionInfoSubscribe_);
     }
 
@@ -203,8 +203,8 @@ public:
         // profconfig同步到platform
         SetProfConfig(profconfig);
         CallMsprofRegHcclOpApi();
-        ReportStoragedOpApi();
-        ReportStoragedTaskApi();
+        ReportStoredOpApi();
+        ReportStoredTaskApi();
         isHostApiSubscribe_ = false;
         isHostHcclOpSubscribe_ = false;
         isTaskApiSubscribe_ = false;
