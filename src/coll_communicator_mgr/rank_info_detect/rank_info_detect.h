@@ -53,6 +53,7 @@ private:
     std::shared_ptr<Socket> ServerInit();
     std::shared_ptr<Socket> ClientInit(const HcclRootHandleV2 &rootHandle);
     void                    AddHostSocketWhitelist(SocketHandle &socketHandle, const std::vector<IpAddress> &hostSocketWlist);
+    u32                     GetHostListenPort();
     void                    GetRootHandle(HcclRootHandleV2 &rootHandle);
     SocketHandle            GetHostSocketHandle();
 

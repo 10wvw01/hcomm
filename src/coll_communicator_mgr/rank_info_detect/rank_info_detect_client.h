@@ -48,11 +48,9 @@ private:
     RankTableInfo                   rankTable_{};
     SocketAgent                     socketAgent_;
     std::mutex hostSocketLock_;
-    bool                            hostListenStarted_{false};
-    IpAddress                       hostListenIp_{};
-    u32                             hostListenPort_{HCCL_INVALID_PORT};
+    std::shared_ptr<Socket> hostSocket_ = nullptr;
     
-    void SetupHostListenPort(u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort);
+    void SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort);
     void SocketTearDown(u32 devPhyId);
     void Connect();
     void CheckStatus();
