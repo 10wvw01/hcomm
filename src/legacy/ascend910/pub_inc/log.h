@@ -158,77 +158,58 @@ struct TimerEntry {
             timerLevel, name.c_str(), startTime, endTime, elapsedNano);
     }
 };
+
+class HcclTimerEntries {
+public:
+    std::vector<TimerEntry> timerEntries;
+
+    HcclTimerEntries() {
+        timerEntries.reserve(20000);
+    };
+    ~HcclTimerEntries() {
+        HCCL_ERROR("~HcclTimerEntries: timerEntries.size=%d", timerEntries.size());
+        for (auto &entry : timerEntries) {
+            entry.PrintLog();
+        }
+        timerEntries.clear();
+    }
+
+    std::vector<TimerEntry>& GetTimerEntries() {
+        return timerEntries;
+    }
+};
  
 class HcclTimer {
   public:
-    static bool& startTrack() {
-        static bool startTrack = false;
-        return startTrack;
-    }
+    static bool startTrack;
+    static uint64_t timerCounter;
+    static HcclTimerEntries timerEntries;
 
-    static uint64_t& timerCounter() {
-        static uint64_t timerCounter = 0;
-        return timerCounter;
-    }
-
-    // 注意: 局部静态变量一定在全局静态变量析构后再析构
-    static std::vector<TimerEntry>& timerEntries() {
-        static std::vector<TimerEntry> timerEntries;
-        return timerEntries;
-    }
-
-    uint64_t GetCurAicpuTimestamp()
+    u64 GetCurAicpuTimestamp()
     {
         struct timespec timestamp;
         (void)clock_gettime(1, &timestamp);
-        return static_cast<uint64_t>((timestamp.tv_sec * 1000000000U) + (timestamp.tv_nsec));
+        return static_cast<u64>((timestamp.tv_sec * 1000000000U) + (timestamp.tv_nsec));
     }
+
     explicit HcclTimer(const std::string &name)
     {
-        if (!startTrack()) {
-            return;
+        if (startTrack) {
+            timerCounter++;
+            timerIdx = timerEntries.GetTimerEntries().size();
+            timerEntries.GetTimerEntries().emplace_back(GetCurAicpuTimestamp(), timerCounter, name);
         }
-        timerCounter()++;
-        timerIdx = timerEntries().size();
-        timerEntries().emplace_back(GetCurAicpuTimestamp(), timerCounter(), name);
     }
  
     ~HcclTimer()
     {
-        if (timerIdx < timerEntries().size()) {
-            timerEntries()[timerIdx].endTime = GetCurAicpuTimestamp();
-            timerCounter()--;
+        if (timerIdx < timerEntries.GetTimerEntries().size()) {
+            timerEntries.GetTimerEntries()[timerIdx].endTime = GetCurAicpuTimestamp();
+            timerCounter--;
         }
     }
- 
-    static void DumpTimerLogs() {
-        for (auto &entry : timerEntries()) {
-            entry.PrintLog();
-        }
-        timerEntries().clear();
-    }
- 
   private:
     size_t timerIdx = 0;
-};
- 
-class HcclTimerDumper {
-  public:
-    HcclTimerDumper() {
-        HcclTimer::timerEntries().reserve(20000);
-    };
-    ~HcclTimerDumper()
-    {
-        {
-            HcclTimer timer("testFunctionRAIITime");
-            {
-                HcclTimer timer1("testFunctionRAIITimeInner1");
-                HcclTimer timer2("testFunctionRAIITimeInner2");
-                HcclTimer timer3("testFunctionRAIITimeInner3");
-            }
-        }
-        HcclTimer::DumpTimerLogs();
-    }
 };
 
 #define CURRENT_FUNCTION_LOCATION std::string(__FILE__) + ":" + std::string(__func__)
