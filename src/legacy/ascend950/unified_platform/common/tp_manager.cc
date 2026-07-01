@@ -52,6 +52,10 @@ static constexpr QosKey QosMapKey(uint32_t qos) noexcept
 // MAINBOARD_PCIE_STD（PCIE 标卡）：跳过 GetTpAttr/SL 策略，固定使用 TP 列表首个 TP；
 // jetty priority（SL）取 2，为标卡 UB 互通方案约定档位，与现网标卡环境对齐。
 static constexpr uint32_t kPcieStdMappedSl = 2U;
+// TpAttr::sip/dip 为 16 字节；IPv4 映射时前 12 字节填 0，后 4 字节填 IPv4 四段地址（网络字节序）。
+static constexpr size_t kMappedIpArrayLen = 16U;
+static constexpr size_t kIpv4OctetCount = 4U;
+static constexpr size_t kIpv4MappedOffset = kMappedIpArrayLen - kIpv4OctetCount;
 
 static HcclResult IsPcieStdMainboard(uint32_t devLogicId, bool &isPcieStd)
 {
@@ -236,7 +240,7 @@ static RdmaHandle ResolveUbRdmaHandle(const bool isSync, const uint32_t devPhyId
     return RdmaHandleManager::GetInstance().GetByIp(devPhyId, locAddr);
 }
 
-static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
+static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[kMappedIpArrayLen])
 {
     if (ipv4Str == nullptr || ipArr == nullptr) {
         return HcclResult::HCCL_E_PARA;
@@ -245,14 +249,14 @@ static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
     if (inet_pton(AF_INET, ipv4Str, &addr) != 1) {
         return HcclResult::HCCL_E_PARA;
     }
-    if (memset_s(ipArr, 16U, 0, 16U) != EOK) {
+    const errno_t memsetRet = memset_s(ipArr, kMappedIpArrayLen, 0, kMappedIpArrayLen);
+    if (memsetRet != EOK) {
         return HcclResult::HCCL_E_INTERNAL;
     }
-    const uint32_t ipNet = addr.s_addr;
-    ipArr[12] = static_cast<uint8_t>(ipNet & 0xFFU);
-    ipArr[13] = static_cast<uint8_t>((ipNet >> 8U) & 0xFFU);
-    ipArr[14] = static_cast<uint8_t>((ipNet >> 16U) & 0xFFU);
-    ipArr[15] = static_cast<uint8_t>((ipNet >> 24U) & 0xFFU);
+    const auto *const ipBytes = reinterpret_cast<const uint8_t *>(&addr.s_addr);
+    for (size_t i = 0; i < kIpv4OctetCount; ++i) {
+        ipArr[kIpv4MappedOffset + i] = ipBytes[i];
+    }
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -435,7 +439,6 @@ HcclResult TpManager::StoreTpInfoResult(const RaUbGetTpInfoParam &param, TpInfo 
     auto &infoMap = GetInfoCtxMap(param.tpProtocol);
     auto &qosMap = infoMap[param.locAddr][param.rmtAddr];
     const auto qIt = qosMap.find(qosKey);
-
     if (qIt == qosMap.end()) {
         qosMap[qosKey] = TpInfoCtx{tpInfo, 1U};
         return HcclResult::HCCL_SUCCESS;
