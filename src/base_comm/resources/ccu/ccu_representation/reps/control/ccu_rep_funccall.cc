@@ -51,9 +51,6 @@ void CcuRepFuncCall::SetFuncManager(CcuRepReferenceManager *funcManager)
 void CcuRepFuncCall::SetInArg(const Variable &var)
 {
     inArgCount++;
-    if (inArgCount > FUNC_ARG_MAX) {
-        Hccl::THROW<Hccl::CcuApiException>("CcuFunc Max ArgCount = %u", FUNC_ARG_MAX);
-    }
     inArgs.push_back(CcuRepArg(var));
 }
 
@@ -69,9 +66,6 @@ void CcuRepFuncCall::SetOutArg(const Variable &var)
 void CcuRepFuncCall::SetInArg(const std::vector<Variable> &varList)
 {
     inArgCount += varList.size();
-    if (inArgCount > FUNC_ARG_MAX) {
-        Hccl::THROW<Hccl::CcuApiException>("CcuFunc Max ArgCount = %u", FUNC_ARG_MAX);
-    }
     inArgs.push_back(CcuRepArg(varList));
 }
 
