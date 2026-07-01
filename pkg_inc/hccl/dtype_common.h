@@ -1,0 +1,1 @@
+../legacy/hccl/dtype_common.h
