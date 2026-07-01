@@ -135,6 +135,7 @@ typedef struct {
             uint32_t depth;
             int8_t dbMode;
             uint8_t sl;
+            uint8_t mtu_shift;
         } roceSq;
         uint8_t raws[120];
     } contextInfo;
