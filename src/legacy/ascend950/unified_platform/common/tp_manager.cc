@@ -452,7 +452,7 @@ HcclResult TpManager::StoreTpInfoResult(const RaUbGetTpInfoParam &param, TpInfo 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult TpManager::SyncGetFirstTpAttrForSlPolicy(const RaUbGetTpInfoParam &param, const uint64_t firstTpHandle,
+HcclResult TpManager::SyncGetFirstTpAttrForSlPolicy(const RaUbGetTpInfoParam &param, uint64_t firstTpHandle,
     TpAttr &tpAttr, uint32_t &attrBitmap) const
 {
     (void)memset_s(&tpAttr, sizeof(tpAttr), 0, sizeof(tpAttr));
@@ -838,7 +838,7 @@ void TpManager::StartGetTpAttrForFirstTpDevice(const RaUbGetTpInfoParam &param, 
 }
 
 HcclResult TpManager::MapTpInfoFromTpAttr(const RaUbGetTpInfoParam &param, const RequestCtx &reqCtx, TpInfo &outTpInfo,
-    const bool isSync)
+    bool isSync)
 {
     const uint32_t tpInfoNum = reqCtx.tpInfoNum;
     const struct HccpTpInfo *baseInfoPtr =
