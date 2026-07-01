@@ -17,7 +17,7 @@
 #include "root_handle_v2.h"
 #include "hccp_peer_manager.h"
 #include "orion_adapter_rts.h"
-#include "preempt_port_manager.h"
+#include "../../legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
 #include "host_socket_handle_manager.h"
 #include "adapter_error_manager_pub.h"
 
