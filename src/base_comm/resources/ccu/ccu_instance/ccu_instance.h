@@ -34,8 +34,7 @@ public:
     CcuResult SaveKernel(CcuKernelHandle kernelHandle);
     const std::vector<CcuKernelHandle> &GetUntranslatedKernels();
 
-    
-    CcuResult BeginRegister();    
+    CcuResult BeginRegister();
     CcuResult CheckRegistering() const;
     CcuResult EndRegister();
 

@@ -88,7 +88,7 @@ CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle)
 
     CcuResult ret = ccuIns->Reset();
     if (ret != CcuResult::CCU_SUCCESS) {
-        (void)ccuIns->EndRegister(); 
+        (void)ccuIns->EndRegister();
         HCCL_ERROR("[%s] failed, Reset failed[%d], rollback register state.", __func__, ret);
         return ret;
     }
@@ -298,7 +298,7 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
 
     CHK_PRT_RET(threadHandle == 0, HCCL_ERROR("[%s] failed, thread handle is empty.", __func__), CcuResult::CCU_E_PARA);
     CHK_PRT_RET(kernelHandle == 0, HCCL_ERROR("[%s] failed, kernel handle is empty.", __func__), CcuResult::CCU_E_PARA);
-    CHK_PRT_RET(argNum > 0 && taskArgs == nullptr, HCCL_ERROR("[%s] failed, taskArgs is nullptr while argNum[%u] > 0.", __func__, argNum),CcuResult::CCU_E_PTR);
+    CHK_PRT_RET(argNum > 0 && taskArgs == nullptr, HCCL_ERROR("[%s] failed, taskArgs is nullptr while argNum[%u] > 0.", __func__, argNum), CcuResult::CCU_E_PTR);
 
     const auto *rtsThread = reinterpret_cast<hccl::Thread *>(threadHandle);
     const auto *threadStream = rtsThread->GetStream();
