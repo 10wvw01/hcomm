@@ -711,13 +711,44 @@ HcclResult AicpuTsUboeChannel::H2DResPack(std::vector<char>& buffer)
 
 HcclResult AicpuTsUboeChannel::Clean()
 {
-    // 该模式当前不支持N秒快恢
+    memTransport_.reset();
+
+    commonRes_.connVec.clear();
+    connections_.clear();
+
+    rmtNotifyVec_.clear();
+    locBufferVec_.clear();
+
+    recvData_.clear();
+    recvFinishMsg_.clear();
+    recvEidData_.clear();
+    sendData_.clear();
+    sendFinishMsg_.clear();
+    sendEidData_.clear();
+
+    bufferNum_ = 0;
+    connNum_ = 0;
+    recvDataSize_ = 0;
+    locAddr_ = Hccl::IpAddress();
+    rmtAddr_ = Hccl::IpAddress();
+
+    {
+        std::lock_guard<std::mutex> lock(remoteMemsMutex_);
+        rmtBufferVec_.clear();
+        cacheValid_ = false;
+        remoteUserMems_.clear();
+        memInfoCopies_.clear();
+        memInfoPointers_.clear();
+    }
+
+    channelStatus = ChannelStatus::INIT;
+    uboeStatus = UboeStatus::INIT;
     return HCCL_SUCCESS;
 }
 
 HcclResult AicpuTsUboeChannel::Resume()
 {
-    // 该模式当前不支持N秒快恢
+    CHK_RET(Clean());
     return HCCL_SUCCESS;
 }
 
