@@ -100,6 +100,29 @@ DevUbUbgConnection::DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddr
     jettyTimeOut = 16;
 }
 
+AivUbTpConnection::AivUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+    const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, u32 remoteRankId, const IpAddress &locIpv4Addr,
+    const IpAddress &rmtIpv4Addr, u8 qos)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, IpAddress(), IpAddress())
+{
+    tpProtocol = TpProtocol::TP;
+    
+    jfcHandle = RdmaHandleManager::GetInstance().GetJfcHandleAndCqInfo(rdmaHandle, cqInfo_, jfcMode);
+    HCCL_INFO("[%s] rdmaHandle[%llu] jfcHandle[%llu].", __func__, rdmaHandle, jfcHandle);
+    sqDepth = OPBASED_UB_SQ_DEPTH_MAX;
+}
+
+AivUbCtpConnection::AivUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+    const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, u32 remoteRankId, const IpAddress &locIpv4Addr,
+    const IpAddress &rmtIpv4Addr, u8 qos)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, IpAddress(), IpAddress())
+{
+    tpProtocol = TpProtocol::CTP;
+    jfcHandle = RdmaHandleManager::GetInstance().GetJfcHandleAndCqInfo(rdmaHandle, cqInfo_, jfcMode);
+    HCCL_INFO("[%s] rdmaHandle[%llu] jfcHandle[%llu].", __func__, rdmaHandle, jfcHandle);
+    sqDepth = OPBASED_UB_SQ_DEPTH_MAX;
+}
+
 std::vector<char> DevUbConnection::GetUniqueId() const
 {
     BinaryStream binaryStream;
