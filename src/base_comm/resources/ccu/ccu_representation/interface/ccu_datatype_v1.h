@@ -66,6 +66,7 @@ public:
     void operator=(CcuArithmeticOperator<Variable, Variable> op);
     void operator=(CcuArithmeticOperator<Variable, uint16_t> op);
     void operator=(CcuArithmeticOperator<Address, uint16_t> op);
+    void operator=(CcuArithmeticOperator<Address, Address> op);
 
     void operator=(CcuLogicOperator<Variable, Variable> op);
     void operator=(CcuLogicOperator<Variable> op);
@@ -123,6 +124,7 @@ public:
     void VarVarAppendToContext(CcuArithmeticOperator<Variable, Variable> op);
     void VarImmedAppendToContext(CcuArithmeticOperator<Variable, uint16_t> op);
     void AddrImmedAppendToContext(CcuArithmeticOperator<Address, uint16_t> op);
+    void AddrAddrAppendToContext(CcuArithmeticOperator<Address, Address> op);
 
     void VarVarLogicAppendToContext(CcuLogicOperator<Variable, Variable> op);
     void AddrLogicAppendToContext(CcuLogicOperator<Variable> op);

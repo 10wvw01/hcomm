@@ -18,7 +18,7 @@
 #include <cstdint>
 #include <unordered_map>
 
-#include "ccu_res_specs.h"
+#include "./ccu_res_specs.h"
 #include "ccu_dev_mgr_imp.h"
 
 namespace hcomm {
