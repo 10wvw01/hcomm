@@ -525,7 +525,11 @@ TransportStatus UbMemTransport::GetStatus()
         if (ubTrace) {
             g_ubTrace.socketWait.fetch_add(1, std::memory_order_relaxed);
         }
-        SaluSleep(ONE_MILLISECOND_OF_USLEEP);  // socket 没 ready 时等 1ms，避免死轮询 device
+        // 只在 socket 没 connect 上(CONNECTING/INIT)时 sleep 1ms；
+        // SENDING/RECEIVING(handshake 进行中, baseStatus 已是 SOCKET_OK)不 sleep，让循环继续检查下一条 link
+        if (baseStatus != TransportStatus::SOCKET_OK) {
+            SaluSleep(ONE_MILLISECOND_OF_USLEEP);
+        }
         return baseStatus;
     }
 
