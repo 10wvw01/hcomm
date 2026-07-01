@@ -22,6 +22,7 @@
 
 #include "socket.h"
 #include <chrono>
+#include <cstddef>
 #include <cstring>
 #include <string>
 #include <thread>
@@ -43,8 +44,9 @@
 #include "orion_adapter_rts.h"
 #include "env_config/env_config.h"
 #include "base_config.h"
-#include "topo_addr_info.h"
 #include "rank_graph_test_data_builder.h"
+
+extern "C" int TopoAddrInfoGetTopoFilePath(int phyId, char *filePath, size_t bufSize);
 
 using namespace Hccl;
 

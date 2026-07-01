@@ -36,6 +36,10 @@
 using namespace std;
 using namespace Hccl;
 
+namespace Hccl {
+std::vector<IpAddress> GetHostSocketWhitelist();
+}
+
 namespace {
 EnvHostNicConfig MakeHostNicConfig(bool whitelistDisable, bool setIfFields = true)
 {
