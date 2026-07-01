@@ -515,3 +515,77 @@ TEST_F(Mc2CompontTest, should_throw_error_when_calling_getCcuTaskInfo)
     EXPECT_THROW(mc2Compont.GetCcuTaskInfo(tilingData), InternalException);
     delete[] args;
 }
+
+/*
+ * UT for GenerateAlgoTemplates / GenerateAlgoTemplatesV2 translate-failed exception path.
+ * Covers the modified log string: "CcuInstruction translate failed, ..."
+ */
+
+/* Covers line 331: GenerateAlgoTemplates V1 throw "CcuInstruction translate failed".
+ * Call GenerateAlgoTemplates directly with V1 tiling. FakeCollAlgComponent appends
+ * un-init'd CcuInstructionAllGatherMesh1D → GetTaskArg() returns nullptr → Translate
+ * returns empty taskParams → THROW. */
+TEST_F(Mc2CompontTest, should_throw_when_GenerateAlgoTemplates_translate_returns_empty)
+{
+    CommunicatorImpl comm;
+    comm.rankSize = 2;
+    comm.opExecuteConfig.accState = AcceleratorState::CCU_MS;
+    comm.curAlgName = "";
+    comm.collAlgComponent = std::make_shared<FakeCollAlgComponent>();
+    MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).stubs().will(ignoreReturnValue());
+    CollServiceDeviceMode collService{&comm};
+    collService.GetCcuInsPreprocessor()->isRollback = true;
+    comm.collService = &collService;
+    comm.socketManager = std::make_unique<SocketManager>(comm, 0, 0, 0);
+    MOCKER_CPP(&CcuInsPreprocessor::Preprocess).stubs();
+
+    Mc2Compont mc2Compont{&comm};
+
+    Mc2Tiling mc2Tiling;
+    mc2Tiling.version = UNKNOWN_TILING_V1;
+    mc2Tiling.commConfigNum = 1;
+    mc2Tiling.commConfig.opType = AicpuComType::HCCL_CMD_ALLTOALLV;
+    mc2Tiling.commConfig.reduceType = HcclReduceOp::HCCL_REDUCE_PROD;
+    mc2Tiling.commConfig.dataType = HcclDataType::HCCL_DATA_TYPE_FP32;
+    mc2Tiling.commConfig.outputDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
+
+    std::unordered_set<uint64_t> algoTemplateRequire;
+    EXPECT_THROW(mc2Compont.GenerateAlgoTemplates(&mc2Tiling, algoTemplateRequire), InternalException);
+}
+
+/* Covers line 390: GenerateAlgoTemplatesV2 throw "CcuInstruction translate failed".
+ * Call GenerateAlgoTemplatesV2 directly with V2 tiling. FakeCollAlgComponent appends
+ * un-init'd CcuInstructionAllGatherMesh1D → GetTaskArg() returns nullptr → Translate
+ * returns empty taskParams → THROW. */
+TEST_F(Mc2CompontTest, should_throw_when_GenerateAlgoTemplatesV2_translate_returns_empty)
+{
+    CommunicatorImpl comm;
+    comm.rankSize = 2;
+    comm.opExecuteConfig.accState = AcceleratorState::CCU_MS;
+    comm.curAlgName = "";
+    comm.collAlgComponent = std::make_shared<FakeCollAlgComponent>();
+    MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).stubs().will(ignoreReturnValue());
+    CollServiceDeviceMode collService{&comm};
+    collService.GetCcuInsPreprocessor()->isRollback = true;
+    comm.collService = &collService;
+    comm.socketManager = std::make_unique<SocketManager>(comm, 0, 0, 0);
+    MOCKER_CPP(&CcuInsPreprocessor::Preprocess).stubs();
+
+    Mc2Compont mc2Compont{&comm};
+
+    void* mem = malloc(sizeof(Mc2InitTilingInner) + sizeof(Mc2CcTilingInner));
+    Mc2InitTilingInner *mc2TilingPtr = reinterpret_cast<Mc2InitTilingInner *>(mem);
+    mc2TilingPtr->version = UNKNOWN_TILING_V2;
+    mc2TilingPtr->mc2HcommCnt = 1;
+    mc2TilingPtr->offset[0] = sizeof(Mc2InitTilingInner);
+    Mc2CcTilingInner *commConfigPtr = reinterpret_cast<Mc2CcTilingInner *>(reinterpret_cast<uint8_t *>(mc2TilingPtr) + mc2TilingPtr->offset[0]);
+    commConfigPtr->opType = AicpuComType::HCCL_CMD_ALLTOALLV;
+    commConfigPtr->reduceType = HcclReduceOp::HCCL_REDUCE_PROD;
+    commConfigPtr->srcDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
+    commConfigPtr->dstDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
+
+    std::unordered_set<uint64_t> algoTemplateRequire;
+    EXPECT_THROW(mc2Compont.GenerateAlgoTemplatesV2(mc2TilingPtr, algoTemplateRequire), InternalException);
+
+    free(mc2TilingPtr);
+}
