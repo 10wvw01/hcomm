@@ -15,7 +15,7 @@
 #include "hccp_tlv.h"
 #include "hccp_tlv_hdc_mgr.h"
 
-#include "ccu_res_specs.h"
+#include "./ccu_res_specs.h"
 #include "ccu_pfe_cfg_mgr.h"
 #include "ccu_comp.h"
 #include "ccu_res_batch_allocator.h"
