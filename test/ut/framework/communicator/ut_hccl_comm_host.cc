@@ -215,3 +215,18 @@ TEST_F(HcclCommHostTest, Ut_BinaryUnLoad_When_BinHandleNotNullAndUnloadSuccess_E
 
     EXPECT_EQ(hcclCommPtr->binHandle_, nullptr);
 }
+/* Covers the modified log string: "binHcclHandle failed" (line 473) */
+TEST_F(HcclCommHostTest, Ut_BinaryUnLoad_When_BinHcclHandleNotNullAndUnloadFailed_Expect_WarningLog)
+{
+    std::shared_ptr<hccl::hcclComm> hcclCommPtr = std::make_shared<hccl::hcclComm>(1, 1, "test_comm");
+
+    hcclCommPtr->binHcclHandle_ = reinterpret_cast<aclrtBinHandle>(0x5678);
+
+    MOCKER(aclrtBinaryUnLoad)
+        .stubs()
+        .will(returnValue(1));
+
+    hcclCommPtr->BinaryUnLoad();
+
+    EXPECT_EQ(hcclCommPtr->binHcclHandle_, nullptr);
+}
