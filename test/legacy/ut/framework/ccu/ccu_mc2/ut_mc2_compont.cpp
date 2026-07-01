@@ -515,3 +515,79 @@ TEST_F(Mc2CompontTest, should_throw_error_when_calling_getCcuTaskInfo)
     EXPECT_THROW(mc2Compont.GetCcuTaskInfo(tilingData), InternalException);
     delete[] args;
 }
+// Fake CcuInstruction whose GetTaskArg returns nullptr, causing Translate to return empty
+class FakeCcuInstructionEmptyTranslate : public CcuInstruction {
+public:
+    FakeCcuInstructionEmptyTranslate() : CcuInstruction() {}
+    std::unique_ptr<CcuTaskArg> GetTaskArg() const override
+    {
+        return nullptr;
+    }
+    std::unique_ptr<CcuCtxArg> GetCtxArg() const override
+    {
+        return nullptr;
+    }
+    std::string Describe() const override
+    {
+        return "FakeCcuInstructionEmptyTranslate";
+    }
+};
+
+class FakeCollAlgComponentEmptyTranslate : public CollAlgComponent {
+public:
+    FakeCollAlgComponentEmptyTranslate() : CollAlgComponent(nullptr, DevType::DEV_TYPE_950, 0, 1) {};
+    HcclResult Orchestrate(const CollAlgOperator &op, const CollAlgParams &params,
+                           const string &algName, InsQuePtr queue) override
+    {
+        queue->Append(std::move(std::make_unique<FakeCcuInstructionEmptyTranslate>()));
+        return HCCL_SUCCESS;
+    }
+    HcclResult Orchestrate(const CollAlgOperator &op, const CollAlgParams &params,
+                           const string &algName, PrimQuePtr queue) override
+    {
+        return HCCL_SUCCESS;
+    }
+};
+
+// Test: GenerateAlgoTemplatesV2 throws InternalException when CcuInstruction::Translate returns empty
+TEST_F(Mc2CompontTest, should_throw_when_GenerateAlgoTemplatesV2_translate_returns_empty)
+{
+    CommunicatorImpl comm;
+    comm.opExecuteConfig.accState = AcceleratorState::CCU_MS;
+    MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).stubs().will(ignoreReturnValue());
+    CollServiceDeviceMode collService{&comm};
+    collService.GetCcuInsPreprocessor()->isRollback = false;
+    comm.collService = &collService;
+    comm.socketManager = std::make_unique<SocketManager>(comm, 0, 0, 0);
+    MOCKER_CPP(&CcuInsPreprocessor::Preprocess).stubs();
+
+    Mc2Compont mc2Compont{&comm};
+    MOCKER_CPP(&CommunicatorImpl::SetCommExecuteConfig).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&CommunicatorImpl::SelectCollService).stubs().will(ignoreReturnValue());
+
+    std::shared_ptr<FakeCollAlgComponentEmptyTranslate> collAlgComponent =
+        std::make_shared<FakeCollAlgComponentEmptyTranslate>();
+    comm.collAlgComponent = collAlgComponent;
+
+    comm.currentCollOperator = std::make_unique<CollOperator>();
+    comm.currentCollOperator->opType = OpType::ALLREDUCE;
+    comm.currentCollOperator->opMode = OpMode::OPBASE;
+
+    // Setup tiling data for GenerateAlgoTemplatesV2
+    void *mem = malloc(sizeof(Mc2InitTilingInner) + sizeof(Mc2CcTilingInner));
+    Mc2InitTilingInner *mc2TilingPtr = reinterpret_cast<Mc2InitTilingInner *>(mem);
+    mc2TilingPtr->version = 100;
+    mc2TilingPtr->mc2HcommCnt = 1;
+    mc2TilingPtr->offset[0] = sizeof(Mc2InitTilingInner);
+    Mc2CcTilingInner *commConfigPtr =
+        reinterpret_cast<Mc2CcTilingInner *>(reinterpret_cast<uint8_t *>(mc2TilingPtr) + mc2TilingPtr->offset[0]);
+    commConfigPtr->opType = AicpuComType::HCCL_CMD_ALLTOALLV;
+    commConfigPtr->reduceType = HcclReduceOp::HCCL_REDUCE_PROD;
+    commConfigPtr->srcDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
+    commConfigPtr->dstDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
+
+    std::unordered_set<uint64_t> algoTemplateRequire;
+    EXPECT_THROW(mc2Compont.GenerateAlgoTemplatesV2(mc2TilingPtr, algoTemplateRequire), InternalException);
+
+    free(mem);
+}
