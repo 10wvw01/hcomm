@@ -169,13 +169,9 @@ HcclResult CcuResBatchAllocator::PreAllocBlockRes()
                 blockInfo.id        = k;
                 blockInfo.startId   = startId + k * blockSize;
                 blockInfo.num       = blockSize;
-                bool allocated = false;
-                if (armX86Ccu0Flag) {
-                    // A+X形态，PCIE连接到IOdie0，导致IOdie0上连接PCIE的CCUA0无法使用，分配MS资源时需要跳过CCUA0
-                    // 给要分给CCUA0的块，设置成已分配过，防止后续分给算法使用
-                    allocated = k % CCUA_NUM == 0;
-                }
-                blockInfo.allocated = allocated;
+                // A+X形态，PCIE连接到IOdie0，导致IOdie0上连接PCIE的CCUA0无法使用，分配MS资源时需要跳过CCUA0
+                // 给要分给CCUA0的块，设置成已分配过，防止后续分给算法使用
+                blockInfo.allocated = armX86Ccu0Flag ? k % CCUA_NUM == 0;
                 blockInfo.handle    = 0;
                 tempBlocks.emplace_back(blockInfo);
             }
