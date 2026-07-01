@@ -30,6 +30,7 @@ set(hccl_llt_stub
     ${HCCL_LLT_ROOT}/stub/llt_next_orion_stub.cc
     ${HCCL_LLT_ROOT}/stub/llt_next_hccp_stub.cc
     ${HCCL_LLT_ROOT}/stub/llt_hccl_stub_rank_graph.cc
+    ${HCCL_LLT_ROOT}/stub/llt_next_rootinfo_stub.cc
 
     ${HCCL_LLT_ROOT}/stub/llt_next_orion_ccu_stub.cc
 
