@@ -1,1 +1,0 @@
-../legacy/hccl/hccl_inner.h

@@ -1,1 +1,0 @@
-../legacy/hccl/base.h
