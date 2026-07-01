@@ -24,11 +24,13 @@
 #include "env_config/env_config.h"
 #include "root_handle_v2.h"
 #include "bootstrap_ip.h"
-#include "root_info_listen.h"
+#include "preempt_port_manager.h"
 #include "adapter_error_manager_pub.h"
 
 namespace Hccl {
 
+constexpr u32 HOST_CONTROL_BASE_PORT = 60000;  // 控制面起始port
+constexpr u32 HCCL_WHITELIST_ON = 1;
 constexpr u32 HOST_SOCKET_CONN_LIMIT = 8;  // HCCL_AISERVER_DEVICE_NUM (8)
 
 namespace {
@@ -74,6 +76,9 @@ void RankInfoDetect::SetupServer(HcclRootHandleV2 &rootHandle)
     CHK_PRT_THROW(hostIp_.IsInvalid(), HCCL_ERROR("[RankInfoDetect::%s] get hostIp fail.", __func__),
         InternalException, "get hostIp fail");
 
+    // 获取端口号port
+    hostPort_ = GetHostListenPort();
+
     // 1. 创建serverSocket，为serverSocket添加白名单，启动监听
     shared_ptr<Socket> serverSocket = ServerInit();
 
@@ -114,15 +119,19 @@ shared_ptr<Socket> RankInfoDetect::ServerInit()
 {
     HCCL_DEBUG("[RankInfoDetect::%s] server init start.", __func__);
 
-    HcclResult ret = StartRootInfoListen(devPhyId_, hostIp_, hostPort_, hostPort_);
-    CHK_PRT_THROW(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[RankInfoDetect::%s] start rootInfo listen failed, ret[0x%016llx].",
-            __func__, HCCL_ERROR_CODE(ret)),
-        InternalException, "start rootInfo listen failed");
-
     SocketHandle hccpHostSocketHandle = GetHostSocketHandle();
     std::shared_ptr<Socket> serverSocket = std::make_shared<Socket>(
         hccpHostSocketHandle, hostIp_, hostPort_, hostIp_, "server", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
+    if (hostPort_ == HCCL_INVALID_PORT) {
+        auto portRange = EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange();
+        if (portRange.empty()) {
+            SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15};
+            portRange.push_back(defaultRange);
+        }
+        PreemptPortManager::GetInstance(devLogicId_).ListenPreempt(serverSocket, portRange, hostPort_);
+    } else {
+        serverSocket->Listen();
+    }
 
     HCCL_INFO("[RankInfoDetect::%s] serverSocket[%s] listen success.", __func__, serverSocket->Describe().c_str());
     return serverSocket;
@@ -223,9 +232,44 @@ void RankInfoDetect::SetupRankInfoDetectService(shared_ptr<Socket> serverSocket,
 
     HCCL_INFO("[RankInfoDetect::%s] end, status idle.", __func__);
 
+    // 确保root info流程先销毁server socket 再返回
+    // 可能失败，需要将错误状态带出
+    EXCEPTION_CATCH(serverSocket->Destroy(), hasException = true);
     HrtResetDevice(devLogicId);
 
+    // 若有异常则设置error状态退出
+    if(hasException == true) {
+        g_detectServerStatus_.EmplaceAndUpdate(hostPort, 
+            [](volatile u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_ERROR; });
+        HCCL_ERROR("[RankInfoDetect::%s] Destroy end, status error.", __func__);
+        return;
+    }
+    
     HCCL_INFO("[RankInfoDetect::%s] end.", __func__);
+}
+
+u32 RankInfoDetect::GetHostListenPort()
+{
+    // 端口监听范围配置
+    u32 listenPort = HCCL_INVALID_PORT;
+    auto portRange = EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange();
+    if (portRange.size() > 0) {
+        HCCL_INFO("[RankInfoDetect::%s] SocketPortRange is configured.", __func__);
+        return listenPort;
+    }
+
+    // Host网卡起始端口号
+    u32 basePort = EnvConfig::GetInstance().GetHostNicConfig().GetIfBasePort();
+    if (basePort != HCCL_INVALID_PORT) {
+        listenPort = basePort + devPhyId_;
+        HCCL_INFO("[RankInfoDetect::%s] BasePort is configured, listenPort[%u].", __func__, listenPort);
+        return listenPort;
+    }
+
+    // 无环境变量设置，返回HCCL_INVALID_PORT触发PreemptPortManager轮询查找端口[60000, 60015]
+    listenPort = HCCL_INVALID_PORT;
+    HCCL_INFO("[RankInfoDetect::%s] No port configuration, using default port range[%u, %u]", __func__, HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15);
+    return listenPort;
 }
 
 void RankInfoDetect::GetRootHandle(HcclRootHandleV2 &rootHandle)
