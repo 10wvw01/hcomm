@@ -26,12 +26,14 @@ public:
         const std::vector<HcommChannelDesc> &hcommDescs,
         uint32_t channelNum,
         CollCommConfigConsistency &collCommConfigConsistency,
-        const std::string &commTag);
+        const std::string &commTag,
+        CommEngine engine);
     HcclResult ExchangeUserInfo(
         const std::vector<Hccl::Socket*> &sockets,
         const std::vector<u32> &remoteRanks,
         const std::vector<HcommSocketRole> &roles,
-        CollCommConfigConsistency &collCommConfigConsistency);
+        CollCommConfigConsistency &collCommConfigConsistency,
+        CommEngine engine);
     HcclResult BatchExchangeFixedData(
         const std::vector<Hccl::Socket*> &sockets,
         const std::vector<u32> &remoteRanks,
