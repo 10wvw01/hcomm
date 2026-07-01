@@ -17,6 +17,7 @@
 #include "host_socket_handle_manager.h"
 #include "orion_adapter_hccp.h"
 #include "orion_adapter_rts.h"
+#include "../../../src/legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
 #include "socket.h"
 #include "socket_manager.h"
 #include "topo_addr_info.h"
@@ -112,6 +113,31 @@ void HccpPeerManager::DeInit(s32 deviceLogicId)
 
 void Socket::Close()
 {
+}
+
+void Socket::StopListen()
+{
+}
+
+PreemptPortManager& PreemptPortManager::GetInstance(s32 deviceLogicId)
+{
+    (void)deviceLogicId;
+    alignas(PreemptPortManager) static unsigned char storage[sizeof(PreemptPortManager)] = {};
+    return *reinterpret_cast<PreemptPortManager *>(storage);
+}
+
+void PreemptPortManager::ListenPreempt(const std::shared_ptr<Socket> &listenSocket,
+    const std::vector<SocketPortRange> &portRange, u32 &usePort)
+{
+    (void)listenSocket;
+    if (!portRange.empty()) {
+        usePort = portRange.front().min;
+    }
+}
+
+void PreemptPortManager::Release(const std::shared_ptr<Socket> &listenSocket)
+{
+    (void)listenSocket;
 }
 
 HostBuffer::HostBuffer(uintptr_t devAddr, std::size_t devSize) : Buffer(devSize), selfOwned(false)
