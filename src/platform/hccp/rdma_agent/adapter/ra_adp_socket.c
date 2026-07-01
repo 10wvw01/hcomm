@@ -271,15 +271,13 @@ int RaRsWaitSocketReady(char *inBuf, char *outBuf, int *outLen, int *opResult, i
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpSocketInfoData), sizeof(struct MsgHead), rcvBufLen, opResult);
     HCCP_CHECK_PARAM_LEN_RET_HOST(socketInfoData->txData.num, 0, MAX_SOCKET_NUM, opResult);
 
-    /* 本地查 RsGetSockets(不走 HDC), connect 线程(client)和 epoll 线程(server)在后台刷新 state */
+    /* 本地查 RsGetSockets(不走 HDC), connect 线程(client)和 epoll 线程(server)在后台刷新 state。
+       socket 还没创建/还没连上时 RsGetSockets 可能返回 0(没 ready)或负数(socket 不存在等)。
+       这些都当"没 ready" → re-queue，只有 > 0(有 socket 连上)才算 ready。 */
     *opResult = gSocketOps.getSockets(socketInfoData->txData.role, socketInfoData->txData.conn,
         socketInfoData->txData.num);
-    if (*opResult < 0) {
-        hccp_err("wait_socket_ready get sockets failed ret[%d].", *opResult);
-        return 0;
-    }
-    if (*opResult == 0) {
-        /* 没有 socket ready(client 没 connect 完 / server 没 accept 到), 告诉 worker re-queue */
+    if (*opResult <= 0) {
+        /* 没 ready(client 没 connect 完 / server 没 accept 到 / socket 还没创建), re-queue */
         *opResult = -EAGAIN;
         return 0;
     }
