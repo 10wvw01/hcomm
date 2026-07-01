@@ -711,13 +711,65 @@ HcclResult AicpuTsUboeChannel::H2DResPack(std::vector<char>& buffer)
 
 HcclResult AicpuTsUboeChannel::Clean()
 {
-    // 该模式当前不支持N秒快恢
+    if (channelDesc_.socket == nullptr && socket_ != nullptr) {
+        (void)SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
+        socket_ = nullptr;
+    }
+    serverSocket_.reset();
+    memTransport_.reset();
+
+    commonRes_.connVec.clear();
+    commonRes_.notifyVec.clear();
+    commonRes_.bufferVec.clear();
+    bufferVecTemp_.clear();
+
+    connections_.clear();
+    localRmaBuffers_.clear();
+    localNotifies_.clear();
+
+    rmtNotifyVec_.clear();
+    locBufferVec_.clear();
+
+    recvData_.clear();
+    recvFinishMsg_.clear();
+    recvEidData_.clear();
+    sendData_.clear();
+    sendFinishMsg_.clear();
+    sendEidData_.clear();
+
+    bufferNum_ = 0;
+    connNum_ = 0;
+    recvDataSize_ = 0;
+    locAddr_ = Hccl::IpAddress();
+    rmtAddr_ = Hccl::IpAddress();
+
+    {
+        std::lock_guard<std::mutex> lock(remoteMemsMutex_);
+        rmtBufferVec_.clear();
+        cacheValid_ = false;
+        remoteUserMems_.clear();
+        memInfoCopies_.clear();
+        memInfoPointers_.clear();
+    }
+
+    channelStatus = ChannelStatus::INIT;
+    uboeStatus = UboeStatus::INIT;
     return HCCL_SUCCESS;
 }
 
 HcclResult AicpuTsUboeChannel::Resume()
 {
-    // 该模式当前不支持N秒快恢
+    CHK_RET(Clean());
+
+    CHK_RET(BuildSocket());
+    CHK_RET(BuildNotify());
+
+    localRmaBuffers_.clear();
+    commonRes_.bufferVec.clear();
+    CHK_RET(BuildBuffer(bufs_));
+
+    channelStatus = ChannelStatus::INIT;
+    uboeStatus = UboeStatus::INIT;
     return HCCL_SUCCESS;
 }
 
