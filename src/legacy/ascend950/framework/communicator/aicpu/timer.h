@@ -59,7 +59,7 @@ class HcclTimerAICPU {
         return static_cast<uint64_t>((timestamp.tv_sec * 1000000000U) + (timestamp.tv_nsec));
     }
 
-    explicit HcclTimer(const std::string &name)
+    explicit HcclTimerAICPU(const std::string &name)
     {
         if (!startTrack) {
             return;
@@ -69,7 +69,7 @@ class HcclTimerAICPU {
         timerEntries.GetTimerEntries().emplace_back(GetCurAicpuTimestamp(), timerCounter, name);
     }
  
-    ~HcclTimer()
+    ~HcclTimerAICPU()
     {
         if (timerIdx < timerEntries.GetTimerEntries().size()) {
             timerEntries.GetTimerEntries()[timerIdx].endTime = GetCurAicpuTimestamp();
