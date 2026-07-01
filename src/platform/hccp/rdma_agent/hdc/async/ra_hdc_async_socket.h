@@ -47,4 +47,6 @@ int RaHdcSocketBatchConnectAsync(unsigned int phyId, struct SocketConnectInfoT c
 int RaHdcSocketBatchCloseAsync(unsigned int phyId, struct SocketCloseInfoT conn[], unsigned int num,
     void **reqHandle);
 void RaHdcAsyncHandleSocketBatchClose(struct RaRequestHandle *reqHandle);
+int RaHdcSocketWaitReadyAsync(unsigned int phyId, unsigned int role, struct SocketInfoT conn[],
+    unsigned int num, void **reqHandle);
 #endif // RA_ASYNC_SOCKET_H

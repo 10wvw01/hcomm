@@ -45,6 +45,7 @@ int RaRsSocketListenStop(char *inBuf, char *outBuf, int *outLen, int *opResult, 
 int RaRsGetSockets(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
 int RaRsSocketRecv(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
 int RaRsSocketSend(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
+int RaRsWaitSocketReady(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
 int RaRsSocketInit(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
 int RaRsSocketDeinit(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
 int RaRsSocketWhiteListAdd(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);

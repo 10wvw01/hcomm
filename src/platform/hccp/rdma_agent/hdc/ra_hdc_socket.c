@@ -209,7 +209,7 @@ STATIC int RaGetIpAndTagInfo(union OpSocketInfoData *socketInfoData, struct RaSo
     return 0;
 }
 
-STATIC int RaAssembleSockets(union OpSocketInfoData *socketInfoData, struct SocketInfoT *conn,
+int RaAssembleSockets(union OpSocketInfoData *socketInfoData, struct SocketInfoT *conn,
     unsigned int num, const int sockFd[], size_t sockFdLen)
 {
     unsigned int i;

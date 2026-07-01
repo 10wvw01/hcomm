@@ -128,11 +128,14 @@ private:
     u32                totalRecvSize{0}; // 接受缓冲区已接受总数据量
 
     void GetOneSocket();
+    void GetOneSocketAsync();
 
     bool CheckStartRequestResult();
     bool CheckSendRequestResult();
     bool CheckRecvRequestResult();
     void PrintErrorSocketInfo();
+
+    RequestHandle waitReadyHandle_{0};  /* async WAIT_SOCKET_READY 的 handle */
 };
 
 } // namespace Hccl

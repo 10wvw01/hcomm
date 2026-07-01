@@ -85,6 +85,8 @@ HCCP_ATTRI_VISI_DEF int RaSocketListenStop(struct SocketListenInfoT conn[], unsi
 */
 HCCP_ATTRI_VISI_DEF int RaGetSockets(unsigned int role, struct SocketInfoT conn[], unsigned int num,
     unsigned int *connectedNum);
+HCCP_ATTRI_VISI_DEF int RaSocketWaitReadyAsync(unsigned int role, struct SocketInfoT conn[], unsigned int num,
+    void **reqHandle);
 
 /**
  * @ingroup libsocket

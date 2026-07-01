@@ -234,6 +234,7 @@ HcclResult hrtRaSocketBatchConnect(struct SocketConnectInfoT conn[], u32 num, u3
     std::function<bool()> needStop = []() { return false; });
 HcclResult hrtRaSocketBatchClose(struct SocketCloseInfoT conn[], u32 num, u32 maxLen = MAX_VALUE_U32);
 s32 hrtRaGetSockets(u32 role, struct SocketInfoT conn[], u32 num, u32 *connectedNum);
+s32 hrtRaSocketWaitReadyAsync(u32 role, struct SocketInfoT conn[], u32 num, void **reqHandle);
 HcclResult hrtRaNonBlockGetSockets(u32 role, struct SocketInfoT conn[], u32 num, u32 *connectedNum);
 HcclResult hrtRaBlockGetSockets(u32 role, struct SocketInfoT conn[], u32 num);
 HcclResult hrtRaSocketNonBlockSendHeterog(const FdHandle fdHandle, const void *data, u64 size, u64 *sentSize);

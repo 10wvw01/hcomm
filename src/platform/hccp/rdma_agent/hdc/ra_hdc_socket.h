@@ -247,3 +247,4 @@ int RaHdcGetVnicIpInfosV1(unsigned int phyId, enum IdType type, unsigned int ids
 int RaHdcGetVnicIpInfos(unsigned int phyId, enum IdType type, unsigned int ids[], unsigned int num,
     struct IpInfo infos[]);
 #endif // RA_HDC_SOCKET_H
+int RaAssembleSockets(union OpSocketInfoData *socketInfoData, struct SocketInfoT *conn, unsigned int num, const int sockFd[], size_t sockFdLen);

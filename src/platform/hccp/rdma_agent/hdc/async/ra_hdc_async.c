@@ -89,6 +89,7 @@ struct RaAsyncOpHandle gRaAsyncOpHandle[] = {
         sizeof(union OpSocketListenData)},
     {RA_RS_SOCKET_LISTEN_STOP, SOCKET_OP, NULL, sizeof(union OpSocketListenData)},
     {RA_RS_SOCKET_CONN, SOCKET_OP, NULL, sizeof(union OpSocketConnectData)},
+    {RA_RS_WAIT_SOCKET_READY, SOCKET_OP, NULL, sizeof(union OpSocketInfoData)},
     {RA_RS_SOCKET_CLOSE, SOCKET_OP, RaHdcAsyncHandleSocketBatchClose, sizeof(union OpSocketCloseData)},
     {RA_RS_HDC_SESSION_CLOSE, OTHERS, NULL, sizeof(union OpHdcCloseData)},
 };

@@ -1252,6 +1252,15 @@ s32 hrtRaGetSockets(u32 role, struct SocketInfoT conn[], u32 num, u32 *connected
     return DlRaFunction::GetInstance().dlRaGetSockets(role, conn, num, connectedNum);
 }
 
+s32 hrtRaSocketWaitReadyAsync(u32 role, struct SocketInfoT conn[], u32 num, void **reqHandle)
+{
+    auto &dl = DlRaFunction::GetInstance();
+    if (!dl.dlRaSocketWaitReadyAsync) {
+        return -ENOSYS;  /* 旧版 hcomm 不支持, fallback 到 sync */
+    }
+    return dl.dlRaSocketWaitReadyAsync(role, conn, num, reqHandle);
+}
+
 HcclResult hrtRaNonBlockGetSockets(u32 role, struct SocketInfoT conn[], u32 num, u32 *connectedNum)
 {
     CHK_PTR_NULL(conn);

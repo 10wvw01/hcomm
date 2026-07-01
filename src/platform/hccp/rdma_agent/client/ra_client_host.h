@@ -26,6 +26,8 @@ struct RaSocketOps {
     int (*raSocketListenStart)(unsigned int phyId, struct SocketListenInfoT conn[], unsigned int num);
     int (*raSocketListenStop)(unsigned int phyId, struct SocketListenInfoT conn[], unsigned int num);
     int (*raGetSockets)(unsigned int phyId, unsigned int role, struct SocketInfoT conn[], unsigned int num);
+    int (*raWaitSocketReady)(unsigned int phyId, unsigned int role, struct SocketInfoT conn[],
+        unsigned int num, void **reqHandle);
     int (*raSocketSend)(unsigned int phyId, const void *handle,
             const void *data, unsigned long long size);
     int (*raSocketRecv)(unsigned int phyId, const void *handle, void *data, unsigned long long size);

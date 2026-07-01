@@ -576,6 +576,8 @@ RaSocketFdHandleParam RaGetOneSocket(u32 role, RaSocketGetParam &param);
 
 using RequestHandle = u64;
 
+RequestHandle RaGetOneSocketAsync(u32 role, RaSocketGetParam &param);
+
 MAKE_ENUM(ReqHandleResult, COMPLETED, NOT_COMPLETED, SOCK_E_AGAIN, INVALID_PARA);
 
 ReqHandleResult HrtRaGetAsyncReqResult(RequestHandle &reqHandle);

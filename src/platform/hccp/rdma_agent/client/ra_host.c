@@ -23,6 +23,7 @@
 #include "ra_hdc_rdma_notify.h"
 #include "ra_hdc_rdma.h"
 #include "ra_hdc_socket.h"
+#include "ra_hdc_async_socket.h"
 #include "ra_peer.h"
 #include "ra_peer_socket.h"
 #include "ra_rs_comm.h"
@@ -40,6 +41,7 @@ struct RaSocketOps gRaHdcSocketOps = {
     .raSocketListenStart = RaHdcSocketListenStart,
     .raSocketListenStop = RaHdcSocketListenStop,
     .raGetSockets = RaHdcGetSockets,
+    .raWaitSocketReady = RaHdcSocketWaitReadyAsync,
     .raSocketSend = RaHdcSocketSend,
     .raSocketRecv = RaHdcSocketRecv,
     .raGetClientSocketErrInfo = NULL,
@@ -61,6 +63,7 @@ struct RaSocketOps gRaPeerSocketOps = {
     .raSocketListenStart = RaPeerSocketListenStart,
     .raSocketListenStop = RaPeerSocketListenStop,
     .raGetSockets = RaPeerGetSockets,
+    .raWaitSocketReady = NULL,
     .raSocketSend = RaPeerSocketSend,
     .raSocketRecv = RaPeerSocketRecv,
     .raGetClientSocketErrInfo = RaPeerGetClientSocketErrInfo,
@@ -904,6 +907,38 @@ HCCP_ATTRI_VISI_DEF int RaGetSockets(unsigned int role, struct SocketInfoT conn[
 
     *connectedNum = 0;
     return ConverReturnCode(SOCKET_OP, ret);
+}
+
+HCCP_ATTRI_VISI_DEF int RaSocketWaitReadyAsync(unsigned int role, struct SocketInfoT conn[], unsigned int num,
+    void **reqHandle)
+{
+    unsigned int i;
+    struct RaSocketHandle *socketHandle = NULL;
+    unsigned int phyId;
+
+    CHK_PRT_RETURN(conn == NULL || reqHandle == NULL || num == 0 || num > MAX_SOCKET_NUM,
+        hccp_err("[wait_ready][ra_socket]conn or req_handle is NULL or num[%u] invalid", num),
+        ConverReturnCode(SOCKET_OP, -EINVAL));
+
+    for (i = 0; i < num; i++) {
+        socketHandle = (struct RaSocketHandle *)conn[i].socketHandle;
+        if (socketHandle == NULL || socketHandle->socketOps == NULL ||
+            socketHandle->socketOps->raWaitSocketReady == NULL) {
+            hccp_err("[wait_ready][ra_socket]socket_handle or func is NULL");
+            return ConverReturnCode(SOCKET_OP, -EINVAL);
+        }
+        phyId = socketHandle->rdevInfo.phyId;
+        CHK_PRT_RETURN(phyId >= RA_MAX_PHY_ID_NUM,
+            hccp_err("[wait_ready][ra_socket]phyId(%u) must smaller than %u", phyId, RA_MAX_PHY_ID_NUM),
+            ConverReturnCode(SOCKET_OP, -EINVAL));
+    }
+
+    int ret = socketHandle->socketOps->raWaitSocketReady(phyId, role, conn, num, reqHandle);
+    if (ret != 0) {
+        hccp_err("[wait_ready][ra_socket]async wait failed ret(%d) phyId(%u)", ret, phyId);
+        return ConverReturnCode(SOCKET_OP, ret);
+    }
+    return 0;
 }
 
 HCCP_ATTRI_VISI_DEF int RaSocketRecv(const void *fdHandle, void *data, unsigned long long size,

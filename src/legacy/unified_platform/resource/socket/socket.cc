@@ -375,14 +375,14 @@ SocketStatus Socket::GetAsyncStatus()
         }
         case SocketStatus::CONNECT_STARTING: {
             if (CheckStartRequestResult()) {
-                GetOneSocket();
+                GetOneSocketAsync();
             }
             break;
         }
         case SocketStatus::INIT:
         case SocketStatus::CONNECTING:
         default:
-            GetOneSocket();
+            GetOneSocketAsync();
     }
 
     return socketStatus;
@@ -411,6 +411,57 @@ void Socket::GetOneSocket()
         socketStatus = SocketStatus::CONNECTING;
     } else {
         socketStatus = SocketStatus::INIT;
+    }
+}
+
+void Socket::GetOneSocketAsync()
+{
+    /* async 版 GetOneSocket: 不走 sync HDC 轮询。
+       第一次调: 发 async WAIT_SOCKET_READY, 拿 handle, return(状态不变, 下一轮 check)。
+       后续调: check handle, 没完成 return; 完成了读 fd → OK。
+       fallback: 如果 hcomm 不支持 async(返回 -ENOSYS), 回退到 sync GetOneSocket。 */
+    if (waitReadyHandle_ == 0) {
+        RaSocketGetParam param(socketHandle, remoteIp, tag, fdHandle);
+        RequestHandle handle = 0;
+        EXECEPTION_CATCH(handle = RaGetOneSocketAsync(static_cast<u32>(role), param),
+            /* fallback: async 不支持, 回退 sync */
+            HCCL_INFO("[Socket][%s] async fallback to sync, [%s]", __func__, this->Describe().c_str());
+            GetOneSocket(); return);
+        waitReadyHandle_ = handle;
+        return;  /* 等下一轮 check */
+    }
+
+    /* check async 结果 */
+    RequestHandle tmpHandle = waitReadyHandle_;
+    ReqHandleResult result = HrtRaGetAsyncReqResult(waitReadyHandle_);
+    if (result == ReqHandleResult::NOT_COMPLETED) {
+        if (CheckLogTime(lastLogTime)) {
+            HCCL_INFO("[Socket][%s] wait socket ready not completed, handle[%llu], [%s]",
+                __func__, tmpHandle, this->Describe().c_str());
+        }
+        return;  /* 还没完成, 下一轮再 check */
+    }
+
+    if (result == ReqHandleResult::COMPLETED) {
+        /* socket ready, 读 fd */
+        RaSocketGetParam param(socketHandle, remoteIp, tag, fdHandle);
+        RaSocketFdHandleParam fdHandleParam(nullptr, 0);
+        EXECEPTION_CATCH(fdHandleParam = RaGetOneSocket(static_cast<u32>(role), param),
+            waitReadyHandle_ = 0; return);
+        if (fdHandleParam.status == SOCKET_CONNECTED) {
+            fdHandle = fdHandleParam.fdHandle;
+            socketStatus = SocketStatus::OK;
+            isConnected = true;
+            lastLogTime = {};
+        } else if (fdHandleParam.status == SOCKET_CONNECT_TIMEOUT) {
+            socketStatus = SocketStatus::TIMEOUT;
+        } else {
+            socketStatus = SocketStatus::CONNECTING;
+        }
+        waitReadyHandle_ = 0;
+    } else {
+        /* SOCK_E_AGAIN 或异常: 重新发 async 请求 */
+        waitReadyHandle_ = 0;
     }
 }
 

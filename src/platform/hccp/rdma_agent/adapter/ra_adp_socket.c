@@ -260,6 +260,40 @@ int RaRsSocketRecv(char *inBuf, char *outBuf, int *outLen, int *opResult, int rc
     return 0;
 }
 
+/* async 专用: 查 socket 状态, 没 ready 返回 -EAGAIN(worker re-queue), ready 返回 0+fd数据。
+   不影响现有 sync 的 RaRsGetSockets。 */
+int RaRsWaitSocketReady(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
+{
+    int ret;
+    union OpSocketInfoData *socketInfoDataOut = NULL;
+    union OpSocketInfoData *socketInfoData = (union OpSocketInfoData *)(inBuf + sizeof(struct MsgHead));
+
+    HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpSocketInfoData), sizeof(struct MsgHead), rcvBufLen, opResult);
+    HCCP_CHECK_PARAM_LEN_RET_HOST(socketInfoData->txData.num, 0, MAX_SOCKET_NUM, opResult);
+
+    /* 本地查 RsGetSockets(不走 HDC), connect 线程(client)和 epoll 线程(server)在后台刷新 state */
+    *opResult = gSocketOps.getSockets(socketInfoData->txData.role, socketInfoData->txData.conn,
+        socketInfoData->txData.num);
+    if (*opResult < 0) {
+        hccp_err("wait_socket_ready get sockets failed ret[%d].", *opResult);
+        return 0;
+    }
+    if (*opResult == 0) {
+        /* 没有 socket ready(client 没 connect 完 / server 没 accept 到), 告诉 worker re-queue */
+        *opResult = -EAGAIN;
+        return 0;
+    }
+
+    /* 有 socket ready, 把 fd 数据写入响应 */
+    socketInfoDataOut = (union OpSocketInfoData *)(outBuf + sizeof(struct MsgHead));
+    (socketInfoDataOut->rxData).num = *opResult;
+    ret = memcpy_s((socketInfoDataOut->rxData).conn, sizeof(struct SocketFdData) * MAX_SOCKET_NUM,
+        (socketInfoData->txData).conn, sizeof(struct SocketFdData) * (socketInfoData->txData).num);
+    CHK_PRT_RETURN(ret, hccp_err("wait_socket_ready memcpy_s failed, ret[%d].", ret), -ESAFEFUNC);
+
+    return 0;
+}
+
 int RaRsSocketInit(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
 {
     union OpSocketInitData *socketInitData = (union OpSocketInitData *)(inBuf + sizeof(struct MsgHead));

@@ -413,3 +413,46 @@ void RaHdcAsyncHandleSocketBatchClose(struct RaRequestHandle *reqHandle)
     }
     return;
 }
+
+int RaHdcSocketWaitReadyAsync(unsigned int phyId, unsigned int role, struct SocketInfoT conn[],
+    unsigned int num, void **reqHandle)
+{
+    struct RaRequestHandle *reqHandleTmp = NULL;
+    union OpSocketInfoData *asyncData = NULL;
+    int ret = 0;
+    int sockFd[MAX_SOCKET_NUM] = {0};
+
+    asyncData = (union OpSocketInfoData *)calloc(sizeof(union OpSocketInfoData), sizeof(char));
+    CHK_PRT_RETURN(asyncData == NULL, hccp_err("[wait_ready]calloc async_data failed, phyId(%u)", phyId), -ENOMEM);
+    asyncData->txData.num = num;
+    asyncData->txData.role = role;
+
+    ret = RaAssembleSockets(asyncData, conn, num, sockFd, sizeof(sockFd) / sizeof(sockFd[0]));
+    if (ret) {
+        hccp_err("[wait_ready]assemble sockets error ret(%d) phyId(%u)", ret, phyId);
+        goto out;
+    }
+
+    reqHandleTmp = (struct RaRequestHandle *)calloc(1, sizeof(struct RaRequestHandle));
+    if (reqHandleTmp == NULL) {
+        hccp_err("[wait_ready]calloc RaRequestHandle failed, phyId[%u]", phyId);
+        ret = -ENOMEM;
+        goto out;
+    }
+
+    ret = RaHdcSendMsgAsync(RA_RS_WAIT_SOCKET_READY, phyId, (char *)asyncData,
+        sizeof(union OpSocketInfoData), reqHandleTmp);
+    if (ret != 0) {
+        hccp_err("[wait_ready]hdc async send failed ret(%d) phyId(%u)", ret, phyId);
+        free(reqHandleTmp);
+        reqHandleTmp = NULL;
+        goto out;
+    }
+
+    *reqHandle = (void *)reqHandleTmp;
+
+out:
+    free(asyncData);
+    asyncData = NULL;
+    return ret;
+}

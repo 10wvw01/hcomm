@@ -116,12 +116,13 @@ STATIC int RaHdcHandleSendPkt(unsigned int chipId, void *recvBuf, unsigned int r
         goto out;
     }
 
-    /* async 路径: SOCK_SEND/SOCK_RECV 返回 EAGAIN 时, 不给 host 响应, 而是 re-queue 重试。
-       只影响 async(SOCK_SEND=5, SOCK_RECV=6), sync 路径(RecvHandleSendPkt)照旧返回 EAGAIN 给 host。
+    /* async 路径: SOCK_SEND/SOCK_RECV/WAIT_SOCKET_READY 返回 EAGAIN 时, 不给 host 响应, 而是 re-queue 重试。
+       sync 路径(RecvHandleSendPkt)照旧返回 EAGAIN 给 host。
        检查 sendBuf 里的 opResult(MsgHead.ret) 是否为 -EAGAIN。 */
     if (sendBuf != NULL) {
         struct MsgHead *respHead = (struct MsgHead *)sendBuf;
-        if ((opcode == RA_RS_SOCKET_SEND || opcode == RA_RS_SOCKET_RECV) && respHead->ret == -EAGAIN) {
+        if ((opcode == RA_RS_SOCKET_SEND || opcode == RA_RS_SOCKET_RECV ||
+             opcode == RA_RS_WAIT_SOCKET_READY) && respHead->ret == -EAGAIN) {
             free(sendBuf);
             sendBuf = NULL;
             void *newBuf = malloc(recvLen);

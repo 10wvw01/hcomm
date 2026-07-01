@@ -69,6 +69,8 @@ public:
     std::function<int(struct SocketCloseInfoT conn[], unsigned int num)> dlRaSocketBatchClose;
     std::function<int(unsigned int role, struct SocketInfoT conn[], unsigned int num, unsigned int *connected_num)> \
         dlRaGetSockets;
+    std::function<int(unsigned int role, struct SocketInfoT conn[], unsigned int num, void **req_handle)> \
+        dlRaSocketWaitReadyAsync;
     std::function<int(const FdHandle, const void*, unsigned long long, unsigned long long *sent_size)> \
         dlRaSocketSend;
     std::function<int(const FdHandle fdHandle, void *data, unsigned long long size,

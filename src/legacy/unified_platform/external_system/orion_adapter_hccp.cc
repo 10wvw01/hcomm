@@ -2132,6 +2132,30 @@ RaSocketFdHandleParam RaGetOneSocket(u32 role, RaSocketGetParam &param)
     return RaSocketFdHandleParam(socketInfo.fdHandle, socketInfo.status);
 }
 
+RequestHandle RaGetOneSocketAsync(u32 role, RaSocketGetParam &param)
+{
+    struct SocketInfoT socketInfo {};
+    socketInfo.socketHandle = param.socketHandle;
+    socketInfo.fdHandle     = param.fdHandle;
+    socketInfo.remoteIp     = IpAddressToHccpIpAddr(param.remoteIp);
+    socketInfo.status       = SOCKET_NOT_CONNECTED;
+
+    int sret = strcpy_s(socketInfo.tag, sizeof(socketInfo.tag), param.tag.c_str());
+    if (sret != 0) {
+        MACRO_THROW(NetworkApiException, StringFormat("[%s] copy tag[%s] failed, ret=%d",
+            __func__, param.tag.c_str(), sret));
+    }
+
+    void *raReqHandle = nullptr;
+    s32 ret = RaSocketWaitReadyAsync(role, &socketInfo, SOCKET_NUM_ONE, &raReqHandle);
+    if (ret != 0) {
+        MACRO_THROW(NetworkApiException, StringFormat("[%s] RaSocketWaitReadyAsync failed, ret=%d, role=%u",
+            __func__, ret, role));
+    }
+
+    return reinterpret_cast<RequestHandle>(raReqHandle);
+}
+
 RequestHandle HrtRaSocketSendAsync(const FdHandle fdHandle, const void *data, u32 size,
     unsigned long long &sentSize)
 {

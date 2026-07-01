@@ -239,6 +239,9 @@ HcclResult DlRaFunction::DlRaFunctionSocketInit()
     dlRaGetSockets = (int(*)(unsigned int, struct SocketInfoT[], unsigned int, unsigned int*))\
         HcclDlsym(handle_, "RaGetSockets");
     CHK_SMART_PTR_NULL(dlRaGetSockets);
+    dlRaSocketWaitReadyAsync = (int(*)(unsigned int, struct SocketInfoT[], unsigned int, void**))\
+        HcclDlsym(handle_, "RaSocketWaitReadyAsync");
+    /* dlRaSocketWaitReadyAsync 可能为 NULL(旧版 hcomm 无此符号), 调用方需 check */
     dlRaSocketBatchClose =
         (int(*)(struct SocketCloseInfoT[], unsigned int))HcclDlsym(handle_, "RaSocketBatchClose");
     CHK_SMART_PTR_NULL(dlRaSocketBatchClose);
