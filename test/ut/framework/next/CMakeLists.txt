@@ -128,11 +128,6 @@ target_include_directories(hccl_utest_test_next_resource PRIVATE
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/rank_table_info
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/topo_info
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/entrance
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/misc/json_parser
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/misc/whitelist
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/topo/topo_addr_info/include
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/pub_inc/resource/transport
     ${HCCL_CODE_ROOT}/test/legacy/ut/framework/env_config
     ${HCCL_CODE_ROOT}/test/legacy/ut/framework/misc
     ${HCCL_CODE_ROOT}/test/legacy/ut/framework/topo/ranktable

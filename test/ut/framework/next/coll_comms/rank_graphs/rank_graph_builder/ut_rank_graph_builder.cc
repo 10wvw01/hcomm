@@ -17,19 +17,13 @@
 #define private public
 #define protected public
 
-#include "base_config.h"
-#include "ccu_component.h"
-#include "ccu_context_mgr_imp.h"
-#include "ccu_res_batch_allocator.h"
 #include "communicator_impl.h"
 #include "detour_service.h"
-#include "env_config/env_config.h"
 #include "phy_topo.h"
 #include "phy_topo_builder.h"
 #include "rank_graph_test_data_builder.h"
 #include "rank_gph.h"
 #include "rank_graph_builder.h"
-#include "sal.h"
 
 #undef private
 #undef protected
