@@ -212,6 +212,22 @@ public:
                         u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
 };
 
+class AivUbTpConnection : public DevUbConnection {
+public:
+    AivUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+                      const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, u32 remoteRankId,
+                      const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
+                      u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+};
+
+class AivUbCtpConnection : public DevUbConnection {
+public:
+    AivUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+                       const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, u32 remoteRankId,
+                       const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
+                       u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+};
+
 std::vector<DevUbConnection *> GetStarsPollUbConns(const std::vector<RmaConnection *> &rmaConns);
 
 bool IfNeedUpdatingUbCi(const std::vector<DevUbConnection *> &ubConns);
