@@ -251,6 +251,7 @@ public:
     std::vector<std::uint16_t> srcPorts; // 多qp配置的源端口号
     u32 notifyNum{0};
     QPMode qpMode{QPMode::INVALID}; // 是否为普通QP模式
+    bool isMC2{false}; //  是否是MC2场景
     u32 tc { HCCL_COMM_TRAFFIC_CLASS_CONFIG_NOT_SET };
     u32 sl { HCCL_COMM_SERVICE_LEVEL_CONFIG_NOT_SET };
     LinkTypeInServer specifyLink{LinkTypeInServer::RESERVED_LINK_TYPE}; // 指定链路类型

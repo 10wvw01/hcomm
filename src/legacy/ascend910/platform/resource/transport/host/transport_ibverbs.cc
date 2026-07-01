@@ -52,7 +52,7 @@ TransportIbverbs::TransportIbverbs(DispatcherPub *dispatcher,
       qpsPerConnection_(1), notifySize_(0), ackNotify_(nullptr), dataAckNotify_(nullptr),
       access_(RA_ACCESS_LOCAL_WRITE | RA_ACCESS_REMOTE_WRITE | RA_ACCESS_REMOTE_READ),
       workFlowMode_(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB),
-      sqeCounter_(0), currentQP_(0), qpMode_(machinePara.qpMode)
+      sqeCounter_(0), currentQP_(0), qpMode_(machinePara.qpMode), isMC2_(machinePara.isMC2)
 {
     dataNotify_ = nullptr;
     if (machinePara_.deviceLogicId >= 0 && (static_cast<u32>(machinePara_.deviceLogicId) < MAX_MODULE_DEVICE_NUM)) {
@@ -630,6 +630,10 @@ HcclResult TransportIbverbs::CreateOneQp(
         if (isA3Aicpu && workFlowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE && qpMode == OPBASE_QP_MODE_EXT) {
             attrs.qpAttr.cap.max_send_wr = machinePara_.queueDepthAttr.sqDepth == INVALID_UINT ? AICPU_SQ_CQ_DEPTH : attrs.qpAttr.cap.max_send_wr;
             attrs.cqAttr.sendCqDepth = machinePara_.queueDepthAttr.sendCqDepth == INVALID_UINT ? AICPU_SQ_CQ_DEPTH : attrs.cqAttr.sendCqDepth;
+        }
+        if (isMC2_) { // A3 MC2 AIV直驱场景，qp深度保持跟A2一致，采用默认QP深度
+            attrs.qpAttr.cap.max_send_wr = DEFAULT_OPBASE_MAX_SEND_WR;
+            attrs.cqAttr.sendCqDepth = DEFAULT_MAX_SEND_CQ_DEPTH;
         }
         // A3 aicpu图模式使用单个qp, qp深度为socket数量*128
         bool isAicpuLib = machinePara_.isAicpuModeEn &&
