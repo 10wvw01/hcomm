@@ -481,8 +481,6 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         if (rankTableCrc != 0) {
             CHK_RET(RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordRankTableCrcV2(rankTableCrc));
         }
-        u64 buffSize = Hccl::EnvConfig::GetInstance().GetAlgoConfig().GetBuffSize();
-        CHK_RET(RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordEnvVarCrcV2(buffSize));
         const std::string &curVersion = Hccl::EnvConfig::GetInstance().GetLogConfig().GetCannVersion();
         CHK_RET(RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordCannVersionV2(curVersion));
  
