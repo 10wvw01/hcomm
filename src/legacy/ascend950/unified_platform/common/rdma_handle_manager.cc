@@ -213,6 +213,29 @@ JfcHandle  RdmaHandleManager::GetJfcHandleAndCqInfo(RdmaHandle rdmaHandle, CqCre
     return jfcHandleMap[rdmaHandle][jfcMode];
 }
 
+JfcHandle RdmaHandleManager::GetJfcHandleByRemoteRankId(RdmaHandle rdmaHandle, CqCreateInfo& cqInfo,
+                                                             u32 remoteRankId, HrtUbJfcMode jfcMode)
+{
+    std::lock_guard<std::mutex> lock(managerMutex);
+
+    if (rdmaHandle == nullptr) {
+        THROW<InvalidParamsException>("[RdmaHandleManager][GetJfcHandleByRemoteRankId]rdmaHandle is nullptr, please check input.");
+    }
+
+    if (aivUrmaJfcHandleMap.find(remoteRankId) != aivUrmaJfcHandleMap.end() && 
+        aivUrmaJfcHandleMap[remoteRankId].find(jfcMode) != aivUrmaJfcHandleMap[remoteRankId].end()) {
+        HCCL_INFO("[RdmaHandleManager][GetJfcHandleByRemoteRankId] reuse existing jfcHandle for remoteRankId[%u], jfcMode[%s]",
+            remoteRankId, jfcMode.Describe().c_str());
+        return aivUrmaJfcHandleMap[remoteRankId][jfcMode].second;
+    }
+    
+    JfcHandle jfcHandle = HrtRaUbCreateJfcUserCtl(rdmaHandle, cqInfo);
+    aivUrmaJfcHandleMap[remoteRankId][jfcMode] = std::make_pair(rdmaHandle, jfcHandle);
+    HCCL_INFO("[RdmaHandleManager][GetJfcHandleByRemoteRankId] create new jfcHandle for remoteRankId[%u], jfcMode[%s]",
+        remoteRankId, jfcMode.Describe().c_str());
+    return jfcHandle;
+}
+
 std::pair<uint32_t, uint32_t> RdmaHandleManager::GetDieAndFuncId(RdmaHandle rdmaHandle)
 {
     std::lock_guard<std::mutex> lock(managerMutex);
@@ -275,6 +298,13 @@ void RdmaHandleManager::DestroyAll()
         }
     }
 
+    for (auto &rankIter : aivUrmaJfcHandleMap) {
+        for (auto &modeIter : rankIter.second) {
+            DECTOR_TRY_CATCH("aiv urma jfc handle destroy", 
+                HrtRaUbDestroyJfc(modeIter.second.first, modeIter.second.second));
+        }
+    }
+
     for (u32 i = 0; i < rdmaHandleMap.size(); ++i) {
         for (u32 j = 0; j < rdmaHandleMap[i].size(); ++j) {
             for (auto &handleIter : rdmaHandleMap[i][j]) {
@@ -296,6 +326,7 @@ void RdmaHandleManager::DestroyAll()
     DieAndFuncIdMap.clear();
     RtpEnableMap.clear();
     jfcHandleMap.clear();
+    aivUrmaJfcHandleMap.clear();
     netWorkModeMap.clear();
 }
 

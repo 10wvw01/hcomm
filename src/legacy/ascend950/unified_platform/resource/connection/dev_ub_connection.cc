@@ -92,6 +92,32 @@ DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAd
     jettyTimeOut = 16; // UBoE场景的默认TA配置为16
 }
 
+AivUbTpConnection::AivUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+                                     const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
+                                     u32 remoteRankId)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, IpAddress(), IpAddress())
+{
+    tpProtocol = TpProtocol::TP;
+    
+    jfcHandle = RdmaHandleManager::GetInstance().GetJfcHandleByRemoteRankId(
+        rdmaHandle, cqInfo_, remoteRankId, jfcMode);
+    
+    sqDepth = OPBASED_UB_SQ_DEPTH_MAX;
+}
+
+AivUbCtpConnection::AivUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+                                       const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
+                                       u32 remoteRankId)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, IpAddress(), IpAddress())
+{
+    tpProtocol = TpProtocol::CTP;
+    
+    jfcHandle = RdmaHandleManager::GetInstance().GetJfcHandleByRemoteRankId(
+        rdmaHandle, cqInfo_, remoteRankId, jfcMode);
+    
+    sqDepth = OPBASED_UB_SQ_DEPTH_MAX;
+}
+
 std::vector<char> DevUbConnection::GetUniqueId() const
 {
     BinaryStream binaryStream;

@@ -413,16 +413,21 @@ HcclResult AivUrmaChannel::BuildConnection()
     CHK_RET(hrtGetDevice(&deviceLogicId));
     Hccl::TpManager::GetInstance(deviceLogicId).Init();
 
+    u32 remoteRankId = remoteEp_.loc.device.devPhyId;
+    HCCL_INFO("[AivUrmaChannel::BuildConnection] remoteRankId=%u, jfcMode=%s", remoteRankId, jfcMode.Describe().c_str());
+
     std::unique_ptr<Hccl::DevUbConnection> ubConn = nullptr;
     switch (protocol) {
         case Hccl::LinkProtocol::UB_TP:
-            EXCEPTION_CATCH(ubConn = std::make_unique<Hccl::DevUbTpConnection>(
-                                 rdmaHandle_, locAddr, rmtAddr, opMode, devUsed, jfcMode),
+            EXCEPTION_CATCH(ubConn = std::make_unique<Hccl::AivUbTpConnection>(
+                                 rdmaHandle_, locAddr, rmtAddr, opMode, devUsed, jfcMode,
+                                 remoteRankId),
                 return HCCL_E_PTR);
             break;
         case Hccl::LinkProtocol::UB_CTP:
-            EXCEPTION_CATCH(ubConn = std::make_unique<Hccl::DevUbCtpConnection>(
-                                 rdmaHandle_, locAddr, rmtAddr, opMode, devUsed, jfcMode),
+            EXCEPTION_CATCH(ubConn = std::make_unique<Hccl::AivUbCtpConnection>(
+                                 rdmaHandle_, locAddr, rmtAddr, opMode, devUsed, jfcMode,
+                                 remoteRankId),
                 return HCCL_E_PTR);
             break;
         default:
