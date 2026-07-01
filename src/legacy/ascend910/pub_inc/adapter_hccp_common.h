@@ -42,7 +42,7 @@ enum class HcclEpollEvent {
     HCCL_EPOLLET,
     HCCL_EPOLLONESHOT,
     HCCL_EPOLLOUT_LET_ONESHOT,
-    HCCL_EPOLLINVALD
+    HCCL_EPOLLINVALID
 };
 
 enum class HcclSaveSnapShotAction {

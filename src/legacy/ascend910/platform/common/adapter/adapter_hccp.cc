@@ -2614,7 +2614,7 @@ HcclResult hrtRaCtlEventHandle(s32 eventHandle, const FdHandle fdHandle, int opC
         return HCCL_E_NOT_SUPPORT;
     }
     RaEpollEvent epollEvent = static_cast<RaEpollEvent>(event);
-    CHK_PRT_RET((epollEvent < RA_EPOLLIN) && (epollEvent >= RA_EPOLLINVALD),
+    CHK_PRT_RET((epollEvent < RA_EPOLLIN) && (epollEvent >= RA_EPOLLINVALID),
         HCCL_ERROR("epoll event[%d] is invalid", epollEvent), HCCL_E_NETWORK);
     s32 ret = DlRaFunction::GetInstance().dlRaCtlEventHandle(eventHandle, fdHandle, opCode, epollEvent);
     CHK_PRT_RET(ret != 0, HCCL_ERROR("Control event handle failed, ret is [%d]", ret), HCCL_E_NETWORK);

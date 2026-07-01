@@ -528,7 +528,7 @@ enum RaEpollEvent {
     RA_EPOLLET,
     RA_EPOLLONESHOT,
     RA_EPOLLOUT_LET_ONESHOT,
-    RA_EPOLLINVALD
+    RA_EPOLLINVALID
 };
 
 struct CqAttr {

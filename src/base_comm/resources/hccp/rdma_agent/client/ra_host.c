@@ -2412,8 +2412,8 @@ HCCP_ATTRI_VISI_DEF int RaCtlEventHandle(int eventHandle, const void *fdHandle, 
             opcode, EPOLL_CTL_ADD, EPOLL_CTL_DEL, EPOLL_CTL_MOD);
         return ConverReturnCode(SOCKET_OP, -EINVAL);
     }
-    if (event >= RA_EPOLLINVALD) {
-        hccp_err("[ra_ctl_event_handle]event[%d] invalid, valid range [0, %d)", event, RA_EPOLLINVALD);
+    if (event >= RA_EPOLLINVALID) {
+        hccp_err("[ra_ctl_event_handle]event[%d] invalid, valid range [0, %d)", event, RA_EPOLLINVALID);
         return ConverReturnCode(SOCKET_OP, -EINVAL);
     }
 
