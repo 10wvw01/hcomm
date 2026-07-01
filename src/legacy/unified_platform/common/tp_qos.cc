@@ -29,21 +29,28 @@ namespace Hccl {
 namespace {
 
 constexpr uint8_t kUboeDefaultDscp = 33U;
+// TpAttr::sip/dip 为 16 字节；IPv4 映射时前 12 字节填 0，后 4 字节填 IPv4 四段地址（网络字节序）。
+static constexpr size_t kMappedIpArrayLen = 16U;
+static constexpr size_t kIpv4OctetCount = 4U;
+static constexpr size_t kIpv4MappedOffset = kMappedIpArrayLen - kIpv4OctetCount;
 
-static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16])
+static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[kMappedIpArrayLen])
 {
-    struct in_addr addr {};
-    if (ipv4Str == nullptr || inet_pton(AF_INET, ipv4Str, &addr) != 1) {
+    if (ipv4Str == nullptr || ipArr == nullptr) {
         return HcclResult::HCCL_E_PARA;
     }
-    if (memset_s(ipArr, 16U, 0, 16U) != EOK) {
+    struct in_addr addr {};
+    if (inet_pton(AF_INET, ipv4Str, &addr) != 1) {
+        return HcclResult::HCCL_E_PARA;
+    }
+    const errno_t memsetRet = memset_s(ipArr, kMappedIpArrayLen, 0, kMappedIpArrayLen);
+    if (memsetRet != EOK) {
         return HcclResult::HCCL_E_INTERNAL;
     }
-    const uint32_t ipNet = addr.s_addr;
-    ipArr[12] = static_cast<uint8_t>(ipNet & 0xFFU);
-    ipArr[13] = static_cast<uint8_t>((ipNet >> 8U) & 0xFFU);
-    ipArr[14] = static_cast<uint8_t>((ipNet >> 16U) & 0xFFU);
-    ipArr[15] = static_cast<uint8_t>((ipNet >> 24U) & 0xFFU);
+    const auto *const ipBytes = static_cast<const uint8_t *>(static_cast<const void *>(&addr.s_addr));
+    for (size_t i = 0; i < kIpv4OctetCount; ++i) {
+        ipArr[kIpv4MappedOffset + i] = ipBytes[i];
+    }
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -295,7 +302,7 @@ uint32_t TpQosBuildBootstrapAttrBitmap(TpProtocol tpProtocol)
     return bitmap;
 }
 
-RdmaHandle TpQosResolveUbRdmaHandle(const bool isSync, const uint32_t devPhyId, const IpAddress &locAddr)
+RdmaHandle TpQosResolveUbRdmaHandle(bool isSync, uint32_t devPhyId, const IpAddress &locAddr)
 {
     if (isSync) {
         IpAddress addr = locAddr;
@@ -305,7 +312,7 @@ RdmaHandle TpQosResolveUbRdmaHandle(const bool isSync, const uint32_t devPhyId, 
     return RdmaHandleManager::GetInstance().GetByIp(devPhyId, locAddr);
 }
 
-HcclResult TpQosSyncGetTpAttr(RdmaHandle rdmaHandle, const uint64_t tpHandle, const TpProtocol tpProtocol,
+HcclResult TpQosSyncGetTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle, TpProtocol tpProtocol,
     struct TpAttr &tpAttr, uint32_t &attrBitmap, const char *logTag)
 {
     (void)memset_s(&tpAttr, sizeof(tpAttr), 0, sizeof(tpAttr));
@@ -339,7 +346,7 @@ HcclResult TpQosCommitMappedSlToTpAttr(RdmaHandle rdmaHandle, uint64_t tpHandle,
 
 HcclResult TpQosCommitAttrsAfterSlMapping(RdmaHandle rdmaHandle, bool isPcieStd, const TpQosPolicyInput &policy,
     const struct TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp, uint16_t slMask,
-    uint32_t devPhyId, const char *logTag, const bool isSync)
+    uint32_t devPhyId, const char *logTag, bool isSync)
 {
     if (isPcieStd) {
         HCCL_INFO("[%s] pcie std mainboard: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu].", logTag,
