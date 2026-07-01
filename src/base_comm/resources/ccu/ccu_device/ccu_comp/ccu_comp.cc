@@ -19,8 +19,8 @@
 
 #include "eid_info_mgr.h"
 #include "../ccu_res_specs.h"
-#include "ccu_channel_ctx_mgr_v1.h"
-#include "ccu_channel_ctx_mgr_v2.h"
+#include "ccu_channel/ccu_channel_ctx_v1/ccu_channel_ctx_mgr_v1.h"
+#include "ccu_channel/ccu_channel_ctx_v2/ccu_channel_ctx_mgr_v2.h"
 
 #include "exception_handler.h"
 #include "adapter_rts_common.h"
