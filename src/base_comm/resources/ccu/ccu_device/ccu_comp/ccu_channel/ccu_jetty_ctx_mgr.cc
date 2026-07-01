@@ -123,7 +123,8 @@ HcclResult ConfigJettyCtxData(const uint8_t dieId, const uint32_t devPhyId,
     inBuff.data.dataInfo.udieIdx       = dieId;
     inBuff.data.dataInfo.dataArraySize = jettyNum;
 
-    // 设置数据长度，目前设备管理最多使用5个JettyCtx，需要长度上限为 32 * 5 = 160B
+    // 设置数据长度，目前设备管理A5最多使用5个JettyCtx，需要长度上限为 32 * 5 = 160B
+    // A6 依据配比关系，最大长度为 32 * 8 = 256B，当前业务仅使用 32 * 1 = 32B
     inBuff.data.dataInfo.dataLen =
         sizeof(struct LocalJettyCtxData) * inBuff.data.dataInfo.dataArraySize;
     inBuff.offsetStartIdx = startJettyCtxId; // 设置起始Jetty上下文ID，注意应从0开始，非TaJettyId
