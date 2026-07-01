@@ -62,9 +62,6 @@ RA_ADP_ATTRI_VISI_DEF int HccpDeinit(unsigned int chipId);
     }           \
 } while (0)
 
-/* worker re-queue: send/recv 返回 EAGAIN 时, worker 不给 host 响应, 而是 re-queue 重试 */
-#define RA_RET_EAGAIN 1
-
 #if defined(HNS_ROCE_LLT) || defined(DEFINE_HNS_LLT)
 #define HCCP_CHECK_PARAM_LEN_RET_HOST(data_size, head_size, rcv_buf_len, pResult) do { \
        \

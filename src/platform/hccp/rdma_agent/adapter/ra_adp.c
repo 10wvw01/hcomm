@@ -1715,12 +1715,6 @@ int RaHandle(struct RaHdcOpSec *opSec, char *recvBuf, int rcvBufLen, char **send
     for (i = 0; i < num; i++) {
         if (gRaOpHandle[i].opcode == recvMsgHead->opcode) {
             ret = gRaOpHandle[i].opHandle(recvBuf, *sendBuf, sndBufLen, &opRet, rcvBufLen);
-            if (ret == RA_RET_EAGAIN) {
-                /* send/recv EAGAIN: 不建响应, 释放 sendBuf, 让 worker re-queue 重试 */
-                free(*sendBuf);
-                *sendBuf = NULL;
-                return RA_RET_EAGAIN;
-            }
             if (ret) {
                 hccp_err("ra handle failed. ret:[%d]", ret);
                 goto out;

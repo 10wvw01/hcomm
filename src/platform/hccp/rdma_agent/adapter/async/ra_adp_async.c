@@ -111,22 +111,28 @@ STATIC int RaHdcHandleSendPkt(unsigned int chipId, void *recvBuf, unsigned int r
     DiagLog("[WorkerTask] reqId=%u opcode=%u enter=%lldns exit=%lldns\n",
             recvMsgHead->asyncReqId, opcode, __wtEn, __wtEx);
 
-    if (ret == RA_RET_EAGAIN) {
-        /* send/recv EAGAIN: worker 自己 re-queue 重试, 不给 host 响应。
-           copy recvBuf 到新 buffer(原 recvBuf 会被 worker free), 重新入队。 */
-        void *newBuf = malloc(recvLen);
-        if (newBuf == NULL) {
-            hccp_err("re-queue malloc failed, give up retry, opcode=%u", opcode);
-            goto out;  /* 内存不足, 放弃重试, 返回非 0 让 worker 走 error 路径 */
-        }
-        (void)memcpy_s(newBuf, recvLen, recvBuf, recvLen);
-        RaHdcPoolAddTask(gHdcAsync[chipId].pool, RaHdcHandleSendPkt, chipId, newBuf, recvLen);
-        return 0;  /* 返回 0: worker free 原 recvBuf, re-queued task 用 newBuf */
-    }
-
     if (ret != 0) {
         hccp_err("ra_handle failed, ret:%d", ret);
         goto out;
+    }
+
+    /* async 路径: SOCK_SEND/SOCK_RECV 返回 EAGAIN 时, 不给 host 响应, 而是 re-queue 重试。
+       只影响 async(SOCK_SEND=5, SOCK_RECV=6), sync 路径(RecvHandleSendPkt)照旧返回 EAGAIN 给 host。
+       检查 sendBuf 里的 opResult(MsgHead.ret) 是否为 -EAGAIN。 */
+    if (sendBuf != NULL) {
+        struct MsgHead *respHead = (struct MsgHead *)sendBuf;
+        if ((opcode == RA_RS_SOCKET_SEND || opcode == RA_RS_SOCKET_RECV) && respHead->ret == -EAGAIN) {
+            free(sendBuf);
+            sendBuf = NULL;
+            void *newBuf = malloc(recvLen);
+            if (newBuf == NULL) {
+                hccp_err("re-queue malloc failed, opcode=%u", opcode);
+                goto out;
+            }
+            (void)memcpy_s(newBuf, recvLen, recvBuf, recvLen);
+            RaHdcPoolAddTask(gHdcAsync[chipId].pool, RaHdcHandleSendPkt, chipId, newBuf, recvLen);
+            return 0;
+        }
     }
 
     ret = RaHdcAsyncSendPkt(&gHdcAsync[chipId], chipId, sendBuf, sendLen);

@@ -226,12 +226,12 @@ int RaRsSocketSend(char *inBuf, char *outBuf, int *outLen, int *opResult, int rc
 
     sendLen =
         gSocketOps.socketSend(sendData->txData.fd, sendData->txData.dataSend, sendData->txData.sendSize);
-    if (sendLen == -EAGAIN) {
-        /* EAGAIN: socket 没 ready, 告诉 worker re-queue 重试, 不给 host 响应 */
-        return RA_RET_EAGAIN;
-    }
     if (sendLen <= 0) {
-        hccp_warn("send unsuccessful, sendLen[%d] expect greater than 0.", sendLen);
+        if (sendLen == -EAGAIN) {
+            hccp_dbg("socket send need retry, ret[%d]", sendLen);
+        } else {
+            hccp_warn("send unsuccessful, sendLen[%d] expect greater than 0.", sendLen);
+        }
     }
 
     *opResult = sendLen;
@@ -252,10 +252,6 @@ int RaRsSocketRecv(char *inBuf, char *outBuf, int *outLen, int *opResult, int rc
 
     recvLen = gSocketOps.socketRecv(recvData->txData.fd,
         outBuf + sizeof(struct MsgHead) + sizeof(union OpSocketRecvData), recvData->txData.recvSize);
-    if (recvLen == -EAGAIN) {
-        /* EAGAIN: socket 没 ready, 告诉 worker re-queue 重试, 不给 host 响应 */
-        return RA_RET_EAGAIN;
-    }
     *opResult = recvLen;
 
     recvData = (union OpSocketRecvData *)(outBuf + sizeof(struct MsgHead));
