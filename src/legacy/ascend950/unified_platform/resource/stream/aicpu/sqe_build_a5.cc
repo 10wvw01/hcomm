@@ -174,10 +174,16 @@ void BuildA5SqeRdmaDbSend(u32 streamId, u32 taskId, u64 dbAddr, u64 dbValue, uin
     sqe->writeValuePart[0]          = static_cast<uint32_t>(dbValue & MASK_32_BIT);                         // low  32 bit
     sqe->writeValuePart[1]          = static_cast<uint32_t>((dbValue >> UINT32_BIT_NUM) & MASK_32_BIT);     // high 32 bit
 
-    sqe->va                         = 0U;
+    sqe->va                         = 1U;
 
-    HCCL_INFO("[SQE]RdmaDbSend streamId %u, taskId %u, dbAddr 0x%llx, dbValue %llu",
+    HCCL_INFO("[SQE]RdmaDbSend streamId %u, taskId %u, dbAddr 0x%llx, dbValue %llx",
         streamId, taskId, dbAddr, dbValue);
+
+    HCCL_INFO("[SQE]RdmaDbSend sqe->writeAddrLow[%u], sqe->writeAddrHigh[%u]", sqe->writeAddrLow, sqe->writeAddrHigh);
+    HCCL_INFO("[SQE]RdmaDbSend sqe->writeValuePart[0][%u], sqe->writeValuePart[1][%u], awsize[%u], va[%u], subType[%u]",
+        sqe->writeValuePart[0], sqe->writeValuePart[1], sqe->awsize, sqe->va, sqe->subType);
+    HCCL_INFO("[SQE]RdmaDbSend dbAddr & MASK_32_BIT [%x], dbAddr >> UINT32_BIT_NUM[%x]", dbAddr & MASK_32_BIT, dbAddr >> UINT32_BIT_NUM);
+    HCCL_INFO("[SQE]RdmaDbSend MASK_32_BIT[%x], MASK_17_BIT[%x]", MASK_32_BIT, MASK_17_BIT);
 }
 
 } // namespace Hccl
