@@ -88,15 +88,12 @@ public:
         socketStatus = SocketStatus::OK;
         MOCKER(HrtRaSocketBlockSend).stubs().will(invoke(Send));
         MOCKER(HrtRaSocketBlockRecv).stubs().will(invoke(Recv));
-        MOCKER(HrtRaSocketSendAsync).stubs().will(invoke(SendAsyncCStub));
-        MOCKER(HrtRaSocketRecvAsync).stubs().will(invoke(RecvAsyncCStub));
     }
 
     static bool Send(Socket *This, const u8 *sendBuf, u32 size)
     {
         buf.resize(size);
         memcpy(buf.data(), sendBuf, size);
-        // buf = const_cast<u8 *>(sendBuf);
         return true;
     }
 
@@ -109,23 +106,18 @@ public:
         return true;
     }
 
-    static RequestHandle SendAsyncCStub(FdHandle fdHandle, const void *data, u32 size, unsigned long long &sentSize)
+    void SendAsync(const u8 *sendBuf, u32 size) override
     {
         buf.resize(size);
-        memcpy(buf.data(), data, size);
-        sentSize = size;
-        return 0;
+        memcpy(buf.data(), sendBuf, size);
     }
 
-    static RequestHandle RecvAsyncCStub(FdHandle fdHandle, void *data, u32 size, unsigned long long &recvSize)
+    void RecvAsync(u8 *recvBuf, u32 size) override
     {
         if (buf.size() < size) {
-            recvSize = 0;
-            return 0;
+            return;
         }
-        memcpy(data, buf.data(), size);
-        recvSize = size;
-        return 0;
+        memcpy(recvBuf, buf.data(), size);
     }
 
     void ResetStatus()
@@ -328,12 +320,9 @@ TEST_F(P2PTransportTest, P2PTransport_send_recv_pid_and_grant)
     transport.socket = &stubSocket;
 
     // transport自己给自己发送
-    // Socket::SendAsync/RecvAsync内部会修改socketStatus(OK->SENDING/RECVING)，
-    // 每次收发后需重置为OK，否则下次收发会因状态检查失败抛异常
+    // StubSocket已override SendAsync/RecvAsync，直接拷贝数据，不依赖socketStatus
     EXPECT_EQ(transport.SendPid(), HCCL_SUCCESS);
-    stubSocket.ResetStatus();
     EXPECT_EQ(transport.RecvPid(), HCCL_SUCCESS);
-    stubSocket.ResetStatus();
     EXPECT_EQ(transport.myPid, transport.rmtPid);
 
     EXPECT_EQ(transport.Grant(), HCCL_SUCCESS);
@@ -370,7 +359,6 @@ TEST_F(P2PTransportTest, P2PTransport_send_recv_exchange_data)
     transport.exchangeDataSize = transport.sendData.size();
 
     EXPECT_EQ(transport.SendExchangeData(), HCCL_SUCCESS);
-    stubSocket.ResetStatus();
     EXPECT_EQ(transport.RecvExchangeData(), HCCL_SUCCESS);
     EXPECT_EQ(transport.sendData, transport.recvData);
 }
