@@ -147,18 +147,22 @@ HcclResult hrtGetDeviceCount(u32 *count)
     // 参数有效性检查
     CHK_PTR_NULL(count);
 
+    aclError ret = aclrtGetDeviceCount(count);
+
+    HCCL_DEBUG("Call rtGetDeviceCount, return value[%d], para: count[%u].", ret, *count);
+    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[hrtGetDeviceCount]errNo[0x%016llx] aclGet device count fail, "\
+        "return[%d], para:count[%u]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, *count), HCCL_E_RUNTIME);
+
+    if (*count == 0) {
+        return HCCL_SUCCESS;
+    }
+
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
     if (deviceType == DevType::DEV_TYPE_NOSOC) {
         *count = 0;
         return HCCL_SUCCESS;
     }
-
-    aclError ret = aclrtGetDeviceCount(count);
-
-    HCCL_DEBUG("Call rtGetDeviceCount, return value[%d], para: count[%u].", ret, *count);
-    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[hrtGetDeviceCount]errNo[0x%016llx] aclGet device count fail, "\
-        "return[%d], para:count[%u]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, *count), HCCL_E_RUNTIME);
 
     return HCCL_SUCCESS;
 #else
@@ -500,7 +504,6 @@ HcclResult hrtSetlocalDeviceType(DevType devType)
 
 HcclResult __hrtGetDeviceType(DevType &devType)
 {
-    HCCL_DEBUG("[hrtGetDeviceType]g_deviceType = %d.", static_cast<s32>(g_deviceType));
     if (LIKELY((g_deviceType != DevType::DEV_TYPE_COUNT))) {
         devType = g_deviceType;
         return HCCL_SUCCESS;
@@ -511,7 +514,6 @@ HcclResult __hrtGetDeviceType(DevType &devType)
     CHK_RET(hrtGetSocVer(socName));
 #else
     if (g_workModeAicpu) {
-        HCCL_DEBUG("[hrtGetDeviceType]DeviceType = %d.", static_cast<s32>(g_localDeviceType));
         devType = g_localDeviceType;
         return HCCL_SUCCESS;
     }
