@@ -16,7 +16,6 @@ set(rootinfo_detect_sources
     preempt_port_manager.cc
     rank_info_dispatcher.cc
     socket_agent.cc
-    whitelist.cc
 )
 
 set(rootinfo_detect_include_dirs
@@ -32,9 +31,15 @@ set(rootinfo_detect_include_dirs
     ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/topo_addr_info/include
 )
 
-foreach(target hcomm hccl_v2)
-    if(TARGET ${target})
-        target_sources(${target} PRIVATE ${rootinfo_detect_sources})
-        target_include_directories(${target} BEFORE PRIVATE ${rootinfo_detect_include_dirs})
-    endif()
-endforeach()
+if(TARGET hcomm)
+    target_sources(hcomm PRIVATE
+        ${rootinfo_detect_sources}
+        whitelist.cc
+    )
+    target_include_directories(hcomm BEFORE PRIVATE ${rootinfo_detect_include_dirs})
+endif()
+
+if(TARGET hccl_v2)
+    target_sources(hccl_v2 PRIVATE ${rootinfo_detect_sources})
+    target_include_directories(hccl_v2 BEFORE PRIVATE ${rootinfo_detect_include_dirs})
+endif()
