@@ -213,11 +213,11 @@ private:
         UbTransportLiteImpl* ubTransportLitePtr) const;
 
     // 使能profiling时, 对每个刷新的SQE构造profiling TaskParam并上报
-    HcclResult ReportTaskProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
+    HcclResult ReportSqeArrayProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
         const uint64_t *memSizes, const uint32_t count, u64 beginTime);
-    HcclResult ReportTaskCacheProfiling_(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
+    HcclResult ReportSqeProfiling_(size_t arrayIdx, uint32_t sqeIdx, const uint64_t *baseAddrs,
         const uint64_t *memSizes, const uint32_t count, u64 beginTime);
-    HcclResult ReportTaskCacheUBDMAProfiling_(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
+    HcclResult ReportDbSqeProfiling_(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
         const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam);
 
     // 统计当前cache entry的bytes开销
