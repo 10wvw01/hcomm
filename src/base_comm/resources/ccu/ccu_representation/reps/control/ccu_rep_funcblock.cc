@@ -65,9 +65,6 @@ uint16_t CcuRepFuncBlock::GetCallLayer() const
 void CcuRepFuncBlock::DefineInArg(const Variable &var)
 {
     inArgCount++;
-    if (inArgCount > FUNC_ARG_MAX) {
-        Hccl::THROW<Hccl::CcuApiException>("CcuFunc Max ArgCount = %u", FUNC_ARG_MAX);
-    }
     inArgs.push_back(CcuRepArg(var));
     HCCL_INFO("Define Input Arg: Index[%u], Type[Variable] Id[%u]", inArgs.size(), var.Id());
 }
@@ -85,9 +82,6 @@ void CcuRepFuncBlock::DefineOutArg(const Variable &var)
 void CcuRepFuncBlock::DefineInArg(const std::vector<Variable> &varList)
 {
     inArgCount += varList.size();
-    if (inArgCount > FUNC_ARG_MAX) {
-        Hccl::THROW<Hccl::CcuApiException>("CcuFunc Max ArgCount = %u", FUNC_ARG_MAX);
-    }
     inArgs.push_back(CcuRepArg(varList));
     HCCL_INFO("Define Input Arg: Index[%u], Type[Variable List]: ", inArgs.size());
     for (uint32_t index = 0; index < varList.size(); index++) {
