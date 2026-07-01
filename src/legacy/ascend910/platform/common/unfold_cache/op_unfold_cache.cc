@@ -174,8 +174,8 @@ namespace hccl {
                         writeValueSqePtr->res3, writeValueSqePtr->res4, writeValueSqePtr->kernel_credit, writeValueSqePtr->res5, writeValueSqePtr->write_addr_low, writeValueSqePtr->write_addr_high);
                     PLF_CONFIG_DEBUG(PLF_TASK, "[OpUnfoldCache][DumpSqeContent] res6[%u] awsize[%u] snoop[%u] awcache[%u] awprot[%u] va[%u] res7[%u]",
                         writeValueSqePtr->res6, writeValueSqePtr->awsize, writeValueSqePtr->snoop, writeValueSqePtr->awcache, writeValueSqePtr->awprot, writeValueSqePtr->va, writeValueSqePtr->res7);
-                    PLF_CONFIG_DEBUG(PLF_TASK, "[OpUnfoldCache][DumpSqeContent] sub_type[%u] write_value_part0[%u] write_value_part1[%u] rdmaWrLenth[%u] rdmaType[%u]",
-                        writeValueSqePtr->sub_type, writeValueSqePtr->write_value_part0, writeValueSqePtr->write_value_part1, writeValueSqePtr->rdmaWrLenth, writeValueSqePtr->rdmaType);
+                    PLF_CONFIG_DEBUG(PLF_TASK, "[OpUnfoldCache][DumpSqeContent] sub_type[%u] write_value_part0[%u] write_value_part1[%u] rdmaWrLength[%u] rdmaType[%u]",
+                        writeValueSqePtr->sub_type, writeValueSqePtr->write_value_part0, writeValueSqePtr->write_value_part1, writeValueSqePtr->rdmaWrLength, writeValueSqePtr->rdmaType);
                     PLF_CONFIG_DEBUG(PLF_TASK, "[OpUnfoldCache][DumpSqeContent] write_value_part4[%u] write_value_part5[%u] write_value_part6[%u] write_value_part7[%u]",
                         writeValueSqePtr->write_value_part4, writeValueSqePtr->write_value_part5, writeValueSqePtr->write_value_part6, writeValueSqePtr->write_value_part7);
                     break;

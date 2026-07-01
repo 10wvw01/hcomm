@@ -71,7 +71,7 @@ HcclResult CheckCrc::GetCrc(u32 num, u32 *crcAddr)
 
 void CheckCrc::InitTable(void)
 {
-    for (u32 i = 0; i < CRC_TABLE_LENTH; i++) {
+    for (u32 i = 0; i < CRC_TABLE_LENGTH; i++) {
         u32 crc = i;
         for (u32 j = 0; j < CRC_CALC_8; j++) {
             if ((crc & 1) != 0) {
