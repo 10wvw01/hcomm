@@ -19,7 +19,8 @@
 #include "hccl_group.h"
 #include "hccl_res_expt.h"
 #include "hccl_aicpu_interface.h"
-
+#include "launch_aicpu.h"
+#include "launch_device.h"
 #include "hccl_independent_common.h"
 #include "group_schedule_mgr.h"
 
@@ -308,6 +309,7 @@ HcclResult groupLaunchA5()
 
     for (HcclComm comm : hcclGroupCommListV2) {
         hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+        CHK_RET(InitSoHcclHandle(HcclComm comm));
         CollComm *collComm = hcclComm->GetCollComm();
         CHK_PTR_NULL(collComm);
         
@@ -359,3 +361,26 @@ HcclResult groupLaunchA5()
 
     return HCCL_SUCCESS;
 }
+
+HcclResult InitSoHcclHandle(HcclComm comm)
+{
+    aclrtBinHandle binHcclHandle = nullptr;
+    binHcclHandle = hcclComm->GetBinHcclHandle();
+    if (binHcclHandle != nullptr) {
+        return HCCL_SUCCESS;
+    }
+
+    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    std::string hcclJsonPath;
+    CHK_RET(GetKernelFilePath(hcclJsonPath));
+    hcclJsonPath += "libscatter_aicpu_kernel.json";
+    retCode = LoadBinaryFromFile(hcclJsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0, binHcclHandle);
+    CHK_PRT_RET(retCode != HCCL_SUCCESS,
+        HCCL_ERROR("[InitCollComm]errNo[0x%016llx]load aicpu file fail, path[%s] optionType[%u]"
+                    "cpuKernelMode[%u].", retCode, hcclJsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0),
+        retCode);
+    
+    hcclComm->SetBinHcclHandle(binHcclHandle);
+    return HCCL_SUCCESS;
+}
+
