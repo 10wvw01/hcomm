@@ -354,6 +354,27 @@ static HcclResult LaunchKernel(const HcclChannelUrmaRes &channelParam, aclrtBinH
     return LaunchKernelDeviceParam(channelParam, binHandle, kernelName);
 }
 
+static HcclResult PackAicpuTsChannelH2DRes(ChannelHandle hostChannelHandle, std::vector<char> &hostPackBuffer)
+{
+    CHK_PRT_RET(hostChannelHandle == 0,
+        HCCL_ERROR("[%s] hostChannelHandle is null.", __func__), HCCL_E_PARA);
+    Channel *channel = reinterpret_cast<Channel *>(hostChannelHandle);
+    switch (channel->GetChannelKind()) {
+        case HcommChannelKind::AICPU_TS_URMA:
+            return reinterpret_cast<AicpuTsUrmaChannel *>(hostChannelHandle)->H2DResPack(hostPackBuffer);
+        case HcommChannelKind::AICPU_TS_UBOE:
+            return reinterpret_cast<AicpuTsUboeChannel *>(hostChannelHandle)->H2DResPack(hostPackBuffer);
+        case HcommChannelKind::AICPU_TS_UBG:
+            return reinterpret_cast<AicpuTsUbgChannel *>(hostChannelHandle)->H2DResPack(hostPackBuffer);
+        case HcommChannelKind::AICPU_TS_ROCE_V2:
+            return reinterpret_cast<AicpuTsRoceChannelV2 *>(hostChannelHandle)->H2DResPack(hostPackBuffer);
+        default:
+            HCCL_ERROR("[%s] unsupported channel kind[%s].", __func__,
+                HcommChannelKindToString(channel->GetChannelKind()));
+            return HCCL_E_NOT_SUPPORT;
+    }
+}
+
 HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
     HcommChannelDesc* hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle,
     const std::string &kernelName, bool needProfiling)
@@ -875,6 +896,13 @@ HcclResult ChannelProcess::ChannelUpdateKernelLaunch(ChannelHandle* deviceChanne
     uint32_t totalListNum = 0;
     std::vector<u32> channelSizeVec{};
     for (uint32_t index = 0; index < listNum; index++) {
+        Channel *channel = reinterpret_cast<Channel *>(hostChannelHandles[index]);
+        if (channel->GetChannelKind() != HcommChannelKind::AICPU_TS_URMA) {
+            CHK_PRT(PackAicpuTsChannelH2DRes(hostChannelHandles[index], hostPackBuffers[index]));
+            totalListNum += hostPackBuffers[index].size();
+            channelSizeVec.push_back(hostPackBuffers[index].size());
+            continue;
+        }
         auto aicpuTsUrmaChannel = reinterpret_cast<AicpuTsUrmaChannel *>(hostChannelHandles[index]);
         CHK_PRT(aicpuTsUrmaChannel->H2DResPack(hostPackBuffers[index]));   // todo:后续只打包connction
         totalListNum += hostPackBuffers[index].size();
