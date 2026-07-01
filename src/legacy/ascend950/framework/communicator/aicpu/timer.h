@@ -25,24 +25,32 @@ struct TimerEntryAICPU {
             timerLevel, name.c_str(), startTime, endTime, elapsedNano);
     }
 };
+
+class HcclTimerEntriesAICPU {
+public:
+    std::vector<TimerEntryAICPU> timerEntries;
+
+    HcclTimerEntriesAICPU() {
+        timerEntries.reserve(20000);
+    };
+    ~HcclTimerEntriesAICPU() {
+        HCCL_ERROR("~HcclTimerEntriesAICPU: timerEntries.size=%d", timerEntries.size());
+        for (auto &entry : timerEntries) {
+            entry.PrintLog();
+        }
+        timerEntries.clear();
+    }
+
+    std::vector<TimerEntryAICPU>& GetTimerEntries() {
+        return timerEntries;
+    }
+};
  
 class HcclTimerAICPU {
   public:
-    static bool& startTrack() {
-        static bool startTrack = false;
-        return startTrack;
-    }
-    
-    static uint64_t& timerCounterAicpu() {
-        static uint64_t timerCounterAicpu = 0;
-        return timerCounterAicpu;
-    }
-    
-    // 注意: 局部静态变量一定在全局静态变量析构后再析构
-    static std::vector<TimerEntryAICPU>& timerEntriesAicpu() {
-        static std::vector<TimerEntryAICPU> timerEntriesAicpu;
-        return timerEntriesAicpu;
-    }
+    static bool startTrack;
+    static uint64_t timerCounter;
+    static HcclTimerEntriesAICPU timerEntries;
 
     uint64_t GetCurAicpuTimestamp()
     {
@@ -50,59 +58,36 @@ class HcclTimerAICPU {
         (void)clock_gettime(1, &timestamp);
         return static_cast<uint64_t>((timestamp.tv_sec * 1000000000U) + (timestamp.tv_nsec));
     }
-    explicit HcclTimerAICPU(const std::string &name)
+
+    explicit HcclTimer(const std::string &name)
     {
-        if (startTrack()) {
-            timerCounterAicpu()++;
-            timerIdx = timerEntriesAicpu().size();
-            timerEntriesAicpu().emplace_back(GetCurAicpuTimestamp(), timerCounterAicpu(), name);
+        if (!startTrack) {
+            return;
         }
+        timerCounter++;
+        timerIdx = timerEntries.GetTimerEntries().size();
+        timerEntries.GetTimerEntries().emplace_back(GetCurAicpuTimestamp(), timerCounter, name);
     }
  
-    ~HcclTimerAICPU()
+    ~HcclTimer()
     {
-        if (timerIdx < timerEntriesAicpu().size()) {
-            timerEntriesAicpu()[timerIdx].endTime = GetCurAicpuTimestamp();
-            timerCounterAicpu()--;
+        if (timerIdx < timerEntries.GetTimerEntries().size()) {
+            timerEntries.GetTimerEntries()[timerIdx].endTime = GetCurAicpuTimestamp();
+            timerCounter--;
         }
     }
  
     static void DumpTimerLogs() {
-        HCCL_ERROR("Dump timer log %s",  std::to_string(timerEntriesAicpu().size()).c_str());
-        for (auto &entry : timerEntriesAicpu()) {
+        for (auto &entry : timerEntries.GetTimerEntries()) {
             entry.PrintLog();
         }
-        timerEntriesAicpu().clear();
+        timerEntries.GetTimerEntries().clear();
     }
  
   private:
     size_t timerIdx = 0;
 };
- 
-class HcclTimerDumperAICPU {
-  public:
-    HcclTimerDumperAICPU() {
-        HCCL_ERROR("Dump timer");
-        HcclTimerAICPU::timerEntriesAicpu().reserve(20000);
-    };
 
-    static HcclTimerDumperAICPU &GetInstance()
-    {
-        static HcclTimerDumperAICPU instance;
-        return instance;
-    }
-
-    void DumpTimerLogs()
-    {
-        HCCL_ERROR("Dump timer logs");
-        HcclTimerAICPU::DumpTimerLogs();
-    }
-
-    ~HcclTimerDumperAICPU()
-    {
-        DumpTimerLogs();
-    }
-};
 #define CURRENT_FUNCTION_LOCATION_AICPU std::string(__FILE__) + ":" + std::string(__func__)
 #define MY_TIMER2_AICPU(name, counter) HcclTimerAICPU myTimer##counter(name)
 #define MY_TIMER1_AICPU(name, counter) MY_TIMER2_AICPU(name, counter)

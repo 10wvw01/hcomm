@@ -1,4 +1,6 @@
 #include "timer.h"
 #ifdef CCL_KERNEL_AICPU
-    static HcclTimerDumperAICPU g_TimerDumper_aicpu;
+HcclTimerAICPU::startTrack = false;
+HcclTimerAICPU::timerCounter = 0;
+HcclTimerAICPU::timerEntries;
 #endif
