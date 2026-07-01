@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-CCU kernel内的硬件Loop类，将循环body交由CCU 循环执行硬件单元自动迭代。构造`ccu::Loop`对象时立即记录body（构造时body lambda执行一次），运行期由硬件自动推进迭代，无需在body内手写地址自增或计数器更新逻辑。
+CCU kernel内的硬件Loop类，将循环body交由CCU循环执行硬件单元自动迭代。构造`ccu::Loop`对象时立即记录body（构造时body lambda执行一次），运行期由硬件自动推进迭代，无需在body内手写地址自增或计数器更新逻辑。
 
 与软件循环（[CCU_WHILE](CCU_WHILE.md)）相比，硬件Loop每轮迭代不重新执行body指令，而是由循环执行硬件单元按offset自动递进地址/buffer/event——适用于大量同结构迭代、body内只有本地搬运类操作的场景，指令开销极小。
 
