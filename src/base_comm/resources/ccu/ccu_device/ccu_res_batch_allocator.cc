@@ -161,7 +161,7 @@ HcclResult CcuResBatchAllocator::PreAllocBlockRes()
             }
             CHK_RET(ret);
 
-            const bool armX86Ccu0Flag = (serveMode == ServeMode::ARMX86 && dieId == 0 && resType == ResType::MS);
+            const bool avoidCcu0Flag = (serveMode == ServeMode::ARMX86 && dieId == 0 && resType == ResType::MS);
             std::vector<BlockInfo> tempBlocks;
             const uint32_t startId = tempResInfos[0].startId;
             for (uint32_t k = 0; k < blockNum; k++) {
@@ -171,7 +171,7 @@ HcclResult CcuResBatchAllocator::PreAllocBlockRes()
                 blockInfo.num       = blockSize;
                 // A+X形态，PCIE连接到IOdie0，导致IOdie0上连接PCIE的CCUA0无法使用，分配MS资源时需要跳过CCUA0
                 // 给要分给CCUA0的块，设置成已分配过，防止后续分给算法使用
-                blockInfo.allocated = armX86Ccu0Flag ? k % CCUA_NUM == 0;
+                blockInfo.allocated = avoidCcu0Flag ? k % CCUA_NUM == 0 : false;
                 blockInfo.handle    = 0;
                 tempBlocks.emplace_back(blockInfo);
             }
