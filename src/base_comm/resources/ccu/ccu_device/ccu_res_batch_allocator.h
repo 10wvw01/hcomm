@@ -12,9 +12,9 @@
 #define CCU_RES_BATCH_ALLOCATOR_H
 
 #include <array>
-#include <vector>
 #include <mutex>
 #include <memory>
+#include <vector>
 #include <cstdint>
 #include <unordered_map>
 
