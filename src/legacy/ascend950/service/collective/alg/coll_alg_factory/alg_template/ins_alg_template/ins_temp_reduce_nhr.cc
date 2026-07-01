@@ -9,7 +9,6 @@
  */
 
 #include "buffer.h"
-#include "aicpu_ins.h"
 #include "log.h"
 #include "alg_data_trans_wrapper.h"
 #include "ins_temp_reduce_nhr.h"

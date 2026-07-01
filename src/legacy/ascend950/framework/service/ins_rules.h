@@ -16,7 +16,6 @@
 #include "task.h"
 #include "ccu_ins.h"
 #include "ccu_ins_group.h"
-#include "aicpu_ins.h"
 #include "aiv/aiv_ins/aiv_ins.h"
 
 namespace Hccl {
@@ -60,8 +59,6 @@ void Interpret(const InsWriteWithFin &insWriteWithFin, CommunicatorImpl &comm, c
 void Interpret(const InsWriteReduceWithFin &insWriteReduceWithFin, CommunicatorImpl &comm, const Stream &stream, const OpTaskConfig &taskConfig);
 
 void Interpret(const CcuInstruction &ccuInstruction, CommunicatorImpl &comm, const Stream &stream, const OpTaskConfig &taskConfig);
-
-void Interpret(const AicpuInstruction &aicpuInstruction, CommunicatorImpl &comm, const Stream &stream, const OpTaskConfig &taskConfig);
 
 void Interpret(const AivInstruction &aivInstruction, const CommunicatorImpl &comm, const Stream &stream, const OpTaskConfig &taskConfig);
 

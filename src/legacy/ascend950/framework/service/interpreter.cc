@@ -38,7 +38,6 @@ Interpreter::Interpreter(CommunicatorImpl &communicator)
                                       {InstructionType::READ, GetInsRule<InsRead>()},
                                       {InstructionType::READ_REDUCE, GetInsRule<InsReadReduce>()},
                                       {InstructionType::CCU_INS, GetInsRule<CcuInstruction>()},
-                                      {InstructionType::AICPU_INS, GetInsRule<AicpuInstruction>()},
                                       {InstructionType::AIV_INS, GetInsRule<AivInstruction>()}
                                       })
 {

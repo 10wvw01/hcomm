@@ -17,7 +17,6 @@
 #include "ins_queue.h"
 #include "ccu_communicator.h"
 #include "ccu_ins_preprocessor.h"
-#include "aicpu_ins_preprocessor.h"
 #include "mc2_compont.h"
 #include "aicpu_stream_manager.h"
 #include "aiv_mc2_compont.h"
@@ -30,7 +29,7 @@ namespace Hccl {
 class CollServiceDeviceMode : public CollServiceBase {
 public:
     explicit CollServiceDeviceMode(CommunicatorImpl *comm)
-        : CollServiceBase(comm), ccuInsPreprocessor(comm), aivInsPreprocessor(comm), aicpuInsPreprocessor(comm),
+        : CollServiceBase(comm), ccuInsPreprocessor(comm), aivInsPreprocessor(comm),
           mc2Compont(comm), aivMc2Compont(comm)
     {
     }
@@ -48,14 +47,9 @@ public:
     CcuInsPreprocessor *GetCcuInsPreprocessor();
     AivInsPreprocessor *GetAivInsPreprocessor();
     std::vector<LinkData> GetUniqueLinks(std::shared_ptr<InsQueue> &insQueue) const;
-    // Aicpu用
-    AicpuInsPreprocessor *GetAicpuInsPreprocessor();
-    bool       IsAicpuResExisted(std::string algName);
-    DevBuffer *GetAicpuResBuffer(std::string algName);
 
     // 快照保存和恢复场景使用
     void RecoverTransport(vector<LinkData> &links, vector<std::pair<LinkGroup, u32>> linkGroupPair) override;
-    void RecoverAicpuTransport(vector<LinkData> &links) const;
     void RecoverCcuTransport(vector<LinkData> &links, vector<std::pair<LinkGroup, u32>> linkGroupPair);
     HcclResult GetSnapShotDynamicBuf(CollOperator &op,BinaryStream &buf) override;
     bool IsAllTransportRecoveredReady(const std::string &opTag) override;
@@ -69,7 +63,6 @@ public:
 private:
     CcuInsPreprocessor   ccuInsPreprocessor;
     AivInsPreprocessor   aivInsPreprocessor;
-    AicpuInsPreprocessor aicpuInsPreprocessor;
     AicpuStreamManager   aicpuStreamManager;
 
     Mc2Compont mc2Compont;
@@ -77,9 +70,6 @@ private:
     std::unordered_set<u32> captureModelIds;
 
     std::shared_ptr<InsQueue> Orchestrate(const CollAlgOperator &op) const;
-
-    // aicpu展开模式单算子快照恢复使用
-    void RecoverInterRankNotifies(const vector<LinkData> &links) const;
 
     // AIV场景Acl Graph专用
     HcclResult HandleAclGraphFirstOpAivBuff(rtStream_t mainStream);

@@ -9,8 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 if(TARGET hccl_v2)
     target_sources(hccl_v2 PRIVATE
-            aicpu_ins_preprocessor.cpp
-            aicpu_kernel_launcher.cpp
             coll_service_device_mode.cpp
     )
 endif()

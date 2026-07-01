@@ -35,16 +35,13 @@ void CollServiceDeviceMode::Init()
     HCCL_INFO("[CollServiceDeviceMode::%s] end.", __func__);
 }
 
-static void AddCcuInsAndAicpuInsLinks(std::vector<LinkData> &linkDatas, const Instruction &ins)
+static void AddCcuAndAivInsLinks(std::vector<LinkData> &linkDatas, const Instruction &ins)
 {
     InstructionType       insType = ins.GetType();
     std::vector<LinkData> tmpLinkDatas;
     if (insType == InstructionType::CCU_INS) {
         const CcuInstruction &ccuIns = dynamic_cast<const CcuInstruction &>(ins);
         tmpLinkDatas                 = ccuIns.GetLinks();
-    } else if (insType == InstructionType::AICPU_INS) {
-        const AicpuInstruction &aicpuIns = dynamic_cast<const AicpuInstruction &>(ins);
-        tmpLinkDatas                     = aicpuIns.GetLinks();
     } else if (insType == InstructionType::AIV_INS) {
         const AivInstruction &aivIns = dynamic_cast<const AivInstruction &>(ins);
         tmpLinkDatas                     = aivIns.GetLinks();
@@ -60,14 +57,14 @@ std::vector<LinkData> CollServiceDeviceMode::GetUniqueLinks(std::shared_ptr<InsQ
     std::vector<LinkData> links;
     for (auto slaveIter = insQueue->IterSlaves(); slaveIter.HasNext(); ++slaveIter) {
         for (auto ins = slaveIter->Iter(); ins.HasNext(); ++ins) {
-            AddCcuInsAndAicpuInsLinks(links, *ins);
+            AddCcuAndAivInsLinks(links, *ins);
         }
     }
 
     HCCL_INFO("[CollServiceDeviceMode::%s] slaves end.", __func__);
 
     for (auto ins = insQueue->Iter(); ins.HasNext(); ++ins) {
-        AddCcuInsAndAicpuInsLinks(links, *ins);
+        AddCcuAndAivInsLinks(links, *ins);
     }
 
     std::unordered_set<LinkData> linkDataSet(links.begin(), links.end());
@@ -274,39 +271,6 @@ bool CollServiceDeviceMode::IsAllTransportRecoveredReady(const std::string &opTa
 }
 
 
-void CollServiceDeviceMode::RecoverAicpuTransport(vector<LinkData> &links) const
-{
-    HCCL_INFO("[CollServiceDeviceMode::%s] start.", __func__);
-
-    // 创建TransPort所需的Socket
-    comm->GetSocketManager().BatchCreateSockets(links);
-
-    // 创建TransPort所需的RmaConnection
-    ConnectionsBuilder connectionsBuilder(*comm);
-    connectionsBuilder.BatchBuild(comm->GetId(), links);
-
-    // 创建TransPort所需的Notify资源
-    RecoverInterRankNotifies(links);
-
-    // 重新构造TransPort
-    auto op = comm->GetCurrentCollOperator();
-    if (op->opMode == OpMode::OPBASE) {
-        comm->GetMemTransportManager()->BatchRecoverOpbasedTransports(links);
-    } else if (op->opMode == OpMode::OFFLOAD) {
-        comm->GetMemTransportManager()->BatchRecoverOffloadTransports(op->opTag, links);
-    }
-
-    HCCL_INFO("[CollServiceDeviceMode::%s] end.", __func__);
-}
-
-void CollServiceDeviceMode::RecoverInterRankNotifies(const vector<LinkData> &links) const
-{
-    for (auto &link : links) {
-        // 待修改: 申请数量
-        comm->GetConnLocalNotifyManager().ApplyFor(link.GetRemoteRankId(), link);
-    }
-}
-
 constexpr u32 TEMP_UES_CNTCKE_NUM = 16;
 
 HcclResult CollServiceDeviceMode::GetSnapShotDynamicBuf(CollOperator &op, BinaryStream &buf)
@@ -405,21 +369,6 @@ CcuInsPreprocessor *CollServiceDeviceMode::GetCcuInsPreprocessor()
 AivInsPreprocessor *CollServiceDeviceMode::GetAivInsPreprocessor()
 {
     return &aivInsPreprocessor;
-}
-
-AicpuInsPreprocessor *CollServiceDeviceMode::GetAicpuInsPreprocessor()
-{
-    return &aicpuInsPreprocessor;
-}
-
-bool CollServiceDeviceMode::IsAicpuResExisted(std::string algName)
-{
-    return aicpuInsPreprocessor.IsAicpuResExisted(algName);
-}
-
-DevBuffer *CollServiceDeviceMode::GetAicpuResBuffer(std::string algName)
-{
-    return aicpuInsPreprocessor.GetAicpuResBuffer(algName);
 }
 
 constexpr u32 TEMP_MAX_CNTCKE_NUM = 16; // 临时规避多轮不同算子导致CNTCKE资源不足，待后续正式方案修改

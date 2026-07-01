@@ -17,7 +17,6 @@
 #include "cnt_notify_res_helper.h"
 #include "data_type.h"
 #include "reduce_op.h"
-#include "aicpu_kernel_launcher.h"
 #include "coll_service_device_mode.h"
 #include "dlprof_function.h"
 #include "hccl_aiv_utils.h"
@@ -739,15 +738,6 @@ void Interpret(const CcuInstruction &ccuInstruction, CommunicatorImpl &comm, con
                const OpTaskConfig &taskConfig)
 {
     SubmitCcuTasks(ccuInstruction, comm, taskConfig, stream);
-}
-
-void Interpret(const AicpuInstruction &aicpuInstruction, CommunicatorImpl &comm, const Stream &stream,
-               const OpTaskConfig &taskConfig)
-{
-    (void)taskConfig;
-
-    AicpuKernelLauncher aicpuKernelLauncher(comm);
-    aicpuKernelLauncher.AicpuKernelLaunch(stream, aicpuInstruction.GetAlgName());
 }
 
 static void ReportAivTaskInfo(const CommunicatorImpl &comm, AivOpArgs &aivOpArgs, bool isMaster)
