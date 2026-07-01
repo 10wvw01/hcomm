@@ -3849,7 +3849,7 @@ HcclResult CommunicatorImpl::GetEndpointNum(uint32_t layer, uint32_t topoInstId,
     CHK_PTR_NULL(rankGraph);
     HcclResult ret = rankGraph->GetEndpointNum(layer, topoInstId, num);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[CommunicatorImpl::GetEndpointNum] Faild to get endpoint num at netLayer [%u] with topoInstId[%u]", layer, topoInstId);
+        HCCL_ERROR("[CommunicatorImpl::GetEndpointNum] Failed to get endpoint num at netLayer [%u] with topoInstId[%u]", layer, topoInstId);
         return ret;
     }
     return HCCL_SUCCESS;
@@ -3872,7 +3872,7 @@ HcclResult CommunicatorImpl::GetEndpointInfo(uint32_t rankId, const EndpointDesc
     CHK_PTR_NULL(rankGraph);
     HcclResult ret = rankGraph->GetEndpointInfo(rankId, endPointDesc, endpointAttr, infoLen, info);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[CommunicatorImpl::GetEndpointInfo] Faild to get endpoint info with rank [%u]", rankId);
+        HCCL_ERROR("[CommunicatorImpl::GetEndpointInfo] Failed to get endpoint info with rank [%u]", rankId);
         return ret;
     }
     return HCCL_SUCCESS;
