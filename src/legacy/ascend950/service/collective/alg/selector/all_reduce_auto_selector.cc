@@ -81,7 +81,7 @@ SelectorStatus AllReduceAutoSelector::SelectCcuMsAlgo(const TopoInfo &topoInfo,
                 primQueueGenName = "CcuAllReduceMesh2DTwoShot";
             }
         } else if (topoInfo.level0Shape == Level0Shape::MESH_1D_CLOS) {
-            if (IsLayerAllConnetedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
+            if (IsLayerAllConnectedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
                 // MESH_1D 即可链接所有卡， 使用 MESH_1D 算法
                 if (IsInputOutputOverlap(op.inputMem, op.outputMem) == true) {
                     // 不支持 inplace 场景
@@ -187,7 +187,7 @@ SelectorStatus AllReduceAutoSelector::SelectCcuScheduleAlgo(const TopoInfo &topo
                              "with ms reduce.",
                     op.dataType.Describe().c_str()),
                 SelectorStatus::NOT_MATCH);
-            if (IsLayerAllConnetedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
+            if (IsLayerAllConnectedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
                 // MESH_1D 即可链接所有卡， 使用 MESH_1D 算法
                 double ratio; // 以8卡为基线确定ratio，用来表示不同卡数对下发的影响系数
                 if (rankSize_ == 0) {
@@ -280,7 +280,7 @@ SelectorStatus AllReduceAutoSelector::SelectAicpuAlgo(const TopoInfo &topoInfo, 
                 primQueueGenName = "InsAllReduceMesh2DTwoShot";
             }
         } else if (topoInfo.level0Shape == Level0Shape::MESH_1D_CLOS) {
-            if (IsLayerAllConnetedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
+            if (IsLayerAllConnectedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
                 // MESH_1D 即可链接所有卡， 使用 MESH_1D 算法
                 double ratio; // 以8卡为基线确定ratio，用来表示不同卡数对下发的影响系数
                 if (rankSize_ == 0) {

@@ -384,19 +384,19 @@ void BaseSelector::CalcTopoShape(TopoInfo &topoInfo) const
         topoInfo.level0Shape, topoInfo.level0PcieMix, topoInfo.level0BigClosRange);
 }
 
-bool BaseSelector::IsLayerAllConnetedWithTopo(const TopoInfo &topoInfo, const u32 netLayer, const TopoType topoType) const
+bool BaseSelector::IsLayerAllConnectedWithTopo(const TopoInfo &topoInfo, const u32 netLayer, const TopoType topoType) const
 {
     CHK_PRT_THROW(rankGraph_ == nullptr,
-        HCCL_ERROR("[BaseSelector][IsLayerAllConnetedWithTopo] rankGraph is nullptr"),
-        NullPtrException, "[IsLayerAllConnetedWithTopo] rankGraph is nullptr");
+        HCCL_ERROR("[BaseSelector][IsLayerAllConnectedWithTopo] rankGraph is nullptr"),
+        NullPtrException, "[IsLayerAllConnectedWithTopo] rankGraph is nullptr");
 
     CHK_PRT_RET(topoInfo.netLayerDetails.localNetInsSizeOfLayer.size() <= netLayer,
-        HCCL_WARNING("[BaseSelector][IsLayerAllConnetedWithTopo] localNetInsSizeOfLayer size[%u] <= netLayer[%u]",
+        HCCL_WARNING("[BaseSelector][IsLayerAllConnectedWithTopo] localNetInsSizeOfLayer size[%u] <= netLayer[%u]",
         topoInfo.netLayerDetails.localNetInsSizeOfLayer.size(), netLayer), false);
     u32 localRankSize = topoInfo.netLayerDetails.localNetInsSizeOfLayer[netLayer];
 
     CHK_PRT_RET(topoInfo.topoInstDetailsOfLayer.size() <= netLayer,
-        HCCL_WARNING("[BaseSelector][IsLayerAllConnetedWithTopo] topoInstDetailsOfLayer size[%u] <= netLayer[%u]",
+        HCCL_WARNING("[BaseSelector][IsLayerAllConnectedWithTopo] topoInstDetailsOfLayer size[%u] <= netLayer[%u]",
         topoInfo.topoInstDetailsOfLayer.size(), netLayer), false);
 
     auto rankNumForTopoTypeItr = topoInfo.topoInstDetailsOfLayer[netLayer].rankNumForTopoType.find(topoType);
