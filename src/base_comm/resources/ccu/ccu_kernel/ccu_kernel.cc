@@ -760,18 +760,40 @@ CcuResult CcuKernel::ResolveBufRemoteLenEvent(CcuBufferHandle bufHandle, CcuRemo
     return CcuResult::CCU_SUCCESS;
 }
 
+CcuResult CcuKernel::ResolveLocalRemoteLenEvent(CcuLocalAddrHandle localHandle, CcuRemoteAddrHandle remoteHandle,
+    CcuVariableHandle lenHandle, CcuEventHandle eventHandle,
+    CcuRep::LocalAddr **local, CcuRep::RemoteAddr **remote,
+    CcuRep::Variable **len, CcuRep::CompletedEvent **event)
+{
+    CCU_CHK_RET(GetLocalAddrByHandle(localHandle, local));
+    CCU_CHK_RET(GetRemoteAddrByHandle(remoteHandle, remote));
+    CCU_CHK_RET(GetVariableByHandle(lenHandle, len));
+    CCU_CHK_RET(GetEventByHandle(eventHandle, event));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuKernel::ResolveRemoteLocalLenEvent(CcuRemoteAddrHandle remoteHandle, CcuLocalAddrHandle localHandle,
+    CcuVariableHandle lenHandle, CcuEventHandle eventHandle,
+    CcuRep::RemoteAddr **remote, CcuRep::LocalAddr **local,
+    CcuRep::Variable **len, CcuRep::CompletedEvent **event)
+{
+    CCU_CHK_RET(GetRemoteAddrByHandle(remoteHandle, remote));
+    CCU_CHK_RET(GetLocalAddrByHandle(localHandle, local));
+    CCU_CHK_RET(GetVariableByHandle(lenHandle, len));
+    CCU_CHK_RET(GetEventByHandle(eventHandle, event));
+    return CcuResult::CCU_SUCCESS;
+}
+
 CcuResult CcuKernel::ReadMemToMem(ChannelHandle channel, CcuLocalAddrHandle localHandle, CcuRemoteAddrHandle remoteHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
     channels_.insert(channel);
     CcuRep::LocalAddr *local{nullptr};
-    CCU_CHK_RET(GetLocalAddrByHandle(localHandle, &local));
     CcuRep::RemoteAddr *remote{nullptr};
-    CCU_CHK_RET(GetRemoteAddrByHandle(remoteHandle, &remote));
     CcuRep::Variable *len{nullptr};
-    CCU_CHK_RET(GetVariableByHandle(lenHandle, &len));
     CcuRep::CompletedEvent *event{nullptr};
-    CCU_CHK_RET(GetEventByHandle(eventHandle, &event));
+    CCU_CHK_RET(ResolveLocalRemoteLenEvent(localHandle, remoteHandle, lenHandle, eventHandle,
+        &local, &remote, &len, &event));
     auto ret = ReadNb(channel, *local, *remote, *len, *event, mask);
     return HCCL_TO_CCU_RET(ret);
 }
@@ -796,13 +818,11 @@ CcuResult CcuKernel::ReadMemToMemReduce(ChannelHandle channel, CcuLocalAddrHandl
 {
     channels_.insert(channel);
     CcuRep::LocalAddr *local{nullptr};
-    CCU_CHK_RET(GetLocalAddrByHandle(localHandle, &local));
     CcuRep::RemoteAddr *remote{nullptr};
-    CCU_CHK_RET(GetRemoteAddrByHandle(remoteHandle, &remote));
     CcuRep::Variable *len{nullptr};
-    CCU_CHK_RET(GetVariableByHandle(lenHandle, &len));
     CcuRep::CompletedEvent *event{nullptr};
-    CCU_CHK_RET(GetEventByHandle(eventHandle, &event));
+    CCU_CHK_RET(ResolveLocalRemoteLenEvent(localHandle, remoteHandle, lenHandle, eventHandle,
+        &local, &remote, &len, &event));
     auto ret = ReadReduceNb(channel, *local, *remote, *len, dataType, opType, *event, mask);
     return HCCL_TO_CCU_RET(ret);
 }
@@ -812,13 +832,11 @@ CcuResult CcuKernel::WriteMemToMem(ChannelHandle channel, CcuRemoteAddrHandle re
 {
     channels_.insert(channel);
     CcuRep::RemoteAddr *remote{nullptr};
-    CCU_CHK_RET(GetRemoteAddrByHandle(remoteHandle, &remote));
     CcuRep::LocalAddr *local{nullptr};
-    CCU_CHK_RET(GetLocalAddrByHandle(localHandle, &local));
     CcuRep::Variable *len{nullptr};
-    CCU_CHK_RET(GetVariableByHandle(lenHandle, &len));
     CcuRep::CompletedEvent *event{nullptr};
-    CCU_CHK_RET(GetEventByHandle(eventHandle, &event));
+    CCU_CHK_RET(ResolveRemoteLocalLenEvent(remoteHandle, localHandle, lenHandle, eventHandle,
+        &remote, &local, &len, &event));
     auto ret = WriteNb(channel, *remote, *local, *len, *event, mask);
     return HCCL_TO_CCU_RET(ret);
 }
@@ -843,13 +861,11 @@ CcuResult CcuKernel::WriteMemToMemReduce(ChannelHandle channel, CcuRemoteAddrHan
 {
     channels_.insert(channel);
     CcuRep::RemoteAddr *remote{nullptr};
-    CCU_CHK_RET(GetRemoteAddrByHandle(remoteHandle, &remote));
     CcuRep::LocalAddr *local{nullptr};
-    CCU_CHK_RET(GetLocalAddrByHandle(localHandle, &local));
     CcuRep::Variable *len{nullptr};
-    CCU_CHK_RET(GetVariableByHandle(lenHandle, &len));
     CcuRep::CompletedEvent *event{nullptr};
-    CCU_CHK_RET(GetEventByHandle(eventHandle, &event));
+    CCU_CHK_RET(ResolveRemoteLocalLenEvent(remoteHandle, localHandle, lenHandle, eventHandle,
+        &remote, &local, &len, &event));
     auto ret = WriteReduceNb(channel, *remote, *local, *len, dataType, opType, *event, mask);
     return HCCL_TO_CCU_RET(ret);
 }
