@@ -10,6 +10,8 @@
 #include "exchange_info_mgr.h"
 #include "env_config/env_config.h"
 #include "rank_consistency_checker_v2.h"
+#include "hcomm_res_defs.h"
+#include "comm_engine_utils.h"
 
 namespace hccl {
 ExchangeInfoMgr::ExchangeInfoMgr()
@@ -26,7 +28,8 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
     const std::vector<HcommChannelDesc> &hcommDescs,
     uint32_t channelNum,
     const std::vector<std::pair<u32, u32>> &newChannels,
-    CollCommConfigConsistency &collCommConfigConsistency)
+    CollCommConfigConsistency &collCommConfigConsistency,
+    CommEngine engine)
 {
     std::vector<Hccl::Socket*> sockets;
     std::vector<u32> remoteRanks;
@@ -37,6 +40,7 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
         return HCCL_SUCCESS;
     }
 
+    bool isHostLoc = false;
     for (uint32_t i = 0; i < channelNum; i++) {
         u32 remoteRank = channelDescs[i].remoteRank;
         HcommSocket rawSocket = hcommDescs[i].socket;
@@ -48,12 +52,23 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
         sockets.push_back(socket);
         remoteRanks.push_back(remoteRank);
         roles.push_back(hcommDescs[i].role);
+
+        if (channelDescs[i].localEndpoint.loc.locType == ENDPOINT_LOC_TYPE_HOST) {
+            isHostLoc = true;
+        }
     }
 
     // 校验HComm信息
     CHK_RET(CheckHcommInfo(channelDescs, hcommDescs, sockets, remoteRanks, roles, newChannels));
     // 交换HCCL算子信息 ======
-    CHK_RET(ExchangeUserInfo(sockets, remoteRanks, roles, collCommConfigConsistency));
+    HCCL_INFO("[BatchExchangeAndCheckConsistency] isHostLoc[%d], engine[%s]", isHostLoc,
+        GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
+    if (isHostLoc && engine == COMM_ENGINE_CPU) {
+        // host 网卡使用 Peer 模式同步收发接口
+        CHK_RET(ExchangeUserInfoPeer(sockets, remoteRanks, roles, collCommConfigConsistency));
+    } else {
+        CHK_RET(ExchangeUserInfo(sockets, remoteRanks, roles, collCommConfigConsistency));
+    }
     CHK_RET(collCommConfigConsistency.ResetExchangeInfo());
 
     return HCCL_SUCCESS;
@@ -121,6 +136,64 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
         HCCL_INFO("[BatchExchangeAndCheckConsistency] hcomm compare check suc.");
         checker.SetInconsistentCheckFirstDone(true);
     }
+    return HCCL_SUCCESS;
+}
+
+HcclResult ExchangeInfoMgr::ExchangeUserInfoPeer(
+    const std::vector<Hccl::Socket*> &sockets,
+    const std::vector<u32> &remoteRanks,
+    const std::vector<HcommSocketRole> &roles,
+    hccl::CollCommConfigConsistency &collCommConfigConsistency)
+{
+    u32 localExchangeInfoLen = collCommConfigConsistency.GetExchangeInfoLen();
+    if (localExchangeInfoLen == 0) {
+        HCCL_INFO("[ExchangeUserInfoPeer] localExchangeInfoLen is 0.");
+        return HCCL_SUCCESS;
+    }
+
+    // 交换infoLen
+    std::vector<u32> remoteExchangeInfoLens(sockets.size(), 0);
+    u8 *recvData = reinterpret_cast<u8*>(remoteExchangeInfoLens.data());
+    const u8 *sendData = reinterpret_cast<const u8*>(&localExchangeInfoLen);
+    u32 len = sizeof(u32);
+    for (u32 i = 0; i < sockets.size(); i++) {
+        if (roles[i] == HCOMM_SOCKET_ROLE_CLIENT) {
+            // Client 先收后发
+            sockets[i]->Recv(recvData + i * len, len);
+            sockets[i]->Send(sendData, len);
+        } else {
+            // Server 先发后收
+            sockets[i]->Send(sendData, len);
+            sockets[i]->Recv(recvData + i * len, len);
+        }
+    }
+
+    // 交换info数据（长度可能不同，需逐个收发）
+    std::vector<std::vector<u8>> remoteUserDatas(sockets.size());
+    for (u32 i = 0; i < sockets.size(); i++) {
+        std::vector<u8> exchangeBuf;
+        collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
+        if (roles[i] == HCOMM_SOCKET_ROLE_CLIENT) {
+            // Client 先收后发
+            remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
+            sockets[i]->Recv(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
+            sockets[i]->Send(exchangeBuf.data(), localExchangeInfoLen);
+        } else {
+            // Server 先发后收
+            sockets[i]->Send(exchangeBuf.data(), localExchangeInfoLen);
+            remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
+            sockets[i]->Recv(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
+        }
+    }
+
+    // 存储对端交换信息
+    for (u32 i = 0; i < sockets.size(); i++) {
+        if (remoteExchangeInfoLens[i] > 0 && !remoteUserDatas[i].empty()) {
+            CHK_RET(collCommConfigConsistency.StoreRemoteExchangeInfo(remoteRanks[i], remoteUserDatas[i]));
+        }
+    }
+
+    HCCL_INFO("[ExchangeUserInfoPeer] suc.");
     return HCCL_SUCCESS;
 }
 
