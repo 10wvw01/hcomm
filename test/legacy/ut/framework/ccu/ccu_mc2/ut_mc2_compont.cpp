@@ -515,3 +515,28 @@ TEST_F(Mc2CompontTest, should_throw_error_when_calling_getCcuTaskInfo)
     EXPECT_THROW(mc2Compont.GetCcuTaskInfo(tilingData), InternalException);
     delete[] args;
 }
+TEST_F(Mc2CompontTest, should_throw_when_GenerateAlgoTemplatesV2_translate_returns_empty)
+{
+    std::unique_ptr<CommunicatorImpl> comm = std::make_unique<CommunicatorImpl>();
+    Mc2Compont mc2Compont(comm.get());
+ 
+    std::unordered_set<uint64_t> algoTemplateRequire{};
+    void* mem = malloc(sizeof(Mc2InitTilingInner) + sizeof(Mc2CcTilingInner));
+    Mc2InitTilingInner *mc2TilingPtr = reinterpret_cast<Mc2InitTilingInner *>(mem);
+    mc2TilingPtr->version = 100;
+    mc2TilingPtr->mc2HcommCnt = 1;
+    mc2TilingPtr->offset[0] = sizeof(Mc2InitTilingInner);
+    Mc2CcTilingInner *commConfigPtr = reinterpret_cast<Mc2CcTilingInner *>(reinterpret_cast<uint8_t *>(mc2TilingPtr) + mc2TilingPtr->offset[0]);
+    commConfigPtr->opType = AicpuComType::HCCL_CMD_ALLTOALLV;
+    commConfigPtr->reduceType = HcclReduceOp::HCCL_REDUCE_PROD;
+    commConfigPtr->srcDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
+    commConfigPtr->dstDataType = HcclDataType::HCCL_DATA_TYPE_FP32;
+ 
+    // Mock Translate to return empty taskParams, triggering the exception path
+    MOCKER_CPP(&CcuInstruction::Translate).stubs().with(mockcpp::any(), mockcpp::outBound(mockcpp::any()));
+ 
+    EXPECT_THROW(mc2Compont.GenerateAlgoTemplatesV2(mc2TilingPtr, algoTemplateRequire), Hccl::InternalException);
+ 
+    GlobalMockObject::verify();
+    free(mc2TilingPtr);
+}
