@@ -448,6 +448,7 @@ HcclResult CcuInsGeneraterV1::CcuRepFuncBlockTranslate(CcuKernel* ccuKernel, Ccu
 {
     UNUSED(ccuKernel);
     std::vector<CcuRepArg>& inArgs = funcBlockPtr->GetInArgs();
+    (void)inArgs;
     std::vector<CcuRepArg>& outArgs = funcBlockPtr->GetOutArgs();
     CcuRepReferenceManager* funcManager = funcBlockPtr->GetFuncManager();
     if (step == 0) {

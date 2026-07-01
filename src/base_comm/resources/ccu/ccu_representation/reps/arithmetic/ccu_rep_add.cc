@@ -109,6 +109,15 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrC, const
     supportCcuV1 = false;
     supportCcuV2 = true;
 }
+
+CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Address &addrA, const Address &addrB)
+    : insGenPtr(insGenPtr), subType(AddSubType::ADDR_PLUS_ADDR_TO_VAR), addrA(addrA), addrB(addrB), varC(varC)
+{
+    SetCommonInfo();
+    supportCcuV1 = false;
+    supportCcuV2 = true;
+}
+
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Address &addrA, const uint16_t immedB)
     : insGenPtr(insGenPtr), subType(AddSubType::ADDR_PLUS_IMMED_TO_VAR), addrA(addrA), varC(varC), immedB(immedB)
 {
