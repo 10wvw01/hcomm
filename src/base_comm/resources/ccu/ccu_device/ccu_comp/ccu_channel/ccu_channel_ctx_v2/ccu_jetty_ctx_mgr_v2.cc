@@ -139,7 +139,7 @@ HcclResult CcuJettyCtxMgrV2::Config(const uint32_t feId,
     const uint32_t feStartjettyCtxId = ctxGroups_[0].startJettyCtxId;
     const uint32_t groupId = (startJettyCtxId - feStartjettyCtxId) / channelJettyMap.jettyNum;
     auto &ctxGroup = ctxGroups_[groupId];
-    HCCL_INFO("[CcuJettyCtxMgrV2][%s]jetty contexts[start id[%u], num[%u], feStartjettyCtxId[%U], groupId[%u]] "
+    HCCL_INFO("[CcuJettyCtxMgrV2][%s]jetty contexts[start id[%u], num[%u], feStartjettyCtxId[%u], groupId[%u]] "
         "of feId[%u] have not been allocated yet, devLogicId[%d], dieId[%u].", __func__,
         startJettyCtxId, channelJettyMap.jettyNum, feStartjettyCtxId, groupId, feId, devLogicId_, dieId_);
     CHK_PRT_RET(ctxGroup.useCnt == 0,
