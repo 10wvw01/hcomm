@@ -274,21 +274,26 @@ int RaRsWaitSocketReady(char *inBuf, char *outBuf, int *outLen, int *opResult, i
     /* 本地查 RsGetSockets(不走 HDC), connect 线程(client)和 epoll 线程(server)在后台刷新 state。
        socket 还没创建/还没连上时 RsGetSockets 可能返回 0(没 ready)或负数(socket 不存在等)。
        这些都当"没 ready" → re-queue，只有 > 0(有 socket 连上)才算 ready。 */
-    *opResult = gSocketOps.getSockets(socketInfoData->txData.role, socketInfoData->txData.conn,
+    int readyCnt = gSocketOps.getSockets(socketInfoData->txData.role, socketInfoData->txData.conn,
         socketInfoData->txData.num);
-    if (*opResult <= 0) {
+    if (readyCnt <= 0) {
         /* 没 ready(client 没 connect 完 / server 没 accept 到 / socket 还没创建), re-queue */
         *opResult = -EAGAIN;
         return 0;
     }
 
-    /* 有 socket ready, 把 fd 数据写入响应 */
+    /* 有 socket ready, 把 fd 数据写入响应体。
+       注意: async 路径 host 用 ConverReturnCode(SOCKET_OP, opRet) 把 MsgHead.ret 当"错误码"解释,
+       正数(如 readyCnt=1)不匹配 gErrcodeInfoList 任何条目 → 落到默认码 328207 → host 抛异常。
+       sync 路径直接读 ret 当 count 才没问题。所以这里 *opResult 必须是 0(成功), count 只放响应体
+       (host 的 GetOneSocketAsync COMPLETED 分支不读响应体, 直接 sync RaGetOneSocket 取 fd)。 */
     socketInfoDataOut = (union OpSocketInfoData *)(outBuf + sizeof(struct MsgHead));
-    (socketInfoDataOut->rxData).num = *opResult;
+    (socketInfoDataOut->rxData).num = readyCnt;
     ret = memcpy_s((socketInfoDataOut->rxData).conn, sizeof(struct SocketFdData) * MAX_SOCKET_NUM,
         (socketInfoData->txData).conn, sizeof(struct SocketFdData) * (socketInfoData->txData).num);
     CHK_PRT_RETURN(ret, hccp_err("wait_socket_ready memcpy_s failed, ret[%d].", ret), -ESAFEFUNC);
 
+    *opResult = 0;  /* 成功: ret=0 → host ConverReturnCode 返回 0 → COMPLETED */
     return 0;
 }
 
