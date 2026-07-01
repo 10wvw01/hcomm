@@ -515,3 +515,69 @@ TEST_F(Mc2CompontTest, should_throw_error_when_calling_getCcuTaskInfo)
     EXPECT_THROW(mc2Compont.GetCcuTaskInfo(tilingData), InternalException);
     delete[] args;
 }
+
+/*
+ * UT for GenerateAlgoTemplates / GenerateAlgoTemplatesV2 translate-failed exception path.
+ * Covers the modified log string: "CcuInstruction translate failed, ..."
+ */
+
+/* Covers line 331: GenerateAlgoTemplates throw "CcuInstruction translate failed".
+ * Reuse test_MC2Orchestrate pattern: FakeCollAlgComponent appends a CcuInstructionAllGatherMesh1D
+ * without Init(), so GetTaskArg() returns nullptr → Translate leaves taskParams empty → THROW. */
+TEST_F(Mc2CompontTest, should_throw_when_GenerateAlgoTemplates_translate_returns_empty)
+{
+    CommunicatorImpl comm;
+    comm.opExecuteConfig.accState = AcceleratorState::CCU_MS;
+    comm.curAlgName = "";
+    comm.collAlgComponent = std::make_shared<FakeCollAlgComponent>();
+    MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).stubs().will(ignoreReturnValue());
+
+    Mc2Compont mc2Compont{&comm};
+
+    CollAlgParams collAlgParams;
+    std::shared_ptr<InsQueue> insQueue = std::make_shared<InsQueue>();
+    /* FakeCollAlgComponent::Orchestrate appends CcuInstructionAllGatherMesh1D without Init(),
+     * so GetTaskArg() returns nullptr → Translate returns empty taskParams →
+     * THROW "CcuInstruction translate failed" */
+    EXPECT_THROW(mc2Compont.MC2Orchestrate(collAlgParams, insQueue, 0), InternalException);
+}
+
+/* Covers line 390: GenerateAlgoTemplatesV2 throw "CcuInstruction translate failed".
+ * Reuse test_MC2AllocCommRes pattern with FakeCollAlgComponent (uninitialized CcuInstruction). */
+TEST_F(Mc2CompontTest, should_throw_when_GenerateAlgoTemplatesV2_translate_returns_empty)
+{
+    CommunicatorImpl comm;
+    comm.opExecuteConfig.accState = AcceleratorState::CCU_MS;
+    MOCKER_CPP(&CommunicatorImpl::ExecAlgSelect).stubs().will(ignoreReturnValue());
+    CollServiceDeviceMode collService{&comm};
+    collService.GetCcuInsPreprocessor()->isRollback = true;
+    comm.collService = &collService;
+    comm.socketManager = std::make_unique<SocketManager>(comm, 0, 0, 0);
+    MOCKER_CPP(&CcuInsPreprocessor::Preprocess).stubs();
+
+    Mc2Compont mc2Compont{&comm};
+
+    MOCKER_CPP(&CommunicatorImpl::SetCommExecuteConfig).stubs().will(ignoreReturnValue());
+    MOCKER_CPP(&CommunicatorImpl::SelectCollService).stubs().will(ignoreReturnValue());
+
+    std::shared_ptr<FakeCollAlgComponent> collAlgComponent = std::make_shared<FakeCollAlgComponent>();
+    comm.collAlgComponent = collAlgComponent;
+    MOCKER_CPP_VIRTUAL(*collAlgComponent,
+    &CollAlgComponent::Orchestrate,
+    HcclResult(CollAlgComponent::*)(
+        const CollAlgOperator &op, const CollAlgParams &params, const string &algName, InsQuePtr queue))
+    .stubs()
+    .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+    .will(returnValue(HcclResult::HCCL_SUCCESS));
+
+    comm.currentCollOperator = std::make_unique<CollOperator>();
+    comm.currentCollOperator->opType = OpType::ALLREDUCE;
+    comm.currentCollOperator->opMode = OpMode::OPBASE;
+
+    CollAlgParams collAlgParams;
+    std::shared_ptr<InsQueue> insQueue = std::make_shared<InsQueue>();
+    /* FakeCollAlgComponent::Orchestrate appends CcuInstructionAllGatherMesh1D without Init(),
+     * so GetTaskArg() returns nullptr → Translate returns empty taskParams →
+     * THROW "CcuInstruction translate failed" */
+    EXPECT_THROW(mc2Compont.MC2AllocCommRes(collAlgParams, insQueue, 0), InternalException);
+}
