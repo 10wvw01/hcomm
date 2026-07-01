@@ -44,7 +44,6 @@
 #include "env_config/env_config.h"
 #include "base_config.h"
 #include "topo_addr_info.h"
-#include "communicator_impl.h"
 #include "rank_graph_test_data_builder.h"
 
 using namespace Hccl;

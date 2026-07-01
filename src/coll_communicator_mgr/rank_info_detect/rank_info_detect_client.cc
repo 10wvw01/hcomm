@@ -8,6 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <cstdlib>
+#include <fstream>
+#include <limits.h>
 #include <thread>
 #include "rank_info_detect_client.h"
 #include "root_handle_v2.h"
@@ -21,11 +24,42 @@
 #include "socket_manager.h"
 #include "topo_addr_info.h"
 #include "adapter_error_manager_pub.h"
-#include "communicator_impl.h"
 #include "phy_topo_builder.h"
 #include "../../legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
 
 namespace Hccl {
+namespace {
+std::string GetRootInfoTopoFilePath()
+{
+    std::string filePath = "/etc/hccl_rootinfo.json";
+    JsonParser jsonParser{};
+    nlohmann::json parseJson{};
+    std::string topoFilePath{};
+    std::ifstream file(filePath);
+    if (file.good()) {
+        jsonParser.ParseFileToJson(filePath, parseJson);
+        std::string msgRankTopoFile = "error occurs when parser object of propName \"topo_file_path\"";
+        TRY_CATCH_THROW(InvalidParamsException, msgRankTopoFile,
+            topoFilePath = GetJsonProperty(parseJson, "topo_file_path"););
+    } else {
+        const size_t bufSize = 1024;
+        auto devLogicId  = HrtGetDevice();
+        auto devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+        std::vector<char> buffer(bufSize, '\0');
+        int result = TopoAddrInfoGetTopoFilePath(devPhyId, buffer.data(), buffer.size());
+        CHK_PRT_THROW(result != 0,
+            HCCL_ERROR("[%s] Get topo file path failed.", __func__),
+            InvalidParamsException, "Get topo file path failed.");
+        topoFilePath = std::string(buffer.data());
+    }
+
+    char resolvedPath[PATH_MAX] = {0};
+    CHK_PRT_THROW(realpath(topoFilePath.c_str(), resolvedPath) == nullptr,
+        HCCL_ERROR("[%s] topo_file_path[%s] is not a valid real path", __func__, topoFilePath.c_str()),
+        InvalidParamsException, "topo_file_path error");
+    return topoFilePath;
+}
+} // namespace
 
 void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
 {
@@ -473,7 +507,7 @@ HcclResult RankInfoDetectClient::VerifyTlsConsistency() const
 
 void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
 {
-    const std::string &topoPath = CommunicatorImpl::GetTopoFilePath();
+    std::string topoPath = GetRootInfoTopoFilePath();
     PhyTopoBuilder::GetInstance().Build(topoPath);
     auto devLogicId = HrtGetDevice();
     u32 devPhyId = rankInfo.deviceId;
