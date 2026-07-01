@@ -1,12 +1,16 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
- * Description: ccu device jetty context manager v1
- * Create: 2025-02-20
- */
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "ccu_jetty_ctx_mgr_v1.h"
 
-#include "../../../ccu_res_specs.h"
+#include "ccu_res_specs.h"
 
 namespace hcomm {
 
@@ -16,7 +20,7 @@ HcclResult CcuJettyCtxMgrV1::Init()
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetJettyNum(dieId_, jettySpecNum_);
     // 获取地址为0在使用处校验
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetResourceAddr(dieId_, ccuResBaseVa_);
-    CHK_RET(wqeBBMgr_.Init());
+    CHK_RET(wqeBBMgr_->Init());
     CHK_RET(pfeMgr_.Init());
     return HcclResult::HCCL_SUCCESS;
 }
@@ -32,7 +36,7 @@ HcclResult CcuJettyCtxMgrV1::Alloc(const uint32_t feId, const uint32_t jettyNum,
         HcclResult::HCCL_E_INTERNAL);
 
     std::vector<ResInfo> jettyResInfos; // jettys分配必须要求连续，故返回一个元素
-    ret = allocatorHandle->idAllocator->Alloc(jettyNum, true, jettyResInfos, "ResType::Jetty");
+    ret = allocatorHandle->idAllocator->Alloc(jettyNum, true, jettyResInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuJettyCtxMgrV1][%s] failed, allocator failed to allocate, "
             "devLogicId[%d], dieId[%u], feId[%u].", __func__, devLogicId_, dieId_, feId),

@@ -10,11 +10,26 @@
 
 #include "ccu_jetty_ctx_mgr.h"
 
-#include "../../ccu_res_specs.h"
+#include "ccu_res_specs.h"
+
 #include "hccp.h"
 #include "hccp_ctx.h"
+#include "ccu_wqebb_mgr_v1.h"
+#include "ccu_wqebb_mgr_v2.h"
 
 namespace hcomm {
+
+CcuJettyCtxMgr::CcuJettyCtxMgr(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
+    : devLogicId_(devLogicId), dieId_(dieId), devPhyId_(devPhyId), pfeMgr_(devLogicId, dieId, devPhyId)
+{
+    ccuVersion_ = CcuResSpecifications::GetInstance(devLogicId).GetCcuVersion();
+    // todo: 需要整改成不会抛异常的
+    if (ccuVersion_ == CcuVersion::CCU_V1) {
+        wqeBBMgr_ = std::make_unique<CcuWqeBBMgrV1>(devLogicId, dieId);
+    } else {
+        wqeBBMgr_ = std::make_unique<CcuWqeBBMgrV2>(devLogicId, dieId);
+    }
+}
 
 // 对一个数求以2为底的对数，num已保证不为0
 inline uint16_t Log2OfPowerOfTwo(uint32_t num)
@@ -108,7 +123,8 @@ HcclResult ConfigJettyCtxData(const uint8_t dieId, const uint32_t devPhyId,
     inBuff.data.dataInfo.udieIdx       = dieId;
     inBuff.data.dataInfo.dataArraySize = jettyNum;
 
-    // 设置数据长度，目前设备管理最多使用5个JettyCtx，需要长度上限为 32 * 5 = 160B
+    // 设置数据长度，目前设备管理A5最多使用5个JettyCtx，需要长度上限为 32 * 5 = 160B
+    // A6 依据配比关系，最大长度为 32 * 8 = 256B，当前业务仅使用 32 * 1 = 32B
     inBuff.data.dataInfo.dataLen =
         sizeof(struct LocalJettyCtxData) * inBuff.data.dataInfo.dataArraySize;
     inBuff.offsetStartIdx = startJettyCtxId; // 设置起始Jetty上下文ID，注意应从0开始，非TaJettyId
@@ -142,7 +158,7 @@ HcclResult CcuJettyCtxMgr::Init()
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetJettyNum(dieId_, jettySpecNum_);
     // 获取地址为0在使用处校验
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetResourceAddr(dieId_, ccuResBaseVa_);
-    CHK_RET(wqeBBMgr_.Init());
+    CHK_RET(wqeBBMgr_->Init());
     CHK_RET(pfeMgr_.Init());
     return HcclResult::HCCL_SUCCESS;
 }
@@ -170,9 +186,9 @@ static HcclResult GetSqeBuffVa(const uint64_t ccuResBaseVa, const uint32_t jetty
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuJettyCtxMgr::TryAllocWqeBBResource(const uint32_t sqSize,
-    const uint32_t jettyCtxStartId, const uint32_t taJettyStartId,
-    const CcuJettyType jettyType, std::vector<JettyInfo> &jettyInfos)
+HcclResult CcuJettyCtxMgr::TryAllocWqeBBResource(uint32_t sqSize,
+    uint32_t jettyCtxStartId, uint32_t taJettyStartId,
+    CcuJettyType jettyType, std::vector<JettyInfo> &jettyInfos)
 {
     const uint32_t jettyNum = jettyInfos.size();
     if (jettyNum == 0) {
@@ -186,10 +202,11 @@ HcclResult CcuJettyCtxMgr::TryAllocWqeBBResource(const uint32_t sqSize,
             "devLogicId[%d] dieId[%u].", devLogicId_, dieId_);
         return HcclResult::HCCL_E_INTERNAL;
     }
-
     for (uint32_t i = 0; i < jettyNum; i++) {
         ResInfo wqeBBInfo(0, 0);
-        HcclResult ret = wqeBBMgr_.Alloc(sqSize, wqeBBInfo);
+        // todo: need fix
+        const WqeBBReq wqeBBReq{sqSize, jettyCtxStartId};
+        HcclResult ret = wqeBBMgr_->Alloc(wqeBBReq, wqeBBInfo);
         if (ret == HcclResult::HCCL_E_UNAVAIL) {
             HCCL_WARNING("[CcuJettyCtxMgr][%s] failed to alloc wqe basic block resource, "
                 "left resources are not enough, devLogicId[%d], dieId[%u].",
@@ -227,7 +244,7 @@ HcclResult CcuJettyCtxMgr::ReleaseWqeBBResource(const std::vector<JettyInfo> &je
         // jettyInfo 为内部数据，分配保证不会溢出
         uint32_t wqeBBNum = jettyInfo.sqDepth * CCU_WQE_NUM_PER_SQE;
         const auto resInfo = ResInfo(wqeBBIdx, wqeBBNum);
-        CHK_RET(wqeBBMgr_.Release(resInfo));
+        CHK_RET(wqeBBMgr_->Release(resInfo));
     }
     return HcclResult::HCCL_SUCCESS;
 }
