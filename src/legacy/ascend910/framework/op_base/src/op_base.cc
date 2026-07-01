@@ -1920,6 +1920,21 @@ HcclResult HcclCommInitRootInfo(uint32_t nRanks, const HcclRootInfo *rootInfo, u
 {
     HCCL_INFO("hcclGroupDepth=[%d]", hcclGroupDepth);
     HcclResult ret = HCCL_SUCCESS;
+    CHK_PTR_NULL(rootInfo);
+    HcclRootHandle rootHandle;
+    s32 sRet = memcpy_s(&rootHandle, sizeof(HcclRootHandle), rootInfo->internal, sizeof(HcclRootHandle));
+    CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[Init][HcclCommInitRootInfo]memcpy root info fail. errorno[%d] "\
+        "params:destMaxSize[%u], count[%u]", sRet, sizeof(HcclRootHandle),
+        sizeof(HcclRootHandle)), HCCL_E_MEMORY);
+    rootHandle.identifier[ROOTINFO_INDENTIFIER_MAX_LENGTH - 1] = '\0';
+
+    HcclOpInfoCtx &opBaseHcom = GetHcclOpInfoCtx();
+    const std::string commIdentifier = rootHandle.identifier;
+    CHK_PRT_RET(opBaseHcom.opGroup2CommMap.find(commIdentifier) != opBaseHcom.opGroup2CommMap.end(),
+        HCCL_ERROR("[HcclCommInitRootInfo]errNo[0x%016llx] The comm name[%s] already exists in Group2Comm map.",
+                HCCL_ERROR_CODE(HCCL_E_PARA), commIdentifier.c_str()),
+        HCCL_E_PARA);
+
     if(hcclGroupDepth > 0){
         std::shared_ptr<struct hcclCommInitAsyncJob> job;
         EXCEPTION_CATCH((job = std::make_shared<struct hcclCommInitAsyncJob>()), return HCCL_E_PARA);
