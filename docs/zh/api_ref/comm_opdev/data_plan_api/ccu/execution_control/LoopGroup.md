@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-CCU kernel内的硬件LoopGroup类，将多个`ccu::Loop`对象组织为一组，共享同一份循环执行资源池，避免多个独立`Loop`各自独占循环执行资源导致资源耗尽。
+CCU kernel内的硬件LoopGroup类，将多个`ccu::Loop`对象组织为一组，共享同一份Loop执行引擎资源池，避免多个独立`Loop`各自独占Loop执行引擎资源导致资源耗尽。
 
 构造`ccu::LoopGroup`时，自动将传入的`loops`列表中的每个`Loop`加入该Group。
 
@@ -46,7 +46,7 @@ public:
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
 | loopGroupCfg | 输入 | LoopGroup配置，类型为`CcuLoopGroupConfig`，字段含义见下表。 |
-| maxLoopNum | 输入 | 本Group最多容纳的Loop数量，框架据此预留循环执行资源池容量。 |
+| maxLoopNum | 输入 | 本Group最多容纳的Loop数量，框架据此预留Loop执行引擎资源池容量。 |
 | loops | 输入 | 要加入本Group的`ccu::Loop`对象列表。列表中每个Loop会在`LoopGroup`构造函数内自动被注册到Group。 |
 
 ### 构造方式2：var-based
@@ -77,7 +77,7 @@ config-based构造使用的参数结构，字段如下：
 | 原因 | 错误码 |
 | --- | --- |
 | `maxLoopNum`为0，或var-based构造的运行期配置Variable为空 | `CCU_E_PARA` |
-| 实际加入的Loop数超过`maxLoopNum`（循环执行资源池容量不足） | `CCU_E_PARA` |
+| 实际加入的Loop数超过`maxLoopNum`（Loop执行引擎资源池容量不足） | `CCU_E_PARA` |
 | 物理资源（`Variable`/`Address`/`Event`/`CcuBuffer`等）不足 | `CCU_E_UNAVAIL` 等 |
 
 ## 约束说明
@@ -87,14 +87,14 @@ config-based构造使用的参数结构，字段如下：
 - 同一个`ccu::Loop`对象不应被加入多个`ccu::LoopGroup`。
 - Group内各Loop的body约束与独立`ccu::Loop`相同（参见[Loop](Loop.md)的约束说明）。
 - `maxLoopNum`必须大于0，为0时构造直接失败（`CCU_E_PARA`）。
-- `maxLoopNum`应 ≥ `loops`列表实际大小（即真正会加入Group的Loop数，含展开复用）；偏小会导致后续加入Loop时因循环执行资源池容量不足而失败（`CCU_E_PARA`）。
+- `maxLoopNum`应 ≥ `loops`列表实际大小（即真正会加入Group的Loop数，含展开复用）；偏小会导致后续加入Loop时因Loop执行引擎资源池容量不足而失败（`CCU_E_PARA`）。
 
 ## 调用示例
 
 ```cpp
 using namespace AscendC::ccu;
 
-// 场景：两个Loop共享循环执行资源池
+// 场景：两个Loop共享Loop执行引擎资源池
 CcuResult MyKernel(CcuKernelArg arg) {
     Variable r1, r2, numA, numB;
     numA = 10; numB = 20;
@@ -112,7 +112,7 @@ CcuResult MyKernel(CcuKernelArg arg) {
     cfg2.iterNum = 3;
     Loop l2(cfg2, body2);
 
-    // 将l1, l2 组织成LoopGroup，共享循环执行资源池
+    // 将l1, l2 组织成LoopGroup，共享Loop执行引擎资源池
     CcuLoopGroupConfig grpCfg;
     grpCfg.cloneNum = 0;
     grpCfg.cloneLoopOffset = 0;
