@@ -63,7 +63,7 @@ HcclResult CollCommAicpuDestroyFunc::Process()
             __func__, aicpuComm->GetIdentifier().c_str());
 
         #ifdef CCL_KERNEL_AICPU
-        HcclTimerDumperAICPU::GetInstance().DumpTimerLogs();
+        // HcclTimerDumperAICPU::GetInstance().DumpTimerLogs();
         #endif
     }
     rwlock.readUnlock();
