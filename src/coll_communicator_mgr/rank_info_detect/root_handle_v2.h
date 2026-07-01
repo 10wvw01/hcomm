@@ -13,12 +13,12 @@
 
 #include "orion_adapter_hccp.h"
 #include "ip_address.h"
-#include "hccl_common_v2.h"
 
 namespace Hccl {
 
 // HcclRootHandleV2 定义
 constexpr u32     IP_ADDRESS_BUFFER_LEN           = 64;
+constexpr u32     ROOTINFO_INDENTIFIER_MAX_LENGTH = 128;
 const std::string RANK_INFO_DETECT_TAG            = "rank_info_detect_default_tag";
 
 using HcclRootHandleV2 = struct HcclRootHandleDefV2 {
