@@ -36,7 +36,7 @@ SelectorStatus BroadcastAutoSelector::SelectCcuMsAlgo(const TopoInfo &topoInfo,
         } else if (topoInfo.level0Shape == Level0Shape::MESH_2D) {
             primQueueGenName = "CcuBroadcastMesh2D";
         } else if (topoInfo.level0Shape == Level0Shape::MESH_1D_CLOS) {
-            if (IsLayerAllConnetedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
+            if (IsLayerAllConnectedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
                 // MESH_1D 即可链接所有卡， 使用 MESH_1D 算法
                 primQueueGenName = "CcuBroadcastMesh1D";
             } else { // MS 不支持
@@ -94,7 +94,7 @@ SelectorStatus BroadcastAutoSelector::SelectCcuScheduleAlgo(const TopoInfo &topo
         } else if (topoInfo.level0Shape == Level0Shape::MESH_2D) {
             primQueueGenName = "CcuBroadcastMeshMem2Mem2D";
         } else if (topoInfo.level0Shape == Level0Shape::MESH_1D_CLOS) {
-            if (IsLayerAllConnetedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
+            if (IsLayerAllConnectedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
                 // MESH_1D 即可链接所有卡， 使用 MESH_1D 算法
                 primQueueGenName = "CcuBroadcastMeshMem2Mem1D";
             } else {
@@ -142,7 +142,7 @@ SelectorStatus BroadcastAutoSelector::SelectAicpuAlgo(const TopoInfo &topoInfo,
         } else if (topoInfo.level0Shape == Level0Shape::MESH_2D) {
             primQueueGenName = "InsBroadcastMesh2DTwoShot";
         } else if (topoInfo.level0Shape == Level0Shape::MESH_1D_CLOS) {
-            if (IsLayerAllConnetedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
+            if (IsLayerAllConnectedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
                 // MESH_1D 即可链接所有卡， 使用 MESH_1D 算法
                 if(IsSmallData(dataSize_)){
                     primQueueGenName = "InsBroadcastMesh1DOneShot";
