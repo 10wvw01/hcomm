@@ -282,7 +282,7 @@ void RankInfoDetect::GetRootHandle(HcclRootHandleV2 &rootHandle)
     identifier_.append(to_string(devPhyId_));
     identifier_.append("_");
     identifier_.append(to_string(timestamp));
-    CHK_PRT_THROW((identifier_.length() >= ROOTINFO_INDENTIFIER_MAX_LENGTH),
+    CHK_PRT_THROW((identifier_.length() >= ROOTINFO_IDENTIFIER_MAX_LENGTH),
         HCCL_ERROR("[RankInfoDetect::%s] rootInfo identifier len[%u] is invalid.", __func__, identifier_.length()),
         InternalException, "identifier error");
 
