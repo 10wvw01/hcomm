@@ -3256,7 +3256,7 @@ HcclResult HcclCommDestroyWrapper(struct hcclAsyncJob* job_){
     }
  
     if (ProfilingManagerPub::GetAllState()) {
-        ProfilingManagerPub::ClearStoragedProfilingInfo();
+        ProfilingManagerPub::ClearStoredProfilingInfo();
     }
  
     HcclUs endut = TIME_NOW();
@@ -3359,7 +3359,7 @@ HcclResult HcclCommDestroy(HcclComm comm)
     }
 
     if (ProfilingManagerPub::GetAllState()) {
-        ProfilingManagerPub::ClearStoragedProfilingInfo();
+        ProfilingManagerPub::ClearStoredProfilingInfo();
     }
 
     HcclUs endut = TIME_NOW();
