@@ -78,7 +78,7 @@ TEST_F(RtsqInteract_Sqcqv1_UT, Ut_AddOneRdmaDbSendSqeV1_When_NormalParams_Expect
     EXPECT_EQ(sqeStruct->sub_type, RT_STARS_WRITE_VALUE_SUB_TYPE_RDMA_DB_SEND);
     EXPECT_EQ(sqeStruct->write_addr_low, static_cast<uint32_t>(dbAddr & MASK_32_BIT));
     EXPECT_EQ(sqeStruct->write_addr_high, static_cast<uint32_t>((dbAddr >> UINT32_BIT_NUM) & MASK_17_BIT));
-    EXPECT_EQ(sqeStruct->rdmaWrLenth, length);
+    EXPECT_EQ(sqeStruct->rdmaWrLength, length);
     EXPECT_EQ(sqeStruct->rdmaType, rdmaType);
 }
 

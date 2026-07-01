@@ -16,7 +16,7 @@
 #include "hccl/base.h"
 
 namespace Hccl {
-constexpr int CRC_TABLE_LENTH = 256;
+constexpr int CRC_TABLE_LENGTH = 256;
 constexpr u32 CRC_DEFAULT_VALUE = 0xEDB88320;
 constexpr u32 CRC_CALC_8 = 8;
 
@@ -52,7 +52,7 @@ private:
 
 private:
     bool initFlag_;
-    u32 crcCalcTable[CRC_TABLE_LENTH];
+    u32 crcCalcTable[CRC_TABLE_LENGTH];
     std::vector<u32> crcTable_;
 };
 }  // namespace hccl
