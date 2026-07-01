@@ -84,7 +84,7 @@ public:
     uint32_t    GetInstrCount();
     void        SetCcuInstrInfo(const CcuRep::CcuInstrInfo &instrInfo);
 
-    CcuResult GeneTaskParams(const uint64_t *taskArgs, uint32_t argNum,
+    CcuResult GeneTaskParams(const uint64_t *taskArgs, uint32_t argsNum,
         std::vector<CcuTaskParam> &taskParams);
 
     // 该友元函数用于在context类外创建Variable并被context内的资源管理器管理
@@ -150,14 +150,14 @@ public:
     //运算重载 相关接口
     CcuResult VariableAssignImm(CcuVariableHandle var, uint64_t immediate);
     CcuResult VariableAssignVar(CcuVariableHandle var, CcuVariableHandle varA);
-    CcuResult VariableAddVarToVar(CcuVariableHandle resVar,CcuVariableHandle varA, CcuVariableHandle varB);
+    CcuResult VariableAddVarToVar(CcuVariableHandle varHandle,CcuVariableHandle varAHandle, CcuVariableHandle varBHandle);
     CcuResult AddressAssignImm(CcuAddressHandle addr, uint64_t immediate);
     CcuResult AddressAssignVar(CcuAddressHandle addr, CcuVariableHandle var);
     CcuResult AddressAssignAddr(CcuAddressHandle dstAddrHandle, CcuAddressHandle srcAddrHandle);
     CcuResult AddressAddVarToAddr(CcuAddressHandle resAddr, CcuAddressHandle lhsAddr, CcuVariableHandle rhsVar);
     CcuResult AddressAddAddrToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, CcuAddressHandle addrB);
     CcuResult AddressAddAssignVar(CcuAddressHandle addr, CcuVariableHandle var);
-    CcuResult AddressAddAssignAddr(CcuAddressHandle addr, CcuAddressHandle otherAddr);
+    CcuResult AddressAddAssignAddr(CcuAddressHandle addrHandle, CcuAddressHandle otherHandle);
 
     // 远端数据传输操作
         
@@ -169,7 +169,7 @@ public:
     CcuResult WriteMemToMemReduce(ChannelHandle channel, CcuRemoteAddrHandle remoteHandle, CcuLocalAddrHandle localHandle, CcuVariableHandle lenHandle, HcclDataType dataType, HcclReduceOp opType, CcuEventHandle eventHandle, uint32_t mask);
 
 
-    CcuResult IfBegin(CcuVariableHandle var, uint64_t immediate,
+    CcuResult IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
         CcuConditionType condType, const char *label);
     CcuResult IfElse(const char *label);
     CcuResult IfEnd(const char *label);
@@ -186,11 +186,11 @@ public:
 
     void FlushClosablePendingIfs();
     void Append(std::shared_ptr<CcuRep::CcuRepBase> rep) override;
-    CcuResult WhileBegin(CcuVariableHandle var, uint64_t immediate,
+    CcuResult WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
         CcuConditionType condType, const char *label);
     CcuResult WhileEnd(const char *label);
     CcuResult DoWhileBegin(const char *label);
-    CcuResult DoWhileEnd(CcuVariableHandle var, uint64_t immediate,
+    CcuResult DoWhileEnd(CcuVariableHandle varHandle, uint64_t immediate,
         CcuConditionType condType, const char *label);
 
     CcuResult LoopCreate(CcuLoop *loop);
