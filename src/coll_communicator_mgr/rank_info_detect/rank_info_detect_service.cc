@@ -17,7 +17,7 @@
 #include "root_handle_v2.h"
 #include "hccp_peer_manager.h"
 #include "orion_adapter_rts.h"
-#include "root_info_listen.h"
+#include "preempt_port_manager.h"
 #include "host_socket_handle_manager.h"
 #include "adapter_error_manager_pub.h"
 
@@ -426,15 +426,20 @@ void RankInfoDetectService::TearDown()
         HrtRaSocketWhiteListDel(hostSocketHandle, wlistInfo_);
     }
 
-    CHK_PRT_CONT(StopRootInfoListen(devPhyId_, hostIp_, serverSocket_->GetListenPort()) != HCCL_SUCCESS,
-        HCCL_ERROR("[RankInfoDetectService::%s] stop rootInfo listen failed, port[%u].",
-            __func__, serverSocket_->GetListenPort()));
+    s32 deviceLogicId = HrtGetDevice();
+    if (EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange().size() > 0 || 
+        EnvConfig::GetInstance().GetHostNicConfig().GetIfBasePort() == HCCL_INVALID_PORT) {
+        // 若开启抢占监听端口
+        PreemptPortManager::GetInstance(deviceLogicId).Release(serverSocket_);
+    } else {
+        // 停止监听
+        serverSocket_->StopListen();
+    }
 
     // deinit handle
     HostSocketHandleManager::GetInstance().Destroy(devPhyId_, hostIp_);
 
     // deinit ra
-    s32 deviceLogicId = HrtGetDevice();
     HccpPeerManager::GetInstance().DeInit(deviceLogicId);
 
     HCCL_INFO("[RankInfoDetectService::%s] end.", __func__);

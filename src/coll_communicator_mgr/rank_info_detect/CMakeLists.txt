@@ -13,7 +13,7 @@ set(rootinfo_detect_sources
     rank_info_detect_client.cc
     rank_info_detect.cc
     bootstrap_ip.cc
-    root_info_listen.cc
+    preempt_port_manager.cc
     rank_info_dispatcher.cc
     socket_agent.cc
     whitelist.cc
@@ -30,15 +30,11 @@ set(rootinfo_detect_include_dirs
     ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/rank_table_info
     ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/topo_info
     ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/topo_addr_info/include
-    ${HCOMM_DIR}/src/base_comm/resources/endpoints/server_socket
 )
 
 foreach(target hcomm hccl_v2)
     if(TARGET ${target})
         target_sources(${target} PRIVATE ${rootinfo_detect_sources})
         target_include_directories(${target} BEFORE PRIVATE ${rootinfo_detect_include_dirs})
-        if("${target}" STREQUAL "hcomm")
-            target_compile_definitions(${target} PRIVATE HCOMM_ROOTINFO_USE_SERVER_SOCKET_MANAGER)
-        endif()
     endif()
 endforeach()

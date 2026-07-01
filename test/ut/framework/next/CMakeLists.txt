@@ -108,8 +108,6 @@ set(src_to_test_list
     coll_comms/rank_info_detect/ut_rank_info_detect_service.cc
     coll_comms/rank_info_detect/ut_rankinfo_dispatcher.cc
     ${HCCL_CODE_ROOT}/test/legacy/ut/framework/env_config/env_config_stub.cc
-    ${HCCL_CODE_ROOT}/test/legacy/ut/framework/misc/whitelist_test.cc
-    ${HCCL_CODE_ROOT}/test/legacy/ut/framework/topo/ranktable/rank_table.cc
 )
 
 add_executable(hccl_utest_test_next_resource ${src_to_test_list})
@@ -129,8 +127,6 @@ target_include_directories(hccl_utest_test_next_resource PRIVATE
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/topo_info
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect
     ${HCCL_CODE_ROOT}/test/legacy/ut/framework/env_config
-    ${HCCL_CODE_ROOT}/test/legacy/ut/framework/misc
-    ${HCCL_CODE_ROOT}/test/legacy/ut/framework/topo/ranktable
     ${CMAKE_CURRENT_SOURCE_DIR}/coll_comms/rank_graphs/common
     ${CMAKE_CURRENT_SOURCE_DIR}/coll_comms/rank_graphs/rank_graph_64_plus_1
     ${CMAKE_CURRENT_SOURCE_DIR}/coll_comms/rank_graphs/rank_graph_builder

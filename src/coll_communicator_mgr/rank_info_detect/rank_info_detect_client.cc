@@ -9,9 +9,6 @@
  */
 
 #include <thread>
-#include <cstdlib>
-#include <fstream>
-#include <limits.h>
 #include "rank_info_detect_client.h"
 #include "root_handle_v2.h"
 #include "env_config/env_config.h"
@@ -24,50 +21,11 @@
 #include "socket_manager.h"
 #include "topo_addr_info.h"
 #include "adapter_error_manager_pub.h"
-#include "hccl_exception.h"
+#include "communicator_impl.h"
 #include "phy_topo_builder.h"
-#include "root_info_listen.h"
+#include "preempt_port_manager.h"
 
 namespace Hccl {
-namespace {
-HcclResult GetRankInfoDetectTopoFilePath(std::string &topoFilePath)
-{
-    try {
-        std::string filePath = "/etc/hccl_rootinfo.json";
-        JsonParser jsonParser{};
-        nlohmann::json parseJson{};
-        std::ifstream file(filePath);
-        if (file.good()) {
-            jsonParser.ParseFileToJson(filePath, parseJson);
-            topoFilePath = GetJsonProperty(parseJson, "topo_file_path");
-        } else {
-            constexpr size_t bufSize = 1024;
-            auto devLogicId = HrtGetDevice();
-            auto devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
-            std::vector<char> buffer(bufSize, '\0');
-            int result = TopoAddrInfoGetTopoFilePath(devPhyId, buffer.data(), buffer.size());
-            CHK_PRT_RET(result != 0, HCCL_ERROR("[%s] Get topo file path failed.", __func__), HCCL_E_PARA);
-            topoFilePath = std::string(buffer.data());
-        }
-
-        char resolvedPath[PATH_MAX] = {0};
-        CHK_PRT_RET(realpath(topoFilePath.c_str(), resolvedPath) == nullptr,
-            HCCL_ERROR("[%s] topo_file_path[%s] is not a valid real path", __func__, topoFilePath.c_str()),
-            HCCL_E_PARA);
-        topoFilePath = std::string(resolvedPath);
-        return HCCL_SUCCESS;
-    } catch (HcclException &e) {
-        HCCL_ERROR("[%s] %s", __func__, e.what());
-        return e.GetErrorCode();
-    } catch (std::exception &e) {
-        HCCL_ERROR("[%s] %s", __func__, e.what());
-        return HCCL_E_INTERNAL;
-    } catch (...) {
-        HCCL_ERROR("[%s] Unknown error occurs.", __func__);
-        return HCCL_E_INTERNAL;
-    }
-}
-} // namespace
 
 void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
 {
@@ -515,9 +473,9 @@ HcclResult RankInfoDetectClient::VerifyTlsConsistency() const
 
 void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
 {
-    std::string topoPath;
-    CHK_RET_THROW(InternalException, "Get rootInfo topo file path failed", GetRankInfoDetectTopoFilePath(topoPath));
+    const std::string &topoPath = CommunicatorImpl::GetTopoFilePath();
     PhyTopoBuilder::GetInstance().Build(topoPath);
+    auto devLogicId = HrtGetDevice();
     u32 devPhyId = rankInfo.deviceId;
     for (auto &rankLevelInfo : rankInfo.rankLevelInfos) {
         shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> graph = PhyTopo::GetInstance()->GetTopoGraph(rankLevelInfo.netLayer);
@@ -539,7 +497,7 @@ void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
                 HCCL_DEBUG("[SocketManager::%s] find the host rdma link %s", __func__, link->Describe().c_str());
                 const IpAddress& hostIp = rankLevelInfo.rankAddrs[0].addr;
                 uint32_t hostPort = 0;
-                SetupHostListenPort(devPhyId, hostIp, hostPort);
+                SetupHostListenPort(devLogicId, devPhyId, hostIp, hostPort);
                 rankInfo.hostPort = hostPort;
                 return;
             }
@@ -547,7 +505,7 @@ void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
     }
 }
 
-void RankInfoDetectClient::SetupHostListenPort(u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort)
+void RankInfoDetectClient::SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort)
 {
     std::lock_guard<std::mutex> lock(hostSocketLock_);
     u32 listenPort = HCCL_INVALID_PORT;
@@ -568,14 +526,10 @@ void RankInfoDetectClient::SetupHostListenPort(u32 devPhyId, const IpAddress &ho
         portRange.push_back(defaultRange);
     }
 
-    HcclResult ret = StartRootInfoListen(devPhyId, hostIp, HCCL_INVALID_PORT, listenPort);
-    CHK_PRT_THROW(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[RankInfoDetectClient::%s] start host listen failed, ret[0x%016llx].",
-            __func__, HCCL_ERROR_CODE(ret)),
-        InternalException, "start host listen failed");
-    hostListenStarted_ = true;
-    hostListenIp_ = hostIp;
-    hostListenPort_ = listenPort;
+    SocketHandle hostSocketHandle = HostSocketHandleManager::GetInstance().Create(devPhyId, hostIp);
+    hostSocket_ = std::make_shared<Socket>(hostSocketHandle, hostIp, HCCL_INVALID_PORT, hostIp,
+        "hostport_preempt", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
+    PreemptPortManager::GetInstance(devLogicId).ListenPreempt(hostSocket_, portRange, listenPort);
     HCCL_INFO("[RankInfoDetectClient::%s] preempt hostPort[%u] success.", __func__, listenPort);
     hostPort = listenPort;
 }
@@ -583,13 +537,18 @@ void RankInfoDetectClient::SetupHostListenPort(u32 devPhyId, const IpAddress &ho
 void RankInfoDetectClient::SocketTearDown(u32 devPhyId)
 {
     std::lock_guard<std::mutex> lock(hostSocketLock_);
-    if (!hostListenStarted_) {
+    if (hostSocket_ == nullptr) {
         return;
     }
-    CHK_PRT_CONT(StopRootInfoListen(devPhyId, hostListenIp_, hostListenPort_) != HCCL_SUCCESS,
-        HCCL_ERROR("[RankInfoDetectClient::%s] stop host listen failed, port[%u].", __func__, hostListenPort_));
-    hostListenStarted_ = false;
-    hostListenPort_ = HCCL_INVALID_PORT;
+    const IpAddress& hostIp = hostSocket_->GetLocalIp();
+    auto devLogicId = HrtGetDevice();
+    if (EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange().size() > 0 || 
+        EnvConfig::GetInstance().GetHostNicConfig().GetIfBasePort() == HCCL_INVALID_PORT) {
+        // 若开启抢占监听端口
+        PreemptPortManager::GetInstance(devLogicId).Release(hostSocket_);
+    }
+    hostSocket_ = nullptr;
+    HostSocketHandleManager::GetInstance().Destroy(devPhyId, hostIp);
 }
 
 void RankInfoDetectClient::TearDown()
