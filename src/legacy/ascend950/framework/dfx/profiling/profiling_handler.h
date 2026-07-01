@@ -179,15 +179,15 @@ private:
     void StopSubscribe();
 
     void CallProfRegHostApi() const;
-    void ReportStoragedCompactInfo();
+    void ReportStoredCompactInfo();
     void ReportMc2AdditionInfo();
 
     void CallProfRegTaskTypeApi() const;
-    void ReportStoragedTaskApi();
+    void ReportStoredTaskApi();
 
     void CallProfRegHcclOpApi() const;
 
-    void ReportStoragedAdditionInfo();
+    void ReportStoredAdditionInfo();
 
     void GetHCCLReportData(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const;
     void FillProfCommonInfo(const TaskInfo &taskInfo, MsprofAdditionalInfo &reporterData) const;
@@ -223,7 +223,7 @@ private:
     void LogCcuGroupInfo(const CcuProfilingInfo &info, const TaskInfo &taskInfo,
                          uint64_t itemId, uint64_t groupName, u32 rankId, u32 ranksize) const;
     void ReportHcclTaskDetailsBatchLog(const std::vector<TaskInfo*> &taskInfos) const;
-    void ReportStoragedAdditionInfoLog() const;
+    void ReportStoredAdditionInfoLog() const;
 
 private:
     static ProfilingHandler instance_;
