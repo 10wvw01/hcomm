@@ -1,0 +1,24 @@
+{
+  "required": {
+    "apt": [
+      { "pkg": "gcc",        "version": ">=7.3.0,<=13.3.x", "install": "sudo apt install gcc" },
+      { "pkg": "g++",        "version": ">=7.3.0,<=13.3.x", "install": "sudo apt install g++" },
+      { "pkg": "cmake",      "version": ">=3.16.0",         "install": "sudo apt install cmake" },
+      { "pkg": "pkg-config", "version": ">=0.29.1", "note": "用于编译rdma-core", "install": "sudo apt install pkg-config" },
+      { "pkg": "patch",      "version": ">=2.7.0",  "note": "用于应用补丁文件",  "install": "sudo apt install patch" }
+    ],
+    "python": [
+      { "pkg": "python3",    "version": ">=3.7.0", "detect": "interpreter", "display": "python", "install": "sudo apt install python3" },
+      { "pkg": "pip",        "version": ">=20.3.0", "display": "pip3",       "install": "sudo apt install python3-pip" },
+      { "pkg": "setuptools", "version": ">=45.0.0",                          "install": "pip install setuptools" },
+      { "pkg": "wheel",      "version": ">=0.34.0",                          "install": "pip install wheel" }
+    ]
+  },
+  "optional": {
+    "apt": [
+      { "pkg": "ccache", "version": "",      "when": "ccache", "note": "用于提高增量编译速度",   "install": "sudo apt install ccache" },
+      { "pkg": "lcov",   "version": ">=1.0", "when": "cov",    "note": "用于生成UT/ST覆盖率报告", "install": "sudo apt install lcov" }
+    ],
+    "python": []
+  }
+}
