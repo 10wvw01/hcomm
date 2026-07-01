@@ -11,6 +11,7 @@
 #include "../../../ut_hcomm_base.h"
 #include "channel_process.h"
 #include "aiv_urma_channel.h"
+#include "aicpu/aicpu_ts_uboe_channel.h"
 #include "aicpu_ts_roce_channel_v2.h"
 
 class TestChannelProcess : public TestHcommCAdptBase {
@@ -245,6 +246,17 @@ TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsCh
 
     auto ret = hcomm::ChannelProcess::LaunchChannelKernel(deviceHandles, hostHandles, hcommDescs, 1, nullptr);
     EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(TestChannelProcess, Ut_ChannelUpdateKernelLaunch_When_ChannelKindIsUBOE_Expect_ReturnPackError)
+{
+    HcommChannelDesc channelDesc{};
+    hcomm::AicpuTsUboeChannel uboeChannel(reinterpret_cast<EndpointHandle>(0x1), channelDesc);
+    ChannelHandle deviceHandles[1] = {static_cast<ChannelHandle>(0x1234)};
+    ChannelHandle hostHandles[1] = {reinterpret_cast<ChannelHandle>(&uboeChannel)};
+
+    HcclResult ret = hcomm::ChannelProcess::ChannelUpdateKernelLaunch(deviceHandles, hostHandles, 1, "test_tag", nullptr);
+    EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
 HcclResult StubAivBuildChannelEntityToDevice(hcomm::AivUrmaChannel *channel, void **devPtr)
