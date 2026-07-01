@@ -26,7 +26,8 @@ public:
         const std::vector<HcommChannelDesc> &hcommDescs,
         uint32_t channelNum,
         const std::vector<std::pair<u32, u32>> &newChannels,
-        CollCommConfigConsistency &collCommConfigConsistency);
+        CollCommConfigConsistency &collCommConfigConsistency,
+        CommEngine engine);
     HcclResult CheckHcommInfo(
         const HcclChannelDesc* channelDescs,
         const std::vector<HcommChannelDesc> &hcommDescs,
@@ -34,6 +35,11 @@ public:
         const std::vector<u32> &remoteRanks,
         const std::vector<HcommSocketRole> &roles,
         const std::vector<std::pair<u32, u32>> &newChannels);
+    HcclResult ExchangeUserInfoPeer(
+        const std::vector<Hccl::Socket*> &sockets,
+        const std::vector<u32> &remoteRanks,
+        const std::vector<HcommSocketRole> &roles,
+        CollCommConfigConsistency &collCommConfigConsistency);
     HcclResult ExchangeUserInfo(
         const std::vector<Hccl::Socket*> &sockets,
         const std::vector<u32> &remoteRanks,
