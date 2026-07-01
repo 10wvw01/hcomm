@@ -42,8 +42,8 @@ HcclOneSidedService::HcclOneSidedService(unique_ptr<HcclSocketManager> &socketMa
 
 HcclOneSidedService::~HcclOneSidedService()
 {
-    HCCL_RUN_INFO("[~HcclOneSidedService] localRankId[%u] has registedMemCnt[%u] mem didn't dereg",
-                localRankInfo_.userRank, registedMemCnt_);
+    HCCL_RUN_INFO("[~HcclOneSidedService] localRankId[%u] has registeredMemCnt[%u] mem didn't dereg",
+                localRankInfo_.userRank, registeredMemCnt_);
     HcclResult ret = HCCL_SUCCESS;
     for (auto it = desc2HcclBufMapIpc_.begin(); it != desc2HcclBufMapIpc_.end(); ++it) {
         HcclBuf &buf = it->second;
@@ -182,7 +182,7 @@ HcclResult HcclOneSidedService::RegMem(void* addr, u64 size, HcclMemType type, R
     }
 
     if (firstReg) {
-        registedMemCnt_++;
+        registeredMemCnt_++;
         std::string descStr(ptr->memDesc, HCCL_MEM_DESC_STR_LEN);
         if (useRdma) {
             desc2HcclBufMapRoce_.emplace(descStr, buf);
@@ -191,9 +191,9 @@ HcclResult HcclOneSidedService::RegMem(void* addr, u64 size, HcclMemType type, R
         }
     }
     HCCL_DEBUG("[HcclOneSidedService][RegMem] localRankId[%u] remoteRankId[%u] size[%lu] useRdma[%d] "
-        "desc2HcclBufMap[%u] registedMemCnt[%u]",
+        "desc2HcclBufMap[%u] registeredMemCnt[%u]",
         ptr->localRankId, ptr->remoteRankId, size, useRdma,
-        useRdma ? desc2HcclBufMapRoce_.size() : desc2HcclBufMapIpc_.size(), registedMemCnt_);
+        useRdma ? desc2HcclBufMapRoce_.size() : desc2HcclBufMapIpc_.size(), registeredMemCnt_);
     return HCCL_SUCCESS;
 }
 
@@ -222,7 +222,7 @@ HcclResult HcclOneSidedService::DeregMem(const HcclMemDesc &localMemDesc)
 {
     const HcclMemDescData *ptr = static_cast<const HcclMemDescData *>(static_cast<const void *>(localMemDesc.desc));
     u32 remoteRankId = ptr->remoteRankId;
-    if (registedMemCnt_ == 0) {
+    if (registeredMemCnt_ == 0) {
         HCCL_ERROR("[HcclOneSidedService][DeregMem]The number of registered memory is 0, please register first.");
         return HCCL_E_NOT_FOUND;
     }
@@ -243,12 +243,12 @@ HcclResult HcclOneSidedService::DeregMem(const HcclMemDesc &localMemDesc)
     }
 
     HCCL_DEBUG("[HcclOneSidedService][DeregMem] localRankId[%u] remoteRankId[%u] size[%lu] useRdma[%d] "
-        "desc2HcclBufMap[%u] registedMemCnt[%u]",
+        "desc2HcclBufMap[%u] registeredMemCnt[%u]",
         ptr->localRankId, ptr->remoteRankId, buf->len, useRdma,
-        useRdma ? desc2HcclBufMapRoce_.size() : desc2HcclBufMapIpc_.size(), registedMemCnt_);
+        useRdma ? desc2HcclBufMapRoce_.size() : desc2HcclBufMapIpc_.size(), registeredMemCnt_);
 
     if (ret == HCCL_SUCCESS) {
-        registedMemCnt_--;
+        registeredMemCnt_--;
         if (useRdma) {
             desc2HcclBufMapRoce_.erase(descStr);
         } else {

@@ -1119,7 +1119,7 @@ private:
     bool needCheckBackupNic_ { false };
     bool switchNicWaitingResult_ { false };
     u32 captureCnt_ = 0;
-    bool isUserMemRegisted_ { false };    // 是否已注册user Mem，与ccl buffer互斥
+    bool isUserMemRegistered_ { false };    // 是否已注册user Mem，与ccl buffer互斥
     std::unordered_map<void*, std::shared_ptr<DeviceMem>> userMemMap_;  //  key: window handle, value: window ptr
 	OpCommTransport userMemTransport_;
     std::vector<LINK> channelLinks_{};
