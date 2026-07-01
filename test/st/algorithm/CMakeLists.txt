@@ -144,6 +144,7 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_FRAMEWORK}/communicator/impl/independent_op/resource/engine
 
     ${HCOMM_CODE_ROOT}/src/base_comm/resources/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resources/comm_engine_res/engine_ctxs
     ${HCOMM_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads
     ${HCOMM_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/device/
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr
