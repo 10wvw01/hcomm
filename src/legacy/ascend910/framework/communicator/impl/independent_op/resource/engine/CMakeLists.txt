@@ -9,7 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
     ${CMAKE_CURRENT_SOURCE_DIR}/comm_engine_res_manager.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/thread_manager.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/aicpu_launch_manager.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/notify_manager.cc
 )
