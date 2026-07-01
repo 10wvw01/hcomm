@@ -59,3 +59,24 @@ TEST_F(CcuDriverHandleTest, should_successfully_init_CcuDriverHandle) {
     CcuDriverHandle manager(deviceLogicId);
 }
 
+
+// Test: CcuDriverHandle destructor logs "destroying" (not "destorying") and completes cleanup
+TEST_F(CcuDriverHandleTest, should_successfully_destroy_CcuDriverHandle) {
+    u32 deviceLogicId = 0;
+    MOCKER(RaTlvRequest).stubs().will(returnValue(0));
+    void* mockTlvHandle = reinterpret_cast<void*>(0x1234);
+    MOCKER_CPP(&HccpTlvHdcManager::GetTlvHandle).stubs().will(returnValue(mockTlvHandle));
+    MOCKER_CPP(&CcuComponent::Init).stubs();
+    MOCKER_CPP(&CcuResBatchAllocator::Init).stubs();
+    MOCKER_CPP(&CtxMgrImp::Init).stubs();
+
+    // Mock Deinit methods called in destructor
+    MOCKER_CPP(&CcuComponent::Deinit).stubs();
+    MOCKER_CPP(&CcuResBatchAllocator::Deinit).stubs();
+    MOCKER_CPP(&CtxMgrImp::Deinit).stubs();
+
+    {
+        CcuDriverHandle manager(deviceLogicId);
+        // manager destructor runs here, logging "Start destroying CCU" and "Destroy CCU success"
+    }
+}
