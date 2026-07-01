@@ -179,7 +179,7 @@ public:
         dbEntry.dw0.bs.pi           = ((sqHead_ >> 8) & 0xff);
         dbEntry.dw0.bs.sgidIndex    = ROCE_INIT_SQ_DB_SGIT_IDX;
         dbEntry.dw0.bs.type         = ROCE_SQ_DOORBELL_TYPE;
-        dbEntry.dw0.bs.mtuShift     = 0;
+        dbEntry.dw0.bs.mtuShift     = sqContext_->mtu_shift;
         dbEntry.dw0.bs.cos          = 0x7;
 
         dbAddr  = sqContext_->dbVa;
