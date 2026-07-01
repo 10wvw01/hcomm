@@ -43,6 +43,32 @@ struct RdmaCqContextLite {
     int8_t dbMode;
 };
 
+// Necessary helper funcs
+constexpr uint32_t BITS_1BYTE = 8;
+constexpr uint32_t BITS_3BYTE = 24;
+constexpr uint32_t BITS_5BYTE = 40;
+constexpr uint32_t BITS_7BYTE = 56;
+
+inline uint16_t Htons16(uint16_t x) {
+    return (((x & 0xffULL) << BITS_1BYTE) | ((x & 0xff00ULL) >> BITS_1BYTE));
+}
+
+inline uint32_t Htonl32(uint32_t x) {
+    return  ((x & 0x000000ffU) << BITS_3BYTE) | ((x & 0x0000ff00U) << BITS_1BYTE)  |
+            ((x & 0x00ff0000U) >> BITS_1BYTE)  | ((x & 0xff000000U) >> BITS_3BYTE);
+}
+
+inline uint64_t Htonll64(uint64_t x) {
+    return  ((x & 0x00000000000000ffULL) << BITS_7BYTE) |
+            ((x & 0x000000000000ff00ULL) << BITS_5BYTE) |
+            ((x & 0x0000000000ff0000ULL) << BITS_3BYTE) |
+            ((x & 0x00000000ff000000ULL) << BITS_1BYTE)  |
+            ((x & 0x000000ff00000000ULL) >> BITS_1BYTE)  |
+            ((x & 0x0000ff0000000000ULL) >> BITS_3BYTE) |
+            ((x & 0x00ff000000000000ULL) >> BITS_5BYTE) |
+            ((x & 0xff00000000000000ULL) >> BITS_7BYTE);
+}
+
 enum {
     CQ_POLL_SUCCESS = 0,    /* indicate poll once cqe successfully; */
     CQ_EMPTY        = -1,   /* indicate the cq is empty when poll cq; */
@@ -105,27 +131,34 @@ public:
 
     HcclResult PollCq(int32_t numEntries, int32_t timeOut, std::vector<int32_t> &errList)
     {
-        bool timeOutFlag = false;
         auto timeLimit = std::chrono::milliseconds(timeOut);
         auto startTime = std::chrono::steady_clock::now();
 
-        int ret = 0;
-        while (!timeOutFlag) {
+        int32_t totalPollNum = 0;
+        int32_t ret = 0;
+        while (totalPollNum < numEntries) {
             // 逐一Poll Cq，并处理cqe
-            ret = PollCqImpl(numEntries, errList);
-            if (ret != 0) {
-                break;
+            ret = PollCqImpl(numEntries - totalPollNum, errList);
+
+            if (ret == CQ_POLL_ERROR) {
+                HCCL_ERROR("[RdmaBaseOps::%s][Poll cq] Poll Cq Error.", __func__);
+                return HCCL_E_REMOTE;
             }
-            
-            timeOutFlag = (std::chrono::steady_clock::now() - startTime) > timeLimit;
+
+            if (ret > 0) {
+                totalPollNum += ret;
+                continue;
+            }
+
+            if ((std::chrono::steady_clock::now() - startTime) > timeLimit) {
+                HCCL_ERROR("[RdmaBaseOps::%s][Poll cq] Poll Cq timeout, expected[%d], actual[%d], lastRet[%d]",
+                    __func__, numEntries, totalPollNum, ret);
+                return HCCL_E_TIMEOUT;
+            }
         }
 
-        if (ret == CQ_POLL_ERROR) {
-            HCCL_ERROR("[RdmaBaseOps::%s] Poll Cq Error.", __func__);
-            // error cqe
-            return HCCL_E_REMOTE;
-        }
-
+        HCCL_INFO("[RdmaBaseOps::%s][Poll cq] Poll Cq success, expected[%d], actual[%d]",
+            __func__, numEntries, totalPollNum);
         return HCCL_SUCCESS;
     }
 
@@ -176,6 +209,11 @@ protected:
         return HCCL_E_NOT_SUPPORT;
     }
 
+    virtual HcclResult WriteInvalidWqebb(uint32_t nextIdx) {
+        (void)nextIdx;
+        return HCCL_SUCCESS;
+    }
+
     virtual int32_t PollCqImpl(int32_t numEntries, std::vector<int32_t> &errList) {
         (void)numEntries;
         HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support PollCq Now.", __func__);
@@ -191,13 +229,73 @@ protected:
         auto sqDepth = sqContext_->depth;
         uint32_t sqPIMask = sqDepth - 1;
         u8 *va = reinterpret_cast<u8 *>(sqContext_->sqVa + (sqHead_ & sqPIMask) * wqeSize);
-        auto ret = memcpy_s(va, wqeSize, wqe, wqeSize);
+
+        HCCL_INFO("[RdmaBaseOps][Wqe Write] before copy, sqHead[%u], slot[%u], sqVa[0x%llx], dst[0x%llx], size[%u]",
+            sqHead_, sqHead_ & sqPIMask,
+            static_cast<unsigned long long>(sqContext_->sqVa),
+            reinterpret_cast<unsigned long long>(va),
+            wqeSize);
+
+        auto ret = memcpy_sp(va, wqeSize, wqe, wqeSize);
         if (UNLIKELY(ret != 0)) {
             THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] memcpy_s failed, ret = %d", __func__, ret));
         }
 
+        // const uint8_t *src = reinterpret_cast<const uint8_t *>(wqe);
+        // const uint8_t *dst = reinterpret_cast<const uint8_t *>(va);
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][ctrl] owner_sl value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(*reinterpret_cast<const uint8_t *>(src + 0U)),
+        //     static_cast<unsigned int>(*reinterpret_cast<const uint8_t *>(dst + 0U)));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][ctrl] df_tsl value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(*reinterpret_cast<const uint8_t *>(src + 1U)),
+        //     static_cast<unsigned int>(*reinterpret_cast<const uint8_t *>(dst + 1U)));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][ctrl] wf_bdsl host_value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(Htons16(*reinterpret_cast<const uint16_t *>(src + 2U))),
+        //     static_cast<unsigned int>(Htons16(*reinterpret_cast<const uint16_t *>(dst + 2U))));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][ctrl] cl_pi host_value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 4U))),
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 4U))));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][ctrl] db host_value src/dst[0x%llx/0x%llx]",
+        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(src + 8U))),
+        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(dst + 8U))));
+
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] dw0 host_value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 16U))),
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 16U))));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] dataLen host_value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 20U))),
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 20U))));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] immData host_value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 24U))),
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 24U))));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] dw3 host_value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 28U))),
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 28U))));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] va host_value src/dst[0x%llx/0x%llx]",
+        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(src + 32U))),
+        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(dst + 32U))));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] rkey host_value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 40U))),
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 40U))));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] ulp host_value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 44U))),
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 44U))));
+
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][data] bufAddr host_value src/dst[0x%llx/0x%llx]",
+        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(src + 48U))),
+        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(dst + 48U))));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][data] rLen host_value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 56U))),
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 56U))));
+        // HCCL_INFO("[RdmaBaseOps][Wqe Write][data] leKey host_value src/dst[%u/%u]",
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 60U))),
+        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 60U))));
+
         // pi维护用于传入DB Send用于Rtsq 敲door bell
         sqHead_ = sqHead_ + 1;
+
+        // Write InValid Wqebb
+        CHK_RET(WriteInvalidWqebb(sqHead_));
 
         HCCL_INFO("[RdmaBaseOps::%s] Memcpy wqe end, Now SQ PI: [%u]", __func__, sqHead_);
         return HCCL_SUCCESS;
@@ -208,6 +306,7 @@ protected:
         bool timeOutFlag = false;
         auto startTime = std::chrono::steady_clock::now();
 
+        // TODO: sqTail_需要自己更新, CQ 处理到哪就更新到哪 // 或直接用sqTail_变量
         HCCL_INFO("[RdmaBaseOps::%s] Operate: sqTail = %u", __func__, sqTail_);
         while (!timeOutFlag) {
             auto status = memcpy_s(&sqTail_, sizeof(uint32_t), reinterpret_cast<void *>(sqContext_->tailAddr), sizeof(uint32_t));
@@ -232,10 +331,25 @@ protected:
     // 将PI更新到硬件可见地址
     HcclResult UpdateSqPI() {
         // 更新Sq PI指针
-        auto status = memcpy_s(reinterpret_cast<void *>(sqContext_->headAddr), sizeof(uint32_t), &sqHead_, sizeof(uint32_t));
+        uint32_t sqHeadNum = Htonl32(sqHead_);
+
+        HCCL_INFO("[RdmaBaseOps][Wqe Write] write soft PI, sqHead host[%u], beValue[%u], headAddr[0x%llx]",
+            sqHead_,
+            sqHeadNum,
+            static_cast<unsigned long long>(sqContext_->headAddr));
+
+        auto status = memcpy_sp(reinterpret_cast<void *>(sqContext_->headAddr), sizeof(uint32_t), &sqHeadNum, sizeof(uint32_t));
         if (UNLIKELY(status != 0)) {
             THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] write head failed, ret = %d", __func__, status));
         }
+
+        uint32_t piReadBack = 0;
+        auto readStatus = memcpy_s(&piReadBack, sizeof(piReadBack),
+            reinterpret_cast<void *>(sqContext_->headAddr), sizeof(piReadBack));
+        
+        HCCL_INFO("[RdmaBaseOps][Wqe Write] soft PI readback be[%u], host[%u], readStatus[%d]",
+            piReadBack, Htonl32(piReadBack), readStatus);
+
         return HCCL_SUCCESS;
     }
 };
