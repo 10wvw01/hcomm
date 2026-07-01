@@ -342,7 +342,7 @@ struct rtStarsWriteValueSqe_t {
 
     uint32_t write_value_part0;
     uint32_t write_value_part1;
-    uint32_t rdmaWrLenth; // rdmaWr len
+    uint32_t rdmaWrLength; // rdmaWr len
     uint32_t rdmaType; // notify / payload
     uint32_t write_value_part4;
     uint32_t write_value_part5;
