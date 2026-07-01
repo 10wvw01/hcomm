@@ -1008,7 +1008,7 @@ void ProfilingHandler::StartHostApiSubscribe()
 {
     enableHostApi_ = true;
     CallProfRegHostApi();
-    ReportStoragedCompactInfo();
+    ReportStoredCompactInfo();
     ReportMc2AdditionInfo();
     HCCL_RUN_INFO("SetHostApiSubscribe:[%d]", enableHostApi_);
 }
@@ -1045,10 +1045,10 @@ void ProfilingHandler::CallProfRegHostApi() const
     }
 }
 
-void ProfilingHandler::ReportStoragedCompactInfo()
+void ProfilingHandler::ReportStoredCompactInfo()
 {
     std::lock_guard<std::mutex> lock(cacheHcclOpInfoMutex_);
-    HCCL_INFO("[ReportStoragedCompactInfo] The size of the storageCompactInfo_ is [%u]", cacheHcclOpInfo_.size());
+    HCCL_INFO("[ReportStoredCompactInfo] The size of the storageCompactInfo_ is [%u]", cacheHcclOpInfo_.size());
     std::queue<MsprofCompactInfo> tempCompactInfo = cacheHcclOpInfo_;
     while (!tempCompactInfo.empty()) {
         MsprofCompactInfo reportData = tempCompactInfo.front();
@@ -1080,7 +1080,7 @@ void ProfilingHandler::StartTaskApiSubscribe()
 {
     enableHcclNode_ = true;
     CallProfRegTaskTypeApi();
-    ReportStoragedTaskApi();
+    ReportStoredTaskApi();
     HCCL_INFO("SetTaskApiSubscribe:[%d]", enableHcclNode_);
 }
 
@@ -1125,10 +1125,10 @@ void ProfilingHandler::CallProfRegTaskTypeApi() const
     }
 }
 
-void ProfilingHandler::ReportStoragedTaskApi()
+void ProfilingHandler::ReportStoredTaskApi()
 {
     std::lock_guard<std::mutex> lock(cachedTaskApiInfoMutex_);
-    HCCL_INFO("[ReportStoragedTaskApi] taskApiQueueSize is [%u]", cachedTaskApiInfo_.size());
+    HCCL_INFO("[ReportStoredTaskApi] taskApiQueueSize is [%u]", cachedTaskApiInfo_.size());
     if (!cachedTaskApiInfo_.empty()) {
         std::queue<MsprofApi> tempTaskApi = cachedTaskApiInfo_;
         while (!tempTaskApi.empty()) {
@@ -1146,7 +1146,7 @@ void ProfilingHandler::StartHostHcclOpSubscribe() {
     enableHcclNode_ = true;
     enableHcclL0_ = true;
     CallProfRegHcclOpApi();
-    ReportStoragedCompactInfo();
+    ReportStoredCompactInfo();
     HCCL_RUN_INFO("StartHostHcclOpSubscribe:enableHcclNode_[%d],enableHcclL0_[%d]", enableHcclNode_, enableHcclL0_);
 }
 
@@ -1175,11 +1175,11 @@ void ProfilingHandler::CallProfRegHcclOpApi() const
 void ProfilingHandler::StartAdditionInfoSubscribe()
 {
     enableHcclL1_ = true;
-    ReportStoragedAdditionInfo();
+    ReportStoredAdditionInfo();
     HCCL_RUN_INFO("StartAdditionInfoSubscribe:enableHcclL1_[%d]", enableHcclL1_);
 }
 
-void ProfilingHandler::ReportStoragedAdditionInfoLog() const
+void ProfilingHandler::ReportStoredAdditionInfoLog() const
 {
     if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
@@ -1188,16 +1188,16 @@ void ProfilingHandler::ReportStoragedAdditionInfoLog() const
         return;
     }
     for (const auto &taskInfo : cacheTaskInfos_) {
-        HCCL_INFO("ReportStoragedAdditionInfoLog, taskType[%u]", GetTaskTypeValue(taskInfo.taskParam_.taskType));
+        HCCL_INFO("ReportStoredAdditionInfoLog, taskType[%u]", GetTaskTypeValue(taskInfo.taskParam_.taskType));
     }
 }
 
-void ProfilingHandler::ReportStoragedAdditionInfo()
+void ProfilingHandler::ReportStoredAdditionInfo()
 {
     std::lock_guard<std::mutex> lock(cacheTaskInfosMutex_);
-    ReportStoragedAdditionInfoLog();
+    ReportStoredAdditionInfoLog();
     if (cacheTaskInfos_.empty()) {
-        HCCL_INFO("[ProfilingHandler]ReportStoragedAdditionInfo cacheTaskInfos_ is empty.");
+        HCCL_INFO("[ProfilingHandler]ReportStoredAdditionInfo cacheTaskInfos_ is empty.");
         return;
     }
     for (auto &taskInfo : cacheTaskInfos_) {
