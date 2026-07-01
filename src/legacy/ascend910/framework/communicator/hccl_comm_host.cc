@@ -470,7 +470,7 @@ namespace hccl
             HCCL_INFO("[BinaryUnLoad]aclrtBinaryUnLoad binHcclHandle");
             aclError ret = aclrtBinaryUnLoad(binHcclHandle_);
             if (ret != 0) {
-                HCCL_RUN_WARNING("[BinaryUnLoad]aclrtBinaryUnLoad binHcclHandle faild");
+                HCCL_RUN_WARNING("[BinaryUnLoad]aclrtBinaryUnLoad binHcclHandle failed");
             }
             binHcclHandle_ = nullptr;
         }
