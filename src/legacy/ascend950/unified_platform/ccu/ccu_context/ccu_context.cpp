@@ -925,7 +925,7 @@ void CcuContext::CreateMultiOpReduce(const std::vector<CcuTransport*> &transport
             Read(*transports[i], bufs[i], src[i], len, sem, 1 << i);
         }
         if (size > DATAT_SIZE_U32) {
-            THROW<CcuApiException>("CcuContext::CreateMultiOpReduce size is invalide ,size[%u]", size);
+            THROW<CcuApiException>("CcuContext::CreateMultiOpReduce size is invalid, size[%u]", size);
         }
         LocalCopy(bufs[size - 1], src[size - 1], len, sem, 1 << (size - 1));
         LocalWait(sem, (1 << size) - 1);
