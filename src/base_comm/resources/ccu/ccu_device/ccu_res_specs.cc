@@ -20,7 +20,7 @@
 
 namespace hcomm {
 
-    CcuResSpecifications &CcuResSpecifications::GetInstance(const int32_t deviceLogicId)
+CcuResSpecifications &CcuResSpecifications::GetInstance(const int32_t deviceLogicId)
 {
     static CcuResSpecifications ccuResSpecifications[MAX_MODULE_DEVICE_NUM + 1];
     int32_t devLogicId = deviceLogicId;
@@ -422,6 +422,7 @@ uint64_t CcuResSpecifications::GetXnOffsetCcumBaseAddr(const uint8_t dieId) cons
     } else if (ccuVersion_ == CcuVersion::CCU_V2) {
         xnOffsetCcumBaseAddr = CCU_RESOURCE_INS_RESERVE_SIZE; // CCUM + 1M Instruction
     } else {
+        // todo: 不合理需要修改
         // THROW<NotSupportException>("devLogicId[%d], dieId[%u] current version not support", devLogicId_, dieId);
     }
     HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], xnOffsetCcumBaseAddr[0x%llx]", __func__,
@@ -452,7 +453,7 @@ uint64_t CcuResSpecifications::GetCkeOffsetCcumBaseAddr(const uint8_t dieId) con
     } else if (ccuVersion_ ==CcuVersion::CCU_V2) {
         ckeBaseAddr = CCU_RESOURCE_INS_RESERVE_SIZE + CCU_RESOURCE_XN_V2_RESERVE_SIZE; // CCUM + 1M Instruction + 256K Xn
     } else {
-        // todo:
+        // todo: 不合理需要修改
         // THROW<NotSupportException>("devLogicId[%d], dieId[%u] current version not support", devLogicId_, dieId);
     }
     HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx]", __func__, devLogicId_, dieId,
