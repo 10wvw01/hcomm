@@ -100,7 +100,7 @@ void CcuInsGeneraterV2::CcuRepWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&in
     uint32_t rmtTokenId{0};
     uint32_t rmtTokenValue{0};
     channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
-    uint64_t rmtCcuResToken = (static_cast<uint64_t>(rmtTokenId) << 32) | rmtTokenValue;
+    uint64_t rmtCcuResToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
     notify.xntId = constValue2VarMap[rmtCcuResToken].Id();
     TransMem(instr++, repWrite->GetRem().addr.Id(), repWrite->GetRem().token.Id(), repWrite->GetLoc().addr.Id(), repWrite->GetLoc().token.Id(), repWrite->GetLen().Id(),
              constValue2VarMap[channelId].Id(), notify, reduce, config, repWrite->GetSem().Id(), repWrite->GetMask());
@@ -213,7 +213,7 @@ void CcuInsGeneraterV2::CcuRepBufWriteTranslate(CcuKernel* ccuKernel, CcuInstr *
     uint32_t rmtTokenId{0};
     uint32_t rmtTokenValue{0};
     channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
-    uint64_t rmtCcuResToken = (static_cast<uint64_t>(rmtTokenId) << 32) | rmtTokenValue;
+    uint64_t rmtCcuResToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
     notify.xntId = constValue2VarMap[rmtCcuResToken].Id();
     HCCL_INFO("DstTokenXnId[%u], NotifyTokenXnId[%u]", constValue2VarMap[dep.ccuResSpaceTokenInfo].Id(), notify.xntId);
     TransMem(instr++, ccuRepBufWrite->GetDst().addr.Id(), ccuRepBufWrite->GetDst().token.Id(),
@@ -330,7 +330,7 @@ void CcuInsGeneraterV2::CcuRepRemPostVarTranslate(CcuKernel* ccuKernel, CcuInstr
             __func__, ccuRepRemPostVar->GetChannel()),
         Hccl::InternalException, "get rmt var addr failed.");
     channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
-    uint64_t rmtToken = (static_cast<uint64_t>(rmtTokenId) << 32) | rmtTokenValue;
+    uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
 
     auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
     CcuV2::TransMemNotifyInfo notify = {0};
@@ -365,7 +365,7 @@ void CcuInsGeneraterV2::CcuRepRemPostSemTranslate(CcuKernel* ccuKernel, CcuInstr
             __func__, ccuRepRemPostSem->GetChannel()),
         Hccl::InternalException, "get rmt signal addr failed.");
     channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
-    uint64_t rmtToken = (static_cast<uint64_t>(rmtTokenId) << 32) | rmtTokenValue;
+    uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
 
     auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
     CcuV2::TransMemNotifyInfo notify = {0};
@@ -1187,7 +1187,7 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
                 Hccl::InternalException, "get rmt signal addr failed.");
 
             channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
-            uint64_t rmtToken = (static_cast<uint64_t>(rmtTokenId) << 32) | rmtTokenValue;
+            uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
 
             std::vector<uint64_t> values = {channelId, rmtSignalAddr, rmtToken};
             CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
@@ -1215,7 +1215,7 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
                 Hccl::InternalException, "get rmt var addr failed.");
 
             channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
-            uint64_t rmtToken = (static_cast<uint64_t>(rmtTokenId) << 32) | rmtTokenValue;
+            uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
 
             std::vector<uint64_t> values = {channelId, rmtSignalAddr, rmtToken, rmtVarAddr};
 
@@ -1231,8 +1231,9 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
             uint32_t rmtTokenId{0};
             uint32_t rmtTokenValue{0};
             CHK_RET(channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue));
+            uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
 
-            std::vector<uint64_t> values = {channelImpl->GetChannelId(), rmtTokenId, rmtTokenValue};
+            std::vector<uint64_t> values = {channelImpl->GetChannelId(), rmtToken};
             CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
             break;
         }
@@ -1255,8 +1256,9 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
             uint32_t rmtTokenId{0};
             uint32_t rmtTokenValue{0};
             CHK_RET(channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue));
+            uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
 
-            std::vector<uint64_t> values = {channelImpl->GetChannelId(), rmtTokenId, rmtTokenValue, dep.ccuResSpaceTokenInfo};
+            std::vector<uint64_t> values = {channelImpl->GetChannelId(), rmtToken, dep.ccuResSpaceTokenInfo};
             CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
             break;
         }
