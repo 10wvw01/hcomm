@@ -122,7 +122,7 @@ typedef struct {
         uint32_t length;
         uint8_t flag[SIMPO_BUILD_FLAG_SIZE];
     };
-    uint32_t sameLegth;
+    uint32_t sameLength;
 } SimpoLengthFlagU;
 
 typedef SimpoBuilder SimpoBuilderT;
@@ -131,13 +131,13 @@ typedef SimpoBuilder SimpoBuilderT;
     #define SET_FIXED_LENGTH_VEC_HEAD(head, _length, _sameLength) do { \
         ((SimpoLengthFlagU*)(head))->length = (_length); \
         ((SimpoLengthFlagU*)(head))->flag[0] = 1; \
-        ((SimpoLengthFlagU*)(head))->sameLegth = (_sameLength); \
+        ((SimpoLengthFlagU*)(head))->sameLength = (_sameLength); \
     } while (0)
 #else /* VOS_BYTE_ORDER == VOS_LITTLE_ENDIAN */
     #define SET_FIXED_LENGTH_VEC_HEAD(head, _length, _sameLength) do { \
         ((SimpoLengthFlagU*)(head))->length = (_length); \
         ((SimpoLengthFlagU*)(head))->flag[SIMPO_BUILD_FIXED_LENGTH_VEC_FLAG] = 1; \
-        ((SimpoLengthFlagU*)(head))->sameLegth = (_sameLength); \
+        ((SimpoLengthFlagU*)(head))->sameLength = (_sameLength); \
     } while (0)
 #endif  /* VOS_BYTE_ORDER */
 
