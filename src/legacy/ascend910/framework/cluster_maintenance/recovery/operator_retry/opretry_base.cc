@@ -414,7 +414,7 @@ HcclResult OpRetryBase::SetTransportStatusForStop(RetryContext* retryCtx)
     // 用于表示当前rank与对端是否走借轨
     std::map<u32, bool> isChangeLinkMap;
     bool isChangeLinkFlag = false;
-    if (retryCtx->isRecivedCmdToCheckLink) {
+    if (retryCtx->isReceivedCmdToCheckLink) {
         return retryCtx->setTransportReseumeStatusCallback_(retryCtx->lastLinkPortStatus_, isChangeLinkMap, isChangeLinkFlag, true);
     }
     // stop阶段对当前正在使用的link执行，使用lastLinkPortStatus_表示当前正在使用的网口情况，默认为true，使用主网口
@@ -461,8 +461,8 @@ HcclResult OpRetryBase::SetTransportStatusForResume(RetryContext* retryCtx)
     retryCtx->localRetryInfo_.isChangeLinkFlag = isChangeLinkFlag;  // 向server上报
     retryCtx->localChangeLinkInfo_.isChangeLinkFlag = isChangeLinkFlag;  // 向aicpu下发
 
-    if (retryCtx->isRecivedCmdToCheckLink) {
-        retryCtx->isRecivedCmdToCheckLink = false;
+    if (retryCtx->isReceivedCmdToCheckLink) {
+        retryCtx->isReceivedCmdToCheckLink = false;
         return retryCtx->setTransportReseumeStatusCallback_(remoteRankPortMap, isChangeLinkMap, isChangeLinkFlag, false);
     }
     return retryCtx->setTransportStatusCallback_(retryCtx->localRetryInfo_.opInfo.opId, false,
