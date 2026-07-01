@@ -100,7 +100,7 @@ public:
     }
 
 private:
-    u32 registedMemCnt_{0};
+    u32 registeredMemCnt_{0};
     HcclResult IsUsedRdma(RankId remoteRankId, bool &useRdma);
 
     HcclResult SetupRemoteRankInfo(RankId remoteRankId, HcclRankLinkInfo &remoteRankInfo);
