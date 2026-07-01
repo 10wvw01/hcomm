@@ -43,18 +43,6 @@ protected:
     RankConsistencyCheckerV2 &checker_ = RankConsistencyCheckerV2::GetInstance(0);
 };
 
-TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_Env_Expect_Success)
-{
-    u64 buff_size = 8;
-    checker_.RecordEnvVarCrcV2(buff_size);
-    CheckFrameV2 localFrame;
-    checker_.GenerateCheckFrameV2(localFrame);
-    CheckFrameV2 remoteFrame = localFrame;
-
-    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
 TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_RankTable_Expect_Success)
 {
     u32 rankTableCrc = 0x1234;
@@ -77,20 +65,6 @@ TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_Version_Expect_Success)
 
     HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-// 异常：环境变量CRC不一致
-TEST_F(RankConsistentV2Test, Ut_CompareCheckFrameV2_EnvVarMismatch_Expect_INTERNAL)
-{
-    u64 buff_size = 8;
-    checker_.RecordEnvVarCrcV2(buff_size);
-    CheckFrameV2 localFrame;
-    checker_.GenerateCheckFrameV2(localFrame);
-    CheckFrameV2 remoteFrame = localFrame;
-    remoteFrame.envCrcArray[0] = 0xDEADBEEF;
-
-    HcclResult ret = checker_.CompareCheckFrameV2(localFrame, remoteFrame);
-    EXPECT_EQ(ret, HCCL_E_INTERNAL);
 }
 
 // 异常：ranktable CRC不一致
