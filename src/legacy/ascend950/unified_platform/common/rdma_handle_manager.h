@@ -45,6 +45,8 @@ public:
     RdmaHandle GetByIp(u32 devPhyId, const IpAddress &localIp); // only support ccu create loop channel
     JfcHandle  GetJfcHandle(RdmaHandle rdmaHandle, CqCreateInfo& cqInfo, HrtUbJfcMode jfcMode);
     JfcHandle  GetJfcHandleAndCqInfo(RdmaHandle rdmaHandle, CqCreateInfo& cqInfo, HrtUbJfcMode jfcMode);
+    JfcHandle  GetJfcHandleByRemoteRankId(RdmaHandle rdmaHandle, CqCreateInfo& cqInfo, 
+                                             u32 remoteRankId, HrtUbJfcMode jfcMode);
     std::pair<uint32_t, uint32_t> GetDieAndFuncId(RdmaHandle rdmaHandle);
     bool GetRtpEnable(RdmaHandle rdmaHandle);
 
@@ -65,6 +67,8 @@ private:
     std::vector<std::vector<std::unordered_map<IpAddress, RdmaHandle>>> rdmaHandleMap;
 
     std::unordered_map<RdmaHandle, std::unordered_map<HrtUbJfcMode, JfcHandle, EnumClassHash>> jfcHandleMap;
+
+    std::unordered_map<u32, std::unordered_map<HrtUbJfcMode, std::pair<RdmaHandle, JfcHandle>, EnumClassHash>> aivUrmaJfcHandleMap;
 
     std::unordered_map<RdmaHandle, std::pair<uint32_t, uint32_t>> DieAndFuncIdMap;
 
