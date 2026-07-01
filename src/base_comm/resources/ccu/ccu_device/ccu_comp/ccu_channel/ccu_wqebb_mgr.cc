@@ -33,7 +33,7 @@ static uint32_t RoundUpToNextPowerOfTwo(uint32_t num)
 static uint32_t GetWqeBBReqSizeBySqSize(uint32_t sqSize)
 {
     if (sqSize < CCU_MIN_SQ_DEPTH) {
-        HCCL_WARNING("[CcuJettyCtxMgr][%s] sqSize[%u] is too small, reset to [%u].",
+        HCCL_WARNING("[CcuWqeBBMgr][%s] sqSize[%u] is too small, reset to [%u].",
             __func__, sqSize, CCU_MIN_SQ_DEPTH);
         return CCU_MIN_SQ_DEPTH;
     }
@@ -41,12 +41,12 @@ static uint32_t GetWqeBBReqSizeBySqSize(uint32_t sqSize)
     // WQE basic block 的 size 必须是 2 的整数次幂，向上取整
     uint32_t wqeBBReqNum = RoundUpToNextPowerOfTwo(sqSize);
     if (wqeBBReqNum != sqSize) {
-        HCCL_WARNING("[CcuJettyCtxMgr][%s] sqSize[%u] is not power of 2, reset to [%u].",
+        HCCL_WARNING("[CcuWqeBBMgr][%s] sqSize[%u] is not power of 2, reset to [%u].",
             __func__, sqSize, wqeBBReqNum);
     }
 
     if (sqSize > CCU_MAX_SQ_DEPTH) {
-        HCCL_WARNING("[CcuJettyCtxMgr][%s] sqSize[%u] is too large, reset to [%u].",
+        HCCL_WARNING("[CcuWqeBBMgr][%s] sqSize[%u] is too large, reset to [%u].",
             __func__, sqSize, CCU_MAX_SQ_DEPTH);
         return CCU_MAX_SQ_DEPTH;
     }
