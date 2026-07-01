@@ -18,6 +18,12 @@
 #include "data_type.h"
 #include "communicator_impl_lite_manager.h"
 
+#ifdef CCL_KERNEL_AICPU
+#include "timer.h"
+#define FUNCTION_TRACE FUNCTION_TRACE_AICPU
+#define MY_TIMER MY_TIMER_AICPU
+#endif
+
 constexpr u32 MAX_LOG_TIMEOUT_MS        = 500;
 namespace Hccl {
 constexpr u32 ADDR_BIT_OFFSET            = 32;
@@ -27,7 +33,7 @@ constexpr u32 SQE_INLINE_DATA_SIZE       = 16;
 constexpr u32 RAW_SIZE                   = 16;
 constexpr u32 RMT_EID_BYTE_SIZE          = 16;
 constexpr u32 PI_NUM_TWO                 = 2;
-constexpr u32 WRITE_WITH_NOTIFY_OPCODE   = 0x5;
+constexpr u32 WRITE_WITH_NOTIFY_OPCODE   = 0x5; // 注意: 与aicpu_task_cache_entry.cc保持一致
 constexpr u32 ADDR_BIT_LOW               = 0xffffffff;
 constexpr u32 UB_DMA_MAX_READ_WEITE_SIZE = 256 * 1024 * 1024; // Byte, UB协议一次传输的最大size
 
@@ -75,6 +81,7 @@ void UbConnLite::FillCommSqe(UdmaSqeCommon *sqe, const RmtRmaBufSliceLite &rmt, 
 
 void UbConnLite::FillCommSqeReduceInfo(UdmaSqeCommon &sqeComm, ReduceOp reduceOp, DataType dataType, u32 udfType) const
 {
+    MY_TIMER("FillWqe");
     HCCL_INFO("[UbConnLite::%s] start", __func__);
 
     sqeComm.inlinedata.udfData.udfType    = udfType; // 0代表inline reduce
@@ -190,6 +197,7 @@ void UbConnLite::ProcessSlicesWithNotify(
 void UbConnLite::FillOneSqeWrite(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,
                                  UdmaSqeWrite *sqe, UdmaSqOpcode opCode, u32 cqeEnable)
 {
+    MY_TIMER("FillWqe");
     HCCL_INFO("[UbConnLite::%s] start, loc size[%llu]", __func__, loc.GetSize());
 
     sqe->comm.inlineEn = 0;
@@ -202,9 +210,9 @@ void UbConnLite::FillOneSqeWrite(const RmaBufSliceLite &loc, const RmtRmaBufSlic
     HCCL_INFO("[UbConnLite::%s] end", __func__);
 }
 
-void UbConnLite::ProcessOneWqe(UdmaSqeWrite *sqe, UdmaSqOpcode opCode, const StreamLite &stream)
+void UbConnLite::LaunchOneWqe(UdmaSqeWrite *sqe, UdmaSqOpcode opCode)
 {
-    (void)stream;
+    MY_TIMER("LaunchOneWqe");
     HCCL_INFO("[UbConnLite::%s] start, opCode[%s]", __func__, opCode.Describe().c_str());
 
     // sqOffset是用于计算Ubjetty中下wqe位置的偏移，小于sqDepth
@@ -224,24 +232,16 @@ void UbConnLite::ProcessOneWqe(UdmaSqeWrite *sqe, UdmaSqOpcode opCode, const Str
         }
     }
 
-    HCCL_INFO("[UbConnLite::%s] end, pi[%u], ci[%u]", __func__, pi, ci);
+    HCCL_INFO("[UbConnLite::%s] end, dieId_[%u], funcId_[%u], jettyId_[%u], pi[%u], ci[%u]",
+        __func__, dieId_, funcId_, jettyId_, pi, ci);
 }
 
-void UbConnLite::ProcessOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
-                                         const SqeConfigLite &cfg, UdmaSqeWriteWithNotify *sqe,
-                                         const RmtRmaBufSliceLite &notify, u64 notifyData, u32 opCode,
-                                         const StreamLite &stream)
+void UbConnLite::FillOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
+    const SqeConfigLite &cfg, UdmaSqeWriteWithNotify *sqe, const RmtRmaBufSliceLite &notify, u64 notifyData, u32 opCode)
 {
-    (void)stream;
+    MY_TIMER("FillWqe");
     HCCL_INFO("[UbConnLite::%s] start, locSize[%u], opCode[%u]", __func__, loc.GetSize(), opCode);
 
-    // sqOffset是用于计算Ubjetty中下wqe位置的偏移，小于sqDepth
-    u32 sqOffset = pi % sqDepth_; 
-    if (sqOffset < sqDepth_ && (sqOffset + PI_NUM_TWO) >= sqDepth_) {
-        piDetourCount++;
-    }
-    // pi维护用于传入DB Send用于Rtsq 敲door bell，要求u16数据结构并且自然增长
-    pi = pi + PI_NUM_TWO; 
     // 填充sqe
     sqe->comm.inlineEn = 0;
     FillCommSqe(&(sqe->comm), rmt, cfg, WRITE_WITH_NOTIFY_OPCODE);
@@ -253,7 +253,23 @@ void UbConnLite::ProcessOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRm
     sqe->rsv1 = 0;
     sqe->rsv2 = 0;
 
-    u8 *va = reinterpret_cast<u8 *>((sqVa_) + sqOffset * SQE_SIZE_64);
+    HCCL_INFO("[UbConnLite::%s] end", __func__);
+}
+
+void UbConnLite::LaunchOneWqeWithNotify(UdmaSqeWriteWithNotify *sqe, u32 opCode)
+{
+    MY_TIMER("LaunchOneWqe");
+    HCCL_INFO("[UbConnLite::%s] start, opCode[%u]", __func__, opCode);
+
+    // sqOffset是用于计算Ubjetty中下wqe位置的偏移，小于sqDepth
+    u32 sqOffset = pi % sqDepth_; 
+    if (sqOffset < sqDepth_ && (sqOffset + PI_NUM_TWO) >= sqDepth_) {
+        piDetourCount++;
+    }
+    // pi维护用于传入DB Send用于Rtsq 敲door bell，要求u16数据结构并且自然增长
+    pi = pi + PI_NUM_TWO; 
+
+    u8 *va = reinterpret_cast<u8 *>(sqVa_ + sqOffset * SQE_SIZE_64);
     if (!dwqeCacheLocked_) {
         // 带notify的wqe是96字节, 需要占用两个wqebb, 实际占用128字节
         if (sqOffset == sqDepth_ - 1) {
@@ -265,7 +281,8 @@ void UbConnLite::ProcessOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRm
         }
     }
 
-    HCCL_INFO("[UbConnLite::%s] end, pi[%u], ci[%u]", __func__, pi, ci);
+    HCCL_INFO("[UbConnLite::%s] end, dieId_[%u], funcId_[%u], jettyId_[%u], pi[%u], ci[%u]",
+        __func__, dieId_, funcId_, jettyId_, pi, ci);
 }
 
 void UbConnLite::MemorySetAndCopy(u8 *va, u32 sqeSize, void *sqe)
@@ -289,6 +306,9 @@ void UbConnLite::Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
         UdmaSqeWrite sqe{};
         FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_READ, cqeEnable);
         ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_READ, stream);
+
+        // 按需更新wqe tasks
+        UpdateWqeTasks(sqe);
     });
 
     out.pi = pi;
@@ -307,6 +327,9 @@ void UbConnLite::ReadReduce(ReduceIn reduceIn, const RmaBufSliceLite &loc, const
             FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_READ, cqeEnable);
             FillCommSqeReduceInfo(sqe.comm, reduceIn.reduceOp, reduceIn.dataType);
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_READ, stream);
+
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         },
         reduceIn.dataType);
 
@@ -323,6 +346,9 @@ void UbConnLite::Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt
         UdmaSqeWrite sqe{};
         FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
         ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
+
+        // 按需更新wqe tasks
+        UpdateWqeTasks(sqe);
     });
 
     out.pi = pi;
@@ -346,6 +372,9 @@ void UbConnLite::InlineWrite(const u8 *data, u16 size, const RmtRmaBufSliceLite 
 
     // 写wqe到va
     ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
+
+    // 按需更新wqe tasks
+    UpdateWqeTasks(sqe);
 
     out.pi = pi;
     HCCL_INFO("[UbConnLite::%s] end, ConnLiteOperationOut.pi = %u, ConnLiteOperationOut.datasize = %u, conn[%s]",
@@ -391,6 +420,9 @@ void UbConnLite::WriteReduce(DataType dataType, ReduceOp reduceOp, const RmaBufS
             FillCommSqeReduceInfo(sqe.comm, reduceOp, dataType);
             FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
+
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         },
         dataType);
 
@@ -410,10 +442,17 @@ void UbConnLite::WriteWithNotify(const RmaBufSliceLite &loc, const RmtRmaBufSlic
             UdmaSqeWrite sqe{};
             FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
+
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         },
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
             UdmaSqeWriteWithNotify sqe{};
-            ProcessOneWqeWithNotify(locSlice, rmtSlice, cfg, &sqe, notify, notifyData, WRITE_WITH_NOTIFY_OPCODE, stream);
+            FillOneWqeWithNotify(locSlice, rmtSlice, cfg, &sqe, notify, notifyData, WRITE_WITH_NOTIFY_OPCODE);
+            ProcessOneWqeWithNotify(&sqe, WRITE_WITH_NOTIFY_OPCODE, stream);
+
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         });
 
     out.pi = pi;
@@ -433,11 +472,18 @@ void UbConnLite::WriteReduceWithNotify(DataType dataType, ReduceOp reduceOp, con
             FillCommSqeReduceInfo(sqe.comm, reduceOp, dataType);
             FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
+
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         },
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
             UdmaSqeWriteWithNotify sqe{};
             FillCommSqeReduceInfo(sqe.comm, reduceOp, dataType);
-            ProcessOneWqeWithNotify(locSlice, rmtSlice, cfg, &sqe, notify, notifyData, WRITE_WITH_NOTIFY_OPCODE, stream);
+            FillOneWqeWithNotify(locSlice, rmtSlice, cfg, &sqe, notify, notifyData, WRITE_WITH_NOTIFY_OPCODE);
+            ProcessOneWqeWithNotify(&sqe, WRITE_WITH_NOTIFY_OPCODE, stream);
+
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         },
         dataType);
 
@@ -507,6 +553,9 @@ void UbConnLite::FillBatchOneWqe(const RmaBufSliceLite &loc, const RmtRmaBufSlic
         }
     }
     HCCL_INFO("UbConnLite BatchWrite cp data to va end va(%p)", va);
+
+    // 按需更新wqe tasks
+    UpdateWqeTasks(sqe);
 }
 
 void UbConnLite::BatchProcessOneSlice(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
