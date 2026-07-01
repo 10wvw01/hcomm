@@ -23,9 +23,9 @@ using namespace hcomm;
 HcommResult HcommTimerStartTrack(bool startTrack)
 {
 #ifdef CCL_KERNEL_AICPU
-    HcclTimerAICPU::startTrack() = startTrack;
+    HcclTimerAICPU::startTrack = startTrack;
 #else
-    HcclTimer::startTrack() = startTrack;
+    HcclTimer::startTrack = startTrack;
 #endif
     return HCCL_SUCCESS;
 }
