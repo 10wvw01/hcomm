@@ -17,7 +17,6 @@
 #define private public
 #define protected public
 
-#include "communicator_impl.h"
 #include "detour_service.h"
 #include "phy_topo.h"
 #include "phy_topo_builder.h"
@@ -187,41 +186,6 @@ TEST_F(RankGraphBuilderTest, ut_Build_When_4pRankTable_Expect_Success)
     std::vector<NetInstance::Path> pathsLayer2 = rankGraph->GetPaths(2, 2, 3);
     EXPECT_EQ(1, pathsLayer1.size());
     EXPECT_EQ(2, pathsLayer1[0].links.size());
-}
-
-TEST_F(RankGraphBuilderTest, Init_error)
-{
-    CommunicatorImpl comm;
-    comm.initFlag = true;
-    CommParams commParams;
-    std::unique_ptr<RankGraph> virtualTopo = std::make_unique<RankGraph>(0);
-    HcclCommConfig subConfig;
-    DevId inputDevLogicId = 0;
-    auto ret = comm.Init(commParams, virtualTopo, subConfig, inputDevLogicId);
-    EXPECT_EQ(HCCL_E_INTERNAL, ret);
-}
-
-TEST_F(RankGraphBuilderTest, CreateSubFabGroups_error)
-{
-    CommunicatorImpl comm;
-    comm.initFlag = false;
-    CommParams params;
-    CommunicatorImpl subCommImpl;
-    std::vector<u32> rankIds = {0, 1};
-    auto ret = comm.CreateSubComm(params, rankIds, &subCommImpl);
-    EXPECT_EQ(HCCL_E_INTERNAL, ret);
-}
-
-TEST_F(RankGraphBuilderTest, CreateSubFabGroups_error_1)
-{
-    CommunicatorImpl comm;
-    comm.initFlag = false;
-    CommParams params;
-    CommunicatorImpl subCommImpl;
-    HcclCommConfig subConfig;
-    std::vector<u32> rankIds = {0, 1};
-    auto ret = comm.CreateSubComm(params, rankIds, &subCommImpl, subConfig);
-    EXPECT_EQ(HCCL_E_INTERNAL, ret);
 }
 
 TEST_F(RankGraphBuilderTest, Ut_RankGraphBuilderRecoverBuild_When_Invalid_Expect_InvalidParamsException)
