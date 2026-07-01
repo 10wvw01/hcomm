@@ -14,11 +14,11 @@
 namespace Hccl {
 
 constexpr u32 TAG_MAX_LENGTH = 256;
-constexpr u32 GROUP_NAME_MAX_LENTH = 127; // 最大的group name 长度
+constexpr u32 GROUP_NAME_MAX_LENGTH = 127; // 最大的group name 长度
 
 struct ErrorMessageReport {
     char tag[TAG_MAX_LENGTH] = {0};
-    char group[GROUP_NAME_MAX_LENTH + 1] = {0};
+    char group[GROUP_NAME_MAX_LENGTH + 1] = {0};
     u32 remoteUserRank = 0;
     s32 streamId = 0;
     u32 taskId = 0;

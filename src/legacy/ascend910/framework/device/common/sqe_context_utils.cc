@@ -38,7 +38,7 @@ void ParseWriteValueSqe(const uint8_t *sqeLocal, uint32_t addInfo, SqeInfo *info
     info->addr1High = sqe->write_addr_high;
     info->addr1Low = sqe->write_addr_low;
     info->remoteRank = addInfo;
-    info->length = sqe->rdmaWrLenth; // rdma wr len
+    info->length = sqe->rdmaWrLength; // rdma wr len
     info->taskRelated.rdmaType = sqe->rdmaType; // rdma type
 }
 void ParseFlipPlaceHolderSqe(const uint8_t *sqeLocal, uint32_t addInfo, SqeInfo *info)
