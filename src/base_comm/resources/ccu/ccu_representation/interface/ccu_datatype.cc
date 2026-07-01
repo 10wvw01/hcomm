@@ -167,6 +167,24 @@ void Variable::operator=(CcuArithmeticOperator<Address, uint16_t> op)
     AddrImmedAppendToContext(op);
 }
 
+void Variable::AddrAddrAppendToContext(CcuArithmeticOperator<Address, Address> op)
+{
+    switch (op.type) {
+        case CcuArithmeticOperatorType::ADDITION: {
+            AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
+            break;
+        }
+        default: {
+            Hccl::THROW<Hccl::NotSupportException>("Not supported Arithmetic operate between var and addr.");
+        }
+    }
+}
+
+void Variable::operator=(CcuArithmeticOperator<Address, Address> op)
+{
+    AddrAddrAppendToContext(op);
+}
+
 void Variable::operator+=(const Variable &other)
 {
     AppendToContext(context, std::make_shared<CcuRepAdd>(context->GetInsGenerator(), *this, other));

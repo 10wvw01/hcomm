@@ -19,7 +19,7 @@
 #include "hccl_common.h"
 
 #include "ccu_comp.h"
-#include "ccu_res_specs.h"
+#include "./ccu_res_specs.h"
 
 namespace hcomm {
 

@@ -12,7 +12,7 @@
 
 #include "orion_adapter_hccp.h"
 
-#include "ccu_res_specs.h"
+#include "../../../ccu_res_specs.h"
 
 #include "env_config.h"
 #include "string_util.h"

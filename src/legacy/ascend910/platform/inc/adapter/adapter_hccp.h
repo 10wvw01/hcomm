@@ -66,15 +66,15 @@ constexpr u32 QP_DEPTH_MAX = 32768;
 constexpr u32 QP_DEPTH_MIN = 128;
 
 using QpConfig = struct QpConfigDef {
-    hccl::HcclIpAddress selfIp;
-    hccl::HcclIpAddress peerIp;
+    ::hccl::HcclIpAddress selfIp;
+    ::hccl::HcclIpAddress peerIp;
     u32 maxWr;
     u32 maxSendSge;
     u32 maxRecvSge; 
     s32 sqEvent;
     s32 rqEvent;
 
-    QpConfigDef(hccl::HcclIpAddress &selfIp, hccl::HcclIpAddress &peerIp, u32 maxWr, u32 maxSendSge,
+    QpConfigDef(::hccl::HcclIpAddress &selfIp, ::hccl::HcclIpAddress &peerIp, u32 maxWr, u32 maxSendSge,
         u32 maxRecvSge, s32 sqEvent, s32 rqEvent)
         : selfIp(selfIp),
           peerIp(peerIp),
@@ -298,7 +298,7 @@ HcclResult hrtRaDestroyCq(RdmaHandle handle, struct CqAttr* attr);
 HcclResult CreateNormalQp(RdmaHandle rdmaHandle, QpInfo& qp);
 HcclResult CreateQp(RdmaHandle rdmaHandle, int& flag, s32& qpMode, QpInfo& qp, bool isESMode = false);
 HcclResult CreateCqAndQp(RdmaHandle &rdmaHandle, std::string &label, QpConfig &config, QpInfo &info);
-HcclResult CreateQpWithSharedCq(RdmaHandle rdmaHandle, hccl::HcclIpAddress &selfIp, hccl::HcclIpAddress &peerIp,
+HcclResult CreateQpWithSharedCq(RdmaHandle rdmaHandle, ::hccl::HcclIpAddress &selfIp, ::hccl::HcclIpAddress &peerIp,
     s32 sqEvent, s32 rqEvent, QpInfo &info, s32 qpAppend = 0, u32 maxSegNum = MAX_SEND_SGE_NUM);
 HcclResult DestroyQpWithSharedCq(const QpInfo& info, s32 qpAppend);
 HcclResult CreateQpWithCq(RdmaHandle rdmaHandle, s32 sqEvent, s32 rqEvent, RdmaHandle sendChannel,
@@ -333,7 +333,7 @@ HcclResult hrtRaAiQpCreate(u32 phyId, RdmaHandle rdmaHandle, struct QpExtAttrs *
 
 HcclResult IsSuppportRaGetSocketVnicIps(bool& supportGetSocketVnicIp);
 HcclResult hrtRaGetSocketVnicIpInfos(u32 phyId, enum IdType type, std::vector<u32> deviceIds,
-    std::vector<hccl::HcclIpAddress> &vnicIps);
+    std::vector<::hccl::HcclIpAddress> &vnicIps);
 
 HcclResult hrtRaPingInit(struct PingInitAttr *initAttr, struct PingInitInfo *initInfo, void **pingHandle);
 HcclResult hrtRaPingDeinit(void *pingHandle);
