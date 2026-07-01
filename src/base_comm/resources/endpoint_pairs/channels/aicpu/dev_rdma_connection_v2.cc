@@ -146,6 +146,8 @@ HcclResult DevRdmaConnectionV2::CreateQp()
 
     CHK_RET(Hccl::HrtRaNdaQpCreate(rdmaHandle_, &ndaOps_, dmaMode_, &ndaCqInfo_, &ndaQpInfo_, &qpHandle_));
 
+    // resv[0]在RsNdaQpCreate中已根据ibv_query_port填入mtu_shift (仅UBNIC模式)
+
     SqPiMem_ = hccl::DeviceMem::alloc(sizeof(void*));
     SqCiMem_ = hccl::DeviceMem::alloc(sizeof(void*));
     CqPiMem_ = hccl::DeviceMem::alloc(sizeof(void*));
@@ -299,14 +301,16 @@ HcclResult DevRdmaConnectionV2::BuildSqContext(SqContext* context)
     context->contextInfo.roceSq.dbVa = reinterpret_cast<uint64_t >(ndaQpInfo_.sqInfo.dbHwVa.iovBase);
     context->contextInfo.roceSq.sl = qpInfo_.serviceLevel;
     context->contextInfo.roceSq.dbMode = DB_MODE_HW;
+    context->contextInfo.roceSq.mtu_shift = static_cast<uint8_t>(ndaQpInfo_.resv[0]);
 
     HCCL_INFO(
         "[DevRdmaConnectionV2][%s] type=%u, QPN=%u, SQ_VA=0x%llx, WQE_SIZE=%u, "
         "SQ_DEPTH=%u, SQ_HEAD_ADDR=0x%llx, SQ_TAIL_ADDR=0x%llx, "
-        "SL=%u, SQ_DB_VA=0x%llx, SQ_DB_MODE=%d", __func__, context->type,
+        "SL=%u, SQ_DB_VA=0x%llx, SQ_DB_MODE=%d, MTU_SHIFT=%u", __func__, context->type,
         context->contextInfo.roceSq.qpn, context->contextInfo.roceSq.sqVa, context->contextInfo.roceSq.wqeSize,
         context->contextInfo.roceSq.depth, context->contextInfo.roceSq.headAddr, context->contextInfo.roceSq.tailAddr,
-        context->contextInfo.roceSq.sl, context->contextInfo.roceSq.dbVa, context->contextInfo.roceSq.dbMode
+        context->contextInfo.roceSq.sl, context->contextInfo.roceSq.dbVa, context->contextInfo.roceSq.dbMode,
+        context->contextInfo.roceSq.mtu_shift
     );
 
     return HCCL_SUCCESS;
@@ -367,6 +371,7 @@ std::vector<char> DevRdmaConnectionV2::GetSqUniqueId() const
     binaryStream << reinterpret_cast<uint64_t >(ndaQpInfo_.sqInfo.dbHwVa.iovBase);
     binaryStream << DB_MODE_HW;
     binaryStream << qpInfo_.serviceLevel;
+    binaryStream << static_cast<uint8_t>(ndaQpInfo_.resv[0]);
 
     std::vector<char> result;
     binaryStream.Dump(result);

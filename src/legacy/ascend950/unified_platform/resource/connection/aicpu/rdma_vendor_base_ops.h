@@ -30,6 +30,7 @@ struct RdmaSqContextLite {
     uint64_t dbVa;
     int8_t dbMode;
     uint8_t sl;
+    uint8_t mtu_shift;
 };
 
 struct RdmaCqContextLite {
