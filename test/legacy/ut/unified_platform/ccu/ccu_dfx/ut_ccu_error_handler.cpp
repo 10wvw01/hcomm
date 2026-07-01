@@ -537,6 +537,7 @@ TEST_F(CcuErrorHandlerTest, test_error_info_when_rep_type_is_local_reduce)
     MOCKER(CcuErrorHandler::GetCcuGSAValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(1)).will(returnValue(0xa));
     MOCKER(CcuErrorHandler::GetCcuXnValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(2)).will(returnValue(0xb));
 
+    
     Address dstAddr;
     dstAddr.Reset(3);  // dstAddr id
     Variable dstToken;
