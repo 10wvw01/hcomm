@@ -8,7 +8,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
-    ${CMAKE_CURRENT_SOURCE_DIR}/comm_engine_res_manager.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/aicpu_launch_manager.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/notify_manager.cc
 )
