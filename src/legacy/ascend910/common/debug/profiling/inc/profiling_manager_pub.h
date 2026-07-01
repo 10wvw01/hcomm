@@ -34,7 +34,7 @@ public:
     static HcclResult CallMsprofReportNodeInfo(uint64_t beginTime, uint64_t endTime,
         const std::string profName, uint32_t threadId);
     static bool GetAllState();
-    static HcclResult ClearStoragedProfilingInfo();
+    static HcclResult ClearStoredProfilingInfo();
     static void SetThreadCaptureStatus(s32 threadID, bool isCapture);
     static bool GetThreadCaptureStatus();
     static void DeleteThreadCaptureStatus(s32 threadID);
