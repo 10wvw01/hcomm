@@ -1487,6 +1487,7 @@ void CommunicatorImpl::TryInitCcuFeature()
     TpManager::GetInstance(devLogicId).Init();
     HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
         "will use open source ccu feature.", __func__);
+    return;
 }
 
 void CommunicatorImpl::InitCcuSuperFastLoad()
@@ -2727,6 +2728,11 @@ HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, boo
     }
     HcclMainboardId hcclMainboardId;
     CHK_RET(HrtGetMainboardId(devLogicId, hcclMainboardId));
+
+    // 开启新流程时，仅mc2场景走回legacy通信域，此时不允许使用ms模式
+    HCCL_WARNING("[CommunicatorImpl][%s] legacy communicator not support ccu ms mode for mc2.",
+        __func__);
+    isCcuMsAvailable = false;
 
     switch (hcclAccelerator) {
         case HcclAccelerator::CCU_MS:
