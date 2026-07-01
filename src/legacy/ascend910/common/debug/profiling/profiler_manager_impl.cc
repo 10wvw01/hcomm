@@ -322,7 +322,7 @@ void ProfilerManagerImpl::HandleGraphLaunchTask(struct TaskPara *taskPara)
 
             if (profilingManager.GetTaskApiState() || isCapture) {
                 // 上报编排的task(memcpy\notify等) addition Info
-                profilingManager.ReportStoragedFftsInfo();
+                profilingManager.ReportStoredFftsInfo();
             }
 
             (void)profilingManager.CallMsprofReportTaskApi(taskPara->isMainStream, taskPara->beginTime,

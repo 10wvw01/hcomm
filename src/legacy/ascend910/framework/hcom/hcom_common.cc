@@ -1039,7 +1039,7 @@ HcclResult HcomDestroyOneDevice(HcomInfo &hcomInfo)
     hcomInfo.isHcomInit = false;
 
     if (hcomInfo.params.deviceType != DevType::DEV_TYPE_NOSOC) {
-        ProfilingManagerPub::ClearStoragedProfilingInfo();
+        ProfilingManagerPub::ClearStoredProfilingInfo();
     }
 
     /* 关键状态记录 */
