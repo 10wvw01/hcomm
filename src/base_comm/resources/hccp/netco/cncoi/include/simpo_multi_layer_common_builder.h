@@ -144,7 +144,7 @@ typedef SimpoBuilder SimpoBuilderT;
 __attribute__((unused)) static const char *SimpoBuilderErrnoStr(int32_t err)
 {
     if (!((err <= SIMPO_BUILD_OK) && (err >= SIMPO_BUILD_ORDER_MISS))) {
-        return "unknow";
+        return "unknown";
     }
     err *= -1;
     const char *strs[] = {"ok", "inval param", "opear not match", "field repeated add",
