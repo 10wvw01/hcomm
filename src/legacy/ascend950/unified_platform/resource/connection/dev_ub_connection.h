@@ -93,6 +93,9 @@ protected:
     TpProtocol     tpProtocol{TpProtocol::INVALID};
     void           GetTimeOut();
     u8             jettyTimeOut{8};
+    JfcHandle      jfcHandle{0};
+    u32            sqDepth{0};
+    CqCreateInfo   cqInfo_{0};
 
 private:
     MAKE_ENUM(UbConnStatus,
@@ -120,8 +123,6 @@ private:
     int32_t   devLogicId{0};
     u32       dieId{0};
     u32       funcId{0};
-    JfcHandle jfcHandle{0};
-    u32       sqDepth{0};
     uint64_t  sqBuffVa{0};
 
     RequestHandle  reqHandle{0};
@@ -148,8 +149,6 @@ private:
 
     u32 piVal{0};
     u32 ciVal{0};
-
-    CqCreateInfo cqInfo_{0};
 
     bool isdevUsed{false};
 
@@ -210,6 +209,22 @@ public:
                         const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
                         const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
                         u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+};
+
+class AivUbTpConnection : public DevUbConnection {
+public:
+    AivUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+                      const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, u32 remoteRankId,
+                      const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
+                      u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+};
+
+class AivUbCtpConnection : public DevUbConnection {
+public:
+    AivUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+                       const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, u32 remoteRankId,
+                       const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
+                       u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
 };
 
 std::vector<DevUbConnection *> GetStarsPollUbConns(const std::vector<RmaConnection *> &rmaConns);
