@@ -95,6 +95,10 @@ typedef struct {
 static bool IsSelfClose(const char *tag)
 {
     size_t n = strlen(tag);
+    /* fgets 保留结尾 \n，需要剔除 */
+    while (n > 0 && (tag[n - 1] == '\n' || tag[n - 1] == '\r')) {
+        n--;
+    }
     return n >= 2 && tag[n - 2] == '/';
 }
 
@@ -319,115 +323,133 @@ static int ParseXml(XmlInfo *info)
 
     while (fgets(line, sizeof(line), fp) != NULL) {
         char *t = line;
-        /* 跳过行首空白字符，定位到第一个有效字符 */
-        while (*t != '\0' && isspace((unsigned char)*t)) {
-            t++;
-        }
-        /* 空行或注释行 → 跳过 */
-        if (*t == '\0' || strncmp(t, "<!--", 4) == 0) {
-            continue;
-        }
-
-        /* ── 闭合标签 </xxx> ── */
-        if (t[0] == '<' && t[1] == '/') {
-            char name[MAX_NAME_LEN];
-            GetTagName(t, name, sizeof(name));
-            XmlTag tag = ResolveTag(name);
-
-            /* 退出分组容器：PCI 或 UB 的闭合标签 */
-            if ((tag == TAG_PCI || tag == TAG_UB) &&
-                top > 0 && depth[top - 1] == tag) {
-                inGroup = false;
+        /* 内层循环：同一行可能有多个标签（如 <nic><net name="x"/></nic>） */
+        while (*t != '\0') {
+            /* 跳过空白字符 */
+            while (*t != '\0' && isspace((unsigned char)*t)) {
+                t++;
             }
-            if (top > 0) {
-                top--;
+            /* 本行已无有效内容，或注释 → 读下一行 */
+            if (*t == '\0' || strncmp(t, "<!--", 4) == 0) {
+                break;
             }
-            continue;
-        }
 
-        /* ── 开标签或自闭合标签 ── */
-        if (t[0] == '<') {
-            char name[MAX_NAME_LEN];
-            GetTagName(t, name, sizeof(name));
-            XmlTag tag = ResolveTag(name);
-            bool selfClose = IsSelfClose(t);
+            /* 定位当前标签的结束位置 '>'，无则说明行格式异常 */
+            char *tagEnd = strchr(t, '>');
+            if (tagEnd == NULL) {
+                break;
+            }
 
-            /* PCI / UB：作为分组容器（亲和关系的边界）
-             * 一个 <pci> 或 <ub> 下的所有 NIC 和 NPU 属于同一亲和组 */
-            if (tag == TAG_PCI || tag == TAG_UB) {
-                if (localGroupCount < MAX_GROUP_CNT) {
-                    curGroupIdx = localGroupCount;
-                    localGroupCount++;
-                    inGroup = true;
+            /* ── 闭合标签 </xxx> ── */
+            if (t[0] == '<' && t[1] == '/') {
+                char name[MAX_NAME_LEN];
+                GetTagName(t, name, sizeof(name));
+                XmlTag tag = ResolveTag(name);
+
+                /* 退出分组容器：PCI 或 UB 的闭合标签 */
+                if ((tag == TAG_PCI || tag == TAG_UB) &&
+                    top > 0 && depth[top - 1] == tag) {
+                    inGroup = false;
                 }
-                PushTag(selfClose, depth, &top, tag);
-                continue;
-            }
-
-            /* NIC：网络接口控制器，被 NET 标签包裹 */
-            if (tag == TAG_NIC) {
-                PushTag(selfClose, depth, &top, tag);
-                continue;
-            }
-
-            /* NET：HCA/网卡名。格式 <net name="hrn5_0"/>
-             * 提取 name → 加入 NIC 列表 → 加入当前亲和分组 */
-            if (tag == TAG_NET && selfClose) {
-                char hca[MAX_NAME_LEN] = {0};
-                if (inGroup && GetAttr(t, "name", hca, sizeof(hca)) == 0) {
-                    unsigned int idx = localNicCount;
-                    if (idx < MAX_HCA_COUNT) {
-                        (void)strcpy_s(localNicNames[idx],
-                                        sizeof(localNicNames[0]), hca);
-                        localNicCount++;
-                        AddNicToGroup(&localGroups[curGroupIdx], idx);
-                    }
-                }
-                /* NET 是 NIC 的子标签，处理完后自动闭合 NIC */
-                if (top > 0 && depth[top - 1] == TAG_NIC) {
+                if (top > 0) {
                     top--;
                 }
+                t = tagEnd + 1;
                 continue;
             }
 
-            /* NPU（UB 格式）：<npu chipphyid="0"/>
-             * chipphyid 即 NPU 的物理 ID（phyId） */
-            if (tag == TAG_NPU && selfClose) {
-                char idStr[MAX_NAME_LEN] = {0};
-                if (inGroup && GetAttr(t, "chipphyid", idStr, sizeof(idStr)) == 0) {
-                    int phyId = atoi(idStr);
-                    if (phyId >= 0 && (unsigned int)phyId < MAX_NPU_COUNT) {
-                        AddNpuToGroup(&localGroups[curGroupIdx], (unsigned int)phyId);
+            /* ── 开标签或自闭合标签 ── */
+            if (t[0] == '<') {
+                char name[MAX_NAME_LEN];
+                GetTagName(t, name, sizeof(name));
+                XmlTag tag = ResolveTag(name);
+                bool selfClose = IsSelfClose(t);
+
+                /* PCI / UB：作为分组容器（亲和关系的边界）
+                 * 一个 <pci> 或 <ub> 下的所有 NIC 和 NPU 属于同一亲和组 */
+                if (tag == TAG_PCI || tag == TAG_UB) {
+                    if (localGroupCount < MAX_GROUP_CNT) {
+                        curGroupIdx = localGroupCount;
+                        localGroupCount++;
+                        inGroup = true;
                     }
+                    PushTag(selfClose, depth, &top, tag);
+                    t = tagEnd + 1;
+                    continue;
                 }
-                continue;
-            }
 
-            /* PCI 自闭合标签 → 检查是否是 NPU（PCIE 格式）
-             * NPU 的 PCIe BDF 在解析前已从硬件获取（npuBdfs[]）。
-             * 匹配 XML 中 busid 与硬件 BDF，匹配成功则加入亲和分组。 */
-            if (tag == TAG_PCI && selfClose) {
-                char busId[MAX_NAME_LEN] = {0};
-                if (inGroup && GetAttr(t, "busid", busId, sizeof(busId)) == 0) {
-                    for (unsigned int k = 0; k < npuBdfCount; k++) {
-                        if (strcmp(busId, npuBdfs[k]) == 0) {
-                            AddNpuToGroup(&localGroups[curGroupIdx], k);
-                            break;
+                /* NIC：网络接口控制器，被 NET 标签包裹 */
+                if (tag == TAG_NIC) {
+                    PushTag(selfClose, depth, &top, tag);
+                    t = tagEnd + 1;
+                    continue;
+                }
+
+                /* NET：HCA/网卡名。格式 <net name="hrn5_0"/>
+                 * 提取 name → 加入 NIC 列表 → 加入当前亲和分组 */
+                if (tag == TAG_NET && selfClose) {
+                    char hca[MAX_NAME_LEN] = {0};
+                    if (inGroup && GetAttr(t, "name", hca, sizeof(hca)) == 0) {
+                        unsigned int idx = localNicCount;
+                        if (idx < MAX_HCA_COUNT) {
+                            (void)strcpy_s(localNicNames[idx],
+                                            sizeof(localNicNames[0]), hca);
+                            localNicCount++;
+                            AddNicToGroup(&localGroups[curGroupIdx], idx);
                         }
                     }
+                    /* NET 是 NIC 的子标签，处理完后自动闭合 NIC */
+                    if (top > 0 && depth[top - 1] == TAG_NIC) {
+                        top--;
+                    }
+                    t = tagEnd + 1;
+                    continue;
                 }
+
+                /* NPU（UB 格式）：<npu chipphyid="0"/>
+                 * chipphyid 即 NPU 的物理 ID（phyId） */
+                if (tag == TAG_NPU && selfClose) {
+                    char idStr[MAX_NAME_LEN] = {0};
+                    if (inGroup && GetAttr(t, "chipphyid", idStr, sizeof(idStr)) == 0) {
+                        int phyId = atoi(idStr);
+                        if (phyId >= 0 && (unsigned int)phyId < MAX_NPU_COUNT) {
+                            AddNpuToGroup(&localGroups[curGroupIdx], (unsigned int)phyId);
+                        }
+                    }
+                    t = tagEnd + 1;
+                    continue;
+                }
+
+                /* PCI 自闭合标签 → 检查是否是 NPU（PCIE 格式）
+                 * NPU 的 PCIe BDF 在解析前已从硬件获取（npuBdfs[]）。
+                 * 匹配 XML 中 busid 与硬件 BDF，匹配成功则加入亲和分组。 */
+                if (tag == TAG_PCI && selfClose) {
+                    char busId[MAX_NAME_LEN] = {0};
+                    if (inGroup && GetAttr(t, "busid", busId, sizeof(busId)) == 0) {
+                        for (unsigned int k = 0; k < npuBdfCount; k++) {
+                            if (strcmp(busId, npuBdfs[k]) == 0) {
+                                AddNpuToGroup(&localGroups[curGroupIdx], k);
+                                break;
+                            }
+                        }
+                    }
+                    t = tagEnd + 1;
+                    continue;
+                }
+
+                /* 其他非自闭合标签压入栈，维持当前路径 */
+                PushTag(selfClose, depth, &top, tag);
+                t = tagEnd + 1;
                 continue;
             }
-
-            /* 其他非自闭合标签压入栈，维持当前路径 */
-            PushTag(selfClose, depth, &top, tag);
+            break;
         }
     }
 
     fclose(fp);
 
     if (localNicCount == 0) {
-        fprintf(stderr, "[topo_xml] no NIC found in XML\n");
+        fprintf(stderr, "[topo_xml] no NIC found in XML (groups=%u)\n", localGroupCount);
         return -1;
     }
 
