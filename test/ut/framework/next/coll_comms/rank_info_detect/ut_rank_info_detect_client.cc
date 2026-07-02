@@ -44,8 +44,12 @@
 #include "orion_adapter_rts.h"
 #include "env_config/env_config.h"
 #include "base_config.h"
+#include "phy_topo.h"
+#include "phy_topo_builder.h"
 #include "rank_graph_test_data_builder.h"
 
+extern "C" int TopoAddrInfoGetSize(int phyId, size_t *size);
+extern "C" int TopoAddrInfoGet(int phyId, char *rankInfo, size_t *bufSize);
 extern "C" int TopoAddrInfoGetTopoFilePath(int phyId, char *filePath, size_t bufSize);
 
 using namespace Hccl;
