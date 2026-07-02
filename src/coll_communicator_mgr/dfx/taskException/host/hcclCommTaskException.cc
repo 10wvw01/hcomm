@@ -89,7 +89,7 @@ std::string AicpuGetAndPrintClusterMonitorErr(const rtExceptionInfo *exceptionIn
 
 TaskExceptionHost *TaskExceptionHost::GetInstance(s32 deviceLogicID)
 {
-    if (deviceLogicID < 0 || deviceLogicID >= MAX_MODULE_DEVICE_NUM_V2) {
+    if (deviceLogicID < 0 || static_cast<u32>(deviceLogicID) >= MAX_MODULE_DEVICE_NUM_V2) {
         HCCL_ERROR("[TaskExceptionHost][GetInstance] deviceLogicID[%lu] is invalid", deviceLogicID);
         return nullptr;
     }
