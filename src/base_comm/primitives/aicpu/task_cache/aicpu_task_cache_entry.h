@@ -219,9 +219,9 @@ private:
     // 使能profiling时, 对每个刷新的SQE构造profiling TaskParam并上报
     HcclResult ReportSqeArrayProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
         const uint64_t *memSizes, const uint32_t count, u64 beginTime);
-    HcclResult ReportSqeProfiling_(size_t arrayIdx, uint32_t sqeIdx, const uint64_t *baseAddrs,
+    HcclResult ReportSqeProfiling_(uint8_t *sqePtr, size_t arrayIdx, uint32_t sqeIdx, const uint64_t *baseAddrs,
         const uint64_t *memSizes, const uint32_t count, u64 beginTime);
-    HcclResult ReportDbSqeProfiling_(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
+    HcclResult ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
         const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam);
 
     // 统计当前cache entry的bytes开销
