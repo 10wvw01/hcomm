@@ -58,6 +58,19 @@ function set_env()
     source $ASCEND_CANN_PACKAGE_PATH/set_env.sh || echo "0"
 }
 
+function normalize_cann_package_path()
+{
+    local cann_path="$1"
+    local cann_dir_name
+
+    cann_dir_name="$(basename "${cann_path}")"
+    if [[ "${cann_dir_name}" =~ ^(aarch64|arm64|x86_64)-linux$ ]]; then
+        dirname "${cann_path}"
+    else
+        echo "${cann_path}"
+    fi
+}
+
 function clean()
 {
     if [ -n "${BUILD_DIR}" ];then
@@ -508,6 +521,7 @@ else
     log "Error: Please set the toolkit package installation directory through parameter -p|--package-path."
     exit 1
 fi
+ASCEND_CANN_PACKAGE_PATH="$(normalize_cann_package_path "${ASCEND_CANN_PACKAGE_PATH}")"
 
 CUSTOM_OPTION="${CUSTOM_OPTION} -DASCEND_CANN_PACKAGE_PATH=${ASCEND_CANN_PACKAGE_PATH}"
 CUSTOM_OPTION="${CUSTOM_OPTION} -DASCEND_INSTALL_PATH=${ASCEND_CANN_PACKAGE_PATH}"
