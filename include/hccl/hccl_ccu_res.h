@@ -42,6 +42,8 @@ extern HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle);
 extern HcclResult HcclCommQueryCcuIns(HcclComm comm,
     CcuInsHandle *insHandles, uint32_t *insNum);
 
+extern HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle);
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus
