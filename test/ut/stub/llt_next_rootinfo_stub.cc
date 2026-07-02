@@ -95,6 +95,12 @@ void HrtRaSocketSetWhiteListStatus(u32 enable)
     (void)enable;
 }
 
+void HrtRaSocketListenOneStart(RaSocketListenParam &in, HrtNetworkMode netMode)
+{
+    (void)in;
+    (void)netMode;
+}
+
 bool HrtRaSocketTryListenOneStart(RaSocketListenParam &in, HrtNetworkMode netMode)
 {
     (void)in;
@@ -163,10 +169,16 @@ PreemptPortManager& PreemptPortManager::GetInstance(s32 deviceLogicId)
 void PreemptPortManager::ListenPreempt(const std::shared_ptr<Socket> &listenSocket,
     const std::vector<SocketPortRange> &portRange, u32 &usePort)
 {
-    (void)listenSocket;
-    if (!portRange.empty()) {
-        usePort = portRange.front().min;
+    CHK_SMART_PTR_RET_NULL(listenSocket);
+    for (const auto &range : portRange) {
+        for (u32 port = range.min; port <= range.max; ++port) {
+            if (listenSocket->Listen(port)) {
+                usePort = port;
+                return;
+            }
+        }
     }
+    THROW<InvalidParamsException>("No available port to listen");
 }
 
 void PreemptPortManager::Release(const std::shared_ptr<Socket> &listenSocket)
