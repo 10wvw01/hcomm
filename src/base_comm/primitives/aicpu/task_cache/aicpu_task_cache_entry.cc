@@ -1164,6 +1164,9 @@ HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(size_t arrayIdx, uint32_t sq
         u32 taskId = (sqeHeaderPtr->taskId << 16) | (sqeHeaderPtr->rtStreamId);
 
         CHK_RET(newCallback(sqId, taskId, taskParam, INVALID_U64));
+
+        // 切换到下一个SQE
+        sqePtr += AC_SQE_SIZE;
     }
 
     return HCCL_SUCCESS;
@@ -1178,14 +1181,14 @@ HcclResult AicpuTaskCacheEntry::ReportSqeArrayProfiling_(size_t arrayIdx, const 
     const bool l1State = Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State();
     if (!(l0State || l1State || enableTaskException)) {
         HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeArrayProfiling_] l0State[%d] l1State[%d] "
-            "enableTaskException[%d], skip profiling of %lluth SQE array",
-            l0State, l1State, enableTaskException, arrayIdx);
+            "enableTaskException[%d], skip profiling of %lluth SQE array with %llu SQEs",
+            l0State, l1State, enableTaskException, arrayIdx, sqeArrayInfos_[arrayIdx].sqeCount);
         return HCCL_SUCCESS;
     }
 
     HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeArrayProfiling_] l0State[%d] l1State[%d] "
-        "enableTaskException[%d], report profiling of %lluth SQE array",
-        l0State, l1State, enableTaskException, arrayIdx);
+        "enableTaskException[%d], report profiling of %lluth SQE array with %llu SQEs",
+        l0State, l1State, enableTaskException, arrayIdx, sqeArrayInfos_[arrayIdx].sqeCount);
 
     // 校验arrayIdx
     CHK_PRT_RET(arrayIdx >= sqeArrayInfos_.size(),
