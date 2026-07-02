@@ -15,7 +15,7 @@ set(HCOMM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../" CACHE PATH "Project top direc
 include(${HCOMM_DIR}/cmake/fetch_cann_cmake.cmake)
 project(hcomm_device)
 option(ENABLE_HCOMM_AICPU_DATA_PLANE "Build legacy AICPU data-plane targets in hcomm." OFF)
-option(ENABLE_ASC_COMM_AICPU_DATA_PLANE "Build A5 AICPU data-plane from asc-comm source tree." OFF)
+option(ENABLE_ASC_COMM_AICPU_DATA_PLANE "Build A5 AICPU data-plane from asc-comm source tree." ON)
 set(ASC_COMM_SOURCE_DIR "${HCOMM_DIR}/third_party/asc-comm" CACHE PATH "asc-comm source tree path")
 
 # 初始化 CANN 项目配置

@@ -23,7 +23,7 @@ CUSTOM_OPTION="-DCMAKE_INSTALL_PREFIX=${BUILD_OUTPUT_DIR}"
 ENABLE_BUILD_DEVICE="OFF"
 ENABLE_BUILD_AARCH="OFF"
 ENABLE_EXPERIMENTAL="OFF"
-ENABLE_ASC_COMM_AICPU_DATA_PLANE="OFF"
+ENABLE_ASC_COMM_AICPU_DATA_PLANE="ON"
 CANN_3RD_LIB_PATH="${CURRENT_DIR}/third_party"
 CUSTOM_SIGN_SCRIPT="${CURRENT_DIR}/scripts/sign/community_sign_build.py"
 ENABLE_SIGN="false"
@@ -295,6 +295,7 @@ function usage() {
   echo "    -s, --st       Run all system tests (ST)"
   echo "    --noexec       Run build and skip executing tests"
   echo "    --experimental Build experimental components"
+  echo "    --no-aicpu     Skip asc-comm AICPU data-plane package"
   echo ""
 }
 
@@ -327,7 +328,7 @@ while [[ $# -gt 0 ]]; do
         shift 2
         ;;
     --pkg)
-        # 跳过 --pkg，不做处理
+        ENABLE_BUILD_DEVICE="ON"
         shift
         ;;
     --cann_3rd_lib_path=*)
@@ -341,6 +342,10 @@ while [[ $# -gt 0 ]]; do
         ;;
     --experimental)
         ENABLE_EXPERIMENTAL="ON"
+        shift
+        ;;
+    --no-aicpu)
+        ENABLE_ASC_COMM_AICPU_DATA_PLANE="OFF"
         shift
         ;;
     -u|--ut)
@@ -434,12 +439,10 @@ while [[ $# -gt 0 ]]; do
         ;;
      --aicpu)
         ENABLE_BUILD_DEVICE="ON"
-        ENABLE_ASC_COMM_AICPU_DATA_PLANE="ON"
         shift
         ;;
     --full)
         ENABLE_BUILD_DEVICE="ON"
-        ENABLE_ASC_COMM_AICPU_DATA_PLANE="ON"
         shift
         ;;
     --build_aarch)

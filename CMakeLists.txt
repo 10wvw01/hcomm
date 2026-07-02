@@ -13,7 +13,7 @@ option(ENABLE_BUILD_DEVICE  "Build hcomm device project."   OFF)
 option(ENABLE_BUILD_AARCH   "Build hcomm aarch project."    OFF)
 option(ENABLE_EXPERIMENTAL  "Build experimental components." OFF)
 option(ENABLE_HCOMM_AICPU_DATA_PLANE "Build legacy AICPU data-plane targets in hcomm." OFF)
-option(ENABLE_ASC_COMM_AICPU_DATA_PLANE "Build A5 AICPU data-plane from asc-comm source tree." OFF)
+option(ENABLE_ASC_COMM_AICPU_DATA_PLANE "Build A5 AICPU data-plane from asc-comm source tree." ON)
 
 # 默认只编译 host 侧
 if(NOT DEFINED PRODUCT_SIDE)
