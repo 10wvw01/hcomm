@@ -15,7 +15,7 @@
   
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品：支持
 
-  CPU_TS:ROCE,HCCS,HCCS_ONLY
+  - CPU_TS: ROCE,HCCS,HCCS_ONLY
 
 ## 功能说明
 
