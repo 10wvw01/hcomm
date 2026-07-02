@@ -49,6 +49,7 @@ target_include_directories(hccp_utest BEFORE PRIVATE
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/host_lite
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/rdma-core/providers/hns
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/rdma-core/include
+    ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/nda
 )
 
 target_compile_options(hccp_utest PRIVATE

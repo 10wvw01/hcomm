@@ -101,6 +101,11 @@ int StubRaHdcSendWrV2(struct RaQpHandle *qpHdc, struct SendWrV2 *wr, struct Send
     return 0;
 }
 
+int RaGetQpHyperFeatureStub(struct RaQpHandle *qpStub, struct HyperFeature *hyperFeature)
+{
+    return 0;
+}
+
 void TcHost()
 {
     DlHalInit();
@@ -612,7 +617,10 @@ void TcHost()
 
     struct QpAttr attr = {0};
     struct RaQpHandle qpHandleTmp = {0};
+    struct RaRdmaOps qpHyperFeatureOps = {0};
     qpHandleTmp.rdmaHandle = rdmaHandle;
+    qpHyperFeatureOps.raGetQpHyperFeature = RaGetQpHyperFeatureStub;
+    qpHandleTmp.rdmaOps = &qpHyperFeatureOps;
     ret = RaGetQpAttr(&qpHandleTmp, &attr);
     EXPECT_INT_EQ(0, ret);
 
