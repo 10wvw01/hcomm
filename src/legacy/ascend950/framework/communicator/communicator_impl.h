@@ -53,7 +53,7 @@
 #include "aicpu/launch_device.h"
 
 namespace Hccl {
-
+#define ALIGN_UP(x, a) (((x) + (a) - 1) & ~((a) - 1))
 using HcclUs = std::chrono::steady_clock::time_point;
 class CommunicatorImpl {
 public:
@@ -493,6 +493,7 @@ private:
     DpuKernelLaunchParam hostArgs;
     // Dpu Kernel Launch 申请的共享内存
     void* hostShareBuf{nullptr};
+    void* originVa_{nullptr};
     void* va_{nullptr};
     void* accessVA_{nullptr};
     int64_t connectType_{0};
@@ -576,12 +577,12 @@ private:
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph, DevId inputDevLogicId);
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph,
                     HcclCommConfig &subConfig, DevId inputDevLogicId);
-    HcclResult InitCommResource(const CommParams &commParams);
+    void       InitCommResource(const CommParams &commParams);
 
     void WaitReady() const;
 
     void InitMirrorTaskManager();
-    HcclResult InitProfilingReporter();
+    void InitProfilingReporter();
     void UpdateProfStat();
     void InitTaskExceptionHandler() const;
 
