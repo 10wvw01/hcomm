@@ -15,11 +15,8 @@
 #include "rank_info_types.h"
 #include "hal.h"
 #include "topo.h"
-#include "host_rdma.h"
 #include "eid_util.h"
 
-#define PRODUCT_CARD_ROCE_LEVEL (3)
-#define PRODUCT_CARD_ROCE_LEVEL_INSTANCE_ID "cluster"
 #define MAX_CARD_ROOTINFO_LEN (2048)
 #define MAX_MESH_PORT_ID (9)
 #define CARD_4P_MESH_NUM (4)
@@ -31,22 +28,6 @@ int GetCardRankInfoLen(size_t *len)
     return 0;
 }
 
-static  int ProcessRoceLayer(int npu_id, NetLayer* layer)
-{
-    char ip_addr[MAX_ADDR_LEN] = {0};
-    GetNpuHostRdmaIp(npu_id, ip_addr, sizeof(ip_addr));
-    if (strlen(ip_addr) == 0) {
-        return -1;
-    }
-    NetLayerInit(layer, PRODUCT_CARD_ROCE_LEVEL, PRODUCT_CARD_ROCE_LEVEL_INSTANCE_ID);
-    Addr addr;
-    memset_s(&addr, sizeof(Addr), 0x00, sizeof(Addr));
-    NetLayerSetNetType(layer, NET_TYPE_CLOS);
-    AddrSetIP(&addr, ip_addr);
-    errno_t ret = strcpy_s(addr.plane_id, MAX_PLANE_ID_LEN, "plane0");
-    AddrAddPort(&addr, "d2h");
-    return ret;
-}
 
 /**
  *
@@ -150,7 +131,7 @@ int GetCardRankInfo(int phyId, unsigned int mainboardId, void *buf, size_t* len)
     if (result == 0) {// 无UB互联的标卡无0层
         RankAddNetLayer(&rank, &layer_mesh);
     }
-    if (ProcessRoceLayer(phyId, &layer_roce) == 0) {
+    if (ProcessLayerRoce(phyId, &layer_roce) == 0) {
         RankAddNetLayer(&rank, &layer_roce);
     }
 

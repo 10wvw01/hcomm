@@ -91,7 +91,7 @@ int hal_get_device_pcie_info(int phyId, struct dcmi_pcie_info_all* pcieInfo);
 
 int hal_get_spod_info(int phyId, struct dcmi_spod_info* spodInfo);
 
-int hal_get_npu_count();
+unsigned int hal_get_npu_count();
 
 int hal_get_logicid_from_phyid(unsigned int phyId, unsigned int* logicId);
 
