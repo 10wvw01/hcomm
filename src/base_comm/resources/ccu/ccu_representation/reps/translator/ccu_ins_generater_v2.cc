@@ -1292,5 +1292,18 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
     return HcclResult::HCCL_SUCCESS;
 }
 
+// V2 暂未实现
+HcclResult CcuInsGeneraterV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
+    CcuRepLoopGroupBundle* bundlePtr, const TransDep &dep)
+{
+    (void)ccuKernel;
+    (void)instr;
+    (void)curInstrId;
+    (void)bundlePtr;
+    (void)dep;
+    HCCL_ERROR("[CcuInsGeneraterV2][CcuRepLoopGroupBundleTranslate] not supported on V2 yet");
+    return HcclResult::HCCL_E_NOT_SUPPORT;
+}
+
 }
 }  // namespace hcomm

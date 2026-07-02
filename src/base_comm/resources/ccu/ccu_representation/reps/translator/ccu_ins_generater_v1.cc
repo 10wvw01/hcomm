@@ -831,5 +831,62 @@ HcclResult CcuInsGeneraterV1::CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuI
     return HcclResult::HCCL_SUCCESS;
 }
 
+HcclResult CcuInsGeneraterV1::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
+    CcuRepLoopGroupBundle* bundlePtr, const TransDep &dep)
+{
+    UNUSED(ccuKernel);
+    const auto &loops = bundlePtr->GetLoops();
+
+    for (const auto &loop : loops) {
+        if (!loop.isVarBased) {
+            uint64_t lpImm = GetLoopParam(loop.executor.Id(), loop.config.addrOffset, loop.config.iterNum);
+            LoadImdToXnInstr(instr++, loop.loopParamVar.Id(), lpImm);
+            curInstrId++;
+        } else {
+            uint64_t ctxImm = static_cast<uint64_t>(loop.executor.Id()) << 45;
+            LoadImdToXnInstr(instr++, dep.reserveXnId, ctxImm);
+            curInstrId++;
+            LoadXXInstr(instr++, loop.loopParamVar.Id(), loop.loopParamVar.Id(), dep.reserveXnId);
+            curInstrId++;
+        }
+    }
+
+    if (!bundlePtr->IsGroupVarBased()) {
+        uint64_t parallelImm = GetParallelParam(bundlePtr->GetConfig().cloneNum, bundlePtr->GetRepeatLoopIdx(),
+                                                bundlePtr->GetTotalLoopNum());
+        LoadImdToXnInstr(instr++, bundlePtr->GetParallelVar().Id(), parallelImm);
+        curInstrId++;
+
+        uint64_t offsetImm = ::hcomm::CcuRep::GetOffsetParam(bundlePtr->GetConfig().addrOffset,
+                                                             bundlePtr->GetConfig().ccuBufferOffset,
+                                                             bundlePtr->GetConfig().eventOffset);
+        LoadImdToXnInstr(instr++, bundlePtr->GetOffsetParam().Id(), offsetImm);
+        curInstrId++;
+    }
+
+    LoopGroupInstr(instr++, curInstrId + 3, bundlePtr->GetParallelVar().Id(), bundlePtr->GetOffsetParam().Id(), 0);
+    curInstrId++;
+
+    uint16_t loopCount = static_cast<uint16_t>(loops.size());
+    uint16_t jumpTargetInstrId = curInstrId + 2 + loopCount + 1;
+    LoadImdToXnInstr(instr++, dep.reserveXnId, jumpTargetInstrId);
+    curInstrId++;
+    JumpInstr(instr++, dep.reserveXnId, dep.reserveXnId, 1);
+    curInstrId++;
+
+    for (const auto &loop : loops) {
+        const auto &block = loop.repLoopBlock;
+        LoopInstr(instr++, block->StartInstrId(),
+                  block->StartInstrId() + block->InstrCount() - 1,
+                  loop.loopParamVar.Id());
+        curInstrId++;
+    }
+
+    LoadImdToXnInstr(instr++, dep.reserveXnId, 0);
+    curInstrId++;
+
+    return HcclResult::HCCL_SUCCESS;
+}
+
 }
 }  // namespace hcomm
