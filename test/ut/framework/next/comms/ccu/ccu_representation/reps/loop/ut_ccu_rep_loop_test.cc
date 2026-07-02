@@ -509,7 +509,7 @@ TEST_F(CcuRepLoopGroupBundleTest, Constructor)
     CcuLoopGroupConfig grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
-    CcuRepLoopGroupBundle bundle(grpCfg, parallelParam, offsetParam);
+    CcuRepLoopGroupBundle bundle(&insGen, grpCfg, parallelParam, offsetParam);
 
     EXPECT_EQ(bundle.Type(), CcuRepType::LOOPGROUP);
 }
@@ -519,7 +519,7 @@ TEST_F(CcuRepLoopGroupBundleTest, GetOffsetParam)
     CcuLoopGroupConfig grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
-    CcuRepLoopGroupBundle bundle(grpCfg, parallelParam, offsetParam);
+    CcuRepLoopGroupBundle bundle(&insGen, grpCfg, parallelParam, offsetParam);
 
     EXPECT_EQ(bundle.GetOffsetParam().Id(), offsetParam.Id());
 }
@@ -529,7 +529,7 @@ TEST_F(CcuRepLoopGroupBundleTest, Translate)
     CcuLoopGroupConfig grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
-    CcuRepLoopGroupBundle bundle(grpCfg, parallelParam, offsetParam);
+    CcuRepLoopGroupBundle bundle(&insGen, grpCfg, parallelParam, offsetParam);
     bundle.AddLoop(MakeTranslatedLoopEntry());
 
     constexpr uint16_t kExpectedInstrCount = 8;
@@ -549,7 +549,7 @@ TEST_F(CcuRepLoopGroupBundleTest, GetStartLoopInstrId)
     CcuLoopGroupConfig grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
-    CcuRepLoopGroupBundle bundle(grpCfg, parallelParam, offsetParam);
+    CcuRepLoopGroupBundle bundle(&insGen, grpCfg, parallelParam, offsetParam);
     bundle.AddLoop(MakeTranslatedLoopEntry());
 
     constexpr uint16_t kBundleInstrCount = 8;
@@ -568,7 +568,7 @@ TEST_F(CcuRepLoopGroupBundleTest, Describe)
     CcuLoopGroupConfig grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
-    CcuRepLoopGroupBundle bundle(grpCfg, parallelParam, offsetParam);
+    CcuRepLoopGroupBundle bundle(&insGen, grpCfg, parallelParam, offsetParam);
 
     std::string desc = bundle.Describe();
     EXPECT_NE(desc.find("LoopGroupBundle"), std::string::npos);

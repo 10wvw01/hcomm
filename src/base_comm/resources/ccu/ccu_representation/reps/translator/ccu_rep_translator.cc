@@ -367,8 +367,6 @@ void CcuRepTranslator::DumpRep(const std::vector<std::shared_ptr<CcuRepBase>> &r
     HCCL_INFO("Translated Ccu Rep:");
     for (uint32_t index = 0; index < repVec.size(); index++) {
         uint16_t startInstrId = repVec[index]->StartInstrId();
-        uint16_t endInstrId   = startInstrId + repVec[index]->InstrCount();
-        HCCL_INFO("rep[%u]: %s Instr[%u--%u]", index, repVec[index]->Describe().c_str(), startInstrId, endInstrId);
         uint32_t sum = static_cast<uint32_t>(startInstrId) + repVec[index]->InstrCount();
         if (sum > UINT16_MAX) {
             HCCL_ERROR("instrId overflow: startInstrId[%u] + InstrCount[%u] = %u exceeds UINT16_MAX",
@@ -376,6 +374,7 @@ void CcuRepTranslator::DumpRep(const std::vector<std::shared_ptr<CcuRepBase>> &r
             continue;
         }
         uint16_t endInstrId = static_cast<uint16_t>(sum);
+        HCCL_INFO("rep[%u]: %s Instr[%u--%u]", index, repVec[index]->Describe().c_str(), startInstrId, endInstrId);
         for (uint16_t instrId = startInstrId; instrId < endInstrId; instrId++) {
             if (instrId < instrInfo.startInstrId) {
                 HCCL_ERROR("instrId[%u] less than startInstrId[%u]", instrId, instrInfo.startInstrId);
