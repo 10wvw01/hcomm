@@ -380,9 +380,17 @@ SocketStatus Socket::GetAsyncStatus()
             break;
         }
         case SocketStatus::INIT:
-        case SocketStatus::CONNECTING:
         default:
             GetOneSocket();
+            break;
+        case SocketStatus::CONNECTING:
+            GetOneSocket();
+            // TCP connect 进行中: sync HDC 轮询查 socket 状态太快无意义, sleep 1ms 再下一轮。
+            // 只在 CONNECTING 时 sleep(查完仍是 CONNECTING), INIT/OK/SENDING/RECEIVING 不 sleep。
+            if (socketStatus == SocketStatus::CONNECTING) {
+                SaluSleep(ONE_MILLISECOND_OF_USLEEP);
+            }
+            break;
     }
 
     return socketStatus;
