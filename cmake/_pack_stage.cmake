@@ -25,7 +25,9 @@ if(NOT _ITEMS)
     message(FATAL_ERROR "_ITEMS not set")
 endif()
 
-# Ensure staging dir exists (defensive)
+# Recreate staging dir so removed or renamed package inputs do not leave
+# stale files in incremental builds.
+file(REMOVE_RECURSE "${_STAGING_DIR}")
 file(MAKE_DIRECTORY "${_STAGING_DIR}")
 
 # Clear manifest if requested

@@ -11,6 +11,8 @@ cmake_minimum_required(VERSION 3.16.0)
 option(BUILD_OPEN_PROJECT   "Build open hcomm project."     ON)
 option(ENABLE_BUILD_DEVICE  "Build hcomm device project."   OFF)
 option(ENABLE_BUILD_AARCH   "Build hcomm aarch project."    OFF)
+option(ENABLE_HCOMM_AICPU_DATA_PLANE "Build legacy AICPU data-plane targets in hcomm." OFF)
+option(ENABLE_ASC_COMM_AICPU_DATA_PLANE "Build A5 AICPU data-plane from asc-comm submodule." OFF)
 
 # 默认只编译 host 侧
 if(NOT DEFINED PRODUCT_SIDE)
@@ -30,8 +32,11 @@ message(STATUS "PRODUCT_SIDE=${PRODUCT_SIDE}")
 message(STATUS "BUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}")
 message(STATUS "ENABLE_BUILD_DEVICE=${ENABLE_BUILD_DEVICE}")
 message(STATUS "ENABLE_BUILD_AARCH=${ENABLE_BUILD_AARCH}")
+message(STATUS "ENABLE_HCOMM_AICPU_DATA_PLANE=${ENABLE_HCOMM_AICPU_DATA_PLANE}")
+message(STATUS "ENABLE_ASC_COMM_AICPU_DATA_PLANE=${ENABLE_ASC_COMM_AICPU_DATA_PLANE}")
 
 set(HCOMM_DIR         "${CMAKE_CURRENT_SOURCE_DIR}")
+set(ASC_COMM_SOURCE_DIR "${HCOMM_DIR}/third_party/asc-comm" CACHE PATH "asc-comm submodule path")
 set(HCC_TOOLCHAIN_DIR "${ASCEND_CANN_PACKAGE_PATH}/toolkit/toolchain/hcc")
 set(HCC_CXX_COMPILER  "${HCC_TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-g++")
 set(HCC_C_COMPILER    "${HCC_TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-gcc")
@@ -146,11 +151,15 @@ elseif(BUILD_OPEN_PROJECT)
                 -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
                 -DCMAKE_INSTALL_PREFIX=${HCOMM_DEVICE_INSTALL_PATH}
                 -DASCEND_INSTALL_PATH=${ASCEND_INSTALL_PATH}
+                -DASCEND_CANN_PACKAGE_PATH=${ASCEND_CANN_PACKAGE_PATH}
                 -DBUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}
                 -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}
                 -DENABLE_SIGN=${ENABLE_SIGN}
                 -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
                 -DVERSION_INFO=${VERSION_INFO}
+                -DENABLE_HCOMM_AICPU_DATA_PLANE=${ENABLE_HCOMM_AICPU_DATA_PLANE}
+                -DENABLE_ASC_COMM_AICPU_DATA_PLANE=${ENABLE_ASC_COMM_AICPU_DATA_PLANE}
+                -DASC_COMM_SOURCE_DIR=${ASC_COMM_SOURCE_DIR}
             INSTALL_COMMAND ${CMAKE_CPACK_COMMAND}
             BUILD_ALWAYS TRUE
         )

@@ -1,0 +1,3 @@
+[submodule "third_party/asc-comm"]
+	path = third_party/asc-comm
+	url = https://gitcode.com/chenma/asc-comm.git

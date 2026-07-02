@@ -11,7 +11,7 @@
 if(PRODUCT_SIDE STREQUAL "host")
     # 定义 hccl_plf 库，在 host 侧使用
     include(hccl_plf.cmake)
-else()
+elseif(ENABLE_HCOMM_AICPU_DATA_PLANE)
     # 定义 ccl_kernel_plf 库，在 device 侧使用
     include(ccl_kernel_plf.cmake)
 endif()

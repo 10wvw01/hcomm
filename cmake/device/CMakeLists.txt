@@ -14,13 +14,24 @@ set(PRODUCT_SIDE "device")
 set(HCOMM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../" CACHE PATH "Project top directory")
 include(${HCOMM_DIR}/cmake/fetch_cann_cmake.cmake)
 project(hcomm_device)
+option(ENABLE_HCOMM_AICPU_DATA_PLANE "Build legacy AICPU data-plane targets in hcomm." OFF)
+option(ENABLE_ASC_COMM_AICPU_DATA_PLANE "Build A5 AICPU data-plane from asc-comm submodule." OFF)
+set(ASC_COMM_SOURCE_DIR "${HCOMM_DIR}/third_party/asc-comm" CACHE PATH "asc-comm submodule path")
 
 # 初始化 CANN 项目配置
 init_cann_project(PREPEND_MODULE_PATH)
 
 message(STATUS "BUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}")
 message(STATUS "ASCEND_INSTALL_PATH=${ASCEND_INSTALL_PATH}")
+message(STATUS "ASCEND_CANN_PACKAGE_PATH=${ASCEND_CANN_PACKAGE_PATH}")
 message(STATUS "CANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}")
+message(STATUS "ENABLE_HCOMM_AICPU_DATA_PLANE=${ENABLE_HCOMM_AICPU_DATA_PLANE}")
+message(STATUS "ENABLE_ASC_COMM_AICPU_DATA_PLANE=${ENABLE_ASC_COMM_AICPU_DATA_PLANE}")
+message(STATUS "ASC_COMM_SOURCE_DIR=${ASC_COMM_SOURCE_DIR}")
+
+if(ENABLE_HCOMM_AICPU_DATA_PLANE AND ENABLE_ASC_COMM_AICPU_DATA_PLANE)
+    message(FATAL_ERROR "ENABLE_HCOMM_AICPU_DATA_PLANE and ENABLE_ASC_COMM_AICPU_DATA_PLANE cannot both be ON")
+endif()
 
 # cmake 配置
 include(${HCOMM_DIR}/cmake/config.cmake)
@@ -86,21 +97,73 @@ sign_file(
     DEPENDS pack_cann_hccd_compat sign_cann_hcomm_compat
 )
 
-# 打包并签名：aicpu_hcomm.tar.gz
-pack_targets_and_files(
-    OUTPUT_TARGET "pack_aicpu_hcomm"
-    OUTPUT "aicpu_hcomm.tar.gz"
-    TARGETS ccl_kernel ccl_kernel_plf
-    MANIFEST "bin_hash.cfg"
-    TAR_ROOT_DIR "aicpu_kernels_device"
-)
-sign_file(
-    OUTPUT_TARGET sign_aicpu_hcomm
-    INPUT "aicpu_hcomm.tar.gz"
-    CONFIG "${HCOMM_DIR}/scripts/sign/hcomm_check_cfg.xml"
-    RESULT_VAR "aicpu_hcomm_signed_file"
-    DEPENDS pack_aicpu_hcomm sign_cann_hccd_compat
-)
+if(ENABLE_HCOMM_AICPU_DATA_PLANE)
+    # 打包并签名：aicpu_hcomm.tar.gz
+    pack_targets_and_files(
+        OUTPUT_TARGET "pack_aicpu_hcomm"
+        OUTPUT "aicpu_hcomm.tar.gz"
+        TARGETS ccl_kernel ccl_kernel_plf
+        MANIFEST "bin_hash.cfg"
+        TAR_ROOT_DIR "aicpu_kernels_device"
+    )
+    sign_file(
+        OUTPUT_TARGET sign_aicpu_hcomm
+        INPUT "aicpu_hcomm.tar.gz"
+        CONFIG "${HCOMM_DIR}/scripts/sign/hcomm_check_cfg.xml"
+        RESULT_VAR "aicpu_hcomm_signed_file"
+        DEPENDS pack_aicpu_hcomm sign_cann_hccd_compat
+    )
+endif()
+
+if(ENABLE_ASC_COMM_AICPU_DATA_PLANE)
+    if(NOT EXISTS "${ASC_COMM_SOURCE_DIR}/CMakeLists.txt")
+        message(FATAL_ERROR "asc-comm submodule is not initialized: ${ASC_COMM_SOURCE_DIR}")
+    endif()
+
+    include(ExternalProject)
+    set(ASC_COMM_AICPU_BUILD_DIR "${CMAKE_CURRENT_BINARY_DIR}/asc_comm_aicpu_build")
+    set(ASC_COMM_AICPU_SO "${ASC_COMM_AICPU_BUILD_DIR}/libccl_kernel.so")
+    set(ASC_COMM_AICPU_JSON "${ASC_COMM_AICPU_BUILD_DIR}/ccl_kernel.json")
+
+    ExternalProject_Add(asc_comm_aicpu_data_plane
+        SOURCE_DIR "${ASC_COMM_SOURCE_DIR}"
+        BINARY_DIR "${ASC_COMM_AICPU_BUILD_DIR}"
+        CMAKE_ARGS
+            -DTOOLCHAIN_DIR=${TOOLCHAIN_DIR}
+            -DCMAKE_TOOLCHAIN_FILE=${ASC_COMM_SOURCE_DIR}/cmake/aarch64-hcc-toolchain.cmake
+            -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
+            -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
+            -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
+            -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
+            -DCMAKE_C_AR=${CMAKE_C_AR}
+            -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
+            -DCMAKE_INSTALL_PREFIX=${CMAKE_CURRENT_BINARY_DIR}/asc_comm_aicpu_install
+            -DASCEND_CANN_PACKAGE_PATH=${ASCEND_CANN_PACKAGE_PATH}
+            -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}
+            -DBUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}
+            -DENABLE_AICPU_DATA_PLANE=ON
+            -DPRODUCT_SIDE=device
+        INSTALL_COMMAND ""
+        BUILD_BYPRODUCTS "${ASC_COMM_AICPU_SO}" "${ASC_COMM_AICPU_JSON}"
+        BUILD_ALWAYS TRUE
+    )
+
+    pack_targets_and_files(
+        OUTPUT_TARGET "pack_asc_comm_aicpu_hcomm"
+        OUTPUT "aicpu_hcomm.tar.gz"
+        FILES "${ASC_COMM_AICPU_SO}"
+        MANIFEST "bin_hash.cfg"
+        TAR_ROOT_DIR "aicpu_kernels_device"
+        DEPENDS asc_comm_aicpu_data_plane
+    )
+    sign_file(
+        OUTPUT_TARGET sign_asc_comm_aicpu_hcomm
+        INPUT "aicpu_hcomm.tar.gz"
+        CONFIG "${HCOMM_DIR}/scripts/sign/hcomm_check_cfg.xml"
+        RESULT_VAR "asc_comm_aicpu_hcomm_signed_file"
+        DEPENDS pack_asc_comm_aicpu_hcomm sign_cann_hccd_compat
+    )
+endif()
 
 # 安装 cann-hcomm-compat.tar.gz
 install(FILES ${cann_hcomm_compat_signed_file}
@@ -120,11 +183,24 @@ install(FILES ${cann_hccd_compat_signed_file}
     COMPONENT hcomm
     PERMISSIONS OWNER_READ GROUP_READ
 )
-# 安装 aicpu_hcomm.tar.gz
-install(FILES ${aicpu_hcomm_signed_file}
-    DESTINATION ${INSTALL_CCL_KERNEL_JSON_DIR}/kernel ${INSTALL_OPTIONAL}
-    COMPONENT hcomm
-)
+if(ENABLE_HCOMM_AICPU_DATA_PLANE)
+    # 安装 aicpu_hcomm.tar.gz
+    install(FILES ${aicpu_hcomm_signed_file}
+        DESTINATION ${INSTALL_CCL_KERNEL_JSON_DIR}/kernel ${INSTALL_OPTIONAL}
+        COMPONENT hcomm
+    )
+endif()
+if(ENABLE_ASC_COMM_AICPU_DATA_PLANE)
+    # 安装 asc-comm AICPU 数据面 so 包和 json 描述文件
+    install(FILES ${asc_comm_aicpu_hcomm_signed_file}
+        DESTINATION ${INSTALL_CCL_KERNEL_JSON_DIR}/kernel ${INSTALL_OPTIONAL}
+        COMPONENT hcomm
+    )
+    install(FILES ${ASC_COMM_AICPU_JSON}
+        DESTINATION ${INSTALL_CCL_KERNEL_JSON_DIR}/config ${INSTALL_OPTIONAL}
+        COMPONENT hcomm
+    )
+endif()
 
 # 设置子工程打包
 set_cann_subprj_package()
