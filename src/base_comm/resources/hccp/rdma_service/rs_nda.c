@@ -509,7 +509,7 @@ STATIC int RsNdaCqCreateEx(struct RsRdevCb *rdevCb, struct ibv_cq_init_attr_exte
     int ret = 0;
 
     cqExt = RsNdaIbvCreateCqExtend(rdevCb->ibCtxEx, cqInitAttrEx);
-    CHK_PRT_RETURN(cqExt == NULL, hccp_err("RsNdaCreateCqExtend failed, errno:%d", errno), -ENOMEM);
+    CHK_PRT_RETURN(cqExt == NULL, hccp_err("RsNdaIbvCreateCqExtend failed, errno:%d", errno), -ENOMEM);
 
     ret = memcpy_s(&info->cqInfo, sizeof(struct queueInfo), &cqExt->cq_info, sizeof(struct queue_info));
     CHK_PRT_RETURN(ret != 0, hccp_err("memcpy_s queue_info failed, ret:%d", ret), -ESAFEFUNC);
@@ -636,7 +636,7 @@ STATIC int RsNdaQpCreateEx(struct RsQpCb *qpCb, struct ibv_qp_init_attr_extend *
 
     rdevCb = qpCb->rdevCb;
     qpCb->ibQpEx = RsNdaIbvCreateQpExtend(rdevCb->ibCtxEx, qpInitAttrEx);
-    CHK_PRT_RETURN(qpCb->ibQpEx == NULL, hccp_err("RsNdaCreateQpExtend failed, errno:%d", errno), -ENOMEM);
+    CHK_PRT_RETURN(qpCb->ibQpEx == NULL, hccp_err("RsNdaIbvCreateQpExtend failed, errno:%d", errno), -ENOMEM);
 
     qpCb->ibQp = qpCb->ibQpEx->qp;
     ret = RsIbvQueryQp(qpCb->ibQp, &qpAttr, IBV_QP_CAP, &qpInitAttrEx->attr);
