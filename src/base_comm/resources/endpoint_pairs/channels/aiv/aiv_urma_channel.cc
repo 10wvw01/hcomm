@@ -401,6 +401,7 @@ HcclResult AivUrmaChannel::BuildConnection()
 {
     UbConnBuildContext ctx;
     CHK_RET(PrepareUbConnBuildContext(localEp_, remoteEp_, channelDesc_.qos, ctx));
+    HCCL_INFO("[AivUrmaChannel::BuildConnection] remoteRankId=%u, jfcMode=%s", remoteRankId, jfcMode.Describe().c_str());
 
     Hccl::OpMode opMode = Hccl::OpMode::OPBASE;
     bool devUsed = true;
