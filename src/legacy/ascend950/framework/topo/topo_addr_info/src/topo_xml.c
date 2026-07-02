@@ -89,20 +89,6 @@ typedef struct {
  * ══════════════════════════════════════════════════ */
 
 /**
- * 判断标签是否是自闭合的（以 "/>" 结尾）。
- * 自闭合标签如 <net name="hrn5_0"/> 没有独立的闭合标签。
- */
-static bool IsSelfClose(const char *tag)
-{
-    size_t n = strlen(tag);
-    /* fgets 保留结尾 \n，需要剔除 */
-    while (n > 0 && (tag[n - 1] == '\n' || tag[n - 1] == '\r')) {
-        n--;
-    }
-    return n >= 2 && tag[n - 2] == '/';
-}
-
-/**
  * 从标签字符串中提取标签名。
  * 例如 <pci busid="0000:93:00.00"> → "pci"
  *
@@ -363,17 +349,32 @@ static int ParseXml(XmlInfo *info)
                 char name[MAX_NAME_LEN];
                 GetTagName(t, name, sizeof(name));
                 XmlTag tag = ResolveTag(name);
-                bool selfClose = IsSelfClose(t);
+                /* 自闭合判断：'/' 在 '>' 之前，如 <net name="x"/> */
+                bool selfClose = (tagEnd > t && *(tagEnd - 1) == '/');
 
                 /* PCI / UB：作为分组容器（亲和关系的边界）
                  * 一个 <pci> 或 <ub> 下的所有 NIC 和 NPU 属于同一亲和组 */
                 if (tag == TAG_PCI || tag == TAG_UB) {
-                    if (localGroupCount < MAX_GROUP_CNT) {
-                        curGroupIdx = localGroupCount;
-                        localGroupCount++;
-                        inGroup = true;
+                    if (!selfClose) {
+                        if (localGroupCount < MAX_GROUP_CNT) {
+                            curGroupIdx = localGroupCount;
+                            localGroupCount++;
+                            inGroup = true;
+                        }
+                        PushTag(selfClose, depth, &top, tag);
+                    } else {
+                        /* 自闭合 PCI → 检查是否是 NPU（PCIE 格式）
+                         * 匹配 XML 中 busid 与硬件 BDF，匹配成功则加入亲和分组 */
+                        char busId[MAX_NAME_LEN] = {0};
+                        if (inGroup && GetAttr(t, "busid", busId, sizeof(busId)) == 0) {
+                            for (unsigned int k = 0; k < npuBdfCount; k++) {
+                                if (strcmp(busId, npuBdfs[k]) == 0) {
+                                    AddNpuToGroup(&localGroups[curGroupIdx], k);
+                                    break;
+                                }
+                            }
+                        }
                     }
-                    PushTag(selfClose, depth, &top, tag);
                     t = tagEnd + 1;
                     continue;
                 }
@@ -414,23 +415,6 @@ static int ParseXml(XmlInfo *info)
                         int phyId = atoi(idStr);
                         if (phyId >= 0 && (unsigned int)phyId < MAX_NPU_COUNT) {
                             AddNpuToGroup(&localGroups[curGroupIdx], (unsigned int)phyId);
-                        }
-                    }
-                    t = tagEnd + 1;
-                    continue;
-                }
-
-                /* PCI 自闭合标签 → 检查是否是 NPU（PCIE 格式）
-                 * NPU 的 PCIe BDF 在解析前已从硬件获取（npuBdfs[]）。
-                 * 匹配 XML 中 busid 与硬件 BDF，匹配成功则加入亲和分组。 */
-                if (tag == TAG_PCI && selfClose) {
-                    char busId[MAX_NAME_LEN] = {0};
-                    if (inGroup && GetAttr(t, "busid", busId, sizeof(busId)) == 0) {
-                        for (unsigned int k = 0; k < npuBdfCount; k++) {
-                            if (strcmp(busId, npuBdfs[k]) == 0) {
-                                AddNpuToGroup(&localGroups[curGroupIdx], k);
-                                break;
-                            }
                         }
                     }
                     t = tagEnd + 1;
