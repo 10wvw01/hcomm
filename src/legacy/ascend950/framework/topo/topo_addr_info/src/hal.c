@@ -279,11 +279,11 @@ int hal_get_spod_info(int phyId, struct dcmi_spod_info* spodInfo)
     return 0;
 }
 
-int hal_get_npu_count()
+unsigned int hal_get_npu_count()
 {
 #define MAX_NPU_COUNT (64)
 #define MAX_DAVINCI_DEV_LEN (64)
-    int count = 0;
+    unsigned int count = 0;
     for (int i = 0; i < MAX_NPU_COUNT; ++i) {
         char davinci_dev[MAX_DAVINCI_DEV_LEN] = {0};
         sprintf_s(davinci_dev, sizeof(davinci_dev), "/dev/davinci%d", i);

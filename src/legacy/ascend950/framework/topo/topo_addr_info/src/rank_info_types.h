@@ -98,8 +98,10 @@ void RootInfoInit(RootInfo* root_info);
 void RootInfoAddRank(RootInfo* root_info, const Rank* rank);
 char* RootInfoToString(const RootInfo* root_info);
 
+int ProcessLayerRoce(int npu_id, NetLayer *layer);
+
 #ifdef __cplusplus
 }
-#endif 
+#endif
 
 #endif // __RANK_INFO_TYPES_H__
