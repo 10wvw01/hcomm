@@ -139,25 +139,42 @@ elseif(BUILD_OPEN_PROJECT)
     # Device 侧编译构建
     if(ENABLE_DEVICE)
         include(ExternalProject)
+        set(_hcomm_device_cann_prefix "${ASCEND_INSTALL_PATH}")
+        if(NOT _hcomm_device_cann_prefix)
+            set(_hcomm_device_cann_prefix "${ASCEND_CANN_PACKAGE_PATH}")
+        endif()
+        set(_hcomm_device_cmake_args
+            -DTOOLCHAIN_DIR=${HCC_TOOLCHAIN_DIR}
+            -DCMAKE_TOOLCHAIN_FILE=${HCOMM_DIR}/cmake/aarch64-hcc-toolchain.cmake
+            -DCMAKE_C_COMPILER=${HCC_C_COMPILER}
+            -DCMAKE_CXX_COMPILER=${HCC_CXX_COMPILER}
+            -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
+            -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
+            -DCMAKE_C_AR=${HCC_C_AR}
+            -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
+            -DCMAKE_INSTALL_PREFIX=${HCOMM_DEVICE_INSTALL_PATH}
+            -DASCEND_INSTALL_PATH=${_hcomm_device_cann_prefix}
+            -DASCEND_CANN_PACKAGE_PATH=${ASCEND_CANN_PACKAGE_PATH}
+            -DCMAKE_PREFIX_PATH=${_hcomm_device_cann_prefix}
+            -DBUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}
+            -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}
+            -DENABLE_SIGN=${ENABLE_SIGN}
+            -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
+            -DVERSION_INFO=${VERSION_INFO}
+        )
+        if(DEFINED FETCHCONTENT_SOURCE_DIR_CANN-CMAKE)
+            list(APPEND _hcomm_device_cmake_args
+                -DFETCHCONTENT_SOURCE_DIR_CANN-CMAKE=${FETCHCONTENT_SOURCE_DIR_CANN-CMAKE}
+            )
+        elseif(DEFINED cann-cmake_SOURCE_DIR)
+            list(APPEND _hcomm_device_cmake_args
+                -DFETCHCONTENT_SOURCE_DIR_CANN-CMAKE=${cann-cmake_SOURCE_DIR}
+            )
+        endif()
         ExternalProject_Add(hcomm_device
             SOURCE_DIR ${HCOMM_DIR}/cmake/device
             BINARY_DIR ${HCOMM_DEVICE_BUILD_PATH}
-            CMAKE_ARGS
-                -DTOOLCHAIN_DIR=${HCC_TOOLCHAIN_DIR}
-                -DCMAKE_TOOLCHAIN_FILE=${HCOMM_DIR}/cmake/aarch64-hcc-toolchain.cmake
-                -DCMAKE_C_COMPILER=${HCC_C_COMPILER}
-                -DCMAKE_CXX_COMPILER=${HCC_CXX_COMPILER}
-                -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
-                -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
-                -DCMAKE_C_AR=${HCC_C_AR}
-                -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
-                -DCMAKE_INSTALL_PREFIX=${HCOMM_DEVICE_INSTALL_PATH}
-                -DASCEND_INSTALL_PATH=${ASCEND_INSTALL_PATH}
-                -DBUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}
-                -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}
-                -DENABLE_SIGN=${ENABLE_SIGN}
-                -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
-                -DVERSION_INFO=${VERSION_INFO}
+            CMAKE_ARGS ${_hcomm_device_cmake_args}
             INSTALL_COMMAND ${CMAKE_CPACK_COMMAND}
             BUILD_ALWAYS TRUE
         )
