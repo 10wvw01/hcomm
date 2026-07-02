@@ -8,7 +8,7 @@
 
 ## 功能说明
 
-申请通信线程，当前支持AI CPU+TS、HOST CPU+TS、CCU通信引擎。注意如果通信引擎是AI CPU+TS，需要额外下发一次kernel，AI CPU侧才能使用此通信线程。
+申请通信线程，当前支持AI CPU+TS、HOST CPU+TS通信引擎。注意如果通信引擎是AI CPU+TS，需要额外下发一次kernel，AI CPU侧才能使用此通信线程。
 
 ## 函数原型
 
