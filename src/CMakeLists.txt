@@ -31,19 +31,16 @@ message(STATUS "ASCENDC_DUMP=${ASCENDC_DUMP}")
 message(STATUS "PRODUCT_SIDE=${PRODUCT_SIDE}")
 
 # 组件间对外头文件目录
-set(_INCLUDE_DIRS
-    "${HCOMM_DIR}/include"
-    "${HCOMM_DIR}/include/hccl"
-    "${HCOMM_DIR}/pkg_inc"
-    "${HCOMM_DIR}/pkg_inc/hccl"
-    "${HCOMM_DIR}/include/hcomm"
-    "${HCOMM_DIR}/include/hcomm/ccu"
-    "${HCOMM_DIR}/pkg_inc/hcomm"
-    "${HCOMM_DIR}/pkg_inc/hcomm/ccu"
-)
-add_library(hcomm_headers INTERFACE IMPORTED)
-set_target_properties(hcomm_headers PROPERTIES
-    INTERFACE_INCLUDE_DIRECTORIES "${_INCLUDE_DIRS}"
+add_library(hcomm_headers INTERFACE)
+target_include_directories(hcomm_headers INTERFACE
+    $<BUILD_INTERFACE:${HCOMM_DIR}/include>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/include/hccl>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/hccl>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/include/hcomm>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/include/hcomm/ccu>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/hcomm>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/hcomm/ccu>
 )
 
 add_library(hccl_headers INTERFACE)
@@ -78,4 +75,3 @@ add_subdirectory(coll_communicator_mgr) # 集合通信组件
 if(PRODUCT_SIDE STREQUAL "device")
     include(legacy/ascend910/framework/aicpu_custom.cmake)
 endif()
-
