@@ -34,6 +34,7 @@
 #include "ssl_adp.h"
 #include "rs_socket.h"
 #include "dl_ibverbs_function.h"
+#include "dl_nda_function.h"
 #include "dl_hal_function.h"
 #include "rs_drv_rdma.h"
 #include "file_opt.h"
@@ -1981,8 +1982,8 @@ int rsGetDevIDByLocalDevID(unsigned int chipId, unsigned int *phyId)
 RS_ATTRI_VISI_DEF int RsSetQpAttrQos(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
     struct QosAttr *attr)
 {
-    int ret;
     struct RsQpCb *qpCb = NULL;
+    int ret = 0;
 
     RS_QP_PARA_CHECK(phyId);
     ret = RsQpn2qpcb(phyId, rdevIndex, qpn, &qpCb);
@@ -1998,8 +1999,8 @@ RS_ATTRI_VISI_DEF int RsSetQpAttrQos(unsigned int phyId, unsigned int rdevIndex,
 RS_ATTRI_VISI_DEF int RsSetQpAttrTimeout(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
     unsigned int *timeout)
 {
-    int ret;
     struct RsQpCb *qpCb = NULL;
+    int ret = 0;
 
     RS_QP_PARA_CHECK(phyId);
     ret = RsQpn2qpcb(phyId, rdevIndex, qpn, &qpCb);
@@ -2014,8 +2015,8 @@ RS_ATTRI_VISI_DEF int RsSetQpAttrTimeout(unsigned int phyId, unsigned int rdevIn
 RS_ATTRI_VISI_DEF int RsSetQpAttrRetryCnt(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
     unsigned int *retryCnt)
 {
-    int ret;
     struct RsQpCb *qpCb = NULL;
+    int ret = 0;
 
     RS_QP_PARA_CHECK(phyId);
     ret = RsQpn2qpcb(phyId, rdevIndex, qpn, &qpCb);
@@ -2025,6 +2026,28 @@ RS_ATTRI_VISI_DEF int RsSetQpAttrRetryCnt(unsigned int phyId, unsigned int rdevI
 
     hccp_info("set qp qos attr: qpn[%u] retry_cnt[%u]", qpn, *retryCnt);
     return 0;
+}
+
+RS_ATTRI_VISI_DEF int RsGetQpHyperFeature(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
+    struct HyperFeature *hyperFeature)
+{
+    struct ibv_hyroce_feature feature = {0};
+    struct RsQpCb *qpCb = NULL;
+    int ret = 0;
+
+    RS_QP_PARA_CHECK(phyId);
+    ret = RsQpn2qpcb(phyId, rdevIndex, qpn, &qpCb);
+    CHK_PRT_RETURN(ret != 0 || qpCb == NULL, hccp_err("get qp cb failed qpn %u, ret %d", qpn, ret), ret);
+
+    ret = RsIbvQueryQpSupportedHyroceFeature(qpCb->rdevCb->ibCtx, qpCb->ibQp,
+        qpCb->qosAttr.sl, qpCb->qosAttr.tc, &feature);
+    CHK_PRT_RETURN(ret != 0, hccp_err("RsIbvQueryQpSupportedHyroceFeature failed, qpn %u ret %d errno:%d",
+        qpn, ret, errno), ret);
+
+    ret = memcpy_s(hyperFeature, sizeof(struct HyperFeature), &feature, sizeof(struct ibv_hyroce_feature));
+    CHK_PRT_RETURN(ret != 0, hccp_err("memcpy_s feature failed, qpn %u ret %d", qpn, ret), ret);
+
+    return ret;
 }
 
 RS_ATTRI_VISI_DEF int RsGetCqeErrInfo(struct CqeErrInfo *info)

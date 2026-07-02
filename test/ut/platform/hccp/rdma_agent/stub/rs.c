@@ -739,3 +739,9 @@ int RsGetLiteQpAttr(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn
 {
     return 0;
 }
+
+int RsGetQpHyperFeature(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
+    struct HyperFeature *hyperFeature)
+{
+    return 0;
+}
