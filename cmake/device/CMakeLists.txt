@@ -44,6 +44,7 @@ find_cann_package(unified_dlog MODULE REQUIRED)
 # third_party
 include(${HCOMM_DIR}/cmake/hcomm_utils.cmake)
 include(${HCOMM_DIR}/cmake/third_party/ubengine.cmake)
+include(${HCOMM_DIR}/cmake/third_party/asc-comm.cmake)
 add_cann_third_party(json)
 add_cann_third_party(openssl)
 add_cann_third_party(rdma-core)
@@ -87,13 +88,28 @@ sign_file(
 )
 
 # 打包并签名：aicpu_hcomm.tar.gz
+# asc-comm 启用时：用 asc-comm 产出的 libccl_kernel.so + ccl_kernel.json 替换 hcomm 自建 ccl_kernel
+# asc-comm 未启用时：回退到 hcomm 自身构建的 ccl_kernel target
+if(ASC_COMM_ENABLED)
+    set(_aicpu_hcomm_targets ccl_kernel_plf)
+    set(_aicpu_hcomm_files ${ASC_COMM_INSTALLED_SO} ${ASC_COMM_INSTALLED_JSON})
+else()
+    set(_aicpu_hcomm_targets ccl_kernel ccl_kernel_plf)
+    set(_aicpu_hcomm_files "")
+endif()
 pack_targets_and_files(
     OUTPUT_TARGET "pack_aicpu_hcomm"
     OUTPUT "aicpu_hcomm.tar.gz"
-    TARGETS ccl_kernel ccl_kernel_plf
+    TARGETS ${_aicpu_hcomm_targets}
+    FILES ${_aicpu_hcomm_files}
     MANIFEST "bin_hash.cfg"
     TAR_ROOT_DIR "aicpu_kernels_device"
 )
+# asc-comm 产物是 ExternalProject install 的，pack 的 custom_target 需显式依赖它，
+# 否则 FILES 路径在 pack 执行时可能尚不存在。
+if(ASC_COMM_ENABLED)
+    add_dependencies(pack_aicpu_hcomm asc_comm)
+endif()
 sign_file(
     OUTPUT_TARGET sign_aicpu_hcomm
     INPUT "aicpu_hcomm.tar.gz"
