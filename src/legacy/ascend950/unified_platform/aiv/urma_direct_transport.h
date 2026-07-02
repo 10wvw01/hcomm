@@ -44,6 +44,13 @@ private:
     RemoteBufferVec rmtBufferVec;    // 远端 buffer
 
     HcclResult StatusMachine();
+    HcclResult HandleInitStatus();
+    HcclResult HandleSocketOkStatus();
+    HcclResult HandleSendDataStatus();
+    HcclResult HandleRecvDataStatus();
+    HcclResult HandleProcessDataStatus();
+    HcclResult HandleConnOkStatus();
+    HcclResult HandleSendFinStatus();
 
     HcclResult SendExchangeData();
     HcclResult RecvExchangeData();

@@ -323,51 +323,89 @@ HcclResult UrmaDirectTransport::StatusMachine()
         }
         switch (urmaStatus) {
             case UrmaStatus::INIT:
-                urmaStatus = UrmaStatus::SOCKET_OK;
-                baseStatus = TransportStatus::SOCKET_OK;
+                CHK_RET(HandleInitStatus());
                 break;
             case UrmaStatus::SOCKET_OK:
-                if (IsResReady()) {
-                    urmaStatus = UrmaStatus::SEND_DATA;
-                    CHK_RET(SendExchangeData());
-                }
+                CHK_RET(HandleSocketOkStatus());
                 break;
             case UrmaStatus::SEND_DATA:
-                CHK_RET(RecvExchangeData());
-                urmaStatus = UrmaStatus::RECV_DATA;
+                CHK_RET(HandleSendDataStatus());
                 break;
-            case UrmaStatus::RECV_DATA: {
-                bool needSendFinish = false;
-                HcclResult ret = RecvDataProcess(needSendFinish);
-                if (ret != HCCL_SUCCESS) {
-                    return ret;
-                }
-                if (needSendFinish) { // 收消息中，如果设置到connection的建链，则需要发送 finish
-                    urmaStatus = UrmaStatus::PROCESS_DATA;
-                } else { // 不需要发送finish，则将transport状态调整为 ready
-                    urmaStatus = UrmaStatus::RECV_FIN;
-                    SetBaseStatusReady();
-                }
+            case UrmaStatus::RECV_DATA:
+                CHK_RET(HandleRecvDataStatus());
                 break;
-            }
             case UrmaStatus::PROCESS_DATA:
-                if (IsConnsReady()) {
-                    urmaStatus = UrmaStatus::CONN_OK;
-                    CHK_RET(SendFinish());
-                }
+                CHK_RET(HandleProcessDataStatus());
                 break;
             case UrmaStatus::CONN_OK:
-                CHK_RET(RecvFinish());
-                urmaStatus = UrmaStatus::SEND_FIN;
+                CHK_RET(HandleConnOkStatus());
                 break;
             case UrmaStatus::SEND_FIN:
-                urmaStatus = UrmaStatus::RECV_FIN;
-                SetBaseStatusReady();
+                CHK_RET(HandleSendFinStatus());
                 break;
             default:
                 break;
         }
     );
+    return HCCL_SUCCESS;
+}
+
+HcclResult UrmaDirectTransport::HandleInitStatus()
+{
+    urmaStatus = UrmaStatus::SOCKET_OK;
+    baseStatus = TransportStatus::SOCKET_OK;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UrmaDirectTransport::HandleSocketOkStatus()
+{
+    if (IsResReady()) {
+        urmaStatus = UrmaStatus::SEND_DATA;
+        CHK_RET(SendExchangeData());
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult UrmaDirectTransport::HandleSendDataStatus()
+{
+    CHK_RET(RecvExchangeData());
+    urmaStatus = UrmaStatus::RECV_DATA;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UrmaDirectTransport::HandleRecvDataStatus()
+{
+    bool needSendFinish = false;
+    CHK_RET(RecvDataProcess(needSendFinish));
+    if (needSendFinish) { // 收消息中，如果设置到connection的建链，则需要发送 finish
+        urmaStatus = UrmaStatus::PROCESS_DATA;
+    } else { // 不需要发送finish，则将transport状态调整为 ready
+        urmaStatus = UrmaStatus::RECV_FIN;
+        SetBaseStatusReady();
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult UrmaDirectTransport::HandleProcessDataStatus()
+{
+    if (IsConnsReady()) {
+        urmaStatus = UrmaStatus::CONN_OK;
+        CHK_RET(SendFinish());
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult UrmaDirectTransport::HandleConnOkStatus()
+{
+    CHK_RET(RecvFinish());
+    urmaStatus = UrmaStatus::SEND_FIN;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UrmaDirectTransport::HandleSendFinStatus()
+{
+    urmaStatus = UrmaStatus::RECV_FIN;
+    SetBaseStatusReady();
     return HCCL_SUCCESS;
 }
 
