@@ -37,7 +37,12 @@ if(NOT TOOLCHAIN_DIR)
     if(DEFINED ENV{TOOLCHAIN_DIR})
         set(TOOLCHAIN_DIR "$ENV{TOOLCHAIN_DIR}")
     else()
-        set(TOOLCHAIN_DIR "${ASCEND_CANN_PACKAGE_PATH}/toolkit/toolchain/hcc")
+        set(TOOLCHAIN_ROOT "${ASCEND_CANN_PACKAGE_PATH}")
+        get_filename_component(TOOLCHAIN_ROOT_NAME "${TOOLCHAIN_ROOT}" NAME)
+        if(TOOLCHAIN_ROOT_NAME MATCHES "^(aarch64|arm64|x86_64)-linux$")
+            get_filename_component(TOOLCHAIN_ROOT "${TOOLCHAIN_ROOT}" DIRECTORY)
+        endif()
+        set(TOOLCHAIN_DIR "${TOOLCHAIN_ROOT}/toolkit/toolchain/hcc")
     endif()
 endif()
 message(STATUS "TOOLCHAIN_DIR=${TOOLCHAIN_DIR}")
@@ -153,6 +158,9 @@ if(ENABLE_ASC_COMM_AICPU_DATA_PLANE)
             -DBUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}
             -DENABLE_AICPU_DATA_PLANE=ON
             -DPRODUCT_SIDE=device
+            -D_CANN_ACL_RT_INCLUDE_DIR=${_CANN_ACL_RT_INCLUDE_DIR}
+            -D_CANN_acl_rt_SHARED_LIBRARY=${_CANN_acl_rt_SHARED_LIBRARY}
+
         INSTALL_COMMAND ""
         BUILD_BYPRODUCTS "${ASC_COMM_AICPU_SO}" "${ASC_COMM_AICPU_JSON}"
         BUILD_ALWAYS TRUE

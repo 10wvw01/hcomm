@@ -1,0 +1,7 @@
+- [本地操作](./local_operations/_dump_node.md)
+  - [HcommLocalCopyOnThread](./local_operations/HcommLocalCopyOnThread.md)
+  - [HcommLocalReduceOnThread](./local_operations/HcommLocalReduceOnThread.md)
+  - [HcommThreadNotifyRecordOnThread](./local_operations/HcommThreadNotifyRecordOnThread.md)
+  - [HcommThreadNotifyWaitOnThread](./local_operations/HcommThreadNotifyWaitOnThread.md)
+  - [HcommAclrtNotifyRecordOnThread](./local_operations/HcommAclrtNotifyRecordOnThread.md)
+  - [HcommAclrtNotifyWaitOnThread](./local_operations/HcommAclrtNotifyWaitOnThread.md)                
