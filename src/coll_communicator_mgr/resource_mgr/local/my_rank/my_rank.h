@@ -59,6 +59,9 @@ public:
     CcuInsHandle GetCcuInstance() {
         return ccuInsHandle_;
     }
+    void SetCcuInstance(CcuInsHandle ccuInsHandle) {
+        ccuInsHandle_ = ccuInsHandle;
+    }
 
     CollCommConfigConsistency &GetCollCommConfigConsistency();
 
