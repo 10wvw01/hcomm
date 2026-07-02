@@ -11,9 +11,11 @@ set(src_list
     rank_pair.cc
     rank_pair_mgr.cc
     channel_manager.cc
-    channel_aicpu_interface.cc
 )
 
+set(ccl_kernel_src_list
+    channel_aicpu_interface.cc
+)
 
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
@@ -26,6 +28,6 @@ endif()
 
 if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
-        channel_aicpu_interface.cc
+        ${ccl_kernel_src_list}
     )
 endif()
