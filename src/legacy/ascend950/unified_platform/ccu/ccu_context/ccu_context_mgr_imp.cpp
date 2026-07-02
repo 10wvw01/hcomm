@@ -25,6 +25,7 @@
 #include "instruction.h"
 #include "ccu_assist.h"
 #include "dev_buffer.h"
+#include "ccu_microcode.h"
 namespace Hccl {
 CtxMgrImp::CtxMgrImp()
 {
@@ -732,10 +733,13 @@ void CtxMgrImp::ClearInstruction(uint16_t startInstrId, uint16_t instrCount, uin
         return;
     }
 
-    uint64_t clearSize = static_cast<uint64_t>(instrCount) * sizeof(CcuInstr);
-    std::vector<uint8_t> zeroInstrs(clearSize, 0);
+    std::vector<CcuInstr> nopInstrs(instrCount);
+    for (auto &instr : nopInstrs) {
+        CcuV2::Nop(&instr);
+    }
+    uint64_t clearSize = nopInstrs.size() * sizeof(CcuInstr);
 
-    HrtMemcpy(instructionLoadDevMem_, clearSize, zeroInstrs.data(), clearSize, RT_MEMCPY_HOST_TO_DEVICE);
+    HrtMemcpy(instructionLoadDevMem_, clearSize, nopInstrs.data(), clearSize, RT_MEMCPY_HOST_TO_DEVICE);
 
     HRaInfo info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceLogicId_));
     struct CustomChannelInfoIn  inBuff;
