@@ -22,7 +22,6 @@
 #include "ccu_rep_type_v1.h"
 
 #include "hcomm_c_adpt.h"
-#include "../ccu_device/ccu_res_specs.h"
 
 #include "ccu_rep_context_v1.h"
 #include "ccu_rep_funccall_v1.h"
