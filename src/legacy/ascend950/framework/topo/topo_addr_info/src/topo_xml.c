@@ -295,7 +295,7 @@ static int ParseXml(XmlInfo *info)
     /* 局部累计器：解析完一次性提交到 info */
     char localNicNames[MAX_HCA_COUNT][MAX_NAME_LEN];
     unsigned int localNicCount = 0;
-    AffinityGroup localGroups[MAX_GROUP_CNT];
+    AffinityGroup localGroups[MAX_GROUP_CNT] = {0};
     unsigned int localGroupCount = 0;
 
     bool inGroup = false;
@@ -332,10 +332,15 @@ static int ParseXml(XmlInfo *info)
                 GetTagName(t, name, sizeof(name));
                 XmlTag tag = ResolveTag(name);
 
-                /* 退出分组容器：PCI 或 UB 的闭合标签 */
+                /* 退出分组容器：只有顶层 PCI/UB 关闭时才清除 inGroup
+                 * 嵌套 PCI 桥（父也是 PCI/UB）不应影响分组 */
                 if ((tag == TAG_PCI || tag == TAG_UB) &&
                     top > 0 && depth[top - 1] == tag) {
-                    inGroup = false;
+                    bool parentIsGroup = (top >= 2) &&
+                        (depth[top - 2] == TAG_PCI || depth[top - 2] == TAG_UB);
+                    if (!parentIsGroup) {
+                        inGroup = false;
+                    }
                 }
                 if (top > 0) {
                     top--;
@@ -353,10 +358,14 @@ static int ParseXml(XmlInfo *info)
                 bool selfClose = (tagEnd > t && *(tagEnd - 1) == '/');
 
                 /* PCI / UB：作为分组容器（亲和关系的边界）
-                 * 一个 <pci> 或 <ub> 下的所有 NIC 和 NPU 属于同一亲和组 */
+                 * 一个 <pci> 或 <ub> 下的所有 NIC 和 NPU 属于同一亲和组。
+                 * 注意：只有顶层 PCI/UB（父标签不是 PCI/UB）才创建分组，
+                 * 嵌套的 PCI 桥/UB 不单独建组，其 NIC/NPU 归入顶层组。 */
                 if (tag == TAG_PCI || tag == TAG_UB) {
                     if (!selfClose) {
-                        if (localGroupCount < MAX_GROUP_CNT) {
+                        bool parentIsGroup = (top >= 1) &&
+                            (depth[top - 1] == TAG_PCI || depth[top - 1] == TAG_UB);
+                        if (!parentIsGroup && localGroupCount < MAX_GROUP_CNT) {
                             curGroupIdx = localGroupCount;
                             localGroupCount++;
                             inGroup = true;
