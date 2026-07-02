@@ -40,6 +40,7 @@ public:
 
     HcclResult H2DResPack(std::vector<char>& buffer);
     HcommChannelKind GetChannelKind() const override;
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
 
     virtual HcclResult Clean() override;
     virtual HcclResult Resume() override;

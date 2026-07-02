@@ -662,11 +662,8 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
 
     CHK_RET(ChannelProcess::CreateChannelsLoop(endpointHandle, engine, channelDescFinals.data(), channelNum,
         targetChannels));
-    CHK_RET(ChannelProcess::ConnectChannels(targetChannels, channelNum, engine));
-    CHK_RET(EnsureKernelBinLoaded(engine));
-    // INNOTODO: 这里为什么使用的是Normalize前的channelDescs
-    CHK_RET(ChannelProcess::SaveChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine, g_BinHandle));
-
+    CHK_RET(ChannelProcess::PreAllocChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine));
+   
     return HCCL_SUCCESS;
 }
 
@@ -683,16 +680,50 @@ HcommResult HcommChannelGet(ChannelHandle channelHandle, void **channel)
     return ChannelProcess::ChannelGet(channelHandle, channel);
 }
 
-HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t listNum,  int32_t* statusList)
+HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t listNum, int32_t* statusList)
 {
-    // 当前为非阻塞式建链，直接返回成功
-    // 参数校验
     CHK_PTR_NULL(channelList);
     CHK_PTR_NULL(statusList);
     CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s]Invalid listNum, listNum[%u]",
         __func__, listNum), HCCL_E_PARA);
     (void)HcommResMgrInit();
-    // 为每个通道设置成功状态
+
+    // 1. 从第一个 channel 获取 engine
+    void *channelPtr = nullptr;
+    CHK_RET(ChannelProcess::ChannelGet(channelList[0], &channelPtr));
+    CHK_PTR_NULL(channelPtr);
+    auto *channel = static_cast<Channel *>(channelPtr);
+    CommEngine engine = channel->GetEngine();
+
+    // 2. 收集 channelDescFinals
+    std::vector<HcommChannelDesc> channelDescFinals(listNum);
+    channelDescFinals[0] = channel->GetChannelDesc();
+    for (uint32_t i = 1; i < listNum; i++) {
+        void *ptr = nullptr;
+        CHK_RET(ChannelProcess::ChannelGet(channelList[i], &ptr));
+        CHK_PTR_NULL(ptr);
+        auto *ch = static_cast<Channel *>(ptr);
+        channelDescFinals[i] = ch->GetChannelDesc();
+    }
+
+    // 3. 准备 targetChannels（channelListtargetChannels 是 const，需拷贝）
+    std::vector<ChannelHandle> (channelList, channelList + listNum);
+
+    // 4. 推动建链
+    CHK_RET(EnsureKernelBinLoaded(engine));
+    HcclResult ret = ChannelProcess::ConnectChannelsOnce(targetChannels.data(), listNum, engine);
+    if (ret == HCCL_E_AGAIN) {
+        for (uint32_t i = 0; i < listNum; i++) {
+            statusList[i] = static_cast<int32_t>(ChannelStatus::INIT);
+        }
+        return HCCL_E_AGAIN;
+    }
+    CHK_RET(ret);
+
+    // 5. 建链完成，填充 device 实体
+    CHK_RET(ChannelProcess::FillDevEntities(channelList, listNum, engine, channelDescFinals.data(), g_BinHandle));
+
+    // 6. 设置 statusList
     for (uint32_t i = 0; i < listNum; i++) {
 #ifdef ENABLE_EXPERIMENTAL
         bool handled = false;
@@ -701,7 +732,7 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
             continue;
         }
 #endif
-        statusList[i] = 0;
+        statusList[i] = static_cast<int32_t>(ChannelStatus::READY);
     }
     return HCCL_SUCCESS;
 }
