@@ -705,20 +705,28 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
         CHK_RET(ConfigSqDepthByExpansionMode(engine, hcommDescs[i]));
     }
 
-    auto start = std::chrono::steady_clock::now();
+    auto tTotal = std::chrono::steady_clock::now();
     std::string socketTag = commTag + "_engine_" + std::to_string(engine);
-    CHK_RET(BatchCreateSockets(channelDescs, channelNum, socketTag, hcommDescs));
-    CHK_RET_UNAVAIL(BatchCreateChannels(engine, channelDescs, channelNum, hcommDescs, hostChannelHandleList));
 
+    auto t0 = std::chrono::steady_clock::now();
+    CHK_RET(BatchCreateSockets(channelDescs, channelNum, socketTag, hcommDescs));
+    auto t1 = std::chrono::steady_clock::now();
+    CHK_RET_UNAVAIL(BatchCreateChannels(engine, channelDescs, channelNum, hcommDescs, hostChannelHandleList));
+    auto t2 = std::chrono::steady_clock::now();
     if (!newChannels_.empty()) {
         CHK_RET(BatchConnectChannels(channelDescs, hostChannelHandleList, channelNum));
-        auto end = std::chrono::steady_clock::now();
-        auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-        HCCL_RUN_INFO("[MyRank][CreateChannels] CreateChannels Time Elapsed [%llu]us, channelNum [%u]", duration, channelNum);
     }
+    auto t3 = std::chrono::steady_clock::now();
 
     // 借用hcommDescs.socket，完成一致性校验必要的数据交换
     CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(channelDescs, hcommDescs, channelNum, collCommConfigConsistency_, commTag));
+    auto t4 = std::chrono::steady_clock::now();
+    auto durUs = [](std::chrono::steady_clock::time_point a, std::chrono::steady_clock::time_point b) {
+        return std::chrono::duration_cast<std::chrono::microseconds>(b - a).count();
+    };
+    HCCL_RUN_INFO("[MyRank][CreateChannels] total[%llu]us sockets[%llu]us channels[%llu]us connect[%llu]us "
+        "exchange[%llu]us channelNum[%u] rankId[%u]",
+        durUs(tTotal, t4), durUs(t0, t1), durUs(t1, t2), durUs(t2, t3), durUs(t3, t4), channelNum, rankId_);
     // 添加初始化时进行填表
     for (u32 i = 0; i < channelNum; ++i) {
         u32 remoteRank = channelDescs[i].remoteRank;
