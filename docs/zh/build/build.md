@@ -113,16 +113,16 @@ bash build.sh --pkg
 bash build.sh --pkg --full
 ```
 
-编译时会自动下载[开源第三方软件依赖](#开源第三方软件依赖)中列出的依赖包。如果编译环境无法访问网络，您需要在联网环境中下载上述依赖压缩包，手动上传至编译环境，并通过 `--cann_3rd_lib_path` 参数指定依赖包的存放路径。
+编译时会自动下载[开源第三方软件依赖](#开源第三方软件依赖)中列出的依赖包。如果编译环境无法访问网络，您需要在联网环境中下载上述依赖压缩包，手动上传至编译环境，并通过`--cann_3rd_lib_path`参数指定依赖包的存放路径。
 
 ```shell
 # 指定依赖包存放路径，默认为：./third_party
 bash build.sh --cann_3rd_lib_path={your_3rd_party_path}
 ```
 
-编译完成后，会在`./build_out`目录下生成 `cann-hcomm_<version>_linux-<arch>.run` 软件包。
+编译完成后，会在`./build_out`目录下生成`cann-hcomm_<version>_linux-<arch>.run`软件包。
 
-其中 `<version>`表示软件版本号，`<arch>`表示操作系统架构，取值包括“x86_64”与“aarch64”。
+其中`<version>`表示软件版本号，`<arch>`表示操作系统架构，取值包括“x86_64”与“aarch64”。
 
 ### 安装
 

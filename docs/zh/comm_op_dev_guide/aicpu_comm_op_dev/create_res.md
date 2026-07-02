@@ -39,11 +39,11 @@ Thread Notify和Channel Notify的作用域不同，计算资源时应分别统�
 | 从Thread | 2 | 1 | 2 |
 | **合计** | **3** | - | **4** |
 
-一般化后，若算法共有 `T` 个Thread，则有1个主Thread和 `T - 1` 个从Thread：
+一般化后，若算法共有`T`个Thread，则有1个主Thread和`T - 1`个从Thread：
 
-- 主Thread需要 `T - 1` 个Notify，分别对应每个从Thread。
+- 主Thread需要`T - 1`个Notify，分别对应每个从Thread。
 - 每个从Thread需要1个Notify，用于与主Thread同步。
-- 算法逻辑所需的Thread Notify总数为 `2 * (T - 1)`。
+- 算法逻辑所需的Thread Notify总数为`2 * (T - 1)`。
 
 资源接口可能按“每个Thread的最大Notify数”统一申请，因此物理申请数量可能大于上述逻辑使用数量。应以算法实际使用的Notify索引为准，避免把接口的统一申请上限误认为每个Thread都会使用相同数量的Notify。
 
@@ -55,7 +55,7 @@ Thread Notify和Channel Notify的作用域不同，计算资源时应分别统�
 - `DATA_SIGNAL`：双方确认本轮数据传输已经完成。
 - `FIN_ACK`：预留的完成确认Notify，便于后续扩展完整的结束同步。
 
-因此每个rank的Channel Notify申请数量为 `3条Channel * 3 = 9`。当前任务编排主要使用前两个Notify索引，资源申请仍以代码中的Channel描述为准。
+因此每个rank的Channel Notify申请数量为`3条Channel * 3 = 9`。当前任务编排主要使用前两个Notify索引，资源申请仍以代码中的Channel描述为准。
 
 ### Host与AICPU控制同步
 

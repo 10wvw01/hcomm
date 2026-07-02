@@ -447,8 +447,8 @@ void RdmaHandleManager::DeInit(u32 devPhyId)
         return;
     }
     HCCL_INFO("[RdmaHandleManager][%s] DeInit[%u]", __func__, devPhyId);
-
     std::lock_guard<std::mutex> lock(managerMutex);
+
     if (devPhyId >= rdmaHandleMap.size()) {
         HCCL_INFO("[RdmaHandleManager][%s] devPhyId[%u] is out of range", __func__, devPhyId);
         return;

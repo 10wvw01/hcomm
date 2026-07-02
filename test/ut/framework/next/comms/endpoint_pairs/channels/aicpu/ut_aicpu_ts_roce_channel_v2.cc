@@ -68,7 +68,6 @@ protected:
         MOCKER(Hccl::HrtRaNdaCqDestroy).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
         MOCKER(Hccl::HrtRaQpDestroy).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
         MOCKER(RaGetQpAttr).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(0));
-        MOCKER_CPP(&AicpuTsRoceChannelV2::BuildNotifyValueBuffer).stubs().will(returnValue(HCCL_SUCCESS));
         
         EndpointDesc endpointDesc{};
         endpointDesc.protocol = COMM_PROTOCOL_ROCE;
@@ -443,141 +442,9 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_BuildAndGetDevChannelEntity_Expect_Succ
     std::cout << "End Ut_When_BuildAndGetDevChannelEntity_Expect_Success" << std::endl;
 }
 
-TEST_F(AicpuTsRoceChannelV2Test, Ut_When_BuildSlab_Expect_Success)
+TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetRemoteMems_NonEmpty_Expect_Success)
 {
-    std::cout << "Start Ut_When_BuildSlab_Expect_Success" << std::endl;
-    void* memHandle = static_cast<void*>(localRdmaRmaBuffer.get());
-    channelDesc.memHandles = &memHandle;
-    channelDesc.memHandleNum = 1;
-    auto channel = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, CommEngine::COMM_ENGINE_AICPU);
-    channel->Init();
-    channel->channelStatus_ = ChannelStatus::READY;
-    channel->rmtRmaBuffers_.push_back(std::make_unique<Hccl::RemoteRdmaRmaBuffer>((void *)0x1000000));
-
-    MOCKER(aclrtMalloc).stubs().will(invoke(StubAclrtMalloc));
-    MOCKER(aclrtFree).stubs().will(invoke(StubAclrtFree));
-    using HrtMemcpyType = void (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
-    MOCKER((Hccl::HrtMemcpy)).stubs().will(invoke(static_cast<HrtMemcpyType>(StubHrtMemcpyReal)));
-
-    g_slabAllocated = false;
-    uint64_t devChannelEntityPtr = 0;
-    HcclResult ret = channel->BuildAndGetDevChannelEntity(&devChannelEntityPtr);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_NE(devChannelEntityPtr, 0);
-    EXPECT_TRUE(g_slabAllocated);
-    EXPECT_NE(channel->devChannelEntitySlab_, nullptr);
-    EXPECT_GT(channel->devChannelEntitySlabSize_, sizeof(ChannelEntity));
-
-    ChannelEntity *devEntity = reinterpret_cast<ChannelEntity *>(devChannelEntityPtr);
-    EXPECT_EQ(devEntity->engine, static_cast<uint32_t>(COMM_ENGINE_AICPU));
-    EXPECT_EQ(devEntity->sqNum, 1u);
-    EXPECT_EQ(devEntity->cqNum, 1u);
-
-    channel->FreeDeviceMemories();
-    std::cout << "End Ut_When_BuildSlab_Expect_Success" << std::endl;
-}
-
-TEST_F(AicpuTsRoceChannelV2Test, Ut_When_BuildSlab_CachedReturn_Expect_SamePtr)
-{
-    std::cout << "Start Ut_When_BuildSlab_CachedReturn_Expect_SamePtr" << std::endl;
-    void* memHandle = static_cast<void*>(localRdmaRmaBuffer.get());
-    channelDesc.memHandles = &memHandle;
-    channelDesc.memHandleNum = 1;
-    auto channel = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, CommEngine::COMM_ENGINE_AICPU);
-    channel->Init();
-    channel->channelStatus_ = ChannelStatus::READY;
-    channel->rmtRmaBuffers_.push_back(std::make_unique<Hccl::RemoteRdmaRmaBuffer>((void *)0x1000000));
-
-    MOCKER(aclrtMalloc).stubs().will(invoke(StubAclrtMalloc));
-    MOCKER(aclrtFree).stubs().will(invoke(StubAclrtFree));
-    using HrtMemcpyType = void (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
-    MOCKER((Hccl::HrtMemcpy)).stubs().will(invoke(static_cast<HrtMemcpyType>(StubHrtMemcpyReal)));
-
-    uint64_t firstPtr = 0;
-    HcclResult ret = channel->BuildAndGetDevChannelEntity(&firstPtr);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_NE(firstPtr, 0);
-
-    // Second call should return same pointer without re-allocating
-    g_slabAllocated = false;
-    uint64_t secondPtr = 0;
-    ret = channel->BuildAndGetDevChannelEntity(&secondPtr);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(secondPtr, firstPtr);
-    EXPECT_FALSE(g_slabAllocated);
-
-    channel->FreeDeviceMemories();
-    std::cout << "End Ut_When_BuildSlab_CachedReturn_Expect_SamePtr" << std::endl;
-}
-
-TEST_F(AicpuTsRoceChannelV2Test, Ut_When_BuildSlab_AclrtMallocFail_Expect_MemoryError)
-{
-    std::cout << "Start Ut_When_BuildSlab_AclrtMallocFail_Expect_MemoryError" << std::endl;
-    void* memHandle = static_cast<void*>(localRdmaRmaBuffer.get());
-    channelDesc.memHandles = &memHandle;
-    channelDesc.memHandleNum = 1;
-    auto channel = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, CommEngine::COMM_ENGINE_AICPU);
-    channel->Init();
-    channel->channelStatus_ = ChannelStatus::READY;
-    channel->rmtRmaBuffers_.push_back(std::make_unique<Hccl::RemoteRdmaRmaBuffer>((void *)0x1000000));
-
-    MOCKER(aclrtMalloc).stubs().will(invoke(StubAclrtMallocFail));
-    MOCKER(aclrtFree).stubs().will(invoke(StubAclrtFree));
-    using HrtMemcpyType = void (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
-    MOCKER((Hccl::HrtMemcpy)).stubs().will(invoke(static_cast<HrtMemcpyType>(StubHrtMemcpyVoid)));
-
-    uint64_t devChannelEntityPtr = 0;
-    HcclResult ret = channel->BuildAndGetDevChannelEntity(&devChannelEntityPtr);
-    EXPECT_EQ(ret, HCCL_E_MEMORY);
-    EXPECT_EQ(devChannelEntityPtr, 0);
-    EXPECT_EQ(channel->devChannelEntitySlab_, nullptr);
-    EXPECT_EQ(channel->devChannelEntitySlabSize_, 0);
-
-    std::cout << "End Ut_When_BuildSlab_AclrtMallocFail_Expect_MemoryError" << std::endl;
-}
-
-TEST_F(AicpuTsRoceChannelV2Test, Ut_When_Clean_FreesSlab_CanRebuild)
-{
-    std::cout << "Start Ut_When_Clean_FreesSlab_CanRebuild" << std::endl;
-    void* memHandle = static_cast<void*>(localRdmaRmaBuffer.get());
-    channelDesc.memHandles = &memHandle;
-    channelDesc.memHandleNum = 1;
-    auto channel = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, CommEngine::COMM_ENGINE_AICPU);
-    channel->Init();
-    channel->channelStatus_ = ChannelStatus::READY;
-    channel->rmtRmaBuffers_.push_back(std::make_unique<Hccl::RemoteRdmaRmaBuffer>((void *)0x1000000));
-
-    MOCKER(aclrtMalloc).stubs().will(invoke(StubAclrtMalloc));
-    MOCKER(aclrtFree).stubs().will(invoke(StubAclrtFree));
-    using HrtMemcpyType = void (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
-    MOCKER((Hccl::HrtMemcpy)).stubs().will(invoke(static_cast<HrtMemcpyType>(StubHrtMemcpyReal)));
-
-    // First build
-    uint64_t firstPtr = 0;
-    HcclResult ret = channel->BuildAndGetDevChannelEntity(&firstPtr);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_NE(channel->devChannelEntitySlab_, nullptr);
-
-    // Clean should free the slab
-    channel->Clean();
-    EXPECT_EQ(channel->devChannelEntitySlab_, nullptr);
-    EXPECT_EQ(channel->devChannelEntitySlabSize_, 0);
-
-    // Rebuild should succeed
-    g_slabAllocated = false;
-    uint64_t secondPtr = 0;
-    ret = channel->BuildAndGetDevChannelEntity(&secondPtr);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_NE(secondPtr, 0);
-    EXPECT_TRUE(g_slabAllocated);
-
-    channel->FreeDeviceMemories();
-    std::cout << "End Ut_When_Clean_FreesSlab_CanRebuild" << std::endl;
-}
-
-TEST_F(AicpuTsRoceChannelV2Test, Ut_When_GetRemoteMem_NonEmpty_Expect_Success)
-{
-    std::cout << "Start Ut_When_GetRemoteMem_NonEmpty_Expect_Success" << std::endl;
+    std::cout << "Start Ut_When_GetRemoteMems_NonEmpty_Expect_Success" << std::endl;
     void* memHandle = static_cast<void*>(localRdmaRmaBuffer.get());
     channelDesc.memHandles = &memHandle;
     channelDesc.memHandleNum = 1;

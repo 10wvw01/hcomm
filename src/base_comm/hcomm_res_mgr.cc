@@ -107,7 +107,6 @@ static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *arg
             return;
         }
         HCCL_INFO("[OnDeviceResetPre] deviceId[%d] state[%d] ", deviceId, static_cast<int>(state));
-
         u32 devPhyId = 0;
         HcclResult ret = hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceId), devPhyId);
         if (ret != HCCL_SUCCESS) {

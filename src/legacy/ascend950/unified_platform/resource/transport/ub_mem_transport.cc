@@ -789,8 +789,6 @@ HcclResult UbMemTransport::RmtBufferVecUnpackProc(u32 locNum, BinaryStream &bina
             HCCL_INFO("unpack buffer pos=%u, rmtRmaBuffer=%s", pos, bufferVec.back()->Describe().c_str());
         }
     }
-
-    return HCCL_SUCCESS;
 }
 
 HcclResult UbMemTransport::ConnVecUnpackProc(BinaryStream &binaryStream, bool &needSendFinish)

@@ -27,7 +27,6 @@ TransportManager::TransportManager(CCLBufferManager &cclBufferManager,
                                    const std::vector<RankInfo> &rankInfoList,
                                    RankId userRank,
                                    const std::string &identifier,
-                                   const std::string &commName,
                                    s32 deviceLogicId,
                                    NICDeployment nicDeployment,
                                    bool isHaveCpuRank,
@@ -41,7 +40,7 @@ TransportManager::TransportManager(CCLBufferManager &cclBufferManager,
                                    const HcclIpAddress &localVnicIp,
                                    std::map<HcclIpAddress, HcclNetDevCtx> &netDevCtxMap)
     : cclBufferManager_(cclBufferManager), socketManager_(socketManager), dispatcher_(dispatcher),
-    notifyPool_(notifyPool), rankInfoList_(rankInfoList), userRank_(userRank), identifier_(identifier), commName_(commName),
+    notifyPool_(notifyPool), rankInfoList_(rankInfoList), userRank_(userRank), identifier_(identifier),
     deviceLogicId_(deviceLogicId), nicDeployment_(nicDeployment), isHaveCpuRank_(isHaveCpuRank),
     isUseRankPort_(isUseRankPort), isUsedRdmaLevel0_(isUsedRdmaLevel0), nicRanksPort_(nicRanksPort),
     vnicRanksPort_(vnicRanksPort), useSuperPodMode_(useSuperPodMode), devIpAddr_(devIpAddr), hostIp_(hostIp),
@@ -425,7 +424,7 @@ HcclResult TransportManager::CreateBatchSendRecvLinks(const std::string &tag, co
         IndOpMem indOpMem;
         if (isIndOp) {
             indOpMem = transMem.indOpMem;
-            HCCL_DEBUG("[CreateBatchSendRecvLinks]transportRequest indOpMem, userHostMem size[%llu], userDeviceMem size[%llu]",
+            HCCL_INFO("[CreateBatchSendRecvLinks]transportRequest indOpMem, userHostMem size[%llu], userDeviceMem size[%llu]",
                 indOpMem.userHostMem.size(), indOpMem.userDeviceMem.size());
         }
 
@@ -905,7 +904,7 @@ HcclResult TransportManager::IncreAlloc(const std::string &tag, const TransportI
                     GetIOMem(transMem, transportRequest.inputMemType, transportRequest.outputMemType,
                         inputMem, outputMem, expMem);
                     HCCL_INFO("[IncreAlloc] transportRequest.inputMemType[%d] transportRequest.outputMemType[%d], isBackup[%d]",
-                        transportRequest.inputMemType, transportRequest.outputMemType, isBackup);
+ 	                        transportRequest.inputMemType, transportRequest.outputMemType, isBackup);
 
                     if (opType == HcclCMDType::HCCL_CMD_BATCH_SEND_RECV && isGroupMode_) {// Group 批量send/recv，切分cclbuffer
                         CHK_RET(AllocSliceMem(inputMem, outputMem, transportRequest.remoteUserRank));
@@ -990,7 +989,7 @@ bool TransportManager::IsHccsTransport(u32 remoteRank, TransportLinkType linkTyp
 HcclResult TransportManager::ConstructTransTag(const std::string& tag, std::string& transTag, bool isInterRdma,
     u32 subCommIndex, bool isHccs)
 {
-    transTag = (Is310PDevice() || isHaveCpuRank_) ? tag : commName_ + "_res_optimize_" + std::to_string(subCommIndex);
+    transTag = (Is310PDevice() || isHaveCpuRank_) ? tag : identifier_ + "_res_optimize_" + std::to_string(subCommIndex);
     if (isInterRdma) {
         transTag += "_Inter_";
     } else {
@@ -1089,10 +1088,10 @@ HcclResult TransportManager::GetTransNewTag(const std::string &tag, std::string 
 {
     if (mode != 0) {
         if (userRank_ < remoteRank) {
-            newTag = commName_ + "_" + std::to_string(userRank_) + "_" + std::to_string(remoteRank) + "_" +
+            newTag = identifier_ + "_" + std::to_string(userRank_) + "_" + std::to_string(remoteRank) + "_" +
                 devIpAddr_[0].GetReadableIP() + "_" + remoteLink.ip.GetReadableIP();
         } else {
-            newTag = commName_ + "_" + std::to_string(remoteRank) + "_" + std::to_string(userRank_) + "_" +
+            newTag = identifier_ + "_" + std::to_string(remoteRank) + "_" + std::to_string(userRank_) + "_" +
                 remoteLink.ip.GetReadableIP() + "_" + devIpAddr_[0].GetReadableIP();
         }
     } else {

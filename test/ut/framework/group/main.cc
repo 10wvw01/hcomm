@@ -6,6 +6,7 @@
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
+<<<<<<<< HEAD:test/ut/framework/group/main.cc
  */
 
 #include <stdio.h>
@@ -20,3 +21,11 @@ GTEST_API_ int main(int argc, char **argv) {
     testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }
+========
+ *
+ * This is an empyt file, included for compatibility with old version.
+ * If you want to use aclmdl api, please install the corresponding package to overwrite this file.
+ *
+ * 这是一个空文件，是为了兼容老的版本，如果您想用aclmdl接口，请安装对应的包覆盖本文件。
+ * */
+>>>>>>>> origin/9.1.0:test/stub/depends/include/acl/acl_base_mdl.h

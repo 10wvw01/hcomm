@@ -135,7 +135,6 @@ private:
     std::shared_ptr<SymmetricWindow> FindContainingUrmaSymmetricWindow(void* userVa, size_t userSize,
         u64* offset) const;
     std::shared_ptr<SymmetricWindow> FindOverlappingUrmaSymmetricWindow(void* userVa, size_t userSize) const;
-    HcclResult CheckUrmaSymmetricWindowRange(void* userVa, size_t userSize) const;
     HcclResult TryReuseRegisteredUrmaWindow(void* ptr, size_t size, void** devWin, bool &reused) const;
     HcclResult InitUrmaRemoteMems(std::vector<CommMem> &remoteMems, CommMem **devRemoteMems) const;
     void FillUrmaSymmetricWindow(std::shared_ptr<SymmetricWindow> &win, void* ptr, size_t size,

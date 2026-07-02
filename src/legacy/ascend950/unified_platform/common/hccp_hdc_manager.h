@@ -11,6 +11,7 @@
 #ifndef HCCLV2_HCCP_HDC_MANAGER_H
 #define HCCLV2_HCCP_HDC_MANAGER_H
 #include <set>
+#include <vector>
 #include <mutex>
 #include <atomic>
 #include "orion_adapter_hccp.h"

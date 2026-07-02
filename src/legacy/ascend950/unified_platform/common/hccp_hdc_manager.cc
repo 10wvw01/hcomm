@@ -13,6 +13,7 @@
 #include "orion_adapter_rts.h"
 #include "socket_handle_manager.h"
 #include "rdma_handle_manager.h"
+#include "acl/acl_rt.h"
 
 namespace Hccl {
 

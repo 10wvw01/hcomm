@@ -168,22 +168,22 @@ TEST_F(DeviceResetCallbackTest, Ut_When_AllDeInitCalled_WithNonZeroDevPhyId_Expe
 
 TEST_F(DeviceResetCallbackTest, Ut_When_HcommResMgrInit_Expect_Success)
 {
-    HcommResult ret = HcommResMgrInit();
+    HcommResult ret = HcommResMgrInit(0);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(DeviceResetCallbackTest, Ut_When_RdmaHandleManagerDeInit_WithDestroyed_Expect_NoCrash)
 {
-    Hccl::RdmaHandleManager::GetInstance().destroyed.store(true);
+    Hccl::RdmaHandleManager::GetInstance().destroyed = true;
     Hccl::RdmaHandleManager::GetInstance().DeInit(0);
-    Hccl::RdmaHandleManager::GetInstance().destroyed.store(false);
+    Hccl::RdmaHandleManager::GetInstance().destroyed = false;
 }
 
 TEST_F(DeviceResetCallbackTest, Ut_When_HccpHdcManagerDeInit_WithDestroyed_Expect_NoCrash)
 {
-    Hccl::HccpHdcManager::GetInstance().destroyed.store(true);
+    Hccl::HccpHdcManager::GetInstance().destroyed = true;
     Hccl::HccpHdcManager::GetInstance().DeInit(0);
-    Hccl::HccpHdcManager::GetInstance().destroyed.store(false);
+    Hccl::HccpHdcManager::GetInstance().destroyed = false;
 }
 
 TEST_F(DeviceResetCallbackTest, Ut_When_ServerSocketManagerDeInit_SelectiveDevPhyId_Expect_OnlyMatchingCleared)
@@ -302,7 +302,13 @@ TEST_F(DeviceResetCallbackTest, Ut_When_RdmaHandleManagerDeInit_WithMixedHandles
 TEST_F(DeviceResetCallbackTest, Ut_When_RdmaHandleManagerDestroyAll_WithDestroyed_Expect_NoCrash)
 {
     auto &mgr = Hccl::RdmaHandleManager::GetInstance();
+<<<<<<< HEAD
     mgr.destroyed.store(true);
     mgr.DestroyAll();
     mgr.destroyed.store(false);
+=======
+    mgr.destroyed = true;
+    mgr.DestroyAll();
+    mgr.destroyed = false;
+>>>>>>> origin/9.1.0
 }

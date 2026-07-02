@@ -2,7 +2,7 @@
 
 ## 概述
 
-pre-commit是一个Git Hooks框架，用于在 `git commit` 时自动运行代码检查和格式化工具。本项目已配置以下检查：
+pre-commit是一个Git Hooks框架，用于在`git commit`时自动运行代码检查和格式化工具。本项目已配置以下检查：
 
 | Hook             | 功能             | 说明                             |
 | ---------------- | ---------------- | -------------------------------- |
@@ -25,7 +25,7 @@ pre-commit是一个Git Hooks框架，用于在 `git commit` 时自动运行代�
 # 方式一: 使用pip
 pip install pre-commit
 
-# 方式二: 使用系统包管理器 (Ubuntu/Debian)
+# 方式二: 使用系统包管理器(Ubuntu/Debian)
 sudo apt install pre-commit
 ```
 
@@ -57,7 +57,11 @@ pre-commit installed at .git/hooks/pre-commit
 
 ### 自动检查（推荐）
 
+<<<<<<< HEAD
 每次执行 `git commit` 时，pre-commit会自动运行检查：
+=======
+每次执行`git commit`时，pre-commit会自动运行检查：
+>>>>>>> origin/9.1.0
 
 ```bash
 git add .
@@ -97,11 +101,15 @@ git commit --no-verify -m "emergency fix"
 
 ### 1. clang-format
 
+<<<<<<< HEAD
 自动格式化C/C++ 代码，遵循项目根目录下 [.clang-format](../../../.clang-format) 配置：
+=======
+自动格式化C/C++ 代码，遵循项目根目录下 [.clang-format](../../../.clang-format)配置：
+>>>>>>> origin/9.1.0
 
 ### 2. OAT Compliance Check
 
-OAT (Open Source Audit Tool) 检查开源合规性：
+OAT (Open Source Audit Tool)检查开源合规性：
 
 | 检查项         | 说明                           |
 | -------------- | ------------------------------ |
@@ -113,7 +121,11 @@ OAT检查脚本，首次运行时会自动：
 
 1. 检测/安装Java 17
 2. 检测/安装Maven
+<<<<<<< HEAD
 3. 克隆并编译tools_oat工具（约1-2分钟）
+=======
+3. 克隆并编译tools_oat工具（约1-2 分钟）
+>>>>>>> origin/9.1.0
 
 ## 常见问题
 

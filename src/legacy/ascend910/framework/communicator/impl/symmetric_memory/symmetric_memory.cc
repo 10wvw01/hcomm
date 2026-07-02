@@ -451,41 +451,6 @@ std::shared_ptr<SymmetricWindow> SymmetricMemory::FindOverlappingUrmaSymmetricWi
     return nullptr;
 }
 
-HcclResult SymmetricMemory::CheckUrmaSymmetricWindowRange(void* userVa, size_t userSize) const
-{
-    CHK_PTR_NULL(userVa);
-    CHK_PRT_RET(userSize == 0,
-        HCCL_ERROR("[SymmetricMemory][CheckUrmaSymmetricWindowRange] Invalid size: 0."), HCCL_E_PARA);
-    const uintptr_t newStart = reinterpret_cast<uintptr_t>(userVa);
-    const uintptr_t newEnd = newStart + userSize;
-    CHK_PRT_RET(newEnd < newStart,
-        HCCL_ERROR("[SymmetricMemory][CheckUrmaSymmetricWindowRange] window address overflow, userVa[%p], size[%zu].",
-            userVa, userSize), HCCL_E_PARA);
-
-    // sortedWindows_按userVa升序维护，只需检查插入点前后窗口即可判断重叠。
-    auto insertIt = std::upper_bound(sortedWindows_.begin(), sortedWindows_.end(), newStart,
-        [](uintptr_t addr, const std::shared_ptr<SymmetricWindow>& window) {
-            return addr < reinterpret_cast<uintptr_t>(window->userVa);
-        });
-    if (insertIt != sortedWindows_.begin()) {
-        auto prevIt = std::prev(insertIt);
-        const uintptr_t prevStart = reinterpret_cast<uintptr_t>((*prevIt)->userVa);
-        const uintptr_t prevEnd = prevStart + (*prevIt)->userSize;
-        CHK_PRT_RET(newStart < prevEnd,
-            HCCL_ERROR("[SymmetricMemory][CheckUrmaSymmetricWindowRange] window overlaps previous, userVa[%p], "
-                "size[%zu], prevUserVa[%p], prevSize[%zu].", userVa, userSize, (*prevIt)->userVa,
-                (*prevIt)->userSize), HCCL_E_PARA);
-    }
-    if (insertIt != sortedWindows_.end()) {
-        const uintptr_t nextStart = reinterpret_cast<uintptr_t>((*insertIt)->userVa);
-        CHK_PRT_RET(newEnd > nextStart,
-            HCCL_ERROR("[SymmetricMemory][CheckUrmaSymmetricWindowRange] window overlaps next, userVa[%p], size[%zu], "
-                "nextUserVa[%p], nextSize[%zu].", userVa, userSize, (*insertIt)->userVa,
-                (*insertIt)->userSize), HCCL_E_PARA);
-    }
-    return HCCL_SUCCESS;
-}
-
 HcclResult SymmetricMemory::AddUrmaSymmetricWindow(std::shared_ptr<SymmetricWindow> &win)
 {
     CHK_SMART_PTR_NULL(win);
@@ -859,16 +824,17 @@ HcclResult SymmetricMemory::DeregisterUrmaSymmetricMem(void* devWin)
         HCCL_ERROR("[SymmetricMemory][DeregisterUrmaSymmetricMem] Window handle[%p] is not registered.", devWin),
         HCCL_E_NOT_FOUND);
 
-    memoryResourceMap_.erase(devWin);
-    remoteMemMap_.erase(devWin);
-
     std::shared_ptr<SymmetricWindow> win = winIt->second;
     if (win->remoteMems != nullptr) {
         CHK_PRT(hrtFree(win->remoteMems));
         win->remoteMems = nullptr;
         win->remoteMemNum = 0;
     }
-    return DeleteSymmetricWindow(devWin);
+    CHK_RET(DeleteSymmetricWindow(devWin));
+
+    memoryResourceMap_.erase(devWin);
+    remoteMemMap_.erase(devWin);
+    return HCCL_SUCCESS;
 }
 
 HcclResult SymmetricMemory::FindSymmetricWindow(void* ptr, size_t size, void** win, u64 *offset)

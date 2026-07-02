@@ -38,7 +38,6 @@ HcclResult taskAppend(HcclComm comm, hcclOpInfo& info);
 }
 #endif
 
-
 }// namespace hccl
 
 u64 calcOpDataVolume(const hccl::hcclOpInfo& info);

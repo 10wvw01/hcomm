@@ -141,7 +141,28 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
                 __func__, engine, threadNum, ret);
             return ret;
         }
-        CHK_RET(HcclThreadAcquireWithConfigDfx(collComm, commId, engine, beginTime, threadNum, threads, threadId));
+        Mc2CommInfo mc2CommInfo;
+        mc2CommInfo.FreeStreamId = 0;
+        mc2CommInfo.streamsId = threadId;
+        mc2CommInfo.groupname = commId;
+        mc2CommInfo.myRankId = collComm->GetMyRankId();
+        mc2CommInfo.rankSize = collComm->GetRankSize();
+        CHK_RET(collComm->GetParentRankId(mc2CommInfo.parentRankId));
+        HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
+        CHK_PTR_NULL(hcclCommDfx);
+        if (engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_AICPU) {
+            hcclCommDfx->ReportMc2CommInfo(mc2CommInfo);
+        } else {
+            auto hcclCommDfxCallBack = collComm->GetDfxCallback();
+            for (u32 num = 0; num < threadNum; ++num) {
+                int hert = HcommThreadRegisterDfx(threads[num], hcclCommDfxCallBack);
+                if (hert != HCCL_SUCCESS) {
+                    HCCL_ERROR("[HcclThreadAciqure] ReportThreadAciqureKernel HcommThreadRegisterDfx failed hert:[%d],num:[%d]",
+                        hert, num);
+                    return HCCL_E_PTR;
+                }
+            }
+        }
         return HCCL_SUCCESS;
     }
     else {

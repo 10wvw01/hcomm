@@ -28,7 +28,7 @@
   - Send算子调用HcommChannelNotifyWaitOnThread\(\)接口等待远端读取完成。
 
 **图1**  Send/Receive算子测试样例示意图  
-![Send-Receive算子测试样例示意图](./figures/send_receive_sample.png)
+![Send-Receive算子测试样例示意图](figures/send_receive_sample.png "")
 
 同时，该样例中还包含了测试程序，其中创建1个通信域，rank为偶数的通信成员负责发送数据，rank为奇数的通信成员负责接收数据，发送数据为偶数rank的编号。包含以下功能点：
 
@@ -67,7 +67,7 @@ bash build.sh --vendor=cust --ops=p2p --custom_ops_path=./examples/04_custom_ops
 
     AI CPU算子包会在业务启动时加载至Device，加载过程中驱动默认会执行安全验签，以确保包的可信性。但用户自行编译生成的AI CPU算子包不包含签名头，因此需要手工关闭驱动的验签机制，才可以正常加载。
 
-    参考如下命令，使用root用户在物理机上执行， 以device 0为例：
+    参考如下命令，使用root用户在物理机上执行，以device 0为例：
 
     ```bash
     npu-smi set -t custom-op-secverify-enable -i 0 -d 1    # 开启验签配置

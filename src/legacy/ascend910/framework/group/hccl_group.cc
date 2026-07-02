@@ -201,7 +201,7 @@ static HcclResult doLaunches(HcclComm comm)
     HcclUs startutime = TIME_NOW();
     if (planner->nTasksP2p != 0) { 
         // 将所有send/recv的任务打包作为一个集合通信算子来执行
-        HCCL_INFO("HcclBatchSendRecvGroup, sendRecvInfo.size()[%u]", static_cast<u32>(planner->sendRecvInfo.size()));
+        HCCL_INFO("HcclBatchSendRecvInner, sendRecvInfo.size()[%u]", static_cast<u32>(planner->sendRecvInfo.size()));
         CHK_RET(HcclBatchSendRecvInner(planner->sendRecvInfo.data(), planner->sendRecvInfo.size(), comm, planner->sendRecvMainStream));
     }
     HCCL_INFO("[doLaunches] take time [%lld]us.", DURATION_US(TIME_NOW() - startutime));
