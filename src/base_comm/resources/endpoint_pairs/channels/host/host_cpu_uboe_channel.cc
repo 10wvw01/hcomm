@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -306,7 +306,7 @@ HcclResult HostCpuUboeChannel::BufferVecPack(Hccl::BinaryStream &binaryStream)
             dto->Serialize(binaryStream);
             HCCL_INFO("pack buffer pos=%u dto %s", pos, dto->Describe().c_str());
         } else { // 空的buffer，dto所有字段为0(size=0)
-            Hccl::ExchangeUbBufferDto exchangeDto;
+            Hccl::ExchangeAggregatedUbBufferDto exchangeDto;
             exchangeDto.Serialize(binaryStream);
             HCCL_INFO("pack buffer pos=%u, dto is null %s", pos, exchangeDto.Describe().c_str());
         }
@@ -364,12 +364,21 @@ HcclResult HostCpuUboeChannel::RmtBufferVecUnpackProc(Hccl::BinaryStream &binary
         dto.Deserialize(binaryStream);
 
         HCCL_INFO("[HostCpuUboeChannel::%s] pos=%u, dto %s", __func__, pos, dto.Describe().c_str());
-        EXCEPTION_CATCH(remoteRmaBuffers_[pos] = std::make_unique<Hccl::RemoteUbAggregatedRmaBuffer>(rdmaHandles, dto),
-            HCCL_ERROR("[HostCpuUboeChannel::%s] make_unique<Hccl::RemoteUbAggregatedRmaBuffer> throws an exception!",
-                __func__);
-            return HCCL_E_INTERNAL);
-        HCCL_INFO("[HostCpuUboeChannel::%s] pos=%u, remoteRmaBuffers_=%s", __func__, pos,
-            remoteRmaBuffers_[pos]->Describe().c_str());
+
+        if (dto.IsEmpty()) {
+            remoteRmaBuffers_[pos] = nullptr;
+            HCCL_INFO("[HostCpuUboeChannel::%s] pos=%u is empty, set to nullptr", __func__, pos);
+        } else {
+            EXCEPTION_CATCH(
+                remoteRmaBuffers_[pos] = std::make_unique<Hccl::RemoteUbAggregatedRmaBuffer>(rdmaHandles, dto),
+                {
+                    HCCL_ERROR("[HostCpuUboeChannel::%s] make_unique throws exception!", __func__);
+                    return HCCL_E_INTERNAL;
+                }
+            );
+            HCCL_INFO("[HostCpuUboeChannel::%s] pos=%u, remoteRmaBuffers_=%s", __func__, pos,
+                remoteRmaBuffers_[pos]->Describe().c_str());
+        }
     }
 
     return HCCL_SUCCESS;
