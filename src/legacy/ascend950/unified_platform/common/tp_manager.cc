@@ -52,6 +52,10 @@ static constexpr QosKey QosMapKey(uint32_t qos) noexcept
 // MAINBOARD_PCIE_STD（PCIE 标卡）：跳过 GetTpAttr/SL 策略，固定使用 TP 列表首个 TP；
 // jetty priority（SL）取 2，为标卡 UB 互通方案约定档位，与现网标卡环境对齐。
 static constexpr uint32_t kPcieStdMappedSl = 2U;
+// TpAttr::sip/dip 为 16 字节；IPv4 映射时前 12 字节填 0，后 4 字节填 IPv4 四段地址（网络字节序）。
+static constexpr size_t kMappedIpArrayLen = 16U;
+static constexpr size_t kIpv4OctetCount = 4U;
+static constexpr size_t kIpv4MappedOffset = kMappedIpArrayLen - kIpv4OctetCount;
 
 static HcclResult IsPcieStdMainboard(uint32_t devLogicId, bool &isPcieStd)
 {
@@ -101,6 +105,43 @@ static uint32_t ResolveSlAvailableCntForPolicy(uint16_t slMask, uint32_t slLevel
     return slAvailableCnt;
 }
 
+/*
+ * UB QoS 共 8 档（0–7），按 SL 可用档数 numGroups 映射到 groupIdx，再反查 slMask 得到 jetty priority（SL）。
+ * numGroups=1：全部→组0（groupIdx = qos * 1 / 8）。
+ * numGroups=2：QoS 0–3→组0、4–7→组1（groupIdx = qos * 2 / 8，各 4 档）。
+ * numGroups=3：3-2-3 非均匀分段——QoS 0–2→组0、3–4→组1、5–7→组2。
+ * numGroups=4~7：统一 2:2:2:2 切分（groupIdx = qos / 2）——0–1→0、2–3→1、4–5→2、6–7→3；
+ *   numGroups 大于 4 时 groupIdx 仍为 0–3，slRank = (numGroups - 1) - groupIdx 使高 QoS 映射到更高 SL 档。
+ * numGroups=8：QoS 0–7 与组 0–7 一一对应（groupIdx = qos * 8 / 8）。
+ * numGroups>8：groupIdx = qos * numGroups / 8 按比例切分。
+ */
+static constexpr uint32_t slPolicy2 = 2U;
+static constexpr uint32_t slPolicy3 = 3U;
+static constexpr uint32_t slPolicy4 = 4U;
+static constexpr uint32_t slPolicy5 = 5U;
+static constexpr uint32_t slPolicy7 = 7U;
+static constexpr uint32_t slPolicy8 = 8U;
+static constexpr uint32_t slGroupIdx0 = 0U;
+static constexpr uint32_t slGroupIdx1 = 1U;
+static constexpr uint32_t slGroupIdx2 = 2U;
+
+static uint32_t ResolveQosSlGroupIdx(const uint32_t qos, const uint32_t numGroups)
+{
+    if (numGroups == slPolicy3) {
+        if (qos < slPolicy3) {
+            return slGroupIdx0;
+        }
+        if (qos < slPolicy5) {
+            return slGroupIdx1;
+        }
+        return slGroupIdx2;
+    }
+    if (numGroups >= slPolicy4 && numGroups <= slPolicy7) {
+        return qos / slPolicy2;
+    }
+    return (qos * numGroups) / slPolicy8;
+}
+
 static bool ApplyLoopFirstTpLowestSl(const RaUbGetTpInfoParam &param, const uint16_t slMask,
     const uint32_t slRawCnt, const uint32_t slAvailableCnt, uint32_t &tpListIndexOut, uint32_t &mappedSlOut)
 {
@@ -127,10 +168,9 @@ static bool ApplyQosTpSlPolicy(const RaUbGetTpInfoParam &param, uint16_t slMask,
         return ApplyLoopFirstTpLowestSl(param, slMask, slRawCnt, slAvailableCnt, tpListIndexOut, mappedSlOut);
     }
 
-    const uint32_t qos = param.qos & 7U;
+    const uint32_t qos = param.qos;
     const uint32_t numGroups = slAvailableCnt;
-    const uint32_t groupIdx =
-        (numGroups == 3U) ? (qos < 3U ? 0U : (qos < 5U ? 1U : 2U)) : ((qos * numGroups) / 8U);
+    const uint32_t groupIdx = ResolveQosSlGroupIdx(qos, numGroups);
     if (groupIdx >= numGroups) {
         HCCL_ERROR("[TpManager][%s] groupIdx out of range: groupIdx[%u] numGroups[%u] qos[%u] slAvailableCnt[%u].",
             __func__, groupIdx, numGroups, qos, slAvailableCnt);
@@ -138,6 +178,7 @@ static bool ApplyQosTpSlPolicy(const RaUbGetTpInfoParam &param, uint16_t slMask,
     }
 
     tpListIndexOut = 0U;
+    // groupIdx 越大 SL 越低：slRank = (numGroups - 1) - groupIdx，从 slMask 中取对应 jetty priority。
     const uint32_t slRank = (slAvailableCnt - 1U) - groupIdx;
     mappedSlOut = SlValueAtRankInMask16(slMask, slRank);
     return true;
@@ -236,7 +277,7 @@ static RdmaHandle ResolveUbRdmaHandle(const bool isSync, const uint32_t devPhyId
     return RdmaHandleManager::GetInstance().GetByIp(devPhyId, locAddr);
 }
 
-static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
+static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[kMappedIpArrayLen])
 {
     if (ipv4Str == nullptr || ipArr == nullptr) {
         return HcclResult::HCCL_E_PARA;
@@ -245,14 +286,14 @@ static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U])
     if (inet_pton(AF_INET, ipv4Str, &addr) != 1) {
         return HcclResult::HCCL_E_PARA;
     }
-    if (memset_s(ipArr, 16U, 0, 16U) != EOK) {
+    const errno_t memsetRet = memset_s(ipArr, kMappedIpArrayLen, 0, kMappedIpArrayLen);
+    if (memsetRet != EOK) {
         return HcclResult::HCCL_E_INTERNAL;
     }
-    const uint32_t ipNet = addr.s_addr;
-    ipArr[12] = static_cast<uint8_t>(ipNet & 0xFFU);
-    ipArr[13] = static_cast<uint8_t>((ipNet >> 8U) & 0xFFU);
-    ipArr[14] = static_cast<uint8_t>((ipNet >> 16U) & 0xFFU);
-    ipArr[15] = static_cast<uint8_t>((ipNet >> 24U) & 0xFFU);
+    const auto *const ipBytes = static_cast<const uint8_t *>(static_cast<const void *>(&addr.s_addr));
+    for (size_t i = 0; i < kIpv4OctetCount; ++i) {
+        ipArr[kIpv4MappedOffset + i] = ipBytes[i];
+    }
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -387,7 +428,7 @@ HcclResult TpManager::FinishGetTpInfoFromReq(RequestCtx completedReqCtx, const R
 }
 
 HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx,
-    ReqQosMap &qosReqMap, const ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo)
+    ReqQosMap &qosReqMap, ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo)
 {
     if (reqCtx.tpInfoNum == 0U) {
         qosReqMap.erase(it);
@@ -398,7 +439,7 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
     bool isPcieStd = false;
     CHK_RET(IsPcieStdMainboard(devLogicId, isPcieStd));
     if (isPcieStd) {
-        const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+        const struct HccpTpInfo *list = static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
         HCCL_INFO("[TpManager][%s] pcie std mainboard: skip GetTpAttr, devPhyId[%u] tpInfoNum[%u] mappedSl[%u] "
                   "tpHandle[%llu] param[%s].",
             __func__, devPhyId, reqCtx.tpInfoNum, kPcieStdMappedSl,
@@ -409,7 +450,7 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
         return FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, false);
     }
     if (DeviceSupportsRaGetTpAttr(devPhyId)) {
-        const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+        const struct HccpTpInfo *list = static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
         HCCL_INFO("[TpManager][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
             devPhyId, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
         try {
@@ -435,7 +476,6 @@ HcclResult TpManager::StoreTpInfoResult(const RaUbGetTpInfoParam &param, TpInfo 
     auto &infoMap = GetInfoCtxMap(param.tpProtocol);
     auto &qosMap = infoMap[param.locAddr][param.rmtAddr];
     const auto qIt = qosMap.find(qosKey);
-
     if (qIt == qosMap.end()) {
         qosMap[qosKey] = TpInfoCtx{tpInfo, 1U};
         return HcclResult::HCCL_SUCCESS;
@@ -449,7 +489,7 @@ HcclResult TpManager::StoreTpInfoResult(const RaUbGetTpInfoParam &param, TpInfo 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult TpManager::SyncGetFirstTpAttrForSlPolicy(const RaUbGetTpInfoParam &param, const uint64_t firstTpHandle,
+HcclResult TpManager::SyncGetFirstTpAttrForSlPolicy(const RaUbGetTpInfoParam &param, uint64_t firstTpHandle,
     TpAttr &tpAttr, uint32_t &attrBitmap) const
 {
     (void)memset_s(&tpAttr, sizeof(tpAttr), 0, sizeof(tpAttr));
@@ -482,7 +522,7 @@ HcclResult TpManager::RunSyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &
         return HcclResult::HCCL_E_NOT_FOUND;
     }
 
-    const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+    const struct HccpTpInfo *list = static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
     HCCL_INFO("[TpManager][%s] sync GetTpList ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].", __func__,
         devPhyId, reqCtx.tpInfoNum, static_cast<unsigned long long>(list[0].tpHandle), param.Describe().c_str());
 
@@ -535,14 +575,16 @@ HcclResult TpManager::RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo 
         case RequestCtx::ReqPhase::WAIT_TP_ATTR: {
             RequestCtx completedReqCtx = std::move(it->second);
             qosReqMap.erase(it);
+            const HcclResult completeRet = FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, true);
             reqCtxLock.unlock();
-            return FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, true);
+            return completeRet;
         }
         default: {
             RequestCtx completedReqCtx = std::move(it->second);
             qosReqMap.erase(it);
+            const HcclResult completeRet = FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, false);
             reqCtxLock.unlock();
-            return FinishGetTpInfoFromReq(std::move(completedReqCtx), param, tpInfo, false);
+            return completeRet;
         }
     }
 }
@@ -815,7 +857,7 @@ void TpManager::StartGetTpAttrForFirstTpDevice(const RaUbGetTpInfoParam &param, 
 {
     (void)memset_s(&reqCtx.tpAttr, sizeof(reqCtx.tpAttr), 0, sizeof(reqCtx.tpAttr));
     reqCtx.tpAttrBitmap = BuildGetTpAttrBitmapForSlPolicy(param.tpProtocol);
-    const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+    const struct HccpTpInfo *list = static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
     const uint64_t firstTpHandle = list[0].tpHandle;
     const RdmaHandle rdmaHandle = ResolveUbRdmaHandle(false, devPhyId, param.locAddr);
     if (!rdmaHandle) {
@@ -835,11 +877,11 @@ void TpManager::StartGetTpAttrForFirstTpDevice(const RaUbGetTpInfoParam &param, 
 }
 
 HcclResult TpManager::MapTpInfoFromTpAttr(const RaUbGetTpInfoParam &param, const RequestCtx &reqCtx, TpInfo &outTpInfo,
-    const bool isSync)
+    bool isSync)
 {
     const uint32_t tpInfoNum = reqCtx.tpInfoNum;
     const struct HccpTpInfo *baseInfoPtr =
-        reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+        static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
     const uint16_t slMask = ReadSlAvailableMask16(reqCtx.tpAttr);
     const uint32_t slAvailableCnt = CalSlAvailableCnt(slMask);
     HCCL_INFO("[TpManager][%s] after get_tp_attr: slMask[0x%04x] slAvailableCnt[%u] slBitmap[0x%x] dscp[%u] "
@@ -898,7 +940,7 @@ HcclResult TpManager::HandleCompletedRequest(const TpManager::RequestCtx reqCtx,
     CHK_RET(IsPcieStdMainboard(devLogicId, isPcieStd));
     if (isPcieStd) {
         const struct HccpTpInfo *baseInfoPtr =
-            reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+            static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
         tpInfo.tpHandle = baseInfoPtr[0].tpHandle;
         tpInfo.mappedJettyPriority = kPcieStdMappedSl;
         tpInfo.hasMappedJettyPriority = true;
@@ -909,7 +951,7 @@ HcclResult TpManager::HandleCompletedRequest(const TpManager::RequestCtx reqCtx,
         CHK_RET(MapTpInfoFromTpAttr(param, reqCtx, tpInfo, false));
     } else {
         const struct HccpTpInfo *baseInfoPtr =
-            reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
+            static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
         tpInfo.tpHandle = baseInfoPtr[0].tpHandle;
         tpInfo.hasMappedJettyPriority = false;
     }
@@ -973,8 +1015,8 @@ std::mutex& TpManager::GetReqCtxMutex(const TpProtocol tpProtocol)
     }
 }
 
-void ReleaseUbConnectionTp(const int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
-    const TpProtocol tpProtocol, TpInfo &tpInfo, const uint32_t requestQos)
+void ReleaseUbConnectionTp(int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
+    TpProtocol tpProtocol, TpInfo &tpInfo, uint32_t requestQos)
 {
     if (tpInfo.tpHandle == 0) {
         HCCL_WARNING("[TpManager][%s] skip release, tpHandle is 0, devLogicId[%d] loc[%s] rmt[%s] tpProtocol[%s] "
