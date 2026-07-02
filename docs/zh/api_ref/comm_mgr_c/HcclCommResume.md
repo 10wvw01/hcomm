@@ -55,12 +55,12 @@ uint32_t rankSize = 8;
 uint32_t deviceId = 0;
 // 生成root节点的rank标识信息
 HcclRootInfo rootInfo;
-HcclGetRootInfo(&rootInfo);
+HCCLCHECK(HcclGetRootInfo(&rootInfo));
 // 初始化通信域
 HcclComm hcclComm;
-HcclCommInitRootInfo(rankSize, &rootInfo, deviceId, &hcclComm);
+HCCLCHECK(HcclCommInitRootInfo(rankSize, &rootInfo, deviceId, &hcclComm));
 // 假设通信域已通过HcclCommSuspend接口或者acl提供的aclrtDeviceTaskAbort接口被挂起，恢复通信域
 HCCLCHECK(HcclCommResume(hcclComm));
 // 销毁通信域
-HcclCommDestroy(hcclComm);
+HCCLCHECK(HcclCommDestroy(hcclComm));
 ```
