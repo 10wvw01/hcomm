@@ -182,10 +182,10 @@ JfcHandle RdmaHandleManager::GetJfcHandle(RdmaHandle rdmaHandle, CqCreateInfo& c
             "please check input.", jfcMode.Describe().c_str());
     }
 
-    if (jfcHandleMap.find(rdmaHandle) != jfcHandleMap.end() && 
-        jfcHandleMap[rdmaHandle].find(jfcMode) != jfcHandleMap[rdmaHandle].end()) {
-        return jfcHandleMap[rdmaHandle][jfcMode];
-    }
+    // if (jfcHandleMap.find(rdmaHandle) != jfcHandleMap.end() && 
+    //     jfcHandleMap[rdmaHandle].find(jfcMode) != jfcHandleMap[rdmaHandle].end()) {
+    //     return jfcHandleMap[rdmaHandle][jfcMode];
+    // }
 
     jfcHandleMap[rdmaHandle][jfcMode] = HrtRaUbCreateJfc(rdmaHandle, cqInfo, jfcMode);
     return jfcHandleMap[rdmaHandle][jfcMode];
