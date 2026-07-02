@@ -177,6 +177,8 @@ private:
 
     void LoadInstruction(CcuRep::CcuInstrInfo &instrInfo, uint32_t dieId);
 
+    void ClearInstruction(uint16_t startInstrId, uint16_t instrCount, uint32_t dieId);
+
     void DumpResReqInfo(const CcuResReq &totalRes) const;
 
     void DumpResRepositoryInfo(const CcuResRepository &resRepo) const;
@@ -200,6 +202,13 @@ private:
     std::unordered_map<uint16_t, std::unordered_map<uint16_t, std::shared_ptr<CcuRepTranslator>>> translators;
     std::unordered_map<uint16_t, std::unordered_map<uint16_t, std::shared_ptr<CcuRepReferenceManager>>> referenceMgrs;
     CcuResPack translatorResPack;
+
+    struct PrevInstrInfo {
+        uint16_t startInstrId;
+        uint16_t instrCount;
+        bool isFuncBlock;
+    };
+    std::unordered_map<uint16_t, std::unordered_map<uint16_t, PrevInstrInfo>> prevLoadedInstrs_;
 };
 }; // namespace Hccl
 
