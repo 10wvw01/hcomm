@@ -177,6 +177,8 @@ private:
 
     void LoadInstruction(CcuRep::CcuInstrInfo &instrInfo, uint32_t dieId);
 
+    void ClearInstruction(uint16_t startInstrId, uint16_t instrCount, uint32_t dieId);
+
     void DumpResReqInfo(const CcuResReq &totalRes) const;
 
     void DumpResRepositoryInfo(const CcuResRepository &resRepo) const;
@@ -196,6 +198,8 @@ private:
 
     // 指令模块加载使用的device的内存地址
     void *instructionLoadDevMem_ = nullptr;
+    // 记录每个translator(dieId+missionId)上次加载的指令范围，用于复用translator时清除旧指令
+    std::unordered_map<uint16_t, std::unordered_map<uint16_t, std::pair<uint16_t, uint16_t>>> prevLoadedInstrs_;
     // translator实例
     std::unordered_map<uint16_t, std::unordered_map<uint16_t, std::shared_ptr<CcuRepTranslator>>> translators;
     std::unordered_map<uint16_t, std::unordered_map<uint16_t, std::shared_ptr<CcuRepReferenceManager>>> referenceMgrs;

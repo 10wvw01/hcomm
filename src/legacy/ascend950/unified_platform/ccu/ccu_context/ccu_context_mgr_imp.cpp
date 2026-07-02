@@ -639,6 +639,17 @@ void CtxMgrImp::TransRepSequenceToMicrocode(CcuCtxGroup &ctxGroup, bool isFuncBl
     for (auto &ctx : ctxGroup.ctxs) {
         auto dieId = ctx->GetDieId();
         auto missionId = ctx->GetMissionId();
+
+        // 清除同一translator上次加载的旧指令，防止CCU硬件指令残留导致跨mission指令冲突
+        auto dieIt = prevLoadedInstrs_.find(dieId);
+        if (dieIt != prevLoadedInstrs_.end()) {
+            auto missionIt = dieIt->second.find(missionId);
+            if (missionIt != dieIt->second.end()) {
+                ClearInstruction(missionIt->second.first, missionIt->second.second, dieId);
+                dieIt->second.erase(missionIt);
+            }
+        }
+
         // 翻译本ctx的REP序列
         auto instrInfo = translators[dieId][missionId]->Translate(ctx->GetRepSequence(), ctx->GetInstrId(), isFuncBlock);
 
@@ -654,6 +665,9 @@ void CtxMgrImp::TransRepSequenceToMicrocode(CcuCtxGroup &ctxGroup, bool isFuncBl
 
         // 加载指令到CCU指令空间
         LoadInstruction(instrInfo, dieId);
+
+        // 记录本次加载的指令范围
+        prevLoadedInstrs_[dieId][missionId] = {instrInfo.startInstrId, instrInfo.instrCount};
     }
     return;
 }
@@ -700,6 +714,38 @@ void CtxMgrImp::LoadInstruction(CcuRep::CcuInstrInfo &instrInfo, uint32_t dieId)
                   instrInfo.startInstrId, instrInfo.instrCount);
 
     return;
+}
+
+void CtxMgrImp::ClearInstruction(uint16_t startInstrId, uint16_t instrCount, uint32_t dieId)
+{
+    if (instrCount == 0 || instructionLoadDevMem_ == nullptr) {
+        return;
+    }
+
+    uint64_t clearSize = static_cast<uint64_t>(instrCount) * sizeof(CcuInstr);
+    std::vector<uint8_t> zeroInstrs(clearSize, 0);
+
+    HrtMemcpy(instructionLoadDevMem_, clearSize, zeroInstrs.data(), clearSize, RT_MEMCPY_HOST_TO_DEVICE);
+
+    HRaInfo info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceLogicId_));
+    struct CustomChannelInfoIn  inBuff;
+    struct CustomChannelInfoOut outBuff;
+
+    CcuDataTypeUnion tmp;
+    tmp.insinfo.resourceAddr = reinterpret_cast<uint64_t>(instructionLoadDevMem_);
+
+    inBuff.op                          = CcuOpcodeType::CCU_U_OP_SET_INSTRUCTION;
+    inBuff.offsetStartIdx              = startInstrId;
+    inBuff.data.dataInfo.udieIdx       = dieId;
+    inBuff.data.dataInfo.dataArraySize = 1;
+    inBuff.data.dataInfo.dataLen       = clearSize;
+
+    (void)memcpy_s(inBuff.data.dataInfo.dataArray, sizeof(CcuDataTypeUnion), &tmp, sizeof(CcuDataTypeUnion));
+
+    HrtRaCustomChannel(info, reinterpret_cast<void *>(&inBuff), reinterpret_cast<void *>(&outBuff));
+
+    HCCL_INFO("[CtxMgrImp]ClearInstruction: clear old instructions, startInstrId[%u], instrCount[%u], dieId[%u]",
+              startInstrId, instrCount, dieId);
 }
 
 void CtxMgrImp::DumpResReqInfo(const CcuResReq &totalRes) const
