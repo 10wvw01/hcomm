@@ -459,6 +459,11 @@ bool CommunicatorImpl::TryFastCcuLaunch(const CollOpParams &opParams, aclrtStrea
     } else {
         ExecuteFastCcuLaunch(opParams, stream, params);
     }
+    ccuParamsMapping.erase(ccuParamsMappingKey);
+    if (ccuParamsMapping.empty()) {
+        colCcuParamMapping.erase(opParams.opType);
+    }
+    colParamsNotCacheKey[opParams.opType].emplace(ccuParamsMappingKey);
     return true;
 }
 
