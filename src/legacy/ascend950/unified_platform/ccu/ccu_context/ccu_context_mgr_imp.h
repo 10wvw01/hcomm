@@ -177,6 +177,8 @@ private:
 
     void LoadInstruction(CcuRep::CcuInstrInfo &instrInfo, uint32_t dieId);
 
+    void ClearInstruction(uint16_t startInstrId, uint16_t instrCount, uint32_t dieId);
+
     void DumpResReqInfo(const CcuResReq &totalRes) const;
 
     void DumpResRepositoryInfo(const CcuResRepository &resRepo) const;

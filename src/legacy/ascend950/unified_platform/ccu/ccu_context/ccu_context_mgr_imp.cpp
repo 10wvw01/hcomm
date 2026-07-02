@@ -229,9 +229,12 @@ HcclResult CtxMgrImp::AllocInstrRes(CcuCtxGroup &ctxGroup) const
 HcclResult CtxMgrImp::ReleaseInstrRes(CcuCtxGroup &ctxGroup) const
 {
     for (auto &ctx : ctxGroup.ctxs) {
-        ResInfo insInfo(ctx->GetInstrId(), (ctx->GetInstrCount() + CcuRepTranslator::GetInstrNum()));
+        uint16_t startInstrId = ctx->GetInstrId();
+        uint16_t instrCount = ctx->GetInstrCount() + CcuRepTranslator::GetInstrNum();
         HCCL_INFO("[CtxMgrImp]ReleaseInstrRes: deviceLogicId[%d], dieId[%u], startId[%u], count[%u]", deviceLogicId_,
-                   ctx->GetDieId(), insInfo.startId, insInfo.num);
+                   ctx->GetDieId(), startInstrId, instrCount);
+        const_cast<CtxMgrImp*>(this)->ClearInstruction(startInstrId, instrCount, ctx->GetDieId());
+        ResInfo insInfo(startInstrId, instrCount);
         CHK_RET(CcuDeviceManager::ReleaseIns(deviceLogicId_, ctx->GetDieId(), insInfo));
     }
 
@@ -700,6 +703,38 @@ void CtxMgrImp::LoadInstruction(CcuRep::CcuInstrInfo &instrInfo, uint32_t dieId)
                   instrInfo.startInstrId, instrInfo.instrCount);
 
     return;
+}
+
+void CtxMgrImp::ClearInstruction(uint16_t startInstrId, uint16_t instrCount, uint32_t dieId)
+{
+    if (instrCount == 0 || instructionLoadDevMem_ == nullptr) {
+        return;
+    }
+
+    uint64_t clearSize = static_cast<uint64_t>(instrCount) * sizeof(CcuInstr);
+    std::vector<uint8_t> zeroInstrs(clearSize, 0);
+
+    HrtMemcpy(instructionLoadDevMem_, clearSize, zeroInstrs.data(), clearSize, RT_MEMCPY_HOST_TO_DEVICE);
+
+    HRaInfo info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceLogicId_));
+    struct CustomChannelInfoIn  inBuff;
+    struct CustomChannelInfoOut outBuff;
+
+    CcuDataTypeUnion tmp;
+    tmp.insinfo.resourceAddr = reinterpret_cast<uint64_t>(instructionLoadDevMem_);
+
+    inBuff.op                          = CcuOpcodeType::CCU_U_OP_SET_INSTRUCTION;
+    inBuff.offsetStartIdx              = startInstrId;
+    inBuff.data.dataInfo.udieIdx       = dieId;
+    inBuff.data.dataInfo.dataArraySize = 1;
+    inBuff.data.dataInfo.dataLen       = clearSize;
+
+    (void)memcpy_s(inBuff.data.dataInfo.dataArray, sizeof(CcuDataTypeUnion), &tmp, sizeof(CcuDataTypeUnion));
+
+    HrtRaCustomChannel(info, reinterpret_cast<void *>(&inBuff), reinterpret_cast<void *>(&outBuff));
+
+    HCCL_INFO("[CtxMgrImp]ClearInstruction: clear old instructions, startInstrId[%u], instrCount[%u], dieId[%u]",
+              startInstrId, instrCount, dieId);
 }
 
 void CtxMgrImp::DumpResReqInfo(const CcuResReq &totalRes) const
