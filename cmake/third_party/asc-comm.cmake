@@ -14,7 +14,7 @@
 
 include(ExternalProject)
 
-set(ENABLE_ASC_COMM "AUTO" CACHE STRING "Build asc-comm AICPU data plane: AUTO, ON, or OFF")
+set(ENABLE_ASC_COMM "ON" CACHE STRING "Build asc-comm AICPU data plane: AUTO, ON, or OFF")
 set_property(CACHE ENABLE_ASC_COMM PROPERTY STRINGS AUTO ON OFF)
 
 set(ASC_COMM_SOURCE_PATH "" CACHE PATH "asc-comm source root (empty: auto-detect)")
