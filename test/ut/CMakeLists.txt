@@ -73,7 +73,6 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/threads
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/hcom/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/hcom/gradient_segment
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/op_base/src/
@@ -284,6 +283,7 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/engine_ctxs
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/ccu
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/launch
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aicpu/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/net_dev

@@ -46,12 +46,12 @@ add_executable(hccl_utest_device ${hccl_utest_device_src_list})
 target_include_directories(hccl_utest_device PRIVATE
     ${UT_COMMON_INCLUDE_LIST}
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/device/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/device/
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/device/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/device/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/launch
 )
 target_compile_definitions(hccl_utest_device PRIVATE
     _GLIBCXX_USE_CXX11_ABI=0
@@ -95,12 +95,12 @@ add_executable(hccl_utest_launch_aicpu_fw ${hccl_utest_launch_aicpu_fw_src_list}
 target_include_directories(hccl_utest_launch_aicpu_fw PRIVATE
     ${UT_COMMON_INCLUDE_LIST}
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/device/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/device/
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator
     ${HCCL_CODE_ROOT}/src/coll_communicator/communicator/device/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/device/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/launch
 )
 target_compile_definitions(hccl_utest_launch_aicpu_fw PRIVATE
     _GLIBCXX_USE_CXX11_ABI=0
