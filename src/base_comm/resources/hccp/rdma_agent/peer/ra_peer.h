@@ -172,6 +172,8 @@ int RaPeerSetQpAttrTimeout(struct RaQpHandle *qpPeer, unsigned int *timeout);
 
 int RaPeerSetQpAttrRetryCnt(struct RaQpHandle *qpPeer, unsigned int *retryCnt);
 
+int RaPeerGetQpHyperFeature(struct RaQpHandle *qpPeer, struct HyperFeature *hyperFeature);
+
 int RaPeerCreateCompChannel(struct RaRdmaHandle *rdmaHandle, void** compChannel);
 
 int RaPeerDestroyCompChannel(void* compChannel);
