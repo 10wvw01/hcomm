@@ -409,7 +409,7 @@ static int ParseXml(XmlInfo *info)
             if (tag == TAG_PCI && selfClose) {
                 char busId[MAX_NAME_LEN] = {0};
                 if (inGroup && GetAttr(t, "busid", busId, sizeof(busId)) == 0) {
-                    for (unsigned int k = 0; k < MAX_NPU_COUNT; k++) {
+                    for (unsigned int k = 0; k < npuBdfCount; k++) {
                         if (strcmp(busId, npuBdfs[k]) == 0) {
                             AddNpuToGroup(&localGroups[curGroupIdx], k);
                             break;
