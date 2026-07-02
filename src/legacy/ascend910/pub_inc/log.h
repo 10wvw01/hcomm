@@ -203,7 +203,7 @@ class HcclTimer {
  
     ~HcclTimer()
     {
-        if (timerIdx < timerEntries.GetTimerEntries().size()) {
+        if (startTrack && timerIdx < timerEntries.GetTimerEntries().size()) {
             timerEntries.GetTimerEntries()[timerIdx].endTime = GetCurAicpuTimestamp();
             timerCounter--;
         }
