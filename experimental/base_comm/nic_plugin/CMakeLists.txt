@@ -43,6 +43,8 @@ function(hcomm_experimental_plugin_common target_name output_name)
     )
     target_compile_options(${target_name} PRIVATE
         -Werror
+        -Wno-unused-parameter
+        -Wno-missing-field-initializers
         -Wfloat-equal
         -Wall
         -fno-common
