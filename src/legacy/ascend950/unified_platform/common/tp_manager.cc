@@ -131,10 +131,9 @@ static bool ApplyQosTpSlPolicy(const RaUbGetTpInfoParam &param, uint16_t slMask,
         return ApplyLoopFirstTpLowestSl(param, slMask, slRawCnt, slAvailableCnt, tpListIndexOut, mappedSlOut);
     }
 
-    const uint32_t qos = param.qos & 7U;
+    const uint32_t qos = param.qos;
     const uint32_t numGroups = slAvailableCnt;
-    const uint32_t groupIdx =
-        (numGroups == 3U) ? (qos < 3U ? 0U : (qos < 5U ? 1U : 2U)) : ((qos * numGroups) / 8U);
+    const uint32_t groupIdx = TpQosResolveQosSlGroupIdx(qos, numGroups);
     if (groupIdx >= numGroups) {
         HCCL_ERROR("[TpManager][%s] groupIdx out of range: groupIdx[%u] numGroups[%u] qos[%u] slAvailableCnt[%u].",
             __func__, groupIdx, numGroups, qos, slAvailableCnt);
