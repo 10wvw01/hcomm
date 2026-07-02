@@ -141,7 +141,7 @@ TEST_F(CcuRepTranslatorTest, translate_rep_vec_success)
     EXPECT_NO_THROW(translator.Translate(repVec, 0));
 }
 
-TEST_F(CcuRepTranslatorTest, translate_build_reference_faild)
+TEST_F(CcuRepTranslatorTest, translate_build_reference_failed)
 {
     CcuRepResource res;
     auto translator = InitCcuRepResource(res);
