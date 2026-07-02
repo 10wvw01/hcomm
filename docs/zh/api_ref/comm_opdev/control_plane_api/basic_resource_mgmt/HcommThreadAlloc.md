@@ -31,7 +31,8 @@ HcommResult：接口成功返回0，其他失败。
 
 ## 约束说明
 
-调用此接口申请的thread，后续需要调用[HcommThreadFree](HcommThreadFree.md)接口释放，调用HcommThreadAlloc接口申请AICPU_TS或CPU_TS等通信引擎的线程前，必须先在同一线程上调用aclrtSetdevice接口指定deviceId。
+1. 调用此接口申请的thread，后续需要调用[HcommThreadFree](HcommThreadFree.md)接口释放，调用HcommThreadAlloc接口申请AICPU_TS或CPU_TS等通信引擎的线程前，必须先在同一线程上调用aclrtSetdevice接口指定deviceId。
+2. 该接口不支持COMM_ENGINE_AIV和COMM_ENGINE_CCU两种通信引擎。
 
 ## 调用示例
 
