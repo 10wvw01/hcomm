@@ -39,7 +39,12 @@ message(STATUS "ENABLE_ASC_COMM_AICPU_DATA_PLANE=${ENABLE_ASC_COMM_AICPU_DATA_PL
 
 set(HCOMM_DIR         "${CMAKE_CURRENT_SOURCE_DIR}")
 set(ASC_COMM_SOURCE_DIR "${HCOMM_DIR}/third_party/asc-comm" CACHE PATH "asc-comm source tree path")
-set(HCC_TOOLCHAIN_DIR "${ASCEND_CANN_PACKAGE_PATH}/toolkit/toolchain/hcc")
+set(HCC_TOOLCHAIN_ROOT "${ASCEND_CANN_PACKAGE_PATH}")
+get_filename_component(HCC_TOOLCHAIN_ROOT_NAME "${HCC_TOOLCHAIN_ROOT}" NAME)
+if(HCC_TOOLCHAIN_ROOT_NAME MATCHES "^(aarch64|arm64|x86_64)-linux$")
+    get_filename_component(HCC_TOOLCHAIN_ROOT "${HCC_TOOLCHAIN_ROOT}" DIRECTORY)
+endif()
+set(HCC_TOOLCHAIN_DIR "${HCC_TOOLCHAIN_ROOT}/toolkit/toolchain/hcc")
 set(HCC_CXX_COMPILER  "${HCC_TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-g++")
 set(HCC_C_COMPILER    "${HCC_TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-gcc")
 set(HCC_C_AR          "${HCC_TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-ar")
