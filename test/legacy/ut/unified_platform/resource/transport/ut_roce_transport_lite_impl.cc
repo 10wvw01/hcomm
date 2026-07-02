@@ -119,9 +119,10 @@ static std::vector<char> BuildSqUniqueId(const RdmaSqContextLite &sqCtx)
     bs << sqCtx.depth;
     bs << sqCtx.headAddr;
     bs << sqCtx.tailAddr;
-    bs << sqCtx.sl;
     bs << sqCtx.dbVa;
-    bs << sqCtx.dbMode;
+    bs << sqCtx.softDbVa;
+    bs << sqCtx.sl;
+    bs << sqCtx.mtu_shift;
     std::vector<char> result;
     bs.Dump(result);
     return result;
@@ -137,7 +138,6 @@ static std::vector<char> BuildCqUniqueId(const RdmaCqContextLite &cqCtx)
     bs << cqCtx.headAddr;
     bs << cqCtx.tailAddr;
     bs << cqCtx.dbVa;
-    bs << cqCtx.dbMode;
     std::vector<char> result;
     bs.Dump(result);
     return result;
@@ -172,7 +172,8 @@ static std::vector<char> BuildConnUniqueIds(u32 connNum)
         sq.tailAddr = 0x20008;
         sq.sl = 0;
         sq.dbVa = 0x30000;
-        sq.dbMode = 0;
+        sq.softDbVa = 0x70000;
+        sq.mtu_shift = 3;
 
         RdmaCqContextLite cq{};
         cq.cqn = 2 + i;
@@ -182,7 +183,6 @@ static std::vector<char> BuildConnUniqueIds(u32 connNum)
         cq.headAddr = 0x50000;
         cq.tailAddr = 0x50008;
         cq.dbVa = 0x60000;
-        cq.dbMode = 0;
 
         std::vector<char> singleConn = BuildSingleConnUniqueId(1, sq, cq);
         result.insert(result.end(), singleConn.begin(), singleConn.end());
