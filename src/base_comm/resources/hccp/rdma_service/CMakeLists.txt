@@ -24,7 +24,7 @@ set(RS_SOURCE_LIST
     rs_drv_rdma.c
     rs_drv_socket.c
     dl_ibverbs_function.c
-    dl_nda_function.c
+    dl_ibv_extend_function.c
     hccp_dl.c
     ctx/dl_net_function.c
     ctx/dl_ccu_function.c

@@ -10,7 +10,7 @@
 
 #include <pthread.h>
 #include "ra_rs_err.h"
-#include "dl_nda_function.h"
+#include "dl_ibv_extend_function.h"
 #include "dl_ibverbs_function.h"
 
 static pthread_mutex_t gRoceUserApiLock = PTHREAD_MUTEX_INITIALIZER;
@@ -81,6 +81,8 @@ struct RsHrnOps gHrnOps = {
     .rsRoceSetQpLbValue = roce_set_qp_lb_value,
     .rsRoceGetQpLbValue = roce_get_qp_lb_value,
     .rsRoceGetQpNum = roce_get_qp_num,
+    .rsRoceQueryQpSupportedHyroceFeature = roce_query_qp_supported_hyroce_feature,
+    .rsRoceNegoQpHyroceFeature = roce_nego_qp_hyroce_feature,
 };
 #endif
 
@@ -485,6 +487,12 @@ STATIC int RsHrnIbvApiInit(void)
         HccpDlsym(gHrnApiHandle, "roce_get_qp_lb_value");
     gHrnOps.rsRoceGetQpNum = (int (*)(struct ibv_context *context, int *qpNum))
         HccpDlsym(gHrnApiHandle, "roce_get_qp_num");
+    gHrnOps.rsRoceQueryQpSupportedHyroceFeature = (int (*)(struct ibv_context *context, struct ibv_qp *qp,
+        struct hyroce_config_attr *attr, struct ibv_hyroce_feature *feature))
+        HccpDlsym(gHrnApiHandle, "roce_query_qp_supported_hyroce_feature");
+    gHrnOps.rsRoceNegoQpHyroceFeature = (int (*)(struct ibv_context *context, struct ibv_qp *qp,
+        const struct ibv_hyroce_feature *input, struct ibv_hyroce_feature *output, uint32_t *needMoreNego))
+        HccpDlsym(gHrnApiHandle, "roce_nego_qp_hyroce_feature");
 #endif
     return 0;
 }
@@ -549,9 +557,9 @@ DL_ATTRI_VISI_DEF int RsApiInit(void)
         RsCloseIbverbsSo();
         return ret;
     }
-    ret = RsNdaApiInit();
+    ret = RsIbvExtendApiInit();
     if (ret != 0) {
-        hccp_err("RsHrnApiInit failed! ret=[%d]", ret);
+        hccp_err("RsIbvExtendApiInit failed! ret=[%d]", ret);
         RsCloseHrnSo();
         RsCloseIbverbsSo();
         return ret;
@@ -562,7 +570,7 @@ DL_ATTRI_VISI_DEF int RsApiInit(void)
         hccp_err("rs_roce_user_api_init failed! ret=[%d]", ret);
         RsCloseHrnSo();
         RsCloseIbverbsSo();
-        RsNdaApiDeinit();
+        RsIbvExtendApiDeinit();
         return ret;
     }
 #endif
@@ -574,7 +582,7 @@ DL_ATTRI_VISI_DEF void RsApiDeinit(void)
 {
     RsCloseIbverbsSo();
     RsCloseHrnSo();
-    RsNdaApiDeinit();
+    RsIbvExtendApiDeinit();
     RsCloseRoceUserSo();
     return;
 }
@@ -1165,4 +1173,24 @@ int RsRoceGetQpNum(struct ibv_context *context, int *qpNum)
         return 0;
     }
     return gHrnOps.rsRoceGetQpNum(context, qpNum);
+}
+
+int RsRoceQueryQpSupportedHyroceFeature(struct ibv_context *context, struct ibv_qp *qp,
+    struct hyroce_config_attr *attr, struct ibv_hyroce_feature *feature)
+{
+    if (gHrnOps.rsRoceQueryQpSupportedHyroceFeature == NULL) {
+        hccp_run_warn("rsRoceQueryQpSupportedHyroceFeature is null");
+        return 0;
+    }
+    return gHrnOps.rsRoceQueryQpSupportedHyroceFeature(context, qp, attr, feature);
+}
+
+int RsRoceNegoQpHyroceFeature(struct ibv_context *context, struct ibv_qp *qp,
+    const struct ibv_hyroce_feature *input, struct ibv_hyroce_feature *output, uint32_t *needMoreNego)
+{
+    if (gHrnOps.rsRoceNegoQpHyroceFeature == NULL) {
+        hccp_run_warn("rsRoceNegoQpHyroceFeature is null");
+        return -ENOTSUPP;
+    }
+    return gHrnOps.rsRoceNegoQpHyroceFeature(context, qp, input, output, needMoreNego);
 }

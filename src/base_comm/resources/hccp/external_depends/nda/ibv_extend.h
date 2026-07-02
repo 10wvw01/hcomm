@@ -365,6 +365,12 @@ struct ibv_hyroce_feature {
     uint8_t resv[61];      /* 预留字段，用于未来扩展特性 */
 };
 
+struct hyroce_config_attr {
+    uint32_t sl;
+    uint32_t tc;
+    uint32_t resv[32];
+};
+
 /* 多路径(Multi-Path)配置参数结构体 */
 struct ibv_mp_config {
     uint32_t flowlet_pkg_num;       /* 每个子流(flowlet)的包个数，用于流切分 */
