@@ -23,7 +23,6 @@ typedef enum {
 针对Ascend 950PR/Ascend 950DT，支持的通信引擎如下：
 
   - COMM_ENGINE_CPU
-  - COMM_ENGINE_AICPU
   - COMM_ENGINE_AICPU_TS
   - COMM_ENGINE_AIV
   - COMM_ENGINE_CCU

@@ -45,7 +45,7 @@ typedef enum {
     
 针对Atlas A3 训练系列产品/Atlas A3 推理系列产品，各通信引擎支持的通信协议如下：
 
-  - COMM_ENGINE_AICPU_TS: 
+  - COMM_ENGINE_AICPU_TS
     - COMM_PROTOCOL_ROCE
     - COMM_PROTOCOL_HCCS
     - COMM_PROTOCOL_HCCS_ONLY
