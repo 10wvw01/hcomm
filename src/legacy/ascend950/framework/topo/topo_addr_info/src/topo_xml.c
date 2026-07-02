@@ -338,9 +338,12 @@ static int ParseXml(XmlInfo *info)
                     top > 0 && depth[top - 1] == tag) {
                     bool parentIsGroup = (top >= 2) &&
                         (depth[top - 2] == TAG_PCI || depth[top - 2] == TAG_UB);
+                    bool wasInGroup = inGroup;
                     if (!parentIsGroup) {
                         inGroup = false;
                     }
+                    fprintf(stderr, "  GROUP_CLOSE: %s top=%u parentIsGroup=%d inGroup %d->%d\n",
+                            (tag == TAG_PCI ? "PCI" : "UB"), top, parentIsGroup, wasInGroup, inGroup);
                 }
                 if (top > 0 && depth[top - 1] == tag) {
                     top--;
@@ -369,16 +372,22 @@ static int ParseXml(XmlInfo *info)
                             curGroupIdx = localGroupCount;
                             localGroupCount++;
                             inGroup = true;
+                            fprintf(stderr, "  GROUP_OPEN: %s %u -> group %u (parentIsGroup=%d top=%u)\n",
+                                    (tag == TAG_PCI ? "PCI" : "UB"), localGroupCount - 1, curGroupIdx, parentIsGroup, top);
                         }
                         PushTag(selfClose, depth, &top, tag);
                     } else {
-                        /* 自闭合 PCI → 检查是否是 NPU（PCIE 格式）
-                         * 匹配 XML 中 busid 与硬件 BDF，匹配成功则加入亲和分组 */
+                        /* 自闭合 PCI → 检查是否是 NPU（PCIE 格式） */
                         char busId[MAX_NAME_LEN] = {0};
-                        if (inGroup && GetAttr(t, "busid", busId, sizeof(busId)) == 0) {
+                        int attrRet = GetAttr(t, "busid", busId, sizeof(busId));
+                        fprintf(stderr, "  SELF_PCI: inGroup=%d curGrp=%u busid=[%s] GetAttr=%d npuCnt=%u\n",
+                                inGroup, curGroupIdx, busId, attrRet, npuBdfCount);
+                        if (inGroup && attrRet == 0) {
                             for (unsigned int k = 0; k < npuBdfCount; k++) {
+                                fprintf(stderr, "    bdfs[%u]=[%s]\n", k, npuBdfs[k]);
                                 if (strcmp(busId, npuBdfs[k]) == 0) {
                                     AddNpuToGroup(&localGroups[curGroupIdx], k);
+                                    fprintf(stderr, "    => MATCHED npu %u added to group %u\n", k, curGroupIdx);
                                     break;
                                 }
                             }
