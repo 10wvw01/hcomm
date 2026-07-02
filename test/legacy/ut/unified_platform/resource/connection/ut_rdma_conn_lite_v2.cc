@@ -29,8 +29,9 @@ static std::vector<char> BuildSqUniqueId(const RdmaSqContextLite &sqCtx)
     bs << sqCtx.headAddr;
     bs << sqCtx.tailAddr;
     bs << sqCtx.dbVa;
-    bs << sqCtx.dbMode;
+    bs << sqCtx.softDbVa;
     bs << sqCtx.sl;
+    bs << sqCtx.mtu_shift;
     std::vector<char> result;
     bs.Dump(result);
     return result;
@@ -46,7 +47,6 @@ static std::vector<char> BuildCqUniqueId(const RdmaCqContextLite &cqCtx)
     bs << cqCtx.headAddr;
     bs << cqCtx.tailAddr;
     bs << cqCtx.dbVa;
-    bs << cqCtx.dbMode;
     std::vector<char> result;
     bs.Dump(result);
     return result;
@@ -79,7 +79,8 @@ static RdmaSqContextLite MakeDefaultSqContext()
     sq.tailAddr = 0x20008;
     sq.sl = 0;
     sq.dbVa = 0x30000;
-    sq.dbMode = 0;
+    sq.softDbVa = 0x70000;
+    sq.mtu_shift = 3;
     return sq;
 }
 
@@ -93,7 +94,6 @@ static RdmaCqContextLite MakeDefaultCqContext()
     cq.headAddr = 0x50000;
     cq.tailAddr = 0x50008;
     cq.dbVa = 0x60000;
-    cq.dbMode = 0;
     return cq;
 }
 
@@ -163,9 +163,9 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_DmaMode_Expect_Correct)
 TEST_F(RdmaConnLiteV2Test, Ut_When_SqContext_Expect_Valid)
 {
     std::cout << "Start Ut_When_SqContext_Expect_Valid" << std::endl;
-    
+
     RdmaConnLiteV2 connLite(uniqueId_);
-    
+
     EXPECT_EQ(connLite.sqContext.qpn, sqCtx_.qpn);
     EXPECT_EQ(connLite.sqContext.sqVa, sqCtx_.sqVa);
     EXPECT_EQ(connLite.sqContext.wqeSize, sqCtx_.wqeSize);
@@ -174,17 +174,18 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_SqContext_Expect_Valid)
     EXPECT_EQ(connLite.sqContext.tailAddr, sqCtx_.tailAddr);
     EXPECT_EQ(connLite.sqContext.sl, sqCtx_.sl);
     EXPECT_EQ(connLite.sqContext.dbVa, sqCtx_.dbVa);
-    EXPECT_EQ(connLite.sqContext.dbMode, sqCtx_.dbMode);
-    
+    EXPECT_EQ(connLite.sqContext.softDbVa, sqCtx_.softDbVa);
+    EXPECT_EQ(connLite.sqContext.mtu_shift, sqCtx_.mtu_shift);
+
     std::cout << "End Ut_When_SqContext_Expect_Valid" << std::endl;
 }
 
 TEST_F(RdmaConnLiteV2Test, Ut_When_CqContext_Expect_Valid)
 {
     std::cout << "Start Ut_When_CqContext_Expect_Valid" << std::endl;
-    
+
     RdmaConnLiteV2 connLite(uniqueId_);
-    
+
     EXPECT_EQ(connLite.cqContext.cqn, cqCtx_.cqn);
     EXPECT_EQ(connLite.cqContext.cqVa, cqCtx_.cqVa);
     EXPECT_EQ(connLite.cqContext.cqeSize, cqCtx_.cqeSize);
@@ -192,8 +193,7 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_CqContext_Expect_Valid)
     EXPECT_EQ(connLite.cqContext.headAddr, cqCtx_.headAddr);
     EXPECT_EQ(connLite.cqContext.tailAddr, cqCtx_.tailAddr);
     EXPECT_EQ(connLite.cqContext.dbVa, cqCtx_.dbVa);
-    EXPECT_EQ(connLite.cqContext.dbMode, cqCtx_.dbMode);
-    
+
     std::cout << "End Ut_When_CqContext_Expect_Valid" << std::endl;
 }
 
@@ -222,7 +222,8 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_LargeValues_Expect_Correct)
     sqMax.tailAddr = UINT64_MAX;
     sqMax.sl = UINT8_MAX;
     sqMax.dbVa = UINT64_MAX;
-    sqMax.dbMode = INT8_MAX;
+    sqMax.softDbVa = UINT64_MAX;
+    sqMax.mtu_shift = UINT8_MAX;
 
     RdmaCqContextLite cqMax{};
     cqMax.cqn = UINT32_MAX;
@@ -232,7 +233,6 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_LargeValues_Expect_Correct)
     cqMax.headAddr = UINT64_MAX;
     cqMax.tailAddr = UINT64_MAX;
     cqMax.dbVa = UINT64_MAX;
-    cqMax.dbMode = INT8_MAX;
 
     std::vector<char> testId = BuildRdmaConnLiteV2UniqueId(2, sqMax, cqMax);
     RdmaConnLiteV2 connLite(testId);
@@ -259,22 +259,22 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_MultipleInstances_Expect_Independent)
     std::cout << "End Ut_When_MultipleInstances_Expect_Independent" << std::endl;
 }
 
-TEST_F(RdmaConnLiteV2Test, Ut_When_DbModeSw_Expect_Correct)
+TEST_F(RdmaConnLiteV2Test, Ut_When_softDbVa_Expect_Correct)
 {
-    std::cout << "Start Ut_When_DbModeSw_Expect_Correct" << std::endl;
-    
+    std::cout << "Start Ut_When_softDbVa_Expect_Correct" << std::endl;
+
     RdmaSqContextLite sqSw = MakeDefaultSqContext();
-    sqSw.dbMode = 1;
+    sqSw.softDbVa = 0xABCD0000;
     RdmaCqContextLite cqSw = MakeDefaultCqContext();
-    cqSw.dbMode = 1;
-    
+    cqSw.dbVa = 0xDCBA0000;
+
     std::vector<char> testId = BuildRdmaConnLiteV2UniqueId(0, sqSw, cqSw);
     RdmaConnLiteV2 connLite(testId);
-    
-    EXPECT_EQ(connLite.sqContext.dbMode, 1);
-    EXPECT_EQ(connLite.cqContext.dbMode, 1);
-    
-    std::cout << "End Ut_When_DbModeSw_Expect_Correct" << std::endl;
+
+    EXPECT_EQ(connLite.sqContext.softDbVa, 0xABCD0000u);
+    EXPECT_EQ(connLite.cqContext.dbVa, 0xDCBA0000u);
+
+    std::cout << "End Ut_When_softDbVa_Expect_Correct" << std::endl;
 }
 
 TEST_F(RdmaConnLiteV2Test, Ut_When_Write_SmallSize_Expect_SingleSlice)
