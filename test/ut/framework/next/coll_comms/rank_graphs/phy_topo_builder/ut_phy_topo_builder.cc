@@ -170,11 +170,21 @@ TEST_F(PhyTopoBuilderTest, Ut_PhyTopoBuilder_When_ValidTopoPath_Expect_ReturnEdg
 }
 
 
-TEST_F(PhyTopoBuilderTest, Ut_PhyTopoBuilder_When_EdgeRepeat_Expect_Expection)
+TEST_F(PhyTopoBuilderTest, Ut_PhyTopoBuilder_When_EdgeRepeat_Expect_ReturnEdgeNum)
 {
     std::string topoPath = "./test_topo_stub";
     MOCKER_CPP(&PhyTopoBuilder::LoadTopoInfo).stubs().will(invoke(LoadTopoInfoWithRepeatEdge));
-    EXPECT_THROW(PhyTopoBuilderBuildStub(topoPath), std::exception);
+    std::unique_ptr<PhyTopo> phyTopo = PhyTopoBuilderBuildStub(topoPath);
+    auto graph = phyTopo->GetTopoGraph(0);
+    ASSERT_NE(graph, nullptr);
+
+    size_t totalEdgeNum = 0;
+    for (const auto &srcEntry : graph->edges) {
+        for (const auto &dstEntry : srcEntry.second) {
+            totalEdgeNum += dstEntry.second.size();
+        }
+    }
+    EXPECT_EQ(totalEdgeNum, 4);
 }
 
 TEST_F(PhyTopoBuilderTest, Ut_PhyTopoBuilder_When_DiffProtocols_Expect_ReturnEdgeNum)
