@@ -250,6 +250,8 @@ private:
     // Cached memory ranges
     std::vector<uint64_t> cachedBaseAddrs_;
     std::vector<uint64_t> cachedMemSizes_;
+    std::vector<bool> needLocTokenIdFlags_;
+    std::vector<bool> needRmtTokenIdAndValueFlags_;
 };
 
 } // namespace hcomm
