@@ -446,6 +446,21 @@ static int ParseXml(XmlInfo *info)
         return -1;
     }
 
+    /* 调试：输出每个亲和组的 NPU/NIC 详情 */
+    fprintf(stderr, "[topo_xml] parsed OK: %u groups, %u NICs, %u NPUs total\n",
+            localGroupCount, localNicCount, npuBdfCount);
+    for (unsigned int gi = 0; gi < localGroupCount; gi++) {
+        fprintf(stderr, "  group[%u]: npuCnt=%u [", gi, localGroups[gi].npuCnt);
+        for (unsigned int ni = 0; ni < localGroups[gi].npuCnt; ni++) {
+            fprintf(stderr, "%s%u", (ni > 0 ? "," : ""), localGroups[gi].npuIds[ni]);
+        }
+        fprintf(stderr, "] nicCnt=%u [", localGroups[gi].nicCnt);
+        for (unsigned int ni = 0; ni < localGroups[gi].nicCnt; ni++) {
+            fprintf(stderr, "%s%s", (ni > 0 ? "," : ""), localNicNames[localGroups[gi].nicIdx[ni]]);
+        }
+        fprintf(stderr, "]\n");
+    }
+
     /* 解析完成，将局部结果提交到 info */
     info->nicCount = localNicCount;
     (void)memcpy_s(info->nicNames, sizeof(info->nicNames),
@@ -616,6 +631,8 @@ static int RoundRobinMatch(unsigned int phyId, const XmlInfo *info,
                 }
                 if (hasNpu && hasNic) {
                     affined = true;
+                    fprintf(stderr, "  MATCH: npu[%u] <-> nic[%s] (group %u, nicIdx %u)\n",
+                            npuId, info->nicNames[nicIdx], g, nicIdx);
                     break;
                 }
             }
@@ -627,7 +644,11 @@ static int RoundRobinMatch(unsigned int phyId, const XmlInfo *info,
                 break;
             }
         }
+        if (assignment[npuId][0] == '\0') {
+            fprintf(stderr, "  NO MATCH: npu[%u] has no affined NIC\n", npuId);
+        }
     }
+    fprintf(stderr, "  target npuId=%u assigned NIC=[%s]\n", phyId, assignment[phyId]);
 
     if (phyId < MAX_NPU_COUNT && assignment[phyId][0] != '\0') {
         return strcpy_s(outHca, outLen, assignment[phyId]);
