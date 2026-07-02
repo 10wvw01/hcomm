@@ -172,7 +172,7 @@ TEST_F(CcuRepContextTest, CollectProfilingReps_LoopGroup)
     CcuLoopGroupConfig grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
-    auto loopGroupPtr = std::make_shared<CcuRepLoopGroupBundle>(grpCfg, parallelParam, offsetParam);
+    auto loopGroupPtr = std::make_shared<CcuRepLoopGroupBundle>(&insGen, grpCfg, parallelParam, offsetParam);
     context.CollectProfilingReps(loopGroupPtr);
     EXPECT_EQ(context.GetLGProfilingInfo().lgProfilingReps.size(), 1U);
 }

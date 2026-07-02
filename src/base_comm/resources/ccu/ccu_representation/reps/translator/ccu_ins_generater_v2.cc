@@ -929,13 +929,14 @@ HcclResult CcuInsGeneraterV2::CcuRepJumpLTTranslate(CcuKernel* ccuKernel, CcuIns
                                     jumpLTPtr->GetExpectedVar(), ConditionType::LESS_THAN);
 }
 
-#if 0
+
 HcclResult CcuInsGeneraterV2::CcuRepLoopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoop* loopPtr)
 {
     (void)curInstrId;
-    std::shared_ptr<CcuRepLoopBlock> loopBlock = loopPtr->GetLoopBlock();
+    auto loopBlock = loopPtr->GetLoopBlock();
+    // TODO: 检查loopBlock空指针情况
     CcuV2::Loop(instr++, loopBlock->StartInstrId(), loopBlock->StartInstrId() + loopBlock->InstrCount() - 1,
-                loopPtr->GetLoopIterNum().Id(), loopPtr->GetLoopGsaOffset().Id(), loopPtr->GetLoopParam().Id());
+                loopPtr->GetLoopIterNum().Id(), loopPtr->GetLoopGsaOffset().Id(), loopPtr->GetLoopParam()->Id());
     return HcclResult::HCCL_SUCCESS;
 }
  
@@ -944,7 +945,8 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopCallTranslate(CcuKernel* ccuKernel, CcuI
     (void)curInstrId;
     (void)dep;
     std::vector<CcuRepArg> &inArgs = loopCallPtr->GetInArgs();
-    std::shared_ptr<CcuRepLoopBlock> loopBlock = loopCallPtr->GetLoopBlock();
+    auto loopBlock = loopCallPtr->GetLoopBlock();
+    // TODO: 检查loopCallPtr空指针情况
  
     for (uint32_t i = 0; i < inArgs.size(); i++) {
         if (inArgs[i].type == CcuArgType::VARIABLE && loopBlock->GetArg(i).type == CcuArgType::VARIABLE) {
@@ -998,16 +1000,16 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopCallTranslate(CcuKernel* ccuKernel, CcuI
     return HcclResult::HCCL_SUCCESS;
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepLoopGroupTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
-    CcuRepLoopGroup* loopGroupPtr, const TransDep &dep, uint32_t loopInsInterv)
-{
-    // 这是个非常危险的操作，需要谨慎使用
-    // 依赖于LoopGroupCall的实现
-    // LoopGroup所指向的Loop的位置为当前指令Id + 3
-    CcuV2::LoopGroup(instr++, curInstrId + loopInsInterv, loopGroupPtr->GetParallelParam().Id(),
-                     loopGroupPtr->GetOffsetParam().Id(), dep.reserveXnId);
-    return HcclResult::HCCL_SUCCESS;
-}
+// HcclResult CcuInsGeneraterV2::CcuRepLoopGroupTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
+//     CcuRepLoopGroup* loopGroupPtr, const TransDep &dep, uint32_t loopInsInterv)
+// {
+//     // 这是个非常危险的操作，需要谨慎使用
+//     // 依赖于LoopGroupCall的实现
+//     // LoopGroup所指向的Loop的位置为当前指令Id + 3
+//     CcuV2::LoopGroup(instr++, curInstrId + loopInsInterv, loopGroupPtr->GetParallelParam().Id(),
+//                      loopGroupPtr->GetOffsetParam().Id(), dep.reserveXnId);
+//     return HcclResult::HCCL_SUCCESS;
+// }
  
 HcclResult CcuInsGeneraterV2::CcuRepSetLoopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepSetLoop* setLoopPtr)
 {
@@ -1016,7 +1018,7 @@ HcclResult CcuInsGeneraterV2::CcuRepSetLoopTranslate(CcuKernel* ccuKernel, CcuIn
     CcuV2::LoadImdToXn(instr++, setLoopPtr->loopParam.Id(), setLoopPtr->executor.Id());
     return HcclResult::HCCL_SUCCESS;
 }
-#endif
+
  
 HcclResult CcuInsGeneraterV2::CcuRepLoadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoad* loadPtr, const TransDep &dep)
 {
