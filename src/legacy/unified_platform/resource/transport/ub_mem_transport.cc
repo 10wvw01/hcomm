@@ -463,6 +463,11 @@ TransportStatus UbMemTransport::GetStatus()
     }
 
     if (!IsSocketReady()) {
+        // socket 没 connect 上时(INIT/CONNECTING, baseStatus 还不是 SOCKET_OK) sleep 1ms,
+        // 避免 sync HDC 轮询冲高 Ctrl CPU; handshake 中(SENDING/RECEIVING, baseStatus==SOCKET_OK)不 sleep。
+        if (baseStatus != TransportStatus::SOCKET_OK) {
+            SaluSleep(ONE_MILLISECOND_OF_USLEEP);
+        }
         return baseStatus;
     }
 
