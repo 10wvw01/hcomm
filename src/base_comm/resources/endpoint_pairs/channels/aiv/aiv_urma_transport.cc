@@ -135,10 +135,6 @@ void AivUrmaTransport::GetSqContext()
         sqContext.type = SQ_CONTEXT_TYPE_UB_JFS;
         sqContext.contextInfo.ubJfs.wqeSize = WQE_SIZE;
         conn->SetSqContextInfo(sqContext);
-        sqContext.contextInfo.ubJfs.headAddr =
-            reinterpret_cast<uint64_t>(sqPiMem_.ptr()) + static_cast<uint64_t>(i) * QUEUE_INDEX_MEM_UNIT_SIZE;
-        sqContext.contextInfo.ubJfs.tailAddr =
-            reinterpret_cast<uint64_t>(sqCiMem_.ptr()) + static_cast<uint64_t>(i) * QUEUE_INDEX_MEM_UNIT_SIZE;
         sqContextVec_[i] = sqContext;
     }
 }
@@ -160,10 +156,6 @@ void AivUrmaTransport::GetCqContext()
         CqContext cqContext{};
         cqContext.type = CQ_CONTEXT_TYPE_UB_JFC;
         conn->SetCqContextInfo(cqContext);
-        cqContext.contextInfo.ubJfc.headAddr =
-            reinterpret_cast<uint64_t>(cqPiMem_.ptr()) + static_cast<uint64_t>(i) * QUEUE_INDEX_MEM_UNIT_SIZE;
-        cqContext.contextInfo.ubJfc.tailAddr =
-            reinterpret_cast<uint64_t>(cqCiMem_.ptr()) + static_cast<uint64_t>(i) * QUEUE_INDEX_MEM_UNIT_SIZE;
         cqContextVec_[i] = cqContext;
     }
 }
