@@ -82,16 +82,31 @@ set(ASC_COMM_INSTALLED_JSON
     "${ASC_COMM_INSTALL_DIR}/${INSTALL_CCL_KERNEL_JSON_DIR}/config/ccl_kernel.json")
 
 # 透传关键变量，保证 asc-comm 与 hcomm device 使用同一套工具链和 CANN 环境
+set(_asc_comm_cann_prefix "${ASCEND_INSTALL_PATH}")
+if(NOT _asc_comm_cann_prefix)
+    set(_asc_comm_cann_prefix "${ASCEND_CANN_PACKAGE_PATH}")
+endif()
+set(_asc_comm_cann_package_path "${ASCEND_CANN_PACKAGE_PATH}")
+if(NOT _asc_comm_cann_package_path)
+    set(_asc_comm_cann_package_path "${_asc_comm_cann_prefix}")
+endif()
 set(_asc_comm_cmake_args
     -DCMAKE_INSTALL_PREFIX=${ASC_COMM_INSTALL_DIR}
     -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
-    -DASCEND_INSTALL_PATH=${ASCEND_INSTALL_PATH}
-    -DASCEND_CANN_PACKAGE_PATH=${ASCEND_CANN_PACKAGE_PATH}
     -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}
     -DBUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}
     -DENABLE_AICPU_DATA_PLANE=ON
     -DENABLE_BUILD_AARCH=${ENABLE_BUILD_AARCH}
 )
+if(_asc_comm_cann_prefix)
+    list(APPEND _asc_comm_cmake_args
+        -DASCEND_INSTALL_PATH=${_asc_comm_cann_prefix}
+        -DCMAKE_PREFIX_PATH=${_asc_comm_cann_prefix}
+    )
+endif()
+if(_asc_comm_cann_package_path)
+    list(APPEND _asc_comm_cmake_args -DASCEND_CANN_PACKAGE_PATH=${_asc_comm_cann_package_path})
+endif()
 
 # 工具链透传（asc-comm 需与 hcomm device 同样交叉编译）
 # 优先使用 hcomm device 的 toolchain file，保证两边编译器/toolchain 完全一致；
