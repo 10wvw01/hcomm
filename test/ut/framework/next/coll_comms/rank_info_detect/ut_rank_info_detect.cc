@@ -54,6 +54,7 @@ void FillHostWhiteList(Whitelist *whitelist, std::vector<IpAddress> &whiteList)
     (void)whitelist;
     whiteList = ReturnLocalHostWhitelist();
 }
+
 } // namespace
 
 class RankInfoDetectTest : public testing::Test {
@@ -219,7 +220,7 @@ TEST_F(RankInfoDetectTest, Ut_ServerInit_When_AutoPort_Expect_Right)
         .stubs()
         .with(mockcpp::any())
         .will(returnValue(false)) // 第1次调用: 60000 端口失败
-        .then(returnValue(true)); // 第2次调用: 60001 端口成功   
+        .then(returnValue(true)); // 第2次调用: 60001 端口成功
 
     // Mock Socket::GetListenPort 返回实际监听端口
     MOCKER_CPP(&Socket::GetListenPort)
