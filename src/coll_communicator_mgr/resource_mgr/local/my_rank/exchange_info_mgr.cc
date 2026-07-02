@@ -87,8 +87,7 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
     const std::vector<HcommChannelDesc> &hcommDescs,
     uint32_t channelNum,
     CollCommConfigConsistency &collCommConfigConsistency,
-    [[maybe_unused]] const std::string &commTag,
-    CommEngine engine)
+    [[maybe_unused]] const std::string &commTag)
 {
     std::vector<Hccl::Socket*> sockets;
     std::vector<u32> remoteRanks;
@@ -113,7 +112,7 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
     }
 
     // 交换HCCL算子信息 ======
-    CHK_RET(ExchangeUserInfo(sockets, remoteRanks, roles, collCommConfigConsistency, engine));
+    CHK_RET(ExchangeUserInfo(sockets, remoteRanks, roles, collCommConfigConsistency));
     CHK_RET(collCommConfigConsistency.ResetExchangeInfo());
 
     return HCCL_SUCCESS;
@@ -123,11 +122,10 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfo(
     const std::vector<Hccl::Socket*> &sockets,
     const std::vector<u32> &remoteRanks,
     const std::vector<HcommSocketRole> &roles,
-    CollCommConfigConsistency &collCommConfigConsistency,
-    CommEngine engine)
+    CollCommConfigConsistency &collCommConfigConsistency)
 {
-    // host 网卡使用同步方式建链
-    if (engine == COMM_ENGINE_CPU) {
+    // TODO: host 网卡使用 PEER 模式同步收发接口
+    if (true) {
         return ExchangeUserInfoDpu(sockets, remoteRanks, roles, collCommConfigConsistency);
     }
 

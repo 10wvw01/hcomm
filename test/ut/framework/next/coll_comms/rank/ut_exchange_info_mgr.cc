@@ -126,3 +126,48 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
     ret = exchangeInfoMgr.BatchExchangeAndCheckConsistency(channelDescs, hcommDescVec, 1, collCommConfigConsistency, "test_tag");
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
+
+// host 网卡场景，使用PEER模式消息收发接口，模拟交换信息成功
+TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Success_On_Dpu)
+{
+    // 初始化通信域
+    HcclResult ret = HCCL_SUCCESS;
+    std::shared_ptr<hccl::hcclComm> hcclCommPtr = std::make_shared<hccl::hcclComm>();
+    ASSERT_EQ(InitCollComm(hcclCommPtr), HCCL_SUCCESS);
+
+    // 添加交换信息
+    hccl::CollComm* collComm = hcclCommPtr->GetCollComm();
+    hccl::MyRank* myRank = collComm->GetMyRank();
+    CollCommConfigConsistency &collCommConfigConsistency = myRank->GetCollCommConfigConsistency();
+    std::vector<u8> localData = {0xDE, 0xAD, 0xBE, 0xEF};
+    ret = collCommConfigConsistency.AddExchangeInfo(localData.data(), localData.size());
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    // mock socket接口
+    MOCKER_CPP(&Hccl::Socket::Send)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::Socket::Recv)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    // mock 超时配置，2s
+    MOCKER_CPP(&Hccl::EnvSocketConfig::GetLinkTimeOut)
+        .stubs()
+        .will(returnValue((s32)2));
+
+    // 构造 hcclDesc
+    HcclChannelDesc channelDescs[1];
+    channelDescs[0].remoteRank = 1;
+    // 构造 hcommDescs
+    HcommChannelDesc hcommDesc;
+    hcommDesc.socket = (HcommSocket)0x1;  // 非空socket
+    hcommDesc.role = HCOMM_SOCKET_ROLE_CLIENT;
+    std::vector<HcommChannelDesc> hcommDescVec;
+    hcommDescVec.push_back(hcommDesc);
+
+    // 交换信息
+    ExchangeInfoMgr exchangeInfoMgr;
+    ret = exchangeInfoMgr.BatchExchangeAndCheckConsistency(
+        channelDescs, hcommDescVec, 1, collCommConfigConsistency, "test_tag");
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
