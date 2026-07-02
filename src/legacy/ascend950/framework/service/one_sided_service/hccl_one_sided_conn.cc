@@ -136,7 +136,7 @@ HcclResult HcclOneSidedConn::ExchangeMemDesc(const HcclMemDescs &localMemDescs, 
     if (socket_ == nullptr) {
         CHK_RET(Connect(comm_->GetId()));
     }
-
+    HCCL_INFO("[HcclOneSidedConn]ExchangeMemDesc localRank[%u] role[%u]", comm_->GetMyRank(), socket_->GetRole());
     if (socket_->GetRole() == SocketRole::CLIENT) {
         // 先收后发
         CHK_RET(ReceiveRemoteMemDesc(remoteMemDescs, actualNumOfRemote));
@@ -146,7 +146,7 @@ HcclResult HcclOneSidedConn::ExchangeMemDesc(const HcclMemDescs &localMemDescs, 
         CHK_RET(SendLocalMemDesc(localMemDescs));
         CHK_RET(ReceiveRemoteMemDesc(remoteMemDescs, actualNumOfRemote));
     }
-
+    HCCL_INFO("[HcclOneSidedConn]ExchangeMemDesc get actualNumOfRemote[%u]", actualNumOfRemote);
     // 校验remoteDescs中的remoteRankId和conn对象中保存的localRankId是否一样
     for (u32 i = 0; i < actualNumOfRemote; i++) {
         CHK_PTR_NULL(remoteMemDescs.array);
