@@ -20,4 +20,3 @@ if(TARGET ccl_kernel)
 endif()
 
 add_subdirectory(channel)
-add_subdirectory(device)

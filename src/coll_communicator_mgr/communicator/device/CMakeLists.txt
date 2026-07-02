@@ -14,6 +14,7 @@ set(src_list
     coll_comm_aicpu.cc
     hccl_aicpu_hdc_handler.cc
     coll_comm_aicpu_destroy_func.cc
+    independent_op_aicpu_interface.cc
 )
 
 if(TARGET ccl_kernel)
@@ -23,5 +24,11 @@ if(TARGET ccl_kernel)
     target_include_directories(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${HCOMM_DIR}/src/coll_communicator_mgr/dfx/ns_recovery/aicpu
+    )
+endif()
+
+if(TARGET hcomm)
+    target_include_directories(hcomm PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()
