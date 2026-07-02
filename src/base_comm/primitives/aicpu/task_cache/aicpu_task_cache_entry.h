@@ -94,7 +94,7 @@ struct WqeTaskArrayInfo {
     std::vector<WqeTask> wqeTaskArray;
     UbConnLite* ubConnLitePtr = nullptr;
     UbTransportLiteImpl* ubTransportLiteImplPtr = nullptr;
-    DbSqeLocation dbSqeLocation;
+    DbSqeLocation dbSqeLocation; // 根据DbSqeLocation定位对应的SQE数组和其中的DbSqe
     std::vector<AddrRefreshInfo> locAddrRefreshInfoArray;
     std::vector<AddrRefreshInfo> rmtAddrRefreshInfoArray;
 
@@ -116,8 +116,12 @@ struct DbSqeTmpInfo {
 // DbSqe的profiling信息, 用于cache hit时构造profiling TaskParam
 struct DbSqeProfAndRefreshInfo {
     DbSqeProfInfo dbSqeProfInfo;
+
+    // 用于刷新DbSqeProfInfo中的地址, SubmitCacheEntry时设置, RefreshAndLaunch时使用
     AddrRefreshInfo srcAddrRefreshInfo;
     AddrRefreshInfo dstAddrRefreshInfo;
+
+    uint32_t wqeArrayIdx; // 反向定位DbSqe对应的WQE数组
 };
 
 // aicpu task cache单向依赖RtsqA5/UbConnLite, 下发SQE/WQE
