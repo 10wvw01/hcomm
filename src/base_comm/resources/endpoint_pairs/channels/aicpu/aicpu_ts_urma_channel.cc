@@ -22,7 +22,6 @@
 #include "topo_common_types.h"
 #include "virtual_topo.h"
 #include "aicpu_res_package_helper.h"
-#include "tp_manager.h"
 #include "makebufs_helper.h"
 
 namespace hcomm {
@@ -100,36 +99,24 @@ HcclResult AicpuTsUrmaChannel::BuildAttr()
 
 HcclResult AicpuTsUrmaChannel::BuildConnection()
 {
-    Hccl::OpMode        opMode = Hccl::OpMode::OPBASE;
-    bool                devUsed  = true;  // aicpu 为 true
-    Hccl::LinkProtocol  protocol;
-    CHK_RET(CommProtocolToLinkProtocol(localEp_.protocol, protocol));
-    
-    Hccl::IpAddress     locAddr;
-    Hccl::IpAddress     rmtAddr;
-    CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locAddr));
-    CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtAddr));
+    UbConnBuildContext ctx;
+    CHK_RET(PrepareUbConnBuildContext(localEp_, remoteEp_, channelDesc_.qos, ctx));
 
-    s32 deviceLogicId;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    Hccl::TpManager::GetInstance(deviceLogicId).Init();
-
-    const u8 qosPre = static_cast<u8>(
-        (channelDesc_.qos > 7U) ? Hccl::kRaUbGetTpInfoParamDefaultQos : (channelDesc_.qos & 7U));
-
+    Hccl::OpMode opMode = Hccl::OpMode::OPBASE;
+    bool devUsed = true; // aicpu 为 true
     std::unique_ptr<Hccl::DevUbConnection> ubConn = nullptr;
-    switch (protocol) {
+    switch (ctx.protocol) {
         case Hccl::LinkProtocol::UB_TP:
             EXCEPTION_CATCH(
-                ubConn = std::make_unique<Hccl::DevUbTpConnection>(rdmaHandle_, locAddr, rmtAddr, opMode, devUsed,
-                    Hccl::HrtUbJfcMode::STARS_POLL, Hccl::IpAddress(), Hccl::IpAddress(), qosPre),
+                ubConn = std::make_unique<Hccl::DevUbTpConnection>(rdmaHandle_, ctx.locAddr, ctx.rmtAddr, opMode,
+                    devUsed, Hccl::HrtUbJfcMode::STARS_POLL, Hccl::IpAddress(), Hccl::IpAddress(), ctx.qosPre),
                 return HCCL_E_PTR
             );
             break;
         case Hccl::LinkProtocol::UB_CTP:
             EXCEPTION_CATCH(
-                ubConn = std::make_unique<Hccl::DevUbCtpConnection>(rdmaHandle_, locAddr, rmtAddr, opMode, devUsed,
-                    Hccl::HrtUbJfcMode::STARS_POLL, Hccl::IpAddress(), Hccl::IpAddress(), qosPre),
+                ubConn = std::make_unique<Hccl::DevUbCtpConnection>(rdmaHandle_, ctx.locAddr, ctx.rmtAddr, opMode,
+                    devUsed, Hccl::HrtUbJfcMode::STARS_POLL, Hccl::IpAddress(), Hccl::IpAddress(), ctx.qosPre),
                 return HCCL_E_PTR
             );
             break;
@@ -224,7 +211,8 @@ HcclResult AicpuTsUrmaChannel::BuildSocket()
         Hccl::LinkData linkData = BuildDefaultLinkData();
         CHK_RET(EndpointDescPairToLinkData(localEp_, remoteEp_, linkData));
         HCCL_INFO("[AicpuTsUrmaChannel][%s] built linkData: %s", __func__, linkData.Describe().c_str());
-        std::string socketTag = "AUTOMATIC_SOCKET_TAG";
+        std::string socketTag = (channelDesc_.channelName != nullptr)
+            ? std::string(channelDesc_.channelName) : "AUTOMATIC_SOCKET_TAG";
         bool noRankId = true;
         Hccl::SocketConfig socketConfig = Hccl::SocketConfig(linkData, socketTag, noRankId);
         CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(socketConfig, socket_));
@@ -237,7 +225,8 @@ HcclResult AicpuTsUrmaChannel::BuildSocket()
         Hccl::LinkData linkData = BuildDefaultLinkData();
         CHK_RET(EndpointDescPairToLinkData(localEp_, remoteEp_, linkData));
         HCCL_INFO("[AicpuTsUrmaChannel][%s] built linkData: %s", __func__, linkData.Describe().c_str());
-        std::string socketTag = "AUTOMATIC_SOCKET_TAG";
+        std::string socketTag = (channelDesc_.channelName != nullptr)
+            ? std::string(channelDesc_.channelName) : "AUTOMATIC_SOCKET_TAG";
         bool isServer = (channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER);
         Hccl::SocketConfig socketConfig = Hccl::SocketConfig(linkData, port, socketTag, isServer);
         CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(socketConfig, socket_));
@@ -297,10 +286,6 @@ ChannelStatus AicpuTsUrmaChannel::GetStatus()
             HCCL_CONFIG_DEBUG(hccl::HCCL_RES, "%s", channelInfo.c_str());
         }
         isFirstPrintChannelInfo_ = false;
-    }
-    
-    if (out == ChannelStatus::READY && channelDesc_.socket == nullptr && socket_ != nullptr) {
-        SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
     }
     return out;
 }

@@ -65,6 +65,7 @@ target_include_directories(hccl_v2_utest PRIVATE
         ${HCCL_CODE_ROOT}/src/legacy/ascend910/pub_inc/
         ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/network/
         ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/
+        ${HCCL_CODE_ROOT}/src/base_comm/common/
 
         ${HCCL_LLT_ROOT}/common/virtual_topo_stub/
         ${HCCL_LLT_ROOT}/ut/framework/topo/ranktable/
@@ -72,6 +73,7 @@ target_include_directories(hccl_v2_utest PRIVATE
 
         ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new
         ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
+        ${HCOMM_DIR}/src/legacy/ascend910/framework/common/src/exception
     )
 
 target_link_libraries(hccl_v2_utest PRIVATE

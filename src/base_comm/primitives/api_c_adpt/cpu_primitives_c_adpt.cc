@@ -698,6 +698,21 @@ int32_t HcommFenceOnThread(ThreadHandle thread)
     return HCCL_SUCCESS;
 }
 
+int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel)
+{
+    AddThreadWithTag(thread);
+    Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
+    CHK_PTR_NULL(threadPtr);
+    Stream *stream = GetStream(thread);
+    CHK_PTR_NULL(stream);
+
+    HcclResult ret = HcclRemoteDrain(stream, reinterpret_cast<void *>(channel));
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx].", __func__, thread, channel), ret);
+
+    return HCCL_SUCCESS;
+}
+
 #ifdef __cplusplus
 extern "C" {
 #endif  // __cplusplus
@@ -741,22 +756,6 @@ HcclResult HcclDfxRegOpInfo(HcclComm comm, void* hcclDfxOpInfo) // 兼容性接�
     return HCCL_SUCCESS;
 }
 
-static HcclResult RegAicpuTaskException(HcclDfxOpInfo* dfxOpInfo, hccl::CollComm* collComm)
-{
-    if (dfxOpInfo->engine != COMM_ENGINE_AICPU_TS) {
-        return HCCL_SUCCESS;
-    }
-    LocalNotify *notify = GetNotify(dfxOpInfo->cpuTsThread, dfxOpInfo->cpuWaitAicpuNotifyIdx);
-    CHK_PRT_RET(!notify, HCCL_ERROR("[%s]GetNotify null, thread[%llu], notifyIdx[%u]",
-        __func__, dfxOpInfo->cpuTsThread, dfxOpInfo->cpuWaitAicpuNotifyIdx), HCCL_E_PTR);
-    dfxOpInfo->cpuWaitAicpuNotifyId = notify->notifyId_;
-
-    Stream *cpuTsStream = GetStream(dfxOpInfo->cpuTsThread);
-    CHK_PTR_NULL(cpuTsStream);
-    collComm->RegisterAicpuTaskExceptionCallback(cpuTsStream->id());
-    return HCCL_SUCCESS;
-}
-
 HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
 {
     EXCEPTION_HANDLE_BEGIN
@@ -785,7 +784,6 @@ HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
     CHK_PTR_NULL(collComm);
 
     dfxOpInfo->beginTime = hrtMsprofSysCycleTime();
-    CHK_RET(RegAicpuTaskException(dfxOpInfo, collComm));
 
     //HcclDfxOpInfo转为DfxOpInfo
     auto dfxOpInfoOnce = ConvertToDfxOpInfo(*dfxOpInfo);

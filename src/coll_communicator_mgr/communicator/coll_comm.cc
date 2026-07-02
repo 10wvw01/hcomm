@@ -47,6 +47,12 @@ CollComm::~CollComm()
         return;
     }
 
+    // 先注销TaskException，再销毁通信域资源，防止通信域资源销毁后rts回调TaskException
+    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHostManager::GetHandler(static_cast<size_t>(deviceLogicId_));
+    if (handler != nullptr) {
+        (void)handler->UnRegister(reinterpret_cast<u64>(this));
+    }
+
     // fullMode collComm正常析构，rankgraph_在fullMode下是自己new的，需要释放
     if (rankgraph_ != nullptr) {
         delete rankgraph_;
@@ -59,10 +65,6 @@ CollComm::~CollComm()
         // 析构属于最终阶段，不再存储数据，直接上报
         DECTOR_TRY_CATCH("CollComm", hcclCommDfx_->ReportAllTasks(false));
     }
-    for (auto streamId : aicpuStreamIds_) {
-        hcomm::TaskExceptionHostManager::UnregisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId_);
-    }
-    aicpuStreamIds_.clear();
     (void)DestroyAicpuComm();
 }
 
@@ -90,29 +92,31 @@ HcclResult CollComm::ValidateConfig(const HcclCommConfig *config)
 
 HcclResult CollComm::ApplyUserCommConfig(HcclCommConfig *config, uint32_t &opExpansionMode)
 {
-    if (config) {
-        opExpansionMode = config->hcclOpExpansionMode;
-        u32 tc = config->hcclRdmaTrafficClass;
-        CHK_PRT_RET((tc != TC_DEFAULT) && (tc > TC_MAX || (tc % MULTIPLE != 0)),
-            HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaTrafficClass[%u], must be 0xFFFFFFFF or in [0,255] and a multiple of 4",
-                HCCL_ERROR_CODE(HCCL_E_PARA), tc),
-            HCCL_E_PARA);
-        CHK_RET(config_.SetConfigTrafficClass(tc));
-
-        u32 sl = config->hcclRdmaServiceLevel;
-        CHK_PRT_RET((sl != SL_DEFAULT) && (sl > SL_MAX),
-            HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaServiceLevel[%u], must be 0xFFFFFFFF or in [0,7]",
-                HCCL_ERROR_CODE(HCCL_E_PARA), sl),
-            HCCL_E_PARA);
-        CHK_RET(config_.SetConfigServiceLevel(sl));
-
-        u32 qos = config->hcclQos;
-        CHK_PRT_RET((qos != 0xFFFFFFFFu) && (qos > 7u),
-            HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclQos[%u], must be 0xFFFFFFFF or in [0,7]",
-                HCCL_ERROR_CODE(HCCL_E_PARA), qos),
-            HCCL_E_PARA);
-        CHK_RET(config_.SetConfigHcclQos(qos));
+    if (!config) {
+        return HCCL_SUCCESS;
     }
+
+    opExpansionMode = config->hcclOpExpansionMode;
+    u32 tc = config->hcclRdmaTrafficClass;
+    CHK_PRT_RET((tc != TC_DEFAULT) && (tc > TC_MAX || (tc % MULTIPLE != 0)),
+        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaTrafficClass[%u], must be 0xFFFFFFFF or in [0,255] and a multiple of 4",
+            HCCL_ERROR_CODE(HCCL_E_PARA), tc),
+        HCCL_E_PARA);
+    CHK_RET(config_.SetConfigTrafficClass(tc));
+
+    u32 sl = config->hcclRdmaServiceLevel;
+    CHK_PRT_RET((sl != SL_DEFAULT) && (sl > SL_MAX),
+        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaServiceLevel[%u], must be 0xFFFFFFFF or in [0,7]",
+            HCCL_ERROR_CODE(HCCL_E_PARA), sl),
+        HCCL_E_PARA);
+    CHK_RET(config_.SetConfigServiceLevel(sl));
+
+    u32 qos = config->hcclQos;
+    CHK_PRT_RET((qos != 0xFFFFFFFFu) && (qos > 7u),
+        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclQos[%u], must be 0xFFFFFFFF or in [0,7]",
+            HCCL_ERROR_CODE(HCCL_E_PARA), qos),
+        HCCL_E_PARA);
+    CHK_RET(config_.SetConfigHcclQos(qos));
     return HCCL_SUCCESS;
 }
 
@@ -147,6 +151,8 @@ HcclResult CollComm::InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, H
     uint32_t opExpansionMode = (config != nullptr) ? config->hcclOpExpansionMode : 0;
     CHK_RET(ValidateConfig(config));
     CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
+
+    commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
 
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
@@ -506,18 +512,8 @@ HcclResult CollComm::InitTaskExceptionHandler()
 {
     hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHostManager::GetHandler(static_cast<size_t>(deviceLogicId_));
     CHK_PTR_NULL(handler);
-    CHK_RET(handler->Register());
+    CHK_RET(handler->Register(reinterpret_cast<u64>(this)));
     return HCCL_SUCCESS;
-}
-
-void CollComm::RegisterAicpuTaskExceptionCallback(u32 streamId)
-{
-    HCCL_INFO("[%s] start, commId[%s], streamId[%u]", __func__, commId_.c_str(), streamId);
-    auto getAicpuTaskExceptionCallBack = [this]() {return this->GetAicpuTaskException();};
-    hcomm::TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId_,
-        getAicpuTaskExceptionCallBack);
-    aicpuStreamIds_.insert(static_cast<s32>(streamId));
-    return ;
 }
 
 Hccl::ErrorMessageReport CollComm::GetAicpuTaskException()

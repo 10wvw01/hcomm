@@ -33,7 +33,7 @@ public:
         s32 memNum = 0;
     };
     AicpuTsHccsChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc);
-    virtual ~AicpuTsHccsChannel();
+    ~AicpuTsHccsChannel() override;
 
     HcclResult Init() override;
     HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
@@ -84,7 +84,6 @@ private:
     uint32_t                                                    notifyNum_{0};
     AicpuTsHccsEndpoint                                         *localEpPtr_{nullptr};
     uint32_t                                                    serverPort_{AICPU_CHANNEL_DEFAULT_PORT};
-    uint32_t                                                    socketTagIdx_;
     bool                                                        serverInited_{false};
     // --------------------- 具体成员 ---------------------
     std::shared_ptr<hccl::HcclSocket>                           socket_{nullptr};

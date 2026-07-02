@@ -32,6 +32,8 @@
 #include "../hcomm_res_mgr.h"
 
 #include "param_check_pub.h"
+#include "comm_engine_utils.h"
+
 #include "exception_handler.h"
 #include "hcclCommDfx.h"
 #include "hcclCommOp.h"
@@ -131,6 +133,22 @@ HcommResult CheckRoceAttr(HcommChannelDesc &channelDesc)
 }
 
 namespace {
+void ApplyHcommChannelDescV1Fields(const HcommChannelDesc &channelDesc, HcommChannelDesc &channelDescFinal)
+{
+    if (channelDesc.header.version < HCOMM_CHANNEL_VERSION_ONE) {
+        return;
+    }
+
+    channelDescFinal.remoteEndpoint = channelDesc.remoteEndpoint;
+    channelDescFinal.notifyNum = channelDesc.notifyNum;
+    channelDescFinal.exchangeAllMems = channelDesc.exchangeAllMems;
+    channelDescFinal.memHandles = channelDesc.memHandles;
+    channelDescFinal.memHandleNum = channelDesc.memHandleNum;
+    channelDescFinal.socket = channelDesc.socket;
+    channelDescFinal.role = channelDesc.role;
+    channelDescFinal.port = channelDesc.port;
+}
+
 HcommResult ProcessHcommChannelDescs(const HcommChannelDesc &channelDesc, HcommChannelDesc &channelDescFinal)
 {
     if (channelDesc.header.size < sizeof(CommAbiHeader)) {
@@ -148,18 +166,7 @@ HcommResult ProcessHcommChannelDescs(const HcommChannelDesc &channelDesc, HcommC
         channelDescFinal.header.size : channelDesc.header.size) - sizeof(CommAbiHeader);
     CHK_SAFETY_FUNC_RET(memcpy_s(reinterpret_cast<uint8_t *>(&channelDescFinal) + sizeof(CommAbiHeader), copySize,
         reinterpret_cast<const uint8_t *>(&channelDesc) + sizeof(CommAbiHeader), copySize));
-
-    if (channelDesc.header.version >= HCOMM_CHANNEL_VERSION_ONE) {
-        channelDescFinal.remoteEndpoint = channelDesc.remoteEndpoint;
-        channelDescFinal.notifyNum = channelDesc.notifyNum;
-        channelDescFinal.exchangeAllMems = channelDesc.exchangeAllMems;
-        channelDescFinal.memHandles = channelDesc.memHandles;
-        channelDescFinal.memHandleNum = channelDesc.memHandleNum;
-        channelDescFinal.socket = channelDesc.socket;
-        channelDescFinal.role = channelDesc.role;
-        channelDescFinal.port = channelDesc.port;
-    }
-
+    ApplyHcommChannelDescV1Fields(channelDesc, channelDescFinal);
     if (channelDesc.header.version > HCOMM_CHANNEL_VERSION) {
         HCCL_RUN_WARNING("The version of provided [%u] is higher than the current version[%u], "
             "unsupported configuration will be ignored.",
@@ -170,10 +177,30 @@ HcommResult ProcessHcommChannelDescs(const HcommChannelDesc &channelDesc, HcommC
             channelDesc.header.version, HCOMM_CHANNEL_VERSION);
     }
 
-    // v1：无 union 之后的通信域 qos；或 header.size 未覆盖当前结构体时，不解析传入的 qos 字节
-    if (channelDesc.header.version <= HCOMM_CHANNEL_VERSION_ONE ||
-        channelDesc.header.size < sizeof(HcommChannelDesc)) {
+    // qos：低版本时置默认值
+    if (channelDesc.header.version <= HCOMM_CHANNEL_VERSION_ONE) {
         channelDescFinal.qos = 0xFFFFFFFFU;
+    } else {
+        channelDescFinal.qos = channelDesc.qos;
+    }
+
+    // v3：channelName，低版本时置 NULL
+    if (channelDesc.header.version < HCOMM_CHANNEL_VERSION) {
+        channelDescFinal.channelName = nullptr;
+    } else {
+        channelDescFinal.channelName = channelDesc.channelName;
+        if (channelDescFinal.channelName != nullptr &&
+            reinterpret_cast<uintptr_t>(channelDescFinal.channelName) == static_cast<uintptr_t>(-1)) {
+            channelDescFinal.channelName = nullptr;
+        }
+    }
+
+    if (channelDescFinal.channelName != nullptr) {
+        size_t nameLen = strnlen(channelDescFinal.channelName, HCOMM_CHANNEL_NAME_MAX_LEN + 1);
+        if (nameLen > HCOMM_CHANNEL_NAME_MAX_LEN) {
+            HCCL_ERROR("[%s] channelName too long, max len[%u].", __func__, HCOMM_CHANNEL_NAME_MAX_LEN);
+            return HCCL_E_PARA;
+        }
     }
 
     return HCOMM_SUCCESS;
@@ -233,7 +260,7 @@ HcommResult HcommResMgrInit(uint32_t devPhyId)
 
 static HcclResult EnsureKernelBinLoaded(CommEngine engine) {
     if (engine != COMM_ENGINE_AICPU && engine != COMM_ENGINE_AICPU_TS) {
-        HCCL_INFO("[%s] engine[%d] kernel loading not required", __func__, engine);
+        HCCL_INFO("[%s] engine[%s] kernel loading not required", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
         return HCCL_SUCCESS;
     }
     std::lock_guard<std::mutex> lock(hcomm::g_BinHandleMtx);
@@ -478,8 +505,8 @@ HcommResult HcommCollectiveChannelCreate(EndpointHandle endpointHandle, CommEngi
     CHK_PTR_NULL(channels);
     CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]",
         __func__, channelNum), HCCL_E_PARA);
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx], engine[%d], channelNum[%u].",
-        __func__, endpointHandle, engine, channelNum);
+    HCCL_INFO("[%s] START. endpointHandle[0x%llx], engine[%s], channelNum[%u].",
+        __func__, endpointHandle, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum);
 
     std::vector<HcommChannelDesc> channelDescFinals;
     CHK_RET(static_cast<HcclResult>(NormalizeHcommChannelDescs(channelDescs, channelNum, channelDescFinals)));
@@ -501,8 +528,8 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
     CHK_PTR_NULL(channels);
     CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]",
         __func__, channelNum), HCCL_E_PARA);
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx], engine[%d], channelNum[%u].",
-        __func__, endpointHandle, engine, channelNum);
+    HCCL_INFO("[%s] START. endpointHandle[0x%llx], engine[%s], channelNum[%u].",
+        __func__, endpointHandle, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum);
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     if (endpoint != nullptr) {
         CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
@@ -577,8 +604,8 @@ HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, const uint32
         HCCL_RUN_WARNING("[%s] only notifyNumPerThread[0] is used currently, threadNum[%u], notifyNum[0][%u].",
             __func__, threadNum, notifyNum);
     }
-    HCCL_INFO("[%s] ThreadAcquire begin. engine[%d], threadNum[%u], notifyPerThread[%u], threads[%p]",
-        __func__, engine, threadNum, notifyNum, threads);
+    HCCL_INFO("[%s] ThreadAcquire begin. engine[%s], threadNum[%u], notifyPerThread[%u], threads[%p]",
+        __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), threadNum, notifyNum, threads);
     CHK_RET(RefreshCommEngineContext(engine));
 
     // 1. 参数校验
@@ -602,8 +629,8 @@ HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, const uint32
     CHK_RET(EnsureKernelBinLoaded(engine));
     CHK_RET(hccl::StoreThreadHandles(newThreads, threads, engine, g_BinHandle));
 
-    HCCL_INFO("[HcommThreadAlloc] ThreadAcquire done: engine[%d] threadNum[%u], notifyPerThread[%u]",
-              engine, threadNum, notifyNum);
+    HCCL_INFO("[HcommThreadAlloc] ThreadAcquire done: engine[%s] threadNum[%u], notifyPerThread[%u]",
+              GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), threadNum, notifyNum);
     return HCCL_SUCCESS;
 }
 
@@ -611,6 +638,60 @@ HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, uint32_t not
     ThreadHandle *threads)
 {
     return ::HcommThreadAlloc(engine, threadNum, &notifyNumPerThread, threads);
+}
+
+HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
+    ThreadType type, const ThreadConfig *config, ThreadHandle *threads)
+{
+    CHK_PTR_NULL(threads);
+    CHK_PTR_NULL(config);
+    CHK_PRT_RET(type == THREAD_TYPE_INVALID, HCCL_ERROR("[%s] thread type[%d] is invalid",
+        __func__, static_cast<int32_t>(type)), (HcommResult)HCCL_E_PARA);
+    CHK_PRT_RET(engine == COMM_ENGINE_AICPU_TS || engine == COMM_ENGINE_CPU_TS,
+        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use engine with ThreadType instead",
+        __func__, static_cast<int32_t>(engine)), (HcommResult)HCCL_E_PARA);
+    CHK_PRT_RET(engine == COMM_ENGINE_AIV || engine == COMM_ENGINE_CCU,
+        HCCL_ERROR("[%s] commEngine[%d] AIV/CCU not supported, supported engines: CPU/AICPU",
+        __func__, static_cast<int32_t>(engine)), (HcommResult)HCCL_E_PARA);
+    CHK_PRT_RET(threadNum == 0,
+        HCCL_ERROR("[%s] threadNum[%u] is invalid", __func__, threadNum), (HcommResult)HCCL_E_PARA);
+    HcommResult hcommRet = HcommResMgrInit();
+    CHK_PRT_RET(hcommRet != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] HcommResMgrInit failed, ret[%d]", __func__, static_cast<int32_t>(hcommRet)), hcommRet);
+    CHK_RET(RefreshCommEngineContext(engine));
+
+    HCCL_INFO("[%s] begin. engine[%d], threadType[%d], threadNum[%u], threads[%p]",
+        __func__, engine, static_cast<int32_t>(type), threadNum, threads);
+
+    hccl::NotifyLoadType notifyLoadType;
+    hccl::StreamType streamType;
+    CHK_RET(hccl::GetNotifyLoadType(engine, type, notifyLoadType));
+    CHK_RET(hccl::GetStreamType(engine, type, streamType));
+
+    std::vector<std::shared_ptr<hccl::Thread>> newThreads;
+    newThreads.reserve(threadNum);
+    for (uint32_t i = 0; i < threadNum; ++i) {
+        CHK_PRT_RET(config[i].header.magicWord != HCOMM_THREAD_CONFIG_MAGIC_WORD,
+            HCCL_ERROR("[%s] config[%u] magicWord[0x%x] mismatch, expected[0x%x], call ThreadConfigInit first",
+                __func__, i, config[i].header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), (HcommResult)HCCL_E_PARA);
+        CHK_RET(hccl::ValidateThreadParams(1, config[i].notifyNumPerThread));
+        std::shared_ptr<hccl::Thread> threadPtr;
+        HcclResult ret = hccl::CreateThread(engine, streamType, config[i].notifyNumPerThread, notifyLoadType, threadPtr);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[%s] Failed to create thread at index[%u], ret[%d]", __func__, i, ret), (HcommResult)ret);
+        ret = threadPtr->Init();
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[%s] Failed to init thread at index[%u], ret[%d]", __func__, i, ret), (HcommResult)ret);
+        newThreads.emplace_back(std::move(threadPtr));
+    }
+
+    CHK_RET(hccl::SaveThreads(newThreads));
+    CHK_RET(EnsureKernelBinLoaded(engine));
+    CHK_RET(hccl::StoreThreadHandles(newThreads, threads, engine, g_BinHandle));
+
+    HCCL_INFO("[%s] done: engine[%d] threadType[%d] threadNum[%u]",
+        __func__, engine, static_cast<int32_t>(type), threadNum);
+    return HCCL_SUCCESS;
 }
 
 HcommResult HcommThreadFree(const ThreadHandle *threads, uint32_t threadNum)
@@ -634,8 +715,8 @@ HcommResult HcommThreadAllocWithStream(CommEngine engine,
     *thread = reinterpret_cast<ThreadHandle>(handle.get());
     hcomm::g_ThreadMap.emplace(*thread , handle);
  
-    HCCL_INFO("[ThreadMgr]  ThreadAcquireWithStream done: engine[%d] stream[%p],"
-        "notifyNum[%u]",  engine, stream, notifyNum);
+    HCCL_INFO("[ThreadMgr]  ThreadAcquireWithStream done: engine[%s] stream[%p],"
+        "notifyNum[%u]", GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), stream, notifyNum);
     return HCCL_SUCCESS;
 }
 
@@ -657,7 +738,7 @@ HcommResult HcommEngineCtxCreate(CommEngine engine, uint64_t size, void **ctx)
         || engine == COMM_ENGINE_AIV) {
         CHK_RET(hrtMalloc(ctx, size));
     } else {
-        HCCL_ERROR("[%s] not support engine type[%d]", __func__, engine);
+        HCCL_ERROR("[%s] not support engine type[%s]", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
         return HCCL_E_PARA;
     }
     return HCCL_SUCCESS;
@@ -673,7 +754,7 @@ HcommResult HcommEngineCtxDestroy(CommEngine engine, void *ctx)
         || engine == COMM_ENGINE_AIV) {
         CHK_RET(hrtFree(ctx));
     } else {
-        HCCL_ERROR("[%s] invalid engine[%d]", __func__, engine);
+        HCCL_ERROR("[%s] invalid engine[%s]", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
         return HCCL_E_PARA;
     }
     return HCCL_SUCCESS;
@@ -692,10 +773,10 @@ HcommResult HcommEngineCtxCopy(CommEngine engine, void *dstCtx, const void *srcC
         || engine == COMM_ENGINE_CCU) {
         CHK_SAFETY_FUNC_RET(memcpy_s(reinterpret_cast<uint8_t*>(dstCtx), size, srcCtx, size));
     } else {
-        HCCL_ERROR("[%s]copy engine ctx failed, Unsupported engine[%d]", __func__, engine);
+        HCCL_ERROR("[%s]copy engine ctx failed, Unsupported engine[%s]", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
         return HCCL_E_PARA;
     }
-    HCCL_INFO("[%s]copy engine ctx success, engine[%d]", __func__, engine);
+    HCCL_INFO("[%s]copy engine ctx success, engine[%s]", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
     return HCCL_SUCCESS;
 }
 

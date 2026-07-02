@@ -20,7 +20,6 @@
 #include "topo_common_types.h"
 #include "virtual_topo.h"
 #include "aicpu_res_package_helper.h"
-#include "tp_manager.h"
 #include "makebufs_helper.h"
 #include "orion_adapter_hccp.h"
 #include "acl/acl_rt.h"
@@ -31,7 +30,6 @@
 #include <cstring>
 
 namespace hcomm {
-constexpr uint32_t QUEUE_NUM_MAX = 20;
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 
 namespace {
@@ -380,7 +378,8 @@ HcclResult AivUrmaChannel::BuildSocket()
     Hccl::LinkData linkData = BuildDefaultLinkData();
     CHK_RET(EndpointDescPairToLinkData(localEp_, remoteEp_, linkData));
     HCCL_INFO("[AivUrmaChannel][%s] built linkData: %s", __func__, linkData.Describe().c_str());
-    std::string socketTag = "AUTOMATIC_SOCKET_TAG";
+    std::string socketTag = (channelDesc_.channelName != nullptr)
+        ? std::string(channelDesc_.channelName) : "AUTOMATIC_SOCKET_TAG";
     bool noRankId = true;
     EXCEPTION_CATCH(socketConfigHolder_ = std::make_unique<Hccl::SocketConfig>(linkData, socketTag, noRankId),
         return HCCL_E_PTR);
@@ -400,31 +399,24 @@ HcclResult AivUrmaChannel::BuildAttr()
 
 HcclResult AivUrmaChannel::BuildConnection()
 {
+    UbConnBuildContext ctx;
+    CHK_RET(PrepareUbConnBuildContext(localEp_, remoteEp_, channelDesc_.qos, ctx));
+
     Hccl::OpMode opMode = Hccl::OpMode::OPBASE;
     bool devUsed = true;
     Hccl::HrtUbJfcMode jfcMode = Hccl::HrtUbJfcMode::USER_CTL;
-    Hccl::LinkProtocol protocol;
-    CHK_RET(CommProtocolToLinkProtocol(localEp_.protocol, protocol));
-
-    Hccl::IpAddress locAddr;
-    Hccl::IpAddress rmtAddr;
-    CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locAddr));
-    CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtAddr));
-
-    s32 deviceLogicId;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    Hccl::TpManager::GetInstance(deviceLogicId).Init();
-
     std::unique_ptr<Hccl::DevUbConnection> ubConn = nullptr;
-    switch (protocol) {
+    switch (ctx.protocol) {
         case Hccl::LinkProtocol::UB_TP:
             EXCEPTION_CATCH(ubConn = std::make_unique<Hccl::DevUbTpConnection>(
-                                 rdmaHandle_, locAddr, rmtAddr, opMode, devUsed, jfcMode),
+                                 rdmaHandle_, ctx.locAddr, ctx.rmtAddr, opMode, devUsed, jfcMode,
+                                 Hccl::IpAddress(), Hccl::IpAddress(), ctx.qosPre),
                 return HCCL_E_PTR);
             break;
         case Hccl::LinkProtocol::UB_CTP:
             EXCEPTION_CATCH(ubConn = std::make_unique<Hccl::DevUbCtpConnection>(
-                                 rdmaHandle_, locAddr, rmtAddr, opMode, devUsed, jfcMode),
+                                 rdmaHandle_, ctx.locAddr, ctx.rmtAddr, opMode, devUsed, jfcMode,
+                                 Hccl::IpAddress(), Hccl::IpAddress(), ctx.qosPre),
                 return HCCL_E_PTR);
             break;
         default:
@@ -612,9 +604,6 @@ ChannelStatus AivUrmaChannel::GetStatus()
             HCCL_ERROR("[AivUrmaChannel][%s] Invalid TransportStatus[%d]", __func__, transportStatus);
             out = ChannelStatus::INVALID;
             break;
-    }
-    if (out == ChannelStatus::READY) {
-        PutSocketIfNeeded();
     }
     return out;
 }
