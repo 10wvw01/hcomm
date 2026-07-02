@@ -31,4 +31,4 @@ endif()
 add_subdirectory(channel)
 add_subdirectory(resource)
 add_subdirectory(device)
-add_subdirectory(diag)
+
