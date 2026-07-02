@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 #include "rs_inner.h"
+#include "ibv_extend.h"
 
 struct roce_set_tsqp_depth_data {
     unsigned int rdev_index;

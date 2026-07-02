@@ -18,6 +18,7 @@
 #include "hns_roce_u_cmd.h"
 #include "verbs_exp.h"
 #include "rdma_lite_common.h"
+#include "ibv_extend.h"
 
 enum SoType {
     SO_TYPE_EXP,
