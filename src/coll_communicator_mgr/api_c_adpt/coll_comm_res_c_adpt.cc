@@ -481,13 +481,12 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         if (rankTableCrc != 0) {
             CHK_RET(RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordRankTableCrcV2(rankTableCrc));
         }
-        int32_t majorVersion = 0;
-        int32_t minorVersion = 0;
-        int32_t patchVersion = 0;
-        aclError aclRet = aclSysGetVersion(&majorVersion, &minorVersion, &patchVersion);
+        char hcommPkgName[] = "hcomm";
+        int hcommVersion = 0;
+        aclError aclRet = aclsysGetVersionNum(hcommPkgName, &hcommVersion);
         CHK_PRT_RET(aclRet != ACL_SUCCESS,
-            HCCL_ERROR("[HcclChannelAcquire] aclrtGetVersion failed, aclRet[%d].", aclRet), HCCL_E_INTERNAL);
-        std::string curVersion = std::to_string(majorVersion) + "." + std::to_string(minorVersion) + "." + std::to_string(patchVersion);
+            HCCL_ERROR("[HcclChannelAcquire] aclsysGetVersionNum failed, aclRet[%d].", aclRet), HCCL_E_INTERNAL);
+        std::string curVersion = std::to_string(hcommVersion);
         CHK_RET(RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordCannVersionV2(curVersion));
  
         const uint32_t opExpansionMode = myRank->GetOpExpansionMode();
