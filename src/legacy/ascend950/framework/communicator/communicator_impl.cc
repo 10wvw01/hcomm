@@ -74,6 +74,7 @@ constexpr u64 HCCL_CCL_AIV_TAG_BUFFER_SIZE = 2; // 指定存放aiv tag的大小�
 constexpr u32 HCCL_CCL_AIV_CLEAR_STEP_MAX = 1000; // aiv tag算子下发时++，大于1000置位
 constexpr u32      BASE_BIT             = 1; // 用于左移设置二进制数的特定位
 constexpr u64 SHARE_HBM_MEMORY_SIZE = (100 * 1024 * 1024);
+constexpr u64 ALIGN_4K = 4096U;
 constexpr const char* DPUTAG = "DPUTAG";
 constexpr u64 INDEPENDENT_OP_BUFFER_SIZE_TIMES = 2; //自定义算子buffer倍数
 constexpr uint8_t DEVICE_SIGNAL_SECOND = 2;
@@ -110,7 +111,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const std::strin
             InitCommonData(commParams, config);
             InitHccpHdc();    // tsdOpen + rainit
             InitRankGraph(ranktableM);
-            CHK_RET(InitCommResource(commParams));
+            InitCommResource(commParams);
         } catch (HcclException &e) {
             HCCL_ERROR(e.what());
             PrintBackTrace(e);
@@ -128,7 +129,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const std::strin
     return HcclResult::HCCL_E_INTERNAL;
 }
 
-HcclResult CommunicatorImpl::InitCommResource(const CommParams &commParams)
+void CommunicatorImpl::InitCommResource(const CommParams &commParams)
 {
     HrtSetDevice(devLogicId);
     if (IsNeedDpu()) {
@@ -152,7 +153,7 @@ HcclResult CommunicatorImpl::InitCommResource(const CommParams &commParams)
     InitTraceManager();
     DlProfFunction::GetInstance().DlProfFunctionInit();
     InitMirrorTaskManager();
-    CHK_RET(InitProfilingReporter());
+    InitProfilingReporter();
     InitTaskExceptionHandler();
     InitHDCommunicate();
     notifyTimeoutCfg.Init();
@@ -161,7 +162,6 @@ HcclResult CommunicatorImpl::InitCommResource(const CommParams &commParams)
     InitOneSidedService();
     RegisterKernel();
     InitDpuKernel();
-    return HCCL_SUCCESS;
 }
 
 void CommunicatorImpl::InitDpuKernel() {
@@ -206,7 +206,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const RankTableI
             InitCommonData(commParams, config);
             InitHccpHdc();    // tsdOpen + rainit
             InitRankGraph(ranktable);
-            CHK_RET(InitCommResource(commParams));
+            InitCommResource(commParams);
         } catch (HcclException &e) {
             HCCL_ERROR(e.what());
             PrintBackTrace(e);
@@ -254,7 +254,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             InitTraceManager();
             InitHDCommunicate();
             InitMirrorTaskManager();
-            CHK_RET(InitProfilingReporter());
+            InitProfilingReporter();
             InitTaskExceptionHandler();
             RegisterKernel();
             InitDpuKernel();
@@ -308,7 +308,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             InitCollService();
             DlProfFunction::GetInstance().DlProfFunctionInit();
             InitMirrorTaskManager();
-            CHK_RET(InitProfilingReporter());
+            InitProfilingReporter();
             InitTaskExceptionHandler();
             RegisterKernel();
             InitDpuKernel();
@@ -464,17 +464,17 @@ bool CommunicatorImpl::TryFastCcuLaunch(const CollOpParams &opParams, aclrtStrea
 }
 
 static void FastCcuLaunchSaveDfxTaskInfo(const CommunicatorImpl &comm, const TaskParam &taskParam, bool isMaster,
-    const u32 remoteRankId = INVALID_VALUE_RANKID)
+    const RankId remoteRankId = INVALID_RANKID)
 {
     u32 taskId;
     u32 streamId;
     HrtGetTaskIdAndStreamID(taskId, streamId);
  
-    std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(streamId, taskId, remoteRankId, taskParam,
+    shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(streamId, taskId, remoteRankId, taskParam,
         comm.GetMirrorTaskManager().GetCurrDfxOpInfo(), isMaster);
  
     HCCL_INFO("Begin to AddTaskInfo: streamId[%lu], taskId[%lu], remoteRankId[%u].", streamId, taskId, remoteRankId);
-    comm.GetMirrorTaskManager().AddTaskInfo(std::move(taskInfo));
+    comm.GetMirrorTaskManager().AddTaskInfo(taskInfo);
 }
 
 void CommunicatorImpl::FillAllToAllVArgs(const CollOpParams &opParams, rtCcuTaskInfo_t *&ccuParams) const
@@ -539,6 +539,8 @@ void CommunicatorImpl::ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtS
         cntNotify1ToN->PostValue(value, mStream);
     }
     if (taskExceptionEnv || enableProfilingEnv) {
+        params.taskParams[0].taskPara.Ccu.costumArgs[0] = ccuParams[0].args[0];
+        params.taskParams[0].taskPara.Ccu.costumArgs[1] = ccuParams[0].args[1];
         params.taskParams[0].beginTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
         SuperFastLoad(ccuParams, mStream, vector_zero_count);
         params.taskParams[0].endTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
@@ -1161,6 +1163,7 @@ void CommunicatorImpl::CovertToCurrentCollOperator(std::string &opTag, const Col
     currentCollOperator->reduceOp  = opParams.reduceOp;
     currentCollOperator->root      = opParams.root;
     currentCollOperator->outputDataType = opParams.outputDataType;
+    currentCollOperator->debugCase = opParams.debugCase;
     currentCollOperator->sendRecvRemoteRank = opParams.dstRank;
     if (opParams.opType == OpType::ALLTOALL || opParams.opType == OpType::ALLTOALLV || opParams.opType == OpType::ALLTOALLVC) {
         ConvertCollOperatorA2A(opParams, isLaunch, isHcomSelectAlg);
@@ -2194,7 +2197,7 @@ HcclResult CommunicatorImpl::RecoverComm(SnapShotComm &snapShotComm, u32 stepPar
             InitTraceManager();
             DlProfFunction::GetInstance().DlProfFunctionInit();
             InitMirrorTaskManager();
-            CHK_RET(InitProfilingReporter());
+            InitProfilingReporter();
             InitTaskExceptionHandler();
             InitHDCommunicate();
             notifyTimeoutCfg.Init();
@@ -2258,7 +2261,7 @@ HcclResult CommunicatorImpl::RecoverComm(const SnapShotSubComm &snapShotSubComm,
             InitTraceManager();
             DlProfFunction::GetInstance().DlProfFunctionInit();
             InitMirrorTaskManager();
-            CHK_RET(InitProfilingReporter());
+            InitProfilingReporter();
             InitTaskExceptionHandler();
             InitHDCommunicate();
             RecoverTransportData(snapShotSubComm.submittedOpCnt, snapShotSubComm.levelRankPairs, inputStep, snapShotSubComm.linkGroupPair);
@@ -2497,18 +2500,19 @@ HcclResult CommunicatorImpl::WaitDpuKernelThreadTerminate()
     if (!isDpuKernelLaunched) {
         return HCCL_SUCCESS;
     }
-    if (accessVA_ == nullptr) {
-        HCCL_ERROR("[CommunicatorImpl::%s] accessVA_ is nullptr", __func__);
+    if (va_ == nullptr ||accessVA_ == nullptr) {
+        HCCL_ERROR("[CommunicatorImpl::%s] va_[%p] or accessVA_[%p] is nullptr", __func__, va_, accessVA_);
         return HCCL_E_MEMORY;
     }
+    void* hostPtr = connectType_ == HOST_DEVICE_CONNECT_TYPE_UB ? va_ : accessVA_;
     uint8_t  flag   = DEVICE_SIGNAL_SECOND;
-    errno_t ret = memcpy_s(accessVA_, sizeof(flag), &flag, sizeof(flag));
+    errno_t ret = memcpy_s(hostPtr, sizeof(flag), &flag, sizeof(flag));
     if (ret != EOK) {
         HCCL_ERROR("Terminate TaskRun Fail, return[%d]", ret);
         return HCCL_E_INTERNAL;
     }
     do {
-        ret = memcpy_s(&flag, sizeof(flag), accessVA_, sizeof(flag));
+        ret = memcpy_s(&flag, sizeof(flag), hostPtr, sizeof(flag));
         if (ret != EOK) {
             HCCL_ERROR("Read Terminate TaskRun Signal Fail, return[%d]", ret);
             return HCCL_E_INTERNAL;
@@ -2554,13 +2558,10 @@ HcclResult CommunicatorImpl::NotifyAicpuDestroyComm()
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CommunicatorImpl::InitProfilingReporter()
+void CommunicatorImpl::InitProfilingReporter()
 {
     profilingReporter = std::make_unique<ProfilingReporter>(mirrorTaskManager.get(),
         &ProfilingHandler::GetInstance());
-    CHK_RET(ProfilingHandler::GetInstance().Init());
-    CHK_RET(profilingReporter->Init());
-    return HCCL_SUCCESS;
 }
 
 ProfilingReporter &CommunicatorImpl::GetProfilingReporter() const
@@ -2972,11 +2973,7 @@ HcclResult CommunicatorImpl::HcomSelectAlg(const CollOpParams& opParams, int32_t
 
 void CommunicatorImpl::ReportHcclMC2Info(const Stream &kfcStream, Stream &stream, const std::vector<Stream*> &aicpuStreams)
 {
-    HcclResult hcclRet = InitProfilingReporter();
-    if (hcclRet != HCCL_SUCCESS) {
-        HCCL_ERROR("[ReportHcclMC2Info]InitProfilingReporter failed, ret[%d]", static_cast<s32>(hcclRet));
-        return;
-    }
+    InitProfilingReporter();
     profilingReporter->CallReportMc2CommInfo(kfcStream, stream, aicpuStreams, id, myRank, rankSize, rankInParentComm);
 }
 
@@ -3246,12 +3243,12 @@ HcclResult CommunicatorImpl::LaunchDpuKernel(aclrtFuncHandle &funcHandle)
                                 std::numeric_limits<uint16_t>::max() : NOTIFY_DEFAULT_WAIT_TIME;
     cfg.numAttrs             = 1;
     cfg.attrs                = &kernelAttr;
-    constexpr u32 numBlocks   = 1;
+    constexpr u32 numBlocks  = 1;
     hostArgs.commId     = id;
     hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE;
     hostArgs.hostMem    = hostShareBuf;
-    hostArgs.shareHBM = accessVA_;
-    hostArgs.deviceId = devLogicId;
+    hostArgs.shareHBM   = connectType_ == HOST_DEVICE_CONNECT_TYPE_UB ? va_ : accessVA_;
+    hostArgs.deviceId   = devLogicId;
     HCCL_INFO("[CommunicatorImpl::%s] DpuKernelLaunchParam{commId:%s; memorySize:%u; shareHBM:%p; hostMem:%p}",
               __func__, hostArgs.commId.c_str(), hostArgs.memorySize, hostArgs.shareHBM,
               hostArgs.hostMem);
@@ -3423,7 +3420,9 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
         va_ = HrtMalloc(size, ACL_MEM_TYPE_HIGH_BAND_WIDTH);
         ret = HrtHalHostRegister(va_, size, DEV_SVM_MAP_HOST, deviceLogicId, &accessVA_);
     } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
-        va_ = HrtMallocHost(size);
+        originVa_ = malloc(size + ALIGN_4K);
+        CHK_PTR_NULL(originVa_);
+        va_ = reinterpret_cast<void *>(ALIGN_UP(reinterpret_cast<uint64_t>(originVa_), ALIGN_4K));
         ret = HrtHalHostRegister(va_, size, HOST_MEM_MAP_DEV_PCIE_TH, deviceLogicId, &accessVA_);
     } else {
         return HCCL_E_NOT_SUPPORT;
@@ -3434,7 +3433,8 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
             if (connectType_ == HOST_DEVICE_CONNECT_TYPE_PCIE) {
                 HrtFree(va_);
             } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
-                HrtFreeHost(va_);
+                free(originVa_);
+                originVa_ = nullptr;
             }
             va_ = nullptr;
         }
@@ -3499,7 +3499,8 @@ HcclResult CommunicatorImpl::DestroyKFCWorkSpaceVA()
         if (connectType_ == HOST_DEVICE_CONNECT_TYPE_PCIE) {
             DECTOR_TRY_CATCH("CommunicatorImpl", HrtFree(va_));
         } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
-            DECTOR_TRY_CATCH("CommunicatorImpl", HrtFreeHost(va_));
+            DECTOR_TRY_CATCH("CommunicatorImpl", free(originVa_));
+            originVa_ = nullptr;
         }
     }
 
