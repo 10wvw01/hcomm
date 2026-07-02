@@ -29,6 +29,20 @@ namespace Hccl {
 namespace {
 
 constexpr uint8_t kUboeDefaultDscp = 33U;
+constexpr size_t kMaxQosDscpPairs = 8U;
+constexpr uint32_t kDecimalBase = 10U;
+constexpr unsigned int kHccnCfgValueBufLen = 2048U;
+constexpr uint32_t kSlBitmapBitCount = 16U;
+
+static constexpr uint32_t slPolicy2 = 2U;
+static constexpr uint32_t slPolicy3 = 3U;
+static constexpr uint32_t slPolicy4 = 4U;
+static constexpr uint32_t slPolicy5 = 5U;
+static constexpr uint32_t slPolicy7 = 7U;
+static constexpr uint32_t slPolicy8 = 8U;
+static constexpr uint32_t slGroupIdx0 = 0U;
+static constexpr uint32_t slGroupIdx1 = 1U;
+static constexpr uint32_t slGroupIdx2 = 2U;
 // TpAttr::sip/dip 为 16 字节；IPv4 映射时前 12 字节填 0，后 4 字节填 IPv4 四段地址（网络字节序）。
 static constexpr size_t kMappedIpArrayLen = 16U;
 static constexpr size_t kIpv4OctetCount = 4U;
@@ -123,12 +137,29 @@ static HcclResult CommitUboeNetAttrsToTpAttr(bool isSync, RdmaHandle rdmaHandle,
     return SetTpAttrByPath(isSync, rdmaHandle, tpHandle, kTpQosAttrBitmapUboeNetWithDscp, netAttr, logTag);
 }
 
+static uint32_t ResolveQosSlGroupIdx(const uint32_t qos, const uint32_t numGroups)
+{
+    if (numGroups == slPolicy3) {
+        if (qos < slPolicy3) {
+            return slGroupIdx0;
+        }
+        if (qos < slPolicy5) {
+            return slGroupIdx1;
+        }
+        return slGroupIdx2;
+    }
+    if (numGroups >= slPolicy4 && numGroups <= slPolicy7) {
+        return qos / slPolicy2;
+    }
+    return (qos * numGroups) / slPolicy8;
+}
+
 static bool ApplyLoopFirstTpLowestSl(const TpQosPolicyInput &policy, uint16_t slMask,
     uint32_t slAvailableCnt, uint32_t &tpListIndexOut, uint32_t &mappedSlOut, const char *logTag)
 {
     (void)policy;
     tpListIndexOut = 0U;
-    mappedSlOut = TpQosSlValueAtRankInMask16(slMask, 0U);
+    mappedSlOut = TpQosSlValueAtRankInMask16(slMask, slGroupIdx0);
     HCCL_INFO("[%s][ApplyQosTpSlPolicy] loopFirstTpLowestSl: slAvailableCnt[%u] "
               "slMask[0x%x] tpListIdx[0] mappedSl[%u].",
         logTag, slAvailableCnt, static_cast<unsigned>(slMask),
@@ -136,44 +167,50 @@ static bool ApplyLoopFirstTpLowestSl(const TpQosPolicyInput &policy, uint16_t sl
     return true;
 }
 
-static bool ParseDscpFromCfgByQos(const std::string &cfg, uint8_t qos, uint8_t &dscpOut)
+static bool ParseUint32Field(const std::string &cfg, size_t &pos, uint32_t &out)
 {
-    constexpr size_t initialReserveSize = 32;
-    std::vector<uint32_t> nums;
-    nums.reserve(initialReserveSize);
-    uint32_t cur = 0;
-    bool inNum = false;
-    for (char ch : cfg) {
-        if (std::isdigit(static_cast<unsigned char>(ch)) != 0) {
-            cur = cur * 10U + static_cast<uint32_t>(ch - '0');
-            inNum = true;
-            continue;
-        }
-        if (inNum) {
-            nums.push_back(cur);
-            cur = 0;
-            inNum = false;
-        }
-    }
-    if (inNum) {
-        nums.push_back(cur);
-    }
-    if (nums.empty()) {
+    if (pos >= cfg.size() || std::isdigit(static_cast<unsigned char>(cfg[pos])) == 0) {
         return false;
     }
-    if (nums.size() > static_cast<size_t>(qos)) {
-        const uint32_t dscp = nums[qos];
-        if (dscp <= 63U) {
-            dscpOut = static_cast<uint8_t>(dscp);
-            return true;
-        }
+    uint32_t val = 0U;
+    while (pos < cfg.size() && std::isdigit(static_cast<unsigned char>(cfg[pos])) != 0) {
+        val = val * kDecimalBase + static_cast<uint32_t>(cfg[pos] - '0');
+        ++pos;
     }
-    static constexpr size_t pairStep = 2;
-    for (size_t i = 0; i + 1 < nums.size(); i += pairStep) {
-        if (nums[i] == qos && nums[i + 1] <= 63U) {
-            dscpOut = static_cast<uint8_t>(nums[i + 1]);
+    out = val;
+    return true;
+}
+
+// HCCN cfg value format: "qos:dscp,qos:dscp,..." (e.g. "0:33,1:65"), at most 8 pairs.
+static bool ParseDscpFromCfgByQos(const std::string &cfg, uint8_t qos, uint8_t &dscpOut)
+{
+    size_t pos = 0U;
+    for (size_t pairIdx = 0U; pairIdx < kMaxQosDscpPairs; ++pairIdx) {
+        uint32_t cfgQos = 0U;
+        uint32_t cfgDscp = 0U;
+        if (!ParseUint32Field(cfg, pos, cfgQos)) {
+            return false;
+        }
+        if (pos >= cfg.size() || cfg[pos] != ':') {
+            return false;
+        }
+        ++pos;
+        if (!ParseUint32Field(cfg, pos, cfgDscp)) {
+            return false;
+        }
+
+        if (static_cast<uint8_t>(cfgQos) == qos) {
+            dscpOut = static_cast<uint8_t>(cfgDscp);
             return true;
         }
+
+        if (pos >= cfg.size()) {
+            break;
+        }
+        if (cfg[pos] != ',') {
+            return false;
+        }
+        ++pos;
     }
     return false;
 }
@@ -182,8 +219,8 @@ static bool ParseDscpFromCfgByQos(const std::string &cfg, uint8_t qos, uint8_t &
 
 uint32_t TpQosCalSlAvailableCnt(uint32_t mask)
 {
-    uint32_t c = 0;
-    for (uint32_t i = 0; i < 16U; ++i) {
+    uint32_t c = 0U;
+    for (uint32_t i = 0U; i < kSlBitmapBitCount; ++i) {
         if ((mask & (1U << i)) != 0U) {
             ++c;
         }
@@ -193,8 +230,8 @@ uint32_t TpQosCalSlAvailableCnt(uint32_t mask)
 
 uint32_t TpQosSlValueAtRankInMask16(uint32_t mask, uint32_t rank)
 {
-    uint32_t seen = 0;
-    for (uint32_t bit = 0; bit < 16U; ++bit) {
+    uint32_t seen = 0U;
+    for (uint32_t bit = 0U; bit < kSlBitmapBitCount; ++bit) {
         if ((mask & (1U << bit)) != 0U) {
             if (seen == rank) {
                 return bit;
@@ -202,7 +239,7 @@ uint32_t TpQosSlValueAtRankInMask16(uint32_t mask, uint32_t rank)
             ++seen;
         }
     }
-    return 0;
+    return 0U;
 }
 
 uint16_t TpQosReadSlAvailableMask16(const struct TpAttr &attr)
@@ -221,10 +258,9 @@ bool TpQosApplySlPolicy(const TpQosPolicyInput &policy, uint16_t slMask,
         return ApplyLoopFirstTpLowestSl(policy, slMask, slAvailableCnt, tpListIndexOut, mappedSlOut, logTag);
     }
 
-    const uint32_t qos = policy.qos & 7U;
+    const uint32_t qos = policy.qos;
     const uint32_t numGroups = slAvailableCnt;
-    const uint32_t groupIdx =
-        (numGroups == 3U) ? (qos < 3U ? 0U : (qos < 5U ? 1U : 2U)) : ((qos * numGroups) / 8U);
+    const uint32_t groupIdx = ResolveQosSlGroupIdx(qos, numGroups);
     if (groupIdx >= numGroups) {
         return false;
     }
@@ -271,23 +307,27 @@ uint8_t TpQosResolveUboeDscpLookupQos(const TpQosPolicyInput &policy, uint32_t n
     return static_cast<uint8_t>(policy.qos & 0xFFU);
 }
 
-bool TpQosGetDscpByQosFromHccnCfg(uint32_t devPhyId, uint8_t qos, uint8_t &dscpOut)
+bool TpQosGetDscpByQosFromHccnCfg(const uint32_t devPhyId, uint8_t qos, uint8_t &dscpOut)
 {
     struct RaInfo info {};
     info.mode = NETWORK_OFFLINE;
     info.phyId = devPhyId;
-    constexpr unsigned int kCfgBufLen = 2048U;
-    std::vector<char> value(kCfgBufLen, 0);
-    unsigned int valueLen = kCfgBufLen;
+
+    std::vector<char> value(kHccnCfgValueBufLen, 0);
+    unsigned int valueLen = kHccnCfgValueBufLen;
     const int ret = RaGetHccnCfg(&info, HCCN_CFG_QOS_DSCP, value.data(), &valueLen);
+    unsigned int logLen = valueLen;
+    if (logLen > kHccnCfgValueBufLen) {
+        logLen = kHccnCfgValueBufLen;
+    }
+    const std::string cfgLog(value.data(), logLen);
+    HCCL_INFO("[TpQos][%s] RaGetHccnCfg ret[%d] phyId[%u] valueLen[%u] qos_dscp[%s].", __func__, ret, devPhyId,
+        valueLen, cfgLog.c_str());
     if (ret != 0 || valueLen == 0U) {
-        HCCL_WARNING("[TpQos][GetDscpByQosFromHccnCfg] RaGetHccnCfg failed, ret[%d] valueLen[%u] devPhyId[%u] "
-                     "qos[%u].",
-            ret, valueLen, devPhyId, static_cast<unsigned>(qos));
         return false;
     }
-    if (valueLen > kCfgBufLen) {
-        valueLen = kCfgBufLen;
+    if (valueLen > kHccnCfgValueBufLen) {
+        valueLen = kHccnCfgValueBufLen;
     }
     const std::string cfg(value.data(), valueLen);
     return ParseDscpFromCfgByQos(cfg, qos, dscpOut);
