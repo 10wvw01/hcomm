@@ -20,7 +20,7 @@ typedef enum {
 
 ## 产品支持情况
 
-- Ascend 950PR/Ascend 950DT：不同通信引擎支持接口协议如下所示
+- Ascend 950PR/Ascend 950DT：
 
   - COMM_ENGINE_CPU
     - COMM_PROTOCOL_ROCE
@@ -40,14 +40,14 @@ typedef enum {
     - COMM_PROTOCOL_UBC_CTP
     - COMM_PROTOCOL_UBC_TP
     
-- Atlas A3 训练系列产品/Atlas A3 推理系列产品：支持
+- Atlas A3 训练系列产品/Atlas A3 推理系列产品：
 
   - COMM_ENGINE_AICPU_TS: 
     - COMM_PROTOCOL_ROCE
     - COMM_PROTOCOL_HCCS
     - COMM_PROTOCOL_HCCS_ONLY
   
-- Atlas A2 训练系列产品/Atlas A2 推理系列产品：支持
+- Atlas A2 训练系列产品/Atlas A2 推理系列产品：
 
   - COMM_ENGINE_CPU_TS
     - COMM_PROTOCOL_ROCE
