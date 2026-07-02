@@ -9,7 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
     ${CMAKE_CURRENT_SOURCE_DIR}/reg_mem_manager.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/comm_mem_manager.cc
 )
  
 if(TARGET hcomm)
@@ -24,11 +23,9 @@ endif()
 if(TARGET ccl_kernel)
     target_include_directories(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
-        ${CMAKE_CURRENT_SOURCE_DIR}/resource
     )
 endif()
 
 add_subdirectory(channel)
-add_subdirectory(resource)
 add_subdirectory(device)
 add_subdirectory(diag)
