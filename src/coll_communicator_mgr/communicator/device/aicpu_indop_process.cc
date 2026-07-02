@@ -94,8 +94,8 @@ CollCommAicpuMgr *AicpuIndopProcess::AicpuGetCommMgrbyGroup(const std::string &g
 {
     HCCL_INFO("[AicpuIndopProcess][%s]start, group[%s]", __func__, group.c_str());
     auto startTime = std::chrono::steady_clock::now();
-    constexpr u32 pollIntervalUs = 10; // 轮询间隔10us
-    constexpr u32 pollTimeoutMs = 10000; //临时规避host侧在临时流下发kernel获取锁超时的问题
+    constexpr u32 pollIntervalUs = 10;
+    constexpr u32 pollTimeoutMs = 10000;
     auto waitPollTimeOutMs = std::chrono::milliseconds(pollTimeoutMs);
     ReadWriteLock rwlock(g_commAicpuInfo.commAicpuMgrMapMutex);
 
@@ -113,7 +113,7 @@ CollCommAicpuMgr *AicpuIndopProcess::AicpuGetCommMgrbyGroup(const std::string &g
             rwlock.readUnlock();
             return nullptr;
         }
-        if (iter->second->IsUsed()) {
+        if (iter->second->SetUsed(true) != HCCL_SUCCESS) {
             if ((std::chrono::steady_clock::now() - startTime) >= waitPollTimeOutMs) {
                 HCCL_ERROR("[AicpuIndopProcess][%s]poll timeout, comm group [%s] has been used", __func__, group.c_str());
                 rwlock.readUnlock();
@@ -124,7 +124,6 @@ CollCommAicpuMgr *AicpuIndopProcess::AicpuGetCommMgrbyGroup(const std::string &g
             continue;
         }
         g_hcclComm = iter->second.get();
-        iter->second->SetUsed(true);
         HCCL_INFO("[AicpuIndopProcess][%s]success, group[%s]", __func__, group.c_str());
         rwlock.readUnlock();
         return iter->second.get();
@@ -264,10 +263,11 @@ HcclResult AicpuIndopProcess::AicpuDestroyCommbyGroup(const std::string &group)
     CHK_PTR_NULL(aicpuComm);
     aicpuComm->SetCommmStatus(HcclCommStatus::HCCL_COMM_STATUS_INVALID);
 
-    if (iter->second->IsUsed() == true) {
+    if (iter->second->SetUsed(true) != HCCL_SUCCESS) {
         HCCL_RUN_WARNING("[AicpuIndopProcess][%s]comm group [%s] has been used, skip erase", __func__, group.c_str());
         return HCCL_SUCCESS;
     }
+    iter->second->SetUsed(false);
 
     g_commAicpuInfo.commMgrMap.erase(group);
     HCCL_RUN_INFO("[AicpuIndopProcess][%s]Destroy comm group [%s] success.", __func__, group.c_str());
