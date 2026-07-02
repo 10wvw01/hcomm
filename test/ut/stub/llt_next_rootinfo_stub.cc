@@ -103,8 +103,10 @@ void HrtRaSocketListenOneStart(RaSocketListenParam &in, HrtNetworkMode netMode)
 
 bool HrtRaSocketTryListenOneStart(RaSocketListenParam &in, HrtNetworkMode netMode)
 {
-    (void)in;
     (void)netMode;
+    if (in.port == 0U) {
+        in.port = 43210U;
+    }
     return true;
 }
 

@@ -44,10 +44,12 @@ protected:
     virtual void SetUp()
     {
         std::cout << "A Test case in RankGraphBuilderTest SetUP" << std::endl;
+        PhyTopo::GetInstance()->Clear();
     }
 
     virtual void TearDown()
     {
+        PhyTopo::GetInstance()->Clear();
         GlobalMockObject::verify();
         std::cout << "A Test case in RankGraphBuilderTest TearDown" << std::endl;
     }
@@ -198,7 +200,6 @@ TEST_F(RankGraphBuilderTest, Ut_RankGraphBuilderRecoverBuild_When_Invalid_Expect
 
 TEST_F(RankGraphBuilderTest, Ut_RankGraphBuilderBuild_When_Empty_Expect_InvalidParamsException)
 {
-    PhyTopo::GetInstance()->Clear();
     std::string rankTable;
     RankGraphBuilder rankGraphBuilder;
     std::string topoPath;
