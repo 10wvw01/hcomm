@@ -312,6 +312,8 @@ RS_ATTRI_VISI_DEF int RsSetQpAttrTimeout(unsigned int phyId, unsigned int rdevIn
     unsigned int *timeout);
 RS_ATTRI_VISI_DEF int RsSetQpAttrRetryCnt(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
     unsigned int *retryCnt);
+RS_ATTRI_VISI_DEF int RsGetQpHyperFeature(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
+    struct HyperFeature *hyperFeature);
 RS_ATTRI_VISI_DEF int RsCreateCompChannel(unsigned int phyId, unsigned int rdevIndex, void** compChannel);
 RS_ATTRI_VISI_DEF int RsDestroyCompChannel(void* compChannel);
 RS_ATTRI_VISI_DEF int RsGetCqeErrInfo(struct CqeErrInfo *info);

@@ -26,6 +26,7 @@ struct RsNdaOps gNdaOps = {
     .rsNdaIbvCreateCqExtend = ibv_create_cq_extend,
     .rsNdaIbvDestroyQpExtend = ibv_destroy_qp_extend,
     .rsNdaIbvDestroyCqExtend = ibv_destroy_cq_extend,
+    .rsNdaIbvModifyQpExtend = ibv_modify_qp_extend,
 };
 #endif
 
@@ -59,6 +60,8 @@ STATIC int RsNdaIbvApiInit(void)
     gNdaOps.rsNdaIbvDestroyCqExtend = (int (*)(struct ibv_context_extend *,
         struct ibv_cq_extend *)) HccpDlsym(gRoceNdaApiHandle, "ibv_destroy_cq_extend");
     DL_API_RET_IS_NULL_CHECK(gNdaOps.rsNdaIbvDestroyCqExtend, "ibv_destroy_cq_extend");
+    gNdaOps.rsNdaIbvModifyQpExtend = (int (*)(struct ibv_context_extend *context, struct ibv_qp_attr_extend *attr,
+        int attr_mask)) HccpDlsym(gRoceNdaApiHandle, "ibv_modify_qp_extend");
 #endif
     return 0;
 }
@@ -218,4 +221,15 @@ int RsNdaIbvDestroyQpExtend(struct ibv_context_extend *context, struct ibv_qp_ex
 #endif
     }
     return gNdaOps.rsNdaIbvDestroyQpExtend(context, qpExtend);
+}
+
+int RsNdaIbvModifyQpExtend(struct ibv_context_extend *context, struct ibv_qp_attr_extend *attr, int attr_mask)
+{
+    if (gNdaOps.rsNdaIbvModifyQpExtend == NULL) {
+#ifndef CA_CONFIG_LLT
+        // if rsNdaIbvModifyQpExtend is null, return 0 for compatibility
+        return 0;
+#endif
+    }
+    return gNdaOps.rsNdaIbvModifyQpExtend(context, attr, attr_mask);
 }
