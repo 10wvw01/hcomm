@@ -47,8 +47,13 @@ public:
         HcommChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *outHandles);
     static HcclResult ChannelUpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum, ChannelHandle channelHandle);
     static HcclResult ConnectChannels(ChannelHandle* targetChannels, uint32_t channelNum, CommEngine engine);
+    static HcclResult ConnectChannelsOnce(ChannelHandle* targetChannels, uint32_t channelNum, CommEngine engine);
     static HcclResult SaveChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels, 
         HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine, aclrtBinHandle binHandle);
+    static HcclResult PreAllocChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
+        HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine);
+    static HcclResult FillDevEntities(const ChannelHandle *channelList, uint32_t listNum,
+        CommEngine engine, const HcommChannelDesc *channelDescs);
     static HcclResult ChannelGetStatus(const ChannelHandle *channelList, uint32_t listNum, int32_t *statusList);
     static HcclResult ChannelKernelLaunchForComm(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
         HcommChannelDesc* hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle);
