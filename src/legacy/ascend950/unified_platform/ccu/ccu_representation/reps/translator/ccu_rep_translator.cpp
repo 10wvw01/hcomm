@@ -188,6 +188,11 @@ CcuInstrInfo CcuRepTranslator::Translate(const std::vector<std::shared_ptr<CcuRe
 
     BindResource(isFuncBlock);
 
+    // 重置所有rep的translated状态，确保translator复用时LoopBlock/FuncBlock等被重新翻译
+    for (const auto &rep : repVec) {
+        rep->ResetTranslated();
+    }
+
     // 翻译LoopBlock
     Translate(repVec, instr, curInstrId, [](std::shared_ptr<CcuRepBase> rep) -> bool {
         return rep->Type() == CcuRepType::LOOP_BLOCK;

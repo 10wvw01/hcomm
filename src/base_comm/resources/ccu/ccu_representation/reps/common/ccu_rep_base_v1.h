@@ -45,6 +45,7 @@ public:
 
     CcuRepType Type() const;
     bool       Translated() const;
+    void       ResetTranslated();
     uint16_t StartInstrId() const;
     virtual uint16_t InstrCount();
 

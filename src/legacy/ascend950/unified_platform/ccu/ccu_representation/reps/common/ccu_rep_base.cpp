@@ -31,6 +31,11 @@ bool CcuRepBase::Translated() const
     return translated;
 }
 
+void CcuRepBase::ResetTranslated()
+{
+    translated = false;
+}
+
 uint16_t CcuRepBase::StartInstrId() const
 {
     return instrId;
