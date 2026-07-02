@@ -229,7 +229,7 @@ int RaRsSocketSend(char *inBuf, char *outBuf, int *outLen, int *opResult, int rc
     if (sendLen <= 0) {
         if (sendLen == -EAGAIN) {
             hccp_dbg("socket send need retry, ret[%d]", sendLen);
-        } else {
+        }else {
             hccp_warn("send unsuccessful, sendLen[%d] expect greater than 0.", sendLen);
         }
     }

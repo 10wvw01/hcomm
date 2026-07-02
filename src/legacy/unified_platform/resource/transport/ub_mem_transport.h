@@ -14,7 +14,6 @@
 #include "local_ub_rma_buffer.h"
 #include "task_param.h"
 #include "virtual_topo.h"
-#include <chrono>
 
 namespace Hccl {
 
@@ -101,13 +100,6 @@ private:
     MAKE_ENUM(UbStatus, INIT, SEND_SIZE, RECV_SIZE, SEND_DATA, RECV_DATA, SEND_FIN, RECV_FIN, PROCESS_DATA, SET_READY, READY)
     UbStatus ubStatus{UbStatus::INIT};
     bool isRecvFirst_{false};
-
-    // [UBTrace] per-link 状态机跳转：每个状态首次进入打一行日志（时间戳由日志前缀给）。
-    // ubTransRecorded_ 用于去重（轮询模型下同状态会被多次观测）。
-    static constexpr size_t UB_STATE_NUM = 10;
-    bool ubTransRecorded_[UB_STATE_NUM]{false};            // 该状态是否已记(去重)
-    uint32_t ubLinkIdx_{0};
-    bool ubLinkPropagated_{false}; // 是否已把 linkIdx 传给所属 UbConn（c. 行用同一 link 索引）
 
     u32          cntNotifyNum{0};
     u32          cntNotifyDescSize{0};

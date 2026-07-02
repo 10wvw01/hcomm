@@ -518,16 +518,6 @@ int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *se
     HDC_SESSION session = NULL;
     int ret = 0;
 
-    /* Phase 2+: 统计 host->device HDC 发包数（device 单核要处理的 HDC 请求量）。
-       device 侧不门控（env 不一定传到 device），无条件计数 + 每 1000 包 dump。 */
-    {
-        static unsigned long long hdcSent = 0;
-        unsigned long long n = __atomic_add_fetch(&hdcSent, 1, __ATOMIC_RELAXED);
-        if (n % 1000 == 0) {
-            hccp_run_info("[LinkTrace.HDC] hostToSend=%llu", n);
-        }
-    }
-
     RA_PTHREAD_MUTEX_LOCK(&asyncInfo->sendMutex);
     session = asyncInfo->session;
     if (session == NULL) {

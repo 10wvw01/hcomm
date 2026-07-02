@@ -12,10 +12,6 @@
 #include <stdlib.h>
 #include <errno.h>
 #include <sys/prctl.h>
-#include <time.h>
-#include <stdarg.h>
-#include <stdio.h>
-#include <string.h>
 #include "securec.h"
 #include "user_log.h"
 #include "dl_hal_function.h"
@@ -1753,45 +1749,6 @@ STATIC int RaSendPkt(struct drvHdcMsg *msgRcv, HDC_SESSION session, void *sendBu
     return 0;
 }
 
-/* 攒批打印（deferred 版）：sync 线程的诊断先攒进线程局部缓冲，攒满才打，降低热路径 I/O。
-   时间戳用 clock_gettime 抓(in-band)随消息攒批输出。 */
-#define SYNC_DIAG_BUFSZ 8192
-static __thread char g_syncDiagBuf[SYNC_DIAG_BUFSZ];
-static __thread int g_syncDiagLen = 0;
-static void SyncDiagFlush(void)
-{
-    if (g_syncDiagLen > 0) {
-        g_syncDiagBuf[SYNC_DIAG_BUFSZ - 1] = '\0';
-        char *p = g_syncDiagBuf;
-        char *nl;
-        while ((nl = strchr(p, '\n')) != NULL) {
-            *nl = '\0';
-            if (*p != '\0') { hccp_run_info("%s", p); }
-            p = nl + 1;
-        }
-        if (*p != '\0') { hccp_run_info("%s", p); }
-        g_syncDiagBuf[0] = '\0';
-        g_syncDiagLen = 0;
-    }
-}
-static void SyncDiagLog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
-static void SyncDiagLog(const char *fmt, ...)
-{
-    va_list ap;
-    va_start(ap, fmt);
-    int n = vsnprintf(g_syncDiagBuf + g_syncDiagLen, SYNC_DIAG_BUFSZ - (size_t)g_syncDiagLen, fmt, ap);
-    va_end(ap);
-    if (n > 0) {
-        g_syncDiagLen += n;
-        if (g_syncDiagLen >= SYNC_DIAG_BUFSZ) {
-            g_syncDiagLen = SYNC_DIAG_BUFSZ - 1;
-        }
-    }
-    if (g_syncDiagLen > SYNC_DIAG_BUFSZ - 1024) {
-        SyncDiagFlush();
-    }
-}
-
 STATIC int RecvHandleSendPkt(HDC_SESSION session, unsigned int *closeSession, unsigned int chipId)
 {
     int ret;
@@ -1822,19 +1779,8 @@ STATIC int RecvHandleSendPkt(HDC_SESSION session, unsigned int *closeSession, un
         return 0;
     }
 
-    /* [SyncTask] sync 线程(hccp_ra)执行 sync opcode；deferred 版 clock 抓 enter/exit 攒批打印 */
-    {
-        struct MsgHead *__syncHead = (struct MsgHead *)recvBuf;
-        struct timespec __st0, __st1;
-        (void)clock_gettime(CLOCK_REALTIME, &__st0);
-        ret = RaHandle(&gHdcServer[chipId].opSec, recvBuf, rcvBufLen, (char **)&sendBuf, &sndBufLen,
-            closeSession);
-        (void)clock_gettime(CLOCK_REALTIME, &__st1);
-        long long __sEn = (long long)__st0.tv_sec * 1000000000LL + (long long)__st0.tv_nsec;
-        long long __sEx = (long long)__st1.tv_sec * 1000000000LL + (long long)__st1.tv_nsec;
-        SyncDiagLog("[SyncTask] reqId=%u opcode=%u enter=%lldns exit=%lldns\n",
-                    __syncHead->asyncReqId, __syncHead->opcode, __sEn, __sEx);
-    }
+    ret = RaHandle(&gHdcServer[chipId].opSec, recvBuf, rcvBufLen, (char **)&sendBuf, &sndBufLen,
+        closeSession);
     if (ret) {
         hccp_err("ra_handle failed.");
         goto out;
@@ -1924,7 +1870,6 @@ STATIC void *RaPthread(void *arg)
     }
 
     hccp_info("thread [%d] is out", getpid());
-    SyncDiagFlush();  /* 退出前把攒批缓冲里剩余的诊断打出来 */
     RaHwHdcCloseSession(&gHdcServer[chipId].hdcSession);
     RA_PTHREAD_MUTEX_LOCK(&gHdcInitPara.mutex);
     gHdcInitPara.threadStatus = THREAD_HALT;

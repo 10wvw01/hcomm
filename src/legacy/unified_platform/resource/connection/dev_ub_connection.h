@@ -30,7 +30,6 @@ public:
                     u8 qos = static_cast<u8>(HCOMM_UB_QOS_DEFAULT));
     void          Connect() override;
     RmaConnStatus GetStatus() override;
-    void SetTraceLinkIdx(uint32_t idx) override { ubConnLinkIdx_ = idx; }
     bool          Suspend() override;
 
     std::unique_ptr<Serializable> GetExchangeDto() override;
@@ -98,11 +97,6 @@ private:
         CONN_INVALID);
 
     UbConnStatus ubConnStatus{UbConnStatus::INIT};
-
-    // [UBTrace] per-connection：UbConnStatus 每状态首次进入打一行 [UBTrace] link=N c=STATE，
-    // 时间戳由日志前缀给（host/device 统一墙钟），dwell 由脚本解析相邻行前缀差算出。
-    bool ubConnTraceInited_{false};
-    uint32_t ubConnLinkIdx_{0};
 
     RdmaHandle   rdmaHandle{nullptr};
     IpAddress    locAddr{};

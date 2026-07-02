@@ -10,7 +10,6 @@
 #include "dev_ub_connection.h"
 
 #include <cstdlib>
-#include <atomic>
 
 #include "hccp_ctx.h"
 #include "hccp_async_ctx.h"
@@ -21,16 +20,6 @@
 #include "env_config/env_config.h"
 
 namespace Hccl {
-
-// [UBTrace] per-connection 状态机跳转：每个状态首次进入打一行 [UBTrace] link=N c=STATE，
-// 时间戳由日志前缀给（host/device 统一墙钟）。dwell 由脚本解析相邻行前缀差算出。诊断默认开启。
-namespace {
-static std::atomic<uint32_t> g_ubConnLinkIdx{0};
-inline bool UbConnTraceEnabled()
-{
-    return true;
-}
-}
 
 constexpr u32 OPBASED_UB_SQ_DEPTH_MAX = 8192;
 constexpr u32 UB_SQ_OFFLOAD_DEPTH     = 128;
@@ -45,7 +34,6 @@ DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &l
       opMode(opMode), jfcMode(jfcMode), locIpv4Addr(locIpv4Addr), rmtIpv4Addr(rmtIpv4Addr),
       rmtEid(rmtAddr.GetReverseEid()), locEid(locAddr.GetReverseEid()), qos_(qos)
 {
-    ubConnLinkIdx_ = g_ubConnLinkIdx.fetch_add(1, std::memory_order_relaxed);
     HCCL_INFO("[DevUbConnection::DevUbConnection] rmtEid=%s", rmtEid.Describe().c_str());
     devLogicId = HrtGetDevice();
 
@@ -283,17 +271,6 @@ RmaConnStatus DevUbConnection::GetStatus()
         return status;
     }
 
-    static const char *ubConnStateNames[7] = {"INIT", "TP_INFO", "JET_CRE", "JET_CRE_OK",
-                                              "JET_IMP", "READY", "INVALID"};
-    bool trace = UbConnTraceEnabled();
-    if (trace && !ubConnTraceInited_) {
-        ubConnTraceInited_ = true;
-        /* 首次进入打 INIT 一行，时间戳由日志前缀给 */
-        HCCL_RUN_INFO("[UBTrace] link=%u c=%s", ubConnLinkIdx_,
-                      ubConnStateNames[static_cast<size_t>(UbConnStatus::INIT)]);
-    }
-    UbConnStatus __prev = ubConnStatus;
-
     switch (ubConnStatus) {
         case UbConnStatus::INIT:
             AdvanceUbConnFromInit();
@@ -314,12 +291,6 @@ RmaConnStatus DevUbConnection::GetStatus()
             break;
         default:
             ThrowAbnormalStatus(std::string(__func__));
-    }
-
-    /* 状态跳转时打一行新状态，时间戳由日志前缀给；dwell 由脚本解析相邻行前缀差算出 */
-    if (trace && ubConnStatus != __prev) {
-        HCCL_RUN_INFO("[UBTrace] link=%u c=%s", ubConnLinkIdx_,
-                      ubConnStateNames[static_cast<size_t>(ubConnStatus)]);
     }
 
     return status;

@@ -8,7 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "ub_mem_transport.h"
-#include <atomic>
 #include "serializable.h"
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
@@ -21,34 +20,6 @@
 #include "env_config/env_config.h"
 
 namespace Hccl {
-// [LinkTrace.UB] UB 握手轮询全局聚合：所有 channel 的 GetStatus 累加到这里，
-// 由 my_rank 的 [LinkTrace] dumper 读取并清零，每次建链出 1 行 [LinkTrace.UB]。
-namespace {
-struct UbTraceAgg {
-    std::atomic<u64> polls{0};
-    std::atomic<u64> socketWait{0};
-    std::atomic<u64> statePolls[10];  // 下标按 UbStatus 枚举值
-};
-UbTraceAgg g_ubTrace;
-}
-// 诊断日志默认开启（不再用环境变量门控）。
-inline bool UbTraceEnabled()
-{
-    return true;
-}
-// 供 my_rank.cc 跨 so 读取+清零（libhcomm -> libhccl_v2）。
-void LinkTraceUbGetAndReset(u64 &polls, u64 &socketWait, u64 statePolls[10])
-{
-    polls = g_ubTrace.polls.exchange(0, std::memory_order_relaxed);
-    socketWait = g_ubTrace.socketWait.exchange(0, std::memory_order_relaxed);
-    for (int i = 0; i < 10; i++) {
-        statePolls[i] = g_ubTrace.statePolls[i].exchange(0, std::memory_order_relaxed);
-    }
-}
-
-// [UBTrace] per-link 统一 link 索引（由 UbMemTransport 构造时 fetch_add 分配）。
-static std::atomic<uint32_t> g_ubLinkIdx{0};
-
 constexpr u32    FINISH_MSG_SIZE             = 128;
 constexpr char_t FINISH_MSG[FINISH_MSG_SIZE] = "Ub Comm Pipe ready!";
 constexpr u32 ONE_MILLISECOND_OF_USLEEP      = 1000;
@@ -59,7 +30,6 @@ UbMemTransport::UbMemTransport(CommonLocRes &commonLocRes, Attribution &attr, co
     : BaseMemTransport(commonLocRes, attr, linkData, socket, TransportType::UB), rdmaHandle(rdmaHandle1),
       locCntNotifyRes(locCntNotifyRes1), isRecvFirst_(isRecvFirst)
 {
-    ubLinkIdx_ = g_ubLinkIdx.fetch_add(1, std::memory_order_relaxed);
     HCCL_INFO("source: %s", locCntNotifyRes.Describe().c_str());
     HcclResult result = FillTagVec(commonLocRes.bufferVec, localUserMemTag_);
     CHK_RET_THROW(InternalException,
@@ -68,12 +38,11 @@ UbMemTransport::UbMemTransport(CommonLocRes &commonLocRes, Attribution &attr, co
 }
 
 UbMemTransport::UbMemTransport(CommonLocRes &commonLocRes, Attribution &attr, const LinkData &linkData,
-                               const Socket &socket, RdmaHandle rdmaHandle1, LocCntNotifyRes &locCntNotifyRes1,
+                               const Socket &socket, RdmaHandle rdmaHandle1, LocCntNotifyRes &locCntNotifyRes1, 
                                std::function<void(u32 streamId, u32 taskId, const TaskParam &taskParam)> callback)
     : BaseMemTransport(commonLocRes, attr, linkData, socket, TransportType::UB, callback), rdmaHandle(rdmaHandle1),
       locCntNotifyRes(locCntNotifyRes1)
 {
-    ubLinkIdx_ = g_ubLinkIdx.fetch_add(1, std::memory_order_relaxed);
     HCCL_INFO("source: %s", locCntNotifyRes.Describe().c_str());
     HcclResult result = FillTagVec(commonLocRes.bufferVec, localUserMemTag_);
     CHK_RET_THROW(InternalException,
@@ -487,34 +456,6 @@ bool UbMemTransport::IsConnsReady()
 
 TransportStatus UbMemTransport::GetStatus()
 {
-    /* [UBTrace] per-link：每个状态首次进入打一行 [UBTrace] link=N u=STATE，
-       时间戳由日志前缀给（host/device 统一墙钟）。诊断默认开启。 */
-    static const char *ubStateNames[10] = {"INIT", "SND_SZ", "RCV_SZ", "SND_D", "RCV_D",
-                                           "SND_FIN", "RCV_FIN", "PROC", "SET_RDY", "READY"};
-    auto logUbStateIfNew = [&]() {
-        size_t st = static_cast<size_t>(ubStatus);
-        if (st < UB_STATE_NUM && !ubTransRecorded_[st]) {
-            ubTransRecorded_[st] = true;
-            HCCL_RUN_INFO("[UBTrace] link=%u u=%s", ubLinkIdx_, ubStateNames[st]);
-        }
-    };
-    bool ubTrace = UbTraceEnabled();
-    if (ubTrace) {
-        g_ubTrace.polls.fetch_add(1, std::memory_order_relaxed);
-        g_ubTrace.statePolls[static_cast<size_t>(ubStatus)].fetch_add(1, std::memory_order_relaxed);
-        logUbStateIfNew();
-        /* 统一 link 索引：把本 UbMemTransport 的 linkIdx 传给所属 UbConn */
-        if (!ubLinkPropagated_) {
-            ubLinkPropagated_ = true;
-            HCCL_RUN_INFO("[UBSock] link=%u socket=%p fdHandle=%p", ubLinkIdx_, (void *)socket,
-                          socket != nullptr ? socket->GetFdHandle() : nullptr);
-            for (auto *c : commonLocRes.connVec) {
-                if (c != nullptr) {
-                    c->SetTraceLinkIdx(ubLinkIdx_);
-                }
-            }
-        }
-    }
     if (baseStatus == TransportStatus::READY) {
         return baseStatus;
     } else if (baseStatus == TransportStatus::INIT) {
@@ -522,11 +463,11 @@ TransportStatus UbMemTransport::GetStatus()
     }
 
     if (!IsSocketReady()) {
-        if (ubTrace) {
-            g_ubTrace.socketWait.fetch_add(1, std::memory_order_relaxed);
-        }
-        // 只在 socket 没 connect 上(CONNECTING/INIT)时 sleep 1ms；
-        // SENDING/RECEIVING(handshake 进行中, baseStatus 已是 SOCKET_OK)不 sleep，让循环继续检查下一条 link
+        // 只在 connect 没连上时(baseStatus != SOCKET_OK, 即 INIT/CONNECTING) sleep 1ms:
+        // 这时 GetOneSocket 走 sync HDC 往返, 紧轮询 = N×HDC, 要拉开。
+        // handshake 中(SENDING/RECVING, baseStatus==SOCKET_OK)不 sleep: send/recv 有 device
+        // re-queue, host 的 async 请求 NOT_COMPLETED 是本地 flag 查询(非 HDC), 紧轮询零开销且
+        // 能立刻发现完成。
         if (baseStatus != TransportStatus::SOCKET_OK) {
             SaluSleep(ONE_MILLISECOND_OF_USLEEP);
         }
@@ -580,10 +521,6 @@ TransportStatus UbMemTransport::GetStatus()
             break;
         default:
             break;
-    }
-    /* 状态机本次轮询推进到的新状态（如 READY）也立即打一行 */
-    if (ubTrace) {
-        logUbStateIfNew();
     }
     return baseStatus;
 }

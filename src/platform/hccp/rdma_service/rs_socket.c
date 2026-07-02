@@ -1467,11 +1467,11 @@ RS_ATTRI_VISI_DEF int RsSocketBatchConnect(struct SocketConnectInfo conn[], uint
                 goto conn_node_err_handle;
             }
 
-            hccp_run_info("[ConnBatch] i=%u/%u NEW connInfo=%p connfd=%d tag=%s",
-                i, num, (void *)connInfo, connInfo->connfd, connInfo->tag);
+            hccp_info("create conn node for {remote_ip(%s), serverPort(%u), tag(%s)}!",
+                remoteIp.readAddr, serverPort, connInfo->tag);
         } else {
-            hccp_run_info("[ConnBatch] i=%u/%u REUSE connInfo=%p connfd=%d tag=%s state=%u",
-                i, num, (void *)connInfo, connInfo->connfd, connInfo->tag, connInfo->state);
+            hccp_info("conn node for {remote_ip(%s), serverPort(%u), tag(%s)} exist! state:%u",
+                remoteIp.readAddr, serverPort, connInfo->tag, connInfo->state);
         }
     }
     sem_post(&gRsCb->connectTrigSem);
