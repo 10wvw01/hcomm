@@ -342,7 +342,7 @@ static int ParseXml(XmlInfo *info)
                         inGroup = false;
                     }
                 }
-                if (top > 0) {
+                if (top > 0 && depth[top - 1] == tag) {
                     top--;
                 }
                 t = tagEnd + 1;
