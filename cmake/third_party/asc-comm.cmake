@@ -28,7 +28,11 @@ endif()
 if(NOT ASC_COMM_SOURCE_PATH)
     set(_asc_comm_candidates
         "${HCOMM_DIR}/../asc-comm"
+        "${HCOMM_DIR}/../asc/asc-comm"
         "${HCOMM_DIR}/../../asc-comm"
+        "${HCOMM_DIR}/../../asc/asc-comm"
+        "${HCOMM_DIR}/../../../asc-comm"
+        "${HCOMM_DIR}/../../../asc/asc-comm"
         "${CANN_3RD_LIB_PATH}/asc-comm"
     )
     foreach(_c IN LISTS _asc_comm_candidates)
