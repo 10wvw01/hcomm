@@ -105,43 +105,6 @@ static uint32_t ResolveSlAvailableCntForPolicy(uint16_t slMask, uint32_t slLevel
     return slAvailableCnt;
 }
 
-/*
- * UB QoS 共 8 档（0–7），按 SL 可用档数 numGroups 映射到 groupIdx，再反查 slMask 得到 jetty priority（SL）。
- * numGroups=1：全部→组0（groupIdx = qos * 1 / 8）。
- * numGroups=2：QoS 0–3→组0、4–7→组1（groupIdx = qos * 2 / 8，各 4 档）。
- * numGroups=3：3-2-3 非均匀分段——QoS 0–2→组0、3–4→组1、5–7→组2。
- * numGroups=4~7：统一 2:2:2:2 切分（groupIdx = qos / 2）——0–1→0、2–3→1、4–5→2、6–7→3；
- *   numGroups 大于 4 时 groupIdx 仍为 0–3，slRank = (numGroups - 1) - groupIdx 使高 QoS 映射到更高 SL 档。
- * numGroups=8：QoS 0–7 与组 0–7 一一对应（groupIdx = qos * 8 / 8）。
- * numGroups>8：groupIdx = qos * numGroups / 8 按比例切分。
- */
-static constexpr uint32_t slPolicy2 = 2U;
-static constexpr uint32_t slPolicy3 = 3U;
-static constexpr uint32_t slPolicy4 = 4U;
-static constexpr uint32_t slPolicy5 = 5U;
-static constexpr uint32_t slPolicy7 = 7U;
-static constexpr uint32_t slPolicy8 = 8U;
-static constexpr uint32_t slGroupIdx0 = 0U;
-static constexpr uint32_t slGroupIdx1 = 1U;
-static constexpr uint32_t slGroupIdx2 = 2U;
-
-static uint32_t ResolveQosSlGroupIdx(const uint32_t qos, const uint32_t numGroups)
-{
-    if (numGroups == slPolicy3) {
-        if (qos < slPolicy3) {
-            return slGroupIdx0;
-        }
-        if (qos < slPolicy5) {
-            return slGroupIdx1;
-        }
-        return slGroupIdx2;
-    }
-    if (numGroups >= slPolicy4 && numGroups <= slPolicy7) {
-        return qos / slPolicy2;
-    }
-    return (qos * numGroups) / slPolicy8;
-}
-
 static bool ApplyLoopFirstTpLowestSl(const RaUbGetTpInfoParam &param, const uint16_t slMask,
     const uint32_t slRawCnt, const uint32_t slAvailableCnt, uint32_t &tpListIndexOut, uint32_t &mappedSlOut)
 {
@@ -170,7 +133,7 @@ static bool ApplyQosTpSlPolicy(const RaUbGetTpInfoParam &param, uint16_t slMask,
 
     const uint32_t qos = param.qos;
     const uint32_t numGroups = slAvailableCnt;
-    const uint32_t groupIdx = ResolveQosSlGroupIdx(qos, numGroups);
+    const uint32_t groupIdx = TpQosResolveQosSlGroupIdx(qos, numGroups);
     if (groupIdx >= numGroups) {
         HCCL_ERROR("[TpManager][%s] groupIdx out of range: groupIdx[%u] numGroups[%u] qos[%u] slAvailableCnt[%u].",
             __func__, groupIdx, numGroups, qos, slAvailableCnt);
