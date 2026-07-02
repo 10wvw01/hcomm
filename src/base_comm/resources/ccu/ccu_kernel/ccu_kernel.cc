@@ -1813,7 +1813,7 @@ CcuResult CcuKernel::LoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
     desc.isVarBased = false;
 
     auto bundle = std::make_shared<CcuRep::CcuRepLoopGroupBundle>(
-        *config, desc.parallelVar, desc.offsetVar);
+        insGenerator, *config, desc.parallelVar, desc.offsetVar);
     desc.bundleRep = bundle;
     Append(bundle);
 
@@ -1854,7 +1854,7 @@ CcuResult CcuKernel::LoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoo
     desc.isVarBased = true;
 
     auto bundle = std::make_shared<CcuRep::CcuRepLoopGroupBundle>(
-        desc.parallelVar, desc.offsetVar);
+        insGenerator, desc.parallelVar, desc.offsetVar);
     desc.bundleRep = bundle;
     Append(bundle);
 
