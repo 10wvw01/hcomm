@@ -15,8 +15,8 @@ set(HCOMM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../" CACHE PATH "Project top direc
 include(${HCOMM_DIR}/cmake/fetch_cann_cmake.cmake)
 project(hcomm_device)
 option(ENABLE_HCOMM_AICPU_DATA_PLANE "Build legacy AICPU data-plane targets in hcomm." OFF)
-option(ENABLE_ASC_COMM_AICPU_DATA_PLANE "Build A5 AICPU data-plane from asc-comm submodule." OFF)
-set(ASC_COMM_SOURCE_DIR "${HCOMM_DIR}/third_party/asc-comm" CACHE PATH "asc-comm submodule path")
+option(ENABLE_ASC_COMM_AICPU_DATA_PLANE "Build A5 AICPU data-plane from asc-comm source tree." OFF)
+set(ASC_COMM_SOURCE_DIR "${HCOMM_DIR}/third_party/asc-comm" CACHE PATH "asc-comm source tree path")
 
 # 初始化 CANN 项目配置
 init_cann_project(PREPEND_MODULE_PATH)
@@ -117,7 +117,7 @@ endif()
 
 if(ENABLE_ASC_COMM_AICPU_DATA_PLANE)
     if(NOT EXISTS "${ASC_COMM_SOURCE_DIR}/CMakeLists.txt")
-        message(FATAL_ERROR "asc-comm submodule is not initialized: ${ASC_COMM_SOURCE_DIR}")
+        message(FATAL_ERROR "asc-comm source tree is missing: ${ASC_COMM_SOURCE_DIR}")
     endif()
 
     include(ExternalProject)
