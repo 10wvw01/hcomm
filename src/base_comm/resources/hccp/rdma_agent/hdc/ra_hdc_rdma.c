@@ -1672,6 +1672,11 @@ int RaHdcSetQpAttrRetryCnt(struct RaQpHandle *qpHdc, unsigned int *retryCnt)
     return 0;
 }
 
+int RaHdcGetQpHyperFeature(struct RaQpHandle *qpPeer, struct HyperFeature *hyperFeature)
+{
+    return 0;
+}
+
 STATIC int RaHdcGetCqeErrInfoNum(struct RaRdmaHandle *rdmaHandle, unsigned int *num)
 {
     union OpGetCqeErrInfoNumData cqeErrInfoNumData = { 0 };

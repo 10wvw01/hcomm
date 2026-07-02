@@ -541,6 +541,7 @@ int RaHdcGetTsqpDepth(struct RaRdmaHandle *rdmaHandle, unsigned int *tempDepth, 
 int RaHdcSetQpAttrQos(struct RaQpHandle *qpHdc, struct QosAttr *attr);
 int RaHdcSetQpAttrTimeout(struct RaQpHandle *qpHdc, unsigned int *timeout);
 int RaHdcSetQpAttrRetryCnt(struct RaQpHandle *qpHdc, unsigned int *retryCnt);
+int RaHdcGetQpHyperFeature(struct RaQpHandle *qpPeer, struct HyperFeature *hyperFeature);
 int RaHdcGetCqeErrInfoList(struct RaRdmaHandle *rdmaHandle, struct CqeErrInfo *infoList, unsigned int *num);
 int RaHdcQpBatchModify(struct RaRdmaHandle *rdmaHandle, void *qpHdc[], unsigned int num, int expectStatus);
 int RaHdcRdmaSetOps(struct RaRdmaHandle *rdmaHandle, struct RaRdmaOps *rdmaOps);
