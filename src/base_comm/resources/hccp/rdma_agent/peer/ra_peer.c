@@ -1499,6 +1499,17 @@ int RaPeerSetQpAttrRetryCnt(struct RaQpHandle *qpPeer, unsigned int *retryCnt)
     return ret;
 }
 
+int RaPeerGetQpHyperFeature(struct RaQpHandle *qpPeer, struct HyperFeature *hyperFeature)
+{
+    int ret = 0;
+
+    RsSetCtx(qpPeer->phyId);
+    ret = RsGetQpHyperFeature(qpPeer->phyId, qpPeer->rdevIndex, qpPeer->qpn, hyperFeature);
+    CHK_PRT_RETURN(ret, hccp_err("[RsGetQpHyperFeature]RsGetQpHyperFeature failed ret(%d) phyId(%d)",
+        ret, qpPeer->phyId), ret);
+    return ret;
+}
+
 int RaPeerCreateCompChannel(struct RaRdmaHandle *rdmaHandle, void** compChannel)
 {
     int ret;

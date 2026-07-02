@@ -32,6 +32,7 @@ struct RsNdaOps {
         struct ibv_cq_init_attr_extend *cqInitAttr);
     int (*rsNdaIbvDestroyQpExtend)(struct ibv_context_extend *context, struct ibv_qp_extend *qpExtend);
     int (*rsNdaIbvDestroyCqExtend)(struct ibv_context_extend *context, struct ibv_cq_extend *cqExtend);
+    int (*rsNdaIbvModifyQpExtend)(struct ibv_context_extend *context, struct ibv_qp_attr_extend *attr, int attr_mask);
 };
 
 int RsNdaApiInit(void);
@@ -47,5 +48,6 @@ int RsNdaIbvDestroyCqExtend(struct ibv_context_extend *context, void *ibvCqExt);
 struct ibv_qp_extend *RsNdaIbvCreateQpExtend(struct ibv_context_extend *context,
     struct ibv_qp_init_attr_extend *qpInitAttr);
 int RsNdaIbvDestroyQpExtend(struct ibv_context_extend *context, struct ibv_qp_extend *qpExtend);
+int RsNdaIbvModifyQpExtend(struct ibv_context_extend *context, struct ibv_qp_attr_extend *attr, int attr_mask);
 
 #endif // DL_NDA_FUNCTION_H

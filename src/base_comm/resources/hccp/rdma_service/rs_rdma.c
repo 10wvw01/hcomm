@@ -29,6 +29,7 @@
 #include "rs_epoll.h"
 #include "dl_hal_function.h"
 #include "dl_ibverbs_function.h"
+#include "dl_nda_function.h"
 #include "rs_drv_socket.h"
 #include "rs_drv_rdma.h"
 #include "rs_rdma.h"
@@ -2392,6 +2393,35 @@ STATIC void RsTypicalQpModifyInfoRelated(struct RsQpCb *qpCb, struct TypicalQp *
     qpCb->qpInfoRem.psn = (int)remoteQpInfo->psn;
     qpCb->qpInfoRem.gidIdx = (int)remoteQpInfo->gidIdx;
     (void)memcpy_s(qpCb->qpInfoRem.gid.raw, HCCP_GID_RAW_LEN, remoteQpInfo->gid, HCCP_GID_RAW_LEN);
+}
+
+STATIC void RsTypicalQpModifyExtend(struct RsQpCb *qpCb, struct TypicalQp *remoteQpInfo)
+{
+    struct ibv_qp_attr_extend attr = {0};
+    struct ibv_hyroce_feature output = {0};
+    struct ibv_hyroce_feature input = {0};
+    uint32_t needMoreNego = 0;
+    int ret = 0;
+
+    attr.qp = qpCb->ibQp;
+    (void)memcpy_s(&attr.feature, sizeof(struct ibv_hyroce_feature), &output, sizeof(struct ibv_hyroce_feature));
+
+    ret = memcpy_s(&input, sizeof(struct ibv_hyroce_feature), &remoteQpInfo->feature, sizeof(struct HyperFeature));
+    if (ret != 0) {
+        hccp_warn("memcpy_s feature unsuccessful, ret:%d qpn:%u", ret, qpCb->ibQp->qp_num);
+        goto modify_extend_out;
+    }
+
+    ret = RsRoceNegoQpHyroceFeature(qpCb->rdevCb->ibCtx, qpCb->ibQp, &input, &output, &needMoreNego);
+    if (ret != 0) {
+        hccp_warn("RsRoceNegoQpHyroceFeature unsuccessful, ret:%d qpn:%u", ret, qpCb->ibQp->qp_num);
+        goto modify_extend_out;
+    }
+
+    ret = RsNdaIbvModifyQpExtend(qpCb->rdevCb->ibCtxEx, );
+
+modify_extend_out:
+    return;
 }
 
 RS_ATTRI_VISI_DEF int RsTypicalQpModify(unsigned int phyId, unsigned int rdevIndex,
