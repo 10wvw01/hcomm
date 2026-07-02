@@ -11,7 +11,7 @@ cmake_minimum_required(VERSION 3.16.0)
 option(BUILD_OPEN_PROJECT   "Build open hcomm project."     ON)
 option(ENABLE_BUILD_DEVICE  "Build hcomm device project."   OFF)
 option(ENABLE_BUILD_AARCH   "Build hcomm aarch project."    OFF)
-option(ENABLE_EXPERIMENTAL  "Build experimental components." OFF)
+option(ENABLE_EXPERIMENTAL  "Build experimental components." ON)
 
 # 默认只编译 host 侧
 if(NOT DEFINED PRODUCT_SIDE)
