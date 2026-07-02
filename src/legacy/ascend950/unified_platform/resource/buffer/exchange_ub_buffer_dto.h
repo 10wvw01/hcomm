@@ -114,6 +114,11 @@ public:
                             addr, size, portDtos.size());
     }
 
+    bool IsEmpty() const 
+    { 
+        return size == 0; 
+    } 
+
     u64 addr{0};
     u64 size{0};
     HcclMemType memType{};
