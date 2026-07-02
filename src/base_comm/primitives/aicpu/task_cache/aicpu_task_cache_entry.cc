@@ -128,6 +128,7 @@ inline HcclResult AicpuTaskCacheEntry::AddSqeArray_(
                 // 注意: dbSqeProfAndRefreshInfo中的src/dstAddrRefreshInfo在SubmitCacheEntry时更新
                 DbSqeProfAndRefreshInfo dbSqeProfAndRefreshInfo;
                 dbSqeProfAndRefreshInfo.dbSqeProfInfo = dbSqeTmpInfo.dbSqeProfInfo;
+                dbSqeProfAndRefreshInfo.wqeArrayIdx = dbSqeTmpInfo.wqeArrayIdx;
                 dbSqeLocInfoMap_.emplace(dbSqeLocation, dbSqeProfAndRefreshInfo);
             }
 
@@ -995,14 +996,33 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(size_t arrayIdx, uint32_t 
     HCCL_INFO("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] report %lluth DbSqe profiling in %lluth SQE array",
         dbSqeIdx, arrayIdx);
 
+    // 获取DbSqe及其sqId
+    const SqeArrayInfo& sqeArrayInfo = sqeArrayInfos_[arrayIdx];
+    CHK_PTR_NULL(sqeArrayInfo.aicpuTsThreadPtr);
+    uint8_t *sqePtr = sqeArrayInfo.sqeArray + dbSqeIdx * AC_SQE_SIZE;
+    CHK_PTR_NULL(sqePtr);
+    Rt91095StarsSqeHeader *sqeHeaderPtr = (Rt91095StarsSqeHeader*)sqePtr;
+    CHK_PRT_RET(static_cast<Rt91095StarsSqeType>(sqeHeaderPtr->type) != Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA,
+        HCCL_ERROR("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] sqeHeaderPtr->type[%u] is not RT_91095_SQE_TYPE_UBDMA", sqeHeaderPtr->type),
+        HCCL_E_INTERNAL);
+
+    // 获取DbSqe对应的sqId和taskId
+    const u32 sqId = sqeArrayInfo.aicpuTsThreadPtr->GetStream()->sqId();
+    const u32 taskId = (sqeHeaderPtr->taskId << 16) | (sqeHeaderPtr->rtStreamId);
+
+    // 根据DbSqeLocation获得DbSqeProfAndRefreshInfo
     DbSqeLocation dbSqeLocation;
     dbSqeLocation.sqeArrayIdx = arrayIdx;
     dbSqeLocation.dbSqeIdx = dbSqeIdx;
     auto it = dbSqeLocInfoMap_.find(dbSqeLocation);
+
+    // 校验DbSqeProfAndRefreshInfo是否有效
     CHK_PRT_RET(it == dbSqeLocInfoMap_.end(),
-        HCCL_ERROR("[AicpuTaskCacheEntry][%s] dbSqeLocation is invalid", __func__), HCCL_E_INTERNAL);
+        HCCL_ERROR("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] dbSqeLocation is not found"),
+        HCCL_E_INTERNAL);
     CHK_PRT_RET(it->second.dbSqeProfInfo.isValid == false,
-        HCCL_ERROR("[AicpuTaskCacheEntry][%s] dbSqeProfInfo is invalid", __func__), HCCL_E_INTERNAL);
+        HCCL_ERROR("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] dbSqeProfInfo is invalid"),
+        HCCL_E_INTERNAL);
 
     // 注意: dbSqeProfInfo中的src/dstAddr, 需要根据DbSqeProfAndRefreshInfo中的src/dstAddrRefreshInfo进行刷新
     // (原地修改dbSqeProfInfo中的src/dstAddr用于下次刷新) 才能构造TaskParam
@@ -1015,10 +1035,20 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(size_t arrayIdx, uint32_t 
     CHK_RET(RefreshTaskAddr_(addrLow, addrHigh, it->second.dstAddrRefreshInfo,
         baseAddrs, memSizes, count, &it->second.dbSqeProfInfo.dstAddr));
 
-    uint8_t *sqePtr = sqeArrayInfos_[arrayIdx].sqeArray;
-    CHK_PTR_NULL(sqePtr);
-    Rt91095StarsSqeHeader *sqeHeaderPtr = (Rt91095StarsSqeHeader*)sqePtr;
+    // 从DbSqeProfAndRefreshInfo中获取DbSqe对应的UbTransportLiteImpl
+    const uint32_t wqeArrayIdx = it->second.wqeArrayIdx;
+    CHK_PRT_RET(wqeArrayIdx >= wqeTaskArrayInfos_.size(),
+        HCCL_ERROR("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] wqeArrayIdx[%u] >= wqeTaskArrayInfos_.size[%u]",
+            wqeArrayIdx, wqeTaskArrayInfos_.size()),
+        HCCL_E_INTERNAL);
+    UbTransportLiteImpl *ubTransportLitePtr = wqeTaskArrayInfos_[wqeArrayIdx].ubTransportLiteImplPtr;
+    CHK_PTR_NULL(ubTransportLitePtr);
 
+    // 从UbTransportLiteImpl中获取DbSqe对应的callback函数
+    std::function<void(u32, u32, const Hccl::TaskParam&)> callback = ubTransportLitePtr->GetCallback();
+    std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> newCallback = ubTransportLitePtr->GetNewCallback();
+
+    // 构造TaskParam
     taskParam->taskType = it->second.dbSqeProfInfo.taskParamType;
     switch (it->second.dbSqeProfInfo.taskParamType) {
         case TaskParamType::TASK_UB_INLINE_WRITE: {
@@ -1083,20 +1113,20 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(size_t arrayIdx, uint32_t 
             break;
         }
         default: {
-            HCCL_ERROR("[AicpuTaskCacheEntry][%s] taskType[%u] is unsupported", __func__, it->second.dbSqeProfInfo.taskParamType);
+            HCCL_ERROR("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] taskType[%u] is unsupported",
+                it->second.dbSqeProfInfo.taskParamType);
             break;
         }
     }
 
-    UbTransportLiteImpl *ubTransportLitePtr = wqeTaskArrayInfos_[arrayIdx].ubTransportLiteImplPtr;
-    CHK_PTR_NULL(ubTransportLitePtr);
-
-    std::function<void(u32, u32, const Hccl::TaskParam&)> callback = ubTransportLitePtr->GetCallback();
-    u32 sqId = sqeArrayInfos_[arrayIdx].aicpuTsThreadPtr->GetStream()->sqId();
-    u32 taskId = (sqeHeaderPtr->taskId << 16) | (sqeHeaderPtr->rtStreamId);
-
+    // 上报TaskParam
     if (callback != nullptr) {
+        HCCL_INFO("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] report TaskParam to callback");
         callback(sqId, taskId, *taskParam);
+    }
+    if (newCallback_ != nullptr) {
+        HCCL_INFO("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] report TaskParam to newCallback");
+        newCallback(sqId, taskId, taskParam, reinterpret_cast<u64>(ubTransportLitePtr));
     }
 
     return HCCL_SUCCESS;
@@ -1105,6 +1135,7 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(size_t arrayIdx, uint32_t 
 HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(size_t arrayIdx, uint32_t sqeIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, u64 beginTime)
 {
+    // TODO: END HERE
     Hccl::TaskParam taskParam{};
     uint8_t *sqePtr = sqeArrayInfos_[arrayIdx].sqeArray;
     CHK_PTR_NULL(sqePtr);
