@@ -401,11 +401,14 @@ HcclResult AivUrmaChannel::BuildConnection()
 {
     UbConnBuildContext ctx;
     CHK_RET(PrepareUbConnBuildContext(localEp_, remoteEp_, channelDesc_.qos, ctx));
+    u32 remoteRankId = remoteEp_.loc.device.devPhyId;
+  
 
     Hccl::OpMode opMode = Hccl::OpMode::OPBASE;
     bool devUsed = true;
     Hccl::HrtUbJfcMode jfcMode = Hccl::HrtUbJfcMode::USER_CTL;
     std::unique_ptr<Hccl::DevUbConnection> ubConn = nullptr;
+    HCCL_INFO("[AivUrmaChannel::BuildConnection] remoteRankId=%u, jfcMode=%s", remoteRankId, jfcMode.Describe().c_str());
     switch (ctx.protocol) {
         case Hccl::LinkProtocol::UB_TP:
             EXCEPTION_CATCH(ubConn = std::make_unique<Hccl::DevUbTpConnection>(

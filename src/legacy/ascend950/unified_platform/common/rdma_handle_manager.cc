@@ -181,12 +181,14 @@ JfcHandle RdmaHandleManager::GetJfcHandle(RdmaHandle rdmaHandle, CqCreateInfo& c
         THROW<InvalidParamsException>("[RdmaHandleManager][GetJfcHandle]jfcMode[%s] is not STARS_POLL or CCU_POLL or NORMAL, "
             "please check input.", jfcMode.Describe().c_str());
     }
-
+    HCCL_INFO("[%s] rdmaHandle[%llu].", __func__, rdmaHandle);
     if (jfcHandleMap.find(rdmaHandle) != jfcHandleMap.end() && 
         jfcHandleMap[rdmaHandle].find(jfcMode) != jfcHandleMap[rdmaHandle].end()) {
+        HCCL_INFO("[%s] rdmaHandle[%llu] reuse.", __func__, rdmaHandle);
         return jfcHandleMap[rdmaHandle][jfcMode];
     }
-
+        
+    HCCL_INFO("[%s] rdmaHandle[%llu] unreuse.", __func__, rdmaHandle);
     jfcHandleMap[rdmaHandle][jfcMode] = HrtRaUbCreateJfc(rdmaHandle, cqInfo, jfcMode);
     return jfcHandleMap[rdmaHandle][jfcMode];
 }
@@ -203,12 +205,14 @@ JfcHandle  RdmaHandleManager::GetJfcHandleAndCqInfo(RdmaHandle rdmaHandle, CqCre
     THROW<InvalidParamsException>("[RdmaHandleManager][GetJfcHandleAndCqInfo]jfcMode[%s] is not USER_CTL, "
             "please check input.", jfcMode.Describe().c_str());
     }
-
+    HCCL_INFO("[%s] rdmaHandle[%llu].", __func__, rdmaHandle);
     if (jfcHandleMap.find(rdmaHandle) != jfcHandleMap.end() && 
         jfcHandleMap[rdmaHandle].find(jfcMode) != jfcHandleMap[rdmaHandle].end()) {
-        return jfcHandleMap[rdmaHandle][jfcMode];
+            HCCL_INFO("[%s] rdmaHandle[%llu] reuse.", __func__, rdmaHandle);
+            return jfcHandleMap[rdmaHandle][jfcMode];
     }
-    
+
+    HCCL_INFO("[%s] rdmaHandle[%llu] unreuse.", __func__, rdmaHandle);
     jfcHandleMap[rdmaHandle][jfcMode] = HrtRaUbCreateJfcUserCtl(rdmaHandle, cqInfo);
     return jfcHandleMap[rdmaHandle][jfcMode];
 }
