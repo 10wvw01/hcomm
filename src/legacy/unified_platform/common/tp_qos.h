@@ -78,7 +78,7 @@ HcclResult TpQosSelectTpListEntry(const TpQosPolicyInput &policy, uint32_t nTp, 
 
 uint8_t TpQosResolveUboeDscpLookupQos(const TpQosPolicyInput &policy, uint32_t nTp, uint16_t slMask);
 
-bool TpQosGetDscpByQosFromHccnCfg(uint32_t devPhyId, uint8_t qos, uint8_t &dscpOut);
+bool TpQosGetDscpByQosFromHccnCfg(const uint32_t devPhyId, uint8_t qos, uint8_t &dscpOut);
 
 /// GetTpAttr 启动阶段 attrBitmap（含 sl_available / SL / UBOE dscp 位）
 uint32_t TpQosBuildBootstrapAttrBitmap(TpProtocol tpProtocol);

@@ -129,7 +129,8 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
         RequestCtx completedReqCtx = std::move(it->second);
         qosReqMap.erase(it);
         reqCtxLock.unlock();
-        return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false);
+        CHK_RET(HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false));
+        return HcclResult::HCCL_SUCCESS;
     }
     if (DeviceSupportsRaGetTpAttr(devPhyId)) {
         const struct HccpTpInfo *list = static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
@@ -146,7 +147,8 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
     RequestCtx completedReqCtx = std::move(it->second);
     qosReqMap.erase(it);
     reqCtxLock.unlock();
-    return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false);
+    CHK_RET(HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false));
+    return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult TpManager::SyncGetFirstTpAttrForSlPolicy(const RaUbGetTpInfoParam &param, uint64_t firstTpHandle,
@@ -203,47 +205,51 @@ HcclResult TpManager::RunSyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &
 
 HcclResult TpManager::RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo)
 {
-    std::unique_lock<std::mutex> reqCtxLock(GetReqCtxMutex(param.tpProtocol));
-    auto &reqCtxMap = GetReqCtxMap(param.tpProtocol);
-    const auto &locAddr = param.locAddr;
-    const auto &rmtAddr = param.rmtAddr;
-    const QosKey qosKey = TpQosMapKeyFromQos(param.qos);
+    RequestCtx completedReqCtx{};
+    bool withSlPolicy = false;
 
-    auto &rmtReqMap = reqCtxMap[locAddr];
-    auto &qosReqMap = rmtReqMap[rmtAddr];
-    auto it = qosReqMap.find(qosKey);
-    if (it == qosReqMap.end()) {
-        HCCL_INFO("[TpManager][%s] get new tpInfo, param[%s].", __func__, param.Describe().c_str());
+    {
+        std::unique_lock<std::mutex> reqCtxLock(GetReqCtxMutex(param.tpProtocol));
+        auto &reqCtxMap = GetReqCtxMap(param.tpProtocol);
+        const auto &locAddr = param.locAddr;
+        const auto &rmtAddr = param.rmtAddr;
+        const QosKey qosKey = TpQosMapKeyFromQos(param.qos);
 
-        RequestCtx &reqCtx = qosReqMap[qosKey];
-        StartGetTpInfoListRequest(param, reqCtx, false);
-        return HcclResult::HCCL_E_AGAIN;
-    }
+        auto &rmtReqMap = reqCtxMap[locAddr];
+        auto &qosReqMap = rmtReqMap[rmtAddr];
+        auto it = qosReqMap.find(qosKey);
+        if (it == qosReqMap.end()) {
+            HCCL_INFO("[TpManager][%s] get new tpInfo, param[%s].", __func__, param.Describe().c_str());
 
-    RequestCtx &reqCtx = it->second;
-
-    if (reqCtx.handle != 0U && !CheckRequestResult(reqCtx.handle)) {
-        return HcclResult::HCCL_E_AGAIN;
-    }
-
-    switch (reqCtx.phase) {
-        case RequestCtx::ReqPhase::WAIT_LIST:
-            return AdvanceDeviceWaitListPhase(param, reqCtx, qosReqMap, it, reqCtxLock, tpInfo);
-        case RequestCtx::ReqPhase::WAIT_TP_ATTR: {
-            RequestCtx completedReqCtx = std::move(it->second);
-            qosReqMap.erase(it);
-            const HcclResult completeRet = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, true);
-            reqCtxLock.unlock();
-            return completeRet;
+            RequestCtx &reqCtx = qosReqMap[qosKey];
+            StartGetTpInfoListRequest(param, reqCtx, false);
+            return HcclResult::HCCL_E_AGAIN;
         }
-        default: {
-            RequestCtx completedReqCtx = std::move(it->second);
-            qosReqMap.erase(it);
-            const HcclResult completeRet = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, false);
-            reqCtxLock.unlock();
-            return completeRet;
+
+        RequestCtx &reqCtx = it->second;
+
+        if (reqCtx.handle != 0U && !CheckRequestResult(reqCtx.handle)) {
+            return HcclResult::HCCL_E_AGAIN;
+        }
+
+        switch (reqCtx.phase) {
+            case RequestCtx::ReqPhase::WAIT_LIST:
+                return AdvanceDeviceWaitListPhase(param, reqCtx, qosReqMap, it, reqCtxLock, tpInfo);
+            case RequestCtx::ReqPhase::WAIT_TP_ATTR:
+                completedReqCtx = std::move(it->second);
+                qosReqMap.erase(it);
+                withSlPolicy = true;
+                break;
+            default:
+                completedReqCtx = std::move(it->second);
+                qosReqMap.erase(it);
+                withSlPolicy = false;
+                break;
         }
     }
+
+    CHK_RET(HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo, withSlPolicy));
+    return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult TpManager::GetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &tpInfo, bool isSync)
@@ -299,8 +305,8 @@ HcclResult TpManager::GetTpAttr(const GetTpAttrParam &param, TpAttrInfo &tpAttrI
     TpAttrRequestCtx completedReqCtx = reqCtxIter->second;
     tpAttrReqCtxMap.erase(reqCtxIter);
     reqCtxLock.unlock();
-
-    return HandleCompletedTpAttrRequest(std::move(completedReqCtx), tpHandle, tpAttrInfo);
+    CHK_RET(HandleCompletedTpAttrRequest(std::move(completedReqCtx), tpHandle, tpAttrInfo));
+    return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult TpManager::StartGetTpAttrRequest(const GetTpAttrParam &param,
