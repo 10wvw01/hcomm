@@ -58,6 +58,29 @@ STATIC int RaHdcHandleSendPkt(unsigned int chipId, void *recvBuf, unsigned int r
         goto out;
     }
 
+    /* async 路径: SOCK_SEND/SOCK_RECV 返回 EAGAIN 时, 不给 host 响应, 而是 re-queue 重试。
+       只影响 async(SOCK_SEND=5, SOCK_RECV=6), sync 路径(RecvHandleSendPkt)照旧返回 EAGAIN 给 host。
+       检查 sendBuf 里的 opResult(MsgHead.ret) 是否为 -EAGAIN。
+       注意: send/recv 成功时 opRet 是正数(sendLen), host 侧 privDataHandle(RaHdcAsyncHandleSocketSend/Recv)
+       会把 opRet 改写成 0, 所以成功响应照常发, host 收到 COMPLETED; 只有 -EAGAIN 才 re-queue。 */
+    if (sendBuf != NULL) {
+        struct MsgHead *respHead = (struct MsgHead *)sendBuf;
+        struct MsgHead *recvMsgHead = (struct MsgHead *)recvBuf;
+        unsigned int opcode = recvMsgHead->opcode;
+        if ((opcode == RA_RS_SOCKET_SEND || opcode == RA_RS_SOCKET_RECV) && respHead->ret == -EAGAIN) {
+            free(sendBuf);
+            sendBuf = NULL;
+            void *newBuf = malloc(recvLen);
+            if (newBuf == NULL) {
+                hccp_err("re-queue malloc failed, opcode=%u", opcode);
+                goto out;
+            }
+            (void)memcpy_s(newBuf, recvLen, recvBuf, recvLen);
+            RaHdcPoolAddTask(gHdcAsync[chipId].pool, RaHdcHandleSendPkt, chipId, newBuf, recvLen);
+            return 0;
+        }
+    }
+
     ret = RaHdcAsyncSendPkt(&gHdcAsync[chipId], chipId, sendBuf, sendLen);
     if (ret != 0) {
         hccp_err("send_pkt failed, ret:%d", ret);
