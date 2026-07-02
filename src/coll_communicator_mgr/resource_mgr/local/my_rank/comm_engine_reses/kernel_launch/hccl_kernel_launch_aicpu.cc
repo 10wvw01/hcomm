@@ -34,6 +34,8 @@ static uint32_t g_KernelLaunchTimeout = UINT16_MAX;
 static HcclResult LaunchNotifyWaitToThread(
     HcclComm comm, aclrtStream unfoldStream, ThreadHandle srcThread, uint32_t dstNotifyIdx)
 {
+    uint64_t beginTime = HcommGetProfilingSysCycleTime(); // AicpuKernel report start
+
     aclrtFuncHandle funcHandle;
     aclrtArgsHandle argsHandle;
     std::string kernelName = "RunAicpuNotifyWait";
@@ -79,12 +81,21 @@ static HcclResult LaunchNotifyWaitToThread(
     CHK_PRT_RET(ret != ACL_SUCCESS,HCCL_ERROR("[aclrtLaunchKernelWithConfig]errNo[0x%016llx] launch kernel failed, "
         "kernelName:%s", ret, kernelName.c_str()), HCCL_E_RUNTIME);
 
+    std::string kernelNameCStr(kernelName);
+    HcclResult ret = HcclReportAicpuKernel(comm, beginTime, kernelNameCStr.data()); // AicpuKernel report end
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuKernelLaunchDirect] HcclReportAicpuKernel failed, beginTime %lu, kernelName %s, ret %d ",
+            beginTime, kernelNameCStr.c_str(), ret);
+        return ret;
+    }
+
     return HCCL_SUCCESS;
 }
 
 static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const HcclKernelFuncInfo *funcInfo, const void *funcArgs,
     uint32_t argSize, ThreadHandle sendRecvThread)
 {
+    uint64_t beginTime = HcommGetProfilingSysCycleTime(); // AicpuKernel report start
     aclrtFuncHandle funcHandle;
     aclrtArgsHandle argsHandle;
     // 1. 获取 function handle
@@ -132,6 +143,14 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[aclrtLaunchKernelWithConfig]errNo[0x%016llx] launch kernel failed, "
             "kernelName:%s", ret, funcInfo->kernelFuncName), HCCL_E_RUNTIME);
 
+    std::string kernelNameCStr(kernelName);
+    HcclResult ret = HcclReportAicpuKernel(comm, beginTime, kernelNameCStr.data()); // AicpuKernel report end
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuKernelLaunchDirect] HcclReportAicpuKernel failed, beginTime %lu, kernelName %s, ret %d ",
+            beginTime, kernelNameCStr.c_str(), ret);
+        return ret;
+    }
+
     return HCCL_SUCCESS;
 }
 
@@ -139,6 +158,7 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
 static HcclResult LaunchNotifyRecordToThread(
     HcclComm comm, aclrtStream unfoldStream, ThreadHandle srcThread, ThreadHandle dstThread, uint32_t dstNotifyIdx)
 {
+    uint64_t beginTime = HcommGetProfilingSysCycleTime(); // AicpuKernel report start
     aclrtFuncHandle funcHandle;
     aclrtArgsHandle argsHandle;
     std::string kernelName = "RunAicpuNotifyRecord";
@@ -192,6 +212,14 @@ static HcclResult LaunchNotifyRecordToThread(
                    "kernelName:%s",
             ret, kernelName.c_str()),
         HCCL_E_RUNTIME);
+    
+    std::string kernelNameCStr(kernelName);
+    HcclResult ret = HcclReportAicpuKernel(comm, beginTime, kernelNameCStr.data()); // AicpuKernel report end
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuKernelLaunchDirect] HcclReportAicpuKernel failed, beginTime %lu, kernelName %s, ret %d ",
+            beginTime, kernelNameCStr.c_str(), ret);
+        return ret;
+    }
 
     return HCCL_SUCCESS;
 }
@@ -222,17 +250,9 @@ static HcclResult AicpuKernelLaunchDirect(HcclComm comm, const HcclKernelFuncInf
 
     CHK_RET(static_cast<HcclResult>(
         HcommThreadNotifyRecordOnThread(cpuTsThread, exportedCpuTsThread, notifyNumOnMainThread - 1))); // h2d record
-    uint64_t beginTime = HcommGetProfilingSysCycleTime(); // AicpuKernel report start
     CHK_RET(LaunchNotifyWaitToThread(comm, unfoldStream, aicpuThreadHandle, notifyNumOnMainThread - 1)); // device wait
     CHK_RET(LaunchP2pExec(comm, unfoldStream, funcInfo, args, argSize, aicpuThreadHandle)); // device run task
     CHK_RET(LaunchNotifyRecordToThread(comm, unfoldStream, aicpuThreadHandle, exportedAicpuTsThread, NUM_ZERO)); // d2h record
-    std::string kernelNameCStr(funcInfo->kernelFuncName);
-    HcclResult ret = HcclReportAicpuKernel(comm, beginTime, kernelNameCStr.data()); // AicpuKernel report end
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[AicpuKernelLaunchDirect] HcclReportAicpuKernel failed, beginTime %lu, kernelName %s, ret %d ",
-            beginTime, kernelNameCStr.c_str(), ret);
-        return ret;
-    }
     CHK_RET(static_cast<HcclResult>(HcommThreadNotifyWaitOnThreadWithDefaultTimeout(cpuTsThread, NUM_ZERO))); // host wait
 
     return HCCL_SUCCESS;
