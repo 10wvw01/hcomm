@@ -9,8 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
     ${CMAKE_CURRENT_SOURCE_DIR}/comm_engine_res_manager.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/aicpu_launch_manager.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/notify_manager.cc
 )
 
 if(TARGET hcomm)
@@ -18,15 +16,6 @@ if(TARGET hcomm)
         ${src_list}
     )
     target_include_directories(hcomm PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}
-    )
-endif()
-
-if(TARGET ccl_kernel)
-    target_sources(ccl_kernel PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/notify_manager.cc
-    )
-    target_include_directories(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()

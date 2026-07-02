@@ -25,5 +25,3 @@ if(TARGET ccl_kernel)
         ${src_list}
     )
 endif()
-
-add_subdirectory(host)
