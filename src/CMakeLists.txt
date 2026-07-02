@@ -63,3 +63,18 @@ add_subdirectory(coll_communicator_mgr) # 集合通信组件
 if(PRODUCT_SIDE STREQUAL "device")
     include(legacy/ascend910/framework/aicpu_custom.cmake)
 endif()
+
+set(_INCLUDE_DIRS
+    "${HCOMM_DIR}/include"
+    "${HCOMM_DIR}/include/hccl"
+    "${HCOMM_DIR}/pkg_inc"
+    "${HCOMM_DIR}/pkg_inc/hccl"
+    "${HCOMM_DIR}/include/hcomm"
+    "${HCOMM_DIR}/include/hcomm/ccu"
+    "${HCOMM_DIR}/pkg_inc/hcomm"
+    "${HCOMM_DIR}/pkg_inc/hcomm/ccu"
+)
+add_library(hcomm_headers INTERFACE IMPORTED)
+set_target_properties(hcomm_headers PROPERTIES
+    INTERFACE_INCLUDE_DIRECTORIES "${_INCLUDE_DIRS}"
+)
