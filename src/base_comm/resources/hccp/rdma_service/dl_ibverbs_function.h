@@ -18,6 +18,7 @@
 #include "hns_roce_u_cmd.h"
 #include "verbs_exp.h"
 #include "rdma_lite_common.h"
+#include "ibv_extend.h"
 
 enum SoType {
     SO_TYPE_EXP,
@@ -96,6 +97,10 @@ struct RsHrnOps {
     int (*rsRoceSetQpLbValue)(struct ibv_qp *qp, int lbValue);
     int (*rsRoceGetQpLbValue)(struct ibv_qp *qp, int *lbValue);
     int (*rsRoceGetQpNum)(struct ibv_context *context, int *qpNum);
+    int (*rsRoceQueryQpSupportedHyroceFeature)(struct ibv_context *context, struct ibv_qp *qp,
+        struct hyroce_config_attr *attr, struct ibv_hyroce_feature *feature);
+    int (*rsRoceNegoQpHyroceFeature)(struct ibv_context *context, struct ibv_qp *qp,
+        const struct ibv_hyroce_feature *input, struct ibv_hyroce_feature *output, uint32_t *needMoreNego);
 };
 
 struct ibv_mr *RsIbvExpRegMr(struct ibv_pd *pd, void *addr, size_t length, int access,
@@ -167,4 +172,8 @@ unsigned int RsRoceGetApiVersion(void);
 int RsRoceSetQpLbValue(struct ibv_qp *qp, int lbValue);
 int RsRoceGetQpLbValue(struct ibv_qp *qp, int *lbValue);
 int RsRoceGetQpNum(struct ibv_context *context, int *qpNum);
+int RsRoceQueryQpSupportedHyroceFeature(struct ibv_context *context, struct ibv_qp *qp,
+    struct hyroce_config_attr *attr, struct ibv_hyroce_feature *feature);
+int RsRoceNegoQpHyroceFeature(struct ibv_context *context, struct ibv_qp *qp,
+    const struct ibv_hyroce_feature *input, struct ibv_hyroce_feature *output, uint32_t *needMoreNego);
 #endif // DL_IBVERBS_FUNCTION_H
