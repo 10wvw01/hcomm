@@ -9,6 +9,7 @@
  */
 
 #include <pthread.h>
+#include "ra_rs_err.h"
 #include "hccp_dl.h"
 #include "dl_nda_function.h"
 
@@ -26,6 +27,7 @@ struct RsNdaOps gNdaOps = {
     .rsNdaIbvCreateCqExtend = ibv_create_cq_extend,
     .rsNdaIbvDestroyQpExtend = ibv_destroy_qp_extend,
     .rsNdaIbvDestroyCqExtend = ibv_destroy_cq_extend,
+    .rsNdaIbvModifyQpExtend = ibv_modify_qp_extend,
 };
 #endif
 
@@ -59,6 +61,14 @@ STATIC int RsNdaIbvApiInit(void)
     gNdaOps.rsNdaIbvDestroyCqExtend = (int (*)(struct ibv_context_extend *,
         struct ibv_cq_extend *)) HccpDlsym(gRoceNdaApiHandle, "ibv_destroy_cq_extend");
     DL_API_RET_IS_NULL_CHECK(gNdaOps.rsNdaIbvDestroyCqExtend, "ibv_destroy_cq_extend");
+    gNdaOps.rsNdaIbvModifyQpExtend = (int (*)(struct ibv_context_extend *context, struct ibv_qp_attr_extend *attr,
+        int attr_mask)) HccpDlsym(gRoceNdaApiHandle, "ibv_modify_qp_extend");
+    gNdaOps.rsIbvQueryQpSupportedHyroceFeature = (int (*)(struct ibv_context *context, struct ibv_qp *qp,
+        uint32_t sl, uint32_t tc, struct ibv_hyroce_feature *feature))
+        HccpDlsym(gRoceNdaApiHandle, "ibv_query_qp_supported_hyroce_feature");
+    gNdaOps.rsIbvNegoQpHyroceFeature = (int (*)(struct ibv_context *context, struct ibv_qp *qp,
+        const struct ibv_hyroce_feature *input, struct ibv_hyroce_feature *output, uint32_t *needMoreNego))
+        HccpDlsym(gRoceNdaApiHandle, "ibv_nego_qp_hyroce_feature");
 #endif
     return 0;
 }
@@ -218,4 +228,34 @@ int RsNdaIbvDestroyQpExtend(struct ibv_context_extend *context, struct ibv_qp_ex
 #endif
     }
     return gNdaOps.rsNdaIbvDestroyQpExtend(context, qpExtend);
+}
+
+int RsNdaIbvModifyQpExtend(struct ibv_context_extend *context, struct ibv_qp_attr_extend *attr, int attr_mask)
+{
+    if (gNdaOps.rsNdaIbvModifyQpExtend == NULL) {
+#ifndef CA_CONFIG_LLT
+        return 0;
+#endif
+    }
+    return gNdaOps.rsNdaIbvModifyQpExtend(context, attr, attr_mask);
+}
+
+int RsIbvQueryQpSupportedHyroceFeature(struct ibv_context *context, struct ibv_qp *qp,
+    uint32_t sl, uint32_t tc, struct ibv_hyroce_feature *feature)
+{
+    if (gNdaOps.rsIbvQueryQpSupportedHyroceFeature == NULL) {
+        hccp_run_warn("rsRoceQueryQpSupportedHyroceFeature is null");
+        return 0;
+    }
+    return gNdaOps.rsIbvQueryQpSupportedHyroceFeature(context, qp, sl, tc, feature);
+}
+
+int RsIbvNegoQpHyroceFeature(struct ibv_context *context, struct ibv_qp *qp,
+    const struct ibv_hyroce_feature *input, struct ibv_hyroce_feature *output, uint32_t *needMoreNego)
+{
+    if (gNdaOps.rsIbvNegoQpHyroceFeature == NULL) {
+        hccp_run_warn("rsRoceNegoQpHyroceFeature is null");
+        return -ENOTSUPP;
+    }
+    return gNdaOps.rsIbvNegoQpHyroceFeature(context, qp, input, output, needMoreNego);
 }
