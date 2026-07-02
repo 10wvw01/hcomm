@@ -63,9 +63,11 @@ struct GroupOpConfig {
     uint32_t loopCount;
     uint64_t memSlice;
 };
+using CcuRep::CcuInsGeneraterBase;
 
 class CcuKernel : public CcuRep::CcuRepContext {
 public:
+    explicit CcuKernel(const CcuKernelArg &arg);
     CcuKernel() = default;
     ~CcuKernel() override;
 
@@ -87,6 +89,7 @@ public:
     CcuResult GeneTaskParams(const uint64_t *taskArgs, uint32_t argNum,
         std::vector<CcuTaskParam> &taskParams);
 
+    void SetInsGenerater(CcuInsGeneraterBase* insGeneraterBase);
     // 该友元函数用于在context类外创建Variable并被context内的资源管理器管理
     friend CcuRep::Variable CcuRep::CreateVariable(CcuRep::CcuRepContext *context);
 
@@ -101,6 +104,10 @@ public:
         std::vector<CcuProfilingInfo> &allCcuProfilingInfo);
 
     const std::vector<CcuProfilingInfo> &GetAllCcuProfilingInfo() { return allCcuProfilingInfos_; };
+	
+    // process const values
+    std::unordered_map<uint64_t, CcuRep::Variable>& GetConstValue2VarMap() { return constValue2VarMap; }
+    HcclResult Add2ConstValue2VarMap(std::vector<uint64_t> &values);
 
     const std::unordered_set<ChannelHandle> &GetChannels() { return channels_; }
 
@@ -381,9 +388,11 @@ private:
 
     CcuSharedResource exportedRes_{};
     CcuSharedResource importedRes_{};
-
     std::vector<GroupInfo> groupOpSizeInfo_;
     std::vector<CcuProfilingInfo> allCcuProfilingInfos_;
+
+    // 记录每个kernel所需常量，适用于A6场景
+    std::unordered_map<uint64_t, CcuRep::Variable> constValue2VarMap;
 
     struct LoopDescriptor {
         std::string label;
@@ -430,4 +439,4 @@ private:
 
 } // namespace hcomm
 
-#endif // HCOMM_CCU_KERNEL_H
+#endif // HCOMM_CCU_KERNEL_H 

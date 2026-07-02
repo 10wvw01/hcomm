@@ -340,13 +340,19 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_kernel/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_instance/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_microcode
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/interface
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/context
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/arithmetic
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/common
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/control
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/data
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/logical
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/loop
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/shift
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/sync
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/translator
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps/arithmetic/
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/common/loggers/
 )
 

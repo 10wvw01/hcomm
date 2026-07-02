@@ -317,6 +317,22 @@ CcuVersion CcuResSpecifications::GetCcuVersion() const
     return ccuVersion_;
 }
 
+HcclResult CcuResSpecifications::CheckDieValid(const std::string &funcName, const int32_t devLogicId,
+    const uint8_t dieId, const std::array<bool, CCU_MAX_IODIE_NUM> &dieEnableFlags) const
+{
+    CHK_PRT_RET(dieId >= CCU_MAX_IODIE_NUM,
+        HCCL_ERROR("[%s] failed, dieId[%u] is invalid, should be in [0-%u), devLogicId[%d].",
+            funcName.c_str(), dieId, CCU_MAX_IODIE_NUM, devLogicId),
+        HcclResult::HCCL_E_PARA);
+
+    CHK_PRT_RET(!dieEnableFlags[dieId],
+        HCCL_WARNING("[%s] failed, dieId[%u] is disable, devLogicId[%d].",
+            funcName.c_str(), dieId, devLogicId),
+        HcclResult::HCCL_E_PARA);
+
+    return HcclResult::HCCL_SUCCESS;
+}
+
 HcclResult CcuResSpecifications::GetDieEnableFlag(const uint8_t dieId, bool &dieEnableFlag) const
 {
     // 只校验dieId合法性，不校验die是否使能

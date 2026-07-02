@@ -153,11 +153,27 @@ public:
     // v2新增channel信息
     HcclResult GetChannelJettyMap(const uint8_t dieId, CcuChannelJettyMap &channelJettyMap) const;
 
+    using GetResSpecFunc = HcclResult (CcuResSpecifications::*)(const uint8_t, uint32_t&) const;
+    using ResSpecFuncPair = std::pair<ResType, GetResSpecFunc>;
+    static constexpr std::array<ResSpecFuncPair, 8> GET_RES_SPEC_FUNC_ARRAY = {{
+        {ResType::LOOP, &CcuResSpecifications::GetLoopEngineNum},
+        {ResType::MS, &CcuResSpecifications::GetMsNum},
+        {ResType::CKE, &CcuResSpecifications::GetCkeNum},
+        {ResType::XN, &CcuResSpecifications::GetXnNum},
+        {ResType::COUNT_XN, &CcuResSpecifications::GetCountXnNum},
+        {ResType::GSA, &CcuResSpecifications::GetGsaNum},
+        {ResType::INS, &CcuResSpecifications::GetInstructionNum},
+        {ResType::MISSION, &CcuResSpecifications::GetMissionNum}
+    }};
+
 private:
     explicit CcuResSpecifications() = default;
     ~CcuResSpecifications() = default;
     CcuResSpecifications(const CcuResSpecifications &that) = delete;
     CcuResSpecifications &operator=(const CcuResSpecifications &that) = delete;
+
+    HcclResult CheckDieValid(const std::string &funcName, const int32_t devLogicId, const uint8_t dieId,
+        const std::array<bool, CCU_MAX_IODIE_NUM> &dieEnableFlags) const;
 
 private:
     bool initFlag_{false};
@@ -165,25 +181,9 @@ private:
     uint32_t devPhyId_{0};
     ServeMode serveMode_{ServeMode::ARMX86}; // 默认按a+x模式，规避使用部分ccua
     CcuVersion ccuVersion_{CcuVersion::CCU_INVALID};
-    std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags_{}; // 根据资源规格的记录可用的die
+    std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags_{};
     std::array<CcuResSpecInfo, CCU_MAX_IODIE_NUM> resSpecs_{};
-};
 
-HcclResult CheckDieValid(const std::string &funcName, const int32_t devLogicId, const uint8_t dieId,
-    bool dieEnableFlag);
-
-using GetResSpecFunc = HcclResult (CcuResSpecifications::*)(const uint8_t, uint32_t&) const;
-using ResSpecFuncPair = std::pair<ResType, GetResSpecFunc>;
-constexpr ResSpecFuncPair GET_RES_SPEC_FUNC_ARRAY[] = {
-    {ResType::LOOP, &CcuResSpecifications::GetLoopEngineNum},
-    {ResType::MS, &CcuResSpecifications::GetMsNum},
-    {ResType::CKE, &CcuResSpecifications::GetCkeNum},
-    {ResType::XN, &CcuResSpecifications::GetXnNum},
-    {ResType::COUNT_XN, &CcuResSpecifications::GetCountXnNum},
-    {ResType::GSA, &CcuResSpecifications::GetGsaNum},
-    {ResType::INS, &CcuResSpecifications::GetInstructionNum},
-    {ResType::MISSION, &CcuResSpecifications::GetMissionNum}
-};
-
+}; // class CcuResSpecifications
 } // namespace hcomm
 #endif // CCU_RES_SPECS_H

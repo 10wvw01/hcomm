@@ -1,0 +1,57 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ * Description: ccu representation implementation file
+ * Create: 2025-07-28
+ */
+
+#include "ccu_rep_v1.h"
+#include "string_util.h"
+#include "exception_util.h"
+#include "ccu_api_exception.h"
+#include "ccu_ins_generater_v1.h"
+#include "ccu_ins_generater_v2.h"
+#include "ccu_kernel.h"
+namespace hcomm {
+namespace CcuRep {
+
+CcuRepOr::CcuRepOr(const Variable &varC, const Variable &varA, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
+    : subType(OrSubType::VAR_OR_VAR_TO_VAR), varA(varA), varB(varB), varC(varC), insGenPtr(insGenPtr)
+{
+    type       = CcuRepType::OR;
+    instrCount = 1;
+}
+
+CcuRepOr::CcuRepOr(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
+    : subType(OrSubType::SELF_OR_VAR_VARIABLE), varB(varB), varC(varC), insGenPtr(insGenPtr)
+{
+    type       = CcuRepType::OR;
+    instrCount = 1;
+}
+
+bool CcuRepOr::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep)
+{
+    this->instrId = curInstrId;
+    translated    = true;
+    instrCount = insGenPtr->GetInstrCount(type);
+    insGenPtr->CcuRepOrTranslate(ccuKernel, instr, this, dep);
+    curInstrId += instrCount;
+    return translated;
+}
+
+std::string CcuRepOr::Describe()
+{
+    switch (subType) {
+        case OrSubType::VAR_OR_VAR_TO_VAR: {
+            return Hccl::StringFormat("Variable[%u] = Variable[%u] | Variable[%u]", varC.Id(), varA.Id(), varB.Id());
+        }
+        case OrSubType::SELF_OR_VAR_VARIABLE: {
+            return Hccl::StringFormat("Variable[%u] |= Variable[%u]", varC.Id(), varB.Id());
+        }
+        default: {
+            return Hccl::StringFormat("Invalid Or");
+        }
+    }
+}
+
+}; // namespace CcuRep
+}; // namespace hcomm

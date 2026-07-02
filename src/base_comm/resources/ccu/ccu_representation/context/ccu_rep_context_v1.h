@@ -77,6 +77,7 @@ public:
     void     SetMissionKey(uint32_t missionKey);
     uint32_t GetMissionKey() const;
 
+
     // ccu profiling相关接口
     std::vector<CcuProfilingInfo> &GetProfilingInfo();
     CcuRep::LoopGroupProfilingInfo &GetLGProfilingInfo();
@@ -96,9 +97,20 @@ public:
     LoopGroupProfilingInfo lgProfilingInfo; // LoopGroup相关profiling缓存信息
     std::vector<std::shared_ptr<CcuRepBase>> waitCkeProfilingReps; // waitCKE相关REP缓存
     std::vector<CcuProfilingInfo> profilingInfo; // context全部profiling缓存信息
+    // 需要校验返回值是否为nullptr
+    CcuInsGeneraterBase* GetInsGenerator()
+    {
+        return insGenerator;
+    }
+
+    void SetInsGenerater(CcuInsGeneraterBase* insGeneraterBase)
+    {
+        insGenerator = insGeneraterBase;
+    }
+
 protected:
     std::set<std::string> registeredLoop;
-
+    CcuInsGeneraterBase* insGenerator{nullptr};
 private:
     std::shared_ptr<CcuRep::CcuRepBlock> activeBlock{nullptr};
     std::shared_ptr<CcuRep::CcuRepBlock> mainBlock{nullptr};

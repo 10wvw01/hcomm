@@ -15,6 +15,13 @@
 #include "adapter_rts.h"
 #include "ccu_assist_v1.h"
 #include "dev_buffer.h"
+#include "ccu_ins_generater_v1.h"
+#include "ccu_ins_generater_v2.h"
+#include "ccu_dev_mgr_imp.h"
+
+#include "ccu_rep_base_v1.h"
+#include "ccu_rep_block_v1.h"
+#include "ccu_rep_type_v1.h"
 
 #include "ccu_log.h"
 #include "ccu_kernel_func.h"
@@ -71,6 +78,19 @@ HcclResult CcuKernelMgr::Init()
 
     initializedFlag_ = true;
     kernelMap_.clear();
+
+    ccuVersion_ = CcuResSpecifications::GetInstance(devLogicId_).GetCcuVersion();
+    if (ccuVersion_ == CcuVersion::CCU_V1) {
+        HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV1");
+        insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV1>();
+    } else if (ccuVersion_ == CcuVersion::CCU_V2) {
+        HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV2");
+        insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV2>();
+    } else {
+        HCCL_ERROR("[CcuKernelMgr][%s] Invalid chip type.", __func__);
+        return HcclResult::HCCL_E_NOT_SUPPORT;
+    }
+
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -107,6 +127,9 @@ CcuResult CcuKernelMgr::Register(
     currKernel_ = std::make_unique<CcuKernel>(); // 重置待注册kernel
     CCU_CHK_RET(currKernel_->SetupProfilingInfo(kernelFuncName));
 
+    // 初始化翻译器（需在执行kernel func前设置，因为func执行时会创建rep对象）
+    currKernel_->SetInsGenerater(insGenePtr.get());
+
     if (argNum == 0) {
         auto ccuKernelFunc = reinterpret_cast<CcuKernelFuncNoArg>(kernelFunc);
         CCU_CHK_RET(ccuKernelFunc()); // 执行算法流程，生成rep和计算资源占用
@@ -122,7 +145,7 @@ CcuResult CcuKernelMgr::Register(
     currKernel_->FlushClosablePendingIfs(); // 处理未闭合的if
     CCU_CHK_RET(currKernel_->SelectDie()); // 先处理rep，后选择die
 
-    CcuResult ret = AllocRes(resPack);
+    CcuResult ret = AllocRes(currKernel_, resPack);
     if (ret != CcuResult::CCU_SUCCESS) {
         HCCL_WARNING("[%s] AllocRes failed, maybe resource not enough, please check ret[%d]",
             __func__, ret);
@@ -283,7 +306,7 @@ static void LoadRes(std::unique_ptr<CcuKernel> &kernel, CcuResPack &resPack)
 
 static CcuResult AllocInstrRes(std::unique_ptr<CcuKernel> &kernel, const int32_t devLogicId)
 {
-    const uint32_t instrCount = kernel->GetInstrCount() + CcuRepTranslator::GetInstrNum();
+    const uint32_t instrCount = kernel->GetInstrCount() + CcuRep::CcuRepTranslator::GetInstrNum() + kernel->GetConstValue2VarMap().size();
     const uint32_t dieId = kernel->GetDieId();
     ResInfo insInfo(0, 0);
     CCU_CHK_RET(CcuDevMgrImp::AllocIns(devLogicId, dieId, instrCount, insInfo));
@@ -294,8 +317,30 @@ static CcuResult AllocInstrRes(std::unique_ptr<CcuKernel> &kernel, const int32_t
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuKernelMgr::AllocRes(CcuResPack &resPack)
+CcuResult CcuKernelMgr::AllocRes(std::unique_ptr<CcuKernel> &kernel, CcuResPack &resPack)
 {
+    // insGenerator统计rep中常量，并填写当前kernel的常量表
+    auto repVec = kernel->GetRepSequence();
+
+    auto transDep = translators[kernel->GetDieId()][0]->GetTransDep();  // 此时未分配missionid，取0对应的transDep读取常量
+    for (uint32_t index = 0; index < repVec.size(); index++) {
+        auto curRepType = repVec[index]->Type();
+        CcuRep::CcuRepBase* curRepPtr = repVec[index].get();
+        HCCL_INFO("Current rep[%d] ptr[%p] repType[%d]", index, curRepPtr, curRepType);
+ 
+        // CHK_RET(insGenePtr->PrepareConstValue(curRepPtr, transDep, kernel.get()));
+        insGenePtr->PrepareConstValue(curRepPtr, transDep, kernel.get());
+        if (curRepType == CcuRep::CcuRepType::BLOCK || curRepType == CcuRep::CcuRepType::FUNC_BLOCK ||
+            curRepType == CcuRep::CcuRepType::LOOP_BLOCK)
+        {
+            CcuRep::CcuRepBlock* curRepBlockPtr = static_cast<CcuRep::CcuRepBlock*>(curRepPtr);
+            for (const auto &repInBlock : curRepBlockPtr->GetReps())
+            {
+                insGenePtr->PrepareConstValue(repInBlock.get(), transDep, kernel.get());
+            }
+        }
+    }
+
     CcuResReq leftRes{};
     GetResNumFromResPack(resPack, leftRes);
 
@@ -535,8 +580,8 @@ CcuResult CcuKernelMgr::Translate(const std::vector<CcuKernelHandle> &kernelHand
 
 static HcclResult ReleaseInstrRes(CcuKernel *kernel, const int32_t devLogicId)
 {
-    const ResInfo insInfo{kernel->GetInstrId(),
-        (kernel->GetInstrCount() + CcuRepTranslator::GetInstrNum())};
+    const uint32_t instrCount = kernel->GetInstrCount() + CcuRep::CcuRepTranslator::GetInstrNum() + kernel->GetConstValue2VarMap().size();
+    const ResInfo insInfo{kernel->GetInstrId(), instrCount};
     const uint8_t dieId = static_cast<uint8_t>(kernel->GetDieId());
     HCCL_INFO("[CcuKernelMgr][%s] devLogicId[%d], dieId[%u], startId[%u], count[%u]",
         __func__, devLogicId, dieId, insInfo.startId, insInfo.num);
@@ -624,13 +669,13 @@ HcclResult CcuKernelMgr::InstantiationTranslator(const uint16_t dieId)
 
     std::pair<uint64_t, uint64_t> ccuTokenInfo(tokenId, tokenValue);
     Hccl::DevBuffer tmpDevMem{1}; // 临时申请device hbm内存用于查询token信息
-    auto hbmTokenInfo = GetTokenInfo(tmpDevMem.GetAddr(), 1);
+    auto hbmTokenInfo = hcomm::CcuRep::GetTokenInfo(tmpDevMem.GetAddr(), 1);
 
     CcuResReq totalResReq{};
     // 实例化CcuRepReferenceManager和CcuRepTranslator，并为CcuRepReferenceManager绑定物理资源
     for (uint32_t i = 0; i < 16; i++) {  // mgr有16个
-        referenceMgrs[dieId][i] = std::make_shared<CcuRepReferenceManager>(dieId);
-        translators[dieId][i]   = std::make_shared<CcuRepTranslator>(devLogicId_,
+        referenceMgrs[dieId][i] = std::make_shared<hcomm::CcuRep::CcuRepReferenceManager>(dieId);
+        translators[dieId][i]   = std::make_shared<hcomm::CcuRep::CcuRepTranslator>(devLogicId_,
             dieId, referenceMgrs[dieId][i], tmpChannelId, ccuTokenInfo, hbmTokenInfo);
 
         // 统计&合并refManager和translaotr所有资源REQ
@@ -639,7 +684,6 @@ HcclResult CcuKernelMgr::InstantiationTranslator(const uint16_t dieId)
         MergeCcuResReq(totalResReq, refMangerResReq);
         MergeCcuResReq(totalResReq, transLatorResReq);
     }
-
     DumpResReqInfo(totalResReq);
 
     // 为refManager和translaotr申请物理资源
@@ -662,14 +706,14 @@ HcclResult CcuKernelMgr::InstantiationTranslator(const uint16_t dieId)
 
 HcclResult CcuKernelMgr::LoadInstruction(const CcuRep::CcuInstrInfo &instrInfo, const uint32_t dieId)
 {
-    const uint64_t instrInfoSize = instrInfo.instrVec.size() * sizeof(CcuInstr);
+    const uint64_t instrInfoSize = instrInfo.instrVec.size() * sizeof(hcomm::CcuRep::CcuInstr);
 
     if (!instructionLoadDevMem_) {
         uint32_t instrNum = 0;
         CHK_RET(CcuDevMgrImp::GetInstructionNum(devLogicId_, 0, instrNum));
         HCCL_INFO("[CcuKernelMgr]LoadInstruction: deviceLogicId[%d], instrNum[%u]",
             devLogicId_, instrNum);
-        CHK_RET(hrtMalloc(&instructionLoadDevMem_, instrNum * sizeof(CcuInstr)));
+        CHK_RET(hrtMalloc(&instructionLoadDevMem_, instrNum * sizeof(hcomm::CcuRep::CcuInstr)));
     }
 
     CHK_RET(hrtMemcpy(instructionLoadDevMem_, instrInfoSize,
@@ -680,6 +724,8 @@ HcclResult CcuKernelMgr::LoadInstruction(const CcuRep::CcuInstrInfo &instrInfo, 
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devLogicId_), devPhyId));
 
     const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId};
+    // struct CustomChannelInfoIn  inBuff{};
+    // struct CustomChannelInfoOut outBuff{};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -716,7 +762,7 @@ HcclResult CcuKernelMgr::TransRepSequenceToMicrocode(
         
         EXCEPTION_HANDLE_BEGIN
         const auto &instrInfo = translators[dieId][missionId]->Translate(
-            kernel->GetRepSequence(), kernel->GetInstrId(), isFuncBlock);
+            kernel, kernel->GetRepSequence(), kernel->GetInstrId(), isFuncBlock);
 
         CHK_RET(LoadInstruction(instrInfo, dieId));
 

@@ -211,9 +211,9 @@ HcclResult CcuResAllocator::Init()
     auto& ccuResSpecs = CcuResSpecifications::GetInstance(devLogicId_);
     // 获取静态定义的资源规格查询函数列表，遍历构造
     uint32_t capacity = 0;
-    for (const auto &pair : GET_RES_SPEC_FUNC_ARRAY) {
+    for (const auto &pair : CcuResSpecifications::GET_RES_SPEC_FUNC_ARRAY) {
         const ResType resType = pair.first;
-        const GetResSpecFunc getFunc = pair.second;
+        const CcuResSpecifications::GetResSpecFunc getFunc = pair.second;
         (void)(ccuResSpecs.*getFunc)(dieId_, capacity); // 获取失败时容量为 0，后续分配按资源不足处理
         std::unique_ptr<CcuResIdAllocator> allocatorPtr = nullptr;
         HCCL_RUN_INFO("[CcuResAllocator][%s] resType[%s], capacity[%u]",
