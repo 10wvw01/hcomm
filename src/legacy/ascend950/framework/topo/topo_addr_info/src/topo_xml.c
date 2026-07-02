@@ -40,7 +40,9 @@
 #include <sys/socket.h>
 
 /* ───────── 常量 ───────── */
+#ifndef XML_PATH
 #define XML_PATH        "/var/run/ascend-topologyd/virtualTopology.xml"
+#endif
 #define MAX_PATH_LEN    512
 #define MAX_LINE_LEN    4096
 #define MAX_STACK_DEPTH 32
