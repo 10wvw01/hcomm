@@ -377,6 +377,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/socket/
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/buffer/aicpu
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_device/
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/service/collective
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator
@@ -421,6 +422,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v2/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_transport/
  
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_kernel
