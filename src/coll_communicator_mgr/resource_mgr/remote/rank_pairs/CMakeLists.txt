@@ -13,10 +13,6 @@ set(src_list
     channel_manager.cc
 )
 
-set(ccl_kernel_src_list
-    channel_aicpu_interface.cc
-)
-
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
         ${src_list}
@@ -28,6 +24,6 @@ endif()
 
 if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
-        ${ccl_kernel_src_list}
+        channel_aicpu_interface.cc
     )
 endif()
