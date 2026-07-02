@@ -307,8 +307,18 @@ HcclResult DevRdmaConnectionV2::BuildSqContext(SqContext* context)
         context->contextInfo.roceSq.qpn, context->contextInfo.roceSq.sqVa, context->contextInfo.roceSq.wqeSize,
         context->contextInfo.roceSq.depth, context->contextInfo.roceSq.headAddr, context->contextInfo.roceSq.tailAddr,
         context->contextInfo.roceSq.sl, context->contextInfo.roceSq.dbVa, context->contextInfo.roceSq.dbMode
-    );
+    );    
 
+    // 1825网卡控制面资源协商字段, 通过resv[]隐式传递给kernel态:
+    // resv[0]:     mtu_shift, MTU = 2^(8+mtu_shift), 由RsNdaQpCreate通过ibv_query_port填入ndaQpInfo_.resv[0]
+    // resv[1..8]:  软DB地址(CQ dbrCiVa), NDA直驱1825网卡操作DB需要软件DB地址和硬件DB寄存器协同
+    if (dmaMode_ == QBUF_DMA_MODE_INDEP_UB) {
+        context->contextInfo.roceSq.resv[0] = static_cast<uint8_t>(ndaQpInfo_.resv[0]);
+        uint64_t softDbVa = reinterpret_cast<uint64_t>(ndaCqInfo_.cqInfo.dbrCiVa.iovBase);
+        (void)memcpy_s(&context->contextInfo.roceSq.resv[1], sizeof(softDbVa), &softDbVa, sizeof(softDbVa));
+        HCCL_INFO("[DevRdmaConnectionV2][%s] UB NIC negotiation: mtu_shift=%u, soft_db_addr=0x%llx",
+            __func__, context->contextInfo.roceSq.resv[0], softDbVa);
+    }
     return HCCL_SUCCESS;
 }
 
@@ -358,15 +368,17 @@ std::vector<char> DevRdmaConnectionV2::GetSqUniqueId() const
     }
 
     Hccl::BinaryStream binaryStream;
+    // 打包1825网卡NDA直驱资源
     binaryStream << localQpAttr.qpn;
     binaryStream << ndaQpInfo_.sqInfo.qBuf.base;
     binaryStream << ndaQpInfo_.sqInfo.qBuf.entrySize;
     binaryStream << ndaQpInfo_.sqInfo.qBuf.entryCnt;
     binaryStream << reinterpret_cast<uint64_t >(SqPiMem_.ptr());
     binaryStream << reinterpret_cast<uint64_t >(SqCiMem_.ptr());
-    binaryStream << reinterpret_cast<uint64_t >(ndaQpInfo_.sqInfo.dbHwVa.iovBase);
-    binaryStream << DB_MODE_HW;
-    binaryStream << qpInfo_.serviceLevel;
+    binaryStream << reinterpret_cast<uint64_t >(ndaQpInfo_.sqInfo.dbHwVa.iovBase); 
+    binaryStream << reinterpret_cast<uint64_t>(ndaCqInfo_.cqInfo.dbrCiVa.iovBase);
+    binaryStream << static_cast<uint8_t>(qpInfo_.serviceLevel);
+    binaryStream << static_cast<uint8_t>(ndaQpInfo_.resv[0]); // mtu_shift
 
     std::vector<char> result;
     binaryStream.Dump(result);
@@ -377,20 +389,14 @@ std::vector<char> DevRdmaConnectionV2::GetCqUniqueId() const
 {
     HCCL_DEBUG("start packing cq uniqueId");
     Hccl::BinaryStream binaryStream;
+    // 打包1825网卡NDA直驱资源
     binaryStream << DEFAULT_CQN;
     binaryStream << ndaCqInfo_.cqInfo.qBuf.base;
     binaryStream << ndaCqInfo_.cqInfo.qBuf.entrySize;
     binaryStream << ndaCqInfo_.cqInfo.qBuf.entryCnt;
     binaryStream << reinterpret_cast<uint64_t >(CqPiMem_.ptr());
     binaryStream << reinterpret_cast<uint64_t >(CqCiMem_.ptr());
-    // 云脉网卡使用硬DB，1825网卡使用软DB
-    if (dmaMode_ == QBUF_DMA_MODE_DEFAULT) {
-        binaryStream << reinterpret_cast<uint64_t >(ndaCqInfo_.cqInfo.dbHwVa.iovBase);
-        binaryStream << DB_MODE_HW;
-    } else {
-        binaryStream << reinterpret_cast<uint64_t >(ndaCqInfo_.cqInfo.dbrCiVa.iovBase);
-        binaryStream << DB_MODE_SW;
-    }
+    binaryStream << reinterpret_cast<uint64_t >(ndaCqInfo_.cqInfo.dbrCiVa.iovBase);
 
     std::vector<char> result;
     binaryStream.Dump(result);

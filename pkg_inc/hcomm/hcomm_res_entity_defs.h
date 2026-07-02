@@ -135,6 +135,7 @@ typedef struct {
             uint32_t depth;
             int8_t dbMode;
             uint8_t sl;
+            uint8_t resv[74];
         } roceSq;
         uint8_t raws[120];
     } contextInfo;
@@ -161,6 +162,7 @@ typedef struct {
             uint32_t cqeSize;
             uint32_t cqDepth;
             int8_t dbMode;
+            uint8_t resv[75];
         } roceCq;
         uint8_t raws[120];
     } contextInfo;
