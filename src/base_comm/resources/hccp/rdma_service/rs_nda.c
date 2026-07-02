@@ -699,6 +699,22 @@ RS_ATTRI_VISI_DEF int RsNdaQpCreate(unsigned int phyId, unsigned int rdevIndex, 
         goto create_qp_err;
     }
 
+    /*
+     * UBNIC网卡, 通过resv[0]隐式传递mtu_shift.
+     * mtu_shift = active_mtu - 1, MTU = 2^(8 + mtu_shift), 默认2048对应mtu_shift=3.
+     */
+    if (attr->dmaMode == QBUF_DMA_MODE_INDEP_UB && info->qp != NULL) {
+        const uint64_t defaultMtuShift = 3;
+        struct ibv_port_attr portAttr;
+        int qRet = RsIbvQueryPort(rdevCb->ibCtx, rdevCb->ibPort, &portAttr);
+        if (qRet == 0 && portAttr.active_mtu >= 1) {
+            info->resv[0] = (uint64_t)(portAttr.active_mtu - 1);
+        } else {
+            hccp_warn("RsIbvQueryPort failed ret:%d, use default mtu_shift:%lu", qRet, defaultMtuShift);
+            info->resv[0] = defaultMtuShift;
+        }
+    }
+
     RS_PTHREAD_MUTEX_LOCK(&rdevCb->rdevMutex);
     RsListAddTail(&qpCb->list, &rdevCb->qpList);
     rdevCb->qpCnt++;

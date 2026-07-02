@@ -28,8 +28,9 @@ struct RdmaSqContextLite {
     uint64_t headAddr;
     uint64_t tailAddr;
     uint64_t dbVa;
-    int8_t dbMode;
+    uint64_t softDbVa;
     uint8_t sl;
+    uint8_t mtu_shift;
 };
 
 struct RdmaCqContextLite {
@@ -40,7 +41,6 @@ struct RdmaCqContextLite {
     uint64_t headAddr;
     uint64_t tailAddr;
     uint64_t dbVa;
-    int8_t dbMode;
 };
 
 class RdmaBaseOps {
