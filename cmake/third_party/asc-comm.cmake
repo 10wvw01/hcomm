@@ -107,6 +107,17 @@ endif()
 if(_asc_comm_cann_package_path)
     list(APPEND _asc_comm_cmake_args -DASCEND_CANN_PACKAGE_PATH=${_asc_comm_cann_package_path})
 endif()
+set(_asc_comm_cann_cmake_source "")
+if(DEFINED FETCHCONTENT_SOURCE_DIR_CANN-CMAKE)
+    set(_asc_comm_cann_cmake_source "${FETCHCONTENT_SOURCE_DIR_CANN-CMAKE}")
+elseif(DEFINED cann-cmake_SOURCE_DIR)
+    set(_asc_comm_cann_cmake_source "${cann-cmake_SOURCE_DIR}")
+endif()
+if(_asc_comm_cann_cmake_source)
+    list(APPEND _asc_comm_cmake_args
+        -DFETCHCONTENT_SOURCE_DIR_CANN-CMAKE=${_asc_comm_cann_cmake_source}
+    )
+endif()
 
 # 工具链透传（asc-comm 需与 hcomm device 同样交叉编译）
 # 优先使用 hcomm device 的 toolchain file，保证两边编译器/toolchain 完全一致；
