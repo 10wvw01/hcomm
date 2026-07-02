@@ -95,6 +95,30 @@ void HrtRaSocketSetWhiteListStatus(u32 enable)
     (void)enable;
 }
 
+bool HrtRaSocketTryListenOneStart(RaSocketListenParam &in, HrtNetworkMode netMode)
+{
+    (void)in;
+    (void)netMode;
+    return true;
+}
+
+void HrtRaSocketBlockSend(const FdHandle fdHandle, const void *data, u32 sendSize)
+{
+    (void)fdHandle;
+    (void)data;
+    (void)sendSize;
+}
+
+bool HrtRaSocketNonBlockSend(const FdHandle fdHandle, void *data, u64 size, u64 *sentSize)
+{
+    (void)fdHandle;
+    (void)data;
+    if (sentSize != nullptr) {
+        *sentSize = size;
+    }
+    return true;
+}
+
 HcclResult HrtRaWaitEventHandle(int eventHandle, std::vector<SocketEventInfo> &eventInfos, int timeout,
     unsigned int maxEvents, u32 &eventsNum)
 {
@@ -104,6 +128,16 @@ HcclResult HrtRaWaitEventHandle(int eventHandle, std::vector<SocketEventInfo> &e
     (void)maxEvents;
     eventsNum = 0U;
     return HCCL_SUCCESS;
+}
+
+void *HrtMallocHost(u64 size)
+{
+    return std::malloc(static_cast<std::size_t>(size));
+}
+
+void HrtFreeHost(void *hostPtr)
+{
+    std::free(hostPtr);
 }
 
 void HccpPeerManager::DeInit(s32 deviceLogicId)
