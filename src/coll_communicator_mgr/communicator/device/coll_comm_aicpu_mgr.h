@@ -12,6 +12,7 @@
 #define __COLL_COMM_AICPU_MGR_H__
 
 #include "coll_comm_aicpu.h"
+#include <mutex>
 
 class CollCommAicpuMgr {
 public:
@@ -23,15 +24,13 @@ public:
     HcclResult NotifyFree(NotifyMgrAicpuParam *param);
     HcclResult NotifyAlloc(NotifyMgrAicpuParam *param);
 
-    bool IsUsed();
-    void SetUsed(bool used);
+    HcclResult SetUsed(bool used);
     void SetOldA5Comm(void *oldA5Comm);
     CollCommAicpu* GetCollCommAicpu() { return collCommAicpu_.get(); }
 private:
     void* oldA5Comm_{nullptr};
     std::unique_ptr<CollCommAicpu> collCommAicpu_{nullptr};
-    ReadWriteLockBase isUsedMutex_;
-    bool isUsed_{false};
+    std::mutex commMutex_;
 };
 
 #endif // __COLL_COMM_AICPU_MGR_H__
