@@ -19,6 +19,9 @@ hcomm:
       - src/legacy/ascend950/service/
       - src/legacy/ascend910/algorithm/
       - src/base_comm/resources/hccp/
+      - src/legacy/ascend910/framework/ccl_kernel.cmake
+      - src/legacy/ascend910/framework/hcomm.cmake
+      - experimental/base_comm/nic_plugin/CMakeLists.txt
   llt:
     ut_check: true
     st_check: false
