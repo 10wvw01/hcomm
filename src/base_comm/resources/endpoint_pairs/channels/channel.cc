@@ -59,6 +59,11 @@ HcclResult Channel::CreateChannel(
             if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBOE) {
                 uniqueChannelPtr.reset(new (std::nothrow) AicpuTsUboeChannel(endpointHandle, channelDesc));
             } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBG) {
+                if (deviceType != DevType::DEV_TYPE_950) {
+                    HCCL_ERROR("[Channel][%s] UBG protocol only support DEV_TYPE_950, current deviceType=%d",
+                        __func__, static_cast<int>(deviceType));
+                    return HCCL_E_NOT_SUPPORT;
+                }
                 uniqueChannelPtr.reset(new (std::nothrow) AicpuTsUbgChannel(endpointHandle, channelDesc));
             } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_PCIE) {
                 uniqueChannelPtr.reset(new (std::nothrow) AicpuTsP2pChannel(endpointHandle, channelDesc));
