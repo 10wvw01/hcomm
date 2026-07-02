@@ -463,7 +463,14 @@ TransportStatus UbMemTransport::GetStatus()
     }
 
     if (!IsSocketReady()) {
-        SaluSleep(ONE_MILLISECOND_OF_USLEEP);
+        // 只在 connect 没连上时(baseStatus != SOCKET_OK, 即 INIT/CONNECTING) sleep 1ms:
+        // 这时 GetOneSocket 走 sync HDC 往返, 紧轮询 = N×HDC, 要拉开。
+        // handshake 中(SENDING/RECVING, baseStatus==SOCKET_OK)不 sleep: send/recv 有 device
+        // re-queue, host 的 async 请求 NOT_COMPLETED 是本地 flag 查询(非 HDC), 紧轮询零开销且
+        // 能立刻发现完成。
+        if (baseStatus != TransportStatus::SOCKET_OK) {
+            SaluSleep(ONE_MILLISECOND_OF_USLEEP);
+        }
         return baseStatus;
     }
 
