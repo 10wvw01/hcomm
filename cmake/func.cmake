@@ -55,7 +55,7 @@ function(pack_targets_and_files)
     cmake_parse_arguments(ARG
         ""
         "OUTPUT;MANIFEST;OUTPUT_TARGET;TAR_ROOT_DIR"
-        "TARGETS;FILES"
+        "TARGETS;FILES;DEPENDS"
         ${ARGN}
     )
 
@@ -125,7 +125,7 @@ function(pack_targets_and_files)
             -P "${_FUNC_CMAKE_DIR}/_pack_stage.cmake"
         COMMAND ${CMAKE_COMMAND} -E tar "czf" "${ARG_OUTPUT}" ${tar_src}
         WORKING_DIRECTORY ${staging_dir}
-        DEPENDS ${ARG_TARGETS} ${staging_subdir}
+        DEPENDS ${ARG_TARGETS} ${ARG_DEPENDS} ${staging_subdir} "${_FUNC_CMAKE_DIR}/_pack_stage.cmake"
         COMMENT "Packing with ${ARG_OUTPUT}"
         VERBATIM
     )
