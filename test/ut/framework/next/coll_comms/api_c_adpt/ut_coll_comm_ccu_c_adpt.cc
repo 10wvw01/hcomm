@@ -1,0 +1,189 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+#include "gtest/gtest.h"
+#include "mockcpp/mockcpp.hpp"
+
+#include <memory>
+
+#define private public
+#include "hccl_comm_pub.h"
+#include "coll_comm.h"
+#include "my_rank.h"
+#include "ccu_instance_mgr.h"
+#undef private
+
+#include "hccl/hccl_ccu_res.h"
+
+using namespace hccl;
+using namespace hcomm;
+
+class HcclCommAssignCcuInsTest : public testing::Test {
+protected:
+    void TearDown() override
+    {
+        if (myRank_ != nullptr) {
+            myRank_->ccuInsHandle_ = 0;
+        }
+        GlobalMockObject::verify();
+    }
+
+    HcclComm BuildComm(bool isCommunicatorV2 = true, bool hasCollComm = true, bool hasMyRank = true,
+        CcuInsHandle currentInsHandle = 0)
+    {
+        comm_ = std::make_unique<hcclComm>(0, 0, "assign_ccu_ut");
+        comm_->devType_ = isCommunicatorV2 ? DevType::DEV_TYPE_950 : DevType::DEV_TYPE_COUNT;
+
+        if (!hasCollComm) {
+            return static_cast<HcclComm>(comm_.get());
+        }
+
+        comm_->collComm_ = std::make_unique<CollComm>(nullptr, 0, "assign_ccu_ut",
+            ManagerCallbacks{}, CollCommInitMode::simpleMode);
+        comm_->collComm_->deviceLogicId_ = 0;
+        if (!hasMyRank) {
+            return static_cast<HcclComm>(comm_.get());
+        }
+
+        myRank_ = std::make_shared<MyRank>(nullptr, 0, comm_->collComm_->config_,
+            ManagerCallbacks{}, nullptr, nullptr);
+        myRank_->ccuInsHandle_ = currentInsHandle;
+        comm_->collComm_->myRank_ = myRank_;
+        return static_cast<HcclComm>(comm_.get());
+    }
+
+    void MockCcuInstanceFound()
+    {
+        MOCKER_CPP(&CcuInstanceMgr::Get, CcuInstance *(CcuInstanceMgr::*)(CcuInsHandle) const)
+            .stubs()
+            .with(mockcpp::any())
+            .will(mockcpp::returnValue(&fakeCcuInstance_));
+    }
+
+    void MockCcuInstanceNotFound()
+    {
+        MOCKER_CPP(&CcuInstanceMgr::Get, CcuInstance *(CcuInstanceMgr::*)(CcuInsHandle) const)
+            .stubs()
+            .with(mockcpp::any())
+            .will(mockcpp::returnValue(static_cast<CcuInstance *>(nullptr)));
+    }
+
+    std::unique_ptr<hcclComm> comm_;
+    std::shared_ptr<MyRank> myRank_;
+    CcuInstance fakeCcuInstance_{CcuInstanceType::CCU_SCHED};
+};
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_CommHasNoCcuInstance_Expect_ReturnIsHCCL_SUCCESS)
+{
+    constexpr CcuInsHandle insHandle = 100;
+    HcclComm comm = BuildComm(true, true, true, 0);
+    MockCcuInstanceFound();
+
+    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(myRank_->GetCcuInstance(), insHandle);
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_CommIsNull_Expect_ReturnIsHCCL_E_PTR)
+{
+    constexpr CcuInsHandle insHandle = 1;
+
+    HcclResult ret = HcclCommAssignCcuIns(nullptr, insHandle);
+
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_InsHandleIsZero_Expect_ReturnIsHCCL_E_PARA)
+{
+    HcclComm comm = BuildComm();
+
+    HcclResult ret = HcclCommAssignCcuIns(comm, 0);
+
+    EXPECT_EQ(ret, HCCL_E_PARA);
+    EXPECT_EQ(myRank_->GetCcuInstance(), 0);
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_CommIsNotV2_Expect_ReturnIsHCCL_E_NOT_SUPPORT)
+{
+    constexpr CcuInsHandle insHandle = 1;
+    HcclComm comm = BuildComm(false);
+
+    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
+
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(myRank_->GetCcuInstance(), 0);
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_CollCommIsNull_Expect_ReturnIsHCCL_E_PTR)
+{
+    constexpr CcuInsHandle insHandle = 1;
+    HcclComm comm = BuildComm(true, false);
+
+    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
+
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_MyRankIsNull_Expect_ReturnIsHCCL_E_PTR)
+{
+    constexpr CcuInsHandle insHandle = 1;
+    HcclComm comm = BuildComm(true, true, false);
+
+    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
+
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_InsHandleNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
+{
+    constexpr CcuInsHandle insHandle = 100;
+    HcclComm comm = BuildComm(true, true, true, 0);
+    MockCcuInstanceNotFound();
+
+    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
+
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    EXPECT_EQ(myRank_->GetCcuInstance(), 0);
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_CommHasDifferentCcuInstance_Expect_ReturnIsHCCL_E_PARA)
+{
+    constexpr CcuInsHandle oldInsHandle = 100;
+    constexpr CcuInsHandle newInsHandle = 200;
+    HcclComm comm = BuildComm(true, true, true, oldInsHandle);
+    MockCcuInstanceFound();
+
+    HcclResult ret = HcclCommAssignCcuIns(comm, newInsHandle);
+
+    EXPECT_EQ(ret, HCCL_E_PARA);
+    EXPECT_EQ(myRank_->GetCcuInstance(), oldInsHandle);
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_CommHasSameCcuInstance_Expect_ReturnIsHCCL_E_PARA)
+{
+    constexpr CcuInsHandle insHandle = 100;
+    HcclComm comm = BuildComm(true, true, true, insHandle);
+    MockCcuInstanceFound();
+
+    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
+
+    EXPECT_EQ(ret, HCCL_E_PARA);
+    EXPECT_EQ(myRank_->GetCcuInstance(), insHandle);
+}
