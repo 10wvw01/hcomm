@@ -14,14 +14,13 @@ project(topoaddrinfo VERSION 1.0.0 DESCRIPTION "topo addr info generator")
 add_library(topoaddrinfo SHARED
     src/hal.c
     src/topo.c
-    src/host_rdma.c
-    src/pcie_nic.c
     src/eid_util.c
     src/rank_info_types.c
     src/topo_addr_info.c
     src/product_card.c
     src/product_server.c
     src/product_pod.c
+    src/topo_xml.c
 )
 
 target_compile_options(topoaddrinfo PRIVATE
@@ -48,6 +47,7 @@ target_include_directories(topoaddrinfo PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new
     ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
+    ${HCOMM_DIR}/src/legacy/ascend950/common
     ${HCOMM_DIR}/include
 )
 
