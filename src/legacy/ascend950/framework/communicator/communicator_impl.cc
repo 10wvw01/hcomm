@@ -3243,46 +3243,15 @@ HcclResult CommunicatorImpl::LaunchDpuKernel(aclrtFuncHandle &funcHandle)
                                 std::numeric_limits<uint16_t>::max() : NOTIFY_DEFAULT_WAIT_TIME;
     cfg.numAttrs             = 1;
     cfg.attrs                = &kernelAttr;
-<<<<<<< HEAD
     constexpr u32 numBlocks  = 1;
     hostArgs.commId     = id;
     hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE;
     hostArgs.hostMem    = hostShareBuf;
     hostArgs.shareHBM   = connectType_ == HOST_DEVICE_CONNECT_TYPE_UB ? va_ : accessVA_;
     hostArgs.deviceId   = devLogicId;
-=======
-    constexpr u32 numBlocks   = 1;
-<<<<<<< HEAD
-<<<<<<< HEAD
-    hostArgsTemp.commId     = id;
-    hostArgsTemp.memorySize = SHARE_HBM_MEMORY_SIZE;
-    hostArgsTemp.hostMem    = hostShareBuf;
-    hostArgsTemp.shareHBM = accessVA_;
-    hostArgsTemp.deviceId = devLogicId;
->>>>>>> 186ba6f3 (hcomm一致性校验)
-    HCCL_INFO("[CommunicatorImpl::%s] DpuKernelLaunchParam{commId:%s; memorySize:%u; shareHBM:%p; hostMem:%p}",
-              __func__, hostArgsTemp.commId.c_str(), hostArgsTemp.memorySize, hostArgsTemp.shareHBM,
-              hostArgsTemp.hostMem);
-=======
-    hostArgs.commId     = id;	 
-    hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE;	 
-    hostArgs.hostMem    = hostShareBuf;	 
-    hostArgs.shareHBM = accessVA_;	 
-    hostArgs.deviceId = devLogicId;
-    HCCL_INFO("[CommunicatorImpl::%s] DpuKernelLaunchParam{commId:%s; memorySize:%u; shareHBM:%p; hostMem:%p}",	 
-               __func__, hostArgs.commId.c_str(), hostArgs.memorySize, hostArgs.shareHBM,	 
-               hostArgs.hostMem);
->>>>>>> 82e0845a (hcomm一致性校验)
-=======
-    hostArgs.commId     = id;
-    hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE;
-    hostArgs.hostMem    = hostShareBuf;
-    hostArgs.shareHBM = accessVA_;
-    hostArgs.deviceId = devLogicId;
     HCCL_INFO("[CommunicatorImpl::%s] DpuKernelLaunchParam{commId:%s; memorySize:%u; shareHBM:%p; hostMem:%p}",
               __func__, hostArgs.commId.c_str(), hostArgs.memorySize, hostArgs.shareHBM,
               hostArgs.hostMem);
->>>>>>> 654fcf7d (hcomm一致性校验)
     CHK_RET(SaveDpuStreamId());
     size_t               argsSize = sizeof(hostArgs);
     aclrtPlaceHolderInfo placeHolderArrays;
