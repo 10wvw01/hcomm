@@ -14,8 +14,8 @@
 #include <string>
 #include <vector>
 
-#include "hccp.h"
 #include "log.h"
+#include "hccp.h"
 
 namespace Hccl {
 

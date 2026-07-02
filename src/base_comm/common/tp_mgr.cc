@@ -330,7 +330,8 @@ HcclResult TpMgr::AdvanceGetTpInfoWaitList(const GetTpInfoParam &param, RequestC
         RequestCtx completedReqCtx = std::move(it->second);
         qosMap.erase(it);
         reqCtxLock.unlock();
-        return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
+        const HcclResult completeRet = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
+        return completeRet;
     }
     const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
     HCCL_INFO("[TpMgr][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
@@ -373,8 +374,8 @@ HcclResult TpMgr::PollGetTpInfoReqCtx(std::unique_lock<std::mutex> &reqCtxLock, 
     // 先 move 出槽位再 erase，避免 erase 析构槽内对象后再 move（UB / double free）
     RequestCtx completedReqCtx = std::move(it->second);
     qosMap.erase(it);
-    const HcclResult completeRet = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
     reqCtxLock.unlock();
+    const HcclResult completeRet = HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
     return completeRet;
 }
 
@@ -561,8 +562,8 @@ HcclResult TpMgr::GetTpAttr(const GetTpAttrParam &param, TpAttrInfo &tpAttrInfo,
     TpAttrRequestCtx completedReqCtx = reqCtxIter->second;
     tpAttrReqCtxMap_.erase(reqCtxIter);
     reqCtxLock.unlock();
-
-    return HandleCompletedTpAttrRequest(std::move(completedReqCtx), tpHandle, tpAttrInfo);
+    const HcclResult completeRet = HandleCompletedTpAttrRequest(std::move(completedReqCtx), tpHandle, tpAttrInfo);
+    return completeRet;
 }
 
 HcclResult TpMgr::StartGetTpAttrRequest(const GetTpAttrParam &param,
@@ -596,7 +597,7 @@ HcclResult TpMgr::HandleCompletedTpAttrRequest(const TpMgr::TpAttrRequestCtx req
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult TpMgr::ReleaseTpAttr(const TpHandle tpHandle, [[maybe_unused]] const TpAttrInfo &tpAttrInfo)
+HcclResult TpMgr::ReleaseTpAttr(const TpHandle tpHandle, const TpAttrInfo &tpAttrInfo)
 {
     std::lock_guard<std::mutex> lock(tpAttrCtxMutex_);
     auto attrIter = tpAttrCtxMap_.find(tpHandle);
