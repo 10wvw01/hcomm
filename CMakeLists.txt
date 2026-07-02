@@ -132,6 +132,7 @@ elseif(BUILD_OPEN_PROJECT)
     pack_built_in()
     # 添加子目录
     add_subdirectory(src)
+    include(cmake/third_party/asc-comm.cmake)
     add_subdirectory(python)
 
     # Device 侧编译构建
