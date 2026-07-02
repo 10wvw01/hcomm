@@ -12,6 +12,8 @@
 
 #include <unordered_set>
 
+#include <set>
+
 #include "ccu_ctx_mgr.h"
 #include "ccu_res_pack.h"
 
@@ -626,9 +628,20 @@ HcclResult CtxMgrImp::SaveCtxMissionInfo(CcuCtxGroup &ctxGroup, array<vector<Res
         HCCL_INFO("[SaveCtxMissionInfo]GetMissionKey:deviceLogicId[%d] dieId[%u]", deviceLogicId_, dieId);
 
         ctx->SetMissionKey(missionKey);
-        // 从missionId中获取一个元素并从missionId中删除
         ctx->SetMissionId(missionId[dieId].back().startId);
         missionId[dieId].pop_back();
+    }
+
+    std::set<uint32_t> usedMissionIds;
+    for (auto &ctx : ctxGroup.ctxs) {
+        uint32_t id = ctx->GetMissionId();
+        uint32_t dieId = ctx->GetDieId();
+        while (usedMissionIds.count(id)) {
+            id = (id + 1) % 16;
+        }
+        usedMissionIds.insert(id);
+        ctx->SetMissionId(id);
+        HCCL_INFO("[SaveCtxMissionInfo]Assign unique missionId[%u] dieId[%u]", id, dieId);
     }
 
     return HcclResult::HCCL_SUCCESS;
