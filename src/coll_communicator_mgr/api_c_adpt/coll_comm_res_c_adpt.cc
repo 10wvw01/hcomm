@@ -484,7 +484,7 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         int32_t majorVersion = 0;
         int32_t minorVersion = 0;
         int32_t patchVersion = 0;
-        aclError aclRet = aclrtGetVersion(&majorVersion, &minorVersion, &patchVersion);
+        aclError aclRet = aclSysGetVersion(&majorVersion, &minorVersion, &patchVersion);
         CHK_PRT_RET(aclRet != ACL_SUCCESS,
             HCCL_ERROR("[HcclChannelAcquire] aclrtGetVersion failed, aclRet[%d].", aclRet), HCCL_E_INTERNAL);
         std::string curVersion = std::to_string(majorVersion) + "." + std::to_string(minorVersion) + "." + std::to_string(patchVersion);
