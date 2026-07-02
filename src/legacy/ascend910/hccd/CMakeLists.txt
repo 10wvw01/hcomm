@@ -102,7 +102,6 @@ target_include_directories(hccd PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/one_sided_service
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/zero_copy
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/resource_manager
-    ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op
     ${HCOMM_DIR}/src/coll_communicator_mgr/common
     ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs
     ${HCOMM_DIR}/src/coll_communicator_mgr/communicator
@@ -111,8 +110,7 @@ target_include_directories(hccd PRIVATE
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/notify
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mems
-    ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel
-    ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel/device
+    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs
     ${HCOMM_DIR}/src/base_comm/resources/endpoints
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
     ${HCOMM_DIR}/src/base_comm/resources/reged_mems

@@ -10,6 +10,8 @@
 set(src_list
     rank_pair.cc
     rank_pair_mgr.cc
+    channel_manager.cc
+    channel_aicpu_interface.cc
 )
 
 
@@ -19,5 +21,11 @@ if(TARGET hcomm)
     )
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+endif()
+
+if(TARGET ccl_kernel)
+    target_sources(ccl_kernel PRIVATE
+        channel_aicpu_interface.cc
     )
 endif()
