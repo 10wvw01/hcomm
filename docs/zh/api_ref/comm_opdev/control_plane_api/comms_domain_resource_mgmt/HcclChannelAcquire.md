@@ -3,16 +3,6 @@
 ## 产品支持情况
 
 - Ascend 950PR/Ascend 950DT：支持，不同通信引擎支持接口协议如下所示
-<<<<<<< HEAD
-  AICPU_TS:UBOE,UBC_CTP,UBC_TP,UBMEM
-  CPU:ROCE
-  AIV:UBMEM,ROCE,UBC_CTP,UBC_TP
-  CCU:UBC_CTP,UBC_TP
-- Atlas A3 训练系列产品/Atlas A3 推理系列产品：支持
-  AICPU_TS:ROCE,HCCS,HCCS_ONLY
-- Atlas A2 训练系列产品/Atlas A2 推理系列产品：支持
-  CPU_TS:ROCE,HCCS,HCCS_ONLY
-=======
 
   - AICPU_TS: UBOE,UBC_CTP,UBC_TP,UBMEM
   - CPU: ROCE
@@ -25,8 +15,7 @@
   
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品：支持
 
-  - CPU_TS: ROCE,HCCS,HCCS_ONLY
->>>>>>> 0564e911... enter
+  CPU_TS:ROCE,HCCS,HCCS_ONLY
 
 ## 功能说明
 
