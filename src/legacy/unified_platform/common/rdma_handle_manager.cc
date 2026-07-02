@@ -58,6 +58,7 @@ RdmaHandle RdmaHandleManager::Create(u32 devPhyId, const PortData &localPort)
     RdmaHandle rdmaHandle = HrtRaRdmaInit(netMode, intf);
     rdmaHandleMap[devPhyId][localPort.GetProto()][localPort.GetAddr()] = rdmaHandle;
     netWorkModeMap[rdmaHandle] = netMode;
+    activeHandles_.insert(rdmaHandle);
     return rdmaHandle;
 }
 
@@ -79,6 +80,7 @@ RdmaHandle RdmaHandleManager::Create(u32 devPhyId, const LinkProtoType &localPro
     rdmaHandleMap[devPhyId][localProtocolType][localIp] = rdmaHandle;
     netWorkModeMap[rdmaHandle] = netMode;
     tokenInfoMap[rdmaHandle] = std::make_unique<TokenInfoManager>(devPhyId, rdmaHandle);
+    activeHandles_.insert(rdmaHandle);
     return rdmaHandle;
 }
 
@@ -107,6 +109,7 @@ RdmaHandle RdmaHandleManager::Get(u32 devPhyId, const PortData &localPort, LinkP
             res                                          = HrtRaUbCtxInit(in);
             rdmaHandleMap[devPhyId][localProto][localIp] = res;
             tokenInfoMap[res] = std::make_unique<TokenInfoManager>(devPhyId, res);
+            activeHandles_.insert(res);
             HCCL_INFO("Create one rdmahandle [%p], devPhyId [%u], portAddr [%s]",
                 res, devPhyId, localPort.GetAddr().Describe().c_str());
         }
@@ -136,6 +139,7 @@ RdmaHandle RdmaHandleManager::GetByAddr(u32 devPhyId, const LinkProtoType &local
             res                 = HrtRaUbCtxInit(in);
             rdmaHandleMap[devPhyId][localProtocolType][localIp] = res;
             tokenInfoMap[res] = std::make_unique<TokenInfoManager>(devPhyId, res);
+            activeHandles_.insert(res);
             HCCL_INFO("Create one rdmahandle [%p], devPhyId [%u], portAddr [%s]",
                 res, devPhyId, localIp.Describe().c_str());
         }
@@ -162,6 +166,7 @@ RdmaHandle RdmaHandleManager::GetByIp(u32 devPhyId, const IpAddress &localIp)
         res = HrtRaUbCtxInit(in);
         rdmaHandleMap[devPhyId][LinkProtoType::UB][localIp] = res;
         tokenInfoMap[res] = std::make_unique<TokenInfoManager>(devPhyId, res);
+        activeHandles_.insert(res);
         HCCL_INFO("Create one rdmahandle [%p], devPhyId [%u], ipAddr [%s]",
             res, devPhyId, localIp.Describe().c_str());
     }
@@ -269,6 +274,8 @@ constexpr u32 RDMA_HANDLE_INDEX = 2;
 
 void RdmaHandleManager::DestroyAll()
 {
+    std::lock_guard<std::mutex> lock(managerMutex);
+    activeHandles_.clear();
     for (auto &handleIter : jfcHandleMap) {
         for (auto &modeIter : handleIter.second) {
             DECTOR_TRY_CATCH("jfc handle destroy", HrtRaUbDestroyJfc(handleIter.first, modeIter.second));
@@ -366,6 +373,15 @@ HcclResult RdmaHandleManager::GetEidByIpv4Addr(const IpAddress& addr, IpAddress&
     }
     eidAddr = it->second;
     return HCCL_SUCCESS;
+}
+
+bool RdmaHandleManager::IsHandleValid(RdmaHandle handle)
+{
+    if (handle == nullptr) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(managerMutex);
+    return activeHandles_.find(handle) != activeHandles_.end();
 }
 
 } // namespace Hccl
