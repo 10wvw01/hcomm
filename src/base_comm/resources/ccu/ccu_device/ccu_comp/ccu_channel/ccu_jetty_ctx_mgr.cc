@@ -10,12 +10,12 @@
 
 #include "ccu_jetty_ctx_mgr.h"
 
-#include "../../../ccu_res_specs.h"
+#include "ccu_res_specs.h"
 
 #include "hccp.h"
 #include "hccp_ctx.h"
 #include "ccu_wqebb_mgr_v1.h"
-#include "ccu_channel_ctx_v2/ccu_wqebb_mgr_v2.h"
+#include "ccu_wqebb_mgr_v2.h"
 
 namespace hcomm {
 
