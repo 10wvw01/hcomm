@@ -10,7 +10,7 @@
 - Atlas A3 训练系列产品/Atlas A3 推理系列产品：支持
   AICPU_TS:ROCE,HCCS,HCCS_ONLY
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品：支持
-  CPU_TS:ROCE,HCCS,HCCS_ONLY
+   CPU_TS:ROCE,HCCS,HCCS_ONLY
 
 ## 功能说明
 
