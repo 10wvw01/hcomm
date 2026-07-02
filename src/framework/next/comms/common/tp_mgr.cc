@@ -190,7 +190,8 @@ HcclResult TpMgr::AdvanceGetTpInfoWaitList(const GetTpInfoParam &param, RequestC
         RequestCtx completedReqCtx = std::move(it->second);
         qosMap.erase(it);
         reqCtxLock.unlock();
-        return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
+        CHK_RET(HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo));
+        return HcclResult::HCCL_SUCCESS;
     }
     const struct HccpTpInfo *list = reinterpret_cast<const struct HccpTpInfo *>(reqCtx.dataBuffer.data());
     HCCL_INFO("[TpMgr][GetTpInfo] list stage ok, devPhyId[%u] tpInfoNum[%u] firstTpHandle[%llu] param[%s].",
@@ -233,7 +234,8 @@ HcclResult TpMgr::PollGetTpInfoReqCtx(const GetTpInfoParam &param, TpInfo &tpInf
     RequestCtx completedReqCtx = std::move(it->second);
     qosMap.erase(it);
     reqCtxLock.unlock();
-    return HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo);
+    CHK_RET(HandleCompletedRequest(std::move(completedReqCtx), param, tpInfo));
+    return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult TpMgr::GetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo)
@@ -416,8 +418,8 @@ HcclResult TpMgr::GetTpAttr(const GetTpAttrParam &param, TpAttrInfo &tpAttrInfo,
     TpAttrRequestCtx completedReqCtx = reqCtxIter->second;
     tpAttrReqCtxMap_.erase(reqCtxIter);
     reqCtxLock.unlock();
-
-    return HandleCompletedTpAttrRequest(std::move(completedReqCtx), tpHandle, tpAttrInfo);
+    CHK_RET(HandleCompletedTpAttrRequest(std::move(completedReqCtx), tpHandle, tpAttrInfo));
+    return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult TpMgr::StartGetTpAttrRequest(const GetTpAttrParam &param,
