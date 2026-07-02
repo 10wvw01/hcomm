@@ -18,7 +18,6 @@
 #include "ccu_ins_generater_v1.h"
 #include "ccu_ins_generater_v2.h"
 #include "ccu_dev_mgr_imp.h"
-#include "../ccu_device/ccu_res_specs.h"
 
 #include "ccu_rep_base_v1.h"
 #include "ccu_rep_block_v1.h"
