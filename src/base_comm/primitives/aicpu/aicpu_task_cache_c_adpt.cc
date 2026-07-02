@@ -30,6 +30,18 @@ HcommResult HcommTimerStartTrack(bool startTrack)
     return HCCL_SUCCESS;
 }
 
+HcommResult HcommTimerDump(bool dump)
+{
+    (void)dump;
+#ifdef CCL_KERNEL_AICPU
+    HcclTimerAICPU::timerEntries.DumpTimerEntries();
+#else
+    HcclTimer::timerEntries.DumpTimerEntries();
+#endif
+    return HCCL_SUCCESS;
+}
+
+
 HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isCacheMiss)
 {
     DevType deviceType;

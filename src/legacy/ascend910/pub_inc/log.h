@@ -177,6 +177,14 @@ public:
     std::vector<TimerEntry>& GetTimerEntries() {
         return timerEntries;
     }
+
+    void DumpTimerEntries() {
+        HCCL_ERROR("DumpTimerEntries: timerEntries.size=%d", timerEntries.size());
+        for (auto &entry : timerEntries) {
+            entry.PrintLog();
+        }
+        timerEntries.clear();
+    }
 };
  
 class HcclTimer {

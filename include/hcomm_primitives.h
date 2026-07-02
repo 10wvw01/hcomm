@@ -439,6 +439,7 @@ extern int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle
 extern int32_t HcommChannelNotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, uint32_t timeOut);
 
 extern HcommResult HcommTimerStartTrack(bool startTrack);
+extern HcommResult HcommTimerDump(bool dump);
 
 /**
  * @brief 查找aicpu task cache, 判断tag是否已经缓存

@@ -183,6 +183,14 @@ public:
     std::vector<TimerEntry>& GetTimerEntries() {
         return timerEntries;
     }
+
+    void DumpTimerEntries() {
+        HCCL_ERROR("DumpTimerEntries: timerEntries.size=%d", timerEntries.size());
+        for (auto &entry : timerEntries) {
+            entry.PrintLog();
+        }
+        timerEntries.clear();
+    }
 };
  
 class HcclTimer {
@@ -214,13 +222,6 @@ class HcclTimer {
             timerEntries.GetTimerEntries()[timerIdx].endTime = GetCurAicpuTimestamp();
             timerCounter--;
         }
-    }
- 
-    static void DumpTimerLogs() {
-        for (auto &entry : timerEntries.GetTimerEntries()) {
-            entry.PrintLog();
-        }
-        timerEntries.GetTimerEntries().clear();
     }
  
   private:
