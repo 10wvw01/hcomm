@@ -326,7 +326,7 @@ void Mc2Compont::GenerateAlgoTemplates(Mc2Tiling *mc2TilingPtr, std::unordered_s
         std::vector<std::vector<CcuTaskParam>> taskParams;
         ccuInstruction.Translate(taskParams);
         if (taskParams.empty()) {
-            THROW<Hccl::InternalException>(StringFormat("CcuInstruction translate faild, index = [%u], algName = [%s]", index, algName.c_str()));
+            THROW<Hccl::InternalException>(StringFormat("CcuInstruction translate failed, index = [%u], algName = [%s]", index, algName.c_str()));
         }
         algoTemplateMap[templateSign] = taskParams;
         SaveAlgoInfo(index, templateSign, commConfig.opType, comm->GetAlgorithmType());
@@ -385,7 +385,7 @@ void Mc2Compont::GenerateAlgoTemplatesV2(const Mc2InitTilingInner *mc2TilingPtr,
         std::vector<std::vector<CcuTaskParam>> taskParams;
         ccuInstruction.Translate(taskParams);
         if (taskParams.empty()) {
-            THROW<Hccl::InternalException>(StringFormat("CcuInstruction translate faild, index = [%u], algName = [%s]", index, algName.c_str()));
+            THROW<Hccl::InternalException>(StringFormat("CcuInstruction translate failed, index = [%u], algName = [%s]", index, algName.c_str()));
         }
         algoTemplateMap[templateSign] = taskParams;
         SaveAlgoInfo(index, templateSign, commConfig.opType, comm->GetAlgorithmType());
