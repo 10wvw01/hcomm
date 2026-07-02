@@ -49,6 +49,7 @@ HcclResult RankConsistencyCheckerV2::RecordCannVersionV2(const std::string &vers
     sRet = strncpy_s(cannVersion_, CANN_VERSION_MAX_LEN + 1, version.c_str(), strLen);
     CHK_PRT_RET(sRet != EOK, HCCL_WARNING("[RankConsistencyCheckerV2::RecordCannVersionV2] call strncpy_s failed, return [%d].", sRet),
         HCCL_SUCCESS);
+    HCCL_INFO("[RankConsistencyCheckerV2::RecordCannVersionV2] version[%s] recorded.", version.c_string());
     return HCCL_SUCCESS;
 }
 
