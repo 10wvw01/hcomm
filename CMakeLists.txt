@@ -20,8 +20,8 @@ if(NOT DEFINED PRODUCT_SIDE)
     set(PRODUCT_SIDE "host")
 endif()
 
-# 构建 Device 侧需设置 TOOLCHAIN_DIR 环境变量
-if(DEFINED ENV{TOOLCHAIN_DIR} AND ENABLE_BUILD_DEVICE)
+# 构建 Device 侧时工具链路径默认从 ASCEND_CANN_PACKAGE_PATH 推导。
+if(ENABLE_BUILD_DEVICE)
     set(ENABLE_DEVICE ON)
 else()
     set(ENABLE_DEVICE OFF)

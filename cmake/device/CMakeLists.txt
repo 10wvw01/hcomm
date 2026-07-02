@@ -33,6 +33,15 @@ if(ENABLE_HCOMM_AICPU_DATA_PLANE AND ENABLE_ASC_COMM_AICPU_DATA_PLANE)
     message(FATAL_ERROR "ENABLE_HCOMM_AICPU_DATA_PLANE and ENABLE_ASC_COMM_AICPU_DATA_PLANE cannot both be ON")
 endif()
 
+if(NOT TOOLCHAIN_DIR)
+    if(DEFINED ENV{TOOLCHAIN_DIR})
+        set(TOOLCHAIN_DIR "$ENV{TOOLCHAIN_DIR}")
+    else()
+        set(TOOLCHAIN_DIR "${ASCEND_CANN_PACKAGE_PATH}/toolkit/toolchain/hcc")
+    endif()
+endif()
+message(STATUS "TOOLCHAIN_DIR=${TOOLCHAIN_DIR}")
+
 # cmake 配置
 include(${HCOMM_DIR}/cmake/config.cmake)
 include(${HCOMM_DIR}/cmake/func.cmake)
