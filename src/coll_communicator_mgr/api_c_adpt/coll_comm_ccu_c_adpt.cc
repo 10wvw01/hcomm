@@ -61,3 +61,10 @@ HcclResult HcclCommQueryCcuIns(HcclComm comm,
     EXCEPTION_HANDLE_END
     return HcclResult::HCCL_SUCCESS;
 }
+
+HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
+{
+    (void)comm;
+    (void)insHandle;
+    return HcclResult::HCCL_SUCCESS;
+}
