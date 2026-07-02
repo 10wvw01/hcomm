@@ -9,7 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
     ${CMAKE_CURRENT_SOURCE_DIR}/reg_mem_manager.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/comm_mem_manager.cc
 )
  
 if(TARGET hcomm)
