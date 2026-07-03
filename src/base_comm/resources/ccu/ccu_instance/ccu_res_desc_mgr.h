@@ -11,43 +11,51 @@
 #ifndef HCOMM_CCU_RES_DESC_MGR_H
 #define HCOMM_CCU_RES_DESC_MGR_H
 
+#include <array>
+#include <cstddef>
 #include <memory>
 #include <shared_mutex>
 #include <unordered_map>
 
-#include "ccu_res_desc.h"
-#include "ccu_res_defs.h"
+#include "ccu_device_res.h"
 
 namespace Hccl {
 class ResType;
 }
 
+constexpr size_t CCU_RES_TYPE_COUNT = 7;
+
+struct CcuResDesc {
+    uint32_t dieId{};
+    // TODO: Remove insType after CcuResDesc switches fully to resource-count descriptors.
+    CcuInstanceType insType{CcuInstanceType::CCU_UNUSED};
+    std::array<uint32_t, CCU_RES_TYPE_COUNT> resNum{};
+
+    CcuResult SetResNum(Hccl::ResType resType, uint32_t num);
+    CcuResult QueryResNum(Hccl::ResType resType, uint32_t &num) const;
+
+private:
+    static bool IsValidResType(Hccl::ResType resType);
+    static size_t ResTypeIndex(Hccl::ResType resType);
+};
+
 namespace hcomm {
 
 class CcuResDescMgr {
 public:
-    CcuResDescMgr() = default;
-    ~CcuResDescMgr() = default;
-    CcuResDescMgr(const CcuResDescMgr &) = delete;
-    CcuResDescMgr &operator=(const CcuResDescMgr &) = delete;
-
-    CcuResult Create(uint32_t dieId, HcommCcuResDescHandle &handle);
-    const CcuResDesc *Get(HcommCcuResDescHandle handle) const;
-    CcuResult Destroy(HcommCcuResDescHandle handle);
-    CcuResult SetResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum);
-    CcuResult QueryResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const;
-    CcuResult QueryDieId(HcommCcuResDescHandle handle, uint32_t &dieId) const;
+    CcuResult Create(uint32_t dieId, CcuResDescHandle &handle);
+    const CcuResDesc *Get(CcuResDescHandle handle) const;
+    CcuResult Destroy(CcuResDescHandle handle);
+    CcuResult SetResNum(CcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum);
+    CcuResult QueryResNum(CcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const;
     CcuResult Deinit();
-
-    // 在锁内遍历资源类型 → 查询容量 → 收集区间 → 扫描最大连续 → 写入 desc
-    CcuResult QueryRemainRes(HcommCcuResDescHandle handle, int32_t devLogicId) const;
 
 private:
     mutable std::shared_timed_mutex descMapMutex_;
-    HcommCcuResDescHandle nextHandle_{0};
-    std::unordered_map<HcommCcuResDescHandle, std::unique_ptr<CcuResDesc>> descMap_{};
+    CcuResDescHandle nextHandle_{0};
+    std::unordered_map<CcuResDescHandle, std::unique_ptr<CcuResDesc>> descMap_{};
 };
 
-}  // namespace hcomm
+} // namespace hcomm
 
-#endif  // HCOMM_CCU_RES_DESC_MGR_H
+#endif // HCOMM_CCU_RES_DESC_MGR_H

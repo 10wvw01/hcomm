@@ -23,7 +23,7 @@
 
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
-#include "ccu_res_desc.h"
+#include "ccu_res_desc_mgr.h"
 
 #include "thread.h"
 

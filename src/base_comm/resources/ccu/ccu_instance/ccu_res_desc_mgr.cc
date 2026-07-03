@@ -10,17 +10,45 @@
 
 #include "ccu_res_desc_mgr.h"
 
-#include <algorithm>
 #include <mutex>
-#include <vector>
 
 #include "ccu_dev_mgr_imp.h"
 #include "ccu_log.h"
 #include "exception_handler.h"
 
+CcuResult CcuResDesc::SetResNum(Hccl::ResType resType, uint32_t num)
+{
+    if (!IsValidResType(resType)) {
+        return CcuResult::CCU_E_PARA;
+    }
+
+    resNum[ResTypeIndex(resType)] = num;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuResDesc::QueryResNum(Hccl::ResType resType, uint32_t &num) const
+{
+    if (!IsValidResType(resType)) {
+        return CcuResult::CCU_E_PARA;
+    }
+
+    num = resNum[ResTypeIndex(resType)];
+    return CcuResult::CCU_SUCCESS;
+}
+
+bool CcuResDesc::IsValidResType(Hccl::ResType resType)
+{
+    return resType < Hccl::ResType::__COUNT__;
+}
+
+size_t CcuResDesc::ResTypeIndex(Hccl::ResType resType)
+{
+    return static_cast<size_t>(static_cast<Hccl::ResType::Value>(resType));
+}
+
 namespace hcomm {
 
-CcuResult CcuResDescMgr::Create(uint32_t dieId, HcommCcuResDescHandle &handle)
+CcuResult CcuResDescMgr::Create(uint32_t dieId, CcuResDescHandle &handle)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
 
@@ -36,7 +64,7 @@ CcuResult CcuResDescMgr::Create(uint32_t dieId, HcommCcuResDescHandle &handle)
     return CcuResult::CCU_SUCCESS;
 }
 
-const CcuResDesc *CcuResDescMgr::Get(HcommCcuResDescHandle handle) const
+const CcuResDesc *CcuResDescMgr::Get(CcuResDescHandle handle) const
 {
     std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
@@ -48,7 +76,7 @@ const CcuResDesc *CcuResDescMgr::Get(HcommCcuResDescHandle handle) const
     return it->second.get();
 }
 
-CcuResult CcuResDescMgr::Destroy(HcommCcuResDescHandle handle)
+CcuResult CcuResDescMgr::Destroy(CcuResDescHandle handle)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
@@ -61,7 +89,7 @@ CcuResult CcuResDescMgr::Destroy(HcommCcuResDescHandle handle)
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum)
+CcuResult CcuResDescMgr::SetResNum(CcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
@@ -73,7 +101,7 @@ CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, Hccl::ResType r
     return it->second->SetResNum(resType, resNum);
 }
 
-CcuResult CcuResDescMgr::QueryResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const
+CcuResult CcuResDescMgr::QueryResNum(CcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const
 {
     std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
@@ -83,64 +111,6 @@ CcuResult CcuResDescMgr::QueryResNum(HcommCcuResDescHandle handle, Hccl::ResType
     }
 
     return it->second->QueryResNum(resType, resNum);
-}
-
-CcuResult CcuResDescMgr::QueryDieId(HcommCcuResDescHandle handle, uint32_t &dieId) const
-{
-    std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
-    auto it = descMap_.find(handle);
-    if (it == descMap_.end()) {
-        HCCL_ERROR("[CcuResDescMgr][%s] handle[%llx] is not existed.", __func__, handle);
-        return CcuResult::CCU_E_NOT_FOUND;
-    }
-
-    dieId = it->second->dieId;
-    return CcuResult::CCU_SUCCESS;
-}
-
-CcuResult CcuResDescMgr::QueryRemainRes(HcommCcuResDescHandle handle, int32_t devLogicId) const
-{
-    std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
-    auto it = descMap_.find(handle);
-    if (it == descMap_.end()) {
-        HCCL_ERROR("[CcuResDescMgr][%s] handle[%llx] is not existed.", __func__, handle);
-        return CcuResult::CCU_E_NOT_FOUND;
-    }
-
-    auto &desc = *it->second;
-    const uint8_t dieId = static_cast<uint8_t>(desc.dieId);
-
-    // 遍历全部 Hccl::ResType (LOOP..MISSION, 不含 INS)
-    constexpr Hccl::ResType kResTypes[] = {
-        Hccl::ResType::LOOP, Hccl::ResType::MS, Hccl::ResType::CKE,
-        Hccl::ResType::XN, Hccl::ResType::GSA, Hccl::ResType::MISSION
-    };
-
-    uint32_t remainNum = 0;
-    for (auto internalType : kResTypes) {
-        // 查询最大连续剩余
-        // Hccl::CcuResBatchAllocator::GetInstance(devLogicId).QueryRemainRes(dieId, internalType, remainNum);
-        if (CcuDevMgrImp::QueryRemainRes(devLogicId, dieId, internalType, remainNum) != HCCL_SUCCESS) {
-            HCCL_ERROR("[CcuResDescMgr][%s] devLogicId[%d] dieId[%u] resType[%s] query failed",
-                __func__, devLogicId, dieId, internalType.Describe().c_str());
-            return CcuResult::CCU_E_INTERNAL;
-        }
-        HCCL_INFO("[CcuResDescMgr][%s] devLogicId[%d] dieId[%u] resType[%s] remainNum[%u]",
-            __func__, devLogicId, dieId, internalType.Describe().c_str(), remainNum);
-        // 写入最大连续剩余
-        desc.SetResNum(internalType, remainNum);
-    }
-
-    // 单独处理 INSTRUCTION
-    uint32_t instrTotal = 0;
-    if (CcuDevMgrImp::GetInstructionNum(devLogicId, dieId, instrTotal) != HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuResDescMgr][%s] devLogicId[%d] dieId[%u] query instruction num failed",
-            __func__, devLogicId, dieId);
-        return CcuResult::CCU_E_INTERNAL;
-    }
-    desc.SetResNum(Hccl::ResType::INS, instrTotal);
-
-    return CcuResult::CCU_SUCCESS;
 }
 
 CcuResult CcuResDescMgr::Deinit()
