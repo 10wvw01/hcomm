@@ -76,15 +76,22 @@ endif()
 # 避免 add_subdirectory 后 asc-comm CMakeLists.txt:50 重复 include 重复创建
 # ascend_kms_headers / tls_adp 等 IMPORTED target。
 include(${ASC_COMM_SOURCE_PATH}/cmake/hcomm_utils.cmake)
-# 临时关闭 TOPLEVEL_PROJECT，使 asc-comm 子工程里的 find_cann_package /
-# add_cann_third_party 被宏跳过（复用 device 已 find/add 的结果）。否则 asc-comm 会
-# 重复 include openssl.cmake 等触发 include_guard(GLOBAL)，导致 device 侧的
-# add_cann_third_party(openssl) 被跳过、OPENSSL_INCLUDE_DIR 等普通变量只在 asc-comm
-# 子作用域设置而不传播到 device 父作用域。
+# 临时关闭 TOPLEVEL_PROJECT 与 ENABLE_UNIFIED_BUILD，使 asc-comm 子工程里的
+# find_cann_package / add_cann_third_party 被宏跳过（复用 device 已 find/add 的结果）。
+# 两个宏的门控条件分别是：
+#   find_cann_package:  TOPLEVEL_PROJECT OR ... OR CANN_BINARY_COMPONENTS_ALL
+#   add_cann_third_party: TOPLEVEL_PROJECT OR ENABLE_UNIFIED_BUILD
+# 只关 TOPLEVEL_PROJECT 不够 —— CI 联编会传 -DENABLE_UNIFIED_BUILD=true，导致 asc-comm 的
+# add_cann_third_party(openssl) 仍执行 include(openssl.cmake)，触发 include_guard(GLOBAL)
+# 抢先记录路径，device 侧同名 include 被 guard 跳过，OPENSSL_INCLUDE_DIR 等普通变量只在
+# asc-comm 子作用域设置而不传播到 device 父作用域，rs.c 编译时报 openssl/crypto.h 找不到。
 set(_asc_comm_saved_toplevel "${TOPLEVEL_PROJECT}")
+set(_asc_comm_saved_unified "${ENABLE_UNIFIED_BUILD}")
 set(TOPLEVEL_PROJECT OFF)
+set(ENABLE_UNIFIED_BUILD OFF)
 add_subdirectory(${ASC_COMM_SOURCE_PATH} ${CMAKE_BINARY_DIR}/asc-comm-build)
 set(TOPLEVEL_PROJECT "${_asc_comm_saved_toplevel}")
+set(ENABLE_UNIFIED_BUILD "${_asc_comm_saved_unified}")
 
 # ccl_kernel.json 由 asc-comm 的 ccl_kernel_json custom_target 产出，路径固定为
 # asc-comm 子构建目录根，供 device 打包 (FILES) 引用。
