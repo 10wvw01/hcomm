@@ -204,7 +204,8 @@ CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
         return CcuResult::CCU_E_INTERNAL;
     }
 
-    auto ccuVersion = CcuResSpecifications::GetInstance(deviceLogicId).GetCcuVersion();
+    auto ccuVersion = CcuVersion::INVALID;
+    CHK_RET(CcuDevMgrImp::GetCcuVersion(devLoigicId, ccuVersion));
     if (ccuVersion == CcuVersion::INVALID) {
         HCCL_RUN_WARNING("[%s] failed, deviceLogicId[%d] ccu version is invalid, "
             "should fallback to aicpu.", __func__, deviceLogicId);
