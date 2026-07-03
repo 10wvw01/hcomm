@@ -256,7 +256,9 @@ protected:
 
     inline void SetTaskIdBySqeId()
     {
-        taskId_++;
+        if (UNLIKELY(taskId_ < taskIdEnd_)) {
+            taskId_++;
+        }
         if (UNLIKELY(taskId_ >= taskIdEnd_)) { // taskEnd_视为未申请的taskId，不可使用
             constexpr u32 PER_GET_SQE_ID_NUM = 1024; // 一次性申请sqeId数量
             aicpu::GetSqeId(PER_GET_SQE_ID_NUM, taskId_, taskIdEnd_); // aicpu框架保证 taskId_ < taskIdEnd_
