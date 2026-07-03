@@ -725,7 +725,7 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     CHK_RET(hrtGetDeviceType(devType));
     if (devType != DevType::DEV_TYPE_910B) {
         CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(channelDescs, hcommDescs, channelNum,
-            collCommConfigConsistency_, commTag));
+            collCommConfigConsistency_, commTag, engine));
     }
     // 添加初始化时进行填表
     for (u32 i = 0; i < channelNum; ++i) {
