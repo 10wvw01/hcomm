@@ -69,6 +69,7 @@ static GetRootinfoFuncTable g_get_rootinfo_func_table[] = {
 
 int TopoAddrInfoGetSize(int phyId, size_t* size)
 {
+    fprintf(stderr, "[TopoAddrInfoGetSize] phyId=%d call TopoAddrInfoGet\n", phyId);
     if (size == NULL) {
         return -1;
     }
@@ -144,6 +145,7 @@ static int PassThrough(char *rankInfo, size_t *bufSize)
 
 int TopoAddrInfoGet(int phyId, char* rankInfo, size_t *bufSize)
 {
+    fprintf(stderr, "[TopoAddrInfoGet] phyId=%d call TopoAddrInfoGet\n", phyId);
     if (rankInfo == NULL || bufSize == NULL) {
         return -1;
     }
