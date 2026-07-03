@@ -41,7 +41,7 @@ if(TARGET hccl_v2)
     )
 endif()
 
-if(TARGET ccl_kernel)
+if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
     target_sources(ccl_kernel PRIVATE
             ins_alg_template_base.cc
             ins_temp_all_gather_mesh.cc

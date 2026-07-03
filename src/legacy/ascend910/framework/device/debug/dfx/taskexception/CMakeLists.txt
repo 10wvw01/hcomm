@@ -11,7 +11,7 @@ set(src_list
     task_exception.cc
 )
 
-if(TARGET ccl_kernel)
+if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
     target_sources(ccl_kernel PRIVATE
         ${src_list}
     )

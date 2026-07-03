@@ -14,7 +14,7 @@ set(src_list
     dfx_extend_info.cc
 )
 
-if(TARGET ccl_kernel)
+if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
     target_sources(ccl_kernel PRIVATE
         ${src_list}
     )

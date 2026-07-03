@@ -6,7 +6,7 @@ if(TARGET hccl_v2)
     )
 endif()
 
-if(TARGET ccl_kernel)
+if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
     target_sources(ccl_kernel PRIVATE
             ins_reduce_parallel_executor.cc
             ins_reduce_sole_executor.cc
