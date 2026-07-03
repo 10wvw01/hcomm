@@ -302,10 +302,10 @@ HcclResult AicpuTaskCacheEntry::SubmitCacheEntry()
                 "dstAddrRefreshInfo[needRefresh-%d memIdx-%u] needRmtTokenIdAndValueFlag[%d]",
                 arrayIdx, wqeIdx, wqeTaskArrayInfo.locAddrRefreshInfoArray[wqeIdx].needRefresh,
                 wqeTaskArrayInfo.locAddrRefreshInfoArray[wqeIdx].memIdx,
-                tokenInfo.needLocTokenIdFlags[wqeTaskArrayInfo.locAddrRefreshInfoArray[wqeIdx].memIdx],
+                tokenInfos[wqeTaskArrayInfo.locAddrRefreshInfoArray[wqeIdx].memIdx].needLocTokenIdFlag,
                 wqeTaskArrayInfo.rmtAddrRefreshInfoArray[wqeIdx].needRefresh,
                 wqeTaskArrayInfo.rmtAddrRefreshInfoArray[wqeIdx].memIdx,
-                tokenInfo.needRmtTokenIdAndValueFlags[wqeTaskArrayInfo.rmtAddrRefreshInfoArray[wqeIdx].memIdx]);
+                tokenInfos[wqeTaskArrayInfo.rmtAddrRefreshInfoArray[wqeIdx].memIdx].needRmtTokenIdAndValueFlag);
         }
     }
 
@@ -889,7 +889,7 @@ HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(const size_t arrayIdx)
         HCCL_E_PARA);
 
     // 逐个下发WQE
-    const WqeTaskArrayInfo& wqeTaskArrayInfo = wqeTaskArrayInfos_[arrayIdx];
+    WqeTaskArrayInfo& wqeTaskArrayInfo = wqeTaskArrayInfos_[arrayIdx];
     std::vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
     UbConnLite* ubConnLitePtr = wqeTaskArrayInfo.ubConnLitePtr;
     CHK_PTR_NULL(ubConnLitePtr);
@@ -1041,7 +1041,8 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeLocTokenId_(uint32_t& tokenId, const A
     CHK_PTR_NULL(ubTransportLitePtr);
 
     // 当前UbTransportLiteImpl在对应内存上, 一定已经提前获取了locTokenId
-    std::unordered_map<UbTransportLiteImplHandle, std::vector<Token>>::const_iterator constIter = tokenInfosMap_.find(ubTransportLitePtr);
+    std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::const_iterator constIter =
+        tokenInfosMap_.find(ubTransportLitePtr);
     CHK_PRT_RET(constIter == tokenInfosMap_.end(),
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeLocTokenId_] ubTransportLitePtr[%p] not found in tokenInfosMap_",
             ubTransportLitePtr),
@@ -1069,7 +1070,8 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId,
         HCCL_E_PARA);
 
     // 当前UbTransportLiteImpl在对应内存上, 一定已经提前获取了rmtTokenId/Value
-    std::unordered_map<UbTransportLiteImplHandle, std::vector<Token>>::const_iterator constIter = tokenInfosMap_.find(ubTransportLitePtr);
+    std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::const_iterator constIter =
+        tokenInfosMap_.find(ubTransportLitePtr);
     CHK_PRT_RET(constIter == tokenInfosMap_.end(),
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeRmtTokenIdAndValue_] ubTransportLitePtr[%p] not found in tokenInfosMap_",
             ubTransportLitePtr),
@@ -1224,7 +1226,7 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t 
         HCCL_INFO("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] report TaskParam to callback");
         callback(sqId, taskId, *taskParam);
     }
-    if (newCallback_ != nullptr) {
+    if (newCallback != nullptr) {
         HCCL_INFO("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] report TaskParam to newCallback");
         newCallback(sqId, taskId, taskParam, reinterpret_cast<u64>(ubTransportLitePtr));
     }
@@ -1238,7 +1240,7 @@ HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arra
     // 注意: 参考aicpu_ts_thread.cc构造并上报TaskParam
 
     // 获取SQE对应的sqeType和taskId
-    CHK_PRT_NULL(sqePtr);
+    CHK_PTR_NULL(sqePtr);
     Rt91095StarsSqeHeader *sqeHeaderPtr = (Rt91095StarsSqeHeader*)sqePtr;
     const Rt91095StarsSqeType sqeType = static_cast<Rt91095StarsSqeType>(sqeHeaderPtr->type);
     const u32 taskId = (sqeHeaderPtr->taskId << 16) | (sqeHeaderPtr->rtStreamId);
