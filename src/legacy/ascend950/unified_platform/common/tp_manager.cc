@@ -240,6 +240,8 @@ static RdmaHandle ResolveUbRdmaHandle(const bool isSync, const uint32_t devPhyId
     return RdmaHandleManager::GetInstance().GetByIp(devPhyId, locAddr);
 }
 
+// 将 IPv4 点分十进制字符串解析为 TpAttr::sip/dip 所需的 16 字节映射格式：
+// 前 12 字节填 0，后 4 字节为 inet_pton 得到的网络字节序 IPv4 地址。
 static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[kMappedIpArrayLen])
 {
     if (ipv4Str == nullptr || ipArr == nullptr) {
@@ -253,9 +255,10 @@ static HcclResult Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[kMappedIpArra
     if (memsetRet != EOK) {
         return HcclResult::HCCL_E_INTERNAL;
     }
-    const auto *const ipBytes = static_cast<const uint8_t *>(static_cast<const void *>(&addr.s_addr));
-    for (size_t i = 0; i < kIpv4OctetCount; ++i) {
-        ipArr[kIpv4MappedOffset + i] = ipBytes[i];
+    const errno_t cpyRet = memcpy_s(ipArr + kIpv4MappedOffset, kIpv4OctetCount,
+        &addr.s_addr, kIpv4OctetCount);
+    if (cpyRet != EOK) {
+        return HcclResult::HCCL_E_INTERNAL;
     }
     return HcclResult::HCCL_SUCCESS;
 }
