@@ -92,9 +92,67 @@ if(NOT _asc_comm_cann_package_path)
 endif()
 set(_asc_comm_acl_rt_include "${_CANN_ACL_RT_INCLUDE_DIR}")
 set(_asc_comm_acl_rt_library "${_CANN_acl_rt_SHARED_LIBRARY}")
+
+# 兜底解析 acl_rt。
+# 父工程的 find_cann_package(acl_rt) 是个 macro，仅在 TOPLEVEL_PROJECT（或 acl_rt 在
+# CANN_BINARY_COMPONENTS 里）时才真正调用 find_package。多仓联编 / CI 场景下 TOPLEVEL_PROJECT
+# 可能为 OFF，此时 find_package 被跳过，_CANN_ACL_RT_* 从未被设置，下面守卫就会误报
+# "has not found acl_rt"。因此这里在守卫前自己遍历 CANN 前缀解析一遍，保证不依赖父工程是否 find 过。
 if(NOT _asc_comm_acl_rt_include OR _asc_comm_acl_rt_include MATCHES "-NOTFOUND$" OR
    NOT _asc_comm_acl_rt_library OR _asc_comm_acl_rt_library MATCHES "-NOTFOUND$")
-    message(FATAL_ERROR "[asc-comm] parent hcomm device project has not found acl_rt")
+    set(_asc_comm_acl_rt_prefixes "${_asc_comm_cann_prefix}" "${_asc_comm_cann_package_path}")
+    list(APPEND _asc_comm_acl_rt_prefixes ${CMAKE_PREFIX_PATH})
+    list(REMOVE_DUPLICATES _asc_comm_acl_rt_prefixes)
+
+    if(NOT _asc_comm_acl_rt_include OR _asc_comm_acl_rt_include MATCHES "-NOTFOUND$")
+        foreach(_p IN LISTS _asc_comm_acl_rt_prefixes)
+            foreach(_inc "${_p}/include" "${_p}/runtime/include" "${_p}/acllib/include" "${_p}/fwkacllib/include")
+                if(EXISTS "${_inc}/acl/acl.h" OR EXISTS "${_inc}/acl/acl_rt.h")
+                    set(_asc_comm_acl_rt_include "${_inc}")
+                    break()
+                endif()
+            endforeach()
+            if(_asc_comm_acl_rt_include AND NOT _asc_comm_acl_rt_include MATCHES "-NOTFOUND$")
+                break()
+            endif()
+        endforeach()
+    endif()
+
+    if(NOT _asc_comm_acl_rt_library OR _asc_comm_acl_rt_library MATCHES "-NOTFOUND$")
+        foreach(_p IN LISTS _asc_comm_acl_rt_prefixes)
+            foreach(_lib
+                    "${_p}/lib64/libacl_rt.so"
+                    "${_p}/runtime/lib64/libacl_rt.so"
+                    "${_p}/lib64/stub/libacl_rt.so"
+                    "${_p}/runtime/lib64/stub/libacl_rt.so"
+                    "${_p}/acllib/lib64/libacl_rt.so"
+                    "${_p}/fwkacllib/lib64/libacl_rt.so")
+                if(EXISTS "${_lib}")
+                    set(_asc_comm_acl_rt_library "${_lib}")
+                    break()
+                endif()
+            endforeach()
+            if(_asc_comm_acl_rt_library AND NOT _asc_comm_acl_rt_library MATCHES "-NOTFOUND$")
+                break()
+            endif()
+        endforeach()
+    endif()
+
+    if(_asc_comm_acl_rt_include AND NOT _asc_comm_acl_rt_include MATCHES "-NOTFOUND$")
+        message(STATUS "[asc-comm] resolved acl_rt include: ${_asc_comm_acl_rt_include}")
+    endif()
+    if(_asc_comm_acl_rt_library AND NOT _asc_comm_acl_rt_library MATCHES "-NOTFOUND$")
+        message(STATUS "[asc-comm] resolved acl_rt library: ${_asc_comm_acl_rt_library}")
+    endif()
+endif()
+
+if(NOT _asc_comm_acl_rt_include OR _asc_comm_acl_rt_include MATCHES "-NOTFOUND$" OR
+   NOT _asc_comm_acl_rt_library OR _asc_comm_acl_rt_library MATCHES "-NOTFOUND$")
+    message(FATAL_ERROR
+        "[asc-comm] acl_rt not found. Searched CANN prefixes: ${_asc_comm_acl_rt_prefixes}. "
+        "include=${_asc_comm_acl_rt_include}, library=${_asc_comm_acl_rt_library}. "
+        "请确认 CANN 安装完整（含 include/acl/acl.h 与 lib64/libacl_rt.so），"
+        "并通过 -p/--package-path 或 source set_env.sh 指向正确的 CANN 路径。")
 endif()
 set(_asc_comm_cmake_args
     -DCMAKE_INSTALL_PREFIX=${ASC_COMM_INSTALL_DIR}
