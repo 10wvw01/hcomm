@@ -100,14 +100,18 @@ static void GetTagName(const char *tag, char *name, size_t len)
         return;
     }
     const char *p = tag + 1;
+    if (*p == '/') {
+        p++;  /* 跳过闭合标签的 /，如 </pci> → pci */
+    }
+    const char *start = p;
     while (*p != '\0' && *p != ' ' && *p != '>' && *p != '/') {
         p++;
     }
-    size_t n = (size_t)(p - tag - 1);
+    size_t n = (size_t)(p - start);
     if (n >= len) {
         n = len - 1;
     }
-    (void)strncpy_s(name, len, tag + 1, n);
+    (void)strncpy_s(name, len, start, n);
     name[n] = '\0';
 }
 
@@ -338,12 +342,9 @@ static int ParseXml(XmlInfo *info)
                     top > 0 && depth[top - 1] == tag) {
                     bool parentIsGroup = (top >= 2) &&
                         (depth[top - 2] == TAG_PCI || depth[top - 2] == TAG_UB);
-                    bool wasInGroup = inGroup;
                     if (!parentIsGroup) {
                         inGroup = false;
                     }
-                    fprintf(stderr, "  GROUP_CLOSE: %s top=%u parentIsGroup=%d inGroup %d->%d\n",
-                            (tag == TAG_PCI ? "PCI" : "UB"), top, parentIsGroup, wasInGroup, inGroup);
                 }
                 if (top > 0 && depth[top - 1] == tag) {
                     top--;
@@ -372,22 +373,16 @@ static int ParseXml(XmlInfo *info)
                             curGroupIdx = localGroupCount;
                             localGroupCount++;
                             inGroup = true;
-                            fprintf(stderr, "  GROUP_OPEN: %s %u -> group %u (parentIsGroup=%d top=%u)\n",
-                                    (tag == TAG_PCI ? "PCI" : "UB"), localGroupCount - 1, curGroupIdx, parentIsGroup, top);
                         }
                         PushTag(selfClose, depth, &top, tag);
                     } else {
-                        /* 自闭合 PCI → 检查是否是 NPU（PCIE 格式） */
+                        /* 自闭合 PCI → 检查是否是 NPU（PCIE 格式）
+                         * 匹配 XML 中 busid 与硬件 BDF，匹配成功则加入亲和分组 */
                         char busId[MAX_NAME_LEN] = {0};
-                        int attrRet = GetAttr(t, "busid", busId, sizeof(busId));
-                        fprintf(stderr, "  SELF_PCI: inGroup=%d curGrp=%u busid=[%s] GetAttr=%d npuCnt=%u\n",
-                                inGroup, curGroupIdx, busId, attrRet, npuBdfCount);
-                        if (inGroup && attrRet == 0) {
+                        if (inGroup && GetAttr(t, "busid", busId, sizeof(busId)) == 0) {
                             for (unsigned int k = 0; k < npuBdfCount; k++) {
-                                fprintf(stderr, "    bdfs[%u]=[%s]\n", k, npuBdfs[k]);
                                 if (strcmp(busId, npuBdfs[k]) == 0) {
                                     AddNpuToGroup(&localGroups[curGroupIdx], k);
-                                    fprintf(stderr, "    => MATCHED npu %u added to group %u\n", k, curGroupIdx);
                                     break;
                                 }
                             }
@@ -453,21 +448,6 @@ static int ParseXml(XmlInfo *info)
     if (localNicCount == 0) {
         fprintf(stderr, "[topo_xml] no NIC found in XML (groups=%u)\n", localGroupCount);
         return -1;
-    }
-
-    /* 调试：输出每个亲和组的 NPU/NIC 详情 */
-    fprintf(stderr, "[topo_xml] parsed OK: %u groups, %u NICs, %u NPUs total\n",
-            localGroupCount, localNicCount, npuBdfCount);
-    for (unsigned int gi = 0; gi < localGroupCount; gi++) {
-        fprintf(stderr, "  group[%u]: npuCnt=%u [", gi, localGroups[gi].npuCnt);
-        for (unsigned int ni = 0; ni < localGroups[gi].npuCnt; ni++) {
-            fprintf(stderr, "%s%u", (ni > 0 ? "," : ""), localGroups[gi].npuIds[ni]);
-        }
-        fprintf(stderr, "] nicCnt=%u [", localGroups[gi].nicCnt);
-        for (unsigned int ni = 0; ni < localGroups[gi].nicCnt; ni++) {
-            fprintf(stderr, "%s%s", (ni > 0 ? "," : ""), localNicNames[localGroups[gi].nicIdx[ni]]);
-        }
-        fprintf(stderr, "]\n");
     }
 
     /* 解析完成，将局部结果提交到 info */
