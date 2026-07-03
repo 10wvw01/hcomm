@@ -129,7 +129,7 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
 }
 
 // host 网卡场景，使用PEER模式消息收发接口，模拟交换信息成功
-TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Success_On_Dpu)
+TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Success_On_Cpu)
 {
     // 初始化通信域
     HcclResult ret = HCCL_SUCCESS;
@@ -147,14 +147,10 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
     // mock socket接口
     MOCKER_CPP(&Hccl::Socket::Send)
         .stubs()
-        .will(returnValue(HCCL_SUCCESS));
+        .will(returnValue(true));
     MOCKER_CPP(&Hccl::Socket::Recv)
         .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-    // mock 超时配置，2s
-    MOCKER_CPP(&Hccl::EnvSocketConfig::GetLinkTimeOut)
-        .stubs()
-        .will(returnValue((s32)2));
+        .will(returnValue(true));
 
     // 构造 hcclDesc
     HcclChannelDesc channelDescs[1];
