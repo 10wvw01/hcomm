@@ -652,8 +652,8 @@ STATIC int RsPingCommonImportJetty(urma_context_t *urmaCtx, struct PingQpInfo *t
 
     *importTjetty = RsUrmaImportJetty(urmaCtx, &rjetty, &tokenValue);
     if (*importTjetty == NULL) {
-        hccp_err("urma_import_jetty failed, errno:%d remote eid:%016llx:%016llx", errno,
-            remoteEid.in6.subnet_prefix, remoteEid.in6.subnet_prefix);
+        hccp_err("urma_import_jetty failed, errno:%d remote eid:%016llx:%016llx token0x%x", errno,
+            remoteEid.in6.subnet_prefix, remoteEid.in6.subnet_prefix, tokenValue.token);
         return -EOPENSRC;
     }
     return 0;
