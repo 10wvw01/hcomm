@@ -128,7 +128,8 @@ protected:
         std::cout << "A Test case in P2PTransport SetUP" << std::endl;
         MOCKER(HrtMemAsyncCopy).stubs().with(mockcpp::any());
         MOCKER(HrtReduceAsync).stubs().with(mockcpp::any());
-        MOCKER(aclrtCreateStreamWithConfig).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue((void *)100));
+        aclrtStream fakeStreamPtr = (aclrtStream)0x100;
+        MOCKER(aclrtCreateStreamWithConfig).stubs().with(outBoundP(&fakeStreamPtr, sizeof(fakeStreamPtr)), mockcpp::any(), mockcpp::any()).will(returnValue(ACL_SUCCESS));
         MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
         MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
         MOCKER(HrtIpcOpenNotify).stubs().with(mockcpp::any()).will(returnValue((void *)fakeNotifyHandleAddr));
@@ -209,12 +210,13 @@ TEST_F(P2PTransportTest, P2PTransport_is_socket_ready)
         .then(returnValue(socketStatusOK));
 
     EXPECT_FALSE(transport.IsSocketReady());
-    EXPECT_THROW(transport.IsSocketReady(), TimeoutException);
+    EXPECT_FALSE(transport.IsSocketReady());
+    EXPECT_EQ(transport.baseStatus, TransportStatus::SOCKET_TIMEOUT);
     EXPECT_TRUE(transport.IsSocketReady());
     EXPECT_TRUE(transport.IsSocketReady()); // baseStatus 为 SOCKET_OK 时，直接返回 true
 
     transport.socket = nullptr;
-    EXPECT_THROW(transport.IsSocketReady(), InternalException);
+    EXPECT_FALSE(transport.IsSocketReady());
 }
 
 TEST_F(P2PTransportTest, P2PTransport_get_status)
