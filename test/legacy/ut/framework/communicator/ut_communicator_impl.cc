@@ -3640,6 +3640,16 @@ TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_UbPath_Expect_Success)
     fakeComm.va_ = nullptr;
 }
 
+TEST_F(CommunicatorImplTest, Ut_AlignUp_When_AddressAlignment_Expect_Success)
+{
+    GlobalMockObject::verify();
+    uint64_t size = 8;
+    void *addr = malloc(size);
+    void* alignedAddr = AlignUp(addr, 16);
+    EXPECT_EQ(reinterpret_cast<uintptr_t>(alignedAddr) % 16, 0);
+    free(addr);
+}
+
 TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_UnsupportedConnectType_Expect_NotSupport)
 {
     GlobalMockObject::verify();
