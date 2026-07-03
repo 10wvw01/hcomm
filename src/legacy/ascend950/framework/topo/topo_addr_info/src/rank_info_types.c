@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "rank_info_types.h"
+#include "npu_nic_affinity.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -283,4 +284,22 @@ char* RankToString(const Rank* rank)
         buf = NULL;
     }
     return buf;
+}
+
+int ProcessLayerRoce(int npu_id, NetLayer *layer)
+{
+#define PROC_ROCE_LEVEL (3)
+    char ip[MAX_ADDR_LEN] = {0};
+    if (GetRoceIpFromXml(npu_id, ip, sizeof(ip)) != 0 || ip[0] == '\0') {
+        return -1;
+    }
+    NetLayerInit(layer, PROC_ROCE_LEVEL, "cluster");
+    NetLayerSetNetType(layer, NET_TYPE_CLOS);
+    Addr addr;
+    (void)memset_s(&addr, sizeof(Addr), 0x00, sizeof(Addr));
+    AddrSetIP(&addr, ip);
+    (void)strcpy_s(addr.plane_id, MAX_PLANE_ID_LEN, "plane0");
+    AddrAddPort(&addr, "d2h");
+    NetLayerAddAddr(layer, &addr);
+    return 0;
 }
