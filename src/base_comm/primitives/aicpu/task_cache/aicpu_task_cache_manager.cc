@@ -19,7 +19,7 @@ AicpuTaskCache AicpuTaskCacheManager::aicpuTaskCache;
 
 // 全局线程变量定义
 thread_local std::string AicpuTaskCacheManager::cacheTag = "";
-thread_local bool AicpuTaskCacheManager::isCacheMiss = false;
+thread_local bool AicpuTaskCacheManager::isHit = false;
 thread_local AicpuTaskCacheEntry* AicpuTaskCacheManager::cacheEntryPtr = nullptr;
 
 }
