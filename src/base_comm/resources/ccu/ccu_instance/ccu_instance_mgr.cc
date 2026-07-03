@@ -49,6 +49,7 @@ CcuResult CcuInstanceMgr::Init()
 
     initializedFlag_ = true;
     insMap_.clear();
+    (void)resDescMgr_.Deinit();
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -56,6 +57,7 @@ CcuResult CcuInstanceMgr::Deinit()
 {
     std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
     insMap_.clear();
+    (void)resDescMgr_.Deinit();
     initializedFlag_ = false;
     return CcuResult::CCU_SUCCESS;
 }
@@ -103,6 +105,11 @@ CcuResult CcuInstanceMgr::Destroy(CcuInsHandle insHandle)
 
     insMap_.erase(it);
     return CcuResult::CCU_SUCCESS;
+}
+
+CcuResDescMgr &CcuInstanceMgr::GetResDescMgr()
+{
+    return resDescMgr_;
 }
 
 } // namespace hcomm

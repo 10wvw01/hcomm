@@ -25,13 +25,6 @@ typedef enum {
     CCU_RESERVED = 255 /**< reserved */
 } CcuInstanceType;
 
-// 以下接口当前平台层实现预埋，后续对外开放
-// 该数据结构当前内部使用，未对外
-struct CcuResDesc {
-    uint32_t dieId;
-    CcuInstanceType insType;
-};
-
 //todo: 注释待修改
 /**
  * @brief 启用CCU特性，初始化CCU平台层
