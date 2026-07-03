@@ -145,5 +145,20 @@ install(FILES ${aicpu_hcomm_signed_file}
     COMPONENT hcomm
 )
 
+# asc-comm 启用时，ccl_kernel target 与 ccl_kernel.json 由 asc-comm 产出。
+# 除打进 aicpu_hcomm.tar.gz 外，还需作为散文件 install 到 devlib/device 与
+# aicpu/config，供 filelist.csv 安装到 x86_64-linux/devlib/device/libccl_kernel.so
+# 与 opp/built-in/op_impl/aicpu/config/ccl_kernel.json（与官方 run 包布局一致）。
+if(ASC_COMM_ENABLED)
+    install(TARGETS ccl_kernel
+        LIBRARY DESTINATION ${INSTALL_DEVICE_LIBRARY_DIR} ${INSTALL_OPTIONAL}
+        COMPONENT hcomm
+    )
+    install(FILES ${ASC_COMM_INSTALLED_JSON}
+        DESTINATION ${INSTALL_CCL_KERNEL_JSON_DIR}/config ${INSTALL_OPTIONAL}
+        COMPONENT hcomm
+    )
+endif()
+
 # 设置子工程打包
 set_cann_subprj_package()

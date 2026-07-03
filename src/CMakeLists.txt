@@ -60,7 +60,8 @@ add_subdirectory(coll_communicator_mgr) # 集合通信组件
 
 # 定义 aicpu_custom 库，在 device 侧使用
 # 注意：aicpu_custom 依赖 ccl_kernel 的源文件列表，因此需要在其后定义
-# asc-comm 启用时，ccl_kernel 由 asc-comm 独立产出，hcomm 无该 target，跳过 aicpu_custom
-if(PRODUCT_SIDE STREQUAL "device" AND NOT ASC_COMM_ENABLED)
+# asc-comm 启用时，ccl_kernel target 由 asc-comm 以 add_subdirectory 提供，
+# clone_cann_target(ORIGIN ccl_kernel) 会克隆 asc-comm 的源文件闭包，行为正确。
+if(PRODUCT_SIDE STREQUAL "device")
     include(legacy/ascend910/framework/aicpu_custom.cmake)
 endif()
