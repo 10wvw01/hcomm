@@ -97,7 +97,7 @@ CcuRepTranslator::CcuRepTranslator(int32_t deviceLogicId, uint8_t dieId,
     transDep.memTokenInfo = hbmTokenInfo;
 
     auto ccuVersion = CcuVersion::INVALID;
-    ret = CcuDevMgrImp::GetCcuVersion(devLoigicId, ccuVersion);
+    ret = CcuDevMgrImp::GetCcuVersion(transDep.logicalId, ccuVersion);
     if (ret != HcclResult::HCCL_SUCCESS || ccuVersion == CcuVersion::CCU_INVALID) {
         Hccl::THROW<Hccl::CcuApiException>("[CcuRepTranslator] Constructor: Invalid CCU Type!");
     }
