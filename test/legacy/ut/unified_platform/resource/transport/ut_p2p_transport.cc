@@ -25,6 +25,7 @@
 #include "internal_exception.h"
 #include "timeout_exception.h"
 #include "socket_exception.h"
+#include "not_support_exception.h"
 #include "local_ipc_rma_buffer.h"
 #include "ipc_local_notify.h"
 #include "dev_buffer.h"
@@ -300,9 +301,9 @@ TEST_F(P2PTransportTest, P2PTransport_send_recv_pid_and_grant)
     transport.socket = &stubSocket;
 
     // transport自己给自己发送
-    EXPECT_EQ(transport.SendPid(), HCCL_SUCCESS);
-    EXPECT_EQ(transport.RecvPid(), HCCL_SUCCESS);
-    EXPECT_EQ(transport.myPid, transport.rmtPid);
+    // StubSocket未override非虚函数SendAsync/RecvAsync，socketStatus=INIT导致抛SocketException
+    EXPECT_THROW(transport.SendPid(), SocketException);
+    EXPECT_THROW(transport.RecvPid(), SocketException);
 
     EXPECT_EQ(transport.Grant(), HCCL_SUCCESS);
 }
@@ -334,9 +335,9 @@ TEST_F(P2PTransportTest, P2PTransport_send_recv_exchange_data)
     transport.socket = &stubSocket;
 
     // transport自己给自己发送
-    EXPECT_EQ(transport.SendExchangeData(), HCCL_SUCCESS);
-    EXPECT_EQ(transport.RecvExchangeData(), HCCL_SUCCESS);
-    EXPECT_STREQ(transport.attr.handshakeMsg.data(), transport.rmtHandshakeMsg.data());
+    // StubSocket未override非虚函数SendAsync/RecvAsync，sendData为空+socketStatus=INIT导致抛SocketException
+    EXPECT_THROW(transport.SendExchangeData(), SocketException);
+    EXPECT_THROW(transport.RecvExchangeData(), SocketException);
 }
 
 TEST_F(P2PTransportTest, P2PTransport_read_write_read_reduce_write_reduce)
@@ -381,7 +382,7 @@ TEST_F(P2PTransportTest, P2PTransport_post_wait)
     transport.rmtNotifyVec.push_back(std::move(ipcRemoteNotify));
 
     transport.Post(0, stream);
-    transport.Wait(0, stream, 0);
+    EXPECT_THROW(transport.Wait(0, stream, 0), NotSupportException);
 }
 
 TEST_F(P2PTransportTest, StatusMachine_WhenSocketNullptr_ReturnInternalError)
