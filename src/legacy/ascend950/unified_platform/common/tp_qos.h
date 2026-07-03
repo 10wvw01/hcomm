@@ -15,6 +15,9 @@
 
 namespace Hccl {
 
+/// UBOE 默认 DSCP：HCCN 配置未命中 qos 档位时的回退值
+constexpr uint8_t kUboeDefaultDscp = 33U;
+
 /// 按 hcclQos 与可用 SL 档位数 numGroups 计算 SL 分组下标。
 uint32_t TpQosResolveQosSlGroupIdx(uint32_t qos, uint32_t numGroups);
 
