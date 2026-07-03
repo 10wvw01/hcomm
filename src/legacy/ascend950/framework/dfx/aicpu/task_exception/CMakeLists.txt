@@ -15,7 +15,7 @@ if(TARGET hccl_v2)
     )
 endif()
 
-if(TARGET ccl_kernel)
+if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
     target_sources(ccl_kernel PRIVATE    
         task_exception_func.cpp
         task_exception_handler_lite.cpp
