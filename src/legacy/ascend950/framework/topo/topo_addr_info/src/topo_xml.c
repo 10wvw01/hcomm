@@ -367,6 +367,19 @@ static int ParseXml(XmlInfo *info)
                  * 嵌套的 PCI 桥/UB 不单独建组，其 NIC/NPU 归入顶层组。 */
                 if (tag == TAG_PCI || tag == TAG_UB) {
                     if (!selfClose) {
+                        /* 非自闭合 PCI：检查 busid 是否匹配硬件 BDF —— NPU 可能用
+                         * <pci busid="...">...</pci> 而非自闭合格式。
+                         * NIC 设备不依赖此分支进组，而是由下面的 <net> 标签处理。 */
+                        char busId[MAX_NAME_LEN] = {0};
+                        if (tag == TAG_PCI && inGroup &&
+                            GetAttr(t, "busid", busId, sizeof(busId)) == 0) {
+                            for (unsigned int k = 0; k < npuBdfCount; k++) {
+                                if (strcmp(busId, npuBdfs[k]) == 0) {
+                                    AddNpuToGroup(&localGroups[curGroupIdx], k);
+                                    break;
+                                }
+                            }
+                        }
                         bool parentIsGroup = (top >= 1) &&
                             (depth[top - 1] == TAG_PCI || depth[top - 1] == TAG_UB);
                         if (!parentIsGroup && localGroupCount < MAX_GROUP_CNT) {
@@ -379,14 +392,10 @@ static int ParseXml(XmlInfo *info)
                         /* 自闭合 PCI → 检查是否是 NPU（PCIE 格式）
                          * 匹配 XML 中 busid 与硬件 BDF，匹配成功则加入亲和分组 */
                         char busId[MAX_NAME_LEN] = {0};
-                        bool got = GetAttr(t, "busid", busId, sizeof(busId)) == 0;
-                        fprintf(stderr, "[NPU_DBG] inGroup=%d curGrp=%u busid=[%s] got=%d nBdf=%u\n",
-                                inGroup, curGroupIdx, got ? busId : "?", got, npuBdfCount);
-                        if (inGroup && got) {
+                        if (inGroup && GetAttr(t, "busid", busId, sizeof(busId)) == 0) {
                             for (unsigned int k = 0; k < npuBdfCount; k++) {
                                 if (strcmp(busId, npuBdfs[k]) == 0) {
                                     AddNpuToGroup(&localGroups[curGroupIdx], k);
-                                    fprintf(stderr, "[NPU_DBG] => MATCHED bdfs[%u]=[%s]\n", k, npuBdfs[k]);
                                     break;
                                 }
                             }
@@ -424,15 +433,18 @@ static int ParseXml(XmlInfo *info)
                     continue;
                 }
 
-                /* NPU（UB 格式）：<npu chipphyid="0"/>
+                /* NPU（UB 格式）：<npu chipphyid="0"/> 或 <npu chipphyid="0"></npu>
                  * chipphyid 即 NPU 的物理 ID（phyId） */
-                if (tag == TAG_NPU && selfClose) {
+                if (tag == TAG_NPU) {
                     char idStr[MAX_NAME_LEN] = {0};
                     if (inGroup && GetAttr(t, "chipphyid", idStr, sizeof(idStr)) == 0) {
                         int phyId = atoi(idStr);
                         if (phyId >= 0 && (unsigned int)phyId < MAX_NPU_COUNT) {
                             AddNpuToGroup(&localGroups[curGroupIdx], (unsigned int)phyId);
                         }
+                    }
+                    if (!selfClose) {
+                        PushTag(selfClose, depth, &top, tag);
                     }
                     t = tagEnd + 1;
                     continue;
