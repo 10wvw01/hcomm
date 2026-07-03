@@ -65,9 +65,9 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
         GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
     if (isHostLoc && engine == COMM_ENGINE_CPU) {
         // host 网卡使用 Peer 模式同步收发接口
-        CHK_RET(ExchangeUserInfoPeer(sockets, remoteRanks, roles, collCommConfigConsistency));
-    } else {
         CHK_RET(ExchangeUserInfo(sockets, remoteRanks, roles, collCommConfigConsistency));
+    } else {
+        CHK_RET(ExchangeUserInfoAsync(sockets, remoteRanks, roles, collCommConfigConsistency));
     }
     CHK_RET(collCommConfigConsistency.ResetExchangeInfo());
 
@@ -139,15 +139,17 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
     return HCCL_SUCCESS;
 }
 
-HcclResult ExchangeInfoMgr::ExchangeUserInfoPeer(
+HcclResult ExchangeInfoMgr::ExchangeUserInfo(
     const std::vector<Hccl::Socket*> &sockets,
     const std::vector<u32> &remoteRanks,
     const std::vector<HcommSocketRole> &roles,
     hccl::CollCommConfigConsistency &collCommConfigConsistency)
 {
+    (void)roles;
+
     u32 localExchangeInfoLen = collCommConfigConsistency.GetExchangeInfoLen();
     if (localExchangeInfoLen == 0) {
-        HCCL_INFO("[ExchangeUserInfoPeer] localExchangeInfoLen is 0.");
+        HCCL_INFO("[ExchangeUserInfo] localExchangeInfoLen is 0.");
         return HCCL_SUCCESS;
     }
 
@@ -157,15 +159,8 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoPeer(
     const u8 *sendData = reinterpret_cast<const u8*>(&localExchangeInfoLen);
     u32 len = sizeof(u32);
     for (u32 i = 0; i < sockets.size(); i++) {
-        if (roles[i] == HCOMM_SOCKET_ROLE_CLIENT) {
-            // Client 先收后发
-            sockets[i]->Recv(recvData + i * len, len);
-            sockets[i]->Send(sendData, len);
-        } else {
-            // Server 先发后收
-            sockets[i]->Send(sendData, len);
-            sockets[i]->Recv(recvData + i * len, len);
-        }
+        sockets[i]->Send(sendData, len);
+        sockets[i]->Recv(recvData + i * len, len);
     }
 
     // 交换info数据（长度可能不同，需逐个收发）
@@ -173,17 +168,9 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoPeer(
     for (u32 i = 0; i < sockets.size(); i++) {
         std::vector<u8> exchangeBuf;
         collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
-        if (roles[i] == HCOMM_SOCKET_ROLE_CLIENT) {
-            // Client 先收后发
-            remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
-            sockets[i]->Recv(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
-            sockets[i]->Send(exchangeBuf.data(), localExchangeInfoLen);
-        } else {
-            // Server 先发后收
-            sockets[i]->Send(exchangeBuf.data(), localExchangeInfoLen);
-            remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
-            sockets[i]->Recv(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
-        }
+        remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
+        sockets[i]->Send(exchangeBuf.data(), localExchangeInfoLen);
+        sockets[i]->Recv(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
     }
 
     // 存储对端交换信息
@@ -193,11 +180,11 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoPeer(
         }
     }
 
-    HCCL_INFO("[ExchangeUserInfoPeer] suc.");
+    HCCL_INFO("[ExchangeUserInfo] suc.");
     return HCCL_SUCCESS;
 }
 
-HcclResult ExchangeInfoMgr::ExchangeUserInfo(
+HcclResult ExchangeInfoMgr::ExchangeUserInfoAsync(
     const std::vector<Hccl::Socket*> &sockets,
     const std::vector<u32> &remoteRanks,
     const std::vector<HcommSocketRole> &roles,
@@ -205,7 +192,7 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfo(
 {
     u32 localExchangeInfoLen = collCommConfigConsistency.GetExchangeInfoLen();
     if (localExchangeInfoLen == 0) {
-        HCCL_INFO("[ExchangeUserInfo] localExchangeInfoLen is 0.");
+        HCCL_INFO("[ExchangeUserInfoAsync] localExchangeInfoLen is 0.");
         return HCCL_SUCCESS;
     }
     // 交换infoLen
@@ -251,7 +238,7 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfo(
         }
     }
 
-    HCCL_INFO("[ExchangeUserInfo] suc.");
+    HCCL_INFO("[ExchangeUserInfoAsync] suc.");
     return HCCL_SUCCESS;
 }
 

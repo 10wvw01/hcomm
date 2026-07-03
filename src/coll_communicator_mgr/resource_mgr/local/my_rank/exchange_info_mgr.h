@@ -35,12 +35,12 @@ public:
         const std::vector<u32> &remoteRanks,
         const std::vector<HcommSocketRole> &roles,
         const std::vector<std::pair<u32, u32>> &newChannels);
-    HcclResult ExchangeUserInfoPeer(
+    HcclResult ExchangeUserInfo(
         const std::vector<Hccl::Socket*> &sockets,
         const std::vector<u32> &remoteRanks,
         const std::vector<HcommSocketRole> &roles,
         CollCommConfigConsistency &collCommConfigConsistency);
-    HcclResult ExchangeUserInfo(
+    HcclResult ExchangeUserInfoAsync(
         const std::vector<Hccl::Socket*> &sockets,
         const std::vector<u32> &remoteRanks,
         const std::vector<HcommSocketRole> &roles,
