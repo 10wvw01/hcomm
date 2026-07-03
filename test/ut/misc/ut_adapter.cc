@@ -69,7 +69,7 @@ TEST_F(HccpTest, ut_CheckAutoListenVersion)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_CreateQp_SetQpAttrQosFail_Expect_DestoryQp)
+TEST_F(HccpTest, Ut_CreateQp_SetQpAttrQosFail_Expect_DestroyQp)
 {
     MOCKER(hrtRaGetInterfaceVersion).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtRaQpCreate).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
@@ -94,7 +94,7 @@ TEST_F(HccpTest, Ut_CreateQp_SetQpAttrQosFail_Expect_DestoryQp)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_CreateQp_SetQpAttrTimeOutFail_Expect_DestoryQp)
+TEST_F(HccpTest, Ut_CreateQp_SetQpAttrTimeOutFail_Expect_DestroyQp)
 {
     MOCKER(hrtRaGetInterfaceVersion).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtRaQpCreate).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
@@ -120,7 +120,7 @@ TEST_F(HccpTest, Ut_CreateQp_SetQpAttrTimeOutFail_Expect_DestoryQp)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_CreateQp_SetQpAttrRetryCntFail_Expect_DestoryQp)
+TEST_F(HccpTest, Ut_CreateQp_SetQpAttrRetryCntFail_Expect_DestroyQp)
 {
     MOCKER(hrtRaGetInterfaceVersion).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(HrtRaQpCreate).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
@@ -147,7 +147,7 @@ TEST_F(HccpTest, Ut_CreateQp_SetQpAttrRetryCntFail_Expect_DestoryQp)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_CreateNormalQp_SetQpAttrTimeOutFail_Expect_DestoryQp)
+TEST_F(HccpTest, Ut_CreateNormalQp_SetQpAttrTimeOutFail_Expect_DestroyQp)
 {
     MOCKER(hrtRaGetInterfaceVersion).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(hrtRaNormalQpCreate).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
@@ -171,7 +171,7 @@ TEST_F(HccpTest, Ut_CreateNormalQp_SetQpAttrTimeOutFail_Expect_DestoryQp)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_CreateNormalQp_SetQpAttrRetryCntFail_Expect_DestoryQp)
+TEST_F(HccpTest, Ut_CreateNormalQp_SetQpAttrRetryCntFail_Expect_DestroyQp)
 {
     MOCKER(hrtRaGetInterfaceVersion).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(hrtRaNormalQpCreate).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
@@ -196,7 +196,7 @@ TEST_F(HccpTest, Ut_CreateNormalQp_SetQpAttrRetryCntFail_Expect_DestoryQp)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_CreateCqAndQp_CreateNormalQpFail_Expect_DestoryCq)
+TEST_F(HccpTest, Ut_CreateCqAndQp_CreateNormalQpFail_Expect_DestroyCq)
 {
     MOCKER(hrtRaGetInterfaceVersion).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(hrtRaNormalQpCreate).expects(atMost(1)).will(returnValue(HCCL_E_INTERNAL));
@@ -217,7 +217,7 @@ TEST_F(HccpTest, Ut_CreateCqAndQp_CreateNormalQpFail_Expect_DestoryCq)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_CreateQpWithCq_CreateNormalQpFail_Expect_DestoryCq)
+TEST_F(HccpTest, Ut_CreateQpWithCq_CreateNormalQpFail_Expect_DestroyCq)
 {
     MOCKER(hrtRaGetInterfaceVersion).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(hrtRaNormalQpCreate).expects(atMost(1)).will(returnValue(HCCL_E_INTERNAL));
@@ -236,7 +236,7 @@ TEST_F(HccpTest, Ut_CreateQpWithCq_CreateNormalQpFail_Expect_DestoryCq)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_CreateAiQp_SetQpAttrQosFail_Expect_DestoryQp)
+TEST_F(HccpTest, Ut_CreateAiQp_SetQpAttrQosFail_Expect_DestroyQp)
 {
     MOCKER(hrtGetDevice).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(hrtGetDevicePhyIdByIndex).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
@@ -263,7 +263,7 @@ TEST_F(HccpTest, Ut_CreateAiQp_SetQpAttrQosFail_Expect_DestoryQp)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_CreateAiQp_SetQpAttrTimeOutFail_Expect_DestoryQp)
+TEST_F(HccpTest, Ut_CreateAiQp_SetQpAttrTimeOutFail_Expect_DestroyQp)
 {
     MOCKER(hrtGetDevice).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(hrtGetDevicePhyIdByIndex).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
@@ -291,7 +291,7 @@ TEST_F(HccpTest, Ut_CreateAiQp_SetQpAttrTimeOutFail_Expect_DestoryQp)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_CreateAiQp_SetQpAttrRetoryCntFail_Expect_DestoryQp)
+TEST_F(HccpTest, Ut_CreateAiQp_SetQpAttrRetoryCntFail_Expect_DestroyQp)
 {
     MOCKER(hrtGetDevice).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(hrtGetDevicePhyIdByIndex).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
@@ -320,7 +320,7 @@ TEST_F(HccpTest, Ut_CreateAiQp_SetQpAttrRetoryCntFail_Expect_DestoryQp)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_CreateAiQp_QpIsNullptr_Expect_DestoryQp)
+TEST_F(HccpTest, Ut_CreateAiQp_QpIsNullptr_Expect_DestroyQp)
 {
     MOCKER(hrtGetDevice).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
     MOCKER(hrtGetDevicePhyIdByIndex).expects(atMost(1)).will(returnValue(HCCL_SUCCESS));
@@ -348,7 +348,7 @@ TEST_F(HccpTest, Ut_CreateAiQp_QpIsNullptr_Expect_DestoryQp)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_hrtStreamCreate_hrtStreamIdFail_Expect_DestoryStream)
+TEST_F(HccpTest, Ut_hrtStreamCreate_hrtStreamIdFail_Expect_DestroyStream)
 {
     MOCKER(aclrtCreateStream).expects(atMost(1)).will(returnValue(ACL_SUCCESS));
     MOCKER(hrtGetStreamId).expects(atMost(1)).will(returnValue(HCCL_E_INTERNAL));
@@ -361,7 +361,7 @@ TEST_F(HccpTest, Ut_hrtStreamCreate_hrtStreamIdFail_Expect_DestoryStream)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_hrtStreamCreateWithFlags_hrtGetStreamIdFail_Expect_DestoryStream)
+TEST_F(HccpTest, Ut_hrtStreamCreateWithFlags_hrtGetStreamIdFail_Expect_DestroyStream)
 {
     MOCKER(aclrtCreateStreamWithConfig).expects(atMost(1)).will(returnValue(ACL_SUCCESS));
     MOCKER(hrtGetStreamId).expects(atMost(1)).will(returnValue(HCCL_E_INTERNAL));
@@ -570,7 +570,7 @@ TEST_F(HccpTest, Ut_NetworkManager_PsWorkerRaInit_SocketInitFail)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_NetworkManager_Destory_DeviceRaDeinitFail)
+TEST_F(HccpTest, Ut_NetworkManager_Destroy_DeviceRaDeinitFail)
 {
     s32 device_id = 0;
     u32 port = 16666;
@@ -591,7 +591,7 @@ TEST_F(HccpTest, Ut_NetworkManager_Destory_DeviceRaDeinitFail)
     GlobalMockObject::verify();
 }
 
-TEST_F(HccpTest, Ut_NetworkManager_Destory_HostRaDeinitFail)
+TEST_F(HccpTest, Ut_NetworkManager_Destroy_HostRaDeinitFail)
 {
     s32 device_id = 0;
     u32 port = 16666;

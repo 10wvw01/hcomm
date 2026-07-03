@@ -33,7 +33,7 @@ void AicpuExecutorTracer::HandleBackGround(AicpuComContext *const ctx)
             bgresponse.execStatus.backgroundStatus = BackgroundStatus::kStop;
             ctx->commOpenStatus = false;
             AicpuUpdatComContextMumber(offsetof(AicpuComContext, alreadyInit), false);
-            (void)MC2TraceUtils::DestoryHandles();
+            (void)MC2TraceUtils::DestroyHandles();
             (void)AicpuHdcUtils::ResponseBackGroundStatus(ctx->kfcStatusTransferD2H, bgresponse);
             bgCmd = BackgroundCommand::kNone;
         }

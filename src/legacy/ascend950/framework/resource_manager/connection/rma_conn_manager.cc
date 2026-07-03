@@ -236,16 +236,16 @@ void RmaConnManager::BatchDeleteJettys()
     
     std::vector<JettyHandle> failJettyHandles;
     for(const auto& deleteJettys : batchDeleteJettyInfo.deleteJettyList) {
-        auto ret = HrtRaCtxQpDestoryBatch(deleteJettys.first, deleteJettys.second, failJettyHandles);
+        auto ret = HrtRaCtxQpDestroyBatch(deleteJettys.first, deleteJettys.second, failJettyHandles);
         for (u64 failJetty : failJettyHandles) {
             HCCL_ERROR("[%s]delete jetty[%llu] fail", __func__, failJetty);
         }
         if (ret == HCCL_E_INTERNAL || ret == HCCL_E_TIMEOUT) {
-            HCCL_ERROR("[%s]HrtRaCtxQpDestoryBatch finish, ret[%u], rdmaHandle[%p], originalJettyCount[%u], undeleteJettyCount[%u]",
+            HCCL_ERROR("[%s]HrtRaCtxQpDestroyBatch finish, ret[%u], rdmaHandle[%p], originalJettyCount[%u], undeleteJettyCount[%u]",
                 __func__, ret, deleteJettys.first, deleteJettys.second.size(), failJettyHandles.size());
             continue;
         } else {
-            HCCL_INFO("[%s]HrtRaCtxQpDestoryBatch finish, ret[%u], rdmaHandle[%p], originalJettyCount[%u], undeleteJettyCount[%u]",
+            HCCL_INFO("[%s]HrtRaCtxQpDestroyBatch finish, ret[%u], rdmaHandle[%p], originalJettyCount[%u], undeleteJettyCount[%u]",
                 __func__, ret, deleteJettys.first, deleteJettys.second.size(), failJettyHandles.size());
         }
         failJettyHandles.clear();

@@ -67,7 +67,7 @@ namespace {
     constexpr char RT_MEMCPY[] = "rtMemcpy";
     constexpr char RT_POINTER_GET_ATTR[] = "rtPointerGetAttributes";
     constexpr char RT_IPC_CLOSE_MEM[] = "rtIpcCloseMemory";
-    constexpr char ACL_RT_DESTORY_MEM_NAME[] = "aclrtIpcMemClose";
+    constexpr char ACL_RT_DESTROY_MEM_NAME[] = "aclrtIpcMemClose";
     constexpr char ACL_RT_GET_LOGICID_BY_PHYID[] = "rtsGetLogicDevIdByPhyDevId";
     constexpr char RT_RDMA_DB_SEND[] = "rtRDMADBSend";
     constexpr char ACL_RT_MALLOC_WITH_CFG[] = "aclrtMallocWithCfg";
@@ -1079,7 +1079,7 @@ HcclResult hrtIpcDestroyMemoryName(const u8 *name)
 #ifndef HCCD
     aclError ret = aclrtIpcMemClose(reinterpret_cast<const char *>(name));
 #else
-    static auto funcPtr = (aclError(*)(const char *))g_dlAcl.Handle<ACL_RT_DESTORY_MEM_NAME>();
+    static auto funcPtr = (aclError(*)(const char *))g_dlAcl.Handle<ACL_RT_DESTROY_MEM_NAME>();
     CHK_PTR_NULL(funcPtr);
     aclError ret = funcPtr(reinterpret_cast<const char *>(name));
 #endif

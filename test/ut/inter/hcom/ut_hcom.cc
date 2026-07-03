@@ -10144,7 +10144,7 @@ TEST_F(HcomTest, ut_hcom_alltoallv)
 
     ret = hcclStreamSynchronize(stream.ptr());
 
-    HCCL_INFO("HcomDestory start");
+    HCCL_INFO("HcomDestroy start");
 
     ret = HcomDestroy();
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -10203,7 +10203,7 @@ TEST_F(HcomTest, ut_hcom_alltoallv_null_input)
 
     ret = hcclStreamSynchronize(stream.ptr());
 
-    HCCL_INFO("HcomDestory start");
+    HCCL_INFO("HcomDestroy start");
 
     ret = HcomDestroy();
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -10319,7 +10319,7 @@ TEST_F(HcomTest, ut_hcom_get_dev_phy_id)
     ret = HcomGetDevId(group, &devId);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
-    HCCL_INFO("HcomDestory start");
+    HCCL_INFO("HcomDestroy start");
 
     ret = HcomDestroy();
     EXPECT_EQ(ret, HCCL_SUCCESS);

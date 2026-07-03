@@ -269,8 +269,8 @@ TEST_F(MC2Trace_UT, SaveTest)
     EXPECT_EQ(MC2TraceUtils::Save(), HCCL_SUCCESS);
 }
 
-TEST(MC2TraceUtilsTest, DestoryHandlesTest)
+TEST(MC2TraceUtilsTest, DestroyHandlesTest)
 {
     EXPECT_EQ(MC2TraceUtils::Init(), HCCL_SUCCESS);
-    MC2TraceUtils::DestoryHandles();
+    MC2TraceUtils::DestroyHandles();
 }
