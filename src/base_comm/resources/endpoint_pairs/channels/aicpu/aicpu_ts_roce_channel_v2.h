@@ -50,6 +50,7 @@ public:
     HcclResult GetStatus(ChannelStatus &status);
     HcclResult ProcessStatus();
     HcommChannelKind GetChannelKind() const override;
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
 
     std::string Describe() const;
 
@@ -61,6 +62,8 @@ public:
     }
 
     HcclResult BuildAndGetDevChannelEntity(uint64_t* devChannelEntityPtr);
+    HcclResult PreAllocDevChannelEntity(uint64_t* devChannelEntityPtr);
+    HcclResult FillDevChannelEntity();
 
     HcclResult H2DResPack(std::vector<char>& buffer);
 
