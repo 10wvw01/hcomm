@@ -40,7 +40,6 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
         return HCCL_SUCCESS;
     }
 
-    bool isHostLoc = false;
     for (uint32_t i = 0; i < channelNum; i++) {
         u32 remoteRank = channelDescs[i].remoteRank;
         HcommSocket rawSocket = hcommDescs[i].socket;
@@ -52,15 +51,12 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
         sockets.push_back(socket);
         remoteRanks.push_back(remoteRank);
         roles.push_back(hcommDescs[i].role);
-
-        if (channelDescs[i].localEndpoint.loc.locType == ENDPOINT_LOC_TYPE_HOST) {
-            isHostLoc = true;
-        }
     }
 
     // 校验HComm信息
     CHK_RET(CheckHcommInfo(channelDescs, hcommDescs, sockets, remoteRanks, roles, newChannels));
     // 交换HCCL算子信息 ======
+    bool isHostLoc = (channelDescs[0].localEndpoint.loc.locType == ENDPOINT_LOC_TYPE_HOST);
     HCCL_INFO("[BatchExchangeAndCheckConsistency] isHostLoc[%d], engine[%s]", isHostLoc,
         GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
     if (isHostLoc && engine == COMM_ENGINE_CPU) {
