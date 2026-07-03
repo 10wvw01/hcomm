@@ -16,6 +16,7 @@
 #include "ccu_rep_type_v1.h"
 #include "ccu_operator_v1.h"
 #include "ccu_ins_generater_v1.h"
+#include "ccu_ins_generater_v2.h"
 #include <gtest/gtest.h>
 #include <string>
 
@@ -573,6 +574,116 @@ TEST_F(CcuOperatorTest, VariableEqualImmediate)
     EXPECT_EQ(op.type, CcuRelationalOperatorType::EQUAL);
     EXPECT_EQ(op.lhs.Id(), varA.Id());
     EXPECT_EQ(op.rhs, 200);
+}
+
+// ===== A6(v2) 新增：5 个混合加法 subType 的 Translate 断言 =====
+// v2 用统一的 CcuV2::Add(parMode=1) / AddI(parMode=0，xmId=立即数)，
+// Address/Variable 都当作 XN 寄存器编号(xdId/xnId/xmId)。
+class CcuRepAddV2Test : public ::testing::Test {
+protected:
+    CcuInstr instr {};
+    uint16_t instrId {0};
+    TransDep dep {};
+    CcuInsGeneraterV2 insGen {};
+
+    void SetUp() override
+    {
+        memset(&instr, 0, sizeof(instr));
+    }
+};
+
+// 案例1: addr = addr + imm
+TEST_F(CcuRepAddV2Test, Translate_AddrPlusImmToAddr)
+{
+    Address addrC, addrA;
+    addrC.Reset(5);
+    addrA.Reset(3);
+    uint16_t imm = 0x40;
+    CcuRepAdd rep(&insGen, addrC, addrA, imm);
+    EXPECT_EQ(rep.GetSubType(), AddSubType::ADDR_PLUS_IMMED_TO_ADDR);
+
+    CcuInstr* instrPtr = &instr;
+    EXPECT_TRUE(rep.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_EQ(instr.v2.operate.parMode, 0);
+    EXPECT_EQ(instr.v2.operate.xdId, addrC.Id());
+    EXPECT_EQ(instr.v2.operate.xnId, addrA.Id());
+    EXPECT_EQ(instr.v2.operate.xmId, imm);
+}
+
+// 案例2: addr = var + var
+TEST_F(CcuRepAddV2Test, Translate_VarPlusVarToAddr)
+{
+    Address addrC;
+    Variable varA, varB;
+    addrC.Reset(5);
+    varA.Reset(3);
+    varB.Reset(7);
+    CcuRepAdd rep(&insGen, addrC, varA, varB);
+    EXPECT_EQ(rep.GetSubType(), AddSubType::VAR_PLUS_VAR_TO_ADDR);
+
+    CcuInstr* instrPtr = &instr;
+    EXPECT_TRUE(rep.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_EQ(instr.v2.operate.parMode, 1);
+    EXPECT_EQ(instr.v2.operate.xdId, addrC.Id());
+    EXPECT_EQ(instr.v2.operate.xnId, varA.Id());
+    EXPECT_EQ(instr.v2.operate.xmId, varB.Id());
+}
+
+// 案例3: addr = var + imm
+TEST_F(CcuRepAddV2Test, Translate_VarPlusImmToAddr)
+{
+    Address addrC;
+    Variable varA;
+    addrC.Reset(5);
+    varA.Reset(3);
+    uint16_t imm = 0x40;
+    CcuRepAdd rep(&insGen, addrC, varA, imm);
+    EXPECT_EQ(rep.GetSubType(), AddSubType::VAR_PLUS_IMMED_TO_ADDR);
+
+    CcuInstr* instrPtr = &instr;
+    EXPECT_TRUE(rep.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_EQ(instr.v2.operate.parMode, 0);
+    EXPECT_EQ(instr.v2.operate.xdId, addrC.Id());
+    EXPECT_EQ(instr.v2.operate.xnId, varA.Id());
+    EXPECT_EQ(instr.v2.operate.xmId, imm);
+}
+
+// 案例4: var = addr + imm
+TEST_F(CcuRepAddV2Test, Translate_AddrPlusImmToVar)
+{
+    Variable varC;
+    Address addrA;
+    varC.Reset(5);
+    addrA.Reset(3);
+    uint16_t imm = 0x40;
+    CcuRepAdd rep(&insGen, varC, addrA, imm);
+    EXPECT_EQ(rep.GetSubType(), AddSubType::ADDR_PLUS_IMMED_TO_VAR);
+
+    CcuInstr* instrPtr = &instr;
+    EXPECT_TRUE(rep.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_EQ(instr.v2.operate.parMode, 0);
+    EXPECT_EQ(instr.v2.operate.xdId, varC.Id());
+    EXPECT_EQ(instr.v2.operate.xnId, addrA.Id());
+    EXPECT_EQ(instr.v2.operate.xmId, imm);
+}
+
+// 案例5: var = addr + addr
+TEST_F(CcuRepAddV2Test, Translate_AddrPlusAddrToVar)
+{
+    Variable varC;
+    Address addrA, addrB;
+    varC.Reset(5);
+    addrA.Reset(3);
+    addrB.Reset(7);
+    CcuRepAdd rep(&insGen, varC, addrA, addrB);
+    EXPECT_EQ(rep.GetSubType(), AddSubType::ADDR_PLUS_ADDR_TO_VAR);
+
+    CcuInstr* instrPtr = &instr;
+    EXPECT_TRUE(rep.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_EQ(instr.v2.operate.parMode, 1);
+    EXPECT_EQ(instr.v2.operate.xdId, varC.Id());
+    EXPECT_EQ(instr.v2.operate.xnId, addrA.Id());
+    EXPECT_EQ(instr.v2.operate.xmId, addrB.Id());
 }
 
 }
