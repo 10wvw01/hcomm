@@ -11,10 +11,6 @@
 #include "env_config/env_config.h"
 #include "hcomm_res_defs.h"
 
-namespace {
-// host 网卡
-}
-
 namespace hccl {
 ExchangeInfoMgr::ExchangeInfoMgr()
 {
@@ -30,7 +26,8 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
     const std::vector<HcommChannelDesc> &hcommDescs,
     uint32_t channelNum,
     CollCommConfigConsistency &collCommConfigConsistency,
-    [[maybe_unused]] const std::string &commTag)
+    [[maybe_unused]] const std::string &commTag,
+    CommEngine engine)
 {
     std::vector<Hccl::Socket*> sockets;
     std::vector<u32> remoteRanks;
@@ -41,7 +38,7 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
         return HCCL_SUCCESS;
     }
 
-    bool isHostPeer = false;
+    bool isHostLoc = false;
     for (uint32_t i = 0; i < channelNum; i++) {
         u32 remoteRank = channelDescs[i].remoteRank;
         HcommSocket rawSocket = hcommDescs[i].socket;
@@ -55,13 +52,13 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
         roles.push_back(hcommDescs[i].role);
 
         if (channelDescs[i].localEndpoint.loc.locType == ENDPOINT_LOC_TYPE_HOST) {
-            isHostPeer = true;
+            isHostLoc = true;
         }
     }
 
     // 交换HCCL算子信息 ======
-    HCCL_INFO("[BatchExchangeAndCheckConsistency] isHostPeer[%d]", isHostPeer);
-    if (isHostPeer) {
+    HCCL_INFO("[BatchExchangeAndCheckConsistency] isHostLoc[%d]", isHostLoc);
+    if (isHostLoc && engine == COMM_ENGINE_CPU) {
         // host 网卡使用 Peer 模式同步收发接口
         CHK_RET(ExchangeUserInfoPeer(sockets, remoteRanks, roles, collCommConfigConsistency));
     } else {
