@@ -23,3 +23,4 @@ endif()
 
 add_subdirectory(device)
 add_subdirectory(group_schedule_mgr)
+add_subdirectory(hccl_bin_mgr)
