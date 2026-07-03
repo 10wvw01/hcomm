@@ -129,12 +129,13 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
     ExchangeInfoMgr exchangeInfoMgr;
     std::vector<std::pair<u32, u32>> newChannels;
     newChannels.emplace_back(std::make_pair(0, 1));
-    ret = exchangeInfoMgr.BatchExchangeAndCheckConsistency(channelDescs, hcommDescVec, 1, newChannels, collCommConfigConsistency);
+    ret = exchangeInfoMgr.BatchExchangeAndCheckConsistency(
+        channelDescs, hcommDescVec, 1, newChannels, collCommConfigConsistency, COMM_ENGINE_AICPU_TS);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-// host 网卡场景，使用PEER模式消息收发接口，模拟交换信息成功
-TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Success_On_Dpu)
+// host 网卡场景，使用 Peer 模式同步收发接口，模拟交换信息成功
+TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Success_On_Cpu)
 {
     // 初始化通信域
     HcclResult ret = HCCL_SUCCESS;
@@ -152,14 +153,14 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
     // mock socket接口
     MOCKER_CPP(&Hccl::Socket::Send)
         .stubs()
-        .will(returnValue(HCCL_SUCCESS));
+        .will(returnValue(true));
     MOCKER_CPP(&Hccl::Socket::Recv)
         .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-    // mock 超时配置，2s
-    MOCKER_CPP(&Hccl::EnvSocketConfig::GetLinkTimeOut)
+        .will(returnValue(true));
+    // mock 比对结果
+    MOCKER_CPP(&RankConsistencyCheckerV2::CompareCheckFrameV2)
         .stubs()
-        .will(returnValue((s32)2));
+        .will(returnValue(HCCL_SUCCESS));
 
     // 构造 hcclDesc
     HcclChannelDesc channelDescs[1];
@@ -171,10 +172,13 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
     hcommDesc.role = HCOMM_SOCKET_ROLE_CLIENT;
     std::vector<HcommChannelDesc> hcommDescVec;
     hcommDescVec.push_back(hcommDesc);
+    // 构造 channels
+    std::vector<std::pair<u32, u32>> newChannels;
+    newChannels.emplace_back(std::make_pair(0, 1));
 
     // 交换信息
     ExchangeInfoMgr exchangeInfoMgr;
     ret = exchangeInfoMgr.BatchExchangeAndCheckConsistency(
-        channelDescs, hcommDescVec, 1, collCommConfigConsistency, "test_tag", COMM_ENGINE_CPU);
+        channelDescs, hcommDescVec, 1, newChannels, collCommConfigConsistency, COMM_ENGINE_CPU);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
