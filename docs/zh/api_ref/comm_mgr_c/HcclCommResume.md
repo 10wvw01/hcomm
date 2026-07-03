@@ -59,7 +59,7 @@ HcclGetRootInfo(&rootInfo);
 // 初始化通信域
 HcclComm hcclComm;
 HcclCommInitRootInfo(rankSize, &rootInfo, deviceId, &hcclComm);
-// 假设通信域已被挂起，恢复通信域
+// 假设通信域已通过HcclCommSuspend接口或者acl提供的aclrtDeviceTaskAbort接口被挂起，恢复通信域
 HcclCommResume(hcclComm);
 // 销毁通信域
 HcclCommDestroy(hcclComm);
