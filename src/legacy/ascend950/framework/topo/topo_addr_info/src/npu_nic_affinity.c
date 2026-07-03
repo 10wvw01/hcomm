@@ -285,10 +285,27 @@ int GetRoceIpFromXml(int npuId, char *ip, size_t ipLen)
     if (ip == NULL || ipLen == 0) return -1;
     XmlInfo info;
     (void)memset_s(&info, sizeof(info), 0, sizeof(info));
-    if (ParseXml(&info) != 0) return -1;
-    if (info.nicCount == 0) return -1;
+    if (ParseXml(&info) != 0) {
+        fprintf(stderr, "[GetRoceIpFromXml] npuId=%d FAIL at ParseXml\n", npuId);
+        return -1;
+    }
+    if (info.nicCount == 0) {
+        fprintf(stderr, "[GetRoceIpFromXml] npuId=%d FAIL no NICs (%u groups)\n", npuId, info.groupCount);
+        return -1;
+    }
     char hca[MAX_NAME_LEN] = {0};
-    if (RoundRobinMatch((unsigned int)npuId, &info, hca, sizeof(hca)) != 0) return -1;
-    if (HcaToIp(hca, ip, ipLen) != 0) return -1;
+    if (RoundRobinMatch((unsigned int)npuId, &info, hca, sizeof(hca)) != 0) {
+        fprintf(stderr, "[GetRoceIpFromXml] npuId=%d FAIL RoundRobinMatch (%u groups, %u NICs)\n",
+                npuId, info.groupCount, info.nicCount);
+        for (unsigned int g = 0; g < info.groupCount; g++)
+            fprintf(stderr, "  group[%u]: npu=%u nic=%u\n", g,
+                    info.groups[g].npuCnt, info.groups[g].nicCnt);
+        return -1;
+    }
+    if (HcaToIp(hca, ip, ipLen) != 0) {
+        fprintf(stderr, "[GetRoceIpFromXml] npuId=%d FAIL HcaToIp hca=[%s]\n", npuId, hca);
+        return -1;
+    }
+    fprintf(stderr, "[GetRoceIpFromXml] npuId=%d OK ip=[%s] hca=[%s]\n", npuId, ip, hca);
     return 0;
 }

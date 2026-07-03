@@ -339,6 +339,7 @@ TEST_F(NpuNicAffinityTest, HcaToIp_Empty) { char ip[64]={0}; EXPECT_EQ(TestWrapp
  * ══════════════════════════════════════════════════════════════ */
 
 TEST_F(NpuNicAffinityTest, Integration_XmlNotFound) { char ip[64]={0}; EXPECT_EQ(GetRoceIpFromXml(0,ip,sizeof(ip)), -1); }
+/* 集成测试分两步验证：解析+匹配成功，最终失败在 HcaToIp（无硬件） */
 TEST_F(NpuNicAffinityTest, Integration_XmlExistNoHca) {
     g_pi[0].domain=0; g_pi[0].bdf_busid=3; g_pi[0].bdf_deviceid=0; g_pi[0].bdf_funcid=0;
     g_pi[1].domain=0; g_pi[1].bdf_busid=4; g_pi[1].bdf_deviceid=0; g_pi[1].bdf_funcid=0;
@@ -347,7 +348,14 @@ TEST_F(NpuNicAffinityTest, Integration_XmlExistNoHca) {
       "<pci busid=\"0000:02:00.0\">\n<nic>\n<net name=\"hrn5_0\"/>\n</nic>\n</pci>\n"
       "<pci busid=\"0000:03:00.0\"/>\n<pci busid=\"0000:04:00.0\"/>\n"
       "</pci>\n</cpu>\n</system>\n");
-    char ip[64]={0}; EXPECT_EQ(GetRoceIpFromXml(0,ip,sizeof(ip)), -1);
+    /* 第1步：验证解析+匹配成功（NPU 和 NIC 在同一组） */
+    char buf[32768]; memset_s(buf,sizeof(buf),0,sizeof(buf));
+    ASSERT_EQ(TestWrapper_ParseXml(buf), 0);
+    ASSERT_GT(TestWrapper_GetGroupNpuCnt(buf,0), 0u);
+    ASSERT_GT(TestWrapper_GetGroupNicCnt(buf,0), 0u);
+    /* 第2步：验证 GetRoceIpFromXml 因 HcaToIp 失败（非解析/匹配原因） */
+    char ip[64]={0};
+    EXPECT_EQ(GetRoceIpFromXml(0,ip,sizeof(ip)), -1);
 }
 TEST_F(NpuNicAffinityTest, Integration_NullParams) {
     EXPECT_EQ(GetRoceIpFromXml(0,NULL,0), -1);
