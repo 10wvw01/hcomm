@@ -14,6 +14,7 @@
 
 #include "env_config.h"
 #include "exception_handler.h"
+#include "ccu_instance_mgr.h"
 
 /**
  * @note 职责：集合通信的通信域CCU管理的C接口的C到C++适配
@@ -64,7 +65,51 @@ HcclResult HcclCommQueryCcuIns(HcclComm comm,
 
 HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
 {
-    (void)comm;
-    (void)insHandle;
+    EXCEPTION_HANDLE_BEGIN
+
+    HcclUs startut = TIME_NOW();
+
+    CHK_PTR_NULL(comm);
+    auto *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    const auto &commId = hcclComm->GetIdentifier();
+    HCCL_INFO("[%s] CommId[%s] assign ccu instance[%llu].", __func__, commId.c_str(), insHandle);
+
+    if (insHandle == 0) {
+        HCCL_ERROR("[%s] failed, commId[%s] insHandle[%llu] is invalid.",
+            __func__, commId.c_str(), insHandle);
+        return HcclResult::HCCL_E_PARA;
+    }
+
+    if (!hcclComm->IsCommunicatorV2()) {
+        HCCL_WARNING("[%s] is not supported.", __func__);
+        return HcclResult::HCCL_E_NOT_SUPPORT;
+    }
+
+    auto *collComm = hcclComm->GetCollComm();
+    CHK_PTR_NULL(collComm);
+    auto *myRank = collComm->GetMyRank();
+    CHK_PTR_NULL(myRank);
+
+    const auto devLogicId = collComm->GetDeviceLogicId();
+    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
+    if (ccuIns == nullptr) {
+        HCCL_ERROR("[%s] failed, commId[%s] ccu instance[%llu] is not found.",
+            __func__, commId.c_str(), insHandle);
+        return HcclResult::HCCL_E_NOT_FOUND;
+    }
+
+    auto oldInsHandle = myRank->GetCcuInstance();
+    if (oldInsHandle != 0) {
+        HCCL_ERROR("[%s] failed, commId[%s] already has ccu instance[%llu], "
+            "new instance[%llu] will not be assigned.",
+            __func__, commId.c_str(), oldInsHandle, insHandle);
+        return HcclResult::HCCL_E_PARA;
+    }
+
+    myRank->SetCcuInstance(insHandle);
+    HCCL_INFO("[%s] success, commId[%s] ccu instance[%llu], take time [%lld]us.",
+        __func__, commId.c_str(), insHandle, DURATION_US(TIME_NOW() - startut));
+
+    EXCEPTION_HANDLE_END
     return HcclResult::HCCL_SUCCESS;
 }

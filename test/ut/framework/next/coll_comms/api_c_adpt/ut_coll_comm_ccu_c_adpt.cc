@@ -32,6 +32,7 @@ protected:
         if (myRank_ != nullptr) {
             myRank_->ccuInsHandle_ = 0;
         }
+        CcuInstanceMgr::GetInstance(0).Deinit();
         GlobalMockObject::verify();
     }
 
@@ -59,31 +60,27 @@ protected:
         return static_cast<HcclComm>(comm_.get());
     }
 
-    void MockCcuInstanceFound()
+    void MockCcuInstanceFound(CcuInsHandle insHandle = validInsHandle_)
     {
-        MOCKER_CPP(&CcuInstanceMgr::Get, CcuInstance *(CcuInstanceMgr::*)(CcuInsHandle) const)
-            .stubs()
-            .with(mockcpp::any())
-            .will(mockcpp::returnValue(&fakeCcuInstance_));
+        auto &mgr = CcuInstanceMgr::GetInstance(0);
+        mgr.initializedFlag_ = true;
+        mgr.insMap_.emplace(insHandle, std::make_unique<CcuInstance>(CcuInstanceType::CCU_SCHED));
     }
 
     void MockCcuInstanceNotFound()
     {
-        MOCKER_CPP(&CcuInstanceMgr::Get, CcuInstance *(CcuInstanceMgr::*)(CcuInsHandle) const)
-            .stubs()
-            .with(mockcpp::any())
-            .will(mockcpp::returnValue(static_cast<CcuInstance *>(nullptr)));
+        CcuInstanceMgr::GetInstance(0).Deinit();
     }
 
+    static constexpr CcuInsHandle validInsHandle_ = 100;
     std::unique_ptr<hcclComm> comm_;
     std::shared_ptr<MyRank> myRank_;
-    CcuInstance fakeCcuInstance_{CcuInstanceType::CCU_SCHED};
 };
 
 TEST_F(HcclCommAssignCcuInsTest,
     Ut_HcclCommAssignCcuIns_When_CommHasNoCcuInstance_Expect_ReturnIsHCCL_SUCCESS)
 {
-    constexpr CcuInsHandle insHandle = 100;
+    constexpr CcuInsHandle insHandle = validInsHandle_;
     HcclComm comm = BuildComm(true, true, true, 0);
     MockCcuInstanceFound();
 
@@ -151,7 +148,7 @@ TEST_F(HcclCommAssignCcuInsTest,
 TEST_F(HcclCommAssignCcuInsTest,
     Ut_HcclCommAssignCcuIns_When_InsHandleNotFound_Expect_ReturnIsHCCL_E_NOT_FOUND)
 {
-    constexpr CcuInsHandle insHandle = 100;
+    constexpr CcuInsHandle insHandle = validInsHandle_;
     HcclComm comm = BuildComm(true, true, true, 0);
     MockCcuInstanceNotFound();
 
@@ -164,10 +161,10 @@ TEST_F(HcclCommAssignCcuInsTest,
 TEST_F(HcclCommAssignCcuInsTest,
     Ut_HcclCommAssignCcuIns_When_CommHasDifferentCcuInstance_Expect_ReturnIsHCCL_E_PARA)
 {
-    constexpr CcuInsHandle oldInsHandle = 100;
+    constexpr CcuInsHandle oldInsHandle = validInsHandle_;
     constexpr CcuInsHandle newInsHandle = 200;
     HcclComm comm = BuildComm(true, true, true, oldInsHandle);
-    MockCcuInstanceFound();
+    MockCcuInstanceFound(newInsHandle);
 
     HcclResult ret = HcclCommAssignCcuIns(comm, newInsHandle);
 
@@ -178,7 +175,7 @@ TEST_F(HcclCommAssignCcuInsTest,
 TEST_F(HcclCommAssignCcuInsTest,
     Ut_HcclCommAssignCcuIns_When_CommHasSameCcuInstance_Expect_ReturnIsHCCL_E_PARA)
 {
-    constexpr CcuInsHandle insHandle = 100;
+    constexpr CcuInsHandle insHandle = validInsHandle_;
     HcclComm comm = BuildComm(true, true, true, insHandle);
     MockCcuInstanceFound();
 
