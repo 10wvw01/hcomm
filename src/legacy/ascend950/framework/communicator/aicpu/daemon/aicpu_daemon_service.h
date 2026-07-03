@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <vector>
 #include <mutex>
+#include <atomic>
 #include "daemon_func.h"
 #include "enum_factory.h"
 
@@ -32,11 +33,11 @@ public:
     void                       ServiceRun(void *info);
     void                       ServiceStop(void *info) const;
     void                       Register(DaemonFunc *daemonFunc);
-    void                       Break(); // 强制停止
+    void                       Break();  // 强制停止
 
 private:
     std::vector<DaemonFunc *> daemonFuncs;
-    bool                      needBreak{false};
+    bool         needBreak{false};
     static std::mutex mutexForFuncs_;
 };
 } // namespace Hccl
