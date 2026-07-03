@@ -32,6 +32,11 @@ public:
         const std::vector<u32> &remoteRanks,
         const std::vector<HcommSocketRole> &roles,
         CollCommConfigConsistency &collCommConfigConsistency);
+    HcclResult ExchangeUserInfoPeer(
+        const std::vector<Hccl::Socket*> &sockets,
+        const std::vector<u32> &remoteRanks,
+        const std::vector<HcommSocketRole> &roles,
+        CollCommConfigConsistency &collCommConfigConsistency);
     HcclResult BatchExchangeFixedData(
         const std::vector<Hccl::Socket*> &sockets,
         const std::vector<u32> &remoteRanks,

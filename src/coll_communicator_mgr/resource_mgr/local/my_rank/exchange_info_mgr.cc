@@ -13,7 +13,66 @@
 
 namespace {
 // host 网卡
-HcclResult ExchangeUserInfoDpu(
+}
+
+namespace hccl {
+ExchangeInfoMgr::ExchangeInfoMgr()
+{
+}
+
+ExchangeInfoMgr::~ExchangeInfoMgr()
+{
+    HCCL_INFO("[ExchangeInfoMgr][~ExchangeInfoMgr] CollCommConfigConsistency deinit");
+}
+
+HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
+    const HcclChannelDesc* channelDescs,
+    const std::vector<HcommChannelDesc> &hcommDescs,
+    uint32_t channelNum,
+    CollCommConfigConsistency &collCommConfigConsistency,
+    [[maybe_unused]] const std::string &commTag)
+{
+    std::vector<Hccl::Socket*> sockets;
+    std::vector<u32> remoteRanks;
+    std::vector<HcommSocketRole> roles;
+
+    if (channelNum == 0) {
+        HCCL_INFO("[BatchExchangeAndCheckConsistency] channelNum is 0.");
+        return HCCL_SUCCESS;
+    }
+
+    bool isHostPeer = false;
+    for (uint32_t i = 0; i < channelNum; i++) {
+        u32 remoteRank = channelDescs[i].remoteRank;
+        HcommSocket rawSocket = hcommDescs[i].socket;
+        Hccl::Socket *socket = static_cast<Hccl::Socket *>(rawSocket);
+        CHK_PRT_RET(socket == nullptr,
+            HCCL_ERROR("[BatchExchangeAndCheckConsistency] socket is null for channel[%u] remoteRank[%u].",
+                i, remoteRank),
+            HCCL_E_INTERNAL);
+        sockets.push_back(socket);
+        remoteRanks.push_back(remoteRank);
+        roles.push_back(hcommDescs[i].role);
+
+        if (channelDescs[i].localEndpoint.loc.locType == ENDPOINT_LOC_TYPE_HOST) {
+            isHostPeer = true;
+        }
+    }
+
+    // 交换HCCL算子信息 ======
+    HCCL_INFO("[BatchExchangeAndCheckConsistency] isHostPeer[%d]", isHostPeer);
+    if (isHostPeer) {
+        // host 网卡使用 Peer 模式同步收发接口
+        CHK_RET(ExchangeUserInfoPeer(sockets, remoteRanks, roles, collCommConfigConsistency));
+    } else {
+        CHK_RET(ExchangeUserInfo(sockets, remoteRanks, roles, collCommConfigConsistency));
+    }
+    CHK_RET(collCommConfigConsistency.ResetExchangeInfo());
+
+    return HCCL_SUCCESS;
+}
+
+HcclResult ExchangeInfoMgr::ExchangeUserInfoPeer(
     const std::vector<Hccl::Socket*> &sockets,
     const std::vector<u32> &remoteRanks,
     const std::vector<HcommSocketRole> &roles,
@@ -21,7 +80,7 @@ HcclResult ExchangeUserInfoDpu(
 {
     u32 localExchangeInfoLen = collCommConfigConsistency.GetExchangeInfoLen();
     if (localExchangeInfoLen == 0) {
-        HCCL_INFO("[ExchangeUserInfoDpu] localExchangeInfoLen is 0.");
+        HCCL_INFO("[ExchangeUserInfoPeer] localExchangeInfoLen is 0.");
         return HCCL_SUCCESS;
     }
 
@@ -67,54 +126,7 @@ HcclResult ExchangeUserInfoDpu(
         }
     }
 
-    HCCL_INFO("[ExchangeUserInfoDpu] suc.");
-    return HCCL_SUCCESS;
-}
-}
-
-namespace hccl {
-ExchangeInfoMgr::ExchangeInfoMgr()
-{
-}
-
-ExchangeInfoMgr::~ExchangeInfoMgr()
-{
-    HCCL_INFO("[ExchangeInfoMgr][~ExchangeInfoMgr] CollCommConfigConsistency deinit");
-}
-
-HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
-    const HcclChannelDesc* channelDescs,
-    const std::vector<HcommChannelDesc> &hcommDescs,
-    uint32_t channelNum,
-    CollCommConfigConsistency &collCommConfigConsistency,
-    [[maybe_unused]] const std::string &commTag)
-{
-    std::vector<Hccl::Socket*> sockets;
-    std::vector<u32> remoteRanks;
-    std::vector<HcommSocketRole> roles;
-
-    if (channelNum == 0) {
-        HCCL_INFO("[BatchExchangeAndCheckConsistency] channelNum is 0.");
-        return HCCL_SUCCESS;
-    }
-
-    for (uint32_t i = 0; i < channelNum; i++) {
-        u32 remoteRank = channelDescs[i].remoteRank;
-        HcommSocket rawSocket = hcommDescs[i].socket;
-        Hccl::Socket *socket = static_cast<Hccl::Socket *>(rawSocket);
-        CHK_PRT_RET(socket == nullptr,
-            HCCL_ERROR("[BatchExchangeAndCheckConsistency] socket is null for channel[%u] remoteRank[%u].",
-                i, remoteRank),
-            HCCL_E_INTERNAL);
-        sockets.push_back(socket);
-        remoteRanks.push_back(remoteRank);
-        roles.push_back(hcommDescs[i].role);
-    }
-
-    // 交换HCCL算子信息 ======
-    CHK_RET(ExchangeUserInfo(sockets, remoteRanks, roles, collCommConfigConsistency));
-    CHK_RET(collCommConfigConsistency.ResetExchangeInfo());
-
+    HCCL_INFO("[ExchangeUserInfoPeer] suc.");
     return HCCL_SUCCESS;
 }
 
@@ -124,11 +136,6 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfo(
     const std::vector<HcommSocketRole> &roles,
     CollCommConfigConsistency &collCommConfigConsistency)
 {
-    // TODO: host 网卡使用 PEER 模式同步收发接口
-    if (true) {
-        return ExchangeUserInfoDpu(sockets, remoteRanks, roles, collCommConfigConsistency);
-    }
-
     u32 localExchangeInfoLen = collCommConfigConsistency.GetExchangeInfoLen();
     if (localExchangeInfoLen == 0) {
         HCCL_INFO("[ExchangeUserInfo] localExchangeInfoLen is 0.");

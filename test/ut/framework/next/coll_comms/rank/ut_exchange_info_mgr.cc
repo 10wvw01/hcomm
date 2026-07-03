@@ -158,6 +158,7 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
     // 构造 hcclDesc
     HcclChannelDesc channelDescs[1];
     channelDescs[0].remoteRank = 1;
+    channelDescs[0].localEndpoint.loc.locType = ENDPOINT_LOC_TYPE_HOST; // host 网卡场景
     // 构造 hcommDescs
     HcommChannelDesc hcommDesc;
     hcommDesc.socket = (HcommSocket)0x1;  // 非空socket
