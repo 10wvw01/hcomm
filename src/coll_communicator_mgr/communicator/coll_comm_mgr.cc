@@ -51,6 +51,11 @@ void CollCommMgr::UnRegisteCollComm(CollComm* collComm)
     (void)GetClusterMonitor(collComm->GetDeviceLogicId()).UnRegisterToClusterMonitor(collComm);
 }
 
+HcclBinHandleMgr &CollCommMgr::GetHcclBinHandleMgr()
+{
+    return hcclBinHandleMgr_;
+}
+
 std::unordered_map<std::string, CollComm*> CollCommMgr::GetAllCollComms()
 {
     return allCollComms_;
