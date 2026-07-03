@@ -16,6 +16,8 @@ set(src_list
     tp_mgr.cc
     dlurma_function.cc
     hccl_next_dl.cc
+    exception_callback_mgr.cc
+    host_task_id_mgr.cc
 )
 
 if(TARGET hcomm)
@@ -25,6 +27,15 @@ if(TARGET hcomm)
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/device
+    )
+endif()
+
+if(TARGET ccl_kernel)
+    target_sources(ccl_kernel PRIVATE
+        exception_callback_mgr.cc
+    )
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()
 

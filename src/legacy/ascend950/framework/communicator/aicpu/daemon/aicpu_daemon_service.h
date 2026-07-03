@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <vector>
 #include <mutex>
+#include <atomic>
 #include "daemon_func.h"
 #include "enum_factory.h"
 
@@ -32,11 +33,14 @@ public:
     void                       ServiceRun(void *info);
     void                       ServiceStop(void *info) const;
     void                       Register(DaemonFunc *daemonFunc);
-    void                       Break(); // 强制停止
+    void                       Break();  // 强制停止
+    void                       Reset();  // 重置状态，支持反复拉起
+    uint64_t                   GetHeartbeat() const { return heartbeat_.load(); }
 
 private:
     std::vector<DaemonFunc *> daemonFuncs;
-    bool                      needBreak{false};
+    std::atomic<bool>         needBreak{false};
+    std::atomic<uint64_t>     heartbeat_{0};
     static std::mutex mutexForFuncs_;
 };
 } // namespace Hccl

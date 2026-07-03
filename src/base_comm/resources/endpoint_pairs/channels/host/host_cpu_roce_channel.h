@@ -27,6 +27,8 @@
 
 #include "exchange_data_format.h"
 #include "private_types.h"
+#include "hcomm/hcomm_exception_notify.h"
+#include "host_task_id_mgr.h"
 
 namespace hcomm {
 
@@ -107,7 +109,7 @@ private:
 
     HcclResult IbvPostRecv() const;
     HcclResult PrepareNotifyWrResource(uint32_t qpIdx, const uint64_t len, const uint32_t remoteNotifyIdx, struct ibv_send_wr &notifyRecordWr,
-                                       Hccl::TaskParam &taskParam) const;
+                                       Hccl::TaskParam &taskParam);
     HcclResult PrepareWriteWrResource(const void *dst, const void *src, const uint64_t len, const uint32_t remoteNotifyIdx,
                                       struct ibv_send_wr &writeWithNotifyWr, Hccl::TaskParam &taskParam) const;
 
@@ -118,6 +120,9 @@ private:
     HcclResult FindLocalBuffer(const uint64_t addr, const uint64_t len, size_t &targetIdx) const;
     HcclResult FindRemoteBuffer(const uint64_t addr, const uint64_t len, size_t &targetIdx) const;
     HcclResult ReportWcStatusError(enum ibv_wc_status status);
+
+    uint64_t AllocWrId() const;
+    void ReportExceptionCqe(const struct ibv_wc &wc) const;
 
     // Wrapper for stub
     int IbvPollCq(ibv_cq *sendCq, uint32_t numEntries, ibv_wc *wc) const
@@ -181,6 +186,8 @@ private:
     std::vector<uint8_t> exchangeDataForRecv_;
 
     uint32_t devicePhyId_{};
+
+    mutable uint64_t nextWrId_{1};
 };
 
 } // namespace hcomm

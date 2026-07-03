@@ -12,6 +12,8 @@
 #include "adapter_rts_common.h"
 #include "log.h"
 #include "aicpu_res_package_helper.h"
+#include "dev_cq_monitor_registry.h"
+#include "securec.h"
 
  namespace Hccl {
 
@@ -57,6 +59,20 @@ HcclResult DevAicpuTsRoceChannelV2::Create(const void *blob, u64 blobBytes,
 
     outHandle = reinterpret_cast<ChannelHandle>(transport_.get());
 
+    auto cqContexts = transport_->GetCqContexts();
+    for (const auto &cqCtx : cqContexts) {
+        DevCqEntry entry{};
+        entry.channelHandle = static_cast<uint64_t>(outHandle);
+        entry.channelKind = hcomm::HcommChannelKind::AICPU_TS_ROCE_V2;
+        entry.cqn = cqCtx.cqn;
+        entry.cqVa = cqCtx.cqVa;
+        entry.cqeSize = cqCtx.cqeSize;
+        entry.cqDepth = cqCtx.cqDepth;
+        entry.headAddr = cqCtx.headAddr;
+        entry.tailAddr = cqCtx.tailAddr;
+        DevCqMonitorRegistry::GetInstance().Register(entry);
+    }
+
     HCCL_INFO("[DevAicpuTsRoceChannelV2][Create] success blobBytes[%llu] handle[0x%llx]",
         static_cast<unsigned long long>(blobBytes),
         static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(outHandle)));
@@ -65,6 +81,7 @@ HcclResult DevAicpuTsRoceChannelV2::Create(const void *blob, u64 blobBytes,
 
 bool DevAicpuTsRoceChannelV2::Destroy(ChannelHandle handle)
 {
+    DevCqMonitorRegistry::GetInstance().Unregister(static_cast<uint64_t>(handle));
     if (transport_ != nullptr && reinterpret_cast<ChannelHandle>(transport_.get()) == handle) {
         transport_.reset();
     } else {
