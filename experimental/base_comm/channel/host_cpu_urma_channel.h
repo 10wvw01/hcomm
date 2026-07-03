@@ -37,6 +37,7 @@ public:
     HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) override;
     HcclResult GetUserRemoteMem(CommMem **remoteMem, char ***memTags, uint32_t *memNum) override;
     ChannelStatus GetStatus() override;
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
 
     // 数据面接口
     HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override;

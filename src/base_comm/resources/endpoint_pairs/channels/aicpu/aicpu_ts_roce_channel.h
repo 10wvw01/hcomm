@@ -36,6 +36,7 @@ public:
     ChannelStatus GetStatus() override;
     HcclResult Serialize(std::shared_ptr<hccl::DeviceMem> &out) override;
     HcommChannelKind GetChannelKind() const override;
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
     HcclResult Clean() override;
     HcclResult Resume() override;
 
