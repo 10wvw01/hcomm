@@ -3379,7 +3379,7 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
     } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
         originVa_ = malloc(size + ALIGN_4K);
         CHK_PTR_NULL(originVa_);
-        va_ = reinterpret_cast<void *>(ALIGN_UP(reinterpret_cast<uint64_t>(originVa_), ALIGN_4K));
+        va_ = ALIGN_UP(originVa_, ALIGN_4K);
         ret = HrtHalHostRegister(va_, size, HOST_MEM_MAP_DEV_PCIE_TH, deviceLogicId, &accessVA_);
     } else {
         return HCCL_E_NOT_SUPPORT;
