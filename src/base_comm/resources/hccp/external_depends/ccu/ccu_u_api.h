@@ -33,8 +33,8 @@ struct ccu_mem_rsp {
 
 struct ccu_tlv_request_info {
     unsigned int ccuMsg;
-    unsigned char* dataIn;
-    unsigned char* dataOut;
+    char* dataIn;
+    char* dataOut;
     unsigned int dataInLength;
     unsigned int dataOutLength;
     unsigned int resv[8];
