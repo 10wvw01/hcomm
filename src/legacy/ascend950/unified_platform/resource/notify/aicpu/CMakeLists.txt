@@ -16,7 +16,7 @@ if(TARGET hccl_v2)
     )
 endif()
 
-if(TARGET ccl_kernel)
+if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
     target_sources(ccl_kernel PRIVATE
             notify_lite.cc
             cnt_nto1_notify_lite.cc

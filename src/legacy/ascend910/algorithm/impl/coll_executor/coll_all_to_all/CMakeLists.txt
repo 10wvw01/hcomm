@@ -32,7 +32,7 @@ if(TARGET hccl_alg)
     )
 endif()
 
-if(TARGET ccl_kernel)
+if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
     target_sources(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/coll_all_to_all_executor.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/coll_all_to_all_executor_aicpu.cc

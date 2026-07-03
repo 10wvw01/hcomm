@@ -28,7 +28,7 @@ if(TARGET hcomm)
     )
 endif()
 
-if(TARGET ccl_kernel)
+if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
     target_sources(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/coll_comm_rank_graph_a_adpt.cc
     )
