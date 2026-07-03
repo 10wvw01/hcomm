@@ -35,17 +35,18 @@ void AicpuDaemonService::ServiceRun(void *info)
         std::unique_lock<std::mutex> lock(mutexForFuncs_);
         for (auto &func : daemonFuncs) {
             func->Call();
-            if (needBreak) {
+            if (needBreak.load()) {
                 break;
             }
         }
         lock.unlock();
-        
-        if (needBreak) {
+
+        if (needBreak.load()) {
             HCCL_RUN_INFO("Background thread needBreak");
             break;
         }
 
+        heartbeat_.fetch_add(1);
         SaluSleep(TEN_MILLISECOND_OF_USLEEP);
     }
     HCCL_RUN_INFO("Exit background thread");
@@ -67,7 +68,13 @@ void AicpuDaemonService::Register(DaemonFunc *daemonFunc)
 
 void AicpuDaemonService::Break()
 {
-    needBreak = true;
+    needBreak.store(true);
     HCCL_INFO("Background thread received break");
+}
+
+void AicpuDaemonService::Reset()
+{
+    needBreak.store(false);
+    HCCL_INFO("Background thread state reset");
 }
 }
