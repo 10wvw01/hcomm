@@ -150,9 +150,6 @@ int GetCardRankInfo(int phyId, unsigned int mainboardId, void *buf, size_t* len)
     if (result == 0) {// 无UB互联的标卡无0层
         RankAddNetLayer(&rank, &layer_mesh);
     }
-    if (ProcessRoceLayer(phyId, &layer_roce) == 0) {
-        RankAddNetLayer(&rank, &layer_roce);
-    }
 
     RootInfoAddRank(&rootinfo, &rank);
     char* rootinfo_buf = RootInfoToString(&rootinfo);
