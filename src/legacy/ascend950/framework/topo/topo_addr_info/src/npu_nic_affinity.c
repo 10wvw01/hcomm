@@ -253,7 +253,10 @@ static int HcaToIp(const char *hca, char *ip, size_t ipLen)
     if (sprintf_s(netPath, sizeof(netPath), "/sys/class/infiniband/%s/device/net", hca) < 0)
         return -1;
     DIR *dir = opendir(netPath);
-    if (dir == NULL) return -1;
+    if (dir == NULL) {
+        fprintf(stderr, "[HcaToIp] hca=[%s] no sysfs path: %s\n", hca, netPath);
+        return -1;
+    }
     char eth[MAX_NAME_LEN] = {0};
     struct dirent *entry;
     while ((entry = readdir(dir)) != NULL) {
@@ -262,9 +265,16 @@ static int HcaToIp(const char *hca, char *ip, size_t ipLen)
         break;
     }
     closedir(dir);
-    if (eth[0] == '\0') return -1;
+    if (eth[0] == '\0') {
+        fprintf(stderr, "[HcaToIp] hca=[%s] no net device under %s\n", hca, netPath);
+        return -1;
+    }
+    fprintf(stderr, "[HcaToIp] hca=[%s] found net device [%s]\n", hca, eth);
     struct ifaddrs *ifaddr = NULL;
-    if (getifaddrs(&ifaddr) == -1) return -1;
+    if (getifaddrs(&ifaddr) == -1) {
+        fprintf(stderr, "[HcaToIp] getifaddrs failed\n");
+        return -1;
+    }
     int found = -1;
     for (struct ifaddrs *ifa = ifaddr; ifa != NULL; ifa = ifa->ifa_next) {
         if (ifa->ifa_addr == NULL || ifa->ifa_name == NULL) continue;
@@ -275,6 +285,8 @@ static int HcaToIp(const char *hca, char *ip, size_t ipLen)
             { found = 0; break; }
     }
     freeifaddrs(ifaddr);
+    if (found != 0)
+        fprintf(stderr, "[HcaToIp] hca=[%s] eth=[%s] no IPv4 address\n", hca, eth);
     return found;
 }
 
