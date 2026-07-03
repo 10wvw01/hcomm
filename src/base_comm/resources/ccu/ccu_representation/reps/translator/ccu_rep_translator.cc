@@ -95,7 +95,12 @@ CcuRepTranslator::CcuRepTranslator(int32_t deviceLogicId, uint8_t dieId,
     transDep.ccuResSpaceTokenInfo = CcuRep::GetToken(ccuTokenInfo.first, ccuTokenInfo.second, 1);
     // 获取hbm token信息
     transDep.memTokenInfo = hbmTokenInfo;
-    ccuVersion = CcuResSpecifications::GetInstance(transDep.logicalId).GetCcuVersion();
+
+    auto ccuVersion = CcuVersion::INVALID;
+    ret = CcuDevMgrImp::GetCcuVersion(devLoigicId, ccuVersion);
+    if (ret != HcclResult::HCCL_SUCCESS || ccuVersion == CcuVersion::CCU_INVALID) {
+        Hccl::THROW<Hccl::CcuApiException>("[CcuRepTranslator] Constructor: Invalid CCU Type!");
+    }
     
     // 单Udie环境下暂不获取另一个die的信息
     #ifdef OPEN_GET_ANOTHER_DIE_XN_ADDR
@@ -108,10 +113,6 @@ CcuRepTranslator::CcuRepTranslator(int32_t deviceLogicId, uint8_t dieId,
         }
     }
     #endif
-    
-    if (ccuVersion == CcuVersion::CCU_INVALID) {
-        Hccl::THROW<Hccl::CcuApiException>("[CcuRepTranslator] Constructor: Invalid CCU Type!");
-    }
 }
 
 CcuRepTranslator::CcuRepTranslator(std::shared_ptr<CcuRepReferenceManager> refManager, const TransDep &transDep)
