@@ -1,3 +1,7 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ */
+
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
 #include <cstdio>
@@ -39,9 +43,16 @@ protected:
     }
 };
 
-/* Note: ParseXml creates one group per <pci>/<ub> opening tag.
-   The innermost group contains discovered NICs/NPUs. */
+/* ══════════════════════════════════════════════════════════════
+ *  一、XML 解析
+ *
+ *  解析器行为：
+ *    - 多标签同行：内层 while(*t){ t=tagEnd+1; } 逐个处理
+ *    - 建组：仅顶层 PCI/UB（父不是 PCI/UB）创建分组
+ *    - 嵌套的 PCI/UB（父也是 PCI/UB）不单独建组，其内 NIC/NPU 归入上层组
+ * ══════════════════════════════════════════════════════════════ */
 
+/* 1.1 PCIE 基本：1 Bridge + 1 NIC + 2 NPU */
 TEST_F(TopoXmlTest, Parse_PCIE_Basic) {
     g_pi[0].domain=0; g_pi[0].bdf_busid=3; g_pi[0].bdf_deviceid=0; g_pi[0].bdf_funcid=0;
     g_pi[1].domain=0; g_pi[1].bdf_busid=4; g_pi[1].bdf_deviceid=0; g_pi[1].bdf_funcid=0;
@@ -57,6 +68,7 @@ TEST_F(TopoXmlTest, Parse_PCIE_Basic) {
     EXPECT_STREQ(TestWrapper_GetNicName(buf,0), "hrn5_0");
 }
 
+/* 1.2 UB 基本：2 组，NIC/NPU 同层 */
 TEST_F(TopoXmlTest, Parse_UB_Basic) {
     S(4,0);
     W("<system version=\"1.0\">\n<cpu numaid=\"0\">\n"
@@ -66,7 +78,6 @@ TEST_F(TopoXmlTest, Parse_UB_Basic) {
     char buf[16384]; memset_s(buf,sizeof(buf),0,sizeof(buf));
     ASSERT_EQ(TestWrapper_ParseXml(buf), 0);
     EXPECT_EQ(TestWrapper_GetNicCount(buf), 2u);
-    /* 验证每个有 NIC 的分组内都有 NPU */
     unsigned int nicGroups = 0;
     for (unsigned i = 0; i < TestWrapper_GetGroupCount(buf); i++) {
         if (TestWrapper_GetGroupNicCnt(buf, i) > 0) {
@@ -77,6 +88,47 @@ TEST_F(TopoXmlTest, Parse_UB_Basic) {
     EXPECT_EQ(nicGroups, 2u);
 }
 
+/* 1.3 多 Bridge 真实拓扑：2 CPU × 2 Bridge = 4 组，每组 1 NIC + 4 NPU */
+TEST_F(TopoXmlTest, Parse_MultiBridge_4Group) {
+    S(16,16);
+    unsigned int bus[] = {3,4,5,6, 0xc,0xd,0xe,0xf, 0x14,0x15,0x16,0x17, 0x1e,0x1f,0x20,0x21};
+    for (int i=0;i<16;i++) { g_pi[i].domain=0; g_pi[i].bdf_busid=bus[i]; }
+    W("<system version=\"1\">\n"
+      "<cpu numaid=\"0\">\n"
+      "<pci busid=\"0000:01:00.0\">\n"
+      "  <pci busid=\"0000:02:00.0\">\n    <nic>\n      <net name=\"xscale_3\"/>\n    </nic>\n  </pci>\n"
+      "  <pci busid=\"0000:03:00.0\"/>\n  <pci busid=\"0000:04:00.0\"/>\n"
+      "  <pci busid=\"0000:05:00.0\"/>\n  <pci busid=\"0000:06:00.0\"/>\n"
+      "</pci>\n"
+      "<pci busid=\"0000:10:00.0\">\n"
+      "  <pci busid=\"0000:11:00.0\">\n    <nic>\n      <net name=\"xscale_4\"/>\n    </nic>\n  </pci>\n"
+      "  <pci busid=\"0000:0c:00.0\"/>\n  <pci busid=\"0000:0d:00.0\"/>\n"
+      "  <pci busid=\"0000:0e:00.0\"/>\n  <pci busid=\"0000:0f:00.0\"/>\n"
+      "</pci>\n</cpu>\n"
+      "<cpu numaid=\"1\">\n"
+      "<pci busid=\"0000:20:00.0\">\n"
+      "  <pci busid=\"0000:21:00.0\">\n    <nic>\n      <net name=\"xscale_1\"/>\n    </nic>\n  </pci>\n"
+      "  <pci busid=\"0000:14:00.0\"/>\n  <pci busid=\"0000:15:00.0\"/>\n"
+      "  <pci busid=\"0000:16:00.0\"/>\n  <pci busid=\"0000:17:00.0\"/>\n"
+      "</pci>\n"
+      "<pci busid=\"0000:30:00.0\">\n"
+      "  <pci busid=\"0000:31:00.0\">\n    <nic>\n      <net name=\"xscale_2\"/>\n    </nic>\n  </pci>\n"
+      "  <pci busid=\"0000:1e:00.0\"/>\n  <pci busid=\"0000:1f:00.0\"/>\n"
+      "  <pci busid=\"0000:20:00.0\"/>\n  <pci busid=\"0000:21:00.0\"/>\n"
+      "</pci>\n</cpu>\n</system>\n");
+    char buf[32768]; memset_s(buf,sizeof(buf),0,sizeof(buf));
+    ASSERT_EQ(TestWrapper_ParseXml(buf), 0);
+    EXPECT_EQ(TestWrapper_GetGroupCount(buf), 4u);
+    EXPECT_EQ(TestWrapper_GetNicCount(buf), 4u);
+    /* 每组验证：1 NIC + 4 NPU */
+    for (unsigned g = 0; g < TestWrapper_GetGroupCount(buf); g++) {
+        EXPECT_EQ(TestWrapper_GetGroupNpuCnt(buf, g), 4u);
+        EXPECT_EQ(TestWrapper_GetGroupNicCnt(buf, g), 1u);
+    }
+}
+
+/* ─── 异常场景 ─── */
+
 TEST_F(TopoXmlTest, Parse_NoNic) {
     g_pi[0].domain=0; g_pi[0].bdf_busid=3; g_pi[0].bdf_deviceid=0; g_pi[0].bdf_funcid=0;
     g_pi[1].domain=0; g_pi[1].bdf_busid=4; g_pi[1].bdf_deviceid=0; g_pi[1].bdf_funcid=0;
@@ -85,18 +137,14 @@ TEST_F(TopoXmlTest, Parse_NoNic) {
     char buf[16384]; memset_s(buf,sizeof(buf),0,sizeof(buf));
     EXPECT_EQ(TestWrapper_ParseXml(buf), -1);
 }
-
 TEST_F(TopoXmlTest, Parse_FileNotFound) {
     char buf[16384]; memset_s(buf,sizeof(buf),0,sizeof(buf));
     EXPECT_EQ(TestWrapper_ParseXml(buf), -1);
 }
-
 TEST_F(TopoXmlTest, Parse_EmptyFile) {
     W(""); char buf[16384]; memset_s(buf,sizeof(buf),0,sizeof(buf));
     EXPECT_EQ(TestWrapper_ParseXml(buf), -1);
 }
-
-
 TEST_F(TopoXmlTest, Parse_WithComments) {
     g_pi[0].domain=0; g_pi[0].bdf_busid=3; g_pi[0].bdf_deviceid=0; g_pi[0].bdf_funcid=0;
     g_pi[1].domain=0; g_pi[1].bdf_busid=4; g_pi[1].bdf_deviceid=0; g_pi[1].bdf_funcid=0;
@@ -109,6 +157,10 @@ TEST_F(TopoXmlTest, Parse_WithComments) {
     EXPECT_EQ(TestWrapper_GetNicCount(buf), 1u);
 }
 
+/* ══════════════════════════════════════════════════════════════
+ *  二、BDF 匹配
+ * ══════════════════════════════════════════════════════════════ */
+
 TEST_F(TopoXmlTest, BdfTable_Normal) {
     for (unsigned i=0;i<8;i++) { g_pi[i].domain=0; g_pi[i].bdf_busid=3+i; g_pi[i].bdf_deviceid=0; g_pi[i].bdf_funcid=0; }
     S(8,8);
@@ -116,7 +168,6 @@ TEST_F(TopoXmlTest, BdfTable_Normal) {
     EXPECT_EQ(TestWrapper_BuildNpuBdfTable(b), 8u);
     EXPECT_STREQ(b[0], "0000:03:00.0"); EXPECT_STREQ(b[7], "0000:0a:00.0");
 }
-
 TEST_F(TopoXmlTest, BdfTable_PartialFail) {
     g_pi[0].domain=0; g_pi[0].bdf_busid=3; g_pi[0].bdf_deviceid=0; g_pi[0].bdf_funcid=0;
     g_pi[1].domain=0; g_pi[1].bdf_busid=4; g_pi[1].bdf_deviceid=0; g_pi[1].bdf_funcid=0;
@@ -125,12 +176,15 @@ TEST_F(TopoXmlTest, BdfTable_PartialFail) {
     EXPECT_EQ(TestWrapper_BuildNpuBdfTable(b), 2u);
     EXPECT_EQ(b[2][0], '\0');
 }
-
 TEST_F(TopoXmlTest, BdfTable_NoNpu) {
     MOCKER(hal_get_npu_count).stubs().will(returnValue(0u));
     char b[64][64]; memset_s(b,sizeof(b),0,sizeof(b));
     EXPECT_EQ(TestWrapper_BuildNpuBdfTable(b), 0u);
 }
+
+/* ══════════════════════════════════════════════════════════════
+ *  三、轮询匹配
+ * ══════════════════════════════════════════════════════════════ */
 
 TEST_F(TopoXmlTest, RoundRobin_1to1) {
     MOCKER(hal_get_npu_count).stubs().will(returnValue(4u));
@@ -140,7 +194,6 @@ TEST_F(TopoXmlTest, RoundRobin_1to1) {
     EXPECT_EQ(TestWrapper_RoundRobinMatch(3,buf,h,64), 0); EXPECT_STREQ(h,"hrn5_3");
     delete[] buf;
 }
-
 TEST_F(TopoXmlTest, RoundRobin_ManyToFew) {
     MOCKER(hal_get_npu_count).stubs().will(returnValue(4u));
     char *buf = new char[16384]; TestWrapper_BuildSimpleXmlInfo(buf,2,4);
@@ -151,7 +204,6 @@ TEST_F(TopoXmlTest, RoundRobin_ManyToFew) {
     EXPECT_EQ(TestWrapper_RoundRobinMatch(3,buf,h,64), 0); EXPECT_STREQ(h,"hrn5_1");
     delete[] buf;
 }
-
 TEST_F(TopoXmlTest, RoundRobin_Consistency) {
     MOCKER(hal_get_npu_count).stubs().will(returnValue(4u));
     char *buf = new char[16384]; TestWrapper_BuildSimpleXmlInfo(buf,2,4);
@@ -161,7 +213,6 @@ TEST_F(TopoXmlTest, RoundRobin_Consistency) {
     EXPECT_STREQ(h[2],"hrn5_0"); EXPECT_STREQ(h[3],"hrn5_1");
     delete[] buf;
 }
-
 TEST_F(TopoXmlTest, RoundRobin_SingleNpu) {
     MOCKER(hal_get_npu_count).stubs().will(returnValue(1u));
     char *buf = new char[16384]; TestWrapper_BuildSimpleXmlInfo(buf,4,1);
@@ -169,18 +220,24 @@ TEST_F(TopoXmlTest, RoundRobin_SingleNpu) {
     EXPECT_EQ(TestWrapper_RoundRobinMatch(0,buf,h,64), 0); EXPECT_STREQ(h,"hrn5_0");
     delete[] buf;
 }
-
 TEST_F(TopoXmlTest, RoundRobin_NoNics) {
     MOCKER(hal_get_npu_count).stubs().will(returnValue(2u));
     char buf[16384]; memset_s(buf,sizeof(buf),0,sizeof(buf));
     char h[64]={0}; EXPECT_EQ(TestWrapper_RoundRobinMatch(0,buf,h,64), -1);
 }
 
+/* ══════════════════════════════════════════════════════════════
+ *  四、HCA→IP
+ * ══════════════════════════════════════════════════════════════ */
+
 TEST_F(TopoXmlTest, HcaToIp_NoHca) { char ip[64]={0}; EXPECT_EQ(TestWrapper_HcaToIp("nonexistent",ip,sizeof(ip)), -1); }
 TEST_F(TopoXmlTest, HcaToIp_Empty) { char ip[64]={0}; EXPECT_EQ(TestWrapper_HcaToIp("",ip,sizeof(ip)), -1); }
 
-TEST_F(TopoXmlTest, Integration_XmlNotFound) { char ip[64]={0}; EXPECT_EQ(GetRoceIpFromXml(0,ip,sizeof(ip)), -1); }
+/* ══════════════════════════════════════════════════════════════
+ *  五、集成流程
+ * ══════════════════════════════════════════════════════════════ */
 
+TEST_F(TopoXmlTest, Integration_XmlNotFound) { char ip[64]={0}; EXPECT_EQ(GetRoceIpFromXml(0,ip,sizeof(ip)), -1); }
 TEST_F(TopoXmlTest, Integration_XmlExistNoHca) {
     g_pi[0].domain=0; g_pi[0].bdf_busid=3; g_pi[0].bdf_deviceid=0; g_pi[0].bdf_funcid=0;
     g_pi[1].domain=0; g_pi[1].bdf_busid=4; g_pi[1].bdf_deviceid=0; g_pi[1].bdf_funcid=0;
@@ -190,7 +247,6 @@ TEST_F(TopoXmlTest, Integration_XmlExistNoHca) {
       "<pci busid=\"0000:03:00.0\"/>\n<pci busid=\"0000:04:00.0\"/>\n</pci>\n</cpu>\n</system>\n");
     char ip[64]={0}; EXPECT_EQ(GetRoceIpFromXml(0,ip,sizeof(ip)), -1);
 }
-
 TEST_F(TopoXmlTest, Integration_NullParams) {
     EXPECT_EQ(GetRoceIpFromXml(0,NULL,0), -1);
     EXPECT_EQ(GetRoceIpFromXml(-1,NULL,0), -1);

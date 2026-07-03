@@ -379,10 +379,14 @@ static int ParseXml(XmlInfo *info)
                         /* 自闭合 PCI → 检查是否是 NPU（PCIE 格式）
                          * 匹配 XML 中 busid 与硬件 BDF，匹配成功则加入亲和分组 */
                         char busId[MAX_NAME_LEN] = {0};
-                        if (inGroup && GetAttr(t, "busid", busId, sizeof(busId)) == 0) {
+                        bool got = GetAttr(t, "busid", busId, sizeof(busId)) == 0;
+                        fprintf(stderr, "[NPU_DBG] inGroup=%d curGrp=%u busid=[%s] got=%d nBdf=%u\n",
+                                inGroup, curGroupIdx, got ? busId : "?", got, npuBdfCount);
+                        if (inGroup && got) {
                             for (unsigned int k = 0; k < npuBdfCount; k++) {
                                 if (strcmp(busId, npuBdfs[k]) == 0) {
                                     AddNpuToGroup(&localGroups[curGroupIdx], k);
+                                    fprintf(stderr, "[NPU_DBG] => MATCHED bdfs[%u]=[%s]\n", k, npuBdfs[k]);
                                     break;
                                 }
                             }
