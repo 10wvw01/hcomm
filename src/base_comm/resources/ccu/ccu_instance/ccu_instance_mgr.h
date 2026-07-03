@@ -11,12 +11,13 @@
 #ifndef HCOMM_CCU_INSTANCE_MGR_H
 #define HCOMM_CCU_INSTANCE_MGR_H
 
+#include <memory>
 #include <mutex>
 #include <shared_mutex>
 #include <unordered_map>
 
-#include "ccu_types.h"
 #include "ccu_instance.h"
+#include "ccu_res_desc_mgr.h"
 
 namespace hcomm {
 
@@ -30,6 +31,7 @@ public:
     CcuResult Create(CcuInstanceType insType, CcuInsHandle &insHandle);
     CcuInstance *Get(CcuInsHandle insHandle) const;
     CcuResult Destroy(CcuInsHandle insHandle);
+    CcuResDescMgr &GetResDescMgr();
 
 private:
     explicit CcuInstanceMgr() = default;
@@ -44,6 +46,7 @@ private:
     CcuInsHandle instanceId_{0};
     mutable std::shared_timed_mutex insMapMutex_;
     std::unordered_map<CcuInsHandle, std::unique_ptr<CcuInstance>> insMap_{};
+    CcuResDescMgr resDescMgr_;
 };
 }; // namespace hcomm
 
