@@ -79,18 +79,19 @@ HcclResult CcuKernelMgr::Init()
     initializedFlag_ = true;
     kernelMap_.clear();
 
-    ccuVersion_ = CcuResSpecifications::GetInstance(devLogicId_).GetCcuVersion();
-    if (ccuVersion_ == CcuVersion::CCU_V1) {
-        HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV1");
-        insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV1>();
-    } else if (ccuVersion_ == CcuVersion::CCU_V2) {
+    CHK_RET(CcuDevMgrImp::GetCcuVersion(devLogicId_, ccuVersion_));
+    if (ccuVersion_ == CcuVersion::CCU_V2) {
         HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV2");
         insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV2>();
-    } else {
-        HCCL_ERROR("[CcuKernelMgr][%s] Invalid chip type.", __func__);
-        return HcclResult::HCCL_E_NOT_SUPPORT;
+        return HcclResult::HCCL_SUCCESS;
     }
 
+    if (ccuVersion_ == CcuVersion::INVALID) {
+        HCCL_RUN_WARNING("[CcuKernelMgr][%s] Invalid chip type.", __func__);
+    }
+    
+    HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV1");
+    insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV1>();
     return HcclResult::HCCL_SUCCESS;
 }
 
