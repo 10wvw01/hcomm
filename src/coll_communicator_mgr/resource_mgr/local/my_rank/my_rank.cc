@@ -17,6 +17,7 @@
 #include "env_config/env_config.h"
 #include "channel_process.h"
 #include "ccu_device_res.h"
+#include "ccu_res_desc_mgr.h"
 #include "ccu_log.h"
 #include "dlprof_function.h"
 #include "config_log.h"
@@ -925,4 +926,3 @@ CollCommConfigConsistency &MyRank::GetCollCommConfigConsistency()
 }
 
 } // namespace hccl
-
