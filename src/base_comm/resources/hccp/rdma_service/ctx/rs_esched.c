@@ -62,7 +62,6 @@ STATIC void RsEschedCleanAllResource(struct rs_cb *rscb)
 {
     struct RsUbDevCb *devCbCurr = NULL;
     struct RsUbDevCb *devCbNext = NULL;
-    int ret;
 
     RS_PTHREAD_MUTEX_LOCK(&rscb->mutex);
 
