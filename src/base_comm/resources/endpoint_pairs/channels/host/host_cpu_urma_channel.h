@@ -13,6 +13,8 @@
 #include "../channel.h"
 #include <mutex>
 #include "urma_types.h"
+#include "hcomm/hcomm_exception_notify.h"
+#include "host_task_id_mgr.h"
 
 // Orion
 #include "../../../../../../src/legacy/ascend950/unified_platform/resource/socket/socket.h"
@@ -57,6 +59,8 @@ private:
     HcclResult UrmaPostJettySendWr(urma_opcode_t opcode, void *dst, const void *src, uint64_t len);
     HcclResult GetSplitNum(uint64_t len, uint64_t maxJettyWrDataLen, uint64_t &splitNum);
     HcclResult GetLocalAndRemoteSeg(urma_opcode_t opcode, void *dst, const void *src, uint64_t len, u64 &localSeg, u64 &remoteSeg);
+    uint64_t AllocWrId();
+    void ReportExceptionCr(const urma_cr_t &cr) const;
 
 private:
     // --------------------- 入参 ---------------------
@@ -90,6 +94,7 @@ private:
     bool Onetime_{false};
     DevBaseAttr devBaseAttr_{};
     uint32_t devicePhyId_{};
+    uint64_t nextWrId_{1};
 };
 
 } // namespace hcomm

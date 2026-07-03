@@ -10,11 +10,16 @@
 
 #include "aicpu_thread_process.h"
 #include <iomanip>
+#include <unistd.h>
+#include "base_thread_cqe_monitor.h"
+#include "aicpu_daemon_service.h"
+#include "adapter_hal_pub.h"
 
 using namespace hccl;
 
 std::mutex AicpuThreadProcess::mutex_;
 std::vector<std::shared_ptr<hccl::Thread>> AicpuThreadProcess::threads_;
+std::once_flag AicpuThreadProcess::bgThreadFlag_;
 
 HcclResult AicpuThreadProcess::InitThreads(ThreadMgrAicpuParam *param)
 {
@@ -45,6 +50,12 @@ HcclResult AicpuThreadProcess::AicpuThreadInit(ThreadMgrAicpuParam *param)
     CHK_RET(hrtSetlocalDevice(param->deviceLogicId));
     CHK_RET(hrtSetlocalDeviceType(static_cast<DevType>(param->deviceType)));
     std::lock_guard<std::mutex> addLock(mutex_);
+
+    std::call_once(bgThreadFlag_, [&param]() {
+        (void)StartBackGroundThread(static_cast<u32>(param->deviceLogicId));
+    });
+    hcomm::BaseThreadCqeMonitor::GetInstance().Resume();
+
     HcclResult ret = InitThreads(param);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[AicpuThreadProcess][AicpuIndOpThreadInit]errNo[0x%016llx] Failed to init threads",
@@ -72,6 +83,10 @@ HcclResult AicpuThreadProcess::AicpuThreadDestroy(ThreadMgrAicpuParam *param)
         // 从容器中移除，shared_ptr 自动释放对象
         threads_.erase(it);
         HCCL_DEBUG("[AicpuThreadProcess][%s] destroyed thread handle[0x%llx]", __func__, handle);
+    }
+
+    if (threads_.empty()) {
+        (void)StopBackGroundThread();
     }
 
     HCCL_INFO("[AicpuThreadProcess][%s] success", __func__);
@@ -131,5 +146,57 @@ HcclResult AicpuThreadProcess::AicpuThreadSupplementNotify(ThreadMgrAicpuParam *
 
     HCCL_INFO("[HcclCommAicpu][%s] comm identifier[%s], init threads num[%u] success",
         __func__, hcomId.c_str(), threadNum);
+    return HCCL_SUCCESS;
+}
+
+std::vector<std::shared_ptr<hccl::Thread>> AicpuThreadProcess::GetAllThreads()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    return threads_;
+}
+
+HcclResult AicpuThreadProcess::StartBackGroundThread(u32 deviceLogicId)
+{
+    if (!IsSupportStartMC2MaintenanceThread()) {
+        HCCL_WARNING("[AicpuThreadProcess][StartBackGroundThread] driver does not support MC2 maintenance thread, "
+            "skip background thread");
+        return HCCL_SUCCESS;
+    }
+
+    unsigned int hostPid = 0;
+    unsigned int vfId = 0;
+    HcclResult ret = HrtHalDrvQueryProcessHostPid(getpid(), nullptr, &vfId, &hostPid, nullptr);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_WARNING("[AicpuThreadProcess][StartBackGroundThread] HrtHalDrvQueryProcessHostPid fail, ret[0x%016llx]",
+            HCCL_ERROR_CODE(ret));
+        return ret;
+    }
+
+    hcomm::BaseThreadCqeMonitor::GetInstance().Init(deviceLogicId, hostPid, vfId);
+    Hccl::AicpuDaemonService::GetInstance().Register(&hcomm::BaseThreadCqeMonitor::GetInstance());
+
+    static auto commandToBackGroud = Hccl::CommandToBackGroud::Default;
+    static auto daemonServiceRun = [](void *info) {
+        Hccl::AicpuDaemonService::GetInstance().ServiceRun(info);
+    };
+    static auto daemonServiceStop = [](void *info) {
+        Hccl::AicpuDaemonService::GetInstance().ServiceStop(info);
+    };
+
+    ret = hrtHalStartMC2MaintenanceThread(daemonServiceRun, &commandToBackGroud, daemonServiceStop,
+        &commandToBackGroud);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_WARNING("[AicpuThreadProcess][StartBackGroundThread] hrtHalStartMC2MaintenanceThread fail, "
+        "ret[0x%016llx]", HCCL_ERROR_CODE(ret)), ret);
+
+    HCCL_RUN_INFO("[AicpuThreadProcess][StartBackGroundThread] success, devId[%u], hostPid[%u], vfId[%u]",
+        deviceLogicId, hostPid, vfId);
+    return HCCL_SUCCESS;
+}
+
+HcclResult AicpuThreadProcess::StopBackGroundThread()
+{
+    hcomm::BaseThreadCqeMonitor::GetInstance().Stop();
+    HCCL_RUN_INFO("[AicpuThreadProcess][StopBackGroundThread] CQE monitor stopped, background thread keeps running");
     return HCCL_SUCCESS;
 }

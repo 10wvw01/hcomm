@@ -48,6 +48,8 @@ public:
                          u64                        &dbAddr,
                          u64                        &dbValue);
 
+    const RdmaCqContextLite &GetCqContext() const { return cqContext; }
+
 private:
     void ParseSqContext(std::vector<char>& data);
     void ParseCqContext(std::vector<char>& data);

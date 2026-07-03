@@ -14,6 +14,7 @@ set(src_list
     hcomm_c_adpt.cc
     endpoint_map.cc
     hccl_comm_socket_c_adpt.cc
+    hcomm_exception_notify_c_adpt.cc
 )
 
 if(ENABLE_EXPERIMENTAL)
@@ -43,6 +44,7 @@ if(TARGET ccl_kernel)
         aicpu_ts_primitives_c_adpt.cc
         aicpu_ts_sync_data_c_adpt.cc
         aicpu_ts_diag_c_adapt.cc
+        hcomm_exception_notify_c_adpt.cc
     )
     target_include_directories(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}

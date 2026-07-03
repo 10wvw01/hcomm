@@ -12,6 +12,7 @@
 #ifndef __AICPU_THREAD_PROCESS_H__
 #define __AICPU_THREAD_PROCESS_H__
 
+#include <mutex>
 #include "common.h"
 #include "aicpu_launch_manager.h"
 #include "aicpu_ts_thread.h"
@@ -23,10 +24,14 @@ public:
     static HcclResult AicpuThreadInit(ThreadMgrAicpuParam *param);
     static HcclResult AicpuThreadDestroy(ThreadMgrAicpuParam *param);
     static HcclResult AicpuThreadSupplementNotify(ThreadMgrAicpuParam *param);
+    static std::vector<std::shared_ptr<hccl::Thread>> GetAllThreads();
 private:
     static HcclResult ResumeThread(ThreadMgrAicpuParam *param,
         std::vector<std::shared_ptr<hccl::Thread>> &outThreads, bool isSupplementNotify);
+    static HcclResult StartBackGroundThread(u32 deviceLogicId);
+    static HcclResult StopBackGroundThread();
     static std::mutex mutex_;
     static std::vector<std::shared_ptr<hccl::Thread>> threads_;
+    static std::once_flag bgThreadFlag_;
 };
 #endif // __AICPU_THREAD_PROCESS_H__

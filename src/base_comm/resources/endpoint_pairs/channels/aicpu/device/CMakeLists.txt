@@ -14,6 +14,7 @@ set(src_list
     aicpu_ts_urma_channel_kernel.cc
     dev_aicpu_ts_hccs_channel.cc
     dev_aicpu_ts_roce_channel_v2.cc
+    dev_cq_monitor_registry.cc
 )
 
 if(TARGET ccl_kernel)

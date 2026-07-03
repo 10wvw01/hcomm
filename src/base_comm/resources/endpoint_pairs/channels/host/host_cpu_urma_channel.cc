@@ -14,6 +14,9 @@
 #include "hcomm_res.h"
 #include "hcomm_adapter_urma.h"
 #include "urma_api.h"
+#include "exception_callback_mgr.h"
+#include "securec.h"
+#include "log.h"
 
 // Orion
 #include "coll_alg_param.h"
@@ -308,7 +311,7 @@ HcclResult HostCpuUrmaChannel::UrmaPostJettySendWr(urma_opcode_t opcode, void *d
     urmaWriteWr.flag.bs.complete_enable = 0;
     urmaWriteWr.flag.bs.inline_flag = 0;
     urmaWriteWr.tjetty = reinterpret_cast<urma_target_jetty_t*>(connections_[0]->GetTJettyVa());
-    urmaWriteWr.user_ctx = 0; // 跟ibvs中的wr_id对应
+    urmaWriteWr.user_ctx = AllocWrId(); // 跟ibvs中的wr_id对应
     urmaWriteWr.next = nullptr;
 
     //  获取切片数量
@@ -366,6 +369,38 @@ HcclResult hcomm::HostCpuUrmaChannel::Read(void *dst, const void *src, uint64_t 
     return HCCL_SUCCESS;
 }
 
+uint64_t HostCpuUrmaChannel::AllocWrId()
+{
+    uint64_t wrId = nextWrId_++;
+    uint64_t channelHandle = reinterpret_cast<uint64_t>(this);
+    (void)HostTaskIdMgr::GetInstance().Register(channelHandle, wrId);
+    return wrId;
+}
+
+void HostCpuUrmaChannel::ReportExceptionCr(const urma_cr_t &cr) const
+{
+    uint64_t channelHandle = reinterpret_cast<uint64_t>(this);
+    uint32_t taskId = 0;
+    (void)HostTaskIdMgr::GetInstance().GetTaskId(channelHandle, cr.user_ctx, taskId);
+
+    HcommExceptionInfo exInfo{};
+    exInfo.taskId = taskId;
+    exInfo.thread = 0;
+    exInfo.channel = channelHandle;
+    exInfo.retCode = static_cast<uint32_t>(cr.status);
+    exInfo.expandIfo.type = HCOMM_EXCEPTION_UB_HOST;
+    static_assert(sizeof(UBExDetailInfo) >= sizeof(urma_cr_t), "UBExDetailInfo too small for urma_cr_t");
+    errno_t sret = memcpy_s(exInfo.expandIfo.detail.ubInfo.crStatus, sizeof(UBExDetailInfo), &cr, sizeof(urma_cr_t));
+    if (sret != EOK) {
+        HCCL_ERROR("[HostCpuUrmaChannel][ReportExceptionCr] memcpy_s urma_cr_t fail, user_ctx[%llu], status[%d]",
+            cr.user_ctx, cr.status);
+    }
+
+    HCCL_ERROR("[HostCpuUrmaChannel][ReportExceptionCr] user_ctx[%llu], taskId[%u], cr.status[%d]",
+        cr.user_ctx, taskId, cr.status);
+    ExceptionCallbackMgr::GetInstance().NotifyAll(exInfo);
+}
+
 HcclResult hcomm::HostCpuUrmaChannel::ChannelFence()
 {
     std::lock_guard<std::mutex> lock(fenceMutex_);
@@ -391,6 +426,7 @@ HcclResult hcomm::HostCpuUrmaChannel::ChannelFence()
             for (uint32_t i = 0; i < actualNum32; i++) {
                 if (wc[i].status != URMA_CR_SUCCESS) {
                     HCCL_ERROR("[HostCpuUrmaChannel::%s] urma_poll_jfc error. wc[%u] status:%d", __func__, i, wc[i].status);
+                    ReportExceptionCr(wc[i]);
                     return HCCL_E_NETWORK;
                 }
             }
@@ -407,6 +443,7 @@ HcclResult hcomm::HostCpuUrmaChannel::ChannelFence()
     }
 
     wqeNum_ = 0; // 所有wqe都已完成，重置计算器
+    HostTaskIdMgr::GetInstance().RemoveByChannel(reinterpret_cast<uint64_t>(this));
     fenceFlag_ = true;
     return HCCL_SUCCESS;
 }

@@ -16,6 +16,8 @@
 #include "exception_handler.h"
 #include "cpu_roce_endpoint.h"
 #include "adapter_error_manager_pub.h"
+#include "exception_callback_mgr.h"
+#include "securec.h"
 
 // Orion
 #include "orion_adapter_hccp.h"
@@ -663,7 +665,7 @@ HcclResult HostCpuRoceChannel::IbvPostRecv() const {
 }
 
 HcclResult HostCpuRoceChannel::PrepareNotifyWrResource(
-    uint32_t qpIdx, const uint64_t len, const uint32_t remoteNotifyIdx, struct ibv_send_wr &notifyRecordWr, Hccl::TaskParam &taskParam) const
+    uint32_t qpIdx, const uint64_t len, const uint32_t remoteNotifyIdx, struct ibv_send_wr &notifyRecordWr, Hccl::TaskParam &taskParam)
 {
     taskParam.beginTime                = hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     if (remoteNotifyIdx >= remoteDpuNotifyIds_.size()) {
@@ -687,7 +689,7 @@ HcclResult HostCpuRoceChannel::PrepareNotifyWrResource(
     notifyRecordWr.imm_data     = dpuNotifyId;
     notifyRecordWr.next         = nullptr;
     notifyRecordWr.num_sge      = 1;
-    notifyRecordWr.wr_id        = qpIdx; // 用户定义工作请求id，建议：设为有意义的值
+    notifyRecordWr.wr_id        = AllocWrId();
     notifyRecordWr.wr.rdma.rkey = rmtRmaBuffers_[0]->GetRkey();                               // 远端秘钥
     notifyRecordWr.wr.rdma.remote_addr = static_cast<uint64_t>(rmtRmaBuffers_[0]->GetAddr()); // 远端地址
 
@@ -734,7 +736,7 @@ HcclResult HostCpuRoceChannel::BuildNotifyWrHybird(const uint32_t remoteNotifyId
     notifRecordWr.send_flags            = IBV_SEND_SIGNALED;
     notifRecordWr.next                  = nullptr;
     notifRecordWr.num_sge               = 1;
-    notifRecordWr.wr_id                 = 0;
+    notifRecordWr.wr_id                 = AllocWrId();
     notifRecordWr.wr.rdma.rkey          = remoteMemMsg_[type].lkey;
     notifRecordWr.wr.rdma.remote_addr   = reinterpret_cast<uint64_t>(remoteMemMsg_[type].addr);
 
@@ -830,6 +832,7 @@ HcclResult HostCpuRoceChannel::NotifyWait(const uint32_t localNotifyIdx, const u
             if (actualNum > 0 && wc.imm_data == dpuNotifyId) {
                 if (wc.status != IBV_WC_SUCCESS) {
                     HCCL_ERROR("[HostCpuRoceChannel][%s] ibv_poll_cq return wc.status[%d].", __func__, wc.status);
+                    ReportExceptionCqe(wc);
                     return ReportWcStatusError(wc.status);
                 }
                 HCCL_INFO("[HostCpuRoceChannel::NotifyWait] poll cq success");
@@ -870,6 +873,38 @@ HcclResult HostCpuRoceChannel::ReportWcStatusError(enum ibv_wc_status status)
     return HCCL_E_NETWORK;
 }
 
+uint64_t HostCpuRoceChannel::AllocWrId() const
+{
+    uint64_t wrId = nextWrId_++;
+    uint64_t channelHandle = reinterpret_cast<uint64_t>(this);
+    (void)HostTaskIdMgr::GetInstance().Register(channelHandle, wrId);
+    return wrId;
+}
+
+void HostCpuRoceChannel::ReportExceptionCqe(const struct ibv_wc &wc) const
+{
+    uint64_t channelHandle = reinterpret_cast<uint64_t>(this);
+    uint32_t taskId = 0;
+    (void)HostTaskIdMgr::GetInstance().GetTaskId(channelHandle, wc.wr_id, taskId);
+
+    HcommExceptionInfo exInfo{};
+    exInfo.taskId = taskId;
+    exInfo.thread = 0;
+    exInfo.channel = channelHandle;
+    exInfo.retCode = static_cast<uint32_t>(wc.status);
+    exInfo.expandIfo.type = HCOMM_EXCEPTION_ROCE_HOST;
+    static_assert(sizeof(RoCEExDetailInfo) >= sizeof(struct ibv_wc), "RoCEExDetailInfo too small for ibv_wc");
+    errno_t sret = memcpy_s(exInfo.expandIfo.detail.roceInfo.wc, sizeof(RoCEExDetailInfo), &wc, sizeof(struct ibv_wc));
+    if (sret != EOK) {
+        HCCL_ERROR("[HostCpuRoceChannel][ReportExceptionCqe] memcpy_s ibv_wc fail, wr_id[%llu], status[%d]",
+            wc.wr_id, wc.status);
+    }
+
+    HCCL_ERROR("[HostCpuRoceChannel][ReportExceptionCqe] wr_id[%llu], taskId[%u], wc.status[%d], opcode[%d]",
+        wc.wr_id, taskId, wc.status, wc.opcode);
+    ExceptionCallbackMgr::GetInstance().NotifyAll(exInfo);
+}
+
 HcclResult HostCpuRoceChannel::PrepareWriteWrResource(const void *dst, const void *src, const uint64_t len,
     const uint32_t remoteNotifyIdx, struct ibv_send_wr &writeWithNotifyWr, Hccl::TaskParam &taskParam) const
 {
@@ -903,7 +938,7 @@ HcclResult HostCpuRoceChannel::PrepareWriteWrResource(const void *dst, const voi
     writeWithNotifyWr.send_flags          = IBV_SEND_SIGNALED;
     writeWithNotifyWr.next                = nullptr;
     writeWithNotifyWr.num_sge             = 1;
-    writeWithNotifyWr.wr_id               = 0;
+    writeWithNotifyWr.wr_id               = AllocWrId();
     writeWithNotifyWr.imm_data            = dpuNotifyId;
     writeWithNotifyWr.wr.rdma.rkey        = rmtRmaBuffers_[rmtIdx]->GetRkey();
     writeWithNotifyWr.wr.rdma.remote_addr = reinterpret_cast<uint64_t>(dst);
@@ -1024,7 +1059,7 @@ void HostCpuRoceChannel::BuildRdmaWr(const char *caller, ibv_wr_opcode opcode, v
     wr.send_flags          = (fenceFlag_ == true ? (IBV_SEND_SIGNALED | IBV_SEND_FENCE) : IBV_SEND_SIGNALED);
     wr.next                = nullptr;
     wr.num_sge             = 1;
-    wr.wr_id               = 0;
+    wr.wr_id               = AllocWrId();
     wr.wr.rdma.rkey        = rmtRmaBuffers_[rmtIdx]->GetRkey();
     wr.wr.rdma.remote_addr = reinterpret_cast<uint64_t>(remoteAddr);
 }
@@ -1244,6 +1279,7 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
                 for (int j = 0; j < actualNum; j++) {
                     if (wc[j].status != IBV_WC_SUCCESS) {
                         HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%d] status: %d.", __func__, j, wc[j].status);
+                        ReportExceptionCqe(wc[j]);
                         return HCCL_E_NETWORK;
                     }
                 }
@@ -1262,6 +1298,7 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
         wqeNums_[i] = 0; // 所有的wqe都已经完成，重置计数器
         HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. wqeNums_[%u]=%d.", __func__, i, wqeNums_[i]);
     }
+    HostTaskIdMgr::GetInstance().RemoveByChannel(reinterpret_cast<uint64_t>(this));
     fenceFlag_ = true;
     return HCCL_SUCCESS;
 }
@@ -1654,7 +1691,7 @@ HcclResult HostCpuRoceChannel::WriteWithNotifyHybrid(
     dataSge.length = len;
     dataSge.lkey = localRmaBuffers_[0]->GetLkey();
     
-    dataWr.wr_id = 0;
+    dataWr.wr_id = AllocWrId();
     dataWr.opcode = IBV_WR_RDMA_WRITE;
     dataWr.send_flags = IBV_SEND_SIGNALED;  // 需要 CQE 确认完成
     dataWr.sg_list = &dataSge;
@@ -1667,7 +1704,7 @@ HcclResult HostCpuRoceChannel::WriteWithNotifyHybrid(
     notifySge.length = localMemMsg_[hccl::NOTIFY_SRC_MEM].len;
     notifySge.lkey = localMemMsg_[hccl::NOTIFY_SRC_MEM].lkey;  // 使用本地 buffer 的 lkey
     
-    notifyWr.wr_id = 1;
+    notifyWr.wr_id = AllocWrId();
     notifyWr.opcode = IBV_WR_RDMA_WRITE;
     notifyWr.send_flags = IBV_SEND_SIGNALED;
     notifyWr.sg_list = &notifySge;

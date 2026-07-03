@@ -57,6 +57,18 @@ void RoceTransportLiteImpl::Init(std::vector<char> &uniqueId)
     ParseConnVec(connUniqueIds);
 }
 
+std::vector<RdmaCqContextLite> RoceTransportLiteImpl::GetCqContexts() const
+{
+    std::vector<RdmaCqContextLite> result;
+    result.reserve(connVec_.size());
+    for (const auto &conn : connVec_) {
+        if (conn != nullptr) {
+            result.push_back(conn->GetCqContext());
+        }
+    }
+    return result;
+}
+
 void RoceTransportLiteImpl::ParseLocNotifyVec(std::vector<char> &data)
 {
     if (notifyNum_ == 0) {
