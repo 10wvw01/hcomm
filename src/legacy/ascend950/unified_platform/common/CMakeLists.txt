@@ -27,7 +27,7 @@ if(TARGET hccl_v2)
     )
 endif()
 
-if(TARGET ccl_kernel)
+if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
     target_sources(ccl_kernel PRIVATE
             dev_capability.cc
             dlhal_function_v2.cc

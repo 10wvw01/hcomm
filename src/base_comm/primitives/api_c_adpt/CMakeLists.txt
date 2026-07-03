@@ -38,7 +38,7 @@ if(TARGET hcomm)
     endif()
 endif()
 
-if(TARGET ccl_kernel)
+if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
     target_sources(ccl_kernel PRIVATE
         aicpu_ts_primitives_c_adpt.cc
         aicpu_ts_sync_data_c_adpt.cc

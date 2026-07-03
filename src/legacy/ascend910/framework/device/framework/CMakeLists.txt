@@ -19,7 +19,7 @@ set(src_list
     aicpu_cache_manager.cc
 )
 
-if(TARGET ccl_kernel)
+if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
     target_sources(ccl_kernel PRIVATE
         ${src_list}
     )
