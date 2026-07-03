@@ -44,6 +44,7 @@ protected:
     virtual void SetUp()
     {
         std::cout << "A Test case in RankGraphBuilderTest SetUP" << std::endl;
+        GlobalMockObject::reset();
         PhyTopo::GetInstance()->Clear();
     }
 
@@ -51,6 +52,7 @@ protected:
     {
         PhyTopo::GetInstance()->Clear();
         GlobalMockObject::verify();
+        GlobalMockObject::reset();
         std::cout << "A Test case in RankGraphBuilderTest TearDown" << std::endl;
     }
 };
@@ -124,6 +126,7 @@ TEST_F(RankGraphBuilderTest, Ut_BuildFromRankTable_When_NetLayerInconsistent_Exp
 {
     // 校验BuildFromRankTable的Add(RankId, Peer)
     // when
+    MOCKER_CPP(&PhyTopoBuilder::Build).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     MOCKER_CPP(&RankGraph::InitInnerRanks).stubs().will(ignoreReturnValue());
     MOCKER_CPP(&DetourService::InsertDetourLinks).stubs().with(mockcpp::any()).will(ignoreReturnValue());
     MOCKER_CPP(&RankGraphBuilder::BuildPeer2PeerLinks).stubs().will(ignoreReturnValue());
@@ -134,7 +137,7 @@ TEST_F(RankGraphBuilderTest, Ut_BuildFromRankTable_When_NetLayerInconsistent_Exp
     rankTable.ranks[0].rankLevelInfos.emplace_back(test::MakeRankLevel(2, "missing-layer", NetType::CLOS, {
         test::MakeAddress("192.168.200.1", {"0/1"}),
     }));
-    EXPECT_THROW(rankGraphBuilder.RecoverBuild(rankTable, test::MakeTwoPeerClosTopo(), 0), InvalidParamsException);
+    EXPECT_THROW(rankGraphBuilder.Build(rankTable, "topo.json", 0), InvalidParamsException);
 }
 
 TEST_F(RankGraphBuilderTest, ut_Build_When_4pRankTable_Expect_Success)
@@ -199,8 +202,10 @@ TEST_F(RankGraphBuilderTest, Ut_RankGraphBuilderRecoverBuild_When_Invalid_Expect
 
 TEST_F(RankGraphBuilderTest, Ut_RankGraphBuilderBuild_When_Empty_Expect_InvalidParamsException)
 {
+    PhyTopo::GetInstance()->initFlag = false;
     std::string rankTable;
     RankGraphBuilder rankGraphBuilder;
     std::string topoPath;
     EXPECT_THROW(rankGraphBuilder.Build(rankTable, topoPath, 0), InvalidParamsException);
+    PhyTopo::GetInstance()->initFlag = true;
 }
