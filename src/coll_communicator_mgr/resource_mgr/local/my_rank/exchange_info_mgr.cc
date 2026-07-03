@@ -53,16 +53,20 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
         roles.push_back(hcommDescs[i].role);
     }
 
-    // 校验HComm信息
-    CHK_RET(CheckHcommInfo(channelDescs, hcommDescs, sockets, remoteRanks, roles, newChannels));
-    // 交换HCCL算子信息 ======
     bool isHostLoc = (channelDescs[0].localEndpoint.loc.locType == ENDPOINT_LOC_TYPE_HOST);
     HCCL_INFO("[BatchExchangeAndCheckConsistency] isHostLoc[%d], engine[%s]", isHostLoc,
         GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
+
+    // host 网卡使用 Socket 同步收发接口
     if (isHostLoc && engine == COMM_ENGINE_CPU) {
-        // host 网卡使用 Peer 模式同步收发接口
+        // 校验HComm信息
+        CHK_RET(CheckHcommInfo(channelDescs, hcommDescs, sockets, remoteRanks, roles, newChannels, false));
+        // 交换HCCL算子信息
         CHK_RET(ExchangeUserInfo(sockets, remoteRanks, roles, collCommConfigConsistency));
     } else {
+        // 校验HComm信息
+        CHK_RET(CheckHcommInfo(channelDescs, hcommDescs, sockets, remoteRanks, roles, newChannels, true));
+        // 交换HCCL算子信息
         CHK_RET(ExchangeUserInfoAsync(sockets, remoteRanks, roles, collCommConfigConsistency));
     }
     CHK_RET(collCommConfigConsistency.ResetExchangeInfo());
@@ -76,7 +80,8 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
     const std::vector<Hccl::Socket*> &sockets,
     const std::vector<u32> &remoteRanks,
     const std::vector<HcommSocketRole> &roles,
-    const std::vector<std::pair<u32, u32>> &newChannels)
+    const std::vector<std::pair<u32, u32>> &newChannels,
+    bool isAsync)
 {
     s32 deviceLogicId = 0;
     (void)hrtGetDeviceRefresh(&deviceLogicId);
@@ -116,13 +121,13 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
             remoteFrames.resize(newSockets.size());
             CHK_RET(BatchExchangeFixedData(newSockets, newRemoteRanks, newRoles,
                 reinterpret_cast<const u8*>(&localFrame), static_cast<u32>(frameLenV2),
-                reinterpret_cast<u8*>(remoteFrames.data()), static_cast<u32>(frameLenV2)));
+                reinterpret_cast<u8*>(remoteFrames.data()), static_cast<u32>(frameLenV2), isAsync));
         } else {
             checkSocketSize = sockets.size();
             remoteFrames.resize(sockets.size());
             CHK_RET(BatchExchangeFixedData(sockets, remoteRanks, roles,
                 reinterpret_cast<const u8*>(&localFrame), static_cast<u32>(frameLenV2),
-                reinterpret_cast<u8*>(remoteFrames.data()), static_cast<u32>(frameLenV2)));
+                reinterpret_cast<u8*>(remoteFrames.data()), static_cast<u32>(frameLenV2), isAsync));
         }
        
         // ====== 逐个比对CheckFrameV2（精确报错：环境变量名/子通信域参数名等）======
@@ -195,7 +200,7 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoAsync(
     std::vector<u32> remoteExchangeInfoLens(sockets.size(), 0);
     CHK_RET(BatchExchangeFixedData(sockets, remoteRanks, roles,
         reinterpret_cast<const u8*>(&localExchangeInfoLen), sizeof(u32),
-        reinterpret_cast<u8*>(remoteExchangeInfoLens.data()), sizeof(u32)));
+        reinterpret_cast<u8*>(remoteExchangeInfoLens.data()), sizeof(u32), true));
 
     // 交换info数据（长度可能不同，需逐个收发）
     std::vector<std::vector<u8>> remoteUserDatas(sockets.size());
@@ -244,8 +249,17 @@ HcclResult ExchangeInfoMgr::BatchExchangeFixedData(
     const std::vector<u32> &remoteRanks,
     const std::vector<HcommSocketRole> &roles,
     const u8 *sendData, u32 sendLen,
-    u8 *recvData, u32 recvLen)
+    u8 *recvData, u32 recvLen, bool isAsync)
 {
+    if (!isAsync) {
+        // 使用 Socket 同步收发接口
+        for (u32 i = 0; i < sockets.size(); i++) {
+            sockets[i]->Send(sendData, sendLen);
+            sockets[i]->Recv(recvData + i * recvLen, recvLen);
+        }
+        return HCCL_SUCCESS;
+    }
+
     CHK_RET(WaitAllAsyncComplete(sockets, remoteRanks));
     // SERVER先Recv/CLIENT先Send
     for (u32 i = 0; i < sockets.size(); i++) {
