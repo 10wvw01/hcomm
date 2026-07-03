@@ -123,7 +123,8 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
     std::vector<HcommChannelDesc> hcommDescVec;
     hcommDescVec.push_back(hcommDesc);
     ExchangeInfoMgr exchangeInfoMgr;
-    ret = exchangeInfoMgr.BatchExchangeAndCheckConsistency(channelDescs, hcommDescVec, 1, collCommConfigConsistency, "test_tag");
+    ret = exchangeInfoMgr.BatchExchangeAndCheckConsistency(
+        channelDescs, hcommDescVec, 1, collCommConfigConsistency, "test_tag", COMM_ENGINE_AICPU_TS);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
@@ -169,6 +170,6 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
     // 交换信息
     ExchangeInfoMgr exchangeInfoMgr;
     ret = exchangeInfoMgr.BatchExchangeAndCheckConsistency(
-        channelDescs, hcommDescVec, 1, collCommConfigConsistency, "test_tag");
+        channelDescs, hcommDescVec, 1, collCommConfigConsistency, "test_tag", COMM_ENGINE_CPU);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
