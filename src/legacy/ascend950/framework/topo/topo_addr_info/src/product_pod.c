@@ -14,14 +14,12 @@
 #include "rank_info_types.h"
 #include "hal.h"
 #include "topo.h"
-#include "host_rdma.h"
 #include "eid_util.h"
 #include "securec.h"
 
 #define MAX_POD_ROOTINFO_LEN (2048)
 #define PRODUCT_MESH_LEVEL (0)
 #define PRODUCT_CLOS_LEVEL (1)
-#define PRODUCT_ROCE_LEVEL (3)
 #define MAX_MESH_PORT_ID (9)
 #define NPU_NUM (8)
 
@@ -195,6 +193,7 @@ int PodGetRootinfo(int npu_id, unsigned mainboard_id, void *buf, size_t *len)
     Rank rank;
     NetLayer layerMesh;
     NetLayer layerClos;
+    NetLayer layerRoce;
     RootInfoInit(&rootinfo);
     
     TopoGetFilePath(mainboard_id, rootinfo.topo_file_path, MAX_TOPO_PATH_LEN);
@@ -212,6 +211,12 @@ int PodGetRootinfo(int npu_id, unsigned mainboard_id, void *buf, size_t *len)
     if (ProcessLayerClos(npu_id, mainboard_id, &layerClos, &ueList, &spod_info) == 0) {
         RankAddNetLayer(&rank, &layerClos);
     }
+
+    /* L3 RoCE 层：当 XML 提供 IP 时追加 */
+    if (ProcessLayerRoce(npu_id, &layerRoce) == 0) {
+        RankAddNetLayer(&rank, &layerRoce);
+    }
+
     RootInfoAddRank(&rootinfo, &rank);
     char* rootinfo_buf = RootInfoToString(&rootinfo);
     if (rootinfo_buf == NULL) {
