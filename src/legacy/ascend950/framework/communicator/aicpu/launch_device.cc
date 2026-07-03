@@ -35,19 +35,17 @@ void GetKernelFilePath(std::string &binaryPath)
     HCCL_DEBUG("[GetKernelFilePath]kernel folder path[%s]", binaryPath.c_str());
 }
 
-void LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType optionType, uint32_t cpuKernelMode,
+HcclResult LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType optionType, uint32_t cpuKernelMode,
                         aclrtBinHandle &binHandle)
 {
-    if(binPath == nullptr)
-    {
-        THROW<InvalidParamsException>(StringFormat("[LoadBinaryFromFile]binary path is nullptr", binPath));
-    }
+    CHK_PRT_RET(binPath == nullptr,
+        HCCL_ERROR("[Load][Binary]binary path is nullptr"),
+        HCCL_E_PTR);
+
     char realPath[PATH_MAX] = {0};
-    if(realpath(binPath, realPath) == nullptr)
-    {
-        THROW<InvalidParamsException>(StringFormat("[LoadBinaryFromFile]binPath:%s is not a valid real path,"
-                                                   "err[%d]", binPath,errno));
-    }
+    CHK_PRT_RET(realpath(binPath, realPath) == nullptr,
+        HCCL_ERROR("LoadBinaryFromFile: %s is not a valid real path, err[%d]", binPath, errno),
+        HCCL_E_INTERNAL);
     HCCL_INFO("[LoadBinaryFromFile]realPath: %s", realPath);
 
     aclrtBinaryLoadOptions loadOptions = {0};
@@ -58,11 +56,11 @@ void LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType optionTyp
     option.value.cpuKernelMode = cpuKernelMode;
     // ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE
     aclError aclRet = aclrtBinaryLoadFromFile(realPath, &loadOptions, &binHandle);
-    if(aclRet != ACL_SUCCESS)
-    {
-        THROW<RuntimeApiException>(StringFormat("[LoadBinaryFromFile]:errNo[0x%016llx]load binary from file error.",
-                                                aclRet));
-    }
+    CHK_PRT_RET(aclRet != ACL_SUCCESS,
+        HCCL_ERROR("[LoadBinaryFromFile]errNo[0x%016llx] load binary from file error.", aclRet),
+        HCCL_E_OPEN_FILE_FAILURE);
+
+    return HCCL_SUCCESS;
 }
 
 AicpuBinaryHolder::AicpuBinaryHolder(): handle_(nullptr), loaded_(false)
@@ -109,10 +107,10 @@ void AicpuBinaryHolder::Load()
     GetKernelFilePath(jsonPath);
     jsonPath += "ccl_kernel.json";
     aclrtBinHandle tempHandle = nullptr;
-    LoadBinaryFromFile(jsonPath.c_str(),
+    CHK_RET(LoadBinaryFromFile(jsonPath.c_str(),
         ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE,
         0,
-        tempHandle);
+        tempHandle));
     handle_ = tempHandle;
     loaded_ = true; // 提前设置loaded_为true，确保下方触发异常后aicpuKernelGuard里面能正确释放handle_资源
     LoadCleanupGuard aicpuKernelGuard(*this);

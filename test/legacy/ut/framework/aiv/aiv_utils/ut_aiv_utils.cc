@@ -68,7 +68,8 @@ TEST_F(AivUtilsTest, aiv_utils_test)
 
     MOCKER(LoadBinaryFromFile)
     .stubs()
-    .with(mockcpp::any());
+    .with(mockcpp::any())
+    .will(returnValue(HCCL_SUCCESS));
 
     MOCKER(realpath)
     .stubs()

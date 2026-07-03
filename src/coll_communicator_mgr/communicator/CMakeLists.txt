@@ -18,8 +18,10 @@ if(TARGET hcomm)
     )
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
+         ${CMAKE_CURRENT_SOURCE_DIR}/hccl_bin_handle_mgr
     )
 endif()
 
 add_subdirectory(device)
 add_subdirectory(group_schedule_mgr)
+add_subdirectory(hccl_bin_handle_mgr)

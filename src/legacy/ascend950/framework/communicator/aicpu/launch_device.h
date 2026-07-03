@@ -16,7 +16,7 @@
 #include "kernel_param_lite.h"
 namespace Hccl {
 
-void LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType optionType, uint32_t cpuKernelMode,
+HcclResult LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType optionType, uint32_t cpuKernelMode,
     aclrtBinHandle& binHandle);
 void GetKernelFilePath(std::string &binaryPath);
 class AicpuBinaryHolder
