@@ -134,12 +134,13 @@ public:
     ~AicpuTaskCacheEntry();
 
     // Cache admission (cache miss)
+    HcclResult InitCacheEntry(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count); // 算子展开前保存地址信息
     HcclResult AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicpuTsThreadPtr, const uint64_t sqeCount,
         const uint8_t* sqeArray, const uint32_t streamId);
     HcclResult AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr,
         const std::vector<WqeTask>& wqeTasks, const uint32_t streamId, const uint32_t dbSqeIdx, const bool isReportTask,
         const DbSqeProfInfo& dbSqeProfInfo);
-    HcclResult SubmitCacheEntry(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count);
+    HcclResult SubmitCacheEntry(); // 算子展开后, 更新AddrRefreshInfo和token信息
     inline uint64_t GetEntryBytes() const { return entryBytes_; }
 
     // Cache hit
@@ -148,6 +149,8 @@ public:
     HcclResult RefreshAndLaunch(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count);
 
 private:
+    typedef void* UbTransportLiteImplHandle; // UbTransportLiteImpl*
+
     inline static void CombineUint32ToUint64(uint64_t& addr, const uint32_t high, const uint32_t low)
     {
         constexpr uint64_t uintBitWidth = 32;
@@ -250,8 +253,10 @@ private:
     // Cached memory ranges
     std::vector<uint64_t> cachedBaseAddrs_;
     std::vector<uint64_t> cachedMemSizes_;
-    std::vector<bool> needLocTokenIdFlags_;
-    std::vector<bool> needRmtTokenIdAndValueFlags_;
+
+    // 每个UbTransportLiteImplHandle 每段动态内存 对应的token信息
+    std::unordered_map<UbTransportLiteImplHandle, std::vector<bool>> needLocTokenIdFlagsMap_;
+    std::unordered_map<UbTransportLiteImplHandle, std::vector<bool>> needRmtTokenIdAndValueFlagsMap_;
 };
 
 } // namespace hcomm

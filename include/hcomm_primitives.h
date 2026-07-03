@@ -441,19 +441,36 @@ extern int32_t HcommChannelNotifyWait(ChannelHandle channel, uint32_t localNotif
 /**
  * @brief 查找aicpu task cache, 判断tag是否已经缓存
  * @param[in] tag 缓存标识符
- * @param[out] isCacheMiss 是否cache miss
+ * @param[out] isHit 是否cache hit
  * @return int32_t 执行结果状态码
  */
-extern HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isCacheMiss);
+extern HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isHit);
 
 /**
- * @brief 提交aicpu task cache, 如果是cache miss则缓存地址信息, 如果是cache hit则刷新task并下发
+ * @brief cache miss下, 算子展开前, 通知aicpu task cache开始缓存task
+ * @param[in] tag 缓存标识符
+ * @param[in] addrs 内存基址信息数组
+ * @param[in] sizes 内存大小信息数组
+ * @param[in] count 内存信息数组长度
+ * @return int32_t 执行结果状态码
+ */
+extern HcommResult HcommAicpuTsTaskCacheStart(const char* tag, void* addrs, uint64_t* sizes, const uint64_t count);
+
+/**
+ * @brief cache miss下, 算子展开后, 通知aicpu task cache停止缓存task
+ * @param[in] tag 缓存标识符
+ * @return int32_t 执行结果状态码
+ */
+extern HcommResult HcommAicpuTsTaskCacheEnd(const char* tag);
+
+/**
+ * @brief cache hit下, 刷新task并下发
  * @param[in] tag 缓存标识符
  * @param[in] addrs 内存基址信息数组
  * @param[in] count 内存信息数组长度
  * @return int32_t 执行结果状态码
  */
-extern HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t* sizes, uint32_t count);
+extern HcommResult HcommAicpuTsTaskCacheExecute(const char* tag, void** addrs, uint64_t* sizes, const uint64_t count);
 
 /**
  * @brief 清理aicpu task cache中指定tag对应的cache entry
