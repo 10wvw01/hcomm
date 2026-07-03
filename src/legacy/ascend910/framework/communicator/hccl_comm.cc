@@ -1533,9 +1533,9 @@ aclrtBinHandle hcclComm::GetBinHandle()
     return binHandle_;
 }
 
-aclrtBinHandle hcclComm::GetBinHcclHandle()
+std::string hcclComm::GetUdi()
 {
-    return binHcclHandle_;
+    return udi_;
 }
 
 }  // namespace hccl
