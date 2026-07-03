@@ -53,9 +53,8 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
         remoteRanks.push_back(remoteRank);
         roles.push_back(hcommDescs[i].role);
 
-        if (channelDescs[i].localEndpoint.loc.locType == ENDPOINT_LOC_TYPE_HOST) {
-            isHostLoc = true;
-        }
+        // 本端 Endpoint 是否是 host 侧
+        isHostLoc = (channelDescs[i].localEndpoint.loc.locType == ENDPOINT_LOC_TYPE_HOST);
     }
 
     // 校验HComm信息
