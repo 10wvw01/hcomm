@@ -147,10 +147,10 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
     // mock socket接口
     MOCKER_CPP(&Hccl::Socket::Send)
         .stubs()
-        .will(returnValue(HCCL_SUCCESS));
+        .will(returnValue(true));
     MOCKER_CPP(&Hccl::Socket::Recv)
         .stubs()
-        .will(returnValue(HCCL_SUCCESS));
+        .will(returnValue(true));
     // mock 超时配置，2s
     MOCKER_CPP(&Hccl::EnvSocketConfig::GetLinkTimeOut)
         .stubs()
