@@ -10,11 +10,115 @@
 
 #include "ccu_instance_mgr.h"
 
+#include "ccu_dev_mgr_imp.h"
 #include "ccu_log.h"
 #include "hccl_common.h"
 #include "exception_handler.h"
 
+CcuResult CcuResDesc::SetResNum(Hccl::ResType resType, uint32_t num)
+{
+    if (!IsValidResType(resType)) {
+        return CcuResult::CCU_E_PARA;
+    }
+
+    resNum[ResTypeIndex(resType)] = num;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuResDesc::QueryResNum(Hccl::ResType resType, uint32_t &num) const
+{
+    if (!IsValidResType(resType)) {
+        return CcuResult::CCU_E_PARA;
+    }
+
+    num = resNum[ResTypeIndex(resType)];
+    return CcuResult::CCU_SUCCESS;
+}
+
+bool CcuResDesc::IsValidResType(Hccl::ResType resType)
+{
+    return resType < Hccl::ResType::__COUNT__;
+}
+
+size_t CcuResDesc::ResTypeIndex(Hccl::ResType resType)
+{
+    return static_cast<size_t>(static_cast<Hccl::ResType::Value>(resType));
+}
+
 namespace hcomm {
+
+CcuResult CcuResDescMgr::Create(uint32_t dieId, CcuResDescHandle &handle)
+{
+    std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
+
+    std::unique_ptr<CcuResDesc> desc{nullptr};
+    EXCEPTION_CATCH(
+        desc = std::make_unique<CcuResDesc>(),
+        return CcuResult::CCU_E_PTR);
+
+    desc->dieId = dieId;
+    nextHandle_ += 1;
+    descMap_.emplace(nextHandle_, std::move(desc));
+    handle = nextHandle_;
+    return CcuResult::CCU_SUCCESS;
+}
+
+const CcuResDesc *CcuResDescMgr::Get(CcuResDescHandle handle) const
+{
+    std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
+    auto it = descMap_.find(handle);
+    if (it == descMap_.end()) {
+        HCCL_ERROR("[CcuResDescMgr][%s] handle[%llx] is not existed.", __func__, handle);
+        return nullptr;
+    }
+
+    return it->second.get();
+}
+
+CcuResult CcuResDescMgr::Destroy(CcuResDescHandle handle)
+{
+    std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
+    auto it = descMap_.find(handle);
+    if (it == descMap_.end()) {
+        HCCL_ERROR("[CcuResDescMgr][%s] handle[%llx] is not existed.", __func__, handle);
+        return CcuResult::CCU_E_NOT_FOUND;
+    }
+
+    descMap_.erase(it);
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuResDescMgr::SetResNum(CcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum)
+{
+    std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
+    auto it = descMap_.find(handle);
+    if (it == descMap_.end()) {
+        HCCL_ERROR("[CcuResDescMgr][%s] handle[%llx] is not existed.", __func__, handle);
+        return CcuResult::CCU_E_NOT_FOUND;
+    }
+
+    return it->second->SetResNum(resType, resNum);
+}
+
+CcuResult CcuResDescMgr::QueryResNum(CcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const
+{
+    std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
+    auto it = descMap_.find(handle);
+    if (it == descMap_.end()) {
+        HCCL_ERROR("[CcuResDescMgr][%s] handle[%llx] is not existed.", __func__, handle);
+        return CcuResult::CCU_E_NOT_FOUND;
+    }
+
+    return it->second->QueryResNum(resType, resNum);
+}
+
+CcuResult CcuResDescMgr::Deinit()
+{
+    std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
+    descMap_.clear();
+    nextHandle_ = 0;
+    return CcuResult::CCU_SUCCESS;
+}
 
 CcuInstanceMgr::~CcuInstanceMgr()
 {
@@ -49,6 +153,7 @@ CcuResult CcuInstanceMgr::Init()
 
     initializedFlag_ = true;
     insMap_.clear();
+    (void)resDescMgr_.Deinit();
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -56,6 +161,7 @@ CcuResult CcuInstanceMgr::Deinit()
 {
     std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
     insMap_.clear();
+    (void)resDescMgr_.Deinit();
     initializedFlag_ = false;
     return CcuResult::CCU_SUCCESS;
 }
@@ -103,6 +209,11 @@ CcuResult CcuInstanceMgr::Destroy(CcuInsHandle insHandle)
 
     insMap_.erase(it);
     return CcuResult::CCU_SUCCESS;
+}
+
+CcuResDescMgr &CcuInstanceMgr::GetResDescMgr()
+{
+    return resDescMgr_;
 }
 
 } // namespace hcomm

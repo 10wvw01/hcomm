@@ -11,6 +11,11 @@
 #ifndef CCU_PRIMITIVES_H
 #define CCU_PRIMITIVES_H
 
+#ifdef __cplusplus
+#include <array>
+#include <cstddef>
+#endif
+
 #include "ccu_types.h"
 
 #ifdef __cplusplus
@@ -25,12 +30,41 @@ typedef enum {
     CCU_RESERVED = 255 /**< reserved */
 } CcuInstanceType;
 
+#ifdef __cplusplus
+}
+
+namespace Hccl {
+class ResType;
+}
+
 // 以下接口当前平台层实现预埋，后续对外开放
 // 该数据结构当前内部使用，未对外
+constexpr size_t CCU_RES_TYPE_COUNT = 7;
+
+struct CcuResDesc {
+    uint32_t dieId{};
+    // TODO: Remove insType after CcuResDesc switches fully to resource-count descriptors.
+    CcuInstanceType insType{CcuInstanceType::CCU_UNUSED};
+    std::array<uint32_t, CCU_RES_TYPE_COUNT> resNum{};
+
+    CcuResult SetResNum(Hccl::ResType resType, uint32_t num);
+    CcuResult QueryResNum(Hccl::ResType resType, uint32_t &num) const;
+
+private:
+    static bool IsValidResType(Hccl::ResType resType);
+    static size_t ResTypeIndex(Hccl::ResType resType);
+};
+
+extern "C" {
+#else
+
 struct CcuResDesc {
     uint32_t dieId;
+    // TODO: Remove insType after CcuResDesc switches fully to resource-count descriptors.
     CcuInstanceType insType;
 };
+
+#endif
 
 //todo: 注释待修改
 /**

@@ -68,6 +68,8 @@ typedef struct {
 
 typedef uint64_t CcuInsHandle;
 
+typedef uint64_t CcuResDescHandle;
+
 typedef uint64_t CcuKernelHandle;
 
 typedef uint64_t CcuVariableHandle;
