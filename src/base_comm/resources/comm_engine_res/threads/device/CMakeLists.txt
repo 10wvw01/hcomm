@@ -10,6 +10,7 @@
 set(src_list
     aicpu_thread_process.cc
     aicpu_thread_kernel.cc
+    background_thread.cc
 )
 
 if(TARGET ccl_kernel)
