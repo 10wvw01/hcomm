@@ -70,7 +70,6 @@ constexpr uint32_t TEMP_DEV_TYPE_DPU = 0; // 临时适配，后续rts接口上�
 static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域数量
 
 
-
 // 支持零拷贝算子的白名单
 std::set<OpType> opWhiteSet = {
     OpType::BROADCAST,
@@ -3379,7 +3378,7 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
     } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
         originVa_ = malloc(size + ALIGN_4K);
         CHK_PTR_NULL(originVa_);
-        va_ = reinterpret_cast<void *>(ALIGN_UP(reinterpret_cast<uint64_t>(originVa_), ALIGN_4K));
+        va_ = AlignUp(originVa_, ALIGN_4K);
         ret = HrtHalHostRegister(va_, size, HOST_MEM_MAP_DEV_PCIE_TH, deviceLogicId, &accessVA_);
     } else {
         return HCCL_E_NOT_SUPPORT;

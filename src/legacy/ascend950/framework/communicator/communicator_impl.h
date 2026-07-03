@@ -53,7 +53,10 @@
 #include "aicpu/launch_device.h"
 
 namespace Hccl {
-#define ALIGN_UP(x, a) (((x) + (a) - 1) & ~((a) - 1))
+template<typename T1, typename T2>
+constexpr T1 AlignUp(T1 addr, T2 alignment) {
+    return (T1)(((uintptr_t)addr + (uintptr_t)alignment - 1) & ~((uintptr_t)alignment - 1));
+}
 using HcclUs = std::chrono::steady_clock::time_point;
 class CommunicatorImpl {
 public:
