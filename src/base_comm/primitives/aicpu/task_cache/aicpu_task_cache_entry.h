@@ -124,6 +124,15 @@ struct DbSqeProfAndRefreshInfo {
     uint32_t wqeArrayIdx; // 反向定位DbSqe对应的WQE数组
 };
 
+struct TokenInfo {
+    bool needLocTokenIdFlag = false;
+    uint32_t locTokenId = 0;
+
+    bool needRmtTokenIdAndValueFlag = false;
+    uint32_t rmtTokenId = 0;
+    uint32_t rmtTokenValue = 0;
+};
+
 // aicpu task cache单向依赖RtsqA5/UbConnLite, 下发SQE/WQE
 // aicpu task cache单向依赖UbTransportLiteImpl, 获取token id/value
 // aicpu task cache单向依赖AicpuTsThread/UbTransportLiteImpl, 按需构造TaskParam并上报profiling
@@ -186,8 +195,8 @@ private:
     // 插入WQE/SQE数组时, 更新AddrRefreshInfo
     HcclResult UpdateSqeAddrRefreshInfo_(const uint8_t *sqePtr, AddrRefreshInfo &srcAddrRefreshInfo,
         AddrRefreshInfo &dstAddrRefreshInfo) const;
-    HcclResult UpdateWqeAddrRefreshInfo_(const WqeTask& wqeTask, AddrRefreshInfo& locAddrRefreshInfo,
-        AddrRefreshInfo& rmtAddrRefreshInfo);
+    HcclResult UpdateWqeAddrRefreshInfoAndTokenInfo_(const WqeTask& wqeTask, AddrRefreshInfo& locAddrRefreshInfo,
+        AddrRefreshInfo& rmtAddrRefreshInfo, std::vector<TokenInfo>& tokenInfos);
     inline HcclResult UpdateAddrRefreshInfo_(const uint32_t addrLow, const uint32_t addrHigh,
         AddrRefreshInfo& addrRefreshInfo) const {
         // 拼接地址
@@ -214,10 +223,9 @@ private:
 
     // 根据刷新后的新地址, 按需刷新WQE的token id/value
     HcclResult RefreshWqeLocTokenId_(uint32_t& tokenId, const AddrRefreshInfo& addrRefreshInfo,
-        const uint64_t newLocAddr, const uint32_t len, UbTransportLiteImpl* ubTransportLitePtr) const;
-    HcclResult RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId, uint32_t& tokenValue,
-        const AddrRefreshInfo& addrRefreshInfo, const uint64_t newRmtAddr, const uint32_t len,
         UbTransportLiteImpl* ubTransportLitePtr) const;
+    HcclResult RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId, uint32_t& tokenValue,
+        const AddrRefreshInfo& addrRefreshInfo, UbTransportLiteImpl* ubTransportLitePtr) const;
 
     // 使能profiling时, 对每个刷新的SQE构造profiling TaskParam并上报
     HcclResult ReportSqeArrayProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
@@ -255,8 +263,7 @@ private:
     std::vector<uint64_t> cachedMemSizes_;
 
     // 每个UbTransportLiteImplHandle 每段动态内存 对应的token信息
-    std::unordered_map<UbTransportLiteImplHandle, std::vector<bool>> needLocTokenIdFlagsMap_;
-    std::unordered_map<UbTransportLiteImplHandle, std::vector<bool>> needRmtTokenIdAndValueFlagsMap_;
+    std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>> tokenInfosMap_;
 };
 
 } // namespace hcomm
