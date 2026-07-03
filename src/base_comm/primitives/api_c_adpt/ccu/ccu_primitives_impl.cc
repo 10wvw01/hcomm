@@ -191,6 +191,52 @@ CcuResult CcuAddressAddAssignVar(CcuAddressHandle addr, CcuVariableHandle var)
     return CcuResult::CCU_SUCCESS;
 }
 
+// ===== A6(v2) 新增：地址/数值混合加法（含 16 位立即数），纯转发到 CcuKernel =====
+CcuResult CcuAddressAddImmToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, uint16_t imm)
+{
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
+    CCU_CHK_PTR_NULL(kernel);
+    CCU_CHK_RET(kernel->AddressAddImmToAddr(resAddr, addrA, imm));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuAddressAddVarToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, CcuVariableHandle varB)
+{
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
+    CCU_CHK_PTR_NULL(kernel);
+    CCU_CHK_RET(kernel->AddressAddVarToVar(resAddr, varA, varB));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuAddressAddImmToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, uint16_t imm)
+{
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
+    CCU_CHK_PTR_NULL(kernel);
+    CCU_CHK_RET(kernel->AddressAddImmToVar(resAddr, varA, imm));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuVariableAddImmToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, uint16_t imm)
+{
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
+    CCU_CHK_PTR_NULL(kernel);
+    CCU_CHK_RET(kernel->VariableAddImmToAddr(resVar, addrA, imm));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuVariableAddAddrToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, CcuAddressHandle addrB)
+{
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
+    CCU_CHK_PTR_NULL(kernel);
+    CCU_CHK_RET(kernel->VariableAddAddrToAddr(resVar, addrA, addrB));
+    return CcuResult::CCU_SUCCESS;
+}
+
 //参数加载类 相关接口
 CcuResult CcuLoadArg(CcuVariableHandle varHandle, uint32_t argId)
 {

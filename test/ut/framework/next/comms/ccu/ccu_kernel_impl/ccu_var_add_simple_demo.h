@@ -70,6 +70,25 @@ CcuResult CcuAllocDemoKernel(CcuKernelArg arg)
 
     return CcuResult::CCU_SUCCESS;
 }
+// A6(v2) 地址/数值混合加法：覆盖 5 个新表达式（wrapper -> C 接口 -> kernel -> IR -> v2 微码）
+CcuResult CcuAddrArithV2DemoKernel(CcuKernelArg arg)
+{
+    (void)arg;
+    ccu::Address addrA, addrB, addrC;
+    ccu::Variable varA, varB, varC;
+    addrA = 0x1000;
+    addrB = 0x2000;
+    varA = 3;
+    varB = 5;
+    const uint16_t imm = 0x40;
+
+    addrC = addrA + imm;    // 案例1: address = address + uint16
+    addrC = varA + varB;    // 案例2: address = variable + variable
+    addrC = varA + imm;     // 案例3: address = variable + uint16
+    varC  = addrA + imm;    // 案例4: variable = address + uint16
+    varC  = addrA + addrB;  // 案例5: variable = address + address
+    return CcuResult::CCU_SUCCESS;
+}
 CcuResult CcuLocalAddrDemoKernel(CcuKernelArg arg)
 {
     auto *args = static_cast<CcuVarAddKernelArg *>(arg);

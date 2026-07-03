@@ -165,6 +165,12 @@ public:
     CcuResult AddressAddAddrToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, CcuAddressHandle addrB);
     CcuResult AddressAddAssignVar(CcuAddressHandle addr, CcuVariableHandle var);
     CcuResult AddressAddAssignAddr(CcuAddressHandle addrHandle, CcuAddressHandle otherHandle);
+    // A6(v2) 新增：地址/数值混合加法（含 16 位立即数），仅 v2 支持
+    CcuResult AddressAddImmToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, uint16_t imm);
+    CcuResult AddressAddVarToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, CcuVariableHandle varB);
+    CcuResult AddressAddImmToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, uint16_t imm);
+    CcuResult VariableAddImmToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, uint16_t imm);
+    CcuResult VariableAddAddrToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, CcuAddressHandle addrB);
 
     // 远端数据传输操作
         

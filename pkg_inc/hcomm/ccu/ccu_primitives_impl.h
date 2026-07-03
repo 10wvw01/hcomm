@@ -53,6 +53,12 @@ extern CcuResult CcuAddressAssignVar(CcuAddressHandle addr, CcuVariableHandle va
 extern CcuResult CcuAddressAddVarToAddr(CcuAddressHandle resAddr, CcuAddressHandle lhsAddr, CcuVariableHandle rhsVar);
 extern CcuResult CcuAddressAddAddrToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, CcuAddressHandle addrB);
 extern CcuResult CcuAddressAddAssignVar(CcuAddressHandle addr, CcuVariableHandle var);
+//地址/数值混合加法（含 16 位立即数），仅 A6(v2) 支持
+extern CcuResult CcuAddressAddImmToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, uint16_t imm);
+extern CcuResult CcuAddressAddVarToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, CcuVariableHandle varB);
+extern CcuResult CcuAddressAddImmToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, uint16_t imm);
+extern CcuResult CcuVariableAddImmToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, uint16_t imm);
+extern CcuResult CcuVariableAddAddrToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, CcuAddressHandle addrB);
 
 //参数加载类 相关接口
 extern CcuResult CcuLoadArg(CcuVariableHandle varHandle, uint32_t argId);
