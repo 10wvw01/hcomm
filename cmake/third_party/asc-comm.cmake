@@ -90,22 +90,12 @@ set(_asc_comm_cann_package_path "${ASCEND_CANN_PACKAGE_PATH}")
 if(NOT _asc_comm_cann_package_path)
     set(_asc_comm_cann_package_path "${_asc_comm_cann_prefix}")
 endif()
-set(_asc_comm_acl_rt_include "")
-if(_asc_comm_cann_prefix AND EXISTS "${_asc_comm_cann_prefix}/include/acl/acl.h")
-    set(_asc_comm_acl_rt_include "${_asc_comm_cann_prefix}/include")
+set(_asc_comm_acl_rt_include "${_CANN_ACL_RT_INCLUDE_DIR}")
+set(_asc_comm_acl_rt_library "${_CANN_acl_rt_SHARED_LIBRARY}")
+if(NOT _asc_comm_acl_rt_include OR _asc_comm_acl_rt_include MATCHES "-NOTFOUND$" OR
+   NOT _asc_comm_acl_rt_library OR _asc_comm_acl_rt_library MATCHES "-NOTFOUND$")
+    message(FATAL_ERROR "[asc-comm] parent hcomm device project has not found acl_rt")
 endif()
-set(_asc_comm_acl_rt_library "")
-foreach(_asc_comm_acl_rt_library_candidate
-        "${_asc_comm_cann_prefix}/${CMAKE_HOST_SYSTEM_PROCESSOR}-linux/devlib/linux/aarch64/libacl_rt.so"
-        "${_asc_comm_cann_prefix}/x86_64-linux/devlib/linux/aarch64/libacl_rt.so"
-        "${_asc_comm_cann_prefix}/aarch64-linux/devlib/libacl_rt.so"
-        "${_asc_comm_cann_prefix}/aarch64-linux/lib64/libacl_rt.so"
-        "${_asc_comm_cann_prefix}/lib64/libacl_rt.so"
-        "${_asc_comm_cann_prefix}/${CMAKE_HOST_SYSTEM_PROCESSOR}-linux/lib64/libacl_rt.so")
-    if(NOT _asc_comm_acl_rt_library AND EXISTS "${_asc_comm_acl_rt_library_candidate}")
-        set(_asc_comm_acl_rt_library "${_asc_comm_acl_rt_library_candidate}")
-    endif()
-endforeach()
 set(_asc_comm_cmake_args
     -DCMAKE_INSTALL_PREFIX=${ASC_COMM_INSTALL_DIR}
     -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
