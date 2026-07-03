@@ -135,6 +135,22 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     return HCCL_SUCCESS;
 }
 
+static HcclResult LaunchGroupP2pExec(HcclComm comm, aclrtStream unfoldStream, const HcclKernelFuncInfo *funcInfo,
+    const void *funcArgs, uint32_t argSize, ThreadHandle sendRecvThread)
+{
+    uint64_t beginTime = HcommGetProfilingSysCycleTime();
+    CHK_RET(LaunchP2pExec(comm, unfoldStream, funcInfo, funcArgs, argSize, sendRecvThread));
+    std::string kernelNameCStr(funcInfo->kernelFuncName);
+    HcclResult ret = HcclReportAicpuKernel(comm, beginTime, kernelNameCStr.data()); // AicpuKernel report end
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuKernelLaunchDirect] HcclReportAicpuKernel failed, beginTime %lu, kernelName %s, ret %d ",
+            beginTime, kernelNameCStr.c_str(), ret);
+        return ret;
+    }
+    CHK_RET(HcclProfilingReportOp(comm, beginTime));
+    return HCCL_SUCCESS;
+}
+
 // 放到kernel launch的地方
 static HcclResult LaunchNotifyRecordToThread(
     HcclComm comm, aclrtStream unfoldStream, ThreadHandle srcThread, ThreadHandle dstThread, uint32_t dstNotifyIdx)
@@ -336,12 +352,12 @@ HcclResult groupLaunchA5()
         // Send/Recv交替执行以避免死锁
         for (size_t sendIdx = 0, recvIdx = 0; sendIdx < sortedSendQue.size() || recvIdx < sortedRecvQue.size();) {
             if (sendIdx < sortedSendQue.size()) {
-                CHK_RET(LaunchP2pExec(comm, sortedSendQue[sendIdx].stream, &sortedSendQue[sendIdx].funcInfo,
+                CHK_RET(LaunchGroupP2pExec(comm, sortedSendQue[sendIdx].stream, &sortedSendQue[sendIdx].funcInfo,
                     sortedSendQue[sendIdx].args, sortedSendQue[sendIdx].argSize, aicpuSendThread));
                 sendIdx++;
             }
             if (recvIdx < sortedRecvQue.size()) {
-                CHK_RET(LaunchP2pExec(comm, sortedRecvQue[recvIdx].stream, &sortedRecvQue[recvIdx].funcInfo,
+                CHK_RET(LaunchGroupP2pExec(comm, sortedRecvQue[recvIdx].stream, &sortedRecvQue[recvIdx].funcInfo,
                     sortedRecvQue[recvIdx].args, sortedRecvQue[recvIdx].argSize, aicpuRecvThread));
                 recvIdx++;
             }
