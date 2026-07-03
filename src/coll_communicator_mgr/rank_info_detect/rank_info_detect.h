@@ -48,7 +48,7 @@ private:
     std::string               identifier_{};
     std::shared_ptr<RankInfoDetectClient> rankInfoDetectClient;
 
-    void                    SetupRankInfoDetectService(shared_ptr<Socket> serverSocket, s32 devLogicId, u32 devPhyId,
+    static void             SetupRankInfoDetectService(shared_ptr<Socket> serverSocket, s32 devLogicId, u32 devPhyId,
                                                        std::string identifier, vector<RaSocketWhitelist> wlistInfo);
     std::shared_ptr<Socket> ServerInit();
     std::shared_ptr<Socket> ClientInit(const HcclRootHandleV2 &rootHandle);

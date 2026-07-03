@@ -86,7 +86,7 @@ void RankInfoDetect::SetupServer(HcclRootHandleV2 &rootHandle)
     GetRootHandle(rootHandle);
 
     // 3. 拉起线程，调用RankInfoDetectService.Run()，注意新线程中需要HrtSetDevice
-    thread threadHandle(&RankInfoDetect::SetupRankInfoDetectService, this, serverSocket, devLogicId_, devPhyId_,
+    thread threadHandle(&RankInfoDetect::SetupRankInfoDetectService, serverSocket, devLogicId_, devPhyId_,
                         identifier_, wlistInfo_);
     threadHandle.detach();
 
