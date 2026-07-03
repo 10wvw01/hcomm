@@ -68,6 +68,20 @@ typedef struct {
 
 typedef uint64_t CcuInsHandle;
 
+/**
+ * @brief CCU resource type for resource descriptor APIs
+ */
+typedef enum {
+    CCU_RESTYPE_LOOP = 0,
+    CCU_RESTYPE_BUFFER = 1,
+    CCU_RESTYPE_VARIABLE = 2,
+    CCU_RESTYPE_ADDRESS = 3,
+    CCU_RESTYPE_EVENT = 4,
+    CCU_RESTYPE_THREAD = 5,
+    CCU_RESTYPE_INSTRUCTION = 6,
+    CCU_RESTYPE_COUNT
+} CcuResType;
+
 typedef uint64_t CcuResDescHandle;
 
 typedef uint64_t CcuKernelHandle;
