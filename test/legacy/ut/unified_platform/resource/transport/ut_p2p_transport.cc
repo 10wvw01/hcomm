@@ -543,3 +543,157 @@ TEST_F(P2PTransportTest, RmtBufferVecUnpackProc_WhenNumMismatch_ReturnParaError)
     HcclResult ret = transport.RmtBufferVecUnpackProc(binaryStream);
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
+
+TEST_F(P2PTransportTest, IsRmtPidValid_When_Default_ReturnFalse)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+
+    EXPECT_FALSE(transport.IsRmtPidValid());
+}
+
+TEST_F(P2PTransportTest, IsRmtPidValid_When_SetValid_ReturnTrue)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.rmtPidValid = true;
+
+    EXPECT_TRUE(transport.IsRmtPidValid());
+}
+
+TEST_F(P2PTransportTest, GetUniqueId_When_NotReady_ThrowException)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+
+    EXPECT_THROW(transport.GetUniqueId(), InternalException);
+}
+
+TEST_F(P2PTransportTest, GetUniqueIdV2_When_NotReady_ThrowException)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+
+    EXPECT_THROW(transport.GetUniqueIdV2(), InternalException);
+}
+
+TEST_F(P2PTransportTest, Grant_When_Called_ReturnSuccess)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+
+    EXPECT_EQ(transport.Grant(), HCCL_SUCCESS);
+}
+
+TEST_F(P2PTransportTest, StatusMachine_When_SocketNotOK_ReturnSuccess)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+
+    StubSocket stubSocket;
+    transport.socket = &stubSocket;
+    // CONNECTING状态，非INIT/TIMEOUT/OK，保持当前状态
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus::CONNECTING));
+
+    HcclResult ret = transport.StatusMachine();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.p2pStatus, P2PTransport::P2PStatus::INIT);
+}
+
+TEST_F(P2PTransportTest, GetStatus_When_AlreadyReady_ReturnReady)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.baseStatus = TransportStatus::READY;
+
+    TransportStatus transStatus = transport.GetStatus();
+    EXPECT_EQ(transStatus, TransportStatus::READY);
+}
+
+TEST_F(P2PTransportTest, GetStatus_When_SocketTimeout_ReturnSocketTimeout)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.baseStatus = TransportStatus::SOCKET_TIMEOUT;
+
+    TransportStatus transStatus = transport.GetStatus();
+    EXPECT_EQ(transStatus, TransportStatus::SOCKET_TIMEOUT);
+}
+
+TEST_F(P2PTransportTest, RmtNotifyVecUnpackProc_When_NumMatch_ReturnSuccess)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.notifyNum = 0;
+
+    BinaryStream binaryStream;
+    u32 rmtNotifyNum = 0;
+    binaryStream << rmtNotifyNum;
+
+    HcclResult ret = transport.RmtNotifyVecUnpackProc(binaryStream);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(P2PTransportTest, RmtBufferVecUnpackProc_When_NumMatchZero_ReturnSuccess)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+
+    P2PTransport transport(locRes, attr, link, fakeSocket);
+    transport.bufferNum = 0;
+
+    BinaryStream binaryStream;
+    u32 rmtBufferNum = 0;
+    binaryStream << rmtBufferNum;
+
+    HcclResult ret = transport.RmtBufferVecUnpackProc(binaryStream);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}

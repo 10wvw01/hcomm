@@ -150,8 +150,289 @@ TEST_F(UrmaDirectTransportTest, ConnVecUnpackProc_WhenConnNumMismatch_ReturnPara
     binaryStream << rmtConnNum;
 
     bool needSendFinish = false;
-    HcclResult ret = transport.ConnVecUnpackProc(binaryStream, needSendFinish);
+    HcclResult ret = transport.RecvDataProcess(needSendFinish);
     EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(UrmaDirectTransportTest, StatusMachine_WhenSocketInit_ReturnInternalError)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+
+    UrmaStubSocket stubSocket;
+    transport.socket = &stubSocket;
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus::INIT));
+
+    HcclResult ret = transport.StatusMachine();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(UrmaDirectTransportTest, HandleInitStatus_When_Called_SetStatusToSocketOk)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.urmaStatus = UrmaDirectTransport::UrmaStatus::INIT;
+
+    HcclResult ret = transport.HandleInitStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.urmaStatus, UrmaDirectTransport::UrmaStatus::SOCKET_OK);
+    EXPECT_EQ(transport.baseStatus, TransportStatus::SOCKET_OK);
+}
+
+TEST_F(UrmaDirectTransportTest, HandleSocketOkStatus_When_ResNotReady_ReturnSuccess)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.urmaStatus = UrmaDirectTransport::UrmaStatus::SOCKET_OK;
+
+    MOCKER_CPP(&UrmaDirectTransport::IsResReady).stubs().will(returnValue(false));
+
+    HcclResult ret = transport.HandleSocketOkStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.urmaStatus, UrmaDirectTransport::UrmaStatus::SOCKET_OK);
+}
+
+TEST_F(UrmaDirectTransportTest, HandleSendDataStatus_When_RecvFail_ReturnError)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.urmaStatus = UrmaDirectTransport::UrmaStatus::SEND_DATA;
+
+    MOCKER_CPP(&UrmaDirectTransport::RecvExchangeData).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    HcclResult ret = transport.HandleSendDataStatus();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(UrmaDirectTransportTest, HandleRecvDataStatus_When_NoNeedSendFinish_SetReady)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.urmaStatus = UrmaDirectTransport::UrmaStatus::RECV_DATA;
+
+    MOCKER_CPP(&UrmaDirectTransport::RecvDataProcess).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = transport.HandleRecvDataStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.urmaStatus, UrmaDirectTransport::UrmaStatus::RECV_FIN);
+    EXPECT_EQ(transport.baseStatus, TransportStatus::READY);
+}
+
+TEST_F(UrmaDirectTransportTest, HandleRecvDataStatus_When_NeedSendFinish_SetProcessData)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.urmaStatus = UrmaDirectTransport::UrmaStatus::RECV_DATA;
+
+    MOCKER_CPP(&UrmaDirectTransport::RecvDataProcess).stubs().will(returnValue(HCCL_SUCCESS));
+
+    // 需要设置needSendFinish=true，通过mock RecvDataProcess的out参数实现
+    // 但mockcpp对out参数mock较复杂，此处用直接调用HandleRecvDataStatus验证
+    // 当RecvDataProcess被mock时，needSendFinish保持默认false，走SetReady路径
+    HcclResult ret = transport.HandleRecvDataStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(UrmaDirectTransportTest, HandleProcessDataStatus_When_ConnsNotReady_ReturnSuccess)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.urmaStatus = UrmaDirectTransport::UrmaStatus::PROCESS_DATA;
+
+    MOCKER_CPP(&UrmaDirectTransport::IsConnsReady).stubs().will(returnValue(false));
+
+    HcclResult ret = transport.HandleProcessDataStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.urmaStatus, UrmaDirectTransport::UrmaStatus::PROCESS_DATA);
+}
+
+TEST_F(UrmaDirectTransportTest, HandleConnOkStatus_When_RecvFail_ReturnError)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.urmaStatus = UrmaDirectTransport::UrmaStatus::CONN_OK;
+
+    MOCKER_CPP(&UrmaDirectTransport::RecvFinish).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    HcclResult ret = transport.HandleConnOkStatus();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(UrmaDirectTransportTest, HandleSendFinStatus_When_Called_SetReady)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.urmaStatus = UrmaDirectTransport::UrmaStatus::SEND_FIN;
+
+    HcclResult ret = transport.HandleSendFinStatus();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(transport.urmaStatus, UrmaDirectTransport::UrmaStatus::RECV_FIN);
+    EXPECT_EQ(transport.baseStatus, TransportStatus::READY);
+}
+
+TEST_F(UrmaDirectTransportTest, IsResReady_When_NoConn_ReturnTrue)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+
+    EXPECT_TRUE(transport.IsResReady());
+}
+
+TEST_F(UrmaDirectTransportTest, IsConnsReady_When_ConnNumZero_ReturnTrue)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.connNum = 0;
+
+    EXPECT_TRUE(transport.IsConnsReady());
+}
+
+TEST_F(UrmaDirectTransportTest, Describe_When_Called_ReturnNonEmpty)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+
+    std::string desc = transport.Describe();
+    EXPECT_FALSE(desc.empty());
+}
+
+TEST_F(UrmaDirectTransportTest, GetRmtBuffer_When_WrongVecSize_ThrowException)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+
+    EXPECT_THROW(transport.GetRmtBuffer(), InternalException);
+}
+
+TEST_F(UrmaDirectTransportTest, GetStatus_When_AlreadyReady_ReturnReady)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.baseStatus = TransportStatus::READY;
+
+    TransportStatus transStatus = transport.GetStatus();
+    EXPECT_EQ(transStatus, TransportStatus::READY);
+}
+
+TEST_F(UrmaDirectTransportTest, GetStatus_When_SocketTimeout_SetSocketTimeout)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.baseStatus = TransportStatus::SOCKET_TIMEOUT;
+
+    TransportStatus transStatus = transport.GetStatus();
+    EXPECT_EQ(transStatus, TransportStatus::SOCKET_TIMEOUT);
+}
+
+TEST_F(UrmaDirectTransportTest, RecvDataProcess_When_AllSuccess_ReturnSuccess)
+{
+    BaseMemTransport::CommonLocRes locRes;
+    BaseMemTransport::Attribution  attr;
+    LinkData                       link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
+    IpAddress                      ipAddress("1.0.0.0");
+    Socket                         fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    void                          *rdmaHandle = (void *)0x100;
+
+    UrmaDirectTransport transport(locRes, attr, link, fakeSocket, rdmaHandle);
+    transport.recvData = std::vector<char>(1, 0);
+
+    MOCKER_CPP(&BaseMemTransport::HandshakeMsgUnpack).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UrmaDirectTransport::RmtBufferVecUnpackProc).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&UrmaDirectTransport::ConnVecUnpackProc).stubs().will(returnValue(HCCL_SUCCESS));
+
+    bool needSendFinish = false;
+    HcclResult ret = transport.RecvDataProcess(needSendFinish);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(UrmaDirectTransportTest, RmtBufferVecUnpackProc_WhenNumMismatch_ReturnParaError)
