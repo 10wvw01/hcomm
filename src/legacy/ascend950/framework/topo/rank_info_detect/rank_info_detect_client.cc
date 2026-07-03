@@ -209,6 +209,7 @@ void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
                   HCCL_ERROR("[RankInfoDetectClient::%s] Get rankinfo size failed.", __func__),
                   InvalidParamsException, "Get rankinfo size failed.");
         std::vector<char> buffer(bufSize, '\0');
+        HCCL_ERROR("[TopoAddrInfoGet] phyId=%d call TopoAddrInfoGet", devPhyId_);
         result = TopoAddrInfoGet(devPhyId_, buffer.data(), &bufSize); // 获取rankInfo 并更新大小
         CHK_PRT_THROW(result != 0,
                   HCCL_ERROR("[RankInfoDetectClient::%s] Get rankinfo failed.", __func__),
