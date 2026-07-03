@@ -173,15 +173,19 @@ void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo &it, MsprofAicpuHcc
 void ProfilingHandlerLite::DumpTaskDetails(const MsprofAicpuHcclTaskInfo &taskDetailsInfos, const TaskInfo &taskInfo) const
 {
     HCCL_INFO("ProfilingHandlerLite::DumpTaskDetails %s", taskInfo.taskParam_.Describe().c_str());
-    HCCL_INFO("[ProfilingHandlerLite]ReporttHcclTaskDetails data is: itemId[%llu], cclTag[%llu], groupName[%llu],"
-              "remoteRank[%u], rankSize[%u], stage[%u], taskType[%s], srcAddr[%llu], dstAddr[%llu],"
-              "dataSize[%llu], notifyID[%llu], dataType[%s],linkType[%u], timeStamp[%llu], durationEstimated[%f],"
+    HCCL_INFO("[ProfilingHandlerLite]ReporttHcclTaskDetails data is: "
+              "itemId[%llu], cclTag[%llu], groupName[%llu], remoteRank[%u], rankSize[%u], stage[%u], "
+              "taskType[%s], srcAddr[%llu], dstAddr[%llu], dataSize[%llu], notifyID[%llu], "
+              "dataType[%s], linkType[%u], timeStamp[%llu], durationEstimated[%f], "
               "taskId[%u], streamId[%u], planeID[%u], opType[%s], transportType[%d], role[%u], workFlowMode[%u]",
-              taskDetailsInfos.itemId, taskDetailsInfos.cclTag, taskDetailsInfos.groupName, taskDetailsInfos.remoteRank,
-              taskDetailsInfos.rankSize, taskDetailsInfos.stage, taskInfo.taskParam_.taskType.Describe().c_str(), taskDetailsInfos.srcAddr,
-              taskDetailsInfos.dstAddr, taskDetailsInfos.dataSize, taskDetailsInfos.notifyID, DataTypeToSerialString( taskDetailsInfos.dataType).c_str(),
-              taskDetailsInfos.linkType, taskDetailsInfos.timeStamp, taskDetailsInfos.durationEstimated,
-              taskDetailsInfos.taskId, taskDetailsInfos.streamId, taskDetailsInfos.planeID, OpTypeToSerialString(taskDetailsInfos.opType).c_str(),
+              taskDetailsInfos.itemId, taskDetailsInfos.cclTag, taskDetailsInfos.groupName,
+              taskDetailsInfos.remoteRank, taskDetailsInfos.rankSize, taskDetailsInfos.stage,
+              taskInfo.taskParam_.taskType.Describe().c_str(), taskDetailsInfos.srcAddr,
+              taskDetailsInfos.dstAddr, taskDetailsInfos.dataSize, taskDetailsInfos.notifyID,
+              DataTypeToSerialString(taskDetailsInfos.dataType).c_str(), taskDetailsInfos.linkType,
+              taskDetailsInfos.timeStamp, taskDetailsInfos.durationEstimated,
+              taskDetailsInfos.taskId, taskDetailsInfos.streamId, taskDetailsInfos.planeID,
+              OpTypeToSerialString(taskDetailsInfos.opType).c_str(),
               static_cast<int>(taskDetailsInfos.transportType), taskDetailsInfos.role, taskDetailsInfos.workFlowMode);
 }
 
