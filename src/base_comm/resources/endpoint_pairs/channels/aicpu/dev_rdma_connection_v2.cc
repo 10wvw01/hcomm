@@ -290,6 +290,7 @@ HcclResult DevRdmaConnectionV2::BuildSqContext(SqContext* context)
         HCCL_ERROR("[DevRdmaConnectionV2::%s]RaGetQpAttr failed, ret[%d]", __func__, ret);
         return HCCL_E_ROCE_CONNECT;
     }
+    s32 mtuShift = localQpAttr.pathMtu - 1;
 
     context->type = SQ_CONTEXT_TYPE_ROCE;
     context->contextInfo.roceSq.qpn = localQpAttr.qpn;
@@ -303,7 +304,7 @@ HcclResult DevRdmaConnectionV2::BuildSqContext(SqContext* context)
 
     if (dmaMode_ == QBUF_DMA_MODE_INDEP_UB) {
         context->contextInfo.roceSq.dbSwVa = reinterpret_cast<uint64_t >(ndaQpInfo_.sqInfo.dbrPiVa.iovBase);
-        context->contextInfo.roceSq.mtuShift = static_cast<uint8_t>(ndaQpInfo_.resv[0]);
+        context->contextInfo.roceSq.mtuShift = static_cast<uint8_t>(mtuShift);
     }
 
     HCCL_INFO(
@@ -365,6 +366,7 @@ std::vector<char> DevRdmaConnectionV2::GetSqUniqueId() const
         HCCL_ERROR("[DevRdmaConnectionV2::%s]RaGetQpAttr failed, ret[%d]", __func__, ret);
         return {};
     }
+    s32 mtuShift = localQpAttr.pathMtu - 1;
 
     Hccl::BinaryStream binaryStream;
     // 打包1825网卡NDA直驱资源
@@ -377,7 +379,7 @@ std::vector<char> DevRdmaConnectionV2::GetSqUniqueId() const
     binaryStream << reinterpret_cast<uint64_t >(ndaQpInfo_.sqInfo.dbHwVa.iovBase); 
     binaryStream << reinterpret_cast<uint64_t >(ndaQpInfo_.sqInfo.dbrPiVa.iovBase);
     binaryStream << static_cast<uint8_t>(qpInfo_.serviceLevel);
-    binaryStream << static_cast<uint8_t>(ndaQpInfo_.resv[0]); // mtu_shift
+    binaryStream << static_cast<uint8_t>(mtuShift);
 
     std::vector<char> result;
     binaryStream.Dump(result);
