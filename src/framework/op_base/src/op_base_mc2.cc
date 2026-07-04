@@ -72,6 +72,7 @@ HcclResult HcclMc2ComResourceByTiling(HcclComm comm, void *mc2Tiling, rtStream_t
         opParam.reduceType = static_cast<HcclReduceOp>(tiling->reduceType);
         opParam.syncMode = SyncMode::DEFAULT_TIMEWAITSYNCMODE;
         opParam.aicpuUnfoldMode = true;
+        opParam.isMC2 = true;
         opParam.opType = static_cast<HcclCMDType>(tiling->opType);
         if (opParam.opType == HcclCMDType::HCCL_CMD_BATCH_WRITE) {
             opParam.BatchWriteDataDes.queueNum = LOCAL_STREAM_MAX_NUM;
