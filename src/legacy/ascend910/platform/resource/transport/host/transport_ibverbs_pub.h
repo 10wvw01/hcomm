@@ -393,6 +393,7 @@ private:
     static bool g_isSupCqeErrInfoListConfig;
     static u32 cqeErrQpn_;
     bool isCapture_{false};
+    bool isMC2_{false};
 };
 }  // namespace hccl
 
