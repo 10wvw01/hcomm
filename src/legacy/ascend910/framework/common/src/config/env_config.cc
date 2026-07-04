@@ -571,20 +571,7 @@ HcclResult EnvConfig::ParseRDMAServerLevel()
 
 HcclResult EnvConfig::ParseRDMATimeOut(std::pair<u32, u32> &rdmaTimeOutRange)
 {
-    u32 rdmaTimeOutMax;
-#ifndef HCCD
-    if (!IsGeneralServer()) {
-        DevType deviceType;
-        CHK_RET(hrtGetDeviceType(deviceType));
-        rdmaTimeOutMax = (deviceType == DevType::DEV_TYPE_910_93 || deviceType == DevType::DEV_TYPE_910B)
-            ? HCCL_RDMA_TIMEOUT_MAX_910_93
-            : HCCL_RDMA_TIMEOUT_MAX;
-    } else {
-        rdmaTimeOutMax = HCCL_RDMA_TIMEOUT_MAX;
-    }
-#else
-    rdmaTimeOutMax = HCCL_RDMA_TIMEOUT_MAX;
-#endif
+    u32 rdmaTimeOutMax = HCCL_RDMA_TIMEOUT_MAX;
     rdmaTimeOutRange.first = HCCL_RDMA_TIMEOUT_MIN;
     rdmaTimeOutRange.second = rdmaTimeOutMax;
     char* mmSysGetEnvValue = nullptr;

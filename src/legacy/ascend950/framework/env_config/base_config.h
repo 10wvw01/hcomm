@@ -135,7 +135,7 @@ private:
     static constexpr u32 HCCL_RDMA_SL_MIN            = 0;   // rdma server level最小值为0
     static constexpr u32 HCCL_RDMA_SL_MAX            = 7;   // rdma server level最大值为7
     static constexpr u32 HCCL_RDMA_TIMEOUT_MIN       = 5;   // rdma timeout最小值为5
-    static constexpr u32 HCCL_RDMA_TIMEOUT_MAX       = 24;  // rdma timeout最大值为24
+    static constexpr u32 HCCL_RDMA_TIMEOUT_MAX       = 20;  // rdma timeout最大值为20
     static constexpr u32 HCCL_RDMA_RETRY_CNT_MIN     = 1;   // rdma Retry Cnt最小值为1
     static constexpr u32 HCCL_RDMA_RETRY_CNT_MAX     = 7;   // rdma Retry Cnt最大值为7
 
