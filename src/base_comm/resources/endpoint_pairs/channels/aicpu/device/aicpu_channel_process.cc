@@ -78,8 +78,16 @@ HcclResult AicpuChannelProcess::InitUrmaChannel(HcclChannelUrmaRes *commParam)
         ChannelHandle channelHandle;
         CHK_RET(ParsePackData(dataVec[resType].data, channelHandle));
 
-        ChannelHandle* channelList = reinterpret_cast<ChannelHandle*>(commParam->channelList);
-        channelList[index] = channelHandle;
+        if (commParam->ctxList != nullptr) {
+            // ctx模式：device侧填充abiHeader + deviceChannel
+            auto **ctxList = reinterpret_cast<HcommAicpuChannelCtx**>(commParam->ctxList);
+            ctxList[index]->abiHeader.version = HCOMM_AICPU_CHANNEL_CTX_VERSION;
+            ctxList[index]->abiHeader.magicWord = HCOMM_AICPU_CHANNEL_CTX_MAGIC_WORD;
+            ctxList[index]->deviceChannel = reinterpret_cast<void*>(channelHandle);
+        } else {
+            ChannelHandle* channelList = reinterpret_cast<ChannelHandle*>(commParam->channelList);
+            channelList[index] = channelHandle;
+        }
         HCCL_INFO("[HcclCommAicpu][%s] index[%u], currentSrcAddr[%p], channelSizeAddr[%p], channelHandle[0x%llx]",
             __func__, index, currentSrcAddr, commParam->channelSizeAddr, channelHandle);
     }
@@ -167,7 +175,15 @@ HcclResult AicpuChannelProcess::InitHcommChannelRes(HcommChannelRes *commParam)
             RollbackDestroy(mgr, rollback);
             return pret;
         }
-        channelList[index] = h;
+        if (commParam->ctxList != nullptr) {
+            // ctx模式：device侧填充abiHeader + deviceChannel
+            auto **ctxList = reinterpret_cast<HcommAicpuChannelCtx**>(commParam->ctxList);
+            ctxList[index]->abiHeader.version = HCOMM_AICPU_CHANNEL_CTX_VERSION;
+            ctxList[index]->abiHeader.magicWord = HCOMM_AICPU_CHANNEL_CTX_MAGIC_WORD;
+            ctxList[index]->deviceChannel = reinterpret_cast<void*>(h);
+        } else {
+            channelList[index] = h;
+        }
         rollback.push_back(h);
         HCCL_INFO("[AicpuChannelProcess][%s] index[%u] channelHandle[0x%llx]", __func__, index, h);
     }
