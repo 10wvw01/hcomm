@@ -2401,6 +2401,8 @@ STATIC int RsTypicalQueryQpAttr(struct RsQpCb *qpCb, struct TypicalQpAttr *qpAtt
     struct ibv_port_attr portAttr = {0};
     int ret = 0;
 
+    (void)qpAttrMask;
+    (void)qpAttrVal;
 #ifdef CUSTOM_INTERFACE
     if (RsIsCustomInterfaceSupported()) {
         ret = RsRoceQueryQpc(qpCb->ibQp, &qpAttrVal, qpAttrMask);
@@ -2428,8 +2430,6 @@ RS_ATTRI_VISI_DEF int RsTypicalQpModify(unsigned int phyId, unsigned int rdevInd
     struct RsQpCb *qpCb = NULL;
     int ret;
 
-    (void)qpAttrMask;
-    (void)qpAttrVal;
     CHK_PRT_RETURN(phyId >= RS_MAX_DEV_NUM, hccp_err("[modify]phyId:%u >= [%d], is invalid", phyId, RS_MAX_DEV_NUM),
         -EINVAL);
 
