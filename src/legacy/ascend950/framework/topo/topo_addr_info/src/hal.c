@@ -88,9 +88,9 @@ static int (*dcmiv2_get_eid_list_by_urma_dev_index)(int npu_id,
 
 static int (*dcmiv2_get_device_pcie_info)(int npu_id, struct dcmi_pcie_info_all* pcie_info);
 
-static int (*aclrtGetUserDevIdByPhyDevId)(const int32_t phy_id, int32_t *const logic_id);
+static int (*aclrtGetUserDevIdByPhyDevId)(const int32_t phyId, int32_t *const userDevId);
 
-static int (*aclrtGetLogicDevIdByUserDevId)(const int32_t phy_id, int32_t *const logic_id);
+static int (*aclrtGetLogicDevIdByUserDevId)(const int32_t userDevId, int32_t *const logicId);
 
 static int (*halGetDeviceInfo)(unsigned int devId, uint32_t moduleType, int32_t infoType, int64_t *value);
 
