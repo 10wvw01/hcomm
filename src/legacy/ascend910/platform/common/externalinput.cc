@@ -1215,22 +1215,8 @@ HcclResult ParseRDMAServerLevel()
 
 HcclResult ParseRDMATimeOut(std::pair<u32, u32> &rdmaTimeOutRange)
 {
-    u32 rdmaTimeOutMax;
-#ifndef HCCD
-    if (!IsGeneralServer()) {
-        DevType deviceType;
-        CHK_RET(hrtGetDeviceType(deviceType));
-        rdmaTimeOutMax = (deviceType == DevType::DEV_TYPE_910_93 || deviceType == DevType::DEV_TYPE_910B)
-            ? HCCL_RDMA_TIMEOUT_MAX_910_93
-            : HCCL_RDMA_TIMEOUT_MAX;
-    } else {
-        rdmaTimeOutMax = HCCL_RDMA_TIMEOUT_MAX;
-    }
-#else
-    rdmaTimeOutMax = HCCL_RDMA_TIMEOUT_MAX;
-#endif
     rdmaTimeOutRange.first = HCCL_RDMA_TIMEOUT_MIN;
-    rdmaTimeOutRange.second = rdmaTimeOutMax;
+    rdmaTimeOutRange.second = HCCL_RDMA_TIMEOUT_MAX;
     std::string timeOutEnv = GET_ENV(MM_ENV_HCCL_RDMA_TIMEOUT);
     u32 rdmaTimeOut = HCCL_RDMA_TIMEOUT_DEFAULT;
     if (timeOutEnv == "EmptyString") {
@@ -1251,11 +1237,11 @@ HcclResult ParseRDMATimeOut(std::pair<u32, u32> &rdmaTimeOutRange)
     HcclResult ret = SalStrToULong(timeOutEnv.c_str(), HCCL_BASE_DECIMAL, rdmaTimeOut);
     // 若转换出错或者设置的RDMATrafficClass不在有效范围内，报错
     CHK_PRT_RET(
-        (ret != HCCL_SUCCESS || rdmaTimeOut < HCCL_RDMA_TIMEOUT_MIN || rdmaTimeOut > rdmaTimeOutMax),
+        (ret != HCCL_SUCCESS || rdmaTimeOut < HCCL_RDMA_TIMEOUT_MIN || rdmaTimeOut > HCCL_RDMA_TIMEOUT_MAX),
         HCCL_ERROR("[Parse][TrafficClass]HCCL_RDMA_TIMEOUT[%s] is invalid. except: [%u, %u]",
             timeOutEnv.c_str(),
             HCCL_RDMA_TIMEOUT_MIN,
-            rdmaTimeOutMax),
+            HCCL_RDMA_TIMEOUT_MAX),
         HCCL_E_PARA);
 
     g_externalInput.rdmaTimeOut = rdmaTimeOut;
