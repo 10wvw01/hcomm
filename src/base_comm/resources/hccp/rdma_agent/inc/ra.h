@@ -205,6 +205,7 @@ struct RaQpHandle {
     unsigned int memIdx;
     int sqSigAll;
     unsigned int udpSport;
+    int pathMtu;
     unsigned int psn;
     unsigned int gidIdx;
     unsigned int sqDepth; // only valid in RDMA Lite scenario

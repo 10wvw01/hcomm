@@ -614,6 +614,7 @@ int RaHdcTypicalQpModify(struct RaQpHandle *qpHdc, struct TypicalQp *localQpInfo
         ret, phyId), ret);
 
     qpHdc->udpSport = qpModifyData.rxData.udpSport;
+    qpHdc->pathMtu = qpModifyData.rxData.pathMtu;
     if (qpHdc->supportLite != LITE_NOT_SUPPORT) {
         ret = RaRdmaLiteSetQpSl(qpHdc->liteQp, localQpInfo->sl);
         CHK_PRT_RETURN(ret != 0, hccp_err("[modify][modify_qp]ra_rdma_lite_set_qp_sl sl(%u) failed ret(%d) phyId(%u)",
