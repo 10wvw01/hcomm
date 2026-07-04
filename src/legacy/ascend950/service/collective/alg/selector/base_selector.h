@@ -99,7 +99,7 @@ protected:
     void CalcTopoShape(TopoInfo &topoInfo) const;
     bool IsAsymmetricTopoShapeLevel1Nhr(const std::vector<std::vector<u32>> &localIdPerBoard, u32 gcdRankSizeLevel0) const;
     bool IsTopoShapeLevel0Regular(const std::vector<std::vector<u32>> &localIdPerBoard) const;
-    bool IsLayerAllConnetedWithTopo(const TopoInfo &topoInfo, const u32 netLayer, const TopoType topoType) const;
+    bool IsLayerAllConnectedWithTopo(const TopoInfo &topoInfo, const u32 netLayer, const TopoType topoType) const;
     HcclResult CalcLevel0TopoShape(TopoInfo &topoInfo) const;
     HcclResult ExtractNetLayerDetails(TopoInfo &topoInfo) const;
     HcclResult ExtractTopoDetails(TopoInfo &topoInfo) const;
