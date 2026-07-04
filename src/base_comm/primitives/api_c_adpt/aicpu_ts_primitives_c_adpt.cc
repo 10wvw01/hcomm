@@ -24,6 +24,7 @@
 #include "hcomm_diag.h"
 #include "aicpu_ts_primitives_c_adpt.h"
 #include "hccl_diag.h"
+#include "channel.h"
 
 using namespace hccl;
 thread_local LaunchContext g_threadLaunchCtx;
@@ -431,6 +432,8 @@ int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
         __func__, thread, channel, dst, src, len);
 
+    CHK_RET(UnwrapChannelHandle(channel));
+
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
     AddThread(thread);
@@ -474,6 +477,8 @@ int32_t HcommWriteReduceOnThread(ThreadHandle thread, ChannelHandle channel, voi
 {
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
         __func__, thread, channel, dst, src, count, dataType, reduceOp);
+
+    CHK_RET(UnwrapChannelHandle(channel));
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
@@ -527,6 +532,8 @@ int32_t HcommWriteReduceOnThread(ThreadHandle thread, ChannelHandle channel, voi
 HcclResult CommWriteReduceWithNotify(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src,
     uint64_t count, HcommDataType dataType, HcommReduceOp reduceOp, uint32_t remoteNotifyIdx)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
     AddThread(thread);
@@ -548,6 +555,8 @@ int32_t HcommWriteWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel,
 {
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu], remoteNotifyIdx[%u].",
         __func__, thread, channel, dst, src, len, remoteNotifyIdx);
+
+    CHK_RET(UnwrapChannelHandle(channel));
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
@@ -593,6 +602,8 @@ int32_t HcommWriteWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel,
 int32_t HcommWriteReduceWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel, void *dst,
     const void *src, uint64_t count, HcommDataType dataType, HcommReduceOp reduceOp, uint32_t remoteNotifyIdx)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d], remoteNotifyIdx[%u].", 
         __func__, thread, channel, dst, src, count, dataType, reduceOp, remoteNotifyIdx);
 
@@ -641,6 +652,8 @@ int32_t HcommWriteReduceWithNotifyOnThread(ThreadHandle thread, ChannelHandle ch
 
 int32_t HcommReadOnThread(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
         __func__, thread, channel, dst, src, len);
 
@@ -685,6 +698,8 @@ int32_t HcommReadOnThread(ThreadHandle thread, ChannelHandle channel, void *dst,
 int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src,
     uint64_t count, HcommDataType dataType, HcommReduceOp reduceOp)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
         __func__, thread, channel, dst, src, count, dataType, reduceOp);
 
@@ -740,6 +755,8 @@ int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void
 int32_t HcommBatchTransferOnThread(ThreadHandle thread, ChannelHandle channel,
     const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], transferDescNum[%u].",
         __func__, thread, channel, transferDescNum);
 
@@ -828,6 +845,8 @@ int32_t HcommReadNbi(ChannelHandle channel, void *dst, const void *src, uint64_t
 
 int32_t HcommChannelNotifyRecordOnThread(ThreadHandle thread, ChannelHandle channel, uint32_t remoteNotifyIdx)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], remoteNotifyIdx[%u].", __func__, thread, channel, remoteNotifyIdx);
 
     AddThread(thread);
@@ -864,6 +883,8 @@ int32_t HcommChannelNotifyRecord(ChannelHandle channel, uint32_t remoteNotifyIdx
 
 int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle channel, uint32_t localNotifyIdx, uint32_t timeOut)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], localNotifyIdx[%u], timeOut[%u].", __func__, thread, channel, localNotifyIdx, timeOut);
 
     AddThread(thread);
@@ -899,6 +920,8 @@ int32_t HcommChannelNotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, u
 
 HcclResult CommFence(ThreadHandle thread, ChannelHandle channel) // 控制前后的任务保序
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_DEBUG("[CommFence] thread[0x%llx], channel[0x%llx].", thread, channel);
     Stream *stream = GetStream(thread);
     CHK_PTR_NULL(stream);
@@ -940,6 +963,8 @@ int32_t HcommAcquireComm(const char* commId)
 }
 
 int32_t HcommChannelRegisterDfx(ChannelHandle channel, std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> callback) {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     auto *const transportLitePtr = reinterpret_cast<Hccl::BaseTransportLiteImpl *>(channel);
     CHK_PTR_NULL(transportLitePtr);
     CHK_RET(transportLitePtr->SetAddTaskInfoCallback(callback));
@@ -993,6 +1018,8 @@ int32_t HcommFlush()
 
 int32_t HcommChannelFenceOnThread(ThreadHandle thread, ChannelHandle channel)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_DEBUG("[%s] thread[0x%llx], channel[0x%llx].", __func__, thread, channel);
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
     CHK_PTR_NULL(threadPtr);
@@ -1061,6 +1088,8 @@ int32_t HcommThreadJoin(ThreadHandle thread, uint32_t timeout)
 
 int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     AddThread(thread);
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
     CHK_PTR_NULL(threadPtr);

@@ -82,6 +82,7 @@ struct HcclChannelUrmaRes {
     int32_t    deviceLogicId{0};          // 基础通信使用
     uint32_t   deviceType{0};             // 基础通信使用
     DevAicpuChannelConfig channelConfig;  // 收编channel配置类变量
+    void* ctxList{nullptr};               // device侧ctx指针数组，非null时kernel写ctx->deviceChannel
 };
 
 #pragma pack(push, 1)
