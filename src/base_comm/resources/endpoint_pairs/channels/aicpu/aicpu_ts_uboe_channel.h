@@ -50,6 +50,7 @@ public:
     {
         return HcommChannelKind::AICPU_TS_UBOE;
     }
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
 
     // 数据面接口
     HcclResult WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx) override;
