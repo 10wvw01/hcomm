@@ -68,7 +68,7 @@ TEST_F(HcclTransportResTest, ut_SetMachinePara_When_isNpuDirectRoceTrue_Expect_q
     HcclResult ret = tm.SetMachinePara(
         "test_tag", MachineType::MACHINE_SERVER_TYPE,
         tm.rankInfoList_[tm.userRank_].serverId, tm.userRank_,
-        true, LinkMode::LINK_MODE_RESERVED, {},
+        true, LinkMode::LINK_RESERVED_MODE, {},
         DeviceMem(), DeviceMem(), DeviceMem(),
         false, false, false,
         0, 0, 0,
@@ -104,7 +104,7 @@ TEST_F(HcclTransportResTest, ut_SetMachinePara_When_isNpuDirectRoceFalse_Expect_
     HcclResult ret = tm.SetMachinePara(
         "test_tag", MachineType::MACHINE_SERVER_TYPE,
         tm.rankInfoList_[tm.userRank_].serverId, tm.userRank_,
-        true, LinkMode::LINK_MODE_RESERVED, {},
+        true, LinkMode::LINK_RESERVED_MODE, {},
         DeviceMem(), DeviceMem(), DeviceMem(),
         false, false, false,
         0, 0, 0,
