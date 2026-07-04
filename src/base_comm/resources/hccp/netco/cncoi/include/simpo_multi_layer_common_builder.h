@@ -147,7 +147,7 @@ __attribute__((unused)) static const char *SimpoBuilderErrnoStr(int32_t err)
         return "unknow";
     }
     err *= -1;
-    const char *strs[] = {"ok", "inval param", "opear not match", "field repeated add",
+    const char *strs[] = {"ok", "inval param", "oper not match", "field repeated add",
         "no memory", "add field order error", "add field order miss"};
     return strs[err];
 }
