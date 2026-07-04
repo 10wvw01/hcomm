@@ -184,3 +184,65 @@ TEST_F(HcclGetStreamNumforAivModeTest, UT_GetWorkspaceSubStreamNum_When_Compatib
     HcclResult ret = communicator_.GetWorkspaceSubStreamNum(0, HCCL_DATA_TYPE_FP32, HCCL_REDUCE_SUM, "", streamNum, dataSize, false, opType);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
+// ============================================================================================
+// HcomGetWorkspaceSubStreamNum 的 AICPU / AIV 模式 streamNum 申请验证
+// 对应业务代码：src/legacy/ascend910/framework/hcom/hcom.cc
+// 通过 mock HcclSelectAlg 控制 ifAiv 出参，区分 AICPU(false) 与 AIV(true) 两条路径
+// 所有 mock 均以无捕获 lambda 写在用例体内，不引入文件级独立 mock 函数
+// ============================================================================================
+
+// AICPU 模式：mock HcclSelectAlg 设置 ifAiv=false，验证 streamNum 申请成功且 ifAiv 正确传递
+TEST_F(HcclGetStreamNumforAivModeTest, UT_HcomGetWorkspaceSubStreamNum_When_AicpuMode_Expect_Success) {
+    // mock HcclSelectAlg：AICPU 模式设置 ifAiv=false，使后续 GetWorkspaceSubStreamNum 走 AICPU 分支
+    MOCKER_CPP(&hcclComm::HcclSelectAlg)
+        .stubs()
+        .will(invoke(+[](HcclCMDType, u64, void*, HcclDataType, HcclReduceOp, int32_t,
+            bool &ifAiv, std::string &algName) -> HcclResult {
+            ifAiv = false;
+            algName = "aicpu_alg";
+            return HCCL_SUCCESS;
+        }));
+
+    // mock GetWorkspaceSubStreamNum：依据传入的 ifAiv 回写 streamNum，AICPU 模式回写 8
+    MOCKER_CPP(&hcclComm::GetWorkspaceSubStreamNum)
+        .stubs()
+        .will(invoke(+[](u64, HcclDataType, HcclReduceOp, const std::string&,
+            u64 &streamNum, u64, bool ifAiv, HcclCMDType) -> HcclResult {
+            streamNum = ifAiv ? 32ULL : 8ULL;
+            return HCCL_SUCCESS;
+        }));
+
+    u64 streamNum = 0;
+    HcclResult ret = HcomGetWorkspaceSubStreamNum(nullptr, streamNum, dataSize, dataType, aivCoreLimit,
+        reduceOp, count, optype);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(streamNum, 8ULL) << "AICPU 模式 ifAiv=false 时 streamNum 应为 8";
+}
+
+// AIV 模式：mock HcclSelectAlg 设置 ifAiv=true，验证 streamNum 申请成功且 ifAiv 正确传递
+TEST_F(HcclGetStreamNumforAivModeTest, UT_HcomGetWorkspaceSubStreamNum_When_AivMode_Expect_Success) {
+    // mock HcclSelectAlg：AIV 模式设置 ifAiv=true，使后续 GetWorkspaceSubStreamNum 走 AIV 分支
+    MOCKER_CPP(&hcclComm::HcclSelectAlg)
+        .stubs()
+        .will(invoke(+[](HcclCMDType, u64, void*, HcclDataType, HcclReduceOp, int32_t,
+            bool &ifAiv, std::string &algName) -> HcclResult {
+            ifAiv = true;
+            algName = "aiv_alg";
+            return HCCL_SUCCESS;
+        }));
+
+    // mock GetWorkspaceSubStreamNum：依据传入的 ifAiv 回写 streamNum，AIV 模式回写 32
+    MOCKER_CPP(&hcclComm::GetWorkspaceSubStreamNum)
+        .stubs()
+        .will(invoke(+[](u64, HcclDataType, HcclReduceOp, const std::string&,
+            u64 &streamNum, u64, bool ifAiv, HcclCMDType) -> HcclResult {
+            streamNum = ifAiv ? 32ULL : 8ULL;
+            return HCCL_SUCCESS;
+        }));
+
+    u64 streamNum = 0;
+    HcclResult ret = HcomGetWorkspaceSubStreamNum(nullptr, streamNum, dataSize, dataType, aivCoreLimit,
+        reduceOp, count, optype);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(streamNum, 32ULL) << "AIV 模式 ifAiv=true 时 streamNum 应为 32";
+}
