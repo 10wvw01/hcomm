@@ -1228,7 +1228,7 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t 
     }
     if (newCallback != nullptr) {
         HCCL_INFO("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] report TaskParam to newCallback");
-        newCallback(sqId, taskId, taskParam, reinterpret_cast<u64>(ubTransportLitePtr));
+        newCallback(sqId, taskId, *taskParam, reinterpret_cast<u64>(ubTransportLitePtr));
     }
 
     return HCCL_SUCCESS;
