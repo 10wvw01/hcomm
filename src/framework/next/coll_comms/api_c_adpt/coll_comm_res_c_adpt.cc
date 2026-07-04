@@ -9,6 +9,7 @@
  */
 
 #include "../rank/my_rank.h"
+#include <cstdlib>
 #include "hccl_comm_pub.h"
 #include "exception_handler.h"
 #include "config_log.h"
@@ -308,11 +309,41 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         if (!GetDebugConfigInited()) {
             InitDebugConfigByEnv();
         }
-        ret = myRank->CreateChannels(engine, commTag, channelDescFinals.data(), channelNum, channels);
+        // 建链放大旋钮(模拟大 rank 数建链/exchange): HCCL_LINK_BENCH_N>0 时把 channelDescFinals
+        // 整体复制 N 倍(全部 desc 都复制, 不只 desc[0]), 用 16p 模拟大 rank 数的建链负载。
+        // 建完后把前 channelNum 个 handle 拷回 channels。
+        std::vector<HcclChannelDesc> benchDescs;
+        std::vector<ChannelHandle> benchHandles;
+        const char *benchEnv = std::getenv("HCCL_LINK_BENCH_N");
+        uint32_t benchMult = (benchEnv != nullptr) ? static_cast<uint32_t>(std::strtoul(benchEnv, nullptr, 10)) : 0;
+        uint32_t createNum = channelNum;
+        const HcclChannelDesc *createDescs = channelDescFinals.data();
+        ChannelHandle *createHandles = channels;
+        if (benchMult > 0 && !channelDescFinals.empty()) {
+            createNum = channelNum * benchMult;
+            benchDescs.reserve(createNum);
+            for (uint32_t r = 0; r < benchMult; r++) {
+                for (uint32_t i = 0; i < channelNum; i++) {
+                    benchDescs.push_back(channelDescFinals[i]);
+                }
+            }
+            benchHandles.resize(createNum);
+            createDescs = benchDescs.data();
+            createHandles = benchHandles.data();
+            HCCL_RUN_INFO("[LinkBench] amplify channelNum[%u] -> [%u] (x%u) protocol[%d] remoteRank[%u]",
+                channelNum, createNum, benchMult,
+                static_cast<int>(channelDescFinals[0].channelProtocol), channelDescFinals[0].remoteRank);
+        }
+        ret = myRank->CreateChannels(engine, commTag, createDescs, createNum, createHandles);
         CHK_PRT_RET((ret == HCCL_E_AGAIN || ret == HCCL_E_UNAVAIL),
             HCCL_WARNING("CreateChannels group[%s], engine[%d] ret[%d]", commTag.c_str(), engine, ret), ret);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("CreateChannels failed. group[%s], engine[%d] ret[%d]", commTag.c_str(), engine, ret), ret);
+        if (benchMult > 0 && !channelDescFinals.empty()) {
+            for (uint32_t i = 0; i < channelNum; i++) {
+                channels[i] = benchHandles[i];
+            }
+        }
         if (engine == COMM_ENGINE_CPU) {
             HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
             CHK_PTR_NULL(hcclCommDfx);
