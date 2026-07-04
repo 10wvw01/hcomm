@@ -623,7 +623,7 @@ TEST_F(P2PTransportTest, StatusMachine_When_SocketNotOK_ReturnSuccess)
     StubSocket stubSocket;
     transport.socket = &stubSocket;
     // CONNECTING状态，非INIT/TIMEOUT/OK，保持当前状态
-    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue(SocketStatus::CONNECTING));
+    MOCKER_CPP(&Socket::GetAsyncStatus).stubs().will(returnValue((SocketStatus)SocketStatus::CONNECTING));
 
     HcclResult ret = transport.StatusMachine();
     EXPECT_EQ(ret, HCCL_SUCCESS);
