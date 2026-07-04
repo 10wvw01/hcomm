@@ -14,24 +14,33 @@ project(topoaddrinfo VERSION 1.0.0 DESCRIPTION "topo addr info generator")
 add_library(topoaddrinfo SHARED
     src/hal.c
     src/topo.c
-    src/host_rdma.c
-    src/pcie_nic.c
     src/eid_util.c
     src/rank_info_types.c
     src/topo_addr_info.c
     src/product_card.c
     src/product_server.c
     src/product_pod.c
+    src/npu_nic_affinity.c
+    src/xml_parser.c
 )
 
 target_compile_options(topoaddrinfo PRIVATE
-    -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
-    -fno-common
-    -fno-strict-aliasing
-    $<$<CONFIG:Debug>:-Og -g>
-    $<$<CONFIG:Release>:-O3>
+     -Werror
+     -Wfloat-equal
+     -Wall
+     -fno-common
+     -fno-strict-aliasing
+     -pipe
+     -O3
+     -fstack-protector-all
+     $<$<CONFIG:Debug>:-g>
+)
+ 
+target_link_options(topoaddrinfo PRIVATE
+     -Wl,-z,relro
+     -Wl,-z,now
+     -Wl,-z,noexecstack
+     -s
 )
 
 target_include_directories(topoaddrinfo PRIVATE
@@ -43,7 +52,6 @@ target_include_directories(topoaddrinfo PRIVATE
 )
 
 target_link_libraries(topoaddrinfo PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:ascend_hal_headers>
     $<BUILD_INTERFACE:runtime_headers>
     dl
