@@ -2319,6 +2319,7 @@ HCCP_ATTRI_VISI_DEF int RaGetQpAttr(void *qpHandle, struct QpAttr *attr)
 
     attr->qpn = raQpHandle->qpn;
     attr->udpSport = raQpHandle->udpSport;
+    attr->pathMtu = raQpHandle->pathMtu;
     attr->psn = raQpHandle->psn;
     attr->gidIdx = raQpHandle->gidIdx;
     (void)memcpy_s(attr->gid, HCCP_GID_RAW_LEN, raQpHandle->rdmaHandle->gid, HCCP_GID_RAW_LEN);
