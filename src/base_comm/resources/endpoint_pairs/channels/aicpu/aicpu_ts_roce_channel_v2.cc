@@ -814,18 +814,8 @@ HcclResult AicpuTsRoceChannelV2::BuildAndGetCqContext(std::vector<CqContext>& cq
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsRoceChannelV2::BuildAndGetDevChannelEntity(uint64_t* devChannelEntityPtr)
+HcclResult AicpuTsRoceChannelV2::BuildHostEntity(ChannelEntity &hostEntity)
 {
-    CHK_PTR_NULL(devChannelEntityPtr);
-
-    if (devChannelEntitySlab_ != nullptr) {
-        *devChannelEntityPtr = reinterpret_cast<uint64_t>(devChannelEntitySlab_);
-        HCCL_INFO("[AicpuTsRoceChannelV2::%s] already built, return cached devPtr=0x%lx", __func__, *devChannelEntityPtr);
-        return HCCL_SUCCESS;
-    }
-
-    ChannelEntity hostEntity{};
-    // TODO: 增加HcclChannelEntityInit函数设置abiHeader
     hostEntity.abiHeader.version   = HCCL_CHANNEL_VERSION;
     hostEntity.abiHeader.magicWord = HCCL_CHANNEL_MAGIC_WORD;
     hostEntity.abiHeader.size      = sizeof(ChannelEntity);
@@ -835,7 +825,6 @@ HcclResult AicpuTsRoceChannelV2::BuildAndGetDevChannelEntity(uint64_t* devChanne
 
     hostEntity.localNotifyNum = 0;
     CHK_RET(BuildAndGetLocNotifyInfo(&hostEntity.localNotifyAddr));
-    
     hostEntity.remoteNotifyNum = 0;
     CHK_RET(BuildAndGetRmtNotifyInfo(&hostEntity.remoteNotifyAddr));
 
@@ -858,6 +847,22 @@ HcclResult AicpuTsRoceChannelV2::BuildAndGetDevChannelEntity(uint64_t* devChanne
     cqList.resize(connNum_);
     hostEntity.cqNum = connNum_;
     CHK_RET(BuildAndGetCqContext(cqList, &hostEntity.cqContextAddr));
+
+    return HCCL_SUCCESS;
+}
+
+HcclResult AicpuTsRoceChannelV2::BuildAndGetDevChannelEntity(uint64_t* devChannelEntityPtr)
+{
+    CHK_PTR_NULL(devChannelEntityPtr);
+
+    if (devChannelEntitySlab_ != nullptr) {
+        *devChannelEntityPtr = reinterpret_cast<uint64_t>(devChannelEntitySlab_);
+        HCCL_INFO("[AicpuTsRoceChannelV2::%s] already built, return cached devPtr=0x%lx", __func__, *devChannelEntityPtr);
+        return HCCL_SUCCESS;
+    }
+
+    ChannelEntity hostEntity{};
+    CHK_RET(BuildHostEntity(hostEntity));
 
     DeviceChannelEntityLayout layout;
     CHK_RET(BuildDeviceChannelEntityLayout(hostEntity, layout));
@@ -927,37 +932,7 @@ HcclResult AicpuTsRoceChannelV2::FillDevChannelEntity()
     }
 
     ChannelEntity hostEntity{};
-    hostEntity.abiHeader.version   = HCCL_CHANNEL_VERSION;
-    hostEntity.abiHeader.magicWord = HCCL_CHANNEL_MAGIC_WORD;
-    hostEntity.abiHeader.size      = sizeof(ChannelEntity);
-    hostEntity.abiHeader.reserved  = 0;
-    hostEntity.engine   = GetCommEngine();
-    hostEntity.protocol = GetCommProtocol();
-
-    hostEntity.localNotifyNum = 0;
-    CHK_RET(BuildAndGetLocNotifyInfo(&hostEntity.localNotifyAddr));
-    hostEntity.remoteNotifyNum = 0;
-    CHK_RET(BuildAndGetRmtNotifyInfo(&hostEntity.remoteNotifyAddr));
-
-    std::vector<RegedBufferEntity> locBufList;
-    locBufList.resize(bufferNum_);
-    hostEntity.localBufferNum = bufferNum_;
-    CHK_RET(BuildAndGetLocBufInfo(locBufList, &hostEntity.localBufferAddr));
-
-    std::vector<RegedBufferEntity> rmtBufList;
-    rmtBufList.resize(bufferNum_);
-    hostEntity.remoteBufferNum = bufferNum_;
-    CHK_RET(BuildAndGetRmtBufInfo(rmtBufList, &hostEntity.remoteBufferAddr));
-
-    std::vector<SqContext> sqList;
-    sqList.resize(connNum_);
-    hostEntity.sqNum = connNum_;
-    CHK_RET(BuildAndGetSqContext(sqList, &hostEntity.sqContextAddr));
-
-    std::vector<CqContext> cqList;
-    cqList.resize(connNum_);
-    hostEntity.cqNum = connNum_;
-    CHK_RET(BuildAndGetCqContext(cqList, &hostEntity.cqContextAddr));
+    CHK_RET(BuildHostEntity(hostEntity));
 
     DeviceChannelEntityLayout layout;
     CHK_RET(BuildDeviceChannelEntityLayout(hostEntity, layout));
