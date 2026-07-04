@@ -168,7 +168,7 @@ TEST_F(CommandHandleTest, ut_hcclProfilingCompactInfo_test)
     reporterData.data.hcclopInfo.groupName = 13;
     s32 deviceLogicId = 0;
     ProfilingManager::storageCompactInfo_[deviceLogicId].push(reporterData);
-    profilingManager.ReportStoragedCompactInfo();
+    profilingManager.ReportStoredCompactInfo();
 }
 
 TEST_F(CommandHandleTest, ut_NodeInfo_Test)
