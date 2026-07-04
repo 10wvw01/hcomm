@@ -386,6 +386,28 @@ static HcclResult LaunchKernel(const HcclChannelUrmaRes &channelParam, aclrtBinH
     return LaunchKernelDeviceParam(channelParam, binHandle, kernelName);
 }
 
+bool TryFillCtxList(ChannelHandle *hostChannelHandles, u32 listNum,
+    const hccl::DeviceMem &deviceChannelList, void *&outCtxList)
+{
+    auto *firstCh = reinterpret_cast<Channel *>(hostChannelHandles[0]);
+    bool isCtxMode = (firstCh != nullptr && firstCh->GetChannelCtxPtr() != nullptr);
+    if (isCtxMode) {
+        std::vector<void*> ctxVec(listNum);
+        for (u32 i = 0; i < listNum; i++) {
+            ctxVec[i] = reinterpret_cast<Channel *>(hostChannelHandles[i])->GetChannelCtxPtr();
+        }
+        HcclResult ret = hrtMemSyncCopy(deviceChannelList.ptr(), listNum * sizeof(void *),
+            ctxVec.data(), listNum * sizeof(void *),
+            HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[TryFillCtxList] hrtMemSyncCopy failed, ret[%d]", ret);
+            return false;
+        }
+        outCtxList = deviceChannelList.ptr();
+    }
+    return isCtxMode;
+}
+
 HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
     HcommChannelDesc* hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle,
     const std::string &kernelName, bool needProfiling)
@@ -452,19 +474,8 @@ HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandl
         listNum, totalListNum, channelSizeAddr));
 
     // ctx模式：检测channel是否预分配了ctx，复用deviceChannelList填ctx指针，跳过D2H
-    auto *firstCh = reinterpret_cast<Channel *>(hostChannelHandles[0]);
-    bool isCtxMode = (firstCh != nullptr && firstCh->GetChannelCtxPtr() != nullptr);
-    if (isCtxMode) {
-        std::vector<void*> ctxVec(listNum);
-        for (u32 i = 0; i < listNum; i++) {
-            ctxVec[i] = reinterpret_cast<Channel *>(hostChannelHandles[i])->GetChannelCtxPtr();
-        }
-        CHK_RET(hrtMemSyncCopy(deviceChannelList.ptr(), listNum * sizeof(void *),
-            ctxVec.data(), listNum * sizeof(void *),
-            HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
-        channelParam.ctxList = deviceChannelList.ptr();
-    }
-    
+    bool isCtxMode = TryFillCtxList(hostChannelHandles, listNum, deviceChannelList, channelParam.ctxList);
+
     // profiling信息
     hccl::DeviceMem remoteRankList = hccl::DeviceMem::alloc(listNum * sizeof(u32));
     CHK_PTR_NULL(remoteRankList.ptr());
@@ -592,18 +603,7 @@ HcclResult ChannelProcess::LaunchCommonChannelKernel(ChannelHandle *channelHandl
     channelParam.deviceInfo.deviceType = static_cast<u32>(devType);
 
     // ctx模式：检测channel是否预分配了ctx，复用deviceChannelList填ctx指针，跳过D2H
-    auto *firstCh = reinterpret_cast<Channel *>(hostChannelHandles[0]);
-    bool isCtxMode = (firstCh != nullptr && firstCh->GetChannelCtxPtr() != nullptr);
-    if (isCtxMode) {
-        std::vector<void*> ctxVec(listNum);
-        for (u32 i = 0; i < listNum; i++) {
-            ctxVec[i] = reinterpret_cast<Channel *>(hostChannelHandles[i])->GetChannelCtxPtr();
-        }
-        CHK_RET(hrtMemSyncCopy(deviceChannelList.ptr(), listNum * sizeof(void *),
-            ctxVec.data(), listNum * sizeof(void *),
-            HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
-        channelParam.ctxList = deviceChannelList.ptr();
-    }
+    bool isCtxMode = TryFillCtxList(hostChannelHandles, listNum, deviceChannelList, channelParam.ctxList);
 
     CHK_RET(LaunchKernelDeviceParam(channelParam, binHandle, "RunAicpuChannelInitV3"));
 

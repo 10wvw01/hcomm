@@ -61,6 +61,114 @@ using namespace hcomm;
 static HcommEndpointMap g_EndpointMap;
 
 namespace {
+
+void ConvertToLinkStatus(const std::vector<ChannelStatus> &internalStatus,
+    std::vector<int32_t> &linkStatusList)
+{
+    for (size_t i = 0; i < internalStatus.size(); i++) {
+        switch (internalStatus[i]) {
+            case ChannelStatus::FAILED:
+            case ChannelStatus::SOCKET_TIMEOUT:
+                linkStatusList[i] = HCOMM_CHANNEL_STATUS_FAILED;
+                break;
+            case ChannelStatus::READY:
+                linkStatusList[i] = HCOMM_CHANNEL_STATUS_READY;
+                break;
+            default:
+                linkStatusList[i] = HCOMM_CHANNEL_STATUS_CONNECTING;
+                break;
+        }
+    }
+}
+
+void CopyLinkStatusToOutput(const std::vector<int32_t> &linkStatusList,
+    int32_t *statusList, uint32_t listNum)
+{
+    for (uint32_t i = 0; i < listNum; i++) {
+        statusList[i] = linkStatusList[i];
+    }
+}
+
+static HcclResult EnsureKernelBinLoaded(CommEngine engine) {
+    if (engine != COMM_ENGINE_AICPU && engine != COMM_ENGINE_AICPU_TS) {
+        HCCL_INFO("[%s] engine[%s] kernel loading not required", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
+        return HCCL_SUCCESS;
+    }
+    std::lock_guard<std::mutex> lock(hcomm::g_BinHandleMtx);
+    if (g_BinHandle != nullptr) {
+        return HCCL_SUCCESS;
+    }
+    std::string jsonPath;
+    CHK_RET(hccl::GetKernelFilePath(jsonPath));
+    jsonPath += "ccl_kernel.json";
+
+    HcclResult ret = hccl::LoadBinaryFromFile(jsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0, g_BinHandle);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+                HCCL_ERROR("[EnsureKernelBinLoaded] load aicpu file fail, path[%s]", jsonPath.c_str()),
+                ret);
+    return HCCL_SUCCESS;
+}
+
+HcclResult GetEngineAndChannelDescs(const ChannelHandle *channelList, uint32_t listNum,
+    CommEngine &engine, std::vector<HcommChannelDesc> &channelDescFinals)
+{
+    void *channelPtr = nullptr;
+    CHK_RET(ChannelProcess::ChannelGet(channelList[0], &channelPtr));
+    CHK_PTR_NULL(channelPtr);
+    auto *channel = static_cast<Channel *>(channelPtr);
+    engine = channel->GetEngine();
+
+    channelDescFinals.resize(listNum);
+    channelDescFinals[0] = channel->GetChannelDesc();
+    for (uint32_t i = 1; i < listNum; i++) {
+        void *ptr = nullptr;
+        CHK_RET(ChannelProcess::ChannelGet(channelList[i], &ptr));
+        CHK_PTR_NULL(ptr);
+        auto *ch = static_cast<Channel *>(ptr);
+        channelDescFinals[i] = ch->GetChannelDesc();
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult HandleAicpuStatus(const ChannelHandle *channelList, uint32_t listNum,
+    CommEngine engine, const HcommChannelDesc *channelDescs,
+    const std::vector<int32_t> &linkStatusList, int32_t *statusList)
+{
+    bool allReady = true;
+    for (uint32_t i = 0; i < listNum; i++) {
+        if (linkStatusList[i] != HCOMM_CHANNEL_STATUS_READY) {
+            allReady = false;
+            break;
+        }
+    }
+    if (!allReady) {
+        return HCCL_SUCCESS;
+    }
+    CHK_RET(EnsureKernelBinLoaded(engine));
+    HcclResult kernelRet = ChannelProcess::LaunchAicpuKernel(channelList, listNum, engine,
+        channelDescs, g_BinHandle);
+    if (kernelRet != HCCL_SUCCESS) {
+        HCCL_ERROR("[HandleAicpuStatus] LaunchAicpuKernel failed, ret[%d]", kernelRet);
+        return HCCL_E_INTERNAL;
+    }
+    CopyLinkStatusToOutput(linkStatusList, statusList, listNum);
+    return HCCL_SUCCESS;
+}
+
+HcclResult HandleAivStatus(const ChannelHandle *channelList, uint32_t listNum,
+    const HcommChannelDesc *channelDescs,
+    const std::vector<int32_t> &linkStatusList, int32_t *statusList)
+{
+    HcclResult fillRet = ChannelProcess::FillAivDevEntities(channelList, listNum,
+        channelDescs, linkStatusList.data());
+    if (fillRet != HCCL_SUCCESS) {
+        HCCL_ERROR("[HandleAivStatus] FillAivDevEntities failed, ret[%d]", fillRet);
+        return HCCL_E_INTERNAL;
+    }
+    CopyLinkStatusToOutput(linkStatusList, statusList, listNum);
+    return HCCL_SUCCESS;
+}
+
 HcclResult RefreshCurrentDeviceContext()
 {
     s32 deviceLogicId = 0;
@@ -322,26 +430,6 @@ HcommResult HcommResMgrInit(uint32_t devPhyId)
         return HcclResult::HCCL_SUCCESS;
     }());
     EXCEPTION_HANDLE_END
-    return HCCL_SUCCESS;
-}
-
-static HcclResult EnsureKernelBinLoaded(CommEngine engine) {
-    if (engine != COMM_ENGINE_AICPU && engine != COMM_ENGINE_AICPU_TS) {
-        HCCL_INFO("[%s] engine[%s] kernel loading not required", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
-        return HCCL_SUCCESS;
-    }
-    std::lock_guard<std::mutex> lock(hcomm::g_BinHandleMtx);
-    if (g_BinHandle != nullptr) {
-        return HCCL_SUCCESS;
-    }
-    std::string jsonPath;
-    CHK_RET(hccl::GetKernelFilePath(jsonPath));
-    jsonPath += "ccl_kernel.json";
-
-    HcclResult ret = hccl::LoadBinaryFromFile(jsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0, g_BinHandle);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("[EnsureKernelBinLoaded] load aicpu file fail, path[%s]", jsonPath.c_str()),
-                ret);
     return HCCL_SUCCESS;
 }
 
@@ -688,99 +776,31 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
         __func__, listNum), HCCL_E_PARA);
     (void)HcommResMgrInit();
 
-    // 1. 从第一个 channel 获取 engine
-    void *channelPtr = nullptr;
-    CHK_RET(ChannelProcess::ChannelGet(channelList[0], &channelPtr));
-    CHK_PTR_NULL(channelPtr);
-    auto *channel = static_cast<Channel *>(channelPtr);
-    CommEngine engine = channel->GetEngine();
+    CommEngine engine;
+    std::vector<HcommChannelDesc> channelDescFinals;
+    CHK_RET(GetEngineAndChannelDescs(channelList, listNum, engine, channelDescFinals));
 
-    // 2. 收集 channelDescFinals
-    std::vector<HcommChannelDesc> channelDescFinals(listNum);
-    channelDescFinals[0] = channel->GetChannelDesc();
-    for (uint32_t i = 1; i < listNum; i++) {
-        void *ptr = nullptr;
-        CHK_RET(ChannelProcess::ChannelGet(channelList[i], &ptr));
-        CHK_PTR_NULL(ptr);
-        auto *ch = static_cast<Channel *>(ptr);
-        channelDescFinals[i] = ch->GetChannelDesc();
-    }
-
-    // 3. 准备 targetChannels（channelList 是 const，需拷贝）
     std::vector<ChannelHandle> targetChannels(channelList, channelList + listNum);
     std::vector<ChannelStatus> internalStatus(listNum);
-
-    // 4. 推动一次建链状态机
     HcclResult ret = ChannelProcess::ConnectChannelsOnce(targetChannels.data(), listNum, internalStatus);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[%s] ConnectChannelsOnce failed, ret[%d]", __func__, ret);
         return HCCL_E_INTERNAL;
     }
 
-    // 5. 内部 ChannelStatus → HcommChannelLinkStatus 转换
     std::vector<int32_t> linkStatusList(listNum);
-    for (uint32_t i = 0; i < listNum; i++) {
-        switch (internalStatus[i]) {
-            case ChannelStatus::FAILED:
-            case ChannelStatus::SOCKET_TIMEOUT:
-                linkStatusList[i] = HCOMM_CHANNEL_STATUS_FAILED;
-                break;
-            case ChannelStatus::READY:
-                linkStatusList[i] = HCOMM_CHANNEL_STATUS_READY;
-                break;
-            default:
-                linkStatusList[i] = HCOMM_CHANNEL_STATUS_CONNECTING;
-                break;
-        }
-    }
+    ConvertToLinkStatus(internalStatus, linkStatusList);
 
-    // 6. 场景1：AICPU —— 全部 READY 才下 kernel
     if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
-        bool allReady = true;
-        for (uint32_t i = 0; i < listNum; i++) {
-            if (linkStatusList[i] != HCOMM_CHANNEL_STATUS_READY) {
-                allReady = false;
-                break;
-            }
-        }
-        if (!allReady) {
-            // 不全 READY：不下 kernel，不更新 statusList，直接返回
-            return HCCL_SUCCESS;
-        }
-        // 全部 READY，下 kernel
-        CHK_RET(EnsureKernelBinLoaded(engine));
-        HcclResult kernelRet = ChannelProcess::LaunchAicpuKernel(channelList, listNum, engine,
-            channelDescFinals.data(), g_BinHandle);
-        if (kernelRet != HCCL_SUCCESS) {
-            HCCL_ERROR("[%s] LaunchAicpuKernel failed, ret[%d]", __func__, kernelRet);
-            return HCCL_E_INTERNAL;
-        }
-        // kernel 执行成功，更新 statusList
-        for (uint32_t i = 0; i < listNum; i++) {
-            statusList[i] = linkStatusList[i];
-        }
-        return HCCL_SUCCESS;
+        return HandleAicpuStatus(channelList, listNum, engine, channelDescFinals.data(),
+            linkStatusList, statusList);
     }
-
-    // 7. 场景2：AIV —— 遍历，READY 的逐个填充
     if (engine == COMM_ENGINE_AIV) {
-        HcclResult fillRet = ChannelProcess::FillAivDevEntities(channelList, listNum,
-            channelDescFinals.data(), linkStatusList.data());
-        if (fillRet != HCCL_SUCCESS) {
-            HCCL_ERROR("[%s] FillAivDevEntities failed, ret[%d]", __func__, fillRet);
-            return HCCL_E_INTERNAL;
-        }
-        // 填充完成，更新 statusList
-        for (uint32_t i = 0; i < listNum; i++) {
-            statusList[i] = linkStatusList[i];
-        }
-        return HCCL_SUCCESS;
+        return HandleAivStatus(channelList, listNum, channelDescFinals.data(),
+            linkStatusList, statusList);
     }
 
-    // 8. 场景3：其他 —— 无填充动作，直接更新 statusList
-    for (uint32_t i = 0; i < listNum; i++) {
-        statusList[i] = linkStatusList[i];
-    }
+    CopyLinkStatusToOutput(linkStatusList, statusList, listNum);
     return HCCL_SUCCESS;
 }
 
