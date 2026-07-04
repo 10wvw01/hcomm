@@ -230,21 +230,9 @@ HcclResult RdmaConnLiteV2::PollCq(int32_t numEntries, int32_t timeOut, std::vect
 {
     HcclResult ret = HCCL_SUCCESS;
 
-    uint32_t sqTailBefore = 0;
-    auto tailStatusBefore = memcpy_s(&sqTailBefore, sizeof(sqTailBefore),
-        reinterpret_cast<void *>(sqContext.tailAddr), sizeof(sqTailBefore));
-    HCCL_INFO("[RdmaConnLiteV2::%s][Poll Cq][SQ Tail Check] before PollCq, sqTailRaw[%u], sqTailHtonl[%u], status[%d], tailAddr[0x%llx]",
-        __func__, sqTailBefore, Htonl32(sqTailBefore), tailStatusBefore,
-        static_cast<unsigned long long>(sqContext.tailAddr));
     // Poll numEntries个Cqe, 只返回异常的status
     ret = rdmaOps_->PollCq(numEntries, timeOut, errList);
 
-    uint32_t sqTailAfter = 0;
-    auto tailStatusAfter = memcpy_s(&sqTailAfter, sizeof(sqTailAfter),
-        reinterpret_cast<void *>(sqContext.tailAddr), sizeof(sqTailAfter));
-    HCCL_INFO("[RdmaConnLiteV2::%s][Poll Cq][SQ Tail Check] after PollCq, sqTailRaw[%u], sqTailHtonl[%u], status[%d], tailAddr[0x%llx]",
-        __func__, sqTailAfter, Htonl32(sqTailAfter), tailStatusAfter,
-        static_cast<unsigned long long>(sqContext.tailAddr));
     rdmaOps_->BuildCqDoorbell(dbAddr, dbValue);
 
     // 返回前构造cq DB
