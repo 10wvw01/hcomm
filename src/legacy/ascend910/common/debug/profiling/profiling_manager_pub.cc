@@ -72,9 +72,9 @@ bool ProfilingManagerPub::GetAllState()
     return ProfilingManager::Instance().GetAllState();
 }
 
-HcclResult ProfilingManagerPub::ClearStoragedProfilingInfo()
+HcclResult ProfilingManagerPub::ClearStoredProfilingInfo()
 {
-    return ProfilingManager::Instance().ClearStoragedProfilingInfo();
+    return ProfilingManager::Instance().ClearStoredProfilingInfo();
 }
 
 void ProfilingManagerPub::SetThreadCaptureStatus(s32 threadID, bool isCapture)
