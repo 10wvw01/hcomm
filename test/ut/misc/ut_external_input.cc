@@ -599,6 +599,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaTimeOut)
     rdmaTimeOut == 14 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
+    // 910
     DevType deviceType;
     deviceType = DevType::DEV_TYPE_910;
     MOCKER(hrtGetDeviceType)
@@ -607,13 +608,14 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaTimeOut)
     .will(returnValue(HCCL_SUCCESS));
     setenv("HCCL_RDMA_TIMEOUT", "21", 1);
     ret = InitEnvVarParam();
-    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(ret, HCCL_E_PARA); // 21 > 上限20，应报错参数错误
 
     rdmaTimeOut = GetExternalInputRdmaTimeOut();
     HCCL_INFO("the rdmaTimeOut is %d", rdmaTimeOut);
-    rdmaTimeOut == 21 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
+    ret = (rdmaTimeOut == 21) ? HCCL_SUCCESS : HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS); 
 
+    // 910_93
     GlobalMockObject::verify();
     deviceType = DevType::DEV_TYPE_910_93;
     MOCKER(hrtGetDeviceType)
@@ -623,6 +625,16 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaTimeOut)
     setenv("HCCL_RDMA_TIMEOUT", "22", 1);
     ret = InitEnvVarParam();
     EXPECT_EQ(ret, HCCL_E_PARA); 
+
+    // 950
+    deviceType = DevType::DEV_TYPE_950;
+    MOCKER(hrtGetDeviceType)
+        .stubs()
+        .with(outBound(deviceType))
+        .will(returnValue(HCCL_SUCCESS));
+    setenv("HCCL_RDMA_TIMEOUT", "21", 1);
+    ret = InitEnvVarParam();
+    EXPECT_EQ(ret, HCCL_E_PARA); // 21 > 上限20，应报错参数错误
 
     // 设回默认值，并取消环境变量，just for ut
     setenv("HCCL_RDMA_TIMEOUT", "20", 1);

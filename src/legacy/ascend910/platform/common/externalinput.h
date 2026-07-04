@@ -42,8 +42,7 @@ constexpr u32 HCCL_RDMA_SL_MAX = 7;  // server level最大值为7
 
 constexpr u32 HCCL_RDMA_TIMEOUT_DEFAULT = 20;  // 默认的TIMEOUT配置为20(对应时间4.096*2^20us)
 constexpr u32 HCCL_RDMA_TIMEOUT_MIN = 5;  // TIMEOUT最小值为5
-constexpr u32 HCCL_RDMA_TIMEOUT_MAX = 24;  // TIMEOUT最大值为24
-constexpr u32 HCCL_RDMA_TIMEOUT_MAX_910_93 = 20;  // 910B和910_93 TIMEOUT最大值为20
+constexpr u32 HCCL_RDMA_TIMEOUT_MAX = 20;  // TIMEOUT最大值为20
 
 constexpr u32 HCCL_RDMA_RETRY_CNT_DEFAULT = 7;  // 默认的Retry Cnt为7
 constexpr u32 HCCL_RDMA_RETRY_CNT_MIN = 1;  // Retry Cnt最小值为1
