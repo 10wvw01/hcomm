@@ -43,6 +43,7 @@ public:
     std::shared_ptr<hccl::Transport> GetTransport() {return transport_;}
     HcclResult Clean() override;
     HcclResult Resume() override;
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
 
     // for launch channel kernel data
     HcclResult Serialize(std::shared_ptr<hccl::DeviceMem> &out) override;
