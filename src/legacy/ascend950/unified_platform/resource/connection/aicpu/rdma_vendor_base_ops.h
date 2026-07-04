@@ -241,56 +241,6 @@ protected:
             THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] memcpy_s failed, ret = %d", __func__, ret));
         }
 
-        // const uint8_t *src = reinterpret_cast<const uint8_t *>(wqe);
-        // const uint8_t *dst = reinterpret_cast<const uint8_t *>(va);
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][ctrl] owner_sl value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(*reinterpret_cast<const uint8_t *>(src + 0U)),
-        //     static_cast<unsigned int>(*reinterpret_cast<const uint8_t *>(dst + 0U)));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][ctrl] df_tsl value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(*reinterpret_cast<const uint8_t *>(src + 1U)),
-        //     static_cast<unsigned int>(*reinterpret_cast<const uint8_t *>(dst + 1U)));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][ctrl] wf_bdsl host_value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(Htons16(*reinterpret_cast<const uint16_t *>(src + 2U))),
-        //     static_cast<unsigned int>(Htons16(*reinterpret_cast<const uint16_t *>(dst + 2U))));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][ctrl] cl_pi host_value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 4U))),
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 4U))));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][ctrl] db host_value src/dst[0x%llx/0x%llx]",
-        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(src + 8U))),
-        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(dst + 8U))));
-
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] dw0 host_value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 16U))),
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 16U))));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] dataLen host_value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 20U))),
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 20U))));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] immData host_value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 24U))),
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 24U))));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] dw3 host_value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 28U))),
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 28U))));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] va host_value src/dst[0x%llx/0x%llx]",
-        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(src + 32U))),
-        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(dst + 32U))));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] rkey host_value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 40U))),
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 40U))));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][task] ulp host_value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 44U))),
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 44U))));
-
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][data] bufAddr host_value src/dst[0x%llx/0x%llx]",
-        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(src + 48U))),
-        //     static_cast<unsigned long long>(Htonll64(*reinterpret_cast<const uint64_t *>(dst + 48U))));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][data] rLen host_value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 56U))),
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 56U))));
-        // HCCL_INFO("[RdmaBaseOps][Wqe Write][data] leKey host_value src/dst[%u/%u]",
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(src + 60U))),
-        //     static_cast<unsigned int>(Htonl32(*reinterpret_cast<const uint32_t *>(dst + 60U))));
-
         // pi维护用于传入DB Send用于Rtsq 敲door bell
         sqHead_ = sqHead_ + 1;
 
