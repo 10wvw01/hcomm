@@ -94,6 +94,14 @@ if (endpointDesc.protocol == COMM_PROTOCOL_ROCE && endpointDesc.loc.locType == E
     return HCCL_SUCCESS;
 }
 
+bool Endpoint::IsCtxHandleValid(void)
+{
+    if (ctxHandle_ == nullptr) {
+        return false;
+    }
+    return Hccl::RdmaHandleManager::GetInstance().IsHandleValid(static_cast<Hccl::RdmaHandle>(ctxHandle_));
+}
+
 HcclResult Endpoint::GetAsyncEventsContext(uint32_t devPhyId, struct AsyncEvent events[], uint32_t &num)
 {
     uint32_t interfaceVersion{0};
@@ -111,7 +119,11 @@ HcclResult Endpoint::GetAsyncEventsContext(uint32_t devPhyId, struct AsyncEvent 
         return HCCL_E_NOT_SUPPORT;
     }
 
-    CHK_PTR_NULL(ctxHandle_);
+    if (!IsCtxHandleValid()) {
+        HCCL_ERROR("[%s] devPhyId[%u] ctxHandle_[%p] has been invalidated, "
+                   "RdmaHandleManager may have DeInit this device", __func__, devPhyId, ctxHandle_);
+        return HCCL_E_INTERNAL;
+    }
     ret = RaCtxGetAsyncEvents(ctxHandle_, events, &num);
     if (ret != 0) {
         HCCL_ERROR("[%s] devPhyId[%u] RaCtxGetAsyncEvents failed, ctxHandle[%p] ret[%d]", __func__, devPhyId,

@@ -181,6 +181,11 @@ void RdmaHandleManager::UboeIpv4ToEid(const IpAddress &ipV4Address, IpAddress &e
     eidAddress = ip;
 }
 
+bool RdmaHandleManager::IsHandleValid(RdmaHandle handle)
+{
+    return false;
+}
+
 SocketStatus Socket::GetAsyncStatus()
 {
     return SocketStatus::OK;
