@@ -27,14 +27,14 @@
 #include <syslog.h>
 #include "securec.h"
 
-#define MAX_LINE_LENGTH 256          // 每行最大长度
-#define TARGET_KEY "Driver_Install_Path_Param"  // 要查找的key
+#define MAX_LINE_LENGTH 256                    // 每行最大长度
+#define TARGET_KEY "Driver_Install_Path_Param" // 要查找的key
 
 #define DRIVER_DRFAULT_INSTALL_PATH "/usr/local/Ascend"
 #define DRIVER_TOPO_FILE_DIR_PATH "driver/topo/950"
-#define MAX_TOPO_FILENAME_LEN   (64)
+#define MAX_TOPO_FILENAME_LEN (64)
 
-#define HAL_TRUE  (1)
+#define HAL_TRUE (1)
 #define HAL_FALSE (0)
 
 #define MODULE_TYPE_SYSTEM (0)
@@ -73,31 +73,27 @@ typedef enum {
     DCMI_CHIP_INFO_SUB_CMD_CHIP_ID,
     DCMI_CHIP_INFO_SUB_CMD_SPOD_INFO,
     DCMI_CHIP_INFO_SUB_CMD_MAX = 0xFF,
-}DCMI_CHIP_INFO_SUB_CMD;
-
-
+} DCMI_CHIP_INFO_SUB_CMD;
 
 static int (*dcmi_init)(void);
 
 static int (*dcmiv2_get_urma_device_cnt)(int npu_id, unsigned int *dev_cnt);
 
-static int (*dcmiv2_get_eid_list_by_urma_dev_index)(int npu_id,
-                                                    int urma_dev_index,
-                                                    dcmi_urma_eid_info_t* eid_list,
-                                                    int* eid_cnt);
+static int (*dcmiv2_get_eid_list_by_urma_dev_index)(
+    int npu_id, int urma_dev_index, dcmi_urma_eid_info_t *eid_list, int *eid_cnt);
 
-static int (*dcmiv2_get_device_pcie_info)(int npu_id, struct dcmi_pcie_info_all* pcie_info);
+static int (*dcmiv2_get_device_pcie_info)(int npu_id, struct dcmi_pcie_info_all *pcie_info);
 
 static int (*get_logicid_from_phyid)(const int32_t phy_id, int32_t *const logic_id);
 
 static int (*halGetDeviceInfo)(unsigned int devId, uint32_t moduleType, int32_t infoType, int64_t *value);
 
-void* hal_dlopen(const char *filename, int flag)
+void *hal_dlopen(const char *filename, int flag)
 {
     return dlopen(filename, flag);
 }
 
-void* hal_dlsym(void *handle, const char *symbol)
+void *hal_dlsym(void *handle, const char *symbol)
 {
     return dlsym(handle, symbol);
 }
@@ -105,20 +101,20 @@ void* hal_dlsym(void *handle, const char *symbol)
 int load_dcmi()
 {
     static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
-    static void* dcmi = NULL;
-    static void* acl = NULL;
+    static void *dcmi = NULL;
+    static void *acl = NULL;
     static int isInit = HAL_FALSE;
     pthread_mutex_lock(&mutex);
     if (dcmi != NULL && acl != NULL && isInit == HAL_TRUE) {
         pthread_mutex_unlock(&mutex);
         return 0;
     }
-    if(dcmi == NULL || acl == NULL) {
+    if (dcmi == NULL || acl == NULL) {
         dcmi = hal_dlopen("libdcmi.so", RTLD_LAZY);
         acl = hal_dlopen("libacl_rt.so", RTLD_LAZY);
     }
 
-    if(dcmi == NULL || acl == NULL) {
+    if (dcmi == NULL || acl == NULL) {
         pthread_mutex_unlock(&mutex);
         return -1;
     }
@@ -129,9 +125,8 @@ int load_dcmi()
     get_logicid_from_phyid = hal_dlsym(acl, "aclrtGetLogicDevIdByPhyDevId");
     halGetDeviceInfo = hal_dlsym(acl, "halGetDeviceInfo");
 
-    if ((dcmi_init == NULL) || (dcmiv2_get_urma_device_cnt == NULL)
-     || (dcmiv2_get_eid_list_by_urma_dev_index == NULL) || (halGetDeviceInfo == NULL)
-     || (dcmiv2_get_device_pcie_info ==NULL) || (get_logicid_from_phyid == NULL)) {
+    if ((dcmi_init == NULL) || (dcmiv2_get_urma_device_cnt == NULL) || (dcmiv2_get_eid_list_by_urma_dev_index == NULL)
+        || (halGetDeviceInfo == NULL) || (dcmiv2_get_device_pcie_info == NULL) || (get_logicid_from_phyid == NULL)) {
         pthread_mutex_unlock(&mutex);
         return -1;
     }
@@ -141,7 +136,7 @@ int load_dcmi()
     return 0;
 }
 
-int hal_get_mainboard_id(int phyId, unsigned int* mainboardId)
+int hal_get_mainboard_id(int phyId, unsigned int *mainboardId)
 {
     unsigned int logicId = 0;
     if (hal_get_logicid_from_phyid((unsigned int)phyId, &logicId) != 0) {
@@ -156,18 +151,19 @@ int hal_get_mainboard_id(int phyId, unsigned int* mainboardId)
 }
 
 #define MAX_IFREQ_NUM (16)
-int get_server_id(char* server_id, size_t len) {
+int get_server_id(char *server_id, size_t len)
+{
     int sock_fd;
     struct ifconf ifc;
     struct ifreq ifr[MAX_IFREQ_NUM];
     int if_count, i;
 
-    if ((sock_fd =  socket(AF_INET, SOCK_DGRAM, 0)) < 0) {
+    if ((sock_fd = socket(AF_INET, SOCK_DGRAM, 0)) < 0) {
         return -1;
     }
 
     ifc.ifc_len = sizeof(ifr);
-    ifc.ifc_buf = (char*)ifr;
+    ifc.ifc_buf = (char *)ifr;
     if (ioctl(sock_fd, SIOCGIFCONF, &ifc) < 0) {
         close(sock_fd);
         return -1;
@@ -184,9 +180,8 @@ int get_server_id(char* server_id, size_t len) {
         if (ifr[i].ifr_hwaddr.sa_family != ARPHRD_ETHER) {
             continue;
         }
-        unsigned char *mac = (unsigned char*)ifr[i].ifr_hwaddr.sa_data;
-        sprintf_s(server_id, len, "%02X%02X%02X%02X%02X%02X",
-                mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+        unsigned char *mac = (unsigned char *)ifr[i].ifr_hwaddr.sa_data;
+        sprintf_s(server_id, len, "%02X%02X%02X%02X%02X%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
         close(sock_fd);
         return 0;
     }
@@ -194,7 +189,7 @@ int get_server_id(char* server_id, size_t len) {
     return -1;
 }
 
-int hal_get_eid_list_by_phy_id(int phyId, dcmi_urma_eid_info_t* eidList, size_t* eidCnt)
+int hal_get_eid_list_by_phy_id(int phyId, dcmi_urma_eid_info_t *eidList, size_t *eidCnt)
 {
     unsigned int logicId = 0;
     if (hal_get_logicid_from_phyid((unsigned int)phyId, &logicId) != 0) {
@@ -236,8 +231,7 @@ int HalGetUBEntityList(int phyId, UEList *ueList)
     }
     for (size_t i = 0; i < ueList->ueNum; ++i) {
         int num = MAX_EID_PER_UE;
-        ret = dcmiv2_get_eid_list_by_urma_dev_index((int)logicId, i,
-        ueList->ueList[i].eidList, &num);
+        ret = dcmiv2_get_eid_list_by_urma_dev_index((int)logicId, i, ueList->ueList[i].eidList, &num);
         if (ret != 0) {
             continue;
         }
@@ -246,7 +240,7 @@ int HalGetUBEntityList(int phyId, UEList *ueList)
     return 0;
 }
 
-int hal_get_device_pcie_info(int phyId, struct dcmi_pcie_info_all* pcieInfo)
+int hal_get_device_pcie_info(int phyId, struct dcmi_pcie_info_all *pcieInfo)
 {
     unsigned int logicId = 0;
     if (hal_get_logicid_from_phyid((unsigned int)phyId, &logicId) != 0) {
@@ -255,7 +249,7 @@ int hal_get_device_pcie_info(int phyId, struct dcmi_pcie_info_all* pcieInfo)
     return dcmiv2_get_device_pcie_info(logicId, pcieInfo);
 }
 
-int hal_get_spod_info(int phyId, struct dcmi_spod_info* spodInfo)
+int hal_get_spod_info(int phyId, struct dcmi_spod_info *spodInfo)
 {
     unsigned int logicId = 0;
     if (hal_get_logicid_from_phyid((unsigned int)phyId, &logicId) != 0) {
@@ -279,11 +273,11 @@ int hal_get_spod_info(int phyId, struct dcmi_spod_info* spodInfo)
     return 0;
 }
 
-int hal_get_npu_count()
+unsigned int hal_get_npu_count()
 {
 #define MAX_NPU_COUNT (64)
 #define MAX_DAVINCI_DEV_LEN (64)
-    int count = 0;
+    unsigned int count = 0;
     for (int i = 0; i < MAX_NPU_COUNT; ++i) {
         char davinci_dev[MAX_DAVINCI_DEV_LEN] = {0};
         sprintf_s(davinci_dev, sizeof(davinci_dev), "/dev/davinci%d", i);
@@ -294,7 +288,7 @@ int hal_get_npu_count()
     return count;
 }
 
-int hal_get_logicid_from_phyid(unsigned int phyId, unsigned int* logicId)
+int hal_get_logicid_from_phyid(unsigned int phyId, unsigned int *logicId)
 {
     if (load_dcmi() != 0) {
         return -1;
@@ -308,21 +302,22 @@ int hal_get_logicid_from_phyid(unsigned int phyId, unsigned int* logicId)
 }
 
 // 去除字符串首尾的空白字符
-static char* trim_whitespace(char *str) {
+static char *trim_whitespace(char *str)
+{
     char *end;
 
     // 去除开头空格
-    while(isspace((unsigned char)*str)){
+    while (isspace((unsigned char)*str)) {
         str++;
     }
     // 如果字符串全是空格，返回空字符串
-    if(*str == 0) {
+    if (*str == 0) {
         return str;
     }
 
     // 去除结尾空格
     end = str + strlen(str) - 1;
-    while(end > str && isspace((unsigned char)*end)) {
+    while (end > str && isspace((unsigned char)*end)) {
         end--;
     }
     // 添加字符串结束符
@@ -336,7 +331,8 @@ static char* trim_whitespace(char *str) {
  * @param buf_size 缓冲区大小
  * @return 成功返回0，失败返回-1值
  */
-int hal_get_driver_install_path(char *value_buf, size_t buf_size) {
+int hal_get_driver_install_path(char *value_buf, size_t buf_size)
+{
     FILE *fp = NULL;
     char *line = NULL;
     size_t len = 0;
@@ -361,12 +357,13 @@ int hal_get_driver_install_path(char *value_buf, size_t buf_size) {
     while ((read = getline(&line, &len, fp)) != -1) {
         // 去除换行符
         char *newline = strchr(line, '\n');
-        if (newline) *newline = '\0';
+        if (newline)
+            *newline = '\0';
 
         // 查找等号位置
         char *equal_sign = strchr(line, '=');
         if (equal_sign == NULL) {
-            continue;  // 跳过没有等号的行
+            continue; // 跳过没有等号的行
         }
 
         // 分割key和value
