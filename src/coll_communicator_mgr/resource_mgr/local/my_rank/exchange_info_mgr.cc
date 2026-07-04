@@ -252,6 +252,8 @@ HcclResult ExchangeInfoMgr::BatchExchangeFixedData(
     u8 *recvData, u32 recvLen, bool isAsync)
 {
     if (!isAsync) {
+        // 确保 Socket 连接完成
+        CHK_RET(WaitAllAsyncComplete(sockets, remoteRanks));
         // 使用 Socket 同步收发接口
         for (u32 i = 0; i < sockets.size(); i++) {
             sockets[i]->Send(sendData, sendLen);

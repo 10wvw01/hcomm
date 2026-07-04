@@ -114,7 +114,7 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
     // mock 超时配置
     MOCKER_CPP(&Hccl::EnvSocketConfig::GetLinkTimeOut)
         .stubs()
-        .will(returnValue((s32)30));
+        .will(returnValue((s32)1));
     MOCKER_CPP(&RankConsistencyCheckerV2::CompareCheckFrameV2)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
@@ -151,12 +151,19 @@ TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_NewRankConsistent_Expect_Succe
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     // mock socket接口
+    MOCKER_CPP(&Hccl::Socket::GetAsyncStatus)
+        .stubs()
+        .will(returnValue(Hccl::SocketStatus(Hccl::SocketStatus::OK)));
     MOCKER_CPP(&Hccl::Socket::Send)
         .stubs()
         .will(returnValue(true));
     MOCKER_CPP(&Hccl::Socket::Recv)
         .stubs()
         .will(returnValue(true));
+    // mock 超时配置
+    MOCKER_CPP(&Hccl::EnvSocketConfig::GetLinkTimeOut)
+        .stubs()
+        .will(returnValue((s32)1));
     // mock 比对结果
     MOCKER_CPP(&RankConsistencyCheckerV2::CompareCheckFrameV2)
         .stubs()
