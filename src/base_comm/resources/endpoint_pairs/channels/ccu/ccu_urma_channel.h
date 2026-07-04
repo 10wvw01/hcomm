@@ -61,6 +61,7 @@ public:
     
     EndpointHandle GetlocEndPointHandle() { return locEndpointHandle_; }
     HcommChannelDesc GetChannelDesc() { return channelDesc_; }
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
 
 private:
     std::atomic<bool> isFirstPrintChannelInfo_{true}; // 是否第一次打印通道建链信息，避免重复打印日志刷屏
