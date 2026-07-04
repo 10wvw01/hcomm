@@ -454,7 +454,7 @@ extern HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isHit);
  * @param[in] count 内存信息数组长度
  * @return int32_t 执行结果状态码
  */
-extern HcommResult HcommAicpuTsTaskCacheStart(const char* tag, void* addrs, uint64_t* sizes, const uint64_t count);
+extern HcommResult HcommAicpuTsTaskCacheStart(const char *tag, void **addrs, uint64_t *sizes, const uint64_t count);
 
 /**
  * @brief cache miss下, 算子展开后, 通知aicpu task cache停止缓存task
