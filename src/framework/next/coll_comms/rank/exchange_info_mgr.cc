@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "exchange_info_mgr.h"
+#include <cstdlib>
 #include "env_config/env_config.h"
 
 namespace hccl {
@@ -75,33 +76,45 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfo(
 
     // 交换info数据（长度可能不同，需逐个收发）
     std::vector<std::vector<u8>> remoteUserDatas(sockets.size());
-    // SERVER先Recv/CLIENT先Send
-    for (u32 i = 0; i < sockets.size(); i++) {
-        if (roles[i] == HCOMM_SOCKET_ROLE_SERVER) {
-            remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
-            sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
-        } else {
-            std::vector<u8> exchangeBuf;
-            collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
-            sockets[i]->SendAsync(exchangeBuf.data(), localExchangeInfoLen);
-        }
+    // 放大旋钮(定位 exchange): HCCL_EXCHANGE_BENCH_N>1 时把数据交换(C+D)重复 N 次,
+    // 每个 channel 多收发几次, 用 16p 模拟大 rank 数的 exchange task 量。默认 1。
+    // 功能不变: 每轮发同一个 exchangeInfoBuf_, TCP 流有序, StoreRemoteExchangeInfo 取最后一轮。
+    const char *benchEnv = std::getenv("HCCL_EXCHANGE_BENCH_N");
+    uint32_t benchMult = (benchEnv != nullptr) ? static_cast<uint32_t>(std::strtoul(benchEnv, nullptr, 10)) : 1;
+    if (benchMult == 0) { benchMult = 1; }
+    if (benchMult > 1) {
+        HCCL_RUN_INFO("[ExchangeBench] amplify data exchange x%u, peers[%zu], infoLen[%u]",
+            benchMult, sockets.size(), localExchangeInfoLen);
     }
-    CHK_RET(WaitActiveAsyncComplete(sockets, remoteRanks, roles,
-        remoteExchangeInfoLens, localExchangeInfoLen, true));
+    for (uint32_t r = 0; r < benchMult; r++) {
+        // SERVER先Recv/CLIENT先Send
+        for (u32 i = 0; i < sockets.size(); i++) {
+            if (roles[i] == HCOMM_SOCKET_ROLE_SERVER) {
+                remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
+                sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
+            } else {
+                std::vector<u8> exchangeBuf;
+                collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
+                sockets[i]->SendAsync(exchangeBuf.data(), localExchangeInfoLen);
+            }
+        }
+        CHK_RET(WaitActiveAsyncComplete(sockets, remoteRanks, roles,
+            remoteExchangeInfoLens, localExchangeInfoLen, true));
 
-    // SERVER再Send/CLIENT再Recv
-    for (u32 i = 0; i < sockets.size(); i++) {
-        if (roles[i] == HCOMM_SOCKET_ROLE_SERVER) {
-            std::vector<u8> exchangeBuf;
-            collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
-            sockets[i]->SendAsync(exchangeBuf.data(), localExchangeInfoLen);
-        } else {
-            remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
-            sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
+        // SERVER再Send/CLIENT再Recv
+        for (u32 i = 0; i < sockets.size(); i++) {
+            if (roles[i] == HCOMM_SOCKET_ROLE_SERVER) {
+                std::vector<u8> exchangeBuf;
+                collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
+                sockets[i]->SendAsync(exchangeBuf.data(), localExchangeInfoLen);
+            } else {
+                remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
+                sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
+            }
         }
+        CHK_RET(WaitActiveAsyncComplete(sockets, remoteRanks, roles,
+            remoteExchangeInfoLens, localExchangeInfoLen, false));
     }
-    CHK_RET(WaitActiveAsyncComplete(sockets, remoteRanks, roles,
-        remoteExchangeInfoLens, localExchangeInfoLen, false));
 
     // 存储对端交换信息
     for (u32 i = 0; i < sockets.size(); i++) {
