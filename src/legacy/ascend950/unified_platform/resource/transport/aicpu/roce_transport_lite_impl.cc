@@ -286,10 +286,6 @@ HcclResult RoceTransportLiteImpl::BuildLocRmaBufferLite(const uintptr_t addr, co
     if (!isAddrInRange) {
         HCCL_WARNING("[RoceTransportLiteImpl::%s] addr[0x%llx], size[0x%llx] not in any range of locBufferVec. The token of the first locBuffer is used.",
             __func__, addr, size);
-
-        HCCL_WARNING("[RoceTransportLiteImpl::%s] We have addr[0x%llx], size[0x%llx].",
-            __func__, locBufferVec_[0].GetAddr(), locBufferVec_[0].GetSize());
-
         rmaBufferLite = RmaBufferLite(addr, size, locBufferVec_[0].GetLkey());
         return HCCL_SUCCESS;
     }
@@ -309,7 +305,13 @@ void RoceTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, co
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
 
+    *reinterpret_cast<volatile u64 *>(dbAddr) = dbValue;
+
     sleep(5);
+
+    // 临时Poll Cq
+    std::vector<int32_t> errList = {};
+    connVec_[0]->PollCq(1, 5, errList, dbAddr, dbValue);
 }
 
 void RoceTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
@@ -326,15 +328,9 @@ void RoceTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, c
 
     sleep(5);
 
-    // // 临时Poll Cq
-    // std::vector<int32_t> errList = {};
-    // HCCL_INFO("[RoceTransportLiteImpl::%s][Poll cq] Poll Cq Start", __func__);
-    // connVec_[0]->PollCq(1, 5, errList, dbAddr, dbValue);
-
-    // if (dbAddr != 0) {
-    //     // Ring CQ Doorbell
-    //     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
-    // }
+    // 临时Poll Cq
+    std::vector<int32_t> errList = {};
+    connVec_[0]->PollCq(1, 5, errList, dbAddr, dbValue);
 }
 
 void RoceTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn, const StreamLite &stream)
