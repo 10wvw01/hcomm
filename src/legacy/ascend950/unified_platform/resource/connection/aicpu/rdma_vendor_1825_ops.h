@@ -341,13 +341,13 @@ public:
         HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell start. ", __func__);
 
         if (cqDbFlush_) {
-            HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell dbAddr %lu, dbValue %lu. ", __func__, dbAddr, dbValue);
             dbAddr  = cqContext_->dbVa;
-            dbValue = Htonl32(cqHead_ & ROCE_CQ_UPDATE_CI_MASK);
+            dbValue = Htonl32(cqTail_ & ROCE_CQ_UPDATE_CI_MASK);
+            HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell dbAddr %lu, dbValue %lu. ", __func__, dbAddr, dbValue);
         } else {
-            HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 No Need CqDoorbell Now. ", __func__);
             dbAddr  = 0;
             dbValue = 0;
+            HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 No Need CqDoorbell Now. ", __func__);
         }
 
         cqDbFlush_ = false;
@@ -433,6 +433,9 @@ protected:
                 }
                 break;
             }
+
+            // Update Cq CI
+            cqTail_ += 1;
 
             ++pollNum;
         }
@@ -557,10 +560,10 @@ private:
 
             ++cqHead_;
 
+            uint32_t syndrome = static_cast<uint32_t>(rcqe->syndrome);
             uint32_t cqe_type = (rcqe->op_sr_wqebb >> ROCE_CQE_OPCODE_SHIFT) & ROCE_CQE_OPCODE_MASK;
             // 存在错误
             if (cqe_type == ROCE_CQE_ERR) {
-                const uint32_t syndrome = static_cast<uint32_t>(rcqe->syndrome);
                 const uint32_t ownerIdQpn = rcqe->owner_id_qpn;
                 const uint32_t cqeErrCode = (ownerIdQpn >> 20U) & 0xfU;
                 
@@ -573,7 +576,7 @@ private:
                 return CQ_POLL_ERROR;
             }
 
-            HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQ Is OK, return CQ_POLL_SUCCESS. ", __func__);
+            HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQ Is OK, syndrome[%u], return CQ_POLL_SUCCESS. ", __func__, syndrome);
             need_poll = false;
         }
 
@@ -584,33 +587,19 @@ private:
     {
         auto cqeSize = 64;
         uint32_t cqeMask = 2047;
-        HCCL_INFO("[Rdma1825Ops::%s][Poll cq] cqe cqeMask [%u] ", __func__, cqeMask);
         uint32_t cqeSlot = consIndex & cqeMask;
         auto cqeAddr = reinterpret_cast<Roce3CqeEntry *>(
             reinterpret_cast<uint8_t *>(cqContext_->cqVa) + static_cast<size_t>(cqeSlot * cqeSize));
 
+        // Memcpy Cqe
         auto ret = memcpy_sp(&cqeReadback_, sizeof(cqeReadback_), cqeAddr, sizeof(cqeReadback_));
         if (UNLIKELY(ret != 0)) {
             THROW<InternalException>(StringFormat("[Rdma1825Ops::%s] memcpy_sp cqe failed, ret = %d", __func__, ret));
         }
 
-        uint32_t directOpSrWqebb = cqeAddr->op_sr_wqebb;
-        uint32_t directOwnerIdQpn = cqeAddr->owner_id_qpn;
-        uint32_t directCqeType = (directOpSrWqebb >> ROCE_CQE_OPCODE_SHIFT) & ROCE_CQE_OPCODE_MASK;
-
         uint32_t opSrWqebb = cqeReadback_.op_sr_wqebb;
         uint32_t ownerIdQpn = cqeReadback_.owner_id_qpn;
         uint32_t cqeType = (opSrWqebb >> ROCE_CQE_OPCODE_SHIFT) & ROCE_CQE_OPCODE_MASK;
-
-        HCCL_INFO("[Rdma1825Ops::%s][Poll cq] cqe readback, consIndex[%u], slot[%u], cqVa[0x%llx], cqeAddr[0x%llx]",
-            __func__, consIndex, cqeSlot, static_cast<unsigned long long>(cqContext_->cqVa),
-            reinterpret_cast<unsigned long long>(cqeAddr));
-        HCCL_INFO("[Rdma1825Ops::%s][Poll cq] cqe direct, owner_id_qpn[%u], op_sr_wqebb[%u], type[%u]",
-            __func__, directOwnerIdQpn, directOpSrWqebb, directCqeType);
-        HCCL_INFO("[Rdma1825Ops::%s][Poll cq] cqe copy, owner_id_qpn[%u], op_sr_wqebb[%u], type[%u], syndrome[%u], wqeCounter[%u]",
-            __func__, ownerIdQpn, opSrWqebb, cqeType,
-            static_cast<uint32_t>(cqeReadback_.syndrome), static_cast<uint32_t>(cqeReadback_.wqe_counter));
-
         if (cqeType == ROCE_CQE_INVALID) {
             HCCL_INFO("[Rdma1825Ops::%s][Poll cq] Hcomm RDMA 1825 Get One Invalid CQE. ", __func__);
             return NULL;
@@ -618,11 +607,8 @@ private:
 
         uint32_t calHwOwner = static_cast<uint32_t>((consIndex & (cqContext_->cqDepth + ROCE_CQE_MAX_GEN_NUM)) == 0);
         uint32_t curCqeOwner = !((ownerIdQpn & (1U << ROCE_CQE_OWNERBIT_SHIFT)) == 0);
-        HCCL_INFO("[Rdma1825Ops::%s][Poll cq] calHwOwner[%u], calHwOwner[%u], cqContext_->cqDepth[%u], consIndex[%u]",
-            calHwOwner, curCqeOwner, cqContext_->cqDepth, consIndex);
         if ((calHwOwner ^ curCqeOwner) == 0) {
-            HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQE owner not ready, calHwOwner[%u], curCqeOwner[%u].",
-                __func__, calHwOwner, curCqeOwner);
+            HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQE owner not ready, calHwOwner[%u], curCqeOwner[%u].", __func__, calHwOwner, curCqeOwner);
             return NULL;
         }
 
