@@ -61,6 +61,34 @@ using namespace hcomm;
 static HcommEndpointMap g_EndpointMap;
 
 namespace {
+
+void ConvertToLinkStatus(const std::vector<ChannelStatus> &internalStatus,
+    std::vector<int32_t> &linkStatusList)
+{
+    for (size_t i = 0; i < internalStatus.size(); i++) {
+        switch (internalStatus[i]) {
+            case ChannelStatus::FAILED:
+            case ChannelStatus::SOCKET_TIMEOUT:
+                linkStatusList[i] = HCOMM_CHANNEL_STATUS_FAILED;
+                break;
+            case ChannelStatus::READY:
+                linkStatusList[i] = HCOMM_CHANNEL_STATUS_READY;
+                break;
+            default:
+                linkStatusList[i] = HCOMM_CHANNEL_STATUS_CONNECTING;
+                break;
+        }
+    }
+}
+
+void CopyLinkStatusToOutput(const std::vector<int32_t> &linkStatusList,
+    int32_t *statusList, uint32_t listNum)
+{
+    for (uint32_t i = 0; i < listNum; i++) {
+        statusList[i] = linkStatusList[i];
+    }
+}
+
 HcclResult RefreshCurrentDeviceContext()
 {
     s32 deviceLogicId = 0;
@@ -719,20 +747,7 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
 
     // 5. 内部 ChannelStatus → HcommChannelLinkStatus 转换
     std::vector<int32_t> linkStatusList(listNum);
-    for (uint32_t i = 0; i < listNum; i++) {
-        switch (internalStatus[i]) {
-            case ChannelStatus::FAILED:
-            case ChannelStatus::SOCKET_TIMEOUT:
-                linkStatusList[i] = HCOMM_CHANNEL_STATUS_FAILED;
-                break;
-            case ChannelStatus::READY:
-                linkStatusList[i] = HCOMM_CHANNEL_STATUS_READY;
-                break;
-            default:
-                linkStatusList[i] = HCOMM_CHANNEL_STATUS_CONNECTING;
-                break;
-        }
-    }
+    ConvertToLinkStatus(internalStatus, linkStatusList);
 
     // 6. 场景1：AICPU —— 全部 READY 才下 kernel
     if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
@@ -756,9 +771,7 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
             return HCCL_E_INTERNAL;
         }
         // kernel 执行成功，更新 statusList
-        for (uint32_t i = 0; i < listNum; i++) {
-            statusList[i] = linkStatusList[i];
-        }
+        CopyLinkStatusToOutput(linkStatusList, statusList, listNum);
         return HCCL_SUCCESS;
     }
 
@@ -771,16 +784,12 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
             return HCCL_E_INTERNAL;
         }
         // 填充完成，更新 statusList
-        for (uint32_t i = 0; i < listNum; i++) {
-            statusList[i] = linkStatusList[i];
-        }
+        CopyLinkStatusToOutput(linkStatusList, statusList, listNum);
         return HCCL_SUCCESS;
     }
 
     // 8. 场景3：其他 —— 无填充动作，直接更新 statusList
-    for (uint32_t i = 0; i < listNum; i++) {
-        statusList[i] = linkStatusList[i];
-    }
+    CopyLinkStatusToOutput(linkStatusList, statusList, listNum);
     return HCCL_SUCCESS;
 }
 

@@ -28,7 +28,6 @@ public:
     HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
     ChannelStatus GetStatus() override;
     HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum) override;
-    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
 
     virtual HcclResult Clean() override;
     virtual HcclResult Resume() override;
@@ -40,6 +39,7 @@ public:
     HcclResult Write(void *dst, const void *src, uint64_t len) override;
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
 
 private:
     HcclResult ParseInputParam();

@@ -40,7 +40,6 @@ public:
 
     HcclResult H2DResPack(std::vector<char>& buffer);
     HcommChannelKind GetChannelKind() const override;
-    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
 
     virtual HcclResult Clean() override;
     virtual HcclResult Resume() override;
@@ -52,6 +51,7 @@ public:
     HcclResult Write(void *dst, const void *src, uint64_t len) override;
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
 
 private:
     HcclResult Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum, std::vector<std::shared_ptr<Hccl::Buffer>> &bufs);
