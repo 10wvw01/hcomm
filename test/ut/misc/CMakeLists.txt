@@ -49,6 +49,7 @@ set(hccl_utest_misc_list
     ut_interface_hccl_verbs.cc
     ut_topoinfo_exchange_agent.cc
     ut_exchange_info.cc
+    ut_rankconsistent_v2.cc
 )
 add_executable(hccl_utest_misc ${hccl_utest_misc_list})
 
@@ -75,7 +76,7 @@ target_compile_options(hccl_utest_misc PRIVATE
 )
 
 target_link_libraries(hccl_utest_misc PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:intf_llt_pub>
     $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
