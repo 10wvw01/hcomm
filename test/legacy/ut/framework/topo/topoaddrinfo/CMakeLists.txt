@@ -11,4 +11,6 @@ target_sources(hccl_v2_utest
         PUBLIC
         ut_eid.cc
         ut_topoaddrinfo.cc
+        ut_npu_nic_affinity.cc
+        npu_nic_affinity_wrapper.cc
 )
