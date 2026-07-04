@@ -308,4 +308,4 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/framework/resource_manager/notify/ccu_stream_sync_notify_manager.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/orion_adapter_hal.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/dlhal_function_v2.cc
-)
+)
