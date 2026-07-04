@@ -17,14 +17,13 @@
 #include "ra_hdc.h"
 #include "securec.h"
 #include "ra.h"
-#include "hccp.h"
-#include "ra_comm.h"
 #include "ra_rs_comm.h"
 #include "ra_rs_err.h"
 #include "dl_hal_function.h"
 #include "ra_rdma_lite.h"
 #include "ra_hdc_lite.h"
 #include "ra_hdc_rdma_notify.h"
+#include "ra_hdc_rdma_verbs.h"
 #include "ra_hdc_rdma.h"
 
 STATIC int RaHdcNotifyBaseAddrInit(unsigned int notifyType, unsigned int phyId, unsigned long long **notifyVa)

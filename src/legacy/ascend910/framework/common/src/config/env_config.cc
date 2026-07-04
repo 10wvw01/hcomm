@@ -316,7 +316,7 @@ HcclResult CheckSocketPortRangeValid(const std::string &envName, const std::vect
             HCCL_E_PARA);
 
         // the socket range should not include the reserved port for auto listening.
-        CHK_PRT_RET(rangeVec[i].min <= HCCL_SOCKET_PORT_RANGE_AUTO && rangeVec[i].max >=  HCCL_SOCKET_PORT_RANGE_AUTO,
+        CHK_PRT_RET(rangeVec[i].min <= HCCL_SOCKET_PORT_RANGE_AUTO,
             HCCL_ERROR("[Check][PortRangeValid] In %s, socket port range [%u, %u] includes "
                 "the reserved port number [%u]. please do not use port [%u] in socket port range.",
                 envName.c_str(), rangeVec[i].min, rangeVec[i].max, HCCL_SOCKET_PORT_RANGE_AUTO,
@@ -736,12 +736,14 @@ HcclResult ParseDFSConfig()
     std::string inconsistentCheckSwitch;
     CHK_RET(ParseSingleDFSConfigItem(dfsConfigEnv, INCONSISTENT_CHECK_CONFIG, inconsistentCheckSwitch));
     if (inconsistentCheckSwitch == "off") {
-        g_envConfig.inconsistentCheckSwitch = false;
+        g_envConfig.inconsistentCheckSwitch = InconsistentCheckMode::OFF;
     } else if (inconsistentCheckSwitch == "on") {
-        g_envConfig.inconsistentCheckSwitch = true;
+        g_envConfig.inconsistentCheckSwitch = InconsistentCheckMode::ON;
+    } else if (inconsistentCheckSwitch == "first") {
+        g_envConfig.inconsistentCheckSwitch = InconsistentCheckMode::FIRST;
     } else {
         HCCL_RUN_WARNING("[ParseDFSConfig] HCCL_DFS_CONFIG-inconsistent_check was configured to [%s], please configured to"\
-            "'on' or 'off'", inconsistentCheckSwitch.c_str());
+            "'on' or 'off' or 'first'", inconsistentCheckSwitch.c_str());
     }
 
     std::string taskMonitorInterval = "";
@@ -836,7 +838,7 @@ const bool& GetExternalInputStuckDetect()
     return g_envConfig.opCounterEnable;
 }
 
-const bool& GetExternalInconsistentCheckSwitch()
+const InconsistentCheckMode& GetExternalInconsistentCheckSwitch()
 {
     return g_envConfig.inconsistentCheckSwitch;
 }

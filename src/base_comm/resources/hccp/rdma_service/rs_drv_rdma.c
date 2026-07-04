@@ -19,7 +19,6 @@
 #include "ra_rs_err.h"
 #include "rs_rdma_inner.h"
 #include "rs_inner.h"
-#include "rs_socket.h"
 #include "verbs_exp.h"
 #include "dl_hal_function.h"
 #include "dl_ibverbs_function.h"
@@ -649,6 +648,7 @@ int RsDrvRegNotifyMr(struct RsRdevCb *rdevCb)
 {
     struct roce_process_sign roceSign = {0};
     int access = DEFAULT_ACCESS_FLAG;
+    (void)roceSign;
     rdevCb->notifyAccess = access;
     switch (rdevCb->notifyType) {
         case NO_USE: return 0;
