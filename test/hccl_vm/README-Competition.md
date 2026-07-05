@@ -26,32 +26,11 @@ chmod +x Ascend-cann-950-ops_9.1.0_linux-x86_64.run
 ./Ascend-cann-950-ops_9.1.0_linux-x86_64.run --install --install-path=/home/workspace/Ascend
 ```
 
-
 ### 2.2 hccl_test编译
 
 hccl_test是昇腾官方提供的HCCL性能测试工具，详见[HCCL性能测试工具](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/devaids/hccltool/HCCLpertest_16_0001.html)，HCCL-VM支持在虚拟环境中运行hccl_test用例。请先参照[hccl_test用例构建](#42-hccl-test用例构建)章节进行用例二进制程序的编译。
 
 备注：可选，未来支持Pytorch用例。
-
----
-
-## 一键安装
-
-一行完成依赖安装、配套源码拉取、CANN 检测与编译（默认 `campus-2026` 配套方案）：
-
-```bash
-curl -fsSL https://raw.gitcode.com/cann/hcomm/raw/competition%2Fcampus-2026/test/hccl_vm/hccl_vm_install.sh | bash
-```
-
-也可下载后本地运行（便于先审阅、离线或竞赛直接分发脚本）：`bash hccl_vm_install.sh`。
-
-**前提**：x86_64、Ubuntu 22.04 及以上；CANN 需预先安装（脚本自动探测 `/usr/local/Ascend`、`/home/workspace/Ascend`、`~/Ascend` 等常见路径，未检测到会打印安装步骤）。
-
-**常用参数**：`--profile <名>`（默认 `campus-2026`，`--list-profiles` 列全部配套方案）、`--ascend-path <路径>`（CANN 非默认位置时指定）、`--workspace <路径>`、`-h`。
-
-完成后工具位于 `<工作目录>/hcomm/test/hccl_vm/hccl_vm_install/bin/hccl-vm`。
-
-如需先审阅脚本，可下载后阅读再运行：`curl -fsSL https://raw.gitcode.com/cann/hcomm/raw/competition%2Fcampus-2026/test/hccl_vm/hccl_vm_install.sh -o hccl_vm_install.sh`。移除方式：删除工作目录即可清理本工具产物（脚本经 apt 安装的系统依赖如需卸载请自行 `apt remove`），本工具不改动 CANN。
 
 ---
 
