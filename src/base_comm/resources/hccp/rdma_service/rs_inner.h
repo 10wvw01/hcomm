@@ -287,6 +287,8 @@ struct RsConnInfo {
     struct SocketErrInfo errInfo;
 
     struct RsListHead list;
+
+    struct timespec last_ts;
 };
 
 enum ListenFdState {

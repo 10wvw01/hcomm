@@ -30,6 +30,7 @@ const u32 MAX_AGENT_BUF_SIZE = 256;
 
 void RankInfoDetectService::Setup()
 {
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectService::%s] start.", __func__);
     // 1. 连接所有rank
     GetConnections();
     
@@ -38,11 +39,12 @@ void RankInfoDetectService::Setup()
     
     // 3. 将完整RankTable广播给所有rank
     BroadcastRankTable();
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectService::%s] end.", __func__);
 }
 
 void RankInfoDetectService::GetConnections()
 {
-    HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectService::%s] start.", __func__);
 
     // 超时参数
     auto startTime = std::chrono::steady_clock::now();
@@ -102,7 +104,7 @@ void RankInfoDetectService::GetConnections()
             }
             expectedSocketNum--;
             isFirstAcceptTimeOut = false;
-            HCCL_INFO("[RankInfoDetectService::%s] socket[%s] connect ok.", __func__, connSocket->Describe().c_str());
+            HCCL_RUN_INFO("[705dfx][RankInfoDetectService::%s] socket[%s] connect ok.", __func__, connSocket->Describe().c_str());
         } else if (status == SocketStatus::CONNECTING) {
             SaluSleep(ONE_MILLISECOND_OF_USLEEP);
         } else if (status == SocketStatus::TIMEOUT) {
@@ -128,15 +130,15 @@ void RankInfoDetectService::GetConnections()
         // 将建立连接超时的client信息添加到failedAgentIdList_
         FailedConnectionAgentIdString(previousRankNum);
         DisplayConnectedRanks();
-        HCCL_INFO("[RankInfoDetectService::%s] end, there exist non-connected ranks.", __func__);
+        HCCL_RUN_INFO("[705dfx][RankInfoDetectService::%s] end, there exist non-connected ranks.", __func__);
     } else {
-        HCCL_INFO("[RankInfoDetectService::%s] end, all agentId get connection socket success.", __func__);
+        HCCL_RUN_INFO("[705dfx][RankInfoDetectService::%s] end, all agentId get connection socket success.", __func__);
     }
 }
 
 void RankInfoDetectService::GetRankTable()
 {
-    HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectService::%s] start.", __func__);
 
     // 接收localRankTable并组全局RankTableInfo
     rankTable_ = RankTableInfo{};
@@ -153,18 +155,18 @@ void RankInfoDetectService::GetRankTable()
     // 更新当前阶段
     currentStep_++;
 
-    HCCL_INFO("[RankInfoDetectService::%s] end.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectService::%s] end.", __func__);
 }
 
 void RankInfoDetectService::BroadcastRankTable()
 {
-    HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectService::%s] start.", __func__);
 
     // 广播全局ranktable
     std::shared_ptr<RankInfoDispather> dispatcher = std::make_shared<RankInfoDispather>(this);
     dispatcher->BroadcastRankTable(connSockets_, rankTable_, failedAgentIdList_, currentStep_);
 
-    HCCL_INFO("[RankInfoDetectService::%s] end.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectService::%s] end.", __func__);
 }
 
 void RankInfoDetectService::Disconnect()

@@ -239,6 +239,7 @@ void SocketManager::ServerInit(PortData &localPort)
 
 void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
 {
+    HCCL_RUN_INFO("[705dfx][SocketManager::%s] start.", __func__);
     vector<SocketPortRange> listenPortRanges = EnvConfig::GetInstance().GetHostNicConfig().GetDeviceSocketPortRange();
     if (listenPortRanges.empty()) {
         HCCL_RUN_INFO("[SocketManager::%s] socket port range not configured.", __func__);
@@ -283,7 +284,7 @@ void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
                     if (serverSocketMap.find(localPort) != serverSocketMap.end()) {
                         // 单进程多通信域，找到老端口直接返回老端口
                         listenPort = serverSocketMap[localPort]->GetListenPort();
-                        HCCL_INFO("[SocketManager::%s] Device %s use the old device port %u in same process.", __func__, localPort.Describe().c_str(), listenPort);
+                        HCCL_RUN_INFO("[SocketManager::%s] Device %s use the old device port %u in same process.", __func__, localPort.Describe().c_str(), listenPort);
                     } else {
                         // 首次执行启用新端口
                         SocketHandle hccpSocketHandle = SocketHandleManager::GetInstance().Create(devicePhyId, localPort);
@@ -300,6 +301,7 @@ void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
             }
         }
     }
+    HCCL_RUN_INFO("[705dfx][SocketManager::%s] end.", __func__);
 }
 
 bool SocketManager::ServerDeInit(PortData &localPort) const

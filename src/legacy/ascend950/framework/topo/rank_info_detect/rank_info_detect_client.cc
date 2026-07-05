@@ -29,6 +29,8 @@ namespace Hccl {
 
 void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
 {
+    HCCL_RUN_INFO("[705dfx][client][RankInfoDetectClient::%s] start.", __func__);
+
     // 1. 构造localRankTable
     RankTableInfo localRankTable{};
     ConstructRankTable(localRankTable);
@@ -49,17 +51,20 @@ void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
     // 5. 接收完整rankTable
     RecvRankTable();
     rankTable = rankTable_;
+    HCCL_RUN_INFO("[705dfx][client][RankInfoDetectClient::%s] end.", __func__);
 }
 
 void RankInfoDetectClient::Connect()
 {
+    HCCL_RUN_INFO("[RankInfoDetectClient::%s] start.", __func__);
     clientSocket_->Connect(); 
     CheckStatus();
+    HCCL_RUN_INFO("[RankInfoDetectClient::%s] end.", __func__);
 }
 
 void RankInfoDetectClient::CheckStatus()
 {
-    HCCL_DEBUG("[RankInfoDetectClient::%s] start.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] start.", __func__);
 
     auto startTime = std::chrono::steady_clock::now();
     auto timeout   = std::chrono::seconds(EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut());
@@ -83,12 +88,12 @@ void RankInfoDetectClient::CheckStatus()
         }
     }
 
-    HCCL_INFO("[RankInfoDetectClient::%s] end, connect ok.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] end, connect ok.", __func__);
 }
 
 void RankInfoDetectClient::SendAgentIdAndRankSize()
 {
-    HCCL_DEBUG("[RankInfoDetectClient::%s] start.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] start.", __func__);
 
     // 发送agentId
     std::string rankID  = std::to_string(rankId_);
@@ -98,13 +103,13 @@ void RankInfoDetectClient::SendAgentIdAndRankSize()
     // 发送rankSize
     socketAgent_.SendMsg(&rankSize_, sizeof(rankSize_));
 
-    HCCL_INFO("[RankInfoDetectClient::%s] send agentID[%s] and rankSize_[%u] end.", 
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] send agentID[%s] and rankSize_[%u] end.", 
         __func__, agentID.c_str(), rankSize_);
 }
 
 void RankInfoDetectClient::SendLocalRankTable(const RankTableInfo &localRankTable)
 {
-    HCCL_DEBUG("[RankInfoDetectClient::%s] start.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] start.", __func__);
 
     // 消息格式: [ranktable数据(n字节)][step(4字节)]
     BinaryStream binaryStream;
@@ -118,7 +123,7 @@ void RankInfoDetectClient::SendLocalRankTable(const RankTableInfo &localRankTabl
     // 发送
     socketAgent_.SendMsg(sendMsg.data(), sendMsg.size());
 
-    HCCL_INFO("[RankInfoDetectClient::%s] end, currentStep_[%u].", __func__, currentStep_);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] end, currentStep_[%u].", __func__, currentStep_);
     currentStep_++;
 }
 
@@ -190,7 +195,7 @@ void CheckRootInfoJson(const nlohmann::json &parseJson)
 
 void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
 {
-    HCCL_INFO("[RankInfoDetectClient::%s] start.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] start.", __func__);
 
     // 单P场景处理
     CHK_PRT_RET_NULL((rankSize_ == 1), ConstructSingleRank(localRankTable));
@@ -219,14 +224,20 @@ void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
     }
     CheckRootInfoJson(parseJson);
 
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] get topoInfo.json ok", __func__);
+
     // 2. 获取当前devPhyId_对应的devInfo
     nlohmann::json localDevInfoJson{};
     GetLocalDevInfoJson(parseJson, localDevInfoJson);
+
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] get LocalDevInfo ok", __func__);
 
     // 3. 组rankTable的json格式
     nlohmann::json localRankTableJson{};
     GetLocalRankTableJson(parseJson, localRankTableJson);
     localRankTableJson["rank_list"].push_back(localDevInfoJson); // 添加localDevInfoJson
+
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] parse rankTable json ok", __func__);
 
     // 4. 反序列化获得RankTableInfo
     std::string msgDeserialize = "error occurs when localRankTable Deserialize";
@@ -237,7 +248,7 @@ void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
         InvalidParamsException, "local rank table has no rank");
     CHK_PRT_CONT(GetLocalTlsStatus(localRankTable.ranks[0].tlsStatus),
         HCCL_WARNING("[GetLocalTlsStatus] Can not get TlsStatus"));
-    HCCL_INFO("[RankInfoDetectClient::%s] end.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] end.", __func__);
 }
 
 void RankInfoDetectClient::GetLocalDevInfoJson(const nlohmann::json &parseJson, nlohmann::json &localDevInfoJson)
@@ -343,20 +354,26 @@ void RankInfoDetectClient::ParseRankTable(vector<char> &rankInfoMsg)
 
 void RankInfoDetectClient::RecvRankTable()
 {
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] start.", __func__);
     // 获取rankTable
     vector<char> rankInfoMsg{};
     RecvRankTableMsg(rankInfoMsg);
 
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] recv rankTable ok", __func__);
+
     // 解析rankTable
     ParseRankTable(rankInfoMsg);
 
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] parse rankTable ok", __func__);
+
     // 校验
     VerifyRankTable();
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] VerifyRankTable ok, end.", __func__);
 }
 
 void RankInfoDetectClient::VerifyRankTable()
 {
-    HCCL_INFO("[RankInfoDetectClient::%s] start.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] start.", __func__);
 
     // 校验rankCount符合预期
     if (rankTable_.rankCount != rankSize_) {
@@ -372,7 +389,7 @@ void RankInfoDetectClient::VerifyRankTable()
         HCCL_ERROR("[RankInfoDetectClient::%s] tls consistency verify failed, ret[%d]", __func__, ret),
         InvalidParamsException, "tls consistency verify failed");
 
-    HCCL_INFO("[RankInfoDetectClient::%s] end.", __func__);
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] end.", __func__);
 }
 
 HcclResult RankInfoDetectClient::GetLocalTlsStatus(TlsStatus &tlsStatus) const
@@ -473,6 +490,7 @@ HcclResult RankInfoDetectClient::VerifyTlsConsistency() const
 
 void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
 {
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] start.", __func__);
     const std::string &topoPath = CommunicatorImpl::GetTopoFilePath();
     PhyTopoBuilder::GetInstance().Build(topoPath);
     auto devLogicId = HrtGetDevice();
@@ -499,10 +517,12 @@ void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
                 uint32_t hostPort = 0;
                 SetupHostListenPort(devLogicId, devPhyId, hostIp, hostPort);
                 rankInfo.hostPort = hostPort;
+                HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] end.", __func__);
                 return;
             }
         }
     }
+    HCCL_RUN_INFO("[705dfx][RankInfoDetectClient::%s] end.", __func__);
 }
 
 void RankInfoDetectClient::SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort)

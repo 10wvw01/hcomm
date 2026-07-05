@@ -29,6 +29,7 @@
 #include "rs_epoll.h"
 #include "rs_tls.h"
 #include "rs_drv_socket.h"
+#include "time.h"
 
 int RsInetNtop(int family, union HccpIpAddr *ip, char readAddr[], unsigned int len)
 {
@@ -300,7 +301,7 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
     int errNo;
     int ret;
 
-    hccp_info("IP(%s) port %d family %d fd:%d begin", serverIp->readAddr, port, clientIp->family, fd);
+    hccp_run_info("IP(%s) port %d family %d fd:%d socket phy connect begin", serverIp->readAddr, port, clientIp->family, fd);
     if (clientIp->family == AF_INET) {
         struct sockaddr_in addr = {0};
         addr.sin_family = clientIp->family;
@@ -341,7 +342,7 @@ out:
         hccp_info("client connect success. client family %d addr %s:%u, server addr %s:%u, fd:%d", clientIp->family,
             clientIp->readAddr, clientPort, serverIp->readAddr, port, fd);
     } else {
-        hccp_run_info("client connect success. client family %d addr %s:%u, server addr %s:%u, fd:%d",
+        hccp_run_info("client socket phy connect success. client family %d addr %s:%u, server addr %s:%u, fd:%d",
             clientIp->family, clientIp->readAddr, clientPort, serverIp->readAddr, port, fd);
     }
 
@@ -416,6 +417,11 @@ int RsDrvSocketSend(int fd, const void *data, uint64_t size, int flags)
     int ret = 0;
     int errNo;
 
+    struct timespec t0, t1;
+    uint64_t diff;
+
+    clock_gettime(CLOCK_REALTIME, &t0);
+
     CHK_PRT_RETURN(fd < 0 || size == 0 || data == NULL, hccp_err("param error ! fd:%d < 0, size:%llu or data is NULL",
         fd, size), -EINVAL);
 
@@ -439,6 +445,11 @@ int RsDrvSocketSend(int fd, const void *data, uint64_t size, int flags)
             }
         }
     }
+
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+
+    hccp_run_info("socket send fd:%d, size:%llu, send %dB, cost [%ld]ns", fd, size, ret, diff);
 
     return ret;
 }
@@ -466,6 +477,11 @@ int RsDrvSocketRecv(int fd, void *data, uint64_t size, int flags)
     int ret = 0;
     int errNo;
 
+    struct timespec t0, t1;
+    uint64_t diff;
+
+    clock_gettime(CLOCK_REALTIME, &t0);
+
     CHK_PRT_RETURN(fd < 0 || data == NULL || size == 0, hccp_err("param error ! fd:%d < 0 or data is NULL, size:%llu",
         fd, size), -EINVAL);
 
@@ -490,6 +506,11 @@ int RsDrvSocketRecv(int fd, void *data, uint64_t size, int flags)
             }
         }
     }
+
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+
+    hccp_run_info("socket recv fd:%d, size:%llu, recv %dB, cost [%ld]ns", fd, size, ret, diff);
 
     return ret;
 }
@@ -845,10 +866,10 @@ void RsConnCostTime(struct RsConnInfo *conn)
     RsGetCurTime(&conn->endTime);
     HccpTimeInterval(&conn->endTime, &conn->startTime, &timeCost);
     if (timeCost > RS_EXPECT_TIME_MAX) {
-        hccp_warn("socket [%d] connect success cost [%f] ms more than[%f]ms!", conn->connfd, timeCost,
+        hccp_run_warn("socket [%d] connect success cost [%f] ms more than[%f]ms!", conn->connfd, timeCost,
             RS_EXPECT_TIME_MAX);
     } else {
-        hccp_info("socket [%d] connect success! cost [%f] ms", conn->connfd, timeCost);
+        hccp_run_info("socket [%d] connect success! cost [%f] ms", conn->connfd, timeCost);
     }
 
     return;

@@ -68,6 +68,9 @@ public:
 
     virtual RmaConnStatus GetStatus();
 
+    // [UBConnTrace] 供所属 UbMemTransport 统一 link 索引（默认 no-op，DevUbConnection 覆写）
+    virtual void SetTraceLinkIdx(uint32_t) {}
+
     virtual string Describe() const = 0;
 
     virtual void Bind(RemoteRmaBuffer *remoteRmaBuf, BufferType bufType);
