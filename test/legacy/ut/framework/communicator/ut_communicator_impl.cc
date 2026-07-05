@@ -1609,6 +1609,11 @@ typedef struct tagRtFusionArgsEx {
 
     CollServiceDeviceMode service(&comm);
     MOCKER_CPP(&CommunicatorImpl::SelectCollService).stubs().will(ignoreReturnValue());
+    comm.SetCommStatus(CommStatus::COMM_READY);
+    comm.collService = &service;
+    MOCKER_CPP(&CollServiceDeviceMode::AllocCommResource,
+               void(CollServiceDeviceMode::*)(void *, void **, const AcceleratorState &))
+        .stubs();
     EXPECT_NO_THROW(comm.AllocCommResource(tilingData, &commContext));
 
     tilingData->commConfig.communicationEngine = 0;
