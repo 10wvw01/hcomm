@@ -244,9 +244,9 @@ HcclResult OpRetryConnection::DeInit()
 {
     HCCL_INFO("[OpRetryConnection][Deinit] tag[%s] ready to deinit", tag_.c_str());
     /* 等待后台线程结束 */
-    backgroudThreadStop_ = true;
-    if (backgroudThread_.joinable()) {
-        backgroudThread_.join();
+    backgroundThreadStop_ = true;
+    if (backgroundThread_.joinable()) {
+        backgroundThread_.join();
     }
 
     /* 关闭所有连接 */
@@ -388,9 +388,9 @@ HcclResult OpRetryConnection::StartListen()
      * 用户需要主动调用WaitAcceptFinished()去等待建链结束
      */
     acceptFinished_ = false;
-    backgroudThreadStop_ = false;
+    backgroundThreadStop_ = false;
     std::thread thread(&OpRetryConnection::RunAccept, this);
-    backgroudThread_ = std::move(thread);
+    backgroundThread_ = std::move(thread);
 
     return HCCL_SUCCESS;
 }
@@ -422,7 +422,7 @@ HcclResult OpRetryConnection::Accept()
     /* 这里我们按照通信域中rank数目依次accept所有连接 */
     u32 expectAcceptNum = rankSize_;
     while (expectAcceptNum > 0) {
-        if (backgroudThreadStop_) {
+        if (backgroundThreadStop_) {
             HCCL_ERROR("[OpRetryConnection][Accept] OpRetryConnection in acceptting but stop, rankSize_[%u] accept link[%u]",
                 rankSize_, rankSize_ - expectAcceptNum);
             return HCCL_E_INTERNAL;
@@ -452,7 +452,7 @@ HcclResult OpRetryConnection::WaitAcceptFinish()
     auto timeout = std::chrono::seconds(GetExternalInputHcclLinkTimeOut());
 
     while (true) {
-        if (backgroudThreadStop_) {
+        if (backgroundThreadStop_) {
             HCCL_ERROR("[OpRetryConnection][WaitAcceptFinish] background thread stopped! may some error happened");
             return HCCL_E_INTERNAL;
         }
@@ -512,14 +512,14 @@ void OpRetryConnection::RunAccept()
     /* 这里我们跟所有Common进程建链，包括自己 */
     if (Accept() != HCCL_SUCCESS) {
         HCCL_ERROR("[OpRetryConnection][Run] Accept failed, serverIp_[%s] serverPort_[%u]", serverIp_.GetReadableIP(), serverPort_);
-        backgroudThreadStop_ = true;
+        backgroundThreadStop_ = true;
         return;
     }
 
     /* 这里停止listen，是因为后续不再接收新的建链，同时也能够释放该端口，让后续通信域使用 */
     if (StopListen() != HCCL_SUCCESS) {
         HCCL_ERROR("[OpRetryConnection][Run] Stop listen failed, serverIp_[%s] serverPort_[%u]", serverIp_.GetReadableIP(), serverPort_);
-        backgroudThreadStop_ = true;
+        backgroundThreadStop_ = true;
         return;
     }
 
