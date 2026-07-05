@@ -12,6 +12,7 @@
 #include <urma_api.h>
 #include "hccp_dl.h"
 #include "dl_urma_function.h"
+#include "time.h"
 
 static pthread_mutex_t gUrmaApiLock = PTHREAD_MUTEX_INITIALIZER;
 static int gUrmaApiRefcnt = 0;
@@ -476,50 +477,91 @@ int RsUbApiInit(void)
 
 int RsUrmaInit(urma_init_attr_t *conf)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret = 0;
+    clock_gettime(CLOCK_REALTIME, &t0);
+
     if (gUrmaOps.rsUrmaInit == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_init is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaInit(conf);
+    ret = gUrmaOps.rsUrmaInit(conf);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_init cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaUninit(void)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret = 0;
+    clock_gettime(CLOCK_REALTIME, &t0);
+
     if (gUrmaOps.rsUrmaUninit == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_uninit is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaUninit();
+    ret = gUrmaOps.rsUrmaUninit();
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_uninit cost [%ld]ns", diff);
+    return ret;
 }
 
 urma_device_t **RsUrmaGetDeviceList(int *numDevices)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_device_t **ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
+
     if (gUrmaOps.rsUrmaGetDeviceList == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_get_device_list is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaGetDeviceList(numDevices);
+    ret = gUrmaOps.rsUrmaGetDeviceList(numDevices);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_get_device_list cost [%ld]ns, numDevices[%d]", diff, *numDevices);
+    return ret;
 }
 
 urma_device_t *RsUrmaGetDeviceByEid(urma_eid_t eid, urma_transport_type_t type)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_device_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
+
     if (gUrmaOps.rsUrmaGetDeviceByEid == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_get_device_by_eid is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaGetDeviceByEid(eid, type);
+    ret = gUrmaOps.rsUrmaGetDeviceByEid(eid, type);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_get_device_by_eid cost [%ld]ns, eid[%llx:%llx], type[%d]",
+        diff, eid.in6.subnet_prefix, eid.in6.interface_id, type);
+    return ret;
 }
 
 void RsUrmaFreeDeviceList(urma_device_t **deviceList)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    clock_gettime(CLOCK_REALTIME, &t0);
+
     if (gUrmaOps.rsUrmaFreeDeviceList == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_free_device_list is null");
@@ -527,21 +569,37 @@ void RsUrmaFreeDeviceList(urma_device_t **deviceList)
 #endif
     }
     gUrmaOps.rsUrmaFreeDeviceList(deviceList);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_free_device_list cost [%ld]ns", diff);
 }
 
 urma_eid_info_t *RsUrmaGetEidList(urma_device_t *dev, uint32_t *cnt)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_eid_info_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
+
     if (gUrmaOps.rsUrmaGetEidList == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_get_eid_list is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaGetEidList(dev, cnt);
+    ret = gUrmaOps.rsUrmaGetEidList(dev, cnt);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_get_eid_list cost [%ld]ns, dev_name[%s], cnt[%u]", diff, dev->name, *cnt);
+    return ret;
 }
 
 void RsUrmaFreeEidList(urma_eid_info_t *eidList)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    clock_gettime(CLOCK_REALTIME, &t0);
+
     if (gUrmaOps.rsUrmaFreeEidList == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_free_eid_list is null");
@@ -549,264 +607,462 @@ void RsUrmaFreeEidList(urma_eid_info_t *eidList)
 #endif
     }
     gUrmaOps.rsUrmaFreeEidList(eidList);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_free_eid_list cost [%ld]ns", diff);
 }
 
 int RsUrmaQueryDevice(urma_device_t *dev, urma_device_attr_t *devAttr)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaQueryDevice == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_query_device is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaQueryDevice(dev, devAttr);
+    ret = gUrmaOps.rsUrmaQueryDevice(dev, devAttr);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_query_device cost [%ld]ns, dev_name[%s]", diff, dev->name);
+    return ret;
 }
 
 int RsUrmaGetEidByIp(const urma_context_t *ctx, const urma_net_addr_t *netAddr, urma_eid_t *eid)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaGetEidByIp == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_get_eid_by_ip is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaGetEidByIp(ctx, netAddr, eid);
+    ret = gUrmaOps.rsUrmaGetEidByIp(ctx, netAddr, eid);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_get_eid_by_ip cost [%ld]ns, eid[%llx:%llx]", diff, eid.in6.subnet_prefix, eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaGetSmac(const urma_context_t *ctx, uint8_t *mac)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaGetSmac == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rsUrmaGetSmac is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaGetSmac(ctx, mac);
+    ret = gUrmaOps.rsUrmaGetSmac(ctx, mac);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_get_smac cost [%ld]ns, eid[%llx:%llx]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaGetDmac(const urma_context_t *ctx, const urma_net_addr_t *netaddr, uint8_t *mac)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaGetDmac == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rsUrmaGetDmac is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaGetDmac(ctx, netaddr, mac);
+    ret = gUrmaOps.rsUrmaGetDmac(ctx, netaddr, mac);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_get_dmac cost [%ld]ns, eid[%llx:%llx]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
+    return ret;
 }
 
 urma_context_t *RsUrmaCreateContext(urma_device_t *dev, uint32_t eidIndex)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_context_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaCreateContext == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_create_context is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaCreateContext(dev, eidIndex);
+    ret = gUrmaOps.rsUrmaCreateContext(dev, eidIndex);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_create_context cost [%ld]ns, dev_name[%s], eid_idx[%u]",
+        diff, dev->name, eidIndex);
+    return ret;
 }
 
 int RsUrmaDeleteContext(urma_context_t *ctx)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaDeleteContext == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_delete_context is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaDeleteContext(ctx);
+    ret = gUrmaOps.rsUrmaDeleteContext(ctx);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_delete_context cost [%ld]ns", diff);
+    return ret;
 }
 
 urma_jfr_t *RsUrmaCreateJfr(urma_context_t *ctx, urma_jfr_cfg_t *jfrCfg)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_jfr_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaCreateJfr == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_create_jfr is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaCreateJfr(ctx, jfrCfg);
+    ret = gUrmaOps.rsUrmaCreateJfr(ctx, jfrCfg);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_create_jfr cost [%ld]ns, eid[%llx:%llx]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaDeleteJfr(urma_jfr_t *jfr)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaDeleteJfr == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_delete_jfr is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaDeleteJfr(jfr);
+    ret = gUrmaOps.rsUrmaDeleteJfr(jfr);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_delete_jfr cost [%ld]ns", diff);
+    return ret;
 }
 
 urma_jfc_t *RsUrmaCreateJfc(urma_context_t *ctx, urma_jfc_cfg_t *jfcCfg)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_jfc_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaCreateJfc == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_create_jfc is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaCreateJfc(ctx, jfcCfg);
+    ret = gUrmaOps.rsUrmaCreateJfc(ctx, jfcCfg);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_create_jfc cost [%ld]ns, eid[%llx:%llx]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaModifyJfc(urma_jfc_t *jfc, urma_jfc_attr_t *attr)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaModifyJfc == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_modify_jfc is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaModifyJfc(jfc, attr);
+    ret = gUrmaOps.rsUrmaModifyJfc(jfc, attr);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_modify_jfc cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaDeleteJfc(urma_jfc_t *jfc)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaDeleteJfc == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_delete_jfc is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaDeleteJfc(jfc);
+    ret = gUrmaOps.rsUrmaDeleteJfc(jfc);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_delete_jfc cost [%ld]ns", diff);
+    return ret;
 }
 
 urma_jetty_t *RsUrmaCreateJetty(urma_context_t *ctx, urma_jetty_cfg_t *jettyCfg)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_jetty_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaCreateJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_create_jetty is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaCreateJetty(ctx, jettyCfg);
+    ret = gUrmaOps.rsUrmaCreateJetty(ctx, jettyCfg);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_create_jetty cost [%ld]ns, eid[%llx:%llx], jetty_id[%u]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, ret->jetty_id.id);
+    return ret;
 }
 
 int RsUrmaModifyJetty(urma_jetty_t *jetty, urma_jetty_attr_t *attr)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaModifyJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_modify_jetty is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaModifyJetty(jetty, attr);
+    ret = gUrmaOps.rsUrmaModifyJetty(jetty, attr);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_modify_jetty cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaQueryJetty(urma_jetty_t *jetty, urma_jetty_cfg_t *cfg, urma_jetty_attr_t *attr)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaQueryJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_query_jetty is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaQueryJetty(jetty, cfg, attr);
+    ret = gUrmaOps.rsUrmaQueryJetty(jetty, cfg, attr);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_query_jetty cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaDeleteJetty(urma_jetty_t *jetty)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaDeleteJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_delete_jetty is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaDeleteJetty(jetty);
+    ret = gUrmaOps.rsUrmaDeleteJetty(jetty);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_delete_jetty cost [%ld]ns", diff);
+    return ret;
 }
 
 urma_target_jetty_t *RsUrmaImportJetty(urma_context_t *ctx, urma_rjetty_t *rjetty,
                                           urma_token_t *tokenValue)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_target_jetty_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaImportJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_import_jetty is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaImportJetty(ctx, rjetty, tokenValue);
+    ret = gUrmaOps.rsUrmaImportJetty(ctx, rjetty, tokenValue);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_import_jetty cost [%ld]ns, eid[%llx:%llx], rjetty_id[%u]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, rjetty->jetty_id.id);
+    return ret;
 }
 
 int RsUrmaUnimportJetty(urma_target_jetty_t *tjetty)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaUnimportJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_unimport_jetty is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaUnimportJetty(tjetty);
+    ret = gUrmaOps.rsUrmaUnimportJetty(tjetty);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_unimport_jetty cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaBindJetty(urma_jetty_t *jetty, urma_target_jetty_t *tjetty)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaBindJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_bind_jetty is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaBindJetty(jetty, tjetty);
+    ret = gUrmaOps.rsUrmaBindJetty(jetty, tjetty);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_bind_jetty cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaUnbindJetty(urma_jetty_t *jetty)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaUnbindJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_unbind_jetty is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaUnbindJetty(jetty);
+    ret = gUrmaOps.rsUrmaUnbindJetty(jetty);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_unbind_jetty cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaFlushJetty(urma_jetty_t *jetty, int crCnt, urma_cr_t *cr)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaFlushJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_flush_jetty is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaFlushJetty(jetty, crCnt, cr);
+    ret = gUrmaOps.rsUrmaFlushJetty(jetty, crCnt, cr);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_flush_jetty cost [%ld]ns", diff);
+    return ret;
 }
 
 urma_jfce_t *RsUrmaCreateJfce(urma_context_t *ctx)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_jfce_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaCreateJfce == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_create_jfce is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaCreateJfce(ctx);
+    ret = gUrmaOps.rsUrmaCreateJfce(ctx);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_create_jfce cost [%ld]ns, eid[%llx:%llx]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaDeleteJfce(urma_jfce_t *jfce)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_jfce_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaDeleteJfce == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_delete_jfce is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaDeleteJfce(jfce);
+    ret = gUrmaOps.rsUrmaDeleteJfce(jfce);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_delete_jfce cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaGetAsyncEvent(urma_context_t *ctx, urma_async_event_t *event)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaGetAsyncEvent == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_get_async_event is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaGetAsyncEvent(ctx, event);
+    ret = gUrmaOps.rsUrmaGetAsyncEvent(ctx, event);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_get_async_event cost [%ld]ns", diff);
+    return ret;
 }
 
 void RsUrmaAckAsyncEvent(urma_async_event_t *event)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaAckAsyncEvent == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_ack_async_event is null");
@@ -814,95 +1070,167 @@ void RsUrmaAckAsyncEvent(urma_async_event_t *event)
 #endif
     }
     gUrmaOps.rsUrmaAckAsyncEvent(event);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_ack_async_event cost [%ld]ns", diff);
 }
 
 urma_token_id_t *RsUrmaAllocTokenId(urma_context_t *ctx)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_token_id_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaAllocTokenId == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_alloc_token_id is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaAllocTokenId(ctx);
+    ret = gUrmaOps.rsUrmaAllocTokenId(ctx);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_alloc_token_id cost [%ld]ns, eid[%llx:%llx]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaFreeTokenId(urma_token_id_t *tokenId)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaFreeTokenId == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_free_token_id is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaFreeTokenId(tokenId);
+    ret = gUrmaOps.rsUrmaFreeTokenId(tokenId);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_free_token_id cost [%ld]ns", diff);
+    return ret;
 }
 
 urma_target_seg_t *RsUrmaRegisterSeg(urma_context_t *ctx, urma_seg_cfg_t *segCfg)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_target_seg_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaRegisterSeg == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_register_seg is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaRegisterSeg(ctx, segCfg);
+    ret = gUrmaOps.rsUrmaRegisterSeg(ctx, segCfg);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_register_seg cost [%ld]ns, eid[%llx:%llx], size[%ld]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, segCfg->len);
+    return ret;
 }
 
 int RsUrmaUnregisterSeg(urma_target_seg_t *targetSeg)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaUnregisterSeg == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_unregister_seg is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaUnregisterSeg(targetSeg);
+    ret = gUrmaOps.rsUrmaUnregisterSeg(targetSeg);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_unregister_seg cost [%ld]ns", diff);
+    return ret;
 }
 
 urma_target_seg_t *RsUrmaImportSeg(urma_context_t *ctx, urma_seg_t *seg, urma_token_t *tokenValue,
                                       uint64_t addr, urma_import_seg_flag_t flag)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_target_seg_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaImportSeg == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_import_seg is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaImportSeg(ctx, seg, tokenValue, addr, flag);
+    ret = gUrmaOps.rsUrmaImportSeg(ctx, seg, tokenValue, addr, flag);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_import_seg cost [%ld]ns, eid[%llx:%llx], size[%ld]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, seg->len);
+    return ret;
 }
 
 int RsUrmaUnimportSeg(urma_target_seg_t *tseg)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaUnimportSeg == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_unimport_seg is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaUnimportSeg(tseg);
+    ret = gUrmaOps.rsUrmaUnimportSeg(tseg);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_import_seg cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaPostJettySendWr(urma_jetty_t *jetty, urma_jfs_wr_t *wr, urma_jfs_wr_t **badWr)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaPostJettySendWr == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_post_jetty_send_wr is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaPostJettySendWr(jetty, wr, badWr);
+    ret = gUrmaOps.rsUrmaPostJettySendWr(jetty, wr, badWr);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_post_jetty_send_wr cost [%ld]ns, eid[%llx:%llx], jetty_id[%u]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, jetty->jetty_id.id);
+    return ret;
 }
 
 int RsUrmaPostJettyRecvWr(urma_jetty_t *jetty, urma_jfr_wr_t *wr, urma_jfr_wr_t **badWr)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaPostJettyRecvWr == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_post_jetty_recv_wr is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaPostJettyRecvWr(jetty, wr, badWr);
+    ret = gUrmaOps.rsUrmaPostJettyRecvWr(jetty, wr, badWr);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_post_jetty_recv_wr cost [%ld]ns, jetty_id[%u]",
+        diff, jetty->jetty_id.id);
+    return ret;
 }
 
 int RsUrmaPollJfc(urma_jfc_t *jfc, int crCnt, urma_cr_t *cr)
@@ -951,212 +1279,380 @@ void RsUrmaAckJfc(urma_jfc_t *jfc[], uint32_t nevents[], uint32_t jfcCnt)
 
 int RsUrmaUserCtl(urma_context_t *ctx, urma_user_ctl_in_t *in, urma_user_ctl_out_t *out)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaUserCtl == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_user_ctl is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaUserCtl(ctx, in, out);
+    ret = gUrmaOps.rsUrmaUserCtl(ctx, in, out);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_user_ctl cost [%ld]ns, eid[%llx:%llx], urma_op[%u]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, in->opcode);
+    return ret;
 }
 
 int RsUrmaGetTpList(urma_context_t *ctx, urma_get_tp_cfg_t *cfg, uint32_t *tpCnt, urma_tp_info_t *tpList)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaGetTpList == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_get_tp_list is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaGetTpList(ctx, cfg, tpCnt, tpList);
+    ret = gUrmaOps.rsUrmaGetTpList(ctx, cfg, tpCnt, tpList);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_get_tp_list cost [%ld]ns, local_eid[%llx:%llx], peer_eid[%llx:%llx]",
+        diff, cfg->local_eid.in6.subnet_prefix, cfg->local_eid.in6.interface_id,
+        cfg->peer_eid.in6.subnet_prefix, cfg->peer_eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaGetTpAttr(const urma_context_t *ctx, const uint64_t tpHandle, uint8_t *tpAttrCnt,
     uint32_t *tpAttrBitmap, urma_tp_attr_value_t *tpAttr)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaGetTpAttr == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_get_tp_attr is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaGetTpAttr(ctx, tpHandle, tpAttrCnt, tpAttrBitmap, tpAttr);
+    ret = gUrmaOps.rsUrmaGetTpAttr(ctx, tpHandle, tpAttrCnt, tpAttrBitmap, tpAttr);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_get_tp_attr cost [%ld]ns, eid[%llx:%llx], tp_handle[%ld]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, tpHandle);
+    return ret;
 }
 
 int RsUrmaSetTpAttr(const urma_context_t *ctx, const uint64_t tpHandle, const uint8_t tpAttrCnt,
     const uint32_t tpAttrBitmap, const urma_tp_attr_value_t *tpAttr)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaSetTpAttr == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_set_tp_attr is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaSetTpAttr(ctx, tpHandle, tpAttrCnt, tpAttrBitmap, tpAttr);
+    ret = gUrmaOps.rsUrmaSetTpAttr(ctx, tpHandle, tpAttrCnt, tpAttrBitmap, tpAttr);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_set_tp_attr cost [%ld]ns, eid[%llx:%llx], tp_handle[%ld]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, tpHandle);
+    return ret;
 }
 
 urma_target_jetty_t *RsUrmaImportJettyEx(urma_context_t *ctx, urma_rjetty_t *rjetty, urma_token_t *tokenValue,
     urma_import_jetty_ex_cfg_t *cfg)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    urma_target_jetty_t *ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaImportJettyEx == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_import_jetty_ex is null");
         return NULL;
 #endif
     }
-    return gUrmaOps.rsUrmaImportJettyEx(ctx, rjetty, tokenValue, cfg);
+    ret = gUrmaOps.rsUrmaImportJettyEx(ctx, rjetty, tokenValue, cfg);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_import_jetty_ex cost [%ld]ns, eid[%llx:%llx], rjetty_id[%u]",
+        diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, rjetty->jetty_id.id);
+    return ret;
 }
 
 int RsUrmaDeleteJettyBatch(urma_jetty_t **jettyArr, int jettyNum, urma_jetty_t **badJetty)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaDeleteJettyBatch == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_delete_jetty_batch is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaDeleteJettyBatch(jettyArr, jettyNum, badJetty);
+    ret = gUrmaOps.rsUrmaDeleteJettyBatch(jettyArr, jettyNum, badJetty);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_delete_jetty_batch cost [%ld]ns, jetty_num[%d]",
+        diff, jettyNum);
+    return ret;
 }
 
 int RsUrmaDeleteJfrBatch(urma_jfr_t **jfrArr, int jfrNum, urma_jfr_t **badJfr)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaDeleteJfrBatch == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_delete_jfr_batch is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaDeleteJfrBatch(jfrArr, jfrNum, badJfr);
+    ret = gUrmaOps.rsUrmaDeleteJfrBatch(jfrArr, jfrNum, badJfr);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_delete_jfr_batch cost [%ld]ns, jfr_num[%d]",
+        diff, jfrNum);
+    return ret;
 }
 
 int RsUrmaAllocJetty(urma_context_t *urmaCtx, urma_jetty_cfg_t *cfg, urma_jetty_t **jetty)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaAllocJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_alloc_jetty is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaAllocJetty(urmaCtx, cfg, jetty);
+    ret = gUrmaOps.rsUrmaAllocJetty(urmaCtx, cfg, jetty);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_alloc_jetty cost [%ld]ns, eid[%llx:%llx]",
+        diff, urmaCtx->eid.in6.subnet_prefix, urmaCtx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaSetJettyOpt(urma_jetty_t *jetty, uint64_t opt, void *buf, uint32_t len)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaSetJettyOpt == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_set_jetty_opt is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaSetJettyOpt(jetty, opt, buf, len);
+    ret = gUrmaOps.rsUrmaSetJettyOpt(jetty, opt, buf, len);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_set_jetty_opt cost [%ld]ns, eid[%llx:%llx]",
+        diff, jetty->urma_ctx->eid.in6.subnet_prefix, jetty->urma_ctx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaActiveJetty(urma_jetty_t *jetty)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaActiveJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_active_jetty is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaActiveJetty(jetty);
+    ret = gUrmaOps.rsUrmaActiveJetty(jetty);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_active_jetty cost [%ld]ns, eid[%llx:%llx]",
+        diff, jetty->urma_ctx->eid.in6.subnet_prefix, jetty->urma_ctx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaGetJettyOpt(urma_jetty_t *jetty, uint64_t opt, void *buf, uint32_t len)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaGetJettyOpt == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_get_jetty_opt is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaGetJettyOpt(jetty, opt, buf, len);
+    ret = gUrmaOps.rsUrmaGetJettyOpt(jetty, opt, buf, len);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_get_jetty_opt cost [%ld]ns, eid[%llx:%llx]",
+        diff, jetty->urma_ctx->eid.in6.subnet_prefix, jetty->urma_ctx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaDeactiveJetty(urma_jetty_t *jetty)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaDeactiveJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_deactive_jetty is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaDeactiveJetty(jetty);
+    ret = gUrmaOps.rsUrmaDeactiveJetty(jetty);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_deactive_jetty cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaFreeJetty(urma_jetty_t *jetty)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaFreeJetty == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_free_jetty is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaFreeJetty(jetty);
+    ret = gUrmaOps.rsUrmaFreeJetty(jetty);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_free_jetty cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaAllocJfc(urma_context_t *urmaCtx, urma_jfc_cfg_t *cfg, urma_jfc_t **jfc)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaAllocJfc == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_alloc_jfc is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaAllocJfc(urmaCtx, cfg, jfc);
+    ret = gUrmaOps.rsUrmaAllocJfc(urmaCtx, cfg, jfc);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_alloc_jfc cost [%ld]ns, eid[%llx:%llx]",
+        diff, urmaCtx->eid.in6.subnet_prefix, urmaCtx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaSetJfcOpt(urma_jfc_t *jfc, uint64_t opt, void *buf, uint32_t len)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaSetJfcOpt == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_set_jfc_opt is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaSetJfcOpt(jfc, opt, buf, len);
+    ret = gUrmaOps.rsUrmaSetJfcOpt(jfc, opt, buf, len);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_set_jfc_opt cost [%ld]ns, eid[%llx:%llx]",
+        diff, jfc->urma_ctx->eid.in6.subnet_prefix, jfc->urma_ctx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaActiveJfc(urma_jfc_t *jfc)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaActiveJfc == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_active_jfc is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaActiveJfc(jfc);
+    ret = gUrmaOps.rsUrmaActiveJfc(jfc);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_active_jfc cost [%ld]ns, eid[%llx:%llx]",
+        diff, jfc->urma_ctx->eid.in6.subnet_prefix, jfc->urma_ctx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaGetJfcOpt(urma_jfc_t *jfc, uint64_t opt, void *buf, uint32_t len)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaGetJfcOpt == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_get_jfc_opt is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaGetJfcOpt(jfc, opt, buf, len);
+    ret = gUrmaOps.rsUrmaGetJfcOpt(jfc, opt, buf, len);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_get_jfc_opt cost [%ld]ns, eid[%llx:%llx]",
+        diff, jfc->urma_ctx->eid.in6.subnet_prefix, jfc->urma_ctx->eid.in6.interface_id);
+    return ret;
 }
 
 int RsUrmaDeactiveJfc(urma_jfc_t *jfc)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaDeactiveJfc == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_deactive_jfc is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaDeactiveJfc(jfc);
+    ret = gUrmaOps.rsUrmaDeactiveJfc(jfc);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_deactive_jfc cost [%ld]ns", diff);
+    return ret;
 }
 
 int RsUrmaFreeJfc(urma_jfc_t *jfc)
 {
+    struct timespec t0, t1;
+    uint64_t diff;
+    int ret;
+    clock_gettime(CLOCK_REALTIME, &t0);
     if (gUrmaOps.rsUrmaFreeJfc == NULL) {
 #ifndef CA_CONFIG_LLT
         hccp_err("rs_urma_free_jfc is null");
         return -EINVAL;
 #endif
     }
-    return gUrmaOps.rsUrmaFreeJfc(jfc);
+    ret = gUrmaOps.rsUrmaFreeJfc(jfc);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[705dfx]urma_free_jfc cost [%ld]ns", diff);
+    return ret;
 }

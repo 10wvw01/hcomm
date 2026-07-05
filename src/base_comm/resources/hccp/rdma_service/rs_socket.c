@@ -36,6 +36,7 @@
 #include "dl_hal_function.h"
 #include "rs_drv_socket.h"
 #include "rs_socket.h"
+#include "time.h"
 
 static unsigned int gVnics[RS_VNIC_MAX] = {0};
 
@@ -472,6 +473,8 @@ int RsEpollEventListenInHandle(struct rs_cb *rsCb, int fd)
 
             remoteSAddr.family = (int)listenInfo->serverIpAddr.family;
             ipLen = (remoteSAddr.family == AF_INET) ? sizeof(struct sockaddr_in) : sizeof(struct sockaddr_in6);
+            hccp_run_info("[server]server_ip:%s server_port:%u accept start, listen_fd:%d",
+                listenInfo->serverIpAddr.readAddr, listenInfo->sockPort, fd);
             do {
                 connfd = accept(fd, (struct sockaddr *)&remoteSAddr.addr, &ipLen);
             } while ((connfd < 0) && (errno == EINTR));
@@ -491,7 +494,7 @@ int RsEpollEventListenInHandle(struct rs_cb *rsCb, int fd)
                 goto err_accept;
             }
 
-            hccp_info("[server]server_ip:%s server_port:%u accept ok, listen_fd:%d, new fd:%d",
+            hccp_run_info("[server]server_ip:%s server_port:%u accept ok, listen_fd:%d, new fd:%d",
                 listenInfo->serverIpAddr.readAddr, listenInfo->sockPort, fd, connfd);
 
             remoteIp.family = (uint32_t)remoteSAddr.family;
@@ -574,7 +577,7 @@ STATIC int RsSocketListenBindListen(int listenFd, struct RsConnCb *connCb,
     hccp_info("listen state:%d, then bind for (IP %s : port %u)",
         listenInfo->state, listenInfo->serverIpAddr.readAddr, serverPort);
 
-    hccp_run_info("socket bind: family %d, addr %s, port %u", conn->family, listenInfo->serverIpAddr.readAddr,
+    hccp_run_info("[hccp socekt][listen]start: family %d, addr %s, port %u", conn->family, listenInfo->serverIpAddr.readAddr,
         serverPort);
     if (conn->family == AF_INET) {
         struct sockaddr_in addr = {0};
@@ -610,6 +613,9 @@ STATIC int RsSocketListenBindListen(int listenFd, struct RsConnCb *connCb,
         return errNo;
     }
 
+    hccp_run_info("[hccp socekt][listen]socket bind finish: family %d, addr %s, port %u", conn->family, listenInfo->serverIpAddr.readAddr,
+        serverPort);
+
     listenInfo->state = RS_CONN_STATE_BIND;
 
     hccp_info("IP %s : port %u begin listen, fd:%d !", listenInfo->serverIpAddr.readAddr, serverPort, listenFd);
@@ -626,6 +632,9 @@ STATIC int RsSocketListenBindListen(int listenFd, struct RsConnCb *connCb,
         conn->phase = LISTEN_BEGIN_ERR;
         return errNo;
     }
+
+    hccp_run_info("[hccp socekt][listen]socket listen finish: family %d, addr %s, port %u", conn->family, listenInfo->serverIpAddr.readAddr,
+        serverPort);
 
     return 0;
 }
@@ -890,13 +899,15 @@ RS_ATTRI_VISI_DEF int RsSocketListenStop(struct SocketListenInfo conn[], uint32_
             continue;
         }
 
+        hccp_run_info("IP(%s) close listen fd:%d start!", ipInfo.readAddr, listenInfo->listenFd);
+
         ret = RsSocketListenDelFromEpoll(connCb, listenInfo);
         CHK_PRT_RETURN(ret, hccp_err("delete from epoll failed, ret:%d, epollfd:%d, listenFd:%d",
             ret, connCb->epollfd, listenInfo->listenFd), ret);
 
         /* close socket */
         RS_CLOSE_RETRY_FOR_EINTR(ret, listenInfo->listenFd);
-        hccp_info("IP(%s) close listen fd:%d !", ipInfo.readAddr, listenInfo->listenFd);
+        hccp_run_info("IP(%s) close listen fd:%d finish!", ipInfo.readAddr, listenInfo->listenFd);
 
         listenInfo->listenFd = RS_FD_INVALID;
         listenInfo->state = RS_CONN_STATE_RESET;
@@ -962,7 +973,7 @@ STATIC void RsSocketClientValidSync(struct RsConnInfo *conn)
     do {
         ret = RsSocketRecv(conn->connfd, isvalid, RS_WLIST_VALID_FLAG_SIZE);
         if (ret == RS_WLIST_VALID_FLAG_SIZE && (strncmp(isvalid, "a5a5a", strlen("a5a5a")) == 0)) {
-            hccp_info("[client]client is valid, ret:%d, clientIp:%s serverIp:%s serverPort:%u",
+            hccp_run_info("[client]client is valid, ret:%d, clientIp:%s serverIp:%s serverPort:%u",
                 ret, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port);
             conn->state = RS_CONN_STATE_VALID_SYNC;
             return;
@@ -1000,7 +1011,7 @@ STATIC void RsSocketTagSync(struct RsConnInfo *conn)
     ret = RsDrvSocketSend(conn->connfd, conn->tag, SOCK_CONN_TAG_SIZE + SOCK_CONN_DEV_ID_SIZE, 0);
     if (ret == SOCK_CONN_TAG_SIZE + SOCK_CONN_DEV_ID_SIZE) {
         conn->state = RS_CONN_STATE_TAG_SYNC;
-        hccp_info("[client]send tag success! ret:%d, tagSyncTimes:%u, clientIp:%s serverIp:%s serverPort:%u tag:%s",
+        hccp_run_info("[client]send tag success! ret:%d, tagSync tryTimes:%u, clientIp:%s serverIp:%s serverPort:%u tag:%s",
             ret, conn->tagSyncTimes, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag);
     } else if (ret == -EAGAIN) {
         conn->state = RS_CONN_STATE_TIMEOUT;
@@ -1273,6 +1284,11 @@ int RsSocketConnectAsync(struct RsConnInfo *conn, struct rs_cb *rscb)
     int ret = 0;
 
     RS_CHECK_POINTER_NULL_WITH_RET(conn);
+
+    struct timespec t1;
+    uint64_t diff;
+    uint32_t org_state = conn->state;
+
     switch (conn->state) {
         case RS_CONN_STATE_RESET:
             /* create socket for client */
@@ -1280,6 +1296,7 @@ int RsSocketConnectAsync(struct RsConnInfo *conn, struct rs_cb *rscb)
             break;
 
         case RS_CONN_STATE_INIT:
+            clock_gettime(CLOCK_REALTIME, &(conn->last_ts));
             ret = RsSocketStateInit(chipId, conn, sslEnable, rscb);
             break;
 
@@ -1321,6 +1338,14 @@ int RsSocketConnectAsync(struct RsConnInfo *conn, struct rs_cb *rscb)
             hccp_err("[client]Unknown state:%u, localIp:%s serverIp:%s serverPort:%u, tag:%s, fd:%d", conn->state,
                 conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag, conn->connfd);
             return -EINVAL;
+    }
+
+    if (conn->state != org_state && conn->last_ts.tv_sec != 0) {
+        clock_gettime(CLOCK_REALTIME, &t1);
+        diff = ((t1.tv_sec - conn->last_ts.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - conn->last_ts.tv_nsec);
+        hccp_run_info("[705dfx]rs socket state machine from %u to %u, cost[%ld]ns, serverIp[%s], clientIp[%s], tag[%s]",
+            org_state, conn->state, diff, conn->serverIp.readAddr, conn->clientIp.readAddr, conn->tag);
+        conn->last_ts = t1;
     }
 
     return ret;
