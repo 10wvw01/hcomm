@@ -281,7 +281,7 @@ function usage() {
   echo "                   Specify build type (TYPE options: Release/Debug), Default: Release"
   echo "    -j<N>          Set the number of threads used for building, default is 8"
   echo "    --cann_3rd_lib_path=<PATH>"
-  echo "                   Set ascend third_party package install path, default ./output/third_party"
+  echo "                   Set ascend third_party package install path, default ./third_party"
   echo "    -p, --package-path <PATH>"
   echo "                   Set ascend package install path, default /usr/local/Ascend/cann"
   echo "    --sign-script <PATH>"
