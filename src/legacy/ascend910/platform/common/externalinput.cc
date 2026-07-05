@@ -1746,35 +1746,35 @@ HcclResult CollectRetryEnableFromConfig(const std::vector<std::string> &retryEna
             HCCL_ERROR("[CollectRetryEnableFromConfig] Hccl retryEnableLevel is invalid.");
             return HCCL_E_PARA;
         }
-        std::string orginalLevel = retryEnableLevel.substr(0, found);
-        std::string orginalRetryEnable = retryEnableLevel.substr(found + 1);
-        if (orginalLevel == "L0") {
+        std::string originalLevel = retryEnableLevel.substr(0, found);
+        std::string originalRetryEnable = retryEnableLevel.substr(found + 1);
+        if (originalLevel == "L0") {
            HCCL_RUN_WARNING("[CollectRetryEnableFromConfig] L0 config does not take effect"); 
         }
         // 检查是否存在重复配置level
-        auto iterCountRetryLevel = countHcclRetryLevelMap.find(orginalLevel);
+        auto iterCountRetryLevel = countHcclRetryLevelMap.find(originalLevel);
         if (iterCountRetryLevel == countHcclRetryLevelMap.end()) {
             HCCL_ERROR("[CollectRetryEnableFromConfig] Retry config is invalid, level %s is not supported.",
-                orginalLevel.c_str());
+                originalLevel.c_str());
             return HCCL_E_PARA;
         }
-        if (countHcclRetryLevelMap[orginalLevel] == 1) {
+        if (countHcclRetryLevelMap[originalLevel] == 1) {
             HCCL_ERROR("[CollectRetryEnableFromConfig] Retry config level[%s] is repeated, expect: L1:0, L2:0",
-                orginalLevel.c_str());
+                originalLevel.c_str());
             return HCCL_E_PARA;
         }
-        countHcclRetryLevelMap[orginalLevel] += 1;
+        countHcclRetryLevelMap[originalLevel] += 1;
         // 获取level和对应的retryEnable，并赋值给g_externalInput.hcclRetryConfig
-        auto iterRetryLevel = hcclRetryLevelMap.find(orginalLevel);
+        auto iterRetryLevel = hcclRetryLevelMap.find(originalLevel);
         if (iterRetryLevel == hcclRetryLevelMap.end()) {
             HCCL_ERROR("[CollectRetryEnableFromConfig] Retry config is invalid, level %s is not supported.",
-                orginalLevel.c_str());
+                originalLevel.c_str());
             return HCCL_E_PARA;
         }
-        auto iterRetryEnable = hcclRetryEnableMap.find(orginalRetryEnable);
+        auto iterRetryEnable = hcclRetryEnableMap.find(originalRetryEnable);
         if (iterRetryEnable == hcclRetryEnableMap.end()) {
             HCCL_ERROR("[CollectRetryEnableFromConfig] Retry config is invalid, retryEnable %s is not supported.",
-                orginalRetryEnable.c_str());
+                originalRetryEnable.c_str());
             return HCCL_E_PARA;
         }
         level = iterRetryLevel->second;
