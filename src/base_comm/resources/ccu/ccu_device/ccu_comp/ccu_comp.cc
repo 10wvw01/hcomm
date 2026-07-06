@@ -12,7 +12,7 @@
 
 #include <random>
 
-#include "hccl_common.h"
+#include "string_util.h"
 #include "rdma_handle_manager.h"
 
 #include "eid_info_mgr.h"

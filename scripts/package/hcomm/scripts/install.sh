@@ -483,7 +483,25 @@ unchattr_files() {
         fi
     fi
 }
- 
+
+cleanup_asccomm_ccu_residue() {
+    local root_dir="$1"
+    if [ ! -d "$root_dir" ]; then
+        return 0
+    fi
+    local residue_file
+    for residue_file in \
+        "$root_dir"/*-linux/lib64/libasccomm_ccu_dataplane.so \
+        "$root_dir"/*-linux/include/ccu/ccu_types.h \
+        "$root_dir"/*-linux/include/ccu/ccu_launch.h \
+        "$root_dir"/*-linux/include/ccu/ccu_res.h; do
+        if [ -e "$residue_file" ] || [ -L "$residue_file" ]; then
+            rm -f "$residue_file" 2> /dev/null
+        fi
+    done
+    rmdir "$root_dir"/*-linux/include/ccu 2> /dev/null
+}
+
 # 创建普通用户的默认安装目录
 create_default_install_dir_for_common_user() {
     if [ "$full_install" = "y" ] || [ "$run_install" = "y" ] || [ "$devel_install" = "y" ]; then
@@ -1364,6 +1382,7 @@ if [ "x$version_installed" != "x" -a "$version_installed" != "none" ] || [ -f "$
         save_user_files_to_log "$default_dir"
         save_user_files_to_log "$(dirname $default_dir)/atc"
         save_user_files_to_log "$(dirname $default_dir)/fwkacllib"
+        cleanup_asccomm_ccu_residue "$pkg_install_path/$pkg_version_dir"
         exit_uninstall_log 0
     # 升级场景
     elif [ "$upgrade" = "y" ]; then

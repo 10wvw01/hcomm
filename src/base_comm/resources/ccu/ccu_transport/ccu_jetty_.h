@@ -14,7 +14,7 @@
 #include "ip_address.h"
 #include "ccu_device_pub.h"
 #include "hcomm_adapter_hccp.h"
-#include "hccl_common.h"
+#include "string_util.h"
 
 namespace hcomm {
 
