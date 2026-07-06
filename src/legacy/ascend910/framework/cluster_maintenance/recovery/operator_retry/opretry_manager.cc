@@ -259,7 +259,7 @@ HcclResult OpRetryManager::ExitWaitResumeState(const std::string &group, bool is
             HCCL_ERROR("[OpRetryManager][ExitWaitResumeState]group[%s], state[%d], agent exit wait resume state timeout", group.c_str(), agentOpRetry_[group].retryCtx->GetRetryState());
             return HCCL_E_TIMEOUT;
         }
-        if (agentOpRetry_[group].retryCtx->isRecivedCmdToCheckLink) {
+        if (agentOpRetry_[group].retryCtx->isReceivedCmdToCheckLink) {
             isChangedLink = true;
         }
     }
