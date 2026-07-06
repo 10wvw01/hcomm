@@ -390,12 +390,12 @@ public:
     static std::string GetTopoFilePath();
     std::vector<LinkData> GetFullMeshLinks() const;
     ErrorMessageReport GetAicpuTaskException();
-    u32 GetRankInParentComm();
+    u32 GetRankInParentComm() const;
     aclrtFuncHandle GetAicpuKernelFuncHandle(const char *kernelName) const;
-    bool IsCommWithPCIEProtocol();   // 判断通信域内是否有rank之间存在PCIE链路
+    bool IsCommWithPCIEProtocol() const;   // 判断通信域内是否有rank之间存在PCIE链路
     HcclResult Mc2AiCpuStreamAllocAndGetV2(rtStream_t *aiCpuStream);
     HcclResult SaveDpuStreamId();
-    uint32_t GetDpuStreamId() {
+    uint32_t GetDpuStreamId() const {
         return dpuStreamId;
     }
      
@@ -539,7 +539,7 @@ private:
     void InitRankGraph(const RankTableInfo &ranktable);
     void CheckRankGraph() const;
     void CheckRankGraphAddrs() const;
-    HcclResult CheckCommStatus();
+    HcclResult CheckCommStatus() const;
     void InitDataBufferManager();
     void InitNotifyManager();
     void InitStreamManager();
@@ -610,7 +610,7 @@ private:
     HcclResult ReLoadOpbasedOp();
     HcclResult ReLoadOffloadOp();
 
-    void TryInitCcuFeature(); // 根据通信域加速模式和rank信息，选择打开ccu功能，依赖hdc通道
+    void TryInitCcuFeature() const; // 根据通信域加速模式和rank信息，选择打开ccu功能，依赖hdc通道
 
     template<typename BufferType>
     static std::shared_ptr<BufferType> BarrierAllocBuffer(std::size_t size);
