@@ -622,21 +622,17 @@ int RaPeerDeregisterMr(struct RaRdmaHandle *rdmaPeer, void *mrHandle)
 int RaPeerTypicalQpModify(struct RaQpHandle *qpPeer, struct TypicalQp *localQpInfo,
     struct TypicalQp *remoteQpInfo)
 {
-    struct TypicalQpAttr qpAttr = {0};
     int ret;
 
     PEER_PTHREAD_MUTEX_LOCK(&gRaPeerMutex[qpPeer->phyId]);
     RsSetCtx(qpPeer->phyId);
-    ret = RsTypicalQpModify(qpPeer->phyId, qpPeer->rdevIndex, *localQpInfo, *remoteQpInfo,
-        &qpAttr);
+    ret = RsTypicalQpModify(qpPeer->phyId, qpPeer->rdevIndex, *localQpInfo, *remoteQpInfo, &(qpPeer->typicalQpAttr));
     if (ret != 0) {
         hccp_err("[modify][ra_peer_qp]rs_typical_qp_modify failed ret(%d) phyId(%u) qpn(%u)",
             ret, qpPeer->phyId, qpPeer->qpn);
     }
     PEER_PTHREAD_MUTEX_UNLOCK(&gRaPeerMutex[qpPeer->phyId]);
 
-    qpPeer->typicalQpAttr.udpSport = qpAttr.udpSport;
-    qpPeer->typicalQpAttr.pathMtu = qpAttr.pathMtu;
     return ret;
 }
 
