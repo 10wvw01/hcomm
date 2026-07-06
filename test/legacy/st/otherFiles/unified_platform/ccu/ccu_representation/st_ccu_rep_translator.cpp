@@ -126,7 +126,7 @@ TEST_F(CcuRepTranslatorTest, translate_rep_vec_success)
     EXPECT_NO_THROW(translator.Translate(repVec, 0));
 }
 
-TEST_F(CcuRepTranslatorTest, translate_build_reference_faild)
+TEST_F(CcuRepTranslatorTest, translate_build_reference_failed)
 {
     // 实例化CcuReferenceManager和CcuTranslator，并为其绑定物理资源
     auto refManager = std::make_shared<CcuRepReferenceManager>(0);
