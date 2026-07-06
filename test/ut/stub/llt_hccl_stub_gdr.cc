@@ -786,7 +786,7 @@ int RaSocketRecv(const void* handle, void* data, u64 size, u64 *recvSize) /*非�
         struct connect_info_t *connection = (struct connect_info_t*)handle;
 
         // 虚拟网卡时socket不为空。使用tcp send传输数据。
-        s32 size_recieved = 0;
+        s32 size_received = 0;
         int socketfd = connection->conn_fd;
 
         struct timeval timeout = {3,0};
@@ -805,8 +805,8 @@ int RaSocketRecv(const void* handle, void* data, u64 size, u64 *recvSize) /*非�
             HCCL_DEBUG("ra_socket_recv new_recvbuf size is %d handle=%p, socketfd=%d\n", new_recvbuf, handle, socketfd);
         }
 
-        size_recieved = recv(socketfd, data + size_recieved, size, 0);
-        if (size_recieved < 0) {
+        size_received = recv(socketfd, data + size_received, size, 0);
+        if (size_received < 0) {
             if (errno == EAGAIN) {
                 *recvSize = 0;
                 return SOCK_EAGAIN;
@@ -817,10 +817,10 @@ int RaSocketRecv(const void* handle, void* data, u64 size, u64 *recvSize) /*非�
                 HCCL_ERROR("recv msg error: %s(errno: %d)\n", strerror(errno), errno);
             }
         }
-        *recvSize = size_recieved;
+        *recvSize = size_received;
         HCCL_ERROR("[DEBUG-recv] dev[%u] server[%x] client[%x] role[%u] fd[%d] recv[%d Bytes] size [%lu]",
             connection->device_id, connection->server_ip, connection->client_ip, connection->role,
-            connection->conn_fd, size_recieved, size);
+            connection->conn_fd, size_received, size);
         return 0;
     }
     //节点间使用共享内存收发数据
