@@ -80,6 +80,7 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
     const std::vector<std::pair<u32, u32>> &newChannels,
     bool isAsync)
 {
+    HCCL_INFO("CheckHcommInfo~~~~~~0");
     s32 deviceLogicId = 0;
     (void)hrtGetDeviceRefresh(&deviceLogicId);
     auto &checker = RankConsistencyCheckerV2::GetInstance(deviceLogicId);
@@ -224,6 +225,7 @@ HcclResult ExchangeInfoMgr::BatchExchangeFixedData(
     const u8 *sendData, u32 sendLen,
     u8 *recvData, u32 recvLen, bool isAsync)
 {
+    HCCL_INFO("BatchExchangeFixedData~~~~~~1");
     if (!isAsync) {
         // 确保 Socket 连接完成
         CHK_RET(WaitAllAsyncComplete(sockets, remoteRanks));
@@ -241,6 +243,7 @@ HcclResult ExchangeInfoMgr::BatchExchangeFixedData(
         sockets[i]->SendAsync(sendData, sendLen);
         sockets[i]->RecvAsync(recvData + i * recvLen, recvLen);
     }
+    HCCL_INFO("BatchExchangeFixedData~~~~~~2");
     CHK_RET(WaitAllAsyncComplete(sockets, remoteRanks));
 
     return HCCL_SUCCESS;
