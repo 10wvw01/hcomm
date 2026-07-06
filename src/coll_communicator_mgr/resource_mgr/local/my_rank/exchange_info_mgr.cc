@@ -200,7 +200,6 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoAsync(
         std::vector<u8> exchangeBuf;
         collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
         sockets[i]->SendAsync(exchangeBuf.data(), localExchangeInfoLen);
-
         remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
         sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
     }
@@ -305,7 +304,7 @@ HcclResult ExchangeInfoMgr::WaitActiveAsyncComplete(
     std::vector<Hccl::Socket*> activeSockets;
     std::vector<u32> activeRanks;
     for (u32 i = 0; i < sockets.size(); i++) {
-        bool isActive = (localExchangeInfoLen > 0) ||  (remoteExchangeInfoLens > 0);
+        bool isActive = (localExchangeInfoLen > 0) ||  (remoteExchangeInfoLens[i] > 0);
         if (isActive) {
             activeSockets.push_back(sockets[i]);
             activeRanks.push_back(remoteRanks[i]);
