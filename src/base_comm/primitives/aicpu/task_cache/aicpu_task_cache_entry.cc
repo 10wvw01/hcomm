@@ -1133,12 +1133,16 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t 
     // (原地修改dbSqeProfInfo中的src/dstAddr用于下次刷新) 才能构造TaskParam
     uint32_t addrLow = it->second.dbSqeProfInfo.srcAddr;
     uint32_t addrHigh = it->second.dbSqeProfInfo.srcAddr >> 32;
-    CHK_RET(RefreshTaskAddr_(addrLow, addrHigh, it->second.srcAddrRefreshInfo,
-        baseAddrs, memSizes, count, &it->second.dbSqeProfInfo.srcAddr));
+    if (it->second.srcAddrRefreshInfo.needRefresh) {
+        CHK_RET(RefreshTaskAddr_(addrLow, addrHigh, it->second.srcAddrRefreshInfo, baseAddrs, memSizes, count,
+            &it->second.dbSqeProfInfo.srcAddr));
+    }
     addrLow = it->second.dbSqeProfInfo.dstAddr;
     addrHigh = it->second.dbSqeProfInfo.dstAddr >> 32;
-    CHK_RET(RefreshTaskAddr_(addrLow, addrHigh, it->second.dstAddrRefreshInfo,
-        baseAddrs, memSizes, count, &it->second.dbSqeProfInfo.dstAddr));
+    if (it->second.dstAddrRefreshInfo.needRefresh) {
+        CHK_RET(RefreshTaskAddr_(addrLow, addrHigh, it->second.dstAddrRefreshInfo, baseAddrs, memSizes, count,
+            &it->second.dbSqeProfInfo.dstAddr));
+    }
 
     // 从DbSqeProfAndRefreshInfo中获取DbSqe对应的UbTransportLiteImpl
     const uint32_t wqeArrayIdx = it->second.wqeArrayIdx;
