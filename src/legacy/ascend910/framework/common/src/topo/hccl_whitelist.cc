@@ -13,8 +13,8 @@
 #include <string>
 #include <map>
 #include <hccl/base.h>
-
 #include "comm.h"
+
 #include "json_utils.h"
 
 namespace hccl {

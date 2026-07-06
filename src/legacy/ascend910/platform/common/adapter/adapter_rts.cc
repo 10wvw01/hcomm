@@ -10,9 +10,9 @@
 #include <unordered_map>
 #include <dlog_pub.h>
 #include <securec.h>
-
 #include "driver/ascend_hal.h"
 #include "externalinput_pub.h"
+
 #include "log.h"
 #include "sal_pub.h"
 #include "dlrts_function.h"
