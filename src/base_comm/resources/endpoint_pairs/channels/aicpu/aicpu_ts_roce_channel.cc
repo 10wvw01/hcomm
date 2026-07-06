@@ -41,6 +41,7 @@ namespace {
 constexpr uint32_t kDefaultRocePort = 16666;
 constexpr uint8_t kHcommTrafficClassConfigNotSet = 0xff;
 constexpr uint8_t kHcommServiceLevelConfigNotSet = 0xff;
+constexpr uint32_t kAicpuTsRoceSqCqDepth = 2048U;
 
 HcclResult CommAddrToHcclIp(const CommAddr &ca, hccl::HcclIpAddress &out)
 {
@@ -114,6 +115,16 @@ HcclResult WaitClientSocketLinkEstablished(const std::shared_ptr<hccl::HcclSocke
 
 HcclResult AicpuTsRoceChannel::BuildSocketTagName(std::string &outTag) const
 {
+    if (channelDesc_.channelName != nullptr) {
+        outTag = std::string(channelDesc_.channelName);
+        if (outTag.size() + 1U > SOCK_CONN_TAG_SIZE) {
+            HCCL_ERROR("[AicpuTsRoceChannel] channelName too long (max %u bytes)",
+                static_cast<unsigned int>(SOCK_CONN_TAG_SIZE - 1U));
+            return HCCL_E_PARA;
+        }
+        return HCCL_SUCCESS;
+    }
+
     hccl::HcclIpAddress localIp{};
     hccl::HcclIpAddress remoteIp{};
     CHK_RET(CommAddrToHcclIp(localEp_.commAddr, localIp));
@@ -121,10 +132,7 @@ HcclResult AicpuTsRoceChannel::BuildSocketTagName(std::string &outTag) const
     const std::string clientStr(isLocalIpClient_ ? localIp.GetReadableIP() : remoteIp.GetReadableIP());
     const std::string serverStr(isLocalIpClient_ ? remoteIp.GetReadableIP() : localIp.GetReadableIP());
     const uint32_t port = channelDesc_.port != 0 ? channelDesc_.port : kDefaultRocePort;
-    uint32_t socketTagIdx = 0;
-    CHK_SAFETY_FUNC_RET(memcpy_s(&socketTagIdx, sizeof(socketTagIdx),
-        channelDesc_.raws + sizeof(channelDesc_.raws) - sizeof(uint32_t), sizeof(uint32_t)));
-    outTag = clientStr + "_" + serverStr + ":" + std::to_string(port) + "_" + std::to_string(socketTagIdx);
+    outTag = clientStr + "_" + serverStr + ":" + std::to_string(port);
     if (outTag.size() + 1U > SOCK_CONN_TAG_SIZE) {
         HCCL_ERROR("[AicpuTsRoceChannel] socketTag too long (max %u bytes)", static_cast<unsigned int>(SOCK_CONN_TAG_SIZE - 1U));
         return HCCL_E_PARA;
@@ -300,6 +308,8 @@ HcclResult AicpuTsRoceChannel::ConfigureMachineParaForTransport()
     machinePara_.isIndOp = true;
     machinePara_.isAicpuModeEn = true;
     machinePara_.notifyNum = 0;
+    machinePara_.queueDepthAttr.sqDepth = kAicpuTsRoceSqCqDepth;
+    machinePara_.queueDepthAttr.sendCqDepth = kAicpuTsRoceSqCqDepth;
     machinePara_.sockets.clear();
     machinePara_.sockets.push_back(dataSocket_);
     if (channelDesc_.roceAttr.tc != kHcommTrafficClassConfigNotSet) {

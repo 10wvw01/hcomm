@@ -6298,7 +6298,7 @@ namespace hccl
             dataType = param.GetDataType();
         }
 
-        if(GetExternalInconsistentCheckSwitch()){
+        if(GetExternalInconsistentCheckSwitch() == InconsistentCheckMode::ON){
             if (param.opType != HcclCMDType::HCCL_CMD_BATCH_SEND_RECV) {
                 OpInfoDesc opInfo;
                 opInfo.opType = param.opType;
@@ -8395,7 +8395,7 @@ namespace hccl
     }
 
     HcclResult HcclCommunicator::GetAllReduceScratchSize(
-        const u32 count, const HcclDataType dataType, u64 &scratchSize) const
+        const u64 count, const HcclDataType dataType, u64 &scratchSize) const
     {
         CHK_SMART_PTR_NULL(implAlg_);
         return implAlg_->GetAllReduceScratchSize(count, dataType, scratchSize);

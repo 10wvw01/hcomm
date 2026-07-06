@@ -33,9 +33,11 @@ __pycache__/
 *.pyd
 
 # Agent
+.omo/
 .claude/
 .opencode/
 CLAUDE.md
+AGENTS.local.md
 
 # Logs
 /logs/

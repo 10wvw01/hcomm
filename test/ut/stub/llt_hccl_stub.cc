@@ -5195,12 +5195,6 @@ rtError_t rtGetDevArgsAddr(rtStream_t stm, rtArgsEx_t *argsInfo, void **devArgsA
     return RT_ERROR_NONE;
 }
 HcclIpAddress invalidIp;
-TransportHeterogStub::TransportHeterogStub() : TransportHeterog("12315", invalidIp, invalidIp, 0, 0, TransportResourceInfo())
-{
-}
-TransportShmEventStub::TransportShmEventStub() : TransportHeterog("12315", invalidIp, invalidIp, 0, 0, TransportResourceInfo())
-{
-}
 
 HcclResult GetSocketRole(std::vector<u32> &userRanks, u32 srcRank, u32 destRank, HcclSocketRole &role)
 {
@@ -5556,4 +5550,34 @@ HcclResult GetCustomKernelFilePath(std::string &binaryPath)
 aclError aclrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)
 {
     return ACL_SUCCESS;
+}
+
+namespace Hccl {
+int HcclCheckLogLevel(int logLevel)
+{
+    return 1;
+}
+
+void CallDlogMemError(int level, std::string file, int line)
+{
+    (void)level;
+    (void)file;
+    (void)line;
+}
+
+void CallDlogPrintError(int level, std::string file, int line)
+{
+    (void)level;
+    (void)file;
+    (void)line;
+}
+
+void CallDlog(int level, int sysCallBack, const char *buffer, std::string file, int line)
+{
+    (void)level;
+    (void)sysCallBack;
+    (void)buffer;
+    (void)file;
+    (void)line;
+}
 }

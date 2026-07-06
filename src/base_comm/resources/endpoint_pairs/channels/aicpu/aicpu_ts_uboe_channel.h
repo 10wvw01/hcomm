@@ -17,7 +17,7 @@ namespace hcomm {
 class AicpuTsUboeChannel : public AicpuTsUboeUbgChannelHelper {
 public:
     AicpuTsUboeChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc);
-    ~AicpuTsUboeChannel();
+    ~AicpuTsUboeChannel() override;
 
     HcclResult Init() override;
     ChannelStatus GetStatus() override;

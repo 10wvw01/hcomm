@@ -53,7 +53,7 @@
 #include "aicpu/launch_device.h"
 
 namespace Hccl {
-
+#define ALIGN_UP(x, a) (((x) + (a) - 1) & ~((a) - 1))
 using HcclUs = std::chrono::steady_clock::time_point;
 class CommunicatorImpl {
 public:
@@ -117,6 +117,8 @@ public:
     shared_ptr<RankGraph> GetRankGraph() const;
 
     bool GetOpAiCpuTSFeatureFlag() const;
+
+    bool GetOpAivFeatureFlag() const;
 
     bool GetOpCcuFeatureFlag() const;
 
@@ -304,6 +306,8 @@ public:
 
     bool IsOpUsingCcuMs() const; // 算子粒度
     bool IsOpUsingCcuSched() const; // 算子粒度
+    bool IsOpUsingAiv() const;  // 算子粒度
+    bool IsOpUsingAivOnly() const;   // 算子粒度
     bool IsCommUsingCcuMs() const; // 通信域粒度
     bool IsCommUsingCcuSched() const; // 通信域粒度
     void RegisterAcceStateCallBack(std::function<HcclResult(const std::string &commId, bool isUsingCcuMs, bool isUsingCcuSched)> inCallback);
@@ -493,6 +497,7 @@ private:
     DpuKernelLaunchParam hostArgs;
     // Dpu Kernel Launch 申请的共享内存
     void* hostShareBuf{nullptr};
+    void* originVa_{nullptr};
     void* va_{nullptr};
     void* accessVA_{nullptr};
     int64_t connectType_{0};
@@ -576,12 +581,12 @@ private:
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph, DevId inputDevLogicId);
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph,
                     HcclCommConfig &subConfig, DevId inputDevLogicId);
-    void       InitCommResource(const CommParams &commParams);
+    HcclResult InitCommResource(const CommParams &commParams);
 
     void WaitReady() const;
 
     void InitMirrorTaskManager();
-    void InitProfilingReporter();
+    HcclResult InitProfilingReporter();
     void UpdateProfStat();
     void InitTaskExceptionHandler() const;
 

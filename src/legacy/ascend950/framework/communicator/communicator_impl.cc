@@ -11,20 +11,16 @@
 #include "communicator_impl.h"
 #include <op_type.h>
 #include <adapter_error_manager_pub.h>
-#include "orion_adapter_tsd.h"
 #include "orion_adapter_rts.h"
 #include "orion_adapter_hal.h"
 #include "hccl_exception.h"
 #include "null_ptr_exception.h"
 #include "runtime_api_exception.h"
-#include "network_api_exception.h"
 #include "exception_util.h"
 #include "hccp_hdc_manager.h"
 #include "hccp_peer_manager.h"
-#include "ccu_driver_handle.h"
 #include "rdma_handle_manager.h"
 #include "env_config.h"
-#include "detour_service.h"
 #include "coll_service_ai_cpu_impl.h"
 #include "checkcrc.h"
 #include "task_exception_handler.h"
@@ -33,13 +29,7 @@
 #include "kfc.h"
 #include "op_params_checker.h"
 #include "diff_rank_updater.h"
-#include "hccl_types.h"
-#include "execute_selector.h"
 #include "coll_alg_component_builder.h"
-#include "communicator_callback.h"
-#include "ccu_context_mgr_imp.h"
-#include "ccu_res_batch_allocator.h"
-#include "ccu_component.h"
 #include "coll_alg_component.h"
 #include "hccl_common_v2.h"
 #include "tp_manager.h"
@@ -47,19 +37,16 @@
 #include "comm_manager.h"
 #include "rts_1ton_cnt_notify.h"
 #include "rts_cnt_notify.h"
-#include "hccl_types.h"
 #include "stream_utils.h"
 #include "port.h"
 #include "net_instance.h"
 #include "ascend_hal_base.h"
 #include "acl/acl_rt.h"
 #include "types.h"
-#include "json_parser.h"
 #include "ccu_jetty_mgr.h"
 #include "comm_topo_desc.h"
 #include "hostdpu/flush_manager.h"
 #include "hostdpu/dpu_kernel_entrance.h"
-#include "json_parser.h"
 #include "p2p_enable_manager.h"
 #include "adapter_error_manager_pub.h"
 #include "ccu_context_all_to_all_v_mesh1d.h"
@@ -74,6 +61,7 @@ constexpr u64 HCCL_CCL_AIV_TAG_BUFFER_SIZE = 2; // 指定存放aiv tag的大小�
 constexpr u32 HCCL_CCL_AIV_CLEAR_STEP_MAX = 1000; // aiv tag算子下发时++，大于1000置位
 constexpr u32      BASE_BIT             = 1; // 用于左移设置二进制数的特定位
 constexpr u64 SHARE_HBM_MEMORY_SIZE = (100 * 1024 * 1024);
+constexpr u64 ALIGN_4K = 4096U;
 constexpr const char* DPUTAG = "DPUTAG";
 constexpr u64 INDEPENDENT_OP_BUFFER_SIZE_TIMES = 2; //自定义算子buffer倍数
 constexpr uint8_t DEVICE_SIGNAL_SECOND = 2;
@@ -110,7 +98,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const std::strin
             InitCommonData(commParams, config);
             InitHccpHdc();    // tsdOpen + rainit
             InitRankGraph(ranktableM);
-            InitCommResource(commParams);
+            CHK_RET(InitCommResource(commParams));
         } catch (HcclException &e) {
             HCCL_ERROR(e.what());
             PrintBackTrace(e);
@@ -128,7 +116,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const std::strin
     return HcclResult::HCCL_E_INTERNAL;
 }
 
-void CommunicatorImpl::InitCommResource(const CommParams &commParams)
+HcclResult CommunicatorImpl::InitCommResource(const CommParams &commParams)
 {
     HrtSetDevice(devLogicId);
     if (IsNeedDpu()) {
@@ -152,7 +140,7 @@ void CommunicatorImpl::InitCommResource(const CommParams &commParams)
     InitTraceManager();
     DlProfFunction::GetInstance().DlProfFunctionInit();
     InitMirrorTaskManager();
-    InitProfilingReporter();
+    CHK_RET(InitProfilingReporter());
     InitTaskExceptionHandler();
     InitHDCommunicate();
     notifyTimeoutCfg.Init();
@@ -161,6 +149,7 @@ void CommunicatorImpl::InitCommResource(const CommParams &commParams)
     InitOneSidedService();
     RegisterKernel();
     InitDpuKernel();
+    return HCCL_SUCCESS;
 }
 
 void CommunicatorImpl::InitDpuKernel() {
@@ -205,7 +194,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const RankTableI
             InitCommonData(commParams, config);
             InitHccpHdc();    // tsdOpen + rainit
             InitRankGraph(ranktable);
-            InitCommResource(commParams);
+            CHK_RET(InitCommResource(commParams));
         } catch (HcclException &e) {
             HCCL_ERROR(e.what());
             PrintBackTrace(e);
@@ -253,7 +242,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             InitTraceManager();
             InitHDCommunicate();
             InitMirrorTaskManager();
-            InitProfilingReporter();
+            CHK_RET(InitProfilingReporter());
             InitTaskExceptionHandler();
             RegisterKernel();
             InitDpuKernel();
@@ -307,7 +296,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             InitCollService();
             DlProfFunction::GetInstance().DlProfFunctionInit();
             InitMirrorTaskManager();
-            InitProfilingReporter();
+            CHK_RET(InitProfilingReporter());
             InitTaskExceptionHandler();
             RegisterKernel();
             InitDpuKernel();
@@ -463,17 +452,17 @@ bool CommunicatorImpl::TryFastCcuLaunch(const CollOpParams &opParams, aclrtStrea
 }
 
 static void FastCcuLaunchSaveDfxTaskInfo(const CommunicatorImpl &comm, const TaskParam &taskParam, bool isMaster,
-    const RankId remoteRankId = INVALID_RANKID)
+    const u32 remoteRankId = INVALID_VALUE_RANKID)
 {
     u32 taskId;
     u32 streamId;
     HrtGetTaskIdAndStreamID(taskId, streamId);
  
-    shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(streamId, taskId, remoteRankId, taskParam,
+    std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(streamId, taskId, remoteRankId, taskParam,
         comm.GetMirrorTaskManager().GetCurrDfxOpInfo(), isMaster);
  
     HCCL_INFO("Begin to AddTaskInfo: streamId[%lu], taskId[%lu], remoteRankId[%u].", streamId, taskId, remoteRankId);
-    comm.GetMirrorTaskManager().AddTaskInfo(taskInfo);
+    comm.GetMirrorTaskManager().AddTaskInfo(std::move(taskInfo));
 }
 
 void CommunicatorImpl::FillAllToAllVArgs(const CollOpParams &opParams, rtCcuTaskInfo_t *&ccuParams) const
@@ -538,8 +527,6 @@ void CommunicatorImpl::ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtS
         cntNotify1ToN->PostValue(value, mStream);
     }
     if (taskExceptionEnv || enableProfilingEnv) {
-        params.taskParams[0].taskPara.Ccu.costumArgs[0] = ccuParams[0].args[0];
-        params.taskParams[0].taskPara.Ccu.costumArgs[1] = ccuParams[0].args[1];
         params.taskParams[0].beginTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
         SuperFastLoad(ccuParams, mStream, vector_zero_count);
         params.taskParams[0].endTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
@@ -1162,7 +1149,6 @@ void CommunicatorImpl::CovertToCurrentCollOperator(std::string &opTag, const Col
     currentCollOperator->reduceOp  = opParams.reduceOp;
     currentCollOperator->root      = opParams.root;
     currentCollOperator->outputDataType = opParams.outputDataType;
-    currentCollOperator->debugCase = opParams.debugCase;
     currentCollOperator->sendRecvRemoteRank = opParams.dstRank;
     if (opParams.opType == OpType::ALLTOALL || opParams.opType == OpType::ALLTOALLV || opParams.opType == OpType::ALLTOALLVC) {
         ConvertCollOperatorA2A(opParams, isLaunch, isHcomSelectAlg);
@@ -1484,37 +1470,10 @@ void CommunicatorImpl::InitHccpHdc() const
 
 void CommunicatorImpl::TryInitCcuFeature()
 {
-    const char *opModeEnv = getenv("HCCL_CCU_CUSTOM_OP_MODE");
-    if (opModeEnv != nullptr && strcmp(opModeEnv, "1") == 0) {
-        TpManager::GetInstance(devLogicId).Init();
-        HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
-            "will use open source ccu feature.", __func__);
-        return;
-    }
-
-    if (rankSize == 1) {
-        HCCL_RUN_INFO("[CommunicatorImpl][%s] rank size is 1, init steps passed.", __func__);
-        return;
-    }
-
-    TpManager::GetInstance(devLogicId).Init(); // 感知tp场景依赖，ranksize 1 不调用避免影响单p场景
-    if (commExecuteConfig.accState != AcceleratorState::CCU_MS && commExecuteConfig.accState != AcceleratorState::CCU_SCHED) {
-        HCCL_RUN_INFO("[CommunicatorImpl][%s] communicator accstate[%s] doesn't use ccu, init steps passed.",
-            __func__, commExecuteConfig.accState.Describe().c_str());
-        return;
-    }
-
-    if (ccuDrvHandle) { // 已开启ccu驱动时跳过
-        return;
-    }
-    ccuDrvHandle = CommManager::GetInstance(devLogicId).GetCcuDriver();
-    if (ccuDrvHandle == nullptr) {
-        HCCL_WARNING("CCU not support reuse in single device multi-precess services, accelerator fallback AICPU_TS");
-        OpExecuteConfig opExeCfg{AcceleratorState::AICPU_TS};
-        SetCommExecuteConfig(opExeCfg);
-        SetOpExecuteConfig(opExeCfg);
-        return;
-    }
+    TpManager::GetInstance(devLogicId).Init();
+    HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
+        "will use open source ccu feature.", __func__);
+    return;
 }
 
 void CommunicatorImpl::InitCcuSuperFastLoad()
@@ -1785,14 +1744,23 @@ bool CommunicatorImpl::GetCommCcuFeatureFlag() const
     return IsCommUsingCcuMs() || IsCommUsingCcuSched(); // 通信域粒度
 }
 
+bool CommunicatorImpl::IsOpUsingAiv() const
+{
+    return GetOpExecuteConfig().accState == AcceleratorState::AIV;
+}
+
+bool CommunicatorImpl::IsOpUsingAivOnly() const
+{
+    return GetOpExecuteConfig().accState == AcceleratorState::AIV_ONLY;
+}
+
+bool CommunicatorImpl::GetOpAivFeatureFlag() const
+{
+    return IsOpUsingAiv() || IsOpUsingAivOnly();
+}
+
 HcclResult CommunicatorImpl::AllocCommResource(void *mc2Tiling, void **commContext)
 {
-    bool isAiv = (GetCommExecuteConfig().accState == AcceleratorState::AIV || GetCommExecuteConfig().accState == AcceleratorState::AIV_ONLY);
-    if (!GetCommCcuFeatureFlag() && !isAiv) { // 通信域粒度
-        HCCL_ERROR("CommunicatorImpl::AllocCommResource: Comm accelerator is [%s] not support AllocCommResource",
-                   GetCommExecuteConfig().accState.Describe().c_str());
-        return HCCL_E_NOT_SUPPORT;
-    }
     try {
         AcceleratorState acceleratorState;
         CHK_RET(GetTilingAccelerator(mc2Tiling, acceleratorState));
@@ -2022,7 +1990,7 @@ HcclResult CommunicatorImpl::Resume()
             HCCL_WARNING("[NsRecovery][Resume] The current communication is normal, no need to resume.");
             return HcclResult::HCCL_SUCCESS;
         }
-        if (GetOpCcuFeatureFlag() || GetOpAiCpuTSFeatureFlag()) { // CCU和AICPU // 算子粒度加速模式
+        if (GetOpCcuFeatureFlag() || GetOpAiCpuTSFeatureFlag() || GetOpAivFeatureFlag()) { // CCU和AICPU AIV // 算子粒度加速模式
             HCCL_INFO("[NsRecovery][Resume] start to Resume.");
             if (collService != nullptr) {
                 collService->Resume();
@@ -2196,7 +2164,7 @@ HcclResult CommunicatorImpl::RecoverComm(SnapShotComm &snapShotComm, u32 stepPar
             InitTraceManager();
             DlProfFunction::GetInstance().DlProfFunctionInit();
             InitMirrorTaskManager();
-            InitProfilingReporter();
+            CHK_RET(InitProfilingReporter());
             InitTaskExceptionHandler();
             InitHDCommunicate();
             notifyTimeoutCfg.Init();
@@ -2260,7 +2228,7 @@ HcclResult CommunicatorImpl::RecoverComm(const SnapShotSubComm &snapShotSubComm,
             InitTraceManager();
             DlProfFunction::GetInstance().DlProfFunctionInit();
             InitMirrorTaskManager();
-            InitProfilingReporter();
+            CHK_RET(InitProfilingReporter());
             InitTaskExceptionHandler();
             InitHDCommunicate();
             RecoverTransportData(snapShotSubComm.submittedOpCnt, snapShotSubComm.levelRankPairs, inputStep, snapShotSubComm.linkGroupPair);
@@ -2499,18 +2467,19 @@ HcclResult CommunicatorImpl::WaitDpuKernelThreadTerminate()
     if (!isDpuKernelLaunched) {
         return HCCL_SUCCESS;
     }
-    if (accessVA_ == nullptr) {
-        HCCL_ERROR("[CommunicatorImpl::%s] accessVA_ is nullptr", __func__);
+    if (va_ == nullptr ||accessVA_ == nullptr) {
+        HCCL_ERROR("[CommunicatorImpl::%s] va_[%p] or accessVA_[%p] is nullptr", __func__, va_, accessVA_);
         return HCCL_E_MEMORY;
     }
+    void* hostPtr = connectType_ == HOST_DEVICE_CONNECT_TYPE_UB ? va_ : accessVA_;
     uint8_t  flag   = DEVICE_SIGNAL_SECOND;
-    errno_t ret = memcpy_s(accessVA_, sizeof(flag), &flag, sizeof(flag));
+    errno_t ret = memcpy_s(hostPtr, sizeof(flag), &flag, sizeof(flag));
     if (ret != EOK) {
         HCCL_ERROR("Terminate TaskRun Fail, return[%d]", ret);
         return HCCL_E_INTERNAL;
     }
     do {
-        ret = memcpy_s(&flag, sizeof(flag), accessVA_, sizeof(flag));
+        ret = memcpy_s(&flag, sizeof(flag), hostPtr, sizeof(flag));
         if (ret != EOK) {
             HCCL_ERROR("Read Terminate TaskRun Signal Fail, return[%d]", ret);
             return HCCL_E_INTERNAL;
@@ -2556,10 +2525,13 @@ HcclResult CommunicatorImpl::NotifyAicpuDestroyComm()
     return HcclResult::HCCL_SUCCESS;
 }
 
-void CommunicatorImpl::InitProfilingReporter()
+HcclResult CommunicatorImpl::InitProfilingReporter()
 {
     profilingReporter = std::make_unique<ProfilingReporter>(mirrorTaskManager.get(),
         &ProfilingHandler::GetInstance());
+    CHK_RET(ProfilingHandler::GetInstance().Init());
+    CHK_RET(profilingReporter->Init());
+    return HCCL_SUCCESS;
 }
 
 ProfilingReporter &CommunicatorImpl::GetProfilingReporter() const
@@ -2757,12 +2729,9 @@ HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, boo
     CHK_RET(HrtGetMainboardId(devLogicId, hcclMainboardId));
 
     // 开启新流程时，仅mc2场景走回legacy通信域，此时不允许使用ms模式
-    const char *opModeEnv = getenv("HCCL_CCU_CUSTOM_OP_MODE");
-    if (opModeEnv != nullptr && strcmp(opModeEnv, "1") == 0) {
-        HCCL_WARNING("[CommunicatorImpl][%s] legacy communicator not support ccu ms mode for mc2.",
-            __func__);
-        isCcuMsAvailable = false;
-    }
+    HCCL_WARNING("[CommunicatorImpl][%s] legacy communicator not support ccu ms mode for mc2.",
+        __func__);
+    isCcuMsAvailable = false;
 
     switch (hcclAccelerator) {
         case HcclAccelerator::CCU_MS:
@@ -2971,7 +2940,11 @@ HcclResult CommunicatorImpl::HcomSelectAlg(const CollOpParams& opParams, int32_t
 
 void CommunicatorImpl::ReportHcclMC2Info(const Stream &kfcStream, Stream &stream, const std::vector<Stream*> &aicpuStreams)
 {
-    InitProfilingReporter();
+    HcclResult hcclRet = InitProfilingReporter();
+    if (hcclRet != HCCL_SUCCESS) {
+        HCCL_ERROR("[ReportHcclMC2Info]InitProfilingReporter failed, ret[%d]", static_cast<s32>(hcclRet));
+        return;
+    }
     profilingReporter->CallReportMc2CommInfo(kfcStream, stream, aicpuStreams, id, myRank, rankSize, rankInParentComm);
 }
 
@@ -3241,12 +3214,12 @@ HcclResult CommunicatorImpl::LaunchDpuKernel(aclrtFuncHandle &funcHandle)
                                 std::numeric_limits<uint16_t>::max() : NOTIFY_DEFAULT_WAIT_TIME;
     cfg.numAttrs             = 1;
     cfg.attrs                = &kernelAttr;
-    constexpr u32 numBlocks   = 1;
+    constexpr u32 numBlocks  = 1;
     hostArgs.commId     = id;
     hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE;
     hostArgs.hostMem    = hostShareBuf;
-    hostArgs.shareHBM = accessVA_;
-    hostArgs.deviceId = devLogicId;
+    hostArgs.shareHBM   = connectType_ == HOST_DEVICE_CONNECT_TYPE_UB ? va_ : accessVA_;
+    hostArgs.deviceId   = devLogicId;
     HCCL_INFO("[CommunicatorImpl::%s] DpuKernelLaunchParam{commId:%s; memorySize:%u; shareHBM:%p; hostMem:%p}",
               __func__, hostArgs.commId.c_str(), hostArgs.memorySize, hostArgs.shareHBM,
               hostArgs.hostMem);
@@ -3411,13 +3384,16 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
         HCCL_ERROR("[HcclCommunicator::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %u, ret: %d", __func__, devLogicId, aclRet);
         return HCCL_E_RUNTIME;
     }
-    CHK_RET(HrtHalGetDeviceInfo(deviceLogicId, MODULE_TYPE_SYSTEM, INFO_TYPE_HD_CONNECT_TYPE, &connectType_));
+    CHK_RET(HrtHalGetDeviceInfo(deviceLogicId, MODULE_TYPE_SYSTEM, INFO_TYPE_HD_CONNECT_TYPE, connectType_));
+    HCCL_INFO("[HcclCommunicator::%s] connectType_: %ld", __func__, connectType_);
     HcclResult ret = HCCL_SUCCESS;
     if (connectType_ == HOST_DEVICE_CONNECT_TYPE_PCIE) {
         va_ = HrtMalloc(size, ACL_MEM_TYPE_HIGH_BAND_WIDTH);
         ret = HrtHalHostRegister(va_, size, DEV_SVM_MAP_HOST, deviceLogicId, &accessVA_);
     } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
-        va_ = HrtMallocHost(size);
+        originVa_ = malloc(size + ALIGN_4K);
+        CHK_PTR_NULL(originVa_);
+        va_ = reinterpret_cast<void *>(ALIGN_UP(reinterpret_cast<uint64_t>(originVa_), ALIGN_4K));
         ret = HrtHalHostRegister(va_, size, HOST_MEM_MAP_DEV_PCIE_TH, deviceLogicId, &accessVA_);
     } else {
         return HCCL_E_NOT_SUPPORT;
@@ -3428,7 +3404,8 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
             if (connectType_ == HOST_DEVICE_CONNECT_TYPE_PCIE) {
                 HrtFree(va_);
             } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
-                HrtFreeHost(va_);
+                free(originVa_);
+                originVa_ = nullptr;
             }
             va_ = nullptr;
         }
@@ -3493,7 +3470,8 @@ HcclResult CommunicatorImpl::DestroyKFCWorkSpaceVA()
         if (connectType_ == HOST_DEVICE_CONNECT_TYPE_PCIE) {
             DECTOR_TRY_CATCH("CommunicatorImpl", HrtFree(va_));
         } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
-            DECTOR_TRY_CATCH("CommunicatorImpl", HrtFreeHost(va_));
+            DECTOR_TRY_CATCH("CommunicatorImpl", free(originVa_));
+            originVa_ = nullptr;
         }
     }
 
@@ -3936,9 +3914,6 @@ HcclResult CommunicatorImpl::GetTilingAccelerator(void *mc2Tiling, AcceleratorSt
     }
     HCCL_INFO("[CommunicatorImpl::%s] hcclAccelerator[%s].", __func__, hcclAccelerator.Describe().c_str());
     switch (hcclAccelerator) {
-        case HcclAccelerator::DEFAULT:
-            acceleratorState = AcceleratorState::CCU_SCHED; // 默认按照CCU_SCHED
-            break;
         case HcclAccelerator::CCU_SCHED:
             acceleratorState = AcceleratorState::CCU_SCHED;
             break;

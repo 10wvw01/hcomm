@@ -185,10 +185,6 @@ ChannelStatus AicpuTsUboeChannel::GetStatus()
     if (!IsSocketReady()) return channelStatus;
 
     ProcessUboeState();
-    if (channelStatus == ChannelStatus::READY && channelDesc_.socket == nullptr && socket_ != nullptr) {
-        SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
-        socket_ = nullptr;
-    }
 
     return channelStatus;
 }

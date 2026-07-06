@@ -262,7 +262,7 @@ public:
         HcclCMDType optype = HcclCMDType::HCCL_CMD_INVALID) const;
     HcclResult GetWorkspaceMemSize(const std::string &opType, u64 count, HcclDataType dataType,
                                    u32 &rankSize, u64 &size);
-    HcclResult GetAllReduceScratchSize(const u32 count, const HcclDataType dataType, u64 &scratchSize) const;
+    HcclResult GetAllReduceScratchSize(const u64 count, const HcclDataType dataType, u64 &scratchSize) const;
     HcclResult SetWorkspaceResource(const std::string &tag, void *memPtr, u64 maxSize,
                                     std::vector<rtStream_t> &stream);
     HcclResult CreateOpBasedResources(const HcclCMDType &opType, const std::string &tag,
@@ -426,7 +426,6 @@ public:
     HcclResult DeregisterWindow(HcclCommSymWindow winHandle);
     HcclResult GetCommSymWin(void* ptr, size_t size, HcclCommSymWindow *winHandle, size_t *offset);
     aclrtBinHandle GetBinHandle();
-    aclrtBinHandle GetBinHcclHandle();
 protected:
     /* * 禁止用户对API类的实体做拷贝构造或拷贝赋值的操作，内部有指针成员变量 */
     hcclComm(const hcclComm &) = delete;
@@ -460,7 +459,6 @@ private:
     bool isAicpuCommInit_ = false;
     CommAicpuParam commAicpuParam_;
     aclrtBinHandle binHandle_ = nullptr;
-    aclrtBinHandle binHcclHandle_ = nullptr;
     DevType devType_ = DevType::DEV_TYPE_COUNT;
     u32 hcclQos_;
 #ifndef CCL_KERNEL_AICPU

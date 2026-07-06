@@ -20,14 +20,10 @@
 #include "comm_manager.h"
 #include "hcom_v2.h"
 #include "param_check_v2.h"
-#include "log.h"
 #include "hccl_common_v2.h"
+#include "task_param.h"
 #include "types.h"
 #include "comm_topo_desc.h"
-#include "stream.h"
-#include "log.h"
-#include "env_config.h"
-#include "stream_utils.h"
 
 using namespace std;
 using namespace Hccl;
@@ -1379,6 +1375,7 @@ HcclResult HcomMc2AiCpuStreamAllocAndGetV2(const char *group, u32 streamMode, rt
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
     CHK_RET(GetHcclCommV2(group, hcclComm));
     CHK_RET(hcclComm->Mc2AiCpuStreamAllocAndGetV2(aiCpuStream));
+    CHK_PTR_NULL(*aiCpuStream);
     return HCCL_SUCCESS;
 }
 

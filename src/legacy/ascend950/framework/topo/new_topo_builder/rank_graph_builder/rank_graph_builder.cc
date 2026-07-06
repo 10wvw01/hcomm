@@ -12,8 +12,6 @@
 #include <array>
 #include "rank_graph_builder.h"
 #include "detour_service.h"
-#include "env_func.h"
-#include "env_config.h"
 #include "json_parser.h"
 #include "phy_topo_builder.h"
 
@@ -131,10 +129,13 @@ void RankGraphBuilder::AddPeer2NetLink(const u32 netLayer,  const string &netIns
         // 将rank插入到当前netInstance对应的topoInstance中
         tempNetInsts_[netLayer][netInstId]->UpdateTopoInst(topoInstId, topoType, rankId);
 
-        HCCL_INFO("[RankGraphBuilder][AddPeer2NetLink] Add Peer2NetLink Net2PeerLink success. level[%u] "
-                   "netInstId[%s] rankId[%u] planeId[%s] AddrStr[%s],topoInstId[%u],topoType[%u]",
-            netLayer,  netInstId.c_str(), rankId, fabNode->GetPlaneId().c_str(), addrInfo.addr.Describe().c_str(),
-            topoInstId, topoType);
+        // 只打印当前卡的rank_id和eid对应关系
+        if (rankId == myRank_) {
+            HCCL_RUN_INFO("[RankGraphBuilder][AddPeer2NetLink] Add Peer2NetLink Net2PeerLink success. level[%u] "
+                       "netInstId[%s] rankId[%u] planeId[%s] AddrStr[%s],topoInstId[%u],topoType[%u]",
+                netLayer,  netInstId.c_str(), rankId, fabNode->GetPlaneId().c_str(), addrInfo.addr.Describe().c_str(),
+                topoInstId, topoType);
+        }
     }
 }
 

@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HCCL-VM FAQ 查询系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh; padding: 20px;
+        }
+        .container {
+            max-width: 1200px; margin: 0 auto;
+            background: #fff; border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(90deg, #2c3e50, #3498db);
+            color: white; padding: 30px; text-align: center;
+        }
+        .header h1 { font-size: 28px; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+        .search-panel { background: #f8f9fa; padding: 25px; border-bottom: 1px solid #dee2e6; }
+        .search-row { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+        .search-group { flex: 1; min-width: 180px; }
+        .search-group label { display: block; font-weight: 600; margin-bottom: 8px; color: #2c3e50; }
+        .search-group select, .search-group input {
+            width: 100%; padding: 10px 15px; border: 2px solid #e0e0e0;
+            border-radius: 8px; font-size: 14px; transition: all 0.3s;
+        }
+        .search-group select:focus, .search-group input:focus {
+            border-color: #3498db; outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+        .btn-row { display: flex; gap: 10px; justify-content: center; }
+        .btn { padding: 12px 30px; border: none; border-radius: 8px;
+               font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; transform: translateY(-2px); }
+        .btn-secondary { background: #95a5a6; color: white; }
+        .btn-secondary:hover { background: #7f8c8d; }
+        .stats-bar { background: #ecf0f1; padding: 15px 25px;
+                     display: flex; justify-content: space-between; align-items: center;
+                     font-size: 13px; color: #7f8c8d; }
+        .results-container { padding: 25px; min-height: 400px; }
+        .no-results { text-align: center; padding: 60px; color: #95a5a6; }
+        .no-results h3 { font-size: 20px; margin-bottom: 10px; }
+        .faq-item { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px;
+                    margin-bottom: 20px; overflow: hidden; transition: all 0.3s; }
+        .faq-item:hover { box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-color: #3498db; }
+        .faq-header { background: linear-gradient(90deg, #f8f9fa, #e9ecef); padding: 15px 20px;
+                      cursor: pointer; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .faq-header:hover { background: linear-gradient(90deg, #ecf0f1, #d5dbdb); }
+        .faq-id { font-weight: 700; color: #3498db; font-size: 14px; }
+        .faq-title { flex: 1; margin-left: 15px; font-weight: 600; color: #2c3e50; min-width: 200px; }
+        .faq-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+        .tag { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+        .tag-module { background: #e8f5e9; color: #2e7d32; }
+        .tag-submodule { background: #e3f2fd; color: #1565c0; }
+        .tag-code { background: #fff3e0; color: #e65100; }
+        .faq-content { padding: 20px; display: none; }
+        .faq-content.active { display: block; }
+        .faq-section { margin-bottom: 15px; }
+        .faq-section h4 { font-size: 14px; color: #34495e; margin-bottom: 8px; font-weight: 600; }
+        .faq-section p, .faq-section ul { font-size: 13px; color: #555; line-height: 1.6; }
+        .faq-section ul { padding-left: 20px; }
+        .faq-section li { margin-bottom: 5px; }
+        .code-block { background: #2d3436; color: #dfe6e9; padding: 15px; border-radius: 6px;
+                      font-family: "Consolas", "Monaco", monospace; font-size: 13px;
+                      overflow-x: auto; white-space: pre-wrap; }
+        .diagram-container { background: #f8f9fa; padding: 15px; border-radius: 6px;
+                             margin-top: 10px; text-align: center; }
+        .diagram-container img { max-width: 100%; border-radius: 6px; }
+        .expand-icon { font-size: 18px; color: #95a5a6; transition: transform 0.3s; }
+        .expand-icon.rotated { transform: rotate(180deg); }
+        .highlight { background: #fff176; padding: 2px 4px; border-radius: 3px; }
+        .module-group-header {
+            background: linear-gradient(90deg, #2c3e50, #3498db); color: white;
+            padding: 14px 20px; font-size: 17px; font-weight: 700;
+            margin: 25px 0 12px 0; border-radius: 8px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .module-group-header:first-child { margin-top: 0; }
+        .module-count {
+            background: rgba(255,255,255,0.25); padding: 2px 10px;
+            border-radius: 10px; font-size: 12px; font-weight: 500;
+        }
+        .submodule-group-header {
+            background: #f0f4f8; border-left: 4px solid #3498db;
+            padding: 10px 16px; margin: 16px 0 8px 8px; border-radius: 0 6px 6px 0;
+            cursor: pointer; display: flex; align-items: center;
+            gap: 8px; transition: background 0.2s; user-select: none;
+        }
+        .submodule-group-header:hover { background: #e2e8f0; }
+        .submodule-group-header .sub-title { font-size: 15px; font-weight: 600; color: #2c3e50; }
+        .submodule-group-header .sub-count {
+            background: #3498db; color: white; padding: 2px 8px;
+            border-radius: 10px; font-size: 11px; font-weight: 500;
+        }
+        .submodule-group-header .sub-toggle { color: #7f8c8d; font-size: 12px; margin-left: auto; }
+        .submodule-group.collapsed .faq-item { display: none; }
+        .submodule-group.collapsed .submodule-group-header { opacity: 0.65; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>HCCL-VM 常见问题查询系统</h1>
+            <p>按模块、子模块、错误码、关键词快速定位问题 | 支持模糊匹配</p>
+        </div>
+        <div class="search-panel">
+            <div class="search-row">
+                <div class="search-group">
+                    <label>按模块筛选</label>
+                    <select id="moduleFilter" onchange="onModuleChange()"><option value="">全部模块</option></select>
+                </div>
+                <div class="search-group">
+                    <label>按子模块筛选</label>
+                    <select id="submoduleFilter"><option value="">全部子模块</option></select>
+                </div>
+                <div class="search-group">
+                    <label>按错误码筛选</label>
+                    <select id="errorCodeFilter"><option value="">全部错误码</option></select>
+                </div>
+            </div>
+            <div class="search-row">
+                <div class="search-group" style="flex: 2;">
+                    <label>关键词搜索</label>
+                    <input type="text" id="keywordInput"
+                           placeholder="输入关键词：函数名、日志内容、问题描述...">
+                </div>
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-primary" onclick="searchFAQ()">🔍 搜索</button>
+                <button class="btn btn-secondary" onclick="clearFilters()">🔄 清空</button>
+            </div>
+        </div>
+        <div class="stats-bar">
+            <span id="statsInfo">共 <strong>0</strong> 条FAQ</span>
+            <span id="matchInfo"></span>
+        </div>
+        <div class="results-container" id="resultsContainer">
+            <div class="no-results">
+                <h3>请输入搜索条件</h3>
+                <p>选择模块、子模块或错误码，或输入关键词进行搜索</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const faqData = [
+  {
+    "id": "FAQ-E001",
+    "module": "HCCL-VM",
+    "submodule": "命令行",
+    "errorCodeGroup": "",
+    "title": "未配置通信域",
+    "errorCode": "NA (4)",
+    "errorFunctions": [
+      "db_sim_runner_common.cc::GetDeviceByRankId()"
+    ],
+    "keywords": [
+      "error",
+      "PID:173579",
+      "TID:173579"
+    ],
+    "logPatterns": [
+      "[error][PID:173579][TID:173579][db_sim_runner_common.cc][GetDeviceByRankId] cannot find rank by rank id 0\n[error][PID:173579][TID:173579][aclrt_device_stub.cc][aclrtSetDevice] [DEVICE_STUB]device not found by rankId:0\nacl interface return err ./common/src/hccl_test_common.cc:861, retcode: 100000.\nThis is an error in device_init."
+    ],
+    "symptom": "执行业务用例，报找不到rank id为0的设备。",
+    "guidance": "【可能原因】\n在执行业务用例前，需要用户自行判断本次算子所使用的通信域规模，并通过hccl-vm mock-comm aa命令配置通信域。其中aa.yaml文件所在路径为$HCCL_VM_INSTALL_DIR/config/topo_meta/aa.yaml。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-E002",
+    "module": "HCCL-VM",
+    "submodule": "命令行",
+    "errorCodeGroup": "",
+    "title": "RANK_TABLE_FILE 未设置",
+    "errorCode": "HCCL_SIM_E_PARA (1)",
+    "errorFunctions": [
+      "hccl_comm_stub.cc::HcclCommInitRootInfo()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_PARA",
+      "RANK_TABLE_FILE"
+    ],
+    "logPatterns": [
+      "RANK_TABLE_FILE env not set, please check your config."
+    ],
+    "symptom": "通信域初始化时找不到 rank table 配置文件。",
+    "guidance": "【可能原因】\n1. 环境变量未设置\n2. 文件路径错误\n\n【解决方案】\nexport RANK_TABLE_FILE=/path/to/rank_table.json",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-E003",
+    "module": "HCCL-VM",
+    "submodule": "命令行",
+    "errorCodeGroup": "",
+    "title": "HCCL_VM_INSTALL_DIR 未设置",
+    "errorCode": "HCCL_SIM_E_INTERNAL (4)",
+    "errorFunctions": [
+      "hccl_op_stub.cc::VirtualExecuteAivKernel()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_INTERNAL",
+      "virtual-aiv",
+      "HCCL_VM_INSTALL_DIR"
+    ],
+    "logPatterns": [
+      "[virtual-aiv] env HCCL_VM_INSTALL_DIR is not set, can not locate <path> for kernel <name>"
+    ],
+    "symptom": "AIV kernel 虚拟执行失败，找不到对应的 .so 文件。",
+    "guidance": "【解决方案】\nexport HCCL_VM_INSTALL_DIR=/path/to/hccl_vm/install/dir",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-E004",
+    "module": "HCCL-VM",
+    "submodule": "命令行",
+    "errorCodeGroup": "",
+    "title": "在子shell中重复执行start命令",
+    "errorCode": "NA (无错误码，仅WARNING)",
+    "errorFunctions": [
+      "subcmd_start.cc::StartCommand::Execute()"
+    ],
+    "keywords": [
+      "warning",
+      "PID:<PID>",
+      "TID:<TID>"
+    ],
+    "logPatterns": [
+      "[warning][PID:<PID>][TID:<TID>][subcmd_start.cc][Execute] hccl-vm has already started. Please do not start it again in a sub-bash."
+    ],
+    "symptom": "在hvm子shell环境中再次执行`hccl-vm start`命令，系统提示已启动并忽略本次操作。",
+    "guidance": "【可能原因】\n`hccl-vm start`会fork一个子bash进程，用户在该子bash（提示符为`(hvm)$>`）内再次输入`hccl-vm start`时，系统拒绝重复启动。\n\n【解决方案】\n不要在子shell内重复执行`hccl-vm start`。如需重新启动仿真环境，先退出当前子shell（输入`exit`），再重新执行`hccl-vm start`。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-E005",
+    "module": "HCCL-VM",
+    "submodule": "命令行",
+    "errorCodeGroup": "",
+    "title": "fork子进程失败",
+    "errorCode": "HCCL_SIM_HOST_ERROR_CMD (无标准错误码)",
+    "errorFunctions": [
+      "cmd_base_utils.cc::StartHvmCmd()"
+    ],
+    "keywords": [
+      "HCCL_SIM_HOST_ERROR_CMD"
+    ],
+    "logPatterns": [
+      "fork failed: Resource temporarily unavailable"
+    ],
+    "symptom": "执行`hccl-vm start`命令后，系统无法创建子shell进程，仿真环境启动失败。",
+    "guidance": "【可能原因】\n1. 系统用户进程数已达上限（ulimit -u）\n2. 系统内存不足，无法为新进程分配资源\n3. PID资源耗尽（/proc/sys/kernel/pid_max）\n\n【排查步骤】\nulimit -u\ncat /proc/sys/kernel/pid_max\nfree -m\nps -eLf | wc -l\n\n【解决方案】\n1. 增大用户进程数限制：`ulimit -u <更大的值>`\n2. 清理系统中残留的僵尸进程\n3. 检查是否有其他程序占用过多系统资源",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-E006",
+    "module": "HCCL-VM",
+    "submodule": "命令行",
+    "errorCodeGroup": "",
+    "title": "插件名称格式错误",
+    "errorCode": "NA (CLI参数校验)",
+    "errorFunctions": [
+      "subcmd_plugin.cc::PluginCommand::Setup()"
+    ],
+    "keywords": [
+      "HVM",
+      "ERROR",
+      "HVM"
+    ],
+    "logPatterns": [
+      "[HVM] [ERROR] Install plugin : Invalid format! Plugin name must start with '@' (e.g., @myplugin).\n[HVM] [ERROR] Uninstall plugin : Invalid format! Plugin name must start with '@' (e.g., @myplugin).\n[HVM] [ERROR] Run plugin : Invalid format! Plugin name must start with '@' (e.g., @myplugin)."
+    ],
+    "symptom": "执行`hccl-vm plugin install/run/uninstall`命令时，CLI参数校验失败，拒绝执行。",
+    "guidance": "【可能原因】\n插件名称未以`@`符号开头。例如输入`hccl-vm plugin install runner`而非`hccl-vm plugin install @runner`。\n\n【解决方案】\n确保插件名称以`@`开头，例如：\nhccl-vm plugin install @runner\nhccl-vm plugin install @checker\nhccl-vm plugin uninstall @runner",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-E007",
+    "module": "HCCL-VM",
+    "submodule": "命令行",
+    "errorCodeGroup": "",
+    "title": "拓扑配置文件不存在",
+    "errorCode": "NA (CLI参数校验)",
+    "errorFunctions": [
+      "cmd_base_utils.cc::FileInModelDir()"
+    ],
+    "keywords": [
+      "HVM"
+    ],
+    "logPatterns": [
+      "[HVM] model File not found: <install_path>/config/topo_meta/<name>.yaml"
+    ],
+    "symptom": "执行`hccl-vm mock-comm <name>`命令时，指定的拓扑yaml配置文件不存在，CLI参数校验直接拒绝。通信域配置文件是用于描述算子执行通信域的规模（如通信域包含几个超节点，几个server，以及每个server内取哪几张卡，具体详见文件描述）。",
+    "guidance": "【可能原因】\n1. 指定的拓扑名称拼写错误\n2. 对应的yaml文件未放置在`$HCCL_VM_INSTALL_DIR/config/topo_meta/`目录下\n3. 文件扩展名错误（应为`.yaml`）\n\n【排查步骤】\nls $HCCL_VM_INSTALL_DIR/config/topo_meta/\n\n【解决方案】\n确认拓扑yaml文件已放置在正确目录中，且文件名与命令参数一致。例如执行`hccl-vm mock-comm 121`需要`config/topo_meta/121.yaml`文件存在。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-E008",
+    "module": "HCCL-VM",
+    "submodule": "命令行",
+    "errorCodeGroup": "",
+    "title": "YAML拓扑文件格式解析异常",
+    "errorCode": "NA (运行时解析错误)",
+    "errorFunctions": [
+      "cmd_cluster_model_utils.cc::ParseYamlTopoImpl()"
+    ],
+    "keywords": [
+      "error",
+      "PID:<PID>",
+      "TID:<TID>"
+    ],
+    "logPatterns": [
+      "[error][PID:<PID>][TID:<TID>][cmd_cluster_model_utils.cc][ParseYamlTopoImpl] Exception when parsing YAML: <detail>"
+    ],
+    "symptom": "执行`hccl-vm mock-comm <name>`命令时，YAML拓扑配置文件解析失败，通信域初始化中断。",
+    "guidance": "【可能原因】\n1. YAML文件存在语法错误（如缩进不正确、冒号后缺少空格、非法字符等）\n2. YAML文件中包含不支持的字段类型或格式\n3. YAML文件编码非UTF-8\n\n【排查步骤】\n# 使用python验证yaml格式\npython3 -c \"import yaml; yaml.safe_load(open('$HCCL_VM_INSTALL_DIR/config/topo_meta/<name>.yaml'))\"\n\n【解决方案】\n根据日志中的`<detail>`信息修正YAML文件的语法错误。常见问题包括：\n1. 缩进必须使用空格，不能使用Tab\n2. 键值对的冒号后需要有空格\n3. 列表项（`-`）的缩进需要与所在层级一致",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-M001",
+    "module": "HCCL-VM",
+    "submodule": "内存管理",
+    "errorCodeGroup": "",
+    "title": "设备内存分配超限",
+    "errorCode": "HCCL_SIM_E_MEMORY (3)",
+    "errorFunctions": [
+      "store_sim_device_memory_manager.cc::AllocPhyMem()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_MEMORY"
+    ],
+    "logPatterns": [
+      "dev:<N> alloc phy mem:<ADDR> size:<SIZE> exceeds pool ceiling:<CEILING>, reject"
+    ],
+    "symptom": "设备内存分配请求超出模拟的内存池上限。",
+    "guidance": "",
+    "diagram": "graph LR\n    A[内存分配请求] --> B{检查池上限}\n    B -->|未超限| C[分配成功]\n    B -->|超限| D[拒绝分配]\n    D --> E[报错:exceeds pool ceiling]",
+    "diagramType": "mermaid"
+  },
+  {
+    "id": "FAQ-M002",
+    "module": "HCCL-VM",
+    "submodule": "内存管理",
+    "errorCodeGroup": "",
+    "title": "共享内存创建失败",
+    "errorCode": "HCCL_SIM_E_SYSCALL (8)",
+    "errorFunctions": [
+      "store_sim_shm_ops.cc::ShmCreate()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_SYSCALL",
+      "SHM_OPS",
+      "SHM_OPS",
+      "SHM_OPS"
+    ],
+    "logPatterns": [
+      "[SHM_OPS] create: shm_open failed, name: <name>\n[SHM_OPS] create: ftruncate failed, name: <name>\n[SHM_OPS] create: mmap failed, name: <name>"
+    ],
+    "symptom": "无法创建共享内存段。",
+    "guidance": "【可能原因】\n1. `/dev/shm` 空间不足\n2. 权限不足\n3. 同名共享内存已存在且冲突\n\n【排查步骤】\ndf -h /dev/shm\nls /dev/shm/ | grep hccl",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-M003",
+    "module": "HCCL-VM",
+    "submodule": "内存管理",
+    "errorCodeGroup": "",
+    "title": "通信内存分配失败",
+    "errorCode": "HCCL_SIM_E_NOT_FOUND (6)",
+    "errorFunctions": [
+      "store_sim_comm_memory_manager.cc"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_NOT_FOUND",
+      "COMM_MEM",
+      "COMM_MEM",
+      "COMM_MEM"
+    ],
+    "logPatterns": [
+      "[COMM_MEM] alloc failed, name: <name>\n[COMM_MEM] acquire failed, name: <name>\n[COMM_MEM] write size too large, size: <N>, max: <MAX>"
+    ],
+    "symptom": "跨进程通信内存操作失败。",
+    "guidance": "",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-PX001",
+    "module": "HCCL-VM",
+    "submodule": "桩代理（proxy）",
+    "errorCodeGroup": "",
+    "title": "AIV Kernel虚拟执行失败",
+    "errorCode": "HCCL_SIM_E_INTERNAL (4)",
+    "errorFunctions": [
+      "hccl_op_stub.cc::VirtualExecuteAivKernel()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_INTERNAL",
+      "virtual-aiv",
+      "virtual-aiv",
+      "virtual-aiv",
+      "HCCL_VM_INSTALL_DIR"
+    ],
+    "logPatterns": [
+      "[virtual-aiv] env HCCL_VM_INSTALL_DIR is not set\n[virtual-aiv] missing aiv stub shared library, kernel=<name>\n[virtual-aiv] dlopen <so> failed, err = <error>\n[virtual-aiv] dlsym <symbol> from <so> failed, err = <error>"
+    ],
+    "symptom": "AIV kernel在虚拟环境中执行失败。",
+    "guidance": "【排查步骤】\necho $HCCL_VM_INSTALL_DIR\nls -la $HCCL_VM_INSTALL_DIR/lib/aiv/\nnm -D $HCCL_VM_INSTALL_DIR/lib/aiv/<kernel>.so | grep <symbol>",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-PX002",
+    "module": "HCCL-VM",
+    "submodule": "桩代理（proxy）",
+    "errorCodeGroup": "",
+    "title": "算子数据库记录失败",
+    "errorCode": "HCCL_SIM_E_INTERNAL (4)",
+    "errorFunctions": [
+      "hccl_op_stub.cc::RecordOpDbInfo()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_INTERNAL",
+      "RecordOpDbInfo",
+      "HcclAllReduce"
+    ],
+    "logPatterns": [
+      "[RecordOpDbInfo] insert op detail+mem failed\n[HcclAllReduce] record op db info failed"
+    ],
+    "symptom": "HCCL集合通信算子的参数无法写入仿真数据库。",
+    "guidance": "",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-PX003",
+    "module": "HCCL-VM",
+    "submodule": "桩代理（proxy）",
+    "errorCodeGroup": "",
+    "title": "QP未找到或状态错误",
+    "errorCode": "HCCL_SIM_E_NOT_FOUND (6)",
+    "errorFunctions": [
+      "hccp_stub.cc::RaSendWr()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_NOT_FOUND",
+      "HCCP",
+      "HCCP"
+    ],
+    "logPatterns": [
+      "[HCCP] RaSendWr: QP <N> not found\n[HCCP] RaSendWr: QP <N> not in RTS state, current state:<N>"
+    ],
+    "symptom": "RDMA QP操作失败——QP不存在或未达到RTS状态。",
+    "guidance": "",
+    "diagram": "stateDiagram-v2\n    [*] --> INIT\n    INIT --> RTR: RaQpConnect\n    RTR --> RTS: RaTypicalQpModify\n    RTS --> [*]: 可以发送数据\n    RTS --> ERROR: 状态异常\n    INIT --> ERROR: 未正确初始化",
+    "diagramType": "mermaid"
+  },
+  {
+    "id": "FAQ-PX004",
+    "module": "HCCL-VM",
+    "submodule": "桩代理（proxy）",
+    "errorCodeGroup": "",
+    "title": "EndPoint查找失败",
+    "errorCode": "HCCL_SIM_E_NOT_FOUND (6)",
+    "errorFunctions": [
+      "hccp_stub.cc::RaCtxQpImport()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_NOT_FOUND",
+      "HCCP"
+    ],
+    "logPatterns": [
+      "[HCCP] cannot find endpoint addr:<IP>\nGet remote endpoint failed. ip:<IP>, eid:<EID>"
+    ],
+    "symptom": "网络端点查找失败。",
+    "guidance": "【可能原因】\nIP地址不在rank table配置的端点列表中。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-PX005",
+    "module": "HCCL-VM",
+    "submodule": "桩代理（proxy）",
+    "errorCodeGroup": "",
+    "title": "CCU微码加载失败",
+    "errorCode": "HCCL_SIM_E_INTERNAL (4)",
+    "errorFunctions": [
+      "hccp_ccu_stub.cc::LoadMicrocodeInstruction()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_INTERNAL",
+      "LoadMicrocodeInstruction",
+      "LoadMicrocodeInstruction",
+      "LoadMicrocodeInstruction"
+    ],
+    "logPatterns": [
+      "[LoadMicrocodeInstruction] get device by logic id <N> failed.\n[LoadMicrocodeInstruction] get ccu from device by die id <N> failed.\n[LoadMicrocodeInstruction] insert instr failed"
+    ],
+    "symptom": "CCU微码指令加载到模拟器失败。",
+    "guidance": "",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-PX006",
+    "module": "HCCL-VM",
+    "submodule": "桩代理（proxy）",
+    "errorCodeGroup": "",
+    "title": "无法获取当前Context",
+    "errorCode": "HCCL_SIM_E_NOT_FOUND (6)",
+    "errorFunctions": [
+      "hccp_stub.cc::RaRdevInit()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_NOT_FOUND",
+      "error",
+      "PID:<PID>",
+      "TID:<TID>"
+    ],
+    "logPatterns": [
+      "[error][PID:<PID>][TID:<TID>][hccp_stub.cc][RaRdevInit] can not get CurrContext: <N>"
+    ],
+    "symptom": "在RDMA设备初始化时，无法通过当前Runner获取活跃的Context，导致RDMA设备创建失败。",
+    "guidance": "【可能原因】\n1. 应用层未调用`aclrtSetDevice`/`aclrtCreateContext`初始化设备和上下文\n2. Context已被提前销毁\n3. Runner的TLS（线程局部存储）中current_ctx_id无效\n4. 应用层在调用`aclrtSetDevice`初始化设备上下文前，调用了其他runtime接口获取了上下文\n\n【排查步骤】\n# 检查Context表\nhccl-vm table show Context\n# 检查Runner表中的current_ctx_id\nhccl-vm table show Runner\n\n【解决方案】\n确认应用层在调用RDMA操作前已正确调用`aclrtSetDevice`和`aclrtCreateContext`，且Context未被提前销毁。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-PX007",
+    "module": "HCCL-VM",
+    "submodule": "桩代理（proxy）",
+    "errorCodeGroup": "",
+    "title": "找不到AICPU二进制文件",
+    "errorCode": "ACL_ERROR_RT_FEATURE_NOT_SUPPORT",
+    "errorFunctions": [
+      "aclrt_kernel_stub.cc::aclrtDestroyBinary()"
+    ],
+    "keywords": [
+      "error",
+      "PID:<PID>",
+      "TID:<TID>"
+    ],
+    "logPatterns": [
+      "[error][PID:<PID>][TID:<TID>][aclrt_kernel_stub.cc][aclrtDestroyBinary] can not find this binary"
+    ],
+    "symptom": "销毁AICPU二进制对象时，在全局kernel binary注册表中找不到对应的二进制句柄。",
+    "guidance": "【可能原因】\n1. 该二进制文件未被正确加载（`aclrtLoadBinary`未执行或失败）\n2. 二进制句柄已被重复销毁（double-free）\n3. 二进制对象在多线程环境下被并发操作导致状态不一致\n\n【排查步骤】\n# 检查是否存在重复的destroy调用\n# 确认aclrtLoadBinary的返回值\n\n【解决方案】\n确保`aclrtLoadBinary`成功返回后再调用`aclrtDestroyBinary`，且不要对同一二进制对象重复销毁。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-PX008",
+    "module": "HCCL-VM",
+    "submodule": "桩代理（proxy）",
+    "errorCodeGroup": "",
+    "title": "AICPU设备进程异常退出",
+    "errorCode": "NA (进程级错误)",
+    "errorFunctions": [
+      "aclrt_kernel_stub.cc::WaitAicpuProcess()"
+    ],
+    "keywords": [
+      "error",
+      "PID:<PID>",
+      "TID:<TID>"
+    ],
+    "logPatterns": [
+      "[error][PID:<PID>][TID:<TID>][aclrt_kernel_stub.cc][WaitAicpuProcess] device process[<PID>] exited with status <N>\n[error][PID:<PID>][TID:<TID>][aclrt_kernel_stub.cc][WaitAicpuProcess] device process[<PID>] killed by signal <N>"
+    ],
+    "symptom": "AICPU设备子进程异常退出或被信号杀死，导致主进程随后也退出（`exit(EXIT_FAILURE)`）。",
+    "guidance": "【可能原因】\n1. AICPU进程内部发生未捕获异常或段错误\n2. 系统资源不足（内存、文件描述符等）导致子进程被OOM killer杀死\n3. AICPU二进制文件本身存在bug\n4. 子进程依赖的共享库缺失\n\n【排查步骤】\n# 检查系统日志是否有OOM记录\ndmesg | grep -i \"oom\\|killed\"\n# 确认AICPU二进制文件是否完整\nls -la $HCCL_VM_INSTALL_DIR/bin/\n# 检查系统资源\nulimit -a\nfree -m\n\n【解决方案】\n1. 检查AICPU二进制文件是否正确编译和部署\n2. 确认系统资源充足（内存、文件描述符限制等）\n3. 如为信号杀死，根据信号编号（如11=SIGSEGV, 9=SIGKILL）进一步定位原因",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-PX009",
+    "module": "HCCL-VM",
+    "submodule": "桩代理（proxy）",
+    "errorCodeGroup": "",
+    "title": "CCU加载微码时找不到任何rank",
+    "errorCode": "HCCL_SIM_E_NOT_FOUND (6)",
+    "errorFunctions": [
+      "hccp_ccu_stub.cc::LoadMicrocodeInstruction()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_NOT_FOUND",
+      "error",
+      "PID:<PID>",
+      "TID:<TID>"
+    ],
+    "logPatterns": [
+      "[error][PID:<PID>][TID:<TID>][hccp_ccu_stub.cc][LoadMicrocodeInstruction] can not find any rank"
+    ],
+    "symptom": "CCU微码指令加载过程中，无法在当前设备对应的Rank表中找到任何rank记录。",
+    "guidance": "【可能原因】\n1. 通信域未通过`mock-comm`命令初始化，Rank表为空\n2. 当前设备ID在通信域配置中不存在\n\n【排查步骤】\n# 检查Rank表是否有数据\nhccl-vm table show Rank\n# 检查设备表\nhccl-vm table show Device\n\n【解决方案】\n确保在执行CCU相关操作前，已通过`hccl-vm mock-comm`命令正确初始化通信域，且通信域配置覆盖当前设备。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-PX010",
+    "module": "HCCL-VM",
+    "submodule": "桩代理（proxy）",
+    "errorCodeGroup": "",
+    "title": "按rankId查找设备失败",
+    "errorCode": "HCCL_E_NOT_FOUND",
+    "errorFunctions": [
+      "aclrt_device_stub.cc::hrtSetDevice()"
+    ],
+    "keywords": [
+      "error",
+      "PID:<PID>",
+      "TID:<TID>"
+    ],
+    "logPatterns": [
+      "[error][PID:<PID>][TID:<TID>][aclrt_device_stub.cc][hrtSetDevice] device not found by rankId:<N>"
+    ],
+    "symptom": "调用`aclrtSetDevice`设置当前设备时，根据rankId查找对应的设备失败。",
+    "guidance": "【可能原因】\n1. rankId超出了通信域中实际存在的rank范围  —— 如通信域配置4个NPU，但实际mpirun起了6个NPU进程，导致rankid 4, 5都报找不到device。\n2. 通信域未初始化（未执行`mock-comm`命令） —— 【大概率】初始化通信域后，工具内部才会初始化Rank表\n3. ranktable配置与实际使用的rank数量不匹配 —— 可能是`RANK_TABLE_FILE`配置了错误的文件路径\n\n【排查步骤】\n# 检查rankId是否在有效范围内\nhccl-vm table show Rank\n\n【解决方案】\n确认rankId在通信域配置的合法范围内（0 到 rank_count-1），且`RANK_TABLE_FILE`环境变量指向正确的ranktable.json文件。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-PX011",
+    "module": "HCCL-VM",
+    "submodule": "桩代理（proxy）",
+    "errorCodeGroup": "",
+    "title": "桩接口暂未实现",
+    "errorCode": "HCCL_SIM_E_INTERNAL (4) 或 NA",
+    "errorFunctions": [
+      "多个桩函数文件"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_INTERNAL",
+      "warning",
+      "PID:<PID>",
+      "TID:<TID>"
+    ],
+    "logPatterns": [
+      "[warning][PID:<PID>][TID:<TID>][ascend_hal_stub.cc][*] [STUB] is empty\n[warning][PID:<PID>][TID:<TID>][hccp_stub.cc][*] [STUB] is empty\n[error][PID:<PID>][TID:<TID>][hccp_stub.cc][RaCtxGetAuxInfo] Not support yet\n[error][PID:<PID>][TID:<TID>][hccp_stub.cc][RaCtxGetCrErrInfoList] Not support yet"
+    ],
+    "symptom": "应用层调用了仿真器尚未实现的底层驱动或运行时接口，日志中出现`[STUB] is empty`或`Not support yet`告警/错误。此类桩函数直接返回默认值（通常为0或成功），不进行任何实际操作。",
+    "guidance": "【可能原因】\n仿真器当前版本仅实现了HCCL集合通信所需的核心接口子集。部分底层驱动接口（如drvGetDeviceCapability、RaCtxGetAuxInfo、drvMemPrefetch等）不在HCCL通信的核心路径上，因此桩函数体为空或标记为不支持。\n  一般情况下，对于HCCL-VM工具支持的流程不会调用这些接口，因此不会出现此类告警。若用户调用错误应用层接口，或进入了错误的HCCL业务流程，可能会出现此类告警。\n\n【解决方案】\n1. 此类告警通常不影响HCCL算子的正确性仿真，可安全忽略\n2. 如果该告警伴随功能异常，说明应用依赖了未实现的接口，请反馈给仿真器开发团队\n3. 如需特定接口的桩实现，可联系开发团队优先适配",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-N001",
+    "module": "HCCL-VM",
+    "submodule": "组网",
+    "errorCodeGroup": "",
+    "title": "Ranktable环境变量配置错误",
+    "errorCode": "NA (1)",
+    "errorFunctions": [
+      "param_check_v2.cc::RanktableRealPath"
+    ],
+    "keywords": [
+      "error",
+      "PID:172019",
+      "TID:172019",
+      "HCCL_LOG",
+      "HCCL_LOG"
+    ],
+    "logPatterns": [
+      "[error][PID:172019][TID:172019][log_stub.cc][DlogPrintStub] [HCCL_LOG][param_check_v2.cc:457][172019]RanktableRealPath: /home/teamserver/workspace/CheckerL2_2128/hccl_vm_install/ranktable.json is not a valid real path\n\n[info][PID:172021][TID:172021][log_stub.cc][DlogPrintStub] [HCCL_LOG][adapter_rts.cc:234] [172021][hrtGetDeviceRefresh]deviceLogicId[3]\n[error][PID:172020][TID:172020][log_stub.cc][DlogPrintStub] [HCCL_LOG][param_check_v2.cc:457][172020]RanktableRealPath: /home/teamserver/workspace/CheckerL2_2128/hccl_vm_install/ranktable.json is not a valid real path\n\n[info][PID:172018][TID:172018][log_stub.cc][DlogPrintStub] [HCCL_LOG][adapter_rts.cc:234] [172018][hrtGetDeviceRefresh]deviceLogicId[0]\n[error][PID:172019][TID:172019][log_stub.cc][DlogPrintStub] [HCCL_LOG][op_base_v2.cc:294][172019][HcclCommInitClusterInfoV2]call trace: hcclRet -> 1\n\n[error][PID:172019][TID:172019][log_stub.cc][DlogPrintStub] [HCCL_LOG][op_base.cc:811] [172019][operator()]call trace: hcclRet -> 1"
+    ],
+    "symptom": "运行用例，初始化通信域失败。",
+    "guidance": "【可能原因】\nranktable.json文件路径配置错误，请查看RANK_TABLE_FILE环境变量的配置。ranktable.json由工具生成，其路径为$HCCL_VM_INSTALL_DIR/data/ranktable.json。\n\n【排查步骤】\necho $RANK_TABLE_FILE\n\n【解决方案】\n确认RANK_TABLE_FILE环境变量配置正确，指向ranktable.json文件的路径。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-N002",
+    "module": "HCCL-VM",
+    "submodule": "组网",
+    "errorCodeGroup": "",
+    "title": "topo.json路径配置错误",
+    "errorCode": "NA (1)",
+    "errorFunctions": [
+      "communicator_impl.cc::GetTopoFilePath"
+    ],
+    "keywords": [
+      "error",
+      "PID:172635",
+      "TID:172635",
+      "HCCL_LOG"
+    ],
+    "logPatterns": [
+      "[error][PID:172635][TID:172635][log_stub.cc][DlogPrintStub] [HCCL_LOG][communicator_impl.cc:1339][172635][GetTopoFilePath] topo_file_path[/home/teamserver/workspace/CheckerL2_2128/hccl_vm_install/topo.json] is not a valid real path"
+    ],
+    "symptom": "运行用例，初始化通信域失败。",
+    "guidance": "【可能原因】\ntopo.json文件路径在/etc/hccl_rootinfo.json文件中配置错误，请查看topo_file_path字段。topo.json由工具生成，其路径为$HCCL_VM_INSTALL_DIR/data/topo.json。\n\n【排查步骤】\necho $TOPO_FILE_PATH\n\n【解决方案】\n确认TOPO_FILE_PATH环境变量配置正确，指向topo.json文件的路径。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-N003",
+    "module": "HCCL-VM",
+    "submodule": "组网",
+    "errorCodeGroup": "",
+    "title": "mock-comm命令报错",
+    "errorCode": "NA",
+    "errorFunctions": [
+      "db_sim_runner_ops.cc::GetServerKeyById"
+    ],
+    "keywords": [
+      "error",
+      "PID:172799",
+      "TID:172875"
+    ],
+    "logPatterns": [
+      "(hvm)$> hccl-vm mock-comm 144\n[error][PID:172799][TID:172875][db_sim_runner_ops.cc][GetServerKeyById] can not find server by id: 0, 2\n[error][PID:172799][TID:172875][topo_ascend_cluster_parser.cc][InitDynamicModelData] cannot find device by physical id 0\n[error][PID:172799][TID:172875][cmd_base_utils.cc][InitHvmCommEnv] [HVM] InitHvmCommEnv failed\n[error][PID:172799][TID:172875][subcmd_mock_comm.cc][Execute] [HVM] Failed to initialize mock communication environment. Cleaning up environment."
+    ],
+    "symptom": "运行用例前，通过mock-comm命令配置通信域失败。",
+    "guidance": "【可能原因】\nmock-comm命令配置的通信域144配置，超过了工具启动的集群配置。比如工具启动的集群，一个超节点只有2个server，但通信域144表示该超节点下有4个server。\n\n【排查步骤】\n确认工具启动时的集群配置文件和mock-comm命令配置的通信域配置文件。\n\n【解决方案】\n检查工具启动的集群配置，确认每个超节点下的server数量。若确实需要配置144通信域，则确保工具启动时选择一个更大的集群组网配置。\n确保mock-comm命令配置的通信域，不超过工具启动的集群配置。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-N004",
+    "module": "HCCL-VM",
+    "submodule": "组网",
+    "errorCodeGroup": "",
+    "title": "EndPoint IP 查找失败",
+    "errorCode": "HCCL_SIM_E_NOT_FOUND (6)",
+    "errorFunctions": [
+      "topo_ascend_cluster_parser.cc::AddLinkInfo()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_NOT_FOUND"
+    ],
+    "logPatterns": [
+      "cannot find endPoint by ip <IP_ADDR>"
+    ],
+    "symptom": "网络链路配置中引用的 IP 地址在拓扑中不存在。",
+    "guidance": "",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-N005",
+    "module": "HCCL-VM",
+    "submodule": "组网",
+    "errorCodeGroup": "",
+    "title": "superpod索引越界",
+    "errorCode": "HCCL_SIM_E_NOT_FOUND (6)",
+    "errorFunctions": [
+      "topo_ascend_cluster_parser.cc::InitDynamicModelData()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_NOT_FOUND",
+      "InitDynamicModelData"
+    ],
+    "logPatterns": [
+      "[InitDynamicModelData] superpod index <N> out of range"
+    ],
+    "symptom": "解析ranktable生成ranktable.json时，引用的superpod索引超出集群实际的superpod数量，导致初始化失败。",
+    "guidance": "【可能原因】\nranktable中配置的设备所属superpod数量，超过了工具启动的集群组网配置。例如集群只有1个superpod，但ranktable中引用了第2个superpod。\n\n【排查步骤】\n1. 检查工具启动时的集群组网配置（topo_meta/*.yaml），确认superpod数量。\n2. 检查ranktable配置（$HCCL_VM_INSTALL_DIR/data/ranktable.json），确认其中引用的superpod索引是否超出范围。\n\n【解决方案】\n确保mock-comm命令配置的通信域所引用的superpod数量不超过集群组网配置。若需要更多superpod，请选择更大的集群组网配置启动工具。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-N006",
+    "module": "HCCL-VM",
+    "submodule": "组网",
+    "errorCodeGroup": "",
+    "title": "server索引越界",
+    "errorCode": "HCCL_SIM_E_NOT_FOUND (6)",
+    "errorFunctions": [
+      "topo_ascend_cluster_parser.cc::InitDynamicModelData()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_NOT_FOUND",
+      "InitDynamicModelData"
+    ],
+    "logPatterns": [
+      "[InitDynamicModelData] server index <N> out of range in superpod <M>"
+    ],
+    "symptom": "解析ranktable生成ranktable.json时，引用的server索引超出superpod内实际的server数量，导致初始化失败。",
+    "guidance": "【可能原因】\nranktable中配置的某个superpod下的server数量，超过了工具启动的集群组网配置中该superpod的server数量。例如集群组网中每个superpod有2个server，但ranktable中引用了第3个server。\n\n【排查步骤】\n1. 检查工具启动时的集群组网配置（topo_meta/*.yaml），确认每个superpod下的server数量。\n2. 检查ranktable配置（$HCCL_VM_INSTALL_DIR/data/ranktable.json），确认其中引用的server索引是否超出范围。\n\n【解决方案】\n确保mock-comm命令配置的通信域中每个superpod下的server数量不超过集群组网配置。若需要更多server，请选择更大的集群组网配置启动工具。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-N007",
+    "module": "HCCL-VM",
+    "submodule": "组网",
+    "errorCodeGroup": "",
+    "title": "按物理ID查找设备失败",
+    "errorCode": "HCCL_SIM_E_NOT_FOUND (6)",
+    "errorFunctions": [
+      "topo_ascend_cluster_parser.cc::InitDynamicModelData()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_NOT_FOUND",
+      "InitDynamicModelData"
+    ],
+    "logPatterns": [
+      "[InitDynamicModelData] cannot find device by physical id <N>"
+    ],
+    "symptom": "解析ranktable时，按物理设备ID查找设备失败，通常发生在mock-comm配置通信域时。",
+    "guidance": "【可能原因】\nmock-comm命令配置的通信域中引用的物理设备ID（physical id），超出了集群组网中实际的设备范围。例如集群只有2个设备（physical id 0和1），但通信域配置引用了physical id 2。\n\n【排查步骤】\n1. 检查工具启动时的集群组网配置（topo_meta/*.yaml），确认每个server下的设备数量。\n2. 检查ranktable配置（$HCCL_VM_INSTALL_DIR/data/ranktable.json），确认其中引用的device_id是否超出范围。\n\n【解决方案】\n确保mock-comm命令配置的通信域中引用的物理设备ID不超过集群组网配置中的设备范围。若需要更多设备，请选择更大的集群组网配置启动工具。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-DB001",
+    "module": "HCCL-VM",
+    "submodule": "数据库",
+    "errorCodeGroup": "",
+    "title": "SQLite 数据库连接失败",
+    "errorCode": "HCCL_SIM_E_OPEN_FILE_FAILURE (10)",
+    "errorFunctions": [
+      "db_hccl_db_sqlite.cc::Connect()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_OPEN_FILE_FAILURE",
+      "dbInit"
+    ],
+    "logPatterns": [
+      "[dbInit] Connect database failed\nConnect database:<path> failed"
+    ],
+    "symptom": "无法连接到 SQLite 数据库文件。",
+    "guidance": "【可能原因】\n1. 数据库文件不存在\n2. 文件权限不足\n3. 文件被其他进程锁定",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-DB002",
+    "module": "HCCL-VM",
+    "submodule": "数据库",
+    "errorCodeGroup": "",
+    "title": "数据库备份文件未找到",
+    "errorCode": "HCCL_SIM_E_OPEN_FILE_FAILURE (10)",
+    "errorFunctions": [
+      "sim_loader.cc::BackupDatabase()"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_OPEN_FILE_FAILURE",
+      "Loader"
+    ],
+    "logPatterns": [
+      "[Loader] Backup database file not found: <dbPath>"
+    ],
+    "symptom": "Loader 无法找到仿真数据库文件。",
+    "guidance": "【可能原因】\n1. 仿真数据文件路径配置错误\n2. 仿真数据尚未生成\n3. 文件权限不足\n\n【排查步骤】\nls -la <dbPath>",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-DB003",
+    "module": "HCCL-VM",
+    "submodule": "数据库",
+    "errorCodeGroup": "",
+    "title": "SQLite 查询失败",
+    "errorCode": "HCCL_SIM_E_INTERNAL (4)",
+    "errorFunctions": [
+      "db_hccl_db_sqlite.cc"
+    ],
+    "keywords": [
+      "HCCL_SIM_E_INTERNAL"
+    ],
+    "logPatterns": [
+      "Prepare failed: <error> sql:<SQL>\nStep failed: <error>, sql:<SQL>"
+    ],
+    "symptom": "SQL 查询执行失败。",
+    "guidance": "【可能原因】\n1. 数据库表结构不匹配（版本不兼容）\n2. 数据库文件损坏\n3. 磁盘空间不足",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-C001",
+    "module": "插件",
+    "submodule": "checker",
+    "errorCodeGroup": "HCCL_SIM_E_INTERNAL",
+    "title": "内存切片溢出",
+    "errorCode": "",
+    "errorFunctions": [
+      "task_graph_single_task_check_v3.cc::CheckMemorySlice()"
+    ],
+    "keywords": [
+      "TaskGraphSingleTaskCheckV3",
+      "TaskGraphSingleTaskCheckV3"
+    ],
+    "logPatterns": [
+      "[TaskGraphSingleTaskCheckV3] Memory slice overflow while accumulating coverage, <detail>\n[TaskGraphSingleTaskCheckV3] Memory slice overflow, node=<node>, slice=<slice>"
+    ],
+    "symptom": "单个任务的内存切片覆盖范围超出了目标buffer的总大小。",
+    "guidance": "【可能原因】\n1. HCCL算法层计算的内存偏移量有误（HCCL业务问题）\n2. 仿真数据中内存布局信息与任务参数不匹配（工具数据问题）",
+    "diagram": "graph LR\n    A[任务内存切片] --> B[目标Buffer]\n    A -.->|超出边界| C[溢出报错]\n    style C fill:#f96,stroke:#333",
+    "diagramType": "mermaid"
+  },
+  {
+    "id": "FAQ-C002",
+    "module": "插件",
+    "submodule": "checker",
+    "errorCodeGroup": "HCCL_SIM_E_INTERNAL",
+    "title": "缓冲区语义不完整",
+    "errorCode": "",
+    "errorFunctions": [
+      "task_graph_semantic_check_v3.cc::CheckBufferContinuity()"
+    ],
+    "keywords": [
+      "TaskGraphSemanticCheckV3",
+      "TaskGraphSemanticCheckV3",
+      "TaskGraphSemanticCheckV3"
+    ],
+    "logPatterns": [
+      "[TaskGraphSemanticCheckV3] Head gap, expect start=0x<ADDR>, actual start=0x<ADDR>\n[TaskGraphSemanticCheckV3] Middle gap, prev end=0x<ADDR>, cur start=0x<ADDR>\n[TaskGraphSemanticCheckV3] Tail gap, expect end=0x<ADDR>, actual end=0x<ADDR>"
+    ],
+    "symptom": "目标buffer的数据语义覆盖存在空洞。",
+    "guidance": "【可能原因】\n1. HCCL算法遗漏了部分数据区域\n2. Checker未能正确追踪传输路径",
+    "diagram": "graph TB\n    subgraph 目标Buffer\n    A[地址0x0] --> B[地址0x100]\n    B -.->|空洞| C[地址0x200]\n    C --> D[地址0x300]\n    end\n    style B fill:#ff9,stroke:#333\n    style C fill:#ff9,stroke:#333",
+    "diagramType": "mermaid"
+  },
+  {
+    "id": "FAQ-C003",
+    "module": "插件",
+    "submodule": "checker",
+    "errorCodeGroup": "HCCL_SIM_E_INTERNAL",
+    "title": "Reduce语义错误",
+    "errorCode": "",
+    "errorFunctions": [
+      "task_graph_semantic_check_v3.cc::CheckReduceSemantics()"
+    ],
+    "keywords": [
+      "TaskGraphSemanticCheckV3",
+      "TaskGraphSemanticCheckV3",
+      "TaskGraphSemanticCheckV3"
+    ],
+    "logPatterns": [
+      "[TaskGraphSemanticCheckV3] Reduce type mismatch, pair=<pair>\n[TaskGraphSemanticCheckV3] Duplicate reduce source, pair=<pair>, srcOffset=0x<ADDR>\n[TaskGraphSemanticCheckV3] Destination reduce semantic incomplete, pair=<pair>"
+    ],
+    "symptom": "Reduce操作的数据语义校验失败。",
+    "guidance": "【可能原因】\n1. Reduce操作的数据类型不匹配\n2. 存在重复的reduce源\n3. 目标buffer未被所有reduce源完全覆盖",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-C004",
+    "module": "插件",
+    "submodule": "checker",
+    "errorCodeGroup": "HCCL_SIM_E_PARA",
+    "title": "rankSize 为零",
+    "errorCode": "",
+    "errorFunctions": [
+      "task_graph_semantic_check_v3.cc"
+    ],
+    "keywords": [
+      "TaskGraphSemanticCheckV3"
+    ],
+    "logPatterns": [
+      "[TaskGraphSemanticCheckV3] rankSize is zero"
+    ],
+    "symptom": "语义检查时参与通信的rank数量为0。",
+    "guidance": "【可能原因】\n通信域未正确初始化，或rank table解析失败。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-C005",
+    "module": "插件",
+    "submodule": "checker",
+    "errorCodeGroup": "HCCL_SIM_E_PARA",
+    "title": "Batch Trans 配对大小不匹配",
+    "errorCode": "",
+    "errorFunctions": [
+      "task_graph_single_task_check_v3.cc::CheckBatchTrans()"
+    ],
+    "keywords": [
+      "TaskGraphSingleTaskCheckV3",
+      "TaskGraphSingleTaskCheckV3"
+    ],
+    "logPatterns": [
+      "[TaskGraphSingleTaskCheckV3] Batch trans slice length mismatch, node=<node>, label=<label>, index=<N>\n[TaskGraphSingleTaskCheckV3] Batch trans pair size mismatch, node=<node>, label=<label>"
+    ],
+    "symptom": "批量传输操作中，切片长度或配对数量不匹配。",
+    "guidance": "【可能原因】\nAlltoAll等算子的rank间数据分布不均等。",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-C006",
+    "module": "插件",
+    "submodule": "checker",
+    "errorCodeGroup": "HCCL_SIM_E_NOT_SUPPORT",
+    "title": "不支持的内存类型",
+    "errorCode": "",
+    "errorFunctions": [
+      "task_graph_single_task_check_v3.cc"
+    ],
+    "keywords": [
+      "TaskGraphSingleTaskCheckV3",
+      "TaskGraphSingleTaskCheckV3"
+    ],
+    "logPatterns": [
+      "[TaskGraphSingleTaskCheckV3] Unsupported memory type, node=<node>, slice=<slice>\n[TaskGraphSingleTaskCheckV3] Invalid memory slice, node=<node>, slice=<slice>"
+    ],
+    "symptom": "内存切片的类型不在Checker支持的范围内。",
+    "guidance": "",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-C007",
+    "module": "插件",
+    "submodule": "checker",
+    "errorCodeGroup": "HCCL_SIM_E_OPEN_FILE_FAILURE",
+    "title": "Dump文件写入失败",
+    "errorCode": "",
+    "errorFunctions": [
+      "dump_manager.cc",
+      "dump_v3_manager.cc"
+    ],
+    "keywords": [
+      "DumpManager::WriteMsgpackFile",
+      "DumpManager::WriteJsonFile",
+      "DumpV3Manager::WriteMsgpack"
+    ],
+    "logPatterns": [
+      "[DumpManager::WriteMsgpackFile] failed to open file: <path>\n[DumpManager::WriteJsonFile] json serialize failed: <error>, file: <path>\n[DumpV3Manager::WriteMsgpack] failed to open file: <path>"
+    ],
+    "symptom": "Checker的中间结果dump文件写入失败。",
+    "guidance": "【可能原因】\n1. 磁盘空间不足\n2. 目录不存在或无写权限",
+    "diagram": "",
+    "diagramType": ""
+  },
+  {
+    "id": "FAQ-C008",
+    "module": "插件",
+    "submodule": "checker",
+    "errorCodeGroup": "HCCL_SIM_E_OPEN_FILE_FAILURE",
+    "title": "二进制文件magic number不匹配",
+    "errorCode": "",
+    "errorFunctions": [
+      "binary_data_operator.cc::FileHeaderRead()"
+    ],
+    "keywords": [
+      "FileHeaderRead"
+    ],
+    "logPatterns": [
+      "[FileHeaderRead] Unmatched magic number:0x<N>≠0x<M>"
+    ],
+    "symptom": "读取仿真数据文件时，文件头中的magic number不匹配。",
+    "guidance": "【可能原因】\n1. 数据文件版本与工具版本不兼容\n2. 文件损坏",
+    "diagram": "",
+    "diagramType": ""
+  }
+];
+        const modules = ["HCCL-VM", "插件"];
+        const submodules = {"HCCL-VM": ["内存管理", "命令行", "数据库", "桩代理（proxy）", "组网"], "插件": ["checker"]};
+        const errorCodes = ["HCCL_SIM_E_INTERNAL", "HCCL_SIM_E_MEMORY", "HCCL_SIM_E_NOT_FOUND", "HCCL_SIM_E_NOT_SUPPORT", "HCCL_SIM_E_OPEN_FILE_FAILURE", "HCCL_SIM_E_PARA", "HCCL_SIM_E_SYSCALL", "HCCL_SIM_HOST_ERROR_CMD"];
+        let currentKeyword = '';
+
+        mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
+
+        function initModuleFilter() {
+            const select = document.getElementById('moduleFilter');
+            modules.forEach(m => {
+                const option = document.createElement('option');
+                option.value = m; option.textContent = m;
+                select.appendChild(option);
+            });
+        }
+
+        function initSubmoduleFilter(moduleName) {
+            const select = document.getElementById('submoduleFilter');
+            select.innerHTML = '<option value="">全部子模块</option>';
+            if (!moduleName || !submodules[moduleName]) return;
+            submodules[moduleName].forEach(sm => {
+                const option = document.createElement('option');
+                option.value = sm; option.textContent = sm;
+                select.appendChild(option);
+            });
+        }
+
+        function initErrorCodeFilter() {
+            const select = document.getElementById('errorCodeFilter');
+            errorCodes.forEach(c => {
+                const option = document.createElement('option');
+                option.value = c; option.textContent = c;
+                select.appendChild(option);
+            });
+        }
+
+        function onModuleChange() {
+            const moduleName = document.getElementById('moduleFilter').value;
+            initSubmoduleFilter(moduleName);
+            document.getElementById('submoduleFilter').value = '';
+            searchFAQ();
+        }
+
+        function searchFAQ() {
+            const moduleFilter = document.getElementById('moduleFilter').value;
+            const submoduleFilter = document.getElementById('submoduleFilter').value;
+            const errorCodeFilter = document.getElementById('errorCodeFilter').value;
+            const keyword = document.getElementById('keywordInput').value.trim().toLowerCase();
+            currentKeyword = keyword;
+
+            let results = faqData.filter(item => {
+                if (moduleFilter && item.module !== moduleFilter) return false;
+                if (submoduleFilter && item.submodule !== submoduleFilter) return false;
+                if (errorCodeFilter) {
+                    if (item.errorCode && item.errorCode.includes(errorCodeFilter)) return true;
+                    if (item.errorCodeGroup && item.errorCodeGroup === errorCodeFilter) return true;
+                    return false;
+                }
+                if (keyword) {
+                    const searchFields = [
+                        item.title, item.errorCode, item.errorCodeGroup, ...item.errorFunctions,
+                        ...item.keywords, ...item.logPatterns, item.symptom,
+                        item.guidance, item.id, item.module, item.submodule
+                    ].join(' ').toLowerCase();
+                    return searchFields.includes(keyword);
+                }
+                return true;
+            });
+            displayResults(results);
+        }
+
+        function displayResults(results) {
+            const container = document.getElementById('resultsContainer');
+            document.getElementById('statsInfo').innerHTML = `共 <strong>${faqData.length}</strong> 条FAQ`;
+            document.getElementById('matchInfo').innerHTML = results.length > 0 ?
+                `匹配到 <strong>${results.length}</strong> 条结果` : '';
+
+            if (results.length === 0) {
+                container.innerHTML = '<div class="no-results"><h3>未找到匹配结果</h3><p>请调整筛选条件</p></div>';
+                return;
+            }
+
+            // 按模块 → 子模块分组
+            const grouped = {};
+            results.forEach(item => {
+                const mod = item.module || '未知模块';
+                const sub = item.submodule || '其他';
+                if (!grouped[mod]) grouped[mod] = {};
+                if (!grouped[mod][sub]) grouped[mod][sub] = [];
+                grouped[mod][sub].push(item);
+            });
+
+            let html = '';
+            const moduleOrder = modules.filter(m => grouped[m]);
+            Object.keys(grouped).filter(m => !modules.includes(m)).forEach(m => moduleOrder.push(m));
+
+            moduleOrder.forEach(mod => {
+                const moduleCount = Object.values(grouped[mod]).reduce((sum, arr) => sum + arr.length, 0);
+                html += `<div class="module-group-header">
+                    <span>${mod}</span>
+                    <span class="module-count">${moduleCount} 条</span>
+                </div>`;
+
+                const submoduleOrder = (submodules[mod] || []).filter(sm => grouped[mod][sm]);
+                Object.keys(grouped[mod]).filter(sm => !(submodules[mod] || []).includes(sm)).forEach(sm => submoduleOrder.push(sm));
+
+                submoduleOrder.forEach(sub => {
+                    const items = grouped[mod][sub];
+                    const groupId = `group-${mod}-${sub}`.replace(/[\s（）()]/g, '_');
+                    html += `<div class="submodule-group" id="${groupId}">
+                        <div class="submodule-group-header" onclick="toggleSubmoduleGroup('${groupId}')">
+                            <span class="sub-title">${sub}</span>
+                            <span class="sub-count">${items.length} 条</span>
+                            <span class="sub-toggle">收起/展开</span>
+                        </div>`;
+
+                    items.forEach(item => {
+                        html += `<div class="faq-item">
+                            <div class="faq-header" onclick="toggleFAQ('${item.id}')">
+                                <span class="faq-id">${item.id}</span>
+                                <span class="faq-title">${highlightText(item.title)}</span>
+                                <div class="faq-tags">
+                                    ${item.errorCode ? `<span class="tag tag-code">${extractErrorCode(item.errorCode)}</span>` : (item.errorCodeGroup ? `<span class="tag tag-code">${item.errorCodeGroup}</span>` : '')}
+                                </div>
+                                <span class="expand-icon" id="icon-${item.id}">▼</span>
+                            </div>
+                            <div class="faq-content" id="content-${item.id}">${renderFAQContent(item)}</div>
+                        </div>`;
+                    });
+                    html += '</div>';
+                });
+            });
+            container.innerHTML = html;
+
+            setTimeout(() => {
+                document.querySelectorAll('.mermaid').forEach(el => mermaid.run({ nodes: [el] }));
+            }, 100);
+        }
+
+        function toggleSubmoduleGroup(groupId) {
+            const group = document.getElementById(groupId);
+            if (group) group.classList.toggle('collapsed');
+        }
+
+        function renderFAQContent(item) {
+            let html = '';
+            if (item.errorCode) html += `<div class="faq-section"><h4>错误码</h4><p>${item.errorCode}</p></div>`;
+            if (item.errorFunctions && item.errorFunctions.length > 0)
+                html += `<div class="faq-section"><h4>错误函数</h4><ul>${item.errorFunctions.map(f => `<li>${f}</li>`).join('')}</ul></div>`;
+            if (item.logPatterns && item.logPatterns.length > 0)
+                html += `<div class="faq-section"><h4>关键日志</h4><div class="code-block">${highlightText(item.logPatterns[0])}</div></div>`;
+            if (item.symptom) html += `<div class="faq-section"><h4>问题现象</h4><p>${highlightText(item.symptom)}</p></div>`;
+            if (item.guidance) html += `<div class="faq-section"><h4>定位指导</h4><div class="code-block">${highlightText(item.guidance)}</div></div>`;
+            if (item.diagram)
+                html += `<div class="faq-section"><h4>图示说明</h4><div class="diagram-container">${item.diagramType === 'mermaid' ? `<pre class="mermaid">${item.diagram}</pre>` : `<img src="${item.diagram}" alt="示意图">`}</div></div>`;
+            return html;
+        }
+
+        function toggleFAQ(id) {
+            const content = document.getElementById('content-' + id);
+            const icon = document.getElementById('icon-' + id);
+            content.classList.toggle('active');
+            icon.classList.toggle('rotated');
+        }
+
+        function highlightText(text) {
+            if (!currentKeyword || !text) return text;
+            const regex = new RegExp(currentKeyword, 'gi');
+            return text.replace(regex, match => `<span class="highlight">${match}</span>`);
+        }
+
+        function extractErrorCode(codeStr) {
+            const match = codeStr.match(/HCCL_SIM_\w+/);
+            return match ? match[0] : codeStr;
+        }
+
+        function clearFilters() {
+            document.getElementById('moduleFilter').value = '';
+            document.getElementById('submoduleFilter').innerHTML = '<option value="">全部子模块</option>';
+            document.getElementById('errorCodeFilter').value = '';
+            document.getElementById('keywordInput').value = '';
+            currentKeyword = '';
+            displayResults(faqData);
+        }
+
+        window.onload = function() {
+            initModuleFilter(); initErrorCodeFilter(); displayResults(faqData);
+        };
+
+        document.getElementById('keywordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') searchFAQ();
+        });
+    </script>
+</body>
+</html>
