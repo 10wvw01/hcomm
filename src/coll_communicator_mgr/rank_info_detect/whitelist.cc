@@ -7,11 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-
-#include "whitelist.h"
-
 #include <fstream>
-
+#include "whitelist.h"
 #include "internal_exception.h"
 #include "invalid_params_exception.h"
 
@@ -31,50 +28,79 @@ Whitelist::~Whitelist()
 
 void Whitelist::GetHostWhiteList(std::vector<IpAddress> &whiteList)
 {
-    std::unique_lock<std::mutex> lock(whiteListsMutex_);
+    std::unique_lock<std::mutex> lock(whiteListsMutex);
     whiteList.clear();
-    auto iter = whiteLists_.find(WhiteListType::HCCL_WHITELIST_HOST);
-    if (iter != whiteLists_.end()) {
-        whiteList = iter->second;
+    auto iter = whiteLists.find(WhiteListType::HCCL_WHITELIST_HOST);
+    if (iter == whiteLists.end()) {
+        HCCL_INFO("GetHostWhiteList: white list is empty.");
+        return;
     }
+    whiteList = whiteLists[WhiteListType::HCCL_WHITELIST_HOST];
+    HCCL_INFO("GetHostWhiteList: whitelist length is %zu.", whiteList.size());
 }
 
 void Whitelist::LoadConfigFile(const std::string &realName)
 {
     if (realName.empty()) {
-        THROW<InvalidParamsException>("[Load][ConfigFile] whitelist file path is empty.");
+        HCCL_ERROR("Load ConfigFile whitelist file path is NULL.");
+        THROW<InvalidParamsException>(StringFormat("[Load][ConfigFile]errNo[0x%016llx] whitelist file path is NULL.",
+                                                   HCOM_ERROR_CODE(HcclResult::HCCL_E_PARA)));
     }
-
-    std::ifstream infile(realName.c_str(), std::ifstream::in);
-    if (!infile) {
-        THROW<InternalException>(StringFormat("[Load][ConfigFile] open file %s failed", realName.c_str()));
-    }
+    std::unique_lock<std::mutex> lock(whiteListsMutex);
+    whiteLists.clear();
 
     nlohmann::json fileContent;
-    try {
-        infile >> fileContent;
-    } catch (...) {
-        THROW<InternalException>(
-            StringFormat("[Load][ConfigFile] load file[%s] to json failed.", realName.c_str()));
+    std::ifstream  infile(realName.c_str(), std::ifstream::in);
+    if (!infile) {
+        HCCL_ERROR("[Load][ConfigFile]errNo[0x%016llx] open file %s failed",
+                   HCOM_ERROR_CODE(HcclResult::HCCL_E_INTERNAL), realName.c_str());
+        THROW<InternalException>(StringFormat("[Load][ConfigFile]errNo[0x%016llx] open file %s failed",
+                                              HCOM_ERROR_CODE(HcclResult::HCCL_E_INTERNAL), realName.c_str()));
+        return;
+    } else {
+        fileContent.clear();
+        try {
+            infile >> fileContent; // 将文件内容读取到json对象内
+        } catch (...) {
+            HCCL_ERROR("[Load][ConfigFile]errNo[0x%016llx] load file[%s] to json fail. please check json file format.",
+                       HCOM_ERROR_CODE(HcclResult::HCCL_E_INTERNAL), realName.c_str());
+            infile.close();
+            THROW<InternalException>(StringFormat(
+                "[Load][ConfigFile]errNo[0x%016llx] load file[%s] to json fail. please check json file format.",
+                HCOM_ERROR_CODE(HcclResult::HCCL_E_INTERNAL), realName.c_str()));
+        }
     }
+    infile.close();
 
     nlohmann::json hostWhitelist = GetHostIp(fileContent);
-    std::unique_lock<std::mutex> lock(whiteListsMutex_);
-    whiteLists_.clear();
+
     for (auto &ipJson : hostWhitelist) {
-        whiteLists_[WhiteListType::HCCL_WHITELIST_HOST].emplace_back(ipJson.get<std::string>());
+        std::string ipStr;
+        try {
+            ipStr = ipJson.get<std::string>();
+        } catch (...) {
+            HCCL_ERROR("[Load][ConfigFile]errNo[0x%016llx]get ipStr from ipJson failed, please check host white list",
+                       HCOM_ERROR_CODE(HcclResult::HCCL_E_INTERNAL));
+            THROW<InternalException>(StringFormat(
+                "[Load][ConfigFile]errNo[0x%016llx]get ipStr from ipJson failed, please check host white list",
+                HCOM_ERROR_CODE(HcclResult::HCCL_E_INTERNAL)));
+        }
+        IpAddress ip(ipStr);
+        whiteLists[WhiteListType::HCCL_WHITELIST_HOST].push_back(ip);
     }
 }
 
 nlohmann::json Whitelist::GetHostIp(nlohmann::json fileContent) const
 {
-    if (!fileContent.contains("host_ip")) {
-        THROW<InternalException>("[Get][JsonProperty] json object has no property called host_ip");
+    nlohmann::json hostWhitelist;
+    if (fileContent.find("host_ip") == fileContent.end()) {
+        HCCL_ERROR("[Get][JsonProperty]errNo[0x%016llx] json object has no property called host_ip",
+                   HCOM_ERROR_CODE(HcclResult::HCCL_E_INTERNAL));
+        THROW<InternalException>(
+            StringFormat("[Get][JsonProperty]errNo[0x%016llx] json object has no property called host_ip",
+                         HCOM_ERROR_CODE(HcclResult::HCCL_E_INTERNAL)));
     }
-    auto hostWhitelist = fileContent["host_ip"];
-    if (!hostWhitelist.is_array()) {
-        THROW<InternalException>("[Get][JsonProperty] host_ip should be an array");
-    }
+    hostWhitelist = fileContent["host_ip"];
     return hostWhitelist;
 }
 

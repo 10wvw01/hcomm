@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -16,9 +16,6 @@
 #include <unordered_map>
 #include "json_parser.h"
 #include "invalid_params_exception.h"
-#include "types.h"
-#include "const_val.h"
-#include "dev_type.h"
 #include "exception_util.h"
 #include "adapter_error_manager_pub.h"
 
