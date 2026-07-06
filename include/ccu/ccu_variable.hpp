@@ -22,6 +22,7 @@ namespace AscendC {
 namespace ccu {
 
 class Variable;
+class Address;
 class LocalAddr;
 class RemoteAddr;
 template <typename U> class Array;
@@ -79,6 +80,17 @@ public:
             detail::CcuArithmeticOperatorType::ADDITION);
     }
 
+    // variable + uint16（A6/v2）
+    detail::CcuArithmeticOperator<Variable, uint16_t> operator+(const uint16_t imm) const {
+        return detail::CcuArithmeticOperator<Variable, uint16_t>(*this, imm,
+            detail::CcuArithmeticOperatorType::ADDITION);
+    }
+
+    // variable = address + uint16 / variable = address + address（A6/v2）
+    // 需访问 Address::handle，此处仅声明，定义在 ccu_address.hpp（Address 完整之后）
+    void operator=(detail::CcuArithmeticOperator<Address, uint16_t> op) const;
+    void operator=(detail::CcuArithmeticOperator<Address, Address> op) const;
+
     CondExpr operator==(uint64_t immediate) {
         return CondExpr{this, immediate, CCU_CONDITION_EQ};
     }
@@ -119,6 +131,11 @@ private:
 template <>
 inline void AscendC::ccu::detail::CcuArithmeticOperator<AscendC::ccu::Variable,
                                                        AscendC::ccu::Variable>::Check() const
+{
+}
+template <>
+inline void AscendC::ccu::detail::CcuArithmeticOperator<AscendC::ccu::Variable,
+                                                       uint16_t>::Check() const
 {
 }
 

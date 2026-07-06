@@ -376,7 +376,8 @@ CcuResult CcuKernel::VariableAlloc(CcuVariableHandle *varHandle)
 }
 CcuResult CcuKernel::AddressAlloc(CcuAddressHandle *addrHandle)
 {
-    const auto &addr = CreateResAssist(res_.address);
+    // A6(v2) 下 GSA 已废弃：复用 CreateAddress() 的 v1/v2 分流，v2 从通用寄存器(XN)申请
+    const auto addr = CreateAddress();
     CcuAddressHandle handle = ccuAddrMap_.size();
     ccuAddrMap_.emplace(handle, addr);
     *addrHandle = handle;
@@ -1343,6 +1344,73 @@ CcuResult CcuKernel::AddressAddAssignAddr(CcuAddressHandle addrHandle, CcuAddres
     CCU_CHK_RET(GetAddressByHandle(otherHandle, &other));
 
     (*address) = (*address) + (*other);
+    return CcuResult::CCU_SUCCESS;
+}
+
+// ===== A6(v2) 新增：地址/数值混合加法（含 16 位立即数）=====
+// 方法体直接复用 IR 层 operator+/operator=（PR2 已就绪），落到对应的 CcuRepAdd subType。
+// addr = addr + imm → ADDR_PLUS_IMMED_TO_ADDR
+CcuResult CcuKernel::AddressAddImmToAddr(CcuAddressHandle resAddrHandle, CcuAddressHandle addrAHandle, uint16_t imm)
+{
+    CcuRep::Address *resAddr{nullptr}, *addrA{nullptr};
+    CCU_CHK_RET(GetAddressByHandle(resAddrHandle, &resAddr));
+    CCU_CHK_RET(GetAddressByHandle(addrAHandle, &addrA));
+
+    *resAddr = *addrA + imm;
+    return CcuResult::CCU_SUCCESS;
+}
+
+// addr = var + var → VAR_PLUS_VAR_TO_ADDR
+CcuResult CcuKernel::AddressAddVarToVar(CcuAddressHandle resAddrHandle, CcuVariableHandle varAHandle, CcuVariableHandle varBHandle)
+{
+    CcuRep::Address *resAddr{nullptr};
+    CCU_CHK_RET(GetAddressByHandle(resAddrHandle, &resAddr));
+
+    CcuRep::Variable *varA{nullptr}, *varB{nullptr};
+    CCU_CHK_RET(GetVariableByHandle(varAHandle, &varA));
+    CCU_CHK_RET(GetVariableByHandle(varBHandle, &varB));
+
+    *resAddr = *varA + *varB;
+    return CcuResult::CCU_SUCCESS;
+}
+
+// addr = var + imm → VAR_PLUS_IMMED_TO_ADDR
+CcuResult CcuKernel::AddressAddImmToVar(CcuAddressHandle resAddrHandle, CcuVariableHandle varAHandle, uint16_t imm)
+{
+    CcuRep::Address *resAddr{nullptr};
+    CCU_CHK_RET(GetAddressByHandle(resAddrHandle, &resAddr));
+
+    CcuRep::Variable *varA{nullptr};
+    CCU_CHK_RET(GetVariableByHandle(varAHandle, &varA));
+
+    *resAddr = *varA + imm;
+    return CcuResult::CCU_SUCCESS;
+}
+
+// var = addr + imm → ADDR_PLUS_IMMED_TO_VAR
+CcuResult CcuKernel::VariableAddImmToAddr(CcuVariableHandle resVarHandle, CcuAddressHandle addrAHandle, uint16_t imm)
+{
+    CcuRep::Variable *resVar{nullptr};
+    CCU_CHK_RET(GetVariableByHandle(resVarHandle, &resVar));
+
+    CcuRep::Address *addrA{nullptr};
+    CCU_CHK_RET(GetAddressByHandle(addrAHandle, &addrA));
+
+    *resVar = *addrA + imm;
+    return CcuResult::CCU_SUCCESS;
+}
+
+// var = addr + addr → ADDR_PLUS_ADDR_TO_VAR
+CcuResult CcuKernel::VariableAddAddrToAddr(CcuVariableHandle resVarHandle, CcuAddressHandle addrAHandle, CcuAddressHandle addrBHandle)
+{
+    CcuRep::Variable *resVar{nullptr};
+    CCU_CHK_RET(GetVariableByHandle(resVarHandle, &resVar));
+
+    CcuRep::Address *addrA{nullptr}, *addrB{nullptr};
+    CCU_CHK_RET(GetAddressByHandle(addrAHandle, &addrA));
+    CCU_CHK_RET(GetAddressByHandle(addrBHandle, &addrB));
+
+    *resVar = *addrA + *addrB;
     return CcuResult::CCU_SUCCESS;
 }
 
