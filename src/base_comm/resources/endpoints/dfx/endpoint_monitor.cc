@@ -151,6 +151,7 @@ HcclResult EndpointMonitor::DeInit(s32 deviceLogicId)
     return HCCL_SUCCESS;
 }
 
+u32 pTime = 0;
 void EndpointMonitor::ProcessUbAsyncEvents()
 {
     std::lock_guard<std::mutex> lock(threadLock_);
@@ -164,6 +165,38 @@ void EndpointMonitor::ProcessUbAsyncEvents()
                        "epHandle[%p] removed from monitor",
                 __func__, devPhyId_, ret, localEpPtr);
             continue;
+        }
+
+        pTime++;
+        if (pTime > 1000 && pTime < 1044) {
+            num = ASYNC_EVENT_MAX_NUM;
+            events_[0].eventType = 0x10;
+            events_[0].context[0] = 0x01;
+            events_[0].context[1] = 0x02;
+            events_[0].context[2] = 0x03;
+            events_[0].context[3] = 0x04;
+            events_[0].len = 0x04;
+
+            events_[1].eventType = 0x11;
+            events_[1].context[0] = 0x11;
+            events_[1].context[1] = 0x12;
+            events_[1].context[2] = 0x13;
+            events_[1].context[3] = 0x14;
+            events_[1].len = 0x04;
+
+            events_[2].eventType = 0x12;
+            events_[2].context[0] = 0x21;
+            events_[2].context[1] = 0x22;
+            events_[2].context[2] = 0x23;
+            events_[2].context[3] = 0x24;
+            events_[2].len = 0x04;
+
+            events_[3].eventType = 0x13;
+            events_[3].context[0] = 0x31;
+            events_[3].context[1] = 0x32;
+            events_[3].context[2] = 0x33;
+            events_[3].context[3] = 0x34;
+            events_[3].len = 0x04;
         }
 
         for (u32 i = 0; i < num; ++i) {
