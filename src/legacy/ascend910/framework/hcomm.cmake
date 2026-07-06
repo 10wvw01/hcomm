@@ -27,9 +27,7 @@ target_include_directories(hcomm PRIVATE
     ${HCOMM_DIR}/include/hccl
     ${HCOMM_DIR}/pkg_inc
     ${HCOMM_DIR}/pkg_inc/hccl
-    ${HCOMM_DIR}/pkg_inc/hcomm/ccu
     ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager 
-    ${HCOMM_DIR}/include/ccu
 
     # src/pub_inc 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
@@ -50,12 +48,6 @@ target_include_directories(hcomm PRIVATE
 
     # src/framework/next 头文件 (已拆分到 base_comm 和 coll_communicator_mgr)
     ${HCOMM_DIR}/src/base_comm/common
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/pub_inc
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1
     ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/channels/host
 
     # src/common 头文件 (legacy/ascend910)
