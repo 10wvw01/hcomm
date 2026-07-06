@@ -4,9 +4,13 @@
 
 ### 1.1 现状
 
-当前 `HcommMemReg` 内存注册流程: 每个 Endpoint 独立维护 `RegedMemMgr`, 内部用 `RmaBufferMgr` interval tree 按 `{addr, size}` 去重。去重作用域 = 单个 Endpoint 内。
+当前 `HcommMemReg` 内存注册流程: 每个 Endpoint 独立 `make_unique` 一个 `RegedMemMgr` 派生类实例, 内部用 `RmaBufferMgr` interval tree 按 `{addr, size}` 去重。
 
-跨 Endpoint (同网卡、同 rdmaHandle) 的多次注册同一内存, 会重复调用 `RaRegisterMr`, 造成冗余硬件注册开销。
+**Endpoint 实例内**: 同一 Endpoint 多次注册同一内存 (同 `{addr, size}`), tree 命中走 alias 复用, 跳过 `RaRegisterMr`。buffer 复用域 = 单个 Endpoint 实例内。
+
+**跨 Endpoint 实例**: 同网卡 (同 rdmaHandle) 下多个 Endpoint 各自持独立 `RegedMemMgr` 实例 + 独立 tree, tree 不共享。同一内存被两 EP 注册时, 各自 tree 未命中 -> 各调一次 `RaRegisterMr` -> 冗余硬件注册。
+
+即: 现状支持 Endpoint 实例内 buffer 复用, 但跨 Endpoint 实例无法复用。
 
 ### 1.2 目标
 
@@ -18,6 +22,8 @@
 - rdmaHandle 由 `RdmaHandleManager` 进程级单例管理, 按 `{devPhyId, LinkProtoType, ipAddr, PortDeploymentType}` 复用
 - 父 buffer (isAlias\_=false) 析构调 `RaDeregisterMr`, 子 buffer (isAlias\_=true) 不析构
 - 不改动 `LocalRdmaRmaBuffer` / `LocalUbRmaBuffer` / `LocalIpcRmaBuffer` 类的构造/析构逻辑
+- 不改动 `RmaBufferMgr` 模板类
+- 不改动 `RegedMemMgr::RegisterMemoryImpl` / `UnregisterMemoryImpl` 基类模板逻辑
 - 不与 `RdmaHandleManager` (unified\_platform 层) 耦合
 
 ## 2. 核心设计
@@ -31,22 +37,29 @@
 ### 2.2 复用 key
 
 ```
-key = {rdmaHandle, addr, size}
+key = {devPhyId, protocol, ip, portType}
 ```
 
-- `rdmaHandle`: 网卡唯一标识 (进程级单例)
-- `addr` / `size`: 内存地址与大小
+- `devPhyId`: 设备物理 ID (u32)
+- `protocol`: `Hccl::LinkProtoType` (RDMA / UB)
+- `ip`: `Hccl::IpAddress`
+- `portType`: `Hccl::PortDeploymentType` (HOST_NET / DEV_NET)
+
+key 字段与 `RdmaHandleManager::GetByAddr` 入参同构 -> 同 key 必同 rdmaHandle, 硬件 MR 复用安全。
 
 ### 2.3 复用 value
 
 ```
-value = {shared_ptr<void>, refCount}
+value = {shared_ptr<RegedMemMgr>, refCount}
 ```
 
-- `shared_ptr<void>`: 持父 buffer (主 buffer, isAlias_=false) 的 shared_ptr, 类型擦除
-- `refCount`: 引用计数
+- `shared_ptr<RegedMemMgr>`: 整个 `RegedMemMgr` 派生类实例 (含 `RmaBufferMgr` tree + `allBuffers` vector + `rdmaHandle_`)
+- `refCount`: 持有该实例的 Endpoint 数
 
-shared_ptr 类型擦除但析构安全: shared_ptr 构造时捕获 deleter, 析构时调正确类型析构函数 (含 `RaDeregisterMr`)。
+**共享整个 RegedMemMgr 实例** (而非仅共享 tree 或父 buffer shared_ptr):
+- tree 跨 EP 共享 -> `RmaBufferMgr::Find/Add/Del` 同构机制直接复用, 无需改 `RegisterMemoryImpl` 逻辑
+- `allBuffers` 跨 EP 共享 -> alias buffer 也跨 EP 可见, `ResolveAliasParent` 遍历不变
+- `rdmaHandle_` 同 key 必同值, 共享安全
 
 ### 2.4 容器选择
 
@@ -58,14 +71,17 @@ shared_ptr 类型擦除但析构安全: shared_ptr 构造时捕获 deleter, 析�
 
 ### 2.5 引用计数机制
 
-复用现有 `RmaBufferMgr` 同构机制:
+两层引用计数:
 
-- cache 持父 buffer shared\_ptr + refCount
-- 子 buffer (alias) 共享父 mrHandle, 不持父 shared\_ptr
-- refCount 归 0 -> cache erase -> shared\_ptr 释放 -> 父析构 -> `RaDeregisterMr`
-- refCount > 0 -> 父不析构, mrHandle 有效
+**EP 层 (单例 refCount)**:
+- EP `Init` 时 `GetOrCreate(key, creator)` -> hit 则 refCount++, miss 则 creator() 建实例并 insert refCount=1
+- EP 析构时 `Release(key)` -> refCount--, 归 0 则 erase cacheMap 条目 -> shared_ptr 释放 -> RegedMemMgr 析构
 
-只有父 buffer 有权 dereg, 子 buffer 无权。与现有机制一致。
+**Buffer 层 (RmaBufferMgr tree ref, 不变)**:
+- `RegisterMemoryImpl` 命中 -> `AddBuffer(parent)` -> tree 内 buffer ref++
+- `UnregisterMemoryImpl` -> `Del(tempKey)` -> tree 内 buffer ref--, 归 0 tree erase -> buffer 析构 -> `RaDeregisterMr`
+
+两层独立: EP refCount 管 RegedMemMgr 实例生命周期, tree ref 管 buffer 生命周期。
 
 ## 3. 模块设计
 
@@ -73,23 +89,21 @@ shared_ptr 类型擦除但析构安全: shared_ptr 构造时捕获 deleter, 析�
 
 ```mermaid
 classDiagram
-    class ProcMemCache {
+    class ProcRegedMemMgrCache {
         <<singleton>>
-        -static ProcMemCache* instance_
-        -mutex cacheMtx_
+        -static ProcRegedMemMgrCache* instance_
+        -mutex mtx_
         -unordered_map~CacheKey, CacheEntry, CacheKeyHash~ cacheMap_
-        +static GetInstance() ProcMemCache&
-        +Find(key) pair~bool, shared_ptr~void~~
-        +Insert(key, shared_ptr~void~) void
-        +AddRef(key) void
-        +Del(key) bool
-        +Erase(key) void
+        +static GetInstance() ProcRegedMemMgrCache&
+        +GetOrCreate(key, creator) shared_ptr~RegedMemMgr~
+        +Release(key) void
     }
 
     class CacheKey {
-        +void* rdmaHandle
-        +uintptr_t addr
-        +u64 size
+        +u32 devPhyId
+        +LinkProtoType protocol
+        +IpAddress ip
+        +PortDeploymentType portType
         +operator==(const CacheKey&) bool
     }
 
@@ -98,137 +112,157 @@ classDiagram
     }
 
     class CacheEntry {
-        +shared_ptr~void~ bufferPtr
+        +shared_ptr~RegedMemMgr~ mgrPtr
         +u64 refCount
     }
 
     class RegedMemMgr {
         <<abstract>>
         #rdmaHandle_ RdmaHandle
+        #mutable mutex memMtx_
         +RegisterMemory(mem, memTag, memHandle)* HcclResult
         +UnregisterMemory(memHandle)* HcclResult
-        +static RegisterMemoryImpl(mem, memTag, memHandle, rdmaHandle, allBuffers, logTag, makeAlias, makeNew) HcclResult
-        +static UnregisterMemoryImpl(memHandle, rdmaHandle, allBuffers) HcclResult
+        +static RegisterMemoryImpl(...) HcclResult
+        +static UnregisterMemoryImpl(...) HcclResult
     }
 
     class RoceRegedMemMgr {
+        -localRdmaRmaBufferMgr_ unique_ptr
         -allRegisteredBuffers_ vector
         +RegisterMemory(mem, memTag, memHandle) HcclResult
         +UnregisterMemory(memHandle) HcclResult
     }
 
     class UbRegedMemMgr {
+        -localIpcRmaBufferMgr_ unique_ptr
         -allRegisteredBuffers_ vector
         +RegisterMemory(mem, memTag, memHandle) HcclResult
         +UnregisterMemory(memHandle) HcclResult
     }
 
-    class AicpuTsRoceRegedMemMgr {
-        -allRegisteredBuffers_ vector
-        +RegisterMemory(mem, memTag, memHandle) HcclResult
-        +UnregisterMemory(memHandle) HcclResult
+    class Endpoint {
+        #shared_ptr~RegedMemMgr~ regedMemMgr_
+        #CacheKey cacheKey_
+        +Init()*
+        ~Endpoint()
     }
 
-    ProcMemCache --> CacheKey : key
-    ProcMemCache --> CacheEntry : value
-    ProcMemCache ..> CacheKeyHash : hash
-    RegedMemMgr --> ProcMemCache : 调用
-    RoceRegedMemMgr --|> RegedMemMgr
-    UbRegedMemMgr --|> RegedMemMgr
-    AicpuTsRoceRegedMemMgr --|> RegedMemMgr
+    ProcRegedMemMgrCache --> CacheKey : key
+    ProcRegedMemMgrCache --> CacheEntry : value
+    ProcRegedMemMgrCache ..> CacheKeyHash : hash
+    Endpoint --> ProcRegedMemMgrCache : GetOrCreate/Release
+    Endpoint o--> RegedMemMgr : shared_ptr
+    RegedMemMgr <|-- RoceRegedMemMgr
+    RegedMemMgr <|-- UbRegedMemMgr
 ```
 
-### 3.2 ProcMemCache 接口
+### 3.2 ProcRegedMemMgrCache 接口
 
-| 接口            | 签名                                                   | 说明                                                            |
-| ------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
-| `GetInstance` | `static ProcMemCache& GetInstance()`                 | 进程级单例                                                         |
-| `Find`        | `pair<bool, shared_ptr<void>> Find(const CacheKey&)` | 查询, 返回命中标志 + 父 buffer                                         |
-| `Insert`      | `void Insert(const CacheKey&, shared_ptr<void>)`     | 插入新条目, refCount=1                                             |
-| `AddRef`      | `void AddRef(const CacheKey&)`                       | 命中复用时 refCount++                                              |
-| `Del`         | `bool Del(const CacheKey&)`                          | unreg 时 refCount--, 归 0 返回 true (调用方负责释放 shared\_ptr 后 Erase) |
-| `Erase`       | `void Erase(const CacheKey&)`                        | 显式删除条目                                                        |
+| 接口 | 签名 | 说明 |
+|------|------|------|
+| `GetInstance` | `static ProcRegedMemMgrCache& GetInstance()` | 进程级单例 |
+| `GetOrCreate` | `shared_ptr<RegedMemMgr> GetOrCreate(const CacheKey&, function<shared_ptr<RegedMemMgr>()> creator)` | hit: refCount++ 返已有 shared_ptr; miss: 调 `creator()` 建实例 insert refCount=1 |
+| `Release` | `void Release(const CacheKey&)` | refCount--, 归 0 则 erase cacheMap 条目 |
 
-### 3.3 RegedMemMgr 改造
+`GetOrCreate` 用 CreatorFn lambda 模式: 单例层不感知派生类 (`RoceRegedMemMgr` / `UbRegedMemMgr`), 由 EP 侧 lambda 决定构造哪个派生类。基类 `RegedMemMgr` 抽象, 单例不耦合具体后端。
 
-#### RegisterMemoryImpl
+### 3.3 RegedMemMgr 改造 (最小)
 
-```
-[新增] 参数: RdmaHandle rdmaHandle
+**基类 `reged_mem_mgr.h`**:
+- 新增 `mutable std::mutex memMtx_` 保护成员 (跨 EP 并发访问 tree + allBuffers)
+- `RegisterMemoryImpl` / `UnregisterMemoryImpl` static 模板逻辑**不改**
 
-流程:
-  1. ValidateMemParams(mem, memHandle)                                    [保留]
-  2. 构造 BufferKey localBufferPtr                                        [保留]
-  3. cacheKey = {rdmaHandle, mem.addr, mem.size}                          [新增]
-  4. cached = ProcMemCache::Find(cacheKey)                                [新增]
-  5. if cached.first (命中):                                              [新增分支]
-       parent = static_pointer_cast<RmaBuffer>(cached.second)            [新增]
-       rmaBuffer = makeAlias(localBufferPtr, parent)                     [保留, 但 parent 来源改为 cache]
-       ProcMemCache::AddRef(cacheKey)                                    [新增]
-  6. else (未命中):                                                       [新增分支]
-       rmaBuffer = makeNew(localBufferPtr)                               [保留]
-       ProcMemCache::Insert(cacheKey, static_pointer_cast<void>(rmaBuffer)) [新增]
-  7. *memHandle = rmaBuffer.get()                                         [保留]
-  8. allBuffers.push_back(rmaBuffer)                                      [保留]
-```
+**派生类 `roce_mem.cc` / `urma_mem.cc` / `ub_mem.cc`**:
+- `RegisterMemory` / `UnregisterMemory` fn 开头加 `std::lock_guard<std::mutex> lock(memMtx_)`
+- fn 内部调用 `RegisterMemoryImpl` / `UnregisterMemoryImpl` 的参数**不变**
 
-#### UnregisterMemoryImpl
+加锁原因: 原设计 per-EP 实例, 单 EP 内 Register/Unreg 串行, tree 无锁安全。改共享后多 EP 并发改 `std::map` (RmaBufferMgr 内部) + `std::vector` (allBuffers) -> data race。`AicpuTsRoceRegedMemMgr` 已有先例用 `std::lock_guard` 保护共享 tree。
+
+### 3.4 Endpoint 改造
+
+#### Init (以 CpuRoceEndpoint 为例)
 
 ```
-[新增] 参数: RdmaHandle rdmaHandle
+[原] regedMemMgr_ = std::make_unique<RoceRegedMemMgr>();
+     regedMemMgr_->rdmaHandle_ = ctxHandle_;
 
-流程:
-  1. CHK_PTR_NULL(memHandle)                                              [保留]
-  2. buffer = static_cast<RmaBuffer*>(memHandle)                          [保留]
-  3. bufferInfo = buffer->GetBufferInfo()                                 [保留]
-  4. cacheKey = {rdmaHandle, bufferInfo.first, bufferInfo.second}         [新增]
-  5. if ProcMemCache::Del(cacheKey) (refCount 归 0):                      [新增, 替换原 mgr->Del]
-       ProcMemCache::Erase(cacheKey)                                      [新增]
-  6. allBuffers.erase(buffer)                                             [保留]
-
-  [删除] ResolveAliasParent 逻辑 (原 L162-169: alias 找父遍历 allBuffers)
-  [删除] mgr->Del(tempKey) (原 L174: per-endpoint tree 减引用)
+[新] auto& cache = ProcRegedMemMgrCache::GetInstance();
+     cacheKey_ = {devPhyId, Hccl::LinkProtoType::RDMA, ipAddr, Hccl::PortDeploymentType::HOST_NET};
+     regedMemMgr_ = cache.GetOrCreate(cacheKey_, [this](){
+         auto m = std::make_shared<RoceRegedMemMgr>();
+         m->rdmaHandle_ = ctxHandle_;
+         return m;
+     });
 ```
 
-移除 `ResolveAliasParent`: alias 与父 buffer 共享同一 cache key (`{rdmaHandle, addr, size}`), 注销时直接用当前 buffer 信息构造 key 调 `Del` 即可减父引用计数, 无需遍历 allBuffers 查找父 buffer。
+#### 析构
+
+```
+[新增] ~Endpoint() { ProcRegedMemMgrCache::GetInstance().Release(cacheKey_); }
+```
+
+#### 成员
+
+- `regedMemMgr_` 类型已为 `shared_ptr<RegedMemMgr>` (基类 endpoint.h 既是), 无需改类型, 仅改构造方式 `make_unique` -> `GetOrCreate` 返 shared_ptr
+- 新增 `CacheKey cacheKey_` 成员 (各 EP header)
 
 ## 4. 时序图
 
-### 4.1 注册时序
+### 4.1 Endpoint Init 取 RegedMemMgr
+
+```mermaid
+sequenceDiagram
+    participant EP as Endpoint
+    participant Cache as ProcRegedMemMgrCache
+    participant Creator as CreatorFn lambda
+    participant RMM as RegedMemMgr
+
+    EP->>EP: 计算 cacheKey = {devPhyId, protocol, ip, portType}
+    EP->>Cache: GetOrCreate(cacheKey, creator)
+    Cache->>Cache: 查 cacheMap_
+
+    alt 命中 (同网卡已有 EP 建过)
+        Cache-->>EP: 返回已有 shared_ptr<RegedMemMgr>, refCount++
+        Note over EP,RMM: 复用现有 RegedMemMgr (含 tree + allBuffers + rdmaHandle_)
+    else 未命中 (首次)
+        Cache->>Creator: 调 creator()
+        Creator->>RMM: make_shared<RoceRegedMemMgr>() + 设 rdmaHandle_
+        Creator-->>Cache: 返回 shared_ptr
+        Cache->>Cache: insert {key, {mgrPtr, refCount=1}}
+        Cache-->>EP: 返回 shared_ptr
+    end
+    EP->>EP: regedMemMgr_ = shared_ptr, cacheKey_ = key
+```
+
+### 4.2 注册时序 (共享 RegedMemMgr 实例上, 内部逻辑不变)
+
+前提: EP 已通过 4.1 取得共享 `RegedMemMgr` 实例 (`regedMemMgr_` 指向单例 cache 中的实例)。多 EP 并发调用时, `lock_guard(memMtx_)` 保护共享 tree + allBuffers。`RegisterMemoryImpl` 逻辑不变, tree 命中走 alias 复用, 未命中调 `RaRegisterMr`。
 
 ```mermaid
 sequenceDiagram
     participant Caller as 调用方
     participant HMR as HcommMemReg
     participant EP as Endpoint
-    participant RMM as RegedMemMgr
-    participant PMC as ProcMemCache
+    participant RMM as RegedMemMgr (共享实例)
     participant HW as 硬件 (RaRegisterMr)
 
     Caller->>HMR: HcommMemReg(endpointHandle, memTag, mem)
-    HMR->>HMR: 入参校验 + HcommResMgrInit()
-    HMR->>EP: GetEndpoint + RefreshEndpointContext
     HMR->>EP: RegisterMemory(mem, memTag, memHandle)
-    EP->>RMM: RegisterMemoryImpl(mem, rdmaHandle, ...)
-    RMM->>RMM: 构造 cacheKey = {rdmaHandle, addr, size}
-    RMM->>PMC: Find(cacheKey)
-    PMC-->>RMM: 返回查找结果
+    EP->>RMM: regedMemMgr_->RegisterMemory(mem, memTag, memHandle)
+    RMM->>RMM: lock_guard(memMtx_)
+    RMM->>RMM: RegisterMemoryImpl(mem, ..., localRdmaRmaBufferMgr_, allBuffers, ...)
+    RMM->>RMM: tree.Find({addr, size})
 
-    alt 命中 (已注册, 复用)
-        PMC-->>RMM: 命中, cached.shared_ptr<void>
-        RMM->>RMM: static_pointer_cast<RmaBuffer>(cached)
+    alt tree 命中 (已注册, 复用)
         RMM->>RMM: makeAlias(localBufferPtr, parent)
         Note over RMM: isAlias_=true, 不调 RaRegisterMr
-        RMM->>PMC: AddRef(cacheKey)
-        PMC-->>RMM: refCount++
-    else 未命中 (首次注册)
-        PMC-->>RMM: 未命中
+        RMM->>RMM: tree.AddBuffer(parent) ref++
+    else tree 未命中 (首次)
         RMM->>RMM: makeNew(localBufferPtr) 构造主 buffer
         RMM->>HW: RaRegisterMr(rdmaHandle, info, mrHandle)
         HW-->>RMM: lkey, rkey, mrHandle
         Note over RMM: isAlias_=false
-        RMM->>PMC: Insert(cacheKey, static_pointer_cast<void>(buffer))
-        PMC-->>RMM: refCount=1
+        RMM->>RMM: tree.AddBuffer(buffer) ref=1
     end
 
     RMM->>RMM: *memHandle = buffer.get()
@@ -238,33 +272,32 @@ sequenceDiagram
     HMR-->>Caller: HCCL_SUCCESS
 ```
 
-### 4.2 注销时序
+### 4.3 注销时序 (共享 RegedMemMgr 实例上, 内部逻辑不变)
+
+前提: 同 4.2, EP 调用共享实例的 `UnregisterMemory`。`UnregisterMemoryImpl` 逻辑不变, tree ref 归 0 才析构父 buffer -> `RaDeregisterMr`。
 
 ```mermaid
 sequenceDiagram
     participant Caller as 调用方
     participant HMU as HcommMemUnreg
     participant EP as Endpoint
-    participant RMM as RegedMemMgr
-    participant PMC as ProcMemCache
+    participant RMM as RegedMemMgr (共享实例)
     participant HW as 硬件 (RaDeregisterMr)
 
     Caller->>HMU: HcommMemUnreg(endpointHandle, memHandle)
     HMU->>EP: UnregisterMemory(memHandle)
-    EP->>RMM: UnregisterMemoryImpl(memHandle, rdmaHandle, ...)
-    RMM->>RMM: 取 bufferInfo {addr, size}
-    RMM->>PMC: Del({rdmaHandle, addr, size})
-    PMC->>PMC: refCount--
+    EP->>RMM: regedMemMgr_->UnregisterMemory(memHandle)
+    RMM->>RMM: lock_guard(memMtx_)
+    RMM->>RMM: UnregisterMemoryImpl(memHandle, ..., allBuffers, ...)
+    RMM->>RMM: IsAlias? -> ResolveAliasParent -> refBuffer
+    RMM->>RMM: tree.Del(refBufferKey)
 
-    alt refCount > 0 (引用未归零)
-        PMC-->>RMM: false
-        Note over RMM,HW: 不调 RaDeregisterMr, 父 buffer 仍在 cache
-    else refCount == 0 (最后引用, 析构 dereg)
-        PMC-->>RMM: true
-        RMM->>PMC: Erase({rdmaHandle, addr, size})
-        PMC->>PMC: cacheMap_.erase
-        Note over PMC: 释放 shared_ptr<void> -> 引用计数归 0
-        PMC->>HW: ~LocalRdmaRmaBuffer() 析构
+    alt tree ref > 0 (引用未归零)
+        Note over RMM,HW: 不调 RaDeregisterMr, 父 buffer 仍在 tree
+    else tree ref == 0 (最后引用)
+        RMM->>RMM: tree erase
+        Note over RMM: shared_ptr 释放 -> 父析构
+        RMM->>HW: ~LocalRdmaRmaBuffer() 析构
         HW->>HW: RaDeregisterMr(rdmaHandle, mrHandle)
     end
 
@@ -274,114 +307,147 @@ sequenceDiagram
     HMU-->>Caller: HCCL_SUCCESS
 ```
 
+### 4.4 Endpoint 析构释放 RegedMemMgr
+
+```mermaid
+sequenceDiagram
+    participant EP as Endpoint
+    participant Cache as ProcRegedMemMgrCache
+    participant RMM as RegedMemMgr
+
+    EP->>Cache: Release(cacheKey_)
+    Cache->>Cache: refCount--
+    alt refCount > 0 (其他 EP 仍持有)
+        Note over Cache: 条目保留
+    else refCount == 0 (最后 EP)
+        Cache->>Cache: cacheMap_.erase(key)
+        Cache->>RMM: shared_ptr 释放
+        RMM->>RMM: ~RegedMemMgr() -> tree 清空 -> buffer 析构
+    end
+    EP->>EP: regedMemMgr_.reset()
+```
+
 ## 5. 改动清单与改动量评估
 
 ### 5.1 改动总览
 
 | 分类 | 文件数 | 总改动量 (估) |
 |------|--------|--------------|
-| 新增 | 2 | ~200 行 |
-| 基类核心改造 | 1 | ~80 行改动 |
-| 派生类适配 (用基类模板) | 3 (6 文件) | ~30 行改动 |
+| 新增 (单例) | 2 | ~150 行 |
+| 基类加 mutex | 1 | ~2 行 |
+| 派生类加 lock_guard | 3 (6 文件) | ~6 行 |
+| EP Init/析构改造 | 5 (10 文件) | ~35 行 |
+| EP header 加 cacheKey_ | 5 | ~5 行 |
 | 构建 | 1 | ~2 行 |
-| **合计** | **10 文件** | **~310 行** |
+| **合计** | **12 文件** | **~200 行** |
 
 ### 5.2 详细改动评估
 
 | 文件 | 文件行数 | 改动类型 | 改动量 | 改动说明 | 难度 |
 |------|---------|---------|-------|---------|------|
-| `proc_mem_cache.h` | 新增 | 新增 | ~80 行 | ProcMemCache 单例类声明, CacheKey/CacheEntry/CacheKeyHash 结构体, mutex 保护 | 中 |
-| `proc_mem_cache.cc` | 新增 | 新增 | ~120 行 | Find/Insert/AddRef/Del/Erase 实现, 线程安全 | 中 |
-| `reged_mem_mgr.h` | 189 | 修改 | ~80 行 | `RegisterMemoryImpl`: 加 rdmaHandle 参数, Find 改查 cache, makeNew 后 Insert cache, 命中走 makeAlias + AddRef; `UnregisterMemoryImpl`: 加 rdmaHandle 参数, Del/Erase cache, 移除 ResolveAliasParent; 删 AddBuffer/RegisterOrAlias (或保留兼容) | 高 |
-| `roce_mem.cc` | ~50 | 修改 | ~5 行 | RegisterMemoryImpl/UnregisterMemoryImpl 调用加传 rdmaHandle_ 参数, 移除 localRdmaRmaBufferMgr_ 参数 | 低 |
-| `roce_mem.h` | 53 | 修改 | ~3 行 | 移除 localRdmaRmaBufferMgr_ 成员声明 + using | 低 |
-| `urma_mem.cc` | ~50 | 修改 | ~5 行 | 同 roce_mem.cc | 低 |
-| `urma_mem.h` | ~53 | 修改 | ~3 行 | 同 roce_mem.h | 低 |
-| `ub_mem.cc` | ~50 | 修改 | ~5 行 | 同 roce_mem.cc (用 LocalIpcRmaBufferMgr) | 低 |
-| `ub_mem.h` | ~43 | 修改 | ~3 行 | 同 roce_mem.h | 低 |
-| `CMakeLists.txt` | - | 修改 | ~2 行 | 加 proc_mem_cache.cc 到源文件列表 | 低 |
+| `proc_reged_mem_mgr_cache.h` | 新增 | 新增 | ~60 行 | ProcRegedMemMgrCache 单例声明, CacheKey/CacheEntry/CacheKeyHash | 中 |
+| `proc_reged_mem_mgr_cache.cc` | 新增 | 新增 | ~90 行 | GetOrCreate/Release 实现, 线程安全 | 中 |
+| `reged_mem_mgr.h` | 189 | 修改 | ~2 行 | 加 `mutable std::mutex memMtx_` protected 成员 | 低 |
+| `roce_mem.cc` | 218 | 修改 | ~2 行 | Register/Unreg fn 加 `lock_guard(memMtx_)` | 低 |
+| `roce_mem.h` | 53 | 修改 | 0 | 不改 (localRdmaRmaBufferMgr_ 保留) | - |
+| `urma_mem.cc` | ~50 | 修改 | ~2 行 | 同 roce_mem.cc | 低 |
+| `ub_mem.cc` | 72 | 修改 | ~2 行 | 同 roce_mem.cc | 低 |
+| `cpu_roce_endpoint.cc` | ~130 | 修改 | ~8 行 | Init 改 GetOrCreate + 析构加 Release | 低 |
+| `cpu_urma_endpoint.cc` | ~70 | 修改 | ~8 行 | 同上 | 低 |
+| `uboe_endpoint.cc` | ~103 | 修改 | ~8 行 | 同上 (key proto=UB, ip=eid) | 低 |
+| `urma_endpoint.cc` | ~90 | 修改 | ~8 行 | 同上 | 低 |
+| `ub_mem_endpoint.cc` | ~17 | 修改 | ~8 行 | 同上 (UbMemRegedMemMgr) | 低 |
+| 5 个 EP header | - | 修改 | ~5 行 | 加 `CacheKey cacheKey_` 成员 | 低 |
+| `CMakeLists.txt` | - | 修改 | ~2 行 | 加 proc_reged_mem_mgr_cache.cc | 低 |
 
 ### 5.3 改动量分布
 
 ```
-新增 (proc_mem_cache.h/.cc)     ████████████████████ 200 行 (65%)
-基类核心 (reged_mem_mgr.h)      ██████████ 80 行 (26%)
-派生类适配 (roce/urma/ub)       ███ 30 行 (9%)
-构建 (CMakeLists)               ▏ 2 行 (<1%)
+新增 (cache h/cc)            ████████████ 150 行 (75%)
+基类+派生类加锁 (3 文件)      ▏ 8 行 (4%)
+EP 改造 (5 EP + 5 header)    ███ 40 行 (20%)
+构建                          ▏ 2 行 (1%)
 ```
 
 ### 5.4 各后端类型差异与改动范围说明
 
 #### 差异点矩阵
 
-| 维度 | roce/urma/ub (ascend950) | aicpu_ts_roce (ascend910) | hccs |
+| 维度 | roce/urma/ub/uboe (ascend950) | aicpu_ts_roce (ascend910) | hccs |
 |------|--------------------------|---------------------------|------|
-| 基类模板 | 用 RegisterMemoryImpl/UnregisterMemoryImpl | 不用, 自实现 | 不用, 自实现 |
+| RegedMemMgr 构造 | EP `make_unique` (per-EP) | EP `make_shared` (per-EP 实例, 但 tree 进程级) | EP `make_shared` (per-EP 实例, 但 tree 进程级) |
 | tree 归属 | RegedMemMgr 成员 (per-endpoint) | 进程级单例 map (按 devicePhyId) | NetDevContext (进程级, 按 netDevCtx) |
 | tree 共享粒度 | per-endpoint (不共享) | per-devicePhyId (跨 endpoint 共享) | per-netDevCtx (跨 endpoint 共享) |
 | mr 注册函数 | `RaRegisterMr(rdmaHandle, ...)` | `hrtRaRegGlobalMr(rdmaHandle, ...)` | IPC 语义 (非 RDMA MR) |
-| mr 绑定 | rdmaHandle (per-ctx) | rdmaHandle (per-ctx, "Global" 可能跨 ctx) | netDevCtx (IPC 句柄) |
-| 复用 key | `{addr, size}` (per-endpoint) | `{addr, size}` (per-phyId) | `{addr, size}` (per-netDevCtx) |
-| 现有复用粒度 | per-endpoint | per-devicePhyId (已进程级) | per-netDevCtx (已进程级) |
-| 需改动 | **是** (加 cache 提升 per-rdmaHandle) | **否** (已进程级复用) | **否** (已进程级复用) |
+| 需改动 | **是** (改走单例共享实例) | **否** (已进程级) | **否** (已进程级) |
 
-#### 为何只改 roce/urma/ub
+#### 为何只改 ascend950 后端
 
-**roce/urma/ub (ascend950)**:
-- tree 是 RegedMemMgr 成员 (per-endpoint 实例)
-- 同 rdmaHandle 下多 endpoint 各自持 tree, 不共享
-- mr 用 `RaRegisterMr(rdmaHandle, ...)`, 绑定 rdmaHandle
-- 同 rdmaHandle (同网卡) 下跨 endpoint 复用安全, 但 tree 不共享 -> 无法复用
-- **需新增进程级 cache 提升复用域**
+**roce/urma/ub/uboe (ascend950)**:
+- RegedMemMgr 是 per-EP 实例, tree 是实例成员
+- 同 rdmaHandle 下多 EP 各自持实例, tree 不共享
+- **需改: EP 从单例取共享 RegedMemMgr 实例**
 
 **aicpu_ts_roce (ascend910)**:
 - tree 从 `g_phyIdToLocalBufferMgrCtx` 进程级 map 取, 按 devicePhyId 共享
-- 同 devicePhyId 下多 endpoint 共享同一 tree
-- mr 用 `hrtRaRegGlobalMr(rdmaHandle, ...)`, "Global" 可能跨 ctx 可用
-- **现有已进程级复用, 不改**
+- EP 已 `make_shared` 但 tree 本身进程级共享
+- **不改**
 
 **hccs**:
 - tree 从 `netDevCtx->GetlocalIpcRmaBufferMgr()` 取, 属 NetDevContext (进程级)
-- 同 netDevCtx 下多 endpoint 共享同一 tree
-- 用 IPC 语义 (非 RDMA MR), 无 rdmaHandle 绑定问题
-- **现有已进程级复用, 不改**
+- **不改**
 
-#### 风险提示
+#### 改动的 5 个 EP
 
-aicpu_ts_roce 按 devicePhyId 共享 tree, 但 mr 绑定 rdmaHandle (按 localIp)。同 phyId 不同 localIp 的 endpoint 共享 tree 时, alias 可能复用不同 rdmaHandle 的父 buffer mrHandle。这是**现有行为**, 依赖 `hrtRaRegGlobalMr` 的 "Global" 语义, 不在本次改动范围内。
+| EP | 文件 | RegedMemMgr 派生类 | rdmaHandle 来源 | CacheKey |
+|----|------|---------------------|-----------------|----------|
+| CpuRoceEndpoint | cpu_roce_endpoint.cc | RoceRegedMemMgr | ctxHandle_ (GetByAddr RDMA) | {phyId, RDMA, ip, HOST_NET} |
+| CpuUrmaEndpoint | cpu_urma_endpoint.cc | UbRegedMemMgr | ctxHandle_ (GetByAddr UB) | {phyId, UB, ip, HOST_NET} |
+| UboeEndpoint | uboe_endpoint.cc | UbRegedMemMgr | ctxHandle_ (GetByIp eid) | {phyId, UB, eid, HOST_NET} |
+| UrmaEndpoint | urma_endpoint.cc | UbRegedMemMgr | ctxHandle_ (GetByIp) | {phyId, UB, ip, HOST_NET} |
+| UbMemEndpoint | ub_mem_endpoint.cc | UbMemRegedMemMgr | 无 rdmaHandle_ | {phyId, UB, ip, HOST_NET} |
+
+注: `portType` 由 EP 硬编码 (与现有 `rdmaHandleMgr.GetByAddr` 调用点一致), `EndpointDesc` 不含 portType 字段。
 
 ### 5.5 风险点
 
-| 文件 | 风险 |
+| 位置 | 风险 |
 |------|------|
-| `reged_mem_mgr.h` | 基类模板改动影响 roce/urma/ub 派生类, 需保证接口兼容 |
-| 全局 | 线程安全: ProcMemCache 需 mutex, 多 endpoint 并发注册场景 |
+| `reged_mem_mgr.h` | 加 mutex 成员, 派生类需 include `<mutex>` (已传递依赖) |
+| 派生类 fn | 加 lock_guard, 需确认无死锁 (Register/Unreg 不互调, 不回调 EP) |
+| 全局 | ProcRegedMemMgrCache 需 mutex 保护 cacheMap\_ |
 
 ## 6. 不改动项
 
 - `LocalRdmaRmaBuffer` / `LocalUbRmaBuffer` / `LocalIpcRmaBuffer` 类 (构造/析构不变)
 - `RdmaHandleManager` (无耦合)
 - `HcommMemReg` / `HcommMemUnreg` C 接口层 (透明)
-- `RmaBufferMgr` 模板类 (可能被 cache 复用, 本身不改)
+- `RmaBufferMgr` 模板类 (本身不改)
+- `RegedMemMgr::RegisterMemoryImpl` / `UnregisterMemoryImpl` static 模板逻辑 (不改)
 - `hccs_reged_mem_mgr` (tree 已进程级共享, 无需改)
 - `aicpu_ts_roce_mem` (tree 已进程级共享, 无需改)
+- `AicpuTsRoceEndpoint` / `HccsEndpoint` (不改)
 
 ## 7. 关键设计决策
 
-| 决策点               | 选择                                         | 理由                                          |
-| ----------------- | ------------------------------------------ | ------------------------------------------- |
-| 复用域               | 同 rdmaHandle (同网卡)                         | 硬件 MR 绑定 rdmaHandle, 跨 ctx 不可复用             |
-| cache 层级          | base\_comm 层新单例                            | 不与 unified\_platform 层 RdmaHandleManager 耦合 |
-| 复用 key            | `{rdmaHandle, addr, size}`                 | rdmaHandle 已封装网卡标识, makeNew lambda 可拿       |
-| value 类型          | shared\_ptr<void> 类型擦除                     | 单例适配多 buffer 类型, 析构安全                       |
-| 引用计数              | cache 持 shared\_ptr + refCount             | 复用现有 RmaBufferMgr 同构机制, 无析构冲突               |
-| 改动层               | 基类 RegisterMemoryImpl/UnregisterMemoryImpl | 集中改动, 防霰弹式修改                                |
-| per-endpoint tree | 删除                                         | 退化为容器, allBuffers 保留; 移除 ResolveAliasParent |
+| 决策点 | 选择 | 理由 |
+|--------|------|------|
+| 复用域 | 同 rdmaHandle (同 {devPhyId, protocol, ip, portType}) | 硬件 MR 绑定 rdmaHandle, 跨 ctx 不可复用 |
+| 共享粒度 | 整个 RegedMemMgr 实例 | tree+allBuffers 跨 EP 共享, RegisterMemoryImpl 逻辑不变, 改动最小 |
+| cache 层级 | base\_comm 层 `reged_mems/` 新单例 | 不与 unified\_platform 层 RdmaHandleManager 耦合 |
+| 复用 key | `{devPhyId, protocol, ip, portType}` | 与 RdmaHandleManager GetByAddr 入参同构, 同 key 必同 rdmaHandle |
+| 构造责任 | EP 传 CreatorFn lambda | 单例不感知派生类, 基类不耦合具体后端 |
+| 释放策略 | EP 显式调 Release(key) | 与 GetOrCreate 对称, O(1) 查找 |
+| EP 成员类型 | shared_ptr (基类已是) + 新增 cacheKey_ | 无需改类型, 仅改构造方式 |
+| 线程安全 | RegedMemMgr 加 mutable mutex, 派生类 fn 加 lock_guard | 跨 EP 并发改 tree+allBuffers 需锁, 基类 static fn 不改 |
+| RegedMemMgr 逻辑 | 不改 RegisterMemoryImpl/UnregisterMemoryImpl | 复用原 tree 机制, 避免霰弹式修改 |
 
 ## 8. 风险与注意事项
 
-1. **线程安全**: ProcMemCache 需加锁保护 cacheMap\_ (多 endpoint 并发注册)
-2. **生命周期**: rdmaHandle 销毁时需清理对应 cache 条目 (或依赖 rdmaHandle 销毁后 cache 条目自然失效, 但需确认 shared\_ptr 引用是否阻止 rdmaHandle 销毁)
-3. **跨后端类型**: shared\_ptr<void> 析构安全, 但 Find 返回后需 `static_pointer_cast` 转正确类型, 依赖 rdmaHandle 区分后端类型
-4. **向后兼容**: per-endpoint RmaBufferMgr 移除后, 现有测试可能需更新
-
+1. **线程安全 (RegedMemMgr 内)**: 跨 EP 并发访问共享 tree + allBuffers, 派生类 Register/Unreg fn 必须加 `lock_guard(memMtx_)`。RmaBufferMgr 内部 `std::map` 非线程安全。
+2. **线程安全 (单例)**: ProcRegedMemMgrCache 需 mutex 保护 cacheMap\_ (多 EP 并发 Init/析构)。
+3. **死锁**: Register/Unreg fn 持 memMtx_ 期间不得回调 EP 或互调, 需确认调用链无环。
+4. **生命周期**: EP 析构 Release(key) -> refCount 归 0 -> RegedMemMgr 析构 -> tree 清空 -> buffer 析构 -> `RaDeregisterMr`。shared_ptr 引用链自洽。
+5. **rdmaHandle_ 一致性**: 同 key 的两 EP 必同 rdmaHandle (RdmaHandleManager 按 key 复用)。CreatorFn lambda 在 miss 时设 rdmaHandle_, hit 时复用已有值, 两者必相等。
+6. **UbMemEndpoint 无 rdmaHandle\_**: UbMemRegedMemMgr 不依赖 rdmaHandle_, 共享安全 (IPC 语义)。
+7. **向后兼容**: EP `make_unique` -> `GetOrCreate` 返 shared_ptr, `regedMemMgr_` 类型不变, 现有测试 `ep.regedMemMgr_ = std::make_shared<FakeRegedMemMgr>()` 仍兼容。
