@@ -1,6 +1,7 @@
 #include "gtest/gtest.h"
 #include "mockcpp/mokc.h"
 #include <mockcpp/mockcpp.hpp>
+#include <limits>
 #include <vector>
 #include <iostream>
 #include <cstdio>
@@ -1929,6 +1930,30 @@ TEST_F(HostCpuRoceChannelTest, Ut_GetHcclBuffer_Success_Expect_HCCL_SUCCESS)
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(addr, reinterpret_cast<void *>(0x2000));
     EXPECT_EQ(size, 64u);
+}
+
+TEST_F(HostCpuRoceChannelTest, Ut_FindLocalBuffer_When_AddrRangeOverflow_Expect_HCCL_E_NOT_FOUND)
+{
+    auto localBuffer = std::make_shared<Hccl::Buffer>(0x1000, 0x100);
+    auto localRdmaBuffer = std::make_shared<Hccl::LocalRdmaRmaBuffer>(localBuffer, (RdmaHandle)0x1000000);
+    auto impl_ = std::make_unique<hcomm::HostCpuRoceChannel>(endpointHandle, channelDesc);
+    impl_->localRmaBuffers_.emplace_back(localRdmaBuffer.get());
+
+    size_t targetIdx = 0;
+    HcclResult ret = impl_->FindLocalBuffer(std::numeric_limits<uint64_t>::max() - 3, 8, targetIdx);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+}
+
+TEST_F(HostCpuRoceChannelTest, Ut_FindRemoteBuffer_When_AddrRangeOverflow_Expect_HCCL_E_NOT_FOUND)
+{
+    auto impl_ = std::make_unique<hcomm::HostCpuRoceChannel>(endpointHandle, channelDesc);
+    impl_->rmtRmaBuffers_.push_back(std::make_unique<Hccl::RemoteRdmaRmaBuffer>((Hccl::RdmaHandle)0x1000));
+    impl_->rmtRmaBuffers_[0]->addr = 0x1000;
+    impl_->rmtRmaBuffers_[0]->size = 0x100;
+
+    size_t targetIdx = 0;
+    HcclResult ret = impl_->FindRemoteBuffer(std::numeric_limits<uint64_t>::max() - 3, 8, targetIdx);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
 }
 
 TEST_F(HostCpuRoceChannelTest, Ut_ExchangeCapability_HybridMode_Expect_HCCL_SUCCESS)

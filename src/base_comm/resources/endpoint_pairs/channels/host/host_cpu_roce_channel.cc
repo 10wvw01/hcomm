@@ -1169,41 +1169,43 @@ HcclResult HostCpuRoceChannel::Read(void *dst, const void *src, const uint64_t l
 
 HcclResult HostCpuRoceChannel::FindLocalBuffer(const uint64_t addr, const uint64_t len, size_t &targetIdx) const
 {
-    uint64_t endAddr = addr + len;
-    HCCL_INFO("[HostCpuRoceChannel::%s] START. Finding buffer addr[0x%llx], len[0x%llx], addr+len[0x%llx].", __func__, addr, len, endAddr);
+    HCCL_INFO("[HostCpuRoceChannel::%s] START. Finding buffer addr[0x%llx], len[0x%llx].", __func__, addr, len);
     for (size_t i = 0; i < localRmaBuffers_.size(); ++i) {
         CHK_PTR_NULL(localRmaBuffers_[i]);
         uint64_t bufAddr = localRmaBuffers_[i]->GetBufferInfo().first;
         uint64_t bufSize = localRmaBuffers_[i]->GetBufferInfo().second;
-        uint64_t bufEndAddr = bufAddr + bufSize;
-        HCCL_INFO("[HostCpuRoceChannel::%s] Comparing with saved localRmaBuffer[%zu]: addr[0x%llx], len[0x%llx], addr+len[0x%llx].", __func__, i, bufAddr, bufSize, bufEndAddr);
-        if (addr >= bufAddr && endAddr <= bufEndAddr) {
+        Hccl::Buffer iterBuf(bufAddr, bufSize);
+        HCCL_INFO("[HostCpuRoceChannel::%s] Comparing with saved localRmaBuffer[%zu]: addr[0x%llx], len[0x%llx].",
+            __func__, i, bufAddr, bufSize);
+        if (iterBuf.Contains(addr, len)) {
             targetIdx = i;
             HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. targetIdx[%zu]", __func__, targetIdx);
             return HCCL_SUCCESS;
         }
     }
-    HCCL_ERROR("[HostCpuRoceChannel::%s] FAIL. Can not Found Target Buffer addr[0x%llx], len[0x%llx], addr+len[0x%llx].", __func__, addr, len, endAddr);
+    HCCL_ERROR("[HostCpuRoceChannel::%s] FAIL. Can not Found Target Buffer addr[0x%llx], len[0x%llx].",
+        __func__, addr, len);
     return HCCL_E_NOT_FOUND;
 }
 
 HcclResult HostCpuRoceChannel::FindRemoteBuffer(const uint64_t addr, const uint64_t len, size_t &targetIdx) const
 {
-    uint64_t endAddr = addr + len;
-    HCCL_INFO("[HostCpuRoceChannel::%s] START. Finding buffer addr[0x%llx], len[0x%llx], addr+len[0x%llx].", __func__, addr, len, endAddr);
+    HCCL_INFO("[HostCpuRoceChannel::%s] START. Finding buffer addr[0x%llx], len[0x%llx].", __func__, addr, len);
     for (size_t i = 0; i < rmtRmaBuffers_.size(); ++i) {
         CHK_PTR_NULL(rmtRmaBuffers_[i]);
         uint64_t bufAddr = static_cast<uint64_t>(rmtRmaBuffers_[i]->GetAddr());
         uint64_t bufSize = rmtRmaBuffers_[i]->GetSize();
-        uint64_t bufEndAddr = bufAddr + bufSize;
-        HCCL_INFO("[HostCpuRoceChannel::%s] Comparing with saved rmtRmaBuffers[%zu]: addr[0x%llx], len[0x%llx], addr+len[0x%llx].", __func__, i, bufAddr, bufSize, bufEndAddr);
-        if (addr >= bufAddr && endAddr <= bufEndAddr) {
+        Hccl::Buffer iterBuf(bufAddr, bufSize);
+        HCCL_INFO("[HostCpuRoceChannel::%s] Comparing with saved rmtRmaBuffers[%zu]: addr[0x%llx], len[0x%llx].",
+            __func__, i, bufAddr, bufSize);
+        if (iterBuf.Contains(addr, len)) {
             targetIdx = i;
             HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. targetIdx[%zu]", __func__, targetIdx);
             return HCCL_SUCCESS;
         }
     }
-    HCCL_ERROR("[HostCpuRoceChannel::%s] FAIL. Can not Found Target Buffer addr[0x%llx], len[0x%llx], addr+len[0x%llx].", __func__, addr, len, endAddr);
+    HCCL_ERROR("[HostCpuRoceChannel::%s] FAIL. Can not Found Target Buffer addr[0x%llx], len[0x%llx].",
+        __func__, addr, len);
     return HCCL_E_NOT_FOUND;
 }
 
