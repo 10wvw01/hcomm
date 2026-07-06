@@ -59,7 +59,6 @@ uint16_t CcuRepLoopGroupBundle::GetStartLoopInstrId() const
 
 uint16_t CcuRepLoopGroupBundle::InstrCount()
 {
-    // 实际条数依赖版本(V1/V2)与布局，委托给对应 InsGenerater，保证与翻译发射数一致
     instrCount = insGenPtr_->CcuRepLoopGroupBundleInstrCount(this);
     return instrCount;
 }

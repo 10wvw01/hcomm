@@ -27,7 +27,7 @@ public:
     enum class Mode {
         ConfigBased,
         VarBased,
-        Var960Based, // 960：iterNum/gsaOffset/ctxId 三变量
+        Var960Based,
     };
 
     Loop(Variable &loopCfg, const Func &func)

@@ -24,7 +24,6 @@ namespace CcuRep {
 
 class CcuRepLoopGroupBundle : public CcuRepBase {
 public:
-    // loopgroup 的构造/数据布局，决定翻译期走哪条分支；与硬件版本无关（硬件版本由 InsGenerater 决定）
     enum class Layout {
         Config,      // 结构体 config 构造
         PackedVar,   // 旧打包变量构造（兼容路径）
@@ -36,7 +35,6 @@ public:
         Executor executor;
         std::shared_ptr<CcuRepLoopBlock> repLoopBlock;
         Variable loopParamVar;
-        // 960 直传三变量；兼容路径下由 kernel 预分配、翻译期填入拆分结果
         Variable iterNumVar;
         Variable gsaOffsetVar;
         Variable ctxIdVar;
@@ -51,9 +49,7 @@ public:
     void SetRepeatLoopIdx(uint64_t idx) { repeatLoopIdx_ = idx; }
     void SetTotalLoopNum(uint64_t num) { totalLoopNum_ = num; }
     void SetLayout(Layout layout) { layout_ = layout; }
-    // 960 loopgroup Xp(xnOffset)：config 路径为翻译期载入 config.xnOffset 的目的寄存器；version960 为用户直传变量
     void SetXnOffsetVar(const Variable &xnOffsetVar) { xnOffsetVar_ = Variable(xnOffsetVar); }
-    // 兼容旧双 Variable 构造在 V2 下的位重排：newParallelVar 存重排后的新 Xm，scratchVar 供位运算临时使用
     void SetCompatRemapVars(const Variable &newParallelVar, const Variable &scratchVar)
     {
         // Variable 的 const& operator= 是 DSL 赋值，须用临时量走移动赋值做纯拷贝

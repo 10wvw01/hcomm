@@ -78,21 +78,18 @@ public:
             "Address::operator=(Var+Addr): CcuAddressAddVarToAddr failed");
     }
 
-    // address = address + uint16（A6/v2）
     void operator=(detail::CcuArithmeticOperator<Address, uint16_t> op) const {
         CCU_THROW_IF_FAILED(
             CcuAddressAddImmToAddr(this->handle, op.lhs.handle, op.rhs),
             "Address::operator=(Addr+Imm): CcuAddressAddImmToAddr failed");
     }
 
-    // address = variable + variable（A6/v2）
     void operator=(detail::CcuArithmeticOperator<Variable, Variable> op) const {
         CCU_THROW_IF_FAILED(
             CcuAddressAddVarToVar(this->handle, op.lhs.handle, op.rhs.handle),
             "Address::operator=(Var+Var): CcuAddressAddVarToVar failed");
     }
 
-    // address = variable + uint16（A6/v2）
     void operator=(detail::CcuArithmeticOperator<Variable, uint16_t> op) const {
         CCU_THROW_IF_FAILED(
             CcuAddressAddImmToVar(this->handle, op.lhs.handle, op.rhs),
@@ -111,7 +108,6 @@ public:
             detail::CcuArithmeticOperatorType::ADDITION);
     }
 
-    // addr + uint16（A6/v2）
     detail::CcuArithmeticOperator<Address, uint16_t> operator+(const uint16_t imm) const {
         return detail::CcuArithmeticOperator<Address, uint16_t>(*this, imm,
             detail::CcuArithmeticOperatorType::ADDITION);
@@ -144,8 +140,6 @@ inline detail::CcuArithmeticOperator<Variable, Address> operator+(const Variable
         detail::CcuArithmeticOperatorType::ADDITION);
 }
 
-// variable = address + uint16 / variable = address + address（A6/v2）
-// 定义在此：Address 已完整，可访问 op.lhs.handle / op.rhs.handle
 inline void Variable::operator=(detail::CcuArithmeticOperator<Address, uint16_t> op) const {
     CCU_THROW_IF_FAILED(
         CcuVariableAddImmToAddr(this->handle, op.lhs.handle, op.rhs),
