@@ -576,7 +576,7 @@ HcclResult UbMemTransport::SendDataSize()
     // 发送数据包尺寸
     bool ret = false;
     if (isHost_) {
-        ret = socket->Send(reinterpret_cast(&sendSize), sizeof(sendSize));
+        ret = socket->Send(&sendSize, sizeof(sendSize));
     } else {
         socket->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
         ret = true;
@@ -595,7 +595,7 @@ HcclResult UbMemTransport::RecvDataSize()
     // 接收数据包尺寸
     bool ret = false;
     if (isHost_) {
-        ret = socket->Recv((&exchangeDataSize), sizeof(exchangeDataSize));
+        ret = socket->Recv(&exchangeDataSize, sizeof(exchangeDataSize));
     } else {
         socket->RecvAsync(reinterpret_cast<u8 *>(&exchangeDataSize), sizeof(exchangeDataSize));
         ret = true;
@@ -613,7 +613,7 @@ HcclResult UbMemTransport::SendExchangeData()
 {
     bool ret = false;
     if (isHost_) {
-        ret = socket->Send((sendData.data()), sendData.size());
+        ret = socket->Send(sendData.data(), sendData.size());
     } else {
         socket->SendAsync(reinterpret_cast<u8 *>(sendData.data()), sendData.size());
         ret = true;
@@ -631,7 +631,7 @@ HcclResult UbMemTransport::RecvExchangeData()
     recvData.resize(exchangeDataSize);
     bool ret = false;
     if (isHost_) {
-        ret = socket->Recv((recvData.data()), recvData.size());
+        ret = socket->Recv(recvData.data(), recvData.size());
     } else {
         socket->RecvAsync(reinterpret_cast<u8 *>(recvData.data()), recvData.size());
         ret = true;
