@@ -48,8 +48,8 @@ set(v2_rank_graph_include_dirs
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
         ${src_list}
-        ${CMAKE_CURRENT_SOURCE_DIR}/common/json_parser.cc
         ${v2_rank_graph_sources}
+        ${CMAKE_CURRENT_SOURCE_DIR}/rank_graph_builder/rank_graph_builder_provider.cc
     )
     target_include_directories(hcomm BEFORE PRIVATE ${v2_rank_graph_include_dirs})
 endif()
@@ -61,6 +61,8 @@ if(TARGET ccl_kernel)
 endif()
 
 if(TARGET hccl_v2)
-    target_sources(hccl_v2 PRIVATE ${v2_rank_graph_sources})
+    target_sources(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/rank_graph_builder/rank_graph_builder_bridge.cc
+    )
     target_include_directories(hccl_v2 BEFORE PRIVATE ${v2_rank_graph_include_dirs})
 endif()

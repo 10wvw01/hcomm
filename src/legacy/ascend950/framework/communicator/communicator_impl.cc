@@ -9,6 +9,7 @@
  */
 
 #include "communicator_impl.h"
+#include <new>
 #include <op_type.h>
 #include <adapter_error_manager_pub.h>
 #include "orion_adapter_rts.h"
@@ -43,6 +44,8 @@
 #include "ascend_hal_base.h"
 #include "acl/acl_rt.h"
 #include "types.h"
+#include "json_parser.h"
+#include "rank_graph_builder_bridge.h"
 #include "ccu_jetty_mgr.h"
 #include "comm_topo_desc.h"
 #include "hostdpu/flush_manager.h"
@@ -87,6 +90,26 @@ static void PrintBackTrace(HcclException &e)
     std::for_each(backTraces.begin(), backTraces.end(), [](string item) {
         HCCL_INFO(item.c_str());
     });
+}
+
+static std::shared_ptr<RankGraph> TakeRankGraphOwnership(std::unique_ptr<RankGraph> &rankGraph)
+{
+    CHK_PRT_THROW(rankGraph == nullptr, HCCL_ERROR("[%s] input rankGraph is nullptr.", __func__),
+        NullPtrException, "input rankGraph is nullptr.");
+
+    const RankGraphBuilderBridge *bridge = GetRankGraphBuilderBridge();
+    CHK_PRT_THROW(bridge == nullptr || bridge->destroyRankGraph == nullptr,
+        HCCL_ERROR("[%s] RankGraphBuilder destroy bridge is not registered.", __func__),
+        InternalException, "RankGraphBuilder destroy bridge is not registered.");
+
+    auto destroyRankGraph = bridge->destroyRankGraph;
+    RankGraph *rawRankGraph = rankGraph.release();
+    try {
+        return std::shared_ptr<RankGraph>(rawRankGraph, destroyRankGraph);
+    } catch (...) {
+        destroyRankGraph(rawRankGraph);
+        throw;
+    }
 }
 
 HcclResult CommunicatorImpl::Init(const CommParams &commParams, const std::string &ranktableM, 
@@ -1316,10 +1339,18 @@ constexpr u32 localPortId = 0;
 
 void CommunicatorImpl::InitRankGraph(const string &ranktableM)
 {
-    JsonParser    rankTableParser{};
-    RankTableInfo rankTableInfo{};
-    rankTableParser.ParseString(ranktableM, rankTableInfo);
-    InitRankGraph(rankTableInfo);
+    string topoPath = GetTopoFilePath();
+    const RankGraphBuilderBridge *bridge = GetRankGraphBuilderBridge();
+    CHK_PRT_THROW(bridge == nullptr || bridge->buildFromString == nullptr,
+        HCCL_ERROR("[%s] RankGraphBuilder bridge is not registered.", __func__),
+        InternalException, "RankGraphBuilder bridge is not registered.");
+
+    RankGraphBuildResult buildResult{};
+    HcclResult ret = bridge->buildFromString(ranktableM, topoPath, myRank, buildResult);
+    CHK_PRT_THROW(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] build rank graph failed, errNo[0x%016llx].", __func__, HCCL_ERROR_CODE(ret)),
+        InternalException, "Build rank graph failed.");
+    InitRankGraph(std::move(buildResult.rankGraph), buildResult.rankTableInfo, buildResult.topoInfo);
 }
 
 std::string CommunicatorImpl::GetTopoFilePath()
@@ -1358,25 +1389,23 @@ std::string CommunicatorImpl::GetTopoFilePath()
 void CommunicatorImpl::InitRankGraph(const RankTableInfo &ranktable)
 {
     string topoPath = GetTopoFilePath();
-    RankGraphBuilder rankGraphBuilder;
-    rankGraph = rankGraphBuilder.Build(ranktable, topoPath, myRank);
-    ranktableInfo = rankGraphBuilder.GetRankTableInfo(); // 获取ranktable信息
-    HCCL_RUN_INFO("[CommunicatorImpl::%s] rankTableInfo: %s", __func__, ranktableInfo->Describe().c_str());
-    topoInfo = rankGraphBuilder.GetTopoInfo(); // 获取topo信息
-    HCCL_RUN_INFO("[CommunicatorImpl][InitRankGraph] topoInfo[%s]", topoInfo->Describe().c_str());
-    rankSize = rankGraph->GetRankSize();
-    CheckRankGraph();
-    SaveTopoDesc(id);
-    std::vector<LinkData> fullLinks = GetFullMeshLinks();
-    for (auto link : fullLinks) {
-        HCCL_RUN_INFO("[CommunicatorImpl][InitRankGraph] link[%s]", link.Describe().c_str());
-    }
+    const RankGraphBuilderBridge *bridge = GetRankGraphBuilderBridge();
+    CHK_PRT_THROW(bridge == nullptr || bridge->buildFromRankTable == nullptr,
+        HCCL_ERROR("[%s] RankGraphBuilder bridge is not registered.", __func__),
+        InternalException, "RankGraphBuilder bridge is not registered.");
+
+    RankGraphBuildResult buildResult{};
+    HcclResult ret = bridge->buildFromRankTable(ranktable, topoPath, myRank, buildResult);
+    CHK_PRT_THROW(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] build rank graph failed, errNo[0x%016llx].", __func__, HCCL_ERROR_CODE(ret)),
+        InternalException, "Build rank graph failed.");
+    InitRankGraph(std::move(buildResult.rankGraph), buildResult.rankTableInfo, buildResult.topoInfo);
 }
 
 void CommunicatorImpl::InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph)
 {
     if (inputRankGraph != nullptr) {
-        rankGraph = std::move(inputRankGraph);
+        rankGraph = TakeRankGraphOwnership(inputRankGraph);
     } else {
         std::string msg = StringFormat("Init RankGraph failed, inputRankGraph is nullptr");
         THROW<NullPtrException>(msg);
@@ -1398,10 +1427,33 @@ void CommunicatorImpl::InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph,
         THROW<NullPtrException>("Init RankGraph failed, inputTopoInfo is nullptr");
     }
 
-    rankGraph = std::move(inputRankGraph);
+    rankGraph = TakeRankGraphOwnership(inputRankGraph);
     ranktableInfo = std::move(inputRankTableInfo);
     HCCL_RUN_INFO("[CommunicatorImpl::%s] rankTableInfo: %s", __func__, ranktableInfo->Describe().c_str());
     topoInfo = std::move(inputTopoInfo);
+    HCCL_RUN_INFO("[CommunicatorImpl][%s] topoInfo[%s]", __func__, topoInfo->Describe().c_str());
+    rankSize = rankGraph->GetRankSize();
+    CheckRankGraph();
+    SaveTopoDesc(id);
+    std::vector<LinkData> fullLinks = GetFullMeshLinks();
+    for (auto link : fullLinks) {
+        HCCL_RUN_INFO("[CommunicatorImpl][%s] link[%s]", __func__, link.Describe().c_str());
+    }
+}
+
+void CommunicatorImpl::InitRankGraph(std::shared_ptr<RankGraph> inputRankGraph,
+    const RankTableInfo &inputRankTableInfo, const TopoInfo &inputTopoInfo)
+{
+    if (inputRankGraph == nullptr) {
+        THROW<NullPtrException>("Init RankGraph failed, inputRankGraph is nullptr");
+    }
+
+    rankGraph = std::move(inputRankGraph);
+    ranktableInfo.reset(new (std::nothrow) RankTableInfo(inputRankTableInfo));
+    CHK_PRT_THROW(ranktableInfo == nullptr,
+        HCCL_ERROR("[%s] create rankTableInfo failed.", __func__), InternalException, "create rankTableInfo failed.");
+    HCCL_RUN_INFO("[CommunicatorImpl::%s] rankTableInfo: %s", __func__, ranktableInfo->Describe().c_str());
+    topoInfo = std::make_shared<TopoInfo>(inputTopoInfo);
     HCCL_RUN_INFO("[CommunicatorImpl][%s] topoInfo[%s]", __func__, topoInfo->Describe().c_str());
     rankSize = rankGraph->GetRankSize();
     CheckRankGraph();
@@ -2368,13 +2420,25 @@ HcclResult CommunicatorImpl::RecoverRankGraphData(SnapShotComm &snapShotComm, co
         THROW<InternalException>("DiffRankUpdater failed");
     }
 
-    RankGraphBuilder rankGraphBuilder;
-    rankGraph = rankGraphBuilder.RecoverBuild(snapShotComm.rankTableInfo, snapShotComm.topoInfo, myRank);
-    ranktableInfo  = rankGraphBuilder.GetRankTableInfo(); // 获取ranktable信息
+    const RankGraphBuilderBridge *bridge = GetRankGraphBuilderBridge();
+    CHK_PRT_RET(bridge == nullptr || bridge->recoverBuild == nullptr,
+        HCCL_ERROR("[%s] RankGraphBuilder bridge is not registered.", __func__), HCCL_E_INTERNAL);
+
+    RankGraphBuildResult buildResult{};
+    ret = bridge->recoverBuild(snapShotComm.rankTableInfo, snapShotComm.topoInfo, myRank, buildResult);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] recover rank graph failed, errNo[0x%016llx].", __func__, HCCL_ERROR_CODE(ret)), ret);
+    CHK_PRT_RET(buildResult.rankGraph == nullptr,
+        HCCL_ERROR("[%s] recover rank graph result is invalid.", __func__), HCCL_E_INTERNAL);
+
+    rankGraph = std::move(buildResult.rankGraph);
+    ranktableInfo.reset(new (std::nothrow) RankTableInfo(buildResult.rankTableInfo));
+    CHK_PRT_RET(ranktableInfo == nullptr,
+        HCCL_ERROR("[%s] create rankTableInfo failed.", __func__), HCCL_E_MEMORY);
     HCCL_INFO(
         "[CommunicatorImpl][%s] Recover topo data from snapshot, rank[%d], id[%s], idIndex[%u],  RankTableInfo[%s]", __func__,
         myRank, id.c_str(), idIndex, ranktableInfo->Describe().c_str());
-    topoInfo = rankGraphBuilder.GetTopoInfo(); // 获取topo信息
+    topoInfo = std::make_shared<TopoInfo>(buildResult.topoInfo);
     rankSize = rankGraph->GetRankSize();
 
     CheckRankGraph();
