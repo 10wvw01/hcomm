@@ -54,7 +54,8 @@ HcclResult GetRootInfoImpl(HcclRootInfo *rootInfo)
     return HCCL_SUCCESS;
 }
 
-HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHandle, RankTableInfo &rankTable)
+HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHandle, RankTableInfo &rankTable,
+    RootInfoDetectBridge::DetectContext &detectContext)
 {
     s32 deviceLogicId = HrtGetDevice();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
@@ -75,6 +76,7 @@ HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &roo
         HCCL_E_INTERNAL);
 
     rankInfoDetectAgent->GetRankTable(rankTable);
+    detectContext = rankInfoDetectAgent;
     HCCL_RUN_INFO("[%s] end.", __func__);
     return HCCL_SUCCESS;
 }

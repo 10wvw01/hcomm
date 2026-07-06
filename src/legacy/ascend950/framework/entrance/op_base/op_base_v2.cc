@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <future>
 #include <map>
+#include <memory>
 #include <fstream>
 #include <string>
 #include <hccl/hccl_types.h>
@@ -1626,12 +1627,13 @@ HcclResult HcclCommResumeImplV2(HcclComm comm)
     });
 }
 
-HcclResult RootInfoDetect(const u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHandle, RankTableInfo &rankTable)
+HcclResult RootInfoDetect(const u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHandle, RankTableInfo &rankTable,
+    RootInfoDetectBridge::DetectContext &detectContext)
 {
     const RootInfoDetectBridge *bridge = GetRootInfoDetectBridge();
     CHK_PRT_RET(bridge == nullptr || bridge->detectRankTable == nullptr,
         HCCL_ERROR("[%s] RootInfoDetect bridge is not registered.", __func__), HCCL_E_INTERNAL);
-    return bridge->detectRankTable(nRanks, rank, rootHandle, rankTable);
+    return bridge->detectRankTable(nRanks, rank, rootHandle, rankTable, detectContext);
 }
 
 HcclResult CommInitRootInfo(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHandle,
@@ -1646,8 +1648,9 @@ HcclResult CommInitRootInfo(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHa
                 HCCL_ERROR_CODE(HCCL_E_PARA), identifier.c_str()), HCCL_E_PARA);
                 
     // rootInfo获取rankTable, 基于rankTable创建通信域
+    RootInfoDetectBridge::DetectContext rootInfoDetectContext;
     RankTableInfo rankTable{};
-    HcclResult ret = RootInfoDetect(nRanks, rank, rootHandle, rankTable);
+    HcclResult ret = RootInfoDetect(nRanks, rank, rootHandle, rankTable, rootInfoDetectContext);
     if (ret != HCCL_SUCCESS) {
         RPT_INPUT_ERR(true, "EI0015", std::vector<std::string>({"error_reason"}),
                             std::vector<std::string>({"RootInfoDetect failed"}));
@@ -1775,7 +1778,8 @@ HcclResult HcclCommInitRootInfoConfigV2(uint32_t nRanks, const HcclRootInfo *roo
                 HCCL_ERROR_CODE(HCCL_E_PARA), identifier.c_str()), HCCL_E_PARA);
 
     RankTableInfo rankTable{};
-    HcclResult ret = RootInfoDetect(nRanks, rank, rootHandle, rankTable);
+    RootInfoDetectBridge::DetectContext rootInfoDetectContext;
+    HcclResult ret = RootInfoDetect(nRanks, rank, rootHandle, rankTable, rootInfoDetectContext);
     if (ret != HCCL_SUCCESS) {
         RPT_INPUT_ERR(true, "EI0015", std::vector<std::string>({"error_reason"}),
                             std::vector<std::string>({"RootInfoDetect failed"}));

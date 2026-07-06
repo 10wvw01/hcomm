@@ -11,6 +11,8 @@
 #ifndef HCOMM_ROOT_INFO_DETECT_BRIDGE_H
 #define HCOMM_ROOT_INFO_DETECT_BRIDGE_H
 
+#include <memory>
+
 #include "hccl/hccl_types.h"
 #include "rank_table_info.h"
 #include "root_handle_v2.h"
@@ -18,9 +20,10 @@
 namespace Hccl {
 
 struct RootInfoDetectBridge {
+    using DetectContext = std::shared_ptr<void>;
     using GetRootInfoFunc = HcclResult (*)(HcclRootInfo *rootInfo);
     using DetectRankTableFunc = HcclResult (*)(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHandle,
-        RankTableInfo &rankTable);
+        RankTableInfo &rankTable, DetectContext &detectContext);
 
     GetRootInfoFunc getRootInfo{nullptr};
     DetectRankTableFunc detectRankTable{nullptr};
