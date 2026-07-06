@@ -135,6 +135,7 @@ elseif(BUILD_OPEN_PROJECT)
     pack_built_in()
     # 添加子目录
     add_subdirectory(src)
+    include(cmake/third_party/asccomm-ccu.cmake)
     add_subdirectory(python)
 
     # Device 侧编译构建
@@ -228,38 +229,6 @@ elseif(BUILD_OPEN_PROJECT)
         DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hccl/ ${INSTALL_OPTIONAL}
         COMPONENT hcomm
     )
-    set(HCCL_INC_CCU_HEAD
-        include/ccu/ccu_address.hpp
-        include/ccu/ccu_array.hpp
-        include/ccu/ccu_buffer.hpp
-        include/ccu/ccu_control_flow_macro.h
-        include/ccu/ccu_event.hpp
-        include/ccu/ccu_func.hpp
-        include/ccu/ccu_launch.h
-        include/ccu/ccu_local_addr.hpp
-        include/ccu/ccu_loop.hpp
-        include/ccu/ccu_primitives.hpp
-        include/ccu/ccu_remote_addr.hpp
-        include/ccu/ccu_res.h
-        include/ccu/ccu_types.h
-        include/ccu/ccu_utils.hpp
-        include/ccu/ccu_variable.hpp
-    )
-    install(FILES
-        ${HCCL_INC_CCU_HEAD}
-        DESTINATION ${INSTALL_INCLUDE_DIR}/hcomm/ccu/ ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
-    )
-
-    set(HCCL_PKG_INC_CCU_HEAD
-        pkg_inc/hcomm/ccu/ccu_primitives_impl.h
-    )
-    install(FILES
-        ${HCCL_PKG_INC_CCU_HEAD}
-        DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hcomm/ccu/ ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
-    )
-
     set(HCOMM_PKG_HEAD
         pkg_inc/hcomm/hcomm_primitives_expt.h
         pkg_inc/hcomm/hcomm_res_entity_defs.h
