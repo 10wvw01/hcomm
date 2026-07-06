@@ -245,3 +245,32 @@ CcuResult CcuRemoteWriteKernel(CcuKernelArg arg)
     ccu::EventWait(evt);
     return CcuResult::CCU_SUCCESS;
 }
+struct CcuVariableComputingKernelArg {
+    uint64_t varA;
+    uint64_t varB;
+};
+CcuResult CcuVariableComputingKernel(CcuKernelArg arg)
+{
+    auto *args = static_cast<CcuVarAddKernelArg *>(arg);
+    ccu::Variable varA, varB, result;
+    varA = 1024;
+    varB = 2048;
+    result = varA + varB;
+    result = varA - varB;
+    result = varA * varB;
+    result = varA + 100;
+    result = varA - 50;
+    result = varA * 3;
+    result -= varB;
+    result *= varB;
+    result -= 7;
+    result *= 2;
+    result = varA & varB;
+    result = varA | varB;
+    result = varA ^ varB;
+    result = ~varA;
+    result &= varB;
+    result |= varB;
+    result ^= varB;
+    return CcuResult::CCU_SUCCESS;
+}

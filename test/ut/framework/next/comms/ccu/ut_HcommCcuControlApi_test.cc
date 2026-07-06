@@ -1380,6 +1380,12 @@ CCU_RELATIONAL_V2_KERNEL_TEST(
     CcuDoWhileRelationalDemoKernelArg,
     (demoArg.loopCount = 5))
 
+    CCU_RELATIONAL_V2_KERNEL_TEST(
+        Ut_HcommCcuKernelVariableComputing_When_V2_Expect_ReturnCcuSUCCESS,
+        CcuVariableComputingKernel,
+        CcuVariableComputingKernelArg,
+        (demoArg.varA = 1024, demoArg.varB = 2048))
+
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelIfRelational_When_V1_Expect_RegisterEndFail)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
