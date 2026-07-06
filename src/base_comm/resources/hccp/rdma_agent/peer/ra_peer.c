@@ -542,7 +542,7 @@ int RaPeerQpCreateWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs *
     qpPeer->rdevIndex = rdmaHandle->rdevIndex;
     qpPeer->rdmaHandle = rdmaHandle;
     qpPeer->rdmaOps = rdmaHandle->rdmaOps;
-    qpPeer->tQpAttr.udpSport = extAttrs->udpSport;
+    qpPeer->typicalQpAttr.udpSport = extAttrs->udpSport;
 
     *qpHandle = qpPeer;
     return ret;
@@ -635,8 +635,8 @@ int RaPeerTypicalQpModify(struct RaQpHandle *qpPeer, struct TypicalQp *localQpIn
     }
     PEER_PTHREAD_MUTEX_UNLOCK(&gRaPeerMutex[qpPeer->phyId]);
 
-    qpPeer->tQpAttr.udpSport = qpAttr.udpSport;
-    qpPeer->tQpAttr.pathMtu = qpAttr.pathMtu;
+    qpPeer->typicalQpAttr.udpSport = qpAttr.udpSport;
+    qpPeer->typicalQpAttr.pathMtu = qpAttr.pathMtu;
     return ret;
 }
 
