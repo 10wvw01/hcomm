@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <thread>
 #include <cstdlib>
 #include <fstream>
 #include <limits.h>
@@ -595,11 +596,12 @@ void RankInfoDetectClient::TearDown()
     // deinit handle
     HostSocketHandleManager::GetInstance().Destroy(devPhyId_, clientSocket_->GetLocalIp());
 
-    // DeInit must be completed before object teardown finishes. A detached DeInit can race with later HCCP use or
-    // process-exit static destruction.
+    // deinit ra in detach thread to avoid block main thread
     s32 deviceLogicId = HrtGetDevice();
-    EXCEPTION_CATCH(HccpPeerManager::GetInstance().DeInit(deviceLogicId),
-        HCCL_ERROR("[RankInfoDetectClient::TearDown] DeInit exception"));
+    std::thread{[deviceLogicId](){
+        EXCEPTION_CATCH(HccpPeerManager::GetInstance().DeInit(deviceLogicId),
+            HCCL_ERROR("[RankInfoDetectClient::TearDown] DeInit exception"));
+    }}.detach();
 
     HCCL_INFO("[RankInfoDetectClient::%s] end.", __func__);
 }
