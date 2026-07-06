@@ -595,7 +595,7 @@ HcclResult UbMemTransport::RecvDataSize()
     // 接收数据包尺寸
     bool ret = false;
     if (isHost_) {
-        ret = socket->Recv(reinterpret_cast(&exchangeDataSize), sizeof(exchangeDataSize));
+        ret = socket->Recv((&exchangeDataSize), sizeof(exchangeDataSize));
     } else {
         socket->RecvAsync(reinterpret_cast<u8 *>(&exchangeDataSize), sizeof(exchangeDataSize));
         ret = true;
@@ -613,7 +613,7 @@ HcclResult UbMemTransport::SendExchangeData()
 {
     bool ret = false;
     if (isHost_) {
-        ret = socket->Send(reinterpret_cast(sendData.data()), sendData.size());
+        ret = socket->Send((sendData.data()), sendData.size());
     } else {
         socket->SendAsync(reinterpret_cast<u8 *>(sendData.data()), sendData.size());
         ret = true;
@@ -631,7 +631,7 @@ HcclResult UbMemTransport::RecvExchangeData()
     recvData.resize(exchangeDataSize);
     bool ret = false;
     if (isHost_) {
-        ret = socket->Recv(reinterpret_cast(recvData.data()), recvData.size());
+        ret = socket->Recv((recvData.data()), recvData.size());
     } else {
         socket->RecvAsync(reinterpret_cast<u8 *>(recvData.data()), recvData.size());
         ret = true;
@@ -832,7 +832,7 @@ HcclResult UbMemTransport::SendFinish()
     sendFinishMsg = std::vector<char>(FINISH_MSG, FINISH_MSG + FINISH_MSG_SIZE);
     bool ret = false;
     if (isHost_) {
-        ret = socket->Send(reinterpret_cast(sendFinishMsg.data()), FINISH_MSG_SIZE);
+        ret = socket->Send((sendFinishMsg.data()), FINISH_MSG_SIZE);
     } else {
         socket->SendAsync(reinterpret_cast<u8 *>(sendFinishMsg.data()), FINISH_MSG_SIZE);
         ret = true;
@@ -851,7 +851,7 @@ HcclResult UbMemTransport::RecvFinish()
     HCCL_INFO("start recv Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
     bool ret = false;
     if (isHost_) {
-        ret = socket->Recv(reinterpret_cast(recvFinishMsg.data()), FINISH_MSG_SIZE);
+        ret = socket->Recv((recvFinishMsg.data()), FINISH_MSG_SIZE);
     } else {
         socket->RecvAsync(reinterpret_cast<u8 *>(recvFinishMsg.data()), FINISH_MSG_SIZE);
         ret = true;
