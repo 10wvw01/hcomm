@@ -86,7 +86,6 @@ CcuResult CcuLoopAddDemoKernel(CcuKernelArg arg)
     return CcuResult::CCU_SUCCESS;
 }
 
-// 960 三变量 LoopGroup demo：仅在资源版本为 CCU_V2 时可成功注册。
 CcuResult Ccu960LoopGroupDemoKernel(CcuKernelArg arg)
 {
     using namespace ccu;
@@ -124,7 +123,6 @@ CcuResult Ccu960LoopGroupDemoKernel(CcuKernelArg arg)
     return CcuResult::CCU_SUCCESS;
 }
 
-// 旧双 Variable LoopGroup 在 960(V2) 下的兼容 demo：翻译期插入位重排指令
 CcuResult Ccu960CompatLoopGroupDemoKernel(CcuKernelArg arg)
 {
     using namespace ccu;
@@ -155,7 +153,6 @@ CcuResult Ccu960CompatLoopGroupDemoKernel(CcuKernelArg arg)
     return CcuResult::CCU_SUCCESS;
 }
 
-// config 构造的 LoopGroup 在 960(V2) 下的翻译 demo：三寄存器拆分 + 960 位分布打包
 CcuResult Ccu960ConfigLoopGroupDemoKernel(CcuKernelArg arg)
 {
     using namespace ccu;

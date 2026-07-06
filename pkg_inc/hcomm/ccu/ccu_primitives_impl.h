@@ -53,7 +53,6 @@ extern CcuResult CcuAddressAssignVar(CcuAddressHandle addr, CcuVariableHandle va
 extern CcuResult CcuAddressAddVarToAddr(CcuAddressHandle resAddr, CcuAddressHandle lhsAddr, CcuVariableHandle rhsVar);
 extern CcuResult CcuAddressAddAddrToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, CcuAddressHandle addrB);
 extern CcuResult CcuAddressAddAssignVar(CcuAddressHandle addr, CcuVariableHandle var);
-//地址/数值混合加法（含 16 位立即数），仅 A6(v2) 支持
 extern CcuResult CcuAddressAddImmToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, uint16_t imm);
 extern CcuResult CcuAddressAddVarToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, CcuVariableHandle varB);
 extern CcuResult CcuAddressAddImmToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, uint16_t imm);
@@ -136,14 +135,12 @@ extern CcuResult CcuLoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
     const CcuLoopGroupConfig *config);
 extern CcuResult CcuLoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoopNum,
     CcuVariableHandle parallelVar, CcuVariableHandle offsetVar);
-// 仅 960：三变量 LoopGroup 创建（parallel/offset/xnOffset）
 extern CcuResult CcuLoopGroupCreateFromVar960(CcuLoopGroup *group, uint32_t maxLoopNum,
     CcuVariableHandle parallelVar, CcuVariableHandle offsetVar, CcuVariableHandle xnOffsetVar);
 extern CcuResult CcuLoopGroupAddLoop(CcuLoopGroup group,
     CcuLoop loop, const CcuLoopConfig *config);
 extern CcuResult CcuLoopGroupAddLoopFromVar(CcuLoopGroup group,
     CcuLoop loop, CcuVariableHandle loopParamVar);
-// 仅 960：三变量 loop 入组（iterNum/gsaOffset/ctxId）
 extern CcuResult CcuLoopGroupAddLoopFromVar960(CcuLoopGroup group,
     CcuLoop loop, CcuVariableHandle iterNumVar, CcuVariableHandle gsaOffsetVar, CcuVariableHandle ctxIdVar);
 

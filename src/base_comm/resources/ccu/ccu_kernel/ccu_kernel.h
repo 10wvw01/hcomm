@@ -91,7 +91,6 @@ public:
         std::vector<CcuTaskParam> &taskParams);
 
     void SetInsGenerater(CcuInsGeneraterBase* insGeneraterBase);
-    // 版本来源：kernel_mgr 依据 CcuDevMgrImp::GetCcuVersion 得到的 ccuVersion_
     void SetCcuVersion(CcuVersion version) { ccuVersion_ = version; }
     // 该友元函数用于在context类外创建Variable并被context内的资源管理器管理
     friend CcuRep::Variable CcuRep::CreateVariable(CcuRep::CcuRepContext *context);
@@ -168,7 +167,6 @@ public:
     CcuResult AddressAddAddrToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, CcuAddressHandle addrB);
     CcuResult AddressAddAssignVar(CcuAddressHandle addr, CcuVariableHandle var);
     CcuResult AddressAddAssignAddr(CcuAddressHandle addrHandle, CcuAddressHandle otherHandle);
-    // A6(v2) 新增：地址/数值混合加法（含 16 位立即数），仅 v2 支持
     CcuResult AddressAddImmToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, uint16_t imm);
     CcuResult AddressAddVarToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, CcuVariableHandle varB);
     CcuResult AddressAddImmToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, uint16_t imm);
