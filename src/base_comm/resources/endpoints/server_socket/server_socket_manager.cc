@@ -170,10 +170,6 @@ HcclResult ServerSocketManager::HostSocketStopListen(const Hccl::PortData& local
         }
         hostServerSocketMap_[localPort][port].second = hostServerSocketMap_[localPort][port].second - 1; // 计数-1
         if (hostServerSocketMap_[localPort][port].second == 0) {
-            if (hostServerSocketMap_[localPort][port].first != nullptr) {
-                hostServerSocketMap_[localPort][port].first->Destroy();
-                hostServerSocketMap_[localPort][port].first.reset();
-            }
             hostServerSocketMap_[localPort].erase(port);
         }
         if (hostServerSocketMap_[localPort].empty()) {
