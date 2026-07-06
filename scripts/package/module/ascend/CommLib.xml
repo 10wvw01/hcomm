@@ -4,13 +4,12 @@
         <path value="$(TARGET_ENV)/lib64"/>
         <path value="$(TARGET_ENV)/include" install_type="devel"/>
         <path value="$(TARGET_ENV)/include/hccl" install_type="devel"/>
+        <path value="$(TARGET_ENV)/include/ccu" install_type="devel"/>
         <path value="$(TARGET_ENV)/include/hcomm" install_type="devel"/>
-        <path value="$(TARGET_ENV)/include/hcomm/ccu" install_type="devel"/>
         <path value="$(TARGET_ENV)/include/version" install_type="devel"/>
         <path value="$(TARGET_ENV)/pkg_inc" install_type="devel"/>
         <path value="$(TARGET_ENV)/pkg_inc/hccl" install_type="devel"/>
         <path value="$(TARGET_ENV)/pkg_inc/hcomm" install_type="devel"/>
-        <path value="$(TARGET_ENV)/pkg_inc/hcomm/ccu" install_type="devel"/>
         <path value="$(TARGET_ENV)/devlib/device"/>
         <path value="compat"/>
         <path value="opp"/>
@@ -51,26 +50,6 @@
         <file value="hcomm_diag.h"/>
         <file value="hccl_diag.h"/>
     </file_info>
-    <file_info value="include" copy_type="source" src_path="hcomm/include/ccu" dst_path="$(TARGET_ENV)/include/hcomm/ccu" install_path="$(TARGET_ENV)/include/hcomm/ccu" install_type="devel" install_mod="440">
-        <file value="ccu_address.hpp"/>
-        <file value="ccu_array.hpp"/>
-        <file value="ccu_buffer.hpp"/>
-        <file value="ccu_control_flow_macro.h"/>
-        <file value="ccu_event.hpp"/>
-        <file value="ccu_func.hpp"/>
-        <file value="ccu_launch.h"/>
-        <file value="ccu_local_addr.hpp"/>
-        <file value="ccu_loop.hpp"/>
-        <file value="ccu_primitives.hpp"/>
-        <file value="ccu_remote_addr.hpp"/>
-        <file value="ccu_res.h"/>
-        <file value="ccu_types.h"/>
-        <file value="ccu_utils.hpp"/>
-        <file value="ccu_variable.hpp"/>
-    </file_info>
-    <file_info value="include" copy_type="source" src_path="hcomm/pkg_inc/hcomm/ccu" dst_path="$(TARGET_ENV)/pkg_inc/hcomm/ccu" install_path="$(TARGET_ENV)/pkg_inc/hcomm/ccu" install_type="devel" install_mod="440">
-        <file value="ccu_primitives_impl.h"/>
-    </file_info>
     <file_info value="include" copy_type="source" src_path="hcomm/pkg_inc/hcomm" dst_path="$(TARGET_ENV)/pkg_inc/hcomm" install_path="$(TARGET_ENV)/pkg_inc/hcomm" install_type="devel" install_mod="440">
         <file value="hcomm_primitives_expt.h"/>
         <file value="hcomm_res_entity_defs.h"/>
@@ -102,6 +81,7 @@
     <file_info value="lib64" copy_type="delivery" src_path="build" dst_path="$(TARGET_ENV)/lib64" install_path="$(TARGET_ENV)/lib64" install_type="all" install_mod="440">
         <!-- hccl -->
         <file value="libhcomm.so" file_type="shared" install_softlink="$(TARGET_ENV)/lib64/libhccl_fwk.so"/>
+        <file value="libasccomm_ccu_dataplane.so" file_type="shared"/>
         <file value="hccl_aiv_op_910_95.o"/>
         <file value="libhccl_v2.so" file_type="shared" release_type="debug"/>
         <file value="libhccl_alg.so" file_type="shared"/>
