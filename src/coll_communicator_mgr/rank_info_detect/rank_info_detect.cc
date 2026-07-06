@@ -258,7 +258,11 @@ u32 RankInfoDetect::GetHostListenPort()
 
 void RankInfoDetect::GetRootHandle(HcclRootHandleV2 &rootHandle)
 {
-    u64 timestamp = SalGetCurrentTimestamp();
+    u64 timestamp = 0;
+    HcclResult ret = SalGetCurrentTimestamp(timestamp);
+    CHK_PRT_THROW(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[RankInfoDetect::%s] get timestamp failed, ret[%d].", __func__, static_cast<int>(ret)),
+        InternalException, "get timestamp failed");
     identifier_ = hostIp_.GetIpStr();
     identifier_.append("_");
     identifier_.append(to_string(hostPort_));
