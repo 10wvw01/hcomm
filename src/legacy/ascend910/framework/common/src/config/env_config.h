@@ -76,7 +76,7 @@ struct EnvConfig {
     std::vector<HcclSocketPortRange> npuSocketPortRange;
     u32 rdmaTrafficClass;
     u32 rdmaServerLevel;
-    u32 rdmaTimeOut;        // RDMA超时时间，配置范围5-24，默认值为20
+    u32 rdmaTimeOut;        // RDMA超时时间，配置范围5-20，默认值为20
     u32 rdmaRetryCnt;       // RDMA重传次数，配置范围1-7，默认值为7
     bool enableClusterHeartBeat;
     bool opCounterEnable;

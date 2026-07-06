@@ -610,10 +610,9 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaTimeOut)
     ret = InitEnvVarParam();
     EXPECT_EQ(ret, HCCL_E_PARA); // 21 > 上限20，应报错参数错误
 
+    // 配置非法值后，应设为默认值
     rdmaTimeOut = GetExternalInputRdmaTimeOut();
-    HCCL_INFO("the rdmaTimeOut is %d", rdmaTimeOut);
-    ret = (rdmaTimeOut == 21) ? HCCL_SUCCESS : HCCL_E_PARA;
-    EXPECT_EQ(ret, HCCL_SUCCESS); 
+    EXPECT_EQ(rdmaTimeOut, HCCL_RDMA_TIMEOUT_DEFAULT);
 
     // 910_93
     GlobalMockObject::verify();

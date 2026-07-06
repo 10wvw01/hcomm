@@ -71,7 +71,7 @@ struct ExternalInput {
     u32 hcclIfBasePort;
     u32 rdmaTrafficClass;
     u32 rdmaServerLevel;
-    u32 rdmaTimeOut;        // RDMA超时时间，配置范围5-24，默认值为20
+    u32 rdmaTimeOut;        // RDMA超时时间，配置范围5-20，默认值为20
     u32 rdmaRetryCnt;       // RDMA重传次数，配置范围1-7，默认值为7
     u32 taskExceptionSwitch;    // task_exception_handler ctx子任务维度开关，默认0（关闭）
     u32 qpsPerConnection;   // 用于多QP散列场景下，指定两个rank之间的连接个数
