@@ -1,6 +1,6 @@
 # taskException 模块代码解析
 
-## 1. 功能描述
+## 功能描述
 
 taskException 模块是 HCCL 集合通信库中的 **DFX（Design for eXcellence）异常诊断子系统**，负责在集合通信任务执行失败时进行异常捕获、错误信息解析、诊断日志打印和错误上报。该模块横跨 Host 侧和 AICPU 侧两个运行环境：
 
@@ -18,7 +18,7 @@ taskException 模块是 HCCL 集合通信库中的 **DFX（Design for eXcellence
 
 ---
 
-## 2. 目录描述
+## 目录描述
 
 ```
 taskException/
@@ -57,7 +57,6 @@ graph TB
     subgraph Host侧
         hcomm_c_adpt_H[hcomm_c_adpt]
         CollComm[CollComm]
-        TEHManager[TaskExceptionHostManager]
         HcclCommDfx[HcclCommDfx]
         MirrorTaskManager[MirrorTaskManager]
         TaskExceptionHost[TaskExceptionHost]
@@ -86,7 +85,7 @@ graph TB
     HCCL -->|HcclDfxRegOpInfoByCommId| hcomm_c_adpt_H
     HCCL -->|HcclDfxRegOpInfoByCommId| hcomm_c_adpt_D
     hcomm_c_adpt_H -->|RegisterAicpuTaskExceptionCallback| CollComm
-    CollComm -->|RegisterGetAicpuTaskExceptionCallBack| TEHManager
+    CollComm -->|Register| TaskExceptionHost
     hcomm_c_adpt_H -->|GetMirrorTaskManager| HcclCommDfx
     HcclCommDfx -->|SetCurrDfxOpInfo/AddTaskInfo| MirrorTaskManager
     hcomm_c_adpt_D -->|AicpuDfxOpInfoInit| AicpuIndopProcess
@@ -109,18 +108,18 @@ graph TB
 
 ---
 
-## 3. 流程描述
+## 流程描述
 
-### 3.1 注册流程
+### 注册流程
 
-#### 3.1.1 Aicpu模式Host侧注册流程
+#### Aicpu模式Host侧注册流程
 
 ```mermaid
 sequenceDiagram
     participant HCCL
     participant hcomm_c_adpt
     participant CollComm
-    participant TaskExceptionHostManager
+    participant TaskExceptionHost
     participant HcclCommDfx
     participant MirrorTaskManager
 
@@ -135,8 +134,8 @@ sequenceDiagram
     hcomm_c_adpt->>CollComm: RegisterAicpuTaskExceptionCallback
     Note right of CollComm: 注册AICPU异常回调
 
-    CollComm->>TaskExceptionHostManager: RegisterGetAicpuTaskExceptionCallBack
-    Note right of TaskExceptionHostManager: 写入全局回调映射表<br/>g_communicatorCallbackMapV2
+    CollComm->>TaskExceptionHost: Register
+    Note right of TaskExceptionHost: 写入CommRegisterMap_<br/>首个comm注册时调用<br/>aclrtSetExceptionInfoCallback
 
     hcomm_c_adpt->>HcclCommDfx: GetMirrorTaskManager
     HcclCommDfx-->>hcomm_c_adpt: mirrorTaskManager
@@ -151,7 +150,7 @@ sequenceDiagram
     Note right of MirrorTaskManager: 注册到GlobalMirrorTasks
 ```
 
-#### 3.1.2 Aicpu模式Device侧注册流程
+#### Aicpu模式Device侧注册流程
 
 ```mermaid
 sequenceDiagram
@@ -188,7 +187,7 @@ sequenceDiagram
     Note right of MirrorTaskManagerLite: 注册到MirrorTaskManagerLite
 ```
 
-#### 3.1.3 CCU模式注册流程
+#### CCU模式注册流程
 
 ```mermaid
 sequenceDiagram
@@ -218,23 +217,23 @@ sequenceDiagram
     Note right of MirrorTaskManager: 注册到GlobalMirrorTasks
 ```
 
-### 3.2 异常处理流程
+### 异常处理流程
 
-#### 3.2.1 Aicpu模式Host侧异常处理流程
+#### Aicpu模式Host侧异常处理流程
 
 ```mermaid
 sequenceDiagram
     participant Runtime
     participant TaskExceptionHost
     participant MirrorTaskManager
-    participant TaskExceptionHostManager
+    participant CollComm
     participant CcuTaskException
     participant Legacy
     participant hccp组件
     participant error_manager组件
 
-    Runtime->>TaskExceptionHost: Process
-    Note right of TaskExceptionHost: Runtime异常回调
+    Runtime->>TaskExceptionHost: ProcessCallback
+    Note right of TaskExceptionHost: Runtime异常回调<br/>转发到Process
 
     alt IsMC2Exception
         TaskExceptionHost->>Legacy: TaskExceptionHandler::Process
@@ -243,40 +242,43 @@ sequenceDiagram
         TaskExceptionHost->>MirrorTaskManager: FindTaskInfo
         MirrorTaskManager-->>TaskExceptionHost: curTask
 
-        alt 非Indop任务
+        alt 非Indop任务或commHandle未注册
             TaskExceptionHost->>Legacy: TaskExceptionHandler::Process
             Note right of Legacy: 回退旧流程
-        else Indop任务
+        else Indop任务且commHandle已注册
             alt taskType==TASK_CCU
                 TaskExceptionHost->>CcuTaskException: ProcessCcuException
                 Note right of CcuTaskException: 转CCU异常处理流程
             else 非CCU任务
-                TaskExceptionHost->>TaskExceptionHost: PrintAicpuErrorMessage
-                Note right of TaskExceptionHost: 尝试从AICPU读取错误信息
+                TaskExceptionHost->>TaskExceptionHost: ProcessException
+                Note right of TaskExceptionHost: 检查hasAicpuReport_
 
-                TaskExceptionHost->>TaskExceptionHostManager: 回调g_communicatorCallbackMapV2
-                Note right of TaskExceptionHostManager: 按deviceId+streamId查找回调
-                TaskExceptionHostManager-->>TaskExceptionHost: ErrorMessageReport
+                alt hasAicpuReport_为false
+                    TaskExceptionHost->>CollComm: GetAicpuTaskException
+                    CollComm-->>TaskExceptionHost: ErrorMessageReport
+                end
 
-                alt AICPU已上报错误
+                alt AICPU已上报错误(tag非空)
+                    TaskExceptionHost->>TaskExceptionHost: HandleAicpuErrorReport
+                    Note right of TaskExceptionHost: hasAicpuReport_=true
                     TaskExceptionHost->>TaskExceptionHost: 打印错误日志
                     Note right of TaskExceptionHost: BaseInfo/ParaInfo<br/>GroupInfo/OpDataInfo
                     TaskExceptionHost->>hccp组件: PrintUbDfxInfo→PrintUbRegisters→RaGetAuxInfo
                     Note right of hccp组件: RaCtxGetAuxInfo读取UB寄存器
                     TaskExceptionHost->>error_manager组件: ReportErrorMsg→RPT_INPUT_ERR
-                    Note right of error_manager组件: 上报错误码EI0002/EI0018
+                    Note right of error_manager组件: TASK_NOTIFY_WAIT→EI0002<br/>UB/Write→EI0018
                     TaskExceptionHost->>TaskExceptionHost: GetAicpuCqeErrInfo
-                    Note right of TaskExceptionHost: 上报集群监控<br/>置位防重复上报
+                    Note right of TaskExceptionHost: 上报集群监控<br/>ubCqeStatus非0时触发
                 else AICPU无错误上报
-                    TaskExceptionHost->>TaskExceptionHost: ProcessException
-                    Note right of TaskExceptionHost: Host侧自行打印错误信息
+                    TaskExceptionHost->>TaskExceptionHost: HandleHostErrorReport
+                    Note right of TaskExceptionHost: Host侧自行打印错误信息<br/>TASK_NOTIFY_WAIT时打印前序task
                 end
             end
         end
     end
 ```
 
-#### 3.2.2 Aicpu模式Device侧异常处理流程
+#### Aicpu模式Device侧异常处理流程
 
 ```mermaid
 sequenceDiagram
@@ -306,12 +308,17 @@ sequenceDiagram
                     HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: PrintTaskExceptionBySqeId
                     Note right of HcclCommTaskExceptionLite: 打印Task/EID/Group/OpData
                     HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: ReportErrMsg
-                    HcclCommTaskExceptionLite->>TaskExceptionHost: SendErrorMessageReportToHost
-                    Note right of TaskExceptionHost: HDC通道上报
-                    HcclCommTaskExceptionLite->>hal组件: SendTaskExceptionByMBox→dlHalEschedSubmitEvent
-                    Note right of hal组件: Mailbox上报<br/>错误码转换见下方表格
 
-                    alt NotifyWait超时
+                    alt IsErrorReported为false
+                        HcclCommTaskExceptionLite->>HcclCommTaskExceptionLite: GenerateErrorMessageReport
+                        HcclCommTaskExceptionLite->>TaskExceptionHost: SendErrorMessageReportToHost
+                        Note right of TaskExceptionHost: HDC通道上报
+                        HcclCommTaskExceptionLite->>hal组件: SendTaskExceptionByMBox→dlHalEschedSubmitEvent
+                        Note right of hal组件: Mailbox上报<br/>错误码转换见下方表格
+                        HcclCommTaskExceptionLite->>CollCommAicpu: SetErrorReported(true)
+                    end
+
+                    alt NotifyWait超时(sqeType==PLACE_HOLDER)
                         HcclCommTaskExceptionLite->>CollCommAicpu: PrintCommTaskException
                         Note right of CollCommAicpu: 打印当前通信域所有流
                         loop 遍历其他通信域
@@ -328,21 +335,21 @@ sequenceDiagram
     end
 ```
 
-**SendTaskExceptionByMBox 错误码转换表**（源码：`hcclCommTaskExceptionLite.cc:462-471`）
+**SendTaskExceptionByMBox 错误码转换表**（源码：`hcclCommTaskExceptionLite.cc:429-435`，常量定义：`hcomm_task_scheduler_error.h`）
 
-| CQE sqeType | CQE errorCode | TS 错误码 | 说明 |
-|-------------|--------------|-----------|------|
-| UB (sqeType=9) | 0x02 | TS_ERROR_HCCL_OP_UB_DDRC_FAILED | UB本端返回ERROR |
-| UB (sqeType=9) | 0x03 | TS_ERROR_HCCL_OP_UB_POISON_FAILED | UB远端返回ERROR |
-| UB (sqeType=9) | 0x05 | TS_ERROR_HCCL_OP_UB_LINK_FAILED | UB网络异常，taack超时 |
-| UB (sqeType=9) | 其他 | TS_ERROR_HCCL_OTHER_ERROR | UB其他错误 |
-| SDMA (sqeType=11) | 0x09 | TS_ERROR_HCCL_OP_SDMA_COMPERR | SDMA写拷贝超时代答或地址译码错误 |
-| SDMA (sqeType=11) | 0x0a | TS_ERROR_HCCL_OP_SDMA_COMPDATAERR | SDMA读拷贝超时代答或读HBM返回ERROR |
-| SDMA (sqeType=11) | 0x08 | TS_ERROR_HCCL_OP_SDMA_DATAERR | SDMA读HBM返回ERROR |
-| SDMA (sqeType=11) | 其他 | TS_ERROR_HCCL_OTHER_ERROR | SDMA其他错误 |
-| 其他sqeType | - | TS_ERROR_HCCL_OTHER_ERROR | 非UB/SDMA错误 |
+| CQE sqeType | CQE errorCode | TS 错误码 | 值 | 说明 |
+|-------------|--------------|-----------|-----|------|
+| UB (sqeType=9) | 0x02 | TS_ERROR_HCCL_OP_UB_DDRC_FAILED | 0x3ea | UB本端返回ERROR |
+| UB (sqeType=9) | 0x03 | TS_ERROR_HCCL_OP_UB_POISON_FAILED | 0x3eb | UB远端返回ERROR |
+| UB (sqeType=9) | 0x05 | TS_ERROR_HCCL_OP_UB_LINK_FAILED | 0x3ec | UB网络异常，taack超时 |
+| UB (sqeType=9) | 其他 | TS_ERROR_HCCL_OTHER_ERROR | 0x223 | UB其他错误 |
+| SDMA (sqeType=11) | 0x09 | TS_ERROR_SDMA_LINK_ERROR | 0x222 | SDMA写拷贝超时代答或地址译码错误 |
+| SDMA (sqeType=11) | 0x0a | TS_ERROR_SDMA_POISON_ERROR | 0x221 | SDMA读拷贝超时代答或读HBM返回ERROR |
+| SDMA (sqeType=11) | 0x08 | TS_ERROR_SDMA_DDRC_ERROR | 0x220 | SDMA读HBM返回ERROR |
+| SDMA (sqeType=11) | 其他 | TS_ERROR_HCCL_OTHER_ERROR | 0x223 | SDMA其他错误 |
+| 其他sqeType | - | TS_ERROR_HCCL_OTHER_ERROR | 0x223 | 非UB/SDMA错误 |
 
-#### 3.2.3 CCU模式异常处理流程
+#### CCU模式异常处理流程
 
 ```mermaid
 sequenceDiagram
@@ -421,48 +428,52 @@ sequenceDiagram
 
 ---
 
-## 4. 接口描述（类图）
+## 接口描述（类图）
 
 ```mermaid
 classDiagram
     class TaskExceptionHost {
-        -bool isRegistered_
-        +Register() HcclResult
-        +UnRegister() HcclResult
-        +Process(rtExceptionInfo_t*) void$
-        +PrintAicpuErrorMessage(rtExceptionInfo_t*, TaskInfo, bool) void$
-        +ReportErrorMsg(TaskInfo, string, ErrorMessageReport, rtExceptionInfo_t) void$
-        -GetGroupRankInfo(TaskInfo) string$
-        -ProcessException(rtExceptionInfo_t, TaskInfo) void$
-        -PrintTaskContextInfo(uint32_t, uint32_t, uint32_t) void$
-        -PrintUbDfxInfo(rtExceptionInfo_t, ErrorMessageReport) void$
-        -PrintGroupErrorMessage(...) void$
-        -PrintOpDataErrorMessage(...) void$
-        -PrintUbRegisters(s32, RdmaHandle) HcclResult$
-        -GetAicpuCqeErrInfo(...) void$
-        -ClusterMoniterGetAicpuCqeErrInfo(...) void$
-    }
-
-    class TaskExceptionHostManager {
-        +GetHandler(size_t devId) TaskExceptionHost*$
-        +RegisterGetAicpuTaskExceptionCallBack(s32, u32, callback) void$
-        +UnregisterGetAicpuTaskExceptionCallBack(s32, u32) void$
+        -mutex taskExceptionMutex_
+        -unordered_set~u64~ CommRegisterMap_
+        -bool hasAicpuReport_
+        +GetInstance(s32) TaskExceptionHost*$
+        +Register(u64) HcclResult
+        +UnRegister(u64) HcclResult
+        +ProcessCallback(rtExceptionInfo_t*) void$
+        -Process(rtExceptionInfo_t*) void
+        -HandleAicpuErrorReport(rtExceptionInfo_t*, ErrorMessageReport, TaskInfo) void
+        -HandleHostErrorReport(rtExceptionInfo_t*, TaskInfo) void
+        -ReportErrorMsg(TaskInfo, string, ErrorMessageReport, rtExceptionInfo_t*) void
+        -GetGroupRankInfo(TaskInfo) string
+        -ProcessException(rtExceptionInfo_t*, TaskInfo) void
+        -PrintTaskContextInfo(uint32_t, uint32_t, uint32_t) void
+        -PrintUbDfxInfo(rtExceptionInfo_t*, ErrorMessageReport) void
+        -PrintGroupErrorMessage(...) void
+        -PrintOpDataErrorMessage(...) void
+        -PrintUbRegisters(s32, RdmaHandle) HcclResult
+        -GetAicpuCqeErrInfo(...) void
+        -ClusterMoniterGetAicpuCqeErrInfo(...) void
+        -GetAicpuCqeErrRemoteLocalIdByRankId(CollComm, uint32_t, u32&) void
+        -GetAicpuCqeErrNetInstanceByRankId(CollComm, uint32_t, string&) void
     }
 
     class CcuTaskException {
-        +ProcessCcuException(rtExceptionInfo_t, TaskInfo) void$
+        +ProcessCcuException(rtExceptionInfo_t*, TaskInfo) void$
         -InitChannelMap(s32, u64) HcclResult$
-        -GetCcuErrorMsg(deviceId, missionStatus, ccuTaskParam, errorInfo) HcclResult$
-        -GenErrorInfoByRepType(baseInfo, repBase, errorInfo) void$
-        -GenErrorInfoLoop(baseInfo, ctx, errorInfo) HcclResult$
-        -GenErrorInfoLoopGroup(baseInfo, repBase, ctx, errorInfo) HcclResult$
-        -GenStatusInfo(baseInfo, errorInfo) void$
+        -GetCcuErrorMsg(deviceId, missionStatus, ParaCcu, vector~CcuErrorInfo~&) HcclResult$
+        -GenErrorInfoByRepType(ErrorInfoBase, CcuRepBase*, vector~CcuErrorInfo~&) void$
+        -GenErrorInfoLoop(ErrorInfoBase, CcuRepContext&, vector~CcuErrorInfo~&) HcclResult$
+        -GenErrorInfoLoopGroup(ErrorInfoBase, CcuRepBase*, CcuRepContext&, vector~CcuErrorInfo~&) HcclResult$
+        -GenStatusInfo(ErrorInfoBase, vector~CcuErrorInfo~&) void$
         -PrintCcuErrorInfo(...) void$
         -PrintCcuErrorLog(...) void$
         -PrintCcuUbRegisters(...) HcclResult$
         -GetCcuJettys(...) HcclResult$
         -PrintUbRegisters(s32, RdmaHandle) HcclResult$
         -GetCcuErrorMsgByType(...) string$
+        -GetCcuCqeErrorInfo(...) void$
+        -GetRankIdByChannelId(...) RankId$
+        -GetAddrPairByChannelId(...) pair$
     }
 
     class HcclCommTaskExceptionLite {
@@ -471,7 +482,7 @@ classDiagram
         -MirrorTaskManager* mirrorTaskManager_
         -unordered_map threadsPrinted_
         +GetInstance() HcclCommTaskExceptionLite&$
-        +Init(u32 devId) void
+        +Init(u32) void
         +Call() void
         +PrintAllCommTaskException() HcclResult
         +PrintCommTaskException(CollCommAicpu) HcclResult
@@ -480,7 +491,22 @@ classDiagram
         -ProcessCqe(aicpuComm, exceptionInfo, cqeStatus, aicpuCommInfo) HcclResult
         -ReportErrMsg(aicpuComm, exceptionInfo) HcclResult
         -GenerateErrorMessageReport(...) HcclResult
+        -GenerateTaskErrMsg(...) void
+        -FillNotifyErrMsg(...) void
+        -FillReduceErrMsg(...) void
+        -FillDmaErrMsg(...) void
+        -FillSdmaErrMsg(...) void
+        -FillUbErrMsg(...) void
+        -FillReduceInlineErrMsg(...) void
         -SendTaskExceptionByMBox(notifyId, tsId, exceptionInfo) HcclResult
+        -SwitchUBCqeErrCodeToTsErrCode(u32) uint16_t
+        -SwitchSdmaCqeErrCodeToTsErrCode(u32) uint16_t
+        -PrintTaskExceptionBySqeId(...) HcclResult
+        -PrintTaskContextInfo(...) HcclResult
+        -CollectTaskContext(...) HcclResult
+        -PrintEid(TaskInfo) void
+        -GetGroupInfo(CollCommAicpu) string
+        -GetSqeId(uint16_t, uint16_t) u32
     }
 
     class CcuErrorInfo {
@@ -520,7 +546,6 @@ classDiagram
         +CleanDieCkes(dieId) HcclResult
     }
 
-    TaskExceptionHostManager o-- TaskExceptionHost : 按设备ID管理
     TaskExceptionHost ..> CcuTaskException : TASK_CCU时分派
     HcclCommTaskExceptionLite ..> TaskExceptionHost : HDC通道上报
     HcclCommTaskExceptionLite ..> hal组件 : dlHalEschedSubmitEvent
@@ -536,61 +561,73 @@ classDiagram
 
 ---
 
-## 5. 接口描述
+## 接口描述
 
-### 5.1 TaskExceptionHost
-
-| 接口 | 类型 | 参数 | 返回值 | 功能说明 |
-|------|------|------|--------|----------|
-| `Register()` | 公有 | 无 | `HcclResult` | 向 RTS 注册异常回调函数 `Process`，通过 `aclrtSetExceptionInfoCallback` 实现 |
-| `UnRegister()` | 公有 | 无 | `HcclResult` | 向 RTS 注销异常回调，设置回调为 nullptr |
-| `Process(rtExceptionInfo_t*)` | 公有静态 | Runtime 异常信息 | void | Runtime 异常回调入口，根据异常类型分发到 CCU 或通用异常处理 |
-| `PrintAicpuErrorMessage(rtExceptionInfo_t*, TaskInfo&, bool&)` | 公有静态 | 异常信息、任务信息、输出标志 | void | 从 AICPU HDC 通道读取 ErrorMessageReport，打印错误信息，返回是否已存在 AICPU 错误 |
-| `ReportErrorMsg(TaskInfo&, string&, ErrorMessageReport&, rtExceptionInfo_t*)` | 公有静态 | 任务信息、组信息、错误消息、异常信息 | void | 根据任务类型上报不同错误码（EI0002/EI0018） |
-| `ProcessException(rtExceptionInfo_t*, TaskInfo&)` | 私有静态 | 异常信息、任务信息 | void | Host 侧通用异常处理，打印基础信息/参数信息/组信息/算子数据信息 |
-| `PrintTaskContextInfo(uint32_t, uint32_t, uint32_t)` | 私有静态 | deviceId, streamId, taskId | void | 打印异常任务前最多 50 条前序 task 上下文信息 |
-| `PrintUbDfxInfo(rtExceptionInfo_t*, ErrorMessageReport&)` | 私有静态 | 异常信息、错误消息 | void | 针对 UB 类型任务打印 UB CQE 状态和 EID 信息，并读取 UB DFX 寄存器 |
-| `PrintUbRegisters(s32, RdmaHandle)` | 私有静态 | 设备逻辑ID、RDMA句柄 | `HcclResult` | 通过 RaGetAuxInfo 读取并打印 UB DFX 寄存器信息 |
-| `GetGroupRankInfo(TaskInfo&)` | 私有静态 | 任务信息 | string | 从 TaskInfo 中获取 group/rankSize/rankId 信息 |
-
-### 5.2 TaskExceptionHostManager
+### TaskExceptionHost
 
 | 接口 | 类型 | 参数 | 返回值 | 功能说明 |
 |------|------|------|--------|----------|
-| `GetHandler(size_t)` | 公有静态 | 设备ID | `TaskExceptionHost*` | 获取指定设备的异常处理器，最大支持 65 个设备 |
-| `RegisterGetAicpuTaskExceptionCallBack(s32, u32, callback)` | 公有静态 | streamId, deviceLogicId, 回调函数 | void | 注册 AICPU 任务异常回调到全局映射表 `g_communicatorCallbackMapV2` |
-| `UnregisterGetAicpuTaskExceptionCallBack(s32, u32)` | 公有静态 | streamId, deviceLogicId | void | 注销指定设备+流的 AICPU 任务异常回调 |
+| `GetInstance(s32)` | 公有静态 | [in] deviceLogicID | `TaskExceptionHost*` | 获取指定设备的异常处理器，最大支持 65 个设备 |
+| `Register(u64)` | 公有 | [in] commHandle | `HcclResult` | 将 commHandle 写入 CommRegisterMap_；首个 comm 注册时调用 `aclrtSetExceptionInfoCallback(ProcessCallback)` 向 RTS 注册异常回调 |
+| `UnRegister(u64)` | 公有 | [in] commHandle | `HcclResult` | 从 CommRegisterMap_ 移除 commHandle；最后一个 comm 注销时将回调设为 nullptr |
+| `ProcessCallback(rtExceptionInfo_t*)` | 公有静态 | [in] exceptionInfo | void | Runtime 异常回调入口，通过 GetInstance 获取处理器后转发到 Process |
+| `HandleAicpuErrorReport(rtExceptionInfo_t*, const ErrorMessageReport&, const TaskInfo&)` | 私有 | [in] exceptionInfo, [in] errorMessage, [in] taskInfo | void | 处理 AICPU 侧已上报的错误：打印 BaseInfo/ParaInfo/GroupInfo/OpDataInfo，调用 PrintUbDfxInfo、ReportErrorMsg，ubCqeStatus 非零时调用 GetAicpuCqeErrInfo |
+| `HandleHostErrorReport(rtExceptionInfo_t*, const TaskInfo&)` | 私有 | [in] exceptionInfo, [in] taskInfo | void | Host 侧自行处理异常：TASK_NOTIFY_WAIT 时打印前序 task 上下文并上报 EI0002，打印集群监控错误信息 |
+| `ReportErrorMsg(const TaskInfo&, const string&, const ErrorMessageReport&, rtExceptionInfo_t*)` | 私有 | [in] exceptionTaskInfo, [in] groupRankContent, [in] errorMessage, [in] exceptionInfo | void | 根据任务类型上报不同错误码：TASK_NOTIFY_WAIT→EI0002，UB/Write 类型→EI0018 |
+| `ProcessException(rtExceptionInfo_t*, const TaskInfo&)` | 私有 | [in] exceptionInfo, [in] taskInfo | void | 通用异常处理入口：检查 hasAicpuReport_，未上报时通过 CollComm::GetAicpuTaskException 获取 ErrorMessageReport，分派到 HandleAicpuErrorReport 或 HandleHostErrorReport |
+| `PrintTaskContextInfo(uint32_t, uint32_t, uint32_t)` | 私有 | [in] deviceId, [in] streamId, [in] taskId | void | 打印异常任务前最多 50 条前序 task 上下文信息 |
+| `PrintUbDfxInfo(rtExceptionInfo_t*, const ErrorMessageReport&)` | 私有 | [in] exceptionInfo, [in] errorMessage | void | 针对 UB 类型任务（TASK_WRITE_WITH_NOTIFY/TASK_UB 等）打印 UB CQE 状态和 EID 信息，并读取 UB DFX 寄存器 |
+| `PrintUbRegisters(s32, RdmaHandle)` | 私有 | [in] devLogicId, [in] rdmaHandle | `HcclResult` | 通过 RaGetAuxInfo 读取并打印 UB DFX 寄存器信息 |
+| `GetGroupRankInfo(const TaskInfo&)` | 私有 | [in] taskInfo | string | 从 TaskInfo 中获取 group/rankSize/rankId 信息 |
+| `GetAicpuCqeErrRemoteLocalIdByRankId(CollComm*, uint32_t, u32&)` | 私有 | [in] collComm, [in] rankid, [out] remoteLocalId | void | 通过 RankGraph 获取远端 rank 对应的 LocalId |
+| `GetAicpuCqeErrNetInstanceByRankId(CollComm*, uint32_t, string&)` | 私有 | [in] collComm, [in] rankid, [out] netInstanceId | void | 通过 RankGraph 获取远端 rank 对应的 NetInstanceId |
 
-### 5.3 CcuTaskException
+### CcuTaskException
 
 | 接口 | 类型 | 参数 | 返回值 | 功能说明 |
 |------|------|------|--------|----------|
-| `ProcessCcuException(rtExceptionInfo_t*, TaskInfo&)` | 公有静态 | 异常信息、任务信息 | void | CCU 任务异常处理主入口，初始化通道映射、遍历 Mission、打印错误和寄存器、清理 TaskKill 状态 |
-| `InitChannelMap(s32, u64)` | 私有静态 | deviceId, ccuKernelHandle | `HcclResult` | 初始化 channelId→channelHandle 全局映射 `g_channelIdToHandle` |
-| `GetCcuErrorMsg(int32_t, uint16_t, ParaCcu, vector<CcuErrorInfo>&)` | 私有静态 | deviceId, missionStatus, 任务参数, 错误信息输出 | `HcclResult` | 获取 CCU 错误信息核心方法：读取 MissionContext，查找异常 Rep，分派到不同的 GenErrorInfo 方法 |
-| `GenErrorInfoByRepType(ErrorInfoBase&, CcuRepBase*, vector<CcuErrorInfo>&)` | 私有静态 | 基础信息、Rep 指针、输出 | void | 根据 CcuRepType 分派到对应的 GenErrorInfo 方法（使用 HANDLER_MAP 函数表） |
-| `GenErrorInfoLoop(ErrorInfoBase&, CcuRepContext&, vector<CcuErrorInfo>&)` | 私有静态 | 基础信息、上下文、输出 | `HcclResult` | 解析 Loop 类型异常：读取 LoopContext 寄存器，递归解析 Loop 内的 Rep |
-| `GenErrorInfoLoopGroup(ErrorInfoBase&, CcuRepBase*, CcuRepContext&, vector<CcuErrorInfo>&)` | 私有静态 | 基础信息、Rep 指针、上下文、输出 | `HcclResult` | 解析 LoopGroup 类型异常：展开所有 Loop 并逐个解析 |
-| `PrintCcuUbRegisters(vector<CcuErrorInfo>&, s32, TaskInfo&)` | 私有静态 | 错误信息、设备ID、任务信息 | `HcclResult` | 获取 CCU Jetty 状态，对错误 Jetty 打印 UB 寄存器 |
-| `GetCcuJettys(CcuErrorInfo&, pair<CcuChannelInfo, vector<CcuJetty*>>&)` | 私有静态 | 错误信息、输出 | `HcclResult` | 从 CcuErrorInfo 中获取 channelId，通过 channel→endpoint→ctxPool 链路获取 Jetty |
+| `ProcessCcuException(const rtExceptionInfo_t*, const TaskInfo&)` | 公有静态 | [in] exceptionInfo, [in] taskInfo | void | CCU 任务异常处理主入口，初始化通道映射、遍历 Mission、打印错误和寄存器、清理 TaskKill 状态 |
+| `InitChannelMap(s32, u64)` | 私有静态 | [in] deviceId, [in] ccuKernelHandle | `HcclResult` | 初始化 channelId→channelHandle 全局映射 `g_channelIdToHandle` |
+| `GetCcuErrorMsg(int32_t, uint16_t, const ParaCcu&, vector<CcuErrorInfo>&)` | 私有静态 | [in] deviceId, [in] missionStatus, [in] ccuTaskParam, [out] errorInfo | `HcclResult` | 获取 CCU 错误信息核心方法：读取 MissionContext，查找异常 Rep，分派到不同的 GenErrorInfo 方法 |
+| `GenErrorInfoByRepType(const ErrorInfoBase&, shared_ptr<CcuRepBase>, vector<CcuErrorInfo>&)` | 私有静态 | [in] baseInfo, [in] repBase, [out] errorInfo | void | 根据 CcuRepType 分派到对应的 GenErrorInfo 方法（使用 HANDLER_MAP 函数表） |
+| `GenErrorInfoLoop(const ErrorInfoBase&, CcuRepContext&, vector<CcuErrorInfo>&)` | 私有静态 | [in] baseInfo, [in] ctx, [out] errorInfo | `HcclResult` | 解析 Loop 类型异常：读取 LoopContext 寄存器，递归解析 Loop 内的 Rep |
+| `GenErrorInfoLoopGroup(const ErrorInfoBase&, shared_ptr<CcuRepBase>, CcuRepContext&, vector<CcuErrorInfo>&)` | 私有静态 | [in] baseInfo, [in] repBase, [in] ctx, [out] errorInfo | `HcclResult` | 解析 LoopGroup 类型异常：展开所有 Loop 并逐个解析 |
+| `PrintCcuUbRegisters(const vector<CcuErrorInfo>&, s32, const TaskInfo&)` | 私有静态 | [in] errorInfos, [in] devLogicId, [in] taskInfo | `HcclResult` | 获取 CCU Jetty 状态，对错误 Jetty 打印 UB 寄存器 |
+| `GetCcuJettys(const CcuErrorInfo&, pair<CcuChannelInfo, vector<CcuJetty*>>&)` | 私有静态 | [in] errorInfo, [out] ctx | `HcclResult` | 从 CcuErrorInfo 中获取 channelId，通过 channel→endpoint→ctxPool 链路获取 Jetty |
+| `GetCcuCqeErrorInfo(const CcuErrorInfo&, const TaskInfo&, u32, uint8_t)` | 私有静态 | [in] ccuErrorInfo, [in] taskInfo, [in] locDeviceId, [in] missionStatus | void | 通过 channelId 获取 remoteRankId 和 NetInstanceId，调用 ClusterMoniterGetCcuCqeErrInfo 上报集群监控 |
 
-### 5.4 HcclCommTaskExceptionLite
+### HcclCommTaskExceptionLite
 
 | 接口 | 类型 | 参数 | 返回值 | 功能说明 |
 |------|------|------|--------|----------|
 | `GetInstance()` | 公有静态 | 无 | `HcclCommTaskExceptionLite&` | 获取单例实例 |
-| `Init(u32)` | 公有 | devId | void | 初始化设备ID |
+| `Init(u32)` | 公有 | [in] devId | void | 初始化设备ID |
 | `Call()` | 公有 | 无 | void | 守护线程回调入口，调用 HandleExceptionCqe；失败后设置 stopCall_ 防止刷屏 |
 | `HandleExceptionCqe()` | 私有 | 无 | `HcclResult` | 遍历所有通信域的所有线程，检测 CQE 异常并处理 |
-| `GetThreadCqe(Thread*, rtLogicCqReport_t&, CqeStatus&)` | 私有 | 线程、CQE 异常输出、状态输出 | `HcclResult` | 通过 CqReportRecv 获取指定线程的 CQE 异常信息 |
-| `ProcessCqe(CollCommAicpu*, rtLogicCqReport_t&, CqeStatus&, aicpuCommInfo&)` | 私有 | 通信域、异常信息、状态、全部通信域信息 | `HcclResult` | 处理 CQE 异常：打印 TaskException + 上报 Host + NotifyWait 超时时打印全通信域信息 |
-| `ReportErrMsg(CollCommAicpu*, rtLogicCqReport_t&)` | 私有 | 通信域、异常信息 | `HcclResult` | 组织 ErrorMessageReport 通过 HDC 上报 Host，并通过 Mailbox 通知 TSFW |
-| `GenerateErrorMessageReport(CollCommAicpu*, TaskInfo&, rtLogicCqReport_t&, ErrorMessageReport&)` | 私有 | 通信域、任务信息、异常信息、输出 | `HcclResult` | 根据任务信息填充 ErrorMessageReport 的公共字段和任务类型特定字段 |
-| `SendTaskExceptionByMBox(u32, u32, rtLogicCqReport_t&)` | 私有 | notifyId, tsId, 异常信息 | `HcclResult` | 通过 Mailbox 向 TSFW 上报任务异常事件，包含错误码转换（UB/SDMA 错误码→TS 错误码） |
+| `GetThreadCqe(Thread*, rtLogicCqReport_t&, CqeStatus&)` | 私有 | [in] thread, [out] cqeException, [out] cqeStatus | `HcclResult` | 通过 CqReportRecv 获取指定线程的 CQE 异常信息 |
+| `ProcessCqe(CollCommAicpu*, const rtLogicCqReport_t&, const CqeStatus&, const vector<pair<string,CollCommAicpuMgr*>>&)` | 私有 | [in] aicpuComm, [in] exceptionInfo, [in] cqeStatus, [in] aicpuCommInfo | `HcclResult` | 处理 CQE 异常：打印 TaskException + 上报 Host + NotifyWait 超时时打印全通信域信息 |
+| `ReportErrMsg(CollCommAicpu*, const rtLogicCqReport_t&)` | 私有 | [in] aicpuComm, [in] exceptionInfo | `HcclResult` | 检查 IsErrorReported，未上报时生成 ErrorMessageReport 通过 HDC 上报 Host，并通过 Mailbox 通知 TSFW，然后 SetErrorReported(true) |
+| `GenerateErrorMessageReport(CollCommAicpu*, const TaskInfo&, const rtLogicCqReport_t&, ErrorMessageReport&)` | 私有 | [in] aicpuComm, [in] taskInfo, [in] exceptionInfo, [out] errMsgInfo | `HcclResult` | 根据任务信息填充 ErrorMessageReport 的公共字段，然后调用 GenerateTaskErrMsg 填充任务类型特定字段 |
+| `GenerateTaskErrMsg(const TaskInfo&, ErrorMessageReport&, const rtLogicCqReport_t&)` | 私有 | [in] taskInfo, [out] errMsgInfo, [in] exceptionInfo | void | 根据 taskType 分派到 FillNotifyErrMsg/FillReduceErrMsg/FillDmaErrMsg/FillUbErrMsg/FillSdmaErrMsg/FillReduceInlineErrMsg |
+| `FillNotifyErrMsg(const TaskInfo&, ErrorMessageReport&)` | 私有 | [in] taskInfo, [out] errMsgInfo | void | 填充 NOTIFY_WAIT/NOTIFY_RECORD 类型的 notifyId 和 notifyValue |
+| `FillReduceErrMsg(const TaskInfo&, ErrorMessageReport&, const rtLogicCqReport_t&)` | 私有 | [in] taskInfo, [out] errMsgInfo, [in] exceptionInfo | void | 填充 UB_REDUCE_INLINE/WRITE_REDUCE_WITH_NOTIFY 类型的 reduceOp、notifyId、locEid、rmtEid、ubCqeStatus 等 |
+| `FillDmaErrMsg(const TaskInfo&, ErrorMessageReport&, const rtLogicCqReport_t&)` | 私有 | [in] taskInfo, [out] errMsgInfo, [in] exceptionInfo | void | 填充 UB_INLINE_WRITE/WRITE_WITH_NOTIFY 类型，内部调用 FillUbErrMsg |
+| `FillUbErrMsg(const TaskInfo&, ErrorMessageReport&, const rtLogicCqReport_t&)` | 私有 | [in] taskInfo, [out] errMsgInfo, [in] exceptionInfo | void | 填充 UB 类型的 locEid、rmtEid、ubCqeStatus、linkType、size 等 |
+| `FillSdmaErrMsg(const TaskInfo&, ErrorMessageReport&)` | 私有 | [in] taskInfo, [out] errMsgInfo | void | 填充 SDMA 类型的 linkType、size、srcAddr、dstAddr |
+| `FillReduceInlineErrMsg(const TaskInfo&, ErrorMessageReport&)` | 私有 | [in] taskInfo, [out] errMsgInfo | void | 填充 REDUCE_INLINE 类型的 reduceOp |
+| `SendTaskExceptionByMBox(u32, u32, const rtLogicCqReport_t&)` | 私有 | [in] notifyId, [in] tsId, [in] exceptionInfo | `HcclResult` | 通过 Mailbox 向 TSFW 上报任务异常事件，包含错误码转换（UB/SDMA 错误码→TS 错误码） |
+| `SwitchUBCqeErrCodeToTsErrCode(u32)` | 私有 | [in] cqeErrCode | `uint16_t` | UB CQE 错误码转 TS 错误码（详见 3.2.2 表格） |
+| `SwitchSdmaCqeErrCodeToTsErrCode(u32)` | 私有 | [in] cqeErrCode | `uint16_t` | SDMA CQE 错误码转 TS 错误码（详见 3.2.2 表格） |
 | `PrintAllCommTaskException()` | 公有 | 无 | `HcclResult` | 打印所有通信域的所有 Task 异常信息 |
-| `PrintCommTaskException(CollCommAicpu*)` | 公有 | 通信域 | `HcclResult` | 打印指定通信域所有线程的 Task 异常信息 |
+| `PrintCommTaskException(CollCommAicpu*)` | 公有 | [in] aicpuComm | `HcclResult` | 打印指定通信域所有线程的 Task 异常信息 |
+| `PrintTaskExceptionBySqeId(CollCommAicpu*, u32, u32)` | 私有 | [in] aicpuComm, [in] sqId, [in] sqeId | `HcclResult` | 打印指定 sqId/sqeId 的 Task 异常信息：BaseInfo/ParaInfo、EID、GroupInfo、OpData/TaskContext |
+| `PrintTaskContextInfo(CollCommAicpu*, u32, u32)` | 私有 | [in] aicpuComm, [in] sqId, [in] taskId | `HcclResult` | 打印异常 task 前最多 50 条前序 task 上下文信息（按 opIndex 分段打印） |
+| `CollectTaskContext(CollCommAicpu*, u32, u32, vector<shared_ptr<TaskInfo>>&)` | 私有 | [in] aicpuComm, [in] sqId, [in] taskId, [out] taskContext | `HcclResult` | 从 MirrorTaskManagerLite 的队列中收集异常 task 前最多 50 条 task 信息 |
+| `PrintEid(const TaskInfo&)` | 私有 | [in] taskInfo | void | UB 类型任务打印 localEid 和 remoteEid |
+| `GetGroupInfo(CollCommAicpu*)` | 私有 | [in] aicpuComm | string | 获取通信域的 group/rankSize/localRank 信息 |
+| `GetSqeId(uint16_t, uint16_t)` | 私有 | [in] taskId, [in] streamId | `u32` | 将 taskId 和 streamId 组合为 sqeId |
 
-### 5.5 全局回调注册接口
+### 全局回调注册接口
 
 | 接口 | 参数 | 功能说明 |
 |------|------|----------|
@@ -601,9 +638,9 @@ classDiagram
 
 ---
 
-## 6. 使用限制
+## 使用限制
 
-### 6.1 支持的场景
+### 支持的场景
 
 | 芯片 | 模式 | Host 侧 | AICPU 侧 | 说明 |
 |------|------|---------|----------|------|
@@ -611,11 +648,12 @@ classDiagram
 | Ascend 950PR/Ascend 950DT | CCU | 支持 | 不涉及 | TASK_CCU 类型由 CcuTaskException 处理 |
 | Ascend 950PR/Ascend 950DT | MC2 | 回退 legacy | 不涉及 | 回退至 legacy 目录下的 TaskExceptionHandler |
 
-### 6.2 规格约束
+### 规格约束
 
 1. **设备数量限制**：最大支持 65 个设备（`MAX_MODULE_DEVICE_NUM_V2 = 65`），`TaskExceptionHostManager::GetHandler` 在 devId >= 65 时返回 nullptr
 2. **CCU 消息长度**：CCU 传输长度不能超过 256MB（`CCU_MSG_256MB_LEN`），超出时打印警告
-3. **AICPU 重复上报防护**：通过 `g_commHadCallbackArrayV2` 标志位防止同一设备上通信主流和 kernel 流均出现异常时重复上报
+3. **AICPU 重复上报防护**：Host 侧通过 `hasAicpuReport_` 标志位防止同一 TaskExceptionHost 重复处理 AICPU 上报的错误；AICPU 侧通过 `CollCommAicpu::IsErrorReported()` 标志位防止同一通信域重复上报
+4. **Host 侧 comm 注册管理**：通过 `CommRegisterMap_` 管理 commHandle 注册，Process 时校验 commHandle 是否已注册，最后一个 comm 注销时清除 RTS 回调
 4. **AICPU 侧刷屏防护**：`HcclCommTaskExceptionLite` 在 `HandleExceptionCqe` 失败后设置 `stopCall_=true`，停止后续调用
 5. **CQE 错误信息获取**：CCU 侧通过 `isGetCqeErrInfo` 原子标志位避免重复获取 CQE 错误信息
 6. **集群监控上报限制**：异常设备信息最多列出 3 个（`maxListSize = 3`）
