@@ -73,6 +73,8 @@ target_include_directories(hccl_v2 PRIVATE
     ${HCOMM_DIR}/src/base_comm/resources/hccp/orion/hcomm_dev/inc/network
     # base_comm 公共头文件
     ${HCOMM_DIR}/src/base_comm/common
+    # asc-comm CCU 数据面头文件
+    ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/pub_inc
     # 外部依赖
     ${HCOMM_DIR}/externel_depends/tsch
 )
