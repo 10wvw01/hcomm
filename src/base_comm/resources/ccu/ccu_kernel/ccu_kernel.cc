@@ -12,6 +12,9 @@
 #include "ccu_rep_v1.h"
 #include "ccu_kernel_resource.h"
 #include "ccu_assist_v1.h"
+#include "hccl_comm_pub.h"
+#include "hcclCommDfx.h"
+#include "task_info.h"
 #include "ccu_microcode_v1.h"
 
 #include "ccu_types.h"
@@ -33,9 +36,6 @@
 
 // todo: 引入头文件需要检查
 #include "ccu_assist_v1.h"
-#include "hccl_comm_pub.h"
-#include "hcclCommDfx.h"
-#include "task_info.h"
 #include "task_param.h"
 
 namespace hcomm {
