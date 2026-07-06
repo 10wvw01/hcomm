@@ -290,9 +290,6 @@ RS_ATTRI_VISI_DEF int RsMemorizeSocketQuery(uint32_t role, struct SocketFdData c
    rdma_service 层建链完成时经此回调让 adapter 填结果 + RaHdcAsyncSendPkt 回传 host。 */
 RS_ATTRI_VISI_DEF void RsMemorizeRegisterSendCallback(
     int (*callback)(void *, unsigned int, void *, unsigned int));
-/* SERVER memorize 查询无 conn 时调：创建 pending 节点挂 memorizePendingList，返回 0 成功 */
-RS_ATTRI_VISI_DEF int RsMemorizePendingRegister(const char *tag, void *sendBuf,
-    unsigned int sendLen, void *asyncInfo);
 /* StopListen 时调：遍历清理全部 pending（SignalFailed + free） */
 RS_ATTRI_VISI_DEF void RsMemorizePendingCleanupAll(void);
 RS_ATTRI_VISI_DEF int RsGetSslEnable(uint32_t *sslEnable);
