@@ -113,7 +113,7 @@ CollCommAicpuMgr *AicpuIndopProcess::AicpuGetCommMgrbyGroup(const std::string &g
             rwlock.readUnlock();
             return nullptr;
         }
-        if (iter->second->SetUsed(true) != HCCL_SUCCESS) {
+        if (iter->second->SetUsed(true) == HCCL_E_AGAIN) {
             if ((std::chrono::steady_clock::now() - startTime) >= waitPollTimeOutMs) {
                 HCCL_ERROR("[AicpuIndopProcess][%s]poll timeout, comm group [%s] has been used", __func__, group.c_str());
                 rwlock.readUnlock();
@@ -263,7 +263,7 @@ HcclResult AicpuIndopProcess::AicpuDestroyCommbyGroup(const std::string &group)
     CHK_PTR_NULL(aicpuComm);
     aicpuComm->SetCommmStatus(HcclCommStatus::HCCL_COMM_STATUS_INVALID);
 
-    if (iter->second->SetUsed(true) != HCCL_SUCCESS) {
+    if (iter->second->SetUsed(true) == HCCL_E_AGAIN) {
         HCCL_RUN_WARNING("[AicpuIndopProcess][%s]comm group [%s] has been used, skip erase", __func__, group.c_str());
         return HCCL_SUCCESS;
     }

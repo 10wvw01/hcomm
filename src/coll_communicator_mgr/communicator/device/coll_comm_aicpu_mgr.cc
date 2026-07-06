@@ -60,9 +60,13 @@ HcclResult CollCommAicpuMgr::NotifyAlloc(NotifyMgrAicpuParam *param)
 HcclResult CollCommAicpuMgr::SetUsed(bool used)
 {
     if (used) {
-        return commMutex_.try_lock() ? HCCL_SUCCESS : HCCL_E_INTERNAL;
+        bool expected = false;
+        if (!isUsed_.compare_exchange_weak(expected, true)) {
+            return HCCL_E_AGAIN;
+        }
+        return HCCL_SUCCESS;
     }
-    commMutex_.unlock();
+    isUsed_.store(false);
     return HCCL_SUCCESS;
 }
 

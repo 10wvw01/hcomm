@@ -12,7 +12,7 @@
 #define __COLL_COMM_AICPU_MGR_H__
 
 #include "coll_comm_aicpu.h"
-#include <mutex>
+#include <atomic>
 
 class CollCommAicpuMgr {
 public:
@@ -30,7 +30,7 @@ public:
 private:
     void* oldA5Comm_{nullptr};
     std::unique_ptr<CollCommAicpu> collCommAicpu_{nullptr};
-    std::mutex commMutex_;
+    std::atomic<bool> isUsed_{false};
 };
 
 #endif // __COLL_COMM_AICPU_MGR_H__

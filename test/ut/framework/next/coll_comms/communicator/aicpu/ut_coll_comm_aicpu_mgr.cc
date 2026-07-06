@@ -21,11 +21,11 @@ TEST_F(CollCommAicpuMgrTest, Ut_SetUsedTrue_When_Unused_Return_SUCCESS)
     mgr.SetUsed(false);
 }
 
-TEST_F(CollCommAicpuMgrTest, Ut_SetUsedTrue_When_AlreadyUsed_Return_HCCL_E_INTERNAL)
+TEST_F(CollCommAicpuMgrTest, Ut_SetUsedTrue_When_AlreadyUsed_Return_HCCL_E_AGAIN)
 {
     CollCommAicpuMgr mgr;
     EXPECT_EQ(mgr.SetUsed(true), HCCL_SUCCESS);
-    EXPECT_EQ(mgr.SetUsed(true), HCCL_E_INTERNAL);
+    EXPECT_EQ(mgr.SetUsed(true), HCCL_E_AGAIN);
     mgr.SetUsed(false);
 }
 
@@ -83,7 +83,7 @@ TEST_F(CollCommAicpuMgrTest, Ut_MultiThread_LockUnlock_Sequential)
     for (int i = 0; i < threadNum; i++) {
         threads.emplace_back([&mgr, &concurrentUsed, &maxConcurrent, iterPerThread]() {
             for (int j = 0; j < iterPerThread; j++) {
-                while (mgr.SetUsed(true) != HCCL_SUCCESS) {
+                while (mgr.SetUsed(true) == HCCL_E_AGAIN) {
                     std::this_thread::yield();
                 }
                 int cur = concurrentUsed.fetch_add(1) + 1;
