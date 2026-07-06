@@ -146,6 +146,25 @@ new_uninstall() {
         rm -rf "$latest_path"
     fi
 
+    cleanup_asccomm_ccu_residue() {
+        local root_dir="$1"
+        if [ ! -d "$root_dir" ]; then
+            return 0
+        fi
+        local residue_file
+        for residue_file in \
+            "$root_dir"/*-linux/lib64/libasccomm_ccu_dataplane.so \
+            "$root_dir"/*-linux/include/ccu/ccu_types.h \
+            "$root_dir"/*-linux/include/ccu/ccu_launch.h \
+            "$root_dir"/*-linux/include/ccu/ccu_res.h; do
+            if [ -e "$residue_file" ] || [ -L "$residue_file" ]; then
+                rm -f "$residue_file" 2> /dev/null
+            fi
+        done
+        rmdir "$root_dir"/*-linux/include/ccu 2> /dev/null
+    }
+    cleanup_asccomm_ccu_residue "$common_parse_dir"
+
     return 0
 }
 
