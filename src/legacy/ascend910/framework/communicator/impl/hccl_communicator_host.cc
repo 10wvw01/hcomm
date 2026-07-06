@@ -2215,7 +2215,7 @@ namespace hccl
     HcclResult HcclCommunicator::CreateCommCCLbuffer()
     {
         // user mem和CCL buffer互斥，不支持同时使用
-        if (isUserMemRegisted_) {
+        if (isUserMemRegistered_) {
             HCCL_ERROR("[HcclCommunicator][%s]tag[%s]The user mem has been registered, "
                 "does not support create CCL Buffer.", __func__, identifier_.c_str());
             return HCCL_E_NOT_SUPPORT;
@@ -6183,7 +6183,7 @@ namespace hccl
         opResPara_.localUsrRankId = userRank_;
         opResPara_.rankSize = userRankSize_;
 
-        bool isUseUserMem = isUserMemRegisted_ && !userMemMap_.empty();
+        bool isUseUserMem = isUserMemRegistered_ && !userMemMap_.empty();
         if (!isUseUserMem) {
             opResPara_.winSize = algResource.cclInputMem.size();
             opResPara_.localWindowsIn = reinterpret_cast<u64>(algResource.cclInputMem.ptr());
@@ -6675,7 +6675,7 @@ namespace hccl
             }
         }
         transportManager_->SetOpType(opParam.opType);
-        if (isUserMemRegisted_) {
+        if (isUserMemRegistered_) {
             // user win模式，用exchange接口建链的transport
             algResResponse.opTransportResponse = userMemTransport_;
             CHK_RET(GetRemoteUserMemResource());
@@ -8844,11 +8844,11 @@ namespace hccl
     HcclResult HcclCommunicator::RegisterCommUserMem(void* addr, u64 size, void **handle)
     {
         // user mem和ccl buffer互斥，不支持同时创建
-        if (deviceType_ != DevType::DEV_TYPE_910_93 || superPodNum_ > 1 || isUserMemRegisted_ ||
+        if (deviceType_ != DevType::DEV_TYPE_910_93 || superPodNum_ > 1 || isUserMemRegistered_ ||
             cclBufferManager_.GetInCCLbuffer().ptr() != nullptr) {
             HCCL_ERROR("[HcclCommunicator][%s]Registration user mem is not supported with the params. "
                 "Device type[%d], superPodNum[%u]; Or user mem/CCL buffer has already registered, addr[%p], "
-                "isUserMemRegisted[%d]", __func__, deviceType_, superPodNum_, addr, isUserMemRegisted_);
+                "isUserMemRegistered[%d]", __func__, deviceType_, superPodNum_, addr, isUserMemRegistered_);
             return HCCL_E_NOT_SUPPORT;
         }
         // DeviceMem::create创建的DeviceMem对象为拷贝构造，析构时不释放内存，内存由上层管理
@@ -8859,7 +8859,7 @@ namespace hccl
         userMemMap_.insert(std::make_pair(*handle, userMemPtr));
         HCCL_INFO("[HcclCommunicator][%s]Register user mem success, group[%s], handle[%p], addr[%llu], size[%llu]",
             __func__, identifier_.c_str(), *handle, reinterpret_cast<uint64_t>(addr), size);
-        isUserMemRegisted_ = true;
+        isUserMemRegistered_ = true;
         return HCCL_SUCCESS;
     }
 
@@ -8878,7 +8878,7 @@ namespace hccl
         CHK_SAFETY_FUNC_RET(memset_s(opResPara_.userMemRes, sizeof(opResPara_.userMemRes), 0,
             sizeof(opResPara_.userMemRes)));
         opResPara_.userMemType = 0;  // CCL Buffer
-        isUserMemRegisted_ = false;
+        isUserMemRegistered_ = false;
         HCCL_INFO("[HcclCommunicator][%s]Deregister mem success, group[%s], handle[%p]", __func__,
             identifier_.c_str(), handle);
         return HCCL_SUCCESS;
