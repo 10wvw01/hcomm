@@ -1158,9 +1158,9 @@ inline HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(WqeTaskArrayInfo &wqeTask
             const uint8_t wqeCode = static_cast<uint8_t>(wqeCommonPtr->opcode); // opcode来自于UdmaSqOpcode, 一定在uint8范围内
             switch (wqeCode) {
                 case UdmaSqOpcode::UDMA_OPC_READ: // UdmaSqeWrite
-                    // normal read  
-                    break;
+                    // normal read
                     ubConnLitePtr->LaunchOneWqe(&wqeTask.wqeWrite, UdmaSqOpcode::UDMA_OPC_READ);
+                    break;
                 case UdmaSqOpcode::UDMA_OPC_WRITE: // UdmaSqeWrite
                     // inline write, normal write, or write reduce
                     ubConnLitePtr->LaunchOneWqe(&wqeTask.wqeWrite, UdmaSqOpcode::UDMA_OPC_WRITE);
