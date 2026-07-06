@@ -11,12 +11,8 @@
 #include "cpu_ts_thread.h"
 #include "aicpu_ts_thread.h"
 #include "sal_pub.h"
-#include "stream_lite.h"
-#include "task_info.h"
 #include "comm_engine_utils.h"
 #include "aicpu_launch_manager.h"
-#include "profiling_handler_lite.h"
-#include "aicpu_indop_env.h"
 #include "adapter_rts_common.h"
 
 using namespace std;

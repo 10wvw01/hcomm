@@ -11,8 +11,8 @@
 #include <cstring>
 #include <memory>
 #include <vector>
-
 #include "hccl/hccl_res.h"
+
 #include "hcomm_res.h"
 #include "hcomm_res_defs.h"
 #include "hcomm_result_defs.h"
@@ -35,15 +35,15 @@
 #endif
 
 #include "../hcomm_res_mgr.h"
-
 #include "param_check_pub.h"
-#include "comm_engine_utils.h"
+#include "param_check_pub.h"
 
+#include "comm_engine_utils.h"
 #include "exception_handler.h"
 #include "hcclCommDfx.h"
 #include "hcclCommOp.h"
+
 #include "exception_handler.h"
-#include "param_check_pub.h"
 #include "channel_process.h"
 #include "launch_device.h"
 #include "endpoint_monitor.h"

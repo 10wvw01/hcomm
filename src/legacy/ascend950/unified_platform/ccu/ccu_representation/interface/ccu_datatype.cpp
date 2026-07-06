@@ -11,9 +11,9 @@
 #include "ccu_rep.h"
 #include "ccu_context_resource.h"
 #include "ccu_interface_assist.h"
-
 #include "exception_util.h"
 #include "ccu_api_exception.h"
+
 
 namespace Hccl {
 namespace CcuRep {

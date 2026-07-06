@@ -9,8 +9,8 @@
  */
 
 #include "local_ipc_rma_buffer.h"
-
 #include "rma_buffer.h"
+
 #include "exchange_ipc_buffer_dto.h"
 
 namespace Hccl {

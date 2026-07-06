@@ -11,9 +11,6 @@
 #include <algorithm>
 #include "device_capacity.h"
 #include "sal_pub.h"
-#include "adapter_hal.h"
-#include "dlhal_function.h"
-#include "adapter_rts.h"
 #include "notify_pool_impl.h"
 
 namespace hccl {
