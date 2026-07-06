@@ -25,6 +25,8 @@
 #include "device_capacity.h"
 #include "transport_pub.h"
 #include "rank_consistentcy_checker.h"
+#include "hccl_alg.h"
+#include "aicpu_operator_pub.h"
 #undef private
 #undef protected
 #include "llt_hccl_stub_pub.h"
@@ -148,4 +150,78 @@ TEST_F(HcclTransportResTest, ut_SetMachinePara_When_isNpuDirectRoceFalse_Expect_
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_NE(machinePara.qpMode, QPMode::NORMAL);
+}
+
+TEST_F(HcclTransportResTest, ut_AllocComResourceByTiling_When_AlgNameIsRunAlltoAllAivDirect_Expect_isNpuDirectRoceTrue)
+{
+    std::unique_ptr<HcclCommunicator> hcclComm(new (std::nothrow) HcclCommunicator());
+
+    HostMem combinOparaHostMem(sizeof(HcclCombinOpParam));
+    sal_memset(combinOparaHostMem.ptr(), combinOparaHostMem.size(), 0, combinOparaHostMem.size());
+    hcclComm->combinOparaMem_ = std::make_shared<HostMem>(combinOparaHostMem);
+
+    HcclCombinOpParam *combinOparaPtr = reinterpret_cast<HcclCombinOpParam *>(hcclComm->combinOparaMem_->ptr());
+    combinOparaPtr->signalInfo.aicpuNotify.cclRank = 0;
+
+    std::shared_ptr<LocalNotify> localNotify(new LocalNotify());
+    hcclComm->localAiCpuNotifyRes_.push_back(localNotify);
+
+    OpParam opParam;
+    opParam.tag = "test_tag";
+    opParam.opType = HcclCMDType::HCCL_CMD_ALLTOALL;
+
+    MOCKER_CPP(&HcclCommunicator::GetAlgInfo)
+        .stubs()
+        .will(invoke([](HcclCommunicator *self, const std::string &algConfig,
+            const std::string &tag, HcclCMDType commType,
+            std::string &algName, std::string &newTag) -> HcclResult {
+            algName = "RunAlltoAllAivDirect";
+            newTag = tag + algName + "_device";
+            return HCCL_SUCCESS;
+        }));
+
+    MOCKER_CPP(&HcclCommunicator::CreateAndGetAiCpuNotifyWithNotifyRes)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = hcclComm->AllocComResourceByTiling("AlltoAll=level1:hierarchy", &opParam);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(opParam.isNpuDirectRoce, true);
+}
+
+TEST_F(HcclTransportResTest, ut_AllocComResourceByTiling_When_AlgNameIsNotRunAlltoAllAivDirect_Expect_isNpuDirectRoceFalse)
+{
+    std::unique_ptr<HcclCommunicator> hcclComm(new (std::nothrow) HcclCommunicator());
+
+    HostMem combinOparaHostMem(sizeof(HcclCombinOpParam));
+    sal_memset(combinOparaHostMem.ptr(), combinOparaHostMem.size(), 0, combinOparaHostMem.size());
+    hcclComm->combinOparaMem_ = std::make_shared<HostMem>(combinOparaHostMem);
+
+    HcclCombinOpParam *combinOparaPtr = reinterpret_cast<HcclCombinOpParam *>(hcclComm->combinOparaMem_->ptr());
+    combinOparaPtr->signalInfo.aicpuNotify.cclRank = 0;
+
+    std::shared_ptr<LocalNotify> localNotify(new LocalNotify());
+    hcclComm->localAiCpuNotifyRes_.push_back(localNotify);
+
+    OpParam opParam;
+    opParam.tag = "test_tag";
+    opParam.opType = HcclCMDType::HCCL_CMD_ALLREDUCE;
+
+    MOCKER_CPP(&HcclCommunicator::GetAlgInfo)
+        .stubs()
+        .will(invoke([](HcclCommunicator *self, const std::string &algConfig,
+            const std::string &tag, HcclCMDType commType,
+            std::string &algName, std::string &newTag) -> HcclResult {
+            algName = "RunAllReduceRing";
+            newTag = tag + algName + "_device";
+            return HCCL_SUCCESS;
+        }));
+
+    MOCKER_CPP(&HcclCommunicator::CreateAndGetAiCpuNotifyWithNotifyRes)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = hcclComm->AllocComResourceByTiling("AllReduce=level0:ring", &opParam);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(opParam.isNpuDirectRoce, false);
 }
