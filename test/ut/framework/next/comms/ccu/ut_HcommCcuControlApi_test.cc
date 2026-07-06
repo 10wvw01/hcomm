@@ -522,7 +522,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRegister_When_AllFine_Expect_Ret
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
-// A6(v2) 端到端：注册 + 翻译 + 下发 5 个地址/数值混合加法表达式，全链路 SUCCESS
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAddrArithV2_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
@@ -535,7 +534,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAddrArithV2_When_AllFine_Expect_
     MOCKER(hrtGetDevicePhyIdByIndex).stubs()
         .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
-    constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V2;   // A6
+    constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V2;
     MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
     EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
     MockCcuChannelGetRes();
