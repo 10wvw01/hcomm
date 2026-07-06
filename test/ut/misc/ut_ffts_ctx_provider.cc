@@ -92,7 +92,7 @@ TEST_F(FftsCtxProviderTest, should_get_an_valid_ctx_given_the_op_is_send) {
     EXPECT_NE(ctx, nullptr);
 }
 
-TEST_F(FftsCtxProviderTest, should_get_an_valid_ctx_given_the_op_is_recieve) {
+TEST_F(FftsCtxProviderTest, should_get_an_valid_ctx_given_the_op_is_receive) {
     HcclOpMetaInfo meta = HcclOpMetaInfo::GetOneForReceive();
     auto ctx = fftsCtxProvider->GetFftsCtx(meta.isEnableCache, meta.GetCacheKey());
     EXPECT_NE(ctx, nullptr);
