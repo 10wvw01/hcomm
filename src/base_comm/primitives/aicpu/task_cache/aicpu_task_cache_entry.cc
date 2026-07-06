@@ -32,6 +32,7 @@ using Hccl::UdmaSqeCommon;
 using Hccl::UdmaSqeWriteWithNotify;
 using Hccl::UdmaSqeWrite;
 using Hccl::UdmaSqeRead;
+using Hccl::StreamLite;
 
 namespace hcomm {
 
@@ -1107,7 +1108,9 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t 
     // 获取DbSqe对应的sqId
     const SqeArrayInfo& sqeArrayInfo = sqeArrayInfos_[arrayIdx];
     CHK_PTR_NULL(sqeArrayInfo.aicpuTsThreadPtr);
-    const u32 sqId = sqeArrayInfo.aicpuTsThreadPtr->GetStream()->sqId();
+    StreamLite *streamLite = reinterpret_cast<StreamLite *>(sqeArrayInfo.aicpuTsThreadPtr->GetStreamLitePtr());
+    CHK_PTR_NULL(streamLite);
+    const u32 sqId = streamLite->GetSqId();
 
     HCCL_INFO("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] report %lluth DbSqe profiling in %lluth SQE array: dbSqeType[%u], taskId[%u], sqId[%u]",
         dbSqeIdx, arrayIdx, sqeHeaderPtr->type, taskId, sqId);
@@ -1248,7 +1251,9 @@ HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arra
     // 获取SQE对应的sqId
     const SqeArrayInfo& sqeArrayInfo = sqeArrayInfos_[arrayIdx];
     CHK_PTR_NULL(sqeArrayInfo.aicpuTsThreadPtr);
-    const u32 sqId = sqeArrayInfo.aicpuTsThreadPtr->GetStream()->sqId();
+    StreamLite *streamLite = reinterpret_cast<StreamLite *>(sqeArrayInfo.aicpuTsThreadPtr->GetStreamLitePtr());
+    CHK_PTR_NULL(streamLite);
+    const u32 sqId = streamLite->GetSqId();
 
     HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeProfiling_] report %lluth SQE profiling in %lluth SQE array: sqeType[%d] sqId[%d] taskId[%d]",
         sqeIdx, arrayIdx, sqeType, sqId, taskId);
