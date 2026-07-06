@@ -33,7 +33,6 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
 {
     std::vector<Hccl::Socket*> sockets;
     std::vector<u32> remoteRanks;
-    std::vector<HcommSocketRole> roles;
 
     if (channelNum == 0) {
         HCCL_INFO("[BatchExchangeAndCheckConsistency] channelNum is 0.");
@@ -50,7 +49,6 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
             HCCL_E_INTERNAL);
         sockets.push_back(socket);
         remoteRanks.push_back(remoteRank);
-        roles.push_back(hcommDescs[i].role);
     }
 
     bool isHostLoc = (channelDescs[0].localEndpoint.loc.locType == ENDPOINT_LOC_TYPE_HOST);
@@ -60,14 +58,14 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
     // host 网卡使用 Socket 同步收发接口
     if (isHostLoc && engine == COMM_ENGINE_CPU) {
         // 校验HComm信息
-        CHK_RET(CheckHcommInfo(channelDescs, hcommDescs, sockets, remoteRanks, roles, newChannels, false));
+        CHK_RET(CheckHcommInfo(channelDescs, hcommDescs, sockets, remoteRanks, newChannels, false));
         // 交换HCCL算子信息
-        CHK_RET(ExchangeUserInfo(sockets, remoteRanks, roles, collCommConfigConsistency));
+        CHK_RET(ExchangeUserInfo(sockets, remoteRanks, collCommConfigConsistency));
     } else {
         // 校验HComm信息
-        CHK_RET(CheckHcommInfo(channelDescs, hcommDescs, sockets, remoteRanks, roles, newChannels, true));
+        CHK_RET(CheckHcommInfo(channelDescs, hcommDescs, sockets, remoteRanks, newChannels, true));
         // 交换HCCL算子信息
-        CHK_RET(ExchangeUserInfoAsync(sockets, remoteRanks, roles, collCommConfigConsistency));
+        CHK_RET(ExchangeUserInfoAsync(sockets, remoteRanks, collCommConfigConsistency));
     }
     CHK_RET(collCommConfigConsistency.ResetExchangeInfo());
 
@@ -79,7 +77,6 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
     const std::vector<HcommChannelDesc> &hcommDescs,
     const std::vector<Hccl::Socket*> &sockets,
     const std::vector<u32> &remoteRanks,
-    const std::vector<HcommSocketRole> &roles,
     const std::vector<std::pair<u32, u32>> &newChannels,
     bool isAsync)
 {
@@ -89,7 +86,6 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
     u64 frameLenV2 = checker.GetCheckFrameLengthV2();
     std::vector<Hccl::Socket*> newSockets; //新建链的
     std::vector<u32> newRemoteRanks;
-    std::vector<HcommSocketRole> newRoles;
 
     for (const auto &newCh : newChannels) {
         u32 idx = newCh.first;
@@ -101,7 +97,6 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
             HCCL_E_INTERNAL);
         newSockets.push_back(socket);
         newRemoteRanks.push_back(remoteRank);
-        newRoles.push_back(hcommDescs[idx].role);
     }
     if (newChannels.size() > 0) {
         checker.SetInconsistentCheckFirstDone(false);
@@ -119,13 +114,13 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
         u32 checkSocketSize = newSockets.size();
         if (isFirst) {
             remoteFrames.resize(newSockets.size());
-            CHK_RET(BatchExchangeFixedData(newSockets, newRemoteRanks, newRoles,
+            CHK_RET(BatchExchangeFixedData(newSockets, newRemoteRanks,
                 reinterpret_cast<const u8*>(&localFrame), static_cast<u32>(frameLenV2),
                 reinterpret_cast<u8*>(remoteFrames.data()), static_cast<u32>(frameLenV2), isAsync));
         } else {
             checkSocketSize = sockets.size();
             remoteFrames.resize(sockets.size());
-            CHK_RET(BatchExchangeFixedData(sockets, remoteRanks, roles,
+            CHK_RET(BatchExchangeFixedData(sockets, remoteRanks,
                 reinterpret_cast<const u8*>(&localFrame), static_cast<u32>(frameLenV2),
                 reinterpret_cast<u8*>(remoteFrames.data()), static_cast<u32>(frameLenV2), isAsync));
         }
@@ -143,11 +138,8 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
 HcclResult ExchangeInfoMgr::ExchangeUserInfo(
     const std::vector<Hccl::Socket*> &sockets,
     const std::vector<u32> &remoteRanks,
-    const std::vector<HcommSocketRole> &roles,
     hccl::CollCommConfigConsistency &collCommConfigConsistency)
 {
-    (void)roles;
-
     u32 localExchangeInfoLen = collCommConfigConsistency.GetExchangeInfoLen();
     if (localExchangeInfoLen == 0) {
         HCCL_INFO("[ExchangeUserInfo] localExchangeInfoLen is 0.");
@@ -188,7 +180,6 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfo(
 HcclResult ExchangeInfoMgr::ExchangeUserInfoAsync(
     const std::vector<Hccl::Socket*> &sockets,
     const std::vector<u32> &remoteRanks,
-    const std::vector<HcommSocketRole> &roles,
     CollCommConfigConsistency &collCommConfigConsistency)
 {
     u32 localExchangeInfoLen = collCommConfigConsistency.GetExchangeInfoLen();
@@ -198,39 +189,23 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoAsync(
     }
     // 交换infoLen
     std::vector<u32> remoteExchangeInfoLens(sockets.size(), 0);
-    CHK_RET(BatchExchangeFixedData(sockets, remoteRanks, roles,
+    CHK_RET(BatchExchangeFixedData(sockets, remoteRanks,
         reinterpret_cast<const u8*>(&localExchangeInfoLen), sizeof(u32),
         reinterpret_cast<u8*>(remoteExchangeInfoLens.data()), sizeof(u32), true));
 
     // 交换info数据（长度可能不同，需逐个收发）
     std::vector<std::vector<u8>> remoteUserDatas(sockets.size());
-    // SERVER先Recv/CLIENT先Send
+    // 建链串行，统一先发后收
     for (u32 i = 0; i < sockets.size(); i++) {
-        if (roles[i] == HCOMM_SOCKET_ROLE_SERVER) {
-            remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
-            sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
-        } else {
-            std::vector<u8> exchangeBuf;
-            collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
-            sockets[i]->SendAsync(exchangeBuf.data(), localExchangeInfoLen);
-        }
-    }
-    CHK_RET(WaitActiveAsyncComplete(sockets, remoteRanks, roles,
-        remoteExchangeInfoLens, localExchangeInfoLen, true));
+        std::vector<u8> exchangeBuf;
+        collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
+        sockets[i]->SendAsync(exchangeBuf.data(), localExchangeInfoLen);
 
-    // SERVER再Send/CLIENT再Recv
-    for (u32 i = 0; i < sockets.size(); i++) {
-        if (roles[i] == HCOMM_SOCKET_ROLE_SERVER) {
-            std::vector<u8> exchangeBuf;
-            collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
-            sockets[i]->SendAsync(exchangeBuf.data(), localExchangeInfoLen);
-        } else {
-            remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
-            sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
-        }
+        remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
+        sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
     }
-    CHK_RET(WaitActiveAsyncComplete(sockets, remoteRanks, roles,
-        remoteExchangeInfoLens, localExchangeInfoLen, false));
+    CHK_RET(WaitActiveAsyncComplete(sockets, remoteRanks,
+        remoteExchangeInfoLens, localExchangeInfoLen));
 
     // 存储对端交换信息
     for (u32 i = 0; i < sockets.size(); i++) {
@@ -247,7 +222,6 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoAsync(
 HcclResult ExchangeInfoMgr::BatchExchangeFixedData(
     const std::vector<Hccl::Socket*> &sockets,
     const std::vector<u32> &remoteRanks,
-    const std::vector<HcommSocketRole> &roles,
     const u8 *sendData, u32 sendLen,
     u8 *recvData, u32 recvLen, bool isAsync)
 {
@@ -263,23 +237,10 @@ HcclResult ExchangeInfoMgr::BatchExchangeFixedData(
     }
 
     CHK_RET(WaitAllAsyncComplete(sockets, remoteRanks));
-    // SERVER先Recv/CLIENT先Send
+    // 建链串行，统一先发后收
     for (u32 i = 0; i < sockets.size(); i++) {
-        if (roles[i] == HCOMM_SOCKET_ROLE_SERVER) {
-            sockets[i]->RecvAsync(recvData + i * recvLen, recvLen);
-        } else {
-            sockets[i]->SendAsync(sendData, sendLen);
-        }
-    }
-    CHK_RET(WaitAllAsyncComplete(sockets, remoteRanks));
-
-    // SERVER再Send/CLIENT再Recv
-    for (u32 i = 0; i < sockets.size(); i++) {
-        if (roles[i] == HCOMM_SOCKET_ROLE_SERVER) {
-            sockets[i]->SendAsync(sendData, sendLen);
-        } else {
-            sockets[i]->RecvAsync(recvData + i * recvLen, recvLen);
-        }
+        sockets[i]->SendAsync(sendData, sendLen);
+        sockets[i]->RecvAsync(recvData + i * recvLen, recvLen);
     }
     CHK_RET(WaitAllAsyncComplete(sockets, remoteRanks));
 
@@ -338,19 +299,13 @@ HcclResult ExchangeInfoMgr::WaitAllAsyncComplete(
 HcclResult ExchangeInfoMgr::WaitActiveAsyncComplete(
     const std::vector<Hccl::Socket*> &sockets,
     const std::vector<u32> &remoteRanks,
-    const std::vector<HcommSocketRole> &roles,
     const std::vector<u32> &remoteExchangeInfoLens,
-    u32 localExchangeInfoLen,
-    bool isFirstPass)
+    u32 localExchangeInfoLen)
 {
     std::vector<Hccl::Socket*> activeSockets;
     std::vector<u32> activeRanks;
     for (u32 i = 0; i < sockets.size(); i++) {
-        bool isActive = isFirstPass
-            ? (roles[i] == HCOMM_SOCKET_ROLE_SERVER && remoteExchangeInfoLens[i] > 0) ||
-              (roles[i] != HCOMM_SOCKET_ROLE_SERVER && localExchangeInfoLen > 0)
-            : (roles[i] == HCOMM_SOCKET_ROLE_SERVER && localExchangeInfoLen > 0) ||
-              (roles[i] != HCOMM_SOCKET_ROLE_SERVER && remoteExchangeInfoLens[i] > 0);
+        bool isActive = (localExchangeInfoLen > 0) ||  (remoteExchangeInfoLens > 0);
         if (isActive) {
             activeSockets.push_back(sockets[i]);
             activeRanks.push_back(remoteRanks[i]);
