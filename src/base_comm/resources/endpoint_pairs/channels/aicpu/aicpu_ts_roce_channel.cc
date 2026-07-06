@@ -191,7 +191,7 @@ HcclResult AicpuTsRoceChannel::ParseInputParam()
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsRoceChannel::BuildDataSocket()
+HcclResult AicpuTsRoceChannel::BuildDataSocketObjectOnly()
 {
     HCCL_INFO("[AicpuTsRoceChannel][%s] BuildDataSocket start", SocketRoleTag());
     auto *roceEp = dynamic_cast<AicpuTsRoceEndpoint *>(reinterpret_cast<Endpoint *>(endpointHandle_));
@@ -214,7 +214,7 @@ HcclResult AicpuTsRoceChannel::BuildDataSocket()
         SocketRoleTag(), machinePara_.localIpAddr.GetReadableIP(), remoteIp.GetReadableIP(), port, socketTag.c_str());
 
     if (isLocalIpClient_) {
-        CHK_RET(BuildClientDataSocket(netDevCtx, remoteIp, port, socketTag));
+        CHK_RET(BuildClientDataSocketNb(netDevCtx, remoteIp, port, socketTag));
     } else {
         CHK_RET(BuildServerDataSocket(roceEp, remoteIp, port, socketTag));
     }
@@ -243,6 +243,20 @@ HcclResult AicpuTsRoceChannel::BuildClientDataSocket(HcclNetDevCtx netDevCtx, co
         return waitRet;
     }
     HCCL_INFO("[AicpuTsRoceChannel][client] BuildDataSocket TCP link ready");
+    return HCCL_SUCCESS;
+}
+
+HcclResult AicpuTsRoceChannel::BuildClientDataSocketNb(HcclNetDevCtx netDevCtx, const hccl::HcclIpAddress &remoteIp,
+    uint32_t port, const std::string &socketTag)
+{
+    HCCL_INFO("[AicpuTsRoceChannel][client] BuildDataSocketNb connect to server");
+    EXCEPTION_CATCH(dataSocket_ = std::make_shared<hccl::HcclSocket>(socketTag, netDevCtx, remoteIp, port,
+                         hccl::HcclSocketRole::SOCKET_ROLE_CLIENT),
+        return HCCL_E_PTR);
+    CHK_SMART_PTR_NULL(dataSocket_);
+    CHK_RET(dataSocket_->Init());
+    CHK_RET(dataSocket_->Connect());
+    HCCL_INFO("[AicpuTsRoceChannel][client] BuildDataSocketNb TCP link ready");
     return HCCL_SUCCESS;
 }
 
@@ -378,10 +392,40 @@ HcclResult AicpuTsRoceChannel::Init()
 {
     HCCL_INFO("[AicpuTsRoceChannel] Init start");
     CHK_RET(ParseInputParam());
-    CHK_RET(BuildDataSocket());
-    CHK_RET(BuildDispatcherAndTransport());
+    CHK_RET(BuildDataSocketObjectOnly());
+    roceStatus_ = RoceStatus::SOCKET_CONNECTING;
     HCCL_INFO("[AicpuTsRoceChannel][%s] Init success", SocketRoleTag());
     return HCCL_SUCCESS;
+}
+
+ChannelStatus AicpuTsRoceChannel::GetStatus() {
+    switch (roceStatus_) {
+    case RoceStatus::INIT:
+        return ChannelStatus::INIT;
+    case RoceStatus::SOCKET_CONNECTING:
+        if (dataSocket_->GetStatus() == hccl::HcclSocketStatus::SOCKET_OK) {
+            roceStatus_ = RoceStatus::SOCKET_OK;
+            return GetStatus();
+        }
+        if (dataSocket_->GetStatus() == hccl::HcclSocketStatus::SOCKET_TIMEOUT
+            || dataSocket_->GetStatus() == hccl::HcclSocketStatus::SOCKET_ERROR) {
+            roceStatus_ = RoceStatus::FAILED;
+            return ChannelStatus::SOCKET_TIMEOUT;
+        }
+        return ChannelStatus::INIT; // socket尚未建立连接
+    case RoceStatus::SOCKET_OK:
+        if (BuildDispatcherAndTransport() == HCCL_SUCCESS) {
+            roceStatus_ = RoceStatus::READY;
+            return ChannelStatus::READY;
+        }
+        roceStatus_ = RoceStatus::FAILED;
+        return ChannelStatus::FAILED;
+    case RoceStatus::READY:
+        return ChannelStatus::READY;
+    case RoceStatus::FAILED:
+        return ChannelStatus::FAILED;
+    }
+    return ChannelStatus::INIT;
 }
 
 HcommChannelKind AicpuTsRoceChannel::GetChannelKind() const
@@ -404,14 +448,6 @@ HcclResult AicpuTsRoceChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteM
     (void)memNum;
     HCCL_DEBUG("[AicpuTsRoceChannel][%s] GetRemoteMems not supported for AICPU TS RoCE channel", SocketRoleTag());
     return HCCL_E_NOT_SUPPORT;
-}
-
-ChannelStatus AicpuTsRoceChannel::GetStatus()
-{
-    if (inited_) {
-        return ChannelStatus::READY;
-    }
-    return ChannelStatus::INIT;
 }
 
 // 单边通信暂未使用，接口先保留但返回不支持
