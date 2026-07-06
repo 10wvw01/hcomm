@@ -2626,42 +2626,6 @@ void RsMemorizeSignalFailed(struct RsConnInfo *conn)
     RsMemorizeSignalIfDone(conn);  /* 置 failed 后调 IfDone 触发回传 */
 }
 
-/* SERVER memorize 查询无 conn 时调：创建 pending 节点挂 memorizePendingList。
-   ctx 含 sendBuf/sendLen/asyncInfo，accept 时 PendingCheck 匹配后触发 callback。
-   tag 来自查询的 conn[0].tag，用于 accept 时按 tag 匹配。 */
-RS_ATTRI_VISI_DEF int RsMemorizePendingRegister(const char *tag, void *sendBuf,
-    unsigned int sendLen, void *asyncInfo)
-{
-    struct RsMemorizeCtx *ctx = NULL;
-    struct RsConnInfo *pending = NULL;
-    unsigned int chipId = 0;
-
-    if (tag == NULL || sendBuf == NULL || asyncInfo == NULL || gRsCb == NULL) {
-        return -EINVAL;
-    }
-    chipId = gRsCb->chipId;
-
-    ctx = (struct RsMemorizeCtx *)calloc(1, sizeof(struct RsMemorizeCtx));
-    CHK_PRT_RETURN(ctx == NULL, hccp_err("[memorize]calloc pending ctx failed"), -ENOMEM);
-    RsMemorizeCtxInit(ctx, 1, chipId, sendBuf, sendLen, asyncInfo);
-
-    pending = (struct RsConnInfo *)calloc(1, sizeof(struct RsConnInfo));
-    if (pending == NULL) {
-        RsMemorizeCtxCleanup(ctx, NULL);
-        free(ctx);
-        return -ENOMEM;
-    }
-    (void)strncpy(pending->tag, tag, SOCK_CONN_TAG_SIZE - 1);
-    pending->memorizeCtx = ctx;
-
-    RS_PTHREAD_MUTEX_LOCK(&gRsCb->connCb.connMutex);
-    RsListAddTail(&pending->list, &gRsCb->connCb.memorizePendingList);
-    RS_PTHREAD_MUTEX_ULOCK(&gRsCb->connCb.connMutex);
-
-    hccp_info("[memorize][device] pending registered, tag:%s", tag);
-    return 0;
-}
-
 /* accept 创建 server conn 后调：遍历 memorizePendingList 按 tag 匹配。
    命中则把 pending 的 ctx 绑定到新 conn，触发 SignalIfDone → callback → push back host。
    必须锁外调 SignalIfDone（callback 链取 connMutex，避免死锁）。 */
@@ -2739,23 +2703,35 @@ RS_ATTRI_VISI_DEF int RsMemorizeSocketQuery(uint32_t role, struct SocketFdData c
         return -EINVAL;
     }
     if (gRsCb != NULL) {
-        chipId = gRsCb->chipId;  /* device 侧全局唯一 chipId */
+        chipId = gRsCb->chipId;
     }
 
-    /* 按 tag 找 conn 节点；找不到说明没建链（还没下发 RA_RS_SOCKET_CONN） */
     ctx = (struct RsMemorizeCtx *)calloc(1, sizeof(struct RsMemorizeCtx));
     CHK_PRT_RETURN(ctx == NULL, hccp_err("[memorize]calloc memorizeCtx failed"), -ENOMEM);
-
     RsMemorizeCtxInit(ctx, num, chipId, sendBuf, sendLen, asyncInfo);
 
     ret = RsMemorizeCtxAssociate(ctx, conn[0].tag);
-    if (ret != 0) {
-        /* 没建链（conn 不存在）→ 清理 ctx，返回错误，adapter 立即回传 */
-        RsMemorizeCtxCleanup(ctx, NULL);
-        free(ctx);
-        return -ENOTCONN;
+    if (ret == 0) {
+        return 0;
     }
 
-    /* 正在建链 → ctx 已关联到 RsConnInfo，sendBuf 所有权转交 ctx，返回 0（adapter 见 0 不回传） */
-    return 0;
+    if (role == RS_CONN_ROLE_SERVER && gRsCb != NULL) {
+        struct RsConnInfo *pending = (struct RsConnInfo *)calloc(1, sizeof(struct RsConnInfo));
+        if (pending == NULL) {
+            RsMemorizeCtxCleanup(ctx, NULL);
+            free(ctx);
+            return -ENOMEM;
+        }
+        (void)strncpy(pending->tag, conn[0].tag, SOCK_CONN_TAG_SIZE - 1);
+        pending->memorizeCtx = ctx;
+        RS_PTHREAD_MUTEX_LOCK(&gRsCb->connCb.connMutex);
+        RsListAddTail(&pending->list, &gRsCb->connCb.memorizePendingList);
+        RS_PTHREAD_MUTEX_ULOCK(&gRsCb->connCb.connMutex);
+        hccp_info("[memorize][device] pending registered, tag:%s", conn[0].tag);
+        return 0;
+    }
+
+    RsMemorizeCtxCleanup(ctx, NULL);
+    free(ctx);
+    return -ENOTCONN;
 }
