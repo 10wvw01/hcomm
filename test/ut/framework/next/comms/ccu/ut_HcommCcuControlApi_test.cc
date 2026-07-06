@@ -1244,13 +1244,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAllGatherMesh1dMem2Mem_When_AllF
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
-// ============================================================================
-// Relational condition (<, <=, >, >=) tests
-// ----------------------------------------------------------------------------
-// LT/LE/GT/GE 关系跳转 rep 的 supportCcuV1=false，仅 V2 translator 有真实翻译，
-// 故正向用例必须走 CCU_V2；负向用例（V1）预期 RegisterEnd 失败。
-// ============================================================================
-
 #define CCU_RELATIONAL_V2_KERNEL_TEST(testName, demoFunc, argType, argInit)                                 \
 TEST_F(HcommCcuControlApiTest, testName)                                                                    \
 {                                                                                                           \
