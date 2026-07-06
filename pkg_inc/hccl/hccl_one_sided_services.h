@@ -136,7 +136,7 @@ extern HcclResult HcclBatchGet(HcclComm comm, u32 remoteRank, HcclOneSideOpDesc*
  * @param arraySize [input]memInfoArray数组的长度
  * @return HcclResult
  */
-extern HcclResult HcclRemapRegistedMemory(HcclComm *comm, CommMem *memInfoArray, u64 commSize, u64 arraySize);
+extern HcclResult HcclRemapRegisteredMemory(HcclComm *comm, CommMem *memInfoArray, u64 commSize, u64 arraySize);
 
 /**
  * @brief 进程粒度注册内存
