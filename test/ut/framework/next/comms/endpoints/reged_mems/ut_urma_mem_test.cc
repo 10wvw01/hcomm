@@ -188,3 +188,16 @@ TEST_F(UrmaRegedMemMgrTest, Ut_MemoryExport_When_MemHandleUnregistered_Expect_No
     EXPECT_EQ(memDesc, nullptr);
     EXPECT_EQ(memDescLen, 0U);
 }
+
+TEST_F(UrmaRegedMemMgrTest, Ut_GetParamsFromMemDesc_When_DescLenTooSmall_Expect_Return_Error)
+{
+    UbRegedMemMgr ubRegedMemMgr{};
+    EndpointDesc endpointDesc{};
+    Hccl::ExchangeUbBufferDto dto{};
+    char buffer[sizeof(EndpointDesc)] = {};
+    uint32_t descLen = static_cast<uint32_t>(sizeof(EndpointDesc) - 1U);
+
+    HcclResult ret = ubRegedMemMgr.GetParamsFromMemDesc(buffer, descLen, endpointDesc, dto);
+
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}

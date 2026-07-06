@@ -112,6 +112,12 @@ HcclResult UbRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc, void *me
 HcclResult UbRegedMemMgr::GetParamsFromMemDesc(const void *memDesc, uint32_t descLen, 
                                                 EndpointDesc &endpointDesc, Hccl::ExchangeUbBufferDto &dto) 
 {
+    if (descLen < sizeof(EndpointDesc)) {
+        HCCL_ERROR("[UbRegedMemMgr][GetParamsFromMemDesc] [%s] descLen[%u] is too small. aim size:[%zu]",
+            __func__, descLen, sizeof(EndpointDesc));
+        return HCCL_E_INTERNAL;
+    }
+
     const char *description = static_cast<const char *>(memDesc);
 
     // 从memDesc末尾提取EndpointDesc
