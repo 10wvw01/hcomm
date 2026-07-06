@@ -2371,7 +2371,7 @@ TEST_F(OneSidedSt, ut_one_sided_service_BatchPut_Rma_Buffer_test)
     GlobalMockObject::verify();
 }
 #if 0 //执行失败ut_opbase_test.json
-TEST_F(OneSidedSt, ut_one_sided_service_mem_RemapRegistedMemory_roce_01)
+TEST_F(OneSidedSt, ut_one_sided_service_mem_RemapRegisteredMemory_roce_01)
 {
     typedef HcclResult (*HcclOneSideServiceCallBack)(std::unique_ptr<hccl::IHcclOneSidedService> &,
     std::unique_ptr<hccl::HcclSocketManager> &, std::unique_ptr<hccl::NotifyPool> &);
@@ -2469,7 +2469,7 @@ TEST_F(OneSidedSt, ut_one_sided_service_mem_RemapRegistedMemory_roce_01)
     .expects(atMost(10))
     .will(returnValue(0));
 
-    ret = HcclRemapRegistedMemory(comm, memInfoArray, 1, 2);
+    ret = HcclRemapRegisteredMemory(comm, memInfoArray, 1, 2);
     EXPECT_EQ(ret, HCCL_E_PTR);
 
     for (int j = 0; j < 1; j++) {
@@ -2488,7 +2488,7 @@ TEST_F(OneSidedSt, ut_one_sided_service_mem_RemapRegistedMemory_roce_01)
 
 }
 
-TEST_F(OneSidedSt, ut_one_sided_service_mem_RemapRegistedMemory_roce_02)
+TEST_F(OneSidedSt, ut_one_sided_service_mem_RemapRegisteredMemory_roce_02)
 {
     typedef HcclResult (*HcclOneSideServiceCallBack)(std::unique_ptr<hccl::IHcclOneSidedService> &,
     std::unique_ptr<hccl::HcclSocketManager> &, std::unique_ptr<hccl::NotifyPool> &);
@@ -2586,7 +2586,7 @@ TEST_F(OneSidedSt, ut_one_sided_service_mem_RemapRegistedMemory_roce_02)
     MOCKER_CPP(&LocalRdmaRmaBuffer::Remap)
     .stubs()
     .will(returnValue(HCCL_SUCCESS));
-    ret = HcclRemapRegistedMemory(comm, memInfoArray, 1, 2);
+    ret = HcclRemapRegisteredMemory(comm, memInfoArray, 1, 2);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     for (int j = 0; j < 1; j++) {
