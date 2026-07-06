@@ -67,7 +67,7 @@ typedef struct {
     uint32_t addrOffset;
     uint32_t ccuBufferOffset;
     uint32_t eventOffset;
-    uint32_t xnOffset; // 仅 960 有效，950 忽略
+    uint32_t xnOffset;
 } CcuLoopGroupConfig;
 
 typedef uint64_t CcuInsHandle;

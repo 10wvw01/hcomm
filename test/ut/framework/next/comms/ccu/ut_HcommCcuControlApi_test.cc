@@ -258,7 +258,6 @@ TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V2_Expect_Success)
     MOCKER(hrtGetDevicePhyIdByIndex).stubs()
         .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
-    // 960 走 V2 翻译流程，资源版本需为 CCU_V2
     constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V2;
     MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
     EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
@@ -352,7 +351,6 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopCompatGroupApi_When_V2_Expect_Success)
     MOCKER(hrtGetDevicePhyIdByIndex).stubs()
         .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
-    // 旧双 Variable 构造走 V2 兼容翻译，资源版本需为 CCU_V2
     constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V2;
     MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
     EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
@@ -401,7 +399,6 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopConfigGroupApi_When_V2_Expect_Success)
     MOCKER(hrtGetDevicePhyIdByIndex).stubs()
         .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
-    // config 构造走 V2 翻译，资源版本需为 CCU_V2
     constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V2;
     MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
     EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
@@ -522,7 +519,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRegister_When_AllFine_Expect_Ret
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
-// A6(v2) 端到端：注册 + 翻译 + 下发 5 个地址/数值混合加法表达式，全链路 SUCCESS
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAddrArithV2_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
@@ -535,7 +531,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAddrArithV2_When_AllFine_Expect_
     MOCKER(hrtGetDevicePhyIdByIndex).stubs()
         .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
-    constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V2;   // A6
+    constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V2;
     MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
     EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
     MockCcuChannelGetRes();
@@ -1311,13 +1307,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAllGatherMesh1dMem2Mem_When_AllF
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
-
-// ============================================================================
-// Relational condition (<, <=, >, >=) tests
-// ----------------------------------------------------------------------------
-// LT/LE/GT/GE 关系跳转 rep 的 supportCcuV1=false，仅 V2 translator 有真实翻译，
-// 故正向用例必须走 CCU_V2；负向用例（V1）预期 RegisterEnd 失败。
-// ============================================================================
 
 #define CCU_RELATIONAL_V2_KERNEL_TEST(testName, demoFunc, argType, argInit)                                 \
 TEST_F(HcommCcuControlApiTest, testName)                                                                    \

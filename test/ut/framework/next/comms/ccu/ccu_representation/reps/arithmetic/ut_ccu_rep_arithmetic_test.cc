@@ -576,9 +576,6 @@ TEST_F(CcuOperatorTest, VariableEqualImmediate)
     EXPECT_EQ(op.rhs, 200);
 }
 
-// ===== A6(v2) 新增：5 个混合加法 subType 的 Translate 断言 =====
-// v2 用统一的 CcuV2::Add(parMode=1) / AddI(parMode=0，xmId=立即数)，
-// Address/Variable 都当作 XN 寄存器编号(xdId/xnId/xmId)。
 class CcuRepAddV2Test : public ::testing::Test {
 protected:
     CcuInstr instr {};
@@ -592,7 +589,6 @@ protected:
     }
 };
 
-// 案例1: addr = addr + imm
 TEST_F(CcuRepAddV2Test, Translate_AddrPlusImmToAddr)
 {
     Address addrC, addrA;
@@ -610,7 +606,6 @@ TEST_F(CcuRepAddV2Test, Translate_AddrPlusImmToAddr)
     EXPECT_EQ(instr.v2.operate.xmId, imm);
 }
 
-// 案例2: addr = var + var
 TEST_F(CcuRepAddV2Test, Translate_VarPlusVarToAddr)
 {
     Address addrC;
@@ -629,7 +624,6 @@ TEST_F(CcuRepAddV2Test, Translate_VarPlusVarToAddr)
     EXPECT_EQ(instr.v2.operate.xmId, varB.Id());
 }
 
-// 案例3: addr = var + imm
 TEST_F(CcuRepAddV2Test, Translate_VarPlusImmToAddr)
 {
     Address addrC;
@@ -648,7 +642,6 @@ TEST_F(CcuRepAddV2Test, Translate_VarPlusImmToAddr)
     EXPECT_EQ(instr.v2.operate.xmId, imm);
 }
 
-// 案例4: var = addr + imm
 TEST_F(CcuRepAddV2Test, Translate_AddrPlusImmToVar)
 {
     Variable varC;
@@ -667,7 +660,6 @@ TEST_F(CcuRepAddV2Test, Translate_AddrPlusImmToVar)
     EXPECT_EQ(instr.v2.operate.xmId, imm);
 }
 
-// 案例5: var = addr + addr
 TEST_F(CcuRepAddV2Test, Translate_AddrPlusAddrToVar)
 {
     Variable varC;
