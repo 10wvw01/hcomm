@@ -83,35 +83,6 @@ int GetTopoFilePathFromFile(const char* filePath, char* topoFilePath, size_t buf
     return ret;
 }
 
-typedef struct closPorts
-{
-    unsigned int mainboardId;
-    int dieId;
-    int ports[32];
-    int portCnt;
-}ClosPortMap;
-
-/**
- * 固定写死每种产品类型的端口
- */
-static ClosPortMap closPortMap[2] = {
-    {MAIN_BOARD_ID_SERVER_TYPE1, 0, {4,5,6,7}, 4},
-    {MAIN_BOARD_ID_SERVER_TYPE1, 1, {5,6}, 2},
-};
-
-int TopoGetClosPort(unsigned int mainboardId, int dieId, int *ports, int *portCnt)
-{
-    int size = sizeof(closPortMap) / sizeof(ClosPortMap);
-    for (int i = 0; i < size; ++i) {
-        if (mainboardId == closPortMap[i].mainboardId && dieId == closPortMap[i].dieId) {
-            memcpy_s(ports, (*portCnt), closPortMap[i].ports, closPortMap[i].portCnt);
-            *portCnt = closPortMap[i].portCnt;
-            return 0;
-        }
-    }
-    return 0;
-}
-
 #define MAX_DRIVER_INSTALL_PATH (128)
 
 int TopoGetFilePath(unsigned mainboard_id, char* buf_size, size_t buf_len)
