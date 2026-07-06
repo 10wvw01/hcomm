@@ -16,6 +16,9 @@
 #include "ccu_log.h"
 #include "exception_handler.h"
 
+static_assert(CCU_RES_TYPE_COUNT == static_cast<size_t>(Hccl::ResType::__COUNT__),
+    "CCU_RES_TYPE_COUNT must match Hccl::ResType::__COUNT__");
+
 CcuResult CcuResDesc::SetResNum(Hccl::ResType resType, uint32_t num)
 {
     if (!IsValidResType(resType)) {
