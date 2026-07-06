@@ -70,7 +70,6 @@ constexpr uint32_t TEMP_DEV_TYPE_DPU = 0; // 临时适配，后续rts接口上�
 static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域数量
 
 
-
 // 支持零拷贝算子的白名单
 std::set<OpType> opWhiteSet = {
     OpType::BROADCAST,
@@ -513,7 +512,7 @@ void CommunicatorImpl::ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtS
     auto &opbaseStream = GetStreamManager().opbase;
     auto  mStream      = params.isSlave ? opbaseStream->GetSlave(slaveIndex)->GetPtr() : stream;
     u32   streamNum    = params.count.size();
-    
+
     if (streamNum > 1) {
         timeout = notifyTimeoutCfg.GetNotifyTimeout();
         mStreamId = params.isSlave ? opbaseStream->GetSlave(slaveIndex++)->GetId() : HrtGetStreamId(mStream);
