@@ -28,7 +28,7 @@ public:
     Socket(SocketHandle socketHandle, IpAddress localIp, u32 listenPort, IpAddress remoteIp, const std::string &tag,
            SocketRole role, NicType nicType)
         : socketHandle(socketHandle), localIp(localIp), listenPort(listenPort), remoteIp(remoteIp), tag(tag),
-          role(role), nicType(nicType)
+          role(role), nicType(nicType), asyncQueryEnabled(nicType == NicType::DEVICE_NIC_TYPE)
     {
     }
 
@@ -117,10 +117,11 @@ private:
 
     RequestHandle reqHandle{0};
 
-    /* memorize 查询：首次下发异步查询创建 reqHandle，后续查本地 isDone。
-       memorizeSocketInfo 存查询条件 + device 回传结果（Handle 异步回填 fd/status）。 */
-    RequestHandle memorizeReqHandle{0};
-    struct SocketInfoT memorizeSocketInfo{};
+    /* 异步查询能力：asyncQueryEnabled=true 时走异步查询（device 主动上报），
+       asyncQueryHandle/asyncQueryResult 由 adapter 层 RaQuerySocketAsync 管理。 */
+    bool asyncQueryEnabled{false};
+    RequestHandle asyncQueryHandle{0};
+    struct SocketInfoT asyncQueryResult{};
 
     void *sendDataBuff{nullptr};         // 发送缓冲区的起始地址，需要调用方保证内存生命周期
     unsigned long long sendSize{0};      // 调用Send接口入参，返回接口调用后实际发送的数据量
@@ -133,6 +134,7 @@ private:
     u32                totalRecvSize{0}; // 接受缓冲区已接受总数据量
 
     void GetOneSocket();
+    void GetOneSocketAsync(RaSocketGetParam& param);
 
     bool CheckStartRequestResult();
     bool CheckSendRequestResult();
