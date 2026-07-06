@@ -1,0 +1,5 @@
+build_mock/
+build_vm/
+build_st/
+*.o
+*.so
