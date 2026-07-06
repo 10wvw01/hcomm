@@ -10,7 +10,6 @@
 
 #include "task_service.h"
 #include <algorithm>
-#include "acl/acl_rt.h"
 #include "log.h"
 #include <thread>
 #include <chrono>
@@ -61,6 +60,9 @@ HcclResult TaskService::TaskUnRegister(std::string taskType)
 
 HcclResult TaskService::TaskProfRegister(ProfCallbackTemplate profCallback)
 {
+    if (profCallback_ != nullptr) {
+        return HCCL_SUCCESS;
+    }
     profCallback_ = profCallback;
     return HCCL_SUCCESS;
 }

@@ -18,6 +18,7 @@ set(src_to_test_list
     ut_HcclCommEngineCtx_API_test.cc
     ut_HcclCommGetHandleWithName_API_test.cc
     ut_HcclCommGetStatus_API_test.cc
+    ut_HcclCommRegCommStateCallback_API_test.cc
     ut_HcclCommInitAll_API_test.cc
     ut_HcclCommInitClusterInfoConfig_API_test.cc
     ut_HcclCommInitClusterInfo_API_test.cc
@@ -69,7 +70,7 @@ target_compile_options(hccl_utest_framework_communicator PRIVATE
 )
 
 target_link_libraries(hccl_utest_framework_communicator PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:intf_llt_pub>
     $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
