@@ -108,8 +108,8 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     // 3. 准备参数并 append
     HcclP2pKernelParam params;
     params.sendRecvThread = sendRecvThread;
-    memset_s(params.opParams, P2P_MAX_ARG_SIZE, 0, P2P_MAX_ARG_SIZE);
-    memcpy_s(params.opParams, P2P_MAX_ARG_SIZE, funcArgs, argSize);
+    CHK_SAFETY_FUNC_RET(memset_s(params.opParams, P2P_MAX_ARG_SIZE, 0, P2P_MAX_ARG_SIZE));
+    CHK_SAFETY_FUNC_RET(memcpy_s(params.opParams, P2P_MAX_ARG_SIZE, funcArgs, argSize));
 
     aclrtParamHandle paraHandle;
     ret = aclrtKernelArgsAppend(argsHandle, &params, sizeof(HcclP2pKernelParam), &paraHandle);
@@ -259,6 +259,10 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const 
         HCCL_ERROR("[HcclAicpuKernelLaunch] args is null but argSize[%u] > 0", argSize);
         return HCCL_E_PTR;
     }
+    if (argSize > P2P_MAX_ARG_SIZE) {
+        HCCL_ERROR("[HcclAicpuKernelLaunch] argSize[%u] over P2P_MAX_ARG_SIZE", argSize);
+        return HCCL_E_PARA;
+    }
 
     HCCL_INFO("[HcclAicpuKernelLaunch] opDescType[%u], kernelSo[%s], kernelFuncName[%s], argSize[%u], "
               "aicpuThreadHandle[%lu], hcclGroupDepth[%d]",
@@ -268,19 +272,15 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const 
         hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
         CollComm *collComm = hcclComm->GetCollComm();
         CHK_PTR_NULL(collComm);
-        if (argSize > P2P_MAX_ARG_SIZE) {
-            HCCL_ERROR("[HcclAicpuKernelLaunch] argSize[%u] over P2P_MAX_ARG_SIZE", argSize);
-            return HCCL_E_PARA;
-        }
         HCCL_INFO("[HcclAicpuKernelLaunch] group mode, add p2p task hcclGroupDepth[%d]", hcclGroupDepth);
         HcclP2pTask task;
         task.desc = opInfo->p2p;
         task.stream = opInfo->p2p.unfoldStream;
-        memcpy_s(task.funcInfo.kernelSoName, HCCL_KERNEL_SO_NAME_MAX_LEN, funcInfo->kernelSoName,
-            HCCL_KERNEL_SO_NAME_MAX_LEN);
-        memcpy_s(task.funcInfo.kernelFuncName, HCCL_KERNEL_FUNC_NAME_MAX_LEN, funcInfo->kernelFuncName,
-            HCCL_KERNEL_FUNC_NAME_MAX_LEN);
-        memcpy_s(task.args, P2P_MAX_ARG_SIZE, args, argSize);
+        CHK_SAFETY_FUNC_RET(memcpy_s(task.funcInfo.kernelSoName, HCCL_KERNEL_SO_NAME_MAX_LEN,
+            funcInfo->kernelSoName, HCCL_KERNEL_SO_NAME_MAX_LEN));
+        CHK_SAFETY_FUNC_RET(memcpy_s(task.funcInfo.kernelFuncName, HCCL_KERNEL_FUNC_NAME_MAX_LEN,
+            funcInfo->kernelFuncName, HCCL_KERNEL_FUNC_NAME_MAX_LEN));
+        CHK_SAFETY_FUNC_RET(memcpy_s(task.args, P2P_MAX_ARG_SIZE, args, argSize));
         task.argSize = argSize;
         task.usrStream = userStream;
         CHK_RET(collComm->groupScheduleMgr->AppendGroupP2pTask(comm, task, opInfo->p2p));
