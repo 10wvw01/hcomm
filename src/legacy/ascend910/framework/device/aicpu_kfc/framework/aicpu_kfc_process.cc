@@ -836,8 +836,8 @@ HcclResult ParserHcclAlgoLevel1(std::string &algoLevel, uint32_t &level, HcclAlg
         return HCCL_E_PARA;
     }
 
-    std::string orginalLevel = algoLevel.substr(0, found);
-    std::string orginalAlgo = algoLevel.substr(found + 1);
+    std::string originalLevel = algoLevel.substr(0, found);
+    std::string originalAlgo = algoLevel.substr(found + 1);
 
     const std::map<std::string, HcclAlgoType> hcclAlgoTypeMap = {
         {"null", HcclAlgoType::HCCL_ALGO_TYPE_NULL},
@@ -852,9 +852,9 @@ HcclResult ParserHcclAlgoLevel1(std::string &algoLevel, uint32_t &level, HcclAlg
         {"NA", HcclAlgoType::HCCL_ALGO_TYPE_NA},
     };
 
-    auto iterAlgoType = hcclAlgoTypeMap.find(orginalAlgo);
+    auto iterAlgoType = hcclAlgoTypeMap.find(originalAlgo);
     if (iterAlgoType == hcclAlgoTypeMap.end()) {
-        HCCL_ERROR("[Parser][HcclAlgoLevel] algo config is invalid, algo %s is not supported.", orginalAlgo.c_str());
+        HCCL_ERROR("[Parser][HcclAlgoLevel] algo config is invalid, algo %s is not supported.", originalAlgo.c_str());
         return HCCL_E_PARA;
     }
     level = HCCL_ALGO_LEVEL_1;
