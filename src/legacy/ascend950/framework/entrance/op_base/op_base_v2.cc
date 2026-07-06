@@ -1377,8 +1377,6 @@ HcclResult HcclAllocComResourceByTilingV2(HcclComm comm, void *stream, void *mc2
         communicator->GetTrace().Save(logInfo);
     }
 
-    HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
-
     HcclResult ret = communicator->AllocCommResource(mc2Tiling, commContext);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[HcclAllocComResourceByTilingV2]AllocCommResource fail, errNo[%d], commIdentifier[%s]", ret,
