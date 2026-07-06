@@ -2110,6 +2110,26 @@ RequestHandle RaGetOneSocketMemorize(u32 role, RaSocketGetParam &param, struct S
     return reinterpret_cast<RequestHandle>(raReqHandle);
 }
 
+RaSocketFdHandleParam RaQuerySocketAsync(u32 role, RaSocketGetParam &param,
+    RequestHandle &handle, struct SocketInfoT &result)
+{
+    if (handle == 0) {
+        handle = RaGetOneSocketMemorize(role, param, result);
+        return RaSocketFdHandleParam(nullptr, SOCKET_CONNECTING);
+    }
+
+    ReqHandleResult pollResult = ReqHandleResult::INVALID_PARA;
+    EXECEPTION_CATCH(pollResult = HrtRaGetAsyncReqResult(handle),
+        return RaSocketFdHandleParam(nullptr, SOCKET_CONNECT_TIMEOUT));
+
+    if (pollResult == ReqHandleResult::NOT_COMPLETED) {
+        return RaSocketFdHandleParam(nullptr, SOCKET_CONNECTING);
+    }
+
+    handle = 0;
+    return RaSocketFdHandleParam(result.fdHandle, result.status);
+}
+
 RequestHandle HrtRaSocketSendAsync(const FdHandle fdHandle, const void *data, u32 size,
     unsigned long long &sentSize)
 {
