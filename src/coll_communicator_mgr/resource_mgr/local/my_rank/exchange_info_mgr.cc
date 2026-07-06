@@ -80,7 +80,6 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
     const std::vector<std::pair<u32, u32>> &newChannels,
     bool isAsync)
 {
-    HCCL_INFO("CheckHcommInfo~~~~~~0");
     s32 deviceLogicId = 0;
     (void)hrtGetDeviceRefresh(&deviceLogicId);
     auto &checker = RankConsistencyCheckerV2::GetInstance(deviceLogicId);
@@ -201,11 +200,17 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoAsync(
         std::vector<u8> exchangeBuf;
         collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
         sockets[i]->SendAsync(exchangeBuf.data(), localExchangeInfoLen);
+    }
+    CHK_RET(WaitActiveAsyncComplete(sockets, remoteRanks,
+        remoteExchangeInfoLens, localExchangeInfoLen));
+
+    for (u32 i = 0; i < sockets.size(); i++) {
         remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
         sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
     }
     CHK_RET(WaitActiveAsyncComplete(sockets, remoteRanks,
         remoteExchangeInfoLens, localExchangeInfoLen));
+
 
     // 存储对端交换信息
     for (u32 i = 0; i < sockets.size(); i++) {
@@ -225,7 +230,6 @@ HcclResult ExchangeInfoMgr::BatchExchangeFixedData(
     const u8 *sendData, u32 sendLen,
     u8 *recvData, u32 recvLen, bool isAsync)
 {
-    HCCL_INFO("BatchExchangeFixedData~~~~~~1");
     if (!isAsync) {
         // 确保 Socket 连接完成
         CHK_RET(WaitAllAsyncComplete(sockets, remoteRanks));
@@ -241,9 +245,11 @@ HcclResult ExchangeInfoMgr::BatchExchangeFixedData(
     // 建链串行，统一先发后收
     for (u32 i = 0; i < sockets.size(); i++) {
         sockets[i]->SendAsync(sendData, sendLen);
+    }
+    CHK_RET(WaitAllAsyncComplete(sockets, remoteRanks));
+    for (u32 i = 0; i < sockets.size(); i++) {
         sockets[i]->RecvAsync(recvData + i * recvLen, recvLen);
     }
-    HCCL_INFO("BatchExchangeFixedData~~~~~~2");
     CHK_RET(WaitAllAsyncComplete(sockets, remoteRanks));
 
     return HCCL_SUCCESS;
