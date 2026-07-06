@@ -71,6 +71,13 @@ TEST_F(UtAicpuTsHcommLocalReduceOnThread, Ut_HcommLocalReduceOnThread_When_Src_I
     EXPECT_EQ(res, HCCL_E_PTR);
 }
 
+TEST_F(UtAicpuTsHcommLocalReduceOnThread, Ut_HcommLocalReduceOnThread_When_DataType_IsInvalid_Expect_ReturnIsHCCL_E_PARA)
+{
+    dataType = HCOMM_DATA_TYPE_RESERVED;
+    res = HcommLocalReduceOnThread(thread, dst, src, count, dataType, reduceOp);
+    EXPECT_EQ(res, HCCL_E_PARA);
+}
+
 TEST_F(UtAicpuTsHcommLocalReduceOnThread, Ut_HcommLocalReduceOnThread_When_CountEquals4GB_Expect_ReturnIsHCCL_SUCCESS)
 {
     uint64_t count4GB = 0x100000000ULL;

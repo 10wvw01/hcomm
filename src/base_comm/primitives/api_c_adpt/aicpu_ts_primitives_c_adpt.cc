@@ -69,6 +69,19 @@ bool IsSupportReduce(HcommDataType dataType, HcommReduceOp op)
     bool checkReduceType = (op == HCOMM_REDUCE_SUM || op == HCOMM_REDUCE_MAX || op == HCOMM_REDUCE_MIN);
     return checkDataType && checkReduceType;
 }
+
+/**
+ * @brief 校验数据类型可安全作为 SIZE_TABLE 下标
+ * @param dataType 待校验的数据类型
+ * @return HCCL_SUCCESS 表示可访问 SIZE_TABLE，HCCL_E_PARA 表示数据类型非法
+ */
+static HcclResult CheckDataTypeForSizeTable(HcommDataType dataType)
+{
+    const uint32_t dataTypeIndex = static_cast<uint32_t>(dataType);
+    CHK_PRT_RET(dataTypeIndex >= HCCL_DATA_TYPE_RESERVED,
+        HCCL_ERROR("[%s] dataType[%u] is out of range.", __func__, dataTypeIndex), HCCL_E_PARA);
+    return HCCL_SUCCESS;
+}
  
 HcclResult HcommThreadGetNotifyId(ThreadHandle thread, uint32_t notifyIdx, uint32_t *notifyId)
 {
@@ -141,6 +154,7 @@ int32_t HcommLocalReduceOnThread(ThreadHandle thread, void *dst, const void *src
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
     CHK_PTR_NULL(threadPtr);
 
+    CHK_RET(CheckDataTypeForSizeTable(dataType));
     uint64_t len = count * SIZE_TABLE[dataType];
 
     HcclResult ret = HCCL_SUCCESS;
@@ -492,6 +506,7 @@ int32_t HcommWriteReduceOnThread(ThreadHandle thread, ChannelHandle channel, voi
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
     CHK_PTR_NULL(threadPtr);
 
+    CHK_RET(CheckDataTypeForSizeTable(dataType));
     uint64_t len = count * SIZE_TABLE[dataType];
 
     HcclResult ret = HCCL_SUCCESS;
@@ -613,6 +628,7 @@ int32_t HcommWriteReduceWithNotifyOnThread(ThreadHandle thread, ChannelHandle ch
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
     CHK_PTR_NULL(threadPtr);
 
+    CHK_RET(CheckDataTypeForSizeTable(dataType));
     uint64_t len = count * SIZE_TABLE[dataType];
 
     HcclResult ret = HCCL_SUCCESS;
@@ -705,6 +721,7 @@ int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
     CHK_PTR_NULL(threadPtr);
 
+    CHK_RET(CheckDataTypeForSizeTable(dataType));
     uint64_t len = count * SIZE_TABLE[dataType];
 
     HcclResult ret = HCCL_SUCCESS;
