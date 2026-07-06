@@ -131,7 +131,7 @@ TEST_F(OneSidedUt, HcclRegisterGlobalMem_ValidMem_Expect_ReinterpretCastCovered)
     HcclDeregisterGlobalMem(memHandle);
 }
 
-TEST_F(OneSidedUt, HcclRemapRegistedMemory_ValidParams_Expect_ReinterpretCastCovered)
+TEST_F(OneSidedUt, HcclRemapRegisteredMemory_ValidParams_Expect_ReinterpretCastCovered)
 {
     auto commObj = std::make_unique<hccl::hcclComm>();
     void* commArr[1] = {static_cast<void*>(commObj.get())};
@@ -153,7 +153,7 @@ TEST_F(OneSidedUt, HcclRemapRegistedMemory_ValidParams_Expect_ReinterpretCastCov
     .with(outBoundP(&servicePtr))
     .will(returnValue(HCCL_SUCCESS));
 
-    HcclResult ret = HcclRemapRegistedMemory(commArr, memInfoArray, 1, 1);
+    HcclResult ret = HcclRemapRegisteredMemory(commArr, memInfoArray, 1, 1);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     commObj.reset();

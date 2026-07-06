@@ -3047,7 +3047,7 @@ bool HcclCommunicator::IsEnableRoce()
 
     HcclResult HcclCommunicator::GetCommUserMemSize(uint64_t &size)
     {
-        if (!isUserMemRegisted_ || userMemMap_.empty()) {
+        if (!isUserMemRegistered_ || userMemMap_.empty()) {
             HCCL_INFO("[HcclCommunicator][%s] get comm user mem size failed", __func__);
             return HCCL_E_NOT_FOUND;
         }
