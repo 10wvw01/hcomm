@@ -530,8 +530,7 @@ STATIC int RaRsTypicalQpModify(char *inBuf, char *outBuf, int *outLen, int *opRe
         opResult);
 
     *opResult = gRaRsOps.typicalQpModify(qpModifyData->txData.phyId, qpModifyData->txData.rdevIndex,
-        qpModifyData->txData.localQpInfo, qpModifyData->txData.remoteQpInfo,
-        &qpAttr);
+        qpModifyData->txData.localQpInfo, qpModifyData->txData.remoteQpInfo, &qpAttr);
     if (*opResult != 0) {
         hccp_err("qp info modify failed ret[%d].", *opResult);
         return 0;

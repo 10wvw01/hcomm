@@ -2398,7 +2398,8 @@ STATIC int RsTypicalQueryQpAttr(struct RsQpCb *qpCb, struct TypicalQpAttr *qpAtt
 {
     unsigned int qpAttrMask = HNS_ROCE_AI_QPC_UDPSPN;
     struct hns_roce_qpc_attr_val qpAttrVal = {0};
-    struct ibv_port_attr portAttr = {0};
+    struct ibv_qp_init_attr initAttr = {0};
+    struct ibv_qp_attr ibvQpAttr = {0};
     int ret = 0;
 
     (void)qpAttrMask;
@@ -2414,11 +2415,11 @@ STATIC int RsTypicalQueryQpAttr(struct RsQpCb *qpCb, struct TypicalQpAttr *qpAtt
     }
 #endif
 
-    ret = RsIbvQueryPort(qpCb->rdevCb->ibCtx, qpCb->rdevCb->ibPort, &portAttr);
-    CHK_PRT_RETURN(ret, hccp_err("Error when trying to query port, ret:%d errno:%d", ret, errno), -EOPENSRC);
+    ret = RsIbvQueryQp(qpCb->ibQp, &ibvQpAttr, IBV_QP_PATH_MTU, &initAttr);
+    CHK_PRT_RETURN(ret, hccp_err("RsIbvQueryQp failed, ret:%d errno:%d", ret, errno), -EOPENSRC);
 
     qpAttr->udpSport = qpCb->udpSport;
-    qpAttr->pathMtu = (int)portAttr.active_mtu;
+    qpAttr->pathMtu = (int)ibvQpAttr.path_mtu;
     return 0;
 }
 
