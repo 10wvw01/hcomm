@@ -16,9 +16,8 @@
 #include "orion_adpt_utils.h"
 
 #include "exception_handler.h"
-#include "comm_mems.h"
-
 #include "config_log.h"
+#include "comm_mems.h"
 
 // 暂时引入orion
 #include "local_ub_rma_buffer.h"

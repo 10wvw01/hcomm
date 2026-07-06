@@ -25,7 +25,8 @@ namespace hcomm {
 class CcuUrmaChannel : public Channel {
 public:
     // 当前仅支持交换hccl buffer
-    CcuUrmaChannel(const EndpointHandle locEndpointHandle, const HcommChannelDesc &channelDesc);
+    CcuUrmaChannel(const EndpointHandle locEndpointHandle,
+        const HcommChannelDesc &channelDesc);
     ~CcuUrmaChannel() override = default;
 
     HcclResult Init() override;

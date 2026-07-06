@@ -8,8 +8,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-add_subdirectory(ccu)
-
 set(src_list
     hcomm_c_adpt.cc
     endpoint_map.cc
