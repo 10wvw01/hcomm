@@ -345,103 +345,115 @@ HcclResult AicpuTaskCacheEntry::SubmitCacheEntry()
 HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count)
 {
     FUNCTION_TRACE;
-    
-    CHK_PRT_RET(cachedBaseAddrs_.size() != count || cachedMemSizes_.size() != count,
-        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] cachedBaseAddrs_.size[%u] / cachedMemSizes_.size[%u] != count[%u]",
-            cachedBaseAddrs_.size(), cachedMemSizes_.size(), count),
-        HCCL_E_INTERNAL);
 
     // 按需统一获取新传入内存地址的token信息用于WQE刷新, 避免重复构造Buffer
-    for (std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::iterator iter = tokenInfosMap_.begin();
-        iter != tokenInfosMap_.end(); iter++) {
-        std::vector<TokenInfo>& tokenInfos = iter->second;
-        CHK_PRT_RET(tokenInfos.size() != count,
-            HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] tokenInfos.size[%u] != count[%u]",
-                tokenInfos.size(), count),
+    {
+        MY_TIMER("RefreshAndLaunch_step1");
+
+        CHK_PRT_RET(cachedBaseAddrs_.size() != count || cachedMemSizes_.size() != count,
+            HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] cachedBaseAddrs_.size[%u] / cachedMemSizes_.size[%u] != count[%u]",
+                cachedBaseAddrs_.size(), cachedMemSizes_.size(), count),
             HCCL_E_INTERNAL);
 
-        UbTransportLiteImpl* ubTransportLitePtr = reinterpret_cast<UbTransportLiteImpl*>(iter->first);
-        CHK_PTR_NULL(ubTransportLitePtr);
+        for (std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::iterator iter = tokenInfosMap_.begin();
+            iter != tokenInfosMap_.end(); iter++) {
+            std::vector<TokenInfo>& tokenInfos = iter->second;
+            CHK_PRT_RET(tokenInfos.size() != count,
+                HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] tokenInfos.size[%u] != count[%u]",
+                    tokenInfos.size(), count),
+                HCCL_E_INTERNAL);
 
-        for (uint32_t memIdx = 0; memIdx < count; memIdx++) {
-            const uint64_t baseAddr = baseAddrs[memIdx];
-            const uint64_t memSize = memSizes[memIdx];
-            TokenInfo& tokenInfo = tokenInfos[memIdx];
+            UbTransportLiteImpl* ubTransportLitePtr = reinterpret_cast<UbTransportLiteImpl*>(iter->first);
+            CHK_PTR_NULL(ubTransportLitePtr);
 
-            if (tokenInfo.needLocTokenIdFlag) {
-                // 参考hccl_api_data_aicpu_ts.cc (例如HcommWriteOnThread), 获取新loc token id
-                // 注意: 无需通过ubTransportLitePtr->GetRmaBufSlicelite(locRmaBuf)构造Hccl::RmaBufSliceLite locRmaBufSlicelite,
-                //     再调用locRmaBufSlicelite.GetTokenId()获取token id (一定与Hccl::RmaBufferLite locRmaBuf的token id相同)
-                Hccl::RmaBufferLite locRmaBuf;
-                CHK_RET(ubTransportLitePtr->BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(baseAddr), memSize, locRmaBuf));
-                tokenInfo.locTokenId = locRmaBuf.GetTokenId();
-            }
+            for (uint32_t memIdx = 0; memIdx < count; memIdx++) {
+                const uint64_t baseAddr = baseAddrs[memIdx];
+                const uint64_t memSize = memSizes[memIdx];
+                TokenInfo& tokenInfo = tokenInfos[memIdx];
 
-            if (tokenInfo.needRmtTokenIdAndValueFlag) {
-                // 参考hccl_api_data_aicpu_ts.cc (例如HcommRead/Write/WriteReduce/WriteWithNotifyOnThread), 获取新rmt token id/value
-                // 注意: Hccl::Buffer本身不含token id/value, 必须通过调用ubTransportLitePtr->GetRmtRmaBufSliceLite,
-                //     构造Hccl::RmtRmaBufSliceLite, 再调用GetTokenId/Value获取token id/value
-                const Hccl::Buffer rmtBuf{reinterpret_cast<uintptr_t>(baseAddr), memSize};
-                Hccl::RmtRmaBufSliceLite rmtRmaBufSlicelite = ubTransportLitePtr->GetRmtRmaBufSliceLite(rmtBuf);
-                tokenInfo.rmtTokenId = rmtRmaBufSlicelite.GetTokenId();
-                tokenInfo.rmtTokenValue = rmtRmaBufSlicelite.GetTokenValue();
+                if (tokenInfo.needLocTokenIdFlag) {
+                    // 参考hccl_api_data_aicpu_ts.cc (例如HcommWriteOnThread), 获取新loc token id
+                    // 注意: 无需通过ubTransportLitePtr->GetRmaBufSlicelite(locRmaBuf)构造Hccl::RmaBufSliceLite locRmaBufSlicelite,
+                    //     再调用locRmaBufSlicelite.GetTokenId()获取token id (一定与Hccl::RmaBufferLite locRmaBuf的token id相同)
+                    Hccl::RmaBufferLite locRmaBuf;
+                    CHK_RET(ubTransportLitePtr->BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(baseAddr), memSize, locRmaBuf));
+                    tokenInfo.locTokenId = locRmaBuf.GetTokenId();
+                }
+
+                if (tokenInfo.needRmtTokenIdAndValueFlag) {
+                    // 参考hccl_api_data_aicpu_ts.cc (例如HcommRead/Write/WriteReduce/WriteWithNotifyOnThread), 获取新rmt token id/value
+                    // 注意: Hccl::Buffer本身不含token id/value, 必须通过调用ubTransportLitePtr->GetRmtRmaBufSliceLite,
+                    //     构造Hccl::RmtRmaBufSliceLite, 再调用GetTokenId/Value获取token id/value
+                    const Hccl::Buffer rmtBuf{reinterpret_cast<uintptr_t>(baseAddr), memSize};
+                    Hccl::RmtRmaBufSliceLite rmtRmaBufSlicelite = ubTransportLitePtr->GetRmtRmaBufSliceLite(rmtBuf);
+                    tokenInfo.rmtTokenId = rmtRmaBufSlicelite.GetTokenId();
+                    tokenInfo.rmtTokenValue = rmtRmaBufSlicelite.GetTokenValue();
+                }
             }
         }
     }
 
     // 按照缓存时的下发顺序, 依次刷新并下发task
-    size_t sqeArrayIdx = 0;
-    size_t wqeArrayIdx = 0;
-    for (size_t launchIdx = 0; launchIdx < launchOrder_.size(); launchIdx++) {
-        const TaskArrayType taskType = launchOrder_[launchIdx];
-        if (taskType == TaskArrayType::kTaskArrayTypeSqe) {
-            CHK_PRT_RET(sqeArrayIdx >= sqeArrayInfos_.size(),
-                HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] arrayIdx[%u] >= sqeArrayInfos_.size[%u]",
-                    sqeArrayIdx, sqeArrayInfos_.size()),
-                HCCL_E_PARA);
-            SqeArrayInfo &sqeArrayInfo = sqeArrayInfos_[sqeArrayIdx];
-            // 刷新SQE数组
-            u64 beginTime = ProfGetCurCpuTimestamp();
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] refresh sqe array[%u]", sqeArrayIdx);
-            CHK_RET(RefreshSqeTasks_(sqeArrayInfo, baseAddrs, memSizes, count));
+    {
+        MY_TIMER("RefreshAndLaunch_step2");
 
-            // 下发SQE
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] launch sqe array[%u]", sqeArrayIdx);
-            CHK_RET(LaunchSqeTasks_(sqeArrayInfo));
+        size_t sqeArrayIdx = 0;
+        size_t wqeArrayIdx = 0;
+        for (size_t launchIdx = 0; launchIdx < launchOrder_.size(); launchIdx++) {
+            const TaskArrayType taskType = launchOrder_[launchIdx];
+            if (taskType == TaskArrayType::kTaskArrayTypeSqe) {
+                CHK_PRT_RET(sqeArrayIdx >= sqeArrayInfos_.size(),
+                    HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] arrayIdx[%u] >= sqeArrayInfos_.size[%u]",
+                        sqeArrayIdx, sqeArrayInfos_.size()),
+                    HCCL_E_PARA);
+                SqeArrayInfo &sqeArrayInfo = sqeArrayInfos_[sqeArrayIdx];
+                // 刷新SQE数组
+                u64 beginTime = ProfGetCurCpuTimestamp();
+                HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] refresh sqe array[%u]", sqeArrayIdx);
+                CHK_RET(RefreshSqeTasks_(sqeArrayInfo, baseAddrs, memSizes, count));
 
-            // 对刷新后的SQE构造profiling TaskParam并上报
-            CHK_RET(ReportSqeArrayProfiling_(sqeArrayIdx, baseAddrs, memSizes, count, beginTime));
-            
-            ++sqeArrayIdx;
-        } else if (taskType == TaskArrayType::kTaskArrayTypeWqe) {
-            // 刷新WQE数组
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] refresh wqe array[%u]", wqeArrayIdx);
-            CHK_RET(RefreshWqeTasks_(wqeArrayIdx, baseAddrs, memSizes, count));
+                // 下发SQE
+                HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] launch sqe array[%u]", sqeArrayIdx);
+                CHK_RET(LaunchSqeTasks_(sqeArrayInfo));
 
-            // 下发WQE数组
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] launch wqe array[%u]", wqeArrayIdx);
-            CHK_RET(LaunchWqeTasks_(wqeArrayIdx));
+                // 对刷新后的SQE构造profiling TaskParam并上报
+                CHK_RET(ReportSqeArrayProfiling_(sqeArrayIdx, baseAddrs, memSizes, count, beginTime));
+                
+                ++sqeArrayIdx;
+            } else if (taskType == TaskArrayType::kTaskArrayTypeWqe) {
+                // 刷新WQE数组
+                HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] refresh wqe array[%u]", wqeArrayIdx);
+                CHK_RET(RefreshWqeTasks_(wqeArrayIdx, baseAddrs, memSizes, count));
 
-            // 刷新对应DbSqe
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] refresh DbSqe for wqe array[%u]", wqeArrayIdx);
-            CHK_RET(RefreshDbSqe_(wqeArrayIdx));
+                // 下发WQE数组
+                HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] launch wqe array[%u]", wqeArrayIdx);
+                CHK_RET(LaunchWqeTasks_(wqeArrayIdx));
 
-            ++wqeArrayIdx;
-        } else {
-            HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] invalid task array type");
-            return HCCL_E_INTERNAL;
+                // 刷新对应DbSqe
+                HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] refresh DbSqe for wqe array[%u]", wqeArrayIdx);
+                CHK_RET(RefreshDbSqe_(wqeArrayIdx));
+
+                ++wqeArrayIdx;
+            } else {
+                HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] invalid task array type");
+                return HCCL_E_INTERNAL;
+            }
         }
     }
 
-    // 更新缓存的dynamic memory ranges, 用于下次cache hit刷新缓存
-    CHK_SAFETY_FUNC_RET(memcpy_s(cachedBaseAddrs_.data(), count * sizeof(uint64_t), baseAddrs, count * sizeof(uint64_t)));
-    CHK_SAFETY_FUNC_RET(memcpy_s(cachedMemSizes_.data(), count * sizeof(uint64_t), memSizes, count * sizeof(uint64_t)));
+    {
+        MY_TIMER("RefreshAndLaunch_step3");
 
-    // 打印更新后的dynamic memory ranges
-    if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {
-        for (size_t memIdx = 0; memIdx < count; memIdx++) {
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] memRanges[%u]: [0x%016llx, 0x%016llx)",
-                memIdx, cachedBaseAddrs_[memIdx], cachedBaseAddrs_[memIdx] + cachedMemSizes_[memIdx]);
+        // 更新缓存的dynamic memory ranges, 用于下次cache hit刷新缓存
+        CHK_SAFETY_FUNC_RET(memcpy_s(cachedBaseAddrs_.data(), count * sizeof(uint64_t), baseAddrs, count * sizeof(uint64_t)));
+        CHK_SAFETY_FUNC_RET(memcpy_s(cachedMemSizes_.data(), count * sizeof(uint64_t), memSizes, count * sizeof(uint64_t)));
+
+        // 打印更新后的dynamic memory ranges
+        if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {
+            for (size_t memIdx = 0; memIdx < count; memIdx++) {
+                HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] memRanges[%u]: [0x%016llx, 0x%016llx)",
+                    memIdx, cachedBaseAddrs_[memIdx], cachedBaseAddrs_[memIdx] + cachedMemSizes_[memIdx]);
+            }
         }
     }
 
@@ -895,41 +907,54 @@ HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(const size_t arrayIdx, const ui
 HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(const size_t arrayIdx)
 {
     FUNCTION_TRACE;
-    // 校验arrayIdx
-    CHK_PRT_RET(arrayIdx >= wqeTaskArrayInfos_.size(),
-        HCCL_ERROR("[AicpuTaskCacheEntry][LaunchWqeTasks_] arrayIdx[%u] >= wqeTaskArrayInfos_.size[%u]",
-            arrayIdx, wqeTaskArrayInfos_.size()),
-        HCCL_E_PARA);
 
-    // 逐个下发WQE
-    WqeTaskArrayInfo& wqeTaskArrayInfo = wqeTaskArrayInfos_[arrayIdx];
-    std::vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
-    UbConnLite* ubConnLitePtr = wqeTaskArrayInfo.ubConnLitePtr;
-    CHK_PTR_NULL(ubConnLitePtr);
-    const size_t wqeCount = wqeTasks.size();
-    for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
-        WqeTask& wqeTask = wqeTasks[wqeIdx];
+    std::vector<WqeTask>* wqeTasksPtr = nullptr;
+    UbConnLite* ubConnLitePtr = nullptr;
+    size_t wqeCount = 0;
+    {
+        MY_TIMER("LaunchWqeTasks_step1");
 
-        // 根据WQE类型下发 (下发过程中会更新ubConnLitePtr中的pi)
-        UdmaSqeCommon* wqeCommonPtr = (UdmaSqeCommon*)(&wqeTask);
-        const uint8_t wqeCode = static_cast<uint8_t>(wqeCommonPtr->opcode); // opcode来自于UdmaSqOpcode, 一定在uint8范围内
-        switch (wqeCode) {
-            case UdmaSqOpcode::UDMA_OPC_READ: // UdmaSqeWrite
-                // normal read
-                ubConnLitePtr->LaunchOneWqe(&wqeTask.wqeWrite, UdmaSqOpcode::UDMA_OPC_READ);
-                break;
-            case UdmaSqOpcode::UDMA_OPC_WRITE: // UdmaSqeWrite
-                // inline write, normal write, or write reduce
-                ubConnLitePtr->LaunchOneWqe(&wqeTask.wqeWrite, UdmaSqOpcode::UDMA_OPC_WRITE);
-                break;
-            case WRITE_WITH_NOTIFY_OPCODE: // UdmaSqeWriteWithNotify
-                // write with notify (对于给定slice的最后一个UB chunk)
-                ubConnLitePtr->LaunchOneWqeWithNotify(&wqeTask.wqeWriteWithNotify, WRITE_WITH_NOTIFY_OPCODE);
-                break;
-            default:
-                // ub_conn_lite.cc中未使用的WQE类型, 告警后报错
-                HCCL_ERROR("[AicpuTaskCacheEntry][LaunchWqeTasks_] unexpected wqeCode[%u]", wqeCode);
-                return HCCL_E_INTERNAL;
+        // 校验arrayIdx
+        CHK_PRT_RET(arrayIdx >= wqeTaskArrayInfos_.size(),
+            HCCL_ERROR("[AicpuTaskCacheEntry][LaunchWqeTasks_] arrayIdx[%u] >= wqeTaskArrayInfos_.size[%u]",
+                arrayIdx, wqeTaskArrayInfos_.size()),
+            HCCL_E_PARA);
+
+        // 逐个下发WQE
+        WqeTaskArrayInfo& wqeTaskArrayInfo = wqeTaskArrayInfos_[arrayIdx];
+        wqeTasksPtr = &wqeTaskArrayInfo.wqeTaskArray;
+        ubConnLitePtr = wqeTaskArrayInfo.ubConnLitePtr;
+        CHK_PTR_NULL(ubConnLitePtr);
+        wqeCount = wqeTasksPtr->size();
+    }
+
+    {
+        MY_TIMER("LaunchWqeTasks_step2");
+
+        for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
+            WqeTask& wqeTask = (*wqeTasksPtr)[wqeIdx];
+
+            // 根据WQE类型下发 (下发过程中会更新ubConnLitePtr中的pi)
+            UdmaSqeCommon* wqeCommonPtr = (UdmaSqeCommon*)(&wqeTask);
+            const uint8_t wqeCode = static_cast<uint8_t>(wqeCommonPtr->opcode); // opcode来自于UdmaSqOpcode, 一定在uint8范围内
+            switch (wqeCode) {
+                case UdmaSqOpcode::UDMA_OPC_READ: // UdmaSqeWrite
+                    // normal read  
+                    break;
+                    ubConnLitePtr->LaunchOneWqe(&wqeTask.wqeWrite, UdmaSqOpcode::UDMA_OPC_READ);
+                case UdmaSqOpcode::UDMA_OPC_WRITE: // UdmaSqeWrite
+                    // inline write, normal write, or write reduce
+                    ubConnLitePtr->LaunchOneWqe(&wqeTask.wqeWrite, UdmaSqOpcode::UDMA_OPC_WRITE);
+                    break;
+                case WRITE_WITH_NOTIFY_OPCODE: // UdmaSqeWriteWithNotify
+                    // write with notify (对于给定slice的最后一个UB chunk)
+                    ubConnLitePtr->LaunchOneWqeWithNotify(&wqeTask.wqeWriteWithNotify, WRITE_WITH_NOTIFY_OPCODE);
+                    break;
+                default:
+                    // ub_conn_lite.cc中未使用的WQE类型, 告警后报错
+                    HCCL_ERROR("[AicpuTaskCacheEntry][LaunchWqeTasks_] unexpected wqeCode[%u]", wqeCode);
+                    return HCCL_E_INTERNAL;
+            }
         }
     }
 
