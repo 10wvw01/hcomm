@@ -13,7 +13,7 @@
 
 #include <unordered_set>
 
-#include "hccl_common.h"
+#include "string_util.h"
 #include "eid_info_mgr.h"
 #include "ccu_res_specs.h"
 
