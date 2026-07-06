@@ -128,6 +128,16 @@ HcclResult hrtGetHcclV2Support(bool *isSupport)
         *isSupport = true;
         return HcclResult::HCCL_SUCCESS;
     }
+    if (strstr(socNamePtr, "Ascend910_96") != nullptr) {
+        g_socV2SupportStatus = HcclV2SupportStatus::SUPPORTED;
+        *isSupport = true;
+        return HcclResult::HCCL_SUCCESS;
+    }
+    if (strstr(socNamePtr, "Ascend960") != nullptr || strstr(socNamePtr, "ascend960") != nullptr) {
+        g_socV2SupportStatus = HcclV2SupportStatus::SUPPORTED;
+        *isSupport = true;
+        return HcclResult::HCCL_SUCCESS;
+    }
 
     g_socV2SupportStatus = HcclV2SupportStatus::NOT_SUPPORTED;
     *isSupport = false;
