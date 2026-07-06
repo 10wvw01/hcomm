@@ -64,24 +64,24 @@ static HcclResult AddDescTraceInfo(hccl::hcclComm* hcclComm, HcclOneSideOpDesc* 
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclRemapRegistedMemory(HcclComm *comm, CommMem *memInfoArray, u64 commSize, u64 arraySize)
+HcclResult HcclRemapRegisteredMemory(HcclComm *comm, CommMem *memInfoArray, u64 commSize, u64 arraySize)
 {
     RPT_INPUT_ERR(comm == nullptr,
         "EI0003",
         std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),
-        std::vector<std::string>({"HcclRemapRegistedMemory", "nullptr", "comm", "non-null pointer"}));
+        std::vector<std::string>({"HcclRemapRegisteredMemory", "nullptr", "comm", "non-null pointer"}));
     CHK_PTR_NULL(comm);
     RPT_INPUT_ERR(memInfoArray == nullptr,
         "EI0003",
         std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),
-        std::vector<std::string>({"HcclRemapRegistedMemory", "nullptr", "memInfoArray", "non-null pointer"}));
+        std::vector<std::string>({"HcclRemapRegisteredMemory", "nullptr", "memInfoArray", "non-null pointer"}));
     CHK_PTR_NULL(memInfoArray);
 
     RPT_INPUT_ERR(commSize <= ONE_SIDE_HOST_MEM_ZERO,
         "EI0003",
         std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),
         std::vector<std::string>(
-            {"HcclRemapRegistedMemory", "less than or equal to 0", "commSize", "greater than 0 (positive number)"}));
+            {"HcclRemapRegisteredMemory", "less than or equal to 0", "commSize", "greater than 0 (positive number)"}));
     CHK_PRT_RET(commSize <= ONE_SIDE_HOST_MEM_ZERO,
         HCCL_ERROR("[%s][%s]commSize[%llu] is invalid, "
                    "please check commSize",
@@ -93,7 +93,7 @@ HcclResult HcclRemapRegistedMemory(HcclComm *comm, CommMem *memInfoArray, u64 co
         "EI0003",
         std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),
         std::vector<std::string>(
-            {"HcclRemapRegistedMemory", "less than or equal to 0", "arraySize", "greater than 0 (positive number)"}));
+            {"HcclRemapRegisteredMemory", "less than or equal to 0", "arraySize", "greater than 0 (positive number)"}));
     CHK_PRT_RET(arraySize <= ONE_SIDE_HOST_MEM_ZERO,
         HCCL_ERROR("[%s][%s]arraySize[%llu] is invalid, "
                    "please check arraySize",
