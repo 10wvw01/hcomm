@@ -10,7 +10,6 @@
 
 set(src_list
     ccu_launch.cc
-    ccu_primitives_impl.cc
 )
 
 if(TARGET hcomm)

@@ -133,8 +133,42 @@ elseif(BUILD_OPEN_PROJECT)
     add_version_info_targets()
     # 配置打包
     pack_built_in()
+    # 查找 asc-comm 源码路径（需在 add_subdirectory(src) 之前，因为 hccl_v2.cmake 引用 ASCCOMM_SOURCE_DIR）
+    if(NOT ASCCOMM_SOURCE_DIR)
+        foreach(_candidate
+            "${CMAKE_CURRENT_SOURCE_DIR}/asc-comm"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../asc/asc-comm"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../asc/asc-comm"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../asc-comm"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../asc-comm"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../../asc-comm"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../../asc/asc-comm"
+            "${CANN_3RD_LIB_PATH}/asc-comm")
+            if(EXISTS "${_candidate}/src/ccu/CMakeLists.txt")
+                get_filename_component(ASCCOMM_SOURCE_DIR "${_candidate}" ABSOLUTE)
+                message(STATUS "[asccomm-ccu] Found asc-comm source: ${ASCCOMM_SOURCE_DIR}")
+                break()
+            endif()
+        endforeach()
+    endif()
+    if(NOT ASCCOMM_SOURCE_DIR)
+        include(FetchContent)
+        set(ASCCOMM_CCU_GIT_URL "https://gitcode.com/cann/asc-comm.git" CACHE STRING "asc-comm git URL")
+        set(ASCCOMM_CCU_TAG_ID "master" CACHE STRING "asc-comm git ref")
+        FetchContent_Declare(
+            asc-comm-ccu
+            GIT_REPOSITORY ${ASCCOMM_CCU_GIT_URL}
+            GIT_TAG ${ASCCOMM_CCU_TAG_ID}
+            GIT_PROGRESS TRUE
+            SOURCE_DIR ${CANN_3RD_LIB_PATH}/asc-comm
+        )
+        FetchContent_Populate(asc-comm-ccu)
+        set(ASCCOMM_SOURCE_DIR ${CANN_3RD_LIB_PATH}/asc-comm)
+        message(STATUS "[asccomm-ccu] Fetched asc-comm source: ${ASCCOMM_SOURCE_DIR}")
+    endif()
     # 添加子目录
     add_subdirectory(src)
+    include(cmake/third_party/asccomm-ccu.cmake)
     add_subdirectory(python)
 
     # Device 侧编译构建
@@ -228,38 +262,6 @@ elseif(BUILD_OPEN_PROJECT)
         DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hccl/ ${INSTALL_OPTIONAL}
         COMPONENT hcomm
     )
-    set(HCCL_INC_CCU_HEAD
-        include/ccu/ccu_address.hpp
-        include/ccu/ccu_array.hpp
-        include/ccu/ccu_buffer.hpp
-        include/ccu/ccu_control_flow_macro.h
-        include/ccu/ccu_event.hpp
-        include/ccu/ccu_func.hpp
-        include/ccu/ccu_launch.h
-        include/ccu/ccu_local_addr.hpp
-        include/ccu/ccu_loop.hpp
-        include/ccu/ccu_primitives.hpp
-        include/ccu/ccu_remote_addr.hpp
-        include/ccu/ccu_res.h
-        include/ccu/ccu_types.h
-        include/ccu/ccu_utils.hpp
-        include/ccu/ccu_variable.hpp
-    )
-    install(FILES
-        ${HCCL_INC_CCU_HEAD}
-        DESTINATION ${INSTALL_INCLUDE_DIR}/hcomm/ccu/ ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
-    )
-
-    set(HCCL_PKG_INC_CCU_HEAD
-        pkg_inc/hcomm/ccu/ccu_primitives_impl.h
-    )
-    install(FILES
-        ${HCCL_PKG_INC_CCU_HEAD}
-        DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hcomm/ccu/ ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
-    )
-
     set(HCOMM_PKG_HEAD
         pkg_inc/hcomm/hcomm_primitives_expt.h
         pkg_inc/hcomm/hcomm_res_entity_defs.h
