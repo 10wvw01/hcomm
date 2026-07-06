@@ -64,9 +64,49 @@ public:
     }
 
     void operator=(detail::CcuArithmeticOperator<Variable, Variable> op) const {
-        CCU_THROW_IF_FAILED(
-            CcuVariableAddVarToVar(this->handle, op.lhs.handle, op.rhs.handle),
-            "Variable::operator=(Var+Var): CcuVariableAddVarToVar failed");
+        switch (op.type) {
+            case detail::CcuArithmeticOperatorType::ADDITION:
+                CCU_THROW_IF_FAILED(
+                    CcuVariableAddVarToVar(this->handle, op.lhs.handle, op.rhs.handle),
+                    "Variable::operator=(Var+Var): CcuVariableAddVarToVar failed");
+                break;
+            case detail::CcuArithmeticOperatorType::SUBTRACTION:
+                CCU_THROW_IF_FAILED(
+                    CcuVariableSubVarToVar(this->handle, op.lhs.handle, op.rhs.handle),
+                    "Variable::operator=(Var-Var): CcuVariableSubVarToVar failed");
+                break;
+            case detail::CcuArithmeticOperatorType::MULTIPLICATION:
+                CCU_THROW_IF_FAILED(
+                    CcuVariableMulVarToVar(this->handle, op.lhs.handle, op.rhs.handle),
+                    "Variable::operator=(Var*Var): CcuVariableMulVarToVar failed");
+                break;
+            default:
+                throw detail::CcuException(CcuResult::CCU_E_PARA,
+                    "Variable::operator=: invalid arithmetic operator type");
+        }
+    }
+
+    void operator=(detail::CcuArithmeticOperator<Variable, uint16_t> op) const {
+        switch (op.type) {
+            case detail::CcuArithmeticOperatorType::ADDITION:
+                CCU_THROW_IF_FAILED(
+                    CcuVariableAddImmToVar(this->handle, op.lhs.handle, op.rhs),
+                    "Variable::operator=(Var+Imm): CcuVariableAddImmToVar failed");
+                break;
+            case detail::CcuArithmeticOperatorType::SUBTRACTION:
+                CCU_THROW_IF_FAILED(
+                    CcuVariableSubImmToVar(this->handle, op.lhs.handle, op.rhs),
+                    "Variable::operator=(Var-Imm): CcuVariableSubImmToVar failed");
+                break;
+            case detail::CcuArithmeticOperatorType::MULTIPLICATION:
+                CCU_THROW_IF_FAILED(
+                    CcuVariableMulImmToVar(this->handle, op.lhs.handle, op.rhs),
+                    "Variable::operator=(Var*Imm): CcuVariableMulImmToVar failed");
+                break;
+            default:
+                throw detail::CcuException(CcuResult::CCU_E_PARA,
+                    "Variable::operator=: invalid arithmetic operator type");
+        }
     }
 
     void operator+=(const Variable &other) const {
@@ -75,14 +115,138 @@ public:
             "Variable::operator+=(Variable): CcuVariableAddVarToVar failed");
     }
 
+    void operator-=(const Variable &other) const {
+        CCU_THROW_IF_FAILED(
+            CcuVariableSubVarToVar(this->handle, this->handle, other.handle),
+            "Variable::operator-=(Variable): CcuVariableSubVarToVar failed");
+    }
+
+    void operator*=(const Variable &other) const {
+        CCU_THROW_IF_FAILED(
+            CcuVariableMulVarToVar(this->handle, this->handle, other.handle),
+            "Variable::operator*=(Variable): CcuVariableMulVarToVar failed");
+    }
+
+    void operator+=(uint16_t immediate) const {
+        CCU_THROW_IF_FAILED(
+            CcuVariableAddImmToVar(this->handle, this->handle, immediate),
+            "Variable::operator+=(uint16_t): CcuVariableAddImmToVar failed");
+    }
+
+    void operator-=(uint16_t immediate) const {
+        CCU_THROW_IF_FAILED(
+            CcuVariableSubImmToVar(this->handle, this->handle, immediate),
+            "Variable::operator-=(uint16_t): CcuVariableSubImmToVar failed");
+    }
+
+    void operator*=(uint16_t immediate) const {
+        CCU_THROW_IF_FAILED(
+            CcuVariableMulImmToVar(this->handle, this->handle, immediate),
+            "Variable::operator*=(uint16_t): CcuVariableMulImmToVar failed");
+    }
+
     detail::CcuArithmeticOperator<Variable, Variable> operator+(const Variable &that) const {
         return detail::CcuArithmeticOperator<Variable, Variable>(*this, that,
             detail::CcuArithmeticOperatorType::ADDITION);
     }
 
-    detail::CcuArithmeticOperator<Variable, uint16_t> operator+(const uint16_t imm) const {
-        return detail::CcuArithmeticOperator<Variable, uint16_t>(*this, imm,
+    detail::CcuArithmeticOperator<Variable, Variable> operator-(const Variable &that) const {
+        return detail::CcuArithmeticOperator<Variable, Variable>(*this, that,
+            detail::CcuArithmeticOperatorType::SUBTRACTION);
+    }
+
+    detail::CcuArithmeticOperator<Variable, Variable> operator*(const Variable &that) const {
+        return detail::CcuArithmeticOperator<Variable, Variable>(*this, that,
+            detail::CcuArithmeticOperatorType::MULTIPLICATION);
+    }
+
+    detail::CcuArithmeticOperator<Variable, uint16_t> operator+(uint16_t immediate) const {
+        return detail::CcuArithmeticOperator<Variable, uint16_t>(*this, immediate,
             detail::CcuArithmeticOperatorType::ADDITION);
+    }
+
+    detail::CcuArithmeticOperator<Variable, uint16_t> operator-(uint16_t immediate) const {
+        return detail::CcuArithmeticOperator<Variable, uint16_t>(*this, immediate,
+            detail::CcuArithmeticOperatorType::SUBTRACTION);
+    }
+
+    detail::CcuArithmeticOperator<Variable, uint16_t> operator*(uint16_t immediate) const {
+        return detail::CcuArithmeticOperator<Variable, uint16_t>(*this, immediate,
+            detail::CcuArithmeticOperatorType::MULTIPLICATION);
+    }
+
+    void operator=(detail::CcuLogicOperator<Variable, Variable> op) const {
+        switch (op.type) {
+            case detail::CcuLogicOperatorType::AND:
+                CCU_THROW_IF_FAILED(
+                    CcuVariableAndVarToVar(this->handle, op.lhs.handle, op.rhs.handle),
+                    "Variable::operator=(Var&Var): CcuVariableAndVarToVar failed");
+                break;
+            case detail::CcuLogicOperatorType::OR:
+                CCU_THROW_IF_FAILED(
+                    CcuVariableOrVarToVar(this->handle, op.lhs.handle, op.rhs.handle),
+                    "Variable::operator=(Var|Var): CcuVariableOrVarToVar failed");
+                break;
+            case detail::CcuLogicOperatorType::XOR:
+                CCU_THROW_IF_FAILED(
+                    CcuVariableXorVarToVar(this->handle, op.lhs.handle, op.rhs.handle),
+                    "Variable::operator=(Var^Var): CcuVariableXorVarToVar failed");
+                break;
+            default:
+                throw detail::CcuException(CcuResult::CCU_E_PARA,
+                    "Variable::operator=: invalid logic operator type");
+        }
+    }
+
+    void operator=(detail::CcuLogicUnaryOperator<Variable> op) const {
+        switch (op.type) {
+            case detail::CcuLogicOperatorType::NOT:
+                CCU_THROW_IF_FAILED(
+                    CcuVariableNotVar(this->handle, op.lhs.handle),
+                    "Variable::operator=(~Var): CcuVariableNotVar failed");
+                break;
+            default:
+                throw detail::CcuException(CcuResult::CCU_E_PARA,
+                    "Variable::operator=: invalid unary logic operator type");
+        }
+    }
+
+    detail::CcuLogicOperator<Variable, Variable> operator&(const Variable &that) const {
+        return detail::CcuLogicOperator<Variable, Variable>(*this, that,
+            detail::CcuLogicOperatorType::AND);
+    }
+
+    detail::CcuLogicOperator<Variable, Variable> operator|(const Variable &that) const {
+        return detail::CcuLogicOperator<Variable, Variable>(*this, that,
+            detail::CcuLogicOperatorType::OR);
+    }
+
+    detail::CcuLogicOperator<Variable, Variable> operator^(const Variable &that) const {
+        return detail::CcuLogicOperator<Variable, Variable>(*this, that,
+            detail::CcuLogicOperatorType::XOR);
+    }
+
+    detail::CcuLogicUnaryOperator<Variable> operator~() const {
+        return detail::CcuLogicUnaryOperator<Variable>(*this,
+            detail::CcuLogicOperatorType::NOT);
+    }
+
+    void operator&=(const Variable &other) const {
+        CCU_THROW_IF_FAILED(
+            CcuVariableAndVarToVar(this->handle, this->handle, other.handle),
+            "Variable::operator&=(Variable): CcuVariableAndVarToVar failed");
+    }
+
+    void operator|=(const Variable &other) const {
+        CCU_THROW_IF_FAILED(
+            CcuVariableOrVarToVar(this->handle, this->handle, other.handle),
+            "Variable::operator|=(Variable): CcuVariableOrVarToVar failed");
+    }
+
+    void operator^=(const Variable &other) const {
+        CCU_THROW_IF_FAILED(
+            CcuVariableXorVarToVar(this->handle, this->handle, other.handle),
+            "Variable::operator^=(Variable): CcuVariableXorVarToVar failed");
     }
 
     void operator=(detail::CcuArithmeticOperator<Address, uint16_t> op) const;
@@ -133,6 +297,17 @@ inline void AscendC::ccu::detail::CcuArithmeticOperator<AscendC::ccu::Variable,
 template <>
 inline void AscendC::ccu::detail::CcuArithmeticOperator<AscendC::ccu::Variable,
                                                        uint16_t>::Check() const
+{
+}
+
+template <>
+inline void AscendC::ccu::detail::CcuLogicOperator<AscendC::ccu::Variable,
+                                                   AscendC::ccu::Variable>::Check() const
+{
+}
+
+template <>
+inline void AscendC::ccu::detail::CcuLogicUnaryOperator<AscendC::ccu::Variable>::Check() const
 {
 }
 
