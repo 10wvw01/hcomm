@@ -191,7 +191,6 @@ CcuResult CcuAddressAddAssignVar(CcuAddressHandle addr, CcuVariableHandle var)
     return CcuResult::CCU_SUCCESS;
 }
 
-// ===== A6(v2) 新增：地址/数值混合加法（含 16 位立即数），纯转发到 CcuKernel =====
 CcuResult CcuAddressAddImmToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, uint16_t imm)
 {
     const uint32_t devLogicId = HcclGetThreadDeviceId();
