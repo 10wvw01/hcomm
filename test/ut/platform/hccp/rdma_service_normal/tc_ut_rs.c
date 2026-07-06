@@ -6126,8 +6126,6 @@ void TcRsTypicalQpModify()
 
 	struct TypicalQp localQpInfo = {0};
 	struct TypicalQp remoteQpInfo = {0};
-	unsigned int udpSport;
-
 	struct TypicalQpAttr qpAttr = {0};
 
 	struct RsQpNorm qpNorm = {0};
