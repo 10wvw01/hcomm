@@ -8,35 +8,80 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "hccl_api_base_test.h"
+#include "gtest/gtest.h"
+#include <mockcpp/mockcpp.hpp>
+
+#ifndef private
+#define private public
+#define protected public
+#endif
+#include "hccl_communicator.h"
+#include "ccl_buffer_manager.h"
+#include "dispatcher.h"
+#include "hccl_ip_address.h"
+#include "externalinput_pub.h"
+#include "common.h"
 #include "coll_alg_param.h"
 #include "device_capacity.h"
 #include "transport_pub.h"
 #include "rank_consistentcy_checker.h"
-#include "mockcpp/mockcpp.hpp"
-
-#define private public
-#define protected public
-#include "hccl_communicator.h"
-#undef protected
 #undef private
+#undef protected
+#include "llt_hccl_stub_pub.h"
 
 using namespace hccl;
 
-class HcclTransportResTest : public BaseInit {
-public:
+class HcclTransportResTest : public testing::Test {
+protected:
     void SetUp() override
     {
-        BaseInit::SetUp();
-        UT_USE_RANK_TABLE_910_1SERVER_1RANK;
-        UT_COMM_CREATE_DEFAULT(comm);
+        RankInfo rankInfo;
+        rankInfo.userRank = 0;
+        rankInfo.worldRank = 0;
+        rankInfo.devicePhyId = 0;
+        rankInfo.deviceType = DevType::DEV_TYPE_910B;
+        rankInfo.nicIp.push_back(HcclIpAddress());
+        rankInfo.backupNicIp.push_back(HcclIpAddress());
+        rankInfo.hostPort = 0;
+        rankInfo.serverId = "test_server";
+        rankInfoList_.push_back(rankInfo);
+
+        cclBufferManager_ = new CCLBufferManager();
+        socketManager_ = new std::unique_ptr<HcclSocketManager>(nullptr);
+        notifyPool_ = new std::unique_ptr<NotifyPool>(nullptr);
+
+        transportManager_ = new TransportManager(
+            *cclBufferManager_, *socketManager_, nullptr, *notifyPool_,
+            rankInfoList_, 0, "test_identifier", 0,
+            NICDeployment::NIC_DEPLOYMENT_DEVICE, false, false, false,
+            nicRanksPort_, vnicRanksPort_, false,
+            devIpAddr_, hostIp_, localVnicIp_, netDevCtxMap_);
     }
+
     void TearDown() override
     {
-        Ut_Comm_Destroy(comm);
-        BaseInit::TearDown();
+        delete transportManager_;
+        transportManager_ = nullptr;
+        delete socketManager_;
+        socketManager_ = nullptr;
+        delete notifyPool_;
+        notifyPool_ = nullptr;
+        delete cclBufferManager_;
+        cclBufferManager_ = nullptr;
         GlobalMockObject::verify();
     }
+
+    CCLBufferManager *cclBufferManager_ = nullptr;
+    std::unique_ptr<HcclSocketManager> *socketManager_ = nullptr;
+    std::unique_ptr<NotifyPool> *notifyPool_ = nullptr;
+    TransportManager *transportManager_ = nullptr;
+    std::vector<RankInfo> rankInfoList_;
+    std::vector<u32> nicRanksPort_;
+    std::vector<u32> vnicRanksPort_;
+    std::vector<HcclIpAddress> devIpAddr_;
+    HcclIpAddress hostIp_;
+    HcclIpAddress localVnicIp_;
+    std::map<HcclIpAddress, HcclNetDevCtx> netDevCtxMap_;
 };
 
 TEST_F(HcclTransportResTest, ut_OpParam_isNpuDirectRoce_DefaultFalse)
@@ -47,12 +92,6 @@ TEST_F(HcclTransportResTest, ut_OpParam_isNpuDirectRoce_DefaultFalse)
 
 TEST_F(HcclTransportResTest, ut_SetMachinePara_When_isNpuDirectRoceTrue_Expect_qpModeIsNormal)
 {
-    HcclCommunicator *hcclComm = reinterpret_cast<HcclCommunicator *>(comm);
-    ASSERT_NE(hcclComm, nullptr);
-    ASSERT_NE(hcclComm->transportManager_, nullptr);
-
-    TransportManager &tm = *hcclComm->transportManager_;
-
     MachinePara machinePara;
     RankInfo localRank;
     RankInfo remoteRank;
@@ -65,9 +104,9 @@ TEST_F(HcclTransportResTest, ut_SetMachinePara_When_isNpuDirectRoceTrue_Expect_q
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
 
-    HcclResult ret = tm.SetMachinePara(
+    HcclResult ret = transportManager_->SetMachinePara(
         "test_tag", MachineType::MACHINE_SERVER_TYPE,
-        tm.rankInfoList_[tm.userRank_].serverId, tm.userRank_,
+        rankInfoList_[0].serverId, 0,
         true, LinkMode::LINK_RESERVED_MODE, {},
         DeviceMem(), DeviceMem(), DeviceMem(),
         false, false, false,
@@ -83,12 +122,6 @@ TEST_F(HcclTransportResTest, ut_SetMachinePara_When_isNpuDirectRoceTrue_Expect_q
 
 TEST_F(HcclTransportResTest, ut_SetMachinePara_When_isNpuDirectRoceFalse_Expect_qpModeNotNormal)
 {
-    HcclCommunicator *hcclComm = reinterpret_cast<HcclCommunicator *>(comm);
-    ASSERT_NE(hcclComm, nullptr);
-    ASSERT_NE(hcclComm->transportManager_, nullptr);
-
-    TransportManager &tm = *hcclComm->transportManager_;
-
     MachinePara machinePara;
     RankInfo localRank;
     RankInfo remoteRank;
@@ -101,9 +134,9 @@ TEST_F(HcclTransportResTest, ut_SetMachinePara_When_isNpuDirectRoceFalse_Expect_
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
 
-    HcclResult ret = tm.SetMachinePara(
+    HcclResult ret = transportManager_->SetMachinePara(
         "test_tag", MachineType::MACHINE_SERVER_TYPE,
-        tm.rankInfoList_[tm.userRank_].serverId, tm.userRank_,
+        rankInfoList_[0].serverId, 0,
         true, LinkMode::LINK_RESERVED_MODE, {},
         DeviceMem(), DeviceMem(), DeviceMem(),
         false, false, false,
