@@ -259,7 +259,7 @@ void RtsqA5::LaunchNewTask(uint8_t *sqeArray, uint32_t sqeCount)
 {
     // 当前有未处理完的SQE，直接下发。
     if (pendingSqeCnt > 0) {
-        HCCL_INFO("RtsqA5::%s: pendingSqeCnt[%u] is not 0, call LaunchTask", __func__, pendingSqeCnt);
+        HCCL_WARNING("RtsqA5::%s: pendingSqeCnt[%u] is not 0, call LaunchTask", __func__, pendingSqeCnt);
         LaunchTask();
     }
     pendingSqeCnt = sqeCount;
