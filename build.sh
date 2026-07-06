@@ -28,7 +28,7 @@ CUSTOM_SIGN_SCRIPT="${CURRENT_DIR}/scripts/sign/community_sign_build.py"
 ENABLE_SIGN="false"
 VERSION_INFO="8.5.0"
 
-MOCK_FWK_HLT="0"
+MOCK_HCOMM="0"
 
 BUILD_CB_TEST="false"
 
@@ -116,7 +116,8 @@ function build_st() {
 
     cmake -S ../ -B . \
         ${CUSTOM_OPTION} \
-        -DST_TASKS=${st_tasks}
+        -DST_TASKS=${st_tasks} \
+        -DMOCK_HCOMM=${MOCK_HCOMM}
     if [ $? -ne 0 ]; then
         log "Error: build_st: cmake config failed"
         exit 1
@@ -411,6 +412,19 @@ while [[ $# -gt 0 ]]; do
         ENABLE_TEST="on"
         ENABLE_ST="on"
         ST_TASKS+=("legacy_ccu_1d_testcase_part2")
+        shift
+        ;;
+    --hcomm_test)
+        ENABLE_TEST="on"
+        ENABLE_ST="on"
+        ST_TASKS+=("hcomm_test")
+        shift
+        ;;
+    --hcomm_test_mock)
+        ENABLE_TEST="on"
+        ENABLE_ST="on"
+        ST_TASKS+=("hcomm_test")
+        MOCK_HCOMM="1"
         shift
         ;;
     --legacy_alg_ccu_reduce)
