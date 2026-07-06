@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -32,22 +32,6 @@ namespace Hccl {
 constexpr u32 HOST_CONTROL_BASE_PORT = 60000;  // 控制面起始port
 constexpr u32 HCCL_WHITELIST_ON = 1;
 constexpr u32 HOST_SOCKET_CONN_LIMIT = 8;  // HCCL_AISERVER_DEVICE_NUM (8)
-
-namespace {
-u64 GetRootInfoTimestamp()
-{
-#ifdef HCOMM_HCCL_INC_SAL_PUB_H
-    u64 timestamp = 0;
-    HcclResult ret = SalGetCurrentTimestamp(timestamp);
-    CHK_PRT_THROW(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[GetRootInfoTimestamp] get timestamp failed, ret[0x%016llx].", HCCL_ERROR_CODE(ret)),
-        InternalException, "get timestamp failed");
-    return timestamp;
-#else
-    return SalGetCurrentTimestamp();
-#endif
-}
-} // namespace
 
 UniversalConcurrentMap<u32, volatile u32> RankInfoDetect::g_detectServerStatus_;
 
@@ -274,7 +258,7 @@ u32 RankInfoDetect::GetHostListenPort()
 
 void RankInfoDetect::GetRootHandle(HcclRootHandleV2 &rootHandle)
 {
-    u64 timestamp = GetRootInfoTimestamp();
+    u64 timestamp = SalGetCurrentTimestamp();
     identifier_ = hostIp_.GetIpStr();
     identifier_.append("_");
     identifier_.append(to_string(hostPort_));
