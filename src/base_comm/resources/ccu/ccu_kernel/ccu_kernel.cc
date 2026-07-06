@@ -376,7 +376,6 @@ CcuResult CcuKernel::VariableAlloc(CcuVariableHandle *varHandle)
 }
 CcuResult CcuKernel::AddressAlloc(CcuAddressHandle *addrHandle)
 {
-    // A6(v2) 下 GSA 已废弃：复用 CreateAddress() 的 v1/v2 分流，v2 从通用寄存器(XN)申请
     const auto addr = CreateAddress();
     CcuAddressHandle handle = ccuAddrMap_.size();
     ccuAddrMap_.emplace(handle, addr);
@@ -1347,9 +1346,6 @@ CcuResult CcuKernel::AddressAddAssignAddr(CcuAddressHandle addrHandle, CcuAddres
     return CcuResult::CCU_SUCCESS;
 }
 
-// ===== A6(v2) 新增：地址/数值混合加法（含 16 位立即数）=====
-// 方法体直接复用 IR 层 operator+/operator=（PR2 已就绪），落到对应的 CcuRepAdd subType。
-// addr = addr + imm → ADDR_PLUS_IMMED_TO_ADDR
 CcuResult CcuKernel::AddressAddImmToAddr(CcuAddressHandle resAddrHandle, CcuAddressHandle addrAHandle, uint16_t imm)
 {
     CcuRep::Address *resAddr{nullptr}, *addrA{nullptr};
@@ -1360,7 +1356,6 @@ CcuResult CcuKernel::AddressAddImmToAddr(CcuAddressHandle resAddrHandle, CcuAddr
     return CcuResult::CCU_SUCCESS;
 }
 
-// addr = var + var → VAR_PLUS_VAR_TO_ADDR
 CcuResult CcuKernel::AddressAddVarToVar(CcuAddressHandle resAddrHandle, CcuVariableHandle varAHandle, CcuVariableHandle varBHandle)
 {
     CcuRep::Address *resAddr{nullptr};
@@ -1374,7 +1369,6 @@ CcuResult CcuKernel::AddressAddVarToVar(CcuAddressHandle resAddrHandle, CcuVaria
     return CcuResult::CCU_SUCCESS;
 }
 
-// addr = var + imm → VAR_PLUS_IMMED_TO_ADDR
 CcuResult CcuKernel::AddressAddImmToVar(CcuAddressHandle resAddrHandle, CcuVariableHandle varAHandle, uint16_t imm)
 {
     CcuRep::Address *resAddr{nullptr};
@@ -1387,7 +1381,6 @@ CcuResult CcuKernel::AddressAddImmToVar(CcuAddressHandle resAddrHandle, CcuVaria
     return CcuResult::CCU_SUCCESS;
 }
 
-// var = addr + imm → ADDR_PLUS_IMMED_TO_VAR
 CcuResult CcuKernel::VariableAddImmToAddr(CcuVariableHandle resVarHandle, CcuAddressHandle addrAHandle, uint16_t imm)
 {
     CcuRep::Variable *resVar{nullptr};
@@ -1400,7 +1393,6 @@ CcuResult CcuKernel::VariableAddImmToAddr(CcuVariableHandle resVarHandle, CcuAdd
     return CcuResult::CCU_SUCCESS;
 }
 
-// var = addr + addr → ADDR_PLUS_ADDR_TO_VAR
 CcuResult CcuKernel::VariableAddAddrToAddr(CcuVariableHandle resVarHandle, CcuAddressHandle addrAHandle, CcuAddressHandle addrBHandle)
 {
     CcuRep::Variable *resVar{nullptr};
@@ -1919,7 +1911,6 @@ CcuResult CcuKernel::LoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
 
     auto bundle = std::make_shared<CcuRep::CcuRepLoopGroupBundle>(
         insGenerator, *config, desc.parallelVar, desc.offsetVar);
-    // 960(V2) 下 config 的 Xp(xnOffset) 需在翻译期载入 config.xnOffset，预分配目的寄存器
     if (ccuVersion_ == CcuVersion::CCU_V2) {
         bundle->SetXnOffsetVar(CreateVariable());
     }
@@ -1964,7 +1955,6 @@ CcuResult CcuKernel::LoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoo
 
     auto bundle = std::make_shared<CcuRep::CcuRepLoopGroupBundle>(
         insGenerator, desc.parallelVar, desc.offsetVar);
-    // 960(V2) 下旧双 Variable 构造需在翻译期把 parallelVar 重排为新 Xm，预分配目的/临时寄存器
     if (ccuVersion_ == CcuVersion::CCU_V2) {
         bundle->SetCompatRemapVars(CreateVariable(), CreateVariable());
     }
@@ -2018,7 +2008,6 @@ CcuResult CcuKernel::LoopGroupCreateFromVar960(CcuLoopGroup *group, uint32_t max
     auto bundle = std::make_shared<CcuRep::CcuRepLoopGroupBundle>(
         insGenerator, desc.parallelVar, desc.offsetVar);
     bundle->SetLayout(CcuRep::CcuRepLoopGroupBundle::Layout::Version960);
-    // Xp(xnOffset) 由用户直传变量提供
     bundle->SetXnOffsetVar(desc.xnOffsetVar);
     desc.bundleRep = bundle;
     Append(bundle);
@@ -2076,7 +2065,6 @@ CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
     entry.repLoopBlock = loopDesc.repLoopBlock;
     entry.loopParamVar = CreateVariable();
     entry.layout = CcuRep::CcuRepLoopGroupBundle::Layout::Config;
-    // 960(V2) 下 config 也拆到三寄存器，预分配 iterNum/gsaOffset/ctxId
     if (ccuVersion_ == CcuVersion::CCU_V2) {
         entry.iterNumVar = CreateVariable();
         entry.gsaOffsetVar = CreateVariable();
@@ -2138,7 +2126,6 @@ CcuResult CcuKernel::LoopGroupAddLoopFromVar(CcuLoopGroup group,
     entry.repLoopBlock = loopDesc.repLoopBlock;
     entry.loopParamVar = CcuRep::Variable(*loopParamVarPtr);
     entry.layout = CcuRep::CcuRepLoopGroupBundle::Layout::PackedVar;
-    // 960(V2) 下需在翻译期把旧单变量 loopParamVar 拆分到三寄存器，预分配目的寄存器
     if (ccuVersion_ == CcuVersion::CCU_V2) {
         entry.iterNumVar = CreateVariable();
         entry.gsaOffsetVar = CreateVariable();
