@@ -620,7 +620,7 @@ HcclResult UbMemTransport::SendExchangeData()
     if (isHost_) {
         ret = socket->Send(sendData.data(), sendData.size());
     } else {
-        HCCL_DEBUG("Starting to send Finsh message.size: %d bytes",sendData.size())
+        HCCL_DEBUG("Starting to send Finsh message.size: %d bytes",sendData.size());
         socket->SendAsync(reinterpret_cast<u8 *>(sendData.data()),sendData.size());
         ret = true;
     }
