@@ -29,7 +29,7 @@ struct HcclAiServerValid4PRanksVectorHashFuc {
 };
 
 // aiserver内连接信息rank合法选择
-const std::unordered_set<std::vector<s32>, HcclAiServerValid4PRanksVectorHashFuc> HCCL_AISERVER_VAILD_4P_RANKS = {
+const std::unordered_set<std::vector<s32>, HcclAiServerValid4PRanksVectorHashFuc> HCCL_AISERVER_VALID_4P_RANKS = {
     {0, 1, 4, 5},
     {0, 2, 4, 6},
     {0, 3, 4, 7},
@@ -300,7 +300,7 @@ HcclResult TopoInfoParse::CheckServerInnerRankInfo()
             selectedDevice += std::to_string(devicePhyId);
             selectedDevice += " ";
         }
-        if (HCCL_AISERVER_VAILD_4P_RANKS.find(serverInnerDeviceInfo) == HCCL_AISERVER_VAILD_4P_RANKS.end()) {
+        if (HCCL_AISERVER_VALID_4P_RANKS.find(serverInnerDeviceInfo) == HCCL_AISERVER_VALID_4P_RANKS.end()) {
             std::string errormessage = "Value " + selectedDevice + " for rankTable "\
                 "variable \"Device Id of server Id " + serverId_ + " \" is invalid, expected value is unique.";
             errormessage += selectedDevice;
