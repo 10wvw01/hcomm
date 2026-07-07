@@ -54,7 +54,8 @@ HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc, const hc
     }
     if (hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_CTP ||
         hcclDesc.channelProtocol == COMM_PROTOCOL_UBC_TP ||
-        hcclDesc.channelProtocol == COMM_PROTOCOL_UBOE) {
+        hcclDesc.channelProtocol == COMM_PROTOCOL_UBOE ||
+        hcclDesc.channelProtocol == COMM_PROTOCOL_UBG) {
         hcommDesc.qos = ResolveUbCommDomainQos(commConfig);
     }
     return hcommDesc;
@@ -70,7 +71,8 @@ const std::unordered_map<CommProtocol, std::string> HCOM_COMM_PROTOCOL_STR_MAP =
     {COMM_PROTOCOL_UBC_CTP, "UBC_CTP"},
     {COMM_PROTOCOL_UBC_TP, "UBC_TP"},
     {COMM_PROTOCOL_UB_MEM, "UB_MEM"},
-    {COMM_PROTOCOL_UBOE, "UBOE"}
+    {COMM_PROTOCOL_UBOE, "UBOE"},
+    {COMM_PROTOCOL_UBG, "UBG"}
 };
 
 inline std::string GetCommProtocolEnumStr(CommProtocol protocol)
@@ -136,8 +138,8 @@ constexpr uint32_t CCU_MS_MODE = 5;
 constexpr uint32_t CCU_SCHED_MODE = 6;
 inline CcuInstanceType OpExpansionModeToCcuInstanceType(uint32_t opExpansionMode)
 {
-    if (opExpansionMode == DEFAULT_MODE ||
-        opExpansionMode == CCU_SCHED_MODE) {
+    // 仅作数据类型转换，不做逻辑处理
+    if (opExpansionMode == CCU_SCHED_MODE) {
         return CcuInstanceType::CCU_SCHED;
     }
 
@@ -292,11 +294,11 @@ HcclResult MyRank::QueryListenPort(uint32_t localRank, uint32_t remoteRank, cons
             HCCL_ERROR("[%s] Invalid port[%u] of Rank[%u]", __func__, listenPort, localRank);
             return HCCL_E_PARA;
         }
-        hcommDesc.port = (uint16_t)listenPort; // HcommChannelDesc.port中填监听端口号
+        hcommDesc.port = static_cast<uint16_t>(listenPort); // HcommChannelDesc.port中填监听端口号
     } else {
         listenPort = rmtPort;
         hcommDesc.role = HcommSocketRole::HCOMM_SOCKET_ROLE_CLIENT;
-        hcommDesc.port = (uint16_t)rmtPort; // HcommChannelDesc.port中填对端端口号(此场景下对端端口号也就是监听端口号)
+        hcommDesc.port = static_cast<uint16_t>(rmtPort); // HcommChannelDesc.port中填对端端口号(此场景下对端端口号也就是监听端口号)
     }
 
     return HCCL_SUCCESS;
@@ -716,7 +718,8 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
     if (devType != DevType::DEV_TYPE_910B) {
-        CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(channelDescs, hcommDescs, channelNum, newChannels_, collCommConfigConsistency_));;
+        CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(
+            channelDescs, hcommDescs, channelNum, newChannels_, collCommConfigConsistency_, engine));
     }
 
     if (!newChannels_.empty()) {

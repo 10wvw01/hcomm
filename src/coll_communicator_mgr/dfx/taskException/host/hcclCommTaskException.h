@@ -28,10 +28,11 @@ using GetAicpuCqeErrInfoCallBackHcomm = void (*)(u32 RemoteLocalId, u32 LocDevic
 void RegisterGetAicpuCqeErrInfoCallBackHcomm(GetAicpuCqeErrInfoCallBackHcomm p1); // 注册获取远端rankId的回调函数   
 
 using AicpuGetErrStatusVecCallBack = std::vector<std::string> (*)(s32 deviceLogicID);
-void RegisterAicpuGetErrStatusVecCallBack(AicpuGetErrStatusVecCallBack);
+void RegisterAicpuGetErrStatusVecCallBack(AicpuGetErrStatusVecCallBack p1);
 
 class TaskExceptionHost {
 public:
+    static TaskExceptionHost* GetInstance(s32 deviceLogicID);
     TaskExceptionHost() = default;
     ~TaskExceptionHost();
 
@@ -53,7 +54,7 @@ private:
     void PrintGroupErrorMessage(const Hccl::ErrorMessageReport &errorMessage, Hccl::TaskInfo &exceptionTaskInfo, std::string &groupRankContent, std::string &stageErrInfo);
     void PrintOpDataErrorMessage(u32 deviceId, const Hccl::ErrorMessageReport &errorMessage, std::string &stageErrInfo);
     HcclResult PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHandle);
-    void ClusterMoniterGetAicpuCqeErrInfo(u32 RemoteDeviceId, u32 LocDeviceId, uint16_t status, std::string LocalEid, std::string RemoteEid, std::string RemoteInsId);
+    void ClusterMoniterGetAicpuCqeErrInfo(u32 remoteLocalId, u32 locDeviceId, uint16_t status, std::string localEid, std::string remoteEid, std::string remoteInsId);
     void GetAicpuCqeErrInfo(rtExceptionInfo_t* exceptionInfo, const Hccl::ErrorMessageReport &errorMessage, const Hccl::TaskInfo& taskInfo);
     void GetAicpuCqeErrRemoteLocalIdByRankId(hccl::CollComm* collComm, uint32_t rankid, u32 &remoteLocalId);
     void GetAicpuCqeErrNetInstanceByRankId(hccl::CollComm* collComm, uint32_t rankid, std::string &netInstanceId);
@@ -62,20 +63,6 @@ private:
     std::mutex taskExceptionMutex_;
     std::unordered_set<u64> CommRegisterMap_;
     bool hasAicpuReport_{false};
-};
-
-class TaskExceptionHostManager {
-public:
-    // 获取指定位置的异常处理器
-    static TaskExceptionHost *GetHandler(size_t devId);
-
-private:
-    TaskExceptionHostManager();
-    // 私有析构函数，负责释放数组中所有单例实例的内存
-    ~TaskExceptionHostManager();
-    // 私有拷贝构造函数和赋值运算符，防止对象被拷贝
-    TaskExceptionHostManager(const TaskExceptionHostManager &)            = delete;
-    TaskExceptionHostManager &operator=(const TaskExceptionHostManager &) = delete;
 };
 } // namespace hccl
 

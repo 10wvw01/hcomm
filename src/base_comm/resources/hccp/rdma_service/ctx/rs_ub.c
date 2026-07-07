@@ -18,7 +18,6 @@
 #include <udma_u_ctl.h>
 #include "securec.h"
 #include "user_log.h"
-#include "dl_hal_function.h"
 #include "dl_urma_function.h"
 #include "ra_rs_err.h"
 #include "ra_rs_ctx.h"
@@ -2237,7 +2236,7 @@ STATIC int RsUbCtxBatchSendWrExt(struct RsCtxJettyCb *jettyCb, struct BatchSendW
     urma_user_ctl_out_t out = {0};
     urma_user_ctl_in_t in = {0};
     unsigned int i;
-    int ret;
+    int ret = 0;
 
     for (i = 0; i < sendNum; i++) {
         ret = RsUbCtxInitJfsWr(jettyCb, &ubWr, &wrData[i], &lsge[0], &rsge[0]);
