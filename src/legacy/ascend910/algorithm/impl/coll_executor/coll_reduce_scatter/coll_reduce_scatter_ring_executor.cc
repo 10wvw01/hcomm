@@ -319,7 +319,7 @@ HcclResult CollReduceScatterRingExecutor::KernelRun(const OpParam &param, ExecMe
         u64 countLocal = serverSliceSize / perDataSize;
 
         HcomCollOpInfo opInfo = {"", execMem.inputPtr, execMem.outputPtr, param.DataDes.count, param.DataDes.dataType,
-            param.root, param.reduceType};
+            param.root, param.reduceType, 0};
         HcomCollOpInfo *opInfoPtr = nullptr;
         if (DMAReduceFlag_) {
             opInfoPtr = &opInfo;
