@@ -54,3 +54,7 @@ src/legacy/ascend910/algorithm/impl/hccl_alg.cc
 src/legacy/ascend910/algorithm/impl/operator/all_reduce_operator.cc
 src/legacy/ascend910/framework/communicator/hccl_comm.cc
 src/legacy/ascend910/framework/hcom/hcom.cc
+src/legacy/ascend950/framework/dfx/profiling/profiling_handler.cc
+src/legacy/ascend950/framework/entrance/op_base/op_base_v2.cc
+src/legacy/ascend950/framework/topo/new_topo_builder/rank_graph/net_instance.cc
+src/legacy/ascend950/framework/topo/new_topo_builder/rank_graph/rank_graph.cc
