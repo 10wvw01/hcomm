@@ -6647,7 +6647,7 @@ namespace hccl
 
         TransportIOMem transMem{algResResponse.cclInputMem, algResResponse.cclOutputMem,
                                 algResResponse.paramInputMem, algResResponse.paramOutputMem, algResResponse.scratchMem,
-                                algResResponse.aivInputMem, algResResponse.aivOutputMem, expMem, DeviceMem()};
+                                algResResponse.aivInputMem, algResResponse.aivOutputMem, expMem, DeviceMem(), {}};
         HCCL_DEBUG("algResResponse.cclInputMem[%p], size[%llu]; algResResponse.cclOutputMem[%p], "
                    "size[%llu]; algResResponse.paramInputMem[%p], size[%llu]; algResResponse.paramOutputMem[%p], size[%llu].",
                    algResResponse.cclInputMem.ptr(), algResResponse.cclInputMem.size(),
@@ -6780,7 +6780,7 @@ namespace hccl
 
         TransportIOMem transMem{algResResponse.cclInputMem, algResResponse.cclOutputMem,
                                 algResResponse.paramInputMem, algResResponse.paramOutputMem, algResResponse.scratchMem,
-                                algResResponse.aivInputMem, algResResponse.aivOutputMem, expMem, DeviceMem()};
+                                algResResponse.aivInputMem, algResResponse.aivOutputMem, expMem, DeviceMem(), {}};
         {
             StateGuard<HcclCommunicator, HcclCommState> guard(this, HcclCommState::BUILDING);
             CHK_RET(transportManager_->IncreAlloc(opParam.tag, transMem, resRequest.opTransport,
@@ -7255,7 +7255,7 @@ namespace hccl
                 u64 context; // A矩阵地址，通信在前时为sendbuffer
                 bool isCustom;
             };
-            InitTask customInitTask = {0};
+            InitTask customInitTask = {};
             customInitTask.context = reinterpret_cast<u64>(opResDevicePara_.ptr());
             customInitTask.isCustom = true;
             CHK_RET(BuildCustomOpResParam());
@@ -7292,7 +7292,7 @@ namespace hccl
             u64 context; // A矩阵地址，通信在前时为sendbuffer
             bool isCustom;
         };
-        InitTask initTask = {0};
+        InitTask initTask = {};
         initTask.context = addr;
         initTask.isCustom = false;
 
@@ -7317,7 +7317,7 @@ namespace hccl
     {
         HCCL_DEBUG("AicpuKfcTilingDataLaunch count %llu dataType %s op %s opType %u", opParam.GetDataCount(userRank_),
                    GetDataTypeEnumStr(opParam.GetDataType()).c_str(), GetReduceOpEnumStr(opParam.reduceType).c_str(), opType);
-        struct HcclKFCTilingData tilingDate = {0};
+        struct HcclKFCTilingData tilingDate = {};
         tilingDate.sendCnt = opParam.DataDes.count;
         tilingDate.dataType = opParam.DataDes.dataType;
         tilingDate.commType = static_cast<uint8_t>(opType);
