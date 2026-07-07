@@ -15,7 +15,6 @@
 #include "adapter_rts.h"
 #include <atomic>
 #include <chrono>
-#include <unistd.h>
 
 namespace hccl {
 HDCommunicate::HDCommunicate(u32 deviceLogicId, u32 flag, u32 buffLen)
