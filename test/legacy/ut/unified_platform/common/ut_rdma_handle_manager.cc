@@ -133,3 +133,205 @@ TEST_F(RdmaHandleManagerTest, rdma_handle_manager_get_token_id_handle)
     std::pair<TokenIdHandle, uint32_t> expectResult(0, 0);
     EXPECT_EQ(RdmaHandleManager::GetInstance().GetTokenIdInfo(rdmaHandle1), expectResult);
 }
+
+// ===================== FindCachedJfcHandle / GetJfcHandle / GetJfcHandleAndCqInfo / cqInfoMap cleanup =====================
+
+static void ClearJfcCqCache(RdmaHandleManager &mgr)
+{
+    mgr.jfcHandleMap.clear();
+    mgr.cqInfoMap.clear();
+}
+
+TEST_F(RdmaHandleManagerTest, find_cached_jfc_handle_return_false_when_rdma_handle_not_exist)
+{
+    auto &mgr = RdmaHandleManager::GetInstance();
+    ClearJfcCqCache(mgr);
+
+    RdmaHandle handle = (void *)0x9999;
+    JfcHandle outHandle = 0;
+    CqCreateInfo outCqInfo{};
+    EXPECT_FALSE(mgr.FindCachedJfcHandle(handle, HrtUbJfcMode::NORMAL, outHandle, outCqInfo));
+
+    ClearJfcCqCache(mgr);
+}
+
+TEST_F(RdmaHandleManagerTest, find_cached_jfc_handle_return_false_when_jfc_mode_not_exist)
+{
+    auto &mgr = RdmaHandleManager::GetInstance();
+    ClearJfcCqCache(mgr);
+
+    RdmaHandle handle = (void *)0x9999;
+    mgr.jfcHandleMap[handle][HrtUbJfcMode::STARS_POLL] = 100;
+
+    JfcHandle outHandle = 0;
+    CqCreateInfo outCqInfo{};
+    EXPECT_FALSE(mgr.FindCachedJfcHandle(handle, HrtUbJfcMode::NORMAL, outHandle, outCqInfo));
+
+    ClearJfcCqCache(mgr);
+}
+
+TEST_F(RdmaHandleManagerTest, find_cached_jfc_handle_return_true_and_fill_outputs_when_hit)
+{
+    auto &mgr = RdmaHandleManager::GetInstance();
+    ClearJfcCqCache(mgr);
+
+    RdmaHandle handle = (void *)0x9999;
+    JfcHandle cachedJfc = 0x1234;
+    CqCreateInfo cachedCqInfo{1, 2, 3, 4, 5, 6};
+
+    mgr.jfcHandleMap[handle][HrtUbJfcMode::NORMAL] = cachedJfc;
+    mgr.cqInfoMap[cachedJfc] = cachedCqInfo;
+
+    JfcHandle outHandle = 0;
+    CqCreateInfo outCqInfo{};
+    EXPECT_TRUE(mgr.FindCachedJfcHandle(handle, HrtUbJfcMode::NORMAL, outHandle, outCqInfo));
+
+    EXPECT_EQ(outHandle, cachedJfc);
+    EXPECT_EQ(outCqInfo.va, cachedCqInfo.va);
+    EXPECT_EQ(outCqInfo.id, cachedCqInfo.id);
+    EXPECT_EQ(outCqInfo.cqeSize, cachedCqInfo.cqeSize);
+    EXPECT_EQ(outCqInfo.cqDepth, cachedCqInfo.cqDepth);
+    EXPECT_EQ(outCqInfo.swdbAddr, cachedCqInfo.swdbAddr);
+
+    ClearJfcCqCache(mgr);
+}
+
+TEST_F(RdmaHandleManagerTest, get_jfc_handle_return_cached_and_fill_cq_info_on_hit)
+{
+    auto &mgr = RdmaHandleManager::GetInstance();
+    ClearJfcCqCache(mgr);
+
+    RdmaHandle handle = (void *)0x9999;
+    JfcHandle cachedJfc = 0x4321;
+    CqCreateInfo cachedCqInfo{10, 20, 30, 40, 50, 60};
+
+    mgr.jfcHandleMap[handle][HrtUbJfcMode::NORMAL] = cachedJfc;
+    mgr.cqInfoMap[cachedJfc] = cachedCqInfo;
+
+    CqCreateInfo outCqInfo{};
+    JfcHandle ret = mgr.GetJfcHandle(handle, outCqInfo, HrtUbJfcMode::NORMAL);
+
+    EXPECT_EQ(ret, cachedJfc);
+    EXPECT_EQ(outCqInfo.va, cachedCqInfo.va);
+    EXPECT_EQ(outCqInfo.id, cachedCqInfo.id);
+    EXPECT_EQ(outCqInfo.cqDepth, cachedCqInfo.cqDepth);
+
+    ClearJfcCqCache(mgr);
+}
+
+TEST_F(RdmaHandleManagerTest, get_jfc_handle_create_and_cache_on_miss)
+{
+    auto &mgr = RdmaHandleManager::GetInstance();
+    ClearJfcCqCache(mgr);
+
+    RdmaHandle handle = (void *)0x9999;
+    JfcHandle newJfc = 0x5555;
+    MOCKER(HrtRaUbCreateJfc).stubs().will(returnValue(newJfc));
+
+    CqCreateInfo inCqInfo{100, 200, 300, 400, 500, 600};
+    CqCreateInfo outCqInfo = inCqInfo;
+
+    JfcHandle ret = mgr.GetJfcHandle(handle, outCqInfo, HrtUbJfcMode::STARS_POLL);
+
+    EXPECT_EQ(ret, newJfc);
+    EXPECT_EQ(mgr.jfcHandleMap[handle][HrtUbJfcMode::STARS_POLL], newJfc);
+    EXPECT_EQ(mgr.cqInfoMap[newJfc].va, inCqInfo.va);
+    EXPECT_EQ(mgr.cqInfoMap[newJfc].id, inCqInfo.id);
+    EXPECT_EQ(mgr.cqInfoMap[newJfc].cqeSize, inCqInfo.cqeSize);
+
+    ClearJfcCqCache(mgr);
+}
+
+TEST_F(RdmaHandleManagerTest, get_jfc_handle_and_cq_info_return_cached_on_hit)
+{
+    auto &mgr = RdmaHandleManager::GetInstance();
+    ClearJfcCqCache(mgr);
+
+    RdmaHandle handle = (void *)0x9999;
+    JfcHandle cachedJfc = 0x8888;
+    CqCreateInfo cachedCqInfo{7, 8, 9, 10, 11, 12};
+
+    mgr.jfcHandleMap[handle][HrtUbJfcMode::USER_CTL] = cachedJfc;
+    mgr.cqInfoMap[cachedJfc] = cachedCqInfo;
+
+    CqCreateInfo outCqInfo{};
+    JfcHandle ret = mgr.GetJfcHandleAndCqInfo(handle, outCqInfo, HrtUbJfcMode::USER_CTL);
+
+    EXPECT_EQ(ret, cachedJfc);
+    EXPECT_EQ(outCqInfo.va, cachedCqInfo.va);
+    EXPECT_EQ(outCqInfo.swdbAddr, cachedCqInfo.swdbAddr);
+
+    ClearJfcCqCache(mgr);
+}
+
+TEST_F(RdmaHandleManagerTest, get_jfc_handle_and_cq_info_create_and_cache_on_miss)
+{
+    auto &mgr = RdmaHandleManager::GetInstance();
+    ClearJfcCqCache(mgr);
+
+    RdmaHandle handle = (void *)0x9999;
+    JfcHandle newJfc = 0x6666;
+    MOCKER(HrtRaUbCreateJfcUserCtl).stubs().will(returnValue(newJfc));
+
+    CqCreateInfo inCqInfo{1, 2, 3, 4, 5, 6};
+    CqCreateInfo outCqInfo = inCqInfo;
+
+    JfcHandle ret = mgr.GetJfcHandleAndCqInfo(handle, outCqInfo, HrtUbJfcMode::USER_CTL);
+
+    EXPECT_EQ(ret, newJfc);
+    EXPECT_EQ(mgr.jfcHandleMap[handle][HrtUbJfcMode::USER_CTL], newJfc);
+    EXPECT_EQ(mgr.cqInfoMap[newJfc].cqeSize, inCqInfo.cqeSize);
+    EXPECT_EQ(mgr.cqInfoMap[newJfc].cqDepth, inCqInfo.cqDepth);
+
+    ClearJfcCqCache(mgr);
+}
+
+TEST_F(RdmaHandleManagerTest, cleanup_jfc_handles_erases_cq_info_map_entries)
+{
+    auto &mgr = RdmaHandleManager::GetInstance();
+    ClearJfcCqCache(mgr);
+
+    RdmaHandle handle = (void *)0x9999;
+    JfcHandle jfc1 = 0x1111;
+    JfcHandle jfc2 = 0x2222;
+    CqCreateInfo cq1{1, 1, 1, 1, 1, 1};
+    CqCreateInfo cq2{2, 2, 2, 2, 2, 2};
+
+    mgr.jfcHandleMap[handle][HrtUbJfcMode::NORMAL] = jfc1;
+    mgr.jfcHandleMap[handle][HrtUbJfcMode::STARS_POLL] = jfc2;
+    mgr.cqInfoMap[jfc1] = cq1;
+    mgr.cqInfoMap[jfc2] = cq2;
+    mgr.cqInfoMap[0x3333] = CqCreateInfo{3, 3, 3, 3, 3, 3};
+
+    MOCKER(HrtRaUbDestroyJfc).stubs().will(ignoreReturnValue());
+
+    mgr.CleanupJfcHandles(handle);
+
+    EXPECT_EQ(mgr.jfcHandleMap.count(handle), 0u);
+    EXPECT_EQ(mgr.cqInfoMap.count(jfc1), 0u);
+    EXPECT_EQ(mgr.cqInfoMap.count(jfc2), 0u);
+    EXPECT_EQ(mgr.cqInfoMap.count(0x3333), 1u);
+
+    ClearJfcCqCache(mgr);
+}
+
+TEST_F(RdmaHandleManagerTest, destroy_all_clears_cq_info_map)
+{
+    auto &mgr = RdmaHandleManager::GetInstance();
+    ClearJfcCqCache(mgr);
+    mgr.destroyed.store(false);
+
+    RdmaHandle handle = (void *)0x9999;
+    JfcHandle jfc = 0x7777;
+    mgr.jfcHandleMap[handle][HrtUbJfcMode::NORMAL] = jfc;
+    mgr.cqInfoMap[jfc] = CqCreateInfo{1, 2, 3, 4, 5, 6};
+
+    MOCKER(HrtRaUbDestroyJfc).stubs().will(ignoreReturnValue());
+
+    mgr.DestroyAll();
+
+    EXPECT_EQ(mgr.cqInfoMap.size(), 0u);
+    EXPECT_EQ(mgr.jfcHandleMap.size(), 0u);
+
+    mgr.destroyed.store(false);
+}
