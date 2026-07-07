@@ -152,6 +152,9 @@ public:
     void SetChannelCtxMem(std::shared_ptr<hccl::DeviceMem> mem) { channelCtxMem_ = std::move(mem); }
     void *GetChannelCtxPtr() const { return channelCtxMem_ ? channelCtxMem_->ptr() : nullptr; }
 
+    bool IsDeviceEntityReady() const { return deviceEntityReady_; }
+    void SetDeviceEntityReady() { deviceEntityReady_ = true; }
+
 protected:
     void ReleasePtrArrayDevMems();
 
@@ -159,6 +162,7 @@ protected:
     CommEngine engine_{COMM_ENGINE_RESERVED};
     std::vector<std::shared_ptr<hccl::DeviceMem>> ptrArrayDevMems_{};
     std::shared_ptr<hccl::DeviceMem> channelCtxMem_;
+    bool deviceEntityReady_{false};
 };
 
 } // namespace hcomm

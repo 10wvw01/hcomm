@@ -109,27 +109,6 @@ static HcclResult EnsureKernelBinLoaded(CommEngine engine) {
     return HCCL_SUCCESS;
 }
 
-HcclResult GetEngineAndChannelDescs(const ChannelHandle *channelList, uint32_t listNum,
-    CommEngine &engine, std::vector<HcommChannelDesc> &channelDescFinals)
-{
-    void *channelPtr = nullptr;
-    CHK_RET(ChannelProcess::ChannelGet(channelList[0], &channelPtr));
-    CHK_PTR_NULL(channelPtr);
-    auto *channel = static_cast<Channel *>(channelPtr);
-    engine = channel->GetEngine();
-
-    channelDescFinals.resize(listNum);
-    channelDescFinals[0] = channel->GetChannelDesc();
-    for (uint32_t i = 1; i < listNum; i++) {
-        void *ptr = nullptr;
-        CHK_RET(ChannelProcess::ChannelGet(channelList[i], &ptr));
-        CHK_PTR_NULL(ptr);
-        auto *ch = static_cast<Channel *>(ptr);
-        channelDescFinals[i] = ch->GetChannelDesc();
-    }
-    return HCCL_SUCCESS;
-}
-
 HcclResult HandleAicpuStatus(const ChannelHandle *channelList, uint32_t listNum,
     CommEngine engine, const HcommChannelDesc *channelDescs,
     const std::vector<int32_t> &linkStatusList, int32_t *statusList)
@@ -783,13 +762,10 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
 
     CommEngine engine;
     std::vector<HcommChannelDesc> channelDescFinals;
-    CHK_RET(GetEngineAndChannelDescs(channelList, listNum, engine, channelDescFinals));
-
-    std::vector<ChannelHandle> targetChannels(channelList, channelList + listNum);
     std::vector<ChannelStatus> internalStatus(listNum);
-    HcclResult ret = ChannelProcess::ConnectChannelsOnce(targetChannels.data(), listNum, internalStatus);
+    HcclResult ret = ChannelProcess::GetChannelsInfo(channelList, listNum, engine, channelDescFinals, internalStatus);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[%s] ConnectChannelsOnce failed, ret[%d]", __func__, ret);
+        HCCL_ERROR("[%s] GetChannelsInfo failed, ret[%d]", __func__, ret);
         return HCCL_E_INTERNAL;
     }
 
