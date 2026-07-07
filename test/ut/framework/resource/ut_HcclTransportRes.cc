@@ -174,9 +174,14 @@ TEST_F(HcclTransportResTest, ut_AllocComResourceByTiling_When_AlgNameIsRunAlltoA
 {
     std::unique_ptr<HcclCommunicator> hcclComm(new (std::nothrow) HcclCommunicator());
 
-    HostMem combinOparaHostMem(sizeof(HcclCombinOpParam));
-    sal_memset(combinOparaHostMem.ptr(), combinOparaHostMem.size(), 0, combinOparaHostMem.size());
-    hcclComm->combinOparaMem_ = std::make_shared<HostMem>(combinOparaHostMem);
+    HcclCombinOpParam *combinOparaPtr = new HcclCombinOpParam();
+    sal_memset(combinOparaPtr, sizeof(HcclCombinOpParam), 0, sizeof(HcclCombinOpParam));
+    auto combinOparaHostMem = std::make_shared<HostMem>();
+    combinOparaHostMem->ptr_ = combinOparaPtr;
+    combinOparaHostMem->size_ = sizeof(HcclCombinOpParam);
+    combinOparaHostMem->owner_ = false;
+    combinOparaHostMem->isRtsMem_ = false;
+    hcclComm->combinOparaMem_ = combinOparaHostMem;
 
     std::shared_ptr<LocalNotify> localNotify(new LocalNotify());
     hcclComm->localAiCpuNotifyRes_.push_back(localNotify);
@@ -197,15 +202,22 @@ TEST_F(HcclTransportResTest, ut_AllocComResourceByTiling_When_AlgNameIsRunAlltoA
     HcclResult ret = hcclComm->AllocComResourceByTiling("AlltoAll=level1:hierarchy", &opParam);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(opParam.isNpuDirectRoce, true);
+
+    delete combinOparaPtr;
 }
 
 TEST_F(HcclTransportResTest, ut_AllocComResourceByTiling_When_AlgNameIsNotRunAlltoAllAivDirect_Expect_isNpuDirectRoceFalse)
 {
     std::unique_ptr<HcclCommunicator> hcclComm(new (std::nothrow) HcclCommunicator());
 
-    HostMem combinOparaHostMem(sizeof(HcclCombinOpParam));
-    sal_memset(combinOparaHostMem.ptr(), combinOparaHostMem.size(), 0, combinOparaHostMem.size());
-    hcclComm->combinOparaMem_ = std::make_shared<HostMem>(combinOparaHostMem);
+    HcclCombinOpParam *combinOparaPtr = new HcclCombinOpParam();
+    sal_memset(combinOparaPtr, sizeof(HcclCombinOpParam), 0, sizeof(HcclCombinOpParam));
+    auto combinOparaHostMem = std::make_shared<HostMem>();
+    combinOparaHostMem->ptr_ = combinOparaPtr;
+    combinOparaHostMem->size_ = sizeof(HcclCombinOpParam);
+    combinOparaHostMem->owner_ = false;
+    combinOparaHostMem->isRtsMem_ = false;
+    hcclComm->combinOparaMem_ = combinOparaHostMem;
 
     std::shared_ptr<LocalNotify> localNotify(new LocalNotify());
     hcclComm->localAiCpuNotifyRes_.push_back(localNotify);
@@ -226,4 +238,6 @@ TEST_F(HcclTransportResTest, ut_AllocComResourceByTiling_When_AlgNameIsNotRunAll
     HcclResult ret = hcclComm->AllocComResourceByTiling("AllReduce=level0:ring", &opParam);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(opParam.isNpuDirectRoce, false);
+
+    delete combinOparaPtr;
 }
