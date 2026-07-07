@@ -331,7 +331,7 @@ HcclResult BcastRecursiveHalvingDoubling::GetNslbAdjInfo(const u32 rank, const u
                 continue;
             }
             if (begin) {
-                NslbDpAdjInfo adjInfoStep = {0};
+                NslbDpAdjInfo adjInfoStep = {};
                 u32 remoteuserRank = links[peerRankInBlock]->GetRemoteRank();
                 adjInfoStep.dstLocalRankId = remoteuserRank;
                 adjInfoStep.phaseId = step + 1;
@@ -346,7 +346,7 @@ HcclResult BcastRecursiveHalvingDoubling::GetNslbAdjInfo(const u32 rank, const u
     if (rank < nslbPart1Size && rank % NSLBDP_BCAST_MOLD2 == 1) {
         u32 peerRank = rank - 1;
         if (peerRank < links.size()) {
-            NslbDpAdjInfo adjInfoStep = {0};
+            NslbDpAdjInfo adjInfoStep = {};
             adjInfoStep.dstLocalRankId = links[peerRank]->GetRemoteRank();
             adjInfoStep.phaseId = 1;
             adjInfoStep.rev = 0;
@@ -384,7 +384,7 @@ HcclResult BcastRecursiveHalvingDoubling::GetNslbAdjInfo(const u32 rank, const u
     for (u32 step = 0; step < stepNum; step++) {
         u32 peerRankBitmask = 1 << (stepNum - step - 1);
         u32 peerRank = rankInBlock ^ peerRankBitmask;
-        NslbDpAdjInfo adjInfoStep = {0};
+        NslbDpAdjInfo adjInfoStep = {};
         if (subLinks[peerRank] == nullptr) {
             continue;
         }
@@ -405,7 +405,7 @@ HcclResult BcastRecursiveHalvingDoubling::GetNslbAdjInfo(const u32 rank, const u
         u32 peerRank = rank + 1;
         uint16_t phaseSize = nslbAdjInfo.nsAdjInfo.size();
         if (peerRank < links.size()) {
-                NslbDpAdjInfo adjInfoStep = {0};
+                NslbDpAdjInfo adjInfoStep = {};
                 adjInfoStep.dstLocalRankId = links[peerRank]->GetRemoteRank();
                 adjInfoStep.phaseId = nslbAdjInfo.nsAdjInfo[phaseSize - 1].phaseId + 1;
                 adjInfoStep.rev = 0;

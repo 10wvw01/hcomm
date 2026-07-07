@@ -183,7 +183,7 @@ HcclResult CollReduceScatterVMeshOpbaseExecutor::RunReduceScattervLevel0SingleMo
 
     HcomCollOpInfo *opInfoPtr = nullptr;
     HcomCollOpInfo opInfo = {"", execMem.inputPtr, execMem.outputPtr, 0, dataType,
-        param.root, param.reduceType};
+        param.root, param.reduceType, 0};
     if (DMAReduceFlag_) {
         opInfoPtr = &opInfo;
     }
@@ -234,7 +234,7 @@ HcclResult CollReduceScatterVMeshOpbaseExecutor::RunReduceScattervLevel0(const O
     
     HcomCollOpInfo *opInfoPtr = nullptr;
     HcomCollOpInfo opInfo = {"", execMem.inputPtr, execMem.outputPtr, 0, dataType,
-        param.root, param.reduceType};
+        param.root, param.reduceType, 0};
     if (DMAReduceFlag_) {
         opInfoPtr = &opInfo;
     }
