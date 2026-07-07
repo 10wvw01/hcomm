@@ -861,8 +861,10 @@ HcclResult UbMemTransport::RecvFinish()
     HCCL_INFO("start recv Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
     bool ret = false;
     if (isHost_) {
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         ret = socket->Recv(recvFinishMsg.data(), FINISH_MSG_SIZE);
     } else {
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         socket->RecvAsync(reinterpret_cast<u8 *>(recvFinishMsg.data()), FINISH_MSG_SIZE);
         ret = true;
     }
