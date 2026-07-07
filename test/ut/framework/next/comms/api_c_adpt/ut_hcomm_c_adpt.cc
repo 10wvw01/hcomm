@@ -353,6 +353,172 @@ TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_When_ListNumZero_Expect_E_PARA)
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
+// ===================== 非阻塞建链 HandleAicpuStatus/HandleAivStatus UT =====================
+
+// FakeChannel for HcommChannelGetStatus 端到端测试
+class HcommCAdptFakeChannel : public hcomm::Channel {
+public:
+    HcommCAdptFakeChannel(CommEngine eng, hcomm::ChannelStatus sta)
+    {
+        engine_ = eng;
+        channelKind_ = hcomm::HcommChannelKind::AICPU_TS_UBOE;
+        fakeStatus_ = sta;
+    }
+    ~HcommCAdptFakeChannel() = default;
+
+    hcomm::HcommChannelKind GetChannelKind() const override { return channelKind_; }
+    HcclResult Init() override { return HCCL_SUCCESS; }
+    HcclResult GetNotifyNum(uint32_t *notifyNum) const override { return HCCL_SUCCESS; }
+    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override { return HCCL_SUCCESS; }
+    hcomm::ChannelStatus GetStatus() override { return fakeStatus_; }
+    const HcommChannelDesc& GetChannelDesc() const override { return desc_; }
+    HcclResult Clean() override { return HCCL_SUCCESS; }
+    HcclResult Resume() override { return HCCL_SUCCESS; }
+    HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override { return HCCL_SUCCESS; }
+    HcclResult NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout) override { return HCCL_SUCCESS; }
+    HcclResult WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx) override { return HCCL_SUCCESS; }
+    HcclResult Write(void *dst, const void *src, uint64_t len) override { return HCCL_SUCCESS; }
+    HcclResult Read(void *dst, const void *src, uint64_t len) override { return HCCL_SUCCESS; }
+    HcclResult ChannelFence() override { return HCCL_SUCCESS; }
+
+private:
+    hcomm::ChannelStatus fakeStatus_{hcomm::ChannelStatus::INIT};
+    HcommChannelDesc desc_{};
+};
+
+// 辅助：注册 channel 到全局 map
+static ChannelHandle HcommCAdptRegisterChannel(std::shared_ptr<HcommCAdptFakeChannel> &ch)
+{
+    ChannelHandle handle = reinterpret_cast<ChannelHandle>(ch.get());
+    hcomm::DeviceChannelKey key{0, handle};
+    std::lock_guard<std::mutex> lock(hcomm::ChannelProcess::g_ChannelMapMtx);
+    hcomm::ChannelProcess::g_ChannelMap.emplace(handle, ch);
+    hcomm::ChannelProcess::g_ChannelD2HMap.emplace(key, handle);
+    return handle;
+}
+
+// 辅助：清理全局 map
+static void HcommCAdptClearChannelMap()
+{
+    std::lock_guard<std::mutex> lock(hcomm::ChannelProcess::g_ChannelMapMtx);
+    hcomm::ChannelProcess::g_ChannelMap.clear();
+    hcomm::ChannelProcess::g_ChannelD2HMap.clear();
+}
+
+// HandleAicpuStatus: 未全 READY（含 CONNECTING）→ 返回 CONNECTING
+TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Aicpu_When_Connecting_Return_Connecting)
+{
+    auto ch = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_AICPU, hcomm::ChannelStatus::INIT);
+    ChannelHandle handle = HcommCAdptRegisterChannel(ch);
+
+    int32_t statusList[1] = {0};
+    HcommResult ret = HcommChannelGetStatus(&handle, 1, statusList);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(statusList[0], hcomm::HCOMM_CHANNEL_STATUS_CONNECTING);
+
+    HcommCAdptClearChannelMap();
+}
+
+// HandleAicpuStatus: 含 FAILED → FAILED 真实返回
+TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Aicpu_When_Failed_Return_Failed)
+{
+    auto ch = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_AICPU, hcomm::ChannelStatus::FAILED);
+    ChannelHandle handle = HcommCAdptRegisterChannel(ch);
+
+    int32_t statusList[1] = {0};
+    HcommResult ret = HcommChannelGetStatus(&handle, 1, statusList);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(statusList[0], hcomm::HCOMM_CHANNEL_STATUS_FAILED);
+
+    HcommCAdptClearChannelMap();
+}
+
+// HandleAicpuStatus: 含 SOCKET_TIMEOUT → FAILED
+TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Aicpu_When_SocketTimeout_Return_Failed)
+{
+    auto ch = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_AICPU, hcomm::ChannelStatus::SOCKET_TIMEOUT);
+    ChannelHandle handle = HcommCAdptRegisterChannel(ch);
+
+    int32_t statusList[1] = {0};
+    HcommResult ret = HcommChannelGetStatus(&handle, 1, statusList);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(statusList[0], hcomm::HCOMM_CHANNEL_STATUS_FAILED);
+
+    HcommCAdptClearChannelMap();
+}
+
+// HandleAicpuStatus: 混合状态（READY+FAILED）→ 未全 READY，FAILED 真实返回，READY 报 CONNECTING
+TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Aicpu_When_MixedReadyFailed_Return_FailedAndConnecting)
+{
+    auto ch1 = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_AICPU, hcomm::ChannelStatus::READY);
+    auto ch2 = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_AICPU, hcomm::ChannelStatus::FAILED);
+    ChannelHandle handles[2] = {
+        HcommCAdptRegisterChannel(ch1),
+        HcommCAdptRegisterChannel(ch2)
+    };
+
+    int32_t statusList[2] = {0, 0};
+    HcommResult ret = HcommChannelGetStatus(handles, 2, statusList);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(statusList[0], hcomm::HCOMM_CHANNEL_STATUS_CONNECTING);
+    EXPECT_EQ(statusList[1], hcomm::HCOMM_CHANNEL_STATUS_FAILED);
+
+    HcommCAdptClearChannelMap();
+}
+
+// HandleAivStatus: 未全 READY（含 CONNECTING）→ 返回 CONNECTING
+TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Aiv_When_Connecting_Return_Connecting)
+{
+    auto ch = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_AIV, hcomm::ChannelStatus::INIT);
+    ChannelHandle handle = HcommCAdptRegisterChannel(ch);
+
+    int32_t statusList[1] = {0};
+    HcommResult ret = HcommChannelGetStatus(&handle, 1, statusList);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(statusList[0], hcomm::HCOMM_CHANNEL_STATUS_CONNECTING);
+
+    HcommCAdptClearChannelMap();
+}
+
+// HandleAivStatus: 含 FAILED → FAILED 真实返回
+TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Aiv_When_Failed_Return_Failed)
+{
+    auto ch = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_AIV, hcomm::ChannelStatus::FAILED);
+    ChannelHandle handle = HcommCAdptRegisterChannel(ch);
+
+    int32_t statusList[1] = {0};
+    HcommResult ret = HcommChannelGetStatus(&handle, 1, statusList);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(statusList[0], hcomm::HCOMM_CHANNEL_STATUS_FAILED);
+
+    HcommCAdptClearChannelMap();
+}
+
+// 非 AICPU/AIV engine（如 CPU）→ 走通用 CopyLinkStatusToOutput
+TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Cpu_When_Connecting_Return_Connecting)
+{
+    auto ch = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_CPU, hcomm::ChannelStatus::INIT);
+    ChannelHandle handle = HcommCAdptRegisterChannel(ch);
+
+    int32_t statusList[1] = {0};
+    HcommResult ret = HcommChannelGetStatus(&handle, 1, statusList);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(statusList[0], hcomm::HCOMM_CHANNEL_STATUS_CONNECTING);
+
+    HcommCAdptClearChannelMap();
+}
+
+// GetChannelsInfo 失败（channel not found）→ HcommChannelGetStatus 返回 E_INTERNAL
+TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_When_ChannelNotFound_Return_E_INTERNAL)
+{
+    ChannelHandle handle = static_cast<ChannelHandle>(0x8888);
+    int32_t statusList[1] = {0};
+    HcommResult ret = HcommChannelGetStatus(&handle, 1, statusList);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+
+    HcommCAdptClearChannelMap();
+}
+
 TEST_F(HcommCAdptTest, ut_HcommChannelGetNotifyNum_When_Normal_Expect_Success)
 {
     ChannelHandle channelHandle = 0x12345;

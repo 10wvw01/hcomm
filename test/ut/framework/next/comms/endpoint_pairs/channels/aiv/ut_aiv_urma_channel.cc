@@ -934,3 +934,31 @@ TEST_F(AivUrmaTransportTest, Ut_GetHostChannelEntity_WhenReady_FillsSqAndCqConte
     EXPECT_NE(hostChannel.cqContextAddr[0].contextInfo.ubJfc.headAddr, 0);
     EXPECT_NE(hostChannel.cqContextAddr[0].contextInfo.ubJfc.tailAddr, 0);
 }
+
+// ===================== PreAllocChannelEntityToDevice / FillChannelEntityToDevice UT =====================
+
+// PreAllocChannelEntityToDevice: devChannelPtr 为 nullptr
+TEST_F(AivUrmaChannelTest, Ut_PreAllocChannelEntityToDevice_When_DevPtrNull_Returns_E_PTR)
+{
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AivUrmaChannel ch(ep, MakeDefaultDesc());
+    EXPECT_EQ(ch.PreAllocChannelEntityToDevice(nullptr), HCCL_E_PTR);
+}
+
+// PreAllocChannelEntityToDevice: transport_ 为 nullptr
+TEST_F(AivUrmaChannelTest, Ut_PreAllocChannelEntityToDevice_When_TransportNull_Returns_E_PTR)
+{
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AivUrmaChannel ch(ep, MakeDefaultDesc());
+    void *devChannelPtr = nullptr;
+    EXPECT_EQ(ch.PreAllocChannelEntityToDevice(&devChannelPtr), HCCL_E_PTR);
+    EXPECT_EQ(devChannelPtr, nullptr);
+}
+
+// FillChannelEntityToDevice: 未预分配（slab 为 nullptr）→ E_INTERNAL
+TEST_F(AivUrmaChannelTest, Ut_FillChannelEntityToDevice_When_NotPreAllocated_Returns_E_INTERNAL)
+{
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AivUrmaChannel ch(ep, MakeDefaultDesc());
+    EXPECT_EQ(ch.FillChannelEntityToDevice(), HCCL_E_INTERNAL);
+}

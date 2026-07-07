@@ -820,3 +820,31 @@ TEST_F(AicpuTsRoceChannelV2Test, Ut_When_H2DResPack_Expect_Success)
     EXPECT_EQ(ret, HCCL_SUCCESS);
     std::cout << "End Ut_When_H2DResPack_Expect_Success" << std::endl;
 }
+
+// ===================== PreAllocDevChannelEntity / FillDevChannelEntity UT =====================
+
+// PreAllocDevChannelEntity: devChannelEntityPtr 为 nullptr
+TEST_F(AicpuTsRoceChannelV2Test, Ut_PreAllocDevChannelEntity_When_PtrNull_Returns_E_PTR)
+{
+    auto channel = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, CommEngine::COMM_ENGINE_AICPU);
+    EXPECT_EQ(channel->PreAllocDevChannelEntity(nullptr), HCCL_E_PTR);
+}
+
+// FillDevChannelEntity: 未预分配（slab 为 nullptr）→ E_INTERNAL
+TEST_F(AicpuTsRoceChannelV2Test, Ut_FillDevChannelEntity_When_NotPreAllocated_Returns_E_INTERNAL)
+{
+    auto channel = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, CommEngine::COMM_ENGINE_AICPU);
+    EXPECT_EQ(channel->FillDevChannelEntity(), HCCL_E_INTERNAL);
+}
+
+// FillDevChannelEntity: 已预分配但 channel 未 READY → E_INTERNAL
+TEST_F(AicpuTsRoceChannelV2Test, Ut_FillDevChannelEntity_When_NotReady_Returns_E_INTERNAL)
+{
+    auto channel = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, CommEngine::COMM_ENGINE_AICPU);
+    channel->channelStatus_ = ChannelStatus::INIT;
+    // 模拟已预分配 slab（设置一个非空指针）
+    channel->devChannelEntitySlab_ = reinterpret_cast<void *>(0x1000);
+    channel->devChannelEntitySlabSize_ = 4096;
+    EXPECT_EQ(channel->FillDevChannelEntity(), HCCL_E_INTERNAL);
+    channel->devChannelEntitySlab_ = nullptr;
+}
