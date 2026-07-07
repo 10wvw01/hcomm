@@ -39,7 +39,6 @@ typedef struct {
     void *deviceChannel{nullptr};
 } HcommAicpuChannelCtx;
 
-#ifdef CCL_KERNEL_AICPU
 inline HcclResult UnwrapChannelHandle(ChannelHandle &handle)
 {
     if (handle == 0) {
@@ -53,7 +52,6 @@ inline HcclResult UnwrapChannelHandle(ChannelHandle &handle)
     }
     return HCCL_SUCCESS;
 }
-#endif // CCL_KERNEL_AICPU
 namespace hcomm {
 
 MAKE_ENUM(ChannelStatus, INIT, SOCKET_OK, SOCKET_TIMEOUT, READY, FAILED)
