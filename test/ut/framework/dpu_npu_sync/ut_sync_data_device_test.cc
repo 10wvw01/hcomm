@@ -91,6 +91,27 @@ TEST_F(SyncDataDeviceTest, ut_HcommSendRequest_When_HandleIsNull_Expect_ReturnIs
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
+TEST_F(SyncDataDeviceTest, ut_HcommSendRequest_When_MsgIdIsNull_Expect_ReturnIsHCCL_E_PTR)
+{
+    void *devShmem = malloc(SHMEM_SIZE_BYTE);
+    ASSERT_NE(devShmem, nullptr);
+    memset_s(devShmem, SHMEM_SIZE_BYTE, 0, SHMEM_SIZE_BYTE);
+
+    MsgHandle handle = reinterpret_cast<MsgHandle>(devShmem);
+    const char msgTag[MSG_TAG_SIZE_BYTE] = "Hello HCCL";
+    const char data[] = "Open Source is Good.";
+    const size_t dataSizeByte = sizeof(data);
+    int32_t ret = HCCL_E_RESERVED;
+
+    ret = HcommSendRequest(handle, msgTag, data, dataSizeByte, nullptr);
+
+    EXPECT_EQ(ret, HCCL_E_PTR);
+    EXPECT_EQ(static_cast<MsgHeader *>(devShmem)->flag, 0);
+
+    free(devShmem);
+    devShmem = nullptr;
+}
+
 TEST_F(SyncDataDeviceTest, ut_HcommWaitResponse_When_Normal_Expect_ReturnIsHCCL_SUCCESS_And_ResultIsCorrect)
 {
     void *devShmem = malloc(SHMEM_SIZE_BYTE);

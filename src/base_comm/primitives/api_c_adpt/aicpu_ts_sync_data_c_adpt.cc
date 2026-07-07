@@ -37,6 +37,7 @@ int32_t HcommSendRequest(MsgHandle handle, const char *msgTag, const void *src, 
     CHK_PTR_NULL(dstOnDevShmem);
     CHK_PTR_NULL(msgTag);
     CHK_PTR_NULL(src);
+    CHK_PTR_NULL(msgId);
 
     HCCL_INFO("[%s] START. msgHandle[0x%llx], msgTag[%s], src[0x%llx], sizeByte[%zu].", __func__, handle, msgTag, src, sizeByte);
 
