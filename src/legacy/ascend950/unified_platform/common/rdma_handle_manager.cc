@@ -206,10 +206,12 @@ JfcHandle  RdmaHandleManager::GetJfcHandleAndCqInfo(RdmaHandle rdmaHandle, CqCre
 
     if (jfcHandleMap.find(rdmaHandle) != jfcHandleMap.end() && 
         jfcHandleMap[rdmaHandle].find(jfcMode) != jfcHandleMap[rdmaHandle].end()) {
+        cqInfo = cqInfoMap[jfcHandleMap[rdmaHandle][jfcMode]];
         return jfcHandleMap[rdmaHandle][jfcMode];
     }
     
     jfcHandleMap[rdmaHandle][jfcMode] = HrtRaUbCreateJfcUserCtl(rdmaHandle, cqInfo);
+    cqInfoMap[jfcHandleMap[rdmaHandle][jfcMode]] = cqInfo;
     return jfcHandleMap[rdmaHandle][jfcMode];
 }
 
