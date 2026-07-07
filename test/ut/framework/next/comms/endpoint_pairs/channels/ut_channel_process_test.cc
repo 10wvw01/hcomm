@@ -12,6 +12,7 @@
 #include "channel_process.h"
 #include "aiv_urma_channel.h"
 #include "aicpu_ts_roce_channel_v2.h"
+#include "env_config/env_config.h"
 
 class TestChannelProcess : public TestHcommCAdptBase {
 public:
@@ -185,6 +186,24 @@ TEST_F(TestChannelProcess, Ut_ChannelResume_When_ResumeConcurrencyFails_ReturnsE
 TEST_F(TestChannelProcess, Ut_ChannelResume_NullList_Returns_E_PARA) {
     auto ret = hcomm::ChannelProcess::ChannelResume(nullptr, 1);
     EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(TestChannelProcess, Ut_ChannelResume_When_StatusRemainsPending_Expect_HCCL_E_TIMEOUT)
+{
+    ChannelHandle list[1] = { static_cast<ChannelHandle>(0x1) };
+    MOCKER_CPP(&hcomm::ChannelProcess::ChannelResumeConcurrency,
+        HcclResult(const ChannelHandle *, uint32_t))
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&hcomm::ChannelProcess::ChannelGetStatus,
+        HcclResult(const ChannelHandle *, uint32_t, int32_t *))
+        .stubs()
+        .will(returnValue(HCCL_E_AGAIN));
+    MOCKER_CPP(&Hccl::EnvSocketConfig::GetLinkTimeOut)
+        .stubs()
+        .will(returnValue(0));
+
+    EXPECT_EQ(hcomm::ChannelProcess::ChannelResume(list, 1), HCCL_E_TIMEOUT);
 }
 
 TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsChannelKernelLaunchForBase) {
