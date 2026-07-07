@@ -10,7 +10,7 @@
 add_subdirectory(southbound_adpt)
 add_subdirectory(ccu)
 add_subdirectory(comm_engine_res)
-add_subdirectory(endpoint_pairs)
+add_subdirectory(channel)
 add_subdirectory(endpoints)
 add_subdirectory(hccp)
 add_subdirectory(reged_mems)

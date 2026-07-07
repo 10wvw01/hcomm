@@ -23,8 +23,8 @@ set(src_to_test_list
     comms/comm_engine_res/threads/test_thread_api.cc
     comms/comm_engine_res/threads/test_thread_acquire_with_config.cc
     comms/comm_engine_res/kernel_launch/test_kernel_launch_aicpu.cc
-    comms/endpoint_pairs/socket/ut_socket_process.cc
-    comms/endpoint_pairs/ut_endpoint_pair.cc
+    comms/channel/socket/ut_socket_process.cc
+    comms/channel/ut_endpoint_pair.cc
     comms/api_c_adpt/ut_hcomm_c_adpt.cc
     comms/api_c_adpt/ut_hcomm_c_adpt_ubattr.cc
     coll_comms/rank/ut_my_rank.cc
@@ -41,8 +41,8 @@ set(src_to_test_list
     comms/api_c_adpt/ut_hcomm_dfx_test.cc
     coll_comms/communicator/ut_coll_comm_test.cc
     coll_comms/communicator/group_schedule_mgr/ut_group_schedule_mgr.cc
-    comms/endpoint_pairs/channels/ut_channel_process_test.cc
-    comms/endpoint_pairs/channels/ut_channel_roce_factory.cc
+    comms/channel/channels/ut_channel_process_test.cc
+    comms/channel/channels/ut_channel_roce_factory.cc
     coll_comms/communicator/aicpu/ut_aicpu_indop_process_test.cc
     host/ut_cpu_roce_endpoint.cc
     host/ut_host_cpu_roce_channel.cc
@@ -52,9 +52,9 @@ set(src_to_test_list
     host/ut_host_cpu_urma_channel.cc
     host/ut_host_ub_connection.cc
     host/ut_device_reset_callback.cc
-    comms/endpoint_pairs/channels/aicpu/ut_aicpu_ts_roce_channel_v2.cc
-    comms/endpoint_pairs/channels/aicpu/ut_dev_rdma_connection.cc
-    comms/endpoint_pairs/channels/aicpu/device/ut_dev_aicpu_ts_roce_channel_v2.cc
+    comms/channel/channels/aicpu/ut_aicpu_ts_roce_channel_v2.cc
+    comms/channel/channels/aicpu/ut_dev_rdma_connection.cc
+    comms/channel/channels/aicpu/device/ut_dev_aicpu_ts_roce_channel_v2.cc
     comms/endpoints/ut_ub_mem_endpoint.cc
     comms/endpoints/reged_mems/ut_roce_mem_test.cc
     comms/endpoints/reged_mems/ut_urma_mem_test.cc
@@ -63,19 +63,19 @@ set(src_to_test_list
     coll_comms/api_c_adpt/ut_coll_comm_res_c_adpt.cc
     comms/endpoints/reged_mems/ut_aicpu_ts_roce_mem.cc
     # Ns recovery相关测试用例
-    comms/endpoint_pairs/channels/aicpu/ut_aicpu_ts_urma_channel.cc
-    comms/endpoint_pairs/channels/aicpu/ut_aicpu_ts_p2p_channel.cc
-    comms/endpoint_pairs/channels/aicpu/ut_aicpu_ts_uboe_channel.cc
-    comms/endpoint_pairs/channels/aicpu/ut_aicpu_ts_ubg_channel.cc
-    comms/endpoint_pairs/channels/aicpu/ut_aicpu_ts_roce_channel.cc
-    comms/endpoint_pairs/channels/aicpu/device/ut_aicpu_channel_process.cc
+    comms/channel/channels/aicpu/ut_aicpu_ts_urma_channel.cc
+    comms/channel/channels/aicpu/ut_aicpu_ts_p2p_channel.cc
+    comms/channel/channels/aicpu/ut_aicpu_ts_uboe_channel.cc
+    comms/channel/channels/aicpu/ut_aicpu_ts_ubg_channel.cc
+    comms/channel/channels/aicpu/ut_aicpu_ts_roce_channel.cc
+    comms/channel/channels/aicpu/device/ut_aicpu_channel_process.cc
     comms/endpoints/ut_urma_endpoint.cc
     comms/endpoints/ut_aicpu_ts_roce_endpoint.cc
-    comms/endpoint_pairs/channels/ccu/ut_ccu_urma_channel.cc
-    comms/endpoint_pairs/channels/aiv/ut_aiv_ub_mem_channel.cc
-    comms/endpoint_pairs/channels/aiv/ut_aiv_ub_mem_transport.cc
-    comms/endpoint_pairs/channels/aiv/ut_aiv_urma_channel.cc
-    comms/endpoint_pairs/ut_endpoint_pair_mgr.cc
+    comms/channel/channels/ccu/ut_ccu_urma_channel.cc
+    comms/channel/channels/aiv/ut_aiv_ub_mem_channel.cc
+    comms/channel/channels/aiv/ut_aiv_ub_mem_transport.cc
+    comms/channel/channels/aiv/ut_aiv_urma_channel.cc
+    comms/channel/ut_endpoint_pair_mgr.cc
     comms/ccu/ccu_device/ccu_comp/ut_ccu_comp_pub.cc
     coll_comms/communicator/ns_recovery/aicpu/ut_ns_recovery_func_lite.cc
     coll_comms/communicator/ns_recovery/aicpu/ut_ns_recovery_lite.cc
@@ -92,7 +92,7 @@ set(src_to_test_list
 add_executable(hccl_utest_test_next_resource ${src_to_test_list})
 target_include_directories(hccl_utest_test_next_resource PRIVATE
     ${UT_COMMON_INCLUDE_LIST}
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/channel/channels
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/group_schedule_mgr/
 )

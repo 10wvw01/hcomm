@@ -281,16 +281,16 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/dfx    
     ${HCCL_CODE_ROOT}/src/base_comm/resources/reged_mems/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/server_socket/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/sockets/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/host/
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/channel/
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/channel/sockets/
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/channel/channels/host/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/engine_ctxs
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/ccu
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aicpu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/channel/channels
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/channel/channels/aicpu/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/net_dev
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aicpu/device
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/channel/channels/aicpu/device
     ${HCCL_CODE_ROOT}/src/base_comm/primitives
     ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt
     ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/nic_plugin
@@ -343,8 +343,8 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_transport/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/ccu/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aiv/
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/channel/channels/ccu/
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/channel/channels/aiv/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_kernel/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_instance/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_microcode
