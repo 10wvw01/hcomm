@@ -137,6 +137,36 @@ TEST_F(SyncDataDeviceTest, ut_HcommWaitResponse_When_Normal_Expect_ReturnIsHCCL_
     devShmem = nullptr;
 }
 
+TEST_F(SyncDataDeviceTest, ut_HcommWaitResponse_When_DataSizeMismatch_Expect_ReturnIsHCCL_E_PARA)
+{
+    void *devShmem = malloc(SHMEM_SIZE_BYTE);
+    memset_s(devShmem, SHMEM_SIZE_BYTE, 0, SHMEM_SIZE_BYTE);
+
+    const char dpuData[] = "Open Source is Good.";
+    const size_t dpuDataSizeByte = sizeof(dpuData);
+    const uint32_t dpuMsgId = 1145;
+    MsgHeader *structedDevShmem = reinterpret_cast<MsgHeader *>(devShmem);
+    structedDevShmem->dataSize = dpuDataSizeByte + 1;
+    strcpy_s(reinterpret_cast<char *>(structedDevShmem) + sizeof(MsgHeader), dpuDataSizeByte, dpuData);
+    strcpy_s(structedDevShmem->msgTag, MSG_TAG_SIZE_BYTE, "DPU Msg");
+    structedDevShmem->msgId = dpuMsgId;
+    structedDevShmem->flag = 1;
+
+    MsgHandle handle = reinterpret_cast<MsgHandle>(devShmem);
+    char dst[SHMEM_SIZE_BYTE] = "";
+    uint32_t outMsgId = 0;
+    int32_t ret = HCCL_E_RESERVED;
+
+    ret = HcommWaitResponse(handle, dst, dpuDataSizeByte, &outMsgId);
+
+    EXPECT_EQ(ret, HCCL_E_PARA);
+    EXPECT_STREQ(dst, "");
+    EXPECT_EQ(outMsgId, 0);
+
+    free(devShmem);
+    devShmem = nullptr;
+}
+
 TEST_F(SyncDataDeviceTest, ut_HcommThreadSynchronize_When_ThreadIsNull_Expect_ReturnIsHCCL_E_PTR)
 {
     ThreadHandle thread = nullptr;
