@@ -12,6 +12,8 @@
 #ifndef RDMA_BASE_VENDOR_OPS_H
 #define RDMA_BASE_VENDOR_OPS_H
 
+#include <cstddef>
+#include <cstdint>
 #include <chrono>
 #include "rma_buf_slice_lite.h"      // RmaBufSliceLite
 #include "rmt_rma_buf_slice_lite.h"  // RmtRmaBufSliceLite
@@ -77,6 +79,41 @@ enum {
     CQ_CONTINUE     = 1,    /* indicate continue the process */
 };
 
+#if defined(__aarch64__)
+#define HCOMM_DSB() asm volatile("dsb sy" ::: "memory")
+#elif defined(__x86_64__)
+#define HCOMM_DSB() asm volatile("" ::: "memory")
+#else
+#define HCOMM_DSB()
+#endif
+
+#if defined(__aarch64__)
+static inline void CleanCacheToPoC(const void *ptr, size_t size)
+{
+    HCCL_INFO("[RdmaBaseOps] We in __aarch64__. ");
+    constexpr uintptr_t CACHE_LINE_SIZE = 64; // 如果平台保证 64B，可这样写
+    uintptr_t start = reinterpret_cast<uintptr_t>(ptr) & ~(CACHE_LINE_SIZE - 1);
+    uintptr_t end = reinterpret_cast<uintptr_t>(ptr) + size;
+
+    // barrier
+    asm volatile("dsb sy" ::: "memory");
+
+    // dcci
+    for (uintptr_t addr = start; addr < end; addr += CACHE_LINE_SIZE) {
+        asm volatile("dc civac, %0" :: "r"(addr) : "memory");
+    }
+
+    // barrier
+    asm volatile("dsb sy" ::: "memory");
+}
+#else
+static inline void CleanCacheToPoC(const void *ptr, size_t size)
+{
+    HCCL_INFO("[RdmaBaseOps] We in __x86__. ");
+    __sync_synchronize();
+}
+#endif
+
 class RdmaBaseOps {
 public:
     RdmaBaseOps(RdmaSqContextLite *sqContext, RdmaCqContextLite *cqContext)
@@ -136,6 +173,8 @@ public:
 
         int32_t totalPollNum = 0;
         int32_t ret = 0;
+
+        HCOMM_DSB();
         while (totalPollNum < numEntries) {
             // 逐一Poll Cq，并处理cqe
             ret = PollCqImpl(numEntries - totalPollNum, errList);
@@ -240,6 +279,7 @@ protected:
         if (UNLIKELY(ret != 0)) {
             THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] memcpy_s failed, ret = %d", __func__, ret));
         }
+        CleanCacheToPoC(va, wqeSize);
 
         // pi维护用于传入DB Send用于Rtsq 敲door bell
         sqHead_ = sqHead_ + 1;
@@ -288,10 +328,14 @@ protected:
             sqHeadNum,
             static_cast<unsigned long long>(sqContext_->headAddr));
 
+        HCOMM_DSB();
+
         auto status = memcpy_sp(reinterpret_cast<void *>(sqContext_->headAddr), sizeof(uint32_t), &sqHeadNum, sizeof(uint32_t));
         if (UNLIKELY(status != 0)) {
             THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] write head failed, ret = %d", __func__, status));
         }
+
+        CleanCacheToPoC(reinterpret_cast<void *>(sqContext_->headAddr), sizeof(uint32_t));
 
         uint32_t piReadBack = 0;
         auto readStatus = memcpy_s(&piReadBack, sizeof(piReadBack),
