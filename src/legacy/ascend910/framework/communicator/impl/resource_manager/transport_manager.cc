@@ -630,13 +630,13 @@ HcclResult TransportManager::AllocBatchSendRecvLinks(HcclSendRecvItem *sendRecvI
 
 HcclResult TransportManager::AllocSliceMem(DeviceMem &inputMem,  DeviceMem &outputMem, u32 remoteUserRank)
 {
-    u64 inputSize = inputMem.size();
-    u32 sliceNum = GROUP_MAX_CONCURRENT;
-    u32 alignSize = HCCL_MIN_SLICE_ALIGN_910B; // 对齐
+    // u64 inputSize = inputMem.size();
+    // u32 sliceNum = GROUP_MAX_CONCURRENT;
+    // u32 alignSize = HCCL_MIN_SLICE_ALIGN_910B; // 对齐
 
-    u64 sliceSizeIn = inputSize / sliceNum / alignSize * alignSize;
-    u64 offsetIn = sliceSizeIn * (remoteUserRank % GROUP_MAX_CONCURRENT);
-    inputMem = inputMem.range(offsetIn, sliceSizeIn);
+    // u64 sliceSizeIn = inputSize / sliceNum / alignSize * alignSize;
+    // u64 offsetIn = sliceSizeIn * (remoteUserRank % GROUP_MAX_CONCURRENT);
+    // inputMem = inputMem.range(offsetIn, sliceSizeIn);
     
     return HCCL_SUCCESS;
 }
