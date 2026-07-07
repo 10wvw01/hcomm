@@ -37,6 +37,8 @@ public:
     HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
     ChannelStatus GetStatus() override;
 
+    HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum) override;
+
     HcclResult H2DResPack(std::vector<char>& buffer);
 
     HcclResult Clean() override;

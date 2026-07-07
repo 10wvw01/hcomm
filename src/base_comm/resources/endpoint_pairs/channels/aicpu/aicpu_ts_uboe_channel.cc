@@ -548,6 +548,41 @@ void AicpuTsUboeChannel::ProcessUboeState()
     }
 }
 
+HcclResult AicpuTsUboeChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum)
+{
+    CHK_RET(Makebufs(memHandles, memHandleNum, bufsTemp));
+    CHK_RET(BuildBuffer(bufsTemp));
+    bufs_.insert(bufs_.end(), bufsTemp.begin(), bufsTemp.end());
+
+    std::vector<char> localSendData;
+    Hccl::BinaryStream sendStream;
+    std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>> rmtBufferTemp{};
+    BufferVecPack(sendStream, bufferVecTemp_);
+    sendStream.Dump(localSendData);
+    u32 sendSize = localSendData.size();
+    socket_->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+    HCCL_INFO("[AicpuTsUboeChannel][%s] Send size[%u] of data success.", __func__, sendSize);
+
+    u32 recvSize = 0;
+    socket_->RecvAsync(reinterpret_cast<u8 *>(&recvSize), sizeof(recvSize));
+    HCCL_INFO("[AicpuTsUboeChannel][%s] Recv size[%u] of data.", __func__, recvSize);
+
+    socket_->SendAsync(reinterpret_cast<u8 *>(localSendData.data()), localSendData.size());
+    HCCL_INFO("[AicpuTsUboeChannel][%s] Send data success, size[%zu].", __func__, localSendData.size());
+
+    std::vector<char> localRecvData(recvSize);
+    socket_->RecvAsync(reinterpret_cast<u8 *>(localRecvData.data()), localRecvData.size());
+    HCCL_INFO("[AicpuTsUboeChannel][%s] Recv data success.", __func__);
+
+    Hccl::BinaryStream recvStream(localRecvData);
+    RmtBufferVecUnpackProc(static_cast<u32>(bufferVecTemp_.size()), recvStream, rmtBufferTemp, UboeRmtBufType::BUFFER);
+
+    rmtBufferVec_.insert(rmtBufferVec_.end(), std::make_move_iterator(rmtBufferTemp.begin()),
+        std::make_move_iterator(rmtBufferTemp.end()));
+    cacheValid_ = false;
+    return HCCL_SUCCESS;
+}
+
 ChannelStatus AicpuTsUboeChannel::GetStatus()
 {
     if (channelStatus == ChannelStatus::READY) {
