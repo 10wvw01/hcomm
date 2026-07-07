@@ -38,7 +38,6 @@ public:
     ChannelStatus GetStatus() override;
     HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum) override;
     const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
-
     HcclResult H2DResPack(std::vector<char>& buffer);
 
     virtual HcclResult Clean() override;
