@@ -180,7 +180,7 @@ HcclResult CollAlltoAllExecutor::CheckNeedCreateVirtualLinks(AlgResourceRequest 
     return HCCL_SUCCESS;
 }
 
-HcclResult CollAlltoAllExecutor::SetExcutorExtraInfo(const std::vector<SendRecvInfo> &allMeshAggregationSendRecvInfo, u64 cclbufferSize)
+HcclResult CollAlltoAllExecutor::SetExecutorExtraInfo(const std::vector<SendRecvInfo> &allMeshAggregationSendRecvInfo, u64 cclbufferSize)
 {
     allMeshAggregationSendRecvInfo_.clear();
     allMeshAggregationSendRecvInfo_ = allMeshAggregationSendRecvInfo;
