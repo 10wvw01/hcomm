@@ -412,15 +412,15 @@ HcclResult OpRetryServerWaitResp::ProcessEvent(RetryContext* retryCtx)
     HCCL_DEBUG("[OpRetry][Server]OpRetryServerWaitResp state[%s], expect next state[%s], expect peer state[%s]",
         GetReadableState(curState), GetReadableState(expectNextState), GetReadableState(expectagentState));
 
-    std::set<u32> recvVaild;
-    while (recvVaild.size() < retryCtx->needRetryServerRanks_.size()) {
+    std::set<u32> recvValid;
+    while (recvValid.size() < retryCtx->needRetryServerRanks_.size()) {
         CHK_PRT_RET(retryCtx->isServerStateWaitResume_, HCCL_RUN_INFO("[OpRetry][Server]switched state form wait resp to wait resume"), HCCL_SUCCESS);
         std::chrono::steady_clock::time_point curTime = std::chrono::steady_clock::now();
         const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(curTime - startTime);
         CHK_PRT_RET(elapsed > timeout, HCCL_ERROR("[OpRetry][Server]OpRetryServerWaitResp timeout"), HCCL_E_TIMEOUT);
 
         for (auto rank : retryCtx->needRetryServerRanks_) {
-            if (recvVaild.find(rank) != recvVaild.end()) {
+            if (recvValid.find(rank) != recvValid.end()) {
                 continue;
             }
             auto &agentRetryInfo = retryCtx->serverSockets_[rank];
@@ -431,12 +431,12 @@ HcclResult OpRetryServerWaitResp::ProcessEvent(RetryContext* retryCtx)
 
             RetryState dstState = agentRetryInfo.retryInfo.retryState;
             if (ret == HCCL_SUCCESS && dstState == expectagentState) { // 接收到对端信息且状态有效
-                recvVaild.insert(rank);
+                recvValid.insert(rank);
                 HCCL_INFO("[OpRetry][Server]OpRetryServerWaitResp recv success from dst[%u], state[%s]",
                     rank, GetReadableState(dstState));
             } else if (ret == HCCL_SUCCESS && dstState == RETRY_STATE_RESP_RUNNING_ERR) { // 对端重执行失败
-                recvVaild.insert(rank);
-                PrintAgentInfoAfterFail(retryCtx->serverSockets_, recvVaild, agentRetryInfo);
+                recvValid.insert(rank);
+                PrintAgentInfoAfterFail(retryCtx->serverSockets_, recvValid, agentRetryInfo);
                 HCCL_ERROR("[OpRetry][Server]OpRetryServerWaitResp dst rank[%u] with IpInfo[%s] retry fail, " \
                     "command all rank retry fail", rank, agentRetryInfo.retryInfo.dfxIpInfo);
                 retryCtx->isNeedReportOpRetryErr = agentRetryInfo.retryInfo.isNeedReportOpRetryErr;
@@ -452,10 +452,10 @@ HcclResult OpRetryServerWaitResp::ProcessEvent(RetryContext* retryCtx)
 }
 
 void OpRetryServerWaitResp::PrintAgentInfoAfterFail(std::map<u32, HcclAgentRetryInfo> &serverSockets,
-    std::set<u32> &recvVaild, HcclAgentRetryInfo &agentRetryInfo)
+    std::set<u32> &recvValid, HcclAgentRetryInfo &agentRetryInfo)
 {
     for (auto it = serverSockets.begin(); it != serverSockets.end(); ++it) {
-        if (recvVaild.find(it->first) == recvVaild.end()) { // 未接收到有效数据
+        if (recvValid.find(it->first) == recvValid.end()) { // 未接收到有效数据
             continue;
         }
         auto &opInfo = it->second.retryInfo.opInfo;
@@ -495,15 +495,15 @@ HcclResult OpRetryServerWaitLinkInfo::ProcessEvent(RetryContext* retryCtx)
     // 下一个server状态
     RetryState nextState = RETRY_STATE_CHECK_ALL_LINK;
 
-    std::set<u32> recvVaild;
-    while (recvVaild.size() < retryCtx->needRetryServerRanks_.size()) {
+    std::set<u32> recvValid;
+    while (recvValid.size() < retryCtx->needRetryServerRanks_.size()) {
         CHK_PRT_RET(retryCtx->isServerStateWaitResume_, HCCL_RUN_INFO("[OpRetry][Server]switched state form wait link to wait resume"), HCCL_SUCCESS);
         std::chrono::steady_clock::time_point curTime = std::chrono::steady_clock::now();
         const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(curTime - startTime);
         CHK_PRT_RET(elapsed > timeout, HCCL_ERROR("[OpRetry][Server]OpRetryServerWaitLinkInfo timeout"), HCCL_E_TIMEOUT);
 
         for (auto rank : retryCtx->needRetryServerRanks_) {
-            if (recvVaild.find(rank) != recvVaild.end()) {
+            if (recvValid.find(rank) != recvValid.end()) {
                 continue;
             }
             auto &agentRetryInfo = retryCtx->serverSockets_[rank];
@@ -512,7 +512,7 @@ HcclResult OpRetryServerWaitLinkInfo::ProcessEvent(RetryContext* retryCtx)
             CHK_PRT_RET(ret != HCCL_SUCCESS && ret != HCCL_E_AGAIN,
                 HCCL_ERROR("[OpRetry][Server]OpRetryServerWaitLinkCheckResult fail, ret[%u]", ret), ret);
             if (ret == HCCL_SUCCESS) {
-                recvVaild.insert(rank);
+                recvValid.insert(rank);
                 HCCL_INFO("[OpRetry][Server]OpRetryServerWaitLinkCheckResult recv success from dst[%u], ", rank);
             }
         }
@@ -884,15 +884,15 @@ HcclResult ResumeServerCheckAllLink::WaitAgentCheckLinkResult(RetryContext *retr
     std::chrono::steady_clock::time_point startTime = std::chrono::steady_clock::now();
     const u32 timeoutValue = std::max(static_cast<u32>(GetExternalInputHcclLinkTimeOut()), OP_RETRY_SEND_RECV_TIMEOUT) + OP_RETRY_WAIT_AICPU_TIMEOUT;
     const std::chrono::seconds timeout = std::chrono::seconds(timeoutValue);
-    std::set<u32> recvVaild;
-    while (recvVaild.size() < retryCtx->serverSockets_.size()) {
+    std::set<u32> recvValid;
+    while (recvValid.size() < retryCtx->serverSockets_.size()) {
         std::chrono::steady_clock::time_point curTime = std::chrono::steady_clock::now();
         const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(curTime - startTime);
         CHK_PRT_RET(elapsed > timeout, HCCL_ERROR("[OpRetry][Server][Resume]WaitAgentCheckLinkResult timeout"), HCCL_E_TIMEOUT);
  
         for (auto &rank : retryCtx->serverSockets_) {
             const u32  &agentId = rank.first;
-            if (recvVaild.find(agentId) != recvVaild.end()) {
+            if (recvValid.find(agentId) != recvValid.end()) {
                 continue;
             }
             auto &agentRetryInfo = rank.second;
@@ -900,7 +900,7 @@ HcclResult ResumeServerCheckAllLink::WaitAgentCheckLinkResult(RetryContext *retr
             CHK_PRT_RET(ret != HCCL_SUCCESS && ret != HCCL_E_AGAIN,
                 HCCL_ERROR("[OpRetry][Server][Resume]WaitAgentCheckLinkResult WaitLinkPortCheckResult Failed"), ret);
             if (ret == HCCL_SUCCESS) {
-                recvVaild.insert(agentId);
+                recvValid.insert(agentId);
                 HCCL_RUN_INFO("[OpRetry][Server][Resume]WaitAgentCheckLinkResult recv valid from agentId[%u], group[%s],remoteRank[%d]", agentId, retryCtx->group_.c_str(), rank.second.linkPortStatus.rankList[0]);
             }
         }

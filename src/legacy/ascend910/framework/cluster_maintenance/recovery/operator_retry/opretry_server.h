@@ -92,7 +92,7 @@ public:
     HcclResult ProcessEvent(RetryContext* retryCtx) override;
 private:
     // 接收到对端重执行失败的信息后，打印当前接收到的Agent节点信息
-    void PrintAgentInfoAfterFail(std::map<u32, HcclAgentRetryInfo> &serverSockets, std::set<u32> &recvVaild, HcclAgentRetryInfo &agentRetryInfo);
+    void PrintAgentInfoAfterFail(std::map<u32, HcclAgentRetryInfo> &serverSockets, std::set<u32> &recvValid, HcclAgentRetryInfo &agentRetryInfo);
 };
 
 class OpRetryServerCheckOp : public OpRetryServerBase {
