@@ -53,11 +53,9 @@ public:
     static HcclResult CreateChannelsLoop(EndpointHandle endpointHandle, CommEngine engine,
         HcommChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *outHandles);
     static HcclResult ChannelUpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum, ChannelHandle channelHandle);
-    static HcclResult ConnectChannels(ChannelHandle* targetChannels, uint32_t channelNum, CommEngine engine);
-    static HcclResult ConnectChannelsOnce(ChannelHandle* targetChannels, uint32_t channelNum,
+    static HcclResult GetChannelsInfo(const ChannelHandle *channelList, uint32_t listNum,
+        CommEngine &engine, std::vector<HcommChannelDesc> &channelDescs,
         std::vector<ChannelStatus> &statusList);
-    static HcclResult SaveChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels, 
-        HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine, aclrtBinHandle binHandle);
     static HcclResult PreAllocChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
         HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine);
     static HcclResult PreAllocAicpuChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
@@ -99,8 +97,6 @@ private:
         HcommChannelDesc* hcommDesc, uint32_t listNum, aclrtBinHandle binHandle);
     static HcclResult LaunchCommonChannelKernel(ChannelHandle *channelHandles,
         ChannelHandle *hostChannelHandles, uint32_t listNum, HcommChannelKind channelKind, aclrtBinHandle binHandle);
-    static HcclResult SaveAivChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
-        HcommChannelDesc *channelDescs, uint32_t channelNum);
     static HcclResult ChannelResumeConcurrency(const ChannelHandle *channelList, uint32_t channelNum);
     static HcclResult RemoveSingleChannel(int32_t deviceId, ChannelHandle inHandle,
         std::vector<ChannelHandle> &deviceHandles);
