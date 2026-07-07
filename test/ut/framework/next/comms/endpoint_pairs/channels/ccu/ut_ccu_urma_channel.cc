@@ -83,6 +83,30 @@ TEST_F(CcuUrmaChannelTest, Ut_Resume_When_Called_Expect_HCCL_SUCCESS) {
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
 }
 
+TEST_F(CcuUrmaChannelTest, Ut_CheckSocketStatus_When_SocketTimeout_Expect_HCCL_E_TIMEOUT)
+{
+    CommAddr locAddr{};
+    CommAddr rmtAddr{};
+    CcuChannelInfo channelInfo{};
+    std::vector<CcuJetty *> jettys{};
+    auto connection = std::make_unique<TestCcuConnection>(
+        locAddr, rmtAddr, channelInfo, jettys, Hccl::UB_QOS_DEFAULT);
+    auto fakeSocket = reinterpret_cast<Hccl::Socket *>(0x1);
+    CcuTransport::CclBufferInfo bufInfo(0x1000, 0x100, 1, 1);
+    CcuTransport transport(fakeSocket, std::move(connection), bufInfo);
+
+    MOCKER(&Hccl::Socket::GetAsyncStatus)
+        .stubs()
+        .will(returnValue(Hccl::SocketStatus::TIMEOUT));
+    MOCKER(&Hccl::EnvSocketConfig::GetLinkTimeOut)
+        .stubs()
+        .will(returnValue(1));
+
+    EXPECT_EQ(transport.CheckSocketStatus(), HCCL_E_TIMEOUT);
+    GlobalMockObject::verify();
+    GlobalMockObject::reset();
+}
+
 TEST_F(CcuUrmaChannelTest, Ut_BuildBufferInfos_When_LocalUbHandle_Expect_BufferInfoFieldsFromRmaBuffer)
 {
     auto rawBuffer = std::make_shared<Hccl::Buffer>(0x34560, 0x200, HCCL_MEM_TYPE_HOST, "ccu_user");
