@@ -722,7 +722,8 @@ HcclResult TransportRoceMem::CreateRdmaSignal(
     CHK_RET(HrtRaGetNotifyMrInfo(devicePhyId_, nicRdmaHandle_, &mrInfo));
     rdmaSignalInfo.lkey = mrInfo.lkey;
 
-    HcclSignalInfo notifyInfo{INVALID_U64};
+    HcclSignalInfo notifyInfo{};
+    notifyInfo.resId = INVALID_U64;
     CHK_RET(localNotify->GetNotifyData(notifyInfo));
     HCCL_INFO("CreateRdmaSignal localNotify id[%llu]", notifyInfo.resId);
     return HCCL_SUCCESS;
@@ -741,7 +742,7 @@ HcclResult TransportRoceMem::CreateNotifyValueBuffer()
             HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
     }
 
-    struct MrInfoT mrInfo = {nullptr};
+    struct MrInfoT mrInfo = {};
     mrInfo.addr = notifyMem_.ptr();
     mrInfo.size = notifySize_;
     mrInfo.access = access_;
