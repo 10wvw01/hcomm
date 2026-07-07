@@ -26,16 +26,16 @@ CcuResult CcuVarAcquireDemoKernel(CcuKernelArg arg)
 
     ccu::Variable sum;
     sum = 0;
-    for (uint32_t i = 0; i < args->varNum; i++) {
-        ccu::Variable v(args->acqHandle, i);
-        v = i;
-        sum += v;
+    ccu::Array<ccu::Variable> vars(args->acqHandle, args->varNum);
+    for (uint32_t i = 0; i < vars.size(); i++) {
+        vars[i] = i;
+        sum += vars[i];
     }
 
-    for (uint32_t i = 0; i < args->eventNum; i++) {
-        ccu::Event e(args->acqEventHandle, i);
-        ccu::EventRecord(e);
-        ccu::EventWait(e);
+    ccu::Array<ccu::Event> events(args->acqEventHandle, args->eventNum);
+    for (uint32_t i = 0; i < events.size(); i++) {
+        ccu::EventRecord(events[i]);
+        ccu::EventWait(events[i]);
     }
     return CcuResult::CCU_SUCCESS;
 }

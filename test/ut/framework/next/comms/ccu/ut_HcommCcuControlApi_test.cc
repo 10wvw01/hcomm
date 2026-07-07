@@ -915,7 +915,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
-TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAcquireConsecutive_When_AllFine_Expect_ReturnCcuSUCCESS)
+TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAllocConsecutive_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 13;
@@ -945,7 +945,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAcquireConsecutive_When_AllFin
     constexpr uint8_t fakeDieId = 0;
     constexpr uint32_t varNum = 8;
     CcuVariableHandle varHandle{0};
-    ccuRet = HcommCcuVariableAcquire(insHandle, fakeDieId, varNum, &varHandle);
+    ccuRet = HcommCcuVariableAlloc(insHandle, fakeDieId, varNum, &varHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     uint64_t startVa = 0;
@@ -959,7 +959,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAcquireConsecutive_When_AllFin
     EXPECT_EQ(resInfos.size(), 1U);
 
     uint32_t totalNum = 0;
-    std::cout << "[Ut_HcommCcuVariableAcquireConsecutive] varHandle=0x" << std::hex << varHandle
+    std::cout << "[Ut_HcommCcuVariableAllocConsecutive] varHandle=0x" << std::hex << varHandle
               << ", startVa=0x" << startVa << std::dec << ", reqNum=" << varNum << std::endl;
     for (const auto &info : resInfos) {
         std::cout << "  consecutive block: startId=" << info.startId << ", num=" << info.num
@@ -977,7 +977,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAcquireConsecutive_When_AllFin
 
     CcuEventHandle eventHandle{0};
     constexpr uint32_t eventNum = 4;
-    ccuRet = HcommCcuEventAcquire(insHandle, fakeDieId, eventNum, &eventHandle);
+    ccuRet = HcommCcuEventAlloc(insHandle, fakeDieId, eventNum, &eventHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     uint64_t eventVa = 0;
@@ -989,7 +989,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAcquireConsecutive_When_AllFin
     ASSERT_NE(eventIt, resMgr.resMap_.end());
     const auto &ckeInfos = eventIt->second.resInfos;
     EXPECT_EQ(ckeInfos.size(), 1U);
-    std::cout << "[Ut_HcommCcuVariableAcquireConsecutive] eventHandle=0x" << std::hex << eventHandle
+    std::cout << "[Ut_HcommCcuVariableAllocConsecutive] eventHandle=0x" << std::hex << eventHandle
               << ", eventVa=0x" << eventVa << std::dec << ", cke startId=" << ckeInfos[0].startId
               << ", num=" << ckeInfos[0].num << std::endl;
 

@@ -17,10 +17,10 @@
 extern "C" {
 #endif // __cplusplus
 
-extern CcuResult HcommCcuVariableAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+extern CcuResult HcommCcuVariableAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
     CcuVariableHandle *varHandle);
 
-extern CcuResult HcommCcuEventAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+extern CcuResult HcommCcuEventAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
     CcuEventHandle *eventHandle);
 
 extern CcuResult HcommCcuVariableAddrGet(CcuVariableHandle varHandle, uint32_t index, uint64_t *va);
