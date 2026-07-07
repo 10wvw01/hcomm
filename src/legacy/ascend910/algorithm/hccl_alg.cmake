@@ -92,9 +92,9 @@ target_include_directories(hccl_alg PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/platform/inc/adapter/
     ${HCOMM_DIR}/src/legacy/ascend910/platform/common/
 
-    # hccp (base_comm/resources)
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/network/
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/
+    # hccp (base_comm/resource)
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/inc/network/
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/inc/
 
     # common
     ${HCOMM_DIR}/src/legacy/ascend910/common/launch_aicpu

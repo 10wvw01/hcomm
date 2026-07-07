@@ -67,9 +67,9 @@ target_include_directories(hccl_v2 PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/algorithm/base/communicator
     # src/platform 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/platform/inc/adapter
-    # hccp 头文件 (moved to base_comm/resources)
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/network
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/orion/hcomm_dev/inc/network
+    # hccp 头文件 (moved to base_comm/resource)
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/inc/network
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/orion/hcomm_dev/inc/network
     # base_comm 公共头文件
     ${HCOMM_DIR}/src/base_comm/common
     # 外部依赖

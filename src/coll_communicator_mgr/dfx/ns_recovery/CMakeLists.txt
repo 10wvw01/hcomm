@@ -19,7 +19,7 @@ if(TARGET hcomm)
     )
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
-        ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/channels
+        ${HCOMM_DIR}/src/base_comm/resource/endpoint_pairs/channels
     )
 endif()
 

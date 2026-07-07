@@ -172,14 +172,14 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/notify
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mems
-    ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/engine_ctxs
-    ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/launch
-    ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/threads
-    ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/sockets/
-    ${HCOMM_DIR}/src/base_comm/resources/endpoints/
+    ${HCOMM_DIR}/src/base_comm/resource/comm_engine_res/engine_ctxs
+    ${HCOMM_DIR}/src/base_comm/resource/comm_engine_res/launch
+    ${HCOMM_DIR}/src/base_comm/resource/comm_engine_res/threads
+    ${HCOMM_DIR}/src/base_comm/resource/endpoint_pairs/sockets/
+    ${HCOMM_DIR}/src/base_comm/resource/endpoints/
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
-    ${HCOMM_DIR}/src/base_comm/resources/reged_mems
-    ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/
+    ${HCOMM_DIR}/src/base_comm/resource/reged_mems
+    ${HCOMM_DIR}/src/base_comm/resource/endpoint_pairs/
 
     # platform (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/platform/
@@ -194,10 +194,10 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/legacy/ascend910/common/launch_aicpu
     ${HCOMM_DIR}/src/common
 
-    # hccp (moved to base_comm/resources)
-    ${HCOMM_DIR}/src/base_comm/resources/hccp
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/inc
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/network
+    # hccp (moved to base_comm/resource)
+    ${HCOMM_DIR}/src/base_comm/resource/hccp
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/inc
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/inc/network
     ${HCOMM_DIR}/src/legacy/ascend910/platform/resource/dispatcher_ctx
     ${HCOMM_DIR}/src/legacy/ascend910/platform/resource/transport
     ${HCOMM_DIR}/src/legacy/ascend910/platform/resource/transport/device

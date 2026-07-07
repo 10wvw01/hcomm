@@ -605,26 +605,26 @@ Please see above:
 Software: rdma-roce v42.7
 Official Repository: https://github.com/linux-rdma/rdma-core
 Usage:
-src/base_comm/resources/hccp/external_depends/rdma-core/providers/hns/hns_roce_u.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/infiniband/kern-abi.h
-src/base_comm/resources/hccp/external_depends/rdma-core/libverbs/driver.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/infiniband/cmd_ioctl.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/infiniband/verbs.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/infiniband/driver.h
-src/base_comm/resources/hccp/external_depends/rdma-core/libverbs/cmd_ioctl.h
-src/base_comm/resources/hccp/external_depends/rdma-core/providers/hns/hns_roce_u_hw_v2.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/ibdiag_common.h
-src/base_comm/resources/hccp/external_depends/rdma-core/libverbs/kern-abi.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/util/udma_barrier.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/rdma/ib_user_verbs.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/infiniband/ib_user_ioctl_verbs.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/infiniband/verbs_api.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/util/compiler.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/ccan/list.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/ccan/str.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/ccan/check_type.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/ccan/container_of.h
-src/base_comm/resources/hccp/external_depends/rdma-core/include/rdma/rdma_user_ioctl_cmds.h
+src/base_comm/resource/hccp/external_depends/rdma-core/providers/hns/hns_roce_u.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/infiniband/kern-abi.h
+src/base_comm/resource/hccp/external_depends/rdma-core/libverbs/driver.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/infiniband/cmd_ioctl.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/infiniband/verbs.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/infiniband/driver.h
+src/base_comm/resource/hccp/external_depends/rdma-core/libverbs/cmd_ioctl.h
+src/base_comm/resource/hccp/external_depends/rdma-core/providers/hns/hns_roce_u_hw_v2.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/ibdiag_common.h
+src/base_comm/resource/hccp/external_depends/rdma-core/libverbs/kern-abi.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/util/udma_barrier.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/rdma/ib_user_verbs.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/infiniband/ib_user_ioctl_verbs.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/infiniband/verbs_api.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/util/compiler.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/ccan/list.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/ccan/str.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/ccan/check_type.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/ccan/container_of.h
+src/base_comm/resource/hccp/external_depends/rdma-core/include/rdma/rdma_user_ioctl_cmds.h
 test/ut/platform/hccp/rdma_service_abnormal/stub/cmd.c
 test/ut/platform/hccp/rdma_service_abnormal/stub/device.c
 test/ut/platform/hccp/rdma_service_abnormal/stub/init.c
@@ -805,3 +805,50 @@ The MIT License
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
+================================================================================
+Software: CLI11
+Version: latest
+Official Repository: https://github.com/CLIUtils/CLI11
+License: BSD-3-Clause
+Usage:
+test/hccl_vm/cmake/third_party/cli11.cmake
+
+================================================================================
+Software: Google Test (gtest)
+Version: 1.14.0
+Official Repository: https://github.com/google/googletest
+License: BSD-3-Clause
+Usage:
+test/hccl_vm/cmake/third_party/gtest.cmake
+
+================================================================================
+Software: nlohmann_json
+Version: 3.11.3
+Official Repository: https://github.com/nlohmann/json
+License: MIT
+Usage:
+test/hccl_vm/cmake/third_party/nlohmann_json.cmake
+
+================================================================================
+Software: spdlog
+Version: 1.11.0
+Official Repository: https://github.com/gabime/spdlog
+License: MIT
+Usage:
+test/hccl_vm/cmake/third_party/spdlog.cmake
+
+================================================================================
+Software: SQLite
+Version: 3.51.3
+Official Repository: https://www.sqlite.org
+License: Public Domain
+Usage:
+test/hccl_vm/cmake/third_party/sqlite3.cmake
+
+================================================================================
+Software: yaml-cpp
+Version: 0.8.0
+Official Repository: https://github.com/jbeder/yaml-cpp
+License: MIT
+Usage:
+test/hccl_vm/cmake/third_party/yaml-cpp.cmake
