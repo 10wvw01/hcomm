@@ -682,7 +682,7 @@ HcclResult CcuTransport::CheckSocketStatus()
             auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::steady_clock::now() - startTime).count();
             HCCL_ERROR("[CcuTransport][%s] channel connect timeout after %lld sec, elapsed[%lld]ms, retryCount[%u]",
-                __func__, timeout, elapsed, retryCount);
+                __func__, static_cast<long long>(timeout.count()), elapsed, retryCount);
             return HCCL_E_TIMEOUT;
         }
         EXCEPTION_HANDLE_END
