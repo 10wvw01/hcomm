@@ -277,7 +277,7 @@ HcclResult TransportHeterogRoce::Iwrite(const TransData &sendData, const HcclEnv
         wr.rkey = envelope.key;
         wr.op = static_cast<u32>(RdmaOp::OP_WRITE);
         wr.sendFlag = RA_SEND_FENCE;
-        struct SendWrRsp opRsp = {0};
+        struct SendWrRsp opRsp = {};
         CHK_RET(HrtRaSendWrV2(dataQpInfo_.qpHandle, &wr, &opRsp, GetWorkflowMode()));
         CHK_RET(DoorBellSend(dataQpInfo_.qpMode, opRsp));
 
@@ -1626,7 +1626,7 @@ HcclResult TransportHeterogRoce::PreHdcResource()
                 return HCCL_E_MEMORY;
             }
 
-            struct MrInfoT mrInfo = {nullptr};
+            struct MrInfoT mrInfo = {};
             mrInfo.addr = deviceEvePtr_;
             mrInfo.size = memSize;
             mrInfo.access = RA_ACCESS_LOCAL_WRITE | RA_ACCESS_REMOTE_WRITE | RA_ACCESS_REMOTE_READ;

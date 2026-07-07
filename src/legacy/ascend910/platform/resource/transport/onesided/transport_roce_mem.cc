@@ -750,7 +750,7 @@ HcclResult TransportRoceMem::CreateNotifyValueBuffer()
             HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
     }
 
-    struct MrInfoT mrInfo = {nullptr};
+    struct MrInfoT mrInfo = {};
     mrInfo.addr = notifyMem_.ptr();
     mrInfo.size = notifySize_;
     mrInfo.access = access_;
