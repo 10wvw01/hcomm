@@ -94,7 +94,8 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
     uint8_t flagReadValue{0};
     uint8_t *const srcFlagPtr = srcOnDevShmem;
     uint8_t *const srcMsgIdPtr = srcFlagPtr + sizeof(flagReadValue) + MSG_TAG_SIZE_BYTE;
-    uint8_t *const srcDataPtr = srcMsgIdPtr + sizeByteMsgId;
+    uint8_t *const srcDataSizePtr = srcMsgIdPtr + sizeByteMsgId;
+    uint8_t *const srcDataPtr = srcDataSizePtr + CTRL_HDR_DATA_SIZE_LEN;
     errno_t ret = EOK;
 
     HCCL_INFO("[%s] Polling flag START.", __func__);
@@ -114,6 +115,14 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
         }
     }
     HCCL_INFO("[%s] Polling flag SUCCESS.", __func__);
+
+    size_t srcDataSize{0};
+    ret = memcpy_s(&srcDataSize, sizeof(srcDataSize), srcDataSizePtr, sizeof(srcDataSize));
+    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memcpy_s] Reading data size ERROR[%d].", __func__, ret),
+        HCCL_E_INTERNAL);
+    CHK_PRT_RET(srcDataSize != sizeByte,
+        HCCL_ERROR("[%s] Data size mismatch, expect[%zu], actual[%zu].", __func__, sizeByte, srcDataSize),
+        HCCL_E_PARA);
 
     if (sizeByte > 0) {
         HCCL_INFO("[%s] Reading %zu bytes data from shared mem START.", __func__, sizeByte);
