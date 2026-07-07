@@ -576,7 +576,7 @@ HcclResult UbMemTransport::SendDataSize()
     // 发送数据包尺寸
     bool ret = false;
     if (isHost_) {
-        HCCL_DEBUG("HOST starting to send Finsh Msg");
+        HCCL_INFO("HOST starting to send Finsh Msg");
         ret = socket->Send(&sendSize, sizeof(sendSize));
     } else {
         HCCL_DEBUG("HOST starting to send Finsh Msg");
