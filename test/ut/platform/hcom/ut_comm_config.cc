@@ -481,7 +481,21 @@ TEST_F(CommConfigTest, CheckRankIpFamily_InvalidDeviceIp_Success)
     HcclResult ret = CheckRankIpFamily(rankList);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
+TEST_F(CommConfigTest, UT_SetConfigRetryEnable_When_RetryConfigIsValid_Expect_ReturnSuccess)
+{
+    // Arrange
+    CommConfig commConfig("comm_ID");
+    std::vector<std::string> retryEnables = {"L1:1", "L2:0"};
 
+    // Act
+    HcclResult ret = commConfig.SetConfigRetryEnable(retryEnables);
+
+    // Assert
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_TRUE(commConfig.GetConfigInterServerRetryEnable());
+    EXPECT_FALSE(commConfig.GetConfigInterSuperPodRetryEnable());
+    GlobalMockObject::verify();
+}
 TEST_F(CommConfigTest, Check_taskexception_enable)
 {
     bool taskExceptionEnable = true;
