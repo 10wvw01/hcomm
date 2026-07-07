@@ -242,5 +242,6 @@ HcclResult BroadCastOperator::SelectAlgfor91093(const OpParam& param, std::strin
     return HCCL_SUCCESS;
 }
 
+
 REGISTER_OP(HcclCMDType::HCCL_CMD_BROADCAST, Broadcast, BroadCastOperator);
 } // namespace hccl
