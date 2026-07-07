@@ -147,7 +147,7 @@ HcclResult AicpuTsThread::InitStream(HcclStreamParam &streamParam)
         return HCCL_E_DRV;
     }
 
-    HcclComStreamInfo comStreamInfo{0};
+    HcclComStreamInfo comStreamInfo{};
     CHK_RET(BuildComStreamInfo(streamInfo, comStreamInfo));
 
     stream_.reset(new (std::nothrow) Stream(comStreamInfo));
