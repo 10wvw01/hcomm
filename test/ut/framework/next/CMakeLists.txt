@@ -56,12 +56,12 @@ set(src_to_test_list
     comms/endpoint_pairs/channels/aicpu/ut_dev_rdma_connection.cc
     comms/endpoint_pairs/channels/aicpu/device/ut_dev_aicpu_ts_roce_channel_v2.cc
     comms/endpoints/ut_ub_mem_endpoint.cc
-    comms/endpoints/reged_mems/ut_roce_mem_test.cc
-    comms/endpoints/reged_mems/ut_urma_mem_test.cc
-    comms/endpoints/reged_mems/ut_ub_mem_test.cc
-    comms/endpoints/reged_mems/ut_hccs_reged_mem_mgr_test.cc
+    comms/endpoints/comm_mem/ut_roce_mem_test.cc
+    comms/endpoints/comm_mem/ut_urma_mem_test.cc
+    comms/endpoints/comm_mem/ut_ub_mem_test.cc
+    comms/endpoints/comm_mem/ut_hccs_reged_mem_mgr_test.cc
     coll_comms/api_c_adpt/ut_coll_comm_res_c_adpt.cc
-    comms/endpoints/reged_mems/ut_aicpu_ts_roce_mem.cc
+    comms/endpoints/comm_mem/ut_aicpu_ts_roce_mem.cc
     # Ns recovery相关测试用例
     comms/endpoint_pairs/channels/aicpu/ut_aicpu_ts_urma_channel.cc
     comms/endpoint_pairs/channels/aicpu/ut_aicpu_ts_p2p_channel.cc

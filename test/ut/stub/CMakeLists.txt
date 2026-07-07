@@ -358,7 +358,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/host
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/host/dpu_notify
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/reged_mems
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_mem
     ${HCCL_CODE_ROOT}/src/base_comm/resources/api_c_adpt
     ${HCCL_CODE_ROOT}/src/base_comm/resources/common
     ${HCCL_CODE_ROOT}/src/base_comm/resources/common/device
@@ -418,7 +418,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/sockets/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/dfx
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/reged_mems
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_mem
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/api_c_adpt/
 
