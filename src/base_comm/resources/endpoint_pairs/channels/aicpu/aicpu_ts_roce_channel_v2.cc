@@ -373,8 +373,8 @@ HcclResult AicpuTsRoceChannelV2::BuildNotifyValueBuffer()
     u64 notifyValue = 1; // notify值写1表示record
     CHK_SAFETY_FUNC_RET(memcpy_s(notifyValueHostBuffer.data(), notifyValueHostBuffer.size(), &notifyValue,
         sizeof(notifyValue)));
-    CHK_RET(Hccl::HrtMemcpy(reinterpret_cast<void *>(notifyValueMem_->GetAddr()), notifyValueMem_->GetSize(),
-        notifyValueHostBuffer.data(), notifyValueHostBuffer.size(), Hccl::tagRtMemcpyKind::RT_MEMCPY_HOST_TO_DEVICE));
+    Hccl::HrtMemcpy(reinterpret_cast<void *>(notifyValueMem_->GetAddr()), notifyValueMem_->GetSize(),
+        notifyValueHostBuffer.data(), notifyValueHostBuffer.size(), Hccl::tagRtMemcpyKind::RT_MEMCPY_HOST_TO_DEVICE);
     EXCEPTION_CATCH((notifyValueBuffer_ = std::make_unique<Hccl::LocalRdmaRmaBuffer>(notifyValueMem_, rdmaHandle_)),
         return HCCL_E_PTR);
     HCCL_INFO("[AicpuTsRoceChannelV2::%s] build notify value buffer success.", __func__);
