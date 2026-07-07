@@ -57,7 +57,8 @@ private:
     };
 
 private:
-    CcuResult AllocRes(std::unique_ptr<CcuKernel> &kernel, CcuResPack &resPack);
+    CcuResult PrepareConstValueResources();
+    CcuResult AllocRes(CcuResPack &resPack);
 
     HcclResult InstantiationTranslator(const uint16_t dieId);
     HcclResult TransRepSequenceToMicrocode(const std::vector<CcuKernel *> &kernels,

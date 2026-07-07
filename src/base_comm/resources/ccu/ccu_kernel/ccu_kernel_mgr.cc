@@ -145,9 +145,10 @@ CcuResult CcuKernelMgr::Register(
     }
 
     currKernel_->FlushClosablePendingIfs(); // 处理未闭合的if
+    CCU_CHK_RET(PrepareConstValueResources());  // 记录翻译过程所需常量并申请对应资源
     CCU_CHK_RET(currKernel_->SelectDie()); // 先处理rep，后选择die
 
-    CcuResult ret = AllocRes(currKernel_, resPack);
+    CcuResult ret = AllocRes(resPack);
     if (ret != CcuResult::CCU_SUCCESS) {
         HCCL_WARNING("[%s] AllocRes failed, maybe resource not enough, please check ret[%d]",
             __func__, ret);
@@ -319,30 +320,34 @@ static CcuResult AllocInstrRes(std::unique_ptr<CcuKernel> &kernel, const int32_t
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuKernelMgr::AllocRes(std::unique_ptr<CcuKernel> &kernel, CcuResPack &resPack)
+CcuResult CcuKernelMgr::PrepareConstValueResources()
 {
-    // insGenerator统计rep中常量，并填写当前kernel的常量表
-    auto repVec = kernel->GetRepSequence();
+    // insGenerator统计rep中常量，并填写当前kernel的常量表，当前只有A6有对应处理，A5没有常量处理需求
+    auto repVec = currKernel_->GetRepSequence();
 
-    auto transDep = translators[kernel->GetDieId()][0]->GetTransDep();  // 此时未分配missionid，取0对应的transDep读取常量
+    auto transDep = translators[currKernel_->GetDieId()][0]->GetTransDep();  // 此时未分配missionid，取0对应的transDep读取常量
     for (uint32_t index = 0; index < repVec.size(); index++) {
         auto curRepType = repVec[index]->Type();
         CcuRep::CcuRepBase* curRepPtr = repVec[index].get();
         HCCL_INFO("Current rep[%d] ptr[%p] repType[%d]", index, curRepPtr, curRepType);
  
-        // CHK_RET(insGenePtr->PrepareConstValue(curRepPtr, transDep, kernel.get()));
-        insGenePtr->PrepareConstValue(curRepPtr, transDep, kernel.get());
+        // 遍历每个rep，包括repBlock中的每个rep，将常量资源需求记录在currkernel中
+        insGenePtr->PrepareConstValue(curRepPtr, transDep, currKernel_.get());
         if (curRepType == CcuRep::CcuRepType::BLOCK || curRepType == CcuRep::CcuRepType::FUNC_BLOCK ||
             curRepType == CcuRep::CcuRepType::LOOP_BLOCK)
         {
             CcuRep::CcuRepBlock* curRepBlockPtr = static_cast<CcuRep::CcuRepBlock*>(curRepPtr);
             for (const auto &repInBlock : curRepBlockPtr->GetReps())
             {
-                insGenePtr->PrepareConstValue(repInBlock.get(), transDep, kernel.get());
+                insGenePtr->PrepareConstValue(repInBlock.get(), transDep, currKernel_.get());
             }
         }
     }
+    return CcuResult::CCU_SUCCESS;
+}
 
+CcuResult CcuKernelMgr::AllocRes(CcuResPack &resPack)
+{
     CcuResReq leftRes{};
     GetResNumFromResPack(resPack, leftRes);
 
