@@ -11,6 +11,7 @@
 #define AICPU_TS_UBOE_CHANNEL_H
 
 #include "aicpu_ts_uboe_ubg_channel_helper.h"
+#include "env_config/env_config.h"
 
 namespace hcomm {
 
@@ -21,6 +22,8 @@ public:
 
     HcclResult Init() override;
     ChannelStatus GetStatus() override;
+
+    HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum) override;
 
     HcommChannelKind GetChannelKind() const override
     {
@@ -33,6 +36,7 @@ protected:
     void RecvFinish() override;
 
 private:
+    HcclResult CheckSocketStatus(const std::string &socketOperator);
     void EidPack();
     void SendEidData();
     void RecvEidData();
