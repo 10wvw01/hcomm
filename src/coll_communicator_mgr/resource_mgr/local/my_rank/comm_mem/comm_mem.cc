@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "comm_mems.h"
+#include "comm_mem.h"
 #include <cstdlib>
 #include <algorithm>
 #include "orion_adapter_rts.h"

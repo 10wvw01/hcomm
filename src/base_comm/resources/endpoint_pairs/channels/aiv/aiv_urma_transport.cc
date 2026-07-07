@@ -15,7 +15,7 @@
 #include "sal.h"
 #include "orion_adapter_hccp.h"
 #include "coll_operator_check.h"
-#include "comm_mems.h"
+#include "comm_mem.h"
 #include "user_remote_mem_getter.h"
 
 namespace Hccl {

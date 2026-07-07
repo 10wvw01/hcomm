@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
-comm_mems.cc
+comm_mem.cc
 comm_mem_manager.cc
 )
 

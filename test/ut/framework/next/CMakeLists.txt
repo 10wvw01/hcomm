@@ -28,9 +28,9 @@ set(src_to_test_list
     comms/api_c_adpt/ut_hcomm_c_adpt.cc
     comms/api_c_adpt/ut_hcomm_c_adpt_ubattr.cc
     coll_comms/rank/ut_my_rank.cc
-    coll_comms/rank/comm_mems/test_getHcclBuffer_api.cc
+    coll_comms/rank/comm_mem/test_getHcclBuffer_api.cc
     coll_comms/rank/ut_my_rank_tls.cc
-    coll_comms/rank/comm_mems/test_comm_reg_mem_api.cc
+    coll_comms/rank/comm_mem/test_comm_reg_mem_api.cc
     comms/api_c_adpt/ut_hcomm_res_mgr_test.cc
     comms/api_c_adpt/ut_hcomm_endpoint_test.cc
     comms/api_c_adpt/ut_hcomm_endpoint_uboe_test.cc
@@ -86,7 +86,7 @@ set(src_to_test_list
     comms/adpt/ut_hcomm_adapter_hccp_test.cc
     comms/endpoints/dfx/ut_endpoint_monitor.cc
     coll_comms/rank/ut_exchange_info_mgr.cc
-    coll_comms/rank/comm_mems/test_hcclCommMemReg_api.cc
+    coll_comms/rank/comm_mem/test_hcclCommMemReg_api.cc
 )
 
 add_executable(hccl_utest_test_next_resource ${src_to_test_list})
@@ -133,7 +133,7 @@ add_test(NAME hccl_utest_test_next_resource COMMAND hccl_utest_test_next_resourc
 set(src_to_a3_test_list
     main.cc
     hccl_api_base_test.cc
-    coll_comms/rank/comm_mems/test_getHcclBuffer_a3_api.cc
+    coll_comms/rank/comm_mem/test_getHcclBuffer_a3_api.cc
     comms/endpoints/ut_hccs_mem_endpoint.cc
     comms/api_c_adpt/ut_hcomm_hccs_channel_test.cc
 )

@@ -24,7 +24,7 @@
 #include "comm_config_pub.h"
 #include "manager_common.h"
 #include "common.h"
-#include "comm_mems/comm_mems.h"
+#include "comm_mem/comm_mem.h"
 #include "engine_ctxs.h"
 #include "../../../dfx/ns_recovery/ns_recovery.h"
 #include "hdc_pub.h"

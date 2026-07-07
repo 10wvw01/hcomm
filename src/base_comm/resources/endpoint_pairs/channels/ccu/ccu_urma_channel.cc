@@ -17,7 +17,7 @@
 #include "orion_adpt_utils.h"
 
 #include "exception_handler.h"
-#include "comm_mems.h"
+#include "comm_mem.h"
 
 #include "config_log.h"
 
