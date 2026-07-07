@@ -66,6 +66,8 @@ private:
 
     std::unordered_map<RdmaHandle, std::unordered_map<HrtUbJfcMode, JfcHandle, EnumClassHash>> jfcHandleMap;
 
+    std::unordered_map<JfcHandle, CqCreateInfo>> jfcInfoMap;
+
     std::unordered_map<RdmaHandle, std::pair<uint32_t, uint32_t>> DieAndFuncIdMap;
 
     std::unordered_map<RdmaHandle, bool> RtpEnableMap;
