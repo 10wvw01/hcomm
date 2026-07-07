@@ -165,8 +165,8 @@ TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsCh
         hcomm::ChannelStatus GetStatus() override {
             return hcomm::ChannelStatus::READY;
         }
-        const hcomm::HcommChannelDesc& GetChannelDesc() const override {
-            static hcomm::HcommChannelDesc defaultDesc{};
+        const HcommChannelDesc& GetChannelDesc() const override {
+            static HcommChannelDesc defaultDesc{};
             return defaultDesc;
         }
         HcclResult Clean() override {
@@ -208,4 +208,191 @@ TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsCh
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
+// ===================== 非阻塞建链 UT =====================
+
+// 通用 FakeChannel，支持配置 engine/kind/status/deviceEntityReady/ctxMem
+class FakeChannel : public hcomm::Channel {
+public:
+    FakeChannel(CommEngine eng = COMM_ENGINE_AICPU, hcomm::ChannelStatus sta = hcomm::ChannelStatus::READY)
+    {
+        engine_ = eng;
+        channelKind_ = hcomm::HcommChannelKind::AICPU_TS_UBOE;
+        fakeStatus_ = sta;
+    }
+    ~FakeChannel() = default;
+
+    void SetStatus(hcomm::ChannelStatus s) { fakeStatus_ = s; }
+    void SetDesc(const HcommChannelDesc &d) { desc_ = d; }
+
+    hcomm::HcommChannelKind GetChannelKind() const override { return channelKind_; }
+    HcclResult Init() override { return HCCL_SUCCESS; }
+    HcclResult GetNotifyNum(uint32_t *notifyNum) const override { return HCCL_SUCCESS; }
+    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override { return HCCL_SUCCESS; }
+    hcomm::ChannelStatus GetStatus() override { return fakeStatus_; }
+    const HcommChannelDesc& GetChannelDesc() const override { return desc_; }
+    HcclResult Clean() override { return HCCL_SUCCESS; }
+    HcclResult Resume() override { return HCCL_SUCCESS; }
+    HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override { return HCCL_SUCCESS; }
+    HcclResult NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout) override { return HCCL_SUCCESS; }
+    HcclResult WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx) override { return HCCL_SUCCESS; }
+    HcclResult Write(void *dst, const void *src, uint64_t len) override { return HCCL_SUCCESS; }
+    HcclResult Read(void *dst, const void *src, uint64_t len) override { return HCCL_SUCCESS; }
+    HcclResult ChannelFence() override { return HCCL_SUCCESS; }
+
+private:
+    hcomm::ChannelStatus fakeStatus_{hcomm::ChannelStatus::INIT};
+    HcommChannelDesc desc_{};
+};
+
+// 辅助：注册 FakeChannel 到全局 map
+static ChannelHandle RegisterFakeChannel(std::shared_ptr<FakeChannel> &ch)
+{
+    ChannelHandle handle = reinterpret_cast<ChannelHandle>(ch.get());
+    int32_t deviceId = 0;
+    // mock hrtGetDevice 返回 0
+    hcomm::DeviceChannelKey key{0, handle};
+    std::lock_guard<std::mutex> lock(hcomm::ChannelProcess::g_ChannelMapMtx);
+    hcomm::ChannelProcess::g_ChannelMap.emplace(handle, ch);
+    hcomm::ChannelProcess::g_ChannelD2HMap.emplace(key, handle);
+    return handle;
+}
+
+// --- GetChannelsInfo 参数校验 ---
+TEST_F(TestChannelProcess, Ut_GetChannelsInfo_When_Nullptr_Return_E_PTR)
+{
+    CommEngine engine;
+    std::vector<HcommChannelDesc> descs;
+    std::vector<hcomm::ChannelStatus> status;
+    EXPECT_EQ(hcomm::ChannelProcess::GetChannelsInfo(nullptr, 1, engine, descs, status), HCCL_E_PTR);
+}
+
+TEST_F(TestChannelProcess, Ut_GetChannelsInfo_When_ZeroNum_Return_E_PARA)
+{
+    ChannelHandle list[1] = {};
+    CommEngine engine;
+    std::vector<HcommChannelDesc> descs;
+    std::vector<hcomm::ChannelStatus> status;
+    EXPECT_EQ(hcomm::ChannelProcess::GetChannelsInfo(list, 0, engine, descs, status), HCCL_E_PARA);
+}
+
+// --- GetChannelsInfo 正常路径 ---
+TEST_F(TestChannelProcess, Ut_GetChannelsInfo_When_Normal_Return_Success)
+{
+    auto ch = std::make_shared<FakeChannel>(COMM_ENGINE_AICPU, hcomm::ChannelStatus::READY);
+    ChannelHandle handle = RegisterFakeChannel(ch);
+
+    CommEngine engine = COMM_ENGINE_RESERVED;
+    std::vector<HcommChannelDesc> descs;
+    std::vector<hcomm::ChannelStatus> status;
+    EXPECT_EQ(hcomm::ChannelProcess::GetChannelsInfo(&handle, 1, engine, descs, status), HCCL_SUCCESS);
+    EXPECT_EQ(engine, COMM_ENGINE_AICPU);
+    EXPECT_EQ(status[0], hcomm::ChannelStatus::READY);
+}
+
+// --- GetChannelsInfo channel not found ---
+TEST_F(TestChannelProcess, Ut_GetChannelsInfo_When_NotFound_Return_Error)
+{
+    ChannelHandle handle = static_cast<ChannelHandle>(0x9999);
+    CommEngine engine;
+    std::vector<HcommChannelDesc> descs;
+    std::vector<hcomm::ChannelStatus> status;
+    EXPECT_NE(hcomm::ChannelProcess::GetChannelsInfo(&handle, 1, engine, descs, status), HCCL_SUCCESS);
+}
+
+// --- LaunchAicpuKernel: 全部已 ready 则跳过 ---
+TEST_F(TestChannelProcess, Ut_LaunchAicpuKernel_When_AllReady_Skip)
+{
+    auto ch = std::make_shared<FakeChannel>();
+    ch->SetDeviceEntityReady();
+    ChannelHandle handle = RegisterFakeChannel(ch);
+
+    HcommChannelDesc descs[1] = {};
+    EXPECT_EQ(hcomm::ChannelProcess::LaunchAicpuKernel(&handle, 1, COMM_ENGINE_AICPU, descs, nullptr), HCCL_SUCCESS);
+}
+
+// --- FillAivDevEntities: 全 ready 跳过 ---
+TEST_F(TestChannelProcess, Ut_FillAivDevEntities_When_AllReady_Skip)
+{
+    auto ch = std::make_shared<FakeChannel>();
+    ch->SetDeviceEntityReady();
+    ChannelHandle handle = RegisterFakeChannel(ch);
+
+    HcommChannelDesc descs[1] = {};
+    int32_t linkStatus[1] = {hcomm::HCOMM_CHANNEL_STATUS_READY};
+    EXPECT_EQ(hcomm::ChannelProcess::FillAivDevEntities(&handle, 1, descs, linkStatus), HCCL_SUCCESS);
+}
+
+// --- FillAivDevEntities: 非 READY 状态跳过 ---
+TEST_F(TestChannelProcess, Ut_FillAivDevEntities_When_NotReadyStatus_Skip)
+{
+    auto ch = std::make_shared<FakeChannel>();
+    ChannelHandle handle = RegisterFakeChannel(ch);
+
+    HcommChannelDesc descs[1] = {};
+    int32_t linkStatus[1] = {hcomm::HCOMM_CHANNEL_STATUS_CONNECTING};
+    EXPECT_EQ(hcomm::ChannelProcess::FillAivDevEntities(&handle, 1, descs, linkStatus), HCCL_SUCCESS);
+    EXPECT_FALSE(ch->IsDeviceEntityReady());
+}
+
+// --- PreAllocChannels: 非 AICPU/AIV engine 直接拷贝 ---
+TEST_F(TestChannelProcess, Ut_PreAllocChannels_When_NotSupported_Return_HostHandle)
+{
+    auto ch = std::make_shared<FakeChannel>(COMM_ENGINE_CPU);
+    ChannelHandle target = reinterpret_cast<ChannelHandle>(ch.get());
+
+    ChannelHandle userChannels[1] = {};
+    HcommChannelDesc descs[1] = {};
+    EXPECT_EQ(hcomm::ChannelProcess::PreAllocChannels(&target, userChannels, descs, 1, COMM_ENGINE_CPU), HCCL_SUCCESS);
+    EXPECT_EQ(userChannels[0], target);
+}
+
+// --- PreAllocChannels: 参数校验 ---
+TEST_F(TestChannelProcess, Ut_PreAllocChannels_When_Nullptr_Return_E_PTR)
+{
+    ChannelHandle userChannels[1] = {};
+    HcommChannelDesc descs[1] = {};
+    EXPECT_EQ(hcomm::ChannelProcess::PreAllocChannels(nullptr, userChannels, descs, 1, COMM_ENGINE_AICPU), HCCL_E_PTR);
+}
+
+// --- PreAllocChannels: channelNum=0 ---
+TEST_F(TestChannelProcess, Ut_PreAllocChannels_When_ZeroNum_Return_E_PARA)
+{
+    ChannelHandle target[1] = {};
+    ChannelHandle userChannels[1] = {};
+    HcommChannelDesc descs[1] = {};
+    EXPECT_EQ(hcomm::ChannelProcess::PreAllocChannels(target, userChannels, descs, 0, COMM_ENGINE_AICPU), HCCL_E_PARA);
+}
+
+// --- UnwrapChannelHandle: handle=0 ---
+TEST_F(TestChannelProcess, Ut_UnwrapChannelHandle_When_HandleZero_Return_E_PTR)
+{
+    ChannelHandle handle = 0;
+    EXPECT_EQ(UnwrapChannelHandle(handle), HCCL_E_PTR);
+}
+
+// --- UnwrapChannelHandle: magic word 匹配则解包 ---
+TEST_F(TestChannelProcess, Ut_UnwrapChannelHandle_When_MagicMatch_Unwrap)
+{
+    HcommAicpuChannelCtx ctx{};
+    ctx.abiHeader.version = HCOMM_AICPU_CHANNEL_CTX_VERSION;
+    ctx.abiHeader.magicWord = HCOMM_AICPU_CHANNEL_CTX_MAGIC_WORD;
+    ctx.deviceChannel = reinterpret_cast<void *>(static_cast<uintptr_t>(0xABCD));
+
+    ChannelHandle handle = reinterpret_cast<ChannelHandle>(&ctx);
+    EXPECT_EQ(UnwrapChannelHandle(handle), HCCL_SUCCESS);
+    EXPECT_EQ(handle, static_cast<ChannelHandle>(reinterpret_cast<uintptr_t>(ctx.deviceChannel)));
+}
+
+// --- UnwrapChannelHandle: magic word 不匹配则保持不变 ---
+TEST_F(TestChannelProcess, Ut_UnwrapChannelHandle_When_MagicNotMatch_KeepHandle)
+{
+    HcommAicpuChannelCtx ctx{};
+    ctx.abiHeader.version = 0;
+    ctx.abiHeader.magicWord = 0;
+    ctx.deviceChannel = reinterpret_cast<void *>(static_cast<uintptr_t>(0xABCD));
+
+    ChannelHandle handle = reinterpret_cast<ChannelHandle>(&ctx);
+    ChannelHandle original = handle;
+    EXPECT_EQ(UnwrapChannelHandle(handle), HCCL_SUCCESS);
+    EXPECT_EQ(handle, original);
 }
