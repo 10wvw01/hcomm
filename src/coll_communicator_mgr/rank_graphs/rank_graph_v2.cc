@@ -10,20 +10,11 @@
 
 #include "rank_graph_v2.h"
 
-#include <cstdio>
-#include <sys/syscall.h>
-#include <unistd.h>
-
 namespace hccl {
 
 RankGraphV2::RankGraphV2() {}
 
-RankGraphV2::~RankGraphV2()
-{
-    std::printf("RankGraphV2::~ tid[%ld] this[%p] pImpl[%p]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(pImpl.get()));
-    std::fflush(stdout);
-}
+RankGraphV2::~RankGraphV2() = default;
 
 RankGraphV2::RankGraphV2(void *rankGraphPtr)
 {
