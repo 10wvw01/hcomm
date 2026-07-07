@@ -821,7 +821,8 @@ HcclResult ChannelProcess::ChannelResume(const ChannelHandle *channelList, uint3
 
     auto timeout = std::chrono::seconds(Hccl::EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut());
     auto startTime = std::chrono::steady_clock::now();
-    HCCL_INFO("[%s] start resuming channels, timeout[%u]sec", __func__, timeout);
+    HCCL_INFO("[%s] start resuming channels, timeout[%lld]sec", __func__,
+        static_cast<long long>(timeout.count()));
 
     std::vector<int32_t> statusVec(channelNum, 0);
     int32_t* statusList = statusVec.data();
@@ -832,8 +833,8 @@ HcclResult ChannelProcess::ChannelResume(const ChannelHandle *channelList, uint3
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
             auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::steady_clock::now() - startTime).count();
-            HCCL_ERROR("[%s] channel resume timeout after %u sec, channelNum[%u], elapsed[%lld]ms, retryCount[%u]",
-                __func__, timeout, channelNum, elapsed, retryCount);
+            HCCL_ERROR("[%s] channel resume timeout after %lld sec, channelNum[%u], elapsed[%lld]ms, retryCount[%u]",
+                __func__, static_cast<long long>(timeout.count()), channelNum, elapsed, retryCount);
             return HCCL_E_TIMEOUT;
         }
 
