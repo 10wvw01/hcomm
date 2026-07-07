@@ -40,10 +40,10 @@ public:
 
     HcclResult H2DResPack(std::vector<char>& buffer);
     HcommChannelKind GetChannelKind() const override;
-    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
+
     virtual HcclResult Clean() override;
     virtual HcclResult Resume() override;
-
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
     // 数据面接口
     HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override;
     HcclResult NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout) override;
