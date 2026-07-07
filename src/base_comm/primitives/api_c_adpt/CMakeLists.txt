@@ -27,8 +27,8 @@ if(TARGET hcomm)
     )
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
-        ${PROJECT_SOURCE_DIR}/src/base_comm/resources/endpoint_pairs/channels/aiv
-        ${PROJECT_SOURCE_DIR}/src/base_comm/resources/endpoints/dfx
+        ${PROJECT_SOURCE_DIR}/src/base_comm/resource/endpoint_pairs/channels/aiv
+        ${PROJECT_SOURCE_DIR}/src/base_comm/resource/endpoints/dfx
     )
     if(ENABLE_EXPERIMENTAL)
         target_compile_definitions(hcomm PRIVATE ENABLE_EXPERIMENTAL)

@@ -60,10 +60,10 @@ include_directories(
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/hcomm/ccu
     ${ASCEND_CANN_PACKAGE_PATH}/include
 
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp/inc
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp/inc/network
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp/external_depends/ccu
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp/inc
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp/inc/network
+    ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp/external_depends/ccu
     ${HCOMM_CODE_ROOT}/src/legacy/ascend910/pub_inc
 )
 

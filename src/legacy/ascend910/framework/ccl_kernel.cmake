@@ -76,15 +76,15 @@ target_include_directories(ccl_kernel PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/resource_manager
 
     # framework/next 头文件 (拆分到 base_comm 和 coll_communicator_mgr)
-    ${HCOMM_DIR}/src/base_comm/resources/endpoints
+    ${HCOMM_DIR}/src/base_comm/resource/endpoints
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
-    ${HCOMM_DIR}/src/base_comm/resources/reged_mems
-    ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs
-    ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/sockets
-    ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/channels
+    ${HCOMM_DIR}/src/base_comm/resource/reged_mems
+    ${HCOMM_DIR}/src/base_comm/resource/endpoint_pairs
+    ${HCOMM_DIR}/src/base_comm/resource/endpoint_pairs/sockets
+    ${HCOMM_DIR}/src/base_comm/resource/endpoint_pairs/channels
     ${HCOMM_DIR}/src/base_comm/common
     ${HCOMM_DIR}/src/base_comm/common/device
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device
+    ${HCOMM_DIR}/src/base_comm/resource/ccu/ccu_device
     ${HCOMM_DIR}/src/base_comm/primitives/api_c_adpt
     ${HCOMM_DIR}/src/coll_communicator_mgr
     ${HCOMM_DIR}/src/coll_communicator_mgr/communicator
@@ -108,9 +108,9 @@ target_include_directories(ccl_kernel PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/platform/resource/socket
     ${HCOMM_DIR}/src/legacy/ascend910/platform/task
 
-    # hccp (base_comm/resources)
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/inc
-    ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/network
+    # hccp (base_comm/resource)
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/inc
+    ${HCOMM_DIR}/src/base_comm/resource/hccp/inc/network
 
     # src/algorithm 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/algorithm/pub_inc

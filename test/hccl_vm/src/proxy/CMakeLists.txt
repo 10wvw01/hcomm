@@ -71,10 +71,10 @@ target_include_directories(hccl_proxy_level2 PRIVATE
         ${HCOMM_CODE_PLATFORM}/hccp/external_depends/ccu
 
         # hcomm头文件(适配hcomm PR#2167)
-        ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp
-        ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp/inc
-        ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp/inc/network
-        ${HCOMM_CODE_ROOT}/src/base_comm/resources/hccp/external_depends/ccu
+        ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp
+        ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp/inc
+        ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp/inc/network
+        ${HCOMM_CODE_ROOT}/src/base_comm/resource/hccp/external_depends/ccu
         ${HCOMM_CODE_ROOT}/src/legacy/ascend910/pub_inc
 
         # hccl_proxy模块内部头文件

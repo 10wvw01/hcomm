@@ -21,10 +21,10 @@
 #include "hccp_tlv.h"
 #include "hccp_tlv_hdc_mgr.h"
 
-#include "src/base_comm/resources/ccu/ccu_device/ccu_res_specs.h"
+#include "src/base_comm/resource/ccu/ccu_device/ccu_res_specs.h"
 #include "ccu_pfe_cfg_mgr.h"
 #include "ccu_comp.h"
-#include "src/base_comm/resources/ccu/ccu_device/ccu_res_batch_allocator.h"
+#include "src/base_comm/resource/ccu/ccu_device/ccu_res_batch_allocator.h"
 
 #include "ccu_kernel_mgr.h"
 

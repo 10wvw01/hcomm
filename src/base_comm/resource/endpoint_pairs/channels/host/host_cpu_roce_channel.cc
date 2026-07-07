@@ -27,7 +27,7 @@
 #include "adapter_hccp.h"
 #include "binary_stream.h"
 #include "../../../../../legacy/ascend910/platform/resource/notify/notify_pool_impl.h"
-#include "../../../../../base_comm/resources/hccp/inc/network/hccp_common.h"
+#include "../../../../../base_comm/resource/hccp/inc/network/hccp_common.h"
 #include "dlprof_function.h"
 #include "user_remote_mem_getter.h"
 

@@ -19,7 +19,7 @@
 #include "orion_adapter_hccp.h"
 #include "local_ub_rma_buffer.h"
 
-#include "../../../../../base_comm/resources/ccu/pub_inc/ccu_res_repo.h"
+#include "../../../../../base_comm/resource/ccu/pub_inc/ccu_res_repo.h"
 
 namespace Hccl {
 
