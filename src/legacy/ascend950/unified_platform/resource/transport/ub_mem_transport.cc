@@ -577,9 +577,11 @@ HcclResult UbMemTransport::SendDataSize()
 
     // 发送数据包尺寸
     bool ret = false;
+    HCCL_DEBUG("Starting to send Finsh message.size: %d bytes",sizeof(sendSize));
     if (isHost_) {
-        ret = socket->Send(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+        ret = socket->Send(&sendSize, sizeof(sendSize));
     } else {
+        HCCL_DEBUG("Starting to send Finsh message.size: %d bytes",sizeof(sendSize));
         socket->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
         ret = true;
     }
@@ -596,9 +598,11 @@ HcclResult UbMemTransport::RecvDataSize()
 {
     // 接收数据包尺寸
     bool ret = false;
+    HCCL_DEBUG("Starting to send Finsh message.size: %d bytes",sizeof(exchangeDataSize));
     if (isHost_) {
-        ret = socket->Recv(reinterpret_cast<u8 *>(&exchangeDataSize), sizeof(exchangeDataSize));
+        ret = socket->Recv(&exchangeDataSize, sizeof(exchangeDataSize));
     } else {
+        HCCL_DEBUG("Starting to send Finsh message.size: %d bytes",sizeof(exchangeDataSize));
         socket->RecvAsync(reinterpret_cast<u8 *>(&exchangeDataSize), sizeof(exchangeDataSize));
         ret = true;
     }
@@ -614,9 +618,11 @@ HcclResult UbMemTransport::RecvDataSize()
 HcclResult UbMemTransport::SendExchangeData()
 {
     bool ret = false;
+    HCCL_DEBUG("Starting to send Finsh message.size: %d bytes",sendData.size());
     if (isHost_) {
-        ret = socket->Send(reinterpret_cast<u8 *>(sendData.data()), sendData.size());
+        ret = socket->Send(sendData.data(), sendData.size());
     } else {
+        HCCL_DEBUG("Starting to send Finsh message.size: %d bytes",sendData.size());
         socket->SendAsync(reinterpret_cast<u8 *>(sendData.data()), sendData.size());
         ret = true;
     }
@@ -632,9 +638,11 @@ HcclResult UbMemTransport::RecvExchangeData()
 {
     recvData.resize(exchangeDataSize);
     bool ret = false;
+    HCCL_DEBUG("Starting to send Finsh message.size: %d bytes",recvData.size());
     if (isHost_) {
-        ret = socket->Recv(reinterpret_cast<u8 *>(recvData.data()), recvData.size());
+        ret = socket->Recv(recvData.data(), recvData.size());
     } else {
+        HCCL_DEBUG("Starting to send Finsh message.size: %d bytes",recvData.size());
         socket->RecvAsync(reinterpret_cast<u8 *>(recvData.data()), recvData.size());
         ret = true;
     }
@@ -832,9 +840,11 @@ HcclResult UbMemTransport::SendFinish()
     HCCL_INFO("start send Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
     sendFinishMsg = std::vector<char>(FINISH_MSG, FINISH_MSG + FINISH_MSG_SIZE);
     bool ret = false;
+    HCCL_DEBUG("Starting to send Finsh message.size: %d bytes", FINISH_MSG_SIZE);
     if (isHost_) {
-        ret = socket->Send(reinterpret_cast<u8 *>(sendFinishMsg.data()), FINISH_MSG_SIZE);
+        ret = socket->Send(sendFinishMsg.data(), FINISH_MSG_SIZE);
     } else {
+        HCCL_DEBUG("Starting to send Finsh message.size: %d bytes", FINISH_MSG_SIZE);
         socket->SendAsync(reinterpret_cast<u8 *>(sendFinishMsg.data()), FINISH_MSG_SIZE);
         ret = true;
     }
@@ -851,9 +861,11 @@ HcclResult UbMemTransport::RecvFinish()
     recvFinishMsg.resize(FINISH_MSG_SIZE);
     HCCL_INFO("start recv Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
     bool ret = false;
+    HCCL_DEBUG("Starting to send Finsh message.size: %d bytes", FINISH_MSG_SIZE);
     if (isHost_) {
-        ret = socket->Recv(reinterpret_cast<u8 *>(recvFinishMsg.data()), FINISH_MSG_SIZE);
+        ret = socket->Recv(recvFinishMsg.data(), FINISH_MSG_SIZE);
     } else {
+        HCCL_DEBUG("Starting to send Finsh message.size: %d bytes", FINISH_MSG_SIZE);
         socket->RecvAsync(reinterpret_cast<u8 *>(recvFinishMsg.data()), FINISH_MSG_SIZE);
         ret = true;
     }
