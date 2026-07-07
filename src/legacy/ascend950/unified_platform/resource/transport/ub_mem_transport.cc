@@ -575,7 +575,7 @@ HcclResult UbMemTransport::SendDataSize()
 
     // 发送数据包尺寸
     bool ret = false;
-    HCCL_DEBUG("Starting to send Finish message.size: %d bytes",sizeof(sendSize));
+    HCCL_DEBUG("Starting to send Finish message.size: %d bytes", sizeof(sendSize));
     if (isHost_) {
         ret = socket->Send(&sendSize, sizeof(sendSize));
     } else {
@@ -618,7 +618,7 @@ HcclResult UbMemTransport::SendExchangeData()
     if (isHost_) {
         ret = socket->Send(sendData.data(), sendData.size());
     } else {
-        socket->SendAsync(reinterpret_cast<u8 *>(sendData.data()),sendData.size());
+        socket->SendAsync(reinterpret_cast<u8 *>(sendData.data()), sendData.size());
         ret = true;
     }
     if (!ret) {
