@@ -15,6 +15,7 @@
 #include <string>
 #include "endpoint.h"
 #include "ccu_channel_ctx_pool.h"
+#include "proc_reged_mem_mgr_cache.h"
 
 namespace hcomm {
 /**
@@ -23,7 +24,7 @@ namespace hcomm {
 class UboeEndpoint : public Endpoint {
 public:
     explicit UboeEndpoint(const EndpointDesc &endpointDesc);
-    ~UboeEndpoint() = default;
+    ~UboeEndpoint() noexcept;
 
     HcclResult Init() override;
 
@@ -41,6 +42,8 @@ public:
     HcclResult MemoryUnimport(const void *memDesc, uint32_t descLen) override;
     HcclResult GetAllMemHandles(void **memHandles, uint32_t *memHandleNum) override;
 
+private:
+    CacheKey cacheKey_{};
 };
 }
 

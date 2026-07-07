@@ -31,6 +31,7 @@ HcclResult RoceRegedMemMgr::RegisterMemory(HcommMem mem, const char *memTag, voi
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     CHK_PTR_NULL(localRdmaRmaBufferMgr_);
+    std::lock_guard<std::mutex> lock(memMtx_);
     return RegisterMemoryImpl(mem, memTag, memHandle,
         localRdmaRmaBufferMgr_, allRegisteredBuffers_, "RoceRegedMemMgr",
         [&](auto& bufPtr, auto& parent) {
@@ -46,6 +47,7 @@ HcclResult RoceRegedMemMgr::UnregisterMemory(void* memHandle)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     CHK_PTR_NULL(localRdmaRmaBufferMgr_);
+    std::lock_guard<std::mutex> lock(memMtx_);
     return UnregisterMemoryImpl(memHandle, localRdmaRmaBufferMgr_, allRegisteredBuffers_,
         [](auto* b) { return b->GetLkey(); },
         [](auto a, auto b) { return a == b; });
@@ -87,6 +89,7 @@ HcclResult RoceRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc, void *
     CHK_PTR_NULL(memHandle);
     CHK_PTR_NULL(memDesc);
     CHK_PTR_NULL(memDescLen);
+    std::lock_guard<std::mutex> lock(memMtx_);
 
     auto it = std::find_if(allRegisteredBuffers_.begin(), allRegisteredBuffers_.end(),
         [memHandle](const std::shared_ptr<Hccl::LocalRdmaRmaBuffer> &buffer) {
@@ -134,6 +137,7 @@ HcclResult RoceRegedMemMgr::GetParamsFromMemDesc(const void *memDesc, uint32_t d
 HcclResult RoceRegedMemMgr::MemoryImport(const void *memDesc, uint32_t descLen, HcommMem *outMem)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
+    std::lock_guard<std::mutex> lock(memMtx_);
 
     EndpointDesc endpointDesc;
     Hccl::ExchangeRdmaBufferDto dto;
@@ -172,6 +176,7 @@ HcclResult RoceRegedMemMgr::MemoryImport(const void *memDesc, uint32_t descLen, 
 HcclResult RoceRegedMemMgr::MemoryUnimport(const void *memDesc, uint32_t descLen)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
+    std::lock_guard<std::mutex> lock(memMtx_);
 
     EndpointDesc endpointDesc;
     Hccl::ExchangeRdmaBufferDto dto;
@@ -204,6 +209,7 @@ HcclResult RoceRegedMemMgr::GetAllMemHandles(void **memHandles, uint32_t *memHan
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     CHK_PTR_NULL(memHandleNum);
+    std::lock_guard<std::mutex> lock(memMtx_);
 
     uint32_t bufferCount = static_cast<uint32_t>(allRegisteredBuffers_.size());
     *memHandleNum = bufferCount;

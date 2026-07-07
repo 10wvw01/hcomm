@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <vector>
 #include "hcomm_c_adpt.h"
 #include "log.h"
@@ -54,6 +55,9 @@ public:
     }
 
     RdmaHandle rdmaHandle_{nullptr};
+
+    // 跨 Endpoint 并发访问 tree + allBuffers 保护
+    mutable std::mutex memMtx_;
 
 protected:
     static HcclResult ValidateMemParams(HcommMem mem, void **memHandle)
