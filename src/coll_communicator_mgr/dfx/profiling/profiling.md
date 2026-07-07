@@ -117,7 +117,7 @@ sequenceDiagram
     HCD->>Profapi: hrtMsprofSysCycleTime
     Note right of Profapi: 获取beginTime
     HCD->>HCD: UpdateProfStat
-    Note right of HCD: 更新任务队列消费位置
+    Note right of HCD: 更新开关状态
     HCD->>MTM: SetCurrDfxOpInfo
     Note right of MTM: 存储当前算子信息，供后续上报使用
     HCD->>PH: SetIsOpbase
@@ -475,7 +475,7 @@ classDiagram
 | `ReportAllTasks` | 公有 | `[in] bool cachedReq = false` | void | 上报所有通信任务；`cachedReq=true`表示缓存请求模式，委托`ProfilingReporter::ReportAllTasks`遍历任务队列并通过`ProfilingHandler`上报 |
 | `ReportOp` | 公有 | `[in] uint64_t beginTime`, `[in] bool cachedReq`, `[in] bool opbased` | void | 上报算子信息，委托`ProfilingReporter::ReportOp`，最终通过`ProfilingHandler::ReportHostApi`调用profapi组件`dlMsprofReportApi`上报 |
 | `ReportMc2CommInfo` | 公有 | `[in] const Mc2CommInfo& mc2CommInfo` | void | 上报MC2通信域信息，将`Mc2CommInfo`字段拆分后调用`ProfilingReporter::CallReportMc2CommInfo`，最终通过`dlMsprofReportAdditionalInfo`上报 |
-| `UpdateProfStat` | 公有 | - | void | 更新Profiling统计，委托`ProfilingReporter::UpdateProfStat`更新任务队列消费位置 |
+| `UpdateProfStat` | 公有 | - | void | 更新Profiling统计，委托`ProfilingReporter::UpdateProfStat`更新开关状态 |
 | `GetMirrorTaskManager` | 公有 | - | `MirrorTaskManager*` | 获取内部持有的`MirrorTaskManager`指针 |
 | `ReportKernel` | 公有 | `[in] uint64_t beginTime`, `[in] const string& commTag`, `[in] const string& kernelName`, `[in] uint32_t threadId`, `[in] bool cachedReq` | HcclResult | 上报CCU Kernel信息；调用profapi组件`dlMsprofSysCycleTime`获取endTime、`dlMsprofStr2Id`获取cmdItemId，再调用`ProfilingHandler`上报`ReportNodeApi`和`ReportNodeBasicInfo`；`EXCEPTION_CATCH`宏捕获异常，失败返回`HCCL_E_PTR` |
 
@@ -485,7 +485,7 @@ classDiagram
 |--------|------|------|--------|----------|
 | `HcclCommProfilingLite` | 公有 | `[in] DevId deviceId`, `[in] MirrorTaskManagerLite* mirrorTaskManagerLite` | - | 构造函数，保存任务管理器指针，创建`ProfilingReporterLite`实例（`isIndop=true`，关联`ProfilingHandlerLite::GetInstance()`） |
 | `ReportAllTasks` | 公有 | - | void | 上报所有通信任务，委托`ProfilingReporterLite::ReportAllTasks`，最终通过弱符号调用profapi组件`MsprofReportAdditionalInfo`上报 |
-| `UpdateProfStat` | 公有 | - | void | 更新Profiling统计，委托`ProfilingReporterLite::UpdateProfStat`更新任务队列消费位置 |
+| `UpdateProfStat` | 公有 | - | void | 更新Profiling统计，委托`ProfilingReporterLite::UpdateProfStat`更新开关状态 |
 | `GetMirrorTaskManagerLite` | 公有 | - | `MirrorTaskManagerLite*` | 获取内部持有的`MirrorTaskManagerLite`指针 |
 
 ## 使用限制
