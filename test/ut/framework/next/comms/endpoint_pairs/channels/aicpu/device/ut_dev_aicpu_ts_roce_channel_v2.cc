@@ -12,6 +12,7 @@
 #include "gtest/gtest.h"
 #include <mockcpp/mokc.h>
 #include <mockcpp/mockcpp.hpp>
+#include "aicpu_res_package_helper.h"
 #include "dev_aicpu_ts_roce_channel_v2.h"
 #include "roce_transport_lite_impl.h"
 #include "rma_buffer_lite.h"
@@ -268,4 +269,27 @@ TEST_F(DevAicpuTsRoceChannelV2Test, Ut_When_Describe_Expect_NotEmpty)
     EXPECT_FALSE(desc.empty());
     
     std::cout << "End Ut_When_Describe_Expect_NotEmpty" << std::endl;
+}
+
+TEST_F(DevAicpuTsRoceChannelV2Test, Ut_CreateTwice_When_DestroyHandles_Expect_Independent)
+{
+    std::vector<ModuleData> dataVec(static_cast<size_t>(AicpuResMgrType::__COUNT__));
+    dataVec[static_cast<u32>(AicpuResMgrType::STREAM)].data = uniqueId_;
+    MOCKER_CPP(&AicpuResPackageHelper::ParsePackedData).stubs().with(mockcpp::any()).will(returnValue(dataVec));
+
+    DevAicpuTsRoceChannelV2 channel;
+    HcommDeviceInfo deviceInfo{};
+    ChannelHandle firstHandle = 0;
+    ChannelHandle secondHandle = 0;
+
+    EXPECT_EQ(channel.Create(uniqueId_.data(), uniqueId_.size(), deviceInfo, firstHandle), HCCL_SUCCESS);
+    EXPECT_EQ(channel.Create(uniqueId_.data(), uniqueId_.size(), deviceInfo, secondHandle), HCCL_SUCCESS);
+    EXPECT_NE(firstHandle, static_cast<ChannelHandle>(0));
+    EXPECT_NE(secondHandle, static_cast<ChannelHandle>(0));
+    EXPECT_NE(firstHandle, secondHandle);
+
+    EXPECT_TRUE(channel.Destroy(firstHandle));
+    EXPECT_FALSE(channel.Destroy(firstHandle));
+    EXPECT_TRUE(channel.Destroy(secondHandle));
+    EXPECT_FALSE(channel.Destroy(static_cast<ChannelHandle>(0x12345678ULL)));
 }

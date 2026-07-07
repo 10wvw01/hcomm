@@ -10,8 +10,10 @@
 #ifndef DEV_AICPU_TS_ROCE_CHANNEL_V2_H
 #define DEV_AICPU_TS_ROCE_CHANNEL_V2_H
 
-#include <vector>
 #include <memory>
+#include <mutex>
+#include <unordered_map>
+#include <vector>
 #include "dev_aicpu_ts_channel.h"
 #include "roce_transport_lite_impl.h"
 
@@ -33,7 +35,8 @@ public:
     std::string Describe() const;
 
 private:
-    std::unique_ptr<RoceTransportLiteImpl> transport_{};
+    std::unordered_map<ChannelHandle, std::unique_ptr<RoceTransportLiteImpl>> slots_;
+    mutable std::mutex mutex_;
 };
 
 } // namespace Hccl

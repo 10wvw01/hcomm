@@ -13,21 +13,27 @@
 #include "log.h"
 #include "aicpu_res_package_helper.h"
 
- namespace Hccl {
+namespace Hccl {
 
 DevAicpuTsRoceChannelV2::DevAicpuTsRoceChannelV2(std::vector<char> &uniqueId)
 {
-    transport_ = std::make_unique<RoceTransportLiteImpl>(uniqueId);
+    auto transport = std::make_unique<RoceTransportLiteImpl>(uniqueId);
+    ChannelHandle handle = reinterpret_cast<ChannelHandle>(transport.get());
+    std::lock_guard<std::mutex> lock(mutex_);
+    slots_.emplace(handle, std::move(transport));
 }
 
 DevAicpuTsRoceChannelV2::~DevAicpuTsRoceChannelV2()
 {
+    slots_.clear();
 }
 
 std::string DevAicpuTsRoceChannelV2::Describe() const
 {
-    if (transport_ != nullptr) {
-        return transport_->Describe();
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = slots_.begin();
+    if (it != slots_.end() && it->second != nullptr) {
+        return it->second->Describe();
     }
     return "DevAicpuTsRoceChannelV2[transport=nullptr]";
 }
@@ -51,11 +57,19 @@ HcclResult DevAicpuTsRoceChannelV2::Create(const void *blob, u64 blobBytes,
         return HCCL_E_PARA;
     }
 
-    transport_ = std::make_unique<RoceTransportLiteImpl>();
-    CHK_PTR_NULL(transport_);
-    transport_->Init(dataVec[resType].data);
+    auto transport = std::make_unique<RoceTransportLiteImpl>();
+    CHK_SMART_PTR_NULL(transport);
+    transport->Init(dataVec[resType].data);
 
-    outHandle = reinterpret_cast<ChannelHandle>(transport_.get());
+    ChannelHandle handle = reinterpret_cast<ChannelHandle>(transport.get());
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto ret = slots_.emplace(handle, std::move(transport));
+        CHK_PRT_RET(!ret.second,
+            HCCL_ERROR("[DevAicpuTsRoceChannelV2][Create] duplicate handle[0x%llx]", handle),
+            HCCL_E_INTERNAL);
+    }
+    outHandle = handle;
 
     HCCL_INFO("[DevAicpuTsRoceChannelV2][Create] success blobBytes[%llu] handle[0x%llx]",
         static_cast<unsigned long long>(blobBytes),
@@ -65,11 +79,15 @@ HcclResult DevAicpuTsRoceChannelV2::Create(const void *blob, u64 blobBytes,
 
 bool DevAicpuTsRoceChannelV2::Destroy(ChannelHandle handle)
 {
-    if (transport_ != nullptr && reinterpret_cast<ChannelHandle>(transport_.get()) == handle) {
-        transport_.reset();
-    } else {
-        auto *transport = reinterpret_cast<RoceTransportLiteImpl *>(handle);
-        delete transport;
+    std::unique_ptr<RoceTransportLiteImpl> transport;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto it = slots_.find(handle);
+        if (it == slots_.end()) {
+            return false;
+        }
+        transport = std::move(it->second);
+        slots_.erase(it);
     }
     HCCL_DEBUG("[DevAicpuTsRoceChannelV2][Destroy] destroyed handle[0x%llx]", handle);
     return true;
