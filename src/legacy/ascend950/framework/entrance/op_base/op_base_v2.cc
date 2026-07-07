@@ -30,6 +30,8 @@
 #include "log.h"
 #include "sal.h"
 #include "communicator_callback.h"
+#include "communicator_impl.h"
+#include "rank_graph_builder_bridge.h"
 #include "root_handle_v2.h"
 #include "root_info_detect_bridge.h"
 #include "stream.h"
@@ -44,6 +46,28 @@ using namespace std;
 using namespace Hccl;
 std::map<std::string, Hccl::HcclCommunicator *> g_hcclCommunicators[MAX_MODULE_DEVICE_NUM + 1];
 constexpr u32 MAX_CCU_MC2_SERVER_NUM       = 20;
+
+static HcclResult BuildRootInfoRankGraph(
+    const RankTableInfo &rankTable, Hccl::RankId rank, RankGraphBuildResult &buildResult)
+{
+    const RankGraphBuilderBridge *bridge = GetRankGraphBuilderBridge();
+    CHK_PRT_RET(bridge == nullptr || bridge->buildFromRankTable == nullptr,
+        HCCL_ERROR("[%s] RankGraphBuilder bridge is not registered.", __func__), HCCL_E_INTERNAL);
+
+    try {
+        std::string topoPath = CommunicatorImpl::GetTopoFilePath();
+        return bridge->buildFromRankTable(rankTable, topoPath, rank, buildResult);
+    } catch (HcclException &e) {
+        HCCL_ERROR("[%s] failed: %s", __func__, e.what());
+        return e.GetErrorCode();
+    } catch (std::exception &e) {
+        HCCL_ERROR("[%s] failed: %s", __func__, e.what());
+        return HCCL_E_INTERNAL;
+    } catch (...) {
+        HCCL_ERROR("[%s] failed: unknown exception", __func__);
+        return HCCL_E_INTERNAL;
+    }
+}
 
 static OpType GetOpTypeV2(std::string opTypeName) {
     HCCL_INFO("GetOpTypeV2 start, opTypeName %s", opTypeName.c_str());
@@ -228,10 +252,16 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
 
     opbasedCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams, hcclConf.get()));
     CHK_SMART_PTR_NULL(opbasedCommInfoV2.pComm);
-    HcclResult ret = HCCL_SUCCESS;
+    RankGraphBuildResult buildResult{};
+    HcclResult ret = BuildRootInfoRankGraph(ranktable, static_cast<Hccl::RankId>(rank), buildResult);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] BuildRootInfoRankGraph failed, errNo[0x%016llx], identifier[%s].",
+            __func__, HCCL_ERROR_CODE(ret), identifier.c_str()),
+        ret);
+
     bool errorFlag = false;
     do {
-        ret = opbasedCommInfoV2.pComm->Init(ranktable);
+        ret = opbasedCommInfoV2.pComm->Init(buildResult.rankGraph, buildResult.rankTableInfo, buildResult.topoInfo);
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
             HCCL_ERROR("[%s]opbasedCommInfoV2.pComm->Init failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
             errorFlag = true);
@@ -1678,11 +1708,18 @@ HcclResult CommInitRootInfo(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHa
 
     // 通信域初始化
     CHK_PTR_NULL(opbasedCommInfoV2.pComm);
+    RankGraphBuildResult buildResult{};
+    ret = BuildRootInfoRankGraph(rankTable, static_cast<Hccl::RankId>(rank), buildResult);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] BuildRootInfoRankGraph failed, errNo[0x%016llx], identifier[%s].",
+            __func__, HCCL_ERROR_CODE(ret), identifier.c_str()),
+        ret);
+
     /* --------------初始化------------------------- */
  	bool errorFlag = false;
  	s32 logicDevId = HrtGetDevice();
  	do {
- 	    ret = opbasedCommInfoV2.pComm->Init(rankTable);
+        ret = opbasedCommInfoV2.pComm->Init(buildResult.rankGraph, buildResult.rankTableInfo, buildResult.topoInfo);
  	    CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
  	        HCCL_ERROR("[%s]opbasedCommInfoV2.pComm->Init failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
  	        errorFlag = true);

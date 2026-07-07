@@ -61,6 +61,8 @@ public:
     HcclResult Init(const CommParams &commParams, const std::string &rankTablePath);
     HcclResult Init(const CommParams &commParams, const std::string &ranktableM, const HcclCommConfig &config);
     HcclResult Init(const CommParams &commParams, const RankTableInfo &ranktable, const HcclCommConfig &config);
+    HcclResult Init(const CommParams &commParams, std::shared_ptr<RankGraph> inputRankGraph,
+        const RankTableInfo &inputRankTableInfo, const TopoInfo &inputTopoInfo, const HcclCommConfig &config);
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph,
         std::unique_ptr<RankTableInfo> &inputRankTableInfo, std::shared_ptr<TopoInfo> inputTopoInfo,
         const HcclCommConfig &config);

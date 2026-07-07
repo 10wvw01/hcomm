@@ -35,6 +35,8 @@ public:
  
     HcclResult Init(const std::string &ranktableM);
     HcclResult Init(const RankTableInfo &ranktable);
+    HcclResult Init(std::shared_ptr<RankGraph> rankGraph, const RankTableInfo &rankTableInfo,
+        const TopoInfo &topoInfo);
     HcclResult Init(std::unique_ptr<RankGraph> &rankGraph,
         std::unique_ptr<RankTableInfo> &rankTableInfo, std::shared_ptr<TopoInfo> topoInfo);
  

@@ -21,55 +21,15 @@
 #include "orion_adapter_hccp.h"
 #include "orion_adapter_rts.h"
 #include "host_socket_handle_manager.h"
-#include "socket_manager.h"
 #include "topo_addr_info.h"
 #include "adapter_error_manager_pub.h"
-#include "phy_topo_builder.h"
-#include "../../legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
 
 namespace Hccl {
-namespace {
-std::string GetRootInfoTopoFilePath()
-{
-    std::string filePath = "/etc/hccl_rootinfo.json";
-    JsonParser jsonParser{};
-    nlohmann::json parseJson{};
-    std::string topoFilePath{};
-    std::ifstream file(filePath);
-    if (file.good()) {
-        jsonParser.ParseFileToJson(filePath, parseJson);
-        std::string msgRankTopoFile = "error occurs when parser object of propName \"topo_file_path\"";
-        TRY_CATCH_THROW(InvalidParamsException, msgRankTopoFile,
-            topoFilePath = GetJsonProperty(parseJson, "topo_file_path"););
-    } else {
-        const size_t bufSize = 1024;
-        auto devLogicId  = HrtGetDevice();
-        auto devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
-        std::vector<char> buffer(bufSize, '\0');
-        int result = TopoAddrInfoGetTopoFilePath(devPhyId, buffer.data(), buffer.size());
-        CHK_PRT_THROW(result != 0,
-            HCCL_ERROR("[%s] Get topo file path failed.", __func__),
-            InvalidParamsException, "Get topo file path failed.");
-        topoFilePath = std::string(buffer.data());
-    }
-
-    char resolvedPath[PATH_MAX] = {0};
-    CHK_PRT_THROW(realpath(topoFilePath.c_str(), resolvedPath) == nullptr,
-        HCCL_ERROR("[%s] topo_file_path[%s] is not a valid real path", __func__, topoFilePath.c_str()),
-        InvalidParamsException, "topo_file_path error");
-    return topoFilePath;
-}
-} // namespace
-
 void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
 {
     // 1. 构造localRankTable
     RankTableInfo localRankTable{};
     ConstructRankTable(localRankTable);
-
-    // 若启用单卡多进程抢占端口则执行
-    SocketManager::ServerInitAll(localRankTable.ranks[0]);
-    HostListenPortDetect(localRankTable.ranks[0]);
 
     // 2. 连接root节点
     Connect();
@@ -505,90 +465,9 @@ HcclResult RankInfoDetectClient::VerifyTlsConsistency() const
     return HCCL_SUCCESS;
 }
 
-void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
-{
-    std::string topoPath = GetRootInfoTopoFilePath();
-    PhyTopoBuilder::GetInstance().Build(topoPath);
-    auto devLogicId = HrtGetDevice();
-    u32 devPhyId = rankInfo.deviceId;
-    for (auto &rankLevelInfo : rankInfo.rankLevelInfos) {
-        shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> graph = PhyTopo::GetInstance()->GetTopoGraph(rankLevelInfo.netLayer);
-        if (graph == nullptr) {
-            HCCL_DEBUG("[RankInfoDetectClient::%s]Can't find the layout %u Graph!", __func__, rankLevelInfo.netLayer);
-            continue;
-        }
-        std::vector<std::shared_ptr<PhyTopo::Link>> links = graph->GetEdges(rankInfo.localId);
-        for (auto &link : links) {
-            if (link->GetSourceIFace()->GetPos() != AddrPosition::HOST) {
-                continue;
-            }
-            const std::set<LinkProtocol> &protocols = link->GetLinkProtocols();
-            for (auto &protocol : protocols) {
-                LinkProtoType protoType = LinkProtocol2LinkProtoType(protocol);
-                if (protoType != LinkProtoType::RDMA || rankLevelInfo.rankAddrs.empty()) {
-                    continue;
-                }
-                HCCL_DEBUG("[SocketManager::%s] find the host rdma link %s", __func__, link->Describe().c_str());
-                const IpAddress& hostIp = rankLevelInfo.rankAddrs[0].addr;
-                uint32_t hostPort = 0;
-                SetupHostListenPort(devLogicId, devPhyId, hostIp, hostPort);
-                rankInfo.hostPort = hostPort;
-                return;
-            }
-        }
-    }
-}
-
-void RankInfoDetectClient::SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort)
-{
-    std::lock_guard<std::mutex> lock(hostSocketLock_);
-    u32 listenPort = HCCL_INVALID_PORT;
-    auto portRange = EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange();
-    u32 basePort = EnvConfig::GetInstance().GetHostNicConfig().GetIfBasePort();
-    if (portRange.empty() && basePort != HCCL_INVALID_PORT) {
-        listenPort = basePort + devPhyId;
-        HCCL_INFO("[RankInfoDetectClient::%s] BasePort is configured, listenPort[%u].", __func__, listenPort);
-        hostPort = listenPort;
-        return;
-    }
-
-    if (portRange.empty()) {
-        constexpr u32 HOST_CONTROL_BASE_PORT = 60000;    // 控制面起始port
-        HCCL_INFO("[RankInfoDetectClient::%s] No port configuration, using default port range[%u, %u]", __func__,
-            HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15);
-        SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15};
-        portRange.push_back(defaultRange);
-    }
-
-    SocketHandle hostSocketHandle = HostSocketHandleManager::GetInstance().Create(devPhyId, hostIp);
-    hostSocket_ = std::make_shared<Socket>(hostSocketHandle, hostIp, HCCL_INVALID_PORT, hostIp,
-        "hostport_preempt", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
-    PreemptPortManager::GetInstance(devLogicId).ListenPreempt(hostSocket_, portRange, listenPort);
-    HCCL_INFO("[RankInfoDetectClient::%s] preempt hostPort[%u] success.", __func__, listenPort);
-    hostPort = listenPort;
-}
-
-void RankInfoDetectClient::SocketTearDown(u32 devPhyId)
-{
-    std::lock_guard<std::mutex> lock(hostSocketLock_);
-    if (hostSocket_ == nullptr) {
-        return;
-    }
-    const IpAddress& hostIp = hostSocket_->GetLocalIp();
-    auto devLogicId = HrtGetDevice();
-    if (EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange().size() > 0 || 
-        EnvConfig::GetInstance().GetHostNicConfig().GetIfBasePort() == HCCL_INVALID_PORT) {
-        // 若开启抢占监听端口
-        PreemptPortManager::GetInstance(devLogicId).Release(hostSocket_);
-    }
-    hostSocket_ = nullptr;
-    HostSocketHandleManager::GetInstance().Destroy(devPhyId, hostIp);
-}
-
 void RankInfoDetectClient::TearDown()
 {
     HCCL_INFO("[RankInfoDetectClient::%s] start.", __func__);
-    SocketTearDown(devPhyId_);
     
     // close socket
     clientSocket_->Close();

@@ -238,6 +238,33 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const RankTableI
     return HcclResult::HCCL_E_INTERNAL;
 }
 
+HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::shared_ptr<RankGraph> inputRankGraph,
+    const RankTableInfo &inputRankTableInfo, const TopoInfo &inputTopoInfo, const HcclCommConfig &config)
+{
+    if (!initFlag) {
+        initFlag = true;
+        try {
+            InitCommonData(commParams, config);
+            InitHccpHdc();
+            InitRankGraph(std::move(inputRankGraph), inputRankTableInfo, inputTopoInfo);
+            CHK_RET(InitCommResource(commParams));
+        } catch (HcclException &e) {
+            HCCL_ERROR(e.what());
+            PrintBackTrace(e);
+            return e.GetErrorCode();
+        } catch (exception &e) {
+            HCCL_ERROR(e.what());
+            return HcclResult::HCCL_E_INTERNAL;
+        } catch (...) {
+            HCCL_ERROR("Unknown error occurs!");
+            return HcclResult::HCCL_E_INTERNAL;
+        }
+        return HcclResult::HCCL_SUCCESS;
+    }
+    HCCL_ERROR("Repeated calling init method!");
+    return HcclResult::HCCL_E_INTERNAL;
+}
+
 HcclResult CommunicatorImpl::Init(const CommParams &commParams,
     std::unique_ptr<RankGraph> &inputRankGraph, std::unique_ptr<RankTableInfo> &inputRankTableInfo,
     std::shared_ptr<TopoInfo> inputTopoInfo, const HcclCommConfig &config)
