@@ -119,8 +119,8 @@ private:
     std::array<std::unique_ptr<CcuChannelCtxMgr>, CCU_MAX_IODIE_NUM> channelCtxMgrs_{};
     std::array<std::unique_ptr<CcuResAllocator>, CCU_MAX_IODIE_NUM> resAllocators_{};
     // 环回channel编号
-    static constexpr uint16_t INVAILD_LOOP_CHANNEL_ID = 0xFFFF;
-    std::array<uint32_t, CCU_MAX_IODIE_NUM> loopChannelIds_{INVAILD_LOOP_CHANNEL_ID, INVAILD_LOOP_CHANNEL_ID};
+    static constexpr uint16_t INVALID_LOOP_CHANNEL_ID = 0xFFFF;
+    std::array<uint32_t, CCU_MAX_IODIE_NUM> loopChannelIds_{INVALID_LOOP_CHANNEL_ID, INVALID_LOOP_CHANNEL_ID};
     // 环回jetty资源信息
     // std::array<HcclNetDev, CCU_MAX_IODIE_NUM> netDevs_{}; 当前netdevs不支持jfc
     std::unordered_map<uint8_t, std::vector<HrtRaUbJettyCreatedOutParam>> createdOutParamMap_{};
