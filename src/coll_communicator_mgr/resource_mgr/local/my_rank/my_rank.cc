@@ -612,7 +612,7 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
     auto startTime = std::chrono::steady_clock::now();
 
     HCCL_INFO("[%s] start connecting channels, channelNum[%u], timeout[%lld]sec",
-        __func__, channelNum, timeout);
+        __func__, channelNum, static_cast<long long>(timeout.count()));
 
     std::vector<int32_t> statusVec(channelNum, 0);
     int32_t* statusList = statusVec.data();
@@ -627,7 +627,7 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
             auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::steady_clock::now() - startTime).count();
             HCCL_ERROR("[%s] channel connect timeout after %lld sec, channelNum[%u], elapsed[%lld]ms, retryCount[%u]",
-                __func__, timeout, channelNum, elapsed, retryCount);
+               __func__, static_cast<long long>(timeout.count()), channelNum, elapsed, retryCount);
             RPT_INPUT_ERR(true, "EI0006", std::vector<std::string>({"reason"}), \
                 std::vector<std::string>({GET_SOCKET_TIMEOUT_REASON_CLOSE_DETECT}));
             Hccl::TlsStatus tlsStatus = Hccl::TlsStatus::UNKNOWN;
