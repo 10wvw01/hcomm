@@ -13,7 +13,7 @@
 #include "const_val.h"
 
 #include "hcomm_c_adpt.h"  // 需优化
-#include "../../../endpoint_pairs/channels/ccu/ccu_urma_channel.h"  // 需优化
+#include "../../../channel/channels/ccu/ccu_urma_channel.h"  // 需优化
 
 namespace hcomm {
 namespace CcuRep {

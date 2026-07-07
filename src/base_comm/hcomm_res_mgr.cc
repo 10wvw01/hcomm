@@ -34,7 +34,7 @@
 #include "resources/ccu/ccu_device/ccu_res_batch_allocator.h"
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
-#include "../endpoint_pairs/sockets/socket_process.h"
+#include "../channel/sockets/socket_process.h"
 #include "dpu_notify/dpu_notify_manager.h"
 #include "server_socket_mgr.h"
 #include "server_socket_manager.h"

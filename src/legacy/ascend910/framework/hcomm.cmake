@@ -56,7 +56,7 @@ target_include_directories(hcomm PRIVATE
     ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel
     ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe
     ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1
-    ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/channels/host
+    ${HCOMM_DIR}/src/base_comm/resources/channel/channels/host
 
     # src/common 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/common/debug/profiling/inc

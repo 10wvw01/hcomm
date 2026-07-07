@@ -166,18 +166,18 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/host
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs
     ${HCOMM_CODE_FRAMEWORK}/device/framework
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/slaves
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aicpu/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/sockets/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resources/channel/channels/slaves
+    ${HCOMM_CODE_ROOT}/src/base_comm/resources/channel
+    ${HCOMM_CODE_ROOT}/src/base_comm/resources/channel/channels
+    ${HCOMM_CODE_ROOT}/src/base_comm/resources/channel/channels/aicpu/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resources/channel/sockets/
     ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoints/
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mems
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/engine_ctxs
     ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoints/dfx
     ${HCOMM_CODE_ROOT}/src/base_comm/resources/reged_mems/
-    ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/
+    ${HCOMM_CODE_ROOT}/src/base_comm/resources/channel/
     ${HCOMM_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/
     ${HCOMM_CODE_ROOT}/src/base_comm/common/
     ${HCOMM_CODE_ROOT}/src/base_comm/common/device

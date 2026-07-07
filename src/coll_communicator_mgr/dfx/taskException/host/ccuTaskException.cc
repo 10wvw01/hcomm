@@ -19,7 +19,7 @@
 #include "ccu_rep_type.h"
 #include "ccu_kernel_mgr.h"
 #include "hcomm_c_adpt.h"
-#include "../../endpoint_pairs/channels/ccu/ccu_urma_channel.h"
+#include "../../channel/channels/ccu/ccu_urma_channel.h"
 #include "orion_adpt_utils.h"
 #include "hcomm_adapter_hccp.h"
 #include "adapter_rts_common.h"

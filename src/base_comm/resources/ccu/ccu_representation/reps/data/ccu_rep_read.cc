@@ -14,7 +14,7 @@
 #include "ccu_api_exception.h"
 #include "hcomm_c_adpt.h"
 
-#include "../../../../endpoint_pairs/channels/ccu/ccu_urma_channel.h"
+#include "../../../../channel/channels/ccu/ccu_urma_channel.h"
 
 namespace hcomm {
 namespace CcuRep {

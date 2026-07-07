@@ -175,11 +175,11 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/engine_ctxs
     ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/launch
     ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/threads
-    ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/sockets/
+    ${HCOMM_DIR}/src/base_comm/resources/channel/sockets/
     ${HCOMM_DIR}/src/base_comm/resources/endpoints/
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
     ${HCOMM_DIR}/src/base_comm/resources/reged_mems
-    ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/
+    ${HCOMM_DIR}/src/base_comm/resources/channel/
 
     # platform (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/platform/
