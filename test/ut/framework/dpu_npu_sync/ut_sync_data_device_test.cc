@@ -39,6 +39,7 @@ public:
         uint8_t flag;
         char msgTag[MSG_TAG_SIZE_BYTE];
         uint32_t msgId;
+        size_t dataSize;
     };
 #pragma pack(pop)
 };
@@ -69,6 +70,7 @@ TEST_F(SyncDataDeviceTest, ut_HcommSendRequest_When_Normal_Expect_ReturnIsHCCL_S
     EXPECT_EQ(structedDevShmem->flag, 1);
     EXPECT_STREQ(structedDevShmem->msgTag, msgTag);
     EXPECT_EQ(structedDevShmem->msgId, outMsgId);
+    EXPECT_EQ(structedDevShmem->dataSize, dataSizeByte);
     EXPECT_STREQ(static_cast<char *>(devShmem) + sizeof(MsgHeader), data);
 
     free(devShmem);
@@ -105,6 +107,7 @@ TEST_F(SyncDataDeviceTest, ut_HcommWaitResponse_When_Normal_Expect_ReturnIsHCCL_
 
         MsgHeader* structedDevShmem = reinterpret_cast<MsgHeader *>(devShmem);
 
+        structedDevShmem->dataSize = dpuDataSizeByte;
         strcpy_s(reinterpret_cast<char *>(structedDevShmem) + sizeof(MsgHeader), dpuDataSizeByte, dpuData);
         strcpy_s(structedDevShmem->msgTag, MSG_TAG_SIZE_BYTE, "DPU Msg");
         structedDevShmem->msgId = dpuMsgId;

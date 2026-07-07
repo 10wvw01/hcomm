@@ -94,7 +94,8 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
     uint8_t flagReadValue{0};
     uint8_t *const srcFlagPtr = srcOnDevShmem;
     uint8_t *const srcMsgIdPtr = srcFlagPtr + sizeof(flagReadValue) + MSG_TAG_SIZE_BYTE;
-    uint8_t *const srcDataPtr = srcMsgIdPtr + sizeByteMsgId;
+    uint8_t *const srcDataSizePtr = srcMsgIdPtr + sizeByteMsgId;
+    uint8_t *const srcDataPtr = srcDataSizePtr + CTRL_HDR_DATA_SIZE_LEN;
     errno_t ret = EOK;
 
     HCCL_INFO("[%s] Polling flag START.", __func__);
