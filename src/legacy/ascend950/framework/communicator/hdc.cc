@@ -9,7 +9,10 @@
  */
 
 #include "hdc.h"
+#include <cstdio>
 #include <chrono>
+#include <sys/syscall.h>
+#include <unistd.h>
 #include "log.h"
 #include "ascend_hal.h"
 #include "orion_adapter_rts.h"
@@ -22,6 +25,10 @@ HDCommunicate::HDCommunicate(u32 deviceLogicId, u32 flag, u32 buffLen)
 
 HDCommunicate::~HDCommunicate()
 {
+    std::printf("~HDCommunicate tid[%ld] ptr[%p] devMem[%p] hostMem[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(devMem.get()),
+        static_cast<void *>(hostMem.get()));
+    std::fflush(stdout);
     HCCL_INFO("[~HDCommunicate]start hdc destroy");
     if ((devMem->GetAddr() != 0) && supportDevMemReg) {
         (void)halHostUnregister(reinterpret_cast<void *>(devMem->GetAddr()), deviceLogicId);

@@ -31,6 +31,10 @@
 #include "dlprof_function.h"
 #include "user_remote_mem_getter.h"
 
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 namespace hcomm {
 constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒
 constexpr u32 MEM_BLOCK_SIZE = 128;
@@ -41,6 +45,10 @@ HostCpuRoceChannel::HostCpuRoceChannel(EndpointHandle endpointHandle, HcommChann
     : endpointHandle_(endpointHandle), channelDesc_(channelDesc) {}
 
 HostCpuRoceChannel::~HostCpuRoceChannel() {
+    std::printf("~HostCpuRoceChannel tid[%ld] ptr[%p] endpoint[%p] socket[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), reinterpret_cast<void *>(endpointHandle_),
+        static_cast<void *>(socket_));
+    std::fflush(stdout);
     HcclResult ret;
     
     if (isHybridMode_ && connections_.size() != 0) {

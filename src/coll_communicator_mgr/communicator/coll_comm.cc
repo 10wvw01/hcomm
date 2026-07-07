@@ -19,7 +19,10 @@
 #include "env_config.h"
 
 #include <cstdint>
+#include <cstdio>
 #include <exception>
+#include <sys/syscall.h>
+#include <unistd.h>
 #include "group_schedule_mgr.h"
 #include "launch_aicpu.h"
 #include "launch_device.h"
@@ -45,6 +48,9 @@ CollComm::CollComm(void * comm, uint32_t rankId, const std::string &commName, co
 
 CollComm::~CollComm()
 {
+    std::printf("~CollComm tid[%ld] ptr[%p] comm[%p] rankGraph[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), comm_, static_cast<void *>(rankgraph_));
+    std::fflush(stdout);
     if (!IsFullMode()) { // SimpleMode是简化版collComm，只初始化了myrank、rankgraph未初始化以下资源，不需要析构处理
         return;
     }

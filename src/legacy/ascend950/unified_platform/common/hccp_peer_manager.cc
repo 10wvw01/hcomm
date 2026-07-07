@@ -12,6 +12,10 @@
 #include "orion_adapter_rts.h"
 #include "orion_adapter_hccp.h"
 
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 namespace Hccl {
 
 HccpPeerManager &HccpPeerManager::GetInstance()
@@ -91,6 +95,9 @@ void HccpPeerManager::DeInitAll()
 
 HccpPeerManager::~HccpPeerManager()
 {
+    std::printf("~HccpPeerManager tid[%ld] ptr[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this));
+    std::fflush(stdout);
     DECTOR_TRY_CATCH("HccpPeerManager", DeInitAll());
 }
 } // namespace Hccl

@@ -10,6 +10,9 @@
 #include <mutex>
 #include <set>
 #include <algorithm>
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
 #include "socket_manager.h"
 #include "socket_handle_manager.h"
 #include "host_socket_handle_manager.h"
@@ -470,6 +473,9 @@ u32 SocketManager::GetDeviceListenPort(const u32 &rankId, const IpAddress &ipAdd
 
 SocketManager::~SocketManager()
 {
+    std::printf("~SocketManager tid[%ld] ptr[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this));
+    std::fflush(stdout);
     DECTOR_TRY_CATCH("SocketManager", DestroyAll());
 }
 

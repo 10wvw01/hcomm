@@ -11,8 +11,10 @@
 #include <atomic>
 #include <algorithm>
 #include <arpa/inet.h>
+#include <cstdio>
 #include <fstream>
 #include <fcntl.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 #include <hccl/hccl_types.h>
 #include "device_capacity.h"
@@ -44,6 +46,9 @@ hcclComm::hcclComm(u64 inCCLbufferSize, u64 outCCLbufferSize, std::string identi
 
 hcclComm::~hcclComm()
 {
+    std::printf("~hcclComm hcomm tid[%ld] ptr[%p] communicator[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(communicator_.get()));
+    std::fflush(stdout);
     RealeaseBarrierMemory();
     (void)UnRegistTaskAbortHandler();
     BinaryUnLoad();

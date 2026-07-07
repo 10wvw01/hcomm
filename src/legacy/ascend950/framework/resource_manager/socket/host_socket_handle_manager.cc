@@ -11,6 +11,10 @@
 #include "host_socket_handle_manager.h"
 #include "exception_util.h"
 
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 namespace Hccl {
 
 HostSocketHandleManager::HostSocketHandleManager()
@@ -20,6 +24,9 @@ HostSocketHandleManager::HostSocketHandleManager()
 
 HostSocketHandleManager::~HostSocketHandleManager()
 {
+    std::printf("~HostSocketHandleManager tid[%ld] ptr[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this));
+    std::fflush(stdout);
     DECTOR_TRY_CATCH("HostSocketHandleManager", DestroyAll());
 }
 

@@ -11,6 +11,10 @@
 #include "runtime_api_exception.h"
 #include "log.h"
 #include "binary_stream.h"
+
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
 namespace Hccl {
 
 Stream::Stream(aclrtStream ptr, bool isMaster) : ptr(ptr), selfOwned(false), isMaster_(isMaster)
@@ -41,6 +45,9 @@ Stream::Stream(bool deviceUsed, bool isMaster) : selfOwned(true), devUsed(device
 
 Stream::~Stream()
 {
+    std::printf("~Stream tid[%ld] ptr[%p] stream[%p] owner[%d]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(ptr), selfOwned);
+    std::fflush(stdout);
     try {
         if (selfOwned) {
             HrtStreamDestroy(ptr);

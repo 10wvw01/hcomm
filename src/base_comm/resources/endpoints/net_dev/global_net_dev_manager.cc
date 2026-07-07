@@ -22,6 +22,10 @@
 #include "dlhal_function.h"
 #include "dlra_function.h"
 
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 using namespace hccl;
 
 namespace hccl {
@@ -38,6 +42,9 @@ std::mutex GlobalNetDevMgr::serverMapMutex_;
 static GlobalNetDevMgr netDevMgrInstance[MAX_MODULE_DEVICE_NUM + 1];
 GlobalNetDevMgr::~GlobalNetDevMgr()
 {
+    std::printf("~GlobalNetDevMgr tid[%ld] ptr[%p] isInited[%d] devicePhyId[%u] deviceLogicId[%u]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), isInited_, devicePhyId_, deviceLogicId_);
+    std::fflush(stdout);
     HCCL_INFO("[GlobalNetDevMgr][%s] start.", __func__);
     if (isInited_) {
         UnInit();

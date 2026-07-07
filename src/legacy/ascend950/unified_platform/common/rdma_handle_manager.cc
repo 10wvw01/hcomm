@@ -9,7 +9,10 @@
  */
 
 #include "rdma_handle_manager.h"
+#include <cstdio>
 #include <mutex>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 #include "socket_handle_manager.h"
 #include "orion_adapter_rts.h"
@@ -29,6 +32,9 @@ RdmaHandleManager::RdmaHandleManager()
 
 RdmaHandleManager::~RdmaHandleManager()
 {
+    std::printf("~RdmaHandleManager tid[%ld] ptr[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this));
+    std::fflush(stdout);
     DECTOR_TRY_CATCH("RdmaHandleManager", DestroyAll());
 }
 

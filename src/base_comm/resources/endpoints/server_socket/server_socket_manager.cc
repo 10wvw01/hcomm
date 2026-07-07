@@ -14,7 +14,18 @@
 #include "exception_handler.h"
 #include "adapter_rts.h"
 
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 namespace hcomm {
+ServerSocketManager::~ServerSocketManager()
+{
+    std::printf("~ServerSocketManager tid[%ld] ptr[%p]\n", static_cast<long>(syscall(SYS_gettid)),
+        static_cast<void *>(this));
+    std::fflush(stdout);
+}
+
 HcclResult ServerSocketManager::ServerSocketStartListen(const Hccl::PortData& localPort, const Hccl::NicType nicType, const uint32_t devPhyId, uint32_t *port)
 {
     if (nicType == Hccl::NicType::HOST_NIC_TYPE) {

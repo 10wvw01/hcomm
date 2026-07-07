@@ -9,7 +9,10 @@
  */
 #include "dev_ub_connection.h"
 
+#include <cstdio>
 #include <cstdlib>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 #include "hccp_ctx.h"
 #include "exception_util.h"
@@ -536,6 +539,9 @@ void DevUbConnection::ReleaseResource()
 
 DevUbConnection::~DevUbConnection()
 {
+    std::printf("~DevUbConnection tid[%ld] ptr[%p] rdmaHandle[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), rdmaHandle);
+    std::fflush(stdout);
     DECTOR_TRY_CATCH("DevUbConnection", ReleaseResource());
 }
 

@@ -14,6 +14,10 @@
 #include "hccp.h"
 #include "sal.h"
 
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 namespace hcomm {
 constexpr u32 WAIT_US_COUNT = 1000;
 constexpr uint32_t TC_TEMP = 132;
@@ -54,6 +58,9 @@ HcclResult HostRdmaConnection::Init()
 
 HostRdmaConnection::~HostRdmaConnection()
 {
+    std::printf("~HostRdmaConnection tid[%ld] ptr[%p] socket[%p] rdmaHandle[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(socket_), rdmaHandle_);
+    std::fflush(stdout);
     if (rdmaConnStatus_ == RdmaConnStatus::CLOSED || rdmaConnStatus_ == RdmaConnStatus::INIT) {
         return;
     }

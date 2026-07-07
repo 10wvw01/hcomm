@@ -13,6 +13,10 @@
 #include "sal.h"
 #include "stream_pub.h"
 
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 namespace hccl {
 // 默认构造函数只产生无效的Stream对象
 Stream::Stream() : stream_(nullptr), device_id_(HCCL_DEVICE_NOT_SET), stream_owner_(false), streamId_(0),
@@ -108,6 +112,10 @@ Stream::Stream(const HcclComStreamInfo &streamInfo, bool isMainStream)
 
 Stream::~Stream()
 {
+    std::printf("~Stream tid[%ld] ptr[%p] stream[%p] owner[%d]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(stream_),
+        stream_owner_);
+    std::fflush(stdout);
     DestroyStream();
 }
 

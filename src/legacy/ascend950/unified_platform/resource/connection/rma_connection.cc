@@ -10,6 +10,10 @@
 
 #include "rma_connection.h"
 
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 namespace Hccl {
 
 RmaConnection::RmaConnection(Socket *socket, const RmaConnType rmaConnType)
@@ -20,6 +24,9 @@ RmaConnection::RmaConnection(Socket *socket, const RmaConnType rmaConnType)
 
 RmaConnection::~RmaConnection()
 {
+    std::printf("~RmaConnection tid[%ld] ptr[%p] socket[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(socket));
+    std::fflush(stdout);
     if (status != RmaConnStatus::CLOSE) {
         remoteBufs.clear();
         status = RmaConnStatus::CLOSE;

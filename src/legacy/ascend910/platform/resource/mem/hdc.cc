@@ -15,6 +15,9 @@
 #include "adapter_rts.h"
 #include <atomic>
 #include <chrono>
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 namespace hccl {
 HDCommunicate::HDCommunicate(u32 deviceLogicId, u32 flag, u32 buffLen)
@@ -24,6 +27,9 @@ HDCommunicate::HDCommunicate() : deviceLogicId_(INVALID_UINT), flag_(0), buffLen
 
 HDCommunicate::~HDCommunicate()
 {
+    std::printf("~HDCommunicate tid[%ld] ptr[%p] devMem[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), devMem_.ptr());
+    std::fflush(stdout);
     if (isHost_ && devMem_.ptr() && supportDevMemReg_) {
         (void)hrtHalHostUnregister(devMem_.ptr(), deviceLogicId_);
     }

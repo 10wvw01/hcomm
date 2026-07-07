@@ -12,6 +12,10 @@
 #include "orion_adapter_tsd.h"
 #include "orion_adapter_rts.h"
 
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 namespace Hccl {
 
 HccpHdcManager &HccpHdcManager::GetInstance()
@@ -93,6 +97,9 @@ void HccpHdcManager::UnregisterDeviceResetCallback() const
 
 HccpHdcManager::~HccpHdcManager()
 {
+    std::printf("~HccpHdcManager tid[%ld] ptr[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this));
+    std::fflush(stdout);
     DECTOR_TRY_CATCH("HccpHdcManager", DestroyAll());
 }
 
