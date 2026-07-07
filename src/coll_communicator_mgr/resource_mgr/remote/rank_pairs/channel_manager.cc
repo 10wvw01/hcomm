@@ -619,7 +619,7 @@ HcclResult ChannelManager::AicpuChannelInit(const std::string &commId, const std
         u64 context;
         bool isCustom;
     };
-    InitTask customInitTask = {0};
+    InitTask customInitTask = {};
     customInitTask.context = reinterpret_cast<u64>(addr.ptr());
     customInitTask.isCustom = false;
 
