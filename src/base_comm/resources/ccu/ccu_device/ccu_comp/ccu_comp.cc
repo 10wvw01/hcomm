@@ -105,7 +105,7 @@ HcclResult CcuComponent::Deinit()
     for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
         channelCtxMgrs_[dieId] = nullptr;
         resAllocators_[dieId] = nullptr;
-        loopChannelIds_[dieId] = INVAILD_LOOP_CHANNEL_ID;
+        loopChannelIds_[dieId] = INVALID_LOOP_CHANNEL_ID;
     }
 
     initFlag_ = false;
@@ -341,7 +341,7 @@ HcclResult CcuComponent::CreateResourceManagers()
 HcclResult CcuComponent::CreateLoopChannels()
 {
     for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
-        loopChannelIds_[dieId] = INVAILD_LOOP_CHANNEL_ID;
+        loopChannelIds_[dieId] = INVALID_LOOP_CHANNEL_ID;
         // 失败抛异常处理，jetty资源跟随数据结构析构释放
         auto ret = CreateLoopChannel(dieId, loopChannelIds_[dieId]);
         CHK_PRT_RET(ret,
@@ -349,7 +349,7 @@ HcclResult CcuComponent::CreateLoopChannels()
             __func__, devLogicId_, dieId),
             ret);
 
-        if (loopChannelIds_[dieId] == INVAILD_LOOP_CHANNEL_ID) {
+        if (loopChannelIds_[dieId] == INVALID_LOOP_CHANNEL_ID) {
             HCCL_RUN_WARNING("[CcuComponent][%s] failed but passed, loop channel id[%u], "
                 "devLogicId[%d], dieId[%u].", __func__, loopChannelIds_[dieId],
                 devLogicId_, dieId);
@@ -376,7 +376,7 @@ HcclResult CcuComponent::CreateLoopChannel(const uint8_t dieId, uint32_t &channe
     uint32_t feId = 0;
     CommAddr commAddr{};
     if (GetLoopFeIpByDieId(dieId, feId, commAddr) != HcclResult::HCCL_SUCCESS) {
-        channelId = INVAILD_LOOP_CHANNEL_ID;
+        channelId = INVALID_LOOP_CHANNEL_ID;
         HCCL_WARNING("[CcuComponent][%s] failed but passed, dieId[%u] doesn't have loop feId, "
             "devLogicId[%d].", __func__, dieId, devLogicId_);
         return HcclResult::HCCL_SUCCESS;
@@ -756,7 +756,7 @@ HcclResult CcuComponent::ReleaseChannel(const uint8_t dieId, const uint32_t chan
 HcclResult CcuComponent::GetLoopChannelId(const uint8_t srcDieId, const uint8_t dstDieId,
     uint32_t &channelId) const
 {
-    channelId = INVAILD_LOOP_CHANNEL_ID; // 允许die未启用时查询环回channelId
+    channelId = INVALID_LOOP_CHANNEL_ID; // 允许die未启用时查询环回channelId
     CHK_RET(CheckDieValid(__func__, devLogicId_, srcDieId, {true, true}));
     CHK_RET(CheckDieValid(__func__, devLogicId_, dstDieId, {true, true}));
 
@@ -767,7 +767,7 @@ HcclResult CcuComponent::GetLoopChannelId(const uint8_t srcDieId, const uint8_t 
         HcclResult::HCCL_SUCCESS);
 
     // 当前环回channel每个die占用1个，不区分die内die间
-    CHK_PRT_RET(loopChannelIds_[srcDieId] == INVAILD_LOOP_CHANNEL_ID,
+    CHK_PRT_RET(loopChannelIds_[srcDieId] == INVALID_LOOP_CHANNEL_ID,
         HCCL_ERROR("[CcuComponent][%s] failed, invalid loop channel id, "
             "devLogicId[%d], srcDieId[%u].", __func__, devLogicId_, srcDieId),
         HcclResult::HCCL_E_INTERNAL);
