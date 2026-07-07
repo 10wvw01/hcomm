@@ -117,6 +117,7 @@ constexpr uint32_t ROCE_CQE_OPCODE_MASK = 0x1f;
 constexpr uint32_t ROCE_CQ_UPDATE_CI_MASK = 0xffffff;   /* cq arm db ci mask; */
 constexpr uint32_t ROCE_CQE_MAX_GEN_NUM = 1024;
 constexpr uint32_t ROCE_CQE_OWNERBIT_SHIFT = 31;
+constexpr uint32_t ROCE_CQE_QPN_MASK = 0xfffff;
 
 enum {
     ROCE_CQE_ERR        = 0x1e,     /* indicate the cqe is an error cqe */
@@ -366,9 +367,12 @@ protected:
         CHK_RET(FillTaskSeg(&wqe, params));
         CHK_RET(FillDataSeg(&wqe, params));
 
-        PrintRoce3WqeEntry(&wqe);
-
         CHK_RET(CommitWqe(&wqe, sizeof(Roce3WqeEntry)));
+
+        CleanCacheToPoC((void *)sqContext_->sqVa, sizeof(Roce3WqeEntry));
+
+        Roce3WqeEntry *tmp_wqe = reinterpret_cast<Roce3WqeEntry *>(sqContext_->sqVa);
+        PrintRoce3WqeEntry(tmp_wqe);
         return HCCL_SUCCESS;
     }
 
@@ -381,9 +385,12 @@ protected:
         CHK_RET(FillTaskSeg(&wqe, params));
         CHK_RET(FillDataSeg(&wqe, params));
 
-        PrintRoce3WqeEntry(&wqe);
-
         CHK_RET(CommitWqe(&wqe, sizeof(Roce3WqeEntry)));
+
+        CleanCacheToPoC((void *)sqContext_->sqVa, sizeof(Roce3WqeEntry));
+
+        Roce3WqeEntry *tmp_wqe = reinterpret_cast<Roce3WqeEntry *>(sqContext_->sqVa);
+        PrintRoce3WqeEntry(tmp_wqe);
         return HCCL_SUCCESS;
     }
 
@@ -415,6 +422,7 @@ protected:
             THROW<InternalException>(
                 StringFormat("[Rdma1825Ops::%s] write invalid wqebb failed, ret = %d", __func__, ret));
         }
+        CleanCacheToPoC(dst, sizeof(ownerSl));
         return HCCL_SUCCESS;
     }
 
@@ -599,6 +607,9 @@ private:
 
         uint32_t opSrWqebb = cqeReadback_.op_sr_wqebb;
         uint32_t ownerIdQpn = cqeReadback_.owner_id_qpn;
+        uint32_t cqeQpn = ownerIdQpn & ROCE_CQE_QPN_MASK;
+        HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQE qpn[%u], ownerIdQpn[0x%x], consIndex[%u], slot[%u].",
+            __func__, cqeQpn, ownerIdQpn, consIndex, cqeSlot);
         uint32_t cqeType = (opSrWqebb >> ROCE_CQE_OPCODE_SHIFT) & ROCE_CQE_OPCODE_MASK;
         if (cqeType == ROCE_CQE_INVALID) {
             HCCL_INFO("[Rdma1825Ops::%s][Poll cq] Hcomm RDMA 1825 Get One Invalid CQE. ", __func__);

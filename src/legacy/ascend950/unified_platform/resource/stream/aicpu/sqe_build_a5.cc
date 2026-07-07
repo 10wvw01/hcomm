@@ -176,6 +176,10 @@ void BuildA5SqeRdmaDbSend(u32 streamId, u32 taskId, u64 dbAddr, u64 dbValue, uin
 
     sqe->va                         = 1U;
 
+    sqe->awcache                    = 0b0011;       // Normal Non-cacheable Bufferable
+    sqe->snoop                      = 0;
+    sqe->awprot                     = 0b000;        // Secure Write
+
     HCCL_INFO("[SQE]RdmaDbSend streamId %u, taskId %u, dbAddr 0x%llx, dbValue %llx",
         streamId, taskId, dbAddr, dbValue);
 
