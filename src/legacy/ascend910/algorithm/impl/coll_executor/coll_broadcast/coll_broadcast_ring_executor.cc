@@ -195,7 +195,7 @@ HcclResult CollBroadcastRingExecutor::KernelRun(const OpParam &param, ExecMem &e
     // step3: 节点内的allgatherring
     HcomCollOpInfo *allgatherOpInfoPtr = nullptr;
     HcomCollOpInfo allgatherOpInfo = {
-        "", nullptr, execMem.outputPtr, execMem.count, param.DataDes.dataType, param.root, HCCL_REDUCE_RESERVED
+        "", nullptr, execMem.outputPtr, execMem.count, param.DataDes.dataType, param.root, HCCL_REDUCE_RESERVED, 0
     };
     if (DMAReduceFlag_) {
         allgatherOpInfoPtr = &allgatherOpInfo;
