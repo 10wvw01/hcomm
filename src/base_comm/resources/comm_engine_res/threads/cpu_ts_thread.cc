@@ -13,10 +13,6 @@
 #include "adapter_rts.h"
 #include "types/dev_type.h"
 
-#include <cstdio>
-#include <sys/syscall.h>
-#include <unistd.h>
-
 namespace hccl {
 const std::unordered_map<HcclDataType, aclDataType> hccl2rtDataTypeMap = { 
     {HCCL_DATA_TYPE_INT8, ACL_INT8}, 
@@ -44,10 +40,6 @@ CpuTsThread::CpuTsThread(StreamType streamType, uint32_t notifyNum, const Notify
 
 CpuTsThread::~CpuTsThread()
 {
-    std::printf("~CpuTsThread tid[%ld] ptr[%p] stream[%p] rtStream[%p]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(stream_.get()),
-        static_cast<void *>(rtStream_));
-    std::fflush(stdout);
     DeInit();
 }
 

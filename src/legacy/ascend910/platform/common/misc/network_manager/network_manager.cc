@@ -19,9 +19,6 @@
 #include "dlhal_function.h"
 #include "adapter_hccp_common.h"
 
-#include <cstdio>
-#include <sys/syscall.h>
-#include <unistd.h>
 namespace hccl {
 
 using namespace std;
@@ -50,9 +47,6 @@ NetworkManager::InitTool::~InitTool()
     if (initCount.load() == 0) {
         for (u32 i = 0; i < MAX_DEV_NUM; i++) {
             if (NetworkManager::nmInstance[i] != nullptr) {
-                std::printf("~NetworkManager delete tid[%ld] idx[%u] ptr[%p]\n",
-                    static_cast<long>(syscall(SYS_gettid)), i, static_cast<void *>(NetworkManager::nmInstance[i]));
-                std::fflush(stdout);
                 delete NetworkManager::nmInstance[i];
                 NetworkManager::nmInstance[i] = nullptr;
             }
@@ -70,9 +64,6 @@ NetworkManager::NetworkManager()
 
 NetworkManager::~NetworkManager()
 {
-    std::printf("~NetworkManager tid[%ld] ptr[%p] deviceLogicId[%d] devicePhyId[%u]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), deviceLogicId_, devicePhyId_);
-    std::fflush(stdout);
     Destroy();
     isRaDeInit_ = false;
 }
@@ -1396,11 +1387,6 @@ HcclResult NetworkManager::StopAllHostNicSockets()
 /* destroy network resource */
 HcclResult NetworkManager::Destroy()
 {
-    std::printf("NetworkManager::Destroy tid[%ld] ptr[%p] nic[%zu] vnic[%zu] host[%zu] devRef[%u] hostRef[%u]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), raResourceInfo_.nicSocketMap.size(),
-        raResourceInfo_.vnicSocketMap.size(), raResourceInfo_.hostNetSocketMap.size(), deviceNicInitRef_.Count(),
-        hostNicInitRef_.Count());
-    std::fflush(stdout);
     /* 停止nic ra的监听 */
     if (raResourceInfo_.nicSocketMap.size() != 0) {
         for (auto it : raResourceInfo_.nicSocketMap) {
@@ -1455,11 +1441,6 @@ HcclResult NetworkManager::Destroy()
         hostNicInitRef_.Clear();
     }
     HCCL_INFO("destroy all nic/vnic.");
-    std::printf("NetworkManager::Destroy end tid[%ld] ptr[%p] nic[%zu] vnic[%zu] host[%zu] devRef[%u] hostRef[%u]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), raResourceInfo_.nicSocketMap.size(),
-        raResourceInfo_.vnicSocketMap.size(), raResourceInfo_.hostNetSocketMap.size(), deviceNicInitRef_.Count(),
-        hostNicInitRef_.Count());
-    std::fflush(stdout);
     return HCCL_SUCCESS;
 }
 

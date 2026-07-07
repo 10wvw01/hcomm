@@ -9,11 +9,21 @@
  */
 
 #include <string>
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
 #include "rank_graph.h"
 #include "externalinput_pub.h"
 #include "comm_base_pub.h"
 
 namespace hccl {  
+
+RankGraphV1::~RankGraphV1()
+{
+    std::printf("RankGraphV1::~ tid[%ld] this[%p] rankGraphVecSize[%zu] rankIndexSize[%zu]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), rankGraph_.size(), rankIndex_.size());
+    std::fflush(stdout);
+}
 
 // 根据 rankId 获取 rank 信息
 const RankInfo_t* RankGraphV1::FindRank(uint32_t rankId) const {

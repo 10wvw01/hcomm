@@ -9,10 +9,7 @@
  */
 
 #include "communicator_impl.h"
-#include <cstdio>
 #include <new>
-#include <sys/syscall.h>
-#include <unistd.h>
 #include <op_type.h>
 #include <adapter_error_manager_pub.h>
 #include "orion_adapter_rts.h"
@@ -2517,9 +2514,6 @@ MirrorTaskManager &CommunicatorImpl::GetMirrorTaskManager() const
 
 CommunicatorImpl::~CommunicatorImpl()
 {
-    std::printf("PRINT ~CommunicatorImpl tid[%ld] ptr[%p] hostShareBuf[%p]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), hostShareBuf);
-    std::fflush(stdout);
     HCCL_INFO("[~CommunicatorImpl] start CommunicatorImpl destroy, commId[%s]", id.c_str());
     (void)DestroyDpuKernelResource();
     (void)DestroyKFCWorkSpaceVA();

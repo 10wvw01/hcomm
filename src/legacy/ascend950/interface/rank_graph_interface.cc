@@ -9,12 +9,22 @@
  */
 
 #include "rank_graph_interface.h"
+#include <cstdio>
 #include <set>
 #include <functional>
 #include <unordered_map>
+#include <sys/syscall.h>
+#include <unistd.h>
 #include "topo_common_types.h"
 
 namespace Hccl {
+
+    IRankGraph::~IRankGraph()
+    {
+        std::printf("IRankGraph::~ tid[%ld] this[%p] rawRankGraph[%p]\n",
+            static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), rankGraphPtr_);
+        std::fflush(stdout);
+    }
 
     HcclResult IRankGraph::GetRankId(uint32_t *rank)
     {

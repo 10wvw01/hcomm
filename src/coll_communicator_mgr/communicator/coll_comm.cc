@@ -48,8 +48,9 @@ CollComm::CollComm(void * comm, uint32_t rankId, const std::string &commName, co
 
 CollComm::~CollComm()
 {
-    std::printf("~CollComm tid[%ld] ptr[%p] comm[%p] rankGraph[%p]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), comm_, static_cast<void *>(rankgraph_));
+    std::printf("CollComm::~ enter tid[%ld] this[%p] comm[%p] rankGraph[%p] fullMode[%d]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), comm_, static_cast<void *>(rankgraph_),
+        IsFullMode());
     std::fflush(stdout);
     if (!IsFullMode()) { // SimpleMode是简化版collComm，只初始化了myrank、rankgraph未初始化以下资源，不需要析构处理
         return;
@@ -65,7 +66,13 @@ CollComm::~CollComm()
     
     // fullMode collComm正常析构，rankgraph_在fullMode下是自己new的，需要释放
     if (rankgraph_ != nullptr) {
+        std::printf("CollComm::~ delete-rankGraph-begin tid[%ld] this[%p] rankGraph[%p]\n",
+            static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_));
+        std::fflush(stdout);
         delete rankgraph_;
+        std::printf("CollComm::~ delete-rankGraph-end tid[%ld] this[%p] rankGraph[%p]\n",
+            static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_));
+        std::fflush(stdout);
         rankgraph_ = nullptr;
     }
     CollCommMgr::GetInstance()->UnRegisteCollComm(this); 

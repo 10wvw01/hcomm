@@ -10,14 +10,11 @@
 
 #include "op_base_v2.h"
 #include <algorithm>
-#include <cstdio>
 #include <future>
 #include <map>
 #include <memory>
 #include <fstream>
 #include <string>
-#include <sys/syscall.h>
-#include <unistd.h>
 #include <hccl/hccl_types.h>
 #include <adapter_error_manager_pub.h>
 
@@ -632,9 +629,6 @@ HcclResult HcclCommInitAllV2(uint32_t ndev, int32_t *devices, HcclComm *comms)
 
 HcclResult HcclCommDestroyV2(HcclComm comm)
 {
-    std::printf("HcclCommDestroyV2 tid[%ld] comm[%p]\n", static_cast<long>(syscall(SYS_gettid)),
-        static_cast<void *>(comm));
-    std::fflush(stdout);
     HcclUs startut = TIME_NOW();
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     CHK_PTR_NULL(communicator);

@@ -19,18 +19,10 @@
 #include "hcom_common.h"
 #include "exception_handler.h"
 
-#include <cstdio>
-#include <sys/syscall.h>
-#include <unistd.h>
-
 namespace hcomm {
 
 EndpointPair::~EndpointPair() 
 {
-    std::printf("~EndpointPair tid[%ld] ptr[%p] socketMgr[%p] socketMgrCompat[%p]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(socketMgr_.get()),
-        static_cast<void *>(socketMgrCompat_.get()));
-    std::fflush(stdout);
     for (auto &channels : channelHandles_) {
         if (channels.second.empty()) {
             continue;

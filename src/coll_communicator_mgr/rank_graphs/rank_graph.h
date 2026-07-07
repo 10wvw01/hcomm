@@ -35,6 +35,7 @@ enum class HcclNetLayerlevel {
 };
 
 public:
+    ~RankGraphV1() override;
     HcclResult Init(const RankTable_t& rankTable, const HcclTopoAttr &topoAttr) override;
     HcclResult Init(const HcclTopoAttr &topoAttr);
     HcclResult GetLinks(uint32_t netLayer, uint32_t srcRank, uint32_t dstRank, CommLink** linkList,
