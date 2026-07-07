@@ -491,7 +491,8 @@ HcclResult CcuComponent::RequestNewLoopTpInfo(const CommAddr &commAddr, TpInfo &
     do {
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
             HCCL_ERROR("[CcuComponent][%s] failed, get tp info "
-                "timeout[%d ms], devPhyId[%u].", __func__, timeout, devPhyId_);
+                "timeout[%lld ms], devPhyId[%u].", __func__,
+                static_cast<long long>(timeout.count()), devPhyId_);
             return HcclResult::HCCL_E_TIMEOUT;
         }
 
@@ -530,7 +531,8 @@ static HcclResult RequestNewLoopTpAttr(const uint32_t devPhyId, CtxHandle ctxHan
     do {
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
             HCCL_ERROR("[CcuComponent][%s] failed, get tp attr "
-                "timeout[%d ms], devPhyId[%d].", __func__, timeout, devPhyId);
+                "timeout[%lld ms], devPhyId[%d].", __func__,
+                static_cast<long long>(timeout.count()), devPhyId);
             return HcclResult::HCCL_E_TIMEOUT;
         }
 
