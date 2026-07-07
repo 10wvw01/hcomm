@@ -1043,7 +1043,7 @@ bool HcclCommunicator::IsEnableRoce()
             {
                 u32 ringNextRank = (srcLocalRankId + userRankSize_ / 2) % userRankSize_;
                 nslbAdjInfo.dstRankNum = 1;
-                NslbDpAdjInfo adjInfoStep = {0};
+                NslbDpAdjInfo adjInfoStep = {};
                 adjInfoStep.dstLocalRankId = ringNextRank;
                 adjInfoStep.phaseId = 1;
                 adjInfoStep.rev = 0;
@@ -2306,7 +2306,7 @@ bool HcclCommunicator::IsEnableRoce()
 
         TransportIOMem transMem{algResResponse.cclInputMem, algResResponse.cclOutputMem,
                                 algResResponse.paramInputMem, algResResponse.paramOutputMem, algResResponse.scratchMem,
-                                algResResponse.aivInputMem, algResResponse.aivOutputMem, expMem, DeviceMem()};
+                                algResResponse.aivInputMem, algResResponse.aivOutputMem, expMem, DeviceMem(), {}};
 
         {
             // Transport资源 重建链, 一定是AICPU展开，所以 isAicpuModeEn=true
