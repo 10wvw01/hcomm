@@ -215,7 +215,7 @@ HcclResult CollReduceScatterDeterPipelineExecutor::KernelRun(const OpParam &para
     CHK_SMART_PTR_NULL(tempAlg);
 
     HcomCollOpInfo opInfo = {"", execMem.inputPtr, execMem.outputPtr, param.DataDes.count, param.DataDes.dataType,
-        param.root, param.reduceType};
+        param.root, param.reduceType, 0};
 
     CHK_RET(tempAlg->Prepare(&opInfo, execMem.scratchMem, execMem.count, curOffset_, bufferSlices, level0CommInfo,
         level1CommInfo, const_cast<Stream&>(param.stream), algResResp_->slaveStreams, algResResp_->notifiesMain,

@@ -98,7 +98,7 @@ struct TpInfo {
 };
 
 struct TpAttrInfo {
-    struct TpAttr tpAttr{0};
+    struct TpAttr tpAttr{};
 
     TpAttrInfo() = default;
     TpAttrInfo(const struct TpAttr &attr)
@@ -169,7 +169,7 @@ private:
 
     struct TpAttrRequestCtx {
         RequestHandle handle{0};
-        struct TpAttr tpAttr{0};
+        struct TpAttr tpAttr{};
     };
 
     using TpAttrCtxMap = std::unordered_map<TpHandle, TpAttrCtx>;
