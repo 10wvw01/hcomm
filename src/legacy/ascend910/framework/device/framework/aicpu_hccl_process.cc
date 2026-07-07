@@ -451,7 +451,9 @@ HcclResult AicpuHcclProcess::AicpuRunRpcServerV2(
 
     HCCL_DEBUG("[AicpuHcclProcess][AicpuRunRpcServerV2]Entry AicpuRunRpcServerV2, aicpuCacheEnable[%u]", tilingData->aicpuCacheEnable);
 
+    HcclUs tStart = TIME_NOW();
     CHK_RET(hcclCommAicpu->RecordHostOrder(commParam, tag, tilingData->orderLaunchMode));
+    HcclUs tHostOrderEnd = TIME_NOW();
 
     hccl::OpParam opParam;
     opParam.tag = tag;
@@ -481,6 +483,7 @@ HcclResult AicpuHcclProcess::AicpuRunRpcServerV2(
     hcclCommAicpu->PrepareOpRetryHandler(tilingData->inplaceSupportRetry,
         tilingData->retryEnable, tilingData->inPlaceSupportRetryStatus,
         tilingData->isInplacePreSync, tilingData->isPostSync);
+    HcclUs tParamEnd = TIME_NOW();
     u8* dynamicDataPtr = reinterpret_cast<u8*>(tilingData) + sizeof(struct OpTilingData);
     char stackLogBuffer[LOG_TMPBUF_SIZE];
     if (opParam.opType == HcclCMDType::HCCL_CMD_BATCH_SEND_RECV) {
@@ -565,6 +568,7 @@ HcclResult AicpuHcclProcess::AicpuRunRpcServerV2(
             opParam.tag.c_str(), opParam.DataDes.count, opParam.DataDes.dataType);
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", opParam.tag.c_str()));
     }
+    HcclUs tOpTypeEnd = TIME_NOW();
 
     CHK_RET(hrtSetLocalDeviceSatMode(static_cast<aclrtFloatOverflowMode>(tilingData->floatOverflowMode)));
     hcclCommAicpu->SetDumpDebug(tilingData->dumpDebug);
@@ -573,9 +577,17 @@ HcclResult AicpuHcclProcess::AicpuRunRpcServerV2(
     hcclCommAicpu->SetIsDeviceMode(false);
     hcclCommAicpu->SetUserStreamId(tilingData->userStreamId);
     CHK_RET(hcclCommAicpu->ParseHierarchicalAlgOption(tilingData->ahcConfInfo));
+    HcclUs tPostProcessEnd = TIME_NOW();
     /* 接口交互信息日志 */
     std::string logInfo = std::string(stackLogBuffer);
     CHK_RET_AND_PRINT_IDE(hcclCommAicpu->SaveTraceInfo(logInfo), opParam.tag.c_str());
+
+    HCCL_ERROR("[AicpuHcclProcess][AicpuRunRpcServerV2] phase timing: initAndRecordHostOrder[%llu]us, "
+        "opParamSetup[%llu]us, opTypeSpecific[%llu]us, postProcess[%llu]us",
+        DURATION_US(tHostOrderEnd - tStart).count(),
+        DURATION_US(tParamEnd - tHostOrderEnd).count(),
+        DURATION_US(tOpTypeEnd - tParamEnd).count(),
+        DURATION_US(tPostProcessEnd - tOpTypeEnd).count());
 
     HcclUs startut = TIME_NOW();
     HcclResult ret = hcclCommAicpu->ExecOp(newTag, algName, opParam, commParam);
