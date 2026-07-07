@@ -633,7 +633,7 @@ HcclResult UbMemTransport::RecvExchangeData()
 {
     recvData.resize(exchangeDataSize);
     bool ret = false;
-    HCCL_DEBUG("Starting to recv Finish message.size: %d bytes", recvData.size());
+    HCCL_DEBUG("tarting to recv Finish message.size: %d bytes", recvData.size());
     if (isHost_) {
         ret = socket->Recv(recvData.data(), recvData.size());
     } else {
@@ -853,7 +853,7 @@ HcclResult UbMemTransport::SendFinish()
 HcclResult UbMemTransport::RecvFinish()
 {
     recvFinishMsg.resize(FINISH_MSG_SIZE);
-    HCCL_INFO("start recv Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
+    HCCL_INFO("start recv Finish Msg %s [%s] %s", GetLinkDescInfo().c_str(), FINISH_MSG, __func__);
     bool ret = false;
     HCCL_DEBUG("Starting to recv Finish message.size: %d bytes", FINISH_MSG_SIZE);
     if (isHost_) {
