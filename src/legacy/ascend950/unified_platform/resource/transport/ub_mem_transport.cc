@@ -576,10 +576,10 @@ HcclResult UbMemTransport::SendDataSize()
     // 发送数据包尺寸
     bool ret = false;
     if (isHost_) {
-        LOG_FUNC("{}",isHost_ );
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         ret = socket->Send(&sendSize, sizeof(sendSize));
     } else {
-        LOG_FUNC("{}",isHost_ );
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         socket->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
         ret = true;
     }
@@ -597,10 +597,10 @@ HcclResult UbMemTransport::RecvDataSize()
     // 接收数据包尺寸
     bool ret = false;
     if (isHost_) {
-        LOG_FUNC("{}",isHost_ );
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         ret = socket->Recv(&exchangeDataSize, sizeof(exchangeDataSize));
     } else {
-        LOG_FUNC("{}",isHost_ );
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         socket->RecvAsync(reinterpret_cast<u8 *>(&exchangeDataSize), sizeof(exchangeDataSize));
         ret = true;
     }
@@ -617,10 +617,10 @@ HcclResult UbMemTransport::SendExchangeData()
 {
     bool ret = false;
     if (isHost_) {
-        LOG_FUNC("{}",isHost_ );
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         ret = socket->Send(sendData.data(), sendData.size());
     } else {
-        LOG_FUNC("{}",isHost_ );
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         socket->SendAsync(reinterpret_cast<u8 *>(sendData.data()), sendData.size());
         ret = true;
     }
@@ -637,10 +637,10 @@ HcclResult UbMemTransport::RecvExchangeData()
     recvData.resize(exchangeDataSize);
     bool ret = false;
     if (isHost_) {
-        LOG_FUNC("{}",isHost_ );
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         ret = socket->Recv(recvData.data(), recvData.size());
     } else {
-        LOG_FUNC("{}",isHost_ );
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         socket->RecvAsync(reinterpret_cast<u8 *>(recvData.data()), recvData.size());
         ret = true;
     }
@@ -840,10 +840,10 @@ HcclResult UbMemTransport::SendFinish()
     sendFinishMsg = std::vector<char>(FINISH_MSG, FINISH_MSG + FINISH_MSG_SIZE);
     bool ret = false;
     if (isHost_) {
-        LOG_FUNC("{}",isHost_ );
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         ret = socket->Send(sendFinishMsg.data(), FINISH_MSG_SIZE);
     } else {
-        LOG_FUNC("{}",isHost_ );
+        HCCL_DEBUG("HOST starting to send Finsh Msg");
         socket->SendAsync(reinterpret_cast<u8 *>(sendFinishMsg.data()), FINISH_MSG_SIZE);
         ret = true;
     }
