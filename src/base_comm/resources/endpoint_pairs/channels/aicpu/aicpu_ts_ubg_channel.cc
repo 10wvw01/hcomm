@@ -151,4 +151,52 @@ ChannelStatus AicpuTsUbgChannel::GetStatus()
     return channelStatus;
 }
 
+HcclResult AicpuTsUbgChannel::Clean()
+{
+    // 释放连接（DevUbUbgConnection析构会ReleaseTp + UnimportJetty + DestroyJetty）
+    connections_.clear();
+    commonRes_.connVec.clear();
+
+    // 清理远端交换资源
+    rmtNotifyVec_.clear();
+    rmtBufferVec_.clear();
+    locBufferVec_.clear();
+
+    // 清理交换数据
+    sendData_.clear();
+    recvData_.clear();
+    sendFinishMsg_.clear();
+    recvFinishMsg_.clear();
+    recvDataSize_ = 0;
+    bufferNum_ = 0;
+    connNum_ = 0;
+
+    // 清理远端内存缓存
+    cacheValid_ = false;
+    remoteUserMems_.clear();
+    memInfoCopies_.clear();
+    memInfoPointers_.clear();
+
+    // 重置状态机
+    channelStatus = ChannelStatus::INIT;
+    ubgStatus = UbgStatus::INIT;
+
+    return HCCL_SUCCESS;
+}
+
+HcclResult AicpuTsUbgChannel::Resume()
+{
+    // 重建socket（复用已有或新建）
+    CHK_RET(BuildSocket());
+
+    // 重建连接（创建新的DevUbUbgConnection，申请新TP + Jetty）
+    CHK_RET(BuildConnection());
+
+    // 重置状态机，后续由ChannelResume的GetStatus轮询驱动资源重新交换
+    channelStatus = ChannelStatus::INIT;
+    ubgStatus = UbgStatus::INIT;
+
+    return HCCL_SUCCESS;
+}
+
 } // namespace hcomm
