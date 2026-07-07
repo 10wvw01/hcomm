@@ -17,12 +17,12 @@ set(src_to_test_list
     comms/aiv/ut_AivUbMemTransport_API_test.cc
     comms/common/ut_orion_adpt_utils.cc
     comms/common/ut_tp_mgr.cc
-    comms/comm_engine_res/threads/test_aicpu_ts_thread_class.cc
-    comms/comm_engine_res/threads/test_cpu_ts_thread_class.cc
-    comms/comm_engine_res/threads/test_iaicpu_ts_thread_interface.cc
-    comms/comm_engine_res/threads/test_thread_api.cc
-    comms/comm_engine_res/threads/test_thread_acquire_with_config.cc
-    comms/comm_engine_res/kernel_launch/test_kernel_launch_aicpu.cc
+    comms/comm_engine/threads/test_aicpu_ts_thread_class.cc
+    comms/comm_engine/threads/test_cpu_ts_thread_class.cc
+    comms/comm_engine/threads/test_iaicpu_ts_thread_interface.cc
+    comms/comm_engine/threads/test_thread_api.cc
+    comms/comm_engine/threads/test_thread_acquire_with_config.cc
+    comms/comm_engine/kernel_launch/test_kernel_launch_aicpu.cc
     comms/endpoint_pairs/socket/ut_socket_process.cc
     comms/endpoint_pairs/ut_endpoint_pair.cc
     comms/api_c_adpt/ut_hcomm_c_adpt.cc

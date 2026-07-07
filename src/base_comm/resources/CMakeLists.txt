@@ -9,7 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 add_subdirectory(southbound_adpt)
 add_subdirectory(ccu)
-add_subdirectory(comm_engine_res)
+add_subdirectory(comm_engine)
 add_subdirectory(endpoint_pairs)
 add_subdirectory(endpoints)
 add_subdirectory(hccp)

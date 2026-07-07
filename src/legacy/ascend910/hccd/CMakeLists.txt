@@ -107,9 +107,9 @@ target_include_directories(hccd PRIVATE
     ${HCOMM_DIR}/src/base_comm/resources/reged_mems
     ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs
     ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/sockets
-    ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/engine_ctxs
-    ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/launch
-    ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/threads
+    ${HCOMM_DIR}/src/base_comm/resources/comm_engine/engine_ctxs
+    ${HCOMM_DIR}/src/base_comm/resources/comm_engine/launch
+    ${HCOMM_DIR}/src/base_comm/resources/comm_engine/threads
 
     # src/platform 头文件
     ${HCOMM_DIR}/src/legacy/ascend910/platform/inc
