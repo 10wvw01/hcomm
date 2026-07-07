@@ -11,12 +11,7 @@
 #ifndef CCU_PRIMITIVES_IMPL_H
 #define CCU_PRIMITIVES_IMPL_H
 
-#ifdef __cplusplus
-#include <cstdbool>
-#else
 #include <stdbool.h>
-#endif // __cplusplus
-
 #include "hccl_types.h"
 #include "ccu_types.h"
 #include "hcomm_primitives.h"

@@ -888,7 +888,34 @@ private:
     HcclResult GetAIVNormalQPInfo(CommBase *comm, const std::string &tag);
     HcclResult GetAIVNormalQPInfoV2(std::vector<LINK>& links, const std::string &tag);
     template<typename T>
-    HcclResult GenIbvAiRMAInfo(u32 rankid, const std::shared_ptr<Transport>& transport, const std::string &tag, T* aiRMAInfoPtr);
+    HcclResult GenIbvAiRMAInfo(u32 rankid, const std::shared_ptr<Transport>& transport, const std::string &tag, T* aiRMAInfoPtr)
+    {
+        HCCL_INFO("[HcclCommunicator][%s] Start prepare.", __func__);
+        std::vector<HcclAiRMAQueueInfo> aiQpVec;
+        CHK_RET(transport->GetAiRMAQueueInfo(aiQpVec));
+
+        CHK_PTR_NULL(aiRMAInfoPtr);
+        CHK_PRT_RET(aiQpVec.size() != aiRMAInfoPtr->qpNum,
+                    HCCL_ERROR("[%s] different qpNum. tag[%s] curRankId[%u] rankNum[%u] qpNum[%u] qpVecNum[%u]",
+                               __func__, tag.c_str(), aiRMAInfoPtr->curRankId, aiRMAInfoPtr->rankNum,
+                               aiRMAInfoPtr->qpNum, aiQpVec.size()),
+                    HCCL_E_INTERNAL);
+
+        HcclAiRMAWQ *aiSqHost = reinterpret_cast<HcclAiRMAWQ*>(aiSqMem_->ptr());
+        HcclAiRMACQ *aiScqHost = reinterpret_cast<HcclAiRMACQ*>(aiScqMem_->ptr());
+        HcclAiRMAWQ *aiRqHost = reinterpret_cast<HcclAiRMAWQ*>(aiRqMem_->ptr());
+        HcclAiRMACQ *aiRcqHost = reinterpret_cast<HcclAiRMACQ*>(aiRcqMem_->ptr());
+
+        for (u32 j = 0; j < aiRMAInfoPtr->qpNum; j++) {
+            const auto &aiQpInfo = aiQpVec[j];
+            u32 qpIndex = rankid * aiRMAInfoPtr->qpNum + j;
+            aiSqHost[qpIndex] = aiQpInfo.sq;
+            aiScqHost[qpIndex] = aiQpInfo.scq;
+            aiRqHost[qpIndex] = aiQpInfo.rq;
+            aiRcqHost[qpIndex] = aiQpInfo.rcq;
+        }
+        return HCCL_SUCCESS;
+    }
     HcclResult GetAivQPInfoV2(std::vector<LINK>& links, const std::string &tag);
     HcclResult CaptureSlaveStreams(rtStream_t mainStream, std::vector<Stream> &slaveStreams);
     HcclResult HandleAclGraphFirstOpAivBuff(rtStream_t mainStream);

@@ -31,6 +31,17 @@ set(HCOMM_UTILS_VERSION "9.1.0")
 set(HCOMM_UTILS_FILE "cann-hcomm-utils_${HCOMM_UTILS_VERSION}_linux-${HCOMM_UTILS_ARCH}.tar.gz")
 set(HCOMM_UTILS_URL "https://ascend-cann.obs.cn-north-4.myhuaweicloud.com/CANN/20260527_newest/${HCOMM_UTILS_FILE}")
 
+# Keep third-party artifacts out-of-tree while allowing offline bootstrap.
+set(HCOMM_UTILS_SRC_SIDE_PATH ${HCOMM_DIR}/third_party/hcomm_utils/${PRODUCT_SIDE})
+set(HCOMM_UTILS_DST_SIDE_PATH ${HCOMM_UTILS_INSTALL_PATH}/${PRODUCT_SIDE})
+if(EXISTS "${HCOMM_UTILS_SRC_SIDE_PATH}" AND
+   (NOT EXISTS "${HCOMM_UTILS_DST_SIDE_PATH}/include" OR
+    NOT EXISTS "${HCOMM_UTILS_DST_SIDE_PATH}/lib/libtls_adp.so"))
+    file(MAKE_DIRECTORY "${HCOMM_UTILS_INSTALL_PATH}")
+    file(COPY "${HCOMM_UTILS_SRC_SIDE_PATH}" DESTINATION "${HCOMM_UTILS_INSTALL_PATH}")
+    message(STATUS "[ThirdParty] Bootstrapped hcomm_utils(${PRODUCT_SIDE}) from ${HCOMM_UTILS_SRC_SIDE_PATH} to ${HCOMM_UTILS_DST_SIDE_PATH}")
+endif()
+
 find_library(TLS_ADP_LIBRARY
     NAMES libtls_adp.so
     PATH_SUFFIXES lib
@@ -106,7 +117,9 @@ set_target_properties(ascend_kms_headers PROPERTIES
 )
 
 add_library(ascend_kms SHARED IMPORTED)
-add_dependencies(ascend_kms hcomm_utils)
+if(TARGET hcomm_utils)
+    add_dependencies(ascend_kms hcomm_utils)
+endif()
 set_target_properties(ascend_kms PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${HCOMM_UTILS_INSTALL_PATH}/${PRODUCT_SIDE}/include/kms"
     IMPORTED_LOCATION "${HCOMM_UTILS_INSTALL_PATH}/${PRODUCT_SIDE}/lib/libascend_kms.so"
@@ -119,7 +132,9 @@ set_target_properties(tls_adp_headers PROPERTIES
 )
 
 add_library(tls_adp SHARED IMPORTED)
-add_dependencies(tls_adp hcomm_utils)
+if(TARGET hcomm_utils)
+    add_dependencies(tls_adp hcomm_utils)
+endif()
 set_target_properties(tls_adp PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${HCOMM_UTILS_INSTALL_PATH}/${PRODUCT_SIDE}/include/tls_adp"
     IMPORTED_LOCATION "${HCOMM_UTILS_INSTALL_PATH}/${PRODUCT_SIDE}/lib/libtls_adp.so"
@@ -133,7 +148,9 @@ set_target_properties(hccl_legacy_headers PROPERTIES
 
 if(PRODUCT_SIDE STREQUAL "host")
     add_library(hccl_legacy SHARED IMPORTED)
-    add_dependencies(hccl_legacy hcomm_utils)
+    if(TARGET hcomm_utils)
+        add_dependencies(hccl_legacy hcomm_utils)
+    endif()
     set_target_properties(hccl_legacy PROPERTIES
         INTERFACE_INCLUDE_DIRECTORIES "${HCOMM_UTILS_INSTALL_PATH}/${PRODUCT_SIDE}/include/legacy"
         IMPORTED_LOCATION "${HCOMM_UTILS_INSTALL_PATH}/${PRODUCT_SIDE}/lib/libhccl_legacy.so"

@@ -48,6 +48,13 @@ include(${HCOMM_DIR}/cmake/third_party/ubengine.cmake)
 add_cann_third_party(json)
 add_cann_third_party(openssl)
 add_cann_third_party(rdma-core)
+if(NOT DEFINED RDMA_CORE_INCLUDE_DIR OR NOT IS_DIRECTORY "${RDMA_CORE_INCLUDE_DIR}")
+    message(WARNING "add_cann_third_party(rdma-core) did not provide a valid RDMA_CORE_INCLUDE_DIR, fallback to local rdma-core setup")
+    include(${HCOMM_DIR}/cmake/third_party/rdma-core-local.cmake)
+endif()
+if(ENABLE_TRACY AND EXISTS "${HCOMM_DIR}/cmake/third_party/tracy.cmake")
+    include(${HCOMM_DIR}/cmake/third_party/tracy.cmake)
+endif()
 
 # 添加子目录
 add_cann_subdirectories_relative(${HCOMM_DIR}

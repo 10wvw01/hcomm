@@ -360,7 +360,7 @@ HcclResult AicpuTsRoceChannelV2::BuildNotifyValueBuffer()
         return HCCL_SUCCESS;
     }
 
-    Hccl::DevCapability::GetInstance().Init(Hccl::DevType::DEV_TYPE_950);
+    Hccl::DevCapability::GetInstance().Init(Hccl::HrtGetDeviceType());
     u32 notifysize = Hccl::DevCapability::GetInstance().GetNotifySize();
     notifysize = 4096; // 临时规避，待ubdevmem适配后修改
     EXCEPTION_CATCH((notifyValueMem_ = std::make_shared<Hccl::DevBuffer>(notifysize)),

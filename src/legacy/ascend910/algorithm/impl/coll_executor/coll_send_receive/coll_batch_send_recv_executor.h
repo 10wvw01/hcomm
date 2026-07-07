@@ -38,6 +38,7 @@ protected:
     HcclResult ProcessRecvDataSlice(Stream& stream, bool retryEnable);
     HcclResult CalcSendSlices(AlgResourceResponse& algRes);
     HcclResult CalcRecvSlices(AlgResourceResponse& algRes);
+    using CollExecutorBase::GetPairWiseList;
     HcclResult GetPairWiseList(HcclSendRecvItem *sendRecvInfo, u32 itemNum);
     HcclResult ProcessSelfSendRecvTasks(Stream& stream);
     HcclResult SendKernelRun(Stream& stream, ExecMem &execMem, u32 remoteUserRank, bool retryEnable);

@@ -14,6 +14,7 @@ add_library(hccl_alg SHARED)
 # 编译选项
 target_compile_options(hccl_alg PRIVATE
     -Werror
+    -Wno-error=overloaded-virtual
     -Wno-unused-parameter
     -Wno-missing-field-initializers
     -fno-common

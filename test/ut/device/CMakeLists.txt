@@ -145,3 +145,13 @@ add_dependencies(hccl_utest_launch_aicpu_fw hccl_llt)
 enable_testing()
 add_test(NAME hccl_utest_device COMMAND hccl_utest_device)
 add_test(NAME hccl_utest_launch_aicpu_fw COMMAND hccl_utest_launch_aicpu_fw)
+
+if(ENABLE_TRACY)
+    target_sources(hccl_utest_device PRIVATE ut_tracy_device_smoke.cc)
+    target_include_directories(hccl_utest_device PRIVATE
+        ${HCCL_CODE_ROOT}/tools/tracy_src/tracy_hcom
+        ${HCCL_CODE_ROOT}/tools/tracy_src/public
+        ${HCCL_CODE_ROOT}/tools/tracy_src/scripts/perfetto-sdk-offline
+    )
+    target_compile_definitions(hccl_utest_device PRIVATE TRACYHCOM_ENABLE_PERFETTO=1)
+endif()

@@ -27,7 +27,7 @@ RdmaLocalNotify::RdmaLocalNotify(RdmaHandle rdmaHandle, bool devUsed)
     devResInfo.flag             = HRT_DEV_RES_FLAG_USE_UNIQUE_VA;
     auto resAddrInfo            = HrtGetDevResAddress(devResInfo);
     addr                        = resAddrInfo.address;
-    DevCapability::GetInstance().Init(DevType::DEV_TYPE_950); // 单例初始化
+    DevCapability::GetInstance().Init(HrtGetDeviceType()); // 单例初始化
     size                        = DevCapability::GetInstance().GetNotifySize();
     // 注册内存
     struct MrInfoT mrInfo;

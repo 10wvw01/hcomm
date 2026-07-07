@@ -9,7 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 
 # IDE
-.vscode/
 .idea/
 .cache/
 .DS_Store
@@ -24,6 +23,12 @@
 /build_ut/
 /build_st/
 /build_out/
+/build_device/
+/build_pkg_device/
+/build_pkg_host/
+/build_full_device/
+/build_full_hccd/
+/output/
 /third_party/
 
 # Python
@@ -31,6 +36,12 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+
+# CMake / clangd
+compile_commands.json
+
+# Keep explicit local rdma override script versioned.
+!/cmake/third_party/rdma-core-local.cmake
 
 # Agent
 .omo/

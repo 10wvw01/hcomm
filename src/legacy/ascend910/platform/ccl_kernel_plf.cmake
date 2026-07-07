@@ -353,6 +353,17 @@ else()
     )
 endif()
 
+if(ENABLE_TRACY AND COMMAND tracyhcom_embed)
+    if(HCOMM_TRACY_ENABLE_PERFETTO)
+        if(DEFINED HCOMM_TRACY_PERFETTO_INCLUDE_DIR AND NOT HCOMM_TRACY_PERFETTO_INCLUDE_DIR STREQUAL "")
+            target_include_directories(ccl_kernel_plf PRIVATE ${HCOMM_TRACY_PERFETTO_INCLUDE_DIR})
+        endif()
+        tracyhcom_embed(ccl_kernel_plf PERFETTO)
+    else()
+        tracyhcom_embed(ccl_kernel_plf)
+    endif()
+endif()
+
 # 设置 ccl_kernel_plf_a 输出文件名
 set_target_properties(ccl_kernel_plf_a
     PROPERTIES

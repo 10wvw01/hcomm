@@ -37,6 +37,7 @@ ENABLE_ST="off"
 ST_TASKS=()
 ENABLE_GCOV="off"
 ENABLE_NO_EXEC="off"
+ENABLE_TRACY="OFF"
 CMAKE_BUILD_TYPE="Debug"
 
 if [ "${USER_ID}" != "0" ]; then
@@ -294,6 +295,8 @@ function usage() {
   echo "    -s, --st       Run all system tests (ST)"
   echo "    --noexec       Run build and skip executing tests"
   echo "    --experimental Build experimental components"
+    echo "    --tracy        Enable Tracy client source integration"
+    echo "    --no-tracy     Disable Tracy client source integration"
   echo ""
 }
 
@@ -336,6 +339,14 @@ while [[ $# -gt 0 ]]; do
         ;;
     --noexec)
         ENABLE_NO_EXEC="on"
+        shift
+        ;;
+    --tracy|--enable-tracy)
+        ENABLE_TRACY="ON"
+        shift
+        ;;
+    --no-tracy)
+        ENABLE_TRACY="OFF"
         shift
         ;;
     --experimental)
@@ -510,6 +521,7 @@ CUSTOM_OPTION="${CUSTOM_OPTION} -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}"
 CUSTOM_OPTION="${CUSTOM_OPTION} -DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
 CUSTOM_OPTION="${CUSTOM_OPTION} -DENABLE_BUILD_DEVICE=${ENABLE_BUILD_DEVICE}"
 CUSTOM_OPTION="${CUSTOM_OPTION} -DENABLE_BUILD_AARCH=${ENABLE_BUILD_AARCH}"
+CUSTOM_OPTION="${CUSTOM_OPTION} -DENABLE_TRACY=${ENABLE_TRACY}"
 CUSTOM_OPTION="${CUSTOM_OPTION} -DENABLE_EXPERIMENTAL=${ENABLE_EXPERIMENTAL}"
 
 CUSTOM_OPTION="${CUSTOM_OPTION} -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}"

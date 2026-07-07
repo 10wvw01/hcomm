@@ -53,6 +53,12 @@ const std::unordered_map<std::string, DevType> SOC_VER_CONVERT{
     {"Ascend910_9372", DevType::DEV_TYPE_910_93},
     {"Ascend910_9362", DevType::DEV_TYPE_910_93},
     {"Ascend950PR_958b", DevType::DEV_TYPE_950},
+    {"Ascend910_9690", DevType::DEV_TYPE_960},
+    {"Ascend910_9691", DevType::DEV_TYPE_960},
+    {"Ascend910_9692", DevType::DEV_TYPE_960},
+    {"Ascend910_9699", DevType::DEV_TYPE_960},
+    {"Ascend910_9689", DevType::DEV_TYPE_960},
+    {"Ascend910_9685", DevType::DEV_TYPE_960},
     {"nosoc", DevType::DEV_TYPE_NOSOC}};
 
 HcclResult hrtHalSubmitEvent(u32 devId, u32 eventId, u32 groupId = HCCL_ESCHED_GROUP_ID);

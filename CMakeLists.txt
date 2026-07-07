@@ -8,6 +8,19 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 cmake_minimum_required(VERSION 3.16.0)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+option(ENABLE_CLANG_TIDY "Run clang-tidy during C/C++ compilation." OFF)
+option(ENABLE_TRACY "Compile Tracy client sources into HCOMM targets." OFF)
+if(ENABLE_CLANG_TIDY)
+    find_program(CLANG_TIDY_BIN NAMES clang-tidy clang-tidy-18 clang-tidy-17 clang-tidy-16)
+    if(CLANG_TIDY_BIN)
+        set(CMAKE_C_CLANG_TIDY "${CLANG_TIDY_BIN};--config-file=${CMAKE_SOURCE_DIR}/.clang-tidy")
+        set(CMAKE_CXX_CLANG_TIDY "${CLANG_TIDY_BIN};--config-file=${CMAKE_SOURCE_DIR}/.clang-tidy")
+        message(STATUS "clang-tidy enabled: ${CLANG_TIDY_BIN}")
+    else()
+        message(WARNING "ENABLE_CLANG_TIDY is ON, but clang-tidy was not found.")
+    endif()
+endif()
 option(BUILD_OPEN_PROJECT   "Build open hcomm project."     ON)
 option(ENABLE_BUILD_DEVICE  "Build hcomm device project."   OFF)
 option(ENABLE_BUILD_AARCH   "Build hcomm aarch project."    OFF)
@@ -102,6 +115,10 @@ if(ENABLE_TEST)
     add_cann_third_party(json)
     add_cann_third_party(gtest)
     add_cann_third_party(rdma-core)
+    if(NOT DEFINED RDMA_CORE_INCLUDE_DIR OR NOT IS_DIRECTORY "${RDMA_CORE_INCLUDE_DIR}")
+        message(WARNING "add_cann_third_party(rdma-core) did not provide a valid RDMA_CORE_INCLUDE_DIR, fallback to local rdma-core setup")
+        include(cmake/third_party/rdma-core-local.cmake)
+    endif()
     # 添加子目录
     add_subdirectory(test)
 
@@ -116,6 +133,15 @@ elseif(BUILD_OPEN_PROJECT)
     add_cann_third_party(json)
     add_cann_third_party(openssl)
     add_cann_third_party(rdma-core)
+    if(NOT DEFINED RDMA_CORE_INCLUDE_DIR OR NOT IS_DIRECTORY "${RDMA_CORE_INCLUDE_DIR}")
+        message(WARNING "add_cann_third_party(rdma-core) did not provide a valid RDMA_CORE_INCLUDE_DIR, fallback to local rdma-core setup")
+        include(cmake/third_party/rdma-core-local.cmake)
+    endif()
+    if(ENABLE_TRACY AND EXISTS "${HCOMM_DIR}/cmake/third_party/tracy.cmake")
+        include(cmake/third_party/tracy.cmake)
+    else()
+        set(ENABLE_TRACY OFF)
+    endif()
     # 查找依赖包
     find_cann_package(acl_rt MODULE REQUIRED)
     find_cann_package(asc_devkit MODULE REQUIRED)
@@ -156,6 +182,8 @@ elseif(BUILD_OPEN_PROJECT)
                 -DASCEND_INSTALL_PATH=${ASCEND_INSTALL_PATH}
                 -DBUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}
                 -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}
+                -DOPENSSL_SRC_BASE_DIR=${OPENSSL_SRC_BASE_DIR}
+                -DENABLE_TRACY=${ENABLE_TRACY}
                 -DENABLE_SIGN=${ENABLE_SIGN}
                 -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
                 -DVERSION_INFO=${VERSION_INFO}
@@ -169,6 +197,22 @@ elseif(BUILD_OPEN_PROJECT)
             DESTINATION .
             COMPONENT hcomm
         )
+    elseif(DEFINED BUILD_DEVICE_DIR AND EXISTS "${BUILD_DEVICE_DIR}/device_build/device-hcomm.tar.gz")
+        # CMakePresets 分阶段构建：解包预构建的 device 产物，铺到运行时布局
+        # （ccl_kernel.json / libaicpu_custom.so / libccl_kernel.so 等，否则运行时 LoadBinaryFromFile 找不到）
+        set(HCOMM_DEVICE_EXTRACT_DIR "${CMAKE_BINARY_DIR}/device_extracted")
+        file(REMOVE_RECURSE "${HCOMM_DEVICE_EXTRACT_DIR}")
+        file(MAKE_DIRECTORY "${HCOMM_DEVICE_EXTRACT_DIR}")
+        execute_process(
+            COMMAND ${CMAKE_COMMAND} -E tar xfz "${BUILD_DEVICE_DIR}/device_build/device-hcomm.tar.gz"
+            WORKING_DIRECTORY "${HCOMM_DEVICE_EXTRACT_DIR}"
+            RESULT_VARIABLE _device_tar_rc
+        )
+        if(_device_tar_rc EQUAL 0)
+            install(DIRECTORY "${HCOMM_DEVICE_EXTRACT_DIR}/" DESTINATION . COMPONENT hcomm)
+        else()
+            message(WARNING "Extract device-hcomm.tar.gz failed: ${_device_tar_rc}")
+        endif()
     endif()
 
     set(HCCL_HEAD
@@ -209,6 +253,16 @@ elseif(BUILD_OPEN_PROJECT)
         DESTINATION ${INSTALL_INCLUDE_DIR}/hcomm/ ${INSTALL_OPTIONAL}
         COMPONENT hcomm
     )
+    if(ENABLE_TRACY AND EXISTS "${HCOMM_DIR}/tools/tracy_src/public")
+        install(DIRECTORY
+            tools/tracy_src/public/client/
+            tools/tracy_src/public/common/
+            tools/tracy_src/public/tracy/
+            DESTINATION ${INSTALL_INCLUDE_DIR}/hcomm/tracy
+            COMPONENT hcomm
+            FILES_MATCHING PATTERN "*.hpp"
+        )
+    endif()
 
     set(HCCL_PKG_HEAD
         pkg_inc/hccl/base.h

@@ -45,6 +45,7 @@ private:
     // 层级算法调用方法（从模板移动到执行器）
     HcclResult KernelRunInterSuperPod(const OpParam &param, ExecMem &execMem, u64 baseOffset); // 跨超
     HcclResult KernelRunIntraServer(const OpParam &param, ExecMem &execMem, u64 baseOffset); // server内
+    using CollAllGatherExecutor::KernelRunInterServer;
     HcclResult KernelRunInterServer(const OpParam &param, ExecMem &execMem, u64 baseOffset); // 跨server
 
     virtual std::vector<Slice> PrepareSlicesL2(const OpParam &param, const SubCommInfo &level2CommInfo,

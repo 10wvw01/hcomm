@@ -91,3 +91,13 @@ add_dependencies(hccl_utest_misc hccl_llt)
 
 enable_testing()
 add_test(NAME hccl_utest_misc COMMAND hccl_utest_misc)
+
+if(ENABLE_TRACY)
+    target_sources(hccl_utest_misc PRIVATE ut_tracy_host_smoke.cc)
+    target_include_directories(hccl_utest_misc PRIVATE
+        ${HCCL_CODE_ROOT}/tools/tracy_src/tracy_hcom
+        ${HCCL_CODE_ROOT}/tools/tracy_src/public
+        ${HCCL_CODE_ROOT}/tools/tracy_src/scripts/perfetto-sdk-offline
+    )
+    target_compile_definitions(hccl_utest_misc PRIVATE TRACYHCOM_ENABLE_PERFETTO=1)
+endif()

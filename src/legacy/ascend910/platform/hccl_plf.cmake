@@ -164,6 +164,17 @@ else()
     )
 endif()
 
+if(ENABLE_TRACY AND COMMAND tracyhcom_embed)
+    if(HCOMM_TRACY_ENABLE_PERFETTO)
+        if(DEFINED HCOMM_TRACY_PERFETTO_INCLUDE_DIR AND NOT HCOMM_TRACY_PERFETTO_INCLUDE_DIR STREQUAL "")
+            target_include_directories(hccl_plf PRIVATE ${HCOMM_TRACY_PERFETTO_INCLUDE_DIR})
+        endif()
+        tracyhcom_embed(hccl_plf PERFETTO)
+    else()
+        tracyhcom_embed(hccl_plf)
+    endif()
+endif()
+
 # 安装
 install(TARGETS hccl_plf
     LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR} ${INSTALL_OPTIONAL}

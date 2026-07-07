@@ -23,6 +23,13 @@ else()
     set(ASCEND_CANN_PACKAGE_PATH  "/usr/local/Ascend/ascend-toolkit/latest")
 endif()
 
+# find_cann_package 的 Findxxx.cmake 用 NO_CMAKE_SYSTEM_PATH 模式查找，
+# 需要 CMAKE_PREFIX_PATH 包含架构子目录才能命中 pkg_inc / lib64 / include
+list(PREPEND CMAKE_PREFIX_PATH
+    "${ASCEND_CANN_PACKAGE_PATH}/${CMAKE_HOST_SYSTEM_PROCESSOR}-linux"
+    "${ASCEND_CANN_PACKAGE_PATH}"
+)
+
 set(ASCEND_MOCKCPP_PACKAGE_PATH ${CMAKE_CURRENT_SOURCE_DIR})
 
 if (CMAKE_INSTALL_PREFIX STREQUAL /usr/local)
