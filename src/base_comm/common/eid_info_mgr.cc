@@ -33,21 +33,25 @@ EidInfoMgr &EidInfoMgr::GetInstance(const uint32_t devicePhyId)
 HcclResult EidInfoMgr::Init()
 {
     const RaInfo raInfo{NetworkMode::NETWORK_OFFLINE, devPhyId_};
-    CHK_RET(RaGetDevEidInfos(raInfo, eidInfos_));
+    std::vector<DevEidInfo> eidInfos;
+    CHK_RET(RaGetDevEidInfos(raInfo, eidInfos));
 
-    initflag_ = true;
-    if (eidInfos_.empty()) {
+    if (eidInfos.empty()) {
         HCCL_ERROR("[EidInfoMgr][%s] failed to find any eid info, "
             "devPhyId[%u].", __func__, devPhyId_);
         return HcclResult::HCCL_E_NOT_FOUND;
     }
 
-    for (const auto& eidInfo : eidInfos_) {
+    std::unordered_map<Hccl::IpAddress, DevEidInfo> eidInfoMap;
+    for (const auto& eidInfo : eidInfos) {
         Hccl::IpAddress ipAddr{}; // 暂时使用orion ip addr 用作索引
         CHK_RET(CommAddrToIpAddress(eidInfo.commAddr, ipAddr));
-        eidInfoMap_[ipAddr] = eidInfo;
+        eidInfoMap[ipAddr] = eidInfo;
     }
 
+    eidInfos_ = eidInfos;
+    eidInfoMap_ = eidInfoMap;
+    initflag_ = true;
     return HcclResult::HCCL_SUCCESS;
 }
 
