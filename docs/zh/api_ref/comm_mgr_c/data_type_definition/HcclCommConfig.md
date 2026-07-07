@@ -72,7 +72,7 @@ typedef struct HcclCommConfigDef {
 
   **针对Ascend 950PR/Ascend 950DT，支持的取值及含义如下：**
 
-  - 0：使用默认算子展开模式，针对**Ascend 950PR/Ascend 950DT**，通信算子默认在CCU展开，使用调度模式。
+  - 0：使用默认算子展开模式，针对**Ascend 950PR/Ascend 950DT**，通信算子默认在AI CPU计算单元展开。
   - 2：通信算子在AI CPU计算单元展开。
 
     该配置项支持Broadcast、Reduce、AllReduce、Scatter、ReduceScatter、ReduceScatterV、AllGather、AllGatherV、AlltoAll、AlltoAllV、AlltoAllVC、Send、Recv、BatchSendRecv算子。
