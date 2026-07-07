@@ -621,7 +621,7 @@ TEST_F(SymmetricMemoryTest, ut_AllocSymmetricMem_When_Normal_Expect_ReturnNonNul
 {  
     u32 tmp = 1;
     void* mockDevWin = static_cast<void*>(&tmp);
-    MOCKER_CPP(HcclMemAlloc)
+    MOCKER_CPP(HcommMemAlloc)
         .stubs()
         .with()
         .will(returnValue(HCCL_SUCCESS));
@@ -638,9 +638,9 @@ TEST_F(SymmetricMemoryTest, ut_AllocSymmetricMem_When_Normal_Expect_ReturnNonNul
     EXPECT_NE(devWin, nullptr);
 }
 
-TEST_F(SymmetricMemoryTest, ut_AllocSymmetricMem_When_HcclMemAllocFails_Expect_ReturnNull)
+TEST_F(SymmetricMemoryTest, ut_AllocSymmetricMem_When_HcommMemAllocFails_Expect_ReturnNull)
 {  
-    MOCKER_CPP(HcclMemAlloc)
+    MOCKER_CPP(HcommMemAlloc)
         .stubs()
         .with()
         .will(returnValue(HCCL_E_INTERNAL));
@@ -655,7 +655,7 @@ TEST_F(SymmetricMemoryTest, ut_AllocSymmetricMem_When_HcclMemAllocFails_Expect_R
 
 TEST_F(SymmetricMemoryTest, ut_AllocSymmetricMem_When_RegisterSymmetricMemFails_Expect_ReturnNull)
 {  
-    MOCKER_CPP(HcclMemAlloc)
+    MOCKER_CPP(HcommMemAlloc)
         .stubs()
         .with()
         .will(returnValue(HCCL_SUCCESS));
@@ -705,7 +705,7 @@ TEST_F(SymmetricMemoryTest, ut_DeleteSymmetricWindow_When_Normal_Expect_ReturnHC
     EXPECT_EQ(ret, HCCL_SUCCESS);
     u32 tmp = 1;
     void* mockDevWin = static_cast<void*>(&tmp);
-    MOCKER_CPP(HcclMemAlloc)
+    MOCKER_CPP(HcommMemAlloc)
         .stubs()
         .with()
         .will(returnValue(HCCL_SUCCESS));
@@ -721,7 +721,7 @@ TEST_F(SymmetricMemoryTest, ut_DeleteSymmetricWindow_When_Normal_Expect_ReturnHC
 TEST_F(SymmetricMemoryTest, ut_FreeSymmetricMem_When_Normal_Expect_ReturnNonNullptr)
 {  
     void* mockDevWin = new u32(1);
-    MOCKER_CPP(HcclMemAlloc)
+    MOCKER_CPP(HcommMemAlloc)
         .stubs()
         .with()
         .will(returnValue(HCCL_SUCCESS));
