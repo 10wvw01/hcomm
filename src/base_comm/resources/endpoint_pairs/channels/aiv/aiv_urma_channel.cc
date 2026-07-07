@@ -524,8 +524,8 @@ HcclResult AivUrmaChannel::Clean()
 
 HcclResult AivUrmaChannel::Resume()
 {
-    BuildConnection();
-    BuildAivUrmaTransport();
+    CHK_RET(BuildConnection());
+    CHK_RET(BuildAivUrmaTransport());
     return HCCL_SUCCESS;
 }
 
