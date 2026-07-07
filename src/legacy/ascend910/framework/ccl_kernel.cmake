@@ -76,7 +76,7 @@ target_include_directories(ccl_kernel PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/resource_manager
 
     # framework/next 头文件 (拆分到 base_comm 和 coll_communicator_mgr)
-    ${HCOMM_DIR}/src/base_comm/resources/endpoints
+    ${HCOMM_DIR}/src/base_comm/resources/endpoint
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
     ${HCOMM_DIR}/src/base_comm/resources/reged_mems
     ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs
