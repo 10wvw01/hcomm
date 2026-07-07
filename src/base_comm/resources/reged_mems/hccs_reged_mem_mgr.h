@@ -13,6 +13,7 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <unordered_map>
 #include "reged_mem_mgr.h"
 #include "rma_buffer_mgr.h"
 #include "buffer_key.h"
@@ -67,6 +68,7 @@ private:
     HcclNetDevCtx netDevCtx_{};
     std::vector<RegedBufferEntry<hccl::LocalIpcRmaBuffer>> allRegisteredBuffers_;
     std::vector<std::shared_ptr<hccl::LocalIpcRmaBuffer>> activeHandles_;
+    std::unordered_map<hccl::LocalIpcRmaBuffer *, std::vector<char>> exportDescByBuffer_;
     // for read/write with origin addr and len
     RemoteIpcRmaBufferMgr remoteIpcRmaBufferMgr_;
 };

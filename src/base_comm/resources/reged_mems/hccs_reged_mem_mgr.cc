@@ -104,6 +104,7 @@ HcclResult HccsRegedMemMgr::UnregisterMemory(void* memHandle)
             refBuffer = findResult.second.get();
         } else {
             HCCL_ERROR("[HccsRegedMemMgr][UnregisterMemory] alias parent not found");
+            exportDescByBuffer_.erase(buffer);
             return HCCL_E_NOT_FOUND;
         }
     }
@@ -112,6 +113,7 @@ HcclResult HccsRegedMemMgr::UnregisterMemory(void* memHandle)
     hccl::BufferKey<uintptr_t, u64> memKey(reinterpret_cast<uintptr_t>(refBufferInfo.first), refBufferInfo.second);
     bool resultPair = false;
     EXCEPTION_CATCH(resultPair = localIpcRmaBufferMgr->Del(memKey), return HCCL_E_NOT_FOUND);
+    exportDescByBuffer_.erase(buffer);
     // 无论tree中是否删除（ref是否归零），当前handle都要从allBuffers移除
     bool found = false;
     for (auto it = allRegisteredBuffers_.begin(); it != allRegisteredBuffers_.end(); it++) {
@@ -146,19 +148,22 @@ HcclResult HccsRegedMemMgr::SerializeToMemDesc(const EndpointDesc &endpointDesc,
     CHK_PTR_NULL(memDesc);
     CHK_PTR_NULL(descLen);
 
-    std::string &ipcRmaBufferDesc = localIpcRmaBuffer->Serialize();
-    HCCL_INFO("[%s] ipcRmaBufferDesc.len[%u]", __FUNCTION__, ipcRmaBufferDesc.length());
+    const std::string &ipcRmaBufferDesc = localIpcRmaBuffer->Serialize();
+    HCCL_INFO("[%s] ipcRmaBufferDesc.len[%zu]", __FUNCTION__, ipcRmaBufferDesc.length());
 
-    ipcRmaBufferDesc.resize(ipcRmaBufferDesc.length() + sizeof(EndpointDesc));
-    // put the EndpointDesc at the end of the Serialize-ed buf
-    if(memcpy_s(const_cast<char *>(ipcRmaBufferDesc.c_str()) + (ipcRmaBufferDesc.length() - sizeof(EndpointDesc)),
+    std::vector<char> &exportDesc = exportDescByBuffer_[localIpcRmaBuffer];
+    exportDesc.clear();
+    exportDesc.insert(exportDesc.end(), ipcRmaBufferDesc.begin(), ipcRmaBufferDesc.end());
+    exportDesc.resize(exportDesc.size() + sizeof(EndpointDesc));
+    // 将 EndpointDesc 追加到序列化后的 IPC 描述末尾
+    if (memcpy_s(exportDesc.data() + (exportDesc.size() - sizeof(EndpointDesc)),
         sizeof(EndpointDesc), &endpointDesc, sizeof(EndpointDesc)) != EOK) {
-        HCCL_ERROR("[RoceRegedMemMgr][SerializeToMemDesc] [%s] endpointDesc memcpy_s failed.", __func__);
+        HCCL_ERROR("[HccsRegedMemMgr][SerializeToMemDesc] [%s] endpointDesc memcpy_s failed.", __func__);
         return HCCL_E_INTERNAL;
     }
 
-    *descLen = static_cast<uint32_t>(ipcRmaBufferDesc.length());
-    *memDesc = const_cast<char *>(ipcRmaBufferDesc.c_str());
+    *descLen = static_cast<uint32_t>(exportDesc.size());
+    *memDesc = static_cast<void *>(exportDesc.data());
     return HCCL_SUCCESS;
 }
 

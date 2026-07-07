@@ -10,6 +10,7 @@
 
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
+#include <cstring>
 #include <string>
 
 #include "hccl_network.h"
@@ -84,6 +85,13 @@ TEST_F(HccsRegedMemMgrTest, ut_HccsRegedMemMgr_When_AliasParentMissing_Expect_Un
     auto *childBuffer = static_cast<hccl::LocalIpcRmaBuffer *>(childHandle);
     EXPECT_TRUE(childBuffer->IsAlias());
 
+    EndpointDesc endpointDesc{};
+    endpointDesc.protocol = COMM_PROTOCOL_HCCS;
+    void *memDesc = nullptr;
+    uint32_t memDescLen = 0;
+    ASSERT_EQ(mgr.MemoryExport(endpointDesc, childHandle, &memDesc, &memDescLen), HCCL_SUCCESS);
+    EXPECT_EQ(mgr.exportDescByBuffer_.count(childBuffer), 1U);
+
     auto *parentBuffer = static_cast<hccl::LocalIpcRmaBuffer *>(parentHandle);
     hccl::BufferKey<uintptr_t, u64> parentKey(
         reinterpret_cast<uintptr_t>(parentBuffer->GetAddr()), static_cast<u64>(parentBuffer->GetSize()));
@@ -91,6 +99,7 @@ TEST_F(HccsRegedMemMgrTest, ut_HccsRegedMemMgr_When_AliasParentMissing_Expect_Un
     (void)localIpcRmaBufferMgr->Del(parentKey);
 
     EXPECT_EQ(mgr.UnregisterMemory(childHandle), HCCL_E_NOT_FOUND);
+    EXPECT_EQ(mgr.exportDescByBuffer_.count(childBuffer), 0U);
 }
 
 // 父+子集注册 → 先解注册子(alias) → 再解注册父
@@ -206,4 +215,40 @@ TEST_F(HccsRegedMemMgrTest, Ut_MemoryExport_When_MemHandleUnregistered_Expect_No
     EXPECT_EQ(mgr.MemoryExport(endpointDesc, memHandle, &memDesc, &memDescLen), HCCL_E_NOT_FOUND);
     EXPECT_EQ(memDesc, nullptr);
     EXPECT_EQ(memDescLen, 0U);
+}
+
+TEST_F(HccsRegedMemMgrTest, Ut_MemoryExport_When_RepeatedSameHandle_Expect_DescLenStable)
+{
+    hccl::HcclIpAddress localIp;
+    ASSERT_EQ(localIp.SetReadableAddress("127.0.0.1"), HCCL_SUCCESS);
+    hccl::NetDevContext netCtx;
+    ASSERT_EQ(netCtx.Init(NicType::DEVICE_NIC_TYPE, 0, 0, localIp), HCCL_SUCCESS);
+
+    HccsRegedMemMgr mgr(reinterpret_cast<HcclNetDevCtx>(&netCtx));
+    EndpointDesc endpointDesc{};
+    endpointDesc.protocol = COMM_PROTOCOL_HCCS;
+    auto localIpcRmaBuffer = std::make_shared<hccl::LocalIpcRmaBuffer>(
+        reinterpret_cast<HcclNetDevCtx>(&netCtx), reinterpret_cast<void *>(0xD3000ULL), 4096U,
+        hccl::RmaMemType::DEVICE);
+    void *memHandle = localIpcRmaBuffer.get();
+    const uint32_t baseDescLen = static_cast<uint32_t>(localIpcRmaBuffer->Serialize().size());
+    ASSERT_GT(baseDescLen, 0U);
+
+    mgr.allRegisteredBuffers_.emplace_back(localIpcRmaBuffer, false);
+
+    void *firstMemDesc = nullptr;
+    uint32_t firstMemDescLen = 0;
+    ASSERT_EQ(mgr.MemoryExport(endpointDesc, memHandle, &firstMemDesc, &firstMemDescLen), HCCL_SUCCESS);
+    ASSERT_NE(firstMemDesc, nullptr);
+    EXPECT_EQ(firstMemDescLen, baseDescLen + sizeof(EndpointDesc));
+
+    void *secondMemDesc = nullptr;
+    uint32_t secondMemDescLen = 0;
+    ASSERT_EQ(mgr.MemoryExport(endpointDesc, memHandle, &secondMemDesc, &secondMemDescLen), HCCL_SUCCESS);
+    ASSERT_NE(secondMemDesc, nullptr);
+    EXPECT_EQ(secondMemDescLen, firstMemDescLen);
+    EXPECT_EQ(localIpcRmaBuffer->Serialize().size(), baseDescLen);
+
+    const auto *tail = static_cast<const char *>(secondMemDesc) + secondMemDescLen - sizeof(EndpointDesc);
+    EXPECT_EQ(std::memcmp(tail, &endpointDesc, sizeof(EndpointDesc)), 0);
 }
