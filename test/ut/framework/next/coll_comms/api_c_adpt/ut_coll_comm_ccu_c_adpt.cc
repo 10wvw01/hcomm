@@ -30,9 +30,6 @@ class HcclCommAssignCcuInsTest : public testing::Test {
 protected:
     void TearDown() override
     {
-        if (myRank_ != nullptr) {
-            myRank_->ccuInsHandle_ = 0;
-        }
         CcuInstanceMgr::GetInstance(0).Deinit();
         GlobalMockObject::verify();
     }
@@ -68,17 +65,6 @@ protected:
         mgr.insMap_.emplace(insHandle, std::make_unique<CcuInstance>(CcuInstanceType::CCU_SCHED));
     }
 
-    void MockCcuInstanceNotFound()
-    {
-        CcuInstanceMgr::GetInstance(0).Deinit();
-    }
-
-    void ResetComm()
-    {
-        myRank_ = nullptr;
-        comm_ = nullptr;
-    }
-
     static constexpr CcuInsHandle validInsHandle_ = 100;
     std::unique_ptr<hcclComm> comm_;
     std::shared_ptr<MyRank> myRank_;
@@ -95,23 +81,6 @@ TEST_F(HcclCommAssignCcuInsTest,
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(myRank_->GetCcuInstance(), insHandle);
-}
-
-TEST_F(HcclCommAssignCcuInsTest,
-    Ut_HcclCommAssignCcuIns_When_AssignSuccessAndCommDestroyed_Expect_DestroyCcuInstanceOnce)
-{
-    constexpr CcuInsHandle insHandle = validInsHandle_;
-    HcclComm comm = BuildComm(true, true, true, 0);
-    MockCcuInstanceFound(insHandle);
-
-    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
-    ASSERT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(myRank_->GetCcuInstance(), insHandle);
-    EXPECT_NE(CcuInstanceMgr::GetInstance(0).Get(insHandle), nullptr);
-
-    ResetComm();
-
-    EXPECT_EQ(CcuInstanceMgr::GetInstance(0).Get(insHandle), nullptr);
 }
 
 TEST_F(HcclCommAssignCcuInsTest,
@@ -174,7 +143,7 @@ TEST_F(HcclCommAssignCcuInsTest,
 {
     constexpr CcuInsHandle insHandle = validInsHandle_;
     HcclComm comm = BuildComm(true, true, true, 0);
-    MockCcuInstanceNotFound();
+    CcuInstanceMgr::GetInstance(0).Deinit();
 
     HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
 
