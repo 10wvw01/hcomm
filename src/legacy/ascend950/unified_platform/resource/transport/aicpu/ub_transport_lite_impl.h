@@ -100,8 +100,7 @@ private:
         u32         notifyId;
         std::string Describe() const
         {
-            return StringFormat("RmtUbBufLite[addr=0x%llx, size=0x%llx, tokenId=%u, tokenValue=%u, notifyId=%u]",
-                addr, size, tokenId, tokenValue, notifyId);
+            return StringFormat("RmtUbBufLite[addr=0x%llx, size=0x%lld, notifyId=%u]", addr, size, notifyId);
         }
     };
 
