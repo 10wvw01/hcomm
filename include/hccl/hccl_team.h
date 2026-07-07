@@ -30,14 +30,6 @@ typedef HcommWindowHandle   HcclWindowHandle;
 
 typedef struct {
     CommAbiHeader header;
-    uint32_t worldSize;
-    uint32_t selfWorldRank;
-    uint64_t flags;
-    uint64_t reserved[6];
-} HcclWorldTeamCreateDesc;
-
-typedef struct {
-    CommAbiHeader header;
     uint32_t *rankIds;     /* 用户希望填写的rankids */
     uint32_t  rankNum;
     uint32_t  selfRankId;
@@ -59,8 +51,7 @@ typedef struct {
 
 
 /* 1 comm -> 1 worldTeam */
-HcclResult HcclWorldTeamCreate(HcclComm comm, const HcclWorldTeamCreateDesc *desc,
-                               HcclTeamHandle *worldTeam);
+HcclResult HcclWorldTeamCreate(HcclComm comm, HcclTeamHandle *worldTeam);
 HcclResult HcclTeamCreateSubTeam(HcclTeamHandle worldTeam, const HcclSubTeamCreateDesc *desc,
                                  HcclTeamHandle *team);
 HcclResult HcclTeamDestroy(HcclTeamHandle team);
