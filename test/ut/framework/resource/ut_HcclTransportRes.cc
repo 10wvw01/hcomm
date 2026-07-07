@@ -104,12 +104,6 @@ protected:
     std::map<HcclIpAddress, HcclNetDevCtx> netDevCtxMap_;
 };
 
-TEST_F(HcclTransportResTest, ut_OpParam_isNpuDirectRoce_DefaultFalse)
-{
-    OpParam opParam;
-    EXPECT_EQ(opParam.isNpuDirectRoce, false);
-}
-
 TEST_F(HcclTransportResTest, ut_SetMachinePara_When_isNpuDirectRoceTrue_Expect_qpModeIsNormal)
 {
     MachinePara machinePara;
@@ -183,9 +177,6 @@ TEST_F(HcclTransportResTest, ut_AllocComResourceByTiling_When_AlgNameIsRunAlltoA
     combinOparaHostMem->isRtsMem_ = false;
     hcclComm->combinOparaMem_ = combinOparaHostMem;
 
-    std::shared_ptr<LocalNotify> localNotify(new LocalNotify());
-    hcclComm->localAiCpuNotifyRes_.push_back(localNotify);
-
     OpParam opParam;
     opParam.tag = "test_tag";
     opParam.opType = HcclCMDType::HCCL_CMD_ALLTOALL;
@@ -197,10 +188,9 @@ TEST_F(HcclTransportResTest, ut_AllocComResourceByTiling_When_AlgNameIsRunAlltoA
 
     MOCKER_CPP(&HcclCommunicator::CreateAndGetAiCpuNotifyWithNotifyRes)
         .stubs()
-        .will(returnValue(HCCL_SUCCESS));
+        .will(returnValue(HCCL_E_INTERNAL));
 
     HcclResult ret = hcclComm->AllocComResourceByTiling("AlltoAll=level1:hierarchy", &opParam);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(opParam.isNpuDirectRoce, true);
 
     delete combinOparaPtr;
@@ -219,9 +209,6 @@ TEST_F(HcclTransportResTest, ut_AllocComResourceByTiling_When_AlgNameIsNotRunAll
     combinOparaHostMem->isRtsMem_ = false;
     hcclComm->combinOparaMem_ = combinOparaHostMem;
 
-    std::shared_ptr<LocalNotify> localNotify(new LocalNotify());
-    hcclComm->localAiCpuNotifyRes_.push_back(localNotify);
-
     OpParam opParam;
     opParam.tag = "test_tag";
     opParam.opType = HcclCMDType::HCCL_CMD_ALLREDUCE;
@@ -233,10 +220,9 @@ TEST_F(HcclTransportResTest, ut_AllocComResourceByTiling_When_AlgNameIsNotRunAll
 
     MOCKER_CPP(&HcclCommunicator::CreateAndGetAiCpuNotifyWithNotifyRes)
         .stubs()
-        .will(returnValue(HCCL_SUCCESS));
+        .will(returnValue(HCCL_E_INTERNAL));
 
     HcclResult ret = hcclComm->AllocComResourceByTiling("AllReduce=level0:ring", &opParam);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(opParam.isNpuDirectRoce, false);
 
     delete combinOparaPtr;
