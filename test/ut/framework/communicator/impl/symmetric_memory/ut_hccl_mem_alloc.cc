@@ -56,7 +56,7 @@ TEST_F(MemAllocTest, ut_HcommMemAlloc_When_SizeIsZero_Expect_ReturnHCCL_E_PARA)
 {
     void *ptr = nullptr;
     size_t size = 0;
-    HcclResult ret = HcommMemAlloc(&ptr, size);
+    HcommResult ret = HcommMemAlloc(&ptr, size);
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
@@ -68,7 +68,7 @@ TEST_F(MemAllocTest, ut_HcommMemAlloc_When_GetDeviceFailed_Expect_ReturnHCCL_E_R
 
     void *ptr = nullptr;
     size_t size = TWO_M;
-    HcclResult ret = HcommMemAlloc(&ptr, size);
+    HcommResult ret = HcommMemAlloc(&ptr, size);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
@@ -80,7 +80,7 @@ TEST_F(MemAllocTest, ut_HcommMemAlloc_When_GetGranularityFailed_Expect_ReturnHCC
 
     void *ptr = nullptr;
     size_t size = TWO_M;
-    HcclResult ret = HcommMemAlloc(&ptr, size);
+    HcommResult ret = HcommMemAlloc(&ptr, size);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
@@ -92,7 +92,7 @@ TEST_F(MemAllocTest, ut_HcommMemAlloc_When_GranularityIsZero_Expect_ReturnHCCL_E
 
     void *ptr = nullptr;
     size_t size = TWO_M;
-    HcclResult ret = HcommMemAlloc(&ptr, size);
+    HcommResult ret = HcommMemAlloc(&ptr, size);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
@@ -104,7 +104,7 @@ TEST_F(MemAllocTest, ut_HcommMemAlloc_When_ReserveMemAddressFailed_Expect_Return
 
     void *ptr = nullptr;
     size_t size = TWO_M + 1;            // 对齐测试
-    HcclResult ret = HcommMemAlloc(&ptr, size);
+    HcommResult ret = HcommMemAlloc(&ptr, size);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
@@ -116,7 +116,7 @@ TEST_F(MemAllocTest, ut_HcommMemAlloc_When_MallocPhysicalFailed_Expect_ReturnHCC
 
     void *ptr = nullptr;
     size_t size = TWO_M;
-    HcclResult ret = HcommMemAlloc(&ptr, size);
+    HcommResult ret = HcommMemAlloc(&ptr, size);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
@@ -128,7 +128,7 @@ TEST_F(MemAllocTest, ut_HcommMemAlloc_When_MapMemFailed_Expect_ReturnHCCL_E_RUNT
 
     void *ptr = nullptr;
     size_t size = TWO_M;
-    HcclResult ret = HcommMemAlloc(&ptr, size);
+    HcommResult ret = HcommMemAlloc(&ptr, size);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
@@ -136,14 +136,14 @@ TEST_F(MemAllocTest, ut_HcommMemFree_When_Normal_Expect_ReturnHCCL_SUCCESS)
 {
     int temp = 0;
     void *ptr = &temp;
-    HcclResult ret = HcommMemFree(ptr);
+    HcommResult ret = HcommMemFree(ptr);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(MemAllocTest, ut_HcommMemFree_When_PtrIsNull_Expect_ReturnHCCL_SUCCESS)
 {
     void *ptr = nullptr;
-    HcclResult ret = HcommMemFree(ptr);
+    HcommResult ret = HcommMemFree(ptr);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
@@ -155,7 +155,7 @@ TEST_F(MemAllocTest, ut_HcommMemFree_When_RetainAllocationHandleFailed_Expect_Re
 
     int temp = 0;
     void *ptr = &temp;
-    HcclResult ret = HcommMemFree(ptr);
+    HcommResult ret = HcommMemFree(ptr);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
@@ -179,7 +179,7 @@ TEST_F(MemAllocTest, ut_HcommMemFree_When_FreePhysicalFailed_Expect_ReturnHCCL_E
 
     int temp = 0;
     void *ptr = &temp;
-    HcclResult ret = HcommMemFree(ptr);
+    HcommResult ret = HcommMemFree(ptr);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
@@ -191,6 +191,6 @@ TEST_F(MemAllocTest, ut_HcommMemFree_When_ReleaseMemAddressFailed_Expect_ReturnH
 
     int temp = 0;
     void *ptr = &temp;
-    HcclResult ret = HcommMemFree(ptr);
+    HcommResult ret = HcommMemFree(ptr);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
