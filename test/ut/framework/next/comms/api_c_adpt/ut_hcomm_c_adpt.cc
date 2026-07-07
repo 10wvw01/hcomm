@@ -487,12 +487,6 @@ TEST_F(HcommCAdptTest, ut_HcommChannelCreate_When_NotAiCpu_Expect_Success)
     MOCKER(ChannelProcess::CreateChannelsLoop)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
-    MOCKER(ChannelProcess::ConnectChannels)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-    MOCKER(ChannelProcess::SaveChannels)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
     HcommResult ret = HcommChannelCreate(endpointHandle, COMM_ENGINE_CPU, &channelDesc, 1, channels);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
@@ -830,12 +824,6 @@ TEST_F(HcommCAdptTest, ut_HcommChannelCreate_AICPU_Expect_LoadKernel)
     (void)HcommChannelDescInit(&channelDesc, 1);
     ChannelHandle channels[1] = {0};
     MOCKER(ChannelProcess::CreateChannelsLoop)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-    MOCKER(ChannelProcess::ConnectChannels)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-    MOCKER(ChannelProcess::SaveChannels)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
     HcommResult ret = HcommChannelCreate(endpointHandle, COMM_ENGINE_AICPU, &channelDesc, 1, channels);
