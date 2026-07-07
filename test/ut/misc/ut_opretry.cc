@@ -1088,11 +1088,11 @@ TEST_F(RetryTest, ut_PrintAgentInfoAfterFail)
     std::map<u32, HcclAgentRetryInfo> serverSockets;
     serverSockets.insert({0, agent1});
     serverSockets.insert({1, agent2});
-    std::set<u32> recvVaild;
-    recvVaild.insert(1);
+    std::set<u32> recvValid;
+    recvValid.insert(1);
 
     std::shared_ptr<OpRetryServerWaitResp> retryServerWaitResp = std::make_shared<OpRetryServerWaitResp>();
-    retryServerWaitResp->PrintAgentInfoAfterFail(serverSockets, recvVaild, agent1);
+    retryServerWaitResp->PrintAgentInfoAfterFail(serverSockets, recvValid, agent1);
 }
 
 TEST_F(RetryTest, ut_retry_Server_SetNeedRetryServerRank_RDMA_Err) {
