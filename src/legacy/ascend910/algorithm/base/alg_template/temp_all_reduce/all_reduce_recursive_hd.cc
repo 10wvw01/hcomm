@@ -310,7 +310,7 @@ HcclResult AllReduceRecursiveHalvingDoubling::GetCommonNslbAdjInfo(const u32 ran
     for (u32 step = 0; step < stepNum; step++) {
         u32 peerRankBitmask = 1 << (stepNum - step - 1);
         u32 peerRank = rank ^ peerRankBitmask;
-        NslbDpAdjInfo adjInfoStep = {0};
+        NslbDpAdjInfo adjInfoStep = {};
         u32 remoteuserRank = links[peerRank]->GetRemoteRank();
         adjInfoStep.dstLocalRankId = remoteuserRank;
         adjInfoStep.phaseId = step + 1;
@@ -322,7 +322,7 @@ HcclResult AllReduceRecursiveHalvingDoubling::GetCommonNslbAdjInfo(const u32 ran
     for (u32 step = 0; step < stepNum; step++) {
         u32 peerRankBitmask = (1 << step);
         u32 peerRank = rank ^ peerRankBitmask;
-        NslbDpAdjInfo adjInfoStep = {0};
+        NslbDpAdjInfo adjInfoStep = {};
         u32 remoteuserRank = links[peerRank]->GetRemoteRank();
         adjInfoStep.dstLocalRankId = remoteuserRank;
         adjInfoStep.phaseId = step + begin + 1;
@@ -339,7 +339,7 @@ HcclResult AllReduceRecursiveHalvingDoubling::GetOddNslbAdjInfo(const u32 rank, 
     (void) rankSize;
     u32 peerRank = rank - 1;
     if (peerRank < links.size()) {
-        NslbDpAdjInfo adjInfoStep = {0};
+        NslbDpAdjInfo adjInfoStep = {};
         adjInfoStep.dstLocalRankId = links[peerRank]->GetRemoteRank();
         adjInfoStep.phaseId = 1;
         adjInfoStep.rev = 0;
@@ -412,7 +412,7 @@ HcclResult AllReduceRecursiveHalvingDoubling::GetNslbAdjInfo(const u32 rank, con
         if (subLinks[peerRank] == nullptr) {
             continue;
         }
-        NslbDpAdjInfo adjInfoStep = {0};
+        NslbDpAdjInfo adjInfoStep = {};
         u32 remoteuserRank = subLinks[peerRank]->GetRemoteRank();
         adjInfoStep.dstLocalRankId = remoteuserRank;
         adjInfoStep.phaseId = step + 1 + begin;
@@ -429,7 +429,7 @@ HcclResult AllReduceRecursiveHalvingDoubling::GetNslbAdjInfo(const u32 rank, con
         u32 peerRank = rank + 1;
         uint16_t phaseSize = nslbAdjInfo.nsAdjInfo.size();
         if (peerRank < links.size()) {
-                NslbDpAdjInfo adjInfoStep = {0};
+                NslbDpAdjInfo adjInfoStep = {};
                 adjInfoStep.dstLocalRankId = links[peerRank]->GetRemoteRank();
                 adjInfoStep.phaseId = nslbAdjInfo.nsAdjInfo[phaseSize - 1].phaseId + 1;
                 adjInfoStep.rev = 0;

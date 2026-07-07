@@ -45,7 +45,7 @@ HostCpuRoceChannel::~HostCpuRoceChannel() {
     
     if (isHybridMode_ && connections_.size() != 0) {
         auto qpInfo = connections_[0]->GetQpInfo();
-        struct MrInfoT mrInfo = {nullptr};
+        struct MrInfoT mrInfo = {};
 
         for (uint32_t i = 0; i < hccl::MEM_TYPE_RESERVED; i++) {
             if (localMemMsg_[i].addr == nullptr) {
@@ -1316,7 +1316,7 @@ HcclResult HostCpuRoceChannel::CreateNotifyHybird(hccl::MemType notifyType, uint
         return HCCL_E_MEMORY;
     }
 
-    struct MrInfoT mrInfo = {nullptr};
+    struct MrInfoT mrInfo = {};
     mrInfo.addr = ptr;
     mrInfo.size = localNotifySize_;
     mrInfo.access = localNotifyAccess_;
@@ -1428,7 +1428,7 @@ HcclResult HostCpuRoceChannel::ExchangeCapability()
 constexpr u32 DEFAULT_MRINFO_ACCESS = 7;
 HcclResult HostCpuRoceChannel::RegisterUserMemHybird()
 {
-    struct MrInfoT mrInfo = {nullptr};
+    struct MrInfoT mrInfo = {};
     mrInfo.addr = reinterpret_cast<void *>(localRmaBuffers_[0]->GetAddr());
     mrInfo.size = localRmaBuffers_[0]->GetSize();
     mrInfo.access = DEFAULT_MRINFO_ACCESS;
