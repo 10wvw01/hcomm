@@ -959,10 +959,10 @@ HcclResult HostCpuRoceChannel::NotifyWait(const uint32_t localNotifyIdx, const u
 
 HcclResult HostCpuRoceChannel::ReportWcStatusError(enum ibv_wc_status status)
 {
-    (void)status;
     Hccl::IpAddress localIp, remoteIp;
     (void)hcomm::CommAddrToIpAddress(localEp_.commAddr, localIp);
     (void)hcomm::CommAddrToIpAddress(remoteEp_.commAddr, remoteIp);
+    HCCL_ERROR("[HostCpuRoceChannel::%s] wc_status[%d].", __func__, status);
     RPT_INPUT_ERR(true, "EI0013", std::vector<std::string>({"localServerId", "localDeviceId", "localDeviceIp",
         "remoteServerId", "remoteDeviceId", "remoteDeviceIp"}),
         std::vector<std::string>({std::to_string(localEp_.loc.device.serverIdx), std::to_string(localEp_.loc.device.devPhyId),

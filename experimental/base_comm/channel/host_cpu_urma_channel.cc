@@ -217,7 +217,7 @@ HcclResult HostCpuUrmaChannel::GetNotifyNum(uint32_t *notifyNum) const
 {
     (void)notifyNum;
     HCCL_INFO("[HostCpuUrmaChannel::%s] not supported yet.", __func__);
-    return HCCL_SUCCESS;
+    return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult HostCpuUrmaChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)

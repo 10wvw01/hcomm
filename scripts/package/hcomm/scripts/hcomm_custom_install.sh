@@ -322,7 +322,7 @@ PYTHON_HCOMM_WHL="${sourcedir}/lib64/hccl-0.1.0-py3-none-any.whl"
 remove_empty_hcomm_plugin_dir() {
     local plugin_dir="${common_parse_dir}/hcomm_plugin"
     if [ -d "${plugin_dir}" ] && [ -z "$(ls -A "${plugin_dir}" 2> /dev/null)" ]; then
-        rm -rf "${plugin_dir}"
+        rmdir "${plugin_dir}"
         log "INFO" "empty hcomm_plugin directory was deleted."
     fi
 }
