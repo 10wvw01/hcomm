@@ -577,7 +577,7 @@ HcclResult UbMemTransport::SendDataSize()
 
     // 发送数据包尺寸
     bool ret = false;
-    HCCL_DEBUG("Starting to send Finish message.size: %d bytes",sizeof(sendSize));
+    HCCL_DEBUG("Starting to send Finish message.size: %d bytes", sizeof(sendSize));
     if (isHost_) {
         ret = socket->Send(&sendSize, sizeof(sendSize));
     } else {
@@ -597,7 +597,7 @@ HcclResult UbMemTransport::RecvDataSize()
 {
     // 接收数据包尺寸
     bool ret = false;
-    HCCL_DEBUG("Starting to recv Finish message.size: %d bytes",sizeof(exchangeDataSize));
+    HCCL_DEBUG("Starting to recv Finish message.size: %d bytes", sizeof(exchangeDataSize));
     if (isHost_) {
         ret = socket->Recv(&exchangeDataSize, sizeof(exchangeDataSize));
     } else {
@@ -616,7 +616,7 @@ HcclResult UbMemTransport::RecvDataSize()
 HcclResult UbMemTransport::SendExchangeData()
 {
     bool ret = false;
-    HCCL_DEBUG("Starting to send Finish message.size: %d bytes",sendData.size());
+    HCCL_DEBUG("Starting to send Finish message.size: %d bytes", sendData.size());
     if (isHost_) {
         ret = socket->Send(sendData.data(), sendData.size());
     } else {
@@ -635,7 +635,7 @@ HcclResult UbMemTransport::RecvExchangeData()
 {
     recvData.resize(exchangeDataSize);
     bool ret = false;
-    HCCL_DEBUG("Starting to recv Finish message.size: %d bytes",recvData.size());
+    HCCL_DEBUG("Starting to recv Finish message.size: %d bytes", recvData.size());
     if (isHost_) {
         ret = socket->Recv(recvData.data(), recvData.size());
     } else {
