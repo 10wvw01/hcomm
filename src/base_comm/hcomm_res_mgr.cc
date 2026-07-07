@@ -103,6 +103,7 @@ HcommResMgr::~HcommResMgr()
 
 static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *args)
 {
+    (void)args;
     try {
         if (state != ACL_RT_DEVICE_STATE_RESET_PRE) {
             return;

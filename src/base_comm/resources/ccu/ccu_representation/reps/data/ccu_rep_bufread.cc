@@ -27,6 +27,7 @@ CcuRepBufRead::CcuRepBufRead(const ChannelHandle channel, RemoteAddr src, CcuBuf
 
 bool CcuRepBufRead::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
     void *channelPtr{nullptr};

@@ -30,6 +30,7 @@ void RegisterProfCallBack()
 }
 
 int32_t DeviceCommandHandle(uint32_t profType, void *data, uint32_t len) {
+    (void)profType;
     HCCL_INFO("[%s] start", __func__);
     (void)len;
     if (data == nullptr) {

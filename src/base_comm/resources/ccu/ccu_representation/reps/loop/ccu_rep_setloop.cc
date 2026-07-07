@@ -23,6 +23,7 @@ CcuRepSetLoop::CcuRepSetLoop(const Variable &loopParam, const Executor &executor
 
 bool CcuRepSetLoop::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 

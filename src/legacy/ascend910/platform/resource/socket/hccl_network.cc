@@ -264,6 +264,7 @@ HcclResult HcclNetInit(NICDeployment nicDeploy, s32 devicePhyId, s32 deviceLogic
 
 HcclResult HcclNetDeInit(NICDeployment nicDeploy, s32 devicePhyId, s32 deviceLogicId, bool hasBackup)
 {
+    (void)devicePhyId;
     CHK_RET(hccl::NetworkManager::GetInstance(deviceLogicId).DeInit(nicDeploy, false, hasBackup));
     return HCCL_SUCCESS;
 }
