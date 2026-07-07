@@ -182,13 +182,19 @@ JfcHandle RdmaHandleManager::GetJfcHandle(RdmaHandle rdmaHandle, CqCreateInfo& c
             "please check input.", jfcMode.Describe().c_str());
     }
 
-    if (jfcHandleMap.find(rdmaHandle) != jfcHandleMap.end() && 
-        jfcHandleMap[rdmaHandle].find(jfcMode) != jfcHandleMap[rdmaHandle].end()) {
-        return jfcHandleMap[rdmaHandle][jfcMode];
+    auto outerIt = jfcHandleMap.find(rdmaHandle);
+    if (outerIt != jfcHandleMap.end()) {
+        auto innerIt = outerIt->second.find(jfcMode);
+        if (innerIt != outerIt->second.end()) {
+            cqInfo = cqInfoMap[innerIt->second];
+            return innerIt->second;
+        }
     }
-
-    jfcHandleMap[rdmaHandle][jfcMode] = HrtRaUbCreateJfc(rdmaHandle, cqInfo, jfcMode);
-    return jfcHandleMap[rdmaHandle][jfcMode];
+    JfcHandle newHandle = HrtRaUbCreateJfc(rdmaHandle, cqInfo, jfcMode);
+    JfcHandle &ref = jfcHandleMap[rdmaHandle][jfcMode]; // 引用缓存
+    ref = newHandle;
+    cqInfoMap[ref] = cqInfo;
+    return ref;
 }
 
 JfcHandle  RdmaHandleManager::GetJfcHandleAndCqInfo(RdmaHandle rdmaHandle, CqCreateInfo& cqInfo, HrtUbJfcMode jfcMode)
@@ -204,13 +210,19 @@ JfcHandle  RdmaHandleManager::GetJfcHandleAndCqInfo(RdmaHandle rdmaHandle, CqCre
             "please check input.", jfcMode.Describe().c_str());
     }
 
-    if (jfcHandleMap.find(rdmaHandle) != jfcHandleMap.end() && 
-        jfcHandleMap[rdmaHandle].find(jfcMode) != jfcHandleMap[rdmaHandle].end()) {
-        return jfcHandleMap[rdmaHandle][jfcMode];
+    auto outerIt = jfcHandleMap.find(rdmaHandle);
+    if (outerIt != jfcHandleMap.end()) {
+        auto innerIt = outerIt->second.find(jfcMode);
+        if (innerIt != outerIt->second.end()) {
+            cqInfo = cqInfoMap[innerIt->second];
+            return innerIt->second;
+        }
     }
-    
-    jfcHandleMap[rdmaHandle][jfcMode] = HrtRaUbCreateJfcUserCtl(rdmaHandle, cqInfo);
-    return jfcHandleMap[rdmaHandle][jfcMode];
+    JfcHandle newHandle = HrtRaUbCreateJfcUserCtl(rdmaHandle, cqInfo);
+    JfcHandle &ref = jfcHandleMap[rdmaHandle][jfcMode]; // 引用缓存
+    ref = newHandle;
+    cqInfoMap[ref] = cqInfo;
+    return ref;
 }
 
 std::pair<uint32_t, uint32_t> RdmaHandleManager::GetDieAndFuncId(RdmaHandle rdmaHandle)
@@ -304,6 +316,7 @@ void RdmaHandleManager::DestroyAll()
     DieAndFuncIdMap.clear();
     RtpEnableMap.clear();
     jfcHandleMap.clear();
+    cqInfoMap.clear();
     netWorkModeMap.clear();
 }
 
@@ -394,6 +407,7 @@ void RdmaHandleManager::CleanupJfcHandles(RdmaHandle handle)
     if (jfcIt != jfcHandleMap.end()) {
         for (auto &modeIter : jfcIt->second) {
             DECTOR_TRY_CATCH("jfc handle destroy", HrtRaUbDestroyJfc(handle, modeIter.second));
+            cqInfoMap.erase(modeIter.second);
         }
         jfcHandleMap.erase(jfcIt);
     }
