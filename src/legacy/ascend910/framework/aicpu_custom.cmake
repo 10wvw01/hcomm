@@ -18,6 +18,14 @@ clone_cann_target(
     IGNORE_PROP LINK_LIBRARIES      # 忽略链接库属性
 )
 
+if(ASC_COMM_ENABLED)
+    target_compile_options(aicpu_custom PRIVATE
+        -Wno-unused-parameter
+        -Wno-missing-field-initializers
+        -Wno-ignored-qualifiers
+    )
+endif()
+
 # 链接库
 target_link_libraries(aicpu_custom PRIVATE
     $<BUILD_INTERFACE:intf_pub>
