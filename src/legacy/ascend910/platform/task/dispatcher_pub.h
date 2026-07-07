@@ -49,7 +49,7 @@ struct RaSendWrParams {
         : qpHandle(qpHandle), wr(wr), dispatcherPtr(dispatcherPtr), workMode(workMode),
         callback(callback), callBackUserPtr(callBackUserPtr)
     {
-        opRsp = {0};
+        opRsp = {};
         taskInfo.streamId = streamId;
         taskInfo.taskId = taskId;
         taskInfo.notifyID = notifyID;
@@ -103,7 +103,7 @@ using WrInformation = struct TagWrInfo {
     u64 wrDataAddr;
     u32 notifyId;
     TagWrInfo() : type(0), wrDataAddr(0), notifyId(INVALID_UINT) {
-        wrData = {0};
+        wrData = {};
     }
 };
 
