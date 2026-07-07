@@ -24,6 +24,8 @@
 #include "../../sockets/socket_mgr.h"
 #include "user_remote_mem_getter.h"
 
+#include <securec.h>
+
 namespace hcomm {
 
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
@@ -366,9 +368,13 @@ HcclResult AicpuTsRoceChannelV2::BuildNotifyValueBuffer()
     EXCEPTION_CATCH((notifyValueMem_ = std::make_shared<Hccl::DevBuffer>(notifysize)),
         return HCCL_E_PTR);
     HCCL_DEBUG("create notify value buffer[%p], size[%u]", notifyValueMem_.get(), notifysize);
+    std::vector<char> notifyValueHostBuffer;
+    EXCEPTION_CATCH(notifyValueHostBuffer.resize(notifysize, 0), return HCCL_E_MEMORY);
     u64 notifyValue = 1; // notify值写1表示record
-    Hccl::HrtMemcpy(reinterpret_cast<void *>(notifyValueMem_->GetAddr()), notifyValueMem_->GetSize(), &notifyValue, notifysize,
-            Hccl::tagRtMemcpyKind::RT_MEMCPY_HOST_TO_DEVICE);
+    CHK_SAFETY_FUNC_RET(memcpy_s(notifyValueHostBuffer.data(), notifyValueHostBuffer.size(), &notifyValue,
+        sizeof(notifyValue)));
+    CHK_RET(Hccl::HrtMemcpy(reinterpret_cast<void *>(notifyValueMem_->GetAddr()), notifyValueMem_->GetSize(),
+        notifyValueHostBuffer.data(), notifyValueHostBuffer.size(), Hccl::tagRtMemcpyKind::RT_MEMCPY_HOST_TO_DEVICE));
     EXCEPTION_CATCH((notifyValueBuffer_ = std::make_unique<Hccl::LocalRdmaRmaBuffer>(notifyValueMem_, rdmaHandle_)),
         return HCCL_E_PTR);
     HCCL_INFO("[AicpuTsRoceChannelV2::%s] build notify value buffer success.", __func__);
