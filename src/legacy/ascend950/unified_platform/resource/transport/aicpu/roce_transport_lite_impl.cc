@@ -302,10 +302,11 @@ void RoceTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, co
     connVec_[0]->Read(
         GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt), dbAddr, dbValue);
 
-    // Ring Doorbell
+    // Rtsq Ring DB
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
 
-    *reinterpret_cast<volatile u64 *>(dbAddr) = dbValue;
+    // ST Ring DB
+    // *reinterpret_cast<volatile u64 *>(dbAddr) = dbValue;
 
     sleep(5);
 
