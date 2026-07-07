@@ -74,6 +74,7 @@ private:
     std::vector<char> GetUniqueIdV2();
     HcclResult PackOpData(std::vector<char> &data);
 
+    HcclResult CheckSocketStatus(const std::string &socketOperator);
     bool IsSocketReady();
     bool IsResReady();
     bool IsConnsReady();
