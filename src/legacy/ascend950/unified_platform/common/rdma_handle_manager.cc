@@ -184,10 +184,12 @@ JfcHandle RdmaHandleManager::GetJfcHandle(RdmaHandle rdmaHandle, CqCreateInfo& c
 
     if (jfcHandleMap.find(rdmaHandle) != jfcHandleMap.end() && 
         jfcHandleMap[rdmaHandle].find(jfcMode) != jfcHandleMap[rdmaHandle].end()) {
+        cqInfo = cqInfoMap[jfcHandleMap[rdmaHandle][jfcMode]];
         return jfcHandleMap[rdmaHandle][jfcMode];
     }
 
     jfcHandleMap[rdmaHandle][jfcMode] = HrtRaUbCreateJfc(rdmaHandle, cqInfo, jfcMode);
+    cqInfoMap[jfcHandleMap[rdmaHandle][jfcMode]] = cqInfo;
     return jfcHandleMap[rdmaHandle][jfcMode];
 }
 
@@ -206,10 +208,12 @@ JfcHandle  RdmaHandleManager::GetJfcHandleAndCqInfo(RdmaHandle rdmaHandle, CqCre
 
     if (jfcHandleMap.find(rdmaHandle) != jfcHandleMap.end() && 
         jfcHandleMap[rdmaHandle].find(jfcMode) != jfcHandleMap[rdmaHandle].end()) {
+        cqInfo = cqInfoMap[jfcHandleMap[rdmaHandle][jfcMode]];
         return jfcHandleMap[rdmaHandle][jfcMode];
     }
     
     jfcHandleMap[rdmaHandle][jfcMode] = HrtRaUbCreateJfcUserCtl(rdmaHandle, cqInfo);
+    cqInfoMap[jfcHandleMap[rdmaHandle][jfcMode]] = cqInfo;
     return jfcHandleMap[rdmaHandle][jfcMode];
 }
 
@@ -304,6 +308,7 @@ void RdmaHandleManager::DestroyAll()
     DieAndFuncIdMap.clear();
     RtpEnableMap.clear();
     jfcHandleMap.clear();
+    cqInfoMap.clear();
     netWorkModeMap.clear();
 }
 
@@ -395,6 +400,7 @@ void RdmaHandleManager::CleanupJfcHandles(RdmaHandle handle)
         for (auto &modeIter : jfcIt->second) {
             DECTOR_TRY_CATCH("jfc handle destroy", HrtRaUbDestroyJfc(handle, modeIter.second));
         }
+        cqInfoMap.erase(jfcIt->second);
         jfcHandleMap.erase(jfcIt);
     }
 }
