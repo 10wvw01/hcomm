@@ -342,7 +342,7 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult HcommCcuVariableAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+CcuResult HcommCcuVariableAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
     CcuVariableHandle *varHandle)
 {
     CCU_CHK_PTR_NULL(varHandle);
@@ -360,7 +360,7 @@ CcuResult HcommCcuVariableAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult HcommCcuEventAcquire(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+CcuResult HcommCcuEventAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
     CcuEventHandle *eventHandle)
 {
     CCU_CHK_PTR_NULL(eventHandle);
