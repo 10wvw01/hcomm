@@ -96,7 +96,8 @@ HcclResult CollReduceScatterMeshGraphPipelineExecutor::KernelRun(const OpParam &
         param.DataDes.count,
         param.DataDes.dataType,
         param.root,
-        param.reduceType};
+        param.reduceType,
+        0};
 
     CHK_RET(tempAlg->Prepare(&opInfo,
         execMem.inputMem,
