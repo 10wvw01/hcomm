@@ -24,6 +24,7 @@
 #include "ra_hdc_rdma.h"
 #include "ra_hdc_rdma_verbs.h"
 #include "ra_hdc_socket.h"
+#include "ra_hdc_async_socket.h"
 #include "ra_peer.h"
 #include "ra_peer_socket.h"
 #include "ra_rs_comm.h"
