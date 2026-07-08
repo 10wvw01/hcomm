@@ -10,6 +10,8 @@
 
 #include "hcomm_res_mgr.h"
 
+#include <atomic>
+
 #include "adapter_rts_common.h"
 #include "hccl_common.h"
 
@@ -41,6 +43,8 @@
 #include "adapter_rts_common.h"
 
 namespace hcomm {
+
+static std::atomic<bool> g_deviceResetCallbackRegistered{false};
 
 HcommResMgr& HcommResMgr::GetInstance(const uint32_t devicePhyId)
 {
@@ -128,10 +132,15 @@ static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *arg
     }
 }
 
-__attribute__((constructor)) void RegisterDeviceResetCallback()
+void HcommResMgr::RegisterDeviceResetCallback()
 {
+    bool expected = false;
+    if (!g_deviceResetCallbackRegistered.compare_exchange_strong(expected, true)) {
+        return;
+    }
     aclError ret = aclrtRegDeviceStateCallback("hcomm_res_mgr", OnDeviceResetPre, nullptr);
     if (ret != ACL_SUCCESS) {
+        g_deviceResetCallbackRegistered.store(false);
         HCCL_WARNING("[RegisterDeviceResetCallback] aclrtRegDeviceStateCallback failed, ret[%d]", ret);
         return;
     }
