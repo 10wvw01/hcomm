@@ -13,15 +13,46 @@
 #define private public
 #define protected public
 #include "topoinfo_exchange_agent.h"
+#undef protected
+#undef private
 #include "adapter_error_manager_pub.h"
 #include "sal_pub.h"
 #include "device_capacity.h"
 #include "preempt_port_manager.h"
-#undef protected
-#undef private
+#include "adapter_rts_common.h"
+#include "adapter/adapter_rts.h"
+#include "orion_adapter_rts.h"
+#include "runtime_api_exception.h"
+#include <acl/acl.h>
 
 using namespace std;
 using namespace hccl;
+
+namespace {
+constexpr u64 kMallocSize = 1024;
+}
+
+/* ---- stub functions ---- */
+
+static aclError stub_aclrtMallocWithCfg_error(void **devPtr, size_t size,
+    aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
+{
+    *devPtr = reinterpret_cast<void *>(0xDEADBEEF);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+static aclError stub_aclrtMallocHost_error(void **ptr, uint64_t size, aclrtMallocConfig *cfg)
+{
+    *ptr = reinterpret_cast<void *>(0xCAFEBABE);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+static aclError stub_aclrtMallocWithCfg_oom(void **devPtr, size_t size,
+    aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
+{
+    *devPtr = reinterpret_cast<void *>(0xDEADBEEF);
+    return ACL_ERROR_RT_MEMORY_ALLOCATION;
+}
 
 class ErrorMessageTest : public testing::Test {
 protected:
@@ -31,6 +62,9 @@ protected:
         MOCKER(hrtGetHccsPortNum)
             .stubs()
             .with(mockcpp::any(), outBound(portNum))
+            .will(returnValue(HCCL_SUCCESS));
+        MOCKER(RptInputErr)
+            .stubs()
             .will(returnValue(HCCL_SUCCESS));
     }
     virtual void TearDown()
@@ -53,7 +87,9 @@ static void ConstructRankTable(RankTable_t &rankTable, u32 rankSize)
     rankTable.serverNum = rankSize / 2;
 }
 
-TEST_F(ErrorMessageTest, Ut_VerifyClusterTlsConsistency_AllSupportTls_Inconsistent_TlsUnknownRankStrEmptyReplacedWithNA)
+/* ===== topoinfo_exchange_agent.cc 新增行覆蓋 ===== */
+
+TEST_F(ErrorMessageTest, Ut_TlsConsistency_AllSupportTls_EmptyReplacedWithNA)
 {
     HcclIpAddress localIp(1694542016);
     HcclNetDevCtx netDevCtx;
@@ -68,16 +104,12 @@ TEST_F(ErrorMessageTest, Ut_VerifyClusterTlsConsistency_AllSupportTls_Inconsiste
     clusterInfo.rankList[2].tlsStatus = TlsStatus::ENABLE;
     clusterInfo.rankList[3].tlsStatus = TlsStatus::DISABLE;
 
-    MOCKER(RptInputErr)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-
     TopoInfoExchangeAgent agent(localIp, serverPort, identifier, netDevCtx, localRankInfo);
     HcclResult ret = agent.VerifyClusterTlsConsistency(clusterInfo);
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
-TEST_F(ErrorMessageTest, Ut_VerifyClusterTlsConsistency_PartialSupportTls_Inconsistent_TlsUnknownRankStrKept)
+TEST_F(ErrorMessageTest, Ut_TlsConsistency_HasUnknown_KeptAsIs)
 {
     HcclIpAddress localIp(1694542016);
     HcclNetDevCtx netDevCtx;
@@ -92,11 +124,79 @@ TEST_F(ErrorMessageTest, Ut_VerifyClusterTlsConsistency_PartialSupportTls_Incons
     clusterInfo.rankList[2].tlsStatus = TlsStatus::ENABLE;
     clusterInfo.rankList[3].tlsStatus = TlsStatus::UNKNOWN;
 
-    MOCKER(RptInputErr)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-
     TopoInfoExchangeAgent agent(localIp, serverPort, identifier, netDevCtx, localRankInfo);
     HcclResult ret = agent.VerifyClusterTlsConsistency(clusterInfo);
     EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+/* ===== adapter_rts.cc hrtMalloc  (EI0007 "bytes") ===== */
+
+TEST_F(ErrorMessageTest, Ut_hrtMalloc_Error_EI0007)
+{
+    DevType devType = DevType::DEV_TYPE_910_93;
+    MOCKER(hrtGetDeviceType)
+        .stubs()
+        .with(outBound(devType))
+        .will(returnValue(HCCL_SUCCESS));
+    s32 deviceId = 0;
+    MOCKER(hrtGetDevice)
+        .stubs()
+        .with(outBound(deviceId))
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(Is310PDevice)
+        .stubs()
+        .will(returnValue(false));
+    MOCKER(aclrtMallocWithCfg)
+        .stubs()
+        .will(invoke(stub_aclrtMallocWithCfg_error));
+
+    void *devPtr = nullptr;
+    HcclResult ret = hrtMalloc(&devPtr, kMallocSize, false);
+    EXPECT_EQ(ret, HCCL_E_RUNTIME);
+}
+
+/* ===== adapter_rts.cc hrtMallocHost (EI0007 "bytes") ===== */
+
+TEST_F(ErrorMessageTest, Ut_hrtMallocHost_Error_EI0007)
+{
+    MOCKER(aclrtMallocHostWithCfg)
+        .stubs()
+        .will(invoke(stub_aclrtMallocHost_error));
+
+    void *hostPtr = nullptr;
+    HcclResult ret = hrtMallocHost(&hostPtr, kMallocSize);
+    EXPECT_EQ(ret, HCCL_E_RUNTIME);
+}
+
+/* ===== orion_adapter_rts.cc HrtMalloc OOM (EI0007 "bytes") ===== */
+
+TEST_F(ErrorMessageTest, Ut_HrtMalloc_OOM_EI0007)
+{
+    MOCKER(aclrtMallocWithCfg)
+        .stubs()
+        .will(invoke(stub_aclrtMallocWithCfg_oom));
+
+    EXPECT_THROW(HrtMalloc(kMallocSize, ACL_MEM_TYPE_HIGH_BAND_WIDTH), RuntimeApiException);
+}
+
+/* ===== orion_adapter_rts.cc HrtMalloc non-OOM error (EI0007 "bytes") ===== */
+
+TEST_F(ErrorMessageTest, Ut_HrtMalloc_NonOOMError_EI0007)
+{
+    MOCKER(aclrtMallocWithCfg)
+        .stubs()
+        .will(invoke(stub_aclrtMallocWithCfg_error));
+
+    EXPECT_THROW(HrtMalloc(kMallocSize, ACL_MEM_TYPE_HIGH_BAND_WIDTH), RuntimeApiException);
+}
+
+/* ===== orion_adapter_rts.cc HrtMallocHost (EI0007 "bytes") ===== */
+
+TEST_F(ErrorMessageTest, Ut_HrtMallocHost_Error_EI0007)
+{
+    MOCKER(aclrtMallocHostWithCfg)
+        .stubs()
+        .will(invoke(stub_aclrtMallocHost_error));
+
+    EXPECT_THROW(HrtMallocHost(kMallocSize), RuntimeApiException);
 }
