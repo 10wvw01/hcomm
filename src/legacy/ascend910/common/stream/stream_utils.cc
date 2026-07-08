@@ -20,9 +20,9 @@ static const std::unordered_map<int, std::function<void(bool&)>> captureStatusHa
     // ACL Graph 获取capture状态处理
     {aclmdlRICaptureStatus::ACL_MODEL_RI_CAPTURE_STATUS_ACTIVE, [](bool& isCapture) { isCapture = true; }},
     {aclmdlRICaptureStatus::ACL_MODEL_RI_CAPTURE_STATUS_NONE,
-        [](bool& isCapture) { HCCL_DEBUG("[GetStreamCaptureInfo]Stream capture status NONE."); }},
+        [](bool& isCapture) { (void)isCapture; HCCL_DEBUG("[GetStreamCaptureInfo]Stream capture status NONE."); }},
     {aclmdlRICaptureStatus::ACL_MODEL_RI_CAPTURE_STATUS_INVALIDATED,
-        [](bool& isCapture) { HCCL_ERROR("[GetStreamCaptureInfo]Stream capture status invalidated."); }}
+        [](bool& isCapture) { (void)isCapture; HCCL_ERROR("[GetStreamCaptureInfo]Stream capture status invalidated."); }}
 };
 
 HcclResult GetStreamCaptureInfo(aclrtStream stream, aclmdlRI &rtModel, bool &isCapture)

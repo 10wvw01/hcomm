@@ -291,6 +291,7 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const 
 static HcclResult GetStreams(CollComm *collComm, const std::vector<HcclP2pTask> &sortedSendQue,
     const std::vector<HcclP2pTask> &sortedRecvQue, aclrtStream &unfoldStream, aclrtStream &usrStream)
 {
+    (void)usrStream;
     if (!sortedSendQue.empty()) {
         unfoldStream = sortedSendQue[0].stream;
         CHK_RET(collComm->groupScheduleMgr->SetUsrStream(sortedSendQue[0].usrStream));

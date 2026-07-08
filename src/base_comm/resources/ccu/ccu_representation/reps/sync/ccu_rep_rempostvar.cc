@@ -27,6 +27,7 @@ CcuRepRemPostVar::CcuRepRemPostVar(Variable param, const ChannelHandle channel, 
 
 bool CcuRepRemPostVar::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
     void *channelPtr{nullptr};

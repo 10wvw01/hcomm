@@ -27,6 +27,7 @@ ExecutorBase::~ExecutorBase()
 
 HcclResult ExecutorBase::Prepare(PrepareData &param)
 {
+    (void)param;
     return HCCL_E_PARA;
 }
 
@@ -150,18 +151,21 @@ HcclResult ExecutorBase::Prepare(DeviceMem &inputMem, DeviceMem &outputMem, Devi
 // AllGatherNHR, ScatterNHR
 HcclResult ExecutorBase::Prepare(bool needSaveRankMap)
 {
+    (void)needSaveRankMap;
     return HCCL_E_PARA;
 }
 
 // GatherStar
 HcclResult ExecutorBase::Prepare(u32 userRank)
 {
+    (void)userRank;
     return HCCL_E_PARA;
 }
 
 // AHC 扩展参数
 HcclResult ExecutorBase::Prepare(AHCExtendPreparePara &extendParam)
 {
+    (void)extendParam;
     return HCCL_E_PARA;    
 }
 
@@ -169,24 +173,32 @@ HcclResult ExecutorBase::Prepare(AHCExtendPreparePara &extendParam)
 // ReduceScatterNB, ReduceScatterNHRV1, ReduceScatterRing, ReduceScatterRecursiveHalvingDoubling
 HcclResult ExecutorBase::Prepare(u64 reduceAttrBitMap, HcomCollOpInfo *opInfo)
 {
+    (void)reduceAttrBitMap;
+    (void)opInfo;
     return HCCL_E_PARA;
 }
 
 // ReduceScatterNHR
 HcclResult ExecutorBase::Prepare(u64 reduceAttrBitMap, bool needMerge)
 {
+    (void)reduceAttrBitMap;
+    (void)needMerge;
     return HCCL_E_PARA;
 }
 
 // ReduceScatterMeshMixSingleStream, ReduceScatterMesh
 HcclResult ExecutorBase::Prepare(u64 reduceAttrBitMap, u32 streamIndex)
 {
+    (void)reduceAttrBitMap;
+    (void)streamIndex;
     return HCCL_E_PARA;
 }
 
 // ScatterMesh
 HcclResult ExecutorBase::Prepare(u32 interRank, u32 interRankSize)
 {
+    (void)interRank;
+    (void)interRankSize;
     return HCCL_E_PARA;
 }
 
@@ -195,6 +207,9 @@ HcclResult ExecutorBase::Prepare(u32 interRank, u32 interRankSize)
 // and should be called soon template AllGatherHalvingDoubling created
 HcclResult ExecutorBase::Prepare(u32 blockSize, UserMemType hdInputMemType, UserMemType hdOutputMemType)
 {
+    (void)blockSize;
+    (void)hdInputMemType;
+    (void)hdOutputMemType;
     return HCCL_E_PARA;
 }
 
@@ -203,12 +218,20 @@ HcclResult ExecutorBase::Prepare(u32 blockSize, UserMemType hdInputMemType, User
 HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, const u32 userRank, const std::vector<u32> &ringsOrders,
     const std::vector<Slice> &userMemInputSlices)
 {
+    (void)opInfo;
+    (void)userRank;
+    (void)ringsOrders;
+    (void)userMemInputSlices;
     return HCCL_E_PARA;
 }
 
 HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, u32 userRank,
     const std::vector<Slice> &userMemOutputSlices, bool isSdma)
 {
+    (void)opInfo;
+    (void)userRank;
+    (void)userMemOutputSlices;
+    (void)isSdma;
     return HCCL_E_PARA;
 }
 
@@ -217,6 +240,11 @@ HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, u32 userRank,
 HcclResult ExecutorBase::Prepare(u64 totalCount, const std::vector<std::vector<std::vector<u32>>> &subGroups,
     std::map<AHCConcOpType, TemplateType> &ahcAlgOption, bool extendFlag, AHCExtendPreparePara extendPara)
 {
+    (void)totalCount;
+    (void)subGroups;
+    (void)ahcAlgOption;
+    (void)extendFlag;
+    (void)extendPara;
     return HCCL_E_PARA;
 }
 
@@ -225,6 +253,12 @@ HcclResult ExecutorBase::Prepare(u64 totalCount, const std::vector<std::vector<s
 HcclResult ExecutorBase::Prepare(DeviceMem &sendMem, DeviceMem &recvMem, StageAlltoAllVAddrInfo &sendAddrInfo,
     StageAlltoAllVAddrInfo &recvAddrInfo, bool isAlltoAllZCopyMode, Stream &mainStream)
 {
+    (void)sendMem;
+    (void)recvMem;
+    (void)sendAddrInfo;
+    (void)recvAddrInfo;
+    (void)isAlltoAllZCopyMode;
+    (void)mainStream;
     return HCCL_E_PARA;
 }
 
@@ -233,6 +267,13 @@ HcclResult ExecutorBase::Prepare(u64 reduceAttrBitMap, std::vector<Stream> &mesh
     std::vector<std::shared_ptr<LocalNotify>> &meshSignal, std::vector<std::shared_ptr<LocalNotify>> &meshSignalAux,
     u32 userRank, HcomCollOpInfo *opInfo, bool aicpu)
 {
+    (void)reduceAttrBitMap;
+    (void)meshStreams;
+    (void)meshSignal;
+    (void)meshSignalAux;
+    (void)userRank;
+    (void)opInfo;
+    (void)aicpu;
     return HCCL_E_PARA;
 }
 
@@ -241,6 +282,13 @@ HcclResult ExecutorBase::Prepare(AlltoAllVBufferInfo &sendBuffer, AlltoAllVBuffe
     bool isAlltoAllZCopyMode, const Stream &stream, HcclWorkflowMode workMode,
     std::map<u32, std::vector<u64>> &rankSendDisplsMap, std::map<u32, std::vector<u64>> &rankRecvDisplsMap)
 {
+    (void)sendBuffer;
+    (void)recvBuffer;
+    (void)isAlltoAllZCopyMode;
+    (void)stream;
+    (void)workMode;
+    (void)rankSendDisplsMap;
+    (void)rankRecvDisplsMap;
     return HCCL_E_PARA;
 }
 
@@ -250,6 +298,13 @@ HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, const u32 userRank, std
     const std::vector<std::vector<u32>> &ringsOrders,
     const std::vector<std::vector<Slice>> &userMemOutputSlicesOfDoubleRing)
 {
+    (void)opInfo;
+    (void)userRank;
+    (void)subStreams;
+    (void)mainSignals;
+    (void)subSignals;
+    (void)ringsOrders;
+    (void)userMemOutputSlicesOfDoubleRing;
     return HCCL_E_PARA;
 }
 
@@ -258,6 +313,13 @@ HcclResult ExecutorBase::Prepare(std::vector<Stream> &meshStreams,
     std::vector<std::shared_ptr<LocalNotify>> &meshSignal, std::vector<std::shared_ptr<LocalNotify>> &meshSignalAux,
     u32 userRank, HcomCollOpInfo *opInfo, u32 interRank, u32 interRankSize)
 {
+    (void)meshStreams;
+    (void)meshSignal;
+    (void)meshSignalAux;
+    (void)userRank;
+    (void)opInfo;
+    (void)interRank;
+    (void)interRankSize;
     return HCCL_E_PARA;
 }
 
@@ -266,6 +328,14 @@ HcclResult ExecutorBase::Prepare(u64 reduceAttrBitMap, std::vector<Stream> &mesh
     std::vector<std::shared_ptr<LocalNotify>> &meshSignal, std::vector<std::shared_ptr<LocalNotify>> &meshSignalAux,
     u32 interRank, u32 interRankSize, u32 userRank, HcomCollOpInfo *opInfo)
 {
+    (void)reduceAttrBitMap;
+    (void)meshStreams;
+    (void)meshSignal;
+    (void)meshSignalAux;
+    (void)interRank;
+    (void)interRankSize;
+    (void)userRank;
+    (void)opInfo;
     return HCCL_E_PARA;
 }
 
@@ -274,6 +344,14 @@ HcclResult ExecutorBase::Prepare(DeviceMem &sendMem, DeviceMem &recvMem, DeviceM
     DeviceMem &scratchOutputMem, StageAlltoAllVAddrInfo &sendAddrInfo, StageAlltoAllVAddrInfo &recvAddrInfo,
     bool isAlltoAllZCopyMode, Stream &mainStream)
 {
+    (void)sendMem;
+    (void)recvMem;
+    (void)scratchInputMem;
+    (void)scratchOutputMem;
+    (void)sendAddrInfo;
+    (void)recvAddrInfo;
+    (void)isAlltoAllZCopyMode;
+    (void)mainStream;
     return HCCL_E_PARA;
 }
 
@@ -283,6 +361,14 @@ HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, const u32 userRank, std
     const std::vector<std::shared_ptr<LocalNotify>> &subSignals, const std::vector<u32> &ringsOrder,
     const std::vector<Slice> &userMemSlices, bool isSdma)
 {
+    (void)opInfo;
+    (void)userRank;
+    (void)subStreams;
+    (void)mainSignals;
+    (void)subSignals;
+    (void)ringsOrder;
+    (void)userMemSlices;
+    (void)isSdma;
     return HCCL_E_PARA;
 }
 
@@ -293,6 +379,15 @@ HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, const u32 userRank, con
     const std::vector<std::shared_ptr<LocalNotify>> &subSignals, const std::vector<std::vector<u32>> &ringsOrders,
     const std::vector<std::vector<Slice>> &multiRingSlices, const std::vector<std::vector<Slice>> &userMemInputSlices)
 {
+    (void)opInfo;
+    (void)userRank;
+    (void)subRingRank;
+    (void)subStreams;
+    (void)mainSignals;
+    (void)subSignals;
+    (void)ringsOrders;
+    (void)multiRingSlices;
+    (void)userMemInputSlices;
     return HCCL_E_PARA;
 }
 
@@ -302,6 +397,15 @@ HcclResult ExecutorBase::Prepare(const u64 reduceAttrBitMap, const HcomCollOpInf
     const std::vector<std::shared_ptr<LocalNotify>> &subSignals, const std::vector<u32> &ringsOrder,
     const std::vector<Slice> &userMemInputSlices, bool isSdma)
 {
+    (void)reduceAttrBitMap;
+    (void)opInfo;
+    (void)userRank;
+    (void)subStreams;
+    (void)mainSignals;
+    (void)subSignals;
+    (void)ringsOrder;
+    (void)userMemInputSlices;
+    (void)isSdma;
     return HCCL_E_PARA;
 }
 
@@ -311,6 +415,15 @@ HcclResult ExecutorBase::Prepare(AlltoAllVBufferInfo &sendBuffer, AlltoAllVBuffe
     HcclWorkflowMode workMode, std::map<u32, std::vector<u64>> &rankSendDisplsMap,
     std::map<u32, std::vector<u64>> &rankRecvDisplsMap)
 {
+    (void)sendBuffer;
+    (void)recvBuffer;
+    (void)scratchInputMem;
+    (void)scratchOutputMem;
+    (void)isAlltoAllZCopyMode;
+    (void)stream;
+    (void)workMode;
+    (void)rankSendDisplsMap;
+    (void)rankRecvDisplsMap;
     return HCCL_E_PARA;
 }
 
@@ -320,6 +433,16 @@ HcclResult ExecutorBase::Prepare(const HcomCollOpInfo *opInfo, DeviceMem &cclBuf
     std::vector<Stream> &subStream, std::vector<std::shared_ptr<LocalNotify>> &notifyMain,
     std::vector<std::shared_ptr<LocalNotify>> &notifySub)
 {
+    (void)opInfo;
+    (void)cclBufferA;
+    (void)cclBufferB;
+    (void)count;
+    (void)level1CommInfo;
+    (void)level0CommInfo;
+    (void)mainStream;
+    (void)subStream;
+    (void)notifyMain;
+    (void)notifySub;
     return HCCL_E_PARA;
 }
 
@@ -329,6 +452,16 @@ HcclResult ExecutorBase::Prepare(u32 userRank, A2aPipelineMemory A2aPipelineMemo
     std::vector<std::shared_ptr<LocalNotify>> &notifyMain, std::vector<std::shared_ptr<LocalNotify>> &notifySub,
     std::vector<SendRecvInfo> &allMeshAggregationSendRecvInfo, HcclWorkflowMode workMode)
 {
+    (void)userRank;
+    (void)A2aPipelineMemory;
+    (void)level0CommInfo;
+    (void)level1CommInfo;
+    (void)mainStream;
+    (void)subStream;
+    (void)notifyMain;
+    (void)notifySub;
+    (void)allMeshAggregationSendRecvInfo;
+    (void)workMode;
     return HCCL_E_PARA;
 }
 
@@ -338,6 +471,16 @@ HcclResult ExecutorBase::Prepare(DeviceMem &sendMem, DeviceMem &recvMem, StageAl
     std::vector<Stream> &subStreams, std::vector<std::shared_ptr<LocalNotify>> &meshSignalMainToSub,
     std::vector<std::shared_ptr<LocalNotify>> &meshSignalSubToMain)
 {
+    (void)sendMem;
+    (void)recvMem;
+    (void)sendAddrInfo;
+    (void)recvAddrInfo;
+    (void)isAlltoAllZCopyMode;
+    (void)userRank;
+    (void)mainStream;
+    (void)subStreams;
+    (void)meshSignalMainToSub;
+    (void)meshSignalSubToMain;
     return HCCL_E_PARA;
 }
 
@@ -347,6 +490,14 @@ HcclResult ExecutorBase::Prepare(DeviceMem &cclInMem, DeviceMem &outputMem,
     std::vector<std::shared_ptr<LocalNotify>> &meshSignalAux, MemBlockInfo &memBlockInfo,
     const HcclReduceOp reductionOp, const HcclDataType dataType, bool isUseCclIn, bool isLevel0LastRank, bool isNeedSpaceBorrow)
 {
+    (void)cclInMem;
+    (void)outputMem;
+    (void)stream;
+    (void)subStreams;
+    (void)meshSignal;
+    (void)meshSignalAux;
+    (void)reductionOp;
+    (void)dataType;
     (void) isUseCclIn;
     (void) memBlockInfo;
     (void) isLevel0LastRank;
@@ -361,6 +512,17 @@ HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, u32 userRank, u64 &coun
     std::vector<Stream> &subStream, std::vector<std::shared_ptr<LocalNotify>> &notifyMain,
     std::vector<std::shared_ptr<LocalNotify>> &notifySub)
 {
+    (void)opInfo;
+    (void)userRank;
+    (void)count;
+    (void)cclBufferPartOne;
+    (void)cclBufferPartTwo;
+    (void)level0CommInfo;
+    (void)level1CommInfo;
+    (void)mainStream;
+    (void)subStream;
+    (void)notifyMain;
+    (void)notifySub;
     return HCCL_E_PARA;
 }
 
@@ -371,6 +533,18 @@ HcclResult ExecutorBase::Prepare(const Stream &mainStream, SubCommInfo &level0Co
     const std::vector<std::shared_ptr<LocalNotify>> &meshSignalSubToMain,
     const std::vector<std::vector<Slice>> &multRingsUserMemSlice, const u64 baseOffset)
 {
+    (void)mainStream;
+    (void)level0CommInfo;
+    (void)userInput;
+    (void)userOutput;
+    (void)usrInMem;
+    (void)usrOutMem;
+    (void)blockDataByte;
+    (void)subStreams;
+    (void)meshSignalMainToSub;
+    (void)meshSignalSubToMain;
+    (void)multRingsUserMemSlice;
+    (void)baseOffset;
     return HCCL_E_PARA;
 }
 
@@ -381,6 +555,16 @@ HcclResult ExecutorBase::Prepare(void *inputMemPtr, DeviceMem &cclInMem, DeviceM
     GroupSlicesInfo &grouSlicesInfo, const HcclReduceOp reductionOp, u32 all2allOffset, const HcclDataType dataType,
     bool isNeedSpaceBorrow, bool reverseMemUsage, bool isA3CrossNode)
 {
+    (void)cclInMem;
+    (void)outputMem;
+    (void)stream;
+    (void)subStreams;
+    (void)meshSignal;
+    (void)meshSignalAux;
+    (void)reductionOp;
+    (void)dataType;
+    (void)reverseMemUsage;
+    (void)isA3CrossNode;
     (void) inputMemPtr;
     (void) all2allOffset;
     (void) grouSlicesInfo;
@@ -394,6 +578,17 @@ HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, DeviceMem &cclBuffer, c
     Stream &mainStream, std::vector<Stream> &subStream, std::vector<std::shared_ptr<LocalNotify>> &notifyMain,
     std::vector<std::shared_ptr<LocalNotify>> &notifySub, u64 reduceAttrBitMap)
 {
+    (void)opInfo;
+    (void)cclBuffer;
+    (void)bufferSize;
+    (void)slices;
+    (void)level0CommInfo;
+    (void)level1CommInfo;
+    (void)mainStream;
+    (void)subStream;
+    (void)notifyMain;
+    (void)notifySub;
+    (void)reduceAttrBitMap;
     return HCCL_E_PARA;
 }
 
@@ -404,6 +599,15 @@ HcclResult ExecutorBase::Prepare(const u32 userRank, const A2aPipelineMemory &a2
     std::vector<SendRecvInfo> &sendRecvInfoList, const HcclDataType dataType,
     const HcclWorkflowMode workMode)
 {
+    (void)userRank;
+    (void)level0CommInfo;
+    (void)level1CommInfo;
+    (void)mainStream;
+    (void)subStream;
+    (void)notifyMain;
+    (void)notifySub;
+    (void)dataType;
+    (void)workMode;
     (void) a2aPipelineMemory;
     (void) sendRecvInfoList;
     return HCCL_E_PARA;
@@ -417,6 +621,18 @@ HcclResult ExecutorBase::Prepare(DeviceMem &userInput, DeviceMem &userOutput, De
     std::vector<Stream> &subStreams, const std::vector<LINK> &links, u32 userRank, u32 userRankSize,
     std::vector<SendRecvInfo> &allMeshAggregationSendRecvInfo)
 {
+    (void)userInput;
+    (void)userOutput;
+    (void)cclInMem;
+    (void)cclOutMem;
+    (void)signalMainToSub;
+    (void)signalSubToMain;
+    (void)mainStream;
+    (void)subStreams;
+    (void)links;
+    (void)userRank;
+    (void)userRankSize;
+    (void)allMeshAggregationSendRecvInfo;
     return HCCL_E_PARA;
 }
 
@@ -427,6 +643,18 @@ HcclResult ExecutorBase::Prepare(DeviceMem &sendMem, DeviceMem &recvMem, DeviceM
     std::vector<std::shared_ptr<LocalNotify>> &meshSignalMainToSub,
     std::vector<std::shared_ptr<LocalNotify>> &meshSignalSubToMain)
 {
+    (void)sendMem;
+    (void)recvMem;
+    (void)scratchInputMem;
+    (void)scratchOutputMem;
+    (void)sendAddrInfo;
+    (void)recvAddrInfo;
+    (void)isAlltoAllZCopyMode;
+    (void)userRank;
+    (void)mainStream;
+    (void)subStreams;
+    (void)meshSignalMainToSub;
+    (void)meshSignalSubToMain;
     return HCCL_E_PARA;
 }
 
@@ -436,6 +664,18 @@ HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, DeviceMem &cclBuffer, c
     std::vector<Stream> &subStream, std::vector<std::shared_ptr<LocalNotify>> &notifyMain,
     std::vector<std::shared_ptr<LocalNotify>> &notifySub, u64 reduceAttrBitMap)
 {
+    (void)opInfo;
+    (void)cclBuffer;
+    (void)count;
+    (void)bufferSize;
+    (void)offset;
+    (void)level0CommInfo;
+    (void)level1CommInfo;
+    (void)mainStream;
+    (void)subStream;
+    (void)notifyMain;
+    (void)notifySub;
+    (void)reduceAttrBitMap;
     return HCCL_E_PARA;
 }
 
@@ -444,6 +684,18 @@ HcclResult ExecutorBase::Prepare(DeviceMem &inputMem, DeviceMem &outputMem, Devi
     const HcclDataType dataType, const Stream &stream, const HcclReduceOp reductionOp, const u32 root,
     const std::vector<Slice> &slices, const u64 baseOffset, std::vector<u32> nicRankList, u32 userRank)
 {
+    (void)inputMem;
+    (void)outputMem;
+    (void)scratchMem;
+    (void)count;
+    (void)dataType;
+    (void)stream;
+    (void)reductionOp;
+    (void)root;
+    (void)slices;
+    (void)baseOffset;
+    (void)nicRankList;
+    (void)userRank;
     return HCCL_E_PARA;
 }
 
@@ -453,6 +705,17 @@ HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, u32 userRank, u64 &coun
     std::vector<Stream> &subStream, std::vector<std::shared_ptr<LocalNotify>> &notifyMain,
     std::vector<std::shared_ptr<LocalNotify>> &notifySub, std::vector<Slice>& userOutSlice)
 {
+    (void)opInfo;
+    (void)userRank;
+    (void)count;
+    (void)cclBufferPartOne;
+    (void)cclBufferPartTwo;
+    (void)level0CommInfo;
+    (void)level1CommInfo;
+    (void)mainStream;
+    (void)subStream;
+    (void)notifyMain;
+    (void)notifySub;
     (void) userOutSlice;
     return HCCL_E_PARA;
 }
@@ -464,6 +727,19 @@ HcclResult ExecutorBase::Prepare(DeviceMem &inputMem, DeviceMem &outputMem, Devi
     std::vector<Stream> &meshStreams, const std::vector<std::shared_ptr<LocalNotify>> &meshSignal,
     const std::vector<std::shared_ptr<LocalNotify>> &meshSignalAux, u32 interRank, const HcomCollOpInfo *opInfo)
 {
+    (void)inputMem;
+    (void)outputMem;
+    (void)scratchMem;
+    (void)count;
+    (void)dataType;
+    (void)stream;
+    (void)reductionOp;
+    (void)root;
+    (void)meshStreams;
+    (void)meshSignal;
+    (void)meshSignalAux;
+    (void)interRank;
+    (void)opInfo;
     return HCCL_E_PARA;
 }
 
@@ -475,6 +751,20 @@ HcclResult ExecutorBase::Prepare(Stream &mainStream, SubCommInfo &level0CommInfo
     const std::vector<std::shared_ptr<LocalNotify>> &meshSignalSubToMain, const HcclDataType dataType,
     const HcclReduceOp reductionOp, const std::vector<std::vector<Slice>> &multRingsUserMemSlice, u64 reduceAttrBitMap)
 {
+    (void)mainStream;
+    (void)level0CommInfo;
+    (void)userInput;
+    (void)userOutput;
+    (void)usrInMem;
+    (void)scratchMem;
+    (void)totalCount;
+    (void)subStreams;
+    (void)meshSignalMainToSub;
+    (void)meshSignalSubToMain;
+    (void)dataType;
+    (void)reductionOp;
+    (void)multRingsUserMemSlice;
+    (void)reduceAttrBitMap;
     return HCCL_E_PARA;
 }
 
@@ -484,6 +774,20 @@ HcclResult ExecutorBase::Prepare(DeviceMem &inputMem, DeviceMem &outputMem, Devi
     const std::vector<Slice> &slices, const u64 baseOffset, const u32 blockSize, const u64 reduceAttrBitMap,
     const UserMemType hdInputMemType, const UserMemType hdOutputMemType)
 {
+    (void)inputMem;
+    (void)outputMem;
+    (void)scratchMem;
+    (void)count;
+    (void)dataType;
+    (void)stream;
+    (void)reductionOp;
+    (void)root;
+    (void)slices;
+    (void)baseOffset;
+    (void)blockSize;
+    (void)reduceAttrBitMap;
+    (void)hdInputMemType;
+    (void)hdOutputMemType;
     return HCCL_E_PARA;
 }
 
@@ -496,6 +800,21 @@ HcclResult ExecutorBase::Prepare(DeviceMem &userInput, DeviceMem &userOutput, De
     const std::vector<std::shared_ptr<LocalNotify>> &meshSignalSubToMain, u32 userRank, u32 intraRankSize,
     const std::vector<LINK> &links, std::vector<SendRecvInfo> &allMeshAggregationSendRecvInfo)
 {
+    (void)userInput;
+    (void)userOutput;
+    (void)scratchPingMem;
+    (void)scratchPongMem;
+    (void)sendAddrInfo;
+    (void)recvAddrInfo;
+    (void)workMode;
+    (void)mainStream;
+    (void)subStreams;
+    (void)meshSignalMainToSub;
+    (void)meshSignalSubToMain;
+    (void)userRank;
+    (void)intraRankSize;
+    (void)links;
+    (void)allMeshAggregationSendRecvInfo;
     return HCCL_E_PARA;
 }
 
@@ -507,6 +826,22 @@ HcclResult ExecutorBase::Prepare(DeviceMem &inputMem, DeviceMem &outputMem, Devi
     std::vector<Stream> &meshStreams, std::vector<std::shared_ptr<LocalNotify>> &meshSignal,
     std::vector<std::shared_ptr<LocalNotify>> &meshSignalAux, u32 userRank, const HcomCollOpInfo *opInfo)
 {
+    (void)inputMem;
+    (void)outputMem;
+    (void)scratchMem;
+    (void)count;
+    (void)dataType;
+    (void)stream;
+    (void)reductionOp;
+    (void)root;
+    (void)slices;
+    (void)baseOffset;
+    (void)reduceAttrBitMap;
+    (void)meshStreams;
+    (void)meshSignal;
+    (void)meshSignalAux;
+    (void)userRank;
+    (void)opInfo;
     return HCCL_E_PARA;
 }
 
@@ -519,6 +854,23 @@ HcclResult ExecutorBase::Prepare(DeviceMem &inputMem, DeviceMem &outputMem, Devi
     const std::vector<std::shared_ptr<LocalNotify>> &meshSignalAux, u32 interRank, u32 interRankSize,
     HcomCollOpInfo *opInfo)
 {
+    (void)inputMem;
+    (void)outputMem;
+    (void)scratchMem;
+    (void)count;
+    (void)dataType;
+    (void)stream;
+    (void)reductionOp;
+    (void)root;
+    (void)slices;
+    (void)baseOffset;
+    (void)reduceAttrBitMap;
+    (void)meshStreams;
+    (void)meshSignal;
+    (void)meshSignalAux;
+    (void)interRank;
+    (void)interRankSize;
+    (void)opInfo;
     return HCCL_E_PARA;
 }
 
@@ -532,6 +884,25 @@ HcclResult ExecutorBase::Prepare(DeviceMem &inputMem, DeviceMem &outputMem, Devi
     const std::vector<std::shared_ptr<LocalNotify>> &subSignals, const std::vector<std::vector<u32>> &ringsOrders,
     const std::vector<std::vector<Slice>> &userMemInputSlicesOfDoubleRing)
 {
+    (void)inputMem;
+    (void)outputMem;
+    (void)scratchMem;
+    (void)count;
+    (void)dataType;
+    (void)stream;
+    (void)multRingsSlices;
+    (void)reductionOp;
+    (void)root;
+    (void)baseOffset;
+    (void)disableDMAReduce;
+    (void)reduceAttrBitMap;
+    (void)opInfo;
+    (void)userRank;
+    (void)subStreams;
+    (void)mainSignals;
+    (void)subSignals;
+    (void)ringsOrders;
+    (void)userMemInputSlicesOfDoubleRing;
     return HCCL_E_PARA;
 }
 
@@ -544,6 +915,23 @@ HcclResult ExecutorBase::Prepare(DeviceMem &inputMem, DeviceMem &outputMem, Devi
         std::vector<std::shared_ptr<LocalNotify>> &meshSignalAux, 
         u32 userRank, SubCommInfo subCommInfoHccs, SubCommInfo subCommInfoSio, HcomCollOpInfo *opInfo)
         {
+            (void)inputMem;
+            (void)outputMem;
+            (void)scratchMem;
+            (void)count;
+            (void)dataType;
+            (void)stream;
+            (void)reductionOp;
+            (void)root;
+            (void)baseOffset;
+            (void)reduceAttrBitMap;
+            (void)meshStreams;
+            (void)meshSignal;
+            (void)meshSignalAux;
+            (void)userRank;
+            (void)subCommInfoHccs;
+            (void)subCommInfoSio;
+            (void)opInfo;
             return HCCL_E_PARA;
         }
 
@@ -554,6 +942,18 @@ HcclResult ExecutorBase::Prepare(SubCommInfo &outerCommInfoHccs, SubCommInfo &ou
         std::vector<std::shared_ptr<LocalNotify>> &meshSignal,
         std::vector<std::shared_ptr<LocalNotify>> &meshSignalAux, u32 userRank, HcomCollOpInfo *opInfo)
         {
+            (void)outerCommInfoHccs;
+            (void)outerCommInfoSio;
+            (void)usrInMem;
+            (void)usrOutMem;
+            (void)totalCount;
+            (void)dataType;
+            (void)mainStream;
+            (void)meshStreams;
+            (void)meshSignal;
+            (void)meshSignalAux;
+            (void)userRank;
+            (void)opInfo;
             return HCCL_E_PARA;
         }
 
@@ -563,6 +963,17 @@ HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, DeviceMem &buffer, cons
     const SubCommInfo &level1CommInfo, Stream &mainStream, std::vector<Stream> &subStream,
     std::vector<std::shared_ptr<LocalNotify>> &notifyMain, std::vector<std::shared_ptr<LocalNotify>> &notifySub)
 {
+    (void)opInfo;
+    (void)buffer;
+    (void)count;
+    (void)offset;
+    (void)slices;
+    (void)level0CommInfo;
+    (void)level1CommInfo;
+    (void)mainStream;
+    (void)subStream;
+    (void)notifyMain;
+    (void)notifySub;
     return HCCL_E_PARA;
 }
 
@@ -572,6 +983,17 @@ HcclResult ExecutorBase::Prepare(HcomCollOpInfo *opInfo, DeviceMem &inBuffer, De
     const SubCommInfo &level1CommInfo, Stream &mainStream, std::vector<Stream> &subStream,
     std::vector<std::shared_ptr<LocalNotify>> &notifyMain, std::vector<std::shared_ptr<LocalNotify>> &notifySub)
 {
+    (void)opInfo;
+    (void)inBuffer;
+    (void)outBuffer;
+    (void)count;
+    (void)slices;
+    (void)level0CommInfo;
+    (void)level1CommInfo;
+    (void)mainStream;
+    (void)subStream;
+    (void)notifyMain;
+    (void)notifySub;
     return HCCL_E_PARA;
 }
 
@@ -1075,6 +1497,7 @@ HcclResult ExecutorBase::CheckConcurrentDirectParameters(const u32 rank, const u
 HcclResult ExecutorBase::GetNslbAdjInfo(const u32 rank, const u32 rankSize,
                                         const std::vector<LINK> &links, AdjInfo& nslbAdjInfo)
 {
+    (void)links;
     (void) rank;
     (void) rankSize;
     (void) nslbAdjInfo;

@@ -28,6 +28,7 @@ CcuRepRemMem::CcuRepRemMem(const ChannelHandle channel, RemoteAddr rem)
 
 bool CcuRepRemMem::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 
