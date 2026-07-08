@@ -633,7 +633,7 @@ HcclResult UbMemTransport::RecvExchangeData()
 {
     recvData.resize(exchangeDataSize);
     bool ret = false;
-    HCCL_DEBUG("isHost_: %d", isHost_);
+    HCCL_DEBUG("Starting to recv Finish message.size: %d bytes,isHost_: %d", recvData.size(), isHost_)
     if (isHost_) {
         ret = socket->Recv(recvData.data(), recvData.size());
     } else {
