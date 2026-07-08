@@ -163,6 +163,9 @@ private:
     InfoCtxMap uboeInfoMap;
     ReqCtxMap  uboeReqMap;
 
+    InfoCtxMap ubgInfoMap;
+    ReqCtxMap  ubgReqMap;
+
     TpAttrCtxMap tpAttrCtxMap;
     TpAttrReqCtxMap tpAttrReqCtxMap;
 
@@ -174,6 +177,9 @@ private:
 
     std::mutex uboeInfoMutex;
     std::mutex uboeReqMutex;
+
+    std::mutex ubgInfoMutex;
+    std::mutex ubgReqMutex;
 
     std::mutex tpAttrCtxMutex;
     std::mutex tpAttrReqMutex;
@@ -190,9 +196,7 @@ private:
     HcclResult SyncGetFirstTpAttrForSlPolicy(const RaUbGetTpInfoParam &param, uint64_t firstTpHandle, TpAttr &tpAttr,
         uint32_t &attrBitmap) const;
     HcclResult AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosReqMap,
-        const ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
-    HcclResult FinishGetTpInfoFromReq(RequestCtx completedReqCtx, const RaUbGetTpInfoParam &param, TpInfo &tpInfo,
-        const bool withSlPolicy);
+        ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
     void StartGetTpInfoListRequest(const RaUbGetTpInfoParam &param, RequestCtx &reqCtx, bool isSync) const;
     HcclResult FindAndGetTpAttr(const TpHandle tpHandle, TpAttrInfo &tpAttrInfo);
     HcclResult StartGetTpAttrRequest(const GetTpAttrParam &param, TpAttrRequestCtx &reqCtx, RdmaHandle rdmaHandle) const;
