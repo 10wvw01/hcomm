@@ -624,7 +624,7 @@ TEST_F(SymmetricMemoryTest, ut_AllocSymmetricMem_When_Normal_Expect_ReturnNonNul
     MOCKER_CPP(HcommMemAlloc)
         .stubs()
         .with()
-        .will(returnValue(HCCL_SUCCESS));
+        .will(returnValue(static_cast<HcclResult>(HCCL_SUCCESS)));
     MOCKER_CPP(&SymmetricMemory::RegisterSymmetricMem)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBoundP(&mockDevWin, sizeof(mockDevWin)))
@@ -643,7 +643,7 @@ TEST_F(SymmetricMemoryTest, ut_AllocSymmetricMem_When_HcommMemAllocFails_Expect_
     MOCKER_CPP(HcommMemAlloc)
         .stubs()
         .with()
-        .will(returnValue(HCCL_E_INTERNAL));
+        .will(returnValue(static_cast<HcclResult>(HCCL_E_INTERNAL)));
     std::vector<RankInfo> rankInfoList(2);
     HcclIpAddress localVnicIp;
     std::shared_ptr<SymmetricMemoryAgent> symmetricMemoryAgent_ = std::make_shared<SymmetricMemoryAgent>(nullptr, 0,
@@ -658,7 +658,7 @@ TEST_F(SymmetricMemoryTest, ut_AllocSymmetricMem_When_RegisterSymmetricMemFails_
     MOCKER_CPP(HcommMemAlloc)
         .stubs()
         .with()
-        .will(returnValue(HCCL_SUCCESS));
+        .will(returnValue(static_cast<HcclResult>(HCCL_SUCCESS)));
     MOCKER_CPP(&SymmetricMemory::RegisterSymmetricMem)
         .stubs()
         .with()
@@ -708,7 +708,7 @@ TEST_F(SymmetricMemoryTest, ut_DeleteSymmetricWindow_When_Normal_Expect_ReturnHC
     MOCKER_CPP(HcommMemAlloc)
         .stubs()
         .with()
-        .will(returnValue(HCCL_SUCCESS));
+        .will(returnValue(static_cast<HcclResult>(HCCL_SUCCESS)));
     MOCKER_CPP(&SymmetricMemory::RegisterSymmetricMem)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBoundP(&mockDevWin, sizeof(mockDevWin)))
@@ -724,7 +724,7 @@ TEST_F(SymmetricMemoryTest, ut_FreeSymmetricMem_When_Normal_Expect_ReturnNonNull
     MOCKER_CPP(HcommMemAlloc)
         .stubs()
         .with()
-        .will(returnValue(HCCL_SUCCESS));
+        .will(returnValue(static_cast<HcclResult>(HCCL_SUCCESS)));
     MOCKER_CPP(&SymmetricMemory::RegisterSymmetricMem)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBoundP(&mockDevWin, sizeof(mockDevWin)))
