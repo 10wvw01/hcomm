@@ -16,6 +16,7 @@
 HcclResult AicpuAllreduce::RunAlgorithm(HcclReduceOp opType, void *sendBuffer, void *recvBuffer, u64 dataCount,
     HcclDataType dataType, u64 strideLen, AivAicpuOpParam * /* nextTask */)
 {
+    (void)strideLen;
     CHK_PTR_NULL(ctx_);
     if (CC_EXE_ONE_SHOT_8_STREAM == ctx_->commOpType) {
         return RunAllReduceReduceBcast(opType, sendBuffer, recvBuffer, dataCount * ctx_->unitSize, dataType);

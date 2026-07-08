@@ -128,6 +128,7 @@ HcclResult CommKfcAicpuServer::Orchestrate(const HcclMsg &msg, HcclMsgExt &extMs
 
 HcclResult CommKfcAicpuServer::Finalize(u32 msgPos)
 {
+    (void)msgPos;
     KeepAlive();
     return HCCL_SUCCESS;
 }

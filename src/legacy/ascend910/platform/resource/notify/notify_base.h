@@ -81,6 +81,7 @@ public:
 
     NotifyBase(NotifyType notifyType, HcclSignalInfo notifyInfo) : notifyType(notifyType)
     {
+        (void)notifyInfo;
         HCCL_ERROR("[NotifyConstructor]Does not support this interface.");
     }
 
@@ -140,18 +141,21 @@ public:
 
     virtual HcclResult GetNotifyData(HcclSignalInfo &notifyInfo)
     {
+        (void)notifyInfo;
         HCCL_ERROR("[GetNotifyData]Does not support this interface.");
         return HCCL_E_NOT_SUPPORT;
     }
 
     virtual HcclResult SetNotifyData(const HcclSignalInfo &notifyInfo)
     {
+        (void)notifyInfo;
         HCCL_ERROR("[SetNotifyData]Does not support this interface.");
         return HCCL_E_NOT_SUPPORT;
     }
 
     virtual HcclResult GetNotifyOffset(u64 &offset)
     {
+        (void)offset;
         HCCL_ERROR("[GetNotifyOffset]Does not support this interface.");
         return HCCL_E_NOT_SUPPORT;
     }
