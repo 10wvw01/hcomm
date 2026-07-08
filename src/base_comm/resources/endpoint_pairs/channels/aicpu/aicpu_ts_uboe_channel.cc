@@ -649,6 +649,7 @@ HcclResult SetUboeModuleDataName(Hccl::ModuleData &module, const std::string &na
 
 std::vector<char> AicpuTsUboeChannel::GetNotifyUniqueIds()
 {
+    HCCL_ERROR("++++++++++++++++++++++++++++ ERROR +++++++++++++++++++++++++++");
     HCCL_INFO("start packing all notify uniqueIds");
     std::vector<char> result(0);
     for (auto &it : commonRes_.notifyVec) {

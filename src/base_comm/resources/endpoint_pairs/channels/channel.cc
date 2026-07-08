@@ -122,6 +122,7 @@ ChannelStatus Channel::TransportStatusToChannelStatus(Hccl::TransportStatus ts)
 
 HcclResult Channel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum)
 {
+    HCCL_ERROR("++++++++++++++++++++++++ UpdateMemInfo NULL ++++++++++++++++++++++++++");
     HCCL_WARNING("[UpdateMemInfo] not support.");
     return HCCL_SUCCESS;
 }
