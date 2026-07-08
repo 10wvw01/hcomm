@@ -251,6 +251,8 @@ TEST_F(AicpuTsUboeChannelTest, Ut_H2DResPack_Packs_Data) {
     auto rmtBufPtr = std::make_unique<Hccl::RemoteUbRmaBuffer>(fe.GetRdmaHandle());
     ch.rmtBufferVec_.push_back(std::move(rmtBufPtr));
 
+    ch.rmtDrainBuffer_ = std::make_unique<Hccl::RemoteUbRmaBuffer>(fe.GetRdmaHandle());
+
     Hccl::IpAddress ipAddress = fe.GetIpAddress();
     Hccl::DevUbUboeConnection uboeConn(fe.GetRdmaHandle(), ipAddress, ipAddress, Hccl::OpMode::OPBASE, true,
         Hccl::HrtUbJfcMode::STARS_POLL, ipAddress, ipAddress);
@@ -615,4 +617,23 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_BuildBufferFail_Expect_Retu
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
 
     GlobalMockObject::verify();
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_SendRecvData_ReturnsCorrectData)
+{
+    HcommChannelDesc desc{};
+    FakeEndpoint fe;
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    auto buffer = std::make_shared<Hccl::Buffer>(0x2000, 0x100);
+    ch.drainBuffer_ = std::make_unique<Hccl::FakeLocalUbRmaBuffer>(buffer, fe.GetRdmaHandle());
+
+    Hccl::BinaryStream binaryStream;
+    ch.DrainBufferPack(binaryStream);
+    ch.RmtDrainBufferUnpackProc(binaryStream);
+
+    EXPECT_EQ(ch.rmtDrainBuffer_->addr, 0x2000);
+    EXPECT_EQ(ch.rmtDrainBuffer_->size, 0x100);
+    EXPECT_EQ(ch.rmtDrainBuffer_->memType, HcclMemType::HCCL_MEM_TYPE_DEVICE);
 }
