@@ -59,6 +59,21 @@ CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, CcuInsH
     return CcuResult::CCU_SUCCESS;
 }
 
+CcuResult HcommCcuInsCreate(const HcommCcuResDescHandle *, uint32_t, CcuInsHandle *)
+{
+    return CcuResult::CCU_E_NOT_SUPPORT;
+}
+
+CcuResult HcommCcuInsCreateDefault(const uint32_t *, uint32_t, CcuInsHandle *)
+{
+    return CcuResult::CCU_E_NOT_SUPPORT;
+}
+
+CcuResult HcommCcuInsQueryResDesc(CcuInsHandle, HcommCcuResDescHandle)
+{
+    return CcuResult::CCU_E_NOT_SUPPORT;
+}
+
 /**
  * @brief 关闭CCU特性，解初始化CCU平台层
  *
