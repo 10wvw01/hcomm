@@ -324,6 +324,7 @@ HcclResult AicpuIndopProcess::ProfilingReportDeviceOp()
 
 HcclResult AicpuIndopProcess::UpdateTask(const std::string &group)
 {
+    (void)group;
     CHK_PTR_NULL(g_hcclComm);
     CollCommAicpu* collCommAicpu = g_hcclComm->GetCollCommAicpu();
     CHK_PTR_NULL(collCommAicpu);

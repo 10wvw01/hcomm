@@ -211,6 +211,7 @@ HcclResult HostCpuUrmaChannel::Init()
 
 HcclResult HostCpuUrmaChannel::GetNotifyNum(uint32_t *notifyNum) const
 {
+    (void)notifyNum;
     HCCL_INFO("[HostCpuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_SUCCESS;
 }
@@ -229,18 +230,25 @@ ChannelStatus HostCpuUrmaChannel::GetStatus()
 
 HcclResult hcomm::HostCpuUrmaChannel::NotifyRecord(const uint32_t remoteNotifyIdx)
 {
+    (void)remoteNotifyIdx;
     HCCL_INFO("[HostCpuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult hcomm::HostCpuUrmaChannel::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
 {
+    (void)localNotifyIdx;
+    (void)timeout;
     HCCL_INFO("[HostCpuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult hcomm::HostCpuUrmaChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx)
 {
+    (void)dst;
+    (void)src;
+    (void)len;
+    (void)remoteNotifyIdx;
     HCCL_INFO("[HostCpuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }

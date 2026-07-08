@@ -63,6 +63,7 @@ public:
     virtual void Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,
                       const StreamLite &stream, ConnLiteOperationOut &out)
     {
+        (void)stream;
         HCCL_INFO("RmaConnLite read start. loc.addr = %llx, rmt.addr = %llx, cfg.cqeEn = %u, out.pi = %u",
                   loc.GetAddr(), rmt.GetAddr(), cfg.cqeEn, out.pi);
     }
@@ -70,6 +71,7 @@ public:
     virtual void ReadReduce(ReduceIn reduceIn, const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
                             const StreamLite &stream, const SqeConfigLite &cfg, ConnLiteOperationOut &out)
     {
+        (void)stream;
         HCCL_INFO("RmaConnLite ReadReduce start.  dataType = %u, reduceOp %u, loc.addr = %llx, "
                   "rmt.addr = %llx, cfg.cqeEn = %u, out.pi = %u",
                   reduceIn.dataType, reduceIn.reduceOp, loc.GetAddr(), rmt.GetAddr(), cfg.cqeEn, out.pi);
@@ -78,6 +80,7 @@ public:
     virtual void Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,
                        const StreamLite &stream, ConnLiteOperationOut &out)
     {
+        (void)stream;
         HCCL_INFO("RmaConnLite write start. loc.addr = %llx, rmt.addr = %llx, cfg.cqeEn = %u, out.pi = %u",
                   loc.GetAddr(), rmt.GetAddr(), cfg.cqeEn, out.pi);
     }
@@ -85,6 +88,7 @@ public:
     virtual void InlineWrite(const u8 *data, u16 size, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,
                              const StreamLite &stream, ConnLiteOperationOut &out)
     {
+        (void)stream;
         HCCL_INFO("RmaConnLite InlineWrite start. data = %p, size = %hu, rmt.addr = %llx, cfg.cqeEn = %u, out.pi = %u",
                   data, size, rmt.GetAddr(), cfg.cqeEn, out.pi);
     }
@@ -92,6 +96,7 @@ public:
     virtual void WriteReduce(DataType dataType, ReduceOp reduceOp, const RmaBufSliceLite &loc, const StreamLite &stream,
                              const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg, ConnLiteOperationOut &out)
     {
+        (void)stream;
         HCCL_INFO("RmaConnLite WriteReduce start. dataType = %u, reduceOp %u, loc.addr = %llx, "
                   "rmt.addr = %llx, cfg.cqeEn = %u, out.pi = %u",
                   dataType, reduceOp, loc.GetAddr(), rmt.GetAddr(), cfg.cqeEn, out.pi);
@@ -101,6 +106,7 @@ public:
                                  ConnLiteOperationOut &out, const RmtRmaBufSliceLite &notify, const StreamLite &stream,
                                  u64 notifyData)
     {
+        (void)stream;
         HCCL_INFO("RmaConnLite WriteWithNotify start. loc.addr = %llx, rmt.addr = %llx, cfg.cqeEn = %u, "
                   "out.pi = %u, notify.addr = %llx, notifyData = %u",
                   loc.GetAddr(), rmt.GetAddr(), cfg.cqeEn, out.pi, notify.GetAddr(), notifyData);
@@ -110,6 +116,7 @@ public:
                                        const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg, const StreamLite &stream,
                                        ConnLiteOperationOut &out, const RmtRmaBufSliceLite &notify, u64 notifyData)
     {
+        (void)stream;
         HCCL_INFO("RmaConnLite WriteReduceWithNotify start.  dataType = %d, , reduceOp %d, loc.addr = %llx, "
                   "rmt.addr = %llx, cfg.cqeEn = %u, out.pi = %u, notify.addr = %llx, notifyData = %llu",
                   dataType, reduceOp, loc.GetAddr(), rmt.GetAddr(), cfg.cqeEn, out.pi, notify.GetAddr(), notifyData);
@@ -118,6 +125,7 @@ public:
     virtual void BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt, const SqeConfigLite &cfg,
                        const StreamLite &stream, ConnLiteOperationOut &out)
     {
+        (void)stream;
         HCCL_INFO("RmaConnLite BatchOneSidedRead start. loc.size = %llu, rmt.size = %llu, cfg.cqeEn = %u, out.pi = %u",
                   loc.size(), rmt.size(), cfg.cqeEn, out.pi);
     }
@@ -125,6 +133,7 @@ public:
     virtual void BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt, const SqeConfigLite &cfg,
                        const StreamLite &stream, ConnLiteOperationOut &out)
     {
+        (void)stream;
         HCCL_INFO("RmaConnLite BatchOneSidedWrite start. loc.size = %llu, rmt.size = %llu, cfg.cqeEn = %u, out.pi = %u",
                   loc.size(), rmt.size(), cfg.cqeEn, out.pi);
     }

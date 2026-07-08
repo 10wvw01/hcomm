@@ -889,6 +889,8 @@ HcclResult RankGraphV1::GetRankGraphInfo(GraphType type, void **graph, uint32_t 
 
 HcclResult RankGraphV1::GetDeviceId(uint32_t rankId, uint32_t *deviceId)
 {
+    (void)rankId;
+    (void)deviceId;
     return HCCL_SUCCESS;
 }
 

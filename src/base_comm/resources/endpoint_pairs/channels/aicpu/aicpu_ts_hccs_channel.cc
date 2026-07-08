@@ -322,6 +322,7 @@ HcclResult AicpuTsHccsChannel::Init()
 
 HcclResult AicpuTsHccsChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
 {
+    (void)memInfos;
     remoteIpcRmaBufferVec_.clear();
     CHK_RET(localEpPtr_->GetRemoteIpcRmaBuffer(remoteIpcRmaBufferVec_));
     *remoteMem = remoteIpcRmaBufferVec_.data();
@@ -459,12 +460,15 @@ HcommChannelKind AicpuTsHccsChannel::GetChannelKind() const
 
 HcclResult AicpuTsHccsChannel::NotifyRecord(const uint32_t remoteNotifyIdx)
 {
+    (void)remoteNotifyIdx;
     HCCL_INFO("[AicpuTsHccsChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsHccsChannel::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
 {
+    (void)localNotifyIdx;
+    (void)timeout;
     HCCL_INFO("[AicpuTsHccsChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
@@ -472,18 +476,28 @@ HcclResult AicpuTsHccsChannel::NotifyWait(const uint32_t localNotifyIdx, const u
 HcclResult AicpuTsHccsChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len,
     uint32_t remoteNotifyIdx)
 {
+    (void)dst;
+    (void)src;
+    (void)len;
+    (void)remoteNotifyIdx;
     HCCL_INFO("[AicpuTsHccsChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsHccsChannel::Write(void *dst, const void *src, uint64_t len)
 {
+    (void)dst;
+    (void)src;
+    (void)len;
     HCCL_INFO("[AicpuTsHccsChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsHccsChannel::Read(void *dst, const void *src, uint64_t len)
 {
+    (void)dst;
+    (void)src;
+    (void)len;
     HCCL_INFO("[AicpuTsHccsChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }

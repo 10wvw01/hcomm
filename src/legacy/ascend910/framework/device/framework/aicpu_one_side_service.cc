@@ -323,6 +323,7 @@ HcclResult HcclOneSideServiceAicpu::DoRdmaProcess(HcclCMDType cmdType, u32 remot
 HcclResult HcclOneSideServiceAicpu::DoSdmaProcess(HcclCMDType cmdType, u32 remoteRankId,
     const OpTilingOneSideCommDataDes *vDataPtr, const HcclOneSideOpDescParam *desc, u32 descNum)
 {
+    (void)vDataPtr;
     CHK_PTR_NULL(desc);
     u32 userDescNum = descNum - 1; // fence signal at last, but sdma needn't fence, so keep reserve
     for (u32 index = 0; index < userDescNum; ++index) {
