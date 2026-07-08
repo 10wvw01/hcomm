@@ -1064,8 +1064,8 @@ private:
     bool isA2MC2MultiServer_{false};
     bool isA2MC2IntraHie_{false};
     DeviceMem ibverbsDataBuffer_;
-    std::list<DeviceMem> ibverbsLocalNotify_;
-    std::list<DeviceMem> ibverbsRemoteNotify_;
+    std::unordered_map<std::string, std::list<DeviceMem>> ibverbsLocalNotify_;
+    std::unordered_map<std::string, std::list<DeviceMem>> ibverbsRemoteNotify_;
 
     // 按序下发notify的工作区
     DeviceMem aicpuOrderNotifyAddr_;
