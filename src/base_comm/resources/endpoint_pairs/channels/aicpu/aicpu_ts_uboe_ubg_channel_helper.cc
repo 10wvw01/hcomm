@@ -19,6 +19,7 @@
 #include "coll_alg_param.h"
 #include "topo_common_types.h"
 #include "virtual_topo.h"
+#include "dev_capability.h"
 #include "aicpu_res_package_helper.h"
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
@@ -118,6 +119,37 @@ HcclResult AicpuTsUboeUbgChannelHelper::BuildNotify()
         commonRes_.notifyVec.push_back(notifyPtr.get());
         localNotifies_.push_back(std::move(notifyPtr));
     }
+    return HCCL_SUCCESS;
+}
+
+HcclResult AicpuTsUboeUbgChannelHelper::BuildDrainResource() {
+    // notify作为read的落点
+    bool devUsed = true;
+    EXCEPTION_CATCH(
+        drainNotify_ = std::make_unique<Hccl::UbLocalNotify>(rdmaHandle_, devUsed),
+        return HCCL_E_PTR
+    );
+    HCCL_INFO("[UbMemTransport][%s] drainNotify created: %s", __func__, drainNotify_->Describe().c_str());
+
+    // 常量1内存供远端读取
+    u32 notifySize = DevCapability::GetInstance().GetNotifySize();
+    void *constMem = HrtMalloc(notifySize, static_cast<int>(ACL_MEM_TYPE_HIGH_BAND_WIDTH));
+    CHK_PTR_NULL(constMem);
+
+    HrtMemcpy(constMem, notifySize, &NORMAL_NOTIFY_VAL, sizeof(NORMAL_NOTIFY_VAL), RT_MEMCPY_HOST_TO_DEVICE);
+    HCCL_INFO("[UbMemTransport][%s] constMem allocated: addr[0x%llx], size[%zu]",
+        __func__, reinterpret_cast<unsigned long long>(constMem), notifySize);
+
+    std::shared_ptr<Hccl::Buffer> constBuf = std::make_shared<Hccl::Buffer>(
+        reinterpret_cast<uintptr_t>(constMem), notifySize);
+
+    EXCEPTION_CATCH(
+        drainBuffer_ = std::make_unique<Hccl::LocalUbRmaBuffer>(constBuf, rdmaHandle),
+        return HCCL_E_PTR
+    );
+    HCCL_INFO("[UbMemTransport][%s] drainBuffer created: addr[0x%llx], size[%zu]",
+        __func__, static_cast<unsigned long long>(constBuf->GetAddr()), constBuf->GetSize());
+
     return HCCL_SUCCESS;
 }
 
@@ -273,6 +305,22 @@ void AicpuTsUboeUbgChannelHelper::BufferVecPack(Hccl::BinaryStream &binaryStream
     }
 }
 
+void AicpuTsUboeUbgChannelHelper::DrainBufferPack(Hccl::BinaryStream &binaryStream)
+{
+    // 只需交换常量buffer信息供对端读
+    HCCL_INFO("start pack drain buffer");
+    if (drainBuffer_ != nullptr) { // 非空的buffer，从buffer中获取 dto
+        std::unique_ptr<Serializable> dto = drainBuffer_->GetExchangeDto();
+        dto->Serialize(binaryStream);
+        HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack drain buffer dto %s", __func__, dto->Describe().c_str());
+    } else { // 空的buffer，dto所有字段为0(size=0)
+        ExchangeUbBufferDto exchangeDto;
+        exchangeDto.Serialize(binaryStream);
+        HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack drain buffer dto is null %s",
+            __func__, exchangeDto.Describe().c_str());
+    }
+}
+
 void AicpuTsUboeUbgChannelHelper::ConnVecPack(Hccl::BinaryStream &binaryStream)
 {
     binaryStream << connNum_;
@@ -299,6 +347,7 @@ void AicpuTsUboeUbgChannelHelper::SendDataSize()
     Hccl::BinaryStream binaryStream;
     NotifyVecPack(binaryStream);
     BufferVecPack(binaryStream, commonRes_.bufferVec);
+    DrainBufferPack(binaryStream);
     ConnVecPack(binaryStream);
 
     binaryStream.Dump(sendData_);
@@ -336,6 +385,7 @@ bool AicpuTsUboeUbgChannelHelper::RecvDataProcess()
     Hccl::BinaryStream binaryStream(recvData_);
     RmtBufferVecUnpackProc(notifyNum_, binaryStream, rmtNotifyVec_, UboeRmtBufType::NOTIFY);
     RmtBufferVecUnpackProc(bufferNum_, binaryStream, rmtBufferVec_, UboeRmtBufType::BUFFER);
+    RmtDrainBufferUnpackProc(binaryStream);
     return ConnVecUnpackProc(binaryStream);
 }
 
@@ -368,6 +418,23 @@ void AicpuTsUboeUbgChannelHelper::RmtBufferVecUnpackProc(u32 locNum, Hccl::Binar
             bufferVec.push_back(std::make_unique<Hccl::RemoteUbRmaBuffer>(rdmaHandle_, dto));
             HCCL_INFO("unpack buffer pos=%u, rmtRmaBuffer=%s", pos, bufferVec.back()->Describe().c_str());
         }
+    }
+}
+
+void AicpuTsUboeUbgChannelHelper::RmtDrainBufferUnpackProc(Hccl::BinaryStream &binaryStream)
+{
+    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] start unpack drain buffer", __func__);
+    ExchangeUbBufferDto dto;
+    dto.Deserialize(binaryStream);
+    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] unpack drain dto %s", __func__, dto.Describe().c_str());
+
+    if (dto.size == 0) {
+        rmtDrainBuffer_ = nullptr;
+        HCCL_WARNING("[AicpuTsUboeUbgChannelHelper::%s] unpack drain dto is null", __func__);
+    } else {
+        rmtDrainBuffer_ = make_unique<RemoteUbRmaBuffer>(rdmaHandle, dto);
+        HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] unpack drain buffer rmtDrainBuffer=%s",
+            __func__, rmtDrainBuffer_->Describe().c_str());
     }
 }
 
@@ -476,6 +543,38 @@ std::vector<char> AicpuTsUboeUbgChannelHelper::GetLocBufferUniqueIds(LocalBuffer
     return result;
 }
 
+std::vector<char> AicpuTsUboeUbgChannelHelper::GetDrainUniqueIds() const
+{
+    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] start get drain resource uniqueIds", __func__);
+    std::vector<char> result(0);
+    std::vector<char> uniqueId;
+
+    // drain notify UniqueId
+    if (drainNotify_ != nullptr) {
+        auto dto = drainNotify_->GetExchangeDto();
+        ExchangeUbBufferDto* rawDto = static_cast<ExchangeUbBufferDto*>(dto.get());
+        uniqueId = GetSingleRmtBufferUniqueId(rawDto->addr, rawDto->size, rawDto->tokenId, rawDto->tokenValue, rawDto->notifyId);
+        HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] %s", __func__, drainNotify_->Describe().c_str());
+    } else {
+        uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0, UINT32_MAX); // 填充一个空的buffer
+        HCCL_WARNING("[AicpuTsUboeUbgChannelHelper::%s] drainNotify_ null buffer", __func__);
+    }
+    result.insert(result.end(), uniqueId.begin(), uniqueId.end());
+
+    // drain buffer UniqueId
+    if (rmtDrainBuffer_ != nullptr) {
+        uniqueId = GetSingleRmtBufferUniqueId(rmtDrainBuffer_->GetAddr(), rmtDrainBuffer_->GetSize(),
+            rmtDrainBuffer_->GetTokenId(), rmtDrainBuffer_->GetTokenValue(), rmtDrainBuffer_->GetNotifyId());
+        HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] %s", __func__, rmtDrainBuffer_->Describe().c_str());
+    } else {
+        uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0, UINT32_MAX); // 填充一个空的buffer
+        HCCL_WARNING("[AicpuTsUboeUbgChannelHelper::%s] rmtDrainBuffer_ null buffer", __func__);
+    }
+    result.insert(result.end(), uniqueId.begin(), uniqueId.end());
+
+    return result;
+}
+
 std::vector<char> AicpuTsUboeUbgChannelHelper::GetConnUniqueIds()
 {
     HCCL_INFO("start packing all conn uniqueIds");
@@ -517,6 +616,9 @@ std::vector<char> AicpuTsUboeUbgChannelHelper::GetUniqueIdV2()
 
     auto rmtBufferUniqueIds = GetRmtBufferUniqueIds(rmtBufferVec_, UboeRmtBufType::BUFFER);
     binaryStream << rmtBufferUniqueIds;
+
+    auto drainUniqueIds = GetDrainUniqueIds();
+    binaryStream << drainUniqueIds;
 
     auto connUniqueIds = GetConnUniqueIds();
     binaryStream << connUniqueIds;
