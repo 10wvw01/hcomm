@@ -297,6 +297,7 @@ inline void TsdProcessOpenInit(rtNetServiceOpenArgs &openArgs, rtProcExtParam *e
 inline void RpingRoceAttrInit(u32 deviceId, HcclIpAddress ipAddr, u32 port, u32 nodeNum, u32 bufferSize, u32 sl, u32 tc,
                               PingInitAttr &initAttr)
 {
+    (void)port;
     u32 maxWrDepth = nodeNum * WR_DEPTH_MULTIPLE;
     maxWrDepth = (maxWrDepth > DEFAULT_OPBASE_MAX_SEND_WR) ? DEFAULT_OPBASE_MAX_SEND_WR : maxWrDepth;
 
@@ -344,6 +345,7 @@ inline void RpingRoceAttrInit(u32 deviceId, HcclIpAddress ipAddr, u32 port, u32 
 inline HcclResult RpingUbAttrInit(u32 deviceId, HcclIpAddress ipAddr, u32 port, u32 nodeNum, u32 bufferSize, u32 sl, u32 tc,
                               PingInitAttr &initAttr, std::map<Eid, uint32_t> eidmap)
 {
+    (void)port;
     u32 maxWrDepth = nodeNum * WR_DEPTH_MULTIPLE;
     maxWrDepth = (maxWrDepth > DEFAULT_OPBASE_MAX_SEND_WR) ? DEFAULT_OPBASE_MAX_SEND_WR : maxWrDepth;
 
@@ -614,6 +616,8 @@ inline void RemoveMapInfo(RpingInput *input, u32 targetNum,
 HcclResult PingMesh::RpingSendInitInfo(u32 deviceId, u32 port, HcclIpAddress ipAddr, PingInitInfo initInfo,
                                        std::shared_ptr<HcclSocket> socket)
 {
+    (void)port;
+    (void)socket;
     // 给当前线程添加名字
     SetThreadName("Hccl_PingMesh");
     // 等待client端发送的建链请求
@@ -1152,6 +1156,7 @@ HcclResult PingMesh::HccnRpingRemoveTarget(u32 deviceId, u32 targetNum, RpingInp
 
 HcclResult PingMesh::HccnRpingGetTarget(u32 deviceId, u32 targetNum, RpingInput *input, int *targetStat)
 {
+    (void)deviceId;
     CHK_PTR_NULL(input);
     CHK_PTR_NULL(targetStat);
     std::unique_lock<std::mutex> lock(socketMapsMtx_);

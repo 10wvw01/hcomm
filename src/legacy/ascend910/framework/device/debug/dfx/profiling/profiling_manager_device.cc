@@ -399,6 +399,7 @@ HcclResult ProfilingManager::AddProfInfoByStreamId(s32 streamId, const std::stri
 
 void TaskProfilingCallBack(void *userPtr, void *param, u32 length)
 {
+    (void)userPtr;
     if (UNLIKELY(param == nullptr)) {
         HCCL_ERROR("[ProfilingManager][%s]param is nullptr.", __func__);
         return;

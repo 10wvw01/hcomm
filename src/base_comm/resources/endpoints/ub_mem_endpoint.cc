@@ -45,24 +45,34 @@ HcclResult UbMemEndpoint::UnregisterMemory(void* memHandle)
 
 HcclResult UbMemEndpoint::MemoryExport(void *memHandle, void **memDesc, uint32_t *memDescLen)
 {
+    (void)memHandle;
+    (void)memDesc;
+    (void)memDescLen;
     HCCL_INFO("UbMemEndpoint MemoryExport is not supported");
     return HCCL_SUCCESS;
 }
 
 HcclResult UbMemEndpoint::MemoryImport(const void *memDesc, uint32_t descLen, HcommMem *outMem)
 {
+    (void)memDesc;
+    (void)descLen;
+    (void)outMem;
     HCCL_INFO("UbMemEndpoint MemoryImport is not supported");
     return HCCL_SUCCESS;
 }
 
 HcclResult UbMemEndpoint::MemoryUnimport(const void *memDesc, uint32_t descLen)
 {
+    (void)memDesc;
+    (void)descLen;
     HCCL_INFO("UbMemEndpoint MemoryUnimport is not supported");
     return HCCL_SUCCESS;
 }
 
 HcclResult UbMemEndpoint::GetAllMemHandles(void **memHandles, uint32_t *memHandleNum)
 {
+    (void)memHandles;
+    (void)memHandleNum;
     HCCL_INFO("UbMemEndpoint GetAllMemHandles is not supported");
     return HCCL_SUCCESS;
 }

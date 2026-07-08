@@ -297,6 +297,10 @@ int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst
 int32_t HcommBatchTransferOnThread(ThreadHandle thread, ChannelHandle channel,
     const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum)
 {
+    (void)thread;
+    (void)channel;
+    (void)transferDescs;
+    (void)transferDescNum;
 #ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(hcomm::PluginChannelBatchTransfer(channel, thread, transferDescs, transferDescNum,
@@ -920,6 +924,8 @@ int32_t HcommChannelFence(ChannelHandle channel)
 
 HcclResult HcclDfxRegOpInfo(HcclComm comm, void* hcclDfxOpInfo) // 兼容性接口，后续删除
 {
+    (void)comm;
+    (void)hcclDfxOpInfo;
     HCCL_WARNING("%s not support", __func__);
     return HCCL_SUCCESS;
 }
