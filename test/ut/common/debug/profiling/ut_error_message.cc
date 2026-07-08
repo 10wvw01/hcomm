@@ -29,7 +29,7 @@ HcclResult hrtMallocHost(void **hostPtr, u64 size);
 
 // 前向声明：避免引入 orion_adapter_rts.h（950平台，命名空间 Hccl 大写）
 namespace Hccl {
-void *HrtMalloc(u64 size, aclrtMemType_t memType);
+void *HrtMalloc(u64 size, int memType);  // memType 实际为 aclrtMemType_t，用 int 避免类型未声明
 void *HrtMallocHost(u64 size);
 }
 
