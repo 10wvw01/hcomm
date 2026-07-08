@@ -145,8 +145,8 @@ CcuResult CcuKernelMgr::Register(
     }
 
     currKernel_->FlushClosablePendingIfs(); // 处理未闭合的if
-    CCU_CHK_RET(PrepareConstValueResources());  // 记录翻译过程所需常量并申请对应资源
     CCU_CHK_RET(currKernel_->SelectDie()); // 先处理rep，后选择die
+    CCU_CHK_RET(PrepareConstValueResources());  // 记录翻译过程所需常量并申请对应资源
 
     CcuResult ret = AllocRes(resPack);
     if (ret != CcuResult::CCU_SUCCESS) {
@@ -323,12 +323,18 @@ static CcuResult AllocInstrRes(std::unique_ptr<CcuKernel> &kernel, const int32_t
 CcuResult CcuKernelMgr::PrepareConstValueResources()
 {
     // insGenerator统计rep中常量，并填写当前kernel的常量表，当前只有A6有对应处理，A5没有常量处理需求
-    auto repVec = currKernel_->GetRepSequence();
+    // todo：相关空指针校验检查
+    CCU_CHK_PTR_NULL(currKernel_);
+    const auto &repVec = currKernel_->GetRepSequence();
 
-    auto transDep = translators[currKernel_->GetDieId()][0]->GetTransDep();  // 此时未分配missionid，取0对应的transDep读取常量
+    const auto &translator = translators[currKernel_->GetDieId()][0];
+    CCU_CHK_PTR_NULL(translator);
+    const auto &transDep = translator->GetTransDep();  // 此时未分配missionid，取0对应的transDep读取常量
+    CCU_CHK_PTR_NULL(insGenePtr);
     for (uint32_t index = 0; index < repVec.size(); index++) {
-        auto curRepType = repVec[index]->Type();
+        const auto &curRepType = repVec[index]->Type();
         CcuRep::CcuRepBase* curRepPtr = repVec[index].get();
+        CCU_CHK_PTR_NULL(curRepPtr);
         HCCL_INFO("Current rep[%d] ptr[%p] repType[%d]", index, curRepPtr, curRepType);
  
         // 遍历每个rep，包括repBlock中的每个rep，将常量资源需求记录在currkernel中
