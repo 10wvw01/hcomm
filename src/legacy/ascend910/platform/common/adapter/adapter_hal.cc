@@ -125,18 +125,31 @@ HcclResult hrtHalEschedCreateGrp(unsigned int devId, unsigned int grpId, GROUP_T
 
 HcclResult hrtHalEschedCreateGrpEx(unsigned int devId, unsigned int *grpId, unsigned int threadNum, GROUP_TYPE type)
 {
+    (void)devId;
+    (void)grpId;
+    (void)threadNum;
+    (void)type;
     return HCCL_SUCCESS;
 }
 
 HcclResult hrtHalEschedSubscribeEvent(unsigned int devId, unsigned int grpId, unsigned int threadId,
     unsigned long long eventBitmap)
 {
+    (void)devId;
+    (void)grpId;
+    (void)threadId;
+    (void)eventBitmap;
     return HCCL_SUCCESS;
 }
 
 HcclResult hrtHalEschedWaitEvent(unsigned int devId, unsigned int grpId, unsigned int threadId, int timeout,
     struct event_info *event)
 {
+    (void)devId;
+    (void)grpId;
+    (void)threadId;
+    (void)timeout;
+    (void)event;
     return HCCL_SUCCESS;
 }
 
@@ -162,16 +175,21 @@ HcclResult hrtHalEschedRegisterAckFuncWithGrpid(unsigned int grpid, unsigned int
 
 HcclResult hrtHalDrvOpenIpcNotify(const char *name, struct drvIpcNotifyInfo *notify)
 {
+    (void)name;
+    (void)notify;
     return HCCL_SUCCESS;
 }
 
 HcclResult hrtHalDrvCloseIpcNotify(const char *name, struct drvIpcNotifyInfo *notify)
 {
+    (void)name;
+    (void)notify;
     return HCCL_SUCCESS;
 }
 
 HcclResult hrtHalDrvIpcNotifyRecord(const char *name)
 {
+    (void)name;
     return HCCL_SUCCESS;
 }
 
@@ -256,6 +274,10 @@ HcclResult hrtHalGrpQuery(GroupQueryCmdType cmd, void *inBuff, unsigned int inLe
 HcclResult hrtEschedQueryInfo(unsigned int devId, ESCHED_QUERY_TYPE type, struct esched_input_info *inPut,
     struct esched_output_info *outPut)
 {
+    (void)devId;
+    (void)type;
+    (void)inPut;
+    (void)outPut;
     return HCCL_SUCCESS;
 }
 
@@ -299,6 +321,8 @@ HcclResult hrtHalBindCgroup(BIND_CGROUP_TYPE bindType)
 
 HcclResult hrtDrvDeviceGetPhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId)
 {
+    (void)deviceLogicId;
+    (void)devicePhyId;
     return HCCL_SUCCESS;
 }
 
@@ -406,6 +430,8 @@ HcclResult hrtHalMemCtl(int type, void *input, size_t inputSize, void *output, s
 
 HcclResult hrtHalSensorNodeRegister(uint32_t devId, uint64_t *handle)
 {
+    (void)devId;
+    (void)handle;
 #ifdef CCL_KERNEL
     CHK_PTR_NULL(handle);
     if (UNLIKELY(!hccl::DlHalFunction::GetInstance().DlHalFunctionIsInit())) {
@@ -445,6 +471,8 @@ HcclResult hrtHalSensorNodeRegister(uint32_t devId, uint64_t *handle)
 
 HcclResult hrtHalSensorNodeUnregister(uint32_t devId, uint64_t handle)
 {
+    (void)devId;
+    (void)handle;
 #ifdef CCL_KERNEL
     if (DlHalFunction::GetInstance().dlHalSensorNodeUnregister == nullptr) {
         HCCL_ERROR("dlHalSensorNodeUnregister is nullptr, can not use dlHalSensorNodeUnregister");
@@ -486,6 +514,10 @@ halGeneralEventType_t TranslateEventType(HcclGeneralEventType assertion)
 
 HcclResult hrtHalSensorNodeUpdateState(uint32_t devId, uint64_t handle, int val, HcclGeneralEventType assertion)
 {
+    (void)devId;
+    (void)handle;
+    (void)val;
+    (void)assertion;
 #ifdef CCL_KERNEL
     if (DlHalFunction::GetInstance().dlHalSensorNodeUpdateState == nullptr) {
         HCCL_ERROR("dlHalSensorNodeUpdateState is nullptr, can not use dlHalSensorNodeUpdateState");

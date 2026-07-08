@@ -2316,6 +2316,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::InitDevicePrimaryNic(bool isMC2ReInit, bool isOneSidedTaskAndBackupInitA3)
     {
+        (void)isMC2ReInit;
         std::shared_ptr<HcclSocket> &devNicSocket = commPortConfig_.devNicListen.first;
         if (devNicSocket && !isOneSidedTaskAndBackupInitA3) {
             HcclNetDevCtx &devNicCtx = commPortConfig_.devNicListen.second;
@@ -2646,6 +2647,7 @@ namespace hccl
     HcclResult HcclCommunicator::AllGather(const std::string &tag, void *inputPtr, void *outputPtr, u64 inputCount,
                                            HcclDataType dataType, HcclRtStream stream, HcomCollOpInfo *opInfo)
     {
+        (void)opInfo;
         bool isCapture = StreamIsCapture(stream);
 
         bool aicpuUnfoldMode = false;
@@ -2959,6 +2961,7 @@ namespace hccl
                                            HcclDataType dataType, HcclReduceOp op, HcclRtStream stream,
                                            SyncMode syncMode, const HcomCollOpInfo *opInfo)
     {
+        (void)opInfo;
         CHK_RET(CheckSuspendingStatus());
         bool aicpuUnfoldMode = false;
         if (GetAicpuUnfoldConfig() == true &&
@@ -3734,6 +3737,7 @@ namespace hccl
     HcclResult HcclCommunicator::ReduceScatter(const std::string &tag, void *inputPtr, void *outputPtr, u64 count,
                                                HcclDataType dataType, HcclReduceOp op, HcclRtStream stream, HcomCollOpInfo *opInfo)
     {
+        (void)opInfo;
         CHK_RET(CheckSuspendingStatus());
         bool aicpuUnfoldMode = false;
         if (GetAicpuUnfoldConfig() == true &&
@@ -3849,6 +3853,7 @@ namespace hccl
                                                 const void *inputCounts, const void *inputDispls, void *outputPtr, u64 outputCount,
                                                 HcclDataType dataType, HcclReduceOp op, HcclRtStream stream, HcomCollOpInfo *opInfo)
     {
+        (void)opInfo;
         CHK_RET(CheckSuspendingStatus());
         if (userRankSize_ == 1) {
             // rankSize为1时，退化为ReduceScatter
@@ -4235,6 +4240,7 @@ namespace hccl
     HcclResult HcclCommunicator::RegressCalPreOp(AlltoAllOperator *&alltoAllOperator, const OpParam &opParam,
                                                  std::unique_ptr<PreProcessMetaInfo> &preMetaInfo, Stream &preProcessStream)
     {
+        (void)opParam;
         OpParam preProcessOpParam;
         HcclWorkflowMode mode = GetWorkflowMode();
         CHK_PRT_RET(mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_RESERVED, HCCL_ERROR("Invalid Workflow Mode[%d]", mode), HCCL_E_INTERNAL);
@@ -5329,6 +5335,8 @@ namespace hccl
 
     HcclResult HcclCommunicator::BuildAiRmaInfoParam(const std::string &newTag, const std::string &algName, const HcclCMDType opType)
     {
+        (void)algName;
+        (void)opType;
         HCCL_DEBUG("[HcclCommunicator][%s] Start prepare.", __func__);
         CHK_PTR_NULL(aiRMAInfoMem_);
         HcclAiRMAInfo *aiRMAInfoPtr = reinterpret_cast<HcclAiRMAInfo*>(aiRMAInfoMem_->ptr());
@@ -5451,6 +5459,7 @@ namespace hccl
     HcclResult HcclCommunicator::BuildOpTopoResTlvParam(const std::string &algName,
                                                         const std::vector<std::vector<std::vector<u32>>> &inputVectorInfo, DeviceMem &dstTlvDeviceMem, u64 &tlvLen)
     {
+        (void)algName;
         vector<u32> tlv;
         CommonTlv commonTlv;
         HCCL_DEBUG("[HcclCommunicator][BuildOpTopoResTlvParam] input vector size[%lu], group[%s].",
@@ -5477,6 +5486,7 @@ namespace hccl
     HcclResult HcclCommunicator::BuildOpTopoResVectorTlvParam(const std::string &algName,
                                                               const std::vector<std::vector<std::vector<std::vector<u32>>>> &inputVectorInfo, DeviceMem &dstTlvDeviceMem, u64 &tlvLen)
     {
+        (void)algName;
         vector<u32> tlv;
         CommonTlv commonTlv;
         HCCL_DEBUG("[HcclCommunicator][BuildOpTopoResVectorTlvParam] input vector size[%lu], group[%s]",
@@ -5504,6 +5514,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::BuildPairLinkCounter(const std::string &algName)
     {
+        (void)algName;
         constexpr u32 KEY_VALUE_TO_VECTOR_MODULUS = 2;
         if (pairLinkCounterDevice_.ptr() == nullptr) {
             u64 pairLinkCounterSize = pairLinkCounter_.size();
@@ -5526,6 +5537,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::BuildIsUsedRdmaRank(const std::string &algName)
     {
+        (void)algName;
         constexpr u32 KEY_VALUE_TO_VECTOR_MODULUS = 2;
         if (isUsedRdmaRankPairDevice_.ptr() == nullptr) {
             std::unordered_map<u32, bool> isUsedRdmaMap;
@@ -5550,6 +5562,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::BuildNicList(const std::string &algName)
     {
+        (void)algName;
         if (nicListDevice_.ptr() == nullptr) {
             u64 len = nicList_.size() * sizeof(u32);
             HCCL_DEBUG("[HcclCommunicator][BuildNicList] niclist size[%lu], group[%s]",
@@ -5563,6 +5576,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::BuildBridgeRank(const std::string &algName)
     {
+        (void)algName;
         if (bridgeRankDevice_.ptr() == nullptr) {
             std::vector<bool> isBridgeVector;
             CHK_RET(implAlg_->GetIsBridgeVector(isBridgeVector));
@@ -5688,6 +5702,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::BuildOpTopoResParam(const std::string &algName, const AlgResourceResponse &algResource)
     {
+        (void)algResource;
         opResPara_.topoInfo.userRank = userRank_;
         opResPara_.topoInfo.userRankSize = userRankSize_;
         opResPara_.topoInfo.deviceLogicId = deviceLogicId_;
@@ -5882,6 +5897,8 @@ namespace hccl
                                                      HcclRankRelationResV2 *&rankRelationResHostPtr, HcclRankRelationResV2 *&rankRelationResDevicePtr, bool isBackup,
                                                      bool isRetry)
     {
+        (void)isBackup;
+        (void)isRetry;
         HCCL_DEBUG("[%s]start to add RemoteRes with newtag[%s] and remoteRankId[%u] to list",
                    __func__, newTag.c_str(), usrRankId);
         if (rankTagRemoteRes_.find(usrRankId) == rankTagRemoteRes_.end() ||
@@ -6118,6 +6135,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::CopyHostAirmaInfoToDeviceParam(const std::string &newTag, const HcclCMDType opType, const rtStream_t aiCpuStream)
     {
+        (void)opType;
         HCCL_INFO("[HcclCommunicator][%s] Start prepare.", __func__);
         CHK_PTR_NULL(aiRMAInfoMem_);
         HcclAiRMAInfo *aiRMAInfoPtr = reinterpret_cast<HcclAiRMAInfo*>(aiRMAInfoMem_->ptr());
@@ -7212,6 +7230,7 @@ namespace hccl
         const AlgResourceResponse &algResource, const std::string &newTag, const rtStream_t &aicpuStream,
         const HcclCMDType opType, bool isCustom)
     {
+        (void)isCustom;
         HCCL_RUN_INFO("[%s] start to init group[%s] aicpu resources newTag[%s] local rankId[%u]",
                       __func__, identifier_.c_str(), newTag.c_str(), userRank_);
         isContextLaunched_ = true;
@@ -7422,6 +7441,7 @@ namespace hccl
     HcclResult HcclCommunicator::AicpuInitOpTilingDataBuf(const OpParam &opParam, const HcclCMDType &opType,
                                                           const std::string &kernelName, const AicpuOpTiling opTilingInfo, u64 dynamicDataSize)
     {
+        (void)kernelName;
         u32 opTilingDataSize = sizeof(struct OpTilingData) + dynamicDataSize;
 
         if (opTilingDataBuf_.ptr() == nullptr) {
@@ -7574,6 +7594,7 @@ namespace hccl
     HcclResult HcclCommunicator::AicpuKfcTilingDataLaunchIn(const OpParam &opParam, const DeviceMem &deviceContext,
                                                             const std::string &kernelName, const AicpuOpTiling opTilingInfo, u64 opTilingDataSize, bool isCustom)
     {
+        (void)opTilingInfo;
         HostMem opTilingDataMem = opTilingDataBuf_.range(0, opTilingDataSize);
         CHK_RET(SetNormalMode(dispatcher_));
         Stream &mainStream = const_cast<Stream &>(opParam.stream);
@@ -7794,6 +7815,8 @@ namespace hccl
     HcclResult HcclCommunicator::AicpuUnfoldKernelLaunch(void *inputPtr, void *outputPtr, const rtStream_t stm, u64 addr,
                                                          void *tilingDataPtr, u32 tilingDataSize, const std::string &kernelName, HcclWorkflowMode mode, const std::string &tag)
     {
+        (void)mode;
+        (void)tag;
         struct ApiParamDef
         {
             uint64_t x1; // 算子sendbuffer地址
@@ -7826,6 +7849,10 @@ namespace hccl
         u64 addr, void *tilingDataPtr, u32 tilingDataSize, const std::string &kernelName, HcclWorkflowMode mode,
         const std::string &tag, bool isCustom)
     {
+        (void)inputPtr;
+        (void)outputPtr;
+        (void)mode;
+        (void)tag;
         u64 context = addr;
         HCCL_INFO("[HcclCommunicator]context[%p] tilingDataPtr[%p] tilingData[%p]", context,
                   tilingDataPtr, tilingDataSize);
@@ -9109,6 +9136,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::GetTopoType(uint32_t netLayer, uint32_t topoInstId, CommTopo *topoType)
     {
+        (void)topoInstId;
         return rankGraph_.GetTopoType(netLayer, topoType);
     }
 

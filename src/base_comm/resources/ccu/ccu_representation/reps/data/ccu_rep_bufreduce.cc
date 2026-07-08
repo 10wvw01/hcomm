@@ -27,6 +27,7 @@ CcuRepBufReduce::CcuRepBufReduce(const std::vector<CcuBuf> &mem, uint16_t count,
 
 bool CcuRepBufReduce::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 
