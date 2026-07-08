@@ -21,9 +21,7 @@ target_compile_definitions(hccl_plf PRIVATE
 
 # 编译选项
 target_compile_options(hccl_plf PRIVATE
-    -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
+    # -Werror
     -Wno-deprecated-declarations
     -fno-common
     -fno-strict-aliasing

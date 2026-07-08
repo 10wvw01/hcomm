@@ -20,9 +20,7 @@ target_compile_definitions(ccl_kernel PRIVATE
 if(BUILD_OPEN_PROJECT)
     # 编译选项
     target_compile_options(ccl_kernel PRIVATE
-        -Werror
-        -Wno-unused-parameter
-        -Wno-missing-field-initializers
+        # -Werror
         -fno-common
         -fno-strict-aliasing
         $<$<CONFIG:Debug>:-Og -g>

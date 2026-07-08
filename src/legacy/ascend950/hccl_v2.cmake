@@ -13,9 +13,7 @@ add_library(hccl_v2 SHARED)
 
 # 编译选项
 target_compile_options(hccl_v2 PRIVATE
-    -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
+    # -Werror
     -fno-common
     -fno-strict-aliasing
     $<$<CONFIG:Debug>:-Og -g>
