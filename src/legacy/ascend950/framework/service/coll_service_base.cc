@@ -183,17 +183,25 @@ CollServiceBase::CollServiceBase(CommunicatorImpl *comm) : comm(comm)
 
 void CollServiceBase::AllocCommResource(void *mc2Tiling, void **commContext, const AcceleratorState& tilingAccelerator)
 {
+    (void)mc2Tiling;
+    (void)commContext;
+    (void)tilingAccelerator;
     THROW<NotSupportException>("AllocCommResource was not support in this mode.");
 }
 
 HcclResult CollServiceBase::AllocCollOpResource(CollOperator &op, const std::string &opAlgTag, void **addr)
 {
+    (void)op;
+    (void)opAlgTag;
+    (void)addr;
     HCCL_ERROR("[%s] was not support in this mode.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 void CollServiceBase::GetCcuTaskInfo(void *tilingData, void *ccuTaskGroup)
 {
+    (void)tilingData;
+    (void)ccuTaskGroup;
     THROW<NotSupportException>("GetCcuTaskInfo was not support in this mode.");
 }
 
@@ -348,6 +356,7 @@ CollServiceBase::~CollServiceBase()
 // 输入说明：string &opTag：通信域ID，唯一标记一个通信域
 bool CollServiceBase::IsAllTransportRecoveredReady(const std::string &opTag)
 {
+    (void)opTag;
     CHECK_NULLPTR(comm, "[CollServiceBase::IsAllTransportRecoveredReady] comm is nullptr!");
     auto op = comm->GetCurrentCollOperator();
     if (op->opMode == OpMode::OPBASE) {
@@ -361,6 +370,8 @@ bool CollServiceBase::IsAllTransportRecoveredReady(const std::string &opTag)
 
 HcclResult CollServiceBase::GetSnapShotDynamicBuf(CollOperator &op,BinaryStream &buf)
 {
+    (void)op;
+    (void)buf;
     HCCL_ERROR("[%s] not support.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
@@ -411,11 +422,13 @@ void CollServiceBase::AddCountTask(bool isHead)
 
 void CollServiceBase::ReLoadWithOpBasedMode(CollOperator &op)
 {
+    (void)op;
     THROW<NotSupportException>("ReLoadWithOpBasedMode was not support in this mode.");
 }
 
 void CollServiceBase::ReLoadWithOffloadMode(CollOperator &op)
 {
+    (void)op;
     THROW<NotSupportException>("ReLoadWithOffloadMode was not support in this mode.");
 }
 
@@ -456,6 +469,10 @@ void CollServiceBase::AllocQNotifyForSingleQ(const InsQueue &insQueue) const
 
 HcclResult CollServiceBase::GetAlgExecParam(bool clearEnable, u32 numBlocks, void *&commContext, u64 &len)
 {
+    (void)clearEnable;
+    (void)numBlocks;
+    (void)commContext;
+    (void)len;
     HCCL_ERROR("GetAlgExecParam was not support in this mode.");
     return HCCL_E_NOT_SUPPORT;
 }

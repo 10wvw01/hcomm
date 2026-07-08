@@ -1050,6 +1050,7 @@ HcclResult TransportP2p::SendMemMesgWithoutIpc(void *ptr, u64 size) const
 
 HcclResult TransportP2p::RecvMemMesgWithoutIpc(u64 &addr, u8 *memName, u64 &offset)
 {
+    (void)memName;
     HcclResult ret;
     std::string memAddr;
 

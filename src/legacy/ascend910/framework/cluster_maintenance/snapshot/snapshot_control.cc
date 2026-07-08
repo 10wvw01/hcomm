@@ -21,6 +21,7 @@ bool SnapshotControl::registered = false;
 
 uint32_t PreProcessCallback(int32_t devId, void *args)
 {
+    (void)args;
     HCCL_RUN_INFO("[Snapshot] PreProcess callback, devId[%d]", devId);
     HcclResult ret = SnapshotControl::GetInstance(devId).PreProcess();
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Snapshot] PreProcess fail, devId[%d].", devId), ret);
@@ -30,6 +31,7 @@ uint32_t PreProcessCallback(int32_t devId, void *args)
 
 uint32_t PostProcessCallback(int32_t devId, void *args)
 {
+    (void)args;
     HCCL_RUN_INFO("[Snapshot] PostProcess callback, devId[%d]", devId);
     HcclResult ret = SnapshotControl::GetInstance(devId).PostProcess();
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Snapshot] PostProcess fail, devId[%d].", devId), ret);
@@ -39,6 +41,7 @@ uint32_t PostProcessCallback(int32_t devId, void *args)
 
 uint32_t RecoveryCallback(int32_t devId, void *args)
 {
+    (void)args;
     HCCL_RUN_INFO("[Snapshot] Recovery callback, devId[%d]", devId);
     HcclResult ret = SnapshotControl::GetInstance(devId).Recovery();
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Snapshot] Recovery fail, devId[%d].", devId), ret);

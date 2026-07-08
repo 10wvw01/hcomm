@@ -80,6 +80,7 @@ u64 CollReduceScatterMeshDmaEliminationExecutor::CalcLoopMaxCount(const u32 unit
 
 bool CollReduceScatterMeshDmaEliminationExecutor::IsHugeData(const u64 curSize, OpParam *param)
 {
+    (void)param;
     // 只有server内通信，多QP哈希散列下不刷新子图
     bool hugeData = curSize > SDMA_SEND_MAX_SIZE;
     return hugeData;
@@ -87,6 +88,7 @@ bool CollReduceScatterMeshDmaEliminationExecutor::IsHugeData(const u64 curSize, 
 
 bool CollReduceScatterMeshDmaEliminationExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
 {
+    (void)curSize;
     bool smallData = totalSize <= HCCL_SMALL_COUNT_32_KB;
     return smallData;
 }

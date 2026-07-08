@@ -1413,6 +1413,7 @@ bool HcclCommunicator::IsEnableRoce()
 
     HcclResult HcclCommunicator::AddGroupTagInfo(const std::string &tag, bool isAiv)
     {
+        (void)tag;
         HCCL_PROFILER_ADD_GROUPRANK(identifier_, userRankSize_, userRank_);
         if (isAiv)
         {

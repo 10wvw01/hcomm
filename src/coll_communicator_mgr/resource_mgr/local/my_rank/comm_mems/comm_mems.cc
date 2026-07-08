@@ -46,6 +46,8 @@ CommMems::CommMems(uint64_t bufferSize)
 
 HcclResult CommMems::Add(void *addr, uint64_t len)
 {
+    (void)addr;
+    (void)len;
     return HCCL_SUCCESS;
 }
 

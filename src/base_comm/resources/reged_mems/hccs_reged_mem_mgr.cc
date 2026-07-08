@@ -36,6 +36,7 @@ HccsRegedMemMgr::~HccsRegedMemMgr()
 
 HcclResult HccsRegedMemMgr::RegisterMemory(HcommMem mem, const char *memTag, void **memHandle)
 {
+    (void)memTag;
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     CHK_RET(ValidateMemParams(mem, memHandle));
     HCCL_INFO("[%s] addr[%p] size[%u] start", __FUNCTION__, mem.addr, mem.size);
