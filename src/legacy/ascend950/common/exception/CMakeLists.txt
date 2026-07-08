@@ -7,16 +7,3 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
-if(TARGET hccl_v2)
-    target_sources(hccl_v2 PRIVATE
-            hccl_exception.cc
-            exception_defination.cc
-    )
-endif()
-
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
-    target_sources(ccl_kernel PRIVATE
-            hccl_exception.cc
-            exception_defination.cc
-    )
-endif()

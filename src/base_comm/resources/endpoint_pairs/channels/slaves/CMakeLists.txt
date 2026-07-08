@@ -10,7 +10,7 @@
 set(src_list
 )
 
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
+if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         ${src_list}
     )

@@ -9,11 +9,9 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set(src_list
-    ns_recovery_func_lite.cc
-    ns_recovery_lite.cc
 )
 
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
+if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         ${src_list}
     )

@@ -18,14 +18,6 @@ clone_cann_target(
     IGNORE_PROP LINK_LIBRARIES      # 忽略链接库属性
 )
 
-if(ASC_COMM_ENABLED)
-    target_compile_options(aicpu_custom PRIVATE
-        -Wno-unused-parameter
-        -Wno-missing-field-initializers
-        -Wno-ignored-qualifiers
-    )
-endif()
-
 # 链接库
 target_link_libraries(aicpu_custom PRIVATE
     $<BUILD_INTERFACE:intf_pub>
@@ -51,6 +43,13 @@ target_link_libraries(aicpu_custom PRIVATE
     -ldl
     -lpthread
 )
+if(ASC_COMM_AICPU_DATA_PLANE_ENABLED)
+    target_link_libraries(aicpu_custom PRIVATE
+        -Wl,--no-as-needed
+        ${ASC_COMM_AICPU_DATA_PLANE_TARGET}
+        -Wl,--as-needed
+    )
+endif()
 
 # 将 aicpu_custom.ini 转换为 json 格式
 add_custom_command(

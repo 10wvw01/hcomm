@@ -9,7 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
     ${CMAKE_CURRENT_SOURCE_DIR}/hcclCommDfx.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/hcclCommOp.cc
 )
 
 if(TARGET hcomm)
@@ -26,11 +25,9 @@ if(TARGET hcomm)
 endif()
 
 set(device_src_list
-    ${CMAKE_CURRENT_SOURCE_DIR}/hcclCommDfxLite.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/hcclCommOp.cc
 )
 
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
+if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         ${device_src_list}
     )

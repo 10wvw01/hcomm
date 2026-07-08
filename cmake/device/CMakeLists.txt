@@ -90,30 +90,15 @@ sign_file(
 )
 
 # 打包并签名：aicpu_hcomm.tar.gz
-# asc-comm 启用时：用 asc-comm 产出的 libccl_kernel.so + ccl_kernel.json 替换 hcomm 自建 ccl_kernel
-# asc-comm 未启用时：回退到 hcomm 自身构建的 ccl_kernel target
-if(ASC_COMM_ENABLED)
-    # asc-comm 以 add_subdirectory 纳入构建，ccl_kernel target 直接可用；
-    # json 为 asc-comm 的 ccl_kernel_json target 产物，走 FILES 打包。
-    set(_aicpu_hcomm_targets ccl_kernel ccl_kernel_plf)
-    set(_aicpu_hcomm_files ${ASC_COMM_INSTALLED_JSON})
-else()
-    set(_aicpu_hcomm_targets ccl_kernel ccl_kernel_plf)
-    set(_aicpu_hcomm_files "")
-endif()
+# ccl_kernel/ccl_kernel_json 始终由 hcomm 自建，承载 HCOMM 内置 AICPU kernel registry。
+# asc-comm 启用时只额外提供 libaicpu_data_plane.so，不接管 RunAicpuIndOpCommInit。
 pack_targets_and_files(
     OUTPUT_TARGET "pack_aicpu_hcomm"
     OUTPUT "aicpu_hcomm.tar.gz"
-    TARGETS ${_aicpu_hcomm_targets}
-    FILES ${_aicpu_hcomm_files}
+    TARGETS ccl_kernel ccl_kernel_plf
     MANIFEST "bin_hash.cfg"
     TAR_ROOT_DIR "aicpu_kernels_device"
 )
-# asc-comm 启用时，ccl_kernel.json 由 asc-comm 的 ccl_kernel_json target 产出，
-# pack 的 custom_target 需显式依赖它，否则 FILES 路径在 pack 执行时尚不存在。
-if(ASC_COMM_ENABLED)
-    add_dependencies(pack_aicpu_hcomm ccl_kernel_json)
-endif()
 sign_file(
     OUTPUT_TARGET sign_aicpu_hcomm
     INPUT "aicpu_hcomm.tar.gz"
@@ -146,17 +131,11 @@ install(FILES ${aicpu_hcomm_signed_file}
     COMPONENT hcomm
 )
 
-# asc-comm 启用时，ccl_kernel target 与 ccl_kernel.json 由 asc-comm 产出。
-# 除打进 aicpu_hcomm.tar.gz 外，还需作为散文件 install 到 devlib/device 与
-# aicpu/config，供 filelist.csv 安装到 x86_64-linux/devlib/device/libccl_kernel.so
-# 与 opp/built-in/op_impl/aicpu/config/ccl_kernel.json（与官方 run 包布局一致）。
-if(ASC_COMM_ENABLED)
-    install(TARGETS ccl_kernel
+# asc-comm 启用时，只安装纯数据面库。libccl_kernel.so 与 ccl_kernel.json 仍由
+# src/legacy/ascend910/framework/ccl_kernel.cmake 的 hcomm registry 路径安装。
+if(ASC_COMM_AICPU_DATA_PLANE_ENABLED)
+    install(TARGETS ${ASC_COMM_AICPU_DATA_PLANE_TARGET}
         LIBRARY DESTINATION ${INSTALL_DEVICE_LIBRARY_DIR} ${INSTALL_OPTIONAL}
-        COMPONENT hcomm
-    )
-    install(FILES ${ASC_COMM_INSTALLED_JSON}
-        DESTINATION ${INSTALL_CCL_KERNEL_JSON_DIR}/config ${INSTALL_OPTIONAL}
         COMPONENT hcomm
     )
 endif()

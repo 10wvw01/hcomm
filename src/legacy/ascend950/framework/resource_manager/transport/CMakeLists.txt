@@ -11,15 +11,8 @@ if(TARGET hccl_v2)
     target_sources(hccl_v2 PRIVATE
             mem_transport_manager.cc
             cnt_notify_res_helper.cc
-            mem_transport_callback.cc
             ub_memory_transport_mgr.cc
             ub_memory_transport_mgr.h
-    )
-endif()
-
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
-    target_sources(ccl_kernel PRIVATE
-            mem_transport_callback.cc
     )
 endif()
 

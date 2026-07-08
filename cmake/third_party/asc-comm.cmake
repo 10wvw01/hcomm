@@ -8,10 +8,11 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-# asc-comm 产出 A5 AICPU 数据面整套 libccl_kernel.so + ccl_kernel.json，
+# asc-comm 默认只产出 A5 AICPU 纯数据面库 libaicpu_data_plane.so。
+# HCOMM 内置 AICPU kernel registry（libccl_kernel.so + ccl_kernel.json）仍由 hcomm
+# 自身构建，避免 RunAicpuIndOpCommInit 等控制/资源初始化入口落入 asc-comm。
 # 以 add_subdirectory 方式纳入 device 构建（同进程），复用同一套 CANN 环境、
 # 工具链与 find_cann_package 结果，无需 ExternalProject 的变量透传 / acl_rt 兜底。
-# 该产物整体替换 hcomm 自身构建的 ccl_kernel target，打入 aicpu_hcomm.tar.gz。
 
 set(ENABLE_ASC_COMM "ON" CACHE STRING "Build asc-comm AICPU data plane: AUTO, ON, or OFF")
 set_property(CACHE ENABLE_ASC_COMM PROPERTY STRINGS AUTO ON OFF)
@@ -43,21 +44,22 @@ if(NOT ASC_COMM_SOURCE_PATH)
     endforeach()
 endif()
 
-set(ASC_COMM_ENABLED OFF)
+set(_asc_comm_enabled OFF)
+set(ASC_COMM_AICPU_DATA_PLANE_ENABLED OFF)
 if(_enable_asc_comm STREQUAL "ON")
     if(NOT ASC_COMM_SOURCE_PATH)
         message(FATAL_ERROR "[asc-comm] 未找到 asc-comm 源码目录，请通过 -DASC_COMM_SOURCE_PATH=<path> 指定")
     endif()
-    set(ASC_COMM_ENABLED ON)
+    set(_asc_comm_enabled ON)
 elseif(_enable_asc_comm STREQUAL "AUTO")
     if(ASC_COMM_SOURCE_PATH)
-        set(ASC_COMM_ENABLED ON)
+        set(_asc_comm_enabled ON)
     else()
         message(STATUS "[asc-comm] source dir not found, skip asc-comm AICPU data-plane build")
     endif()
 endif()
 
-if(NOT ASC_COMM_ENABLED)
+if(NOT _asc_comm_enabled)
     # 未启用 asc-comm 时，由 hcomm 自带的 hcomm_utils 提供三方 target
     include(${HCOMM_DIR}/cmake/hcomm_utils.cmake)
     return()
@@ -70,7 +72,7 @@ endif()
 # 以子工程方式纳入构建。asc-comm 的 fetch_cann_cmake.cmake 在非顶层
 # (PROJECT_SOURCE_DIR 已设) 时整体跳过，init_cann_project 因 CANN_PROJECT_INITED
 # 守卫跳过，find_cann_package 因 TOPLEVEL_PROJECT=OFF 被宏跳过 —— 直接复用 device
-# 已 find 的 acl_rt 等结果。ccl_kernel target 全局可见，供 device 打包 (TARGETS) 引用。
+# 已 find 的 acl_rt 等结果。
 #
 # hcomm_utils 统一由 asc-comm 这份提供：预先 include 让 include_guard(GLOBAL) 生效，
 # 避免 add_subdirectory 后 asc-comm CMakeLists.txt:50 重复 include 重复创建
@@ -93,7 +95,30 @@ add_subdirectory(${ASC_COMM_SOURCE_PATH} ${CMAKE_BINARY_DIR}/asc-comm-build)
 set(TOPLEVEL_PROJECT "${_asc_comm_saved_toplevel}")
 set(ENABLE_UNIFIED_BUILD "${_asc_comm_saved_unified}")
 
-# ccl_kernel.json 由 asc-comm 的 ccl_kernel_json custom_target 产出，路径固定为
-# asc-comm 子构建目录根，供 device 打包 (FILES) 引用。
-set(ASC_COMM_INSTALLED_JSON "${CMAKE_BINARY_DIR}/asc-comm-build/ccl_kernel.json"
-    CACHE FILEPATH "asc-comm built ccl_kernel.json path" FORCE)
+if(TARGET ccl_kernel OR TARGET ccl_kernel_json)
+    message(FATAL_ERROR
+        "[asc-comm] detected legacy ccl_kernel/ccl_kernel_json target from asc-comm. "
+        "Please update asc-comm so its AICPU data-plane target is aicpu_data_plane.")
+endif()
+if(NOT TARGET aicpu_data_plane)
+    message(FATAL_ERROR "[asc-comm] target aicpu_data_plane not found")
+endif()
+
+set(ASC_COMM_AICPU_DATA_PLANE_TARGET aicpu_data_plane CACHE STRING "asc-comm pure AICPU data-plane target" FORCE)
+set(ASC_COMM_AICPU_DATA_PLANE_ENABLED ON)
+
+function(hcomm_link_ccl_kernel_asc_comm_aicpu_data_plane)
+    if(NOT ASC_COMM_AICPU_DATA_PLANE_ENABLED OR NOT TARGET ccl_kernel)
+        return()
+    endif()
+    if(NOT TARGET ${ASC_COMM_AICPU_DATA_PLANE_TARGET})
+        message(FATAL_ERROR "[asc-comm] target ${ASC_COMM_AICPU_DATA_PLANE_TARGET} not found")
+    endif()
+
+    target_link_libraries(ccl_kernel PRIVATE
+        -Wl,--no-as-needed
+        ${ASC_COMM_AICPU_DATA_PLANE_TARGET}
+        -Wl,--as-needed
+    )
+    message(STATUS "[asc-comm] link ccl_kernel with ${ASC_COMM_AICPU_DATA_PLANE_TARGET}")
+endfunction()

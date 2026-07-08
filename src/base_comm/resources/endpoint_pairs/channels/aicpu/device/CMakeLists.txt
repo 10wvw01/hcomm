@@ -8,15 +8,10 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
-    aicpu_channel_process.cc
-    dev_aicpu_ts_channel_mgr.cc
-    dev_aicpu_ts_roce_channel.cc
     aicpu_ts_urma_channel_kernel.cc
-    dev_aicpu_ts_hccs_channel.cc
-    dev_aicpu_ts_roce_channel_v2.cc
 )
 
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
+if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         ${src_list}
     )

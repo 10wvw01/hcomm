@@ -9,10 +9,9 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set(src_list
-    dev_coll_comm_c_adpt.cc
 )
 
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
+if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         ${src_list}
     )
