@@ -223,6 +223,8 @@ public:
     }
     virtual HcclResult LaunchTasksEx(Stream &stream, std::vector<Stream> &subStreams)
     {
+        (void)stream;
+        (void)subStreams;
         return HCCL_SUCCESS;
     }
     virtual HcclResult LaunchAllTasks()
@@ -231,6 +233,9 @@ public:
     }
     virtual HcclResult ResetGraphCtx(bool enableCache, const std::string &key, bool useGraphConstructorV2)
     {
+        (void)enableCache;
+        (void)key;
+        (void)useGraphConstructorV2;
         return HCCL_SUCCESS;
     }
     virtual void SetNormalMode()
@@ -260,6 +265,7 @@ public:
 
     virtual HcclResult SetMultiQpMode(bool multiQpMode)
     {
+        (void)multiQpMode;
         return HCCL_SUCCESS;
     }
 

@@ -614,6 +614,7 @@ inline void PrintGroupErrorLog(const std::string &stageErrInfo, const std::strin
 void TaskExceptionHandler::PrintGroupErrorMessage(ErrorMessageReport &errorMessage, const TaskInfo &exceptionTaskInfo,
     string &groupRankContent, string &stageErrInfo)
 {
+    (void)exceptionTaskInfo;
     groupRankContent += "group:[";
     groupRankContent += std::string(errorMessage.group);
     groupRankContent += "], rankSize[";
@@ -1189,6 +1190,7 @@ std::pair<IpAddress, IpAddress> TaskExceptionHandler::GetAddrPairByChannelId(uin
 std::tuple<std::string, std::string, std::string, std::string> TaskExceptionHandler::GetCcuErrorIpInfo(
     [[maybe_unused]] uint32_t deviceId, uint16_t status, const TaskInfo& taskInfo)
 {
+    (void)status;
     std::string localServerId = "";
     std::string localIp = "";
     std::string remoteIp = "";

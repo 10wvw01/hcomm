@@ -651,6 +651,7 @@ HcclResult CommBase::CreateDestLink(const ErrContextPub &error_context, const Ma
 
 void CommBase::SetTransportParam(TransportPara &para, MachinePara &machinePara)
 {
+    (void)machinePara;
     std::chrono::milliseconds kdefaultTimeout = std::chrono::seconds(
         GetExternalInputHcclLinkTimeOut());
     para.isRootRank = subUserRankRoot_ == rank_ ? true : false;

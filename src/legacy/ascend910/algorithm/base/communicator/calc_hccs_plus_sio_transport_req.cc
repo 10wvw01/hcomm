@@ -27,6 +27,7 @@ HcclResult CalcHccsPlusSioTransportReq::CalcTransportRequest(const std::string &
     TransportMemType outputMemType, const CommParaInfo &commParaInfo,
     std::vector<SingleSubCommTransport> &commTransport, u32 subUserRankRoot)
 {
+    (void)subUserRankRoot;
     u32 ringSize = 2;
     commTransport.resize(ringSize);
 

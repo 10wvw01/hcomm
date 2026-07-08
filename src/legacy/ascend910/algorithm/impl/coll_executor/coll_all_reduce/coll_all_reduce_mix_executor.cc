@@ -99,6 +99,7 @@ HcclResult CollAllReduceMixExecutor::CalcLevel0CommInfo(TransportMemType inputTy
 
 bool CollAllReduceMixExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
 {
+    (void)totalSize;
     bool smallData = IsAllReduceSmallData(curSize);
     return smallData;
 }

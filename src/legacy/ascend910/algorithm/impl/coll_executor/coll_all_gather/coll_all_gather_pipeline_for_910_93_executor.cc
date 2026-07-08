@@ -392,6 +392,8 @@ std::vector<Slice> CollAllGatherPipelineFor91093Executor::PrepareSlicesL1(const 
     const SubCommInfo &level2CommInfo, const SubCommInfo &level1CommInfo, const SubCommInfo &level0CommInfo,
     u32 perDataSize, u64 inputMemSize) const
 {
+    (void)param;
+    (void)perDataSize;
     const u32 level0RankSize = level0CommInfo.localRankSize;
     const u32 level0ServerIndex = level0CommInfo.localRank;
     const u32 level1RankSize = level1CommInfo.localRankSize;
@@ -417,6 +419,8 @@ std::vector<Slice> CollAllGatherPipelineFor91093Executor::PrepareSlicesL2(const 
     const SubCommInfo &level2CommInfo, const SubCommInfo &level1CommInfo, const SubCommInfo &level0CommInfo,
     u32 perDataSize, u64 inputMemSize) const
 {
+    (void)param;
+    (void)perDataSize;
     const u32 level0RankSize = level0CommInfo.localRankSize;
     const u32 level0ServerIndex = level0CommInfo.localRank;
     const u32 level1RankSize = level1CommInfo.localRankSize;
@@ -437,6 +441,7 @@ HcclResult CollAllGatherPipelineFor91093Executor::PrepareSlicesL0(std::vector<st
     const OpParam &param, const SubCommInfo &level2CommInfo, const SubCommInfo &level1CommInfo,
     const SubCommInfo &level0CommInfo, u32 perDataSize, u64 inputMemSize)
 {
+    (void)perDataSize;
     const u32 level0RankSize = level0CommInfo.localRankSize;
     const u32 level1RankSize = level1CommInfo.localRankSize;
     const u32 level2RankSize = level2CommInfo.localRankSize;
@@ -467,6 +472,9 @@ HcclResult CollAllGatherPipelineFor91093Executor::PrepareUserMemSlices(std::vect
     const std::vector<std::vector<Slice>> &multRingsSlice, const OpParam &param, const SubCommInfo &level2CommInfo,
     const SubCommInfo &level1CommInfo, const SubCommInfo &level0CommInfo, u32 perDataSize, u64 inputMemSize)
 {
+    (void)level2CommInfo;
+    (void)level1CommInfo;
+    (void)level0CommInfo;
     CHK_PRT_RET(0 < param.DataDes.strideCount && param.DataDes.strideCount < param.DataDes.count,
         HCCL_ERROR("[CollAllGatherPipelineFor91093Executor][KernelRun]strideCount[%llu] is smaller than opCount[%llu]",
             param.DataDes.strideCount, param.DataDes.count),

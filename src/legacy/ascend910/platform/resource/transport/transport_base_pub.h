@@ -159,10 +159,12 @@ public:
     }
     virtual HcclResult ConnectAsync(u32& status)
     {
+        (void)status;
         return HCCL_SUCCESS;
     };
     virtual HcclResult ConnectQuerry(u32& status)
     {
+        (void)status;
         return HCCL_SUCCESS;
     };
 

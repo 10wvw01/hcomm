@@ -61,6 +61,7 @@ void AddDetourLink(NetInstance *innerNetInst, const DetourData &data,
                    const shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph,
                    const RankTableInfo *rankTable)
 {
+    (void)rankTable;
     vector<shared_ptr<PhyTopo::Link>> src2detVec = GetLinks(data.srcPhyPeerId, data.detourPhyPeerId, phyTopoGraph);
     vector<shared_ptr<PhyTopo::Link>> det2dstVec = GetLinks(data.detourPhyPeerId, data.dstPhyPeerId, phyTopoGraph);
     if (src2detVec.size() == 0 || det2dstVec.size() == 0) {

@@ -127,6 +127,8 @@ bool CollAllReduceMeshOpbaseSmallCountDeterministicExecutor::IsHugeData(const u6
 
 bool CollAllReduceMeshOpbaseSmallCountDeterministicExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
 {
+    (void)totalSize;
+    (void)curSize;
     // 选到本执行器必为小数据量
     return true;
 }
