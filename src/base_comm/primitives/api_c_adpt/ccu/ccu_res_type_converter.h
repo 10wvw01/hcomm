@@ -11,33 +11,34 @@
 #ifndef HCOMM_CCU_RES_TYPE_CONVERTER_H
 #define HCOMM_CCU_RES_TYPE_CONVERTER_H
 
+#include "ccu_res_defs.h"
 #include "ccu_types.h"
 #include "unified_platform/ccu/ccu_device/ccu_device_manager.h"
 
 namespace hcomm {
 
-inline CcuResult ConvertCcuResTypeToHcclResType(CcuResType ccuResType, Hccl::ResType &hcclResType)
+inline CcuResult ConvertCcuResTypeToHcclResType(HcommCcuResType ccuResType, Hccl::ResType &hcclResType)
 {
     switch (ccuResType) {
-        case CCU_RESTYPE_LOOP:
+        case HCOMM_CCU_RES_TYPE_LOOP:
             hcclResType = Hccl::ResType::LOOP;
             return CcuResult::CCU_SUCCESS;
-        case CCU_RESTYPE_BUFFER:
+        case HCOMM_CCU_RES_TYPE_CCU_BUF:
             hcclResType = Hccl::ResType::MS;
             return CcuResult::CCU_SUCCESS;
-        case CCU_RESTYPE_VARIABLE:
+        case HCOMM_CCU_RES_TYPE_VARIABLE:
             hcclResType = Hccl::ResType::XN;
             return CcuResult::CCU_SUCCESS;
-        case CCU_RESTYPE_ADDRESS:
+        case HCOMM_CCU_RES_TYPE_ADDRESS:
             hcclResType = Hccl::ResType::GSA;
             return CcuResult::CCU_SUCCESS;
-        case CCU_RESTYPE_EVENT:
+        case HCOMM_CCU_RES_TYPE_EVENT:
             hcclResType = Hccl::ResType::CKE;
             return CcuResult::CCU_SUCCESS;
-        case CCU_RESTYPE_THREAD:
+        case HCOMM_CCU_RES_TYPE_CCU_THREAD:
             hcclResType = Hccl::ResType::MISSION;
             return CcuResult::CCU_SUCCESS;
-        case CCU_RESTYPE_INSTRUCTION:
+        case HCOMM_CCU_RES_TYPE_INSTRUCTION:
             hcclResType = Hccl::ResType::INS;
             return CcuResult::CCU_SUCCESS;
         default:
@@ -45,29 +46,29 @@ inline CcuResult ConvertCcuResTypeToHcclResType(CcuResType ccuResType, Hccl::Res
     }
 }
 
-inline CcuResult ConvertHcclResTypeToCcuResType(Hccl::ResType hcclResType, CcuResType &ccuResType)
+inline CcuResult ConvertHcclResTypeToCcuResType(Hccl::ResType hcclResType, HcommCcuResType &ccuResType)
 {
     switch (static_cast<Hccl::ResType::Value>(hcclResType)) {
         case Hccl::ResType::LOOP:
-            ccuResType = CCU_RESTYPE_LOOP;
+            ccuResType = HCOMM_CCU_RES_TYPE_LOOP;
             return CcuResult::CCU_SUCCESS;
         case Hccl::ResType::MS:
-            ccuResType = CCU_RESTYPE_BUFFER;
+            ccuResType = HCOMM_CCU_RES_TYPE_CCU_BUF;
             return CcuResult::CCU_SUCCESS;
         case Hccl::ResType::XN:
-            ccuResType = CCU_RESTYPE_VARIABLE;
+            ccuResType = HCOMM_CCU_RES_TYPE_VARIABLE;
             return CcuResult::CCU_SUCCESS;
         case Hccl::ResType::GSA:
-            ccuResType = CCU_RESTYPE_ADDRESS;
+            ccuResType = HCOMM_CCU_RES_TYPE_ADDRESS;
             return CcuResult::CCU_SUCCESS;
         case Hccl::ResType::CKE:
-            ccuResType = CCU_RESTYPE_EVENT;
+            ccuResType = HCOMM_CCU_RES_TYPE_EVENT;
             return CcuResult::CCU_SUCCESS;
         case Hccl::ResType::MISSION:
-            ccuResType = CCU_RESTYPE_THREAD;
+            ccuResType = HCOMM_CCU_RES_TYPE_CCU_THREAD;
             return CcuResult::CCU_SUCCESS;
         case Hccl::ResType::INS:
-            ccuResType = CCU_RESTYPE_INSTRUCTION;
+            ccuResType = HCOMM_CCU_RES_TYPE_INSTRUCTION;
             return CcuResult::CCU_SUCCESS;
         default:
             return CcuResult::CCU_E_PARA;

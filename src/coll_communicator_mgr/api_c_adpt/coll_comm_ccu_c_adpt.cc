@@ -90,20 +90,20 @@ HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
     auto *myRank = collComm->GetMyRank();
     CHK_PTR_NULL(myRank);
 
+    auto oldInsHandle = myRank->GetCcuInstance();
+    if (oldInsHandle != 0) {
+        HCCL_ERROR("[%s] failed, commId[%s] already has ccu instance[%llu], "
+            "new instance[%llu] will not be assigned.",
+            __func__, commId.c_str(), oldInsHandle, insHandle);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+
     const auto devLogicId = collComm->GetDeviceLogicId();
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     if (ccuIns == nullptr) {
         HCCL_ERROR("[%s] failed, commId[%s] ccu instance[%llu] is not found.",
             __func__, commId.c_str(), insHandle);
         return HcclResult::HCCL_E_NOT_FOUND;
-    }
-
-    auto oldInsHandle = myRank->GetCcuInstance();
-    if (oldInsHandle != 0) {
-        HCCL_ERROR("[%s] failed, commId[%s] already has ccu instance[%llu], "
-            "new instance[%llu] will not be assigned.",
-            __func__, commId.c_str(), oldInsHandle, insHandle);
-        return HcclResult::HCCL_E_PARA;
     }
 
     myRank->SetCcuInstance(insHandle);
