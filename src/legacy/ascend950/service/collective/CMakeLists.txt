@@ -5,17 +5,7 @@ add_subdirectory(instruction)
 add_subdirectory(primitive)
 add_subdirectory(alg)
 
-if(TARGET hccl_v2)
-    target_sources(hccl_v2
-            PRIVATE
-            coll_operator.cc
-            coll_operator_check.cc
-    )
-endif()
-
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
+if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
-            coll_operator.cc
-            coll_operator_check.cc
     )
 endif()

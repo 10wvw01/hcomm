@@ -23,7 +23,7 @@ if(TARGET hcomm)
     )
 endif()
 
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
+if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/i_hccl_one_sided_service.cc
     )

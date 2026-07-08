@@ -9,15 +9,10 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set(src_list
-    aicpu_indop_process.cc
-    coll_comm_aicpu_mgr.cc
-    coll_comm_aicpu.cc
-    hccl_aicpu_hdc_handler.cc
-    coll_comm_aicpu_destroy_func.cc
     independent_op_aicpu_interface.cc
 )
 
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
+if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         ${src_list}
     )

@@ -7,21 +7,3 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
-if(TARGET hccl_v2)
-    target_sources(hccl_v2
-            PRIVATE
-            alg_topo_package_helper.cc
-            ins_executor.cc
-            ins_to_sqe_rule_v82.cc
-            ins_to_sqe_rule.cc
-    )
-endif()
-
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
-    target_sources(ccl_kernel PRIVATE
-            alg_topo_package_helper.cc
-            ins_executor.cc
-            ins_to_sqe_rule.cc
-            ins_to_sqe_rule_v82.cc
-    )
-endif()

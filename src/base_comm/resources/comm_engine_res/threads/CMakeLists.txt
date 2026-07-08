@@ -9,9 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 set(src_list
     cpu_ts_thread.cc
-    aicpu_ts_thread.cc
     aiv_thread.cc
-    thread.cc
 )
 
 
@@ -26,7 +24,7 @@ if(TARGET hcomm)
 endif()
 
 add_subdirectory(device)
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
+if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         ${src_list}
     )

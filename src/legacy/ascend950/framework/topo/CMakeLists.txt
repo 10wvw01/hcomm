@@ -14,15 +14,3 @@ add_subdirectory(rank_info_detect)
 if(PRODUCT_SIDE STREQUAL "host")
     add_subdirectory(topo_addr_info)
 endif()
-
-if(TARGET hccl_v2)
-    target_sources(hccl_v2 PRIVATE
-        virtual_topo.cc
-    )
-endif()
-
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
-    target_sources(ccl_kernel PRIVATE
-        virtual_topo.cc
-    )
-endif()

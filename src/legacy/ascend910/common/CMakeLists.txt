@@ -27,7 +27,7 @@ if(TARGET hcomm)
     )
 endif()
 
-if(TARGET ccl_kernel AND NOT ASC_COMM_ENABLED)
+if(TARGET ccl_kernel)
     target_include_directories(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/debug/
         ${CMAKE_CURRENT_SOURCE_DIR}/launch_device
