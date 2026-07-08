@@ -1042,6 +1042,8 @@ namespace hccl
                 }
                 rankIt.second.erase(tagIt);
             }
+            ibverbsLocalNotify_.erase(tag);
+            ibverbsRemoteNotify_.erase(tag);
             tagsRequiringHostCleanup_.erase(it);
         }
         return HCCL_SUCCESS;
@@ -5845,13 +5847,13 @@ namespace hccl
         DeviceMem localNotifyListMem;
         CHK_RET(CopyVectorToDeviceMem(len, localNotifyListMem, signalInfos));
         linkRoce->localNotifyList = reinterpret_cast<u64>(localNotifyListMem.ptr());
-        ibverbsLocalNotify_.emplace_back(std::move(localNotifyListMem));
+        ibverbsLocalNotify_[tagRemoteRes.tagRemoteResPtr->tag].emplace_back(std::move(localNotifyListMem));
 
         len = notifyAddrKey.size() * sizeof(AddrKey);
         DeviceMem remoteNotifyListMem;
         CHK_RET(CopyVectorToDeviceMem(len, remoteNotifyListMem, notifyAddrKey));
         linkRoce->remoteNotifyList = reinterpret_cast<u64>(remoteNotifyListMem.ptr());
-        ibverbsRemoteNotify_.emplace_back(std::move(remoteNotifyListMem));
+        ibverbsRemoteNotify_[tagRemoteRes.tagRemoteResPtr->tag].emplace_back(std::move(remoteNotifyListMem));
 
         HCCL_DEBUG("[%s] finish set localnotify & remotenotify info, notifyNum[%llu], linkNotifyNum[%llu]",
                    __func__, notifyNum, signalInfos.size());
