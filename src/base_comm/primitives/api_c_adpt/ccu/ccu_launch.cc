@@ -25,6 +25,7 @@
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
 
+#include "log.h"
 #include "thread.h"
 #include "rt_external.h"
 
@@ -40,6 +41,8 @@
 #include "ccu_assist_v1.h"
 
 #include "profiling_handler_lite.h"
+
+#include "acl/acl_rt.h"
 
 CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle *insHandle)
 {
@@ -70,12 +73,40 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
  * @return HcclResult 返回HcclResult类型的结果
  * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
  */
-CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle)
+CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle, int32_t devLogicId)
 {
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Destroy(insHandle));
+    // 获取当前线程的 DeviceId（线程变量）
+    const uint32_t threadDevId = HcclGetThreadDeviceId();
 
-    return CcuResult::CCU_SUCCESS;
+    // 获取当前线程实际的 DeviceId
+    int32_t currentDevId = -1;
+    bool isDiffDevId = false;
+    aclError aclRet = aclrtGetDevice(&currentDevId);
+    CHK_PRT_CONT(
+        aclRet != ACL_SUCCESS, HCCL_WARNING("[%s] aclrtGetDevice failed, devLogicId[%d]", __func__, devLogicId));
+
+    HCCL_INFO("[%s] devLogicId[%d], threadDevId[%d]", __func__, devLogicId, threadDevId);
+
+    // 先切换为目标 devLogicId
+    if (aclRet == ACL_SUCCESS && currentDevId != devLogicId) {
+        aclRet = aclrtSetDevice(devLogicId);
+        if (aclRet == ACL_SUCCESS) {
+            isDiffDevId = true;
+        } else {
+            HCCL_WARNING("[%s] aclrtSetDevice failed, devLogicId[%d]", __func__, devLogicId);
+        }
+    }
+
+    // 销毁 CcuInstance
+    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Destroy(insHandle);
+
+    /// 切换回原来的 DeviceId
+    if (isDiffDevId) {
+        aclRet = aclrtSetDevice(currentDevId);
+        CHK_PRT_CONT(
+            aclRet != ACL_SUCCESS, HCCL_WARNING("[%s] aclrtSetDevice failed, devLogicId[%d]", __func__, currentDevId));
+    }
+    return ret;
 }
 
 CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle)
