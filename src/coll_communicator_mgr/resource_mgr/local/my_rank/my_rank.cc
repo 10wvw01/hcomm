@@ -85,6 +85,8 @@ inline std::string GetCommProtocolEnumStr(CommProtocol protocol)
 
 } // namespace MyRankUtils
 
+extern thread_local int64_t gUsefulWorkTimeNs;
+
 namespace hccl {
 
 constexpr uint32_t UNREUSE_CHANNEL_IDX = 0xFFFFFFFF;
@@ -617,8 +619,16 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
     std::vector<int32_t> statusVec(channelNum, 0);
     int32_t* statusList = statusVec.data();
     uint32_t retryCount = 0;
+    bool firstCallDone = false;
+    std::chrono::steady_clock::time_point allPollStartTime;
     while (true) {
         HcclResult ret =  hcomm::ChannelProcess::ChannelGetStatus(channelHandles, channelNum, statusList);
+
+        if (!firstCallDone) {
+            allPollStartTime = std::chrono::steady_clock::now();
+            gUsefulWorkTimeNs = 0;
+            firstCallDone = true;
+        }
 
         // 卫语句：先处理异常情况
 
@@ -659,8 +669,15 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
         }
 
         // 4. 正常情况：所有通道连接成功
+        auto nowTime = std::chrono::steady_clock::now();
+        auto totalElapsedUs = std::chrono::duration_cast<std::chrono::microseconds>(nowTime - startTime).count();
+        auto totalPollElapsedUs = std::chrono::duration_cast<std::chrono::microseconds>(nowTime - allPollStartTime).count();
+        auto usefulWorkUs = gUsefulWorkTimeNs / 1000;
+        auto busyLoopUs = totalPollElapsedUs - usefulWorkUs;
+        HCCL_RUN_INFO("[memorize][host] all sockets done channelNum[%u] totalElapsed[%lld]us totalPollElapsed[%lld]us usefulWork[%lld]us busyLoop[%lld]us",
+            channelNum, totalElapsedUs, totalPollElapsedUs, usefulWorkUs, busyLoopUs);
         auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - startTime).count();
+            nowTime - startTime).count();
         HCCL_INFO("[%s] all channels connected successfully, channelNum[%u], elapsed[%lld]ms, retryCount[%u]",
             __func__, channelNum, elapsed, retryCount);
         break;
