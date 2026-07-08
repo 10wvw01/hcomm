@@ -14,8 +14,11 @@
 #include "common.h"
 #include "coll_comm_config_consistency.h"
 #include "socket/socket.h"
+#include "binary_stream.h"
+#include "rank_consistency_checker_v2.h"
 
 namespace hccl {
+constexpr u64 MAX_EXCHANGE_DATA_LEN_HDC = 2ULL * 1024;
 class ExchangeInfoMgr {
 public:
     ExchangeInfoMgr();
@@ -25,42 +28,19 @@ public:
         const HcclChannelDesc* channelDescs,
         const std::vector<HcommChannelDesc> &hcommDescs,
         uint32_t channelNum,
-        const std::vector<std::pair<u32, u32>> &newChannels,
         CollCommConfigConsistency &collCommConfigConsistency,
         CommEngine engine);
-    HcclResult CheckHcommInfo(
-        const HcclChannelDesc* channelDescs,
-        const std::vector<HcommChannelDesc> &hcommDescs,
+    HcclResult BatchExchangeUserInfos(
         const std::vector<Hccl::Socket*> &sockets,
         const std::vector<u32> &remoteRanks,
-        const std::vector<HcommSocketRole> &roles,
-        const std::vector<std::pair<u32, u32>> &newChannels,
-        bool isAsync);
-    HcclResult ExchangeUserInfo(
-        const std::vector<Hccl::Socket*> &sockets,
-        const std::vector<u32> &remoteRanks,
-        const std::vector<HcommSocketRole> &roles,
-        CollCommConfigConsistency &collCommConfigConsistency);
-    HcclResult ExchangeUserInfoAsync(
-        const std::vector<Hccl::Socket*> &sockets,
-        const std::vector<u32> &remoteRanks,
-        const std::vector<HcommSocketRole> &roles,
-        CollCommConfigConsistency &collCommConfigConsistency);
-    HcclResult BatchExchangeFixedData(
-        const std::vector<Hccl::Socket*> &sockets,
-        const std::vector<u32> &remoteRanks,
-        const std::vector<HcommSocketRole> &roles,
-        const u8 *sendData, u32 sendLen,
-        u8 *recvData, u32 recvLen, bool isAsync);
+        CollCommConfigConsistency &collCommConfigConsistency,
+        bool isAsync,
+        std::vector<CheckFrameV2> &remoteFrames);
     HcclResult WaitAllAsyncComplete(const std::vector<Hccl::Socket*> &sockets,
         const std::vector<u32> &remoteRanks);
-    HcclResult WaitActiveAsyncComplete(
-        const std::vector<Hccl::Socket*> &sockets,
-        const std::vector<u32> &remoteRanks,
-        const std::vector<HcommSocketRole> &roles,
-        const std::vector<u32> &remoteExchangeInfoLens,
-        u32 localExchangeInfoLen,
-        bool isFirstPass);
+private:
+    HcclResult PrepareExchangeData(CollCommConfigConsistency &collCommConfigConsistency);
+    uint8_t exchangeData_[MAX_EXCHANGE_DATA_LEN_HDC];
 };
 } // namespace hccl
 
