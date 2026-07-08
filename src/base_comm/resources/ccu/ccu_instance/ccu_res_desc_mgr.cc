@@ -51,7 +51,7 @@ size_t CcuResDesc::ResTypeIndex(Hccl::ResType resType)
 
 namespace hcomm {
 
-CcuResult CcuResDescMgr::Create(uint32_t dieId, CcuResDescHandle &handle)
+CcuResult CcuResDescMgr::Create(uint32_t dieId, HcommCcuResDescHandle &handle)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
 
@@ -67,7 +67,7 @@ CcuResult CcuResDescMgr::Create(uint32_t dieId, CcuResDescHandle &handle)
     return CcuResult::CCU_SUCCESS;
 }
 
-const CcuResDesc *CcuResDescMgr::Get(CcuResDescHandle handle) const
+const CcuResDesc *CcuResDescMgr::Get(HcommCcuResDescHandle handle) const
 {
     std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
@@ -79,7 +79,7 @@ const CcuResDesc *CcuResDescMgr::Get(CcuResDescHandle handle) const
     return it->second.get();
 }
 
-CcuResult CcuResDescMgr::Destroy(CcuResDescHandle handle)
+CcuResult CcuResDescMgr::Destroy(HcommCcuResDescHandle handle)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
@@ -92,7 +92,7 @@ CcuResult CcuResDescMgr::Destroy(CcuResDescHandle handle)
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuResDescMgr::SetResNum(CcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum)
+CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
@@ -104,7 +104,7 @@ CcuResult CcuResDescMgr::SetResNum(CcuResDescHandle handle, Hccl::ResType resTyp
     return it->second->SetResNum(resType, resNum);
 }
 
-CcuResult CcuResDescMgr::QueryResNum(CcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const
+CcuResult CcuResDescMgr::QueryResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const
 {
     std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
