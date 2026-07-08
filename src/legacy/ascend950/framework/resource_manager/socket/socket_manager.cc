@@ -230,7 +230,7 @@ void SocketManager::ServerInit(PortData &localPort)
     if (success) {
         HCCL_RUN_INFO("[SocketManager::%s] Local %s listen the port %u success", __func__, localPort.Describe().c_str(), serverListenPort);
     } else {
-        string msg = StringFormat("[SocketManager::%s] Local %s listen the port %u failed, maybe other process be listen it", __func__, localPort.Describe().c_str(), serverListenPort);
+        string msg = StringFormat("[SocketManager::%s] Local %s failed to listen on port %u, maybe another process is listening on it", __func__, localPort.Describe().c_str(), serverListenPort);
         MACRO_THROW(InvalidParamsException, msg);
     }
     serverSocketMap[localPort] = std::move(serverSocket);

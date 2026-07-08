@@ -266,7 +266,7 @@ HcclResult CheckDieValid(const char *funcName, const int32_t devLogicId, const u
     const std::array<bool, MAX_CCU_IODIE_NUM> &dieEnableFlags)
 {
     CHK_PRT_RET(dieId >= MAX_CCU_IODIE_NUM,
-        HCCL_ERROR("[%s] failed, dieId[%u] is invalid, shoudle be in [0-%u), devLogicId[%d].",
+        HCCL_ERROR("[%s] failed, dieId[%u] is invalid, should be in [0-%u), devLogicId[%d].",
             funcName, dieId, MAX_CCU_IODIE_NUM, devLogicId),
         HcclResult::HCCL_E_PARA);
 
