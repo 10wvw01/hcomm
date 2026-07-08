@@ -164,7 +164,7 @@ HcclResult MyRank::TryInitCcuInstance()
     resDesc.dieId = CCU_ALL_IODIE;
     resDesc.insType = ccuInsType;
     constexpr uint32_t descNum = 1;
-    auto ccuInitRet = HcommCcuInsCreate(static_cast<void *>(&resDesc),
+    auto ccuInitRet = HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc),
         descNum, &ccuInsHandle_);
     // ccu驱动拉起失败，直接回退至aicpu ts
     if (ccuInitRet == CcuResult::CCU_E_DRV_BUSY) {
