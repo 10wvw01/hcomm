@@ -134,6 +134,7 @@ u64 CollReduceScatterDeterExecutor::CalcLoopMaxCount(const u32 unitSize)
 
 bool CollReduceScatterDeterExecutor::IsHugeData(const u64 curSize, OpParam *param)
 {
+    (void)param;
     // 只有server内通信，多QP哈希散列下不刷新子图
     bool hugeData = curSize > SDMA_SEND_MAX_SIZE;
     return hugeData;
@@ -141,6 +142,7 @@ bool CollReduceScatterDeterExecutor::IsHugeData(const u64 curSize, OpParam *para
 
 bool CollReduceScatterDeterExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
 {
+    (void)curSize;
     bool smallData = false;
     if (topoAttr_.deviceType == DevType::DEV_TYPE_910_93) {
         smallData = true;

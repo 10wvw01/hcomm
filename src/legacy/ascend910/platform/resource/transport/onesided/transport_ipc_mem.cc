@@ -146,7 +146,7 @@ HcclResult TransportIpcMem::FillRmaBufferSlice(const HcclBuf &localMem, const Hc
     remoteRmaBufferSlice.addr =
         static_cast<void *>(static_cast<u8 *>(remoteBuffer->GetDevAddr()) + remoteDataOffSet);
     remoteRmaBufferSlice.len = byteSize;
-    std::shared_ptr<RmaBuffer> temp(remoteBuffer, [](RmaBuffer* p){}); // 在外部进行删除操作，内部不能用智能指针进行生命周期管理
+    std::shared_ptr<RmaBuffer> temp(remoteBuffer, [](RmaBuffer* p){(void)p;}); // 在外部进行删除操作，内部不能用智能指针进行生命周期管理
     remoteRmaBufferSlice.rmaBuffer = temp;
     remoteRmaBufferSlice.memType = remoteBuffer->GetMemType();
     HCCL_INFO("[TransportIpcMem][FillRmaBufferSlice] Local address before mapping is [%p], after mapping is [%p]."
@@ -219,12 +219,14 @@ HcclResult TransportIpcMem::FillRmaBufferSlice(const RmaOpMem &localMem, const R
 
 HcclResult TransportIpcMem::SetSocket(const std::shared_ptr<HcclSocket> &socket)
 {
+    (void)socket;
     HCCL_INFO("TransportIpcMem doesn't need to set socket");
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportIpcMem::Connect(s32 timeoutSec)
 {
+    (void)timeoutSec;
     HCCL_INFO("TransportIpcMem doesn't need to connect socket");
     return HCCL_SUCCESS;
 }
@@ -299,6 +301,7 @@ HcclResult TransportIpcMem::Read(
 
 HcclResult TransportIpcMem::AddOpFence(const rtStream_t &stream)
 {
+    (void)stream;
     HCCL_INFO("TransportIpcMem doesn't need to add op fence");
     return HCCL_SUCCESS;
 }
@@ -330,6 +333,7 @@ HcclResult TransportIpcMem::GetMemInfo(u32 &lkey, u32 &rkey, HcclBuf &localMem, 
 HcclResult TransportIpcMem::GetTransInfo(HcclQpInfoV2 &qpInfo, u32 *lkey, u32 *rkey, HcclBuf *localMem,
     HcclBuf *remoteMem, u32 num)
 {
+    (void)qpInfo;
     CHK_PTR_NULL(lkey);
     CHK_PTR_NULL(rkey);
     CHK_PTR_NULL(localMem);
@@ -348,6 +352,7 @@ HcclResult TransportIpcMem::GetTransInfo(HcclQpInfoV2 &qpInfo, u32 *lkey, u32 *r
 
 HcclResult TransportIpcMem::WaitOpFence(const rtStream_t &stream)
 {
+    (void)stream;
     HCCL_DEBUG("TransportIpcMem doesn't need to wait fence");
     return HCCL_SUCCESS;
 }
@@ -355,6 +360,9 @@ HcclResult TransportIpcMem::WaitOpFence(const rtStream_t &stream)
 HcclResult TransportIpcMem::BatchWrite(const std::vector<MemDetails> &remoteMems,
     const std::vector<MemDetails> &localMems, Stream &stream)
 {
+    (void)remoteMems;
+    (void)localMems;
+    (void)stream;
     HCCL_ERROR("TransportIpcMem doesn't support BatchWrite");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -362,6 +370,9 @@ HcclResult TransportIpcMem::BatchWrite(const std::vector<MemDetails> &remoteMems
 HcclResult TransportIpcMem::BatchRead(const std::vector<MemDetails> &localMems,
     const std::vector<MemDetails> &remoteMems, Stream &stream)
 {
+    (void)localMems;
+    (void)remoteMems;
+    (void)stream;
     HCCL_ERROR("TransportIpcMem doesn't support BatchRead");
     return HCCL_E_NOT_SUPPORT;
 }
@@ -369,6 +380,9 @@ HcclResult TransportIpcMem::BatchRead(const std::vector<MemDetails> &localMems,
 HcclResult TransportIpcMem::AddOpFence(const MemDetails &localFenceMem, const MemDetails &remoteFenceMem,
     Stream &stream)
 {
+    (void)localFenceMem;
+    (void)remoteFenceMem;
+    (void)stream;
     HCCL_ERROR("TransportIpcMem doesn't support AICPU AddOpFence");
     return HCCL_E_NOT_SUPPORT;
 }

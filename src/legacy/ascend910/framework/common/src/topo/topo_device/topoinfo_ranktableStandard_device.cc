@@ -45,50 +45,70 @@ HcclResult TopoinfoRanktableStandard::Init()
 
 HcclResult TopoinfoRanktableStandard::GetSelfClusterInfo(HcclCommParams &params)
 {
+    (void)params;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableStandard::GetClusterInfo(hccl::HcclCommParams &params,
     hccl::RankTable_t &rankTable)
 {
+    (void)params;
+    (void)rankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 HcclResult TopoinfoRanktableStandard::GetClusterInfo(RankTable_t &clusterInfo)
 {
+    (void)clusterInfo;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableStandard::ParserClusterInfo(hccl::HcclCommParams &params, hccl::RankTable_t &rankTable)
 {
+    (void)params;
+    (void)rankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableStandard::GetHcomInfo(hccl::HcclCommParams &params, hccl::RankTable_t &rankTable)
 {
+    (void)params;
+    (void)rankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableStandard::GetServerList(const nlohmann::json &obj, u32 objIndex,
     hccl::RankTable_t &rankTable, u32 serverNum)
 {
+    (void)obj;
+    (void)objIndex;
+    (void)rankTable;
+    (void)serverNum;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableStandard::GetSingleServer(const nlohmann::json &serverListObj, u32 objIndex,
     hccl::RankTable_t &rankTable)
 {
+    (void)serverListObj;
+    (void)objIndex;
+    (void)rankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableStandard::GetCloudHcomInfo(hccl::HcclCommParams &params, hccl::RankTable_t &rankTable,
     const std::string &identify, u32 &rank)
 {
+    (void)params;
+    (void)rankTable;
+    (void)identify;
+    (void)rank;
     return HCCL_E_NOT_SUPPORT;
 }
 
 
 HcclResult TopoinfoRanktableStandard::GetSortClouldRankList(hccl::RankTable_t &rankTable)
 {
+    (void)rankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -96,30 +116,51 @@ HcclResult TopoinfoRanktableStandard::GetSortClouldRankList(hccl::RankTable_t &r
 HcclResult TopoinfoRanktableStandard::GetSingleGroupDeviceCount(nlohmann::json &obj, u32 objIndex,
     hccl::RankTable_t &rankTable, u32 &deviceNum)
 {
+    (void)obj;
+    (void)objIndex;
+    (void)rankTable;
+    (void)deviceNum;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableStandard::GetLabSingleGroup(nlohmann::json &obj, u32 objIndex, hccl::HcclCommParams &params,
     hccl::RankTable_t &rankTable, u32 instanceNum)
 {
+    (void)obj;
+    (void)objIndex;
+    (void)params;
+    (void)rankTable;
+    (void)instanceNum;
     return HCCL_E_NOT_SUPPORT;
 }
 
 
 HcclResult TopoinfoRanktableStandard::GetGroupList(hccl::HcclCommParams &params, hccl::RankTable_t &rankTable)
 {
+    (void)params;
+    (void)rankTable;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableStandard::GetInstanceList(nlohmann::json &instanceList, hccl::HcclCommParams &params,
     hccl::RankTable_t &rankTable, u32 instanceNum, u32 deviceNum)
 {
+    (void)instanceList;
+    (void)params;
+    (void)rankTable;
+    (void)instanceNum;
+    (void)deviceNum;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableStandard::GetCloudDevList(nlohmann::json &instanceList, u32 podIndex,
     nlohmann::json &deviceList, std::string &serverId, u32 &serverIdx)
 {
+    (void)instanceList;
+    (void)podIndex;
+    (void)deviceList;
+    (void)serverId;
+    (void)serverIdx;
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -127,10 +168,18 @@ HcclResult TopoinfoRanktableStandard::GetDevList(nlohmann::json &instanceList, u
     nlohmann::json &deviceList, hccl::HcclCommParams &params, hccl::RankTable_t &rankTable,
     std::string &serverId, u32 &serverIdx)
 {
+    (void)instanceList;
+    (void)podIndex;
+    (void)deviceList;
+    (void)params;
+    (void)rankTable;
+    (void)serverId;
+    (void)serverIdx;
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TopoinfoRanktableStandard::GetDeployMode(bool &cloudFlag) const
 {
+    (void)cloudFlag;
     return HCCL_E_NOT_SUPPORT;
 }

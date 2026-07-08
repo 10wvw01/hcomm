@@ -61,6 +61,7 @@ HcclResult DevAicpuTsHccsChannel::SetTransportMachinePara(hccl::MachinePara &mac
 HcclResult DevAicpuTsHccsChannel::Create(const void *blob, u64 blobBytes,
     const HcommDeviceInfo &deviceInfo, ChannelHandle &outHandle)
 {
+    (void)deviceInfo;
     CHK_PTR_NULL(blob);
     if (blobBytes < sizeof(HcclChannelHccsRes)) {
         HCCL_ERROR("[DevAicpuTsHccsChannel][Create] blob too small[%llu]",
