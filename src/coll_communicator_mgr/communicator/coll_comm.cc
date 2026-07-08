@@ -57,11 +57,6 @@ CollComm::~CollComm()
 
     CHK_PRT(HcclBinaryUnLoad());
     
-    // fullMode collComm正常析构，rankgraph_在fullMode下是自己new的，需要释放
-    if (rankgraph_ != nullptr) {
-        delete rankgraph_;
-        rankgraph_ = nullptr;
-    }
     CollCommMgr::GetInstance()->UnRegisteCollComm(this); 
     HCCL_INFO("[CollComm][~CollComm] collComm deinit");
     // dpu的兜底上报 - 异常退出时捕获异常避免二次崩溃
@@ -70,6 +65,9 @@ CollComm::~CollComm()
         DECTOR_TRY_CATCH("CollComm", hcclCommDfx_->ReportAllTasks(false));
     }
     (void)DestroyAicpuComm();
+    myRank_.reset();
+    rankgraph_ = nullptr;
+    rankGraphOwner_.reset();
 }
 
 HcclResult CollComm::ValidateConfig(const HcclCommConfig *config)
