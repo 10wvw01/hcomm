@@ -42,6 +42,8 @@
 
 namespace hcomm {
 
+static bool g_deviceResetCallbackRegistered = false;
+
 HcommResMgr& HcommResMgr::GetInstance(const uint32_t devicePhyId)
 {
     static std::array<bool, MAX_MODULE_DEVICE_NUM + 1> isInitialized{false};
@@ -128,13 +130,17 @@ static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *arg
     }
 }
 
-__attribute__((constructor)) void RegisterDeviceResetCallback()
+void HcommResMgr::RegisterDeviceResetCallback()
 {
+    if (g_deviceResetCallbackRegistered) {
+        return;
+    }
     aclError ret = aclrtRegDeviceStateCallback("hcomm_res_mgr", OnDeviceResetPre, nullptr);
     if (ret != ACL_SUCCESS) {
         HCCL_WARNING("[RegisterDeviceResetCallback] aclrtRegDeviceStateCallback failed, ret[%d]", ret);
         return;
     }
+    g_deviceResetCallbackRegistered = true;
     HCCL_INFO("[RegisterDeviceResetCallback] aclrtRegDeviceStateCallback success");
 }
 
