@@ -37,6 +37,7 @@
 #include "ccu_assist_v1.h"
 
 
+// Deprecated: legacy internal CCU instance creation path.
 CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, CcuInsHandle *insHandle)
 {
     CCU_CHK_PTR_NULL(resDesc);
