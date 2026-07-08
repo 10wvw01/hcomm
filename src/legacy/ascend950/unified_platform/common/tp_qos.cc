@@ -102,7 +102,7 @@ uint32_t TpQosResolveQosSlGroupIdx(const uint32_t qos, const uint32_t numGroups)
     return (qos * numGroups) / slPolicy8;
 }
 
-bool TpQosGetDscpByQosFromHccnCfg(const uint32_t devPhyId, const uint8_t qos, const uint8_t &dscpOut)
+bool TpQosGetDscpByQosFromHccnCfg(const uint32_t devPhyId, uint8_t qos, uint8_t &dscpOut)
 {
     struct RaInfo info {};
     info.mode = NETWORK_OFFLINE;
