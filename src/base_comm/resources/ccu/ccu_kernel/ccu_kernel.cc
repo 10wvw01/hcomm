@@ -53,13 +53,15 @@ template <typename T>
 T CcuKernel::CreateResAssist(
     std::array<std::vector<T>, CCU_MAX_IODIE_NUM> &resRecord)
 {
-    constexpr uint32_t dieId = 0; // 先填个预留的dieId，后续分配
+    // kernel确认die之前默认为0，需要刷新资源
+    // 确认die之后按实际使用die分配资源
+    const uint32_t dieId = GetDieId();
     resRecord[dieId].emplace_back(this);
     auto& item = resRecord[dieId].back();
     item.Reset(resRecord[dieId].size(), dieId);
 
-    HCCL_INFO("[CcuKernel][CreateResAssist] resRecord[dieId].size[%u] typeid[%s]",
-            resRecord[dieId].size(), typeid(T).name());
+    HCCL_INFO("[CcuKernel][CreateResAssist] resRecord[%u].size[%u] typeid[%s].",
+        dieId, resRecord[dieId].size(), typeid(T).name());
 
     return item;
 }
