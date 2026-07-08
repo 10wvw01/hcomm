@@ -952,11 +952,6 @@ void UbLocalNotify::Post(const Stream &stream) const
 {
 }
 
-std::unique_ptr<Serializable> UbLocalNotify::GetExchangeDto()
-{
-    return nullptr;
-}
-
 void UbLocalNotify::ReleaseResource() const
 {
 }
