@@ -58,6 +58,7 @@ HcclResult RankGraphV2::GetLinks(uint32_t netLayer, uint32_t srcRank, uint32_t d
 
 HcclResult RankGraphV2::GetRankGraphInfo(GraphType type, void **graph, uint32_t *len)
 {
+    (void)type;
     return pImpl->GetRankGraphInfo(graph, len);
 }
 

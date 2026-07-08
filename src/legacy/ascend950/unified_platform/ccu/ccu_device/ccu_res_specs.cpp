@@ -66,6 +66,7 @@ static CcuVersion CheckCcuVersion()
 
 static bool CheckDieEnable(const int32_t devLogicId, const uint32_t devPhyId, const uint8_t dieId)
 {
+    (void)devPhyId;
     auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
     CHECK_NULLPTR(tlvHandle, StringFormat("[%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
     struct CustomChannelInfoIn  inBuff;
@@ -126,6 +127,7 @@ static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, con
 static CcuResSpecInfo CheckResSpecifications(const int32_t devLogicId, const uint32_t devPhyId,
     const uint8_t dieId, const CcuVersion ccuVersion)
 {
+    (void)devPhyId;
     auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
     CHECK_NULLPTR(tlvHandle, StringFormat("[%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
     struct CustomChannelInfoIn  inBuff;

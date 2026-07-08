@@ -781,6 +781,7 @@ void ProfilingHandler::GetCcuGroupInfo(const TaskInfo &taskInfo, const CcuProfil
 
 void ProfilingHandler::DumpCcuGroupInfo(const MsprofCcuGroupInfo &ccuGroupInfo) const
 {
+    (void)ccuGroupInfo;
     if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
@@ -1280,6 +1281,11 @@ void ProfilingHandler::ReportHcclMC2CommInfoLog(const Stream &kfcStream, const S
                                              const std::vector<Stream *> &aicpuStreams, const std::string &id,
                                              RankId myRank, u32 rankSize, RankId rankInParentComm) const
 {
+    (void)kfcStream;
+    (void)id;
+    (void)myRank;
+    (void)rankSize;
+    (void)rankInParentComm;
     if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
@@ -1333,6 +1339,10 @@ void ProfilingHandler::ReportHcclMC2CommInfoLog(const u32 kfcStreamId,
                             const std::vector<u32> &aicpuStreamsId, const std::string &id,
                             RankId myRank, u32 rankSize, RankId rankInParentComm) const
 {
+    (void)kfcStreamId;
+    (void)myRank;
+    (void)rankSize;
+    (void)rankInParentComm;
     if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }

@@ -87,6 +87,8 @@ bool CollAllReduceMeshOpbasePipelineExecutor::IsHugeData(const u64 curSize)
 
 bool CollAllReduceMeshOpbasePipelineExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
 {
+    (void)totalSize;
+    (void)curSize;
     return false;
 }
 

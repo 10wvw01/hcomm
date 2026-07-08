@@ -26,12 +26,14 @@ UboeUbgEndpointHelper::UboeUbgEndpointHelper(const EndpointDesc &endpointDesc)
 
 HcclResult UboeUbgEndpointHelper::ServerSocketListen(const uint32_t port)
 {
+    (void)port;
     HCCL_INFO("%s is not supported", __func__);
     return HCCL_SUCCESS;
 }
 
 HcclResult UboeUbgEndpointHelper::ServerSocketStopListen(const uint32_t port)
 {
+    (void)port;
     HCCL_INFO("%s is not supported", __func__);
     return HCCL_SUCCESS;
 }
