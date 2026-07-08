@@ -184,6 +184,14 @@ TEST_F(UrmaEndpointTest, Ut_When_IsCtxHandleValid_InvalidatedHandle_Expect_False
     EXPECT_FALSE(endpoint->IsCtxHandleValid());
 }
 
+TEST_F(UrmaEndpointTest, Ut_When_IsCtxHandleValid_ConstObj_Expect_False)
+{
+    auto endpoint = std::make_unique<UrmaEndpoint>(endpointDesc);
+    endpoint->ctxHandle_ = nullptr;
+    const UrmaEndpoint* constEndpoint = endpoint.get();
+    EXPECT_FALSE(constEndpoint->IsCtxHandleValid());
+}
+
 TEST_F(UrmaEndpointTest, Ut_When_GetAsyncEvents_CtxHandleInvalidated_Expect_HCCL_E_INTERNAL)
 {
     auto endpoint = std::make_unique<UrmaEndpoint>(endpointDesc);
