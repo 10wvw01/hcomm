@@ -212,10 +212,10 @@ private:
     HcclResult LaunchSqeTasks_(const SqeArrayInfo &sqeArrayInfo);
 
     // 刷新下发WQE, 并刷新对应的DbSqe
-    HcclResult RefreshWqeTasks_(const size_t arrayIdx, const uint64_t* baseAddrs, const uint64_t* memSizes,
+    HcclResult RefreshWqeTasks_(WqeTaskArrayInfo &wqeTaskArrayInfo, const uint64_t* baseAddrs, const uint64_t* memSizes,
         const uint32_t count);
-    HcclResult LaunchWqeTasks_(const size_t arrayIdx);
-    HcclResult RefreshDbSqe_(const size_t arrayIdx);
+    HcclResult LaunchWqeTasks_(WqeTaskArrayInfo &wqeTaskArrayInfo);
+    HcclResult RefreshDbSqe_(WqeTaskArrayInfo &wqeTaskArrayInfo);
 
     // 根据AddrRefreshInfo刷新WQE/SQE地址字段
     HcclResult RefreshTaskAddr_(uint32_t& addrLow, uint32_t& addrHigh, const AddrRefreshInfo& addrRefreshInfo,
@@ -264,6 +264,9 @@ private:
 
     // 每个UbTransportLiteImplHandle 每段动态内存 对应的token信息
     std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>> tokenInfosMap_;
+
+    // 合并task-level config debug日志打印判断 (构造cache entry时设置)
+    bool isTaskConfigDebug_ = false;
 };
 
 } // namespace hcomm
