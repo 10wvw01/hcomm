@@ -14,6 +14,7 @@
 #include "local_ub_rma_buffer.h"
 #include "task_param.h"
 #include "virtual_topo.h"
+#include "ub_local_notify.h"
 
 namespace Hccl {
 
@@ -93,6 +94,7 @@ private:
     MemoryBuffer GetRmtCntNotifyMemBuffer(const WithNotifyIn &withNotify);
 
     static constexpr u64 NORMAL_NOTIFY_VAL = 1;
+    static constexpr u64 LARGE_PAGE_MEMORY_MIN_SIZE = 2 * 1024 * 1024;
 
     MAKE_ENUM(UbStatus, INIT, SEND_SIZE, RECV_SIZE, SEND_DATA, RECV_DATA, SEND_FIN, RECV_FIN, PROCESS_DATA, SET_READY, READY)
     UbStatus ubStatus{UbStatus::INIT};
@@ -116,6 +118,9 @@ private:
     std::vector<CommMem>         remoteUserMems_;     // 内存基本信息缓存
     std::vector<std::string>     memInfoCopies_;          // 储存 Tag 字符串副本
     std::vector<char*>           memInfoPointers_;        // Tag 缓存
+    std::unique_ptr<Hccl::UbLocalNotify>                        drainNotify_;       // 本端常量1 buffer
+    std::unique_ptr<Hccl::LocalUbRmaBuffer>                     drainBuffer_;       // 本端drain notify
+    std::unique_ptr<Hccl::RemoteUbRmaBuffer>                    rmtDrainBuffer_;    // 对端常量1 buffer
 
     HcclResult SendDataSize();
     HcclResult RecvDataSize();
