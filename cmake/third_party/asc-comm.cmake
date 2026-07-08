@@ -115,6 +115,7 @@ function(hcomm_link_ccl_kernel_asc_comm_aicpu_data_plane)
         message(FATAL_ERROR "[asc-comm] target ${ASC_COMM_AICPU_DATA_PLANE_TARGET} not found")
     endif()
 
+    target_compile_definitions(ccl_kernel PRIVATE HCOMM_AICPU_DATA_PLANE_EXTERNAL)
     target_link_libraries(ccl_kernel PRIVATE
         -Wl,--no-as-needed
         ${ASC_COMM_AICPU_DATA_PLANE_TARGET}

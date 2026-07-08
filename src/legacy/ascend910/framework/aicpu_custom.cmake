@@ -44,6 +44,7 @@ target_link_libraries(aicpu_custom PRIVATE
     -lpthread
 )
 if(ASC_COMM_AICPU_DATA_PLANE_ENABLED)
+    target_compile_definitions(aicpu_custom PRIVATE HCOMM_AICPU_DATA_PLANE_EXTERNAL)
     target_link_libraries(aicpu_custom PRIVATE
         -Wl,--no-as-needed
         ${ASC_COMM_AICPU_DATA_PLANE_TARGET}

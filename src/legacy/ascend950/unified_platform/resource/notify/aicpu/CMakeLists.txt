@@ -7,3 +7,19 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
+if(TARGET hccl_v2)
+    target_sources(hccl_v2
+            PRIVATE
+            notify_lite.cc
+            cnt_nto1_notify_lite.cc
+            cnt_1ton_notify_lite.cc
+    )
+endif()
+
+if(TARGET ccl_kernel AND NOT ASC_COMM_AICPU_DATA_PLANE_ENABLED)
+    target_sources(ccl_kernel PRIVATE
+            notify_lite.cc
+            cnt_nto1_notify_lite.cc
+            cnt_1ton_notify_lite.cc
+    )
+endif()
