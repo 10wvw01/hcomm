@@ -28,6 +28,7 @@
 - [HcommTransferType](HcommTransferType.md)
 - [HcommBatchTransferDesc](HcommBatchTransferDesc.md)
 - [HcommChannelDesc](HcommChannelDesc.md)  
+- [HcommSocketRole](HcommSocketRole.md)
 - [HcclComm](../../comm_mgr_c/data_type_definition/HcclComm.md)  
 - [HcclHeterogMode](HcclHeterogMode.md)  
 - [HcclMemHandle](HcclMemHandle.md)  
