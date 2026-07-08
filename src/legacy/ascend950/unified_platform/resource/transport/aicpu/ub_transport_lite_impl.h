@@ -74,7 +74,9 @@ public:
     // 子类独有方法，支持所有操作类型，用于aicpu场景批量下发任务
     void BatchTransferAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt,
                         const std::vector<TransferOp> &transferOp, const std::vector<uint32_t> &notifyIdxs, const StreamLite &stream);
-
+    
+    void Drain(const StreamLite &stream) override;
+    
     HcclResult BuildLocRmaBufferLite(const uintptr_t addr, const size_t size, RmaBufferLite &rmaBufferLite) override;
     HcclResult Fence();
 
@@ -105,7 +107,7 @@ private:
         }
     };
 
-     struct LocUbBufLite {
+    struct LocUbBufLite {
         u64         addr;
         u64         size;
         u32         tokenId;
@@ -113,6 +115,19 @@ private:
         std::string Describe() const
         {
             return StringFormat("LocUbBufLite[addr=0x%llx, size=0x%llx]", addr, size);
+        }
+    };
+
+    struct DrainNotify {
+        u64         addr;
+        u64         size;
+        u32         tokenId;
+        u32         tokenValue;
+        u32         notifyId;
+        std::string Describe() const
+        {
+            return StringFormat("DrainNotify[addr=0x%llx, size=0x%llx, tokenId=%u, tokenValue=%u, notifyId=%u]",
+                addr, size, tokenId, tokenValue, notifyId);
         }
     };
 
@@ -137,6 +152,9 @@ private:
     RmtRmaBufSliceLite GetRmtRmaBufSliceLite(const RmaBufferLite &lite) const;
 
     std::vector<std::unique_ptr<NotifyLite>> locNotifyVec;
+    
+    DrainNotify drainNotify_{};
+    RmtUbBufLite rmtDrainBuffer_{};
 
     // N秒快恢需要清理的两个资源
     std::vector<std::vector<char>> connUniqueIdVec;
@@ -155,6 +173,8 @@ private:
     void ParseRmtBufferVec(std::vector<char> &data, RmaUbBufType rmtType);
  
     void ParseLocBufferMap(std::vector<char> &data);
+
+    void ParseDrainResource(std::vector<char> &data);
 
     void ParseConnVec(std::vector<char> &data);
 
