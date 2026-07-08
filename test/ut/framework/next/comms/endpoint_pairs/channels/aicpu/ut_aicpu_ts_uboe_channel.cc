@@ -251,6 +251,9 @@ TEST_F(AicpuTsUboeChannelTest, Ut_H2DResPack_Packs_Data) {
     auto rmtBufPtr = std::make_unique<Hccl::RemoteUbRmaBuffer>(fe.GetRdmaHandle());
     ch.rmtBufferVec_.push_back(std::move(rmtBufPtr));
 
+    ch.drainNotify_ = std::make_unique<Hccl::FakeUbLocalNotify>(fe.GetRdmaHandle(), true);
+    ch.rmtDrainBuffer_ = std::make_unique<Hccl::RemoteUbRmaBuffer>(fe.GetRdmaHandle());
+
     Hccl::IpAddress ipAddress = fe.GetIpAddress();
     Hccl::DevUbUboeConnection uboeConn(fe.GetRdmaHandle(), ipAddress, ipAddress, Hccl::OpMode::OPBASE, true,
         Hccl::HrtUbJfcMode::STARS_POLL, ipAddress, ipAddress);
@@ -615,4 +618,24 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_BuildBufferFail_Expect_Retu
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
 
     GlobalMockObject::verify();
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_SendRecvData_ReturnsCorrectData)
+{
+    FakeEndpoint fe;
+    AicpuTsUboeChannel ch(ep, desc);
+
+    ch.drainNotify_ = std::make_unique<Hccl::FakeUbLocalNotify>(fe.GetRdmaHandle(), true);
+    ch.rmtDrainBuffer_ = std::make_unique<FakeRemoteUbRmaBuffer>(fakeRdma, 0x2000, 8192, HCCL_MEM_TYPE_HOST, "user_buffer");
+
+    ch.SendDataSize();
+
+    ch.recvData_ = ch.sendData_;
+
+    ch.RecvDataProcess();
+
+    EXPECT_EQ(ch.rmtDrainBuffer_.addr, 0x2000);
+    EXPECT_EQ(ch.rmtDrainBuffer_.size, 8192);
+    EXPECT_EQ(ch.rmtDrainBuffer_.memType, HCCL_MEM_TYPE_HOST);
+    EXPECT_STREQ(ch.rmtDrainBuffer_.memInfo, "user_buffer");
 }
