@@ -34,6 +34,7 @@ CcuRepWrite::CcuRepWrite(const CcuTransport &transport, Memory rem, Memory loc, 
 
 bool CcuRepWrite::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     this->instrId = instrId;
     translated    = true;
 

@@ -247,11 +247,14 @@ HcclResult TopoInfoRanktableParser::LoadString(const std::string &string)
 
 HcclResult TopoInfoRanktableParser::GetClusterInfo(RankTable_t &clusterInfo)
 {
+    (void)clusterInfo;
     return HCCL_SUCCESS;
 }
 HcclResult TopoInfoRanktableParser::GetClusterInfo(hccl::HcclCommParams &params,
     hccl::RankTable_t &rankTable)
 {
+    (void)params;
+    (void)rankTable;
     return HCCL_SUCCESS;
 }
 
@@ -282,6 +285,7 @@ HcclResult TopoInfoRanktableParser::LoadFileInit(std::string &rankTableM)
 
 HcclResult TopoInfoRanktableParser::SetIsInterSuperPodRetryEnable(bool isRetryEnable)
 {
+    (void)isRetryEnable;
     return HCCL_SUCCESS;
 }
 

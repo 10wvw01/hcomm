@@ -89,6 +89,8 @@ std::string AlltoAllFullMeshSymmetricMemory::GetStreamIndexString()
 void AlltoAllFullMeshSymmetricMemory::UpdateCurrRankRecvInfo(u32 roundIdx, u32 side, u32 destRank,
     ReadDataBlock& readInfo)
 {
+    (void)roundIdx;
+    (void)side;
     const ZCopySendRecvInfo& sendRecvInfo = *sendRecvInfoPtr_;
     u64 recvLen = sendRecvInfo.localRecvLength[destRank];
     u64 userOutOffset = sendRecvInfo.localRecvOffset[destRank];
@@ -377,6 +379,7 @@ HcclResult AlltoAllFullMeshSymmetricMemory::RunGroupFullMeshAlltoall(u32 roundId
 
 HcclResult AlltoAllFullMeshSymmetricMemory::RunSDMATasks(u32 roundIdx, u32 groupRankSize, u32 leftRankSize)
 {
+    (void)leftRankSize;
     UpdatePartialCommunicationRankSet(roundIdx, groupRankSize, partialCommRankSet_);
     CHK_RET(RunGroupFullMeshAlltoall(roundIdx));
     return HCCL_SUCCESS;

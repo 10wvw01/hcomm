@@ -28,6 +28,8 @@ Transport::Transport(TransportType type, TransportPara& para,
                      const TransportDeviceP2pData &transDevP2pData,
                      const TransportDeviceIbverbsData &transDevIbverbsData) : type_(type)
 {
+    (void)transDevP2pData;
+    (void)transDevIbverbsData;
     DispatcherPub* dispatcher = reinterpret_cast<DispatcherPub*>(const_cast<HcclDispatcher>(dispatcherPtr));
     if (type == TransportType::TRANS_TYPE_IBV_EXP) {
         pimpl_ = new (std::nothrow) TransportIbverbs(dispatcher, notifyPool, machinePara, para.timeout);
@@ -667,6 +669,11 @@ HcclResult Transport::GetSpecificNotify(HcclSignalInfo& notifyInfo, bool& isVali
 HcclResult Transport::HcclBatchRead(const TransportDeviceNormalData &ibvData, struct MemDetails *localMems,
     struct MemDetails *remoteMems, u32 memNum, u64 &dbInfo)
 {
+    (void)ibvData;
+    (void)localMems;
+    (void)remoteMems;
+    (void)memNum;
+    (void)dbInfo;
 #ifdef CCL_KERNEL
     return TransportDeviceIbverbs::HnsPostSend(ibvData, localMems, remoteMems, memNum, HcclWrOpCode::HCCL_WR_RDMA_READ,
         dbInfo);
@@ -684,6 +691,11 @@ HcclResult Transport::SetDeviceUnavailable(u32 deviceId)
 HcclResult Transport::HcclBatchWrite(const TransportDeviceNormalData &ibvData,
     struct MemDetails *localMems, struct MemDetails *remoteMems, u32 memNum, u64 &dbInfo)
 {
+    (void)ibvData;
+    (void)localMems;
+    (void)remoteMems;
+    (void)memNum;
+    (void)dbInfo;
 #ifdef CCL_KERNEL
     return TransportDeviceIbverbs::HnsPostSend(ibvData, localMems, remoteMems, memNum,
         HcclWrOpCode::HCCL_WR_RDMA_WRITE, dbInfo);

@@ -563,12 +563,15 @@ HcclResult AicpuTsUboeUbgChannelHelper::Resume()
 
 HcclResult AicpuTsUboeUbgChannelHelper::NotifyRecord(const uint32_t remoteNotifyIdx)
 {
+    (void)remoteNotifyIdx;
     HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUboeUbgChannelHelper::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
 {
+    (void)localNotifyIdx;
+    (void)timeout;
     HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
@@ -576,18 +579,28 @@ HcclResult AicpuTsUboeUbgChannelHelper::NotifyWait(const uint32_t localNotifyIdx
 HcclResult AicpuTsUboeUbgChannelHelper::WriteWithNotify(void *dst, const void *src, const uint64_t len,
     uint32_t remoteNotifyIdx)
 {
+    (void)dst;
+    (void)src;
+    (void)len;
+    (void)remoteNotifyIdx;
     HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUboeUbgChannelHelper::Write(void *dst, const void *src, uint64_t len)
 {
+    (void)dst;
+    (void)src;
+    (void)len;
     HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AicpuTsUboeUbgChannelHelper::Read(void *dst, const void *src, uint64_t len)
 {
+    (void)dst;
+    (void)src;
+    (void)len;
     HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
