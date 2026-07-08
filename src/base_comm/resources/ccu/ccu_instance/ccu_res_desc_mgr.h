@@ -17,6 +17,7 @@
 #include <shared_mutex>
 #include <unordered_map>
 
+#include "ccu_res_defs.h"
 #include "ccu_device_res.h"
 
 namespace Hccl {
@@ -43,17 +44,17 @@ namespace hcomm {
 
 class CcuResDescMgr {
 public:
-    CcuResult Create(uint32_t dieId, CcuResDescHandle &handle);
-    const CcuResDesc *Get(CcuResDescHandle handle) const;
-    CcuResult Destroy(CcuResDescHandle handle);
-    CcuResult SetResNum(CcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum);
-    CcuResult QueryResNum(CcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const;
+    CcuResult Create(uint32_t dieId, HcommCcuResDescHandle &handle);
+    const CcuResDesc *Get(HcommCcuResDescHandle handle) const;
+    CcuResult Destroy(HcommCcuResDescHandle handle);
+    CcuResult SetResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum);
+    CcuResult QueryResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const;
     CcuResult Deinit();
 
 private:
     mutable std::shared_timed_mutex descMapMutex_;
-    CcuResDescHandle nextHandle_{0};
-    std::unordered_map<CcuResDescHandle, std::unique_ptr<CcuResDesc>> descMap_{};
+    HcommCcuResDescHandle nextHandle_{0};
+    std::unordered_map<HcommCcuResDescHandle, std::unique_ptr<CcuResDesc>> descMap_{};
 };
 
 } // namespace hcomm
