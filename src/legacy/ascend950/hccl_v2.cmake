@@ -72,8 +72,6 @@ target_include_directories(hccl_v2 PRIVATE
     ${HCOMM_DIR}/src/base_comm/resources/hccp/orion/hcomm_dev/inc/network
     # base_comm 公共头文件
     ${HCOMM_DIR}/src/base_comm/common
-    # coll_communicator_mgr 桥接头文件
-    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/rank_graph_builder
     # 外部依赖
     ${HCOMM_DIR}/externel_depends/tsch
 )
