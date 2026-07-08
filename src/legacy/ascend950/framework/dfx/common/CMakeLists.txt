@@ -9,17 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 if(TARGET hccl_v2)
     target_sources(hccl_v2 PRIVATE
-            task_info.cc
-            global_mirror_tasks.cc
-            mirror_task_manager.cc
             mc2_global_mirror_tasks.cc
-    )
-endif()
-
-if(TARGET ccl_kernel)
-    target_sources(ccl_kernel PRIVATE
-            task_info.cc
-            global_mirror_tasks.cc
-            mirror_task_manager.cc
     )
 endif()

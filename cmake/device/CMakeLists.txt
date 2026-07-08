@@ -43,8 +43,10 @@ find_cann_package(securec MODULE REQUIRED)
 find_cann_package(unified_dlog MODULE REQUIRED)
 
 # third_party
-include(${HCOMM_DIR}/cmake/hcomm_utils.cmake)
+# hcomm_utils 由 asc-comm.cmake 统一管理（启用 asc-comm 时用 asc-comm 自带的，
+# 避免与 asc-comm CMakeLists.txt 重复 include 重复创建 IMPORTED target）
 include(${HCOMM_DIR}/cmake/third_party/ubengine.cmake)
+include(${HCOMM_DIR}/cmake/third_party/asc-comm.cmake)
 add_cann_third_party(json)
 add_cann_third_party(openssl)
 add_cann_third_party(rdma-core)
@@ -88,6 +90,8 @@ sign_file(
 )
 
 # 打包并签名：aicpu_hcomm.tar.gz
+# ccl_kernel/ccl_kernel_json 始终由 hcomm 自建，承载 HCOMM 内置 AICPU kernel registry。
+# asc-comm 启用时只额外提供 libaicpu_data_plane.so，不接管 RunAicpuIndOpCommInit。
 pack_targets_and_files(
     OUTPUT_TARGET "pack_aicpu_hcomm"
     OUTPUT "aicpu_hcomm.tar.gz"
@@ -126,6 +130,15 @@ install(FILES ${aicpu_hcomm_signed_file}
     DESTINATION ${INSTALL_CCL_KERNEL_JSON_DIR}/kernel ${INSTALL_OPTIONAL}
     COMPONENT hcomm
 )
+
+# asc-comm 启用时，只安装纯数据面库。libccl_kernel.so 与 ccl_kernel.json 仍由
+# src/legacy/ascend910/framework/ccl_kernel.cmake 的 hcomm registry 路径安装。
+if(ASC_COMM_AICPU_DATA_PLANE_ENABLED)
+    install(TARGETS ${ASC_COMM_AICPU_DATA_PLANE_TARGET}
+        LIBRARY DESTINATION ${INSTALL_DEVICE_LIBRARY_DIR} ${INSTALL_OPTIONAL}
+        COMPONENT hcomm
+    )
+endif()
 
 # 设置子工程打包
 set_cann_subprj_package()

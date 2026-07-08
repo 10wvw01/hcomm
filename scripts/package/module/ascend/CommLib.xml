@@ -99,6 +99,9 @@
     <file_info value="lib64" copy_type="delivery" src_path="build" dst_path="$(TARGET_ENV)/devlib/device" install_path="$(TARGET_ENV)/devlib/device" install_type="all" install_mod="440">
         <file value="libccl_kernel.so" file_type="shared"/>
     </file_info>
+    <file_info value="lib64" copy_type="delivery" src_path="build" dst_path="$(TARGET_ENV)/devlib/device" install_path="$(TARGET_ENV)/devlib/device" install_type="all" install_mod="440" optional="true">
+        <file value="libaicpu_data_plane.so" file_type="shared"/>
+    </file_info>
     <file_info value="lib64" copy_type="delivery" src_path="build" dst_path="$(TARGET_ENV)/lib64" install_path="$(TARGET_ENV)/lib64" install_type="all" install_mod="440">
         <!-- hccl -->
         <file value="libhcomm.so" file_type="shared" install_softlink="$(TARGET_ENV)/lib64/libhccl_fwk.so"/>

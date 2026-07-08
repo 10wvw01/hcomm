@@ -12,7 +12,8 @@ if(PRODUCT_SIDE STREQUAL "host")
     # 定义 hcomm 库，在 host 侧使用
     include(hcomm.cmake)
 else()
-    # 定义 ccl_kernel 库，在 device 侧使用
+    # 定义 ccl_kernel 库，在 device 侧使用。即使启用 asc-comm，HCOMM 内置
+    # AICPU kernel registry 仍由 hcomm 自建；asc-comm 只提供独立数据面 so。
     include(ccl_kernel.cmake)
     # 添加 device 子目录
     add_subdirectory(device)

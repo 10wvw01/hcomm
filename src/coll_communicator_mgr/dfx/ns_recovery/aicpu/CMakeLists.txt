@@ -9,8 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set(src_list
-    ns_recovery_func_lite.cc
-    ns_recovery_lite.cc
 )
 
 if(TARGET ccl_kernel)

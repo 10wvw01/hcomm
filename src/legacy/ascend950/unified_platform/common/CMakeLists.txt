@@ -14,7 +14,6 @@ if(TARGET hccl_v2)
             p2p_enable_manager.cc
             rdma_handle_manager.cc
             hccp_peer_manager.cc
-            dev_capability.cc
             dlprof_func.cc
             tp_manager.cc
             tp_qos.cc
@@ -22,15 +21,5 @@ if(TARGET hccl_v2)
             inner_net_dev.cc
             net_device.cc
             tokenInfo_manager.cc
-            dlhal_function_v2.cc
-            orion_adapter_hal.cc
-    )
-endif()
-
-if(TARGET ccl_kernel)
-    target_sources(ccl_kernel PRIVATE
-            dev_capability.cc
-            dlhal_function_v2.cc
-            orion_adapter_hal.cc
     )
 endif()
