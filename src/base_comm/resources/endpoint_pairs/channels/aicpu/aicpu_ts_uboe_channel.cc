@@ -568,8 +568,8 @@ HcclResult AicpuTsUboeChannel::CheckSocketStatus(const std::string &socketOperat
             socketStatus == Hccl::SocketStatus::TIMEOUT) {
             auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::steady_clock::now() - startTime).count();
-            HCCL_ERROR("[AicpuTsUboeChannel][%s] socket operation[%s] timeout, elapsed[%lld]ms, retryCount[%u]",
-                __func__, socketOperator.c_str(), elapsed, retryCount);
+            HCCL_ERROR("[AicpuTsUboeChannel][%s] socket operation[%s] timeout, socketStatus[%u], elapsed[%lld]ms, retryCount[%u]",
+                __func__, socketOperator.c_str(), static_cast<uint32_t>(socketStatus), elapsed, retryCount);
             return HCCL_E_TIMEOUT;
         }
         retryCount++;
