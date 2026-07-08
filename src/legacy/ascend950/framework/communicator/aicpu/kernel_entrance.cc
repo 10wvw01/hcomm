@@ -29,6 +29,8 @@ extern "C" {
 using namespace Hccl;
 
 uint32_t SetOldA5CommToCommMgr(std::string group, Hccl::CommunicatorImplLite *communicatorImplLite) {
+    (void)group;
+    (void)communicatorImplLite;
 #ifdef CCL_KERNEL_AICPU
     CollCommAicpuMgr *collCommAicpuMgr = nullptr;
     HcclResult ret = AicpuIndopProcess::AcquireAicpuCommMgr(group, &collCommAicpuMgr);

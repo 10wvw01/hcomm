@@ -707,6 +707,7 @@ void TaskExceptionHandler::TimeStruct2Str(struct timeval &tv, std::string &opDat
 }
 void TaskExceptionHandler::PrintOpDataInfo(OpDataInfo &opDataInfo, bool isFftsPlus, std::string &stageErrInfo)
 {
+    (void)isFftsPlus;
     stringstream opDataStr;
     opDataStr << "src" << "[0x"
             << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(opDataInfo.src)) << "], dst[0x"
@@ -769,6 +770,7 @@ bool TaskExceptionHandler::DealExceptionOpData(rtExceptionInfo *exceptionInfo, s
 bool TaskExceptionHandler::DealExceptionGroupRank(rtExceptionInfo *exceptionInfo, std::string &tag,
     bool isFftsPlus, std::string &groupRankContentInfo, std::string &stageErrInfo)
 {
+    (void)isFftsPlus;
     std::unique_lock<std::mutex> lock(groupRankMapMutex[exceptionInfo->deviceid]);
     auto groupRankIt = groupRankMap[exceptionInfo->deviceid].find(tag);
     CHK_PRT_RET(groupRankIt == groupRankMap[exceptionInfo->deviceid].end(),

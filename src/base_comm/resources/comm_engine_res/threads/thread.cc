@@ -394,6 +394,9 @@ HcclResult Thread::ReportAicpuNotifyWaitTask(u64 notifyId, u64 beginTime, u32 ta
 
 HcclResult Thread::ReportHostNotifyWaitTask(u64 notifyId, u64 beginTime, bool isMaster) const
 {
+    (void)notifyId;
+    (void)beginTime;
+    (void)isMaster;
 #ifndef CCL_KERNEL_AICPU
     Hccl::TaskParam taskParam{};
     taskParam.taskType                 = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
@@ -434,6 +437,9 @@ HcclResult Thread::ReportAicpuNotifyRecordTask(u64 notifyId, u64 beginTime, u32 
 
 HcclResult Thread::ReportHostNotifyRecordTask(u64 notifyId, u64 beginTime, bool isMaster) const
 {
+    (void)notifyId;
+    (void)beginTime;
+    (void)isMaster;
 #ifndef CCL_KERNEL_AICPU
     Hccl::TaskParam taskParam{};
     taskParam.taskType                 = Hccl::TaskParamType::TASK_NOTIFY_RECORD;
@@ -457,6 +463,11 @@ HcclResult Thread::ReportHostNotifyRecordTask(u64 notifyId, u64 beginTime, bool 
 
 HcclResult Thread::ReportHostLocalCopyTask(void *dst, const void *src, uint64_t sizeByte, u64 beginTime, bool isMaster) const
 {
+    (void)dst;
+    (void)src;
+    (void)sizeByte;
+    (void)beginTime;
+    (void)isMaster;
 #ifndef CCL_KERNEL_AICPU
     Hccl::TaskParam taskParam{};
     taskParam.taskType                 = Hccl::TaskParamType::TASK_SDMA;
@@ -528,6 +539,13 @@ HcclResult Thread::ReportAicpuLocalReduceTask(void *dst, const void *src, uint64
 HcclResult Thread::ReportHostLocalReduceTask(void *dst, const void *src, uint64_t sizeByte, HcommDataType dataType,
     HcommReduceOp reduceOp, u64 beginTime, bool isMaster) const
 {
+    (void)dst;
+    (void)src;
+    (void)sizeByte;
+    (void)dataType;
+    (void)reduceOp;
+    (void)beginTime;
+    (void)isMaster;
 #ifndef CCL_KERNEL_AICPU
     Hccl::TaskParam taskParam{};
     taskParam.taskType                 = Hccl::TaskParamType::TASK_REDUCE_INLINE;

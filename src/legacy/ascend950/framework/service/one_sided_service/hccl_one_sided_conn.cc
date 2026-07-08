@@ -34,6 +34,7 @@ HcclOneSidedConn::~HcclOneSidedConn()
 }
 HcclResult HcclOneSidedConn::Connect(const std::string &commId)
 {
+    (void)commId;
     HCCL_INFO("[HcclOneSidedConn]Connect start");
 
     // Socket/RmaConnection建链
