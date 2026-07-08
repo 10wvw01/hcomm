@@ -56,6 +56,12 @@ HcclResult HcclCommunicator::Init(const RankTableInfo &ranktable)
     return pimpl->Init(commParams, ranktable, config);
 }
 
+HcclResult HcclCommunicator::Init(std::unique_ptr<RankGraph> &rankGraph,
+    std::unique_ptr<RankTableInfo> &rankTableInfo, std::shared_ptr<TopoInfo> topoInfo)
+{
+    return pimpl->Init(commParams, rankGraph, rankTableInfo, std::move(topoInfo), config);
+}
+
 HcclResult HcclCommunicator::CreateSubComm(const CommParams &subCommParams, const std::vector<u32> &rankIds,
                                            std::shared_ptr<HcclCommunicator> &subHcclComm)
 {

@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -13,19 +13,19 @@
 
 #include "orion_adapter_hccp.h"
 #include "ip_address.h"
-#include "hccl_common_v2.h"
 
 namespace Hccl {
 
 // HcclRootHandleV2 定义
-constexpr u32     IP_ADDRESS_BUFFER_LEN           = 64;
-const std::string RANK_INFO_DETECT_TAG            = "rank_info_detect_default_tag";
+constexpr u32     IP_ADDRESS_BUFFER_LEN          = 64;
+constexpr u32     ROOTINFO_IDENTIFIER_MAX_LENGTH = 128;
+const std::string RANK_INFO_DETECT_TAG           = "rank_info_detect_default_tag";
 
 using HcclRootHandleV2 = struct HcclRootHandleDefV2 {
     char         ip[IP_ADDRESS_BUFFER_LEN];
     u32          listenPort{HCCL_INVALID_PORT};
     HrtNetworkMode netMode{HrtNetworkMode::HDC};
-    char         identifier[ROOTINFO_INDENTIFIER_MAX_LENGTH];
+    char         identifier[ROOTINFO_IDENTIFIER_MAX_LENGTH];
 };
 
 // buffer大小

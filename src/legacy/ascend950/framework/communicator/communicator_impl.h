@@ -32,7 +32,8 @@
 #include "queue_bcast_post_cnt_notify_manager.h"
 #include "mem_transport_manager.h"
 #include "rank_gph.h"
-#include "rank_graph_builder.h"
+#include "rank_table_info.h"
+#include "topo_info.h"
 #include "snap_shot_parse.h"
 #include "comm_type.h"
 #include "mirror_task_manager.h"
@@ -60,6 +61,9 @@ public:
     HcclResult Init(const CommParams &commParams, const std::string &rankTablePath);
     HcclResult Init(const CommParams &commParams, const std::string &ranktableM, const HcclCommConfig &config);
     HcclResult Init(const CommParams &commParams, const RankTableInfo &ranktable, const HcclCommConfig &config);
+    HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph,
+        std::unique_ptr<RankTableInfo> &inputRankTableInfo, std::shared_ptr<TopoInfo> inputTopoInfo,
+        const HcclCommConfig &config);
 
     HcclResult CreateSubComm(const CommParams &subCommParams, const std::vector<u32> &rankIds,
                              CommunicatorImpl *subCommImpl);
@@ -536,6 +540,10 @@ private:
     void InitCommonData(const CommParams &commParams, const HcclCommConfig &commConfig);
     void InitRankGraph(const string &ranktableM);
     void InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph);
+    void InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph,
+        std::unique_ptr<RankTableInfo> &inputRankTableInfo, std::shared_ptr<TopoInfo> inputTopoInfo);
+    void InitRankGraph(std::shared_ptr<RankGraph> inputRankGraph, const RankTableInfo &inputRankTableInfo,
+        const TopoInfo &inputTopoInfo);
     void InitRankGraph(const RankTableInfo &ranktable);
     void CheckRankGraph() const;
     void CheckRankGraphAddrs() const;

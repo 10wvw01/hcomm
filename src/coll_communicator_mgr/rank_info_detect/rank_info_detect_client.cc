@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -9,9 +9,12 @@
  */
 
 #include <thread>
+#include <cstdlib>
+#include <fstream>
+#include <limits.h>
 #include "rank_info_detect_client.h"
 #include "root_handle_v2.h"
-#include "env_config.h"
+#include "env_config/env_config.h"
 #include "host_buffer.h"
 #include "binary_stream.h"
 #include "hccp_peer_manager.h"
@@ -21,12 +24,42 @@
 #include "socket_manager.h"
 #include "topo_addr_info.h"
 #include "adapter_error_manager_pub.h"
-#include "communicator_impl.h"
 #include "phy_topo_builder.h"
-#include "preempt_port_manager.h"
+#include "../../legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
 
 namespace Hccl {
-constexpr u32 HOST_CONTROL_PORT_COUNT = 15;
+namespace {
+std::string GetRootInfoTopoFilePath()
+{
+    std::string filePath = "/etc/hccl_rootinfo.json";
+    JsonParser jsonParser{};
+    nlohmann::json parseJson{};
+    std::string topoFilePath{};
+    std::ifstream file(filePath);
+    if (file.good()) {
+        jsonParser.ParseFileToJson(filePath, parseJson);
+        std::string msgRankTopoFile = "error occurs when parser object of propName \"topo_file_path\"";
+        TRY_CATCH_THROW(InvalidParamsException, msgRankTopoFile,
+            topoFilePath = GetJsonProperty(parseJson, "topo_file_path"););
+    } else {
+        const size_t bufSize = 1024;
+        auto devLogicId  = HrtGetDevice();
+        auto devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+        std::vector<char> buffer(bufSize, '\0');
+        int result = TopoAddrInfoGetTopoFilePath(devPhyId, buffer.data(), buffer.size());
+        CHK_PRT_THROW(result != 0,
+            HCCL_ERROR("[%s] Get topo file path failed.", __func__),
+            InvalidParamsException, "Get topo file path failed.");
+        topoFilePath = std::string(buffer.data());
+    }
+
+    char resolvedPath[PATH_MAX] = {0};
+    CHK_PRT_THROW(realpath(topoFilePath.c_str(), resolvedPath) == nullptr,
+        HCCL_ERROR("[%s] topo_file_path[%s] is not a valid real path", __func__, topoFilePath.c_str()),
+        InvalidParamsException, "topo_file_path error");
+    return topoFilePath;
+}
+} // namespace
 
 void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
 {
@@ -162,7 +195,7 @@ void CheckRootInfoJson(const nlohmann::json &parseJson)
     bool isInvalidPath = (realpath(topoFilePath.c_str(), resolvedPath) == nullptr);
     if (isInvalidPath) {
         RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
-            std::vector<std::string>({topoFilePath, "topo_file_path", "valid path"}));
+            std::vector<std::string>({topoFilePath, "topo_file_path", "vaild path"}));
         HCCL_ERROR("[%s] topo_file_path[%s] is not a valid real path", __func__, topoFilePath.c_str());
         THROW<InvalidParamsException>("topo_file_path error");
     }
@@ -194,7 +227,7 @@ void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
     HCCL_INFO("[RankInfoDetectClient::%s] start.", __func__);
 
     // 单P场景处理
-    CHK_PRT_RET_NULL((rankSize_ == 1), ConstructSingleRank(localRankTable));
+    CHK_PRT_RET((rankSize_ == 1), ConstructSingleRank(localRankTable),);
 
     // 1. 解析文件topoInfo.json
     std::string filePath = "/etc/hccl_rootinfo.json";
@@ -474,7 +507,7 @@ HcclResult RankInfoDetectClient::VerifyTlsConsistency() const
 
 void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
 {
-    const std::string &topoPath = CommunicatorImpl::GetTopoFilePath();
+    std::string topoPath = GetRootInfoTopoFilePath();
     PhyTopoBuilder::GetInstance().Build(topoPath);
     auto devLogicId = HrtGetDevice();
     u32 devPhyId = rankInfo.deviceId;
@@ -522,8 +555,8 @@ void RankInfoDetectClient::SetupHostListenPort(u32 devLogicId, u32 devPhyId, con
     if (portRange.empty()) {
         constexpr u32 HOST_CONTROL_BASE_PORT = 60000;    // 控制面起始port
         HCCL_INFO("[RankInfoDetectClient::%s] No port configuration, using default port range[%u, %u]", __func__,
-            HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + HOST_CONTROL_PORT_COUNT);
-        SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + HOST_CONTROL_PORT_COUNT};
+            HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15);
+        SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15};
         portRange.push_back(defaultRange);
     }
 

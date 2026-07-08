@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -12,12 +12,12 @@
 
 #include <stdio.h>
 #include "rank_info_dispatcher.h"
-#include "env_config.h"
+#include "env_config/env_config.h"
 #include "host_buffer.h"
 #include "root_handle_v2.h"
 #include "hccp_peer_manager.h"
 #include "orion_adapter_rts.h"
-#include "preempt_port_manager.h"
+#include "../../legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
 #include "host_socket_handle_manager.h"
 #include "adapter_error_manager_pub.h"
 
@@ -270,19 +270,17 @@ void RankInfoDetectService::FailedConnectionAgentIdString(u32 rankSize)
     std::vector<bool> connectedRank(rankSize, false);
     for (auto it : connSockets_) {
         u32 rankid = 0;
-        CHK_PRT_RET_NULL(SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid),
-            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str()));
-        CHK_PRT_RET_NULL(rankid >= rankSize,
-            HCCL_ERROR("[RankInfoDetectService::%s] invalid rank id[%u], rankSize[%u].", __func__, rankid, rankSize));
+        HcclResult ret = SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str()),);
+        CHK_PRT_RET(rankid >= rankSize,
+            HCCL_ERROR("[RankInfoDetectService::%s] invalid rank id[%u], rankSize[%u].", __func__, rankid, rankSize),);
         connectedRank[rankid] = true;
     }
 
     for (u32 i = 0; i < rankSize; i++) {
         if (!connectedRank[i]) {
-            if (!failedAgentIdList_.empty()) {
-                failedAgentIdList_ += ",";
-            }
-            failedAgentIdList_ += std::to_string(i);
+            failedAgentIdList_ += std::to_string(i) + ',';
         }
     }
 
@@ -377,10 +375,11 @@ void RankInfoDetectService::DisplayConnectingStatus(u32 totalSockets, u32 waitSo
     std::vector<bool> rankinfos(totalSockets, false);
     for (auto it : connSockets_) {  // 建立映射
         u32 rankid = 0;
-        CHK_PRT_RET_NULL(SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid),
-            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str()));
-        CHK_PRT_RET_NULL(rankid >= totalSockets,
-            HCCL_ERROR("[RankInfoDetectService::%s] invalid rankid[%u], rankSize[%u].", __func__, rankid, totalSockets));
+        HcclResult ret = SalStrToULong(it.first, HCCL_BASE_DECIMAL, rankid);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[RankInfoDetectService::%s] agentId[%s] strToULong fail.", __func__, it.first.c_str()),);
+        CHK_PRT_RET(rankid >= totalSockets,
+            HCCL_ERROR("[RankInfoDetectService::%s] invalid rankid[%u], rankSize[%u].", __func__, rankid, totalSockets),);
         rankinfos[rankid] = true;
     }
 
@@ -415,8 +414,7 @@ void RankInfoDetectService::TearDown()
 {
     HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
 
-    CHK_PRT_RET_NULL(!serverSocket_,
-        HCCL_INFO("[RankInfoDetectService::%s] serverSocket is null", __func__));
+    CHK_PRT_RET(!serverSocket_, HCCL_INFO("[RankInfoDetectService::%s] serverSocket is null", __func__),);
 
     // close socket
     Disconnect();

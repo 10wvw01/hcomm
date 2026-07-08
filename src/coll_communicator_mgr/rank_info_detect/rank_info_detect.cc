@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -21,16 +21,15 @@
 #include "whitelist.h"
 #include "socket.h"
 #include "host_socket_handle_manager.h"
-#include "env_config.h"
+#include "env_config/env_config.h"
 #include "root_handle_v2.h"
 #include "bootstrap_ip.h"
-#include "preempt_port_manager.h"
+#include "../../legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
 #include "adapter_error_manager_pub.h"
 
 namespace Hccl {
 
 constexpr u32 HOST_CONTROL_BASE_PORT = 60000;  // 控制面起始port
-constexpr u32 HOST_CONTROL_PORT_COUNT = 15;
 constexpr u32 HCCL_WHITELIST_ON = 1;
 constexpr u32 HOST_SOCKET_CONN_LIMIT = 8;  // HCCL_AISERVER_DEVICE_NUM (8)
 
@@ -110,7 +109,7 @@ shared_ptr<Socket> RankInfoDetect::ServerInit()
     if (hostPort_ == HCCL_INVALID_PORT) {
         auto portRange = EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange();
         if (portRange.empty()) {
-            SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + HOST_CONTROL_PORT_COUNT};
+            SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15};
             portRange.push_back(defaultRange);
         }
         PreemptPortManager::GetInstance(devLogicId_).ListenPreempt(serverSocket, portRange, hostPort_);
@@ -253,13 +252,17 @@ u32 RankInfoDetect::GetHostListenPort()
 
     // 无环境变量设置，返回HCCL_INVALID_PORT触发PreemptPortManager轮询查找端口[60000, 60015]
     listenPort = HCCL_INVALID_PORT;
-    HCCL_INFO("[RankInfoDetect::%s] No port configuration, using default port range[%u, %u]", __func__, HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + HOST_CONTROL_PORT_COUNT);
+    HCCL_INFO("[RankInfoDetect::%s] No port configuration, using default port range[%u, %u]", __func__, HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15);
     return listenPort;
 }
 
 void RankInfoDetect::GetRootHandle(HcclRootHandleV2 &rootHandle)
 {
-    u64 timestamp = SalGetCurrentTimestamp();
+    u64 timestamp = 0;
+    HcclResult ret = SalGetCurrentTimestamp(timestamp);
+    CHK_PRT_THROW(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[RankInfoDetect::%s] get timestamp failed, ret[%d].", __func__, static_cast<int>(ret)),
+        InternalException, "get timestamp failed");
     identifier_ = hostIp_.GetIpStr();
     identifier_.append("_");
     identifier_.append(to_string(hostPort_));
@@ -267,7 +270,7 @@ void RankInfoDetect::GetRootHandle(HcclRootHandleV2 &rootHandle)
     identifier_.append(to_string(devPhyId_));
     identifier_.append("_");
     identifier_.append(to_string(timestamp));
-    CHK_PRT_THROW((identifier_.length() >= ROOTINFO_INDENTIFIER_MAX_LENGTH),
+    CHK_PRT_THROW((identifier_.length() >= ROOTINFO_IDENTIFIER_MAX_LENGTH),
         HCCL_ERROR("[RankInfoDetect::%s] rootInfo identifier len[%u] is invalid.", __func__, identifier_.length()),
         InternalException, "identifier error");
 
@@ -299,8 +302,8 @@ void RankInfoDetect::WaitComplete(u32 listenPort, u32 listenStatus) const
     // 若server拓扑探测已正常结束则退出
     auto iter = g_detectServerStatus_.Find(listenPort);
     HCCL_INFO("[RankInfoDetect::%s] detect server listenPort[%u] status[%u].", __func__, listenPort, iter.second);
-    CHK_PRT_RET_NULL(!iter.second,
-        HCCL_INFO("[RankInfoDetect::%s] detect server listenPort[%u] status idle.", __func__, listenPort));
+    CHK_PRT_RET(!iter.second,
+        HCCL_INFO("[RankInfoDetect::%s] detect server listenPort[%u] status idle.", __func__, listenPort),);
 
     const auto start = chrono::steady_clock::now();
     const auto timeout = std::chrono::seconds(EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut());
