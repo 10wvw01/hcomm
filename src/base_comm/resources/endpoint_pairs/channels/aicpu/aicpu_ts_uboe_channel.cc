@@ -32,6 +32,7 @@ HcclResult AicpuTsUboeChannel::Init()
     CHK_RET(ParseInputParam());
     CHK_RET(BuildSocket());
     CHK_RET(BuildNotify());
+    CHK_RET(BuildDrainResource());
     localRmaBuffers_.clear();
     commonRes_.bufferVec.clear();
     CHK_RET(BuildBuffer(bufs_));
