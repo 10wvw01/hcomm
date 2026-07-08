@@ -283,6 +283,11 @@ enum RsSocketStatus {
 };
 
 RS_ATTRI_VISI_DEF int RsGetSockets(uint32_t role, struct SocketFdData conn[], uint32_t num);
+RS_ATTRI_VISI_DEF int RsMemorizeSocketQuery(uint32_t role, struct SocketFdData conn[], uint32_t num,
+    void *sendBuf, unsigned int sendLen, void *asyncInfo);
+RS_ATTRI_VISI_DEF void RsMemorizeRegisterSendCallback(
+    int (*callback)(void *, unsigned int, void *, unsigned int));
+RS_ATTRI_VISI_DEF void RsMemorizePendingCleanupAll(void);
 RS_ATTRI_VISI_DEF int RsGetSslEnable(uint32_t *sslEnable);
 RS_ATTRI_VISI_DEF int RsSocketSend(int fd, const void *data, uint64_t size);
 RS_ATTRI_VISI_DEF int RsHdcSocketSend(int fd, const void *data, uint64_t size);

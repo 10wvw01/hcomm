@@ -58,4 +58,6 @@ int RaRsGetIfaddrsV2(char *inBuf, char *outBuf, int *outLen, int *opResult, int 
 int RaRsGetVnicIp(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
 int RaRsGetVnicIpInfosV1(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
 int RaRsGetVnicIpInfos(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
+/* memorize 查询：device 侧建链完成主动回传 host。返回 MEMORIZE_DEFERRED 表示正在建链不回传 */
+int RaRsGetSocketsMemorize(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen);
 #endif // RA_ADP_SOCKET_H

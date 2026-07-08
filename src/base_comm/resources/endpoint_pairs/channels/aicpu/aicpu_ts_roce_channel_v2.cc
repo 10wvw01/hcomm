@@ -396,7 +396,11 @@ HcclResult AicpuTsRoceChannelV2::Init()
 ChannelStatus AicpuTsRoceChannelV2::GetStatus()
 {
     ChannelStatus status;
+    auto start = std::chrono::steady_clock::now();
     HcclResult ret = GetStatus(status);
+    auto end = std::chrono::steady_clock::now();
+    extern thread_local int64_t gUsefulWorkTimeNs;
+    gUsefulWorkTimeNs += std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
     if (ret != HCCL_SUCCESS && ret != HCCL_E_AGAIN) {
         HCCL_ERROR("[AicpuTsRoceChannelV2::GetStatus] get status exception occurred, HcclResult=[%d]", ret);
         return ChannelStatus::FAILED;

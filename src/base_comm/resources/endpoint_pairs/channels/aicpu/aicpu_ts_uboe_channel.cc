@@ -33,6 +33,8 @@ AicpuTsUboeChannel::AicpuTsUboeChannel(EndpointHandle endpointHandle, const Hcom
 {
 }
 
+thread_local int64_t gUsefulWorkTimeNs = 0;
+
 AicpuTsUboeChannel::~AicpuTsUboeChannel()
 {
     if (channelDesc_.socket == nullptr && socket_ != nullptr) {
@@ -557,7 +559,10 @@ ChannelStatus AicpuTsUboeChannel::GetStatus()
 
     if (!IsSocketReady()) return channelStatus;
 
+    auto start = std::chrono::steady_clock::now();
     ProcessUboeState();
+    auto end = std::chrono::steady_clock::now();
+    gUsefulWorkTimeNs += std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
 
     return channelStatus;
 }

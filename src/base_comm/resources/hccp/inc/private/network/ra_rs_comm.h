@@ -138,6 +138,7 @@ enum OpType {
     RA_RS_TYPICAL_CQ_DESTROY = 115,
     RA_RS_QP_DESTROY_WITHOUT_CQ = 116,
     RA_RS_GET_LITE_QP_ATTR = 117,
+    RA_RS_GET_SOCKET_MEMORIZE = 118,  /* memorize 查询：device 侧建链完成主动回传 host */
     RA_RS_EXTER_OP_MAX_NUM,
 
     // 上面opcode是对部opcode,下面是内部opcode
