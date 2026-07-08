@@ -166,10 +166,10 @@ HcclResult ClusterMonitor::GetSocketDescFromRankInfo(HcclComm comm, uint32_t rem
             HCCL_ERROR("[%s] Invalid port[%u] of Rank[%u]", __func__, listenPort, myRankId);
             return HCCL_E_PARA;
         }
-        socketDesc.listenPort = (uint16_t)listenPort; // socketDesc.port中填监听端口号
+        socketDesc.listenPort = static_cast<uint16_t>(listenPort); // socketDesc.port中填监听端口号
     } else {
         socketDesc.role = HcommSocketRole::HCOMM_SOCKET_ROLE_CLIENT;
-        socketDesc.listenPort = (uint16_t)rmtPort; // socketDesc.port中填对端端口号(此场景下对端端口号也就是监听端口号)
+        socketDesc.listenPort = static_cast<uint16_t>(rmtPort); // socketDesc.port中填对端端口号(此场景下对端端口号也就是监听端口号)
     }
     // socket建链需要心跳专用的tag，用来区分业务的socket以及心跳的sockt
     std::string tag = FormatConnTag(socketDesc.role, std::make_pair(myRankUID_, remoteUID));
@@ -463,7 +463,8 @@ HcclResult ClusterMonitor::SendFrame(
 {
     ClusterMonitorFrame cmFrame(myRankUID_, dst, crimer, informer, status);
     if (uid2SocketRefMap_[dst].sendBuffer.size() > 0) {
-        CHK_RET(SendFrameFromBuffer(dst, cmFrame));
+        HcclResult ret = SendFrameFromBuffer(dst, cmFrame);
+        CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_WARNING("[SendFrameFromBuffer] failed, ret[%d]", ret), ret);
     } else {
         u64 compSize = 0;
         u64 expectSize = sizeof(ClusterMonitorFrame);
@@ -549,7 +550,7 @@ void ClusterMonitor::DelErrorSocket()
         uid2FrameStatusMap_.erase(rem);
         if (uid2SocketRefMap_.has(rem)) {
             SocketDestroy(uid2SocketRefMap_[rem].socketHandler);
-            while (uid2SocketRefMap_.erase(rem)) {
+            while (uid2SocketRefMap_.erase(rem) != 0) {
             };
         }
     }

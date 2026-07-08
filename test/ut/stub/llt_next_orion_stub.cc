@@ -114,6 +114,7 @@
 #include "../../../legacy/ascend950/unified_platform/external_system/orion_adapter_hccp.h"
 #include "../../../legacy/ascend950/include/hccl_communicator.h"
 #include "../../../legacy/ascend950/unified_platform/ccu/ccu_microcode/ccu_assist.h"
+#include "../../../legacy/ascend950/framework/entrance/rank_table_crc_bridge.h"
 #include "acl/acl_rt.h"
 
 #include "p2p_transport.h"
@@ -514,6 +515,14 @@ DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAd
     : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locIpv4Addr, rmtIpv4Addr, qos)
 {
     tpProtocol = TpProtocol::UBOE;
+}
+
+DevUbUbgConnection::DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+    const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, const IpAddress &locAddrEid,
+    const IpAddress &rmtAddrEid)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locAddrEid, rmtAddrEid)
+{
+    tpProtocol = TpProtocol::UBG;
 }
 
 std::vector<char> DevUbConnection::GetUniqueId() const
@@ -2847,5 +2856,17 @@ namespace Hccl {
     {
         return HCCL_SUCCESS;
     }
-
 } // namespace Hccl
+
+RankTableCrcBridge& RankTableCrcBridge::GetInstance()
+{
+    static RankTableCrcBridge instance;
+    return instance;
+}
+
+RankTableCrcBridge::~RankTableCrcBridge() = default;
+
+u32 RankTableCrcBridge::ConsumeRankTableJsonCrc(s32 deviceLogicId)
+{
+    return 0;
+}

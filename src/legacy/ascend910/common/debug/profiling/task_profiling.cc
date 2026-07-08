@@ -156,8 +156,8 @@ void TaskProfiling::GetTaskData(TaskType taskType, const TaskData &taskData, str
 void TaskProfiling::GetSdmaTaskData(TaskType taskType, const TaskData &taskData,
         struct MsprofHcclInfo &taskInfo) const
 {
-    taskInfo.srcAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.src));
-    taskInfo.dstAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.dst));
+    taskInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.src));
+    taskInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.dst));
     taskInfo.dataSize = static_cast<u64>(taskData.DMA.size);
     taskInfo.notifyID = taskData.DMA.notifyID;
     taskInfo.linkType = static_cast<u32>(taskData.DMA.linkType);
@@ -172,8 +172,8 @@ void TaskProfiling::GetSdmaTaskData(TaskType taskType, const TaskData &taskData,
 void TaskProfiling::GetRdmaTaskData(TaskType taskType, const TaskData &taskData,
         struct MsprofHcclInfo &taskInfo) const
 {
-    taskInfo.srcAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.src));
-    taskInfo.dstAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.dst));
+    taskInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.src));
+    taskInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.dst));
     taskInfo.dataSize = static_cast<u64>(taskData.DMA.size);
     taskInfo.notifyID = taskData.DMA.notifyID;
     taskInfo.linkType = static_cast<u32>(taskData.DMA.linkType);
@@ -189,8 +189,8 @@ void TaskProfiling::GetRdmaTaskData(TaskType taskType, const TaskData &taskData,
 void TaskProfiling::GetReduceTaskData(TaskType taskType, const TaskData &taskData,
         struct MsprofHcclInfo &taskInfo) const
 {
-    taskInfo.srcAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.src));
-    taskInfo.dstAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.dst));
+    taskInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.src));
+    taskInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.dst));
     taskInfo.dataSize = static_cast<u64>(taskData.Reduce.size);
     taskInfo.opType = opString[taskData.Reduce.op];
     taskInfo.dataType = dataTypeString[taskData.Reduce.dataType];
@@ -257,15 +257,11 @@ HcclResult TaskProfiling::Run(const TaskData &taskData, bool isCapture)
     GetTaskData(taskData.taskType, taskData, hcclReportData.profInfo);
 
     hcclReportData.profInfo.cclTag = hrtMsprofGetHashId(hcclReportData.tag.c_str(), hcclReportData.tag.length());
-    std::string udi = groupUdiMap_[deviceLogicId_][hcclReportData.groupName];
-    std::string groupnameWithUdi = hcclReportData.groupName; // 若用户自定义了udi，groupname拼接udi
-    if (!udi.empty() && udi != "Unspecified") {
-        groupnameWithUdi = udi + groupnameWithUdi;
-    }
-    hcclReportData.profInfo.groupName = hrtMsprofGetHashId(groupnameWithUdi.c_str(), groupnameWithUdi.length());
+    hcclReportData.profInfo.groupName =	 
+         hrtMsprofGetHashId(hcclReportData.groupName.c_str(), hcclReportData.groupName.length());
 
     HCCL_DEBUG("ReportMsprofData:streamID[%u] tag[%s][%llu] group[%s][%llu]", taskData.streamID,
-        hcclReportData.tag.c_str(), hcclReportData.profInfo.cclTag, groupnameWithUdi.c_str(),
+        hcclReportData.tag.c_str(), hcclReportData.profInfo.cclTag, hcclReportData.groupName.c_str(),
         hcclReportData.profInfo.groupName);
 
     DumpReportDataInfo(hcclReportData.type, hcclReportData.profInfo);
@@ -365,15 +361,11 @@ HcclResult TaskProfiling::Save(u32 captureStreamID, u32 streamID, u32 taskID, co
 
     hcclReportData.profInfo.dataSize = paraAiv.size;
     hcclReportData.profInfo.cclTag = hrtMsprofGetHashId(hcclReportData.tag.c_str(), hcclReportData.tag.length());
-    std::string udi = groupUdiMap_[deviceLogicId_][hcclReportData.groupName];
-    std::string groupnameWithUdi = hcclReportData.groupName; // 若用户自定义了udi，groupname拼接udi
-    if (!udi.empty() && udi != "Unspecified") {
-        groupnameWithUdi = udi + groupnameWithUdi;
-    }
-    hcclReportData.profInfo.groupName = hrtMsprofGetHashId(groupnameWithUdi.c_str(), groupnameWithUdi.length());    
+    hcclReportData.profInfo.groupName =	 
+         hrtMsprofGetHashId(hcclReportData.groupName.c_str(), hcclReportData.groupName.length());
 
     HCCL_DEBUG("ReportMsprofData:streamID[%u] tag[%s][%llu] group[%s][%llu]", captureStreamID,
-        hcclReportData.tag.c_str(), hcclReportData.profInfo.cclTag, groupnameWithUdi.c_str(),
+        hcclReportData.tag.c_str(), hcclReportData.profInfo.cclTag, hcclReportData.groupName.c_str(),
         hcclReportData.profInfo.groupName);
 
     DumpReportDataInfo(hcclReportData.type, hcclReportData.profInfo);

@@ -37,7 +37,8 @@ constexpr u32 MAX_WR_NUM = 1024;
 constexpr u32 MAX_SEND_SGE_NUM = 1;
 constexpr u32 MAX_RECV_SGE_NUM = 1;
 constexpr u32 MAX_CQ_DEPTH = 65535;
-constexpr u32 NDA_CQ_DEPTH = 31 * 1024;
+constexpr u32 NDA_CQ_DEPTH_FOR_UBNIC = 31 * 1024;
+constexpr u32 NDA_CQ_DEPTH_FOR_XSCDV = 32 * 1024;
 constexpr u32 MAX_INLINE_DATA = 64;
 constexpr u32 RA_TLV_REQUEST_UNAVAIL = 128308;
 constexpr u32 ROCE_ENOMEM_RET = 328100;
@@ -1601,7 +1602,8 @@ static HrtRaUbJettyImportedOutParam ImportJetty(RdmaHandle handle, u8 *key, u32 
 
     info.in.ub.expImportCfg = cfg;
 
-    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE) {
+    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE
+        && protocol != TpProtocol::UBG) {
         MACRO_THROW(NetworkApiException, StringFormat("[%s] failed, tp protocol[%s] is not expected.",
             __func__, protocol.Describe().c_str()));
     }
@@ -2230,9 +2232,10 @@ RequestHandle RaUbGetTpInfoAsync(const RdmaHandle rdmaHandle, const RaUbGetTpInf
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
-    cfg.flag.bs.rtp = tpProtocol == TpProtocol::TP ? 1 : 0;
+    // UBG与TP同属RTP传输，需使能rtp位；UBOE走独立uboe位
+    cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
-    cfg.flag.bs.uboe = tpProtocol == TpProtocol::UBOE ? 1 : 0;
+    cfg.flag.bs.uboe = (tpProtocol == TpProtocol::UBOE) ? 1 : 0;
     cfg.transMode = TransportModeT::CONN_RM; // 当前只使用RM Jetty
     cfg.localEid = IpAddressToHccpEid(locAddr);
     HCCL_INFO("RaUbGetTpInfoAsync cfg.localEid=%s", HccpEidDesc(cfg.localEid).c_str());
@@ -2266,7 +2269,8 @@ void RaUbGetTpInfo(const RdmaHandle rdmaHandle, const RaUbGetTpInfoParam &param,
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
-    cfg.flag.bs.rtp = tpProtocol == TpProtocol::TP ? 1 : 0;
+    // UBG与TP同属RTP传输，需使能rtp位；UBOE走独立uboe位
+    cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
     cfg.transMode = TransportModeT::CONN_RM; // 当前只使用RM Jetty
     cfg.localEid = IpAddressToHccpEid(locAddr);
@@ -2318,7 +2322,8 @@ static RequestHandle ImportJettyAsync(RdmaHandle rdmaHandle, const HrtRaUbJettyI
 
     info->in.ub.expImportCfg = cfg;
 
-    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE) {
+    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE
+        && protocol != TpProtocol::UBG) {
         MACRO_THROW(NetworkApiException, StringFormat("[%s] failed, tp protocol[%s] is not expected, %s.",
         __func__, protocol.Describe().c_str()));
     }
@@ -2579,7 +2584,11 @@ HcclResult HrtRaNdaCqCreate(RdmaHandle rdmaHandle, NdaOps *ndaOps, uint32_t dmaM
 
     struct ibv_cq_init_attr_ex ibCqAttr;
     CHK_SAFETY_FUNC_RET(memset_s(&ibCqAttr, sizeof(ibv_cq_init_attr_ex), 0, sizeof(ibv_cq_init_attr_ex)));
-    ibCqAttr.cqe = NDA_CQ_DEPTH;
+    if (dmaMode == QBUF_DMA_MODE_INDEP_UB) {
+        ibCqAttr.cqe = NDA_CQ_DEPTH_FOR_UBNIC;
+    } else {
+        ibCqAttr.cqe = NDA_CQ_DEPTH_FOR_XSCDV;
+    }
     ibCqAttr.cq_context = nullptr;
     ibCqAttr.channel = nullptr;
     ibCqAttr.comp_vector = 0;
