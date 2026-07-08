@@ -1002,7 +1002,7 @@ int32_t HcommChannelFenceOnThread(ThreadHandle thread, ChannelHandle channel)
     if (threadPtr->IsDeviceA5()) {
         auto *const ubTransportLitePtr = reinterpret_cast<Hccl::UbTransportLiteImpl *>(channel);
         CHK_PTR_NULL(ubTransportLitePtr);
-        CHK_RET(ubTransportLitePtr->Fence());
+        ubTransportLitePtr->Fence();
     }
 
     return HCCL_SUCCESS;
@@ -1069,6 +1069,13 @@ int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel)
     CHK_PTR_NULL(threadPtr);
     Stream *stream = GetStream(thread);
     CHK_PTR_NULL(stream);
+
+    if (threadPtr->IsDeviceA5()) {
+        auto *const ubTransportLitePtr = reinterpret_cast<Hccl::UbTransportLiteImpl *>(channel);
+        CHK_PTR_NULL(ubTransportLitePtr);
+        CHK_RET(ubTransportLitePtr->Drain());
+        return HCCL_SUCCESS;
+    }
 
     HcclResult ret = HcclRemoteDrain(stream, reinterpret_cast<void *>(channel));
     CHK_PRT_RET(ret != HCCL_SUCCESS,
