@@ -3313,6 +3313,7 @@ HcclResult HcclCommDestroy(HcclComm comm)
                 HCCL_ERROR("[HcclCommDestroy] comm is not exist, comm=%p, group=%s, deviceLogicId=%d", comm, group.c_str(), deviceLogicId);
                 return HCCL_E_PARA;
             }
+            CHK_RET(HcclCommStateNotify(comm, HcclCommStatePhase::HCCL_COMM_STATE_PHASE_DESTROY_POST));
             return HCCL_SUCCESS;
         }());
 #endif
@@ -4920,8 +4921,8 @@ HcclResult HcclCommSuspend(HcclComm comm)
     return HCCL_SUCCESS;
 }
 
-static std::unordered_map<std::string, pair<HcclCommStateCallback, void*>> g_resumeCallBack;
-static std::mutex g_callBackMtx; // 保护 g_resumeCallBack
+static std::unordered_map<std::string, pair<HcclCommStateCallback, void*>> g_commStateCallback;
+static std::mutex g_callBackMtx; // 保护 g_commStateCallback
 HcclResult HcclCommRegCommStateCallback(const char *regName, HcclCommStateCallback cb, void *args)
 {
     CHK_PTR_NULL(regName);
@@ -4934,22 +4935,31 @@ HcclResult HcclCommRegCommStateCallback(const char *regName, HcclCommStateCallba
         HCCL_ERROR("[%s]Invalid regName, valid length is (0, %u)", __func__, MAX_REG_NAME_LEN), HCCL_E_PARA);
     {
         std::lock_guard<std::mutex> lock(g_callBackMtx);
-        g_resumeCallBack[regName] = std::make_pair(cb, args);
+        g_commStateCallback[regName] = std::make_pair(cb, args);
     }
     HCCL_RUN_INFO("[%s]Register commStateCallBack success, regName[%s], args[%p].", __func__, regName, args);
     return HCCL_SUCCESS;
 }
 
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
-HcclResult HcclCommResumePostCallback(HcclComm comm) {
+HcclResult HcclCommStateNotify(HcclComm comm, HcclCommStatePhase state)
+{
     std::lock_guard<std::mutex> lock(g_callBackMtx);
-    for(const auto& [regName, cbPair] : g_resumeCallBack) {
+    for (const auto &[regName, cbPair] : g_commStateCallback) {
         HcclCommStateCallback cb = cbPair.first;
-        void* args = cbPair.second;
-        CHK_RET(cb(comm, HcclCommStatePhase::HCCL_COMM_STATE_PHASE_RESUME_POST, args));
-        HCCL_RUN_INFO("[%s]COMM_STATE_RESUME_POST, regName[%s], args[%p] callback success.", __func__, regName, args);
+        void *args = cbPair.second;
+        HCCL_RUN_INFO(
+            "[%s]comm[%p], state[%d], regName[%s], args[%p] callback begin.", __func__, comm, state, regName, args);
+        CHK_RET(cb(comm, state, args));
+        HCCL_RUN_INFO(
+            "[%s]comm[%p], state[%d], regName[%s], args[%p] callback success.", __func__, comm, state, regName, args);
     }
     return HCCL_SUCCESS;
+}
+
+inline HcclResult HcclCommResumePostCallback(HcclComm comm)
+{
+    return HcclCommStateNotify(comm, HcclCommStatePhase::HCCL_COMM_STATE_PHASE_RESUME_POST);
 }
 #endif
 
