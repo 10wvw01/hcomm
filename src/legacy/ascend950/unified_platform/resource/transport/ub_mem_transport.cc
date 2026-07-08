@@ -50,6 +50,37 @@ std::string UbMemTransport::Describe() const
     return msg;
 }
 
+HcclResult UbMemTransport::BuildDrainResource() {
+    // 常量1内存供远端读取
+    void *constMem = HrtMalloc(LARGE_PAGE_MEMORY_MIN_SIZE, static_cast<int>(ACL_MEM_TYPE_HIGH_BAND_WIDTH));
+    CHK_PTR_NULL(constMem);
+
+    HrtMemcpy(constMem, LARGE_PAGE_MEMORY_MIN_SIZE,
+        &NORMAL_NOTIFY_VAL, sizeof(NORMAL_NOTIFY_VAL), RT_MEMCPY_HOST_TO_DEVICE);
+    HCCL_INFO("[UbMemTransport][%s] constMem allocated: addr[0x%llx], size[%zu]",
+        __func__, static_cast<unsigned long long>(constMem), LARGE_PAGE_MEMORY_MIN_SIZE);
+
+    std::shared_ptr<Hccl::Buffer> constBuf = std::make_shared<Hccl::Buffer>(
+        reinterpret_cast<uintptr_t>(constMem), LARGE_PAGE_MEMORY_MIN_SIZE);
+
+    EXCEPTION_CATCH(
+        drainBuffer_ = std::make_unique<Hccl::LocalUbRmaBuffer>(constBuf, rdmaHandle),
+        return HCCL_E_PTR
+    );
+    HCCL_INFO("[UbMemTransport][%s] drainBuffer created: addr[0x%llx], size[%zu]",
+        __func__, static_cast<unsigned long long>(constBuf->GetAddr()), constBuf->GetSize());
+
+    // notify作为read的落点
+    bool devUsed = true;
+    EXCEPTION_CATCH(
+        drainNotify_ = std::make_unique<Hccl::UbLocalNotify>(rdmaHandle, devUsed),
+        return HCCL_E_PTR
+    );
+    HCCL_INFO("[UbMemTransport][%s] drainNotify created: %s", __func__, drainNotify_->Describe().c_str());
+
+    return HCCL_SUCCESS;
+}
+
 HcclResult UbMemTransport::Describe(std::string &dfxMsg)
 {
     HCCL_INFO("UbMemTransport Describe connNum[%u]", connNum);
@@ -568,6 +599,7 @@ HcclResult UbMemTransport::SendDataSize()
     BufferVecPack(binaryStream, commonLocRes.bufferVec);
     CntNotifyVecPack(binaryStream);
     CntNotifyDescPack(binaryStream);
+    DrainBufPack(binaryStream);
     ConnVecPack(binaryStream);
 
     binaryStream.Dump(sendData);
@@ -679,6 +711,12 @@ HcclResult UbMemTransport::RecvDataProcess(bool &needSendFinish)
         HCCL_ERROR("[UbMemTransport::RecvDataProcess] CntNotifyDescUnpack failed, ret=%d", ret);
         return ret;
     }
+
+    ret = DrainBufUnpack(binaryStream);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[UbMemTransport::RecvDataProcess] DrainBufUnpack failed, ret=%d", ret);
+        return ret;
+    }
     
     ret = ConnVecUnpackProc(binaryStream, needSendFinish);
     if (ret != HCCL_SUCCESS) {
@@ -732,6 +770,34 @@ void UbMemTransport::CntNotifyDescPack(BinaryStream &binaryStream)
         binaryStream << it;
     }
 }
+
+void UbMemTransport::DrainBufPack(BinaryStream &binaryStream)
+{
+    // 只需交换 常量buffer信息 供远端读
+    HCCL_INFO("start pack drain buffer");
+    if (drainBuffer_ != nullptr) { // 非空的buffer，从buffer中获取 dto
+        std::unique_ptr<Serializable> dto = drainBuffer_->GetExchangeDto();
+        dto->Serialize(binaryStream);
+        HCCL_INFO("pack drain buffer dto %s", dto->Describe().c_str());
+    } else { // 空的buffer，dto所有字段为0(size=0)
+        ExchangeUbBufferDto exchangeDto;
+        exchangeDto.Serialize(binaryStream);
+        HCCL_INFO("pack drain buffer, dto is null %s", exchangeDto.Describe().c_str());
+    }
+}
+
+HcclResult UbMemTransport::DrainBufUnpack(BinaryStream &binaryStream)
+{
+    HCCL_INFO("start unpack drain buffer");
+    ExchangeUbBufferDto dto;
+    dto.Deserialize(binaryStream);
+    HCCL_INFO("dto %s", dto.Describe().c_str());
+    rmtDrainBuffer_ = make_unique<RemoteUbRmaBuffer>(rdmaHandle, dto);
+    HCCL_INFO("unpack drain buffer rmtDrainBuffer=%s", rmtDrainBuffer_->Describe().c_str());
+
+    return HCCL_SUCCESS;
+}
+
 HcclResult UbMemTransport::CntNotifyDescUnpack(BinaryStream &binaryStream)
 {
     u32 descSize;
@@ -924,6 +990,9 @@ std::vector<char> UbMemTransport::GetUniqueIdV2()
  
     auto rmtBufferUniqueIds = GetRmtBufferUniqueIds(rmtBufferVec, UbRmtBufType::BUFFER);
     binaryStream << rmtBufferUniqueIds;
+
+    auto drainUniqueIds = GetDrainUniqueIds();
+    binaryStream << drainUniqueIds;
  
     auto connUniqueIds = GetConnUniqueIds();
     binaryStream << connUniqueIds;
@@ -976,6 +1045,38 @@ std::vector<char> UbMemTransport::GetNotifyUniqueIds()
         auto uniqueId = it->GetUniqueId();
         result.insert(result.end(), uniqueId.begin(), uniqueId.end());
     }
+    return result;
+}
+
+std::vector<char> UbMemTransport::GetDrainUniqueIds() const
+{
+    HCCL_INFO("start packing drain resources uniqueIds");
+    std::vector<char> result(0);
+    std::vector<char> uniqueId;
+
+    // pack drain notify
+    if (drainNotify_ != nullptr) {
+        auto dto = drainNotify_->GetExchangeDto();
+        ExchangeUbBufferDto* rawDto = static_cast<ExchangeUbBufferDto*>(dto.get());
+        uniqueId = GetSingleRmtBufferUniqueId(rawDto->addr, rawDto->size, rawDto->tokenId, rawDto->tokenValue, rawDto->notifyId);
+        HCCL_INFO("UbMemTransport::GetDrainUniqueIds, %s", drainNotify_->Describe().c_str());
+    } else {
+        uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0, UINT32_MAX); // 填充一个空的buffer
+        HCCL_INFO("UbMemTransport::GetDrainUniqueIds, drainNotify_ null buffer");
+    }
+    result.insert(result.end(), uniqueId.begin(), uniqueId.end());
+
+    // pack drain rmtMem
+    if (rmtDrainBuffer_ != nullptr) {
+        uniqueId = GetSingleRmtBufferUniqueId(rmtDrainBuffer_->GetAddr(), rmtDrainBuffer_->GetSize(),
+            rmtDrainBuffer_->GetTokenId(), rmtDrainBuffer_->GetTokenValue(), rmtDrainBuffer_->GetNotifyId());
+        HCCL_INFO("UbMemTransport::GetDrainUniqueIds, %s", rmtDrainBuffer_->Describe().c_str());
+    } else {
+        uniqueId = GetSingleRmtBufferUniqueId(0, 0, 0, 0, UINT32_MAX); // 填充一个空的buffer
+        HCCL_INFO("UbMemTransport::GetDrainUniqueIds, rmtDrainBuffer_ null buffer");
+    }
+    result.insert(result.end(), uniqueId.begin(), uniqueId.end());
+
     return result;
 }
 
@@ -1126,6 +1227,11 @@ HcclResult UbMemTransport::Init()
 {
     for (auto& ubConn : commonLocRes.connVec) {
         TRY_CATCH_RETURN(ubConn->Connect());
+    }
+
+    HcclResult ret = BuildDrainResource();
+    if (ret != HCCL_SUCCESS) {
+        HCCL_WARNING("[UbMemTransport] BuildDrainResource failed, ret=%d", ret);
     }
     return HCCL_SUCCESS;
 }
