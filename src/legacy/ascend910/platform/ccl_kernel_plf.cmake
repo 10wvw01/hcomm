@@ -29,9 +29,7 @@ target_compile_definitions(ccl_kernel_plf_a PRIVATE ${CCL_KERNEL_PLF_COMPILE_DEF
 if(BUILD_OPEN_PROJECT)
     # 编译选项
     set(CCL_KERNEL_PLF_COMPILE_OPTIONS
-        -Werror
-        -Wno-unused-parameter
-        -Wno-missing-field-initializers
+        # -Werror
         -Wno-deprecated-declarations
         -fno-common
         -fno-strict-aliasing

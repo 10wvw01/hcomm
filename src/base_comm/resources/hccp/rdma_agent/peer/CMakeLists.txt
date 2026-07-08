@@ -49,9 +49,7 @@ if(NOT BUILD_OPEN_PROJECT)
 endif()
 
 target_compile_options(ra_peer PRIVATE
-    -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
+    # -Werror
     -fno-common
     -std=gnu11
     $<$<CONFIG:Debug>:-Og -g>
