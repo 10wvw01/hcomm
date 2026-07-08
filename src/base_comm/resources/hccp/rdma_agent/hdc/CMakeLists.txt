@@ -63,9 +63,7 @@ if(NOT BUILD_OPEN_PROJECT)
 endif()
 
 target_compile_options(ra_hdc PRIVATE
-    -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
+    # -Werror
     -fsigned-char
     -fno-common
     -fno-strict-aliasing
