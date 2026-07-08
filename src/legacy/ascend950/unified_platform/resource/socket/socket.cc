@@ -391,7 +391,12 @@ SocketStatus Socket::GetAsyncStatus()
 void Socket::GetOneSocket()
 {
     RaSocketGetParam param(socketHandle, remoteIp, tag, fdHandle);
-    
+
+    if (asyncQueryEnabled) {
+        GetOneSocketAsync(param);
+        return;
+    }
+
     RaSocketFdHandleParam fdHandleParam(nullptr, 0);
     EXCEPTION_CATCH(fdHandleParam = RaGetOneSocket(static_cast<u32>(role), param), return);
     // socket status:0 not connected 1:connected 2:connect timeout 3:connecting
@@ -508,6 +513,31 @@ void Socket::RecvAsync(u8 *recvBuf, u32 size)
     
     lastLogTime = {};
     socketStatus = SocketStatus::RECVING;
+}
+
+void Socket::GetOneSocketAsync(RaSocketGetParam& param)
+{
+    if (asyncQueryHandle == 0) {
+        asyncQueryStartTime_ = std::chrono::steady_clock::now();
+        asyncQueryPollCount_ = 0;
+    }
+    asyncQueryPollCount_++;
+
+    RaSocketFdHandleParam result = RaQuerySocketAsync(static_cast<u32>(role), param, asyncQueryHandle, asyncQueryResult);
+    if (result.status == SOCKET_CONNECTED) {
+        auto elapsedUs = std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - asyncQueryStartTime_).count();
+        HCCL_RUN_INFO("[memorize][host] done role[%u] pollCount[%u] elapsed[%lld]us",
+            static_cast<u32>(role), asyncQueryPollCount_, elapsedUs);
+        fdHandle = result.fdHandle;
+        socketStatus = SocketStatus::OK;
+        isConnected = true;
+        lastLogTime = {};
+    } else if (result.status == SOCKET_CONNECT_TIMEOUT) {
+        socketStatus = SocketStatus::TIMEOUT;
+    } else {
+        socketStatus = SocketStatus::CONNECTING;
+    }
 }
 
 } // namespace Hccl
