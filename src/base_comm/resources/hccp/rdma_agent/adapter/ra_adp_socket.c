@@ -20,6 +20,9 @@
 #include "rs.h"
 #include "ra_adp.h"
 #include "ra_adp_socket.h"
+#include "ra_adp_async.h"
+
+STATIC int RaMemorizeFillRxData(union OpSocketInfoData *data, int connectedNum);
 
 struct RsSocketOps gSocketOps = {
     .socketBatchConnect = RsSocketBatchConnect,
@@ -186,6 +189,8 @@ int RaRsSocketListenStop(char *inBuf, char *outBuf, int *outLen, int *opResult, 
     if (*opResult != 0) {
         hccp_err("socket listen stop failed ret[%d].", *opResult);
     }
+
+    RsMemorizePendingCleanupAll();
 
     return 0;
 }
@@ -507,5 +512,125 @@ int RaRsGetVnicIpInfos(char *inBuf, char *outBuf, int *outLen, int *opResult, in
         hccp_err("rs get vnic ip infos failed, ret %d", *opResult);
     }
 
+    return 0;
+}
+
+/* ===================== memorize 查询（④⑥） ===================== */
+
+/*
+ * RaMemorizeSendCallback（⑥）：rdma_service 层建链完成时经此回调填结果+回传 host。
+ * 从 sendBuf 解析 tag/role → 调 RsGetSockets 取 fd/status 填 rxData → 填 MsgHead.ret → RaHdcAsyncSendPkt 回传。
+ * 成功/失败靠 RsGetSockets 返回值判断（>0 成功，<=0 失败）。
+ */
+int RaMemorizeSendCallback(void *asyncInfo, unsigned int chipId, void *sendBuf, unsigned int sendLen)
+{
+    int ret;
+    int connectedNum;
+    struct MsgHead *head = NULL;
+    union OpSocketInfoData *data = NULL;
+
+    if (sendBuf == NULL || asyncInfo == NULL) {
+        hccp_err("[memorize]send_callback param NULL");
+        return -EINVAL;
+    }
+
+    head = (struct MsgHead *)sendBuf;
+    data = (union OpSocketInfoData *)(sendBuf + sizeof(struct MsgHead));
+
+    /* 从 sendBuf 解析 tag/role/num（host 查询请求时填的 txData），调 RsGetSockets 取 fd/status */
+    connectedNum = gSocketOps.getSockets(data->txData.role, data->txData.conn, data->txData.num);
+
+    /* 填 rxData + 设 head->ret */
+    if (connectedNum > 0) {
+        int fillRet = RaMemorizeFillRxData(data, connectedNum);
+        head->ret = (fillRet == 0) ? 0 : -ESAFEFUNC;
+    } else {
+        head->ret = (connectedNum == 0) ? -ENOTCONN : connectedNum;
+    }
+
+    /* 经 async session 回传 host */
+    hccp_info("[memorize][device] callback send, connectedNum:%d, ret:%d", connectedNum, head->ret);
+    ret = RaHdcAsyncSendPkt((struct RaHdcAsyncInfo *)asyncInfo, chipId, sendBuf, sendLen);
+    if (ret != 0) {
+        hccp_err("[memorize]send_callback RaHdcAsyncSendPkt failed, ret[%d]", ret);
+    }
+    return ret;
+}
+
+/*
+ * RaRsGetSocketsMemorize（④）：memorize 查询的 device 侧处理函数。
+ * 按 tag 匹配 RsConnInfo：
+ *   - 已建好（RsGetSockets 返回 >0）→ 立即回传结果（正常回传，return 0）
+ *   - 正在建链（RsGetSockets 返回 0 且 conn 存在）→ 关联 memorizeCtx，不回传（return MEMORIZE_DEFERRED）
+ *   - 没建链（RsGetSockets 返回 0 且 conn 不存在）→ 立即回传错误（正常回传，return 0）
+ *   - RsGetSockets 出错（返回 <0）→ 立即回传错误（正常回传，return 0）
+ */
+
+/* 填 rxData：把 txData 的 conn 拷到 rxData，设 connectedNum。pathA 和 callback 共用。 */
+STATIC int RaMemorizeFillRxData(union OpSocketInfoData *data, int connectedNum)
+{
+    data->rxData.num = connectedNum;
+    if (connectedNum > 0) {
+        int ret = memcpy_s(data->rxData.conn, sizeof(struct SocketFdData) * MAX_SOCKET_NUM,
+            data->txData.conn, sizeof(struct SocketFdData) * (data->txData.num));
+        CHK_PRT_RETURN(ret != EOK, hccp_err("[memorize]fill rxData memcpy_s failed, ret[%d]", ret), -ESAFEFUNC);
+    }
+    return 0;
+}
+
+int RaRsGetSocketsMemorize(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
+{
+    union OpSocketInfoData *socketInfoData = (union OpSocketInfoData *)(inBuf + sizeof(struct MsgHead));
+    int connectedNum;
+    int ret;
+
+    HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpSocketInfoData), sizeof(struct MsgHead), rcvBufLen, opResult);
+    HCCP_CHECK_PARAM_LEN_RET_HOST(socketInfoData->txData.num, 0, MAX_SOCKET_NUM, opResult);
+
+    /* 先尝试取结果：调 RsGetSockets 看 conn 是否已建好 */
+    connectedNum = gSocketOps.getSockets(socketInfoData->txData.role, socketInfoData->txData.conn,
+        socketInfoData->txData.num);
+
+    hccp_info("[memorize][device] query entry, connectedNum:%d", connectedNum);
+
+    if (connectedNum > 0) {
+        union OpSocketInfoData *socketInfoDataOut = (union OpSocketInfoData *)(outBuf + sizeof(struct MsgHead));
+        *opResult = 0;
+        (void)memcpy_s(socketInfoDataOut, sizeof(union OpSocketInfoData),
+            socketInfoData, sizeof(union OpSocketInfoData));
+        RaMemorizeFillRxData(socketInfoDataOut, connectedNum);
+        return 0;
+    }
+
+    if (connectedNum < 0) {
+        /* RsGetSockets 出错 → 立即回传错误 */
+        *opResult = connectedNum;
+        return 0;  /* RaHandle 正常回传 */
+    }
+
+    /* connectedNum == 0：没有已建好的 conn。按 tag 找 conn 节点判断是"正在建链"还是"没建链"。
+       先把 inBuf 的 MsgHead + txData 拷到 outBuf 并设 *outLen，
+       供 RsMemorizeSocketQuery 存入 ctx（ctx->sendBuf/ctx->sendLen），
+       建链完成后 RaMemorizeSendCallback 从 outBuf 读 txData 调 RsGetSockets 并回传。 */
+    struct MsgHead *inHead = (struct MsgHead *)inBuf;
+    unsigned int copyLen = inHead->msgDataLen + sizeof(struct MsgHead);
+    (void)memcpy_s(outBuf, copyLen, inBuf, copyLen);
+    *outLen = copyLen;
+
+    unsigned int chipId = gHdcAsyncInitPara.chipId;
+    int memorizeRet = RsMemorizeSocketQuery(socketInfoData->txData.role, socketInfoData->txData.conn,
+        socketInfoData->txData.num, outBuf, *outLen, &gHdcAsync[chipId]);
+    if (memorizeRet == 0) {
+        hccp_info("[memorize][device] DEFERRED, ctx created");
+        return MEMORIZE_DEFERRED;
+    }
+
+    /* CLIENT conn 不存在 → 返回 CONNECTING（不报错，host 重试） */
+    {
+        union OpSocketInfoData *socketInfoDataOut = (union OpSocketInfoData *)(outBuf + sizeof(struct MsgHead));
+        socketInfoDataOut->rxData.num = 0;
+        socketInfoDataOut->rxData.conn[0].status = RS_SOCK_STATUS_ING;
+    }
+    *opResult = 0;
     return 0;
 }

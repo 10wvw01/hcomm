@@ -145,7 +145,7 @@ private:
 
 class StubSocket : public Socket {
 public:
-    StubSocket() : Socket(nullptr, IpAddress("1.0.0.0"), 0, IpAddress("1.0.0.0"), "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE)
+    StubSocket() : Socket(nullptr, IpAddress("1.0.0.0"), 0, IpAddress("1.0.0.0"), "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE)
     {
         MOCKER(HrtRaSocketBlockSend).stubs().will(invoke(Send));
         MOCKER(HrtRaSocketBlockRecv).stubs().will(invoke(Recv));
@@ -246,7 +246,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_describe)
     LinkData                          link(BasePortType(PortDeploymentType::DEV_NET), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.Describe();
@@ -272,7 +272,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_get_status)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
 
@@ -387,7 +387,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_send_recv_exchange_data)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     StubUbRmaConnection  stubRmaConnection(link);
     RmaConnection       *rmaConnection    = &stubRmaConnection;
@@ -457,7 +457,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_send_recv_finish)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
 
@@ -507,7 +507,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_read_write_read_reduce_write_reduce)
     BaseMemTransport::LocCntNotifyRes locCntRes;
     LinkData                          link(BasePortType(PortDeploymentType::DEV_NET), 0, 1, 0, 1);
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     StubUbRmaConnection stubRmaConnection(link);
     RmaConnection      *rmaConnection = &stubRmaConnection;
@@ -542,7 +542,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_post_wait)
     BaseMemTransport::LocCntNotifyRes locCntRes;
     LinkData                          link(BasePortType(PortDeploymentType::DEV_NET), 0, 1, 0, 1);
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     StubUbRmaConnection stubRmaConnection(link);
     RmaConnection      *rmaConnection = &stubRmaConnection;
@@ -574,7 +574,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_write_with_notify_write_reduce_with_no
     BaseMemTransport::LocCntNotifyRes locCntRes;
     LinkData                          link(BasePortType(PortDeploymentType::DEV_NET), 0, 1, 0, 1);
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     StubUbRmaConnection stubRmaConnection(link);
     RmaConnection      *rmaConnection = &stubRmaConnection;
@@ -650,7 +650,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_wait)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     StubUbRmaConnection  stubRmaConnection(link);
     RmaConnection       *rmaConnection    = &stubRmaConnection;
@@ -680,7 +680,7 @@ TEST_F(UbMemTransportTest, UbMemTransport_ConnVecUnpackProc)
     LinkData                          link(BasePortType(PortDeploymentType::DEV_NET), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
     StubUbRmaConnection  stubRmaConnection(link);
     RmaConnection       *rmaConnection    = &stubRmaConnection;
     locRes.connVec.push_back(rmaConnection);
@@ -709,7 +709,7 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_GetRemoteMems_When_Normal_Expect_Re
     LinkData                          link(BasePortType(PortDeploymentType::DEV_NET), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     std::shared_ptr<DevBuffer> buffer0 = DevBuffer::Create(0x100, 0x100);
     strcpy(buffer0->memInfo_, "cclBuffer");
@@ -751,7 +751,7 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_GetRemoteMems_When_bufferNumIs0_Exp
     LinkData                          link(BasePortType(PortDeploymentType::DEV_NET), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
 
@@ -770,7 +770,7 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_UpdateMemInfo_When_Normal_Expect_Re
     LinkData                          link(BasePortType(PortDeploymentType::DEV_NET), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     LocalUbRmaBuffer     ubLocalRmaBuffer(devBuf, rdmaHandle);
     LocalRmaBuffer      *validLocalRmaBuffer = &ubLocalRmaBuffer;
@@ -825,7 +825,7 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_UpdateMemInfo_When_SocketTimeout_Ex
     LinkData                          link(BasePortType(PortDeploymentType::DEV_NET), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
 
@@ -853,7 +853,7 @@ TEST_F(UbMemTransportTest, ut_UbMemTransport_UpdateMemInfo_When_bufferNumIs0_Exp
     LinkData                          link(BasePortType(PortDeploymentType::DEV_NET), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     std::vector<LocalRmaBuffer *> bufferVecTemp{};
@@ -870,7 +870,7 @@ TEST_F(UbMemTransportTest, HandleInitStatus_SetToSendSizeAndSocketOk)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::INIT;
@@ -889,7 +889,7 @@ TEST_F(UbMemTransportTest, HandleSendSizeStatus_WhenResReady_SetToRecvSize)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     StubUbRmaConnection stubRmaConnection(link);
     locRes.connVec.push_back(&stubRmaConnection);
@@ -912,7 +912,7 @@ TEST_F(UbMemTransportTest, HandleSendSizeStatus_WhenResReady_SetToRecvSize)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     StubUbRmaConnection stubRmaConnection(link);
     RmaConnection *conn = &stubRmaConnection;
@@ -935,7 +935,7 @@ TEST_F(UbMemTransportTest, HandleRecvSizeStatus_WhenNotRecvFirst_SetToSendData)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, false);
     transport.ubStatus = UbMemTransport::UbStatus::RECV_SIZE;
@@ -955,7 +955,7 @@ TEST_F(UbMemTransportTest, HandleRecvSizeStatus_WhenRecvFirst_SetToRecvData)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, true);
     transport.ubStatus = UbMemTransport::UbStatus::RECV_SIZE;
@@ -975,7 +975,7 @@ TEST_F(UbMemTransportTest, HandleSendDataStatus_WhenNotRecvFirst_SetToRecvData)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, false);
     transport.ubStatus = UbMemTransport::UbStatus::SEND_DATA;
@@ -995,7 +995,7 @@ TEST_F(UbMemTransportTest, HandleSendDataStatus_WhenRecvFirst_SetToProcessData)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, true);
     transport.ubStatus = UbMemTransport::UbStatus::SEND_DATA;
@@ -1015,7 +1015,7 @@ TEST_F(UbMemTransportTest, HandleRecvDataStatus_WhenNotRecvFirst_SetToProcessDat
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, false);
     transport.ubStatus = UbMemTransport::UbStatus::RECV_DATA;
@@ -1035,7 +1035,7 @@ TEST_F(UbMemTransportTest, HandleRecvDataStatus_WhenRecvFirst_SetToSendData)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, true);
     transport.ubStatus = UbMemTransport::UbStatus::RECV_DATA;
@@ -1055,7 +1055,7 @@ TEST_F(UbMemTransportTest, HandleProcessDataStatus_WhenNeedSendFinish_SetToSendF
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::PROCESS_DATA;
@@ -1075,7 +1075,7 @@ TEST_F(UbMemTransportTest, HandleProcessDataStatus_WhenNoSendFinish_SetToReady)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::PROCESS_DATA;
@@ -1096,7 +1096,7 @@ TEST_F(UbMemTransportTest, HandleSendFinStatus_WhenConnsReady_SetToRecvFin)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     StubUbRmaConnection stubRmaConnection(link);
     locRes.connVec.push_back(&stubRmaConnection);
@@ -1119,7 +1119,7 @@ TEST_F(UbMemTransportTest, HandleSendFinStatus_WhenConnsNotReady_StaySendFin)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::SEND_FIN;
@@ -1143,7 +1143,7 @@ TEST_F(UbMemTransportTest, HandleRecvFinStatus_SetToSetReady)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::RECV_FIN;
@@ -1163,7 +1163,7 @@ TEST_F(UbMemTransportTest, HandleSetReadyStatus_SetToReady)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::SET_READY;
@@ -1182,7 +1182,7 @@ TEST_F(UbMemTransportTest, StatusMachine_WhenAlreadyReady_ReturnSuccess)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.baseStatus = TransportStatus::READY;
@@ -1199,7 +1199,7 @@ TEST_F(UbMemTransportTest, StatusMachine_WhenSocketNotReady_ReturnInternalError)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.baseStatus = TransportStatus::INIT;
@@ -1217,7 +1217,7 @@ TEST_F(UbMemTransportTest, HandleRecvSizeStatus_WhenRecvDataSizeFail_ReturnError
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::RECV_SIZE;
@@ -1236,7 +1236,7 @@ TEST_F(UbMemTransportTest, HandleSendDataStatus_WhenSendExchangeDataFail_ReturnE
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::SEND_DATA;
@@ -1255,7 +1255,7 @@ TEST_F(UbMemTransportTest, HandleRecvDataStatus_WhenRecvExchangeDataFail_ReturnE
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::RECV_DATA;
@@ -1274,7 +1274,7 @@ TEST_F(UbMemTransportTest, HandleProcessDataStatus_WhenRecvDataProcessFail_Retur
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::PROCESS_DATA;
@@ -1293,7 +1293,7 @@ TEST_F(UbMemTransportTest, HandleSendFinStatus_WhenSendFinishFail_ReturnError)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     StubUbRmaConnection stubRmaConnection(link);
     locRes.connVec.push_back(&stubRmaConnection);
@@ -1315,7 +1315,7 @@ TEST_F(UbMemTransportTest, HandleRecvFinStatus_WhenRecvFinishFail_ReturnError)
     LinkData                          link(BasePortType(PortDeploymentType::P2P), 0, 1, 0, 1);
     void                             *rdmaHandle = (void *)0x100;
     IpAddress                         ipAddress("1.0.0.0");
-    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::DEVICE_NIC_TYPE);
+    Socket                            fakeSocket(nullptr, ipAddress, 100, ipAddress, "tag", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
 
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, isRecvFirst);
     transport.ubStatus = UbMemTransport::UbStatus::RECV_FIN;
