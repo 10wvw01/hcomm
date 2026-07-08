@@ -185,7 +185,7 @@ TEST_F(HcommCcuControlApiTest, testName)                                        
         EXPECT_NE(ccuRet, CcuResult::CCU_SUCCESS);                                                          \
     }                                                                                                       \
                                                                                                             \
-    ccuRet = HcommCcuInsDestroy(insHandle);                                                                 \
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);                                                                 \
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);                                                              \
 }
 
@@ -242,7 +242,7 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopObjectApi_Expect_Success)
     ccuRet = HcommCcuKernelRegisterEnd(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -326,7 +326,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRegister_When_AllFine_Expect_Ret
 
     // 清理各种资源，析构有时序要求
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -387,7 +387,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhile_When_AllFine_Expect_Retu
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -451,7 +451,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfOuterElse_When_AllFine_E
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -515,7 +515,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfInnerElse_When_AllFine_E
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -576,7 +576,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhileUnified_When_AllFine_Expe
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -638,7 +638,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelLoopAdd_When_AllFine_Expect_Retu
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -699,7 +699,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteRead_When_AllFine_Expect_R
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -760,7 +760,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteWrite_When_AllFine_Expect_
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -821,7 +821,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAlloc_When_AllFine_Expect_Return
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -908,7 +908,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine
 
     // 清理各种资源，析构有时序要求
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -974,7 +974,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedInIfIf_When_AllFine_Expect
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -1048,6 +1048,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAllGatherMesh1dMem2Mem_When_AllF
         fakeTaskArgs, fakeArgSize), CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
