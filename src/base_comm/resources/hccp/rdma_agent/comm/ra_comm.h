@@ -20,6 +20,10 @@
 #define SOCKET_USE_PORT_BIT 31U
 #define SOCKET_DISUSE_LINGER_BIT 31U
 
+/* memorize 查询特殊返回值：opHandle 返回此值表示"正在建链，不回传，sendBuf 所有权转交 memorizeCtx"。
+   RaHandle 见此值不调 MsgHeadBuildUpHw、不 free sendBuf、不回传。正值避免跟错误码冲突。 */
+#define MEMORIZE_DEFERRED 0x10000
+
 int RaGetSocketListenInfo(const struct SocketListenInfoT conn[], unsigned int num,
     struct SocketListenInfo rsConn[], unsigned int rsNum);
 
