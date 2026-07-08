@@ -71,6 +71,26 @@ constexpr uint8_t DEVICE_SIGNAL_SECOND = 2;
 constexpr uint8_t DEVICE_SIGNAL_THIRD = 3;
 constexpr uint32_t TEMP_DEV_TYPE_DPU = 0; // 临时适配，后续rts接口上库之后使用rts的定义
 static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域数量
+
+
+// 支持零拷贝算子的白名单
+std::set<OpType> opWhiteSet = {
+    OpType::BROADCAST,
+    OpType::ALLTOALL,
+    OpType::ALLTOALLV,
+    OpType::SEND,
+    OpType::RECV,
+    OpType::ALLGATHER
+};
+
+static void PrintBackTrace(HcclException &e)
+{
+    auto backTraces = e.GetBackTraceStrings();
+    std::for_each(backTraces.begin(), backTraces.end(), [](string item) {
+        HCCL_INFO(item.c_str());
+    });
+}
+
 namespace {
 constexpr const char *ROOT_INFO_FILE_PATH = "/etc/hccl_rootinfo.json";
 constexpr size_t TOPO_FILE_PATH_BUFFER_SIZE = 1024;
@@ -108,24 +128,6 @@ void CheckTopoFilePath(const std::string &topoFilePath)
         InvalidParamsException, "topo_file_path error");
 }
 } // namespace
-
-// 支持零拷贝算子的白名单
-std::set<OpType> opWhiteSet = {
-    OpType::BROADCAST,
-    OpType::ALLTOALL,
-    OpType::ALLTOALLV,
-    OpType::SEND,
-    OpType::RECV,
-    OpType::ALLGATHER
-};
-
-static void PrintBackTrace(HcclException &e)
-{
-    auto backTraces = e.GetBackTraceStrings();
-    std::for_each(backTraces.begin(), backTraces.end(), [](string item) {
-        HCCL_INFO(item.c_str());
-    });
-}
 
 static std::shared_ptr<RankGraph> TakeRankGraphOwnership(std::unique_ptr<RankGraph> &rankGraph)
 {
