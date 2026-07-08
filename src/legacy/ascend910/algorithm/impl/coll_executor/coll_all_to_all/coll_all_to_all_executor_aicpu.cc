@@ -14,6 +14,7 @@
 namespace hccl {
 HcclResult CollAlltoAllExecutor::SetParallelTaskLoader(ParallelTaskLoader* parallelTaskLoader)
 {
+    (void)parallelTaskLoader;
     return HCCL_SUCCESS;
 }
 

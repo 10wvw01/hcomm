@@ -32,6 +32,8 @@ DlRtFunction::~DlRtFunction()
 
 rtError_t rtProfRegisterCtrlCallbackStub(uint32_t modelid, rtProfCtrlHandle callback)
 {
+    (void)modelid;
+    (void)callback;
     HCCL_WARNING("Entry rtProfRegisterCtrlCallbackStub");
     return RT_ERROR_NONE;
 }

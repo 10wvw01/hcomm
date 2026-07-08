@@ -1094,6 +1094,7 @@ void CcuTaskException::PrintCcuErrorLog(const std::vector<CcuErrorInfo>& errorIn
 HcclResult CcuTaskException::PrintCcuUbRegisters(const std::vector<CcuErrorInfo>& errorInfos, s32 devLogicId,
     const Hccl::TaskInfo& taskInfo)
 {
+    (void)taskInfo;
     std::vector<CcuJetty *> ccuJettys;
     for (const CcuErrorInfo& errorInfo : errorInfos) {
         std::pair<CcuChannelInfo, std::vector<CcuJetty *>> ctx;

@@ -17,15 +17,22 @@
  
  HcclResult GetStreamCaptureInfo(rtStream_t stream, rtModel_t &rtModel, bool &isCapture)
  {
+     (void)stream;
+     (void)rtModel;
+     (void)isCapture;
      return HCCL_SUCCESS;
  }
 
  HcclResult AddStreamToModel(rtStream_t stream, rtModel_t &rtModel)
 {
+    (void)stream;
+    (void)rtModel;
     return HCCL_SUCCESS;
 }
 
 HcclResult GetModelId(aclmdlRI &rtModel, u64 &modelId)
 {
+    (void)rtModel;
+    (void)modelId;
     return HCCL_SUCCESS;
 }

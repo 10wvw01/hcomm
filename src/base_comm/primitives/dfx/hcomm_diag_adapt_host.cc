@@ -12,10 +12,15 @@
 
 HcclResult HcommRegisterOpInfo(const char* commId, void* opInfo, size_t size)
 {
+    (void)commId;
+    (void)opInfo;
+    (void)size;
     return HCCL_SUCCESS;
 }
 
 HcclResult HcommRegOpTaskException(const char* commId, HcommGetOpInfoCallback callback)
 {
+    (void)commId;
+    (void)callback;
     return HCCL_SUCCESS;
 }

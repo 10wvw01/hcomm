@@ -22,6 +22,7 @@ AllReduceNHR::~AllReduceNHR()
 
 HcclResult AllReduceNHR::Prepare(u64 reduceAttrBitMap, HcomCollOpInfo *opInfo)
 {
+    (void)opInfo;
     reduceAttr_ = reduceAttrBitMap;
     return HCCL_SUCCESS;
 }

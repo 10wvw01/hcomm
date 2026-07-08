@@ -177,6 +177,7 @@ HcclResult CollAlltoAllExecutor::CalcResRequest(const OpParam& param, AlgResourc
 
 HcclResult CollAlltoAllExecutor::CheckNeedCreateVirtualLinks(AlgResourceRequest &resourceRequest)
 {
+    (void)resourceRequest;
     return HCCL_SUCCESS;
 }
 
@@ -449,6 +450,7 @@ HcclResult CollAlltoAllExecutor::SetVirtualDispatcher(const HcclDispatcher virtu
 
 HcclResult CollAlltoAllExecutor::CheckNeedRecreateComm(u64 lastScratchMemSize, bool& needRecreateAlltoallComm)
 {
+    (void)lastScratchMemSize;
     needRecreateAlltoallComm = false;
     return HCCL_SUCCESS;
 }

@@ -1651,6 +1651,8 @@ std::map<u32, TransportType> TransportManager::GetRemoteTransportMap()
 
 HcclResult TransportManager::IsInterServer(const u32 dstRank, bool& isInterServer)
 {
+    (void)dstRank;
+    (void)isInterServer;
 #if !defined(CCL_KERNEL_AICPU) && !defined(HCCD)
     if (rankInfoList_[userRank_].deviceType == DevType::DEV_TYPE_910_93) {
         uint32_t userRankServerId = 0;

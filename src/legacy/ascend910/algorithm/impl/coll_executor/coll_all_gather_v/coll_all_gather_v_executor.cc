@@ -77,6 +77,12 @@ bool CollAllGatherVExecutor::IsHugeData(const u64 curSize)
 HcclResult CollAllGatherVExecutor::CalcCurCountsAndCurDispls(const u64 maxTotalCount, std::vector<u64> &countsLeft,
         std::vector<u64> &displs, std::vector<u64> &curCounts, std::vector<u64> &curDispls, bool &finished)
 {
+    (void)maxTotalCount;
+    (void)countsLeft;
+    (void)displs;
+    (void)curCounts;
+    (void)curDispls;
+    (void)finished;
     HCCL_DEBUG("[CollAllGatherVExecutor][CalcCurCountsAndCurDispls]default func called.");
     return HCCL_SUCCESS;
 }
