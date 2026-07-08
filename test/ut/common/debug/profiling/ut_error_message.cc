@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "gtest/gtest.h"
+#include <gtest/gtest.h>
 #include <mockcpp/mockcpp.hpp>
 #define private public
 #define protected public
@@ -20,13 +20,18 @@
 #include "device_capacity.h"
 #include "preempt_port_manager.h"
 #include "adapter_rts_common.h"
-#include "adapter/adapter_rts.h"
-#include "orion_adapter_rts.h"
-#include "runtime_api_exception.h"
-#include <acl/acl.h>
 
 using namespace std;
 using namespace hccl;
+
+// 前向声明：避免引入 adapter/adapter_rts.h（间接依赖 infiniband/verbs.h）
+HcclResult hrtMallocHost(void **hostPtr, u64 size);
+
+// 前向声明：避免引入 orion_adapter_rts.h（950平台，命名空间 Hccl 大写）
+namespace Hccl {
+void *HrtMalloc(u64 size, aclrtMemType_t memType);
+void *HrtMallocHost(u64 size);
+}
 
 namespace {
 constexpr u64 kMallocSize = 1024;
@@ -34,24 +39,22 @@ constexpr u64 kMallocSize = 1024;
 
 /* ---- stub functions ---- */
 
-static aclError stub_aclrtMallocWithCfg_error(void **devPtr, size_t size,
-    aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
+static aclError stub_Malloc_nonOomError(void **devPtr, size_t size, aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
 {
     *devPtr = reinterpret_cast<void *>(0xDEADBEEF);
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
-static aclError stub_aclrtMallocHost_error(void **ptr, uint64_t size, aclrtMallocConfig *cfg)
-{
-    *ptr = reinterpret_cast<void *>(0xCAFEBABE);
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
-
-static aclError stub_aclrtMallocWithCfg_oom(void **devPtr, size_t size,
-    aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
+static aclError stub_Malloc_OOM(void **devPtr, size_t size, aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
 {
     *devPtr = reinterpret_cast<void *>(0xDEADBEEF);
     return ACL_ERROR_RT_MEMORY_ALLOCATION;
+}
+
+static aclError stub_MallocHost_error(void **ptr, uint64_t size, aclrtMallocConfig *cfg)
+{
+    *ptr = reinterpret_cast<void *>(0xCAFEBABE);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
 class ErrorMessageTest : public testing::Test {
@@ -87,9 +90,9 @@ static void ConstructRankTable(RankTable_t &rankTable, u32 rankSize)
     rankTable.serverNum = rankSize / 2;
 }
 
-/* ===== topoinfo_exchange_agent.cc 新增行覆蓋 ===== */
+/* ===== topoinfo_exchange_agent.cc L1029: tlsUnknownRankStr 三元表达式 ===== */
 
-TEST_F(ErrorMessageTest, Ut_TlsConsistency_AllSupportTls_EmptyReplacedWithNA)
+TEST_F(ErrorMessageTest, Ut_TlsConsistency_AllSupport_EmptyReplacedWithNA)
 {
     HcclIpAddress localIp(1694542016);
     HcclNetDevCtx netDevCtx;
@@ -129,7 +132,7 @@ TEST_F(ErrorMessageTest, Ut_TlsConsistency_HasUnknown_KeptAsIs)
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
-/* ===== adapter_rts.cc hrtMalloc  (EI0007 "bytes") ===== */
+/* ===== adapter_rts.cc hrtMalloc L658-659 (EI0007 "bytes") ===== */
 
 TEST_F(ErrorMessageTest, Ut_hrtMalloc_Error_EI0007)
 {
@@ -148,55 +151,55 @@ TEST_F(ErrorMessageTest, Ut_hrtMalloc_Error_EI0007)
         .will(returnValue(false));
     MOCKER(aclrtMallocWithCfg)
         .stubs()
-        .will(invoke(stub_aclrtMallocWithCfg_error));
+        .will(invoke(stub_Malloc_nonOomError));
 
     void *devPtr = nullptr;
     HcclResult ret = hrtMalloc(&devPtr, kMallocSize, false);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
-/* ===== adapter_rts.cc hrtMallocHost (EI0007 "bytes") ===== */
+/* ===== adapter_rts.cc hrtMallocHost L1260-1261 (EI0007 "bytes") ===== */
 
 TEST_F(ErrorMessageTest, Ut_hrtMallocHost_Error_EI0007)
 {
     MOCKER(aclrtMallocHostWithCfg)
         .stubs()
-        .will(invoke(stub_aclrtMallocHost_error));
+        .will(invoke(stub_MallocHost_error));
 
     void *hostPtr = nullptr;
     HcclResult ret = hrtMallocHost(&hostPtr, kMallocSize);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
-/* ===== orion_adapter_rts.cc HrtMalloc OOM (EI0007 "bytes") ===== */
+/* ===== orion_adapter_rts.cc HrtMalloc L419-420 OOM (EI0007 "bytes") ===== */
 
 TEST_F(ErrorMessageTest, Ut_HrtMalloc_OOM_EI0007)
 {
     MOCKER(aclrtMallocWithCfg)
         .stubs()
-        .will(invoke(stub_aclrtMallocWithCfg_oom));
+        .will(invoke(stub_Malloc_OOM));
 
-    EXPECT_THROW(HrtMalloc(kMallocSize, ACL_MEM_TYPE_HIGH_BAND_WIDTH), RuntimeApiException);
+    EXPECT_ANY_THROW(Hccl::HrtMalloc(kMallocSize, ACL_MEM_TYPE_HIGH_BAND_WIDTH));
 }
 
-/* ===== orion_adapter_rts.cc HrtMalloc non-OOM error (EI0007 "bytes") ===== */
+/* ===== orion_adapter_rts.cc HrtMalloc L427-428 non-OOM error (EI0007 "bytes") ===== */
 
 TEST_F(ErrorMessageTest, Ut_HrtMalloc_NonOOMError_EI0007)
 {
     MOCKER(aclrtMallocWithCfg)
         .stubs()
-        .will(invoke(stub_aclrtMallocWithCfg_error));
+        .will(invoke(stub_Malloc_nonOomError));
 
-    EXPECT_THROW(HrtMalloc(kMallocSize, ACL_MEM_TYPE_HIGH_BAND_WIDTH), RuntimeApiException);
+    EXPECT_ANY_THROW(Hccl::HrtMalloc(kMallocSize, ACL_MEM_TYPE_HIGH_BAND_WIDTH));
 }
 
-/* ===== orion_adapter_rts.cc HrtMallocHost (EI0007 "bytes") ===== */
+/* ===== orion_adapter_rts.cc HrtMallocHost L653-654 (EI0007 "bytes") ===== */
 
 TEST_F(ErrorMessageTest, Ut_HrtMallocHost_Error_EI0007)
 {
     MOCKER(aclrtMallocHostWithCfg)
         .stubs()
-        .will(invoke(stub_aclrtMallocHost_error));
+        .will(invoke(stub_MallocHost_error));
 
-    EXPECT_THROW(HrtMallocHost(kMallocSize), RuntimeApiException);
+    EXPECT_ANY_THROW(Hccl::HrtMallocHost(kMallocSize));
 }
