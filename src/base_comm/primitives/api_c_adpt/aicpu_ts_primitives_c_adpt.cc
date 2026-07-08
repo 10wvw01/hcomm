@@ -1070,6 +1070,13 @@ int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel)
     Stream *stream = GetStream(thread);
     CHK_PTR_NULL(stream);
 
+    if (threadPtr->IsDeviceA5()) {
+        auto *const ubTransportLitePtr = reinterpret_cast<Hccl::UbTransportLiteImpl *>(channel);
+        CHK_PTR_NULL(ubTransportLitePtr);
+        ubTransportLitePtr->Drain();
+        return HCCL_SUCCESS;
+    }
+
     HcclResult ret = HcclRemoteDrain(stream, reinterpret_cast<void *>(channel));
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s] Run FAIL. thread[0x%llx], channel[0x%llx].", __func__, thread, channel), ret);
