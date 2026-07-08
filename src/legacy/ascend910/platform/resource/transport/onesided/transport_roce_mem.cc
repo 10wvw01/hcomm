@@ -731,7 +731,8 @@ HcclResult TransportRoceMem::CreateRdmaSignal(
     CHK_RET(HrtRaGetNotifyMrInfo(devicePhyId_, nicRdmaHandle_, &mrInfo));
     rdmaSignalInfo.lkey = mrInfo.lkey;
 
-    HcclSignalInfo notifyInfo{INVALID_U64};
+    HcclSignalInfo notifyInfo{};
+    notifyInfo.resId = INVALID_U64;
     CHK_RET(localNotify->GetNotifyData(notifyInfo));
     HCCL_INFO("CreateRdmaSignal localNotify id[%llu]", notifyInfo.resId);
     return HCCL_SUCCESS;
