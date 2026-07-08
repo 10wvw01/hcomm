@@ -9,8 +9,10 @@
  */
 
 #include "ccu_launch.h"
+#include "adapter_rts_common.h"
 #include "ccu_res.h"
 
+#include <sys/types.h>
 #include <vector>
 
 #include "ccu_device_res.h"
@@ -25,6 +27,7 @@
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
 
+#include "log.h"
 #include "thread.h"
 #include "rt_external.h"
 
@@ -40,6 +43,8 @@
 #include "ccu_assist_v1.h"
 
 #include "profiling_handler_lite.h"
+
+#include "acl/acl_rt.h"
 
 CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle *insHandle)
 {
@@ -70,12 +75,27 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
  * @return HcclResult 返回HcclResult类型的结果
  * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
  */
-CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle)
+CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle, int32_t curDeviceLogicId)
 {
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Destroy(insHandle));
+    // 获取当前线程的 DeviceId（线程变量）
+    const int32_t threadDevId = HcclGetThreadDeviceId();
+    HCCL_INFO("[%s] curDeviceLogicId[%d], threadDevId[%d]", __func__, curDeviceLogicId, threadDevId);
 
-    return CcuResult::CCU_SUCCESS;
+    // 先切换为目标 devLogicId
+    bool isDiffDevId = false;
+    if (curDeviceLogicId != threadDevId) {
+        CCU_CHK_RET(hrtSetDevice(curDeviceLogicId));
+        isDiffDevId = true;
+    }
+
+    // 销毁 CcuInstance
+    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(curDeviceLogicId).Destroy(insHandle);
+
+    /// 切换回原来的 DeviceId
+    if (isDiffDevId) {
+        CCU_CHK_RET(hrtSetDevice(threadDevId));
+    }
+    return ret;
 }
 
 CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle)
