@@ -167,7 +167,7 @@ TEST_F(MemAllocTest, ut_HcommMemFree_When_UnmapMemFailed_Expect_ReturnHCCL_E_RUN
 
     int temp = 0;
     void *ptr = &temp;
-    HcclResult ret = HcommMemFree(ptr);
+    HcommResult ret = HcommMemFree(ptr);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
