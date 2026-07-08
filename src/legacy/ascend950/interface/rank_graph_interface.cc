@@ -16,6 +16,8 @@
 
 namespace Hccl {
 
+    IRankGraph::~IRankGraph() = default;
+
     HcclResult IRankGraph::GetRankId(uint32_t *rank)
     {
         CHK_PTR_NULL(rankGraphPtr_);

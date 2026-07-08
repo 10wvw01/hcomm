@@ -217,6 +217,8 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/rank_graph/rank_graph.cc
         ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/rank_graph/net_instance.cc
         ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/rank_graph_builder/rank_graph_builder.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/rank_graph_builder/rank_graph_builder_bridge.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/rank_graph_builder/rank_graph_builder_provider.cc
         ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/rank_graph_builder/detour_service.cc
         ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/rank_graph_builder/updater_for_64_plus_1.cc
         ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/rank_graph_builder/detour_rules.cc
@@ -284,13 +286,15 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/mem/hccl_mem_v2.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/resource/mem/local_ub_rma_buffer_manager.cc
 
-        ${HCCL_V2_CODE_ROOT}/framework/topo/rank_info_detect/bootstrap_ip.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect/bootstrap_ip.cc
         ${HCCL_V2_CODE_ROOT}/framework/topo/rank_info_detect/preempt_port_manager.cc
-        ${HCCL_V2_CODE_ROOT}/framework/topo/rank_info_detect/rank_info_detect_client.cc
-        ${HCCL_V2_CODE_ROOT}/framework/topo/rank_info_detect/rank_info_detect_service.cc
-        ${HCCL_V2_CODE_ROOT}/framework/topo/rank_info_detect/rank_info_detect.cc
-        ${HCCL_V2_CODE_ROOT}/framework/topo/rank_info_detect/rank_info_dispatcher.cc
-        ${HCCL_V2_CODE_ROOT}/framework/topo/rank_info_detect/socket_agent.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect/rank_info_detect_client.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect/rank_info_detect_service.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect/root_info_detect_bridge.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect/root_info_detect_provider.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/rank_info_detect_compat.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect/rank_info_dispatcher.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect/socket_agent.cc
 
         ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/eid_util.c
         ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/hal.c

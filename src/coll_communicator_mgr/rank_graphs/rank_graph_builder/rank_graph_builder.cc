@@ -21,6 +21,10 @@ using namespace std;
 
 unique_ptr<RankGraph> RankGraphBuilder::Build(const string &ranktableM, const string &topoPath, RankId myRank)
 {
+    if (ranktableM.empty()) {
+        THROW<InvalidParamsException>("[RankGraphBuilder][Build] ranktable string is empty.");
+    }
+
     PhyTopoBuilder::GetInstance().Build(topoPath);
     topoInfo_ = PhyTopoBuilder::GetInstance().GetTopoInfo();
 

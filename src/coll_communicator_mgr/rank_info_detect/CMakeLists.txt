@@ -8,16 +8,17 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set(src_list
-    ${CMAKE_CURRENT_SOURCE_DIR}/bootstrap_ip.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/rank_info_detect.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/rank_info_detect_client.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/rank_info_detect_service.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/rank_info_dispatcher.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/root_info_detect_bridge.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/root_info_detect_provider.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/socket_agent.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/whitelist.cc
+set(rootinfo_detect_sources
+    rank_info_detect_service.cc
+    rank_info_detect_client.cc
+    rank_info_detect.cc
+    bootstrap_ip.cc
+    rank_info_dispatcher.cc
+    socket_agent.cc
+)
+
+set(rootinfo_detect_legacy_sources
+    ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.cc
 )
 
 set(rootinfo_detect_include_dirs
@@ -38,14 +39,16 @@ set(rootinfo_detect_include_dirs
 
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
-        ${src_list}
+        ${rootinfo_detect_sources}
+        ${rootinfo_detect_legacy_sources}
+        root_info_detect_provider.cc
     )
     target_include_directories(hcomm PRIVATE ${rootinfo_detect_include_dirs})
 endif()
 
 if(TARGET hccl_v2)
     target_sources(hccl_v2 PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/root_info_detect_bridge.cc
+        root_info_detect_bridge.cc
     )
     target_include_directories(hccl_v2 PRIVATE ${rootinfo_detect_include_dirs})
 endif()
