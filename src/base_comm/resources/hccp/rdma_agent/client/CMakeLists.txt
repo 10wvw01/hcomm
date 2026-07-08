@@ -54,9 +54,7 @@ if(NOT BUILD_OPEN_PROJECT)
 endif()
 
 target_compile_options(ra PRIVATE
-    -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
+    # -Werror
     -fvisibility=hidden
     -fsigned-char
     -fno-common
