@@ -8,11 +8,17 @@
 #include "hccl_comm_pub.h"
 #include "independent_op.h"
 #include "llt_hccl_stub_rank_graph.h"
+#include <cstring>
 #include <string>
 #include "mockcpp/mockcpp.hpp"
 #include "dfx/cluster_monitor/cluster_monitor.h"
 #include "host/host_cpu_roce_channel.h"
 #include "param_check_pub.h"
+#include "coll_comm_res_c_adpt.h"
+#include "hccl/hccl_types.h"
+#include "hccp.h"
+#include "my_rank.h"
+#include "exchange_info_mgr.h"
 
 #define private public
 
@@ -22,11 +28,29 @@ using namespace hcomm;
 HcclResult ProcessUbChannelDesc(const HcclChannelDesc &channelDesc, HcclChannelDesc &channelDescFinal,
     hcclComm *hcclComm);
 
+static int StubRaGetHccnCfgRoceQosDscp(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned int *valueLen)
+{
+    (void)info;
+    (void)key;
+    if (value == nullptr || valueLen == nullptr) {
+        return -1;
+    }
+    const char *cfg = "0:33,1:20,4:50,6:70";
+    const unsigned int len = static_cast<unsigned int>(std::strlen(cfg));
+    if (*valueLen < len) {
+        return -1;
+    }
+    (void)std::memcpy(value, cfg, len);
+    *valueLen = len;
+    return 0;
+}
+
 static HcclMemHandle g_userMemHandle = reinterpret_cast<HcclMemHandle>(0x1111);
 static HcclMemHandle g_symMemHandle = reinterpret_cast<HcclMemHandle>(0x2222);
 static ChannelHandle g_testChannel = static_cast<ChannelHandle>(0x3333);
 // UT stub state, used in single-threaded test execution and reset in SetUp.
 static HcclChannelDesc g_capturedChannelDesc {};
+static HcommChannelDesc g_capturedHcommChannelDesc {};
 static std::vector<HcclMemHandle> g_capturedMemHandles;
 
 HcclResult StubRegisterPendingSymmetricMemHandles(std::vector<HcclMemHandle> &memHandles)
@@ -58,6 +82,19 @@ HcclResult StubCreateChannelsCapture(CommEngine engine, const std::string &commT
     return HCCL_SUCCESS;
 }
 
+HcclResult StubBatchCreateChannelsCaptureHcomm(CommEngine engine, const HcclChannelDesc *channelDescs,
+    uint32_t channelNum, std::vector<HcommChannelDesc> &hcommDescs, ChannelHandle *channelHandles)
+{
+    (void)engine;
+    (void)channelDescs;
+    if (channelNum == 0U || hcommDescs.empty() || channelHandles == nullptr) {
+        return HCCL_SUCCESS;
+    }
+    g_capturedHcommChannelDesc = hcommDescs[0];
+    channelHandles[0] = g_testChannel;
+    return HCCL_SUCCESS;
+}
+
 HcclResult StubChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMems, char ***memTags)
 {
     static CommMem remoteMem {};
@@ -78,6 +115,7 @@ public:
     void SetUp() override
     {
         g_capturedChannelDesc = {};
+        g_capturedHcommChannelDesc = {};
         g_capturedMemHandles.clear();
         const char *fakeA5SocName = "Ascend950PR_958b";
         MOCKER(aclrtGetSocName).stubs().will(returnValue(fakeA5SocName));
@@ -139,6 +177,58 @@ protected:
         channelDesc[0].roceAttr.tc = 120;
         channelDesc[0].roceAttr.sl = 3;
     }
+
+    void InitRoceChannelDesc(HcclChannelDesc &channelDesc) const
+    {
+        ASSERT_EQ(HcclChannelDescInit(&channelDesc, 1), HCCL_SUCCESS);
+        channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+        channelDesc.roceAttr.queueNum = 3;
+        channelDesc.roceAttr.retryCnt = 3;
+        channelDesc.roceAttr.retryInterval = 20;
+        channelDesc.localEndpoint.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+        channelDesc.localEndpoint.loc.device.devPhyId = 0U;
+    }
+
+    void ExpectRoceSlTcInHcommChannelDesc(uint32_t hcclQos, uint8_t expectSl, uint8_t expectTc)
+    {
+        hcclCommPtr->GetCollComm()->GetCommConfig().SetConfigHcclQos(hcclQos);
+
+        HcclChannelDesc in{};
+        HcclChannelDesc out{};
+        InitRoceChannelDesc(in);
+        ASSERT_EQ(HcclChannelDescInit(&out, 1), HCCL_SUCCESS);
+
+        ret = ProcessHcclResPackReq(in, out, hcclCommPtr.get());
+        ASSERT_EQ(ret, HCCL_SUCCESS);
+
+        const HcommChannelDesc hcommDesc = MyRankUtils::ChannelDescHccl2Hcomm(
+            out, hcclCommPtr->GetCollComm()->GetCommConfig());
+        EXPECT_EQ(hcommDesc.roceAttr.sl, expectSl) << "hcclQos=" << hcclQos;
+        EXPECT_EQ(hcommDesc.roceAttr.tc, expectTc) << "hcclQos=" << hcclQos;
+    }
+
+    void ExpectRoceSlTcInHcommChannelDescViaAcquire(uint32_t hcclQos, uint8_t expectSl, uint8_t expectTc)
+    {
+        g_capturedHcommChannelDesc = {};
+        hcclCommPtr->GetCollComm()->GetCommConfig().SetConfigHcclQos(hcclQos);
+
+        std::vector<HcclChannelDesc> channelDesc(1);
+        std::vector<ChannelHandle> channels(1);
+        GetChannelDesc(channelDesc);
+        channelDesc[0].localEndpoint.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+        channelDesc[0].localEndpoint.loc.device.devPhyId = 0U;
+
+        MOCKER(&MyRank::BatchCreateSockets).stubs().will(returnValue(HCCL_SUCCESS));
+        MOCKER(&MyRank::BatchCreateChannels).stubs().will(invoke(StubBatchCreateChannelsCaptureHcomm));
+        MOCKER(&ExchangeInfoMgr::BatchExchangeAndCheckConsistency).stubs().will(returnValue(HCCL_SUCCESS));
+        MOCKER(HcommDpuChannelRegisterDfx).stubs().will(returnValue(0));
+
+        ret = HcclChannelAcquire(comm, CommEngine::COMM_ENGINE_CPU, channelDesc.data(), 1, channels.data());
+        ASSERT_EQ(ret, HCCL_SUCCESS);
+        EXPECT_EQ(g_capturedHcommChannelDesc.roceAttr.sl, expectSl) << "hcclQos=" << hcclQos;
+        EXPECT_EQ(g_capturedHcommChannelDesc.roceAttr.tc, expectTc) << "hcclQos=" << hcclQos;
+    }
+
 private:
     std::shared_ptr<hccl::hcclComm>hcclCommPtr;
     std::shared_ptr<Hccl::RankGraph>rankGraphV2;
@@ -320,4 +410,33 @@ TEST_F(HcclChannelDescTest, Ut_ProcessUbChannelDesc_When_Uboe_QosUnset_UsesCommH
     in.channelProtocol = COMM_PROTOCOL_UBOE;
     ret = ProcessUbChannelDesc(in, out, hcclCommPtr.get());
     EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_HcclQosUnset_UsesRdmaEnvSlTc)
+{
+    ExpectRoceSlTcInHcommChannelDesc(HCCL_COMM_QOS_CONFIG_NOT_SET, 2U, 120U);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_HcclQos1_MapsSlAndTcFromHccn)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgRoceQosDscp));
+    ExpectRoceSlTcInHcommChannelDesc(1U, 1U, static_cast<uint8_t>(20U << 2U));
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_HcclQos4_MapsSlAndTcFromHccn)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgRoceQosDscp));
+    ExpectRoceSlTcInHcommChannelDesc(4U, 4U, static_cast<uint8_t>(50U << 2U));
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_HcclQos6_MapsSlAndTcFromHccn)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgRoceQosDscp));
+    ExpectRoceSlTcInHcommChannelDesc(6U, 6U, static_cast<uint8_t>(70U << 2U));
+}
+
+TEST_F(HcclChannelDescTest, Ut_HcclChannelAcquire_When_HcclQos4_MapsHcommChannelDescSlTc)
+{
+    MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgRoceQosDscp));
+    ExpectRoceSlTcInHcommChannelDescViaAcquire(4U, 4U, static_cast<uint8_t>(50U << 2U));
 }
