@@ -97,7 +97,7 @@ HcclResult CollBroadcastRingExecutor::KernelRun(const OpParam &param, ExecMem &e
 
     HcomCollOpInfo *scatterOpInfoPtr = nullptr;
     HcomCollOpInfo scatterOpInfo = {
-        "", execMem.inputPtr, nullptr, execMem.count, param.DataDes.dataType, param.root
+        "", execMem.inputPtr, nullptr, execMem.count, param.DataDes.dataType, param.root, param.reduceType, 0
     };
     if (DMAReduceFlag_) {
         scatterOpInfoPtr = &scatterOpInfo;
