@@ -534,6 +534,9 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_BufferVecTempEmpty_Expect_R
     ch.socket_ = nullptr;
 }
 
+static void StubSendAsync(Hccl::Socket *, const u8 *, u32) {}
+static void StubRecvAsync(Hccl::Socket *, u8 *, u32) {}
+
 TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_CheckSocketStatusTimeout_Expect_ReturnTimeout)
 {
     HcommChannelDesc desc{};
@@ -554,11 +557,11 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_CheckSocketStatusTimeout_Ex
     MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
         .stubs()
         .with(mockcpp::any(), mockcpp::any())
-        .will(ignore());
+        .will(invoke(StubSendAsync));
     MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
         .stubs()
         .with(mockcpp::any(), mockcpp::any())
-        .will(ignore());
+        .will(invoke(StubRecvAsync));
     MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
         .stubs()
         .will(returnValue(HCCL_E_TIMEOUT));
