@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 
 
+add_subdirectory(new_topo_builder)
 add_subdirectory(rank_info_detect)
 
 if(PRODUCT_SIDE STREQUAL "host")
