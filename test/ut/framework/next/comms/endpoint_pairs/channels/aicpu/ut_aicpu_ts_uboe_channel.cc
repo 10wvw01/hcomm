@@ -534,13 +534,13 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_BufferVecTempEmpty_Expect_R
     ch.socket_ = nullptr;
 }
 
-TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_SocketTimeout_Expect_ReturnTimeout)
+TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_CheckSocketStatusTimeout_Expect_ReturnTimeout)
 {
     HcommChannelDesc desc{};
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
     AicpuTsUboeChannel ch(ep, desc);
 
-    auto fakeSock = new FakeSocket(Hccl::SocketStatus::TIMEOUT);
+    auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
     ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock);
 
     MOCKER_CPP(&AicpuTsUboeChannel::Makebufs,
@@ -551,14 +551,19 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_SocketTimeout_Expect_Return
         HcclResult(AicpuTsUboeChannel::*)(std::vector<std::shared_ptr<Hccl::Buffer>>&))
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
-
-    auto buffer = std::make_shared<Hccl::Buffer>(0x100, 0x100);
-    auto locUbRmaBuf = new Hccl::FakeLocalUbRmaBuffer(buffer, reinterpret_cast<void*>(0xDEADBEEF));
-    ch.bufferVecTemp_.push_back(locUbRmaBuf);
-
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(ignore());
+    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(ignore());
     MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
         .stubs()
         .will(returnValue(HCCL_E_TIMEOUT));
+
+    ch.bufferVecTemp_.push_back(nullptr);
 
     HcommMemHandle handles[1] = { reinterpret_cast<HcommMemHandle>(0x1) };
     HcclResult ret = ch.UpdateMemInfo(handles, 1);
