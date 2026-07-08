@@ -19,6 +19,8 @@
 #include "exception_util.h"
 #include "env_config/env_config.h"
 
+extern thread_local int64_t gUsefulWorkTimeNs;
+
 namespace Hccl {
 constexpr u32    FINISH_MSG_SIZE             = 128;
 constexpr char_t FINISH_MSG[FINISH_MSG_SIZE] = "Ub Comm Pipe ready!";
@@ -428,6 +430,7 @@ HcclResult UbMemTransport::StatusMachine()
         if (socketStatus != Hccl::SocketStatus::OK) {
             return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
         }
+        auto usefulStart = std::chrono::steady_clock::now();
         switch (ubStatus) {
             case UbStatus::INIT:
                 CHK_RET(HandleInitStatus());
@@ -459,6 +462,8 @@ HcclResult UbMemTransport::StatusMachine()
             default:
                 break;
         }
+        gUsefulWorkTimeNs += std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - usefulStart).count();
     );
     return HCCL_SUCCESS;
 }

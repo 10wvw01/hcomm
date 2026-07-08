@@ -58,6 +58,10 @@ STATIC int RaHdcHandleSendPkt(unsigned int chipId, void *recvBuf, unsigned int r
         goto out;
     }
 
+    if (sendBuf == NULL) {
+        goto out;
+    }
+
     ret = RaHdcAsyncSendPkt(&gHdcAsync[chipId], chipId, sendBuf, sendLen);
     if (ret != 0) {
         hccp_err("send_pkt failed, ret:%d", ret);
@@ -240,6 +244,9 @@ int RaRsAsyncHdcSessionConnect(char *inBuf, char *outBuf, int *outLen, int *opRe
         gHdcAsync[phyId].pool = NULL;
         return 0;
     }
+
+    /* 注册 memorize 回传回调（rdma_service 层建链完成时经此回传 host） */
+    RsMemorizeRegisterSendCallback(RaMemorizeSendCallback);
 
     *opResult = 0;
     return 0;

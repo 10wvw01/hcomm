@@ -23,6 +23,8 @@
 #include "dl_hal_function.h"
 #include "ra_rdma_lite.h"
 #include "ra_hdc_lite.h"
+#include "ra_hdc_async.h"
+#include "ra_hdc_async_socket.h"
 #include "ra_hdc_socket.h"
 
 int RaHdcSocketBatchConnect(unsigned int phyId, struct SocketConnectInfoT conn[], unsigned int num)
@@ -419,6 +421,76 @@ int RaHdcGetSockets(unsigned int phyId, unsigned int role, struct SocketInfoT co
 err:
     FreeAssembleSockets(conn, num);
 out:
+    free(socketInfoData);
+    socketInfoData = NULL;
+    return ret;
+}
+
+/*
+ * RaHdcGetSocketsMemorize（⑦）：memorize 查询的 host 侧入口（异步）。
+ * 与 RaHdcGetSockets（同步）区别：用 RaHdcSendMsgAsync 异步发 + 返回 reqHandle，不阻塞等 device 回传。
+ * device 侧建链完成时主动回传（同 reqId），host 后续查 reqHandle.isDone。
+ * privData 存调用方 SocketInfoT 引用，Handle 函数回填 fd/status。
+ */
+int RaHdcGetSocketsMemorize(unsigned int phyId, unsigned int role, struct SocketInfoT conn[], unsigned int num,
+    void **reqHandle)
+{
+    int ret;
+    int sockFd[MAX_SOCKET_NUM] = {0};
+    union OpSocketInfoData *socketInfoData = NULL;
+    struct RaRequestHandle *reqHandleTmp = NULL;
+    struct RaResponseSocketGetMemorize *asyncRsp = NULL;
+
+    socketInfoData = (union OpSocketInfoData *)calloc(sizeof(union OpSocketInfoData), sizeof(char));
+    CHK_PRT_RETURN(socketInfoData == NULL, hccp_err("[memorize][ra_hdc_sockets]calloc failed phyId(%u)", phyId),
+        -ENOMEM);
+    socketInfoData->txData.num = num;
+    socketInfoData->txData.role = role;
+
+    ret = RaAssembleSockets(socketInfoData, conn, num, sockFd, sizeof(sockFd) / sizeof(sockFd[0]));
+    if (ret) {
+        hccp_err("[memorize][ra_hdc_sockets]assemble sockets error ret(%d) phyId(%u)", ret, phyId);
+        goto err;
+    }
+
+    reqHandleTmp = (struct RaRequestHandle *)calloc(1, sizeof(struct RaRequestHandle));
+    if (reqHandleTmp == NULL) {
+        hccp_err("[memorize][ra_hdc_sockets]calloc reqHandle failed phyId(%u)", phyId);
+        ret = -ENOMEM;
+        goto err;
+    }
+
+    /* privData 存调用方 conn 引用，Handle 函数回填 fd/status */
+    asyncRsp = (struct RaResponseSocketGetMemorize *)calloc(1, sizeof(struct RaResponseSocketGetMemorize));
+    if (asyncRsp == NULL) {
+        hccp_err("[memorize][ra_hdc_sockets]calloc asyncRsp failed phyId(%u)", phyId);
+        ret = -ENOMEM;
+        goto err;
+    }
+    asyncRsp->conn = conn;
+    asyncRsp->num = num;
+    reqHandleTmp->privData = (void *)asyncRsp;
+
+    ret = RaHdcSendMsgAsync(RA_RS_GET_SOCKET_MEMORIZE, phyId, (char *)socketInfoData,
+        sizeof(union OpSocketInfoData), reqHandleTmp);
+    if (ret != 0) {
+        hccp_err("[memorize][ra_hdc_sockets]RaHdcSendMsgAsync failed ret(%d) phyId(%u)", ret, phyId);
+        free(reqHandleTmp);
+        reqHandleTmp = NULL;
+        goto err;
+    }
+
+    *reqHandle = (void *)reqHandleTmp;
+    free(socketInfoData);
+    socketInfoData = NULL;
+    return 0;
+
+err:
+    if (asyncRsp != NULL) {
+        free(asyncRsp);
+        asyncRsp = NULL;
+    }
+    FreeAssembleSockets(conn, num);
     free(socketInfoData);
     socketInfoData = NULL;
     return ret;

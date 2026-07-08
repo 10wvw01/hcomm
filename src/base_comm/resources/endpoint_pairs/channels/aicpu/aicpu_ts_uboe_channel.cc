@@ -25,6 +25,8 @@
 #include "user_remote_mem_getter.h"
 #include "makebufs_helper.h"
 
+thread_local int64_t gUsefulWorkTimeNs = 0;
+
 namespace hcomm {
 
 AicpuTsUboeChannel::AicpuTsUboeChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc)
@@ -557,7 +559,10 @@ ChannelStatus AicpuTsUboeChannel::GetStatus()
 
     if (!IsSocketReady()) return channelStatus;
 
+    auto start = std::chrono::steady_clock::now();
     ProcessUboeState();
+    auto end = std::chrono::steady_clock::now();
+    gUsefulWorkTimeNs += std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
 
     return channelStatus;
 }
