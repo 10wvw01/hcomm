@@ -1129,6 +1129,7 @@ namespace hccl {
     }
 
     HcclResult OpUnfoldCacheEntry::UpdateMemcpySqeForAlltoallv(uint8_t *sqePtr, uint8_t *sqeTypePtr, const uint16_t curTaskId, const RefreshAddrInfo& srcRefreshAddrInfo, const RefreshAddrInfo& dstRefreshAddrInfo, const std::vector<OpUnfoldMemRange>& curUserInputMemRanges, const std::vector<OpUnfoldMemRange>& curUserOutputMemRanges, const AlltoallvMetadata& alltoallvMetadata, const AlltoallvSendRecvInfo& alltoallvSendRecvInfo, const uint64_t count, const uint64_t size) {
+        (void)alltoallvMetadata;
         // 获取src/dst memType
         const uint8_t srcMemType = srcRefreshAddrInfo.memType;
         const uint8_t dstMemType = dstRefreshAddrInfo.memType;
@@ -1249,6 +1250,7 @@ namespace hccl {
     }
 
     HcclResult OpUnfoldCacheEntry::UpdateMemcpyPlaceholderSqeForAlltoallv(uint8_t *sqePtr, uint8_t *sqeTypePtr, const uint16_t curTaskId, const RefreshAddrInfo& srcRefreshAddrInfo, const RefreshAddrInfo& dstRefreshAddrInfo, const std::vector<OpUnfoldMemRange>& curUserInputMemRanges, const std::vector<OpUnfoldMemRange>& curUserOutputMemRanges, const AlltoallvMetadata& alltoallvMetadata, const AlltoallvSendRecvInfo& alltoallvSendRecvInfo, const uint64_t count, const uint64_t size) {
+        (void)alltoallvMetadata;
         // 更新SQE (count = 0)或者生成SQE (count > 0)
         const uint32_t rankSize = alltoallvSendRecvInfo.sendOffsets.size();
         rtStarsPlaceHolderSqe_t *placeholderSqePtr = reinterpret_cast<rtStarsPlaceHolderSqe_t *>(sqePtr);
@@ -1584,6 +1586,8 @@ namespace hccl {
     }
 
     HcclResult OpUnfoldCacheEntry::UpdateNotifyPlaceholderSqeForAlltoallv(uint8_t *sqePtr, uint8_t *sqeTypePtr, const uint16_t curTaskId, const AlltoallvMetadata& alltoallvMetadata, const AlltoallvSendRecvInfo& alltoallvSendRecvInfo, const uint64_t count, const uint64_t size) {
+        (void)alltoallvMetadata;
+        (void)alltoallvSendRecvInfo;
         UNUSED_PARAM(size);
         
         rtStarsPlaceHolderSqe_t *placeholderSqePtr = reinterpret_cast<rtStarsPlaceHolderSqe_t *>(sqePtr);
@@ -1615,6 +1619,8 @@ namespace hccl {
     }
 
     HcclResult OpUnfoldCacheEntry::UpdateWritePlaceholderSqeForAlltoallv(uint8_t *sqePtr, uint8_t *sqeTypePtr, const uint16_t curTaskId, const AlltoallvMetadata& alltoallvMetadata, const AlltoallvSendRecvInfo& alltoallvSendRecvInfo, const uint64_t count, const uint64_t size) {
+        (void)alltoallvMetadata;
+        (void)alltoallvSendRecvInfo;
         UNUSED_PARAM(size);
         
         rtStarsPlaceHolderSqe_t *placeholderSqePtr = reinterpret_cast<rtStarsPlaceHolderSqe_t *>(sqePtr);
@@ -1648,6 +1654,8 @@ namespace hccl {
     }
 
     HcclResult OpUnfoldCacheEntry::UpdateNotifySqeForAlltoallv(uint8_t *sqePtr, uint8_t *sqeTypePtr, const uint16_t curTaskId, const AlltoallvMetadata& alltoallvMetadata, const AlltoallvSendRecvInfo& alltoallvSendRecvInfo, const uint64_t count, const uint64_t size) {
+        (void)alltoallvMetadata;
+        (void)alltoallvSendRecvInfo;
         UNUSED_PARAM(size);
 
         rtStarsNotifySqeV1_t *notifySqePtr = reinterpret_cast<rtStarsNotifySqeV1_t *>(sqePtr);
@@ -1678,6 +1686,8 @@ namespace hccl {
     }
 
     HcclResult OpUnfoldCacheEntry::UpdateWriteValueSqeForAlltoallv(uint8_t *sqePtr, uint8_t *sqeTypePtr, const uint16_t curTaskId, const AlltoallvMetadata& alltoallvMetadata, const AlltoallvSendRecvInfo& alltoallvSendRecvInfo, const uint64_t count, const uint64_t size) {
+        (void)alltoallvMetadata;
+        (void)alltoallvSendRecvInfo;
         UNUSED_PARAM(size);
 
         rtStarsWriteValueSqe_t *writeValueSqePtr = reinterpret_cast<rtStarsWriteValueSqe_t *>(sqePtr);
@@ -1705,6 +1715,8 @@ namespace hccl {
     }
 
     HcclResult OpUnfoldCacheEntry::UpdateMemcpyRecordSqeForAlltoallv(uint8_t *sqePtr, uint8_t *sqeTypePtr, const uint16_t curTaskId, const AlltoallvMetadata& alltoallvMetadata, const AlltoallvSendRecvInfo& alltoallvSendRecvInfo, const uint64_t count, const uint64_t size) {
+        (void)alltoallvMetadata;
+        (void)alltoallvSendRecvInfo;
         UNUSED_PARAM(size);
 
         rtStarsMemcpyAsyncSqe_t *memcpySqePtr = reinterpret_cast<rtStarsMemcpyAsyncSqe_t *>(sqePtr);
@@ -1748,6 +1760,8 @@ namespace hccl {
     }
 
     HcclResult OpUnfoldCacheEntry::UpdateMemcpyRecordPlaceholderSqeForAlltoallv(uint8_t *sqePtr, uint8_t *sqeTypePtr, const uint16_t curTaskId, const AlltoallvMetadata& alltoallvMetadata, const AlltoallvSendRecvInfo& alltoallvSendRecvInfo, const uint64_t count, const uint64_t size) {
+        (void)alltoallvMetadata;
+        (void)alltoallvSendRecvInfo;
         UNUSED_PARAM(size);
         
         rtStarsPlaceHolderSqe_t *placeholderSqePtr = reinterpret_cast<rtStarsPlaceHolderSqe_t *>(sqePtr);

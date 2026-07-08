@@ -89,6 +89,7 @@ HcclResult PreemptPortManager::Release(const std::shared_ptr<HcclSocket> &listen
 HcclResult PreemptPortManager::PreemptPortInRange(IpPortRef& portRef, const std::shared_ptr<HcclSocket> &listenSocket,
         NICDeployment nicDeploy, const std::vector<HcclSocketPortRange> &portRange, u32 &usePort)
 {
+    (void)nicDeploy;
     std::string ipAddr(listenSocket->GetLocalIp().GetReadableAddress());
     if (portRef.find(ipAddr) != portRef.end()) {
         // 如果在这个IP上已经有已经抢占的port，则复用这个port
@@ -155,6 +156,7 @@ HcclResult PreemptPortManager::PreemptPortInRange(IpPortRef& portRef, const std:
 HcclResult PreemptPortManager::ReleasePreempt(IpPortRef& portRef, const std::shared_ptr<HcclSocket> &listenSocket,
     NICDeployment nicDeploy)
 {
+    (void)nicDeploy;
     std::string ipAddr(listenSocket->GetLocalIp().GetReadableAddress());
     u32 port = listenSocket->GetLocalPort();
     HCCL_INFO("[PreemptPortManager][ReleasePreempt] releasing socket, ip[%s], port[%u].", ipAddr.c_str(), port);

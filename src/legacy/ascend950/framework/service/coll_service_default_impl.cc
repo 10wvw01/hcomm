@@ -262,6 +262,8 @@ void CollServiceDefaultImpl::AddNop(const std::string &opTag, const vector<LinkD
 
 void CollServiceDefaultImpl::RecoverTransport(vector<LinkData> &links, vector<std::pair<LinkGroup, u32>> linkGroupPair)
 {
+    (void)links;
+    (void)linkGroupPair;
     THROW<NotSupportException>(StringFormat("CollServiceDefaultImpl::RecoverTransport not support yet."));
 }
 

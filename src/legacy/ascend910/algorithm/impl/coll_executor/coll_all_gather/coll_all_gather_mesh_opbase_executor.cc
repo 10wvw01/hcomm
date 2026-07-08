@@ -76,6 +76,7 @@ bool CollAllGatherMeshOpbaseExecutor::IsHugeData(const u64 curSize)
 
 bool CollAllGatherMeshOpbaseExecutor::IsSmallData(const u64 size)
 {
+    (void)size;
     return topoAttr_.deviceType == DevType::DEV_TYPE_910_93;
 }
 

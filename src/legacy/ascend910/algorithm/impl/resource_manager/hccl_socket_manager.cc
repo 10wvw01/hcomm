@@ -526,6 +526,7 @@ void HcclSocketManager::AbortAndDeleteSocket(const std::string &commTag, HcclSoc
 HcclResult HcclSocketManager::GetListenPortByIp(
     const NICDeployment nicDeployment, const HcclIpAddress &ipAddr, std::set<u32> &listenedPort)
 {
+    (void)nicDeployment;
     for (auto &res : serverSocketMap_) {
         if (res.first.ip == ipAddr) {
             listenedPort.insert(res.first.listenPort);
@@ -692,6 +693,8 @@ HcclResult HcclSocketManager::ConstructSockets(const std::string &commTag, bool 
     const HcclIpAddress &localIp, HcclSocketRole localRole,
     std::vector<std::shared_ptr<HcclSocket> > &socketList, uint32_t connectMode)
 {
+    (void)socketType;
+    (void)localIp;
     // 使用Client Rank作为确定标识,保证Client和Server的Tag一致
     u32 clientRank = localRole == HcclSocketRole::SOCKET_ROLE_CLIENT ? userRank_ : remoteUserRank;
     for (u32 i = 0; i < socketsPerLink; i++) {
@@ -853,6 +856,7 @@ void HcclSocketManager::AddIpQueue(RankInfo &localRankInfo, RankInfo &remoteRank
 HcclResult HcclSocketManager::WaitLinksEstablishCompleted(HcclSocketRole localRole,
     std::map <u32, std::vector<std::shared_ptr<HcclSocket> > > &rankSocketsMap, s32 timeout)
 {
+    (void)localRole;
     for (auto iter = rankSocketsMap.begin(); iter != rankSocketsMap.end(); iter++) {
         auto rankSockets = iter->second;
         for (u32 i = 0; i < rankSockets.size(); i++) {

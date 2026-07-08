@@ -63,6 +63,7 @@ CcuRepJumpNE::CcuRepJumpNE(const std::string &label, const Variable &targetInstr
 
 bool CcuRepJumpNE::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    (void)dep;
     if (this->instr == nullptr) {
         this->instrId = instrId;
         this->instr   = instr;

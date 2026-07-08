@@ -88,6 +88,7 @@ bool CollAllReduceRingExecutor::IsHugeData(const u64 curSize)
 
 bool CollAllReduceRingExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
 {
+    (void)totalSize;
     bool smallData = DMAReduceFlag_ ? false : IsAllReduceSmallData(curSize);
     return smallData;
 }

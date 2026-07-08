@@ -99,6 +99,7 @@ void DumpJettyCtxData(const LocalJettyCtxData &tmp)
 void ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId,
     const uint16_t startJettyCtxId, std::vector<LocalJettyCtxData>& jettyCtxData)
 {
+    (void)devPhyId;
     const uint32_t jettyNum = jettyCtxData.size(); // 分配与配置前校验已保证不为0
     auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
     CHECK_NULLPTR(tlvHandle, StringFormat("[CcuJettyCtxMgr][%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
