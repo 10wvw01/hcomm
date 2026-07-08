@@ -51,58 +51,46 @@ HcclResult FillBuildResult(RankGraphBuilder &rankGraphBuilder, std::unique_ptr<R
     return HCCL_SUCCESS;
 }
 
-HcclResult BuildFromStringImpl(const std::string &rankTable, const std::string &topoPath, RankId myRank,
-    RankGraphBuildResult &result)
+template <typename BuildFunc>
+HcclResult RunBuild(const char *funcName, BuildFunc &&buildFunc, RankGraphBuildResult &result)
 {
     try {
         RankGraphBuilder rankGraphBuilder;
-        return FillBuildResult(rankGraphBuilder, rankGraphBuilder.Build(rankTable, topoPath, myRank), result);
+        return FillBuildResult(rankGraphBuilder, buildFunc(rankGraphBuilder), result);
     } catch (HcclException &e) {
-        HCCL_ERROR("[%s] failed: %s", __func__, e.what());
+        HCCL_ERROR("[%s] failed: %s", funcName, e.what());
         return e.GetErrorCode();
     } catch (std::exception &e) {
-        HCCL_ERROR("[%s] failed: %s", __func__, e.what());
+        HCCL_ERROR("[%s] failed: %s", funcName, e.what());
         return HCCL_E_INTERNAL;
     } catch (...) {
-        HCCL_ERROR("[%s] failed: unknown exception", __func__);
+        HCCL_ERROR("[%s] failed: unknown exception", funcName);
         return HCCL_E_INTERNAL;
     }
+}
+
+HcclResult BuildFromStringImpl(const std::string &rankTable, const std::string &topoPath, RankId myRank,
+    RankGraphBuildResult &result)
+{
+    return RunBuild(__func__,
+        [&](RankGraphBuilder &rankGraphBuilder) { return rankGraphBuilder.Build(rankTable, topoPath, myRank); }, result);
 }
 
 HcclResult BuildFromRankTableImpl(const RankTableInfo &rankTable, const std::string &topoPath, RankId myRank,
     RankGraphBuildResult &result)
 {
-    try {
-        RankGraphBuilder rankGraphBuilder;
-        return FillBuildResult(rankGraphBuilder, rankGraphBuilder.Build(rankTable, topoPath, myRank), result);
-    } catch (HcclException &e) {
-        HCCL_ERROR("[%s] failed: %s", __func__, e.what());
-        return e.GetErrorCode();
-    } catch (std::exception &e) {
-        HCCL_ERROR("[%s] failed: %s", __func__, e.what());
-        return HCCL_E_INTERNAL;
-    } catch (...) {
-        HCCL_ERROR("[%s] failed: unknown exception", __func__);
-        return HCCL_E_INTERNAL;
-    }
+    return RunBuild(__func__,
+        [&](RankGraphBuilder &rankGraphBuilder) { return rankGraphBuilder.Build(rankTable, topoPath, myRank); }, result);
 }
 
 HcclResult RecoverBuildImpl(const RankTableInfo &rankTable, const TopoInfo &topoInfo, RankId myRank,
     RankGraphBuildResult &result)
 {
-    try {
-        RankGraphBuilder rankGraphBuilder;
-        return FillBuildResult(rankGraphBuilder, rankGraphBuilder.RecoverBuild(rankTable, topoInfo, myRank), result);
-    } catch (HcclException &e) {
-        HCCL_ERROR("[%s] failed: %s", __func__, e.what());
-        return e.GetErrorCode();
-    } catch (std::exception &e) {
-        HCCL_ERROR("[%s] failed: %s", __func__, e.what());
-        return HCCL_E_INTERNAL;
-    } catch (...) {
-        HCCL_ERROR("[%s] failed: unknown exception", __func__);
-        return HCCL_E_INTERNAL;
-    }
+    return RunBuild(__func__,
+        [&](RankGraphBuilder &rankGraphBuilder) {
+            return rankGraphBuilder.RecoverBuild(rankTable, topoInfo, myRank);
+        },
+        result);
 }
 
 const RankGraphBuilderBridge RANK_GRAPH_BUILDER_BRIDGE = {

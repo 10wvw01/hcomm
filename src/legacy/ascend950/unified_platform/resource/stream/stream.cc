@@ -11,7 +11,6 @@
 #include "runtime_api_exception.h"
 #include "log.h"
 #include "binary_stream.h"
-
 namespace Hccl {
 
 Stream::Stream(aclrtStream ptr, bool isMaster) : ptr(ptr), selfOwned(false), isMaster_(isMaster)

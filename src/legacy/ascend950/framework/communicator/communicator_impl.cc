@@ -71,7 +71,43 @@ constexpr uint8_t DEVICE_SIGNAL_SECOND = 2;
 constexpr uint8_t DEVICE_SIGNAL_THIRD = 3;
 constexpr uint32_t TEMP_DEV_TYPE_DPU = 0; // 临时适配，后续rts接口上库之后使用rts的定义
 static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域数量
+namespace {
+constexpr const char *ROOT_INFO_FILE_PATH = "/etc/hccl_rootinfo.json";
+constexpr size_t TOPO_FILE_PATH_BUFFER_SIZE = 1024;
 
+std::string GetTopoFilePathFromRootInfo()
+{
+    JsonParser jsonParser{};
+    nlohmann::json parseJson{};
+    jsonParser.ParseFileToJson(ROOT_INFO_FILE_PATH, parseJson);
+
+    std::string topoFilePath{};
+    std::string msgRankTopoFile = "error occurs when parser object of propName \"topo_file_path\"";
+    TRY_CATCH_THROW(InvalidParamsException, msgRankTopoFile,
+        topoFilePath = GetJsonProperty(parseJson, "topo_file_path"););
+    return topoFilePath;
+}
+
+std::string QueryTopoFilePathByDevice()
+{
+    auto devLogicId  = HrtGetDevice();
+    auto devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+    std::vector<char> buffer(TOPO_FILE_PATH_BUFFER_SIZE, '\0');
+    int result = TopoAddrInfoGetTopoFilePath(devPhyId, buffer.data(), buffer.size());
+    CHK_PRT_THROW(result != 0,
+        HCCL_ERROR("[%s] Get topo file path failed.", __func__),
+        InvalidParamsException, "Get topo file path failed.");
+    return std::string(buffer.data());
+}
+
+void CheckTopoFilePath(const std::string &topoFilePath)
+{
+    char resolvedPath[PATH_MAX] = {0};
+    CHK_PRT_THROW(realpath(topoFilePath.c_str(), resolvedPath) == nullptr,
+        HCCL_ERROR("[%s] topo_file_path[%s] is not a valid real path", __func__, topoFilePath.c_str()),
+        InvalidParamsException, "topo_file_path error");
+}
+} // namespace
 
 // 支持零拷贝算子的白名单
 std::set<OpType> opWhiteSet = {
@@ -1356,32 +1392,15 @@ std::string CommunicatorImpl::GetTopoFilePath()
 {
     HCCL_INFO("[CommunicatorImpl::%s] start.", __func__);
 
-    std::string filePath = "/etc/hccl_rootinfo.json";
-    JsonParser jsonParser{};
-    nlohmann::json parseJson{};
-    std::string topoFilePath{};
-    std::ifstream file(filePath);
+    std::ifstream file(ROOT_INFO_FILE_PATH);
+    std::string topoFilePath;
     if (file.good()) {
-        jsonParser.ParseFileToJson(filePath, parseJson);
-        std::string msgRankTopoFile = "error occurs when parser object of propName \"topo_file_path\"";
-        TRY_CATCH_THROW(InvalidParamsException, msgRankTopoFile, topoFilePath = GetJsonProperty(parseJson, "topo_file_path"););
+        topoFilePath = GetTopoFilePathFromRootInfo();
     } else {
-        const size_t bufSize = 1024;
-        auto devLogicId  = HrtGetDevice();
-        auto devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
-        std::vector<char> buffer(bufSize, '\0');
-        int result = TopoAddrInfoGetTopoFilePath(devPhyId, buffer.data(), buffer.size());
-        CHK_PRT_THROW(result != 0,
-                  HCCL_ERROR("[%s] Get topo file path failed.", __func__),
-                  InvalidParamsException, "Get topo file path failed.");
-        topoFilePath = std::string(buffer.data());
+        topoFilePath = QueryTopoFilePathByDevice();
     }
 
-    // check topo_file_path
-    char resolvedPath[PATH_MAX] = {0};
-    CHK_PRT_THROW(realpath(topoFilePath.c_str(), resolvedPath) == nullptr,
-            HCCL_ERROR("[%s] topo_file_path[%s] is not a valid real path", __func__, topoFilePath.c_str()),
-            InvalidParamsException, "topo_file_path error");
+    CheckTopoFilePath(topoFilePath);
     return topoFilePath;
 }
 
