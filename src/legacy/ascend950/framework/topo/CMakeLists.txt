@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-add_subdirectory(new_topo_builder)
+
 add_subdirectory(rank_info_detect)
 
 if(PRODUCT_SIDE STREQUAL "host")
