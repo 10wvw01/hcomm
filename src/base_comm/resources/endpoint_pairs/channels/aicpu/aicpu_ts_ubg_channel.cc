@@ -37,9 +37,6 @@ HcclResult AicpuTsUbgChannel::Init()
 
     CHK_RET(BuildSocket());
     CHK_RET(BuildNotify());
-    localRmaBuffers_.clear();
-    commonRes_.bufferVec.clear();
-    CHK_RET(BuildBuffer(bufs_));
 
     return HCCL_SUCCESS;
 }
