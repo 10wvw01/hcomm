@@ -10,10 +10,10 @@
 
 #include "task_service.h"
 #include <algorithm>
-#include "acl/acl_rt.h"
 #include "log.h"
 #include <thread>
 #include <chrono>
+#include <atomic>
 
 namespace Hccl {
 constexpr uint32_t CTRL_HDR_FLAG_LENGTH    = 1;
@@ -60,6 +60,9 @@ HcclResult TaskService::TaskUnRegister(std::string taskType)
 
 HcclResult TaskService::TaskProfRegister(ProfCallbackTemplate profCallback)
 {
+    if (profCallback_ != nullptr) {
+        return HCCL_SUCCESS;
+    }
     profCallback_ = profCallback;
     return HCCL_SUCCESS;
 }
@@ -135,7 +138,7 @@ HcclResult TaskService::ExecuteTask(uint8_t *ctrlHdr, uint64_t hdrLen, uint8_t *
     }
 
     // copy data
-    uint64_t dataLen = *(size_t *)(ctrlHdr + CTRL_HDR_FLAG_LENGTH + TASKTYPE_ADDR_LENGTH + CTRL_HDR_MSG_ID_LEN);
+    uint64_t dataLen = *reinterpret_cast<size_t*>(ctrlHdr + CTRL_HDR_FLAG_LENGTH + TASKTYPE_ADDR_LENGTH + CTRL_HDR_MSG_ID_LEN);
     if (dataLen > static_cast<uint64_t>(leftSize_) || dataLen > static_cast<uint64_t>(hostMemSize_)) {
         HCCL_ERROR("[TaskService::%s] dataLen[%llu] larger than leftSize[%d] or hostMemSize[%d]", __func__, dataLen,
             leftSize_, hostMemSize_);
@@ -185,13 +188,11 @@ HcclResult TaskService::SynchronizeControlInfo([[maybe_unused]] uint8_t *ctrlHdr
         return HCCL_E_INTERNAL;
     }
 
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+
     uint8_t newFlag = 1;
     HCCL_INFO("[TaskService::TaskRun] Send response: Set dpu2npu flag -> 1");
-    ret = memcpy_s(dpu2npuMem_, sizeof(newFlag), &newFlag, sizeof(newFlag));
-    if (ret != EOK) {
-        HCCL_ERROR("[TaskService::TaskRun] set flag failed: %d", ret);
-        return HCCL_E_INTERNAL;
-    }
+    static_cast<std::atomic<uint8_t> *>(dpu2npuMem_)->store(newFlag, std::memory_order_release);
     return HCCL_SUCCESS;
 }
 
@@ -201,9 +202,9 @@ HcclResult TaskService::ProcessTaskOk(uint8_t *ctrlHdr, uint64_t hdrLen, uint8_t
     HCCL_INFO("[TaskService::TaskRun] flag = %u.", TASK_OK);
     HCCL_INFO("[TaskService::TaskRun] Set npu2dpu flag -> %u.", TASK_UNSET);
     CHK_RET(WriteFlag(srcFlagPtr, TASK_UNSET));
-    CHK_RET(ReadTaskType((uint8_t *)ctrlHdr, hdrLen, srcTaskTypePtr, taskTypeStr));
-    CHK_RET(ExecuteTask((uint8_t *)ctrlHdr, hdrLen, srcFlagPtr, taskTypeStr));
-    CHK_RET(SynchronizeControlInfo((uint8_t *)ctrlHdr, hdrLen));
+    CHK_RET(ReadTaskType(reinterpret_cast<uint8_t *>(ctrlHdr), hdrLen, srcTaskTypePtr, taskTypeStr));
+    CHK_RET(ExecuteTask(reinterpret_cast<uint8_t *>(ctrlHdr), hdrLen, srcFlagPtr, taskTypeStr));
+    CHK_RET(SynchronizeControlInfo(reinterpret_cast<uint8_t *>(ctrlHdr), hdrLen));
     return HCCL_SUCCESS;
 }
 
@@ -232,13 +233,13 @@ HcclResult TaskService::TaskRun()
     CHK_RET(WriteFlag(srcFlagPtr, TASK_UNSET)); // 初始化重置flag 为 0
 
     while (true) {
-        CHK_RET(ReadFlag((uint8_t *)ctrlHdr, hdrLen, flag));
+        CHK_RET(ReadFlag(reinterpret_cast<uint8_t *>(ctrlHdr), hdrLen, flag));
         switch (flag) {
             case TASK_UNSET:
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 continue;
             case TASK_OK:
-                CHK_RET(ProcessTaskOk((uint8_t *)ctrlHdr, hdrLen, srcFlagPtr, srcTaskTypePtr));
+                CHK_RET(ProcessTaskOk(reinterpret_cast<uint8_t *>(ctrlHdr), hdrLen, srcFlagPtr, srcTaskTypePtr));
                 continue;
             case TASK_TERMINATE:
                 HCCL_INFO("[TaskService::TaskRun] flag = %u.", flag);

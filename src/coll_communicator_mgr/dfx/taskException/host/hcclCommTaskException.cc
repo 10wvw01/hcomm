@@ -27,12 +27,7 @@ constexpr u32 MAX_MODULE_DEVICE_NUM_V2 = 65;
 constexpr uint32_t TASK_CONTEXT_SIZE = 50;
 constexpr uint32_t TASK_CONTEXT_INFO_SIZE = LOG_TMPBUF_SIZE - 50; // task 执行失败时打印前序task信息的长度限制
 
-std::mutex g_communicatorCallbackMapMutexV2;
-array<map<s32, GetAicpuTaskExceptionCallBackHcomm>, MAX_MODULE_DEVICE_NUM_V2> g_communicatorCallbackMapV2;
-std::mutex g_commHadCallbackArrayMutexV2;
-array<bool, MAX_MODULE_DEVICE_NUM_V2> g_commHadCallbackArrayV2 = {false};
-
-
+static TaskExceptionHost handlers_[MAX_MODULE_DEVICE_NUM_V2];
 GetAicpuCqeErrInfoCallBackHcomm g_getAicpuCqeErrInfoCallBack = nullptr;
 AicpuGetErrStatusVecCallBack g_AicpuGetErrStatusVecCallBack = nullptr;
 
@@ -92,74 +87,67 @@ std::string AicpuGetAndPrintClusterMonitorErr(const rtExceptionInfo *exceptionIn
     return errMsg;
 }
 
-TaskExceptionHost::~TaskExceptionHost()
+TaskExceptionHost *TaskExceptionHost::GetInstance(s32 deviceLogicID)
 {
-    (void)UnRegister();
-}
-
-HcclResult TaskExceptionHost::Register()
-{
-    CHK_PRT_RET(isRegistered_, HCCL_DEBUG("[%s]has been registered, skip", __func__), HCCL_SUCCESS);
-    aclError ret = aclrtSetExceptionInfoCallback(Process);
-    CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[%s]aclrtSetExceptionInfoCallback failed, ret = [%u]", __func__, ret), HCCL_E_RUNTIME);
-    isRegistered_ = true;
-    HCCL_INFO("[TaskExceptionHost] registered success.");
-    return HCCL_SUCCESS;
-}
-
-HcclResult TaskExceptionHost::UnRegister()
-{
-    aclError ret = aclrtSetExceptionInfoCallback(nullptr);
-    CHK_PRT_RET(ret != ACL_SUCCESS,
-        HCCL_ERROR("[%s]aclrtSetExceptionInfoCallback failed, ret[%u]", __func__, ret), HCCL_E_RUNTIME);
-    isRegistered_ = false;
-    HCCL_INFO("[TaskExceptionHost]%s success.", __func__);
-    return HCCL_SUCCESS;
-}
-
-TaskExceptionHost *TaskExceptionHostManager::GetHandler(size_t devId)
-{
-    // 检查 devId 是否越界
-    if (devId >= MAX_MODULE_DEVICE_NUM_V2) {
-        HCCL_ERROR("[TaskExceptionHost][GetInstance] deviceLogicID[%lu] is invalid", devId);
+    if (deviceLogicID < 0 || static_cast<u32>(deviceLogicID) >= MAX_MODULE_DEVICE_NUM_V2) {
+        HCCL_ERROR("[TaskExceptionHost][GetInstance] deviceLogicID[%d] is invalid", deviceLogicID);
         return nullptr;
     }
-
-    static TaskExceptionHost handlers_[MAX_MODULE_DEVICE_NUM_V2];
-    return &handlers_[devId];
-}
-TaskExceptionHostManager::TaskExceptionHostManager() {}
-
-TaskExceptionHostManager::~TaskExceptionHostManager() {}
-
-void TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 deviceLogicId,
-    GetAicpuTaskExceptionCallBackHcomm p1)
-{
-    if (deviceLogicId >= MAX_MODULE_DEVICE_NUM_V2) {
-        HCCL_ERROR("[RegisterGetAicpuTaskExceptionCallBack] deviceLogicId[%u] out of range, max is %u",
-            deviceLogicId, MAX_MODULE_DEVICE_NUM_V2 - 1);
-        return;
-    }
-    lock_guard<mutex> lock(g_communicatorCallbackMapMutexV2);
-    g_communicatorCallbackMapV2[deviceLogicId][streamId] = p1;
-    return;
+    return &handlers_[deviceLogicID];
 }
 
-void TaskExceptionHostManager::UnregisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 deviceLogicId)
+TaskExceptionHost::~TaskExceptionHost()
 {
-    if (deviceLogicId >= MAX_MODULE_DEVICE_NUM_V2) {
-        HCCL_ERROR("[UnregisterGetAicpuTaskExceptionCallBack] deviceLogicId[%u] out of range, max is %u",
-            deviceLogicId, MAX_MODULE_DEVICE_NUM_V2 - 1);
-        return;
+    std::unique_lock<std::mutex> lock(taskExceptionMutex_);
+    if (!CommRegisterMap_.empty()) {
+        CommRegisterMap_.clear();
+        aclError ret = aclrtSetExceptionInfoCallback(nullptr); // 把注册给rts的TaskException回调函数指针置空
+        HCCL_RUN_INFO("[%s]aclrtSetExceptionInfoCallback set nullptr, ret[%d]", __func__, ret);
     }
-    lock_guard<mutex> lock(g_communicatorCallbackMapMutexV2);
-    auto& deviceMap = g_communicatorCallbackMapV2[deviceLogicId];
-    auto it = deviceMap.find(streamId);
-    if (it != deviceMap.end()) {
-        deviceMap.erase(it);
+}
+
+void TaskExceptionHost::ProcessCallback(rtExceptionInfo_t *exceptionInfo)
+{
+    CHK_PRT_RET(exceptionInfo == nullptr, HCCL_ERROR("[%s]fail, exceptionInfo is nullptr", __func__),);
+
+    TaskExceptionHost *handler = TaskExceptionHost::GetInstance(exceptionInfo->deviceid);
+    CHK_PRT_RET(handler == nullptr, HCCL_ERROR("[%s]fail, TaskExceptionHost is nullptr", __func__),);
+    handler->Process(exceptionInfo);
+}
+
+HcclResult TaskExceptionHost::Register(u64 commHandle)
+{
+    std::unique_lock<std::mutex> lock(taskExceptionMutex_);
+    if (CommRegisterMap_.empty()) {
+        aclError ret = aclrtSetExceptionInfoCallback(ProcessCallback);
+        CHK_PRT_RET(ret != ACL_SUCCESS,
+            HCCL_ERROR("[%s]aclrtSetExceptionInfoCallback failed, ret[%u]", __func__, ret), HCCL_E_RUNTIME);
+        HCCL_RUN_INFO("[%s]aclrtSetExceptionInfoCallback set ProcessCallback success", __func__);
     }
-    return;
+
+    CommRegisterMap_.insert(commHandle);
+    HCCL_INFO("[%s]success, commHandle[0x%llx]", __func__, commHandle);
+    return HCCL_SUCCESS;
+}
+
+HcclResult TaskExceptionHost::UnRegister(u64 commHandle)
+{
+    std::unique_lock<std::mutex> lock(taskExceptionMutex_);
+    if (CommRegisterMap_.find(commHandle) == CommRegisterMap_.end()) {
+        HCCL_INFO("[%s] commHandle[0x%llx] has not registered, skip", __func__, commHandle);
+        return HCCL_SUCCESS;
+    }
+
+    CommRegisterMap_.erase(commHandle);
+    if (CommRegisterMap_.empty()) {
+        aclError ret = aclrtSetExceptionInfoCallback(nullptr); // 把注册给rts的TaskException回调函数指针置空
+        CHK_PRT_RET(ret != ACL_SUCCESS,
+            HCCL_ERROR("[%s]aclrtSetExceptionInfoCallback failed, ret[%u]", __func__, ret), HCCL_E_RUNTIME);
+        HCCL_RUN_INFO("[%s]aclrtSetExceptionInfoCallback set nullptr success", __func__);
+    }
+
+    HCCL_INFO("[%s]success, commHandle[0x%llx]", __func__, commHandle);
+    return HCCL_SUCCESS;
 }
 
 HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHandle)
@@ -176,9 +164,9 @@ HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHa
         return ret;
     }
 
-    uint16_t isAuxInfoExisted{false};
+    bool isAuxInfoExisted{false};
     for (u32 i = 0; i < auxInfo.auxInfoNum; i++) {
-        if (auxInfo.auxInfoValues[i]) { // 非零进行打印
+        if (auxInfo.auxInfoValues[i] != 0) { // 非零进行打印
             isAuxInfoExisted = true;
             HCCL_ERROR("devLogicId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]",
  	  	            devLogicId, auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
@@ -201,10 +189,6 @@ bool IsMC2Exception(rtExceptionInfo_t* exceptionInfo)
 
 void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
 {
-    if (exceptionInfo == nullptr) {
-        HCCL_ERROR("[%s]fail, exceptionInfo is nullptr", __func__);
-        return;
-    }
     HCCL_RUN_INFO("[TaskExceptionHost][%s], taskid[%u], streamid[%u], tid[%u], deviceid[%u], retcode[%u], type[%d]",
         __func__, exceptionInfo->taskid, exceptionInfo->streamid, exceptionInfo->tid, exceptionInfo->deviceid,
         exceptionInfo->retcode, exceptionInfo->expandInfo.type);
@@ -220,23 +204,26 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
     CHK_PRT_RET(ret == HCCL_E_NOT_FOUND, HCCL_RUN_WARNING("[%s]FindTaskInfo not found, deviceid[%u] streamid[%u] taskid[%u].",
         __func__, exceptionInfo->deviceid, exceptionInfo->streamid, exceptionInfo->taskid),);
 
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
+    CHK_PRT_RET(ret != HCCL_SUCCESS || curTask == nullptr,
         HCCL_ERROR("[%s]FindTaskInfo fail, ret[%d], deviceid[%u], streamid[%u], taskid[%u].",
             __func__, ret, exceptionInfo->deviceid, exceptionInfo->streamid, exceptionInfo->taskid),);
 
-    if (curTask == nullptr || curTask->dfxOpInfo_ == nullptr) {
-        HCCL_ERROR("[%s]fail, curTask[%p] is nullptr or dfxOpInfo is nullptr", __func__, curTask);
-        return;
-    }
-    if (curTask->dfxOpInfo_->comm_ == nullptr) {
-        HCCL_ERROR("[%s]fail, comm is nullptr", __func__);
+    CHK_PRT_RET(curTask->dfxOpInfo_ == nullptr, HCCL_ERROR("[%s]fail, dfxOpInfo is nullptr", __func__),);
+    bool isIndop_ = curTask->dfxOpInfo_->isIndop_;
+    HCCL_INFO("[%s]isIndop_[%d], taskType[%s]", __func__, isIndop_, curTask->taskParam_.taskType.Describe().c_str());
+
+    // 老流程TaskException打印
+    if (!isIndop_) {
+        Hccl::TaskExceptionHandler::Process(exceptionInfo);
         return;
     }
 
-    bool isIndop_ = curTask->dfxOpInfo_->isIndop_;
-    HCCL_INFO("[%s]isIndop_[%d], taskType[%s]", __func__, isIndop_, curTask->taskParam_.taskType.Describe().c_str());
-    if (!isIndop_) {
-        Hccl::TaskExceptionHandler::Process(exceptionInfo);
+    // 新流程支持的TaskException打印
+    std::unique_lock<std::mutex> lock(taskExceptionMutex_);
+    u64 commHandle = reinterpret_cast<u64>(curTask->dfxOpInfo_->comm_);
+    if (curTask->dfxOpInfo_->comm_ == nullptr || CommRegisterMap_.find(commHandle) == CommRegisterMap_.end()) {
+        HCCL_ERROR("[TaskExceptionHost][%s] commHandle[0x%llx] not exist, "
+            "the comm may have been destroyed or was never registered", __func__, commHandle);
         return;
     }
 
@@ -267,7 +254,7 @@ void TaskExceptionHost::GetAicpuCqeErrRemoteLocalIdByRankId(hccl::CollComm* coll
         return;
     }
 
-    Hccl::HcclCommunicator * commV2 = static_cast<Hccl::HcclCommunicator *>(collComm->GetCommunicatorV2());
+    Hccl::HcclCommunicator *commV2 = static_cast<Hccl::HcclCommunicator *>(collComm->GetCommunicatorV2());
     if (commV2 == nullptr) {
         HCCL_ERROR("[GetAicpuCqeErrRemoteLocalIdByRankId]commV2 is nullptr, rankId[%u]", rankid);
         remoteLocalId = INVALID_VALUE_RANKID;
@@ -294,7 +281,7 @@ void TaskExceptionHost::GetAicpuCqeErrNetInstanceByRankId(hccl::CollComm* collCo
         return;
     }
     
-    Hccl::HcclCommunicator * commV2 = static_cast<Hccl::HcclCommunicator *>(collComm->GetCommunicatorV2());
+    Hccl::HcclCommunicator *commV2 = static_cast<Hccl::HcclCommunicator *>(collComm->GetCommunicatorV2());
     if (commV2 == nullptr) {
         HCCL_ERROR("[GetAicpuCqeErrNetInstanceByRankId]commV2 is nullptr, rankId[%u]", rankid);
         netInstanceId = "";
@@ -333,20 +320,25 @@ void TaskExceptionHost::GetAicpuCqeErrInfo(rtExceptionInfo_t* exceptionInfo, con
 void TaskExceptionHost::ProcessException(rtExceptionInfo_t* exceptionInfo, const Hccl::TaskInfo& taskInfo)
 {
     HCCL_RUN_INFO("[TaskExceptionHost][%s]begin to execute hccl task exception callback function.", __func__);
-    bool isExistAicpuError = false;
-    if (exceptionInfo == nullptr) {
-        HCCL_ERROR("[TaskExceptionHost][ProcessException] exceptionInfo is nullptr.");
-        return;
+    Hccl::ErrorMessageReport errorMessage;
+    if (!hasAicpuReport_) { // 防止aicpu task exception重复上报
+        hccl::CollComm *communicator = static_cast<hccl::CollComm*>(taskInfo.dfxOpInfo_->comm_);
+        errorMessage = communicator->GetAicpuTaskException();
     }
-    PrintAicpuErrorMessage(exceptionInfo, taskInfo, isExistAicpuError);
-    if (isExistAicpuError) {
-        // 如果已经有AICPU上报的task exception, 则host侧无需再次重复上报
-        return;
+
+    if (strlen(errorMessage.tag) > 0) {
+        hasAicpuReport_ = true;
+        HandleAicpuErrorReport(exceptionInfo, errorMessage, taskInfo);
+    } else {
+        HandleHostErrorReport(exceptionInfo, taskInfo);
     }
+}
+
+void TaskExceptionHost::HandleHostErrorReport(rtExceptionInfo_t *exceptionInfo, const Hccl::TaskInfo &taskInfo)
+{
     HCCL_ERROR("[TaskExceptionHost][%s]Task from HCCL run failed.", __func__);
     if (taskInfo.taskParam_.taskType == Hccl::TaskParamType::TASK_NOTIFY_WAIT) {
         PrintTaskContextInfo(exceptionInfo->deviceid, exceptionInfo->streamid, exceptionInfo->taskid);
-        HCCL_ERROR("[TaskExceptionHost][ProcessException] EI0002");
         RPT_INPUT_ERR(true,
             "EI0002",
             std::vector<std::string>({"remote_rankid", "base_information", "task_information", "group_rank_content"}),
@@ -655,7 +647,8 @@ void TaskExceptionHost::HandleAicpuErrorReport(rtExceptionInfo_t *exceptionInfo,
     taskParam.taskType = errorMessage.taskType;
     GetTaskParam(taskParam, errorMessage);
     std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = std::make_shared<Hccl::DfxOpInfo>();
-    dfxOpInfo->comm_ = taskInfo.dfxOpInfo_ != nullptr ? taskInfo.dfxOpInfo_->comm_ : nullptr;
+    dfxOpInfo->tag_ = tag;
+    dfxOpInfo->comm_ = taskInfo.dfxOpInfo_->comm_;
     Hccl::TaskInfo exceptionTaskInfo(streamId, errorMessage.taskId, errorMessage.remoteUserRank, taskParam, dfxOpInfo);
     auto logKeywordL2 = exceptionTaskInfo.taskParam_.taskType ==
         Hccl::TaskParamType::TASK_NOTIFY_WAIT ? Hccl::LOG_KEYWORDS_TIMEOUT : Hccl::LOG_KEYWORDS_RUN_FAILED;
@@ -667,42 +660,13 @@ void TaskExceptionHost::HandleAicpuErrorReport(rtExceptionInfo_t *exceptionInfo,
     PrintGroupErrorMessage(errorMessage, exceptionTaskInfo, groupRankContent, stageErrInfo);
     PrintOpDataErrorMessage(exceptionInfo->deviceid, errorMessage, stageErrInfo);
     HCCL_ERROR("errorMessage taskType[%s], rtCqErrorType[%u], rtCqErrorCode[%u]. ",
-        errorMessage.taskType.Describe().c_str(), (u32)errorMessage.rtCqErrorType, errorMessage.rtCqErrorCode);
+        errorMessage.taskType.Describe().c_str(), static_cast<u32>(errorMessage.rtCqErrorType), errorMessage.rtCqErrorCode);
 
     // 打印UB DFX寄存器信息
     PrintUbDfxInfo(exceptionInfo, errorMessage);
     ReportErrorMsg(exceptionTaskInfo, groupRankContent, errorMessage, exceptionInfo);
     if (errorMessage.ubCqeStatus != 0) {
         GetAicpuCqeErrInfo(exceptionInfo, errorMessage, taskInfo);
-    }
-}
-
-void TaskExceptionHost::PrintAicpuErrorMessage(rtExceptionInfo_t *exceptionInfo,
-    const Hccl::TaskInfo& taskInfo, bool &isExistAicpuError)
-{
-    Hccl::ErrorMessageReport errorMessage;
-    unique_lock<std::mutex> lock(g_commHadCallbackArrayMutexV2);
-    if (g_commHadCallbackArrayV2[exceptionInfo->deviceid]) {
-        // 防止同一个device上出现通信主流和kernel流均出现task exception时runtime调用两次callback
-        // HDC通道信息不是读清，防止aicpu task exception重复上报
-        HCCL_WARNING("aicpu error message been reported. deviceid[%u]", exceptionInfo->deviceid);
-        return;
-    }
-    lock.unlock();
-    if (g_communicatorCallbackMapV2[exceptionInfo->deviceid].find(exceptionInfo->streamid) !=\
-        g_communicatorCallbackMapV2[exceptionInfo->deviceid].end()) {
-        // 找到对应的通信域，并调用回调函数从HDC通道获取AICPU异常信息
-        errorMessage = (g_communicatorCallbackMapV2[exceptionInfo->deviceid])[exceptionInfo->streamid]();
-        if (strlen(errorMessage.tag) > 0) {
-            isExistAicpuError = true;
-            HandleAicpuErrorReport(exceptionInfo, errorMessage, taskInfo);
-            lock.lock();
-            g_commHadCallbackArrayV2[exceptionInfo->deviceid] = true;
-        } else {
-            HCCL_WARNING("PrintAicpuErrorMessage No Valid errorMessage!");
-        }
-    } else {
-        HCCL_INFO("PrintAicpuErrorMessage streamId[%u] is not found.", exceptionInfo->streamid);
     }
 }
 
@@ -713,7 +677,7 @@ void TaskExceptionHost::PrintUbDfxInfo(rtExceptionInfo_t *exceptionInfo, const H
         errorMessage.taskType == Hccl::TaskParamType::TASK_UB_INLINE_WRITE ||
         errorMessage.taskType == Hccl::TaskParamType::TASK_UB_REDUCE_INLINE ||
         errorMessage.taskType == Hccl::TaskParamType::TASK_UB) {
-        HCCL_ERROR("errorMessage ubCqeStatus[%u], localEid[%s], remoteEid[%s]. ", (u32)errorMessage.ubCqeStatus,
+        HCCL_ERROR("errorMessage ubCqeStatus[%u], localEid[%s], remoteEid[%s]. ", static_cast<u32>(errorMessage.ubCqeStatus),
             errorMessage.locEid.Describe().c_str(), errorMessage.rmtEid.Describe().c_str());
         auto reverseAddr = Hccl::IpAddress(errorMessage.locEid);
         auto addr = Hccl::IpAddress(reverseAddr.GetReverseEid());

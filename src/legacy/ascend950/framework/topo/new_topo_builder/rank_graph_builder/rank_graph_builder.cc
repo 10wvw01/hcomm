@@ -12,8 +12,6 @@
 #include <array>
 #include "rank_graph_builder.h"
 #include "detour_service.h"
-#include "env_func.h"
-#include "env_config.h"
 #include "json_parser.h"
 #include "phy_topo_builder.h"
 
@@ -546,7 +544,6 @@ std::vector<std::shared_ptr<NetInstance::ConnInterface>> ConstructConnIFromPhyTo
                     it->second.insert("8080");
                 }
             }
-
         }
     }
 

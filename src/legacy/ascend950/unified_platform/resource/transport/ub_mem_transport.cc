@@ -11,9 +11,7 @@
 #include "serializable.h"
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
-#include "ub_local_notify.h"
 #include "local_ub_rma_buffer.h"
-#include "sal.h"
 #include "../../common/dlprof_func.h"
 #include "user_remote_mem_getter.h"
 #include "exception_util.h"
@@ -426,6 +424,7 @@ HcclResult UbMemTransport::StatusMachine()
         }
         
         if (socketStatus != Hccl::SocketStatus::OK) {
+            SaluSleep(ONE_MILLISECOND_OF_USLEEP); // 防止get sockets冲高CtrlCPU
             return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
         }
         switch (ubStatus) {

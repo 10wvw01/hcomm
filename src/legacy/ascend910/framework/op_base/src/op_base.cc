@@ -76,13 +76,8 @@ HcclResult CallMsprofReportHostApi(hccl::hcclComm* hcclComm, HcclCMDType cmdType
 
         u32 numBlocks = 0;
         hcclComm->GetNumBlocks(numBlocks);
-        std::string identifierWithUdi = hcclComm->GetIdentifier(); // 若用户自定义了udi，groupname拼接udi
-        std::string udi = hcclComm->GetUdi();
-        if (!udi.empty() && udi != "Unspecified") {
-            identifierWithUdi = udi + identifierWithUdi;
-        }
-        uint64_t groupName = hrtMsprofGetHashId(identifierWithUdi.c_str(), identifierWithUdi.length());
-        HCCL_INFO("[%s] groupName[%llu], groupNameStr[%s]", __func__, groupName, identifierWithUdi.c_str());
+        uint64_t groupName = hrtMsprofGetHashId(hcclComm->GetIdentifier().c_str(), hcclComm->GetIdentifier().length());	 
+        HCCL_INFO("[%s] groupName[%llu], groupNameStr[%s]", __func__, groupName, hcclComm->GetIdentifier().c_str());
         CHK_RET_AND_PRINT_IDE(ProfilingManagerPub::CallMsprofReportHostApi(cmdType, beginTime, count, dataType, algType,
             groupName, numBlocks), tag.c_str());
     }
@@ -164,7 +159,7 @@ HcclOpInfoCtx &GetHcclOpInfoCtx(void)
         auto &opHcomInfo = GetOpHcomInfo(i);
         if (opHcomInfo.isUsed) {
             g_hcclDeviceId = i;
-            HCCL_INFO("[GetHcclOpInfoCtx] Not set device, Used g_hcclDeviceId[%d] ", i);
+            HCCL_INFO("[GetHcclOpInfoCtx] Not set device, Used g_hcclDeviceId[%u] ", i);
             return opHcomInfo;
         }
     }
@@ -386,7 +381,6 @@ HcclResult HcclCommInitAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
 
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN([&]() -> HcclResult {
-        CheckCcuMc2CompatMode();
         CHK_RET(HcclCommInitAllV2(ndev, devices, comms));
         CHK_RET(HcclCollCommInitAll(ndev, devices, comms));
         return HCCL_SUCCESS;
@@ -498,32 +492,6 @@ HcclResult CheckOpBasedHcom(HcclOpInfoCtx &opBaseHcom, const uint32_t rank, cons
                 commIdentifier.c_str()),
         HCCL_E_PARA);
     return HCCL_SUCCESS;
-}
-
-void CheckCcuMc2CompatMode()
-{
-    // 临时方案，处理HCCL与HCOMM前向兼容CCU算子
-    // 配置HCCL_CCU_CUSTOM_OP_MODE为1时，指示HCCL选择开源CCU流程
-    // 其他值时走用户配置，不处理
-    static std::once_flag s_init_flag;
-    std::call_once(s_init_flag, []() {
-        const char *opModeEnv = getenv("HCCL_CCU_CUSTOM_OP_MODE");
-        if (opModeEnv != nullptr) { // 用户已配置则不处理
-            HCCL_RUN_WARNING("[Opbase][CheckCcuMc2CompatMode] "
-                "HCCL_CCU_CUSTOM_OP_MODE already set to %s", opModeEnv);
-            return;
-        }
-
-        int ret = setenv("HCCL_CCU_CUSTOM_OP_MODE", "1", 1);
-        if (ret != 0) {
-            HCCL_RUN_WARNING("[Opbase][CheckCcuMc2CompatMode] "
-                "Failed to set HCCL_CCU_CUSTOM_OP_MODE. errno=%d", errno);
-            return;
-        }
-
-        HCCL_RUN_INFO("[Opbase][CheckCcuMc2CompatMode] "
-            "HCCL_CCU_CUSTOM_OP_MODE defaulted to 1.");
-    });
 }
 
 HcclResult HcclCommInitCollComm(uint32_t rank, void **commV2, HcclCommConfig *config, HcclComm *comm)
@@ -736,7 +704,6 @@ HcclResult HcclCommInitClusterInfoWrapper(struct hcclAsyncJob* job_){
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
     [&]() -> HcclResult {
-        CheckCcuMc2CompatMode();
         void *commV2 = nullptr;
         CHK_RET(HcclCommInitClusterInfoV2(clusterInfo, rank, &commV2));
         constexpr HcclCommConfig *config = nullptr; // 未配置为默认加速模式
@@ -806,7 +773,6 @@ HcclResult HcclCommInitClusterInfo(const char *clusterInfo, uint32_t rank, HcclC
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             CHK_RET(HcclCommInitClusterInfoV2(clusterInfo, rank, &commV2));
             constexpr HcclCommConfig *config = nullptr; // 未配置为默认加速模式
@@ -868,7 +834,6 @@ HcclResult HcclCommInitClusterInfoMemConfig(const char *rankTableString, uint32_
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             CHK_RET(HcclCommInitClusterInfoMemConfigV2(rankTableString, rank, config, &commV2));
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
@@ -966,7 +931,6 @@ HcclResult HcclCommInitClusterInfoConfigWrapper(struct hcclAsyncJob* job_){
     CHK_PTR_NULL(socNamePtr);
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             CHK_RET(HcclCommInitClusterInfoConfigV2(clusterInfo, rank, config, &commV2));
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
@@ -1051,7 +1015,6 @@ HcclResult HcclCommInitClusterInfoConfig(const char *clusterInfo, uint32_t rank,
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             CHK_RET(HcclCommInitClusterInfoConfigV2(clusterInfo, rank, config, &commV2));
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
@@ -1292,7 +1255,6 @@ HcclResult HcclCreateSubCommConfig(HcclComm *comm, uint32_t rankNum, uint32_t *r
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(*comm);
             CHK_PTR_NULL(hcclComm);
             void* commV2 = hcclComm->GetCommunicatorV2();
@@ -1838,7 +1800,6 @@ HcclResult HcclCommInitRootInfoInner(uint32_t nRanks, const HcclRootInfo *rootIn
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             std::string fooidentifier;
             CHK_RET(HcclCommInitRootInfoV2(nRanks, rootInfo, rank, &commV2, fooidentifier));
@@ -1964,7 +1925,6 @@ HcclResult HcclCommInitRootInfoConfigInner(uint32_t nRanks, const HcclRootInfo *
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             CHK_RET(HcclCommInitRootInfoConfigV2(nRanks, rootInfo, rank, config, &commV2));
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, const_cast<HcclCommConfig *>(config), comm);
@@ -4955,6 +4915,39 @@ HcclResult HcclCommSuspend(HcclComm comm)
     return HCCL_SUCCESS;
 }
 
+static std::unordered_map<std::string, pair<HcclCommStateCallback, void*>> g_resumeCallBack;
+static std::mutex g_callBackMtx; // 保护 g_resumeCallBack
+HcclResult HcclCommRegCommStateCallback(const char *regName, HcclCommStateCallback cb, void *args)
+{
+    CHK_PTR_NULL(regName);
+    CHK_PTR_NULL(cb);
+    CHK_PTR_NULL(args);
+
+    constexpr uint32_t MAX_REG_NAME_LEN = 160;
+    const uint32_t nameLen = strlen(regName);
+    CHK_PRT_RET((nameLen == 0 || nameLen >= MAX_REG_NAME_LEN),
+        HCCL_ERROR("[%s]Invalid regName, valid length is (0, %u)", __func__, MAX_REG_NAME_LEN), HCCL_E_PARA);
+    {
+        std::lock_guard<std::mutex> lock(g_callBackMtx);
+        g_resumeCallBack[regName] = std::make_pair(cb, args);
+    }
+    HCCL_RUN_INFO("[%s]Register commStateCallBack success, regName[%s], args[%p].", __func__, regName, args);
+    return HCCL_SUCCESS;
+}
+
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+HcclResult HcclCommResumePostCallback(HcclComm comm) {
+    std::lock_guard<std::mutex> lock(g_callBackMtx);
+    for(const auto& [regName, cbPair] : g_resumeCallBack) {
+        HcclCommStateCallback cb = cbPair.first;
+        void* args = cbPair.second;
+        CHK_RET(cb(comm, HcclCommStatePhase::HCCL_COMM_STATE_PHASE_RESUME_POST, args));
+        HCCL_RUN_INFO("[%s]COMM_STATE_RESUME_POST, regName[%s], args[%p] callback success.", __func__, regName, args);
+    }
+    return HCCL_SUCCESS;
+}
+#endif
+
 HcclResult HcclCommResume(HcclComm comm)
 {
     // 入参校验
@@ -4967,6 +4960,7 @@ HcclResult HcclCommResume(HcclComm comm)
         CHK_RET(HcclCommResumeV2(commV2));
 
         CHK_RET(hcclComm->Resume());
+        CHK_RET(HcclCommResumePostCallback(comm));
 
         return HCCL_SUCCESS;
     }());
