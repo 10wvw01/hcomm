@@ -99,3 +99,21 @@ TEST_F(HcommAdapterHccpTest, ut_HccpCheckUboeSupported_When_DevFeatureBitNotSet_
     EXPECT_FALSE(result);
 }
 
+TEST_F(HcommAdapterHccpTest, ut_HccpUbTpImportJettyAsync_When_ProtocolIsUBOE_Expect_E_PARA)
+{
+    u8 key[32] = {0};
+    HccpUbJettyImportedInParam in = {};
+    in.key = key;
+    in.keyLen = sizeof(key);
+    in.tokenValue = 12345;
+    in.jettyImportCfg.protocol = TpProtocol::UBOE;
+
+    std::vector<char> out;
+    void *remQpHandle = nullptr;
+    RequestHandle reqHandle = 0;
+
+    HcclResult ret = HccpUbTpImportJettyAsync(in, out, remQpHandle, reqHandle);
+    
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
