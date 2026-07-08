@@ -4364,13 +4364,16 @@ HcclResult HcclGetCommAsyncError(HcclComm comm, HcclResult *asyncError)
         std::vector<std::string>({"HcclCommGetAsyncError", "nullptr", "comm", "non-null pointer"}));
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(asyncError);
+    HCCL_ERROR("TESTFB : before, asyncError[%d]", *asyncError);
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(HcclGetCommAsyncErrorV2());
 #endif
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
     CHK_RET(hcclComm->CommCheckErrorCqe(*asyncError));
+    HCCL_ERROR("TESTFB : after CommCheckErrorCqe, asyncError[%d]", *asyncError);
     if (*asyncError == HCCL_SUCCESS) {
         CHK_RET(hcclComm->CommCheckOpInconsistentError(*asyncError));
+        HCCL_ERROR("TESTFB : after CommCheckOpInconsistentError, asyncError[%d]", *asyncError);
     } 
     return HCCL_SUCCESS;
 }
