@@ -2026,10 +2026,13 @@ HcclResult HcclCommAicpu::PrepareSymmetricMemory(const OpParam &param, OpCommTra
 HcclResult HcclCommAicpu::ExecOp(const std::string &newTag, const std::string &algName,
                                             OpParam &opParam, const HcclOpResParam *commParam)
 {
+    HcclUs tExecOpEntry = TIME_NOW();
     std::unique_ptr<CollExecutorBase> executor;
     hccl::AlgResourceResponse *algResResponse;
     CHK_RET(GetAlgResponseRes(newTag, algName, opParam, commParam, executor, algResResponse));
+    HcclUs tGetAlgResEnd = TIME_NOW();
 
+    HcclUs tZeroCopyEnd = tGetAlgResEnd;
     if (isZeroCopy_ || isSymmetricMemory_) {
         if (isSymmetricMemory_) {
             CHK_RET(PrepareSymmetricMemory(opParam, algResResponse->opTransportResponse));
@@ -2053,9 +2056,18 @@ HcclResult HcclCommAicpu::ExecOp(const std::string &newTag, const std::string &a
             "outputPtr[%p] outputSize[%lu]", algResResponse->paramInputMem.ptr(), algResResponse->paramInputMem.size(),
             algResResponse->paramOutputMem.ptr(), algResResponse->paramOutputMem.size());
     }
+    tZeroCopyEnd = TIME_NOW();
 
     hcclOpExecIndex_ = CalculateOpExecIndex(opParam, localUserRank_);
     HcclResult ret = Orchestrate(newTag, algName, opParam, executor, *algResResponse, commParam);
+    HcclUs tOrchestrateEnd = TIME_NOW();
+
+    HCCL_ERROR("[HcclCommAicpu][ExecOp] phase timing: getAlgRes[%llu]us, zeroCopy[%llu]us, orchestrate[%llu]us, tag[%s]",
+        DURATION_US(tGetAlgResEnd - tExecOpEntry).count(),
+        DURATION_US(tZeroCopyEnd - tGetAlgResEnd).count(),
+        DURATION_US(tOrchestrateEnd - tZeroCopyEnd).count(),
+        newTag.c_str());
+
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[HcclCommAicpu][ExecOp] executor op fail, tag[%s], algName[%s], identifier[%s]",
             newTag.c_str(), algName.c_str(), identifier_.c_str());

@@ -582,22 +582,21 @@ HcclResult AicpuHcclProcess::AicpuRunRpcServerV2(
     std::string logInfo = std::string(stackLogBuffer);
     CHK_RET_AND_PRINT_IDE(hcclCommAicpu->SaveTraceInfo(logInfo), opParam.tag.c_str());
 
+    HcclUs startut = TIME_NOW();
+    HcclResult ret = hcclCommAicpu->ExecOp(newTag, algName, opParam, commParam);
+    HcclUs endut = TIME_NOW();
+
     HCCL_ERROR("[AicpuHcclProcess][AicpuRunRpcServerV2] phase timing: initAndRecordHostOrder[%llu]us, "
-        "opParamSetup[%llu]us, opTypeSpecific[%llu]us, postProcess[%llu]us",
+        "opParamSetup[%llu]us, opTypeSpecific[%llu]us, postProcess[%llu]us, execOp[%llu]us",
         DURATION_US(tHostOrderEnd - tStart).count(),
         DURATION_US(tParamEnd - tHostOrderEnd).count(),
         DURATION_US(tOpTypeEnd - tParamEnd).count(),
-        DURATION_US(tPostProcessEnd - tOpTypeEnd).count());
+        DURATION_US(tPostProcessEnd - tOpTypeEnd).count(),
+        DURATION_US(endut - startut).count());
 
-    HcclUs startut = TIME_NOW();
-    HcclResult ret = hcclCommAicpu->ExecOp(newTag, algName, opParam, commParam);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[AicpuHcclProcess][AicpuRunRpcServerV2] newTag[%s] algName[%s]",
         newTag.c_str(), algName.c_str()), ret);
-    HcclUs endut = TIME_NOW();
     /* 关键状态记录 */
-    std::string endInfo = "AicpuRunRpcServerV2:success,take time: " +
-        std::to_string(DURATION_US(endut - startut).count()) + " us";
-    CHK_RET_AND_PRINT_IDE(hcclCommAicpu->SaveTraceInfo(endInfo), opParam.tag.c_str());
 
     HCCL_INFO("[AicpuHcclProcess][AicpuRunRpcServerV2]AicpuRunRpcServerV2 process end-------");
     return HCCL_SUCCESS;
