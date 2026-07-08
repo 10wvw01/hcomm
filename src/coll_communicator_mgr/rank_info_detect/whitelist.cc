@@ -22,8 +22,8 @@ Whitelist &Whitelist::GetInstance()
 
 Whitelist::~Whitelist()
 {
-    std::unique_lock<std::mutex> lock(whiteListsMutex_);
-    whiteLists_.clear();
+    std::unique_lock<std::mutex> lock(whiteListsMutex);
+    whiteLists.clear();
 }
 
 void Whitelist::GetHostWhiteList(std::vector<IpAddress> &whiteList)
