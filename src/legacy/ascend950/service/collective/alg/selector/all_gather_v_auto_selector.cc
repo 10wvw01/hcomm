@@ -36,7 +36,7 @@ SelectorStatus AllGatherVAutoSelector::SelectCcuMsAlgo(const TopoInfo &topoInfo,
                     topoInfo.level0Shape);
             return SelectorStatus::NOT_MATCH;
         } else if (topoInfo.level0Shape == Level0Shape::MESH_1D_CLOS) {
-            if (IsLayerAllConnetedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
+            if (IsLayerAllConnectedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
                 // MESH_1D 即可链接所有卡， 使用 MESH_1D 算法
                 primQueueGenName = "CcuAllGatherVMesh1D";
             } else if (topoInfo.level0PcieMix) {
@@ -84,7 +84,7 @@ SelectorStatus AllGatherVAutoSelector::SelectCcuScheduleAlgo(const TopoInfo &top
                 topoInfo.level0Shape);
             return SelectorStatus::NOT_MATCH;
         } else if (topoInfo.level0Shape == Level0Shape::MESH_1D_CLOS) {
-            if (IsLayerAllConnetedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
+            if (IsLayerAllConnectedWithTopo(topoInfo, 0, TopoType::MESH_1D)) {
                 // MESH_1D 即可链接所有卡， 使用 MESH_1D 算法
                 primQueueGenName = "CcuAllGatherVMesh1D";
             } else if (topoInfo.level0PcieMix) {
