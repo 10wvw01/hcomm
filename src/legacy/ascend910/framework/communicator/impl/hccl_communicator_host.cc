@@ -1013,6 +1013,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::ClearAclgraphHostLinks(const std::unordered_set<std::string> &tags)
     {
+        std::lock_guard<std::mutex> lock(remoteResMutex_);
         for (const auto &tag : tags) {
             auto it = tagsRequiringHostCleanup_.find(tag);
             if (it == tagsRequiringHostCleanup_.end()) {
@@ -4499,7 +4500,10 @@ namespace hccl
             // aclgraph零拷贝场景下，每个算子都有单独的tag，需要记录，在graph销毁时清理相关资源
             if (isInGraphCaptureZeroCopy) {
                 CHK_RET(AclgraphCallback::GetInstance().InsertNewTagToCaptureResMap(this, newTag, opParam));
-                tagsRequiringHostCleanup_.insert(newTag);
+                {
+                    std::lock_guard<std::mutex> lock(remoteResMutex_);
+                    tagsRequiringHostCleanup_.insert(newTag);
+                }
             }
         }
 
@@ -4531,7 +4535,10 @@ namespace hccl
                 CHK_RET(RankConsistentcyChecker::GetInstance().DelOpPara(opParam.tag));
                 // aclgraph零拷贝场景下，除第一个capture外，需要记录，在graph销毁时清理相关资源
                 CHK_RET(AclgraphCallback::GetInstance().InsertNewTagToCaptureResMap(this, newTag, opParam));
-                tagsRequiringHostCleanup_.insert(newTag);
+                {
+                    std::lock_guard<std::mutex> lock(remoteResMutex_);
+                    tagsRequiringHostCleanup_.insert(newTag);
+                }
             }
         }
         InsertNewTagToTagMap(newTag, opParam.tag);
@@ -4846,7 +4853,10 @@ namespace hccl
             // aclgraph零拷贝场景下，每个算子都有单独的tag，需要记录，在graph销毁时清理相关资源
             if (isInGraphCaptureZeroCopy) {
                 CHK_RET(AclgraphCallback::GetInstance().InsertNewTagToCaptureResMap(this, newTag, opParam));
-                tagsRequiringHostCleanup_.insert(newTag);
+                {
+                    std::lock_guard<std::mutex> lock(remoteResMutex_);
+                    tagsRequiringHostCleanup_.insert(newTag);
+                }
             }
         }
 
@@ -4880,7 +4890,10 @@ namespace hccl
                 CHK_RET(RankConsistentcyChecker::GetInstance().DelOpPara(opParam.tag));
                 // aclgraph零拷贝场景下，除第一个capture外，需要记录，在graph销毁时清理相关资源
                 CHK_RET(AclgraphCallback::GetInstance().InsertNewTagToCaptureResMap(this, newTag, opParam));
-                tagsRequiringHostCleanup_.insert(newTag);
+                {
+                    std::lock_guard<std::mutex> lock(remoteResMutex_);
+                    tagsRequiringHostCleanup_.insert(newTag);
+                }
             }
         }
         InsertNewTagToTagMap(newTag, opParam.tag);
@@ -6054,6 +6067,7 @@ namespace hccl
     HcclResult HcclCommunicator::BuildOpRemoteResParam(const AlgResourceResponse &algResource, const std::string &newTag,
                                                        const HcclCMDType opType, bool isRetry)
     {
+        std::lock_guard<std::mutex> lock(remoteResMutex_);
         HCCL_DEBUG("[%s]start ParseRemoteDataToMem, IsEnableBackupLink[%d]", __func__, IsEnableBackupLink());
         CHK_RET(ParseRemoteDataToMem(algResource.opTransportResponse, newTag, opType, false, isRetry));
         if (IsEnableBackupLink()) {
