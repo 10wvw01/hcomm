@@ -1794,7 +1794,6 @@ void ProfilingHandler::ReportHcclTaskDetails(const TaskInfo &taskInfo, bool cach
 {
 }
 
-
 void ProfilingHandler::CallAdditionInfo(MsprofAdditionalInfo &reporterData) const
 {
 }
