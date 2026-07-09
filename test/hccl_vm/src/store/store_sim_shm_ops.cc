@@ -138,6 +138,11 @@ void* ShmOpen(const char* name, size_t* size) {
         return nullptr;
     }
 
+    if (!size) {
+        HCCL_VM_ERROR("open: size is nullptr, name: {}", name);
+        return nullptr;
+    }
+    
     int shmFd = shm_open(name, O_RDWR, 0666);
     if (shmFd == -1) {
         HCCL_VM_ERROR("open: shm_open failed, name: {} errno:{}", name, errno);
