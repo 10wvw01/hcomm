@@ -1060,8 +1060,8 @@ private:
     // zerocopy hex prefix tag + cnt 副本 _CaptureN tag，跨 iter 累积新 entry
     std::unordered_set<std::string> tagsRequiringHostCleanup_;
     // 保护 rankTagRemoteRes_ / hostMemVec_ / deviceMemVec_ / tagsRequiringHostCleanup_ /
-    // ibverbsLocalNotify_ / ibverbsRemoteNotify_ / resMap_ 的并发访问（capture vs graph destroy 回调）
-    std::mutex graphResMutex_;
+    // ibverbsLocalNotify_ / ibverbsRemoteNotify_ / resMap_ 的并发访问
+    std::mutex commResMutex_;
     static std::mutex linkResMapMutex_;
     static std::unordered_map<Transport*, LinkInfo> linkResMap_;
     std::shared_ptr<HostMem> transDevIbverbsDataMem_ = nullptr;
