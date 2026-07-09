@@ -8,8 +8,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-# 定义 hccl_v2 动态链接库，在 host 侧使用
-add_library(hccl_v2 SHARED)
+# 定义 hccl_v2 对象库，在 host 侧使用（对象并入 libhcomm.so，不再单独产出 .so）
+add_library(hccl_v2 OBJECT)
 
 # 编译选项
 target_compile_options(hccl_v2 PRIVATE
@@ -22,8 +22,9 @@ target_compile_options(hccl_v2 PRIVATE
     $<$<CONFIG:Release>:-O3>
 )
 
-# 链接库
-target_link_libraries(hccl_v2 PRIVATE
+# 链接库：OBJECT 库的 PRIVATE 依赖不会传递给消费者，故改用 PUBLIC，
+# 使 ccl_dpu / c_sec / runtime 等运行期库随对象传递给 libhcomm.so 完成最终链接
+target_link_libraries(hccl_v2 PUBLIC
     $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:acl_rt_headers>
     $<BUILD_INTERFACE:ascend_hal_headers>
@@ -234,8 +235,13 @@ target_include_directories(hccl_v2 PRIVATE
     ${HCOMM_DIR}/externel_depends/tsch
 )
 
-# 将hccl编译出的动态库加入CANN的安装包
-install(TARGETS hccl_v2
+# 包装目标：吸收 hccl_v2(OBJECT) 及其传递依赖，产出 libhccl_v2.so
+add_library(hccl_v2_so SHARED)
+set_target_properties(hccl_v2_so PROPERTIES OUTPUT_NAME hccl_v2)
+target_link_libraries(hccl_v2_so PRIVATE hccl_v2)
+
+# 安装 libhccl_v2.so
+install(TARGETS hccl_v2_so
     LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR} ${INSTALL_OPTIONAL}
     COMPONENT hcomm
 )
