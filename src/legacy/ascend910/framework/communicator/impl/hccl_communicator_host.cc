@@ -1007,7 +1007,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::ClearAclgraphHostLinks(const std::unordered_set<std::string> &tags)
     {
-        std::lock_guard<std::mutex> lock(graphResMutex_);
+        std::lock_guard<std::mutex> lock(commResMutex_);
         for (const auto &tag : tags) {
             auto it = tagsRequiringHostCleanup_.find(tag);
             if (it == tagsRequiringHostCleanup_.end()) {
@@ -1045,7 +1045,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::ClearOpResource(const std::string &tag, bool aclGraphDestroyCbk)
     {
-        std::lock_guard<std::mutex> lock(graphResMutex_);
+        std::lock_guard<std::mutex> lock(commResMutex_);
         bool findTag = false;
         CHK_RET(ClearResMap(tag, findTag, aclGraphDestroyCbk));
         CHK_RET(ClearResMap(tag + "_host", findTag, aclGraphDestroyCbk));
@@ -4473,7 +4473,7 @@ namespace hccl
         }
 
     {
-        std::lock_guard<std::mutex> lock(graphResMutex_);
+        std::lock_guard<std::mutex> lock(commResMutex_);
         ResourceLimit limit;
         limit.ifLimit = true;
         limit.aivCoreLimit = aivCoreLimit;
@@ -4821,7 +4821,7 @@ namespace hccl
         }
 
     {
-        std::lock_guard<std::mutex> lock(graphResMutex_);
+        std::lock_guard<std::mutex> lock(commResMutex_);
         ResourceLimit limit;
         limit.ifLimit = true;
         limit.aivCoreLimit = aivCoreLimit;
