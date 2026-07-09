@@ -19,6 +19,9 @@
 #include "task_param.h"
 #include "mirror_task_manager.h"
 #include "hcclCommDfxLite.h"
+#include "profiling_handler.h"
+#include "task_info.h"
+#include "coll_operator.h"
 using namespace hccl;
 
 class HcclCommDfxTest : public testing::Test {
@@ -218,4 +221,24 @@ TEST_F(HcclCommDfxTest, Ut_IsOpBase_When_OpModeIsOffload_Expect_ReturnFalse)
     HcclResult ret = dfx_->IsOpBase(isOpBase);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_FALSE(isOpBase);
+}
+
+TEST_F(HcclCommDfxTest, Ut_ReportHcclTaskDetailsBatch_When_DfxOpInfoNullptr_Expect_ReturnEarly)
+{
+    Hccl::ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    Hccl::TaskParam taskParam{};
+    Hccl::TaskInfo taskInfo(1, 10, 2, taskParam, nullptr, true);
+    std::vector<Hccl::TaskInfo*> taskInfos = {&taskInfo};
+    handler.ReportHcclTaskDetailsBatch(taskInfos, false);
+}
+
+TEST_F(HcclCommDfxTest, Ut_ReportHcclTaskDetailsBatch_When_CommNullptr_Expect_ReturnEarly)
+{
+    Hccl::ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    auto dfxOpInfo = std::make_shared<Hccl::DfxOpInfo>();
+    dfxOpInfo->comm_ = nullptr;
+    Hccl::TaskParam taskParam{};
+    Hccl::TaskInfo taskInfo(1, 10, 2, taskParam, dfxOpInfo, true);
+    std::vector<Hccl::TaskInfo*> taskInfos = {&taskInfo};
+    handler.ReportHcclTaskDetailsBatch(taskInfos, false);
 }
