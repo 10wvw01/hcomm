@@ -431,14 +431,11 @@ HcclResult UbMemTransport::StatusMachine()
             case UbStatus::INIT:
                 CHK_RET(HandleInitStatus());
                 break;
-            case UbStatus::SEND_SIZE:
-                CHK_RET(HandleSendSizeStatus());
+            case UbStatus::SEND_DATA:
+                CHK_RET(HandleSendAllStatus());
                 break;
             case UbStatus::RECV_SIZE:
                 CHK_RET(HandleRecvSizeStatus());
-                break;
-            case UbStatus::SEND_DATA:
-                CHK_RET(HandleSendDataStatus());
                 break;
             case UbStatus::RECV_DATA:
                 CHK_RET(HandleRecvDataStatus());
@@ -464,15 +461,15 @@ HcclResult UbMemTransport::StatusMachine()
 
 HcclResult UbMemTransport::HandleInitStatus()
 {
-    ubStatus = UbStatus::SEND_SIZE;
+    ubStatus = UbStatus::SEND_DATA;
     baseStatus = TransportStatus::SOCKET_OK;
     return HCCL_SUCCESS;
 }
 
-HcclResult UbMemTransport::HandleSendSizeStatus()
+HcclResult UbMemTransport::HandleSendAllStatus()
 {
     if (IsResReady()) {
-        CHK_RET(SendDataSize());
+        CHK_RET(SendAll());
         ubStatus = UbStatus::RECV_SIZE;
     }
     return HCCL_SUCCESS;
@@ -481,21 +478,14 @@ HcclResult UbMemTransport::HandleSendSizeStatus()
 HcclResult UbMemTransport::HandleRecvSizeStatus()
 {
     CHK_RET(RecvDataSize());
-    ubStatus = isRecvFirst_ ? UbStatus::RECV_DATA : UbStatus::SEND_DATA;
-    return HCCL_SUCCESS;
-}
-
-HcclResult UbMemTransport::HandleSendDataStatus()
-{
-    CHK_RET(SendExchangeData());
-    ubStatus = isRecvFirst_ ? UbStatus::PROCESS_DATA : UbStatus::RECV_DATA;
+    ubStatus = UbStatus::RECV_DATA;
     return HCCL_SUCCESS;
 }
 
 HcclResult UbMemTransport::HandleRecvDataStatus()
 {
     CHK_RET(RecvExchangeData());
-    ubStatus = isRecvFirst_ ? UbStatus::SEND_DATA : UbStatus::PROCESS_DATA;
+    ubStatus = UbStatus::PROCESS_DATA;
     return HCCL_SUCCESS;
 }
 
@@ -551,14 +541,14 @@ TransportStatus UbMemTransport::GetStatus()
     return baseStatus;
 }
 
-HcclResult UbMemTransport::SendDataSize()
+HcclResult UbMemTransport::SendAll()
 {
-    notifyNum    = commonLocRes.notifyVec.size(); // 需要交换的notify数量
-    bufferNum    = commonLocRes.bufferVec.size(); // 需要交换的buffer数量
+    notifyNum    = commonLocRes.notifyVec.size();
+    bufferNum    = commonLocRes.bufferVec.size();
     connNum      = commonLocRes.connVec.size();
-    cntNotifyNum = locCntNotifyRes.vec.size(); // 需要交换的cntNotify数量
+    cntNotifyNum = locCntNotifyRes.vec.size();
 
-    cntNotifyDescSize = locCntNotifyRes.desc.size(); // 需要交换的cntNotify数量
+    cntNotifyDescSize = locCntNotifyRes.desc.size();
 
     HCCL_INFO("notifyNum=%u, bufferNum=%u, connNum=%u, cntNotifyNum=%u, cntNotifyDescSize=%u, isHost_[%d]",
               notifyNum, bufferNum, connNum, cntNotifyNum, cntNotifyDescSize, isHost_);
@@ -574,20 +564,23 @@ HcclResult UbMemTransport::SendDataSize()
     binaryStream.Dump(sendData);
     u32 sendSize = sendData.size();
 
-    // 发送数据包尺寸
+    sendDataPack_.clear();
+    auto sizeBytes = reinterpret_cast<const char *>(&sendSize);
+    sendDataPack_.insert(sendDataPack_.end(), sizeBytes, sizeBytes + sizeof(sendSize));
+    sendDataPack_.insert(sendDataPack_.end(), sendData.begin(), sendData.end());
+
     bool ret = false;
     if (isHost_) {
-        ret = socket->Send(&sendSize, sizeof(sendSize));
+        ret = socket->Send(sendDataPack_.data(), sendDataPack_.size());
     } else {
-        socket->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+        socket->SendAsync(reinterpret_cast<u8 *>(sendDataPack_.data()), sendDataPack_.size());
         ret = true;
     }
     if (!ret) {
-        HCCL_ERROR("[UbMemTransport::SendDataSize] Send size failed");
+        HCCL_ERROR("[UbMemTransport::SendAll] Send failed");
         return HCCL_E_INTERNAL;
     }
-    HCCL_INFO("[UbMemTransport::%s] Send size[%u] of data success. [%zu] bytes sent.",
-        __func__, sendSize, sizeof(sendSize));
+    HCCL_INFO("[UbMemTransport::%s] Send size[%zu] of data success.", __func__, sendDataPack_.size());
     return HCCL_SUCCESS;
 }
 
