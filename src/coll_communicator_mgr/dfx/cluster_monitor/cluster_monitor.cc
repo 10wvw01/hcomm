@@ -436,6 +436,8 @@ HcclResult ClusterMonitor::SendFrameFromBuffer(ClusterUIDType &dst, ClusterMonit
         ClusterMonitorFrame hbf = uid2SocketRefMap_[dst].sendBuffer.front();
         u64 sendDis = sizeof(ClusterMonitorFrame) - uid2SocketRefMap_[dst].restSize;
         u64 compSize = 0;
+        // G.STD.02 豁免说明：此处 char* 为字节缓冲区指针（按字节偏移发送 ClusterMonitorFrame 结构体），
+        // 非 C 风格字符串。C++14 下 reinterpret_cast<char*> 是字节级指针运算的标准惯用写法。见工单豁免。
         HcclResult ret = SocketSendNb(uid2SocketRefMap_[dst].socketHandler,
             (reinterpret_cast<char *>(&hbf) + sendDis), uid2SocketRefMap_[dst].restSize,
             (reinterpret_cast<uint64_t *>(&compSize)));
