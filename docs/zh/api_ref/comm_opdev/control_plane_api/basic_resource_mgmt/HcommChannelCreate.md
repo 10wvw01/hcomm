@@ -57,6 +57,7 @@ HcommResult：接口成功返回0，其他失败。
     - COMM_PROTOCOL_ROCE
   - COMM_ENGINE_CCU
     - COMM_PROTOCOL_UBC_CTP
+    - COMM_PROTOCOL_UBC_TP
 
 ## 调用示例
 
