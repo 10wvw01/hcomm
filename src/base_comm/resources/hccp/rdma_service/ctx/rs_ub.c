@@ -1494,12 +1494,14 @@ STATIC int RsUbJettyCbInit(struct RsUbDevCb *devCb, struct CtxQpAttr *jettyAttr,
         return -EINVAL;
     }
 
+    CHK_PRT_RETURN(jettyAttr->transportMode == CONN_RC, hccp_err("not support RC mode jetty"), -ENOTSUPP);
+
     jettyCb->txDepth = jettyAttr->sqDepth;
     jettyCb->rxDepth = jettyAttr->rqDepth;
     jettyCb->devCb = devCb;
     jettyCb->jettyMode = jettyMode;
     jettyCb->jettyId = jettyAttr->ub.jettyId;
-    jettyCb->transportMode = jettyAttr->transportMode;
+    jettyCb->transportMode = CONN_RM;
     jettyCb->state = RS_QP_STATUS_DISCONNECT;
     jettyCb->flag.value = jettyAttr->ub.flag.value;
     jettyCb->jfsFlag.value = jettyAttr->ub.jfsFlag.value;
