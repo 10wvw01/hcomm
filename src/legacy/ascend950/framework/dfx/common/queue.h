@@ -105,7 +105,7 @@ public:
     virtual bool                      IsFull() const                                  = 0;
     virtual size_t                    Capacity() const                                = 0;
     virtual std::shared_ptr<Iterator> Find(std::function<bool(const T &)> cond)       = 0;
-    virtual std::shared_ptr<Iterator> Begin()                                         = 0;
+    virtual std::shared_ptr<Iterator> Begin() const                                   = 0;
     virtual std::shared_ptr<Iterator> Tail()                                          = 0;
     virtual std::shared_ptr<Iterator> End()                                           = 0;
     virtual void                      PopFront()

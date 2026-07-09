@@ -190,13 +190,15 @@ public:
         return std::make_shared<Iterator>(elems_.begin() + tail_, this);
     }
 
-    std::shared_ptr<typename Queue<T>::Iterator> Begin() override
+    std::shared_ptr<typename Queue<T>::Iterator> Begin() const override
     {
         if (this->IsEmpty()) {
             HCCL_WARNING("[CircularQueue][Begin] Queue is empty!");
-            return std::make_shared<Iterator>(elems_.begin() + tail_, this);
+            return std::make_shared<Iterator>(const_cast<CircularQueue *>(this)->elems_.begin() + tail_,
+                                              const_cast<CircularQueue *>(this));
         }
-        return std::make_shared<Iterator>(elems_.begin() + head_, this);
+        return std::make_shared<Iterator>(const_cast<CircularQueue *>(this)->elems_.begin() + head_,
+                                          const_cast<CircularQueue *>(this));
     }
 
     std::shared_ptr<typename Queue<T>::Iterator> Tail() override
