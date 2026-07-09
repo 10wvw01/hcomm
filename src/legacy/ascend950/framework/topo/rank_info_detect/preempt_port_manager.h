@@ -17,7 +17,7 @@
 #include <vector>
 #include <hccl/hccl_types.h>
 #include "socket.h"
-#include "env_config.h"
+#include "env_config/env_config.h"
 #include "referenced.h"
 
 namespace Hccl {
