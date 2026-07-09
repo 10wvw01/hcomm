@@ -97,7 +97,10 @@ void AicpuTsUbgChannel::ProcessUbgState()
             SetState(UbgStatus::BUILD_CONN, channelStatus);
             break;
         case UbgStatus::BUILD_CONN:
-            BuildConn(); SetState(UbgStatus::SEND_SIZE, channelStatus);
+            if (BuildConn() != HCCL_SUCCESS) {
+                break;
+            }
+            SetState(UbgStatus::SEND_SIZE, channelStatus);
             break;
         case UbgStatus::SEND_SIZE:
             if (IsResReady()) { SendDataSize(); SetState(UbgStatus::RECV_SIZE, channelStatus); }

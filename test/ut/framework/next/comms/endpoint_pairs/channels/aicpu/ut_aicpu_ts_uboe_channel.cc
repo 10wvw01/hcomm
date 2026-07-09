@@ -263,6 +263,25 @@ TEST_F(AicpuTsUboeChannelTest, Ut_H2DResPack_Packs_Data) {
     delete fakeSock;
 }
 
+TEST_F(AicpuTsUboeChannelTest, Ut_ProcessUboeState_When_BuildConnectionFail_Expect_Failed)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    ch.uboeStatus = AicpuTsUboeChannel::UboeStatus::BUILD_CONN;
+    ch.channelStatus = ChannelStatus::SOCKET_OK;
+    MOCKER_CPP(&AicpuTsUboeChannel::BuildConnection, HcclResult(AicpuTsUboeChannel::*)())
+        .stubs()
+        .will(returnValue(HCCL_E_INTERNAL));
+
+    ch.ProcessUboeState();
+    EXPECT_EQ(ch.uboeStatus, AicpuTsUboeChannel::UboeStatus::BUILD_CONN);
+    EXPECT_EQ(ch.channelStatus, ChannelStatus::FAILED);
+
+    GlobalMockObject::verify();
+}
+
 TEST_F(AicpuTsUboeChannelTest, Ut_GetChannelKind_Returns_AICPU_TS_UBOE) {
     HcommChannelDesc desc{};
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);

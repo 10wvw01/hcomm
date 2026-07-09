@@ -67,7 +67,7 @@ protected:
     HcclResult BuildNotify();
     HcclResult BuildBuffer(std::vector<std::shared_ptr<Hccl::Buffer>> &bufs);
     HcclResult BuildSocket();
-    void BuildConn();
+    HcclResult BuildConn();
 
     bool IsSocketReady();
     bool IsResReady();

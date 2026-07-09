@@ -97,11 +97,15 @@ HcclResult AicpuTsUboeUbgChannelHelper::ParseInputParam()
     return HCCL_SUCCESS;
 }
 
-void AicpuTsUboeUbgChannelHelper::BuildConn()
+HcclResult AicpuTsUboeUbgChannelHelper::BuildConn()
 {
-    if (BuildConnection() != HCCL_SUCCESS) {
-        HCCL_ERROR("[AicpuTsUboeUbgChannelHelper::%s] BuildConnection failed", __func__);
+    HcclResult ret = BuildConnection();
+    if (ret != HCCL_SUCCESS) {
+        channelStatus = ChannelStatus::FAILED;
+        HCCL_ERROR("[AicpuTsUboeUbgChannelHelper::%s] BuildConnection failed, ret[%d]", __func__, ret);
+        return ret;
     }
+    return HCCL_SUCCESS;
 }
 
 HcclResult AicpuTsUboeUbgChannelHelper::BuildNotify()

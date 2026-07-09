@@ -147,7 +147,10 @@ void AicpuTsUboeChannel::ProcessUboeState()
             RecvEidDataProcess(); SetState(UboeStatus::BUILD_CONN, channelStatus);
             break;
         case UboeStatus::BUILD_CONN:
-            BuildConn(); SetState(UboeStatus::SEND_SIZE, channelStatus);
+            if (BuildConn() != HCCL_SUCCESS) {
+                break;
+            }
+            SetState(UboeStatus::SEND_SIZE, channelStatus);
             break;
         case UboeStatus::SEND_SIZE:
             if (IsResReady()) { SendDataSize(); SetState(UboeStatus::RECV_SIZE, channelStatus); }
