@@ -28,7 +28,7 @@ HcommResult：接口成功返回0，其他失败。
 
 ## 约束说明
 
-支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UBoE。
+支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UB_MEM、PCIe、UBoE、HCCS、UBG。
 
 ## 调用示例
 
