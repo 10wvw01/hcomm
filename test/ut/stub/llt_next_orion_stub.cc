@@ -1726,6 +1726,14 @@ TaskInfoQueue *MirrorTaskManagerLite::GetQueue(u32 streamId) const
 MirrorTaskManagerLite::~MirrorTaskManagerLite()
 {
 }
+ProfilingHandler::ProfilingHandler()
+{
+}
+
+ProfilingHandler::~ProfilingHandler()
+{
+}
+
 std::string TaskInfo::GetParaInfo() const
 {
     return "";
@@ -1746,6 +1754,200 @@ std::string TaskInfo::GetIndopBaseInfo() const
     return "";
 }
 
+ProfilingHandler &ProfilingHandler::GetInstance()
+{
+    static ProfilingHandler instance;
+    return instance;
+}
+
+HcclResult ProfilingHandler::Init()
+{
+    return HCCL_SUCCESS;
+}
+
+int32_t ProfilingHandler::CommandHandleWrapper(uint32_t rtType, void *data, uint32_t len)
+{
+    return 0;
+}
+
+void ProfilingHandler::ReportKernel() const
+{
+}
+
+void ProfilingHandler::ReportHostApi(OpType opType, uint64_t beginTime, uint64_t endTime, bool cachedReq, bool isAiCpu)
+{
+}
+
+void ProfilingHandler::ReportHcclOp(const DfxOpInfo &opInfo, bool cachedReq)
+{
+}
+
+void ProfilingHandler::ReportHcclTaskApi(
+    TaskParamType taskType, uint64_t beginTime, uint64_t endTime, bool isMasterStream, bool cachedReq, bool ignoreLevel)
+{
+}
+
+void ProfilingHandler::ReportHcclTaskDetails(const TaskInfo &taskInfo, bool cachedReq)
+{
+}
+
+void ProfilingHandler::ReportHcclTaskDetailsBatch(const std::vector<TaskInfo*> &taskInfo, bool cachedReq)
+{
+}
+
+void ProfilingHandler::CallAdditionInfo(MsprofAdditionalInfo &reporterData) const
+{
+}
+
+void ProfilingHandler::GetHCCLReportData(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const
+{
+}
+
+void ProfilingHandler::DumpHCCLReportData(const TaskInfo &taskInfo, const MsprofAdditionalInfo &reporterData) const
+{
+}
+
+void ProfilingHandler::ReportCcuInfo(const TaskInfo &taskInfo) const
+{
+}
+
+void ProfilingHandler::GetCcuTaskInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const
+{
+}
+
+void ProfilingHandler::GetCcuGroupInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const
+{
+}
+
+void ProfilingHandler::DumpCcuGroupInfo(const MsprofCcuGroupInfo &ccuGroupInfo) const
+{
+}
+
+void ProfilingHandler::GetCcuWaitSignalInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const
+{
+}
+
+void ProfilingHandler::ReportAclApi(
+    uint32_t cmdType, uint64_t beginTime, uint64_t endTime, uint64_t cmdItemId, uint32_t threadId) const
+{
+}
+
+void ProfilingHandler::ReportNodeApi(uint64_t beginTime, uint64_t endTime, uint64_t cmdItemId, uint32_t threadId, bool cachedReq)
+{
+    (void)cachedReq;
+}
+
+void ProfilingHandler::ReportNodeBasicInfo(uint64_t timeStamp, uint64_t cmdItemId, uint32_t threadId, bool cachedReq)
+{
+    (void)cachedReq;
+}
+
+void ProfilingHandler::ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opInfo, uint32_t threadId, bool cachedReq)
+{
+    (void)cachedReq;
+}
+
+void ProfilingHandler::ReportAdditionInfo(MsprofAdditionalInfo& reporterData) const
+{
+}
+
+int32_t ProfilingHandler::CommandHandle(uint32_t rtType, void *data, uint32_t len) const
+{
+    return 0;
+}
+
+void ProfilingHandler::StartSubscribe(uint64_t profconfig)
+{
+}
+
+void ProfilingHandler::StartHostApiSubscribe()
+{
+}
+
+void ProfilingHandler::CallProfRegHostApi() const
+{
+}
+
+void ProfilingHandler::ReportStoragedCompactInfo()
+{
+}
+
+void ProfilingHandler::ReportMc2AdditionInfo()
+{
+}
+
+void ProfilingHandler::StartTaskApiSubscribe()
+{
+}
+
+void ProfilingHandler::CallProfRegTaskTypeApi() const
+{
+}
+
+void ProfilingHandler::ReportStoragedTaskApi()
+{
+}
+
+void ProfilingHandler::StartHostHcclOpSubscribe()
+{
+}
+
+void ProfilingHandler::CallProfRegHcclOpApi() const
+{
+}
+
+void ProfilingHandler::StartAdditionInfoSubscribe()
+{
+}
+
+void ProfilingHandler::ReportStoragedAdditionInfo()
+{
+}
+
+void ProfilingHandler::StartCcuSubscribe()
+{
+}
+
+void ProfilingHandler::ProfilingHandler::StopSubscribe()
+{
+}
+
+bool ProfilingHandler::GetHostApiState() const
+{
+    return false;
+}
+bool ProfilingHandler::GetHcclNodeState() const
+{
+    return false;
+}
+bool ProfilingHandler::GetHcclL0State() const
+{
+    return false;
+}
+
+bool ProfilingHandler::GetHcclL1State() const
+{
+    return false;
+}
+
+uint64_t ProfilingHandler::GetProfHashId(const char *name, uint32_t len) const
+{
+    return 0;
+}
+
+void ProfilingHandler::ReportHcclMC2CommInfo(const Stream &kfcStream, Stream &stream,
+    const std::vector<Stream *> &aicpuStreams, const std::string &id, RankId myRank, u32 rankSize,
+    RankId rankInParentComm)
+{
+}
+
+void ProfilingHandler::ReportHcclMC2CommInfo(const u32 kfcStreamId, const std::vector<u32> &aicpuStreamsId,
+    const std::string &id, RankId myRank, u32 rankSize, RankId rankInParentComm)
+{
+}
+void ProfilingHandler::ReportMc2AdditionInfo(uint64_t timeStamp, const void *data, int len)
+{
+}
 ProfilingHandlerLite ProfilingHandlerLite::instance_;
 
 ProfilingHandlerLite::ProfilingHandlerLite()
