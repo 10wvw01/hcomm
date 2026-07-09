@@ -139,6 +139,7 @@ HcclResult CcuUrmaChannel::Init()
     EXCEPTION_HANDLE_BEGIN
     CHK_PTR_NULL(channelDesc_.socket);
     auto *socket = reinterpret_cast<Hccl::Socket *>(channelDesc_.socket);
+    socket_ = socket;
     // 当前socket在外部统一触发connect，建议之后改为异步建链流程内触发
 
     CHK_PTR_NULL(locEndpointHandle_);
@@ -178,6 +179,7 @@ ChannelStatus CcuUrmaChannel::GetStatus()
     if (!impl_) {
         HCCL_ERROR("[CcuUrmaChannel][%s] failed, impl is nullptr.",
             __func__);
+        cachedStatus_ = ChannelStatus::FAILED;
         return ChannelStatus::FAILED;
     }
 
@@ -215,6 +217,7 @@ ChannelStatus CcuUrmaChannel::GetStatus()
         }
         isFirstPrintChannelInfo_ = false;
     }
+    cachedStatus_ = out;
     return out; // todo: AICPU 重新定义基类的状态后，需要修改为CONNECTING
 }
 

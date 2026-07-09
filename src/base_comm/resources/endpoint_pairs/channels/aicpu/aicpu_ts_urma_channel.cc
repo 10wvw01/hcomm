@@ -284,6 +284,7 @@ ChannelStatus AicpuTsUrmaChannel::GetStatus()
         }
         isFirstPrintChannelInfo_ = false;
     }
+    cachedStatus_ = out;
     return out;
 }
 

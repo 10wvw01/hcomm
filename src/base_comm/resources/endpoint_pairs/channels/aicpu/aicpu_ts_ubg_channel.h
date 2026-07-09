@@ -30,6 +30,7 @@ public:
 
     HcclResult Init() override;
     ChannelStatus GetStatus() override;
+    Hccl::Socket* GetSocket() const override { return socket_; }
 
 protected:
     HcclResult BuildConnection() override;

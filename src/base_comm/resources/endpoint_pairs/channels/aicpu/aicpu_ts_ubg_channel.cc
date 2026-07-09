@@ -136,11 +136,15 @@ void AicpuTsUbgChannel::ProcessUbgState()
 ChannelStatus AicpuTsUbgChannel::GetStatus()
 {
     if (channelStatus == ChannelStatus::READY) {
+        cachedStatus_ = channelStatus;
         return channelStatus;
     }
     if (channelStatus == ChannelStatus::INIT) ubgStatus = UbgStatus::INIT;
 
-    if (!IsSocketReady()) return channelStatus;
+    if (!IsSocketReady()) {
+        cachedStatus_ = channelStatus;
+        return channelStatus;
+    }
 
     ProcessUbgState();
     if (channelStatus == ChannelStatus::READY && channelDesc_.socket == nullptr && socket_ != nullptr) {
@@ -148,6 +152,7 @@ ChannelStatus AicpuTsUbgChannel::GetStatus()
         socket_ = nullptr;
     }
 
+    cachedStatus_ = channelStatus;
     return channelStatus;
 }
 

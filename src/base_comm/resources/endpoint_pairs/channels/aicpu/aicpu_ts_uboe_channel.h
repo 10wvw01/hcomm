@@ -21,6 +21,7 @@ public:
 
     HcclResult Init() override;
     ChannelStatus GetStatus() override;
+    Hccl::Socket* GetSocket() const override { return socket_; }
 
     HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum) override;
 
