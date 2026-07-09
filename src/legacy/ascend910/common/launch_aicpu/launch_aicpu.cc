@@ -135,7 +135,7 @@ HcclResult AicpuAclKernelLaunch(const rtStream_t stm, void *addr, u32 size,
     constexpr u32 numBlocks = 1;
     aclError aclRet = aclrtLaunchKernelWithConfig(funcHandle, numBlocks, stm, &cfg, argsHandle, nullptr);
     CHK_PRT_RET(aclRet != ACL_SUCCESS,
-                HCCL_ERROR("[aclrtLaunchKernelWithConfig]errNo[0x%016llx] launch kernel failed", ret), HCCL_E_RUNTIME);
+                HCCL_ERROR("[aclrtLaunchKernelWithConfig]errNo[0x%016llx] launch kernel failed", aclRet), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 }
 
