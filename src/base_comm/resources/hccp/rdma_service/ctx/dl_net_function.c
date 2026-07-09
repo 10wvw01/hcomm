@@ -196,5 +196,5 @@ unsigned int RsNetGetApiVersion(void)
         return 0;
     }
 
-    return gNetOps.rsNetGetApiVersion(void);
+    return gNetOps.rsNetGetApiVersion();
 }
