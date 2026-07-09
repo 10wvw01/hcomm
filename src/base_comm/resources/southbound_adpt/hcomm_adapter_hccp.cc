@@ -12,6 +12,8 @@
 
 #include "log.h"
 #include "orion_adpt_utils.h"
+#include "securec.h"
+#include <algorithm>>
 
 #include "hccp_async.h"
 #include "hccp_async_ctx.h"
@@ -522,6 +524,39 @@ HcclResult HccpRaGetDevBaseAttr(void *ctxHandle, struct DevBaseAttr *attr)
     }
     HCCL_INFO("HccpRaGetDevBaseAttr success, sqMaxDepth[%u], rqMaxDepth[%u], sqMaxSge[%u], rqMaxSge[%u], maxReadSize[%u], maxWriteSize[%u]",
         attr->sqMaxDepth, attr->rqMaxDepth, attr->sqMaxSge, attr->rqMaxSge, attr->maxReadSize, attr->maxWriteSize); 
+    return HCCL_SUCCESS;
+}
+
+HcclResult HrtRaDumpJettyContext(JettyHandle jettyHandle, u32 jettyId)
+{
+    CHK_PTR_NULL(jettyHandle);
+
+    constexpr u32 maxLen = 512;
+    uint8_t context[maxLen] = {0};
+    unsigned int len = maxLen;
+    int ret = RaCtxGetJettyContext(static_cast<void*>(jettyHandle), context, &len);
+
+    CHK_PRT_RET(ret != 0,
+        HCCL_ERROR("[HrtRaDumpJettyContext] RaCtxGetJettyContext failed, "
+                   "jettyId[%u], ret=%d", jettyId, ret), HCCL_E_INTERNAL);
+
+    CHK_PRT_RET(len == 0 || len > maxLen,
+        HCCL_ERROR("[HrtRaDumpJettyContext] invalid context len=%u, jettyId[%u]", len, jettyId),
+        HCCL_E_INTERNAL);
+
+    constexpr u32 bytesPerLine = 64;
+    for (u32 offset = 0; offset < len; offset += bytesPerLine) {
+        u32 bytesThisLine = std::min(len - offset, bytesPerLine);
+
+        char hex[bytesPerLine * 2 + 1] = {0};
+        for (u32 j = 0; j < bytesThisLine; j++) {
+            snprintf_s(hex + j * 2, sizeof(hex) - j * 2, sizeof(hex) - j * 2 - 1,
+                       "%02x", context[offset + j]);
+        }
+
+        HCCL_ERROR("[HrtRaDumpJettyContext] jettyId=%u, len=%u, JettyContext:%s",
+                   jettyId, len, hex);
+    }
     return HCCL_SUCCESS;
 }
 
