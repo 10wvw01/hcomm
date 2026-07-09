@@ -158,6 +158,7 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
     CHK_PTR_NULL(statusList);
 
     u32 readyCount = 0;
+    u32 failCount = 0;
 
     for (uint32_t i = 0; i < listNum; ++i) {
         const ChannelHandle inHandle = channelList[i];
@@ -178,16 +179,21 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
         // 某一个channel状态为FAILED/SOCKET_TIMEOUT时不直接返回，否则后面的channel无法轮询完，状态无法到达终态；
         if (status == ChannelStatus::FAILED) {
             HCCL_ERROR("[%s] FAILED, channel idx[%u], status[%d]", __func__, i, status);
+            failCount++;
         }
         if (status == ChannelStatus::SOCKET_TIMEOUT) {
             HCCL_ERROR("[%s] TIMEOUT, channel idx[%u], status[%d]", __func__, i, status);
+            failCount++;
         }
 
         readyCount += (status == ChannelStatus::READY) ? 1 : 0;
         statusList[i] = status;
     }
-    if (readyCount != listNum) {
+    if (readyCount + failCount < listNum) {
         return HCCL_E_AGAIN;
+    }
+    if (readyCount != listNum) {
+        return HCCL_E_NETWORK;
     }
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
