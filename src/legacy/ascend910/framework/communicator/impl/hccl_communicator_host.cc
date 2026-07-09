@@ -4481,9 +4481,7 @@ namespace hccl
             CHK_RET(algOperator->SetAivClearEnable(aivClearEnable_));
         }
 
-        bool selectAivAlg = false;
-    {
-        std::lock_guard<std::mutex> lock(commResMutex_);
+        commResMutex_.lock();
         ResourceLimit limit;
         limit.ifLimit = true;
         limit.aivCoreLimit = aivCoreLimit;
@@ -4542,7 +4540,7 @@ namespace hccl
         InsertNewTagToTagMap(newTag, opParam.tag);
         bool needIncreLink = false;
         // aiv算法不需要申请host和device侧的从流
-        selectAivAlg = algDesc.isAivMode;
+        bool selectAivAlg = algDesc.isAivMode;
         if (resMap_.find(newTag) == resMap_.end()) {
             AlgResourceRequest resRequest;
             CHK_RET(algOperator->CalcResRequest(algName, opParam, resRequest));
@@ -4667,7 +4665,7 @@ namespace hccl
             CHK_RET(newalgOperator->SelectAlg(opParam.tag, opParam, limit, algName, algDesc, tempTag));
             CHK_RET(newalgOperator->Orchestrate(algName, opParam, resMap_[newTag]));
         }
-    }
+    commResMutex_.unlock();
         // 尾计数
         CHK_RET(StarsCounter(dispatcher_, opParam.stream, TAIL, opParam.aicpuUnfoldMode, retryEnable_, selectAivAlg));
         CHK_RET(UnRegisterDfxInfo(opParam, resMap_[newTag].slaveStreams));
@@ -4830,9 +4828,7 @@ namespace hccl
             CHK_RET(IsSupportAIVNormalQP(devicePhyId_, opParam.supportRoceDirect));
         }
 
-        bool selectAivAlg = false;
-    {
-        std::lock_guard<std::mutex> lock(commResMutex_);
+        commResMutex_.lock();
         ResourceLimit limit;
         limit.ifLimit = true;
         limit.aivCoreLimit = aivCoreLimit;
@@ -4868,7 +4864,7 @@ namespace hccl
             CHK_RET(CreateCommCCLbuffer());
         }
         // 资源创建
-        selectAivAlg = algDesc.isAivMode;
+        bool selectAivAlg = algDesc.isAivMode;
         if ((resMap_.find(newTag) != resMap_.end()) && opParam.isCapture) {
             AlgResourceRequest resRequest;
             CHK_RET(algOperator->CalcResRequest(algName, opParam, resRequest));
@@ -5026,7 +5022,7 @@ namespace hccl
                 CHK_RET(GetCacheMap(algOperator, opParam, algType, selectAivAlg, newTag));
             }
         }
-    }
+    commResMutex_.unlock();
         // 尾计数
         CHK_RET(StarsCounter(dispatcher_, opParam.stream, TAIL, opParam.aicpuUnfoldMode, retryEnable_, selectAivAlg));
         CHK_RET(UnRegisterDfxInfo(opParam, algRes.slaveStreams));
