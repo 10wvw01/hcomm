@@ -20,6 +20,33 @@ set(src_to_test_list
     ut_hcclCommDfx.cc
 )
 
+add_library(profiling_handler_real STATIC
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/dfx/profiling/profiling_handler.cc
+)
+
+target_include_directories(profiling_handler_real PRIVATE
+    ${UT_COMMON_INCLUDE_LIST}
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/resource_manager/notify
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/resource_manager/socket
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/service/one_sided_service
+)
+
+target_compile_definitions(profiling_handler_real PRIVATE
+    _GLIBCXX_USE_CXX11_ABI=0
+    google=ascend_private
+    -DOPEN_HCCL_TEST
+    ORION_MODE
+    OPEN_BUILD_PROJECT
+    ENABLE_EXPERIMENTAL
+)
+
+target_compile_options(profiling_handler_real PRIVATE
+    -U_FORTIFY_SOURCE
+    -fno-var-tracking-assignments
+    -Os
+    -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
+)
+
 add_executable(hccl_utest_test_dfx_resource ${src_to_test_list})
 
 #头文件搜索路径
@@ -49,9 +76,9 @@ target_link_libraries(hccl_utest_test_dfx_resource PRIVATE
     $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
+    profiling_handler_real
     hccl_llt
-    -Wl,--whole-archive
-    -Wl,--no-whole-archi
+    -Wl,--allow-multiple-definition
     -lgcov
     -lrt
     -ldl

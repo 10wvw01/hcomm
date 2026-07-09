@@ -135,7 +135,6 @@ set(orion_list
 )
 
 set(hccl_list
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/dfx/profiling/profiling_handler.cc
     ${hccl_llt_stub}
     ${HCCD_SOURCES}
     ${COMMON_SOURCES}
