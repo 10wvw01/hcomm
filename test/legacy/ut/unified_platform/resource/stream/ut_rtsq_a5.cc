@@ -19,6 +19,7 @@
 #include "drv_api_exception.h"
 #include "rtsq_base.h"
 #include "internal_exception.h"
+#include "coll_comm_aicpu.h"
 #undef protected
 #undef private
 
@@ -343,6 +344,22 @@ TEST_F(RtsqA5Test, Ut_TryLaunchTask_When_HasEnoughSpace_Expect_LaunchTask)
     MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().will(returnValue(10));
 
     rtsq.TryLaunchTask();
+
+    EXPECT_EQ(rtsq.pendingSqeCnt, 0);
+}
+
+TEST_F(RtsqA5Test, Ut_LaunchTask_When_HCCL_COMM_STATUS_SUSPENDING_Expect_NO_LaunchTask)
+{
+    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
+
+    rtsq.sqTail_ = 8;
+    rtsq.sqHead_ = 16;
+    rtsq.sqDepth_ = AC_SQE_MAX_CNT;
+    rtsq.pendingSqeCnt = 16;
+
+    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().will(returnValue(10));
+    MOCKER_CPP(&CollCommAicpu::CheckIndOpExecStatus).stubs().will(returnValue(HCCL_E_SUSPENDING));
+    rtsq.LaunchTask();
 
     EXPECT_EQ(rtsq.pendingSqeCnt, 0);
 }
