@@ -224,21 +224,21 @@ HcclResult AicpuTsUboeChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_
     sendStream.Dump(localSendData);
 
     u32 sendSize = localSendData.size();
-    socket_->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+    socket_->SendAsync(static_cast<u8 *>(static_cast<void *>(&sendSize)), sizeof(sendSize));
     HCCL_INFO("[AicpuTsUboeChannel][%s] Send size[%u] of data.", __func__, sendSize);
     CHK_RET(CheckSocketStatus("SendDataSize"));
 
     u32 recvSize = 0;
-    socket_->RecvAsync(reinterpret_cast<u8 *>(&recvSize), sizeof(recvSize));
+    socket_->RecvAsync(static_cast<u8 *>(static_cast<void *>(&recvSize)), sizeof(recvSize));
     CHK_RET(CheckSocketStatus("RecvDataSize"));
     HCCL_INFO("[AicpuTsUboeChannel][%s] Recv size[%u] of data.", __func__, recvSize);
 
-    socket_->SendAsync(reinterpret_cast<u8 *>(localSendData.data()), localSendData.size());
+    socket_->SendAsync(static_cast<u8 *>(static_cast<void *>(localSendData.data())), localSendData.size());
     HCCL_INFO("[AicpuTsUboeChannel][%s] Send data, size[%zu].", __func__, localSendData.size());
     CHK_RET(CheckSocketStatus("SendExchangeData"));
 
     std::vector<char> localRecvData(recvSize);
-    socket_->RecvAsync(reinterpret_cast<u8 *>(localRecvData.data()), localRecvData.size());
+    socket_->RecvAsync(static_cast<u8 *>(static_cast<void *>(localRecvData.data())), localRecvData.size());
     CHK_RET(CheckSocketStatus("RecvExchangeData"));
     HCCL_INFO("[AicpuTsUboeChannel][%s] Recv data success.", __func__);
 
