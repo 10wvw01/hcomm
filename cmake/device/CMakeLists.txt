@@ -91,13 +91,11 @@ sign_file(
 
 # 打包并签名：aicpu_hcomm.tar.gz
 # ccl_kernel/ccl_kernel_json 始终由 hcomm 自建，承载 HCOMM 内置 AICPU kernel registry。
-# asc-comm 启用时只额外提供 libaicpu_data_plane.so，不接管 RunAicpuIndOpCommInit。
 #
-# 关键：asc-comm 启用后，数据面源码从 ccl_kernel 迁出为独立库 libaicpu_data_plane.so，
-# ccl_kernel 以 --no-as-needed 强链它，libccl_kernel.so 因此新增 DT_NEEDED
-# libaicpu_data_plane.so。device 侧 AICPU loader 从本 tar 解包目录搜索依赖 so，
-# 故 libaicpu_data_plane.so 必须与 libccl_kernel.so 一起打进本 tar，
-# 否则 RunAicpuIndOpCommInit 加载 libccl_kernel.so 时报 "open so failed"。
+# libccl_kernel.so 本身不 NEEDED libaicpu_data_plane.so（见 src/CMakeLists.txt 说明），
+# 数据面符号由 consumer（custom kernel）自行链接提供。这里把 libaicpu_data_plane.so
+# 一并打入本 tar，是为了让同样部署在 aicpu_kernels_device 目录、且动态链接
+# libaicpu_data_plane.so 的 custom kernel 在 device 侧能解析到该库。
 set(_aicpu_hcomm_pack_targets ccl_kernel ccl_kernel_plf)
 if(ASC_COMM_AICPU_DATA_PLANE_ENABLED)
     list(APPEND _aicpu_hcomm_pack_targets ${ASC_COMM_AICPU_DATA_PLANE_TARGET})

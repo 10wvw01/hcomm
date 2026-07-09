@@ -71,12 +71,20 @@ add_subdirectory(base_comm)         # 基础通信组件
 add_subdirectory(coll_communicator_mgr) # 集合通信组件
 
 if(PRODUCT_SIDE STREQUAL "device")
-    if(COMMAND hcomm_link_ccl_kernel_asc_comm_aicpu_data_plane)
-        hcomm_link_ccl_kernel_asc_comm_aicpu_data_plane()
+    # asc-comm 启用时，仅让 ccl_kernel 编译期屏蔽数据面 C-adapter 函数体（避免与
+    # libaicpu_data_plane.so 符号重复），但绝不让 libccl_kernel.so 运行时 NEEDED
+    # data_plane.so。libccl_kernel.so 是被 device AICPU loader 独立 dlopen 的
+    # registry 库（见 ccl_kernel.ini），其 registry/init 入口（如
+    # RunAicpuIndOpCommInit）并不引用数据面符号；只有 ins_executor 等执行路径才用到
+    # 迁移到 asc-comm 的 A5 transport/stream 实现。若强链 data_plane.so，会与
+    # data_plane 反向依赖 ccl_kernel 形成 .so 循环，导致 dlopen libccl_kernel.so
+    # 时 "open so failed"。数据面符号保留为未定义符号，由最终 consumer（custom
+    # kernel / example，见 aicpu_custom.cmake 链接 libaicpu_data_plane.so）在加载时
+    # 通过全局符号作用域解析。
+    if(COMMAND hcomm_configure_ccl_kernel_asc_comm_aicpu_data_plane)
+        hcomm_configure_ccl_kernel_asc_comm_aicpu_data_plane()
     endif()
 
     # 定义 aicpu_custom 库，在 device 侧使用。
-    # asc-comm 启用时，ccl_kernel 保留 hcomm AICPU kernel registry 入口，
-    # 已迁移的数据面源文件由 libaicpu_data_plane.so 提供。
     include(legacy/ascend910/framework/aicpu_custom.cmake)
 endif()
