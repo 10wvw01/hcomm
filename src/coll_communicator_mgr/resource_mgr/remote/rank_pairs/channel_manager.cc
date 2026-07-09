@@ -305,6 +305,8 @@ HcclResult ChannelManager::ParseChannelRemoteDataToMem(const OpCommTransport &op
     channelParam.remoteResV2 = static_cast<HcclIndOpChannelRemoteResV2*>(malloc(channelParam.listNum * sizeof(HcclIndOpChannelRemoteResV2)));
     CHK_PRT_RET(channelParam.remoteResV2 == nullptr,
         HCCL_ERROR("[%s]channelParam.remoteResV2 is null.", __func__), HCCL_E_MEMORY);
+    CHK_SAFETY_FUNC_RET(memset_s(channelParam.remoteResV2, channelParam.listNum * sizeof(HcclIndOpChannelRemoteResV2),
+        0, channelParam.listNum * sizeof(HcclIndOpChannelRemoteResV2)));
     u32 linkIdx = 0;
     for (auto &transportRequest : singleSubCommTransport.transportRequests) {
         auto &tempLink = singleSubCommTransport.links[linkIdx];
