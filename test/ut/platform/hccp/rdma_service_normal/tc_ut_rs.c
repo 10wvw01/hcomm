@@ -6647,11 +6647,14 @@ void TcRsRemapMr()
     mocker_clean();
 }
 
-void tc_RsRoceGetApiVersion()
+void tc_RsGetApiVersion()
 {
     unsigned int apiVersion = 0;
 
     apiVersion = RsRoceGetApiVersion();
+    EXPECT_INT_EQ(apiVersion, 0);
+
+    apiVersion = RsNetGetApiVersion();
     EXPECT_INT_EQ(apiVersion, 0);
 }
 
