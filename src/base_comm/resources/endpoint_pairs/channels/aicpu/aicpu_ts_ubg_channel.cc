@@ -162,6 +162,15 @@ HcclResult AicpuTsUbgChannel::Clean()
     rmtBufferVec_.clear();
     locBufferVec_.clear();
 
+    // 清理本端 notify UB注册（ECC 可能影响地址映射和 key）
+    localNotifies_.clear();
+    commonRes_.notifyVec.clear();
+
+    // 清理本端 buffer UB注册（ECC 可能影响 HBM 物理页和 key）
+    localRmaBuffers_.clear();
+    commonRes_.bufferVec.clear();
+    bufferVecTemp_.clear();
+
     // 清理交换数据
     sendData_.clear();
     recvData_.clear();
@@ -191,6 +200,14 @@ HcclResult AicpuTsUbgChannel::Resume()
 
     // 重建连接（创建新的DevUbUbgConnection，申请新TP + Jetty）
     CHK_RET(BuildConnection());
+
+    // 重建本端 notify（ECC 可能影响地址映射，需要重新创建和注册）
+    CHK_RET(BuildNotify());
+
+    // 重建本端 buffer UB注册（复用已有 bufs_，不重新分配 HBM 内存）
+    localRmaBuffers_.clear();
+    commonRes_.bufferVec.clear();
+    CHK_RET(BuildBuffer(bufs_));
 
     // 重置状态机，后续由ChannelResume的GetStatus轮询驱动资源重新交换
     channelStatus = ChannelStatus::INIT;
