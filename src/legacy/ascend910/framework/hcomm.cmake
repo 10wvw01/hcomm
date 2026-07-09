@@ -8,8 +8,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-# 定义 hcomm 动态链接库，在 host 侧使用
-add_library(hcomm SHARED)
+# 定义 hcomm 对象库（收集 base_comm / coll_communicator_mgr / ascend910 源码），
+# 由 hcomm_so 包装目标链接产出 libhcomm.so
+add_library(hcomm OBJECT)
 
 # 编译选项
 target_compile_options(hcomm PRIVATE
@@ -271,7 +272,8 @@ if(BUILD_OPEN_PROJECT)
         LOG_CPP
     )
 
-    target_link_libraries(hcomm
+    # OBJECT 库需用 PUBLIC，使 hccl_alg/hccl_plf/hccl_v2 等依赖传递给 hcomm_so 包装目标
+    target_link_libraries(hcomm PUBLIC
         $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:error_manager_headers>
         $<BUILD_INTERFACE:acl_rt_headers>
@@ -308,7 +310,7 @@ else()
         ${TOP_DIR}/abl/msprof/inc/toolchain
         ${TOP_DIR}/inc/aicpu
     )
-    target_link_libraries(hcomm
+    target_link_libraries(hcomm PUBLIC
         $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:kernel_tiling_headers>
         -Wl,--no-as-needed
@@ -325,8 +327,14 @@ else()
     )
 endif()
 
-# 安装 hcomm 库
-install(TARGETS hcomm
+# 包装目标：吸收 hcomm(OBJECT) 及其传递依赖（hccl_alg/hccl_plf/hccl_v2/ccl_dpu/...），
+# 产出 libhcomm.so（OUTPUT_NAME 保持为 hcomm）
+add_library(hcomm_so SHARED)
+set_target_properties(hcomm_so PROPERTIES OUTPUT_NAME hcomm)
+target_link_libraries(hcomm_so PRIVATE hcomm)
+
+# 安装 libhcomm.so
+install(TARGETS hcomm_so
     LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR} ${INSTALL_OPTIONAL}
     COMPONENT hcomm
 )
