@@ -517,6 +517,14 @@ DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAd
     tpProtocol = TpProtocol::UBOE;
 }
 
+DevUbUbgConnection::DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+    const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, const IpAddress &locAddrEid,
+    const IpAddress &rmtAddrEid)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locAddrEid, rmtAddrEid)
+{
+    tpProtocol = TpProtocol::UBG;
+}
+
 std::vector<char> DevUbConnection::GetUniqueId() const
 {
     std::vector<char> result;
@@ -1926,7 +1934,7 @@ uint64_t ProfilingHandler::GetProfHashId(const char *name, uint32_t len) const
     return 0;
 }
 
-void ProfilingHandler::ReportHcclMC2CommInfo(const Stream &kfcStream, Stream &stream,
+void ProfilingHandler::ReportHcclMC2CommInfo(const Stream &kfcStream, const Stream &stream,
     const std::vector<Stream *> &aicpuStreams, const std::string &id, RankId myRank, u32 rankSize,
     RankId rankInParentComm)
 {
@@ -2048,7 +2056,7 @@ void ProfilingReporter::ReportCallBackAllTasks(bool cachedReq)
 {
 }
 
-void ProfilingReporter::ReportAllTasks(bool cachedReq)
+void ProfilingReporter::ReportAllTasks(bool cachedReq) const
 {
 }
 
@@ -2057,7 +2065,7 @@ void ProfilingReporter::UpdateProfStat()
 {
 }
 
-void ProfilingReporter::CallReportMc2CommInfo(const Stream &kfcStream, Stream &stream,
+void ProfilingReporter::CallReportMc2CommInfo(const Stream &kfcStream, const Stream &stream,
     const std::vector<Stream *> &aicpuStreams, const std::string &id, RankId myRank, u32 rankSize,
     RankId rankInParentComm) const
 {

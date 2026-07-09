@@ -580,7 +580,7 @@ bool NeedUpdateTopoInstForSubGraph(const NetInstance *oldNetInstance, u32 topoIn
         return false;
     }
     if (topoInstIter->second == nullptr) {
-        HCCL_WARNING("[SubRankGraph][NeedUpdateTopoInstForSubGraph] skip topoInstId[%u], parentMyRank[%u], "
+        HCCL_WARNING("[SubRankGraph][NeedUpdateTopoInstForSubGraph] skip topoInstId[%u], parentMyRank[%d], "
                      "topoInst is null in parent netInstId[%s]",
                      topoInstId, parentMyRank, oldNetInstance->GetNetInstId().c_str());
         return false;
@@ -911,7 +911,8 @@ CommProtocol LinkProtocolToCommProtocol(const LinkProtocol &linkProtocol)
         {LinkProtocol::HCCS, COMM_PROTOCOL_HCCS},
         {LinkProtocol::PCIE, COMM_PROTOCOL_PCIE},
         {LinkProtocol::UB_MEM, COMM_PROTOCOL_UB_MEM},
-        {LinkProtocol::UBOE, COMM_PROTOCOL_UBOE}};
+        {LinkProtocol::UBOE, COMM_PROTOCOL_UBOE},
+        {LinkProtocol::UBG, COMM_PROTOCOL_UBG}};
 
     for (const auto &p : protocolPairs) {
         if (p.first == linkProtocol) {

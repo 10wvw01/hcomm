@@ -27,13 +27,11 @@
 #include "task_exception_handler_pub.h"
 #include "rank_consistentcy_checker.h"
 #include "hccl_aiv.h"
-#include "task_abort_handler_pub.h"
 #include "adapter_rts_common.h"
 #include "coll_alg_utils.h"
 #include "../common/src/state_guard.h"
 #include "detect_connect_anomalies.h"
 #include "alg_profiling.h"
-#include "preempt_port_manager.h"
 #include "mmpa_api.h"
 #include "stream_utils.h"
 #include "config_log.h"
@@ -41,21 +39,14 @@
 #include "../common/src/h2d_tlv/hccl_h2dtlv.h"
 #include "hccl_one_sided_service.h"
 #include "launch_device.h"
-#include "launch_aicpu.h"
 #include "hccl_communicator.h"
-#include "thread.h"
 #include "launch_aicpu.h"
 #include "order_launch/order_launch.h"
 #include "comm_configer.h"
-#include "hccl_group_utils.h"
 #include "snapshot_control.h"
 #include "comm_topo_desc.h"
 #include "hccl_net_dev_defs.h"
-#include "rt_external.h"
-#include "externalinput.h"
 #include "aclgraph_callback.h"
-#include "adapter_hal.h"
-#include "dlhal_function.h"
 
 using namespace std;
 constexpr u32 MODULE_NUM_FOUR = 4;
@@ -142,9 +133,6 @@ namespace hccl
             HCCL_ERROR("new ZeroCopyAclGraph failed!");
         }
         commConfig_ = CommConfig();
-        if (commConfig_.GetConfigUdi() != "Unspecified") {
-            udi_ = commConfig_.GetConfigUdi();
-        }
         dpuManager_.reset(new (std::nothrow) DpuManager());
         if (dpuManager_ == nullptr) {
             HCCL_ERROR("new DpuManager failed!");
@@ -176,9 +164,6 @@ namespace hccl
             HCCL_ERROR("new ZeroCopyAclGraph failed!");
         }
         commConfig_ = commConfig;
-        if (commConfig_.GetConfigUdi() != "Unspecified") {
-            udi_ = commConfig_.GetConfigUdi();
-        }
         dpuManager_.reset(new (std::nothrow) DpuManager());
         if (dpuManager_ == nullptr) {
             HCCL_ERROR("new DpuManager failed!");
@@ -4342,9 +4327,6 @@ namespace hccl
         CHK_RET(RegisterDfxInfo(opParam, algType, resMap_[newTag].slaveStreams, selectAivAlg));
         // 头计数
         CHK_RET(StarsCounter(dispatcher_, opParam.stream, HEAD, opParam.aicpuUnfoldMode, retryEnable_, selectAivAlg));
-        if (aivClearEnable_) {
-            CHK_RET(ClearAivSyncBuf(cacheInfo.buffersOut, cacheInfo.resourceArgs, cacheInfo.topoArgs, cacheInfo.algArgs));
-        }
         u64 dataSize = (opParam.opType == HcclCMDType::HCCL_CMD_ALLTOALL ?
             opParam.All2AllDataDes.sendCount * SIZE_TABLE[opParam.All2AllDataDes.sendType] : 0);
         if (opType == HcclCMDType::HCCL_CMD_REDUCE_SCATTER_V || opType == HcclCMDType::HCCL_CMD_ALLGATHER_V ||
@@ -6211,8 +6193,6 @@ namespace hccl
 
         CHK_SAFETY_FUNC_RET(
             memcpy_s(opResPara_.hcomId, sizeof(opResPara_.hcomId), identifier_.c_str(), identifier_.length() + 1));
-        CHK_SAFETY_FUNC_RET(
-            memcpy_s(opResPara_.udi, sizeof(opResPara_.udi), udi_.c_str(), udi_.length() + 1));
 
         opResPara_.config.deterministic = GetDeterministicConfig();
         opResPara_.config.highPerfEnable = 0;
@@ -6331,8 +6311,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::GetReportHcclMC2Info(const Stream &kfcStream, const std::vector<Stream> &aicpuStreams)
     {
-        std::string identifierWithUdi = udi_ + identifier_; // 若用户自定义了udi，groupname拼接udi
-        hcclMc2Info_.groupName = hrtMsprofGetHashId(identifierWithUdi.c_str(), identifierWithUdi.length());
+        hcclMc2Info_.groupName = hrtMsprofGetHashId(identifier_.c_str(), identifier_.length());
         hcclMc2Info_.rankSize = userRankSize_;
         hcclMc2Info_.rankId = userRank_;
         hcclMc2Info_.usrRankId = realUserRank_;
@@ -6971,6 +6950,9 @@ namespace hccl
         string algName, newTag;
         OpParam &opParam = *static_cast<OpParam *>(param);
         CHK_RET(GetAlgInfo(algConfig, opParam.tag, opParam.opType, algName, newTag));
+        if (algName == "RunAlltoAllAivDirect") {
+            opParam.isNpuDirectRoce = true;
+        }
         CHK_RET(CreateAndGetAiCpuNotifyWithNotifyRes(combinOparaPtr->signalInfo.aicpuNotify));
         HCCL_INFO("Create aicpu notify %p.", localAiCpuNotifyRes_[0]->ptr());
 
