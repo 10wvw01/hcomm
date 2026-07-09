@@ -8,8 +8,10 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#define _GNU_SOURCE
 #include <sys/prctl.h>
 #include <pthread.h>
+#include <sched.h>
 #include "securec.h"
 #include "user_log.h"
 #include "ra_hdc.h"
@@ -22,7 +24,10 @@ STATIC void *RaHdcWorkerThread(void *arg)
     pthread_t tidp = pthread_self();
     struct RaHdcTask task = {0};
 
-    (void)prctl(PR_SET_NAME, (unsigned long)"hccp_rs_work");
+    char threadName[16];
+    (void)snprintf(threadName, sizeof(threadName), "hccp_rs_wk_%u", pool->queueType);
+    (void)prctl(PR_SET_NAME, (unsigned long)threadName);
+    hccp_run_info("[async][pool] worker[%u] started on cpu[%d]", pool->queueType, sched_getcpu());
 
     while (1) {
         RA_PTHREAD_MUTEX_LOCK(&pool->poolMutex);
@@ -107,7 +112,8 @@ STATIC void RaHdcPoolFreeWorkers(struct RaHdcThreadPool *pool)
     }
 }
 
-struct RaHdcThreadPool *RaHdcPoolCreate(unsigned int queueSize, unsigned int threadNum)
+struct RaHdcThreadPool *RaHdcPoolCreate(unsigned int queueSize, unsigned int threadNum,
+    unsigned int queueType)
 {
     struct RaHdcThreadPool *pool = NULL;
     unsigned int i;
@@ -121,6 +127,7 @@ struct RaHdcThreadPool *RaHdcPoolCreate(unsigned int queueSize, unsigned int thr
         goto free_pool;
     }
     pool->queueSize = queueSize;
+    pool->queueType = queueType;
 
     ret = RaHdcPoolMutexCondInit(pool);
     if (ret != 0) {
