@@ -215,6 +215,7 @@ ChannelStatus CcuUrmaChannel::GetStatus()
         }
         isFirstPrintChannelInfo_ = false;
     }
+    cachedStatus_ = out;
     return out; // todo: AICPU 重新定义基类的状态后，需要修改为CONNECTING
 }
 
