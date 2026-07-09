@@ -40,9 +40,11 @@ struct RaHdcThreadPool {
     pthread_cond_t condition;
 
     unsigned int shutdown;
+    unsigned int queueType;  /* 队列类型（0=Socket, 1=RDMA），用于 worker 线程名区分 */
 };
 
-struct RaHdcThreadPool *RaHdcPoolCreate(unsigned int queueSize, unsigned int threadNum);
+struct RaHdcThreadPool *RaHdcPoolCreate(unsigned int queueSize, unsigned int threadNum,
+    unsigned int queueType);
 int RaHdcPoolDestroy(struct RaHdcThreadPool *pool);
 void RaHdcPoolAddTask(struct RaHdcThreadPool *pool, TaskFuncT func, unsigned int chipId, void *recvBuf,
     unsigned int recvLen);
