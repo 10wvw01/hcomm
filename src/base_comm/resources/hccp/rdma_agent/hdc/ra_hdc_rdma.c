@@ -82,7 +82,7 @@ STATIC int RaHdcCmdQpDestroy(struct RaQpHandle *qpHdc)
     qpDestroyData.txData.qpn = qpHdc->qpn;
     qpDestroyData.txData.phyId = qpHdc->phyId;
     qpDestroyData.txData.rdevIndex = qpHdc->rdevIndex;
-    ret = RaHdcProcessMsg(RA_RS_QP_DESTROY, qpHdc->phyId, (char *)&qpDestroyData,
+    ret = RaHdcProcessMsg(RA_RS_QP_DESTROY_WITHOUT_CQ, qpHdc->phyId, (char *)&qpDestroyData,
         sizeof(union OpQpDestroyData));
     if (ret) {
         hccp_err("[destroy][ra_hdc_qp]hdc_send_recv_pkt failed ret(%d) phyId(%u)", ret, qpHdc->phyId);
@@ -472,13 +472,13 @@ int RaHdcTypicalCqCreate(struct RaRdmaHandle *rdmaHandle, unsigned int cqDepth, 
         struct rdma_lite_cq *liteCq = NULL;
         ret = RaHdcLiteCqCreate(rdmaHandle, cqDepth, &cqCreateData, &liteCq);
         if (ret) {
-            union OpQpDestroyData destroyData = {0};
+            union OpTypicalCqDestroyData  destroyData = {0};
             hccp_err("[create][ra_hdc_typical_cq]ra_hdc_lite_cq_create failed ret(%d) phyId(%u)", ret, phyId);
-            destroyData.txData.qpn = cqHdc->cqn;
-            destroyData.txData.phyId = cqHdc->phyId;
-            destroyData.txData.rdevIndex = cqHdc->rdevIndex;
-            (void)RaHdcProcessMsg(RA_RS_QP_DESTROY, cqHdc->phyId, (char *)&destroyData,
-                sizeof(union OpQpDestroyData));
+            destroyData.txData.phyId = phyId;
+            destroyData.txData.rdevIndex = rdmaHandle->rdevIndex;
+            destroyData.txData.cqn = cqn;
+            ret = RaHdcProcessMsg(RA_RS_TYPICAL_CQ_DESTROY, phyId, (char *)&destroyData,
+                sizeof(union OpTypicalCqDestroyData));
             free(cqHdc);
             cqHdc = NULL;
             return ret;
@@ -519,6 +519,7 @@ int RaHdcTypicalCqDestroy(struct RaRdmaHandle *rdmaHandle, unsigned int cqn, voi
     }
 
     free(cqHdc);
+    cqHdc = NULL;
     return ret;
 }
 
