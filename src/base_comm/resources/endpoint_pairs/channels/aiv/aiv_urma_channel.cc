@@ -602,6 +602,7 @@ ChannelStatus AivUrmaChannel::GetStatus()
             out = ChannelStatus::INVALID;
             break;
     }
+    cachedStatus_ = out;
     return out;
 }
 

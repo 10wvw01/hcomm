@@ -220,6 +220,7 @@ ChannelStatus HostCpuUrmaChannel::GetStatus()
 {
     memTransport_->SetIsHost();
     ChannelStatus out = Channel::TransportStatusToChannelStatus(memTransport_->GetStatus());
+    cachedStatus_ = out;
     return out;
 }
 

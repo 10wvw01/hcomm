@@ -34,6 +34,8 @@ public:
     HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
     HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
     ChannelStatus GetStatus() override;
+    HcclResult QueryRemoteStatus(HcclChannelLinkInfo &info, uint32_t timeoutMs) override;
+    HcclResult TryHandleLinkQuery() override;
     HcclResult Serialize(std::shared_ptr<hccl::DeviceMem> &out) override;
     HcommChannelKind GetChannelKind() const override;
     HcclResult Clean() override;

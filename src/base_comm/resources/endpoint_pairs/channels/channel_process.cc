@@ -170,6 +170,11 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
         // 单锁：D2H 映射 + 查 map + 锁内调用 GetStatus()
         HcclResult ret = WithChannelByHandleLocked(inHandle, [&status](Channel &channel) -> HcclResult {
             status = channel.GetStatus();  // 锁内调用，防止 destroy 并发释放
+            channel.TryHandleLinkQuery();  // 非阻塞检查是否有远端查询请求
+            if (status == ChannelStatus::FAILED || status == ChannelStatus::SOCKET_TIMEOUT) {
+                HcclChannelLinkInfo linkInfo{};
+                channel.QueryRemoteStatus(linkInfo, 0);
+            }
             return HcclResult::HCCL_SUCCESS;
         });
         if (ret != HcclResult::HCCL_SUCCESS) {
@@ -210,6 +215,15 @@ HcclResult ChannelProcess::ConnectChannels(ChannelHandle* targetChannels, uint32
         HcclResult ret = ChannelGetStatus(targetChannels, channelNum, statusList);
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
             HCCL_ERROR("[%s] channel connect timeout", __func__);
+            for (uint32_t i = 0; i < channelNum; ++i) {
+                if (statusList[i] == ChannelStatus::SOCKET_OK || statusList[i] == ChannelStatus::READY) {
+                    HcclChannelLinkInfo linkInfo{};
+                    WithChannelByHandleLocked(targetChannels[i], [&](Channel &ch) {
+                        ch.QueryRemoteStatus(linkInfo, 0);
+                        return HCCL_SUCCESS;
+                    });
+                }
+            }
             return HCCL_E_TIMEOUT;
         }
         if (ret == HCCL_E_AGAIN) {
@@ -834,6 +848,15 @@ HcclResult ChannelProcess::ChannelResume(const ChannelHandle *channelList, uint3
                 std::chrono::steady_clock::now() - startTime).count();
             HCCL_ERROR("[%s] channel resume timeout after %u sec, channelNum[%u], elapsed[%lld]ms, retryCount[%u]",
                 __func__, timeout, channelNum, elapsed, retryCount);
+            for (uint32_t i = 0; i < channelNum; ++i) {
+                if (statusList[i] == ChannelStatus::SOCKET_OK || statusList[i] == ChannelStatus::READY) {
+                    HcclChannelLinkInfo linkInfo{};
+                    WithChannelByHandleLocked(channelList[i], [&](Channel &ch) {
+                        ch.QueryRemoteStatus(linkInfo, 0);
+                        return HCCL_SUCCESS;
+                    });
+                }
+            }
             return HCCL_E_TIMEOUT;
         }
 
