@@ -235,7 +235,7 @@ void ProfilingHandler::ReportHcclTaskDetailsBatch(const std::vector<TaskInfo*> &
         return;
     }
     if (taskInfos[0]->dfxOpInfo_->comm_ == nullptr) {
-        HCCL_WARNING("[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfo.dfxOpInfo_->comm_ is nullptr,skip!");
+        HCCL_WARNING("[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfo.dfxOpInfo_->comm_ is nullptr, skip!");
         return;
     }
     if (enableHcclL1_ == false && !cachedReq) {
