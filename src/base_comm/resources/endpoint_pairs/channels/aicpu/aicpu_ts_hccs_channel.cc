@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <chrono>
 #include "aicpu_ts_hccs_channel.h"
 #include "endpoint.h"
 #include "../../../endpoints/aicputs_hccs_endpoint.h"
@@ -332,7 +333,71 @@ HcclResult AicpuTsHccsChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteM
 ChannelStatus AicpuTsHccsChannel::GetStatus()
 {
     ChannelStatus out = ChannelStatus::READY;
+    cachedStatus_ = out;
     return out;
+}
+
+HcclResult AicpuTsHccsChannel::QueryRemoteStatus(HcclChannelLinkInfo &info, uint32_t timeoutMs)
+{
+    if (!socket_ || cachedStatus_ < ChannelStatus::SOCKET_OK) {
+        info.remoteReachable = 0;
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    std::lock_guard<std::mutex> lock(linkQueryMtx_);
+
+    HcommLinkQueryReq req;
+    req.magic = HCOMM_LINK_QUERY_MAGIC;
+    req.msgType = HCOMM_MSG_LINK_QUERY;
+    req.requestId = static_cast<uint32_t>(reinterpret_cast<uint64_t>(this) & 0xFFFFFFFFU);
+    req.padding[0] = 0;
+    req.padding[1] = 0;
+    req.padding[2] = 0;
+
+    if (socket_->Send(&req, sizeof(req)) != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuTsHccsChannel][%s] send link query failed", __func__);
+        info.remoteReachable = 2;
+        return HCCL_E_INTERNAL;
+    }
+
+    HcommLinkQueryResp resp;
+    if (socket_->Recv(&resp, sizeof(resp), timeoutMs) != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuTsHccsChannel][%s] recv link query response failed", __func__);
+        info.remoteReachable = 2;
+        return HCCL_E_TIMEOUT;
+    }
+
+    return ProcessQueryResponse(resp, info);
+}
+
+HcclResult AicpuTsHccsChannel::TryHandleLinkQuery()
+{
+    if (!socket_) {
+        return HCCL_SUCCESS;
+    }
+
+    uint32_t magic = 0;
+    HcclResult ret = socket_->Recv(&magic, sizeof(magic), 0);  // timeout=0 非阻塞
+    if (ret != HCCL_SUCCESS || magic != HCOMM_LINK_QUERY_MAGIC) {
+        return HCCL_SUCCESS;
+    }
+
+    uint8_t reqRest[8] = {0};
+    if (socket_->Recv(reqRest, sizeof(reqRest), 0) != HCCL_SUCCESS) {
+        return HCCL_E_INTERNAL;
+    }
+
+    HcommLinkQueryResp resp{};
+    resp.magic = HCOMM_LINK_QUERY_MAGIC;
+    resp.msgType = HCOMM_MSG_LINK_RESP;
+    resp.requestId = *reinterpret_cast<uint32_t *>(&reqRest[1]);
+    resp.remoteStatus = static_cast<int32_t>(GetCachedStatus());
+    resp.timestampUs = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+    resp.errorCode = 0;
+
+    socket_->Send(&resp, sizeof(resp));
+    return HCCL_SUCCESS;
 }
 
 HcclResult AicpuTsHccsChannel::GetNotifyNum(uint32_t *notifyNum) const

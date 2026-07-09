@@ -254,14 +254,19 @@ HcclResult AicpuTsUboeChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_
 ChannelStatus AicpuTsUboeChannel::GetStatus()
 {
     if (channelStatus == ChannelStatus::READY) {
+        cachedStatus_ = channelStatus;
         return channelStatus;
     }
     if (channelStatus == ChannelStatus::INIT) uboeStatus = UboeStatus::INIT;
 
-    if (!IsSocketReady()) return channelStatus;
+    if (!IsSocketReady()) {
+        cachedStatus_ = channelStatus;
+        return channelStatus;
+    }
 
     ProcessUboeState();
 
+    cachedStatus_ = channelStatus;
     return channelStatus;
 }
 

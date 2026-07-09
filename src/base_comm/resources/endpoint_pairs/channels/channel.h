@@ -11,6 +11,7 @@
 #define CHANNEL_H
 
 #include <memory>
+#include <mutex>
 #include <vector>
 #include <unordered_map>
 #include "hccl/hccl_res.h"
@@ -22,12 +23,17 @@
 #include <unordered_map>
 #include <vector>
 #include "enum_factory.h"
+#include <hccl/hcomm_link_info.h>
 
 // Orion
 #include "transport_status.h"
 #include "ip_address.h"
 #include "topo_common_types.h"
 #include "virtual_topo.h"
+
+namespace Hccl {
+class Socket;
+}
 
 namespace hcomm {
 
@@ -97,6 +103,7 @@ public:
     virtual HcclResult GetNotifyNum(uint32_t *notifyNum) const = 0;
     virtual HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) = 0;
     virtual ChannelStatus GetStatus() = 0;
+    ChannelStatus GetCachedStatus() const;
     virtual HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum);
 
     virtual HcclResult Clean()        = 0;
@@ -116,6 +123,11 @@ public:
     // ------------------ 工具方法 ------------------
     static ChannelStatus TransportStatusToChannelStatus(Hccl::TransportStatus ts);
 
+    // ------------------ 远端状态查询 ------------------
+    virtual Hccl::Socket* GetSocket() const { return nullptr; }
+    virtual HcclResult QueryRemoteStatus(HcclChannelLinkInfo &info, uint32_t timeoutMs);
+    virtual HcclResult TryHandleLinkQuery() { return HCCL_SUCCESS; }
+
     // ------------------ 工厂 ------------------
     static HcclResult CreateChannel(EndpointHandle endpointHandle, 
                                     CommEngine engine, 
@@ -125,7 +137,11 @@ public:
 protected:
     void ReleasePtrArrayDevMems();
 
+    HcclResult ProcessQueryResponse(const HcommLinkQueryResp &resp, HcclChannelLinkInfo &info);
+
     HcommChannelKind channelKind_{HcommChannelKind::INVALID};
+    ChannelStatus cachedStatus_{ChannelStatus::INIT};
+    std::mutex linkQueryMtx_;
     std::vector<std::shared_ptr<hccl::DeviceMem>> ptrArrayDevMems_{};
 };
 

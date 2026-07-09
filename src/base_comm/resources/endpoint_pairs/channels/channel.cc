@@ -9,6 +9,7 @@
  */
 #include <string>
 #include <unordered_map>
+#include <chrono>
 
 #include "log.h"
 #include "channel.h"
@@ -27,8 +28,16 @@
 #include "./aicpu/aicpu_ts_hccs_channel.h"
 #include "./aicpu/aicpu_ts_roce_channel_v2.h"
 
+#include "../../sockets/socket_mgr.h"
+
 namespace hcomm {
 std::unordered_map<ChannelHandle, ChannelHandle> channelD2HHandleMap_;
+
+static uint64_t GetTimestampUs()
+{
+    return std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 HcclResult Channel::CreateChannel(
     EndpointHandle endpointHandle, CommEngine engine, 
@@ -139,6 +148,11 @@ HcommChannelKind Channel::GetChannelKind() const
     return channelKind_;
 }
 
+ChannelStatus Channel::GetCachedStatus() const
+{
+    return cachedStatus_;
+}
+
 HcclResult Channel::Serialize(std::shared_ptr<hccl::DeviceMem> &out)
 {
     out.reset();
@@ -158,4 +172,95 @@ void Channel::ReleasePtrArrayDevMems()
 {
     ptrArrayDevMems_.clear();
 }
+
+HcclResult Channel::ProcessQueryResponse(const HcommLinkQueryResp &resp, HcclChannelLinkInfo &info)
+{
+    if (resp.magic != HCOMM_LINK_QUERY_MAGIC || resp.msgType != HCOMM_MSG_LINK_RESP) {
+        HCCL_ERROR("[Channel][%s] invalid response, magic[0x%x] msgType[%u]", __func__, resp.magic, resp.msgType);
+        info.remoteReachable = 2;
+        return HCCL_E_INTERNAL;
+    }
+
+    info.remoteStatus = resp.remoteStatus;
+    info.remoteTimestampUs = resp.timestampUs;
+    info.errorCode = resp.errorCode;
+    info.remoteReachable = 1;
+    return HCCL_SUCCESS;
+}
+
+HcclResult Channel::QueryRemoteStatus(HcclChannelLinkInfo &info, uint32_t timeoutMs)
+{
+    auto *sock = GetSocket();
+    if (sock == nullptr || cachedStatus_ < ChannelStatus::SOCKET_OK) {
+        info.remoteReachable = 0;
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    std::lock_guard<std::mutex> lock(linkQueryMtx_);
+
+    HcommLinkQueryReq req;
+    req.magic = HCOMM_LINK_QUERY_MAGIC;
+    req.msgType = HCOMM_MSG_LINK_QUERY;
+    req.requestId = static_cast<uint32_t>(reinterpret_cast<uint64_t>(this) & 0xFFFFFFFFU);
+    req.padding[0] = 0;
+    req.padding[1] = 0;
+    req.padding[2] = 0;
+
+    if (!sock->Send(&req, sizeof(req))) {
+        HCCL_ERROR("[Channel][%s] send link query failed", __func__);
+        info.remoteReachable = 2;
+        return HCCL_E_INTERNAL;
+    }
+
+    HcommLinkQueryResp resp;
+    if (!sock->Recv(&resp, sizeof(resp))) {
+        HCCL_ERROR("[Channel][%s] recv link query response failed", __func__);
+        info.remoteReachable = 2;
+        return HCCL_E_TIMEOUT;
+    }
+
+    return ProcessQueryResponse(resp, info);
+}
+
+HcclResult Channel::TryHandleLinkQuery()
+{
+    auto *sock = GetSocket();
+    if (sock == nullptr) {
+        return HCCL_SUCCESS;
+    }
+
+    // 非阻塞 peek 4 字节 magic
+    u64 compSize = 0;
+    uint32_t magic = 0;
+    HcclResult ret = sock->IRecvWithHeart(&magic, sizeof(magic), compSize);
+    if (ret == HCCL_E_AGAIN || compSize == 0) {
+        return HCCL_SUCCESS;  // 无数据，跳过
+    }
+    if (compSize < sizeof(magic) || magic != HCOMM_LINK_QUERY_MAGIC) {
+        return HCCL_SUCCESS;  // 非查询报文，忽略
+    }
+
+    // 已读到 magic，继续读剩余 8 字节（msgType + requestId + padding）
+    uint8_t reqRest[8] = {0};
+    if (!sock->Recv(reqRest, sizeof(reqRest))) {
+        HCCL_ERROR("[Channel][%s] recv link query req failed", __func__);
+        return HCCL_E_INTERNAL;
+    }
+
+    HcommLinkQueryResp resp{};
+    resp.magic = HCOMM_LINK_QUERY_MAGIC;
+    resp.msgType = HCOMM_MSG_LINK_RESP;
+    resp.requestId = *reinterpret_cast<uint32_t *>(&reqRest[1]);
+    resp.remoteStatus = static_cast<int32_t>(GetCachedStatus());
+    resp.timestampUs = GetTimestampUs();
+    resp.errorCode = 0;
+
+    if (!sock->Send(&resp, sizeof(resp))) {
+        HCCL_ERROR("[Channel][%s] send link query resp failed", __func__);
+        return HCCL_E_INTERNAL;
+    }
+
+    return HCCL_SUCCESS;
+}
+
 } // namespace hcomm
