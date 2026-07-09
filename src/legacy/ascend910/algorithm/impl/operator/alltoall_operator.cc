@@ -354,7 +354,7 @@ HcclResult AlltoAllOperator::SelectAlg(const std::string& tag, const OpParam& pa
         newTag = tag;
     }
     if ((!useA2AAiv && !useDirectFullmesh && !param.aicpuUnfoldMode) || aicpuUnfoldModeFor910B) {
-        CHK_RET(SetExcutorExtraInfo(algName, param));
+        CHK_RET(SetExecutorExtraInfo(algName, param));
     }
     return ret;
 }
@@ -447,9 +447,9 @@ void AlltoAllOperator::SetPreProcessResult(HostMem hostCollectBuffer)
     hostCollectBuffer_ = std::move(hostCollectBuffer);
 }
 
-HcclResult AlltoAllOperator::SetExcutorExtraInfo(const std::string& algName, const OpParam& param)
+HcclResult AlltoAllOperator::SetExecutorExtraInfo(const std::string& algName, const OpParam& param)
 {
-    HCCL_DEBUG("[AlltoAllOperator][SetExcutorExtraInfo]algName[%s]", algName.c_str());
+    HCCL_DEBUG("[AlltoAllOperator][SetExecutorExtraInfo]algName[%s]", algName.c_str());
     if (executor_.get() == nullptr) {
         executor_ = CollAlgExecRegistry::Instance().GetAlgExec(algName, dispatcher_, topoMatcher_);
         CHK_PRT_RET(executor_.get() == nullptr,
@@ -466,7 +466,7 @@ HcclResult AlltoAllOperator::SetExcutorExtraInfo(const std::string& algName, con
     }
 
     CollAlltoAllExecutor* alltoAllExecutor = dynamic_cast<CollAlltoAllExecutor *>(executor_.get());
-    HcclResult ret = alltoAllExecutor->SetExcutorExtraInfo(allMeshAggregationSendRecvInfo_, cclBufferManager_.GetInCCLbufferSize());
+    HcclResult ret = alltoAllExecutor->SetExecutorExtraInfo(allMeshAggregationSendRecvInfo_, cclBufferManager_.GetInCCLbufferSize());
 
     if (needForceOpBase) {
         executor_->SetWorkflowMode(savedWorkflowMode);
@@ -492,7 +492,7 @@ HcclResult AlltoAllOperator::SetExecutorAttr(const OpParam& param)
             param.All2AllDataDes.recvType));
     }
 
-    CHK_RET(alltoAllExecutor->SetExcutorExtraInfo(allMeshAggregationSendRecvInfo_, cclBufferManager_.GetInCCLbufferSize()));
+    CHK_RET(alltoAllExecutor->SetExecutorExtraInfo(allMeshAggregationSendRecvInfo_, cclBufferManager_.GetInCCLbufferSize()));
 #endif
     return HCCL_SUCCESS;
 }

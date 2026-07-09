@@ -2134,7 +2134,7 @@ HcclResult HcclCommAicpu::CalSendRecvInfoFor910B(const std::string &algName, con
         CHK_RET(CalSendRecvInfoForAlltoall(param));
         CollAlltoAllExecutor* alltoAllExecutor = dynamic_cast<CollAlltoAllExecutor *>(executor.get());
         CHK_PTR_NULL(alltoAllExecutor);
-        CHK_RET(alltoAllExecutor->SetExcutorExtraInfo(allMeshAggregationSendRecvInfo_, cclbufferSize_));
+        CHK_RET(alltoAllExecutor->SetExecutorExtraInfo(allMeshAggregationSendRecvInfo_, cclbufferSize_));
         HCCL_DEBUG("[HcclCommAicpu][%s] running algName[%s], prepare SendRecvInfo.", __func__, algName.c_str());
         return HCCL_SUCCESS;
     }
@@ -2320,7 +2320,7 @@ HcclResult HcclCommAicpu::Orchestrate(const std::string &newTag, const std::stri
             HCCL_DEBUG("[HcclCommAicpu][Orchestrate] running RunAlltoAllVTwoLevelPipeline, prepare SendRecvInfo.");
             CollAlltoAllExecutor* alltoAllExecutor = dynamic_cast<CollAlltoAllExecutor *>(executor.get());
             CHK_PTR_NULL(alltoAllExecutor);
-            CHK_RET(alltoAllExecutor->SetExcutorExtraInfo(allMeshAggregationSendRecvInfo_, cclbufferSize_));
+            CHK_RET(alltoAllExecutor->SetExecutorExtraInfo(allMeshAggregationSendRecvInfo_, cclbufferSize_));
         }
     }
     auto waitStopExecCmdTimeoutMs = HcclGetWaitStopExecCmdTimeout();
