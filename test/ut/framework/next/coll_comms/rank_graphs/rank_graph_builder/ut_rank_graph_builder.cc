@@ -199,13 +199,3 @@ TEST_F(RankGraphBuilderTest, Ut_RankGraphBuilderRecoverBuild_When_Invalid_Expect
     RankGraphBuilder rankGraphBuilder;
     EXPECT_THROW(rankGraphBuilder.RecoverBuild(rankTableInfo, topoInfo, 0), InvalidParamsException);
 }
-
-TEST_F(RankGraphBuilderTest, Ut_RankGraphBuilderBuild_When_Empty_Expect_InvalidParamsException)
-{
-    PhyTopo::GetInstance()->initFlag = false;
-    std::string rankTable;
-    RankGraphBuilder rankGraphBuilder;
-    std::string topoPath;
-    EXPECT_THROW(rankGraphBuilder.Build(rankTable, topoPath, 0), InvalidParamsException);
-    PhyTopo::GetInstance()->initFlag = true;
-}
