@@ -332,7 +332,41 @@ HcclResult AicpuTsHccsChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteM
 ChannelStatus AicpuTsHccsChannel::GetStatus()
 {
     ChannelStatus out = ChannelStatus::READY;
+    cachedStatus_ = out;
     return out;
+}
+
+HcclResult AicpuTsHccsChannel::QueryRemoteStatus(HcclChannelLinkInfo &info, uint32_t timeoutMs)
+{
+    if (!socket_ || cachedStatus_ < ChannelStatus::SOCKET_OK) {
+        info.remoteReachable = 0;
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    std::lock_guard<std::mutex> lock(linkQueryMtx_);
+
+    HcommLinkQueryReq req;
+    req.magic = HCOMM_LINK_QUERY_MAGIC;
+    req.msgType = HCOMM_MSG_LINK_QUERY;
+    req.requestId = static_cast<uint32_t>(reinterpret_cast<uint64_t>(this) & 0xFFFFFFFFU);
+    req.padding[0] = 0;
+    req.padding[1] = 0;
+    req.padding[2] = 0;
+
+    if (socket_->Send(&req, sizeof(req)) != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuTsHccsChannel][%s] send link query failed", __func__);
+        info.remoteReachable = 2;
+        return HCCL_E_INTERNAL;
+    }
+
+    HcommLinkQueryResp resp;
+    if (socket_->Recv(&resp, sizeof(resp), timeoutMs) != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuTsHccsChannel][%s] recv link query response failed", __func__);
+        info.remoteReachable = 2;
+        return HCCL_E_TIMEOUT;
+    }
+
+    return ProcessQueryResponse(resp, info);
 }
 
 HcclResult AicpuTsHccsChannel::GetNotifyNum(uint32_t *notifyNum) const

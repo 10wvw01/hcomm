@@ -407,9 +407,44 @@ HcclResult AicpuTsRoceChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteM
 ChannelStatus AicpuTsRoceChannel::GetStatus()
 {
     if (inited_) {
+        cachedStatus_ = ChannelStatus::READY;
         return ChannelStatus::READY;
     }
+    cachedStatus_ = ChannelStatus::INIT;
     return ChannelStatus::INIT;
+}
+
+HcclResult AicpuTsRoceChannel::QueryRemoteStatus(HcclChannelLinkInfo &info, uint32_t timeoutMs)
+{
+    if (!dataSocket_ || cachedStatus_ < ChannelStatus::SOCKET_OK) {
+        info.remoteReachable = 0;
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    std::lock_guard<std::mutex> lock(linkQueryMtx_);
+
+    HcommLinkQueryReq req;
+    req.magic = HCOMM_LINK_QUERY_MAGIC;
+    req.msgType = HCOMM_MSG_LINK_QUERY;
+    req.requestId = static_cast<uint32_t>(reinterpret_cast<uint64_t>(this) & 0xFFFFFFFFU);
+    req.padding[0] = 0;
+    req.padding[1] = 0;
+    req.padding[2] = 0;
+
+    if (dataSocket_->Send(&req, sizeof(req)) != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuTsRoceChannel][%s] send link query failed", __func__);
+        info.remoteReachable = 2;
+        return HCCL_E_INTERNAL;
+    }
+
+    HcommLinkQueryResp resp;
+    if (dataSocket_->Recv(&resp, sizeof(resp), timeoutMs) != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuTsRoceChannel][%s] recv link query response failed", __func__);
+        info.remoteReachable = 2;
+        return HCCL_E_TIMEOUT;
+    }
+
+    return ProcessQueryResponse(resp, info);
 }
 
 // 单边通信暂未使用，接口先保留但返回不支持

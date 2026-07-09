@@ -27,6 +27,8 @@
 #include "./aicpu/aicpu_ts_hccs_channel.h"
 #include "./aicpu/aicpu_ts_roce_channel_v2.h"
 
+#include "../../sockets/socket_mgr.h"
+
 namespace hcomm {
 std::unordered_map<ChannelHandle, ChannelHandle> channelD2HHandleMap_;
 
@@ -139,6 +141,11 @@ HcommChannelKind Channel::GetChannelKind() const
     return channelKind_;
 }
 
+ChannelStatus Channel::GetCachedStatus() const
+{
+    return cachedStatus_;
+}
+
 HcclResult Channel::Serialize(std::shared_ptr<hccl::DeviceMem> &out)
 {
     out.reset();
@@ -158,4 +165,54 @@ void Channel::ReleasePtrArrayDevMems()
 {
     ptrArrayDevMems_.clear();
 }
+
+HcclResult Channel::ProcessQueryResponse(const HcommLinkQueryResp &resp, HcclChannelLinkInfo &info)
+{
+    if (resp.magic != HCOMM_LINK_QUERY_MAGIC || resp.msgType != HCOMM_MSG_LINK_RESP) {
+        HCCL_ERROR("[Channel][%s] invalid response, magic[0x%x] msgType[%u]", __func__, resp.magic, resp.msgType);
+        info.remoteReachable = 2;
+        return HCCL_E_INTERNAL;
+    }
+
+    info.remoteStatus = resp.remoteStatus;
+    info.remoteTimestampUs = resp.timestampUs;
+    info.errorCode = resp.errorCode;
+    info.remoteReachable = 1;
+    return HCCL_SUCCESS;
+}
+
+HcclResult Channel::QueryRemoteStatus(HcclChannelLinkInfo &info, uint32_t timeoutMs)
+{
+    auto *sock = GetSocket();
+    if (sock == nullptr || cachedStatus_ < ChannelStatus::SOCKET_OK) {
+        info.remoteReachable = 0;
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    std::lock_guard<std::mutex> lock(linkQueryMtx_);
+
+    HcommLinkQueryReq req;
+    req.magic = HCOMM_LINK_QUERY_MAGIC;
+    req.msgType = HCOMM_MSG_LINK_QUERY;
+    req.requestId = static_cast<uint32_t>(reinterpret_cast<uint64_t>(this) & 0xFFFFFFFFU);
+    req.padding[0] = 0;
+    req.padding[1] = 0;
+    req.padding[2] = 0;
+
+    if (!sock->Send(&req, sizeof(req))) {
+        HCCL_ERROR("[Channel][%s] send link query failed", __func__);
+        info.remoteReachable = 2;
+        return HCCL_E_INTERNAL;
+    }
+
+    HcommLinkQueryResp resp;
+    if (!sock->Recv(&resp, sizeof(resp))) {
+        HCCL_ERROR("[Channel][%s] recv link query response failed", __func__);
+        info.remoteReachable = 2;
+        return HCCL_E_TIMEOUT;
+    }
+
+    return ProcessQueryResponse(resp, info);
+}
+
 } // namespace hcomm

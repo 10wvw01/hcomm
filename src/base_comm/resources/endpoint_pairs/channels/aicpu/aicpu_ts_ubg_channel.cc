@@ -148,6 +148,7 @@ ChannelStatus AicpuTsUbgChannel::GetStatus()
         socket_ = nullptr;
     }
 
+    cachedStatus_ = channelStatus;
     return channelStatus;
 }
 

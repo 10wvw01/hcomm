@@ -11,6 +11,7 @@
 #define CHANNEL_H
 
 #include <memory>
+#include <mutex>
 #include <vector>
 #include <unordered_map>
 #include "hccl/hccl_res.h"
@@ -22,6 +23,7 @@
 #include <unordered_map>
 #include <vector>
 #include "enum_factory.h"
+#include <hccl/hcomm_link_info.h>
 
 // Orion
 #include "transport_status.h"
@@ -32,6 +34,10 @@
 namespace hcomm {
 
 MAKE_ENUM(ChannelStatus, INIT, SOCKET_OK, SOCKET_TIMEOUT, READY, FAILED)
+
+namespace Hccl {
+class Socket;
+}
 
 /**
  * @brief 通道种类（与 HcommChannelRes.channelTypeList 中 u32 数值一致；由 CommEngine + CommProtocol 推导）。
@@ -97,6 +103,7 @@ public:
     virtual HcclResult GetNotifyNum(uint32_t *notifyNum) const = 0;
     virtual HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) = 0;
     virtual ChannelStatus GetStatus() = 0;
+    ChannelStatus GetCachedStatus() const;
     virtual HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum);
 
     virtual HcclResult Clean()        = 0;
@@ -116,6 +123,10 @@ public:
     // ------------------ 工具方法 ------------------
     static ChannelStatus TransportStatusToChannelStatus(Hccl::TransportStatus ts);
 
+    // ------------------ 远端状态查询 ------------------
+    virtual Hccl::Socket* GetSocket() const { return nullptr; }
+    virtual HcclResult QueryRemoteStatus(HcclChannelLinkInfo &info, uint32_t timeoutMs);
+
     // ------------------ 工厂 ------------------
     static HcclResult CreateChannel(EndpointHandle endpointHandle, 
                                     CommEngine engine, 
@@ -125,7 +136,11 @@ public:
 protected:
     void ReleasePtrArrayDevMems();
 
+    HcclResult ProcessQueryResponse(const HcommLinkQueryResp &resp, HcclChannelLinkInfo &info);
+
     HcommChannelKind channelKind_{HcommChannelKind::INVALID};
+    ChannelStatus cachedStatus_{ChannelStatus::INIT};
+    std::mutex linkQueryMtx_;
     std::vector<std::shared_ptr<hccl::DeviceMem>> ptrArrayDevMems_{};
 };
 
