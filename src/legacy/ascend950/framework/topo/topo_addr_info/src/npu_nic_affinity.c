@@ -60,9 +60,12 @@ static bool TagIs(const TagEntry *e, const char *name)
 
 /* ─── 硬件枚举 ─── */
 
-static int BuildNpuBdfTable(char bdfs[MAX_NPU_COUNT][MAX_NAME_LEN])
+static unsigned int BuildNpuBdfTable(char bdfs[MAX_NPU_COUNT][MAX_NAME_LEN])
 {
     int npuCnt = hal_get_npu_count();
+    if (npuCnt <= 0) {
+        return 0;
+    }
     if (npuCnt > (int)MAX_NPU_COUNT) {
         npuCnt = (int)MAX_NPU_COUNT;
     }
@@ -75,7 +78,7 @@ static int BuildNpuBdfTable(char bdfs[MAX_NPU_COUNT][MAX_NAME_LEN])
             bdfs[phyId][0] = '\0';
         }
     }
-    return npuCnt;
+    return (unsigned int)npuCnt;
 }
 
 /* ─── 亲和分组构建 ─── */
@@ -200,7 +203,7 @@ static void HandleNetTag(const TagEntry *e, GroupCtx *ctx)
 static int BuildAffinityGroups(const TagEntry *tags, unsigned int tagCount, XmlInfo *info)
 {
     char npuBdfs[MAX_NPU_COUNT][MAX_NAME_LEN] = {{0}};
-    int npuBdfCount = BuildNpuBdfTable(npuBdfs);
+    unsigned int npuBdfCount = BuildNpuBdfTable(npuBdfs);
     memset_s(info, sizeof(*info), 0, sizeof(*info));
 
     unsigned int curGroupIdx = 0;
@@ -211,7 +214,7 @@ static int BuildAffinityGroups(const TagEntry *tags, unsigned int tagCount, XmlI
 
     GroupCtx ctx = {
         .npuBdfs = (const char (*)[MAX_NAME_LEN])npuBdfs,
-        .npuBdfCount = (unsigned int)npuBdfCount,
+        .npuBdfCount = npuBdfCount,
         .info = info,
         .curGroupIdx = &curGroupIdx,
         .groupCount = &groupCount,

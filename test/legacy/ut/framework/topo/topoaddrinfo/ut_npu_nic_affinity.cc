@@ -119,6 +119,15 @@ class NpuNicAffinityTest : public testing::Test {
 protected:
     void SetUp() override
     {
+        /* TopoAddrInfoTest 对 hal_dlopen/hal_dlsym 的 mock 导致 load_dcmi()
+           缓存了无效函数指针，后序调用会崩溃。注入 mock_pi 接管
+           hal_get_device_pcie_info，完全绕过 load_dcmi() 路径。 */
+        g_pc = 0;
+        MOCKER(hal_get_device_pcie_info)
+            .stubs()
+            .with(mockcpp::any(), mockcpp::any())
+            .will(mockcpp::invoke(mock_pi));
+
         remove("/tmp/ut_virtualTopology.xml");
         g_pc = 0;
         memset_s(g_pi, sizeof(g_pi), 0, sizeof(g_pi));
