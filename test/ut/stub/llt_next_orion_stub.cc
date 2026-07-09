@@ -1867,7 +1867,7 @@ void ProfilingHandler::CallProfRegHostApi() const
 {
 }
 
-void ProfilingHandler::ReportStoragedCompactInfo()
+void ProfilingHandler::ReportStoredCompactInfo()
 {
 }
 
@@ -1883,7 +1883,7 @@ void ProfilingHandler::CallProfRegTaskTypeApi() const
 {
 }
 
-void ProfilingHandler::ReportStoragedTaskApi()
+void ProfilingHandler::ReportStoredTaskApi()
 {
 }
 
@@ -1899,7 +1899,7 @@ void ProfilingHandler::StartAdditionInfoSubscribe()
 {
 }
 
-void ProfilingHandler::ReportStoragedAdditionInfo()
+void ProfilingHandler::ReportStoredAdditionInfo()
 {
 }
 
