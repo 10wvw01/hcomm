@@ -10,12 +10,7 @@
 
 #include "topoinfo_detect.h"
 #include <string>
-#include "adapter_rts_common.h"
-#include "hccl_whitelist.h"
 #include "hccl_socket.h"
-#include "sal_pub.h"
-#include "device_capacity.h"
-#include "preempt_port_manager.h"
 
 using namespace std;
 namespace hccl {

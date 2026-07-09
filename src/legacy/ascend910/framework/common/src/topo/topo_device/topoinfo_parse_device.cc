@@ -13,7 +13,6 @@
 #include <unordered_set>
 #include <algorithm>
 // ltm指定config路径
-#include "common/src/config.h"
 
 using namespace std;
 

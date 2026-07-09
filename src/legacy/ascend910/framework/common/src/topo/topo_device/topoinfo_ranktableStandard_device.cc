@@ -21,9 +21,6 @@
 #include <arpa/inet.h>
 
 // ltm指定config路径
-#include "common/src/config.h"
-#include "hccl_comm_pub.h"
-#include "workflow_pub.h"
 
 using namespace std;
 using namespace hccl;
