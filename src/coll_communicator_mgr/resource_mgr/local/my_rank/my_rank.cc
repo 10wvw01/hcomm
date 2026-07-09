@@ -729,7 +729,7 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
             channelDescs, hcommDescs, channelNum, newChannels_, collCommConfigConsistency_, engine));
         auto endConsistency = std::chrono::steady_clock::now();
         auto durationConsistency = std::chrono::duration_cast<std::chrono::microseconds>(endConsistency - startConsistency).count();
-        HCCL_RUN_INFO("[MyRank][CreateChannels] BatchExchangeAndCheckConsistency Time Elapsed [%llu]us, channelNum [%u]",
+        HCCL_INFO("[MyRank][CreateChannels] BatchExchangeAndCheckConsistency Time Elapsed [%llu]us, channelNum [%u]",
             durationConsistency, channelNum);
     }
 
