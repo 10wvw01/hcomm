@@ -13,7 +13,7 @@
 ## 函数原型
 
 ```c
-HcclResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *endpointHandle)
+HcommResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *endpointHandle)
 ```
 
 ## 参数说明
@@ -25,7 +25,7 @@ HcclResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *end
 
 ## 返回值
 
-HcommResult：接口成功返回HCCL_SUCCESS，其他失败。
+HcommResult：接口成功返回0，其他失败。
 
 ## 约束说明
 
