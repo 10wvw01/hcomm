@@ -34,7 +34,6 @@
 #include "hccl_common_v2.h"
 #include "tp_manager.h"
 #include "hccl_aiv_utils.h"
-#include "comm_manager.h"
 #include "rts_1ton_cnt_notify.h"
 #include "rts_cnt_notify.h"
 #include "stream_utils.h"
@@ -69,7 +68,11 @@ constexpr uint8_t DEVICE_SIGNAL_THIRD = 3;
 constexpr uint32_t TEMP_DEV_TYPE_DPU = 0; // 临时适配，后续rts接口上库之后使用rts的定义
 static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域数量
 
-
+template<typename T1, typename T2> 
+constexpr T1 AlignUp(T1 addr, T2 alignment)
+{
+    return (T1)(((uintptr_t)addr + (uintptr_t)alignment - 1) & ~((uintptr_t)alignment - 1));
+}
 
 // 支持零拷贝算子的白名单
 std::set<OpType> opWhiteSet = {
@@ -514,7 +517,7 @@ void CommunicatorImpl::ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtS
     auto &opbaseStream = GetStreamManager().opbase;
     auto  mStream      = params.isSlave ? opbaseStream->GetSlave(slaveIndex)->GetPtr() : stream;
     u32   streamNum    = params.count.size();
-    
+
     if (streamNum > 1) {
         timeout = notifyTimeoutCfg.GetNotifyTimeout();
         mStreamId = params.isSlave ? opbaseStream->GetSlave(slaveIndex++)->GetId() : HrtGetStreamId(mStream);
@@ -729,7 +732,7 @@ HcclResult CommunicatorImpl::LoadOpbasedCollOp(const CollOpParams &opParams, voi
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CommunicatorImpl::CheckCommStatus()
+HcclResult CommunicatorImpl::CheckCommStatus() const
 {
     if (GetCommStatus() == CommStatus::COMM_ERROR) {
         HCCL_ERROR("Comm has been error, can not load opbased operator now!");
@@ -1468,7 +1471,7 @@ void CommunicatorImpl::InitHccpHdc() const
     HccpHdcManager::GetInstance().Init(devLogicId);
 }
 
-void CommunicatorImpl::TryInitCcuFeature()
+void CommunicatorImpl::TryInitCcuFeature() const
 {
     TpManager::GetInstance(devLogicId).Init();
     HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
@@ -2722,7 +2725,7 @@ HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, boo
     }
     AcceleratorState commAccelerator;
     if (hcclAccelerator == HcclAccelerator::DEFAULT) { // 用户没有配，读环境变量
-        hcclAccelerator = EnvConfig::GetInstance().GetAlgoConfig().GetHcclAccelerator(); // 环境变量默认值是CCU_SCHED
+        hcclAccelerator = EnvConfig::GetInstance().GetAlgoConfig().GetHcclAccelerator();
         HCCL_RUN_INFO("[CommunicatorImpl][%s] env OpExpansionMode is [%s]", __func__, hcclAccelerator.Describe().c_str());
     }
     HcclMainboardId hcclMainboardId;
@@ -2776,7 +2779,7 @@ HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, boo
     return HCCL_SUCCESS;
 }
 
-bool CommunicatorImpl::IsCommWithPCIEProtocol()
+bool CommunicatorImpl::IsCommWithPCIEProtocol() const
 {
     auto links = GetFullMeshLinks();
     for (auto link : links) {
@@ -3393,7 +3396,7 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
     } else if (connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
         originVa_ = malloc(size + ALIGN_4K);
         CHK_PTR_NULL(originVa_);
-        va_ = reinterpret_cast<void *>(ALIGN_UP(reinterpret_cast<uint64_t>(originVa_), ALIGN_4K));
+        va_ = AlignUp(originVa_, ALIGN_4K);
         ret = HrtHalHostRegister(va_, size, HOST_MEM_MAP_DEV_PCIE_TH, deviceLogicId, &accessVA_);
     } else {
         return HCCL_E_NOT_SUPPORT;
@@ -3415,7 +3418,7 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
     return HCCL_SUCCESS;
 }
 
-HcclResult CommunicatorImpl::GetKFCWorkSpaceVA(const std::string &memTag, uint64_t *size, void **addr, bool *newCreated)
+HcclResult CommunicatorImpl::GetKFCWorkSpaceVA(const std::string &memTag, const uint64_t *size, void **addr, bool *newCreated)
 {
     if (memTag != DPUTAG) {
         HCCL_ERROR("HcclCommunicator::GetKFCWorkSpaceVA, memTag is invalid, memTag: %s", memTag.c_str());
@@ -4038,7 +4041,7 @@ ErrorMessageReport CommunicatorImpl::GetAicpuTaskException()
 }
 
 
-u32 CommunicatorImpl::GetRankInParentComm() {
+u32 CommunicatorImpl::GetRankInParentComm() const {
     return static_cast<u32>(rankInParentComm);
 }
 void CommunicatorImpl::RegisterAicpuKernel()

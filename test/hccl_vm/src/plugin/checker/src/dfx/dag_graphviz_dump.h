@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -8,22 +8,19 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include <unistd.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include "user_log.h"
-#include "ra_rs_err.h"
-#include "rs_ctx_inner.h"
-#include "rs_ub_jfc.h"
+#ifndef CHECKER_DFX_DAG_GRAPHVIZ_DUMP_H
+#define CHECKER_DFX_DAG_GRAPHVIZ_DUMP_H
 
-int RsUbDeleteJfcExt(struct RsUbDevCb *devCb, struct RsCtxJfcCb *jfcCb)
-{
-    hccp_err("product type do not support");
-    return -EOPENSRC;
-}
+#include <string>
 
-int RsUbCtxJfcCreateExt(struct RsCtxJfcCb *ctxJfcCb, urma_jfc_cfg_t *jfcCfg, urma_jfc_t **jfc)
-{
-    hccp_err("product type do not support");
-    return -EOPENSRC;
-}
+#include "hccl_types.h"
+#include "framework/task_graph_generator_v3/task_graph_generator_v3.h"
+#include "framework/task_graph_generator_v3/task_def_v3.h"
+
+namespace HcclSim {
+
+HcclResult DumpDagGraphvizDot(const TaskGraphGeneratorV3::TaskNode *start, std::string *dumpPath);
+
+}  // namespace HcclSim
+
+#endif  // CHECKER_DFX_DAG_GRAPHVIZ_DUMP_H

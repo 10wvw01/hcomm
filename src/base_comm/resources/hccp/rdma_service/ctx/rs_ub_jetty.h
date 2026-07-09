@@ -19,6 +19,11 @@
 #define WQEBB_NUM_PER_SQE 4ULL
 #define ALIGN_DOWN(x, a) ((x) & (~((a) - 1)))
 
+static inline bool RsIsCcuJetty(int jettyMode)
+{
+    return (jettyMode == JETTY_MODE_CCU) || (jettyMode == JETTY_MODE_CCU_TA_CACHE);
+}
+
 void RsUbCtxExtJettyCreate(struct RsCtxJettyCb *jettyCb, urma_jetty_cfg_t *jettyCfg);
 void RsUbCtxExtJettyDelete(struct RsCtxJettyCb *jettyCb);
 void RsUbVaMunmapBatch(struct RsCtxJettyCb **jettyCbArr, unsigned int num);
