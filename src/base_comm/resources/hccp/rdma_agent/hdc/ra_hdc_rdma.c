@@ -267,6 +267,7 @@ int RaHdcQpCreateWithCQWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAt
         goto out;
     }
 
+
     qpHdc->sqDepth = cap.max_send_wr;
     qpHdc->udpSport = extAttrs->udpSport;
     qpHdc->sqSigAll = extAttrs->qpAttr.sq_sig_all;
