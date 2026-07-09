@@ -258,13 +258,16 @@ int RaHdcQpCreateWithCQWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAt
     cap.max_recv_wr = extAttrs->qpAttr.cap.max_recv_wr;
     cap.max_send_sge = extAttrs->qpAttr.cap.max_send_sge;
     cap.max_recv_sge = extAttrs->qpAttr.cap.max_recv_sge;
-    ret = RaHdcLiteQpCreateWithCQ(rdmaHandle, qpHdc, &cap,
-        RaHdcLiteFindTypicalCq(phyId, sendCqn), RaHdcLiteFindTypicalCq(phyId, recvCqn),
-        sendCqn, recvCqn);
-    if (ret) {
-        (void)RaHdcCmdQpDestroy(qpHdc);
-        hccp_err("[create][ra_hdc_qp_with_cq_attrs]ra_hdc_lite_qp_create failed ret(%d) phyId(%u)", ret, phyId);
-        goto out;
+
+    if (rdmaHandle->supportLite != 0) {
+        ret = RaHdcLiteQpCreateWithCQ(rdmaHandle, qpHdc, &cap,
+            RaHdcLiteFindTypicalCq(phyId, sendCqn), RaHdcLiteFindTypicalCq(phyId, recvCqn),
+            sendCqn, recvCqn);
+        if (ret) {
+            (void)RaHdcCmdQpDestroy(qpHdc);
+            hccp_err("[create][ra_hdc_qp_with_cq_attrs]ra_hdc_lite_qp_create failed ret(%d) phyId(%u)", ret, phyId);
+            goto out;
+        }
     }
 
     qpHdc->sqDepth = cap.max_send_wr;
