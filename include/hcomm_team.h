@@ -81,14 +81,34 @@ typedef struct {
     uint64_t reserved[6];
 } HcommTeamBindWindowDesc;
 
+typedef struct {
+    uint32_t signalCount;
+    uint32_t counterCount;
+    uint32_t barrierCount;
+    uint32_t reserved0;
+    uint64_t reserved[6];
+} HcommTeamWorkSpaceRequirement;
+
+typedef struct {
+    CommAbiHeader header;
+    HcommTeamWorkSpaceRequirement requirement;
+    CommMem shadowMem;
+    HcommWindowHandle symWindow;
+    uint64_t flags;
+    uint64_t reserved[6];
+} HcommTeamBindWorkSpaceDesc;
+
 /* ===== team 生命周期 ===== */
-HcommResult HcommTeamCreateTeam(HcommTeamHandle worldTeam, const HcommTeamCreateDesc *desc, HcommTeamHandle *team);
+HcommResult HcommTeamCreateTeam(HcommTeamHandle worldTeam, const HcommTeamCreateDesc *desc, HcommTeamHandle *team,
+    HcommTeamWorkSpaceRequirement *outRequirement);
 HcommResult HcommTeamDestroy(HcommTeamHandle team);
 
 /* ===== team 资源绑定 ===== */
 HcommResult HcommTeamBindChannels(HcommTeamHandle team, const HcommTeamBindChannelsDesc *desc);
 HcommResult HcommTeamBindWindow(HcommTeamHandle team, const HcommTeamBindWindowDesc *desc,
-                                HcommWindowHandle *handle, HcommWindowHandle *deviceView);
+                                HcommWindowHandle *handle);
+HcommResult HcommTeamBindWorkSpace(HcommTeamHandle team, const HcommTeamBindWorkSpaceDesc *desc);
+
 HcommResult HcommWindowDestroy(HcommWindowHandle handle);
 
 #ifdef __cplusplus
