@@ -28,16 +28,10 @@ namespace hcomm {
  */
 class UbRegedMemMgr : public RegedMemMgr {
 public:
-    enum class UbBufferMode {
-        NORMAL,            // 普通 -> LocalUbRmaBuffer
-        AGGREGATED,        // 聚合 -> LocalUbAggregatedRmaBuffer
-    };
-
-    using LocalUbRmaBufferMgr = hccl::RmaBufferMgr<hccl::BufferKey<uintptr_t, u64>, std::shared_ptr<Hccl::LocalUbRmaBufferBase>>;
-    using RemoteUbRmaBufferMgr = hccl::RmaBufferMgr<hccl::BufferKey<uintptr_t, u64>, std::shared_ptr<Hccl::RemoteUbRmaBufferBase>>;
+    using LocalUbRmaBufferMgr = hccl::RmaBufferMgr<hccl::BufferKey<uintptr_t, u64>, std::shared_ptr<Hccl::LocalUbRmaBuffer>>;
+    using RemoteUbRmaBufferMgr = hccl::RmaBufferMgr<hccl::BufferKey<uintptr_t, u64>, std::shared_ptr<Hccl::RemoteUbRmaBuffer>>;
 
     UbRegedMemMgr();
-    UbRegedMemMgr(EndpointLocType locType, CommProtocol protocol);
     ~UbRegedMemMgr() = default;
  
     HcclResult RegisterMemory(HcommMem mem, const char *memTag, void **memHandle) override;
@@ -46,14 +40,13 @@ public:
     HcclResult MemoryImport(const void *memDesc, uint32_t descLen, HcommMem *outMem) override;
     HcclResult MemoryUnimport(const void *memDesc, uint32_t descLen) override;
     HcclResult GetAllMemHandles(void **memHandles, uint32_t *memHandleNum) override;
-    HcclResult GetMemDesc(const EndpointDesc endpointDesc, Hccl::LocalUbRmaBufferBase *localUbRmaBuffer);
+    HcclResult GetMemDesc(const EndpointDesc endpointDesc, Hccl::LocalUbRmaBuffer *localUbRmaBuffer);
     HcclResult GetParamsFromMemDesc(const void *memDesc, uint32_t descLen, 
                                         EndpointDesc &endpointDesc, Hccl::Serializable &dto);
  
     std::vector<RdmaHandle> rdmaHandleList_{};
 
 private:
-    UbBufferMode bufferMode_{UbBufferMode::NORMAL};
     std::unique_ptr<LocalUbRmaBufferMgr> localUbRmaBufferMgr_{};
     std::vector<RegedBufferEntry<Hccl::LocalUbRmaBuffer>> allRegisteredBuffers_;
     std::vector<std::shared_ptr<Hccl::LocalUbRmaBuffer>> activeHandles_;
