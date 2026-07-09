@@ -19,8 +19,10 @@
 #include <arpa/inet.h>
 #include <net/if.h>
 #include <unistd.h>
+#include <vector>
 #include "npu_nic_affinity.h"
 #include "rank_info_types.h"
+#include "topo_addr_info.h"
 #include "hal.h"
 #include "securec.h"
 
@@ -102,9 +104,11 @@ static void TeardownFakeHca()
 /* ──────── Mock HAL ──────── */
 static struct dcmi_pcie_info_all g_pi[MAX_NPU_COUNT];
 static unsigned int g_pc = 0;
+static bool g_visibleMask[MAX_NPU_COUNT];  // true=该 phyId 对运行时可见
+
 extern "C" int mock_pi(int phyId, struct dcmi_pcie_info_all *info)
 {
-    if (phyId >= 0 && (unsigned int)phyId < g_pc) {
+    if (phyId >= 0 && (unsigned int)phyId < g_pc && g_visibleMask[phyId]) {
         *info = g_pi[phyId];
         return 0;
     }
@@ -115,9 +119,19 @@ class NpuNicAffinityTest : public testing::Test {
 protected:
     void SetUp() override
     {
+        /* TopoAddrInfoTest 对 hal_dlopen/hal_dlsym 的 mock 导致 load_dcmi()
+           缓存了无效函数指针，后序调用会崩溃。注入 mock_pi 接管
+           hal_get_device_pcie_info，完全绕过 load_dcmi() 路径。 */
+        g_pc = 0;
+        MOCKER(hal_get_device_pcie_info)
+            .stubs()
+            .with(mockcpp::any(), mockcpp::any())
+            .will(mockcpp::invoke(mock_pi));
+
         remove("/tmp/ut_virtualTopology.xml");
         g_pc = 0;
         memset_s(g_pi, sizeof(g_pi), 0, sizeof(g_pi));
+        memset(g_visibleMask, 1, sizeof(g_visibleMask));  // all visible by default
         SetupFakeHca("hrn5_0", "eth0");
         SetupFakeNet("eth0", "10.0.0.1");
     }
@@ -135,10 +149,20 @@ protected:
         fputs(c, fp);
         fclose(fp);
     }
+    /* 设置可见设备掩码，模拟 ASCEND_RT_VISIBLE_DEVICES 效果 */
+    void SetVisibleDevices(const std::vector<int>& ids)
+    {
+        memset(g_visibleMask, 0, sizeof(g_visibleMask));
+        for (int id : ids) {
+            if (id >= 0 && id < MAX_NPU_COUNT) {
+                g_visibleMask[(unsigned int)id] = true;
+            }
+        }
+    }
     void S(unsigned int npu, unsigned int pcie)
     {
         if (npu > 0) {
-            MOCKER(hal_get_npu_count).stubs().will(returnValue(npu));
+            MOCKER(hal_get_npu_count).stubs().will(returnValue((int)npu));
         }
         g_pc = pcie;
         if (pcie > 0) {
@@ -509,6 +533,250 @@ TEST_F(NpuNicAffinityTest, NullParams)
     EXPECT_EQ(GetRoceIpFromXml(0, NULL, 0), -1);
     EXPECT_EQ(GetRoceIpFromXml(-1, NULL, 0), -1);
 }
+
+/* ══════════════════════════════════════════════════════════════
+ *  ASCEND_RT_VISIBLE_DEVICES 非连续可见
+ * ══════════════════════════════════════════════════════════════ */
+
+TEST_F(NpuNicAffinityTest, VisibleDevices_NonContiguous_PCIE)
+{
+    /* 模拟 ASCEND_RT_VISIBLE_DEVICES=0,3,7：8 张 NPU 只暴露 3 张，ID 不连续 */
+    S(8, 8);
+    SetVisibleDevices({0, 3, 7});
+
+    g_pi[0].domain = 0;
+    g_pi[0].bdf_busid = 3;   /* → "0000:03:00.0" */
+    g_pi[3].domain = 0;
+    g_pi[3].bdf_busid = 7;   /* → "0000:07:00.0" */
+    g_pi[7].domain = 0;
+    g_pi[7].bdf_busid = 10;  /* → "0000:0a:00.0" */
+
+    W("<system version=\"1.0\">\n<cpu numaid=\"0\">\n"
+      "<pci busid=\"0000:01:00.0\">\n"
+      "<nic>\n<net name=\"hrn5_0\"/>\n</nic>\n"
+      "<pci busid=\"0000:03:00.0\"/>\n"
+      "<pci busid=\"0000:07:00.0\"/>\n"
+      "<pci busid=\"0000:0a:00.0\"/>\n"
+      "</pci>\n</cpu>\n</system>\n");
+
+    /* 可见的 NPU 能正确匹配到 NIC */
+    AssertRoceIpOk(0, "10.0.0.1");
+    AssertRoceIpOk(3, "10.0.0.1");
+    AssertRoceIpOk(7, "10.0.0.1");
+
+    /* 不可见的 NPU 获取不到 IP */
+    AssertRoceIpFail(1);
+    AssertRoceIpFail(2);
+    AssertRoceIpFail(4);
+    AssertRoceIpFail(5);
+    AssertRoceIpFail(6);
+}
+
+/* ══════════════════════════════════════════════════════════════
+ *  端到端：TopoAddrInfoGet 全流程（非连续可见设备）
+ * ══════════════════════════════════════════════════════════════ */
+
+/* 校验 TopoAddrInfoGet 输出的 JSON 中包含所有预期字段 */
+static void AssertJsonContains(const char *json, const char *const expectFields[], const std::string &desc)
+{
+    for (int i = 0; expectFields[i] != nullptr; i++) {
+        EXPECT_NE(strstr(json, expectFields[i]), nullptr)
+            << desc << " JSON 应包含: " << expectFields[i];
+    }
+}
+
+/* 校验 TopoAddrInfoGet 输出的 JSON 中不包含某字段 */
+static void AssertJsonNotContains(const char *json, const char *field, const std::string &desc)
+{
+    EXPECT_EQ(strstr(json, field), nullptr)
+        << desc << " JSON 不应包含: " << field;
+}
+
+/* ROCE 层预期字段（phyId 可见时） */
+static const char *g_roceJsonFields[] = {
+    "\"net_layer\": 3",
+    "\"net_instance_id\": \"cluster\"",
+    "\"net_type\": \"CLOS\"",
+    "\"rank_addr_list\":",
+    "\"addr\": \"10.0.0.1\"",
+    "\"plane_id\": \"plane0\"",
+    "\"ports\": [\"d2h\"]",
+    nullptr
+};
+
+/* RootInfo 层预期字段 */
+static const char *g_rootInfoJsonFields[] = {
+    "\"version\": \"2.0\"",
+    "\"rank_count\": 1",
+    "\"rank_list\":",
+    "\"device_id\":",
+    "\"local_id\":",
+    nullptr
+};
+
+/* ══════════════════════════════════════════════════════════════
+ *  全量 mainboard × PCIE/UB × 可见模式 正交覆盖
+ * ══════════════════════════════════════════════════════════════ */
+
+struct TopoParam {
+    unsigned int mainboardId;
+    const char *name;
+    bool isCard;    // true→hal_get_eid_list, false→HalGetUBEntityList+hal_get_spod_info
+    bool isPcie;    // true→PCIE XML, false→UB XML
+    bool isSparse;  // true→{0,3,7}, false→全量 {0..7}
+};
+
+std::ostream &operator<<(std::ostream &os, const TopoParam &p)
+{
+    return os << p.name << "_" << (p.isPcie ? "PCIE" : "UB")
+              << "_" << (p.isSparse ? "Sparse" : "All");
+}
+
+/* 构建 XML 字符串 */
+static std::string BuildXml(bool isPcie, const std::vector<int> &ids)
+{
+    std::string xml;
+    if (isPcie) {
+        xml = "<system version=\"1.0\">\n<cpu numaid=\"0\">\n"
+              "<pci busid=\"0000:01:00.0\">\n"
+              "<nic>\n<net name=\"hrn5_0\"/>\n</nic>\n";
+        for (int id : ids) {
+            char buf[64];
+            (void)sprintf_s(buf, sizeof(buf), "<pci busid=\"0000:%02x:00.0\"/>\n", 3 + id);
+            xml += buf;
+        }
+        xml += "</pci>\n</cpu>\n</system>\n";
+    } else {
+        xml = "<system version=\"1.0\">\n<cpu numaid=\"0\">\n"
+              "<ub>\n<nic>\n<net name=\"hrn5_0\"/>\n</nic>\n";
+        for (int id : ids) {
+            char buf[64];
+            (void)sprintf_s(buf, sizeof(buf), "<npu chipphyid=\"%d\"/>\n", id);
+            xml += buf;
+        }
+        xml += "</ub>\n</cpu>\n</system>\n";
+    }
+    return xml;
+}
+
+class TopoAddrInfoAllMainboardTest : public NpuNicAffinityTest,
+                                      public testing::WithParamInterface<TopoParam>
+{};
+
+TEST_P(TopoAddrInfoAllMainboardTest, EndToEnd)
+{
+    const TopoParam &param = GetParam();
+    std::vector<int> visibleIds = param.isSparse
+        ? std::vector<int>{0, 3, 7}
+        : std::vector<int>{0, 1, 2, 3, 4, 5, 6, 7};
+
+    S(8, param.isPcie ? 8 : 0);
+    SetVisibleDevices(visibleIds);
+
+    /* PCIE 信息：busId = 3 + phyId */
+    if (param.isPcie) {
+        for (int id : visibleIds) {
+            g_pi[id].domain = 0;
+            g_pi[id].bdf_busid = 3 + id;
+        }
+    }
+
+    std::string xml = BuildXml(param.isPcie, visibleIds);
+    W(xml.c_str());
+
+    /* 产品层 mock */
+    {
+        unsigned int mid = param.mainboardId;
+        char drvPath[256] = "/usr/local/Ascend2";
+        MOCKER(hal_get_mainboard_id).stubs()
+            .with(mockcpp::any(), outBoundP(&mid))
+            .will(returnValue(0));
+        MOCKER(hal_get_driver_install_path).stubs()
+            .with(outBoundP(drvPath, strlen(drvPath)), mockcpp::any())
+            .will(returnValue(0));
+        if (param.isCard) {
+            dcmi_urma_eid_info_t eidList[MAX_EID_NUM];
+            memset_s(eidList, sizeof(eidList), 0, sizeof(eidList));
+            size_t eidNum = 0;
+            MOCKER(hal_get_eid_list_by_phy_id).stubs()
+                .with(mockcpp::any(),
+                      outBoundP(eidList, eidNum * sizeof(dcmi_urma_eid_info_t)),
+                      outBoundP(&eidNum))
+                .will(returnValue(0));
+        } else {
+            /* server/pod 用空 UEList + spod_info，
+               ProcessLayer 中非 ROCE 层的循环因 ueNum=0 直接跳过，不会空指针。 */
+            UEList ueList;
+            memset_s(&ueList, sizeof(ueList), 0, sizeof(ueList));
+
+            struct dcmi_spod_info spinfo;
+            memset_s(&spinfo, sizeof(spinfo), 0, sizeof(spinfo));
+            spinfo.sdid = 0;
+            spinfo.super_pod_size = 128;
+            spinfo.super_pod_id = 1;
+            spinfo.server_index = 1;
+
+            MOCKER(HalGetUBEntityList).stubs()
+                .with(mockcpp::any(), outBoundP(&ueList))
+                .will(returnValue(0));
+            MOCKER(hal_get_spod_info).stubs()
+                .with(mockcpp::any(), outBoundP(&spinfo))
+                .will(returnValue(0));
+        }
+    }
+
+    /* 可见 NPU → ROCE 层完整 */
+    for (int id : visibleIds) {
+        char buf[8192] = {0};
+        size_t bufSize = sizeof(buf);
+        ASSERT_EQ(TopoAddrInfoGet(id, buf, &bufSize), 0);
+        AssertJsonContains(buf, g_rootInfoJsonFields,
+            std::string(param.name) + " phyId=" + std::to_string(id));
+        AssertJsonContains(buf, g_roceJsonFields,
+            std::string(param.name) + " phyId=" + std::to_string(id));
+    }
+
+    /* 不可见 NPU → 无 ROCE 层 */
+    for (int id = 0; id < 8; id++) {
+        if (std::find(visibleIds.begin(), visibleIds.end(), id) != visibleIds.end()) {
+            continue;
+        }
+        char buf[8192] = {0};
+        size_t bufSize = sizeof(buf);
+        ASSERT_EQ(TopoAddrInfoGet(id, buf, &bufSize), 0);
+        AssertJsonNotContains(buf, "\"addr\": \"10.0.0.1\"",
+            std::string(param.name) + " (invis) phyId=" + std::to_string(id));
+    }
+}
+
+/* 四正交：All/PCIE + All/UB + Sparse/PCIE + Sparse/UB */
+#define MB4(mainboardId, name, isCard) \
+    { mainboardId, name, isCard, true, false },  { mainboardId, name, isCard, true, true }, \
+    { mainboardId, name, isCard, false, false }, { mainboardId, name, isCard, false, true }
+
+static const TopoParam g_allTopoParams[] = {
+    /* ─── Card ─── */
+    MB4(MAIN_BOARD_ID_CARD_NOMESH,          "CARD_NOMESH",          true),
+    MB4(MAIN_BOARD_ID_CARD_2PMESH,          "CARD_2PMESH",          true),
+    MB4(MAIN_BOARD_ID_CARD_4PMESH,          "CARD_4PMESH",          true),
+    /* ─── Server ───
+     * 说明：SERVER_TYPE1(0x23) 的 g_netInfoList 条目未初始化 instanceIdFunc，
+     * ProcessLayer 调用 NULL 函数指针会崩溃。属于产品侧数据缺陷，暂不覆盖。 */
+    MB4(MAIN_BOARD_ID_SERVER_8PMESH,        "SERVER_8PMESH",        false),
+    MB4(MAIN_BOARD_ID_SERVER_8PMESH_UBOE,   "SERVER_8PMESH_UBOE",   false),
+    MB4(MAIN_BOARD_ID_SERVER_8PMESH_NOSP,   "SERVER_8PMESH_NOSP",   false),
+    MB4(MAIN_BOARD_ID_SERVER_8PMESH_NOSP_UBOE, "SERVER_8PMESH_NOSP_UBOE", false),
+    MB4(MAIN_BOARD_ID_SERVER_UBX,           "SERVER_UBX",           false),
+    /* ─── Pod ─── */
+    MB4(MAIN_BOARD_ID_POD,                  "POD",                  false),
+    MB4(MAIN_BOARD_ID_POD_2D,               "POD_2D",               false)
+};
+
+INSTANTIATE_TEST_SUITE_P(
+    VisibleDevices_Contiguity,
+    TopoAddrInfoAllMainboardTest,
+    testing::ValuesIn(g_allTopoParams)
+);
 
 /* ══════════════════════════════════════════════════════════════
  *  ProcessLayerRoce 入口

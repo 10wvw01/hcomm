@@ -62,8 +62,10 @@ static bool TagIs(const TagEntry *e, const char *name)
 
 static unsigned int BuildNpuBdfTable(char bdfs[MAX_NPU_COUNT][MAX_NAME_LEN])
 {
-    unsigned int count = 0;
     int npuCnt = hal_get_npu_count();
+    if (npuCnt <= 0) {
+        return 0;
+    }
     if (npuCnt > (int)MAX_NPU_COUNT) {
         npuCnt = (int)MAX_NPU_COUNT;
     }
@@ -72,12 +74,11 @@ static unsigned int BuildNpuBdfTable(char bdfs[MAX_NPU_COUNT][MAX_NAME_LEN])
         if (hal_get_device_pcie_info(phyId, &pcieInfo) == 0) {
             (void)sprintf_s(bdfs[phyId], MAX_NAME_LEN, "%04x:%02x:%02x.%x", pcieInfo.domain, pcieInfo.bdf_busid,
                 pcieInfo.bdf_deviceid, pcieInfo.bdf_funcid);
-            count++;
         } else {
             bdfs[phyId][0] = '\0';
         }
     }
-    return count;
+    return (unsigned int)npuCnt;
 }
 
 /* ─── 亲和分组构建 ─── */
@@ -86,10 +87,19 @@ static void TryAddNpuByBdf(const TagEntry *e, unsigned int curGroupIdx,
     const char npuBdfs[MAX_NPU_COUNT][MAX_NAME_LEN], unsigned int npuBdfCount, XmlInfo *info)
 {
     const char *busId = TagFindAttr(e, "busid");
-    if (busId == NULL) {
+    if (busId == NULL || busId[0] == '\0') {
         return;
     }
+    if (curGroupIdx >= MAX_GROUP_CNT) {
+        return;
+    }
+    if (npuBdfCount > MAX_NPU_COUNT) {
+        npuBdfCount = MAX_NPU_COUNT;
+    }
     for (unsigned int k = 0; k < npuBdfCount; k++) {
+        if (npuBdfs[k][0] == '\0') {
+            continue;
+        }
         if (strcmp(busId, npuBdfs[k]) == 0) {
             unsigned int n = info->groups[curGroupIdx].npuCnt;
             if (n < MAX_NPU_COUNT) {
@@ -192,7 +202,7 @@ static void HandleNetTag(const TagEntry *e, GroupCtx *ctx)
 
 static int BuildAffinityGroups(const TagEntry *tags, unsigned int tagCount, XmlInfo *info)
 {
-    char npuBdfs[MAX_NPU_COUNT][MAX_NAME_LEN];
+    char npuBdfs[MAX_NPU_COUNT][MAX_NAME_LEN] = {{0}};
     unsigned int npuBdfCount = BuildNpuBdfTable(npuBdfs);
     memset_s(info, sizeof(*info), 0, sizeof(*info));
 
