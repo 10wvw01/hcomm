@@ -581,14 +581,14 @@ HcclResult HrtRaDumpJettyContext(JettyHandle jettyHandle, u32 jettyId)
     for (u32 offset = 0; offset < len; offset += bytesPerLine) {
         u32 bytesThisLine = std::min(len - offset, bytesPerLine);
 
-        char hex[bytesPerLine * 2 + 1] = {0};
-        for (u32 j = 0; j < bytesThisLine; j++) {
-            snprintf_s(hex + j * 2, sizeof(hex) - j * 2, sizeof(hex) - j * 2 - 1,
-                       "%02x", context[offset + j]);
+        char hexBuf[bytesPerLine * 2 + 1] = {0};
+        for (u32 i = 0; i < bytesThisLine; i++) {
+            snprintf_s(hexBuf + i * 2, sizeof(hexBuf) - i * 2, 2U,
+                       "%02x", context[offset + i]);
         }
 
         HCCL_ERROR("[HrtRaDumpJettyContext] jettyId=%u, len=%u, JettyContext:%s",
-                   jettyId, len, hex);
+                   jettyId, len, hexBuf);
     }
     return HCCL_SUCCESS;
 }
