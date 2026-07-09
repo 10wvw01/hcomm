@@ -40,6 +40,16 @@ public:
 
     Eid GetLocEid() const;
     Eid GetRmtEid() const;
+    uint64_t GetJettyHandle() const
+    {
+        if (connVec.empty() || connVec[0] == nullptr) return 0;
+        return connVec[0]->GetJettyHandle();
+    }
+    uint32_t GetJettyId() const
+    {
+        if (connVec.empty() || connVec[0] == nullptr) return 0;
+        return connVec[0]->GetJettyId();
+    }
 
     void Post(u32 index, const StreamLite &stream) override;
 
