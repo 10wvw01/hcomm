@@ -616,3 +616,129 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_BuildBufferFail_Expect_Retu
 
     GlobalMockObject::verify();
 }
+
+static u32 g_checkSocketCallCount = 0;
+static u32 g_checkSocketFailAt = 0;
+
+static HcclResult StubCheckSocketStatus(AicpuTsUboeChannel *, const std::string &)
+{
+    g_checkSocketCallCount++;
+    if (g_checkSocketCallCount >= g_checkSocketFailAt) {
+        return HCCL_E_TIMEOUT;
+    }
+    return HCCL_SUCCESS;
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_SendSizeCoversLine226)
+{
+    g_checkSocketCallCount = 0;
+    g_checkSocketFailAt = 1;
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+    auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
+    ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock);
+    MOCKER_CPP(&AicpuTsUboeChannel::Makebufs,
+        HcclResult(AicpuTsUboeChannel::*)(HcommMemHandle*, uint32_t, std::vector<std::shared_ptr<Hccl::Buffer>>&))
+        .stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsUboeChannel::BuildBuffer,
+        HcclResult(AicpuTsUboeChannel::*)(std::vector<std::shared_ptr<Hccl::Buffer>>&))
+        .stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+        .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubSendAsync));
+    MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
+        .stubs().will(invoke(StubCheckSocketStatus));
+    ch.bufferVecTemp_.push_back(nullptr);
+    HcommMemHandle handles[1] = { reinterpret_cast<HcommMemHandle>(0x1) };
+    EXPECT_EQ(ch.UpdateMemInfo(handles, 1), HCCL_E_TIMEOUT);
+    GlobalMockObject::verify();
+    delete fakeSock;
+    ch.socket_ = nullptr;
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_RecvSizeCoversLine231)
+{
+    g_checkSocketCallCount = 0;
+    g_checkSocketFailAt = 2;
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+    auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
+    ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock);
+    MOCKER_CPP(&AicpuTsUboeChannel::Makebufs,
+        HcclResult(AicpuTsUboeChannel::*)(HcommMemHandle*, uint32_t, std::vector<std::shared_ptr<Hccl::Buffer>>&))
+        .stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsUboeChannel::BuildBuffer,
+        HcclResult(AicpuTsUboeChannel::*)(std::vector<std::shared_ptr<Hccl::Buffer>>&))
+        .stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+        .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubSendAsync));
+    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
+        .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubRecvAsync));
+    MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
+        .stubs().will(invoke(StubCheckSocketStatus));
+    ch.bufferVecTemp_.push_back(nullptr);
+    HcommMemHandle handles[1] = { reinterpret_cast<HcommMemHandle>(0x1) };
+    EXPECT_EQ(ch.UpdateMemInfo(handles, 1), HCCL_E_TIMEOUT);
+    GlobalMockObject::verify();
+    delete fakeSock;
+    ch.socket_ = nullptr;
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_SendDataCoversLine235)
+{
+    g_checkSocketCallCount = 0;
+    g_checkSocketFailAt = 3;
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+    auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
+    ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock);
+    MOCKER_CPP(&AicpuTsUboeChannel::Makebufs,
+        HcclResult(AicpuTsUboeChannel::*)(HcommMemHandle*, uint32_t, std::vector<std::shared_ptr<Hccl::Buffer>>&))
+        .stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsUboeChannel::BuildBuffer,
+        HcclResult(AicpuTsUboeChannel::*)(std::vector<std::shared_ptr<Hccl::Buffer>>&))
+        .stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+        .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubSendAsync));
+    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
+        .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubRecvAsync));
+    MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
+        .stubs().will(invoke(StubCheckSocketStatus));
+    ch.bufferVecTemp_.push_back(nullptr);
+    HcommMemHandle handles[1] = { reinterpret_cast<HcommMemHandle>(0x1) };
+    EXPECT_EQ(ch.UpdateMemInfo(handles, 1), HCCL_E_TIMEOUT);
+    GlobalMockObject::verify();
+    delete fakeSock;
+    ch.socket_ = nullptr;
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_RecvDataCoversLine240)
+{
+    g_checkSocketCallCount = 0;
+    g_checkSocketFailAt = 4;
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+    auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
+    ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock);
+    MOCKER_CPP(&AicpuTsUboeChannel::Makebufs,
+        HcclResult(AicpuTsUboeChannel::*)(HcommMemHandle*, uint32_t, std::vector<std::shared_ptr<Hccl::Buffer>>&))
+        .stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsUboeChannel::BuildBuffer,
+        HcclResult(AicpuTsUboeChannel::*)(std::vector<std::shared_ptr<Hccl::Buffer>>&))
+        .stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+        .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubSendAsync));
+    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
+        .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubRecvAsync));
+    MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
+        .stubs().will(invoke(StubCheckSocketStatus));
+    ch.bufferVecTemp_.push_back(nullptr);
+    HcommMemHandle handles[1] = { reinterpret_cast<HcommMemHandle>(0x1) };
+    EXPECT_EQ(ch.UpdateMemInfo(handles, 1), HCCL_E_TIMEOUT);
+    GlobalMockObject::verify();
+    delete fakeSock;
+    ch.socket_ = nullptr;
+}
