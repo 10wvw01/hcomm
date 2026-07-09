@@ -23,6 +23,44 @@ struct RaHdcAsyncInfo gHdcAsync[RA_MAX_PHY_ID_NUM] = { 0 };
 struct RaHdcInitPara gHdcAsyncInitPara = { 0 };
 struct RsPthreadInfo gRaAsyncThreadInfo = { 0 };
 
+/* 维测统计：HDC 通道建立到销毁期间的异步请求并行情况 */
+static volatile unsigned int gActiveWorkerCount = 0;
+static volatile unsigned int gTotalRequestCount = 0;
+static volatile unsigned int gParallelCount = 0;
+
+STATIC enum RaQueueType RaGetQueueType(unsigned int opcode)
+{
+    switch (opcode) {
+        /* Socket 队列 */
+        case RA_RS_SOCKET_SEND:
+        case RA_RS_SOCKET_RECV:
+        case RA_RS_SOCKET_LISTEN_START:
+        case RA_RS_SOCKET_LISTEN_STOP:
+        case RA_RS_SOCKET_CONN:
+        case RA_RS_GET_SOCKET_MEMORIZE:
+        case RA_RS_SOCKET_CLOSE:
+            return RA_QUEUE_SOCKET;
+
+        /* UB/RDMA 队列 */
+        case RA_RS_GET_EID_BY_IP:
+        case RA_RS_LMEM_REG:
+        case RA_RS_LMEM_UNREG:
+        case RA_RS_CTX_QP_CREATE:
+        case RA_RS_CTX_QP_DESTROY:
+        case RA_RS_CTX_QP_IMPORT:
+        case RA_RS_CTX_QP_UNIMPORT:
+        case RA_RS_GET_TP_INFO_LIST:
+        case RA_RS_GET_TP_ATTR:
+        case RA_RS_SET_TP_ATTR:
+        case RA_RS_CTX_QP_DESTROY_BATCH:
+            return RA_QUEUE_RDMA;
+
+        default:
+            hccp_warn("[async][pool] unknown opcode[%u], default to RDMA queue", opcode);
+            return RA_QUEUE_RDMA;
+    }
+}
+
 int RaHwAsyncInit(unsigned int chipId, pid_t pid)
 {
     int ret;
@@ -52,6 +90,17 @@ STATIC int RaHdcHandleSendPkt(unsigned int chipId, void *recvBuf, unsigned int r
 
     RsSetCtx(chipId);
 
+    struct MsgHead *recvMsgHead = (struct MsgHead *)recvBuf;
+    char threadName[16] = {0};
+    (void)prctl(PR_GET_NAME, threadName);
+    hccp_dbg("[async][pool] %s processing opcode[%u]", threadName, recvMsgHead->opcode);
+
+    __sync_fetch_and_add(&gActiveWorkerCount, 1);
+    __sync_fetch_and_add(&gTotalRequestCount, 1);
+    if (gActiveWorkerCount > 1) {
+        __sync_fetch_and_add(&gParallelCount, 1);
+    }
+
     ret = RaHandle(&gHdcAsync[chipId].opSec, recvBuf, recvLen, (char **)&sendBuf, &sendLen, &closeSession);
     if (ret != 0) {
         hccp_err("ra_handle failed, ret:%d", ret);
@@ -72,6 +121,7 @@ err:
     free(sendBuf);
     sendBuf = NULL;
 out:
+    __sync_fetch_and_sub(&gActiveWorkerCount, 1);
     return ret;
 }
 
@@ -93,7 +143,9 @@ STATIC void RaAsyncHandlePkt(unsigned int chipId, void *recvBuf, unsigned int re
     }
 
     // handle other opcode: generate task and process the msg with work thread
-    RaHdcPoolAddTask(gHdcAsync[chipId].pool, RaHdcHandleSendPkt, chipId, recvBuf, recvLen);
+    enum RaQueueType queueType = RaGetQueueType(recvMsgHead->opcode);
+    hccp_dbg("[async][pool] opcode[%u] -> queue[%u]", recvMsgHead->opcode, queueType);
+    RaHdcPoolAddTask(gHdcAsync[chipId].pools[queueType], RaHdcHandleSendPkt, chipId, recvBuf, recvLen);
 }
 
 STATIC void *RaAsyncPthread(void *arg)
@@ -195,8 +247,10 @@ STATIC void RaHwAsyncHdcInit(void *arg)
 
 void RaHwAsyncDeinit(void)
 {
+   pthread_mutex_destroy(&gHdcAsync[gHdcAsyncInitPara.chipId].opSec.mutex);
    pthread_mutex_destroy(&gHdcAsync[gHdcAsyncInitPara.chipId].sendMutex);
    pthread_mutex_destroy(&gHdcAsyncInitPara.mutex);
+   hccp_err("[async][pool] deinit: total requests[%u], parallel[%u]", gTotalRequestCount, gParallelCount);
 }
 
 int RaRsAsyncHdcSessionConnect(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvBufLen)
@@ -206,6 +260,7 @@ int RaRsAsyncHdcSessionConnect(char *inBuf, char *outBuf, int *outLen, int *opRe
     unsigned int phyId = 0;
     pthread_t tidp;
     int ret;
+    int result = 0;
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpAsyncHdcConnectData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
@@ -214,21 +269,28 @@ int RaRsAsyncHdcSessionConnect(char *inBuf, char *outBuf, int *outLen, int *opRe
     HCCP_CHECK_PARAM_LEN_RET_HOST(asyncData->txData.threadNum, 0, MAX_POOL_THREAD_NUM, opResult);
 
     phyId = gHdcAsyncInitPara.chipId;
-    gHdcAsync[phyId].pool = RaHdcPoolCreate(asyncData->txData.queueSize, asyncData->txData.threadNum);
-    if (gHdcAsync[phyId].pool == NULL) {
-        hccp_err("ra_hdc_pool_create failed, queueSize:%u threadNum:%u phyId:%u",
-            asyncData->txData.queueSize, asyncData->txData.threadNum, asyncData->txData.phyId);
-        *opResult = -ESYSFUNC;
-        return 0;
+    unsigned int queueType;
+    for (queueType = 0; queueType < RA_QUEUE_TYPE_NUM; queueType++) {
+        gHdcAsync[phyId].pools[queueType] = RaHdcPoolCreate(asyncData->txData.queueSize,
+            RA_WORKER_NUM_PER_POOL, queueType);
+        if (gHdcAsync[phyId].pools[queueType] == NULL) {
+            hccp_err("ra_hdc_pool_create failed, queueType:%u, phyId:%u", queueType, phyId);
+            result = -ESYSFUNC;
+            goto cleanup_pools;
+        }
     }
+
+    hccp_info("[async][pool] created %u pools, %u workers each", RA_QUEUE_TYPE_NUM, RA_WORKER_NUM_PER_POOL);
+
+    gActiveWorkerCount = 0;
+    gTotalRequestCount = 0;
+    gParallelCount = 0;
 
     ret = pthread_create(&tidp, NULL, (void *)RaHwAsyncHdcInit, NULL);
     if (ret != 0) {
         hccp_err("Create pthread failed, ret(%d)", ret);
-        *opResult = -ESYSFUNC;
-        RaHdcPoolDestroy(gHdcAsync[phyId].pool);
-        gHdcAsync[phyId].pool = NULL;
-        return 0;
+        result = -ESYSFUNC;
+        goto cleanup_pools;
     }
 
     // will block until time out: RA_THREAD_TRY_TIME * RA_THREAD_SLEEP_TIME us
@@ -239,16 +301,24 @@ int RaRsAsyncHdcSessionConnect(char *inBuf, char *outBuf, int *outLen, int *opRe
 
     if (gHdcAsyncInitPara.hdcFlag == 0 || timeout <= 0) {
         hccp_err("HDC server thread create timeout, flag %d, timeout %d", gHdcAsyncInitPara.hdcFlag, timeout);
-        *opResult = -ESRCH;
-        RaHdcPoolDestroy(gHdcAsync[phyId].pool);
-        gHdcAsync[phyId].pool = NULL;
-        return 0;
+        result = -ESRCH;
+        goto cleanup_pools;
     }
 
     /* 注册 memorize 回传回调（rdma_service 层建链完成时经此回传 host） */
     RsMemorizeRegisterSendCallback(RaMemorizeSendCallback);
 
     *opResult = 0;
+    return 0;
+
+cleanup_pools:
+    for (unsigned int i = 0; i < RA_QUEUE_TYPE_NUM; i++) {
+        if (gHdcAsync[phyId].pools[i] != NULL) {
+            RaHdcPoolDestroy(gHdcAsync[phyId].pools[i]);
+            gHdcAsync[phyId].pools[i] = NULL;
+        }
+    }
+    *opResult = result;
     return 0;
 }
 
@@ -274,8 +344,12 @@ int RaRsAsyncHdcSessionClose(char *inBuf, char *outBuf, int *outLen, int *opResu
     }
 
     phyId = gHdcAsyncInitPara.chipId;
-    RaHdcPoolDestroy(gHdcAsync[phyId].pool);
-    gHdcAsync[phyId].pool = NULL;
+    for (unsigned int i = 0; i < RA_QUEUE_TYPE_NUM; i++) {
+        RaHdcPoolDestroy(gHdcAsync[phyId].pools[i]);
+        gHdcAsync[phyId].pools[i] = NULL;
+    }
+    hccp_info("[async][pool] destroyed %u pools", RA_QUEUE_TYPE_NUM);
+    hccp_err("[async][pool] close: total requests[%u], parallel[%u]", gTotalRequestCount, gParallelCount);
     *opResult = 0;
     return 0;
 }
