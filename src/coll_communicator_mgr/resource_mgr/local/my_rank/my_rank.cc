@@ -724,8 +724,13 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
     if (devType == DevType::DEV_TYPE_950) {
-        CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(
-            channelDescs, hcommDescs, channelNum, newChannels_, collCommConfigConsistency_, engine));
+        auto startConsistency = std::chrono::steady_clock::now();
+        CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(channelDescs, hcommDescs, channelNum,
+            collCommConfigConsistency_, commTag));
+        auto endConsistency = std::chrono::steady_clock::now();
+        auto durationConsistency = std::chrono::duration_cast<std::chrono::microseconds>(endConsistency - startConsistency).count();
+        HCCL_RUN_INFO("[MyRank][CreateChannels] BatchExchangeAndCheckConsistency Time Elapsed [%llu]us, channelNum [%u]",
+            durationConsistency, channelNum);
     }
 
     // 添加初始化时进行填表
