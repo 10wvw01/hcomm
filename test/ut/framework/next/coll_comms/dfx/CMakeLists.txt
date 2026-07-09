@@ -29,6 +29,7 @@ target_include_directories(profiling_handler_real PRIVATE
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/resource_manager/notify
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/resource_manager/socket
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/service/one_sided_service
+    ${JSON_INCLUDE_DIR}
 )
 
 target_compile_definitions(profiling_handler_real PRIVATE
