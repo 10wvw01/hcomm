@@ -132,6 +132,7 @@ set(orion_list
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/common/tp_qos.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/rank_consistency_checker_v2.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/common/checkcrc.cc
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/dfx/profiling/profiling_handler.cc
 )
 
 set(hccl_list
