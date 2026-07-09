@@ -22,7 +22,7 @@
 #include "ra_comm.h"
 #include "ra_hdc_lite.h"
 #include "ra_rs_err.h"
-#include "ra_rs_opcode.h"
+#include "ra_rs_comm.h"
 #include "ra_hdc_async.h"
 
 struct HdcInfo gRaHdc[RA_MAX_PHY_ID_NUM] = {0};
