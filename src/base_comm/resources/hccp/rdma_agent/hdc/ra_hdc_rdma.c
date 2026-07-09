@@ -260,6 +260,7 @@ int RaHdcQpCreateWithCQWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAt
     cap.max_recv_wr = extAttrs->qpAttr.cap.max_recv_wr;
     cap.max_send_sge = extAttrs->qpAttr.cap.max_send_sge;
     cap.max_recv_sge = extAttrs->qpAttr.cap.max_recv_sge;
+
     ret = RaHdcLiteQpCreateWithCQ(rdmaHandle, qpHdc, &cap,
         RaHdcLiteFindTypicalCq(phyId, sendCqn), RaHdcLiteFindTypicalCq(phyId, recvCqn),
         sendCqn, recvCqn);
@@ -470,7 +471,7 @@ int RaHdcTypicalCqCreate(struct RaRdmaHandle *rdmaHandle, unsigned int cqDepth, 
     cqHdc->rdmaHandle = rdmaHandle;
     cqHdc->rdmaOps = rdmaHandle->rdmaOps;
 
-    if (rdmaHandle->supportLite != 0) {
+    if (rdmaHandle->supportLite != LITE_NOT_SUPPORT) {
         struct rdma_lite_cq *liteCq = NULL;
         ret = RaHdcLiteCqCreate(rdmaHandle, cqDepth, &cqCreateData, &liteCq);
         if (ret) {
