@@ -16,16 +16,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
-#include <unordered_set>
 #include <vector>
-#include "hccl/hccl_types.h"
-#include "hccl/base.h"
-#include "hccl_mem_defs.h"
-#include "acl/acl_rt.h"
-#include "socket_manager.h"
-#include "hcomm_res_defs.h"
-#include "manager_common.h"
-#include "hdc_pub.h"
 #include "my_rank.h"
 #include "rank_graph.h"
 #include "comm_config_pub.h"
