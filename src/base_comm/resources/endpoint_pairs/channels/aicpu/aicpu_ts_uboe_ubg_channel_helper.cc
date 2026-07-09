@@ -508,11 +508,13 @@ std::vector<char> AicpuTsUboeUbgChannelHelper::GetUniqueIdV2()
     auto rmtNotifyUniqueIds = GetRmtBufferUniqueIds(rmtNotifyVec_, UboeRmtBufType::NOTIFY);
     binaryStream << rmtNotifyUniqueIds;
 
+    LocalBufferVec locBufferVec;
+    locBufferVec.reserve(commonRes_.bufferVec.size());
     for (auto &it : commonRes_.bufferVec) {
-        locBufferVec_.emplace_back(reinterpret_cast<Hccl::LocalUbRmaBuffer *>(it));
+        locBufferVec.emplace_back(reinterpret_cast<Hccl::LocalUbRmaBuffer *>(it));
     }
 
-    auto locBufferUniqueIds = GetLocBufferUniqueIds(locBufferVec_, UboeRmtBufType::BUFFER);
+    auto locBufferUniqueIds = GetLocBufferUniqueIds(locBufferVec, UboeRmtBufType::BUFFER);
     binaryStream << locBufferUniqueIds;
 
     auto rmtBufferUniqueIds = GetRmtBufferUniqueIds(rmtBufferVec_, UboeRmtBufType::BUFFER);

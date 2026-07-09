@@ -259,6 +259,12 @@ TEST_F(AicpuTsUboeChannelTest, Ut_H2DResPack_Packs_Data) {
     std::vector<char> out{};
     HcclResult ret = ch.H2DResPack(out);
     EXPECT_EQ(ret, HCCL_SUCCESS);
+    size_t firstPackSize = out.size();
+
+    std::vector<char> secondOut{};
+    ret = ch.H2DResPack(secondOut);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(secondOut.size(), firstPackSize);
 
     delete fakeSock;
 }

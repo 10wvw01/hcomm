@@ -122,7 +122,6 @@ protected:
 
     RemoteBufferVec rmtNotifyVec_;
     RemoteBufferVec rmtBufferVec_;
-    LocalBufferVec  locBufferVec_;
     std::vector<char> recvData_{};
     std::vector<char> recvFinishMsg_{};
     std::vector<char> sendData_{};
