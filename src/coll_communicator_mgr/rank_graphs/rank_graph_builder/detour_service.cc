@@ -216,16 +216,16 @@ void SetDetourTable4P(const std::set<u32>                                       
                       unordered_map<LocalId, unordered_map<LocalId, vector<LocalId>>> &detourTable)
 {
     if (tableIdSet == std::set<u32>{0, 1, 2, 3}) { // tableId必须为 0 1 2 3，才能使用DETOUR4PTABLE_0123绕路
-        detourTable = DETOUR_4P_TABLE_0123;
+        detourTable = GetDetour4PTable0123();
         HCCL_DEBUG("[DetourService] selected detour table is DETOUR4PTABLE_0123");
     } else if (tableIdSet == std::set<u32>{4, 5, 6, 7}) { // tableId必须为 4 5 6 7，才能使用DETOUR4PTABLE_4567绕路
-        detourTable = DETOUR_4P_TABLE_4567;
+        detourTable = GetDetour4PTable4567();
         HCCL_DEBUG("[DetourService] selected detour table is DETOUR4PTABLE_4567");
     } else if (tableIdSet == std::set<u32>{0, 2, 4, 6}) { // tableId必须为 0 2 4 6，才能使用DETOUR4PTABLE_0246绕路
-        detourTable = DETOUR_4P_TABLE_0246;
+        detourTable = GetDetour4PTable0246();
         HCCL_DEBUG("[DetourService] selected detour table is DETOUR4PTABLE_0246");
     } else if (tableIdSet == std::set<u32>{1, 3, 5, 7}) { // tableId必须为 1 3 5 7，才能使用DETOUR4PTABLE_1357绕路
-        detourTable = DETOUR_4P_TABLE_1357;
+        detourTable = GetDetour4PTable1357();
         HCCL_DEBUG("[DetourService] selected detour table is DETOUR4PTABLE_1357");
     } else {
         HCCL_WARNING("no matched detourTable found");
@@ -237,10 +237,10 @@ void SetDetourTable2P(const std::set<u32>                                       
 {
     if (tableIdSet == std::set<u32>{0, 1} || tableIdSet == std::set<u32>{2, 3} || 
         tableIdSet == std::set<u32>{4, 5} || tableIdSet == std::set<u32>{6, 7}) {
-        detourTable = DETOUR_2P_TABLE_01;
+        detourTable = GetDetour2PTable01();
     } else if (tableIdSet == std::set<u32>{0, 4} || tableIdSet == std::set<u32>{1, 5} ||
         tableIdSet == std::set<u32>{2, 6} || tableIdSet == std::set<u32>{3, 7}) {
-        detourTable = DETOUR_2P_TABLE_04;
+        detourTable = GetDetour2PTable04();
     } else {
         HCCL_WARNING("[DetourService][%s]no matched detourTable found", __func__);
     }

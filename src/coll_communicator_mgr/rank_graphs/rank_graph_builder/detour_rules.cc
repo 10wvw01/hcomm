@@ -134,4 +134,34 @@ const std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalI
         {7, {{3, {6}}}},
         {7, {{5, {0}}}}};
 
+const std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalId>>> &GetDetour2PTable01()
+{
+    return DETOUR_2P_TABLE_01;
+}
+
+const std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalId>>> &GetDetour2PTable04()
+{
+    return DETOUR_2P_TABLE_04;
+}
+
+const std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalId>>> &GetDetour4PTable0123()
+{
+    return DETOUR_4P_TABLE_0123;
+}
+
+const std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalId>>> &GetDetour4PTable4567()
+{
+    return DETOUR_4P_TABLE_4567;
+}
+
+const std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalId>>> &GetDetour4PTable0246()
+{
+    return DETOUR_4P_TABLE_0246;
+}
+
+const std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalId>>> &GetDetour4PTable1357()
+{
+    return DETOUR_4P_TABLE_1357;
+}
+
 } // namespace Hccl

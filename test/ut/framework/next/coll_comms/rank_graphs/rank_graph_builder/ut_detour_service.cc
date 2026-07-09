@@ -31,16 +31,16 @@ TEST_F(DetourServiceTest, Ut_SetDetourTable4P_When_MatchedTableIds_Expect_Select
     std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalId>>> detourTable;
 
     SetDetourTable4P({0, 1, 2, 3}, detourTable);
-    EXPECT_EQ(DETOUR_4P_TABLE_0123, detourTable);
+    EXPECT_EQ(GetDetour4PTable0123(), detourTable);
 
     SetDetourTable4P({4, 5, 6, 7}, detourTable);
-    EXPECT_EQ(DETOUR_4P_TABLE_4567, detourTable);
+    EXPECT_EQ(GetDetour4PTable4567(), detourTable);
 
     SetDetourTable4P({0, 2, 4, 6}, detourTable);
-    EXPECT_EQ(DETOUR_4P_TABLE_0246, detourTable);
+    EXPECT_EQ(GetDetour4PTable0246(), detourTable);
 
     SetDetourTable4P({1, 3, 5, 7}, detourTable);
-    EXPECT_EQ(DETOUR_4P_TABLE_1357, detourTable);
+    EXPECT_EQ(GetDetour4PTable1357(), detourTable);
 }
 
 TEST_F(DetourServiceTest, Ut_SetDetourTable2P_When_MatchedTableIds_Expect_SelectExpectedTable)
@@ -48,8 +48,8 @@ TEST_F(DetourServiceTest, Ut_SetDetourTable2P_When_MatchedTableIds_Expect_Select
     std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalId>>> detourTable;
 
     SetDetourTable2P({0, 1}, detourTable);
-    EXPECT_EQ(DETOUR_2P_TABLE_01, detourTable);
+    EXPECT_EQ(GetDetour2PTable01(), detourTable);
 
     SetDetourTable2P({0, 4}, detourTable);
-    EXPECT_EQ(DETOUR_2P_TABLE_04, detourTable);
+    EXPECT_EQ(GetDetour2PTable04(), detourTable);
 }
