@@ -15,10 +15,12 @@
 #include <vector>
 #include <string>
 #include <map>
+#include <memory>
 #include <hccl/hccl_types.h>
 #include <hccl/hccl_launch.h>
 #include "acl/acl_base_rt.h"
 #include "hcomm_res_defs.h"
+#include "task_info.h"
 
 constexpr int32_t MAX_P2P_TASK_NUM = 2048;
 
@@ -36,6 +38,7 @@ struct HcclP2pTask {
     HcclKernelFuncInfo funcInfo;
     uint8_t args[P2P_MAX_ARG_SIZE];
     uint32_t argSize;
+    std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfo;
 };
 
 struct HcclP2pSendRecvQueue {

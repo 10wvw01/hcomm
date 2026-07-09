@@ -140,8 +140,20 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
 }
 
 static HcclResult LaunchGroupP2pExec(HcclComm comm, aclrtStream unfoldStream, const HcclKernelFuncInfo *funcInfo,
-    const void *funcArgs, uint32_t argSize, ThreadHandle sendRecvThread)
+    const void *funcArgs, uint32_t argSize, ThreadHandle sendRecvThread,
+    const std::shared_ptr<Hccl::DfxOpInfo> &dfxOpInfo)
 {
+    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    CollComm *collComm = hcclComm->GetCollComm();
+    if (collComm != nullptr && dfxOpInfo != nullptr) {
+        HcclCommDfx *hcclCommDfx = collComm->GetHcclCommDfx();
+        if (hcclCommDfx != nullptr) {
+            Hccl::MirrorTaskManager *mirrorTaskMgr = hcclCommDfx->GetMirrorTaskManager();
+            if (mirrorTaskMgr != nullptr) {
+                mirrorTaskMgr->SetCurrDfxOpInfo(dfxOpInfo);
+            }
+        }
+    }
     uint64_t beginTime = HcommGetProfilingSysCycleTime();
     CHK_RET(LaunchP2pExec(comm, unfoldStream, funcInfo, funcArgs, argSize, sendRecvThread));
     std::string kernelNameCStr(funcInfo->kernelFuncName);
@@ -299,6 +311,13 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const 
         memcpy_s(task.args, P2P_MAX_ARG_SIZE, args, argSize);
         task.argSize = argSize;
         task.usrStream = userStream;
+        HcclCommDfx *hcclCommDfx = collComm->GetHcclCommDfx();
+        if (hcclCommDfx != nullptr) {
+            Hccl::MirrorTaskManager *mirrorTaskMgr = hcclCommDfx->GetMirrorTaskManager();
+            if (mirrorTaskMgr != nullptr) {
+                task.dfxOpInfo = mirrorTaskMgr->GetCurrDfxOpInfo();
+            }
+        }
         CHK_RET(collComm->groupScheduleMgr->AppendGroupP2pTask(comm, task, opInfo->p2p));
         return HCCL_SUCCESS;
     }
@@ -357,12 +376,14 @@ HcclResult groupLaunchA5()
         for (size_t sendIdx = 0, recvIdx = 0; sendIdx < sortedSendQue.size() || recvIdx < sortedRecvQue.size();) {
             if (sendIdx < sortedSendQue.size()) {
                 CHK_RET(LaunchGroupP2pExec(comm, sortedSendQue[sendIdx].stream, &sortedSendQue[sendIdx].funcInfo,
-                    sortedSendQue[sendIdx].args, sortedSendQue[sendIdx].argSize, aicpuSendThread));
+                    sortedSendQue[sendIdx].args, sortedSendQue[sendIdx].argSize, aicpuSendThread,
+                    sortedSendQue[sendIdx].dfxOpInfo));
                 sendIdx++;
             }
             if (recvIdx < sortedRecvQue.size()) {
                 CHK_RET(LaunchGroupP2pExec(comm, sortedRecvQue[recvIdx].stream, &sortedRecvQue[recvIdx].funcInfo,
-                    sortedRecvQue[recvIdx].args, sortedRecvQue[recvIdx].argSize, aicpuRecvThread));
+                    sortedRecvQue[recvIdx].args, sortedRecvQue[recvIdx].argSize, aicpuRecvThread,
+                    sortedRecvQue[recvIdx].dfxOpInfo));
                 recvIdx++;
             }
         }
