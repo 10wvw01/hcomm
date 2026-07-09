@@ -120,8 +120,6 @@ HcclResult HcclChannelGetHcclBuffer(HcclComm comm, ChannelHandle channel, void *
     return HCCL_SUCCESS;
 }
 
-// G.STD.02 豁免说明：char*** 为对外 C ABI 出参，透传底层 HcommChannelGetRemoteMems 返回的 Channel 内存，
-// 调用方只读、生命周期归底层管理，不可改 std::string（否则破坏内存所有权契约）。见工单豁免。
 HcclResult HcclChannelGetRemoteMems(HcclComm comm, ChannelHandle channel, uint32_t *memNum, CommMem **remoteMems,
     char ***memTags)
 {

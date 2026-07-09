@@ -845,8 +845,6 @@ HcclResult MyRank::ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum,
     if (*memNum > 0) {
         CHK_PTR_NULL(*remoteMem);
         CHK_PTR_NULL(rawTags);
-        // 单点只读拷贝：char* → std::string。rawTags 内存归底层 Channel 所有，不释放。
-        // nullptr tag 映射为空串，保持与 remoteMems 下标一一对应（下游按 empty() 跳过）。
         memTags.reserve(*memNum);
         for (uint32_t i = 0; i < *memNum; ++i) {
             memTags.emplace_back(rawTags[i] == nullptr ? "" : rawTags[i]);

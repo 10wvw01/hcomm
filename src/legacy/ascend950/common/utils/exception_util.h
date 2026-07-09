@@ -119,8 +119,6 @@
 
 namespace Hccl {
 
-// THROW 必定通过 throw 退出，标注 [[noreturn]] 以便静态分析器识别调用后不可达，
-// 同时让编译器获得 noreturn 优化机会。C++11 属性，本项目 C++14 可用。
 template <typename EXCEPTION> [[noreturn]] inline void THROW(const std::string &msg)
 {
     HCCL_ERROR("%s", msg.c_str());
