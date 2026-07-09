@@ -131,7 +131,7 @@ HcclResult CommAddrTypeToHcclAddressType(CommAddrType commAddrType, HcclAddressT
             hcclAddressType = HCCL_ADDR_TYPE_IP_V6;
             break;
         default:
-            HCCL_ERROR("[%s] Invaild CommAddrType[%u]", __func__, commAddrType);
+            HCCL_ERROR("[%s] Invalid CommAddrType[%u]", __func__, commAddrType);
             return HCCL_E_NOT_FOUND;
     }
     return HCCL_SUCCESS;
