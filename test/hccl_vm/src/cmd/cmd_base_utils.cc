@@ -11,6 +11,7 @@
 #include "cmd_base_utils.h"
 #include <algorithm>
 #include <cerrno>
+#include <atomic>
 #include <chrono>
 #include <CLI11.hpp>
 #include <cstdint>
@@ -35,10 +36,12 @@
 #include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
+#include <unordered_set>
 #include <vector>
 
 #include "topo_ascend_cluster_parser.h"
 #include "cmd_base.h"
+#include "cmd_base_utils_internal.h"
 #include "store_dump_shm_data.h"
 #include "store_sim_comm_pool_policy.h"
 #include "store_sim_run_mode.h"
@@ -54,13 +57,21 @@
 #include "yaml-cpp/yaml.h"
 
 using namespace HcclSim; 
-namespace fs = std::filesystem; 
+namespace fs = std::filesystem;
+
+static std::atomic<bool> g_serverListenFlag{false};
+static std::atomic<bool> g_runnerListenFlag{false};
+static std::thread *g_serverThread = nullptr;
+static std::thread *g_runnerThread = nullptr;
 
 static std::string MakeDataBackupTimestamp();
 static void BackupAivTaskFiles(const fs::path &backupDir);
 
 const std::string HVM_BASH_ENV_KEY = "_HVM_BASH_ENV_PATH"; 
-const std::string g_binDir = GetBinLocation(); 
+const std::string g_binDir = GetBinLocation();
+static void StopListenThreads();
+static void ArchiveLogsAndData();
+
 // 定义队列名称和大小配置 
 const char* MQ_REQ_NAME = "host_mq_request"; 
 const char* MQ_RESP_NAME = "host_mq_response"; 
@@ -192,15 +203,133 @@ private:
     mqd_t mq_ {static_cast<mqd_t>(-1)}; 
 }; 
 
-static bool IsBinDumpDisabled() 
+template <typename Mutex> 
+class ScopedMutexLock { 
+public: 
+    explicit ScopedMutexLock(Mutex &mutex) : mutex_(mutex) 
+    { 
+        mutex_.lock(); 
+    } 
+
+    ~ScopedMutexLock() 
+    { 
+        mutex_.unlock(); 
+    } 
+
+    ScopedMutexLock(const ScopedMutexLock &) = delete; 
+    ScopedMutexLock &operator=(const ScopedMutexLock &) = delete; 
+
+private: 
+    Mutex &mutex_; 
+}; 
+
+bool IsAivExpansionModeEnabled() 
+{ 
+    const char *expansionMode = std::getenv("HCCL_OP_EXPANSION_MODE"); 
+    return expansionMode != nullptr && std::string(expansionMode) == "AIV"; 
+} 
+
+bool IsBinDumpDisabled() 
 { 
     const char *env = std::getenv("HCCL_VM_SKIP_BIN_DUMP"); 
     return env != nullptr && std::string(env) == "1"; 
 } 
 
-static bool StartsWith(const std::string &value, const std::string &prefix) 
+bool StartsWith(const std::string &value, const std::string &prefix) 
 { 
     return value.rfind(prefix, 0) == 0; 
+} 
+
+bool EndsWith(const std::string &value, const std::string &suffix) 
+{ 
+    if (value.size() < suffix.size()) { 
+        return false; 
+    } 
+    return value.compare(value.size() - suffix.size(), suffix.size(), suffix) == 0; 
+} 
+
+bool TryParseAivRankIdFromTaskFileName(const std::string &fileName, uint32_t &rankId) 
+{ 
+    static const std::string prefix = "hcclvm_aiv_rank"; 
+    static const std::string suffix = "_task.json"; 
+    static const std::string launchMarker = "_launch"; 
+
+    if (!StartsWith(fileName, prefix) || !EndsWith(fileName, suffix)) { 
+        return false; 
+    } 
+
+    const size_t rankBegin = prefix.size(); 
+    const size_t rankEnd = fileName.size() - suffix.size(); 
+    if (rankBegin >= rankEnd) { 
+        return false; 
+    } 
+
+    const std::string middleText = fileName.substr(rankBegin, rankEnd - rankBegin); 
+    const size_t launchPos = middleText.find(launchMarker); 
+    if (launchPos == std::string::npos) { 
+        return false; 
+    } 
+
+    const std::string rankIdText = middleText.substr(0, launchPos); 
+    const std::string launchIndexText = middleText.substr(launchPos + launchMarker.size()); 
+    if (rankIdText.empty() || launchIndexText.empty()) { 
+        return false; 
+    } 
+
+    for (char ch : rankIdText) { 
+        if (ch < '0' || ch > '9') { 
+            return false; 
+        } 
+    } 
+    for (char ch : launchIndexText) { 
+        if (ch < '0' || ch > '9') { 
+            return false; 
+        } 
+    } 
+
+    rankId = static_cast<uint32_t>(std::stoul(rankIdText)); 
+    return true; 
+} 
+
+HcclVmResult ValidateAivTaskJsonByRank(const std::vector<sim::Rank> &allRank) 
+{ 
+    const std::string &installDir = InstallPath::GetHcclVmInstallAbsPath();
+
+    if (allRank.empty()) { 
+        return HcclVmResult::HCCL_SIM_HOST_SUCCESS_CMD; 
+    } 
+
+    const fs::path dataDir = fs::path(InstallPath::ResolveToInstallRoot("data")); 
+    std::error_code ec; 
+    if (!fs::exists(dataDir, ec) || ec || !fs::is_directory(dataDir, ec)) { 
+        HCCL_VM_ERROR("AIV data directory is missing: {}", dataDir.string()); 
+        return HcclVmResult::HCCL_SIM_HOST_ERROR_CMD; 
+    } 
+
+    std::unordered_set<uint32_t> existingRanks; 
+    for (const auto &entry : fs::directory_iterator(dataDir, ec)) { 
+        if (ec) { 
+            HCCL_VM_ERROR("failed to iterate AIV data directory: {}", dataDir.string()); 
+            return HcclVmResult::HCCL_SIM_HOST_ERROR_CMD; 
+        } 
+        if (!entry.is_regular_file()) { 
+            continue; 
+        } 
+
+        uint32_t rankId = 0; 
+        if (TryParseAivRankIdFromTaskFileName(entry.path().filename().string(), rankId)) { 
+            existingRanks.insert(rankId); 
+        } 
+    } 
+
+    for (const auto &rank : allRank) { 
+        if (existingRanks.find(rank.rank_id) == existingRanks.end()) { 
+            HCCL_VM_ERROR("missing AIV task json file for rank {}", rank.rank_id); 
+            return HcclVmResult::HCCL_SIM_HOST_ERROR_CMD; 
+        } 
+    } 
+
+    return HcclVmResult::HCCL_SIM_HOST_SUCCESS_CMD; 
 } 
 
 std::string GetBinLocation() { 
@@ -430,14 +559,54 @@ HcclVmResult InitHvmCommEnv(const TopoMeta& topoMeta, const std::string& configF
     return HcclVmResult::HCCL_SIM_HOST_SUCCESS_CMD; 
 } 
 
+static void StopListenThreads()
+{
+    g_serverListenFlag.store(false);
+    g_runnerListenFlag.store(false);
+
+    try {
+        PosixMessageQueue wakeup(MQ_REQ_NAME, O_WRONLY | O_NONBLOCK);
+        wakeup.Send("", 1, 0);
+    } catch (...) {
+    }
+
+    if (g_serverThread && g_serverThread->joinable()) {
+        g_serverThread->join();
+    }
+    if (g_runnerThread && g_runnerThread->joinable()) {
+        g_runnerThread->join();
+    }
+
+    delete g_serverThread;
+    delete g_runnerThread;
+    g_serverThread = nullptr;
+    g_runnerThread = nullptr;
+}
+ 	 
+static void ArchiveLogsAndData()
+{
+    const std::string& installRoot = InstallPath::GetHcclVmInstallAbsPath();
+    if (installRoot.empty()) {
+        return;
+    }
+    std::string archiveScript = installRoot + "/script/archive.sh";
+    if (access(archiveScript.c_str(), F_OK) != 0) {
+        return;
+    }
+    int status = system(("bash " + archiveScript).c_str());
+    if (status != 0) {
+        HCCL_VM_WARN("archive.sh exited with code {:d}", status);
+    }
+}
+
 HcclVmResult HcclVmExit() 
 { 
     // hccl-vm 退出清除所有使用资源 
+    StopListenThreads();
     HCCL_VM_INFO("start Destroy SharedMemory."); 
 
     RemoveMessageQueue(MQ_REQ_NAME); 
     RemoveMessageQueue(MQ_RESP_NAME); 
-    // SHMManager::DestroyShm(); 
     HcclPluginManager &pluginManager = HcclPluginManager::GetInstance(); 
     auto ret = pluginManager.StopAllPlugins(); 
 
@@ -445,14 +614,12 @@ HcclVmResult HcclVmExit()
     BackupAivTaskFiles(backupDir);
 
     HCCL_VM_INFO("start Destroy ALL Resources.");
-    // 仅校验模式才解除主进程对复用区 HcclCommPool 的映射，普通模式从未建池。
-    // 这里只解主进程自己这一份，共享内存文件何时真正删除由跨进程引用计数决定，
-    // rank 还在用时不会删；异常退出未走到这里的，由下面的 rm 兜底删除。
     if (sim::IsCheckOnlyMode()) {
         sim::MemoryManager::GetInstance().FreeMemByName(sim::CommPoolPolicy::kPoolName);
     }
     int ret1 = system("sudo rm -fr /dev/shm/* 2>/dev/null");
-
+    FlushLog();
+ 	ArchiveLogsAndData();
     return ret; 
 } 
 
@@ -562,13 +729,11 @@ HcclVmResult ShowCurrentLogLevel() {
 HcclVmResult StartHvmCmd() { 
     // 初始化HOST通信队列 
     RemoveMessageQueue(MQ_REQ_NAME); 
-    RemoveMessageQueue(MQ_RESP_NAME); 
-    // 启动监听线程 
-    std::thread server(ServerListen); 
-    server.detach(); 
-    std::thread runner(RunnerListen); 
-    runner.detach(); 
-
+    RemoveMessageQueue(MQ_RESP_NAME);
+    // 启动监听线程  
+    g_serverThread = new std::thread(ServerListen); 
+ 	g_runnerThread = new std::thread(RunnerListen);
+    
     // Child Process(Bash) 
     // 劫持库存在性判断 
     std::string hcclVmbin = InstallPath::ResolveToInstallRoot("bin/hccl-vm");
@@ -621,8 +786,8 @@ HcclVmResult StartHvmCmd() {
     // Fork Bash 
     pid_t pid = fork(); 
     if (pid == -1) { 
-        auto ret = HcclVmExit();
         HCCL_VM_ERROR("fork failed: {}", std::strerror(errno));
+        auto ret = HcclVmExit(); 
         close(pipefds[0]); 
         return (ret == HcclVmResult::HCCL_SIM_HOST_SUCCESS_CMD) ? HcclVmResult::HCCL_SIM_HOST_ERROR_CMD : ret; 
     } else if (pid == 0) { 
@@ -637,8 +802,8 @@ HcclVmResult StartHvmCmd() {
         // 等待 bash 结束 (阻塞等待，保持Host存活) 
         int status; 
         waitpid(pid, &status, 0);
-        auto ret = HcclVmExit(); 
         HCCL_VM_INFO("Shell exited. Host shutting down."); 
+        auto ret = HcclVmExit();
     } 
     return HcclVmResult::HCCL_SIM_HOST_SUCCESS_CMD; 
 } 
@@ -668,17 +833,21 @@ void StartHostClient(int argc, char *argv[]) {
 } 
 
 void ServerListen() { 
-    // 创建队列 
+    // 创建队列
+    g_serverListenFlag.store(true); 
     mq_attr attr = MakeMessageQueueAttr(); 
     PosixMessageQueue mqReq(MQ_REQ_NAME, O_CREAT | O_EXCL | O_RDWR, &attr); 
     PosixMessageQueue mqResp(MQ_RESP_NAME, O_CREAT | O_EXCL | O_RDWR, &attr); 
     HCCL_VM_INFO("HOST Server listening..."); 
 
-    while(true) { 
+    while(g_serverListenFlag.load()) { 
         char buffer[MAX_MSG_SIZE]; 
         unsigned int priority = 0; 
-        // 阻塞等待请求 (Receive) 
-        ssize_t recvdSize = mqReq.Receive(&buffer, MAX_MSG_SIZE, &priority); 
+        ssize_t recvdSize = -1;
+ 	    timespec deadline = MakeDeadlineAfterMs(500);
+ 	    if (!mqReq.TimedReceive(buffer, MAX_MSG_SIZE, &priority, deadline, recvdSize)) { 
+ 	        continue; 
+ 	    }
 
         std::string cmd(buffer, recvdSize); 
         HCCL_VM_DEBUG("HOST : Command parsing request received: {}", cmd); 
@@ -688,16 +857,17 @@ void ServerListen() {
         std::string resp = "Success SubCommand Received"; 
         // 发送回执, 简易回执 
         mqResp.Send(resp.data(), resp.size(), 0); 
-    } 
+    }
+    HCCL_VM_INFO("HOST Server listening thread exit...");
 } 
 
 // 监听proxy和runner进程，中转进程状态 
 void RunnerListen() { 
     HCCL_VM_INFO("Runner listening..."); 
-
+    g_runnerListenFlag.store(true); 
     sim::ProcessSyncer syncer; 
     syncer.Init(); 
-    while(true) { 
+    while(g_runnerListenFlag.load()) {
         // 1. 监听DeviceStatus，等待所有proxy进程都进入等待状态 
         auto allStatus = RunnerDB::GetByPred<sim::DeviceStatus>( 
             [](const sim::DeviceStatus &d) { return d.synchronize_strategy == 1; }); 
@@ -718,8 +888,7 @@ void RunnerListen() {
                 if (ret == HcclVmResult::HCCL_SIM_E_SKIP) { 
                     HCCL_VM_INFO("skip dumping data (multi-op scenario)"); 
                 } else if (ret != HcclVmResult::HCCL_SIM_SUCCESS) { 
-                    HCCL_VM_ERROR("dump data to file failed. ret: {:d}", static_cast<int>(ret)); 
-                    return; 
+                    HCCL_VM_WARN("dump data to file failed. ret: {:d}", static_cast<int>(ret));
                 } 
             } 
         } else if(syncer.getCurrentRound() >= 1){ 
@@ -757,8 +926,16 @@ void RunnerListen() {
         }
 
         HCCL_VM_INFO("{:d} rank ready, start runner...", allStatus.size()); 
+        // 2. AIV 模式校验各 rank task json，其他模式保持原 runner dump 流程 
+        if (IsAivExpansionModeEnabled()) { 
+            ret = ValidateAivTaskJsonByRank(allRank); 
+            if (ret != HcclVmResult::HCCL_SIM_HOST_SUCCESS_CMD) { 
+                HCCL_VM_ERROR("validate aiv task json failed. ret: {:d}", static_cast<int>(ret)); 
+                return; 
+            } 
+        } 
         
-        // 2. 清除DeviceStatus表项 
+        // 3. 清除DeviceStatus表项 
         for (auto &ds : allStatus) { 
             auto dsId = ds.id; 
             RunnerDB::Update<sim::DeviceStatus>(dsId, [](sim::DeviceStatus &ds) { ds.synchronize_strategy = 0;}); 

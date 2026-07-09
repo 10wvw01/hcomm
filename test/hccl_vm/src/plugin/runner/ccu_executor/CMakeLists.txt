@@ -29,6 +29,7 @@ target_include_directories(ccu_executor PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/load_executor
     ${CMAKE_CURRENT_SOURCE_DIR}/reduce_executor
     ${CMAKE_CURRENT_SOURCE_DIR}/trans_executor
+    ${CMAKE_CURRENT_SOURCE_DIR}/trace
     ${PROJECT_SOURCE_DIR}/include
     ${PROJECT_SOURCE_DIR}/include/runnerdb
     ${PROJECT_SOURCE_DIR}/include/store

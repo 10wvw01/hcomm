@@ -86,44 +86,6 @@ static bool HasAivGraphTask(const std::vector<std::vector<sim::OpTaskTab>> &allT
     return false;
 }
 
-static const char* HcclCmdTypeToString(HcclCMDType t) {
-    switch (t) {
-        case HCCL_CMD_BROADCAST:       return "Broadcast";
-        case HCCL_CMD_ALLREDUCE:       return "AllReduce";
-        case HCCL_CMD_REDUCE:          return "Reduce";
-        case HCCL_CMD_SEND:            return "Send";
-        case HCCL_CMD_RECEIVE:         return "Recv";
-        case HCCL_CMD_ALLGATHER:       return "AllGather";
-        case HCCL_CMD_REDUCE_SCATTER:  return "ReduceScatter";
-        case HCCL_CMD_ALLTOALLV:       return "AllToAllV";
-        case HCCL_CMD_ALLTOALLVC:      return "AllToAllVC";
-        case HCCL_CMD_ALLTOALL:        return "AllToAll";
-        case HCCL_CMD_SCATTER:         return "Scatter";
-        case HCCL_CMD_BATCH_SEND_RECV: return "BatchSendRecv";
-        case HCCL_CMD_ALLGATHER_V:     return "AllGatherV";
-        case HCCL_CMD_REDUCE_SCATTER_V: return "ReduceScatterV";
-        default: return "Unknown";
-    }
-}
-
-static const char* HcclDataTypeToString(HcclDataType t) {
-    switch (t) {
-        case HCCL_DATA_TYPE_INT8:   return "INT8";
-        case HCCL_DATA_TYPE_INT16:  return "INT16";
-        case HCCL_DATA_TYPE_INT32:  return "INT32";
-        case HCCL_DATA_TYPE_FP16:   return "FP16";
-        case HCCL_DATA_TYPE_FP32:   return "FP32";
-        case HCCL_DATA_TYPE_INT64:  return "INT64";
-        case HCCL_DATA_TYPE_UINT64: return "UINT64";
-        case HCCL_DATA_TYPE_UINT8:  return "UINT8";
-        case HCCL_DATA_TYPE_UINT16: return "UINT16";
-        case HCCL_DATA_TYPE_UINT32: return "UINT32";
-        case HCCL_DATA_TYPE_FP64:   return "FP64";
-        case HCCL_DATA_TYPE_BFP16:  return "BFP16";
-        default: return "Unknown";
-    }
-}
-
 static const char* HcclReduceOpToString(HcclReduceOp t) {
     switch (t) {
         case HCCL_REDUCE_SUM:  return "SUM";

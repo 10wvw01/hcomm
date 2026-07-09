@@ -1,0 +1,14 @@
+type: "super_node_network_demo"
+name: "910D_network_1"
+description: "910D芯片, 一个超级节点内网络连接结构_demo"
+
+# 超节点总数量
+super_node_num: 1
+# sever/pod总数量
+server_num: 32
+server_list:
+  # 0-29 server: 均采用ascend950_server_topo_demo拓扑类型
+  - {super_pod_id: 0, id_range: [0, 29], soc_version: "Ascend950", server_topo: "ascend950_server_topo_demo.yaml"}
+  - {super_pod_id: 0, id: 30, soc_version: "Ascend950", server_topo: "ascend950_server_topo_demo.yaml"}
+  - {super_pod_id: 0, id: 31, soc_version: "Ascend950", server_topo: "ascend950_server_topo_demo.yaml"}
+ 

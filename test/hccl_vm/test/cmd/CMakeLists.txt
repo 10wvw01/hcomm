@@ -41,7 +41,6 @@ set_target_properties(test_cmd_base PROPERTIES
 )
 
 # test_cmd_base_utils
-if(TARGET hccl-vm)
 add_executable(test_cmd_base_utils cmd_base_utils_test.cc)
 add_dependencies(test_cmd_base_utils hccl-vm)
 
@@ -88,10 +87,8 @@ add_custom_command(TARGET test_cmd_base_utils POST_BUILD
         "${CMAKE_BINARY_DIR}/output/bin/cluster_model"
     COMMENT "Copying cluster_model YAML files to output/bin"
 )
-endif()
 
 # test_cmd_table_utils
-if(TARGET hccl-vm)
 add_executable(test_cmd_table_utils cmd_table_utils_test.cc)
 add_dependencies(test_cmd_table_utils hccl-vm)
 target_include_directories(test_cmd_table_utils PRIVATE
@@ -128,10 +125,8 @@ target_link_libraries(test_cmd_table_utils PRIVATE
 set_target_properties(test_cmd_table_utils PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/output/bin"
 )
-endif()
 
 # test_cmd_cluster_model_utils
-if(TARGET hccl-vm)
 add_executable(test_cmd_cluster_model_utils cmd_cluster_model_utils_test.cc)
 add_dependencies(test_cmd_cluster_model_utils hccl-vm)
 target_include_directories(test_cmd_cluster_model_utils PRIVATE
@@ -175,4 +170,3 @@ add_custom_command(TARGET test_cmd_cluster_model_utils POST_BUILD
         "${CMAKE_BINARY_DIR}/output/bin/cluster_model"
     COMMENT "Copying cluster_model YAML files for test_cmd_cluster_model_utils"
 )
-endif()

@@ -68,7 +68,6 @@ target_link_libraries(runner PRIVATE
     -Wl,--no-whole-archive
     rt
     JSON::JSON
-    
     yaml-cpp::yaml-cpp
     sqlite3
 )

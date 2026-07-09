@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "skills": {
+    "reviewing-code": {
+      "source": "/home/q30033976/opencodeReview/skills/skills/reviewing-code",
+      "sourceType": "local",
+      "computedHash": "d7bb310b9fd08bc57507981fb045eddf5451129be0de5929a72c2a9550df9dd9"
+    },
+    "reviewing-gitcode": {
+      "source": "/home/q30033976/opencodeReview/skills/skills/reviewing-gitcode",
+      "sourceType": "local",
+      "computedHash": "1a0a78df591ab8971d5ef765a561b5ee2edc0c213f38a0c4c5b149aa3cd150e4"
+    }
+  }
+}

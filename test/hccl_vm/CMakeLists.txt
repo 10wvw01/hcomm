@@ -29,7 +29,11 @@ if(ENABLE_COVERAGE)
 endif()
 
 option(BUILD_DEVICE_ARM "Build device_arm (ARM cross-compile)" OFF)
+option(BUILD_A6_CCU_INSTR "Build A6 ccu instruction (ARM cross-compile)" OFF)
 
+if(BUILD_A6_CCU_INSTR)
+    add_definitions(-DBUILD_A6_CCU_INSTR)
+endif()
 
 set(HCOMM_VM_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
 

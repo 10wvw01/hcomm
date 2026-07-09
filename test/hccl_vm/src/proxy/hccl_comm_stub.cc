@@ -56,11 +56,11 @@ HcclResult HcclCommInitRootInfo(uint32_t nRanks, const HcclRootInfo *rootInfo, u
         return HcclResult::HCCL_E_INTERNAL;
     }
 
-    return HcclCommInitClusterInfo(clusterInfo, rank, comm);
+   return HcclCommInitClusterInfo(clusterInfo, rank, comm);
 }
 
 HcclResult HcclCommInitRootInfoConfig(uint32_t nRanks, const HcclRootInfo *rootInfo, uint32_t rank,
-    const HcclCommConfig *config, HcclComm *comm)
+   const HcclCommConfig *config, HcclComm *comm)
 {
     (void) nRanks;
     (void) rootInfo;

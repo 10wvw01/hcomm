@@ -1,6 +1,6 @@
 # Checker 上手指导
 
-本文介绍 Checker 的基本概念和处理流程。[错误码 FAQ](faq/modules/checker_faq.md) 按错误码展开具体场景。
+本文介绍 Checker 的基本概念和处理流程。[错误码 FAQ](checkerV3错误码FAQ.md) 按错误码展开具体场景。
 
 [toc]
 
@@ -33,7 +33,7 @@ Checker 是一个静态验证工具，它不介入算子运行，而是通过读
 flowchart TD
     INPUT["输入"]
     GG["成图\nGenGraph"]
-    ST["单任务校验\nSingleTaskCheck"]
+    ST["单任务校验\nSingleTaskCheck\nStreamCheck"]
     MC["内存冲突检测\nMemConflict"]
     SC["语义校验\nSemanticCheck"]
     INPUT --> GG --> ST --> MC --> SC
@@ -62,13 +62,7 @@ flowchart TD
 | `REDUCE` | 数据规约 | `srcRankId`, `srcOffset`<br>`dstRankId`, `dstOffset`<br>`type`, `dataCount`, `dataType`, `reduceOp` |
 | `BATCH_REDUCE` | 批量数据规约，一个节点内包含多组 `(src -> dst)` 规约关系 | `srcs[][]`<br>`dsts[]`<br>`dataType`, `reduceOp` |
 | `RECORD` / `WAIT` | 同步任务，分别表示发出同步信号和等待同步信号 | `srcRankId`（发出方）<br>`dstRankId`（等待方）<br>`notifyId` |
-
-除上述真实执行任务外，任务图中还会补充 `START` / `END` 两类虚拟边界节点。它们不对应实际的数据搬运或计算动作，主要用于表达主图、子图和 Loop 结构的边界。
-
-| 虚拟节点类型 | 支持的 `boundaryType` | 说明 |
-|---|---|---|
-| `START` | `MAIN_GRAPH`、`CCU_SUB_GRAPH`、`AIV_SUB_GRAPH`、`LOOP` | 起始边界节点。用于标记整个任务图入口，或某个 CCU/AIV 子图、Loop 片段的开始位置 |
-| `END` | `CCU_SUB_GRAPH`、`AIV_SUB_GRAPH`、`LOOP` | 结束边界节点。用于标记某个 CCU/AIV 子图、Loop 片段的结束位置，并统一汇聚该边界内的尾节点 |
+<!-- todo 添加虚拟节点介绍 -->
 
 边表示节点之间的执行先后关系，即一个有向边的尾节点一定在首节点之后执行，边可分为以下两类：
 
@@ -99,86 +93,11 @@ flowchart LR
 ### 3.2 任务图示例
 
 #### 3.2.1 AICPU模式
-AICPU 模式下，任务图通常由 `RECORD`、`WAIT` 和 `TRANS_MEM` 这几类节点组合而成。下面给出一个典型的 2-rank、每个 rank 含两条 stream 的 `AllGather` 示例，按实际执行序列展示 stream 内顺序边，并用虚线表示 `RECORD` 到 `WAIT` 的同步依赖。
-
-```mermaid
-flowchart LR
-    subgraph R0["rank0"]
-        direction TB
-        subgraph R0S0["stream0 主流"]
-            direction LR
-            R0REC0["RECORD\nnotifyId=101"] --> R0WAI1S0["WAIT\nnotifyId=101"]
-        end
-        subgraph R0S1["stream1 从流"]
-            direction LR
-            R0WAI1S1["WAIT\nnotifyId=100"] --> R0TM0["TRANS_MEM\nsrc=Rank0-INPUT-[0x0,0x100)\ndst=Rank0-CCL-[0x0,0x100)"] --> R0REC2["RECORD\nnotifyId=102"] --> R0WAI3["WAIT\nnotifyId=103"] --> R0TM1["TRANS_MEM\nsrc=Rank0-CCL-[0x0,0x100)\ndst=Rank1-CCL-[0x0,0x100)"] --> R0REC4["RECORD\nnotifyId=104"] --> R0WAI5["WAIT\nnotifyId=105"] --> R0TM2["TRANS_MEM\nsrc=Rank0-CCL-[0x0,0x200)\ndst=Rank0-OUTPUT-[0x0,0x200)"] --> R0REC1["RECORD\nnotifyId=100"]
-        end
-    end
-
-    subgraph R1["rank1"]
-        direction TB
-        subgraph R1S0["stream0 主流"]
-            direction LR
-            R1REC6["RECORD\nnotifyId=106"] --> R1WAI7["WAIT\nnotifyId=107"]
-        end
-        subgraph R1S1["stream1 从流"]
-            direction LR
-            R1WAI6["WAIT\nnotifyId=106"] --> R1TM0["TRANS_MEM\nsrc=Rank1-INPUT-[0x0,0x100)\ndst=Rank1-CCL-[0x100,0x200)"] --> R1REC3["RECORD\nnotifyId=103"] --> R1WAI2["WAIT\nnotifyId=102"] --> R1TM1["TRANS_MEM\nsrc=Rank1-CCL-[0x100,0x200)\ndst=Rank0-CCL-[0x100,0x200)"] --> R1REC5["RECORD\nnotifyId=105"] --> R1WAI4["WAIT\nnotifyId=104"] --> R1TM2["TRANS_MEM\nsrc=Rank1-CCL-[0x0,0x200)\ndst=Rank1-OUTPUT-[0x0,0x200)"] --> R1REC7["RECORD\nnotifyId=107"]
-        end
-    end
-
-    R0REC0 -.-> R0WAI1S1
-    R0REC1 -.-> R0WAI1S0
-    R1REC6 -.-> R1WAI6
-    R1REC7 -.-> R1WAI7
-    R0REC2 -.-> R1WAI2
-    R1REC3 -.-> R0WAI3
-    R0REC4 -.-> R1WAI4
-    R1REC5 -.-> R0WAI5
-```
+<!-- todo -->
 
 #### 3.2.2 CCU模式
-在 CCU 模式下，Checker 会把 CCU 指令展开成 CCU 子图。下面沿用 2-rank `AllReduce` 的数据流，省略了 CCU 子图外部的同步操作，只保留 CCU 子图内部的任务序列。CCU 使用同步字段从 `notifyId` 变为 `cke` / `mask`，中间缓冲区使用的是 CCU 的 `MS` 类型。
-
-```mermaid
-flowchart LR
-    subgraph R0["rank0"]
-        direction TB
-        subgraph R0Q0["Stream0 / CCU子图"]
-            direction LR
-            R0START["START\nboundaryType=CCU_SUB_GRAPH"] --> R0WAI0["WAIT\ncke=100\nmask=0x1"] --> R0TM0_CCU["TRANS_MEM\nsrc=Rank0-INPUT-[0x0,0x100)\ndst=Rank0-MS-[0x0,0x100)"] --> R0REC2_CCU["RECORD\ncke=102\nmask=0x1"] --> R0WAI3_CCU["WAIT\ncke=103\nmask=0x1"] --> R0TM1_CCU["TRANS_MEM\nsrc=Rank0-MS-[0x0,0x100)\ndst=Rank1-MS-[0x0,0x100)"] --> R0REC4_CCU["RECORD\ncke=104\nmask=0x1"] --> R0WAI5_CCU["WAIT\ncke=105\nmask=0x1"] --> R0TM2_CCU["TRANS_MEM\nsrc=Rank0-MS-[0x0,0x200)\ndst=Rank0-OUTPUT-[0x0,0x200)"] --> R0REC1_CCU["RECORD\ncke=100\nmask=0x1"] --> R0END["END\nboundaryType=CCU_SUB_GRAPH"]
-        end
-    end
-
-    subgraph R1["rank1"]
-        direction TB
-        subgraph R1Q0["Stream0 / CCU子图"]
-            direction LR
-            R1START["START\nboundaryType=CCU_SUB_GRAPH"] --> R1WAI6_CCU["WAIT\ncke=106\nmask=0x1"] --> R1TM0_CCU["TRANS_MEM\nsrc=Rank1-INPUT-[0x0,0x100)\ndst=Rank1-MS-[0x100,0x200)"] --> R1REC3_CCU["RECORD\ncke=103\nmask=0x1"] --> R1WAI2_CCU["WAIT\ncke=102\nmask=0x1"] --> R1TM1_CCU["TRANS_MEM\nsrc=Rank1-MS-[0x100,0x200)\ndst=Rank0-MS-[0x100,0x200)"] --> R1REC5_CCU["RECORD\ncke=105\nmask=0x1"] --> R1WAI4_CCU["WAIT\ncke=104\nmask=0x1"] --> R1TM2_CCU["TRANS_MEM\nsrc=Rank1-MS-[0x0,0x200)\ndst=Rank1-OUTPUT-[0x0,0x200)"] --> R1REC7_CCU["RECORD\ncke=107\nmask=0x1"] --> R1END["END\nboundaryType=CCU_SUB_GRAPH"]
-        end
-    end
-
-    R0REC2_CCU -.-> R1WAI2_CCU
-    R1REC3_CCU -.-> R0WAI3_CCU
-    R0REC4_CCU -.-> R1WAI4_CCU
-    R1REC5_CCU -.-> R0WAI5_CCU
-```
-
-#### 3.2.3 Graphviz 简易可视化
-Checker 提供了任务图导出能力，用于把任务图输出成 Graphviz 的 `.dot` 文件。
-
-它导出的内容不只是“有哪些节点”，还会尽量把调试时常用的信息直接放进图里：
-- 按 `rank / stream` 排布节点，便于观察同一执行队列上的顺序关系
-- 用实线表示普通依赖边，用虚线表示 `RECORD -> WAIT` 这类同步依赖边
-- 节点标签中会带上任务类型、`nodeId`、位置信息，以及内存片段、`notifyId` 或 `cke/mask` 等关键字段
-
-使用方式如下：
-- Checker 在成图完成后会自动尝试导出该 `.dot` 文件，不需要额外开关
-- 导出成功后，可在日志中搜索 `[GraphvizDot]`，日志里会打印最终落盘路径，通常为`hccl_vm_install/data/`
-- 输出文件名格式为 `TaskGraph_YYYYMMDDHHMMSS.dot`
-
-> 拿到 `.dot` 文件后，可使用 `Microsoft VS Code` 相关的插件如 `Graphviz Interactive Preview` 来实现即时浏览。
-
+在CCU模式下，Checker成图阶段会将算法生成的CCU指令转换为任务图
+<!-- todo -->
 
 ---
 
@@ -227,21 +146,7 @@ MemSlice = { rankId, type, offset, len }
     ```
 - 不同 `type` 是相互独立的地址空间，同一 `offset` 在不同 `type` 下不视为重叠
 - `offset + length` 不能越过当前 `type` 地址空间的边界
-    ```mermaid
-    gantt
-        title MemSlice 边界检查
-        dateFormat x
-        axisFormat %L
-        tickInterval 100millisecond
-
-        section 合法（未越界）
-        Type Space [0x000,0x800) : 0, 800
-        MemSlice   [0x200,0x500) : 200, 500
-
-        section 违规（越界）
-        Type Space [0x000,0x800) : 0, 800
-        MemSlice   [0x600,0x900) : crit, 600, 900
-    ```
+    <!-- todo 示意图 -->
 
 ### 4.2 从流（slave stream）结构校验
 
@@ -324,33 +229,26 @@ flowchart LR
 
 ### 5.3 冲突日志解读
 
-内存冲突校验的错误日志格式如下：
+出现内存冲突时，日志格式如下：
 
-```text
-[ErrorCode: 302] Two tasks may access the same memory range in parallel, and at least one access is a write.
-  Conflict memory : rank 0 OUTPUT
-  Overlap range    : [0x0,0xc80)
-  Conflict task 1:
-    node 17, action=write
-    access range : [0x0,0xc80)
-    task         : [TaskTransMem] node=17, rank=1, stream=0, queue=0, protocol=SDMA, src=rank 1 CCL [0x0,0xc80), dst=rank 0 OUTPUT [0x0,0xc80)
-  Conflict task 2:
-    node 23, action=write
-    access range : [0x0,0xc80)
-    task         : [TaskTransMem] node=23, rank=2, stream=0, queue=0, protocol=SDMA, src=rank 2 CCL [0x0,0xc80), dst=rank 0 OUTPUT [0x0,0xc80)
 ```
+[MemConflict] memory conflict between node [rankId:1, streamId:0, index:3] and node [rankId:2, streamId:0, index:3]
+  slice1: {rankId=0, memType=OUTPUT, offset=0x0, length=0xC80} status=WRITE
+  slice2: {rankId=0, memType=OUTPUT, offset=0x0, length=0xC80} status=WRITE
+  failed to check memory: OUTPUT
+  check rank memory conflict failed for rank 0
+```
+<!-- todo index？ -->
 
 日志说明：
 
-| 字段 | 含义 |
+| 行 | 含义 |
 |----|------|
-| `[ErrorCode: 302]` | 内存冲突错误码，对应 `MEMCONFLICT_DETECTED` |
-| `Conflict memory : rank X TYPE` | 发生冲突的内存所在位置 |
-| `Overlap range : [start,end)` | 两条访问真正重叠的地址区间 |
-| `Conflict task 1 / Conflict task 2` | 最终被判定为“可并发执行且地址重叠”的两个访问 |
-| `node X, action=read/write` | 任务图中的节点 ID 与本次访问的读写类型。只要两条访问中至少一条是 `write`，就可能报冲突 |
-| `access range : [start,end)` | 这条访问自身覆盖的完整地址区间，不一定与 `Overlap range` 完全相同 |
-| `task :` | 具体任务详情（任务类型、节点 ID、位置、src/dst 内存区间等） |
+| 第 1 行 | 发生冲突的两个节点，包含 rankId、streamId、在队列中的下标 |
+| slice1 / slice2 | 冲突的两段内存区间，`status=WRITE` 表示写操作，`status=READ` 表示读操作 |
+| `failed to check memory` | 冲突所在的内存类型 |
+| 最后一行 | 发现冲突的 rank |
+
 ---
 
 ## 6. 语义校验
@@ -684,24 +582,7 @@ gantt
 
 排查时先判断问题类型：如果是数据缺失，重点检查 task 编排是否缺少传输；如果是数据来源错误，重点检查 src/dst 地址和 reduceOp 是否正确。
 
-### 6.6 错误日志解读
-
-```text
-[ErrorCode: 407] AllGather output range [0x1000,0x1400) for rank 3 should come from rank 4, but it actually comes from rank 5.
-Current result range detail:
-  range=[0x1000,0x1400), size=0x400, sourceCount=1
-  sources:
-    - sourceRank=5, sourceBufferType=INPUT, sourceAddr=0x0
-```
-
-日志说明：
-
-| 行 | 含义 |
-|----|------|
-| 第 1 行 | 错误码和主错误信息。`407` 表示最终输出来源属性错误；`output range [0x1000,0x1400) for rank 3` 指出错的输出 rank 与区间，`should come from rank 4, but it actually comes from rank 5` 表示预期来源 rank 与实际来源 rank 不一致 |
-| `Current result range detail` | 当前这段输出区间的完整语义展开，帮助继续定位 |
-| `range / size / sourceCount` | 当前输出语义块的地址范围、长度，以及该区间包含多少个来源 |
-| `sources` | 当前区间的来源列表，每项包含来源 rank、来源 buffer 类型和来源地址 |
+<!-- todo 错误日志解读 -->
 
 ---
 
@@ -720,9 +601,6 @@ Current result range detail:
 | Queue | CCU 内部串行指令队列 |
 | MemSlice | 内存访问区间 `{rankId, type, offset, len}` |
 | 从流 | 执行副任务的辅助 stream，要求首 `WAIT`、尾 `RECORD` |
-| `RECORD` / `WAIT` | 一组配套的同步任务，分别表示发出同步信号和等待同步信号 |
-| 同步边 | 由 `RECORD -> WAIT` 建立的跨 stream 或跨 rank 执行依赖 |
 | 内存冲突 | 同一时刻有多个内存操作访问同一段内存，且至少有一个操作为写操作 |
 | BufferSemantic | 语义校验阶段的重要数据结构，记录一段内存数据来自哪里 |
-| `reduceType` | 语义中的规约类型，例如 `SUM`、`MAX`、`MIN`，用于描述多来源数据如何合并 |
-| OUTPUT 期望 | 某个通信算子最终输出结果应满足的正确语义定义，用于和实际结果做最终比对 |
+<!-- todo 是否需要补充 -->

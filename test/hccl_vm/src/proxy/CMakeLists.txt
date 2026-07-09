@@ -15,6 +15,10 @@ find_package(SQLite3 REQUIRED)
 
 add_library(hccl_proxy_level2 SHARED "")
 
+if(BUILD_A6_CCU_INSTR)
+    add_definitions(-DBUILD_A6_CCU_INSTR)
+endif()
+
 target_include_directories(hccl_proxy_level2 PRIVATE
         # hccl_proxy依赖的HCCL业务代码头文件, 这里的头文件有要求: 开源用户可获取
         ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc

@@ -32,6 +32,18 @@ struct CcuPostNodeMetaV3 {
     bool isLocal{false};
 };
 
+// 记录CCU中偏移地址的类型
+enum class CcuComponerntType: uint16_t {
+    UNKNOWN = 0,
+    XN_A6 = 1,
+    CKE_A6 = 2,
+    PFE_A6 = 3,
+    CHANNEL_A6 = 4,
+    JETTY_A6 = 5,
+    MISSION_A6 = 6,
+    LOOP_A6 = 7,
+};
+
 class AllRankParamRecorder {
 public:
     static AllRankParamRecorder* Global();
@@ -52,6 +64,14 @@ public:
     HcclResult GetGSA(uint32_t rankId, uint32_t dieId, uint16_t gsaId, uint64_t& gsaValue);
     HcclResult GetCKE(uint32_t rankId, uint32_t dieId, uint16_t ckeId, uint16_t& ckeValue);
     HcclResult GetHBM(uint32_t rankId, uint32_t dieId, uint64_t hbmAddr, std::vector<uint64_t>& data);
+    // 通过MS的地址找到MS的Id
+    HcclResult GetMSIdByAddr(uint32_t dieId,  uint64_t msAddr, uint16_t& msId);
+    // 通过XnId所在的地址值来找到XnId以及寄存器的类型
+    HcclResult GetXnAndTypeIdByAddr(uint32_t dieId,  uint64_t xnAddr, CcuComponerntType& type, uint16_t& xnId);
+    // 通过XnId所在的地址值来找到XnId
+    HcclResult GetXnIdByAddr(uint32_t dieId, CcuComponerntType type, uint64_t xnAddr, uint16_t& xnId);
+    // 通过XnId所在的地址值来找到XnId
+    HcclResult GetAddrByXnId(uint32_t dieId, CcuComponerntType type, uint16_t xnId, uint64_t& xnAddr);
     std::map<uint16_t, uint64_t> GetXnSnapshot(uint32_t rankId, uint32_t dieId) const;
     std::map<uint16_t, uint64_t> GetGSASnapshot(uint32_t rankId, uint32_t dieId) const;
     std::map<uint16_t, uint16_t> GetCKESnapshot(uint32_t rankId, uint32_t dieId) const;

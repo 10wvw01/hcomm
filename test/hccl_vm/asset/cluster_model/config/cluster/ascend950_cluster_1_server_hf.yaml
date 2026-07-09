@@ -1,0 +1,10 @@
+name: "ascend950_cluster_1_server_hf"
+description: "昇腾950 hf组网：1个超级节点，1个服务器"
+
+# 超节点总数量
+super_node_num: 1
+# sever/pod总数量
+server_num: 1
+server_list:
+  # 0-1 server: 均采用ascend950_server_topo_hf拓扑类型
+  - {super_pod_id: 0, id: 0, soc_version: "Ascend950", server_topo: "ascend950_server_topo_hf.yaml"}

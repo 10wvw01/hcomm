@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "ut-test-checkerl2": {
+      "source": "/home/q30033976/opencodeReview/skills/skills/ut_checkerl2",
+      "sourceType": "local",
+      "computedHash": "f8588a981b7b29a3d463a5c5ed19472708d31f855a24c8455fd18b07755e5ddf"
+    }
+  }
+}

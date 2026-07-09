@@ -8,10 +8,6 @@
 
 cmake_minimum_required(VERSION 3.14)
 
-if(NOT TARGET hccl-vm)
-    return()
-endif()
-
 set(SUBCMD_OBJS
     ${CMAKE_BINARY_DIR}/src/CMakeFiles/hccl-vm.dir/plugin/hccl_plugin_manager.cc.o
     ${CMAKE_BINARY_DIR}/src/CMakeFiles/hccl-vm.dir/plugin/hccl_plugin.cc.o

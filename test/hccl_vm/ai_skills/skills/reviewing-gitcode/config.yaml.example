@@ -1,0 +1,68 @@
+# review_gitcode 配置文件
+# 此文件包含敏感信息，请勿提交到版本控制系统
+
+# GitCode API 配置
+gitcode:
+  # GitCode 访问 Token
+  # 获取方式：https://gitcode.com/-/user_settings/personal_access_tokens
+  # 权限要求：read_code, write_repo
+  token: your_token_here
+  
+  # 仓库路径（默认: CANN/hcomm）
+  repo: CANN/hcomm
+  
+  # API 基础 URL（默认: https://api.gitcode.com/api/v5）
+  api_base: https://api.gitcode.com/api/v5
+
+# 检视报告配置
+review:
+  # 检视报告本地仓库路径
+  local_repo: ~/projects/Hcomm_Review
+  
+  # 检视报告远程仓库
+  remote_repo: https://gitcode.com/Innoecho/Hcomm_Review
+  
+  # 报告分支(默认)
+  branch: master
+
+# 工作目录配置
+work:
+  # hcomm 仓库本地路径
+  local_repo: ~/projects/hcomm
+  
+  # upstream 远程仓库名称
+  upstream_name: upstream
+
+# 分析配置
+analysis:
+  # 深入分析阈值
+  deep_analysis_threshold:
+    file_count: 10      # 文件数量阈值
+    line_count: 500      # 代码行数阈值
+  
+  # 并行文件读取数量
+  parallel_file_reads: 5
+
+# 质量检查配置
+quality:
+  # 是否强制执行华为编码规范
+  enforce_huawei_standards: true
+  
+  # 是否在违规时阻止合入
+  block_on_violations: true
+  
+  # 代码质量限制
+  max_function_length: 50      # 最大函数长度
+  max_nesting_level: 3          # 最大嵌套层级
+  max_line_length: 120           # 最大行长度
+
+# 执行配置
+execution:
+  # 最大重试次数
+  max_retry_attempts: 3
+  
+  # 重试延迟（秒）
+  retry_delay: 2
+  
+  # 是否启用并行执行
+  parallel_stages: true
