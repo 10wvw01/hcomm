@@ -346,3 +346,25 @@ TEST_F(RtsqA5Test, Ut_TryLaunchTask_When_HasEnoughSpace_Expect_LaunchTask)
 
     EXPECT_EQ(rtsq.pendingSqeCnt, 0);
 }
+
+TEST_F(RtsqA5Test, Ut_LaunchTask_When_HCCL_COMM_STATUS_SUSPENDING_Expect_NO_LaunchTask)
+{
+    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
+
+    rtsq.sqTail_ = 8;
+    rtsq.sqHead_ = 16;
+    rtsq.sqDepth_ = AC_SQE_MAX_CNT;
+    rtsq.pendingSqeCnt = 16;
+
+    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().will(returnValue(10));
+
+
+    CollCommAicpu coll;
+    coll.SetCommmStatus(HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING);
+    auto ret = coll.CheckIndOpExecStatus(0);
+
+    rtsq.SetCheckExecStatusCallback(coll.CheckIndOpExecStatus(0));
+    rtsq.LaunchTask();
+
+    EXPECT_EQ(rtsq.pendingSqeCnt, 0);
+}
