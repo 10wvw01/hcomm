@@ -723,7 +723,7 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     // 借用hcommDescs.socket，完成一致性校验必要的数据交换
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
-    if (devType != DevType::DEV_TYPE_910B) {
+    if (devType == DevType::DEV_TYPE_950) {
         CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(
             channelDescs, hcommDescs, channelNum, newChannels_, collCommConfigConsistency_, engine));
     }
