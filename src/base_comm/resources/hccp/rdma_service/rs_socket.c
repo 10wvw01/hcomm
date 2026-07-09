@@ -267,6 +267,24 @@ STATIC int RsSetFdNonblock(int connfd)
     return ret;
 }
 
+STATIC int RsSetFdBlock(int connfd)
+{
+    int flags, ret;
+
+    flags = fcntl(connfd, F_GETFL, 0);
+    CHK_PRT_RETURN(flags < 0, hccp_err("fcntl connfd %d GETFL errno %d flags %d", connfd, errno, flags), -EFILEOPER);
+
+    flags &= ~O_NONBLOCK;
+
+    ret = fcntl(connfd, F_SETFL, (unsigned int)flags);
+    if (ret < 0) {
+        ret = -EFILEOPER;
+        hccp_err("fcntl connfd %d block errno %d ret %d", connfd, errno, ret);
+    }
+
+    return ret;
+}
+
 STATIC int RsSocketSetFdTimeoutUsec(int connfd, unsigned int tvUsec)
 {
     struct timeval tv = { 0 };
@@ -1095,7 +1113,7 @@ STATIC int RsSocketStateInit(unsigned int chipId, struct RsConnInfo *conn, uint3
     ret = RsDrvConnect(conn->connfd, &conn->serverIp, &conn->clientIp, conn->port);
     if (ret != 0) {
         RsSocketSaveErrInfo(RS_CONN_STATE_INIT, ret, &conn->errInfo);
-        hccp_warn("[client]rs_socket_state_init conn unsuccessful! client_ip:%s server_ip:%s server_port:%u tag:%s, "
+        hccp_run_warn("[client]rs_socket_state_init conn unsuccessful! client_ip:%s server_ip:%s server_port:%u tag:%s, "
             "fd:%d, ret:%d", conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag,
             conn->connfd, ret);
         return ret;
@@ -1103,6 +1121,7 @@ STATIC int RsSocketStateInit(unsigned int chipId, struct RsConnInfo *conn, uint3
 
     // should set back tcp socket send/recv timeout to OS default when ssl is disabled
     if (sslEnable == RS_SSL_DISABLE) {
+        (void)RsSetFdBlock(conn->connfd);
         ret = RsSocketSetFdTimeoutUsec(conn->connfd, 0);
         if (ret != 0) {
             hccp_warn("[client]rs_socket_set_fd_timeout_usec conn unsuccessful!, clientIp:%s serverIp:%s "
@@ -1239,7 +1258,8 @@ STATIC int RsSocketStateReset(unsigned int chipId, struct RsConnInfo *conn, uint
 
     // should set tcp socket send/recv timeout when ssl is disabled
     if (sslEnable == RS_SSL_DISABLE) {
-        ret = RsSocketSetFdTimeoutUsec(connFd, RS_SOCKET_CONNECT_TIMEOUT_USECS);
+        // ret = RsSocketSetFdTimeoutUsec(connFd, RS_SOCKET_CONNECT_TIMEOUT_USECS);
+        ret = RsSetFdNonblock(connFd);
         if (ret != 0) {
             goto err_connect_reset;
         }
