@@ -13,6 +13,7 @@
 #define private public
 #define protected public
 #include "topoinfo_exchange_agent.h"
+#include "detect_connect_anomalies.h"
 #undef protected
 #undef private
 #include "adapter_error_manager_pub.h"
@@ -29,6 +30,18 @@ HcclResult hrtMallocHost(void **hostPtr, u64 size);
 
 namespace {
 constexpr u64 kMallocSize = 1024;
+constexpr s32 kDeviceId = 0;
+}
+
+static DetectInfo MakeDetectInfo(const string &localServer, s32 localDevice,
+    const string &remoteServer, s32 remoteDevice)
+{
+    DetectInfo info;
+    info.localDeviceId = localDevice;
+    info.remoteDeviceId = remoteDevice;
+    strncpy(info.localServerId, localServer.c_str(), DEST_MAX_LEN - 1);
+    strncpy(info.remoteServerId, remoteServer.c_str(), DEST_MAX_LEN - 1);
+    return info;
 }
 
 /* ---- stub functions ---- */
@@ -158,4 +171,57 @@ TEST_F(ErrorMessageTest, Ut_hrtMallocHost_Error_ReportsBytes)
     void *hostPtr = nullptr;
     HcclResult ret = hrtMallocHost(&hostPtr, kMallocSize);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
+}
+
+/* ===== detect_connect_anomalies.cc BuildGroupedDetectMessage (commit e88819dc) ===== */
+
+TEST_F(ErrorMessageTest, Ut_BuildGroupedDetectMessage_EmptyMap_ReturnsEmpty)
+{
+    auto &dca = DetectConnectionAnomalies::GetInstance(kDeviceId);
+    dca.recvErrorInfoMap_.clear();
+    string result = dca.BuildGroupedDetectMessage();
+    EXPECT_TRUE(result.empty());
+}
+
+TEST_F(ErrorMessageTest, Ut_BuildGroupedDetectMessage_SingleEntry_FormatsCorrectly)
+{
+    auto &dca = DetectConnectionAnomalies::GetInstance(kDeviceId);
+    dca.recvErrorInfoMap_.clear();
+    dca.recvErrorInfoMap_["key1"] = MakeDetectInfo("serverA", 0, "serverB", 1);
+
+    string result = dca.BuildGroupedDetectMessage();
+    EXPECT_NE(result.find("serverA"), string::npos);
+    EXPECT_NE(result.find("device ID 0"), string::npos);
+    EXPECT_NE(result.find("serverB"), string::npos);
+    EXPECT_NE(result.find("[1]"), string::npos);
+    // 单条记录无换行分隔符
+    EXPECT_EQ(result.find("\n"), string::npos);
+}
+
+TEST_F(ErrorMessageTest, Ut_BuildGroupedDetectMessage_DupDevices_SortedAndDeduped)
+{
+    auto &dca = DetectConnectionAnomalies::GetInstance(kDeviceId);
+    dca.recvErrorInfoMap_.clear();
+    // 同一 src+dst，但 remoteDeviceId 有重复和乱序
+    dca.recvErrorInfoMap_["k1"] = MakeDetectInfo("serverA", 0, "serverB", 5);
+    dca.recvErrorInfoMap_["k2"] = MakeDetectInfo("serverA", 0, "serverB", 2);
+    dca.recvErrorInfoMap_["k3"] = MakeDetectInfo("serverA", 0, "serverB", 2); // 重复
+
+    string result = dca.BuildGroupedDetectMessage();
+    // 排序+去重后应为 [2,5]
+    EXPECT_NE(result.find("[2,5]"), string::npos);
+}
+
+TEST_F(ErrorMessageTest, Ut_BuildGroupedDetectMessage_MultiGroups_SeparatedByNewline)
+{
+    auto &dca = DetectConnectionAnomalies::GetInstance(kDeviceId);
+    dca.recvErrorInfoMap_.clear();
+    dca.recvErrorInfoMap_["k1"] = MakeDetectInfo("serverA", 0, "serverB", 1);
+    dca.recvErrorInfoMap_["k2"] = MakeDetectInfo("serverC", 3, "serverD", 4);
+
+    string result = dca.BuildGroupedDetectMessage();
+    // 两个不同 src 组之间应该有换行分隔
+    EXPECT_NE(result.find("\n"), string::npos);
+    EXPECT_NE(result.find("serverA"), string::npos);
+    EXPECT_NE(result.find("serverC"), string::npos);
 }
