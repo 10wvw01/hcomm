@@ -4472,6 +4472,7 @@ namespace hccl
             CHK_RET(algOperator->SetAivClearEnable(aivClearEnable_));
         }
 
+    {
         std::lock_guard<std::mutex> lock(graphResMutex_);
         ResourceLimit limit;
         limit.ifLimit = true;
@@ -4819,6 +4820,7 @@ namespace hccl
             CHK_RET(IsSupportAIVNormalQP(devicePhyId_, opParam.supportRoceDirect));
         }
 
+    {
         std::lock_guard<std::mutex> lock(graphResMutex_);
         ResourceLimit limit;
         limit.ifLimit = true;
