@@ -43,7 +43,7 @@ def c_array(ctype, values):
 #  @param idxList list类型，梯度的索引id列表；
 #  @param group string类型，group名称，可以为用户自定义group或者"hccl_world_group";
 #  @return none
-#  @see set_split_strategy_by_idx()
+#  @see set_split_strategy_by_size()
 def set_split_strategy_by_idx(idxList, group="hccl_world_group"):
     # 判断入参类型和长度信息是否正确
     if isinstance(group, (str)):
@@ -80,12 +80,12 @@ def set_split_strategy_by_idx(idxList, group="hccl_world_group"):
     if ret != 0:
         raise ValueError('split error. ret[{}]'.format(ret))
 
-## 基于梯度的索引id，在集合通信group内设置反向梯度切分策略
+## 基于梯度数据量百分比，在集合通信group内设置反向梯度切分策略
 #  @param dataSizeList list类型，梯度参数数据量百分比列表；
 #   梯度数据量序列总百分比之和必须为100，比如模型总共有150M梯度数据量，需要切分90M，30M，30M三段，则可以设置为[60,20,20]
 #  @param group string类型，group名称，可以为用户自定义group或者"hccl_world_group";
 #  @return none
-#  @see set_split_strategy_by_size()
+#  @see set_split_strategy_by_idx()
 def set_split_strategy_by_size(dataSizeList, group="hccl_world_group"):
     # 判断入参类型和长度信息是否正确
     if isinstance(group, (str)):

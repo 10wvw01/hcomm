@@ -33,8 +33,8 @@ HcommResult：接口成功返回0，其他失败。
 
 - channels数组长度需要与channelNum参数一致。
 - 对于通过不同引擎创建的通道，可批量销毁。
-- 该销毁操作是原子性的，要么全部成功，要么在遇到第一个无效句柄时返回错误。
-- 支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UBoE。
+- 该销毁操作逐个执行，遇到失败立即返回，已销毁通道不回滚，非原子操作。
+- 支持的通信协议包括：HCCS、RoCE、PCIe、SIO、UBC_CTP、UBC_TP、UB_MEM、UBoE。
 
 ## 调用示例
 

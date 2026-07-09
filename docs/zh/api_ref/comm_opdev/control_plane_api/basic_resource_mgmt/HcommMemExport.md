@@ -31,7 +31,7 @@ HcommResult：接口成功返回0，其他失败。
 
 ## 约束说明
 
-支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UBoE。
+支持的通信协议包括：HCCS、RoCE、PCIe、SIO、UBC_CTP、UBC_TP、UB_MEM、UBoE。
 
 ## 调用示例
 
@@ -64,7 +64,7 @@ CommMem mem = {
 HcommMemHandle memHandle;
 result = HcommMemReg(endpointHandle, memTag, &mem, &memHandle);
 
-uint32_t* memDescLen;
+uint32_t memDescLen = 0;
 void* memDesc = nullptr;
-result = HcommMemExport(endpointHandle, memHandle, memDesc, memDescLen);
+result = HcommMemExport(endpointHandle, memHandle, &memDesc, &memDescLen);
 ```
