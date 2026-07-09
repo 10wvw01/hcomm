@@ -647,7 +647,8 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_SocketSendRecvPathCoverage)
             .stubs()
             .will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&AicpuTsUboeUbgChannelHelper::RmtBufferVecUnpackProc,
-            void(AicpuTsUboeUbgChannelHelper::*)(u32, Hccl::BinaryStream&, RemoteBufferVec&, UboeRmtBufType))
+            void(AicpuTsUboeUbgChannelHelper::*)(u32, Hccl::BinaryStream&,
+                std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>>&, UboeRmtBufType))
             .stubs();
         EXPECT_EQ(ch.UpdateMemInfo(handles, 1), HCCL_SUCCESS);
         GlobalMockObject::verify();
@@ -678,7 +679,7 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_SocketSendRecvPathCoverage)
         MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
             .expects(mockcpp::once())
             .will(returnValue(HCCL_SUCCESS))
-            .then().will(returnValue(HCCL_E_TIMEOUT));
+            .then(returnValue(HCCL_E_TIMEOUT));
         EXPECT_EQ(ch.UpdateMemInfo(handles, 1), HCCL_E_TIMEOUT);
         GlobalMockObject::verify();
     }
@@ -695,7 +696,7 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_SocketSendRecvPathCoverage)
         MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
             .expects(mockcpp::exactly(2))
             .will(returnValue(HCCL_SUCCESS))
-            .then().will(returnValue(HCCL_E_TIMEOUT));
+            .then(returnValue(HCCL_E_TIMEOUT));
         EXPECT_EQ(ch.UpdateMemInfo(handles, 1), HCCL_E_TIMEOUT);
         GlobalMockObject::verify();
     }
@@ -712,8 +713,8 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_SocketSendRecvPathCoverage)
         MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
             .expects(mockcpp::exactly(3))
             .will(returnValue(HCCL_SUCCESS))
-            .then().will(returnValue(HCCL_SUCCESS))
-            .then().will(returnValue(HCCL_E_TIMEOUT));
+            .then(returnValue(HCCL_SUCCESS))
+            .then(returnValue(HCCL_E_TIMEOUT));
         EXPECT_EQ(ch.UpdateMemInfo(handles, 1), HCCL_E_TIMEOUT);
         GlobalMockObject::verify();
     }
