@@ -66,10 +66,7 @@ public:
         const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle *channels);
     
     HcclResult ChannelGetHcclBuffer(ChannelHandle channel, void **buffer, uint64_t *size);
-    // C 接口出参透传版本：仅供 HcclChannelGetRemoteMems(C API) 透传底层 HcommChannelGetRemoteMems 出参。
-    // G.STD.02 豁免说明：char*** 为 C ABI 边界，底层 Channel 内存由底层管理，调用方只读，不可改 string（见工单豁免）。
     HcclResult ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMem, char ***memTags) const;
-    // C++ 内部调用版本：上游 C 接口拿到的 char** 在此重载内单点拷贝为 std::string，C++ 代码路径不再接触 char*。
     HcclResult ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMem,
         std::vector<std::string> &memTags) const;
 

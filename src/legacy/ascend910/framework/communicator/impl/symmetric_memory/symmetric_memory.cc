@@ -1111,7 +1111,6 @@ HcclResult SymmetricMemory::UpdateRemoteMem(uint32_t remoteRank, const CommMem *
     std::vector<void*> dirtyResources;
 
     for (size_t memIdx = 0; memIdx < memTags.size(); ++memIdx) {
-        // nullptr tag 在上游 MyRank::ChannelGetRemoteMems(vector 重载) 中映射为空串，保持与 remoteMems 下标对齐
         if (memTags[memIdx].empty()) {
             continue;
         }
