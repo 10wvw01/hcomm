@@ -49,25 +49,18 @@ typedef struct {
     uint64_t        reserved[6];
 } HcclTeamCreateChannelDesc;
 
-
 /* 1 comm -> 1 worldTeam */
 HcclResult HcclWorldTeamCreate(HcclComm comm, HcclTeamHandle *worldTeam);
-HcclResult HcclTeamCreateSubTeam(HcclTeamHandle worldTeam, const HcclSubTeamCreateDesc *desc,
-                                 HcclTeamHandle *team);
+HcclResult HcclSubTeamCreate(HcclTeamHandle worldTeam, const HcclSubTeamCreateDesc *desc,
+                            HcclTeamHandle *team);
 HcclResult HcclTeamDestroy(HcclTeamHandle team);
-HcclResult HcclTeamMemRegister(HcclComm comm, HcclTeamHandle team,
-                                                    const char* memTag,
-                                                    const CommMem* localMem);
+// 没有必要传team, 要保证所有team都调用, 只能给put接口用
+HcclResult HcclTeamWindowRegister(HcclComm comm, HcclTeamHandle team,
+                                    const CommMem* localMem, HcclWindowHandle *window); // 在内部指定memTag
 /* 按 team.worldRankIds[] 顺序建立到每个 peer 的 channel，mem 走 HCOMM MemReg/Exchange */
-HcclResult HcclTeamCreateAndBindChannels(HcclComm comm, HcclTeamHandle team,
+// HcclTeamCreateChannels里处理symm
+HcclResult HcclTeamChannelsCreate(HcclComm comm, HcclTeamHandle team,
                                          const HcclTeamCreateChannelDesc *desc);
-
-                                         /* 注册一个 window 资源并 bind 到 team */
-HcclResult HcclTeamBindWindow(HcclComm comm, HcclTeamHandle team,
-                                         const char *memTag,
-                                         const CommMem *localMem,
-                                         HcclWindowHandle *window);
-
 
 #ifdef __cplusplus
 }

@@ -28,25 +28,34 @@ extern "C" {
  */
 typedef void *HcommTeamHandle;
 
+
 /**
  * @brief 窗口句柄类型（不透明结构）
  */
 typedef void *HcommWindowHandle;
+// 内部实际是ComMem[merberNum], 如果memberId是selfMemberId，则是本地内存，否则是远端内存
+
+typedef struct {
+    uint32_t signalCount;   // 在创建team的时候，申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
+    uint32_t counterCount;
+    uint32_t barrierCount;
+    uint64_t reserved[6];
+} HcommTeamWorkSpaceRequirement;
 
 typedef struct {
     CommAbiHeader header;
-
-    uint32_t memberNum;
+    uint32_t memberNum; // [0, memberNum)
     uint32_t selfMemberId;
-    const uint32_t *worldRankIds;
+    const uint32_t *worldMemberIds; // 长度是memberNum
+    HcommTeamWorkSpaceRequirement requirement;
     uint64_t flags;
     uint64_t reserved[6];
 } HcommTeamCreateDesc;
 
 typedef struct {
     CommAbiHeader header;
-    uint32_t channelNum;
-    const ChannelHandle *channelsByMemberId;
+    uint64_t *channelNumPerMember;   //长度为memberNum，表示每个成员的channel数量
+    uint64_t **channelsByMemberId;
     uint64_t flags;
     uint64_t reserved[6];
 } HcommTeamBindChannelsDesc;
@@ -55,13 +64,6 @@ typedef enum {
     HCOMM_WINDOW_BIND_SYM_WIN = 0,
     HCOMM_WINDOW_BIND_MEM_HANDLE = 1,
 } HcommWindowBindType;
-
-typedef struct {
-    void *symWin;
-    uint64_t baseOffset;
-    uint64_t bytes;
-    uint64_t windowBytes;
-} HcommSymWindowBindDesc;
 
 typedef struct {
     HcommMemHandle mem;
@@ -73,43 +75,31 @@ typedef struct {
 typedef struct {
     CommAbiHeader header;
     HcommWindowBindType bindType;
-    union {
-        HcommSymWindowBindDesc sym;
-        HcommMemHandleBindDesc mem;
-    };
+    CommMem *mems; // 下标是成员id，长度是memberNum，如果是selfMemberId，则是本地内存，否则是远端内存
+    uint64_t memNum;
     uint64_t flags;
     uint64_t reserved[6];
 } HcommTeamBindWindowDesc;
 
 typedef struct {
-    uint32_t signalCount;
-    uint32_t counterCount;
-    uint32_t barrierCount;
-    uint32_t reserved0;
-    uint64_t reserved[6];
-} HcommTeamWorkSpaceRequirement;
-
-typedef struct {
     CommAbiHeader header;
-    HcommTeamWorkSpaceRequirement requirement;
-    CommMem shadowMem;
-    HcommWindowHandle symWindow;
+    HcommWindowHandle windowHandle;
     uint64_t flags;
     uint64_t reserved[6];
 } HcommTeamBindWorkSpaceDesc;
 
 /* ===== team 生命周期 ===== */
-HcommResult HcommTeamCreateTeam(HcommTeamHandle worldTeam, const HcommTeamCreateDesc *desc, HcommTeamHandle *team,
-    HcommTeamWorkSpaceRequirement *outRequirement);
+HcommResult HcommTeamCreate(HcommTeamHandle worldTeam, const HcommTeamCreateDesc *desc, HcommTeamHandle *team,
+    uint64_t *HcommTeamWorkSpaceSize); // 有部分内存是需要基于channel通道交换的，不能直接在HcommTeam里创建
+    // HcommTeamWorkSpaceSize的大小是(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum
 HcommResult HcommTeamDestroy(HcommTeamHandle team);
 
 /* ===== team 资源绑定 ===== */
 HcommResult HcommTeamBindChannels(HcommTeamHandle team, const HcommTeamBindChannelsDesc *desc);
-HcommResult HcommTeamBindWindow(HcommTeamHandle team, const HcommTeamBindWindowDesc *desc,
-                                HcommWindowHandle *handle);
 HcommResult HcommTeamBindWorkSpace(HcommTeamHandle team, const HcommTeamBindWorkSpaceDesc *desc);
-
-HcommResult HcommWindowDestroy(HcommWindowHandle handle);
+HcommResult HcommTeamWindowCreate(HcommTeamHandle team, const HcommTeamBindWindowDesc *desc,
+                                  HcommWindowHandle *handle);
+HcommResult HcommTeamWindowDestroy(HcommWindowHandle handle);
 
 #ifdef __cplusplus
 }
