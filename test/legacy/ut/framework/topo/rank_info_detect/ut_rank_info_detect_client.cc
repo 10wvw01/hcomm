@@ -44,7 +44,6 @@
 #include "base_config.h"
 #include "topo_addr_info.h"
 #include "communicator_impl.h"
-#include "phy_topo.h"
 
 using namespace Hccl;
 
