@@ -25,7 +25,6 @@
 using namespace std;
 using namespace hccl;
 
-// 前向声明：避免引入 adapter/adapter_rts.h（间接依赖 infiniband/verbs.h）
 HcclResult hrtMallocHost(void **hostPtr, u64 size);
 
 namespace {
@@ -43,8 +42,6 @@ static DetectInfo MakeDetectInfo(const string &localServer, s32 localDevice,
     strncpy(info.remoteServerId, remoteServer.c_str(), DEST_MAX_LEN - 1);
     return info;
 }
-
-/* ---- stub functions ---- */
 
 static aclError stub_aclrtMallocWithCfg_error(void **devPtr, size_t size,
     aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg)
@@ -104,8 +101,6 @@ static void ConstructRankTable(RankTable_t &rankTable, u32 rankSize)
     rankTable.serverNum = rankSize / 2;
 }
 
-/* ===== topoinfo_exchange_agent.cc L1029: tlsUnknownRankStr.empty() ? "N/A" : tlsUnknownRankStr ===== */
-
 TEST_F(ErrorMessageTest, Ut_VerifyClusterTlsConsistency_AllSupportTls_UnknownStrEmpty_ReplacedWithNA)
 {
     HcclIpAddress localIp(1694542016);
@@ -146,8 +141,6 @@ TEST_F(ErrorMessageTest, Ut_VerifyClusterTlsConsistency_PartialSupportTls_Unknow
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
-/* ===== adapter_rts.cc hrtMalloc L658-659: "Byte" → "bytes" (EI0007) ===== */
-
 TEST_F(ErrorMessageTest, Ut_hrtMalloc_Error_ReportsBytes)
 {
     MOCKER(hrtGetDeviceType)
@@ -168,8 +161,6 @@ TEST_F(ErrorMessageTest, Ut_hrtMalloc_Error_ReportsBytes)
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
 
-/* ===== adapter_rts.cc hrtMallocHost L1260-1261: "Byte" → "bytes" (EI0007) ===== */
-
 TEST_F(ErrorMessageTest, Ut_hrtMallocHost_Error_ReportsBytes)
 {
     MOCKER(aclrtMallocHostWithCfg)
@@ -180,8 +171,6 @@ TEST_F(ErrorMessageTest, Ut_hrtMallocHost_Error_ReportsBytes)
     HcclResult ret = hrtMallocHost(&hostPtr, kMallocSize);
     EXPECT_EQ(ret, HCCL_E_RUNTIME);
 }
-
-/* ===== detect_connect_anomalies.cc BuildGroupedDetectMessage (commit e88819dc) ===== */
 
 TEST_F(ErrorMessageTest, Ut_BuildGroupedDetectMessage_EmptyMap_ReturnsEmpty)
 {
@@ -228,7 +217,6 @@ TEST_F(ErrorMessageTest, Ut_BuildGroupedDetectMessage_MultiGroups_SeparatedByNew
     dca.recvErrorInfoMap_["k2"] = MakeDetectInfo("serverC", 3, "serverD", 4);
 
     string result = dca.BuildGroupedDetectMessage();
-    // 两个不同 src 组之间应该有换行分隔
     EXPECT_NE(result.find("\n"), string::npos);
     EXPECT_NE(result.find("serverA"), string::npos);
     EXPECT_NE(result.find("serverC"), string::npos);
