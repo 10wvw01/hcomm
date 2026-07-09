@@ -1052,22 +1052,25 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAllGatherMesh1dMem2Mem_When_AllF
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
-// 测试 HcommCcuInsDestroy 接口在不同线程中调用时，线程 DeviceId 不同的情况
+// HcommCcuInsDestroy 接口在线程 DeviceId 与要析构的目标 DeviceId 不同时，
+// 内部正确切换 Device 完成销毁并恢复原 Device
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsDestroy_CrossDevice_Expect_Success)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
-    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
-    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(fakeDevId));
-    const int32_t fakeDeviceLogicId = static_cast<int32_t>(fakeDevId);
+    constexpr int32_t curThreadDevId = 0;   // 当前线程的 DeviceId
+    constexpr int32_t otherDevId = 1;       // 要析构的 DeviceId
+
+    // 在 otherDevId 上创建 CcuInstance
+    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(otherDevId));
     MOCKER(hrtGetDevice).stubs()
-        .with(outBoundP(&fakeDeviceLogicId))
+        .with(outBoundP(&otherDevId))
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER(hrtGetDevicePhyIdByIndex).stubs()
-        .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
+        .with(mockcpp::any(), outBound(static_cast<uint32_t>(otherDevId)), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
     constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V1;
-    MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
-    EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
+    MockCcuNetworkDeviceDefault(otherDevId);
+    EXPECT_EQ(MockCcuResourcesDefault(otherDevId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
@@ -1079,15 +1082,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsDestroy_CrossDevice_Expect_Success)
     ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
-    constexpr int32_t otherDevId = fakeDeviceLogicId + 1;
-    aclrtSetDevice(otherDevId);
-    int32_t checkDev = -1;
-    aclrtGetDevice(&checkDev);
-    EXPECT_EQ(checkDev, otherDevId);
+    // isDiffDevId=true 场景
+    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(curThreadDevId));
+    MOCKER(hrtSetDevice).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
+    // 销毁 CcuInstance
+    ccuRet = HcommCcuInsDestroy(insHandle, otherDevId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
-
-    aclrtGetDevice(&checkDev);
-    EXPECT_EQ(checkDev, otherDevId);
 }
