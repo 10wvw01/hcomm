@@ -41,6 +41,8 @@ target_include_directories(hcomm_headers INTERFACE
     $<BUILD_INTERFACE:${HCOMM_DIR}/include/hcomm/ccu>
     $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/hcomm>
     $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/hcomm/ccu>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/legacy>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/legacy/hccl>
 )
 
 add_library(hccl_headers INTERFACE)
