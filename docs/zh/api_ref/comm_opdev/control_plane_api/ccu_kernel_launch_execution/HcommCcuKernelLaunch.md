@@ -27,7 +27,7 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
 
 ## 参数说明
 
-| 参数名 | 输入/输出 | 描述 |
+| 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | threadHandle | 输入 | 通信线程句柄，须通过[HcclThreadAcquireWithStream](../comms_domain_resource_mgmt/HcclThreadAcquireWithStream.md)获取的有效句柄。取值不能为0。 |
 | kernelHandle | 输入 | Kernel句柄，须是通过[HcommCcuKernelRegister](HcommCcuKernelRegister.md)获取的有效句柄。取值不能为0。 |

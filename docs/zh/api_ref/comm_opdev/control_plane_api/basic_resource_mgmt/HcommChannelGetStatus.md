@@ -10,7 +10,7 @@
 
 该接口用于查询通信通道的状态，支持批量查询多个通道的连接状态，用于在通道创建后、通信操作前确认通道是否已就绪。
 
-该接口采用轮询机制，调用方需要持续调用直到所有通道都返回READY状态。
+当前为非阻塞式建链，接口直接返回成功并将status置为0，调用方无需持续轮询。
 
 该接口主要用于通道连接建立阶段的同步等待。
 
@@ -36,7 +36,7 @@ HcommResult：接口成功返回0，其他失败。
 
 - channelList数组长度需要与listNum参数一致。
 - statusList\[i\]与channelList\[i\]一一对应，表示第i个通道的状态。
-- 支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UBoE。
+- 支持的通信协议包括：HCCS、RoCE、PCIe、SIO、UBC_CTP、UBC_TP、UB_MEM、UBoE、UBG。
 
 ## 调用示例
 

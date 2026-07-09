@@ -178,7 +178,7 @@ def get_world_rank_from_group_rank(group, group_rank_id):
 ## 从world rank id，获取该进程在group中的group rank id
 #  @param world_rank_id int类型，进程在"hccl_world_group"中的rank id；
 #  @param group string类型，group名称
-#  @return int类型，进程在"hccl_world_group"中的rank id
+#  @return int类型，进程在group中的rank id
 def get_group_rank_from_world_rank(world_rank_id, group):
     check_group(group)
     check_rank_id(world_rank_id)
