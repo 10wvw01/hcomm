@@ -238,7 +238,7 @@ using HcclOpMetaInfo = struct HcclOpMetaInfoDef {
         return meta;
     }
 
-    static HcclOpMetaInfoDef GetOneForRecieve()
+    static HcclOpMetaInfoDef GetOneForReceive()
     {
         HcclOpMetaInfoDef meta;
         meta.opType = HcclCMDType::HCCL_CMD_RECEIVE;
