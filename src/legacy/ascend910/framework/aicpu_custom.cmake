@@ -43,6 +43,14 @@ target_link_libraries(aicpu_custom PRIVATE
     -ldl
     -lpthread
 )
+if(ASC_COMM_AICPU_DATA_PLANE_ENABLED)
+    target_compile_definitions(aicpu_custom PRIVATE HCOMM_AICPU_DATA_PLANE_EXTERNAL)
+    target_link_libraries(aicpu_custom PRIVATE
+        -Wl,--no-as-needed
+        ${ASC_COMM_AICPU_DATA_PLANE_TARGET}
+        -Wl,--as-needed
+    )
+endif()
 
 # 将 aicpu_custom.ini 转换为 json 格式
 add_custom_command(

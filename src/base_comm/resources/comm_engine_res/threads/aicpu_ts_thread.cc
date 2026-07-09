@@ -216,6 +216,7 @@ void AicpuTsThread::TryLaunchTask() const
     return;
 }
 
+#ifndef HCOMM_AICPU_DATA_PLANE_EXTERNAL
 // Local Data Plane Functions
 HcclResult AicpuTsThread::LocalNotifyWait(uint32_t notifyId) const
 {
@@ -314,6 +315,7 @@ HcclResult AicpuTsThread::LocalReduce(
             return ReportAicpuLocalReduceTask(dst, src, size, dataType, reduceOp, beginTime, taskId, sqId);
         });
 }
+#endif
 
 // Private functions
 HcclResult AicpuTsThread::HostInit()

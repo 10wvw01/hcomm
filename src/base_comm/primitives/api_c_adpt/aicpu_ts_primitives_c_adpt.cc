@@ -96,6 +96,7 @@ HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
     return HCCL_SUCCESS;
 }
 
+#ifndef HCOMM_AICPU_DATA_PLANE_EXTERNAL
 int32_t HcommLocalCopyOnThread(ThreadHandle thread, void *dst, const void *src, uint64_t len)
 {
     HCCL_INFO("[%s] START. thread[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].", __func__, thread, dst, src, len);
@@ -253,6 +254,7 @@ int32_t HcommAclrtNotifyWaitOnThread(ThreadHandle thread, uint64_t notifyId, uin
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
+#endif
 
 HcclResult CommTaskPrepare(char *key, uint32_t keyLen) // host ffts+使用
 {
@@ -317,6 +319,7 @@ HcclResult DispatchAllStreams(ThreadHandle *threads, uint32_t threadNum)
     return HCCL_SUCCESS;
 }
 
+#ifndef HCOMM_AICPU_DATA_PLANE_EXTERNAL
 namespace {
 // Convert hccl::HcommDataType => Hccl::DataType, hccl::HcommReduceOp => Hccl::ReduceOp
 
@@ -908,6 +911,7 @@ HcclResult CommFence(ThreadHandle thread, ChannelHandle channel) // 控制前后
 
     return HcclRemoteFence(stream, reinterpret_cast<void *>(channel), false);
 }
+#endif
 
 int32_t HcommSetLaunchMode(const char *launchTag, HcommLaunchMode mode)
 {
@@ -980,15 +984,16 @@ int32_t HcommReleaseComm(const char* commId)
     return HCCL_SUCCESS;
 }
 
+#ifdef __cplusplus
+extern "C" {
+#endif  // __cplusplus
+#ifndef HCOMM_AICPU_DATA_PLANE_EXTERNAL
 int32_t HcommFenceOnThread(ThreadHandle thread)
 {
     HCCL_DEBUG("[%s] thread[0x%llx].", __func__, thread);
     return HCCL_E_NOT_SUPPORT;
 }
 
-#ifdef __cplusplus
-extern "C" {
-#endif  // __cplusplus
 int32_t HcommFlush()
 {
     return HCCL_E_NOT_SUPPORT;
@@ -1013,6 +1018,7 @@ int32_t HcommChannelFence(ChannelHandle channel)
     HCCL_DEBUG("[%s] channel[0x%llx].", __func__, channel);
     return HCCL_E_NOT_SUPPORT;
 }
+#endif
 
 int32_t HcommThreadJoin(ThreadHandle thread, uint32_t timeout)
 {
@@ -1062,6 +1068,7 @@ int32_t HcommThreadJoin(ThreadHandle thread, uint32_t timeout)
     return HCCL_E_NOT_SUPPORT;
 }
 
+#ifndef HCOMM_AICPU_DATA_PLANE_EXTERNAL
 int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel)
 {
     AddThread(thread);
@@ -1076,6 +1083,7 @@ int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel)
 
     return HCCL_SUCCESS;
 }
+#endif
 #ifdef __cplusplus
 }
 #endif  // __cplusplus

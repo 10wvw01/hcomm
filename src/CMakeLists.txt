@@ -70,8 +70,13 @@ add_subdirectory(legacy)            # 包含 ascend910 和 ascend950
 add_subdirectory(base_comm)         # 基础通信组件
 add_subdirectory(coll_communicator_mgr) # 集合通信组件
 
-# 定义 aicpu_custom 库，在 device 侧使用
-# 注意：aicpu_custom 依赖 ccl_kernel 的源文件列表，因此需要在其后定义
 if(PRODUCT_SIDE STREQUAL "device")
+    if(COMMAND hcomm_link_ccl_kernel_asc_comm_aicpu_data_plane)
+        hcomm_link_ccl_kernel_asc_comm_aicpu_data_plane()
+    endif()
+
+    # 定义 aicpu_custom 库，在 device 侧使用。
+    # asc-comm 启用时，ccl_kernel 保留 hcomm AICPU kernel registry 入口，
+    # 已迁移的数据面源文件由 libaicpu_data_plane.so 提供。
     include(legacy/ascend910/framework/aicpu_custom.cmake)
 endif()
