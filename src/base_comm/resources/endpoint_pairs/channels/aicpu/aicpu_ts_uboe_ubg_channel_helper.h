@@ -62,11 +62,8 @@ protected:
     virtual void SendFinish() = 0;
     virtual void RecvFinish() = 0;
 
-    HcclResult Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
-        std::vector<std::shared_ptr<Hccl::Buffer>> &bufs);
     HcclResult ParseInputParam();
     HcclResult BuildNotify();
-    HcclResult BuildBuffer(std::vector<std::shared_ptr<Hccl::Buffer>> &bufs);
     HcclResult BuildSocket();
     void BuildConn();
 
