@@ -1794,6 +1794,10 @@ void ProfilingHandler::ReportHcclTaskDetails(const TaskInfo &taskInfo, bool cach
 {
 }
 
+void ProfilingHandler::ReportHcclTaskDetailsBatch(const std::vector<TaskInfo*> &taskInfo, bool cachedReq)
+{
+}
+
 void ProfilingHandler::CallAdditionInfo(MsprofAdditionalInfo &reporterData) const
 {
 }
