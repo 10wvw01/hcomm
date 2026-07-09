@@ -119,6 +119,7 @@ std::vector<char> DevUbConnection::GetUniqueId() const
     binaryStream << tpn;
     binaryStream << rmtEid.raw;
     binaryStream << locEid.raw;
+    binaryStream << static_cast<uint64_t>(jettyHandle);
 
     std::vector<char> result;
     binaryStream.Dump(result);

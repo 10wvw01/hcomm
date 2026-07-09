@@ -38,6 +38,7 @@ struct UbConnLiteParam {
 
     Eid rmtEid;
     Eid locEid;
+    uint64_t jettyHandle{0};
 
     UbConnLiteParam(std::vector<char> &uniqueId);
 
