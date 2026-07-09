@@ -21,6 +21,7 @@ set(hccl_utest_impl_list
     ut_global_mem_mgr.cc
     ut_global_mem_mgr_multhread.cc
     ut_local_dispatcher_ctx.cc
+    ut_coll_batch_send_recv_group_executor.cc
 )
 add_executable(hccl_utest_impl ${hccl_utest_impl_list})
 
