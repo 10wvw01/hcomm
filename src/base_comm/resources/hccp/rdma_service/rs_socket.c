@@ -9,6 +9,7 @@
  */
 
 #define _GNU_SOURCE
+#include <time.h>
 #include <unistd.h>
 #include <stdlib.h>
 #include <ifaddrs.h>
@@ -1509,6 +1510,11 @@ RS_ATTRI_VISI_DEF int RsSocketBatchClose(int disuseLinger, struct RsSocketCloseI
     unsigned int i;
     int ret;
 
+    struct timespec t0, t1, tt0, tt1;
+    uint64_t diff;
+
+    clock_gettime(CLOCK_REALTIME, &t0);
+
     RS_SOCKET_PARA_CHECK(num, conn);
 
     for (i = 0; i < num; i++) {
@@ -1540,24 +1546,34 @@ RS_ATTRI_VISI_DEF int RsSocketBatchClose(int disuseLinger, struct RsSocketCloseI
         if (connInfo->state > RS_CONN_STATE_RESET) {
             soLinger.l_onoff = 1;
             soLinger.l_linger = disuseLinger == 0 ? RS_CLOSE_TIMEOUT : 0;
+            clock_gettime(CLOCK_REALTIME, &tt0);
             ret = setsockopt(connInfo->connfd, SOL_SOCKET, SO_LINGER, &soLinger, sizeof(soLinger));
             if (ret) {
                 hccp_err("setsockopt l_onoff:%d l_linger:%d failed err:%d", soLinger.l_onoff, soLinger.l_linger,
                     errno);
                 retVal = ret;
             }
+            clock_gettime(CLOCK_REALTIME, &tt1);
+            diff = ((tt1.tv_sec - tt0.tv_sec) * 1000 * 1000 * 1000) + (tt1.tv_nsec - tt0.tv_nsec);
+            hccp_run_info("[deinitDFX]RsSocketBatchClose::setsockopt cost [%ld]ns", diff);
 
             ret = RsSocketCloseFd(connInfo->connfd);
             if (ret) {
                 hccp_err("rs_socket_close_fd for fd[%d] failed, ret[%d]", connInfo->connfd, ret);
                 retVal = ret;
             }
+            clock_gettime(CLOCK_REALTIME, &tt0);
+            diff = ((tt0.tv_sec - tt1.tv_sec) * 1000 * 1000 * 1000) + (tt0.tv_nsec - tt1.tv_nsec);
+            hccp_run_info("[deinitDFX]RsSocketBatchClose::RsSocketCloseFd cost [%ld]ns", diff);
         }
 
         free(connInfo);
         connInfo = NULL;
     }
 
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("[deinitDFX]RsSocketBatchClose, totally cost [%ld]ns", diff);
     return retVal;
 }
 

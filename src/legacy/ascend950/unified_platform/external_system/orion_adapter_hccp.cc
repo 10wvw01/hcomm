@@ -293,7 +293,11 @@ static void HRaSocketBatchClose(struct SocketCloseInfoT conn[], u32 num)
     auto startTime = std::chrono::steady_clock::now();
     auto timeout   = std::chrono::seconds(EnvLinkTimeoutGet());
     while (true) {
+        auto start = std::chrono::steady_clock::now();
         ret = RaSocketBatchClose(conn, num);
+        auto end = std::chrono::steady_clock::now();
+        auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
+        HCCL_RUN_INFO("[deinitDFX]RaSocketBatchClose cost [%llu]us", duration);
         if (!ret) {
             HCCL_INFO("socket batch close success, ret=%d", ret);
             break; // 成功跳出
@@ -314,12 +318,16 @@ static void HRaSocketBatchClose(struct SocketCloseInfoT conn[], u32 num)
 
 void HrtRaSocketCloseOne(RaSocketCloseParam &in)
 {
+    auto start = std::chrono::steady_clock::now();
     HCCL_INFO("[CloseOne][RaSocket] Input params: socketHandle=%p, fdHandle=%p", in.socketHandle, in.fdHandle);
     struct SocketCloseInfoT closeInfo = {};
     closeInfo.fdHandle     = in.fdHandle;
     closeInfo.socketHandle = in.socketHandle;
 
     HRaSocketBatchClose(&closeInfo, 1);
+    auto end = std::chrono::steady_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
+    HCCL_RUN_INFO("[deinitDFX]HRaSocketBatchClose cost [%llu]us", duration);
 }
 
 static void ReportAddrInUseError(const IpAddress &localIp, u32 port, HrtNetworkMode netMode)
