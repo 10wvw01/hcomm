@@ -725,8 +725,8 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     CHK_RET(hrtGetDeviceType(devType));
     if (devType == DevType::DEV_TYPE_950) {
         auto startConsistency = std::chrono::steady_clock::now();
-        CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(channelDescs, hcommDescs, channelNum,
-            collCommConfigConsistency_, commTag));
+        CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(
+            channelDescs, hcommDescs, channelNum, newChannels_, collCommConfigConsistency_, engine));
         auto endConsistency = std::chrono::steady_clock::now();
         auto durationConsistency = std::chrono::duration_cast<std::chrono::microseconds>(endConsistency - startConsistency).count();
         HCCL_RUN_INFO("[MyRank][CreateChannels] BatchExchangeAndCheckConsistency Time Elapsed [%llu]us, channelNum [%u]",
