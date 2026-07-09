@@ -422,11 +422,9 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
 
             // 刷新SQE数组
             u64 beginTime = ProfGetCurCpuTimestamp();
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] refresh sqe array[%u]", sqeArrayIdx);
             CHK_RET(RefreshSqeTasks_(sqeArrayInfo, baseAddrs, memSizes, count));
 
             // 下发SQE
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] launch sqe array[%u]", sqeArrayIdx);
             CHK_RET(LaunchSqeTasks_(sqeArrayInfo));
 
             // 对刷新后的SQE构造profiling TaskParam并上报
@@ -438,20 +436,17 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
             WqeTaskArrayInfo &wqeTaskArrayInfo = wqeTaskArrayInfos_[wqeArrayIdx];
 
             // 刷新WQE数组
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] refresh wqe array[%u]", wqeArrayIdx);
             CHK_RET(RefreshWqeTasks_(wqeTaskArrayInfo, baseAddrs, memSizes, count));
 
             // 下发WQE数组
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] launch wqe array[%u]", wqeArrayIdx);
             CHK_RET(LaunchWqeTasks_(wqeTaskArrayInfo));
 
             // 刷新对应DbSqe
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] refresh DbSqe for wqe array[%u]", wqeArrayIdx);
             CHK_RET(RefreshDbSqe_(wqeTaskArrayInfo));
 
             ++wqeArrayIdx;
         } else {
-            HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] invalid task array type");
+            HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] invalid task array type[%u]", taskType);
             return HCCL_E_INTERNAL;
         }
     }
@@ -460,11 +455,46 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
     CHK_SAFETY_FUNC_RET(memcpy_s(cachedBaseAddrs_.data(), count * sizeof(uint64_t), baseAddrs, count * sizeof(uint64_t)));
     CHK_SAFETY_FUNC_RET(memcpy_s(cachedMemSizes_.data(), count * sizeof(uint64_t), memSizes, count * sizeof(uint64_t)));
 
-    // 打印更新后的dynamic memory ranges
+    // 整体打印, 避免频繁校验log级别
     if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {
+        // 打印更新后的token信息
+        for (std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::iterator iter = tokenInfosMap_.begin();
+            iter != tokenInfosMap_.end(); iter++) {
+            UbTransportLiteImpl* ubTransportLitePtr = reinterpret_cast<UbTransportLiteImpl*>(iter->first);
+            std::vector<TokenInfo>& tokenInfos = iter->second;
+
+            for (uint32_t memIdx = 0; memIdx < count; memIdx++) {
+                TokenInfo& tokenInfo = tokenInfos[memIdx];
+                HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] tokenInfosMap_[0x%016llx][%u]: "
+                    "needLocTokenIdFlag[%d] locTokenId[%u]; rmtTokenIdAndValueFlag[%d] rmtTokenId[%u] rmtTokenValue[%llu]",
+                    ubTransportLitePtr, memIdx, tokenInfo.needLocTokenIdFlag, tokenInfo.locTokenId,
+                    tokenInfo.needRmtTokenIdAndValueFlag, tokenInfo.rmtTokenId, tokenInfo.rmtTokenValue);
+            }
+        }
+
+        // 打印刷新的顺序
+        sqeArrayIdx = 0;
+        wqeArrayIdx = 0;
+        for (size_t launchIdx = 0; launchIdx < launchOrder_.size(); launchIdx++) {
+            const TaskArrayType taskType = launchOrder_[launchIdx];
+            if (taskType == TaskArrayType::kTaskArrayTypeSqe) {
+                HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] launchedArray[%u] is sqeArray[%u]",
+                    launchIdx, sqeArrayIdx);
+                ++sqeArrayIdx;
+            } else if (taskType == TaskArrayType::kTaskArrayTypeWqe) {
+                HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] launchedArray[%u] is wqeArray[%u]",
+                    launchIdx, wqeArrayIdx);
+                ++wqeArrayIdx;
+            } else {
+                HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] invalid task array type[%u]", taskType);
+                return HCCL_E_INTERNAL;
+            }
+        }
+
+        // 打印更新后的dynamic memory ranges
         for (size_t memIdx = 0; memIdx < count; memIdx++) {
-            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] memRanges[%u]: [0x%016llx, 0x%016llx)",
-                memIdx, cachedBaseAddrs_[memIdx], cachedBaseAddrs_[memIdx] + cachedMemSizes_[memIdx]);
+            HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] memRanges[%u]: [0x%016llx, 0x%016llx), memSize[%llu]",
+                memIdx, cachedBaseAddrs_[memIdx], cachedBaseAddrs_[memIdx] + cachedMemSizes_[memIdx], cachedMemSizes_[memIdx]);
         }
     }
 
