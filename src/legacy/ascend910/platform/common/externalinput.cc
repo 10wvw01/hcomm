@@ -258,12 +258,12 @@ HcclResult InitEnvVarParam()
     // 解析RDMATimeOut
     std::pair<u32, u32> rdmaTimeOutRange;
     ret = ParseRDMATimeOut(rdmaTimeOutRange);
-    std::string vaildRange =
+    std::string validRange =
         "range[" + std::to_string(rdmaTimeOutRange.first) + " ," + std::to_string(rdmaTimeOutRange.second) + "]";
     RPT_ENV_ERR(ret != HCCL_SUCCESS,
         "EI0001",
         std::vector<std::string>({"value", "env", "expect"}),
-        std::vector<std::string>({GET_ENV(MM_ENV_HCCL_RDMA_TIMEOUT), "HCCL_RDMA_TIMEOUT", vaildRange}));
+        std::vector<std::string>({GET_ENV(MM_ENV_HCCL_RDMA_TIMEOUT), "HCCL_RDMA_TIMEOUT", validRange}));
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s][%s]errNo[0x%016llx] In init env variable param, parse HCCL_RDMA_TIMEOUT failed. errorno[%d]",
             LOG_KEYWORDS_INIT_GROUP.c_str(),
