@@ -646,10 +646,6 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_SocketSendRecvPathCoverage)
         MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
             .stubs()
             .will(returnValue(HCCL_SUCCESS));
-        MOCKER_CPP(&AicpuTsUboeUbgChannelHelper::RmtBufferVecUnpackProc,
-            void(AicpuTsUboeUbgChannelHelper::*)(u32, Hccl::BinaryStream&,
-                std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>>&, UboeRmtBufType))
-            .stubs();
         EXPECT_EQ(ch.UpdateMemInfo(handles, 1), HCCL_SUCCESS);
         GlobalMockObject::verify();
     }
