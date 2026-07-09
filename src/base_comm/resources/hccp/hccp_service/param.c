@@ -10,8 +10,6 @@
 
 #include <getopt.h>
 #include <errno.h>
-#ifndef CONFIG_HCCP_LLT
-#endif
 #include "user_log.h"
 #include "securec.h"
 #include "dl_hal_function.h"
