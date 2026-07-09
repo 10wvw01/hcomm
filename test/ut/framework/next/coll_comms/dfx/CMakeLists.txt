@@ -29,6 +29,13 @@ get_target_property(HCCL_LLT_INCLUDE_DIRS hccl_llt INCLUDE_DIRECTORIES)
 
 #头文件搜索路径
 target_include_directories(hccl_utest_test_dfx_resource PRIVATE
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/resource_manager/notify
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/resource_manager/socket
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/service/one_sided_service
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/service
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/topo/new_topo_builder/rank_graph
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/topo/new_topo_builder
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/topo
     ${UT_COMMON_INCLUDE_LIST}
     ${HCCL_CODE_ROOT}/externel_depends/tsch
     ${HCCL_LLT_INCLUDE_DIRS}
