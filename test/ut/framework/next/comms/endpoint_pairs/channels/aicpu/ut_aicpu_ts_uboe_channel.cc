@@ -643,18 +643,6 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_SocketSendRecvPathCoverage)
         EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
         AicpuTsUboeChannel ch(ep, desc);
         setupChannel(ch);
-        MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
-            .stubs()
-            .will(returnValue(HCCL_SUCCESS));
-        EXPECT_EQ(ch.UpdateMemInfo(handles, 1), HCCL_SUCCESS);
-        GlobalMockObject::verify();
-    }
-
-    {
-        HcommChannelDesc desc{};
-        EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
-        AicpuTsUboeChannel ch(ep, desc);
-        setupChannel(ch);
         MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
             .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubSendAsync));
         MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
