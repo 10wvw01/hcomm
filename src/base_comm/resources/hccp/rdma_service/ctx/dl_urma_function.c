@@ -491,7 +491,7 @@ int RsUrmaInit(urma_init_attr_t *conf)
     ret = gUrmaOps.rsUrmaInit(conf);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_init cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_init cost [%llu]ns", diff);
     return ret;
 }
 
@@ -511,7 +511,7 @@ int RsUrmaUninit(void)
     ret = gUrmaOps.rsUrmaUninit();
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_uninit cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_uninit cost [%llu]ns", diff);
     return ret;
 }
 
@@ -531,7 +531,7 @@ urma_device_t **RsUrmaGetDeviceList(int *numDevices)
     ret = gUrmaOps.rsUrmaGetDeviceList(numDevices);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_get_device_list cost [%ld]ns, numDevices[%d]", diff, *numDevices);
+    hccp_run_info("[705dfx]urma_get_device_list cost [%llu]ns, numDevices[%d]", diff, *numDevices);
     return ret;
 }
 
@@ -551,7 +551,7 @@ urma_device_t *RsUrmaGetDeviceByEid(urma_eid_t eid, urma_transport_type_t type)
     ret = gUrmaOps.rsUrmaGetDeviceByEid(eid, type);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_get_device_by_eid cost [%ld]ns, eid[%llx:%llx], type[%d]",
+    hccp_run_info("[705dfx]urma_get_device_by_eid cost [%llu]ns, eid[%llx:%llx], type[%d]",
         diff, eid.in6.subnet_prefix, eid.in6.interface_id, type);
     return ret;
 }
@@ -571,7 +571,7 @@ void RsUrmaFreeDeviceList(urma_device_t **deviceList)
     gUrmaOps.rsUrmaFreeDeviceList(deviceList);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_free_device_list cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_free_device_list cost [%llu]ns", diff);
 }
 
 urma_eid_info_t *RsUrmaGetEidList(urma_device_t *dev, uint32_t *cnt)
@@ -590,7 +590,7 @@ urma_eid_info_t *RsUrmaGetEidList(urma_device_t *dev, uint32_t *cnt)
     ret = gUrmaOps.rsUrmaGetEidList(dev, cnt);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_get_eid_list cost [%ld]ns, dev_name[%s], cnt[%u]", diff, dev->name, *cnt);
+    hccp_run_info("[705dfx]urma_get_eid_list cost [%llu]ns, dev_name[%s], cnt[%u]", diff, dev->name, *cnt);
     return ret;
 }
 
@@ -609,7 +609,7 @@ void RsUrmaFreeEidList(urma_eid_info_t *eidList)
     gUrmaOps.rsUrmaFreeEidList(eidList);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_free_eid_list cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_free_eid_list cost [%llu]ns", diff);
 }
 
 int RsUrmaQueryDevice(urma_device_t *dev, urma_device_attr_t *devAttr)
@@ -627,7 +627,7 @@ int RsUrmaQueryDevice(urma_device_t *dev, urma_device_attr_t *devAttr)
     ret = gUrmaOps.rsUrmaQueryDevice(dev, devAttr);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_query_device cost [%ld]ns, dev_name[%s]", diff, dev->name);
+    hccp_run_info("[705dfx]urma_query_device cost [%llu]ns, dev_name[%s]", diff, dev->name);
     return ret;
 }
 
@@ -646,7 +646,7 @@ int RsUrmaGetEidByIp(const urma_context_t *ctx, const urma_net_addr_t *netAddr, 
     ret = gUrmaOps.rsUrmaGetEidByIp(ctx, netAddr, eid);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_get_eid_by_ip cost [%ld]ns, eid[%llx:%llx]", diff, eid->in6.subnet_prefix, eid->in6.interface_id);
+    hccp_run_info("[705dfx]urma_get_eid_by_ip cost [%llu]ns, eid[%llx:%llx]", diff, eid->in6.subnet_prefix, eid->in6.interface_id);
     return ret;
 }
 
@@ -665,7 +665,7 @@ int RsUrmaGetSmac(const urma_context_t *ctx, uint8_t *mac)
     ret = gUrmaOps.rsUrmaGetSmac(ctx, mac);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_get_smac cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_get_smac cost [%llu]ns, eid[%llx:%llx]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
     return ret;
 }
@@ -685,7 +685,7 @@ int RsUrmaGetDmac(const urma_context_t *ctx, const urma_net_addr_t *netaddr, uin
     ret = gUrmaOps.rsUrmaGetDmac(ctx, netaddr, mac);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_get_dmac cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_get_dmac cost [%llu]ns, eid[%llx:%llx]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
     return ret;
 }
@@ -705,7 +705,7 @@ urma_context_t *RsUrmaCreateContext(urma_device_t *dev, uint32_t eidIndex)
     ret = gUrmaOps.rsUrmaCreateContext(dev, eidIndex);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_create_context cost [%ld]ns, dev_name[%s], eid_idx[%u]",
+    hccp_run_info("[705dfx]urma_create_context cost [%llu]ns, dev_name[%s], eid_idx[%u]",
         diff, dev->name, eidIndex);
     return ret;
 }
@@ -725,7 +725,7 @@ int RsUrmaDeleteContext(urma_context_t *ctx)
     ret = gUrmaOps.rsUrmaDeleteContext(ctx);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_delete_context cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_delete_context cost [%llu]ns", diff);
     return ret;
 }
 
@@ -744,7 +744,7 @@ urma_jfr_t *RsUrmaCreateJfr(urma_context_t *ctx, urma_jfr_cfg_t *jfrCfg)
     ret = gUrmaOps.rsUrmaCreateJfr(ctx, jfrCfg);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_create_jfr cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_create_jfr cost [%llu]ns, eid[%llx:%llx]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
     return ret;
 }
@@ -764,7 +764,7 @@ int RsUrmaDeleteJfr(urma_jfr_t *jfr)
     ret = gUrmaOps.rsUrmaDeleteJfr(jfr);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_delete_jfr cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_delete_jfr cost [%llu]ns", diff);
     return ret;
 }
 
@@ -783,7 +783,7 @@ urma_jfc_t *RsUrmaCreateJfc(urma_context_t *ctx, urma_jfc_cfg_t *jfcCfg)
     ret = gUrmaOps.rsUrmaCreateJfc(ctx, jfcCfg);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_create_jfc cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_create_jfc cost [%llu]ns, eid[%llx:%llx]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
     return ret;
 }
@@ -803,7 +803,7 @@ int RsUrmaModifyJfc(urma_jfc_t *jfc, urma_jfc_attr_t *attr)
     ret = gUrmaOps.rsUrmaModifyJfc(jfc, attr);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_modify_jfc cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_modify_jfc cost [%llu]ns", diff);
     return ret;
 }
 
@@ -822,7 +822,7 @@ int RsUrmaDeleteJfc(urma_jfc_t *jfc)
     ret = gUrmaOps.rsUrmaDeleteJfc(jfc);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_delete_jfc cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_delete_jfc cost [%llu]ns", diff);
     return ret;
 }
 
@@ -841,7 +841,7 @@ urma_jetty_t *RsUrmaCreateJetty(urma_context_t *ctx, urma_jetty_cfg_t *jettyCfg)
     ret = gUrmaOps.rsUrmaCreateJetty(ctx, jettyCfg);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_create_jetty cost [%ld]ns, eid[%llx:%llx], jetty_id[%u]",
+    hccp_run_info("[705dfx]urma_create_jetty cost [%llu]ns, eid[%llx:%llx], jetty_id[%u]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, ret->jetty_id.id);
     return ret;
 }
@@ -861,7 +861,7 @@ int RsUrmaModifyJetty(urma_jetty_t *jetty, urma_jetty_attr_t *attr)
     ret = gUrmaOps.rsUrmaModifyJetty(jetty, attr);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_modify_jetty cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_modify_jetty cost [%llu]ns", diff);
     return ret;
 }
 
@@ -880,7 +880,7 @@ int RsUrmaQueryJetty(urma_jetty_t *jetty, urma_jetty_cfg_t *cfg, urma_jetty_attr
     ret = gUrmaOps.rsUrmaQueryJetty(jetty, cfg, attr);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_query_jetty cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_query_jetty cost [%llu]ns", diff);
     return ret;
 }
 
@@ -899,7 +899,7 @@ int RsUrmaDeleteJetty(urma_jetty_t *jetty)
     ret = gUrmaOps.rsUrmaDeleteJetty(jetty);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_delete_jetty cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_delete_jetty cost [%llu]ns", diff);
     return ret;
 }
 
@@ -919,7 +919,7 @@ urma_target_jetty_t *RsUrmaImportJetty(urma_context_t *ctx, urma_rjetty_t *rjett
     ret = gUrmaOps.rsUrmaImportJetty(ctx, rjetty, tokenValue);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_import_jetty cost [%ld]ns, eid[%llx:%llx], rjetty_id[%u]",
+    hccp_run_info("[705dfx]urma_import_jetty cost [%llu]ns, eid[%llx:%llx], rjetty_id[%u]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, rjetty->jetty_id.id);
     return ret;
 }
@@ -939,7 +939,7 @@ int RsUrmaUnimportJetty(urma_target_jetty_t *tjetty)
     ret = gUrmaOps.rsUrmaUnimportJetty(tjetty);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_unimport_jetty cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_unimport_jetty cost [%llu]ns", diff);
     return ret;
 }
 
@@ -958,7 +958,7 @@ int RsUrmaBindJetty(urma_jetty_t *jetty, urma_target_jetty_t *tjetty)
     ret = gUrmaOps.rsUrmaBindJetty(jetty, tjetty);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_bind_jetty cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_bind_jetty cost [%llu]ns", diff);
     return ret;
 }
 
@@ -977,7 +977,7 @@ int RsUrmaUnbindJetty(urma_jetty_t *jetty)
     ret = gUrmaOps.rsUrmaUnbindJetty(jetty);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_unbind_jetty cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_unbind_jetty cost [%llu]ns", diff);
     return ret;
 }
 
@@ -996,7 +996,7 @@ int RsUrmaFlushJetty(urma_jetty_t *jetty, int crCnt, urma_cr_t *cr)
     ret = gUrmaOps.rsUrmaFlushJetty(jetty, crCnt, cr);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_flush_jetty cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_flush_jetty cost [%llu]ns", diff);
     return ret;
 }
 
@@ -1015,7 +1015,7 @@ urma_jfce_t *RsUrmaCreateJfce(urma_context_t *ctx)
     ret = gUrmaOps.rsUrmaCreateJfce(ctx);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_create_jfce cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_create_jfce cost [%llu]ns, eid[%llx:%llx]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
     return ret;
 }
@@ -1035,7 +1035,7 @@ int RsUrmaDeleteJfce(urma_jfce_t *jfce)
     ret = gUrmaOps.rsUrmaDeleteJfce(jfce);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_delete_jfce cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_delete_jfce cost [%llu]ns", diff);
     return ret;
 }
 
@@ -1054,7 +1054,7 @@ int RsUrmaGetAsyncEvent(urma_context_t *ctx, urma_async_event_t *event)
     ret = gUrmaOps.rsUrmaGetAsyncEvent(ctx, event);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_get_async_event cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_get_async_event cost [%llu]ns", diff);
     return ret;
 }
 
@@ -1072,7 +1072,7 @@ void RsUrmaAckAsyncEvent(urma_async_event_t *event)
     gUrmaOps.rsUrmaAckAsyncEvent(event);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_ack_async_event cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_ack_async_event cost [%llu]ns", diff);
 }
 
 urma_token_id_t *RsUrmaAllocTokenId(urma_context_t *ctx)
@@ -1090,7 +1090,7 @@ urma_token_id_t *RsUrmaAllocTokenId(urma_context_t *ctx)
     ret = gUrmaOps.rsUrmaAllocTokenId(ctx);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_alloc_token_id cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_alloc_token_id cost [%llu]ns, eid[%llx:%llx]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id);
     return ret;
 }
@@ -1110,7 +1110,7 @@ int RsUrmaFreeTokenId(urma_token_id_t *tokenId)
     ret = gUrmaOps.rsUrmaFreeTokenId(tokenId);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_free_token_id cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_free_token_id cost [%llu]ns", diff);
     return ret;
 }
 
@@ -1129,7 +1129,7 @@ urma_target_seg_t *RsUrmaRegisterSeg(urma_context_t *ctx, urma_seg_cfg_t *segCfg
     ret = gUrmaOps.rsUrmaRegisterSeg(ctx, segCfg);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_register_seg cost [%ld]ns, eid[%llx:%llx], size[%ld]",
+    hccp_run_info("[705dfx]urma_register_seg cost [%llu]ns, eid[%llx:%llx], size[%llu]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, segCfg->len);
     return ret;
 }
@@ -1149,7 +1149,7 @@ int RsUrmaUnregisterSeg(urma_target_seg_t *targetSeg)
     ret = gUrmaOps.rsUrmaUnregisterSeg(targetSeg);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_unregister_seg cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_unregister_seg cost [%llu]ns", diff);
     return ret;
 }
 
@@ -1169,7 +1169,7 @@ urma_target_seg_t *RsUrmaImportSeg(urma_context_t *ctx, urma_seg_t *seg, urma_to
     ret = gUrmaOps.rsUrmaImportSeg(ctx, seg, tokenValue, addr, flag);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_import_seg cost [%ld]ns, eid[%llx:%llx], size[%ld]",
+    hccp_run_info("[705dfx]urma_import_seg cost [%llu]ns, eid[%llx:%llx], size[%llu]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, seg->len);
     return ret;
 }
@@ -1189,7 +1189,7 @@ int RsUrmaUnimportSeg(urma_target_seg_t *tseg)
     ret = gUrmaOps.rsUrmaUnimportSeg(tseg);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_import_seg cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_import_seg cost [%llu]ns", diff);
     return ret;
 }
 
@@ -1208,7 +1208,7 @@ int RsUrmaPostJettySendWr(urma_jetty_t *jetty, urma_jfs_wr_t *wr, urma_jfs_wr_t 
     ret = gUrmaOps.rsUrmaPostJettySendWr(jetty, wr, badWr);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_post_jetty_send_wr cost [%ld]ns, eid[%llx:%llx], jetty_id[%u]",
+    hccp_run_info("[705dfx]urma_post_jetty_send_wr cost [%llu]ns, eid[%llx:%llx], jetty_id[%u]",
         diff, jetty->urma_ctx->eid.in6.subnet_prefix, jetty->urma_ctx->eid.in6.interface_id, jetty->jetty_id.id);
     return ret;
 }
@@ -1228,7 +1228,7 @@ int RsUrmaPostJettyRecvWr(urma_jetty_t *jetty, urma_jfr_wr_t *wr, urma_jfr_wr_t 
     ret = gUrmaOps.rsUrmaPostJettyRecvWr(jetty, wr, badWr);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_post_jetty_recv_wr cost [%ld]ns, jetty_id[%u]",
+    hccp_run_info("[705dfx]urma_post_jetty_recv_wr cost [%llu]ns, jetty_id[%u]",
         diff, jetty->jetty_id.id);
     return ret;
 }
@@ -1292,7 +1292,7 @@ int RsUrmaUserCtl(urma_context_t *ctx, urma_user_ctl_in_t *in, urma_user_ctl_out
     ret = gUrmaOps.rsUrmaUserCtl(ctx, in, out);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_user_ctl cost [%ld]ns, eid[%llx:%llx], urma_op[%u]",
+    hccp_run_info("[705dfx]urma_user_ctl cost [%llu]ns, eid[%llx:%llx], urma_op[%u]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, in->opcode);
     return ret;
 }
@@ -1312,7 +1312,7 @@ int RsUrmaGetTpList(urma_context_t *ctx, urma_get_tp_cfg_t *cfg, uint32_t *tpCnt
     ret = gUrmaOps.rsUrmaGetTpList(ctx, cfg, tpCnt, tpList);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_get_tp_list cost [%ld]ns, local_eid[%llx:%llx], peer_eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_get_tp_list cost [%llu]ns, local_eid[%llx:%llx], peer_eid[%llx:%llx]",
         diff, cfg->local_eid.in6.subnet_prefix, cfg->local_eid.in6.interface_id,
         cfg->peer_eid.in6.subnet_prefix, cfg->peer_eid.in6.interface_id);
     return ret;
@@ -1334,7 +1334,7 @@ int RsUrmaGetTpAttr(const urma_context_t *ctx, const uint64_t tpHandle, uint8_t 
     ret = gUrmaOps.rsUrmaGetTpAttr(ctx, tpHandle, tpAttrCnt, tpAttrBitmap, tpAttr);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_get_tp_attr cost [%ld]ns, eid[%llx:%llx], tp_handle[%ld]",
+    hccp_run_info("[705dfx]urma_get_tp_attr cost [%llu]ns, eid[%llx:%llx], tp_handle[%llu]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, tpHandle);
     return ret;
 }
@@ -1355,7 +1355,7 @@ int RsUrmaSetTpAttr(const urma_context_t *ctx, const uint64_t tpHandle, const ui
     ret = gUrmaOps.rsUrmaSetTpAttr(ctx, tpHandle, tpAttrCnt, tpAttrBitmap, tpAttr);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_set_tp_attr cost [%ld]ns, eid[%llx:%llx], tp_handle[%ld]",
+    hccp_run_info("[705dfx]urma_set_tp_attr cost [%llu]ns, eid[%llx:%llx], tp_handle[%llu]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, tpHandle);
     return ret;
 }
@@ -1376,7 +1376,7 @@ urma_target_jetty_t *RsUrmaImportJettyEx(urma_context_t *ctx, urma_rjetty_t *rje
     ret = gUrmaOps.rsUrmaImportJettyEx(ctx, rjetty, tokenValue, cfg);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_import_jetty_ex cost [%ld]ns, eid[%llx:%llx], rjetty_id[%u]",
+    hccp_run_info("[705dfx]urma_import_jetty_ex cost [%llu]ns, eid[%llx:%llx], rjetty_id[%u]",
         diff, ctx->eid.in6.subnet_prefix, ctx->eid.in6.interface_id, rjetty->jetty_id.id);
     return ret;
 }
@@ -1396,7 +1396,7 @@ int RsUrmaDeleteJettyBatch(urma_jetty_t **jettyArr, int jettyNum, urma_jetty_t *
     ret = gUrmaOps.rsUrmaDeleteJettyBatch(jettyArr, jettyNum, badJetty);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_delete_jetty_batch cost [%ld]ns, jetty_num[%d]",
+    hccp_run_info("[705dfx]urma_delete_jetty_batch cost [%llu]ns, jetty_num[%d]",
         diff, jettyNum);
     return ret;
 }
@@ -1416,7 +1416,7 @@ int RsUrmaDeleteJfrBatch(urma_jfr_t **jfrArr, int jfrNum, urma_jfr_t **badJfr)
     ret = gUrmaOps.rsUrmaDeleteJfrBatch(jfrArr, jfrNum, badJfr);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_delete_jfr_batch cost [%ld]ns, jfr_num[%d]",
+    hccp_run_info("[705dfx]urma_delete_jfr_batch cost [%llu]ns, jfr_num[%d]",
         diff, jfrNum);
     return ret;
 }
@@ -1436,7 +1436,7 @@ int RsUrmaAllocJetty(urma_context_t *urmaCtx, urma_jetty_cfg_t *cfg, urma_jetty_
     ret = gUrmaOps.rsUrmaAllocJetty(urmaCtx, cfg, jetty);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_alloc_jetty cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_alloc_jetty cost [%llu]ns, eid[%llx:%llx]",
         diff, urmaCtx->eid.in6.subnet_prefix, urmaCtx->eid.in6.interface_id);
     return ret;
 }
@@ -1456,7 +1456,7 @@ int RsUrmaSetJettyOpt(urma_jetty_t *jetty, uint64_t opt, void *buf, uint32_t len
     ret = gUrmaOps.rsUrmaSetJettyOpt(jetty, opt, buf, len);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_set_jetty_opt cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_set_jetty_opt cost [%llu]ns, eid[%llx:%llx]",
         diff, jetty->urma_ctx->eid.in6.subnet_prefix, jetty->urma_ctx->eid.in6.interface_id);
     return ret;
 }
@@ -1476,7 +1476,7 @@ int RsUrmaActiveJetty(urma_jetty_t *jetty)
     ret = gUrmaOps.rsUrmaActiveJetty(jetty);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_active_jetty cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_active_jetty cost [%llu]ns, eid[%llx:%llx]",
         diff, jetty->urma_ctx->eid.in6.subnet_prefix, jetty->urma_ctx->eid.in6.interface_id);
     return ret;
 }
@@ -1496,7 +1496,7 @@ int RsUrmaGetJettyOpt(urma_jetty_t *jetty, uint64_t opt, void *buf, uint32_t len
     ret = gUrmaOps.rsUrmaGetJettyOpt(jetty, opt, buf, len);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_get_jetty_opt cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_get_jetty_opt cost [%llu]ns, eid[%llx:%llx]",
         diff, jetty->urma_ctx->eid.in6.subnet_prefix, jetty->urma_ctx->eid.in6.interface_id);
     return ret;
 }
@@ -1516,7 +1516,7 @@ int RsUrmaDeactiveJetty(urma_jetty_t *jetty)
     ret = gUrmaOps.rsUrmaDeactiveJetty(jetty);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_deactive_jetty cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_deactive_jetty cost [%llu]ns", diff);
     return ret;
 }
 
@@ -1535,7 +1535,7 @@ int RsUrmaFreeJetty(urma_jetty_t *jetty)
     ret = gUrmaOps.rsUrmaFreeJetty(jetty);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_free_jetty cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_free_jetty cost [%llu]ns", diff);
     return ret;
 }
 
@@ -1554,7 +1554,7 @@ int RsUrmaAllocJfc(urma_context_t *urmaCtx, urma_jfc_cfg_t *cfg, urma_jfc_t **jf
     ret = gUrmaOps.rsUrmaAllocJfc(urmaCtx, cfg, jfc);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_alloc_jfc cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_alloc_jfc cost [%llu]ns, eid[%llx:%llx]",
         diff, urmaCtx->eid.in6.subnet_prefix, urmaCtx->eid.in6.interface_id);
     return ret;
 }
@@ -1574,7 +1574,7 @@ int RsUrmaSetJfcOpt(urma_jfc_t *jfc, uint64_t opt, void *buf, uint32_t len)
     ret = gUrmaOps.rsUrmaSetJfcOpt(jfc, opt, buf, len);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_set_jfc_opt cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_set_jfc_opt cost [%llu]ns, eid[%llx:%llx]",
         diff, jfc->urma_ctx->eid.in6.subnet_prefix, jfc->urma_ctx->eid.in6.interface_id);
     return ret;
 }
@@ -1594,7 +1594,7 @@ int RsUrmaActiveJfc(urma_jfc_t *jfc)
     ret = gUrmaOps.rsUrmaActiveJfc(jfc);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_active_jfc cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_active_jfc cost [%llu]ns, eid[%llx:%llx]",
         diff, jfc->urma_ctx->eid.in6.subnet_prefix, jfc->urma_ctx->eid.in6.interface_id);
     return ret;
 }
@@ -1614,7 +1614,7 @@ int RsUrmaGetJfcOpt(urma_jfc_t *jfc, uint64_t opt, void *buf, uint32_t len)
     ret = gUrmaOps.rsUrmaGetJfcOpt(jfc, opt, buf, len);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_get_jfc_opt cost [%ld]ns, eid[%llx:%llx]",
+    hccp_run_info("[705dfx]urma_get_jfc_opt cost [%llu]ns, eid[%llx:%llx]",
         diff, jfc->urma_ctx->eid.in6.subnet_prefix, jfc->urma_ctx->eid.in6.interface_id);
     return ret;
 }
@@ -1634,7 +1634,7 @@ int RsUrmaDeactiveJfc(urma_jfc_t *jfc)
     ret = gUrmaOps.rsUrmaDeactiveJfc(jfc);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_deactive_jfc cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_deactive_jfc cost [%llu]ns", diff);
     return ret;
 }
 
@@ -1653,6 +1653,6 @@ int RsUrmaFreeJfc(urma_jfc_t *jfc)
     ret = gUrmaOps.rsUrmaFreeJfc(jfc);
     clock_gettime(CLOCK_REALTIME, &t1);
     diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
-    hccp_run_info("[705dfx]urma_free_jfc cost [%ld]ns", diff);
+    hccp_run_info("[705dfx]urma_free_jfc cost [%llu]ns", diff);
     return ret;
 }
