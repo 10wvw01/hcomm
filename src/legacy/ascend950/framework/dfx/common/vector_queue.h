@@ -157,9 +157,9 @@ public:
         return std::make_shared<Iterator>(this, static_cast<u32>(this->size_));
     }
 
-    std::shared_ptr<typename Queue<T>::Iterator> Begin() override
+    std::shared_ptr<typename Queue<T>::Iterator> Begin() const override
     {
-        return std::make_shared<Iterator>(this, 0);
+        return std::make_shared<Iterator>(const_cast<VectorQueue *>(this), 0);
     }
 
     std::shared_ptr<typename Queue<T>::Iterator> Tail() override
