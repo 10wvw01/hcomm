@@ -588,6 +588,7 @@ HcclResult HcclGroupEnd()
         return HCCL_E_NOT_SUPPORT;
     }
     if (--hcclGroupDepth > 0) {
+        HCCL_INFO("[HcclGroupEnd] hcclGroupDepth=[%d]", hcclGroupDepth);
         return HCCL_SUCCESS;
     }
 
