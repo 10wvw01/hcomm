@@ -116,10 +116,15 @@ public:
         return stream.str();
     }
 
-    std::string SplictStream(u64& start, u64& end){
+    // 按 [start, end) 范围截取当前二进制流内容
+    // start 表示截取起始偏移
+    // end 表示截取结束偏移
+    // 返回截取出的字符串，start 越界时返回空字符串
+    std::string SplitStream(u64 &start, u64 &end)
+    {
         std::string temp = stream.str();
         if (start >= temp.length()) {
-            HCCL_ERROR("[SplictStream]start[%llu] is bigger than stream length[%llu]", start, temp.length());
+            HCCL_ERROR("[SplitStream]start[%llu] is bigger than stream length[%llu]", start, temp.length());
             return "";
         }
     
@@ -128,6 +133,15 @@ public:
     
         // 返回新的 string
         return result;
+    }
+
+    // 兼容旧拼写接口，内部转调 SplitStream
+    // start 表示截取起始偏移
+    // end 表示截取结束偏移
+    // 返回截取出的字符串，start 越界时返回空字符串
+    std::string SplictStream(u64 &start, u64 &end)
+    {
+        return SplitStream(start, end);
     }
 
     void Clear()

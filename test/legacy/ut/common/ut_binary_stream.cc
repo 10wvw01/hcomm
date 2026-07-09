@@ -75,3 +75,32 @@ TEST_F(BinaryStreamTest, test_binarystream_dump)
     EXPECT_EQ(memcmp(buf.data(), bytes, sizeof(bytes)), 0);
 }
 
+TEST_F(BinaryStreamTest, test_binarystream_split_stream)
+{
+    BinaryStream bs;
+    const std::string input = "abcdef";
+    for (const auto &ch : input) {
+        bs << ch;
+    }
+
+    u64 start = 1;
+    u64 end = 4;
+    EXPECT_EQ(bs.SplitStream(start, end), "bcd");
+
+    start = input.size();
+    end = input.size() + 1;
+    EXPECT_EQ(bs.SplitStream(start, end), "");
+}
+
+TEST_F(BinaryStreamTest, test_binarystream_splict_stream_compatibility)
+{
+    BinaryStream bs;
+    const std::string input = "abcdef";
+    for (const auto &ch : input) {
+        bs << ch;
+    }
+
+    u64 start = 2;
+    u64 end = 5;
+    EXPECT_EQ(bs.SplictStream(start, end), "cde");
+}
