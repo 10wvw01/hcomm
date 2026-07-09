@@ -34,7 +34,6 @@
 #include "hccl_common_v2.h"
 #include "tp_manager.h"
 #include "hccl_aiv_utils.h"
-#include "comm_manager.h"
 #include "rts_1ton_cnt_notify.h"
 #include "rts_cnt_notify.h"
 #include "stream_utils.h"
@@ -733,7 +732,7 @@ HcclResult CommunicatorImpl::LoadOpbasedCollOp(const CollOpParams &opParams, voi
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CommunicatorImpl::CheckCommStatus()
+HcclResult CommunicatorImpl::CheckCommStatus() const
 {
     if (GetCommStatus() == CommStatus::COMM_ERROR) {
         HCCL_ERROR("Comm has been error, can not load opbased operator now!");
@@ -1472,7 +1471,7 @@ void CommunicatorImpl::InitHccpHdc() const
     HccpHdcManager::GetInstance().Init(devLogicId);
 }
 
-void CommunicatorImpl::TryInitCcuFeature()
+void CommunicatorImpl::TryInitCcuFeature() const
 {
     TpManager::GetInstance(devLogicId).Init();
     HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
@@ -2726,7 +2725,7 @@ HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, boo
     }
     AcceleratorState commAccelerator;
     if (hcclAccelerator == HcclAccelerator::DEFAULT) { // 用户没有配，读环境变量
-        hcclAccelerator = EnvConfig::GetInstance().GetAlgoConfig().GetHcclAccelerator(); // 环境变量默认值是CCU_SCHED
+        hcclAccelerator = EnvConfig::GetInstance().GetAlgoConfig().GetHcclAccelerator();
         HCCL_RUN_INFO("[CommunicatorImpl][%s] env OpExpansionMode is [%s]", __func__, hcclAccelerator.Describe().c_str());
     }
     HcclMainboardId hcclMainboardId;
@@ -2780,7 +2779,7 @@ HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, boo
     return HCCL_SUCCESS;
 }
 
-bool CommunicatorImpl::IsCommWithPCIEProtocol()
+bool CommunicatorImpl::IsCommWithPCIEProtocol() const
 {
     auto links = GetFullMeshLinks();
     for (auto link : links) {
@@ -3419,7 +3418,7 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size)
     return HCCL_SUCCESS;
 }
 
-HcclResult CommunicatorImpl::GetKFCWorkSpaceVA(const std::string &memTag, uint64_t *size, void **addr, bool *newCreated)
+HcclResult CommunicatorImpl::GetKFCWorkSpaceVA(const std::string &memTag, const uint64_t *size, void **addr, bool *newCreated)
 {
     if (memTag != DPUTAG) {
         HCCL_ERROR("HcclCommunicator::GetKFCWorkSpaceVA, memTag is invalid, memTag: %s", memTag.c_str());
@@ -4042,7 +4041,7 @@ ErrorMessageReport CommunicatorImpl::GetAicpuTaskException()
 }
 
 
-u32 CommunicatorImpl::GetRankInParentComm() {
+u32 CommunicatorImpl::GetRankInParentComm() const {
     return static_cast<u32>(rankInParentComm);
 }
 void CommunicatorImpl::RegisterAicpuKernel()
