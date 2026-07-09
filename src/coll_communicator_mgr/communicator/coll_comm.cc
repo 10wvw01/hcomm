@@ -65,6 +65,9 @@ CollComm::~CollComm()
         DECTOR_TRY_CATCH("CollComm", hcclCommDfx_->ReportAllTasks(false));
     }
     (void)DestroyAicpuComm();
+    myRank_.reset();
+    rankgraph_ = nullptr;
+    rankGraphOwner_.reset();
 }
 
 HcclResult CollComm::ValidateConfig(const HcclCommConfig *config)
