@@ -198,9 +198,6 @@ HcclResult AicpuTsUbgChannel::Resume()
     // 重建socket（复用已有或新建）
     CHK_RET(BuildSocket());
 
-    // 重建连接（创建新的DevUbUbgConnection，申请新TP + Jetty）
-    CHK_RET(BuildConnection());
-
     // 重建本端 notify（ECC 可能影响地址映射，需要重新创建和注册）
     CHK_RET(BuildNotify());
 
@@ -210,6 +207,7 @@ HcclResult AicpuTsUbgChannel::Resume()
     CHK_RET(BuildBuffer(bufs_));
 
     // 重置状态机，后续由ChannelResume的GetStatus轮询驱动资源重新交换
+    // connection 不在此处重建，由状态机 BUILD_CONN 状态自然驱动 BuildConnection()
     channelStatus = ChannelStatus::INIT;
     ubgStatus = UbgStatus::INIT;
 
