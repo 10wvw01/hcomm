@@ -8,8 +8,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-# 定义 hcomm 动态链接库，在 host 侧使用
-add_library(hcomm SHARED)
+# 定义 hcomm 对象库（收集 base_comm / coll_communicator_mgr / ascend910 源码），
+# 由 hcomm_so 包装目标链接产出 libhcomm.so
+add_library(hcomm OBJECT)
 
 # 编译选项
 target_compile_options(hcomm PRIVATE
@@ -271,7 +272,9 @@ if(BUILD_OPEN_PROJECT)
         LOG_CPP
     )
 
-    target_link_libraries(hcomm
+    # hcomm(OBJECT) 仅保留编译自身源文件所需依赖；hccl_alg/hccl_plf/hccl_v2 下沉到
+    # hcomm_so 聚合，避免 OBJECT 库间 link 产生 target 级构建依赖导致编译串行
+    target_link_libraries(hcomm PUBLIC
         $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:error_manager_headers>
         $<BUILD_INTERFACE:acl_rt_headers>
@@ -288,9 +291,6 @@ if(BUILD_OPEN_PROJECT)
         c_sec
         unified_dlog
         acl_rt
-        hccl_alg
-        hccl_plf
-        hccl_v2
         -Wl,--as-needed
         -lrt
         -ldl
@@ -308,16 +308,13 @@ else()
         ${TOP_DIR}/abl/msprof/inc/toolchain
         ${TOP_DIR}/inc/aicpu
     )
-    target_link_libraries(hcomm
+    target_link_libraries(hcomm PUBLIC
         $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:kernel_tiling_headers>
         -Wl,--no-as-needed
         c_sec
         unified_dlog
         mmpa
-        hccl_alg
-        hccl_plf
-        hccl_v2
         -Wl,--as-needed
         -lrt
         -ldl
@@ -325,8 +322,16 @@ else()
     )
 endif()
 
-# 安装 hcomm 库
-install(TARGETS hcomm
+# 包装目标：聚合 hcomm/hccl_v2(OBJECT) 的对象与 hccl_alg/hccl_plf 的传递依赖，
+# 产出 libhcomm.so（OUTPUT_NAME 保持为 hcomm）。
+# hcomm 与 hccl_v2 均为 OBJECT 库且互无 link 依赖，二者源文件可并行编译，
+# 仅在此处聚合对象并完成最终链接。
+add_library(hcomm_so SHARED)
+set_target_properties(hcomm_so PROPERTIES OUTPUT_NAME hcomm)
+target_link_libraries(hcomm_so PRIVATE hcomm hccl_v2 hccl_alg hccl_plf)
+
+# 安装 libhcomm.so
+install(TARGETS hcomm_so
     LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR} ${INSTALL_OPTIONAL}
     COMPONENT hcomm
 )

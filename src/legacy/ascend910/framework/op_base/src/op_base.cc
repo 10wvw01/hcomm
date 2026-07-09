@@ -78,7 +78,7 @@ HcclResult CallMsprofReportHostApi(hccl::hcclComm* hcclComm, HcclCMDType cmdType
     return HCCL_SUCCESS;
 }
 
-thread_local s32 g_hcclDeviceId = INVALID_INT;
+static thread_local s32 g_hcclDeviceId = INVALID_INT;
 std::mutex g_opHcomInfosMutex{};
 std::mutex g_opHcomOneSideMutex{};
 

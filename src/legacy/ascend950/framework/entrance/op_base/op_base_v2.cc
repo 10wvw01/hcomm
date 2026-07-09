@@ -63,7 +63,7 @@ static void LoadConfigCommName(string &commId, const HcclCommConfig &config)
 }
 
 
-thread_local s32 g_hcclDeviceId = INVALID_INT;
+static thread_local s32 g_hcclDeviceId = INVALID_INT;
 static HcclResult HcclGetDeviceId(void)
 {
     if (g_hcclDeviceId == INVALID_INT) {
