@@ -255,7 +255,7 @@ TEST_F(OpRetryConnTest, ut_opretry_connect_error)
 TEST_F(OpRetryConnTest, ut_opretry_wait_error)
 {
     OpRetryConnection op;
-    op.backgroudThreadStop_ = true;
+    op.backgroundThreadStop_ = true;
     HcclResult ret = op.WaitAcceptFinish();
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
 }

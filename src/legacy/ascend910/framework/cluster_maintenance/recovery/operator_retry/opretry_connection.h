@@ -119,8 +119,8 @@ private:
     std::vector<HcclIpAddress> whitelist_;
     std::vector<SocketWlistInfo> wlistInfosVec_;
     std::atomic<bool> acceptFinished_{false};
-    std::atomic<bool> backgroudThreadStop_{false};
-    std::thread backgroudThread_;
+    std::atomic<bool> backgroundThreadStop_{false};
+    std::thread backgroundThread_;
 
     /* Client侧的数据结构 */
     std::shared_ptr<HcclSocket> socket_{nullptr};
