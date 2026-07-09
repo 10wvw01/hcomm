@@ -38,8 +38,16 @@ __attribute__((visibility("default"))) uint32_t RunAicpuKfcResInitV2(void *args)
         HCCL_INFO("RunAicpuKfcResInitV2 done as context is null, set aicpu work mode");
         return HCCL_SUCCESS;
     }
-    return AicpuHcclProcess::AicpuRpcResInitV2(reinterpret_cast<HcclOpResParam *>(ctxArgs->context),
+
+    HcclUs tCallStart = TIME_NOW();
+    uint32_t ret = AicpuHcclProcess::AicpuRpcResInitV2(reinterpret_cast<HcclOpResParam *>(ctxArgs->context),
         ctxArgs->isCustom);
+    HcclUs tCallEnd = TIME_NOW();
+
+    HCCL_ERROR("[RunAicpuKfcResInitV2] phase timing: AicpuRpcResInitV2[%llu]us",
+        DURATION_US(tCallEnd - tCallStart).count());
+
+    return ret;
 }
 
 __attribute__((visibility("default"))) uint32_t RunAicpuRpcSrvLaunchV2(void *args)
@@ -48,7 +56,7 @@ __attribute__((visibility("default"))) uint32_t RunAicpuRpcSrvLaunchV2(void *arg
         HCCL_ERROR("RunAicpuRpcSrvLaunchV2 args is null.");
         return HCCL_E_PARA;
     }
-
+    HcclUs tEntry = TIME_NOW();
     KFCTaskComm *task = reinterpret_cast<KFCTaskComm *>(args);
     OpTilingData *tilingData = reinterpret_cast<OpTilingData *>(reinterpret_cast<std::uintptr_t>(task) + sizeof(u64));
     if (tilingData == nullptr) {
@@ -74,6 +82,7 @@ __attribute__((visibility("default"))) uint32_t RunAicpuRpcSrvLaunchV2(void *arg
         HCCL_ERROR("RunAicpuRpcSrvLaunchV2 get Hcclcomm error group[%s], tag[%s]", commParam->hcomId, tilingData->tag);
         return HCCL_E_INTERNAL;
     }
+    HcclUs tGetCommEnd = TIME_NOW();
     HCCL_INFO("[RunAicpuRpcSrvLaunchV2] isZeroCopy [%d], isSymmetricMemory [%d], workflowMode[%d]",
         tilingData->isZeroCopy, tilingData->isSymmetricMemory, tilingData->workflowMode);
     hcclCommAicpu->SetZeroCopyEnable(tilingData->isZeroCopy);
@@ -100,8 +109,19 @@ __attribute__((visibility("default"))) uint32_t RunAicpuRpcSrvLaunchV2(void *arg
         return 0;
     }
     hcclCommAicpu->SetNsStopLaunchStatus(false);
+    HcclUs tPreRunEnd = TIME_NOW();
     HcclResult res = AicpuHcclProcess::AicpuRunRpcServerV2(hcclCommAicpu, tilingData, commParam);
+    HcclUs tPostRunEnd = TIME_NOW();
     AicpuHcclProcess::AicpuReleaseCommbyGroup(group);
+    HcclUs tCleanupEnd = TIME_NOW();
+
+    HCCL_ERROR("[RunAicpuRpcSrvLaunchV2] phase timing: init[%llu]us, getComm[%llu]us, preCheck[%llu]us, "
+        "AicpuRunRpcServerV2[%llu]us, cleanup[%llu]us",
+        DURATION_US(tGetCommEnd - tEntry).count(),
+        DURATION_US(tPreRunEnd - tGetCommEnd).count(),
+        DURATION_US(tPostRunEnd - tPreRunEnd).count(),
+        DURATION_US(tCleanupEnd - tPostRunEnd).count());
+
     if (res != HCCL_SUCCESS) {
         if (res == HCCL_E_OPRETRY_FAIL) {
             HCCL_RUN_INFO("Retry failed, support step retry");
