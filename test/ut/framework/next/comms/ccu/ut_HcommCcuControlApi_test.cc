@@ -1058,7 +1058,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsDestroy_CrossDevice_Expect_Success)
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
     MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(fakeDevId));
-    int32_t fakeDeviceLogicId = static_cast<int32_t>(fakeDevId);
+    const int32_t fakeDeviceLogicId = static_cast<int32_t>(fakeDevId);
     MOCKER(hrtGetDevice).stubs()
         .with(outBoundP(&fakeDeviceLogicId))
         .will(returnValue(HcclResult::HCCL_SUCCESS));
