@@ -283,7 +283,7 @@ bool Socket::CheckSendRequestResult()
     }
 
     lastLogTime = {};
-    HCCL_INFO("[Socket][%s] pre send request[%llu] is completed, total send size[%u], [%s]",
+    HCCL_RUN_INFO("[Socket][%s] pre send request[%llu] is completed, total send size[%u], [%s]",
         __func__, lastReqHandle, totalSendSize, this->Describe().c_str());
     return true;
 }
@@ -341,7 +341,7 @@ bool Socket::CheckRecvRequestResult()
     }
 
     lastLogTime = {};
-    HCCL_INFO("[Socket][%s] pre recv request[%llu] is completed, total recv size[%u], [%s].",
+    HCCL_RUN_INFO("[Socket][%s] pre recv request[%llu] is completed, total recv size[%u], [%s].",
         __func__, lastReqHandle, totalRecvSize, this->Describe().c_str());
     return true;
 }
@@ -466,7 +466,7 @@ void Socket::SendAsync(const u8 *sendBuf, u32 size)
     sendDataBuff = static_cast<void *>(const_cast<u8 *>(sendBuf));
 
     reqHandle = HrtRaSocketSendAsync(fdHandle, sendDataBuff, sendLeftSize, sendSize);
-    HCCL_INFO("[Socket][%s] reqHandle[%llu] start to send size[%u], [%s].",
+    HCCL_RUN_INFO("[Socket][%s] reqHandle[%llu] start to send size[%u], [%s].",
         __func__, reqHandle, sendLeftSize, this->Describe().c_str());
     
     lastLogTime = {};
@@ -503,7 +503,7 @@ void Socket::RecvAsync(u8 *recvBuf, u32 size)
     recvDataBuff = static_cast<void *>(recvBuf);
 
     reqHandle = HrtRaSocketRecvAsync(fdHandle, recvDataBuff, recvLeftSize, recvSize);
-    HCCL_INFO("[Socket][%s] reqHandle[%llu] start to recv size[%u], [%s].",
+    HCCL_RUN_INFO("[Socket][%s] reqHandle[%llu] start to recv size[%u], [%s].",
         __func__, reqHandle, recvLeftSize, this->Describe().c_str());
     
     lastLogTime = {};
