@@ -59,6 +59,18 @@ static aclError stub_aclrtMallocHostWithCfg_error(void **ptr, uint64_t size, acl
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
+static HcclResult stub_hrtGetDeviceType_success(DevType &devType)
+{
+    devType = DevType::DEV_TYPE_910_93;
+    return HCCL_SUCCESS;
+}
+
+static HcclResult stub_hrtGetDevice_success(s32 *deviceId)
+{
+    *deviceId = 0;
+    return HCCL_SUCCESS;
+}
+
 class ErrorMessageTest : public testing::Test {
 protected:
     virtual void SetUp()
@@ -138,16 +150,12 @@ TEST_F(ErrorMessageTest, Ut_VerifyClusterTlsConsistency_PartialSupportTls_Unknow
 
 TEST_F(ErrorMessageTest, Ut_hrtMalloc_Error_ReportsBytes)
 {
-    DevType devType = DevType::DEV_TYPE_910_93;
     MOCKER(hrtGetDeviceType)
         .stubs()
-        .with(outBound(devType))
-        .will(returnValue(HCCL_SUCCESS));
-    s32 deviceId = 0;
+        .will(invoke(stub_hrtGetDeviceType_success));
     MOCKER(hrtGetDevice)
         .stubs()
-        .with(outBound(deviceId))
-        .will(returnValue(HCCL_SUCCESS));
+        .will(invoke(stub_hrtGetDevice_success));
     MOCKER(Is310PDevice)
         .stubs()
         .will(returnValue(false));
