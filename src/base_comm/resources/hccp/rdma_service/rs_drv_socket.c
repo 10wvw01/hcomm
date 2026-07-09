@@ -318,6 +318,7 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
     if (ret) {
         errNo = errno;
         if (errNo == -EISCONN) {
+            hccp_run_info("errno == -EISCONN");
             goto out;
         }
 
@@ -325,8 +326,8 @@ int RsDrvConnect(int fd, struct RsIpAddrInfo *serverIp, struct RsIpAddrInfo *cli
          * if the errno is EINTR, it can not retry directly,
          * otherwise it will directly return an error
          */
-        hccp_warn("connect not success, need to try again! server IP:%s, port:%d, fd:%d, ret:%d, errNo:%d",
-            serverIp->readAddr, port, fd, ret, errNo);
+        hccp_run_warn("connect not success, need to try again! server IP:%s, port:%d, fd:%d, ret:%d, errno:%d",
+            serverIp->readAddr, port, fd, ret, errno);
 
         return -errNo;
     }
@@ -338,7 +339,7 @@ out:
         (clientIp->family == AF_INET) ? ntohs(clientAddr.sAddr.sin_port) : ntohs(clientAddr.sAddr6.sin6_port);
 
     if ((clientPort < 60000) || (clientPort > 60015)) { // HCCL默认监听60000-60015端口,如client使用该端口，记录EVENT日志
-        hccp_info("client connect success. client family %d addr %s:%u, server addr %s:%u, fd:%d", clientIp->family,
+        hccp_run_info("client connect success. client family %d addr %s:%u, server addr %s:%u, fd:%d", clientIp->family,
             clientIp->readAddr, clientPort, serverIp->readAddr, port, fd);
     } else {
         hccp_run_info("client connect success. client family %d addr %s:%u, server addr %s:%u, fd:%d",
@@ -431,10 +432,10 @@ int RsDrvSocketSend(int fd, const void *data, uint64_t size, int flags)
         if (ret < 0) {
             errNo = errno;
             if (errNo == EAGAIN || errNo == EINTR) {
-                hccp_dbg("send to fd:%d need retry, send size:%llu, ret:%d, errno:%d", fd, size, ret, errNo);
+                hccp_run_info("send to fd:%d need retry, send size:%llu, ret:%d, errno:%d", fd, size, ret, errNo);
                 ret = -EAGAIN;
             } else {
-                hccp_warn("send to fd:%d not success, send size:%llu, ret:%d, errno:%d", fd, size, ret, errNo);
+                hccp_run_info("send to fd:%d not success, send size:%llu, ret:%d, errno:%d", fd, size, ret, errNo);
                 ret = -EFILEOPER;
             }
         }
@@ -485,9 +486,9 @@ int RsDrvSocketRecv(int fd, void *data, uint64_t size, int flags)
             if (errNo == EAGAIN || errNo == EINTR) {
                 ret = -EAGAIN;
             } else {
-                hccp_warn("recv for fd:%d not success, recv size:%llu, ret:%d, errNo:%d", fd, size, ret, errNo);
                 ret = -EFILEOPER;
             }
+            hccp_run_warn("recv for fd:%d not success, recv size:%llu, ret:%d, errNo:%d", fd, size, ret, errNo);
         }
     }
 

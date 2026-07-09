@@ -94,6 +94,10 @@ STATIC int RsServerSendWlistCheckResult(struct RsConnInfo *conn, bool flag)
     char invalid[] = "5a5a5";
     char valid[] = "a5a5a";
 
+    struct timespec t0, t1;
+    uint64_t diff;
+    clock_gettime(CLOCK_REALTIME, &t0);
+
     if (flag == 0) {
         if ((gRsCb->sslEnable == RS_SSL_ENABLE) && (conn->ssl != NULL)) {
             ret = ssl_adp_write(conn->ssl, valid, sizeof(valid));
@@ -111,6 +115,10 @@ STATIC int RsServerSendWlistCheckResult(struct RsConnInfo *conn, bool flag)
         CHK_PRT_RETURN(ret != sizeof(invalid), hccp_err("white list server send invalid flag failed! fd[%d], ret[%d]",
             conn->connfd, ret), -1);
     }
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_info("socket server send CheckResult[%d], cost[%ld]ns, clientIp:%s serverIp:%s serverPort:%u tag:%s",
+        flag, diff, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag);
     return 0;
 }
 
@@ -267,6 +275,24 @@ STATIC int RsSetFdNonblock(int connfd)
     return ret;
 }
 
+STATIC int RsSetFdBlock(int connfd)
+{
+    int flags, ret;
+
+    flags = fcntl(connfd, F_GETFL, 0);
+    CHK_PRT_RETURN(flags < 0, hccp_err("fcntl connfd %d GETFL errno %d flags %d", connfd, errno, flags), -EFILEOPER);
+
+    flags &= ~O_NONBLOCK;
+
+    ret = fcntl(connfd, F_SETFL, (unsigned int)flags);
+    if (ret < 0) {
+        ret = -EFILEOPER;
+        hccp_err("fcntl connfd %d block errno %d ret %d", connfd, errno, ret);
+    }
+
+    return ret;
+}
+
 STATIC int RsSocketSetFdTimeoutUsec(int connfd, unsigned int tvUsec)
 {
     struct timeval tv = { 0 };
@@ -370,13 +396,13 @@ STATIC int RsTcpRecvTagInHandle(struct RsListenInfo *listenInfo, int connfd, str
     connTmp->state = RS_CONN_STATE_TAG_SYNC;
     connTmp->port = listenInfo->sockPort;
     if (timeCost >= RS_RECV_MAX_TIME) {
-        hccp_run_info("recv tag success, server:{%s:%u} client:%s timeCost:%fms tagSyncTimes:%u tagEintrTimes:%u",
+        hccp_run_info("recv tag success slow, server:{%s:%u} client:%s timeCost:%fms tagSyncTimes:%u tagEintrTimes:%u",
             listenInfo->serverIpAddr.readAddr, listenInfo->sockPort, remoteIp->readAddr, timeCost,
             connTmp->tagSyncTimes, connTmp->tagEintrTimes);
         return 0;
     }
 
-    hccp_info("recv tag success, server:{%s:%u} client:%s timeCost:%fms tagSyncTimes:%u tagEintrTimes:%u",
+    hccp_run_info("recv tag success, server:{%s:%u} client:%s timeCost:%fms tagSyncTimes:%u tagEintrTimes:%u",
         listenInfo->serverIpAddr.readAddr, listenInfo->sockPort, remoteIp->readAddr, timeCost,
         connTmp->tagSyncTimes, connTmp->tagEintrTimes);
     return 0;
@@ -959,26 +985,41 @@ STATIC void RsSocketClientValidSync(struct RsConnInfo *conn)
 {
     char isvalid[RS_WLIST_VALID_FLAG_SIZE] = {0};
     int ret, retClose;
+    struct timespec t0, t1;
+    uint64_t diff;
+    clock_gettime(CLOCK_REALTIME, &t0);
+    int recvCNT = 0;
 
     do {
+        recvCNT++;
         ret = RsSocketRecv(conn->connfd, isvalid, RS_WLIST_VALID_FLAG_SIZE);
         if (ret == RS_WLIST_VALID_FLAG_SIZE && (strncmp(isvalid, "a5a5a", strlen("a5a5a")) == 0)) {
-            hccp_info("[client]client is valid, ret:%d, clientIp:%s serverIp:%s serverPort:%u",
-                ret, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port);
+            clock_gettime(CLOCK_REALTIME, &t1);
+            diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+            hccp_run_info("[client]client is valid, cost[%ld]ns, tryCNT[%d], ret:%d, clientIp:%s serverIp:%s serverPort:%u",
+                diff, recvCNT, ret, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port);
             conn->state = RS_CONN_STATE_VALID_SYNC;
             return;
         } else if (ret == RS_WLIST_VALID_FLAG_SIZE && (strncmp(isvalid, "5a5a5", strlen("5a5a5")) == 0)) {
-            hccp_info("[client]client is invalid, errNo:%d, clientIp:%s serverIp:%s serverPort:%u",
-                errno, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port);
+            clock_gettime(CLOCK_REALTIME, &t1);
+            diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+            hccp_run_info("[client]client is invalid, cost[%ld]ns, tryCNT[%d], errNo:%d, clientIp:%s serverIp:%s serverPort:%u",
+                diff, recvCNT, errno, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port);
             goto out;
         } else if (ret == -EAGAIN) {
+            clock_gettime(CLOCK_REALTIME, &t1);
+            diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+            hccp_run_info("[client]client recvCheckResult EAGAIN, cost[%ld]ns, tryCNT[%d], clientIp:%s serverIp:%s serverPort:%u",
+                diff, recvCNT, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port);
             return;
         }
     } while ((ret < 0) && (errno == EINTR));
 
     // ret is -EFILEOPER or recv unexpected data. state machine will connect again
-    hccp_run_warn("[client]recv isvalid unsuccessful, ret:%d errNo:%d, clientIp:%s serverIp:%s serverPort:%u fd:%d."
-        " retry connect", ret, errno, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->connfd);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+    hccp_run_warn("[client]recv isvalid unsuccessful, cost[%ld]ns, tryCNT[%d], ret:%d errNo:%d, clientIp:%s serverIp:%s serverPort:%u fd:%d."
+        " retry connect", diff, recvCNT, ret, errno, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->connfd);
 out:
     if (gRsCb->sslEnable == RS_SSL_ENABLE) {
         ssl_adp_shutdown(conn->ssl);
@@ -998,19 +1039,25 @@ STATIC void RsSocketTagSync(struct RsConnInfo *conn)
 
     /* sync tag to server */
     conn->tagSyncTimes++;
+    struct timespec t0, t1;
+    uint64_t diff;
+    clock_gettime(CLOCK_REALTIME, &t0);
     ret = RsDrvSocketSend(conn->connfd, conn->tag, SOCK_CONN_TAG_SIZE + SOCK_CONN_DEV_ID_SIZE, 0);
+    clock_gettime(CLOCK_REALTIME, &t1);
+    diff = ((t1.tv_sec - t0.tv_sec) * 1000 * 1000 * 1000) + (t1.tv_nsec - t0.tv_nsec);
+
     if (ret == SOCK_CONN_TAG_SIZE + SOCK_CONN_DEV_ID_SIZE) {
         conn->state = RS_CONN_STATE_TAG_SYNC;
-        hccp_info("[client]send tag success! ret:%d, tagSyncTimes:%u, clientIp:%s serverIp:%s serverPort:%u tag:%s",
-            ret, conn->tagSyncTimes, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag);
+        hccp_run_info("[client]send tag success! cost[%ld]ns, ret:%d, tagSyncTimes:%u, clientIp:%s serverIp:%s serverPort:%u tag:%s",
+            diff, ret, conn->tagSyncTimes, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag);
     } else if (ret == -EAGAIN) {
         conn->state = RS_CONN_STATE_TIMEOUT;
-        hccp_info("[client]send tag incomplete! ret:%d, tagSyncTimes:%u, clientIp:%s serverIp:%s serverPort:%u "
-            "tag:%s", ret, conn->tagSyncTimes, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port,
+        hccp_run_info("[client]send tag incomplete! cost[%ld]ns, ret:%d, tagSyncTimes:%u, clientIp:%s serverIp:%s serverPort:%u "
+            "tag:%s", diff, ret, conn->tagSyncTimes, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port,
             conn->tag);
     } else {
-        hccp_run_info("[client]send tag unsuccessful, ret:%d, tagSyncTimes:%u, retry connect, clientIp:%s "
-            "serverIp:%s serverPort:%u tag:%s", ret, conn->tagSyncTimes, conn->clientIp.readAddr,
+        hccp_run_info("[client]send tag unsuccessful, cost[%ld]ns, ret:%d, tagSyncTimes:%u, retry connect, clientIp:%s "
+            "serverIp:%s serverPort:%u tag:%s", diff, ret, conn->tagSyncTimes, conn->clientIp.readAddr,
             conn->serverIp.readAddr, conn->port, conn->tag);
 
         if (gRsCb->sslEnable == RS_SSL_ENABLE) {
@@ -1095,7 +1142,7 @@ STATIC int RsSocketStateInit(unsigned int chipId, struct RsConnInfo *conn, uint3
     ret = RsDrvConnect(conn->connfd, &conn->serverIp, &conn->clientIp, conn->port);
     if (ret != 0) {
         RsSocketSaveErrInfo(RS_CONN_STATE_INIT, ret, &conn->errInfo);
-        hccp_warn("[client]rs_socket_state_init conn unsuccessful! client_ip:%s server_ip:%s server_port:%u tag:%s, "
+        hccp_run_warn("[client]rs_socket_state_init conn unsuccessful! client_ip:%s server_ip:%s server_port:%u tag:%s, "
             "fd:%d, ret:%d", conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag,
             conn->connfd, ret);
         return ret;
@@ -1103,6 +1150,7 @@ STATIC int RsSocketStateInit(unsigned int chipId, struct RsConnInfo *conn, uint3
 
     // should set back tcp socket send/recv timeout to OS default when ssl is disabled
     if (sslEnable == RS_SSL_DISABLE) {
+        (void)RsSetFdBlock(conn->connfd);
         ret = RsSocketSetFdTimeoutUsec(conn->connfd, 0);
         if (ret != 0) {
             hccp_warn("[client]rs_socket_set_fd_timeout_usec conn unsuccessful!, clientIp:%s serverIp:%s "
@@ -1239,7 +1287,8 @@ STATIC int RsSocketStateReset(unsigned int chipId, struct RsConnInfo *conn, uint
 
     // should set tcp socket send/recv timeout when ssl is disabled
     if (sslEnable == RS_SSL_DISABLE) {
-        ret = RsSocketSetFdTimeoutUsec(connFd, RS_SOCKET_CONNECT_TIMEOUT_USECS);
+        // ret = RsSocketSetFdTimeoutUsec(connFd, RS_SOCKET_CONNECT_TIMEOUT_USECS);
+        ret = RsSetFdNonblock(connFd);
         if (ret != 0) {
             goto err_connect_reset;
         }
