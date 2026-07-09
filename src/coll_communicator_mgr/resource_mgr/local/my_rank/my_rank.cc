@@ -715,9 +715,6 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
 
     if (!newChannels_.empty()) {
         CHK_RET(BatchConnectChannels(channelDescs, hostChannelHandleList, channelNum));
-        auto end = std::chrono::steady_clock::now();
-        auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-        HCCL_RUN_INFO("[MyRank][CreateChannels] CreateChannels Time Elapsed [%llu]us, channelNum [%u]", duration, channelNum);
     }
 
     // 借用hcommDescs.socket，完成一致性校验必要的数据交换
@@ -727,6 +724,10 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
         CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(
             channelDescs, hcommDescs, channelNum, newChannels_, collCommConfigConsistency_, engine));
     }
+
+    auto end = std::chrono::steady_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
+    HCCL_RUN_INFO("[MyRank][CreateChannels] CreateChannels Time Elapsed [%llu]us, channelNum [%u]", duration, channelNum);
 
     // 添加初始化时进行填表
     for (u32 i = 0; i < channelNum; ++i) {
