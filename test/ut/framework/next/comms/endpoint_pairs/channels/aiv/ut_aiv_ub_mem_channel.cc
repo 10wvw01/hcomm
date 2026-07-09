@@ -46,3 +46,13 @@ TEST_F(AivUbMemChannelTest, Ut_ResumeWhenCalledExpectHCCLSuccess)
     EXPECT_EQ(ch->Resume(), HCCL_SUCCESS);
     DestroyChannel(ch);
 }
+
+TEST_F(AivUbMemChannelTest, Ut_GetNotifyNum_WhenNotSupported_ReturnsNotSupport)
+{
+    AivUbMemChannel *ch = CreateChannel();
+    uint32_t notifyNum = 0xFFFFFFFFU;
+
+    EXPECT_EQ(ch->GetNotifyNum(&notifyNum), HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(notifyNum, 0xFFFFFFFFU);
+    DestroyChannel(ch);
+}

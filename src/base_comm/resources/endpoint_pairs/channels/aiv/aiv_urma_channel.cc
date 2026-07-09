@@ -506,7 +506,7 @@ HcclResult AivUrmaChannel::BuildChannelEntityToDevice(void **devChannelPtr)
 HcclResult AivUrmaChannel::GetNotifyNum(uint32_t *notifyNum) const
 {
     HCCL_INFO("AivUrmaChannel GetNotifyNum is not supported.");
-    return HCCL_SUCCESS;
+    return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AivUrmaChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)

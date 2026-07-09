@@ -288,7 +288,8 @@ TEST_F(AivUrmaChannelTest, Ut_UnsupportedDataApis_WhenCalled_Return_NOT_SUPPORT)
     AivUrmaChannel ch(ep, MakeDefaultDesc());
     uint32_t notifyNum = 1;
 
-    EXPECT_EQ(ch.GetNotifyNum(&notifyNum), HCCL_SUCCESS);
+    EXPECT_EQ(ch.GetNotifyNum(&notifyNum), HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(notifyNum, 1);
     EXPECT_EQ(ch.NotifyRecord(0), HCCL_E_NOT_SUPPORT);
     EXPECT_EQ(ch.NotifyWait(0, 0), HCCL_E_NOT_SUPPORT);
     EXPECT_EQ(ch.WriteWithNotify(nullptr, nullptr, 0, 0), HCCL_E_NOT_SUPPORT);

@@ -48,7 +48,7 @@ ChannelStatus AivUbMemChannel::GetStatus()
 HcclResult AivUbMemChannel::GetNotifyNum(uint32_t *notifyNum) const
 {
     HCCL_INFO("AivUbMemChannel GetNotifyNum is not supported.");
-    return HCCL_SUCCESS;
+    return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult AivUbMemChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
