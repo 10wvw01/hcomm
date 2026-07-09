@@ -4481,6 +4481,7 @@ namespace hccl
             CHK_RET(algOperator->SetAivClearEnable(aivClearEnable_));
         }
 
+        bool selectAivAlg = false;
     {
         std::lock_guard<std::mutex> lock(commResMutex_);
         ResourceLimit limit;
@@ -4541,7 +4542,7 @@ namespace hccl
         InsertNewTagToTagMap(newTag, opParam.tag);
         bool needIncreLink = false;
         // aiv算法不需要申请host和device侧的从流
-        bool selectAivAlg = algDesc.isAivMode;
+        selectAivAlg = algDesc.isAivMode;
         if (resMap_.find(newTag) == resMap_.end()) {
             AlgResourceRequest resRequest;
             CHK_RET(algOperator->CalcResRequest(algName, opParam, resRequest));
@@ -4829,6 +4830,7 @@ namespace hccl
             CHK_RET(IsSupportAIVNormalQP(devicePhyId_, opParam.supportRoceDirect));
         }
 
+        bool selectAivAlg = false;
     {
         std::lock_guard<std::mutex> lock(commResMutex_);
         ResourceLimit limit;
@@ -4866,7 +4868,7 @@ namespace hccl
             CHK_RET(CreateCommCCLbuffer());
         }
         // 资源创建
-        bool selectAivAlg = algDesc.isAivMode;
+        selectAivAlg = algDesc.isAivMode;
         if ((resMap_.find(newTag) != resMap_.end()) && opParam.isCapture) {
             AlgResourceRequest resRequest;
             CHK_RET(algOperator->CalcResRequest(algName, opParam, resRequest));
