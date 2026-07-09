@@ -4472,8 +4472,7 @@ namespace hccl
             CHK_RET(algOperator->SetAivClearEnable(aivClearEnable_));
         }
 
-    {
-        std::lock_guard<std::mutex> lock(commResMutex_);
+        commResMutex_.lock();
         ResourceLimit limit;
         limit.ifLimit = true;
         limit.aivCoreLimit = aivCoreLimit;
@@ -4657,7 +4656,7 @@ namespace hccl
             CHK_RET(newalgOperator->SelectAlg(opParam.tag, opParam, limit, algName, algDesc, tempTag));
             CHK_RET(newalgOperator->Orchestrate(algName, opParam, resMap_[newTag]));
         }
-    }
+    commResMutex_.unlock();
         // 尾计数
         CHK_RET(StarsCounter(dispatcher_, opParam.stream, TAIL, opParam.aicpuUnfoldMode, retryEnable_, selectAivAlg));
         CHK_RET(UnRegisterDfxInfo(opParam, resMap_[newTag].slaveStreams));
@@ -4820,8 +4819,7 @@ namespace hccl
             CHK_RET(IsSupportAIVNormalQP(devicePhyId_, opParam.supportRoceDirect));
         }
 
-    {
-        std::lock_guard<std::mutex> lock(commResMutex_);
+        commResMutex_.lock();
         ResourceLimit limit;
         limit.ifLimit = true;
         limit.aivCoreLimit = aivCoreLimit;
@@ -5015,7 +5013,7 @@ namespace hccl
                 CHK_RET(GetCacheMap(algOperator, opParam, algType, selectAivAlg, newTag));
             }
         }
-    }
+    commResMutex_.unlock();
         // 尾计数
         CHK_RET(StarsCounter(dispatcher_, opParam.stream, TAIL, opParam.aicpuUnfoldMode, retryEnable_, selectAivAlg));
         CHK_RET(UnRegisterDfxInfo(opParam, algRes.slaveStreams));
