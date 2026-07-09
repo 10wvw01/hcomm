@@ -34,6 +34,7 @@
 #include "socket_exception.h"
 #include "null_ptr_exception.h"
 #include "rank_info_dispatcher.h"
+#include "phy_topo.h"
 #define private public
 #define protected public
 #include "rank_info_detect_client.h"

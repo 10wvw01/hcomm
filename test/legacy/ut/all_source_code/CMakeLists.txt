@@ -2,6 +2,10 @@
 target_sources(hccl_v2_utest
         PUBLIC
         ${HCCL_V2_CODE_ROOT}/unified_platform/external_system/orion_adapter_rts.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/rank_graph_builder/rank_graph_builder_bridge.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/rank_graph_builder/rank_graph_builder_provider.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect/root_info_detect_bridge.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect/root_info_detect_provider.cc
 
         ${HCCL_V2_CODE_ROOT}/framework/communicator/communicator_impl.cc
         ${HCCL_V2_CODE_ROOT}/framework/communicator/hccl_communicator.cc
