@@ -189,7 +189,7 @@ uint32_t CcuInsGeneraterV1::GetInstrCount(CcuRepType repType)
 void CcuInsGeneraterV1::CcuRepLocRecordEventTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocRecordEvent* ccuRepLocRecordEvent)
 {
     UNUSED(ccuKernel);
-    SetCKEInstr(instr++, ccuRepLocRecordEvent->GetEvent().Id(), ccuRepLocRecordEvent->GetEvent().mask, 0, 0, 1);
+    SetCKEInstr(instr++, ccuRepLocRecordEvent->GetEvent().Id(), ccuRepLocRecordEvent->GetMask(), 0, 0, 1);
 }
 
 void CcuInsGeneraterV1::CcuRepLocWaitEventTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocWaitEvent* ccuRepLocWaitEvent)
@@ -197,9 +197,9 @@ void CcuInsGeneraterV1::CcuRepLocWaitEventTranslate(CcuKernel* ccuKernel, CcuIns
     UNUSED(ccuKernel);
     // SetCKEInstr支持硬件profiling功能
     if (ccuRepLocWaitEvent->GetIsProfiling()) {
-        SetCKEInstr(instr++, 0, 0, ccuRepLocWaitEvent->GetEvent().Id(), ccuRepLocWaitEvent->GetEvent().mask, 1);
+        SetCKEInstr(instr++, 0, 0, ccuRepLocWaitEvent->GetEvent().Id(), ccuRepLocWaitEvent->GetMask(), 1);
     } else {
-        ClearCKEInstr(instr++, 0, 0, ccuRepLocWaitEvent->GetEvent().Id(), ccuRepLocWaitEvent->GetEvent().mask, 1);
+        ClearCKEInstr(instr++, 0, 0, ccuRepLocWaitEvent->GetEvent().Id(), ccuRepLocWaitEvent->GetMask(), 1);
     }
 }
 
