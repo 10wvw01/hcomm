@@ -42,8 +42,6 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine, const HcclChanne
 
   - COMM_ENGINE_CPU
     - COMM_PROTOCOL_ROCE
-    - COMM_PROTOCOL_UBC_CTP
-    - COMM_PROTOCOL_UBC_TP
   - COMM_ENGINE_AICPU & COMM_ENGINE_AICPU_TS
     - COMM_PROTOCOL_UBOE
     - COMM_PROTOCOL_UBC_CTP

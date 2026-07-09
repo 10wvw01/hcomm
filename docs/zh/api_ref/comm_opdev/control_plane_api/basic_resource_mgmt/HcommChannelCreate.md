@@ -38,6 +38,24 @@ HcommResult：接口成功返回0，其他失败。
 - 当前CommEngine配置为CCU时，仅支持交换1份memHandle。
 - 当前CommEngine配置为CCU时，不支持外部配置NotifyNum，默认为8个CCU Notify。
 - 支持的通信协议包括：RoCE、UBC_TP、UBC_CTP、UBoE、UBG。其中UBG仅Ascend 950PR/Ascend 950DT支持，且仅在AICPU/AICPU_TS引擎下可用。
+- 当前各CommEngine支持的接口协议：
+
+  - COMM_ENGINE_CPU
+    - COMM_PROTOCOL_ROCE
+    - COMM_PROTOCOL_UBC_CTP
+    - COMM_PROTOCOL_UBC_TP
+  - COMM_ENGINE_AICPU_TS
+    - COMM_PROTOCOL_UBOE
+    - COMM_PROTOCOL_UBC_CTP
+    - COMM_PROTOCOL_UBC_TP
+    - COMM_PROTOCOL_ROCE
+  - COMM_ENGINE_AIV
+    - COMM_PROTOCOL_UBC_CTP
+    - COMM_PROTOCOL_UBC_TP
+    - COMM_PROTOCOL_UB_MEM
+    - COMM_PROTOCOL_ROCE
+  - COMM_ENGINE_CCU
+    - COMM_PROTOCOL_UBC_CTP
 
 ## 调用示例
 
