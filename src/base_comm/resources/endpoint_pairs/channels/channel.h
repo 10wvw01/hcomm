@@ -97,6 +97,7 @@ public:
     virtual HcclResult GetNotifyNum(uint32_t *notifyNum) const = 0;
     virtual HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) = 0;
     virtual ChannelStatus GetStatus() = 0;
+    ChannelStatus GetCachedStatus() const;
     virtual HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum);
 
     virtual HcclResult Clean()        = 0;
@@ -126,6 +127,7 @@ protected:
     void ReleasePtrArrayDevMems();
 
     HcommChannelKind channelKind_{HcommChannelKind::INVALID};
+    ChannelStatus cachedStatus_{ChannelStatus::INIT};
     std::vector<std::shared_ptr<hccl::DeviceMem>> ptrArrayDevMems_{};
 };
 

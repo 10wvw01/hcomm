@@ -255,8 +255,10 @@ ChannelStatus HostCpuRoceChannel::GetStatus()
     HcclResult ret = GetStatus(status);
     if (ret != HCCL_SUCCESS && ret != HCCL_E_AGAIN) {
         HCCL_ERROR("[HostCpuRoceChannel::GetStatus] get status exception occurred, HcclResult=[%d]", ret);
+        cachedStatus_ = ChannelStatus::FAILED;
         return ChannelStatus::FAILED;
     }
+    cachedStatus_ = status;
     return status;
 }
 

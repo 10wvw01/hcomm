@@ -407,8 +407,10 @@ HcclResult AicpuTsRoceChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteM
 ChannelStatus AicpuTsRoceChannel::GetStatus()
 {
     if (inited_) {
+        cachedStatus_ = ChannelStatus::READY;
         return ChannelStatus::READY;
     }
+    cachedStatus_ = ChannelStatus::INIT;
     return ChannelStatus::INIT;
 }
 

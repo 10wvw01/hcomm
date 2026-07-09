@@ -139,6 +139,11 @@ HcommChannelKind Channel::GetChannelKind() const
     return channelKind_;
 }
 
+ChannelStatus Channel::GetCachedStatus() const
+{
+    return cachedStatus_;
+}
+
 HcclResult Channel::Serialize(std::shared_ptr<hccl::DeviceMem> &out)
 {
     out.reset();

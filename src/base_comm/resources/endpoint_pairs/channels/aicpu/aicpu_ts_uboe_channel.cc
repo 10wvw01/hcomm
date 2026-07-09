@@ -262,6 +262,7 @@ ChannelStatus AicpuTsUboeChannel::GetStatus()
 
     ProcessUboeState();
 
+    cachedStatus_ = channelStatus;
     return channelStatus;
 }
 
