@@ -16,7 +16,7 @@ if(TARGET hccl_v2)
     )
 endif()
 
-if(TARGET ccl_kernel AND NOT ASC_COMM_AICPU_DATA_PLANE_ENABLED)
+if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
             mem_transport_lite.cc
             ub_transport_lite_impl.cc

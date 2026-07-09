@@ -92,10 +92,8 @@ sign_file(
 # 打包并签名：aicpu_hcomm.tar.gz
 # ccl_kernel/ccl_kernel_json 始终由 hcomm 自建，承载 HCOMM 内置 AICPU kernel registry。
 #
-# libccl_kernel.so 本身不 NEEDED libaicpu_data_plane.so（见 src/CMakeLists.txt 说明），
-# 数据面符号由 consumer（custom kernel）自行链接提供。这里把 libaicpu_data_plane.so
-# 一并打入本 tar，是为了让同样部署在 aicpu_kernels_device 目录、且动态链接
-# libaicpu_data_plane.so 的 custom kernel 在 device 侧能解析到该库。
+# libccl_kernel.so 自包含全部 stream/notify/transport 实现，不依赖 libaicpu_data_plane.so。
+# libaicpu_data_plane.so 一并打入本 tar，供直接使用数据面 C-API 的 custom kernel 链接。
 set(_aicpu_hcomm_pack_targets ccl_kernel ccl_kernel_plf)
 if(ASC_COMM_AICPU_DATA_PLANE_ENABLED)
     list(APPEND _aicpu_hcomm_pack_targets ${ASC_COMM_AICPU_DATA_PLANE_TARGET})

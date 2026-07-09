@@ -107,15 +107,10 @@ endif()
 set(ASC_COMM_AICPU_DATA_PLANE_TARGET aicpu_data_plane CACHE STRING "asc-comm pure AICPU data-plane target" FORCE)
 set(ASC_COMM_AICPU_DATA_PLANE_ENABLED ON)
 
-# asc-comm 启用时，让 ccl_kernel 编译期屏蔽数据面 C-adapter 函数体（这些函数由
-# libaicpu_data_plane.so 提供实现），避免符号重复定义。
-#
-# 注意：这里只设置编译宏，绝不给 ccl_kernel 链接 libaicpu_data_plane.so。
-# libccl_kernel.so 是被 device AICPU loader 独立 dlopen 的 registry 库，若对
-# data_plane.so 产生运行时 NEEDED，会与 data_plane 反向依赖 ccl_kernel 形成 .so
-# 循环，导致 dlopen libccl_kernel.so 时 "open so failed"。ccl_kernel 中引用到的
-# 数据面符号保留为未定义符号，由最终 consumer（custom kernel / example，链接
-# libaicpu_data_plane.so）在加载时通过全局符号作用域解析。
+# asc-comm 启用时，ccl_kernel 保留全部 stream/notify/transport 基础设施源码，
+# libccl_kernel.so 自包含所有符号，不依赖 libaicpu_data_plane.so。
+# libaicpu_data_plane.so 仍由 asc-comm 构建并打入 aicpu_hcomm.tar.gz，
+# 供直接使用数据面 C-API 的 custom kernel 链接。
 function(hcomm_configure_ccl_kernel_asc_comm_aicpu_data_plane)
     if(NOT ASC_COMM_AICPU_DATA_PLANE_ENABLED OR NOT TARGET ccl_kernel)
         return()
@@ -124,6 +119,5 @@ function(hcomm_configure_ccl_kernel_asc_comm_aicpu_data_plane)
         message(FATAL_ERROR "[asc-comm] target ${ASC_COMM_AICPU_DATA_PLANE_TARGET} not found")
     endif()
 
-    target_compile_definitions(ccl_kernel PRIVATE HCOMM_AICPU_DATA_PLANE_EXTERNAL)
-    message(STATUS "[asc-comm] ccl_kernel uses external data-plane (no runtime NEEDED on ${ASC_COMM_AICPU_DATA_PLANE_TARGET})")
+    message(STATUS "[asc-comm] ccl_kernel is self-contained (no dependency on ${ASC_COMM_AICPU_DATA_PLANE_TARGET})")
 endfunction()
