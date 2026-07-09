@@ -107,8 +107,9 @@ endif()
 set(ASC_COMM_AICPU_DATA_PLANE_TARGET aicpu_data_plane CACHE STRING "asc-comm pure AICPU data-plane target" FORCE)
 set(ASC_COMM_AICPU_DATA_PLANE_ENABLED ON)
 
-# asc-comm 启用时，ccl_kernel 保留全部 stream/notify/transport 基础设施源码，
-# libccl_kernel.so 自包含所有符号，不依赖 libaicpu_data_plane.so。
+# asc-comm 启用时，ccl_kernel 保留 stream/notify/transport 基础设施源码，
+# libccl_kernel.so 自包含，无未定义符号。HCOMM_AICPU_DATA_PLANE_EXTERNAL 宏
+# 屏蔽数据面 C-API 函数体（HcommWriteOnThread 等），这些由 libaicpu_data_plane.so 提供。
 # libaicpu_data_plane.so 仍由 asc-comm 构建并打入 aicpu_hcomm.tar.gz，
 # 供直接使用数据面 C-API 的 custom kernel 链接。
 function(hcomm_configure_ccl_kernel_asc_comm_aicpu_data_plane)
@@ -119,5 +120,6 @@ function(hcomm_configure_ccl_kernel_asc_comm_aicpu_data_plane)
         message(FATAL_ERROR "[asc-comm] target ${ASC_COMM_AICPU_DATA_PLANE_TARGET} not found")
     endif()
 
-    message(STATUS "[asc-comm] ccl_kernel is self-contained (no dependency on ${ASC_COMM_AICPU_DATA_PLANE_TARGET})")
+    target_compile_definitions(ccl_kernel PRIVATE HCOMM_AICPU_DATA_PLANE_EXTERNAL)
+    message(STATUS "[asc-comm] ccl_kernel uses external data-plane API (infra self-contained, no link to ${ASC_COMM_AICPU_DATA_PLANE_TARGET})")
 endfunction()
