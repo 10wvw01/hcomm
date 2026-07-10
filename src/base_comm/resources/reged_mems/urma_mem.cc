@@ -26,35 +26,16 @@ UbRegedMemMgr::UbRegedMemMgr()
     localUbRmaBufferMgr_ = std::make_unique<LocalUbRmaBufferMgr>();
 }
 
-UbRegedMemMgr::UbRegedMemMgr(EndpointLocType locType, CommProtocol protocol)
-{
-    localUbRmaBufferMgr_ = std::make_unique<LocalUbRmaBufferMgr>();
-    if (locType == EndpointLocType::ENDPOINT_LOC_TYPE_HOST &&
-        protocol == CommProtocol::COMM_PROTOCOL_UBOE) {
-        bufferMode_ = UbBufferMode::AGGREGATED;
-    } else {
-        bufferMode_ = UbBufferMode::NORMAL;
-    }
-}
-
 HcclResult UbRegedMemMgr::RegisterMemory(HcommMem mem, const char *memTag, void **memHandle)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     CHK_PTR_NULL(localUbRmaBufferMgr_);
     return RegisterMemoryImpl(mem, memTag, memHandle,
         localUbRmaBufferMgr_, allRegisteredBuffers_, "UbRegedMemMgr",
-        [&](auto& bufPtr, const auto& parent) -> std::shared_ptr<Hccl::LocalUbRmaBufferBase> {
-            if (bufferMode_ == UbBufferMode::AGGREGATED) {
-                return std::make_shared<Hccl::LocalUbAggregatedRmaBuffer>(bufPtr, rdmaHandleList_,
-                    static_cast<const Hccl::LocalUbAggregatedRmaBuffer&>(*parent));
-            }
-            return std::make_shared<Hccl::LocalUbRmaBuffer>(bufPtr, rdmaHandle_,
-                static_cast<const Hccl::LocalUbRmaBuffer&>(*parent));
+        [&](auto& bufPtr, auto& parent) {
+            return std::make_shared<Hccl::LocalUbRmaBuffer>(bufPtr, rdmaHandle_, *parent);
         },
-        [&](auto& bufPtr) -> std::shared_ptr<Hccl::LocalUbRmaBufferBase> {
-            if (bufferMode_ == UbBufferMode::AGGREGATED) {
-                return std::make_shared<Hccl::LocalUbAggregatedRmaBuffer>(bufPtr, rdmaHandleList_);
-            }
+        [&](auto& bufPtr) {
             return std::make_shared<Hccl::LocalUbRmaBuffer>(bufPtr, rdmaHandle_);
         });
 }
@@ -66,11 +47,11 @@ HcclResult UbRegedMemMgr::UnregisterMemory(void* memHandle)
     return UnregisterMemoryImpl(memHandle, localUbRmaBufferMgr_, allRegisteredBuffers_,
         [](auto *b) { return b->GetMemRegOutParam(); },
         [](const void *lhs, const void *rhs) {
-            return Hccl::LocalUbRmaBufferBase::IsSameMemRegOutParam(lhs, rhs);
+            return Hccl::LocalUbRmaBuffer::IsSameMemRegOutParam(lhs, rhs);
         });
 }
 
-HcclResult UbRegedMemMgr::GetMemDesc(const EndpointDesc endpointDesc, Hccl::LocalUbRmaBufferBase *localUbRmaBuffer)
+HcclResult UbRegedMemMgr::GetMemDesc(const EndpointDesc endpointDesc, Hccl::LocalUbRmaBuffer *localUbRmaBuffer)
 {
     auto                      dto = localUbRmaBuffer->GetExchangeDto();
     Hccl::BinaryStream        localUbRmaBufferStream;
@@ -145,33 +126,19 @@ HcclResult UbRegedMemMgr::MemoryImport(const void *memDesc, uint32_t descLen, Hc
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     EndpointDesc endpointDesc;
-    bool isAggregated = (bufferMode_ == UbBufferMode::AGGREGATED);
+    Hccl::ExchangeUbBufferDto dto;
+    CHK_RET(GetParamsFromMemDesc(memDesc, descLen, endpointDesc, dto));
 
-    std::unique_ptr<Hccl::Serializable> dtoPtr;
-    std::shared_ptr<Hccl::RemoteUbRmaBufferBase> remoteUbRmaBuffer;
-    u64 addr = 0;
-    u64 size = 0;
-
-    if (isAggregated) {
-        dtoPtr = std::make_unique<Hccl::ExchangeAggregatedUbBufferDto>();
-        CHK_RET(GetParamsFromMemDesc(memDesc, descLen, endpointDesc, *dtoPtr));
-
-        auto* aggregatedDto = dynamic_cast<Hccl::ExchangeAggregatedUbBufferDto*>(dtoPtr.get());
-        addr = aggregatedDto->addr;
-        size = aggregatedDto->size;
-        remoteUbRmaBuffer = std::make_shared<Hccl::RemoteUbAggregatedRmaBuffer>(this->rdmaHandleList_, *dtoPtr);
-    } else {
-        dtoPtr = std::make_unique<Hccl::ExchangeUbBufferDto>();
-        CHK_RET(GetParamsFromMemDesc(memDesc, descLen, endpointDesc, *dtoPtr));
-
-        auto* normalDto = dynamic_cast<Hccl::ExchangeUbBufferDto*>(dtoPtr.get());
-        addr = normalDto->addr;
-        size = normalDto->size;
-        remoteUbRmaBuffer = std::make_shared<Hccl::RemoteUbRmaBuffer>(this->rdmaHandle_, *dtoPtr);
-    }
+    // 构造RemoteUbRmaBuffer
+    std::shared_ptr<Hccl::RemoteUbRmaBuffer> remoteUbRmaBuffer;
+    EXCEPTION_CATCH(
+        remoteUbRmaBuffer = std::make_shared<Hccl::RemoteUbRmaBuffer>(rdmaHandle_, dto),
+        return HCCL_E_PTR;
+    );
     CHK_SMART_PTR_NULL(remoteUbRmaBuffer);
 
-    hccl::BufferKey<uintptr_t, u64> tempKey(static_cast<uintptr_t>(addr), size);
+    // 放到RemoteUbRmaBufferMgr_
+    hccl::BufferKey<uintptr_t, u64> tempKey(static_cast<uintptr_t>(dto.addr), dto.size);
     if(remoteUbRmaBufferMgrs_.find(endpointDesc) == remoteUbRmaBufferMgrs_.end()) {
         std::unique_ptr<RemoteUbRmaBufferMgr> remoteUbRmaBufferMgr;
         EXCEPTION_CATCH((remoteUbRmaBufferMgr = std::make_unique<RemoteUbRmaBufferMgr>()),
@@ -198,19 +165,9 @@ HcclResult UbRegedMemMgr::MemoryUnimport(const void *memDesc, uint32_t descLen)
     HCCL_INFO("[%s] Begin", __FUNCTION__);
 
     EndpointDesc endpointDesc;
-    u64 addr = 0;
-    u64 size = 0;
-    if (bufferMode_ == UbBufferMode::AGGREGATED) {
-        Hccl::ExchangeAggregatedUbBufferDto dto;
-        CHK_RET(GetParamsFromMemDesc(memDesc, descLen, endpointDesc, dto));
-        addr = dto.addr;
-        size = dto.size;
-    } else {
-        Hccl::ExchangeUbBufferDto dto;
-        CHK_RET(GetParamsFromMemDesc(memDesc, descLen, endpointDesc, dto));
-        addr = dto.addr;
-        size = dto.size;
-    }
+    Hccl::ExchangeUbBufferDto dto;
+    CHK_RET(GetParamsFromMemDesc(memDesc, descLen, endpointDesc, dto));
+
     if(remoteUbRmaBufferMgrs_.find(endpointDesc) == remoteUbRmaBufferMgrs_.end()) {
         HCCL_ERROR("[UrmaRegedMemMgr][MemoryUnimport] Remote buffer manager Not Found.");
         return HCCL_E_NOT_FOUND;
@@ -218,7 +175,7 @@ HcclResult UbRegedMemMgr::MemoryUnimport(const void *memDesc, uint32_t descLen)
     
     // 删除RemoteUbRmaBuffer
     HCCL_INFO("[MemoryUnimport][Ub] MemoryUnimport");
-    hccl::BufferKey<uintptr_t, u64> tempKey(static_cast<uintptr_t>(addr), size);
+    hccl::BufferKey<uintptr_t, u64> tempKey(static_cast<uintptr_t>(dto.addr), dto.size);
 
     bool resultPair = false;
     EXCEPTION_CATCH(resultPair = remoteUbRmaBufferMgrs_[endpointDesc]->Del(tempKey), return HCCL_E_NOT_FOUND);

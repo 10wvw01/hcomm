@@ -60,8 +60,9 @@ HcclResult HostCpuUboeConnection::CreateJetty()
         THROW<InvalidParamsException>("[HostCpuUboeConnection][CreateJetty]rdmaHandle_ is nullptr, please check input.");
     }
 
+    CHK_PTR_NULL(socket_);
     if (socket_->GetStatus() != Hccl::SocketStatus::OK) {
-        HCCL_WARNING("[HostCpuUboeConnection::CreateJetty] socket status is not ok, please");
+        HCCL_WARNING("[HostCpuUboeConnection::CreateJetty] socket status is not ok, please check socket");
         return HCCL_E_AGAIN;
     }
 
@@ -143,6 +144,10 @@ HcclResult HostCpuUboeConnection::ImportJetty(const ExchangeUbConnDto &rmtDto)
     in.tokenValue     = remoteTokenValue_;
 
     remOutParam_ = RaUbImportJetty(rdmaHandle_, in.key, in.keyLen, in.tokenValue, tpProtocol_);
+    if (remOutParam_.handle == 0) {
+        HCCL_ERROR("[ImportJetty] RaUbImportJetty returned invalid handle 0.");
+        ThrowAbnormalStatus(std::string(__func__));
+    }
     remoteJettyVa_ = remOutParam_.targetJettyVa;
     remoteJettyHandle_ = remOutParam_.handle;
 

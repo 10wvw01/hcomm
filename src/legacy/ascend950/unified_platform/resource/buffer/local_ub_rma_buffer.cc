@@ -20,7 +20,7 @@ namespace Hccl {
 constexpr u32 TEN_MILLISECOND_OF_USLEEP = 10000;
 
 LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle)
-    : LocalUbRmaBufferBase(buf), rdmaHandle(rdmaHandle)
+    : LocalRmaBuffer(buf, RmaType::UB), rdmaHandle(rdmaHandle)
 {
     if (rdmaHandle == nullptr) {
         THROW<NullPtrException>("LocalUbRmaBuffer's rdmaHandle is nullptr");
@@ -42,7 +42,7 @@ LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaH
 
 LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle,
     const LocalUbRmaBuffer &parent)
-    : LocalUbRmaBufferBase(buf, true),
+    : LocalRmaBuffer(buf, RmaType::UB, true),
       rdmaHandle(rdmaHandle),
       tokenValue(parent.tokenValue),
       tokenId(parent.tokenId),
@@ -62,7 +62,8 @@ LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaH
                reqReg.handle, reqReg.keySize);
 }
 
-LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, void *netDevice, bool flag) : LocalUbRmaBufferBase(buf)
+LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, void *netDevice, bool flag)
+    : LocalRmaBuffer(buf, RmaType::UB)
 {
     (void)flag;
     if (netDevice == nullptr) {
@@ -85,7 +86,7 @@ LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, void *netDevice,
               reqReg.handle, reqReg.keySize);
 }
 
-LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf) : LocalUbRmaBufferBase(buf), rdmaHandle(nullptr)
+LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf) : LocalRmaBuffer(buf, RmaType::UB), rdmaHandle(nullptr)
 {
     rtMemUbTokenInfo info;
     info.va   = buf->GetAddr();
@@ -155,110 +156,5 @@ u32 GetUbToken()
     return token;
 }
 
-LocalUbAggregatedRmaBuffer::LocalUbAggregatedRmaBuffer(std::shared_ptr<Buffer> buf, const std::vector<RdmaHandle> &handles)
-    : LocalUbRmaBufferBase(buf)
-{
-    if (handles.empty()) {
-        THROW<NullPtrException>("LocalUbAggregatedRmaBuffer's handles is empty");
-    }
-
-    std::pair<u64, u64> alignBuf = BufAlign(buf->GetAddr(), buf->GetSize());
-
-    for (const auto &handle : handles) {
-        if (handle == nullptr) {
-            THROW<NullPtrException>("LocalUbAggregatedRmaBuffer's rdmaHandle is NULL");
-        }
-
-        PortAggregationContext ctx;
-        ctx.rdmaHandle = handle;
-        ctx.tokenValue = GetUbToken();
-
-        HrtRaUbLocMemRegParam lmemReg{alignBuf.first, alignBuf.second, ctx.tokenValue, 0, 0};
-        ctx.param = HrtRaUbLocalMemReg(handle, lmemReg);
-        ctx.memHandle = ctx.param.handle;
-        ctx.segVa = ctx.param.targetSegVa;
-
-        portCtxs_.push_back(ctx);
-
-        HCCL_INFO("[LocalUbAggregatedRmaBuffer::%s] register handle[%p], lmemHandle[0x%llx], keySize[%u], tokenValue[%u]",
-                  __func__, handle, ctx.memHandle, ctx.param.keySize, ctx.tokenValue);
-    }
-
-    HCCL_INFO("[LocalUbAggregatedRmaBuffer::%s] end, handleCount[%zu]", __func__, handles.size());
-}
-
-LocalUbAggregatedRmaBuffer::LocalUbAggregatedRmaBuffer(std::shared_ptr<Buffer> buf, const std::vector<RdmaHandle> &handles,
-    const LocalUbAggregatedRmaBuffer &parent)
-    : LocalUbRmaBufferBase(buf, true), portCtxs_(parent.portCtxs_)
-{
-    if (portCtxs_.empty()) {
-        THROW<NullPtrException>("LocalUbAggregatedRmaBuffer alias portCtx is empty");
-    }
-    HCCL_INFO("[LocalUbRmaBuffer::%s] alias, port[0] rdmaHandle[%p]", __func__, portCtxs_[0].rdmaHandle);
-}
-
-LocalUbAggregatedRmaBuffer::~LocalUbAggregatedRmaBuffer()
-{
-    if (isAlias_) {
-        return;
-    }
-    for (size_t i = 0; i < portCtxs_.size(); ++i) {
-        const auto &ctx = portCtxs_[i];
-        if (ctx.rdmaHandle != nullptr && ctx.memHandle != 0) {
-            HCCL_INFO("[LocalUbAggregatedRmaBuffer::%s] port[%zu] rdmaHandle[%p], lmemHandle[0x%llx]",
-                      __func__, i, ctx.rdmaHandle, ctx.memHandle);
-            DECTOR_TRY_CATCH("LocalUbAggregatedRmaBuffer", HrtRaUbLocalMemUnreg(ctx.rdmaHandle, ctx.memHandle));
-        }
-    }
-}
-
-string LocalUbAggregatedRmaBuffer::Describe() const
-{
-    return StringFormat("LocalUbAggregatedRmaBuffer[handleCount=%zu, buf=%s]",
-                        portCtxs_.size(), buf->Describe().c_str());
-}
-
-std::unique_ptr<Serializable> LocalUbAggregatedRmaBuffer::GetExchangeDto()
-{
-    auto dto = make_unique<ExchangeAggregatedUbBufferDto>(
-        buf->GetAddr(),
-        buf->GetSize(),
-        buf->GetMemType(),
-		buf->GetMemInfo().c_str());
-
-    dto->portDtos.reserve(portCtxs_.size());
-
-    for (const auto &ctx : portCtxs_) {
-        ExchangeAggregatedUbBufferDto::PortDto portDto;
-        portDto.tokenValue = ctx.tokenValue;
-        portDto.tokenId = ctx.tokenId;
-        portDto.keySize = ctx.param.keySize;
-        portDto.segVa = ctx.segVa;
-        memcpy_s(portDto.key, HRT_UB_MEM_KEY_MAX_LEN, ctx.param.key, HRT_UB_MEM_KEY_MAX_LEN);
-        dto->portDtos.push_back(portDto);
-    }
-
-    return std::unique_ptr<Serializable>(dto.release());
-}
-
-u64 LocalUbAggregatedRmaBuffer::GetMemHandleByPortIdx(uint8_t idx)
-{
-    if (idx >= portCtxs_.size()) {
-        HCCL_ERROR("[LocalUbAggregatedRmaBuffer::%s] invalid port idx[%u], total ports[%zu]",
-                   __func__, idx, portCtxs_.size());
-        return 0;
-    }
-    return portCtxs_[idx].memHandle;
-}
-
-std::vector<u64> LocalUbAggregatedRmaBuffer::GetAllTargetSeg() const
-{
-    std::vector<u64> allTargetSeg;
-    allTargetSeg.reserve(portCtxs_.size());
-    for (const auto &ctx : portCtxs_) {
-        allTargetSeg.push_back(ctx.param.targetSegVa);
-    }
-    return allTargetSeg;
-}
 
 } // namespace Hccl

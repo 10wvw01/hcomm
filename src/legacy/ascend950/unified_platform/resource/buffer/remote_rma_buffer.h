@@ -128,19 +128,7 @@ private:
     u32        rkey{0};
 };
 
-class RemoteUbRmaBufferBase : public RemoteRmaBuffer {
-public:
-    RemoteUbRmaBufferBase() : RemoteRmaBuffer(RmaType::UB)
-    {}
-
-    virtual ~RemoteUbRmaBufferBase() = default;
-
-    RemoteUbRmaBufferBase(const RemoteUbRmaBufferBase &that) = delete;
-
-    RemoteUbRmaBufferBase &operator=(const RemoteUbRmaBufferBase &that) = delete;
-};
-
-class RemoteUbRmaBuffer : public RemoteUbRmaBufferBase {
+class RemoteUbRmaBuffer : public RemoteRmaBuffer {
 public:
     explicit RemoteUbRmaBuffer(RdmaHandle rdmaHandle);
 
@@ -185,35 +173,6 @@ private:
     u32        keySize{0};
     u64        segVa{0};
     u32        notifyId{UINT32_MAX};
-};
-
-class RemoteUbAggregatedRmaBuffer : public RemoteUbRmaBufferBase {
-public:
-    explicit RemoteUbAggregatedRmaBuffer(const std::vector<RdmaHandle> &handles);
-
-    RemoteUbAggregatedRmaBuffer(const std::vector<RdmaHandle> &handles, const Serializable &rmtDto);
-
-    ~RemoteUbAggregatedRmaBuffer() override;
-
-    RemoteUbAggregatedRmaBuffer(const RemoteUbAggregatedRmaBuffer &that) = delete;
-
-    RemoteUbAggregatedRmaBuffer &operator=(const RemoteUbAggregatedRmaBuffer &that) = delete;
-
-    std::string Describe() const final;
-
-    u64 GetMemHandleByPortIdx(uint8_t idx);
-
-    std::vector<u64> GetAllTargetSeg() const;
-
-private:
-    struct PortAggregationContext
-    {
-        RdmaHandle rdmaHandle{nullptr};
-        u64 memHandle{0};
-        u64 segVa{0};
-    };
-
-    std::vector<PortAggregationContext> portCtxs_{};
 };
 
 } // namespace Hccl
