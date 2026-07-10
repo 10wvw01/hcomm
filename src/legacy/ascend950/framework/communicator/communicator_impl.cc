@@ -3296,7 +3296,7 @@ HcclResult CommunicatorImpl::InitAndLaunchDpuKernel()
         uint64_t   memSize   = tmpShmem.first == DPUTAG ? static_cast<uint64_t>(SHARE_HBM_MEMORY_SIZE) : static_cast<uint64_t>(DPU_TASKEXCEPTION_MEMORY_SIZE);
         HcclResult memRet    = GetKFCWorkSpaceVA(tmpShmem.first, &memSize, &tmpShmem.second.accessVA_, &newCreate);
         if (memRet != HCCL_SUCCESS) {
-            HCCL_ERROR("[CommunicatorImpl::InitCommResource] Alloc Share HBM Failed");
+            HCCL_ERROR("[CommunicatorImpl::InitAndLaunchDpuKernel] Alloc Share HBM Failed");
             return HCCL_E_RUNTIME;
         }
     }
@@ -3356,11 +3356,11 @@ HcclResult CommunicatorImpl::InitAndLaunchAicpuKernel()
     aclrtFuncHandle funcHandle = GetAicpuKernelFuncHandle(kernelName.c_str());
     constexpr u32 numBlocks = 1;
     aclrtStream tempAicpuStream; // 创建局部流
-    if (aclrtCreateStreamWithConfig(&tempAicpuStream, 0, ACL_STREAM_FAST_LAUNCH) != ACL_SUCCESS) { // 后两个入参？
+    if (aclrtCreateStreamWithConfig(&tempAicpuStream, 0, ACL_STREAM_FAST_LAUNCH) != ACL_SUCCESS) {
         HCCL_ERROR("[CommunicatorImpl::%s] Create Local Stream Failed", __func__);
         return HCCL_E_INTERNAL;
     }
-    aclrtLaunchKernelCfg  cfg; 
+    aclrtLaunchKernelCfg  cfg;
     aclrtLaunchKernelAttr kernelAttr;
     kernelAttr.id            = ACL_RT_LAUNCH_KERNEL_ATTR_TIMEOUT;
     kernelAttr.value.timeout = NOTIFY_DEFAULT_WAIT_TIME > std::numeric_limits<uint16_t>::max() ? 
@@ -3528,13 +3528,12 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size, const std::s
         it->second.accessVA_ = nullptr;
         return ret;
     }
-    HCCL_INFO("CommunicatorImpl::AllocAndRegKFCWorkSpace va_[0x%llx], accessVA_[0x%llx]", it->second.va_, it->second.accessVA_);
+    HCCL_INFO("CommunicatorImpl::AllocAndRegKFCWorkSpace memTag[%s], va_[0x%llx], accessVA_[0x%llx]", memTag.c_str(), it->second.va_, it->second.accessVA_);
     return HCCL_SUCCESS;
 }
 
 HcclResult CommunicatorImpl::GetKFCWorkSpaceVA(const std::string &memTag, const uint64_t *size, void **addr, bool *newCreated)
 {
-    HCCL_INFO("CommunicatorImpl::GetKFCWorkSpaceVA tag[%s]", memTag.c_str()); // 调试日志
     auto it = tagDpuShmemArgsMap_.find(memTag);
     if (it == tagDpuShmemArgsMap_.end()) {
         HCCL_ERROR("memTag is invalid, memTag: %s", memTag.c_str());
