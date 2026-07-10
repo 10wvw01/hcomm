@@ -231,14 +231,16 @@ string TaskInfo::GetIndopDataInfo() const // zjwtodo
 
     const auto &opInfo = this->dfxOpInfo_;
 
+    ReduceOp reduceOp = opInfo->op_.reduceOp;
     auto reduceOpIt = REDUCE_OP_MAP.find(static_cast<HcclReduceOp>(opInfo->op_.oldReduceOp));
     if (reduceOpIt != REDUCE_OP_MAP.end()) {
-        opInfo->op_.reduceOp = reduceOpIt->second;
+        reduceOp = reduceOpIt->second;
     }
 
+    DataType dataType = opInfo->op_.dataType;
     auto datatypeIt = DATA_TYPE_MAP.find(static_cast<HcclDataType>(opInfo->op_.oldDataType));
     if (datatypeIt != DATA_TYPE_MAP.end()) {
-        opInfo->op_.dataType = datatypeIt->second;
+        dataType = datatypeIt->second;
     }
 
     return Hccl::StringFormat("opIndex[%u], algTag[%s], count[%llu], reduceType[%s], dataType[%s], "\
@@ -246,8 +248,8 @@ string TaskInfo::GetIndopDataInfo() const // zjwtodo
         opInfo->opIndex_,
         opInfo->algTag_.c_str(),
         opInfo->op_.dataCount,
-        opInfo->op_.reduceOp.Describe().c_str(),
-        opInfo->op_.dataType.Describe().c_str(),
+        reduceOp.Describe().c_str(),
+        dataType.Describe().c_str(),
         opInfo->op_.inputAddr,
         opInfo->op_.inputSize,
         opInfo->op_.outputAddr,
