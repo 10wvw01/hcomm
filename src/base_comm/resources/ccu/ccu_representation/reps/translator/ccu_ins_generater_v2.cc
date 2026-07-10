@@ -1051,7 +1051,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLoadVarTranslate(CcuKernel* ccuKernel, CcuIn
                         dep.commXn[0],
                         loadVarPtr->GetSrc().Id(),
                         constValue2VarMap[dep.memTokenInfo].Id(),
-                        constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE].Id(),
+                        constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE * loadVarPtr->GetNum()].Id(),
                         cacheConfig, dep.commSignal, loadVarPtr->GetMask());
     CcuV2::SetCKE(instr++, 0, 0, dep.commSignal, loadVarPtr->GetMask(), 1);
     return HcclResult::HCCL_SUCCESS;
@@ -1092,7 +1092,7 @@ HcclResult CcuInsGeneraterV2::CcuRepStoreTranslate(CcuKernel* ccuKernel, CcuInst
                         constValue2VarMap[storePtr->GetAddr()].Id(),
                         constValue2VarMap[dep.memTokenInfo].Id(),
                         dep.commXn[0],
-                        constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE].Id(),
+                        constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE * storePtr->GetNum()].Id(),
                         cacheConfig, dep.commSignal, storePtr->GetMask());
     CcuV2::SetCKE(instr++, 0, 0, dep.commSignal, storePtr->GetMask(), 1);
  
@@ -1111,7 +1111,7 @@ HcclResult CcuInsGeneraterV2::CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuI
         CcuV2::HSCBStoreXToMem(instr++,
                                 storeVarPtr->GetDst().Id(),
                                 dep.commXn[0],
-                                constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE].Id(),
+                                constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE * storeVarPtr->GetNum()].Id(),
                                 cacheConfig, dep.commSignal, storeVarPtr->GetMask());
         CcuV2::SetCKE(instr++, 0, 0, dep.commSignal, storeVarPtr->GetMask(), 1);
     } else {
@@ -1119,7 +1119,7 @@ HcclResult CcuInsGeneraterV2::CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuI
                             storeVarPtr->GetDst().Id(),
                             constValue2VarMap[dep.memTokenInfo].Id(),
                             dep.commXn[0],
-                            constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE].Id(),
+                            constValue2VarMap[CCU_RESOURCE_XN_PER_SIZE * storeVarPtr->GetNum()].Id(),
                             cacheConfig, dep.commSignal, storeVarPtr->GetMask());
     }
     CcuV2::SetCKE(instr++, 0, 0, dep.commSignal, storeVarPtr->GetMask(), 1);
@@ -1147,7 +1147,7 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
             CcuRepLoadVar* loadVarPtr = const_cast<CcuRepLoadVar*>(dynamic_cast<const CcuRepLoadVar*>(repPtr));
             CHK_PTR_NULL(loadVarPtr);
             std::vector<uint64_t> values = {dep.memTokenInfo,  // src token
-                                            CCU_RESOURCE_XN_PER_SIZE};  // length
+                                            CCU_RESOURCE_XN_PER_SIZE * loadVarPtr->GetNum()};  // length
 
             CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
             break;
@@ -1157,7 +1157,7 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
             CHK_PTR_NULL(storePtr);
             std::vector<uint64_t> values = {storePtr->GetAddr(),  // dst addr
                                             dep.memTokenInfo,     // dst token
-                                            CCU_RESOURCE_XN_PER_SIZE};  // length
+                                            CCU_RESOURCE_XN_PER_SIZE * storePtr->GetNum()};  // length
 
             CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
             break;
@@ -1165,7 +1165,7 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
         case CcuRepType::STORE_VAR: {
             CcuRepStoreVar* storeVarPtr = const_cast<CcuRepStoreVar*>(dynamic_cast<const CcuRepStoreVar*>(repPtr));
             CHK_PTR_NULL(storeVarPtr);
-            std::vector<uint64_t> values = {CCU_RESOURCE_XN_PER_SIZE};     // length
+            std::vector<uint64_t> values = {CCU_RESOURCE_XN_PER_SIZE * storeVarPtr->GetNum()};     // length
 
             if (!storeVarPtr->GetHscbFlag()) {values.push_back(dep.memTokenInfo);}
             CHK_RET(ccuKernel->Add2ConstValue2VarMap(values));
