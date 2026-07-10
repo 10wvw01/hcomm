@@ -1012,6 +1012,16 @@ Eid UbTransportLiteImpl::GetRmtEid() const
     return connVec[0]->GetRmtEid();
 }
 
+uint64_t UbTransportLiteImpl::GetJettyHandle() const
+{
+    return connVec[0]->GetJettyHandle();
+}
+
+uint32_t UbTransportLiteImpl::GetJettyId() const
+{
+    return connVec[0]->GetJettyId();
+}
+
 HcclResult UbTransportLiteImpl::Clean()
 {
     locNotifyVec.clear();
