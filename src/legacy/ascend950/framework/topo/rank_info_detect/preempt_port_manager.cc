@@ -154,12 +154,16 @@ void PreemptPortManager::ReleasePreempt(IpPortRef& portRef, const std::shared_pt
         ref.Count(), ipAddr.c_str(), port), InvalidParamsException, "socket port dulplicate release");
 
     // 释放绑定端口的Socket
-    listenSocket->StopListen();
+    
     int count = ref.Unref();
     CHK_PRT_RET_NULL(count > 0,
         HCCL_INFO("[PreemptPortManager::%s] release a socket on ip[%s], port[%u], ref[%u].", __func__,
         ipAddr.c_str(), port, count));
-        
+
+    HCCL_INFO("[PreemptPortManager::%s] StopListen start", __func__);
+    listenSocket->StopListen();
+    HCCL_INFO("[PreemptPortManager::%s] StopListen end", __func__);
+
     // 如果端口的计数归零，则不再抢占该端口
     portRef.erase(ipAddr);
     HCCL_INFO("[PreemptPortManager::%s] release preemption of socket on ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
