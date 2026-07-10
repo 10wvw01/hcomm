@@ -34,7 +34,7 @@ HcclResult UbMemEndpoint::Init()
     u32 devPhyId = 0;
     CHK_RET(hrtGetDevicePhyIdByIndex(devId, devPhyId));
 
-    cacheKey_ = MemMgrCacheKey{devPhyId, Hccl::LinkProtoType::UB, ipAddr, LocTypeToPortType(endpointDesc_.loc.locType)};
+    cacheKey_ = MemMgrCacheKey{devPhyId, COMM_PROTOCOL_UB_MEM, ipAddr, LocTypeToPortType(endpointDesc_.loc.locType)};
     auto &cache = ProcRegedMemMgrCache::GetInstance();
     EXCEPTION_CATCH(regedMemMgr_ = cache.GetOrCreate(cacheKey_, []() {
         return std::make_shared<UbMemRegedMemMgr>();

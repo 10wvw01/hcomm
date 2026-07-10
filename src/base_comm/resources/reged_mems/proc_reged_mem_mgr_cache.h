@@ -29,7 +29,7 @@ namespace hcomm {
  */
 struct MemMgrCacheKey {
     u32 devPhyId{0};
-    Hccl::LinkProtoType protocol{Hccl::LinkProtoType::RDMA};
+    CommProtocol protocol{COMM_PROTOCOL_ROCE};
     Hccl::IpAddress ip{};
     Hccl::PortDeploymentType portType{Hccl::PortDeploymentType::HOST_NET};
 
