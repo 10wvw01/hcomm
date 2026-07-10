@@ -256,17 +256,27 @@ RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtNotifySliceLite(u32 index)
     return RmtRmaBufSliceLite(lite.addr, lite.size, 0, lite.tokenId, lite.tokenValue, lite.notifyId);
 }
 
-RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rmtBuf)
+template <typename BufferMap>
+static typename BufferMap::const_iterator FindContainingBuffer(
+    const BufferMap &bufferMap, const uintptr_t addr, const uint64_t size)
 {
-    auto it  = rmtBufferMap.upper_bound(rmtBuf.GetAddr());
-
-    while(it != rmtBufferMap.begin()) {
+    auto it = bufferMap.upper_bound(addr);
+    while (it != bufferMap.begin()) {
         --it;
         Buffer iterBuf(it->second.addr, it->second.size);
-        if (iterBuf.Contains(rmtBuf.GetAddr(), rmtBuf.GetSize())) {
-            return RmtRmaBufSliceLite(rmtBuf.GetAddr(), rmtBuf.GetSize(), 0, it->second.tokenId, it->second.tokenValue,
-                UINT32_MAX);
+        if (iterBuf.Contains(addr, size)) {
+            return it;
         }
+    }
+    return bufferMap.end();
+}
+
+RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rmtBuf)
+{
+    auto it = FindContainingBuffer(rmtBufferMap, rmtBuf.GetAddr(), rmtBuf.GetSize());
+    if (it != rmtBufferMap.end()) {
+        return RmtRmaBufSliceLite(rmtBuf.GetAddr(), rmtBuf.GetSize(), 0, it->second.tokenId, it->second.tokenValue,
+            UINT32_MAX);
     }
     MACRO_THROW(InternalException, StringFormat("%s is not in current transport", rmtBuf.Describe().c_str()));
 }
@@ -285,24 +295,13 @@ HcclResult UbTransportLiteImpl::BuildLocRmaBufferLite(const uintptr_t addr, cons
         return HCCL_E_INTERNAL;
     }
 
-    bool isAddrInRange = false;
-    auto it  = locBufferMap.upper_bound(addr);
-
-    while(it != locBufferMap.begin()) {
-        --it;
-        Buffer iterBuf(it->second.addr, it->second.size);
-        if (iterBuf.Contains(addr, size)) {
-            rmaBufferLite = RmaBufferLite(addr, size, it->second.tokenId, it->second.tokenValue);
-            isAddrInRange = true;
-            break;
-        }
-    }
-
-    if (!isAddrInRange) {
+    auto it = FindContainingBuffer(locBufferMap, addr, size);
+    if (it == locBufferMap.end()) {
+        it = locBufferMap.begin();
         HCCL_WARNING("[UbTransportLiteImpl::%s] addr[0x%llx], size[0x%llx] not in any range of locBufferMap, use the first in map addr[0x%llx] size[0x%llx]",
             __func__, addr, size, it->second.addr, it->second.size);
-        rmaBufferLite = RmaBufferLite(addr, size, it->second.tokenId, it->second.tokenValue);
     }
+    rmaBufferLite = RmaBufferLite(addr, size, it->second.tokenId, it->second.tokenValue);
 
     return HCCL_SUCCESS;
 }
@@ -784,55 +783,109 @@ static HcclResult ParseData(const HcommBatchTransferDesc &transferDesc, void* &r
     return HCCL_SUCCESS;
 }
 constexpr uint32_t       NOTIFYIDX_INVALID_VALUE  = 0xFFFFFFFF; // NOTIFY idex非法值
+struct ParsedTransferDesc {
+    void *rmt = nullptr;
+    void *loc = nullptr;
+    uint64_t len = 0;
+    Hccl::TransferType tfType;
+    HcommDataType dataType{HcommDataType::HCOMM_DATA_TYPE_RESERVED};
+    HcommReduceOp reduceOp{HcommReduceOp::HCOMM_REDUCE_RESERVED};
+    uint32_t notifyIdx = NOTIFYIDX_INVALID_VALUE;
+};
+
+static bool IsMergeableTransferType(Hccl::TransferType tfType)
+{
+    return tfType == Hccl::TransferType::READ || tfType == Hccl::TransferType::WRITE;
+}
+
+static bool IsContinuousAddr(void *prevAddr, uint64_t prevLen, void *curAddr)
+{
+    const uintptr_t prev = reinterpret_cast<uintptr_t>(prevAddr);
+    const uintptr_t cur = reinterpret_cast<uintptr_t>(curAddr);
+    constexpr uintptr_t maxAddr = static_cast<uintptr_t>(~static_cast<uintptr_t>(0));
+    return prev <= maxAddr - prevLen && prev + prevLen == cur;
+}
+
+static bool CanMergeTransferDesc(const ParsedTransferDesc &prev, const ParsedTransferDesc &cur)
+{
+    return IsMergeableTransferType(prev.tfType) && prev.tfType == cur.tfType && prev.dataType == cur.dataType &&
+        prev.reduceOp == cur.reduceOp && prev.notifyIdx == cur.notifyIdx &&
+        IsContinuousAddr(prev.loc, prev.len, cur.loc) && IsContinuousAddr(prev.rmt, prev.len, cur.rmt);
+}
+
 HcclResult UbTransportLiteImpl::ExecuteBatchTransfer(StreamLite *streamLitePtr,
     const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum)
 {
+    std::vector<ParsedTransferDesc> mergedDescs;
+    mergedDescs.reserve(transferDescNum);
+
+    for (uint32_t i = 0; i < transferDescNum; i++) {
+        ParsedTransferDesc curDesc;
+        CHK_RET(ParseData(transferDescs[i], curDesc.rmt, curDesc.loc, curDesc.len, curDesc.tfType,
+            curDesc.dataType, curDesc.reduceOp, curDesc.notifyIdx));
+        if (curDesc.tfType != Hccl::TransferType::NOTIFY_RECORD) {
+            CHK_PTR_NULL(curDesc.rmt);
+            CHK_PTR_NULL(curDesc.loc);
+        }
+        if (curDesc.tfType == Hccl::TransferType::NOTIFY_RECORD ||
+            curDesc.tfType == Hccl::TransferType::WRITE_WITH_NOTIFY ||
+            curDesc.tfType == Hccl::TransferType::WRITE_REDUCE_WITH_NOTIFY) {
+            CHK_PRT_RET(curDesc.notifyIdx == NOTIFYIDX_INVALID_VALUE,
+                HCCL_ERROR("[%s] FAIL at ParseData for index %u. tfType[%u], notifyIdx[%u].",
+                __func__, i, curDesc.tfType, curDesc.notifyIdx), HCCL_E_PARA);
+        }
+
+        if (!mergedDescs.empty() && CanMergeTransferDesc(mergedDescs.back(), curDesc)) {
+            ParsedTransferDesc &prevDesc = mergedDescs.back();
+            uint64_t mergedLen = prevDesc.len + curDesc.len;
+            if (mergedLen >= prevDesc.len &&
+                FindContainingBuffer(locBufferMap, reinterpret_cast<uintptr_t>(prevDesc.loc), mergedLen) !=
+                    locBufferMap.end() &&
+                FindContainingBuffer(rmtBufferMap, reinterpret_cast<uintptr_t>(prevDesc.rmt), mergedLen) !=
+                    rmtBufferMap.end()) {
+                prevDesc.len = mergedLen;
+                continue;
+            }
+        }
+        mergedDescs.push_back(curDesc);
+    }
+
+    if (mergedDescs.size() != transferDescNum) {
+        HCCL_INFO("[%s] merge continuous batch transfer descs, originNum[%u], mergedNum[%zu].",
+            __func__, transferDescNum, mergedDescs.size());
+    }
+
     std::vector<Hccl::RmaBufferLite> locSlices;
     std::vector<Hccl::Buffer> rmtSlices;
     std::vector<Hccl::BaseTransportLiteImpl::TransferOp> transferOps;
     std::vector<uint32_t> notifyIdxs;
 
-    locSlices.reserve(transferDescNum);
-    rmtSlices.reserve(transferDescNum);
-    transferOps.reserve(transferDescNum);
-    notifyIdxs.reserve(transferDescNum);
+    locSlices.reserve(mergedDescs.size());
+    rmtSlices.reserve(mergedDescs.size());
+    transferOps.reserve(mergedDescs.size());
+    notifyIdxs.reserve(mergedDescs.size());
 
-    for (uint32_t i = 0; i < transferDescNum; i++) {
+    for (uint32_t i = 0; i < mergedDescs.size(); i++) {
+        const ParsedTransferDesc &desc = mergedDescs[i];
         Hccl::RmaBufferLite locRmaBuf;
-        void *rmt = nullptr;
-        void *loc = nullptr;
-        uint64_t len = 0;
-        Hccl::TransferType tfType;
-        HcommDataType dataType{HcommDataType::HCOMM_DATA_TYPE_RESERVED};
-        HcommReduceOp reduceOp{HcommReduceOp::HCOMM_REDUCE_RESERVED};
-        uint32_t notifyIdx = NOTIFYIDX_INVALID_VALUE;
-        CHK_RET(ParseData(transferDescs[i], rmt, loc, len, tfType, dataType, reduceOp, notifyIdx));
-        if (tfType != Hccl::TransferType::NOTIFY_RECORD) { // NOTIFY_RECORD时没有地址字段
-            CHK_PTR_NULL(rmt);
-            CHK_PTR_NULL(loc);
-            HcclResult ret = BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(loc), len, locRmaBuf);
+        if (desc.tfType != Hccl::TransferType::NOTIFY_RECORD) {
+            HcclResult ret = BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(desc.loc), desc.len, locRmaBuf);
             CHK_PRT_RET(ret != HCCL_SUCCESS,
                 HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite for index %u. rmt[%p], loc[%p], len[0x%llx], tfType[%u], dataType[%d], reduceOp[%d].",
-                __func__, i, rmt, loc, len, tfType, dataType, reduceOp), ret);
+                __func__, i, desc.rmt, desc.loc, desc.len, desc.tfType, desc.dataType, desc.reduceOp), ret);
         }
-        if (tfType == Hccl::TransferType::NOTIFY_RECORD || tfType == Hccl::TransferType::WRITE_WITH_NOTIFY
-            || tfType == Hccl::TransferType::WRITE_REDUCE_WITH_NOTIFY) {
-            CHK_PRT_RET(notifyIdx == NOTIFYIDX_INVALID_VALUE,
-                HCCL_ERROR("[%s] FAIL at ParseData for index %u. tfType[%u], notifyIdx[%u].",
-                __func__, i, tfType, notifyIdx), HCCL_E_PARA);
-        }
-        notifyIdxs.push_back(notifyIdx);
+        notifyIdxs.push_back(desc.notifyIdx);
         locSlices.push_back(locRmaBuf);
 
-        const Hccl::Buffer rmtBuf{reinterpret_cast<uintptr_t>(rmt), len};
+        const Hccl::Buffer rmtBuf{reinterpret_cast<uintptr_t>(desc.rmt), desc.len};
         rmtSlices.push_back(rmtBuf);
 
-        Hccl::ReduceIn reduceIn{mapHcommDataTypeA5.at(dataType), mapHcommReduceOpA5.at(reduceOp)};
+        Hccl::ReduceIn reduceIn{mapHcommDataTypeA5.at(desc.dataType), mapHcommReduceOpA5.at(desc.reduceOp)};
 
-        transferOps.push_back(Hccl::BaseTransportLiteImpl::TransferOp{tfType, reduceIn});
+        transferOps.push_back(Hccl::BaseTransportLiteImpl::TransferOp{desc.tfType, reduceIn});
 
         HCCL_DEBUG("[%s] Prepared transfer op for index %u. rmt[%p], loc[%p], len[0x%llx], tfType[%u], dataType[%d], reduceOp[%d].",
-            __func__, i, rmt, loc, len, tfType, dataType, reduceOp);
+            __func__, i, desc.rmt, desc.loc, desc.len, desc.tfType, desc.dataType, desc.reduceOp);
     }
     EXCEPTION_CATCH(BatchTransferAll(locSlices, rmtSlices, transferOps, notifyIdxs, *streamLitePtr), return HCCL_E_INTERNAL);
     return HCCL_SUCCESS;
