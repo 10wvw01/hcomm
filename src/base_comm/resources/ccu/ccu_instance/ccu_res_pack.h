@@ -12,6 +12,7 @@
 
 #include "ccu_types.h"
 #include "ccu_device_pub.h"
+#include "ccu_res_desc_mgr.h"
 
 namespace hcomm {
 
@@ -21,6 +22,8 @@ public:
     ~CcuResPack();
 
     CcuResult Init();
+    // 基于资源描述符数组初始化（资源数量由 resDesc 驱动，与 Init 的 insType 路径区分）
+    CcuResult InitByResDescs(const CcuResDesc *descs[], uint32_t descNum);
     CcuResult Reset();
 
     CcuResRepository &GetCcuResRepo();

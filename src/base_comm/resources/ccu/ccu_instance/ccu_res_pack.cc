@@ -61,6 +61,23 @@ CcuResult CcuResPack::Reset()
     return CcuResult::CCU_SUCCESS;
 }
 
+CcuResult CcuResPack::InitByResDescs(const CcuResDesc *descs[], uint32_t descNum)
+{
+    devLogicId_ = HcclGetThreadDeviceId();
+
+    // 基于 resDesc 驱动的资源数量申请资源
+    // 如果资源不足，返回CCU_E_UNAVAIL，表示需要回退
+    auto ret = CcuAllocResHandleByResDescs(devLogicId_, descs, descNum, resHandle_);
+    if (ret == CcuResult::CCU_E_UNAVAIL) {
+        HCCL_RUN_WARNING("[%s] failed but passed, resource is not enough, "
+            "devLogicId[%d], descNum[%u].", __func__, devLogicId_, descNum);
+        return ret;
+    }
+    CCU_CHK_RET(ret);
+    CCU_CHK_RET(Reset());
+    return CcuResult::CCU_SUCCESS;
+}
+
 CcuResRepository &CcuResPack::GetCcuResRepo()
 {
     return resRepo_;

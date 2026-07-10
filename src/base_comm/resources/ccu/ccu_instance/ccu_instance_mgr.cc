@@ -102,7 +102,81 @@ CcuResult CcuInstanceMgr::Destroy(CcuInsHandle insHandle)
         return CcuResult::CCU_E_NOT_FOUND;
     }
 
+    // 已被通信域绑定的实例由通信域管理生命周期，用户不能主动销毁
+    if (it->second->GetBindRef() > 0) {
+        HCCL_ERROR("[CcuInstanceMgr][%s] handle[%llx] is bound by communicator, cannot be destroyed.",
+            __func__, insHandle);
+        return CcuResult::CCU_E_PARA;
+    }
+
     insMap_.erase(it);
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstanceMgr::IncBindRef(CcuInsHandle insHandle)
+{
+    std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
+    auto it = insMap_.find(insHandle);
+    if (it == insMap_.end()) {
+        HCCL_ERROR("[CcuInstanceMgr][%s] handle[%llx] is not existed.",
+            __func__, insHandle);
+        return CcuResult::CCU_E_NOT_FOUND;
+    }
+
+    it->second->IncBindRef();
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstanceMgr::ReleaseBinding(CcuInsHandle insHandle)
+{
+    std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
+    auto it = insMap_.find(insHandle);
+    if (it == insMap_.end()) {
+        HCCL_ERROR("[CcuInstanceMgr][%s] handle[%llx] is not existed.",
+            __func__, insHandle);
+        return CcuResult::CCU_E_NOT_FOUND;
+    }
+
+    // 最后一个绑定该实例的通信域退出时才真正销毁实例
+    if (it->second->DecBindRef() == 0) {
+        insMap_.erase(it);
+    }
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstanceMgr::CreateByResDescs(
+    const CcuResDesc *descs[], uint32_t descNum, CcuInsHandle &insHandle)
+{
+    std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
+
+    std::unique_ptr<CcuInstance> instance{nullptr};
+    EXCEPTION_CATCH(
+        instance = std::make_unique<CcuInstance>(CcuInstanceType::CCU_DEFAULT),
+        return CcuResult::CCU_E_PTR);
+
+    CCU_CHK_RET(instance->InitByResDescs(descs, descNum));
+
+    instanceId_ += 1;
+    insMap_.emplace(instanceId_, std::move(instance));
+    insHandle = instanceId_;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstanceMgr::CreateByDieIds(
+    const uint32_t dieIds[], uint32_t dieNum, CcuInsHandle &insHandle)
+{
+    std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
+
+    std::unique_ptr<CcuInstance> instance{nullptr};
+    EXCEPTION_CATCH(
+        instance = std::make_unique<CcuInstance>(CcuInstanceType::CCU_DEFAULT),
+        return CcuResult::CCU_E_PTR);
+
+    CCU_CHK_RET(instance->InitByDieIds(dieIds, dieNum));
+
+    instanceId_ += 1;
+    insMap_.emplace(instanceId_, std::move(instance));
+    insHandle = instanceId_;
     return CcuResult::CCU_SUCCESS;
 }
 

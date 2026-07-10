@@ -45,6 +45,15 @@ extern CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, 
  */
 extern CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle);
 
+/**
+ * @brief 解绑通信域对 CCU 实例的引用（内部接口，供 myRank 析构调用）。
+ * @param[in] insHandle CCU 实例句柄。
+ * @return CcuResult。
+ * @note 将绑定计数 -1，归 0 时销毁实例；与 HcommCcuInsDestroy 的区别在于本接口
+ *       不校验绑定计数，总是执行解绑（由通信域管理生命周期）。
+ */
+extern CcuResult HcommCcuInsReleaseBinding(CcuInsHandle insHandle);
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus
