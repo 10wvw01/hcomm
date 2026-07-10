@@ -43,6 +43,8 @@
 #include "hcclCommDfx.h"
 #include "hcclCommOp.h"
 #include "channel_process.h"
+#include "aicpu_ts_channel_helper.h"
+#include "aiv_channel_helper.h"
 #include "launch_device.h"
 #include "endpoint_monitor.h"
 #include "hcomm_adapter_runtime.h"
@@ -51,8 +53,6 @@
 
 namespace hcomm {
 static std::unordered_map<ThreadHandle, std::shared_ptr<hccl::Thread>> g_ThreadMap;
-static aclrtBinHandle g_BinHandle;
-static std::mutex g_BinHandleMtx;
 }  // namespace hcomm
 
 using namespace hcomm;
@@ -85,69 +85,6 @@ void CopyLinkStatusToOutput(const std::vector<int32_t> &linkStatusList,
     for (uint32_t i = 0; i < listNum; i++) {
         statusList[i] = linkStatusList[i];
     }
-}
-
-static HcclResult EnsureKernelBinLoaded(CommEngine engine) {
-    if (engine != COMM_ENGINE_AICPU && engine != COMM_ENGINE_AICPU_TS) {
-        HCCL_INFO("[%s] engine[%s] kernel loading not required", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
-        return HCCL_SUCCESS;
-    }
-    std::lock_guard<std::mutex> lock(hcomm::g_BinHandleMtx);
-    if (g_BinHandle != nullptr) {
-        return HCCL_SUCCESS;
-    }
-    std::string jsonPath;
-    CHK_RET(hccl::GetKernelFilePath(jsonPath));
-    jsonPath += "ccl_kernel.json";
-
-    HcclResult ret = hccl::LoadBinaryFromFile(jsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0, g_BinHandle);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("[EnsureKernelBinLoaded] load aicpu file fail, path[%s]", jsonPath.c_str()),
-                ret);
-    return HCCL_SUCCESS;
-}
-
-HcclResult HandleAicpuStatus(const ChannelHandle *channelList, uint32_t listNum,
-    CommEngine engine, const HcommChannelDesc *channelDescs,
-    const std::vector<int32_t> &linkStatusList, int32_t *statusList)
-{
-    bool allReady = true;
-    for (uint32_t i = 0; i < listNum; i++) {
-        if (linkStatusList[i] != HCOMM_CHANNEL_STATUS_READY) {
-            allReady = false;
-            break;
-        }
-    }
-    if (!allReady) {
-        for (uint32_t i = 0; i < listNum; i++) {
-            statusList[i] = (linkStatusList[i] == HCOMM_CHANNEL_STATUS_FAILED)
-                ? HCOMM_CHANNEL_STATUS_FAILED : HCOMM_CHANNEL_STATUS_CONNECTING;
-        }
-        return HCCL_SUCCESS;
-    }
-    CHK_RET(EnsureKernelBinLoaded(engine));
-    HcclResult kernelRet = ChannelProcess::LaunchAicpuKernel(channelList, listNum, engine,
-        channelDescs, g_BinHandle);
-    if (kernelRet != HCCL_SUCCESS) {
-        HCCL_ERROR("[HandleAicpuStatus] LaunchAicpuKernel failed, ret[%d]", kernelRet);
-        return HCCL_E_INTERNAL;
-    }
-    CopyLinkStatusToOutput(linkStatusList, statusList, listNum);
-    return HCCL_SUCCESS;
-}
-
-HcclResult HandleAivStatus(const ChannelHandle *channelList, uint32_t listNum,
-    const HcommChannelDesc *channelDescs,
-    const std::vector<int32_t> &linkStatusList, int32_t *statusList)
-{
-    HcclResult fillRet = ChannelProcess::FillAivDevEntities(channelList, listNum,
-        channelDescs, linkStatusList.data());
-    if (fillRet != HCCL_SUCCESS) {
-        HCCL_ERROR("[HandleAivStatus] FillAivDevEntities failed, ret[%d]", fillRet);
-        return HCCL_E_INTERNAL;
-    }
-    CopyLinkStatusToOutput(linkStatusList, statusList, listNum);
-    return HCCL_SUCCESS;
 }
 
 HcclResult RefreshCurrentDeviceContext()
@@ -773,11 +710,11 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
     ConvertToLinkStatus(internalStatus, linkStatusList);
 
     if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
-        return HandleAicpuStatus(channelList, listNum, engine, channelDescFinals.data(),
+        return AicpuTsChannelHelper::HandleStatus(channelList, listNum, engine, channelDescFinals.data(),
             linkStatusList, statusList);
     }
     if (engine == COMM_ENGINE_AIV) {
-        return HandleAivStatus(channelList, listNum, channelDescFinals.data(),
+        return AivChannelHelper::HandleStatus(channelList, listNum, channelDescFinals.data(),
             linkStatusList, statusList);
     }
 
@@ -819,7 +756,7 @@ HcommResult HcommChannelDestroy(const ChannelHandle *channels, uint32_t channelN
     if (builtinChannels.empty()) {
         return HCCL_SUCCESS;
     }
-    return ChannelProcess::ChannelDestroy(builtinChannels.data(), builtinChannels.size(), g_BinHandle);
+    return ChannelProcess::ChannelDestroy(builtinChannels.data(), builtinChannels.size(), AicpuTsChannelHelper::GetBinHandle());
 }
 
 HcommResult HcommChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
@@ -870,8 +807,8 @@ HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, const uint32
     CHK_RET(hccl::SaveThreads(newThreads));
 
     // 5. 储存线程句柄
-    CHK_RET(EnsureKernelBinLoaded(engine));
-    CHK_RET(hccl::StoreThreadHandles(newThreads, threads, engine, g_BinHandle));
+    CHK_RET(AicpuTsChannelHelper::EnsureKernelBinLoaded(engine));
+    CHK_RET(hccl::StoreThreadHandles(newThreads, threads, engine, AicpuTsChannelHelper::GetBinHandle()));
 
     HCCL_INFO("[HcommThreadAlloc] ThreadAcquire done: engine[%s] threadNum[%u], notifyPerThread[%u]",
               GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), threadNum, notifyNum);
@@ -930,8 +867,8 @@ HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
     }
 
     CHK_RET(hccl::SaveThreads(newThreads));
-    CHK_RET(EnsureKernelBinLoaded(engine));
-    CHK_RET(hccl::StoreThreadHandles(newThreads, threads, engine, g_BinHandle));
+    CHK_RET(AicpuTsChannelHelper::EnsureKernelBinLoaded(engine));
+    CHK_RET(hccl::StoreThreadHandles(newThreads, threads, engine, AicpuTsChannelHelper::GetBinHandle()));
 
     HCCL_INFO("[%s] done: engine[%d] threadType[%d] threadNum[%u]",
         __func__, engine, static_cast<int32_t>(type), threadNum);
@@ -942,7 +879,7 @@ HcommResult HcommThreadFree(const ThreadHandle *threads, uint32_t threadNum)
 {
     CHK_PTR_NULL(threads);
     (void)HcommResMgrInit();
-    return hccl::FreeThreads(threads, threadNum, g_BinHandle);
+    return hccl::FreeThreads(threads, threadNum, AicpuTsChannelHelper::GetBinHandle());
 }
 
 HcommResult HcommThreadAllocWithStream(CommEngine engine,
