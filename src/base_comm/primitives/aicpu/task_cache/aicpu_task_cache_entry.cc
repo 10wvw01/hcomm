@@ -24,9 +24,6 @@
 
 namespace hcomm {
 
-// 注意: 与ub_conn_lite.cc保持一致
-constexpr uint32_t WRITE_WITH_NOTIFY_OPCODE   = 0x5;
-
 AddrRefreshInfo::AddrRefreshInfo()
     : needRefresh(false), memIdx(0)
 {

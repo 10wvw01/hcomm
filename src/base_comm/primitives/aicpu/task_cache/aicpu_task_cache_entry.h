@@ -46,6 +46,9 @@ using Hccl::StreamLite;
 
 namespace hcomm {
 
+// 注意: 与ub_conn_lite.cc保持一致
+constexpr uint32_t WRITE_WITH_NOTIFY_OPCODE = 0x5;
+
 // 记录wqeTaskArrayInfos_中的每一段WQE数组, 对应的DbSqe在sqeArrayInfos_中的位置
 struct DbSqeLocation {
     uint32_t sqeArrayIdx = 0; // sqeArrayInfos_中第几个SQE数组
