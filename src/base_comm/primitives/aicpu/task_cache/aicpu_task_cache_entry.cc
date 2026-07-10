@@ -22,18 +22,6 @@
 #include "rmt_rma_buf_slice_lite.h"
 #include "sqe_v82.h"
 
-using Hccl::Rt91095StarsSqeType;
-using Hccl::Rt91095StarsSqeHeader;
-using Hccl::Rt91095StarsMemcpySqe;
-using Hccl::Rt91095StarsWriteValueSqe;
-using Hccl::Rt91095StarsUbdmaDBmodeSqe;
-using Hccl::UdmaSqOpcode;
-using Hccl::UdmaSqeCommon;
-using Hccl::UdmaSqeWriteWithNotify;
-using Hccl::UdmaSqeWrite;
-using Hccl::UdmaSqeRead;
-using Hccl::StreamLite;
-
 namespace hcomm {
 
 // 注意: 与ub_conn_lite.cc保持一致
