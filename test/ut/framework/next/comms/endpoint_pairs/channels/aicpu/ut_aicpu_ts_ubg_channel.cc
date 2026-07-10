@@ -49,13 +49,13 @@ public:
     FakeSocket(Hccl::SocketStatus status = Hccl::SocketStatus::OK) :
         Hccl::Socket(nullptr, Hccl::IpAddress(), 0, Hccl::IpAddress(), "fake", Hccl::SocketRole::SERVER, Hccl::NicType::DEVICE_NIC_TYPE),
         status_(status) {}
-    void SendAsync(const u8 *sendBuf, u32 size) { sent_.insert(sent_.end(), sendBuf, sendBuf + size); }
-    void RecvAsync(u8 *recvBuf, u32 size) {
+    void SendAsync(const void *sendBuf, u32 size) { sent_.insert(sent_.end(), static_cast<const u8 *>(sendBuf), static_cast<const u8 *>(sendBuf) + size); }
+    void RecvAsync(void *recvBuf, u32 size) {
         if (recvBuf && size) {
             if (!sent_.empty()) {
                 u32 copySize = static_cast<u32>(std::min<size_t>(sent_.size(), static_cast<size_t>(size)));
                 memcpy(recvBuf, sent_.data(), copySize);
-                if (copySize < size) std::memset(recvBuf + copySize, 0, size - copySize);
+                if (copySize < size) std::memset(static_cast<u8 *>(recvBuf) + copySize, 0, size - copySize);
                 sent_.erase(sent_.begin(), sent_.begin() + copySize);
             } else {
                 std::memset(recvBuf, 0, size);
@@ -126,16 +126,16 @@ TEST_F(AicpuTsUbgChannelTest, Ut_BuildConnection_Creates_UbgConn) {
     ASSERT_NE(conn, nullptr);
 }
 
-static void stub_Socket_SendAsync(Hccl::Socket *self, const u8 *sendBuf, u32 size)
+static void stub_Socket_SendAsync(Hccl::Socket *self, const void *sendBuf, u32 size)
 {
     if (!self || !sendBuf || size == 0) return;
     auto *fs = dynamic_cast<FakeSocket *>(self);
     if (fs) {
-        fs->sent_.insert(fs->sent_.end(), sendBuf, sendBuf + size);
+        fs->sent_.insert(fs->sent_.end(), static_cast<const u8 *>(sendBuf), static_cast<const u8 *>(sendBuf) + size);
     }
 }
 
-static void stub_Socket_RecvAsync(Hccl::Socket *self, u8 *recvBuf, u32 size)
+static void stub_Socket_RecvAsync(Hccl::Socket *self, void *recvBuf, u32 size)
 {
     if (!self || !recvBuf || size == 0) return;
     auto *fs = dynamic_cast<FakeSocket *>(self);
@@ -143,7 +143,7 @@ static void stub_Socket_RecvAsync(Hccl::Socket *self, u8 *recvBuf, u32 size)
         if (!fs->sent_.empty()) {
             u32 copySize = static_cast<u32>(std::min<size_t>(fs->sent_.size(), static_cast<size_t>(size)));
             memcpy(recvBuf, fs->sent_.data(), copySize);
-            if (copySize < size) std::memset(recvBuf + copySize, 0, size - copySize);
+            if (copySize < size) std::memset(static_cast<u8 *>(recvBuf) + copySize, 0, size - copySize);
             fs->sent_.erase(fs->sent_.begin(), fs->sent_.begin() + copySize);
             return;
         }
@@ -156,11 +156,11 @@ TEST_F(AicpuTsUbgChannelTest, Ut_ProcessUbgState_AllStates_Transitions) {
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
     auto fakeSock = std::make_unique<FakeSocket>();
 
-    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const void *, u32))
         .stubs()
         .with(any(), any())
         .will(invoke(stub_Socket_SendAsync));
-    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
+    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(void *, u32))
         .stubs()
         .with(any(), any())
         .will(invoke(stub_Socket_RecvAsync));
@@ -210,11 +210,11 @@ TEST_F(AicpuTsUbgChannelTest, Ut_SendFinish_RecvFinish_NoCrash) {
     auto fakeSock = std::make_unique<FakeSocket>();
     HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock.get());
 
-    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const void *, u32))
         .stubs()
         .with(any(), any())
         .will(invoke(stub_Socket_SendAsync));
-    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
+    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(void *, u32))
         .stubs()
         .with(any(), any())
         .will(invoke(stub_Socket_RecvAsync));

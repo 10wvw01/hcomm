@@ -31,14 +31,14 @@ namespace {
 
 static int g_recvCallCount = 0;
 
-static void StubSendAsync(Hccl::Socket *self, const u8 *sendBuf, u32 size)
+static void StubSendAsync(Hccl::Socket *self, const void *sendBuf, u32 size)
 {
     (void)self;
     (void)sendBuf;
     (void)size;
 }
 
-static void StubRecvAsyncNormal(Hccl::Socket *self, u8 *recvBuf, u32 size)
+static void StubRecvAsyncNormal(Hccl::Socket *self, void *recvBuf, u32 size)
 {
     (void)self;
     g_recvCallCount++;
@@ -99,7 +99,7 @@ protected:
         MOCKER(&Hccl::EnvSocketConfig::GetLinkTimeOut).stubs().will(returnValue(100));
 
         // Socket async stubs
-        MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+        MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const void *, u32))
             .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubSendAsync));
 
         g_recvCallCount = 0;
@@ -186,7 +186,7 @@ TEST_F(AivUbMemTransportTest, ut_AivUbMemTransport_UpdateMemInfo_When_Normal_Exp
     // Normal case: GetAsyncStatus returns OK
     Hccl::SocketStatus okStatus = Hccl::SocketStatus::OK;
     MOCKER(&Hccl::Socket::GetAsyncStatus).stubs().will(returnValue(okStatus));
-    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
+    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(void *, u32))
         .stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(StubRecvAsyncNormal));
 
     auto mockBuffer1 = CreateLocalIpcRmaBuffer(0x1000, 0x1000, HCCL_MEM_TYPE_DEVICE, "newBuffer1");
