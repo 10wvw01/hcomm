@@ -365,14 +365,19 @@ static HcclResult LaunchKernel(const HcclChannelUrmaRes &channelParam, aclrtBinH
 HcclResult TryFillCtxList(ChannelHandle *hostChannelHandles, u32 listNum,
     const hccl::DeviceMem &deviceChannelList, void *&outCtxList, bool &isCtxMode)
 {
-    auto *firstHelper = reinterpret_cast<Channel *>(hostChannelHandles[0])->GetAicpuTsHelper();
-    isCtxMode = (firstHelper != nullptr);
+    auto *firstCh = reinterpret_cast<Channel *>(hostChannelHandles[0]);
+    CHK_PTR_NULL(firstCh);
+    auto *firstHelper = firstCh->GetAicpuTsHelper();
+    CHK_PTR_NULL(firstHelper);
+    isCtxMode = (firstHelper->GetCtxPtr() != nullptr);
     if (!isCtxMode) {
         return HCCL_SUCCESS;
     }
     std::vector<void*> ctxVec(listNum);
     for (u32 i = 0; i < listNum; i++) {
-        auto *helper = reinterpret_cast<Channel *>(hostChannelHandles[i])->GetAicpuTsHelper();
+        auto *ch = reinterpret_cast<Channel *>(hostChannelHandles[i]);
+        CHK_PTR_NULL(ch);
+        auto *helper = ch->GetAicpuTsHelper();
         ctxVec[i] = helper ? helper->GetCtxPtr() : nullptr;
     }
     HcclResult ret = hrtMemSyncCopy(deviceChannelList.ptr(), listNum * sizeof(void *),
