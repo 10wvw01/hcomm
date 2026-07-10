@@ -575,11 +575,11 @@ HcclResult CcuConnection::Describe(std::string &dfxMsg)
         // HrtRaGetTpAttrAsync：封装内已同步等待，返回时 tpAttr 已就绪
         HcclResult ret = Hccl::HrtRaGetTpAttrAsync(devPhyId_, ctxHandle_, tpInfo_.tpHandle, attrBitmap, tpAttr, reqHandles_[0]);
         if (ret == HCCL_E_NOT_SUPPORT) {
-            HCCL_ERROR("[DevUbConnection::%s] failed, this package does not support RaGetTpAttrAsync for device,"
+            HCCL_ERROR("[CcuConnection::%s] failed, this package does not support RaGetTpAttrAsync for device,"
                 " please change new package. devPhyId[%u]", __func__, devPhyId_);
             return ret;
         } else if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[DevUbConnection::%s] failed, hccl result[%d]", __func__, ret);
+            HCCL_ERROR("[CcuConnection::%s] failed, hccl result[%d]", __func__, ret);
             return ret;
         }
         EXCEPTION_HANDLE_END

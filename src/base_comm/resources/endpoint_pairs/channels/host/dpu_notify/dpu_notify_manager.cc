@@ -13,10 +13,11 @@
 namespace hcomm {
 
 constexpr uint32_t BYTE_SIZE = 8;  // 一个字节占8位，用于比较赋值等，避免使用魔法数字
+constexpr int32_t DPU_NOTIFY_DEFAULT_NUM = 8192;  // DPU notify 默认数量
 
 DpuNotifyManager &DpuNotifyManager::GetInstance()
 {
-    int numNotify = 8192;
+    int numNotify = DPU_NOTIFY_DEFAULT_NUM;
     static DpuNotifyManager instance{numNotify};
     return instance;
 }
