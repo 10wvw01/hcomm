@@ -90,12 +90,14 @@ void ProfilingHandler::ReportKernel() const
 {
 }
 
+static uint32_t i = 0;
 void ProfilingHandler::ReportHostApi(OpType opType, uint64_t beginTime, uint64_t endTime, bool cachedReq, bool isAiCpu)
 {
     uint32_t threadId = SalGetTid();
     std::string profName(GetProfOpName(opType));
     if (isAiCpu) {
         profName += "AicpuKernel";
+        profName += std::to_string(i++);
     }
     uint64_t          cmdItemId  = DlProfFunction::GetInstance().dlMsprofStr2Id(profName.c_str(), profName.length());
     if (enableHostApi_) {
