@@ -58,9 +58,7 @@ int RsNetAdaptApiInit(void)
         HccpDlsym(gNetApiHandle, "net_get_cqe_base_addr");
     DL_API_RET_IS_NULL_CHECK(gNetOps.rsNetGetCqeBaseAddr, "net_get_cqe_base_addr");
 
-    gNetOps.rsNetGetApiVersion = (unsigned int (*)(void))
-        HccpDlsym(gNetApiHandle, "net_get_api_version");
-    DL_API_RET_IS_NULL_CHECK(gNetOps.rsNetGetApiVersion, "net_get_api_version");
+    gNetOps.rsNetGetApiVersion = (unsigned int (*)(void)) HccpDlsym(gNetApiHandle, "net_get_api_version");
 #endif
     return 0;
 }
