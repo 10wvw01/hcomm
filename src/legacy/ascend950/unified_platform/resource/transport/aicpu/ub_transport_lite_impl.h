@@ -196,6 +196,10 @@ private:
     void ExecProfilingAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
                 const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId,
                 const std::vector<uint32_t> &notifyIdxs);
+    HcclResult PrepareBatchTransfer(const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum,
+                                    std::vector<RmaBufferLite> &locSlices, std::vector<Buffer> &rmtSlices,
+                                    std::vector<BaseTransportLiteImpl::TransferOp> &transferOps,
+                                    std::vector<uint32_t> &notifyIdxs);
     void WriteWithNotifyProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream,
                                         u32 taskId, u64 notifyId);
     void WriteReduceWithNotifyProfilingProcess(void *src, void *dst, u64 size,
