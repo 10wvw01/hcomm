@@ -73,7 +73,7 @@ HcclResult DpuNotifyManager::AllocNotifyIds(uint32_t notifyNum,
         return HCCL_E_PARA;
     }
 
-    std::lock_guard<std::mutex> lock(mtxAlloc_);
+    std::lock_guard<std::mutex> lock(mtx_);
 
     notifyIds.resize(notifyNum);
 
@@ -119,7 +119,7 @@ HcclResult DpuNotifyManager::FreeNotifyIds(uint32_t notifyNum, std::vector<uint3
         return HCCL_E_PARA;
     }
 
-    std::lock_guard<std::mutex> lock(mtxFree_);
+    std::lock_guard<std::mutex> lock(mtx_);
 
     for (uint32_t i = 0; i < notifyNum; ++i) {
         FreeSingleNotifyId(notifyIds[i]);

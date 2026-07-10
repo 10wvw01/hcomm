@@ -38,8 +38,7 @@ private:
     int AllocSingleNotifyId();                   // 申请单个notify
     void FreeSingleNotifyId(uint32_t notifyId);  // 回收单个notify
 
-    std::mutex mtxAlloc_;
-    std::mutex mtxFree_;
+    std::mutex mtx_;  // 保护所有对 notifyIdBitMap 和 freeBit 的访问
 };
 }  // namespace Hccl
 
