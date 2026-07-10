@@ -29,6 +29,11 @@ public:
     {
         return addr;
     }
+
+    uint32_t GetNum()
+    {
+        return num;
+    }
  
     uint16_t GetMask()
     {
