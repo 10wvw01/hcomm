@@ -15,6 +15,7 @@
 #include "dlhal_function.h"
 #include "hcclCommTaskException.h"
 #include "symmetric_memory/symmetric_memory.h"
+#include "hccl_team_mgr.h"
 
 #include <cstdint>
 #include <exception>
@@ -60,7 +61,9 @@ CollComm::~CollComm()
         delete rankgraph_;
         rankgraph_ = nullptr;
     }
-    CollCommMgr::GetInstance()->UnRegisteCollComm(this); 
+    // 释放所有 team 的 workspace 本地内存（兜底，正常应在 HcclTeamDestroy 时已释放）
+    hccl::HcclTeamMgr::GetInstance().ClearByCollComm(this);
+    CollCommMgr::GetInstance()->UnRegisteCollComm(this);
     HCCL_INFO("[CollComm][~CollComm] collComm deinit");
     // dpu的兜底上报 - 异常退出时捕获异常避免二次崩溃
     if (hcclCommDfx_ != nullptr) {
