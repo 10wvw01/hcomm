@@ -68,7 +68,7 @@ HcclResult HcclCommTaskExceptionLite::IsHandleDpuStop(uint8_t *taskexceptionVa, 
     if (stopSignal == 1) {
         isStop = true;
         stopSignal = 0;
-        ret = memcpy_s(taskexceptionVa, sizeof(stopSignal), &stopSignal, sizeof(stopSignal)); // 读标志位,第1字节，存放host侧发送是否停止的信号。
+        ret = memcpy_s(taskexceptionVa, sizeof(stopSignal), &stopSignal, sizeof(stopSignal)); // 写标志位,第1字节，停止回信号。
         if (ret != EOK) {
             HCCL_ERROR("[HcclCommTaskExceptionLite::%s] memcpy_s failed on flag, return[%d].", __func__, ret);
             return HCCL_E_MEMORY;
@@ -99,15 +99,15 @@ HcclResult HcclCommTaskExceptionLite::HandleDpuTaskexception(CollCommAicpu *aicp
         return HCCL_SUCCESS;
     }
     // 查是否有错误
-    uint16_t flag = 0;
-    errno_t ret = memcpy_s(&flag, sizeof(flag), taskexceptionVa + sizeof(uint8_t), sizeof(flag)); // 读标志位,第2-3字节，存放HcclResult。
+    uint16_t errorCode = 0;
+    errno_t ret = memcpy_s(&errorCode, sizeof(errorCode), taskexceptionVa + sizeof(uint8_t), sizeof(errorCode)); // 读标志位,第2-3字节，存放HcclResult。
     if (ret != EOK) {
-        HCCL_ERROR("[HcclCommTaskExceptionLite::%s] memcpy_s failed on flag, return[%d].", __func__, ret);
+        HCCL_ERROR("[HcclCommTaskExceptionLite::%s] memcpy_s failed on errorCode, return[%d].", __func__, ret);
         return HCCL_E_MEMORY;
     }
-    if (flag != 0) {
+    if (errorCode != 0) {
         // 触发taskexception
-        HCCL_ERROR("[HcclCommTaskExceptionLite][DPU] taskexceptionVa[%p], errorCode[%d], devId[%u], commId[%s]", taskexceptionVa, flag, aicpuComm->GetDevId(), commId.c_str());
+        HCCL_ERROR("[HcclCommTaskExceptionLite][DPU] taskexceptionVa[%p], errorCode[%d], devId[%u], commId[%s]", taskexceptionVa, errorCode, aicpuComm->GetDevId(), commId.c_str());
         // 1、取notify，并构造rtLogicCqReport_t
         CHK_PTR_NULL(aicpuComm->GetHcclCommDfxLite());
         CHK_PTR_NULL(aicpuComm->GetHcclCommDfxLite()->GetMirrorTaskManagerLite());
