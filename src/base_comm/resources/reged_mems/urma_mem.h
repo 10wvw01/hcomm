@@ -14,7 +14,6 @@
 #include <memory>
 #include <vector>
 #include <string>
-#include "hcomm_res_defs.h"
 #include "reged_mem_mgr.h"
 #include "rma_buffer_mgr.h"
 #include "buffer_key.h"
@@ -30,7 +29,7 @@ class UbRegedMemMgr : public RegedMemMgr {
 public:
     using LocalUbRmaBufferMgr = hccl::RmaBufferMgr<hccl::BufferKey<uintptr_t, u64>, std::shared_ptr<Hccl::LocalUbRmaBuffer>>;
     using RemoteUbRmaBufferMgr = hccl::RmaBufferMgr<hccl::BufferKey<uintptr_t, u64>, std::shared_ptr<Hccl::RemoteUbRmaBuffer>>;
-
+ 
     UbRegedMemMgr();
     ~UbRegedMemMgr() = default;
  
@@ -42,10 +41,8 @@ public:
     HcclResult GetAllMemHandles(void **memHandles, uint32_t *memHandleNum) override;
     HcclResult GetMemDesc(const EndpointDesc endpointDesc, Hccl::LocalUbRmaBuffer *localUbRmaBuffer);
     HcclResult GetParamsFromMemDesc(const void *memDesc, uint32_t descLen, 
-                                        EndpointDesc &endpointDesc, Hccl::Serializable &dto);
+                                        EndpointDesc &endpointDesc, Hccl::ExchangeUbBufferDto &dto);
  
-    std::vector<RdmaHandle> rdmaHandleList_{};
-
 private:
     std::unique_ptr<LocalUbRmaBufferMgr> localUbRmaBufferMgr_{};
     std::vector<RegedBufferEntry<Hccl::LocalUbRmaBuffer>> allRegisteredBuffers_;
