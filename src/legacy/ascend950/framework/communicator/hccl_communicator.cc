@@ -558,4 +558,10 @@ HcclResult HcclCommunicator::GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap)
     return HCCL_SUCCESS;
 }
 
+HcclResult HcclCommunicator::DeinitDpuKernel()
+{
+    CHK_RET(pimpl->DeinitDpuKernel());
+    return HCCL_SUCCESS;
+}
+
 } // namespace Hccl
