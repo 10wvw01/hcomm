@@ -11,6 +11,8 @@
 #define AICPU_TS_CHANNEL_HELPER_H
 
 #include <memory>
+#include <mutex>
+#include <vector>
 #include "hccl/hccl_types.h"
 #include "hcomm_res_defs.h"
 #include "mem_device_pub.h"
@@ -26,10 +28,11 @@ typedef struct {
 } HcommAicpuChannelCtx;
 
 /**
- * @brief AICPU 专用辅助类，持有 ctx 内存等 AICPU 专属资源，后续可扩展其他 AICPU 专用接口。
+ * @brief AICPU 专用辅助类，持有 ctx 内存等 AICPU 专属资源，提供 AICPU 批量建链状态机接口。
  */
 class AicpuTsChannelHelper {
 public:
+    // === per-channel 实例方法 ===
     HcclResult PreAllocCtx(ChannelHandle &outHandle)
     {
         ctxMem_ = std::make_shared<hccl::DeviceMem>(hccl::DeviceMem::alloc(sizeof(HcommAicpuChannelCtx)));
@@ -47,8 +50,24 @@ public:
         return ctxMem_ ? ctxMem_->ptr() : nullptr;
     }
 
+    // === 批量静态方法 ===
+    static HcclResult HandleStatus(const ChannelHandle *channelList, uint32_t listNum, CommEngine engine,
+        const HcommChannelDesc *channelDescs, const std::vector<int32_t> &linkStatusList, int32_t *statusList);
+    static HcclResult PreAllocChannels(ChannelHandle *targetChannels, ChannelHandle *userChannels,
+        HcommChannelDesc *channelDescs, uint32_t channelNum);
+    static HcclResult EnsureKernelBinLoaded(CommEngine engine);
+    static aclrtBinHandle GetBinHandle()
+    {
+        return g_BinHandle;
+    }
+
 private:
+    static HcclResult LaunchKernel(const ChannelHandle *channelList, uint32_t listNum, CommEngine engine,
+        const HcommChannelDesc *channelDescs, aclrtBinHandle binHandle);
+
     std::shared_ptr<hccl::DeviceMem> ctxMem_;
+    static aclrtBinHandle g_BinHandle;
+    static std::mutex g_BinHandleMtx;
 };
 
 inline HcclResult UnwrapChannelHandle(ChannelHandle &handle)
