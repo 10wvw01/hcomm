@@ -11,6 +11,8 @@
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
 #include <string>
+#include <sys/mman.h>
+#include <unistd.h>
 
 #include "hccl_network.h"
 #include "local_ipc_rma_buffer.h"
@@ -206,4 +208,41 @@ TEST_F(HccsRegedMemMgrTest, Ut_MemoryExport_When_MemHandleUnregistered_Expect_No
     EXPECT_EQ(mgr.MemoryExport(endpointDesc, memHandle, &memDesc, &memDescLen), HCCL_E_NOT_FOUND);
     EXPECT_EQ(memDesc, nullptr);
     EXPECT_EQ(memDescLen, 0U);
+}
+
+TEST_F(HccsRegedMemMgrTest, Ut_DeSerializeFromMemDesc_When_BinaryDescAtGuardPage_Expect_InternalError)
+{
+    hccl::HcclIpAddress localIp;
+    ASSERT_EQ(localIp.SetReadableAddress("127.0.0.1"), HCCL_SUCCESS);
+    hccl::NetDevContext netCtx;
+    ASSERT_EQ(netCtx.Init(NicType::DEVICE_NIC_TYPE, 0, 0, localIp), HCCL_SUCCESS);
+
+    const long pageSize = sysconf(_SC_PAGESIZE);
+    ASSERT_GT(pageSize, 0);
+    const size_t mappingSize = static_cast<size_t>(pageSize) * 2U;
+    void *mapping = mmap(nullptr, mappingSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    ASSERT_NE(mapping, MAP_FAILED);
+
+    char *const guardPage = static_cast<char *>(mapping) + pageSize;
+    if (mprotect(guardPage, static_cast<size_t>(pageSize), PROT_NONE) != 0) {
+        EXPECT_EQ(munmap(mapping, mappingSize), 0);
+        FAIL() << "mprotect failed";
+    }
+
+    constexpr size_t descLen = sizeof(EndpointDesc);
+    char *const binaryDesc = guardPage - descLen;
+    if (memset_s(binaryDesc, descLen, 0xFF, descLen) != EOK) {
+        EXPECT_EQ(munmap(mapping, mappingSize), 0);
+        FAIL() << "memset_s failed";
+    }
+
+    HccsRegedMemMgr mgr(reinterpret_cast<HcclNetDevCtx>(&netCtx));
+    EndpointDesc endpointDesc{};
+    std::shared_ptr<hccl::RemoteIpcRmaBuffer> remoteIpcRmaBuffer = nullptr;
+
+    HcclResult ret = mgr.DeSerializeFromMemDesc(binaryDesc, static_cast<uint32_t>(descLen), endpointDesc,
+        remoteIpcRmaBuffer);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+    EXPECT_EQ(remoteIpcRmaBuffer, nullptr);
+    EXPECT_EQ(munmap(mapping, mappingSize), 0);
 }

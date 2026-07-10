@@ -183,11 +183,12 @@ HcclResult HccsRegedMemMgr::DeSerializeFromMemDesc(const void *memDesc, uint32_t
     CHK_PTR_NULL(memDesc);
 
     const char *description = static_cast<const char *>(memDesc);
-    HCCL_INFO("[%s] descLen[%u] memDesc[%s]", __FUNCTION__, descLen, description);
+    HCCL_INFO("[%s] descLen[%u] memDesc[%p]", __FUNCTION__, descLen, memDesc);
 
     if (descLen <= sizeof(EndpointDesc)) {
-        HCCL_ERROR("[HccsRegedMemMgr][DeSerializeFromMemDesc] [%s] descLen :%u too small error. need more than size:[%llu]",
-            __func__, sizeof(EndpointDesc));
+        HCCL_ERROR("[HccsRegedMemMgr][DeSerializeFromMemDesc][%s] descLen[%u] is too small, need more than "
+                   "size[%zu]",
+            __func__, descLen, sizeof(EndpointDesc));
         return HCCL_E_INTERNAL;
     }
 
