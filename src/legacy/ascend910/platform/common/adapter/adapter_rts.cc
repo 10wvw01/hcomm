@@ -482,8 +482,15 @@ HcclResult hrtGetDeviceTypeBySocVersion(std::string &socVersion, DevType &devTyp
     if (socVersion == "Ascend310B1") {
         HCCL_WARNING("hrtGetDeviceTypeBySocVersion Ascend310B1 not support! please check usage");
     }
+
     if (socVersion.find("Ascend950") != std::string::npos) {
         devType = DevType::DEV_TYPE_950;
+        return HCCL_SUCCESS;
+    }
+    if (socVersion.find("Ascend910_96") != std::string::npos
+        || socVersion.find("Ascend960") != std::string::npos
+        || socVersion.find("ascend960") != std::string::npos) {
+        devType = DevType::DEV_TYPE_960;
         return HCCL_SUCCESS;
     }
     auto iter = SOC_VER_CONVERT.find(socVersion);
@@ -549,6 +556,7 @@ HcclResult __hrtGetDeviceType(DevType &devType)
         || socName.find("Ascend960") != std::string::npos
         || socName.find("ascend960") != std::string::npos) {
         devType = DevType::DEV_TYPE_960;
+        g_deviceType = devType;
         HCCL_DEBUG("[hrtGetDeviceType]DeviceType = %d.", static_cast<s32>(g_deviceType));
         return HCCL_SUCCESS;
     }
