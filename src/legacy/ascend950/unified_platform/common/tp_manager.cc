@@ -542,11 +542,13 @@ HcclResult TpManager::RunAsyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo 
                 completedReqCtx = std::move(it->second);
                 qosReqMap.erase(it);
                 withSlPolicy = true;
+                reqCtxLock.unlock();
                 break;
             default:
                 completedReqCtx = std::move(it->second);
                 qosReqMap.erase(it);
                 withSlPolicy = false;
+                reqCtxLock.unlock();
                 break;
         }
     }
