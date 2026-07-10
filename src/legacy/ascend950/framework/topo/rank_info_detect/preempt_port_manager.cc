@@ -160,9 +160,9 @@ void PreemptPortManager::ReleasePreempt(IpPortRef& portRef, const std::shared_pt
         HCCL_INFO("[PreemptPortManager::%s] release a socket on ip[%s], port[%u], ref[%u].", __func__,
         ipAddr.c_str(), port, count));
 
-    HCCL_INFO("[PreemptPortManager::%s] StopListen start", __func__);
+     HCCL_INFO("[PreemptPortManager::%s] mayuanye-releasing socket, ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
     listenSocket->StopListen();
-    HCCL_INFO("[PreemptPortManager::%s] StopListen end", __func__);
+     HCCL_INFO("[PreemptPortManager::%s] mayuanye-releasing socket, ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
 
     // 如果端口的计数归零，则不再抢占该端口
     portRef.erase(ipAddr);
