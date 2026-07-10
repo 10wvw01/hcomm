@@ -56,14 +56,8 @@ public:
     static HcclResult GetChannelsInfo(const ChannelHandle *channelList, uint32_t listNum,
         CommEngine &engine, std::vector<HcommChannelDesc> &channelDescs,
         std::vector<ChannelStatus> &statusList);
-    static HcclResult PreAllocChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
+    static HcclResult PrepareUserChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
         HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine);
-    static HcclResult PreAllocAicpuChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
-        HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine);
-    static HcclResult LaunchAicpuKernel(const ChannelHandle *channelList, uint32_t listNum,
-        CommEngine engine, const HcommChannelDesc *channelDescs, aclrtBinHandle binHandle);
-    static HcclResult FillAivDevEntities(const ChannelHandle *channelList, uint32_t listNum,
-        const HcommChannelDesc *channelDescs, const int32_t *linkStatusList);
     static HcclResult ChannelGetStatus(const ChannelHandle *channelList, uint32_t listNum, int32_t *statusList);
     static HcclResult ChannelKernelLaunchForComm(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
         HcommChannelDesc* hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle);
@@ -79,6 +73,10 @@ public:
         uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle);
     static HcclResult RegisterChannelD2HMap(ChannelHandle *deviceChannelHandles, ChannelHandle *hostChannelHandles,
         uint32_t listNum);
+    static HcclResult FillChannelD2HMap(ChannelHandle *deviceChannelHandles, ChannelHandle *hostChannelHandles, 
+        uint32_t listNum);
+    static HcclResult LaunchChannelKernel(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
+        HcommChannelDesc* hcommDesc, uint32_t listNum, aclrtBinHandle binHandle);
     
 private:
     template <typename Func>
@@ -86,14 +84,10 @@ private:
 
     static HcclResult CombineHostMemory(const std::vector<std::vector<char>> &hostPackBuffers, 
         hccl::HostMem &hostPackBuf);
-    static HcclResult FillChannelD2HMap(ChannelHandle *deviceChannelHandles, ChannelHandle *hostChannelHandles, 
-        uint32_t listNum);
     static HcclResult LaunchChannelKernelCommon(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
         HcommChannelDesc* hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle,
         const std::string &kernelName, bool needProfiling);
     static HcclResult ChannelKernelLaunchForBase(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
-        HcommChannelDesc* hcommDesc, uint32_t listNum, aclrtBinHandle binHandle);
-    static HcclResult LaunchChannelKernel(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
         HcommChannelDesc* hcommDesc, uint32_t listNum, aclrtBinHandle binHandle);
     static HcclResult LaunchCommonChannelKernel(ChannelHandle *channelHandles,
         ChannelHandle *hostChannelHandles, uint32_t listNum, HcommChannelKind channelKind, aclrtBinHandle binHandle);

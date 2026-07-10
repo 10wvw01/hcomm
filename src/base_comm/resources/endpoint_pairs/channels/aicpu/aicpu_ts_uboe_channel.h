@@ -28,7 +28,6 @@ public:
     {
         return HcommChannelKind::AICPU_TS_UBOE;
     }
-    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
 
 protected:
     HcclResult BuildConnection() override;
