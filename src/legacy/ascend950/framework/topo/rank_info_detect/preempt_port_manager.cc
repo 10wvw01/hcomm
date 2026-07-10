@@ -93,8 +93,7 @@ void PreemptPortManager::PreemptPortInRange(const std::shared_ptr<Socket> &liste
         CHK_PRT_THROW(!ret, HCCL_ERROR("[PreemptPortManager::%s] usePort[%u] listen failed.", __func__, usePort),
                       InvalidParamsException, "socket listen failed");
         portRef[ipAddr].second.Ref();
-        HCCL_INFO("[PreemptPortManager::%s] socket has already been listened, ref count[%u].", __func__, portRef[ipAddr].second.Count());
-        return;
+        HCCL_INFO("[mayuanye->PreemptPortManager::%s] socket has already been listened, ref count[%u].", __func__, portRef[ipAddr].second.Count());
     }
     // 如果这个IP上没有抢占过的port，则轮询输入的端口范围，找到一个可用的端口
     for (auto &range: portRange) {
