@@ -7,7 +7,9 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <ifaddrs.h>
 #include <vector>
+#include <unistd.h>
 
 #include "endpoint_mgr.h"
 #include "hccl_mem_defs.h"
@@ -19,70 +21,150 @@
 #include "hccp_peer_manager.h"
 #include "server_socket_manager.h"
 #include "hccp.h"
+#include "urma_types.h"
 
 using Hccl::HcclException;
 using std::exception;
 using std::string;
 
 namespace hcomm {
+constexpr const char *URMA_ADMIN_CMD_ABSOLUTE_PATH = "/usr/local/sbin/urma_admin";
+constexpr const char *URMA_ADMIN_CMD_RELATIVE_PATH = "urma_admin";
+constexpr size_t EID_STR_MAX_LEN = 32;
 
 CpuUboeEndpoint::CpuUboeEndpoint(const EndpointDesc &endpointDesc) : Endpoint(endpointDesc)
 {
 }
 
-uint8_t CpuUboeEndpoint::GetPortNumFromEndpointDesc() const
+CpuUboeEndpoint::~CpuUboeEndpoint() noexcept
 {
-    if (endpointDesc_.commAddr.type != COMM_ADDR_TYPE_MULTI_PORT) {
-        return 1;
+    std::lock_guard<std::mutex> lock(portMutex_);
+    if (dynamicPort_ != Hccl::HCCL_INVALID_PORT) {
+        ServerSocketStopListen(dynamicPort_);
     }
-
-    uint8_t portNum = endpointDesc_.commAddr.portsAddr.portNum;
-    if (portNum == 0 || portNum > HCOMM_NIC_PORT_MAX_NUM) {
-        HCCL_ERROR("[CpuUboeEndpoint::%s] invalid portNum[%u], max[%u].", __func__, portNum, HCOMM_NIC_PORT_MAX_NUM);
-        return 0;
-    }
-
-    return portNum;
+    dynamicPort_ = Hccl::HCCL_INVALID_PORT;
 }
 
-HcclResult CpuUboeEndpoint::GetPortAddressByPortIdx(uint8_t idx, Hccl::IpAddress &ipAddr) const
+HcclResult CpuUboeEndpoint::QueryNetDevNameByCommAddr(std::string &name) const
 {
-    if (endpointDesc_.commAddr.type != COMM_ADDR_TYPE_MULTI_PORT) {
+    int family;
+    if (endpointDesc_.commAddr.type == COMM_ADDR_TYPE_IP_V4) {
+        family = AF_INET;
+    } else if (endpointDesc_.commAddr.type == COMM_ADDR_TYPE_IP_V6) {
+        family = AF_INET6;
+    } else {
         HCCL_ERROR("[CpuUboeEndpoint::%s] commAddr.type[%d] not support.", __func__, endpointDesc_.commAddr.type);
         return HCCL_E_NOT_SUPPORT;
     }
 
-    uint8_t portNum = endpointDesc_.commAddr.portsAddr.portNum;
-    CHK_PRT_RET(portNum == 0 || portNum > HCOMM_NIC_PORT_MAX_NUM,
-        HCCL_ERROR("[CpuUboeEndpoint::%s] invalid portNum[%u].", __func__, portNum), HCCL_E_PARA);
+    struct ifaddrs *ifaddr;
+    if (getifaddrs(&ifaddr) == -1) {
+        HCCL_ERROR("[CpuUboeEndpoint::%s] getIfaddrs failed.", __func__);
+        return HCCL_E_INTERNAL;
+    }
 
-    CHK_PRT_RET(idx >= portNum,
-        HCCL_ERROR("[CpuUboeEndpoint::%s] invalid portId[%u], portNum[%u].", __func__, idx, portNum), HCCL_E_PARA);
+    for (struct ifaddrs *ifa = ifaddr; ifa != nullptr; ifa = ifa->ifa_next) {
+        if (ifa->ifa_addr == nullptr || ifa->ifa_addr->sa_family != family || ifa->ifa_name == nullptr) {
+            continue;
+        }
+        if (ifa->ifa_addr->sa_family == AF_INET) {
+            struct sockaddr_in *addr_in = (struct sockaddr_in *)ifa->ifa_addr;
+            if (addr_in->sin_addr.s_addr == endpointDesc_.commAddr.addr.s_addr) {
+                name = ifa->ifa_name;
+                freeifaddrs(ifaddr);
+                return HCCL_SUCCESS;
+            }
+        } else if (ifa->ifa_addr->sa_family == AF_INET6) {
+            struct sockaddr_in6 *addr_in6 = (struct sockaddr_in6 *)ifa->ifa_addr;
+            if (std::memcmp(&addr_in6->sin6_addr, &endpointDesc_.commAddr.addr6, sizeof(in6_addr)) == 0) {
+                name = ifa->ifa_name;
+                freeifaddrs(ifaddr);
+                return HCCL_SUCCESS;
+            }
+        }
+    }
 
-    Hccl::Eid inputEid;
-    s32 sret
-        = memcpy_s(inputEid.raw, Hccl::URMA_EID_LEN, endpointDesc_.commAddr.portsAddr.eidList[idx], COMM_ADDR_EID_LEN);
-    CHK_PRT_RET(sret != EOK, HCCL_ERROR("[CpuUboeEndpoint::%s] memcpy eid failed, errorno[%d].", __func__, sret),
-        HCCL_E_MEMORY);
+    freeifaddrs(ifaddr);
+    std::array<char, INET6_ADDRSTRLEN> buffer{};
+    const char *ipStr;
+    if (family == AF_INET) {
+        ipStr = inet_ntop(AF_INET, &endpointDesc_.commAddr.addr, buffer.data(), buffer.size());
+    } else if (family == AF_INET6) {
+        ipStr = inet_ntop(AF_INET6, &endpointDesc_.commAddr.addr6, buffer.data(), buffer.size());
+    }
+    HCCL_ERROR("[CpuUboeEndpoint::%s] cannot find netDev for ip[%s].", __func__, ipStr == nullptr ? "unknown" : ipStr);
+    return HCCL_E_NOT_FOUND;
+}
 
-    ipAddr = Hccl::IpAddress(inputEid);
+std::string GetUrmaAdminPath()
+{
+    if (access(URMA_ADMIN_CMD_ABSOLUTE_PATH, F_OK) == 0) {
+        return URMA_ADMIN_CMD_ABSOLUTE_PATH;
+    }
+    return URMA_ADMIN_CMD_RELATIVE_PATH;
+}
+
+HcclResult QueryEidByNetDevName(const std::string &netdevName, std::string &eid)
+{
+    auto urmaPath = GetUrmaAdminPath();
+    HCCL_INFO("[QueryEidByNetDevName] urmaPath[%s], netdevName[%s].", urmaPath.c_str(), netdevName.c_str());
+
+    // format: 0 hiudma3_p23s6f1 UB eid0 2001:0000:0000:0000:0000:0000:0000:0001 ACTIVE enp23s0f2v1
+    std::string cmdStr = urmaPath + "show | grep " + netdevName + " | head -n 1 | awk '{print $5}'";
+    FILE *pipeFd = popen(cmdStr.c_str(), "r");
+    if (pipeFd == nullptr) {
+        HCCL_ERROR("[QueryEidByNetDevName] popen failed.");
+        return HCCL_E_INTERNAL;
+    }
+
+    char buffer[64];
+    if (fgets(buffer, sizeof(buffer), pipeFd) != nullptr) {
+        eid = buffer;
+    }
+    pclose(pipeFd);
+    if (eid.empty()) {
+        HCCL_ERROR("[QueryEidByNetDevName] failed to get eid, netdevName[%s].", netdevName.c_str());
+        return HCCL_E_NOT_FOUND;
+    }
+    eid.erase(std::remove(eid.begin(), eid.end(), ':'), eid.end());
+    if (eid.size() < EID_STR_MAX_LEN) {
+        HCCL_ERROR("[QueryEidByNetDevName] invalid eid[%s].", eid.c_str());
+        return HCCL_E_NOT_FOUND;
+    }
+    eid = eid.substr(0, EID_STR_MAX_LEN);
+    HCCL_INFO("[QueryEidByNetDevName] netdevName[%s], eid[%s].", netdevName.c_str(), eid.c_str());
     return HCCL_SUCCESS;
 }
 
-HcclResult CpuUboeEndpoint::GetLinkAddress(Hccl::IpAddress &ipAddr) const
+HcclResult EidStringToIpAddress(const std::string &eid, Hccl::IpAddress &ipAddr)
 {
-    if (endpointDesc_.commAddr.type != COMM_ADDR_TYPE_MULTI_PORT) {
+    if (!Hccl::IpAddress::IsEID(eid)) {
+        HCCL_ERROR("[EidStringToIpAddress] invalid eid[%s].", eid.c_str());
+        return HCCL_E_PARA;
+    }
+
+    auto binEid = Hccl::IpAddress::StrToEID(eid);
+    ipAddr = Hccl::IpAddress(binEid);
+    return HCCL_SUCCESS;
+}
+
+HcclResult CpuUboeEndpoint::GetEidByCommAddr(Hccl::IpAddress &eid) const
+{
+    if (endpointDesc_.commAddr.type != COMM_ADDR_TYPE_IP_V4 || endpointDesc_.commAddr.type != COMM_ADDR_TYPE_IP_V6) {
         HCCL_ERROR("[CpuUboeEndpoint::%s] commAddr.type[%d] not support.", __func__, endpointDesc_.commAddr.type);
         return HCCL_E_NOT_SUPPORT;
     }
 
-    Hccl::BinaryAddr addr;
-    s32 sret = memcpy_s(
-        &addr, sizeof(Hccl::BinaryAddr), &endpointDesc_.commAddr.portsAddr.linkAddr, sizeof(Hccl::BinaryAddr));
-    CHK_PRT_RET(sret != EOK, HCCL_ERROR("[CpuUboeEndpoint::%s] memcpy linkAddr failed, errorno[%d].", __func__, sret),
-        HCCL_E_MEMORY);
+    Hccl::IpAddress ipAddr{};
+    CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
+    if (Hccl::RdmaHandleManager::GetInstance().GetEidByHostIpAddr(ipAddr, eid) == HCCL_SUCCESS) {
+        return HCCL_SUCCESS;
+    }
 
-    ipAddr = Hccl::IpAddress(addr, endpointDesc_.commAddr.portsAddr.family);
+    std::string netDev, eidStr;
+    CHK_RET(QueryNetDevNameByCommAddr(netDev));
+    CHK_RET(QueryEidByNetDevName(netDev, eidStr));
+    CHK_RET(EidStringToIpAddress(eidStr, eid));
     return HCCL_SUCCESS;
 }
 
@@ -104,34 +186,20 @@ HcclResult CpuUboeEndpoint::Init()
     u32 devPhyId = 0;
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devId), devPhyId));
 
-    portNum_ = GetPortNumFromEndpointDesc();
-    CHK_PRT_RET(portNum_ == 0 || portNum_ > HCOMM_NIC_PORT_MAX_NUM,
-        HCCL_ERROR("[CpuUboeEndpoint::%s] invalid portNum[%u].", __func__, portNum_), HCCL_E_PARA);
-
-    ctxHandleList_.clear();
-
+    Hccl::IpAddress eid;
+    CHK_RET(GetEidByCommAddr(eid));
     auto &rdmaHandleMgr = Hccl::RdmaHandleManager::GetInstance();
-    for (uint8_t portId = 0; portId < portNum_; ++portId) {
-        Hccl::IpAddress ipAddr{};
-        CHK_RET(GetPortAddressByPortIdx(portId, ipAddr));
-
-        void *ctxHandle = nullptr;
-        TRY_CATCH_RETURN(ctxHandle = static_cast<void *>(rdmaHandleMgr.GetByAddr(
-                             devPhyId, Hccl::LinkProtoType::UB, ipAddr, Hccl::PortDeploymentType::HOST_NET)));
-        CHK_PTR_NULL(ctxHandle);
-
-        ctxHandleList_.push_back(ctxHandle);
-
-        HCCL_INFO("[CpuUboeEndpoint::%s] init port success, portId[%u], devPhyId[%u], ipAddr[%s], ctxHandle[%p].",
-            __func__, portId, devPhyId, ipAddr.Describe().c_str(), ctxHandle);
-    }
+    TRY_CATCH_RETURN(ctxHandle_ = static_cast<void *>(rdmaHandleMgr.GetByAddr(
+                         devPhyId, Hccl::LinkProtoType::UB, eid, Hccl::PortDeploymentType::HOST_NET)));
+    CHK_PTR_NULL(ctxHandle_);
+    HCCL_INFO("[CpuUboeEndpoint::%s] devPhyId[%u], eid[%s], ctxHandle[%p].", __func__, devPhyId, eid.Describe().c_str(),
+        ctxHandle_);
 
     std::shared_ptr<UbRegedMemMgr> regedMemMgr = nullptr;
-    EXCEPTION_CATCH(regedMemMgr = std::make_shared<UbRegedMemMgr>(ENDPOINT_LOC_TYPE_HOST, COMM_PROTOCOL_UBOE), return HCCL_E_PARA);
+    EXCEPTION_CATCH(regedMemMgr = std::make_shared<UbRegedMemMgr>(), return HCCL_E_PARA);
     CHK_SMART_PTR_NULL(regedMemMgr);
 
-    regedMemMgr->rdmaHandle_ = nullptr;
-    regedMemMgr->rdmaHandleList_ = ctxHandleList_;
+    regedMemMgr->rdmaHandle_ = ctxHandle_;
     regedMemMgr_ = regedMemMgr;
 
     return HCCL_SUCCESS;
@@ -145,11 +213,8 @@ HcclResult CpuUboeEndpoint::ServerSocketListen(const uint32_t port)
     u32 devPhyId = 0;
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devId), devPhyId));
 
-    CHK_PRT_RET(portNum_ == 0 || portNum_ > HCOMM_NIC_PORT_MAX_NUM,
-        HCCL_ERROR("[CpuUboeEndpoint::%s] invalid portNum[%u].", __func__, portNum_), HCCL_E_PARA);
-
     Hccl::IpAddress ipAddr{};
-    CHK_RET(GetLinkAddress(ipAddr));
+    CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
     Hccl::PortData localPort
         = Hccl::PortData(devPhyId, Hccl::PortDeploymentType::HOST_NET, Hccl::LinkProtoType::UB, 0, ipAddr);
     HCCL_INFO("[CpuUboeEndpoint::%s] devPhyId[%u], port[%u], ipAddress[%s].", __func__, devPhyId, port,
@@ -170,17 +235,50 @@ HcclResult CpuUboeEndpoint::ServerSocketStopListen(const uint32_t port)
     u32 devPhyId = 0;
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devId), devPhyId));
 
-    CHK_PRT_RET(portNum_ == 0 || portNum_ > HCOMM_NIC_PORT_MAX_NUM,
-        HCCL_ERROR("[CpuUboeEndpoint::%s] invalid portNum[%u].", __func__, portNum_), HCCL_E_PARA);
-
     Hccl::IpAddress ipAddr{};
-    CHK_RET(GetLinkAddress(ipAddr));
+    CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
     Hccl::PortData localPort
         = Hccl::PortData(devPhyId, Hccl::PortDeploymentType::HOST_NET, Hccl::LinkProtoType::UB, 0, ipAddr);
     HCCL_INFO("[CpuUboeEndpoint::%s] devPhyId[%u], port[%u], ipAddress[%s].", __func__, devPhyId, port,
         ipAddr.Describe().c_str());
 
     CHK_RET(ServerSocketManager::GetInstance().ServerSocketStopListen(localPort, Hccl::NicType::HOST_NIC_TYPE, port));
+    return HCCL_SUCCESS;
+}
+
+HcclResult CpuUboeEndpoint::ServerSocketGetListenPort(uint32_t *port)
+{
+    std::lock_guard<std::mutex> lock(portMutex_);
+    s32 devId = 0;
+    CHK_RET(hrtGetDevice(&devId));
+
+    u32 devPhyId = 0;
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devId), devPhyId));
+
+    // 已有监听端口则直接返回
+    if (dynamicPort_ != Hccl::HCCL_INVALID_PORT) {
+        *port = dynamicPort_;
+        HCCL_INFO("[CpuUboeEndpoint::%s] already listening, return existing port[%u]", __func__, dynamicPort_);
+        return HCCL_SUCCESS;
+    }
+
+    Hccl::IpAddress ipAddr{};
+    CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
+    Hccl::PortData localPort
+        = Hccl::PortData(devPhyId, Hccl::PortDeploymentType::HOST_NET, Hccl::LinkProtoType::UB, 0, ipAddr);
+    HCCL_INFO("[CpuUboeEndpoint::%s] devPhyId[%u], port[%u], ipAddress[%s].", __func__, devPhyId, port,
+        ipAddr.Describe().c_str());
+
+    uint32_t requestPort = 0;
+    CHK_RET(ServerSocketManager::GetInstance().ServerSocketStartListen(
+        localPort, Hccl::NicType::HOST_NIC_TYPE, devPhyId, &requestPort));
+    if (requestPort == 0 || requestPort == Hccl::HCCL_INVALID_PORT) {
+        HCCL_ERROR("[CpuUboeEndpoint::%s] get listen port failed, port is invalid.", __func__);
+        return HCCL_E_NETWORK;
+    }
+    dynamicPort_ = requestPort;
+    *port = dynamicPort_;
+
     return HCCL_SUCCESS;
 }
 
