@@ -189,120 +189,6 @@ struct Roce3PostSendParams {
     Roce3PostSendParams &operator=(const Roce3PostSendParams &) = delete;
 };
 
-inline void PrintRoce3CtrlSeg(const Roce3CtrlSeg *ctrl)
-{
-    const uint32_t ctrlWfBdslRaw = static_cast<uint32_t>(ctrl->wf_bdsl);
-    const uint32_t ctrlWfBdsl = ((ctrlWfBdslRaw & 0x00ffU) << 8U) | ((ctrlWfBdslRaw & 0xff00U) >> 8U);
-    const uint32_t ctrlClPi = Htonl32(ctrl->cl_pi);
-
-    HCCL_INFO("[Hcomm-1825-ctrl]\n");
-    HCCL_INFO("  size=%u\n", static_cast<unsigned int>(sizeof(*ctrl)));
-    HCCL_INFO("  owner_sl value=%u\n", static_cast<unsigned int>(ctrl->owner_sl));
-    HCCL_INFO("  owner_sl owner=%u\n", static_cast<unsigned int>((ctrl->owner_sl >> 7U) & 0x1U));
-    HCCL_INFO("  owner_sl ctrl_section_length=%u\n", static_cast<unsigned int>((ctrl->owner_sl >> 5U) & 0x3U));
-    HCCL_INFO("  owner_sl csl=%u\n", static_cast<unsigned int>((ctrl->owner_sl >> 3U) & 0x3U));
-    HCCL_INFO("  owner_sl dif_sl=%u\n", static_cast<unsigned int>(ctrl->owner_sl & 0x7U));
-
-    HCCL_INFO("  df_tsl value=%u\n", static_cast<unsigned int>(ctrl->df_tsl));
-    HCCL_INFO("  df_tsl cr=%u\n", static_cast<unsigned int>((ctrl->df_tsl >> 7U) & 0x1U));
-    HCCL_INFO("  df_tsl df=%u\n", static_cast<unsigned int>((ctrl->df_tsl >> 6U) & 0x1U));
-    HCCL_INFO("  df_tsl va=%u\n", static_cast<unsigned int>((ctrl->df_tsl >> 5U) & 0x1U));
-    HCCL_INFO("  df_tsl tal=%u\n", static_cast<unsigned int>(ctrl->df_tsl & 0x1fU));
-
-    HCCL_INFO("  wf_bdsl value=%u\n", static_cast<unsigned int>(ctrlWfBdsl));
-    HCCL_INFO("  wf_bdsl cf=%u\n", static_cast<unsigned int>((ctrlWfBdsl >> 15U) & 0x1U));
-    HCCL_INFO("  wf_bdsl wf=%u\n", static_cast<unsigned int>((ctrlWfBdsl >> 14U) & 0x1U));
-    HCCL_INFO("  wf_bdsl wqe_msn=%u\n", static_cast<unsigned int>((ctrlWfBdsl >> 12U) & 0x3U));
-    HCCL_INFO("  wf_bdsl fde=%u\n", static_cast<unsigned int>((ctrlWfBdsl >> 11U) & 0x1U));
-    HCCL_INFO("  wf_bdsl fast=%u\n", static_cast<unsigned int>((ctrlWfBdsl >> 10U) & 0x1U));
-    HCCL_INFO("  wf_bdsl drvsl=%u\n", static_cast<unsigned int>((ctrlWfBdsl >> 8U) & 0x3U));
-    HCCL_INFO("  wf_bdsl bdsl=%u\n", static_cast<unsigned int>(ctrlWfBdsl & 0xffU));
-
-    HCCL_INFO("  cl_pi value=%u\n", static_cast<unsigned int>(ctrlClPi));
-    HCCL_INFO("  cl_pi cl=%u\n", static_cast<unsigned int>((ctrlClPi >> 28U) & 0xfU));
-    HCCL_INFO("  cl_pi signature=%u\n", static_cast<unsigned int>((ctrlClPi >> 20U) & 0xffU));
-    HCCL_INFO("  cl_pi mask_pi=%u\n", static_cast<unsigned int>(ctrlClPi & 0xfffffU));
-    HCCL_INFO("  db value=%llu\n", static_cast<unsigned long long>(ctrl->db));
-}
-
-inline void PrintRoce3TaskWqeSeg(const Roce3TaskWqeSeg *task)
-{
-    const uint32_t taskDw0 = Htonl32(task->tskSeg.value);
-    const uint32_t taskDataLen = Htonl32(task->dataLen);
-    const uint32_t taskDw3 = Htonl32(task->dw3.value);
-    const uint32_t taskRkey = Htonl32(task->rkey);
-    const uint32_t taskUlp = Htonl32(task->ulp);
-
-    HCCL_INFO("[Hcomm-1825-task]\n");
-    HCCL_INFO("  size=%u\n", static_cast<unsigned int>(sizeof(*task)));
-    HCCL_INFO("  dw0 value=%u\n", static_cast<unsigned int>(taskDw0));
-    HCCL_INFO("  dw0 xrcSrqn=%u\n", static_cast<unsigned int>(taskDw0 & 0x3ffffU));
-    HCCL_INFO("  dw0 ext=%u\n", static_cast<unsigned int>((taskDw0 >> 18U) & 0x1U));
-    HCCL_INFO("  dw0 dif=%u\n", static_cast<unsigned int>((taskDw0 >> 19U) & 0x1U));
-    HCCL_INFO("  dw0 rsvd0=%u\n", static_cast<unsigned int>((taskDw0 >> 20U) & 0x7U));
-    HCCL_INFO("  dw0 so=%u\n", static_cast<unsigned int>((taskDw0 >> 23U) & 0x1U));
-    HCCL_INFO("  dw0 opType=%u\n", static_cast<unsigned int>((taskDw0 >> 24U) & 0x1fU));
-    HCCL_INFO("  dw0 signal=%u\n", static_cast<unsigned int>((taskDw0 >> 29U) & 0x1U));
-    HCCL_INFO("  dw0 fence=%u\n", static_cast<unsigned int>((taskDw0 >> 30U) & 0x1U));
-    HCCL_INFO("  dw0 se=%u\n", static_cast<unsigned int>((taskDw0 >> 31U) & 0x1U));
-
-    HCCL_INFO("  data_len value=%u\n", static_cast<unsigned int>(taskDataLen));
-    HCCL_INFO("  imm_data value=%u\n", static_cast<unsigned int>(task->immData));
-
-    HCCL_INFO("  dw3 value=%u\n", static_cast<unsigned int>(taskDw3));
-    HCCL_INFO("  dw3 lastExtLen=%u\n", static_cast<unsigned int>(taskDw3 & 0xffU));
-    HCCL_INFO("  dw3 cmdLen=%u\n", static_cast<unsigned int>((taskDw3 >> 8U) & 0xffU));
-    HCCL_INFO("  dw3 pi=%u\n", static_cast<unsigned int>((taskDw3 >> 16U) & 0xffffU));
-
-    HCCL_INFO("  va value=%llu\n", static_cast<unsigned long long>(Htonll64(task->va)));
-    HCCL_INFO("  rkey value=%u\n", static_cast<unsigned int>(taskRkey));
-    HCCL_INFO("  ulp value=%u\n", static_cast<unsigned int>(taskUlp));
-    HCCL_INFO("  ulp low16=%u\n", static_cast<unsigned int>(taskUlp & 0xffffU));
-    HCCL_INFO("  ulp reduce_data_type=%u\n", static_cast<unsigned int>(taskUlp & 0xfU));
-    HCCL_INFO("  ulp reduce_op_type=%u\n", static_cast<unsigned int>((taskUlp >> 4U) & 0xfU));
-}
-
-inline void PrintRoce3WqeDataSeg(const Roce3WqeDataSeg *data)
-{
-    const uint32_t dataRLen = Htonl32(data->rLen);
-    const uint32_t dataLeKey = Htonl32(data->leKey);
-
-    HCCL_INFO("[Hcomm-1825-data]\n");
-    HCCL_INFO("  size=%u\n", static_cast<unsigned int>(sizeof(*data)));
-    HCCL_INFO("  buf_addr value=%llu\n", static_cast<unsigned long long>(Htonll64(data->bufAddr)));
-    HCCL_INFO("  r_len value=%u\n", static_cast<unsigned int>(dataRLen));
-    HCCL_INFO("  le_key value=%u\n", static_cast<unsigned int>(dataLeKey));
-    HCCL_INFO("  le_key next_sge_invalid=%u\n", static_cast<unsigned int>((dataLeKey >> 31U) & 0x1U));
-    HCCL_INFO("  le_key lkey=%u\n", static_cast<unsigned int>(dataLeKey & ~ROCE_WQE_NEXT_SGE_INVALID));
-}
-
-inline void PrintRoce3Doorbell(uint64_t dbAddr, uint64_t dbValue)
-{
-    HCCL_INFO("[Hcomm-1825-doorbell]\n");
-    HCCL_INFO("  addr value=%llu\n", static_cast<unsigned long long>(dbAddr));
-    HCCL_INFO("  db_value value=%llu\n", static_cast<unsigned long long>(dbValue));
-    HCCL_INFO("  qpn=%u\n", static_cast<unsigned int>(dbValue & 0xfffffULL));
-    HCCL_INFO("  cntxSize=%u\n", static_cast<unsigned int>((dbValue >> 20U) & 0x3ULL));
-    HCCL_INFO("  r=%u\n", static_cast<unsigned int>((dbValue >> 22U) & 0x1ULL));
-    HCCL_INFO("  c=%u\n", static_cast<unsigned int>((dbValue >> 23U) & 0x1ULL));
-    HCCL_INFO("  cos=%u\n", static_cast<unsigned int>((dbValue >> 24U) & 0x7ULL));
-    HCCL_INFO("  type=%u\n", static_cast<unsigned int>((dbValue >> 27U) & 0x1fULL));
-    HCCL_INFO("  pi=%u\n", static_cast<unsigned int>((dbValue >> 32U) & 0xffULL));
-    HCCL_INFO("  resv=%u\n", static_cast<unsigned int>((dbValue >> 40U) & 0xffULL));
-    HCCL_INFO("  xrcvld=%u\n", static_cast<unsigned int>((dbValue >> 48U) & 0x1ULL));
-    HCCL_INFO("  vxlan=%u\n", static_cast<unsigned int>((dbValue >> 49U) & 0x1ULL));
-    HCCL_INFO("  mtuShift=%u\n", static_cast<unsigned int>((dbValue >> 50U) & 0x7ULL));
-    HCCL_INFO("  sgidIndex=%u\n", static_cast<unsigned int>((dbValue >> 53U) & 0x7fULL));
-    HCCL_INFO("  subType=%u\n", static_cast<unsigned int>((dbValue >> 60U) & 0xfULL));
-}
-
-inline void PrintRoce3WqeEntry(const Roce3WqeEntry *wqe)
-{
-    PrintRoce3CtrlSeg(&wqe->ctrl);
-    PrintRoce3TaskWqeSeg(&wqe->task);
-    PrintRoce3WqeDataSeg(&wqe->data);
-}
-
 class Rdma1825Ops : public RdmaBaseOps {
 public:
     Rdma1825Ops(RdmaSqContextLite *sqContext, RdmaCqContextLite *cqContext)
@@ -331,8 +217,6 @@ public:
         dbAddr  = sqContext_->dbHwVa;
         dbValue = dbEntry.dw0.db_value;
 
-        PrintRoce3Doorbell(dbAddr, dbValue);
-
         HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build Doorbell OK. ", __func__);
         return HCCL_SUCCESS;
     }
@@ -343,8 +227,17 @@ public:
 
         if (cqDbFlush_) {
             dbAddr  = cqContext_->dbVa;
-            dbValue = Htonl32(cqTail_ & ROCE_CQ_UPDATE_CI_MASK);
-            HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell dbAddr %lu, dbValue %lu. ", __func__, dbAddr, dbValue);
+
+            const uint32_t dbValue32 = Htonl32(cqTail_ & ROCE_CQ_UPDATE_CI_MASK);
+            dbValue = dbValue32;
+            HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell dbValue32: %u, dbAddr 0x%llx, dbValue 0x%llx. ", __func__, dbValue32, dbAddr, dbValue);
+
+            // Ring Cq Soft DB
+            auto ret = memcpy_sp(reinterpret_cast<void *>(dbAddr), sizeof(uint32_t), &dbValue32, sizeof(uint32_t));
+            if (UNLIKELY(ret != 0)) {
+                THROW<InternalException>(
+                    StringFormat("[Rdma1825Ops::%s] write soft Cq DB failed, ret = %d", __func__, ret));
+            }
         } else {
             dbAddr  = 0;
             dbValue = 0;
@@ -368,11 +261,6 @@ protected:
         CHK_RET(FillDataSeg(&wqe, params));
 
         CHK_RET(CommitWqe(&wqe, sizeof(Roce3WqeEntry)));
-
-        CleanCacheToPoC((void *)sqContext_->sqVa, sizeof(Roce3WqeEntry));
-
-        Roce3WqeEntry *tmp_wqe = reinterpret_cast<Roce3WqeEntry *>(sqContext_->sqVa);
-        PrintRoce3WqeEntry(tmp_wqe);
         return HCCL_SUCCESS;
     }
 
@@ -386,11 +274,6 @@ protected:
         CHK_RET(FillDataSeg(&wqe, params));
 
         CHK_RET(CommitWqe(&wqe, sizeof(Roce3WqeEntry)));
-
-        CleanCacheToPoC((void *)sqContext_->sqVa, sizeof(Roce3WqeEntry));
-
-        Roce3WqeEntry *tmp_wqe = reinterpret_cast<Roce3WqeEntry *>(sqContext_->sqVa);
-        PrintRoce3WqeEntry(tmp_wqe);
         return HCCL_SUCCESS;
     }
 
@@ -422,7 +305,6 @@ protected:
             THROW<InternalException>(
                 StringFormat("[Rdma1825Ops::%s] write invalid wqebb failed, ret = %d", __func__, ret));
         }
-        CleanCacheToPoC(dst, sizeof(ownerSl));
         return HCCL_SUCCESS;
     }
 
@@ -593,9 +475,12 @@ private:
 
     Roce3CqeEntry* Roce3GetOneCqe(uint32_t consIndex)
     {
-        auto cqeSize = 64;
-        uint32_t cqeMask = 2047;
-        uint32_t cqeSlot = consIndex & cqeMask;
+        uint32_t cqeSize        = 64;
+        uint32_t cqDepthReal    = cqContext_->cqDepth + ROCE_CQE_MAX_GEN_NUM;   // Must be power of 2
+        uint32_t cqeMask        = cqDepthReal - 1;
+        uint32_t cqeSlot        = consIndex & cqeMask;
+
+        // Calculate Cqe Addr
         auto cqeAddr = reinterpret_cast<Roce3CqeEntry *>(
             reinterpret_cast<uint8_t *>(cqContext_->cqVa) + static_cast<size_t>(cqeSlot * cqeSize));
 
@@ -605,6 +490,7 @@ private:
             THROW<InternalException>(StringFormat("[Rdma1825Ops::%s] memcpy_sp cqe failed, ret = %d", __func__, ret));
         }
 
+        // Cqe Details Parse
         uint32_t opSrWqebb = cqeReadback_.op_sr_wqebb;
         uint32_t ownerIdQpn = cqeReadback_.owner_id_qpn;
         uint32_t cqeQpn = ownerIdQpn & ROCE_CQE_QPN_MASK;
@@ -616,7 +502,8 @@ private:
             return NULL;
         }
 
-        uint32_t calHwOwner = static_cast<uint32_t>((consIndex & (cqContext_->cqDepth + ROCE_CQE_MAX_GEN_NUM)) == 0);
+        // Judge Owner bit
+        uint32_t calHwOwner = static_cast<uint32_t>((consIndex & cqDepthReal) == 0);
         uint32_t curCqeOwner = !((ownerIdQpn & (1U << ROCE_CQE_OWNERBIT_SHIFT)) == 0);
         if ((calHwOwner ^ curCqeOwner) == 0) {
             HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQE owner not ready, calHwOwner[%u], curCqeOwner[%u].", __func__, calHwOwner, curCqeOwner);
