@@ -95,6 +95,12 @@ int hal_get_npu_count();
 
 int hal_get_logicid_from_phyid(unsigned int phyId, unsigned int* logicId);
 
+/**
+ * 查询 phyId 是否对当前进程可见（即 ASCEND_RT_VISIBLE_DEVICES 是否包含该设备）
+ * 成功返回 0，失败（设备不可见或 runtime 异常）返回 -1
+ */
+int hal_get_userdevid_by_phyid(int phyId, int *userDevId);
+
 int get_server_id(char* server_id, size_t buf_size);
 
 int hal_get_driver_install_path(char *value_buf, size_t buf_size);

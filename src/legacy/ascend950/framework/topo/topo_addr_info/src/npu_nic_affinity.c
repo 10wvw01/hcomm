@@ -60,11 +60,11 @@ static bool TagIs(const TagEntry *e, const char *name)
 
 /* ─── 硬件枚举 ─── */
 
-static unsigned int BuildNpuBdfTable(char bdfs[MAX_NPU_COUNT][MAX_NAME_LEN])
+static void BuildNpuBdfTable(char bdfs[MAX_NPU_COUNT][MAX_NAME_LEN])
 {
     int npuCnt = hal_get_npu_count();
     if (npuCnt <= 0) {
-        return 0;
+        return;
     }
     if (npuCnt > (int)MAX_NPU_COUNT) {
         npuCnt = (int)MAX_NPU_COUNT;
@@ -78,13 +78,12 @@ static unsigned int BuildNpuBdfTable(char bdfs[MAX_NPU_COUNT][MAX_NAME_LEN])
             bdfs[phyId][0] = '\0';
         }
     }
-    return (unsigned int)npuCnt;
 }
 
 /* ─── 亲和分组构建 ─── */
 
 static void TryAddNpuByBdf(const TagEntry *e, unsigned int curGroupIdx,
-    const char npuBdfs[MAX_NPU_COUNT][MAX_NAME_LEN], unsigned int npuBdfCount, XmlInfo *info)
+    const char npuBdfs[MAX_NPU_COUNT][MAX_NAME_LEN], XmlInfo *info)
 {
     const char *busId = TagFindAttr(e, "busid");
     if (busId == NULL || busId[0] == '\0') {
@@ -93,10 +92,12 @@ static void TryAddNpuByBdf(const TagEntry *e, unsigned int curGroupIdx,
     if (curGroupIdx >= MAX_GROUP_CNT) {
         return;
     }
-    if (npuBdfCount > MAX_NPU_COUNT) {
-        npuBdfCount = MAX_NPU_COUNT;
+    int npuCnt = hal_get_npu_count();
+    unsigned int count = (npuCnt <= 0) ? 0 : (unsigned int)npuCnt;
+    if (count > MAX_NPU_COUNT) {
+        count = MAX_NPU_COUNT;
     }
-    for (unsigned int k = 0; k < npuBdfCount; k++) {
+    for (unsigned int k = 0; k < count; k++) {
         if (npuBdfs[k][0] == '\0') {
             continue;
         }
@@ -114,7 +115,6 @@ static void TryAddNpuByBdf(const TagEntry *e, unsigned int curGroupIdx,
 /* ─── 分组上下文，降低标签处理器的参数传递 ─── */
 typedef struct {
     const char (*npuBdfs)[MAX_NAME_LEN];
-    unsigned int npuBdfCount;
     XmlInfo *info;
     unsigned int *curGroupIdx;
     unsigned int *groupCount;
@@ -141,12 +141,12 @@ static void HandlePciTag(const TagEntry *e, GroupCtx *ctx)
     if (!e->isSelfClose) {
         GroupEnterOrSkip(ctx, e->depth);
         if (*ctx->inGroup) {
-            TryAddNpuByBdf(e, *ctx->curGroupIdx, ctx->npuBdfs, ctx->npuBdfCount, ctx->info);
+            TryAddNpuByBdf(e, *ctx->curGroupIdx, ctx->npuBdfs, ctx->info);
         }
         return;
     }
     if (*ctx->inGroup) {
-        TryAddNpuByBdf(e, *ctx->curGroupIdx, ctx->npuBdfs, ctx->npuBdfCount, ctx->info);
+        TryAddNpuByBdf(e, *ctx->curGroupIdx, ctx->npuBdfs, ctx->info);
     }
 }
 
@@ -170,10 +170,24 @@ static void HandleNpuTag(const TagEntry *e, GroupCtx *ctx)
     if (phyId < 0 || phyId >= (int)MAX_NPU_COUNT) {
         return;
     }
-    unsigned int n = ctx->info->groups[*ctx->curGroupIdx].npuCnt;
+    /* 跳过当前进程不可见的设备 */
+    int userDevId = -1;
+    if (hal_get_userdevid_by_phyid(phyId, &userDevId) != 0) {
+        return;
+    }
+    XmlInfo *info = ctx->info;
+    if (info == NULL) {
+        return;
+    }
+    unsigned int gIdx = *ctx->curGroupIdx;
+    if (gIdx >= MAX_GROUP_CNT) {
+        return;
+    }
+    AffinityGroup *group = &info->groups[gIdx];
+    unsigned int n = group->npuCnt;
     if (n < MAX_NPU_COUNT) {
-        ctx->info->groups[*ctx->curGroupIdx].npuIds[n] = phyId;
-        ctx->info->groups[*ctx->curGroupIdx].npuCnt = n + 1;
+        group->npuIds[n] = phyId;
+        group->npuCnt = n + 1;
     }
 }
 
@@ -186,16 +200,26 @@ static void HandleNetTag(const TagEntry *e, GroupCtx *ctx)
     if (name == NULL) {
         return;
     }
-    if (*ctx->nicCount >= MAX_HCA_COUNT) {
+    XmlInfo *info = ctx->info;
+    if (info == NULL) {
         return;
     }
-    if (strcpy_s(ctx->info->nicNames[*ctx->nicCount], sizeof(ctx->info->nicNames[0]), name) != 0) {
+    unsigned int nicIdx = *ctx->nicCount;
+    if (nicIdx >= MAX_HCA_COUNT) {
         return;
     }
-    unsigned int g = ctx->info->groups[*ctx->curGroupIdx].nicCnt;
+    if (strcpy_s(info->nicNames[nicIdx], sizeof(info->nicNames[0]), name) != 0) {
+        return;
+    }
+    unsigned int gIdx = *ctx->curGroupIdx;
+    if (gIdx >= MAX_GROUP_CNT) {
+        return;
+    }
+    AffinityGroup *group = &info->groups[gIdx];
+    unsigned int g = group->nicCnt;
     if (g < MAX_HCA_COUNT) {
-        ctx->info->groups[*ctx->curGroupIdx].nicIdx[g] = *ctx->nicCount;
-        ctx->info->groups[*ctx->curGroupIdx].nicCnt = g + 1;
+        group->nicIdx[g] = nicIdx;
+        group->nicCnt = g + 1;
     }
     (*ctx->nicCount)++;
 }
@@ -203,7 +227,7 @@ static void HandleNetTag(const TagEntry *e, GroupCtx *ctx)
 static int BuildAffinityGroups(const TagEntry *tags, unsigned int tagCount, XmlInfo *info)
 {
     char npuBdfs[MAX_NPU_COUNT][MAX_NAME_LEN] = {{0}};
-    unsigned int npuBdfCount = BuildNpuBdfTable(npuBdfs);
+    BuildNpuBdfTable(npuBdfs);
     memset_s(info, sizeof(*info), 0, sizeof(*info));
 
     unsigned int curGroupIdx = 0;
@@ -214,7 +238,6 @@ static int BuildAffinityGroups(const TagEntry *tags, unsigned int tagCount, XmlI
 
     GroupCtx ctx = {
         .npuBdfs = (const char (*)[MAX_NAME_LEN])npuBdfs,
-        .npuBdfCount = npuBdfCount,
         .info = info,
         .curGroupIdx = &curGroupIdx,
         .groupCount = &groupCount,
@@ -306,7 +329,7 @@ static bool IsNicAffinedToNpu(int npuId, unsigned int nicIdx,
 
 /* ─── 轮询匹配 ─── */
 
-static int RoundRobinMatch(int phyId, const XmlInfo *info, char *outHca, size_t outLen)
+static int RoundRobinMatch(int phyId, const XmlInfo *info, char *outNicName, size_t outLen)
 {
     if (phyId < 0) {
         return -1;
@@ -338,36 +361,16 @@ static int RoundRobinMatch(int phyId, const XmlInfo *info, char *outHca, size_t 
     }
 
     if (phyId < (int)MAX_NPU_COUNT && assignment[phyId][0] != '\0') {
-        return strcpy_s(outHca, outLen, assignment[phyId]);
+        return strcpy_s(outNicName, outLen, assignment[phyId]);
     }
     return -1;
 }
 
-/* ─── HCA → IP 转换 ─── */
+/* ─── 名称 → IP 转换 ─── */
 
-static int HcaToIp(const char *hca, char *ip, size_t ipLen)
+/* 直接以 eth 名查 IP */
+static int EthToIp(const char *eth, char *ip, size_t ipLen)
 {
-    char netPath[MAX_PATH_LEN];
-    if (sprintf_s(netPath, sizeof(netPath), HCA_NET_PATH_TEMPLATE, hca) < 0) {
-        return -1;
-    }
-    DIR *dir = opendir(netPath);
-    if (dir == NULL) {
-        return -1;
-    }
-    char eth[MAX_NAME_LEN] = {0};
-    struct dirent *entry = NULL;
-    while ((entry = readdir(dir)) != NULL) {
-        if (entry->d_name[0] == '.') {
-            continue;
-        }
-        (void)strncpy_s(eth, sizeof(eth), entry->d_name, sizeof(eth) - 1);
-        break;
-    }
-    closedir(dir);
-    if (eth[0] == '\0') {
-        return -1;
-    }
     struct ifaddrs *ifaddr = NULL;
     if (getifaddrs(&ifaddr) == -1) {
         return -1;
@@ -392,6 +395,42 @@ static int HcaToIp(const char *hca, char *ip, size_t ipLen)
     return -1;
 }
 
+/* 以 HCA 名查 IP：/sys/class/infiniband/<hca>/device/net/<eth> */
+static int HcaToIp(const char *hca, char *ip, size_t ipLen)
+{
+    char netPath[MAX_PATH_LEN];
+    if (sprintf_s(netPath, sizeof(netPath), HCA_NET_PATH_TEMPLATE, hca) < 0) {
+        return -1;
+    }
+    DIR *dir = opendir(netPath);
+    if (dir == NULL) {
+        return -1;
+    }
+    char eth[MAX_NAME_LEN] = {0};
+    struct dirent *entry = NULL;
+    while ((entry = readdir(dir)) != NULL) {
+        if (entry->d_name[0] == '.') {
+            continue;
+        }
+        (void)strncpy_s(eth, sizeof(eth), entry->d_name, sizeof(eth) - 1);
+        break;
+    }
+    closedir(dir);
+    if (eth[0] == '\0') {
+        return -1;
+    }
+    return EthToIp(eth, ip, ipLen);
+}
+
+/* name 可能是 eth 名或 HCA 名：先尝试 eth，再尝试 HCA */
+static int NameToIp(const char *name, char *ip, size_t ipLen)
+{
+    if (EthToIp(name, ip, ipLen) == 0) {
+        return 0;
+    }
+    return HcaToIp(name, ip, ipLen);
+}
+
 /* ─── 对外接口 ─── */
 
 int GetRoceIpFromXml(int npuId, char *ip, size_t ipLen)
@@ -407,11 +446,11 @@ int GetRoceIpFromXml(int npuId, char *ip, size_t ipLen)
     if (info.nicCount == 0) {
         return -1;
     }
-    char hca[MAX_NAME_LEN] = {0};
-    if (RoundRobinMatch(npuId, &info, hca, sizeof(hca)) != 0) {
+    char nicName[MAX_NAME_LEN] = {0};
+    if (RoundRobinMatch(npuId, &info, nicName, sizeof(nicName)) != 0) {
         return -1;
     }
-    if (HcaToIp(hca, ip, ipLen) != 0) {
+    if (NameToIp(nicName, ip, ipLen) != 0) {
         return -1;
     }
     return 0;

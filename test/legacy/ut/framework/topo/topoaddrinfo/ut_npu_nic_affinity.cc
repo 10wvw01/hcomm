@@ -115,21 +115,35 @@ extern "C" int mock_pi(int phyId, struct dcmi_pcie_info_all *info)
     return -1;
 }
 
+/* 模拟 hal_get_userdevid_by_phyid：对照 g_visibleMask 判断可见性 */
+extern "C" int mock_userdevid(int phyId, int *userDevId)
+{
+    if (phyId >= 0 && phyId < (int)MAX_NPU_COUNT && g_visibleMask[phyId]) {
+        *userDevId = phyId;
+        return 0;
+    }
+    return -1;
+}
+
 class NpuNicAffinityTest : public testing::Test {
 protected:
     void SetUp() override
     {
         /* TopoAddrInfoTest 对 hal_dlopen/hal_dlsym 的 mock 导致 load_dcmi()
-           缓存了无效函数指针，后序调用会崩溃。注入 mock_pi 接管
-           hal_get_device_pcie_info，完全绕过 load_dcmi() 路径。 */
+           缓存了无效函数指针，后序调用会崩溃。注入 mock 接管
+           hal_get_device_pcie_info / hal_get_userdevid_by_phyid，
+           完全绕过 load_dcmi() 路径。 */
         g_pc = 0;
         MOCKER(hal_get_device_pcie_info)
             .stubs()
             .with(mockcpp::any(), mockcpp::any())
             .will(mockcpp::invoke(mock_pi));
+        MOCKER(hal_get_userdevid_by_phyid)
+            .stubs()
+            .with(mockcpp::any(), mockcpp::any())
+            .will(mockcpp::invoke(mock_userdevid));
 
         remove("/tmp/ut_virtualTopology.xml");
-        g_pc = 0;
         memset_s(g_pi, sizeof(g_pi), 0, sizeof(g_pi));
         memset(g_visibleMask, 1, sizeof(g_visibleMask));  // all visible by default
         SetupFakeHca("hrn5_0", "eth0");
@@ -570,6 +584,90 @@ TEST_F(NpuNicAffinityTest, VisibleDevices_NonContiguous_PCIE)
     AssertRoceIpFail(4);
     AssertRoceIpFail(5);
     AssertRoceIpFail(6);
+}
+
+/* UB 格式 + 非连续可见：验证 HandleNpuTag 中的 hal_get_userdevid_by_phyid 过滤 */
+TEST_F(NpuNicAffinityTest, VisibleDevices_NonContiguous_UB)
+{
+    S(8, 0);
+    SetVisibleDevices({0, 3, 7});
+
+    W("<system version=\"1.0\">\n<cpu numaid=\"0\">\n"
+      "<ub>\n<nic>\n<net name=\"hrn5_0\"/>\n</nic>\n"
+      "<npu chipphyid=\"0\"/>\n<npu chipphyid=\"3\"/>\n<npu chipphyid=\"7\"/>\n"
+      "<npu chipphyid=\"1\"/>\n<npu chipphyid=\"2\"/>\n"
+      "</ub>\n</cpu>\n</system>\n");
+
+    /* 可见的 NPU 能匹配到 NIC */
+    AssertRoceIpOk(0, "10.0.0.1");
+    AssertRoceIpOk(3, "10.0.0.1");
+    AssertRoceIpOk(7, "10.0.0.1");
+    /* 不可见的 NPU 不会加入亲和分组，应获取不到 IP */
+    AssertRoceIpFail(1);
+    AssertRoceIpFail(2);
+}
+
+/* name 为 eth 名：NameToIp 先尝试 EthToIp 直接解析 */
+TEST_F(NpuNicAffinityTest, NameIsEthName)
+{
+    S(2, 2);
+    SetVisibleDevices({0, 1});
+    g_pi[0].domain = 0;
+    g_pi[0].bdf_busid = 3;
+    g_pi[1].domain = 0;
+    g_pi[1].bdf_busid = 4;
+
+    /* XML 中 net name 直接用 eth0，不走 HCA 路径 */
+    W("<system version=\"1.0\">\n<cpu numaid=\"0\">\n"
+      "<pci busid=\"0000:01:00.0\">\n"
+      "<nic>\n<net name=\"eth0\"/>\n</nic>\n"
+      "<pci busid=\"0000:03:00.0\"/>\n"
+      "<pci busid=\"0000:04:00.0\"/>\n"
+      "</pci>\n</cpu>\n</system>\n");
+
+    /* EthToIp("eth0") 应通过 getifaddrs mock 拿到 10.0.0.1 */
+    AssertRoceIpOk(0, "10.0.0.1");
+    AssertRoceIpOk(1, "10.0.0.1");
+}
+
+/* eth 名 + TopoAddrInfoGet 端到端 */
+TEST_F(NpuNicAffinityTest, NameIsEthName_TopoAddrInfoGet)
+{
+    S(2, 2);
+    g_pi[0].domain = 0;
+    g_pi[0].bdf_busid = 3;
+    g_pi[1].domain = 0;
+    g_pi[1].bdf_busid = 4;
+
+    W("<system version=\"1.0\">\n<cpu numaid=\"0\">\n"
+      "<pci busid=\"0000:01:00.0\">\n"
+      "<nic>\n<net name=\"eth0\"/>\n</nic>\n"
+      "<pci busid=\"0000:03:00.0\"/>\n"
+      "<pci busid=\"0000:04:00.0\"/>\n"
+      "</pci>\n</cpu>\n</system>\n");
+
+    unsigned int mainboardId = MAIN_BOARD_ID_CARD_NOMESH;
+    char drvPath[256] = "/usr/local/Ascend2";
+    dcmi_urma_eid_info_t eidList[MAX_EID_NUM];
+    memset_s(eidList, sizeof(eidList), 0, sizeof(eidList));
+    size_t eidNum = 0;
+    MOCKER(hal_get_mainboard_id).stubs()
+        .with(mockcpp::any(), outBoundP(&mainboardId))
+        .will(returnValue(0));
+    MOCKER(hal_get_driver_install_path).stubs()
+        .with(outBoundP(drvPath, strlen(drvPath)), mockcpp::any())
+        .will(returnValue(0));
+    MOCKER(hal_get_eid_list_by_phy_id).stubs()
+        .with(mockcpp::any(),
+              outBoundP(eidList, eidNum * sizeof(dcmi_urma_eid_info_t)),
+              outBoundP(&eidNum))
+        .will(returnValue(0));
+
+    char buf[4096] = {0};
+    size_t bufSize = sizeof(buf);
+    ASSERT_EQ(TopoAddrInfoGet(0, buf, &bufSize), 0);
+    /* ETH name 也能在端到端流程中正确解析出 IP（NIC 名不写入 JSON，只校验地址） */
+    EXPECT_NE(strstr(buf, "\"addr\": \"10.0.0.1\""), nullptr);
 }
 
 /* ══════════════════════════════════════════════════════════════
