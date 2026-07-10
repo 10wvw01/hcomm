@@ -65,7 +65,7 @@ HcclResult CpuRoceEndpoint::Init()
         ipAddr.Describe().c_str(),
         ctxHandle_);
 
-    cacheKey_ = MemMgrCacheKey{devPhyId, Hccl::LinkProtoType::RDMA, ipAddr, LocTypeToPortType(endpointDesc_.loc.locType)};
+    cacheKey_ = MemMgrCacheKey{devPhyId, COMM_PROTOCOL_ROCE, ipAddr, LocTypeToPortType(endpointDesc_.loc.locType)};
     auto &cache = ProcRegedMemMgrCache::GetInstance();
     EXCEPTION_CATCH(regedMemMgr_ = cache.GetOrCreate(cacheKey_, [this]() {
         auto m = std::make_shared<RoceRegedMemMgr>();
