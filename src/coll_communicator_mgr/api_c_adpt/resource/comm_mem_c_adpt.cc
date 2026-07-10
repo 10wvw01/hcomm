@@ -23,6 +23,7 @@
 #include "op_base_v2.h"
 #include "hccl_res.h"
 #include "symmetric_memory/symmetric_memory.h"
+#include "coll_comm_team_c_adpt.h"
 
 using namespace hccl;
 
@@ -38,6 +39,12 @@ HcclResult HcclCommMemReg(HcclComm comm, const char *memTag, const CommMem *mem,
         HCCL_SYMMETRIC_MEMORY_TAG_PREFIX) == 0,
         HCCL_ERROR("[HcclCommMemReg]memTag[%s] uses reserved symmetric memory prefix[%s]",
             memTag, HCCL_SYMMETRIC_MEMORY_TAG_PREFIX), HCCL_E_PARA);
+    CHK_PRT_RET(memTagStr.compare(0, strlen(HCCL_TEAM_WORKSPACE_TAG_PREFIX), HCCL_TEAM_WORKSPACE_TAG_PREFIX) == 0,
+        HCCL_ERROR("[HcclCommMemReg]memTag[%s] uses reserved team workspace prefix[%s]",
+            memTag, HCCL_TEAM_WORKSPACE_TAG_PREFIX), HCCL_E_PARA);
+    CHK_PRT_RET(memTagStr.compare(0, strlen(HCCL_TEAM_USERMEM_TAG_PREFIX), HCCL_TEAM_USERMEM_TAG_PREFIX) == 0,
+        HCCL_ERROR("[HcclCommMemReg]memTag[%s] uses reserved team usermem prefix[%s]",
+            memTag, HCCL_TEAM_USERMEM_TAG_PREFIX), HCCL_E_PARA);
     CHK_PRT_RET(mem == nullptr,   HCCL_ERROR("[HcclCommMemReg]mem is null"), HCCL_E_PARA);
     CHK_PRT_RET(memHandle == nullptr, HCCL_ERROR("[HcclCommMemReg]memHandle is null"), HCCL_E_PARA);
     CHK_PRT_RET((mem->type != COMM_MEM_TYPE_DEVICE) && (mem->type != COMM_MEM_TYPE_HOST),
