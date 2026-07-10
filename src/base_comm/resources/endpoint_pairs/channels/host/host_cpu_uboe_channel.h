@@ -11,7 +11,7 @@
 #define HOST_CPU_UBOE_CHANNEL_H
 
 #include <mutex>
-
+#include <atomic>
 #include "../channel.h"
 #include "enum_factory.h"
 #include "hccl_common.h"
@@ -70,11 +70,11 @@ private:
 
    // 数据面write
     HcclResult UrmaPostJettySendWr(urma_opcode_t opcode, void *dst, const void *src, uint64_t len);
-    HcclResult GetRemoteSeg(const void *addr, const size_t size, std::vector<u64> &segs) const;
-    HcclResult GetLocSeg(const void *addr, const size_t size, std::vector<u64> &segs) const;
+    HcclResult GetRemoteSeg(const void *addr, const size_t size, u64 &segs) const;
+    HcclResult GetLocSeg(const void *addr, const size_t size, u64 &segs) const;
     HcclResult GetSplitNum(uint64_t len, uint64_t maxJettyWrDataLen, uint64_t &splitNum);
     HcclResult GetLocalAndRemoteSeg(urma_opcode_t opcode, void *dst, const void *src, uint64_t len,
-        std::vector<u64> &localSegs, std::vector<u64> &remoteSegs);
+        u64 &localSegs, u64 &remoteSegs);
 
     // 入参
     EndpointHandle endpointHandle_;
@@ -90,14 +90,17 @@ private:
     Hccl::Socket *socket_{nullptr};
     const Hccl::SocketConfig *socketConfig_{nullptr};
 
-    bool fenceFlag{false};
-    uint32_t wqeNum{0};
+    std::atomic<bool> fenceFlag{false};
+    std::atomic<uint32_t> wqeNum_{0};
+    std::atomic<bool> fenceInProgress_{false}; 
 
     RdmaHandle rdmaHandle_{};
     std::unique_ptr<HostCpuUboeConnection> connection_;
     Hccl::ExchangeUbConnDto rmtConnDto_;
-    std::vector<std::shared_ptr<Hccl::LocalUbRmaBuffer>> localRmaBuffers_;
+    
+    std::vector<std::shared_ptr<Hccl::LocalRdmaRmaBuffer>> localRmaBuffers_;
     std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>> remoteRmaBuffers_;
+
     uint32_t devicePhyId_{0};
     // 数据面
     uint64_t maxWriteSize_{1 * 1024 * 1024};
