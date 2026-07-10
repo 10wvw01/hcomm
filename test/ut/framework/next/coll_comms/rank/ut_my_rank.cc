@@ -608,6 +608,91 @@ TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMems_MemNumNull_Expect_E_PTR)
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
+TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_Normal_Expect_SUCCESS)
+{
+    MOCKER(hcomm::ChannelProcess::ChannelGetRemoteMems)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    ChannelHandle channel = 0x12345;
+    CommMem* remoteMem = nullptr;
+    uint32_t memNum = 0;
+    std::vector<std::string> memTags;
+    HcclResult ret = myRank.ChannelGetRemoteMems(channel, &memNum, &remoteMem, memTags);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_RemoteMemNull_Expect_E_PTR)
+{
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    ChannelHandle channel = 0x12345;
+    uint32_t memNum = 0;
+    std::vector<std::string> memTags;
+    HcclResult ret = myRank.ChannelGetRemoteMems(channel, &memNum, nullptr, memTags);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_MemNumNull_Expect_E_PTR)
+{
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    ChannelHandle channel = 0x12345;
+    CommMem* remoteMem = nullptr;
+    std::vector<std::string> memTags;
+    HcclResult ret = myRank.ChannelGetRemoteMems(channel, nullptr, &remoteMem, memTags);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_ReturnsTags_Expect_CopiedToVector)
+{
+    CommMem remoteMems[2] = {};
+    char tag0[] = "ut_remote_tag";
+    char* rawTags[2] = {tag0, nullptr};
+    uint32_t expectMemNum = 2;
+    CommMem* expectRemoteMem = remoteMems;
+    char** expectTags = rawTags;
+    MOCKER(hcomm::ChannelProcess::ChannelGetRemoteMems)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&expectMemNum), outBoundP(&expectRemoteMem), outBoundP(&expectTags))
+        .will(returnValue(HCCL_SUCCESS));
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    ChannelHandle channel = 0x12345;
+    CommMem* remoteMem = nullptr;
+    uint32_t memNum = 0;
+    std::vector<std::string> memTags;
+    HcclResult ret = myRank.ChannelGetRemoteMems(channel, &memNum, &remoteMem, memTags);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ASSERT_EQ(memNum, 2U);
+    ASSERT_EQ(memTags.size(), 2U);
+    EXPECT_EQ(memTags[0], std::string("ut_remote_tag"));
+    EXPECT_EQ(memTags[1], std::string());
+}
+
 TEST_F(MyRankTest, Ut_ChannelDescHccl2Hcomm_When_UbcCtp_Sets_CommDomainQos_FromCommConfig)
 {
     CommConfig commConfig("ut");
