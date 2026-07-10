@@ -59,7 +59,7 @@ public:
     static HcclResult PreAllocChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
         HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine);
     static HcclResult PreAllocAicpuChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
-        HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine);
+        HcommChannelDesc *channelDescs, uint32_t channelNum);
     static HcclResult LaunchAicpuKernel(const ChannelHandle *channelList, uint32_t listNum,
         CommEngine engine, const HcommChannelDesc *channelDescs, aclrtBinHandle binHandle);
     static HcclResult FillAivDevEntities(const ChannelHandle *channelList, uint32_t listNum,

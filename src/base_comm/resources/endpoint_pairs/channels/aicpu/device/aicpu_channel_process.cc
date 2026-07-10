@@ -12,6 +12,7 @@
 #include "dev_aicpu_ts_channel_mgr.h"
 #include "aicpu_res_package_helper.h"
 #include "../channel.h"
+#include "aicpu_ts_channel_helper.h"
 
 #include "adapter_rts_common.h"
 #include "log.h"
@@ -82,6 +83,7 @@ HcclResult AicpuChannelProcess::InitUrmaChannel(HcclChannelUrmaRes *commParam)
             auto **ctxList = reinterpret_cast<HcommAicpuChannelCtx**>(commParam->ctxList);
             ctxList[index]->abiHeader.version = HCOMM_AICPU_CHANNEL_CTX_VERSION;
             ctxList[index]->abiHeader.magicWord = HCOMM_AICPU_CHANNEL_CTX_MAGIC_WORD;
+            ctxList[index]->abiHeader.size = sizeof(HcommAicpuChannelCtx);
             ctxList[index]->deviceChannel = reinterpret_cast<void*>(channelHandle);
         } else {
             ChannelHandle* channelList = reinterpret_cast<ChannelHandle*>(commParam->channelList);
@@ -152,6 +154,7 @@ HcclResult CreateSingleHcommChannel(DevAicpuTsChannelMgr &mgr, void *dp, u64 sz,
         auto **ctxList = reinterpret_cast<HcommAicpuChannelCtx**>(commParam->ctxList);
         ctxList[index]->abiHeader.version = HCOMM_AICPU_CHANNEL_CTX_VERSION;
         ctxList[index]->abiHeader.magicWord = HCOMM_AICPU_CHANNEL_CTX_MAGIC_WORD;
+        ctxList[index]->abiHeader.size = sizeof(HcommAicpuChannelCtx);
         ctxList[index]->deviceChannel = reinterpret_cast<void*>(h);
     } else {
         channelList[index] = h;
