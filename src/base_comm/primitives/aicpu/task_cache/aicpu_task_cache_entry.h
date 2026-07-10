@@ -377,10 +377,9 @@ inline HcclResult AicpuTaskCacheEntry::RefreshTaskAddr_(uint32_t& addrLow, uint3
 
     // 校验memIdx
     const uint32_t memIdx = addrRefreshInfo.memIdx;
-    CHK_PRT_RET(memIdx >= cachedBaseAddrs_.size() || memIdx >= cachedMemSizes_.size() || memIdx >= count,
-        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshTaskAddr_] memIdx[%u] >= cachedBaseAddrs_.size[%u] / "
-            "cachedMemSizes_.size[%u] / count[%u]",
-            memIdx, cachedBaseAddrs_.size(), cachedMemSizes_.size(), count),
+    CHK_PRT_RET(memIdx >= cachedMemSizes_.size() || memIdx >= count,
+        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshTaskAddr_] memIdx[%u] >= cachedMemSizes_.size[%u] / count[%u]", memIdx,
+            cachedMemSizes_.size(), count),
         HCCL_E_INTERNAL);
 
     // 校验memSize
@@ -394,14 +393,9 @@ inline HcclResult AicpuTaskCacheEntry::RefreshTaskAddr_(uint32_t& addrLow, uint3
     AicpuTaskCacheEntry::SplitUint64ToUint32(newAddr, addrHigh, addrLow);
 
     HCCL_INFO("[AicpuTaskCacheEntry][RefreshTaskAddr_] refresh addr[0x%016llx] in memRange[0x%016llx, 0x%016llx] "
-        "to newAddr[0x%016llx] in newMemRange[0x%016llx, 0x%016llx]",
-        addr, cachedBaseAddrs_[memIdx], cachedBaseAddrs_[memIdx] + cachedMemSizes_[memIdx],
-        newAddr, baseAddrs[memIdx], baseAddrs[memIdx] + memSizes[memIdx]);
-
-    // 注意: 如果需要刷新地址, 刷新后的地址一定不是0
-    CHK_PRT_RET(newAddr == 0,
-        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshTaskAddr_] newAddr[0x%016llx] is 0", newAddr),
-        HCCL_E_INTERNAL);
+              "to newAddr[0x%016llx] in newMemRange[0x%016llx, 0x%016llx]",
+        addr, addr - addrRefreshInfo.offset, addr - addrRefreshInfo.offset + cachedMemSizes_[memIdx], newAddr,
+        baseAddrs[memIdx], baseAddrs[memIdx] + memSizes[memIdx]);
 
     // 按需返回newAddr
     if (refreshedAddr != nullptr) {
