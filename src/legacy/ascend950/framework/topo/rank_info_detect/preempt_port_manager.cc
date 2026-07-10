@@ -139,7 +139,7 @@ void PreemptPortManager::ReleasePreempt(IpPortRef& portRef, const std::shared_pt
 {
     std::string ipAddr(listenSocket->GetLocalIp().GetIpStr());
     u32 port = listenSocket->GetListenPort();
-    HCCL_INFO("[PreemptPortManager::%s] releasing socket, ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
+    HCCL_INFO("[PreemptPortManager::%s] mayuanye-releasing socket, ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
 
     bool isListening = IsAlreadyListening(portRef, ipAddr, port);
     // 释放的端口并非正在抢占的端口
@@ -166,7 +166,7 @@ void PreemptPortManager::ReleasePreempt(IpPortRef& portRef, const std::shared_pt
 
     // 如果端口的计数归零，则不再抢占该端口
     portRef.erase(ipAddr);
-    HCCL_INFO("[PreemptPortManager::%s] release preemption of socket on ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
+    HCCL_INFO("[PreemptPortManager::%s] mayuanye-release preemption of socket on ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
 }
 
 bool PreemptPortManager::IsAlreadyListening(const IpPortRef& ipPortRef, const std::string &ipAddr, const u32 port)
