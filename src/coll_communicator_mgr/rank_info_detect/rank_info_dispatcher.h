@@ -37,7 +37,6 @@ public:
         size_t bodyLen         = 0;           // the whole data length
         size_t bodySended      = 0;           // the data have sended
         void *data;                           // data pointer
-        bool firstSendFlag_    =  true;
  
         bool Send(std::shared_ptr<Socket> socket);
         bool SendHeader(std::shared_ptr<Socket> socket);
@@ -107,6 +106,6 @@ private:
     std::atomic<bool> stop_{false};
     std::condition_variable wakeManager_;
 };
-} // namespace hccl
+} // namespace Hccl
 
 #endif /* TOPOINFO_EXCHANGE_DISPATCHER_H */

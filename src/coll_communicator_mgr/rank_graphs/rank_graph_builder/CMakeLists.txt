@@ -12,8 +12,6 @@ set(src_list
     ${CMAKE_CURRENT_SOURCE_DIR}/detour_rules.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/detour_service.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/rank_graph_builder.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/rank_graph_builder_bridge.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/rank_graph_builder_provider.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/updater_for_64_plus_1.cc
 )
 
@@ -32,6 +30,7 @@ set(rank_graph_builder_include_dirs
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
         ${src_list}
+        ${CMAKE_CURRENT_SOURCE_DIR}/rank_graph_builder_provider.cc
     )
     target_include_directories(hcomm PRIVATE ${rank_graph_builder_include_dirs})
 endif()

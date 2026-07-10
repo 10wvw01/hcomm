@@ -17,7 +17,7 @@
 #include "root_handle_v2.h"
 #include "hccp_peer_manager.h"
 #include "orion_adapter_rts.h"
-#include "../../legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
+#include "preempt_port_manager.h"
 #include "host_socket_handle_manager.h"
 #include "adapter_error_manager_pub.h"
 
@@ -280,7 +280,10 @@ void RankInfoDetectService::FailedConnectionAgentIdString(u32 rankSize)
 
     for (u32 i = 0; i < rankSize; i++) {
         if (!connectedRank[i]) {
-            failedAgentIdList_ += std::to_string(i) + ',';
+            if (!failedAgentIdList_.empty()) {
+                failedAgentIdList_ += ',';
+            }
+            failedAgentIdList_ += std::to_string(i);
         }
     }
 

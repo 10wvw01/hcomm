@@ -55,7 +55,6 @@ private:
     bool RecvRemoteAgentId(SocketAgent &connSocketAgent, std::string &agentId);
     bool RecvRemoteRankSize(SocketAgent &connSocketAgent, u32 &rankSize);
     void RecvRankInfoMsg(SocketAgent &connSocketAgent, vector<char> &rankInfoMsg);
-    void SendRankTable(Socket *connSocket);
     void SortRankTable();
     void ParseRankTable(vector<char> &rankInfoMsg);
 
@@ -68,7 +67,6 @@ private:
     bool VerifyRemoteRankSize(u32 &previousRankSize, u32 remoteRankSize) const;
 
     // DFX相关方法
-    void DisplayConnectedRank(const std::map<std::string, std::shared_ptr<Socket>> &connectSockets);
     void DisplayConnectingStatus(u32 totalSockets, u32 waitSockets);
     void DisplayConnectedRanks();
 };

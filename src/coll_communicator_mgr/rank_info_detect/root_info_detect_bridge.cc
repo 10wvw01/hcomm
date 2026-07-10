@@ -10,6 +10,8 @@
 
 #include "root_info_detect_bridge.h"
 
+#include "log.h"
+
 namespace Hccl {
 namespace {
 RootInfoDetectBridge &BridgeSlot()
@@ -24,7 +26,12 @@ HcclResult RegisterRootInfoDetectBridge(const RootInfoDetectBridge &bridge)
     if (bridge.getRootInfo == nullptr || bridge.detectRankTable == nullptr) {
         return HCCL_E_PTR;
     }
-    BridgeSlot() = bridge;
+    auto &registeredBridge = BridgeSlot();
+    if (registeredBridge.getRootInfo != nullptr || registeredBridge.detectRankTable != nullptr) {
+        HCCL_ERROR("[%s] RootInfoDetect bridge has already been registered.", __func__);
+        return HCCL_E_INTERNAL;
+    }
+    registeredBridge = bridge;
     return HCCL_SUCCESS;
 }
 

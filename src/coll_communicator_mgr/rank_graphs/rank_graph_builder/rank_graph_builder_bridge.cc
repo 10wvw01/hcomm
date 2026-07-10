@@ -10,6 +10,8 @@
 
 #include "rank_graph_builder_bridge.h"
 
+#include "log.h"
+
 namespace Hccl {
 namespace {
 RankGraphBuilderBridge &BridgeSlot()
@@ -25,7 +27,13 @@ HcclResult RegisterRankGraphBuilderBridge(const RankGraphBuilderBridge &bridge)
         bridge.destroyRankGraph == nullptr) {
         return HCCL_E_PTR;
     }
-    BridgeSlot() = bridge;
+    auto &registeredBridge = BridgeSlot();
+    if (registeredBridge.buildFromString != nullptr || registeredBridge.buildFromRankTable != nullptr ||
+        registeredBridge.recoverBuild != nullptr || registeredBridge.destroyRankGraph != nullptr) {
+        HCCL_ERROR("[%s] RankGraphBuilder bridge has already been registered.", __func__);
+        return HCCL_E_INTERNAL;
+    }
+    registeredBridge = bridge;
     return HCCL_SUCCESS;
 }
 

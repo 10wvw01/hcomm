@@ -11,6 +11,7 @@
 #include "detour_rules.h"
 
 namespace Hccl {
+namespace {
 
 /*
     2P节点间链路规划:
@@ -133,6 +134,8 @@ const std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalI
         {7, {{1, {4}}}},
         {7, {{3, {6}}}},
         {7, {{5, {0}}}}};
+
+} // namespace
 
 const std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalId>>> &GetDetour2PTable01()
 {

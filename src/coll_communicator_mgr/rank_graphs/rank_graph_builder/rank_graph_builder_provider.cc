@@ -46,17 +46,23 @@ HcclResult FillBuildResult(RankGraphBuilder &rankGraphBuilder, std::unique_ptr<R
     }
 
     result.rankGraph = MakeSharedRankGraph(std::move(rankGraph));
-    result.rankTableInfo = *rankTableInfo;
+    result.rankTableInfo = std::move(*rankTableInfo);
     result.topoInfo = *topoInfo;
     return HCCL_SUCCESS;
+}
+
+template <typename BuildFunc>
+HcclResult BuildRankGraph(BuildFunc &&buildFunc, RankGraphBuildResult &result)
+{
+    RankGraphBuilder rankGraphBuilder;
+    return FillBuildResult(rankGraphBuilder, buildFunc(rankGraphBuilder), result);
 }
 
 template <typename BuildFunc>
 HcclResult RunBuild(const char *funcName, BuildFunc &&buildFunc, RankGraphBuildResult &result)
 {
     try {
-        RankGraphBuilder rankGraphBuilder;
-        return FillBuildResult(rankGraphBuilder, buildFunc(rankGraphBuilder), result);
+        return BuildRankGraph(buildFunc, result);
     } catch (HcclException &e) {
         HCCL_ERROR("[%s] failed: %s", funcName, e.what());
         return e.GetErrorCode();
@@ -72,14 +78,14 @@ HcclResult RunBuild(const char *funcName, BuildFunc &&buildFunc, RankGraphBuildR
 HcclResult BuildFromStringImpl(const std::string &rankTable, const std::string &topoPath, RankId myRank,
     RankGraphBuildResult &result)
 {
-    return RunBuild(__func__,
+    return BuildRankGraph(
         [&](RankGraphBuilder &rankGraphBuilder) { return rankGraphBuilder.Build(rankTable, topoPath, myRank); }, result);
 }
 
 HcclResult BuildFromRankTableImpl(const RankTableInfo &rankTable, const std::string &topoPath, RankId myRank,
     RankGraphBuildResult &result)
 {
-    return RunBuild(__func__,
+    return BuildRankGraph(
         [&](RankGraphBuilder &rankGraphBuilder) { return rankGraphBuilder.Build(rankTable, topoPath, myRank); }, result);
 }
 
@@ -103,7 +109,10 @@ const RankGraphBuilderBridge RANK_GRAPH_BUILDER_BRIDGE = {
 struct RankGraphBuilderBridgeRegistrar {
     RankGraphBuilderBridgeRegistrar()
     {
-        (void)RegisterRankGraphBuilderBridge(RANK_GRAPH_BUILDER_BRIDGE);
+        HcclResult ret = RegisterRankGraphBuilderBridge(RANK_GRAPH_BUILDER_BRIDGE);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s] register RankGraphBuilder bridge failed, ret[%d].", __func__, static_cast<int>(ret));
+        }
     }
 };
 

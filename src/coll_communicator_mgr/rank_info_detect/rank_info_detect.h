@@ -31,7 +31,7 @@ const u32 RANKINFO_DETECT_SERVER_STATUS_ERROR = 2;
 class RankInfoDetect {
 public:
     RankInfoDetect();
-    ~RankInfoDetect();
+    ~RankInfoDetect() = default;
 
     void SetupServer(HcclRootHandleV2 &rootHandle);
     void SetupAgent(u32 rankSize, u32 rankId, const HcclRootHandleV2 &rootHandle);
@@ -57,7 +57,7 @@ private:
     void                    GetRootHandle(HcclRootHandleV2 &rootHandle);
     SocketHandle            GetHostSocketHandle();
 
-    static UniversalConcurrentMap<u32, volatile u32> g_detectServerStatus_;
+    static UniversalConcurrentMap<u32, u32> g_detectServerStatus_;
 };
 
 } // namespace Hccl

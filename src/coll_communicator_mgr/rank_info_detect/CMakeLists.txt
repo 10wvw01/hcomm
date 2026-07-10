@@ -15,6 +15,7 @@ set(rootinfo_detect_sources
     bootstrap_ip.cc
     rank_info_dispatcher.cc
     socket_agent.cc
+    whitelist.cc
 )
 
 set(rootinfo_detect_legacy_sources
