@@ -502,7 +502,7 @@ TEST_F(TestChannelProcess, Ut_ChannelGetStatus_When_MixReadyAndInit_Return_HCCL_
     EXPECT_EQ(ret, HCCL_E_AGAIN);
 }
 
-// statusList 已预标记 FAILED 的通道被 continue 跳过，不再获取状态
+// statusList 已预标记 FAILED 的通道被 continue 跳过，不再获取状态，但计入 failCount
 TEST_F(TestChannelProcess, Ut_ChannelGetStatus_When_StatusListPreMarkedFailed_SkipGetStatus)
 {
     auto chReady = std::make_shared<FakeStatusChannel>(hcomm::ChannelStatus::READY);
@@ -515,8 +515,8 @@ TEST_F(TestChannelProcess, Ut_ChannelGetStatus_When_StatusListPreMarkedFailed_Sk
     MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = hcomm::ChannelProcess::ChannelGetStatus(channelList, 2, statusList);
-    // 被跳过的通道不计入 readyCount/failCnt，故 readyCount+failCnt=1 < 2，返回 HCCL_E_AGAIN
-    EXPECT_EQ(ret, HCCL_E_AGAIN);
+    // 被跳过的通道计入 failCount，故 readyCount(1)+failCount(1)=2 == listNum，且非全 READY，返回 HCCL_E_NETWORK
+    EXPECT_EQ(ret, HCCL_E_NETWORK);
     // 被跳过通道的状态保持预标记值不变
     EXPECT_EQ(statusList[1], static_cast<int32_t>(hcomm::ChannelStatus::FAILED));
     // 第一个通道状态被刷新为 READY
