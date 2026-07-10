@@ -879,10 +879,8 @@ void CheckFilePath(const string &filePath)
 void CheckRdmaTimeout(const u32 &timeout)
 {
     // HCCL_RDMA_TIMEOUT 合法范围为：[0, 31]，超出31按照0进行处理，表示永不超时
-    if (timeout < EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MIN) {
-        THROW<InvalidParamsException>(StringFormat("env[HCCL_RDMA_TIMEOUT] is invalid, value is %u, should be [%u, %u]",
-            timeout, EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MIN, EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MAX));
-    }
+    // 此处为空实现，原因为非法值在 Str2T<u32> 里面已经处理
+    (void)timeout;
 }
 
 /*-------------------------- post process functions -------------------------*/
