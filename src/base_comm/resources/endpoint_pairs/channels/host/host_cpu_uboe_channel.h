@@ -47,14 +47,8 @@ public:
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
 
-    HcclResult Clean() override 
-    {
-        return HCCL_SUCCESS;
-    }
-    HcclResult Resume() override
-    {
-        return HCCL_SUCCESS;
-    }
+    HcclResult Clean() override;
+    HcclResult Resume() override;
 
 private:
     HcclResult ParseInputParam();
@@ -96,25 +90,19 @@ private:
     Hccl::Socket *socket_{nullptr};
     const Hccl::SocketConfig *socketConfig_{nullptr};
 
-    struct PortAggregationCtx
-    {
-        bool fenceFlag{false};
-        uint32_t wqeNum{0};
+    bool fenceFlag{false};
+    uint32_t wqeNum{0};
 
-        RdmaHandle rdmaHandle_{};
-        std::unique_ptr<HostCpuUboeConnection> connection_;
-        Hccl::ExchangeUbConnDto rmtConnDto_;
-    };
-    
-    std::vector<PortAggregationCtx> portCtxs_;
-    std::vector<std::shared_ptr<Hccl::LocalUbAggregatedRmaBuffer>> localRmaBuffers_;
-    std::vector<std::unique_ptr<Hccl::RemoteUbAggregatedRmaBuffer>> remoteRmaBuffers_;
+    RdmaHandle rdmaHandle_{};
+    std::unique_ptr<HostCpuUboeConnection> connection_;
+    Hccl::ExchangeUbConnDto rmtConnDto_;
+    std::vector<std::shared_ptr<Hccl::LocalUbRmaBuffer>> localRmaBuffers_;
+    std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>> remoteRmaBuffers_;
     uint32_t devicePhyId_{0};
     // 数据面
     uint64_t maxWriteSize_{1 * 1024 * 1024};
     uint64_t maxReadSize_{1 * 1024 * 1024};
     std::mutex fenceMutex_;
-    uint8_t nextPortIdx_{0};
 };
 
 } // namespace hcomm

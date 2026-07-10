@@ -476,6 +476,11 @@ int RsUbApiInit(void)
     pthread_mutex_lock(&gUrmaInitLock);
     if (!gUrmaInitFlag) {
         ret = RsUrmaInit(NULL);
+        if (ret != 0) {
+            pthread_mutex_unlock(&gUrmaInitLock);
+            hccp_err("RsUrmaInit failed! ret=[%d]", ret);
+            return ret;
+        }
         gUrmaInitFlag = true;
     }
     pthread_mutex_unlock(&gUrmaInitLock);

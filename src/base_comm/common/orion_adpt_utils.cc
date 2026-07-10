@@ -38,7 +38,7 @@ const char *CommAddrTypeToStr(CommAddrType type)
 
 HcclResult CommAddrToIpAddress(const CommAddr &commAddr, Hccl::IpAddress &ipAddr)
 {
-    if (commAddr.type != COMM_ADDR_TYPE_IP_V4 && commAddr.type != COMM_ADDR_TYPE_IP_V6 && commAddr.type != COMM_ADDR_TYPE_EID && commAddr.type != COMM_ADDR_TYPE_MULTI_PORT) {
+    if (commAddr.type != COMM_ADDR_TYPE_IP_V4 && commAddr.type != COMM_ADDR_TYPE_IP_V6 && commAddr.type != COMM_ADDR_TYPE_EID) {
         if (commAddr.type == COMM_ADDR_TYPE_ID || commAddr.type == COMM_ADDR_TYPE_RESERVED) {
             HCCL_ERROR("[%s] failed, comm address type[%d][%s] is not supported.", __func__, commAddr.type,
                 CommAddrTypeToStr(commAddr.type));
@@ -53,28 +53,16 @@ HcclResult CommAddrToIpAddress(const CommAddr &commAddr, Hccl::IpAddress &ipAddr
     int32_t family = AF_INET6;
     if (commAddr.type == COMM_ADDR_TYPE_IP_V4) {
         binAddr.addr = commAddr.addr;
-        family = AF_INET;
+        int32_t family = AF_INET;
         ipAddr = Hccl::IpAddress(binAddr, family);
         return HCCL_SUCCESS;
     }
 
-    if (commAddr.type == COMM_ADDR_TYPE_EID) {
+    if (commAddr.type == COMM_ADDR_TYPE_EID){
         Hccl::Eid inputEid;
         s32 sret = memcpy_s(inputEid.raw, Hccl::URMA_EID_LEN, commAddr.eid, Hccl::URMA_EID_LEN);
         CHK_PRT_RET(sret != EOK, HCCL_ERROR("memcpy failed. errorno[%d]:", sret), HCCL_E_MEMORY);
         ipAddr = Hccl::IpAddress(inputEid);
-        return HCCL_SUCCESS;
-    }
-
-    if (commAddr.type == COMM_ADDR_TYPE_MULTI_PORT) {
-        if (commAddr.portsAddr.family != AF_INET && commAddr.portsAddr.family != AF_INET6) {
-            HCCL_ERROR("[%s] failed, ports address family[%d] is not supported.", __func__, commAddr.portsAddr.family);
-            return HCCL_E_NOT_SUPPORT;
-        }
-        
-        s32 sret = memcpy_s(&binAddr, sizeof(Hccl::BinaryAddr), &commAddr.portsAddr.linkAddr, sizeof(Hccl::BinaryAddr));
-        CHK_PRT_RET(sret != EOK, HCCL_ERROR("memcpy failed. errorno[%d]:", sret), HCCL_E_MEMORY);
-        ipAddr = Hccl::IpAddress(binAddr, commAddr.portsAddr.family);
         return HCCL_SUCCESS;
     }
 

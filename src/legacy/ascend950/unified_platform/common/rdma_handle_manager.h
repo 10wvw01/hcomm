@@ -59,6 +59,7 @@ public:
 
     HcclResult GetEidByIpv4Addr(const IpAddress& addr, IpAddress& eidAddr);
     void UboeIpv4ToEid(const IpAddress& ipV4Address, IpAddress& eidAddress, u32 devPhyId);
+    HcclResult GetEidByHostIpAddr(const IpAddress& hostIpAddr, IpAddress& eidAddr);
 private:
     std::mutex managerMutex;
     std::atomic<bool> destroyed{false};
