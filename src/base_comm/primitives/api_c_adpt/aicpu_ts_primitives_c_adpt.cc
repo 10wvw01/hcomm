@@ -433,10 +433,9 @@ int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
         __func__, thread, channel, dst, src, len);
 
-    CHK_RET(UnwrapChannelHandle(channel));
-
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
+    CHK_RET(UnwrapChannelHandle(channel));
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -479,10 +478,9 @@ int32_t HcommWriteReduceOnThread(ThreadHandle thread, ChannelHandle channel, voi
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
         __func__, thread, channel, dst, src, count, dataType, reduceOp);
 
-    CHK_RET(UnwrapChannelHandle(channel));
-
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
+    CHK_RET(UnwrapChannelHandle(channel));
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -533,10 +531,9 @@ int32_t HcommWriteReduceOnThread(ThreadHandle thread, ChannelHandle channel, voi
 HcclResult CommWriteReduceWithNotify(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src,
     uint64_t count, HcommDataType dataType, HcommReduceOp reduceOp, uint32_t remoteNotifyIdx)
 {
-    CHK_RET(UnwrapChannelHandle(channel));
-
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
+    CHK_RET(UnwrapChannelHandle(channel));
     AddThread(thread);
     CHK_PRT_RET((IsSupportReduce(dataType, reduceOp) == false), HCCL_ERROR("[%s] Not support reduce, "
         "dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d]", __func__, dst, src, count, dataType, reduceOp), HCCL_E_PARA);
@@ -557,10 +554,9 @@ int32_t HcommWriteWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel,
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu], remoteNotifyIdx[%u].",
         __func__, thread, channel, dst, src, len, remoteNotifyIdx);
 
-    CHK_RET(UnwrapChannelHandle(channel));
-
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
+    CHK_RET(UnwrapChannelHandle(channel));
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -603,13 +599,13 @@ int32_t HcommWriteWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel,
 int32_t HcommWriteReduceWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel, void *dst,
     const void *src, uint64_t count, HcommDataType dataType, HcommReduceOp reduceOp, uint32_t remoteNotifyIdx)
 {
+    CHK_PTR_NULL(dst);
+    CHK_PTR_NULL(src);
     CHK_RET(UnwrapChannelHandle(channel));
 
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d], remoteNotifyIdx[%u].", 
         __func__, thread, channel, dst, src, count, dataType, reduceOp, remoteNotifyIdx);
 
-    CHK_PTR_NULL(dst);
-    CHK_PTR_NULL(src);
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -653,13 +649,13 @@ int32_t HcommWriteReduceWithNotifyOnThread(ThreadHandle thread, ChannelHandle ch
 
 int32_t HcommReadOnThread(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
+    CHK_PTR_NULL(dst);
+    CHK_PTR_NULL(src);
     CHK_RET(UnwrapChannelHandle(channel));
 
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
         __func__, thread, channel, dst, src, len);
 
-    CHK_PTR_NULL(dst);
-    CHK_PTR_NULL(src);
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -699,13 +695,13 @@ int32_t HcommReadOnThread(ThreadHandle thread, ChannelHandle channel, void *dst,
 int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src,
     uint64_t count, HcommDataType dataType, HcommReduceOp reduceOp)
 {
+    CHK_PTR_NULL(dst);
+    CHK_PTR_NULL(src);
     CHK_RET(UnwrapChannelHandle(channel));
 
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
         __func__, thread, channel, dst, src, count, dataType, reduceOp);
 
-    CHK_PTR_NULL(dst);
-    CHK_PTR_NULL(src);
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -756,12 +752,12 @@ int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void
 int32_t HcommBatchTransferOnThread(ThreadHandle thread, ChannelHandle channel,
     const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum)
 {
+    CHK_PTR_NULL(transferDescs);
     CHK_RET(UnwrapChannelHandle(channel));
 
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], transferDescNum[%u].",
         __func__, thread, channel, transferDescNum);
 
-    CHK_PTR_NULL(transferDescs);
     CHK_PRT_RET(transferDescNum == 0,
         HCCL_ERROR("[%s] transferDescNum is 0.", __func__), HCCL_E_PARA);
 
