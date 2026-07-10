@@ -259,8 +259,6 @@ public:
 class CompletedEvent : public CcuVirRes {
 public:
     explicit CompletedEvent(CcuRepContext *context = nullptr);
-    void SetMask(uint32_t compeletedMask);
-    uint32_t mask{1};
 };
 
 };     // namespace CcuRep
