@@ -175,6 +175,46 @@ protected:
     u8  mockSq[AC_SQE_SIZE * AC_SQE_MAX_CNT]{0};
 };
 
+namespace {
+constexpr u64 TEST_LOC_BASE = 0x100000;
+constexpr u64 TEST_RMT_BASE = 0x200000;
+constexpr u64 TEST_FRAGMENT_SIZE = 16 * 1024;
+
+std::vector<RmaBufferLite> g_batchLoc;
+std::vector<Buffer> g_batchRmt;
+std::vector<BaseTransportLiteImpl::TransferOp> g_batchOps;
+std::vector<uint32_t> g_batchNotifyIdxs;
+
+void CaptureBatchTransferAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt,
+    const std::vector<BaseTransportLiteImpl::TransferOp> &transferOps, const std::vector<uint32_t> &notifyIdxs,
+    const StreamLite &stream)
+{
+    (void)stream;
+    g_batchLoc = loc;
+    g_batchRmt = rmt;
+    g_batchOps = transferOps;
+    g_batchNotifyIdxs = notifyIdxs;
+}
+
+HcommBatchTransferDesc BuildWriteDesc(u64 locAddr, u64 rmtAddr, u64 len)
+{
+    HcommBatchTransferDesc desc{};
+    desc.transType = HCOMM_TRANSFER_TYPE_WRITE;
+    desc.transferInfo.write.src = reinterpret_cast<void *>(locAddr);
+    desc.transferInfo.write.dst = reinterpret_cast<void *>(rmtAddr);
+    desc.transferInfo.write.len = len;
+    return desc;
+}
+
+void ResetCapturedBatchTransfer()
+{
+    g_batchLoc.clear();
+    g_batchRmt.clear();
+    g_batchOps.clear();
+    g_batchNotifyIdxs.clear();
+}
+} // namespace
+
 
 TEST_F(UbTransportLiteImplTest, construct_test)
 {
@@ -250,4 +290,87 @@ TEST_F(UbTransportLiteImplTest, construct_test)
     RmtRmaBufSliceLite rmtRmaBufferLite(100, 200, 300, 400, 500, UINT32_MAX);
     transportLite.BatchOneSidedRead({locRmaBufferLite}, {rmtRmaBufferLite}, stream);
     transportLite.BatchOneSidedWrite({locRmaBufferLite}, {rmtRmaBufferLite}, stream);
+}
+
+TEST_F(UbTransportLiteImplTest, Ut_ExecuteBatchTransfer_When_FourContinuous16KWriteDescs_Expect_MergedToOne64KDesc)
+{
+    std::vector<char> uniqueId;
+    UbTransportLiteImpl transport(uniqueId);
+    constexpr u64 totalSize = 4 * TEST_FRAGMENT_SIZE;
+    transport.locBufferMap.emplace(TEST_LOC_BASE,
+        UbTransportLiteImpl::LocUbBufLite{TEST_LOC_BASE, totalSize, 11, 12});
+    transport.rmtBufferMap.emplace(TEST_RMT_BASE,
+        UbTransportLiteImpl::RmtUbBufLite{TEST_RMT_BASE, totalSize, 21, 22, UINT32_MAX});
+
+    std::vector<HcommBatchTransferDesc> descs;
+    for (u64 i = 0; i < 4; ++i) {
+        descs.push_back(BuildWriteDesc(TEST_LOC_BASE + i * TEST_FRAGMENT_SIZE,
+            TEST_RMT_BASE + i * TEST_FRAGMENT_SIZE, TEST_FRAGMENT_SIZE));
+    }
+    StreamLite stream(1, 1, 1, 1);
+    ResetCapturedBatchTransfer();
+    MOCKER_CPP(&UbTransportLiteImpl::BatchTransferAll).stubs().will(invoke(CaptureBatchTransferAll));
+
+    EXPECT_EQ(transport.ExecuteBatchTransfer(&stream, descs.data(), descs.size()), HCCL_SUCCESS);
+    ASSERT_EQ(g_batchLoc.size(), 1U);
+    ASSERT_EQ(g_batchRmt.size(), 1U);
+    ASSERT_EQ(g_batchOps.size(), 1U);
+    ASSERT_EQ(g_batchNotifyIdxs.size(), 1U);
+    EXPECT_EQ(g_batchLoc[0].GetAddr(), TEST_LOC_BASE);
+    EXPECT_EQ(g_batchLoc[0].GetSize(), totalSize);
+    EXPECT_EQ(g_batchLoc[0].GetTokenId(), 11U);
+    EXPECT_EQ(g_batchRmt[0].GetAddr(), TEST_RMT_BASE);
+    EXPECT_EQ(g_batchRmt[0].GetSize(), totalSize);
+    EXPECT_EQ(g_batchOps[0].transType, TransferType::WRITE);
+}
+
+TEST_F(UbTransportLiteImplTest, Ut_ExecuteBatchTransfer_When_WriteAddressesAreNotContinuous_Expect_NotMerged)
+{
+    std::vector<char> uniqueId;
+    UbTransportLiteImpl transport(uniqueId);
+    constexpr u64 bufferSize = 3 * TEST_FRAGMENT_SIZE;
+    transport.locBufferMap.emplace(TEST_LOC_BASE,
+        UbTransportLiteImpl::LocUbBufLite{TEST_LOC_BASE, bufferSize, 11, 12});
+    transport.rmtBufferMap.emplace(TEST_RMT_BASE,
+        UbTransportLiteImpl::RmtUbBufLite{TEST_RMT_BASE, bufferSize, 21, 22, UINT32_MAX});
+
+    std::vector<HcommBatchTransferDesc> descs{
+        BuildWriteDesc(TEST_LOC_BASE, TEST_RMT_BASE, TEST_FRAGMENT_SIZE),
+        BuildWriteDesc(TEST_LOC_BASE + 2 * TEST_FRAGMENT_SIZE, TEST_RMT_BASE + 2 * TEST_FRAGMENT_SIZE,
+            TEST_FRAGMENT_SIZE)};
+    StreamLite stream(1, 1, 1, 1);
+    ResetCapturedBatchTransfer();
+    MOCKER_CPP(&UbTransportLiteImpl::BatchTransferAll).stubs().will(invoke(CaptureBatchTransferAll));
+
+    EXPECT_EQ(transport.ExecuteBatchTransfer(&stream, descs.data(), descs.size()), HCCL_SUCCESS);
+    ASSERT_EQ(g_batchLoc.size(), 2U);
+    ASSERT_EQ(g_batchRmt.size(), 2U);
+    EXPECT_EQ(g_batchLoc[0].GetSize(), TEST_FRAGMENT_SIZE);
+    EXPECT_EQ(g_batchLoc[1].GetSize(), TEST_FRAGMENT_SIZE);
+}
+
+TEST_F(UbTransportLiteImplTest, Ut_ExecuteBatchTransfer_When_ContinuousWriteDescsCrossBufferBoundary_Expect_NotMerged)
+{
+    std::vector<char> uniqueId;
+    UbTransportLiteImpl transport(uniqueId);
+    transport.locBufferMap.emplace(TEST_LOC_BASE,
+        UbTransportLiteImpl::LocUbBufLite{TEST_LOC_BASE, TEST_FRAGMENT_SIZE, 11, 12});
+    transport.locBufferMap.emplace(TEST_LOC_BASE + TEST_FRAGMENT_SIZE,
+        UbTransportLiteImpl::LocUbBufLite{TEST_LOC_BASE + TEST_FRAGMENT_SIZE, TEST_FRAGMENT_SIZE, 13, 14});
+    transport.rmtBufferMap.emplace(TEST_RMT_BASE,
+        UbTransportLiteImpl::RmtUbBufLite{TEST_RMT_BASE, TEST_FRAGMENT_SIZE, 21, 22, UINT32_MAX});
+    transport.rmtBufferMap.emplace(TEST_RMT_BASE + TEST_FRAGMENT_SIZE,
+        UbTransportLiteImpl::RmtUbBufLite{TEST_RMT_BASE + TEST_FRAGMENT_SIZE, TEST_FRAGMENT_SIZE, 23, 24, UINT32_MAX});
+
+    std::vector<HcommBatchTransferDesc> descs{
+        BuildWriteDesc(TEST_LOC_BASE, TEST_RMT_BASE, TEST_FRAGMENT_SIZE),
+        BuildWriteDesc(TEST_LOC_BASE + TEST_FRAGMENT_SIZE, TEST_RMT_BASE + TEST_FRAGMENT_SIZE, TEST_FRAGMENT_SIZE)};
+    StreamLite stream(1, 1, 1, 1);
+    ResetCapturedBatchTransfer();
+    MOCKER_CPP(&UbTransportLiteImpl::BatchTransferAll).stubs().will(invoke(CaptureBatchTransferAll));
+
+    EXPECT_EQ(transport.ExecuteBatchTransfer(&stream, descs.data(), descs.size()), HCCL_SUCCESS);
+    ASSERT_EQ(g_batchLoc.size(), 2U);
+    EXPECT_EQ(g_batchLoc[0].GetTokenId(), 11U);
+    EXPECT_EQ(g_batchLoc[1].GetTokenId(), 13U);
 }
