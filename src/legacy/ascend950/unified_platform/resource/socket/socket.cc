@@ -436,7 +436,7 @@ void Socket::ConnectAsync()
     socketStatus = SocketStatus::CONNECT_STARTING;
 }
 
-void Socket::SendAsync(const u8 *sendBuf, u32 size)
+void Socket::SendAsync(const void *sendBuf, u32 size)
 {
     if (!sendBuf) {
         THROW<SocketException>(StringFormat("[Socket][%s] failed to send, "
@@ -463,7 +463,7 @@ void Socket::SendAsync(const u8 *sendBuf, u32 size)
     sendSize = 0;
     totalSendSize = 0;
     sendLeftSize = size;
-    sendDataBuff = static_cast<void *>(const_cast<u8 *>(sendBuf));
+    sendDataBuff = const_cast<void *>(sendBuf);
 
     reqHandle = HrtRaSocketSendAsync(fdHandle, sendDataBuff, sendLeftSize, sendSize);
     HCCL_INFO("[Socket][%s] reqHandle[%llu] start to send size[%u], [%s].",
@@ -473,7 +473,7 @@ void Socket::SendAsync(const u8 *sendBuf, u32 size)
     socketStatus = SocketStatus::SENDING;
 }
 
-void Socket::RecvAsync(u8 *recvBuf, u32 size)
+void Socket::RecvAsync(void *recvBuf, u32 size)
 {
     if (!recvBuf) {
         THROW<SocketException>(StringFormat("[Socket][%s] failed to recv, "
@@ -500,7 +500,7 @@ void Socket::RecvAsync(u8 *recvBuf, u32 size)
     recvSize = 0;
     totalRecvSize = 0;
     recvLeftSize = size;
-    recvDataBuff = static_cast<void *>(recvBuf);
+    recvDataBuff = recvBuf;
 
     reqHandle = HrtRaSocketRecvAsync(fdHandle, recvDataBuff, recvLeftSize, recvSize);
     HCCL_INFO("[Socket][%s] reqHandle[%llu] start to recv size[%u], [%s].",

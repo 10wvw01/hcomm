@@ -50,19 +50,18 @@ public:
     FakeSocket(Hccl::SocketStatus status = Hccl::SocketStatus::OK) :
         Hccl::Socket(nullptr, Hccl::IpAddress(), 0, Hccl::IpAddress(), "fake", Hccl::SocketRole::SERVER, Hccl::NicType::DEVICE_NIC_TYPE),
         status_(status) {}
-    void SendAsync(const u8 *sendBuf, u32 size) { sent_.insert(sent_.end(), sendBuf, sendBuf + size); }
-    void RecvAsync(u8 *recvBuf, u32 size) {
+    void SendAsync(const void *sendBuf, u32 size) { sent_.insert(sent_.end(), static_cast<const u8 *>(sendBuf), static_cast<const u8 *>(sendBuf) + size); }
+    void RecvAsync(void *recvBuf, u32 size) {
         // If we previously recorded sent bytes, echo them back to the receiver so
         // higher-level unpacking (EID/Conn/Buffer) sees sensible data instead of all zeros.
         if (recvBuf && size) {
             if (!sent_.empty()) {
                 u32 copySize = static_cast<u32>(std::min<size_t>(sent_.size(), static_cast<size_t>(size)));
                 memcpy(recvBuf, sent_.data(), copySize);
-                if (copySize < size) std::memset(recvBuf + copySize, 0, size - copySize);
+                if (copySize < size) std::memset(static_cast<u8 *>(recvBuf) + copySize, 0, size - copySize);
                 // remove echoed bytes so subsequent RecvAsync calls progress
                 sent_.erase(sent_.begin(), sent_.begin() + copySize);
             } else {
-                // no data available yet -> return zeros
                 std::memset(recvBuf, 0, size);
             }
         }
@@ -165,16 +164,16 @@ TEST_F(AicpuTsUboeChannelTest, Ut_GetNotifyNum_Returns_Value) {
 
 // Test-local stubs for Socket async APIs. These will be used with MOCKER_CPP to intercept
 // calls to Socket::SendAsync and Socket::RecvAsync inside the state-machine test.
-static void stub_Socket_SendAsync(Hccl::Socket *self, const u8 *sendBuf, u32 size)
+static void stub_Socket_SendAsync(Hccl::Socket *self, const void *sendBuf, u32 size)
 {
     if (!self || !sendBuf || size == 0) return;
     auto *fs = dynamic_cast<FakeSocket *>(self);
     if (fs) {
-        fs->sent_.insert(fs->sent_.end(), sendBuf, sendBuf + size);
+        fs->sent_.insert(fs->sent_.end(), static_cast<const u8 *>(sendBuf), static_cast<const u8 *>(sendBuf) + size);
     }
 }
 
-static void stub_Socket_RecvAsync(Hccl::Socket *self, u8 *recvBuf, u32 size)
+static void stub_Socket_RecvAsync(Hccl::Socket *self, void *recvBuf, u32 size)
 {
     if (!self || !recvBuf || size == 0) return;
     auto *fs = dynamic_cast<FakeSocket *>(self);
@@ -182,12 +181,11 @@ static void stub_Socket_RecvAsync(Hccl::Socket *self, u8 *recvBuf, u32 size)
         if (!fs->sent_.empty()) {
             u32 copySize = static_cast<u32>(std::min<size_t>(fs->sent_.size(), static_cast<size_t>(size)));
             memcpy(recvBuf, fs->sent_.data(), copySize);
-            if (copySize < size) std::memset(recvBuf + copySize, 0, size - copySize);
+            if (copySize < size) std::memset(static_cast<u8 *>(recvBuf) + copySize, 0, size - copySize);
             fs->sent_.erase(fs->sent_.begin(), fs->sent_.begin() + copySize);
             return;
         }
     }
-    // no data available -> zero fill
     std::memset(recvBuf, 0, size);
 }
 
@@ -534,8 +532,8 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_BufferVecTempEmpty_Expect_R
     ch.socket_ = nullptr;
 }
 
-static void StubSendAsync(Hccl::Socket *, const u8 *, u32) {}
-static void StubRecvAsync(Hccl::Socket *, u8 *, u32) {}
+static void StubSendAsync(Hccl::Socket *, const void *, u32) {}
+static void StubRecvAsync(Hccl::Socket *, void *, u32) {}
 
 TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_CheckSocketStatusTimeout_Expect_ReturnTimeout)
 {
@@ -554,11 +552,11 @@ TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_CheckSocketStatusTimeout_Ex
         HcclResult(AicpuTsUboeChannel::*)(std::vector<std::shared_ptr<Hccl::Buffer>>&))
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const void *, u32))
         .stubs()
         .with(mockcpp::any(), mockcpp::any())
         .will(invoke(StubSendAsync));
-    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
+    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(void *, u32))
         .stubs()
         .with(mockcpp::any(), mockcpp::any())
         .will(invoke(StubRecvAsync));

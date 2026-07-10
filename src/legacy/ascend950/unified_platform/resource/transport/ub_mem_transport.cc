@@ -579,7 +579,7 @@ HcclResult UbMemTransport::SendDataSize()
     if (isHost_) {
         ret = socket->Send(&sendSize, sizeof(sendSize));
     } else {
-        socket->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+        socket->SendAsync(&sendSize, sizeof(sendSize));
         ret = true;
     }
     if (!ret) {
@@ -599,7 +599,7 @@ HcclResult UbMemTransport::RecvDataSize()
     if (isHost_) {
         ret = socket->Recv(&exchangeDataSize, sizeof(exchangeDataSize));
     } else {
-        socket->RecvAsync(reinterpret_cast<u8 *>(&exchangeDataSize), sizeof(exchangeDataSize));
+        socket->RecvAsync(&exchangeDataSize, sizeof(exchangeDataSize));
         ret = true;
     }
     if (!ret) {
@@ -618,7 +618,7 @@ HcclResult UbMemTransport::SendExchangeData()
     if (isHost_) {
         ret = socket->Send(sendData.data(), sendData.size());
     } else {
-        socket->SendAsync(reinterpret_cast<u8 *>(sendData.data()), sendData.size());
+        socket->SendAsync(sendData.data(), sendData.size());
         ret = true;
     }
     if (!ret) {
@@ -637,7 +637,7 @@ HcclResult UbMemTransport::RecvExchangeData()
     if (isHost_) {
         ret = socket->Recv(recvData.data(), recvData.size());
     } else {
-        socket->RecvAsync(reinterpret_cast<u8 *>(recvData.data()), recvData.size());
+        socket->RecvAsync(recvData.data(), recvData.size());
         ret = true;
     }
     if (!ret) {
@@ -838,7 +838,7 @@ HcclResult UbMemTransport::SendFinish()
     if (isHost_) {
         ret = socket->Send(sendFinishMsg.data(), FINISH_MSG_SIZE);
     } else {
-        socket->SendAsync(reinterpret_cast<u8 *>(sendFinishMsg.data()), FINISH_MSG_SIZE);
+        socket->SendAsync(sendFinishMsg.data(), FINISH_MSG_SIZE);
         ret = true;
     }
     if (!ret) {
@@ -857,7 +857,7 @@ HcclResult UbMemTransport::RecvFinish()
     if (isHost_) {
         ret = socket->Recv(recvFinishMsg.data(), FINISH_MSG_SIZE);
     } else {
-        socket->RecvAsync(reinterpret_cast<u8 *>(recvFinishMsg.data()), FINISH_MSG_SIZE);
+        socket->RecvAsync(recvFinishMsg.data(), FINISH_MSG_SIZE);
         ret = true;
     }
     if (!ret) {
@@ -1094,7 +1094,7 @@ HcclResult UbMemTransport::UpdateMemInfo(std::vector<LocalRmaBuffer *> &bufferVe
             BufferVecPack(sendStream, bufferVecTemp);
             sendStream.Dump(sendData);
             u32 sendSize = sendData.size();
-            socket->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+            socket->SendAsync(&sendSize, sizeof(sendSize));
             HCCL_INFO("[UbMemTransport][UpdateMemInfo] Send size[%u] of data success. [%zu] bytes sent.",
                 sendSize, sizeof(sendSize));
             HcclResult result = CheckSocketStatus("SendDataSize");

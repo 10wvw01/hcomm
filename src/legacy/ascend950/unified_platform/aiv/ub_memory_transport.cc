@@ -123,7 +123,7 @@ void UbMemoryTransport::SendMemInfo()
 
     std::vector<char> data;
     binaryStream.Dump(data);
-    socket->SendAsync(reinterpret_cast<u8 *>(&data[0]), data.size());
+    socket->SendAsync(data.data(), data.size());
     exchangeDataSize = data.size();
     HCCL_INFO("[%s] finished", __func__);
 }
@@ -138,7 +138,7 @@ void UbMemoryTransport::HandshakeMsgPack(BinaryStream &binaryStream)
 void UbMemoryTransport::RecvMemInfo()
 {
     recvDataMsg.resize(exchangeDataSize);
-    socket->RecvAsync(reinterpret_cast<u8 *>(&recvDataMsg[0]), recvDataMsg.size());
+    socket->RecvAsync(recvDataMsg.data(), recvDataMsg.size());
     HCCL_INFO("recv data, size=%llu, data=%s", recvDataMsg.size(), Bytes2hex(recvDataMsg.data(), recvDataMsg.size()).c_str());
 }
 
