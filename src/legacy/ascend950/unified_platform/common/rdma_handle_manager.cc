@@ -310,10 +310,11 @@ void RdmaHandleManager::DestroyAll()
     netWorkModeMap.clear();
 }
 
-HcclResult GetEidByAnyEidInfo(s32 deviceLogicId, const HrtDevEidInfo& eidInfo, const IpAddress& ipV4Address, IpAddress& eidAddress)
+HcclResult GetEidByAnyEidInfo(s32 deviceLogicId, const HrtDevEidInfo& eidInfo, const IpAddress& ipV4Address, 
+    IpAddress& eidAddress, HrtNetworkMode networkMode = HrtNetworkMode::HDC)
 {
     // 根据eidInfo初始化rdmaHandle
-    HrtRaUbCtxInitParam in(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(deviceLogicId), eidInfo.ipAddress);
+    HrtRaUbCtxInitParam in(networkMode, HrtGetDevicePhyIdByIndex(deviceLogicId), eidInfo.ipAddress);
     RdmaHandle rdmaHandle = HrtRaUbCtxInit(in);
 
     // 调用ra_get_eid_by_ip转换ipAddress为eid
@@ -366,6 +367,38 @@ void RdmaHandleManager::UboeIpv4ToEid(const IpAddress& ipV4Address, IpAddress& e
         }
     }
     HCCL_WARNING("[RdmaHandleManager::%s] Get EidInfo failed, deviceLogicId=%d", __func__, deviceLogicId);
+}
+
+HcclResult RdmaHandleManager::GetEidByHostIpAddr(const IpAddress& hostIpAddr, IpAddress& eidAddr)
+{
+    HCCL_INFO("[GetEidByHostIpAddr] begin, hostIpAddr[%s]", hostIpAddr.Describe().c_str());
+    auto it = uboeIpv4EidMap.find(hostIpAddr);
+    if (it != uboeIpv4EidMap.end()) {
+        eidAddr = it->second;
+        HCCL_INFO("[GetEidByHostIpAddr] uboeIpv4EidMap find, eidAddr[%s]", it->second.Describe().c_str());
+        return HCCL_SUCCESS;
+    }
+
+    s32 deviceLogicId = HrtGetDevice();
+    HRaInfo                      info(HrtNetworkMode::PEER, HrtGetDevicePhyIdByIndex(deviceLogicId));
+    vector<HrtDevEidInfo> eidInfoList =  HrtRaGetDevEidInfoList(info);
+    if (eidInfoList.empty()) {
+        HCCL_WARNING("[RdmaHandleManager::%s] Get EidInfoList empty, deviceLogicId=%d", __func__, deviceLogicId);
+        return HCCL_E_NOT_FOUND;
+    }
+    HCCL_INFO("[RdmaHandleManager::%s] Get EidInfo success, deviceLogicId=%d, eidInfo size=%u",
+        __func__, deviceLogicId, eidInfoList.size());
+
+    for (const auto& eidInfo : eidInfoList) {
+        if (GetEidByAnyEidInfo(deviceLogicId, eidInfo, hostIpAddr, eidAddr, HrtNetworkMode::PEER) == HCCL_SUCCESS) {
+            // 存储eid到AddressInfo
+            HCCL_INFO("[GetEidByHostIpAddr] success, eidAddr[%s]", eidAddr.Describe().c_str());
+            uboeIpv4EidMap.insert(std::make_pair(hostIpAddr, eidAddr));
+            return HCCL_SUCCESS;
+        }
+    }
+    HCCL_WARNING("[RdmaHandleManager::%s] Get EidInfo failed, deviceLogicId=%d", __func__, deviceLogicId);
+    return HCCL_E_NOT_FOUND;
 }
 
 HcclResult RdmaHandleManager::GetEidByIpv4Addr(const IpAddress& addr, IpAddress& eidAddr)

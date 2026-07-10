@@ -24,12 +24,13 @@ class CpuUboeEndpoint : public Endpoint {
 public:
     explicit CpuUboeEndpoint(const EndpointDesc &endpointDesc);
 
-    ~CpuUboeEndpoint() override = default;
+    ~CpuUboeEndpoint() noexcept override;
 
     HcclResult Init() override;
 
     HcclResult ServerSocketListen(const uint32_t port) override;
     HcclResult ServerSocketStopListen(const uint32_t port) override;
+    HcclResult ServerSocketGetListenPort(uint32_t *port) override;
 
     HcclResult RegisterMemory(HcommMem mem, const char *memTag, void **memHandle) override;
     HcclResult UnregisterMemory(void *memHandle) override;
@@ -39,9 +40,11 @@ public:
     HcclResult GetAllMemHandles(void **memHandles, uint32_t *memHandleNum) override;
 
 private:
-    uint8_t GetPortNumFromEndpointDesc() const;
-    HcclResult GetPortAddressByPortIdx(uint8_t idx, Hccl::IpAddress &ipAddr) const;
-    HcclResult GetLinkAddress(Hccl::IpAddress &ipAddr) const;
+    HcclResult QueryNetDevNameByCommAddr(std::string &name) const;
+    HcclResult GetEidByCommAddr(Hccl::IpAddress &ipAddr) const;
+
+    std::mutex portMutex_;
+    u32 dynamicPort_{Hccl::HCCL_INVALID_PORT};
 };
 
 } // namespace hcomm

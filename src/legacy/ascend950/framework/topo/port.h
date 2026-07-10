@@ -169,8 +169,7 @@ class DevNetPortType : public BasePortType {
 public:
     DevNetPortType(ConnectProtoType proto) : BasePortType(PortDeploymentType::DEV_NET)
     {
-        if (proto != ConnectProtoType::TCP && proto != ConnectProtoType::RDMA &&
-            proto != ConnectProtoType::UB && proto != ConnectProtoType::UBOE) {
+        if (proto != ConnectProtoType::TCP && proto != ConnectProtoType::RDMA && proto != ConnectProtoType::UB) {
             THROW<InvalidParamsException>(StringFormat("DevNetPortType::DevNetPortType proto invalid"));
         }
         proto_ = proto;

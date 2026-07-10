@@ -15,11 +15,8 @@
 #include "urma_endpoint.h"
 #include "ub_mem_endpoint.h"
 #include "uboe_endpoint.h"
-<<<<<<< HEAD
 #include "ubg_endpoint.h"
-=======
 #include "cpu_uboe_endpoint.h"
->>>>>>> 1aa6d623 (Uboe 控制面 Endpoint 适配)
 #include "cpu_urma_endpoint.h"
 #include "aicputs_hccs_endpoint.h"
 #include "hccp_nda.h"
@@ -59,25 +56,6 @@ static bool IsSupported(const EndpointDesc &endpointDesc)
 Endpoint::Endpoint(const EndpointDesc &endpointDesc)
 {
     endpointDesc_ = endpointDesc;
-}
-
-uint8_t Endpoint::GetPortNum() const
-{
-    return portNum_;
-}
-
-void *Endpoint::GetRdmaHandleByPortIdx(uint8_t idx)
-{
-    if (idx >= portNum_) {
-        HCCL_ERROR("[%s] invalid port id[%u], portNum[%u].", __func__, idx, portNum_);
-        return nullptr;
-    }
-
-    if (idx >= ctxHandleList_.size()) {
-        HCCL_ERROR("[%s] invalid ctxHandleList size[%zu], port id[%u].", __func__, ctxHandleList_.size(), idx);
-        return nullptr;
-    }
-    return ctxHandleList_[idx];
 }
 
 HcclResult Endpoint::CreateEndpoint(const EndpointDesc &endpointDesc, std::unique_ptr<Endpoint> &endpointPtr)
