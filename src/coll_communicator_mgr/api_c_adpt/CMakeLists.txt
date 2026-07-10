@@ -17,6 +17,7 @@ set(src_list
     exchange_info_c_adpt.cc
     coll_comm_profiling.cc
     coll_comm_rank_graph_a_adpt.cc
+    coll_comm_team_c_adpt.cc
 )
 
 if(TARGET hcomm)
