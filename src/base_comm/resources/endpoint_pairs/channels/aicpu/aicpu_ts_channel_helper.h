@@ -79,6 +79,10 @@ inline HcclResult UnwrapChannelHandle(ChannelHandle &handle)
     const auto *ctx = reinterpret_cast<const HcommAicpuChannelCtx *>(static_cast<uintptr_t>(handle));
     if (ctx->abiHeader.version == HCOMM_AICPU_CHANNEL_CTX_VERSION
         && ctx->abiHeader.magicWord == HCOMM_AICPU_CHANNEL_CTX_MAGIC_WORD) {
+        if (ctx->deviceChannel == nullptr) {
+            HCCL_ERROR("[%s] ctx deviceChannel is null.", __func__);
+            return HCCL_E_INTERNAL;
+        }
         handle = reinterpret_cast<ChannelHandle>(ctx->deviceChannel);
     }
     return HCCL_SUCCESS;
