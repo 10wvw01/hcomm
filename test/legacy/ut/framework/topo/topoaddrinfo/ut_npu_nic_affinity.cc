@@ -947,15 +947,16 @@ TEST_F(NpuNicAffinityTest, MultiGroupUbAffinity)
       "</system>\n");
 
     /* 每个 NPU 应从自己的亲和组中分配到 NIC，且取到正确的 IP */
+    /* 去重后 8 个 NIC 各占一个 nicIdx，全局游标逐一分配 */
     const char *expectedIps[8] = {
-        "10.0.0.1",  // phyId 0 → 组内 ens0f0 或 ens1f0
-        "10.0.0.2",  // phyId 1 → 组内 ens1f0 或 ens0f0
-        "10.0.0.3",  // phyId 2 → 组内 ens0f1 或 ens1f1
-        "10.0.0.3",  // phyId 3 → 组内 ens0f1 或 ens1f1
-        "10.0.1.1",  // phyId 4 → 组内 ens0f2 或 ens1f2
-        "10.0.1.2",  // phyId 5 → 组内 ens1f2 或 ens0f2
-        "10.0.1.3",  // phyId 6 → 组内 ens0f3 或 ens1f3
-        "10.0.1.3",  // phyId 7 → 组内 ens0f3 或 ens1f3
+        "10.0.0.1",  // NPU0 → ens0f0
+        "10.0.0.2",  // NPU1 → ens1f0
+        "10.0.0.3",  // NPU2 → ens0f1
+        "10.0.0.4",  // NPU3 → ens1f1
+        "10.0.1.1",  // NPU4 → ens0f2
+        "10.0.1.2",  // NPU5 → ens1f2
+        "10.0.1.3",  // NPU6 → ens0f3
+        "10.0.1.4",  // NPU7 → ens1f3
     };
     for (int i = 0; i < 8; i++) {
         char ip[64] = {0};

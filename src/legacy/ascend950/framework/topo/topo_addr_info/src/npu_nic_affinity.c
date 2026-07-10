@@ -204,12 +204,22 @@ static void HandleNetTag(const TagEntry *e, GroupCtx *ctx)
     if (info == NULL) {
         return;
     }
-    unsigned int nicIdx = *ctx->nicCount;
-    if (nicIdx >= MAX_HCA_COUNT) {
-        return;
+    /* 去重：同名 NIC 只保留一个 nicIdx，所有引用它的组共用同一索引 */
+    unsigned int curCnt = *ctx->nicCount;
+    unsigned int nicIdx = 0;
+    for (; nicIdx < curCnt; nicIdx++) {
+        if (strcmp(info->nicNames[nicIdx], name) == 0) {
+            break;
+        }
     }
-    if (strcpy_s(info->nicNames[nicIdx], sizeof(info->nicNames[0]), name) != 0) {
-        return;
+    if (nicIdx >= curCnt) {
+        if (nicIdx >= MAX_HCA_COUNT) {
+            return;
+        }
+        if (strcpy_s(info->nicNames[nicIdx], sizeof(info->nicNames[0]), name) != 0) {
+            return;
+        }
+        (*ctx->nicCount)++;
     }
     unsigned int gIdx = *ctx->curGroupIdx;
     if (gIdx >= MAX_GROUP_CNT) {
@@ -221,7 +231,6 @@ static void HandleNetTag(const TagEntry *e, GroupCtx *ctx)
         group->nicIdx[g] = nicIdx;
         group->nicCnt = g + 1;
     }
-    (*ctx->nicCount)++;
 }
 
 static int BuildAffinityGroups(const TagEntry *tags, unsigned int tagCount, XmlInfo *info)
