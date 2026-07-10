@@ -29,29 +29,8 @@
 #include "topo_common_types.h"
 #include "virtual_topo.h"
 
-static const uint32_t HCOMM_AICPU_CHANNEL_CTX_MAGIC_WORD = 0x0fcf0f4fU;
-static const uint32_t HCOMM_AICPU_CHANNEL_CTX_VERSION   = 1U;
+class AicpuTsChannelHelper;
 
-typedef struct {
-    CommAbiHeader abiHeader{HCOMM_AICPU_CHANNEL_CTX_VERSION, HCOMM_AICPU_CHANNEL_CTX_MAGIC_WORD};
-    CommEngine engine{COMM_ENGINE_RESERVED};
-    CommProtocol protocol{COMM_PROTOCOL_RESERVED};
-    void *deviceChannel{nullptr};
-} HcommAicpuChannelCtx;
-
-inline HcclResult UnwrapChannelHandle(ChannelHandle &handle)
-{
-    if (handle == 0) {
-        HCCL_ERROR("[%s] handle is 0.", __func__);
-        return HCCL_E_PTR;
-    }
-    const auto *ctx = reinterpret_cast<const HcommAicpuChannelCtx *>(static_cast<uintptr_t>(handle));
-    if (ctx->abiHeader.version == HCOMM_AICPU_CHANNEL_CTX_VERSION &&
-        ctx->abiHeader.magicWord == HCOMM_AICPU_CHANNEL_CTX_MAGIC_WORD) {
-        handle = reinterpret_cast<ChannelHandle>(ctx->deviceChannel);
-    }
-    return HCCL_SUCCESS;
-}
 namespace hcomm {
 
 MAKE_ENUM(ChannelStatus, INIT, SOCKET_OK, SOCKET_TIMEOUT, READY, FAILED)
@@ -149,8 +128,7 @@ public:
                                     HcommChannelDesc channelDesc,
                                     std::shared_ptr<Channel>& out);
 
-    void SetChannelCtxMem(std::shared_ptr<hccl::DeviceMem> mem) { channelCtxMem_ = std::move(mem); }
-    void *GetChannelCtxPtr() const { return channelCtxMem_ ? channelCtxMem_->ptr() : nullptr; }
+    virtual AicpuTsChannelHelper *GetAicpuTsHelper() { return nullptr; }
 
     bool IsDeviceEntityReady() const { return deviceEntityReady_; }
     void SetDeviceEntityReady() { deviceEntityReady_ = true; }
@@ -161,7 +139,6 @@ protected:
     HcommChannelKind channelKind_{HcommChannelKind::INVALID};
     CommEngine engine_{COMM_ENGINE_RESERVED};
     std::vector<std::shared_ptr<hccl::DeviceMem>> ptrArrayDevMems_{};
-    std::shared_ptr<hccl::DeviceMem> channelCtxMem_;
     bool deviceEntityReady_{false};
 };
 

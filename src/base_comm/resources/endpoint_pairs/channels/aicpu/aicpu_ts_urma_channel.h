@@ -15,6 +15,7 @@
 #include <memory>
 #include <vector>
 #include "../channel.h"
+#include "aicpu_ts_channel_helper.h"
 #include "../../sockets/socket_mgr.h"
 
 // Orion
@@ -54,7 +55,10 @@ public:
     HcclResult ChannelFence() override;
 
 
+    AicpuTsChannelHelper *GetAicpuTsHelper() override { return &aicpuTsHelper_; }
+
 private:
+    AicpuTsChannelHelper aicpuTsHelper_;
     HcclResult ParseInputParam();
     HcclResult StartListen();
     HcclResult BuildSocket();

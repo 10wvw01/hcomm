@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 #include "../channel.h"
+#include "aicpu_ts_channel_helper.h"
 #include "hccl_dispatcher_ctx.h"
 #include "hccl_socket.h"
 #include "transport_pub.h"
@@ -48,7 +49,10 @@ public:
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
 
+    AicpuTsChannelHelper *GetAicpuTsHelper() override { return &aicpuTsHelper_; }
+
 private:
+    AicpuTsChannelHelper aicpuTsHelper_;
     /** Owns res / local+remote RoceMemDetails arrays as separate device allocations for AICPU kernel blob. */
     struct AicpuTsRoceChannelMem {
         hccl::DeviceMem resAlloc{};

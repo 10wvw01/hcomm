@@ -15,6 +15,8 @@
 #include "exception_handler.h"
 #include "channel_param.h"
 #include "channel.h"
+#include "aicpu_ts_channel_helper.h"
+#include "aiv_channel_helper.h"
 #include "aicpu_ts_urma_channel.h"
 #include "aicpu_ts_uboe_channel.h"
 #include "aicpu_ts_ubg_channel.h"
@@ -232,7 +234,7 @@ HcclResult ChannelProcess::GetChannelsInfo(const ChannelHandle *channelList, uin
             HCCL_RUN_WARNING("[%s] FAILED, channel idx[%u], status[%d]", __func__, i, statusList[i]);
         }
     }
-    HCCL_INFO("[%s] SUCCESS.", __func__);
+    HCCL_DEBUG("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
 
@@ -363,29 +365,6 @@ static HcclResult LaunchKernel(const HcclChannelUrmaRes &channelParam, aclrtBinH
     return LaunchKernelDeviceParam(channelParam, binHandle, kernelName);
 }
 
-HcclResult TryFillCtxList(ChannelHandle *hostChannelHandles, u32 listNum,
-    const hccl::DeviceMem &deviceChannelList, void *&outCtxList, bool &isCtxMode)
-{
-    auto *firstCh = reinterpret_cast<Channel *>(hostChannelHandles[0]);
-    isCtxMode = (firstCh != nullptr && firstCh->GetChannelCtxPtr() != nullptr);
-    if (!isCtxMode) {
-        return HCCL_SUCCESS;
-    }
-    std::vector<void*> ctxVec(listNum);
-    for (u32 i = 0; i < listNum; i++) {
-        ctxVec[i] = reinterpret_cast<Channel *>(hostChannelHandles[i])->GetChannelCtxPtr();
-    }
-    HcclResult ret = hrtMemSyncCopy(deviceChannelList.ptr(), listNum * sizeof(void *),
-        ctxVec.data(), listNum * sizeof(void *),
-        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[TryFillCtxList] hrtMemSyncCopy failed, ret[%d]", ret);
-        return ret;
-    }
-    outCtxList = deviceChannelList.ptr();
-    return HCCL_SUCCESS;
-}
-
 HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
     HcommChannelDesc* hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle,
     const std::string &kernelName, bool needProfiling)
@@ -456,7 +435,7 @@ HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandl
 
     // ctx模式：检测channel是否预分配了ctx，复用deviceChannelList填ctx指针，跳过D2H
     bool isCtxMode = false;
-    CHK_RET(TryFillCtxList(hostChannelHandles, listNum, deviceChannelList, channelParam.ctxList, isCtxMode));
+    CHK_RET(AicpuTsChannelHelper::TryFillCtxList(hostChannelHandles, listNum, deviceChannelList, channelParam.ctxList, isCtxMode));
 
     // profiling信息
     hccl::DeviceMem remoteRankList = hccl::DeviceMem::alloc(listNum * sizeof(u32));
@@ -586,7 +565,7 @@ HcclResult ChannelProcess::LaunchCommonChannelKernel(ChannelHandle *channelHandl
 
     // ctx模式：检测channel是否预分配了ctx，复用deviceChannelList填ctx指针，跳过D2H
     bool isCtxMode = false;
-    CHK_RET(TryFillCtxList(hostChannelHandles, listNum, deviceChannelList, channelParam.ctxList, isCtxMode));
+    CHK_RET(AicpuTsChannelHelper::TryFillCtxList(hostChannelHandles, listNum, deviceChannelList, channelParam.ctxList, isCtxMode));
 
     CHK_RET(LaunchKernelDeviceParam(channelParam, binHandle, "RunAicpuChannelInitV3"));
 
@@ -618,157 +597,25 @@ HcclResult ChannelProcess::LaunchChannelKernel(ChannelHandle *channelHandles,
     return LaunchCommonChannelKernel(channelHandles, hostChannelHandles, listNum, ch->GetChannelKind(), binHandle);
 }
 
-HcclResult ChannelProcess::PreAllocAicpuChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
+HcclResult ChannelProcess::PrepareUserChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
     HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine)
 {
     CHK_PTR_NULL(targetChannels);
     CHK_PTR_NULL(userChannels);
     CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]", __func__, channelNum), HCCL_E_PARA);
 
-    for (uint32_t i = 0; i < channelNum; i++) {
-        auto ctxMem = std::make_shared<hccl::DeviceMem>(
-            hccl::DeviceMem::alloc(sizeof(HcommAicpuChannelCtx)));
-        CHK_PTR_NULL(ctxMem->ptr());
-
-        userChannels[i] = reinterpret_cast<ChannelHandle>(ctxMem->ptr());
-
-        auto *channel = reinterpret_cast<Channel *>(targetChannels[i]);
-        CHK_PTR_NULL(channel);
-        channel->SetChannelCtxMem(ctxMem);
-
-        HCCL_INFO("[%s] channel[%u] pre-alloc aicpu ctx success, ctxPtr[%p]", __func__, i, ctxMem->ptr());
-    }
-
-    CHK_RET(FillChannelD2HMap(userChannels, targetChannels, channelNum));
-    return HCCL_SUCCESS;
-}
-
-HcclResult ChannelProcess::PreAllocChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
-    HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine)
-{
-    CHK_PTR_NULL(targetChannels);
-    CHK_PTR_NULL(userChannels);
-    CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]", __func__, channelNum), HCCL_E_PARA);
-
+    HCCL_INFO("[%s] engine[%s], channelNum[%u].", __func__,
+        GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum);
     if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
-        CHK_RET(PreAllocAicpuChannels(targetChannels, userChannels, channelDescs, channelNum, engine));
+        CHK_RET(AicpuTsChannelHelper::PreAllocChannels(targetChannels, userChannels, channelDescs, channelNum));
     } else if (engine == COMM_ENGINE_AIV) {
-        bool needD2HMap = false;
-        for (uint32_t i = 0; i < channelNum; i++) {
-            CommProtocol protocol = channelDescs[i].remoteEndpoint.protocol;
-
-            if (protocol == COMM_PROTOCOL_ROCE) {
-                needD2HMap = true;
-                auto *channel = reinterpret_cast<AicpuTsRoceChannelV2 *>(targetChannels[i]);
-                CHK_PTR_NULL(channel);
-                CHK_RET(channel->PreAllocDevChannelEntity(&userChannels[i]));
-                HCCL_INFO("[%s] channel[%u] pre-alloc dev entity success, devEntityPtr[%p]",
-                    __func__, i, reinterpret_cast<void *>(static_cast<uintptr_t>(userChannels[i])));
-            } else if (protocol == COMM_PROTOCOL_UBC_CTP || protocol == COMM_PROTOCOL_UBC_TP) {
-                needD2HMap = true;
-                auto *channel = reinterpret_cast<AivUrmaChannel *>(targetChannels[i]);
-                CHK_PTR_NULL(channel);
-
-                void *devChannelEntity = nullptr;
-                HcclResult ret = channel->PreAllocChannelEntityToDevice(&devChannelEntity);
-                CHK_PRT_RET(ret != HCCL_SUCCESS,
-                    HCCL_ERROR("[%s] channel[%u] PreAllocChannelEntityToDevice failed, ret[%d]", __func__, i, ret), ret);
-                CHK_PTR_NULL(devChannelEntity);
-                userChannels[i] = static_cast<ChannelHandle>(reinterpret_cast<uintptr_t>(devChannelEntity));
-                HCCL_INFO("[%s] channel[%u] pre-alloc dev entity success, devEntityPtr[%p]",
-                    __func__, i, reinterpret_cast<void *>(static_cast<uintptr_t>(userChannels[i])));
-            } else {
-                userChannels[i] = targetChannels[i];
-                HCCL_INFO("[%s] AIV engine channel protocol not supported pre-alloc, idx[%u], protocol[%d]. "
-                    "Return host channel handle.",
-                    __func__, i, static_cast<int>(protocol));
-            }
-        }
-
-        if (needD2HMap) {
-            CHK_RET(FillChannelD2HMap(userChannels, targetChannels, channelNum));
-        }
+        CHK_RET(AivChannelHelper::PreAllocChannels(targetChannels, userChannels, channelDescs, channelNum));
     } else {
         HCCL_INFO("[%s] engine[%s] no need to pre-alloc.", __func__,
             GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
         for (uint32_t i = 0; i < channelNum; i++) {
             userChannels[i] = targetChannels[i];
         }
-    }
-    return HCCL_SUCCESS;
-}
-
-HcclResult ChannelProcess::LaunchAicpuKernel(const ChannelHandle *channelList, uint32_t listNum,
-    CommEngine engine, const HcommChannelDesc *channelDescs, aclrtBinHandle binHandle)
-{
-    CHK_PTR_NULL(channelList);
-    CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s]Invalid listNum, listNum[%u]", __func__, listNum), HCCL_E_PARA);
-
-    // 过滤出未就绪的子集，避免重复下 kernel 导致 device 侧 channel 对象泄漏
-    std::vector<ChannelHandle> subHostHandles;
-    std::vector<HcommChannelDesc> subDescs;
-    std::vector<Channel*> subChannels;
-    subHostHandles.reserve(listNum);
-    subDescs.reserve(listNum);
-    subChannels.reserve(listNum);
-    for (uint32_t i = 0; i < listNum; i++) {
-        void *ch = nullptr;
-        CHK_RET(ChannelGet(channelList[i], &ch));
-        CHK_PTR_NULL(ch);
-        auto *channel = static_cast<Channel *>(ch);
-        if (channel->IsDeviceEntityReady()) {
-            continue;
-        }
-        subHostHandles.push_back(reinterpret_cast<ChannelHandle>(ch));
-        subDescs.push_back(channelDescs[i]);
-        subChannels.push_back(channel);
-    }
-    if (subHostHandles.empty()) {
-        HCCL_INFO("[%s] all channels already ready, skip kernel launch.", __func__);
-        return HCCL_SUCCESS;
-    }
-    // 序列化 + kernel launch（device侧kernel直接写ctx->deviceChannel，无需后处理H2D）
-    std::vector<ChannelHandle> devHandles(subHostHandles.size());
-    CHK_RET(LaunchChannelKernel(devHandles.data(), subHostHandles.data(),
-        subDescs.data(), subHostHandles.size(), binHandle));
-    for (auto *channel : subChannels) {
-        channel->SetDeviceEntityReady();
-    }
-    HCCL_INFO("[%s] aicpu kernel launch success, launched[%zu]/total[%u].", __func__, subHostHandles.size(), listNum);
-    return HCCL_SUCCESS;
-}
-
-HcclResult ChannelProcess::FillAivDevEntities(const ChannelHandle *channelList, uint32_t listNum,
-    const HcommChannelDesc *channelDescs, const int32_t *linkStatusList)
-{
-    CHK_PTR_NULL(channelList);
-    CHK_PTR_NULL(linkStatusList);
-    CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s]Invalid listNum, listNum[%u]", __func__, listNum), HCCL_E_PARA);
-
-    for (uint32_t i = 0; i < listNum; i++) {
-        if (linkStatusList[i] != HCOMM_CHANNEL_STATUS_READY) {
-            continue;
-        }
-        CommProtocol protocol = channelDescs[i].remoteEndpoint.protocol;
-        void *channelPtr = nullptr;
-        CHK_RET(ChannelGet(channelList[i], &channelPtr));
-        CHK_PTR_NULL(channelPtr);
-        auto *channel = static_cast<Channel *>(channelPtr);
-        if (channel->IsDeviceEntityReady()) {
-            continue;
-        }
-
-        if (protocol == COMM_PROTOCOL_ROCE) {
-            auto *roceChannel = static_cast<AicpuTsRoceChannelV2 *>(channelPtr);
-            CHK_PTR_NULL(roceChannel);
-            CHK_RET(roceChannel->FillDevChannelEntity());
-        } else if (protocol == COMM_PROTOCOL_UBC_CTP || protocol == COMM_PROTOCOL_UBC_TP) {
-            auto *aivChannel = static_cast<AivUrmaChannel *>(channelPtr);
-            CHK_PTR_NULL(aivChannel);
-            CHK_RET(aivChannel->FillChannelEntityToDevice());
-        }
-        channel->SetDeviceEntityReady();
-        HCCL_INFO("[%s] channel[%u] fill dev entity success.", __func__, i);
     }
     return HCCL_SUCCESS;
 }

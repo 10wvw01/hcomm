@@ -432,8 +432,8 @@ TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Aicpu_When_Failed_Return_Failed)
     HcommCAdptClearChannelMap();
 }
 
-// HandleAicpuStatus: 含 SOCKET_TIMEOUT → FAILED
-TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Aicpu_When_SocketTimeout_Return_Failed)
+// HandleAicpuStatus: 含 SOCKET_TIMEOUT → TIMEOUT
+TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Aicpu_When_SocketTimeout_Return_Timeout)
 {
     auto ch = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_AICPU, hcomm::ChannelStatus::SOCKET_TIMEOUT);
     ChannelHandle handle = HcommCAdptRegisterChannel(ch);
@@ -441,7 +441,7 @@ TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Aicpu_When_SocketTimeout_Return_
     int32_t statusList[1] = {0};
     HcommResult ret = HcommChannelGetStatus(&handle, 1, statusList);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(statusList[0], hcomm::HCOMM_CHANNEL_STATUS_FAILED);
+    EXPECT_EQ(statusList[0], hcomm::HCOMM_CHANNEL_STATUS_TIMEOUT);
 
     HcommCAdptClearChannelMap();
 }
