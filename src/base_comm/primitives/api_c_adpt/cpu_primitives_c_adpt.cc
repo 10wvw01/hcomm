@@ -220,7 +220,7 @@ HcclResult CommTaskPrepare(char *key, uint32_t keyLen) // host ffts+使用
     std::string keyStr = "temp_key";
     if (key != nullptr && keyLen != 0) {
         keyStr = std::string(key, keyLen);
-        HCCL_DEBUG("[CommTaskPrepare]key[%s], keyLen[%u]", key, keyLen);
+        HCCL_DEBUG("[CommTaskPrepare]key[%s], keyLen[%u]", keyStr.c_str(), keyLen);
     } else {
         HCCL_DEBUG("[CommTaskPrepare]disable cache, key[0x%llx], keyLen[%u]", key, keyLen);
     }

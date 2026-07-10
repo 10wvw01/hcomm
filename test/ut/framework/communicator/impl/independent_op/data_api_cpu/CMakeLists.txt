@@ -18,6 +18,7 @@ set(src_to_test_list
     ut_cpu_HcommChannelFenceOnThread.cc
     ut_cpu_HcommDpuChannelRegisterDfx.cc
     ut_cpu_HcommPluginChannelOps.cc
+    ut_cpu_CommTaskPrepare.cc
     ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/cpu_primitives_c_adpt.cc
 )
 

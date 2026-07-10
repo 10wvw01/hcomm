@@ -22,7 +22,10 @@
 
 #include "gtest/gtest.h"
 #include "mockcpp/mokc.h"
+#include <cstring>
 #include <mockcpp/mockcpp.hpp>
+#include <sys/mman.h>
+#include <unistd.h>
 
 #define private public
 #include "aicpu_ts_thread.h"
@@ -31,6 +34,8 @@
 #undef private
 
 using namespace hccl;
+
+extern HcclResult CommTaskPrepare(char *key, uint32_t keyLen);
 
 /**
  * @class UtAicpuTsCommTaskPrepare
@@ -64,7 +69,6 @@ protected:
  */
 TEST_F(UtAicpuTsCommTaskPrepare, Ut_CommTaskPrepare_When_KeyIsNullAndKeyLenIsZero_Expect_ReturnHCCL_SUCCESS)
 {
-    char keyBuffer[] = "test_key";
     res = CommTaskPrepare(nullptr, 0);
     EXPECT_EQ(res, HCCL_SUCCESS);
 }
@@ -82,4 +86,22 @@ TEST_F(UtAicpuTsCommTaskPrepare, Ut_CommTaskPrepare_When_KeyIsValid_Expect_Retur
     uint32_t keyLen = strlen(keyBuffer);
     res = CommTaskPrepare(keyBuffer, keyLen);
     EXPECT_EQ(res, HCCL_SUCCESS);
+}
+
+TEST_F(UtAicpuTsCommTaskPrepare, Ut_CommTaskPrepare_When_KeyIsNotNullTerminated_Expect_ReturnHCCL_SUCCESS)
+{
+    const long pageSize = sysconf(_SC_PAGESIZE);
+    ASSERT_GT(pageSize, 0);
+    void *region = mmap(nullptr, pageSize * 2, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    ASSERT_NE(region, MAP_FAILED);
+    ASSERT_EQ(mprotect(static_cast<char *>(region) + pageSize, pageSize, PROT_NONE), 0);
+
+    char *key = static_cast<char *>(region) + pageSize - 3;
+    key[0] = 'a';
+    key[1] = 'b';
+    key[2] = 'c';
+    res = CommTaskPrepare(key, 3);
+
+    EXPECT_EQ(res, HCCL_SUCCESS);
+    EXPECT_EQ(munmap(region, pageSize * 2), 0);
 }
