@@ -342,7 +342,7 @@ HcclResult SymmetricMemory::FreeSymmetricMem(void* devWin)
 
     void* userPtr = pWin->userVa;
     CHK_RET(DeregisterSymmetricMem(devWin));
-    CHK_RET(HcommMemFree(userPtr));
+    CHK_RET(static_cast<HcclResult>(HcommMemFree(userPtr));
     return HCCL_SUCCESS;
 }
 
