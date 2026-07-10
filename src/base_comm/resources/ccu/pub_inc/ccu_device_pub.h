@@ -119,6 +119,21 @@ CcuResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enable
 CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
     CcuInstanceType ccuInsType, CcuResHandle &resHandle);
 
+struct CcuResDesc;
+
+/**
+ * @brief 基于资源描述符数组申请批量资源
+ *
+ * @param deviceLogicId 设备逻辑ID
+ * @param descs 资源描述符指针数组（每个描述符携带 dieId 及各资源数量）
+ * @param descNum 资源描述符数量
+ * @param resHandle 返回的CCU批量资源句柄
+ * @return HcclResult 返回HcclResult类型的结果
+ * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
+ */
+CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
+    const CcuResDesc *descs[], uint32_t descNum, CcuResHandle &resHandle);
+
 /**
  * @brief 根据资源句柄查看对应资源信息
  *

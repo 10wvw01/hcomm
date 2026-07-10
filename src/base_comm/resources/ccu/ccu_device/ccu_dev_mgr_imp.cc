@@ -38,6 +38,7 @@
 
 #include "ccu_types.h"
 #include "ccu_log.h"
+#include "ccu_res_desc_mgr.h"
 
 #include "dev_type.h"
 
@@ -252,8 +253,89 @@ CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuCheckResource(const int32_t deviceLogicId, const CcuResHandle resHandle,
-        CcuResRepository &resRepo)
+// 资源类型到 CcuResReq 字段的映射：按文档要求只用填 resReq.blockxxxReq 等
+static void FillResReqByResDesc(CcuResReq &resReq, uint8_t dieId, const CcuResDesc &desc)
+{
+    // resNum 按 Hccl::ResType 索引：LOOP,MS,CKE,XN,GSA,INS,MISSION
+    resReq.blockLoopEngineReq[dieId] = desc.resNum[static_cast<size_t>(ResType::LOOP)];
+    resReq.blockMsReq[dieId] = desc.resNum[static_cast<size_t>(ResType::MS)];
+    resReq.blockCkeReq[dieId] = desc.resNum[static_cast<size_t>(ResType::CKE)];
+    resReq.continuousXnReq[dieId] = desc.resNum[static_cast<size_t>(ResType::XN)];
+    resReq.gsaReq[dieId] = desc.resNum[static_cast<size_t>(ResType::GSA)];
+    // INS 当前无对应 block 字段，与 ConfigCcuResReqCcuMs/Sched 一致置 0
+    resReq.loopEngineReq[dieId] = 0;
+    resReq.msReq[dieId] = 0;
+    resReq.ckeReq[dieId] = 0;
+    resReq.xnReq[dieId] = 0;
+}
+
+CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
+    const CcuResDesc *descs[], uint32_t descNum, CcuResHandle &resHandle)
+{
+    if (descs == nullptr || descNum == 0 || descNum > hcomm::CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[%s] failed, invalid descs[%p] descNum[%u], devLogicId[%d].",
+            __func__, descs, descNum, deviceLogicId);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags = {false, false};
+    for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
+        CCU_CHK_RET(CcuGetDieEnableInfo(deviceLogicId, dieId, dieEnableFlags[dieId]));
+    }
+
+    if (!dieEnableFlags[0] && !dieEnableFlags[1]) {
+        HCCL_ERROR("[%s] failed, all ccu dies are disable, devLogicId[%d].",
+            __func__, deviceLogicId);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+
+    CcuResReq resReq{};
+    resReq.missionReq.reqType = MissionReqType::FUSION_MULTIPLE_DIE;
+    uint32_t maxMissionReq = 0;
+    for (uint32_t i = 0; i < descNum; i++) {
+        if (descs[i] == nullptr) {
+            HCCL_ERROR("[%s] failed, descs[%u] is nullptr, devLogicId[%d].",
+                __func__, i, deviceLogicId);
+            return CcuResult::CCU_E_PARA;
+        }
+        uint8_t dieId = static_cast<uint8_t>(descs[i]->dieId);
+        if (dieId >= CCU_MAX_IODIE_NUM) {
+            HCCL_ERROR("[%s] failed, dieId[%u] is invalid, devLogicId[%d].",
+                __func__, dieId, deviceLogicId);
+            return CcuResult::CCU_E_PARA;
+        }
+        if (!dieEnableFlags[dieId]) {
+            continue; // 跳过未启用的 dieid
+        }
+
+        FillResReqByResDesc(resReq, dieId, *descs[i]);
+        // missionReq.req[dieId] 填两个 die 的 resDesc 里的最大值（后续统一回填）
+        uint32_t missionNum = descs[i]->resNum[static_cast<size_t>(ResType::MISSION)];
+        if (missionNum > maxMissionReq) {
+            maxMissionReq = missionNum;
+        }
+    }
+
+    if (maxMissionReq > 0) {
+        for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
+            if (dieEnableFlags[dieId]) {
+                resReq.missionReq.req[dieId] = maxMissionReq;
+            }
+        }
+    }
+
+    if (mainBoardType == HcclMainboardId::MAINBOARD_OTHERS) {
+        CCU_CHK_RET(CcuGetMainboardId(deviceLogicId, mainBoardType));
+    }
+
+    CCU_CHK_RET(CcuDevMgrImp::AllocResHandle(deviceLogicId, resReq, resHandle));
+
+    HCCL_INFO("[%s] succeed, get res handle[%llx], devLogicId[%d], descNum[%u]",
+        __func__, resHandle, deviceLogicId, descNum);
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuCheckResource(const int32_t deviceLogicId, const CcuResHandle resHandle, CcuResRepository &resRepo)
 {
     CCU_CHK_RET(CcuDevMgrImp::GetResource(deviceLogicId, resHandle, resRepo));
     return CcuResult::CCU_SUCCESS;

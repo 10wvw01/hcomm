@@ -19,6 +19,7 @@
 
 #include "ccu_res_pack.h"
 #include "ccu_kernel_mgr.h"
+#include "ccu_res_specs.h"
 
 namespace hcomm {
 
@@ -59,6 +60,86 @@ CcuResult CcuInstance::Init()
         resPack_.reset(new (std::nothrow) CcuResPack(insType_));
         CCU_CHK_PTR_NULL(resPack_);
         CCU_CHK_RET(resPack_->Init());
+    }
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstance::InitByResDescs(const CcuResDesc *descs[], uint32_t descNum)
+{
+    if (descs == nullptr || descNum == 0 || descNum > hcomm::CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[CcuInstance][%s] failed, invalid descs[%p] descNum[%u].",
+            __func__, descs, descNum);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    devLogicId_ = HcclGetThreadDeviceId();
+
+    if (!ccuDrvHandle_) {
+        CCU_CHK_RET(CcuInitFeature(devLogicId_, ccuDrvHandle_));
+    }
+
+    if (!resPack_) {
+        resPack_.reset(new (std::nothrow) CcuResPack(insType_));
+        CCU_CHK_PTR_NULL(resPack_);
+        CCU_CHK_RET(resPack_->InitByResDescs(descs, descNum));
+    }
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstance::InitByDieIds(const uint32_t dieIds[], uint32_t dieNum)
+{
+    if (dieIds == nullptr || dieNum == 0 || dieNum > hcomm::CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[CcuInstance][%s] failed, invalid dieIds[%p] dieNum[%u].",
+            __func__, dieIds, dieNum);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    devLogicId_ = HcclGetThreadDeviceId();
+
+    if (!ccuDrvHandle_) {
+        CCU_CHK_RET(CcuInitFeature(devLogicId_, ccuDrvHandle_));
+    }
+
+    // 构造两个 die 的 resDesc：调用 CcuResSpecifications 获取指定 die 上的资源总量，
+    // 未传入的 die 其 resDesc 各资源数量填 0
+    std::array<CcuResDesc, hcomm::CCU_MAX_IODIE_NUM> descs{};
+    std::array<const CcuResDesc *, hcomm::CCU_MAX_IODIE_NUM> descPtrs{};
+    for (uint8_t i = 0; i < hcomm::CCU_MAX_IODIE_NUM; i++) {
+        descs[i].dieId = i;
+        descPtrs[i] = &descs[i];
+    }
+
+    auto &resSpecs = CcuResSpecifications::GetInstance(devLogicId_);
+    for (uint32_t i = 0; i < dieNum; i++) {
+        uint8_t dieId = static_cast<uint8_t>(dieIds[i]);
+        if (dieId >= hcomm::CCU_MAX_IODIE_NUM) {
+            HCCL_ERROR("[CcuInstance][%s] failed, dieId[%u] is invalid.", __func__, dieId);
+            return CcuResult::CCU_E_PARA;
+        }
+        uint32_t num = 0;
+        // 各资源类型总量查询（per-die）
+        CCU_CHK_RET(resSpecs.GetLoopEngineNum(dieId, num));
+        descs[dieId].resNum[static_cast<size_t>(ResType::LOOP)] = num;
+        CCU_CHK_RET(resSpecs.GetMsNum(dieId, num));
+        descs[dieId].resNum[static_cast<size_t>(ResType::MS)] = num;
+        CCU_CHK_RET(resSpecs.GetCkeNum(dieId, num));
+        descs[dieId].resNum[static_cast<size_t>(ResType::CKE)] = num;
+        CCU_CHK_RET(resSpecs.GetXnNum(dieId, num));
+        descs[dieId].resNum[static_cast<size_t>(ResType::XN)] = num;
+        CCU_CHK_RET(resSpecs.GetGsaNum(dieId, num));
+        descs[dieId].resNum[static_cast<size_t>(ResType::GSA)] = num;
+        CCU_CHK_RET(resSpecs.GetInstructionNum(dieId, num));
+        descs[dieId].resNum[static_cast<size_t>(ResType::INS)] = num;
+        CCU_CHK_RET(resSpecs.GetMissionNum(dieId, num));
+        descs[dieId].resNum[static_cast<size_t>(ResType::MISSION)] = num;
+    }
+
+    if (!resPack_) {
+        resPack_.reset(new (std::nothrow) CcuResPack(insType_));
+        CCU_CHK_PTR_NULL(resPack_);
+        CCU_CHK_RET(resPack_->InitByResDescs(descPtrs.data(), hcomm::CCU_MAX_IODIE_NUM));
     }
 
     return CcuResult::CCU_SUCCESS;

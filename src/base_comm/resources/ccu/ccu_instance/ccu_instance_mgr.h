@@ -29,8 +29,16 @@ public:
     CcuResult Deinit();
 
     CcuResult Create(CcuInstanceType insType, CcuInsHandle &insHandle);
+    // 基于资源描述符数组创建实例（新接口路径）
+    CcuResult CreateByResDescs(const CcuResDesc *descs[], uint32_t descNum, CcuInsHandle &insHandle);
+    // 基于指定 ioDie 上的默认资源创建实例（用全部资源创建的路径）
+    CcuResult CreateByDieIds(const uint32_t dieIds[], uint32_t dieNum, CcuInsHandle &insHandle);
     CcuInstance *Get(CcuInsHandle insHandle) const;
     CcuResult Destroy(CcuInsHandle insHandle);
+    // 通信域绑定：原子完成存在性校验 + 绑定计数 +1，供 HcclCommAssignCcuIns 调用
+    CcuResult IncBindRef(CcuInsHandle insHandle);
+    // 通信域解绑：绑定计数 -1，归 0 则删除实例；供 myRank 析构调用
+    CcuResult ReleaseBinding(CcuInsHandle insHandle);
     CcuResDescMgr &GetResDescMgr();
 
 private:
