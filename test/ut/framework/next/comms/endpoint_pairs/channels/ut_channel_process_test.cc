@@ -12,13 +12,17 @@
 #include "channel_process.h"
 #include "aiv_urma_channel.h"
 #include "aicpu_ts_roce_channel_v2.h"
+#include "aicpu_ts_channel_helper.h"
+#include "aiv_channel_helper.h"
 
 class TestChannelProcess : public TestHcommCAdptBase {
 public:
-    void SetUp() override {
+    void SetUp() override
+    {
         TestHcommCAdptBase::SetUp();
     }
-    void TearDown() override {
+    void TearDown() override
+    {
         {
             std::lock_guard<std::mutex> lock(hcomm::ChannelProcess::g_ChannelMapMtx);
             hcomm::ChannelProcess::g_ChannelMap.clear();
@@ -92,7 +96,7 @@ TEST_F(TestChannelProcess, Ut_TestLaunchChannelKernelCommon_When_ListNumZero_Ret
 // ChannelGetRemoteMems 空指针测试
 TEST_F(TestChannelProcess, Ut_TestChannelGetRemoteMems_When_RemoteMemNullptr_Return_HCCL_E_PTR)
 {
-    char** memInfos = nullptr;
+    char **memInfos = nullptr;
     uint32_t memNum = 0;
     HcclResult ret = hcomm::ChannelProcess::ChannelGetRemoteMems(0, &memNum, nullptr, &memInfos);
     EXPECT_EQ(ret, HCCL_E_PTR);
@@ -100,7 +104,7 @@ TEST_F(TestChannelProcess, Ut_TestChannelGetRemoteMems_When_RemoteMemNullptr_Ret
 
 TEST_F(TestChannelProcess, Ut_TestChannelGetRemoteMems_When_MemInfosNullptr_Return_HCCL_E_PTR)
 {
-    CommMem* remoteMem = nullptr;
+    CommMem *remoteMem = nullptr;
     uint32_t memNum = 0;
     HcclResult ret = hcomm::ChannelProcess::ChannelGetRemoteMems(0, &memNum, &remoteMem, nullptr);
     EXPECT_EQ(ret, HCCL_E_PTR);
@@ -108,29 +112,32 @@ TEST_F(TestChannelProcess, Ut_TestChannelGetRemoteMems_When_MemInfosNullptr_Retu
 
 TEST_F(TestChannelProcess, Ut_TestChannelGetRemoteMems_When_MemNumNullptr_Return_HCCL_E_PTR)
 {
-    CommMem* remoteMem = nullptr;
-    char** memInfos = nullptr;
+    CommMem *remoteMem = nullptr;
+    char **memInfos = nullptr;
     HcclResult ret = hcomm::ChannelProcess::ChannelGetRemoteMems(0, nullptr, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-TEST_F(TestChannelProcess, Ut_ChannelClean_NullList_Returns_E_PARA) {
+TEST_F(TestChannelProcess, Ut_ChannelClean_NullList_Returns_E_PARA)
+{
     // Passing null pointer should return parameter error
     auto ret = hcomm::ChannelProcess::ChannelClean(nullptr, 1);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-TEST_F(TestChannelProcess, Ut_ChannelResumeConcurrency_ZeroChannels_Returns_SUCCESS) {
+TEST_F(TestChannelProcess, Ut_ChannelResumeConcurrency_ZeroChannels_Returns_SUCCESS)
+{
     // Zero channel count should be a no-op and return success
     ChannelHandle dummyList[1] = {0};
     auto ret = hcomm::ChannelProcess::ChannelResumeConcurrency(dummyList, 0);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-TEST_F(TestChannelProcess, Ut_ChannelResume_When_ResumeConcurrencyFails_ReturnsError) {
-    ChannelHandle list[1] = { (ChannelHandle)0x1 };
+TEST_F(TestChannelProcess, Ut_ChannelResume_When_ResumeConcurrencyFails_ReturnsError)
+{
+    ChannelHandle list[1] = {(ChannelHandle)0x1};
     // Mock ChannelResumeConcurrency to return internal error
-    MOCKER_CPP(&hcomm::ChannelProcess::ChannelResumeConcurrency, HcclResult(const ChannelHandle*, uint32_t))
+    MOCKER_CPP(&hcomm::ChannelProcess::ChannelResumeConcurrency, HcclResult(const ChannelHandle *, uint32_t))
         .stubs()
         .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_INTERNAL));
@@ -139,58 +146,74 @@ TEST_F(TestChannelProcess, Ut_ChannelResume_When_ResumeConcurrencyFails_ReturnsE
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
 }
 
-TEST_F(TestChannelProcess, Ut_ChannelResume_NullList_Returns_E_PARA) {
+TEST_F(TestChannelProcess, Ut_ChannelResume_NullList_Returns_E_PARA)
+{
     auto ret = hcomm::ChannelProcess::ChannelResume(nullptr, 1);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsChannelKernelLaunchForBase) {
+TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsChannelKernelLaunchForBase)
+{
     HcommChannelDesc hcommDescs[1] = {};
     ChannelHandle deviceHandles[1] = {};
 
     class FakeUboeChannel : public hcomm::Channel {
     public:
-        hcomm::HcommChannelKind GetChannelKind() const override {
+        hcomm::HcommChannelKind GetChannelKind() const override
+        {
             return hcomm::HcommChannelKind::AICPU_TS_UBOE;
         }
-        HcclResult Init() override {
+        HcclResult Init() override
+        {
             return HCCL_SUCCESS;
         }
-        HcclResult GetNotifyNum(uint32_t *notifyNum) const override {
+        HcclResult GetNotifyNum(uint32_t *notifyNum) const override
+        {
             return HCCL_SUCCESS;
         }
-        HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override {
+        HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override
+        {
             return HCCL_SUCCESS;
         }
-        hcomm::ChannelStatus GetStatus() override {
+        hcomm::ChannelStatus GetStatus() override
+        {
             return hcomm::ChannelStatus::READY;
         }
-        const HcommChannelDesc& GetChannelDesc() const override {
+        const HcommChannelDesc &GetChannelDesc() const override
+        {
             static HcommChannelDesc defaultDesc{};
             return defaultDesc;
         }
-        HcclResult Clean() override {
+        HcclResult Clean() override
+        {
             return HCCL_SUCCESS;
         }
-        HcclResult Resume() override {
+        HcclResult Resume() override
+        {
             return HCCL_SUCCESS;
         }
-        HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override {
+        HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override
+        {
             return HCCL_SUCCESS;
         }
-        HcclResult NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout) override {
+        HcclResult NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout) override
+        {
             return HCCL_SUCCESS;
         }
-        HcclResult WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx) override {
+        HcclResult WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx) override
+        {
             return HCCL_SUCCESS;
         }
-        HcclResult Write(void *dst, const void *src, uint64_t len) override {
+        HcclResult Write(void *dst, const void *src, uint64_t len) override
+        {
             return HCCL_SUCCESS;
         }
-        HcclResult Read(void *dst, const void *src, uint64_t len) override {
+        HcclResult Read(void *dst, const void *src, uint64_t len) override
+        {
             return HCCL_SUCCESS;
         }
-        HcclResult ChannelFence() override {
+        HcclResult ChannelFence() override
+        {
             return HCCL_SUCCESS;
         }
     };
@@ -199,9 +222,11 @@ TEST_F(TestChannelProcess, Ut_LaunchChannelKernel_When_ChannelKindIsUBOE_CallsCh
     ChannelHandle hostHandles[1] = {reinterpret_cast<ChannelHandle>(&fakeChannel)};
 
     MOCKER_CPP(&hcomm::ChannelProcess::LaunchChannelKernelCommon,
-        HcclResult(ChannelHandle*, ChannelHandle*, HcommChannelDesc*, uint32_t, const std::string&, aclrtBinHandle, const std::string&, bool))
+        HcclResult(ChannelHandle *, ChannelHandle *, HcommChannelDesc *, uint32_t, const std::string &, aclrtBinHandle,
+            const std::string &, bool))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(),
+            mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
 
     auto ret = hcomm::ChannelProcess::LaunchChannelKernel(deviceHandles, hostHandles, hcommDescs, 1, nullptr);
@@ -221,23 +246,71 @@ public:
     }
     ~FakeChannel() = default;
 
-    void SetStatus(hcomm::ChannelStatus s) { fakeStatus_ = s; }
-    void SetDesc(const HcommChannelDesc &d) { desc_ = d; }
+    void SetStatus(hcomm::ChannelStatus s)
+    {
+        fakeStatus_ = s;
+    }
+    void SetDesc(const HcommChannelDesc &d)
+    {
+        desc_ = d;
+    }
 
-    hcomm::HcommChannelKind GetChannelKind() const override { return channelKind_; }
-    HcclResult Init() override { return HCCL_SUCCESS; }
-    HcclResult GetNotifyNum(uint32_t *notifyNum) const override { return HCCL_SUCCESS; }
-    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override { return HCCL_SUCCESS; }
-    hcomm::ChannelStatus GetStatus() override { return fakeStatus_; }
-    const HcommChannelDesc& GetChannelDesc() const override { return desc_; }
-    HcclResult Clean() override { return HCCL_SUCCESS; }
-    HcclResult Resume() override { return HCCL_SUCCESS; }
-    HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override { return HCCL_SUCCESS; }
-    HcclResult NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout) override { return HCCL_SUCCESS; }
-    HcclResult WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx) override { return HCCL_SUCCESS; }
-    HcclResult Write(void *dst, const void *src, uint64_t len) override { return HCCL_SUCCESS; }
-    HcclResult Read(void *dst, const void *src, uint64_t len) override { return HCCL_SUCCESS; }
-    HcclResult ChannelFence() override { return HCCL_SUCCESS; }
+    hcomm::HcommChannelKind GetChannelKind() const override
+    {
+        return channelKind_;
+    }
+    HcclResult Init() override
+    {
+        return HCCL_SUCCESS;
+    }
+    HcclResult GetNotifyNum(uint32_t *notifyNum) const override
+    {
+        return HCCL_SUCCESS;
+    }
+    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override
+    {
+        return HCCL_SUCCESS;
+    }
+    hcomm::ChannelStatus GetStatus() override
+    {
+        return fakeStatus_;
+    }
+    const HcommChannelDesc &GetChannelDesc() const override
+    {
+        return desc_;
+    }
+    HcclResult Clean() override
+    {
+        return HCCL_SUCCESS;
+    }
+    HcclResult Resume() override
+    {
+        return HCCL_SUCCESS;
+    }
+    HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override
+    {
+        return HCCL_SUCCESS;
+    }
+    HcclResult NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout) override
+    {
+        return HCCL_SUCCESS;
+    }
+    HcclResult WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx) override
+    {
+        return HCCL_SUCCESS;
+    }
+    HcclResult Write(void *dst, const void *src, uint64_t len) override
+    {
+        return HCCL_SUCCESS;
+    }
+    HcclResult Read(void *dst, const void *src, uint64_t len) override
+    {
+        return HCCL_SUCCESS;
+    }
+    HcclResult ChannelFence() override
+    {
+        return HCCL_SUCCESS;
+    }
 
 private:
     hcomm::ChannelStatus fakeStatus_{hcomm::ChannelStatus::INIT};
@@ -307,7 +380,9 @@ TEST_F(TestChannelProcess, Ut_LaunchAicpuKernel_When_AllReady_Skip)
     ChannelHandle handle = RegisterFakeChannel(ch);
 
     HcommChannelDesc descs[1] = {};
-    EXPECT_EQ(hcomm::ChannelProcess::LaunchAicpuKernel(&handle, 1, COMM_ENGINE_AICPU, descs, nullptr), HCCL_SUCCESS);
+    std::vector<int32_t> linkStatus = {hcomm::HCOMM_CHANNEL_STATUS_READY};
+    int32_t statusList[1] = {0};
+    EXPECT_EQ(AicpuTsChannelHelper::HandleStatus(&handle, 1, COMM_ENGINE_AICPU, descs, linkStatus, statusList), HCCL_SUCCESS);
 }
 
 // --- FillAivDevEntities: 全 ready 跳过 ---
@@ -318,8 +393,9 @@ TEST_F(TestChannelProcess, Ut_FillAivDevEntities_When_AllReady_Skip)
     ChannelHandle handle = RegisterFakeChannel(ch);
 
     HcommChannelDesc descs[1] = {};
-    int32_t linkStatus[1] = {hcomm::HCOMM_CHANNEL_STATUS_READY};
-    EXPECT_EQ(hcomm::ChannelProcess::FillAivDevEntities(&handle, 1, descs, linkStatus), HCCL_SUCCESS);
+    std::vector<int32_t> linkStatus = {hcomm::HCOMM_CHANNEL_STATUS_READY};
+    int32_t statusList[1] = {0};
+    EXPECT_EQ(AivChannelHelper::HandleStatus(&handle, 1, descs, linkStatus, statusList), HCCL_SUCCESS);
 }
 
 // --- FillAivDevEntities: 非 READY 状态跳过 ---
@@ -329,8 +405,9 @@ TEST_F(TestChannelProcess, Ut_FillAivDevEntities_When_NotReadyStatus_Skip)
     ChannelHandle handle = RegisterFakeChannel(ch);
 
     HcommChannelDesc descs[1] = {};
-    int32_t linkStatus[1] = {hcomm::HCOMM_CHANNEL_STATUS_CONNECTING};
-    EXPECT_EQ(hcomm::ChannelProcess::FillAivDevEntities(&handle, 1, descs, linkStatus), HCCL_SUCCESS);
+    std::vector<int32_t> linkStatus = {hcomm::HCOMM_CHANNEL_STATUS_CONNECTING};
+    int32_t statusList[1] = {0};
+    EXPECT_EQ(AivChannelHelper::HandleStatus(&handle, 1, descs, linkStatus, statusList), HCCL_SUCCESS);
     EXPECT_FALSE(ch->IsDeviceEntityReady());
 }
 
@@ -342,7 +419,7 @@ TEST_F(TestChannelProcess, Ut_PreAllocChannels_When_NotSupported_Return_HostHand
 
     ChannelHandle userChannels[1] = {};
     HcommChannelDesc descs[1] = {};
-    EXPECT_EQ(hcomm::ChannelProcess::PreAllocChannels(&target, userChannels, descs, 1, COMM_ENGINE_CPU), HCCL_SUCCESS);
+    EXPECT_EQ(hcomm::ChannelProcess::PrepareUserChannels(&target, userChannels, descs, 1, COMM_ENGINE_CPU), HCCL_SUCCESS);
     EXPECT_EQ(userChannels[0], target);
 }
 
@@ -351,7 +428,7 @@ TEST_F(TestChannelProcess, Ut_PreAllocChannels_When_Nullptr_Return_E_PTR)
 {
     ChannelHandle userChannels[1] = {};
     HcommChannelDesc descs[1] = {};
-    EXPECT_EQ(hcomm::ChannelProcess::PreAllocChannels(nullptr, userChannels, descs, 1, COMM_ENGINE_AICPU), HCCL_E_PTR);
+    EXPECT_EQ(hcomm::ChannelProcess::PrepareUserChannels(nullptr, userChannels, descs, 1, COMM_ENGINE_AICPU), HCCL_E_PTR);
 }
 
 // --- PreAllocChannels: channelNum=0 ---
@@ -360,7 +437,7 @@ TEST_F(TestChannelProcess, Ut_PreAllocChannels_When_ZeroNum_Return_E_PARA)
     ChannelHandle target[1] = {};
     ChannelHandle userChannels[1] = {};
     HcommChannelDesc descs[1] = {};
-    EXPECT_EQ(hcomm::ChannelProcess::PreAllocChannels(target, userChannels, descs, 0, COMM_ENGINE_AICPU), HCCL_E_PARA);
+    EXPECT_EQ(hcomm::ChannelProcess::PrepareUserChannels(target, userChannels, descs, 0, COMM_ENGINE_AICPU), HCCL_E_PARA);
 }
 
 // --- UnwrapChannelHandle: handle=0 ---
@@ -406,6 +483,11 @@ public:
     hcomm::HcommChannelKind GetChannelKind() const override
     {
         return hcomm::HcommChannelKind::AICPU_TS_UBOE;
+    }
+    const HcommChannelDesc &GetChannelDesc() const override
+    {
+        static HcommChannelDesc defaultDesc{};
+        return defaultDesc;
     }
     HcclResult Init() override
     {
