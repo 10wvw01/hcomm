@@ -967,7 +967,6 @@ HcclResult DevUbConnection::Describe(std::string &dfxMsg)
         );
         udpSport = tpAttr.dataUdpSrcport;
     }
-    udpSport = udpSport & 0xFF;
 
     std::string dfxStr = StringFormat("chip id[%u] die id[%u] func id[%u] jetty id[%u] "
         "local %s remote %s udp sport[%u]",

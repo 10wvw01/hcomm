@@ -585,7 +585,6 @@ HcclResult CcuConnection::Describe(std::string &dfxMsg)
         EXCEPTION_HANDLE_END
         udpSport = tpAttr.dataUdpSrcport;
     }
-    udpSport = udpSport & 0xFF;
 
     std::ostringstream oss;
     for (size_t i = 0; i < ccuJettys_.size(); ++i) {
