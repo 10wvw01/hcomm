@@ -137,6 +137,11 @@ TEST_F(SimShmOpsTest, ShmOpen_NullName_ReturnsNull) {
     EXPECT_EQ(shm, nullptr);
 }
 
+TEST_F(SimShmOpsTest, ShmOpen_NullSize_ReturnsNull) {
+    void* shm = ShmOpen("/test_shm_open", nullptr);
+    EXPECT_EQ(shm, nullptr);
+}
+
 TEST_F(SimShmOpsTest, ShmOpen_NonExisting_ReturnsNull) {
     size_t size = 0;
     void* shm = ShmOpen("/non_existing_shm", &size);
