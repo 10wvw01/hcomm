@@ -34,7 +34,7 @@ target_include_directories(ra_peer PRIVATE
 
     # rdma头文件
     ${CMAKE_CURRENT_SOURCE_DIR}/../../external_depends/host_lite
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../external_depends/nda
+    ${IBV_EXTEND_INCLUDE_DIR}
 
     # HCCP Legacy
     ${CMAKE_CURRENT_SOURCE_DIR}/../../rdma_agent/comm/ctx
