@@ -698,6 +698,19 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
     CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s]Invalid listNum, listNum[%u]",
         __func__, listNum), HCCL_E_PARA);
     (void)HcommResMgrInit();
+#ifdef ENABLE_EXPERIMENTAL
+    bool allHandled = true;
+    for (uint32_t i = 0; i < listNum; i++) {
+        bool handled = false;
+        CHK_RET(static_cast<HcclResult>(PluginChannelGetStatus(channelList[i], &statusList[i], handled)));
+        if (!handled) {
+            allHandled = false;
+        }
+    }
+    if (allHandled) {
+        return HCCL_SUCCESS;
+    }
+#endif
 
     CommEngine engine;
     std::vector<HcommChannelDesc> channelDescFinals;
