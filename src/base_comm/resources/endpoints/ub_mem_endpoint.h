@@ -20,7 +20,7 @@ namespace hcomm {
 class UbMemEndpoint : public Endpoint {
 public:
     explicit UbMemEndpoint(const EndpointDesc &endpointDesc);
-    ~UbMemEndpoint() noexcept;
+    ~UbMemEndpoint() noexcept override;
     // 构造函数
     HcclResult Init() override;
     HcclResult ServerSocketListen(const uint32_t port) override;
