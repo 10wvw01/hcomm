@@ -93,13 +93,23 @@ HcclResult ContextManager::CopyCommEngineCtx(const std::string &tag, CommEngine 
     if (engine == COMM_ENGINE_AICPU_TS || engine == COMM_ENGINE_AICPU
         || engine == COMM_ENGINE_AIV) {
         CHK_RET(GetCommEngineCtx(tag, engine, &dstCtx, &dstSize));
+        if (dstCtxOffset + size > dstSize) {
+            HCCL_ERROR("[%s] buffer overflow: dstCtxOffset[%llu] + size[%llu] > dstSize[%llu], tag[%s]",
+                __func__, dstCtxOffset, size, dstSize, tag.c_str());
+            return HCCL_E_INTERNAL;
+        }
         // 从Host内存拷贝到Device Context内存上
         CHK_RET(hrtMemSyncCopy(reinterpret_cast<uint8_t*>(dstCtx) + dstCtxOffset, size, srcCtx, size,
             HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
     } else if (engine == COMM_ENGINE_CPU || engine == COMM_ENGINE_CPU_TS
         || engine == COMM_ENGINE_CCU) {
         CHK_RET(GetCommEngineCtx(tag, engine, &dstCtx, &dstSize));
-        (void)memcpy_s(reinterpret_cast<uint8_t*>(dstCtx) + dstCtxOffset, size, srcCtx, size);
+        if (dstCtxOffset + size > dstSize) {
+            HCCL_ERROR("[%s] buffer overflow: dstCtxOffset[%llu] + size[%llu] > dstSize[%llu], tag[%s]",
+                __func__, dstCtxOffset, size, dstSize, tag.c_str());
+            return HCCL_E_INTERNAL;
+        }
+        (void)memcpy_s(reinterpret_cast<uint8_t*>(dstCtx) + dstCtxOffset, dstSize - dstCtxOffset, srcCtx, size);
     } else {
         HCCL_ERROR("[%s]copy engine ctx failed, Unsupported engine[%s], tag[%s]", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), tag.c_str());
         return HCCL_E_PARA;
