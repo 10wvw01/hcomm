@@ -7,14 +7,9 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "endpoint_mgr.h"
-#include "hccl_common.h"
 #include "ub_mem.h"
 #include <algorithm>
 #include "log.h"
-#include "hccl/hccl_res.h"
-#include "hccl_mem_v2.h"
-#include "local_ub_rma_buffer_manager.h"
 
 namespace hcomm {
 
@@ -27,6 +22,7 @@ HcclResult UbMemRegedMemMgr::RegisterMemory(HcommMem mem, const char *memTag, vo
 {
     HCCL_INFO("[%s] Begin", __func__);
     CHK_PTR_NULL(localIpcRmaBufferMgr_);
+    std::lock_guard<std::mutex> lock(memMtx_);
     return RegisterMemoryImpl(mem, memTag, memHandle,
         localIpcRmaBufferMgr_, allRegisteredBuffers_, "UbMemRegedMemMgr",
         [&](auto& bufPtr, auto& parent) {
@@ -41,6 +37,7 @@ HcclResult UbMemRegedMemMgr::UnregisterMemory(void* memHandle)
 {
     HCCL_INFO("[%s] Begin", __func__);
     CHK_PTR_NULL(localIpcRmaBufferMgr_);
+    std::lock_guard<std::mutex> lock(memMtx_);
     return UnregisterMemoryImpl(memHandle, localIpcRmaBufferMgr_, allRegisteredBuffers_,
         [](auto* b) { return b->GetIpcPtr(); },
         [](auto a, auto b) { return a == b; });

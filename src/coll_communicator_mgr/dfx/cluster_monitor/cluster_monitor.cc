@@ -10,7 +10,6 @@
 #include "cluster_monitor.h"
 #include "hccl_types.h"
 #include "hccl_comm_pub.h"
-#include "op_base_v2.h"
 #include "env_config/env_config.h"
 #include "log.h"
 
@@ -28,7 +27,7 @@ ClusterMonitor::~ClusterMonitor()
     DeInit();
 }
 
-ClusterUIDType ClusterMonitor::FormatUID(ClusterUIDCxt cxt)
+ClusterUIDType ClusterMonitor::FormatUID(ClusterUIDCxt cxt) const
 {
     ClusterUIDType uid{};
     // 构造唯一的uid: netInstanceId + local_id
@@ -43,8 +42,8 @@ std::string ClusterMonitor::GetUID(const ClusterUIDType &uid) const
     return uid.id;
 }
 
-void ClusterMonitor::GetRemEndpointDescsPerLayer(uint32_t netLayer, HcclComm comm, Hccl::RankGraph *rankGraph,
-    hccl::CollComm* collComm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs, std::set<uint32_t> &rankIdsSet)
+void ClusterMonitor::GetRemEndpointDescsPerLayer(uint32_t netLayer, HcclComm comm, const Hccl::RankGraph *rankGraph,
+    const hccl::CollComm* collComm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs, std::set<uint32_t> &rankIdsSet)
 {
     uint32_t *ranksPerLayer = nullptr;
     uint32_t rankNum = 0;
@@ -114,7 +113,7 @@ HcclResult ClusterMonitor::GetRemEndpointDescs(HcclComm comm, std::map<uint32_t,
 }
 
 std::string ClusterMonitor::FormatConnTag(HcommSocketRole role,
-    std::pair<ClusterUIDType, ClusterUIDType> uidPair)
+    std::pair<ClusterUIDType, ClusterUIDType> uidPair) const
 {
     std::string tag;
     if (role == HcommSocketRole::HCOMM_SOCKET_ROLE_CLIENT) {
@@ -324,7 +323,7 @@ void ClusterMonitor::CreateHBLinksAsync()
     return;
 }
 
-HcclResult ClusterMonitor::CreateTransportHandle(ClusterMonitorSocketCtx &info)
+HcclResult ClusterMonitor::CreateTransportHandle(ClusterMonitorSocketCtx &info) const
 {
     info.PrintSocketDesc("CreateTransportHandle");
     if (info.socketHandler == nullptr) {
@@ -876,7 +875,7 @@ void ClusterMonitor::GetCqeErrInfoFromTaskException(u32 remoteLocalId, uint16_t 
     char errorLinkLogBuffer[LOG_TMPBUF_SIZE];
 
     s32 stringRet = snprintf_s(errorLinkLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE- 1U,
-        "localInfo{local instanceId[%s], LocalId[%d], localEid[%s]}, remoteInfo{remote instanceId[%s], remoteLocalId[%d], remoteEid[%s]}",
+        "localInfo{local instanceId[%s], LocalId[%d], localEid[%s]}, remoteInfo{remote instanceId[%s], remoteLocalId[%u], remoteEid[%s]}",
         myRankNetInstId_.c_str(), myRankLocalId_,  cqeErrInfo_.cqeLocalEid.c_str(), cqeErrInfo_.cqeRemoteInsId.c_str(), cqeErrInfo_.cqeRemoteLocalId,
         cqeErrInfo_.cqeRemoteEid.c_str());
     CHK_PRT_CONT( stringRet < 0, HCCL_ERROR("[ClusterMonitor][GetCqeErrInfoFromTaskException]snprintf error when log cqe error info") );  
@@ -892,7 +891,7 @@ void ClusterMonitor::GetCqeErrInfoFromTaskException(u32 remoteLocalId, uint16_t 
 }
 
 
-void ClusterMonitor::MakeErrMsg(std::queue<ClusterMonitorFrame> &keyEvents, std::vector<std::string> &errStatusVec)
+void ClusterMonitor::MakeErrMsg(std::queue<ClusterMonitorFrame> &keyEvents, std::vector<std::string> &errStatusVec) const
 {
     while (keyEvents.size() > 0) {
         auto &tmp = keyEvents.front();

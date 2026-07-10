@@ -754,6 +754,14 @@ void DevUbConnection::UpdateCiVal(u32 ci)
 {
 }
 
+void DevUbConnection::SetMaxReadSize(u32 value)
+{
+}
+
+void DevUbConnection::SetMaxWriteSize(u32 value)
+{
+}
+
 std::vector<DevUbConnection *> GetStarsPollUbConns(const std::vector<RmaConnection *> &rmaConns)
 {
     std::vector<DevUbConnection *> ubConns;
@@ -1945,7 +1953,7 @@ uint64_t ProfilingHandler::GetProfHashId(const char *name, uint32_t len) const
     return 0;
 }
 
-void ProfilingHandler::ReportHcclMC2CommInfo(const Stream &kfcStream, Stream &stream,
+void ProfilingHandler::ReportHcclMC2CommInfo(const Stream &kfcStream, const Stream &stream,
     const std::vector<Stream *> &aicpuStreams, const std::string &id, RankId myRank, u32 rankSize,
     RankId rankInParentComm)
 {
@@ -2067,7 +2075,7 @@ void ProfilingReporter::ReportCallBackAllTasks(bool cachedReq)
 {
 }
 
-void ProfilingReporter::ReportAllTasks(bool cachedReq)
+void ProfilingReporter::ReportAllTasks(bool cachedReq) const
 {
 }
 
@@ -2076,7 +2084,7 @@ void ProfilingReporter::UpdateProfStat()
 {
 }
 
-void ProfilingReporter::CallReportMc2CommInfo(const Stream &kfcStream, Stream &stream,
+void ProfilingReporter::CallReportMc2CommInfo(const Stream &kfcStream, const Stream &stream,
     const std::vector<Stream *> &aicpuStreams, const std::string &id, RankId myRank, u32 rankSize,
     RankId rankInParentComm) const
 {

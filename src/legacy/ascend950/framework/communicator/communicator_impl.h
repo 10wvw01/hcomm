@@ -52,6 +52,7 @@
 #include "error_message_v2.h"
 #include "hccp.h"
 #include "aicpu/launch_device.h"
+#include "communicator_dpu_types.h"
 
 namespace Hccl {
 
@@ -238,8 +239,8 @@ public:
     HcclResult GetLocalCclBuffer(void **addr, uint64_t *size);
     HcclResult GetDevMemWorkSpace(const std::string &memTag, uint64_t *size, void **addr, bool *newCreated);
     HcclResult CreateWorkspaceBuf(const char *memTag, uint64_t *size, bool *newCreated);
-    HcclResult AllocAndRegKFCWorkSpace(uint64_t size);
-    HcclResult GetKFCWorkSpaceVA(const std::string &memTag, uint64_t *size, void **addr, bool *newCreated);
+    HcclResult AllocAndRegKFCWorkSpace(uint64_t size, const std::string &memTag);
+    HcclResult GetKFCWorkSpaceVA(const std::string &memTag, const uint64_t *size, void **addr, bool *newCreated);
     HcclResult DestroyKFCWorkSpaceVA();
 
     bool IsWorldGroup() const;
@@ -394,24 +395,17 @@ public:
     static std::string GetTopoFilePath();
     std::vector<LinkData> GetFullMeshLinks() const;
     ErrorMessageReport GetAicpuTaskException();
-    u32 GetRankInParentComm();
+    u32 GetRankInParentComm() const;
     aclrtFuncHandle GetAicpuKernelFuncHandle(const char *kernelName) const;
-    bool IsCommWithPCIEProtocol();   // 判断通信域内是否有rank之间存在PCIE链路
+    bool IsCommWithPCIEProtocol() const;   // 判断通信域内是否有rank之间存在PCIE链路
     HcclResult Mc2AiCpuStreamAllocAndGetV2(rtStream_t *aiCpuStream);
     HcclResult SaveDpuStreamId();
-    uint32_t GetDpuStreamId() {
+    uint32_t GetDpuStreamId() const {
         return dpuStreamId;
     }
      
     HcclResult GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap);
     HcclResult SetRankIpPortMap(const RankIpPortMapPtr& rankIpPortMap);
-    struct DpuKernelLaunchParam {
-        u64         memorySize;
-        void       *shareHBM;
-        void       *hostMem;
-        int32_t     deviceId;
-        std::string commId;
-    };
 
 private:
     std::string                                id;
@@ -499,12 +493,9 @@ private:
     std::unordered_map<std::string, std::shared_ptr<DevBuffer>> tagWorkspaceMap_;
     bool isFirstBarrier = true;
     DpuKernelLaunchParam hostArgs;
-    // Dpu Kernel Launch 申请的共享内存
-    void* hostShareBuf{nullptr};
-    void* originVa_{nullptr};
-    void* va_{nullptr};
-    void* accessVA_{nullptr};
-    int64_t connectType_{0};
+    std::unordered_map<std::string, DpuShmem> tagDpuShmemArgsMap_ = {{"DPUTAG", DpuShmem{}},
+                                                                    {"DPUTASKEXCEPTION", DpuShmem{}}};
+    void* hostShareBuf{nullptr}; // 在dpu线程中，从DPUTAG共享内存拷出算法信息的存放地址，作为入参给算法注册的回调
     std::unordered_map<std::string, std::shared_ptr<DevBuffer>> tagWorkspaceVAMap_;
     aclrtStream dpuStream;
     aclrtContext dpuContext;
@@ -547,7 +538,7 @@ private:
     void InitRankGraph(const RankTableInfo &ranktable);
     void CheckRankGraph() const;
     void CheckRankGraphAddrs() const;
-    HcclResult CheckCommStatus();
+    HcclResult CheckCommStatus() const;
     void InitDataBufferManager();
     void InitNotifyManager();
     void InitStreamManager();
@@ -585,6 +576,8 @@ private:
     HcclResult DestroyDpuKernelResource();
     HcclResult WaitDpuKernelThreadTerminate();
     HcclResult InitAndLaunchDpuKernel();
+    HcclResult InitAndLaunchAicpuKernel(); // 保存dpu taskexception共享内存到aicpu全局map中
+    HcclResult DestroyDpuTaskexpShmemInDevice();
 
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph, DevId inputDevLogicId);
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph,
@@ -618,7 +611,7 @@ private:
     HcclResult ReLoadOpbasedOp();
     HcclResult ReLoadOffloadOp();
 
-    void TryInitCcuFeature(); // 根据通信域加速模式和rank信息，选择打开ccu功能，依赖hdc通道
+    void TryInitCcuFeature() const; // 根据通信域加速模式和rank信息，选择打开ccu功能，依赖hdc通道
 
     template<typename BufferType>
     static std::shared_ptr<BufferType> BarrierAllocBuffer(std::size_t size);

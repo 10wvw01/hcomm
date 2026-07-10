@@ -14,10 +14,7 @@
 
 #include "interface_hccl.h"
 #include "typical_param_check.h"
-#include "dltdt_function.h"
-#include "adapter_tdt.h"
 #include "hccl_common.h"
-#include "network_manager_pub.h"
 #include "externalinput.h"
 #include "rdma_resource_manager.h"
 #include "typical_mr_manager.h"
@@ -156,8 +153,8 @@ HcclResult hcclCreateAscendQPWithCQWithAttr(AscendCQInfo* ascendSendCQInfo, Asce
     CHK_RET(TypicalQpManager::GetInstance().ValidateCq(ascendSendCQInfo->cqn));
     CHK_RET(TypicalQpManager::GetInstance().ValidateCq(ascendRecvCQInfo->cqn));
 
-    struct TypicalQp qpInfo;
-    QpConfigWithCQInfo qpConfigInfo;
+    struct TypicalQp qpInfo { 0 };
+    QpConfigWithCQInfo qpConfigInfo { 0 };
     qpConfigInfo.sendCqn = ascendSendCQInfo->cqn;
     qpConfigInfo.recvCqn = ascendRecvCQInfo->cqn;
 
