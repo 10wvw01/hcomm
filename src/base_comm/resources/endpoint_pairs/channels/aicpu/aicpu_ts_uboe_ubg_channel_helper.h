@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "channel.h"
+#include "aicpu_ts_channel_helper.h"
 #include "socket_mgr.h"
 
 // Orion
@@ -52,7 +53,10 @@ public:
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
 
+    AicpuTsChannelHelper *GetAicpuTsHelper() override { return &aicpuTsHelper_; }
+
 protected:
+
     MAKE_ENUM(UboeRmtBufType, NOTIFY, BUFFER)
     using RemoteBufferVec = std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>>;
     using LocalBufferVec = std::vector<Hccl::LocalUbRmaBuffer *>;
@@ -139,6 +143,8 @@ protected:
     std::vector<char*>           memInfoPointers_;
     const Hccl::SocketConfig*    socketConfig_{nullptr};
     uint32_t    devicePhyId_{};
+private:
+    AicpuTsChannelHelper aicpuTsHelper_;
 };
 
 } // namespace hcomm
