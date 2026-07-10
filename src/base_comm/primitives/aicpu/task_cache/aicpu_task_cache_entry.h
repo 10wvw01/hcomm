@@ -32,6 +32,18 @@ using Hccl::DbSqeProfInfo;
 using Hccl::TaskParamType;
 using Hccl::AC_SQE_SIZE;
 
+using Hccl::Rt91095StarsSqeType;
+using Hccl::Rt91095StarsSqeHeader;
+using Hccl::Rt91095StarsMemcpySqe;
+using Hccl::Rt91095StarsWriteValueSqe;
+using Hccl::Rt91095StarsUbdmaDBmodeSqe;
+using Hccl::UdmaSqOpcode;
+using Hccl::UdmaSqeCommon;
+using Hccl::UdmaSqeWriteWithNotify;
+using Hccl::UdmaSqeWrite;
+using Hccl::UdmaSqeRead;
+using Hccl::StreamLite;
+
 namespace hcomm {
 
 // 记录wqeTaskArrayInfos_中的每一段WQE数组, 对应的DbSqe在sqeArrayInfos_中的位置
