@@ -203,7 +203,7 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
     bool devUsed = false;
     bool isWorldGroup = true;
     Hccl::CommParams commParams{identifier, static_cast<Hccl::RankId>(rank), 0,
-        static_cast<Hccl::RankId>(rank),         Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
+        static_cast<Hccl::RankId>(rank), Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
 
     shared_ptr<HcclCommConfig> hcclConf;
     EXCEPTION_CATCH((hcclConf = make_shared<HcclCommConfig>()), return HCCL_E_PTR);
@@ -315,7 +315,7 @@ HcclResult HcclCommInitClusterInfoV2(const char *clusterInfo, uint32_t rank, Hcc
     bool devUsed = false;
     bool isWorldGroup = true;
     Hccl::CommParams commParams{commId, static_cast<Hccl::RankId>(rank), 0,
-        static_cast<Hccl::RankId>(rank),         Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
+        static_cast<Hccl::RankId>(rank), Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
     opbasedCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams));
     CHK_PTR_NULL(opbasedCommInfoV2.pComm);
     /* --------------初始化------------------------- */
@@ -1706,7 +1706,7 @@ HcclResult CommInitRootInfo(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHa
     bool devUsed = false;
     bool isWorldGroup = true;
     Hccl::CommParams commParams{identifier, static_cast<Hccl::RankId>(rank), nRanks,
-        static_cast<Hccl::RankId>(rank),         Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
+        static_cast<Hccl::RankId>(rank), Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
     opbasedCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams));
     opbasedCommInfoV2.commParams = commParams;
 

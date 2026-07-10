@@ -487,12 +487,14 @@ HcclResult hrtGetDeviceTypeBySocVersion(std::string &socVersion, DevType &devTyp
         devType = DevType::DEV_TYPE_950;
         return HCCL_SUCCESS;
     }
+
     if (socVersion.find("Ascend910_96") != std::string::npos
         || socVersion.find("Ascend960") != std::string::npos
         || socVersion.find("ascend960") != std::string::npos) {
         devType = DevType::DEV_TYPE_960;
         return HCCL_SUCCESS;
     }
+
     auto iter = SOC_VER_CONVERT.find(socVersion);
     if (iter == SOC_VER_CONVERT.end()) {
         HCCL_ERROR("[Get][DeviceType]errNo[0x%016llx] rtGetSocVersion get illegal chipver, chip_ver[%s].",
