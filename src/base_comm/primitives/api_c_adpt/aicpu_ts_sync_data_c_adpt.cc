@@ -9,7 +9,9 @@
  */
 #include "aicpu_ts_sync_data_c_adpt.h"
 
+#include <atomic>
 #include <chrono>
+#include <cstring>
 #include <thread>
 
 #include "log.h"
@@ -38,7 +40,13 @@ int32_t HcommSendRequest(MsgHandle handle, const char *msgTag, const void *src, 
     CHK_PTR_NULL(msgTag);
     CHK_PTR_NULL(src);
 
-    HCCL_INFO("[%s] START. msgHandle[0x%llx], msgTag[%s], src[0x%llx], sizeByte[%zu].", __func__, handle, msgTag, src, sizeByte);
+    const size_t msgTagLen = strnlen(msgTag, MSG_TAG_SIZE_BYTE);
+    CHK_PRT_RET(msgTagLen == MSG_TAG_SIZE_BYTE,
+        HCCL_ERROR("[%s] msgTag is not null-terminated within maxLen[%zu].", __func__, MSG_TAG_SIZE_BYTE),
+        HCCL_E_PARA);
+
+    HCCL_INFO("[%s] START. msgHandle[0x%llx], msgTag[%s], msgTagLen[%zu], src[0x%llx], sizeByte[%zu].",
+        __func__, handle, msgTag, msgTagLen, src, sizeByte);
 
     static uint32_t s_msgId{0};
     const uint8_t flagWriteValue{1};
@@ -60,12 +68,21 @@ int32_t HcommSendRequest(MsgHandle handle, const char *msgTag, const void *src, 
     CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memcpy_s] Writing msgId ERROR[%d].", __func__, ret), HCCL_E_INTERNAL);
     HCCL_INFO("[%s] Writing %zu bytes msgId to shared mem SUCCESS. msgId = %u.", __func__, sizeof(s_msgId), s_msgId);
 
-    HCCL_INFO("[%s] Writing %zu bytes msgTag to shared mem START.", __func__, MSG_TAG_SIZE_BYTE);
-    ret = memcpy_s(dstMsgTagPtr, MSG_TAG_SIZE_BYTE, msgTag, MSG_TAG_SIZE_BYTE);
-    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memcpy_s] Writing msgTag ERROR[%d].", __func__, ret), HCCL_E_INTERNAL);
-    HCCL_INFO("[%s] Writing %zu bytes msgTag to shared mem SUCCESS.", __func__, MSG_TAG_SIZE_BYTE);
+    HCCL_INFO("[%s] Writing msgTagLen[%zu] bytes to shared mem START.", __func__, msgTagLen);
+    ret = memset_s(dstMsgTagPtr, MSG_TAG_SIZE_BYTE, 0, MSG_TAG_SIZE_BYTE);
+    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memset_s] Clearing msgTag ERROR[%d].", __func__, ret), HCCL_E_INTERNAL);
+    if (msgTagLen > 0) {
+        ret = memcpy_s(dstMsgTagPtr, MSG_TAG_SIZE_BYTE, msgTag, msgTagLen);
+        CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memcpy_s] Writing msgTag ERROR[%d].", __func__, ret),
+            HCCL_E_INTERNAL);
+    }
+    HCCL_INFO("[%s] Writing msgTagLen[%zu] bytes to shared mem SUCCESS.", __func__, msgTagLen);
 
+#if defined __aarch64__
     asm volatile("dmb sy" ::: "memory"); // 确保之前的内存写入对其他线程可见
+#else
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+#endif
     
     HCCL_INFO("[%s] Setting flag = 1 on shared mem START.", __func__);
     ret = memcpy_s(dstFlagPtr, sizeof(flagWriteValue), &flagWriteValue, sizeof(flagWriteValue));
