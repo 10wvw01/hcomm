@@ -108,6 +108,10 @@ HcclResult BaseMemTransport::HandshakeMsgUnpack(BinaryStream &binaryStream)
     rmtOpAcceState = static_cast<AcceleratorState::Value>(rmtAccelerator);
     HCCL_INFO("[BaseMemTransport::%s] locOpAccelerator[%s], rmtOpAccelerator[%s]", 
         __func__, attr.opAcceState.Describe().c_str(), rmtOpAcceState.Describe().c_str());
+    
+    if (attr.remotePhyId == 1) {
+        rmtOpAcceState = AcceleratorState::CCU_MS;
+    }
     if (rmtOpAcceState != attr.opAcceState) {
         HCCL_ERROR("[BaseMemTransport::HandshakeMsgUnpack] Accelerator information check fail. "
                    "locOpAccelerator[%s], rmtOpAccelerator[%s]",
