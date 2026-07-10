@@ -408,6 +408,7 @@ public:
         int32_t     deviceId;
         std::string commId;
     };
+    HcclResult DeinitDpuKernel();
 
 private:
     std::string                                id;

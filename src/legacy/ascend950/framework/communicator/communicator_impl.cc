@@ -2410,6 +2410,16 @@ MirrorTaskManager &CommunicatorImpl::GetMirrorTaskManager() const
 CommunicatorImpl::~CommunicatorImpl()
 {
     HCCL_INFO("[~CommunicatorImpl] start CommunicatorImpl destroy, commId[%s]", id.c_str());
+    (void)DeinitDpuKernel();
+    (void)NotifyAicpuDestroyComm();
+    ccuDrvHandle = nullptr;
+
+    DeInitPreResource();
+    HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
+}
+
+HcclResult CommunicatorImpl::DeinitDpuKernel()
+{
     (void)DestroyDpuKernelResource();
     (void)DestroyKFCWorkSpaceVA();
     // 释放
@@ -2424,11 +2434,9 @@ CommunicatorImpl::~CommunicatorImpl()
             g_taskServiceMap.erase(id);
         }
     }
-    (void)NotifyAicpuDestroyComm();
-    ccuDrvHandle = nullptr;
-
-    DeInitPreResource();
-    HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
+    g_taskExpMemMap.erase(id);
+    isDpuKernelLaunched = false;
+    return HCCL_SUCCESS;
 }
 
 HcclResult CommunicatorImpl::DestroyDpuKernelResource()
