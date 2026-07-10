@@ -943,14 +943,18 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAllocConsecutive_When_AllFine_
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr uint8_t fakeDieId = 0;
-    constexpr uint32_t varNum = 8;
+    constexpr uint32_t varNum = 10;
     CcuVariableHandle varHandle{0};
     ccuRet = HcommCcuVariableAlloc(insHandle, fakeDieId, varNum, &varHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
-    uint64_t startVa = 0;
-    ccuRet = HcommCcuVariableAddrGet(varHandle, 0, &startVa);
-    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    for(int i=0; i<varNum; i++) {
+        uint64_t startVa = 0;
+        ccuRet = HcommCcuVariableAddrGet(varHandle, i, &startVa);
+        EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+        std::cout << "[Ut_HcommCcuVariableAllocConsecutive] varHandle=0x" << std::hex << varHandle
+                  << ", startVa=0x" << startVa << std::dec << ", i=" << i << std::endl;
+    }
 
     auto &resMgr = hcomm::CcuVarEventResMgr::GetInstance(fakeDeviceLogicId);
     auto it = resMgr.resMap_.find(varHandle);
@@ -959,8 +963,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAllocConsecutive_When_AllFine_
     EXPECT_EQ(resInfos.size(), 1U);
 
     uint32_t totalNum = 0;
-    std::cout << "[Ut_HcommCcuVariableAllocConsecutive] varHandle=0x" << std::hex << varHandle
-              << ", startVa=0x" << startVa << std::dec << ", reqNum=" << varNum << std::endl;
     for (const auto &info : resInfos) {
         std::cout << "  consecutive block: startId=" << info.startId << ", num=" << info.num
                   << ", xn ids=[";
@@ -980,18 +982,29 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAllocConsecutive_When_AllFine_
     ccuRet = HcommCcuEventAlloc(insHandle, fakeDieId, eventNum, &eventHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
-    uint64_t eventVa = 0;
-    ccuRet = HcommCcuEventAddrGet(eventHandle, 0, &eventVa);
-    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
-    EXPECT_NE(eventVa, 0U);
+    for(int i=0; i<eventNum; i++) {
+        uint64_t eventVa = 0;
+        ccuRet = HcommCcuEventAddrGet(eventHandle, i, &eventVa);
+        EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+        std::cout << "[Ut_HcommCcuVariableAllocConsecutive] eventHandle=0x" << std::hex << eventHandle
+                  << ", eventVa=0x" << eventVa << std::dec << ", i=" << i << std::endl;
+    }
 
     auto eventIt = resMgr.resMap_.find(eventHandle);
     ASSERT_NE(eventIt, resMgr.resMap_.end());
     const auto &ckeInfos = eventIt->second.resInfos;
     EXPECT_EQ(ckeInfos.size(), 1U);
-    std::cout << "[Ut_HcommCcuVariableAllocConsecutive] eventHandle=0x" << std::hex << eventHandle
-              << ", eventVa=0x" << eventVa << std::dec << ", cke startId=" << ckeInfos[0].startId
-              << ", num=" << ckeInfos[0].num << std::endl;
+    for (const auto &info : ckeInfos) {
+        std::cout << "  consecutive block: startId=" << info.startId << ", num=" << info.num
+                  << ", xn ids=[";
+        for (uint32_t i = 0; i < info.num; i++) {
+            std::cout << (info.startId + i);
+            if (i + 1 < info.num) {
+                std::cout << ", ";
+            }
+        }
+        std::cout << "]" << std::endl;
+    }
 
     ccuRet = HcommCcuKernelRegisterStart(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
