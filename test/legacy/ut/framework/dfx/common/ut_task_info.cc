@@ -149,9 +149,7 @@ TEST_F(TaskInfoTest, test_get_base_info)
     taskInfo.streamId_ = 1;
     taskInfo.taskId_ = 7;
     taskInfo.taskParam_.taskType = TaskParamType::TASK_SDMA;
-    taskInfo.dfxOpInfo_->tag_ = "tag_name";
-    taskInfo.dfxOpInfo_->algType_ = AlgType{AlgType::MESH}.Describe();
-    EXPECT_EQ(taskInfo.GetBaseInfo(), "streamID(sqId):[1], taskID(sqeId):[7], taskType:[TaskParamType::TASK_SDMA], tag:[tag_name], algType:[AlgType::MESH]");
+    EXPECT_EQ(taskInfo.GetBaseInfo(), "streamID(sqId):[1], taskID(sqeId):[7], taskType:[TaskParamType::TASK_SDMA]");
 
     taskInfo.dfxOpInfo_ = shared_ptr<DfxOpInfo>(nullptr);
     EXPECT_EQ(taskInfo.GetBaseInfo(), "");
