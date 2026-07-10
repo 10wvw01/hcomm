@@ -88,6 +88,7 @@ public:
     struct Attribution {
         OpMode       opMode;
         u32          devicePhyId{0};
+        u32          remotePhyId{0};
         vector<char> handshakeMsg{};
         AcceleratorState opAcceState{AcceleratorState::AICPU_TS};
         string       Describe() const
