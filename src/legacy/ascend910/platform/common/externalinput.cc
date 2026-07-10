@@ -1255,7 +1255,7 @@ HcclResult ParseRDMATimeOut(std::pair<u32, u32> &rdmaTimeOutRange)
     CHK_RET(IsAllDigit(timeOutEnv.c_str()));
 
     HcclResult ret = SalStrToULong(timeOutEnv.c_str(), HCCL_BASE_DECIMAL, rdmaTimeOut);
-    // 若转换出错或者设置的RDMATrafficClass不在有效范围内，报错
+    // 若转换出错或者设置的RDMATimeOut不在有效范围内，报错
     CHK_PRT_RET(
         (ret != HCCL_SUCCESS || rdmaTimeOut < rdmaTimeOutMin || rdmaTimeOut > rdmaTimeOutMax),
         HCCL_ERROR("[Parse][TrafficClass]HCCL_RDMA_TIMEOUT[%s] is invalid. except: [%u, %u]",
