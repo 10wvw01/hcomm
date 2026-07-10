@@ -79,41 +79,6 @@ enum {
     CQ_CONTINUE     = 1,    /* indicate continue the process */
 };
 
-#if defined(__aarch64__)
-#define HCOMM_DSB() asm volatile("dsb sy" ::: "memory")
-#elif defined(__x86_64__)
-#define HCOMM_DSB() asm volatile("" ::: "memory")
-#else
-#define HCOMM_DSB()
-#endif
-
-#if defined(__aarch64__)
-static inline void CleanCacheToPoC(const void *ptr, size_t size)
-{
-    HCCL_INFO("[RdmaBaseOps] We in __aarch64__. ");
-    constexpr uintptr_t CACHE_LINE_SIZE = 64; // 如果平台保证 64B，可这样写
-    uintptr_t start = reinterpret_cast<uintptr_t>(ptr) & ~(CACHE_LINE_SIZE - 1);
-    uintptr_t end = reinterpret_cast<uintptr_t>(ptr) + size;
-
-    // barrier
-    asm volatile("dsb sy" ::: "memory");
-
-    // dcci
-    for (uintptr_t addr = start; addr < end; addr += CACHE_LINE_SIZE) {
-        asm volatile("dc civac, %0" :: "r"(addr) : "memory");
-    }
-
-    // barrier
-    asm volatile("dsb sy" ::: "memory");
-}
-#else
-static inline void CleanCacheToPoC(const void *ptr, size_t size)
-{
-    HCCL_INFO("[RdmaBaseOps] We in __x86__. ");
-    __sync_synchronize();
-}
-#endif
-
 class RdmaBaseOps {
 public:
     RdmaBaseOps(RdmaSqContextLite *sqContext, RdmaCqContextLite *cqContext)
@@ -174,7 +139,6 @@ public:
         int32_t totalPollNum = 0;
         int32_t ret = 0;
 
-        HCOMM_DSB();
         while (totalPollNum < numEntries) {
             // 逐一Poll Cq，并处理cqe
             ret = PollCqImpl(numEntries - totalPollNum, errList);
@@ -185,7 +149,13 @@ public:
             }
 
             if (ret > 0) {
+                // Update cqe in this loop
                 totalPollNum += ret;
+
+                // Update Sq Tail
+                sqTail_ += ret;
+
+                // continue poll cqe
                 continue;
             }
 
@@ -279,7 +249,6 @@ protected:
         if (UNLIKELY(ret != 0)) {
             THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] memcpy_s failed, ret = %d", __func__, ret));
         }
-        CleanCacheToPoC(va, wqeSize);
 
         // pi维护用于传入DB Send用于Rtsq 敲door bell
         sqHead_ = sqHead_ + 1;
@@ -296,14 +265,8 @@ protected:
         bool timeOutFlag = false;
         auto startTime = std::chrono::steady_clock::now();
 
-        // TODO: sqTail_需要自己更新, CQ 处理到哪就更新到哪 // 或直接用sqTail_变量
         HCCL_INFO("[RdmaBaseOps::%s] Operate: sqTail = %u", __func__, sqTail_);
         while (!timeOutFlag) {
-            auto status = memcpy_s(&sqTail_, sizeof(uint32_t), reinterpret_cast<void *>(sqContext_->tailAddr), sizeof(uint32_t));
-            if (UNLIKELY(status != 0)) {
-                THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] read sq tail failed, ret = %d", __func__, status));
-            }
-
             // sq 队列能放下，直接成功返回
             if (static_cast<uint32_t>(sqHead_ - sqTail_ + wqeNum) <= sqContext_->depth) {
                 return HCCL_SUCCESS;
@@ -313,8 +276,7 @@ protected:
         }
 
         // 超时处理
-        HCCL_ERROR("[RdmaBaseOps::%s] Sq is Full !! Operate: sqTail = %u Failed. ",
-                __func__, sqTail_);
+        HCCL_ERROR("[RdmaBaseOps::%s] Sq is Full !! Operate: sqTail = %u Failed. ", __func__, sqTail_);
         return HCCL_E_TIMEOUT;
     }
 
@@ -323,27 +285,13 @@ protected:
         // 更新Sq PI指针
         uint32_t sqHeadNum = Htonl32(sqHead_);
 
-        HCCL_INFO("[RdmaBaseOps][Wqe Write] write soft PI, sqHead host[%u], beValue[%u], headAddr[0x%llx]",
-            sqHead_,
-            sqHeadNum,
-            static_cast<unsigned long long>(sqContext_->headAddr));
-
-        HCOMM_DSB();
+        HCCL_INFO("[RdmaBaseOps][Wqe Write] write soft PI, sqHead host[%u], headAddr[0x%llx]", 
+                sqHead_, static_cast<unsigned long long>(sqContext_->headAddr));
 
         auto status = memcpy_sp(reinterpret_cast<void *>(sqContext_->headAddr), sizeof(uint32_t), &sqHeadNum, sizeof(uint32_t));
         if (UNLIKELY(status != 0)) {
             THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] write head failed, ret = %d", __func__, status));
         }
-
-        CleanCacheToPoC(reinterpret_cast<void *>(sqContext_->headAddr), sizeof(uint32_t));
-
-        uint32_t piReadBack = 0;
-        auto readStatus = memcpy_s(&piReadBack, sizeof(piReadBack),
-            reinterpret_cast<void *>(sqContext_->headAddr), sizeof(piReadBack));
-        
-        HCCL_INFO("[RdmaBaseOps][Wqe Write] soft PI readback be[%u], host[%u], readStatus[%d]",
-            piReadBack, Htonl32(piReadBack), readStatus);
-
         return HCCL_SUCCESS;
     }
 };

@@ -233,6 +233,7 @@ HcclResult RdmaConnLiteV2::PollCq(int32_t numEntries, int32_t timeOut, std::vect
     // Poll numEntries个Cqe, 只返回异常的status
     ret = rdmaOps_->PollCq(numEntries, timeOut, errList);
 
+    // Build And Ring Cq Soft DB
     rdmaOps_->BuildCqDoorbell(dbAddr, dbValue);
 
     // 返回前构造cq DB

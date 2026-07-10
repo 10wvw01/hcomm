@@ -302,13 +302,8 @@ void RoceTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, co
     connVec_[0]->Read(
         GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt), dbAddr, dbValue);
 
-    // Rtsq Ring DB
+    // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
-
-    // ST Ring DB
-    // *reinterpret_cast<volatile u64 *>(dbAddr) = dbValue;
-
-    sleep(5);
 
     // 临时Poll Cq
     std::vector<int32_t> errList = {};
@@ -326,8 +321,6 @@ void RoceTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, c
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
-
-    sleep(5);
 
     // 临时Poll Cq
     std::vector<int32_t> errList = {};
@@ -397,6 +390,10 @@ void RoceTransportLiteImpl::Post(u32 index, const StreamLite &stream)
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+
+    // 临时Poll Cq
+    std::vector<int32_t> errList = {};
+    connVec_[0]->PollCq(1, 5, errList, dbAddr, dbValue);
 }
 
 HcclResult RoceTransportLiteImpl::PollCq(int32_t numEntries, int32_t timeOut, std::vector<int32_t> &errList, const StreamLite &stream)
@@ -427,11 +424,15 @@ void RoceTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream,
 void RoceTransportLiteImpl::BuildRdmaDbSendTask(const StreamLite &stream, u64 remoteAddr, u64 dbValue) const
 {
     stream.GetRtsq()->RdmaDbSend(remoteAddr, dbValue);
+    stream.GetRtsq()->LaunchTask();
+    HCCL_INFO("[RoceTransportLiteImpl::%s] Rtsq RdmaDbSend Sqe LaunchTask Immediately. ", __func__);
 }
 
 // 下发Rtsq sqe, NotifyWait
 void RoceTransportLiteImpl::BuildNotifyWaitTask(u32 notifyId, const StreamLite &stream, u32 timeout) const
 {
     stream.GetRtsq()->NotifyWait(notifyId, timeout);
+    stream.GetRtsq()->LaunchTask();
+    HCCL_INFO("[RoceTransportLiteImpl::%s] Rtsq NotifyWait Sqe LaunchTask Immediately. ", __func__);
 }
 } // namespace Hccl
