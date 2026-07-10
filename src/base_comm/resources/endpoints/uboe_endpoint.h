@@ -21,7 +21,7 @@ namespace hcomm {
 class UboeEndpoint : public UboeUbgEndpointHelper {
 public:
     explicit UboeEndpoint(const EndpointDesc &endpointDesc);
-    ~UboeEndpoint() noexcept;
+    ~UboeEndpoint() noexcept override;
 
     HcclResult Init() override;
 
