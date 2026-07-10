@@ -30,8 +30,10 @@ template <typename T> T GetResByChannel(ChannelHandle channel, uint32_t index);
 
 struct CondExpr {
     Variable *var;
+    Variable *rhsVar;
     uint64_t imm;
     CcuConditionType cond;
+    bool isVarCompare;
 };
 
 class Variable final {
@@ -253,27 +255,51 @@ public:
     void operator=(detail::CcuArithmeticOperator<Address, Address> op) const;
 
     CondExpr operator==(uint64_t immediate) {
-        return CondExpr{this, immediate, CCU_CONDITION_EQ};
+        return CondExpr{this, nullptr, immediate, CCU_CONDITION_EQ, false};
     }
 
     CondExpr operator!=(uint64_t immediate) {
-        return CondExpr{this, immediate, CCU_CONDITION_NE};
+        return CondExpr{this, nullptr, immediate, CCU_CONDITION_NE, false};
     }
 
     CondExpr operator<(uint64_t immediate) {
-        return CondExpr{this, immediate, CCU_CONDITION_LT};
+        return CondExpr{this, nullptr, immediate, CCU_CONDITION_LT, false};
     }
 
     CondExpr operator<=(uint64_t immediate) {
-        return CondExpr{this, immediate, CCU_CONDITION_LE};
+        return CondExpr{this, nullptr, immediate, CCU_CONDITION_LE, false};
     }
 
     CondExpr operator>(uint64_t immediate) {
-        return CondExpr{this, immediate, CCU_CONDITION_GT};
+        return CondExpr{this, nullptr, immediate, CCU_CONDITION_GT, false};
     }
 
     CondExpr operator>=(uint64_t immediate) {
-        return CondExpr{this, immediate, CCU_CONDITION_GE};
+        return CondExpr{this, nullptr, immediate, CCU_CONDITION_GE, false};
+    }
+
+    CondExpr operator==(Variable &other) {
+        return CondExpr{this, &other, 0, CCU_CONDITION_EQ, true};
+    }
+
+    CondExpr operator!=(Variable &other) {
+        return CondExpr{this, &other, 0, CCU_CONDITION_NE, true};
+    }
+
+    CondExpr operator<(Variable &other) {
+        return CondExpr{this, &other, 0, CCU_CONDITION_LT, true};
+    }
+
+    CondExpr operator<=(Variable &other) {
+        return CondExpr{this, &other, 0, CCU_CONDITION_LE, true};
+    }
+
+    CondExpr operator>(Variable &other) {
+        return CondExpr{this, &other, 0, CCU_CONDITION_GT, true};
+    }
+
+    CondExpr operator>=(Variable &other) {
+        return CondExpr{this, &other, 0, CCU_CONDITION_GE, true};
     }
 
     CcuVariableHandle handle{0};

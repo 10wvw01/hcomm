@@ -1068,6 +1068,70 @@ CcuResult CcuKernel::IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
     return CcuResult::CCU_SUCCESS;
 }
 
+CcuResult CcuKernel::IfBeginVar(CcuVariableHandle lhsHandle, CcuVariableHandle rhsHandle,
+    CcuConditionType condType, const char *label)
+{
+    if (loopBodyDepth_ > 0) {
+        HCCL_ERROR("[%s] CCU_IF is not allowed inside a ccu::Loop body (label='%s')",
+            __func__, label != nullptr ? label : "(null)");
+        return CcuResult::CCU_E_INTERNAL;
+    }
+    CcuRep::Variable *lhsVar{nullptr};
+    CcuRep::Variable *rhsVar{nullptr};
+    CCU_CHK_RET(GetVariableByHandle(lhsHandle, &lhsVar));
+    CCU_CHK_RET(GetVariableByHandle(rhsHandle, &rhsVar));
+
+    FlushClosablePendingIfs();
+
+    std::string labelStr(label);
+    if (pendingIfCtx_.find(labelStr) != pendingIfCtx_.end()) {
+        HCCL_ERROR("[%s] label '%s' already has a pending IfBegin without IfEnd", __func__, label);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    std::string elseLabelStr = labelStr + "_else";
+    std::string endLabelStr = labelStr + "_end";
+
+    auto elseLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, elseLabelStr);
+    auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, endLabelStr);
+    auto targetVar = CcuRep::CreateVariable(this);
+
+    std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
+    if (condType == CCU_CONDITION_EQ) {
+        jump = std::make_shared<CcuRep::CcuRepJumpNE>(
+            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_NE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
+            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_LT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGE>(
+            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_LE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGT>(
+            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_GT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLE>(
+            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_GE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLT>(
+            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else {
+        HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    jump->Reference(elseLabel);
+    Append(jump);
+
+    PendingIfContext ctx;
+    ctx.elseLabel = elseLabel;
+    ctx.endLabel = endLabel;
+    ctx.hasElse = false;
+    pendingIfCtx_.emplace(labelStr, std::move(ctx));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
 CcuResult CcuKernel::IfElse(const char *label)
 {
     if (loopBodyDepth_ > 0) {
@@ -1192,6 +1256,73 @@ CcuResult CcuKernel::WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
     return CcuResult::CCU_SUCCESS;
 }
 
+CcuResult CcuKernel::WhileBeginVar(CcuVariableHandle lhsHandle, CcuVariableHandle rhsHandle,
+    CcuConditionType condType, const char *label)
+{
+    if (loopBodyDepth_ > 0) {
+        HCCL_ERROR("[%s] CCU_WHILE is not allowed inside a ccu::Loop body (label='%s')",
+            __func__, label != nullptr ? label : "(null)");
+        return CcuResult::CCU_E_INTERNAL;
+    }
+
+    CcuRep::Variable *lhsVar{nullptr};
+    CcuRep::Variable *rhsVar{nullptr};
+    CCU_CHK_RET(GetVariableByHandle(lhsHandle, &lhsVar));
+    CCU_CHK_RET(GetVariableByHandle(rhsHandle, &rhsVar));
+
+    std::string labelStr(label);
+    if (pendingWhileCtx_.find(labelStr) != pendingWhileCtx_.end()) {
+        HCCL_ERROR("[%s] label '%s' already has a pending WhileBegin without WhileEnd", __func__, label);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    std::string beginLabelStr = labelStr + "_begin";
+    std::string endLabelStr = labelStr + "_end";
+
+    auto beginLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, beginLabelStr);
+    auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, endLabelStr);
+
+    Append(beginLabel);
+
+    auto targetVar = CcuRep::CreateVariable(this);
+    std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
+    if (condType == CCU_CONDITION_EQ) {
+        jump = std::make_shared<CcuRep::CcuRepJumpNE>(
+            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_NE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
+            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_LT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGE>(
+            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_LE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGT>(
+            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_GT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLE>(
+            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_GE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLT>(
+            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else {
+        HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    jump->Reference(endLabel);
+    Append(jump);
+
+    PendingWhileContext ctx;
+    ctx.beginLabel = beginLabel;
+    ctx.endLabel = endLabel;
+    ctx.varHandle = lhsHandle;
+    ctx.immediate = 0;
+    ctx.condType = condType;
+    pendingWhileCtx_.emplace(labelStr, std::move(ctx));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
 CcuResult CcuKernel::WhileEnd(const char *label)
 {
     std::string labelStr(label);
@@ -1277,6 +1408,56 @@ CcuResult CcuKernel::DoWhileEnd(CcuVariableHandle varHandle, uint64_t immediate,
     } else if (condType == CCU_CONDITION_GE) {
         jump = std::make_shared<CcuRep::CcuRepJumpGE>(
             insGenerator, beginLabelStr, targetVar, expectVar, *variable, immediate);
+    } else {
+        HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    jump->Reference(iter->second.beginLabel);
+    Append(jump);
+
+    pendingDoWhileCtx_.erase(iter);
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuKernel::DoWhileEndVar(CcuVariableHandle lhsHandle, CcuVariableHandle rhsHandle,
+    CcuConditionType condType, const char *label)
+{
+    CcuRep::Variable *lhsVar{nullptr};
+    CcuRep::Variable *rhsVar{nullptr};
+    CCU_CHK_RET(GetVariableByHandle(lhsHandle, &lhsVar));
+    CCU_CHK_RET(GetVariableByHandle(rhsHandle, &rhsVar));
+
+    std::string labelStr(label);
+    auto iter = pendingDoWhileCtx_.find(labelStr);
+    if (iter == pendingDoWhileCtx_.end()) {
+        HCCL_ERROR("[%s] no matching DoWhileBegin for label '%s'", __func__, label);
+        return CcuResult::CCU_E_NOT_FOUND;
+    }
+
+    std::string beginLabelStr = labelStr + "_begin";
+    auto targetVar = CcuRep::CreateVariable(this);
+    std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
+
+    if (condType == CCU_CONDITION_EQ) {
+        jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
+            insGenerator, beginLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_NE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpNE>(
+            insGenerator, beginLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_LT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLT>(
+            insGenerator, beginLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_LE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpLE>(
+            insGenerator, beginLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_GT) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGT>(
+            insGenerator, beginLabelStr, targetVar, *lhsVar, *rhsVar);
+    } else if (condType == CCU_CONDITION_GE) {
+        jump = std::make_shared<CcuRep::CcuRepJumpGE>(
+            insGenerator, beginLabelStr, targetVar, *lhsVar, *rhsVar);
     } else {
         HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
         return CcuResult::CCU_E_PARA;

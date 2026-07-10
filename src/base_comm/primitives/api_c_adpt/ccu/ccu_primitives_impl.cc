@@ -656,6 +656,39 @@ CcuResult CcuDoWhileEnd(CcuVariableHandle var, uint64_t immediate,
     return CcuResult::CCU_SUCCESS;
 }
 
+CcuResult CcuIfBeginVar(CcuVariableHandle lhs, CcuVariableHandle rhs,
+    CcuConditionType condType, const char *label)
+{
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
+    CCU_CHK_PTR_NULL(kernel);
+    CCU_CHK_RET(kernel->IfBeginVar(lhs, rhs, condType, label));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuWhileBeginVar(CcuVariableHandle lhs, CcuVariableHandle rhs,
+    CcuConditionType condType, const char *label)
+{
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
+    CCU_CHK_PTR_NULL(kernel);
+    CCU_CHK_RET(kernel->WhileBeginVar(lhs, rhs, condType, label));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuDoWhileEndVar(CcuVariableHandle lhs, CcuVariableHandle rhs,
+    CcuConditionType condType, const char *label)
+{
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
+    CCU_CHK_PTR_NULL(kernel);
+    CCU_CHK_RET(kernel->DoWhileEndVar(lhs, rhs, condType, label));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
 /*========== 函数调用操作 ==========*/
 CcuResult CcuFuncBlockLookup(const void *funcPtr, uint64_t *outHandle)
 {

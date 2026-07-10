@@ -456,3 +456,68 @@ CcuResult CcuDoWhileRelationalDemoKernel(CcuKernelArg arg)
 
     return CcuResult::CCU_SUCCESS;
 }
+
+// ======================== CCU Variable-Variable Control Flow Demo ========================
+struct CcuVarVarControlFlowDemoKernelArg {
+    uint32_t valueA;
+    uint32_t valueB;
+    uint32_t loopCount;
+};
+
+CcuResult CcuVarVarControlFlowDemoKernel(CcuKernelArg arg)
+{
+    auto *args = static_cast<CcuVarVarControlFlowDemoKernelArg *>(arg);
+
+    ccu::Variable varA;
+    varA = args->valueA;
+
+    ccu::Variable varB;
+    varB = args->valueB;
+
+    ccu::Variable result;
+    result = 0;
+
+    ccu::Variable addend;
+
+    CCU_IF(varA == varB) {
+        addend = 1;
+        result = result + addend;
+    } CCU_ELSE {
+        addend = 2;
+        result = result + addend;
+    }
+
+    CCU_IF(varA < varB) {
+        addend = 4;
+        result = result + addend;
+    }
+
+    CCU_IF(varA >= varB) {
+        addend = 8;
+        result = result + addend;
+    }
+
+    ccu::Variable counter;
+    counter = 0;
+
+    ccu::Variable limit;
+    limit = args->loopCount;
+
+    ccu::Variable one;
+    one = 1;
+
+    CCU_WHILE(counter < limit) {
+        result = result + one;
+        counter = counter + one;
+    }
+
+    ccu::Variable counter2;
+    counter2 = 0;
+
+    CCU_DO {
+        result = result + one;
+        counter2 = counter2 + one;
+    } CCU_WHILE(counter2 != limit);
+
+    return CcuResult::CCU_SUCCESS;
+}

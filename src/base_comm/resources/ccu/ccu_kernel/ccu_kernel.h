@@ -194,10 +194,11 @@ public:
 
     CcuResult IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
         CcuConditionType condType, const char *label);
+    CcuResult IfBeginVar(CcuVariableHandle lhsHandle, CcuVariableHandle rhsHandle,
+        CcuConditionType condType, const char *label);
     CcuResult IfElse(const char *label);
     CcuResult IfEnd(const char *label);
 
-    // 控制流标签栈嵌套类型：作为 CcuKernel 的成员，与 kernel 同生命周期。
     void        IfLabelStackPush(const char *label);
     void        IfLabelStackMarkBodyDone();
     const char *IfLabelStackPopForElse();
@@ -211,9 +212,13 @@ public:
     void Append(std::shared_ptr<CcuRep::CcuRepBase> rep) override;
     CcuResult WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
         CcuConditionType condType, const char *label);
+    CcuResult WhileBeginVar(CcuVariableHandle lhsHandle, CcuVariableHandle rhsHandle,
+        CcuConditionType condType, const char *label);
     CcuResult WhileEnd(const char *label);
     CcuResult DoWhileBegin(const char *label);
     CcuResult DoWhileEnd(CcuVariableHandle varHandle, uint64_t immediate,
+        CcuConditionType condType, const char *label);
+    CcuResult DoWhileEndVar(CcuVariableHandle lhsHandle, CcuVariableHandle rhsHandle,
         CcuConditionType condType, const char *label);
 
     CcuResult LoopCreate(CcuLoop *loop);
@@ -242,8 +247,6 @@ public:
 private:
     CcuResult GetVariableByHandle(CcuVariableHandle varHandle, CcuRep::Variable **variable);
     CcuResult GetEventByHandle(CcuEventHandle eventHandle, CcuRep::CompletedEvent **event);
-    // 按需扩容 res_.blockExecutor[0]：不足 maxLoopNum 时补足，足够则不动；
-    // 由 LoopGroupCreate / LoopGroupCreateFromVar 在 LoopGroup 创建时调用。
     CcuResult EnsureLoopEnginePool(uint32_t maxLoopNum);
 
     CcuResult ValidateTaskArgs(const uint64_t *taskArgs, uint32_t argsNum) const;
