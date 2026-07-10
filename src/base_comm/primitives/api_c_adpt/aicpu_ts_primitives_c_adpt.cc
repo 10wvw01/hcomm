@@ -28,6 +28,7 @@
 #include "aicpu_ts_primitives_c_adpt.h"
 #include "hccl_diag.h"
 #include "channel.h"
+#include "aicpu_ts_channel_helper.h"
 
 using namespace hccl;
 thread_local LaunchContext g_threadLaunchCtx;

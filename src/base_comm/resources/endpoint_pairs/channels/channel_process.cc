@@ -15,6 +15,7 @@
 #include "exception_handler.h"
 #include "channel_param.h"
 #include "channel.h"
+#include "aicpu_ts_channel_helper.h"
 #include "aicpu_ts_urma_channel.h"
 #include "aicpu_ts_uboe_channel.h"
 #include "aicpu_ts_ubg_channel.h"
@@ -366,14 +367,15 @@ static HcclResult LaunchKernel(const HcclChannelUrmaRes &channelParam, aclrtBinH
 HcclResult TryFillCtxList(ChannelHandle *hostChannelHandles, u32 listNum,
     const hccl::DeviceMem &deviceChannelList, void *&outCtxList, bool &isCtxMode)
 {
-    auto *firstCh = reinterpret_cast<Channel *>(hostChannelHandles[0]);
-    isCtxMode = (firstCh != nullptr && firstCh->GetChannelCtxPtr() != nullptr);
+    auto *firstHelper = reinterpret_cast<Channel *>(hostChannelHandles[0])->GetAicpuTsHelper();
+    isCtxMode = (firstHelper != nullptr);
     if (!isCtxMode) {
         return HCCL_SUCCESS;
     }
     std::vector<void*> ctxVec(listNum);
     for (u32 i = 0; i < listNum; i++) {
-        ctxVec[i] = reinterpret_cast<Channel *>(hostChannelHandles[i])->GetChannelCtxPtr();
+        auto *helper = reinterpret_cast<Channel *>(hostChannelHandles[i])->GetAicpuTsHelper();
+        ctxVec[i] = helper ? helper->GetCtxPtr() : nullptr;
     }
     HcclResult ret = hrtMemSyncCopy(deviceChannelList.ptr(), listNum * sizeof(void *),
         ctxVec.data(), listNum * sizeof(void *),
@@ -619,24 +621,20 @@ HcclResult ChannelProcess::LaunchChannelKernel(ChannelHandle *channelHandles,
 }
 
 HcclResult ChannelProcess::PreAllocAicpuChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
-    HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine)
+    HcommChannelDesc *channelDescs, uint32_t channelNum)
 {
     CHK_PTR_NULL(targetChannels);
     CHK_PTR_NULL(userChannels);
     CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]", __func__, channelNum), HCCL_E_PARA);
 
     for (uint32_t i = 0; i < channelNum; i++) {
-        auto ctxMem = std::make_shared<hccl::DeviceMem>(
-            hccl::DeviceMem::alloc(sizeof(HcommAicpuChannelCtx)));
-        CHK_PTR_NULL(ctxMem->ptr());
-
-        userChannels[i] = reinterpret_cast<ChannelHandle>(ctxMem->ptr());
-
         auto *channel = reinterpret_cast<Channel *>(targetChannels[i]);
         CHK_PTR_NULL(channel);
-        channel->SetChannelCtxMem(ctxMem);
-
-        HCCL_INFO("[%s] channel[%u] pre-alloc aicpu ctx success, ctxPtr[%p]", __func__, i, ctxMem->ptr());
+        auto *helper = channel->GetAicpuTsHelper();
+        CHK_PTR_NULL(helper);
+        CHK_RET(helper->PreAllocCtx(userChannels[i]));
+        // 清零 ctx device 内存，防止脏数据 magic 误匹配
+        CHK_RET(hrtMemSet(helper->GetCtxPtr(), sizeof(HcommAicpuChannelCtx), sizeof(HcommAicpuChannelCtx)));
     }
 
     CHK_RET(FillChannelD2HMap(userChannels, targetChannels, channelNum));
@@ -651,7 +649,7 @@ HcclResult ChannelProcess::PreAllocChannels(ChannelHandle* targetChannels, Chann
     CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]", __func__, channelNum), HCCL_E_PARA);
 
     if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
-        CHK_RET(PreAllocAicpuChannels(targetChannels, userChannels, channelDescs, channelNum, engine));
+        CHK_RET(PreAllocAicpuChannels(targetChannels, userChannels, channelDescs, channelNum));
     } else if (engine == COMM_ENGINE_AIV) {
         bool needD2HMap = false;
         for (uint32_t i = 0; i < channelNum; i++) {

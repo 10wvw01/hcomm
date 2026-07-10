@@ -11,6 +11,7 @@
 #define AICPU_TS_ROCE_CHANNEL_V2_H
 
 #include "../channel.h"
+#include "aicpu_ts_channel_helper.h"
 #include "enum_factory.h"
 #include "hccl_common.h"
 #include "../../sockets/socket_mgr.h"
@@ -79,7 +80,10 @@ public:
     HcclResult Read(void *dst, const void *src, uint64_t len) override { return HCCL_SUCCESS; }
     HcclResult ChannelFence() override { return HCCL_SUCCESS; }
 
+    AicpuTsChannelHelper *GetAicpuTsHelper() override { return &aicpuTsHelper_; }
+
 private:
+    AicpuTsChannelHelper aicpuTsHelper_;
     HcclResult ParseInputParam();
     HcclResult BuildConnection();
     HcclResult BuildNotify();
