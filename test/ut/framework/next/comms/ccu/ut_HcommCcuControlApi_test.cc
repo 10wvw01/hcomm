@@ -290,7 +290,7 @@ TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V2_Expect_Success)
     ccuRet = HcommCcuKernelRegisterEnd(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -335,7 +335,7 @@ TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V1_Expect_Fail)
         kernelFuncName, kernelFunc, kernelArgs, kernelArgNum, &kernelHandle);
     EXPECT_NE(ccuRet, CcuResult::CCU_SUCCESS);
 
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -383,7 +383,7 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopCompatGroupApi_When_V2_Expect_Success)
     ccuRet = HcommCcuKernelRegisterEnd(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -431,7 +431,7 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopConfigGroupApi_When_V2_Expect_Success)
     ccuRet = HcommCcuKernelRegisterEnd(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -582,7 +582,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAddrArithV2_When_AllFine_Expect_
         fakeTaskArgs, fakeArgNum), CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -1391,7 +1391,7 @@ TEST_F(HcommCcuControlApiTest, testName)                                        
     ccuRet = HcommCcuKernelRegisterEnd(insHandle);                                                          \
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);                                                              \
                                                                                                             \
-    ccuRet = HcommCcuInsDestroy(insHandle);                                                                 \
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);                                                                 \
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);                                                              \
 }
 
@@ -1424,6 +1424,12 @@ CCU_RELATIONAL_V2_KERNEL_TEST(
         CcuVariableComputingKernel,
         CcuVariableComputingKernelArg,
         (demoArg.varA = 1024, demoArg.varB = 2048))
+
+CCU_RELATIONAL_V2_KERNEL_TEST(
+    Ut_HcommCcuKernelVarVarControlFlow_When_V2_Expect_ReturnCcuSUCCESS,
+    CcuVarVarControlFlowDemoKernel,
+    CcuVarVarControlFlowDemoKernelArg,
+    (demoArg.valueA = 3, demoArg.valueB = 7, demoArg.loopCount = 4))
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelIfRelational_When_V1_Expect_RegisterEndFail)
 {
@@ -1472,6 +1478,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelIfRelational_When_V1_Expect_Regi
     ccuRet = HcommCcuKernelRegisterEnd(insHandle);
     EXPECT_NE(ccuRet, CcuResult::CCU_SUCCESS);
 
-    ccuRet = HcommCcuInsDestroy(insHandle);
+    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }

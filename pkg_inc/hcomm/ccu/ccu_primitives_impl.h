@@ -112,6 +112,9 @@ extern CcuResult CcuWhileBegin(CcuVariableHandle var, uint64_t immediate, CcuCon
 extern CcuResult CcuWhileEnd(const char *label);
 extern CcuResult CcuDoWhileBegin(const char *label);
 extern CcuResult CcuDoWhileEnd(CcuVariableHandle var, uint64_t immediate, CcuConditionType condType, const char *label);
+extern CcuResult CcuIfBeginVar(CcuVariableHandle lhs, CcuVariableHandle rhs, CcuConditionType condType, const char *label);
+extern CcuResult CcuWhileBeginVar(CcuVariableHandle lhs, CcuVariableHandle rhs, CcuConditionType condType, const char *label);
+extern CcuResult CcuDoWhileEndVar(CcuVariableHandle lhs, CcuVariableHandle rhs, CcuConditionType condType, const char *label);
 
 /*========== 函数调用操作 ==========*/
 extern CcuResult CcuFuncBlockLookup(const void *funcPtr, uint64_t *outHandle);
