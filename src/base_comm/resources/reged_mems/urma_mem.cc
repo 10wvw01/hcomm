@@ -51,7 +51,7 @@ HcclResult UbRegedMemMgr::UnregisterMemory(void* memHandle)
         });
 }
 
-HcclResult UbRegedMemMgr::GetMemDesc(const EndpointDesc endpointDesc, Hccl::LocalUbRmaBuffer *localUbRmaBuffer)
+HcclResult UbRegedMemMgr::GetMemDesc(const EndpointDesc endpointDesc, Hccl::LocalUbRmaBuffer *localUbRmaBuffer) 
 {
     auto                      dto = localUbRmaBuffer->GetExchangeDto();
     Hccl::BinaryStream        localUbRmaBufferStream;
@@ -102,7 +102,7 @@ HcclResult UbRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc, void *me
 }
 
 HcclResult UbRegedMemMgr::GetParamsFromMemDesc(const void *memDesc, uint32_t descLen, 
-                                                EndpointDesc &endpointDesc, Hccl::Serializable &dto) 
+                                                EndpointDesc &endpointDesc, Hccl::ExchangeUbBufferDto &dto) 
 {
     const char *description = static_cast<const char *>(memDesc);
 
