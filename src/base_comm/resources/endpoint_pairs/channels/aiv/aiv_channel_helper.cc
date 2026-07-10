@@ -40,11 +40,14 @@ HcclResult AivChannelHelper::FillDevEntities(const ChannelHandle *channelList, u
             auto *roceChannel = static_cast<AicpuTsRoceChannelV2 *>(channelPtr);
             CHK_PTR_NULL(roceChannel);
             CHK_RET(roceChannel->FillDevChannelEntity());
-        } else if (protocol == COMM_PROTOCOL_UBC_CTP || protocol == COMM_PROTOCOL_UBC_TP) {
+        } 
+        
+        if (protocol == COMM_PROTOCOL_UBC_CTP || protocol == COMM_PROTOCOL_UBC_TP) {
             auto *aivChannel = static_cast<AivUrmaChannel *>(channelPtr);
             CHK_PTR_NULL(aivChannel);
             CHK_RET(aivChannel->FillChannelEntityToDevice());
-        }
+        } 
+        
         channel->SetDeviceEntityReady();
         HCCL_INFO("[%s] channel[%u] fill dev entity success.", __func__, i);
     }
