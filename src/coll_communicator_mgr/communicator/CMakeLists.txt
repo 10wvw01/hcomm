@@ -11,6 +11,7 @@ set(src_list
     coll_comm.cc
     coll_comm_mgr.cc
     independent_op.cc
+    hccl_team_mgr.cc
 )
 
 if(TARGET hcomm)
