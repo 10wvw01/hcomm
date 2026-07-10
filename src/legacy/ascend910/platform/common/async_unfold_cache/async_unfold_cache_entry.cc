@@ -91,10 +91,11 @@ namespace hccl {
         const bool profL1Enable) {
         FUNCTION_TRACE; // TODOSSY: 性能打点
 
-        // 注意: sqeCount不会超过HCCL_PER_LAUNCH_SQE_CNT (默认128), 则也不会超过uint16_t的最大值
-        CHK_PRT_RET(sqeCount > HCCL_PER_LAUNCH_SQE_CNT,
-            HCCL_ERROR("[AsyncUnfoldCacheEntry][AllocAsyncUnfoldSqeArray] sqeCount %u > HCCL_PER_LAUNCH_SQE_CNT %u",
-                sqeCount, HCCL_PER_LAUNCH_SQE_CNT),
+        // 注意: sqeCount不会超过HCCL_PER_LAUNCH_SQE_CNT+1 (默认128+1), 则也不会超过uint16_t的最大值
+        // 因为LaunchNewTask时, 可能在原有128 SQE的基础上, 补充1个placeholder SQE
+        CHK_PRT_RET(sqeCount > HCCL_PER_LAUNCH_SQE_CNT + 1,
+            HCCL_ERROR("[AsyncUnfoldCacheEntry][AllocAsyncUnfoldSqeArray] sqeCount %u > HCCL_PER_LAUNCH_SQE_CNT+1 %u",
+                sqeCount, HCCL_PER_LAUNCH_SQE_CNT + 1),
             HCCL_E_INTERNAL);
         CHK_PRT_RET(sqeCount > std::numeric_limits<uint16_t>::max(),
             HCCL_ERROR("[AsyncUnfoldCacheEntry][AllocAsyncUnfoldSqeArray] sqeCount %u > max uint16_t %u",
