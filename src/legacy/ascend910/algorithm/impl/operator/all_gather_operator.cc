@@ -35,7 +35,7 @@ AllGatherOperator::~AllGatherOperator()
 HcclResult AllGatherOperator::SelectAlg(const std::string& tag, const OpParam& param, std::string& algName,
                                         std::string& newTag)
 {
-    if (userRankSize_ == 1 && (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE)) {
+    if (userRankSize_ == 1) {
         algName = "AllGatherSingleExecutor";
         return HCCL_SUCCESS;
     }

@@ -33,8 +33,7 @@ HcclResult ReduceOperator::SelectAlg(const std::string &tag, const OpParam &para
 {
     HcclResult ret = HCCL_SUCCESS;
 
-    if (userRankSize_ == 1 && (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE ||
-        param.aicpuUnfoldMode)) {
+    if (userRankSize_ == 1) {
         algName = "ReduceSingleExecutor";
         return HCCL_SUCCESS;
     }

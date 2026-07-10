@@ -257,7 +257,7 @@ HcclResult AlltoAllOperator::SelectAlgforAlltoAll(const OpParam& param, std::str
 
     // NA+pairwise算法不支持A+X跨mesh两卡
     bool isSingleDeviceModuleP2p = (userRankSize_ <= HCCL_ALLTOALLV_P2P_SIZE);
-    if (userRankSize_ == 1 && GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE && !param.aicpuUnfoldMode) {
+    if (userRankSize_ == 1) {
         algName = "RunAlltoAllSingleExecutor";
         return HCCL_SUCCESS ;
     } else if (isCommon310P3DUO_) {

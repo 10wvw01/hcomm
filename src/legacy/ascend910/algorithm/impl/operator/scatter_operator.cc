@@ -38,7 +38,7 @@ HcclResult ScatterOperator::SelectAlg(const std::string& tag, const OpParam& par
         HCCL_ERROR("[ScatterOperator][SelectAlg] Scatter not support diffDeviceType");
         return HCCL_E_NOT_SUPPORT;
     }
-    if (userRankSize_ == 1 && GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
+    if (userRankSize_ == 1) {
         algName = "ScatterSingleExecutor";
         return HCCL_SUCCESS;
     }
