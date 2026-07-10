@@ -876,6 +876,94 @@ INSTANTIATE_TEST_SUITE_P(
     testing::ValuesIn(g_allTopoParams)
 );
 
+/* ─── 多组 UB XML 端到端验证 ─── */
+TEST_F(NpuNicAffinityTest, MultiGroupUbAffinity)
+{
+    /* 构造 8 组 fake 网络接口 */
+    const char *nicNames[] = {"ens0f0", "ens1f0", "ens0f1", "ens1f1",
+                               "ens0f2", "ens1f2", "ens0f3", "ens1f3"};
+    struct ifaddrs *head = NULL;
+    for (int i = 0; i < 8; i++) {
+        struct ifaddrs *ifa = (struct ifaddrs *)calloc(1, sizeof(struct ifaddrs));
+        ifa->ifa_next = head;
+        ifa->ifa_name = strdup(nicNames[i]);
+        ifa->ifa_flags = IFF_UP;
+        struct sockaddr_in *sin = (struct sockaddr_in *)calloc(1, sizeof(struct sockaddr_in));
+        sin->sin_family = AF_INET;
+        char ip[16];
+        sprintf_s(ip, sizeof(ip), "10.0.%d.%d", i / 4, (i % 4) + 1);
+        inet_pton(AF_INET, ip, &sin->sin_addr);
+        ifa->ifa_addr = (struct sockaddr *)sin;
+        head = ifa;
+    }
+    g_fakeIfaddr = head;
+
+    S(8, 0);
+    W("<system version=\"1.0\" description=\"npu nic switch stand by\">\n"
+      "<cpu numaid=\"0\">\n"
+      "<ub busid=\"\">\n"
+      "<ub> <nic><net name=\"ens0f0\" /></nic></ub>\n"
+      "<ub> <nic><net name=\"ens1f0\" /></nic></ub>\n"
+      "<ub><npu chipphyid=\"0\"/></ub>\n"
+      "</ub>\n"
+      "<ub busid=\"\">\n"
+      "<ub> <nic><net name=\"ens1f0\" /></nic></ub>\n"
+      "<ub> <nic><net name=\"ens0f0\" /></nic></ub>\n"
+      "<ub><npu chipphyid=\"1\"/></ub>\n"
+      "</ub>\n"
+      "<ub busid=\"\">\n"
+      "<ub> <nic><net name=\"ens0f1\" /></nic></ub>\n"
+      "<ub> <nic><net name=\"ens1f1\" /></nic></ub>\n"
+      "<ub><npu chipphyid=\"2\"/></ub>\n"
+      "</ub>\n"
+      "<ub busid=\"\">\n"
+      "<ub> <nic><net name=\"ens0f1\" /></nic></ub>\n"
+      "<ub> <nic><net name=\"ens1f1\" /></nic></ub>\n"
+      "<ub><npu chipphyid=\"3\"/></ub>\n"
+      "</ub>\n"
+      "</cpu>\n"
+      "<cpu numaid=\"1\">\n"
+      "<ub busid=\"\">\n"
+      "<ub> <nic><net name=\"ens0f2\" /></nic></ub>\n"
+      "<ub> <nic><net name=\"ens1f2\" /></nic></ub>\n"
+      "<ub><npu chipphyid=\"4\"/></ub>\n"
+      "</ub>\n"
+      "<ub busid=\"\">\n"
+      "<ub> <nic><net name=\"ens1f2\" /></nic></ub>\n"
+      "<ub> <nic><net name=\"ens0f2\" /></nic></ub>\n"
+      "<ub><npu chipphyid=\"5\"/></ub>\n"
+      "</ub>\n"
+      "<ub busid=\"\">\n"
+      "<ub> <nic><net name=\"ens0f3\" /></nic></ub>\n"
+      "<ub> <nic><net name=\"ens1f3\" /></nic></ub>\n"
+      "<ub><npu chipphyid=\"6\"/></ub>\n"
+      "</ub>\n"
+      "<ub busid=\"\">\n"
+      "<ub> <nic><net name=\"ens0f3\" /></nic></ub>\n"
+      "<ub> <nic><net name=\"ens1f3\" /></nic></ub>\n"
+      "<ub><npu chipphyid=\"7\"/></ub>\n"
+      "</ub>\n"
+      "</cpu>\n"
+      "</system>\n");
+
+    /* 每个 NPU 应从自己的亲和组中分配到 NIC，且取到正确的 IP */
+    const char *expectedIps[8] = {
+        "10.0.0.1",  // phyId 0 → 组内 ens0f0 或 ens1f0
+        "10.0.0.2",  // phyId 1 → 组内 ens1f0 或 ens0f0
+        "10.0.0.3",  // phyId 2 → 组内 ens0f1 或 ens1f1
+        "10.0.0.3",  // phyId 3 → 组内 ens0f1 或 ens1f1
+        "10.0.1.1",  // phyId 4 → 组内 ens0f2 或 ens1f2
+        "10.0.1.2",  // phyId 5 → 组内 ens1f2 或 ens0f2
+        "10.0.1.3",  // phyId 6 → 组内 ens0f3 或 ens1f3
+        "10.0.1.3",  // phyId 7 → 组内 ens0f3 或 ens1f3
+    };
+    for (int i = 0; i < 8; i++) {
+        char ip[64] = {0};
+        ASSERT_EQ(GetRoceIpFromXml(i, ip, sizeof(ip)), 0);
+        EXPECT_STREQ(ip, expectedIps[i]);
+    }
+}
+
 /* ══════════════════════════════════════════════════════════════
  *  ProcessLayerRoce 入口
  * ══════════════════════════════════════════════════════════════ */

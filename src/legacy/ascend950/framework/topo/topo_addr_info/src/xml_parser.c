@@ -32,12 +32,9 @@ const char *TagFindAttr(const TagEntry *e, const char *name)
     return NULL;
 }
 
-static bool IsSelfClose(const char *tag)
+static bool IsSelfClose(const char *tag, const char *tagEnd)
 {
-    size_t n = strlen(tag);
-    while (n > 0 && (tag[n - 1] == '\n' || tag[n - 1] == '\r')) {
-        n--;
-    }
+    size_t n = (size_t)(tagEnd - tag + 1);
     return n >= 2 && tag[n - 2] == '/';
 }
 
@@ -119,7 +116,7 @@ static char *HandleOpenTag(char *t, char *tagEnd, TagEntry *tags, unsigned int m
         return tagEnd + 1;
     }
 
-    bool selfClose = IsSelfClose(t);
+    bool selfClose = IsSelfClose(t, tagEnd);
     if (*cnt < maxTags) {
         TagEntry *e = &tags[*cnt];
         (void)memset_s(e, sizeof(*e), 0, sizeof(*e));
