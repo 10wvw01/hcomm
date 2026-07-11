@@ -8,39 +8,21 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ------------------------------------------------------------------------------------------------------------
 
-message("Build third party library ibv_extend")
-set(IBV_EXTEND_NAME "ibv_extend")
-set(URMA_BUILD_PATH "${CMAKE_BINARY_DIR}")
-set(URMA_SEARCH_PATHS "${HCOMM_DIR}/../ubengine/ssapi/")
-set(URMA_INSTALL_PATHS "${CMAKE_CURRENT_BINARY_DIR}/${URMA_NAME}/build")
-set(URMA_SRC_DIR ${URMA_BUILD_PATH}/urma)
-set(URMA_SRC_DIRS
-    "${URMA_SEARCH_PATHS}/userspace/umdk/src/urma/lib/urma/core/include"
-    "${URMA_SEARCH_PATHS}/userspace/umdk/src/urma/lib/urma/core"
-    "${URMA_SEARCH_PATHS}/userspace/udma/src/urma/hw/udma/include"
-)
-set(URMA_INCLUDE_DIR ${URMA_BUILD_PATH}/urma)
-file(MAKE_DIRECTORY "${URMA_INCLUDE_DIR}")
+message(STATUS "Build third party library ibv_extend")
 
-if(EXISTS ${URMA_SEARCH_PATHS})
-    foreach(SRC_DIR ${URMA_SRC_DIRS})
-        if(EXISTS "${SRC_DIR}")
-            file(GLOB SRC_DIR_CONTENTS "${SRC_DIR}/*")
-            if(NOT SRC_DIR_CONTENTS)
-                message(FATAL_ERROR "${SRC_DIR} have no urma headers")
-            endif()
+set(IBV_EXTEND_DRIVER_DIR "${HCOMM_DIR}/../driver/driver/src/custom/nda/ibv_extend")
+set(IBV_EXTEND_FALLBACK_DIR "${HCOMM_DIR}/src/base_comm/resources/hccp/external_depends/ibv_extend")
 
-            file(COPY "${SRC_DIR}/" DESTINATION "${URMA_INCLUDE_DIR}")
-            message(STATUS "Successfully copied ${SRC_DIR} to ${URMA_INCLUDE_DIR}.")
-        else()
-            message(FATAL_ERROR "not found ${SRC_DIR}")
-        endif()
-    endforeach()
-    message(STATUS "built urma headers.")
+if(IS_DIRECTORY "${IBV_EXTEND_DRIVER_DIR}")
+    set(IBV_EXTEND_INCLUDE_DIR "${CMAKE_BINARY_DIR}/ibv_extend")
+    file(GLOB IBV_EXTEND_DRIVER_CONTENTS "${IBV_EXTEND_DRIVER_DIR}/*")
+    if(NOT IBV_EXTEND_DRIVER_CONTENTS)
+        message(FATAL_ERROR "${IBV_EXTEND_DRIVER_DIR} have no ibv_extend headers")
+    endif()
+    file(COPY "${IBV_EXTEND_DRIVER_DIR}/" DESTINATION "${IBV_EXTEND_INCLUDE_DIR}")
+    message(STATUS "Successfully copied ${IBV_EXTEND_DRIVER_DIR} to ${IBV_EXTEND_INCLUDE_DIR}.")
+    message(STATUS "built ibv_extend headers.")
 else()
-    set(URMA_URL "")
-    set(URMA_INCLUDE_DIR ${HCOMM_DIR}/src/base_comm/resources/hccp/external_depends/ubengine)
-    message(STATUS "URMA_INCLUDE_DIR IS ${URMA_INCLUDE_DIR}")
-    7a1aa9dfbaeb4515800bbbc9d484a905.Ae8rkzzGY1ZLDJ28
-    fdfd dfsfs sfs sfsdf asfdsf safs fsf fs 放到
+    set(IBV_EXTEND_INCLUDE_DIR "${IBV_EXTEND_FALLBACK_DIR}")
+    message(STATUS "IBV_EXTEND_INCLUDE_DIR IS ${IBV_EXTEND_INCLUDE_DIR}")
 endif()
