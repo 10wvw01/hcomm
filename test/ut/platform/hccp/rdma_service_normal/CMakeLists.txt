@@ -94,7 +94,7 @@ target_include_directories(rs_ut_normal BEFORE PRIVATE
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/ubengine
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/net_adapt
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/ccu
-    ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/nda
+    ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/ibv_extend
 )
 
 target_compile_options(rs_ut_normal PRIVATE
