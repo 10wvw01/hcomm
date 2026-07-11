@@ -23,6 +23,7 @@
 #include "hccp_common.h"
 #include "rs.h"
 #include "ra_rs_err.h"
+#include "ra_rs_comm.h"
 #include "rs_inner.h"
 #include "rs_epoll.h"
 #include "rs_ub.h"
