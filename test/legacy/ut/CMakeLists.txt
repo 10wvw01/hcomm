@@ -84,10 +84,9 @@ target_link_libraries(hccl_v2_utest PRIVATE
     $<BUILD_INTERFACE:intf_llt_pub>
     $<BUILD_INTERFACE:rdma_core_headers>
     -pthread
-    -lgcov
-    -lrt
-    -ldl
-    -pthread
+    # hccl_llt
+    -Wl,--whole-archive
+    -Wl,--no-whole-archi
     -lgcov
     -lrt
     -ldl
