@@ -195,6 +195,7 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
         return HCCL_E_AGAIN;
     }
     if (readyCount != listNum) {
+        HCCL_ERROR("[%s] NETWORK, readyCount[%u], failCount[%u], listNum[%u]", __func__, readyCount, failCount, listNum);
         return HCCL_E_NETWORK;
     }
     EXCEPTION_HANDLE_END
