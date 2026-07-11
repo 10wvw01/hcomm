@@ -43,7 +43,8 @@ HcclResult CpuUrmaEndpoint::Init()
 
     Hccl::IpAddress ipAddr{};
     CHK_RET(hcomm::CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
-    RaSocketSetWhiteListStatus(1); // PEER模式需要手动开启白名单模式
+    RaSocketSetWhiteListStatus(0); // PEER模式需要手动开启白名单模式
+    HCCL_INFO("experimental RaSocketSetWhiteListStatus status set to 0");
     CHK_RET(InitHostPeerRaOnce(kHostResourceId, "CpuUrmaEndpoint"));
     auto &rdmaHandleMgr = Hccl::RdmaHandleManager::GetInstance();
     ctxHandle_ = static_cast<void *>(
