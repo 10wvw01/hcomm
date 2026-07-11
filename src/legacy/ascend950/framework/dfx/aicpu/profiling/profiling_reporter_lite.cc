@@ -10,11 +10,12 @@
  #include "profiling_reporter_lite.h"
  
 namespace Hccl {
-constexpr size_t TASK_INFO_BATCH_RESERVE_SIZE = 128;
+constexpr size_t TASK_INFO_BATCH_RESERVE_SIZE = 8192;
 ProfilingReporterLite::ProfilingReporterLite(MirrorTaskManagerLite *mirrorTaskMgrLite,
                                              ProfilingHandlerLite *profilingHandlerLite, [[maybe_unused]] bool isIndop)
     : mirrorTaskMgrLite_(mirrorTaskMgrLite), profilingHandlerLite_(profilingHandlerLite)
 {
+    taskInfo_.reserve(TASK_INFO_BATCH_RESERVE_SIZE);
 }
 
 ProfilingReporterLite::~ProfilingReporterLite()
@@ -84,8 +85,7 @@ void ProfilingReporterLite::ReportAllTasks()
         return;
     }
 
-    std::vector<TaskInfo *> taskInfo;
-    taskInfo.reserve(TASK_INFO_BATCH_RESERVE_SIZE);
+    taskInfo_.clear();
     for (auto it = mirrorTaskMgrLite_->Begin(); it != mirrorTaskMgrLite_->End(); ++it) {
         u32                               streamId  = it->first;
         Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.queue.get();
@@ -95,18 +95,18 @@ void ProfilingReporterLite::ReportAllTasks()
             continue;
         }
         if (lastPoses_.find(streamId) == lastPoses_.end()) {
-            taskInfo.emplace_back((*currQueue->Begin())->get());
+            taskInfo_.emplace_back((*currQueue->Begin())->get());
             lastPoses_[streamId] = currQueue->Begin();
         }
         auto endPos = currQueue->Tail();
         auto iter = lastPoses_[streamId];
         ++(*iter);
         for (; (*(iter)) != (*(currQueue->End())); ++(*(iter))) {
-            taskInfo.emplace_back((*iter)->get());
+            taskInfo_.emplace_back((*iter)->get());
         }
         lastPoses_[streamId] = endPos;
     }
-    ProfilingHandlerLite::GetInstance().ReportHcclTaskDetails(taskInfo);
+    ProfilingHandlerLite::GetInstance().ReportHcclTaskDetails(taskInfo_);
 }
 
 void ProfilingReporterLite::UpdateProfStat(void) const

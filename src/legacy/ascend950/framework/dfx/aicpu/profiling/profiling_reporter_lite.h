@@ -29,6 +29,7 @@ private:
     ProfilingHandlerLite                                                      *profilingHandlerLite_{nullptr};
     std::map<u32, std::shared_ptr<Queue<std::unique_ptr<TaskInfo>>::Iterator>> lastPoses_{};
     bool initializedFlag_{false};
+    std::vector<TaskInfo *> taskInfo_;
 };
 } // namespace Hccl
  
