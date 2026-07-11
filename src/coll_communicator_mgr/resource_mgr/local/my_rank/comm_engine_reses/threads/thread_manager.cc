@@ -397,13 +397,16 @@ HcclResult ThreadMgr::HcclThreadAcquireWithStream(CommEngine engine,
     rtStream_t stream, uint32_t notifyNum, ThreadHandle *thread)
 {
     CHK_PTR_NULL(thread);
+    std::lock_guard<std::mutex> lock(mainThreadMutex_);
 
-    if (mainThread_.find(stream) != mainThread_.end()) {
-        if (mainThread_[stream]->GetNotifyNum() < notifyNum) {
-            u32 supplementNotifyNum = notifyNum - mainThread_[stream]->GetNotifyNum();
-            CHK_RET(mainThread_[stream]->SupplementNotify(supplementNotifyNum));
+    auto mainThreadIter = mainThread_.find(stream);
+    if (mainThreadIter != mainThread_.end()) {
+        std::shared_ptr<Thread> &mainThread = mainThreadIter->second;
+        if (mainThread->GetNotifyNum() < notifyNum) {
+            u32 supplementNotifyNum = notifyNum - mainThread->GetNotifyNum();
+            CHK_RET(mainThread->SupplementNotify(supplementNotifyNum));
         }
-        *thread = reinterpret_cast<ThreadHandle>(mainThread_[stream].get());
+        *thread = reinterpret_cast<ThreadHandle>(mainThread.get());
         return HCCL_SUCCESS;
     }
 
@@ -415,11 +418,10 @@ HcclResult ThreadMgr::HcclThreadAcquireWithStream(CommEngine engine,
     handle->SetIsMaster(true);
 
     // 返回第一个句柄
-    std::lock_guard<std::mutex> lock(mainThreadMutex_);
-    mainThread_.emplace(stream, std::move(handle));
-    *thread = reinterpret_cast<ThreadHandle>(mainThread_[stream].get());
+    mainThreadIter = mainThread_.emplace(stream, std::move(handle)).first;
+    *thread = reinterpret_cast<ThreadHandle>(mainThreadIter->second.get());
     std::lock_guard<std::mutex> threadhandleToThreadMtx(threadhandleToThreadMutex_);
-    threadMap_[*thread] = mainThread_[stream];
+    threadMap_[*thread] = mainThreadIter->second;
     HCCL_INFO("[ThreadMgr] Hcom[%s] HcclThreadAcquireWithStream done: engine[%s] stream[%p],"
         "notifyNum[%u]", commId_.c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), stream, notifyNum);
     return HCCL_SUCCESS;
@@ -449,6 +451,7 @@ HcclResult ThreadMgr::GetExportedThread(const ThreadHandle threadHandle, CommEng
         }
     }
 
+    std::lock_guard<std::mutex> lock(mainThreadMutex_);
     for (auto &pair : mainThread_) {
         if (pair.second.get() == threadPtr) {
             exportedThread = pair.second->FindThreadByCommEngine(commEngine);

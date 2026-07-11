@@ -8,12 +8,40 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+
 #include "../../../hccl_api_base_test.h"
 #include "hcomm_c_adpt.h"
 #include "local_notify_impl.h"
 #include "aicpu_launch_manager.h"
 #include "llt_hccl_stub_rank_graph.h"
 #include "launch_aicpu.h"
+#include "thread_manager.h"
+
+namespace {
+std::mutex g_threadInitMutex;
+std::condition_variable g_threadInitCv;
+uint32_t g_threadInitCallCount = 0;
+bool g_releaseThreadInit = false;
+
+/**
+ * @brief 阻塞 CPU TS 线程初始化以检测同一 stream 的重复初始化
+ * @param isDeviceSide 输出当前是否在 device 侧运行
+ * @return 初始化阻塞解除后返回 HCCL_SUCCESS
+ */
+HcclResult BlockCpuTsThreadInit(bool &isDeviceSide)
+{
+    std::unique_lock<std::mutex> lock(g_threadInitMutex);
+    isDeviceSide = false;
+    ++g_threadInitCallCount;
+    g_threadInitCv.notify_all();
+    g_threadInitCv.wait(lock, []() { return g_releaseThreadInit; });
+    return HCCL_SUCCESS;
+}
+}  // 匿名命名空间
 
 class TestHcclThread : public BaseInit {
 public:
@@ -720,6 +748,52 @@ TEST_F(TestHcclThread, Ut_HcclThreadAcquireWithStream_When_Acquire_CpuTsThread_R
     void *comm = static_cast<HcclComm>(hcclCommPtr.get());
     ret = HcclThreadAcquireWithStream(comm, COMM_ENGINE_CPU_TS, rtStream, 2, &thread);
     EXPECT_EQ(ret, 0);
+}
+
+TEST_F(TestHcclThread, Ut_HcclThreadAcquireWithStream_When_ConcurrentSameStream_InitOnlyOnce)
+{
+    MOCKER(GetRunSideIsDevice).stubs().will(invoke(BlockCpuTsThreadInit));
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
+    ManagerCallbacks callbacks;
+    ThreadMgr threadMgr(1, 3, "test", nullptr, callbacks);
+    rtStream_t stream = reinterpret_cast<rtStream_t>(0x1234);
+    ThreadHandle threads[2] = {0, 0};
+    HcclResult results[2] = {HCCL_E_INTERNAL, HCCL_E_INTERNAL};
+
+    {
+        std::lock_guard<std::mutex> lock(g_threadInitMutex);
+        g_threadInitCallCount = 0;
+        g_releaseThreadInit = false;
+    }
+    std::thread first([&]() {
+        results[0] = threadMgr.HcclThreadAcquireWithStream(COMM_ENGINE_CPU_TS, stream, 1, &threads[0]);
+    });
+    std::unique_lock<std::mutex> lock(g_threadInitMutex);
+    bool firstInitEntered = g_threadInitCv.wait_for(lock, std::chrono::seconds(1), []() {
+        return g_threadInitCallCount == 1;
+    });
+    lock.unlock();
+    std::thread second([&]() {
+        results[1] = threadMgr.HcclThreadAcquireWithStream(COMM_ENGINE_CPU_TS, stream, 3, &threads[1]);
+    });
+    lock.lock();
+    bool duplicateInit = g_threadInitCv.wait_for(lock, std::chrono::milliseconds(200), []() {
+        return g_threadInitCallCount > 1;
+    });
+    g_releaseThreadInit = true;
+    lock.unlock();
+    g_threadInitCv.notify_all();
+    first.join();
+    second.join();
+
+    EXPECT_TRUE(firstInitEntered);
+    EXPECT_FALSE(duplicateInit);
+    EXPECT_EQ(results[0], HCCL_SUCCESS);
+    EXPECT_EQ(results[1], HCCL_SUCCESS);
+    EXPECT_EQ(threads[0], threads[1]);
+    uint32_t notifyNum = 0;
+    EXPECT_EQ(threadMgr.HcclGetNotifyNumInThread(threads[0], &notifyNum), HCCL_SUCCESS);
+    EXPECT_EQ(notifyNum, 3);
 }
 
 TEST_F(TestHcclThread, Ut_HcclThreadAcquireWithStream_When_CommNullptr_Return_HCCL_E_PTR)
