@@ -463,6 +463,9 @@ RS_ATTRI_VISI_DEF int RsGetTlsEnable(unsigned int phyId, bool *tlsEnable)
     ret = RsGetRsCb(phyId, &rsCb);
     CHK_PRT_RETURN(ret != 0, hccp_err("RsGetRsCb failed, phyId(%u) invalid, ret(%d)", phyId, ret), ret);
 
+    hccp_err("[0711_test]sleep 3min");
+    usleep(3 *60 *1000 * 1000);
+
     *tlsEnable = (rsCb->sslEnable == 0) ? false : true;
     return 0;
 }

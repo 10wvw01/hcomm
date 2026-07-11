@@ -381,6 +381,9 @@ int RaRsGetIfnum(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcvB
         return 0;
     }
 
+    hccp_err("[0711_test]sleep 3min");
+    usleep(3 *60 *1000 * 1000);
+
     ifnumDataOut = (union OpIfnumData *)(outBuf + sizeof(struct MsgHead));
     (ifnumDataOut->rxData).num = num;
 
