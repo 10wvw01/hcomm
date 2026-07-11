@@ -10,6 +10,9 @@
 
 #include <gtest/gtest.h>
 #include <mockcpp/mockcpp.hpp>
+#include <array>
+#include <limits>
+#include <utility>
 #include <vector>
 #include <string>
 #include "group_schedule_mgr.h"
@@ -183,6 +186,39 @@ TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_SendTask_Expect_AddedToS
     HcclResult ret = mgr.AppendGroupP2pTask(comm, task, p2pDesc);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     GlobalMockObject::verify();
+}
+
+TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_RemoteRankOutOfRange_Expect_ParaErrorWithoutTask)
+{
+    const std::array<std::pair<HcclCMDType, uint32_t>, 2> invalidCases = {{
+        {HcclCMDType::HCCL_CMD_SEND, 4U},
+        {HcclCMDType::HCCL_CMD_RECEIVE, std::numeric_limits<uint32_t>::max()},
+    }};
+    GroupScheduleMgr mgr;
+    mgr.nTasksP2p_ = 0;
+    mgr.rankSize_ = 4U;
+    mgr.peers_.resize(mgr.rankSize_);
+    hccl::hcclComm mockHcclComm;
+    HcclComm comm = static_cast<HcclComm>(&mockHcclComm);
+
+    for (const auto &[cmdType, remoteRank] : invalidCases) {
+        HcclP2pTask task{};
+        HcclOpP2pDesc p2pDesc{};
+        p2pDesc.cmdType = cmdType;
+        p2pDesc.remoteRank = remoteRank;
+
+        HcclResult ret = mgr.AppendGroupP2pTask(comm, task, p2pDesc);
+
+        EXPECT_EQ(ret, HCCL_E_PARA);
+        EXPECT_EQ(mgr.nTasksP2p_, 0);
+        EXPECT_EQ(mgr.peers_.size(), 4U);
+        for (const auto &peer : mgr.peers_) {
+            EXPECT_TRUE(peer.sendQue.empty());
+            EXPECT_TRUE(peer.recvQue.empty());
+        }
+        EXPECT_EQ(GetHcclP2pTaskNums(), 0);
+        EXPECT_TRUE(GetHcclGroupCommList().empty());
+    }
 }
 
 TEST_F(GroupScheduleMgrTest, Ut_GetP2pTaskSchedule_When_NoTasks_Expect_EmptyQueues)

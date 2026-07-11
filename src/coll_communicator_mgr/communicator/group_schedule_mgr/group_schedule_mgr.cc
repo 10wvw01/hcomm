@@ -237,6 +237,9 @@ HcclResult GroupScheduleMgr::AppendGroupP2pTask(HcclComm comm, const HcclP2pTask
         CHK_RET(HcclP2pSchedulerGenerate());
         this->peers_.resize(this->rankSize_);
     }
+    CHK_PRT_RET(p2pDesc.remoteRank >= this->rankSize_,
+        HCCL_ERROR("[%s] remoteRank[%u] is out of rankSize[%u]", __func__, p2pDesc.remoteRank, this->rankSize_),
+        HCCL_E_PARA);
 
     if (p2pDesc.cmdType == HcclCMDType::HCCL_CMD_SEND) {
         this->peers_[p2pDesc.remoteRank].sendQue.emplace_back(task);
