@@ -19,6 +19,7 @@
 #include "securec.h"
 #include "dl_hal_function.h"
 #include "dl_urma_function.h"
+#include "dl_net_function.h"
 #include "hccp_common.h"
 #include "rs.h"
 #include "ra_rs_err.h"
