@@ -180,6 +180,13 @@ HcclResult HostRdmaConnection::GetExchangeDto(std::unique_ptr<Hccl::Serializable
         return HCCL_E_PTR
     );
     CHK_SAFETY_FUNC_RET(memcpy_s(dto->gid_, HCCP_GID_RAW_LEN, localQpAttr.gid, HCCP_GID_RAW_LEN));
+    HCCL_INFO("[HostRdmaConnection::GetExchangeDto] SEND local qpn[%u] psn[%u] gidIdx[%u] "
+        "gid[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x]",
+        localQpAttr.qpn, localQpAttr.psn, localQpAttr.gidIdx,
+        localQpAttr.gid[0], localQpAttr.gid[1], localQpAttr.gid[2], localQpAttr.gid[3],
+        localQpAttr.gid[4], localQpAttr.gid[5], localQpAttr.gid[6], localQpAttr.gid[7],
+        localQpAttr.gid[8], localQpAttr.gid[9], localQpAttr.gid[10], localQpAttr.gid[11],
+        localQpAttr.gid[12], localQpAttr.gid[13], localQpAttr.gid[14], localQpAttr.gid[15]);
     locQpAttrserial = std::unique_ptr<Hccl::Serializable>(std::move(dto));
     return HCCL_SUCCESS;
 }
@@ -192,6 +199,13 @@ HcclResult HostRdmaConnection::ParseRmtExchangeDto(const Hccl::Serializable &rmt
     rmtQpAttr_.qpn = dto.qpn_;
     rmtQpAttr_.gid_idx = dto.gid_idx_;
     CHK_SAFETY_FUNC_RET(memcpy_s(rmtQpAttr_.gid, HCCP_GID_RAW_LEN, dto.gid_, HCCP_GID_RAW_LEN));
+    HCCL_INFO("[HostRdmaConnection::ParseRmtExchangeDto] RECV remote qpn[%u] psn[%u] gidIdx[%u] "
+        "gid[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x]",
+        rmtQpAttr_.qpn, rmtQpAttr_.psn, rmtQpAttr_.gid_idx,
+        rmtQpAttr_.gid[0], rmtQpAttr_.gid[1], rmtQpAttr_.gid[2], rmtQpAttr_.gid[3],
+        rmtQpAttr_.gid[4], rmtQpAttr_.gid[5], rmtQpAttr_.gid[6], rmtQpAttr_.gid[7],
+        rmtQpAttr_.gid[8], rmtQpAttr_.gid[9], rmtQpAttr_.gid[10], rmtQpAttr_.gid[11],
+        rmtQpAttr_.gid[12], rmtQpAttr_.gid[13], rmtQpAttr_.gid[14], rmtQpAttr_.gid[15]);
     return HCCL_SUCCESS;
 }
 
@@ -245,6 +259,17 @@ HcclResult HostRdmaConnection::ModifyQp()
     rmtQp.psn = rmtQpAttr_.psn;
     rmtQp.gidIdx = rmtQpAttr_.gid_idx;
     (void)memcpy_s(rmtQp.gid, HCCP_GID_RAW_LEN, rmtQpAttr_.gid, HCCP_GID_RAW_LEN);
+    HCCL_INFO("[HostRdmaConnection::ModifyQp] LOCAL gid[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x] "
+        "REMOTE gid[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x] gidMatch[%d]",
+        localQp.gid[0], localQp.gid[1], localQp.gid[2], localQp.gid[3],
+        localQp.gid[4], localQp.gid[5], localQp.gid[6], localQp.gid[7],
+        localQp.gid[8], localQp.gid[9], localQp.gid[10], localQp.gid[11],
+        localQp.gid[12], localQp.gid[13], localQp.gid[14], localQp.gid[15],
+        rmtQp.gid[0], rmtQp.gid[1], rmtQp.gid[2], rmtQp.gid[3],
+        rmtQp.gid[4], rmtQp.gid[5], rmtQp.gid[6], rmtQp.gid[7],
+        rmtQp.gid[8], rmtQp.gid[9], rmtQp.gid[10], rmtQp.gid[11],
+        rmtQp.gid[12], rmtQp.gid[13], rmtQp.gid[14], rmtQp.gid[15],
+        memcmp(localQp.gid, rmtQp.gid, HCCP_GID_RAW_LEN) == 0);
     ret = RaTypicalQpModify(qpInfo_.qpHandle, &localQp, &rmtQp);
     if (ret != 0) {
         HCCL_ERROR("[modify][ra_qp]modify qp failed, ret(%d)", ret);
