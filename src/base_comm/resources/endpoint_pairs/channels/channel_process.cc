@@ -9,6 +9,7 @@
  */
 
 #include "channel_process.h"
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -90,7 +91,6 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
         CHK_SMART_PTR_NULL(tmpPtr);
 
         ChannelHandle handle = reinterpret_cast<ChannelHandle>(tmpPtr.get());
-        outHandles[i] = handle;
         HCCL_INFO("%s deviceId[%d], handle[0x%llx], ptr[%p]", __func__, deviceId, handle, tmpPtr.get());
 
         // 仅在修改全局表时持锁
@@ -110,6 +110,7 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
             g_ChannelMap.emplace(handle, std::move(tmpPtr));
             g_ChannelD2HMap.emplace(key, handle);
         }
+        outHandles[i] = handle;
     }
     return HCCL_SUCCESS;
 }
@@ -362,6 +363,43 @@ static HcclResult LaunchKernel(const HcclChannelUrmaRes &channelParam, aclrtBinH
     return LaunchKernelDeviceParam(channelParam, binHandle, kernelName);
 }
 
+HcclResult ChannelProcess::ChannelKernelDestroyByDeviceList(void *deviceChannelList, uint32_t listNum,
+    aclrtBinHandle binHandle)
+{
+    CHK_PTR_NULL(deviceChannelList);
+    CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s] Invalid listNum[0]", __func__), HCCL_E_PARA);
+
+    HcclChannelUrmaRes channelParam{};
+    channelParam.channelList = deviceChannelList;
+    channelParam.listNum = listNum;
+    return LaunchKernel(channelParam, binHandle, "RunAicpuChannelDestroyV2");
+}
+
+HcclResult ChannelProcess::CopyDeviceChannelHandles(ChannelHandle *channelHandles, void *deviceChannelList,
+    uint32_t listNum, aclrtBinHandle binHandle)
+{
+    CHK_PTR_NULL(channelHandles);
+    CHK_PTR_NULL(deviceChannelList);
+    CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s] Invalid listNum[0]", __func__), HCCL_E_PARA);
+
+    HcclResult copyRet = hrtMemSyncCopy(channelHandles,
+        listNum * sizeof(ChannelHandle),
+        deviceChannelList,
+        listNum * sizeof(ChannelHandle),
+        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST);
+    if (copyRet == HCCL_SUCCESS) {
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult destroyRet = ChannelKernelDestroyByDeviceList(deviceChannelList, listNum, binHandle);
+    if (destroyRet != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] destroy device channels failed after copy failure, copyRet[%d], destroyRet[%d]",
+            __func__, copyRet, destroyRet);
+    }
+    std::fill(channelHandles, channelHandles + listNum, 0);
+    return copyRet;
+}
+
 HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
     HcommChannelDesc* hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle,
     const std::string &kernelName, bool needProfiling)
@@ -448,12 +486,8 @@ HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandl
     // 调用抽离的通用内核启动函数
     CHK_RET(LaunchKernel(channelParam, binHandle, kernelName));
 
-    // 将device侧的channelList拷贝回host侧的channelList
-    CHK_RET(hrtMemSyncCopy(channelHandles,
-        listNum * sizeof(ChannelHandle),
-        deviceChannelList.ptr(),
-        listNum * sizeof(ChannelHandle),
-        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST));
+    // 将device侧的channelList拷贝回host侧，失败时在device内存释放前销毁对应资源
+    CHK_RET(CopyDeviceChannelHandles(channelHandles, deviceChannelList.ptr(), listNum, binHandle));
 
     CHK_RET(FillChannelD2HMap(channelHandles, hostChannelHandles, listNum));
 
@@ -556,11 +590,7 @@ HcclResult ChannelProcess::LaunchCommonChannelKernel(ChannelHandle *channelHandl
 
     CHK_RET(LaunchKernelDeviceParam(channelParam, binHandle, "RunAicpuChannelInitV3"));
 
-    CHK_RET(hrtMemSyncCopy(channelHandles,
-        listNum * sizeof(ChannelHandle),
-        deviceChannelList.ptr(),
-        listNum * sizeof(ChannelHandle),
-        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST));
+    CHK_RET(CopyDeviceChannelHandles(channelHandles, deviceChannelList.ptr(), listNum, binHandle));
 
     CHK_RET(FillChannelD2HMap(channelHandles, hostChannelHandles, listNum));
     HCCL_INFO("[%s] channel kernel (HcommChannelRes) launch success.", __func__);
@@ -694,9 +724,6 @@ HcclResult ChannelProcess::ChannelGet(const ChannelHandle channelHandle, void **
 HcclResult ChannelProcess::ChannelKernelDestroy(ChannelHandle *channelHandles, uint32_t listNum, aclrtBinHandle binHandle)
 {
     HCCL_RUN_INFO("[%s] listNum[%u]", __func__, listNum);
-    HcclChannelUrmaRes channelParam{};
-    CHK_SAFETY_FUNC_RET(memset_s(&channelParam, sizeof(channelParam), 0, sizeof(channelParam)));
-
     // 将 host 侧的 channel handles 拷贝到 device 内存，供内核使用
     hccl::DeviceMem deviceChannelList = hccl::DeviceMem::alloc(listNum * sizeof(ChannelHandle));
     CHK_PTR_NULL(deviceChannelList.ptr());
@@ -706,15 +733,7 @@ HcclResult ChannelProcess::ChannelKernelDestroy(ChannelHandle *channelHandles, u
         listNum * sizeof(ChannelHandle),
         HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
 
-    // 填充 channelParam（只需 channelList 和 listNum）
-    channelParam.channelList = static_cast<void *>(deviceChannelList.ptr());
-    channelParam.listNum = listNum;
-
-    // 下 kernel
-    std::string kernelName = "RunAicpuChannelDestroyV2";
-
-    // 调用抽离的通用内核启动函数
-    CHK_RET(LaunchKernel(channelParam, binHandle, kernelName));
+    CHK_RET(ChannelKernelDestroyByDeviceList(deviceChannelList.ptr(), listNum, binHandle));
 
     HCCL_INFO("[%s] channel kernel destroy success.", __func__);
     return HCCL_SUCCESS;
@@ -780,6 +799,51 @@ HcclResult ChannelProcess::ChannelDestroy(const ChannelHandle *channels, uint32_
         CHK_RET(ChannelKernelDestroy(deviceHandles.data(), deviceHandles.size(), binHandle));
     }
     HCCL_INFO("[%s] SUCCESS.", __func__);
+    return HCCL_SUCCESS;
+}
+
+HcclResult ChannelProcess::RollbackChannels(const ChannelHandle *hostChannels, const ChannelHandle *deviceChannels,
+    uint32_t channelNum, CommEngine engine, aclrtBinHandle binHandle)
+{
+    CHK_PTR_NULL(hostChannels);
+    CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s] Invalid channelNum[0]", __func__), HCCL_E_PARA);
+
+    int32_t deviceId = 0;
+    CHK_RET(hrtGetDevice(&deviceId));
+
+    std::vector<ChannelHandle> deviceHandles;
+    {
+        std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
+        for (uint32_t i = 0; i < channelNum; ++i) {
+            const ChannelHandle hostHandle = hostChannels[i];
+            if (hostHandle == 0) {
+                continue;
+            }
+
+            auto channelIter = g_ChannelMap.find(hostHandle);
+            if (channelIter == g_ChannelMap.end()) {
+                continue;
+            }
+
+            if ((engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) && deviceChannels != nullptr &&
+                deviceChannels[i] != 0 && deviceChannels[i] != hostHandle) {
+                deviceHandles.push_back(deviceChannels[i]);
+            }
+
+            for (auto mapIter = g_ChannelD2HMap.begin(); mapIter != g_ChannelD2HMap.end();) {
+                if (mapIter->first.deviceId == deviceId && mapIter->second == hostHandle) {
+                    mapIter = g_ChannelD2HMap.erase(mapIter);
+                } else {
+                    ++mapIter;
+                }
+            }
+            g_ChannelMap.erase(channelIter);
+        }
+    }
+
+    if (!deviceHandles.empty() && binHandle != nullptr) {
+        return ChannelKernelDestroy(deviceHandles.data(), deviceHandles.size(), binHandle);
+    }
     return HCCL_SUCCESS;
 }
 

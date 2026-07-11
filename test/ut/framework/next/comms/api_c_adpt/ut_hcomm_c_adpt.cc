@@ -463,6 +463,285 @@ TEST_F(HcommCAdptTest, ut_HcommChannelCreate_When_ChannelNumZero_Expect_E_PARA)
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
+namespace {
+constexpr ChannelHandle OLD_CHANNEL_HANDLE = static_cast<ChannelHandle>(0x1100);
+constexpr ChannelHandle CREATED_CHANNEL_HANDLE = static_cast<ChannelHandle>(0x2200);
+constexpr ChannelHandle DEVICE_CHANNEL_HANDLE = static_cast<ChannelHandle>(0x3300);
+ChannelHandle gDestroyedDeviceHandle = 0;
+uint32_t gDestroyedDeviceHandleNum = 0;
+void *gDestroyedDeviceList = nullptr;
+uint32_t gDestroyedDeviceListCalls = 0;
+
+/**
+ * @brief 为回滚测试登记一个不拥有真实对象内存的 Channel 映射
+ * @param hostHandle 要登记的 host Channel handle
+ * @return 无返回值
+ */
+void RegisterRollbackTestChannel(ChannelHandle hostHandle)
+{
+    auto channel = std::shared_ptr<Channel>(reinterpret_cast<Channel *>(hostHandle), [](Channel *) {});
+    std::lock_guard<std::mutex> lock(ChannelProcess::g_ChannelMapMtx);
+    ChannelProcess::g_ChannelMap[hostHandle] = std::move(channel);
+    ChannelProcess::g_ChannelD2HMap[{0, hostHandle}] = hostHandle;
+}
+
+/**
+ * @brief 清理回滚测试登记的全部 Channel 映射
+ * @return 无返回值
+ */
+void ClearRollbackTestChannels()
+{
+    std::lock_guard<std::mutex> lock(ChannelProcess::g_ChannelMapMtx);
+    ChannelProcess::g_ChannelMap.clear();
+    ChannelProcess::g_ChannelD2HMap.clear();
+}
+
+/**
+ * @brief 模拟首个 Channel 已登记后第二个 Channel 创建失败
+ * @param endpointHandle 未使用的 Endpoint handle
+ * @param engine 未使用的通信引擎
+ * @param channelDescs 未使用的 Channel 描述数组
+ * @param channelNum Channel 数量
+ * @param outHandles host Channel handle 输出数组
+ * @return 始终返回 HCCL_E_INTERNAL
+ */
+HcclResult CreateFirstChannelThenFail(EndpointHandle endpointHandle, CommEngine engine,
+    HcommChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *outHandles)
+{
+    (void)endpointHandle;
+    (void)engine;
+    (void)channelDescs;
+    if (channelNum > 0 && outHandles != nullptr) {
+        RegisterRollbackTestChannel(CREATED_CHANNEL_HANDLE);
+        outHandles[0] = CREATED_CHANNEL_HANDLE;
+    }
+    return HCCL_E_INTERNAL;
+}
+
+/**
+ * @brief 模拟批量 Channel 创建成功并登记首个 host handle
+ * @param endpointHandle 未使用的 Endpoint handle
+ * @param engine 未使用的通信引擎
+ * @param channelDescs 未使用的 Channel 描述数组
+ * @param channelNum Channel 数量
+ * @param outHandles host Channel handle 输出数组
+ * @return 成功登记时返回 HCCL_SUCCESS，否则返回 HCCL_E_PARA
+ */
+HcclResult CreateRollbackTestChannel(EndpointHandle endpointHandle, CommEngine engine,
+    HcommChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *outHandles)
+{
+    (void)endpointHandle;
+    (void)engine;
+    (void)channelDescs;
+    if (channelNum == 0 || outHandles == nullptr) {
+        return HCCL_E_PARA;
+    }
+    RegisterRollbackTestChannel(CREATED_CHANNEL_HANDLE);
+    outHandles[0] = CREATED_CHANNEL_HANDLE;
+    return HCCL_SUCCESS;
+}
+
+/**
+ * @brief 模拟保存阶段已写出 device handle 后失败
+ * @param targetChannels host Channel handle 数组
+ * @param userChannels device Channel handle 输出数组
+ * @param channelDescs 未使用的 Channel 描述数组
+ * @param channelNum Channel 数量
+ * @param engine 未使用的通信引擎
+ * @param binHandle 未使用的二进制句柄
+ * @return 始终返回 HCCL_E_INTERNAL
+ */
+HcclResult SaveDeviceChannelThenFail(ChannelHandle *targetChannels, ChannelHandle *userChannels,
+    HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine, aclrtBinHandle binHandle)
+{
+    (void)channelDescs;
+    (void)engine;
+    (void)binHandle;
+    if (targetChannels != nullptr && userChannels != nullptr && channelNum > 0) {
+        userChannels[0] = DEVICE_CHANNEL_HANDLE;
+        std::lock_guard<std::mutex> lock(ChannelProcess::g_ChannelMapMtx);
+        ChannelProcess::g_ChannelD2HMap[{0, DEVICE_CHANNEL_HANDLE}] = targetChannels[0];
+    }
+    return HCCL_E_INTERNAL;
+}
+
+/**
+ * @brief 捕获回滚阶段传给 device 销毁 kernel 的 handle
+ * @param channelHandles device Channel handle 数组
+ * @param listNum device Channel handle 数量
+ * @param binHandle 未使用的二进制句柄
+ * @return 始终返回 HCCL_SUCCESS
+ */
+HcclResult CaptureDestroyedDeviceHandles(ChannelHandle *channelHandles, uint32_t listNum, aclrtBinHandle binHandle)
+{
+    (void)binHandle;
+    gDestroyedDeviceHandle = listNum > 0 ? channelHandles[0] : 0;
+    gDestroyedDeviceHandleNum = listNum;
+    return HCCL_SUCCESS;
+}
+
+/**
+ * @brief 捕获 device 到 host 拷贝失败后直接销毁的 device handle 数组地址
+ * @param deviceChannelList 保存 device Channel handle 数组的 device 内存地址
+ * @param listNum device Channel handle 数量
+ * @param binHandle 未使用的二进制句柄
+ * @return 始终返回 HCCL_SUCCESS
+ */
+HcclResult CaptureDestroyedDeviceList(void *deviceChannelList, uint32_t listNum, aclrtBinHandle binHandle)
+{
+    (void)listNum;
+    (void)binHandle;
+    gDestroyedDeviceList = deviceChannelList;
+    ++gDestroyedDeviceListCalls;
+    return HCCL_SUCCESS;
+}
+
+/**
+ * @brief 模拟 D2H 部分写出首个 handle 后返回失败
+ * @param dst host Channel handle 输出数组
+ * @param destMax host 输出数组容量
+ * @param src 未使用的 device 内存地址
+ * @param count 请求拷贝的字节数
+ * @param kind 未使用的拷贝方向
+ * @return 写出首个 handle 后返回 HCCL_E_INTERNAL
+ */
+HcclResult CopyPartialDeviceHandlesThenFail(void *dst, uint64_t destMax, const void *src, uint64_t count,
+    HcclRtMemcpyKind kind)
+{
+    (void)src;
+    (void)kind;
+    if (dst != nullptr && destMax >= sizeof(ChannelHandle) && count >= sizeof(ChannelHandle)) {
+        static_cast<ChannelHandle *>(dst)[0] = DEVICE_CHANNEL_HANDLE;
+    }
+    return HCCL_E_INTERNAL;
+}
+} // namespace
+
+TEST_F(HcommCAdptTest, ut_HcommChannelCreate_When_CreatePartiallyFails_RollbackCurrentBatchOnly)
+{
+    ClearRollbackTestChannels();
+    RegisterRollbackTestChannel(OLD_CHANNEL_HANDLE);
+    HcommChannelDesc channelDescs[2] = {};
+    ASSERT_EQ(HcommChannelDescInit(channelDescs, 2), HCCL_SUCCESS);
+    ChannelHandle channels[2] = {DEVICE_CHANNEL_HANDLE, DEVICE_CHANNEL_HANDLE};
+    MOCKER(ChannelProcess::CreateChannelsLoop).stubs().will(invoke(CreateFirstChannelThenFail));
+    MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcommResult ret = HcommChannelCreate(
+        reinterpret_cast<EndpointHandle>(0x12345), COMM_ENGINE_CPU, channelDescs, 2, channels);
+
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+    EXPECT_EQ(channels[0], 0);
+    EXPECT_EQ(channels[1], 0);
+    EXPECT_EQ(ChannelProcess::g_ChannelMap.count(CREATED_CHANNEL_HANDLE), 0U);
+    EXPECT_EQ(ChannelProcess::g_ChannelMap.count(OLD_CHANNEL_HANDLE), 1U);
+    ClearRollbackTestChannels();
+}
+
+TEST_F(HcommCAdptTest, ut_HcommChannelCreate_When_ConnectFails_RollbackCreatedChannel)
+{
+    ClearRollbackTestChannels();
+    HcommChannelDesc channelDesc{};
+    ASSERT_EQ(HcommChannelDescInit(&channelDesc, 1), HCCL_SUCCESS);
+    ChannelHandle channels[1] = {DEVICE_CHANNEL_HANDLE};
+    MOCKER(ChannelProcess::CreateChannelsLoop).stubs().will(invoke(CreateRollbackTestChannel));
+    MOCKER(ChannelProcess::ConnectChannels).stubs().will(returnValue(HCCL_E_NETWORK));
+    MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcommResult ret = HcommChannelCreate(
+        reinterpret_cast<EndpointHandle>(0x12345), COMM_ENGINE_CPU, &channelDesc, 1, channels);
+
+    EXPECT_EQ(ret, HCCL_E_NETWORK);
+    EXPECT_EQ(channels[0], 0);
+    EXPECT_TRUE(ChannelProcess::g_ChannelMap.empty());
+    EXPECT_TRUE(ChannelProcess::g_ChannelD2HMap.empty());
+}
+
+TEST_F(HcommCAdptTest, ut_HcommChannelCreate_When_SaveFails_RollbackHostAndDeviceMappings)
+{
+    ClearRollbackTestChannels();
+    HcommChannelDesc channelDesc{};
+    ASSERT_EQ(HcommChannelDescInit(&channelDesc, 1), HCCL_SUCCESS);
+    ChannelHandle channels[1] = {DEVICE_CHANNEL_HANDLE};
+    MOCKER(ChannelProcess::CreateChannelsLoop).stubs().will(invoke(CreateRollbackTestChannel));
+    MOCKER(ChannelProcess::ConnectChannels).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ChannelProcess::SaveChannels).stubs().will(invoke(SaveDeviceChannelThenFail));
+    MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcommResult ret = HcommChannelCreate(
+        reinterpret_cast<EndpointHandle>(0x12345), COMM_ENGINE_AIV, &channelDesc, 1, channels);
+
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+    EXPECT_EQ(channels[0], 0);
+    EXPECT_TRUE(ChannelProcess::g_ChannelMap.empty());
+    EXPECT_TRUE(ChannelProcess::g_ChannelD2HMap.empty());
+}
+
+TEST_F(HcommCAdptTest, ut_HcommChannelCreate_When_KernelLoadFails_RollbackHostWithoutDeviceDestroy)
+{
+    ClearRollbackTestChannels();
+    HcommResetKernelBinHandleForTest();
+    HcommChannelDesc channelDesc{};
+    ASSERT_EQ(HcommChannelDescInit(&channelDesc, 1), HCCL_SUCCESS);
+    ChannelHandle channels[1] = {DEVICE_CHANNEL_HANDLE};
+    MOCKER(ChannelProcess::CreateChannelsLoop).stubs().will(invoke(CreateRollbackTestChannel));
+    MOCKER(ChannelProcess::ConnectChannels).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(hccl::GetKernelFilePath).stubs().will(returnValue(HCCL_E_INTERNAL));
+    MOCKER(ChannelProcess::ChannelKernelDestroy).expects(never());
+    MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
+
+    HcommResult ret = HcommChannelCreate(
+        reinterpret_cast<EndpointHandle>(0x12345), COMM_ENGINE_AICPU, &channelDesc, 1, channels);
+
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+    EXPECT_EQ(channels[0], 0);
+    EXPECT_TRUE(ChannelProcess::g_ChannelMap.empty());
+    EXPECT_TRUE(ChannelProcess::g_ChannelD2HMap.empty());
+}
+
+TEST_F(HcommCAdptTest, ut_CopyDeviceChannelHandles_When_D2hCopyFails_DestroyFromDeviceListAndKeepError)
+{
+    ChannelHandle channels[1] = {0};
+    void *deviceChannelList = reinterpret_cast<void *>(0x4400);
+    gDestroyedDeviceList = nullptr;
+    gDestroyedDeviceListCalls = 0;
+    MOCKER(hrtMemSyncCopy).stubs().will(invoke(CopyPartialDeviceHandlesThenFail));
+    MOCKER(ChannelProcess::ChannelKernelDestroyByDeviceList).stubs().will(invoke(CaptureDestroyedDeviceList));
+
+    HcclResult ret = ChannelProcess::CopyDeviceChannelHandles(
+        channels, deviceChannelList, 1, reinterpret_cast<aclrtBinHandle>(0x1));
+
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+    EXPECT_EQ(gDestroyedDeviceList, deviceChannelList);
+    EXPECT_EQ(gDestroyedDeviceListCalls, 1U);
+    EXPECT_EQ(channels[0], 0);
+}
+
+TEST_F(HcommCAdptTest, ut_RollbackChannels_When_AicpuSaved_UseDeviceHandleForKernelDestroy)
+{
+    ClearRollbackTestChannels();
+    RegisterRollbackTestChannel(CREATED_CHANNEL_HANDLE);
+    {
+        std::lock_guard<std::mutex> lock(ChannelProcess::g_ChannelMapMtx);
+        ChannelProcess::g_ChannelD2HMap[{0, DEVICE_CHANNEL_HANDLE}] = CREATED_CHANNEL_HANDLE;
+    }
+    ChannelHandle hostChannels[1] = {CREATED_CHANNEL_HANDLE};
+    ChannelHandle deviceChannels[1] = {DEVICE_CHANNEL_HANDLE};
+    gDestroyedDeviceHandle = 0;
+    gDestroyedDeviceHandleNum = 0;
+    MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(ChannelProcess::ChannelKernelDestroy).stubs().will(invoke(CaptureDestroyedDeviceHandles));
+
+    HcclResult ret = ChannelProcess::RollbackChannels(hostChannels, deviceChannels, 1,
+        COMM_ENGINE_AICPU, reinterpret_cast<aclrtBinHandle>(0x1));
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(gDestroyedDeviceHandle, DEVICE_CHANNEL_HANDLE);
+    EXPECT_EQ(gDestroyedDeviceHandleNum, 1U);
+    EXPECT_TRUE(ChannelProcess::g_ChannelMap.empty());
+    EXPECT_TRUE(ChannelProcess::g_ChannelD2HMap.empty());
+}
+
 TEST_F(HcommCAdptTest, ut_HcommEndpointGet_When_NotFound_Expect_E_NOT_FOUND)
 {
     EndpointHandle handle = reinterpret_cast<EndpointHandle>(0x12345678);

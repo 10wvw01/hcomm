@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <algorithm>
 #include <mutex>
 #include <cstring>
 #include <memory>
@@ -346,6 +347,14 @@ static HcclResult EnsureKernelBinLoaded(CommEngine engine) {
     return HCCL_SUCCESS;
 }
 
+#ifdef OPEN_HCCL_TEST
+void HcommResetKernelBinHandleForTest()
+{
+    std::lock_guard<std::mutex> lock(hcomm::g_BinHandleMtx);
+    hcomm::g_BinHandle = nullptr;
+}
+#endif
+
 HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint)  // 根据endpointHandle返回Endpoint对象指针
 {
     CHK_PTR_NULL(endpoint);
@@ -662,13 +671,38 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
 
     std::vector<ChannelHandle> hostChannelHandles(channelNum);
     ChannelHandle* targetChannels = hostChannelHandles.data();
+    std::fill(channels, channels + channelNum, 0);
 
-    CHK_RET(ChannelProcess::CreateChannelsLoop(endpointHandle, engine, channelDescFinals.data(), channelNum,
-        targetChannels));
-    CHK_RET(ChannelProcess::ConnectChannels(targetChannels, channelNum, engine));
-    CHK_RET(EnsureKernelBinLoaded(engine));
+    auto rollbackAndReturn = [&](HcclResult originalRet) -> HcommResult {
+        HcclResult rollbackRet = ChannelProcess::RollbackChannels(
+            targetChannels, channels, channelNum, engine, g_BinHandle);
+        if (rollbackRet != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s] rollback channels failed, originalRet[%d], rollbackRet[%d]",
+                __func__, originalRet, rollbackRet);
+        }
+        std::fill(channels, channels + channelNum, 0);
+        return originalRet;
+    };
+
+    HcclResult ret = ChannelProcess::CreateChannelsLoop(
+        endpointHandle, engine, channelDescFinals.data(), channelNum, targetChannels);
+    if (ret != HCCL_SUCCESS) {
+        return rollbackAndReturn(ret);
+    }
+    ret = ChannelProcess::ConnectChannels(targetChannels, channelNum, engine);
+    if (ret != HCCL_SUCCESS) {
+        return rollbackAndReturn(ret);
+    }
+    ret = EnsureKernelBinLoaded(engine);
+    if (ret != HCCL_SUCCESS) {
+        return rollbackAndReturn(ret);
+    }
     // INNOTODO: 这里为什么使用的是Normalize前的channelDescs
-    CHK_RET(ChannelProcess::SaveChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine, g_BinHandle));
+    ret = ChannelProcess::SaveChannels(
+        targetChannels, channels, channelDescFinals.data(), channelNum, engine, g_BinHandle);
+    if (ret != HCCL_SUCCESS) {
+        return rollbackAndReturn(ret);
+    }
 
     return HCCL_SUCCESS;
 }

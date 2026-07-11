@@ -71,6 +71,14 @@ typedef struct {
 
 HcommResult HcommResMgrInit(uint32_t devPhyId = UINT32_MAX);
 
+#ifdef OPEN_HCCL_TEST
+/**
+ * @brief 重置 HcommChannelCreate 使用的 kernel 二进制句柄以隔离 UT
+ * @return 无返回值
+ */
+void HcommResetKernelBinHandleForTest();
+#endif
+
 HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint);
 
 /**
