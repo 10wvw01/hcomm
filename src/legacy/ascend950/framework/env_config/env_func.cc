@@ -908,7 +908,8 @@ void ProcRdmaTimeout(u32 &timeout)
 {
     // HCCL_RDMA_TIMEOUT 合法范围为：[0, 31]，超出31按照0进行处理，表示永不超时
     if (timeout > EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MAX) {
-        HCCL_INFO("HCCL_RDMA_TIMEOUT is %u, set to [%s]", timeout, EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MIN);
+        HCCL_WARNING("HCCL_RDMA_TIMEOUT[%u] exceeds max [%u], reset to [%u]", timeout,
+            EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MAX, EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MIN);
         timeout = EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MIN;
     }
 }
