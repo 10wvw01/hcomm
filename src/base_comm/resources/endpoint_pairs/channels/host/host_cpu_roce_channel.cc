@@ -184,7 +184,7 @@ HcclResult HostCpuRoceChannel::BuildConnection()
     u32 loopTimes = 0;
     if (lbMax_ > 0) {
         if (channelDesc_.roceAttr.queueNum == 1) {
-            loopTimes = lbMax_;
+            loopTimes = 1;
         } else {
             loopTimes = channelDesc_.roceAttr.queueNum;
         }
@@ -1210,6 +1210,10 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
         auto startTime = std::chrono::steady_clock::now();
         while (true) {
             int actualNum = IbvPollCq(qpInfo[i].sendCq, wqeNums_[i], wc.data());
+            for (int j = 0; j < actualNum; j++) {
+                HCCL_ERROR("[HostCpuRoceChannel][%s] qp[%u] wc[%d] status[%d], opcode[%d], vendorErr[%u], byteLen[%u], wcFlags[%u], sl[%u].",
+                    __func__, i, j, wc[j].status, wc[j].opcode, wc[j].vendor_err, wc[j].byte_len, wc[j].wc_flags, wc[j].sl);
+            }
             if (actualNum < 0) {
                 HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] ibv_poll_cq failed. actualNum: %d.", __func__, i, actualNum);
                 return HCCL_E_NETWORK;
@@ -1236,6 +1240,11 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
 
             if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
                 HCCL_ERROR("[HostCpuRoceChannel][%s] qp[%u] call ibv_poll_cq timeout, remaining wqeNum[%u].", __func__, i, wqeNums_[i]);
+                HCCL_ERROR("[HostCpuRoceChannel][%s] qp[%u] call ibv_poll_cq timeout, actualNum[%u].", __func__, i, actualNum);
+                for (int j = 0; j < actualNum; j++) {
+                    HCCL_ERROR("[HostCpuRoceChannel][%s] qp[%u] wc[%d] status[%d], opcode[%d], vendorErr[%u], byteLen[%u], wcFlags[%u], sl[%u].",
+                        __func__, i, j, wc[j].status, wc[j].opcode, wc[j].vendor_err, wc[j].byte_len, wc[j].wc_flags, wc[j].sl);
+                }
                 return HCCL_E_TIMEOUT;
             }
         }
