@@ -179,3 +179,29 @@ TEST_F(UbMemRegedMemMgrTest, ut_UbMemRegedMemMgr_When_NonOverlap_Expect_TwoParen
     EXPECT_EQ(ubMemRegedMemMgr.UnregisterMemory(h1), HCCL_SUCCESS);
     EXPECT_EQ(GetRef(*ubMemRegedMemMgr.localIpcRmaBufferMgr_, key1), 0u);
 }
+
+TEST_F(UbMemRegedMemMgrTest, Ut_MemoryExchange_When_Unsupported_Expect_NotSupport_And_Keep_Output)
+{
+    UbMemRegedMemMgr mgr{};
+    EndpointDesc endpointDesc{};
+
+    void *memDesc = reinterpret_cast<void *>(0x1234);
+    uint32_t memDescLen = 0x12345678;
+    EXPECT_EQ(mgr.MemoryExport(endpointDesc, reinterpret_cast<void *>(0x1), &memDesc, &memDescLen),
+        HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(memDesc, reinterpret_cast<void *>(0x1234));
+    EXPECT_EQ(memDescLen, 0x12345678);
+
+    const uint8_t importedDesc{0};
+    HcommMem outMem{COMM_MEM_TYPE_HOST, reinterpret_cast<void *>(0x5678), 0x87654321};
+    EXPECT_EQ(mgr.MemoryImport(&importedDesc, sizeof(importedDesc), &outMem), HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(outMem.type, COMM_MEM_TYPE_HOST);
+    EXPECT_EQ(outMem.addr, reinterpret_cast<void *>(0x5678));
+    EXPECT_EQ(outMem.size, 0x87654321);
+
+    void *memHandles = reinterpret_cast<void *>(0x9abc);
+    uint32_t memHandleNum = 0xabcdef01;
+    EXPECT_EQ(mgr.GetAllMemHandles(&memHandles, &memHandleNum), HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(memHandles, reinterpret_cast<void *>(0x9abc));
+    EXPECT_EQ(memHandleNum, 0xabcdef01);
+}

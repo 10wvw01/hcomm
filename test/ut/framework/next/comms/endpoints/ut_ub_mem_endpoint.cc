@@ -216,3 +216,31 @@ TEST_F(AivUbMemEndpointTest, Ut_When_Double_Register_Unregister_Memory_Expect_Re
     ret = HcommMemUnreg(endpointHandle, memHandle);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
+
+TEST_F(AivUbMemEndpointTest, Ut_When_MemoryExchange_Unsupported_Expect_Return_NotSupport_And_Keep_Output)
+{
+    void *endpointHandle{nullptr};
+    ASSERT_EQ(CreateUbMemEndpoint("1.0.0.0", &endpointHandle), HCCL_SUCCESS);
+
+    void *memDesc = reinterpret_cast<void *>(0x1234);
+    uint32_t memDescLen = 0x12345678;
+    EXPECT_EQ(HcommMemExport(endpointHandle, reinterpret_cast<void *>(0x1), &memDesc, &memDescLen),
+        HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(memDesc, reinterpret_cast<void *>(0x1234));
+    EXPECT_EQ(memDescLen, 0x12345678);
+
+    const uint8_t importedDesc{0};
+    CommMem outMem{COMM_MEM_TYPE_HOST, reinterpret_cast<void *>(0x5678), 0x87654321};
+    EXPECT_EQ(HcommMemImport(endpointHandle, &importedDesc, sizeof(importedDesc), &outMem), HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(outMem.type, COMM_MEM_TYPE_HOST);
+    EXPECT_EQ(outMem.addr, reinterpret_cast<void *>(0x5678));
+    EXPECT_EQ(outMem.size, 0x87654321);
+
+    void *memHandles = reinterpret_cast<void *>(0x9abc);
+    uint32_t memHandleNum = 0xabcdef01;
+    EXPECT_EQ(HcommMemGetAllMemHandles(endpointHandle, &memHandles, &memHandleNum), HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(memHandles, reinterpret_cast<void *>(0x9abc));
+    EXPECT_EQ(memHandleNum, 0xabcdef01);
+
+    EXPECT_EQ(HcommEndpointDestroy(endpointHandle), HCCL_SUCCESS);
+}
