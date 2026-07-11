@@ -28,6 +28,8 @@
 #include "binary_stream.h"
 #include "../../../../../legacy/ascend910/platform/resource/notify/notify_pool_impl.h"
 #include "../../../../../base_comm/resources/hccp/inc/network/hccp_common.h"
+#include "../../../../../base_comm/resources/hccp/inc/network/hccp.h"
+#include "common/hccl_next_dl.h"
 #include "dlprof_function.h"
 #include "user_remote_mem_getter.h"
 
@@ -184,7 +186,7 @@ HcclResult HostCpuRoceChannel::BuildConnection()
     u32 loopTimes = 0;
     if (lbMax_ > 0) {
         if (channelDesc_.roceAttr.queueNum == 1) {
-            loopTimes = lbMax_;
+            loopTimes = 1;
         } else {
             loopTimes = channelDesc_.roceAttr.queueNum;
         }
@@ -1208,8 +1210,64 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
         CHK_PRT_RET(qpInfo[i].sendCq->context == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] sendCq->context is null", __func__, i), HCCL_E_INTERNAL);
 
         auto startTime = std::chrono::steady_clock::now();
+        // Dump QP state + local GID/route info + AH config before polling, for timeout diagnosis
+        struct QpAttr localQpAttr;
+        (void)memset_s(&localQpAttr, sizeof(localQpAttr), 0, sizeof(localQpAttr));
+        s32 qryRet = RaGetQpAttr(qpInfo[i].qpHandle, &localQpAttr);
+        HCCL_INFO("[HostCpuRoceChannel::%s] qp[%u] qpn[%u] qp_state[%u] sendCq[%p] wqeNums_[%u]=%d "
+            "RaGetQpAttr_ret[%d] local.qpn[%u] local.psn[%u] local.gidIdx[%u] local.pathMtu[%d] local.udpSport[%u] "
+            "local.gid[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x]",
+            __func__, i, qpInfo[i].qp->qp_num, qpInfo[i].qp->state, qpInfo[i].sendCq, i, wqeNums_[i],
+            qryRet, localQpAttr.qpn, localQpAttr.psn, localQpAttr.gidIdx, localQpAttr.pathMtu, localQpAttr.udpSport,
+            localQpAttr.gid[0], localQpAttr.gid[1], localQpAttr.gid[2], localQpAttr.gid[3],
+            localQpAttr.gid[4], localQpAttr.gid[5], localQpAttr.gid[6], localQpAttr.gid[7],
+            localQpAttr.gid[8], localQpAttr.gid[9], localQpAttr.gid[10], localQpAttr.gid[11],
+            localQpAttr.gid[12], localQpAttr.gid[13], localQpAttr.gid[14], localQpAttr.gid[15]);
+
+        // Dynamically resolve ibv_query_qp (not statically linked in HCOMM) to dump AH config
+        using IbvQueryQpFn = int (*)(struct ibv_qp *, struct ibv_qp_attr *, int, struct ibv_qp_init_attr *);
+        static IbvQueryQpFn ibvQryQp = reinterpret_cast<IbvQueryQpFn>(HcclNextDlsym(RTLD_DEFAULT, "ibv_query_qp"));
+        if (ibvQryQp != nullptr) {
+            struct ibv_qp_attr qpAttr;
+            struct ibv_qp_init_attr qpInitAttr;
+            (void)memset_s(&qpAttr, sizeof(qpAttr), 0, sizeof(qpAttr));
+            (void)memset_s(&qpInitAttr, sizeof(qpInitAttr), 0, sizeof(qpInitAttr));
+            int qpQryRet = ibvQryQp(qpInfo[i].qp, &qpAttr,
+                IBV_QP_STATE | IBV_QP_PORT | IBV_QP_PATH_MTU | IBV_QP_DEST_QPN |
+                IBV_QP_RQ_PSN | IBV_QP_SQ_PSN | IBV_QP_AV,
+                &qpInitAttr);
+            if (qpQryRet == 0) {
+                HCCL_INFO("[HostCpuRoceChannel::%s] qp[%u] AH: state[%u] port[%u] path_mtu[%u] dest_qpn[%u] "
+                    "sq_psn[%u] rq_psn[%u] av.is_global[%u] av.sl[%u] av.dlid[%u] av.src_path_bits[%u] "
+                    "av.port_num[%u] av.grh.sgid_index[%u] av.grh.hop_limit[%u] av.grh.traffic_class[%u] "
+                    "av.grh.flow_label[%u] av.grh.dgid[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x]",
+                    __func__, i, qpAttr.qp_state, qpAttr.port_num, qpAttr.path_mtu, qpAttr.dest_qp_num,
+                    qpAttr.sq_psn, qpAttr.rq_psn,
+                    qpAttr.ah_attr.is_global, qpAttr.ah_attr.sl, qpAttr.ah_attr.dlid, qpAttr.ah_attr.src_path_bits,
+                    qpAttr.ah_attr.port_num, qpAttr.ah_attr.grh.sgid_index, qpAttr.ah_attr.grh.hop_limit,
+                    qpAttr.ah_attr.grh.traffic_class, qpAttr.ah_attr.grh.flow_label,
+                    qpAttr.ah_attr.grh.dgid.raw[0], qpAttr.ah_attr.grh.dgid.raw[1],
+                    qpAttr.ah_attr.grh.dgid.raw[2], qpAttr.ah_attr.grh.dgid.raw[3],
+                    qpAttr.ah_attr.grh.dgid.raw[4], qpAttr.ah_attr.grh.dgid.raw[5],
+                    qpAttr.ah_attr.grh.dgid.raw[6], qpAttr.ah_attr.grh.dgid.raw[7],
+                    qpAttr.ah_attr.grh.dgid.raw[8], qpAttr.ah_attr.grh.dgid.raw[9],
+                    qpAttr.ah_attr.grh.dgid.raw[10], qpAttr.ah_attr.grh.dgid.raw[11],
+                    qpAttr.ah_attr.grh.dgid.raw[12], qpAttr.ah_attr.grh.dgid.raw[13],
+                    qpAttr.ah_attr.grh.dgid.raw[14], qpAttr.ah_attr.grh.dgid.raw[15]);
+            } else {
+                HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] dlsym-ibv_query_qp failed ret[%d] errno[%d]",
+                    __func__, i, qpQryRet, errno);
+            }
+        } else {
+            HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] dlsym(ibv_query_qp) returned null, AH dump skipped.",
+                __func__, i);
+        }
         while (true) {
             int actualNum = IbvPollCq(qpInfo[i].sendCq, wqeNums_[i], wc.data());
+            for (int j = 0; j < actualNum; j++) {
+                HCCL_ERROR("[HostCpuRoceChannel][%s] qp[%u] wc[%d] status[%d], opcode[%d], vendorErr[%u], byteLen[%u], wcFlags[%u], sl[%u].",
+                    __func__, i, j, wc[j].status, wc[j].opcode, wc[j].vendor_err, wc[j].byte_len, wc[j].wc_flags, wc[j].sl);
+            }
             if (actualNum < 0) {
                 HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] ibv_poll_cq failed. actualNum: %d.", __func__, i, actualNum);
                 return HCCL_E_NETWORK;
@@ -1236,6 +1294,11 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
 
             if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
                 HCCL_ERROR("[HostCpuRoceChannel][%s] qp[%u] call ibv_poll_cq timeout, remaining wqeNum[%u].", __func__, i, wqeNums_[i]);
+                HCCL_ERROR("[HostCpuRoceChannel][%s] qp[%u] call ibv_poll_cq timeout, actualNum[%u].", __func__, i, actualNum);
+                for (int j = 0; j < actualNum; j++) {
+                    HCCL_ERROR("[HostCpuRoceChannel][%s] qp[%u] wc[%d] status[%d], opcode[%d], vendorErr[%u], byteLen[%u], wcFlags[%u], sl[%u].",
+                        __func__, i, j, wc[j].status, wc[j].opcode, wc[j].vendor_err, wc[j].byte_len, wc[j].wc_flags, wc[j].sl);
+                }
                 return HCCL_E_TIMEOUT;
             }
         }
