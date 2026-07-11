@@ -35,7 +35,7 @@
 #include "ssl_adp.h"
 #include "rs_socket.h"
 #include "dl_ibverbs_function.h"
-#include "dl_nda_function.h"
+#include "dl_ibv_extend_function.h"
 #include "dl_hal_function.h"
 #include "rs_drv_rdma.h"
 #include "file_opt.h"
