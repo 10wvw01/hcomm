@@ -91,7 +91,7 @@ def set_split_strategy_by_size(dataSizeList, group="hccl_world_group"):
     if isinstance(group, (str)):
         if len(group) > MAX_GROUP_NAME_LEN:
             raise ValueError('group name len[{}] too long,'.format(len(group))
-                + ' Max len[{}].'.format({MAX_GROUP_NAME_LEN}))
+                + ' Max len[{}].'.format(MAX_GROUP_NAME_LEN))
         if len(group) == 0:
             raise ValueError('group name is empty.')
     else:

@@ -390,3 +390,5 @@ add_subdirectory(aicpu_kfc/misc)
 add_subdirectory(inter/comm)
 add_subdirectory(inter/hcom)
 add_subdirectory(platform/hccp)
+
+add_test(NAME hcomm_utest_python_split COMMAND ${HI_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/python/ut_split_api.py)
