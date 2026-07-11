@@ -184,7 +184,7 @@ HcclResult HostCpuRoceChannel::BuildConnection()
     u32 loopTimes = 0;
     if (lbMax_ > 0) {
         if (channelDesc_.roceAttr.queueNum == 1) {
-            loopTimes = lbMax_;
+            loopTimes = 1;
         } else {
             loopTimes = channelDesc_.roceAttr.queueNum;
         }
