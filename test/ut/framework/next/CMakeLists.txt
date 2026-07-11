@@ -25,6 +25,7 @@ set(src_to_test_list
     comms/comm_engine_res/kernel_launch/test_kernel_launch_aicpu.cc
     comms/endpoint_pairs/socket/ut_socket_process.cc
     comms/endpoint_pairs/ut_endpoint_pair.cc
+    comms/api_c_adpt/ut_msg_id_allocator.cc
     comms/api_c_adpt/ut_hcomm_c_adpt.cc
     comms/api_c_adpt/ut_hcomm_c_adpt_ubattr.cc
     coll_comms/rank/ut_my_rank.cc
