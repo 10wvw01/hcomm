@@ -469,7 +469,6 @@ HcclResult HccpRaTlvRequestForCustomChannel(void *tlvHandle, unsigned int msgTyp
             __func__, tlvHandle, ret);
         return HCCL_E_NETWORK;
     }
-
     return HCCL_SUCCESS;
 }
 
