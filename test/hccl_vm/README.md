@@ -35,15 +35,19 @@ hccl_test是昇腾官方提供的HCCL性能测试工具，详见[HCCL性能测�
 
 ---
 
-## 一键安装
+## 3. 快速上手
 
-一行完成依赖安装、源码拉取、CANN 检测与编译（默认 `campus-2026` 配套方案）：
+### 3.1 一键安装
+
+一行完成依赖安装、源码拉取、CANN 检测与编译（默认 `campus-2026` 配套方案）。工作目录与手动安装保持一致，用 `/home/workspace`（后文示例路径均以此为准）：
 
 ```bash
+# 创建并进入工作目录（脚本默认装到当前目录）
+mkdir -p /home/workspace && cd /home/workspace
 curl -fsSL https://raw.gitcode.com/cann/hcomm/raw/competition%2Fcampus-2026/test/hccl_vm/hccl_vm_installer | bash
 ```
 
-也可下载后本地运行（便于先审阅或离线分发）：`bash hccl_vm_installer`；追加参数用 `... | bash -s -- --workspace /root/hvm`。
+也可下载后本地运行（便于先审阅或离线分发）：`bash hccl_vm_installer`；或用 `--workspace` 显式指定：`... | bash -s -- --workspace /home/workspace`。
 
 **前提**：x86_64 Linux；工具链需满足 hcomm build.md 要求——gcc/g++ 7.3.0–13.3.x、cmake ≥ 3.16.0（同时约束宿主与 aarch64 交叉编译器）。Ubuntu 22.04 / 24.04 开箱即用；更高版本默认 gcc（14/15）超范围，脚本会告警并继续尝试，建议在满足范围的环境编译。
 
@@ -60,13 +64,11 @@ curl -fsSL https://raw.gitcode.com/cann/hcomm/raw/competition%2Fcampus-2026/test
 - `--skip-hccl-test`：跳过 hccl_test 编译
 - `-h`：完整帮助
 
-完成后工具位于 `<工作目录>/hcomm/test/hccl_vm/hccl_vm_install/bin/hccl-vm`。删除工作目录即可清理本工具产物（apt 安装的系统依赖如需卸载请自行 `apt remove`），本工具不改动 CANN。
+完成后工具位于 `/home/workspace/hcomm/test/hccl_vm/hccl_vm_install/bin/hccl-vm`。删除工作目录即可清理本工具产物（apt 安装的系统依赖如需卸载请自行 `apt remove`），本工具不改动 CANN。（若用 `--workspace` 指定了别的目录，后文示例中的 `/home/workspace` 请相应替换。）
 
----
+> 一键安装已自动完成 `build.sh` 编译与 `build_pkg.sh` 子包安装（含 AICPU/AIV 所需的设备侧符号），装完后 [使用示例](#33-使用示例) 中 CCU/AICPU/AIV 各模式均可直接运行，无需再单独执行 `build_pkg.sh`。
 
-## 3. 快速上手
-
-### 3.1 工具构建&安装
+### 3.2 手动构建&安装
 
 ```bash
 # 1. 创建工作目录
@@ -79,7 +81,7 @@ git clone https://gitcode.com/cann/hcomm.git
 
 # 3. 安装第三方依赖
 sudo apt-get update
-sudo apt install build-essential cmake libsqlite3-dev rdma-core libibverbs-dev pkg-config gcc-aarch64-linux-gnu g++-aarch64-linux-gnu qemu-user-static binfmt-support
+sudo apt install build-essential cmake libsqlite3-dev libboost-all-dev rdma-core libibverbs-dev pkg-config gcc-aarch64-linux-gnu g++-aarch64-linux-gnu qemu-user-static binfmt-support
 
 # 4. 编译HCCL-VM工具，下载hcomm代码之后，工具源码所在路径：/home/workspace/hcomm/test/hccl_vm
 cd /home/workspace/hcomm/test/hccl_vm
@@ -89,13 +91,13 @@ export HCOMM_CODE_HOME=/home/workspace/hcomm
 bash ./build.sh --full
 ```
 
-### 3.2 使用示例
+### 3.3 使用示例
 
-#### 3.2.1 环境配置
+#### 3.3.1 环境配置
 
 请参照[hccl_rootinfo文件内容](#47-hccl_rootinfojson文件)，创建并配置hccl_rootinfo.json文件。
 
-#### 3.2.2 CCU模式
+#### 3.3.2 CCU模式
 
 1. 环境变量配置。
 
@@ -136,13 +138,13 @@ cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install/bin
 [Runner结果查看](#491-runner插件结果) 
 [Checker结果查看](#492-checker插件结果)
 
-#### 3.2.3 AICPU模式
+#### 3.3.3 AICPU模式
 
 AICPU展开模式需要将算法展开步骤放到设备侧执行，因此hccl-vm工具需要将HCCL的设备侧的符号编译并模拟执行。由于设备侧符号是ARM架构的，因此在X86环境上编译时需要借助交叉编译器，运行时需要借助QEMU实现AICPU模式的模拟运行。
 
 设备侧符号使用hccl和hcomm的源码编译，为了保证Host与Device通信协议正确，需要同时编译Host侧的安装包并进行替换安装。
 
-1. HCCL设备侧符号编译、安装、拷贝等。
+1. HCCL设备侧符号编译、安装、拷贝等（若已用 [3.1 一键安装](#31-一键安装)，此步已自动完成，可跳过）。
 
 ```bash
 cd /home/workspace/hcomm/test/hccl_vm/
@@ -185,7 +187,7 @@ cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install/bin
 
 4. 验证hccl_test用例运行结果 [Runner结果查看](#491-runner插件结果) [Checker结果查看](#492-checker插件结果)
 
-#### 3.2.4 AIV模式
+#### 3.3.4 AIV模式
 
 1. 环境变量配置。
 
@@ -223,11 +225,11 @@ cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install/bin
 
 3. 验证hccl_test用例运行结果 [Runner结果查看](#491-runner插件结果) [Checker结果查看](#492-checker插件结果)
 
-### 3.3 Pytorch用例示例
+### 3.4 Pytorch用例示例
 
 暂不支持。
 
-### 3.4 hccl代码修改验证示例
+### 3.5 hccl代码修改验证示例
 
 若您修改了CANN的算子包代码，如新增了算法类型，为保证您的修改生效，需要按照如下步骤操作执行。build_pkg.sh脚本帮助用户执行编包、装包、拷贝Device侧依赖符号，执行前需设置环境变量:
 
@@ -242,7 +244,7 @@ export HCOMM_CODE_HOME=/home/workspace/hcomm
 
 1. 若您修改了CANN hccl仓代码，请执行bash build_pkg.sh --install hccl。
 2. 若您修改了CANN hcomm仓代码，请执行bash build_pkg.sh --install hcomm。
-3. 参考[使用示例](#32-使用示例)步骤，重新运行用例。
+3. 参考[使用示例](#33-使用示例)步骤，重新运行用例。
 
 ---
 

@@ -920,6 +920,14 @@ int RaGetDevBaseAttr(void *ctxHandle, struct DevBaseAttr *attr)
         priorityInfo.tpType.bs.rtp = 1;
     }
 
+    attr->sqMaxDepth = 1024;
+    attr->rqMaxDepth = 1024;
+    attr->sqMaxSge = 8;
+    attr->rqMaxSge = 8;
+    attr->maxReadSize = 1024 * 1024;
+    attr->maxWriteSize = 1024 * 1024;
+    attr->maxMsgSize = 2ULL * 1024 * 1024 * 1024;
+
     return 0;
 }
 
