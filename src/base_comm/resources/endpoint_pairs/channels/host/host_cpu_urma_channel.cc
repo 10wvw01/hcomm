@@ -12,6 +12,7 @@
 #include "endpoint.h"
 #include "orion_adpt_utils.h"
 #include "hcomm_adapter_urma.h"
+#include "makebufs_helper.h"
 
 // Orion
 #include "topo_common_types.h"
@@ -67,7 +68,12 @@ HcclResult HostCpuUrmaChannel::ParseInputParam()
         }
     } else {
         // 3. 从 channelDesc 的 memHandle，获得 bufs_
-        HCCL_WARNING("[HostCpuUrmaChannel][%s] exchangeAllMems is false.", __func__);
+        HCCL_INFO("[HostCpuUrmaChannel][%s] exchangeAllMems == false. Get memHandles from channelDesc.", __func__);
+        if (channelDesc_.memHandleNum != 0) {
+            CHK_PTR_NULL(channelDesc_.memHandles);
+        }
+        CHK_RET(MakebufsFromLocalRmaBuffer(
+            channelDesc_.memHandles, channelDesc_.memHandleNum, bufs_, "HostCpuUrmaChannel"));
     }
 
     return HCCL_SUCCESS;

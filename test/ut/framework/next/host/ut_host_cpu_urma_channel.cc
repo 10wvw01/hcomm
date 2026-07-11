@@ -57,13 +57,16 @@ protected:
 
         channelDesc.remoteEndpoint = epDesc;
         channelDesc.exchangeAllMems = false;
+        channelDesc.memHandles = nullptr;
+        channelDesc.memHandleNum = 0;
         channelDesc.port = 60001;
 
         fakeSocket = new Hccl::Socket(nullptr, localIp, 60001, remoteIp, "_0_1_",
                                       Hccl::SocketRole::SERVER, Hccl::NicType::HOST_NIC_TYPE);
         channelDesc.socket = static_cast<void*>(fakeSocket);
 
-        localBufferPtr = std::make_shared<Hccl::Buffer>(666);
+        localBufferPtr = std::make_shared<Hccl::Buffer>(
+            0x12340000U, 0x2000U, HCCL_MEM_TYPE_HOST, "host_cpu_urma_ut");
         rdmaHandle_ = rdmaHandle;
     }
 
@@ -87,6 +90,55 @@ TEST_F(HostCpuUrmaChannelTest, Ut_When_ParseInputParam_NullEndpoint_Expect_HCCL_
     channelDesc.socket = nullptr;
     auto impl = std::make_unique<HostCpuUrmaChannel>(nullptr, channelDesc);
     EXPECT_EQ(impl->Init(), HCCL_E_PTR);
+}
+
+TEST_F(HostCpuUrmaChannelTest, Ut_When_ParseInputParam_WithExplicitMemHandle_Expect_BufferAdded)
+{
+    auto localRmaBuffer = std::make_shared<Hccl::LocalUbRmaBuffer>(localBufferPtr);
+    HcommMemHandle memHandle = reinterpret_cast<HcommMemHandle>(localRmaBuffer.get());
+    channelDesc.exchangeAllMems = false;
+    channelDesc.memHandles = &memHandle;
+    channelDesc.memHandleNum = 1;
+
+    auto impl = std::make_unique<HostCpuUrmaChannel>(endpointHandle, channelDesc);
+    ASSERT_EQ(impl->ParseInputParam(), HCCL_SUCCESS);
+    ASSERT_EQ(impl->bufs_.size(), 1U);
+    EXPECT_EQ(impl->bufs_[0]->GetAddr(), localBufferPtr->GetAddr());
+    EXPECT_EQ(impl->bufs_[0]->GetSize(), localBufferPtr->GetSize());
+    EXPECT_EQ(impl->bufs_[0]->GetMemType(), localBufferPtr->GetMemType());
+    EXPECT_EQ(impl->bufs_[0]->GetMemInfo(), localBufferPtr->GetMemInfo());
+}
+
+TEST_F(HostCpuUrmaChannelTest, Ut_When_ParseInputParam_WithNullMemHandles_Expect_HCCL_E_PTR)
+{
+    channelDesc.exchangeAllMems = false;
+    channelDesc.memHandles = nullptr;
+    channelDesc.memHandleNum = 1;
+
+    auto impl = std::make_unique<HostCpuUrmaChannel>(endpointHandle, channelDesc);
+    EXPECT_EQ(impl->ParseInputParam(), HCCL_E_PTR);
+}
+
+TEST_F(HostCpuUrmaChannelTest, Ut_When_ParseInputParam_WithNullMemHandle_Expect_HCCL_E_PTR)
+{
+    HcommMemHandle memHandle = nullptr;
+    channelDesc.exchangeAllMems = false;
+    channelDesc.memHandles = &memHandle;
+    channelDesc.memHandleNum = 1;
+
+    auto impl = std::make_unique<HostCpuUrmaChannel>(endpointHandle, channelDesc);
+    EXPECT_EQ(impl->ParseInputParam(), HCCL_E_PTR);
+}
+
+TEST_F(HostCpuUrmaChannelTest, Ut_When_ParseInputParam_WithZeroMemHandleNum_Expect_EmptyBuffers)
+{
+    channelDesc.exchangeAllMems = false;
+    channelDesc.memHandles = nullptr;
+    channelDesc.memHandleNum = 0;
+
+    auto impl = std::make_unique<HostCpuUrmaChannel>(endpointHandle, channelDesc);
+    EXPECT_EQ(impl->ParseInputParam(), HCCL_SUCCESS);
+    EXPECT_TRUE(impl->bufs_.empty());
 }
 
 TEST_F(HostCpuUrmaChannelTest, Ut_When_StartListen_Fail_Expect_Error)
@@ -196,7 +248,7 @@ TEST_F(HostCpuUrmaChannelTest, Ut_When_GetLocSeg_EmptyBuffers_Expect_Error)
     auto impl = std::make_unique<HostCpuUrmaChannel>(endpointHandle, channelDesc);
     ASSERT_EQ(impl->Init(), HCCL_SUCCESS);
 
-    // localRmaBuffers_ is empty after Init with exchangeAllMems = false
+    // 未传入显式内存时 localRmaBuffers_ 为空
     u64 seg = 0;
     void* addr = reinterpret_cast<void*>(0x1000);
     EXPECT_EQ(impl->GetLocSeg(addr, 1024, &seg), HCCL_E_INTERNAL);
