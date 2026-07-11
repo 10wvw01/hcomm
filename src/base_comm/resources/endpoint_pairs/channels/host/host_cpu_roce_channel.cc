@@ -529,8 +529,8 @@ HcclResult HostCpuRoceChannel::ConnVecUnpackProc(Hccl::BinaryStream &binaryStrea
         return HCCL_E_ROCE_CONNECT;
     }
 
-    uint32_t localQpNum = channelDesc_.roceAttr.queueNum;
-    binaryStream >> channelDesc_.roceAttr.queueNum;
+    uint32_t localQpNum = channelDesc_.roceAttr.queueNum; // 保存本地的配置：1
+    binaryStream >> channelDesc_.roceAttr.queueNum;       // 解析远端的配置：1
     if (localQpNum != channelDesc_.roceAttr.queueNum) {
         HCCL_ERROR("localQpNum[%u] is not equal to remoteQpNum[%u]", localQpNum, channelDesc_.roceAttr.queueNum);
         return HCCL_E_ROCE_CONNECT;
@@ -1065,8 +1065,8 @@ HcclResult HostCpuRoceChannel::PostRdmaOp(const char *caller, ibv_wr_opcode opco
     // 2. 构造 WR 并发送
     std::vector<Hccl::QpInfo> qpInfo = GetQpInfos();
     uint32_t useQpNum = qpInfo.size();
-    uint32_t tileLen = len / useQpNum;
-    uint32_t tileLenTail = len - (useQpNum - 1) * tileLen;
+    uint64_t tileLen = len / useQpNum;
+    uint64_t tileLenTail = len - (useQpNum - 1) * tileLen;
     if ((tileLen != 0) && (tileLen < channelDesc_.roceAttr.qpThreshold)) {
         useQpNum = (len - 1) / channelDesc_.roceAttr.qpThreshold + 1; // 自适应选择QP数发送数据，保证每个qp分担的数据量满足最小阈值
         if (useQpNum > qpInfo.size()) {
@@ -1079,24 +1079,22 @@ HcclResult HostCpuRoceChannel::PostRdmaOp(const char *caller, ibv_wr_opcode opco
                   __func__, tileLen, channelDesc_.roceAttr.qpThreshold, useQpNum);
     }
 
-    uint32_t wrLen;
+    uint64_t wrLen, offset;
     for (uint32_t i = 0; i < qpInfo.size(); i++) {
         if (i < useQpNum - 1) {
             wrLen = tileLen;
+            offset = tileLen * i;
         } else if (i == useQpNum - 1) {
             wrLen = tileLenTail;
+            offset = tileLen * i;
         } else {
             wrLen = 0;
-        }
-
-        if (wrLen == 0) {
-            HCCL_DEBUG("[HostCpuRoceChannel::%s] wrLen is 0, qp[%u] qpn[%u] skip post send.", __func__, i, qpInfo[i].qp->qp_num);
-            continue;
+            offset = 0;
         }
 
         struct ibv_send_wr wr{};
         struct ibv_sge sg;
-        BuildRdmaWr(caller, opcode, static_cast<char*>(localAddr) + tileLen * i, static_cast<const char*>(remoteAddr) + tileLen * i, wrLen, localIdx, rmtIdx, wr, sg);
+        BuildRdmaWr(caller, opcode, static_cast<char*>(localAddr) + offset, static_cast<const char*>(remoteAddr) + offset, wrLen, localIdx, rmtIdx, wr, sg);
         CHK_RET(PostAndCheckSend(qpInfo[i].qp, i, caller, wr));
         HCCL_INFO("[HostCpuRoceChannel::%s] Slice SUCCESS. qp[%u] wrLen[0x%llx], wqeNums_[%u]=%d", caller, i, wrLen, i, wqeNums_[i]);
     }
