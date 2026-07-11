@@ -331,7 +331,8 @@ STATIC int RsPingCommonInitSegCb(struct rs_cb *rscb, struct RsPingCtxCb *pingCb,
     segCb->segment = RsUrmaRegisterSeg(pingCb->udevCb.urmaCtx, &segCfg);
     if (segCb->segment == NULL) {
         ret = -errno;
-        hccp_err("urma_register_seg failed, ret:%d addr:0x%llx len:0x%llx", ret, segCb->addr, segCb->len);
+        hccp_err("urma_register_seg failed, ret:%d addr:0x%llx len:0x%llx flag:0x%x",
+            ret, segCb->addr, segCb->len, segFlag.value);
         goto segment_reg_fail;
     }
 
