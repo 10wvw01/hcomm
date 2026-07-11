@@ -159,8 +159,6 @@ HcclResult HrtRaTlvRequest(void* tlv_handle, u32 tlv_module_type, u32 tlv_ccu_ms
 
 void HrtRaTlvRequestForCustomChannel(void* tlvHandle, u32 msgType, void *customIn, void *customOut)
 {
-    HCCL_INFO("[%s] tlvHandle[%p], msgType[%u], customIn[%p], customOut[%p]",
-        __func__, tlvHandle, msgType, customIn, customOut);
     CHECK_NULLPTR(tlvHandle, "[HrtRaTlvRequestForCustomChannel] tlvHandle is nullptr!");
     CHECK_NULLPTR(customIn, "[HrtRaTlvRequestForCustomChannel] customIn is nullptr!");
     CHECK_NULLPTR(customOut, "[HrtRaTlvRequestForCustomChannel] customOut is nullptr!");
@@ -180,8 +178,6 @@ void HrtRaTlvRequestForCustomChannel(void* tlvHandle, u32 msgType, void *customI
         MACRO_THROW(NetworkApiException, StringFormat("[%s] RaTlvRequest fail, ret[%d]",
             __func__, ret));
     }
-
-    HCCL_INFO("[%s] success", __func__);
 }
 
 void HrtRaTlvDeInit(void* tlv_handle)

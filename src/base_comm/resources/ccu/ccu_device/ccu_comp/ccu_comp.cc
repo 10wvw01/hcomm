@@ -649,7 +649,7 @@ HcclResult CcuComponent::ConfigMsIdToken()
         auto ret = HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD,
             static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
         if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[CcuResSpecifications][%s] failed, "
+            HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
                 "devLogicId[%d] dieId[%d] op[%s] ret[%d].", __func__, devLogicId_, dieId,
                 "SET_MSID_TOKEN", ret);
             return ret;
@@ -1003,7 +1003,7 @@ HcclResult CcuComponent::SetProcess(CcuOpcodeType opCode) const
         auto ret = HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD,
             static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[%s] failed, devLogicId[%d] dieId[%u] op[%u] ret[%d].",
+            HCCL_ERROR("[%s] failed to call ccu driver, devLogicId[%d] dieId[%u] op[%u] ret[%d].",
                 __func__, devLogicId_, dieId, static_cast<uint32_t>(opCode), ret),
             ret);
     }
@@ -1120,7 +1120,7 @@ HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
         auto ret = HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD,
             static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[%s] failed, devLogicId[%d] dieId[%u] op[%s] ret[%d].",
+            HCCL_ERROR("[%s] failed to call ccu driver, devLogicId[%d] dieId[%u] op[%s] ret[%d].",
                 __func__, devLogicId_, dieId, "SET_CKE", ret),
             ret);
     }

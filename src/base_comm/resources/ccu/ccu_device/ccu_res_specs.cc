@@ -52,7 +52,7 @@ static bool CheckDieEnable(const int32_t devLogicId, const uint32_t devPhyId, co
     auto ret = HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD,
         static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed, "
+        HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
             "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].",
             __func__, devLogicId, devPhyId, dieId, "GET_DIE_WORKING", ret);
         return false;
@@ -119,7 +119,7 @@ static HcclResult CheckResSpecifications(const int32_t devLogicId, const uint32_
     auto ret = HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD,
         static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed, "
+        HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
             "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].",
             __func__, devLogicId, devPhyId, dieId, "GET_BASIC_INFO", ret);
         return ret;

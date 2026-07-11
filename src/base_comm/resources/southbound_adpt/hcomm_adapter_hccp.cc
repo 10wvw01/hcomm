@@ -449,9 +449,6 @@ HcclResult HccpUbTpImportJettyAsync(const CtxHandle ctxHandle, const HccpUbJetty
 
 HcclResult HccpRaTlvRequestForCustomChannel(void *tlvHandle, unsigned int msgType, void *customIn, void *customOut)
 {
-    HCCL_INFO("[%s] tlvHandle[%p], msgType[%u], customIn[%p], customOut[%p]",
-        __func__, tlvHandle, msgType, customIn, customOut);
-
     CHK_PTR_NULL(tlvHandle);
     CHK_PTR_NULL(customIn);
     CHK_PTR_NULL(customOut);
@@ -473,7 +470,6 @@ HcclResult HccpRaTlvRequestForCustomChannel(void *tlvHandle, unsigned int msgTyp
         return HCCL_E_NETWORK;
     }
 
-    HCCL_INFO("[%s] success", __func__);
     return HCCL_SUCCESS;
 }
 
