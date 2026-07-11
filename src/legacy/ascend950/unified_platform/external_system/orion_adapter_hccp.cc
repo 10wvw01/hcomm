@@ -2631,32 +2631,6 @@ HcclResult HrtRaNdaCqDestroy(RdmaHandle rdmaHandle, CqHandle cqHandle)
     return HCCL_SUCCESS;
 }
 
-HcclResult RaGetAuxInfo(const RdmaHandle rdmaHandle, AuxInfoIn auxInfoIn, AuxInfoOut &auxInfoOut)
-{
-    HccpAuxInfoIn in;
-    in.type = static_cast<HccpAuxInfoInType>(static_cast<int>(auxInfoIn.auxInfoInType));
-    if (auxInfoIn.auxInfoInType == AuxInfoInType::AUX_INFO_IN_TYPE_CQE) {
-        in.cqe.status = auxInfoIn.cqe.status;
-        in.cqe.sR = auxInfoIn.cqe.sR;
-    } else if (auxInfoIn.auxInfoInType == AuxInfoInType::AUX_INFO_IN_TYPE_AE) {
-        in.ae.eventType = auxInfoIn.ae.eventType;
-    }
-
-    HccpAuxInfoOut out;
-    auto ret = RaCtxGetAuxInfo(rdmaHandle, &in, &out);
-    if (ret != 0) {
-        HCCL_ERROR("RaGetAuxInfo failed.");
-        return HCCL_E_NETWORK;
-    }
-
-    auxInfoOut.auxInfoNum = out.auxInfoNum;
-    for (uint32_t i = 0; i < out.auxInfoNum; i++) {
-        auxInfoOut.auxInfoTypes[i] = out.auxInfoType[i];
-        auxInfoOut.auxInfoValues[i] = out.auxInfoValue[i];
-    }
-    return HCCL_SUCCESS;
-}
-
 HcclResult RaBatchQueryJettyStatus(const std::vector<JettyHandle> &jettyHandles, std::vector<JettyStatus> &jettyAttrs, u32 &num)
 {
     if (jettyHandles.size() != num) {
@@ -2681,6 +2655,32 @@ HcclResult RaBatchQueryJettyStatus(const std::vector<JettyHandle> &jettyHandles,
     for (u32 i = 0; i < num; i++) {
         JettyStatus jettyStatus = static_cast<JettyStatus::Value>(static_cast<int>(raJettyAttrs[i].state));
         jettyAttrs.push_back(jettyStatus);
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult RaGetAuxInfo(const RdmaHandle rdmaHandle, AuxInfoIn auxInfoIn, AuxInfoOut &auxInfoOut)
+{
+    HccpAuxInfoIn in;
+    in.type = static_cast<HccpAuxInfoInType>(static_cast<int>(auxInfoIn.auxInfoInType));
+    if (auxInfoIn.auxInfoInType == AuxInfoInType::AUX_INFO_IN_TYPE_CQE) {
+        in.cqe.status = auxInfoIn.cqe.status;
+        in.cqe.sR = auxInfoIn.cqe.sR;
+    } else if (auxInfoIn.auxInfoInType == AuxInfoInType::AUX_INFO_IN_TYPE_AE) {
+        in.ae.eventType = auxInfoIn.ae.eventType;
+    }
+
+    HccpAuxInfoOut out;
+    auto ret = RaCtxGetAuxInfo(rdmaHandle, &in, &out);
+    if (ret != 0) {
+        HCCL_ERROR("RaGetAuxInfo failed.");
+        return HCCL_E_NETWORK;
+    }
+
+    auxInfoOut.auxInfoNum = out.auxInfoNum;
+    for (uint32_t i = 0; i < out.auxInfoNum; i++) {
+        auxInfoOut.auxInfoTypes[i] = out.auxInfoType[i];
+        auxInfoOut.auxInfoValues[i] = out.auxInfoValue[i];
     }
     return HCCL_SUCCESS;
 }
