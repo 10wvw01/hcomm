@@ -414,6 +414,18 @@ cann_phase1_decide() {
     return 0
 }
 
+# 判断 CMake 版本是否满足 HCCL-VM 的最低版本要求
+# 参数: $1 为已解析的 CMake 版本号
+# 返回值: 满足 3.18 及以上返回 0，否则返回 1
+cmake_version_meets_minimum() {
+    local version="$1"
+    local major="${version%%.*}"
+    local remainder="${version#*.}"
+    local minor="${remainder%%.*}"
+
+    [ "${major}" -gt 3 ] || { [ "${major}" -eq 3 ] && [ "${minor}" -ge 18 ]; }
+}
+
 # 运行环境自检：必须 Linux + 具备 apt + 受支持架构
 check_env() {
     if ! is_supported_os "$(uname -s)"; then
@@ -445,18 +457,18 @@ check_env() {
     elif [ -n "${_gcc_major}" ] && { [ "${_gcc_major}" -ge 14 ] || [ "${_gcc_major}" -lt 7 ]; } 2>/dev/null; then
         warn "检测到 gcc ${_gcc_major}，超出 build.md 前置依赖要求的 gcc 7.3.0–13.3.x；可继续尝试，如遇编译问题请在满足该范围的环境（如 Ubuntu 22.04 / 24.04）上运行。"
     fi
-    # cmake 版本软警告（同档）：build.md 要求 cmake >= 3.16.0；另 CMake 4.x 移除了对 <3.5 策略的兼容，
+    # HCCL-VM 第三方归档解压使用 file(ARCHIVE_EXTRACT)，要求 cmake >= 3.18.0
+    # CMake 4.x 移除了对 <3.5 策略的兼容，
     # 会使第三方 yaml-cpp 老 CMakeLists 配置失败（如 Ubuntu 26.04 自带 cmake 4.x），故有效上限视为 <4.0。
     # 仅当 cmake 已存在时才判（未装时依赖安装阶段会装，此处跳过）。
-    local _cmake_ver _cmake_major _cmake_minor
+    local _cmake_ver _cmake_major
     _cmake_ver="$(cmake --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 || true)"
     if [ -n "${_cmake_ver}" ]; then
         _cmake_major="${_cmake_ver%%.*}"
-        _cmake_minor="$(echo "${_cmake_ver}" | cut -d. -f2)"
         if [ "${_cmake_major}" -ge 4 ] 2>/dev/null; then
-            warn "检测到 cmake ${_cmake_ver}，CMake 4.x 移除了对 <3.5 策略的兼容，会使第三方 yaml-cpp 老 CMakeLists 配置失败（如 Ubuntu 26.04）；build.md 支持 cmake >= 3.16.0（3.x 系列），可继续尝试，如遇配置失败请改用 cmake 3.16–3.x（如 Ubuntu 22.04 / 24.04 自带版本）。"
-        elif { [ "${_cmake_major}" -lt 3 ] || { [ "${_cmake_major}" -eq 3 ] && [ "${_cmake_minor:-0}" -lt 16 ]; }; } 2>/dev/null; then
-            warn "检测到 cmake ${_cmake_ver}，低于 build.md 要求的 cmake >= 3.16.0；请升级 cmake 后重试。"
+            warn "检测到 cmake ${_cmake_ver}，CMake 4.x 移除了对 <3.5 策略的兼容，会使第三方 yaml-cpp 老 CMakeLists 配置失败（如 Ubuntu 26.04）；HCCL-VM 要求 cmake >= 3.18.0，可继续尝试，如遇配置失败请改用 cmake 3.18–3.x（如 Ubuntu 22.04 / 24.04 自带版本）。"
+        elif ! cmake_version_meets_minimum "${_cmake_ver}"; then
+            error "检测到 cmake ${_cmake_ver}，低于 HCCL-VM 要求的 cmake >= 3.18.0；第三方归档解压依赖 file(ARCHIVE_EXTRACT)，请升级 cmake 后重试。"
         fi
     fi
     # 内存预警（同档，不阻断）：子包编译用 -j nproc 全核并行，内存不足会被 OOM killer 杀 cc1plus。
