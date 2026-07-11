@@ -129,7 +129,7 @@ HcclResult ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId, con
         static_cast<void *>(&inBuff),
         static_cast<void *>(&outBuff));
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed, "
+        HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
             "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__, devLogicId, devPhyId, dieId,
             "SET_JETTY_CTX", ret);
         return ret;

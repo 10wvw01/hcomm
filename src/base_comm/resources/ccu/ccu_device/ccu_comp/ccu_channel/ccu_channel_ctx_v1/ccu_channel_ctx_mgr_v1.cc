@@ -178,7 +178,7 @@ static HcclResult ConfigChannelCtxDataV1(const int32_t devLogicId, const uint32_
         static_cast<void *>(&inBuff),
         static_cast<void *>(&outBuff));
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed, "
+        HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
             "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__, devLogicId, devPhyId, dieId,
             "SET_CHANNEL", ret);
         return ret;
