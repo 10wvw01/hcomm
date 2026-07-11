@@ -62,10 +62,14 @@ target_include_directories(hccl_v2_utest PRIVATE
         ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/runtime/
 
         ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/
+        ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/debug/profiling/inc
         ${HCCL_CODE_ROOT}/src/legacy/ascend910/pub_inc/
         ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/network/
         ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/
         ${HCCL_CODE_ROOT}/src/base_comm/common/
+        ${HCCL_CODE_ROOT}/src/base_comm/common/debug/
+        ${HCCL_CODE_ROOT}/src/base_comm/primitives/aicpu/task_cache
+        ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads
 
         ${HCCL_LLT_ROOT}/common/virtual_topo_stub/
         ${HCCL_LLT_ROOT}/ut/framework/topo/ranktable/
@@ -80,9 +84,10 @@ target_link_libraries(hccl_v2_utest PRIVATE
     $<BUILD_INTERFACE:intf_llt_pub>
     $<BUILD_INTERFACE:rdma_core_headers>
     -pthread
-    # hccl_llt
-    -Wl,--whole-archive
-    -Wl,--no-whole-archi
+    -lgcov
+    -lrt
+    -ldl
+    -pthread
     -lgcov
     -lrt
     -ldl
@@ -116,6 +121,7 @@ target_compile_definitions(hccl_v2_utest PRIVATE
     ORION_AICPU_DEPLOY
     ORION_HOST_DEPLOY
     OPEN_HCCL_TEST
+    HCCL_V2
 )
 
 add_subdirectory(all_source_code)
