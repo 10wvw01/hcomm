@@ -93,7 +93,8 @@ void PreemptPortManager::PreemptPortInRange(const std::shared_ptr<Socket> &liste
         CHK_PRT_THROW(!ret, HCCL_ERROR("[PreemptPortManager::%s] usePort[%u] listen failed.", __func__, usePort),
                       InvalidParamsException, "socket listen failed");
         portRef[ipAddr].second.Ref();
-        HCCL_INFO("[mayuanye->PreemptPortManager::%s] socket has already been listened, ref count[%u].", __func__, portRef[ipAddr].second.Count());
+        HCCL_INFO("[PreemptPortManager::%s] socket has already been listened, ref count[%u].", __func__, portRef[ipAddr].second.Count());
+        return;
     }
     // 如果这个IP上没有抢占过的port，则轮询输入的端口范围，找到一个可用的端口
     for (auto &range: portRange) {
@@ -138,7 +139,7 @@ void PreemptPortManager::ReleasePreempt(IpPortRef& portRef, const std::shared_pt
 {
     std::string ipAddr(listenSocket->GetLocalIp().GetIpStr());
     u32 port = listenSocket->GetListenPort();
-    HCCL_INFO("[PreemptPortManager::%s] mayuanye-releasing socket, ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
+    HCCL_INFO("[PreemptPortManager::%s] releasing socket, ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
 
     bool isListening = IsAlreadyListening(portRef, ipAddr, port);
     // 释放的端口并非正在抢占的端口
@@ -153,9 +154,7 @@ void PreemptPortManager::ReleasePreempt(IpPortRef& portRef, const std::shared_pt
         ref.Count(), ipAddr.c_str(), port), InvalidParamsException, "socket port dulplicate release");
 
     // 释放绑定端口的Socket
-    HCCL_INFO("[PreemptPortManager::%s] mayuanye-releasing socket, ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
     listenSocket->StopListen();
-     HCCL_INFO("[PreemptPortManager::%s] mayuanye-releasing socket, ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
 
     int count = ref.Unref();
     CHK_PRT_RET_NULL(count > 0,
@@ -164,7 +163,7 @@ void PreemptPortManager::ReleasePreempt(IpPortRef& portRef, const std::shared_pt
 
     // 如果端口的计数归零，则不再抢占该端口
     portRef.erase(ipAddr);
-    HCCL_INFO("[PreemptPortManager::%s] mayuanye-release preemption of socket on ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
+    HCCL_INFO("[PreemptPortManager::%s] release preemption of socket on ip[%s], port[%u].", __func__, ipAddr.c_str(), port);
 }
 
 bool PreemptPortManager::IsAlreadyListening(const IpPortRef& ipPortRef, const std::string &ipAddr, const u32 port)
